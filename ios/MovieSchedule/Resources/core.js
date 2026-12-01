@@ -158,6 +158,7 @@
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
     findGenreCandidates: () => findGenreCandidates,
+    findGenreCandidatesFor: () => findGenreCandidatesFor,
     findShowtimes: () => findShowtimes,
     findShowtimesMulti: () => findShowtimesMulti,
     fmt: () => fmt,
@@ -4149,6 +4150,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試，或改用自己勾選");
     return r.data.list || [];
   }
+  async function findGenreCandidatesFor(title, en = "", year = "") {
+    const base = baseTitle(title);
+    const head = base.split(/[【〈《\[]|\s[-－–]\s?|[-－–]{1}(?=[^\d])/)[0] || "";
+    const tries = [];
+    for (const t of [...searchTitles(title), head, head.replace(/劇場版|電影版/g, " ")]) {
+      const x = t.replace(/\s+/g, " ").trim();
+      if (x.length >= 2 && tries.indexOf(x) < 0) tries.push(x);
+    }
+    let first = true;
+    for (const q of tries.slice(0, 4)) {
+      const list = await findGenreCandidates(q, first ? en : "", year);
+      first = false;
+      if (list.length) return { list, q };
+    }
+    return { list: [], q: tries[0] || base };
+  }
   var genreOverMem = null;
   var posterOverNow = {};
   function loadOverAll() {
@@ -4668,7 +4685,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.01-1522",
+    version: "2026.12.02-0105",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

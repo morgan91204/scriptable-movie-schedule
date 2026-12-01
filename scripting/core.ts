@@ -3892,6 +3892,21 @@ export async function findGenreCandidates(q: string, en = "", year = ""): Promis
   if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試，或改用自己勾選");
   return (r.data.list || []) as GenreCandidate[];
 }
+/** 用這部片的片名找 TMDB 候選：完整片名找不到時，換比較短的寫法再找（去括號、去「劇場版」、只留【】或副標前面那一段），最多試 4 種。
+ *  回傳找到的候選和實際用的關鍵字；都找不到就是空的 */
+export async function findGenreCandidatesFor(title: string, en = "", year = ""): Promise<{ list: GenreCandidate[]; q: string }> {
+  const base = baseTitle(title);
+  const head = base.split(/[【〈《\[]|\s[-－–]\s?|[-－–]{1}(?=[^\d])/)[0] || "";
+  const tries: string[] = [];
+  for (const t of [...searchTitles(title), head, head.replace(/劇場版|電影版/g, " ")]) { const x = t.replace(/\s+/g, " ").trim(); if (x.length >= 2 && tries.indexOf(x) < 0) tries.push(x); }
+  let first = true;
+  for (const q of tries.slice(0, 4)) {
+    const list = await findGenreCandidates(q, first ? en : "", year);
+    first = false;
+    if (list.length) return { list, q };
+  }
+  return { list: [], q: tries[0] || base };
+}
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
 type OverAll = { over: Record<string, number[]>; posters: Record<string, string> };
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
