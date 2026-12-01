@@ -3814,6 +3814,25 @@ class App {
   boxGenre: string[] = []; // 只看哪幾個類別（可以複選；空 = 全部）
   boxLimit = 100; // 年度排行目前顯示幾列
   boxPageKey = "";
+  /** 新的一週票房出爐：現正上映最上面提醒一次（每台裝置記看過哪一週）；點了直接看最新一週的排行，× 是知道了 */
+  weekBar(board: Awaited<ReturnType<typeof loadMovieBoard>>): string {
+    const end = board.boxEnd;
+    if (!end || board.scope === "year") return "";
+    const seen = this.settings.seenWeek;
+    const mark = () => { this.settings.seenWeek = end; saveSettings(this.settings); };
+    // 第一次用（還沒記過）不提醒，直接記下來
+    if (!seen) { mark(); return ""; }
+    if (seen >= end) return "";
+    return (
+      <div class="newbar">
+        <button class="newbar-main" onTap={() => { mark(); this.movieMode = "box"; this.sortBy.now = "week"; this.ascBy.now = false; this.boxWeek = ""; this.boxOpen = ""; }}>
+          <b>新一週的票房排行出爐</b>
+          <span>{esc(board.boxRange)} 全台票房，點一下看排行</span>
+        </button>
+        <button class="newbar-x" aria-label="知道了，不用看" onTap={mark}>✕</button>
+      </div>
+    );
+  }
   /** 「電影」清單：上映中與票房排行合成一份（範圍、排序、出品國別都在這裡選） */
   async boxOfficeView(): Promise<string> {
     // 票房、片單（依片刻評分排時再加評分總表）一次讀好；票房讀不到時清單照樣出來，只是少了依票房排的選項
@@ -3824,7 +3843,7 @@ class App {
     const selYears = board.selYears, country = board.selCountries;
     // 年度排行一年有六百部左右、全選是好幾千部：先畫 100 列，快滑到底時自動接著載入（不用按）。換了排法、年份或搜尋字就從頭開始
     const paged = board.paged;
-    const pageKey = `${board.statusSel || ""}|${board.selIssuers.join(",")}|${board.asc}|${board.rate}|${board.scope}|${board.sort}|${selYears.join(",")}|${board.selWeek}|${k}|${country.join(",")}`;
+    const pageKey = `${board.statusSel || ""}|${board.selIssuers.join(",")}|${board.asc}|${board.rate}|${board.scope}|${board.sort}|${selYears.join(",")}|${board.selWeek}|${k}|${country.join(",")}|${board.selGenres.join(",")}`;
     if (this.boxPageKey !== pageKey) {
       this.boxPageKey = pageKey;
       this.boxLimit = BOX_PAGE;
@@ -3871,6 +3890,7 @@ class App {
     return (
       <Page title="依電影找場次" subtitle={board.title} onBack={() => this.back()}>
         {this.movieModeChips()}
+        {this.weekBar(board)}
         {/* 搜尋放最上面；下面一排是排序（兩種範圍各自的排法） */}
         <Search value={this.movieQuery} placeholder={board.scope === "year" ? `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋` : "在現正上映裡搜尋片名"} onInput={(t) => { this.movieQuery = t; }} />
         {/* 排序：前面標「排序」，最右邊一顆按鈕寫出方向（高→低），點一下反過來；再點一次選中的排法也會反向 */}
@@ -3902,10 +3922,12 @@ class App {
             {board.fewOption ? <Item kv title={board.rate === "community" ? "未滿人數的片" : "評分人數少的片"} right={board.fewLast ? (board.rate === "community" ? "排在中間 ⇄" : "排在後面 ⇄") : "照分數一起排 ⇄"} chevron={false} onTap={() => { this.boxFewLast = !this.boxFewLast; }} /> : null}
             {board.weeks.length > 1 ? fold("week", "週次", board.weekSummary) : null}
             {board.weeks.length > 1 && this.boxOpen === "week" ? (
-              <Chips>
+              <Chips scroll>
                 {board.weeks.map((o) => <Chip label={o.label} sub={o.note} muted={board.selWeek !== o.id} onTap={() => { this.boxWeek = o.note === "最新" ? "" : o.id; }} />)}
               </Chips>
             ) : null}
+            {/* 正在看過去的週次：不管有沒有展開，都給一顆一鍵回到最新 */}
+            {board.weeks.length > 1 && board.weeks[0].id !== board.selWeek ? <Item kv title="↩ 回到最新一週" right={board.weeks[0].label} chevron={false} onTap={() => { this.boxWeek = ""; }} /> : null}
             {board.statusPicks ? fold("status", "狀態", board.statusPicks.find((x) => x.id === (board.statusSel || ""))!.label + (board.statusSel ? `（${board.entries.length} 部）` : "")) : null}
             {board.statusPicks && this.boxOpen === "status" ? (
               <Chips scroll>

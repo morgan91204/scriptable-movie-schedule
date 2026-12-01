@@ -2605,11 +2605,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const rate = rates.some((r) => r.id === opt.rate) ? opt.rate : "imdb";
     const fewLast = opt.fewLast !== false;
     const rangeSummary = scope === "year" ? `${yearSummary} 年上映` : "上映中";
-    const base = { rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate).label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
+    const mdW = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+    const base = { boxEnd: scope !== "year" && b && b.mode === "week" ? b.end : "", boxRange: scope !== "year" && b && b.mode === "week" ? `${mdW(b.start)}–${mdW(b.end)}` : "", rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate).label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
     const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
+    const mtG = opt.meta ? opt.meta.movies : null;
     const gOf = (name, release) => {
       const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
-      return r && r.g ? genreNames(r.g) : [];
+      if (r && r.g) return genreNames(r.g);
+      const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
+      return e && e.g ? genreNames(e.g) : [];
     };
     const gCounts = (pairs) => {
       const n = {};
@@ -2835,14 +2839,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const year = opt.scope === "year" || opt.sort === "year";
     const needCommunity = opt.sort === "rating" && opt.rate === "community";
     const needYearRatings = year && opt.sort === "rating" && opt.rate !== "community";
-    const [b, all, community, yearRatings] = await Promise.all([
+    const [b, all, community, yearRatings, meta] = await Promise.all([
       loadBoxFor(year ? "year" : "now", opt.sort || "week", opt.week || "").catch(() => null),
       loadMovies().catch(() => []),
       needCommunity ? loadCommunitySummary() : Promise.resolve(null),
-      needYearRatings || opt.scope === "year" || opt.genres && opt.genres.length ? loadYearRatings() : Promise.resolve(null)
+      needYearRatings || opt.scope === "year" ? loadYearRatings() : Promise.resolve(yearRatingsLatest),
+      opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null)
+      // 現正上映／票房的類別來源（本來就會讀，檔案小）
     ]);
     if (!b && !all.length) throw new Error("讀不到電影清單，請稍後再試");
-    return movieBoard(b, all, { ...opt, community, yearRatings });
+    return movieBoard(b, all, { ...opt, community, yearRatings, meta });
   }
   var UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
   var upcomingMem = null;
@@ -4560,7 +4566,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.11.27-1646",
+    version: "2026.12.01-1226",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

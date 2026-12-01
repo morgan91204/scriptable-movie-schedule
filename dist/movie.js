@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.11.27-1646
+// @movie-schedule-app 電影行程 v2026.12.01-1226
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -2416,11 +2416,15 @@ function movieBoard(b, movies, opt = {}) {
   const rate = rates.some((r) => r.id === opt.rate) ? opt.rate : "imdb";
   const fewLast = opt.fewLast !== false;
   const rangeSummary = scope === "year" ? `${yearSummary} 年上映` : "上映中";
-  const base = { rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate).label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
+  const mdW = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  const base = { boxEnd: scope !== "year" && b && b.mode === "week" ? b.end : "", boxRange: scope !== "year" && b && b.mode === "week" ? `${mdW(b.start)}–${mdW(b.end)}` : "", rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate).label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
   const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
+  const mtG = opt.meta ? opt.meta.movies : null;
   const gOf = (name, release) => {
     const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
-    return r && r.g ? genreNames(r.g) : [];
+    if (r && r.g) return genreNames(r.g);
+    const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
+    return e && e.g ? genreNames(e.g) : [];
   };
   const gCounts = (pairs) => {
     const n = {};
@@ -2646,14 +2650,16 @@ async function loadMovieBoard(opt) {
   const year = opt.scope === "year" || opt.sort === "year";
   const needCommunity = opt.sort === "rating" && opt.rate === "community";
   const needYearRatings = year && opt.sort === "rating" && opt.rate !== "community";
-  const [b, all, community, yearRatings] = await Promise.all([
+  const [b, all, community, yearRatings, meta] = await Promise.all([
     loadBoxFor(year ? "year" : "now", opt.sort || "week", opt.week || "").catch(() => null),
     loadMovies().catch(() => []),
     needCommunity ? loadCommunitySummary() : Promise.resolve(null),
-    needYearRatings || opt.scope === "year" || opt.genres && opt.genres.length ? loadYearRatings() : Promise.resolve(null)
+    needYearRatings || opt.scope === "year" ? loadYearRatings() : Promise.resolve(yearRatingsLatest),
+    opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null)
+    // 現正上映／票房的類別來源（本來就會讀，檔案小）
   ]);
   if (!b && !all.length) throw new Error("讀不到電影清單，請稍後再試");
-  return movieBoard(b, all, { ...opt, community, yearRatings });
+  return movieBoard(b, all, { ...opt, community, yearRatings, meta });
 }
 var UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
 var upcomingMem = null;
@@ -5305,6 +5311,9 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "new", text: "新一週的票房排行出爐時，「電影」分頁最上面會提醒一次，點一下直接看最新排行" },
+      { kind: "better", text: "週次改成一排可以左右滑的選單，週數再多也不會疊成好幾排；看過去的週次時多一顆「回到最新一週」" },
+      { kind: "better", text: "修正「現正上映」看不到類別篩選的問題" },
       { kind: "new", text: "可以回報電影類別：電影頁點「回報」勾選正確的類別，沒有類別的片也會邀請你幫忙補；管理員審核核可後就更新" },
       { kind: "new", text: "電影頁會顯示類別，「電影」清單也可以依類別篩選（劇情、恐怖、驚悚…，資料來自 TMDB）；上映中和近期的片先有，歷年老片會慢慢補上" },
       { kind: "better", text: "寫短評、回覆、意見回饋等輸入框會隨著內容自動變高，不用在小框框裡捲動" },
@@ -5658,7 +5667,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.11.27-1646");
+    if (true) return checkLatest("2026.12.01-1226");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5666,7 +5675,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.11.27-1646") >= num(latest) };
+        return { latest, isLatest: num("2026.12.01-1226") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7078,7 +7087,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.11.27-1646");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.01-1226");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7498,7 +7507,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.11.27-1646"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.01-1226"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7547,11 +7556,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.11.27-1646"}`);
+          Pasteboard.copy(`版本 ${"2026.12.01-1226"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.11.27-1646"}`,
+      `版本 ${"2026.12.01-1226"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8197,7 +8206,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.11.27-1646"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.01-1226"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -8417,6 +8426,29 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       this.pickQuery = t;
     } }), /* @__PURE__ */ h(Section, { hint: isC ? BOX_COUNTRY_NOTE : isG ? "類別來自 TMDB，資料還在慢慢補；查不到類別的片不會出現在篩選結果裡。" : "發行商來自官方票房資料；聯合發行的片算第一家。" }, /* @__PURE__ */ h(Item, { icon: sel.length ? "⬜️" : "✅", title: "全部", subtitle: sel.length ? "點這裡清除已選的" : "", right: `${board.everyone} 部`, chevron: false, onTap: () => set([]) }), favHere.length ? /* @__PURE__ */ h(Item, { icon: "★", title: "只看收藏發行商", subtitle: favHere.join("、"), right: `${favHere.length} 家`, chevron: false, onTap: () => set(favHere) }) : null), /* @__PURE__ */ h(Section, { title: `可以選好幾個${k ? `｜符合「${this.pickQuery.trim()}」的 ${list.length} 個` : ""}`, hint: isC || isG ? "選好之後按左上角的返回。" : "點右邊的星號可以收藏發行商（★ 已收藏），收藏的會排在前面，首頁也會多一個「收藏發行商」。選好之後按左上角的返回。" }, list.map((c) => /* @__PURE__ */ h(Item, { icon: sel.indexOf(c.id) >= 0 ? "✅" : "⬜️", title: c.id, right: `${c.count} 部`, chevron: false, onTap: () => set(sel.indexOf(c.id) < 0 ? [...sel, c.id] : sel.filter((z) => z !== c.id)), action: isC ? void 0 : { label: isFav(c.id) ? "★" : "☆", hint: isFav(c.id) ? "取消收藏這家發行商" : "收藏這家發行商", onTap: () => toggleFavI(c.id) } }))), list.length ? null : /* @__PURE__ */ h(Empty, { icon: "🔎", text: `找不到相符的${name}` }));
   }
+  /** 新的一週票房出爐：現正上映最上面提醒一次（每台裝置記看過哪一週）；點了直接看最新一週的排行，× 是知道了 */
+  weekBar(board) {
+    const end = board.boxEnd;
+    if (!end || board.scope === "year") return "";
+    const seen = this.settings.seenWeek;
+    const mark = () => {
+      this.settings.seenWeek = end;
+      saveSettings(this.settings);
+    };
+    if (!seen) {
+      mark();
+      return "";
+    }
+    if (seen >= end) return "";
+    return /* @__PURE__ */ h("div", { class: "newbar" }, /* @__PURE__ */ h("button", { class: "newbar-main", onTap: () => {
+      mark();
+      this.movieMode = "box";
+      this.sortBy.now = "week";
+      this.ascBy.now = false;
+      this.boxWeek = "";
+      this.boxOpen = "";
+    } }, /* @__PURE__ */ h("b", null, "新一週的票房排行出爐"), /* @__PURE__ */ h("span", null, esc(board.boxRange), " 全台票房，點一下看排行")), /* @__PURE__ */ h("button", { class: "newbar-x", "aria-label": "知道了，不用看", onTap: mark }, "✕"));
+  }
   /** 「電影」清單：上映中與票房排行合成一份（範圍、排序、出品國別都在這裡選） */
   async boxOfficeView() {
     const k = this.movieQuery.trim().toLowerCase();
@@ -8425,7 +8457,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     const { years, countries } = board;
     const selYears = board.selYears, country = board.selCountries;
     const paged = board.paged;
-    const pageKey = `${board.statusSel || ""}|${board.selIssuers.join(",")}|${board.asc}|${board.rate}|${board.scope}|${board.sort}|${selYears.join(",")}|${board.selWeek}|${k}|${country.join(",")}`;
+    const pageKey = `${board.statusSel || ""}|${board.selIssuers.join(",")}|${board.asc}|${board.rate}|${board.scope}|${board.sort}|${selYears.join(",")}|${board.selWeek}|${k}|${country.join(",")}|${board.selGenres.join(",")}`;
     if (this.boxPageKey !== pageKey) {
       this.boxPageKey = pageKey;
       this.boxLimit = BOX_PAGE;
@@ -8466,7 +8498,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
         }
       );
     };
-    return /* @__PURE__ */ h(Page, { title: "依電影找場次", subtitle: board.title, onBack: () => this.back() }, this.movieModeChips(), /* @__PURE__ */ h(Search, { value: this.movieQuery, placeholder: board.scope === "year" ? `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋` : "在現正上映裡搜尋片名", onInput: (t) => {
+    return /* @__PURE__ */ h(Page, { title: "依電影找場次", subtitle: board.title, onBack: () => this.back() }, this.movieModeChips(), this.weekBar(board), /* @__PURE__ */ h(Search, { value: this.movieQuery, placeholder: board.scope === "year" ? `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋` : "在現正上映裡搜尋片名", onInput: (t) => {
       this.movieQuery = t;
     } }), board.orders.length > 1 ? /* @__PURE__ */ h("div", { class: "sortbar" }, /* @__PURE__ */ h("button", { class: "dir " + (board.asc ? "asc" : "desc"), "aria-label": `排序方向：目前${dirNow}，點一下切換`, onTap: async () => {
       this.ascBy[sc] = !this.ascBy[sc];
@@ -8481,9 +8513,11 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       this.boxRate = r.id;
     } }))) : null, board.fewOption ? /* @__PURE__ */ h(Item, { kv: true, title: board.rate === "community" ? "未滿人數的片" : "評分人數少的片", right: board.fewLast ? board.rate === "community" ? "排在中間 ⇄" : "排在後面 ⇄" : "照分數一起排 ⇄", chevron: false, onTap: () => {
       this.boxFewLast = !this.boxFewLast;
-    } }) : null, board.weeks.length > 1 ? fold("week", "週次", board.weekSummary) : null, board.weeks.length > 1 && this.boxOpen === "week" ? /* @__PURE__ */ h(Chips, null, board.weeks.map((o) => /* @__PURE__ */ h(Chip, { label: o.label, sub: o.note, muted: board.selWeek !== o.id, onTap: () => {
+    } }) : null, board.weeks.length > 1 ? fold("week", "週次", board.weekSummary) : null, board.weeks.length > 1 && this.boxOpen === "week" ? /* @__PURE__ */ h(Chips, { scroll: true }, board.weeks.map((o) => /* @__PURE__ */ h(Chip, { label: o.label, sub: o.note, muted: board.selWeek !== o.id, onTap: () => {
       this.boxWeek = o.note === "最新" ? "" : o.id;
-    } }))) : null, board.statusPicks ? fold("status", "狀態", board.statusPicks.find((x) => x.id === (board.statusSel || "")).label + (board.statusSel ? `（${board.entries.length} 部）` : "")) : null, board.statusPicks && this.boxOpen === "status" ? /* @__PURE__ */ h(Chips, { scroll: true }, board.statusPicks.map((x) => /* @__PURE__ */ h(Chip, { label: x.label, sub: `${x.count} 部`, muted: x.id !== (board.statusSel || ""), onTap: () => {
+    } }))) : null, board.weeks.length > 1 && board.weeks[0].id !== board.selWeek ? /* @__PURE__ */ h(Item, { kv: true, title: "↩ 回到最新一週", right: board.weeks[0].label, chevron: false, onTap: () => {
+      this.boxWeek = "";
+    } }) : null, board.statusPicks ? fold("status", "狀態", board.statusPicks.find((x) => x.id === (board.statusSel || "")).label + (board.statusSel ? `（${board.entries.length} 部）` : "")) : null, board.statusPicks && this.boxOpen === "status" ? /* @__PURE__ */ h(Chips, { scroll: true }, board.statusPicks.map((x) => /* @__PURE__ */ h(Chip, { label: x.label, sub: `${x.count} 部`, muted: x.id !== (board.statusSel || ""), onTap: () => {
       this.boxStatus = x.id;
       this.boxOpen = "";
     } }))) : null, countries.length > 1 ? /* @__PURE__ */ h(Item, { kv: true, title: "出品國別", right: board.countrySummary, onTap: () => {

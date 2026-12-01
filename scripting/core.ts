@@ -47,6 +47,7 @@ export interface Settings {
   notifyAsked?: boolean | number; // 上次問「要不要開通知」的時間（寫短評、追蹤別人之後問；兩個禮拜內不重複問）
   notifyNudgeOff?: boolean; // 社群頁籤上「還沒開通知」的提醒按掉了
   myEmoji?: string[]; // 編輯個人檔案時自己加進清單的表情符號（只是方便再選，存在這台裝置）
+  seenWeek?: string; // 看過的最新一週票房（結束日；每台裝置各自記）
   seenLog?: string; // 看過的最新一段更新內容（每台裝置各自記，不同步）
   notify?: NotifyPrefs; // 收藏電影通知要哪幾種（網頁版；沒設過 = 全部都要）
 }
@@ -2075,6 +2076,7 @@ export interface MovieBoard {
   rangeSummary: string; // 「範圍」那一列顯示的字：「上映中」或「2026 年上映」
   fewLast: boolean; fewOption: boolean; // IMDb 評分人數少的片要不要排在後面（預設要）；fewOption = 畫面上要不要出現這個選項（只有依 IMDb 排時）
   years: string[]; selYears: string[];
+  boxEnd: string; boxRange: string; // 最新一週票房的結束日與日期區間（沒有週票房時是空的）：用來提醒「新的一週出爐了」
   weeks: { id: string; label: string; note: string }[]; selWeek: string; // 只有依本週票房排時才有週次可選
   countries: { id: string; count: number }[]; selCountries: string[]; everyone: number;
   genres: { id: string; count: number }[]; selGenres: string[]; genreSummary: string; // 類別篩選（可以複選；資料來自 TMDB，還在慢慢補）
@@ -2088,7 +2090,7 @@ export function loadBoxFor(scope: string, sort: string, week: string): Promise<B
 }
 const mdOf = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 /** 把票房和場次通的清單合成畫面要的樣子。b 是 null（票房讀不到）時只剩不靠票房的排法 */
-export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?: string; sort?: string; years?: string[]; week?: string; countries?: string[]; genres?: string[]; query?: string; asc?: boolean; rate?: string; fewLast?: boolean; issuers?: string[]; status?: string; community?: Record<string, number[]> | null; yearRatings?: YearRatings | null } = {}): MovieBoard {
+export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?: string; sort?: string; years?: string[]; week?: string; countries?: string[]; genres?: string[]; query?: string; asc?: boolean; rate?: string; fewLast?: boolean; issuers?: string[]; status?: string; community?: Record<string, number[]> | null; yearRatings?: YearRatings | null; meta?: MetaFile | null } = {}): MovieBoard {
   const yearOptions = b ? boxYears(b) : [];
   const scopes: MovieBoard["scopes"] = [{ id: "now", label: "上映中", sub: "有場次的" }];
   if (yearOptions.length) scopes.push({ id: "year", label: "年度", sub: "含已下檔" });
@@ -2116,10 +2118,17 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const rate = rates.some((r) => r.id === opt.rate) ? (opt.rate as string) : "imdb";
   const fewLast = opt.fewLast !== false;
   const rangeSummary = scope === "year" ? `${yearSummary} 年上映` : "上映中";
-  const base = { rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate)!.label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [] as MovieBoard["weeks"], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
+  const mdW = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  const base = { boxEnd: scope !== "year" && b && b.mode === "week" ? b.end : "", boxRange: scope !== "year" && b && b.mode === "week" ? `${mdW(b.start)}–${mdW(b.end)}` : "", rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate)!.label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [] as MovieBoard["weeks"], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
   // 類別（TMDB）：從年度評分總表用「片名＋上映年」查。資料還在慢慢補，查不到的片就沒有類別
   const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
-  const gOf = (name: string, release?: string): string[] => { const r = yrG ? yrG[yearRatingKey(name, release || "")] : null; return r && r.g ? genreNames(r.g) : []; };
+  const mtG = opt.meta ? opt.meta.movies : null; // 上映中那份資料（只用片名對）：現正上映／票房沒讀年度總表時靠它
+  const gOf = (name: string, release?: string): string[] => {
+    const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
+    if (r && r.g) return genreNames(r.g);
+    const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
+    return e && e.g ? genreNames(e.g) : [];
+  };
   const gCounts = (pairs: [string, string | undefined][]): { id: string; count: number }[] => { const n: Record<string, number> = {}; for (const [nm, rl] of pairs) for (const g of gOf(nm, rl)) n[g] = (n[g] || 0) + 1; return Object.keys(n).sort((a, c) => n[c] - n[a]).map((id) => ({ id, count: n[id] })); };
   const gPick = (opts: { id: string }[], picked?: string[]): string[] => opts.map((o) => o.id).filter((id) => (picked || []).indexOf(id) >= 0);
   const gHit = (names: string[], sel: string[]): boolean => !sel.length || names.some((g) => sel.indexOf(g) >= 0);
@@ -2319,14 +2328,15 @@ export async function loadMovieBoard(opt: { scope?: string; sort?: string; years
   const year = opt.scope === "year" || opt.sort === "year";
   const needCommunity = opt.sort === "rating" && opt.rate === "community";
   const needYearRatings = year && opt.sort === "rating" && opt.rate !== "community"; // 年度依三大評分排：多讀伺服器的年度評分總表
-  const [b, all, community, yearRatings] = await Promise.all([
+  const [b, all, community, yearRatings, meta] = await Promise.all([
     loadBoxFor(year ? "year" : "now", opt.sort || "week", opt.week || "").catch(() => null),
     loadMovies().catch(() => [] as TwMovie[]),
     needCommunity ? loadCommunitySummary() : Promise.resolve(null),
-    needYearRatings || opt.scope === "year" || (opt.genres && opt.genres.length) ? loadYearRatings() : Promise.resolve(null),
+    needYearRatings || opt.scope === "year" ? loadYearRatings() : Promise.resolve(yearRatingsLatest),
+    opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null), // 現正上映／票房的類別來源（本來就會讀，檔案小）
   ]);
   if (!b && !all.length) throw new Error("讀不到電影清單，請稍後再試");
-  return movieBoard(b, all, { ...opt, community, yearRatings });
+  return movieBoard(b, all, { ...opt, community, yearRatings, meta });
 }
 // ───────────────────────── 即將上映：場次通（已經排了場次）＋開眼的近期上映（還沒有場次） ─────────────────────────
 export const UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
