@@ -44,13 +44,28 @@ async function atSearch(title) {
       const html = await r.text();
       const hits = [];
       for (const m of html.matchAll(/href="[^"]*?\/(?:movie|F)\/?(f[a-z]{4}\d{8})\/?[^"]*"[^>]*>([\s\S]{0,200}?)<\/a>/gi)) hits.push({ id: m[1], text: m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() });
+      if (dumped < 2) { console.log("  全文：" + html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/\s+/g, " ").slice(1200, 4200)); }
       if (dumped < 2) { dumped++; console.log(`[除錯] 「${q}」狀態 ${r.status}，長度 ${html.length}，連結 ${hits.length} 個`); console.log(hits.slice(0, 6).map((h) => `  ${h.id} ${h.text}`).join("\n")); const i = html.search(/f[a-z]{4}\d{8}/); console.log("  片段：" + html.slice(Math.max(0, i - 300), i + 500).replace(/\s+/g, " ")); }
       if (hits.length) return hits;
     } catch (e) { if (dumped < 2) console.log("[除錯] 搜尋失敗 " + e.message); }
   }
   return [];
 }
-const stat = { at: 0, id: 0, ok: 0, genre: 0, poster: 0 };
+// 對照組：現在伺服器比對片名的規則（tools/ratings-years.mjs 的 identify）重跑一次，看這些片是不是其實對得到
+const same2 = (s) => core.normTitle(String(s || "")).replace(/臺/g, "台").replace(/祕/g, "秘").replace(/爲/g, "為");
+async function byTitle(title, year) {
+  const tries = core.searchTitles(title);
+  const want = Array.from(new Set([same2(title), ...tries.map(same2)].filter(Boolean)));
+  const out = [];
+  for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
+    const res = (await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || [];
+    const hits = res.filter((x) => want.indexOf(same2(x.title)) >= 0 || want.indexOf(same2(x.original_title)) >= 0);
+    if (hits.length) return `片名規則對得到：《${hits[0].title}》${String(hits[0].release_date || "").slice(0, 4)}`;
+    out.push(`「${q}」→ ${res.slice(0, 3).map((x) => `${x.title}(${String(x.release_date || "").slice(0, 4)})`).join("、") || "沒有結果"}`);
+  }
+  return "片名規則對不到｜" + out.join("；");
+}
+const stat = { at: 0, id: 0, ok: 0, genre: 0, poster: 0, title: 0 };
 for (const f of sample) {
   const year = Number(f.release.slice(0, 4));
   const want = same(f.name);
@@ -82,7 +97,8 @@ for (const f of sample) {
   if (done) { stat.ok++; if (done.g.length) stat.genre++; if (done.p) stat.poster++; line += `｜✔ ${done.tt}《${done.title}》${done.orig !== done.title ? "／" + done.orig : ""} ${done.y}（${done.how}）類別 ${done.g.length} 個、海報 ${done.p ? "有" : "無"}`; }
   else if (pick.length) line += "｜✘ TMDB 沒有對應";
   else if (hits.length) line += `｜例：${hits.slice(0, 2).map((h) => h.text.slice(0, 20)).join("、")}`;
+  if (TOKEN) { try { const t = await byTitle(f.name, year); if (/^片名規則對得到/.test(t)) stat.title++; line += "\n      " + t; } catch (e) { line += "\n      片名規則：" + e.message; } }
   console.log(line);
   await sleep(1200);
 }
-console.log(`\n結果：抽 ${sample.length} 部｜開眼找得到同名的 ${stat.at} 部｜TMDB 確認是同一部 ${stat.ok} 部（${Math.round((stat.ok / sample.length) * 100)}%）｜其中有類別 ${stat.genre}、有海報 ${stat.poster}`);
+console.log(`\n結果：抽 ${sample.length} 部｜開眼找得到同名的 ${stat.at} 部｜TMDB 確認是同一部 ${stat.ok} 部（${Math.round((stat.ok / sample.length) * 100)}%）｜其中有類別 ${stat.genre}、有海報 ${stat.poster}｜現在的片名規則直接對得到 ${stat.title} 部`);
