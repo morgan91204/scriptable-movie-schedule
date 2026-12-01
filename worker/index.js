@@ -92,7 +92,8 @@ async function adminOp(env, b) {
     return movie.moderate(op, Number(b.id), b.m);
   }
   if (op === "import" && Array.isArray(b.notes)) return movie.importNotes(b.notes.slice(0, 500), b.m);
-  if (op === "genre-apply") return movie.applyGenre(b.g, b.m, okPoster(b.p)); // p：連海報一起換（TMDB 路徑；沒給就不動海報）
+  if (op === "genre-apply") return movie.applyGenre(b.g, b.m, okPoster(b.p), okIdent(b.im)); // p：連海報一起換（TMDB 路徑；沒給就不動海報）
+  if (op === "ident-set") return movie.setIdent(b.im ? okIdent(b.im) : null, b.m); // 只改評分對應；im 是空的 = 拿掉
   if (op === "poster-set") return movie.setPoster(typeof b.p === "string" && (!b.p || b.p === "-") ? b.p : okPoster(b.p), b.m); // "-" = 這部片不要顯示自動找到的海報 // 只換海報；p 是空字串 = 拿掉
   if (op === "genre-clear") return movie.clearGenre(b.m);
   return { error: "bad op" };
@@ -152,7 +153,7 @@ export class AccountRpc extends WorkerEntrypoint {
 export class AdminRpc extends WorkerEntrypoint {
   async admin(body) {
     const op = String((body && body.op) || "");
-    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set"].indexOf(op) < 0) return { error: "bad op" };
+    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set"].indexOf(op) < 0) return { error: "bad op" };
     return adminOp(this.env, body);
   }
 }
@@ -172,6 +173,8 @@ const RESET_BEFORE = 1795418236644;
 // 有效的 TMDB 電影類別代號（跟 App 的 GENRES 一致）：回報時只收這些
 const GENRE_CODES = new Set([28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 10770, 53, 10752, 37]);
 const cleanSrc = (t) => String(t || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 100); // 回報時附的「照 TMDB 哪一部」說明
+// 管理員確認「這部片就是 IMDb 的這一部」：之後三大評分照這個編號抓。只收 tt 編號、英文片名、年份
+const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0 } : undefined);
 const okPoster = (p) => (typeof p === "string" && /^\/[\w.-]{1,60}$/.test(p) ? p : undefined); // 只收 TMDB 的海報路徑（/xxxx.jpg），不收任意網址
 const cleanGenres = (a) => Array.from(new Set((Array.isArray(a) ? a : []).map(Number).filter((n) => GENRE_CODES.has(n)))).slice(0, 5).sort((x, y) => x - y);
 
@@ -663,23 +666,37 @@ export class Movie extends DurableObject {
     const r = this.sql.exec("SELECT v FROM meta WHERE k = 'op'").toArray()[0];
     return (r && r.v) || "";
   }
+  /** 管理員確認的 IMDb 對應（{id,name,year}；沒有就 null） */
+  identOverride() {
+    const r = this.sql.exec("SELECT v FROM meta WHERE k = 'oi'").toArray()[0];
+    try { return r && r.v ? JSON.parse(r.v) : null; } catch (_) { return null; }
+  }
+  /** 管理員：只改（或拿掉）這部片的評分對應 */
+  async setIdent(im, key) {
+    if (im === undefined) return { error: "bad ident" };
+    if (im) this.sql.exec("INSERT INTO meta (k, v) VALUES ('oi', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(im));
+    else this.sql.exec("DELETE FROM meta WHERE k = 'oi'");
+    try { await this.env.INDEX.get(this.env.INDEX.idFromName("all")).setGenreOver(key, this.genreOverride(), this.posterOverride(), im); } catch (_) {}
+    return { ok: true, ident: im };
+  }
   /** 管理員：只換（或拿掉）這部片的海報，類別和回報都不動 */
   async setPoster(p, key) {
     if (p === undefined) return { error: "bad poster" };
     if (p) this.sql.exec("INSERT INTO meta (k, v) VALUES ('op', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", p);
     else this.sql.exec("DELETE FROM meta WHERE k = 'op'");
-    try { await this.env.INDEX.get(this.env.INDEX.idFromName("all")).setGenreOver(key, this.genreOverride(), p); } catch (_) {}
+    try { await this.env.INDEX.get(this.env.INDEX.idFromName("all")).setGenreOver(key, this.genreOverride(), p, this.identOverride()); } catch (_) {}
     return { ok: true, poster: p };
   }
   /** 管理員：套用一組類別當覆蓋，清掉這部片的回報。poster 有給就連海報一起換 */
-  async applyGenre(codes, key, poster) {
+  async applyGenre(codes, key, poster, ident) {
     if (poster) this.sql.exec("INSERT INTO meta (k, v) VALUES ('op', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", poster);
+    if (ident) this.sql.exec("INSERT INTO meta (k, v) VALUES ('oi', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(ident));
     const g = cleanGenres(codes);
     if (g.length) this.sql.exec("INSERT INTO meta (k, v) VALUES ('og', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", g.join(","));
     else this.sql.exec("DELETE FROM meta WHERE k = 'og'");
     this.sql.exec("DELETE FROM genre_reports");
-    try { const idx = this.env.INDEX.get(this.env.INDEX.idFromName("all")); await idx.clearGenre(key); await idx.setGenreOver(key, g, this.posterOverride()); } catch (_) {}
-    return { ok: true, override: g, poster: this.posterOverride() };
+    try { const idx = this.env.INDEX.get(this.env.INDEX.idFromName("all")); await idx.clearGenre(key); await idx.setGenreOver(key, g, this.posterOverride(), this.identOverride()); } catch (_) {}
+    return { ok: true, override: g, poster: this.posterOverride(), ident: this.identOverride() };
   }
   /** 管理員：忽略這部片的回報（清掉回報，覆蓋不動） */
   async clearGenre(key) {
@@ -712,6 +729,7 @@ export class Index extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS summary (k TEXT PRIMARY KEY, d TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS genre_over (k TEXT PRIMARY KEY, g TEXT NOT NULL)");
+    try { this.sql.exec("ALTER TABLE genre_over ADD COLUMN i TEXT NOT NULL DEFAULT ''"); } catch (_) {} // 管理員確認的 IMDb 對應（JSON）
     try { this.sql.exec("ALTER TABLE genre_over ADD COLUMN p TEXT NOT NULL DEFAULT ''"); } catch (_) {} // 管理員核可的海報（TMDB 路徑）
     this.sql.exec("CREATE TABLE IF NOT EXISTS genre_pending (k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)"); // 哪幾部片有待審的類別回報
     // 改制時把總表清空一次（舊評分全部不算）；之後有人投票，那部片會再同步進來
@@ -767,14 +785,19 @@ export class Index extends DurableObject {
     return out;
   }
   /** 管理員核可的類別：全站一份清單（片的鍵 → 類別代號），清單篩選「無類別」時要知道哪些已經補過 */
-  async setGenreOver(key, g, p) {
-    if (g.length || p) this.sql.exec("INSERT INTO genre_over (k, g, p) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET g = excluded.g, p = excluded.p", key, g.join(","), p || "");
+  async setGenreOver(key, g, p, im) {
+    const i = im ? JSON.stringify(im) : "";
+    if (g.length || p || i) this.sql.exec("INSERT INTO genre_over (k, g, p, i) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET g = excluded.g, p = excluded.p, i = excluded.i", key, g.join(","), p || "", i);
     else this.sql.exec("DELETE FROM genre_over WHERE k = ?", key);
   }
   genreOverAll() {
-    const over = {}, posters = {};
-    for (const r of this.sql.exec("SELECT k, g, p FROM genre_over LIMIT 20000")) { if (r.g) over[r.k] = r.g.split(",").map(Number); if (r.p) posters[r.k] = r.p; }
-    return { over, posters };
+    const over = {}, posters = {}, idents = {};
+    for (const r of this.sql.exec("SELECT k, g, p, i FROM genre_over LIMIT 20000")) {
+      if (r.g) over[r.k] = r.g.split(",").map(Number);
+      if (r.p) posters[r.k] = r.p;
+      if (r.i) { try { idents[r.k] = JSON.parse(r.i); } catch (_) {} }
+    }
+    return { over, posters, idents };
   }
   async bumpGenre(key, n) { this.sql.exec("INSERT INTO genre_pending (k, n, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET n = excluded.n, at = excluded.at", key, n, Date.now()); }
   async clearGenre(key) { this.sql.exec("DELETE FROM genre_pending WHERE k = ?", key); }

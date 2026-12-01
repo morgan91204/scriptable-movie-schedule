@@ -3607,13 +3607,26 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
         return {};
       }
     };
-    const hit = read()[yk] as (Ratings & { at: number; v?: number }) | undefined;
+    const hit = read()[yk] as (Ratings & { at: number; v?: number; ident?: string }) | undefined;
     const has = (x: Ratings) => !!(x.imdb || x.tomato || x.popcorn);
+    // 管理員確認過是 IMDb 的哪一部：直接照編號抓，蓋過伺服器和手機自己猜的（記 1 天；對應換了就重抓）
+    const io = await identOver(title);
+    if (io) {
+      if (hit && hit.v === RATINGS_V && hit.ident === io.id && Date.now() - hit.at < 86400e3) return hit;
+      const r = await findRatings("", undefined, undefined, { id: io.id, name: io.name, year: io.year });
+      if (!r.err || has(r)) {
+        const all = read();
+        const { err: _e, ...keep } = r;
+        all[yk] = { ...keep, at: Date.now(), v: RATINGS_V, ident: io.id } as Ratings & { at: number };
+        cacheSet("ratings.json", JSON.stringify(all));
+      }
+      return r;
+    }
     // 有分數記 7 天；查過但沒有任何評分（新片、演唱會）記 1 天，不用每次進電影頁都重查。
     // 舊版（比對規則改了，例如加了年份檢查）記下的一律重查，避免手機上留著對錯片的分數
     const me = await metaOf(title, release);
     // 伺服器查的時間比手機記的新：一律用伺服器的（伺服器修正過配錯的片時，手機上記著的舊分數才會跟著換掉）
-    if (hit && hit.v === RATINGS_V && Date.now() - hit.at < (has(hit) ? 7 : 1) * 86400e3 && !(me && me.r && me.ra && me.ra > hit.at)) return hit;
+    if (hit && !hit.ident && hit.v === RATINGS_V && Date.now() - hit.at < (has(hit) ? 7 : 1) * 86400e3 && !(me && me.r && me.ra && me.ra > hit.at)) return hit;
     if (me && me.r && me.ra) return me.r; // 伺服器已經查好評分（空物件 = 查過、沒有評分）
     // 已經下檔的片（伺服器的片單上沒有）：年度評分總表裡有就直接用，不用手機再去 IMDb、爛番茄各查一次。
     // 帶了上映年就用「片名|年」精準對（同名片不會對錯）；沒帶才退回只用片名找
@@ -3919,22 +3932,24 @@ export async function findGenreCandidatesFor(title: string, en = "", year = ""):
   return { list: [], q: tries[0] || base };
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
-type OverAll = { over: Record<string, number[]>; posters: Record<string, string> };
+export interface IdentOver { id: string; name: string; year: number } // 管理員確認的 IMDb 對應
+type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver> };
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
+let identOverNow: Record<string, IdentOver> = {};
 let posterOverNow: Record<string, string> = {}; // 最近一次讀到的海報覆蓋（給不能等的地方同步查）
 function loadOverAll(): Promise<OverAll> {
   if (genreOverMem && Date.now() - genreOverMem.at < 300e3) return genreOverMem.job;
   const job = (async (): Promise<OverAll> => {
     let disk: ({ at: number } & Partial<OverAll>) | null = null;
     try { disk = JSON.parse(cacheGet("genre-over.json") || "null"); } catch (_) {}
-    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {} });
+    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {} });
     if (disk && Date.now() - disk.at < 3600e3) return shape(disk);
     try {
       const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
       if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
     return shape(disk);
-  })().then((all) => { posterOverNow = all.posters; return all; });
+  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; return all; });
   genreOverMem = { at: Date.now(), job };
   return job;
 }
@@ -3949,21 +3964,30 @@ export async function posterOver(title: string): Promise<string> {
   const p = (all ? all.posters : posterOverNow)[k];
   return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : ""; // "-" = 管理員說自動找到的那張不是這部片，不要顯示海報
 }
+/** 管理員確認過「這部片是 IMDb 的哪一部」：有的話三大評分照這個編號抓，不用片名猜。第一次要上網讀，最多等 1.2 秒 */
+async function identOver(title: string): Promise<IdentOver | null> {
+  const k = communityKey(title);
+  const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+  const o = (all ? all.idents : identOverNow)[k];
+  return o && /^tt\d+$/.test(o.id) ? o : null;
+}
 /** 管理員剛套用了一部片的類別（和海報）：這台先記下來（清單、篩選、海報馬上跟著變），也清掉這部片記著的統計。
  *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */
-export function noteGenreOver(title: string, codes: number[] | null, poster?: string): void {
+export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null): void {
   const k = communityKey(title);
-  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {} } as OverAll);
+  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {} } as OverAll);
   const job = prev.then((o) => {
-    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters } };
+    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents } };
+    if (ident !== undefined) { if (ident) n.idents[k] = ident; else delete n.idents[k]; }
     if (codes) { if (codes.length) n.over[k] = codes; else delete n.over[k]; }
     if (poster !== undefined) { if (poster) n.posters[k] = poster; else delete n.posters[k]; }
     try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n })); } catch (_) {}
-    posterOverNow = n.posters;
+    posterOverNow = n.posters; identOverNow = n.idents;
     return n;
   });
   genreOverMem = { at: Date.now(), job };
   if (poster !== undefined) { posterOverNow = { ...posterOverNow }; if (poster) posterOverNow[k] = poster; else delete posterOverNow[k]; for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key]; } // 海報換了：記著的查詢結果全部重來
+  if (ident !== undefined) { identOverNow = { ...identOverNow }; if (ident) identOverNow[k] = ident; else delete identOverNow[k]; for (const key of Object.keys(ratingsMem)) delete ratingsMem[key]; for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key]; } // 評分對應換了：記著的評分（和靠評分找的海報）重來
   delete communityMem[k];
 }
 /** 回報這部片的類別（勾選正確的類別組；審核制，送出後等管理員核可才生效）。回傳伺服器記下的這台的回報 */

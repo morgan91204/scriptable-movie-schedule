@@ -3908,8 +3908,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       };
       const hit = read()[yk];
       const has = (x) => !!(x.imdb || x.tomato || x.popcorn);
+      const io = await identOver(title);
+      if (io) {
+        if (hit && hit.v === RATINGS_V && hit.ident === io.id && Date.now() - hit.at < 864e5) return hit;
+        const r2 = await findRatings("", void 0, void 0, { id: io.id, name: io.name, year: io.year });
+        if (!r2.err || has(r2)) {
+          const all = read();
+          const { err: _e, ...keep } = r2;
+          all[yk] = { ...keep, at: Date.now(), v: RATINGS_V, ident: io.id };
+          cacheSet("ratings.json", JSON.stringify(all));
+        }
+        return r2;
+      }
       const me = await metaOf(title, release);
-      if (hit && hit.v === RATINGS_V && Date.now() - hit.at < (has(hit) ? 7 : 1) * 864e5 && !(me && me.r && me.ra && me.ra > hit.at)) return hit;
+      if (hit && !hit.ident && hit.v === RATINGS_V && Date.now() - hit.at < (has(hit) ? 7 : 1) * 864e5 && !(me && me.r && me.ra && me.ra > hit.at)) return hit;
       if (me && me.r && me.ra) return me.r;
       if (!me) {
         const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
@@ -4175,6 +4187,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { list: [], q: tries[0] || base };
   }
   var genreOverMem = null;
+  var identOverNow = {};
   var posterOverNow = {};
   function loadOverAll() {
     if (genreOverMem && Date.now() - genreOverMem.at < 3e5) return genreOverMem.job;
@@ -4184,7 +4197,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("genre-over.json") || "null");
       } catch (_) {
       }
-      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {} });
+      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {} });
       if (disk && Date.now() - disk.at < 36e5) return shape(disk);
       try {
         const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
@@ -4198,6 +4211,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return shape(disk);
     })().then((all) => {
       posterOverNow = all.posters;
+      identOverNow = all.idents;
       return all;
     });
     genreOverMem = { at: Date.now(), job };
@@ -4213,11 +4227,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const p = (all ? all.posters : posterOverNow)[k];
     return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
   }
-  function noteGenreOver(title, codes, poster) {
+  async function identOver(title) {
     const k = communityKey(title);
-    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {} });
+    const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+    const o = (all ? all.idents : identOverNow)[k];
+    return o && /^tt\d+$/.test(o.id) ? o : null;
+  }
+  function noteGenreOver(title, codes, poster, ident) {
+    const k = communityKey(title);
+    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {} });
     const job = prev.then((o) => {
-      const n = { over: { ...o.over }, posters: { ...o.posters } };
+      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents } };
+      if (ident !== void 0) {
+        if (ident) n.idents[k] = ident;
+        else delete n.idents[k];
+      }
       if (codes) {
         if (codes.length) n.over[k] = codes;
         else delete n.over[k];
@@ -4231,6 +4255,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       } catch (_) {
       }
       posterOverNow = n.posters;
+      identOverNow = n.idents;
       return n;
     });
     genreOverMem = { at: Date.now(), job };
@@ -4238,6 +4263,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       posterOverNow = { ...posterOverNow };
       if (poster) posterOverNow[k] = poster;
       else delete posterOverNow[k];
+      for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
+    }
+    if (ident !== void 0) {
+      identOverNow = { ...identOverNow };
+      if (ident) identOverNow[k] = ident;
+      else delete identOverNow[k];
+      for (const key of Object.keys(ratingsMem)) delete ratingsMem[key];
       for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
     }
     delete communityMem[k];
@@ -4693,7 +4725,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-0131",
+    version: "2026.12.02-0140",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

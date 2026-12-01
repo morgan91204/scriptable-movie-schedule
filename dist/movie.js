@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.02-0131
+// @movie-schedule-app 電影行程 v2026.12.02-0140
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -3690,8 +3690,20 @@ function movieRatings(title, en, slug, release) {
     };
     const hit = read()[yk];
     const has = (x) => !!(x.imdb || x.tomato || x.popcorn);
+    const io = await identOver(title);
+    if (io) {
+      if (hit && hit.v === RATINGS_V && hit.ident === io.id && Date.now() - hit.at < 864e5) return hit;
+      const r2 = await findRatings("", void 0, void 0, { id: io.id, name: io.name, year: io.year });
+      if (!r2.err || has(r2)) {
+        const all = read();
+        const { err: _e, ...keep } = r2;
+        all[yk] = { ...keep, at: Date.now(), v: RATINGS_V, ident: io.id };
+        cacheSet("ratings.json", JSON.stringify(all));
+      }
+      return r2;
+    }
     const me = await metaOf(title, release);
-    if (hit && hit.v === RATINGS_V && Date.now() - hit.at < (has(hit) ? 7 : 1) * 864e5 && !(me && me.r && me.ra && me.ra > hit.at)) return hit;
+    if (hit && !hit.ident && hit.v === RATINGS_V && Date.now() - hit.at < (has(hit) ? 7 : 1) * 864e5 && !(me && me.r && me.ra && me.ra > hit.at)) return hit;
     if (me && me.r && me.ra) return me.r;
     if (!me) {
       const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
@@ -3957,6 +3969,7 @@ async function findGenreCandidatesFor(title, en = "", year = "") {
   return { list: [], q: tries[0] || base };
 }
 var genreOverMem = null;
+var identOverNow = {};
 var posterOverNow = {};
 function loadOverAll() {
   if (genreOverMem && Date.now() - genreOverMem.at < 3e5) return genreOverMem.job;
@@ -3966,7 +3979,7 @@ function loadOverAll() {
       disk = JSON.parse(cacheGet("genre-over.json") || "null");
     } catch (_) {
     }
-    const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {} });
+    const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {} });
     if (disk && Date.now() - disk.at < 36e5) return shape(disk);
     try {
       const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
@@ -3980,6 +3993,7 @@ function loadOverAll() {
     return shape(disk);
   })().then((all) => {
     posterOverNow = all.posters;
+    identOverNow = all.idents;
     return all;
   });
   genreOverMem = { at: Date.now(), job };
@@ -3995,11 +4009,21 @@ async function posterOver(title) {
   const p = (all ? all.posters : posterOverNow)[k];
   return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
 }
-function noteGenreOver(title, codes, poster) {
+async function identOver(title) {
   const k = communityKey(title);
-  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {} });
+  const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+  const o = (all ? all.idents : identOverNow)[k];
+  return o && /^tt\d+$/.test(o.id) ? o : null;
+}
+function noteGenreOver(title, codes, poster, ident) {
+  const k = communityKey(title);
+  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {} });
   const job = prev.then((o) => {
-    const n = { over: { ...o.over }, posters: { ...o.posters } };
+    const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents } };
+    if (ident !== void 0) {
+      if (ident) n.idents[k] = ident;
+      else delete n.idents[k];
+    }
     if (codes) {
       if (codes.length) n.over[k] = codes;
       else delete n.over[k];
@@ -4013,6 +4037,7 @@ function noteGenreOver(title, codes, poster) {
     } catch (_) {
     }
     posterOverNow = n.posters;
+    identOverNow = n.idents;
     return n;
   });
   genreOverMem = { at: Date.now(), job };
@@ -4020,6 +4045,13 @@ function noteGenreOver(title, codes, poster) {
     posterOverNow = { ...posterOverNow };
     if (poster) posterOverNow[k] = poster;
     else delete posterOverNow[k];
+    for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
+  }
+  if (ident !== void 0) {
+    identOverNow = { ...identOverNow };
+    if (ident) identOverNow[k] = ident;
+    else delete identOverNow[k];
+    for (const key of Object.keys(ratingsMem)) delete ratingsMem[key];
     for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
   }
   delete communityMem[k];
@@ -5448,6 +5480,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "修正片名相近的片被配到別部片的評分和海報（例如 2026 的《永恆》顯示成《永恆族》的）；沒有海報的片，點預設海報就能幫忙補" },
       { kind: "new", text: "回報類別時選的那一部，海報也可以一起補上：沒有海報的片電影頁會多一個「還沒有海報」的入口，管理員審核後全站換成那一張" },
       { kind: "new", text: "還沒有類別的片，電影頁會主動問「類別是不是＿＿？」：按「是」就幫忙回報，按「不是」可以自己搜尋或勾選" },
       { kind: "new", text: "回報類別改成用片名搜尋：列出 TMDB 上同名的片（海報、年份、類別），點選正確的那一部就帶入它的類別；找不到也可以自己勾選" },
@@ -5738,6 +5771,8 @@ var App = class {
     // 回報頁選了 TMDB 的哪一部（0 = 還沒選）
     this.genreManual = false;
     // 回報頁改成自己勾選
+    this.genreRate = null;
+    // 管理員：評分要不要也照選的那一部（null = 照預設：這部片沒評分才換）
     this.genrePoster = null;
     // 管理員：要不要連海報一起換（null = 照預設：這部片沒海報才換）
     this.genreUsedQ = {};
@@ -5822,7 +5857,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.02-0131");
+    if (true) return checkLatest("2026.12.02-0140");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5830,7 +5865,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.02-0131") >= num(latest) };
+        return { latest, isLatest: num("2026.12.02-0140") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7008,10 +7043,10 @@ var App = class {
     } catch (e) {
       failed = String(e?.message || e);
     }
-    const act = (body, done, title, g, p) => async () => {
+    const act = (body, done, title, g, p, im) => async () => {
       try {
         await sy.admin(body);
-        if (title && g) noteGenreOver(title, g, p);
+        if (title && g) noteGenreOver(title, g, p, im);
         await this.ui.toast(done);
         this.go(() => this.adminGenreView(), "讀取中…");
       } catch (e) {
@@ -7021,12 +7056,15 @@ var App = class {
     const names = (g) => g.map((c) => GENRES[c]).filter(Boolean).join("・") || "（清空）";
     const nowOf = await Promise.all(list.map((r) => r.override.length ? Promise.resolve(genreNames(r.override)) : r.title ? movieGenres(r.title).catch(() => []) : Promise.resolve([])));
     const curPoster = await Promise.all(list.map((r) => r.title ? Promise.race([moviePoster(r.title).catch(() => ""), sleep(1500).then(() => "")]) : Promise.resolve("")));
-    return /* @__PURE__ */ h(Page, { title: "類別回報", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : !list.length ? /* @__PURE__ */ h(Note, { text: "目前沒有待審的類別回報。" }) : /* @__PURE__ */ h(Section, { hint: "每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「＋海報」是類別和那一張海報一起套用（這部片沒海報、或海報不對時用）；「忽略」清掉回報、不改類別。" }, list.map((r, i) => {
+    return /* @__PURE__ */ h(Page, { title: "類別回報", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : !list.length ? /* @__PURE__ */ h(Note, { text: "目前沒有待審的類別回報。" }) : /* @__PURE__ */ h(Section, { hint: "每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「整部套用」是認定這部片就是那一部：類別、海報、三大評分（IMDb、番茄、爆米花）都照它（這部片沒海報、沒評分，或配到別部片時用；請先點「在 TMDB 查看」確認）；「忽略」清掉回報、不改類別。" }, list.map((r, i) => {
       const cur = nowOf[i];
       return /* @__PURE__ */ h("div", { class: "nt" }, /* @__PURE__ */ h("div", { class: "nt-head" }, /* @__PURE__ */ h("span", { class: "en-title" }, esc(r.title || r.m)), /* @__PURE__ */ h("span", { class: "nt-score" }, r.n, " 筆回報")), /* @__PURE__ */ h("div", { class: "nt-meta" }, curPoster[i] ? /* @__PURE__ */ h("img", { class: "gr-poster now", src: curPoster[i], alt: "", loading: "lazy" }) : null, "目前的海報：", curPoster[i] ? "左邊這張" : "沒有"), /* @__PURE__ */ h("div", { class: "nt-meta" }, "目前：", cur.length ? esc(cur.join("・")) + (r.override.length ? "（管理員核可的）" : "") : "還沒有類別"), r.reports.map((rep) => {
         const want = rep.g.map((c) => GENRES[c]).filter(Boolean);
         const gone = cur.filter((nm) => want.indexOf(nm) < 0);
-        return /* @__PURE__ */ h("div", { class: "gr-row" }, rep.tp ? /* @__PURE__ */ h("img", { class: "gr-poster", src: "https://image.tmdb.org/t/p/w92" + rep.tp, alt: "", loading: "lazy" }) : null, /* @__PURE__ */ h("span", { class: "gr-g" }, want.length ? want.map((nm) => /* @__PURE__ */ h("b", { class: cur.length && cur.indexOf(nm) < 0 ? "add" : "" }, cur.length && cur.indexOf(nm) < 0 ? "＋" : "", esc(nm))) : /* @__PURE__ */ h("b", null, "（清空）"), gone.map((nm) => /* @__PURE__ */ h("s", null, esc(nm))), /* @__PURE__ */ h("i", null, rep.n, " 人"), /* @__PURE__ */ h("em", null, rep.src ? `照 TMDB：${esc(rep.src)}` : "使用者自己勾選的（沒有對照 TMDB）"), rep.tid ? /* @__PURE__ */ h("a", { class: "gr-tmdb", href: `https://www.themoviedb.org/movie/${rep.tid}?language=zh-TW`, target: "_blank", rel: "noopener" }, "在 TMDB 查看 ↗") : null), /* @__PURE__ */ h("span", { class: "gr-btns" }, /* @__PURE__ */ h("button", { class: "gr-apply", onTap: act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g) }, "套用"), rep.tp ? /* @__PURE__ */ h("button", { class: "gr-no", onTap: act({ op: "genre-apply", m: r.m, g: rep.g, p: rep.tp }, "類別和海報都套用了", r.title || r.m, rep.g, rep.tp) }, "＋海報") : null));
+        return /* @__PURE__ */ h("div", { class: "gr-row" }, rep.tp ? /* @__PURE__ */ h("img", { class: "gr-poster", src: "https://image.tmdb.org/t/p/w92" + rep.tp, alt: "", loading: "lazy" }) : null, /* @__PURE__ */ h("span", { class: "gr-g" }, want.length ? want.map((nm) => /* @__PURE__ */ h("b", { class: cur.length && cur.indexOf(nm) < 0 ? "add" : "" }, cur.length && cur.indexOf(nm) < 0 ? "＋" : "", esc(nm))) : /* @__PURE__ */ h("b", null, "（清空）"), gone.map((nm) => /* @__PURE__ */ h("s", null, esc(nm))), /* @__PURE__ */ h("i", null, rep.n, " 人"), /* @__PURE__ */ h("em", null, rep.src ? `照 TMDB：${esc(rep.src)}` : "使用者自己勾選的（沒有對照 TMDB）"), rep.tid ? /* @__PURE__ */ h("a", { class: "gr-tmdb", href: `https://www.themoviedb.org/movie/${rep.tid}?language=zh-TW`, target: "_blank", rel: "noopener" }, "在 TMDB 查看 ↗") : null), /* @__PURE__ */ h("span", { class: "gr-btns" }, /* @__PURE__ */ h("button", { class: "gr-apply", onTap: act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g) }, "套用"), rep.tid ? /* @__PURE__ */ h("button", { class: "gr-no", onTap: async () => {
+          const im = await this.identOf(rep.tid);
+          await act({ op: "genre-apply", m: r.m, g: rep.g, ...rep.tp ? { p: rep.tp } : {}, ...im ? { im } : {} }, im ? "類別、海報、評分都照這一部了" : "類別和海報套用了（這一部在 IMDb 沒有資料，評分沒換）", r.title || r.m, rep.g, rep.tp || void 0, im || void 0)();
+        } }, "整部套用") : null));
       }), /* @__PURE__ */ h("div", { class: "nt-acts" }, /* @__PURE__ */ h("button", { onTap: act({ op: "genre-clear", m: r.m }, "已忽略") }, "忽略這部片的回報")));
     })));
   }
@@ -7252,7 +7290,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-0131");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-0140");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7672,7 +7710,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-0131"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-0140"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7721,11 +7759,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.02-0131"}`);
+          Pasteboard.copy(`版本 ${"2026.12.02-0140"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.02-0131"}`,
+      `版本 ${"2026.12.02-0140"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8236,7 +8274,8 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
           this.genrePick = 0;
           this.genreManual = false;
           this.genrePoster = null;
-          this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", false), "尋找這部片…");
+          this.genreRate = null;
+          this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", false, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn)), "尋找這部片…");
         } : void 0,
         lines,
         badges,
@@ -8382,7 +8421,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-0131"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-0140"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -8745,7 +8784,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     if (waiting.length) this.late = waiting;
     const about = movieAbout(introGot || null);
     const date = x.release.replace(/-/g, "/");
-    return /* @__PURE__ */ h(Page, { title: x.name, subtitle: `票房第 ${x.rank} 名`, onBack: () => this.back() }, this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean), void 0, { genres: bGenres, release: x.release }), this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: about.text ? "劇情簡介" : "導演與演員", hint: "資料來自 TMDB。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { title: "票房資訊", hint: "資料來源：國家電影及視聽文化中心「全國電影票房統計」。" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) } }), boxInfoRows(x, info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value }))), this.runsSection(x), /* @__PURE__ */ h(Note, { text: boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。" }));
+    return /* @__PURE__ */ h(Page, { title: x.name, subtitle: `票房第 ${x.rank} 名`, onBack: () => this.back() }, this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean), void 0, { genres: bGenres, release: x.release }), this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn)), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: about.text ? "劇情簡介" : "導演與演員", hint: "資料來自 TMDB。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { title: "票房資訊", hint: "資料來源：國家電影及視聽文化中心「全國電影票房統計」。" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) } }), boxInfoRows(x, info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value }))), this.runsSection(x), /* @__PURE__ */ h(Note, { text: boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。" }));
   }
   async movieListView() {
     if (this.movieMode === "fest") return this.festivalListView();
@@ -8840,8 +8879,16 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     }
     return got;
   }
+  /** 管理員：TMDB 的這一部對應 IMDb 的哪一部（評分照 IMDb 編號抓）。TMDB 沒有對應的編號、或查不到就是 null */
+  async identOf(tid) {
+    try {
+      return (await social("genre-ident", { tid })).ident || null;
+    } catch (_) {
+      return null;
+    }
+  }
   /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
-  genreReportEntry(title, current2, en = "", release = "", guess = null, hasPoster = true) {
+  genreReportEntry(title, current2, en = "", release = "", guess = null, hasPoster = true, hasRatings = true) {
     const codes = current2.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
     const open = () => {
       this.genreDraft = null;
@@ -8849,7 +8896,8 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       this.genrePick = 0;
       this.genreManual = false;
       this.genrePoster = null;
-      this.go(() => this.genreReportView(title, codes, en, release, hasPoster), "尋找這部片…");
+      this.genreRate = null;
+      this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…");
     };
     const key = communityKey(title);
     if (!current2.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
@@ -8860,9 +8908,10 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
         try {
           if (await this.amAdmin()) {
             const p = !hasPoster && guess.p ? guess.p : void 0;
-            await this.sync().admin({ op: "genre-apply", m: key, g, ...p ? { p } : {} });
-            noteGenreOver(title, g, p);
-            await this.ui.toast(`已套用：${genreNames(g).join("・")}${p ? "（海報也補上了）" : ""}`);
+            const im = !hasRatings ? await this.identOf(guess.id) : null;
+            await this.sync().admin({ op: "genre-apply", m: key, g, ...p ? { p } : {}, ...im ? { im } : {} });
+            noteGenreOver(title, g, p, im || void 0);
+            await this.ui.toast(`已套用：${genreNames(g).join("・")}${p || im ? `（${[p ? "海報" : "", im ? "評分" : ""].filter(Boolean).join("、")}也補上了）` : ""}`);
           } else {
             await reportGenres(title, g, `${guess.t || guess.o}${guess.y ? `（${guess.y}）` : ""}`, { id: guess.id, p: guess.p });
             this.settings.genreSaid = [key, ...(this.settings.genreSaid || []).filter((k) => k !== key)].slice(0, 300);
@@ -8882,7 +8931,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     return /* @__PURE__ */ h("button", { class: "key-link gr-link", onTap: open }, "類別或海報不對？回報");
   }
   /** 類別回報頁：用片名找 TMDB 上是哪一部，確認後帶入那部片的類別；找不到才自己勾。一般人送出後等管理員核可，管理員直接套用 */
-  async genreReportView(title, current2, en = "", release = "", hasPoster = true) {
+  async genreReportView(title, current2, en = "", release = "", hasPoster = true, hasRatings = true) {
     const admin = await this.amAdmin();
     const names = (g) => g.map((c) => GENRES[c]).filter(Boolean).join("・");
     let q = (this.genreQ === null ? baseTitle(title) : this.genreQ).trim();
@@ -8917,16 +8966,21 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       this.genrePick = 0;
       this.genreManual = false;
       this.genrePoster = null;
+      this.genreRate = null;
     };
     const canPoster = admin && !manual && !!picked && !!picked.p;
     const withPoster = canPoster && (this.genrePoster === null ? !hasPoster : this.genrePoster);
+    const canRate = admin && !manual && !!picked;
+    const withRate = canRate && (this.genreRate === null ? !hasRatings : this.genreRate);
     const send = async () => {
       try {
         if (admin) {
           const p = withPoster && picked ? picked.p : void 0;
-          await this.sync().admin({ op: "genre-apply", m: communityKey(title), g: sel, ...p ? { p } : {} });
-          noteGenreOver(title, sel, p);
-          await this.ui.toast((sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋") + (p ? "（海報也換了）" : ""));
+          const im = withRate && picked ? await this.identOf(picked.id) : null;
+          await this.sync().admin({ op: "genre-apply", m: communityKey(title), g: sel, ...p ? { p } : {}, ...im ? { im } : {} });
+          noteGenreOver(title, sel, p, im || void 0);
+          const also = [p ? "海報" : "", im ? "評分" : ""].filter(Boolean).join("、");
+          await this.ui.toast((sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋") + (also ? `（${also}也換了）` : "") + (withRate && !im ? "。這一部在 IMDb 沒有對應的資料，評分沒有換" : ""));
         } else {
           await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "", !manual && picked ? { id: picked.id, p: picked.p } : void 0);
           const key = communityKey(title);
@@ -8964,7 +9018,9 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       }
     )) : /* @__PURE__ */ h(Note, { text: "TMDB 找不到這個片名。換個關鍵字（例如英文片名）再搜，或改成自己勾選。" }), /* @__PURE__ */ h(Item, { kv: true, title: "都不是？自己勾選類別", right: "›", chevron: false, onTap: () => {
       this.genreManual = true;
-    } }), admin && hasPoster && !picked ? /* @__PURE__ */ h(Item, { kv: true, title: "海報", right: "選了上面其中一部，才能換成它的海報", chevron: false }) : null, canPoster ? /* @__PURE__ */ h(Item, { title: "也換成這張海報", subtitle: hasPoster ? "這部片已經有海報；開啟後會換成上面選的那一張" : "這部片還沒有海報，會一起補上", sw: withPoster, chevron: false, onTap: () => {
+    } }), admin && !picked ? /* @__PURE__ */ h(Item, { kv: true, title: "海報、評分", right: "選了上面其中一部，才能照它換", chevron: false }) : null, canRate ? /* @__PURE__ */ h(Item, { title: "評分也照這一部", subtitle: hasRatings ? "這部片已經有評分；確認是配到別部片了再開啟，會改抓上面選的那一部的 IMDb、番茄、爆米花" : "這部片還沒有評分，會照上面選的那一部去抓", sw: withRate, chevron: false, onTap: () => {
+      this.genreRate = !withRate;
+    } }) : null, canPoster ? /* @__PURE__ */ h(Item, { title: "也換成這張海報", subtitle: hasPoster ? "這部片已經有海報；開啟後會換成上面選的那一張" : "這部片還沒有海報，會一起補上", sw: withPoster, chevron: false, onTap: () => {
       this.genrePoster = !withPoster;
     } }) : null)), admin && hasPoster ? /* @__PURE__ */ h(Section, { title: "海報", hint: "上面找不到這部片（TMDB 沒有建檔）、但目前顯示的海報是別部片的：可以先把海報拿掉，改顯示預設圖。之後伺服器確認到正確的海報，或你在這裡選了對的那一部，就會換上。" }, /* @__PURE__ */ h(Item, { icon: "🚫", title: "目前的海報不是這部片，拿掉", right: "", chevron: false, onTap: async () => {
       try {
@@ -9031,7 +9087,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       if (rr) this.late = [...this.late || [], rr];
     }
     const status = m.comingSoon ? "soon" : "now";
-    return /* @__PURE__ */ h(Page, { title: m.title, subtitle: [m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜"), onBack: () => this.back() }, this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`], void 0, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }), this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: "劇情簡介", hint: "簡介來自場次通。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { hint: box ? this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : "點「票房資訊」可以展開，看票數、院數、發行商等更多資訊。" : "" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[status], tone: status } }), box ? /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: `${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`, chevron: false, onTap: () => {
+    return /* @__PURE__ */ h(Page, { title: m.title, subtitle: [m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜"), onBack: () => this.back() }, this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`], void 0, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }), this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn)), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: "劇情簡介", hint: "簡介來自場次通。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { hint: box ? this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : "點「票房資訊」可以展開，看票數、院數、發行商等更多資訊。" : "" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[status], tone: status } }), box ? /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: `${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`, chevron: false, onTap: () => {
       this.infoOpen = !this.infoOpen;
     } }) : /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: "官方資料還沒列入" }), box && this.infoOpen ? boxInfoRows(box.x, box.info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value })) : null), box && this.infoOpen ? this.runsSection(box.x) : null, /* @__PURE__ */ h(Section, { title: "日期", hint: "日期、縣市、特殊廳都可以複選。" }, /* @__PURE__ */ h(Chips, null, allDates.map((dt) => /* @__PURE__ */ h(Chip, { label: dateLabel(dt).replace(/（.）.*$/, ""), sub: dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || "", muted: selDates.indexOf(dt) < 0, onTap: () => {
       this.movieDates = toggle(selDates, dt, true);

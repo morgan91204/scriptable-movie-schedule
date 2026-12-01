@@ -107,7 +107,7 @@ async function genreFind(env, sql, token, q, en, year) {
   const near = (m) => (y && m.y ? (Math.abs(m.y - y) <= 1 ? 0 : 1) : 1);
   const out = list.map((m, i) => ({ m, i })).sort((x, z) => near(x.m) - near(z.m) || x.i - z.i).map((x) => x.m).slice(0, 10);
   sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(out), Date.now());
-  sql.exec("DELETE FROM genre_find WHERE at < ?", Date.now() - 8 * 864e5);
+  sql.exec("DELETE FROM genre_find WHERE at < ? AND k NOT LIKE 'id:%'", Date.now() - 8 * 864e5);
   return out;
 }
 /** 問 TMDB：一部片的台灣片名和 IMDb 編號。先找同一年的，找不到再放寬到前後一年。查過的記在 lbx_map，一個月內不重查 */
@@ -445,6 +445,28 @@ export async function social(hub, path, b) {
     return fail(r) || json(r);
   }
 
+  if (op === "genre-ident") {
+    // 管理員套用時：TMDB 的這一部對應 IMDb 的哪一部（評分要照 IMDb 編號抓）。只給管理員用；查過的記 30 天
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    const tid = Number(b.tid);
+    if (!Number.isInteger(tid) || tid <= 0 || tid > 1e9) return json({ error: "bad request" }, 400);
+    const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", "id:" + tid).toArray()[0];
+    if (hit && Date.now() - hit.at < 30 * 864e5) return json({ ok: true, ident: JSON.parse(hit.v) });
+    try {
+      const base = hub.env.TMDB_BASE || "https://api.themoviedb.org/3";
+      const v3 = /^[0-9a-f]{32}$/i.test(token);
+      const path = "/movie/" + tid + "?language=en-US&append_to_response=external_ids";
+      const r = await fetch(base + path + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+      if (!r.ok) throw new Error("tmdb " + r.status);
+      const d = await r.json();
+      const id = String((d.external_ids && d.external_ids.imdb_id) || d.imdb_id || "");
+      const ident = /^tt\d{6,10}$/.test(id) ? { id, name: String(d.title || d.original_title || "").slice(0, 120), year: Number(String(d.release_date || "").slice(0, 4)) || 0 } : null; // null = TMDB 有這部片，但沒有對應的 IMDb 編號
+      sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "id:" + tid, JSON.stringify(ident), Date.now());
+      return json({ ok: true, ident });
+    } catch (_) { return json({ error: "tmdb failed" }, 502); }
+  }
   // 從 Letterboxd 匯入：一次要打很多趟（每趟十幾筆），不算進下面「10 分鐘 150 次」的限制，另外靠每趟的筆數上限和每個來源每分鐘的請求上限擋
   if (op === "lbx-match") {
     // 從 Letterboxd 匯入的第一步：把「英文片名＋年份」對成台灣片名（問 TMDB；金鑰是伺服器的加密設定，不會給 App）
