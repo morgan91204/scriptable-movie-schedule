@@ -1576,7 +1576,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     const noLatin = (t) => t.replace(/[a-z]/g, "");
     const cx = noLatin(x), cy = noLatin(y);
-    if (cx.length >= 2 && cx === cy) return 0.95;
+    const extra2 = [...x.match(/[a-z]+/g) || [], ...y.match(/[a-z]+/g) || []].join(" ");
+    const sequelWord = /final|part|chapter|episode|season|vol|next|return|side|after|another/.test(extra2) && x.replace(/[^a-z]/g, "") !== y.replace(/[^a-z]/g, "");
+    if (cx.length >= 2 && cx === cy) return sequelWord ? 0 : 0.95;
     const bag = {};
     for (const ch of Array.from(x)) bag[ch] = (bag[ch] || 0) + 1;
     let hit = 0;
@@ -1586,7 +1588,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     const lx = Array.from(x).length, ly = Array.from(y).length;
     const short = hit / Math.min(lx, ly), long = hit / Math.max(lx, ly);
-    return Math.min(lx, ly) >= 4 && short >= 0.85 && long >= 0.85 ? Math.min(0.9, long) : 0;
+    return Math.min(lx, ly) >= 5 && short >= 0.85 && long >= 0.85 ? Math.min(0.9, long) : 0;
   }
   var REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
   var isReissue = (t) => new RegExp(REISSUE_WORDS, "i").test(String(t || ""));
@@ -4762,7 +4764,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-0225",
+    version: "2026.12.02-0230",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

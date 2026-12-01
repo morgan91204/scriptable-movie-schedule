@@ -871,14 +871,17 @@ export function looseSameFilm(a: string, b: string): number {
   }
   const noLatin = (t: string) => t.replace(/[a-z]/g, "");
   const cx = noLatin(x), cy = noLatin(y);
-  if (cx.length >= 2 && cx === cy) return 0.95;
+  // 多出來的英文如果是 FINAL、PART、EPISODE 這類字，多半是續集或另一個版本（輝夜姬想讓人告白／…FINAL），不算
+  const extra = [...(x.match(/[a-z]+/g) || []), ...(y.match(/[a-z]+/g) || [])].join(" ");
+  const sequelWord = /final|part|chapter|episode|season|vol|next|return|side|after|another/.test(extra) && x.replace(/[^a-z]/g, "") !== y.replace(/[^a-z]/g, "");
+  if (cx.length >= 2 && cx === cy) return sequelWord ? 0 : 0.95;
   const bag: Record<string, number> = {};
   for (const ch of Array.from(x)) bag[ch] = (bag[ch] || 0) + 1;
   let hit = 0;
   for (const ch of Array.from(y)) if (bag[ch] > 0) { bag[ch]--; hit++; }
   const lx = Array.from(x).length, ly = Array.from(y).length;
   const short = hit / Math.min(lx, ly), long = hit / Math.max(lx, ly);
-  return Math.min(lx, ly) >= 4 && short >= 0.85 && long >= 0.85 ? Math.min(0.9, long) : 0;
+  return Math.min(lx, ly) >= 5 && short >= 0.85 && long >= 0.85 ? Math.min(0.9, long) : 0; // 太短的片名字序一換很容易撞到別部片（我是黑人／黑人是我）
 }
 /** 去掉「4K重映」「全新4K修復版」「(4K修復)」「加碼重映」等字，查原片 */
 const REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
