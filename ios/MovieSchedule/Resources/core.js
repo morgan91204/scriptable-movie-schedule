@@ -33,6 +33,7 @@
     FORMATS: () => FORMATS,
     GENRES: () => GENRES,
     GENRE_LIST: () => GENRE_LIST,
+    GENRE_NONE: () => GENRE_NONE,
     MAPS_LABEL: () => MAPS_LABEL,
     META_URL: () => META_URL,
     NOTE_FOLD_AT: () => NOTE_FOLD_AT,
@@ -156,6 +157,7 @@
     fillRuntimes: () => fillRuntimes,
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
+    findGenreCandidates: () => findGenreCandidates,
     findShowtimes: () => findShowtimes,
     findShowtimesMulti: () => findShowtimesMulti,
     fmt: () => fmt,
@@ -185,6 +187,7 @@
     loadCinemas: () => loadCinemas,
     loadCommunitySummary: () => loadCommunitySummary,
     loadFestivals: () => loadFestivals,
+    loadGenreOver: () => loadGenreOver,
     loadIntro: () => loadIntro,
     loadMovieBoard: () => loadMovieBoard,
     loadMovies: () => loadMovies,
@@ -219,6 +222,7 @@
     normImageUrl: () => normImageUrl,
     normTitle: () => normTitle,
     noteDate: () => noteDate,
+    noteGenreOver: () => noteGenreOver,
     noteHot: () => noteHot,
     noteLooksSpoiler: () => noteLooksSpoiler,
     noteMax: () => noteMax,
@@ -2610,6 +2614,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
     const mtG = opt.meta ? opt.meta.movies : null;
     const gOf = (name, release) => {
+      const ov = opt.genreOver ? opt.genreOver[communityKey(name)] : null;
+      if (ov && ov.length) return genreNames(ov);
       const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
       if (r && r.g) return genreNames(r.g);
       const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
@@ -2617,11 +2623,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
     const gCounts = (pairs) => {
       const n = {};
-      for (const [nm, rl] of pairs) for (const g of gOf(nm, rl)) n[g] = (n[g] || 0) + 1;
-      return Object.keys(n).sort((a, c) => n[c] - n[a]).map((id) => ({ id, count: n[id] }));
+      let miss = 0;
+      for (const [nm, rl] of pairs) {
+        const gs = gOf(nm, rl);
+        if (!gs.length) miss++;
+        for (const g of gs) n[g] = (n[g] || 0) + 1;
+      }
+      const out = Object.keys(n).sort((a, c) => n[c] - n[a]).map((id) => ({ id, count: n[id] }));
+      if (miss && out.length) out.push({ id: GENRE_NONE, count: miss });
+      return out;
     };
     const gPick = (opts, picked) => opts.map((o) => o.id).filter((id) => (picked || []).indexOf(id) >= 0);
-    const gHit = (names, sel) => !sel.length || names.some((g) => sel.indexOf(g) >= 0);
+    const gHit = (names, sel) => !sel.length || (names.length ? names.some((g) => sel.indexOf(g) >= 0) : sel.indexOf(GENRE_NONE) >= 0);
     const landText = (land2, total) => land2.length ? land2.join("、") : `全部（${total} 部）`;
     const priceOf = (x) => x.tickets ? x.total / x.tickets : 0;
     const moneyKey = (x) => sort === "tickets" ? x.tickets ? { tier: 1, v: x.tickets, hi: { kind: "tickets", text: ticketsText(x.tickets), tier: "none", note: "張票" } } : { tier: 0, v: 0, hi: { kind: "tickets", text: "–", tier: "none" } } : x.tickets ? { tier: 1, v: priceOf(x), hi: { kind: "price", text: `${Math.round(priceOf(x))} 元`, tier: "none", note: "平均票價" } } : { tier: 0, v: 0, hi: { kind: "price", text: "–", tier: "none" } };
@@ -2839,16 +2852,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const year = opt.scope === "year" || opt.sort === "year";
     const needCommunity = opt.sort === "rating" && opt.rate === "community";
     const needYearRatings = year && opt.sort === "rating" && opt.rate !== "community";
-    const [b, all, community, yearRatings, meta] = await Promise.all([
+    const [b, all, community, yearRatings, meta, genreOver] = await Promise.all([
       loadBoxFor(year ? "year" : "now", opt.sort || "week", opt.week || "").catch(() => null),
       loadMovies().catch(() => []),
       needCommunity ? loadCommunitySummary() : Promise.resolve(null),
       needYearRatings || opt.scope === "year" ? loadYearRatings() : Promise.resolve(yearRatingsLatest),
-      opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null)
+      opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null),
       // 現正上映／票房的類別來源（本來就會讀，檔案小）
+      loadGenreOver().catch(() => null)
     ]);
     if (!b && !all.length) throw new Error("讀不到電影清單，請稍後再試");
-    return movieBoard(b, all, { ...opt, community, yearRatings, meta });
+    return movieBoard(b, all, { ...opt, community, yearRatings, meta, genreOver });
   }
   var UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
   var upcomingMem = null;
@@ -3013,6 +3027,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return soonBoard(movies, upcoming, query, opt);
   }
   var YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/ratings-years.json";
+  var GENRE_NONE = "無類別";
   var GENRES = {
     28: "動作",
     12: "冒險",
@@ -4115,9 +4130,55 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     saveMyVote(k, c, false);
     return c;
   }
-  async function reportGenres(title, codes) {
+  async function findGenreCandidates(q, en = "", year = "") {
+    const r = await socialCall("genre-find", { q, en, y: year });
+    if (r.status === 429) throw new Error("今天查詢的次數到上限了，請改用自己勾選");
+    if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試，或改用自己勾選");
+    return r.data.list || [];
+  }
+  var genreOverMem = null;
+  function loadGenreOver() {
+    if (genreOverMem && Date.now() - genreOverMem.at < 3e5) return genreOverMem.job;
+    const job = (async () => {
+      let disk = null;
+      try {
+        disk = JSON.parse(cacheGet("genre-over.json") || "null");
+      } catch (_) {
+      }
+      if (disk && Date.now() - disk.at < 36e5) return disk.over || {};
+      try {
+        const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
+        if (r.status === 200) {
+          const over = JSON.parse(r.body).over || {};
+          cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), over }));
+          return over;
+        }
+      } catch (_) {
+      }
+      return disk && disk.over || {};
+    })();
+    genreOverMem = { at: Date.now(), job };
+    return job;
+  }
+  function noteGenreOver(title, codes) {
     const k = communityKey(title);
-    const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes }) });
+    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({});
+    const job = prev.then((o) => {
+      const n = { ...o };
+      if (codes.length) n[k] = codes;
+      else delete n[k];
+      try {
+        cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), over: n }));
+      } catch (_) {
+      }
+      return n;
+    });
+    genreOverMem = { at: Date.now(), job };
+    delete communityMem[k];
+  }
+  async function reportGenres(title, codes, src = "") {
+    const k = communityKey(title);
+    const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src }) });
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
     if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
     return JSON.parse(r.body).mine || [];
@@ -4566,7 +4627,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.01-1226",
+    version: "2026.12.01-1239",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

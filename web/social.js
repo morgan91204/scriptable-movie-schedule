@@ -40,6 +40,7 @@ export function socialInit(sql) {
   // users.emoji = 頭像用的表情符號（後來才加的欄位）；沒有就用暱稱的第一個字
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'emoji'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN emoji TEXT NOT NULL DEFAULT ''");
   // 從 Letterboxd 匯入時查過的片名對照（英文片名｜年份 → 台灣片名、IMDb 編號），查過的不再問 TMDB
+  sql.exec("CREATE TABLE IF NOT EXISTS genre_find (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 回報類別時的 TMDB 搜尋結果（7 天內不重查）
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
   for (const c of ["th", "ig", "tw"]) if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = ?", c).toArray().length) sql.exec(`ALTER TABLE users ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`);
@@ -75,6 +76,39 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false) {
     const badge = sql.exec('SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', to, seen).toArray()[0].c;
     await hub.socialPush(to, kind, { url: "/?tab=activity", badge, ...make(who) });
   } catch (_) {}
+}
+/** 回報類別用：拿片名去 TMDB 搜尋，回傳候選（片名、原文片名、年份、海報、類別代號）。有給英文片名時兩種都搜、合在一起；跟這部片同一年的排前面。
+ *  金鑰是伺服器的加密設定，不會給 App；查過的記 7 天；全站一天最多新查 GENRE_FIND_DAY 次（擋程式亂打） */
+const GENRE_FIND_DAY = 3000;
+async function genreFind(env, sql, token, q, en, year) {
+  const k = (q + "|" + en + "|" + year).toLowerCase();
+  const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
+  if (hit && Date.now() - hit.at < 7 * 864e5) return JSON.parse(hit.v);
+  const day = new Date().toISOString().slice(0, 10);
+  const used = sql.exec("SELECT v FROM genre_find WHERE k = ?", "#" + day).toArray()[0];
+  const n = used ? Number(used.v) || 0 : 0;
+  if (n >= GENRE_FIND_DAY) throw new Error("busy");
+  sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "#" + day, String(n + 1), Date.now());
+  const base = env.TMDB_BASE || "https://api.themoviedb.org/3";
+  const v3 = /^[0-9a-f]{32}$/i.test(token);
+  const get = async (path) => {
+    const r = await fetch(base + path + (v3 ? (path.indexOf("?") >= 0 ? "&" : "?") + "api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+    if (!r.ok) throw new Error("tmdb " + r.status);
+    return r.json();
+  };
+  const find = async (name) => (name ? ((await get("/search/movie?language=zh-TW&region=TW&include_adult=false&query=" + encodeURIComponent(name))).results || []) : []);
+  const [a, c] = await Promise.all([find(q), en && en.toLowerCase() !== q.toLowerCase() ? find(en).catch(() => []) : []]);
+  const seen = {}, y = Number(year) || 0;
+  const list = a.concat(c).filter((m) => m && m.id && !seen[m.id] && (seen[m.id] = 1)).map((m) => ({
+    id: m.id, t: String(m.title || "").slice(0, 80), o: String(m.original_title || "").slice(0, 80), y: Number(String(m.release_date || "").slice(0, 4)) || 0,
+    p: /^\/[\w.-]+$/.test(m.poster_path || "") ? m.poster_path : "", g: (Array.isArray(m.genre_ids) ? m.genre_ids : []).filter((x) => Number.isInteger(x)).slice(0, 8),
+  }));
+  // 同一年（重映的片差很多年，所以只是排前面、不濾掉）→ 其餘照 TMDB 原本的順序
+  const near = (m) => (y && m.y ? (Math.abs(m.y - y) <= 1 ? 0 : 1) : 1);
+  const out = list.map((m, i) => ({ m, i })).sort((x, z) => near(x.m) - near(z.m) || x.i - z.i).map((x) => x.m).slice(0, 10);
+  sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(out), Date.now());
+  sql.exec("DELETE FROM genre_find WHERE at < ?", Date.now() - 8 * 864e5);
+  return out;
 }
 /** 問 TMDB：一部片的台灣片名和 IMDb 編號。先找同一年的，找不到再放寬到前後一年。查過的記在 lbx_map，一個月內不重查 */
 async function lbxMatch(env, sql, token, name, year) {
@@ -234,6 +268,15 @@ export async function social(hub, path, b) {
   const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate"].indexOf(r.error) >= 0 ? 422 : 400) : null);
 
   // ── 不用登入也能做的 ──
+  if (op === "genre-find") {
+    // 回報類別：用片名找 TMDB 上是哪一部，讓使用者確認後帶入類別（不用登入；只回片名、年份、海報、類別）
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    const q = String(b.q || "").trim().slice(0, 80), en = String(b.en || "").trim().slice(0, 80), y = String(b.y || "").slice(0, 4);
+    if (!q) return json({ ok: true, list: [] });
+    try { return json({ ok: true, list: await genreFind(hub.env, sql, token, q, en, /^\d{4}$/.test(y) ? y : "") }); }
+    catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
   if (op === "notes") {
     if (!okKey(m) || !rate) return json({ error: "bad request" }, 400);
     const viewer = uid ? udev(uid) : okDev(b.d) ? b.d : "";

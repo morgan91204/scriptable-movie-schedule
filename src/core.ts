@@ -2090,7 +2090,7 @@ export function loadBoxFor(scope: string, sort: string, week: string): Promise<B
 }
 const mdOf = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 /** 把票房和場次通的清單合成畫面要的樣子。b 是 null（票房讀不到）時只剩不靠票房的排法 */
-export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?: string; sort?: string; years?: string[]; week?: string; countries?: string[]; genres?: string[]; query?: string; asc?: boolean; rate?: string; fewLast?: boolean; issuers?: string[]; status?: string; community?: Record<string, number[]> | null; yearRatings?: YearRatings | null; meta?: MetaFile | null } = {}): MovieBoard {
+export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?: string; sort?: string; years?: string[]; week?: string; countries?: string[]; genres?: string[]; query?: string; asc?: boolean; rate?: string; fewLast?: boolean; issuers?: string[]; status?: string; community?: Record<string, number[]> | null; yearRatings?: YearRatings | null; meta?: MetaFile | null; genreOver?: Record<string, number[]> | null } = {}): MovieBoard {
   const yearOptions = b ? boxYears(b) : [];
   const scopes: MovieBoard["scopes"] = [{ id: "now", label: "上映中", sub: "有場次的" }];
   if (yearOptions.length) scopes.push({ id: "year", label: "年度", sub: "含已下檔" });
@@ -2124,14 +2124,22 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
   const mtG = opt.meta ? opt.meta.movies : null; // 上映中那份資料（只用片名對）：現正上映／票房沒讀年度總表時靠它
   const gOf = (name: string, release?: string): string[] => {
+    const ov = opt.genreOver ? opt.genreOver[communityKey(name)] : null; // 管理員核可的優先
+    if (ov && ov.length) return genreNames(ov);
     const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
     if (r && r.g) return genreNames(r.g);
     const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
     return e && e.g ? genreNames(e.g) : [];
   };
-  const gCounts = (pairs: [string, string | undefined][]): { id: string; count: number }[] => { const n: Record<string, number> = {}; for (const [nm, rl] of pairs) for (const g of gOf(nm, rl)) n[g] = (n[g] || 0) + 1; return Object.keys(n).sort((a, c) => n[c] - n[a]).map((id) => ({ id, count: n[id] })); };
+  const gCounts = (pairs: [string, string | undefined][]): { id: string; count: number }[] => {
+    const n: Record<string, number> = {}; let miss = 0;
+    for (const [nm, rl] of pairs) { const gs = gOf(nm, rl); if (!gs.length) miss++; for (const g of gs) n[g] = (n[g] || 0) + 1; }
+    const out = Object.keys(n).sort((a, c) => n[c] - n[a]).map((id) => ({ id, count: n[id] }));
+    if (miss && out.length) out.push({ id: GENRE_NONE, count: miss }); // 還查不到類別的片：排最後，方便挑出來補
+    return out;
+  };
   const gPick = (opts: { id: string }[], picked?: string[]): string[] => opts.map((o) => o.id).filter((id) => (picked || []).indexOf(id) >= 0);
-  const gHit = (names: string[], sel: string[]): boolean => !sel.length || names.some((g) => sel.indexOf(g) >= 0);
+  const gHit = (names: string[], sel: string[]): boolean => !sel.length || (names.length ? names.some((g) => sel.indexOf(g) >= 0) : sel.indexOf(GENRE_NONE) >= 0);
   const landText = (land: string[], total: number) => (land.length ? land.join("、") : `全部（${total} 部）`);
   // 票數、平均票價（票房 ÷ 票數）：沒有票數資料的排在最後
   const priceOf = (x: BoxOfficeItem) => (x.tickets ? x.total / x.tickets : 0);
@@ -2328,15 +2336,16 @@ export async function loadMovieBoard(opt: { scope?: string; sort?: string; years
   const year = opt.scope === "year" || opt.sort === "year";
   const needCommunity = opt.sort === "rating" && opt.rate === "community";
   const needYearRatings = year && opt.sort === "rating" && opt.rate !== "community"; // 年度依三大評分排：多讀伺服器的年度評分總表
-  const [b, all, community, yearRatings, meta] = await Promise.all([
+  const [b, all, community, yearRatings, meta, genreOver] = await Promise.all([
     loadBoxFor(year ? "year" : "now", opt.sort || "week", opt.week || "").catch(() => null),
     loadMovies().catch(() => [] as TwMovie[]),
     needCommunity ? loadCommunitySummary() : Promise.resolve(null),
     needYearRatings || opt.scope === "year" ? loadYearRatings() : Promise.resolve(yearRatingsLatest),
     opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null), // 現正上映／票房的類別來源（本來就會讀，檔案小）
+    loadGenreOver().catch(() => null),
   ]);
   if (!b && !all.length) throw new Error("讀不到電影清單，請稍後再試");
-  return movieBoard(b, all, { ...opt, community, yearRatings, meta });
+  return movieBoard(b, all, { ...opt, community, yearRatings, meta, genreOver });
 }
 // ───────────────────────── 即將上映：場次通（已經排了場次）＋開眼的近期上映（還沒有場次） ─────────────────────────
 export const UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
@@ -2539,6 +2548,7 @@ export const YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/s
 export interface YearRating { id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
 export interface YearRatings { total: number; missed: number; ratings: Record<string, YearRating> }
 /** TMDB 的電影類別代號 → 中文（固定的 19 種，不會變）。查到的只存代號，顯示時才換成中文 */
+export const GENRE_NONE = "無類別"; // 類別篩選裡的特別選項：還查不到類別的片
 export const GENRES: Record<number, string> = {
   28: "動作", 12: "冒險", 16: "動畫", 35: "喜劇", 80: "犯罪", 99: "紀錄片", 18: "劇情",
   10751: "家庭", 14: "奇幻", 36: "歷史", 27: "恐怖", 10402: "音樂", 9648: "懸疑",
@@ -3862,10 +3872,43 @@ export async function communityStats(title: string): Promise<Community> {
   saveMyVote(k, c, false);
   return c;
 }
-/** 回報這部片的類別（勾選正確的類別組；審核制，送出後等管理員核可才生效）。回傳伺服器記下的這台的回報 */
-export async function reportGenres(title: string, codes: number[]): Promise<number[]> {
+/** 回報類別時的候選：TMDB 上同名的片（由網頁版伺服器代查，金鑰不在 App 裡） */
+export interface GenreCandidate { id: number; t: string; o: string; y: number; p: string; g: number[] }
+export async function findGenreCandidates(q: string, en = "", year = ""): Promise<GenreCandidate[]> {
+  const r = await socialCall("genre-find", { q, en, y: year });
+  if (r.status === 429) throw new Error("今天查詢的次數到上限了，請改用自己勾選");
+  if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試，或改用自己勾選");
+  return (r.data.list || []) as GenreCandidate[];
+}
+/** 管理員核可過的類別（全站一份：片的鍵 → 類別代號）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
+let genreOverMem: { at: number; job: Promise<Record<string, number[]>> } | null = null;
+export function loadGenreOver(): Promise<Record<string, number[]>> {
+  if (genreOverMem && Date.now() - genreOverMem.at < 300e3) return genreOverMem.job;
+  const job = (async (): Promise<Record<string, number[]>> => {
+    let disk: { at: number; over: Record<string, number[]> } | null = null;
+    try { disk = JSON.parse(cacheGet("genre-over.json") || "null"); } catch (_) {}
+    if (disk && Date.now() - disk.at < 3600e3) return disk.over || {};
+    try {
+      const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
+      if (r.status === 200) { const over = (JSON.parse(r.body).over || {}) as Record<string, number[]>; cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), over })); return over; }
+    } catch (_) {}
+    return (disk && disk.over) || {};
+  })();
+  genreOverMem = { at: Date.now(), job };
+  return job;
+}
+/** 管理員剛套用了一部片的類別：這台先記下來（清單、篩選馬上跟著變），也清掉這部片記著的統計 */
+export function noteGenreOver(title: string, codes: number[]): void {
   const k = communityKey(title);
-  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes }) });
+  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({} as Record<string, number[]>);
+  const job = prev.then((o) => { const n = { ...o }; if (codes.length) n[k] = codes; else delete n[k]; try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), over: n })); } catch (_) {} return n; });
+  genreOverMem = { at: Date.now(), job };
+  delete communityMem[k];
+}
+/** 回報這部片的類別（勾選正確的類別組；審核制，送出後等管理員核可才生效）。回傳伺服器記下的這台的回報 */
+export async function reportGenres(title: string, codes: number[], src = ""): Promise<number[]> {
+  const k = communityKey(title);
+  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src }) });
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
   if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
   return (JSON.parse(r.body).mine || []) as number[];
