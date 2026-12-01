@@ -2621,17 +2621,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
       return e && e.g ? genreNames(e.g) : [];
     };
-    const gCounts = (pairs) => {
+    const gCounts = (each) => {
       const n = {};
       let miss = 0;
-      for (const [nm, rl] of pairs) {
-        const gs = gOf(nm, rl);
+      for (const gs of each) {
         if (!gs.length) miss++;
         for (const g of gs) n[g] = (n[g] || 0) + 1;
       }
       const out = Object.keys(n).sort((a, c) => n[c] - n[a]).map((id) => ({ id, count: n[id] }));
       if (miss && out.length) out.push({ id: GENRE_NONE, count: miss });
       return out;
+    };
+    const gOfBox = (x) => {
+      const a = gOf(x.name, x.release);
+      if (a.length) return a;
+      const m = match(x.name);
+      return m && m.title !== x.name ? gOf(m.title, x.release) : a;
     };
     const gPick = (opts, picked) => opts.map((o) => o.id).filter((id) => (picked || []).indexOf(id) >= 0);
     const gHit = (names, sel) => !sel.length || (names.length ? names.some((g) => sel.indexOf(g) >= 0) : sel.indexOf(GENRE_NONE) >= 0);
@@ -2654,9 +2659,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const issuers2 = boxIssuers(everyone);
       const firm2 = boxCountriesPicked(issuers2, opt.issuers || []);
       const poolCF = boxByIssuer(boxByCountry(everyone, land2), firm2);
-      const genres2 = gCounts(poolCF.map((x) => [x.name, x.release]));
+      const genres2 = gCounts(poolCF.map((x) => gOfBox(x)));
       const genSel2 = gPick(genres2, opt.genres);
-      const pool2 = genSel2.length ? poolCF.filter((x) => gHit(gOf(x.name, x.release), genSel2)) : poolCF;
+      const pool2 = genSel2.length ? poolCF.filter((x) => gHit(gOfBox(x), genSel2)) : poolCF;
       const yr = opt.yearRatings ? opt.yearRatings.ratings : {};
       const noneHi = (kind, note) => ({ kind, text: "–", tier: "none", ...note ? { note } : {} });
       const theatersOf = (x, m) => Math.max(x.theaters || 0, m && !m.comingSoon ? m.cinemaCount || 0 : 0);
@@ -2750,9 +2755,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const issuers2 = boxIssuers(everyone);
       const firm2 = boxCountriesPicked(issuers2, opt.issuers || []);
       const afterCF = boxByIssuer(boxByCountry(everyone, land2), firm2);
-      const genres2 = gCounts(afterCF.map((x) => [x.name, x.release]));
+      const genres2 = gCounts(afterCF.map((x) => gOfBox(x)));
       const genSel2 = gPick(genres2, opt.genres);
-      const afterG = genSel2.length ? afterCF.filter((x) => gHit(gOf(x.name, x.release), genSel2)) : afterCF;
+      const afterG = genSel2.length ? afterCF.filter((x) => gHit(gOfBox(x), genSel2)) : afterCF;
       const entries2 = afterG.map((x) => {
         const e = boxEntry(x, by, past, by === "year" || past);
         if (!extra2) return e;
@@ -2814,7 +2819,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const thisYear = todayTPE().slice(0, 4);
     const weekAgo = new Date(Date.parse(todayTPE()) - 7 * 864e5).toISOString().slice(0, 10);
     const keyOf = (p) => sort === "date" ? { tier: p.d ? 1 : 0, v: Number(p.d.replace(/-/g, "")) || 0, hi: p.d ? { kind: "date", text: mdOf(p.d), tier: "none", ...p.d.slice(0, 4) !== thisYear ? { note: p.d.slice(0, 4) } : p.d >= weekAgo ? { note: "新片" } : {} } : none("date", "日期不明") } : sort === "rating" ? rated(p.m) : { tier: p.m.noShowToday ? 0 : 1, v: p.m.cinemaCount || 0, hi: p.m.cinemaCount ? { kind: "cinemas", text: String(p.m.cinemaCount), tier: "none", note: "間影城" } : none("cinemas", p.m.noShowToday ? "今天無場次" : "") };
-    const genres = gCounts(list.map((p) => [p.m.title, p.d]));
+    const genres = gCounts(list.map((p) => gOf(p.m.title, p.d)));
     const genSel = gPick(genres, opt.genres);
     const listG = genSel.length ? list.filter((p) => gHit(gOf(p.m.title, p.d), genSel)) : list;
     const keyed = listG.map((p) => ({ p, k: keyOf(p), rank: null }));
@@ -2858,8 +2863,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       needCommunity ? loadCommunitySummary() : Promise.resolve(null),
       // 現正上映／票房也讀年度總表當類別來源（上映中那份 meta 沒有的片它可能有）：手機上記過就很快，太慢（1.5 秒）就先不等
       needYearRatings || opt.scope === "year" ? loadYearRatings() : yearRatingsLatest ? Promise.resolve(yearRatingsLatest) : Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]),
-      opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null),
-      // 現正上映／票房的類別來源（本來就會讀，檔案小）
+      loadMeta().catch(() => null),
+      // 上映中那份資料也是類別來源（檔案小；歷年電影裡還在上映的片，電影頁就是用它）
       loadGenreOver().catch(() => null)
     ]);
     if (!b && !all.length) throw new Error("讀不到電影清單，請稍後再試");
@@ -4630,7 +4635,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.01-1309",
+    version: "2026.12.01-1509",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

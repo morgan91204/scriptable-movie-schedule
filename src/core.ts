@@ -2132,13 +2132,16 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
     const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
     return e && e.g ? genreNames(e.g) : [];
   };
-  const gCounts = (pairs: [string, string | undefined][]): { id: string; count: number }[] => {
+  const gCounts = (each: string[][]): { id: string; count: number }[] => {
     const n: Record<string, number> = {}; let miss = 0;
-    for (const [nm, rl] of pairs) { const gs = gOf(nm, rl); if (!gs.length) miss++; for (const g of gs) n[g] = (n[g] || 0) + 1; }
+    for (const gs of each) { if (!gs.length) miss++; for (const g of gs) n[g] = (n[g] || 0) + 1; }
     const out = Object.keys(n).sort((a, c) => n[c] - n[a]).map((id) => ({ id, count: n[id] }));
     if (miss && out.length) out.push({ id: GENRE_NONE, count: miss }); // 還查不到類別的片：排最後，方便挑出來補
     return out;
   };
+  // 票房清單的一筆：官方票房的片名查不到類別時，改用對到的場次通片名再查一次。
+  // 兩邊片名寫法可能不同，而電影頁（回報、管理員套用）用的是場次通的片名，只查官方片名會漏掉剛套用的類別
+  const gOfBox = (x: { name: string; release?: string }): string[] => { const a = gOf(x.name, x.release); if (a.length) return a; const m = match(x.name); return m && m.title !== x.name ? gOf(m.title, x.release) : a; };
   const gPick = (opts: { id: string }[], picked?: string[]): string[] => opts.map((o) => o.id).filter((id) => (picked || []).indexOf(id) >= 0);
   const gHit = (names: string[], sel: string[]): boolean => !sel.length || (names.length ? names.some((g) => sel.indexOf(g) >= 0) : sel.indexOf(GENRE_NONE) >= 0);
   const landText = (land: string[], total: number) => (land.length ? land.join("、") : `全部（${total} 部）`);
@@ -2167,9 +2170,9 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
     const issuers = boxIssuers(everyone);
     const firm = boxCountriesPicked(issuers, opt.issuers || []);
     const poolCF = boxByIssuer(boxByCountry(everyone, land), firm); // 名次已經依累計票房排好
-    const genres = gCounts(poolCF.map((x) => [x.name, x.release]));
+    const genres = gCounts(poolCF.map((x) => gOfBox(x)));
     const genSel = gPick(genres, opt.genres);
-    const pool = genSel.length ? poolCF.filter((x) => gHit(gOf(x.name, x.release), genSel)) : poolCF;
+    const pool = genSel.length ? poolCF.filter((x) => gHit(gOfBox(x), genSel)) : poolCF;
     const yr = opt.yearRatings ? opt.yearRatings.ratings : {};
     const noneHi = (kind: EntryHi["kind"], note?: string): EntryHi => ({ kind, text: "–", tier: "none", ...(note ? { note } : {}) });
     // 累計院數：官方票房資料的戲院數是「上映以來累計放映過的戲院數」，但官方資料慢一到兩週（只算到 b.end 那一天）。
@@ -2245,9 +2248,9 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
     const issuers = boxIssuers(everyone);
     const firm = boxCountriesPicked(issuers, opt.issuers || []);
     const afterCF = boxByIssuer(boxByCountry(everyone, land), firm);
-    const genres = gCounts(afterCF.map((x) => [x.name, x.release]));
+    const genres = gCounts(afterCF.map((x) => gOfBox(x)));
     const genSel = gPick(genres, opt.genres);
-    const afterG = genSel.length ? afterCF.filter((x) => gHit(gOf(x.name, x.release), genSel)) : afterCF;
+    const afterG = genSel.length ? afterCF.filter((x) => gHit(gOfBox(x), genSel)) : afterCF;
     const entries = afterG.map((x) => {
       const e = boxEntry(x, by, past, by === "year" || past);
       if (!extra) return e;
@@ -2307,7 +2310,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
     sort === "date" ? { tier: p.d ? 1 : 0, v: Number(p.d.replace(/-/g, "")) || 0, hi: p.d ? { kind: "date", text: mdOf(p.d), tier: "none", ...(p.d.slice(0, 4) !== thisYear ? { note: p.d.slice(0, 4) } : p.d >= weekAgo ? { note: "新片" } : {}) } : none("date", "日期不明") }
     : sort === "rating" ? rated(p.m)
     : { tier: p.m.noShowToday ? 0 : 1, v: p.m.cinemaCount || 0, hi: p.m.cinemaCount ? { kind: "cinemas", text: String(p.m.cinemaCount), tier: "none", note: "間影城" } : none("cinemas", p.m.noShowToday ? "今天無場次" : "") };
-  const genres = gCounts(list.map((p) => [p.m.title, p.d]));
+  const genres = gCounts(list.map((p) => gOf(p.m.title, p.d)));
   const genSel = gPick(genres, opt.genres);
   const listG = genSel.length ? list.filter((p) => gHit(gOf(p.m.title, p.d), genSel)) : list;
   const keyed = listG.map((p) => ({ p, k: keyOf(p), rank: null as number | null }));
@@ -2343,7 +2346,7 @@ export async function loadMovieBoard(opt: { scope?: string; sort?: string; years
     needCommunity ? loadCommunitySummary() : Promise.resolve(null),
     // 現正上映／票房也讀年度總表當類別來源（上映中那份 meta 沒有的片它可能有）：手機上記過就很快，太慢（1.5 秒）就先不等
     needYearRatings || opt.scope === "year" ? loadYearRatings() : yearRatingsLatest ? Promise.resolve(yearRatingsLatest) : Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]),
-    opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null), // 現正上映／票房的類別來源（本來就會讀，檔案小）
+    loadMeta().catch(() => null), // 上映中那份資料也是類別來源（檔案小；歷年電影裡還在上映的片，電影頁就是用它）
     loadGenreOver().catch(() => null),
   ]);
   if (!b && !all.length) throw new Error("讀不到電影清單，請稍後再試");
