@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.01-1301
+// @movie-schedule-app 電影行程 v2026.12.01-1303
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -4511,6 +4511,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cl-new{margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--accent);color:#fff;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
 .cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:14.5px;font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
+.gr-ask{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:9px 12px;border-radius:12px;background:var(--card)}
+.gr-q{flex:1;min-width:0;font-size:14px;color:var(--fg)}
+.gr-q b{margin:0 2px;font-weight:700}
+.gr-no{flex:none;padding:5px 12px;border-radius:999px;background:var(--line);color:var(--fg);font-size:13.5px}
 .gr-link{display:block;margin:2px auto 0;padding:6px 10px;font-size:12.5px;color:var(--accent);text-align:center}
 .gr-link:active{opacity:.6}
 .gr-row{display:flex;align-items:center;gap:10px;padding:7px 0}
@@ -5666,6 +5670,7 @@ var App = class {
     this.genreManual = false;
     // 回報頁改成自己勾選
     this.genreFound = {};
+    this.genreGuessMem = {};
     // ── 位置 ──
     this.me = null;
     // ── 現在有什麼可以看 ──
@@ -5744,7 +5749,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.01-1301");
+    if (true) return checkLatest("2026.12.01-1303");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5752,7 +5757,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.01-1301") >= num(latest) };
+        return { latest, isLatest: num("2026.12.01-1303") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7173,7 +7178,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.01-1301");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.01-1303");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7593,7 +7598,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.01-1301"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.01-1303"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7642,11 +7647,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.01-1301"}`);
+          Pasteboard.copy(`版本 ${"2026.12.01-1303"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.01-1301"}`,
+      `版本 ${"2026.12.01-1303"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8292,7 +8297,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.01-1301"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.01-1303"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -8644,6 +8649,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     const [e, info, bg] = await Promise.all([this.extras(x.name), boxInfo(x).catch(() => null), movieGenres(x.name, x.release).catch(() => [])]);
     const bog = e.c && typeof e.c === "object" ? e.c.og : void 0;
     const bGenres = bog && bog.length ? genreNames(bog) : bg;
+    const bGuess = await this.genreGuess(x.name, bGenres, "", x.release);
     const introJob = loadIntro(x.name, x.release).catch(() => ({ intro: "", director: "", cast: "" }));
     const introGot = await Promise.race([introJob, sleep(this.rerendering ? 0 : 800).then(() => void 0)]);
     const rr = rerunDataReady();
@@ -8654,7 +8660,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     if (waiting.length) this.late = waiting;
     const about = movieAbout(introGot || null);
     const date = x.release.replace(/-/g, "/");
-    return /* @__PURE__ */ h(Page, { title: x.name, subtitle: `票房第 ${x.rank} 名`, onBack: () => this.back() }, this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean)), this.genreReportEntry(x.name, bGenres, "", x.release), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: about.text ? "劇情簡介" : "導演與演員", hint: "資料來自 TMDB。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { title: "票房資訊", hint: "資料來源：國家電影及視聽文化中心「全國電影票房統計」。" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) } }), boxInfoRows(x, info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value }))), this.runsSection(x), /* @__PURE__ */ h(Note, { text: boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。" }));
+    return /* @__PURE__ */ h(Page, { title: x.name, subtitle: `票房第 ${x.rank} 名`, onBack: () => this.back() }, this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean)), this.genreReportEntry(x.name, bGenres, "", x.release, bGuess), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: about.text ? "劇情簡介" : "導演與演員", hint: "資料來自 TMDB。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { title: "票房資訊", hint: "資料來源：國家電影及視聽文化中心「全國電影票房統計」。" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) } }), boxInfoRows(x, info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value }))), this.runsSection(x), /* @__PURE__ */ h(Note, { text: boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。" }));
   }
   async movieListView() {
     if (this.movieMode === "fest") return this.festivalListView();
@@ -8728,8 +8734,29 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     }
     return !!(this.meMem && this.meMem.data.admin);
   }
-  /** 電影頁類別那一區的回報入口：有類別就「回報」、沒類別就提示幫忙補 */
-  genreReportEntry(title, current2, en = "", release = "") {
+  // 沒有類別的片：猜是 TMDB 的哪一部（null = 猜不出來）
+  /** 沒有類別的片：用片名去 TMDB 找，只有「很確定是哪一部」才拿來問（只找到一部，或同年份的只有一部），而且那一部要有類別。
+   *  第一次要上網查：最多等 0.4 秒，還沒好就先畫、查好再補上。查不到、查詢失敗都當作猜不出來（照舊顯示「幫忙補一個？」） */
+  async genreGuess(title, current2, en = "", release = "") {
+    if (current2.length) return null;
+    const key = communityKey(title);
+    if ((this.settings.genreSaid || []).indexOf(key) >= 0) return null;
+    if (key in this.genreGuessMem) return this.genreGuessMem[key];
+    const year = Number((String(release || "").match(/\d{4}/) || [""])[0]) || 0;
+    const job = findGenreCandidates(baseTitle(title), en, year ? String(year) : "").then((list) => {
+      const near = year ? list.filter((c) => c.y && Math.abs(c.y - year) <= 1) : [];
+      const hit = near.length === 1 ? near[0] : list.length === 1 ? list[0] : null;
+      return hit && hit.g.some((c) => GENRES[c]) ? hit : null;
+    }, () => null).then((hit) => this.genreGuessMem[key] = hit);
+    const got = await Promise.race([job, sleep(this.rerendering ? 0 : 400).then(() => void 0)]);
+    if (got === void 0) {
+      this.late = [...this.late || [], job];
+      return null;
+    }
+    return got;
+  }
+  /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
+  genreReportEntry(title, current2, en = "", release = "", guess = null) {
     const codes = current2.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
     const open = () => {
       this.genreDraft = null;
@@ -8738,6 +8765,29 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       this.genreManual = false;
       this.go(() => this.genreReportView(title, codes, en, release), "尋找這部片…");
     };
+    const key = communityKey(title);
+    if (!current2.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
+      return /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🏷", title: "類別已回報，謝謝！", subtitle: "管理員審核後就會顯示", right: "修改 ›", chevron: false, onTap: open }));
+    if (!current2.length && guess) {
+      const g = guess.g.filter((c) => GENRES[c]).slice(0, 5);
+      const yes = async () => {
+        try {
+          if (await this.amAdmin()) {
+            await this.sync().admin({ op: "genre-apply", m: key, g });
+            noteGenreOver(title, g);
+            await this.ui.toast(`已套用：${genreNames(g).join("・")}`);
+          } else {
+            await reportGenres(title, g, `${guess.t || guess.o}${guess.y ? `（${guess.y}）` : ""}`, { id: guess.id, p: guess.p });
+            this.settings.genreSaid = [key, ...(this.settings.genreSaid || []).filter((k) => k !== key)].slice(0, 300);
+            saveSettings(this.settings);
+            await this.ui.toast("已送出，謝謝！管理員審核後就會更新");
+          }
+        } catch (e) {
+          await this.ui.toast(String(e?.message || e));
+        }
+      };
+      return /* @__PURE__ */ h("div", { class: "gr-ask" }, /* @__PURE__ */ h("span", { class: "gr-q" }, "🏷 類別是不是", /* @__PURE__ */ h("b", null, esc(genreNames(g).join("・"))), "？"), /* @__PURE__ */ h("button", { class: "gr-apply", onTap: yes }, "是"), /* @__PURE__ */ h("button", { class: "gr-no", onTap: open }, "不是"));
+    }
     if (!current2.length)
       return /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🏷", title: "還沒有類別", subtitle: "幫忙補一個？大家一起讓分類更準（管理員審核後生效）", right: "回報 ›", chevron: false, onTap: open }));
     return /* @__PURE__ */ h("button", { class: "key-link gr-link", onTap: open }, "類別不對？回報");
@@ -8779,6 +8829,9 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
           await this.ui.toast(sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋");
         } else {
           await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "", !manual && picked ? { id: picked.id, p: picked.p } : void 0);
+          const key = communityKey(title);
+          this.settings.genreSaid = sel.length ? [key, ...(this.settings.genreSaid || []).filter((k) => k !== key)].slice(0, 300) : (this.settings.genreSaid || []).filter((k) => k !== key);
+          saveSettings(this.settings);
           await this.ui.toast("已送出，謝謝！管理員審核後就會更新");
         }
         reset();
@@ -8856,6 +8909,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     const about = movieAbout(d);
     const og = x.c && typeof x.c === "object" ? x.c.og : void 0;
     const genreList = og && og.length ? genreNames(og) : x.genres;
+    const gGuess = await this.genreGuess(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title));
     const boxJob = boxInfoBy(m.title).catch(() => null);
     const boxGot = await Promise.race([boxJob, sleep(this.rerendering ? 0 : 400).then(() => void 0)]);
     if (boxGot === void 0) this.late = [...this.late || [], boxJob];
@@ -8865,7 +8919,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       if (rr) this.late = [...this.late || [], rr];
     }
     const status = m.comingSoon ? "soon" : "now";
-    return /* @__PURE__ */ h(Page, { title: m.title, subtitle: [m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜"), onBack: () => this.back() }, this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`]), this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title)), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: "劇情簡介", hint: "簡介來自場次通。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { hint: box ? this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : "點「票房資訊」可以展開，看票數、院數、發行商等更多資訊。" : "" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[status], tone: status } }), box ? /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: `${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`, chevron: false, onTap: () => {
+    return /* @__PURE__ */ h(Page, { title: m.title, subtitle: [m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜"), onBack: () => this.back() }, this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`]), this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: "劇情簡介", hint: "簡介來自場次通。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { hint: box ? this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : "點「票房資訊」可以展開，看票數、院數、發行商等更多資訊。" : "" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[status], tone: status } }), box ? /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: `${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`, chevron: false, onTap: () => {
       this.infoOpen = !this.infoOpen;
     } }) : /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: "官方資料還沒列入" }), box && this.infoOpen ? boxInfoRows(box.x, box.info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value })) : null), box && this.infoOpen ? this.runsSection(box.x) : null, /* @__PURE__ */ h(Section, { title: "日期", hint: "日期、縣市、特殊廳都可以複選。" }, /* @__PURE__ */ h(Chips, null, allDates.map((dt) => /* @__PURE__ */ h(Chip, { label: dateLabel(dt).replace(/（.）.*$/, ""), sub: dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || "", muted: selDates.indexOf(dt) < 0, onTap: () => {
       this.movieDates = toggle(selDates, dt, true);

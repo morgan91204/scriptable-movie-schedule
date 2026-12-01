@@ -3995,6 +3995,7 @@ class App {
     const [e, info, bg] = await Promise.all([this.extras(x.name), boxInfo(x).catch(() => null), movieGenres(x.name, x.release).catch(() => [] as string[])]);
     const bog = e.c && typeof e.c === "object" ? e.c.og : undefined; // 管理員核可的類別優先
     const bGenres = bog && bog.length ? genreNames(bog) : bg;
+    const bGuess = await this.genreGuess(x.name, bGenres, "", x.release);
     // 劇情簡介（伺服器向 TMDB 查的）：讀太久就先畫其他的，讀好再補上
     const introJob = loadIntro(x.name, x.release).catch(() => ({ intro: "", director: "", cast: "" }));
     const introGot = await Promise.race([introJob, sleep(this.rerendering ? 0 : 800).then(() => undefined)]);
@@ -4010,7 +4011,7 @@ class App {
     return (
       <Page title={x.name} subtitle={`票房第 ${x.rank} 名`} onBack={() => this.back()}>
         {this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean))}
-        {this.genreReportEntry(x.name, bGenres, "", x.release)}
+        {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess)}
         {/* 個別資訊：跟官方網站列的欄位一樣（國別、發行、出品、上映日期、院數、票數、金額） */}
         {about.text || about.credits ? (
           <Section title={about.text ? "劇情簡介" : "導演與演員"} hint="資料來自 TMDB。">
@@ -4138,10 +4139,55 @@ class App {
     }
     return !!(this.meMem && this.meMem.data.admin);
   }
-  /** 電影頁類別那一區的回報入口：有類別就「回報」、沒類別就提示幫忙補 */
-  genreReportEntry(title: string, current: string[], en = "", release = ""): string {
+  genreGuessMem: Record<string, GenreCandidate | null> = {}; // 沒有類別的片：猜是 TMDB 的哪一部（null = 猜不出來）
+  /** 沒有類別的片：用片名去 TMDB 找，只有「很確定是哪一部」才拿來問（只找到一部，或同年份的只有一部），而且那一部要有類別。
+   *  第一次要上網查：最多等 0.4 秒，還沒好就先畫、查好再補上。查不到、查詢失敗都當作猜不出來（照舊顯示「幫忙補一個？」） */
+  async genreGuess(title: string, current: string[], en = "", release = ""): Promise<GenreCandidate | null> {
+    if (current.length) return null;
+    const key = communityKey(title);
+    if ((this.settings.genreSaid || []).indexOf(key) >= 0) return null;
+    if (key in this.genreGuessMem) return this.genreGuessMem[key];
+    const year = Number((String(release || "").match(/\d{4}/) || [""])[0]) || 0;
+    const job = findGenreCandidates(baseTitle(title), en, year ? String(year) : "").then((list) => {
+      const near = year ? list.filter((c) => c.y && Math.abs(c.y - year) <= 1) : [];
+      const hit = near.length === 1 ? near[0] : list.length === 1 ? list[0] : null;
+      return hit && hit.g.some((c) => GENRES[c]) ? hit : null;
+    }, () => null).then((hit) => (this.genreGuessMem[key] = hit));
+    const got = await Promise.race([job, sleep(this.rerendering ? 0 : 400).then(() => undefined)]);
+    if (got === undefined) { this.late = [...(this.late || []), job]; return null; }
+    return got;
+  }
+  /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
+  genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null): string {
     const codes = current.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
     const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.go(() => this.genreReportView(title, codes, en, release), "尋找這部片…"); };
+    const key = communityKey(title);
+    if (!current.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
+      return <Section><Item icon="🏷" title="類別已回報，謝謝！" subtitle="管理員審核後就會顯示" right="修改 ›" chevron={false} onTap={open} /></Section>;
+    if (!current.length && guess) {
+      const g = guess.g.filter((c) => GENRES[c]).slice(0, 5);
+      const yes = async () => {
+        try {
+          if (await this.amAdmin()) {
+            await this.sync().admin({ op: "genre-apply", m: key, g });
+            noteGenreOver(title, g);
+            await this.ui.toast(`已套用：${genreNames(g).join("・")}`);
+          } else {
+            await reportGenres(title, g, `${guess.t || guess.o}${guess.y ? `（${guess.y}）` : ""}`, { id: guess.id, p: guess.p });
+            this.settings.genreSaid = [key, ...(this.settings.genreSaid || []).filter((k) => k !== key)].slice(0, 300);
+            saveSettings(this.settings);
+            await this.ui.toast("已送出，謝謝！管理員審核後就會更新");
+          }
+        } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+      };
+      return (
+        <div class="gr-ask">
+          <span class="gr-q">🏷 類別是不是<b>{esc(genreNames(g).join("・"))}</b>？</span>
+          <button class="gr-apply" onTap={yes}>是</button>
+          <button class="gr-no" onTap={open}>不是</button>
+        </div>
+      );
+    }
     if (!current.length)
       return <Section><Item icon="🏷" title="還沒有類別" subtitle="幫忙補一個？大家一起讓分類更準（管理員審核後生效）" right="回報 ›" chevron={false} onTap={open} /></Section>;
     return <button class="key-link gr-link" onTap={open}>類別不對？回報</button>;
@@ -4172,6 +4218,9 @@ class App {
           await this.ui.toast(sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋");
         } else {
           await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "", !manual && picked ? { id: picked.id, p: picked.p } : undefined);
+          const key = communityKey(title);
+          this.settings.genreSaid = sel.length ? [key, ...(this.settings.genreSaid || []).filter((k) => k !== key)].slice(0, 300) : (this.settings.genreSaid || []).filter((k) => k !== key);
+          saveSettings(this.settings);
           await this.ui.toast("已送出，謝謝！管理員審核後就會更新");
         }
         reset(); this.back();
@@ -4256,6 +4305,7 @@ class App {
     const about = movieAbout(d);
     const og = x.c && typeof x.c === "object" ? x.c.og : undefined;
     const genreList = og && og.length ? genreNames(og) : x.genres;
+    const gGuess = await this.genreGuess(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title));
     // 票房資訊（出品國別、發行、票房、票數…）：跟歷年電影那一頁同一份官方資料；票房資料還沒列入的片只顯示狀態
     const boxJob = boxInfoBy(m.title).catch(() => null);
     const boxGot = await Promise.race([boxJob, sleep(this.rerendering ? 0 : 400).then(() => undefined)]);
@@ -4267,7 +4317,7 @@ class App {
     return (
       <Page title={m.title} subtitle={[m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜")} onBack={() => this.back()}>
         {this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`])}
-        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title))}
+        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess)}
         {about.text || about.credits ? (
           <Section title="劇情簡介" hint="簡介來自場次通。">
             <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />

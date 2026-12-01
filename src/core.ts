@@ -47,6 +47,7 @@ export interface Settings {
   notifyAsked?: boolean | number; // 上次問「要不要開通知」的時間（寫短評、追蹤別人之後問；兩個禮拜內不重複問）
   notifyNudgeOff?: boolean; // 社群頁籤上「還沒開通知」的提醒按掉了
   myEmoji?: string[]; // 編輯個人檔案時自己加進清單的表情符號（只是方便再選，存在這台裝置）
+  genreSaid?: string[]; // 這台回報過類別的片（鍵；回報過就不再問「類別是不是…」）
   seenWeek?: string; // 看過的最新一週票房（結束日；每台裝置各自記）
   seenLog?: string; // 看過的最新一段更新內容（每台裝置各自記，不同步）
   notify?: NotifyPrefs; // 收藏電影通知要哪幾種（網頁版；沒設過 = 全部都要）
