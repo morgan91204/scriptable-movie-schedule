@@ -149,6 +149,15 @@ async function refresh(m) {
       if (g.length) e.g = g; else e.gq = 1;
     } catch (_) { stat.fail++; }
   }
+  // 沒有海報、但知道 IMDb 編號的片（片名跟 TMDB 寫法不同，所以用片名沒對上）：用編號問 TMDB 拿海報，一週問一次
+  if (TMDB_TOKEN && gId && !e.p && !e.imp && (!e.ipa || now - e.ipa > 7 * DAY)) {
+    try {
+      const d = await tmdbGet(`/find/${gId}?external_source=imdb_id&language=zh-TW`);
+      const img = ((d.movie_results || [])[0] || {}).poster_path || "";
+      e.ipa = now;
+      if (/^\/[\w.-]+$/.test(img)) { e.imp = "https://image.tmdb.org/t/p/w500" + img; stat.idPoster = (stat.idPoster || 0) + 1; }
+    } catch (_) { stat.fail++; }
+  }
   // 海報／預告：都有的 3 天查一次，缺的 6 小時再試
   // RECHECK=1：缺海報或預告的立刻重查（改了比對規則、加了新來源時手動跑一次）
   // RECHECK=1：全部重查（預告的挑選、檢查規則改過時手動跑一次）

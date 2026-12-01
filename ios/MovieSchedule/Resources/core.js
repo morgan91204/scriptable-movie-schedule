@@ -241,6 +241,7 @@
     popcornTier: () => popcornTier,
     posterKnown: () => posterKnown,
     posterLight: () => posterLight,
+    posterOver: () => posterOver,
     posterReady: () => posterReady,
     posterSrc: () => posterSrc,
     posterTint: () => posterTint,
@@ -1922,6 +1923,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function posterLight(title, release) {
     const k = "|" + title;
     return posterLightMem[k] ||= (async () => {
+      const ov = await posterOver(title);
+      if (ov) return ov;
       const nk = normTitle(title);
       const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
       if (sure && /^\/[\w.-]+$/.test(sure)) return yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure;
@@ -1963,10 +1966,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   function moviePoster(title, slug, en, release) {
     const sure = yearPosterSeen[normTitle(title)];
-    if (sure && !slug && !release) return Promise.resolve(sure);
+    if (sure && !slug && !release && !posterOverNow[communityKey(title)]) return Promise.resolve(sure);
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
     const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
     return posterOnly[k] ||= (async () => {
+      const ov = await posterOver(title);
+      if (ov) return ov;
       const nk = normTitle(title);
       if (yy) {
         const sv = (await yearPosters())[nk + "|" + yy];
@@ -4145,7 +4150,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return r.data.list || [];
   }
   var genreOverMem = null;
-  function loadGenreOver() {
+  var posterOverNow = {};
+  function loadOverAll() {
     if (genreOverMem && Date.now() - genreOverMem.at < 3e5) return genreOverMem.job;
     const job = (async () => {
       let disk = null;
@@ -4153,35 +4159,62 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("genre-over.json") || "null");
       } catch (_) {
       }
-      if (disk && Date.now() - disk.at < 36e5) return disk.over || {};
+      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {} });
+      if (disk && Date.now() - disk.at < 36e5) return shape(disk);
       try {
         const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
         if (r.status === 200) {
-          const over = JSON.parse(r.body).over || {};
-          cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), over }));
-          return over;
+          const all = shape(JSON.parse(r.body));
+          cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all }));
+          return all;
         }
       } catch (_) {
       }
-      return disk && disk.over || {};
-    })();
+      return shape(disk);
+    })().then((all) => {
+      posterOverNow = all.posters;
+      return all;
+    });
     genreOverMem = { at: Date.now(), job };
     return job;
   }
-  function noteGenreOver(title, codes) {
+  function loadGenreOver() {
+    return loadOverAll().then((a) => a.over);
+  }
+  var TMDB_PATH = /^\/[\w.-]+$/;
+  async function posterOver(title) {
     const k = communityKey(title);
-    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({});
+    const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+    const p = (all ? all.posters : posterOverNow)[k];
+    return p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
+  }
+  function noteGenreOver(title, codes, poster) {
+    const k = communityKey(title);
+    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {} });
     const job = prev.then((o) => {
-      const n = { ...o };
-      if (codes.length) n[k] = codes;
-      else delete n[k];
+      const n = { over: { ...o.over }, posters: { ...o.posters } };
+      if (codes) {
+        if (codes.length) n.over[k] = codes;
+        else delete n.over[k];
+      }
+      if (poster !== void 0) {
+        if (poster) n.posters[k] = poster;
+        else delete n.posters[k];
+      }
       try {
-        cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), over: n }));
+        cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n }));
       } catch (_) {
       }
+      posterOverNow = n.posters;
       return n;
     });
     genreOverMem = { at: Date.now(), job };
+    if (poster !== void 0) {
+      posterOverNow = { ...posterOverNow };
+      if (poster) posterOverNow[k] = poster;
+      else delete posterOverNow[k];
+      for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
+    }
     delete communityMem[k];
   }
   async function reportGenres(title, codes, src = "", pick) {
@@ -4635,7 +4668,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.01-1509",
+    version: "2026.12.01-1522",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -1311,6 +1311,8 @@ const yearPosterSeen: Record<string, string> = {};
 export function posterLight(title: string, release?: string): Promise<string> {
   const k = "|" + title;
   return (posterLightMem[k] ||= (async () => {
+    const ov = await posterOver(title); // 管理員確認過的海報最優先
+    if (ov) return ov;
     const nk = normTitle(title);
     // 伺服器確認過的最優先：比手機自己上網猜的準，也不用再發請求
     const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
@@ -1362,11 +1364,13 @@ export function posterLight(title: string, release?: string): Promise<string> {
 }
 export function moviePoster(title: string, slug?: string, en?: string, release?: string): Promise<string> {
   const sure = yearPosterSeen[normTitle(title)]; // 年度排行那邊伺服器確認過的海報
-  if (sure && !slug && !release) return Promise.resolve(sure);
+  if (sure && !slug && !release && !posterOverNow[communityKey(title)]) return Promise.resolve(sure);
   // 帶了上映年：同名片用「片名|年」區分，快取也分開（不然兩部同名片會共用一張）
   const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
   const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
   return (posterOnly[k] ||= (async () => {
+    const ov = await posterOver(title); // 管理員確認過的海報最優先
+    if (ov) return ov;
     const nk = normTitle(title);
     // 伺服器海報對照表有這部片（片名|年）確認過的海報：最準，不用再上網猜，也不會對到同名的別部片
     if (yy) { const sv = (await yearPosters())[nk + "|" + yy]; if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv; }
@@ -3655,6 +3659,7 @@ export interface Community {
   tags?: Record<string, number>; // 心得標籤：代號 → 幾人選
   myTags?: string[]; // 這支手機選的心得標籤
   notes?: number; // 看得到的短評有幾則
+  op?: string; // 管理員核可的海報（TMDB 路徑）
   og?: number[]; // 管理員核可的類別覆蓋（TMDB 代號）：有的話電影頁優先用它，蓋過 TMDB 的自動分類
 }
 /** 心得標籤：評完分可以點選的看片心得（推薦程度選一個；亮點、氛圍各最多 3 個；觀影提醒不限）。只有固定的選項、不能打字，所以不會暴雷。
@@ -3887,29 +3892,52 @@ export async function findGenreCandidates(q: string, en = "", year = ""): Promis
   if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試，或改用自己勾選");
   return (r.data.list || []) as GenreCandidate[];
 }
-/** 管理員核可過的類別（全站一份：片的鍵 → 類別代號）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
-let genreOverMem: { at: number; job: Promise<Record<string, number[]>> } | null = null;
-export function loadGenreOver(): Promise<Record<string, number[]>> {
+/** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
+type OverAll = { over: Record<string, number[]>; posters: Record<string, string> };
+let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
+let posterOverNow: Record<string, string> = {}; // 最近一次讀到的海報覆蓋（給不能等的地方同步查）
+function loadOverAll(): Promise<OverAll> {
   if (genreOverMem && Date.now() - genreOverMem.at < 300e3) return genreOverMem.job;
-  const job = (async (): Promise<Record<string, number[]>> => {
-    let disk: { at: number; over: Record<string, number[]> } | null = null;
+  const job = (async (): Promise<OverAll> => {
+    let disk: ({ at: number } & Partial<OverAll>) | null = null;
     try { disk = JSON.parse(cacheGet("genre-over.json") || "null"); } catch (_) {}
-    if (disk && Date.now() - disk.at < 3600e3) return disk.over || {};
+    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {} });
+    if (disk && Date.now() - disk.at < 3600e3) return shape(disk);
     try {
       const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
-      if (r.status === 200) { const over = (JSON.parse(r.body).over || {}) as Record<string, number[]>; cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), over })); return over; }
+      if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
-    return (disk && disk.over) || {};
-  })();
+    return shape(disk);
+  })().then((all) => { posterOverNow = all.posters; return all; });
   genreOverMem = { at: Date.now(), job };
   return job;
 }
-/** 管理員剛套用了一部片的類別：這台先記下來（清單、篩選馬上跟著變），也清掉這部片記著的統計 */
-export function noteGenreOver(title: string, codes: number[]): void {
+export function loadGenreOver(): Promise<Record<string, number[]>> {
+  return loadOverAll().then((a) => a.over);
+}
+const TMDB_PATH = /^\/[\w.-]+$/;
+/** 管理員核可的海報（確認過是 TMDB 的哪一部）：有的話各處的海報都用它。第一次要上網讀，最多等 1.2 秒，免得拖慢所有海報 */
+export async function posterOver(title: string): Promise<string> {
   const k = communityKey(title);
-  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({} as Record<string, number[]>);
-  const job = prev.then((o) => { const n = { ...o }; if (codes.length) n[k] = codes; else delete n[k]; try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), over: n })); } catch (_) {} return n; });
+  const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+  const p = (all ? all.posters : posterOverNow)[k];
+  return p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
+}
+/** 管理員剛套用了一部片的類別（和海報）：這台先記下來（清單、篩選、海報馬上跟著變），也清掉這部片記著的統計。
+ *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */
+export function noteGenreOver(title: string, codes: number[] | null, poster?: string): void {
+  const k = communityKey(title);
+  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {} } as OverAll);
+  const job = prev.then((o) => {
+    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters } };
+    if (codes) { if (codes.length) n.over[k] = codes; else delete n.over[k]; }
+    if (poster !== undefined) { if (poster) n.posters[k] = poster; else delete n.posters[k]; }
+    try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n })); } catch (_) {}
+    posterOverNow = n.posters;
+    return n;
+  });
   genreOverMem = { at: Date.now(), job };
+  if (poster !== undefined) { posterOverNow = { ...posterOverNow }; if (poster) posterOverNow[k] = poster; else delete posterOverNow[k]; for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key]; } // 海報換了：記著的查詢結果全部重來
   delete communityMem[k];
 }
 /** 回報這部片的類別（勾選正確的類別組；審核制，送出後等管理員核可才生效）。回傳伺服器記下的這台的回報 */

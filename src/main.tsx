@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, findGenreCandidates, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, findGenreCandidates, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -1666,19 +1666,22 @@ class App {
     type Rep = { m: string; n: number; title?: string; override: number[]; reports: { g: number[]; n: number; src?: string; tid?: number; tp?: string }[] };
     let list: Rep[] = [], failed = "";
     try { list = (await sy.admin({ op: "genres" })).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
-    const act = (body: Record<string, unknown>, done: string, title?: string, g?: number[]) => async () => { try { await sy.admin(body); if (title && g) noteGenreOver(title, g); await this.ui.toast(done); this.go(() => this.adminGenreView(), "讀取中…"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
+    const act = (body: Record<string, unknown>, done: string, title?: string, g?: number[], p?: string) => async () => { try { await sy.admin(body); if (title && g) noteGenreOver(title, g, p); await this.ui.toast(done); this.go(() => this.adminGenreView(), "讀取中…"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
     const names = (g: number[]) => g.map((c) => GENRES[c]).filter(Boolean).join("・") || "（清空）";
     // 這部片目前在 App 裡顯示的類別（已核可的優先，其次是 TMDB 自動對到的）：審核時拿來對照
     const nowOf = await Promise.all(list.map((r) => (r.override.length ? Promise.resolve(genreNames(r.override)) : r.title ? movieGenres(r.title).catch(() => [] as string[]) : Promise.resolve([] as string[]))));
+    // 這部片目前的海報（有的話）：決定要不要按「＋海報」時對照用
+    const curPoster = await Promise.all(list.map((r) => (r.title ? Promise.race([moviePoster(r.title).catch(() => ""), sleep(1500).then(() => "")]) : Promise.resolve(""))));
     return (
       <Page title="類別回報" subtitle="管理員專區" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : !list.length ? <Note text="目前沒有待審的類別回報。" /> : (
-          <Section hint="每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「忽略」清掉回報、不改類別。">
+          <Section hint="每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「＋海報」是類別和那一張海報一起套用（這部片沒海報、或海報不對時用）；「忽略」清掉回報、不改類別。">
             {list.map((r, i) => {
               const cur = nowOf[i];
               return (
                 <div class="nt">
                   <div class="nt-head"><span class="en-title">{esc(r.title || r.m)}</span><span class="nt-score">{r.n} 筆回報</span></div>
+                  <div class="nt-meta">{curPoster[i] ? <img class="gr-poster now" src={curPoster[i]} alt="" loading="lazy" /> : null}目前的海報：{curPoster[i] ? "左邊這張" : "沒有"}</div>
                   <div class="nt-meta">目前：{cur.length ? esc(cur.join("・")) + (r.override.length ? "（管理員核可的）" : "") : "還沒有類別"}</div>
                   {r.reports.map((rep) => {
                     const want = rep.g.map((c) => GENRES[c]).filter(Boolean);
@@ -1693,7 +1696,10 @@ class App {
                           <em>{rep.src ? `照 TMDB：${esc(rep.src)}` : "使用者自己勾選的（沒有對照 TMDB）"}</em>
                           {rep.tid ? <a class="gr-tmdb" href={`https://www.themoviedb.org/movie/${rep.tid}?language=zh-TW`} target="_blank" rel="noopener">在 TMDB 查看 ↗</a> : null}
                         </span>
-                        <button class="gr-apply" onTap={act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g)}>套用</button>
+                        <span class="gr-btns">
+                          <button class="gr-apply" onTap={act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g)}>套用</button>
+                          {rep.tp ? <button class="gr-no" onTap={act({ op: "genre-apply", m: r.m, g: rep.g, p: rep.tp }, "類別和海報都套用了", r.title || r.m, rep.g, rep.tp)}>＋海報</button> : null}
+                        </span>
                       </div>
                     );
                   })}
@@ -2810,7 +2816,8 @@ class App {
     const loading = x === undefined || r === undefined || p === undefined;
     const late = [x === undefined ? px : null, r === undefined ? pr : null, p === undefined ? pp : null, c === undefined ? pc : null, g === undefined ? pgj : null].filter(Boolean) as Promise<unknown>[];
     if (late.length) this.late = late;
-    return { x: x ?? null, r: r ?? null, p: p || "", px, loading, c: c === undefined ? communityCached(title) || undefined : c, genres: g || [] };
+    const po = await posterOver(title).catch(() => ""); // 管理員確認過的海報：蓋過自動找到的
+    return { x: x ? (po ? { ...x, poster: po } : x) : null, r: r ?? null, p: po || p || "", px, loading, c: c === undefined ? communityCached(title) || undefined : c, genres: g || [] };
   }
 
   noteDraft: string | null = null; // 短評頁輸入框裡還沒送出的字（null = 用已經送出的那一則）
@@ -4011,7 +4018,7 @@ class App {
     return (
       <Page title={x.name} subtitle={`票房第 ${x.rank} 名`} onBack={() => this.back()}>
         {this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean))}
-        {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess)}
+        {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading)}
         {/* 個別資訊：跟官方網站列的欄位一樣（國別、發行、出品、上映日期、院數、票數、金額） */}
         {about.text || about.credits ? (
           <Section title={about.text ? "劇情簡介" : "導演與演員"} hint="資料來自 TMDB。">
@@ -4130,6 +4137,7 @@ class App {
   genreQ: string | null = null; // 回報頁搜尋 TMDB 用的片名（null = 用這部片的片名）
   genrePick = 0; // 回報頁選了 TMDB 的哪一部（0 = 還沒選）
   genreManual = false; // 回報頁改成自己勾選
+  genrePoster: boolean | null = null; // 管理員：要不要連海報一起換（null = 照預設：這部片沒海報才換）
   genreFound: Record<string, GenreCandidate[] | string> = {}; // 搜尋過的結果（字串 = 那次查詢的錯誤訊息）
   /** 自己是不是管理員（設定頁讀過就用那一份；還沒讀過、有登入就問一次） */
   async amAdmin(): Promise<boolean> {
@@ -4158,9 +4166,9 @@ class App {
     return got;
   }
   /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
-  genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null): string {
+  genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null, hasPoster = true): string {
     const codes = current.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
-    const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.go(() => this.genreReportView(title, codes, en, release), "尋找這部片…"); };
+    const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.go(() => this.genreReportView(title, codes, en, release, hasPoster), "尋找這部片…"); };
     const key = communityKey(title);
     if (!current.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
       return <Section><Item icon="🏷" title="類別已回報，謝謝！" subtitle="管理員審核後就會顯示" right="修改 ›" chevron={false} onTap={open} /></Section>;
@@ -4169,9 +4177,10 @@ class App {
       const yes = async () => {
         try {
           if (await this.amAdmin()) {
-            await this.sync().admin({ op: "genre-apply", m: key, g });
-            noteGenreOver(title, g);
-            await this.ui.toast(`已套用：${genreNames(g).join("・")}`);
+            const p = !hasPoster && guess.p ? guess.p : undefined; // 這部片沒海報：連那一部的海報一起補
+            await this.sync().admin({ op: "genre-apply", m: key, g, ...(p ? { p } : {}) });
+            noteGenreOver(title, g, p);
+            await this.ui.toast(`已套用：${genreNames(g).join("・")}${p ? "（海報也補上了）" : ""}`);
           } else {
             await reportGenres(title, g, `${guess.t || guess.o}${guess.y ? `（${guess.y}）` : ""}`, { id: guess.id, p: guess.p });
             this.settings.genreSaid = [key, ...(this.settings.genreSaid || []).filter((k) => k !== key)].slice(0, 300);
@@ -4190,10 +4199,12 @@ class App {
     }
     if (!current.length)
       return <Section><Item icon="🏷" title="還沒有類別" subtitle="幫忙補一個？大家一起讓分類更準（管理員審核後生效）" right="回報 ›" chevron={false} onTap={open} /></Section>;
-    return <button class="key-link gr-link" onTap={open}>類別不對？回報</button>;
+    if (!hasPoster)
+      return <Section><Item icon="🖼" title="還沒有海報" subtitle="幫忙找出是哪一部，就能補上海報（管理員審核後生效）" right="回報 ›" chevron={false} onTap={open} /></Section>;
+    return <button class="key-link gr-link" onTap={open}>類別或海報不對？回報</button>;
   }
   /** 類別回報頁：用片名找 TMDB 上是哪一部，確認後帶入那部片的類別；找不到才自己勾。一般人送出後等管理員核可，管理員直接套用 */
-  async genreReportView(title: string, current: number[], en = "", release = ""): Promise<string> {
+  async genreReportView(title: string, current: number[], en = "", release = "", hasPoster = true): Promise<string> {
     const admin = await this.amAdmin();
     const names = (g: number[]) => g.map((c) => GENRES[c]).filter(Boolean).join("・");
     const q = (this.genreQ === null ? baseTitle(title) : this.genreQ).trim();
@@ -4209,13 +4220,17 @@ class App {
     const manual = this.genreManual;
     const sel = manual ? this.genreDraft || current : picked ? picked.g.filter((c) => GENRES[c]).slice(0, 5) : [];
     const toggle = (code: number) => { const d = this.genreDraft || current.slice(); this.genreDraft = d.indexOf(code) < 0 ? [...d, code] : d.filter((c) => c !== code); };
-    const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; };
+    const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; };
+    // 管理員：連海報一起換嗎？這部片沒海報就預設要，有海報預設不動（可以自己勾）
+    const canPoster = admin && !manual && !!picked && !!picked.p;
+    const withPoster = canPoster && (this.genrePoster === null ? !hasPoster : this.genrePoster);
     const send = async () => {
       try {
         if (admin) {
-          await this.sync().admin({ op: "genre-apply", m: communityKey(title), g: sel });
-          noteGenreOver(title, sel);
-          await this.ui.toast(sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋");
+          const p = withPoster && picked ? picked.p : undefined;
+          await this.sync().admin({ op: "genre-apply", m: communityKey(title), g: sel, ...(p ? { p } : {}) });
+          noteGenreOver(title, sel, p);
+          await this.ui.toast((sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋") + (p ? "（海報也換了）" : ""));
         } else {
           await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "", !manual && picked ? { id: picked.id, p: picked.p } : undefined);
           const key = communityKey(title);
@@ -4240,7 +4255,7 @@ class App {
         ) : (
           <div>
             <Search value={q} placeholder="輸入片名（中文或英文）搜尋" onInput={(t) => { this.genreQ = t; this.genrePick = 0; }} />
-            <Section title="是哪一部？" hint={`點選正確的那一部（看海報和年份），就會帶入它的類別${admin ? "" : "；送出後由管理員審核"}。資料來自 TMDB。`}>
+            <Section title="是哪一部？" hint={`點選正確的那一部（看海報和年份），就會帶入它的類別${admin ? "" : "；這部片沒有海報、或海報不對的話，管理員審核時可以一起換成那一張"}。資料來自 TMDB。`}>
               {failed ? <Note kind="warn" text={failed} /> : !q ? <Note text="輸入片名來搜尋。" /> : found.length ? found.map((c) => (
                 <Item
                   thumb={{ src: c.p ? "https://image.tmdb.org/t/p/w154" + c.p : "", url: c.p ? "https://image.tmdb.org/t/p/w154" + c.p : "" }}
@@ -4252,6 +4267,7 @@ class App {
                 />
               )) : <Note text="TMDB 找不到這個片名。換個關鍵字（例如英文片名）再搜，或改成自己勾選。" />}
               <Item kv title="都不是？自己勾選類別" right="›" chevron={false} onTap={() => { this.genreManual = true; }} />
+              {canPoster ? <Item title="也換成這張海報" subtitle={hasPoster ? "這部片已經有海報；開啟後會換成上面選的那一張" : "這部片還沒有海報，會一起補上"} sw={withPoster} chevron={false} onTap={() => { this.genrePoster = !withPoster; }} /> : null}
             </Section>
           </div>
         )}
@@ -4317,7 +4333,7 @@ class App {
     return (
       <Page title={m.title} subtitle={[m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜")} onBack={() => this.back()}>
         {this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`])}
-        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess)}
+        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading)}
         {about.text || about.credits ? (
           <Section title="劇情簡介" hint="簡介來自場次通。">
             <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />
