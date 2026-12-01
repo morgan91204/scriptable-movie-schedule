@@ -1663,28 +1663,44 @@ class App {
   /** 管理員：審核使用者回報的電影類別。把相同的勾選組聚在一起、數人頭，可以套用某一組或忽略 */
   async adminGenreView(): Promise<string> {
     const sy = this.sync();
-    type Rep = { m: string; n: number; override: number[]; reports: { g: number[]; n: number; src?: string }[] };
+    type Rep = { m: string; n: number; title?: string; override: number[]; reports: { g: number[]; n: number; src?: string; tid?: number; tp?: string }[] };
     let list: Rep[] = [], failed = "";
     try { list = (await sy.admin({ op: "genres" })).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
-    const act = (body: Record<string, unknown>, done: string) => async () => { try { await sy.admin(body); await this.ui.toast(done); this.go(() => this.adminGenreView(), "讀取中…"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
+    const act = (body: Record<string, unknown>, done: string, title?: string, g?: number[]) => async () => { try { await sy.admin(body); if (title && g) noteGenreOver(title, g); await this.ui.toast(done); this.go(() => this.adminGenreView(), "讀取中…"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
     const names = (g: number[]) => g.map((c) => GENRES[c]).filter(Boolean).join("・") || "（清空）";
+    // 這部片目前在 App 裡顯示的類別（已核可的優先，其次是 TMDB 自動對到的）：審核時拿來對照
+    const nowOf = await Promise.all(list.map((r) => (r.override.length ? Promise.resolve(genreNames(r.override)) : r.title ? movieGenres(r.title).catch(() => [] as string[]) : Promise.resolve([] as string[]))));
     return (
       <Page title="類別回報" subtitle="管理員專區" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : !list.length ? <Note text="目前沒有待審的類別回報。" /> : (
-          <Section hint="每一部片把相同的勾選組聚在一起、標人數。「套用」會把這部片的類別改成那一組（蓋過 TMDB 的）；「忽略」清掉回報、不改類別。">
-            {list.map((r) => (
-              <div class="nt">
-                <div class="nt-head"><span class="en-title">{esc(r.m)}</span><span class="nt-score">{r.n} 筆回報</span></div>
-                <div class="nt-meta">目前：{r.override.length ? names(r.override) + "（已覆蓋）" : "用 TMDB 的分類"}</div>
-                {r.reports.map((rep) => (
-                  <div class="gr-row">
-                    <span class="gr-g">{esc(names(rep.g))}<i>{rep.n} 人</i>{rep.src ? <em>照 TMDB：{esc(rep.src)}</em> : null}</span>
-                    <button class="gr-apply" onTap={act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用")}>套用</button>
-                  </div>
-                ))}
-                <div class="nt-acts"><button onTap={act({ op: "genre-clear", m: r.m }, "已忽略")}>忽略這部片的回報</button></div>
-              </div>
-            ))}
+          <Section hint="每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「忽略」清掉回報、不改類別。">
+            {list.map((r, i) => {
+              const cur = nowOf[i];
+              return (
+                <div class="nt">
+                  <div class="nt-head"><span class="en-title">{esc(r.title || r.m)}</span><span class="nt-score">{r.n} 筆回報</span></div>
+                  <div class="nt-meta">目前：{cur.length ? esc(cur.join("・")) + (r.override.length ? "（管理員核可的）" : "") : "還沒有類別"}</div>
+                  {r.reports.map((rep) => {
+                    const want = rep.g.map((c) => GENRES[c]).filter(Boolean);
+                    const gone = cur.filter((nm) => want.indexOf(nm) < 0);
+                    return (
+                      <div class="gr-row">
+                        {rep.tp ? <img class="gr-poster" src={"https://image.tmdb.org/t/p/w92" + rep.tp} alt="" loading="lazy" /> : null}
+                        <span class="gr-g">
+                          {want.length ? want.map((nm) => <b class={cur.length && cur.indexOf(nm) < 0 ? "add" : ""}>{cur.length && cur.indexOf(nm) < 0 ? "＋" : ""}{esc(nm)}</b>) : <b>（清空）</b>}
+                          {gone.map((nm) => <s>{esc(nm)}</s>)}
+                          <i>{rep.n} 人</i>
+                          <em>{rep.src ? `照 TMDB：${esc(rep.src)}` : "使用者自己勾選的（沒有對照 TMDB）"}</em>
+                          {rep.tid ? <a class="gr-tmdb" href={`https://www.themoviedb.org/movie/${rep.tid}?language=zh-TW`} target="_blank" rel="noopener">在 TMDB 查看 ↗</a> : null}
+                        </span>
+                        <button class="gr-apply" onTap={act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g)}>套用</button>
+                      </div>
+                    );
+                  })}
+                  <div class="nt-acts"><button onTap={act({ op: "genre-clear", m: r.m }, "已忽略")}>忽略這部片的回報</button></div>
+                </div>
+              );
+            })}
           </Section>
         )}
       </Page>
@@ -4155,7 +4171,7 @@ class App {
           noteGenreOver(title, sel);
           await this.ui.toast(sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋");
         } else {
-          await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "");
+          await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "", !manual && picked ? { id: picked.id, p: picked.p } : undefined);
           await this.ui.toast("已送出，謝謝！管理員審核後就會更新");
         }
         reset(); this.back();

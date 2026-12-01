@@ -101,6 +101,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gr-g{flex:1;min-width:0;font-size:14.5px;color:var(--fg)}
 .gr-g i{margin-left:8px;font-style:normal;font-size:12.5px;color:var(--fg2)}
 .gr-g em{display:block;margin-top:2px;font-style:normal;font-size:12px;color:var(--fg2)}
+.gr-g b{font-weight:400;margin-right:6px}
+.gr-g b.add{font-weight:700;color:var(--accent)}
+.gr-g s{margin-right:6px;color:var(--fg2)}
+.gr-poster{flex:none;width:44px;height:66px;border-radius:6px;object-fit:cover;background:var(--line)}
+.gr-tmdb{display:inline-block;margin-top:3px;font-size:12.5px;color:var(--accent);text-decoration:none}
 .gr-apply{flex:none;padding:5px 16px;border-radius:999px;background:var(--accent);color:#fff;font-size:13.5px;font-weight:600}
 .warnbar{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(255,159,10,.16);font-size:13.5px;line-height:1.4}
 .warnbar span{flex:1;min-width:0}

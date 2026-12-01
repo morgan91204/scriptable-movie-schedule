@@ -4179,9 +4179,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     genreOverMem = { at: Date.now(), job };
     delete communityMem[k];
   }
-  async function reportGenres(title, codes, src = "") {
+  async function reportGenres(title, codes, src = "", pick) {
     const k = communityKey(title);
-    const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src }) });
+    const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "" }) });
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
     if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
     return JSON.parse(r.body).mine || [];
@@ -4630,7 +4630,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.01-1251",
+    version: "2026.12.01-1301",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

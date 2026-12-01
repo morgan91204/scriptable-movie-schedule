@@ -3909,9 +3909,9 @@ export function noteGenreOver(title: string, codes: number[]): void {
   delete communityMem[k];
 }
 /** 回報這部片的類別（勾選正確的類別組；審核制，送出後等管理員核可才生效）。回傳伺服器記下的這台的回報 */
-export async function reportGenres(title: string, codes: number[], src = ""): Promise<number[]> {
+export async function reportGenres(title: string, codes: number[], src = "", pick?: { id: number; p: string }): Promise<number[]> {
   const k = communityKey(title);
-  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src }) });
+  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "" }) });
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
   if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
   return (JSON.parse(r.body).mine || []) as number[];

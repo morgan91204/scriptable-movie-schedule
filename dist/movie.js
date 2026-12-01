@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.01-1251
+// @movie-schedule-app 電影行程 v2026.12.01-1301
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -3963,9 +3963,9 @@ function noteGenreOver(title, codes) {
   genreOverMem = { at: Date.now(), job };
   delete communityMem[k];
 }
-async function reportGenres(title, codes, src = "") {
+async function reportGenres(title, codes, src = "", pick) {
   const k = communityKey(title);
-  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src }) });
+  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "" }) });
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
   if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
   return JSON.parse(r.body).mine || [];
@@ -4518,6 +4518,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gr-g{flex:1;min-width:0;font-size:14.5px;color:var(--fg)}
 .gr-g i{margin-left:8px;font-style:normal;font-size:12.5px;color:var(--fg2)}
 .gr-g em{display:block;margin-top:2px;font-style:normal;font-size:12px;color:var(--fg2)}
+.gr-g b{font-weight:400;margin-right:6px}
+.gr-g b.add{font-weight:700;color:var(--accent)}
+.gr-g s{margin-right:6px;color:var(--fg2)}
+.gr-poster{flex:none;width:44px;height:66px;border-radius:6px;object-fit:cover;background:var(--line)}
+.gr-tmdb{display:inline-block;margin-top:3px;font-size:12.5px;color:var(--accent);text-decoration:none}
 .gr-apply{flex:none;padding:5px 16px;border-radius:999px;background:var(--accent);color:#fff;font-size:13.5px;font-weight:600}
 .warnbar{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(255,159,10,.16);font-size:13.5px;line-height:1.4}
 .warnbar span{flex:1;min-width:0}
@@ -5739,7 +5744,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.01-1251");
+    if (true) return checkLatest("2026.12.01-1301");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5747,7 +5752,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.01-1251") >= num(latest) };
+        return { latest, isLatest: num("2026.12.01-1301") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -6925,9 +6930,10 @@ var App = class {
     } catch (e) {
       failed = String(e?.message || e);
     }
-    const act = (body, done) => async () => {
+    const act = (body, done, title, g) => async () => {
       try {
         await sy.admin(body);
+        if (title && g) noteGenreOver(title, g);
         await this.ui.toast(done);
         this.go(() => this.adminGenreView(), "讀取中…");
       } catch (e) {
@@ -6935,7 +6941,15 @@ var App = class {
       }
     };
     const names = (g) => g.map((c) => GENRES[c]).filter(Boolean).join("・") || "（清空）";
-    return /* @__PURE__ */ h(Page, { title: "類別回報", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : !list.length ? /* @__PURE__ */ h(Note, { text: "目前沒有待審的類別回報。" }) : /* @__PURE__ */ h(Section, { hint: "每一部片把相同的勾選組聚在一起、標人數。「套用」會把這部片的類別改成那一組（蓋過 TMDB 的）；「忽略」清掉回報、不改類別。" }, list.map((r) => /* @__PURE__ */ h("div", { class: "nt" }, /* @__PURE__ */ h("div", { class: "nt-head" }, /* @__PURE__ */ h("span", { class: "en-title" }, esc(r.m)), /* @__PURE__ */ h("span", { class: "nt-score" }, r.n, " 筆回報")), /* @__PURE__ */ h("div", { class: "nt-meta" }, "目前：", r.override.length ? names(r.override) + "（已覆蓋）" : "用 TMDB 的分類"), r.reports.map((rep) => /* @__PURE__ */ h("div", { class: "gr-row" }, /* @__PURE__ */ h("span", { class: "gr-g" }, esc(names(rep.g)), /* @__PURE__ */ h("i", null, rep.n, " 人"), rep.src ? /* @__PURE__ */ h("em", null, "照 TMDB：", esc(rep.src)) : null), /* @__PURE__ */ h("button", { class: "gr-apply", onTap: act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用") }, "套用"))), /* @__PURE__ */ h("div", { class: "nt-acts" }, /* @__PURE__ */ h("button", { onTap: act({ op: "genre-clear", m: r.m }, "已忽略") }, "忽略這部片的回報"))))));
+    const nowOf = await Promise.all(list.map((r) => r.override.length ? Promise.resolve(genreNames(r.override)) : r.title ? movieGenres(r.title).catch(() => []) : Promise.resolve([])));
+    return /* @__PURE__ */ h(Page, { title: "類別回報", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : !list.length ? /* @__PURE__ */ h(Note, { text: "目前沒有待審的類別回報。" }) : /* @__PURE__ */ h(Section, { hint: "每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「忽略」清掉回報、不改類別。" }, list.map((r, i) => {
+      const cur = nowOf[i];
+      return /* @__PURE__ */ h("div", { class: "nt" }, /* @__PURE__ */ h("div", { class: "nt-head" }, /* @__PURE__ */ h("span", { class: "en-title" }, esc(r.title || r.m)), /* @__PURE__ */ h("span", { class: "nt-score" }, r.n, " 筆回報")), /* @__PURE__ */ h("div", { class: "nt-meta" }, "目前：", cur.length ? esc(cur.join("・")) + (r.override.length ? "（管理員核可的）" : "") : "還沒有類別"), r.reports.map((rep) => {
+        const want = rep.g.map((c) => GENRES[c]).filter(Boolean);
+        const gone = cur.filter((nm) => want.indexOf(nm) < 0);
+        return /* @__PURE__ */ h("div", { class: "gr-row" }, rep.tp ? /* @__PURE__ */ h("img", { class: "gr-poster", src: "https://image.tmdb.org/t/p/w92" + rep.tp, alt: "", loading: "lazy" }) : null, /* @__PURE__ */ h("span", { class: "gr-g" }, want.length ? want.map((nm) => /* @__PURE__ */ h("b", { class: cur.length && cur.indexOf(nm) < 0 ? "add" : "" }, cur.length && cur.indexOf(nm) < 0 ? "＋" : "", esc(nm))) : /* @__PURE__ */ h("b", null, "（清空）"), gone.map((nm) => /* @__PURE__ */ h("s", null, esc(nm))), /* @__PURE__ */ h("i", null, rep.n, " 人"), /* @__PURE__ */ h("em", null, rep.src ? `照 TMDB：${esc(rep.src)}` : "使用者自己勾選的（沒有對照 TMDB）"), rep.tid ? /* @__PURE__ */ h("a", { class: "gr-tmdb", href: `https://www.themoviedb.org/movie/${rep.tid}?language=zh-TW`, target: "_blank", rel: "noopener" }, "在 TMDB 查看 ↗") : null), /* @__PURE__ */ h("button", { class: "gr-apply", onTap: act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g) }, "套用"));
+      }), /* @__PURE__ */ h("div", { class: "nt-acts" }, /* @__PURE__ */ h("button", { onTap: act({ op: "genre-clear", m: r.m }, "已忽略") }, "忽略這部片的回報")));
+    })));
   }
   /** 管理員：用量頁那幾個總數點進去的明細。帳號只有暱稱或一組匿名代號（伺服器沒有存 email、裝置型號） */
   async adminUsageDetailView(kind) {
@@ -7159,7 +7173,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.01-1251");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.01-1301");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7579,7 +7593,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.01-1251"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.01-1301"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7628,11 +7642,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.01-1251"}`);
+          Pasteboard.copy(`版本 ${"2026.12.01-1301"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.01-1251"}`,
+      `版本 ${"2026.12.01-1301"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8278,7 +8292,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.01-1251"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.01-1301"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -8764,7 +8778,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
           noteGenreOver(title, sel);
           await this.ui.toast(sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋");
         } else {
-          await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "");
+          await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "", !manual && picked ? { id: picked.id, p: picked.p } : void 0);
           await this.ui.toast("已送出，謝謝！管理員審核後就會更新");
         }
         reset();

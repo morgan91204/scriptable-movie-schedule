@@ -249,7 +249,11 @@ export default {
         if (!okMovie(m) || !okDevice(d) || !Array.isArray(b.g)) return json({ error: "bad request" }, 400);
         const ip = req.headers.get("cf-connecting-ip") || "unknown";
         if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many requests, try later" }, 429);
-        return json(await env.MOVIE.get(env.MOVIE.idFromName(m)).reportGenres(d, b.g, m, cleanSrc(b.src)));
+        return json(await env.MOVIE.get(env.MOVIE.idFromName(m)).reportGenres(d, b.g, m, cleanSrc(b.src), {
+          title: cleanSrc(b.title).slice(0, 80), // 片名原本的寫法（審核頁顯示用；鍵是去掉標點的）
+          tid: Number.isInteger(b.tid) && b.tid > 0 && b.tid < 1e9 ? b.tid : 0, // 使用者選的是 TMDB 的哪一部
+          tp: typeof b.tp === "string" && /^\/[\w.-]{1,60}$/.test(b.tp) ? b.tp : "", // 那一部的海報
+        }));
       }
 
       if (v === "2" && path === "/tags" && req.method === "POST") {
@@ -632,8 +636,11 @@ export class Movie extends DurableObject {
     return r && r.v ? r.v.split(",").map(Number).filter((n) => n > 0) : [];
   }
   /** 使用者回報這部片的類別（勾選正確的類別組）：一台裝置一筆、可改。空陣列 = 收回自己的回報 */
-  async reportGenres(dev, codes, key, src) {
+  async reportGenres(dev, codes, key, src, extra) {
     const g = cleanGenres(codes);
+    const x = extra || {};
+    if (x.title) this.sql.exec("INSERT INTO meta (k, v) VALUES ('gt', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", x.title);
+    if (src && (x.tid || x.tp)) src = JSON.stringify({ s: src, id: x.tid || 0, p: x.tp || "" }); // 連 TMDB 編號、海報一起記，審核時看得到是哪一部
     if (g.length) this.sql.exec("INSERT INTO genre_reports (dev, g, at, src) VALUES (?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET g = excluded.g, at = excluded.at, src = excluded.src", dev, g.join(","), Date.now(), src || "");
     else this.sql.exec("DELETE FROM genre_reports WHERE dev = ?", dev);
     const n = this.sql.exec("SELECT COUNT(*) AS c FROM genre_reports").toArray()[0].c;
@@ -644,8 +651,10 @@ export class Movie extends DurableObject {
   genreReport() {
     const groups = {}, srcs = {};
     for (const r of this.sql.exec("SELECT g, src FROM genre_reports")) { groups[r.g] = (groups[r.g] || 0) + 1; if (r.src && !srcs[r.g]) srcs[r.g] = r.src; }
-    const reports = Object.keys(groups).map((g) => ({ g: g.split(",").map(Number), n: groups[g], src: srcs[g] || "" })).sort((a, c) => c.n - a.n);
-    return { override: this.genreOverride(), reports };
+    const src = (t) => { if (t && t[0] === "{") { try { const o = JSON.parse(t); return { src: String(o.s || ""), tid: Number(o.id) || 0, tp: String(o.p || "") }; } catch (_) {} } return { src: t || "", tid: 0, tp: "" }; };
+    const reports = Object.keys(groups).map((g) => ({ g: g.split(",").map(Number), n: groups[g], ...src(srcs[g]) })).sort((a, c) => c.n - a.n);
+    const t = this.sql.exec("SELECT v FROM meta WHERE k = 'gt'").toArray()[0];
+    return { override: this.genreOverride(), reports, title: (t && t.v) || "" };
   }
   /** 管理員：套用一組類別當覆蓋，清掉這部片的回報 */
   async applyGenre(codes, key) {
