@@ -11,6 +11,10 @@ on:
       lanes:
         description: 幾條線同時查（1～4）
         default: "3"
+      retry_miss:
+        description: 填 1 = 之前對不到的片全部重查一次（改了比對規則時用）
+        required: false
+        default: ""
 permissions:
   contents: write
 # 自己一組：一輪要跑半小時以上，跟其他排程排同一組會讓它們一直等
@@ -42,6 +46,7 @@ jobs:
           RATINGS_MAX: ${{ inputs.max || '1200' }}
           RATINGS_LANES: ${{ inputs.lanes || '3' }}
           RATINGS_MINUTES: "42"
+          RETRY_MISS: ${{ inputs.retry_miss }}
           INTRO_DIR: ${{ runner.temp }}/intro
       - name: 發佈到 data 分支（跟其他排程同時發佈時可能被蓋掉，所以確認一次，沒上去就再發一次）
         run: |

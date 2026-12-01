@@ -58,7 +58,7 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     const needHot = old && old.p >= 90 && !old.x;
     if (old && !needHot && !(fresh && today - (old.a || 0) >= 14)) continue;
     // 對不到的 60 天後再試。比對規則放寬那天（MISS_RULES_DAY）以前記下的「對不到」不算數，用新規則重查一次
-    if (!old && miss[k] && miss[k] >= MISS_RULES_DAY && today - miss[k] < 60) continue;
+    if (!old && miss[k] && miss[k] >= MISS_RULES_DAY && today - miss[k] < 60 && !process.env.RETRY_MISS) continue; // RETRY_MISS=1：手動重查全部對不到的（改了比對規則時用）
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0, redo: !!old });
   }
 }
@@ -86,7 +86,8 @@ async function identify(title, releaseYear) {
     const id = /^tt\d+$/.test((d.external_ids || {}).imdb_id || "") ? d.external_ids.imdb_id : "";
     // 類別（TMDB 的類別代號，例如 27 恐怖、18 劇情）：同一個回應裡就有，順手記下來
     const g = (Array.isArray(d.genres) ? d.genres.map((x) => Number(x && x.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
-    return id ? { id, name: String(d.title || d.original_title || ""), year: yearOf(d) || yearOf(hit), g } : null;
+    // 有些片 TMDB 有建檔、但沒有連到 IMDb（台灣獨立製片、演唱會電影常見）：照樣回傳（id 是空的），類別照記，只是沒有評分可查
+    return { id, tm: Number(hit.id) || 0, name: String(d.title || d.original_title || ""), year: yearOf(d) || yearOf(hit), g };
   };
   for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
     const res = (await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || [];
@@ -114,7 +115,7 @@ async function identify(title, releaseYear) {
 const LANES = Math.max(1, Math.min(4, Number(process.env.RATINGS_LANES) || 1));
 const GAP = Number(process.env.RATINGS_GAP_MS) || 2500;
 const STOP_AT = now + (Number(process.env.RATINGS_MINUTES) || 15) * 60e3; // 這一輪最多跑多久（留時間發佈）
-let done = 0, found = 0, none = 0, unknown = 0, failed = 0, streak = 0, stopped = "";
+let done = 0, found = 0, none = 0, unknown = 0, failed = 0, streak = 0, stopped = "", noImdb = 0;
 const queue = todo.slice(0, MAX);
 await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
   await new Promise((r) => setTimeout(r, lane * (GAP / LANES))); // 各條線錯開
@@ -125,6 +126,13 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
     try {
       const who = await identify(m.name, m.year);
       if (!who) { miss[m.k] = today; delete ratings[m.k]; unknown++; done++; continue; }
+      if (!who.id) {
+        // TMDB 認得這部片、但沒有 IMDb 編號：記下 TMDB 編號（tm）和類別，沒有評分。App 看到這一筆就知道「查過、沒有評分」，不會再自己用片名去猜
+        const rec = { a: today, x: 1, tm: who.tm, ...(who.year ? { y: who.year } : {}) };
+        if (who.g && who.g.length) rec.g = who.g; else rec.gq = 1;
+        ratings[m.k] = rec; delete miss[m.k]; none++; noImdb++; done++; streak = 0;
+        continue;
+      }
       const r = await core.ratingsOfIdent(who);
       if (r.err && !(r.imdb || r.tomato || r.popcorn)) { failed++; streak++; continue; } // 連線問題：不記，下次再查
       streak = 0;
@@ -202,5 +210,5 @@ for (const k of Object.keys(miss)) if (!seen.has(k)) delete miss[k];
 for (const k of Object.keys(ratings)) if (!seen.has(k)) delete ratings[k];
 const all = Object.values(ratings);
 fs.writeFileSync(outPath, JSON.stringify({ total: seen.size, ratings: sorted(ratings), miss: sorted(miss) }) + "\n");
-console.log(`這一輪：有評分 ${found}、查到片但沒有評分 ${none}、找不到是哪部片 ${unknown}、讀取失敗 ${failed}`);
+console.log(`這一輪：有評分 ${found}、查到片但沒有評分 ${none}（其中 TMDB 有、但沒有 IMDb 編號 ${noImdb}）、找不到是哪部片 ${unknown}、讀取失敗 ${failed}`);
 console.log(`累計：已查 ${all.length + Object.keys(miss).length}／${seen.size} 部；有 IMDb ${all.filter((x) => x.i).length}、有番茄 ${all.filter((x) => x.t !== undefined).length}、有爆米花 ${all.filter((x) => x.p !== undefined).length}；檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);

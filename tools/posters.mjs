@@ -10,11 +10,12 @@ import { buildSync } from "esbuild";
 const [prevPath, prevMissPath, outPath = "posters.json", outMissPath = "posters-miss.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
 if (!TOKEN) { console.log("沒有 TMDB 金鑰，略過年度排行海報"); process.exit(0); }
+const RULES_AT = Date.parse("2026-12-01T19:00:00Z"); // 加了片名寬鬆比對
 const MAX = Number(process.env.POSTERS_MAX) || 3000; // 一次最多查幾部（第一次要分幾輪跑完）
 const DAY = 86400e3, now = Date.now();
 
 // 片名比對、簡化用跟 App 同一套（src/core.ts）
-const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, searchTitles } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
+const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, searchTitles, looseSameFilm } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
 
 const read = (p, d) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return d; } };
@@ -32,7 +33,8 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     const k = posterKey(x.name, x.release);
     if (seen.has(k)) continue;
     seen.add(k);
-    if (posters[k] || (miss[k] && now - miss[k] < 30 * DAY)) continue;
+    // 查過沒有的 30 天後再試；比對規則放寬（RULES_AT）以前記下的不算數，用新規則重查一次
+    if (posters[k] || (miss[k] && miss[k] >= RULES_AT && now - miss[k] < 30 * DAY)) continue;
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0 });
   }
 }
@@ -57,8 +59,11 @@ async function search(q) {
 async function find(name, year) {
   const tries = core.searchTitles(name);
   const want = Array.from(new Set([same(name), ...tries.map(same)].filter(Boolean)));
+  const pool = []; // 每種寫法搜尋結果的前 5 筆（片名沒有一字不差時，拿來做寬鬆比對）
   for (const q of tries) {
-    const hits = (await search(q)).filter((x) => x.poster_path && (want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0));
+    const res = await search(q);
+    pool.push(...res.slice(0, 5));
+    const hits = res.filter((x) => x.poster_path && (want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0));
     if (!hits.length) continue;
     // 同名多部（跟 tools/meta.mjs 同一套挑法）：年份只差一年以內的是那一年的新片；
     // 但它沒人評分、另一部同名的很有名 → 多半是舊片重映；沒有年份接近的 → 舊片重映，挑最多人評分的
@@ -66,6 +71,14 @@ async function find(name, year) {
     const famousOther = hits.some((x) => near.indexOf(x) < 0 && votes(x) >= 100);
     const hit = near.length && (votes(byVotes(near)) >= 1 || !famousOther) ? byVotes(near) : byVotes(hits);
     return /^\/[\w.-]+$/.test(hit.poster_path) ? hit.poster_path : "";
+  }
+  // 片名沒有一字不差的：寬鬆比對（見 core.looseSameFilm），一定要上映年差一年以內，最有把握的那一筆才採用，兩筆一樣就放棄
+  if (year) {
+    const seenId = new Set();
+    const cands = pool.filter((x) => x && x.id && x.poster_path && !seenId.has(x.id) && seenId.add(x.id) && yearOf(x) && Math.abs(yearOf(x) - year) <= 1)
+      .map((x) => ({ x, sc: Math.max(core.looseSameFilm(name, x.title), core.looseSameFilm(name, x.original_title)) }))
+      .filter((c) => c.sc > 0).sort((a, b) => b.sc - a.sc);
+    if (cands.length && !(cands[1] && cands[1].sc === cands[0].sc) && /^\/[\w.-]+$/.test(cands[0].x.poster_path)) return cands[0].x.poster_path;
   }
   return "";
 }
