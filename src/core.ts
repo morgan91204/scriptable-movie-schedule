@@ -2340,7 +2340,8 @@ export async function loadMovieBoard(opt: { scope?: string; sort?: string; years
     loadBoxFor(year ? "year" : "now", opt.sort || "week", opt.week || "").catch(() => null),
     loadMovies().catch(() => [] as TwMovie[]),
     needCommunity ? loadCommunitySummary() : Promise.resolve(null),
-    needYearRatings || opt.scope === "year" ? loadYearRatings() : Promise.resolve(yearRatingsLatest),
+    // 現正上映／票房也讀年度總表當類別來源（上映中那份 meta 沒有的片它可能有）：手機上記過就很快，太慢（1.5 秒）就先不等
+    needYearRatings || opt.scope === "year" ? loadYearRatings() : yearRatingsLatest ? Promise.resolve(yearRatingsLatest) : Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]),
     opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null), // 現正上映／票房的類別來源（本來就會讀，檔案小）
     loadGenreOver().catch(() => null),
   ]);
@@ -2560,6 +2561,8 @@ export const GENRE_LIST: { code: number; label: string }[] = Object.keys(GENRES)
 export const genreNames = (g?: number[]): string[] => (Array.isArray(g) ? g.map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : []);
 /** 一部片的類別：上映中用 meta、下檔用年度總表（都靠 title＋year 分辨同名片）。回傳中文名稱（最多 3 個） */
 export async function movieGenres(title: string, release?: string): Promise<string[]> {
+  const ov = (await loadGenreOver().catch(() => ({} as Record<string, number[]>)))[communityKey(title)]; // 管理員核可的優先
+  if (ov && ov.length) return genreNames(ov);
   const me = await metaOf(title, release);
   if (me && me.g && me.g.length) return genreNames(me.g);
   const yr = yearRatingsLatest || (await loadYearRatings().catch(() => null));
@@ -3848,7 +3851,7 @@ const fromDist = (dist: number[], mine: number): Community => {
 export async function communityStats(title: string): Promise<Community> {
   const k = communityKey(title);
   const hit = communityMem[k];
-  if (hit && Date.now() - hit.at < 5000) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes };
+  if (hit && Date.now() - hit.at < 5000) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes, og: hit.og };
   const mine = readMyVotes()[k];
   if (mine && Date.now() - mine.at < 30 * 86400e3) {
     const summary = await loadSummary();

@@ -2856,7 +2856,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       loadBoxFor(year ? "year" : "now", opt.sort || "week", opt.week || "").catch(() => null),
       loadMovies().catch(() => []),
       needCommunity ? loadCommunitySummary() : Promise.resolve(null),
-      needYearRatings || opt.scope === "year" ? loadYearRatings() : Promise.resolve(yearRatingsLatest),
+      // 現正上映／票房也讀年度總表當類別來源（上映中那份 meta 沒有的片它可能有）：手機上記過就很快，太慢（1.5 秒）就先不等
+      needYearRatings || opt.scope === "year" ? loadYearRatings() : yearRatingsLatest ? Promise.resolve(yearRatingsLatest) : Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]),
       opt.scope === "year" ? Promise.resolve(null) : loadMeta().catch(() => null),
       // 現正上映／票房的類別來源（本來就會讀，檔案小）
       loadGenreOver().catch(() => null)
@@ -3052,6 +3053,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var GENRE_LIST = Object.keys(GENRES).map((c) => ({ code: Number(c), label: GENRES[Number(c)] }));
   var genreNames = (g) => Array.isArray(g) ? g.map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : [];
   async function movieGenres(title, release) {
+    const ov = (await loadGenreOver().catch(() => ({})))[communityKey(title)];
+    if (ov && ov.length) return genreNames(ov);
     const me = await metaOf(title, release);
     if (me && me.g && me.g.length) return genreNames(me.g);
     const yr = yearRatingsLatest || await loadYearRatings().catch(() => null);
@@ -4111,7 +4114,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function communityStats(title) {
     const k = communityKey(title);
     const hit = communityMem[k];
-    if (hit && Date.now() - hit.at < 5e3) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes };
+    if (hit && Date.now() - hit.at < 5e3) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes, og: hit.og };
     const mine = readMyVotes()[k];
     if (mine && Date.now() - mine.at < 30 * 864e5) {
       const summary = await loadSummary();
@@ -4627,7 +4630,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.01-1239",
+    version: "2026.12.01-1243",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
