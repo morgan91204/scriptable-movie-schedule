@@ -835,6 +835,44 @@ export function searchTitles(title: string): string[] {
   add(plain(first).replace(/劇場版/g, " "));
   return out;
 }
+/** 兩個片名是不是「幾乎確定是同一部片」（寬鬆比對，給伺服器找 TMDB 用；呼叫的地方還要另外確認上映年差一年以內）。
+ *  官方票房的片名和 TMDB 的片名常常只差一點：全形／半形（犯罪都市4／犯罪都市４）、破折號和標點（角頭-大橋頭／角頭－大橋頭）、
+ *  TMDB 多加了集數（雷神索爾：愛與雷霆／雷神索爾4：愛與雷霆）、字序不同（馗降：粽邪2／粽邪2：馗降）、前面多了英文原名（TENET天能／天能）。
+ *  回傳 0～1 的把握程度；0 = 不算同一部。規則：
+ *  1) 統一全形半形、拿掉所有標點空白後一樣 → 1
+ *  2) 兩邊的數字、「第 N 章／話／集／部」不能互相矛盾（續集不能配到前一集）
+ *  3) 拿掉英文字母後一樣（至少 2 個字）→ 0.95
+ *  4) 用的字幾乎一樣（字序可以不同）：兩邊都有 85% 以上的字對得到，而且至少 4 個字 → 那個比例。
+ *     多出一段新的副標（蜘蛛人：新宇宙／蜘蛛人：穿越新宇宙）不算 */
+export function looseSameFilm(a: string, b: string): number {
+  const norm = (t: string) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/臺/g, "台").replace(/[祕]/g, "秘").replace(/(?<![a-z])(iii|ii|iv)(?![a-z])/g, (m) => String({ ii: 2, iii: 3, iv: 4 }[m as "ii"])).replace(/[^\p{L}\p{N}]/gu, "");
+  const x = norm(a), y = norm(b);
+  if (!x || !y) return 0;
+  if (x === y) return 1;
+  const digits = (t: string) => (t.match(/\d+/g) || []).join(",");
+  const dx = digits(x), dy = digits(y);
+  if (dx && dy && dx !== dy) return 0; // 兩邊都有數字但不一樣：不同集
+  if (!dx !== !dy) {
+    // 只有一邊有數字：只接受「TMDB 在中間多標了集數」（雷神索爾：愛與雷霆／雷神索爾4：愛與雷霆），拿掉數字要完全一樣，而且片名夠長；
+    // 「冰雪奇緣／冰雪奇緣2」這種短片名加數字是續集，不算
+    const nd = (t: string) => t.replace(/\d+/g, "");
+    return nd(x) === nd(y) && Array.from(nd(x)).length >= 6 ? 0.9 : 0;
+  }
+  const part = (t: string) => (t.match(/第[一二三四五六七八九十\d]+[章話集部季篇]/g) || []).join(",");
+  if (part(x) !== part(y) && part(x) && part(y)) return 0;
+  const half = (t: string) => (t.match(/[前後上下]篇|[前後上下]集|完結篇|最終章/g) || []).join(",");
+  if (half(x) !== half(y)) return 0; // 前篇／後篇、上集／下集要一樣
+  const noLatin = (t: string) => t.replace(/[a-z]/g, "");
+  const cx = noLatin(x), cy = noLatin(y);
+  if (cx.length >= 2 && cx === cy) return 0.95;
+  const bag: Record<string, number> = {};
+  for (const ch of Array.from(x)) bag[ch] = (bag[ch] || 0) + 1;
+  let hit = 0;
+  for (const ch of Array.from(y)) if (bag[ch] > 0) { bag[ch]--; hit++; }
+  const lx = Array.from(x).length, ly = Array.from(y).length;
+  const short = hit / Math.min(lx, ly), long = hit / Math.max(lx, ly);
+  return Math.min(lx, ly) >= 4 && short >= 0.85 && long >= 0.85 ? Math.min(0.9, long) : 0;
+}
 /** 去掉「4K重映」「全新4K修復版」「(4K修復)」「加碼重映」等字，查原片 */
 const REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
 /** 片名是重映、修復版（查原片時用；比對年份時不能拿重映日來比） */

@@ -198,6 +198,7 @@
     loadSoonBoard: () => loadSoonBoard,
     loadUpcoming: () => loadUpcoming,
     loadYearRatings: () => loadYearRatings,
+    looseSameFilm: () => looseSameFilm,
     looseTitle: () => looseTitle,
     mapsUrl: () => mapsUrl,
     matchBoxOffice: () => matchBoxOffice,
@@ -1550,6 +1551,36 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     add(plain(first));
     add(plain(first).replace(/劇場版/g, " "));
     return out;
+  }
+  function looseSameFilm(a, b) {
+    const norm = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/臺/g, "台").replace(/[祕]/g, "秘").replace(new RegExp("(?<![a-z])(iii|ii|iv)(?![a-z])", "g"), (m) => String({ ii: 2, iii: 3, iv: 4 }[m])).replace(/[^\p{L}\p{N}]/gu, "");
+    const x = norm(a), y = norm(b);
+    if (!x || !y) return 0;
+    if (x === y) return 1;
+    const digits = (t) => (t.match(/\d+/g) || []).join(",");
+    const dx = digits(x), dy = digits(y);
+    if (dx && dy && dx !== dy) return 0;
+    if (!dx !== !dy) {
+      const nd = (t) => t.replace(/\d+/g, "");
+      return nd(x) === nd(y) && Array.from(nd(x)).length >= 6 ? 0.9 : 0;
+    }
+    const part = (t) => (t.match(/第[一二三四五六七八九十\d]+[章話集部季篇]/g) || []).join(",");
+    if (part(x) !== part(y) && part(x) && part(y)) return 0;
+    const half = (t) => (t.match(/[前後上下]篇|[前後上下]集|完結篇|最終章/g) || []).join(",");
+    if (half(x) !== half(y)) return 0;
+    const noLatin = (t) => t.replace(/[a-z]/g, "");
+    const cx = noLatin(x), cy = noLatin(y);
+    if (cx.length >= 2 && cx === cy) return 0.95;
+    const bag = {};
+    for (const ch of Array.from(x)) bag[ch] = (bag[ch] || 0) + 1;
+    let hit = 0;
+    for (const ch of Array.from(y)) if (bag[ch] > 0) {
+      bag[ch]--;
+      hit++;
+    }
+    const lx = Array.from(x).length, ly = Array.from(y).length;
+    const short = hit / Math.min(lx, ly), long = hit / Math.max(lx, ly);
+    return Math.min(lx, ly) >= 4 && short >= 0.85 && long >= 0.85 ? Math.min(0.9, long) : 0;
   }
   var REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
   var isReissue = (t) => new RegExp(REISSUE_WORDS, "i").test(String(t || ""));
@@ -4725,7 +4756,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-0140",
+    version: "2026.12.02-0214",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

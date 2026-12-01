@@ -65,40 +65,37 @@ async function byTitle(title, year) {
   }
   return "片名規則對不到｜" + out.join("；");
 }
-const stat = { at: 0, id: 0, ok: 0, genre: 0, poster: 0, title: 0 };
+// 新的寬鬆比對：搜尋結果前 5 筆裡，上映年差一年以內、片名「幾乎一樣」的，取最有把握的一筆（兩筆一樣有把握就不採用）
+async function byLoose(title, year) {
+  const tries = core.searchTitles(title);
+  const seen = new Set(), cands = [];
+  for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
+    const res = ((await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || []).slice(0, 5);
+    for (const x of res) {
+      if (seen.has(x.id)) continue; seen.add(x.id);
+      const y = Number(String(x.release_date || "").slice(0, 4)) || 0;
+      if (!y || Math.abs(y - year) > 1) continue;
+      const sc = Math.max(core.looseSameFilm(title, x.title), core.looseSameFilm(title, x.original_title));
+      if (sc > 0) cands.push({ x, y, sc });
+    }
+    if (cands.length) break;
+  }
+  cands.sort((a, b) => b.sc - a.sc);
+  if (!cands.length) return null;
+  if (cands[1] && cands[1].sc === cands[0].sc) return { tie: cands.slice(0, 2).map((c) => `${c.x.title}(${c.y})`).join(" / ") };
+  return cands[0];
+}
+const stat = { at: 0, id: 0, ok: 0, genre: 0, poster: 0, title: 0, loose: 0, tie: 0 };
 for (const f of sample) {
   const year = Number(f.release.slice(0, 4));
-  const want = same(f.name);
-  const hits = await atSearch(f.name);
-  // 開眼搜尋結果裡片名一樣的（連結文字開頭是中文片名，後面可能接英文片名、年份）
-  const pick = hits.filter((h) => { const t = same(h.text.split(/\s{2,}|\(|（/)[0]); return t === want || same(h.text).startsWith(want); });
-  let line = `${f.release.slice(0, 4)} ${f.name}｜開眼 ${hits.length} 筆、片名相同 ${pick.length} 筆`;
-  if (pick.length) stat.at++;
-  let done = null;
-  for (const h of pick.slice(0, 3)) {
-    const d = h.id.slice(5);
-    for (const tt of ["tt" + d.slice(1), "tt" + d]) {
-      if (!TOKEN) break;
-      try {
-        const r = await tmdb(`/find/${tt}?external_source=imdb_id&language=zh-TW`);
-        const m = (r.movie_results || [])[0];
-        if (!m) continue;
-        const y = Number(String(m.release_date || "").slice(0, 4)) || 0;
-        const nameOk = same(m.title) === want || same(m.original_title) === want;
-        const yearOk = y && Math.abs(y - year) <= 1;
-        if (nameOk || yearOk) { done = { tt, title: m.title, orig: m.original_title, y, g: m.genre_ids || [], p: m.poster_path || "", how: nameOk ? "片名相同" : "年份相近", at: h.text.slice(0, 40) }; break; }
-        else line += `｜${tt} 是《${m.title}》${y}（不採用）`;
-      } catch (e) { line += `｜${tt} ${e.message}`; }
-      await sleep(250);
-    }
-    if (done) break;
-  }
-  if (pick.length && !TOKEN) line += `｜${pick[0].id}（沒有金鑰，沒問 TMDB）`;
-  if (done) { stat.ok++; if (done.g.length) stat.genre++; if (done.p) stat.poster++; line += `｜✔ ${done.tt}《${done.title}》${done.orig !== done.title ? "／" + done.orig : ""} ${done.y}（${done.how}）類別 ${done.g.length} 個、海報 ${done.p ? "有" : "無"}`; }
-  else if (pick.length) line += "｜✘ TMDB 沒有對應";
-  else if (hits.length) line += `｜例：${hits.slice(0, 2).map((h) => h.text.slice(0, 20)).join("、")}`;
-  if (TOKEN) { try { const t = await byTitle(f.name, year); if (/^片名規則對得到/.test(t)) stat.title++; line += "\n      " + t; } catch (e) { line += "\n      片名規則：" + e.message; } }
+  let line = `${year} ${f.name}`;
+  try {
+    const r = await byLoose(f.name, year);
+    if (r && r.tie) { stat.tie++; line += ` ｜兩筆分不出來：${r.tie}`; }
+    else if (r) { stat.loose++; line += ` ｜✔ ${r.sc.toFixed(2)}《${r.x.title}》${r.x.original_title !== r.x.title ? "／" + r.x.original_title : ""} ${r.y}`; }
+    else line += " ｜✘";
+  } catch (e) { line += " ｜" + e.message; }
   console.log(line);
-  await sleep(1200);
+  await sleep(300);
 }
-console.log(`\n結果：抽 ${sample.length} 部｜開眼找得到同名的 ${stat.at} 部｜TMDB 確認是同一部 ${stat.ok} 部（${Math.round((stat.ok / sample.length) * 100)}%）｜其中有類別 ${stat.genre}、有海報 ${stat.poster}｜現在的片名規則直接對得到 ${stat.title} 部`);
+console.log(`\n結果：抽 ${sample.length} 部｜寬鬆比對救回 ${stat.loose} 部（${Math.round((stat.loose / sample.length) * 100)}%）｜兩筆分不出來 ${stat.tie} 部`);
