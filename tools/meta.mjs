@@ -138,9 +138,12 @@ async function refresh(m) {
     } catch (_) { stat.fail++; }
   }
   // 類別是後來才加的：已經確認過是哪一部片（有 IMDb 編號）、但還沒有類別的，用編號問 TMDB 一次補上
-  if (TMDB_TOKEN && e.im && e.im.id && !e.g && !e.gq) {
+  // IMDb 編號兩個來源都算：TMDB 確認過的（e.im），或查評分時找到的 IMDb 頁（e.r.imdb.url）。
+  // 後者很多是片名跟 TMDB 寫法不完全一樣、所以 TMDB 那邊沒對上的片（演唱會電影、副標不同…），但編號是同一部
+  const gId = (e.im && e.im.id) || (String((e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [""])[0];
+  if (TMDB_TOKEN && gId && !e.g && !e.gq) {
     try {
-      const d = await tmdbGet(`/find/${e.im.id}?external_source=imdb_id&language=zh-TW`);
+      const d = await tmdbGet(`/find/${gId}?external_source=imdb_id&language=zh-TW`);
       const hit = (d.movie_results || [])[0];
       const g = (hit && Array.isArray(hit.genre_ids) ? hit.genre_ids.map(Number) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
       if (g.length) e.g = g; else e.gq = 1;
