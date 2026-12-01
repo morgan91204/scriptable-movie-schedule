@@ -1696,7 +1696,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const me = await metaOf(title, release);
       if (me && me.tn && me.t) return { poster: normImageUrl(me.p || (hit && !(me.xa && me.xa > hit.at) ? hit.poster : "") || ""), trailer: me.t, trailerName: me.tn };
       if (hit && Date.now() - hit.at < ttl) return { poster: hit.poster, trailer: hit.trailer, trailerName: hit.trailerName };
-      const out = await findExtras(title, slug);
+      const out = await findExtras(title, slug, release);
       const all = read();
       for (const [key, v] of Object.entries(all)) if (Date.now() - v.at > 7 * 864e5) delete all[key];
       const { err: _e, ...keep } = out;
@@ -1838,7 +1838,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return out;
     })();
   }
-  async function findPoster(title, slug, en) {
+  async function findPoster(title, slug, en, release) {
     let p = await twPoster(slug || title).catch(() => "");
     if (p) return p;
     const list = await loadMovies();
@@ -1851,15 +1851,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     p = await atPoster(title).catch(() => "");
     if (p) return p;
-    p = await imdbPoster(title, slug, en).catch(() => "");
+    p = await imdbPoster(title, slug, en, release).catch(() => "");
     if (p) return p;
     const token = ((await loadSettings()).tmdbToken || "").trim();
     if (!token) return "";
     const hit = await tmdbFind(title, token).catch(() => null) || (en ? await tmdbFind(en, token).catch(() => null) : null);
     return hit?.p ? "https://image.tmdb.org/t/p/w500" + hit.p : "";
   }
-  async function imdbPoster(title, slug, en) {
-    const r = await movieRatings(title, en, slug);
+  async function imdbPoster(title, slug, en, release) {
+    const r = await movieRatings(title, en, slug, release);
     const id = (r.imdb?.url.match(/tt\d+/) || [])[0];
     if (!id) return "";
     const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${id}.json`, { "User-Agent": UA });
@@ -1925,7 +1925,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = "|" + title;
     return posterLightMem[k] ||= (async () => {
       const ov = await posterOver(title);
-      if (ov) return ov;
+      if (ov) return ov === "-" ? "" : ov;
       const nk = normTitle(title);
       const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
       if (sure && /^\/[\w.-]+$/.test(sure)) return yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure;
@@ -1972,7 +1972,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
     return posterOnly[k] ||= (async () => {
       const ov = await posterOver(title);
-      if (ov) return ov;
+      if (ov) return ov === "-" ? "" : ov;
       const nk = normTitle(title);
       if (yy) {
         const sv = (await yearPosters())[nk + "|" + yy];
@@ -1989,7 +1989,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (own && !stale(own.at) && Date.now() - own.at < (own.poster && !isThumb(own.poster) ? 7 : own.v === EXTRAS_V ? 1 : 0) * 864e5) return own.poster;
       if (me && me.p) return normImageUrl(me.p);
       const poster = await posterLane(async () => {
-        const found = normImageUrl(await findPoster(title, slug, en).catch(() => ""));
+        const found = normImageUrl(await findPoster(title, slug, en, release).catch(() => ""));
         if (found) return found;
         return normImageUrl((await movieExtras(title, slug).catch(() => null))?.poster || "");
       });
@@ -2059,14 +2059,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
     for (let i = 0; i < 2; i++) run();
   }
-  async function findExtras(title, slug) {
+  async function findExtras(title, slug, release) {
     const base = baseTitle(title);
     const out = {
       poster: "",
       trailer: `https://www.youtube.com/results?search_query=${encodeURIComponent(base + " 預告")}`,
       trailerName: ""
     };
-    const posterJob = findPoster(title, slug).catch(() => "");
+    const posterJob = findPoster(title, slug, void 0, release).catch(() => "");
     const token = ((await loadSettings()).tmdbToken || "").trim();
     const tmdbJob = (async () => {
       if (!token) return null;
@@ -3090,7 +3090,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const r = await platform().fetchText(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 18e5), { accept: "application/json" });
         const d = r.status === 200 ? JSON.parse(r.body) : null;
         if (d && d.ratings && typeof d.ratings === "object") {
-          const data = { total: Number(d.total) || 0, missed: Object.keys(d.miss || {}).length, ratings: d.ratings };
+          const miss = {};
+          for (const mk of Object.keys(d.miss || {})) miss[mk] = 1;
+          const data = { total: Number(d.total) || 0, missed: Object.keys(miss).length, ratings: d.ratings, miss };
           try {
             cacheSet("ratings-years3.json", JSON.stringify({ at: Date.now(), data }));
           } catch (_) {
@@ -3820,10 +3822,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return s ? { url: pick.url, s } : null;
   }
   var ratingsOfIdent = (who) => findRatings("", void 0, void 0, who);
-  async function findRatings(title, en, slug, known) {
+  async function findRatings(title, en, slug, known, mustYear = 0) {
     const out = {};
     const errs = [];
-    const who = known || await identify(title, en, errs, await atYearHint(title, slug, en));
+    const who = known || await identify(title, en, errs, mustYear || await atYearHint(title, slug, en));
     if (!who) {
       out.err = errs.join("；") || "IMDb 上找不到這部片";
       return out;
@@ -3886,6 +3888,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (r.p !== void 0 && rt) out.popcorn = { score: r.p, url: rt, ...r.h ? { certified: true } : {} };
     return out;
   }
+  async function strictYear(title, release) {
+    const yy = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+    if (!yy || isReissue(title)) return 0;
+    const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
+    return yr && yr.miss && yr.miss[yearRatingKey(title, release)] ? yy : 0;
+  }
   function movieRatings(title, en, slug, release) {
     const k = normTitle(title);
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
@@ -3908,7 +3916,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const rec = yr ? yy && yr.ratings[yearRatingKey(title, release)] || yearRatingByTitle(yr, k) : null;
         if (rec) return ratingsFromYear(rec);
       }
-      const r = await findRatings(title, en, slug);
+      const r = await findRatings(title, en, slug, void 0, await strictYear(title, release));
       if (!r.err || has(r)) {
         const all = read();
         for (const [key, v] of Object.entries(all)) if (Date.now() - v.at > 7 * 864e5) delete all[key];
@@ -3919,7 +3927,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return r;
     })();
   }
-  var RATINGS_V = 4;
+  var RATINGS_V = 5;
   function tomatoTier(score, certified) {
     return score < 60 ? "bad" : certified ? "good" : "mid";
   }
@@ -4203,7 +4211,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = communityKey(title);
     const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
     const p = (all ? all.posters : posterOverNow)[k];
-    return p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
+    return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
   }
   function noteGenreOver(title, codes, poster) {
     const k = communityKey(title);
@@ -4685,7 +4693,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-0105",
+    version: "2026.12.02-0121",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

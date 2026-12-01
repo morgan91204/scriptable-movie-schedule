@@ -1046,7 +1046,7 @@ export async function movieExtras(title: string, slug?: string, release?: string
     // 伺服器沒有的：手機自己搜，用同一套嚴格規則（標題要有台灣片名、看得出是預告）。
     // 伺服器在國外，只在台灣看得到的影片（片商鎖地區的官方預告）它搜不到，手機才搜得到；找不到就開搜尋頁
     if (hit && Date.now() - hit.at < ttl) return { poster: hit.poster, trailer: hit.trailer, trailerName: hit.trailerName };
-    const out = await findExtras(title, slug);
+    const out = await findExtras(title, slug, release);
     // 查不到預告也保留這次執行的結果（不寫進手機快取的 err 會讓下次啟動重查）；
     // 不能刪掉 memo，否則 Scriptable 讀好後重畫會再查一次，畫面上的海報會先消失
     const all = read();
@@ -1211,7 +1211,7 @@ export function movieRuntime(title: string, slug?: string, en?: string): Promise
 }
 
 /** 海報網址：場次通電影頁 → 同片名的其他場次通頁（重映、修復版）→ 開眼電影網 →（有填金鑰才）TMDB */
-async function findPoster(title: string, slug?: string, en?: string): Promise<string> {
+async function findPoster(title: string, slug?: string, en?: string, release?: string): Promise<string> {
   let p = await twPoster(slug || title).catch(() => ""); // 場次通的網址就是片名：先直接試，不用先下載整份電影清單
   if (p) return p;
   const list = await loadMovies();
@@ -1224,7 +1224,7 @@ async function findPoster(title: string, slug?: string, en?: string): Promise<st
   }
   p = await atPoster(title).catch(() => "");
   if (p) return p;
-  p = await imdbPoster(title, slug, en).catch(() => "");
+  p = await imdbPoster(title, slug, en, release).catch(() => "");
   if (p) return p;
   const token = ((await loadSettings()).tmdbToken || "").trim();
   if (!token) return "";
@@ -1234,8 +1234,8 @@ async function findPoster(title: string, slug?: string, en?: string): Promise<st
 
 /** IMDb 的海報（不需要金鑰）：評分查詢已經對到 IMDb 編號，用編號再問一次搜尋建議就有海報圖。
  *  場次通、開眼都沒建檔的片（動畫特別場、演唱會電影）常常只有這裡有 */
-async function imdbPoster(title: string, slug?: string, en?: string): Promise<string> {
-  const r = await movieRatings(title, en, slug);
+async function imdbPoster(title: string, slug?: string, en?: string, release?: string): Promise<string> {
+  const r = await movieRatings(title, en, slug, release);
   const id = (r.imdb?.url.match(/tt\d+/) || [])[0];
   if (!id) return "";
   const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${id}.json`, { "User-Agent": UA });
@@ -1311,8 +1311,8 @@ const yearPosterSeen: Record<string, string> = {};
 export function posterLight(title: string, release?: string): Promise<string> {
   const k = "|" + title;
   return (posterLightMem[k] ||= (async () => {
-    const ov = await posterOver(title); // 管理員確認過的海報最優先
-    if (ov) return ov;
+    const ov = await posterOver(title); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
+    if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
     // 伺服器確認過的最優先：比手機自己上網猜的準，也不用再發請求
     const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
@@ -1369,8 +1369,8 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
   const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
   const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
   return (posterOnly[k] ||= (async () => {
-    const ov = await posterOver(title); // 管理員確認過的海報最優先
-    if (ov) return ov;
+    const ov = await posterOver(title); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
+    if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
     // 伺服器海報對照表有這部片（片名|年）確認過的海報：最準，不用再上網猜，也不會對到同名的別部片
     if (yy) { const sv = (await yearPosters())[nk + "|" + yy]; if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv; }
@@ -1389,7 +1389,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     if (me && me.p) return normImageUrl(me.p); // 伺服器只有預告縮圖：先用著
     // 要上網找的同時最多 4 部：整份清單一起要海報時不會一次打出上百個請求
     const poster = await posterLane(async () => {
-      const found = normImageUrl(await findPoster(title, slug, en).catch(() => ""));
+      const found = normImageUrl(await findPoster(title, slug, en, release).catch(() => ""));
       if (found) return found;
       // 哪個來源都沒有海報（演唱會轉播、特別場、還沒建檔的新片）：走完整查詢，會用 YouTube 預告的縮圖代替，預告網址也一併記下
       return normImageUrl((await movieExtras(title, slug).catch(() => null))?.poster || "");
@@ -1468,7 +1468,7 @@ export function prefetchPosters(items: { title: string; slug?: string; en?: stri
   for (let i = 0; i < 2; i++) run();
 }
 
-async function findExtras(title: string, slug?: string): Promise<MovieExtras> {
+async function findExtras(title: string, slug?: string, release?: string): Promise<MovieExtras> {
   const base = baseTitle(title);
   const out: MovieExtras = {
     poster: "",
@@ -1476,7 +1476,7 @@ async function findExtras(title: string, slug?: string): Promise<MovieExtras> {
     trailerName: "",
   };
   // 海報（場次通）與預告（TMDB）同時查
-  const posterJob = findPoster(title, slug).catch(() => "");
+  const posterJob = findPoster(title, slug, undefined, release).catch(() => "");
   const token = ((await loadSettings()).tmdbToken || "").trim();
   const tmdbJob = (async () => {
     if (!token) return null;
@@ -2555,7 +2555,7 @@ export async function loadSoonBoard(query?: string, opt: SoonOpt = {}): Promise<
 export const YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/ratings-years.json";
 /** 一部片的紀錄：i = IMDb 分數、v = 評分人數、t = 番茄指數、c = 1 新鮮認證、p = 爆米花指數、id = IMDb 編號、u = 爛番茄網址的片名代稱 */
 export interface YearRating { id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
-export interface YearRatings { total: number; missed: number; ratings: Record<string, YearRating> }
+export interface YearRatings { total: number; missed: number; ratings: Record<string, YearRating>; miss?: Record<string, 1> /* 伺服器查過、TMDB 上對不到是哪一部的片（片名|年） */ }
 /** TMDB 的電影類別代號 → 中文（固定的 19 種，不會變）。查到的只存代號，顯示時才換成中文 */
 export const GENRE_NONE = "無類別"; // 類別篩選裡的特別選項：還查不到類別的片
 export const GENRES: Record<number, string> = {
@@ -2596,7 +2596,8 @@ export function loadYearRatings(): Promise<YearRatings | null> {
       const r = await platform().fetchText(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 1800e3), { accept: "application/json" });
       const d = r.status === 200 ? JSON.parse(r.body) : null;
       if (d && d.ratings && typeof d.ratings === "object") {
-        const data: YearRatings = { total: Number(d.total) || 0, missed: Object.keys(d.miss || {}).length, ratings: d.ratings };
+        const miss: Record<string, 1> = {}; for (const mk of Object.keys(d.miss || {})) miss[mk] = 1;
+        const data: YearRatings = { total: Number(d.total) || 0, missed: Object.keys(miss).length, ratings: d.ratings, miss };
         try { cacheSet("ratings-years3.json", JSON.stringify({ at: Date.now(), data })); } catch (_) {}
         return data;
       }
@@ -3509,10 +3510,10 @@ async function rtFind(name: string, year: number): Promise<{ url: string; s: Non
 
 /** 已經確定是哪一部片（IMDb 編號、英文片名、年份）時直接查評分，不用再猜（伺服器用 TMDB 確認過的片走這裡） */
 export const ratingsOfIdent = (who: Ident): Promise<Ratings> => findRatings("", undefined, undefined, who);
-async function findRatings(title: string, en?: string, slug?: string, known?: Ident): Promise<Ratings> {
+async function findRatings(title: string, en?: string, slug?: string, known?: Ident, mustYear = 0): Promise<Ratings> {
   const out: Ratings = {};
   const errs: string[] = [];
-  const who = known || (await identify(title, en, errs, await atYearHint(title, slug, en)));
+  const who = known || (await identify(title, en, errs, mustYear || (await atYearHint(title, slug, en))));
   if (!who) {
     out.err = errs.join("；") || "IMDb 上找不到這部片";
     return out;
@@ -3582,6 +3583,16 @@ function ratingsFromYear(r: YearRating): Ratings {
   if (r.p !== undefined && rt) out.popcorn = { score: r.p, url: rt, ...(r.h ? { certified: true } : {}) };
   return out;
 }
+/** 這部片要不要嚴格比年份（回傳上映年；不用就是 0）。
+ *  伺服器已經用片名在 TMDB 找過、對不到是哪一部的片（年度總表的 miss 名單），手機再用片名去 IMDb 猜很容易猜到片名相近的別部片
+ *  （2026 的泰國片《永恆》被配到 2021 的《永恆族》：評分、海報整組都是別人的）。這種片只接受年份差一年以內的結果，對不到就顯示「-」。
+ *  片名寫明是重映、修復版的不比（上映日是重映日，跟原片年份本來就對不上） */
+async function strictYear(title: string, release?: string): Promise<number> {
+  const yy = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  if (!yy || isReissue(title)) return 0;
+  const yr = yearRatingsLatest || (await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]));
+  return yr && yr.miss && yr.miss[yearRatingKey(title, release!)] ? yy : 0;
+}
 export function movieRatings(title: string, en?: string, slug?: string, release?: string): Promise<Ratings> {
   const k = normTitle(title);
   // 同名、不同年的其實是不同電影（例如《驀然回首》2024 的 Look Back 和 2026 的另一部）。
@@ -3611,7 +3622,7 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
       const rec = yr ? ((yy && yr.ratings[yearRatingKey(title, release!)]) || yearRatingByTitle(yr, k)) : null;
       if (rec) return ratingsFromYear(rec);
     }
-    const r = await findRatings(title, en, slug);
+    const r = await findRatings(title, en, slug, undefined, await strictYear(title, release));
     // 有錯（連線失敗）：不寫進手機快取（下次啟動再試），但這次執行內記住結果，重畫時不用再查
     if (!r.err || has(r)) {
       const all = read();
@@ -3624,7 +3635,7 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
   })());
 }
 /** ratings.json 紀錄的版本：比對規則改了就加 1，讓舊紀錄重查 */
-const RATINGS_V = 4; // 加了「片名|年」區分同名片：舊的快取重查
+const RATINGS_V = 5; // 加了「片名|年」區分同名片：舊的快取重查
 
 /** 評分顏色等級：good（綠）／mid（黃）／bad（紅） */
 /** 番茄指數照爛番茄自己的三級：認證新鮮（爛番茄給的標章，綠）／新鮮（60% 以上，黃）／腐爛（低於 60%，紅） */
@@ -3936,7 +3947,7 @@ export async function posterOver(title: string): Promise<string> {
   const k = communityKey(title);
   const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
   const p = (all ? all.posters : posterOverNow)[k];
-  return p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
+  return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : ""; // "-" = 管理員說自動找到的那張不是這部片，不要顯示海報
 }
 /** 管理員剛套用了一部片的類別（和海報）：這台先記下來（清單、篩選、海報馬上跟著變），也清掉這部片記著的統計。
  *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */

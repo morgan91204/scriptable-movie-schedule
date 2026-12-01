@@ -2817,7 +2817,8 @@ class App {
     const late = [x === undefined ? px : null, r === undefined ? pr : null, p === undefined ? pp : null, c === undefined ? pc : null, g === undefined ? pgj : null].filter(Boolean) as Promise<unknown>[];
     if (late.length) this.late = late;
     const po = await posterOver(title).catch(() => ""); // 管理員確認過的海報：蓋過自動找到的
-    return { x: x ? (po ? { ...x, poster: po } : x) : null, r: r ?? null, p: po || p || "", px, loading, c: c === undefined ? communityCached(title) || undefined : c, genres: g || [] };
+    const noPoster = po === "-"; // 管理員說自動找到的那張不是這部片：不顯示海報
+    return { x: x ? (po ? { ...x, poster: noPoster ? "" : po } : x) : null, r: r ?? null, p: noPoster ? "" : po || p || "", px, loading, c: c === undefined ? communityCached(title) || undefined : c, genres: g || [] };
   }
 
   noteDraft: string | null = null; // 短評頁輸入框裡還沒送出的字（null = 用已經送出的那一則）
@@ -3999,7 +4000,7 @@ class App {
     );
   }
   async boxMovieView(x: BoxOfficeItem): Promise<string> {
-    const [e, info, bg] = await Promise.all([this.extras(x.name), boxInfo(x).catch(() => null), movieGenres(x.name, x.release).catch(() => [] as string[])]);
+    const [e, info, bg] = await Promise.all([this.extras(x.name, undefined, undefined, x.release), boxInfo(x).catch(() => null), movieGenres(x.name, x.release).catch(() => [] as string[])]);
     const bog = e.c && typeof e.c === "object" ? e.c.og : undefined; // 管理員核可的類別優先
     const bGenres = bog && bog.length ? genreNames(bog) : bg;
     const bGuess = await this.genreGuess(x.name, bGenres, "", x.release);
@@ -4273,10 +4274,19 @@ class App {
                 />
               )) : <Note text="TMDB 找不到這個片名。換個關鍵字（例如英文片名）再搜，或改成自己勾選。" />}
               <Item kv title="都不是？自己勾選類別" right="›" chevron={false} onTap={() => { this.genreManual = true; }} />
+              {admin && hasPoster && !picked ? <Item kv title="海報" right="選了上面其中一部，才能換成它的海報" chevron={false} /> : null}
               {canPoster ? <Item title="也換成這張海報" subtitle={hasPoster ? "這部片已經有海報；開啟後會換成上面選的那一張" : "這部片還沒有海報，會一起補上"} sw={withPoster} chevron={false} onTap={() => { this.genrePoster = !withPoster; }} /> : null}
             </Section>
           </div>
         )}
+        {admin && hasPoster ? (
+          <Section title="海報" hint="上面找不到這部片（TMDB 沒有建檔）、但目前顯示的海報是別部片的：可以先把海報拿掉，改顯示預設圖。之後伺服器確認到正確的海報，或你在這裡選了對的那一部，就會換上。">
+            <Item icon="🚫" title="目前的海報不是這部片，拿掉" right="" chevron={false} onTap={async () => {
+              try { await this.sync().admin({ op: "poster-set", m: communityKey(title), p: "-" }); noteGenreOver(title, null, "-"); await this.ui.toast("海報拿掉了"); reset(); this.back(); }
+              catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+            }} />
+          </Section>
+        ) : null}
         <div class="nt-form">
           <Button label={sendLabel} onTap={can ? send : async () => { await this.ui.toast(picked ? "這一部在 TMDB 沒有類別，請改成自己勾選" : "先點選正確的那一部"); }} />
         </div>

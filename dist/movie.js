@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.02-0105
+// @movie-schedule-app 電影行程 v2026.12.02-0121
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -1540,7 +1540,7 @@ async function movieExtras(title, slug, release) {
     const me = await metaOf(title, release);
     if (me && me.tn && me.t) return { poster: normImageUrl(me.p || (hit && !(me.xa && me.xa > hit.at) ? hit.poster : "") || ""), trailer: me.t, trailerName: me.tn };
     if (hit && Date.now() - hit.at < ttl) return { poster: hit.poster, trailer: hit.trailer, trailerName: hit.trailerName };
-    const out = await findExtras(title, slug);
+    const out = await findExtras(title, slug, release);
     const all = read();
     for (const [key, v] of Object.entries(all)) if (Date.now() - v.at > 7 * 864e5) delete all[key];
     const { err: _e, ...keep } = out;
@@ -1682,7 +1682,7 @@ function movieRuntime(title, slug, en) {
     return out;
   })();
 }
-async function findPoster(title, slug, en) {
+async function findPoster(title, slug, en, release) {
   let p = await twPoster(slug || title).catch(() => "");
   if (p) return p;
   const list = await loadMovies();
@@ -1695,15 +1695,15 @@ async function findPoster(title, slug, en) {
   }
   p = await atPoster(title).catch(() => "");
   if (p) return p;
-  p = await imdbPoster(title, slug, en).catch(() => "");
+  p = await imdbPoster(title, slug, en, release).catch(() => "");
   if (p) return p;
   const token = ((await loadSettings()).tmdbToken || "").trim();
   if (!token) return "";
   const hit = await tmdbFind(title, token).catch(() => null) || (en ? await tmdbFind(en, token).catch(() => null) : null);
   return hit?.p ? "https://image.tmdb.org/t/p/w500" + hit.p : "";
 }
-async function imdbPoster(title, slug, en) {
-  const r = await movieRatings(title, en, slug);
+async function imdbPoster(title, slug, en, release) {
+  const r = await movieRatings(title, en, slug, release);
   const id = (r.imdb?.url.match(/tt\d+/) || [])[0];
   if (!id) return "";
   const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${id}.json`, { "User-Agent": UA });
@@ -1754,7 +1754,7 @@ function posterLight(title, release) {
   const k = "|" + title;
   return posterLightMem[k] ||= (async () => {
     const ov = await posterOver(title);
-    if (ov) return ov;
+    if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
     const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
     if (sure && /^\/[\w.-]+$/.test(sure)) return yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure;
@@ -1801,7 +1801,7 @@ function moviePoster(title, slug, en, release) {
   const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
   return posterOnly[k] ||= (async () => {
     const ov = await posterOver(title);
-    if (ov) return ov;
+    if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
     if (yy) {
       const sv = (await yearPosters())[nk + "|" + yy];
@@ -1818,7 +1818,7 @@ function moviePoster(title, slug, en, release) {
     if (own && !stale(own.at) && Date.now() - own.at < (own.poster && !isThumb(own.poster) ? 7 : own.v === EXTRAS_V ? 1 : 0) * 864e5) return own.poster;
     if (me && me.p) return normImageUrl(me.p);
     const poster = await posterLane(async () => {
-      const found = normImageUrl(await findPoster(title, slug, en).catch(() => ""));
+      const found = normImageUrl(await findPoster(title, slug, en, release).catch(() => ""));
       if (found) return found;
       return normImageUrl((await movieExtras(title, slug).catch(() => null))?.poster || "");
     });
@@ -1879,14 +1879,14 @@ function prefetchPosters(items, max = 200, trailers = 10, ratings = 12) {
   };
   for (let i = 0; i < 2; i++) run();
 }
-async function findExtras(title, slug) {
+async function findExtras(title, slug, release) {
   const base = baseTitle(title);
   const out = {
     poster: "",
     trailer: `https://www.youtube.com/results?search_query=${encodeURIComponent(base + " 預告")}`,
     trailerName: ""
   };
-  const posterJob = findPoster(title, slug).catch(() => "");
+  const posterJob = findPoster(title, slug, void 0, release).catch(() => "");
   const token = ((await loadSettings()).tmdbToken || "").trim();
   const tmdbJob = (async () => {
     if (!token) return null;
@@ -2895,7 +2895,9 @@ function loadYearRatings() {
       const r = await platform().fetchText(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 18e5), { accept: "application/json" });
       const d = r.status === 200 ? JSON.parse(r.body) : null;
       if (d && d.ratings && typeof d.ratings === "object") {
-        const data = { total: Number(d.total) || 0, missed: Object.keys(d.miss || {}).length, ratings: d.ratings };
+        const miss = {};
+        for (const mk of Object.keys(d.miss || {})) miss[mk] = 1;
+        const data = { total: Number(d.total) || 0, missed: Object.keys(miss).length, ratings: d.ratings, miss };
         try {
           cacheSet("ratings-years3.json", JSON.stringify({ at: Date.now(), data }));
         } catch (_) {
@@ -3602,10 +3604,10 @@ async function rtFind(name, year) {
   const s = await rtPage(pick.url);
   return s ? { url: pick.url, s } : null;
 }
-async function findRatings(title, en, slug, known) {
+async function findRatings(title, en, slug, known, mustYear = 0) {
   const out = {};
   const errs = [];
-  const who = known || await identify(title, en, errs, await atYearHint(title, slug, en));
+  const who = known || await identify(title, en, errs, mustYear || await atYearHint(title, slug, en));
   if (!who) {
     out.err = errs.join("；") || "IMDb 上找不到這部片";
     return out;
@@ -3668,6 +3670,12 @@ function ratingsFromYear(r) {
   if (r.p !== void 0 && rt) out.popcorn = { score: r.p, url: rt, ...r.h ? { certified: true } : {} };
   return out;
 }
+async function strictYear(title, release) {
+  const yy = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  if (!yy || isReissue(title)) return 0;
+  const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
+  return yr && yr.miss && yr.miss[yearRatingKey(title, release)] ? yy : 0;
+}
 function movieRatings(title, en, slug, release) {
   const k = normTitle(title);
   const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
@@ -3690,7 +3698,7 @@ function movieRatings(title, en, slug, release) {
       const rec = yr ? yy && yr.ratings[yearRatingKey(title, release)] || yearRatingByTitle(yr, k) : null;
       if (rec) return ratingsFromYear(rec);
     }
-    const r = await findRatings(title, en, slug);
+    const r = await findRatings(title, en, slug, void 0, await strictYear(title, release));
     if (!r.err || has(r)) {
       const all = read();
       for (const [key, v] of Object.entries(all)) if (Date.now() - v.at > 7 * 864e5) delete all[key];
@@ -3701,7 +3709,7 @@ function movieRatings(title, en, slug, release) {
     return r;
   })();
 }
-var RATINGS_V = 4;
+var RATINGS_V = 5;
 function tomatoTier(score, certified) {
   return score < 60 ? "bad" : certified ? "good" : "mid";
 }
@@ -3985,7 +3993,7 @@ async function posterOver(title) {
   const k = communityKey(title);
   const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
   const p = (all ? all.posters : posterOverNow)[k];
-  return p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
+  return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
 }
 function noteGenreOver(title, codes, poster) {
   const k = communityKey(title);
@@ -5811,7 +5819,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.02-0105");
+    if (true) return checkLatest("2026.12.02-0121");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5819,7 +5827,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.02-0105") >= num(latest) };
+        return { latest, isLatest: num("2026.12.02-0121") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7241,7 +7249,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-0105");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-0121");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7661,7 +7669,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-0105"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-0121"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7710,11 +7718,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.02-0105"}`);
+          Pasteboard.copy(`版本 ${"2026.12.02-0121"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.02-0105"}`,
+      `版本 ${"2026.12.02-0121"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -7851,7 +7859,8 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     const late = [x === void 0 ? px : null, r === void 0 ? pr : null, p === void 0 ? pp : null, c === void 0 ? pc : null, g === void 0 ? pgj : null].filter(Boolean);
     if (late.length) this.late = late;
     const po = await posterOver(title).catch(() => "");
-    return { x: x ? po ? { ...x, poster: po } : x : null, r: r ?? null, p: po || p || "", px, loading, c: c === void 0 ? communityCached(title) || void 0 : c, genres: g || [] };
+    const noPoster = po === "-";
+    return { x: x ? po ? { ...x, poster: noPoster ? "" : po } : x : null, r: r ?? null, p: noPoster ? "" : po || p || "", px, loading, c: c === void 0 ? communityCached(title) || void 0 : c, genres: g || [] };
   }
   // 排序：hot 熱門／new 最新／top 最多推／high 評分高到低／low 評分低到高
   /** 短評內文：@暱稱 變成可以點的連結（點了開那個人的個人頁） */
@@ -8361,7 +8370,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-0105"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-0121"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -8710,7 +8719,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     )));
   }
   async boxMovieView(x) {
-    const [e, info, bg] = await Promise.all([this.extras(x.name), boxInfo(x).catch(() => null), movieGenres(x.name, x.release).catch(() => [])]);
+    const [e, info, bg] = await Promise.all([this.extras(x.name, void 0, void 0, x.release), boxInfo(x).catch(() => null), movieGenres(x.name, x.release).catch(() => [])]);
     const bog = e.c && typeof e.c === "object" ? e.c.og : void 0;
     const bGenres = bog && bog.length ? genreNames(bog) : bg;
     const bGuess = await this.genreGuess(x.name, bGenres, "", x.release);
@@ -8943,9 +8952,19 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       }
     )) : /* @__PURE__ */ h(Note, { text: "TMDB 找不到這個片名。換個關鍵字（例如英文片名）再搜，或改成自己勾選。" }), /* @__PURE__ */ h(Item, { kv: true, title: "都不是？自己勾選類別", right: "›", chevron: false, onTap: () => {
       this.genreManual = true;
-    } }), canPoster ? /* @__PURE__ */ h(Item, { title: "也換成這張海報", subtitle: hasPoster ? "這部片已經有海報；開啟後會換成上面選的那一張" : "這部片還沒有海報，會一起補上", sw: withPoster, chevron: false, onTap: () => {
+    } }), admin && hasPoster && !picked ? /* @__PURE__ */ h(Item, { kv: true, title: "海報", right: "選了上面其中一部，才能換成它的海報", chevron: false }) : null, canPoster ? /* @__PURE__ */ h(Item, { title: "也換成這張海報", subtitle: hasPoster ? "這部片已經有海報；開啟後會換成上面選的那一張" : "這部片還沒有海報，會一起補上", sw: withPoster, chevron: false, onTap: () => {
       this.genrePoster = !withPoster;
-    } }) : null)), /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: sendLabel, onTap: can ? send : async () => {
+    } }) : null)), admin && hasPoster ? /* @__PURE__ */ h(Section, { title: "海報", hint: "上面找不到這部片（TMDB 沒有建檔）、但目前顯示的海報是別部片的：可以先把海報拿掉，改顯示預設圖。之後伺服器確認到正確的海報，或你在這裡選了對的那一部，就會換上。" }, /* @__PURE__ */ h(Item, { icon: "🚫", title: "目前的海報不是這部片，拿掉", right: "", chevron: false, onTap: async () => {
+      try {
+        await this.sync().admin({ op: "poster-set", m: communityKey(title), p: "-" });
+        noteGenreOver(title, null, "-");
+        await this.ui.toast("海報拿掉了");
+        reset();
+        this.back();
+      } catch (e) {
+        await this.ui.toast(String(e?.message || e));
+      }
+    } })) : null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: sendLabel, onTap: can ? send : async () => {
       await this.ui.toast(picked ? "這一部在 TMDB 沒有類別，請改成自己勾選" : "先點選正確的那一部");
     } })));
   }

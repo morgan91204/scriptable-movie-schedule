@@ -93,7 +93,7 @@ async function adminOp(env, b) {
   }
   if (op === "import" && Array.isArray(b.notes)) return movie.importNotes(b.notes.slice(0, 500), b.m);
   if (op === "genre-apply") return movie.applyGenre(b.g, b.m, okPoster(b.p)); // p：連海報一起換（TMDB 路徑；沒給就不動海報）
-  if (op === "poster-set") return movie.setPoster(typeof b.p === "string" && !b.p ? "" : okPoster(b.p), b.m); // 只換海報；p 是空字串 = 拿掉
+  if (op === "poster-set") return movie.setPoster(typeof b.p === "string" && (!b.p || b.p === "-") ? b.p : okPoster(b.p), b.m); // "-" = 這部片不要顯示自動找到的海報 // 只換海報；p 是空字串 = 拿掉
   if (op === "genre-clear") return movie.clearGenre(b.m);
   return { error: "bad op" };
 }
