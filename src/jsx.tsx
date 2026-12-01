@@ -359,7 +359,7 @@ export function GenPoster(props: { cls: string; title: string; children?: Childr
   );
 }
 
-export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler }): string {
+export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -367,9 +367,16 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
       {props.posterPending && !props.poster ? (
         <div class="poster none pending" />
       ) : (
+        !props.poster && props.onPoster ? (
+          <button class="poster-add" aria-label="這部片還沒有海報，點一下幫忙補" onTap={props.onPoster}>
+            <GenPoster cls="poster" title={props.title || ""} />
+            <span class="poster-add-tag">＋ 補海報</span>
+          </button>
+        ) : (
         <GenPoster cls="poster" title={props.title || ""}>
           {props.poster ? <img src={props.poster} data-url={props.posterUrl && props.posterUrl !== props.poster ? props.posterUrl : undefined} alt="" onerror={fallback} /> : null}
         </GenPoster>
+        )
       )}
       <div class="hero-info">
         {props.lines.filter(Boolean).map((l) => <div class="hero-line">{esc(l)}</div>)}

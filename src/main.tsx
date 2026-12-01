@@ -3256,7 +3256,7 @@ class App {
     }
     return badges;
   }
-  hero(e: Extras, title: string, lines: string[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }): string {
+  hero(e: Extras, title: string, lines: string[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }): string {
     const { x, r } = e;
     const posterUrl = x?.poster || e.p || "";
     const poster = posterSrc(posterUrl);
@@ -3276,6 +3276,11 @@ class App {
         poster={poster}
         posterUrl={posterUrl}
         posterPending={!poster && e.loading}
+        onPoster={rep && !poster && !e.loading ? () => {
+          const codes = rep.genres.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
+          this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null;
+          this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", false), "尋找這部片…");
+        } : undefined}
         lines={lines}
         badges={badges}
         fav={this.favOf({ title, en: fav?.en, poster: fav?.poster || posterUrl, fest: fav?.fest })}
@@ -4018,7 +4023,7 @@ class App {
     const date = x.release.replace(/-/g, "/");
     return (
       <Page title={x.name} subtitle={`票房第 ${x.rank} 名`} onBack={() => this.back()}>
-        {this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean))}
+        {this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean), undefined, { genres: bGenres, release: x.release })}
         {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading)}
         {/* 個別資訊：跟官方網站列的欄位一樣（國別、發行、出品、上映日期、院數、票數、金額） */}
         {about.text || about.credits ? (
@@ -4348,7 +4353,7 @@ class App {
     const status = m.comingSoon ? "soon" : "now";
     return (
       <Page title={m.title} subtitle={[m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜")} onBack={() => this.back()}>
-        {this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`])}
+        {this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`], undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) })}
         {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading)}
         {about.text || about.credits ? (
           <Section title="劇情簡介" hint="簡介來自場次通。">

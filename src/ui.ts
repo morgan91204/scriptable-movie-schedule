@@ -94,6 +94,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cl-new{margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--accent);color:#fff;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
 .cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:14.5px;font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
+.poster-add{position:relative;flex:none;display:block;padding:0;line-height:0;border-radius:12px}
+.poster-add:active{opacity:.7}
+.poster-add-tag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:11.5px;line-height:1.2;white-space:nowrap}
 .gr-ask{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:9px 12px;border-radius:12px;background:var(--card)}
 .gr-q{flex:1;min-width:0;font-size:14px;color:var(--fg)}
 .gr-q b{margin:0 2px;font-weight:700}
