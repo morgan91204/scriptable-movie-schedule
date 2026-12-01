@@ -84,8 +84,23 @@ async function tmdbIdentify(title, en, releaseYear) {
   const tries = core.searchTitles(title); // 片名的幾種寫法（去引號、連映只留第一部…）
   const want = Array.from(new Set([same(title), ...tries.map(same)].filter(Boolean)));
   const yearOf = (x) => Number(String(x.release_date || "").slice(0, 4)) || 0;
+  const pool = []; // 每種寫法搜尋結果的前 5 筆（片名沒有一字不差時，拿來做寬鬆比對）
+  const detail = async (hit) => {
+  const d = await call(`/movie/${hit.id}?language=en-US&append_to_response=external_ids`);
+  const rt = Number(d.runtime) || 0;
+  const img = hit.poster_path || d.poster_path || "";
+  return {
+    id: /^tt\d+$/.test((d.external_ids || {}).imdb_id || "") ? d.external_ids.imdb_id : "",
+    name: String(d.title || d.original_title || en || ""),
+    year: yearOf(d) || yearOf(hit),
+    runtime: rt >= 20 && rt <= 400 ? rt : 0,
+    poster: /^\/[\w.-]+$/.test(img) ? "https://image.tmdb.org/t/p/w500" + img : "",
+    g: (Array.isArray(d.genres) ? d.genres.map((x) => Number(x && x.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6), // 類別代號
+  };
+  };
   for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
     const found = await call(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`);
+    pool.push(...(found.results || []).slice(0, 5));
     const hits = (found.results || []).filter((x) => want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0);
     if (!hits.length) continue;
     // 同名多部時怎麼挑：
@@ -97,17 +112,16 @@ async function tmdbIdentify(title, en, releaseYear) {
     const near = releaseYear ? hits.filter((x) => yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1) : [];
     const famousOther = hits.some((x) => near.indexOf(x) < 0 && votes(x) >= 100);
     const hit = near.length && (votes(byVotes(near)) >= 1 || !famousOther) ? byVotes(near) : byVotes(hits);
-    const d = await call(`/movie/${hit.id}?language=en-US&append_to_response=external_ids`);
-    const rt = Number(d.runtime) || 0;
-    const img = hit.poster_path || d.poster_path || "";
-    return {
-      id: /^tt\d+$/.test((d.external_ids || {}).imdb_id || "") ? d.external_ids.imdb_id : "",
-      name: String(d.title || d.original_title || en || ""),
-      year: yearOf(d) || yearOf(hit),
-      runtime: rt >= 20 && rt <= 400 ? rt : 0,
-      poster: /^\/[\w.-]+$/.test(img) ? "https://image.tmdb.org/t/p/w500" + img : "",
-      g: (Array.isArray(d.genres) ? d.genres.map((x) => Number(x && x.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6), // 類別代號
-    };
+    return detail(hit);
+  }
+  // 片名沒有一字不差的：改用寬鬆比對（全形半形、標點、TMDB 多標的集數、字序不同，見 core.looseSameFilm）。
+  // 一定要知道上映年、而且差一年以內；最有把握的那一筆才採用，兩筆一樣有把握就放棄（寧可對不到，不要對錯）
+  if (releaseYear) {
+    const seen = new Set();
+    const cands = pool.filter((x) => x && x.id && !seen.has(x.id) && seen.add(x.id) && yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1)
+      .map((x) => ({ x, sc: Math.max(core.looseSameFilm(title, x.title), core.looseSameFilm(title, x.original_title)) }))
+      .filter((c) => c.sc > 0).sort((a, b) => b.sc - a.sc);
+    if (cands.length && !(cands[1] && cands[1].sc === cands[0].sc)) return detail(cands[0].x);
   }
   return null;
 }

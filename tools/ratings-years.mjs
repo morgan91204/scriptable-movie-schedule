@@ -14,6 +14,7 @@ const [prevPath, outPath = "ratings-years.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
 if (!TOKEN) { console.log("沒有 TMDB 金鑰，略過年度排行的評分"); process.exit(0); }
 const MAX = Number(process.env.RATINGS_MAX) || 60;
+const MISS_RULES_DAY = 20788; // 2026-12-01：加了片名寬鬆比對
 const DAY = 86400e3, now = Date.now(), today = Math.floor(now / DAY);
 
 const mem = {};
@@ -56,7 +57,8 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     // 爆米花 90% 以上的才可能是「認證熱門」：這個標記是後來才開始記的（x = 1 表示查過），沒查過的補查一次
     const needHot = old && old.p >= 90 && !old.x;
     if (old && !needHot && !(fresh && today - (old.a || 0) >= 14)) continue;
-    if (!old && miss[k] && today - miss[k] < 60) continue;
+    // 對不到的 60 天後再試。比對規則放寬那天（MISS_RULES_DAY）以前記下的「對不到」不算數，用新規則重查一次
+    if (!old && miss[k] && miss[k] >= MISS_RULES_DAY && today - miss[k] < 60) continue;
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0, redo: !!old });
   }
 }
@@ -78,17 +80,32 @@ async function identify(title, releaseYear) {
   const yearOf = (x) => Number(String(x.release_date || "").slice(0, 4)) || 0;
   const votes = (x) => Number(x.vote_count) || 0;
   const byVotes = (list) => list.slice().sort((x, y) => votes(y) - votes(x))[0];
-  for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
-    const hits = ((await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || []).filter((x) => want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0);
-    if (!hits.length) continue;
-    const near = releaseYear ? hits.filter((x) => yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1) : [];
-    const famousOther = hits.some((x) => near.indexOf(x) < 0 && votes(x) >= 100);
-    const hit = near.length && (votes(byVotes(near)) >= 1 || !famousOther) ? byVotes(near) : byVotes(hits);
+  const pool = []; // 每種寫法搜尋結果的前 5 筆（片名沒有一字不差時，拿來做寬鬆比對）
+  const detail = async (hit) => {
     const d = await tmdb(`/movie/${hit.id}?language=en-US&append_to_response=external_ids`);
     const id = /^tt\d+$/.test((d.external_ids || {}).imdb_id || "") ? d.external_ids.imdb_id : "";
     // 類別（TMDB 的類別代號，例如 27 恐怖、18 劇情）：同一個回應裡就有，順手記下來
     const g = (Array.isArray(d.genres) ? d.genres.map((x) => Number(x && x.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
     return id ? { id, name: String(d.title || d.original_title || ""), year: yearOf(d) || yearOf(hit), g } : null;
+  };
+  for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
+    const res = (await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || [];
+    pool.push(...res.slice(0, 5));
+    const hits = res.filter((x) => want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0);
+    if (!hits.length) continue;
+    const near = releaseYear ? hits.filter((x) => yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1) : [];
+    const famousOther = hits.some((x) => near.indexOf(x) < 0 && votes(x) >= 100);
+    const hit = near.length && (votes(byVotes(near)) >= 1 || !famousOther) ? byVotes(near) : byVotes(hits);
+    return detail(hit);
+  }
+  // 片名沒有一字不差的：改用寬鬆比對（全形半形、標點、TMDB 多標的集數、字序不同，見 core.looseSameFilm）。
+  // 一定要知道上映年、而且差一年以內；最有把握的那一筆才採用，兩筆一樣有把握就放棄（寧可對不到，不要對錯）
+  if (releaseYear) {
+    const seen = new Set();
+    const cands = pool.filter((x) => x && x.id && !seen.has(x.id) && seen.add(x.id) && yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1)
+      .map((x) => ({ x, sc: Math.max(core.looseSameFilm(title, x.title), core.looseSameFilm(title, x.original_title)) }))
+      .filter((c) => c.sc > 0).sort((a, b) => b.sc - a.sc);
+    if (cands.length && !(cands[1] && cands[1].sc === cands[0].sc)) return detail(cands[0].x);
   }
   return null;
 }
