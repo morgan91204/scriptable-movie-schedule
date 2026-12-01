@@ -4149,9 +4149,9 @@ class App {
     if (key in this.genreGuessMem) return this.genreGuessMem[key];
     const year = Number((String(release || "").match(/\d{4}/) || [""])[0]) || 0;
     const job = findGenreCandidates(baseTitle(title), en, year ? String(year) : "").then((list) => {
-      const near = year ? list.filter((c) => c.y && Math.abs(c.y - year) <= 1) : [];
-      const hit = near.length === 1 ? near[0] : list.length === 1 ? list[0] : null;
-      return hit && hit.g.some((c) => GENRES[c]) ? hit : null;
+      const usable = list.filter((c) => c.g.some((x) => GENRES[x])); // TMDB 有標類別的才拿來問
+      const near = year ? usable.filter((c) => c.y && Math.abs(c.y - year) <= 1) : [];
+      return near.length === 1 ? near[0] : usable.length === 1 ? usable[0] : null;
     }, () => null).then((hit) => (this.genreGuessMem[key] = hit));
     const got = await Promise.race([job, sleep(this.rerendering ? 0 : 400).then(() => undefined)]);
     if (got === undefined) { this.late = [...(this.late || []), job]; return null; }
