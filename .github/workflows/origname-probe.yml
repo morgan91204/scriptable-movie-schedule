@@ -1,0 +1,26 @@
+# 試驗用（只能手動執行，不寫入任何資料）：TMDB 用中文片名對不到的片，改從開眼電影網找 IMDb 編號，看能救回幾成。
+name: 試驗：用開眼找回對不到的片
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 抽幾部
+        required: false
+        default: "40"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: 抽樣試驗
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          COUNT: ${{ inputs.count }}
+        run: node tools/origname-probe.mjs "$COUNT"
