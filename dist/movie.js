@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.02-0230
+// @movie-schedule-app 電影行程 v2026.12.02-0231
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -1407,6 +1407,44 @@ function searchTitles(title) {
   add(plain(first));
   add(plain(first).replace(/劇場版/g, " "));
   return out;
+}
+function looseSameFilm(a, b) {
+  const norm = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/臺/g, "台").replace(/[祕]/g, "秘").replace(/(?<![a-z])(iii|ii|iv)(?![a-z])/g, (m) => String({ ii: 2, iii: 3, iv: 4 }[m])).replace(/[^\p{L}\p{N}]/gu, "");
+  const x = norm(a), y = norm(b);
+  if (!x || !y) return 0;
+  if (x === y) return 1;
+  const digits = (t) => (t.match(/\d+/g) || []).join(",");
+  const dx = digits(x), dy = digits(y);
+  if (dx && dy && dx !== dy) return 0;
+  if (!dx !== !dy) {
+    const nd = (t) => t.replace(/\d+/g, "");
+    return nd(x) === nd(y) && Array.from(nd(x)).length >= 6 ? 0.9 : 0;
+  }
+  const part = (t) => (t.match(/第[一二三四五六七八九十\d]+[章話集部季篇]/g) || []).join(",");
+  if (part(x) !== part(y) && part(x) && part(y)) return 0;
+  const half = (t) => (t.match(/[前後上下]篇|[前後上下]集|完結篇|最終章/g) || []).join(",");
+  if (half(x) !== half(y)) return 0;
+  if (/^[a-z0-9]+$/.test(x) && /^[a-z0-9]+$/.test(y)) {
+    const skip = /^(in|at|the|a|of|cinemas?|movie|film|live|viewing|\d{4})$/;
+    const words = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !skip.test(w)).sort().join(" ");
+    const wx = words(a), wy = words(b);
+    return wx && wx === wy ? 0.9 : 0;
+  }
+  const noLatin = (t) => t.replace(/[a-z]/g, "");
+  const cx = noLatin(x), cy = noLatin(y);
+  const extra = [...x.match(/[a-z]+/g) || [], ...y.match(/[a-z]+/g) || []].join(" ");
+  const sequelWord = /final|part|chapter|episode|season|vol|next|return|side|after|another/.test(extra) && x.replace(/[^a-z]/g, "") !== y.replace(/[^a-z]/g, "");
+  if (cx.length >= 2 && cx === cy) return sequelWord ? 0 : 0.95;
+  const bag = {};
+  for (const ch of Array.from(x)) bag[ch] = (bag[ch] || 0) + 1;
+  let hit = 0;
+  for (const ch of Array.from(y)) if (bag[ch] > 0) {
+    bag[ch]--;
+    hit++;
+  }
+  const lx = Array.from(x).length, ly = Array.from(y).length;
+  const short = hit / Math.min(lx, ly), long = hit / Math.max(lx, ly);
+  return Math.min(lx, ly) >= 5 && short >= 0.85 && long >= 0.85 ? Math.min(0.9, long) : 0;
 }
 var REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
 var isReissue = (t) => new RegExp(REISSUE_WORDS, "i").test(String(t || ""));
@@ -5857,7 +5895,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.02-0230");
+    if (true) return checkLatest("2026.12.02-0231");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5865,7 +5903,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.02-0230") >= num(latest) };
+        return { latest, isLatest: num("2026.12.02-0231") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7290,7 +7328,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-0230");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-0231");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7710,7 +7748,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-0230"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-0231"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7759,11 +7797,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.02-0230"}`);
+          Pasteboard.copy(`版本 ${"2026.12.02-0231"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.02-0230"}`,
+      `版本 ${"2026.12.02-0231"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8421,7 +8459,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-0230"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-0231"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -8870,7 +8908,8 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     const job = findGenreCandidatesFor(title, en, year ? String(year) : "").then(({ list }) => {
       const usable = list.filter((c) => c.g.some((x) => GENRES[x]));
       const near = year ? usable.filter((c) => c.y && Math.abs(c.y - year) <= 1) : [];
-      return near.length === 1 ? near[0] : usable.length === 1 ? usable[0] : null;
+      const alike = near.filter((c) => looseSameFilm(title, c.t) > 0 || looseSameFilm(title, c.o) > 0);
+      return near.length === 1 ? near[0] : alike.length === 1 ? alike[0] : usable.length === 1 ? usable[0] : null;
     }, () => null).then((hit) => this.genreGuessMem[key] = hit);
     const got = await Promise.race([job, sleep(this.rerendering ? 0 : 400).then(() => void 0)]);
     if (got === void 0) {
