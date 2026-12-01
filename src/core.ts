@@ -862,6 +862,13 @@ export function looseSameFilm(a: string, b: string): number {
   if (part(x) !== part(y) && part(x) && part(y)) return 0;
   const half = (t: string) => (t.match(/[前後上下]篇|[前後上下]集|完結篇|最終章/g) || []).join(",");
   if (half(x) !== half(y)) return 0; // 前篇／後篇、上集／下集要一樣
+  // 兩邊都只有英數字（演唱會電影常見）：字母打散來比太鬆，改比「單字」——拿掉 in cinemas、the movie 這類字之後，單字要完全一樣（順序可以不同）
+  if (/^[a-z0-9]+$/.test(x) && /^[a-z0-9]+$/.test(y)) {
+    const skip = /^(in|at|the|a|of|cinemas?|movie|film|live|viewing|\d{4})$/;
+    const words = (t: string) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !skip.test(w)).sort().join(" ");
+    const wx = words(a), wy = words(b);
+    return wx && wx === wy ? 0.9 : 0;
+  }
   const noLatin = (t: string) => t.replace(/[a-z]/g, "");
   const cx = noLatin(x), cy = noLatin(y);
   if (cx.length >= 2 && cx === cy) return 0.95;

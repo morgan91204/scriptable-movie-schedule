@@ -18,10 +18,10 @@ const films = [];
 for (const y of Object.keys(by.years)) for (const f of by.years[y]) if (ry.miss[core.yearRatingKey(f.name, f.release)]) films.push(f);
 films.sort((a, b) => b.total - a.total);
 // 抽樣：票房高的一半、其餘平均取
-const top = films.slice(0, Math.ceil(N / 2));
+const top = N >= films.length ? films : films.slice(0, Math.ceil(N / 2));
 const rest = films.slice(top.length);
 const step = Math.max(1, Math.floor(rest.length / (N - top.length)));
-const sample = [...top, ...rest.filter((_, i) => i % step === 0).slice(0, N - top.length)];
+const sample = N >= films.length ? films : [...top, ...rest.filter((_, i) => i % step === 0).slice(0, N - top.length)];
 console.log(`對不到的片共 ${films.length} 部，抽 ${sample.length} 部試`);
 
 const tmdb = async (path) => {
@@ -96,6 +96,6 @@ for (const f of sample) {
     else line += " ｜✘";
   } catch (e) { line += " ｜" + e.message; }
   console.log(line);
-  await sleep(300);
+  await sleep(120);
 }
 console.log(`\n結果：抽 ${sample.length} 部｜寬鬆比對救回 ${stat.loose} 部（${Math.round((stat.loose / sample.length) * 100)}%）｜兩筆分不出來 ${stat.tie} 部`);

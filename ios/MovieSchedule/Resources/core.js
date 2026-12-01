@@ -1568,6 +1568,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (part(x) !== part(y) && part(x) && part(y)) return 0;
     const half = (t) => (t.match(/[前後上下]篇|[前後上下]集|完結篇|最終章/g) || []).join(",");
     if (half(x) !== half(y)) return 0;
+    if (/^[a-z0-9]+$/.test(x) && /^[a-z0-9]+$/.test(y)) {
+      const skip = /^(in|at|the|a|of|cinemas?|movie|film|live|viewing|\d{4})$/;
+      const words = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !skip.test(w)).sort().join(" ");
+      const wx = words(a), wy = words(b);
+      return wx && wx === wy ? 0.9 : 0;
+    }
     const noLatin = (t) => t.replace(/[a-z]/g, "");
     const cx = noLatin(x), cy = noLatin(y);
     if (cx.length >= 2 && cx === cy) return 0.95;
@@ -4756,7 +4762,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-0214",
+    version: "2026.12.02-0225",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
