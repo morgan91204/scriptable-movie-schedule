@@ -15,17 +15,28 @@ const MAX = Number(process.env.POSTERS_MAX) || 3000; // 一次最多查幾部（
 const DAY = 86400e3, now = Date.now();
 
 // 片名比對、簡化用跟 App 同一套（src/core.ts）
-const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, searchTitles, looseSameFilm } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
+const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, searchTitles, looseSameFilm, communityKey } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
 
 const read = (p, d) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return d; } };
 const posters = (read(prevPath, {}).posters) || {}; // 片名鍵|上映年 → TMDB 海報路徑（/xxxx.jpg）
-const miss = (read(prevMissPath, {}).miss) || {}; // 片名鍵|上映年 → 上次查不到的時間
+const miss = (read(prevMissPath, {}).miss) || {};
+const identDone = (read(prevMissPath, {}).ident) || {}; // 片名鍵|上映年 → 已經照哪個管理員認定的編號拿過海報 // 片名鍵|上映年 → 上次查不到的時間
+// 2026-12 清一次：這幾部以前配到後來才推出的同名片（翻拍、另一部），海報是錯的，拿掉用新規則重查
+for (const k of ["鬼門|2016", "恐懼的代價|2018", "陽光姐妹淘|2018", "一家之主|2020", "晚班|2020", "逆者|2020", "擅長捉弄人的高木同學劇場版|2022"]) if (Date.now() < Date.parse("2026-12-04")) { delete posters[k]; delete miss[k]; } // 只在這兩天清（之後找到的就是新規則的結果，不用再清）
 const years = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years;
 
 /** 對照表的鍵：去掉標點空白的片名｜上映年（同名不同年的片分開記） */
 export const posterKey = (name, release) => `${core.normTitle(name)}|${String(release || "").slice(0, 4)}`;
 
+// 管理員認定「這部片就是 IMDb 的這一部」（App 的選片頁套用、存在評分伺服器的全站設定）：最優先。
+// 有認定的片不再用片名去猜，類別、海報、簡介、評分全部照這一個編號來——同一部片各項資料要出自同一個來源
+let overIdents = {};
+try {
+  const r = await fetch("https://movie-ratings.twmovietime.workers.dev/v2/genre-over", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+  if (r.ok) overIdents = (await r.json()).idents || {};
+} catch (_) {}
+const identOf = (title) => { const o = overIdents[core.communityKey(title)]; return o && /^tt\d+$/.test(o.id || "") ? o : null; };
 const todo = [];
 const seen = new Set();
 for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
@@ -34,6 +45,7 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     if (seen.has(k)) continue;
     seen.add(k);
     // 查過沒有的 30 天後再試；比對規則放寬（RULES_AT）以前記下的不算數，用新規則重查一次
+    if (identOf(x.name) && identDone[k] !== identOf(x.name).id) { todo.unshift({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0, io: identOf(x.name).id }); continue; } // 管理員認定的片：照認定的編號重拿一次海報
     if (posters[k] || (miss[k] && miss[k] >= RULES_AT && now - miss[k] < 30 * DAY)) continue;
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0 });
   }
@@ -57,11 +69,18 @@ async function search(q) {
 }
 /** 找這部片的海報路徑；找不到回傳空字串；連線出錯丟例外（不算「查過沒有」） */
 async function find(name, year) {
+  // 管理員認定是 IMDb 的哪一部：直接拿那一部的海報
+  const io = identOf(name);
+  if (io) {
+    asked++;
+    const r = await fetch(`https://api.themoviedb.org/3/find/${io.id}?external_source=imdb_id&language=zh-TW`, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(25000) });
+    if (r.ok) { const p = (((await r.json()).movie_results || [])[0] || {}).poster_path || ""; if (/^\/[\w.-]+$/.test(p)) return p; }
+  }
   const tries = core.searchTitles(name);
   const want = Array.from(new Set([same(name), ...tries.map(same)].filter(Boolean)));
   const pool = []; // 每種寫法搜尋結果的前 5 筆（片名沒有一字不差時，拿來做寬鬆比對）
   for (const q of tries) {
-    const res = await search(q);
+    const res = (await search(q)).filter((x) => !year || !yearOf(x) || yearOf(x) <= year + 1); // 比上映年晚一年以上才推出的片不可能是這一部
     pool.push(...res.slice(0, 5));
     const hits = res.filter((x) => x.poster_path && (want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0));
     if (!hits.length) continue;
@@ -89,8 +108,9 @@ await Promise.all(Array.from({ length: 6 }, async () => {
   for (let m = queue.shift(); m; m = queue.shift()) {
     try {
       const p = await find(m.name, m.year);
+      if (m.io) identDone[m.k] = m.io; // 照認定的編號問過了（拿不到海報就維持原樣，不記成「查過沒有」）
       if (p) { posters[m.k] = p; delete miss[m.k]; found++; }
-      else { miss[m.k] = now; none++; }
+      else if (!m.io) { miss[m.k] = now; none++; }
     } catch (_) { failed++; }
   }
 }));
@@ -98,5 +118,5 @@ for (const k of Object.keys(miss)) if (!seen.has(k)) delete miss[k]; // 已經�
 const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
 // 不放時間戳：內容沒變就不會產生新的提交
 fs.writeFileSync(outPath, JSON.stringify({ posters: sorted(posters) }) + "\n");
-fs.writeFileSync(outMissPath, JSON.stringify({ miss: sorted(miss) }) + "\n");
+fs.writeFileSync(outMissPath, JSON.stringify({ miss: sorted(miss), ident: sorted(identDone) }) + "\n");
 console.log(`這次問了 TMDB ${asked} 次（被要求放慢 ${limited} 次）：找到 ${found}、沒有 ${none}、連線失敗 ${failed}；對照表共 ${Object.keys(posters).length} 部，檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);

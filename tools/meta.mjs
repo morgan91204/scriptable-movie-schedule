@@ -100,8 +100,9 @@ async function tmdbIdentify(title, en, releaseYear) {
   };
   for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
     const found = await call(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`);
-    pool.push(...(found.results || []).slice(0, 5));
-    const hits = (found.results || []).filter((x) => want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0);
+    found.results = (found.results || []).filter((x) => !releaseYear || !yearOf(x) || yearOf(x) <= releaseYear + 1); // 比上映年晚一年以上才推出的片不可能是這一部
+    pool.push(...found.results.slice(0, 5));
+    const hits = found.results.filter((x) => want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0);
     if (!hits.length) continue;
     // 同名多部時怎麼挑：
     // 1) 有一部的年份跟已知上映年只差一年以內 → 是今年的新片，挑它（《冠軍之路》2025 台灣紀錄片，不是 2024 的印度片）
@@ -126,6 +127,14 @@ async function tmdbIdentify(title, en, releaseYear) {
   return null;
 }
 
+// 管理員認定「這部片就是 IMDb 的這一部」（App 的選片頁套用、存在評分伺服器的全站設定）：最優先。
+// 有認定的片不再用片名去猜，類別、海報、簡介、評分全部照這一個編號來——同一部片各項資料要出自同一個來源
+let overIdents = {};
+try {
+  const r = await fetch("https://movie-ratings.twmovietime.workers.dev/v2/genre-over", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+  if (r.ok) overIdents = (await r.json()).idents || {};
+} catch (_) {}
+const identOf = (title) => { const o = overIdents[core.communityKey(title)]; return o && /^tt\d+$/.test(o.id || "") ? o : null; };
 const noTrailer = [];
 const stat = { extras: 0, ratings: 0, runtime: 0, release: 0, fail: 0 };
 const has = (r) => !!(r && (r.imdb || r.tomato || r.popcorn));
@@ -136,7 +145,25 @@ async function refresh(m) {
   e.seen = now;
   const recheck = process.env.RECHECK === "1"; // 手動執行時勾選「重新查」：全部重查（比對、挑選規則改過時用）
   // 先確認是哪一部片（TMDB，中文片名完全相同）。確認過就記著不再問（im）；找不到的 14 天再試，試過 3 次就 60 天一次
-  if (TMDB_TOKEN && (recheck || !(e.im && e.im.id)) && (!e.ima || recheck || now - e.ima > ((e.imn || 0) >= 3 ? 60 : 14) * DAY)) {
+  // 管理員認定的編號跟目前的不一樣：整組照認定的換（類別、TMDB 海報、評分），之後不再用片名重新確認
+  const io = identOf(m.title);
+  if (TMDB_TOKEN && io && !(e.im && e.im.id === io.id && e.imo)) {
+    try {
+      const d = await tmdbGet(`/find/${io.id}?external_source=imdb_id&language=zh-TW`);
+      const hit = (d.movie_results || [])[0] || null;
+      e.im = { id: io.id, name: String(io.name || (hit && hit.title) || ""), year: Number(io.year) || Number(String((hit && hit.release_date) || "").slice(0, 4)) || 0 };
+      e.imo = 1; // 這一筆是管理員認定的
+      e.ima = now;
+      const g = (hit && Array.isArray(hit.genre_ids) ? hit.genre_ids.map(Number) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
+      if (g.length) { e.g = g; delete e.gq; }
+      const img = (hit && hit.poster_path) || "";
+      if (/^\/[\w.-]+$/.test(img)) e.imp = "https://image.tmdb.org/t/p/w500" + img;
+      delete e.ra; // 評分馬上照新的編號重查
+      stat.byAdmin = (stat.byAdmin || 0) + 1;
+    } catch (_) { stat.fail++; }
+  }
+  if (!io && e.imo) { delete e.imo; delete e.ima; } // 認定被拿掉了：回到自動確認
+  if (TMDB_TOKEN && !(io && e.imo) && (recheck || !(e.im && e.im.id)) && (!e.ima || recheck || now - e.ima > ((e.imn || 0) >= 3 ? 60 : 14) * DAY)) {
     try {
       const who = await tmdbIdentify(m.title, m.en, Number(core.releaseOf(m.title).slice(0, 4)) || 0);
       e.ima = now;

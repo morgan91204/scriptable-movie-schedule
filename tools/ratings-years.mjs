@@ -45,14 +45,31 @@ const miss = prev.miss || {};
 const years = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years;
 export const ratingKey = (name, release) => `${core.normTitle(name)}|${String(release || "").slice(0, 4)}`;
 
+// 管理員認定「這部片就是 IMDb 的這一部」（App 的選片頁套用、存在評分伺服器的全站設定）：最優先。
+// 有認定的片不再用片名去猜，類別、海報、簡介、評分全部照這一個編號來——同一部片各項資料要出自同一個來源
+let overIdents = {};
+try {
+  const r = await fetch("https://movie-ratings.twmovietime.workers.dev/v2/genre-over", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+  if (r.ok) overIdents = (await r.json()).idents || {};
+} catch (_) {}
+const identOf = (title) => { const o = overIdents[core.communityKey(title)]; return o && /^tt\d+$/.test(o.id || "") ? o : null; };
+if (Object.keys(overIdents).length) console.log(`管理員認定的片：${Object.keys(overIdents).length} 部`);
 const todo = [];
+const dropped = []; // 這一輪發現配錯、丟掉重查的（鍵、上映年）
 const seen = new Set();
 for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
   for (const x of years[y]) {
     const k = ratingKey(x.name, x.release);
     if (seen.has(k)) continue;
     seen.add(k);
-    const old = ratings[k];
+    let old = ratings[k];
+    // 以前配到「比台灣上映年還晚一年以上」的片：一定是配錯（後來的同名片），丟掉重查，簡介也一起拿掉
+    const relYear = Number(String(x.release || "").slice(0, 4)) || 0;
+    if (old && old.y && relYear && old.y > relYear + 1) { delete ratings[k]; dropped.push([k, y]); old = undefined; }
+    // 管理員認定的編號跟目前記的不一樣（或還沒有紀錄）：照認定的重查，排最前面
+    const io = identOf(x.name);
+    if (io && !(old && old.id === io.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: io }); continue; }
+    if (io && old && old.id === io.id && !(Date.parse(x.release || "") > now - 180 * DAY && today - (old.a || 0) >= 14)) continue; // 已經照認定的了：只有近半年的片定期更新分數
     const fresh = Date.parse(x.release || "") > now - 180 * DAY; // 近半年上映的片分數還在變
     // 爆米花 90% 以上的才可能是「認證熱門」：這個標記是後來才開始記的（x = 1 表示查過），沒查過的補查一次
     const needHot = old && old.p >= 90 && !old.x;
@@ -90,7 +107,9 @@ async function identify(title, releaseYear) {
     return { id, tm: Number(hit.id) || 0, name: String(d.title || d.original_title || ""), year: yearOf(d) || yearOf(hit), g };
   };
   for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
-    const res = (await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || [];
+    // 比台灣上映年還晚一年以上才推出的片不可能是這一部（多半是後來的同名片、翻拍），先拿掉：
+    // 《陽光姐妹淘》2018 在台灣上映的是韓國原版，不是 2021 的中國翻拍
+    const res = ((await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || []).filter((x) => !releaseYear || !yearOf(x) || yearOf(x) <= releaseYear + 1);
     pool.push(...res.slice(0, 5));
     const hits = res.filter((x) => want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0);
     if (!hits.length) continue;
@@ -111,6 +130,14 @@ async function identify(title, releaseYear) {
   return null;
 }
 
+/** 管理員認定的片：用 IMDb 編號問 TMDB 拿類別（TMDB 沒有這個編號也沒關係，評分照樣用編號查） */
+async function byIdent(io) {
+  let hit = null;
+  try { hit = ((await tmdb(`/find/${io.id}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0] || null; } catch (_) {}
+  const g = (hit && Array.isArray(hit.genre_ids) ? hit.genre_ids.map(Number) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
+  return { id: io.id, tm: hit ? Number(hit.id) || 0 : 0, name: String(io.name || (hit && (hit.title || hit.original_title)) || ""), year: Number(io.year) || Number(String((hit && hit.release_date) || "").slice(0, 4)) || 0, g };
+}
+
 // 幾條線同時查（RATINGS_LANES，預設 1）：每條線自己一部一部隔開；連續讀不到太多次就全部停下來
 const LANES = Math.max(1, Math.min(4, Number(process.env.RATINGS_LANES) || 1));
 const GAP = Number(process.env.RATINGS_GAP_MS) || 2500;
@@ -124,7 +151,7 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
     if (Date.now() > STOP_AT) { stopped = "時間到"; return; }
     await new Promise((r) => setTimeout(r, GAP)); // 一部一部隔開，不要一下子打太多
     try {
-      const who = await identify(m.name, m.year);
+      const who = m.ident ? await byIdent(m.ident) : await identify(m.name, m.year);
       if (!who) { miss[m.k] = today; delete ratings[m.k]; unknown++; done++; continue; }
       if (!who.id) {
         // TMDB 認得這部片、但沒有 IMDb 編號：記下 TMDB 編號（tm）和類別，沒有評分。App 看到這一筆就知道「查過、沒有評分」，不會再自己用片名去猜
@@ -194,6 +221,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
   if (need.length) console.log(`補首映年與簡介：還缺 ${need.length} 部，這一輪問了 ${asked} 部；補上年份 ${years}、簡介 ${texts}、導演演員 ${people}、類別 ${kinds}`);
   if (INTRO_DIR) {
     fs.mkdirSync(INTRO_DIR, { recursive: true });
+    for (const [k, y] of dropped) if (!ratings[k]) delete introOf(y)[k]; // 配錯的片留下的簡介（重查後還是對不到的才拿掉；對到的上面已經換成新的）
     for (const year of Object.keys(intros)) {
       // 已經存著的也重新把關一次（規則改嚴之後，舊的不合格的要拿掉）
       for (const k of Object.keys(intros[year])) {

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.02-0309
+// @movie-schedule-app 電影行程 v2026.12.02-1320
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -1591,7 +1591,8 @@ async function movieExtras(title, slug, release) {
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
     const serverSure = yy ? (await yearPosters())[nk + "|" + yy] : "";
     const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : yy ? "" : yearPosterSeen[nk];
-    return sure ? { ...r, poster: sure, posterKind: "poster" } : r;
+    const fin = posterFinalGet(title, release);
+    return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" } : r;
   });
 }
 var EXTRAS_V = 9;
@@ -1763,6 +1764,18 @@ async function posterLane(job) {
   }
 }
 var posterOnly = {};
+var posterFinal = {};
+var posterYear = (release) => release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
+function posterFinalGet(title, release) {
+  const m = posterFinal[normTitle(title)];
+  if (!m) return "";
+  const ks = Object.keys(m);
+  return m[posterYear(release)] || (ks.length === 1 ? m[ks[0]] : "");
+}
+function posterFinalSet(title, release, u) {
+  if (u) (posterFinal[normTitle(title)] ||= {})[posterYear(release)] = u;
+  return u;
+}
 var posterDone = {};
 var posterLightMem = {};
 var POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/posters.json";
@@ -1790,6 +1803,8 @@ function yearPosters() {
 var yearPosterSeen = {};
 function posterLight(title, release) {
   const k = "|" + title;
+  const fin = posterFinalGet(title, release);
+  if (fin) return Promise.resolve(fin);
   return posterLightMem[k] ||= (async () => {
     const ov = await posterOver(title);
     if (ov) return ov === "-" ? "" : ov;
@@ -1797,11 +1812,12 @@ function posterLight(title, release) {
     const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
     if (sure && /^\/[\w.-]+$/.test(sure)) return yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure;
     const all = readExtras();
+    const me = await metaOf(title, release);
+    if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
     const hits = [all["t|" + nk], all["n|" + nk], all["p|" + nk]].filter((x) => x && x.poster);
     const hit = hits.find((x) => !/ytimg\.com/.test(x.poster));
     if (hit) return normImageUrl(hit.poster);
     const thumb = hits.length ? normImageUrl(hits[0].poster) : "";
-    const me = await metaOf(title, release);
     if (me && me.p) return normImageUrl(me.p);
     const own = all["l|" + nk];
     if (own && Date.now() - own.at < (own.poster ? 30 : own.v === 3 ? 3 : 0) * 864e5) return own.poster || thumb;
@@ -1829,10 +1845,14 @@ function posterLight(title, release) {
     return poster || thumb;
   })().then((u) => {
     if (!u) delete posterLightMem[k];
+    posterFinalSet(title, release, u);
     return posterDone[k] = u;
   });
 }
 function moviePoster(title, slug, en, release) {
+  if (!release) release = releaseOf(title) || void 0;
+  const fin = posterFinalGet(title, release);
+  if (fin) return Promise.resolve(fin);
   const sure = yearPosterSeen[normTitle(title)];
   if (sure && !slug && !release && !posterOverNow[communityKey(title)]) return Promise.resolve(sure);
   const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
@@ -1852,6 +1872,8 @@ function moviePoster(title, slug, en, release) {
     if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
     const stale = (at) => !!(me && me.xa && me.xa > at);
     if (hit?.poster && !isThumb(hit.poster) && !stale(hit.at || 0)) return normImageUrl(hit.poster);
+    const lite = all["l|" + nk];
+    if (lite && lite.poster && !isThumb(lite.poster) && !stale(lite.at) && Date.now() - lite.at < 30 * 864e5) return normImageUrl(lite.poster);
     const own = all["p|" + nk];
     if (own && !stale(own.at) && Date.now() - own.at < (own.poster && !isThumb(own.poster) ? 7 : own.v === EXTRAS_V ? 1 : 0) * 864e5) return own.poster;
     if (me && me.p) return normImageUrl(me.p);
@@ -1864,7 +1886,7 @@ function moviePoster(title, slug, en, release) {
     latest["p|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V };
     cacheSet("extras.json", JSON.stringify(latest));
     return poster;
-  })().then((u) => posterDone[k] = u);
+  })().then((u) => posterDone[k] = posterFinalSet(title, release, u));
 }
 function posterTint(title) {
   let h2 = 0;
@@ -2909,14 +2931,13 @@ var genreNames = (g) => Array.isArray(g) ? g.map((n) => GENRES[n]).filter(Boolea
 async function movieGenres(title, release) {
   const ov = (await loadGenreOver().catch(() => ({})))[communityKey(title)];
   if (ov && ov.length) return genreNames(ov);
-  const me = await metaOf(title, release);
-  if (me && me.g && me.g.length) return genreNames(me.g);
   const yr = yearRatingsLatest || await loadYearRatings().catch(() => null);
   if (yr && release && /\d{4}/.test(release)) {
     const rec = yr.ratings[yearRatingKey(title, release)];
     if (rec && rec.g) return genreNames(rec.g);
   }
-  return [];
+  const me = await metaOf(title, release);
+  return me && me.g && me.g.length ? genreNames(me.g) : [];
 }
 var yearRatingKey = (name, release) => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
 var yearRatingsMem = null;
@@ -4083,14 +4104,14 @@ function noteGenreOver(title, codes, poster, ident) {
     posterOverNow = { ...posterOverNow };
     if (poster) posterOverNow[k] = poster;
     else delete posterOverNow[k];
-    for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
+    for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) delete m[key];
   }
   if (ident !== void 0) {
     identOverNow = { ...identOverNow };
     if (ident) identOverNow[k] = ident;
     else delete identOverNow[k];
     for (const key of Object.keys(ratingsMem)) delete ratingsMem[key];
-    for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
+    for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) delete m[key];
   }
   delete communityMem[k];
 }
@@ -5624,13 +5645,13 @@ var App = class {
     this.showAllFor = "";
     /** 各種片怎麼找海報：有場次的片、即將上映、已下檔（票房資料）、影展片、收藏的片 */
     this.posterJobOf = {
-      movie: (m) => () => moviePoster(m.title, m.slug, m.en),
-      soon: (e) => () => e.m ? moviePoster(e.m.title, e.m.slug, e.m.en) : e.u && e.u.poster ? Promise.resolve(e.u.poster) : moviePoster(e.title),
+      movie: (m) => () => moviePoster(m.title, m.slug, m.en, m.release || void 0),
+      soon: (e) => () => e.m ? moviePoster(e.m.title, e.m.slug, e.m.en, e.m.release || void 0) : e.u && e.u.poster ? Promise.resolve(e.u.poster) : moviePoster(e.title),
       box: (x) => () => posterLight(x.name, x.release),
       fest: (film) => () => film.poster ? Promise.resolve(film.poster) : moviePoster(film.title),
       fav: (r) => () => {
         const t = r.target;
-        if (t.kind === "movie") return moviePoster(t.m.title, t.m.slug, t.m.en);
+        if (t.kind === "movie") return moviePoster(t.m.title, t.m.slug, t.m.en, t.m.release || void 0);
         if (t.kind === "soon") return t.u.poster ? Promise.resolve(t.u.poster) : moviePoster(t.u.title);
         if (t.kind === "fest") return t.film.poster || r.fav.poster ? Promise.resolve(t.film.poster || r.fav.poster || "") : moviePoster(r.fav.title);
         if (t.kind === "box") return posterLight(t.x.name, t.x.release).then((u) => u || r.fav.poster || "");
@@ -5896,7 +5917,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.02-0309");
+    if (true) return checkLatest("2026.12.02-1320");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5904,7 +5925,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.02-0309") >= num(latest) };
+        return { latest, isLatest: num("2026.12.02-1320") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7329,7 +7350,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-0309");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-1320");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7749,7 +7770,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-0309"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-1320"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7798,11 +7819,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.02-0309"}`);
+          Pasteboard.copy(`版本 ${"2026.12.02-1320"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.02-0309"}`,
+      `版本 ${"2026.12.02-1320"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8289,7 +8310,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   }
   hero(e, title, lines, fav, rep) {
     const { x, r } = e;
-    const posterUrl = x?.poster || e.p || "";
+    const posterUrl = e.p || (e.loading ? "" : x?.poster) || "";
     const poster = posterSrc(posterUrl);
     if (poster && poster === posterUrl) cachePoster(posterUrl);
     const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(title + " 預告")}`;
@@ -8460,7 +8481,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-0309"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-1320"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -8719,7 +8740,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     }
     const rows = paged ? board.entries.slice(0, this.boxLimit) : board.entries;
     const every = [...rows, ...board.rest];
-    const jobs = every.map((e) => (e.light ? posterLight(e.name, e.x ? e.x.release : "") : moviePoster(e.m ? e.m.title : e.name, e.m?.slug, e.m?.en)).catch(() => ""));
+    const jobs = every.map((e) => (e.light ? posterLight(e.name, e.x ? e.x.release : "") : moviePoster(e.m ? e.m.title : e.name, e.m?.slug, e.m?.en, e.x && e.x.release || e.m?.release || void 0)).catch(() => ""));
     const wait = this.rerendering ? 0 : paged ? 150 : 600;
     const posters = await Promise.all(jobs.map((p) => Promise.race([p, sleep(wait).then(() => void 0)])));
     const late = jobs.filter((_, i) => posters[i] === void 0);
@@ -8834,7 +8855,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     } });
     const list = board.groups.flatMap((g) => g.items);
     prefetchPosters(list.filter((e) => e.m).map((e) => e.m));
-    const jobs = list.map((e) => (e.m ? moviePoster(e.m.title, e.m.slug, e.m.en) : moviePoster(e.title)).catch(() => ""));
+    const jobs = list.map((e) => (e.m ? moviePoster(e.m.title, e.m.slug, e.m.en, e.m.release || void 0) : moviePoster(e.title)).catch(() => ""));
     const got = await Promise.all(jobs.map((p) => Promise.race([p, sleep(this.rerendering ? 0 : 600).then(() => void 0)])));
     const pending = jobs.filter((_, i) => got[i] === void 0);
     const late = [];
@@ -9308,7 +9329,7 @@ ${url}`]);
     const { hits, failed, noData } = await findShowtimesMulti(scope, dates, winIds, this.nowFormats);
     const groups = await linkMovies(groupByMovie(hits));
     prefetchPosters(groups);
-    const jobs = groups.map((g) => moviePoster(g.title, g.movie?.slug, g.movie?.en).catch(() => ""));
+    const jobs = groups.map((g) => moviePoster(g.title, g.movie?.slug, g.movie?.en, g.movie?.release || void 0).catch(() => ""));
     const got = await Promise.all(jobs.map((p) => Promise.race([p, sleep(this.rerendering ? 0 : 600).then(() => void 0)])));
     const pending = jobs.filter((_, i) => got[i] === void 0);
     if (pending.length) this.late = [Promise.all(pending)];

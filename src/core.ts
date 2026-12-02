@@ -1112,7 +1112,8 @@ export async function movieExtras(title: string, slug?: string, release?: string
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
     const serverSure = yy ? (await yearPosters())[nk + "|" + yy] : "";
     const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : (yy ? "" : yearPosterSeen[nk]);
-    return sure ? { ...r, poster: sure, posterKind: "poster" as const } : r;
+    const fin = posterFinalGet(title, release); // 清單或電影頁已經決定用哪一張：預告這一路查到的海報也換成同一張
+    return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" as const } : r;
   });
 }
 /** extras.json 紀錄的版本：預告查法改了就加 1，讓舊的「沒預告」紀錄重查 */
@@ -1309,6 +1310,20 @@ async function posterLane<T>(job: () => Promise<T>): Promise<T> {
 
 /** 只查海報網址（約 0.3 秒），不等預告：電影頁先把海報畫出來。手機上記過的直接用（找到的 7 天、沒找到的 1 天） */
 const posterOnly: Record<string, Promise<string>> = {};
+// 「這部片用哪一張海報」一旦決定（不管是清單的小海報還是電影頁的大海報先查到），這次執行裡各處都用同一張：
+// 片名 → 上映年 → 網址。清單和電影頁各有各的查法（清單要快、電影頁查得完整），不記下來的話兩邊可能各找到不同的圖
+const posterFinal: Record<string, Record<string, string>> = {};
+const posterYear = (release?: string) => (release && /\d{4}/.test(release) ? release.slice(0, 4) : "");
+function posterFinalGet(title: string, release?: string): string {
+  const m = posterFinal[normTitle(title)];
+  if (!m) return "";
+  const ks = Object.keys(m);
+  return m[posterYear(release)] || (ks.length === 1 ? m[ks[0]] : ""); // 只知道一個年份的那一張：沒帶年份（或年份寫法不同）來問的也用它
+}
+function posterFinalSet(title: string, release: string | undefined, u: string): string {
+  if (u) (posterFinal[normTitle(title)] ||= {})[posterYear(release)] = u;
+  return u;
+}
 const posterDone: Record<string, string> = {};
 /** 這次執行已經查好的海報網址（同步拿，沒查過回傳 undefined）：切換頁面回來時直接畫，不用先閃空白 */
 export function posterReady(title: string, slug?: string): string | undefined {
@@ -1358,6 +1373,8 @@ function yearPosters(): Promise<Record<string, string>> {
 const yearPosterSeen: Record<string, string> = {};
 export function posterLight(title: string, release?: string): Promise<string> {
   const k = "|" + title;
+  const fin = posterFinalGet(title, release); // 電影頁（或別的清單）已經決定用哪一張：用同一張
+  if (fin) return Promise.resolve(fin);
   return (posterLightMem[k] ||= (async () => {
     const ov = await posterOver(title); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
     if (ov) return ov === "-" ? "" : ov;
@@ -1367,11 +1384,13 @@ export function posterLight(title: string, release?: string): Promise<string> {
     if (sure && /^\/[\w.-]+$/.test(sure)) return (yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure);
     const all = readExtras();
     // 進過這部片的電影頁、那邊找到的海報（來源比較多：開眼、場次通…）：清單直接沿用，兩邊才會一致
+    // 順序跟電影頁（moviePoster）一樣：伺服器的片單資料 → 手機上記過的 → 才上網找
+    const me = await metaOf(title, release);
+    if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
     const hits = [all["t|" + nk], all["n|" + nk], all["p|" + nk]].filter((x) => x && x.poster);
     const hit = hits.find((x) => !/ytimg\.com/.test(x.poster));
     if (hit) return normImageUrl(hit.poster);
     const thumb = hits.length ? normImageUrl(hits[0].poster) : ""; // 電影頁只找到預告縮圖：清單自己也找不到時就用它（跟電影頁顯示同一張）
-    const me = await metaOf(title, release);
     if (me && me.p) return normImageUrl(me.p);
     const own = all["l|" + nk] as (MovieExtras & { at: number; v?: number }) | undefined;
     // 找到的記 30 天；沒找到的記 3 天，但舊規則（重映片也比年份）記下的「沒找到」一律重查
@@ -1407,10 +1426,15 @@ export function posterLight(title: string, release?: string): Promise<string> {
   })().then((u) => {
     // 沒找到的不記在這次執行裡：之後進電影頁找到了海報，回到清單再問一次就拿得到（查過的結果記在手機上，不會重複上網）
     if (!u) delete posterLightMem[k];
+    posterFinalSet(title, release, u);
     return (posterDone[k] = u);
   }));
 }
 export function moviePoster(title: string, slug?: string, en?: string, release?: string): Promise<string> {
+  // 沒帶上映日期來問的（首頁、搜尋、收藏…）：用票房資料裡這部片的上映日，跟電影頁用同一個年份找，才會是同一張
+  if (!release) release = releaseOf(title) || undefined;
+  const fin = posterFinalGet(title, release); // 清單（或電影頁）已經決定用哪一張：用同一張
+  if (fin) return Promise.resolve(fin);
   const sure = yearPosterSeen[normTitle(title)]; // 年度排行那邊伺服器確認過的海報
   if (sure && !slug && !release && !posterOverNow[communityKey(title)]) return Promise.resolve(sure);
   // 帶了上映年：同名片用「片名|年」區分，快取也分開（不然兩部同名片會共用一張）
@@ -1431,6 +1455,9 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
     const stale = (at: number) => !!(me && me.xa && me.xa > at);
     if (hit?.poster && !isThumb(hit.poster) && !stale((hit as { at?: number }).at || 0)) return normImageUrl(hit.poster);
+    // 清單那邊快查找到、記在手機上的（30 天內）：電影頁也用同一張，不要再另外找一張不一樣的
+    const lite = all["l|" + nk] as (MovieExtras & { at: number }) | undefined;
+    if (lite && lite.poster && !isThumb(lite.poster) && !stale(lite.at) && Date.now() - lite.at < 30 * 86400e3) return normImageUrl(lite.poster);
     const own = all["p|" + nk] as (MovieExtras & { at: number; v?: number }) | undefined; // 只查過海報的紀錄
     // 找到的記 7 天；沒找到的記 1 天，但舊版（比對規則改了）記下的「沒找到」一律重查
     if (own && !stale(own.at) && Date.now() - own.at < (own.poster && !isThumb(own.poster) ? 7 : own.v === EXTRAS_V ? 1 : 0) * 86400e3) return own.poster;
@@ -1446,7 +1473,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     latest["p|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V } as MovieExtras & { at: number };
     cacheSet("extras.json", JSON.stringify(latest));
     return poster;
-  })().then((u) => (posterDone[k] = u)));
+  })().then((u) => (posterDone[k] = posterFinalSet(title, release, u))));
 }
 
 /** 沒有任何圖可用時畫的預設海報：依片名固定挑一種底色（0–5），同一部片每次、每個版本都一樣 */
@@ -2617,16 +2644,17 @@ export const GENRE_LIST: { code: number; label: string }[] = Object.keys(GENRES)
 export const genreNames = (g?: number[]): string[] => (Array.isArray(g) ? g.map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : []);
 /** 一部片的類別：上映中用 meta、下檔用年度總表（都靠 title＋year 分辨同名片）。回傳中文名稱（最多 3 個） */
 export async function movieGenres(title: string, release?: string): Promise<string[]> {
-  const ov = (await loadGenreOver().catch(() => ({} as Record<string, number[]>)))[communityKey(title)]; // 管理員核可的優先
+  // 順序跟清單的類別篩選（movieBoard 的 gOf）一樣：管理員核可的 → 年度總表（片名＋上映年）→ 上映中那份資料。
+  // 兩邊順序不同的話，同一部片在清單和電影頁可能顯示不同的類別
+  const ov = (await loadGenreOver().catch(() => ({} as Record<string, number[]>)))[communityKey(title)];
   if (ov && ov.length) return genreNames(ov);
-  const me = await metaOf(title, release);
-  if (me && me.g && me.g.length) return genreNames(me.g);
   const yr = yearRatingsLatest || (await loadYearRatings().catch(() => null));
   if (yr && release && /\d{4}/.test(release)) {
     const rec = yr.ratings[yearRatingKey(title, release)];
     if (rec && rec.g) return genreNames(rec.g);
   }
-  return [];
+  const me = await metaOf(title, release);
+  return me && me.g && me.g.length ? genreNames(me.g) : [];
 }
 /** 總表的鍵：去掉標點空白的片名｜上映年（跟 tools/ratings-years.mjs 同一把） */
 export const yearRatingKey = (name: string, release: string): string => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
@@ -4034,8 +4062,8 @@ export function noteGenreOver(title: string, codes: number[] | null, poster?: st
     return n;
   });
   genreOverMem = { at: Date.now(), job };
-  if (poster !== undefined) { posterOverNow = { ...posterOverNow }; if (poster) posterOverNow[k] = poster; else delete posterOverNow[k]; for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key]; } // 海報換了：記著的查詢結果全部重來
-  if (ident !== undefined) { identOverNow = { ...identOverNow }; if (ident) identOverNow[k] = ident; else delete identOverNow[k]; for (const key of Object.keys(ratingsMem)) delete ratingsMem[key]; for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key]; } // 評分對應換了：記著的評分（和靠評分找的海報）重來
+  if (poster !== undefined) { posterOverNow = { ...posterOverNow }; if (poster) posterOverNow[k] = poster; else delete posterOverNow[k]; for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) delete (m as Record<string, unknown>)[key]; } // 海報換了：記著的查詢結果全部重來
+  if (ident !== undefined) { identOverNow = { ...identOverNow }; if (ident) identOverNow[k] = ident; else delete identOverNow[k]; for (const key of Object.keys(ratingsMem)) delete ratingsMem[key]; for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) delete (m as Record<string, unknown>)[key]; } // 評分對應換了：記著的評分（和靠評分找的海報）重來
   delete communityMem[k];
 }
 /** 回報這部片的類別（勾選正確的類別組；審核制，送出後等管理員核可才生效）。回傳伺服器記下的這台的回報 */

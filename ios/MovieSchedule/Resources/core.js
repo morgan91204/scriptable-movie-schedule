@@ -1748,7 +1748,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
       const serverSure = yy ? (await yearPosters())[nk + "|" + yy] : "";
       const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : yy ? "" : yearPosterSeen[nk];
-      return sure ? { ...r, poster: sure, posterKind: "poster" } : r;
+      const fin = posterFinalGet(title, release);
+      return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" } : r;
     });
   }
   var EXTRAS_V = 9;
@@ -1920,6 +1921,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
   }
   var posterOnly = {};
+  var posterFinal = {};
+  var posterYear = (release) => release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
+  function posterFinalGet(title, release) {
+    const m = posterFinal[normTitle(title)];
+    if (!m) return "";
+    const ks = Object.keys(m);
+    return m[posterYear(release)] || (ks.length === 1 ? m[ks[0]] : "");
+  }
+  function posterFinalSet(title, release, u) {
+    if (u) (posterFinal[normTitle(title)] ||= {})[posterYear(release)] = u;
+    return u;
+  }
   var posterDone = {};
   function posterReady(title, slug) {
     return posterDone[(slug || "") + "|" + title];
@@ -1962,6 +1975,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var yearPosterSeen = {};
   function posterLight(title, release) {
     const k = "|" + title;
+    const fin = posterFinalGet(title, release);
+    if (fin) return Promise.resolve(fin);
     return posterLightMem[k] ||= (async () => {
       const ov = await posterOver(title);
       if (ov) return ov === "-" ? "" : ov;
@@ -1969,11 +1984,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
       if (sure && /^\/[\w.-]+$/.test(sure)) return yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure;
       const all = readExtras();
+      const me = await metaOf(title, release);
+      if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
       const hits = [all["t|" + nk], all["n|" + nk], all["p|" + nk]].filter((x) => x && x.poster);
       const hit = hits.find((x) => !/ytimg\.com/.test(x.poster));
       if (hit) return normImageUrl(hit.poster);
       const thumb = hits.length ? normImageUrl(hits[0].poster) : "";
-      const me = await metaOf(title, release);
       if (me && me.p) return normImageUrl(me.p);
       const own = all["l|" + nk];
       if (own && Date.now() - own.at < (own.poster ? 30 : own.v === 3 ? 3 : 0) * 864e5) return own.poster || thumb;
@@ -2001,10 +2017,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return poster || thumb;
     })().then((u) => {
       if (!u) delete posterLightMem[k];
+      posterFinalSet(title, release, u);
       return posterDone[k] = u;
     });
   }
   function moviePoster(title, slug, en, release) {
+    if (!release) release = releaseOf(title) || void 0;
+    const fin = posterFinalGet(title, release);
+    if (fin) return Promise.resolve(fin);
     const sure = yearPosterSeen[normTitle(title)];
     if (sure && !slug && !release && !posterOverNow[communityKey(title)]) return Promise.resolve(sure);
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
@@ -2024,6 +2044,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
       const stale = (at) => !!(me && me.xa && me.xa > at);
       if (hit?.poster && !isThumb(hit.poster) && !stale(hit.at || 0)) return normImageUrl(hit.poster);
+      const lite = all["l|" + nk];
+      if (lite && lite.poster && !isThumb(lite.poster) && !stale(lite.at) && Date.now() - lite.at < 30 * 864e5) return normImageUrl(lite.poster);
       const own = all["p|" + nk];
       if (own && !stale(own.at) && Date.now() - own.at < (own.poster && !isThumb(own.poster) ? 7 : own.v === EXTRAS_V ? 1 : 0) * 864e5) return own.poster;
       if (me && me.p) return normImageUrl(me.p);
@@ -2036,7 +2058,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       latest["p|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V };
       cacheSet("extras.json", JSON.stringify(latest));
       return poster;
-    })().then((u) => posterDone[k] = u);
+    })().then((u) => posterDone[k] = posterFinalSet(title, release, u));
   }
   function posterTint(title) {
     let h = 0;
@@ -3105,14 +3127,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function movieGenres(title, release) {
     const ov = (await loadGenreOver().catch(() => ({})))[communityKey(title)];
     if (ov && ov.length) return genreNames(ov);
-    const me = await metaOf(title, release);
-    if (me && me.g && me.g.length) return genreNames(me.g);
     const yr = yearRatingsLatest || await loadYearRatings().catch(() => null);
     if (yr && release && /\d{4}/.test(release)) {
       const rec = yr.ratings[yearRatingKey(title, release)];
       if (rec && rec.g) return genreNames(rec.g);
     }
-    return [];
+    const me = await metaOf(title, release);
+    return me && me.g && me.g.length ? genreNames(me.g) : [];
   }
   var yearRatingKey = (name, release) => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
   var yearRatingsMem = null;
@@ -4302,14 +4323,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       posterOverNow = { ...posterOverNow };
       if (poster) posterOverNow[k] = poster;
       else delete posterOverNow[k];
-      for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
+      for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) delete m[key];
     }
     if (ident !== void 0) {
       identOverNow = { ...identOverNow };
       if (ident) identOverNow[k] = ident;
       else delete identOverNow[k];
       for (const key of Object.keys(ratingsMem)) delete ratingsMem[key];
-      for (const m of [posterOnly, posterLightMem]) for (const key of Object.keys(m)) delete m[key];
+      for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) delete m[key];
     }
     delete communityMem[k];
   }
@@ -4764,7 +4785,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-0309",
+    version: "2026.12.02-1320",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
