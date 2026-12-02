@@ -2651,6 +2651,7 @@ class App {
   // 搜尋欄直接放在這一頁最上面：有打字就即時顯示符合的影城（不另開一頁），清空就回到縣市清單
   query = "";
   region = ""; // 縣市清單只看哪一區（空的 = 全部）
+  favAll = false; // 影城頁的收藏影城展開看全部了嗎（超過五間才會收合）
   async citiesView(): Promise<string> {
     if (!this.cinemas.length) this.cinemas = await loadCinemas(); // 重新整理後直接回到這個頁籤時，影城清單還沒讀過
     const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort(
@@ -2661,9 +2662,11 @@ class App {
     // 打的是縣市（「台南」「臺南市」）：多給一個「瀏覽台南市」的入口
     const qc = q.replace(/臺/g, "台");
     const city = q ? cities.find((x) => x === qc || x.replace(/[市縣]$/, "") === qc) : undefined;
-    // 常用：收藏的影城優先，不夠三間再補最近查看的
+    // 搜尋框下面：有收藏就列收藏影城（超過五間先收合），沒有收藏才列最近查看的三間
     const byId = (id: string) => this.cinemas.find((c) => c.id === id);
-    const usual = [...this.settings.favorites, ...(this.settings.recentCinemas || []).filter((id) => this.settings.favorites.indexOf(id) < 0)].map(byId).filter((c): c is Cinema => !!c).slice(0, 3);
+    const favs = this.settings.favorites.map(byId).filter((c): c is Cinema => !!c);
+    const recent = favs.length ? [] : (this.settings.recentCinemas || []).map(byId).filter((c): c is Cinema => !!c).slice(0, 3);
+    const favShown = this.favAll || favs.length <= 5 ? favs : favs.slice(0, 5);
     const regions = REGIONS.filter((r) => cities.some((x) => r[1].indexOf(x) >= 0));
     const inRegion = this.region ? (REGIONS.find((r) => r[0] === this.region) || ["", [] as string[]])[1] : null;
     const shown = inRegion ? cities.filter((x) => inRegion.indexOf(x) >= 0) : cities;
@@ -2678,7 +2681,12 @@ class App {
           </Section>
         ) : (
           <>
-            {usual.length ? <Section title={this.settings.favorites.length ? "常用影城" : "最近查看"}>{usual.map((c) => this.cinemaItem(c))}</Section> : null}
+            {favs.length ? (
+              <Section title={`收藏影城（${favs.length}）`}>
+                {favShown.map((c) => this.cinemaItem(c))}
+                {favs.length > 5 ? <Item title={this.favAll ? "收合" : `顯示全部 ${favs.length} 間`} accent chevron={false} onTap={() => { this.favAll = !this.favAll; }} /> : null}
+              </Section>
+            ) : recent.length ? <Section title="最近查看">{recent.map((c) => this.cinemaItem(c))}</Section> : null}
             <Section title="縣市" hint="影城清單來自場次通與開眼電影網，會自動更新。">
               <div class="tsel-row rg">
                 <button class={"tsel-pill" + (this.region ? "" : " on")} onTap={() => { this.region = ""; }}>全部</button>

@@ -5979,7 +5979,7 @@ var CHANGELOG = [
     date: "2026/11/25",
     items: [
       { kind: "better", text: "設定頁重新整理：個人檔案縮成一列（編輯、分享在點進去的個人頁）；「廣告預告」改叫「片前預留時間」；收藏只留名稱和數量；分享片刻移到最下面的「支援與關於」" },
-      { kind: "better", text: "影城頁改版：點進影城直接看到今天的場次，日期在上面一排切換，每部片直接列出開演時間；搜尋影城可以打品牌（威秀、in89）或地區（西門、信義、大直）；最上面有常用影城和北中南東分區" },
+      { kind: "better", text: "影城頁改版：點進影城直接看到今天的場次，日期在上面一排切換，每部片直接列出開演時間；搜尋影城可以打品牌（威秀、in89）或地區（西門、信義、大直）；最上面有收藏影城（沒有收藏時是最近查看）和北中南東分區" },
       { kind: "better", text: "讀取畫面換成場記板；換日期、換篩選、換分頁時頁面留著，只有會變的那一塊顯示骨架，不再整片變黑" },
       { kind: "better", text: "社群頁重新編排：動態每一則固定成「誰・多久前／片名＋分數／哪天怎麼看的」；通知把短評內容拆到第二行；上面的分頁變成一條可滑動的分段控制" },
       { kind: "better", text: "國賓、秀泰的場次不再重複列出：影城官網有的場次以官網為準（中文版、英文版分開，貴賓廳另外列），場次通只補官網沒有的時間" },
@@ -6183,6 +6183,8 @@ var App = class {
     // 搜尋欄直接放在這一頁最上面：有打字就即時顯示符合的影城（不另開一頁），清空就回到縣市清單
     this.query = "";
     this.region = "";
+    // 縣市清單只看哪一區（空的 = 全部）
+    this.favAll = false;
     // ── 影城頁：日期和場次在同一頁（預設今天）──
     this.cinemaDay = {};
     /** 讀好後要在原位補畫的資料（海報、評分、預告），每一項各自觸發一次補畫 */
@@ -8302,7 +8304,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       "（點一下複製）"
     ), await this.versionNote());
   }
-  // 縣市清單只看哪一區（空的 = 全部）
+  // 影城頁的收藏影城展開看全部了嗎（超過五間才會收合）
   async citiesView() {
     if (!this.cinemas.length) this.cinemas = await loadCinemas();
     const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort(
@@ -8313,13 +8315,17 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     const qc = q.replace(/臺/g, "台");
     const city = q ? cities.find((x) => x === qc || x.replace(/[市縣]$/, "") === qc) : void 0;
     const byId = (id) => this.cinemas.find((c) => c.id === id);
-    const usual = [...this.settings.favorites, ...(this.settings.recentCinemas || []).filter((id) => this.settings.favorites.indexOf(id) < 0)].map(byId).filter((c) => !!c).slice(0, 3);
+    const favs = this.settings.favorites.map(byId).filter((c) => !!c);
+    const recent = favs.length ? [] : (this.settings.recentCinemas || []).map(byId).filter((c) => !!c).slice(0, 3);
+    const favShown = this.favAll || favs.length <= 5 ? favs : favs.slice(0, 5);
     const regions = REGIONS.filter((r) => cities.some((x) => r[1].indexOf(x) >= 0));
     const inRegion = this.region ? (REGIONS.find((r) => r[0] === this.region) || ["", []])[1] : null;
     const shown = inRegion ? cities.filter((x) => inRegion.indexOf(x) >= 0) : cities;
     return /* @__PURE__ */ h(Page, { title: "找影城", subtitle: q ? `符合「${q}」的 ${hits.length} 間` : `全台 ${this.cinemas.length} 間`, onBack: () => this.back() }, /* @__PURE__ */ h(Search, { mag: true, value: this.query, placeholder: "搜尋影城、品牌或地區", onInput: (t) => {
       this.query = t;
-    } }), q ? /* @__PURE__ */ h(Section, { title: `結果 ${hits.length} 間` }, city ? /* @__PURE__ */ h(Item, { icon: "📍", title: `瀏覽${city}`, subtitle: `${this.cinemas.filter((c) => c.city === city).length} 間影城`, accent: true, onTap: () => this.go(() => this.cityView(city)) }) : null, hits.length ? null : /* @__PURE__ */ h(Note, { text: "找不到相符的影城。可以試試影城名稱（松仁）、品牌（威秀、in89）或地區（西門、板橋）。" }), hits.map((c) => this.cinemaItem(c))) : /* @__PURE__ */ h(Fragment, null, usual.length ? /* @__PURE__ */ h(Section, { title: this.settings.favorites.length ? "常用影城" : "最近查看" }, usual.map((c) => this.cinemaItem(c))) : null, /* @__PURE__ */ h(Section, { title: "縣市", hint: "影城清單來自場次通與開眼電影網，會自動更新。" }, /* @__PURE__ */ h("div", { class: "tsel-row rg" }, /* @__PURE__ */ h("button", { class: "tsel-pill" + (this.region ? "" : " on"), onTap: () => {
+    } }), q ? /* @__PURE__ */ h(Section, { title: `結果 ${hits.length} 間` }, city ? /* @__PURE__ */ h(Item, { icon: "📍", title: `瀏覽${city}`, subtitle: `${this.cinemas.filter((c) => c.city === city).length} 間影城`, accent: true, onTap: () => this.go(() => this.cityView(city)) }) : null, hits.length ? null : /* @__PURE__ */ h(Note, { text: "找不到相符的影城。可以試試影城名稱（松仁）、品牌（威秀、in89）或地區（西門、板橋）。" }), hits.map((c) => this.cinemaItem(c))) : /* @__PURE__ */ h(Fragment, null, favs.length ? /* @__PURE__ */ h(Section, { title: `收藏影城（${favs.length}）` }, favShown.map((c) => this.cinemaItem(c)), favs.length > 5 ? /* @__PURE__ */ h(Item, { title: this.favAll ? "收合" : `顯示全部 ${favs.length} 間`, accent: true, chevron: false, onTap: () => {
+      this.favAll = !this.favAll;
+    } }) : null) : recent.length ? /* @__PURE__ */ h(Section, { title: "最近查看" }, recent.map((c) => this.cinemaItem(c))) : null, /* @__PURE__ */ h(Section, { title: "縣市", hint: "影城清單來自場次通與開眼電影網，會自動更新。" }, /* @__PURE__ */ h("div", { class: "tsel-row rg" }, /* @__PURE__ */ h("button", { class: "tsel-pill" + (this.region ? "" : " on"), onTap: () => {
       this.region = "";
     } }, "全部"), regions.map((r) => /* @__PURE__ */ h("button", { class: "tsel-pill" + (this.region === r[0] ? " on" : ""), onTap: () => {
       this.region = this.region === r[0] ? "" : r[0];
