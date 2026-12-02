@@ -240,6 +240,7 @@
     nowFilter: () => nowFilter,
     nowGroupLine: () => nowGroupLine,
     nowHM: () => nowHM,
+    officialAbout: () => officialAbout,
     overApplies: () => overApplies,
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
@@ -3157,7 +3158,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (rec && rec.g) return genreNames(rec.g);
     }
     const me = await metaOf(title, release);
-    return me && me.g && me.g.length ? genreNames(me.g) : [];
+    if (me && me.g && me.g.length) return genreNames(me.g);
+    const oi = officialIdents[communityKey(title)];
+    return oi && oi.g ? genreNames(oi.g) : [];
   }
   var yearRatingKey = (name, release) => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
   var yearRatingsMem = null;
@@ -3495,6 +3498,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return got.filter((d) => !!d);
   }
   var FESTIVAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/festival.json";
+  function officialAbout(title) {
+    const oi = officialIdents[communityKey(title)];
+    return oi && (oi.o || oi.dr || oi.ca) ? { intro: oi.o || "", director: oi.dr || "", cast: oi.ca || "" } : null;
+  }
   async function movieAboutOver(title, release) {
     const me = await metaOf(title, release);
     const ab = me && me.imo && me.ab ? me.ab : null;
@@ -3794,8 +3801,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const tw = list.length ? findListedMovie(list, m.title, m.runtime) : void 0;
         const rec = tw ? void 0 : ident && ident[`${m.title}|${m.runtime || 0}`];
         const title = tw ? tw.title : rec && rec.t ? rec.t : m.title;
-        if (rec && rec.t && (rec.id || rec.p)) officialIdents[communityKey(rec.t)] = rec;
-        const fixed = { ...m, title, ...rec && rec.rel ? { release: rec.rel } : {}, ...tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
+        if (rec && rec.t && (rec.id || rec.p || rec.g || rec.o)) officialIdents[communityKey(rec.t)] = rec;
+        const deco = ident && ident[`${m.title}|${m.runtime || 0}`] ? ident[`${m.title}|${m.runtime || 0}`].d || "" : "";
+        const fixed = { ...m, title, ...rec && rec.rel ? { release: rec.rel } : {}, ...tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}, versions: m.versions.map((v) => ({ ...v, label: deco ? `${deco}・${v.label}` : v.label, times: v.times.slice() })) };
         const same = out.find((x) => normTitle(x.title) === normTitle(title));
         if (!same) {
           out.push(fixed);
@@ -4859,7 +4867,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0119",
+    version: "2026.12.03-0125",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

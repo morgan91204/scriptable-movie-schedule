@@ -68,7 +68,7 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     if (io && !(old && old.id === io.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: io }); continue; }
     if (io && old && old.id === io.id && !(Date.parse(x.release || "") > now - 180 * DAY && today - (old.a || 0) >= 14)) continue; // 已經照認定的了：只有近半年的片定期更新分數
     // 還沒有這部片的編號（沒查過、對不到、TMDB 沒連到 IMDb），但別的階段已經認定過（上映中、即將上映時就知道是哪一部）：直接沿用，不用再搜尋
-    const kn = !(old && old.id) ? known.identOf(x.name, relYear, ["meta", "upcoming"]) : null;
+    const kn = !(old && old.id) ? known.identOf(x.name, relYear, ["meta", "upcoming", "official"]) : null;
     if (kn && !(old && old.kn === kn.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: kn }); continue; }
     const fresh = Date.parse(x.release || "") > now - 180 * DAY; // 近半年上映的片分數還在變
     // 爆米花 90% 以上的才可能是「認證熱門」：這個標記是後來才開始記的（x = 1 表示查過），沒查過的補查一次

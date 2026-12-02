@@ -9,6 +9,7 @@ import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { loadKnown } from "./film-id.mjs";
+import { cleanIntro, creditsOf } from "./intro-text.mjs";
 
 const [prevNearPath, prevFarPath, nearOut = "tw-near.json", farOut = "tw-far.json", prevOfficialPath = "", officialOut = "official.json"] = process.argv.slice(2);
 const viaCurl = (url, headers) =>
@@ -26,7 +27,12 @@ const mem = {};
 const built = buildSync({ stdin: { contents: 'export * from "./core"; export { setPlatform } from "./platform";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
 core.setPlatform({
-  fetchText: process.env.USE_CURL ? viaCurl : viaFetch,
+  // 有些官網（誠品、樂聲）擋 Node 內建的連線方式、用 curl 就讀得到：這幾個網域先照平常的方式，失敗再改用 curl
+  fetchText: process.env.USE_CURL ? viaCurl : async (url, headers) => {
+    if (!/eslite\.com|luxcinema\.com\.tw/.test(url)) return viaFetch(url, headers);
+    try { const r = await viaFetch(url, headers); if (r.status === 200) return r; } catch (_) {}
+    return viaCurl(url, { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", "Accept-Language": "zh-TW,zh;q=0.9", ...(headers || {}) });
+  },
   runInWebView: async (body) => new Function("DOMParser", body)(DOMParser),
   loadSettingsJSON: async () => null,
   saveSettingsJSON() {},
@@ -113,7 +119,7 @@ try {
   const DAY = 86400e3;
   const prevIdent = (prevOfficial && prevOfficial.ident) || {};
   const list = await core.loadMovies().catch(() => []);
-  const known = await loadKnown(core, []);
+  const known = await loadKnown(core, ["official"]);
   const boxNames = {}; // 片名鍵|年 → { name, release }
   try { const by = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years; for (const y of Object.keys(by)) for (const f of by[y]) boxNames[core.yearRatingKey(f.name, f.release)] = { name: f.name, release: f.release }; } catch (_) {}
   const tmdb = async (path) => {
@@ -133,6 +139,14 @@ try {
     }
     out.push({ zh: t, en: "" });
     return out;
+  };
+  /** 片名後面的活動字樣（「日光 + QA」「海上花 + 大師講堂」「就是柳柳的他 (搶先場)」）：拆下來另外記，片名只留電影本身。
+   *  加號兩邊要有空白才算（「沙丘1+2連映」是片名的一部分） */
+  const decoOf = (title) => {
+    let t = String(title || "").trim(); const d = []; let m;
+    while ((m = t.match(/\s+[+＋]\s+([^+＋]{1,12})$/))) { d.unshift(m[1].trim()); t = t.slice(0, m.index).trim(); }
+    if ((m = t.match(/\s*[（(]([^）)]{1,10}場)[）)]\s*$/))) { d.unshift(m[1].trim()); t = t.slice(0, m.index).trim(); }
+    return { base: t, deco: d.join("、") };
   };
   const thisYear = new Date().getFullYear();
   async function identify(title, runtime) {
@@ -155,7 +169,11 @@ try {
         // 片名對得上（中文或英文）而且片長對得上；片長沒得比的話，中文、英文片名要兩個都對得上
         if (!((zhOk || enOk) && rtOk) && !(zhOk && enOk)) continue;
         const id = /^tt\d+$/.test((d.external_ids || {}).imdb_id || "") ? d.external_ids.imdb_id : "";
-        return { id, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: CJK.test(x.title || "") ? x.title : sp.zh, year: y, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "" };
+        // 類別、簡介、導演演員也一起拿：這部片如果不在上映中、歷年資料裡（只有這間戲院在演），App 就靠這裡的
+        const g = (Array.isArray(d.genres) ? d.genres.map((v) => Number(v && v.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
+        let cr = { director: "", cast: "" };
+        try { cr = creditsOf(await tmdb(`/movie/${x.id}/credits?language=zh-TW`)); } catch (_) {}
+        return { id, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: CJK.test(x.title || "") ? x.title : sp.zh, year: y, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "", g, o: cleanIntro(x.overview || ""), dr: cr.director, ca: cr.cast };
       }
     }
     return null;
@@ -166,20 +184,21 @@ try {
       for (const m of official[cid].schedules[day]) {
         const key = `${m.title}|${m.runtime || 0}`;
         if (identOut[key]) continue;
-        const tw = core.findListedMovie(list, m.title, m.runtime || 0);
-        if (tw) { identOut[key] = { t: tw.title, at: Date.now() }; byList++; continue; }
+        const { base, deco } = decoOf(m.title);
+        const tw = core.findListedMovie(list, m.title, m.runtime || 0) || (deco ? core.findListedMovie(list, base, m.runtime || 0) : undefined);
+        if (tw) { identOut[key] = { t: tw.title, at: Date.now(), ...(deco ? { d: deco } : {}) }; byList++; continue; }
         const old = prevIdent[key];
-        if (old && !old.list && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; }
+        if (old && old.v === 2 && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 2：有類別、簡介那一版之後查的
         if (!TMDB_TOKEN) continue;
         try {
           asked++;
-          const who = await identify(m.title, m.runtime || 0);
-          if (!who) { identOut[key] = { at: Date.now() }; none++; continue; }
+          const who = await identify(base, m.runtime || 0);
+          if (!who) { identOut[key] = { at: Date.now(), v: 2 }; none++; continue; }
           // 用編號找它在 App 裡叫什麼：上映中（場次通片單上的片名）→ 即將上映 → 歷年（官方票房的片名和上映日，取最近一次上映）
           const k = who.id ? known.byImdb(who.id) : { meta: null, upcoming: null, years: [] };
           const listed = k.meta ? list.find((x) => core.normTitle(x.title) === k.meta.key || core.communityKey(x.title) === k.meta.key) : null;
           const yr = k.years.map((yk) => boxNames[yk]).filter(Boolean).sort((a, b) => b.release.localeCompare(a.release))[0];
-          const rec = { at: Date.now(), ...(who.id ? { id: who.id } : {}), tm: who.tm, ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}) };
+          const rec = { at: Date.now(), v: 2, ...(deco ? { d: deco } : {}), ...(who.g && who.g.length ? { g: who.g } : {}), ...(who.o ? { o: who.o } : {}), ...(who.dr ? { dr: who.dr } : {}), ...(who.ca ? { ca: who.ca } : {}), ...(who.id ? { id: who.id } : {}), tm: who.tm, ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}) };
           if (listed) rec.t = listed.title;
           else if (k.upcoming && k.upcoming.title) { rec.t = k.upcoming.title; if (k.upcoming.release) rec.rel = k.upcoming.release; }
           else if (yr) { rec.t = yr.name; rec.rel = yr.release; }

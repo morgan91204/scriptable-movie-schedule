@@ -479,7 +479,7 @@ interface TwData { updated: number; days: Record<string, Record<string, TwServed
 export const OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/official.json";
 export const SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
 /** 伺服器認出官網來源的片是哪一部（tools/tw.mjs）：t = App 裡用的片名、rel = 上映日、id = IMDb 編號、n = 英文片名、y = 推出年份、p = TMDB 海報 */
-interface OfficialIdent { t?: string; rel?: string; id?: string; n?: string; y?: number; p?: string }
+interface OfficialIdent { t?: string; rel?: string; id?: string; n?: string; y?: number; p?: string; g?: number[]; o?: string; dr?: string; ca?: string; d?: string /* 片名後面的活動字樣：QA、大師講堂、搶先場… */ }
 interface OfficialData { updated: number; cinemas: Record<string, MultiDay>; ident?: Record<string, OfficialIdent> }
 // 官網來源的片、伺服器已經認出 IMDb 編號的：片名鍵 → 認定。這部片在上映中、歷年資料裡都查不到時（還沒上映、只有這間戲院在演），評分和海報照這個編號來，不用片名猜
 const officialIdents: Record<string, OfficialIdent> = {};
@@ -2683,7 +2683,9 @@ export async function movieGenres(title: string, release?: string): Promise<stri
     if (rec && rec.g) return genreNames(rec.g);
   }
   const me = await metaOf(title, release);
-  return me && me.g && me.g.length ? genreNames(me.g) : [];
+  if (me && me.g && me.g.length) return genreNames(me.g);
+  const oi = officialIdents[communityKey(title)]; // 官網來源的片、別處都沒有資料：用伺服器認出那一部的類別
+  return oi && oi.g ? genreNames(oi.g) : [];
 }
 /** 總表的鍵：去掉標點空白的片名｜上映年（跟 tools/ratings-years.mjs 同一把） */
 export const yearRatingKey = (name: string, release: string): string => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
@@ -3053,6 +3055,11 @@ export async function movieDays(slug: string, dates: string[]): Promise<TwMovieD
 // 這一類只讀伺服器整理好的檔，手機不會自己去讀影展官網。
 export const FESTIVAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/festival.json";
 export interface FestivalFilm { id: string; title: string; mins: number; rating: string; url: string; poster?: string; trailer?: string; intro?: string; credits?: string }
+/** 官網來源的片、伺服器認出是哪一部：TMDB 的簡介、導演、演員（上映中、歷年都沒有這部片的資料時用）。沒有回傳 null */
+export function officialAbout(title: string): { intro: string; director: string; cast: string } | null {
+  const oi = officialIdents[communityKey(title)];
+  return oi && (oi.o || oi.dr || oi.ca) ? { intro: oi.o || "", director: oi.dr || "", cast: oi.ca || "" } : null;
+}
 /** 管理員認定過的上映中片：簡介、導演、演員照認定的那一部（伺服器向 TMDB 查的），蓋過場次通的文案。沒有認定就回傳 null（照舊用場次通的） */
 export async function movieAboutOver(title: string, release?: string): Promise<{ intro: string; director: string; cast: string } | null> {
   const me = await metaOf(title, release);
@@ -3481,8 +3488,9 @@ async function officialTitles(r: MultiDay, ident?: Record<string, OfficialIdent>
       // 片單上沒有：看伺服器有沒有認出是哪一部（用英文片名＋片長向 TMDB 確認過，再對回即將上映／歷年資料裡的片名）
       const rec = tw ? undefined : ident && ident[`${m.title}|${m.runtime || 0}`];
       const title = tw ? tw.title : rec && rec.t ? rec.t : m.title; // 都認不出來的照官網原本的寫法（硬拆可能把「沙丘 Part Two」變成「沙丘」）
-      if (rec && rec.t && (rec.id || rec.p)) officialIdents[communityKey(rec.t)] = rec;
-      const fixed: Movie = { ...m, title, ...(rec && rec.rel ? { release: rec.rel } : {}), ...(tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}), versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
+      if (rec && rec.t && (rec.id || rec.p || rec.g || rec.o)) officialIdents[communityKey(rec.t)] = rec;
+      const deco = ident && ident[`${m.title}|${m.runtime || 0}`] ? ident[`${m.title}|${m.runtime || 0}`].d || "" : ""; // 活動字樣標在版本上（同一部片的一般場和 QA 場才分得清）
+      const fixed: Movie = { ...m, title, ...(rec && rec.rel ? { release: rec.rel } : {}), ...(tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}), versions: m.versions.map((v) => ({ ...v, label: deco ? `${deco}・${v.label}` : v.label, times: v.times.slice() })) };
       const same = out.find((x) => normTitle(x.title) === normTitle(title));
       if (!same) { out.push(fixed); continue; }
       for (const v of fixed.versions) {

@@ -3,7 +3,8 @@
 //   1. 管理員認定（App 選片頁套用，存在評分伺服器）
 //   2. 上映中資料（meta.json 的 im：TMDB 確認過的 IMDb 編號）
 //   3. 即將上映（upcoming.json：開眼代號向 TMDB 驗證過的編號）
-//   4. 歷年電影（ratings-years.json）
+//   4. 官網來源的戲院（official.json 的 ident：用英文片名＋片長向 TMDB 確認過的）
+//   5. 歷年電影（ratings-years.json）
 // 找得到就直接沿用，不再用片名去搜尋；找不到才由各流程自己搜尋。見 CLAUDE.md「同一部電影，只有一份資料」。
 const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
 const OVER = "https://movie-ratings.twmovietime.workers.dev/v2/genre-over";
@@ -32,12 +33,16 @@ export const atCodeOf = (url) => (String(url || "").match(/\/(f[a-z]{3}\d{7,8})\
 
 /** 讀進目前已經知道的認定。skip：這條流程自己的那一份不用讀（它手上有更新的） */
 export async function loadKnown(core, skip = []) {
-  const [over, meta, up, ry] = await Promise.all([
+  const [over, meta, up, ry, off] = await Promise.all([
     get(OVER),
     skip.includes("meta") ? null : get(RAW + "meta.json"),
     skip.includes("upcoming") ? null : get(RAW + "upcoming.json"),
     skip.includes("years") ? null : get(RAW + "ratings-years.json"),
+    skip.includes("official") ? null : get(RAW + "official.json"),
   ]);
+  // 官網來源的戲院（誠品、光點…）認出來的：片名鍵 → 編號。官網會給英文片名和片長，認得出別的來源認不出的片
+  const offBy = {};
+  for (const r of Object.values((off && off.ident) || {})) if (r && r.t && TT.test(r.id || "")) offBy[core.communityKey(r.t)] = { id: r.id, name: String(r.n || ""), year: Number(r.y) || 0, rel: yearOf(r.rel) };
   const idents = (over && over.idents) || {};
   const movies = (meta && meta.movies) || {};
   const upFilms = (up && up.films) || [], upTmdb = (up && up.tmdb) || {};
@@ -64,6 +69,10 @@ export async function loadKnown(core, skip = []) {
     if (use("upcoming")) {
       const u = (upBy[ck] || []).find((x) => yearOk(x.year, year));
       if (u) return { id: u.id, name: u.name, year: 0, src: "upcoming" };
+    }
+    if (use("official")) {
+      const o = offBy[ck];
+      if (o && yearOk(o.rel, year) && notFuture(o.year, year)) return { id: o.id, name: o.name, year: o.year, src: "official" };
     }
     if (use("years") && year) {
       const r = ratings[`${core.normTitle(title)}|${year}`] || ratings[`${ck}|${year}`];

@@ -168,7 +168,7 @@ async function refresh(m) {
   if (!io && e.imo) { delete e.imo; delete e.ima; delete e.ab; } // 認定被拿掉了：回到自動確認
   // 還沒認定、但別的階段已經知道是哪一部（即將上映時用開眼代號驗證過、或歷年電影那邊認定過）：直接沿用，不用片名搜尋
   if (TMDB_TOKEN && !(e.im && e.im.id) && !e.imk) {
-    const kn = known.identOf(m.title, relY, ["upcoming", "years"]);
+    const kn = known.identOf(m.title, relY, ["upcoming", "official", "years"]);
     if (kn) { e.im = { id: kn.id, name: kn.name, year: kn.year }; e.imk = kn.src; e.ima = now; delete e.ra; stat.byKnown = (stat.byKnown || 0) + 1; }
   }
   // 還是沒認定、海報來自開眼：開眼的電影代號可能就是 IMDb 編號。拿可能的編號問 TMDB，片名幾乎一樣或年份對得上才採用（一部片只試一次）
