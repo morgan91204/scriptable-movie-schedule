@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0304
+// @movie-schedule-app 電影行程 v2026.12.03-0321
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -1230,8 +1230,9 @@ function extraSchedules() {
   extraSchedMem = { at: Date.now(), job };
   return job;
 }
+var HALL_RE = /^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))/;
 function versionKey(label) {
-  return String(label || "").normalize("NFKC").replace(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))[｜|\s]*/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
+  return String(label || "").normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
 }
 function addVersion(list, v) {
   const exact = list.find((x) => x.label === v.label);
@@ -1251,17 +1252,42 @@ function addVersion(list, v) {
   if (!hallOf(into.label) && hv) into.label = v.label;
   if (fresh.length) into.times = Array.from(/* @__PURE__ */ new Set([...into.times, ...fresh])).sort();
 }
+function dropEventDup(versions) {
+  const out = versions.map((v) => ({ ...v, times: v.times.slice() }));
+  for (const b of out) for (const a of out) {
+    if (a === b || a.label === b.label || b.label.length <= a.label.length || !b.label.endsWith(a.label)) continue;
+    a.times = a.times.filter((t) => b.times.indexOf(t) < 0);
+  }
+  return out.filter((v) => v.times.length);
+}
+function mergeOfficial(tw, off) {
+  const out = dropEventDup(off);
+  if (!out.length) return tw.map((v) => ({ ...v, times: v.times.slice() }));
+  const known = new Set(out.flatMap((x) => x.times));
+  for (const v of tw) {
+    const k = versionKey(v.label);
+    const same = out.filter((x) => versionKey(x.label) === k);
+    const fresh = v.times.filter((t) => !known.has(t));
+    const into = same.find((x) => x.times.some((t) => v.times.indexOf(t) >= 0)) || same[0];
+    if (into) {
+      if (hallOf(v.label) && !hallOf(into.label) && same.length === 1 && v.times.every((t) => into.times.indexOf(t) >= 0 || !known.has(t))) into.label = v.label;
+      if (fresh.length) into.times = Array.from(/* @__PURE__ */ new Set([...into.times, ...fresh])).sort();
+    } else if (fresh.length) out.push({ ...v, times: fresh });
+    for (const t of fresh) known.add(t);
+  }
+  return out;
+}
 function mergeChain(movies, extra) {
   const out = movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
   for (const em of extra) {
     let m = out.find((x) => normTitle(x.title) === normTitle(em.title));
     if (!m) {
-      out.push({ ...em, versions: em.versions.map((v) => ({ ...v, times: v.times.slice() })) });
+      out.push({ ...em, versions: dropEventDup(em.versions) });
       continue;
     }
     if (!m.runtime && em.runtime) m.runtime = em.runtime;
     if (!m.rating && em.rating) m.rating = em.rating;
-    for (const ev of em.versions) addVersion(m.versions, ev);
+    m.versions = mergeOfficial(m.versions, em.versions);
   }
   return out;
 }
@@ -1353,7 +1379,7 @@ async function luxCinema() {
   return { schedules, notice: "樂聲官網沒有標影廳的場次會列在「其他影廳」。" };
 }
 function hallOf(label) {
-  const m = String(label || "").match(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))/);
+  const m = String(label || "").match(HALL_RE);
   return m ? m[1] : "";
 }
 var byShowtime = (a, b) => ((isLate(a) ? "2" : "1") + a).localeCompare((isLate(b) ? "2" : "1") + b);
@@ -1459,7 +1485,7 @@ async function moviesOf(c, date) {
   if (c.source === "tw") {
     let d = await twDay(c);
     const extra = (await chainDays(c) || {})[date];
-    if (extra && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
+    if (extra && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
     if (d.date !== date) d = await twDay(c, date);
     if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
     const movies = extra ? mergeChain(d.movies, extra) : d.movies;
@@ -3297,7 +3323,7 @@ async function movieDayChain(slug, date) {
       if (!info) continue;
       cinemas.push(c = { id: a.id, name: info.name, city: info.city, district: info.district, address: info.address || "", versions: [], full: true });
     }
-    for (const v of a.versions) addVersion(c.versions, { label: v.label, times: v.times });
+    c.versions = mergeOfficial(c.versions, a.versions);
   }
   return { day: { ...base, dates, cinemas }, chained: true };
 }
@@ -5820,6 +5846,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "國賓、秀泰的場次不再重複列出：影城官網有的場次以官網為準（中文版、英文版分開，貴賓廳另外列），場次通只補官網沒有的時間" },
       { kind: "new", text: "只在誠品、光點、樂聲或少數戲院放映的片也會出現在電影清單，並標示「僅＿＿戲院」；今天沒場次的會寫哪一天有場次" },
       { kind: "better", text: "誠品、光點、真善美的場次跟其他影城互通：電影頁會列出這幾間的場次；從這幾間點進去的電影資料（海報、評分、類別、簡介）跟電影頁是同一份" },
       { kind: "better", text: "評分多一行影評平均分；已下檔的片也看得到影評平均、觀眾平均" },
@@ -6207,7 +6234,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0304");
+    if (true) return checkLatest("2026.12.03-0321");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6215,7 +6242,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0304") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0321") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7640,7 +7667,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0304");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0321");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8060,7 +8087,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0304"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0321"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8109,11 +8136,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0304"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0321"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0304"}`,
+      `版本 ${"2026.12.03-0321"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8796,7 +8823,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0304"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0321"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

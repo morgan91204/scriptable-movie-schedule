@@ -121,6 +121,7 @@
     datesOf: () => datesOf,
     deleteNote: () => deleteNote,
     distanceKm: () => distanceKm,
+    dropEventDup: () => dropEventDup,
     dropStaleCaches: () => dropStaleCaches,
     extractTmdbKey: () => extractTmdbKey,
     favMovieBox: () => favMovieBox,
@@ -204,6 +205,7 @@
     looseTitle: () => looseTitle,
     mapsUrl: () => mapsUrl,
     matchBoxOffice: () => matchBoxOffice,
+    mergeOfficial: () => mergeOfficial,
     money: () => money,
     movieAbout: () => movieAbout,
     movieAboutOver: () => movieAboutOver,
@@ -1384,8 +1386,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     extraSchedMem = { at: Date.now(), job };
     return job;
   }
+  var HALL_RE = /^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))/;
   function versionKey(label) {
-    return String(label || "").normalize("NFKC").replace(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))[｜|\s]*/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
+    return String(label || "").normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
   }
   function addVersion(list, v) {
     const exact = list.find((x) => x.label === v.label);
@@ -1405,17 +1408,42 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!hallOf(into.label) && hv) into.label = v.label;
     if (fresh.length) into.times = Array.from(/* @__PURE__ */ new Set([...into.times, ...fresh])).sort();
   }
+  function dropEventDup(versions) {
+    const out = versions.map((v) => ({ ...v, times: v.times.slice() }));
+    for (const b of out) for (const a of out) {
+      if (a === b || a.label === b.label || b.label.length <= a.label.length || !b.label.endsWith(a.label)) continue;
+      a.times = a.times.filter((t) => b.times.indexOf(t) < 0);
+    }
+    return out.filter((v) => v.times.length);
+  }
+  function mergeOfficial(tw, off) {
+    const out = dropEventDup(off);
+    if (!out.length) return tw.map((v) => ({ ...v, times: v.times.slice() }));
+    const known = new Set(out.flatMap((x) => x.times));
+    for (const v of tw) {
+      const k = versionKey(v.label);
+      const same = out.filter((x) => versionKey(x.label) === k);
+      const fresh = v.times.filter((t) => !known.has(t));
+      const into = same.find((x) => x.times.some((t) => v.times.indexOf(t) >= 0)) || same[0];
+      if (into) {
+        if (hallOf(v.label) && !hallOf(into.label) && same.length === 1 && v.times.every((t) => into.times.indexOf(t) >= 0 || !known.has(t))) into.label = v.label;
+        if (fresh.length) into.times = Array.from(/* @__PURE__ */ new Set([...into.times, ...fresh])).sort();
+      } else if (fresh.length) out.push({ ...v, times: fresh });
+      for (const t of fresh) known.add(t);
+    }
+    return out;
+  }
   function mergeChain(movies, extra2) {
     const out = movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
     for (const em of extra2) {
       let m = out.find((x) => normTitle(x.title) === normTitle(em.title));
       if (!m) {
-        out.push({ ...em, versions: em.versions.map((v) => ({ ...v, times: v.times.slice() })) });
+        out.push({ ...em, versions: dropEventDup(em.versions) });
         continue;
       }
       if (!m.runtime && em.runtime) m.runtime = em.runtime;
       if (!m.rating && em.rating) m.rating = em.rating;
-      for (const ev of em.versions) addVersion(m.versions, ev);
+      m.versions = mergeOfficial(m.versions, em.versions);
     }
     return out;
   }
@@ -1507,7 +1535,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { schedules, notice: "樂聲官網沒有標影廳的場次會列在「其他影廳」。" };
   }
   function hallOf(label) {
-    const m = String(label || "").match(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))/);
+    const m = String(label || "").match(HALL_RE);
     return m ? m[1] : "";
   }
   var byShowtime = (a, b) => ((isLate(a) ? "2" : "1") + a).localeCompare((isLate(b) ? "2" : "1") + b);
@@ -1613,7 +1641,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (c.source === "tw") {
       let d = await twDay(c);
       const extra2 = (await chainDays(c) || {})[date];
-      if (extra2 && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra2), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
+      if (extra2 && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
       if (d.date !== date) d = await twDay(c, date);
       if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
       const movies = extra2 ? mergeChain(d.movies, extra2) : d.movies;
@@ -3503,7 +3531,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         if (!info) continue;
         cinemas.push(c = { id: a.id, name: info.name, city: info.city, district: info.district, address: info.address || "", versions: [], full: true });
       }
-      for (const v of a.versions) addVersion(c.versions, { label: v.label, times: v.times });
+      c.versions = mergeOfficial(c.versions, a.versions);
     }
     return { day: { ...base, dates, cinemas }, chained: true };
   }
@@ -5026,7 +5054,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0304",
+    version: "2026.12.03-0321",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -635,8 +635,9 @@ function extraSchedules(): Promise<Record<string, MultiDay>> {
 /** 把官網有、場次通沒有的場次補進片單（同一部片、同一種版本的時間合在一起；不改到快取裡的片單） */
 /** 兩個來源的版本是不是同一種：場次通寫「6廳 數位·西班牙語版」、國賓／秀泰官網寫「數位‧西班牙語版」，
  *  只差前面的影廳和中間那個點的寫法。比的時候拿掉影廳、各種間隔點和空白；不拿掉的話同一場會被列成兩個版本 */
+const HALL_RE = /^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))/; // 最後一種是有名字的廳（「鉅院廳 數位‧中文版」）；用點接著版本的（「金鑽貴賓廳‧數位」）是另一種票，不算
 export function versionKey(label: string): string {
-  return String(label || "").normalize("NFKC").replace(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))[｜|\s]*/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
+  return String(label || "").normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
 }
 /** 把另一個來源的版本併進來：同一種版本的場次合在一起（標籤留有寫影廳的那個），不同的才加一種 */
 function addVersion(list: Version[], v: Version): void {
@@ -653,14 +654,44 @@ function addVersion(list: Version[], v: Version): void {
   if (!hallOf(into.label) && hv) into.label = v.label;
   if (fresh.length) into.times = Array.from(new Set([...into.times, ...fresh])).sort();
 }
+/** 影城官網自己把同一場列兩次：特別場（「湯婆婆契約場 數位 日語」）同時也列在一般的「數位 日語」裡。留特別場那一筆 */
+export function dropEventDup(versions: Version[]): Version[] {
+  const out = versions.map((v) => ({ ...v, times: v.times.slice() }));
+  for (const b of out) for (const a of out) {
+    if (a === b || a.label === b.label || b.label.length <= a.label.length || !b.label.endsWith(a.label)) continue;
+    a.times = a.times.filter((t) => b.times.indexOf(t) < 0);
+  }
+  return out.filter((v) => v.times.length);
+}
+/** 場次通和影城官網併在一起，以官網為準。
+ *  場次通常把一部片整天的場次塞在同一個版本、同一個廳底下（中文版、英文版混在一起；貴賓廳的場也算進「5廳」），
+ *  官網分得比較細。所以官網已經有的時間不管場次通把它歸在哪個版本都不再列一次，場次通只補官網沒有的時間 */
+export function mergeOfficial(tw: Version[], off: Version[]): Version[] {
+  const out = dropEventDup(off);
+  if (!out.length) return tw.map((v) => ({ ...v, times: v.times.slice() }));
+  const known = new Set(out.flatMap((x) => x.times));
+  for (const v of tw) {
+    const k = versionKey(v.label);
+    const same = out.filter((x) => versionKey(x.label) === k);
+    const fresh = v.times.filter((t) => !known.has(t));
+    const into = same.find((x) => x.times.some((t) => v.times.indexOf(t) >= 0)) || same[0];
+    if (into) {
+      // 影廳只有場次通有寫：這個版本的時間全部對得上（沒有混到別的版本）才把影廳標上去
+      if (hallOf(v.label) && !hallOf(into.label) && same.length === 1 && v.times.every((t) => into.times.indexOf(t) >= 0 || !known.has(t))) into.label = v.label;
+      if (fresh.length) into.times = Array.from(new Set([...into.times, ...fresh])).sort();
+    } else if (fresh.length) out.push({ ...v, times: fresh });
+    for (const t of fresh) known.add(t);
+  }
+  return out;
+}
 function mergeChain(movies: Movie[], extra: Movie[]): Movie[] {
   const out = movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
   for (const em of extra) {
     let m = out.find((x) => normTitle(x.title) === normTitle(em.title));
-    if (!m) { out.push({ ...em, versions: em.versions.map((v) => ({ ...v, times: v.times.slice() })) }); continue; }
+    if (!m) { out.push({ ...em, versions: dropEventDup(em.versions) }); continue; }
     if (!m.runtime && em.runtime) m.runtime = em.runtime;
     if (!m.rating && em.rating) m.rating = em.rating;
-    for (const ev of em.versions) addVersion(m.versions, ev);
+    m.versions = mergeOfficial(m.versions, em.versions);
   }
   return out;
 }
@@ -765,7 +796,7 @@ async function luxCinema(): Promise<MultiDay> {
 
 /** 從版本名稱取出影廳（光點華山「第 2 廳｜字幕…」、樂聲「XL 巨幕廳（800 席）」），沒有就回傳空字串 */
 export function hallOf(label: string): string {
-  const m = String(label || "").match(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))/);
+  const m = String(label || "").match(HALL_RE);
   return m ? m[1] : "";
 }
 
@@ -888,7 +919,7 @@ export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie
     let d = await twDay(c);
     const extra = ((await chainDays(c)) || {})[date];
     // 秀泰官網有、場次通還沒列出的日期：整天用官網的
-    if (extra && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
+    if (extra && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra.map((m) => ({ ...m, versions: dropEventDup(m.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
     if (d.date !== date) d = await twDay(c, date);
     if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
     const movies = extra ? mergeChain(d.movies, extra) : d.movies;
@@ -3037,7 +3068,7 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
       if (!info) continue;
       cinemas.push((c = { id: a.id, name: info.name, city: info.city, district: info.district, address: info.address || "", versions: [], full: true }));
     }
-    for (const v of a.versions) addVersion(c.versions, { label: v.label, times: v.times });
+    c.versions = mergeOfficial(c.versions, a.versions);
   }
   return { day: { ...base, dates, cinemas }, chained: true };
 }
