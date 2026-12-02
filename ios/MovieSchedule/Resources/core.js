@@ -1732,7 +1732,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return (extrasCache[k] ||= (async () => {
       const ck = (hasToken ? "t|" : "n|") + normTitle(title);
       const read = readExtras;
-      const hit = read()[ck];
+      const hit0 = read()[ck];
+      const hit = hit0 && hit0.pv !== POSTER_V ? { ...hit0, poster: "" } : hit0;
       const stale = hit && hit.v !== EXTRAS_V && true;
       const ttl = stale ? 0 : hit?.poster && hit?.trailerName ? 7 * 864e5 : 864e5;
       const me = await metaOf(title, release);
@@ -1743,7 +1744,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       for (const [key, v] of Object.entries(all)) if (Date.now() - v.at > 7 * 864e5) delete all[key];
       const { err: _e, ...keep } = out;
       const flaky = !out.trailerName && /讀不到|連線|回應 \d|逾時|失敗/.test(out.err || "");
-      all[ck] = { ...keep, at: Date.now() - (flaky ? 23 * 36e5 : 0), v: EXTRAS_V };
+      all[ck] = { ...keep, at: Date.now() - (flaky ? 23 * 36e5 : 0), v: EXTRAS_V, pv: POSTER_V };
       cacheSet("extras.json", JSON.stringify(all));
       return out;
     })()).then(async (r) => {
@@ -1924,6 +1925,23 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
   }
   var posterOnly = {};
+  var POSTER_V = 2;
+  function posterCached(nk, yy, newerThan) {
+    const all = readExtras();
+    const key = nk + (yy ? "|" + yy : "");
+    const ok = (r) => !!r && r.pv === POSTER_V && !(newerThan && newerThan > r.at);
+    const isThumb = (u) => /ytimg\.com/.test(u);
+    const p = all["p|" + key], l = all["l|" + key];
+    const age = (r) => Date.now() - r.at;
+    const good = [ok(p) && p.poster && !isThumb(p.poster) && age(p) < 7 * 864e5 ? p.poster : "", ok(l) && l.poster && !isThumb(l.poster) && age(l) < 30 * 864e5 ? l.poster : ""].find(Boolean) || "";
+    const thumb = [p, l].map((r) => ok(r) && r.poster && isThumb(r.poster) ? r.poster : "").find(Boolean) || "";
+    return { url: good ? normImageUrl(good) : "", thumb: thumb ? normImageUrl(thumb) : "", freshP: ok(p) && age(p) < 864e5, freshL: ok(l) && age(l) < 3 * 864e5 };
+  }
+  function posterRemember(kind, nk, yy, poster) {
+    const latest = readExtras();
+    latest[kind + "|" + nk + (yy ? "|" + yy : "")] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V, pv: POSTER_V };
+    cacheSet("extras.json", JSON.stringify(latest));
+  }
   var posterFinal = {};
   var posterYear = (release) => release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
   function posterFinalGet(title, release) {
@@ -1993,16 +2011,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const nk = normTitle(title);
       const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
       if (sure && /^\/[\w.-]+$/.test(sure)) return yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure;
-      const all = readExtras();
+      const yyL = (release || "").slice(0, 4);
       const me = await metaOf(title, release);
       if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
-      const hits = [all["t|" + nk], all["n|" + nk], all["p|" + nk]].filter((x) => x && x.poster);
-      const hit = hits.find((x) => !/ytimg\.com/.test(x.poster));
-      if (hit) return normImageUrl(hit.poster);
-      const thumb = hits.length ? normImageUrl(hits[0].poster) : "";
-      if (me && me.p) return normImageUrl(me.p);
-      const own = all["l|" + nk];
-      if (own && Date.now() - own.at < (own.poster ? 30 : own.v === 3 ? 3 : 0) * 864e5) return own.poster || thumb;
+      const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", me && me.xa || 0);
+      if (cached.url) return cached.url;
+      const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb;
+      if (cached.freshL || cached.freshP) return thumb;
       const rerun = /修復|重映|重製|再映|經典|紀念|週年|[48]K/i.test(title);
       const year = rerun ? 0 : Number((release || "").slice(0, 4)) || 0;
       const quick = await posterLane(async () => {
@@ -2020,10 +2035,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         }
         return "";
       });
-      const poster = quick || await moviePoster(title).catch(() => "");
-      const latest = readExtras();
-      latest["l|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: 3 };
-      cacheSet("extras.json", JSON.stringify(latest));
+      const poster = quick || await moviePoster(title, void 0, void 0, release).catch(() => "");
+      posterRemember("l", nk, /^\d{4}$/.test(yyL) ? yyL : "", poster);
       return poster || thumb;
     })().then((u) => {
       if (!u) delete posterLightMem[k];
@@ -2047,26 +2060,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const sv = (await yearPosters())[nk + "|" + yy];
         if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv;
       }
-      const all = readExtras();
-      const hit = all["t|" + nk] || all["n|" + nk];
       const isThumb = (u) => /ytimg\.com/.test(u);
       const me = await metaOf(title, release);
       if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
-      const stale = (at) => !!(me && me.xa && me.xa > at);
-      if (hit?.poster && !isThumb(hit.poster) && !stale(hit.at || 0)) return normImageUrl(hit.poster);
-      const lite = all["l|" + nk];
-      if (lite && lite.poster && !isThumb(lite.poster) && !stale(lite.at) && Date.now() - lite.at < 30 * 864e5) return normImageUrl(lite.poster);
-      const own = all["p|" + nk];
-      if (own && !stale(own.at) && Date.now() - own.at < (own.poster && !isThumb(own.poster) ? 7 : own.v === EXTRAS_V ? 1 : 0) * 864e5) return own.poster;
+      const cached = posterCached(nk, yy, me && me.xa || 0);
+      if (cached.url) return cached.url;
       if (me && me.p) return normImageUrl(me.p);
+      if (cached.freshP) return cached.thumb;
       const poster = await posterLane(async () => {
         const found = normImageUrl(await findPoster(title, slug, en, release).catch(() => ""));
         if (found) return found;
-        return normImageUrl((await movieExtras(title, slug).catch(() => null))?.poster || "");
+        return normImageUrl((await movieExtras(title, slug, release).catch(() => null))?.poster || "");
       });
-      const latest = readExtras();
-      latest["p|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V };
-      cacheSet("extras.json", JSON.stringify(latest));
+      posterRemember("p", nk, yy, poster);
       return poster;
     })().then((u) => posterDone[k] = posterFinalSet(title, release, u));
   }
@@ -3970,6 +3976,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return yr && yr.miss && yr.miss[yearRatingKey(title, release)] ? yy : 0;
   }
   function movieRatings(title, en, slug, release) {
+    if (!release) release = releaseOf(title) || void 0;
     const k = normTitle(title);
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
     const yk = yy ? k + "|" + yy : k;
@@ -4807,7 +4814,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-1623",
+    version: "2026.12.02-1755",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.02-1623
+// @movie-schedule-app 電影行程 v2026.12.02-1755
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -1572,7 +1572,8 @@ async function movieExtras(title, slug, release) {
   return (extrasCache[k] ||= (async () => {
     const ck = (hasToken ? "t|" : "n|") + normTitle(title);
     const read = readExtras;
-    const hit = read()[ck];
+    const hit0 = read()[ck];
+    const hit = hit0 && hit0.pv !== POSTER_V ? { ...hit0, poster: "" } : hit0;
     const stale = hit && hit.v !== EXTRAS_V && true;
     const ttl = stale ? 0 : hit?.poster && hit?.trailerName ? 7 * 864e5 : 864e5;
     const me = await metaOf(title, release);
@@ -1583,7 +1584,7 @@ async function movieExtras(title, slug, release) {
     for (const [key, v] of Object.entries(all)) if (Date.now() - v.at > 7 * 864e5) delete all[key];
     const { err: _e, ...keep } = out;
     const flaky = !out.trailerName && /讀不到|連線|回應 \d|逾時|失敗/.test(out.err || "");
-    all[ck] = { ...keep, at: Date.now() - (flaky ? 23 * 36e5 : 0), v: EXTRAS_V };
+    all[ck] = { ...keep, at: Date.now() - (flaky ? 23 * 36e5 : 0), v: EXTRAS_V, pv: POSTER_V };
     cacheSet("extras.json", JSON.stringify(all));
     return out;
   })()).then(async (r) => {
@@ -1764,6 +1765,23 @@ async function posterLane(job) {
   }
 }
 var posterOnly = {};
+var POSTER_V = 2;
+function posterCached(nk, yy, newerThan) {
+  const all = readExtras();
+  const key = nk + (yy ? "|" + yy : "");
+  const ok = (r) => !!r && r.pv === POSTER_V && !(newerThan && newerThan > r.at);
+  const isThumb = (u) => /ytimg\.com/.test(u);
+  const p = all["p|" + key], l = all["l|" + key];
+  const age = (r) => Date.now() - r.at;
+  const good = [ok(p) && p.poster && !isThumb(p.poster) && age(p) < 7 * 864e5 ? p.poster : "", ok(l) && l.poster && !isThumb(l.poster) && age(l) < 30 * 864e5 ? l.poster : ""].find(Boolean) || "";
+  const thumb = [p, l].map((r) => ok(r) && r.poster && isThumb(r.poster) ? r.poster : "").find(Boolean) || "";
+  return { url: good ? normImageUrl(good) : "", thumb: thumb ? normImageUrl(thumb) : "", freshP: ok(p) && age(p) < 864e5, freshL: ok(l) && age(l) < 3 * 864e5 };
+}
+function posterRemember(kind, nk, yy, poster) {
+  const latest = readExtras();
+  latest[kind + "|" + nk + (yy ? "|" + yy : "")] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V, pv: POSTER_V };
+  cacheSet("extras.json", JSON.stringify(latest));
+}
 var posterFinal = {};
 var posterYear = (release) => release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
 function posterFinalGet(title, release) {
@@ -1818,16 +1836,13 @@ function posterLight(title, release) {
     const nk = normTitle(title);
     const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
     if (sure && /^\/[\w.-]+$/.test(sure)) return yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure;
-    const all = readExtras();
+    const yyL = (release || "").slice(0, 4);
     const me = await metaOf(title, release);
     if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
-    const hits = [all["t|" + nk], all["n|" + nk], all["p|" + nk]].filter((x) => x && x.poster);
-    const hit = hits.find((x) => !/ytimg\.com/.test(x.poster));
-    if (hit) return normImageUrl(hit.poster);
-    const thumb = hits.length ? normImageUrl(hits[0].poster) : "";
-    if (me && me.p) return normImageUrl(me.p);
-    const own = all["l|" + nk];
-    if (own && Date.now() - own.at < (own.poster ? 30 : own.v === 3 ? 3 : 0) * 864e5) return own.poster || thumb;
+    const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", me && me.xa || 0);
+    if (cached.url) return cached.url;
+    const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb;
+    if (cached.freshL || cached.freshP) return thumb;
     const rerun = /修復|重映|重製|再映|經典|紀念|週年|[48]K/i.test(title);
     const year = rerun ? 0 : Number((release || "").slice(0, 4)) || 0;
     const quick = await posterLane(async () => {
@@ -1845,10 +1860,8 @@ function posterLight(title, release) {
       }
       return "";
     });
-    const poster = quick || await moviePoster(title).catch(() => "");
-    const latest = readExtras();
-    latest["l|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: 3 };
-    cacheSet("extras.json", JSON.stringify(latest));
+    const poster = quick || await moviePoster(title, void 0, void 0, release).catch(() => "");
+    posterRemember("l", nk, /^\d{4}$/.test(yyL) ? yyL : "", poster);
     return poster || thumb;
   })().then((u) => {
     if (!u) delete posterLightMem[k];
@@ -1872,26 +1885,19 @@ function moviePoster(title, slug, en, release) {
       const sv = (await yearPosters())[nk + "|" + yy];
       if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv;
     }
-    const all = readExtras();
-    const hit = all["t|" + nk] || all["n|" + nk];
     const isThumb = (u) => /ytimg\.com/.test(u);
     const me = await metaOf(title, release);
     if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
-    const stale = (at) => !!(me && me.xa && me.xa > at);
-    if (hit?.poster && !isThumb(hit.poster) && !stale(hit.at || 0)) return normImageUrl(hit.poster);
-    const lite = all["l|" + nk];
-    if (lite && lite.poster && !isThumb(lite.poster) && !stale(lite.at) && Date.now() - lite.at < 30 * 864e5) return normImageUrl(lite.poster);
-    const own = all["p|" + nk];
-    if (own && !stale(own.at) && Date.now() - own.at < (own.poster && !isThumb(own.poster) ? 7 : own.v === EXTRAS_V ? 1 : 0) * 864e5) return own.poster;
+    const cached = posterCached(nk, yy, me && me.xa || 0);
+    if (cached.url) return cached.url;
     if (me && me.p) return normImageUrl(me.p);
+    if (cached.freshP) return cached.thumb;
     const poster = await posterLane(async () => {
       const found = normImageUrl(await findPoster(title, slug, en, release).catch(() => ""));
       if (found) return found;
-      return normImageUrl((await movieExtras(title, slug).catch(() => null))?.poster || "");
+      return normImageUrl((await movieExtras(title, slug, release).catch(() => null))?.poster || "");
     });
-    const latest = readExtras();
-    latest["p|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V };
-    cacheSet("extras.json", JSON.stringify(latest));
+    posterRemember("p", nk, yy, poster);
     return poster;
   })().then((u) => posterDone[k] = posterFinalSet(title, release, u));
 }
@@ -3748,6 +3754,7 @@ async function strictYear(title, release) {
   return yr && yr.miss && yr.miss[yearRatingKey(title, release)] ? yy : 0;
 }
 function movieRatings(title, en, slug, release) {
+  if (!release) release = releaseOf(title) || void 0;
   const k = normTitle(title);
   const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
   const yk = yy ? k + "|" + yy : k;
@@ -5937,7 +5944,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.02-1623");
+    if (true) return checkLatest("2026.12.02-1755");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5945,7 +5952,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.02-1623") >= num(latest) };
+        return { latest, isLatest: num("2026.12.02-1755") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7370,7 +7377,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-1623");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-1755");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7790,7 +7797,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-1623"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-1755"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7839,11 +7846,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.02-1623"}`);
+          Pasteboard.copy(`版本 ${"2026.12.02-1755"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.02-1623"}`,
+      `版本 ${"2026.12.02-1755"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8502,7 +8509,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-1623"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-1755"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

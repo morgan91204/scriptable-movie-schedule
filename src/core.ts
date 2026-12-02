@@ -1080,7 +1080,9 @@ export async function movieExtras(title: string, slug?: string, release?: string
   return (extrasCache[k] ||= (async () => {
     const ck = (hasToken ? "t|" : "n|") + normTitle(title);
     const read = readExtras;
-    const hit = read()[ck] as (MovieExtras & { at: number; v?: number }) | undefined;
+    const hit0 = read()[ck] as (MovieExtras & { at: number; v?: number; pv?: number }) | undefined;
+    // 海報的找法改過（POSTER_V）之前記下的那張不算數（可能是猜錯的），預告照用
+    const hit = hit0 && hit0.pv !== POSTER_V ? { ...hit0, poster: "" } : hit0;
     // 有找到預告：記 7 天（沒海報 1 天）。沒找到預告：只記 1 小時就重查（可能只是當時連線失敗）；
     // 舊版（v 不是 2）記下的「沒預告」一律重查，因為舊版還不會取 YouTube 搜尋的第一支影片
     // 舊版記下的「沒海報」也重查（海報比對規則改了）
@@ -1104,7 +1106,7 @@ export async function movieExtras(title: string, slug?: string, release?: string
     const { err: _e, ...keep } = out;
     // 沒找到預告、而且看起來是連線出錯（不是真的沒有）：只記一小時就再試；其餘照上面的期限
     const flaky = !out.trailerName && /讀不到|連線|回應 \d|逾時|失敗/.test(out.err || "");
-    all[ck] = { ...keep, at: Date.now() - (flaky ? 23 * 3600e3 : 0), v: EXTRAS_V } as MovieExtras & { at: number };
+    all[ck] = { ...keep, at: Date.now() - (flaky ? 23 * 3600e3 : 0), v: EXTRAS_V, pv: POSTER_V } as MovieExtras & { at: number };
     cacheSet("extras.json", JSON.stringify(all));
     return out;
   })()).then(async (r) => {
@@ -1312,6 +1314,28 @@ async function posterLane<T>(job: () => Promise<T>): Promise<T> {
 
 /** 只查海報網址（約 0.3 秒），不等預告：電影頁先把海報畫出來。手機上記過的直接用（找到的 7 天、沒找到的 1 天） */
 const posterOnly: Record<string, Promise<string>> = {};
+// 手機上記著的海報（extras.json）：電影頁完整查到的記在 p|、清單快查到的記在 l|，鍵是「片名|上映年」（同名不同年的片分開記）。
+// POSTER_V：找法或比對規則改了就加一，舊版記下的一律不算數、重新找一次（以前猜錯的圖才不會一直留在手機上，最長本來會留 30 天）
+const POSTER_V = 2;
+type PosterRec = MovieExtras & { at: number; v?: number; pv?: number };
+/** 手機上記過的海報，清單和電影頁用同一個順序看：電影頁查到的（p|）→ 清單查到的（l|）。
+ *  url = 可以用的海報；thumb = 只有預告縮圖；fresh = 這一路（p 或 l）最近才查過、確定沒有（先不用再上網找） */
+function posterCached(nk: string, yy: string, newerThan: number): { url: string; thumb: string; freshP: boolean; freshL: boolean } {
+  const all = readExtras() as Record<string, PosterRec | undefined>;
+  const key = nk + (yy ? "|" + yy : "");
+  const ok = (r: PosterRec | undefined) => !!r && r.pv === POSTER_V && !(newerThan && newerThan > r.at); // 伺服器查得比手機新：手機記的不算數
+  const isThumb = (u: string) => /ytimg\.com/.test(u);
+  const p = all["p|" + key], l = all["l|" + key];
+  const age = (r: PosterRec) => Date.now() - r.at;
+  const good = [ok(p) && p!.poster && !isThumb(p!.poster) && age(p!) < 7 * 86400e3 ? p!.poster : "", ok(l) && l!.poster && !isThumb(l!.poster) && age(l!) < 30 * 86400e3 ? l!.poster : ""].find(Boolean) || "";
+  const thumb = [p, l].map((r) => (ok(r) && r!.poster && isThumb(r!.poster) ? r!.poster : "")).find(Boolean) || "";
+  return { url: good ? normImageUrl(good) : "", thumb: thumb ? normImageUrl(thumb) : "", freshP: ok(p) && age(p!) < 86400e3, freshL: ok(l) && age(l!) < 3 * 86400e3 };
+}
+function posterRemember(kind: "p" | "l", nk: string, yy: string, poster: string): void {
+  const latest = readExtras() as Record<string, unknown>;
+  latest[kind + "|" + nk + (yy ? "|" + yy : "")] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V, pv: POSTER_V };
+  cacheSet("extras.json", JSON.stringify(latest));
+}
 // 「這部片用哪一張海報」一旦決定（不管是清單的小海報還是電影頁的大海報先查到），這次執行裡各處都用同一張：
 // 片名 → 上映年 → 網址。清單和電影頁各有各的查法（清單要快、電影頁查得完整），不記下來的話兩邊可能各找到不同的圖
 const posterFinal: Record<string, Record<string, string>> = {};
@@ -1393,19 +1417,14 @@ export function posterLight(title: string, release?: string): Promise<string> {
     // 伺服器確認過的最優先：比手機自己上網猜的準，也不用再發請求
     const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
     if (sure && /^\/[\w.-]+$/.test(sure)) return (yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure);
-    const all = readExtras();
-    // 進過這部片的電影頁、那邊找到的海報（來源比較多：開眼、場次通…）：清單直接沿用，兩邊才會一致
-    // 順序跟電影頁（moviePoster）一樣：伺服器的片單資料 → 手機上記過的 → 才上網找
+    // 順序跟電影頁（moviePoster）一樣：伺服器的片單資料 → 手機上記過的（電影頁查到的、清單查到的）→ 才上網找
+    const yyL = (release || "").slice(0, 4);
     const me = await metaOf(title, release);
     if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
-    const hits = [all["t|" + nk], all["n|" + nk], all["p|" + nk]].filter((x) => x && x.poster);
-    const hit = hits.find((x) => !/ytimg\.com/.test(x.poster));
-    if (hit) return normImageUrl(hit.poster);
-    const thumb = hits.length ? normImageUrl(hits[0].poster) : ""; // 電影頁只找到預告縮圖：清單自己也找不到時就用它（跟電影頁顯示同一張）
-    if (me && me.p) return normImageUrl(me.p);
-    const own = all["l|" + nk] as (MovieExtras & { at: number; v?: number }) | undefined;
-    // 找到的記 30 天；沒找到的記 3 天，但舊規則（重映片也比年份）記下的「沒找到」一律重查
-    if (own && Date.now() - own.at < (own.poster ? 30 : own.v === 3 ? 3 : 0) * 86400e3) return own.poster || thumb;
+    const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", (me && me.xa) || 0);
+    if (cached.url) return cached.url;
+    const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb; // 只有預告縮圖：清單自己也找不到時就用它（跟電影頁顯示同一張）
+    if (cached.freshL || cached.freshP) return thumb; // 最近才查過、確定沒有：先不用再上網找
     // 年份用來擋同名的別部片；重映、修復版的上映日期是重映日，跟原片年份對不上，所以不比
     //（《夏日大作戰 全新4K修復版》2026 上映，原片是 2009）
     // 只認明確是舊片再上映的字樣；「數位2D版」這種只是放映規格，那一年的新片照樣要比年份
@@ -1429,10 +1448,8 @@ export function posterLight(title: string, release?: string): Promise<string> {
     });
     // 快查找不到（大約四分之一的舊片）：改用跟電影頁一樣的完整查法，清單不用點進去也會有海報。
     // 比較慢、請求也多，所以只在快查失敗時才做，而且同時最多 4 部（moviePoster 自己會排隊）；查過的記在手機上
-    const poster = quick || (await moviePoster(title).catch(() => ""));
-    const latest = readExtras();
-    latest["l|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: 3 } as MovieExtras & { at: number };
-    cacheSet("extras.json", JSON.stringify(latest));
+    const poster = quick || (await moviePoster(title, undefined, undefined, release).catch(() => ""));
+    posterRemember("l", nk, /^\d{4}$/.test(yyL) ? yyL : "", poster);
     return poster || thumb;
   })().then((u) => {
     // 沒找到的不記在這次執行裡：之後進電影頁找到了海報，回到清單再問一次就拿得到（查過的結果記在手機上，不會重複上網）
@@ -1457,32 +1474,24 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     const nk = normTitle(title);
     // 伺服器海報對照表有這部片（片名|年）確認過的海報：最準，不用再上網猜，也不會對到同名的別部片
     if (yy) { const sv = (await yearPosters())[nk + "|" + yy]; if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv; }
-    const all = readExtras();
-    const hit = all["t|" + nk] || all["n|" + nk];
     const isThumb = (u: string) => /ytimg\.com/.test(u); // 預告縮圖只是暫代：一天後再找一次真的海報
     // 伺服器有海報就用伺服器的；伺服器查的時間比手機記的新，手機記的就不算數
     //（伺服器修正過配錯的海報時，各版本下次讀資料就會換掉，不會一直顯示手機上記著的那張舊的）
     const me = await metaOf(title, release);
     if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
-    const stale = (at: number) => !!(me && me.xa && me.xa > at);
-    if (hit?.poster && !isThumb(hit.poster) && !stale((hit as { at?: number }).at || 0)) return normImageUrl(hit.poster);
-    // 清單那邊快查找到、記在手機上的（30 天內）：電影頁也用同一張，不要再另外找一張不一樣的
-    const lite = all["l|" + nk] as (MovieExtras & { at: number }) | undefined;
-    if (lite && lite.poster && !isThumb(lite.poster) && !stale(lite.at) && Date.now() - lite.at < 30 * 86400e3) return normImageUrl(lite.poster);
-    const own = all["p|" + nk] as (MovieExtras & { at: number; v?: number }) | undefined; // 只查過海報的紀錄
-    // 找到的記 7 天；沒找到的記 1 天，但舊版（比對規則改了）記下的「沒找到」一律重查
-    if (own && !stale(own.at) && Date.now() - own.at < (own.poster && !isThumb(own.poster) ? 7 : own.v === EXTRAS_V ? 1 : 0) * 86400e3) return own.poster;
+    // 手機上記過的：跟清單（posterLight）同一個順序看，兩邊才會是同一張
+    const cached = posterCached(nk, yy, (me && me.xa) || 0);
+    if (cached.url) return cached.url;
     if (me && me.p) return normImageUrl(me.p); // 伺服器只有預告縮圖：先用著
+    if (cached.freshP) return cached.thumb; // 最近才完整查過、確定沒有海報：先不用再找
     // 要上網找的同時最多 4 部：整份清單一起要海報時不會一次打出上百個請求
     const poster = await posterLane(async () => {
       const found = normImageUrl(await findPoster(title, slug, en, release).catch(() => ""));
       if (found) return found;
       // 哪個來源都沒有海報（演唱會轉播、特別場、還沒建檔的新片）：走完整查詢，會用 YouTube 預告的縮圖代替，預告網址也一併記下
-      return normImageUrl((await movieExtras(title, slug).catch(() => null))?.poster || "");
+      return normImageUrl((await movieExtras(title, slug, release).catch(() => null))?.poster || "");
     });
-    const latest = readExtras();
-    latest["p|" + nk] = { poster, trailer: "", trailerName: "", at: Date.now(), v: EXTRAS_V } as MovieExtras & { at: number };
-    cacheSet("extras.json", JSON.stringify(latest));
+    posterRemember("p", nk, yy, poster);
     return poster;
   })().then((u) => (posterDone[k] = posterFinalSet(title, release, u))));
 }
@@ -3687,6 +3696,7 @@ async function strictYear(title: string, release?: string): Promise<number> {
   return yr && yr.miss && yr.miss[yearRatingKey(title, release!)] ? yy : 0;
 }
 export function movieRatings(title: string, en?: string, slug?: string, release?: string): Promise<Ratings> {
+  if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的：用票房資料裡的上映日，跟其他地方（海報、電影頁）用同一個年份
   const k = normTitle(title);
   // 同名、不同年的其實是不同電影（例如《驀然回首》2024 的 Look Back 和 2026 的另一部）。
   // 帶上映年時，快取和年度評分總表都用「片名|年」當鍵，才不會兩部互相覆蓋或對到別部的分數
