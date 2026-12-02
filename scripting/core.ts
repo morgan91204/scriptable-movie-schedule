@@ -35,6 +35,7 @@ export interface Pick {
 
 export interface Settings {
   favorites: string[];
+  recentCinemas?: string[]; // 最近查看的影城（最多 6 間，新的在前；只存在這台裝置）
   calendar?: string;
   ads: number;
   tmdbToken?: string; // TMDB API Read Access Token：有填才會幫沒有片長的電影補片長
@@ -187,6 +188,40 @@ export const EXTRA: Cinema[] = [
   },
 ];
 
+/** 縣市分區（影城頁上面那一排跳轉用） */
+export const REGIONS: [string, string[]][] = [
+  ["北部", ["台北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣", "宜蘭縣"]],
+  ["中部", ["苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣"]],
+  ["南部", ["嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣"]],
+  ["東部", ["花蓮縣", "台東縣"]],
+  ["離島", ["澎湖縣", "金門縣", "連江縣"]],
+];
+/** 搜尋影城用的別名：品牌的英文名、所在的商圈和百貨（人工維護；影城名稱對得上規則的就加上這些字） */
+const CINEMA_ALIAS: [RegExp, string][] = [
+  [/威秀|MUVIE/i, "vieshow 威秀"], [/MUVIE/i, "muvie"], [/秀泰/, "showtime 秀泰"], [/國賓/, "ambassador 國賓"], [/新光影城/, "sk skcinema 新光三越"], [/in89/i, "in89 豪華"],
+  [/台北西門威秀|國賓大戲院|喜樂時代影城今日店|台北真善美|新光影城台北獅子林|樂聲/, "西門 西門町 電影街"],
+  [/台北信義威秀|台北松仁|大巨蛋秀泰|誠品電影院/, "信義 信義商圈 101"], [/大巨蛋/, "巨蛋 松菸"], [/京站/, "台北車站 北車 轉運站 qsquare"],
+  [/美麗華大直|美麗新大直/, "大直 摩天輪 內湖"], [/微風影城/, "微風廣場 breeze"], [/南港LaLaport/i, "lalaport 南港車站"], [/喜樂時代影城南港/, "citylink 南港車站"],
+  [/百老匯影城公館/, "公館 台大"], [/欣欣秀泰/, "林森北路 欣欣百貨"], [/長春國賓/, "長春路"], [/大遠百/, "遠百 遠東百貨"], [/板橋大遠百/, "板橋車站 megacity 新板"],
+  [/中和環球/, "global mall 環球購物中心"], [/林口MITSUI/i, "三井 outlet"], [/新店裕隆城/, "裕隆城 大坪林"], [/TIGER CITY/i, "老虎城 七期"], [/台中大遠百/, "top city 七期"],
+  [/台中站前秀泰/, "台中車站 火車站"], [/麗寶/, "麗寶樂園 outlet"], [/新光影城台中中港/, "中港 台灣大道"], [/南紡/, "南紡購物中心"], [/台南大遠百/, "公園路"],
+  [/夢時代/, "dream mall 統一夢時代"], [/草衙道/, "skm park 大魯閣"], [/義大/, "義大世界 義大遊樂世界"], [/駁二/, "pier2 駁二藝術特區"], [/大立/, "大立百貨"],
+  [/新竹巨城/, "big city 遠東巨城"], [/統領/, "統領百貨"], [/桃知道/, "桃園車站"], [/青埔/, "華泰 高鐵桃園 outlet"], [/台茂/, "台茂購物中心 南崁"],
+];
+const searchNorm = (t: string) => String(t || "").normalize("NFKC").toLowerCase().replace(/臺/g, "台").replace(/[\s_\-・·]/g, "");
+/** 用關鍵字找影城：影城名稱完全符合的排最前面，再來是名稱裡有、品牌或商圈別名、行政區和縣市 */
+export function searchCinemas(list: Cinema[], q: string): Cinema[] {
+  const k = searchNorm(q);
+  if (!k) return [];
+  const hits: { c: Cinema; rank: number; i: number }[] = [];
+  list.forEach((c, i) => {
+    const name = searchNorm(c.name);
+    const alias = searchNorm(`${c.aliases || ""} ${CINEMA_ALIAS.filter((r) => r[0].test(c.name)).map((r) => r[1]).join(" ")} ${c.id}`);
+    const rank = name === k ? 0 : name.indexOf(k) === 0 ? 1 : name.indexOf(k) > 0 ? 2 : alias.indexOf(k) >= 0 ? 3 : searchNorm(c.district).indexOf(k) >= 0 ? 4 : searchNorm(c.city).indexOf(k) >= 0 ? 5 : -1;
+    if (rank >= 0) hits.push({ c, rank, i });
+  });
+  return hits.sort((a, b) => a.rank - b.rank || a.i - b.i).map((h) => h.c);
+}
 export const CITY_ORDER = [
   "基隆市", "台北市", "新北市", "桃園市", "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣",
   "嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣", "澎湖縣", "金門縣", "連江縣",

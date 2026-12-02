@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0330
+// @movie-schedule-app 電影行程 v2026.12.03-0336
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -850,6 +850,67 @@ var EXTRA = [
     aliases: "內惟 內惟藝術中心 藝術中心 高美館 美術館 nwac"
   }
 ];
+var REGIONS = [
+  ["北部", ["台北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣", "宜蘭縣"]],
+  ["中部", ["苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣"]],
+  ["南部", ["嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣"]],
+  ["東部", ["花蓮縣", "台東縣"]],
+  ["離島", ["澎湖縣", "金門縣", "連江縣"]]
+];
+var CINEMA_ALIAS = [
+  [/威秀|MUVIE/i, "vieshow 威秀"],
+  [/MUVIE/i, "muvie"],
+  [/秀泰/, "showtime 秀泰"],
+  [/國賓/, "ambassador 國賓"],
+  [/新光影城/, "sk skcinema 新光三越"],
+  [/in89/i, "in89 豪華"],
+  [/台北西門威秀|國賓大戲院|喜樂時代影城今日店|台北真善美|新光影城台北獅子林|樂聲/, "西門 西門町 電影街"],
+  [/台北信義威秀|台北松仁|大巨蛋秀泰|誠品電影院/, "信義 信義商圈 101"],
+  [/大巨蛋/, "巨蛋 松菸"],
+  [/京站/, "台北車站 北車 轉運站 qsquare"],
+  [/美麗華大直|美麗新大直/, "大直 摩天輪 內湖"],
+  [/微風影城/, "微風廣場 breeze"],
+  [/南港LaLaport/i, "lalaport 南港車站"],
+  [/喜樂時代影城南港/, "citylink 南港車站"],
+  [/百老匯影城公館/, "公館 台大"],
+  [/欣欣秀泰/, "林森北路 欣欣百貨"],
+  [/長春國賓/, "長春路"],
+  [/大遠百/, "遠百 遠東百貨"],
+  [/板橋大遠百/, "板橋車站 megacity 新板"],
+  [/中和環球/, "global mall 環球購物中心"],
+  [/林口MITSUI/i, "三井 outlet"],
+  [/新店裕隆城/, "裕隆城 大坪林"],
+  [/TIGER CITY/i, "老虎城 七期"],
+  [/台中大遠百/, "top city 七期"],
+  [/台中站前秀泰/, "台中車站 火車站"],
+  [/麗寶/, "麗寶樂園 outlet"],
+  [/新光影城台中中港/, "中港 台灣大道"],
+  [/南紡/, "南紡購物中心"],
+  [/台南大遠百/, "公園路"],
+  [/夢時代/, "dream mall 統一夢時代"],
+  [/草衙道/, "skm park 大魯閣"],
+  [/義大/, "義大世界 義大遊樂世界"],
+  [/駁二/, "pier2 駁二藝術特區"],
+  [/大立/, "大立百貨"],
+  [/新竹巨城/, "big city 遠東巨城"],
+  [/統領/, "統領百貨"],
+  [/桃知道/, "桃園車站"],
+  [/青埔/, "華泰 高鐵桃園 outlet"],
+  [/台茂/, "台茂購物中心 南崁"]
+];
+var searchNorm = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/臺/g, "台").replace(/[\s_\-・·]/g, "");
+function searchCinemas(list, q) {
+  const k = searchNorm(q);
+  if (!k) return [];
+  const hits = [];
+  list.forEach((c, i) => {
+    const name = searchNorm(c.name);
+    const alias = searchNorm(`${c.aliases || ""} ${CINEMA_ALIAS.filter((r) => r[0].test(c.name)).map((r) => r[1]).join(" ")} ${c.id}`);
+    const rank = name === k ? 0 : name.indexOf(k) === 0 ? 1 : name.indexOf(k) > 0 ? 2 : alias.indexOf(k) >= 0 ? 3 : searchNorm(c.district).indexOf(k) >= 0 ? 4 : searchNorm(c.city).indexOf(k) >= 0 ? 5 : -1;
+    if (rank >= 0) hits.push({ c, rank, i });
+  });
+  return hits.sort((a, b) => a.rank - b.rank || a.i - b.i).map((h2) => h2.c);
+}
 var CITY_ORDER = [
   "基隆市",
   "台北市",
@@ -5069,6 +5130,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cn-head i{font-style:normal;color:var(--fg2);font-size:17px}
 .cn-head:active{opacity:.6}
 .cn-v{margin-top:8px}
+.cn.ended .cn-head b{color:var(--fg2);font-weight:500}
+.dgap{flex:none;align-self:center;padding:0 2px;color:var(--fg2);font-size:15px;letter-spacing:1px}
+.tsel-row.rg{padding:12px 14px 8px}
+.tv-head{display:flex;align-items:baseline;gap:10px;margin:18px 12px -6px}
+.tv-head b{flex:1;min-width:0;font-size:15.5px;font-weight:700}
+.tv-head button{flex:none;padding:4px 0;font-size:14.5px;font-weight:600;color:var(--accent);white-space:nowrap}
 .cn-label{display:block;font-size:12.5px;color:var(--fg2);margin-bottom:5px}
 .cn-times{display:flex;flex-wrap:wrap;gap:6px}
 .tm{min-width:58px;padding:7px 9px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
@@ -5900,6 +5967,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "影城頁改版：點進影城直接看到今天的場次，日期在上面一排切換，每部片直接列出開演時間；搜尋影城可以打品牌（威秀、in89）或地區（西門、信義、大直）；最上面有常用影城和北中南東分區" },
       { kind: "better", text: "讀取畫面換成場記板；換日期、換篩選、換分頁時頁面留著，只有會變的那一塊顯示骨架，不再整片變黑" },
       { kind: "better", text: "社群頁重新編排：動態每一則固定成「誰・多久前／片名＋分數／哪天怎麼看的」；通知把短評內容拆到第二行；上面的分頁變成一條可滑動的分段控制" },
       { kind: "better", text: "國賓、秀泰的場次不再重複列出：影城官網有的場次以官網為準（中文版、英文版分開，貴賓廳另外列），場次通只補官網沒有的時間" },
@@ -6102,6 +6170,9 @@ var App = class {
     // ── 依縣市找影院 ──
     // 搜尋欄直接放在這一頁最上面：有打字就即時顯示符合的影城（不另開一頁），清空就回到縣市清單
     this.query = "";
+    this.region = "";
+    // ── 影城頁：日期和場次在同一頁（預設今天）──
+    this.cinemaDay = {};
     /** 讀好後要在原位補畫的資料（海報、評分、預告），每一項各自觸發一次補畫 */
     this.late = [];
     /** 正在補畫：只用已經讀好的資料，不再等 */
@@ -6290,7 +6361,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0330");
+    if (true) return checkLatest("2026.12.03-0336");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6298,7 +6369,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0330") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0336") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7723,7 +7794,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0330");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0336");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8143,7 +8214,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0330"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0336"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8192,24 +8263,39 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0330"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0336"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0330"}`,
+      `版本 ${"2026.12.03-0336"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
+  // 縣市清單只看哪一區（空的 = 全部）
   async citiesView() {
     if (!this.cinemas.length) this.cinemas = await loadCinemas();
     const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort(
       (a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99)
     );
-    const k = this.query.trim().toLowerCase().replace(/臺/g, "台");
-    const hits = k ? this.cinemas.filter((c) => `${c.name} ${c.city} ${c.district} ${c.id} ${c.aliases || ""}`.toLowerCase().replace(/臺/g, "台").includes(k)) : [];
-    return /* @__PURE__ */ h(Page, { title: "依縣市找影院", subtitle: k ? `符合「${this.query.trim()}」的 ${hits.length} 間` : `全台 ${this.cinemas.length} 間`, onBack: () => this.back() }, /* @__PURE__ */ h(Search, { value: this.query, placeholder: "搜尋影城，例如：松仁、西門、in89、台南", onInput: (t) => {
+    const q = this.query.trim();
+    const hits = searchCinemas(this.cinemas, q);
+    const qc = q.replace(/臺/g, "台");
+    const city = q ? cities.find((x) => x === qc || x.replace(/[市縣]$/, "") === qc) : void 0;
+    const byId = (id) => this.cinemas.find((c) => c.id === id);
+    const usual = [...this.settings.favorites, ...(this.settings.recentCinemas || []).filter((id) => this.settings.favorites.indexOf(id) < 0)].map(byId).filter((c) => !!c).slice(0, 3);
+    const regions = REGIONS.filter((r) => cities.some((x) => r[1].indexOf(x) >= 0));
+    const inRegion = this.region ? (REGIONS.find((r) => r[0] === this.region) || ["", []])[1] : null;
+    const shown = inRegion ? cities.filter((x) => inRegion.indexOf(x) >= 0) : cities;
+    return /* @__PURE__ */ h(Page, { title: "找影城", subtitle: q ? `符合「${q}」的 ${hits.length} 間` : `全台 ${this.cinemas.length} 間`, onBack: () => this.back() }, /* @__PURE__ */ h(Search, { mag: true, value: this.query, placeholder: "搜尋影城、品牌或地區", onInput: (t) => {
       this.query = t;
-    } }), k ? /* @__PURE__ */ h(Section, { title: `結果 ${hits.length} 間` }, hits.length ? null : /* @__PURE__ */ h(Note, { text: "找不到相符的影城，換個關鍵字試試。" }), hits.map((c) => this.cinemaItem(c))) : /* @__PURE__ */ h(Section, { title: "縣市", hint: "影城清單來自場次通與開眼電影網，會自動更新。" }, cities.map((city) => /* @__PURE__ */ h(Item, { title: city, badge: `${this.cinemas.filter((c) => c.city === city).length} 間`, onTap: () => this.go(() => this.cityView(city)) }))));
+    } }), q ? /* @__PURE__ */ h(Section, { title: `結果 ${hits.length} 間` }, city ? /* @__PURE__ */ h(Item, { icon: "📍", title: `瀏覽${city}`, subtitle: `${this.cinemas.filter((c) => c.city === city).length} 間影城`, accent: true, onTap: () => this.go(() => this.cityView(city)) }) : null, hits.length ? null : /* @__PURE__ */ h(Note, { text: "找不到相符的影城。可以試試影城名稱（松仁）、品牌（威秀、in89）或地區（西門、板橋）。" }), hits.map((c) => this.cinemaItem(c))) : /* @__PURE__ */ h(Fragment, null, usual.length ? /* @__PURE__ */ h(Section, { title: this.settings.favorites.length ? "常用影城" : "最近查看" }, usual.map((c) => this.cinemaItem(c))) : null, /* @__PURE__ */ h(Section, { title: "縣市", hint: "影城清單來自場次通與開眼電影網，會自動更新。" }, /* @__PURE__ */ h("div", { class: "tsel-row rg" }, /* @__PURE__ */ h("button", { class: "tsel-pill" + (this.region ? "" : " on"), onTap: () => {
+      this.region = "";
+    } }, "全部"), regions.map((r) => /* @__PURE__ */ h("button", { class: "tsel-pill" + (this.region === r[0] ? " on" : ""), onTap: () => {
+      this.region = this.region === r[0] ? "" : r[0];
+    } }, r[0]))), shown.map((x) => {
+      const list = this.cinemas.filter((c) => c.city === x);
+      return list.length === 1 ? /* @__PURE__ */ h(Item, { title: `${x} · ${list[0].name}`, onTap: () => this.go(() => this.cinemaView(list[0]), `讀取 ${list[0].name} 的場次…`) }) : /* @__PURE__ */ h(Item, { title: x, badge: `${list.length} 間`, onTap: () => this.go(() => this.cityView(x)) });
+    }))));
   }
   cinemaItem(c) {
     return /* @__PURE__ */ h(
@@ -8257,34 +8343,46 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     saveSettings(this.settings);
     this.pushSync();
   }
-  // ── 影城：選日期 ──
+  // 每間影城現在看哪一天
   async cinemaView(c) {
     const { dates, address, notice, site } = await datesOf(c);
     const fav = this.settings.favorites.indexOf(c.id) >= 0;
-    return /* @__PURE__ */ h(Page, { title: c.name, subtitle: `${c.city} ${c.district}`, onBack: () => this.back() }, address ? /* @__PURE__ */ h(Section, null, this.addressItem(c.name, address)) : null, /* @__PURE__ */ h(Section, { title: "選擇日期" }, dates.length ? null : /* @__PURE__ */ h(Empty, { icon: "🗓", text: "目前沒有公布的場次" }), dates.map((d) => /* @__PURE__ */ h(Item, { title: dateLabel(d), onTap: () => this.go(() => this.moviesView(c, d), `讀取 ${dateLabel(d)} 的片單…`) }))), notice ? /* @__PURE__ */ h(Note, { kind: "warn", text: notice }) : null, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: fav ? "★" : "☆", title: fav ? "取消收藏影城" : "收藏這間影城", chevron: false, onTap: () => this.toggleFav(c) }), site ? /* @__PURE__ */ h(Item, { icon: "🏠", title: "影城官網（訂票）", subtitle: site.replace(/^https?:\/\//, "").replace(/\/.*$/, ""), chevron: false, accent: true, onTap: () => Safari.open(site) }) : null, site !== c.url ? /* @__PURE__ */ h(Item, { icon: "🌐", title: c.source === "at" ? "以瀏覽器開啟開眼時刻表" : "以瀏覽器開啟場次通時刻表", chevron: false, accent: true, onTap: () => Safari.open(c.url) }) : null));
-  }
-  // ── 電影列表 ──
-  async moviesView(c, date) {
-    const r = await moviesOf(c, date);
-    prefetchPosters(r.movies);
-    const isToday = date === todayTPE();
+    const rec = this.settings.recentCinemas || [];
+    if (rec[0] !== c.id) {
+      this.settings.recentCinemas = [c.id, ...rec.filter((id) => id !== c.id)].slice(0, 6);
+      saveSettings(this.settings);
+    }
+    const today = todayTPE();
+    const date = dates.indexOf(this.cinemaDay[c.id]) >= 0 ? this.cinemaDay[c.id] : dates.indexOf(today) >= 0 ? today : dates[0] || "";
+    let failed = "";
+    const r = date ? await moviesOf(c, date).catch((e) => {
+      failed = String(e?.message || e);
+      return null;
+    }) : null;
+    if (r) prefetchPosters(r.movies);
+    const isToday = date === today;
     const now = nowHM();
-    return /* @__PURE__ */ h(Page, { title: dateLabel(date), subtitle: `${c.name}｜${r.movies.length} 部電影`, onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, r.movies.length ? null : /* @__PURE__ */ h(Empty, { icon: "🎞", text: "這天沒有可讀取的場次" }), r.movies.map((m) => {
+    const upcoming = (t) => !isToday || t > now || lateIsTonight(c.source, t);
+    return /* @__PURE__ */ h(Page, { title: c.name, subtitle: `${c.city} ${c.district}`, onBack: () => this.back() }, address ? /* @__PURE__ */ h(Section, null, this.addressItem(c.name, address)) : null, dates.length ? /* @__PURE__ */ h("div", { class: "tsel" }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Chips, { scroll: true }, dates.map((d, i) => /* @__PURE__ */ h(Fragment, null, i > 0 && addDays(dates[i - 1], 1) !== d ? /* @__PURE__ */ h("span", { class: "dgap", "aria-label": "中間幾天還沒有場次" }, "⋯") : null, /* @__PURE__ */ h(Chip, { label: dateLabel(d).replace(/（.）.*$/, ""), sub: d === today ? "今天" : d === addDays(today, 1) ? "明天" : `週${dateLabel(d).match(/（(.)）/)?.[1] || ""}`, muted: d !== date, onTap: () => {
+      this.cinemaDay[c.id] = d;
+    } })))))) : null, notice ? /* @__PURE__ */ h(Note, { kind: "warn", text: notice }) : null, /* @__PURE__ */ h("div", { "data-busy": "1" }, !dates.length ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Empty, { icon: "🗓", text: "目前沒有公布的場次" })) : failed ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { kind: "warn", text: failed })) : !r || !r.movies.length ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Empty, { icon: "🎞", text: "這天沒有可讀取的場次" })) : /* @__PURE__ */ h(Section, { title: `${dateLabel(date)}・${r.movies.length} 部電影`, hint: "點時間直接選那一場；點片名看海報、評分和劇情。" }, r.movies.map((m) => {
       const all = [].concat(...m.versions.map((v) => v.times));
-      const left = isToday ? all.filter((t) => t > now || lateIsTonight(c.source, t)).length : all.length;
+      const left = all.filter(upcoming).length;
       const ended = isToday && left === 0;
-      const sub = [m.runtime ? `${m.runtime} 分` : "片長未提供", m.rating, m.versions.map((v) => `${v.label} ${v.times.length} 場`).join("、")].filter(Boolean).join("｜");
-      return /* @__PURE__ */ h(
-        Item,
-        {
-          title: m.title,
-          subtitle: sub,
-          badge: ended ? "已結束" : isToday ? `剩 ${left} 場` : void 0,
-          muted: ended,
-          onTap: () => this.go(() => this.timesView(c, date, m, r))
-        }
-      );
-    })));
+      return /* @__PURE__ */ h("div", { class: "cn" + (ended ? " ended" : "") }, /* @__PURE__ */ h("button", { class: "cn-head", onTap: () => this.go(() => this.timesView(c, date, m, r)) }, /* @__PURE__ */ h("b", null, esc(m.title)), /* @__PURE__ */ h("span", null, esc(ended ? "今日場次已結束" : [m.runtime ? `${m.runtime} 分` : "", isToday ? `今日還有 ${left} 場` : `${all.length} 場`].filter(Boolean).join("｜"))), /* @__PURE__ */ h("i", { "aria-hidden": "true" }, "›")), ended ? null : m.versions.map((v) => {
+        const times = [...v.times].sort(byShowtime).filter(upcoming);
+        return times.length ? /* @__PURE__ */ h("div", { class: "cn-v" }, /* @__PURE__ */ h("span", { class: "cn-label" }, esc(v.label)), /* @__PURE__ */ h("div", { class: "cn-times" }, times.map((t) => /* @__PURE__ */ h("button", { class: "tm" + (isLate(t) ? " late" : ""), onTap: () => {
+          this.runtime = m.runtime;
+          this.seat = hallOf(v.label);
+          this.go(() => this.confirmView({ cinema: c, address: r.address || c.address || "", booking: r.booking, sourceUrl: r.sourceUrl, date, movie: m, version: v, time: t }));
+        } }, t)))) : null;
+      }));
+    }))), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: fav ? "★" : "☆", title: fav ? "取消收藏影城" : "收藏這間影城", chevron: false, onTap: () => this.toggleFav(c) }), site ? /* @__PURE__ */ h(Item, { icon: "🏠", title: "影城官網（訂票）", subtitle: site.replace(/^https?:\/\//, "").replace(/\/.*$/, ""), chevron: false, accent: true, onTap: () => Safari.open(site) }) : null, site !== c.url ? /* @__PURE__ */ h(Item, { icon: "🌐", title: c.source === "at" ? "以瀏覽器開啟開眼時刻表" : "以瀏覽器開啟場次通時刻表", chevron: false, accent: true, onTap: () => Safari.open(c.url) }) : null));
+  }
+  /** 直接開某間影城的某一天（分享連結用）：現在日期和場次在同一頁，等於開影城頁並選好那一天 */
+  moviesView(c, date) {
+    this.cinemaDay[c.id] = date;
+    return this.cinemaView(c);
   }
   /** 地址列：點一下導航、長按複製 */
   addressItem(name, address, title) {
@@ -8757,7 +8855,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       x.genres.length ? x.genres.join("・") : "",
       [m.runtime ? `${m.runtime} 分鐘` + (m.runtimeFrom ? `（${m.runtimeFrom}）` : "") : "片長未提供，下一步可手動輸入", m.rating || (tw ? tw.rating : "") || ""].filter(Boolean).join("｜"),
       tw ? releaseLabel(m.release || tw.release || releaseOf(m.title)) : m.release ? releaseLabel(m.release) : ""
-    ]), tw ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🎬", title: "這部片在所有影城的場次", subtitle: `現在看的是：${c.name}｜${dateLabel(date)}`, onTap: () => this.go(() => this.movieView(tw, date), `讀取《${tw.title}》的放映影城…`) })) : null, m.versions.map((v) => /* @__PURE__ */ h(Section, { title: v.label }, /* @__PURE__ */ h(Chips, null, [...v.times].sort(byShowtime).map((t) => {
+    ]), /* @__PURE__ */ h("div", { class: "tv-head" }, /* @__PURE__ */ h("b", null, esc(`${c.name}・${dateLabel(date)}`)), tw ? /* @__PURE__ */ h("button", { onTap: () => this.go(() => this.movieView(tw, date), `讀取《${tw.title}》的放映影城…`) }, "看其他影城 ›") : null), m.versions.map((v) => /* @__PURE__ */ h(Section, { title: v.label }, /* @__PURE__ */ h(Chips, null, [...v.times].sort(byShowtime).map((t) => {
       const past = isToday && t <= now && !lateIsTonight(c.source, t);
       const end = m.runtime ? fmt(new Date(tpeDate(date, t).getTime() + (m.runtime + this.settings.ads) * 6e4)).slice(-5) : "";
       return /* @__PURE__ */ h(
@@ -8879,7 +8977,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0330"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0336"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -9830,8 +9928,8 @@ ${url}`]);
     }
     if (!c) return false;
     const cinema = c;
+    if (m && m[2]) this.cinemaDay[cinema.id] = m[2];
     this.go(() => this.cinemaView(cinema), `讀取 ${cinema.name} 的場次…`);
-    if (m && m[2]) this.go(() => this.moviesView(cinema, m[2]));
     return true;
   }
 };

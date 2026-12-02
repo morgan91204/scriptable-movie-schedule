@@ -232,6 +232,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cn-head i{font-style:normal;color:var(--fg2);font-size:17px}
 .cn-head:active{opacity:.6}
 .cn-v{margin-top:8px}
+.cn.ended .cn-head b{color:var(--fg2);font-weight:500}
+.dgap{flex:none;align-self:center;padding:0 2px;color:var(--fg2);font-size:15px;letter-spacing:1px}
+.tsel-row.rg{padding:12px 14px 8px}
+.tv-head{display:flex;align-items:baseline;gap:10px;margin:18px 12px -6px}
+.tv-head b{flex:1;min-width:0;font-size:15.5px;font-weight:700}
+.tv-head button{flex:none;padding:4px 0;font-size:14.5px;font-weight:600;color:var(--accent);white-space:nowrap}
 .cn-label{display:block;font-size:12.5px;color:var(--fg2);margin-bottom:5px}
 .cn-times{display:flex;flex-wrap:wrap;gap:6px}
 .tm{min-width:58px;padding:7px 9px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}

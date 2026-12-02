@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -2629,29 +2629,49 @@ class App {
   // ── 依縣市找影院 ──
   // 搜尋欄直接放在這一頁最上面：有打字就即時顯示符合的影城（不另開一頁），清空就回到縣市清單
   query = "";
+  region = ""; // 縣市清單只看哪一區（空的 = 全部）
   async citiesView(): Promise<string> {
     if (!this.cinemas.length) this.cinemas = await loadCinemas(); // 重新整理後直接回到這個頁籤時，影城清單還沒讀過
     const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort(
       (a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99)
     );
-    const k = this.query.trim().toLowerCase().replace(/臺/g, "台");
-    const hits = k
-      ? this.cinemas.filter((c) => `${c.name} ${c.city} ${c.district} ${c.id} ${c.aliases || ""}`.toLowerCase().replace(/臺/g, "台").includes(k))
-      : [];
+    const q = this.query.trim();
+    const hits = searchCinemas(this.cinemas, q);
+    // 打的是縣市（「台南」「臺南市」）：多給一個「瀏覽台南市」的入口
+    const qc = q.replace(/臺/g, "台");
+    const city = q ? cities.find((x) => x === qc || x.replace(/[市縣]$/, "") === qc) : undefined;
+    // 常用：收藏的影城優先，不夠三間再補最近查看的
+    const byId = (id: string) => this.cinemas.find((c) => c.id === id);
+    const usual = [...this.settings.favorites, ...(this.settings.recentCinemas || []).filter((id) => this.settings.favorites.indexOf(id) < 0)].map(byId).filter((c): c is Cinema => !!c).slice(0, 3);
+    const regions = REGIONS.filter((r) => cities.some((x) => r[1].indexOf(x) >= 0));
+    const inRegion = this.region ? (REGIONS.find((r) => r[0] === this.region) || ["", [] as string[]])[1] : null;
+    const shown = inRegion ? cities.filter((x) => inRegion.indexOf(x) >= 0) : cities;
     return (
-      <Page title="依縣市找影院" subtitle={k ? `符合「${this.query.trim()}」的 ${hits.length} 間` : `全台 ${this.cinemas.length} 間`} onBack={() => this.back()}>
-        <Search value={this.query} placeholder="搜尋影城，例如：松仁、西門、in89、台南" onInput={(t) => { this.query = t; }} />
-        {k ? (
+      <Page title="找影城" subtitle={q ? `符合「${q}」的 ${hits.length} 間` : `全台 ${this.cinemas.length} 間`} onBack={() => this.back()}>
+        <Search mag value={this.query} placeholder="搜尋影城、品牌或地區" onInput={(t) => { this.query = t; }} />
+        {q ? (
           <Section title={`結果 ${hits.length} 間`}>
-            {hits.length ? null : <Note text="找不到相符的影城，換個關鍵字試試。" />}
+            {city ? <Item icon="📍" title={`瀏覽${city}`} subtitle={`${this.cinemas.filter((c) => c.city === city).length} 間影城`} accent onTap={() => this.go(() => this.cityView(city))} /> : null}
+            {hits.length ? null : <Note text="找不到相符的影城。可以試試影城名稱（松仁）、品牌（威秀、in89）或地區（西門、板橋）。" />}
             {hits.map((c) => this.cinemaItem(c))}
           </Section>
         ) : (
-          <Section title="縣市" hint="影城清單來自場次通與開眼電影網，會自動更新。">
-            {cities.map((city) => (
-              <Item title={city} badge={`${this.cinemas.filter((c) => c.city === city).length} 間`} onTap={() => this.go(() => this.cityView(city))} />
-            ))}
-          </Section>
+          <>
+            {usual.length ? <Section title={this.settings.favorites.length ? "常用影城" : "最近查看"}>{usual.map((c) => this.cinemaItem(c))}</Section> : null}
+            <Section title="縣市" hint="影城清單來自場次通與開眼電影網，會自動更新。">
+              <div class="tsel-row rg">
+                <button class={"tsel-pill" + (this.region ? "" : " on")} onTap={() => { this.region = ""; }}>全部</button>
+                {regions.map((r) => <button class={"tsel-pill" + (this.region === r[0] ? " on" : "")} onTap={() => { this.region = this.region === r[0] ? "" : r[0]; }}>{r[0]}</button>)}
+              </div>
+              {shown.map((x) => {
+                const list = this.cinemas.filter((c) => c.city === x);
+                // 只有一間影城的縣市：直接進那間的場次，不用多點一層
+                return list.length === 1
+                  ? <Item title={`${x} · ${list[0].name}`} onTap={() => this.go(() => this.cinemaView(list[0]), `讀取 ${list[0].name} 的場次…`)} />
+                  : <Item title={x} badge={`${list.length} 間`} onTap={() => this.go(() => this.cityView(x))} />;
+              })}
+            </Section>
+          </>
         )}
       </Page>
     );
@@ -2716,20 +2736,79 @@ class App {
     this.pushSync(); // 「快下檔」的範圍選收藏影城時，名單要跟著更新
   }
 
-  // ── 影城：選日期 ──
+  // ── 影城頁：日期和場次在同一頁（預設今天）──
+  cinemaDay: Record<string, string> = {}; // 每間影城現在看哪一天
   async cinemaView(c: Cinema): Promise<string> {
     const { dates, address, notice, site } = await datesOf(c);
     const fav = this.settings.favorites.indexOf(c.id) >= 0;
+    // 記到「最近查看」（已經在最前面就不用再存）
+    const rec = this.settings.recentCinemas || [];
+    if (rec[0] !== c.id) { this.settings.recentCinemas = [c.id, ...rec.filter((id) => id !== c.id)].slice(0, 6); saveSettings(this.settings); }
+    const today = todayTPE();
+    const date = dates.indexOf(this.cinemaDay[c.id]) >= 0 ? this.cinemaDay[c.id] : dates.indexOf(today) >= 0 ? today : dates[0] || "";
+    let failed = "";
+    const r = date ? await moviesOf(c, date).catch((e) => { failed = String((e as Error)?.message || e); return null; }) : null;
+    if (r) prefetchPosters(r.movies); // 背景先抓海報，進電影頁就不用等
+    const isToday = date === today;
+    const now = nowHM();
+    const upcoming = (t: string) => !isToday || t > now || lateIsTonight(c.source, t);
     return (
       <Page title={c.name} subtitle={`${c.city} ${c.district}`} onBack={() => this.back()}>
         {address ? <Section>{this.addressItem(c.name, address)}</Section> : null}
-        <Section title="選擇日期">
-          {dates.length ? null : <Empty icon="🗓" text="目前沒有公布的場次" />}
-          {dates.map((d) => (
-            <Item title={dateLabel(d)} onTap={() => this.go(() => this.moviesView(c, d), `讀取 ${dateLabel(d)} 的片單…`)} />
-          ))}
-        </Section>
+        {dates.length ? (
+          <div class="tsel">
+            <Section>
+              <Chips scroll>
+                {dates.map((d, i) => (
+                  <>
+                    {/* 中間有幾天查不到場次（12/10 之後直接是 12/15）：用一個小記號隔開，看得出不是連續的 */}
+                    {i > 0 && addDays(dates[i - 1], 1) !== d ? <span class="dgap" aria-label="中間幾天還沒有場次">⋯</span> : null}
+                    <Chip label={dateLabel(d).replace(/（.）.*$/, "")} sub={d === today ? "今天" : d === addDays(today, 1) ? "明天" : `週${dateLabel(d).match(/（(.)）/)?.[1] || ""}`} muted={d !== date} onTap={() => { this.cinemaDay[c.id] = d; }} />
+                  </>
+                ))}
+              </Chips>
+            </Section>
+          </div>
+        ) : null}
         {notice ? <Note kind="warn" text={notice} /> : null}
+        <div data-busy="1">
+          {!dates.length ? <Section><Empty icon="🗓" text="目前沒有公布的場次" /></Section> : failed ? <Section><Note kind="warn" text={failed} /></Section> : !r || !r.movies.length ? <Section><Empty icon="🎞" text="這天沒有可讀取的場次" /></Section> : (
+            <Section title={`${dateLabel(date)}・${r.movies.length} 部電影`} hint="點時間直接選那一場；點片名看海報、評分和劇情。">
+              {r.movies.map((m) => {
+                const all = ([] as string[]).concat(...m.versions.map((v) => v.times));
+                const left = all.filter(upcoming).length;
+                const ended = isToday && left === 0;
+                return (
+                  <div class={"cn" + (ended ? " ended" : "")}>
+                    <button class="cn-head" onTap={() => this.go(() => this.timesView(c, date, m, r))}>
+                      <b>{esc(m.title)}</b>
+                      <span>{esc(ended ? "今日場次已結束" : [m.runtime ? `${m.runtime} 分` : "", isToday ? `今日還有 ${left} 場` : `${all.length} 場`].filter(Boolean).join("｜"))}</span>
+                      <i aria-hidden="true">›</i>
+                    </button>
+                    {/* 今天：只列還沒開演的場次；全部演完的片不列時間 */}
+                    {ended ? null : m.versions.map((v) => {
+                      const times = [...v.times].sort(byShowtime).filter(upcoming);
+                      return times.length ? (
+                        <div class="cn-v">
+                          <span class="cn-label">{esc(v.label)}</span>
+                          <div class="cn-times">
+                            {times.map((t) => (
+                              <button class={"tm" + (isLate(t) ? " late" : "")} onTap={() => {
+                                this.runtime = m.runtime;
+                                this.seat = hallOf(v.label); // 來源有標影廳就先帶入，可再修改
+                                this.go(() => this.confirmView({ cinema: c, address: r.address || c.address || "", booking: r.booking, sourceUrl: r.sourceUrl, date, movie: m, version: v, time: t }));
+                              }}>{t}</button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                );
+              })}
+            </Section>
+          )}
+        </div>
         <Section>
           <Item icon={fav ? "★" : "☆"} title={fav ? "取消收藏影城" : "收藏這間影城"} chevron={false} onTap={() => this.toggleFav(c)} />
           {site ? <Item icon="🏠" title="影城官網（訂票）" subtitle={site.replace(/^https?:\/\//, "").replace(/\/.*$/, "")} chevron={false} accent onTap={() => Safari.open(site)} /> : null}
@@ -2738,37 +2817,10 @@ class App {
       </Page>
     );
   }
-
-  // ── 電影列表 ──
-  async moviesView(c: Cinema, date: string): Promise<string> {
-    const r = await moviesOf(c, date);
-    prefetchPosters(r.movies); // 背景先抓海報，進電影頁就不用等
-    const isToday = date === todayTPE();
-    const now = nowHM();
-    return (
-      <Page title={dateLabel(date)} subtitle={`${c.name}｜${r.movies.length} 部電影`} onBack={() => this.back()}>
-        <Section>
-          {r.movies.length ? null : <Empty icon="🎞" text="這天沒有可讀取的場次" />}
-          {r.movies.map((m) => {
-            const all = ([] as string[]).concat(...m.versions.map((v) => v.times));
-            const left = isToday ? all.filter((t) => t > now || lateIsTonight(c.source, t)).length : all.length;
-            const ended = isToday && left === 0;
-            const sub = [m.runtime ? `${m.runtime} 分` : "片長未提供", m.rating, m.versions.map((v) => `${v.label} ${v.times.length} 場`).join("、")]
-              .filter(Boolean)
-              .join("｜");
-            return (
-              <Item
-                title={m.title}
-                subtitle={sub}
-                badge={ended ? "已結束" : isToday ? `剩 ${left} 場` : undefined}
-                muted={ended}
-                onTap={() => this.go(() => this.timesView(c, date, m, r))}
-              />
-            );
-          })}
-        </Section>
-      </Page>
-    );
+  /** 直接開某間影城的某一天（分享連結用）：現在日期和場次在同一頁，等於開影城頁並選好那一天 */
+  moviesView(c: Cinema, date: string): Promise<string> {
+    this.cinemaDay[c.id] = date;
+    return this.cinemaView(c);
   }
 
   /** 地址列：點一下導航、長按複製 */
@@ -3359,8 +3411,11 @@ class App {
           [m.runtime ? `${m.runtime} 分鐘` + (m.runtimeFrom ? `（${m.runtimeFrom}）` : "") : "片長未提供，下一步可手動輸入", m.rating || (tw ? tw.rating : "") || ""].filter(Boolean).join("｜"),
           tw ? releaseLabel(m.release || tw.release || releaseOf(m.title)) : m.release ? releaseLabel(m.release) : "",
         ])}
-        {/* 這一頁只有這間影城、這一天的場次；這部片在其他影城也有演的話，給一個入口去看全部 */}
-        {tw ? <Section><Item icon="🎬" title="這部片在所有影城的場次" subtitle={`現在看的是：${c.name}｜${dateLabel(date)}`} onTap={() => this.go(() => this.movieView(tw, date), `讀取《${tw.title}》的放映影城…`)} /></Section> : null}
+        {/* 這一頁只有這間影城、這一天的場次：標題寫清楚是哪間、哪天；這部片在其他影城也有演的話，旁邊一個小入口去看全部 */}
+        <div class="tv-head">
+          <b>{esc(`${c.name}・${dateLabel(date)}`)}</b>
+          {tw ? <button onTap={() => this.go(() => this.movieView(tw, date), `讀取《${tw.title}》的放映影城…`)}>看其他影城 ›</button> : null}
+        </div>
         {m.versions.map((v) => (
           <Section title={v.label}>
             <Chips>
@@ -4824,8 +4879,8 @@ class App {
     }
     if (!c) return false;
     const cinema = c;
+    if (m && m[2]) this.cinemaDay[cinema.id] = m[2];
     this.go(() => this.cinemaView(cinema), `讀取 ${cinema.name} 的場次…`);
-    if (m && m[2]) this.go(() => this.moviesView(cinema, m[2]));
     return true;
   }
 }
