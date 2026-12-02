@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -334,16 +334,16 @@ class App {
   /** 各種片怎麼找海報：有場次的片、即將上映、已下檔（票房資料）、影展片、收藏的片 */
   posterJobOf = {
     movie: (m: TwMovie) => () => moviePoster(m.title, m.slug, m.en, m.release || undefined),
-    soon: (e: SoonEntry) => () => (e.m ? moviePoster(e.m.title, e.m.slug, e.m.en, e.m.release || undefined) : e.u && e.u.poster ? Promise.resolve(e.u.poster) : moviePoster(e.title)),
+    soon: (e: SoonEntry) => () => (e.m ? moviePoster(e.m.title, e.m.slug, e.m.en, e.m.release || undefined) : e.u && e.u.poster ? posterGiven(e.title, e.u.poster) : moviePoster(e.title)),
     box: (x: BoxOfficeItem) => () => posterLight(x.name, x.release),
-    fest: (film: FestivalFilm) => () => (film.poster ? Promise.resolve(film.poster) : moviePoster(film.title)),
+    fest: (film: FestivalFilm) => () => (film.poster ? posterGiven(film.title, film.poster) : moviePoster(film.title)),
     fav: (r: FavRow) => () => {
       const t = r.target;
       if (t.kind === "movie") return moviePoster(t.m.title, t.m.slug, t.m.en, t.m.release || undefined);
-      if (t.kind === "soon") return t.u.poster ? Promise.resolve(t.u.poster) : moviePoster(t.u.title);
-      if (t.kind === "fest") return t.film.poster || r.fav.poster ? Promise.resolve(t.film.poster || r.fav.poster || "") : moviePoster(r.fav.title);
+      if (t.kind === "soon") return t.u.poster ? posterGiven(t.u.title, t.u.poster) : moviePoster(t.u.title);
+      if (t.kind === "fest") return t.film.poster || r.fav.poster ? posterGiven(r.fav.title, t.film.poster || r.fav.poster || "") : moviePoster(r.fav.title);
       if (t.kind === "box") return posterLight(t.x.name, t.x.release).then((u) => u || r.fav.poster || "");
-      return r.fav.poster ? Promise.resolve(r.fav.poster) : moviePoster(r.fav.title);
+      return moviePoster(r.fav.title).then((u) => u || r.fav.poster || ""); // 查得到現在的海報就用現在的（跟電影頁同一張）；查不到才用收藏時記下的
     },
   };
   favRowsMemo: { sig: string; at: number; job: Promise<FavRow[]> } | null = null;
@@ -1700,7 +1700,7 @@ class App {
                           <button class="gr-apply" onTap={act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g)}>套用</button>
                           {rep.tid ? <button class="gr-no" onTap={async () => {
                             const im = await this.identOf(rep.tid!);
-                            await act({ op: "genre-apply", m: r.m, g: rep.g, ...(rep.tp ? { p: rep.tp } : {}), ...(im ? { im } : {}) }, im ? "類別、海報、評分都照這一部了" : "類別和海報套用了（這一部在 IMDb 沒有資料，評分沒換）", r.title || r.m, rep.g, rep.tp || undefined, im || undefined)();
+                            await act({ op: "genre-apply", m: r.m, g: rep.g, ...(rep.tp ? { p: rep.tp } : {}), ...(im ? { im } : {}) }, im ? "類別、海報、評分、簡介都照這一部了" : "類別和海報套用了（這一部在 IMDb 沒有資料，評分和簡介沒換）", r.title || r.m, rep.g, rep.tp || undefined, im || undefined)();
                           }}>整部套用</button> : null}
                         </span>
                       </div>
@@ -2806,7 +2806,8 @@ class App {
   }
 
   /** 海報、預告與評分：最多等 0.4 秒就先畫頁面（有快取的會直接出現），其餘讀好後各自補上。海報網址另外快查（不等預告） */
-  async extras(title: string, slug?: string, en?: string, release?: string): Promise<Extras> {
+  async extras(title: string, slug?: string, en?: string, release?: string, given?: string): Promise<Extras> {
+    if (given) await posterGiven(title, given, release).catch(() => ""); // 這一筆自己帶著伺服器給的海報（清單顯示的就是它）：電影頁用同一張
     const px = foregroundTask(movieExtras(title, slug, release).catch(() => null));
     const pr = foregroundTask(movieRatings(title, en, slug, release).catch(() => null));
     const pp = foregroundTask(moviePoster(title, slug, en, release).catch(() => ""));
@@ -4119,7 +4120,7 @@ class App {
 
   /** 還沒有場次的即將上映片：海報、評分、預告，加上映日期 */
   async soonMovieView(u: UpcomingFilm): Promise<string> {
-    const e = await this.extras(u.title, undefined, u.en);
+    const e = await this.extras(u.title, undefined, u.en, undefined, u.poster || undefined);
     const date = u.release.replace(/-/g, "/");
     const soonAbout = movieAbout(u);
     return (
@@ -4195,8 +4196,9 @@ class App {
       const yes = async () => {
         try {
           if (await this.amAdmin()) {
-            const p = !hasPoster && guess.p ? guess.p : undefined; // 這部片沒海報：連那一部的海報一起補
-            const im = !hasRatings ? await this.identOf(guess.id) : null; // 這部片沒評分：評分也照那一部抓
+            // 管理員按「是」＝認定就是這一部：類別、海報、評分（和簡介）整組照它
+            const p = guess.p || undefined;
+            const im = await this.identOf(guess.id);
             await this.sync().admin({ op: "genre-apply", m: key, g, ...(p ? { p } : {}), ...(im ? { im } : {}) });
             noteGenreOver(title, g, p, im || undefined);
             await this.ui.toast(`已套用：${genreNames(g).join("・")}${p || im ? `（${[p ? "海報" : "", im ? "評分" : ""].filter(Boolean).join("、")}也補上了）` : ""}`);
@@ -4247,10 +4249,10 @@ class App {
     const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; };
     // 管理員：連海報一起換嗎？這部片沒海報就預設要，有海報預設不動（可以自己勾）
     const canPoster = admin && !manual && !!picked && !!picked.p;
-    const withPoster = canPoster && (this.genrePoster === null ? !hasPoster : this.genrePoster);
+    const withPoster = canPoster && (this.genrePoster === null ? true : this.genrePoster); // 預設一起換：選了哪一部，整部的資料就照它；不要的自己關掉
     // 評分也照這一部嗎？這部片沒評分就預設要，有評分預設不動（確認是配錯了再開）
     const canRate = admin && !manual && !!picked;
-    const withRate = canRate && (this.genreRate === null ? !hasRatings : this.genreRate);
+    const withRate = canRate && (this.genreRate === null ? true : this.genreRate);
     const send = async () => {
       try {
         if (admin) {
@@ -4259,7 +4261,7 @@ class App {
           await this.sync().admin({ op: "genre-apply", m: communityKey(title), g: sel, ...(p ? { p } : {}), ...(im ? { im } : {}) });
           noteGenreOver(title, sel, p, im || undefined);
           const also = [p ? "海報" : "", im ? "評分" : ""].filter(Boolean).join("、");
-          await this.ui.toast((sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋") + (also ? `（${also}也換了）` : "") + (withRate && !im ? "。這一部在 IMDb 沒有對應的資料，評分沒有換" : ""));
+          await this.ui.toast((sel.length ? `已套用：${names(sel)}` : "已清掉這部片的類別覆蓋") + (also ? `（${also}也換了）` : "") + (withRate && !im ? "。這一部在 IMDb 沒有對應的資料，評分和簡介沒有換" : ""));
         } else {
           await reportGenres(title, sel, !manual && picked ? `${picked.t || picked.o}${picked.y ? `（${picked.y}）` : ""}` : "", !manual && picked ? { id: picked.id, p: picked.p } : undefined);
           const key = communityKey(title);
@@ -4296,9 +4298,9 @@ class App {
                 />
               )) : <Note text="TMDB 找不到這個片名。換個關鍵字（例如英文片名）再搜，或改成自己勾選。" />}
               <Item kv title="都不是？自己勾選類別" right="›" chevron={false} onTap={() => { this.genreManual = true; }} />
-              {admin && !picked ? <Item kv title="海報、評分" right="選了上面其中一部，才能照它換" chevron={false} /> : null}
-              {canRate ? <Item title="評分也照這一部" subtitle={hasRatings ? "這部片已經有評分；確認是配到別部片了再開啟，會改抓上面選的那一部的 IMDb、番茄、爆米花" : "這部片還沒有評分，會照上面選的那一部去抓"} sw={withRate} chevron={false} onTap={() => { this.genreRate = !withRate; }} /> : null}
-              {canPoster ? <Item title="也換成這張海報" subtitle={hasPoster ? "這部片已經有海報；開啟後會換成上面選的那一張" : "這部片還沒有海報，會一起補上"} sw={withPoster} chevron={false} onTap={() => { this.genrePoster = !withPoster; }} /> : null}
+              {admin && !picked ? <Item kv title="海報、評分、簡介" right="選了上面其中一部，就會整組照它" chevron={false} /> : null}
+              {canRate ? <Item title="評分、簡介也照這一部" subtitle={"IMDb、番茄、爆米花和劇情簡介都改照上面選的那一部" + (hasRatings ? "（這部片目前已經有評分，會被換掉）" : "")} sw={withRate} chevron={false} onTap={() => { this.genreRate = !withRate; }} /> : null}
+              {canPoster ? <Item title="也換成這張海報" subtitle={hasPoster ? "這部片目前已經有海報，會換成上面選的那一張" : "這部片還沒有海報，會一起補上"} sw={withPoster} chevron={false} onTap={() => { this.genrePoster = !withPoster; }} /> : null}
             </Section>
           </div>
         )}

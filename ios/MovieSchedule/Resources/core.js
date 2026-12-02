@@ -241,6 +241,7 @@
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
     popcornTier: () => popcornTier,
+    posterGiven: () => posterGiven,
     posterKnown: () => posterKnown,
     posterLight: () => posterLight,
     posterOver: () => posterOver,
@@ -1937,6 +1938,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function posterReady(title, slug) {
     return posterDone[(slug || "") + "|" + title];
   }
+  async function posterGiven(title, url, release) {
+    const ov = await posterOver(title);
+    if (ov) return ov === "-" ? "" : ov;
+    const u = normImageUrl(url || "");
+    return u ? posterFinalSet(title, release || releaseOf(title) || void 0, u) : "";
+  }
   async function posterKnown(title, slug) {
     const k = (slug || "") + "|" + title;
     if (posterDone[k] !== void 0) return posterDone[k];
@@ -1974,6 +1981,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var yearPosterSeen = {};
   function posterLight(title, release) {
+    if (!release) release = releaseOf(title) || void 0;
     const k = "|" + title;
     const fin = posterFinalGet(title, release);
     if (fin) return Promise.resolve(fin);
@@ -4785,7 +4793,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-1320",
+    version: "2026.12.02-1338",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

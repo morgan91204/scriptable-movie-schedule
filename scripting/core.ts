@@ -1329,6 +1329,14 @@ const posterDone: Record<string, string> = {};
 export function posterReady(title: string, slug?: string): string | undefined {
   return posterDone[(slug || "") + "|" + title];
 }
+/** 這一筆資料自己帶著伺服器給的海報（即將上映、影展片、收藏時記下的）：清單和電影頁都用它，
+ *  先記成「這部片用這一張」，之後 moviePoster／posterLight 來問也會拿到同一張。管理員核可的海報還是最優先 */
+export async function posterGiven(title: string, url: string, release?: string): Promise<string> {
+  const ov = await posterOver(title);
+  if (ov) return ov === "-" ? "" : ov;
+  const u = normImageUrl(url || "");
+  return u ? posterFinalSet(title, release || releaseOf(title) || undefined, u) : "";
+}
 /** 只看已經有的海報（手機記過的、伺服器查好的），沒有就回傳空字串，不上網找。
  *  年度排行有好幾千部已下檔的舊片，一部一部上網找會打出上千個請求，所以那裡只用這個 */
 export async function posterKnown(title: string, slug?: string): Promise<string> {
@@ -1372,6 +1380,7 @@ function yearPosters(): Promise<Record<string, string>> {
 /** 這次執行裡，年度排行從對照表拿到海報的片（片名鍵 → 網址）：電影頁要用同一張 */
 const yearPosterSeen: Record<string, string> = {};
 export function posterLight(title: string, release?: string): Promise<string> {
+  if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的（片單、收藏…）：跟電影頁用同一個年份找
   const k = "|" + title;
   const fin = posterFinalGet(title, release); // 電影頁（或別的清單）已經決定用哪一張：用同一張
   if (fin) return Promise.resolve(fin);
