@@ -4371,12 +4371,18 @@ class App {
     const allDates = dates.length ? dates : [d.date];
     const picked = this.movieDates.filter((x) => allDates.indexOf(x) >= 0);
     const selDates = picked.length ? picked.slice().sort() : [allDates.indexOf(d.date) >= 0 ? d.date : allDates[0]];
-    const days0 = await movieDays(m.slug, selDates);
-    // 官網來源的戲院（誠品、光點、真善美…）不在場次通的電影頁上：另外從它們的時刻表找這部片，併進同一份清單。
-    // 最多等 1.5 秒，還沒好就先畫、讀好再補上
+    // 官網來源的戲院（誠品、光點…）和只有開眼有的戲院不在場次通的電影頁上：另外從它們的時刻表找這部片，併進同一份清單。
+    // 跟場次通那一頁同時讀（不排隊等），讀太久就先畫、讀好再補上
     const offJob = officialCinemasFor(d.title || m.title, selDates).catch(() => ({} as Record<string, TwMovieCinema[]>));
-    const off = await Promise.race([offJob, sleep(this.rerendering ? 0 : 1500).then(() => undefined)]);
+    // 海報／評分、票房資訊也先開始讀（跟場次同時進行），後面要用的時候多半已經好了，不用一樣一樣排隊等
+    const xJob = this.extras(m.title, m.slug, m.en, d.release || m.release || releaseOf(m.title));
+    const boxJob = boxInfoBy(m.title).catch(() => null);
+    xJob.catch(() => undefined); // 場次那邊先出錯時，這個不要變成沒人接的錯誤
+    const days0 = await movieDays(m.slug, selDates);
+    const off = await Promise.race([offJob, sleep(this.rerendering ? 0 : 500).then(() => undefined)]);
     if (off === undefined) this.late.push(offJob);
+    // 換日期要另外讀那一天的頁面：先在背景把接下來三天讀好，等一下點了就不用等
+    for (const nd of allDates.filter((x) => x > selDates[selDates.length - 1]).slice(0, 3)) movieDay(m.slug, nd).catch(() => null);
     const days = days0.map((day) => { const extra = ((off && off[day.date]) || []).filter((e) => !day.cinemas.some((c) => c.id === e.id)); return extra.length ? { ...day, cinemas: [...day.cinemas, ...extra] } : day; });
     const cities = Array.from(new Set(days.flatMap((x) => x.cinemas.map((c) => c.city)))).sort(
       (a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99)
@@ -4384,13 +4390,14 @@ class App {
     const selCities = this.movieCities.filter((c) => cities.indexOf(c) >= 0);
     const favIds = this.movieFavOnly ? this.settings.favorites : null;
     // 電影頁每間影城只列一種版本：把目前要顯示的影城補齊（最多等 1.5 秒，其餘補好後自動重畫）
-    for (const day of days) {
+    // 一起補、最多等 0.5 秒（原本一天等一次 1.5 秒），還沒補完的先照電影頁給的那一種版本畫，補好自動重畫
+    const fills = days.map((day) => {
       const fillIds = day.cinemas.filter((c) => (!selCities.length || selCities.indexOf(c.city) >= 0) && (!favIds || favIds.indexOf(c.id) >= 0)).map((c) => c.id);
-      if (!movieDayFilled(day, fillIds)) {
-        const job = foregroundTask(fillMovieDay(day, fillIds).catch(() => day));
-        await Promise.race([job, sleep(this.rerendering ? 0 : 1500)]);
-        if (!movieDayFilled(day, fillIds)) this.late.push(job);
-      }
+      return movieDayFilled(day, fillIds) ? null : { day, fillIds, job: foregroundTask(fillMovieDay(day, fillIds).catch(() => day)) };
+    }).filter(Boolean) as { day: (typeof days)[number]; fillIds: string[]; job: Promise<unknown> }[];
+    if (fills.length) {
+      await Promise.race([Promise.all(fills.map((f) => f.job)), sleep(this.rerendering ? 0 : 500)]);
+      for (const f of fills) if (!movieDayFilled(f.day, f.fillIds)) this.late.push(f.job);
     }
     let runtime = d.runtime || m.runtime;
     const formats = FORMATS.filter((f) => days.some((x) => x.cinemas.some((c) => c.versions.some((v) => formatsOf(v.label).indexOf(f) >= 0))));
@@ -4415,7 +4422,7 @@ class App {
       if (i < 0) return [...list, id];
       return min1 && list.length === 1 ? list : list.filter((x) => x !== id);
     };
-    const x = await this.extras(m.title, m.slug, m.en, d.release || m.release || releaseOf(m.title));
+    const x = await xJob;
     if (!runtime) runtime = await this.fillRuntime(m, 1500); // 來源沒給片長：查 TMDB／開眼補上
     const shownCities = cities.filter((ct) => rows.some((r) => r.cinema.city === ct));
     for (const ct of shownCities) { const list = rows.filter((r) => r.cinema.city === ct && !favSet.has(r.cinema.id)); if (list.length) groups.push({ title: ct, list }); }
@@ -4426,7 +4433,7 @@ class App {
     const genreList = og && og.length ? genreNames(og) : x.genres;
     const gGuess = await this.genreGuess(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title));
     // 票房資訊（出品國別、發行、票房、票數…）：跟歷年電影那一頁同一份官方資料；票房資料還沒列入的片只顯示狀態
-    const boxJob = boxInfoBy(m.title).catch(() => null);
+
     const boxGot = await Promise.race([boxJob, sleep(this.rerendering ? 0 : 400).then(() => undefined)]);
     if (boxGot === undefined) this.late = [...(this.late || []), boxJob]; // 還沒好：先畫場次，讀好再補上（不讓整頁等它）
     const box = boxGot || null;
@@ -4454,7 +4461,7 @@ class App {
           <Section>
             <Chips scroll>
               {allDates.map((dt) => (
-                <Chip label={dateLabel(dt).replace(/（.）.*$/, "")} sub={dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || ""} muted={selDates.indexOf(dt) < 0} onTap={() => { this.movieDates = toggle(selDates, dt, true); }} />
+                <Chip label={dateLabel(dt).replace(/（.）.*$/, "")} sub={dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || ""} muted={selDates.indexOf(dt) < 0} onTap={() => { this.movieDates = [dt]; }} />
               ))}
             </Chips>
             <div class="tsel-row">

@@ -721,7 +721,15 @@ function scrollKeep(to){window.scrollTo(0,to);if(to>0){var again=function(){if(M
   (window.requestAnimationFrame||setTimeout)(again);setTimeout(again,120);}}
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(_){} // 位置由我們自己還原，瀏覽器不要插手
 var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}var h=document.querySelector('.hero-title'),bt=document.querySelector('.bar-title');if(!h||!bt||!('IntersectionObserver' in window))return;bt.classList.add('lead');leadIO=new IntersectionObserver(function(es){bt.classList.toggle('lead',es[0].isIntersecting)},{rootMargin:'-64px 0px 0px 0px'});leadIO.observe(h)}
-function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var on=a[i].querySelector('.chip:not(.muted)');if(on)a[i].scrollLeft=Math.max(0,on.offsetLeft-a[i].offsetLeft-(a[i].clientWidth-on.offsetWidth)/2);}}
+// 可左右滑的選項列：第一次出現時把選中的那一顆捲到中間；之後記住使用者滑到哪裡（用這一列的內容當記號），
+// 重畫時留在原本的位置——不然滑到右邊點了一個日期，中間經過「讀取中」再畫回來，整列又跳回最左邊。
+// 只有選中的全都不在畫面上（例如按了「回到最新」）才捲過去
+var stripPos={};function stripKey(el){return (el.textContent||'').replace(/\s+/g,'').slice(0,300)}
+document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft},true);
+function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
+  var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
+  if(stripPos[k]!==undefined){el.scrollLeft=stripPos[k];var seen=false;for(var j=0;j<ons.length;j++){var l=ons[j].offsetLeft-el.offsetLeft-el.scrollLeft;if(l+ons[j].offsetWidth>0&&l<el.clientWidth){seen=true;break}}if(!seen)center()}
+  else center();}}
 // 清單底下的「自動載入更多」：快滑到它（還差 900px）就自動觸發一次，不用使用者按
 var moreSeen=null;function autoMore(){var el=document.querySelector('.auto-more');if(!el||!window.IntersectionObserver)return;if(moreSeen)moreSeen.disconnect();
   moreSeen=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting&&!es[i].target.dataset.fired){es[i].target.dataset.fired='1';es[i].target.click();}},{rootMargin:'900px 0px'});moreSeen.observe(el);}

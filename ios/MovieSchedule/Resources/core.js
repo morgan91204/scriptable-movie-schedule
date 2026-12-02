@@ -3834,6 +3834,23 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         (out[date] ||= []).push({ id: c.id, name: c.name, city: c.city, district: c.district || "", address: c.address || "", versions: mv.versions.map((v) => ({ ...v, times: v.times.slice() })), full: true });
       }
     }));
+    try {
+      const at = await Promise.race([loadAtData().catch(() => null), delay(3e3).then(() => null)]);
+      if (at && at.days) {
+        const cs = (await loadCinemas().catch(() => [])).filter((c) => c.source === "at");
+        const same = (t) => normTitle(t) === nk || communityKey(t) === ck || looseSameFilm(title, t) >= 1;
+        for (const c of cs) {
+          const days = at.days[c.id.replace(/^at-/, "")] || {};
+          for (const date of dates) {
+            const day = days[date];
+            const mv = day && day.movies ? day.movies.find((x) => same(x.title)) : void 0;
+            if (!mv || !mv.versions.length) continue;
+            (out[date] ||= []).push({ id: c.id, name: c.name, city: c.city, district: c.district || "", address: day.address || c.address || "", versions: mv.versions.map((v) => ({ ...v, times: v.times.slice() })), full: true });
+          }
+        }
+      }
+    } catch (_) {
+    }
     return out;
   }
   async function linkMovies(groups) {
@@ -4884,7 +4901,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0143",
+    version: "2026.12.03-0153",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

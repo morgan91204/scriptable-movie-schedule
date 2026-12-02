@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0143
+// @movie-schedule-app 電影行程 v2026.12.03-0153
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -3604,6 +3604,23 @@ async function officialCinemasFor(title, dates) {
       (out[date] ||= []).push({ id: c.id, name: c.name, city: c.city, district: c.district || "", address: c.address || "", versions: mv.versions.map((v) => ({ ...v, times: v.times.slice() })), full: true });
     }
   }));
+  try {
+    const at = await Promise.race([loadAtData().catch(() => null), delay(3e3).then(() => null)]);
+    if (at && at.days) {
+      const cs = (await loadCinemas().catch(() => [])).filter((c) => c.source === "at");
+      const same = (t) => normTitle(t) === nk || communityKey(t) === ck || looseSameFilm(title, t) >= 1;
+      for (const c of cs) {
+        const days = at.days[c.id.replace(/^at-/, "")] || {};
+        for (const date of dates) {
+          const day = days[date];
+          const mv = day && day.movies ? day.movies.find((x) => same(x.title)) : void 0;
+          if (!mv || !mv.versions.length) continue;
+          (out[date] ||= []).push({ id: c.id, name: c.name, city: c.city, district: c.district || "", address: day.address || c.address || "", versions: mv.versions.map((v) => ({ ...v, times: v.times.slice() })), full: true });
+        }
+      }
+    }
+  } catch (_) {
+  }
   return out;
 }
 async function linkMovies(groups) {
@@ -5375,7 +5392,15 @@ function scrollKeep(to){window.scrollTo(0,to);if(to>0){var again=function(){if(M
   (window.requestAnimationFrame||setTimeout)(again);setTimeout(again,120);}}
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(_){} // 位置由我們自己還原，瀏覽器不要插手
 var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}var h=document.querySelector('.hero-title'),bt=document.querySelector('.bar-title');if(!h||!bt||!('IntersectionObserver' in window))return;bt.classList.add('lead');leadIO=new IntersectionObserver(function(es){bt.classList.toggle('lead',es[0].isIntersecting)},{rootMargin:'-64px 0px 0px 0px'});leadIO.observe(h)}
-function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var on=a[i].querySelector('.chip:not(.muted)');if(on)a[i].scrollLeft=Math.max(0,on.offsetLeft-a[i].offsetLeft-(a[i].clientWidth-on.offsetWidth)/2);}}
+// 可左右滑的選項列：第一次出現時把選中的那一顆捲到中間；之後記住使用者滑到哪裡（用這一列的內容當記號），
+// 重畫時留在原本的位置——不然滑到右邊點了一個日期，中間經過「讀取中」再畫回來，整列又跳回最左邊。
+// 只有選中的全都不在畫面上（例如按了「回到最新」）才捲過去
+var stripPos={};function stripKey(el){return (el.textContent||'').replace(/s+/g,'').slice(0,300)}
+document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft},true);
+function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
+  var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
+  if(stripPos[k]!==undefined){el.scrollLeft=stripPos[k];var seen=false;for(var j=0;j<ons.length;j++){var l=ons[j].offsetLeft-el.offsetLeft-el.scrollLeft;if(l+ons[j].offsetWidth>0&&l<el.clientWidth){seen=true;break}}if(!seen)center()}
+  else center();}}
 // 清單底下的「自動載入更多」：快滑到它（還差 900px）就自動觸發一次，不用使用者按
 var moreSeen=null;function autoMore(){var el=document.querySelector('.auto-more');if(!el||!window.IntersectionObserver)return;if(moreSeen)moreSeen.disconnect();
   moreSeen=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting&&!es[i].target.dataset.fired){es[i].target.dataset.fired='1';es[i].target.click();}},{rootMargin:'900px 0px'});moreSeen.observe(el);}
@@ -6056,7 +6081,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0143");
+    if (true) return checkLatest("2026.12.03-0153");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6064,7 +6089,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0143") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0153") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7489,7 +7514,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0143");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0153");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7909,7 +7934,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0143"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0153"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7958,11 +7983,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0143"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0153"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0143"}`,
+      `版本 ${"2026.12.03-0153"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8642,7 +8667,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0143"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0153"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -9271,10 +9296,14 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     const allDates = dates.length ? dates : [d.date];
     const picked = this.movieDates.filter((x2) => allDates.indexOf(x2) >= 0);
     const selDates = picked.length ? picked.slice().sort() : [allDates.indexOf(d.date) >= 0 ? d.date : allDates[0]];
-    const days0 = await movieDays(m.slug, selDates);
     const offJob = officialCinemasFor(d.title || m.title, selDates).catch(() => ({}));
-    const off = await Promise.race([offJob, sleep(this.rerendering ? 0 : 1500).then(() => void 0)]);
+    const xJob = this.extras(m.title, m.slug, m.en, d.release || m.release || releaseOf(m.title));
+    const boxJob = boxInfoBy(m.title).catch(() => null);
+    xJob.catch(() => void 0);
+    const days0 = await movieDays(m.slug, selDates);
+    const off = await Promise.race([offJob, sleep(this.rerendering ? 0 : 500).then(() => void 0)]);
     if (off === void 0) this.late.push(offJob);
+    for (const nd of allDates.filter((x2) => x2 > selDates[selDates.length - 1]).slice(0, 3)) movieDay(m.slug, nd).catch(() => null);
     const days = days0.map((day) => {
       const extra = (off && off[day.date] || []).filter((e) => !day.cinemas.some((c) => c.id === e.id));
       return extra.length ? { ...day, cinemas: [...day.cinemas, ...extra] } : day;
@@ -9284,13 +9313,13 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     );
     const selCities = this.movieCities.filter((c) => cities.indexOf(c) >= 0);
     const favIds = this.movieFavOnly ? this.settings.favorites : null;
-    for (const day of days) {
+    const fills = days.map((day) => {
       const fillIds = day.cinemas.filter((c) => (!selCities.length || selCities.indexOf(c.city) >= 0) && (!favIds || favIds.indexOf(c.id) >= 0)).map((c) => c.id);
-      if (!movieDayFilled(day, fillIds)) {
-        const job = foregroundTask(fillMovieDay(day, fillIds).catch(() => day));
-        await Promise.race([job, sleep(this.rerendering ? 0 : 1500)]);
-        if (!movieDayFilled(day, fillIds)) this.late.push(job);
-      }
+      return movieDayFilled(day, fillIds) ? null : { day, fillIds, job: foregroundTask(fillMovieDay(day, fillIds).catch(() => day)) };
+    }).filter(Boolean);
+    if (fills.length) {
+      await Promise.race([Promise.all(fills.map((f) => f.job)), sleep(this.rerendering ? 0 : 500)]);
+      for (const f of fills) if (!movieDayFilled(f.day, f.fillIds)) this.late.push(f.job);
     }
     let runtime = d.runtime || m.runtime;
     const formats = FORMATS.filter((f) => days.some((x2) => x2.cinemas.some((c) => c.versions.some((v) => formatsOf(v.label).indexOf(f) >= 0))));
@@ -9311,7 +9340,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       if (i < 0) return [...list, id];
       return min1 && list.length === 1 ? list : list.filter((x2) => x2 !== id);
     };
-    const x = await this.extras(m.title, m.slug, m.en, d.release || m.release || releaseOf(m.title));
+    const x = await xJob;
     if (!runtime) runtime = await this.fillRuntime(m, 1500);
     const shownCities = cities.filter((ct) => rows.some((r) => r.cinema.city === ct));
     for (const ct of shownCities) {
@@ -9323,7 +9352,6 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     const og = x.c && typeof x.c === "object" ? x.c.og : void 0;
     const genreList = og && og.length ? genreNames(og) : x.genres;
     const gGuess = await this.genreGuess(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title));
-    const boxJob = boxInfoBy(m.title).catch(() => null);
     const boxGot = await Promise.race([boxJob, sleep(this.rerendering ? 0 : 400).then(() => void 0)]);
     if (boxGot === void 0) this.late = [...this.late || [], boxJob];
     const box = boxGot || null;
@@ -9335,7 +9363,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     return /* @__PURE__ */ h(Page, { title: m.title, onBack: () => this.back() }, this.hero(x, m.title, [m.en, genreList.length ? genreList.join("・") : "", [runtime ? `${runtime} 分鐘` : "", m.rating || d.rating].filter(Boolean).join("｜"), [STATUS_LABEL[status], releaseLabel(d.release || m.release || releaseOf(m.title))].filter(Boolean).join("｜")], void 0, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : void 0, noCommunity: true }), this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top"), this.aboutSection(m.title, about, abOver ? "簡介來自 TMDB。" : "簡介來自場次通。"), this.community(m.title, x.c), box ? /* @__PURE__ */ h(Section, { hint: this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : void 0 }, /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: `${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`, chevron: false, onTap: () => {
       this.infoOpen = !this.infoOpen;
     } }), this.infoOpen ? boxInfoRows(box.x, box.info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value })) : null) : null, box && this.infoOpen ? this.runsSection(box.x) : null, /* @__PURE__ */ h("div", { id: "times" }), /* @__PURE__ */ h("div", { class: "tsel" }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Chips, { scroll: true }, allDates.map((dt) => /* @__PURE__ */ h(Chip, { label: dateLabel(dt).replace(/（.）.*$/, ""), sub: dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || "", muted: selDates.indexOf(dt) < 0, onTap: () => {
-      this.movieDates = toggle(selDates, dt, true);
+      this.movieDates = [dt];
     } }))), /* @__PURE__ */ h("div", { class: "tsel-row" }, /* @__PURE__ */ h("button", { class: "tsel-pill" + (selCities.length ? " on" : ""), "aria-expanded": this.movieFold === "city" ? "true" : "false", onTap: () => {
       this.movieFold = this.movieFold === "city" ? "" : "city";
     } }, esc(selCities.length === 1 ? selCities[0] : selCities.length ? `${selCities.length} 個縣市` : "全部縣市"), " ", this.movieFold === "city" ? "▴" : "▾"), formats.length ? /* @__PURE__ */ h("button", { class: "tsel-pill" + (selFormats.length ? " on" : ""), "aria-expanded": this.movieFold === "fmt" ? "true" : "false", onTap: () => {
