@@ -9,6 +9,7 @@ import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { cleanIntro, creditsOf } from "./intro-text.mjs";
+import { loadKnown } from "./film-id.mjs";
 
 const [prevPath, outPath = "ratings-years.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
@@ -45,15 +46,11 @@ const miss = prev.miss || {};
 const years = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years;
 export const ratingKey = (name, release) => `${core.normTitle(name)}|${String(release || "").slice(0, 4)}`;
 
-// 管理員認定「這部片就是 IMDb 的這一部」（App 的選片頁套用、存在評分伺服器的全站設定）：最優先。
-// 有認定的片不再用片名去猜，類別、海報、簡介、評分全部照這一個編號來——同一部片各項資料要出自同一個來源
-let overIdents = {};
-try {
-  const r = await fetch("https://movie-ratings.twmovietime.workers.dev/v2/genre-over", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-  if (r.ok) overIdents = (await r.json()).idents || {};
-} catch (_) {}
-const identOf = (title) => { const o = overIdents[core.communityKey(title)]; return o && /^tt\d+$/.test(o.id || "") ? o : null; };
-if (Object.keys(overIdents).length) console.log(`管理員認定的片：${Object.keys(overIdents).length} 部`);
+// 這部片是不是已經認定過是哪一部（管理員認定、其他階段的資料流程認定）：見 tools/film-id.mjs。
+// 認定過就照那個 IMDb 編號拿資料，不再用片名去猜——同一部片各項資料要出自同一個來源
+const known = await loadKnown(core, ["years"]);
+const adminOf = (title, year) => known.identOf(title, year, ["admin"]);
+console.log(`已經認定過的片：管理員 ${known.sources.admin}、上映中 ${known.sources.meta}、即將上映 ${known.sources.upcoming}`);
 const todo = [];
 const dropped = []; // 這一輪發現配錯、丟掉重查的（鍵、上映年）
 const seen = new Set();
@@ -67,9 +64,12 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     const relYear = Number(String(x.release || "").slice(0, 4)) || 0;
     if (old && old.y && relYear && old.y > relYear + 1) { delete ratings[k]; dropped.push([k, y]); old = undefined; }
     // 管理員認定的編號跟目前記的不一樣（或還沒有紀錄）：照認定的重查，排最前面
-    const io = identOf(x.name);
+    const io = adminOf(x.name, relYear);
     if (io && !(old && old.id === io.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: io }); continue; }
     if (io && old && old.id === io.id && !(Date.parse(x.release || "") > now - 180 * DAY && today - (old.a || 0) >= 14)) continue; // 已經照認定的了：只有近半年的片定期更新分數
+    // 還沒有這部片的編號（沒查過、對不到、TMDB 沒連到 IMDb），但別的階段已經認定過（上映中、即將上映時就知道是哪一部）：直接沿用，不用再搜尋
+    const kn = !(old && old.id) ? known.identOf(x.name, relYear, ["meta", "upcoming"]) : null;
+    if (kn && !(old && old.kn === kn.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: kn }); continue; }
     const fresh = Date.parse(x.release || "") > now - 180 * DAY; // 近半年上映的片分數還在變
     // 爆米花 90% 以上的才可能是「認證熱門」：這個標記是後來才開始記的（x = 1 表示查過），沒查過的補查一次
     const needHot = old && old.p >= 90 && !old.x;
@@ -163,7 +163,7 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
       const r = await core.ratingsOfIdent(who);
       if (r.err && !(r.imdb || r.tomato || r.popcorn)) { failed++; streak++; continue; } // 連線問題：不記，下次再查
       streak = 0;
-      const rec = { id: who.id, a: today, x: 1, ...(who.year ? { y: who.year } : {}) }; // y = 這部片原本是哪一年的（重映片看得出來）
+      const rec = { id: who.id, a: today, x: 1, ...(who.year ? { y: who.year } : {}), ...(m.ident && m.ident.src ? { kn: m.ident.id, ks: m.ident.src } : {}) }; // kn、ks = 沿用哪個階段認定的編號 // y = 這部片原本是哪一年的（重映片看得出來）
       if (who.g && who.g.length) rec.g = who.g; else rec.gq = 1; // g = 類別代號；gq = 問過、TMDB 沒有分類
       if (r.imdb) { rec.i = r.imdb.score; rec.v = r.imdb.votes; }
       if (r.tomato) { rec.t = r.tomato.score; if (r.tomato.certified) rec.c = 1; }

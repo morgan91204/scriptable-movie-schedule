@@ -1,0 +1,75 @@
+// 電影的「身分」：同一部片在即將上映、上映中、歷年電影三個階段只認定一次，各條資料流程共用。
+// 不另外存一份表（幾條流程同時發佈會互相蓋掉），而是直接讀彼此已經發佈的結果，照可信度由高到低找：
+//   1. 管理員認定（App 選片頁套用，存在評分伺服器）
+//   2. 上映中資料（meta.json 的 im：TMDB 確認過的 IMDb 編號）
+//   3. 即將上映（upcoming.json：開眼代號向 TMDB 驗證過的編號）
+//   4. 歷年電影（ratings-years.json）
+// 找得到就直接沿用，不再用片名去搜尋；找不到才由各流程自己搜尋。見 CLAUDE.md「同一部電影，只有一份資料」。
+const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
+const OVER = "https://movie-ratings.twmovietime.workers.dev/v2/genre-over";
+const get = async (url) => {
+  try {
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Math.floor(Date.now() / 600e3), { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+    return r.ok ? await r.json() : null;
+  } catch (_) { return null; }
+};
+const TT = /^tt\d{6,10}$/;
+const yearOf = (s) => Number(String(s || "").slice(0, 4)) || 0;
+/** 上映年對得上嗎（都知道才比；差一年以內算同一次上映） */
+const yearOk = (a, b) => !a || !b || Math.abs(a - b) <= 1;
+/** 這部片（哪一年推出的）有可能是這次上映的片嗎：比台灣上映年還晚一年以上才推出的不可能（是後來的同名片） */
+const notFuture = (filmYear, releaseYear) => !filmYear || !releaseYear || filmYear <= releaseYear + 1;
+
+/** 開眼電影代號（f＋三個字母＋八位數字）可能對應的 IMDb 編號。
+ *  八位數字有三種情況：就是八位數的 IMDb 編號；七位數的 IMDb 編號前面多一碼；開眼自己編的號碼（台灣新片常見，跟 IMDb 無關）。
+ *  所以只能當線索：兩種可能都回傳，呼叫的地方要向 TMDB 查到、而且片名或年份對得上才能採用 */
+export function atCodeCandidates(code) {
+  const d = (String(code || "").match(/^f[a-z]{3}(\d{7,8})$/) || [])[1];
+  if (!d) return [];
+  return d.length === 8 ? ["tt" + d, "tt" + d.slice(1)] : ["tt" + d];
+}
+export const atCodeOf = (url) => (String(url || "").match(/\/(f[a-z]{3}\d{7,8})\//) || [])[1] || "";
+
+/** 讀進目前已經知道的認定。skip：這條流程自己的那一份不用讀（它手上有更新的） */
+export async function loadKnown(core, skip = []) {
+  const [over, meta, up, ry] = await Promise.all([
+    get(OVER),
+    skip.includes("meta") ? null : get(RAW + "meta.json"),
+    skip.includes("upcoming") ? null : get(RAW + "upcoming.json"),
+    skip.includes("years") ? null : get(RAW + "ratings-years.json"),
+  ]);
+  const idents = (over && over.idents) || {};
+  const movies = (meta && meta.movies) || {};
+  const upFilms = (up && up.films) || [], upTmdb = (up && up.tmdb) || {};
+  const ratings = (ry && ry.ratings) || {};
+  // 即將上映：片名鍵 → [{ 上映年, 編號 }]
+  const upBy = {};
+  for (const f of upFilms) {
+    const t = upTmdb[atCodeOf(f.url)];
+    if (t && TT.test(t.tt || "")) (upBy[core.communityKey(f.title)] ||= []).push({ year: yearOf(f.release), id: t.tt, name: t.en || "" });
+  }
+  const sources = { admin: Object.keys(idents).length, meta: Object.values(movies).filter((e) => e.im && e.im.id).length, upcoming: Object.keys(upBy).length, years: Object.keys(ratings).length };
+  /** 這部片（片名＋台灣上映年）已經認定是 IMDb 的哪一部了嗎。only：只看哪幾個來源 */
+  function identOf(title, year, only) {
+    const use = (s) => !only || only.includes(s);
+    const ck = core.communityKey(title);
+    if (use("admin")) {
+      const o = idents[ck];
+      if (o && TT.test(o.id || "") && yearOk(Number(o.ry) || 0, year) && notFuture(Number(o.year) || 0, year)) return { id: o.id, name: String(o.name || ""), year: Number(o.year) || 0, src: "admin" };
+    }
+    if (use("meta")) {
+      const e = movies[core.normTitle(title)] || movies[ck];
+      if (e && e.im && TT.test(e.im.id || "") && yearOk(yearOf(e.rd), year) && notFuture(Number(e.im.year) || 0, year)) return { id: e.im.id, name: String(e.im.name || ""), year: Number(e.im.year) || 0, src: "meta" };
+    }
+    if (use("upcoming")) {
+      const u = (upBy[ck] || []).find((x) => yearOk(x.year, year));
+      if (u) return { id: u.id, name: u.name, year: 0, src: "upcoming" };
+    }
+    if (use("years") && year) {
+      const r = ratings[`${core.normTitle(title)}|${year}`] || ratings[`${ck}|${year}`];
+      if (r && TT.test(r.id || "")) return { id: r.id, name: "", year: Number(r.y) || 0, src: "years" };
+    }
+    return null;
+  }
+  return { identOf, sources };
+}

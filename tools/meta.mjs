@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
+import { loadKnown, atCodeOf, atCodeCandidates } from "./film-id.mjs";
 import { DOMParser } from "linkedom";
 
 const [prevPath, outPath = "meta.json"] = process.argv.slice(2);
@@ -127,14 +128,10 @@ async function tmdbIdentify(title, en, releaseYear) {
   return null;
 }
 
-// 管理員認定「這部片就是 IMDb 的這一部」（App 的選片頁套用、存在評分伺服器的全站設定）：最優先。
-// 有認定的片不再用片名去猜，類別、海報、簡介、評分全部照這一個編號來——同一部片各項資料要出自同一個來源
-let overIdents = {};
-try {
-  const r = await fetch("https://movie-ratings.twmovietime.workers.dev/v2/genre-over", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-  if (r.ok) overIdents = (await r.json()).idents || {};
-} catch (_) {}
-const identOf = (title) => { const o = overIdents[core.communityKey(title)]; return o && /^tt\d+$/.test(o.id || "") ? o : null; };
+// 這部片是不是已經認定過是哪一部（管理員認定、其他階段的資料流程認定）：見 tools/film-id.mjs。
+// 認定過就照那個 IMDb 編號拿資料，不再用片名去猜——同一部片各項資料要出自同一個來源
+const known = await loadKnown(core, ["meta"]);
+const adminOf = (title, year) => known.identOf(title, year, ["admin"]);
 const noTrailer = [];
 const stat = { extras: 0, ratings: 0, runtime: 0, release: 0, fail: 0 };
 const has = (r) => !!(r && (r.imdb || r.tomato || r.popcorn));
@@ -146,7 +143,8 @@ async function refresh(m) {
   const recheck = process.env.RECHECK === "1"; // 手動執行時勾選「重新查」：全部重查（比對、挑選規則改過時用）
   // 先確認是哪一部片（TMDB，中文片名完全相同）。確認過就記著不再問（im）；找不到的 14 天再試，試過 3 次就 60 天一次
   // 管理員認定的編號跟目前的不一樣：整組照認定的換（類別、TMDB 海報、評分），之後不再用片名重新確認
-  const io = identOf(m.title);
+  const relY = Number(String(e.rd || core.releaseOf(m.title) || "").slice(0, 4)) || 0;
+  const io = adminOf(m.title, relY);
   if (TMDB_TOKEN && io && !(e.im && e.im.id === io.id && e.imo)) {
     try {
       const d = await tmdbGet(`/find/${io.id}?external_source=imdb_id&language=zh-TW`);
@@ -163,7 +161,32 @@ async function refresh(m) {
     } catch (_) { stat.fail++; }
   }
   if (!io && e.imo) { delete e.imo; delete e.ima; } // 認定被拿掉了：回到自動確認
-  if (TMDB_TOKEN && !(io && e.imo) && (recheck || !(e.im && e.im.id)) && (!e.ima || recheck || now - e.ima > ((e.imn || 0) >= 3 ? 60 : 14) * DAY)) {
+  // 還沒認定、但別的階段已經知道是哪一部（即將上映時用開眼代號驗證過、或歷年電影那邊認定過）：直接沿用，不用片名搜尋
+  if (TMDB_TOKEN && !(e.im && e.im.id) && !e.imk) {
+    const kn = known.identOf(m.title, relY, ["upcoming", "years"]);
+    if (kn) { e.im = { id: kn.id, name: kn.name, year: kn.year }; e.imk = kn.src; e.ima = now; delete e.ra; stat.byKnown = (stat.byKnown || 0) + 1; }
+  }
+  // 還是沒認定、海報來自開眼：開眼的電影代號可能就是 IMDb 編號。拿可能的編號問 TMDB，片名幾乎一樣或年份對得上才採用（一部片只試一次）
+  if (TMDB_TOKEN && !(e.im && e.im.id) && !e.atq) {
+    const code = atCodeOf(e.p);
+    if (code) {
+      e.atq = 1;
+      for (const tt of atCodeCandidates(code)) {
+        try {
+          const hit = ((await tmdbGet(`/find/${tt}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0];
+          if (!hit) continue;
+          const y = Number(String(hit.release_date || "").slice(0, 4)) || 0;
+          const alike = core.looseSameFilm(m.title, hit.title) > 0 || core.looseSameFilm(m.title, hit.original_title) > 0 || (m.en && core.looseSameFilm(m.en, hit.original_title) > 0);
+          if (!alike) continue; // 片名對不上：多半是開眼自己編的號碼剛好撞到別部片
+          void y;
+          e.im = { id: tt, name: String(hit.original_title || hit.title || ""), year: y }; e.imk = "at"; e.ima = now; delete e.ra;
+          stat.byAtCode = (stat.byAtCode || 0) + 1;
+          break;
+        } catch (_) { delete e.atq; stat.fail++; break; }
+      }
+    }
+  }
+  if (TMDB_TOKEN && !(io && e.imo) && !(e.imk && e.im && e.im.id) && (recheck || !(e.im && e.im.id)) && (!e.ima || recheck || now - e.ima > ((e.imn || 0) >= 3 ? 60 : 14) * DAY)) {
     try {
       const who = await tmdbIdentify(m.title, m.en, Number(core.releaseOf(m.title).slice(0, 4)) || 0);
       e.ima = now;

@@ -6,6 +6,7 @@
 // 用法：TMDB_TOKEN=… node tools/posters.mjs <上一份 posters.json> <上一份 posters-miss.json> <輸出 posters.json> <輸出 posters-miss.json>
 import fs from "node:fs";
 import { buildSync } from "esbuild";
+import { loadKnown } from "./film-id.mjs";
 
 const [prevPath, prevMissPath, outPath = "posters.json", outMissPath = "posters-miss.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
@@ -29,14 +30,10 @@ const years = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json",
 /** 對照表的鍵：去掉標點空白的片名｜上映年（同名不同年的片分開記） */
 export const posterKey = (name, release) => `${core.normTitle(name)}|${String(release || "").slice(0, 4)}`;
 
-// 管理員認定「這部片就是 IMDb 的這一部」（App 的選片頁套用、存在評分伺服器的全站設定）：最優先。
-// 有認定的片不再用片名去猜，類別、海報、簡介、評分全部照這一個編號來——同一部片各項資料要出自同一個來源
-let overIdents = {};
-try {
-  const r = await fetch("https://movie-ratings.twmovietime.workers.dev/v2/genre-over", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-  if (r.ok) overIdents = (await r.json()).idents || {};
-} catch (_) {}
-const identOf = (title) => { const o = overIdents[core.communityKey(title)]; return o && /^tt\d+$/.test(o.id || "") ? o : null; };
+// 這部片是不是已經認定過是哪一部（管理員認定、其他階段的資料流程認定）：見 tools/film-id.mjs。
+// 認定過就照那個 IMDb 編號拿資料，不再用片名去猜——同一部片各項資料要出自同一個來源
+const known = await loadKnown(core, []);
+const adminOf = (title, year) => known.identOf(title, year, ["admin"]);
 const todo = [];
 const seen = new Set();
 for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
@@ -45,7 +42,9 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     if (seen.has(k)) continue;
     seen.add(k);
     // 查過沒有的 30 天後再試；比對規則放寬（RULES_AT）以前記下的不算數，用新規則重查一次
-    if (identOf(x.name) && identDone[k] !== identOf(x.name).id) { todo.unshift({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0, io: identOf(x.name).id }); continue; } // 管理員認定的片：照認定的編號重拿一次海報
+    const py = Number(String(x.release || "").slice(0, 4)) || 0;
+    const adm = adminOf(x.name, py);
+    if (adm && identDone[k] !== adm.id) { todo.unshift({ k, name: x.name, year: py, io: adm.id }); continue; } // 管理員認定的片：照認定的編號重拿一次海報
     if (posters[k] || (miss[k] && miss[k] >= RULES_AT && now - miss[k] < 30 * DAY)) continue;
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0 });
   }
@@ -70,7 +69,8 @@ async function search(q) {
 /** 找這部片的海報路徑；找不到回傳空字串；連線出錯丟例外（不算「查過沒有」） */
 async function find(name, year) {
   // 管理員認定是 IMDb 的哪一部：直接拿那一部的海報
-  const io = identOf(name);
+  // 已經認定過是 IMDb 的哪一部（管理員、上映中、即將上映、歷年評分）：直接拿那一部的海報，不用片名搜尋
+  const io = known.identOf(name, year);
   if (io) {
     asked++;
     const r = await fetch(`https://api.themoviedb.org/3/find/${io.id}?external_source=imdb_id&language=zh-TW`, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(25000) });
