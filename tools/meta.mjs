@@ -209,6 +209,7 @@ async function refresh(m) {
   // 類別是後來才加的：已經確認過是哪一部片（有 IMDb 編號）、但還沒有類別的，用編號問 TMDB 一次補上
   // IMDb 編號兩個來源都算：TMDB 確認過的（e.im），或查評分時找到的 IMDb 頁（e.r.imdb.url）。
   // 後者很多是片名跟 TMDB 寫法不完全一樣、所以 TMDB 那邊沒對上的片（演唱會電影、副標不同…），但編號是同一部
+  if (e.imk && e.im && e.im.id && e.gq && !e.g && !e.gk) { delete e.gq; e.gk = 1; } // 沿用／驗證來的認定：以前「問過沒有類別」是還沒認定時的結果，照新的編號再問一次
   const gId = (e.im && e.im.id) || (String((e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [""])[0];
   if (TMDB_TOKEN && gId && !e.g && !e.gq) {
     try {
