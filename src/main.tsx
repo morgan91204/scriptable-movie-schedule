@@ -3280,6 +3280,8 @@ class App {
     const badges = this.ratingBadges(r);
     // 爆米花指數的補充，一行放得下：觀眾平均幾分（滿分 5）｜多少人評（人數少的參考性比較低）
     // 寫明是「觀眾平均」：跟上面爆米花圖示的百分比（喜歡的觀眾佔幾成）是兩種數字，不要看起來像同一種
+    // 影評那邊也一樣：百分比是「給好評的影評佔幾成」，平均是「影評平均給幾分」（滿分 10）
+    if (r?.tomato && (r.tomato.avg || r.tomato.count)) notes = [...notes, [r.tomato.avg ? `爛番茄・影評平均 ${r.tomato.avg}／10` : "爛番茄・影評", r.tomato.count ? `${r.tomato.count.toLocaleString("en-US")} 則影評` : ""].filter(Boolean).join("｜")];
     if (r?.popcorn && (r.popcorn.avg || r.popcorn.count)) notes = [...notes, [r.popcorn.avg ? `爆米花・觀眾平均 ${r.popcorn.avg}／5` : "爆米花・觀眾", popcornCount(r.popcorn.count)].filter(Boolean).join("｜")];
     if (!r && e.loading) notes = [...notes, "評分讀取中…"];
     else if (!r) notes = [...notes, "評分讀不到"];

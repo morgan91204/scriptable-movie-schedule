@@ -267,6 +267,7 @@
     reviewTagLabel: () => reviewTagLabel,
     reviewTagsFull: () => reviewTagsFull,
     reviewTagsToggle: () => reviewTagsToggle,
+    rtScores: () => rtScores,
     saveNote: () => saveNote,
     saveSettings: () => saveSettings,
     searchTitles: () => searchTitles,
@@ -3925,9 +3926,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       year = m ? Number(m[2]) : Number(String(o.dateCreated || "").slice(0, 4)) || 0;
     } catch (_) {
     }
-    return { critics: pct(d.criticsScore), certified: !!d.criticsScore?.certified, audience: pct(d.audienceScore), hot: !!d.audienceScore?.certified, avg: Number(d.audienceScore?.averageRating) || 0, count: String(d.audienceScore?.bandedRatingCount || "").slice(0, 60), name, year };
+    return { critics: pct(d.criticsScore), certified: !!d.criticsScore?.certified, audience: pct(d.audienceScore), hot: !!d.audienceScore?.certified, avg: Number(d.audienceScore?.averageRating) || 0, count: String(d.audienceScore?.bandedRatingCount || "").slice(0, 60), cavg: Number(d.criticsScore?.averageRating) || 0, ccount: Number(d.criticsScore?.reviewCount || d.criticsScore?.ratingCount) || 0, name, year };
   }
   var normEn = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  var rtScores = (url) => rtPage(url);
   async function rtFind(name, year) {
     const okYear = (y) => !year || !y || Math.abs(y - year) <= 1;
     const okName = (n) => !n || normEn(n) === normEn(name) || normEn(n).startsWith(normEn(name));
@@ -3991,7 +3993,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (!who.name) return;
       const f = await rtFind(who.name, who.year);
       if (!f) return;
-      if (f.s.critics >= 0) out.tomato = { score: f.s.critics, certified: f.s.certified, url: f.url };
+      if (f.s.critics >= 0) out.tomato = { score: f.s.critics, certified: f.s.certified, url: f.url, ...f.s.cavg ? { avg: f.s.cavg } : {}, ...f.s.ccount ? { count: f.s.ccount } : {} };
       if (f.s.audience >= 0) out.popcorn = { score: f.s.audience, url: f.url, ...f.s.hot ? { certified: true } : {}, ...f.s.avg ? { avg: f.s.avg } : {}, ...f.s.count ? { count: f.s.count } : {} };
     })().catch(() => errs.push("爛番茄暫時讀不到"));
     await Promise.all([imdbJob, rtJob]);
@@ -4017,8 +4019,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const out = {};
     const rt = r.u ? `https://www.rottentomatoes.com/m/${r.u}` : "";
     if (r.i && r.id) out.imdb = { score: r.i, votes: r.v || 0, url: `https://www.imdb.com/title/${r.id}/` };
-    if (r.t !== void 0 && rt) out.tomato = { score: r.t, certified: !!r.c, url: rt };
-    if (r.p !== void 0 && rt) out.popcorn = { score: r.p, url: rt, ...r.h ? { certified: true } : {} };
+    if (r.t !== void 0 && rt) out.tomato = { score: r.t, certified: !!r.c, url: rt, ...r.ta ? { avg: r.ta } : {}, ...r.tn ? { count: r.tn } : {} };
+    if (r.p !== void 0 && rt) out.popcorn = { score: r.p, url: rt, ...r.h ? { certified: true } : {}, ...r.pa ? { avg: r.pa } : {}, ...r.pn ? { count: r.pn + " Ratings" } : {} };
     return out;
   }
   async function strictYear(title, release) {
@@ -4867,7 +4869,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0130",
+    version: "2026.12.03-0137",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

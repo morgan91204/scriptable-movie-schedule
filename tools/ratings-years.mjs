@@ -15,6 +15,8 @@ const [prevPath, outPath = "ratings-years.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
 if (!TOKEN) { console.log("沒有 TMDB 金鑰，略過年度排行的評分"); process.exit(0); }
 const MAX = Number(process.env.RATINGS_MAX) || 60;
+/** 爛番茄的人數寫法「5,000+ Verified Ratings」「Fewer than 50 Ratings」只留數字那一段（5,000+、<50），省空間 */
+const bandOf = (s) => { const t = String(s || ""); const m = t.match(/[\d,]+\+?/); return m ? (/fewer/i.test(t) ? "<" : "") + m[0] : ""; };
 const MISS_RULES_DAY = 20788; // 2026-12-01：加了片名寬鬆比對
 const DAY = 86400e3, now = Date.now(), today = Math.floor(now / DAY);
 
@@ -166,8 +168,9 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
       const rec = { id: who.id, a: today, x: 1, ...(who.year ? { y: who.year } : {}), ...(m.ident && m.ident.src ? { kn: m.ident.id, ks: m.ident.src } : {}) }; // kn、ks = 沿用哪個階段認定的編號 // y = 這部片原本是哪一年的（重映片看得出來）
       if (who.g && who.g.length) rec.g = who.g; else rec.gq = 1; // g = 類別代號；gq = 問過、TMDB 沒有分類
       if (r.imdb) { rec.i = r.imdb.score; rec.v = r.imdb.votes; }
-      if (r.tomato) { rec.t = r.tomato.score; if (r.tomato.certified) rec.c = 1; }
-      if (r.popcorn) { rec.p = r.popcorn.score; if (r.popcorn.certified) rec.h = 1; }
+      if (r.tomato) { rec.t = r.tomato.score; if (r.tomato.certified) rec.c = 1; if (r.tomato.avg) rec.ta = r.tomato.avg; if (r.tomato.count) rec.tn = r.tomato.count; }
+      if (r.popcorn) { rec.p = r.popcorn.score; if (r.popcorn.certified) rec.h = 1; if (r.popcorn.avg) rec.pa = r.popcorn.avg; const pn = bandOf(r.popcorn.count); if (pn) rec.pn = pn; }
+      rec.ax = 1; // 影評平均、觀眾平均查過了
       const u = ((r.tomato || r.popcorn || {}).url || "").match(/rottentomatoes\.com\/m\/([\w-]+)/);
       if (u) rec.u = u[1];
       ratings[m.k] = rec;
@@ -237,6 +240,30 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
 for (const k of Object.keys(miss)) if (!seen.has(k)) delete miss[k];
 for (const k of Object.keys(ratings)) if (!seen.has(k)) delete ratings[k];
 const all = Object.values(ratings);
+// 影評平均、觀眾平均是後來才加的：已經有爛番茄網址（u）、還沒補過（ax）的片，直接讀它的爛番茄頁補上（順便更新百分比和認證）。
+// 一部片一個請求，隔開慢慢補；時間到就停，下一輪繼續
+{
+  const todoAvg = Object.keys(ratings).filter((k) => ratings[k].u && !ratings[k].ax).sort((a, b) => b.slice(-4).localeCompare(a.slice(-4))); // 新的年份先補
+  const AVG_MAX = Number(process.env.RATINGS_AVG_MAX) || 900;
+  let done2 = 0, ok2 = 0, fail2 = 0, streak2 = 0;
+  for (const k of todoAvg.slice(0, AVG_MAX)) {
+    if (Date.now() > STOP_AT || streak2 >= 8) break;
+    const rec = ratings[k];
+    try {
+      const s = await core.rtScores(`https://www.rottentomatoes.com/m/${rec.u}`);
+      done2++;
+      if (!s) { fail2++; streak2++; continue; } // 讀不到：下一輪再試
+      streak2 = 0;
+      if (s.critics >= 0) { rec.t = s.critics; if (s.certified) rec.c = 1; else delete rec.c; }
+      if (s.audience >= 0) { rec.p = s.audience; if (s.hot) rec.h = 1; else delete rec.h; }
+      if (s.cavg) rec.ta = s.cavg; if (s.ccount) rec.tn = s.ccount;
+      if (s.avg) rec.pa = s.avg; const pn = bandOf(s.count); if (pn) rec.pn = pn;
+      rec.ax = 1; ok2++;
+    } catch (_) { fail2++; streak2++; }
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  if (todoAvg.length) console.log(`補影評平均、觀眾平均：還缺 ${todoAvg.length} 部，這一輪讀了 ${done2} 部、補上 ${ok2}、讀不到 ${fail2}`);
+}
 fs.writeFileSync(outPath, JSON.stringify({ total: seen.size, ratings: sorted(ratings), miss: sorted(miss) }) + "\n");
 console.log(`這一輪：有評分 ${found}、查到片但沒有評分 ${none}（其中 TMDB 有、但沒有 IMDb 編號 ${noImdb}）、找不到是哪部片 ${unknown}、讀取失敗 ${failed}`);
 console.log(`累計：已查 ${all.length + Object.keys(miss).length}／${seen.size} 部；有 IMDb ${all.filter((x) => x.i).length}、有番茄 ${all.filter((x) => x.t !== undefined).length}、有爆米花 ${all.filter((x) => x.p !== undefined).length}；檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);

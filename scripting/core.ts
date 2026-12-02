@@ -2658,7 +2658,7 @@ export async function loadSoonBoard(query?: string, opt: SoonOpt = {}): Promise<
 // ───────────────────────── 年度排行的三大評分（伺服器慢慢建立的總表） ─────────────────────────
 export const YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/ratings-years.json";
 /** 一部片的紀錄：i = IMDb 分數、v = 評分人數、t = 番茄指數、c = 1 新鮮認證、p = 爆米花指數、id = IMDb 編號、u = 爛番茄網址的片名代稱 */
-export interface YearRating { id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
+export interface YearRating { ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
 export interface YearRatings { total: number; missed: number; ratings: Record<string, YearRating>; miss?: Record<string, 1> /* 伺服器查過、TMDB 上對不到是哪一部的片（片名|年） */ }
 /** TMDB 的電影類別代號 → 中文（固定的 19 種，不會變）。查到的只存代號，顯示時才換成中文 */
 export const GENRE_NONE = "無類別"; // 類別篩選裡的特別選項：還查不到類別的片
@@ -3555,7 +3555,7 @@ export const nowGroupLine = (g: { hits: unknown[]; runtime?: number; rating?: st
 
 export interface Ratings {
   imdb?: { score: number; votes: number; url: string };
-  tomato?: { score: number; certified: boolean; url: string }; // 番茄指數（影評）
+  tomato?: { score: number; certified: boolean; url: string; avg?: number; count?: number }; // 番茄指數（影評）：avg = 影評平均（滿分 10）；count = 幾則影評
   popcorn?: { score: number; url: string; certified?: boolean; avg?: number; count?: string }; // 爆米花指數（觀眾）：certified = 認證熱門；avg = 觀眾平均（滿分 5）；count = 評分人數級距
   err?: string; // 查詢失敗的原因（不會存進快取，方便回報問題）
 }
@@ -3616,7 +3616,7 @@ async function identify(title: string, en: string | undefined, errs: string[], y
 const rtSlug = (name: string) => name.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 
 /** 讀爛番茄電影頁：回傳分數與頁面上的片名／年份（用來確認猜對頁） */
-async function rtPage(url: string): Promise<{ critics: number; certified: boolean; audience: number; hot: boolean; avg: number; count: string; name: string; year: number } | null> {
+async function rtPage(url: string): Promise<{ critics: number; certified: boolean; audience: number; hot: boolean; avg: number; count: string; cavg: number; ccount: number; name: string; year: number } | null> {
   const r = await get(url);
   if (!r.ok) return null;
   const page = r.body;
@@ -3632,11 +3632,13 @@ async function rtPage(url: string): Promise<{ critics: number; certified: boolea
     name = m ? m[1] : String(o.name || "");
     year = m ? Number(m[2]) : Number(String(o.dateCreated || "").slice(0, 4)) || 0;
   } catch (_) {}
-  return { critics: pct(d.criticsScore), certified: !!d.criticsScore?.certified, audience: pct(d.audienceScore), hot: !!d.audienceScore?.certified, avg: Number(d.audienceScore?.averageRating) || 0, count: String(d.audienceScore?.bandedRatingCount || "").slice(0, 60), name, year };
+  return { critics: pct(d.criticsScore), certified: !!d.criticsScore?.certified, audience: pct(d.audienceScore), hot: !!d.audienceScore?.certified, avg: Number(d.audienceScore?.averageRating) || 0, count: String(d.audienceScore?.bandedRatingCount || "").slice(0, 60), cavg: Number(d.criticsScore?.averageRating) || 0, ccount: Number(d.criticsScore?.reviewCount || d.criticsScore?.ratingCount) || 0, name, year };
 }
 
 const normEn = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** 爛番茄：先直接猜網址（快），猜不到再用搜尋頁 */
+/** 直接讀一部片的爛番茄頁（已經知道網址時用；資料流程補影評平均、觀眾平均時用） */
+export const rtScores = (url: string) => rtPage(url);
 async function rtFind(name: string, year: number): Promise<{ url: string; s: NonNullable<Awaited<ReturnType<typeof rtPage>>> } | null> {
   const okYear = (y: number) => !year || !y || Math.abs(y - year) <= 1;
   const okName = (n: string) => !n || normEn(n) === normEn(name) || normEn(n).startsWith(normEn(name));
@@ -3711,7 +3713,7 @@ async function findRatings(title: string, en?: string, slug?: string, known?: Id
     if (!who.name) return;
     const f = await rtFind(who.name, who.year);
     if (!f) return;
-    if (f.s.critics >= 0) out.tomato = { score: f.s.critics, certified: f.s.certified, url: f.url };
+    if (f.s.critics >= 0) out.tomato = { score: f.s.critics, certified: f.s.certified, url: f.url, ...(f.s.cavg ? { avg: f.s.cavg } : {}), ...(f.s.ccount ? { count: f.s.ccount } : {}) };
     if (f.s.audience >= 0) out.popcorn = { score: f.s.audience, url: f.url, ...(f.s.hot ? { certified: true } : {}), ...(f.s.avg ? { avg: f.s.avg } : {}), ...(f.s.count ? { count: f.s.count } : {}) };
   })().catch(() => errs.push("爛番茄暫時讀不到"));
   await Promise.all([imdbJob, rtJob]);
@@ -3738,8 +3740,8 @@ function ratingsFromYear(r: YearRating): Ratings {
   const out: Ratings = {};
   const rt = r.u ? `https://www.rottentomatoes.com/m/${r.u}` : "";
   if (r.i && r.id) out.imdb = { score: r.i, votes: r.v || 0, url: `https://www.imdb.com/title/${r.id}/` };
-  if (r.t !== undefined && rt) out.tomato = { score: r.t, certified: !!r.c, url: rt };
-  if (r.p !== undefined && rt) out.popcorn = { score: r.p, url: rt, ...(r.h ? { certified: true } : {}) };
+  if (r.t !== undefined && rt) out.tomato = { score: r.t, certified: !!r.c, url: rt, ...(r.ta ? { avg: r.ta } : {}), ...(r.tn ? { count: r.tn } : {}) };
+  if (r.p !== undefined && rt) out.popcorn = { score: r.p, url: rt, ...(r.h ? { certified: true } : {}), ...(r.pa ? { avg: r.pa } : {}), ...(r.pn ? { count: r.pn + " Ratings" } : {}) };
   return out;
 }
 /** 這部片要不要嚴格比年份（回傳上映年；不用就是 0）。
