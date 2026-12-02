@@ -14,7 +14,7 @@ const driver = (async () => {
   await dump("回縣市"); show("返回縣市清單（應為 820）");
   await tap(/返回/);
   await dump("回首頁"); show("返回首頁（應為 120）");
-  await tap(/廣告預告/, {}, 900);
+  await tap(/片前預留時間/, {}, 900);
   await dump("切換廣告"); show("切換廣告（應為 -1 停在原位）");
   closeUI();
 })().catch((e) => { console.error("❌", e.message); process.exit(1); });

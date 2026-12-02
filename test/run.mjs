@@ -17,7 +17,7 @@ const driver = (async () => {
     await tap(/影廳／座位/);
     await dump("座位輸入");
     await tap(/^確定$/, { v: "7 廳 H12" });
-    await tap(/廣告預告/);
+    await tap(/片前預留時間/);
     await tap(/📅行事曆/);
     await dump("行事曆選擇");
     await tap(/^電影$/);
