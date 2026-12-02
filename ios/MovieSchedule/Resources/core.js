@@ -159,6 +159,7 @@
     filterVersionsAny: () => filterVersionsAny,
     findGenreCandidates: () => findGenreCandidates,
     findGenreCandidatesFor: () => findGenreCandidatesFor,
+    findListedMovie: () => findListedMovie,
     findShowtimes: () => findShowtimes,
     findShowtimesMulti: () => findShowtimesMulti,
     fmt: () => fmt,
@@ -284,6 +285,7 @@
     social: () => social,
     soonBoard: () => soonBoard,
     soonGroups: () => soonGroups,
+    splitZhEnTitle: () => splitZhEnTitle,
     spoilNote: () => spoilNote,
     syncApply: () => syncApply,
     syncMerge: () => syncMerge,
@@ -1360,7 +1362,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const data = await loadServed("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object");
     const hit = data?.cinemas[c.id];
     const today = todayTPE();
-    const r = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
+    const raw = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
+    const r = await officialTitles(raw).catch(() => raw);
     multiCache[c.id] = r;
     return r;
   }
@@ -3754,24 +3757,53 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return Object.values(map).sort((a, b) => b.hits.length - a.hits.length || showMinute(a.hits[0].time) - showMinute(b.hits[0].time));
   }
+  function splitZhEnTitle(title) {
+    const cut = String(title || "").match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
+    return cut && cut[1].trim() ? { zh: cut[1].trim(), en: cut[2].trim() } : null;
+  }
+  function findListedMovie(list, title, runtime = 0) {
+    const k = normTitle(title), b = normTitle(baseTitle(title));
+    const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
+    if (hit) return hit;
+    const cut = splitZhEnTitle(title);
+    const zh = cut ? normTitle(baseTitle(cut.zh)) : "";
+    if (!cut || !zh) return void 0;
+    const en = normTitle(cut.en);
+    return list.find((m) => {
+      if (normTitle(m.title) !== zh && normTitle(baseTitle(m.title)) !== zh) return false;
+      const men = normTitle(m.en || "");
+      return !!men && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0) || runtime > 0 && m.runtime > 0 && Math.abs(runtime - m.runtime) <= 3;
+    });
+  }
+  async function officialTitles(r) {
+    const list = await loadMovies().catch(() => []);
+    const schedules = {};
+    for (const day of Object.keys(r.schedules)) {
+      const out = [];
+      for (const m of r.schedules[day]) {
+        const tw = list.length ? findListedMovie(list, m.title, m.runtime) : void 0;
+        const title = tw ? tw.title : m.title;
+        const fixed = { ...m, title, ...tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
+        const same = out.find((x) => normTitle(x.title) === normTitle(title));
+        if (!same) {
+          out.push(fixed);
+          continue;
+        }
+        for (const v of fixed.versions) {
+          const sv = same.versions.find((x) => x.label === v.label);
+          if (!sv) same.versions.push(v);
+          else for (const t of v.times) if (sv.times.indexOf(t) < 0) sv.times.push(t);
+        }
+        for (const v of same.versions) v.times.sort();
+      }
+      schedules[day] = out;
+    }
+    return { ...r, schedules };
+  }
   async function linkMovies(groups) {
     const list = await loadMovies().catch(() => []);
     const linked = groups.map((g) => {
-      const k = normTitle(g.title), b = normTitle(baseTitle(g.title));
-      let movie = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
-      if (!movie) {
-        const cut = g.title.match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
-        const zh = cut ? normTitle(baseTitle(cut[1])) : "";
-        if (cut && zh) {
-          const en = normTitle(cut[2]);
-          const rt = Number(g.runtime) || 0;
-          movie = list.find((m) => {
-            if (normTitle(m.title) !== zh && normTitle(baseTitle(m.title)) !== zh) return false;
-            const men = normTitle(m.en || "");
-            return !!men && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0) || rt > 0 && m.runtime > 0 && Math.abs(rt - m.runtime) <= 3;
-          });
-        }
-      }
+      const movie = findListedMovie(list, g.title, Number(g.runtime) || 0);
       return movie ? { ...g, movie } : g;
     });
     const out = [];
@@ -4814,7 +4846,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0104",
+    version: "2026.12.03-0110",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

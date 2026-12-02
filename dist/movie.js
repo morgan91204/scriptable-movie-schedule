@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0104
+// @movie-schedule-app 電影行程 v2026.12.03-0110
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -1213,7 +1213,8 @@ async function multiDay(c) {
   const data = await loadServed("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object");
   const hit = data?.cinemas[c.id];
   const today = todayTPE();
-  const r = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
+  const raw = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
+  const r = await officialTitles(raw).catch(() => raw);
   multiCache[c.id] = r;
   return r;
 }
@@ -3533,24 +3534,53 @@ function groupByMovie(hits) {
   }
   return Object.values(map).sort((a, b) => b.hits.length - a.hits.length || showMinute(a.hits[0].time) - showMinute(b.hits[0].time));
 }
+function splitZhEnTitle(title) {
+  const cut = String(title || "").match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
+  return cut && cut[1].trim() ? { zh: cut[1].trim(), en: cut[2].trim() } : null;
+}
+function findListedMovie(list, title, runtime = 0) {
+  const k = normTitle(title), b = normTitle(baseTitle(title));
+  const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
+  if (hit) return hit;
+  const cut = splitZhEnTitle(title);
+  const zh = cut ? normTitle(baseTitle(cut.zh)) : "";
+  if (!cut || !zh) return void 0;
+  const en = normTitle(cut.en);
+  return list.find((m) => {
+    if (normTitle(m.title) !== zh && normTitle(baseTitle(m.title)) !== zh) return false;
+    const men = normTitle(m.en || "");
+    return !!men && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0) || runtime > 0 && m.runtime > 0 && Math.abs(runtime - m.runtime) <= 3;
+  });
+}
+async function officialTitles(r) {
+  const list = await loadMovies().catch(() => []);
+  const schedules = {};
+  for (const day of Object.keys(r.schedules)) {
+    const out = [];
+    for (const m of r.schedules[day]) {
+      const tw = list.length ? findListedMovie(list, m.title, m.runtime) : void 0;
+      const title = tw ? tw.title : m.title;
+      const fixed = { ...m, title, ...tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
+      const same = out.find((x) => normTitle(x.title) === normTitle(title));
+      if (!same) {
+        out.push(fixed);
+        continue;
+      }
+      for (const v of fixed.versions) {
+        const sv = same.versions.find((x) => x.label === v.label);
+        if (!sv) same.versions.push(v);
+        else for (const t of v.times) if (sv.times.indexOf(t) < 0) sv.times.push(t);
+      }
+      for (const v of same.versions) v.times.sort();
+    }
+    schedules[day] = out;
+  }
+  return { ...r, schedules };
+}
 async function linkMovies(groups) {
   const list = await loadMovies().catch(() => []);
   const linked = groups.map((g) => {
-    const k = normTitle(g.title), b = normTitle(baseTitle(g.title));
-    let movie = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
-    if (!movie) {
-      const cut = g.title.match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
-      const zh = cut ? normTitle(baseTitle(cut[1])) : "";
-      if (cut && zh) {
-        const en = normTitle(cut[2]);
-        const rt = Number(g.runtime) || 0;
-        movie = list.find((m) => {
-          if (normTitle(m.title) !== zh && normTitle(baseTitle(m.title)) !== zh) return false;
-          const men = normTitle(m.en || "");
-          return !!men && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0) || rt > 0 && m.runtime > 0 && Math.abs(rt - m.runtime) <= 3;
-        });
-      }
-    }
+    const movie = findListedMovie(list, g.title, Number(g.runtime) || 0);
     return movie ? { ...g, movie } : g;
   });
   const out = [];
@@ -5994,7 +6024,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0104");
+    if (true) return checkLatest("2026.12.03-0110");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6002,7 +6032,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0104") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0110") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7427,7 +7457,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0104");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0110");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7847,7 +7877,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0104"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0110"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7896,11 +7926,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0104"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0110"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0104"}`,
+      `版本 ${"2026.12.03-0110"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8576,7 +8606,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0104"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0110"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

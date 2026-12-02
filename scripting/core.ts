@@ -604,7 +604,8 @@ async function multiDay(c: Cinema): Promise<MultiDay> {
   const data = await loadServed<OfficialData>("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object");
   const hit = data?.cinemas[c.id];
   const today = todayTPE();
-  const r = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
+  const raw = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
+  const r = await officialTitles(raw).catch(() => raw); // 片名換成電影清單上那一部的（誠品把英文片名接在中文後面）
   multiCache[c.id] = r;
   return r;
 }
@@ -3430,28 +3431,58 @@ export function groupByMovie(hits: Hit[]): { title: string; runtime: number; rat
   return Object.values(map).sort((a, b) => b.hits.length - a.hits.length || showMinute(a.hits[0].time) - showMinute(b.hits[0].time));
 }
 
+/** 戲院官網的片名常把英文片名接在中文後面（誠品：「黑球 The Black Ball」）：拆成中文、英文兩段；不是這種寫法回傳 null */
+export function splitZhEnTitle(title: string): { zh: string; en: string } | null {
+  const cut = String(title || "").match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
+  return cut && cut[1].trim() ? { zh: cut[1].trim(), en: cut[2].trim() } : null;
+}
+/** 在電影清單（場次通的片單）上找這個片名是哪一部：片名相同 → 去掉裝飾字相同 → 「中文＋英文」拆開後中文相同。
+ *  最後一種怕把「XX Part Two」這種續集併進第一集，要再對得上一項才算同一部：英文片名相同，或片長只差 3 分鐘以內 */
+export function findListedMovie(list: TwMovie[], title: string, runtime = 0): TwMovie | undefined {
+  const k = normTitle(title), b = normTitle(baseTitle(title));
+  const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
+  if (hit) return hit;
+  const cut = splitZhEnTitle(title);
+  const zh = cut ? normTitle(baseTitle(cut.zh)) : "";
+  if (!cut || !zh) return undefined;
+  const en = normTitle(cut.en);
+  return list.find((m) => {
+    if (normTitle(m.title) !== zh && normTitle(baseTitle(m.title)) !== zh) return false;
+    const men = normTitle(m.en || "");
+    return (!!men && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0)) || (runtime > 0 && m.runtime > 0 && Math.abs(runtime - m.runtime) <= 3);
+  });
+}
+/** 官網來源的戲院（誠品、光點…）：片名換成電影清單上那一部的片名，這樣戲院頁、場次頁、行事曆用的都是同一個片名，
+ *  海報、評分、簡介、類別才會跟那部片的電影頁是同一份資料（見 CLAUDE.md「同一部電影，只有一份資料」）。
+ *  清單上沒有這部片（只有這間戲院在演）：照官網原本的片名，不硬拆。
+ *  換完片名後同一天變成同名的幾筆（官網把不同版本列成兩部）合成一筆 */
+async function officialTitles(r: MultiDay): Promise<MultiDay> {
+  const list = await loadMovies().catch(() => [] as TwMovie[]);
+  const schedules: Record<string, Movie[]> = {};
+  for (const day of Object.keys(r.schedules)) {
+    const out: Movie[] = [];
+    for (const m of r.schedules[day]) {
+      const tw = list.length ? findListedMovie(list, m.title, m.runtime) : undefined;
+      const title = tw ? tw.title : m.title; // 清單上沒有的片照官網原本的寫法（硬拆可能把「沙丘 Part Two」變成「沙丘」）
+      const fixed: Movie = { ...m, title, ...(tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}), versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
+      const same = out.find((x) => normTitle(x.title) === normTitle(title));
+      if (!same) { out.push(fixed); continue; }
+      for (const v of fixed.versions) {
+        const sv = same.versions.find((x) => x.label === v.label);
+        if (!sv) same.versions.push(v); else for (const t of v.times) if (sv.times.indexOf(t) < 0) sv.times.push(t);
+      }
+      for (const v of same.versions) v.times.sort();
+    }
+    schedules[day] = out;
+  }
+  return { ...r, schedules };
+}
 /** 幫每一組（一部片）找出電影清單上對應的那部片，畫面才能從片名連到電影頁（簡介、所有影城的場次）。
  *  片名對不上（官網來源的戲院用的片名不同）或清單讀不到的，就沒有 movie */
 export async function linkMovies<T extends { title: string }>(groups: T[]): Promise<(T & { movie?: TwMovie })[]> {
   const list = await loadMovies().catch(() => [] as TwMovie[]);
   const linked = groups.map((g) => {
-    const k = normTitle(g.title), b = normTitle(baseTitle(g.title));
-    let movie = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
-    if (!movie) {
-      // 有的戲院官網把英文片名接在中文後面（誠品：「黑球 The Black Ball」）：拿掉後面那段英文再比。
-      // 怕把「XX Part Two」這種續集併進第一集，要再對得上一項才算同一部：英文片名相同，或片長只差 3 分鐘以內
-      const cut = g.title.match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
-      const zh = cut ? normTitle(baseTitle(cut[1])) : "";
-      if (cut && zh) {
-        const en = normTitle(cut[2]);
-        const rt = Number((g as { runtime?: number }).runtime) || 0;
-        movie = list.find((m) => {
-          if (normTitle(m.title) !== zh && normTitle(baseTitle(m.title)) !== zh) return false;
-          const men = normTitle(m.en || "");
-          return (!!men && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0)) || (rt > 0 && m.runtime > 0 && Math.abs(rt - m.runtime) <= 3);
-        });
-      }
-    }
+    const movie = findListedMovie(list, g.title, Number((g as { runtime?: number }).runtime) || 0);
     return movie ? { ...g, movie } : g;
   }) as (T & { movie?: TwMovie; hits?: Hit[]; runtime?: number; rating?: string })[];
   // 對到電影清單上「同一部片」的幾組合成一組（片名帶「特別場」「4K修復版」之類的字，場次通當成同一部）：
