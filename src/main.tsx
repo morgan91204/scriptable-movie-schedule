@@ -3288,17 +3288,21 @@ class App {
     if (r?.err && !(r.imdb || r.tomato || r.popcorn)) notes = [...notes, `評分讀不到：${r.err}`];
     // 沒找到確定的預告片：不列原因（太多字），只說按鈕會開 YouTube 的搜尋結果
     if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
+    // 資料不對（類別、海報、評分）：進選片頁。分享鍵右邊的「回報資料」和沒有海報時點預設圖都是它
+    const openReport = () => {
+      if (!rep) return;
+      const codes = rep.genres.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
+      this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null;
+      this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", !!poster || !!e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn)), "尋找這部片…");
+    };
     return (
       <Hero
         title={title}
         poster={poster}
         posterUrl={posterUrl}
         posterPending={!poster && e.loading}
-        onPoster={rep && !poster && !e.loading ? () => {
-          const codes = rep.genres.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
-          this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null;
-          this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", false, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn)), "尋找這部片…");
-        } : undefined}
+        onPoster={rep && !poster && !e.loading ? openReport : undefined}
+        onReport={rep ? openReport : undefined}
         lines={lines}
         badges={badges}
         notes={notes}
@@ -4076,7 +4080,6 @@ class App {
         </Section>
         {this.runsSection(x)}
         <Note text={boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。"} />
-        {this.genreReportEntry(x.name, bGenres, "", x.release, null, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "foot")}
       </Page>
     );
   }
@@ -4547,7 +4550,6 @@ class App {
           </Section>
         ))}
         {rows.length ? null : <Empty icon="🎞" text={this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。"} />}
-        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), null, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "foot")}
       </Page>
     );
   }

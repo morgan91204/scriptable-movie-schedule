@@ -360,7 +360,7 @@ export function GenPoster(props: { cls: string; title: string; children?: Childr
   );
 }
 
-export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */ }): string {
+export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：回報（放在分享鍵右邊） */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -395,7 +395,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
           {esc(props.primary.label)}
         </button>
       ) : null}
-      {props.onTrailer || props.fav || props.onShare ? (
+      {props.onTrailer || props.fav || props.onShare || props.onReport ? (
         <div class={"hero-acts" + (props.primary ? " sub" : "")}>
           {props.onTrailer ? (
             <button class="trailer" onTap={props.onTrailer}>
@@ -410,6 +410,12 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
           {props.onShare ? (
             <button class="fav share" aria-label="分享這部電影" onTap={props.onShare}>
               {'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>'}
+            </button>
+          ) : null}
+          {props.onReport ? (
+            <button class="hero-report" aria-label="類別、海報或評分不對？回報" onTap={props.onReport}>
+              {'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-1.5 4L16 12H5"/></svg>'}
+              <span>回報資料</span>
             </button>
           ) : null}
         </div>

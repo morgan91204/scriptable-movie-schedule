@@ -245,6 +245,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16.5px;font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
 .hero-acts.sub .trailer{background:var(--chip);color:var(--fg)}
+.hero-report{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:var(--chip);color:var(--fg2);font-size:13px;white-space:nowrap}
+.hero-report:active{opacity:.6}
 .ratings.cap{gap:8px;margin-top:12px}
 .ratings.cap .rate{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:8px 6px 6px;font-size:16px;border-radius:12px}
 .ratings.cap .rate .cap{flex-basis:100%;margin-top:3px;font-size:11px;font-weight:600;text-align:center;opacity:.85;white-space:nowrap}
