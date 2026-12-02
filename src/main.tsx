@@ -4165,6 +4165,7 @@ class App {
 
   // 日期、縣市、特殊廳都可以複選（點一下選、再點一下取消）；換一部片時日期重來
   infoOpen = false; // 電影頁的票房資訊有沒有展開（預設收合）
+  movieFold: "" | "city" | "fmt" = ""; // 電影頁場次篩選：展開的是縣市還是特殊廳（預設都收著）
   movieFor = "";
   movieDates: string[] = []; // 空 = 來源預設的那一天（通常是今天）
   movieCities: string[] = []; // 空 = 全部
@@ -4381,6 +4382,16 @@ class App {
     const selFormats = (this.movieFormats as Format[]).filter((f) => formats.indexOf(f) >= 0);
     const rows = movieRows(days, { cities: selCities, formats: selFormats, favIds });
     const many = selDates.length > 1; // 複選多天：每一列標日期
+    const nowT = nowHM();
+    const cinemaCount = new Set(rows.map((r) => r.cinema.id)).size;
+    // 照目前的日期、縣市、特殊廳，有場次的收藏影城有幾間（「只看收藏」按鈕上的數字，跟點進去看到的一致）
+    const favRows = movieRows(days, { cities: selCities, formats: selFormats, favIds: this.settings.favorites });
+    const favCount = new Set(favRows.map((r) => r.cinema.id)).size;
+    // 影城分組：沒有限定縣市、也不是只看收藏時，收藏的影城先列在最前面（常去的不用往下找）；其餘照縣市分
+    const favFirst = !this.movieFavOnly && !selCities.length && favCount > 0;
+    const favSet = favFirst ? new Set(this.settings.favorites) : new Set<string>();
+    const groups: { title: string; list: typeof rows }[] = [];
+    if (favFirst) groups.push({ title: "收藏的影城", list: rows.filter((r) => favSet.has(r.cinema.id)) });
     const toCinema = (c: TwMovieCinema): Cinema =>
       this.cinemas.find((x) => x.id === c.id) ||
       { id: c.id, name: c.name, city: c.city, district: c.district, source: "tw", url: `${TW}/cinemas/${c.id}/`, address: c.address };
@@ -4392,6 +4403,7 @@ class App {
     const x = await this.extras(m.title, m.slug, m.en, d.release || m.release || releaseOf(m.title));
     if (!runtime) runtime = await this.fillRuntime(m, 1500); // 來源沒給片長：查 TMDB／開眼補上
     const shownCities = cities.filter((ct) => rows.some((r) => r.cinema.city === ct));
+    for (const ct of shownCities) { const list = rows.filter((r) => r.cinema.city === ct && !favSet.has(r.cinema.id)); if (list.length) groups.push({ title: ct, list }); }
     // 管理員認定過的片：簡介、導演、演員照認定的那一部（跟類別、海報、評分同一個來源）；沒有認定的用場次通的文案
     const abOver = await movieAboutOver(m.title, d.release || m.release || releaseOf(m.title)).catch(() => null);
     const about = movieAbout(abOver ? { intro: abOver.intro || d.intro, director: abOver.director || d.director, cast: abOver.cast || d.cast } : d);
@@ -4409,74 +4421,109 @@ class App {
     return (
       <Page title={m.title} onBack={() => this.back()}>
         {/* 順序：電影資料（片名、評分）→ 查場次的主按鈕 → 劇情簡介 → 片刻評分 → 票房、場次 */}
-        {this.hero(x, m.title, [m.en, genreList.length ? genreList.join("・") : "", [runtime ? `${runtime} 分鐘` : "", m.rating || d.rating].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title))], undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length ? { label: `查場次・${d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true })}
+        {this.hero(x, m.title, [m.en, genreList.length ? genreList.join("・") : "", [runtime ? `${runtime} 分鐘` : "", m.rating || d.rating].filter(Boolean).join("｜"), [STATUS_LABEL[status], releaseLabel(d.release || m.release || releaseOf(m.title))].filter(Boolean).join("｜")], undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true })}
         {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top")}
         {this.aboutSection(m.title, about, abOver ? "簡介來自 TMDB。" : "簡介來自場次通。")}
         {this.community(m.title, x.c)}
-        {/* 狀態一直看得到；其餘的票房資訊預設收合，點了才展開（這一頁主要是找場次） */}
-        <Section hint={box ? (this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : "點「票房資訊」可以展開，看票數、院數、發行商等更多資訊。") : ""}>
-          <Item kv title="狀態" tag={{ text: STATUS_LABEL[status], tone: status }} />
-          {box ? <Item kv title="票房資訊" right={`${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`} chevron={false} onTap={() => { this.infoOpen = !this.infoOpen; }} /> : <Item kv title="票房資訊" right="官方資料還沒列入" />}
-          {box && this.infoOpen ? boxInfoRows(box.x, box.info).map(([label, value]) => <Item kv title={label} right={value} />) : null}
-        </Section>
-        {box && this.infoOpen ? this.runsSection(box.x) : null}
-        <div id="times" />
-        <Section title="日期" hint="日期、縣市、特殊廳都可以複選。">
-          <Chips>
-            {allDates.map((dt) => (
-              <Chip label={dateLabel(dt).replace(/（.）.*$/, "")} sub={dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || ""} muted={selDates.indexOf(dt) < 0} onTap={() => { this.movieDates = toggle(selDates, dt, true); }} />
-            ))}
-          </Chips>
-        </Section>
-        <Section title="縣市">
-          <Chips>
-            <Chip label="全部" muted={selCities.length > 0} onTap={() => { this.movieCities = []; }} />
-            {cities.map((c) => (
-              <Chip label={c} muted={selCities.indexOf(c) < 0} onTap={() => { this.movieCities = toggle(selCities, c); }} />
-            ))}
-          </Chips>
-        </Section>
-        {formats.length ? (
-          <Section title="特殊廳">
-            <Chips>
-              <Chip label="全部" muted={selFormats.length > 0} onTap={() => { this.movieFormats = []; }} />
-              {formats.map((f) => (
-                <Chip label={f} muted={selFormats.indexOf(f) < 0} onTap={() => { this.movieFormats = toggle(selFormats, f); }} />
-              ))}
-            </Chips>
+        {/* 狀態寫在海報旁邊了；票房有資料才列一行，預設收合（這一頁主要是找場次） */}
+        {box ? (
+          <Section hint={this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : undefined}>
+            <Item kv title="票房資訊" right={`${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`} chevron={false} onTap={() => { this.infoOpen = !this.infoOpen; }} />
+            {this.infoOpen ? boxInfoRows(box.x, box.info).map(([label, value]) => <Item kv title={label} right={value} />) : null}
           </Section>
         ) : null}
-        <Section title="影城">
-          <Chips>
-            <Chip label="所有影城" muted={this.movieFavOnly} onTap={() => { this.movieFavOnly = false; }} />
-            <Chip label={`只看收藏影城（${this.settings.favorites.length}）`} muted={!this.movieFavOnly} onTap={() => { this.movieFavOnly = true; }} />
-          </Chips>
-        </Section>
-        {shownCities.map((ct) => {
-          const list = rows.filter((r) => r.cinema.city === ct);
-          return (
-            <Section title={`${ct}（${new Set(list.map((r) => r.cinema.id)).size} 間）`}>
-              {list.map(({ day, date: dt, cinema: c }) => {
-                const movie: Movie = { title: d.title || m.title, runtime, rating: d.rating || m.rating, versions: c.versions, runtimeFrom: d.runtime ? d.runtimeFrom : m.runtimeFrom };
-                const summary = c.versions.map((v) => `${v.label} ${[...v.times].sort(byShowtime).join(" ")}`).join("／");
-                return (
-                  <Item
-                    icon={this.settings.favorites.indexOf(c.id) >= 0 ? "★" : undefined}
-                    title={many ? `${c.name}　${dateLabel(dt).replace(/ .*$/, "")}` : c.name}
-                    subtitle={summary}
-                    onTap={async () => {
-                      // 還沒補齊的話，進選場次前先補這一間，確保看到所有版本
-                      await fillMovieDay(day, [c.id]).catch(() => day);
-                      const fresh = day.cinemas.find((y) => y.id === c.id);
-                      const mv: Movie = { ...movie, versions: fresh ? filterVersionsAny(fresh.versions, selFormats) : movie.versions };
-                      this.go(() => this.timesView(toCinema(c), dt, mv, { booking: "", sourceUrl: `${TW}/cinemas/${c.id}/${dt}/`, address: c.address }));
-                    }}
-                  />
-                );
-              })}
-            </Section>
-          );
-        })}
+        {box && this.infoOpen ? this.runsSection(box.x) : null}
+        {/* ── 場次：篩選壓成兩列（日期一排可左右滑；縣市、特殊廳點了才展開；收藏是開關），按「查場次」跳到這裡時同一個畫面就看得到第一間影城 ── */}
+        <div id="times" />
+        <div class="tsel">
+          <Section>
+            <Chips scroll>
+              {allDates.map((dt) => (
+                <Chip label={dateLabel(dt).replace(/（.）.*$/, "")} sub={dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || ""} muted={selDates.indexOf(dt) < 0} onTap={() => { this.movieDates = toggle(selDates, dt, true); }} />
+              ))}
+            </Chips>
+            <div class="tsel-row">
+              <button class={"tsel-pill" + (selCities.length ? " on" : "")} aria-expanded={this.movieFold === "city" ? "true" : "false"} onTap={() => { this.movieFold = this.movieFold === "city" ? "" : "city"; }}>
+                {esc(selCities.length === 1 ? selCities[0] : selCities.length ? `${selCities.length} 個縣市` : "全部縣市")} {this.movieFold === "city" ? "▴" : "▾"}
+              </button>
+              {formats.length ? (
+                <button class={"tsel-pill" + (selFormats.length ? " on" : "")} aria-expanded={this.movieFold === "fmt" ? "true" : "false"} onTap={() => { this.movieFold = this.movieFold === "fmt" ? "" : "fmt"; }}>
+                  {esc(selFormats.length === 1 ? selFormats[0] : selFormats.length ? `${selFormats.length} 種特殊廳` : "特殊廳")} {this.movieFold === "fmt" ? "▴" : "▾"}
+                </button>
+              ) : null}
+              {/* 收藏的數字是「照目前的日期、縣市、特殊廳，有場次的收藏影城」幾間：點進去看到的就是這個數 */}
+              <button class={"tsel-pill" + (this.movieFavOnly ? " on" : "")} aria-pressed={this.movieFavOnly ? "true" : "false"} onTap={() => { this.movieFavOnly = !this.movieFavOnly; }}>
+                {this.movieFavOnly ? "★" : "☆"} 只看收藏{favCount ? `（${favCount}）` : ""}
+              </button>
+            </div>
+            {this.movieFold === "city" ? (
+              <Chips>
+                <Chip label="全部" muted={selCities.length > 0} onTap={() => { this.movieCities = []; }} />
+                {cities.map((c) => (
+                  <Chip label={c} muted={selCities.indexOf(c) < 0} onTap={() => { this.movieCities = toggle(selCities, c); }} />
+                ))}
+              </Chips>
+            ) : null}
+            {this.movieFold === "fmt" && formats.length ? (
+              <Chips>
+                <Chip label="全部" muted={selFormats.length > 0} onTap={() => { this.movieFormats = []; }} />
+                {formats.map((f) => (
+                  <Chip label={f} muted={selFormats.indexOf(f) < 0} onTap={() => { this.movieFormats = toggle(selFormats, f); }} />
+                ))}
+              </Chips>
+            ) : null}
+          </Section>
+        </div>
+        {/* 往下滑時固定在頂欄下面的一行：現在查的是哪一天、哪個縣市、幾間影城；點了回到篩選 */}
+        {rows.length ? (
+          <button class="tsum" onclick={"var t=document.getElementById('times');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})"}>
+            {esc([selDates.length === 1 ? dateLabel(selDates[0]).replace(/ .*$/, "") : `${selDates.length} 天`, selCities.length === 1 ? selCities[0] : selCities.length ? `${selCities.length} 個縣市` : "全部縣市", selFormats.length ? selFormats.join("、") : "", this.movieFavOnly ? "只看收藏" : ""].filter(Boolean).join("・"))}
+            <i>{cinemaCount} 間影城 ▴</i>
+          </button>
+        ) : null}
+        {groups.map((g) => (
+          <Section title={`${g.title}（${new Set(g.list.map((r) => r.cinema.id)).size} 間）`}>
+            {g.list.map(({ day, date: dt, cinema: c }) => {
+              const movie: Movie = { title: d.title || m.title, runtime, rating: d.rating || m.rating, versions: c.versions, runtimeFrom: d.runtime ? d.runtimeFrom : m.runtimeFrom };
+              const cin = toCinema(c);
+              const isToday = dt === todayTPE();
+              const openCinema = async () => {
+                // 還沒補齊的話，進選場次前先補這一間，確保看到所有版本
+                await fillMovieDay(day, [c.id]).catch(() => day);
+                const fresh = day.cinemas.find((y) => y.id === c.id);
+                const mv: Movie = { ...movie, versions: fresh ? filterVersionsAny(fresh.versions, selFormats) : movie.versions };
+                this.go(() => this.timesView(cin, dt, mv, { booking: "", sourceUrl: `${TW}/cinemas/${c.id}/${dt}/`, address: c.address }));
+              };
+              return (
+                <div class="cn">
+                  <button class="cn-head" onTap={openCinema}>
+                    <b>{this.settings.favorites.indexOf(c.id) >= 0 ? "★ " : ""}{esc(c.name)}</b>
+                    {many ? <span>{esc(dateLabel(dt).replace(/ .*$/, ""))}</span> : null}
+                    <i aria-hidden="true">›</i>
+                  </button>
+                  {/* 每個版本（數位、IMAX、幾廳…）一組，時間是一顆一顆的按鈕：點了直接到那一場的確認頁（可以加入行事曆） */}
+                  {c.versions.map((v) => (
+                    <div class="cn-v">
+                      <span class="cn-label">{esc(v.label)}</span>
+                      <div class="cn-times">
+                        {[...v.times].sort(byShowtime).map((t) => {
+                          const past = isToday && t <= nowT && !lateIsTonight(cin.source, t);
+                          return (
+                            <button class={"tm" + (past ? " past" : "") + (isLate(t) ? " late" : "")} aria-label={`${t}${past ? "（已開演）" : ""}`} onTap={() => {
+                              this.runtime = runtime;
+                              this.seat = hallOf(v.label); // 來源有標影廳就先帶入，可再修改
+                              this.go(() => this.confirmView({ cinema: cin, address: c.address || cin.address || "", booking: "", sourceUrl: `${TW}/cinemas/${c.id}/${dt}/`, date: dt, movie, version: v, time: t }));
+                            }}>{t}</button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </Section>
+        ))}
         {rows.length ? null : <Empty icon="🎞" text={this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。"} />}
         {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), null, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "foot")}
       </Page>

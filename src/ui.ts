@@ -211,6 +211,33 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .note.error{color:var(--red)}
 .field{display:block;width:100%;padding:12px 14px;border:0;border-radius:12px;background:var(--card);color:var(--fg);font-size:17px;margin-top:8px;outline:none;-webkit-appearance:none;appearance:none}
 .field:focus{box-shadow:0 0 0 2px var(--accent)}
+/* 電影頁的場次篩選：已選＝藍底白字，可選＝一般字色（不變暗，免得看起來像不能點） */
+.tsel .chip.muted{opacity:1;background:var(--chip);color:var(--fg)}
+.tsel .chip.muted .s{color:var(--fg2)}
+.tsel .chip:not(.muted){background:var(--accent);color:#fff}
+.tsel .chip:not(.muted) .s{color:rgba(255,255,255,.85)}
+.tsel .chips.scroll{padding-bottom:8px}
+.tsel .chips.scroll .chip{min-width:66px;padding:7px 10px}
+.tsel-row{display:flex;gap:8px;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
+.tsel-row::-webkit-scrollbar{display:none}
+.tsel-pill{flex:none;padding:8px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;white-space:nowrap}
+.tsel-pill.on{background:var(--accent);color:#fff}
+.tsel-pill:active{opacity:.7}
+.tsum{position:sticky;top:calc(env(safe-area-inset-top) + 49px);z-index:4;display:flex;align-items:center;gap:8px;width:calc(100% + 8px);margin:8px -4px 0;padding:9px 16px;background:var(--bg);font-size:13.5px;font-weight:600;color:var(--fg);text-align:left;border-bottom:1px solid var(--line)}
+.tsum i{margin-left:auto;font-style:normal;font-weight:500;color:var(--fg2);white-space:nowrap}
+.cn{padding:11px 14px 12px}.cn+.cn{border-top:1px solid var(--line)}
+.cn-head{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left}
+.cn-head b{flex:1;min-width:0;font-size:16.5px;font-weight:600;color:var(--fg)}
+.cn-head span{font-size:13px;color:var(--fg2);white-space:nowrap}
+.cn-head i{font-style:normal;color:var(--fg2);font-size:17px}
+.cn-head:active{opacity:.6}
+.cn-v{margin-top:8px}
+.cn-label{display:block;font-size:12.5px;color:var(--fg2);margin-bottom:5px}
+.cn-times{display:flex;flex-wrap:wrap;gap:6px}
+.tm{min-width:58px;padding:7px 9px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
+.tm:active{opacity:.6}
+.tm.past{opacity:.38;font-weight:500}
+.tm.late{outline:1.5px solid var(--orange)}
 .hero-wrap{margin:12px 4px 4px}
 .hero{display:flex;gap:14px;align-items:flex-start}
 .hero-title{margin:0 0 4px;font-size:21px;font-weight:700;line-height:1.25;color:var(--fg);overflow-wrap:anywhere}
