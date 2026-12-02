@@ -3765,15 +3765,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = normTitle(title), b = normTitle(baseTitle(title));
     const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
     if (hit) return hit;
-    const cut = splitZhEnTitle(title);
-    const zh = cut ? normTitle(baseTitle(cut.zh)) : "";
-    if (!cut || !zh) return void 0;
-    const en = normTitle(cut.en);
-    return list.find((m) => {
-      if (normTitle(m.title) !== zh && normTitle(baseTitle(m.title)) !== zh) return false;
-      const men = normTitle(m.en || "");
-      return !!men && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0) || runtime > 0 && m.runtime > 0 && Math.abs(runtime - m.runtime) <= 3;
-    });
+    const t = String(title || "").trim();
+    for (let i = t.indexOf(" "); i > 0; i = t.indexOf(" ", i + 1)) {
+      const left = t.slice(0, i).trim(), right = t.slice(i + 1).trim();
+      if (!/[\u4e00-\u9fff]/.test(left) || !/[A-Za-z]/.test(right) || /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(right)) continue;
+      const zh = normTitle(baseTitle(left)), en = normTitle(right);
+      if (!zh) continue;
+      const m = list.find((x) => {
+        if (normTitle(x.title) !== zh && normTitle(baseTitle(x.title)) !== zh) return false;
+        const men = normTitle(x.en || "");
+        return !!men && !!en && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0) || runtime > 0 && x.runtime > 0 && Math.abs(runtime - x.runtime) <= 3;
+      });
+      if (m) return m;
+    }
+    return void 0;
   }
   async function officialTitles(r) {
     const list = await loadMovies().catch(() => []);
@@ -4846,7 +4851,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0110",
+    version: "2026.12.03-0114",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

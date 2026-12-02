@@ -3442,15 +3442,22 @@ export function findListedMovie(list: TwMovie[], title: string, runtime = 0): Tw
   const k = normTitle(title), b = normTitle(baseTitle(title));
   const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
   if (hit) return hit;
-  const cut = splitZhEnTitle(title);
-  const zh = cut ? normTitle(baseTitle(cut.zh)) : "";
-  if (!cut || !zh) return undefined;
-  const en = normTitle(cut.en);
-  return list.find((m) => {
-    if (normTitle(m.title) !== zh && normTitle(baseTitle(m.title)) !== zh) return false;
-    const men = normTitle(m.en || "");
-    return (!!men && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0)) || (runtime > 0 && m.runtime > 0 && Math.abs(runtime - m.runtime) <= 3);
-  });
+  // 「中文＋英文」：每一個空白都試著當分界（左邊要有中文、右邊要有英文字母而且沒有中文），
+  // 這樣中文片名裡有數字或英文（「28年毀滅倒數 28 Years Later」）、英文有重音字母（Amélie）的也拆得開
+  const t = String(title || "").trim();
+  for (let i = t.indexOf(" "); i > 0; i = t.indexOf(" ", i + 1)) {
+    const left = t.slice(0, i).trim(), right = t.slice(i + 1).trim();
+    if (!/[\u4e00-\u9fff]/.test(left) || !/[A-Za-z]/.test(right) || /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(right)) continue;
+    const zh = normTitle(baseTitle(left)), en = normTitle(right);
+    if (!zh) continue;
+    const m = list.find((x) => {
+      if (normTitle(x.title) !== zh && normTitle(baseTitle(x.title)) !== zh) return false;
+      const men = normTitle(x.en || "");
+      return (!!men && !!en && (men === en || men.indexOf(en) >= 0 || en.indexOf(men) >= 0)) || (runtime > 0 && x.runtime > 0 && Math.abs(runtime - x.runtime) <= 3);
+    });
+    if (m) return m;
+  }
+  return undefined;
 }
 /** 官網來源的戲院（誠品、光點…）：片名換成電影清單上那一部的片名，這樣戲院頁、場次頁、行事曆用的都是同一個片名，
  *  海報、評分、簡介、類別才會跟那部片的電影頁是同一份資料（見 CLAUDE.md「同一部電影，只有一份資料」）。
