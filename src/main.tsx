@@ -1031,8 +1031,6 @@ class App {
       <Page title="我的片單" onBack={() => this.back()}>
         <Section>
           {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.go(() => this.profileListView("", kind), "讀取中…"), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" />}
-        </Section>
-        <Section>
           {user && SOCIALS.some((x) => user[x.id]) ? (
             <div class="pf-pills">
               {SOCIALS.filter((x) => user[x.id]).map((x) => <button class="pf-pill" aria-label={`${x.name}：@${user[x.id]}`} onTap={() => Safari.open(x.url(user[x.id]!))}>{socialIcon(x.id)}<span>{esc(user[x.id]!)}</span></button>)}
