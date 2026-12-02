@@ -3152,8 +3152,17 @@ class App {
     };
     // 平均分數的色塊跟 IMDb 同一套（綠／黃／紅）；分布縮成一個小長條圖；自己的評分是一排 1～10 的格子，選幾分就亮到幾分
     const tier = n ? ratingTier("imdb", avg) : "none";
+    // 還沒有人評分、自己也還沒評：縮成一列就好（不佔大半個畫面）；點了才展開評分格和說明
+    if (c && !n && !mine && !rateOpen)
+      return (
+        <Section>
+          <button class="cm-first" onTap={() => { this.rateOpenFor = communityKey(title); }}>
+            <b>片刻評分</b><span>還沒有人評分</span><i>成為第一個評分的人 ›</i>
+          </button>
+        </Section>
+      );
     return (
-      <Section title="片刻評分" hint="匿名評分，一台裝置一票，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。">
+      <Section title="片刻評分" hint={rateOpen ? "匿名評分，一台裝置一票，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" : undefined}>
         <div class="cm">
           {n ? (
             <div class="cm-top">
@@ -3260,8 +3269,9 @@ class App {
     }
     return badges;
   }
-  hero(e: Extras, title: string, lines: string[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }): string {
+  hero(e: Extras, title: string, lines: string[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }, opt?: { primary?: { label: string; target: string }; noCommunity?: boolean }): string {
     const { x, r } = e;
+    let notes: string[] = []; // 評分徽章下面的小字補充（不擠在片名那一欄）
     // 海報以「只查海報」那一路為準（清單的小海報也是它）；它還在讀的時候不先放預告那一路查到的圖，免得讀好後換一張
     const posterUrl = e.p || (e.loading ? "" : x?.poster) || "";
     const poster = posterSrc(posterUrl);
@@ -3269,12 +3279,13 @@ class App {
     const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(title + " 預告")}`;
     const badges = this.ratingBadges(r);
     // 爆米花指數的補充，一行放得下：觀眾平均幾分（滿分 5）｜多少人評（人數少的參考性比較低）
-    if (r?.popcorn && (r.popcorn.avg || r.popcorn.count)) lines = [...lines, [r.popcorn.avg ? `爆米花 ${r.popcorn.avg}／5` : "爆米花", popcornCount(r.popcorn.count)].filter(Boolean).join("｜")];
-    if (!r && e.loading) lines = [...lines, "評分讀取中…"];
-    else if (!r) lines = [...lines, "評分讀不到"];
-    if (r?.err && !(r.imdb || r.tomato || r.popcorn)) lines = [...lines, `評分讀不到：${r.err}`];
+    // 寫明是「觀眾平均」：跟上面爆米花圖示的百分比（喜歡的觀眾佔幾成）是兩種數字，不要看起來像同一種
+    if (r?.popcorn && (r.popcorn.avg || r.popcorn.count)) notes = [...notes, [r.popcorn.avg ? `爛番茄觀眾平均 ${r.popcorn.avg}／5` : "爛番茄觀眾", popcornCount(r.popcorn.count)].filter(Boolean).join("｜")];
+    if (!r && e.loading) notes = [...notes, "評分讀取中…"];
+    else if (!r) notes = [...notes, "評分讀不到"];
+    if (r?.err && !(r.imdb || r.tomato || r.popcorn)) notes = [...notes, `評分讀不到：${r.err}`];
     // 沒找到確定的預告片：不列原因（太多字），只說按鈕會開 YouTube 的搜尋結果
-    if (x?.err) lines = [...lines, "預告會開 YouTube 搜尋結果"];
+    if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
     return (
       <Hero
         title={title}
@@ -3288,13 +3299,30 @@ class App {
         } : undefined}
         lines={lines}
         badges={badges}
+        notes={notes}
+        primary={opt?.primary}
         fav={this.favOf({ title, en: fav?.en, poster: fav?.poster || posterUrl, fest: fav?.fest })}
         onShare={() => this.shareMovie(title, fav?.fest)}
         // 還在讀的時候先顯示「觀看預告」，點下去會等讀好再開，不會誤開成搜尋頁
         trailerLabel={!x || x.trailerName ? "觀看預告" : "搜尋預告"}
         onTrailer={async () => Safari.open((x || (await e.px))?.trailer || search)}
       />
-    ) + this.community(title, e.c);
+    ) + (opt?.noCommunity ? "" : this.community(title, e.c));
+  }
+  aboutOpenFor = ""; // 哪一部片的劇情簡介展開了（預設只顯示三行）
+  /** 劇情簡介：先顯示約三行，點「展開簡介」才看全文和導演、演員；短的就直接全部顯示 */
+  aboutSection(title: string, about: { text: string; credits: string }, hint: string): string {
+    if (!about.text && !about.credits) return "";
+    const long = about.text.length > 90 || (!!about.text && !!about.credits);
+    const open = !long || this.aboutOpenFor === communityKey(title);
+    return (
+      <Section title={about.text ? "劇情簡介" : "導演與演員"} hint={open ? hint : undefined}>
+        <div class={"about" + (open ? "" : " clamp")}>
+          <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />
+        </div>
+        {long ? <button class="about-more" onTap={() => { this.aboutOpenFor = open ? "" : communityKey(title); }}>{open ? "收合簡介 ▴" : "展開簡介 ▾"}</button> : null}
+      </Section>
+    );
   }
 
   // ── 場次 ──
@@ -4028,20 +4056,18 @@ class App {
     const date = x.release.replace(/-/g, "/");
     return (
       <Page title={x.name} subtitle={`票房第 ${x.rank} 名`} onBack={() => this.back()}>
-        {this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean), undefined, { genres: bGenres, release: x.release })}
-        {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn))}
+        {this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`, `票房第 ${x.rank} 名`].filter(Boolean), undefined, { genres: bGenres, release: x.release }, { noCommunity: true })}
+        {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "top")}
+        {this.aboutSection(x.name, about, "資料來自 TMDB。")}
+        {this.community(x.name, e.c)}
         {/* 個別資訊：跟官方網站列的欄位一樣（國別、發行、出品、上映日期、院數、票數、金額） */}
-        {about.text || about.credits ? (
-          <Section title={about.text ? "劇情簡介" : "導演與演員"} hint="資料來自 TMDB。">
-            <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />
-          </Section>
-        ) : null}
         <Section title="票房資訊" hint="資料來源：國家電影及視聽文化中心「全國電影票房統計」。">
           <Item kv title="狀態" tag={{ text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }} />
           {boxInfoRows(x, info).map(([label, value]) => <Item kv title={label} right={value} />)}
         </Section>
         {this.runsSection(x)}
         <Note text={boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。"} />
+        {this.genreReportEntry(x.name, bGenres, "", x.release, null, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "foot")}
       </Page>
     );
   }
@@ -4190,10 +4216,11 @@ class App {
     } catch (_) { return null; }
   }
   /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
-  genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null, hasPoster = true, hasRatings = true): string {
+  genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null, hasPoster = true, hasRatings = true, where: "top" | "foot" | "both" = "both"): string {
     const codes = current.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
     const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…"); };
     const key = communityKey(title);
+    if (where === "foot" && (!current.length || !hasPoster)) return ""; // 缺類別或海報的片，上面已經有比較醒目的入口了
     if (!current.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
       return <Section><Item icon="🏷" title="類別已回報，謝謝！" subtitle="管理員審核後就會顯示" right="修改 ›" chevron={false} onTap={open} /></Section>;
     if (!current.length && guess) {
@@ -4227,7 +4254,8 @@ class App {
       return <Section><Item icon="🏷" title="還沒有類別" subtitle="幫忙補一個？大家一起讓分類更準（管理員審核後生效）" right="回報 ›" chevron={false} onTap={open} /></Section>;
     if (!hasPoster)
       return <Section><Item icon="🖼" title="還沒有海報" subtitle="幫忙找出是哪一部，就能補上海報（管理員審核後生效）" right="回報 ›" chevron={false} onTap={open} /></Section>;
-    return <button class="key-link gr-link" onTap={open}>類別或海報不對？回報</button>;
+    // 資料都有的片：回報連結不佔上面的位置，放到頁尾
+    return where === "top" ? "" : <button class={where === "foot" ? "foot-link" : "key-link gr-link"} onTap={open}>類別、海報或評分不對？回報</button>;
   }
   /** 類別回報頁：用片名找 TMDB 上是哪一部，確認後帶入那部片的類別；找不到才自己勾。一般人送出後等管理員核可，管理員直接套用 */
   async genreReportView(title: string, current: number[], en = "", release = "", hasPoster = true, hasRatings = true): Promise<string> {
@@ -4379,14 +4407,12 @@ class App {
     if (box && this.infoOpen) { const rr = rerunDataReady(); if (rr) this.late = [...(this.late || []), rr]; }
     const status = m.comingSoon ? "soon" : "now";
     return (
-      <Page title={m.title} subtitle={[m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜")} onBack={() => this.back()}>
-        {this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`], undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) })}
-        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn))}
-        {about.text || about.credits ? (
-          <Section title="劇情簡介" hint="簡介來自場次通。">
-            <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />
-          </Section>
-        ) : null}
+      <Page title={m.title} onBack={() => this.back()}>
+        {/* 順序：電影資料（片名、評分）→ 查場次的主按鈕 → 劇情簡介 → 片刻評分 → 票房、場次 */}
+        {this.hero(x, m.title, [m.en, genreList.length ? genreList.join("・") : "", [runtime ? `${runtime} 分鐘` : "", m.rating || d.rating].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title))], undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length ? { label: `查場次・${d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true })}
+        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top")}
+        {this.aboutSection(m.title, about, abOver ? "簡介來自 TMDB。" : "簡介來自場次通。")}
+        {this.community(m.title, x.c)}
         {/* 狀態一直看得到；其餘的票房資訊預設收合，點了才展開（這一頁主要是找場次） */}
         <Section hint={box ? (this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : "點「票房資訊」可以展開，看票數、院數、發行商等更多資訊。") : ""}>
           <Item kv title="狀態" tag={{ text: STATUS_LABEL[status], tone: status }} />
@@ -4394,6 +4420,7 @@ class App {
           {box && this.infoOpen ? boxInfoRows(box.x, box.info).map(([label, value]) => <Item kv title={label} right={value} />) : null}
         </Section>
         {box && this.infoOpen ? this.runsSection(box.x) : null}
+        <div id="times" />
         <Section title="日期" hint="日期、縣市、特殊廳都可以複選。">
           <Chips>
             {allDates.map((dt) => (
@@ -4451,6 +4478,7 @@ class App {
           );
         })}
         {rows.length ? null : <Empty icon="🎞" text={this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。"} />}
+        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), null, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "foot")}
       </Page>
     );
   }

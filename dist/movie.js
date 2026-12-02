@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.02-1755
+// @movie-schedule-app 電影行程 v2026.12.03-0059
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -4573,7 +4573,7 @@ function rateIcon(kind, tier) {
 }
 function Badges(props) {
   if (!props.items.length) return "";
-  return /* @__PURE__ */ h("div", { class: "ratings" }, props.items.map((b) => /* @__PURE__ */ h("button", { class: "rate " + b.tier, onTap: b.tier === "none" ? void 0 : b.onTap, "aria-label": b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數" }, b.kind === "imdb" ? /* @__PURE__ */ h("span", { class: "imdb" }, "IMDb") : /* @__PURE__ */ h("span", { class: "emo" }, rateIcon(b.kind, b.tier)), /* @__PURE__ */ h("span", { class: "v" }, esc(b.value)), b.note ? /* @__PURE__ */ h("span", { class: "n" }, esc(b.note)) : null)));
+  return /* @__PURE__ */ h("div", { class: "ratings" + (props.cap ? " cap" : "") }, props.items.map((b) => /* @__PURE__ */ h("button", { class: "rate " + b.tier, onTap: b.tier === "none" ? void 0 : b.onTap, "aria-label": b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數" }, b.kind === "imdb" ? /* @__PURE__ */ h("span", { class: "imdb" }, "IMDb") : /* @__PURE__ */ h("span", { class: "emo" }, rateIcon(b.kind, b.tier)), /* @__PURE__ */ h("span", { class: "v" }, esc(b.value)), b.note ? /* @__PURE__ */ h("span", { class: "n" }, esc(b.note)) : null, props.cap ? /* @__PURE__ */ h("span", { class: "cap" }, b.kind === "imdb" ? "IMDb 評分" : b.kind === "tomato" ? "爛番茄・影評" : "爛番茄・觀眾") : null)));
 }
 function GenPoster(props) {
   const n = Array.from(props.title).length;
@@ -4581,10 +4581,10 @@ function GenPoster(props) {
 }
 function Hero(props) {
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
-  return /* @__PURE__ */ h("div", { class: "hero" }, props.posterPending && !props.poster ? /* @__PURE__ */ h("div", { class: "poster none pending" }) : !props.poster && props.onPoster ? /* @__PURE__ */ h("button", { class: "poster-add", "aria-label": "這部片還沒有海報，點一下幫忙補", onTap: props.onPoster }, /* @__PURE__ */ h(GenPoster, { cls: "poster", title: props.title || "" }), /* @__PURE__ */ h("span", { class: "poster-add-tag" }, "＋ 補海報")) : /* @__PURE__ */ h(GenPoster, { cls: "poster", title: props.title || "" }, props.poster ? /* @__PURE__ */ h("img", { src: props.poster, "data-url": props.posterUrl && props.posterUrl !== props.poster ? props.posterUrl : void 0, alt: "", onerror: fallback }) : null), /* @__PURE__ */ h("div", { class: "hero-info" }, props.lines.filter(Boolean).map((l) => /* @__PURE__ */ h("div", { class: "hero-line" }, esc(l))), props.badges ? /* @__PURE__ */ h(Badges, { items: props.badges }) : null, props.onTrailer || props.fav || props.onShare ? /* @__PURE__ */ h("div", { class: "hero-acts" }, props.onTrailer ? /* @__PURE__ */ h("button", { class: "trailer", onTap: props.onTrailer }, "▶︎ ", esc(props.trailerLabel || "觀看預告")) : null, props.fav ? /* @__PURE__ */ h("button", { class: "fav" + (props.fav.on ? " on" : ""), "aria-label": props.fav.on ? "取消收藏" : "收藏這部電影", "aria-pressed": props.fav.on ? "true" : "false", onTap: props.fav.onTap }, props.fav.on ? "♥" : "♡") : null, props.onShare ? /* @__PURE__ */ h("button", { class: "fav share", "aria-label": "分享這部電影", onTap: props.onShare }, '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>') : null) : null));
+  return /* @__PURE__ */ h("div", { class: "hero-wrap" }, /* @__PURE__ */ h("div", { class: "hero" }, props.posterPending && !props.poster ? /* @__PURE__ */ h("div", { class: "poster none pending" }) : !props.poster && props.onPoster ? /* @__PURE__ */ h("button", { class: "poster-add", "aria-label": "這部片還沒有海報，點一下幫忙補", onTap: props.onPoster }, /* @__PURE__ */ h(GenPoster, { cls: "poster", title: props.title || "" }), /* @__PURE__ */ h("span", { class: "poster-add-tag" }, "＋ 補海報")) : /* @__PURE__ */ h(GenPoster, { cls: "poster", title: props.title || "" }, props.poster ? /* @__PURE__ */ h("img", { src: props.poster, "data-url": props.posterUrl && props.posterUrl !== props.poster ? props.posterUrl : void 0, alt: "", onerror: fallback }) : null), /* @__PURE__ */ h("div", { class: "hero-info" }, props.title ? /* @__PURE__ */ h("h2", { class: "hero-title" }, esc(props.title)) : null, props.lines.filter(Boolean).map((l) => /* @__PURE__ */ h("div", { class: "hero-line" }, esc(l))))), props.badges ? /* @__PURE__ */ h(Badges, { items: props.badges, cap: true }) : null, props.notes && props.notes.filter(Boolean).length ? /* @__PURE__ */ h("div", { class: "hero-notes" }, props.notes.filter(Boolean).map((n) => /* @__PURE__ */ h("div", null, esc(n)))) : null, props.primary ? /* @__PURE__ */ h("button", { class: "hero-go", onclick: `var t=document.getElementById('${props.primary.target}');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})` }, esc(props.primary.label)) : null, props.onTrailer || props.fav || props.onShare ? /* @__PURE__ */ h("div", { class: "hero-acts" + (props.primary ? " sub" : "") }, props.onTrailer ? /* @__PURE__ */ h("button", { class: "trailer", onTap: props.onTrailer }, "▶︎ ", esc(props.trailerLabel || "觀看預告")) : null, props.fav ? /* @__PURE__ */ h("button", { class: "fav" + (props.fav.on ? " on" : ""), "aria-label": props.fav.on ? "取消收藏" : "收藏這部電影", "aria-pressed": props.fav.on ? "true" : "false", onTap: props.fav.onTap }, props.fav.on ? "♥" : "♡") : null, props.onShare ? /* @__PURE__ */ h("button", { class: "fav share", "aria-label": "分享這部電影", onTap: props.onShare }, '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>') : null) : null);
 }
 function Para(props) {
-  return /* @__PURE__ */ h("div", { class: "para" }, esc(props.text), props.dim ? /* @__PURE__ */ h("div", { class: "dim" }, esc(props.dim)) : null);
+  return /* @__PURE__ */ h("div", { class: "para" }, /* @__PURE__ */ h("div", { class: "para-text" }, esc(props.text)), props.dim ? /* @__PURE__ */ h("div", { class: "dim" }, esc(props.dim)) : null);
 }
 function Note(props) {
   return /* @__PURE__ */ h("p", { class: "note " + (props.kind || "info") }, esc(props.text));
@@ -4806,7 +4806,24 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .note.error{color:var(--red)}
 .field{display:block;width:100%;padding:12px 14px;border:0;border-radius:12px;background:var(--card);color:var(--fg);font-size:17px;margin-top:8px;outline:none;-webkit-appearance:none;appearance:none}
 .field:focus{box-shadow:0 0 0 2px var(--accent)}
-.hero{display:flex;gap:14px;align-items:flex-end;margin:12px 4px 4px}
+.hero-wrap{margin:12px 4px 4px}
+.hero{display:flex;gap:14px;align-items:flex-start}
+.hero-title{margin:0 0 4px;font-size:21px;font-weight:700;line-height:1.25;color:var(--fg);overflow-wrap:anywhere}
+.hero-notes{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
+.hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16.5px;font-weight:700;text-align:center}
+.hero-go:active{opacity:.75}
+.hero-acts.sub .trailer{background:var(--chip);color:var(--fg)}
+.ratings.cap{gap:8px;margin-top:12px}
+.ratings.cap .rate{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:8px 6px 6px;font-size:16px;border-radius:12px}
+.ratings.cap .rate .cap{flex-basis:100%;margin-top:3px;font-size:11px;font-weight:600;text-align:center;opacity:.85;white-space:nowrap}
+.bar-title{transition:opacity .18s}.bar-title.lead{opacity:0}
+#times{scroll-margin-top:calc(env(safe-area-inset-top) + 64px)}
+.about.clamp .para-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.about.clamp .dim{display:none}
+.about-more{display:block;width:100%;padding:0 14px 12px;font-size:13.5px;color:var(--accent);text-align:left}
+.cm-first{display:flex;align-items:center;gap:8px;width:100%;padding:13px 16px;text-align:left;font-size:15px}
+.cm-first b{font-weight:600}.cm-first span{flex:1;min-width:0;color:var(--fg2);font-size:14px}.cm-first i{font-style:normal;color:var(--accent);font-size:14px;white-space:nowrap}
+.foot-link{display:block;margin:14px auto 0;padding:8px 10px;font-size:12.5px;color:var(--fg2);text-align:center}
 .hero .poster{width:112px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--chip);box-shadow:0 4px 14px rgba(0,0,0,.25);flex:none}
 .hero .poster.none{box-shadow:none}
 .hero .poster.pending{opacity:.5}
@@ -5270,6 +5287,7 @@ document.addEventListener('click',function(e){
 function scrollKeep(to){window.scrollTo(0,to);if(to>0){var again=function(){if(Math.abs(window.scrollY-to)>2)window.scrollTo(0,to);};
   (window.requestAnimationFrame||setTimeout)(again);setTimeout(again,120);}}
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(_){} // 位置由我們自己還原，瀏覽器不要插手
+var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}var h=document.querySelector('.hero-title'),bt=document.querySelector('.bar-title');if(!h||!bt||!('IntersectionObserver' in window))return;bt.classList.add('lead');leadIO=new IntersectionObserver(function(es){bt.classList.toggle('lead',es[0].isIntersecting)},{rootMargin:'-64px 0px 0px 0px'});leadIO.observe(h)}
 function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var on=a[i].querySelector('.chip:not(.muted)');if(on)a[i].scrollLeft=Math.max(0,on.offsetLeft-a[i].offsetLeft-(a[i].clientWidth-on.offsetWidth)/2);}}
 // 清單底下的「自動載入更多」：快滑到它（還差 900px）就自動觸發一次，不用使用者按
 var moreSeen=null;function autoMore(){var el=document.querySelector('.auto-more');if(!el||!window.IntersectionObserver)return;if(moreSeen)moreSeen.disconnect();
@@ -5324,7 +5342,7 @@ function jumpTo(){var t=document.querySelector('[data-jump]');if(!t){jumped=null
 window.__render=function(html,to){var y=window.scrollY,root=document.getElementById('root'),cur=document.activeElement,typing=isLive(cur)&&root.contains(cur);
   if(typing&&composing){held=[html,to];return;} // 還在選字：選完再畫
   var kept=typing&&renderAround(root,cur,html);if(!kept)root.innerHTML=html;
-  stripSync();autoMore();fitText();growAreas();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
+  stripSync();leadSync();autoMore();fitText();growAreas();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
 (function(){var vv=window.visualViewport;if(!vv)return;
@@ -5565,6 +5583,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "電影頁重新編排：片名放到海報旁邊、多一顆「查場次」直接跳到場次、評分標明是 IMDb／影評／觀眾、劇情簡介先顯示三行可以展開" },
       { kind: "better", text: "同一部電影的海報、類別、評分、簡介改成出自同一份資料：清單的小海報和電影頁會是同一張；回報時選了哪一部，整組資料就照那一部" },
       { kind: "better", text: "三百多部原本對不到資料的片補上了類別、海報和評分（片名寫法跟資料庫只差一點點的，例如《雷神索爾：愛與雷霆》《TENET天能》《犯罪都市4》）" },
       { kind: "better", text: "修正片名相近的片被配到別部片的評分和海報（例如 2026 的《永恆》顯示成《永恆族》的）；沒有海報的片，點預設海報就能幫忙補" },
@@ -5789,6 +5808,7 @@ var App = class {
     this.rateOpenFor = "";
     this.watchOpenFor = "";
     this.tagsOpenFor = "";
+    this.aboutOpenFor = "";
     // ── 依電影找 ──
     this.movieQuery = "";
     this.soonWhen = "";
@@ -5944,7 +5964,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.02-1755");
+    if (true) return checkLatest("2026.12.03-0059");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5952,7 +5972,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.02-1755") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0059") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7377,7 +7397,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.02-1755");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0059");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7797,7 +7817,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.02-1755"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0059"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7846,11 +7866,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.02-1755"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0059"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.02-1755"}`,
+      `版本 ${"2026.12.03-0059"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8295,7 +8315,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       }
     };
     const tier = n ? ratingTier("imdb", avg) : "none";
-    return /* @__PURE__ */ h(Section, { title: "片刻評分", hint: "匿名評分，一台裝置一票，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" }, /* @__PURE__ */ h("div", { class: "cm" }, n ? /* @__PURE__ */ h("div", { class: "cm-top" }, /* @__PURE__ */ h("div", { class: "cm-avg " + tier, "aria-label": `平均 ${avg.toFixed(1)} 分，滿分 10 分` }, avg.toFixed(1), /* @__PURE__ */ h("small", null, "／10")), /* @__PURE__ */ h("div", { class: "cm-meta" }, /* @__PURE__ */ h("span", { class: "cm-n" }, esc(status)), /* @__PURE__ */ h("span", { class: "cm-by" }, "片刻使用者的評分")), c ? /* @__PURE__ */ h("div", { class: "cm-hist", "aria-hidden": "true" }, /* @__PURE__ */ h("div", { class: "bars" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => /* @__PURE__ */ h("i", { class: c.dist[v - 1] ? "" : "zero", style: `height:${Math.max(8, Math.round((c.dist[v - 1] || 0) / max * 100))}%` }))), /* @__PURE__ */ h("div", { class: "axis" }, /* @__PURE__ */ h("span", null, "1"), /* @__PURE__ */ h("span", null, "10"))) : null) : /* @__PURE__ */ h("div", { class: "cm-empty" }, esc(status)), top.length ? /* @__PURE__ */ h("div", { class: "cm-toptags", "aria-label": "大家選最多的心得標籤" }, top.map((t) => /* @__PURE__ */ h("span", null, esc(t.label), " ", /* @__PURE__ */ h("b", null, t.pct, "%")))) : null, /* @__PURE__ */ h("button", { class: "cm-mine fold" + (n ? " line" : ""), "aria-expanded": rateOpen ? "true" : "false", onTap: () => {
+    if (c && !n && !mine && !rateOpen)
+      return /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("button", { class: "cm-first", onTap: () => {
+        this.rateOpenFor = communityKey(title);
+      } }, /* @__PURE__ */ h("b", null, "片刻評分"), /* @__PURE__ */ h("span", null, "還沒有人評分"), /* @__PURE__ */ h("i", null, "成為第一個評分的人 ›")));
+    return /* @__PURE__ */ h(Section, { title: "片刻評分", hint: rateOpen ? "匿名評分，一台裝置一票，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" : void 0 }, /* @__PURE__ */ h("div", { class: "cm" }, n ? /* @__PURE__ */ h("div", { class: "cm-top" }, /* @__PURE__ */ h("div", { class: "cm-avg " + tier, "aria-label": `平均 ${avg.toFixed(1)} 分，滿分 10 分` }, avg.toFixed(1), /* @__PURE__ */ h("small", null, "／10")), /* @__PURE__ */ h("div", { class: "cm-meta" }, /* @__PURE__ */ h("span", { class: "cm-n" }, esc(status)), /* @__PURE__ */ h("span", { class: "cm-by" }, "片刻使用者的評分")), c ? /* @__PURE__ */ h("div", { class: "cm-hist", "aria-hidden": "true" }, /* @__PURE__ */ h("div", { class: "bars" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => /* @__PURE__ */ h("i", { class: c.dist[v - 1] ? "" : "zero", style: `height:${Math.max(8, Math.round((c.dist[v - 1] || 0) / max * 100))}%` }))), /* @__PURE__ */ h("div", { class: "axis" }, /* @__PURE__ */ h("span", null, "1"), /* @__PURE__ */ h("span", null, "10"))) : null) : /* @__PURE__ */ h("div", { class: "cm-empty" }, esc(status)), top.length ? /* @__PURE__ */ h("div", { class: "cm-toptags", "aria-label": "大家選最多的心得標籤" }, top.map((t) => /* @__PURE__ */ h("span", null, esc(t.label), " ", /* @__PURE__ */ h("b", null, t.pct, "%")))) : null, /* @__PURE__ */ h("button", { class: "cm-mine fold" + (n ? " line" : ""), "aria-expanded": rateOpen ? "true" : "false", onTap: () => {
       this.rateOpenFor = rateOpen ? "" : communityKey(title);
     } }, /* @__PURE__ */ h("span", null, "你的評分"), mine ? /* @__PURE__ */ h("b", null, mine, " 分") : /* @__PURE__ */ h("em", null, rateOpen ? "點一個分數" : "還沒評分"), !rateOpen && myTags.length ? /* @__PURE__ */ h("em", { class: "cm-sum" }, esc(myTags.map(reviewTagLabel).join("、"))) : /* @__PURE__ */ h("em", { class: "cm-sum" }), /* @__PURE__ */ h("i", null, rateOpen ? "收合 ▾" : mine ? "修改 ▸" : "評分 ▸")), rateOpen ? /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("div", { class: "cm-pick" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => /* @__PURE__ */ h("button", { class: "cm-num" + (v <= mine ? " on" : ""), "aria-label": `${v} 分`, "aria-pressed": v === mine ? "true" : "false", onTap: () => vote(v) }, v))), /* @__PURE__ */ h("div", { class: "cm-ends" }, /* @__PURE__ */ h("span", null, "不推薦"), /* @__PURE__ */ h("span", null, "必看")), mine ? /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("button", { class: "cm-tagbar", "aria-expanded": tagsOpen ? "true" : "false", onTap: () => {
       this.tagsOpenFor = tagsOpen ? "" : communityKey(title);
@@ -8336,18 +8360,19 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     }
     return badges;
   }
-  hero(e, title, lines, fav, rep) {
+  hero(e, title, lines, fav, rep, opt) {
     const { x, r } = e;
+    let notes = [];
     const posterUrl = e.p || (e.loading ? "" : x?.poster) || "";
     const poster = posterSrc(posterUrl);
     if (poster && poster === posterUrl) cachePoster(posterUrl);
     const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(title + " 預告")}`;
     const badges = this.ratingBadges(r);
-    if (r?.popcorn && (r.popcorn.avg || r.popcorn.count)) lines = [...lines, [r.popcorn.avg ? `爆米花 ${r.popcorn.avg}／5` : "爆米花", popcornCount(r.popcorn.count)].filter(Boolean).join("｜")];
-    if (!r && e.loading) lines = [...lines, "評分讀取中…"];
-    else if (!r) lines = [...lines, "評分讀不到"];
-    if (r?.err && !(r.imdb || r.tomato || r.popcorn)) lines = [...lines, `評分讀不到：${r.err}`];
-    if (x?.err) lines = [...lines, "預告會開 YouTube 搜尋結果"];
+    if (r?.popcorn && (r.popcorn.avg || r.popcorn.count)) notes = [...notes, [r.popcorn.avg ? `爛番茄觀眾平均 ${r.popcorn.avg}／5` : "爛番茄觀眾", popcornCount(r.popcorn.count)].filter(Boolean).join("｜")];
+    if (!r && e.loading) notes = [...notes, "評分讀取中…"];
+    else if (!r) notes = [...notes, "評分讀不到"];
+    if (r?.err && !(r.imdb || r.tomato || r.popcorn)) notes = [...notes, `評分讀不到：${r.err}`];
+    if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
     return /* @__PURE__ */ h(
       Hero,
       {
@@ -8367,12 +8392,24 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         } : void 0,
         lines,
         badges,
+        notes,
+        primary: opt?.primary,
         fav: this.favOf({ title, en: fav?.en, poster: fav?.poster || posterUrl, fest: fav?.fest }),
         onShare: () => this.shareMovie(title, fav?.fest),
         trailerLabel: !x || x.trailerName ? "觀看預告" : "搜尋預告",
         onTrailer: async () => Safari.open((x || await e.px)?.trailer || search)
       }
-    ) + this.community(title, e.c);
+    ) + (opt?.noCommunity ? "" : this.community(title, e.c));
+  }
+  // 哪一部片的劇情簡介展開了（預設只顯示三行）
+  /** 劇情簡介：先顯示約三行，點「展開簡介」才看全文和導演、演員；短的就直接全部顯示 */
+  aboutSection(title, about, hint) {
+    if (!about.text && !about.credits) return "";
+    const long = about.text.length > 90 || !!about.text && !!about.credits;
+    const open = !long || this.aboutOpenFor === communityKey(title);
+    return /* @__PURE__ */ h(Section, { title: about.text ? "劇情簡介" : "導演與演員", hint: open ? hint : void 0 }, /* @__PURE__ */ h("div", { class: "about" + (open ? "" : " clamp") }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })), long ? /* @__PURE__ */ h("button", { class: "about-more", onTap: () => {
+      this.aboutOpenFor = open ? "" : communityKey(title);
+    } }, open ? "收合簡介 ▴" : "展開簡介 ▾") : null);
   }
   // ── 場次 ──
   async timesView(c, date, m, r) {
@@ -8509,7 +8546,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.02-1755"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0059"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -8872,7 +8909,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     if (waiting.length) this.late = waiting;
     const about = movieAbout(introGot || null);
     const date = x.release.replace(/-/g, "/");
-    return /* @__PURE__ */ h(Page, { title: x.name, subtitle: `票房第 ${x.rank} 名`, onBack: () => this.back() }, this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`].filter(Boolean), void 0, { genres: bGenres, release: x.release }), this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn)), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: about.text ? "劇情簡介" : "導演與演員", hint: "資料來自 TMDB。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { title: "票房資訊", hint: "資料來源：國家電影及視聽文化中心「全國電影票房統計」。" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) } }), boxInfoRows(x, info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value }))), this.runsSection(x), /* @__PURE__ */ h(Note, { text: boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。" }));
+    return /* @__PURE__ */ h(Page, { title: x.name, subtitle: `票房第 ${x.rank} 名`, onBack: () => this.back() }, this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`, `票房第 ${x.rank} 名`].filter(Boolean), void 0, { genres: bGenres, release: x.release }, { noCommunity: true }), this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "top"), this.aboutSection(x.name, about, "資料來自 TMDB。"), this.community(x.name, e.c), /* @__PURE__ */ h(Section, { title: "票房資訊", hint: "資料來源：國家電影及視聽文化中心「全國電影票房統計」。" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) } }), boxInfoRows(x, info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value }))), this.runsSection(x), /* @__PURE__ */ h(Note, { text: boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。" }), this.genreReportEntry(x.name, bGenres, "", x.release, null, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "foot"));
   }
   async movieListView() {
     if (this.movieMode === "fest") return this.festivalListView();
@@ -8979,7 +9016,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     }
   }
   /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
-  genreReportEntry(title, current2, en = "", release = "", guess = null, hasPoster = true, hasRatings = true) {
+  genreReportEntry(title, current2, en = "", release = "", guess = null, hasPoster = true, hasRatings = true, where = "both") {
     const codes = current2.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
     const open = () => {
       this.genreDraft = null;
@@ -8991,6 +9028,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…");
     };
     const key = communityKey(title);
+    if (where === "foot" && (!current2.length || !hasPoster)) return "";
     if (!current2.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
       return /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🏷", title: "類別已回報，謝謝！", subtitle: "管理員審核後就會顯示", right: "修改 ›", chevron: false, onTap: open }));
     if (!current2.length && guess) {
@@ -9019,7 +9057,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       return /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🏷", title: "還沒有類別", subtitle: "幫忙補一個？大家一起讓分類更準（管理員審核後生效）", right: "回報 ›", chevron: false, onTap: open }));
     if (!hasPoster)
       return /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🖼", title: "還沒有海報", subtitle: "幫忙找出是哪一部，就能補上海報（管理員審核後生效）", right: "回報 ›", chevron: false, onTap: open }));
-    return /* @__PURE__ */ h("button", { class: "key-link gr-link", onTap: open }, "類別或海報不對？回報");
+    return where === "top" ? "" : /* @__PURE__ */ h("button", { class: where === "foot" ? "foot-link" : "key-link gr-link", onTap: open }, "類別、海報或評分不對？回報");
   }
   /** 類別回報頁：用片名找 TMDB 上是哪一部，確認後帶入那部片的類別；找不到才自己勾。一般人送出後等管理員核可，管理員直接套用 */
   async genreReportView(title, current2, en = "", release = "", hasPoster = true, hasRatings = true) {
@@ -9179,9 +9217,9 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       if (rr) this.late = [...this.late || [], rr];
     }
     const status = m.comingSoon ? "soon" : "now";
-    return /* @__PURE__ */ h(Page, { title: m.title, subtitle: [m.rating || d.rating, runtime ? `${runtime} 分鐘` : "", `${d.cinemas.length} 間影城`].filter(Boolean).join("｜"), onBack: () => this.back() }, this.hero(x, m.title, [genreList.length ? genreList.join("・") : "", m.en, [m.rating || d.rating, runtime ? `${runtime} 分鐘` : ""].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title)), `${d.cinemas.length} 間影城有放映`], void 0, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }), this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn)), about.text || about.credits ? /* @__PURE__ */ h(Section, { title: "劇情簡介", hint: "簡介來自場次通。" }, /* @__PURE__ */ h(Para, { text: about.text || about.credits, dim: about.text ? about.credits : "" })) : null, /* @__PURE__ */ h(Section, { hint: box ? this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : "點「票房資訊」可以展開，看票數、院數、發行商等更多資訊。" : "" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[status], tone: status } }), box ? /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: `${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`, chevron: false, onTap: () => {
+    return /* @__PURE__ */ h(Page, { title: m.title, onBack: () => this.back() }, this.hero(x, m.title, [m.en, genreList.length ? genreList.join("・") : "", [runtime ? `${runtime} 分鐘` : "", m.rating || d.rating].filter(Boolean).join("｜"), releaseLabel(d.release || m.release || releaseOf(m.title))], void 0, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length ? { label: `查場次・${d.cinemas.length} 間影城`, target: "times" } : void 0, noCommunity: true }), this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top"), this.aboutSection(m.title, about, abOver ? "簡介來自 TMDB。" : "簡介來自場次通。"), this.community(m.title, x.c), /* @__PURE__ */ h(Section, { hint: box ? this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : "點「票房資訊」可以展開，看票數、院數、發行商等更多資訊。" : "" }, /* @__PURE__ */ h(Item, { kv: true, title: "狀態", tag: { text: STATUS_LABEL[status], tone: status } }), box ? /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: `${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`, chevron: false, onTap: () => {
       this.infoOpen = !this.infoOpen;
-    } }) : /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: "官方資料還沒列入" }), box && this.infoOpen ? boxInfoRows(box.x, box.info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value })) : null), box && this.infoOpen ? this.runsSection(box.x) : null, /* @__PURE__ */ h(Section, { title: "日期", hint: "日期、縣市、特殊廳都可以複選。" }, /* @__PURE__ */ h(Chips, null, allDates.map((dt) => /* @__PURE__ */ h(Chip, { label: dateLabel(dt).replace(/（.）.*$/, ""), sub: dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || "", muted: selDates.indexOf(dt) < 0, onTap: () => {
+    } }) : /* @__PURE__ */ h(Item, { kv: true, title: "票房資訊", right: "官方資料還沒列入" }), box && this.infoOpen ? boxInfoRows(box.x, box.info).map(([label, value]) => /* @__PURE__ */ h(Item, { kv: true, title: label, right: value })) : null), box && this.infoOpen ? this.runsSection(box.x) : null, /* @__PURE__ */ h("div", { id: "times" }), /* @__PURE__ */ h(Section, { title: "日期", hint: "日期、縣市、特殊廳都可以複選。" }, /* @__PURE__ */ h(Chips, null, allDates.map((dt) => /* @__PURE__ */ h(Chip, { label: dateLabel(dt).replace(/（.）.*$/, ""), sub: dt === todayTPE() ? "今天" : dateLabel(dt).match(/（(.)）/)?.[1] || "", muted: selDates.indexOf(dt) < 0, onTap: () => {
       this.movieDates = toggle(selDates, dt, true);
     } })))), /* @__PURE__ */ h(Section, { title: "縣市" }, /* @__PURE__ */ h(Chips, null, /* @__PURE__ */ h(Chip, { label: "全部", muted: selCities.length > 0, onTap: () => {
       this.movieCities = [];
@@ -9215,7 +9253,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
           }
         );
       }));
-    }), rows.length ? null : /* @__PURE__ */ h(Empty, { icon: "🎞", text: this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。" }));
+    }), rows.length ? null : /* @__PURE__ */ h(Empty, { icon: "🎞", text: this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。" }), this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), null, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "foot"));
   }
   // ── 分享 ──
   /** 分享這部電影：一段文字加連結，朋友點了會直接開到這部片的頁面（網頁版） */

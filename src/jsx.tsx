@@ -328,15 +328,16 @@ export function rateIcon(kind: "tomato" | "popcorn", tier: string): string {
   return `<svg class="ri" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
 }
 /** 評分徽章列：tier 為 none 表示沒有這項評分（顯示「-」，灰色、不可點） */
-export function Badges(props: { items: RatingBadge[] }): string {
+export function Badges(props: { items: RatingBadge[]; cap?: boolean /* 每個徽章下面寫出來源：IMDb／影評／觀眾 */ }): string {
   if (!props.items.length) return "";
   return (
-    <div class="ratings">
+    <div class={"ratings" + (props.cap ? " cap" : "")}>
       {props.items.map((b) => (
         <button class={"rate " + b.tier} onTap={b.tier === "none" ? undefined : b.onTap} aria-label={b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數"}>
           {b.kind === "imdb" ? <span class="imdb">IMDb</span> : <span class="emo">{rateIcon(b.kind, b.tier)}</span>}
           <span class="v">{esc(b.value)}</span>
           {b.note ? <span class="n">{esc(b.note)}</span> : null}
+          {props.cap ? <span class="cap">{b.kind === "imdb" ? "IMDb 評分" : b.kind === "tomato" ? "爛番茄・影評" : "爛番茄・觀眾"}</span> : null}
         </button>
       ))}
     </div>
@@ -359,10 +360,11 @@ export function GenPoster(props: { cls: string; title: string; children?: Childr
   );
 }
 
-export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */ }): string {
+export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
+    <div class="hero-wrap">
     <div class="hero">
       {props.posterPending && !props.poster ? (
         <div class="poster none pending" />
@@ -379,29 +381,39 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
         )
       )}
       <div class="hero-info">
+        {/* 片名放在海報右邊、跟海報頂端對齊（長片名可以換行）；頂欄的片名等這一行捲出畫面才出現，不重複 */}
+        {props.title ? <h2 class="hero-title">{esc(props.title)}</h2> : null}
         {props.lines.filter(Boolean).map((l) => <div class="hero-line">{esc(l)}</div>)}
-        {props.badges ? <Badges items={props.badges} /> : null}
-        {/* 預告按鈕旁邊放收藏的愛心（不另外佔一行） */}
-        {props.onTrailer || props.fav || props.onShare ? (
-          <div class="hero-acts">
-            {props.onTrailer ? (
-              <button class="trailer" onTap={props.onTrailer}>
-                ▶︎ {esc(props.trailerLabel || "觀看預告")}
-              </button>
-            ) : null}
-            {props.fav ? (
-              <button class={"fav" + (props.fav.on ? " on" : "")} aria-label={props.fav.on ? "取消收藏" : "收藏這部電影"} aria-pressed={props.fav.on ? "true" : "false"} onTap={props.fav.onTap}>
-                {props.fav.on ? "♥" : "♡"}
-              </button>
-            ) : null}
-            {props.onShare ? (
-              <button class="fav share" aria-label="分享這部電影" onTap={props.onShare}>
-                {'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>'}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
       </div>
+    </div>
+      {/* 評分徽章獨立一列，每個下面寫清楚是誰的分數（IMDb／影評／觀眾），不用靠圖示猜 */}
+      {props.badges ? <Badges items={props.badges} cap /> : null}
+      {props.notes && props.notes.filter(Boolean).length ? <div class="hero-notes">{props.notes.filter(Boolean).map((n) => <div>{esc(n)}</div>)}</div> : null}
+      {/* 主按鈕：查場次（捲到這一頁的場次區）。預告是次要按鈕，旁邊是收藏、分享 */}
+      {props.primary ? (
+        <button class="hero-go" onclick={`var t=document.getElementById('${props.primary.target}');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})`}>
+          {esc(props.primary.label)}
+        </button>
+      ) : null}
+      {props.onTrailer || props.fav || props.onShare ? (
+        <div class={"hero-acts" + (props.primary ? " sub" : "")}>
+          {props.onTrailer ? (
+            <button class="trailer" onTap={props.onTrailer}>
+              ▶︎ {esc(props.trailerLabel || "觀看預告")}
+            </button>
+          ) : null}
+          {props.fav ? (
+            <button class={"fav" + (props.fav.on ? " on" : "")} aria-label={props.fav.on ? "取消收藏" : "收藏這部電影"} aria-pressed={props.fav.on ? "true" : "false"} onTap={props.fav.onTap}>
+              {props.fav.on ? "♥" : "♡"}
+            </button>
+          ) : null}
+          {props.onShare ? (
+            <button class="fav share" aria-label="分享這部電影" onTap={props.onShare}>
+              {'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -410,7 +422,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
 export function Para(props: { text: string; dim?: string }): string {
   return (
     <div class="para">
-      {esc(props.text)}
+      <div class="para-text">{esc(props.text)}</div>
       {props.dim ? <div class="dim">{esc(props.dim)}</div> : null}
     </div>
   );
