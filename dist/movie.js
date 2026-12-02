@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0336
+// @movie-schedule-app 電影行程 v2026.12.03-0339
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5485,6 +5485,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .nb-ask b{display:block;margin-top:12px;font-size:19px}
 .nb-ask p{margin:10px 0 0;font-size:14.5px;line-height:1.55;color:var(--fg2)}
 .nb-ask .nb-warn{color:#ff9f0a}
+.me-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;text-align:left;color:var(--fg)}
+.me-row:active{opacity:.6}
+.me-row>.av{width:40px;height:40px;font-size:18px}
+.me-row>.av.emo{font-size:23px}
+.me-body{flex:1;min-width:0}
+.me-body b{display:block;font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-body span{display:block;margin-top:1px;font-size:13px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-tag{flex:none;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--fg2);font-size:12.5px;font-weight:600;white-space:nowrap}
+.me-tag.good{background:rgba(48,209,88,.18);color:#1f9d45}.me-tag.warn{background:rgba(255,159,10,.2);color:#c77700}.me-tag.bad{background:rgba(255,69,58,.18);color:#d63a31}
+@media(prefers-color-scheme:dark){.me-tag.good{color:#30d158}.me-tag.warn{color:#ffb340}.me-tag.bad{color:#ff6961}}
+.me-row>i{flex:none;font-style:normal;color:var(--fg2);font-size:20px;opacity:.6}
 .sc{display:flex;align-items:center;gap:13px;box-sizing:border-box;width:100%;margin:18px 0 0;padding:14px 14px 14px 16px;border-radius:16px;text-align:left;color:var(--fg);background:linear-gradient(135deg,rgba(10,132,255,.22),rgba(94,92,230,.18));box-shadow:0 0 0 1px rgba(10,132,255,.28) inset}
 .sc:active{opacity:.7}
 .sc-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);font-size:22px;line-height:1}
@@ -5967,6 +5978,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "設定頁重新整理：個人檔案縮成一列（編輯、分享在點進去的個人頁）；「廣告預告」改叫「片前預留時間」；收藏只留名稱和數量；分享片刻移到最下面的「支援與關於」" },
       { kind: "better", text: "影城頁改版：點進影城直接看到今天的場次，日期在上面一排切換，每部片直接列出開演時間；搜尋影城可以打品牌（威秀、in89）或地區（西門、信義、大直）；最上面有常用影城和北中南東分區" },
       { kind: "better", text: "讀取畫面換成場記板；換日期、換篩選、換分頁時頁面留著，只有會變的那一塊顯示骨架，不再整片變黑" },
       { kind: "better", text: "社群頁重新編排：動態每一則固定成「誰・多久前／片名＋分數／哪天怎麼看的」；通知把短評內容拆到第二行；上面的分頁變成一條可滑動的分段控制" },
@@ -6361,7 +6373,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0336");
+    if (true) return checkLatest("2026.12.03-0339");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6369,7 +6381,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0336") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0339") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -6907,7 +6919,6 @@ var App = class {
     const me = this.meMem ? this.meMem.data : null;
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 18e4)) this.late.push(this.loadAdminTodo().then(() => void 0, () => void 0));
     const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres : 0;
-    const email = String(sy.email && sy.email() || "");
     const open = () => {
       this.diaryTab = "mine";
       this.diaryMem = null;
@@ -6915,13 +6926,15 @@ var App = class {
     };
     const u = me && me.user;
     const statusTag = !u ? { text: "還沒取暱稱", tone: "warn" } : u.hidden ? { text: "已被停用", tone: "bad" } : u.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" };
-    return /* @__PURE__ */ h(Section, { title: "帳號" }, /* @__PURE__ */ h("div", { role: "button", onTap: open }, this.profileCard({ name: u ? u.name : me ? "還沒取暱稱" : "已登入", color: u ? u.color : "gray", emoji: u ? u.emoji : "", bio: u ? u.bio : "" }, me ? me.counts : null, "", (kind) => this.go(() => this.profileListView("", kind), "讀取中…"), "", me ? statusTag : void 0, email)), u && SOCIALS.some((x) => u[x.id]) ? /* @__PURE__ */ h("div", { class: "pf-pills" }, SOCIALS.filter((x) => u[x.id]).map((x) => /* @__PURE__ */ h("button", { class: "pf-pill", "aria-label": `${x.name}：@${u[x.id]}`, onTap: () => Safari.open(x.url(u[x.id])) }, socialIcon(x.id), /* @__PURE__ */ h("span", null, esc(u[x.id]))))) : null, me ? /* @__PURE__ */ h("div", { class: "pf-btns" }, /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => {
-      this.profileDraft = null;
-      this.go(() => this.profileEditView(u || null));
-    } }, u ? "編輯個人檔案" : "設定暱稱"), u && u.pub && !u.hidden ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(u.name, true, u.code) }, "分享個人檔案") : null, /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "搜尋片友", onTap: () => {
-      this.switchTab("activity");
-      this.socialTab = "people";
-    } }, PERSON_ADD)) : null, /* @__PURE__ */ h(Item, { icon: "🎞", title: "我的片單", subtitle: u ? "看過的片、評分和短評" : "取暱稱、記錄看過的片、追蹤別人", onTap: open }), u && !u.hidden ? Date.now() - this.pubAsk < 6e4 ? /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Note, { kind: "warn", text: u.pub ? "確定要改成不公開嗎？改了之後：別人還是看得到你的暱稱、頭像、自我介紹和四個數字，但片單、短評、粉絲和追蹤名單只有你同意追蹤的人看得到；想追蹤你的人要先送出要求、等你同意。你寫的短評在討論區會顯示成匿名。現有的粉絲不會被移除。" : "確定要公開個人頁嗎？公開之後：任何人都看得到你的片單（片名、分數、短評、看過的日期）、粉絲和追蹤名單，不用你同意就能追蹤你，你寫的短評旁邊會顯示暱稱。還在等你同意的追蹤要求會全部直接通過。設成只有自己看得到的那幾筆不會公開。" }), /* @__PURE__ */ h(Button, { label: u.pub ? "確定改成不公開" : "確定公開", kind: u.pub ? "danger" : "primary", onTap: async () => {
+    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("button", { class: "me-row", "aria-label": "我的個人頁", onTap: open }, this.avatar({ name: u ? u.name : "?", color: u ? u.color : "gray", emoji: u ? u.emoji : "" }), /* @__PURE__ */ h("span", { class: "me-body" }, /* @__PURE__ */ h("b", null, esc(u ? u.name : me ? "還沒取暱稱" : "已登入")), /* @__PURE__ */ h("span", null, esc(u ? "個人頁、片單、編輯與分享" : "取暱稱、記錄看過的片、追蹤別人"))), me ? /* @__PURE__ */ h("span", { class: "me-tag " + statusTag.tone }, esc(statusTag.text)) : null, /* @__PURE__ */ h("i", { "aria-hidden": "true" }, "›"))), me && me.admin ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🛡", title: "管理員專區", subtitle: "處理回饋、短評與帳號", right: todoN ? `● ${todoN} 件待處理` : "", onTap: () => this.go(() => this.adminHomeView(), "讀取中…") })) : null);
+  }
+  /** 設定頁「帳號與隱私」：公開個人頁的開關（改之前先說清楚會怎樣）、同步與登出 */
+  privacySection() {
+    const sy = this.sync();
+    if (!sy || !sy.on()) return "";
+    const u = this.meMem && this.meMem.data.user;
+    const email = String(sy.email && sy.email() || "");
+    return /* @__PURE__ */ h(Section, { title: "帳號與隱私" }, u && !u.hidden ? Date.now() - this.pubAsk < 6e4 ? /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Note, { kind: "warn", text: u.pub ? "確定要改成不公開嗎？改了之後：別人還是看得到你的暱稱、頭像、自我介紹和四個數字，但片單、短評、粉絲和追蹤名單只有你同意追蹤的人看得到；想追蹤你的人要先送出要求、等你同意。你寫的短評在討論區會顯示成匿名。現有的粉絲不會被移除。" : "確定要公開個人頁嗎？公開之後：任何人都看得到你的片單（片名、分數、短評、看過的日期）、粉絲和追蹤名單，不用你同意就能追蹤你，你寫的短評旁邊會顯示暱稱。還在等你同意的追蹤要求會全部直接通過。設成只有自己看得到的那幾筆不會公開。" }), /* @__PURE__ */ h(Button, { label: u.pub ? "確定改成不公開" : "確定公開", kind: u.pub ? "danger" : "primary", onTap: async () => {
       this.pubAsk = 0;
       try {
         await social("profile-set", { name: u.name, pub: !u.pub });
@@ -6935,7 +6948,7 @@ var App = class {
       this.pubAsk = 0;
     } })) : /* @__PURE__ */ h(Item, { sw: !!u.pub, icon: "🌐", title: "公開個人頁", subtitle: u.pub ? "任何人都可以看你的片單、追蹤你；短評旁邊顯示暱稱" : "不公開：片單和短評只有你同意追蹤的人看得到", chevron: false, onTap: () => {
       this.pubAsk = Date.now();
-    } }) : null, /* @__PURE__ */ h(Item, { icon: "🔄", title: "同步與登出", subtitle: "收藏和設定自動同步中", onTap: () => this.go(() => this.syncView()) }), me && me.admin ? /* @__PURE__ */ h(Item, { icon: "🛡", title: "管理員專區", subtitle: "意見回饋、短評、帳號、管理員名單", right: todoN ? `● ${todoN} 件待處理` : "", onTap: () => this.go(() => this.adminHomeView(), "讀取中…") }) : null);
+    } }) : null, /* @__PURE__ */ h(Item, { icon: "🔄", title: "同步與登出", subtitle: email || "收藏和設定自動同步中", onTap: () => this.go(() => this.syncView()) }));
   }
   syncLink() {
     const sy = this.sync();
@@ -7063,7 +7076,13 @@ var App = class {
       const groups = list ? this.diaryGroups(list) : [];
       body = !list ? /* @__PURE__ */ h(Note, { kind: "warn", text: "片單暫時讀不到" }) : list.length ? /* @__PURE__ */ h(Fragment, null, groups.map((g) => /* @__PURE__ */ h(Section, { title: `${g.label}（${g.rows.length} 部）` }, /* @__PURE__ */ h("div", { class: "en-list" }, g.rows.map((e) => this.entryRow(e, () => this.go(() => this.entryView(e.title, e)), thumb(e.k), true))))), /* @__PURE__ */ h("p", { class: "hint" }, "在電影頁評分、寫短評，或標記看過，就會出現在這裡。點海報或片名可以改看過的日期，或設成只有自己看得到；點短評會到那部片的討論區。")) : /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { text: "片單還是空的。到任何一部電影的頁面評分或標記看過，就會記在這裡。" }));
     }
-    return /* @__PURE__ */ h(Page, { title: "我的片單", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.go(() => this.profileListView("", kind), "讀取中…"), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : /* @__PURE__ */ h(Note, { kind: "warn", text: "還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" })), false ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "📥", title: "從 Letterboxd 匯入", subtitle: "把 Letterboxd 上的評分、觀影日期和影評搬過來", onTap: () => {
+    return /* @__PURE__ */ h(Page, { title: "我的片單", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.go(() => this.profileListView("", kind), "讀取中…"), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : /* @__PURE__ */ h(Note, { kind: "warn", text: "還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" })), /* @__PURE__ */ h(Section, null, user && SOCIALS.some((x) => user[x.id]) ? /* @__PURE__ */ h("div", { class: "pf-pills" }, SOCIALS.filter((x) => user[x.id]).map((x) => /* @__PURE__ */ h("button", { class: "pf-pill", "aria-label": `${x.name}：@${user[x.id]}`, onTap: () => Safari.open(x.url(user[x.id])) }, socialIcon(x.id), /* @__PURE__ */ h("span", null, esc(user[x.id]))))) : null, /* @__PURE__ */ h("div", { class: "pf-btns" }, /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => {
+      this.profileDraft = null;
+      this.go(() => this.profileEditView(user || null));
+    } }, user ? "編輯個人檔案" : "設定暱稱"), user && user.pub && !user.hidden ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(user.name, true, user.code) }, "分享我的個人頁") : null, /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "搜尋片友", onTap: () => {
+      this.switchTab("activity");
+      this.socialTab = "people";
+    } }, PERSON_ADD))), false ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "📥", title: "從 Letterboxd 匯入", subtitle: "把 Letterboxd 上的評分、觀影日期和影評搬過來", onTap: () => {
       this.lbx = null;
       this.go(() => this.lbxView());
     } }), /* @__PURE__ */ h(Item, { icon: "📤", title: "匯出我的資料", subtitle: "下載成表格檔備份，格式可以直接匯進 Letterboxd", onTap: () => {
@@ -7794,7 +7813,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0336");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0339");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8214,7 +8233,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0336"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0339"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8234,40 +8253,52 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   async aboutView() {
     return /* @__PURE__ */ h(Page, { title: "關於", onBack: () => this.back() }, /* @__PURE__ */ h(Section, { hint: "連鎖影城的場次來自場次通（twshowtimes.com），感謝場次通的整理；其他來自開眼電影網，以及誠品、光點、樂聲、內惟戲院官網。實際場次以影城公告為準。" }, /* @__PURE__ */ h(Item, { icon: "ℹ️", title: "關於與資料來源", accent: true, chevron: false, onTap: () => Safari.open(ABOUT_URL) }), /* @__PURE__ */ h(Item, { icon: "🔒", title: "隱私權政策", accent: true, chevron: false, onTap: () => Safari.open(PRIVACY_URL) }), /* @__PURE__ */ h(Item, { icon: "🙏", title: "前往場次通", subtitle: "比較各影城場次、看上映場數排行", accent: true, chevron: false, onTap: () => Safari.open("https://twshowtimes.com/") })));
   }
+  /** 片前預留時間（廣告和預告片）：選幾分鐘，預估的散場時間會加上這一段 */
+  adsView() {
+    return /* @__PURE__ */ h(Page, { title: "片前預留時間", onBack: () => this.back() }, /* @__PURE__ */ h(Section, { hint: `預估散場時間會加上這段時間。${ADS_NOTE}` }, AD_STEPS.map((n) => /* @__PURE__ */ h(Item, { title: `${n} 分鐘`, right: n === this.settings.ads ? "✓" : "", chevron: false, onTap: () => {
+      this.settings.ads = n;
+      saveSettings(this.settings);
+      this.back();
+    } }))));
+  }
   async settingsView() {
     const fbList = feedbackSent() ? await Promise.race([loadMyFeedback().catch(() => null), sleep(600).then(() => null)]) : null;
     const fbNew = fbList ? feedbackUnread(fbList) : 0;
     this.calendarName = (await currentCalendar(this.settings)).title;
-    return /* @__PURE__ */ h(Page, { title: "設定" }, await this.accountSection(), false ? /* @__PURE__ */ h("button", { class: "sc", "aria-label": "分享片刻給朋友", onTap: () => {
-      this.sharePick = 0;
-      this.go(() => this.shareAppView());
-    } }, /* @__PURE__ */ h("span", { class: "sc-ico", "aria-hidden": "true" }, "📣"), /* @__PURE__ */ h("span", { class: "sc-body" }, /* @__PURE__ */ h("b", null, "把片刻分享給朋友"), /* @__PURE__ */ h("span", null, "約電影更方便，還能互相追蹤、看彼此看了什麼")), /* @__PURE__ */ h("span", { class: "sc-go" }, "分享")) : null, /* @__PURE__ */ h(Section, { title: "加入行事曆時", hint: `廣告預告：${ADS_NOTE}` }, /* @__PURE__ */ h(Item, { icon: "📅", title: "寫入的行事曆", subtitle: this.calendarName, onTap: () => this.go(() => this.calendarView()) }), /* @__PURE__ */ h(Item, { icon: "📺", title: "廣告預告", subtitle: `預計散場時間會加上 ${this.settings.ads} 分鐘`, steps: { list: AD_STEPS.map(String), now: String(this.settings.ads) }, chevron: false, onTap: () => this.cycleAds() }), /* @__PURE__ */ h(Item, { icon: "🗺", title: "導航地圖", subtitle: "點地址、分享、行程備註的導航連結", right: MAPS_LABEL[this.settings.maps || "apple"], chevron: false, onTap: () => {
+    return /* @__PURE__ */ h(Page, { title: "設定" }, await this.accountSection(), /* @__PURE__ */ h(Section, { title: "行事曆與導航" }, false ? null : /* @__PURE__ */ h(Item, { icon: "📅", title: "寫入的行事曆", right: this.calendarName, onTap: () => this.go(() => this.calendarView()) }), /* @__PURE__ */ h(Item, { icon: "⏱", title: "片前預留時間", right: `${this.settings.ads} 分鐘`, onTap: () => this.go(() => this.adsView()) }), /* @__PURE__ */ h(Item, { icon: "🗺", title: "導航地圖", right: MAPS_LABEL[this.settings.maps || "apple"], chevron: false, onTap: () => {
       this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
       saveSettings(this.settings);
-    } })), /* @__PURE__ */ h(Section, { title: "收藏" }, /* @__PURE__ */ h(Item, { icon: "★", title: "收藏影城", subtitle: "搜尋影城、增加或取消收藏", right: this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有", onTap: () => {
+    } })), await this.notifyLink(), /* @__PURE__ */ h(Section, { title: "我的紀錄與收藏" }, signedIn() ? /* @__PURE__ */ h(Item, { icon: "🎞", title: "我的片單", onTap: () => {
+      this.diaryTab = "mine";
+      this.diaryMem = null;
+      this.go(() => this.diaryView(), "讀取片單…");
+    } }) : null, /* @__PURE__ */ h(Item, { icon: "★", title: "收藏影城", right: this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有", onTap: () => {
       this.cinemaFavQuery = "";
       this.go(() => this.cinemaManageView());
-    } }), /* @__PURE__ */ h(Item, { icon: "♥", title: "收藏電影", subtitle: "搜尋全部的電影、增加或取消收藏", right: (this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有", onTap: () => {
+    } }), /* @__PURE__ */ h(Item, { icon: "♥", title: "收藏電影", right: (this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有", onTap: () => {
       this.favQuery = "";
       this.go(() => this.favManageView(), "讀取電影…");
-    } }), /* @__PURE__ */ h(Item, { icon: "🏢", title: "收藏發行商", subtitle: "搜尋發行商、增加或取消收藏", right: (this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有", onTap: () => {
+    } }), /* @__PURE__ */ h(Item, { icon: "🏢", title: "收藏發行商", right: (this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有", onTap: () => {
       this.issuerQuery = "";
       this.go(() => this.issuerManageView(), "讀取發行商…");
-    } })), await this.notifyLink(), /* @__PURE__ */ h(Section, { title: "關於" }, false ? /* @__PURE__ */ h(Item, { icon: "📲", title: "加到主畫面", subtitle: "像 App 一樣從主畫面開啟，看圖示教學", onTap: () => this.go(() => this.installView()) }) : null, /* @__PURE__ */ h(Item, { icon: "ℹ️", title: "關於", subtitle: "資料來源、隱私權政策、場次通", onTap: () => this.go(() => this.aboutView()) }), /* @__PURE__ */ h(Item, { icon: "💬", title: "意見回饋", subtitle: fbNew ? "站長回覆你了，點進來看" : "回報問題、資料有誤，或建議新功能", right: fbNew ? "● 新回覆" : "", onTap: () => {
+    } })), this.privacySection(), /* @__PURE__ */ h(Section, { title: "支援與關於" }, /* @__PURE__ */ h(Item, { icon: "💬", title: "意見回饋", subtitle: fbNew ? "站長回覆你了，點進來看" : "", right: fbNew ? "● 新回覆" : "", onTap: () => {
       this.fbCat = "";
       this.fbDraft = "";
       this.fbForce = true;
       this.go(() => this.feedbackView(), "讀取中…");
-    } }), /* @__PURE__ */ h(Item, { icon: "📝", title: "更新內容", subtitle: this.logUnread() ? "有新的更新，點進來看看" : "最近改了什麼、多了什麼", right: this.logUnread() ? "● 新" : "", onTap: () => this.openLog() })), /* @__PURE__ */ h(
+    } }), /* @__PURE__ */ h(Item, { icon: "📝", title: "更新內容", right: this.logUnread() ? "● 新" : "", onTap: () => this.openLog() }), /* @__PURE__ */ h(Item, { icon: "ℹ️", title: "關於片刻", onTap: () => this.go(() => this.aboutView()) }), false ? /* @__PURE__ */ h(Item, { icon: "📲", title: "加到主畫面", onTap: () => this.go(() => this.installView()) }) : null, false ? /* @__PURE__ */ h(Item, { icon: "📣", title: "把片刻分享給朋友", onTap: () => {
+      this.sharePick = 0;
+      this.go(() => this.shareAppView());
+    } }) : null), /* @__PURE__ */ h(
       "p",
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0336"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0339"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0336"}`,
+      `版本 ${"2026.12.03-0339"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8898,7 +8929,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         right: "修改",
         onTap: () => this.go(() => this.runtimeView())
       }
-    ), /* @__PURE__ */ h(Item, { icon: "📺", title: "廣告預告", subtitle: `${this.settings.ads} 分鐘`, steps: { list: AD_STEPS.map(String), now: String(this.settings.ads) }, chevron: false, onTap: () => this.cycleAds() }), /* @__PURE__ */ h(Item, { icon: "💺", title: "影廳／座位", subtitle: this.seat || "未填（選填）", right: "修改", onTap: () => this.go(() => this.seatView()) }), /* @__PURE__ */ h(Item, { icon: "📅", title: "行事曆", subtitle: this.calendarName, right: "更換", onTap: () => this.go(() => this.calendarView()) })), /* @__PURE__ */ h(Button, { label: "✓ 加入行事曆", onTap: () => this.save(p) }), this.bookingButtons(p), /* @__PURE__ */ h(Button, { label: "分享這場給朋友", kind: "secondary", onTap: () => this.share(p) }));
+    ), /* @__PURE__ */ h(Item, { icon: "⏱", title: "片前預留時間", subtitle: `${this.settings.ads} 分鐘（廣告和預告片）`, steps: { list: AD_STEPS.map(String), now: String(this.settings.ads) }, chevron: false, onTap: () => this.cycleAds() }), /* @__PURE__ */ h(Item, { icon: "💺", title: "影廳／座位", subtitle: this.seat || "未填（選填）", right: "修改", onTap: () => this.go(() => this.seatView()) }), false ? null : /* @__PURE__ */ h(Item, { icon: "📅", title: "行事曆", subtitle: this.calendarName, right: "更換", onTap: () => this.go(() => this.calendarView()) })), /* @__PURE__ */ h(Button, { label: "✓ 加入行事曆", onTap: () => this.save(p) }), false ? /* @__PURE__ */ h("p", { class: "hint" }, "會產生行事曆檔（.ics），開啟後即可匯入行程。") : null, this.bookingButtons(p), /* @__PURE__ */ h(Button, { label: "分享這場給朋友", kind: "secondary", onTap: () => this.share(p) }));
   }
   // ── 網頁版：加到主畫面 ──
   /** 已經是從主畫面開啟的（獨立視窗，沒有瀏覽器的網址列） */
@@ -8977,7 +9008,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0336"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0339"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

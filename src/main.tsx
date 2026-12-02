@@ -784,28 +784,32 @@ class App {
     // 管理員：設定頁外面就看得到還有幾件沒處理（背景讀，讀好補畫上去；三分鐘內不重讀）
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
     const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres : 0;
-    const email = String((sy.email && sy.email()) || "");
     const open = () => { this.diaryTab = "mine"; this.diaryMem = null; this.go(() => this.diaryView(), "讀取片單…"); };
     const u = me && me.user;
     const statusTag = !u ? { text: "還沒取暱稱", tone: "warn" } : u.hidden ? { text: "已被停用", tone: "bad" } : u.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" };
+    // 個人檔案縮成一列（頭像、暱稱、公開狀態）：自介、社群連結、數字、編輯和分享都在點進去的個人頁
     return (
-      <Section title="帳號">
-        <div role="button" onTap={open}>
-          {this.profileCard({ name: u ? u.name : me ? "還沒取暱稱" : "已登入", color: u ? u.color : "gray", emoji: u ? u.emoji : "", bio: u ? u.bio : "" }, me ? me.counts : null, "", (kind) => this.go(() => this.profileListView("", kind), "讀取中…"), "", me ? statusTag : undefined, email)}
-        </div>
-        {u && SOCIALS.some((x) => u[x.id]) ? (
-          <div class="pf-pills">
-            {SOCIALS.filter((x) => u[x.id]).map((x) => <button class="pf-pill" aria-label={`${x.name}：@${u[x.id]}`} onTap={() => Safari.open(x.url(u[x.id]!))}>{socialIcon(x.id)}<span>{esc(u[x.id]!)}</span></button>)}
-          </div>
-        ) : null}
-        {me ? (
-          <div class="pf-btns">
-            <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(u || null)); }}>{u ? "編輯個人檔案" : "設定暱稱"}</button>
-            {u && u.pub && !u.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(u.name, true, u.code)}>分享個人檔案</button> : null}
-            <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => { this.switchTab("activity"); this.socialTab = "people"; }}>{PERSON_ADD}</button>
-          </div>
-        ) : null}
-        <Item icon="🎞" title="我的片單" subtitle={u ? "看過的片、評分和短評" : "取暱稱、記錄看過的片、追蹤別人"} onTap={open} />
+      <>
+        <Section>
+          <button class="me-row" aria-label="我的個人頁" onTap={open}>
+            {this.avatar({ name: u ? u.name : "?", color: u ? u.color : "gray", emoji: u ? u.emoji : "" })}
+            <span class="me-body"><b>{esc(u ? u.name : me ? "還沒取暱稱" : "已登入")}</b><span>{esc(u ? "個人頁、片單、編輯與分享" : "取暱稱、記錄看過的片、追蹤別人")}</span></span>
+            {me ? <span class={"me-tag " + statusTag.tone}>{esc(statusTag.text)}</span> : null}
+            <i aria-hidden="true">›</i>
+          </button>
+        </Section>
+        {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" subtitle="處理回饋、短評與帳號" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
+      </>
+    );
+  }
+  /** 設定頁「帳號與隱私」：公開個人頁的開關（改之前先說清楚會怎樣）、同步與登出 */
+  privacySection(): string {
+    const sy = this.sync();
+    if (!sy || !sy.on()) return "";
+    const u = this.meMem && this.meMem.data.user;
+    const email = String((sy.email && sy.email()) || "");
+    return (
+      <Section title="帳號與隱私">
         {u && !u.hidden ? (Date.now() - this.pubAsk < 60e3 ? (
           <div class="nt-form">
             <Note kind="warn" text={u.pub
@@ -818,8 +822,7 @@ class App {
             <Button label={u.pub ? "不要改，維持公開" : "不要改，維持不公開"} kind="secondary" onTap={() => { this.pubAsk = 0; }} />
           </div>
         ) : <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都可以看你的片單、追蹤你；短評旁邊顯示暱稱" : "不公開：片單和短評只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} />) : null}
-        <Item icon="🔄" title="同步與登出" subtitle="收藏和設定自動同步中" onTap={() => this.go(() => this.syncView())} />
-        {me && me.admin ? <Item icon="🛡" title="管理員專區" subtitle="意見回饋、短評、帳號、管理員名單" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /> : null}
+        <Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} />
       </Section>
     );
   }
@@ -1028,6 +1031,18 @@ class App {
       <Page title="我的片單" onBack={() => this.back()}>
         <Section>
           {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.go(() => this.profileListView("", kind), "讀取中…"), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" />}
+        </Section>
+        <Section>
+          {user && SOCIALS.some((x) => user[x.id]) ? (
+            <div class="pf-pills">
+              {SOCIALS.filter((x) => user[x.id]).map((x) => <button class="pf-pill" aria-label={`${x.name}：@${user[x.id]}`} onTap={() => Safari.open(x.url(user[x.id]!))}>{socialIcon(x.id)}<span>{esc(user[x.id]!)}</span></button>)}
+            </div>
+          ) : null}
+          <div class="pf-btns">
+            <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? "編輯個人檔案" : "設定暱稱"}</button>
+            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code)}>分享我的個人頁</button> : null}
+            <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => { this.switchTab("activity"); this.socialTab = "people"; }}>{PERSON_ADD}</button>
+          </div>
         </Section>
         {IS_WEB ? (
           <Section>
@@ -2576,6 +2591,18 @@ class App {
       </Page>
     );
   }
+  /** 片前預留時間（廣告和預告片）：選幾分鐘，預估的散場時間會加上這一段 */
+  adsView(): string {
+    return (
+      <Page title="片前預留時間" onBack={() => this.back()}>
+        <Section hint={`預估散場時間會加上這段時間。${ADS_NOTE}`}>
+          {AD_STEPS.map((n) => (
+            <Item title={`${n} 分鐘`} right={n === this.settings.ads ? "✓" : ""} chevron={false} onTap={() => { this.settings.ads = n; saveSettings(this.settings); this.back(); }} />
+          ))}
+        </Section>
+      </Page>
+    );
+  }
   async settingsView(): Promise<string> {
     // 送過回饋的人：看看有沒有還沒看過的回覆（最多等 0.6 秒，不拖慢設定頁；沒送過的不問伺服器）
     const fbList = feedbackSent() ? await Promise.race([loadMyFeedback().catch(() => null), sleep(600).then(() => null)]) : null;
@@ -2584,33 +2611,29 @@ class App {
     return (
       <Page title="設定">
         {await this.accountSection()}
-        {/* 分享片刻：放在帳號下面、其他設定上面，做成一張有底色的卡片（原本夾在最下面的「關於」裡，很少人看到） */}
-        {IS_WEB ? (
-          <button class="sc" aria-label="分享片刻給朋友" onTap={() => { this.sharePick = 0; this.go(() => this.shareAppView()); }}>
-            <span class="sc-ico" aria-hidden="true">📣</span>
-            <span class="sc-body"><b>把片刻分享給朋友</b><span>約電影更方便，還能互相追蹤、看彼此看了什麼</span></span>
-            <span class="sc-go">分享</span>
-          </button>
-        ) : null}
-        <Section title="加入行事曆時" hint={`廣告預告：${ADS_NOTE}`}>
-          <Item icon="📅" title="寫入的行事曆" subtitle={this.calendarName} onTap={() => this.go(() => this.calendarView())} />
-          <Item icon="📺" title="廣告預告" subtitle={`預計散場時間會加上 ${this.settings.ads} 分鐘`} steps={{ list: AD_STEPS.map(String), now: String(this.settings.ads) }} chevron={false} onTap={() => this.cycleAds()} />
-          <Item icon="🗺" title="導航地圖" subtitle="點地址、分享、行程備註的導航連結" right={MAPS_LABEL[this.settings.maps || "apple"]} chevron={false} onTap={() => {
+        <Section title="行事曆與導航">
+          {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
+          {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
+          <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
+          <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} chevron={false} onTap={() => {
             this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
             saveSettings(this.settings);
           }} />
         </Section>
-        <Section title="收藏">
-          <Item icon="★" title="收藏影城" subtitle="搜尋影城、增加或取消收藏" right={this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有"} onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />
-          <Item icon="♥" title="收藏電影" subtitle="搜尋全部的電影、增加或取消收藏" right={(this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有"} onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />
-          <Item icon="🏢" title="收藏發行商" subtitle="搜尋發行商、增加或取消收藏" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
-        </Section>
         {await this.notifyLink()}
-        <Section title="關於">
-          {IS_WEB && !this.isStandalone() ? <Item icon="📲" title="加到主畫面" subtitle="像 App 一樣從主畫面開啟，看圖示教學" onTap={() => this.go(() => this.installView())} /> : null}
-          <Item icon="ℹ️" title="關於" subtitle="資料來源、隱私權政策、場次通" onTap={() => this.go(() => this.aboutView())} />
-          <Item icon="💬" title="意見回饋" subtitle={fbNew ? "站長回覆你了，點進來看" : "回報問題、資料有誤，或建議新功能"} right={fbNew ? "● 新回覆" : ""} onTap={() => { this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }} />
-          <Item icon="📝" title="更新內容" subtitle={this.logUnread() ? "有新的更新，點進來看看" : "最近改了什麼、多了什麼"} right={this.logUnread() ? "● 新" : ""} onTap={() => this.openLog()} />
+        <Section title="我的紀錄與收藏">
+          {signedIn() ? <Item icon="🎞" title="我的片單" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.go(() => this.diaryView(), "讀取片單…"); }} /> : null}
+          <Item icon="★" title="收藏影城" right={this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有"} onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />
+          <Item icon="♥" title="收藏電影" right={(this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有"} onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />
+          <Item icon="🏢" title="收藏發行商" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
+        </Section>
+        {this.privacySection()}
+        <Section title="支援與關於">
+          <Item icon="💬" title="意見回饋" subtitle={fbNew ? "站長回覆你了，點進來看" : ""} right={fbNew ? "● 新回覆" : ""} onTap={() => { this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }} />
+          <Item icon="📝" title="更新內容" right={this.logUnread() ? "● 新" : ""} onTap={() => this.openLog()} />
+          <Item icon="ℹ️" title="關於片刻" onTap={() => this.go(() => this.aboutView())} />
+          {IS_WEB && !this.isStandalone() ? <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} /> : null}
+          {IS_WEB ? <Item icon="📣" title="把片刻分享給朋友" onTap={() => { this.sharePick = 0; this.go(() => this.shareAppView()); }} /> : null}
         </Section>
         <p
           class="note version"
@@ -3486,11 +3509,12 @@ class App {
             right="修改"
             onTap={() => this.go(() => this.runtimeView())}
           />
-          <Item icon="📺" title="廣告預告" subtitle={`${this.settings.ads} 分鐘`} steps={{ list: AD_STEPS.map(String), now: String(this.settings.ads) }} chevron={false} onTap={() => this.cycleAds()} />
+          <Item icon="⏱" title="片前預留時間" subtitle={`${this.settings.ads} 分鐘（廣告和預告片）`} steps={{ list: AD_STEPS.map(String), now: String(this.settings.ads) }} chevron={false} onTap={() => this.cycleAds()} />
           <Item icon="💺" title="影廳／座位" subtitle={this.seat || "未填（選填）"} right="修改" onTap={() => this.go(() => this.seatView())} />
-          <Item icon="📅" title="行事曆" subtitle={this.calendarName} right="更換" onTap={() => this.go(() => this.calendarView())} />
+          {IS_WEB ? null : <Item icon="📅" title="行事曆" subtitle={this.calendarName} right="更換" onTap={() => this.go(() => this.calendarView())} />}
         </Section>
         <Button label="✓ 加入行事曆" onTap={() => this.save(p)} />
+        {IS_WEB ? <p class="hint">會產生行事曆檔（.ics），開啟後即可匯入行程。</p> : null}
         {this.bookingButtons(p)}
         <Button label="分享這場給朋友" kind="secondary" onTap={() => this.share(p)} />
       </Page>
