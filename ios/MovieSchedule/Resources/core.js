@@ -304,6 +304,7 @@
     tpeDate: () => tpeDate,
     twDayLive: () => twDayLive,
     twReleaseDate: () => twReleaseDate,
+    versionKey: () => versionKey,
     voteNote: () => voteNote,
     weekday: () => weekday,
     yearRatingKey: () => yearRatingKey,
@@ -1331,6 +1332,27 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const data = await loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
     return data?.cinemas || null;
   }
+  function versionKey(label) {
+    return String(label || "").normalize("NFKC").replace(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))[｜|\s]*/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
+  }
+  function addVersion(list, v) {
+    const exact = list.find((x) => x.label === v.label);
+    if (exact) {
+      exact.times = Array.from(/* @__PURE__ */ new Set([...exact.times, ...v.times])).sort();
+      return;
+    }
+    const k = versionKey(v.label), hv = hallOf(v.label);
+    const cands = list.filter((x) => versionKey(x.label) === k && (!hv || !hallOf(x.label)));
+    if (!cands.length) {
+      list.push({ ...v, times: v.times.slice() });
+      return;
+    }
+    const known = new Set(cands.flatMap((x) => x.times));
+    const fresh = v.times.filter((t) => !known.has(t));
+    const into = cands.find((x) => x.times.some((t) => v.times.indexOf(t) >= 0)) || cands[0];
+    if (!hallOf(into.label) && hv) into.label = v.label;
+    if (fresh.length) into.times = Array.from(/* @__PURE__ */ new Set([...into.times, ...fresh])).sort();
+  }
   function mergeChain(movies, extra2) {
     const out = movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
     for (const em of extra2) {
@@ -1341,15 +1363,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       if (!m.runtime && em.runtime) m.runtime = em.runtime;
       if (!m.rating && em.rating) m.rating = em.rating;
-      for (const ev of em.versions) {
-        const v = m.versions.find((x) => x.label === ev.label);
-        if (!v) {
-          m.versions.push({ ...ev, times: ev.times.slice() });
-          continue;
-        }
-        for (const t of ev.times) if (v.times.indexOf(t) < 0) v.times.push(t);
-        v.times.sort();
-      }
+      for (const ev of em.versions) addVersion(m.versions, ev);
     }
     return out;
   }
@@ -3374,11 +3388,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         if (!info) continue;
         cinemas.push(c = { id: a.id, name: info.name, city: info.city, district: info.district, address: info.address || "", versions: [], full: true });
       }
-      for (const v of a.versions) {
-        const ov = c.versions.find((x) => x.label === v.label);
-        if (ov) ov.times = Array.from(/* @__PURE__ */ new Set([...ov.times, ...v.times])).sort();
-        else c.versions.push({ label: v.label, times: v.times.slice() });
-      }
+      for (const v of a.versions) addVersion(c.versions, { label: v.label, times: v.times });
     }
     return { day: { ...base, dates, cinemas }, chained: true };
   }
@@ -4901,7 +4911,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0154",
+    version: "2026.12.03-0236",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

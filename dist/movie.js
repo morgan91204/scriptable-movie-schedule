@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0154
+// @movie-schedule-app 電影行程 v2026.12.03-0236
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -1179,6 +1179,27 @@ async function chainAll() {
   const data = await loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
   return data?.cinemas || null;
 }
+function versionKey(label) {
+  return String(label || "").normalize("NFKC").replace(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))[｜|\s]*/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
+}
+function addVersion(list, v) {
+  const exact = list.find((x) => x.label === v.label);
+  if (exact) {
+    exact.times = Array.from(/* @__PURE__ */ new Set([...exact.times, ...v.times])).sort();
+    return;
+  }
+  const k = versionKey(v.label), hv = hallOf(v.label);
+  const cands = list.filter((x) => versionKey(x.label) === k && (!hv || !hallOf(x.label)));
+  if (!cands.length) {
+    list.push({ ...v, times: v.times.slice() });
+    return;
+  }
+  const known = new Set(cands.flatMap((x) => x.times));
+  const fresh = v.times.filter((t) => !known.has(t));
+  const into = cands.find((x) => x.times.some((t) => v.times.indexOf(t) >= 0)) || cands[0];
+  if (!hallOf(into.label) && hv) into.label = v.label;
+  if (fresh.length) into.times = Array.from(/* @__PURE__ */ new Set([...into.times, ...fresh])).sort();
+}
 function mergeChain(movies, extra) {
   const out = movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
   for (const em of extra) {
@@ -1189,15 +1210,7 @@ function mergeChain(movies, extra) {
     }
     if (!m.runtime && em.runtime) m.runtime = em.runtime;
     if (!m.rating && em.rating) m.rating = em.rating;
-    for (const ev of em.versions) {
-      const v = m.versions.find((x) => x.label === ev.label);
-      if (!v) {
-        m.versions.push({ ...ev, times: ev.times.slice() });
-        continue;
-      }
-      for (const t of ev.times) if (v.times.indexOf(t) < 0) v.times.push(t);
-      v.times.sort();
-    }
+    for (const ev of em.versions) addVersion(m.versions, ev);
   }
   return out;
 }
@@ -3170,11 +3183,7 @@ async function movieDayChain(slug, date) {
       if (!info) continue;
       cinemas.push(c = { id: a.id, name: info.name, city: info.city, district: info.district, address: info.address || "", versions: [], full: true });
     }
-    for (const v of a.versions) {
-      const ov = c.versions.find((x) => x.label === v.label);
-      if (ov) ov.times = Array.from(/* @__PURE__ */ new Set([...ov.times, ...v.times])).sort();
-      else c.versions.push({ label: v.label, times: v.times.slice() });
-    }
+    for (const v of a.versions) addVersion(c.versions, { label: v.label, times: v.times });
   }
   return { day: { ...base, dates, cinemas }, chained: true };
 }
@@ -6083,7 +6092,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0154");
+    if (true) return checkLatest("2026.12.03-0236");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6091,7 +6100,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0154") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0236") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7516,7 +7525,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0154");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0236");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -7936,7 +7945,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0154"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0236"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -7985,11 +7994,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0154"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0236"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0154"}`,
+      `版本 ${"2026.12.03-0236"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8672,7 +8681,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0154"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0236"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

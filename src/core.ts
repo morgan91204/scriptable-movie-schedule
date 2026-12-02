@@ -576,6 +576,26 @@ async function chainAll(): Promise<Record<string, MultiDay> | null> {
   return data?.cinemas || null;
 }
 /** 把官網有、場次通沒有的場次補進片單（同一部片、同一種版本的時間合在一起；不改到快取裡的片單） */
+/** 兩個來源的版本是不是同一種：場次通寫「6廳 數位·西班牙語版」、國賓／秀泰官網寫「數位‧西班牙語版」，
+ *  只差前面的影廳和中間那個點的寫法。比的時候拿掉影廳、各種間隔點和空白；不拿掉的話同一場會被列成兩個版本 */
+export function versionKey(label: string): string {
+  return String(label || "").normalize("NFKC").replace(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))[｜|\s]*/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
+}
+/** 把另一個來源的版本併進來：同一種版本的場次合在一起（標籤留有寫影廳的那個），不同的才加一種 */
+function addVersion(list: Version[], v: Version): void {
+  const exact = list.find((x) => x.label === v.label);
+  if (exact) { exact.times = Array.from(new Set([...exact.times, ...v.times])).sort(); return; }
+  // 同一種版本、而且至少一邊沒寫影廳（兩邊都寫了、影廳不同的是兩個廳，不能併）
+  const k = versionKey(v.label), hv = hallOf(v.label);
+  const cands = list.filter((x) => versionKey(x.label) === k && (!hv || !hallOf(x.label)));
+  if (!cands.length) { list.push({ ...v, times: v.times.slice() }); return; }
+  // 已經在某個廳出現過的時間不重複加；沒出現過的加到有共同時間的那一個（沒有就第一個）
+  const known = new Set(cands.flatMap((x) => x.times));
+  const fresh = v.times.filter((t) => !known.has(t));
+  const into = cands.find((x) => x.times.some((t) => v.times.indexOf(t) >= 0)) || cands[0];
+  if (!hallOf(into.label) && hv) into.label = v.label;
+  if (fresh.length) into.times = Array.from(new Set([...into.times, ...fresh])).sort();
+}
 function mergeChain(movies: Movie[], extra: Movie[]): Movie[] {
   const out = movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
   for (const em of extra) {
@@ -583,12 +603,7 @@ function mergeChain(movies: Movie[], extra: Movie[]): Movie[] {
     if (!m) { out.push({ ...em, versions: em.versions.map((v) => ({ ...v, times: v.times.slice() })) }); continue; }
     if (!m.runtime && em.runtime) m.runtime = em.runtime;
     if (!m.rating && em.rating) m.rating = em.rating;
-    for (const ev of em.versions) {
-      const v = m.versions.find((x) => x.label === ev.label);
-      if (!v) { m.versions.push({ ...ev, times: ev.times.slice() }); continue; }
-      for (const t of ev.times) if (v.times.indexOf(t) < 0) v.times.push(t);
-      v.times.sort();
-    }
+    for (const ev of em.versions) addVersion(m.versions, ev);
   }
   return out;
 }
@@ -2901,11 +2916,7 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
       if (!info) continue;
       cinemas.push((c = { id: a.id, name: info.name, city: info.city, district: info.district, address: info.address || "", versions: [], full: true }));
     }
-    for (const v of a.versions) {
-      const ov = c.versions.find((x) => x.label === v.label);
-      if (ov) ov.times = Array.from(new Set([...ov.times, ...v.times])).sort();
-      else c.versions.push({ label: v.label, times: v.times.slice() });
-    }
+    for (const v of a.versions) addVersion(c.versions, { label: v.label, times: v.times });
   }
   return { day: { ...base, dates, cinemas }, chained: true };
 }
