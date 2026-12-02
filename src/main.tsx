@@ -6,7 +6,7 @@ import { SOCIALS, socialIcon } from "./brand";
 import { readLetterboxd, lbxNote, LBX_NOTE_MAX, letterboxdCsv } from "./lbx";
 import type { LbxItem } from "./lbx";
 import { loadYearRatings, normTitle as lbxNorm } from "./core";
-import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
+import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
 import type { RatingBadge } from "./jsx";
 import { UI } from "./ui";
 import { setPlatform } from "./platform";
@@ -205,7 +205,8 @@ class App {
       job.catch(() => {});
       // 超過 0.2 秒還沒好才顯示「讀取中」，避免快速操作時畫面閃一下
       const quick = await Promise.race([job.then(() => true, () => true), sleep(200).then(() => false)]);
-      if (!quick) await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>);
+      // 同一頁重新讀（換日期、換篩選、換分頁）：頁面留著，只把會變的那一塊換成骨架；換到別頁才顯示整頁的場記板
+      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>);
       this.loadingText = "讀取中…";
       let html: string;
     try {
@@ -1327,7 +1328,7 @@ class App {
         <button class="us-main" onTap={() => this.go(() => this.profileView(u.name), "讀取個人頁…")}>
           {this.avatar(u)}
           <span class="us-name">{esc(u.name)}{u.priv ? <i class="us-lock" aria-label="不公開帳號">🔒</i> : null}</span>
-          {u.films !== undefined ? <span class="us-sub">{u.films} 部片</span> : null}
+          {u.films !== undefined ? <span class="us-sub">已記錄 {u.films} 部</span> : null}
         </button>
         {signedIn() ? <button class={"us-follow" + (state ? " on" : "")} onTap={async () => {
           const on = !state;
@@ -1814,11 +1815,7 @@ class App {
     const seg = this.socialTab;
     return (
       <>
-      <Chips tabs>
-        <Chip label="動態" muted={seg !== "feed"} onTap={() => { this.socialTab = "feed"; }} />
-        <Chip label={this.unread > 0 ? `通知 ${this.unread > 99 ? "99+" : this.unread}` : "通知"} muted={seg !== "act"} onTap={() => { this.socialTab = "act"; }} />
-        <Chip label="搜尋片友" muted={seg !== "people"} onTap={() => { this.socialTab = "people"; }} />
-      </Chips>
+      <Seg active={seg} items={[{ id: "feed", label: "動態" }, { id: "act", label: "通知", dot: this.unread > 0, aria: this.unread > 0 ? `通知，${this.unread} 則未讀` : "" }, { id: "people", label: "搜尋片友" }]} onPick={(id) => { this.socialTab = id; }} />
       {this.pushNudge()}
       </>
     );
@@ -1828,24 +1825,27 @@ class App {
     const by = e.by!;
     const toUser = () => this.go(() => this.profileView(by.name), "讀取個人頁…");
     const shown = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
-    const meta = [seenLabel(e.seen), howLabel(e.how)].filter(Boolean).join("｜");
+    // 「11/19 於電影院觀看」；沒填日期的只寫方式，都沒填就不佔一行
+    const day = e.seen && e.seen !== "?" ? e.seen.replace(/^\d{4}-/, "").replace(/^0/, "").replace(/-0?/, "/") : "";
+    const how = howLabel(e.how);
+    const meta = how ? `${day ? day + " " : ""}於${how}觀看` : day ? `${day} 觀看` : e.seen === "?" ? "看過" : "";
+    const a = agoLabel(e.at), ago = /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a;
     return (
       <div class="fd">
         <button class="fd-av" aria-label={`${by.name} 的個人頁`} onTap={toUser}>{this.avatar(by)}</button>
         <div class="fd-body">
-          <div class="fd-line">
-            <button class="fd-name" onTap={toUser}>{esc(by.name)}</button>
-            <span>{e.s ? " 給" : e.x ? " 評了" : " 看了"}</span>
-            <button class="fd-film" onTap={() => this.openTitle(e.title)}>《{esc(e.title)}》</button>
+          {/* 位置固定：第一行誰、多久前；第二行片名，分數靠右；第三行哪天、怎麼看的 */}
+          <div class="fd-top"><button class="fd-name" onTap={toUser}>{esc(by.name)}</button><em>{esc(ago)}</em></div>
+          <div class="fd-film-row">
+            <button class="fd-film" onTap={() => this.openTitle(e.title)}>{esc(e.title)}</button>
             {e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}
-            <em>・{esc(agoLabel(e.at))}</em>
           </div>
           {meta ? <div class="fd-meta">{esc(meta)}</div> : null}
           {e.x ? (shown ? (
-            <button class="fd-note" aria-label={`到《${e.title}》的討論區`} onTap={() => { this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取短評…"); }}>
+            <button class={"fd-note" + (e.sp ? " rv" : "")} aria-label={`到《${e.title}》的討論區`} onTap={() => { this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取短評…"); }}>
               <span>{esc(e.x)}</span><i aria-hidden="true">💬</i>
             </button>
-          ) : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>這則可能有雷，點一下顯示</button>) : null}
+          ) : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示短評</button>) : null}
         </div>
       </div>
     );
@@ -1868,6 +1868,7 @@ class App {
       return (
         <Page title="社群">
           {this.socialTabs()}
+          <div data-busy="1">
           {!r ? <Section><Note kind="warn" text="動態暫時讀不到" /></Section> : r.list.length ? (
             <Section><div class="fd-list">{r.list.filter((e) => e.by).map((e) => this.feedRow(e))}</div></Section>
           ) : (
@@ -1877,6 +1878,7 @@ class App {
             </Section>
           )}
           {r && r.list.length ? <p class="hint">只會出現對方公開的紀錄。</p> : null}
+          </div>
         </Page>
       );
     }
@@ -1885,10 +1887,10 @@ class App {
       return (
         <Page title="社群">
           {this.socialTabs()}
-          <Search value={this.peopleQ} placeholder="用暱稱搜尋片友" onInput={(t) => { this.peopleQ = t; }} />
-          <Section title={this.peopleQ.trim() ? "符合的帳號" : "最近有新紀錄的人"} hint="只會列出公開個人頁的帳號。">
+          <Search mag value={this.peopleQ} placeholder="輸入暱稱" onInput={(t) => { this.peopleQ = t; }} />
+          <div data-busy="1"><Section title={this.peopleQ.trim() ? "符合的帳號" : "最近有新紀錄的人"} hint="只會列出公開個人頁的帳號。">
             {!r ? <Note kind="warn" text="暫時讀不到" /> : r.list.length ? r.list.map((u) => this.userItem(u)) : <Note text={this.peopleQ.trim() ? "找不到這個暱稱（對方可能沒有公開個人頁）。" : "目前還沒有人公開片單。"} />}
-          </Section>
+          </Section></div>
         </Page>
       );
     }
@@ -1899,14 +1901,16 @@ class App {
       const rest = a.n - names.length;
       // 「A、B 和另外 2 人」；都沒有公開個人頁就是「有人」「3 個人」
       const whoText = names.length ? names.join("、") + (rest > 0 ? ` 和另外 ${rest} 人` : "") : a.n > 1 ? `${a.n} 個人` : "有人";
-      const quote = (t?: string) => (t ? `「${t}${Array.from(t).length >= 40 ? "…" : ""}」` : "");
-      const what = a.kind === "up" ? `推了你在《${a.title}》的短評${quote(a.px)}`
-        : a.kind === "down" ? `噓了你在《${a.title}》的短評${quote(a.px)}`
-        : a.kind === "reply" ? `在《${a.title}》回覆你：${a.x || ""}`
-        : a.kind === "mention" ? `在《${a.title}》提到你：${a.x || ""}`
+      // 第一行：誰做了什麼；第二行：那則短評／回覆的內容（次要顏色）
+      const what = a.kind === "up" ? `推了你在《${a.title}》的短評`
+        : a.kind === "down" ? `噓了你在《${a.title}》的短評`
+        : a.kind === "reply" ? `在《${a.title}》回覆你`
+        : a.kind === "mention" ? `在《${a.title}》提到你`
         : a.kind === "request" ? "想追蹤你"
-        : a.kind === "accepted" ? "接受了你的追蹤要求。"
+        : a.kind === "accepted" ? "接受了你的追蹤要求"
         : a.returned ? "也回追你了" : "開始追蹤你";
+      const cut = (t?: string) => (t ? `${t}${Array.from(t).length >= 40 ? "…" : ""}` : "");
+      const quote = a.kind === "up" || a.kind === "down" ? cut(a.px) : a.kind === "reply" || a.kind === "mention" ? a.x || "" : "";
       const answer = (ok: boolean) => async () => {
         try { await social("follow-answer", { name: names[0], ok }); this.meMem = null; await this.ui.toast(ok ? `已同意，${names[0]} 開始追蹤你了` : "已拒絕"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
       };
@@ -1923,11 +1927,11 @@ class App {
               {a.who[1] ? <span class="ac-av2">{this.avatar(a.who[1])}</span> : null}
               <i class={"ac-mark " + a.kind} aria-hidden="true">{mark}</i>
             </span>
-            <span class="ac-text">{a.kind === "down" ? <b>{a.n > 1 ? `${a.n} 個人` : "有人"}</b> : <b>{esc(whoText)}</b>} {a.kind === "request" || a.kind === "accepted" || a.kind === "follow" ? <span class="ac-nb">{esc(what)}</span> : esc(what)}<em>・{esc(agoLabel(a.at))}</em></span>
+            <span class="ac-text">{a.kind === "down" ? <b>{a.n > 1 ? `${a.n} 個人` : "有人"}</b> : <b>{esc(whoText)}</b>} {a.kind === "request" || a.kind === "accepted" || a.kind === "follow" ? <span class="ac-nb">{esc(what)}</span> : esc(what)}<em>・{esc(agoLabel(a.at))}</em>{quote ? <span class="ac-quote">{esc(quote)}</span> : null}</span>
           </button>
           {a.kind === "follow" && names.length === 1 && !a.back ? <button class="ac-btn go" onTap={async () => {
             try { const r = await social<{ requested: boolean }>("follow", { name: names[0], on: true }); this.meMem = null; await this.ui.toast(r.requested ? "對方是不公開帳號，已送出追蹤要求" : `已追蹤 ${names[0]}`); await this.askNickname(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-          }}>回追</button> : a.kind === "follow" && a.back ? <span class="ac-btn">互相追蹤</span> : null}
+          }}>回追</button> : a.kind === "follow" && a.back ? <span class="ac-state">互相追蹤</span> : null}
           {a.kind === "request" && names.length === 1 ? <div class="ac-acts"><button class="ac-btn go" onTap={answer(true)}>接受</button><button class="ac-btn" aria-label={`拒絕 ${names[0]} 的追蹤要求`} onTap={answer(false)}>拒絕</button></div> : null}
         </div>
       );
@@ -1937,6 +1941,7 @@ class App {
     return (
       <Page title="社群">
         {this.socialTabs()}
+        <div data-busy="1">
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
           <Section hint="噓只會顯示人數，不會顯示是誰。"><Note text="還沒有通知。有人推、噓或回覆你的短評，或是追蹤你，會出現在這裡。" /></Section>
         ) : (
@@ -1947,6 +1952,7 @@ class App {
             <p class="hint">噓只會顯示人數，不會顯示是誰。不公開的帳號推或回覆你的短評時，會顯示成「有人」。</p>
           </>
         )}
+        </div>
       </Page>
     );
   }
@@ -4506,7 +4512,7 @@ class App {
             <i>{cinemaCount} 間影城 ▴</i>
           </button>
         ) : null}
-        {groups.map((g) => (
+        <div data-busy="1">{groups.map((g) => (
           <Section title={`${g.title}（${new Set(g.list.map((r) => r.cinema.id)).size} 間）`}>
             {g.list.map(({ day, date: dt, cinema: c }) => {
               const movie: Movie = { title: d.title || m.title, runtime, rating: d.rating || m.rating, versions: c.versions, runtimeFrom: d.runtime ? d.runtimeFrom : m.runtimeFrom };
@@ -4548,7 +4554,7 @@ class App {
               );
             })}
           </Section>
-        ))}
+        ))}</div>
         {rows.length ? null : <Empty icon="🎞" text={this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。"} />}
       </Page>
     );

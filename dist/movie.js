@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0321
+// @movie-schedule-app 電影行程 v2026.12.03-0330
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -4776,8 +4776,24 @@ function Chips(props) {
 function Chip(props) {
   return /* @__PURE__ */ h("button", { class: ["chip", props.muted ? "muted" : "", props.warn ? "warn" : ""].join(" "), onTap: props.onTap }, /* @__PURE__ */ h("span", { class: "l" }, esc(props.label)), props.sub ? /* @__PURE__ */ h("span", { class: "s" }, esc(props.sub)) : null);
 }
+function Seg(props) {
+  const i = Math.max(0, props.items.findIndex((x) => x.id === props.active));
+  return /* @__PURE__ */ h("div", { class: "seg", role: "tablist", style: `--n:${props.items.length};--i:${i}` }, /* @__PURE__ */ h("i", { class: "seg-thumb", "aria-hidden": "true" }), props.items.map((it, k) => /* @__PURE__ */ h(
+    "button",
+    {
+      role: "tab",
+      class: k === i ? "on" : "",
+      "aria-selected": k === i ? "true" : "false",
+      "aria-label": it.aria || void 0,
+      onclick: `var p=this.parentNode;p.style.setProperty('--i',${k});var b=p.querySelectorAll('button');for(var j=0;j<b.length;j++)b[j].classList.toggle('on',b[j]===this)`,
+      onTap: () => props.onPick(it.id)
+    },
+    esc(it.label),
+    it.dot ? /* @__PURE__ */ h("i", { class: "seg-dot", "aria-hidden": "true" }) : null
+  )));
+}
 function Search(props) {
-  return /* @__PURE__ */ h("input", { class: "field", name: "q", type: "search", enterkeyhint: "search", autocomplete: "off", value: props.value, placeholder: props.placeholder, autofocus: props.autofocus, onInput: (v) => props.onInput(v.q || "") });
+  return /* @__PURE__ */ h("input", { class: props.mag ? "field mag" : "field", name: "q", type: "search", enterkeyhint: "search", autocomplete: "off", value: props.value, placeholder: props.placeholder, autofocus: props.autofocus, onInput: (v) => props.onInput(v.q || "") });
 }
 function PickRow(props) {
   return /* @__PURE__ */ h("div", { class: "item kv" }, /* @__PURE__ */ h("div", { class: "body" }, /* @__PURE__ */ h("div", { class: "title" }, esc(props.title))), /* @__PURE__ */ h("select", { class: "sel", name: props.name, onInput: (v) => props.onPick(v[props.name] || "") }, props.options.map((o) => /* @__PURE__ */ h("option", { value: o.id, selected: o.id === props.value }, esc(o.label)))));
@@ -4816,7 +4832,7 @@ function Note(props) {
   return /* @__PURE__ */ h("p", { class: "note " + (props.kind || "info") }, esc(props.text));
 }
 function Loading(props) {
-  return /* @__PURE__ */ h("div", { class: "loading" }, /* @__PURE__ */ h("div", { class: "spinner" }), /* @__PURE__ */ h("div", null, esc(props.text || "讀取中…")));
+  return /* @__PURE__ */ h("div", { class: "loading" }, /* @__PURE__ */ h("svg", { class: "clap", viewBox: "0 0 48 44", "aria-hidden": "true" }, /* @__PURE__ */ h("defs", null, /* @__PURE__ */ h("clipPath", { id: "clapc" }, /* @__PURE__ */ h("rect", { x: "4", y: "6", width: "40", height: "9", rx: "2.5" }))), /* @__PURE__ */ h("g", { class: "clap-arm" }, /* @__PURE__ */ h("rect", { x: "4", y: "6", width: "40", height: "9", rx: "2.5", fill: "currentColor" }), /* @__PURE__ */ h("g", { "clip-path": "url(#clapc)" }, /* @__PURE__ */ h("path", { class: "clap-stripe", d: "M11 5l-6 11M21 5l-6 11M31 5l-6 11M41 5l-6 11", "stroke-width": "4", fill: "none" }), /* @__PURE__ */ h("rect", { class: "clap-shine", x: "-16", y: "4", width: "11", height: "13" }))), /* @__PURE__ */ h("rect", { class: "clap-body", x: "4.75", y: "17.75", width: "38.5", height: "22.5", rx: "4", stroke: "currentColor", "stroke-width": "1.5" }), /* @__PURE__ */ h("path", { d: "M11 25.5h26M11 32.5h15", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", opacity: ".5", fill: "none" })), /* @__PURE__ */ h("div", null, esc(props.text || "讀取中…")));
 }
 function Empty(props) {
   return /* @__PURE__ */ h("div", { class: "empty" }, /* @__PURE__ */ h("div", { class: "big" }, props.icon || "🎬"), /* @__PURE__ */ h("div", null, esc(props.text)));
@@ -5065,7 +5081,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .hero-notes{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16.5px;font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
-.hero-acts.sub .trailer{background:var(--chip);color:var(--fg)}
 .hero-report{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:var(--chip);color:var(--fg2);font-size:13px;white-space:nowrap}
 .hero-report:active{opacity:.6}
 .ratings.cap{gap:8px;margin-top:12px}
@@ -5103,7 +5118,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .fav{flex:none;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg2);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
 .fav:active{opacity:.6}
-.trailer{padding:7px 13px;border-radius:999px;background:#ff0033;color:#fff;font-size:14px;font-weight:600;white-space:nowrap}
+.trailer{padding:7px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:14px;font-weight:600;white-space:nowrap}
 .trailer:active{opacity:.7}
 .cm{padding:14px 16px}
 .cm-top{display:flex;align-items:center;gap:12px}
@@ -5430,14 +5445,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .fd-av>.av.emo{font-size:25px}
 .fd-av{flex:none;padding:0;width:44px;height:44px}
 .fd-body{flex:1;min-width:0}
-.fd-line{font-size:15px;line-height:1.5;overflow-wrap:anywhere;color:var(--fg2)}
-.fd-line button{display:inline;padding:0;font:inherit;font-weight:700;color:var(--fg)}
-.fd-line .nt-score{display:inline-block;margin-left:2px;vertical-align:1px;white-space:nowrap}
+.fd-top{display:flex;align-items:baseline;gap:6px;font-size:13.5px;color:var(--fg2)}
+.fd-top .fd-name{flex:0 1 auto;min-width:0;padding:0;font-size:14.5px;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-top em{flex:none;font-style:normal;white-space:nowrap}
+.fd-top em::before{content:"· "}
+.fd-film-row{display:flex;align-items:flex-start;gap:10px;margin-top:3px}
+.fd-film{flex:1;min-width:0;padding:0;font-size:16.5px;font-weight:700;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
+.fd-film-row .nt-score{flex:none;margin-top:1px;white-space:nowrap}
 .pf-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}
 .pf-pill{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:3px 10px 3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--fg2);font-size:12.5px;line-height:1.5}
 .pf-pill>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-pill .so{width:13px;height:13px;color:var(--fg2)}
-.fd-line em{font-style:normal;white-space:nowrap}
 .fd-meta{margin-top:2px;font-size:12.5px;color:var(--fg2)}
 .fd-note{display:flex;align-items:flex-end;gap:8px;width:100%;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--chip);color:var(--fg);font-size:15px;line-height:1.45;text-align:left;overflow-wrap:anywhere}
 .fd-note span{flex:1;min-width:0}
@@ -5461,7 +5479,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .ac-text{flex:1;min-width:0;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
 .ac-text b{font-weight:700}
 .ac-text em{font-style:normal;color:var(--fg2);white-space:nowrap}
-.ac-btn{flex:none;height:32px;padding:0 14px;border-radius:9px;background:var(--chip);color:var(--fg2);font-size:13.5px;font-weight:600;line-height:32px;white-space:nowrap}
+.ac-quote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:13.5px;line-height:1.4;color:var(--fg2)}
+.ac-state{flex:none;font-size:13px;color:var(--fg2);white-space:nowrap}
+.ac-btn{flex:none;height:32px;padding:0 14px;border-radius:999px;background:var(--chip);color:var(--fg2);font-size:13.5px;font-weight:600;line-height:32px;white-space:nowrap}
 .ac-btn.go{background:var(--accent);color:#fff}
 .th-list{padding:6px 16px 12px}
 .th{padding-top:14px}
@@ -5511,8 +5531,30 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .loading,.empty{text-align:center;color:var(--fg2);padding:72px 20px;white-space:pre-line}
 .empty .big{font-size:44px;margin-bottom:8px}
-.spinner{width:28px;height:28px;margin:0 auto 14px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
+.clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
+.clap-body{fill:var(--card)}
+.clap-stripe{stroke:var(--bg)}
+.clap-arm{transform-box:view-box;transform-origin:6px 15px;animation:clap .6s ease-out 1}
+.clap-shine{fill:var(--accent);opacity:.9;transform:translateX(0) skewX(-28deg);animation:clapshine 1.5s linear .7s infinite}
+@keyframes clap{0%{transform:rotate(0)}32%{transform:rotate(-24deg)}62%{transform:rotate(0)}72%{transform:rotate(-5deg)}84%,100%{transform:rotate(0)}}
+@keyframes clapshine{0%{transform:translateX(0) skewX(-28deg)}50%,100%{transform:translateX(76px) skewX(-28deg)}}
+.content.fade-in{animation:fadein .18s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.skel{margin:10px 14px;border-radius:14px;background:var(--card);overflow:hidden;position:relative}
+.skel i{display:block;height:13px;margin:14px 16px;border-radius:6px;background:var(--chip)}
+.skel i:nth-child(1){width:46%}.skel i:nth-child(2){width:78%}.skel i:nth-child(3){width:60%}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(127,127,127,.12) 50%,transparent 70%);transform:translateX(-100%);animation:skel 1.2s ease-in-out infinite}
+@keyframes skel{to{transform:translateX(100%)}}
+.content.busy>*{opacity:.45;transition:opacity .15s}
+.seg{position:relative;display:flex;margin:10px 0 4px;padding:3px;border-radius:12px;background:var(--chip)}
+.seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:9px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);transform:translateX(calc(var(--i)*100%));transition:transform .18s ease}
+@media(prefers-color-scheme:dark){.seg{background:var(--card)}.seg-thumb{background:#48484a}}
+.seg button{position:relative;z-index:1;flex:1 1 0;min-width:0;padding:8px 2px;text-align:center;font-size:15px;font-weight:600;color:var(--fg2);white-space:nowrap;transition:color .18s}
+.seg button.on{color:var(--fg)}
+.seg-dot{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:var(--accent);vertical-align:2px}
+.field.mag{padding-left:40px;background-repeat:no-repeat;background-position:13px 50%;background-size:18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5'/%3E%3Cpath d='M13 13l4.5 4.5'/%3E%3C/svg%3E")}
+.fd-note.rv{animation:fadein .18s ease-out}
+@media(prefers-reduced-motion:reduce){.clap-arm,.clap-shine,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-shine{display:none}.seg-thumb,.seg button{transition:none}}
 `;
 var SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -5602,9 +5644,15 @@ function renderAround(root,cur,html){var box=document.createElement('div');box.i
 var jumped=null;
 function jumpTo(){var t=document.querySelector('[data-jump]');if(!t){jumped=null;return;}var k=t.getAttribute('data-jump');if(jumped===k)return;jumped=k;
   setTimeout(function(){var e=document.querySelector('[data-jump="'+k+'"]');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});},120);}
+// 同一頁重新讀資料：頁面留著，有標 data-busy 的那一塊（場次、清單）換成幾列骨架；沒有標的整頁稍微變淡。回傳 false = 這頁沒東西可留（照舊顯示整頁讀取中）
+window.__busy=function(){var c=document.querySelector('.content');if(!c||document.querySelector('.loading'))return false;
+  var a=document.querySelectorAll('[data-busy]');if(!a.length){c.classList.add('busy');return true;}
+  for(var i=0;i<a.length;i++){a[i].style.minHeight=a[i].offsetHeight+'px';a[i].innerHTML='<div class="skel"><i></i><i></i><i></i></div><div class="skel"><i></i><i></i><i></i></div><div class="skel"><i></i><i></i></div>';}return true;}; // 先記住原本的高度：內容變短時頁面不會跳
 window.__render=function(html,to){var y=window.scrollY,root=document.getElementById('root'),cur=document.activeElement,typing=isLive(cur)&&root.contains(cur);
+  var was=!!root.querySelector('.loading,.skel');
   if(typing&&composing){held=[html,to];return;} // 還在選字：選完再畫
   var kept=typing&&renderAround(root,cur,html);if(!kept)root.innerHTML=html;
+  if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
   stripSync();leadSync();autoMore();fitText();growAreas();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
@@ -5673,6 +5721,12 @@ var UI = class {
     const { id, vals, y } = JSON.parse(String(result));
     const handler = getHandler(String(id));
     return handler ? { handler, vals: vals || {}, y: Number(y) || 0 } : null;
+  }
+  /** 同一頁重新讀資料時：不換成整頁的讀取中，只把會變的區塊換成骨架。回傳 false = 這一頁做不到 */
+  async busy() {
+    await this.ready;
+    if (!this.presented) return false;
+    return await this.wv.evaluateJavaScript(`!!(window.__busy&&window.__busy())`, false) === true;
   }
   /** 畫面下方短暫顯示一行提示（例如「已複製地址」） */
   async toast(text) {
@@ -5846,6 +5900,8 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "讀取畫面換成場記板；換日期、換篩選、換分頁時頁面留著，只有會變的那一塊顯示骨架，不再整片變黑" },
+      { kind: "better", text: "社群頁重新編排：動態每一則固定成「誰・多久前／片名＋分數／哪天怎麼看的」；通知把短評內容拆到第二行；上面的分頁變成一條可滑動的分段控制" },
       { kind: "better", text: "國賓、秀泰的場次不再重複列出：影城官網有的場次以官網為準（中文版、英文版分開，貴賓廳另外列），場次通只補官網沒有的時間" },
       { kind: "new", text: "只在誠品、光點、樂聲或少數戲院放映的片也會出現在電影清單，並標示「僅＿＿戲院」；今天沒場次的會寫哪一天有場次" },
       { kind: "better", text: "誠品、光點、真善美的場次跟其他影城互通：電影頁會列出這幾間的場次；從這幾間點進去的電影資料（海報、評分、類別、簡介）跟電影頁是同一份" },
@@ -6234,7 +6290,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0321");
+    if (true) return checkLatest("2026.12.03-0330");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6242,7 +6298,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0321") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0330") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -6347,7 +6403,7 @@ var App = class {
       job.catch(() => {
       });
       const quick = await Promise.race([job.then(() => true, () => true), sleep(200).then(() => false)]);
-      if (!quick) await this.ui.render(/* @__PURE__ */ h(Page, { title: "片刻" }, /* @__PURE__ */ h(Loading, { text: this.loadingText })));
+      if (!quick && !(same && await this.ui.busy().catch(() => false))) await this.ui.render(/* @__PURE__ */ h(Page, { title: "片刻" }, /* @__PURE__ */ h(Loading, { text: this.loadingText })));
       this.loadingText = "讀取中…";
       let html;
       try {
@@ -7163,7 +7219,7 @@ var App = class {
   /** 清單裡的一個帳號：點名字看個人頁，右邊追蹤／取消追蹤 */
   userItem(u) {
     const state = u.following ? "on" : u.requested ? "asked" : "";
-    return /* @__PURE__ */ h("div", { class: "item" }, /* @__PURE__ */ h("button", { class: "us-main", onTap: () => this.go(() => this.profileView(u.name), "讀取個人頁…") }, this.avatar(u), /* @__PURE__ */ h("span", { class: "us-name" }, esc(u.name), u.priv ? /* @__PURE__ */ h("i", { class: "us-lock", "aria-label": "不公開帳號" }, "🔒") : null), u.films !== void 0 ? /* @__PURE__ */ h("span", { class: "us-sub" }, u.films, " 部片") : null), signedIn() ? /* @__PURE__ */ h("button", { class: "us-follow" + (state ? " on" : ""), onTap: async () => {
+    return /* @__PURE__ */ h("div", { class: "item" }, /* @__PURE__ */ h("button", { class: "us-main", onTap: () => this.go(() => this.profileView(u.name), "讀取個人頁…") }, this.avatar(u), /* @__PURE__ */ h("span", { class: "us-name" }, esc(u.name), u.priv ? /* @__PURE__ */ h("i", { class: "us-lock", "aria-label": "不公開帳號" }, "🔒") : null), u.films !== void 0 ? /* @__PURE__ */ h("span", { class: "us-sub" }, "已記錄 ", u.films, " 部") : null), signedIn() ? /* @__PURE__ */ h("button", { class: "us-follow" + (state ? " on" : ""), onTap: async () => {
       const on = !state;
       try {
         const r = await social("follow", { name: u.name, on });
@@ -7550,27 +7606,26 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 社群頁籤上面那一排：動態｜通知｜找人 */
   socialTabs() {
     const seg = this.socialTab;
-    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Chips, { tabs: true }, /* @__PURE__ */ h(Chip, { label: "動態", muted: seg !== "feed", onTap: () => {
-      this.socialTab = "feed";
-    } }), /* @__PURE__ */ h(Chip, { label: this.unread > 0 ? `通知 ${this.unread > 99 ? "99+" : this.unread}` : "通知", muted: seg !== "act", onTap: () => {
-      this.socialTab = "act";
-    } }), /* @__PURE__ */ h(Chip, { label: "搜尋片友", muted: seg !== "people", onTap: () => {
-      this.socialTab = "people";
-    } })), this.pushNudge());
+    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Seg, { active: seg, items: [{ id: "feed", label: "動態" }, { id: "act", label: "通知", dot: this.unread > 0, aria: this.unread > 0 ? `通知，${this.unread} 則未讀` : "" }, { id: "people", label: "搜尋片友" }], onPick: (id) => {
+      this.socialTab = id;
+    } }), this.pushNudge());
   }
   /** 動態裡的一則：頭像＋「誰 給《片名》幾分／看了《片名》」＋時間，下面是他的短評（點了到討論區） */
   feedRow(e) {
     const by = e.by;
     const toUser = () => this.go(() => this.profileView(by.name), "讀取個人頁…");
     const shown = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
-    const meta = [seenLabel(e.seen), howLabel(e.how)].filter(Boolean).join("｜");
-    return /* @__PURE__ */ h("div", { class: "fd" }, /* @__PURE__ */ h("button", { class: "fd-av", "aria-label": `${by.name} 的個人頁`, onTap: toUser }, this.avatar(by)), /* @__PURE__ */ h("div", { class: "fd-body" }, /* @__PURE__ */ h("div", { class: "fd-line" }, /* @__PURE__ */ h("button", { class: "fd-name", onTap: toUser }, esc(by.name)), /* @__PURE__ */ h("span", null, e.s ? " 給" : e.x ? " 評了" : " 看了"), /* @__PURE__ */ h("button", { class: "fd-film", onTap: () => this.openTitle(e.title) }, "《", esc(e.title), "》"), e.s ? /* @__PURE__ */ h("span", { class: "nt-score " + ratingTier("imdb", e.s) }, e.s, " 分") : null, /* @__PURE__ */ h("em", null, "・", esc(agoLabel(e.at)))), meta ? /* @__PURE__ */ h("div", { class: "fd-meta" }, esc(meta)) : null, e.x ? shown ? /* @__PURE__ */ h("button", { class: "fd-note", "aria-label": `到《${e.title}》的討論區`, onTap: () => {
+    const day = e.seen && e.seen !== "?" ? e.seen.replace(/^\d{4}-/, "").replace(/^0/, "").replace(/-0?/, "/") : "";
+    const how = howLabel(e.how);
+    const meta = how ? `${day ? day + " " : ""}於${how}觀看` : day ? `${day} 觀看` : e.seen === "?" ? "看過" : "";
+    const a = agoLabel(e.at), ago = /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a;
+    return /* @__PURE__ */ h("div", { class: "fd" }, /* @__PURE__ */ h("button", { class: "fd-av", "aria-label": `${by.name} 的個人頁`, onTap: toUser }, this.avatar(by)), /* @__PURE__ */ h("div", { class: "fd-body" }, /* @__PURE__ */ h("div", { class: "fd-top" }, /* @__PURE__ */ h("button", { class: "fd-name", onTap: toUser }, esc(by.name)), /* @__PURE__ */ h("em", null, esc(ago))), /* @__PURE__ */ h("div", { class: "fd-film-row" }, /* @__PURE__ */ h("button", { class: "fd-film", onTap: () => this.openTitle(e.title) }, esc(e.title)), e.s ? /* @__PURE__ */ h("span", { class: "nt-score " + ratingTier("imdb", e.s) }, e.s, " 分") : null), meta ? /* @__PURE__ */ h("div", { class: "fd-meta" }, esc(meta)) : null, e.x ? shown ? /* @__PURE__ */ h("button", { class: "fd-note" + (e.sp ? " rv" : ""), "aria-label": `到《${e.title}》的討論區`, onTap: () => {
       this.noteReset();
       this.noteFocus = { x: e.x, at: Date.now() };
       this.go(() => this.notesView(e.title), "讀取短評…");
     } }, /* @__PURE__ */ h("span", null, esc(e.x)), /* @__PURE__ */ h("i", { "aria-hidden": "true" }, "💬")) : /* @__PURE__ */ h("button", { class: "nt-cover", onTap: () => {
       this.noteShown = [...this.noteShown, -e.at];
-    } }, "這則可能有雷，點一下顯示") : null));
+    } }, "可能有雷・顯示短評") : null));
   }
   /** 社群頁籤：動態（追蹤對象最近看了什麼）、通知（誰推、回覆、提到、追蹤我）、找人 */
   async activityView() {
@@ -7585,15 +7640,15 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     }
     if (this.socialTab === "feed") {
       const r = await social("feed").catch(() => null);
-      return /* @__PURE__ */ h(Page, { title: "社群" }, this.socialTabs(), !r ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { kind: "warn", text: "動態暫時讀不到" })) : r.list.length ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "fd-list" }, r.list.filter((e) => e.by).map((e) => this.feedRow(e)))) : /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { text: r.following ? "你追蹤的人最近還沒有新的紀錄。" : "還沒有追蹤任何人。追蹤之後，他們評分、寫短評、記錄看過的片會出現在這裡。" }), /* @__PURE__ */ h(Item, { icon: "🔍", title: "搜尋片友", subtitle: "看看誰公開了片單", onTap: () => {
+      return /* @__PURE__ */ h(Page, { title: "社群" }, this.socialTabs(), /* @__PURE__ */ h("div", { "data-busy": "1" }, !r ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { kind: "warn", text: "動態暫時讀不到" })) : r.list.length ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "fd-list" }, r.list.filter((e) => e.by).map((e) => this.feedRow(e)))) : /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { text: r.following ? "你追蹤的人最近還沒有新的紀錄。" : "還沒有追蹤任何人。追蹤之後，他們評分、寫短評、記錄看過的片會出現在這裡。" }), /* @__PURE__ */ h(Item, { icon: "🔍", title: "搜尋片友", subtitle: "看看誰公開了片單", onTap: () => {
         this.socialTab = "people";
-      } })), r && r.list.length ? /* @__PURE__ */ h("p", { class: "hint" }, "只會出現對方公開的紀錄。") : null);
+      } })), r && r.list.length ? /* @__PURE__ */ h("p", { class: "hint" }, "只會出現對方公開的紀錄。") : null));
     }
     if (this.socialTab === "people") {
       const r = await social("people", { q: this.peopleQ.trim() }).catch(() => null);
-      return /* @__PURE__ */ h(Page, { title: "社群" }, this.socialTabs(), /* @__PURE__ */ h(Search, { value: this.peopleQ, placeholder: "用暱稱搜尋片友", onInput: (t) => {
+      return /* @__PURE__ */ h(Page, { title: "社群" }, this.socialTabs(), /* @__PURE__ */ h(Search, { mag: true, value: this.peopleQ, placeholder: "輸入暱稱", onInput: (t) => {
         this.peopleQ = t;
-      } }), /* @__PURE__ */ h(Section, { title: this.peopleQ.trim() ? "符合的帳號" : "最近有新紀錄的人", hint: "只會列出公開個人頁的帳號。" }, !r ? /* @__PURE__ */ h(Note, { kind: "warn", text: "暫時讀不到" }) : r.list.length ? r.list.map((u) => this.userItem(u)) : /* @__PURE__ */ h(Note, { text: this.peopleQ.trim() ? "找不到這個暱稱（對方可能沒有公開個人頁）。" : "目前還沒有人公開片單。" })));
+      } }), /* @__PURE__ */ h("div", { "data-busy": "1" }, /* @__PURE__ */ h(Section, { title: this.peopleQ.trim() ? "符合的帳號" : "最近有新紀錄的人", hint: "只會列出公開個人頁的帳號。" }, !r ? /* @__PURE__ */ h(Note, { kind: "warn", text: "暫時讀不到" }) : r.list.length ? r.list.map((u) => this.userItem(u)) : /* @__PURE__ */ h(Note, { text: this.peopleQ.trim() ? "找不到這個暱稱（對方可能沒有公開個人頁）。" : "目前還沒有人公開片單。" }))));
     }
     let list = [], failed = "";
     try {
@@ -7607,8 +7662,9 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       const names = a.who.map((w) => w.name);
       const rest = a.n - names.length;
       const whoText = names.length ? names.join("、") + (rest > 0 ? ` 和另外 ${rest} 人` : "") : a.n > 1 ? `${a.n} 個人` : "有人";
-      const quote = (t) => t ? `「${t}${Array.from(t).length >= 40 ? "…" : ""}」` : "";
-      const what = a.kind === "up" ? `推了你在《${a.title}》的短評${quote(a.px)}` : a.kind === "down" ? `噓了你在《${a.title}》的短評${quote(a.px)}` : a.kind === "reply" ? `在《${a.title}》回覆你：${a.x || ""}` : a.kind === "mention" ? `在《${a.title}》提到你：${a.x || ""}` : a.kind === "request" ? "想追蹤你" : a.kind === "accepted" ? "接受了你的追蹤要求。" : a.returned ? "也回追你了" : "開始追蹤你";
+      const what = a.kind === "up" ? `推了你在《${a.title}》的短評` : a.kind === "down" ? `噓了你在《${a.title}》的短評` : a.kind === "reply" ? `在《${a.title}》回覆你` : a.kind === "mention" ? `在《${a.title}》提到你` : a.kind === "request" ? "想追蹤你" : a.kind === "accepted" ? "接受了你的追蹤要求" : a.returned ? "也回追你了" : "開始追蹤你";
+      const cut = (t) => t ? `${t}${Array.from(t).length >= 40 ? "…" : ""}` : "";
+      const quote = a.kind === "up" || a.kind === "down" ? cut(a.px) : a.kind === "reply" || a.kind === "mention" ? a.x || "" : "";
       const answer = (ok) => async () => {
         try {
           await social("follow-answer", { name: names[0], ok });
@@ -7625,7 +7681,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       };
       const first = a.who[0];
       const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
-      return /* @__PURE__ */ h("div", { class: "ac" + (a.fresh ? " fresh" : "") + (a.kind === "request" ? " req" : "") }, /* @__PURE__ */ h("button", { class: "ac-main", onTap: open }, /* @__PURE__ */ h("span", { class: "ac-av" }, first ? this.avatar(first) : /* @__PURE__ */ h("span", { class: "av anon", "aria-hidden": "true" }, a.kind === "down" ? "？" : "匿"), a.who[1] ? /* @__PURE__ */ h("span", { class: "ac-av2" }, this.avatar(a.who[1])) : null, /* @__PURE__ */ h("i", { class: "ac-mark " + a.kind, "aria-hidden": "true" }, mark)), /* @__PURE__ */ h("span", { class: "ac-text" }, a.kind === "down" ? /* @__PURE__ */ h("b", null, a.n > 1 ? `${a.n} 個人` : "有人") : /* @__PURE__ */ h("b", null, esc(whoText)), " ", a.kind === "request" || a.kind === "accepted" || a.kind === "follow" ? /* @__PURE__ */ h("span", { class: "ac-nb" }, esc(what)) : esc(what), /* @__PURE__ */ h("em", null, "・", esc(agoLabel(a.at))))), a.kind === "follow" && names.length === 1 && !a.back ? /* @__PURE__ */ h("button", { class: "ac-btn go", onTap: async () => {
+      return /* @__PURE__ */ h("div", { class: "ac" + (a.fresh ? " fresh" : "") + (a.kind === "request" ? " req" : "") }, /* @__PURE__ */ h("button", { class: "ac-main", onTap: open }, /* @__PURE__ */ h("span", { class: "ac-av" }, first ? this.avatar(first) : /* @__PURE__ */ h("span", { class: "av anon", "aria-hidden": "true" }, a.kind === "down" ? "？" : "匿"), a.who[1] ? /* @__PURE__ */ h("span", { class: "ac-av2" }, this.avatar(a.who[1])) : null, /* @__PURE__ */ h("i", { class: "ac-mark " + a.kind, "aria-hidden": "true" }, mark)), /* @__PURE__ */ h("span", { class: "ac-text" }, a.kind === "down" ? /* @__PURE__ */ h("b", null, a.n > 1 ? `${a.n} 個人` : "有人") : /* @__PURE__ */ h("b", null, esc(whoText)), " ", a.kind === "request" || a.kind === "accepted" || a.kind === "follow" ? /* @__PURE__ */ h("span", { class: "ac-nb" }, esc(what)) : esc(what), /* @__PURE__ */ h("em", null, "・", esc(agoLabel(a.at))), quote ? /* @__PURE__ */ h("span", { class: "ac-quote" }, esc(quote)) : null)), a.kind === "follow" && names.length === 1 && !a.back ? /* @__PURE__ */ h("button", { class: "ac-btn go", onTap: async () => {
         try {
           const r = await social("follow", { name: names[0], on: true });
           this.meMem = null;
@@ -7634,11 +7690,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         } catch (e) {
           await this.ui.toast(String(e?.message || e));
         }
-      } }, "回追") : a.kind === "follow" && a.back ? /* @__PURE__ */ h("span", { class: "ac-btn" }, "互相追蹤") : null, a.kind === "request" && names.length === 1 ? /* @__PURE__ */ h("div", { class: "ac-acts" }, /* @__PURE__ */ h("button", { class: "ac-btn go", onTap: answer(true) }, "接受"), /* @__PURE__ */ h("button", { class: "ac-btn", "aria-label": `拒絕 ${names[0]} 的追蹤要求`, onTap: answer(false) }, "拒絕")) : null);
+      } }, "回追") : a.kind === "follow" && a.back ? /* @__PURE__ */ h("span", { class: "ac-state" }, "互相追蹤") : null, a.kind === "request" && names.length === 1 ? /* @__PURE__ */ h("div", { class: "ac-acts" }, /* @__PURE__ */ h("button", { class: "ac-btn go", onTap: answer(true) }, "接受"), /* @__PURE__ */ h("button", { class: "ac-btn", "aria-label": `拒絕 ${names[0]} 的追蹤要求`, onTap: answer(false) }, "拒絕")) : null);
     };
     const week = Date.now() - 7 * 864e5;
     const fresh = list.filter((a) => a.fresh), recent = list.filter((a) => !a.fresh && a.at >= week), older = list.filter((a) => !a.fresh && a.at < week);
-    return /* @__PURE__ */ h(Page, { title: "社群" }, this.socialTabs(), failed ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { kind: "warn", text: failed })) : !list.length ? /* @__PURE__ */ h(Section, { hint: "噓只會顯示人數，不會顯示是誰。" }, /* @__PURE__ */ h(Note, { text: "還沒有通知。有人推、噓或回覆你的短評，或是追蹤你，會出現在這裡。" })) : /* @__PURE__ */ h(Fragment, null, fresh.length ? /* @__PURE__ */ h(Section, { title: "新的" }, /* @__PURE__ */ h("div", { class: "ac-list" }, fresh.map(row))) : null, recent.length ? /* @__PURE__ */ h(Section, { title: "過去 7 天" }, /* @__PURE__ */ h("div", { class: "ac-list" }, recent.map(row))) : null, older.length ? /* @__PURE__ */ h(Section, { title: "更早" }, /* @__PURE__ */ h("div", { class: "ac-list" }, older.map(row))) : null, /* @__PURE__ */ h("p", { class: "hint" }, "噓只會顯示人數，不會顯示是誰。不公開的帳號推或回覆你的短評時，會顯示成「有人」。")));
+    return /* @__PURE__ */ h(Page, { title: "社群" }, this.socialTabs(), /* @__PURE__ */ h("div", { "data-busy": "1" }, failed ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { kind: "warn", text: failed })) : !list.length ? /* @__PURE__ */ h(Section, { hint: "噓只會顯示人數，不會顯示是誰。" }, /* @__PURE__ */ h(Note, { text: "還沒有通知。有人推、噓或回覆你的短評，或是追蹤你，會出現在這裡。" })) : /* @__PURE__ */ h(Fragment, null, fresh.length ? /* @__PURE__ */ h(Section, { title: "新的" }, /* @__PURE__ */ h("div", { class: "ac-list" }, fresh.map(row))) : null, recent.length ? /* @__PURE__ */ h(Section, { title: "過去 7 天" }, /* @__PURE__ */ h("div", { class: "ac-list" }, recent.map(row))) : null, older.length ? /* @__PURE__ */ h(Section, { title: "更早" }, /* @__PURE__ */ h("div", { class: "ac-list" }, older.map(row))) : null, /* @__PURE__ */ h("p", { class: "hint" }, "噓只會顯示人數，不會顯示是誰。不公開的帳號推或回覆你的短評時，會顯示成「有人」。"))));
   }
   // 剛進回饋頁：跟伺服器要最新的（之後在這一頁裡點來點去不用每次重讀）
   /** 意見回饋頁：上面選分類、寫內容送出；下面是自己送過的，每一則有處理狀態和站長的回覆 */
@@ -7667,7 +7723,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0321");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0330");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8087,7 +8143,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0321"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0330"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8136,11 +8192,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0321"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0330"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0321"}`,
+      `版本 ${"2026.12.03-0330"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8823,7 +8879,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0321"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0330"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -9534,7 +9590,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
       this.movieFormats = [];
     } }), formats.map((f) => /* @__PURE__ */ h(Chip, { label: f, muted: selFormats.indexOf(f) < 0, onTap: () => {
       this.movieFormats = toggle(selFormats, f);
-    } }))) : null)), rows.length ? /* @__PURE__ */ h("button", { class: "tsum", onclick: "var t=document.getElementById('times');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})" }, esc([selDates.length === 1 ? dateLabel(selDates[0]).replace(/ .*$/, "") : `${selDates.length} 天`, selCities.length === 1 ? selCities[0] : selCities.length ? `${selCities.length} 個縣市` : "全部縣市", selFormats.length ? selFormats.join("、") : "", this.movieFavOnly ? "只看收藏" : ""].filter(Boolean).join("・")), /* @__PURE__ */ h("i", null, cinemaCount, " 間影城 ▴")) : null, groups.map((g) => /* @__PURE__ */ h(Section, { title: `${g.title}（${new Set(g.list.map((r) => r.cinema.id)).size} 間）` }, g.list.map(({ day, date: dt, cinema: c }) => {
+    } }))) : null)), rows.length ? /* @__PURE__ */ h("button", { class: "tsum", onclick: "var t=document.getElementById('times');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})" }, esc([selDates.length === 1 ? dateLabel(selDates[0]).replace(/ .*$/, "") : `${selDates.length} 天`, selCities.length === 1 ? selCities[0] : selCities.length ? `${selCities.length} 個縣市` : "全部縣市", selFormats.length ? selFormats.join("、") : "", this.movieFavOnly ? "只看收藏" : ""].filter(Boolean).join("・")), /* @__PURE__ */ h("i", null, cinemaCount, " 間影城 ▴")) : null, /* @__PURE__ */ h("div", { "data-busy": "1" }, groups.map((g) => /* @__PURE__ */ h(Section, { title: `${g.title}（${new Set(g.list.map((r) => r.cinema.id)).size} 間）` }, g.list.map(({ day, date: dt, cinema: c }) => {
       const movie = { title: d.title || m.title, runtime, rating: d.rating || m.rating, versions: c.versions, runtimeFrom: d.runtime ? d.runtimeFrom : m.runtimeFrom };
       const cin = toCinema(c);
       const isToday = dt === todayTPE();
@@ -9552,7 +9608,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
           this.go(() => this.confirmView({ cinema: cin, address: c.address || cin.address || "", booking: "", sourceUrl: cin.source === "tw" ? `${TW}/cinemas/${c.id}/${dt}/` : cin.url, date: dt, movie, version: v, time: t }));
         } }, t);
       })))));
-    }))), rows.length ? null : /* @__PURE__ */ h(Empty, { icon: "🎞", text: this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。" }));
+    })))), rows.length ? null : /* @__PURE__ */ h(Empty, { icon: "🎞", text: this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。" }));
   }
   // ── 分享 ──
   /** 分享這部電影：一段文字加連結，朋友點了會直接開到這部片的頁面（網頁版） */

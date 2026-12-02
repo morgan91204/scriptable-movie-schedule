@@ -244,7 +244,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .hero-notes{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16.5px;font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
-.hero-acts.sub .trailer{background:var(--chip);color:var(--fg)}
 .hero-report{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:var(--chip);color:var(--fg2);font-size:13px;white-space:nowrap}
 .hero-report:active{opacity:.6}
 .ratings.cap{gap:8px;margin-top:12px}
@@ -282,7 +281,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .fav{flex:none;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg2);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
 .fav:active{opacity:.6}
-.trailer{padding:7px 13px;border-radius:999px;background:#ff0033;color:#fff;font-size:14px;font-weight:600;white-space:nowrap}
+.trailer{padding:7px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:14px;font-weight:600;white-space:nowrap}
 .trailer:active{opacity:.7}
 .cm{padding:14px 16px}
 .cm-top{display:flex;align-items:center;gap:12px}
@@ -609,14 +608,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .fd-av>.av.emo{font-size:25px}
 .fd-av{flex:none;padding:0;width:44px;height:44px}
 .fd-body{flex:1;min-width:0}
-.fd-line{font-size:15px;line-height:1.5;overflow-wrap:anywhere;color:var(--fg2)}
-.fd-line button{display:inline;padding:0;font:inherit;font-weight:700;color:var(--fg)}
-.fd-line .nt-score{display:inline-block;margin-left:2px;vertical-align:1px;white-space:nowrap}
+.fd-top{display:flex;align-items:baseline;gap:6px;font-size:13.5px;color:var(--fg2)}
+.fd-top .fd-name{flex:0 1 auto;min-width:0;padding:0;font-size:14.5px;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-top em{flex:none;font-style:normal;white-space:nowrap}
+.fd-top em::before{content:"· "}
+.fd-film-row{display:flex;align-items:flex-start;gap:10px;margin-top:3px}
+.fd-film{flex:1;min-width:0;padding:0;font-size:16.5px;font-weight:700;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
+.fd-film-row .nt-score{flex:none;margin-top:1px;white-space:nowrap}
 .pf-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}
 .pf-pill{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:3px 10px 3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--fg2);font-size:12.5px;line-height:1.5}
 .pf-pill>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-pill .so{width:13px;height:13px;color:var(--fg2)}
-.fd-line em{font-style:normal;white-space:nowrap}
 .fd-meta{margin-top:2px;font-size:12.5px;color:var(--fg2)}
 .fd-note{display:flex;align-items:flex-end;gap:8px;width:100%;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--chip);color:var(--fg);font-size:15px;line-height:1.45;text-align:left;overflow-wrap:anywhere}
 .fd-note span{flex:1;min-width:0}
@@ -640,7 +642,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .ac-text{flex:1;min-width:0;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
 .ac-text b{font-weight:700}
 .ac-text em{font-style:normal;color:var(--fg2);white-space:nowrap}
-.ac-btn{flex:none;height:32px;padding:0 14px;border-radius:9px;background:var(--chip);color:var(--fg2);font-size:13.5px;font-weight:600;line-height:32px;white-space:nowrap}
+.ac-quote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:13.5px;line-height:1.4;color:var(--fg2)}
+.ac-state{flex:none;font-size:13px;color:var(--fg2);white-space:nowrap}
+.ac-btn{flex:none;height:32px;padding:0 14px;border-radius:999px;background:var(--chip);color:var(--fg2);font-size:13.5px;font-weight:600;line-height:32px;white-space:nowrap}
 .ac-btn.go{background:var(--accent);color:#fff}
 .th-list{padding:6px 16px 12px}
 .th{padding-top:14px}
@@ -690,8 +694,30 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .loading,.empty{text-align:center;color:var(--fg2);padding:72px 20px;white-space:pre-line}
 .empty .big{font-size:44px;margin-bottom:8px}
-.spinner{width:28px;height:28px;margin:0 auto 14px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
+.clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
+.clap-body{fill:var(--card)}
+.clap-stripe{stroke:var(--bg)}
+.clap-arm{transform-box:view-box;transform-origin:6px 15px;animation:clap .6s ease-out 1}
+.clap-shine{fill:var(--accent);opacity:.9;transform:translateX(0) skewX(-28deg);animation:clapshine 1.5s linear .7s infinite}
+@keyframes clap{0%{transform:rotate(0)}32%{transform:rotate(-24deg)}62%{transform:rotate(0)}72%{transform:rotate(-5deg)}84%,100%{transform:rotate(0)}}
+@keyframes clapshine{0%{transform:translateX(0) skewX(-28deg)}50%,100%{transform:translateX(76px) skewX(-28deg)}}
+.content.fade-in{animation:fadein .18s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.skel{margin:10px 14px;border-radius:14px;background:var(--card);overflow:hidden;position:relative}
+.skel i{display:block;height:13px;margin:14px 16px;border-radius:6px;background:var(--chip)}
+.skel i:nth-child(1){width:46%}.skel i:nth-child(2){width:78%}.skel i:nth-child(3){width:60%}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(127,127,127,.12) 50%,transparent 70%);transform:translateX(-100%);animation:skel 1.2s ease-in-out infinite}
+@keyframes skel{to{transform:translateX(100%)}}
+.content.busy>*{opacity:.45;transition:opacity .15s}
+.seg{position:relative;display:flex;margin:10px 0 4px;padding:3px;border-radius:12px;background:var(--chip)}
+.seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:9px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);transform:translateX(calc(var(--i)*100%));transition:transform .18s ease}
+@media(prefers-color-scheme:dark){.seg{background:var(--card)}.seg-thumb{background:#48484a}}
+.seg button{position:relative;z-index:1;flex:1 1 0;min-width:0;padding:8px 2px;text-align:center;font-size:15px;font-weight:600;color:var(--fg2);white-space:nowrap;transition:color .18s}
+.seg button.on{color:var(--fg)}
+.seg-dot{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:var(--accent);vertical-align:2px}
+.field.mag{padding-left:40px;background-repeat:no-repeat;background-position:13px 50%;background-size:18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5'/%3E%3Cpath d='M13 13l4.5 4.5'/%3E%3C/svg%3E")}
+.fd-note.rv{animation:fadein .18s ease-out}
+@media(prefers-reduced-motion:reduce){.clap-arm,.clap-shine,.skel::after,.content.fade-in,.fd-note.rv{animation:none}.clap-shine{display:none}.seg-thumb,.seg button{transition:none}}
 `;
 
 const SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
@@ -782,9 +808,15 @@ function renderAround(root,cur,html){var box=document.createElement('div');box.i
 var jumped=null;
 function jumpTo(){var t=document.querySelector('[data-jump]');if(!t){jumped=null;return;}var k=t.getAttribute('data-jump');if(jumped===k)return;jumped=k;
   setTimeout(function(){var e=document.querySelector('[data-jump="'+k+'"]');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});},120);}
+// 同一頁重新讀資料：頁面留著，有標 data-busy 的那一塊（場次、清單）換成幾列骨架；沒有標的整頁稍微變淡。回傳 false = 這頁沒東西可留（照舊顯示整頁讀取中）
+window.__busy=function(){var c=document.querySelector('.content');if(!c||document.querySelector('.loading'))return false;
+  var a=document.querySelectorAll('[data-busy]');if(!a.length){c.classList.add('busy');return true;}
+  for(var i=0;i<a.length;i++){a[i].style.minHeight=a[i].offsetHeight+'px';a[i].innerHTML='<div class="skel"><i></i><i></i><i></i></div><div class="skel"><i></i><i></i><i></i></div><div class="skel"><i></i><i></i></div>';}return true;}; // 先記住原本的高度：內容變短時頁面不會跳
 window.__render=function(html,to){var y=window.scrollY,root=document.getElementById('root'),cur=document.activeElement,typing=isLive(cur)&&root.contains(cur);
+  var was=!!root.querySelector('.loading,.skel');
   if(typing&&composing){held=[html,to];return;} // 還在選字：選完再畫
   var kept=typing&&renderAround(root,cur,html);if(!kept)root.innerHTML=html;
+  if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
   stripSync();leadSync();autoMore();fitText();growAreas();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
@@ -860,6 +892,13 @@ export class UI {
     const { id, vals, y } = JSON.parse(String(result));
     const handler = getHandler(String(id));
     return handler ? { handler, vals: vals || {}, y: Number(y) || 0 } : null;
+  }
+
+  /** 同一頁重新讀資料時：不換成整頁的讀取中，只把會變的區塊換成骨架。回傳 false = 這一頁做不到 */
+  async busy(): Promise<boolean> {
+    await this.ready;
+    if (!this.presented) return false;
+    return (await this.wv.evaluateJavaScript(`!!(window.__busy&&window.__busy())`, false)) === true;
   }
 
   /** 畫面下方短暫顯示一行提示（例如「已複製地址」） */
