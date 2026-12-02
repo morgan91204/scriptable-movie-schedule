@@ -34,6 +34,7 @@
     GENRES: () => GENRES,
     GENRE_LIST: () => GENRE_LIST,
     GENRE_NONE: () => GENRE_NONE,
+    LUX_AT: () => LUX_AT,
     MAPS_LABEL: () => MAPS_LABEL,
     META_URL: () => META_URL,
     NOTE_FOLD_AT: () => NOTE_FOLD_AT,
@@ -1371,7 +1372,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function multiDayLive(c) {
     if (c.source === "eslite") return parse("parseEslite", await getText(c.url));
     if (c.source === "spot-hs") return parse("parseSpotHs", await getText(c.url));
-    if (c.source === "lux") return luxCinema();
+    if (c.source === "lux") return luxCinema().catch(() => luxFromAt());
     if (c.source === "nwac") return nwacCinema();
     return spotTaipei();
   }
@@ -1409,6 +1410,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { schedules, notice: "週一休館。影展、特別放映的售票方式請看官網。" };
   }
   var LUX_HALL = { XL: "XL 巨幕廳（800 席）", L: "L 大廳（218 席）" };
+  var LUX_AT = ["t02b03", "a02"];
+  async function luxFromAt() {
+    const c = atCinema(LUX_AT[0], LUX_AT[1], "樂聲影城", "");
+    const today = todayTPE();
+    const schedules = {};
+    const days = await Promise.all([void 0, addDays(today, 1), addDays(today, 2)].map((d) => atDay(c, d).catch(() => null)));
+    for (const d of days) if (d && d.date && d.date >= today && d.movies.length) schedules[d.date] = d.movies;
+    if (!Object.keys(schedules).length) throw new Error("樂聲的場次暫時讀不到（官網只接受台灣的連線，開眼也沒有資料）");
+    return { schedules, notice: "場次來自開眼電影網（樂聲官網只接受台灣的連線）" };
+  }
   async function luxCinema() {
     const base = "https://www.luxcinema.com.tw/web/";
     const page = await getText(base + "2020.php?type=ShowTimes");
@@ -4911,7 +4922,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0236",
+    version: "2026.12.03-0243",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

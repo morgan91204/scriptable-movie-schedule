@@ -613,7 +613,7 @@ const multiCache: Record<string, MultiDay> = {};
 export async function multiDayLive(c: Cinema): Promise<MultiDay> {
   if (c.source === "eslite") return parse<MultiDay>("parseEslite", await getText(c.url));
   if (c.source === "spot-hs") return parse<MultiDay>("parseSpotHs", await getText(c.url));
-  if (c.source === "lux") return luxCinema();
+  if (c.source === "lux") return luxCinema().catch(() => luxFromAt()); // 官網只接受台灣的連線（伺服器在國外、讀不到）：改用開眼電影網上樂聲的場次
   if (c.source === "nwac") return nwacCinema();
   return spotTaipei();
 }
@@ -657,6 +657,18 @@ async function nwacCinema(): Promise<MultiDay> {
 // 樂聲影城：場次頁列出多天場次（只有月/日），片長與分級要另外讀每部片的介紹頁
 // 官網限台灣 IP 連線，海外或開 VPN 會讀不到。
 const LUX_HALL: Record<string, string> = { XL: "XL 巨幕廳（800 席）", L: "L 大廳（218 席）" };
+/** 樂聲影城在開眼電影網的代號（官網擋海外連線時的備用來源；伺服器也用它） */
+export const LUX_AT: [string, string] = ["t02b03", "a02"];
+/** 樂聲的場次改從開眼讀：今天起三天（開眼每天一頁）。廳別沒有官網細，但片名、時間是一樣的 */
+async function luxFromAt(): Promise<MultiDay> {
+  const c = atCinema(LUX_AT[0], LUX_AT[1], "樂聲影城", "");
+  const today = todayTPE();
+  const schedules: Record<string, Movie[]> = {};
+  const days = await Promise.all([undefined, addDays(today, 1), addDays(today, 2)].map((d) => atDay(c, d).catch(() => null)));
+  for (const d of days) if (d && d.date && d.date >= today && d.movies.length) schedules[d.date] = d.movies;
+  if (!Object.keys(schedules).length) throw new Error("樂聲的場次暫時讀不到（官網只接受台灣的連線，開眼也沒有資料）");
+  return { schedules, notice: "場次來自開眼電影網（樂聲官網只接受台灣的連線）" };
+}
 async function luxCinema(): Promise<MultiDay> {
   const base = "https://www.luxcinema.com.tw/web/";
   const page = await getText(base + "2020.php?type=ShowTimes");

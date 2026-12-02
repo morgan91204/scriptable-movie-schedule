@@ -43,6 +43,8 @@ const today = core.todayTPE();
 const cinemas = (await core.loadCinemas()).filter((c) => c.source === "at");
 const targets = cinemas.map((c) => ({ id: c.id.replace(/^at-/, ""), url: c.url, name: c.name, days: 2 }));
 for (const [, id, region] of core.AT_SUPPLEMENT) targets.push({ id, url: `https://www.atmovies.com.tw/showtime/${id}/${region}/`, name: "補頂級影廳 " + id, days: 3 });
+// 樂聲影城：官網只接受台灣的連線，伺服器和海外的使用者讀不到，改用開眼上的場次（今天起 3 天）
+targets.push({ id: core.LUX_AT[0], url: `https://www.atmovies.com.tw/showtime/${core.LUX_AT[0]}/${core.LUX_AT[1]}/`, name: "樂聲影城", days: 3 });
 let theaters = [];
 try {
   theaters = JSON.parse(mem["at-theaters.json"] || "{}").list || [];
