@@ -3490,7 +3490,7 @@ async function officialTitles(r: MultiDay, ident?: Record<string, OfficialIdent>
       const title = tw ? tw.title : rec && rec.t ? rec.t : m.title; // 都認不出來的照官網原本的寫法（硬拆可能把「沙丘 Part Two」變成「沙丘」）
       if (rec && rec.t && (rec.id || rec.p || rec.g || rec.o)) officialIdents[communityKey(rec.t)] = rec;
       const deco = ident && ident[`${m.title}|${m.runtime || 0}`] ? ident[`${m.title}|${m.runtime || 0}`].d || "" : ""; // 活動字樣標在版本上（同一部片的一般場和 QA 場才分得清）
-      const fixed: Movie = { ...m, title, ...(rec && rec.rel ? { release: rec.rel } : {}), ...(tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}), versions: m.versions.map((v) => ({ ...v, label: deco ? `${deco}・${v.label}` : v.label, times: v.times.slice() })) };
+      const fixed: Movie = { ...m, title, ...(rec && rec.rel ? { release: rec.rel } : {}), ...(tw ? { runtime: tw.runtime || m.runtime, rating: tw.rating || m.rating } : {}) /* 片長、分級也用電影清單上那一筆 */, versions: m.versions.map((v) => ({ ...v, label: deco ? `${deco}・${v.label}` : v.label, times: v.times.slice() })) };
       const same = out.find((x) => normTitle(x.title) === normTitle(title));
       if (!same) { out.push(fixed); continue; }
       for (const v of fixed.versions) {
@@ -3502,6 +3502,24 @@ async function officialTitles(r: MultiDay, ident?: Record<string, OfficialIdent>
     schedules[day] = out;
   }
   return { ...r, schedules };
+}
+/** 這部片在官網來源的戲院（誠品、光點、真善美…）哪幾天有場次：日期 → 那幾間戲院（格式跟場次通電影頁的影城一樣）。
+ *  場次通的電影頁只有它自己收錄的影城；這幾間要另外從官網的時刻表找，電影頁才看得到全部有演的地方。
+ *  片名用的是換成電影清單上那一部之後的（見 officialTitles），所以直接比片名就對得上 */
+export async function officialCinemasFor(title: string, dates: string[]): Promise<Record<string, TwMovieCinema[]>> {
+  const ck = communityKey(title), nk = normTitle(title);
+  const out: Record<string, TwMovieCinema[]> = {};
+  await Promise.all(EXTRA.map(async (c) => {
+    // 一間讀太久（官網慢、要手機自己讀）就先不等它：最多 4 秒
+    const md = await Promise.race([multiDay(c).catch(() => null), delay(4000).then(() => null)]);
+    if (!md) return;
+    for (const date of dates) {
+      const mv = (md.schedules[date] || []).find((x) => normTitle(x.title) === nk || communityKey(x.title) === ck);
+      if (!mv || !mv.versions.length) continue;
+      (out[date] ||= []).push({ id: c.id, name: c.name, city: c.city, district: c.district || "", address: c.address || "", versions: mv.versions.map((v) => ({ ...v, times: v.times.slice() })), full: true });
+    }
+  }));
+  return out;
 }
 /** 幫每一組（一部片）找出電影清單上對應的那部片，畫面才能從片名連到電影頁（簡介、所有影城的場次）。
  *  片名對不上（官網來源的戲院用的片名不同）或清單讀不到的，就沒有 movie */

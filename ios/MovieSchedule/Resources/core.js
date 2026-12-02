@@ -241,6 +241,7 @@
     nowGroupLine: () => nowGroupLine,
     nowHM: () => nowHM,
     officialAbout: () => officialAbout,
+    officialCinemasFor: () => officialCinemasFor,
     overApplies: () => overApplies,
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
@@ -3804,7 +3805,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const title = tw ? tw.title : rec && rec.t ? rec.t : m.title;
         if (rec && rec.t && (rec.id || rec.p || rec.g || rec.o)) officialIdents[communityKey(rec.t)] = rec;
         const deco = ident && ident[`${m.title}|${m.runtime || 0}`] ? ident[`${m.title}|${m.runtime || 0}`].d || "" : "";
-        const fixed = { ...m, title, ...rec && rec.rel ? { release: rec.rel } : {}, ...tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}, versions: m.versions.map((v) => ({ ...v, label: deco ? `${deco}・${v.label}` : v.label, times: v.times.slice() })) };
+        const fixed = { ...m, title, ...rec && rec.rel ? { release: rec.rel } : {}, ...tw ? { runtime: tw.runtime || m.runtime, rating: tw.rating || m.rating } : {}, versions: m.versions.map((v) => ({ ...v, label: deco ? `${deco}・${v.label}` : v.label, times: v.times.slice() })) };
         const same = out.find((x) => normTitle(x.title) === normTitle(title));
         if (!same) {
           out.push(fixed);
@@ -3820,6 +3821,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       schedules[day] = out;
     }
     return { ...r, schedules };
+  }
+  async function officialCinemasFor(title, dates) {
+    const ck = communityKey(title), nk = normTitle(title);
+    const out = {};
+    await Promise.all(EXTRA.map(async (c) => {
+      const md = await Promise.race([multiDay(c).catch(() => null), delay(4e3).then(() => null)]);
+      if (!md) return;
+      for (const date of dates) {
+        const mv = (md.schedules[date] || []).find((x) => normTitle(x.title) === nk || communityKey(x.title) === ck);
+        if (!mv || !mv.versions.length) continue;
+        (out[date] ||= []).push({ id: c.id, name: c.name, city: c.city, district: c.district || "", address: c.address || "", versions: mv.versions.map((v) => ({ ...v, times: v.times.slice() })), full: true });
+      }
+    }));
+    return out;
   }
   async function linkMovies(groups) {
     const list = await loadMovies().catch(() => []);
@@ -4869,7 +4884,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0137",
+    version: "2026.12.03-0143",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
