@@ -863,25 +863,29 @@ class App {
     const OPTIONS = [
       { label: "省去切 App", text: `每次查電影都要開好幾個 App，後來我都用片刻一次查全台 ${n} 間影城的場次。` },
       { label: "順手排行程", text: `我最近都用片刻查電影，全台 ${n} 間影城的場次一次看。選好還能直接加到行事曆。` },
-      { label: "一句話分享", text: `片刻一次查全台 ${n} 間影城的場次。` },
-      { label: "揪朋友一起用", text: `下次約電影用片刻，一次查全台 ${n} 間影城的場次。也可以互追，看看對方最近看了哪幾部。` },
+      { label: "一句話", text: `片刻一次查全台 ${n} 間影城的場次。` },
+      { label: "揪朋友", text: `下次約電影用片刻，一次查全台 ${n} 間影城的場次。也可以互追，看看對方最近看了哪幾部。` },
     ];
     const pick = OPTIONS[this.sharePick] || OPTIONS[0];
     return (
       <Page title="分享片刻給朋友" onBack={() => this.back()}>
-        <Section title="選一段分享文字" hint="按「分享」後會送出你選的那段文字，下一行接片刻的網址。">
-          <div class="sp-list" role="radiogroup" aria-label="分享文字">
+        {/* 一進來就能按分享：上面是實際會送出去的內容（文字＋網址），下面一排可以換一句 */}
+        <Section>
+          <div class="sv">
+            <p class="sv-text">{esc(pick.text)}</p>
+            <p class="sv-url">{esc(SITE_URL.replace(/^https?:\/\//, "") + "/")}</p>
+          </div>
+          <div class="nt-form">
+            <Button label="分享" onTap={async () => { await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} />
+            <Button label="只複製連結" kind="secondary" onTap={async () => { Pasteboard.copy(SITE_URL + "/"); await this.ui.toast("已複製連結"); }} />
+          </div>
+        </Section>
+        <Section title="換一句">
+          <div class="tsel-row rg" role="radiogroup" aria-label="分享文字">
             {OPTIONS.map((o, i) => (
-              <button class={"sp" + (i === this.sharePick ? " on" : "")} role="radio" aria-checked={i === this.sharePick ? "true" : "false"} onTap={() => { this.sharePick = i; }}>
-                <i aria-hidden="true" />
-                <span class="sp-body">
-                  <span class="sp-head"><b>{esc(o.label)}</b>{i === 0 ? <em>預設</em> : null}<small>{Array.from(o.text).length} 字</small></span>
-                  <span class="sp-text">{esc(o.text)}</span>
-                </span>
-              </button>
+              <button class={"tsel-pill" + (i === this.sharePick ? " on" : "")} role="radio" aria-checked={i === this.sharePick ? "true" : "false"} onTap={() => { this.sharePick = i; }}>{esc(o.label)}</button>
             ))}
           </div>
-          <div class="nt-form"><Button label="分享" onTap={async () => { await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} /></div>
         </Section>
       </Page>
     );

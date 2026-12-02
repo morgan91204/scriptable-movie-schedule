@@ -607,6 +607,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .sc-body span{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:var(--fg2)}
 .sc-go{flex:none;padding:8px 17px;border-radius:999px;background:var(--accent);color:#fff;font-size:15px;font-weight:700;white-space:nowrap}
 @media(prefers-color-scheme:light){.sc{background:linear-gradient(135deg,rgba(10,132,255,.12),rgba(94,92,230,.1))}.sc-ico{background:rgba(10,132,255,.14)}}
+.sv{margin:14px 14px 2px;padding:14px 16px;border-radius:14px;background:var(--chip)}
+.sv-text{margin:0;font-size:16.5px;line-height:1.5;color:var(--fg);overflow-wrap:anywhere}
+.sv-url{margin:6px 0 0;font-size:14px;color:var(--accent);overflow-wrap:anywhere}
+.tsel-row.rg{flex-wrap:wrap}
 .sp-list{padding:6px 16px 2px}
 .sp{display:flex;align-items:flex-start;gap:12px;width:100%;padding:13px 0;text-align:left;color:var(--fg)}
 .sp+.sp{border-top:1px solid var(--line)}

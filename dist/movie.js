@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0353
+// @movie-schedule-app 電影行程 v2026.12.03-0358
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5505,6 +5505,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .sc-body span{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:var(--fg2)}
 .sc-go{flex:none;padding:8px 17px;border-radius:999px;background:var(--accent);color:#fff;font-size:15px;font-weight:700;white-space:nowrap}
 @media(prefers-color-scheme:light){.sc{background:linear-gradient(135deg,rgba(10,132,255,.12),rgba(94,92,230,.1))}.sc-ico{background:rgba(10,132,255,.14)}}
+.sv{margin:14px 14px 2px;padding:14px 16px;border-radius:14px;background:var(--chip)}
+.sv-text{margin:0;font-size:16.5px;line-height:1.5;color:var(--fg);overflow-wrap:anywhere}
+.sv-url{margin:6px 0 0;font-size:14px;color:var(--accent);overflow-wrap:anywhere}
+.tsel-row.rg{flex-wrap:wrap}
 .sp-list{padding:6px 16px 2px}
 .sp{display:flex;align-items:flex-start;gap:12px;width:100%;padding:13px 0;text-align:left;color:var(--fg)}
 .sp+.sp{border-top:1px solid var(--line)}
@@ -6377,7 +6381,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0353");
+    if (true) return checkLatest("2026.12.03-0358");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6385,7 +6389,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0353") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0358") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -6981,15 +6985,18 @@ var App = class {
     const OPTIONS = [
       { label: "省去切 App", text: `每次查電影都要開好幾個 App，後來我都用片刻一次查全台 ${n} 間影城的場次。` },
       { label: "順手排行程", text: `我最近都用片刻查電影，全台 ${n} 間影城的場次一次看。選好還能直接加到行事曆。` },
-      { label: "一句話分享", text: `片刻一次查全台 ${n} 間影城的場次。` },
-      { label: "揪朋友一起用", text: `下次約電影用片刻，一次查全台 ${n} 間影城的場次。也可以互追，看看對方最近看了哪幾部。` }
+      { label: "一句話", text: `片刻一次查全台 ${n} 間影城的場次。` },
+      { label: "揪朋友", text: `下次約電影用片刻，一次查全台 ${n} 間影城的場次。也可以互追，看看對方最近看了哪幾部。` }
     ];
     const pick = OPTIONS[this.sharePick] || OPTIONS[0];
-    return /* @__PURE__ */ h(Page, { title: "分享片刻給朋友", onBack: () => this.back() }, /* @__PURE__ */ h(Section, { title: "選一段分享文字", hint: "按「分享」後會送出你選的那段文字，下一行接片刻的網址。" }, /* @__PURE__ */ h("div", { class: "sp-list", role: "radiogroup", "aria-label": "分享文字" }, OPTIONS.map((o, i) => /* @__PURE__ */ h("button", { class: "sp" + (i === this.sharePick ? " on" : ""), role: "radio", "aria-checked": i === this.sharePick ? "true" : "false", onTap: () => {
-      this.sharePick = i;
-    } }, /* @__PURE__ */ h("i", { "aria-hidden": "true" }), /* @__PURE__ */ h("span", { class: "sp-body" }, /* @__PURE__ */ h("span", { class: "sp-head" }, /* @__PURE__ */ h("b", null, esc(o.label)), i === 0 ? /* @__PURE__ */ h("em", null, "預設") : null, /* @__PURE__ */ h("small", null, Array.from(o.text).length, " 字")), /* @__PURE__ */ h("span", { class: "sp-text" }, esc(o.text)))))), /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "分享", onTap: async () => {
+    return /* @__PURE__ */ h(Page, { title: "分享片刻給朋友", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "sv" }, /* @__PURE__ */ h("p", { class: "sv-text" }, esc(pick.text)), /* @__PURE__ */ h("p", { class: "sv-url" }, esc(SITE_URL.replace(/^https?:\/\//, "") + "/"))), /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "分享", onTap: async () => {
       await ShareSheet.present([pick.text, SITE_URL + "/"], "已複製分享文字");
-    } }))));
+    } }), /* @__PURE__ */ h(Button, { label: "只複製連結", kind: "secondary", onTap: async () => {
+      Pasteboard.copy(SITE_URL + "/");
+      await this.ui.toast("已複製連結");
+    } }))), /* @__PURE__ */ h(Section, { title: "換一句" }, /* @__PURE__ */ h("div", { class: "tsel-row rg", role: "radiogroup", "aria-label": "分享文字" }, OPTIONS.map((o, i) => /* @__PURE__ */ h("button", { class: "tsel-pill" + (i === this.sharePick ? " on" : ""), role: "radio", "aria-checked": i === this.sharePick ? "true" : "false", onTap: () => {
+      this.sharePick = i;
+    } }, esc(o.label))))));
   }
   /** 分享個人頁：跳出系統的分享選單（不支援的瀏覽器改成複製連結） */
   async shareProfile(name, mine, code = "", card) {
@@ -7833,7 +7840,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0353");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0358");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8253,7 +8260,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0353"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0358"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8314,11 +8321,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0353"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0358"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0353"}`,
+      `版本 ${"2026.12.03-0358"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9032,7 +9039,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0353"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0358"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
