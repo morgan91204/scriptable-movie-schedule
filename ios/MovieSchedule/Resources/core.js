@@ -1247,6 +1247,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var TW_FAR_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/tw-far.json";
   var OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/official.json";
   var SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
+  var officialIdents = {};
   var servedMem = {};
   function loadServed(name, url, maxHours, ok) {
     if (!metaOn) return Promise.resolve(null);
@@ -1363,7 +1364,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const hit = data?.cinemas[c.id];
     const today = todayTPE();
     const raw = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
-    const r = await officialTitles(raw).catch(() => raw);
+    const r = await officialTitles(raw, data?.ident).catch(() => raw);
     multiCache[c.id] = r;
     return r;
   }
@@ -2017,6 +2018,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const yyL = (release || "").slice(0, 4);
       const me = await metaOf(title, release);
       if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
+      const oiP = officialIdents[communityKey(title)];
+      if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
       const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", me && me.xa || 0);
       if (cached.url) return cached.url;
       const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb;
@@ -2066,6 +2069,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const isThumb = (u) => /ytimg\.com/.test(u);
       const me = await metaOf(title, release);
       if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
+      const oiP = officialIdents[communityKey(title)];
+      if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
       const cached = posterCached(nk, yy, me && me.xa || 0);
       if (cached.url) return cached.url;
       if (me && me.p) return normImageUrl(me.p);
@@ -3780,15 +3785,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return void 0;
   }
-  async function officialTitles(r) {
+  async function officialTitles(r, ident) {
     const list = await loadMovies().catch(() => []);
     const schedules = {};
     for (const day of Object.keys(r.schedules)) {
       const out = [];
       for (const m of r.schedules[day]) {
         const tw = list.length ? findListedMovie(list, m.title, m.runtime) : void 0;
-        const title = tw ? tw.title : m.title;
-        const fixed = { ...m, title, ...tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
+        const rec = tw ? void 0 : ident && ident[`${m.title}|${m.runtime || 0}`];
+        const title = tw ? tw.title : rec && rec.t ? rec.t : m.title;
+        if (rec && rec.t && (rec.id || rec.p)) officialIdents[communityKey(rec.t)] = rec;
+        const fixed = { ...m, title, ...rec && rec.rel ? { release: rec.rel } : {}, ...tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
         const same = out.find((x) => normTitle(x.title) === normTitle(title));
         if (!same) {
           out.push(fixed);
@@ -4047,7 +4054,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const rec = yr ? yy && yr.ratings[yearRatingKey(title, release)] || yearRatingByTitle(yr, k) : null;
         if (rec) return ratingsFromYear(rec);
       }
-      const r = await findRatings(title, en, slug, void 0, await strictYear(title, release));
+      const oi = officialIdents[communityKey(title)];
+      const r = oi && oi.id ? await findRatings("", void 0, void 0, { id: oi.id, name: oi.n || "", year: oi.y || 0 }) : await findRatings(title, en, slug, void 0, await strictYear(title, release));
       if (!r.err || has(r)) {
         const all = read();
         for (const [key, v] of Object.entries(all)) if (Date.now() - v.at > 7 * 864e5) delete all[key];
@@ -4851,7 +4859,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0114",
+    version: "2026.12.03-0119",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

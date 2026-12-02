@@ -11,6 +11,7 @@ export interface Movie {
   rating?: string;
   versions: Version[];
   runtimeFrom?: string; // 片長不是場次來源給的時，註明從哪裡補來
+  release?: string; // 這部片的上映日（官網來源的戲院由伺服器認出是哪一部時帶來；查歷年資料要用）
 }
 export interface TwCinema {
   id: string;

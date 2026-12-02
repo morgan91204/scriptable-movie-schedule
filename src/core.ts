@@ -478,7 +478,11 @@ interface TwData { updated: number; days: Record<string, Record<string, TwServed
 /** 官網來源的影城（誠品、光點、真善美）：伺服器抓好的整份時刻表。光點華山要一部片讀一頁，手機自己讀要幾十個請求 */
 export const OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/official.json";
 export const SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
-interface OfficialData { updated: number; cinemas: Record<string, MultiDay> }
+/** 伺服器認出官網來源的片是哪一部（tools/tw.mjs）：t = App 裡用的片名、rel = 上映日、id = IMDb 編號、n = 英文片名、y = 推出年份、p = TMDB 海報 */
+interface OfficialIdent { t?: string; rel?: string; id?: string; n?: string; y?: number; p?: string }
+interface OfficialData { updated: number; cinemas: Record<string, MultiDay>; ident?: Record<string, OfficialIdent> }
+// 官網來源的片、伺服器已經認出 IMDb 編號的：片名鍵 → 認定。這部片在上映中、歷年資料裡都查不到時（還沒上映、只有這間戲院在演），評分和海報照這個編號來，不用片名猜
+const officialIdents: Record<string, OfficialIdent> = {};
 // GitHub 的免費排程常常隔好幾個小時才跑一次（寫每小時也一樣），所以過期時間抓寬：
 // 今明兩天與官網來源 12 小時、後天起 24 小時。場次公布後很少更動；超過這個時間就改由手機自己讀
 const servedMem: Record<string, { at: number; job: Promise<any> }> = {};
@@ -605,7 +609,7 @@ async function multiDay(c: Cinema): Promise<MultiDay> {
   const hit = data?.cinemas[c.id];
   const today = todayTPE();
   const raw = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
-  const r = await officialTitles(raw).catch(() => raw); // 片名換成電影清單上那一部的（誠品把英文片名接在中文後面）
+  const r = await officialTitles(raw, data?.ident).catch(() => raw); // 片名換成電影清單上那一部的（誠品把英文片名接在中文後面）
   multiCache[c.id] = r;
   return r;
 }
@@ -1422,6 +1426,8 @@ export function posterLight(title: string, release?: string): Promise<string> {
     const yyL = (release || "").slice(0, 4);
     const me = await metaOf(title, release);
     if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
+    const oiP = officialIdents[communityKey(title)]; // 官網來源的片、伺服器認出是哪一部：用那一部的 TMDB 海報（跟電影頁同一張）
+    if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
     const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", (me && me.xa) || 0);
     if (cached.url) return cached.url;
     const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb; // 只有預告縮圖：清單自己也找不到時就用它（跟電影頁顯示同一張）
@@ -1480,6 +1486,8 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     //（伺服器修正過配錯的海報時，各版本下次讀資料就會換掉，不會一直顯示手機上記著的那張舊的）
     const me = await metaOf(title, release);
     if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
+    const oiP = officialIdents[communityKey(title)]; // 官網來源的片、伺服器認出是哪一部：用那一部的 TMDB 海報
+    if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
     // 手機上記過的：跟清單（posterLight）同一個順序看，兩邊才會是同一張
     const cached = posterCached(nk, yy, (me && me.xa) || 0);
     if (cached.url) return cached.url;
@@ -3463,15 +3471,18 @@ export function findListedMovie(list: TwMovie[], title: string, runtime = 0): Tw
  *  海報、評分、簡介、類別才會跟那部片的電影頁是同一份資料（見 CLAUDE.md「同一部電影，只有一份資料」）。
  *  清單上沒有這部片（只有這間戲院在演）：照官網原本的片名，不硬拆。
  *  換完片名後同一天變成同名的幾筆（官網把不同版本列成兩部）合成一筆 */
-async function officialTitles(r: MultiDay): Promise<MultiDay> {
+async function officialTitles(r: MultiDay, ident?: Record<string, OfficialIdent>): Promise<MultiDay> {
   const list = await loadMovies().catch(() => [] as TwMovie[]);
   const schedules: Record<string, Movie[]> = {};
   for (const day of Object.keys(r.schedules)) {
     const out: Movie[] = [];
     for (const m of r.schedules[day]) {
       const tw = list.length ? findListedMovie(list, m.title, m.runtime) : undefined;
-      const title = tw ? tw.title : m.title; // 清單上沒有的片照官網原本的寫法（硬拆可能把「沙丘 Part Two」變成「沙丘」）
-      const fixed: Movie = { ...m, title, ...(tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}), versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
+      // 片單上沒有：看伺服器有沒有認出是哪一部（用英文片名＋片長向 TMDB 確認過，再對回即將上映／歷年資料裡的片名）
+      const rec = tw ? undefined : ident && ident[`${m.title}|${m.runtime || 0}`];
+      const title = tw ? tw.title : rec && rec.t ? rec.t : m.title; // 都認不出來的照官網原本的寫法（硬拆可能把「沙丘 Part Two」變成「沙丘」）
+      if (rec && rec.t && (rec.id || rec.p)) officialIdents[communityKey(rec.t)] = rec;
+      const fixed: Movie = { ...m, title, ...(rec && rec.rel ? { release: rec.rel } : {}), ...(tw ? { runtime: m.runtime || tw.runtime, rating: m.rating || tw.rating } : {}), versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) };
       const same = out.find((x) => normTitle(x.title) === normTitle(title));
       if (!same) { out.push(fixed); continue; }
       for (const v of fixed.versions) {
@@ -3776,7 +3787,9 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
       const rec = yr ? ((yy && yr.ratings[yearRatingKey(title, release!)]) || yearRatingByTitle(yr, k)) : null;
       if (rec) return ratingsFromYear(rec);
     }
-    const r = await findRatings(title, en, slug, undefined, await strictYear(title, release));
+    // 官網來源的片、伺服器認出是哪一部了：照那個編號查，不用片名猜
+    const oi = officialIdents[communityKey(title)];
+    const r = oi && oi.id ? await findRatings("", undefined, undefined, { id: oi.id, name: oi.n || "", year: oi.y || 0 }) : await findRatings(title, en, slug, undefined, await strictYear(title, release));
     // 有錯（連線失敗）：不寫進手機快取（下次啟動再試），但這次執行內記住結果，重畫時不用再查
     if (!r.err || has(r)) {
       const all = read();

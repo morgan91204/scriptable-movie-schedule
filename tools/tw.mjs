@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
+import { loadKnown } from "./film-id.mjs";
 
 const [prevNearPath, prevFarPath, nearOut = "tw-near.json", farOut = "tw-far.json", prevOfficialPath = "", officialOut = "official.json"] = process.argv.slice(2);
 const viaCurl = (url, headers) =>
@@ -96,12 +97,103 @@ for (const c of core.EXTRA) {
   try {
     const d = await core.multiDayLive(c);
     if (d && d.schedules && Object.keys(d.schedules).some((x) => x >= today)) { official[c.id] = d; got++; continue; }
-  } catch (_) {}
+  } catch (e) { console.log(`官網來源讀不到：${c.name}（${(e && e.message) || e}）`); }
   const old = prevOfficial?.cinemas?.[c.id];
   if (old && Object.keys(old.schedules || {}).some((x) => x >= today)) official[c.id] = old;
 }
+// ── 官網來源的片是哪一部 ──
+// 誠品這類官網會同時給中文片名、英文片名和片長，比只有片名的來源更好認：
+//   1. 場次通的片單上有（片名相同，或「中文＋英文」拆開後中文相同、而且英文片名或片長對得上）→ 用片單上的片名
+//   2. 片單上沒有（還沒上映、已經下檔、只有這間在演）→ 拿英文、中文片名問 TMDB，片名對得上「而且」片長差 3 分鐘以內才算，拿到 IMDb 編號；
+//      再用編號回頭找它在即將上映／上映中／歷年資料裡叫什麼（片名、上映日），App 就用那個片名去拿同一份海報、評分、簡介
+//   結果記在 official.json 的 ident（原本的片名|片長 → { t 片名, rel 上映日, id IMDb 編號, p TMDB 海報 }），認過的 7 天內不重問
+const identOut = {};
+try {
+  const TMDB_TOKEN = (process.env.TMDB_TOKEN || "").trim();
+  const DAY = 86400e3;
+  const prevIdent = (prevOfficial && prevOfficial.ident) || {};
+  const list = await core.loadMovies().catch(() => []);
+  const known = await loadKnown(core, []);
+  const boxNames = {}; // 片名鍵|年 → { name, release }
+  try { const by = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years; for (const y of Object.keys(by)) for (const f of by[y]) boxNames[core.yearRatingKey(f.name, f.release)] = { name: f.name, release: f.release }; } catch (_) {}
+  const tmdb = async (path) => {
+    const v3 = /^[0-9a-f]{32}$/i.test(TMDB_TOKEN);
+    const r = await fetch("https://api.themoviedb.org/3" + path + (v3 ? (path.includes("?") ? "&" : "?") + "api_key=" + TMDB_TOKEN : ""), { headers: { accept: "application/json", ...(v3 ? {} : { Authorization: "Bearer " + TMDB_TOKEN }) }, signal: AbortSignal.timeout(25000) });
+    if (!r.ok) throw new Error("TMDB " + r.status);
+    return r.json();
+  };
+  const plain = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const CJK = /[\u3400-\u9fff]/;
+  /** 片名拆成可能的（中文, 英文）：每個空白都試；整個片名當中文也算一種 */
+  const splits = (title) => {
+    const t = String(title || "").trim(), out = [];
+    for (let i = t.indexOf(" "); i > 0; i = t.indexOf(" ", i + 1)) {
+      const left = t.slice(0, i).trim(), right = t.slice(i + 1).trim();
+      if (CJK.test(left) && /[A-Za-z]/.test(right) && !/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(right)) out.push({ zh: left, en: right });
+    }
+    out.push({ zh: t, en: "" });
+    return out;
+  };
+  const thisYear = new Date().getFullYear();
+  async function identify(title, runtime) {
+    for (const sp of splits(title)) {
+      const seen = new Set(), cands = [];
+      for (const q of [sp.en, core.baseTitle(sp.zh)].filter(Boolean)) {
+        const res = ((await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || []).slice(0, 5);
+        for (const x of res) if (x && x.id && !seen.has(x.id)) { seen.add(x.id); cands.push(x); }
+      }
+      for (const x of cands) {
+        const y = Number(String(x.release_date || "").slice(0, 4)) || 0;
+        if (y > thisYear + 1) continue;
+        const zhOk = core.looseSameFilm(sp.zh, x.title) > 0;
+        const enOk0 = !!sp.en && (plain(x.original_title) === plain(sp.en) || plain(x.title) === plain(sp.en));
+        if (!zhOk && !enOk0 && !sp.en) continue;
+        const d = await tmdb(`/movie/${x.id}?language=en-US&append_to_response=external_ids`);
+        const enOk = enOk0 || (!!sp.en && plain(d.title) === plain(sp.en));
+        const rt = Number(d.runtime) || 0;
+        const rtOk = runtime > 0 && rt > 0 && Math.abs(rt - runtime) <= 3;
+        // 片名對得上（中文或英文）而且片長對得上；片長沒得比的話，中文、英文片名要兩個都對得上
+        if (!((zhOk || enOk) && rtOk) && !(zhOk && enOk)) continue;
+        const id = /^tt\d+$/.test((d.external_ids || {}).imdb_id || "") ? d.external_ids.imdb_id : "";
+        return { id, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: CJK.test(x.title || "") ? x.title : sp.zh, year: y, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "" };
+      }
+    }
+    return null;
+  }
+  let asked = 0, byList = 0, byTmdb = 0, none = 0;
+  for (const cid of Object.keys(official)) {
+    for (const day of Object.keys(official[cid].schedules || {})) {
+      for (const m of official[cid].schedules[day]) {
+        const key = `${m.title}|${m.runtime || 0}`;
+        if (identOut[key]) continue;
+        const tw = core.findListedMovie(list, m.title, m.runtime || 0);
+        if (tw) { identOut[key] = { t: tw.title, at: Date.now() }; byList++; continue; }
+        const old = prevIdent[key];
+        if (old && !old.list && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; }
+        if (!TMDB_TOKEN) continue;
+        try {
+          asked++;
+          const who = await identify(m.title, m.runtime || 0);
+          if (!who) { identOut[key] = { at: Date.now() }; none++; continue; }
+          // 用編號找它在 App 裡叫什麼：上映中（場次通片單上的片名）→ 即將上映 → 歷年（官方票房的片名和上映日，取最近一次上映）
+          const k = who.id ? known.byImdb(who.id) : { meta: null, upcoming: null, years: [] };
+          const listed = k.meta ? list.find((x) => core.normTitle(x.title) === k.meta.key || core.communityKey(x.title) === k.meta.key) : null;
+          const yr = k.years.map((yk) => boxNames[yk]).filter(Boolean).sort((a, b) => b.release.localeCompare(a.release))[0];
+          const rec = { at: Date.now(), ...(who.id ? { id: who.id } : {}), tm: who.tm, ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}) };
+          if (listed) rec.t = listed.title;
+          else if (k.upcoming && k.upcoming.title) { rec.t = k.upcoming.title; if (k.upcoming.release) rec.rel = k.upcoming.release; }
+          else if (yr) { rec.t = yr.name; rec.rel = yr.release; }
+          else rec.t = who.zh;
+          identOut[key] = rec; byTmdb++;
+        } catch (_) { if (old) identOut[key] = old; }
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    }
+  }
+  console.log(`官網來源的片：片單上對到 ${byList}、問 TMDB ${asked} 次認出 ${byTmdb}、認不出 ${none}；共 ${Object.keys(identOut).length} 筆`);
+} catch (e) { console.log("官網來源的片認定這次略過：" + ((e && e.message) || e)); }
 if (got) {
-  fs.writeFileSync(officialOut, JSON.stringify({ updated: Date.now(), cinemas: official }) + "\n");
+  fs.writeFileSync(officialOut, JSON.stringify({ updated: Date.now(), cinemas: official, ident: identOut }) + "\n");
   console.log(`官網來源：${core.EXTRA.length} 間，這次讀到 ${got}、沿用舊的 ${Object.keys(official).length - got}；檔案 ${Math.round(fs.statSync(officialOut).size / 1024)}KB`);
 } else console.log("官網來源：這次一間都讀不到，不更新");
 process.exit(0);

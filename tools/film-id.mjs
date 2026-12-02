@@ -71,5 +71,14 @@ export async function loadKnown(core, skip = []) {
     }
     return null;
   }
-  return { identOf, sources };
+  // 反過來查：這個 IMDb 編號在各階段的資料裡是哪一筆（官網來源的戲院先用英文片名＋片長認出是哪一部，再回頭找它在 App 裡叫什麼）
+  const num = (tt) => String(tt || "").replace(/\D/g, "").replace(/^0+/, "");
+  const metaById = {}, upById = {}, yearsById = {};
+  for (const [k, e] of Object.entries(movies)) if (e.im && TT.test(e.im.id || "")) metaById[num(e.im.id)] = { key: k, rd: e.rd || "" };
+  for (const [ck, arr] of Object.entries(upBy)) for (const u of arr) upById[num(u.id)] = { key: ck, year: u.year };
+  for (const f of upFilms) { const t = upTmdb[atCodeOf(f.url)]; if (t && TT.test(t.tt || "")) upById[num(t.tt)] = { title: f.title, release: f.release || "" }; }
+  for (const [k, r] of Object.entries(ratings)) if (TT.test(r.id || "")) (yearsById[num(r.id)] ||= []).push(k);
+  /** { meta: {key, rd}?, upcoming: {title, release}?, years: ["片名鍵|年", …]? } */
+  const byImdb = (tt) => ({ meta: metaById[num(tt)] || null, upcoming: upById[num(tt)] || null, years: yearsById[num(tt)] || [] });
+  return { identOf, byImdb, sources };
 }

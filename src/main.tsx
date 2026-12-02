@@ -3329,7 +3329,7 @@ class App {
   async timesView(c: Cinema, date: string, m: Movie, r: { booking: string; sourceUrl: string; address: string }): Promise<string> {
     const isToday = date === todayTPE();
     const now = nowHM();
-    const x = await this.extras(m.title);
+    const x = await this.extras(m.title, undefined, undefined, m.release); // 官網來源的片帶著伺服器認出的上映日：歷年資料才對得到同一部
     // 劇情簡介：跟「依電影找場次」的電影頁同一份（場次通的電影頁）。先找出這部片在場次通的那一頁；讀太久就先畫場次，讀好再補上
     const tw = (await loadMovies().catch(() => [] as TwMovie[])).find((t) => communityKey(t.title) === communityKey(m.title));
     const dayJob = tw ? movieDay(tw.slug, undefined).catch(() => null) : Promise.resolve(null);
