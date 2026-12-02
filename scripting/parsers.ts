@@ -382,6 +382,9 @@ export interface TwMovie {
   comingSoon: boolean; // 還沒上映（場次通的「即將上映」裡，已經上映過、只是今天沒場次的不算，見 noShowToday）
   release?: string; // 上映日期 YYYY-MM-DD（伺服器查好的，沒有就是不知道）
   noShowToday?: boolean; // 已經上映，今天沒有場次、之後幾天才有
+  only?: string; // 場次通的片單上沒有、只在少數戲院演的片（官網來源、只有開眼有的戲院、秀泰／國賓獨家）：清單上要標出來，例「僅內惟戲院」「僅 2 間戲院」
+  onlyAt?: string[]; // 那幾間戲院的代碼
+  next?: string; // 今天沒有場次時，最近一場是哪一天（只在少數戲院演的片用）
   alts?: string[]; // 同一部片在場次通的其他頁（各家戲院取的片名不同：沙丘／沙丘(重映版)／沙丘_經典重映），場次要合在一起看
   score?: number; // IMDb 評分（伺服器查好的，沒有就是不知道；清單依評分排序用）
   tomato?: number; // 番茄指數（影評，0～100）

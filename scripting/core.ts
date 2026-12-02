@@ -550,6 +550,10 @@ async function chainDays(c: Cinema): Promise<Record<string, Movie[]> | null> {
 const CHAIN_SLUG = "st:";
 export const isChainSlug = (slug: string): boolean => String(slug || "").indexOf(CHAIN_SLUG) === 0;
 /** 官網那份裡，場次通電影清單沒有的片（known = 清單上每部片各種寫法的比對字） */
+/** 片名只留文字和數字（全形半形統一、標點全部拿掉）：各來源的片名差在標點、破折號、亂碼問號時當成同一部 */
+const plainTitle = (t: string) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** 不是電影的列（戲院在時刻表上寫的公告） */
+const NOT_A_FILM = /^(休館|公休|暫停營業|停業|包場|場地租借|設備維修|維修中?)$/;
 function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, boolean>, today: string): TwMovie[] {
   const found: Record<string, { m: Movie; first: string; cinemas: Record<string, boolean> }> = {};
   for (const id of Object.keys(chain)) {
@@ -557,8 +561,8 @@ function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, 
     for (const d of Object.keys(sch)) {
       if (d < today) continue;
       for (const m of sch[d]) {
-        if (known[normTitle(m.title)] || known[looseTitle(m.title)]) continue;
-        const k = normTitle(m.title);
+        if (known[normTitle(m.title)] || known[looseTitle(m.title)] || known[plainTitle(m.title)] || NOT_A_FILM.test(m.title.trim())) continue;
+        const k = plainTitle(m.title) || normTitle(m.title);
         const f = (found[k] ||= { m, first: d, cinemas: {} });
         if (d < f.first) f.first = d;
         f.cinemas[id] = true;
@@ -567,13 +571,66 @@ function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, 
   }
   return Object.keys(found).map((k) => {
     const f = found[k];
-    return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today };
+    return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today, onlyAt: Object.keys(f.cinemas), next: f.first, ...(f.m.release ? { release: f.m.release } : {}) };
   });
 }
 /** 全部秀泰影城的官網場次：影城代碼 → 日期 → 片單（電影頁要看「哪些影城有演」時用） */
 async function chainAll(): Promise<Record<string, MultiDay> | null> {
-  const data = await loadServed<OfficialData>("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
-  return data?.cinemas || null;
+  const [data, extra] = await Promise.all([
+    loadServed<OfficialData>("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
+    extraSchedules().catch(() => ({} as Record<string, MultiDay>)),
+  ]);
+  if (!data?.cinemas) return Object.keys(extra).length ? extra : null;
+  return { ...data.cinemas, ...extra };
+}
+/** 場次通沒有的戲院（官網來源的誠品、光點、樂聲、內惟，和只有開眼有的三十幾間）排了哪些片，整理成跟秀泰官網那份一樣的形狀，
+ *  一起併進去：這樣只在這些戲院演的片也會出現在片單上（可以搜尋、有自己的電影頁），其他片的電影頁也列得到這幾間。
+ *  全部用伺服器抓好的資料；片名用伺服器認定後的（誠品把英文片名、節目名稱接在中文後面）。不能呼叫 loadMovies（它會回頭叫這裡） */
+let extraSchedMem: { at: number; job: Promise<Record<string, MultiDay>> } | null = null;
+function extraSchedules(): Promise<Record<string, MultiDay>> {
+  if (extraSchedMem && Date.now() - extraSchedMem.at < 20 * 60e3) return extraSchedMem.job;
+  const job = (async () => {
+    const out: Record<string, MultiDay> = {};
+    const [off, at, cinemas] = await Promise.all([
+      loadServed<OfficialData>("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
+      loadAtData().catch(() => null),
+      loadCinemas().catch(() => [] as Cinema[]),
+    ]);
+    if (off) {
+      for (const rec of Object.values(off.ident || {})) if (rec && rec.t && (rec.id || rec.p || rec.g || rec.o)) officialIdents[communityKey(rec.t)] = rec;
+      for (const id of Object.keys(off.cinemas)) {
+        const schedules: Record<string, Movie[]> = {};
+        for (const d of Object.keys(off.cinemas[id].schedules || {})) {
+          const list: Movie[] = [];
+          for (const m of off.cinemas[id].schedules[d]) {
+            const rec = off.ident && off.ident[`${m.title}|${m.runtime || 0}`];
+            const title = rec && rec.t ? rec.t : m.title;
+            const versions = m.versions.map((v) => ({ ...v, label: rec && rec.d ? `${rec.d}・${v.label}` : v.label, times: v.times.slice() }));
+            const same = list.find((x) => normTitle(x.title) === normTitle(title));
+            if (same) for (const v of versions) addVersion(same.versions, v);
+            else list.push({ ...m, title, ...(rec && rec.rel ? { release: rec.rel } : {}), versions });
+          }
+          schedules[d] = list;
+        }
+        out[id] = { schedules, notice: off.cinemas[id].notice || "" };
+      }
+    }
+    if (at && at.days) {
+      const atOnly: Record<string, 1> = {};
+      for (const c of cinemas) if (c.source === "at") atOnly[c.id] = 1;
+      for (const id of Object.keys(at.days)) {
+        if (!atOnly["at-" + id]) continue; // 開眼那一份裡幫威秀補頂級影廳、給樂聲備用的不算
+        const schedules: Record<string, Movie[]> = {};
+        // 開眼有些片名裡的全形破折號變成問號（Last Man ?全盲搜查官? 劇場版）：前後接著空白的問號還原成破折號
+        const fix = (t: string) => t.replace(/(^|\s)\?(?=[\u3400-\u9fff])/g, "$1－").replace(/(?<=[\u3400-\u9fff])\?(?=\s\S)/g, "－");
+        for (const d of Object.keys(at.days[id])) if (at.days[id][d] && at.days[id][d].movies) schedules[d] = at.days[id][d].movies.map((m) => (m.title.indexOf("?") >= 0 ? { ...m, title: fix(m.title) } : m));
+        if (Object.keys(schedules).length) out["at-" + id] = { schedules, notice: "" };
+      }
+    }
+    return out;
+  })();
+  extraSchedMem = { at: Date.now(), job };
+  return job;
 }
 /** 把官網有、場次通沒有的場次補進片單（同一部片、同一種版本的時間合在一起；不改到快取裡的片單） */
 /** 兩個來源的版本是不是同一種：場次通寫「6廳 數位·西班牙語版」、國賓／秀泰官網寫「數位‧西班牙語版」，
@@ -1856,9 +1913,9 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
   ]);
   if (!near) return null; // 場次通那一份是主體：沒有它就不算，免得算出來比原本還少
   const bySlug: Record<string, string> = {};
-  for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...(m.alts || [])]) { bySlug[normTitle(t)] = m.slug; bySlug[communityKey(t)] = m.slug; }
+  for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...(m.alts || [])]) { bySlug[normTitle(t)] = m.slug; bySlug[communityKey(t)] = m.slug; bySlug[plainTitle(t)] = m.slug; }
   const sets: Record<string, Record<string, 1>> = {};
-  const add = (title: string, cinema: string) => { const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)]; if (slug) (sets[slug] ||= {})[cinema] = 1; };
+  const add = (title: string, cinema: string) => { const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)] || bySlug[plainTitle(title)]; if (slug) (sets[slug] ||= {})[cinema] = 1; };
   for (const id of Object.keys(near.days)) for (const m of (near.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length) add(m.title, id);
   if (chain) for (const id of Object.keys(chain)) for (const m of ((chain[id].schedules || {})[today] || [])) add(m.title, id);
   if (off) for (const id of Object.keys(off.cinemas)) for (const m of ((off.cinemas[id].schedules || {})[today] || [])) {
@@ -1902,10 +1959,23 @@ export async function loadMovies(): Promise<TwMovie[]> {
     const chain = await Promise.race([chainAll(), delay(1500).then(() => null)]).catch(() => null);
     if (chain) {
       const known: Record<string, boolean> = {};
-      for (const m of merged) for (const t of [m.title, m.slug, ...(m.alts || [])]) { known[normTitle(t)] = true; known[looseTitle(t)] = true; }
+      for (const m of merged) for (const t of [m.title, m.slug, ...(m.alts || [])]) { known[normTitle(t)] = true; known[looseTitle(t)] = true; known[plainTitle(t)] = true; }
+      // 這些片場次通的片單上沒有，只在少數戲院演：標出是哪裡（一間就寫戲院名稱，幾間就寫間數），清單上才看得出來
+      const names: Record<string, string> = {};
+      for (const c of await loadCinemas().catch(() => [] as Cinema[])) names[c.id] = c.name;
+      const extraIds: Record<string, boolean> = {};
+      for (const id of Object.keys(await extraSchedules().catch(() => ({} as Record<string, MultiDay>)))) extraIds[id] = true;
       for (const m of chainOnlyMovies(chain, known, today)) {
         const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-        if (e?.rd) m.release = e.rd;
+        if (e?.rd && !m.release) m.release = e.rd;
+        const at = m.onlyAt || [];
+        // 只標「全部都在官網來源／開眼戲院」的片。秀泰、國賓官網先開賣的（預售的大片、演唱會）照原本的方式當即將上映，不標
+        if (at.length && at.every((id) => extraIds[id])) {
+          m.only = at.length === 1 && names[at[0]] ? `僅${names[at[0]].replace(/（.*）$/, "")}` : `僅 ${at.length} 間戲院`;
+          // 這種片不是「還沒上映」，是排在特定幾天放映：歸在上映中，今天沒排就標下一場的日期
+          m.noShowToday = !!m.comingSoon;
+          m.comingSoon = false;
+        }
         merged.push(m);
       }
     }
@@ -2493,7 +2563,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
   const entries = keyed.map(({ p: { m, x, d }, k, rank }): MovieEntry => {
     // 說明行：重點欄已經顯示的那一項（評分、日期、影城數）不再重複
-    const first = [m.noShowToday && sort !== "cinemas" ? "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && sort !== "cinemas" ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+    const first = [m.noShowToday && sort !== "cinemas" ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
     return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k.hi };
   });
   const rateName = rates.find((r) => r.id === rate)!.label;
@@ -2896,8 +2966,8 @@ export function soonGroups<T extends { release?: string }>(list: T[]): { title: 
  *  第一行：「今天無場次」或上映日期｜分級｜片長｜放映影城數；第二行：英文片名 */
 export function movieLines(m: TwMovie): [string, string] {
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-  const head = m.noShowToday ? "今天無場次" : m.comingSoon ? (m.release ? `${md(m.release)} 上映` : "") : "";
-  return [[head, m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
+  const head = m.noShowToday ? (m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次") : m.comingSoon ? (m.release ? `${md(m.release)} 上映` : "") : "";
+  return [[head, m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
 }
 
 const movieDayCache: Record<string, TwMovieDay> = {};

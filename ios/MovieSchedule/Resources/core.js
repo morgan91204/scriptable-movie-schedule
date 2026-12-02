@@ -1309,6 +1309,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var CHAIN_SLUG = "st:";
   var isChainSlug = (slug) => String(slug || "").indexOf(CHAIN_SLUG) === 0;
+  var plainTitle = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  var NOT_A_FILM = /^(休館|公休|暫停營業|停業|包場|場地租借|設備維修|維修中?)$/;
   function chainOnlyMovies(chain, known, today) {
     const found = {};
     for (const id of Object.keys(chain)) {
@@ -1316,8 +1318,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       for (const d of Object.keys(sch)) {
         if (d < today) continue;
         for (const m of sch[d]) {
-          if (known[normTitle(m.title)] || known[looseTitle(m.title)]) continue;
-          const k = normTitle(m.title);
+          if (known[normTitle(m.title)] || known[looseTitle(m.title)] || known[plainTitle(m.title)] || NOT_A_FILM.test(m.title.trim())) continue;
+          const k = plainTitle(m.title) || normTitle(m.title);
           const f = found[k] ||= { m, first: d, cinemas: {} };
           if (d < f.first) f.first = d;
           f.cinemas[id] = true;
@@ -1326,12 +1328,61 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return Object.keys(found).map((k) => {
       const f = found[k];
-      return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today };
+      return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today, onlyAt: Object.keys(f.cinemas), next: f.first, ...f.m.release ? { release: f.m.release } : {} };
     });
   }
   async function chainAll() {
-    const data = await loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
-    return data?.cinemas || null;
+    const [data, extra2] = await Promise.all([
+      loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
+      extraSchedules().catch(() => ({}))
+    ]);
+    if (!data?.cinemas) return Object.keys(extra2).length ? extra2 : null;
+    return { ...data.cinemas, ...extra2 };
+  }
+  var extraSchedMem = null;
+  function extraSchedules() {
+    if (extraSchedMem && Date.now() - extraSchedMem.at < 20 * 6e4) return extraSchedMem.job;
+    const job = (async () => {
+      const out = {};
+      const [off, at, cinemas] = await Promise.all([
+        loadServed("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
+        loadAtData().catch(() => null),
+        loadCinemas().catch(() => [])
+      ]);
+      if (off) {
+        for (const rec of Object.values(off.ident || {})) if (rec && rec.t && (rec.id || rec.p || rec.g || rec.o)) officialIdents[communityKey(rec.t)] = rec;
+        for (const id of Object.keys(off.cinemas)) {
+          const schedules = {};
+          for (const d of Object.keys(off.cinemas[id].schedules || {})) {
+            const list = [];
+            for (const m of off.cinemas[id].schedules[d]) {
+              const rec = off.ident && off.ident[`${m.title}|${m.runtime || 0}`];
+              const title = rec && rec.t ? rec.t : m.title;
+              const versions = m.versions.map((v) => ({ ...v, label: rec && rec.d ? `${rec.d}・${v.label}` : v.label, times: v.times.slice() }));
+              const same = list.find((x) => normTitle(x.title) === normTitle(title));
+              if (same) for (const v of versions) addVersion(same.versions, v);
+              else list.push({ ...m, title, ...rec && rec.rel ? { release: rec.rel } : {}, versions });
+            }
+            schedules[d] = list;
+          }
+          out[id] = { schedules, notice: off.cinemas[id].notice || "" };
+        }
+      }
+      if (at && at.days) {
+        const atOnly = {};
+        for (const c of cinemas) if (c.source === "at") atOnly[c.id] = 1;
+        for (const id of Object.keys(at.days)) {
+          if (!atOnly["at-" + id]) continue;
+          const schedules = {};
+          const fix = (t) => t.replace(/(^|\s)\?(?=[\u3400-\u9fff])/g, "$1－").replace(new RegExp("(?<=[\\u3400-\\u9fff])\\?(?=\\s\\S)", "g"), "－");
+          for (const d of Object.keys(at.days[id])) if (at.days[id][d] && at.days[id][d].movies) schedules[d] = at.days[id][d].movies.map((m) => m.title.indexOf("?") >= 0 ? { ...m, title: fix(m.title) } : m);
+          if (Object.keys(schedules).length) out["at-" + id] = { schedules, notice: "" };
+        }
+      }
+      return out;
+    })();
+    extraSchedMem = { at: Date.now(), job };
+    return job;
   }
   function versionKey(label) {
     return String(label || "").normalize("NFKC").replace(/^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳))[｜|\s]*/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
@@ -2406,10 +2457,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...m.alts || []]) {
       bySlug[normTitle(t)] = m.slug;
       bySlug[communityKey(t)] = m.slug;
+      bySlug[plainTitle(t)] = m.slug;
     }
     const sets = {};
     const add = (title, cinema) => {
-      const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)];
+      const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)] || bySlug[plainTitle(title)];
       if (slug) (sets[slug] ||= {})[cinema] = 1;
     };
     for (const id of Object.keys(near.days)) for (const m of (near.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length) add(m.title, id);
@@ -2460,10 +2512,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         for (const m of merged) for (const t of [m.title, m.slug, ...m.alts || []]) {
           known[normTitle(t)] = true;
           known[looseTitle(t)] = true;
+          known[plainTitle(t)] = true;
         }
+        const names = {};
+        for (const c of await loadCinemas().catch(() => [])) names[c.id] = c.name;
+        const extraIds = {};
+        for (const id of Object.keys(await extraSchedules().catch(() => ({})))) extraIds[id] = true;
         for (const m of chainOnlyMovies(chain, known, today)) {
           const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-          if (e?.rd) m.release = e.rd;
+          if (e?.rd && !m.release) m.release = e.rd;
+          const at = m.onlyAt || [];
+          if (at.length && at.every((id) => extraIds[id])) {
+            m.only = at.length === 1 && names[at[0]] ? `僅${names[at[0]].replace(/（.*）$/, "")}` : `僅 ${at.length} 間戲院`;
+            m.noShowToday = !!m.comingSoon;
+            m.comingSoon = false;
+          }
           merged.push(m);
         }
       }
@@ -2988,7 +3051,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
     keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
     const entries = keyed.map(({ p: { m, x, d }, k: k2, rank }) => {
-      const first = [m.noShowToday && sort !== "cinemas" ? "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && sort !== "cinemas" ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+      const first = [m.noShowToday && sort !== "cinemas" ? m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
       return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k2.hi };
     });
     const rateName = rates.find((r) => r.id === rate).label;
@@ -3371,8 +3434,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   function movieLines(m) {
     const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-    const head = m.noShowToday ? "今天無場次" : m.comingSoon ? m.release ? `${md(m.release)} 上映` : "" : "";
-    return [[head, m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
+    const head = m.noShowToday ? m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次" : m.comingSoon ? m.release ? `${md(m.release)} 上映` : "" : "";
+    return [[head, m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
   }
   var movieDayCache = {};
   var mergedDayCache = {};
@@ -4963,7 +5026,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0251",
+    version: "2026.12.03-0304",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

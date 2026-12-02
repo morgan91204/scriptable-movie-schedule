@@ -190,17 +190,22 @@ try {
         const tw = core.findListedMovie(list, m.title, m.runtime || 0) || (deco ? core.findListedMovie(list, base, m.runtime || 0) : undefined);
         if (tw) { identOut[key] = { t: tw.title, at: Date.now(), ...(deco ? { d: deco } : {}) }; byList++; continue; }
         const old = prevIdent[key];
-        if (old && old.v === 2 && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 2：有類別、簡介那一版之後查的
+        if (old && old.v === 3 && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 3：認不出來的也給一個整理過的片名那一版之後查的
         if (!TMDB_TOKEN) continue;
         try {
           asked++;
           const who = await identify(base, m.runtime || 0);
-          if (!who) { identOut[key] = { at: Date.now(), v: 2 }; none++; continue; }
+          if (!who) {
+            // 認不出是哪一部：至少把片名整理乾淨（拿掉活動、節目名稱；後面接的英文片名也拿掉，除非是 Part Two 這種續集字樣）
+            const sp = splits(base).find((x) => x.en && !/^(part|chapter|vol|episode|season)\b|^\d/i.test(x.en));
+            identOut[key] = { at: Date.now(), v: 3, t: sp ? sp.zh : base, ...(deco ? { d: deco } : {}) };
+            none++; continue;
+          }
           // 用編號找它在 App 裡叫什麼：上映中（場次通片單上的片名）→ 即將上映 → 歷年（官方票房的片名和上映日，取最近一次上映）
           const k = who.id ? known.byImdb(who.id) : { meta: null, upcoming: null, years: [] };
           const listed = k.meta ? list.find((x) => core.normTitle(x.title) === k.meta.key || core.communityKey(x.title) === k.meta.key) : null;
           const yr = k.years.map((yk) => boxNames[yk]).filter(Boolean).sort((a, b) => b.release.localeCompare(a.release))[0];
-          const rec = { at: Date.now(), v: 2, ...(deco ? { d: deco } : {}), ...(who.g && who.g.length ? { g: who.g } : {}), ...(who.o ? { o: who.o } : {}), ...(who.dr ? { dr: who.dr } : {}), ...(who.ca ? { ca: who.ca } : {}), ...(who.id ? { id: who.id } : {}), tm: who.tm, ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}) };
+          const rec = { at: Date.now(), v: 3, ...(deco ? { d: deco } : {}), ...(who.g && who.g.length ? { g: who.g } : {}), ...(who.o ? { o: who.o } : {}), ...(who.dr ? { dr: who.dr } : {}), ...(who.ca ? { ca: who.ca } : {}), ...(who.id ? { id: who.id } : {}), tm: who.tm, ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}) };
           if (listed) rec.t = listed.title;
           else if (k.upcoming && k.upcoming.title) { rec.t = k.upcoming.title; if (k.upcoming.release) rec.rel = k.upcoming.release; }
           else if (yr) { rec.t = yr.name; rec.rel = yr.release; }
