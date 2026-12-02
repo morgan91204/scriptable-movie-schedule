@@ -454,7 +454,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .nt-by.inline .av{width:18px;height:18px;font-size:10px}
 .nt-by.inline span:not(.av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9em}
 .nt-by em{font-style:normal;font-weight:400;color:var(--accent)}
-.en-title{flex:1;min-width:0;font-size:16px;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.en-title{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
 .en-list{padding:2px 16px}
 .en{display:flex;align-items:flex-start;gap:13px;padding:13px 0}
 .en+.en{border-top:1px solid var(--line)}
@@ -462,7 +462,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .en-poster .thumb{display:block;width:52px;height:78px;border-radius:7px;object-fit:cover}
 .en-poster .thumb.none{background:var(--chip)}
 .en-body{flex:1;min-width:0}
-.en-top{display:flex;align-items:center;gap:8px;min-height:26px}
+.en-top{display:flex;align-items:flex-start;gap:8px;min-height:26px}
+.en-top .en-title{padding-top:2px}
 .en-top .nt-score{flex:none}
 .en-top .nt-rep{flex:none}
 .en-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:12.5px;color:var(--fg2)}
