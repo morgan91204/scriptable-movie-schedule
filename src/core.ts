@@ -3519,6 +3519,24 @@ export async function officialCinemasFor(title: string, dates: string[]): Promis
       (out[date] ||= []).push({ id: c.id, name: c.name, city: c.city, district: c.district || "", address: c.address || "", versions: mv.versions.map((v) => ({ ...v, times: v.times.slice() })), full: true });
     }
   }));
+  // 只有開眼電影網有的戲院（微風、哈拉、美麗新、各地的獨立戲院…三十幾間）：用伺服器抓好的那一份（只有今天、明天），
+  // 不一間一間去讀開眼（太慢）。開眼的片名寫法跟場次通差在標點、全形半形的也算同一部
+  try {
+    const at = await Promise.race([loadAtData().catch(() => null), delay(3000).then(() => null)]);
+    if (at && at.days) {
+      const cs = (await loadCinemas().catch(() => [] as Cinema[])).filter((c) => c.source === "at");
+      const same = (t: string) => normTitle(t) === nk || communityKey(t) === ck || looseSameFilm(title, t) >= 1;
+      for (const c of cs) {
+        const days = at.days[c.id.replace(/^at-/, "")] || {};
+        for (const date of dates) {
+          const day = days[date];
+          const mv = day && day.movies ? day.movies.find((x) => same(x.title)) : undefined;
+          if (!mv || !mv.versions.length) continue;
+          (out[date] ||= []).push({ id: c.id, name: c.name, city: c.city, district: c.district || "", address: day.address || c.address || "", versions: mv.versions.map((v) => ({ ...v, times: v.times.slice() })), full: true });
+        }
+      }
+    }
+  } catch (_) {}
   return out;
 }
 /** 幫每一組（一部片）找出電影清單上對應的那部片，畫面才能從片名連到電影頁（簡介、所有影城的場次）。
