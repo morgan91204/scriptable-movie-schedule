@@ -146,6 +146,8 @@ try {
     let t = String(title || "").trim(); const d = []; let m;
     while ((m = t.match(/\s+[+＋]\s+([^+＋]{1,12})$/))) { d.unshift(m[1].trim()); t = t.slice(0, m.index).trim(); }
     if ((m = t.match(/\s*[（(]([^）)]{1,10}場)[）)]\s*$/))) { d.unshift(m[1].trim()); t = t.slice(0, m.index).trim(); }
+    // 戲院自己的節目名稱接在片名後面（誠品：「橫山家之味－早安！周日經典電影院」）
+    if ((m = t.match(/\s*[－—─–-]\s*([^－—─–-]{2,14}電影院)\s*$/))) { d.unshift(m[1].trim()); t = t.slice(0, m.index).trim(); }
     return { base: t, deco: d.join("、") };
   };
   const thisYear = new Date().getFullYear();

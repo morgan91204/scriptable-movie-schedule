@@ -337,7 +337,7 @@ export function Badges(props: { items: RatingBadge[]; cap?: boolean /* 每個徽
           {b.kind === "imdb" ? <span class="imdb">IMDb</span> : <span class="emo">{rateIcon(b.kind, b.tier)}</span>}
           <span class="v">{esc(b.value)}</span>
           {b.note ? <span class="n">{esc(b.note)}</span> : null}
-          {props.cap ? <span class="cap">{b.kind === "imdb" ? "IMDb 評分" : b.kind === "tomato" ? "爛番茄・影評" : "爛番茄・觀眾"}</span> : null}
+          {props.cap ? <span class="cap">{b.kind === "imdb" ? "IMDb 評分" : b.kind === "tomato" ? "爛番茄・影評" : "爆米花・觀眾"}</span> : null}
         </button>
       ))}
     </div>
