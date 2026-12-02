@@ -147,7 +147,8 @@ try {
     while ((m = t.match(/\s+[+＋]\s+([^+＋]{1,12})$/))) { d.unshift(m[1].trim()); t = t.slice(0, m.index).trim(); }
     if ((m = t.match(/\s*[（(]([^）)]{1,10}場)[）)]\s*$/))) { d.unshift(m[1].trim()); t = t.slice(0, m.index).trim(); }
     // 戲院自己的節目名稱接在片名後面（誠品：「橫山家之味－早安！周日經典電影院」）
-    if ((m = t.match(/\s*[－—─–-]\s*([^－—─–-]{2,14}電影院)\s*$/))) { d.unshift(m[1].trim()); t = t.slice(0, m.index).trim(); }
+    //   後面可能還接著英文片名（「蘇州河（4K修復版）－早安！周日經典電影院 Suzhou River」）：節目名稱拿掉，英文片名留著
+    if ((m = t.match(/\s*[－—─–-]\s*([^－—─–-]{2,14}電影院)(\s+[\x20-\x7e]+)?\s*$/))) { d.unshift(m[1].trim()); t = (t.slice(0, m.index).trim() + (m[2] || "")).trim(); }
     return { base: t, deco: d.join("、") };
   };
   const thisYear = new Date().getFullYear();
@@ -190,7 +191,7 @@ try {
         const tw = core.findListedMovie(list, m.title, m.runtime || 0) || (deco ? core.findListedMovie(list, base, m.runtime || 0) : undefined);
         if (tw) { identOut[key] = { t: tw.title, at: Date.now(), ...(deco ? { d: deco } : {}) }; byList++; continue; }
         const old = prevIdent[key];
-        if (old && old.v === 3 && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 3：認不出來的也給一個整理過的片名那一版之後查的
+        if (old && old.v === 4 && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 3：認不出來的也給一個整理過的片名那一版之後查的
         if (!TMDB_TOKEN) continue;
         try {
           asked++;
@@ -198,14 +199,14 @@ try {
           if (!who) {
             // 認不出是哪一部：至少把片名整理乾淨（拿掉活動、節目名稱；後面接的英文片名也拿掉，除非是 Part Two 這種續集字樣）
             const sp = splits(base).find((x) => x.en && !/^(part|chapter|vol|episode|season)\b|^\d/i.test(x.en));
-            identOut[key] = { at: Date.now(), v: 3, t: sp ? sp.zh : base, ...(deco ? { d: deco } : {}) };
+            identOut[key] = { at: Date.now(), v: 4, t: sp ? sp.zh : base, ...(deco ? { d: deco } : {}) };
             none++; continue;
           }
           // 用編號找它在 App 裡叫什麼：上映中（場次通片單上的片名）→ 即將上映 → 歷年（官方票房的片名和上映日，取最近一次上映）
           const k = who.id ? known.byImdb(who.id) : { meta: null, upcoming: null, years: [] };
           const listed = k.meta ? list.find((x) => core.normTitle(x.title) === k.meta.key || core.communityKey(x.title) === k.meta.key) : null;
           const yr = k.years.map((yk) => boxNames[yk]).filter(Boolean).sort((a, b) => b.release.localeCompare(a.release))[0];
-          const rec = { at: Date.now(), v: 3, ...(deco ? { d: deco } : {}), ...(who.g && who.g.length ? { g: who.g } : {}), ...(who.o ? { o: who.o } : {}), ...(who.dr ? { dr: who.dr } : {}), ...(who.ca ? { ca: who.ca } : {}), ...(who.id ? { id: who.id } : {}), tm: who.tm, ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}) };
+          const rec = { at: Date.now(), v: 4, ...(deco ? { d: deco } : {}), ...(who.g && who.g.length ? { g: who.g } : {}), ...(who.o ? { o: who.o } : {}), ...(who.dr ? { dr: who.dr } : {}), ...(who.ca ? { ca: who.ca } : {}), ...(who.id ? { id: who.id } : {}), tm: who.tm, ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}) };
           if (listed) rec.t = listed.title;
           else if (k.upcoming && k.upcoming.title) { rec.t = k.upcoming.title; if (k.upcoming.release) rec.rel = k.upcoming.release; }
           else if (yr) { rec.t = yr.name; rec.rel = yr.release; }
