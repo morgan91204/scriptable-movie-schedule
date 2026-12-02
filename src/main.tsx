@@ -887,11 +887,21 @@ class App {
     );
   }
   /** 分享個人頁：跳出系統的分享選單（不支援的瀏覽器改成複製連結） */
-  async shareProfile(name: string, mine: boolean, code = ""): Promise<void> {
+  async shareProfile(name: string, mine: boolean, code = "", card?: { u: { color: string; emoji?: string; bio?: string; th?: string; ig?: string; tw?: string }; counts: SocialCounts | null }): Promise<void> {
     // 有短代號就用短代號（網址乾淨）；沒有才退回用暱稱（中文會變成一長串 %E5…）
     const url = code ? `${SITE_URL}/?p=${code}` : `${SITE_URL}/?u=${encodeURIComponent(name)}`;
-    if (IS_WEB) await ShareSheet.present([mine ? `我在片刻記錄看過的電影，來追蹤我：${name}` : `${name} 在片刻的片單`, url]);
-    else { Pasteboard.copy(url); await this.ui.toast("已複製個人頁連結"); }
+    if (!IS_WEB) { Pasteboard.copy(url); await this.ui.toast("已複製個人頁連結"); return; }
+    const items = [mine ? `我在片刻記錄看過的電影，來追蹤我：${name}` : `${name} 在片刻的片單`, url];
+    const sheet = ShareSheet as any;
+    // 附上一張名片圖（頭像、暱稱、數字、自介、社群帳號）；這台裝置不能分享圖片時只分享文字和連結
+    if (card && sheet.presentCard) {
+      const c = card.counts, u = card.u as Record<string, string | undefined>;
+      await sheet.presentCard(items, {
+        name, color: profileColor(card.u.color), ink: profileInk(card.u.color), emoji: card.u.emoji || "", bio: card.u.bio || "",
+        stats: c ? [{ n: c.films, label: "部片" }, { n: c.notes, label: "短評" }, { n: c.followers, label: "粉絲" }, { n: c.following, label: "追蹤中" }] : [],
+        socials: SOCIALS.filter((x) => u[x.id]).map((x) => ({ name: x.name, handle: `@${u[x.id]}` })), link: url, cta: mine ? "來追蹤我" : "看看他的片單",
+      });
+    } else await ShareSheet.present(items);
   }
   /** 頭像：底色＋表情符號；沒選表情符號就用暱稱的第一個字 */
   avatar(u: { name: string; color: string; emoji?: string }, big = false): string {
@@ -1038,7 +1048,7 @@ class App {
           ) : null}
           <div class="pf-btns">
             <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? "編輯個人檔案" : "設定暱稱"}</button>
-            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code)}>分享我的個人頁</button> : null}
+            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}>分享我的個人頁</button> : null}
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => { this.switchTab("activity"); this.socialTab = "people"; }}>{PERSON_ADD}</button>
           </div>
         </Section>
@@ -1620,7 +1630,7 @@ class App {
                 const sy = this.sync(); if (sy) sy.login();
               }}>登入後追蹤</button>
             )}
-            <button class="pf-btn" onTap={() => this.shareProfile(u.name, !!p!.self, u.code)}>分享</button>
+            <button class="pf-btn" onTap={() => this.shareProfile(u.name, !!p!.self, u.code, { u, counts: p!.counts || null })}>分享</button>
             {p.self ? null : <button class="pf-btn icon" aria-label="檢舉這個帳號" onTap={() => this.go(() => this.reportUserView(u.name))}>⚑</button>}
           </div>
         </Section>

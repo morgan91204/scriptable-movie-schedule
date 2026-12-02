@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-0349
+// @movie-schedule-app 電影行程 v2026.12.03-0353
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5979,6 +5979,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "new", text: "分享個人頁會附上一張名片圖：頭像、暱稱、看了幾部片、自介和社群帳號" },
       { kind: "better", text: "設定頁重新整理：個人檔案縮成一列（編輯、分享在點進去的個人頁）；「廣告預告」改叫「片前預留時間」；收藏只留名稱和數量；分享片刻移到最下面的「支援與關於」" },
       { kind: "better", text: "影城頁改版：點進影城直接看到今天的場次，日期在上面一排切換，每部片直接列出開演時間；搜尋影城可以打品牌（威秀、in89）或地區（西門、信義、大直）；最上面有收藏影城（沒有收藏時是最近查看）和北中南東分區" },
       { kind: "better", text: "讀取畫面換成場記板；換日期、換篩選、換分頁時頁面留著，只有會變的那一塊顯示骨架，不再整片變黑" },
@@ -6376,7 +6377,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-0349");
+    if (true) return checkLatest("2026.12.03-0353");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6384,7 +6385,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-0349") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-0353") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -6991,13 +6992,29 @@ var App = class {
     } }))));
   }
   /** 分享個人頁：跳出系統的分享選單（不支援的瀏覽器改成複製連結） */
-  async shareProfile(name, mine, code = "") {
+  async shareProfile(name, mine, code = "", card) {
     const url = code ? `${SITE_URL}/?p=${code}` : `${SITE_URL}/?u=${encodeURIComponent(name)}`;
-    if (false) await ShareSheet.present([mine ? `我在片刻記錄看過的電影，來追蹤我：${name}` : `${name} 在片刻的片單`, url]);
-    else {
+    if (true) {
       Pasteboard.copy(url);
       await this.ui.toast("已複製個人頁連結");
+      return;
     }
+    const items = [mine ? `我在片刻記錄看過的電影，來追蹤我：${name}` : `${name} 在片刻的片單`, url];
+    const sheet = ShareSheet;
+    if (card && sheet.presentCard) {
+      const c = card.counts, u = card.u;
+      await sheet.presentCard(items, {
+        name,
+        color: profileColor(card.u.color),
+        ink: profileInk(card.u.color),
+        emoji: card.u.emoji || "",
+        bio: card.u.bio || "",
+        stats: c ? [{ n: c.films, label: "部片" }, { n: c.notes, label: "短評" }, { n: c.followers, label: "粉絲" }, { n: c.following, label: "追蹤中" }] : [],
+        socials: SOCIALS.filter((x) => u[x.id]).map((x) => ({ name: x.name, handle: `@${u[x.id]}` })),
+        link: url,
+        cta: mine ? "來追蹤我" : "看看他的片單"
+      });
+    } else await ShareSheet.present(items);
   }
   /** 頭像：底色＋表情符號；沒選表情符號就用暱稱的第一個字 */
   avatar(u, big = false) {
@@ -7082,7 +7099,7 @@ var App = class {
     return /* @__PURE__ */ h(Page, { title: "我的片單", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => this.go(() => this.profileListView("", kind), "讀取中…"), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : /* @__PURE__ */ h(Note, { kind: "warn", text: "還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" }), user && SOCIALS.some((x) => user[x.id]) ? /* @__PURE__ */ h("div", { class: "pf-pills" }, SOCIALS.filter((x) => user[x.id]).map((x) => /* @__PURE__ */ h("button", { class: "pf-pill", "aria-label": `${x.name}：@${user[x.id]}`, onTap: () => Safari.open(x.url(user[x.id])) }, socialIcon(x.id), /* @__PURE__ */ h("span", null, esc(user[x.id]))))) : null, /* @__PURE__ */ h("div", { class: "pf-btns" }, /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => {
       this.profileDraft = null;
       this.go(() => this.profileEditView(user || null));
-    } }, user ? "編輯個人檔案" : "設定暱稱"), user && user.pub && !user.hidden ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(user.name, true, user.code) }, "分享我的個人頁") : null, /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "搜尋片友", onTap: () => {
+    } }, user ? "編輯個人檔案" : "設定暱稱"), user && user.pub && !user.hidden ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts }) }, "分享我的個人頁") : null, /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "搜尋片友", onTap: () => {
       this.switchTab("activity");
       this.socialTab = "people";
     } }, PERSON_ADD))), false ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "📥", title: "從 Letterboxd 匯入", subtitle: "把 Letterboxd 上的評分、觀影日期和影評搬過來", onTap: () => {
@@ -7538,7 +7555,7 @@ var App = class {
       }
       const sy = this.sync();
       if (sy) sy.login();
-    } }, "登入後追蹤"), /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(u.name, !!p.self, u.code) }, "分享"), p.self ? null : /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "檢舉這個帳號", onTap: () => this.go(() => this.reportUserView(u.name)) }, "⚑"))), rated ? /* @__PURE__ */ h(Section, { title: `評分分布（${rated} 部）` }, /* @__PURE__ */ h("div", { class: "cm" }, /* @__PURE__ */ h("div", { class: "cm-hist wide", "aria-hidden": "true" }, /* @__PURE__ */ h("div", { class: "bars" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => /* @__PURE__ */ h("i", { class: dist[v - 1] ? "" : "zero", style: `height:${Math.max(8, Math.round((dist[v - 1] || 0) / max * 100))}%` }))), /* @__PURE__ */ h("div", { class: "axis" }, /* @__PURE__ */ h("span", null, "1 分"), /* @__PURE__ */ h("span", null, "10 分"))))) : null, /* @__PURE__ */ h(Section, { title: `片單（${p.counts ? p.counts.films : list.length}）`, hint: list.length >= 50 ? "只列最近 50 筆。" : "" }, list.length ? /* @__PURE__ */ h("div", { class: "en-list" }, list.map((e) => this.entryRow(e, () => this.openTitle(e.title), pThumb(e.k), !!p.self))) : /* @__PURE__ */ h(Note, { text: "還沒有公開的紀錄。" })));
+    } }, "登入後追蹤"), /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(u.name, !!p.self, u.code, { u, counts: p.counts || null }) }, "分享"), p.self ? null : /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "檢舉這個帳號", onTap: () => this.go(() => this.reportUserView(u.name)) }, "⚑"))), rated ? /* @__PURE__ */ h(Section, { title: `評分分布（${rated} 部）` }, /* @__PURE__ */ h("div", { class: "cm" }, /* @__PURE__ */ h("div", { class: "cm-hist wide", "aria-hidden": "true" }, /* @__PURE__ */ h("div", { class: "bars" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => /* @__PURE__ */ h("i", { class: dist[v - 1] ? "" : "zero", style: `height:${Math.max(8, Math.round((dist[v - 1] || 0) / max * 100))}%` }))), /* @__PURE__ */ h("div", { class: "axis" }, /* @__PURE__ */ h("span", null, "1 分"), /* @__PURE__ */ h("span", null, "10 分"))))) : null, /* @__PURE__ */ h(Section, { title: `片單（${p.counts ? p.counts.films : list.length}）`, hint: list.length >= 50 ? "只列最近 50 筆。" : "" }, list.length ? /* @__PURE__ */ h("div", { class: "en-list" }, list.map((e) => this.entryRow(e, () => this.openTitle(e.title), pThumb(e.k), !!p.self))) : /* @__PURE__ */ h(Note, { text: "還沒有公開的紀錄。" })));
   }
   reportUserView(name) {
     const WHY = [{ id: "name", label: "暱稱不雅或不當" }, { id: "fake", label: "冒用他人名義" }, { id: "abuse", label: "騷擾或其他不當行為" }];
@@ -7816,7 +7833,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0349");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-0353");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8236,7 +8253,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0349"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-0353"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8297,11 +8314,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-0349"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-0353"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-0349"}`,
+      `版本 ${"2026.12.03-0353"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9015,7 +9032,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0349"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-0353"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

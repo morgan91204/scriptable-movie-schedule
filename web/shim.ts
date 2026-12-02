@@ -148,6 +148,83 @@ g.ShareSheet = {
   },
 };
 
+// ── 個人頁名片圖：分享個人頁時附上一張圖（頭像、暱稱、四個數字、自介、社群帳號、片刻的網址）──
+// 在這台裝置上用 canvas 畫，不經過伺服器。畫不出來或系統不能分享圖片時，退回只分享文字
+type CardSpec = { name: string; color: string; ink: string; emoji: string; bio: string; stats: { n: number; label: string }[]; socials: { name: string; handle: string }[]; link: string; cta?: string };
+const FONT = '-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+function wrapText(c: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
+  const out: string[] = []; let cur = "";
+  for (const ch of Array.from(String(text || "").replace(/\s+/g, " ").trim())) {
+    if (c.measureText(cur + ch).width > max && cur) { out.push(cur); cur = ch; if (out.length === lines) break; } else cur += ch;
+  }
+  if (out.length < lines && cur) out.push(cur);
+  else if (out.length === lines && cur) { let t = out[lines - 1]; while (t && c.measureText(t + "…").width > max) t = t.slice(0, -1); out[lines - 1] = t + "…"; }
+  return out;
+}
+function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+async function profileCard(sp: CardSpec): Promise<Blob | null> {
+  const W = 1200, P = 64, IN = 56; // 圖寬、外框到卡片、卡片內距
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = 1400;
+  const m = cv.getContext("2d"); if (!m) return null;
+  const X = P + IN, CW = W - 2 * X;
+  // 先量高度：頭像區 → 自介 → 社群帳號 → 底下的片刻標記
+  m.font = `40px ${FONT}`; const bio = wrapText(m, sp.bio, CW, 3);
+  m.font = `600 32px ${FONT}`;
+  const pills: { x: number; y: number; w: number; t: string }[] = []; let px = 0, py = 0;
+  for (const so of sp.socials) { const t = `${so.name}  ${so.handle}`; const w = Math.min(CW, m.measureText(t).width + 56); if (px && px + w > CW) { px = 0; py += 84; } pills.push({ x: px, y: py, w, t }); px += w + 18; }
+  const top = P + IN, avatar = 232;
+  const bioY = top + avatar + 50, pillY = bioY + (bio.length ? bio.length * 56 + 24 : 0), footY = pillY + (pills.length ? py + 68 + 44 : 0);
+  const H = footY + 150 + P;
+  cv.height = H;
+  const c = cv.getContext("2d")!;
+  // 背景：深色，左上角帶一點頭像的顏色
+  c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
+  const glow = c.createRadialGradient(170, 120, 0, 170, 120, 900); glow.addColorStop(0, sp.color + "66"); glow.addColorStop(1, sp.color + "00");
+  c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  rr(c, P, P, W - 2 * P, H - 2 * P, 52); c.fillStyle = "rgba(28,28,30,.94)"; c.fill(); c.strokeStyle = "rgba(255,255,255,.08)"; c.lineWidth = 2; c.stroke();
+  // 頭像
+  const ax = X + avatar / 2, ay = top + avatar / 2;
+  c.beginPath(); c.arc(ax, ay, avatar / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink;
+  c.font = sp.emoji ? `124px ${FONT}` : `700 108px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", ax, ay + (sp.emoji ? 8 : 4));
+  // 暱稱和四個數字
+  const tx = X + avatar + 52, tw = W - X - tx;
+  c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7";
+  let size = 68; c.font = `700 ${size}px ${FONT}`; while (c.measureText(sp.name).width > tw && size > 40) { size -= 2; c.font = `700 ${size}px ${FONT}`; }
+  c.fillText(sp.name, tx, top + 74);
+  const col = tw / sp.stats.length;
+  sp.stats.forEach((st, i) => {
+    c.fillStyle = "#f2f2f7"; c.font = `700 56px ${FONT}`; c.fillText(st.n >= 10000 ? `${(st.n / 10000).toFixed(st.n >= 100000 ? 0 : 1)} 萬` : String(st.n), tx + i * col, top + 158, col - 18);
+    c.fillStyle = "#98989d"; c.font = `34px ${FONT}`; c.fillText(st.label, tx + i * col, top + 208);
+  });
+  // 自介
+  c.fillStyle = "#f2f2f7"; c.font = `40px ${FONT}`; bio.forEach((l, i) => c.fillText(l, X, bioY + 42 + i * 56));
+  // 社群帳號
+  c.font = `600 32px ${FONT}`; c.textBaseline = "middle";
+  for (const pl of pills) { rr(c, X + pl.x, pillY + pl.y, pl.w, 68, 34); c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = "#c7c7cc"; c.fillText(pl.t, X + pl.x + 28, pillY + pl.y + 35, pl.w - 56); }
+  // 底下：片刻的標記和個人頁的網址
+  c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(X, footY, CW, 2);
+  c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 40px ${FONT}`; c.fillText("🎬 片刻", X, footY + 66);
+  c.fillStyle = "#98989d"; c.font = `32px ${FONT}`; c.fillText("全台電影場次・我的片單", X, footY + 114);
+  c.textAlign = "right"; c.fillStyle = "#0a84ff"; c.font = `600 34px ${FONT}`; c.fillText(`${sp.cta || "來追蹤我"} ›`, W - X, footY + 66);
+  c.fillStyle = "#98989d"; c.font = `30px ${FONT}`; c.fillText(sp.link.replace(/^https?:\/\//, ""), W - X, footY + 114, CW * 0.6);
+  return new Promise((res) => cv.toBlob((b) => res(b), "image/png"));
+}
+(g as any).__profileCard = profileCard; // 測試時直接叫得到
+/** 分享個人頁：圖片＋文字＋連結；系統不能分享圖片就只分享文字 */
+g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
+  try {
+    const blob = await profileCard(spec);
+    const file = blob ? new File([blob], "pianke-profile.png", { type: "image/png" }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: items.join("\n") }); return; } catch (e) { if ((e as any)?.name === "AbortError") return; }
+    }
+  } catch (_) {}
+  await g.ShareSheet.present(items);
+};
+
 g.Location = {
   setAccuracyToHundredMeters() {},
   current: () =>
