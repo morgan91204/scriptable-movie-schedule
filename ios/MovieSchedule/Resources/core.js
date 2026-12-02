@@ -204,6 +204,7 @@
     matchBoxOffice: () => matchBoxOffice,
     money: () => money,
     movieAbout: () => movieAbout,
+    movieAboutOver: () => movieAboutOver,
     movieBoard: () => movieBoard,
     movieCinemaVersions: () => movieCinemaVersions,
     movieDay: () => movieDay,
@@ -238,6 +239,7 @@
     nowFilter: () => nowFilter,
     nowGroupLine: () => nowGroupLine,
     nowHM: () => nowHM,
+    overApplies: () => overApplies,
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
     popcornTier: () => popcornTier,
@@ -1939,7 +1941,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return posterDone[(slug || "") + "|" + title];
   }
   async function posterGiven(title, url, release) {
-    const ov = await posterOver(title);
+    const ov = await posterOver(title, release);
     if (ov) return ov === "-" ? "" : ov;
     const u = normImageUrl(url || "");
     return u ? posterFinalSet(title, release || releaseOf(title) || void 0, u) : "";
@@ -1986,7 +1988,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const fin = posterFinalGet(title, release);
     if (fin) return Promise.resolve(fin);
     return posterLightMem[k] ||= (async () => {
-      const ov = await posterOver(title);
+      const ov = await posterOver(title, release);
       if (ov) return ov === "-" ? "" : ov;
       const nk = normTitle(title);
       const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
@@ -2038,7 +2040,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
     const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
     return posterOnly[k] ||= (async () => {
-      const ov = await posterOver(title);
+      const ov = await posterOver(title, release);
       if (ov) return ov === "-" ? "" : ov;
       const nk = normTitle(title);
       if (yy) {
@@ -2690,7 +2692,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const mtG = opt.meta ? opt.meta.movies : null;
     const gOf = (name, release) => {
       const ov = opt.genreOver ? opt.genreOver[communityKey(name)] : null;
-      if (ov && ov.length) return genreNames(ov);
+      if (ov && ov.length && overApplies(name, release)) return genreNames(ov);
       const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
       if (r && r.g) return genreNames(r.g);
       const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
@@ -3134,7 +3136,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var genreNames = (g) => Array.isArray(g) ? g.map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : [];
   async function movieGenres(title, release) {
     const ov = (await loadGenreOver().catch(() => ({})))[communityKey(title)];
-    if (ov && ov.length) return genreNames(ov);
+    if (ov && ov.length && overApplies(title, release)) return genreNames(ov);
     const yr = yearRatingsLatest || await loadYearRatings().catch(() => null);
     if (yr && release && /\d{4}/.test(release)) {
       const rec = yr.ratings[yearRatingKey(title, release)];
@@ -3479,6 +3481,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return got.filter((d) => !!d);
   }
   var FESTIVAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/festival.json";
+  async function movieAboutOver(title, release) {
+    const me = await metaOf(title, release);
+    const ab = me && me.imo && me.ab ? me.ab : null;
+    return ab && overApplies(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || "") } : null;
+  }
   function movieAbout(d) {
     return { text: d && d.intro || "", credits: [d && d.director ? `導演：${d.director}` : "", d && d.cast ? `演員：${d.cast}` : ""].filter(Boolean).join("\n") };
   }
@@ -3976,7 +3983,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       };
       const hit = read()[yk];
       const has = (x) => !!(x.imdb || x.tomato || x.popcorn);
-      const io = await identOver(title);
+      const io = await identOver(title, release);
       if (io) {
         if (hit && hit.v === RATINGS_V && hit.ident === io.id && Date.now() - hit.at < 864e5) return hit;
         const r2 = await findRatings("", void 0, void 0, { id: io.id, name: io.name, year: io.year });
@@ -4289,15 +4296,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return loadOverAll().then((a) => a.over);
   }
   var TMDB_PATH = /^\/[\w.-]+$/;
-  async function posterOver(title) {
+  function overApplies(title, release) {
+    const o = identOverNow[communityKey(title)];
+    const y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+    return !(o && o.ry && y && Math.abs(y - o.ry) > 1);
+  }
+  async function posterOver(title, release) {
     const k = communityKey(title);
     const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+    if (!overApplies(title, release)) return "";
     const p = (all ? all.posters : posterOverNow)[k];
     return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
   }
-  async function identOver(title) {
+  async function identOver(title, release) {
     const k = communityKey(title);
     const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+    if (!overApplies(title, release)) return null;
     const o = (all ? all.idents : identOverNow)[k];
     return o && /^tt\d+$/.test(o.id) ? o : null;
   }
@@ -4793,7 +4807,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.02-1338",
+    version: "2026.12.02-1623",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -1020,6 +1020,8 @@ export interface MetaEntry {
   rt?: number; // 片長（分鐘）
   rf?: string; // 片長來源
   g?: number[]; // TMDB 類別代號
+  imo?: number; // 1 = 這部片是管理員認定的
+  ab?: { t?: string; d?: string; c?: string }; // 管理員認定的片：TMDB 的簡介、導演、演員
   rta?: number;
   rd?: string; // 上映日期 YYYY-MM-DD（場次通電影頁）
   rda?: number;
@@ -1332,7 +1334,7 @@ export function posterReady(title: string, slug?: string): string | undefined {
 /** 這一筆資料自己帶著伺服器給的海報（即將上映、影展片、收藏時記下的）：清單和電影頁都用它，
  *  先記成「這部片用這一張」，之後 moviePoster／posterLight 來問也會拿到同一張。管理員核可的海報還是最優先 */
 export async function posterGiven(title: string, url: string, release?: string): Promise<string> {
-  const ov = await posterOver(title);
+  const ov = await posterOver(title, release);
   if (ov) return ov === "-" ? "" : ov;
   const u = normImageUrl(url || "");
   return u ? posterFinalSet(title, release || releaseOf(title) || undefined, u) : "";
@@ -1385,7 +1387,7 @@ export function posterLight(title: string, release?: string): Promise<string> {
   const fin = posterFinalGet(title, release); // 電影頁（或別的清單）已經決定用哪一張：用同一張
   if (fin) return Promise.resolve(fin);
   return (posterLightMem[k] ||= (async () => {
-    const ov = await posterOver(title); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
+    const ov = await posterOver(title, release); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
     if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
     // 伺服器確認過的最優先：比手機自己上網猜的準，也不用再發請求
@@ -1450,7 +1452,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
   const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
   const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
   return (posterOnly[k] ||= (async () => {
-    const ov = await posterOver(title); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
+    const ov = await posterOver(title, release); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
     if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
     // 伺服器海報對照表有這部片（片名|年）確認過的海報：最準，不用再上網猜，也不會對到同名的別部片
@@ -2214,7 +2216,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const mtG = opt.meta ? opt.meta.movies : null; // 上映中那份資料（只用片名對）：現正上映／票房沒讀年度總表時靠它
   const gOf = (name: string, release?: string): string[] => {
     const ov = opt.genreOver ? opt.genreOver[communityKey(name)] : null; // 管理員核可的優先
-    if (ov && ov.length) return genreNames(ov);
+    if (ov && ov.length && overApplies(name, release)) return genreNames(ov);
     const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
     if (r && r.g) return genreNames(r.g);
     const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
@@ -2656,7 +2658,7 @@ export async function movieGenres(title: string, release?: string): Promise<stri
   // 順序跟清單的類別篩選（movieBoard 的 gOf）一樣：管理員核可的 → 年度總表（片名＋上映年）→ 上映中那份資料。
   // 兩邊順序不同的話，同一部片在清單和電影頁可能顯示不同的類別
   const ov = (await loadGenreOver().catch(() => ({} as Record<string, number[]>)))[communityKey(title)];
-  if (ov && ov.length) return genreNames(ov);
+  if (ov && ov.length && overApplies(title, release)) return genreNames(ov);
   const yr = yearRatingsLatest || (await loadYearRatings().catch(() => null));
   if (yr && release && /\d{4}/.test(release)) {
     const rec = yr.ratings[yearRatingKey(title, release)];
@@ -3033,6 +3035,12 @@ export async function movieDays(slug: string, dates: string[]): Promise<TwMovieD
 // 這一類只讀伺服器整理好的檔，手機不會自己去讀影展官網。
 export const FESTIVAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/festival.json";
 export interface FestivalFilm { id: string; title: string; mins: number; rating: string; url: string; poster?: string; trailer?: string; intro?: string; credits?: string }
+/** 管理員認定過的上映中片：簡介、導演、演員照認定的那一部（伺服器向 TMDB 查的），蓋過場次通的文案。沒有認定就回傳 null（照舊用場次通的） */
+export async function movieAboutOver(title: string, release?: string): Promise<{ intro: string; director: string; cast: string } | null> {
+  const me = await metaOf(title, release);
+  const ab = me && me.imo && me.ab ? me.ab : null;
+  return ab && overApplies(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || "") } : null;
+}
 /** 電影頁的「劇情簡介」：簡介本文，加上導演、演員（各一行）；都沒有就是空的 */
 export function movieAbout(d: { intro?: string; director?: string; cast?: string } | null | undefined): { text: string; credits: string } {
   return { text: (d && d.intro) || "", credits: [d && d.director ? `導演：${d.director}` : "", d && d.cast ? `演員：${d.cast}` : ""].filter(Boolean).join("\n") };
@@ -3695,7 +3703,7 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
     const hit = read()[yk] as (Ratings & { at: number; v?: number; ident?: string }) | undefined;
     const has = (x: Ratings) => !!(x.imdb || x.tomato || x.popcorn);
     // 管理員確認過是 IMDb 的哪一部：直接照編號抓，蓋過伺服器和手機自己猜的（記 1 天；對應換了就重抓）
-    const io = await identOver(title);
+    const io = await identOver(title, release);
     if (io) {
       if (hit && hit.v === RATINGS_V && hit.ident === io.id && Date.now() - hit.at < 86400e3) return hit;
       const r = await findRatings("", undefined, undefined, { id: io.id, name: io.name, year: io.year });
@@ -4017,7 +4025,7 @@ export async function findGenreCandidatesFor(title: string, en = "", year = ""):
   return { list: [], q: tries[0] || base };
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
-export interface IdentOver { id: string; name: string; year: number } // 管理員確認的 IMDb 對應
+export interface IdentOver { id: string; name: string; year: number; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
 type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver> };
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};
@@ -4043,16 +4051,25 @@ export function loadGenreOver(): Promise<Record<string, number[]>> {
 }
 const TMDB_PATH = /^\/[\w.-]+$/;
 /** 管理員核可的海報（確認過是 TMDB 的哪一部）：有的話各處的海報都用它。第一次要上網讀，最多等 1.2 秒，免得拖慢所有海報 */
-export async function posterOver(title: string): Promise<string> {
+/** 管理員的認定是針對「某一年在台灣上映的那一部」：同名、上映年差超過一年的是另一部片（《驀然回首》2024 動畫／2026 真人版），不適用。
+ *  認定時有記上映年（ry）、這次也知道上映年才比；任一邊不知道就照舊適用 */
+export function overApplies(title: string, release?: string): boolean {
+  const o = identOverNow[communityKey(title)];
+  const y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  return !(o && o.ry && y && Math.abs(y - o.ry) > 1);
+}
+export async function posterOver(title: string, release?: string): Promise<string> {
   const k = communityKey(title);
   const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+  if (!overApplies(title, release)) return "";
   const p = (all ? all.posters : posterOverNow)[k];
   return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : ""; // "-" = 管理員說自動找到的那張不是這部片，不要顯示海報
 }
 /** 管理員確認過「這部片是 IMDb 的哪一部」：有的話三大評分照這個編號抓，不用片名猜。第一次要上網讀，最多等 1.2 秒 */
-async function identOver(title: string): Promise<IdentOver | null> {
+async function identOver(title: string, release?: string): Promise<IdentOver | null> {
   const k = communityKey(title);
   const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
+  if (!overApplies(title, release)) return null;
   const o = (all ? all.idents : identOverNow)[k];
   return o && /^tt\d+$/.test(o.id) ? o : null;
 }

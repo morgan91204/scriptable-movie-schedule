@@ -174,7 +174,7 @@ const RESET_BEFORE = 1795418236644;
 const GENRE_CODES = new Set([28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 10770, 53, 10752, 37]);
 const cleanSrc = (t) => String(t || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 100); // 回報時附的「照 TMDB 哪一部」說明
 // 管理員確認「這部片就是 IMDb 的這一部」：之後三大評分照這個編號抓。只收 tt 編號、英文片名、年份
-const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0 } : undefined);
+const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0, ...(Number.isInteger(o.ry) && o.ry > 1880 && o.ry < 2100 ? { ry: o.ry } : {}) } : undefined); // ry = 認定的是哪一年在台灣上映的那一部
 const okPoster = (p) => (typeof p === "string" && /^\/[\w.-]{1,60}$/.test(p) ? p : undefined); // 只收 TMDB 的海報路徑（/xxxx.jpg），不收任意網址
 const cleanGenres = (a) => Array.from(new Set((Array.isArray(a) ? a : []).map(Number).filter((n) => GENRE_CODES.has(n)))).slice(0, 5).sort((x, y) => x - y);
 

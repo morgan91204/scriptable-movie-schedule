@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -1699,7 +1699,7 @@ class App {
                         <span class="gr-btns">
                           <button class="gr-apply" onTap={act({ op: "genre-apply", m: r.m, g: rep.g }, "已套用", r.title || r.m, rep.g)}>套用</button>
                           {rep.tid ? <button class="gr-no" onTap={async () => {
-                            const im = await this.identOf(rep.tid!);
+                            const im = await this.identOf(rep.tid!, r.title || "");
                             await act({ op: "genre-apply", m: r.m, g: rep.g, ...(rep.tp ? { p: rep.tp } : {}), ...(im ? { im } : {}) }, im ? "類別、海報、評分、簡介都照這一部了" : "類別和海報套用了（這一部在 IMDb 沒有資料，評分和簡介沒換）", r.title || r.m, rep.g, rep.tp || undefined, im || undefined)();
                           }}>整部套用</button> : null}
                         </span>
@@ -2820,7 +2820,7 @@ class App {
     const loading = x === undefined || r === undefined || p === undefined;
     const late = [x === undefined ? px : null, r === undefined ? pr : null, p === undefined ? pp : null, c === undefined ? pc : null, g === undefined ? pgj : null].filter(Boolean) as Promise<unknown>[];
     if (late.length) this.late = late;
-    const po = await posterOver(title).catch(() => ""); // 管理員確認過的海報：蓋過自動找到的
+    const po = await posterOver(title, release).catch(() => ""); // 管理員確認過的海報：蓋過自動找到的
     const noPoster = po === "-"; // 管理員說自動找到的那張不是這部片：不顯示海報
     return { x: x ? (po ? { ...x, poster: noPoster ? "" : po } : x) : null, r: r ?? null, p: noPoster ? "" : po || p || "", px, loading, c: c === undefined ? communityCached(title) || undefined : c, genres: g || [] };
   }
@@ -4181,8 +4181,13 @@ class App {
     return got;
   }
   /** 管理員：TMDB 的這一部對應 IMDb 的哪一部（評分照 IMDb 編號抓）。TMDB 沒有對應的編號、或查不到就是 null */
-  async identOf(tid: number): Promise<IdentOver | null> {
-    try { return (await social<{ ident: IdentOver | null }>("genre-ident", { tid })).ident || null; } catch (_) { return null; }
+  async identOf(tid: number, title = "", release = ""): Promise<IdentOver | null> {
+    try {
+      const im = (await social<{ ident: IdentOver | null }>("genre-ident", { tid })).ident || null;
+      // 記下認定的是哪一年在台灣上映的那一部：同名、不同年的片不會被這筆認定影響
+      const ry = Number((String(release || (title ? releaseOf(title) : "") || "").match(/\d{4}/) || [""])[0]) || 0;
+      return im ? { ...im, ...(ry ? { ry } : {}) } : null;
+    } catch (_) { return null; }
   }
   /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
   genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null, hasPoster = true, hasRatings = true): string {
@@ -4198,7 +4203,7 @@ class App {
           if (await this.amAdmin()) {
             // 管理員按「是」＝認定就是這一部：類別、海報、評分（和簡介）整組照它
             const p = guess.p || undefined;
-            const im = await this.identOf(guess.id);
+            const im = await this.identOf(guess.id, title, release);
             await this.sync().admin({ op: "genre-apply", m: key, g, ...(p ? { p } : {}), ...(im ? { im } : {}) });
             noteGenreOver(title, g, p, im || undefined);
             await this.ui.toast(`已套用：${genreNames(g).join("・")}${p || im ? `（${[p ? "海報" : "", im ? "評分" : ""].filter(Boolean).join("、")}也補上了）` : ""}`);
@@ -4257,7 +4262,7 @@ class App {
       try {
         if (admin) {
           const p = withPoster && picked ? picked.p : undefined;
-          const im = withRate && picked ? await this.identOf(picked.id) : null;
+          const im = withRate && picked ? await this.identOf(picked.id, title, release) : null;
           await this.sync().admin({ op: "genre-apply", m: communityKey(title), g: sel, ...(p ? { p } : {}), ...(im ? { im } : {}) });
           noteGenreOver(title, sel, p, im || undefined);
           const also = [p ? "海報" : "", im ? "評分" : ""].filter(Boolean).join("、");
@@ -4359,7 +4364,9 @@ class App {
     const x = await this.extras(m.title, m.slug, m.en, d.release || m.release || releaseOf(m.title));
     if (!runtime) runtime = await this.fillRuntime(m, 1500); // 來源沒給片長：查 TMDB／開眼補上
     const shownCities = cities.filter((ct) => rows.some((r) => r.cinema.city === ct));
-    const about = movieAbout(d);
+    // 管理員認定過的片：簡介、導演、演員照認定的那一部（跟類別、海報、評分同一個來源）；沒有認定的用場次通的文案
+    const abOver = await movieAboutOver(m.title, d.release || m.release || releaseOf(m.title)).catch(() => null);
+    const about = movieAbout(abOver ? { intro: abOver.intro || d.intro, director: abOver.director || d.director, cast: abOver.cast || d.cast } : d);
     const og = x.c && typeof x.c === "object" ? x.c.og : undefined;
     const genreList = og && og.length ? genreNames(og) : x.genres;
     const gGuess = await this.genreGuess(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title));

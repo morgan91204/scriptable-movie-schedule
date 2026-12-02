@@ -7,6 +7,7 @@ import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { loadKnown, atCodeOf, atCodeCandidates } from "./film-id.mjs";
+import { cleanIntro, creditsOf } from "./intro-text.mjs";
 import { DOMParser } from "linkedom";
 
 const [prevPath, outPath = "meta.json"] = process.argv.slice(2);
@@ -156,11 +157,15 @@ async function refresh(m) {
       if (g.length) { e.g = g; delete e.gq; }
       const img = (hit && hit.poster_path) || "";
       if (/^\/[\w.-]+$/.test(img)) e.imp = "https://image.tmdb.org/t/p/w500" + img;
+      // 簡介、導演、演員也照認定的那一部（平常上映中的片用場次通的文案；管理員認定過的要整組出自同一部）
+      const ab = { t: cleanIntro(hit ? hit.overview : "") };
+      if (hit && hit.id) { try { const cr = creditsOf(await tmdbGet(`/movie/${hit.id}/credits?language=zh-TW`)); if (cr.director) ab.d = cr.director; if (cr.cast) ab.c = cr.cast; } catch (_) {} }
+      if (ab.t || ab.d || ab.c) e.ab = ab; else delete e.ab;
       delete e.ra; // 評分馬上照新的編號重查
       stat.byAdmin = (stat.byAdmin || 0) + 1;
     } catch (_) { stat.fail++; }
   }
-  if (!io && e.imo) { delete e.imo; delete e.ima; } // 認定被拿掉了：回到自動確認
+  if (!io && e.imo) { delete e.imo; delete e.ima; delete e.ab; } // 認定被拿掉了：回到自動確認
   // 還沒認定、但別的階段已經知道是哪一部（即將上映時用開眼代號驗證過、或歷年電影那邊認定過）：直接沿用，不用片名搜尋
   if (TMDB_TOKEN && !(e.im && e.im.id) && !e.imk) {
     const kn = known.identOf(m.title, relY, ["upcoming", "years"]);
