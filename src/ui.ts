@@ -255,10 +255,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gw-i img{width:100%;height:100%;object-fit:cover;display:block}
 .gw-i.on{outline-color:var(--accent)}
 .gw-i.on::after{content:"✓";position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:16px;line-height:28px;text-align:center}
-.gw-bar{display:flex;align-items:center;gap:10px;padding:12px 14px 0}
-.gw-n{flex:1;min-width:0;font-size:13px;color:var(--accent)}
-.gw-bar label{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2)}
-.gw-bar .field{width:auto;max-width:180px;padding-top:8px;padding-bottom:8px;font-size:14.5px}
+.gw-lang{display:flex;align-items:center;gap:10px;padding:var(--inset) 0 0 var(--inset)}
+.gw-lab{flex:none;font-size:13px;font-weight:600;color:var(--fg2)}
+.gw-langs{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-right:var(--inset)}
+.gw-langs::-webkit-scrollbar{display:none}
+.gw-l{flex:none;padding:7px 12px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:14px;white-space:nowrap}
+.gw-l i{font-style:normal;margin-left:5px;font-size:12px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.gw-l.on{background:var(--accent);color:#fff;font-weight:600}.gw-l.on i{color:rgba(255,255,255,.85)}
+.gw-tip{padding:8px var(--inset) 0;font-size:12.5px;color:var(--fg2)}
+.gw-n{padding:8px var(--inset) 0;font-size:13px;font-weight:600;color:var(--accent)}
 .sg{display:flex;flex-direction:column;border-radius:12px;background:var(--chip);overflow:hidden}
 .sg:empty{display:none}
 .sg-i{display:flex;align-items:baseline;gap:8px;padding:11px 14px;text-align:left;border-top:1px solid var(--line)}
@@ -829,6 +834,7 @@ const SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 window.__pending=null;
 // 記錄特典的海報牆：換語言（g）或按「查看更多」（open）時，只改每一格要不要顯示，不重畫整頁。換到別的語言時，已經選的還是算數（上面會寫已選幾張），只是暫時看不到
 window.__gw=function(g,open){var w=document.getElementById('gw');if(!w)return;if(g)w.setAttribute('data-g',g);if(open)w.setAttribute('data-open','1');
+  if(g){var ls=document.querySelectorAll('#gw-langs .gw-l');for(var q=0;q<ls.length;q++){var on=ls[q].getAttribute('data-g')===g;ls[q].classList.toggle('on',on);ls[q].setAttribute('aria-checked',on?'true':'false');}}
   var cur=w.getAttribute('data-g')||'all',lim=w.getAttribute('data-open')?9999:(Number(w.getAttribute('data-fold'))||4),n=0,tot=0;
   w.querySelectorAll('.gw-i').forEach(function(x){var ok=cur==='all'||x.getAttribute('data-g')===cur;if(ok)tot++;
     x.style.display=ok&&(n<lim||x.classList.contains('on'))?'':'none';if(ok&&n<lim)n++;});
@@ -879,7 +885,7 @@ function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=
 // 用滑鼠的裝置（電腦）：可左右滑的那幾排（日期、年份、排序）沒辦法用手指滑——
 // 滑鼠移上去時在左右兩邊浮出「‹ ›」可以點，也可以直接按住拖著滑。只在有滑鼠的裝置啟用，手機、平板的畫面完全不變
 (function(){var fine=false;try{fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(_){}if(!fine)return;
-  var SEL='.chips.scroll,.tsel-row',cur=null,L=null,R=null;
+  var SEL='.chips.scroll,.tsel-row,.gw-langs',cur=null,L=null,R=null;
   var mk=function(dir){var b=document.createElement('button');b.type='button';b.className='sx-arrow';b.textContent=dir<0?'‹':'›';b.setAttribute('aria-label',dir<0?'往前':'往後');b.tabIndex=-1;
     b.addEventListener('click',function(e){e.stopPropagation();if(cur)cur.scrollBy({left:dir*Math.max(160,cur.clientWidth*0.7),behavior:'smooth'})});
     b.addEventListener('mouseleave',function(e){if(!cur||!e.relatedTarget||!(cur.contains(e.relatedTarget)||e.relatedTarget===L||e.relatedTarget===R))hide()});

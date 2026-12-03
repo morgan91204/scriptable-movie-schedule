@@ -97,7 +97,7 @@ const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "other",
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
 /** 這部片（IMDb 編號）在 TMDB 上的全部海報：中文、無字、英文排前面，最多 150 張。查過的記 7 天；每天全站最多查 GIFT_WALL_DAY 部新的 */
 async function giftWall(env, sql, token, imdb) {
-  const k = "img2:" + imdb; // img2 = 多記了海報的地區（中文要分得出臺灣版）
+  const k = "img3:" + imdb; // img2 = 多記了海報的地區（中文要分得出臺灣版）；img3 = 不再只留前 240 張
   const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
   if (hit && Date.now() - hit.at < 7 * 864e5) return JSON.parse(hit.v);
   const day = new Date().toISOString().slice(0, 10);
@@ -119,7 +119,7 @@ async function giftWall(env, sql, token, imdb) {
     list = ((await get("/movie/" + mv.id + "/images")).posters || [])
       .filter((p) => p && /^\/[\w.-]+$/.test(p.file_path || ""))
       .map((p, i) => ({ p: p.file_path, l: String(p.iso_639_1 || "").replace(/[^a-z]/gi, "").slice(0, 2).toLowerCase(), r: String(p.iso_3166_1 || "").replace(/[^a-z]/gi, "").slice(0, 2).toUpperCase(), i }))
-      .sort((a, b) => rank(a.l, a.r) - rank(b.l, b.r) || a.i - b.i).slice(0, 240).map((x) => ({ p: x.p, l: x.l, r: x.r }));
+      .sort((a, b) => rank(a.l, a.r) - rank(b.l, b.r) || a.i - b.i).slice(0, 3000).map((x) => ({ p: x.p, l: x.l, r: x.r })); // TMDB 有幾張就給幾張（3000 只是保險，實際最多幾百張）
   }
   sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(list), Date.now());
   return list;
@@ -708,7 +708,7 @@ export async function social(hub, path, b) {
     // 圖只收「這部片的 TMDB 海報清單裡有的那一張」（清單挑圖時查過、存著），不收其他來源；修改時沒換圖就不用再驗
     const fresh = imgs.filter((x) => !(old && old.img === x));
     if (fresh.length) {
-      const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img2:" + b.imdb) : null;
+      const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img3:" + b.imdb) : null;
       let wall = [];
       try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
       if (fresh.some((x) => wall.indexOf(x) < 0)) return json({ error: "bad request" }, 400);

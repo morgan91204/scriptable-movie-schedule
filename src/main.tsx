@@ -1925,7 +1925,7 @@ class App {
     const v0 = g ? { kind: g.kind, size: g.size || "a3", hall: g.hall || "", name: g.name, cinema: g.cinema, d: g.d, img: g.img }
       : { kind: "poster", size: "a3", hall: "", name: "", cinema: from ? from.cinema : "", d: /^\d{4}-/.test(seen) ? seen : from ? todayTPE() : "", img: "" };
     // 海報照語言分組：先看中文（臺灣）——最可能是在台灣拿到的那一張；沒有就看中文，再沒有就全部。修改時先停在原本那張圖的那一組
-    const FOLD = 4; // 先顯示兩排，其餘按「查看更多」
+    const FOLD = 9999; // 這個語言的海報全部列出來，不收合（圖是滑到才載入，不會一次全抓）
     const orphan = !!v0.img && !d.wall.some((x) => x.p === v0.img); // 原本那張已經不在清單裡（TMDB 換過圖）：照樣留著給他看
     const wall: (WallPoster & { g: string })[] = (orphan ? [{ p: v0.img, l: "", r: "" } as WallPoster, ...d.wall] : d.wall).map((x) => ({ ...x, g: wallLang(x) }));
     const langs = WALL_LANGS.map((x) => ({ ...x, n: wall.filter((w) => w.g === x.id).length })).filter((x) => x.n);
@@ -1950,7 +1950,7 @@ class App {
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
-      <Page title={g ? "修改特典" : "記錄特典"} subtitle={`《${title}》`} onBack={() => this.back()}>
+      <Page title={g ? "修改特典" : "記錄特典"} subtitle={`《${title}》`} onBack={() => this.back()} right={<button class="bar-save" onTap={save}>儲存</button>}>
         <Section title="這張特典">
           <div class="nt-form gw-form">
             <label class="gw-f"><span>特典類型</span>
@@ -1977,15 +1977,17 @@ class App {
         <Section title={g ? "選擇配圖（選填）" : "選擇配圖（選填，可多選）"} hint={wall.length ? (g ? "" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + "再點一次取消；都不選就是不配圖，會用類型圖示代替。圖片來自 TMDB。" : ""}>
           {d.err ? <Note kind="warn" text={d.err} /> : !wall.length ? <Note text={!d.imdb ? "認不出這部片是資料庫裡的哪一部，所以沒辦法列出海報；可以只記文字。" : "這部片在 TMDB 上還沒有海報圖；可以只記文字。"} /> : (
             <>
-              <div class="gw-bar">
-                <span class="gw-n" id="gw-n" aria-live="polite">{v0.img ? "已選 1 張" : "還沒選（不配圖）"}</span>
-                <label><span>海報語言</span>
-                  <select class="field" aria-label="海報語言" onchange="__gw(this.value)">
-                    {langs.map((x) => <option value={x.id} selected={x.id === lang0}>{esc(`${x.label}（${x.n}）`)}</option>)}
-                    <option value="all" selected={lang0 === "all"}>全部（{wall.length}）</option>
-                  </select>
-                </label>
+              {/* 海報語言：一排可以按的選項（不是下拉選單，一眼看得出能換）；下面一行是已經選了幾張 */}
+              <div class="gw-lang">
+                <span class="gw-lab">海報語言</span>
+                <div class="gw-langs" id="gw-langs" role="radiogroup" aria-label="海報語言">
+                  {[...langs.map((x) => ({ id: x.id, t: x.label, n: x.n })), { id: "all", t: "全部", n: wall.length }].map((x) => (
+                    <button type="button" role="radio" class={"gw-l" + (x.id === lang0 ? " on" : "")} aria-checked={x.id === lang0 ? "true" : "false"} data-g={x.id} onclick="__gw(this.getAttribute('data-g'))">{esc(x.t)}<i>{x.n}</i></button>
+                  ))}
+                </div>
               </div>
+              <div class="gw-tip">找不到拿到的那一張？換個語言找找看，或選「全部」。</div>
+              <div class="gw-n" id="gw-n" aria-live="polite">{v0.img ? "已選 1 張" : "還沒選（不配圖）"}</div>
               <div class="gw" id="gw" data-g={lang0} data-fold={String(FOLD)}>
                 {tiles.map((x) => <button class={"gw-i" + (x.on ? " on" : "")} data-p={x.p} data-g={x.g} style={x.show ? undefined : "display:none"} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w342")} alt="" loading="lazy" /></button>)}
               </div>
