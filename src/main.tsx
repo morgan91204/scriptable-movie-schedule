@@ -3468,6 +3468,7 @@ class App {
     );
   }
   friendsMem: Record<string, { at: number; list: DiaryEntry[] }> = {};
+  friendsOpenFor = ""; // 哪一部片的「你追蹤的人」是展開的
   /** 我追蹤的人在這部片的紀錄（評分、看過、拿到幾張特典）；一分鐘內讀過就用記著的。沒登入、讀不到都當成沒有 */
   async friendsOf(title: string): Promise<DiaryEntry[]> {
     if (!signedIn()) return [];
@@ -3498,11 +3499,22 @@ class App {
     if (!hit) { this.friendsOf(title).catch(() => []); return ""; } // 還沒讀過：先在背景讀，下次畫就有
     const list = hit.list;
     if (!list.length) return "";
+    // 跟「你的評分」「特典」一樣預設收成一列（誰、幾分、有沒有特典的摘要），點了才展開一人一列；這部片有沒有人評分都一樣
+    const k = communityKey(title), open = this.friendsOpenFor === k;
+    const brief = list.slice(0, 3).map((e) => `${e.by!.name} ${e.s ? `${e.s} 分` : e.g && !e.seen ? `特典 ${e.g} 件` : "看過"}`).join("、") + (list.length > 3 ? ` 等 ${list.length} 人` : "");
     return (
       <div class="cm-fr">
-        {/* 只有一個人：不放標題列，一列帶過（電影頁不要被撐太長） */}
-        {list.length === 1 ? null : <div class="cm-fr-head"><b>你追蹤的人</b>{list.length > 2 ? <button onTap={() => this.go(() => this.friendsView(title), "讀取中…")}>查看全部（{list.length}） ›</button> : null}</div>}
-        {list.length === 1 ? <div class="fr-one"><em>你追蹤的人</em>{this.friendRow(title, list[0])}</div> : list.slice(0, 2).map((e) => this.friendRow(title, e))}
+        <button class="cm-tagbar" aria-expanded={open ? "true" : "false"} onTap={() => { this.friendsOpenFor = open ? "" : k; }}>
+          <span>你追蹤的人</span>
+          <em>{open ? `${list.length} 人` : esc(brief)}</em>
+          <i>{open ? "收合 ▾" : "展開 ▸"}</i>
+        </button>
+        {open ? (
+          <div class="cm-fr-rows">
+            {list.slice(0, 6).map((e) => this.friendRow(title, e))}
+            {list.length > 6 ? <button class="cm-fr-all" onTap={() => this.go(() => this.friendsView(title), "讀取中…")}>查看全部（{list.length}） ›</button> : null}
+          </div>
+        ) : null}
       </div>
     );
   }

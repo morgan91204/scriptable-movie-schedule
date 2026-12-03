@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-1221
+// @movie-schedule-app 電影行程 v2026.12.03-1305
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5496,21 +5496,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cmt-quiet .av{width:18px;height:18px;font-size:10px}
 .cmt-quiet b{font-weight:600;color:var(--fg2)}
 .cmt-quiet i{font-style:normal;color:var(--fg2)}
-.cm-fr{margin-top:13px;padding:11px 0 0;border-top:1px solid var(--line)}
-.cm-first-more .cm-fr{margin-top:0;padding-bottom:11px}
-.cm-fr-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
-.cm-fr-head b{flex:1;min-width:0;font-size:15px;font-weight:600}
-.cm-fr-head button{flex:none;font-size:13px;color:var(--accent)}
+.cm-fr .cm-tagbar{margin-top:13px}
+.cm-first-more .cm-fr .cm-tagbar{margin-top:0;padding-bottom:11px}
+.cm-fr-rows{padding-top:6px}
+.cm-fr-all{padding:6px 0 2px;font-size:13px;color:var(--accent)}
 .fr-row{display:flex;align-items:center;gap:10px;min-height:34px}
 .fr-who{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:55%;color:var(--fg);font-size:14.5px;font-weight:600}
 .fr-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fr-who .av{flex:none;width:22px;height:22px;font-size:12px}
 .fr-sum{flex:1;min-width:0;font-size:13.5px;color:var(--fg2)}
 .fr-sum button{color:var(--accent);font-size:13.5px}
-.cm-fr+.cm-mine{margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
-.fr-one{display:flex;align-items:center;gap:10px}
-.fr-one em{flex:none;font-style:normal;font-size:13px;color:var(--fg2)}
-.fr-one .fr-row{flex:1;min-width:0}
+.cm-fr+.cm-mine{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
 .fr-list{padding:6px 16px}
 .fr-list .fr-row{min-height:44px;border-top:1px solid var(--line)}
 .fr-list .fr-row:first-child{border-top:0}
@@ -6119,7 +6115,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
-      { kind: "better", text: "電影頁的「你追蹤的人」有自己的位置（全站評分和你的評分中間），一人一列；這部片還沒有人評分時也會顯示。點名字看個人頁，點「特典 N 件」只看他在這部片拿到的" },
+      { kind: "better", text: "電影頁的「你追蹤的人」有自己的位置（全站評分和你的評分中間），一人一列；預設收成一列、點了展開；這部片還沒有人評分時也會顯示。點名字看個人頁，點「特典 N 件」只看他在這部片拿到的" },
       { kind: "better", text: "設定頁的「我的紀錄與收藏」多了「特典收藏」，直接進收藏牆" },
       { kind: "new", text: "特典可以秀出來：個人頁的數字多了「特典」，下面直接展示最新幾張，點進去看全部；電影頁的評分卡會列出你追蹤的人誰評了分、誰看過、誰拿到特典" },
       { kind: "better", text: "記錄特典挑圖更清楚：海報放大成一排兩張，可以選海報語言（預設先看臺灣版中文海報）" },
@@ -6374,6 +6370,7 @@ var App = class {
     this.noteMenu = 0;
     this.rateOpenFor = "";
     this.friendsMem = {};
+    this.friendsOpenFor = "";
     this.watchOpenFor = "";
     this.tagsOpenFor = "";
     this.aboutOpenFor = "";
@@ -6534,7 +6531,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-1221");
+    if (true) return checkLatest("2026.12.03-1305");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6542,7 +6539,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-1221") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-1305") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -8152,7 +8149,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1221");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1305");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8614,7 +8611,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1221"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1305"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8676,11 +8673,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-1221"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-1305"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-1221"}`,
+      `版本 ${"2026.12.03-1305"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9103,6 +9100,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       return /* @__PURE__ */ h("button", { class: "cm-tag" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onTap: () => save({ how: on ? how.filter((x) => x !== w.id) : [...how, w.id] }, on ? `已取消「${w.label}」` : `已記下：${w.label}`) }, esc(w.label));
     }))));
   }
+  // 哪一部片的「你追蹤的人」是展開的
   /** 我追蹤的人在這部片的紀錄（評分、看過、拿到幾張特典）；一分鐘內讀過就用記著的。沒登入、讀不到都當成沒有 */
   async friendsOf(title) {
     if (!signedIn()) return [];
@@ -9131,7 +9129,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     }
     const list = hit.list;
     if (!list.length) return "";
-    return /* @__PURE__ */ h("div", { class: "cm-fr" }, list.length === 1 ? null : /* @__PURE__ */ h("div", { class: "cm-fr-head" }, /* @__PURE__ */ h("b", null, "你追蹤的人"), list.length > 2 ? /* @__PURE__ */ h("button", { onTap: () => this.go(() => this.friendsView(title), "讀取中…") }, "查看全部（", list.length, "） ›") : null), list.length === 1 ? /* @__PURE__ */ h("div", { class: "fr-one" }, /* @__PURE__ */ h("em", null, "你追蹤的人"), this.friendRow(title, list[0])) : list.slice(0, 2).map((e) => this.friendRow(title, e)));
+    const k = communityKey(title), open = this.friendsOpenFor === k;
+    const brief = list.slice(0, 3).map((e) => `${e.by.name} ${e.s ? `${e.s} 分` : e.g && !e.seen ? `特典 ${e.g} 件` : "看過"}`).join("、") + (list.length > 3 ? ` 等 ${list.length} 人` : "");
+    return /* @__PURE__ */ h("div", { class: "cm-fr" }, /* @__PURE__ */ h("button", { class: "cm-tagbar", "aria-expanded": open ? "true" : "false", onTap: () => {
+      this.friendsOpenFor = open ? "" : k;
+    } }, /* @__PURE__ */ h("span", null, "你追蹤的人"), /* @__PURE__ */ h("em", null, open ? `${list.length} 人` : esc(brief)), /* @__PURE__ */ h("i", null, open ? "收合 ▾" : "展開 ▸")), open ? /* @__PURE__ */ h("div", { class: "cm-fr-rows" }, list.slice(0, 6).map((e) => this.friendRow(title, e)), list.length > 6 ? /* @__PURE__ */ h("button", { class: "cm-fr-all", onTap: () => this.go(() => this.friendsView(title), "讀取中…") }, "查看全部（", list.length, "） ›") : null) : null);
   }
   /** 這部片所有看得到的追蹤對象紀錄（完整狀態） */
   async friendsView(title) {
@@ -9440,7 +9442,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1221"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1305"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
