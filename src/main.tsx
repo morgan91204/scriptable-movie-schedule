@@ -1700,7 +1700,7 @@ class App {
     if (!this.giftMem || force) this.giftMem = (await social<{ list: Gift[] }>("gifts")).list || [];
     return this.giftMem;
   }
-  openGiftForm(title: string, opts: { seen?: string; release?: string; edit?: Gift } = {}): void {
+  openGiftForm(title: string, opts: { seen?: string; release?: string; edit?: Gift; detail?: boolean } = {}): void {
     this.giftDraft = null;
     this.go(() => this.giftFormView(title, opts), "讀取海報…");
   }
@@ -1709,11 +1709,53 @@ class App {
     const src = giftImg(g.img), label = giftLabel(g);
     const sub = [withTitle ? g.title : "", g.cinema, g.d ? g.d.slice(2).replace(/-/g, "/") : ""].filter(Boolean).join("・");
     return (
-      <button class="gf" onTap={() => (mine ? this.openGiftForm(g.title, { edit: g }) : this.openTitle(g.title))} aria-label={`${g.title}：${label}${mine ? "（點一下修改）" : ""}`}>
+      <button class="gf" onTap={() => (mine ? this.go(() => this.giftDetailView(g, ""), "讀取中…") : this.openTitle(g.title))} aria-label={`${g.title}：${label}`}>
         {src ? <img src={src} alt="" loading="lazy" /> : <span class="gf-none" aria-hidden="true">{giftKind(g.kind).icon}</span>}
         <b>{esc(label)}</b>
         {sub ? <span>{esc(sub)}</span> : null}
       </button>
+    );
+  }
+  /** 收藏清單的一列：左邊縮圖（沒配圖就是類型圖示），右邊片名、特典（類型・版本・自己取的名稱）、領取影城・日期（有填才有）；點了看詳情 */
+  giftRow(g: Gift, name: string, withTitle = true): string {
+    const src = giftImg(g.img, "w185"), what = [giftLabel({ ...g, name: "" }), g.name].filter(Boolean).join(" · ");
+    const where = [g.cinema, g.d ? `${Number(g.d.slice(5, 7))}/${Number(g.d.slice(8, 10))}` : ""].filter(Boolean).join(" · ");
+    return (
+      <button class="gl" onTap={() => this.go(() => this.giftDetailView(g, name), "讀取中…")} aria-label={[withTitle ? g.title : "", what, where].filter(Boolean).join("，")}>
+        {src ? <img src={src} alt="" loading="lazy" /> : <span class="gl-none" aria-hidden="true">{giftKind(g.kind).icon}</span>}
+        <span class="gl-txt">
+          {withTitle ? <b>{esc(g.title)}</b> : null}
+          <span class={withTitle ? "" : "gl-main"}>{esc(what)}</span>
+          {where ? <em>{esc(where)}</em> : null}
+        </span>
+        <i aria-hidden="true">›</i>
+      </button>
+    );
+  }
+  /** 一件特典的詳情：自己的右上角有「編輯」（刪除在編輯頁最下面）；別人的只能看 */
+  async giftDetailView(g0: Gift, name: string): Promise<string> {
+    // 自己的：改完回來要是新的內容，所以每次都從自己的清單重拿這一筆
+    const g = name ? g0 : (await this.myGifts().catch(() => [] as Gift[])).find((x) => x.id === g0.id) || g0;
+    const src = giftImg(g.img, "w500"), kind = giftKind(g.kind);
+    const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall), size = g.kind === "poster" ? GIFT_SIZES.find((x) => x.id && x.id === g.size) : null;
+    return (
+      <Page title="特典" subtitle={name || undefined} onBack={() => this.back()} right={name ? undefined : <button class="bar-save" onTap={() => this.openGiftForm(g.title, { edit: g, detail: true })}>編輯</button>}>
+        <Section>
+          <div class="gd">
+            {src ? <figure><img src={src} alt="" /><figcaption>電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）</figcaption></figure>
+              : <figure><span class="gd-none" aria-hidden="true">{kind.icon}</span><figcaption>沒有配圖</figcaption></figure>}
+          </div>
+        </Section>
+        <Section>
+          <Item icon="🎬" title={g.title} subtitle="電影頁" onTap={() => this.openTitle(g.title)} />
+          <Item kv title="類型" right={kind.label} />
+          {size ? <Item kv title="尺寸" right={size.label} /> : null}
+          {hall ? <Item kv title="影廳版本" right={hall.label} /> : null}
+          {g.name ? <Item kv title="名稱" right={g.name} /> : null}
+          {g.cinema ? <Item kv title="領取影城" right={g.cinema} /> : null}
+          {g.d ? <Item kv title="領取日期" right={g.d.replace(/-/g, "/")} /> : null}
+        </Section>
+      </Page>
     );
   }
   /** 特典收藏牆：不給暱稱 = 自己的 */
@@ -1724,33 +1766,35 @@ class App {
     if (film) {
       const fk = communityKey(film), mine = list.filter((g) => g.k === fk);
       return (
-        <Page title="特典" subtitle={[name, `《${film}》`].filter(Boolean).join("・")} onBack={() => this.back()}>
+        <Page title="特典" subtitle={[name, `《${film}》`].filter(Boolean).join("・")} onBack={() => this.back()} right={!name && !failed ? <button class="bar-save" onTap={() => this.openGiftForm(film)}>＋ 新增</button> : undefined}>
           {failed ? <Section><Note kind="warn" text={failed} /></Section> : !mine.length ? <Section><Empty icon="🎁" text="這部片沒有看得到的特典紀錄" /></Section> : (
-            <Section title={`${mine.length} 件`}><div class="gf-grid">{mine.map((g) => this.giftTile(g, false, !name))}</div></Section>
+            <Section title={`${mine.length} 件`}><div class="gl-list">{mine.map((g) => this.giftRow(g, name, false))}</div></Section>
           )}
           {name && !failed ? <Section><Item icon="🎁" title={`看 ${name} 的全部特典`} onTap={() => this.go(() => this.giftsView(name), "讀取特典…")} /></Section> : null}
-          {mine.length ? <p class="hint">海報圖片來自 TMDB。</p> : null}
+          {mine.length ? <p class="hint">縮圖是電影配圖，來自 TMDB。</p> : null}
         </Page>
       );
     }
     const years: { y: string; items: Gift[] }[] = [];
     for (const g of list) { const y = (g.d || new Date(g.at + 8 * 3600e3).toISOString()).slice(0, 4); const grp = years.find((x) => x.y === y); if (grp) grp.items.push(g); else years.push({ y, items: [g] }); }
     years.sort((a, b) => b.y.localeCompare(a.y));
+    const add = () => { this.giftQ = ""; this.go(() => this.giftPickView()); };
     return (
-      <Page title="特典收藏" subtitle={name || undefined} onBack={() => this.back()}>
-        {!name && !failed ? <Section><div class="gf-add"><Button kind="secondary" label="＋ 記錄特典" onTap={() => { this.giftQ = ""; this.go(() => this.giftPickView()); }} /></div></Section> : null}
+      <Page title="特典收藏" subtitle={name || undefined} onBack={() => this.back()} right={!name && !failed && list.length ? <button class="bar-save" aria-label="新增特典" onTap={add}>＋ 新增</button> : undefined}>
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
-          <Section><Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。看電影拿到的海報、小卡，都可以記在這裡。"} /></Section>
+          <Section>
+            <Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。看電影拿到的海報、小卡，都可以記在這裡。"} />
+            {name ? null : <div class="gf-add"><Button label="＋ 記錄第一件特典" onTap={add} /></div>}
+          </Section>
         ) : years.map((grp) => (
-          <Section title={`${grp.y} 年（${grp.items.length} 件）`}>
-            <div class="gf-grid">{grp.items.map((g) => this.giftTile(g, true, !name))}</div>
+          <Section title={`${grp.y} 年 · ${grp.items.length} 件`}>
+            <div class="gl-list">{grp.items.map((g) => this.giftRow(g, name))}</div>
           </Section>
         ))}
-        {list.length ? <p class="hint">{name ? "" : "點一張可以修改或刪除。"}海報圖片來自 TMDB。</p> : null}
+        {list.length ? <p class="hint">縮圖是電影配圖，來自 TMDB。</p> : null}
       </Page>
     );
   }
-  /** 收藏牆的「＋」：先找是哪部片（片單裡的排前面，再來是上映中、即將上映、歷年電影），點了去記錄 */
   async giftPickView(): Promise<string> {
     const q = this.giftQ.trim();
     const diary = await this.myDiary().catch(() => [] as DiaryEntry[]);
@@ -1780,7 +1824,7 @@ class App {
   }
   /** 記錄／修改一張特典：類型、影廳版本、名稱、影城、日期；圖從這部片的 TMDB 海報裡挑（認不出是哪一部、或沒有對應的圖，就只記文字）。
    *  新增時可以一次選好幾張圖（同一場拿到好幾款）：每張各記一筆 */
-  async giftFormView(title: string, opts: { seen?: string; release?: string; edit?: Gift } = {}): Promise<string> {
+  async giftFormView(title: string, opts: { seen?: string; release?: string; edit?: Gift; detail?: boolean } = {}): Promise<string> {
     const g = opts.edit || null, k = communityKey(title);
     const dkey = k + "#" + (g ? g.id : "");
     if (!this.giftDraft || this.giftDraft.key !== dkey) {
@@ -1875,7 +1919,7 @@ class App {
             <div class="nt-form gw-save">
               <Button kind="danger" label={d.sure ? "再按一次，確定刪除" : "刪除這筆紀錄"} onTap={async () => {
                 if (!d.sure) { d.sure = true; return; }
-                try { await social("gift-del", { id: g.id }); this.giftMem = null; this.meMem = null; this.giftDraft = null; await this.myGifts(true).catch(() => []); await this.ui.toast("已刪除"); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+                try { await social("gift-del", { id: g.id }); this.giftMem = null; this.meMem = null; this.giftDraft = null; await this.myGifts(true).catch(() => []); await this.ui.toast("已刪除"); this.back(); if (opts.detail) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
               }} />
             </div>
           </Section>

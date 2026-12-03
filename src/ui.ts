@@ -269,6 +269,21 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gw-f>span{font-size:13px;color:var(--fg2)}
 .gw-save{padding-top:14px}
 .gf-add{padding:14px 16px}
+.gl-list{padding:2px 0}
+.gl{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;text-align:left;color:var(--fg)}
+.gl+.gl{border-top:1px solid var(--line)}
+.gl img,.gl-none{flex:none;width:52px;aspect-ratio:2/3;border-radius:6px;object-fit:cover;background:var(--chip)}
+.gl-none{display:flex;align-items:center;justify-content:center;font-size:24px}
+.gl-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gl-txt b,.gl-txt .gl-main{font-size:15.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;color:var(--fg)}
+.gl-txt span{font-size:13.5px;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
+.gl-txt em{font-style:normal;font-size:12.5px;line-height:1.35;color:var(--fg2);overflow-wrap:anywhere}
+.gl>i{flex:none;font-style:normal;font-size:18px;color:var(--fg2);opacity:.6}
+.gd{padding:16px 14px 12px}
+.gd figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.gd img,.gd-none{width:min(62%,240px);aspect-ratio:2/3;border-radius:10px;object-fit:cover;background:var(--chip)}
+.gd-none{display:flex;align-items:center;justify-content:center;font-size:64px}
+.gd figcaption{font-size:12px;color:var(--fg2);text-align:center}
 .gf-grid+.gf-add{padding-top:2px}
 .gf-add .btn{width:100%}
 .tv-head{display:flex;align-items:baseline;gap:10px;margin:18px 12px -6px}
