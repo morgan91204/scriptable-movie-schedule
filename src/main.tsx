@@ -1834,7 +1834,7 @@ class App {
           {/* 按鈕在圖的下面排成一列；預覽圖的高度照螢幕縮小，讓圖和按鈕在同一個畫面裡看得到，不用往下滑 */}
           {url ? (
             <div class="yr-btns">
-              {canShare ? <Button label="分享到 IG…" onTap={send(false)} /> : null}
+              {canShare ? <Button label="分享到 IG" onTap={send(false)} /> : null}
               <Button kind={canShare ? "secondary" : undefined} label="儲存圖片" onTap={send(true)} />
             </div>
           ) : null}

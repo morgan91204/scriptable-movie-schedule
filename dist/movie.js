@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-1836
+// @movie-schedule-app 電影行程 v2026.12.03-1839
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5235,7 +5235,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .yr-pv{display:flex;justify-content:center;padding:var(--inset) var(--inset) 0}
 .yr-pv img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 440px);max-height:calc(100dvh - 440px);min-height:260px;border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 .yr-btns{display:flex;gap:var(--gap-s);padding:var(--gap-note) var(--inset) var(--inset)}
-.yr-btns .btn{flex:1 1 0;min-width:0;width:auto;margin:0;white-space:nowrap}
+.yr-btns .btn{flex:1 1 0;min-width:0;width:auto;margin:0;padding-left:6px;padding-right:6px;white-space:nowrap;overflow:visible}
 .gl-list{padding:2px 0}
 .gl{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;text-align:left;color:var(--fg)}
 .gl+.gl{border-top:1px solid var(--line)}
@@ -6594,7 +6594,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-1836");
+    if (true) return checkLatest("2026.12.03-1839");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6602,7 +6602,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-1836") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-1839") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7911,7 +7911,7 @@ var App = class {
       this.yearPick = y;
     } }))) : null, /* @__PURE__ */ h(Seg, { active: kind, items: [{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }], onPick: (id) => {
       this.yearKind = id === "post" ? "post" : "story";
-    } }), /* @__PURE__ */ h(Section, { hint: [shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", undated ? `另外有 ${undated} 部沒填觀影日期，沒有算進來。` : "", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("") }, url ? /* @__PURE__ */ h("div", { class: "yr-pv " + kind }, /* @__PURE__ */ h("img", { src: url, alt: `${year} 年度回顧圖` })) : /* @__PURE__ */ h(Note, { kind: "warn", text: "圖片沒有產生成功，回上一頁再進來試一次。" }), url ? /* @__PURE__ */ h("div", { class: "yr-btns" }, canShare ? /* @__PURE__ */ h(Button, { label: "分享到 IG…", onTap: send(false) }) : null, /* @__PURE__ */ h(Button, { kind: canShare ? "secondary" : void 0, label: "儲存圖片", onTap: send(true) })) : null));
+    } }), /* @__PURE__ */ h(Section, { hint: [shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", undated ? `另外有 ${undated} 部沒填觀影日期，沒有算進來。` : "", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("") }, url ? /* @__PURE__ */ h("div", { class: "yr-pv " + kind }, /* @__PURE__ */ h("img", { src: url, alt: `${year} 年度回顧圖` })) : /* @__PURE__ */ h(Note, { kind: "warn", text: "圖片沒有產生成功，回上一頁再進來試一次。" }), url ? /* @__PURE__ */ h("div", { class: "yr-btns" }, canShare ? /* @__PURE__ */ h(Button, { label: "分享到 IG", onTap: send(false) }) : null, /* @__PURE__ */ h(Button, { kind: canShare ? "secondary" : void 0, label: "儲存圖片", onTap: send(true) })) : null));
   }
   /** 特典收藏牆：不給暱稱 = 自己的 */
   async giftsView(name, film = "") {
@@ -8303,7 +8303,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1836");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1839");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8765,7 +8765,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1836"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1839"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8830,11 +8830,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-1836"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-1839"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-1836"}`,
+      `版本 ${"2026.12.03-1839"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9616,7 +9616,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1836"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1839"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
