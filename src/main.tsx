@@ -1509,10 +1509,10 @@ class App {
             <input class="field" name="n" maxlength="16" autocomplete="off" autocapitalize="off" value={d.name} placeholder="例如：愛看片的小明" />
           </div>
         </Section>
-        <Section title="自我介紹" hint="選填，最多 80 個字，會顯示在個人頁的暱稱下面。不能放連結或聯絡方式。">
+        <Section title="自我介紹" hint="選填，最多 80 個字，會顯示在個人頁的數字下面。不能放連結或聯絡方式。">
           <div class="nt-form">
             <input class="field" name="b" maxlength="80" autocomplete="off" value={d.bio} placeholder="例如：恐怖片愛好者｜每週進戲院" />
-            <span class="cm-taghead" style="margin-top:14px">社群帳號（可不填；公開個人頁時別人點得到）</span>
+            <span class="cm-taghead" style="margin-top:14px">社群帳號（可不填；會變成個人頁右上角的小圖示，公開個人頁時別人點得到）</span>
             {SOCIALS.map((x) => <label class="pf-handle" aria-label={x.name}>{socialIcon(x.id)}<span>@</span><input name={x.id} maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value={d[x.id]} placeholder={`${x.name} 帳號名稱`} /></label>)}
           </div>
         </Section>
