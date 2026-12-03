@@ -4664,8 +4664,9 @@ class App {
             {board.genres.length ? <Item kv title="類別" right={board.genreSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("genre")); }} /> : null}
           </Section>
         ) : null}
-        {every.length ? null : <Empty icon="🎞" text="找不到相符的電影" />}
+        {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
         {this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
+        {every.length ? null : <Empty icon="🎞" text="找不到相符的電影" />}
         {rows.length ? <Section title={board.title} hint={board.footer}>{rows.map(item)}</Section> : null}
         {paged && board.entries.length > rows.length ? (
           // 不用按：快滑到底時自動接著載入下一批（一次全部畫出好幾千列會卡住，所以還是分批，只是自動）
@@ -4796,8 +4797,10 @@ class App {
             </Section>
           );
         })}
+        {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
+        {list.length || !this.movieQuery.trim() ? null : this.searchAllLink(this.movieQuery.trim())}
         {list.length ? null : <Empty icon="🎞" text="找不到相符的電影" />}
-        {this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
+        {list.length && this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
       </Page>
     );
   }
