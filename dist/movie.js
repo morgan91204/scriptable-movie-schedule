@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-2039
+// @movie-schedule-app 電影行程 v2026.12.03-2049
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -6614,7 +6614,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-2039");
+    if (true) return checkLatest("2026.12.03-2049");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6622,7 +6622,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-2039") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-2049") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7981,9 +7981,9 @@ var App = class {
         hits.year.forEach((x) => add(x.name, x.release ? `${x.release.slice(0, 4)} 年上映` : "歷年電影", x.release));
       }
     }
-    return /* @__PURE__ */ h(Page, { title: "記錄特典", subtitle: "先選是哪一部片", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Search, { mag: true, value: this.giftQ, placeholder: "搜尋片名", autofocus: true, onInput: (t) => {
+    return /* @__PURE__ */ h(Page, { title: "記錄特典", subtitle: "先選是哪一部片", onBack: () => this.back() }, /* @__PURE__ */ h(Search, { mag: true, value: this.giftQ, placeholder: "搜尋片名", autofocus: true, onInput: (t) => {
       this.giftQ = t;
-    } })), /* @__PURE__ */ h(Section, { title: q ? `找到 ${rows.length} 部` : rows.length ? "我的片單（最近 20 部）" : "" }, rows.slice(0, 40).map((r) => /* @__PURE__ */ h(Item, { icon: "🎬", title: r.title, subtitle: r.sub, onTap: () => this.openGiftForm(r.title, { release: r.release }) })), !rows.length ? /* @__PURE__ */ h(Empty, { icon: "🔎", text: q ? "找不到這部片，換個關鍵字試試" : "輸入片名來找" }) : null));
+    } }), /* @__PURE__ */ h(Section, { title: q ? `找到 ${rows.length} 部` : rows.length ? "我的片單（最近 20 部）" : "" }, rows.slice(0, 40).map((r) => /* @__PURE__ */ h(Item, { icon: "🎬", title: r.title, subtitle: r.sub, onTap: () => this.openGiftForm(r.title, { release: r.release }) })), !rows.length ? /* @__PURE__ */ h(Empty, { icon: "🔎", text: q ? "找不到這部片，換個關鍵字試試" : "輸入片名來找" }) : null));
   }
   /** 記錄／修改一張特典：類型、影廳版本、名稱、影城、日期；圖從這部片的 TMDB 海報裡挑（認不出是哪一部、或沒有對應的圖，就只記文字）。
    *  新增時可以一次選好幾張圖（同一場拿到好幾款）：每張各記一筆 */
@@ -8343,7 +8343,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-2039");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-2049");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8805,7 +8805,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-2039"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-2049"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8870,11 +8870,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-2039"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-2049"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-2039"}`,
+      `版本 ${"2026.12.03-2049"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9656,7 +9656,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-2039"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-2049"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

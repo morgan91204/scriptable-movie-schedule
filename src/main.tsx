@@ -1898,7 +1898,8 @@ class App {
     }
     return (
       <Page title="記錄特典" subtitle="先選是哪一部片" onBack={() => this.back()}>
-        <Section><Search mag value={this.giftQ} placeholder="搜尋片名" autofocus onInput={(t) => { this.giftQ = t; }} /></Section>
+        {/* 搜尋框直接放在頁面上（跟其他頁一樣）：包在卡片裡，選取時的藍框會被卡片裁掉，只剩上面一條線 */}
+        <Search mag value={this.giftQ} placeholder="搜尋片名" autofocus onInput={(t) => { this.giftQ = t; }} />
         <Section title={q ? `找到 ${rows.length} 部` : rows.length ? "我的片單（最近 20 部）" : ""}>
           {rows.slice(0, 40).map((r) => <Item icon="🎬" title={r.title} subtitle={r.sub} onTap={() => this.openGiftForm(r.title, { release: r.release })} />)}
           {!rows.length ? <Empty icon="🔎" text={q ? "找不到這部片，換個關鍵字試試" : "輸入片名來找"} /> : null}
