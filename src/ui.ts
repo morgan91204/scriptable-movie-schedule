@@ -533,6 +533,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cmt-quiet button{display:inline-flex;align-items:center;gap:5px;color:var(--fg);font-size:13px}
 .cmt-quiet .av{width:18px;height:18px;font-size:10px}
 .cmt-quiet b{font-weight:600;color:var(--fg2)}
+.cmt-quiet i{font-style:normal;color:var(--fg2)}
+.cm-friends{padding:10px 0 0}
 .cmt-list{padding:10px 16px 14px}
 .cmt{display:flex;align-items:flex-start;gap:9px;margin-top:12px}
 .cmt:first-child{margin-top:0}
