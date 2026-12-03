@@ -115,10 +115,36 @@ g.Timer = {
   },
 };
 
-function openUrl(url: string) {
+function openHere(url: string) {
   // 從非同步流程開新分頁常被擋，被擋就直接換頁
   const w = window.open(url, "_blank", "noopener");
   if (!w) location.href = url;
+}
+/** 設定裡有沒有打開「外部連結直接用 Safari 開」（只存在這台裝置） */
+function safariPref(): boolean {
+  try { return !!JSON.parse(localStorage.getItem("movie-schedule:settings") || "{}").safariOpen; } catch (_) { return false; }
+}
+function openUrl(url: string) {
+  // 加到主畫面的片刻（iPhone／iPad）開別的網站時，系統會用蓋在上面的內建瀏覽器，回來要按左上角的 ✕。
+  // 打開設定的話改用 Safari 專用的網址開頭（x-safari-https://），直接切到 Safari，片刻留在原本的畫面。
+  // 舊版 iOS 不認得這種開頭、不會有反應：1.2 秒內沒有離開片刻，就退回原本的開法
+  if ((navigator as any).standalone === true && /^https:\/\//.test(url) && safariPref()) {
+    let left = false;
+    const mark = () => { if (document.hidden) left = true; };
+    const gone = () => { left = true; };
+    document.addEventListener("visibilitychange", mark);
+    window.addEventListener("pagehide", gone);
+    window.addEventListener("blur", gone);
+    try { location.href = "x-safari-" + url; } catch (_) {}
+    setTimeout(() => {
+      document.removeEventListener("visibilitychange", mark);
+      window.removeEventListener("pagehide", gone);
+      window.removeEventListener("blur", gone);
+      if (!left && !document.hidden) openHere(url);
+    }, 1200);
+    return;
+  }
+  openHere(url);
 }
 g.Safari = { open: async (url: string) => openUrl(url), openInApp: async (url: string) => openUrl(url) };
 

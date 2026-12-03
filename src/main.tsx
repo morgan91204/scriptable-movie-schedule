@@ -2902,6 +2902,10 @@ class App {
             this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
             saveSettings(this.settings);
           }} />
+          {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
+          {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
+            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、預告、特典文章會切到 Safari，回片刻不用再按左上角的 ✕（試用中，需要 iOS 17 以上）" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
+          ) : null}
         </Section>
         {await this.notifyLink()}
         <Section title="我的紀錄與收藏">

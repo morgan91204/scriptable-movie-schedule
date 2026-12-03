@@ -35,6 +35,7 @@ export interface Pick {
 
 export interface Settings {
   favorites: string[];
+  safariOpen?: boolean; // 網頁版（加到主畫面的）：外部連結直接用 Safari 開，不用內建瀏覽器（只存在這台裝置；預設關）
   recentCinemas?: string[]; // 最近查看的影城（最多 6 間，新的在前；只存在這台裝置）
   calendar?: string;
   ads: number;
