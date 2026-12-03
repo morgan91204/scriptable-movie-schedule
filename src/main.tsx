@@ -1831,9 +1831,10 @@ class App {
         <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} />
         <Section hint={[shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", undated ? `另外有 ${undated} 部沒填觀影日期，沒有算進來。` : "", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("")}>
           {url ? <div class={"yr-pv " + kind}><img src={url} alt={`${year} 年度回顧圖`} /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再進來試一次。" />}
+          {/* 按鈕在圖的下面排成一列；預覽圖的高度照螢幕縮小，讓圖和按鈕在同一個畫面裡看得到，不用往下滑 */}
           {url ? (
             <div class="yr-btns">
-              {canShare ? <Button label="分享（可選 Instagram）" onTap={send(false)} /> : null}
+              {canShare ? <Button label="分享到 IG…" onTap={send(false)} /> : null}
               <Button kind={canShare ? "secondary" : undefined} label="儲存圖片" onTap={send(true)} />
             </div>
           ) : null}
