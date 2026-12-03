@@ -40,6 +40,7 @@ export function socialInit(sql) {
   // users.emoji = 頭像用的表情符號（後來才加的欄位）；沒有就用暱稱的第一個字
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'emoji'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN emoji TEXT NOT NULL DEFAULT ''");
   // 從 Letterboxd 匯入時查過的片名對照（英文片名｜年份 → 台灣片名、IMDb 編號），查過的不再問 TMDB
+  sql.exec("CREATE TABLE IF NOT EXISTS bonus_posts (y INTEGER NOT NULL, w INTEGER NOT NULL, v INTEGER NOT NULL, url TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (y, w, v))"); // 海報特典：管理員貼的 Threads 文章連結（哪一年第幾週、第幾版）。只存連結，不存文章內容
   sql.exec("CREATE TABLE IF NOT EXISTS genre_find (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 回報類別時的 TMDB 搜尋結果（7 天內不重查）
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
@@ -268,6 +269,23 @@ export async function social(hub, path, b) {
   const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate"].indexOf(r.error) >= 0 ? 422 : 400) : null);
 
   // ── 不用登入也能做的 ──
+  if (op === "bonus") {
+    // 海報特典文章的連結（最近 30 週；不用登入）
+    return json({ ok: true, list: all(sql, "SELECT y, w, v, url FROM bonus_posts ORDER BY y DESC, w DESC, v DESC LIMIT 200") });
+  }
+  if (op === "bonus-set" || op === "bonus-del") {
+    // 只有管理員能新增、刪除；網址只收 Threads 的文章連結（不讓這裡變成任意外連）
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    const y = Number(b.y), w = Number(b.w), v = Number(b.v);
+    if (!(Number.isInteger(y) && y >= 2020 && y <= 2100 && Number.isInteger(w) && w >= 1 && w <= 53 && Number.isInteger(v) && v >= 1 && v <= 99)) return json({ error: "bad week" }, 400);
+    if (op === "bonus-del") { sql.exec("DELETE FROM bonus_posts WHERE y = ? AND w = ? AND v = ?", y, w, v); return json({ ok: true }); }
+    let u = null;
+    try { u = new URL(String(b.url || "").trim()); } catch (_) {}
+    if (!u || u.protocol !== "https:" || !/^(www\.)?threads\.(com|net)$/.test(u.hostname) || !/^\/@[\w.]+\/post\/[\w-]+\/?$/.test(u.pathname)) return json({ error: "bad url" }, 400);
+    const url = "https://www.threads.com" + u.pathname.replace(/\/$/, ""); // 追蹤參數（?igshid=…）不留
+    sql.exec("INSERT INTO bonus_posts (y, w, v, url, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (y, w, v) DO UPDATE SET url = excluded.url, at = excluded.at", y, w, v, url, Date.now());
+    return json({ ok: true });
+  }
   if (op === "genre-find") {
     // 回報類別：用片名找 TMDB 上是哪一部，讓使用者確認後帶入類別（不用登入；只回片名、年份、海報、類別）
     const token = String(hub.env.TMDB_TOKEN || "").trim();

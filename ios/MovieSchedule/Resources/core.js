@@ -74,6 +74,8 @@
     agoLabel: () => agoLabel,
     atDayLive: () => atDayLive,
     baseTitle: () => baseTitle,
+    bonusFor: () => bonusFor,
+    bonusPosts: () => bonusPosts,
     bookingUrl: () => bookingUrl,
     boxByCountry: () => boxByCountry,
     boxByIssuer: () => boxByIssuer,
@@ -179,6 +181,7 @@
     isLate: () => isLate,
     isLocalSrc: () => isLocalSrc,
     isReissue: () => isReissue,
+    isoWeek: () => isoWeek,
     issuerRecent: () => issuerRecent,
     issuerTag: () => issuerTag,
     kmLabel: () => kmLabel,
@@ -4423,6 +4426,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "too many follows": "追蹤的人數到上限了",
     "bad date": "日期不對（不能是未來的日期）",
     "bad emoji": "頭像只能放一個表情符號",
+    "bad url": "請貼 Threads 文章的連結（https://www.threads.com/@帳號/post/…）",
+    "bad week": "年份、週次或版本不對",
+    "forbidden": "只有管理員可以操作",
     "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式"
   };
   async function social(op, body = {}) {
@@ -4548,6 +4554,43 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     communityMem[k] = { ...c, at: Date.now() };
     saveMyVote(k, c, false);
     return c;
+  }
+  function isoWeek(date) {
+    const d = /* @__PURE__ */ new Date(date + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+    const y = d.getUTCFullYear();
+    return { y, w: Math.ceil(((d.getTime() - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7) };
+  }
+  var bonusMem = null;
+  var bonusBusy = null;
+  var bonusFetch = () => bonusBusy || (bonusBusy = socialCall("bonus").then((r) => {
+    if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時讀不到");
+    bonusMem = { at: Date.now(), list: r.data.list };
+    cacheSet("bonus.json", JSON.stringify(bonusMem));
+    return bonusMem.list;
+  }).finally(() => {
+    bonusBusy = null;
+  }));
+  async function bonusPosts(force = false) {
+    if (force) return bonusFetch();
+    if (!bonusMem) {
+      try {
+        const c = JSON.parse(cacheGet("bonus.json") || "null");
+        if (c && Array.isArray(c.list)) bonusMem = c;
+      } catch (_) {
+      }
+    }
+    if (bonusMem) {
+      if (Date.now() - bonusMem.at > 20 * 6e4) bonusFetch().catch(() => {
+      });
+      return bonusMem.list;
+    }
+    return Promise.race([bonusFetch().catch(() => []), delay(1500).then(() => [])]);
+  }
+  async function bonusFor(date) {
+    const { y, w } = isoWeek(date);
+    const list = await bonusPosts().catch(() => []);
+    return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
   }
   async function findGenreCandidates(q, en = "", year = "") {
     const r = await socialCall("genre-find", { q, en, y: year });
@@ -5117,7 +5160,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0358",
+    version: "2026.12.03-0829",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

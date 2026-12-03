@@ -4156,7 +4156,7 @@ async function socialCall(op: string, body: Record<string, unknown> = {}): Promi
 }
 const SOCIAL_ERR: Record<string, string> = {
   "not signed in": "登入已經失效，請重新登入", "too many": "操作太頻繁，請稍後再試", "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）", "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線", "name taken": "這個暱稱有人用了，換一個",
-  "rename later": "暱稱 14 天內只能改一次", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
+  "rename later": "暱稱 14 天內只能改一次", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "bad url": "請貼 Threads 文章的連結（https://www.threads.com/@帳號/post/…）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
 };
 /** 帳號功能：做不成就丟出看得懂的錯誤 */
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
@@ -4305,6 +4305,39 @@ export async function communityStats(title: string): Promise<Community> {
   communityMem[k] = { ...c, at: Date.now() };
   saveMyVote(k, c, false);
   return c;
+}
+/** 海報特典：管理員貼的 Threads 文章連結（哪一年第幾週、第幾版）。只放連結，內容留在原作者那邊 */
+export interface BonusPost { y: number; w: number; v: number; url: string }
+/** 這一天是哪一年的第幾週（ISO 週：週一到週日算一週，1/4 所在的那週是第 1 週）。2026-11-30～12-06 是第 49 週 */
+export function isoWeek(date: string): { y: number; w: number } {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); // 移到同一週的週四：週四在哪一年，這週就算哪一年
+  const y = d.getUTCFullYear();
+  return { y, w: Math.ceil(((d.getTime() - Date.UTC(y, 0, 1)) / 86400e3 + 1) / 7) };
+}
+let bonusMem: { at: number; list: BonusPost[] } | null = null;
+let bonusBusy: Promise<BonusPost[]> | null = null;
+const bonusFetch = (): Promise<BonusPost[]> => bonusBusy || (bonusBusy = socialCall("bonus").then((r) => {
+  if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時讀不到");
+  bonusMem = { at: Date.now(), list: r.data.list as BonusPost[] };
+  cacheSet("bonus.json", JSON.stringify(bonusMem));
+  return bonusMem.list;
+}).finally(() => { bonusBusy = null; }));
+/** 全部的海報特典連結。有存過就先用存的（超過 20 分鐘在背景更新，下次進來就是新的），不拖慢畫面；第一次才等，最多等 1.5 秒 */
+export async function bonusPosts(force = false): Promise<BonusPost[]> {
+  if (force) return bonusFetch();
+  if (!bonusMem) { try { const c = JSON.parse(cacheGet("bonus.json") || "null"); if (c && Array.isArray(c.list)) bonusMem = c; } catch (_) {} }
+  if (bonusMem) {
+    if (Date.now() - bonusMem.at > 20 * 60e3) bonusFetch().catch(() => {});
+    return bonusMem.list;
+  }
+  return Promise.race([bonusFetch().catch(() => [] as BonusPost[]), delay(1500).then(() => [] as BonusPost[])]);
+}
+/** 這一天所在那一週的特典文章，新的版本在前 */
+export async function bonusFor(date: string): Promise<{ w: number; posts: BonusPost[] }> {
+  const { y, w } = isoWeek(date);
+  const list = await bonusPosts().catch(() => [] as BonusPost[]);
+  return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
 }
 /** 回報類別時的候選：TMDB 上同名的片（由網頁版伺服器代查，金鑰不在 App 裡） */
 export interface GenreCandidate { id: number; t: string; o: string; y: number; p: string; g: number[] }

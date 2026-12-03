@@ -235,6 +235,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cn.ended .cn-head b{color:var(--fg2);font-weight:500}
 .dgap{flex:none;align-self:center;padding:0 2px;color:var(--fg2);font-size:15px;letter-spacing:1px}
 .tsel-row.rg{padding:12px 14px 8px}
+.bn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 12px 0;font-size:13.5px;color:var(--fg2)}
+.bn span{margin-right:2px}
+.bn button{padding:5px 9px;border-radius:999px;background:var(--chip);color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
+.bn-in{display:flex;gap:8px}
+.bn-in label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--fg2)}
+.bn-in .field{min-width:0}
 .tv-head{display:flex;align-items:baseline;gap:10px;margin:18px 12px -6px}
 .tv-head b{flex:1;min-width:0;font-size:15.5px;font-weight:700}
 .tv-head button{flex:none;padding:4px 0;font-size:14.5px;font-weight:600;color:var(--accent);white-space:nowrap}

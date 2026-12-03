@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -757,6 +757,7 @@ class App {
             <Item icon="🛡" title="短評管理" subtitle="複查被檢舉的短評，或巡一遍最近的短評" right={due(t.notes, "則待複查")} onTap={() => { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取短評…"); }} />
             <Item icon="🏷" title="類別回報" subtitle="審核使用者回報的電影類別，核可後生效" right={due(t.genres || 0, "部待審")} onTap={() => this.go(() => this.adminGenreView(), "讀取中…")} />
             <Item icon="🪪" title="帳號管理" subtitle="被檢舉的帳號：停用個人頁、強制改暱稱" right={due(t.users, "個被檢舉")} onTap={() => { this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取帳號…"); }} />
+            <Item icon="🎁" title="海報特典" subtitle="貼上每週特典文章的連結，場次頁會多一排入口" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
             <Item icon="📈" title="用量" subtitle="每天幾台裝置在用、各類請求幾次、離免費額度多遠" onTap={() => this.go(() => this.adminUsageView(), "讀取用量…")} />
             <Item icon="👥" title="管理員名單" subtitle="新增或移除其他管理員" onTap={() => this.go(() => this.adminListView(), "讀取名單…")} />
         </Section>
@@ -2182,6 +2183,51 @@ class App {
       </Page>
     );
   }
+  /** 這一天所在那一週的海報特典文章入口（一排：第幾週＋各版本，新的在前）；那一週還沒有文章就不顯示 */
+  async bonusRow(date: string): Promise<string> {
+    const { w, posts } = await bonusFor(date).catch(() => ({ w: 0, posts: [] }));
+    if (!posts.length) return "";
+    return (
+      <div class="bn">
+        <span>🔗 第 {w} 週海報特典</span>
+        {posts.map((p) => <button aria-label={`前往第 ${w} 週海報特典文章第 ${p.v} 版（Threads）`} onTap={() => Safari.open(p.url)}>#第{p.v}版</button>)}
+      </div>
+    );
+  }
+  async adminBonusView(): Promise<string> {
+    let list: { y: number; w: number; v: number; url: string }[] = [], failed = "";
+    try { list = await bonusPosts(true); } catch (e) { failed = String((e as Error)?.message || e); }
+    const now = isoWeek(todayTPE());
+    const nextV = Math.max(0, ...list.filter((p) => p.y === now.y && p.w === now.w).map((p) => p.v)) + 1;
+    const weeks: { y: number; w: number; posts: typeof list }[] = [];
+    for (const p of list) { const g = weeks.find((x) => x.y === p.y && x.w === p.w); if (g) g.posts.push(p); else weeks.push({ y: p.y, w: p.w, posts: [p] }); }
+    return (
+      <Page title="海報特典" onBack={() => this.back()}>
+        {failed ? <Note kind="warn" text={failed} /> : null}
+        <Section title="新增文章連結" hint={`只放連結，文章內容留在原作者的 Threads。週次照週一到週日算（今天是 ${now.y} 年第 ${now.w} 週）；同一週同一版再貼一次會蓋掉舊的。`}>
+          <div class="nt-form">
+            <input class="field" name="url" type="url" autocomplete="off" autocapitalize="off" placeholder="Threads 文章連結（https://www.threads.com/@…/post/…）" />
+            <div class="bn-in">
+              <label>年<input class="field" name="y" inputmode="numeric" value={String(now.y)} /></label>
+              <label>週<input class="field" name="w" inputmode="numeric" value={String(now.w)} /></label>
+              <label>版<input class="field" name="v" inputmode="numeric" value={String(nextV)} /></label>
+            </div>
+            <Button label="新增" onTap={async (v) => {
+              const url = String(v.url || "").trim();
+              if (!url) { await this.ui.toast("先貼上文章連結"); return; }
+              try { await social("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(v.v) }); await this.ui.toast("已新增"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+            }} />
+          </div>
+        </Section>
+        {weeks.map((g) => (
+          <Section title={`${g.y} 年第 ${g.w} 週`}>
+            {g.posts.map((p) => <Item icon="🔗" title={`第 ${p.v} 版`} subtitle={p.url.replace(/^https:\/\/www\./, "")} chevron={false} onTap={() => Safari.open(p.url)} action={{ label: "刪除", hint: `刪除第 ${g.w} 週第 ${p.v} 版的連結`, onTap: async () => { try { await social("bonus-del", { y: p.y, w: p.w, v: p.v }); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />)}
+          </Section>
+        ))}
+        {!weeks.length && !failed ? <Section><Empty icon="🎁" text="還沒有貼過文章連結" /></Section> : null}
+      </Page>
+    );
+  }
   async adminListView(): Promise<string> {
     const sy = this.sync();
     let root: string[] = [], extra: string[] = [], failed = "";
@@ -2814,6 +2860,7 @@ class App {
           </div>
         ) : null}
         {notice ? <Note kind="warn" text={notice} /> : null}
+        {dates.length ? await this.bonusRow(date) : ""}
         <div data-busy="1">
           {!dates.length ? <Section><Empty icon="🗓" text="目前沒有公布的場次" /></Section> : failed ? <Section><Note kind="warn" text={failed} /></Section> : !r || !r.movies.length ? <Section><Empty icon="🎞" text="這天沒有可讀取的場次" /></Section> : (
             <Section title={`${dateLabel(date)}・${r.movies.length} 部電影`} hint="點時間直接選那一場；點片名看海報、評分和劇情。">
@@ -3444,6 +3491,7 @@ class App {
     if (day === undefined) this.late = [dayJob];
     // 場次通沒有這部片：看歷年資料（已下檔的片），再看伺服器替官網來源認出的那一部
     const yrIntro = day || !m.release ? null : await loadIntro(m.title, m.release).catch(() => null);
+    const bonus = await this.bonusRow(date);
     const about = movieAbout(day || (yrIntro && (yrIntro.intro || yrIntro.director || yrIntro.cast) ? yrIntro : null) || officialAbout(m.title));
     return (
       <Page title={m.title} subtitle={`${c.name}｜${dateLabel(date)}`} onBack={() => this.back()}>
@@ -3455,6 +3503,7 @@ class App {
           tw ? releaseLabel(m.release || tw.release || releaseOf(m.title)) : m.release ? releaseLabel(m.release) : "",
         ])}
         {/* 這一頁只有這間影城、這一天的場次：標題寫清楚是哪間、哪天；這部片在其他影城也有演的話，旁邊一個小入口去看全部 */}
+        {bonus}
         <div class="tv-head">
           <b>{esc(`${c.name}・${dateLabel(date)}`)}</b>
           {tw ? <button onTap={() => this.go(() => this.movieView(tw, date), `讀取《${tw.title}》的放映影城…`)}>看其他影城 ›</button> : null}
@@ -4604,6 +4653,7 @@ class App {
             ) : null}
           </Section>
         </div>
+        {selDates.length === 1 ? await this.bonusRow(selDates[0]) : ""}
         {/* 往下滑時固定在頂欄下面的一行：現在查的是哪一天、哪個縣市、幾間影城；點了回到篩選 */}
         {rows.length ? (
           <button class="tsum" onclick={"var t=document.getElementById('times');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})"}>
