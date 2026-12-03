@@ -342,6 +342,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cm-hist .bars i.zero{opacity:.18}
 .cm-hist .axis{display:flex;justify-content:space-between;font-size:10px;color:var(--fg2);margin-top:2px}
 .cm-empty{font-size:15px;font-weight:600}
+button.cm-top{width:100%;text-align:left;color:var(--fg)}
+.cm-hist .bars,.cm-hist .axis,.cm-by{display:flex}
+.cm-by.me{color:var(--accent);font-weight:600}
+.cm-chev{flex:none;font-style:normal;font-size:12px;color:var(--fg2);margin-left:-4px}
+.cm-foldsum{margin-top:11px}
+.cm-cta{flex:none;font-style:normal;font-size:13px!important;font-weight:600!important;color:#fff!important;background:var(--accent);padding:4px 12px;border-radius:999px;white-space:nowrap}
 .cm-mine{display:flex;align-items:baseline;gap:10px;margin-top:10px;font-size:15px;font-weight:600}
 .cm-mine.line{margin-top:13px;padding-top:11px;border-top:1px solid var(--line)}
 .cm-mine.fold{width:100%;text-align:left;color:var(--fg)}

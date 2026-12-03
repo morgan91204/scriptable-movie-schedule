@@ -3578,6 +3578,7 @@ class App {
     );
   }
   tagsOpenFor = ""; // 哪一部片的心得標籤選單是展開的
+  cardFold: Record<string, boolean> = {}; // 評過分的片：評分卡下半（追蹤的人、你的評分、特典、短評）有沒有收起來；沒動過就是收著
   /** 片刻評分卡片：平均、人數、分布，以及「你的評分」一排 1～10 的格子（點已選的那一格可以取消）。
    *  評過分以後多一列「心得標籤」：點開是固定的選項（不能打字，所以不會暴雷），最多選 5 個；大家選最多的幾個列在平均分數下面 */
   community(title: string, c: Community | false | undefined): string {
@@ -3615,39 +3616,66 @@ class App {
       return (
         <Section>
           <button class="cm-first" onTap={() => { this.rateOpenFor = communityKey(title); }}>
-            <b>片刻評分</b><span>還沒有人評分</span><i>成為第一個評分的人 ›</i>
+            <b>片刻評分</b><span>還沒有人評分</span><i class="cm-cta">當第一個評分</i>
           </button>
           {signedIn() ? <div class="cm-first-more">{this.friendsBlock(title)}{this.giftBar(title)}</div> : null}
         </Section>
       );
+    // 評過分的人：上面那塊（平均、人數）可以點，把下面幾列收起來只留一行摘要；沒動過就是收著，剛評完或正在改的時候不收
+    const k = communityKey(title);
+    const folded = !!mine && !rateOpen && this.cardFold[k] !== false;
+    const toggleFold = () => { if (folded) this.cardFold[k] = false; else { this.cardFold[k] = true; this.rateOpenFor = ""; this.tagsOpenFor = ""; } };
+    const hist = c && n ? (
+      <span class="cm-hist" aria-hidden="true">
+        <span class="bars">{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => <i class={c.dist[v - 1] ? "" : "zero"} style={`height:${Math.max(8, Math.round(((c.dist[v - 1] || 0) / max) * 100))}%`} />)}</span>
+        <span class="axis"><span>1</span><span>10</span></span>
+      </span>
+    ) : null;
+    const foldSum = (() => {
+      if (!folded || !c) return "";
+      const fr = signedIn() ? (this.friendsMem[k]?.list.length || 0) : 0;
+      const gf = signedIn() ? (this.giftMem || []).filter((x) => x.k === k).length : 0;
+      return [myTags.length ? myTags.slice(0, 2).map(reviewTagLabel).join("、") + (myTags.length > 2 ? "…" : "") : "", fr ? `追蹤的人 ${fr}` : "", gf ? `特典 ${gf} 件` : "", c.notes ? `短評 ${c.notes} 則` : ""].filter(Boolean).join(" · ") || "修改評分、記特典、寫短評";
+    })();
     return (
       <Section title="片刻評分" hint={rateOpen ? "匿名評分，一台裝置一票，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" : undefined}>
         <div class="cm">
           {n ? (
-            <div class="cm-top">
-              <div class={"cm-avg " + tier} aria-label={`平均 ${avg.toFixed(1)} 分，滿分 10 分`}>{avg.toFixed(1)}<small>／10</small></div>
-              <div class="cm-meta">
-                <span class="cm-n">{esc(status)}</span>
-                <span class="cm-by">片刻使用者的評分</span>
-              </div>
-              {c ? (
-                <div class="cm-hist" aria-hidden="true">
-                  <div class="bars">{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => <i class={c.dist[v - 1] ? "" : "zero"} style={`height:${Math.max(8, Math.round(((c.dist[v - 1] || 0) / max) * 100))}%`} />)}</div>
-                  <div class="axis"><span>1</span><span>10</span></div>
+            mine ? (
+              <button class="cm-top" aria-expanded={folded ? "false" : "true"} aria-label={`平均 ${avg.toFixed(1)} 分，${n} 人評分，你評了 ${mine} 分，${folded ? "展開" : "收合"}`} onTap={toggleFold}>
+                <span class={"cm-avg " + tier}>{avg.toFixed(1)}<small>／10</small></span>
+                <span class="cm-meta">
+                  <span class="cm-n">{esc(status)}</span>
+                  <span class="cm-by me">✓ 你評了 {mine} 分</span>
+                </span>
+                {hist}
+                <i class="cm-chev" aria-hidden="true">{folded ? "▾" : "▴"}</i>
+              </button>
+            ) : (
+              <div class="cm-top">
+                <div class={"cm-avg " + tier} aria-label={`平均 ${avg.toFixed(1)} 分，滿分 10 分`}>{avg.toFixed(1)}<small>／10</small></div>
+                <div class="cm-meta">
+                  <span class="cm-n">{esc(status)}</span>
+                  <span class="cm-by">片刻使用者的評分</span>
                 </div>
-              ) : null}
-            </div>
+                {hist}
+              </div>
+            )
           ) : (
             <div class="cm-empty">{esc(status)}</div>
           )}
           {top.length ? <div class="cm-toptags" aria-label="大家選最多的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.pct}%</b></span>)}</div> : null}
+          {folded ? (
+            <button class="cm-tagbar cm-foldsum" aria-label={`展開：${foldSum}`} onTap={toggleFold}><em>{esc(foldSum)}</em><i>展開 ▾</i></button>
+          ) : (
+          <>
           {signedIn() ? this.friendsBlock(title) : null}
           {/* 你的評分：預設收起來只留一列（分數、選了幾個標籤），點了才展開評分格、心得標籤、觀影紀錄 */}
           <button class={"cm-mine fold" + (n ? " line" : "")} aria-expanded={rateOpen ? "true" : "false"} onTap={() => { this.rateOpenFor = rateOpen ? "" : communityKey(title); }}>
             <span>你的評分</span>
-            {mine ? <b>{mine} 分</b> : <em>{rateOpen ? "點一個分數" : "還沒評分"}</em>}
+            {mine ? <b>{mine} 分</b> : <em>{rateOpen ? "點一個分數" : "看過了嗎？給個分數"}</em>}
             {!rateOpen && myTags.length ? <em class="cm-sum">{esc(myTags.map(reviewTagLabel).join("、"))}</em> : <em class="cm-sum" />}
-            <i>{rateOpen ? "收合 ▾" : mine ? "修改 ▸" : "評分 ▸"}</i>
+            {rateOpen || mine ? <i>{rateOpen ? "收合 ▾" : "修改 ▸"}</i> : <i class="cm-cta">評分</i>}
           </button>
           {rateOpen ? (
           <>
@@ -3693,6 +3721,8 @@ class App {
               <i>{mine ? (c.notes ? "看全部／寫一句 ▸" : "寫一句 ▸") : "看全部 ▸"}</i>
             </button>
           ) : null}
+          </>
+          )}
         </div>
       </Section>
     );
