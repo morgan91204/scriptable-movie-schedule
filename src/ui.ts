@@ -473,14 +473,14 @@ button.cm-top{width:100%;text-align:left;color:var(--fg)}
 .sw-custom.on{color:var(--fg);font-weight:600}
 .sw-custom input{width:44px;height:34px;padding:0;border:0;border-radius:8px;background:none}
 .pf{padding:16px var(--inset) 12px}
-.pf-top{display:flex;align-items:center;gap:16px}
-.av.big{width:76px;height:76px;font-size:34px}
-.av.big.emo{font-size:42px}
+.pf-top{display:flex;align-items:center;gap:14px}
+.av.big{width:64px;height:64px;font-size:30px}
+.av.big.emo{font-size:36px}
 .pf-body{min-width:0;flex:1}
 .pf-name{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-.pf-nums{display:flex;gap:4px;margin-top:8px}
-.pf-stat{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:0;text-align:left;color:var(--fg)}
-.pf-stat b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--fg)}
+.pf-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px}
+.pf-stat{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:0;text-align:center;color:var(--fg)}
+.pf-stat b{max-width:100%;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-stat span{font-size:12.5px;color:var(--fg2);white-space:nowrap}
 .pf-bio{margin-top:12px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .pf-note{margin-top:8px;font-size:12px;color:var(--fg2);overflow-wrap:anywhere}
@@ -491,6 +491,8 @@ button.cm-top{width:100%;text-align:left;color:var(--fg)}
 .pf-faces .av.emo{font-size:15px}
 .pf-btns{display:flex;gap:8px;padding:0 var(--inset) 16px}
 .pf-btn{text-align:center;flex:1 1 0;min-width:0;height:36px;padding:0 10px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;white-space:nowrap}
+/* 窄螢幕（320）：數字和按鈕字縮一點才放得下 */
+@media (max-width:359px){.pf-stat b{font-size:16px}.pf-btn{font-size:13.5px;padding-left:6px;padding-right:6px}}
 .pf-btn.go{background:var(--accent);color:#fff}
 .pf-btn.icon{flex:none;width:40px;font-size:16px;font-weight:400}
 .pf-btn.so-btn{flex:none;width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}

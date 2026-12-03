@@ -944,8 +944,10 @@ class App {
   /** note = 卡片最下面的一行小字；onNum = 數字可以點；extra = 接在最下面的內容（共同追蹤）；
    *  tag = 暱稱旁邊的小標（公開／不公開…）；sub = 暱稱下面的一行小字（設定頁放登入的 Gmail） */
   profileCard(u: { name: string; color: string; emoji?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: "films" | "notes" | "followers" | "following" | "gifts") => void, extra = "", tag?: { text: string; tone: string }, sub = ""): string {
-    // 四個數字排成一列：上面大大的數字、下面小字說明；有給 onNum 的話可以點進清單
-    const num = (kind: "films" | "notes" | "followers" | "following" | "gifts", n: number, label: string) => (onNum ? <button class="pf-stat" onTap={() => onNum(kind)}><b>{n}</b><span>{label}</span></button> : <span class="pf-stat"><b>{n}</b><span>{label}</span></span>);
+    // 五個數字排成一列，放在頭像那一排的下面、佔整個卡片寬、每格等寬置中（擠在頭像右邊的話每格只有四十幾點寬，數字一大就撞在一起）；
+    // 上面大大的數字、下面小字說明；有給 onNum 的話可以點進清單。一萬以上寫成「1.2萬」、十萬以上「12萬」，格子才放得下
+    const short = (n: number) => (n >= 1e7 ? `${+(n / 1e8).toFixed(1)}億` : n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}萬` : String(n));
+    const num = (kind: "films" | "notes" | "followers" | "following" | "gifts", n: number, label: string) => (onNum ? <button class="pf-stat" onTap={() => onNum(kind)} aria-label={`${n} ${label}`}><b>{short(n)}</b><span>{label}</span></button> : <span class="pf-stat"><b>{short(n)}</b><span>{label}</span></span>);
     return (
       <div class="pf">
         <div class="pf-top">
@@ -953,9 +955,9 @@ class App {
           <div class="pf-body">
             <div class="pf-name">{esc(u.name)}{tag ? <span class={"pf-tag " + tag.tone}>{esc(tag.text)}</span> : null}</div>
             {sub ? <div class="pf-sub">{esc(sub)}</div> : null}
-            {c ? <div class="pf-nums">{num("films", c.films, "部片")}{num("notes", c.notes, "短評")}{num("gifts", c.gifts || 0, "特典")}{num("followers", c.followers, "粉絲")}{num("following", c.following, "追蹤中")}</div> : null}
           </div>
         </div>
+        {c ? <div class="pf-nums">{num("films", c.films, "部片")}{num("notes", c.notes, "短評")}{num("gifts", c.gifts || 0, "特典")}{num("followers", c.followers, "粉絲")}{num("following", c.following, "追蹤中")}</div> : null}
         {u.bio ? <div class="pf-bio">{esc(u.bio)}</div> : null}
         {note ? <div class="pf-note">{esc(note)}</div> : null}
         {extra}
