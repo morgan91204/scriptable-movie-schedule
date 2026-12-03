@@ -492,7 +492,7 @@ button.cm-top{width:100%;text-align:left;color:var(--fg)}
 .pf-btns{display:flex;gap:8px;padding:0 var(--inset) 16px}
 .pf-btn{text-align:center;flex:1 1 0;min-width:0;height:36px;padding:0 10px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 窄螢幕（320）：數字和按鈕字縮一點才放得下 */
-@media (max-width:359px){.pf-stat b{font-size:16px}.pf-btn{font-size:13.5px;padding-left:6px;padding-right:6px}}
+@media (max-width:359px){.pf-top{gap:10px}.pf-top .av.big{width:56px;height:56px;font-size:26px}.pf-top .av.big.emo{font-size:32px}.pf-sos{gap:4px}.pf-so{width:26px;height:26px;border-radius:7px}.pf-stat b{font-size:16px}.pf-btn{font-size:13.5px;padding-left:6px;padding-right:6px}}
 .pf-btn.go{background:var(--accent);color:#fff}
 .pf-btn.icon{flex:none;width:40px;font-size:16px;font-weight:400}
 .pf-btn.so-btn{flex:none;width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
@@ -726,8 +726,9 @@ button.cm-top{width:100%;text-align:left;color:var(--fg)}
 .fd-film-row{display:flex;align-items:flex-start;gap:10px;margin-top:3px}
 .fd-film{flex:1;min-width:0;padding:0;font-size:16.5px;font-weight:700;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
 .fd-film-row .nt-score{flex:none;margin-top:1px;white-space:nowrap}
-.pf-sos{flex:none;align-self:flex-start;display:flex;gap:6px}
-.pf-so{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--line)}
+/* 社群圖示和頭像、暱稱同一條水平中線；右緣對齊卡片內距（和下面「追蹤中」那格、最右邊的按鈕同一條線） */
+.pf-sos{flex:none;display:flex;gap:6px}
+.pf-so{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;border:1px solid var(--line)}
 .pf-so .so{width:15px;height:15px;color:var(--fg2)}
 .pf-so:active{opacity:.6}
 .pf-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--inset) 12px}
