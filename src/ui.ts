@@ -247,7 +247,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gf-none{display:flex;align-items:center;justify-content:center;font-size:34px}
 .gf b{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .gf>span:not(.gf-none){font-size:11.5px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
-.gf-del{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px}
 .gw{display:grid;grid-template-columns:repeat(4,minmax(0,110px));gap:8px;padding:12px 14px}
 .gw-i{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--chip);font-size:13px;color:var(--fg2);outline:3px solid transparent;outline-offset:-3px}
 .gw-i img{width:100%;height:100%;object-fit:cover;display:block}
@@ -255,6 +254,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gw-no{display:flex;align-items:center;justify-content:center}
 .gw-i.on::after{content:"✓";position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;line-height:22px;text-align:center}
 .gw.fold .gw-i:nth-child(n+5){display:none}
+.gw-n{padding:0 16px;font-size:13px;color:var(--accent)}
+.gw-n:empty{display:none}
+.sg{display:flex;flex-direction:column;border-radius:12px;background:var(--chip);overflow:hidden}
+.sg:empty{display:none}
+.sg-i{display:flex;align-items:baseline;gap:8px;padding:11px 14px;text-align:left;border-top:1px solid var(--line)}
+.sg-i:first-child{border-top:0}
+.sg-i b{flex:1;min-width:0;font-size:15px;font-weight:600}
+.sg-i span{flex:none;font-size:12.5px;color:var(--fg2)}
 .gw-form{display:flex;flex-direction:column;gap:12px;padding-top:12px}
 .gw-f{display:flex;flex-direction:column;gap:6px;min-width:0}
 .gw-f>span{font-size:13px;color:var(--fg2)}
@@ -287,6 +294,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .about.clamp .para-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .about.clamp .dim{display:none}
 .about-more{display:block;width:100%;padding:0 14px 12px;font-size:13.5px;color:var(--accent);text-align:left}
+.cm-first-more{padding:0 16px 12px}
+.cm-first-more .cm-tagbar{margin-top:0}
 .cm-first{display:flex;align-items:center;gap:8px;width:100%;padding:13px 16px;text-align:left;font-size:15px}
 .cm-first b{font-weight:600}.cm-first span{flex:1;min-width:0;color:var(--fg2);font-size:14px}.cm-first i{font-style:normal;color:var(--accent);font-size:14px;white-space:nowrap}
 .foot-link{display:block;margin:14px auto 0;padding:8px 10px;font-size:12.5px;color:var(--fg2);text-align:center}
@@ -775,6 +784,16 @@ const SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <style>${CSS}</style></head><body><div id="root"></div>
 <script>
 window.__pending=null;
+// 影城建議清單（記錄特典的「領取影城」）：輸入框的 data-list 放 [名稱, 縣市＋區, 別名]，打字就在下面列出符合的（最多 8 間），點了填進去
+window.__cinSug=function(inp){var box=document.getElementById('gw-sug');if(!box)return;
+  var norm=function(t){return String(t||'').toLowerCase().split('臺').join('台').split(' ').join('').split('_').join('');};
+  var q=norm(inp.value);box.innerHTML='';if(!q)return;
+  var list=[];try{list=JSON.parse(inp.getAttribute('data-list')||'[]');}catch(e){}
+  var hit=[],rest=[];for(var i=0;i<list.length;i++){var n=norm(list[i][0]);if(n===q){hit=[];rest=[];break;}
+    if(n.indexOf(q)>=0)hit.push(list[i]);else if(norm(list[i][1]+list[i][2]).indexOf(q)>=0)rest.push(list[i]);}
+  hit.concat(rest).slice(0,8).forEach(function(c){var b=document.createElement('button');b.type='button';b.className='sg-i';
+    var t=document.createElement('b');t.textContent=c[0];var s=document.createElement('span');s.textContent=c[1];b.appendChild(t);b.appendChild(s);
+    b.onclick=function(){inp.value=c[0];box.innerHTML='';};box.appendChild(b);});};
 function send(id){var vals={};
   document.querySelectorAll('input[name],select[name],textarea[name]').forEach(function(i){vals[i.name]=i.value;});
   if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:id,vals:vals,y:window.scrollY}));}}

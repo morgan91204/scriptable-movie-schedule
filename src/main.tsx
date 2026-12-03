@@ -1689,31 +1689,28 @@ class App {
   }
   // ── 特典收藏：自己記「哪部片拿到哪一張特典」，圖從那部片的 TMDB 海報裡挑 ──
   giftMem: Gift[] | null = null;
-  giftDraft: { title: string; imdb: string; wall: { p: string; l: string }[]; err: string } | null = null;
+  giftDraft: { key: string; imdb: string; wall: { p: string; l: string }[]; err: string; sure: boolean } | null = null;
+  giftFrom: { k: string; cinema: string } | null = null; // 從哪間影城的場次頁看這部片：記特典時影城、日期先帶好
+  giftQ = ""; // 收藏牆「＋」的片名搜尋字
   async myGifts(force = false): Promise<Gift[]> {
     if (!signedIn()) return [];
     if (!this.giftMem || force) this.giftMem = (await social<{ list: Gift[] }>("gifts")).list || [];
     return this.giftMem;
   }
-  /** 收藏牆上的一格：圖（沒有配圖就是類型圖示）、特典名稱、片名／影城；自己的可以刪 */
+  openGiftForm(title: string, opts: { seen?: string; release?: string; edit?: Gift } = {}): void {
+    this.giftDraft = null;
+    this.go(() => this.giftFormView(title, opts), "讀取海報…");
+  }
+  /** 收藏牆上的一格：圖（沒有配圖就是類型圖示）、特典名稱、片名／影城。自己的點了是修改（刪除也在裡面）；別人的點了去電影頁 */
   giftTile(g: Gift, withTitle = true, mine = false): string {
     const src = giftImg(g.img), label = giftLabel(g);
     const sub = [withTitle ? g.title : "", g.cinema, g.d ? g.d.slice(2).replace(/-/g, "/") : ""].filter(Boolean).join("・");
-    const body = (
-      <>
+    return (
+      <button class="gf" onTap={() => (mine ? this.openGiftForm(g.title, { edit: g }) : this.openTitle(g.title))} aria-label={`${g.title}：${label}${mine ? "（點一下修改）" : ""}`}>
         {src ? <img src={src} alt="" loading="lazy" /> : <span class="gf-none" aria-hidden="true">{giftKind(g.kind).icon}</span>}
         <b>{esc(label)}</b>
         {sub ? <span>{esc(sub)}</span> : null}
-      </>
-    );
-    if (!mine) return <button class="gf" onTap={() => this.openTitle(g.title)} aria-label={`${g.title}：${label}`}>{body}</button>;
-    return (
-      <div class="gf">
-        {body}
-        <button class="gf-del" aria-label={`刪除這張特典紀錄：${label}`} onTap={async () => {
-          try { await social("gift-del", { id: g.id }); this.giftMem = null; this.meMem = null; await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-        }}>✕</button>
-      </div>
+      </button>
     );
   }
   /** 特典收藏牆：不給暱稱 = 自己的 */
@@ -1725,76 +1722,134 @@ class App {
     years.sort((a, b) => b.y.localeCompare(a.y));
     return (
       <Page title="特典收藏" subtitle={name || undefined} onBack={() => this.back()}>
+        {!name && !failed ? <Section><div class="gf-add"><Button kind="secondary" label="＋ 記錄特典" onTap={() => { this.giftQ = ""; this.go(() => this.giftPickView()); }} /></div></Section> : null}
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
-          <Section><Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。到「我的片單」點一部片，就能記下拿到的特典。"} /></Section>
+          <Section><Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。看電影拿到的海報、小卡，都可以記在這裡。"} /></Section>
         ) : years.map((grp) => (
           <Section title={`${grp.y} 年（${grp.items.length}）`}>
-            <div class="gf-grid">{grp.items.map((g) => this.giftTile(g, true, false))}</div>
+            <div class="gf-grid">{grp.items.map((g) => this.giftTile(g, true, !name))}</div>
           </Section>
         ))}
-        {list.length ? <p class="hint">{name ? "" : "要刪除或新增，點那部片進「我的紀錄」。"}海報圖片來自 TMDB。</p> : null}
+        {list.length ? <p class="hint">{name ? "" : "點一張可以修改或刪除。"}海報圖片來自 TMDB。</p> : null}
       </Page>
     );
   }
-  /** 記錄一張特典：類型、名稱、影城、日期；圖從這部片的 TMDB 海報裡挑（認不出是哪一部、或沒有對應的圖，就只記文字） */
-  async giftAddView(title: string, seen = ""): Promise<string> {
-    if (!this.giftDraft || this.giftDraft.title !== title) {
-      const d = { title, imdb: "", wall: [] as { p: string; l: string }[], err: "" };
-      d.imdb = await filmImdbId(title).catch(() => "");
+  /** 收藏牆的「＋」：先找是哪部片（片單裡的排前面，再來是上映中、即將上映、歷年電影），點了去記錄 */
+  async giftPickView(): Promise<string> {
+    const q = this.giftQ.trim();
+    const diary = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const rows: { title: string; sub: string; release?: string }[] = [];
+    const seen: Record<string, 1> = {};
+    const add = (title: string, sub: string, release?: string) => { const k = communityKey(title); if (!title || seen[k]) return; seen[k] = 1; rows.push({ title, sub, release }); };
+    if (!q) diary.slice(0, 20).forEach((e) => add(e.title, "在我的片單"));
+    else {
+      const key = q.toLowerCase().replace(/\s+/g, "");
+      diary.filter((e) => e.title.toLowerCase().replace(/\s+/g, "").indexOf(key) >= 0).forEach((e) => add(e.title, "在我的片單"));
+      const hits = await globalSearch(q, []).catch(() => null);
+      if (hits) {
+        hits.now.forEach((m) => add(m.title, "現正上映", m.release));
+        hits.soon.forEach((x) => add(x.title, "即將上映"));
+        hits.year.forEach((x) => add(x.name, x.release ? `${x.release.slice(0, 4)} 年上映` : "歷年電影", x.release));
+      }
+    }
+    return (
+      <Page title="記錄特典" subtitle="先選是哪一部片" onBack={() => this.back()}>
+        <Section><Search mag value={this.giftQ} placeholder="搜尋片名" autofocus onInput={(t) => { this.giftQ = t; }} /></Section>
+        <Section title={q ? `找到 ${rows.length} 部` : rows.length ? "我的片單（最近 20 部）" : ""}>
+          {rows.slice(0, 40).map((r) => <Item icon="🎬" title={r.title} subtitle={r.sub} onTap={() => this.openGiftForm(r.title, { release: r.release })} />)}
+          {!rows.length ? <Empty icon="🔎" text={q ? "找不到這部片，換個關鍵字試試" : "輸入片名來找"} /> : null}
+        </Section>
+      </Page>
+    );
+  }
+  /** 記錄／修改一張特典：類型、影廳版本、名稱、影城、日期；圖從這部片的 TMDB 海報裡挑（認不出是哪一部、或沒有對應的圖，就只記文字）。
+   *  新增時可以一次選好幾張圖（同一場拿到好幾款）：每張各記一筆 */
+  async giftFormView(title: string, opts: { seen?: string; release?: string; edit?: Gift } = {}): Promise<string> {
+    const g = opts.edit || null, k = communityKey(title);
+    const dkey = k + "#" + (g ? g.id : "");
+    if (!this.giftDraft || this.giftDraft.key !== dkey) {
+      const d = { key: dkey, imdb: "", wall: [] as { p: string; l: string }[], err: "", sure: false };
+      d.imdb = await filmImdbId(title, opts.release).catch(() => "");
       if (d.imdb) { try { d.wall = await giftWall(d.imdb); } catch (e) { d.err = String((e as Error)?.message || e); } }
       this.giftDraft = d;
     }
     const d = this.giftDraft;
-    // 點圖只在畫面上換選取狀態、把路徑寫進隱藏欄位，不重畫整頁（填到一半的字才不會不見）；「查看更多」也只是把收起來的那幾排打開
-    const pick = "var g=this.parentNode;g.querySelectorAll('.on').forEach(function(x){x.classList.remove('on')});this.classList.add('on');document.getElementById('gw-img').value=this.getAttribute('data-p')";
+    // 預先帶好的值：修改就是原本那筆；新增時，從某間影城的場次頁進來的帶那間影城和今天，片單裡記過觀影日期的帶那一天
+    const from = !g && this.giftFrom && this.giftFrom.k === k ? this.giftFrom : null;
+    const entry = g ? null : (await this.myDiary().catch(() => [] as DiaryEntry[])).find((x) => x.k === k) || null;
+    const seen = opts.seen || (entry ? entry.seen : "");
+    const v0 = g ? { kind: g.kind, size: g.size || "a3", hall: g.hall || "", name: g.name, cinema: g.cinema, d: g.d, img: g.img }
+      : { kind: "poster", size: "a3", hall: "", name: "", cinema: from ? from.cinema : "", d: /^\d{4}-/.test(seen) ? seen : from ? todayTPE() : "", img: "" };
+    // 修改時原本那張圖要看得到：不在清單前面的話排到最前面
+    const wall = v0.img && d.wall.some((x) => x.p === v0.img) ? [{ p: v0.img, l: "" }, ...d.wall.filter((x) => x.p !== v0.img)] : v0.img ? [{ p: v0.img, l: "" }, ...d.wall] : d.wall;
+    // 點圖只在畫面上換選取狀態、把路徑寫進隱藏欄位，不重畫整頁（填到一半的字才不會不見）。新增可以複選；修改一筆只能一張
+    const sync = "var a=[];g.querySelectorAll('.gw-i.on').forEach(function(x){var p=x.getAttribute('data-p');if(p)a.push(p)});g.querySelector('.gw-no').classList.toggle('on',!a.length);document.getElementById('gw-img').value=a.join(',');var n=document.getElementById('gw-n');if(n)n.textContent=a.length>1?'已選 '+a.length+' 張，會各記一筆':''";
+    const pick = "var g=this.parentNode;" + (g ? "var was=this.classList.contains('on');g.querySelectorAll('.gw-i.on').forEach(function(x){x.classList.remove('on')});if(!was)this.classList.add('on');" : "if(!this.classList.contains('on')&&g.querySelectorAll('.gw-i.on[data-p]:not(.gw-no)').length>=10)return;this.classList.toggle('on');") + sync;
+    const none = "var g=this.parentNode;g.querySelectorAll('.gw-i.on').forEach(function(x){x.classList.remove('on')});" + sync;
+    const cinData = JSON.stringify(this.cinemas.map((c) => [c.name, [c.city, c.district].filter(Boolean).join(" "), c.aliases || ""]));
+    const save = async (v: Record<string, string>) => {
+      const body = { m: k, title, kind: String(v.kind || "other"), size: v.kind === "poster" ? String(v.size || "") : "", hall: String(v.hall || ""), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), imgs: String(v.img || "").split(",").filter(Boolean), imdb: d.imdb };
+      try {
+        const r = await social<{ added?: boolean; gifts: Gift[] }>(g ? "gift-set" : "gift-add", g ? { ...body, id: g.id } : body);
+        this.giftMem = null; this.meMem = null; this.giftDraft = null;
+        if (r.added) this.diaryMem = null;
+        await this.myGifts(true).catch(() => []); // 回到上一頁時張數就是新的
+        await this.ui.toast(g ? "已修改" : (r.gifts.length > 1 ? `已記錄 ${r.gifts.length} 張` : "已記錄") + (r.added ? "，這部片也加進我的片單了" : ""));
+        this.back();
+      } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
     return (
-      <Page title="記錄特典" subtitle={`《${title}》`} onBack={() => this.back()}>
+      <Page title={g ? "修改特典" : "記錄特典"} subtitle={`《${title}》`} onBack={() => this.back()}>
         <Section title="這張特典">
           <div class="nt-form gw-form">
             <label class="gw-f"><span>特典類型</span>
-              <select class="field" name="kind" onchange="document.getElementById('gw-size').style.display=this.value==='poster'?'':'none'">{GIFT_KINDS.map((x) => <option value={x.id}>{esc(x.label)}</option>)}</select>
+              <select class="field" name="kind" onchange="document.getElementById('gw-size').style.display=this.value==='poster'?'':'none'">{GIFT_KINDS.map((x) => <option value={x.id} selected={x.id === v0.kind}>{esc(x.label)}</option>)}</select>
             </label>
-            <label class="gw-f" id="gw-size"><span>海報尺寸</span>
-              <select class="field" name="size">{GIFT_SIZES.map((x) => <option value={x.id}>{esc(x.label)}</option>)}</select>
+            <label class="gw-f" id="gw-size" style={v0.kind === "poster" ? undefined : "display:none"}><span>海報尺寸</span>
+              <select class="field" name="size">{GIFT_SIZES.map((x) => <option value={x.id} selected={x.id === v0.size}>{esc(x.label)}</option>)}</select>
             </label>
             <label class="gw-f"><span>影廳版本（選填）</span>
-              <select class="field" name="hall">{GIFT_HALLS.map((x) => <option value={x.id}>{esc(x.label)}</option>)}</select>
+              <select class="field" name="hall">{GIFT_HALLS.map((x) => <option value={x.id} selected={x.id === v0.hall}>{esc(x.label)}</option>)}</select>
             </label>
             <label class="gw-f"><span>名稱（選填）</span>
-              <input class="field" name="name" maxlength="30" autocomplete="off" placeholder="例如：威秀限定第二彈" />
+              <input class="field" name="name" maxlength="30" autocomplete="off" value={v0.name} placeholder="例如：威秀限定第二彈" />
             </label>
-            <label class="gw-f"><span>領取影城（選填）</span>
-              <input class="field" name="cinema" maxlength="30" autocomplete="off" list="gw-cinemas" placeholder="搜尋影城名稱或分店" />
-            </label>
-            {/* 沿用片刻的影城清單：打「信義」「威秀」就會跳出符合的分店（帶縣市）；清單裡沒有的（影展、活動）照樣可以自己打 */}
-            <datalist id="gw-cinemas">{this.cinemas.map((c) => <option value={c.name}>{esc([c.city, c.district].filter(Boolean).join(" "))}</option>)}</datalist>
-            <div class="gw-f"><span>領取日期（選填）</span>{this.dateRow("d", seen, "領取日期")}</div>
-            <input type="hidden" id="gw-img" name="img" value="" />
+            {/* 領取影城：打幾個字就在下面列出符合的分店（片刻自己的影城清單，帶縣市；每種瀏覽器都一樣）。清單裡沒有的（影展、活動）照樣可以自己打 */}
+            <div class="gw-f"><span>領取影城（選填）</span>
+              <input class="field" name="cinema" maxlength="30" autocomplete="off" value={v0.cinema} placeholder="搜尋影城名稱或分店" aria-label="領取影城" data-list={cinData} oninput="__cinSug(this)" onfocus="__cinSug(this)" />
+              <div class="sg" id="gw-sug" />
+            </div>
+            <div class="gw-f"><span>領取日期（選填）</span>{this.dateRow("d", v0.d, "領取日期")}</div>
+            <input type="hidden" id="gw-img" name="img" value={v0.img} />
           </div>
         </Section>
-        <Section title="選擇配圖（選填）" hint={d.wall.length ? "從這部片的海報裡挑最像的一張；找不到就留在「不配圖」，會用類型圖示代替。圖片來自 TMDB。" : ""}>
-          {d.err ? <Note kind="warn" text={d.err} /> : !d.imdb ? <Note text="認不出這部片是資料庫裡的哪一部，所以沒辦法列出海報；可以只記文字。" /> : !d.wall.length ? <Note text="這部片在 TMDB 上還沒有海報圖；可以只記文字。" /> : (
+        <Section title={g ? "選擇配圖（選填）" : "選擇配圖（選填，可以選好幾張）"} hint={wall.length ? (g ? "" : "同一場拿到好幾款的話可以一次選起來，每張會各記一筆。") + "找不到就留在「不配圖」，會用類型圖示代替。圖片來自 TMDB。" : ""}>
+          {d.err ? <Note kind="warn" text={d.err} /> : !wall.length ? <Note text={!d.imdb ? "認不出這部片是資料庫裡的哪一部，所以沒辦法列出海報；可以只記文字。" : "這部片在 TMDB 上還沒有海報圖；可以只記文字。"} /> : (
             <>
               <div class="gw fold" id="gw">
-                <button class="gw-i gw-no on" data-p="" onclick={pick}>不配圖</button>
-                {d.wall.map((x) => <button class="gw-i" data-p={x.p} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w185")} alt="" loading="lazy" /></button>)}
+                <button class={"gw-i gw-no" + (v0.img ? "" : " on")} onclick={none}>不配圖</button>
+                {wall.map((x) => <button class={"gw-i" + (x.p === v0.img ? " on" : "")} data-p={x.p} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w185")} alt="" loading="lazy" /></button>)}
               </div>
-              {d.wall.length > 3 ? <div class="gf-add"><button class="btn secondary" onclick="document.getElementById('gw').classList.remove('fold');this.parentNode.style.display='none'">查看更多（共 {d.wall.length} 張）</button></div> : null}
+              <div class="gw-n" id="gw-n" aria-live="polite" />
+              {wall.length > 3 ? <div class="gf-add"><button class="btn secondary" onclick="document.getElementById('gw').classList.remove('fold');this.parentNode.style.display='none'">查看更多（共 {wall.length} 張）</button></div> : null}
             </>
           )}
         </Section>
-        <Section>
+        <Section hint={g || entry ? "" : "儲存後，這部片也會加進「我的片單」（標成看過）。"}>
           <div class="nt-form gw-save">
-            <Button label="儲存" onTap={async (v) => {
-              try {
-                await social("gift-add", { m: communityKey(title), title, kind: String(v.kind || "other"), size: v.kind === "poster" ? String(v.size || "") : "", hall: String(v.hall || ""), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), img: String(v.img || ""), imdb: d.imdb });
-                this.giftMem = null; this.meMem = null; this.giftDraft = null;
-                await this.ui.toast("已記錄");
-                this.back();
-              } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-            }} />
+            <Button label={g ? "儲存修改" : "儲存"} onTap={save} />
           </div>
         </Section>
+        {g ? (
+          <Section>
+            <div class="nt-form gw-save">
+              <Button kind="danger" label={d.sure ? "再按一次，確定刪除" : "刪除這筆紀錄"} onTap={async () => {
+                if (!d.sure) { d.sure = true; return; }
+                try { await social("gift-del", { id: g.id }); this.giftMem = null; this.meMem = null; this.giftDraft = null; await this.myGifts(true).catch(() => []); await this.ui.toast("已刪除"); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} />
+            </div>
+          </Section>
+        ) : null}
       </Page>
     );
   }
@@ -1816,7 +1871,7 @@ class App {
         </Section>
         <Section title={mineGifts.length ? `拿到的特典（${mineGifts.length}）` : "拿到的特典"}>
           {mineGifts.length ? <div class="gf-grid">{mineGifts.map((g) => this.giftTile(g, false, true))}</div> : null}
-          <div class="gf-add"><Button kind="secondary" label={mineGifts.length ? "＋ 新增特典" : "＋ 記錄特典"} onTap={() => { this.giftDraft = null; this.go(() => this.giftAddView(title, e ? e.seen : ""), "讀取海報…"); }} /></div>
+          <div class="gf-add"><Button kind="secondary" label={mineGifts.length ? "＋ 新增特典" : "＋ 記錄特典"} onTap={() => this.openGiftForm(title, { seen: e ? e.seen : "" })} /></div>
         </Section>
         {e ? (
           <Section hint="這一筆不會出現在你的個人頁和別人的動態裡，你在這部片的短評也會顯示成匿名。分數照樣算進這部片的平均。">
@@ -3374,6 +3429,19 @@ class App {
       </>
     );
   }
+  /** 評分卡最下面的「特典」一列（登入的人才有，不用先展開評分）：還沒記過 → 直接去記；記過 → 去這部片的紀錄看、再加 */
+  giftBar(title: string): string {
+    const k = communityKey(title);
+    if (!this.giftMem) this.myGifts().catch(() => []); // 還沒讀過就先在背景讀，下次畫的時候就有張數
+    const n = (this.giftMem || []).filter((x) => x.k === k).length;
+    return (
+      <button class="cm-tagbar" onTap={() => (n ? this.go(() => this.entryView(title), "讀取中…") : this.openGiftForm(title))}>
+        <span>特典</span>
+        <em>{n ? `已記 ${n} 張` : "拿到的海報、小卡可以記下來"}</em>
+        <i>{n ? "查看 ▸" : "記錄 ▸"}</i>
+      </button>
+    );
+  }
   watchOpenFor = ""; // 哪一部片的「觀影紀錄」是展開的
   /** 評分卡裡的「觀影紀錄」（登入的人才有）：觀影時間、觀影方式，跟心得標籤一樣在同一頁展開，不用跳頁。
    *  沒評分也可以填（填了就算看過，會記進我的片單） */
@@ -3444,6 +3512,7 @@ class App {
           <button class="cm-first" onTap={() => { this.rateOpenFor = communityKey(title); }}>
             <b>片刻評分</b><span>還沒有人評分</span><i>成為第一個評分的人 ›</i>
           </button>
+          {signedIn() ? <div class="cm-first-more">{this.giftBar(title)}</div> : null}
         </Section>
       );
     return (
@@ -3510,6 +3579,7 @@ class App {
           {c && signedIn() ? this.watchInline(title) : null}
           </>
           ) : null}
+          {signedIn() ? this.giftBar(title) : null}
           {c && (mine || c.notes) ? (
             <button class="cm-tagbar" onTap={() => { this.noteReset(); this.go(() => this.notesView(title), "讀取短評…"); }}>
               <span>短評</span>
@@ -3620,6 +3690,7 @@ class App {
   async timesView(c: Cinema, date: string, m: Movie, r: { booking: string; sourceUrl: string; address: string }): Promise<string> {
     const isToday = date === todayTPE();
     const now = nowHM();
+    this.giftFrom = { k: communityKey(m.title), cinema: c.name };
     const x = await this.extras(m.title, undefined, undefined, m.release); // 官網來源的片帶著伺服器認出的上映日：歷年資料才對得到同一部
     // 劇情簡介：跟「依電影找場次」的電影頁同一份（場次通的電影頁）。先找出這部片在場次通的那一頁；讀太久就先畫場次，讀好再補上
     const tw = (await loadMovies().catch(() => [] as TwMovie[])).find((t) => communityKey(t.title) === communityKey(m.title));

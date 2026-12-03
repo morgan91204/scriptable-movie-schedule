@@ -685,28 +685,42 @@ export async function social(hub, path, b) {
     return json({ ok: true });
   }
   if (!okKey(m)) return json({ error: "bad request" }, 400);
-  if (op === "gift-add") {
-    if (!okKey(m)) return json({ error: "bad request" }, 400);
+  if (op === "gift-add" || op === "gift-set") {
+    // 記一筆／改一筆特典。一次可以選好幾張圖（同一次拿到 A、B 兩款）：每張圖各記一筆，其他欄位相同
     const clean = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
     let kind = String(b.kind || ""), size = String(b.size || ""), hall = String(b.hall || "");
     // 還沒更新的 App 送的是舊的單一類型：照同一套規則換成新的兩欄
     if (kind === "a3") { kind = "poster"; size = "a3"; } else if (["imax", "4dx", "dolby", "screenx"].indexOf(kind) >= 0) { hall = kind; kind = "poster"; }
     if (kind !== "poster") size = "";
-    if (GIFT_SIZES.indexOf(size) < 0 || GIFT_HALLS.indexOf(hall) < 0) return json({ error: "bad request" }, 400);
-    const name = clean(b.name, 30), cinema = clean(b.cinema, 30), d = String(b.d || ""), img = String(b.img || "");
-    if (GIFT_KINDS.indexOf(kind) < 0 || !okDate(d)) return json({ error: d && !okDate(d) ? "bad date" : "bad request" }, 400);
+    if (GIFT_KINDS.indexOf(kind) < 0 || GIFT_SIZES.indexOf(size) < 0 || GIFT_HALLS.indexOf(hall) < 0) return json({ error: "bad request" }, 400);
+    const name = clean(b.name, 30), cinema = clean(b.cinema, 30), d = String(b.d || "");
+    if (!okDate(d)) return json({ error: "bad date" }, 400);
     if (/https?:|www\.|[\w-]+\.(com|net|tw|me|io)\b|@/i.test(name + " " + cinema)) return json({ error: "no links" }, 422);
-    if (img) {
-      // 圖只收「這部片的 TMDB 海報清單裡有的那一張」（清單挑圖時查過、存著），不收其他來源
+    const old = op === "gift-set" ? one(sql, "SELECT * FROM gifts WHERE uid = ? AND id = ?", uid, Number(b.id) || 0) : null;
+    if (op === "gift-set" && !old) return json({ error: "not found" }, 404);
+    let imgs = (Array.isArray(b.imgs) ? b.imgs : [b.img]).map((x) => String(x || "")).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 10);
+    if (old) imgs = imgs.slice(0, 1);
+    // 圖只收「這部片的 TMDB 海報清單裡有的那一張」（清單挑圖時查過、存著），不收其他來源；修改時沒換圖就不用再驗
+    const fresh = imgs.filter((x) => !(old && old.img === x));
+    if (fresh.length) {
       const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img:" + b.imdb) : null;
-      let ok = false;
-      try { ok = !!hit && JSON.parse(hit.v).some((x) => x.p === img); } catch (_) {}
-      if (!ok) return json({ error: "bad request" }, 400);
+      let wall = [];
+      try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
+      if (fresh.some((x) => wall.indexOf(x) < 0)) return json({ error: "bad request" }, 400);
     }
-    if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?", uid).c >= GIFT_MAX) return json({ error: "too many gifts" }, 422);
-    if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k = ?", uid, m).c >= 20) return json({ error: "too many gifts" }, 422);
-    sql.exec("INSERT INTO gifts (uid, k, title, kind, size, hall, name, cinema, d, img, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", uid, m, clean(b.title, 120), kind, size, hall, name, cinema, d, img, Date.now());
-    return json({ ok: true, gift: giftOut(one(sql, "SELECT * FROM gifts WHERE uid = ? ORDER BY id DESC LIMIT 1", uid)) });
+    if (old) {
+      sql.exec("UPDATE gifts SET kind = ?, size = ?, hall = ?, name = ?, cinema = ?, d = ?, img = ? WHERE uid = ? AND id = ?", kind, size, hall, name, cinema, d, imgs[0] || "", uid, old.id);
+      return json({ ok: true, gifts: [giftOut(one(sql, "SELECT * FROM gifts WHERE id = ?", old.id))] });
+    }
+    const rows = imgs.length ? imgs : [""];
+    if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?", uid).c + rows.length > GIFT_MAX) return json({ error: "too many gifts" }, 422);
+    if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k = ?", uid, m).c + rows.length > 20) return json({ error: "too many gifts" }, 422);
+    const now = Date.now();
+    rows.forEach((img, i) => sql.exec("INSERT INTO gifts (uid, k, title, kind, size, hall, name, cinema, d, img, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", uid, m, clean(b.title, 120), kind, size, hall, name, cinema, d, img, now + i));
+    // 拿到特典就是看過了：片單裡還沒有這部片的話順手加進去（有填日期就當觀影日期，沒有就只標「看過」）；已經在片單裡的不動
+    let added = false;
+    if (!one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, m)) { upsertEntry(sql, uid, m, b.title, { seen: d || "?" }); added = true; }
+    return json({ ok: true, added, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ? AND k = ? ORDER BY id DESC LIMIT ?", uid, m, rows.length).map(giftOut) });
   }
   if (op === "entry") {
     // 片單上的一筆：看過的日期、要不要只給自己看；也可以只標「看過」不評分（seen 給日期或 "?" = 看過但不記日期）
