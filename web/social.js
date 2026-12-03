@@ -304,7 +304,8 @@ export async function expandThreads(url, fetcher) {
   for (let i = 0; i < 3; i++) {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 6000);
     let r;
-    try { r = await get(cur, { method: "GET", redirect: "manual", signal: ctl.signal, headers: { accept: "text/html", "user-agent": "link-expander/1.0" } }); } // 一定要帶 User-Agent：Workers 預設不帶，Threads 會把沒帶的轉去「不支援的瀏覽器」頁 finally { clearTimeout(timer); }
+    // 一定要帶 User-Agent：Workers 預設不帶，Threads 會把沒帶的轉去「不支援的瀏覽器」頁
+    try { r = await get(cur, { method: "GET", redirect: "manual", signal: ctl.signal, headers: { accept: "text/html", "user-agent": "link-expander/1.0" } }); } finally { clearTimeout(timer); }
     const loc = r.status >= 300 && r.status < 400 ? r.headers.get("location") || "" : "";
     try { if (r.body && r.body.cancel) await r.body.cancel(); } catch (_) {}
     if (!loc) return "";
