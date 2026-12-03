@@ -329,12 +329,13 @@ export async function social(hub, path, b) {
     const y = Number(b.y), w = Number(b.w), v = Number(b.v);
     if (!(Number.isInteger(y) && y >= 2020 && y <= 2100 && Number.isInteger(w) && w >= 1 && w <= 53 && Number.isFinite(v) && v >= 0 && v <= 99 && Math.round(v * 100) / 100 === v)) return json({ error: "bad week" }, 400);
     if (op === "bonus-del") { sql.exec("DELETE FROM bonus_posts WHERE y = ? AND w = ? AND v = ?", y, w, v); return json({ ok: true }); }
-    let u = null;
-    try { u = new URL(String(b.url || "").trim()); } catch (_) {}
-    if (!u || u.protocol !== "https:" || !/^(www\.)?threads\.(com|net)$/.test(u.hostname) || !/^\/(@[\w.]+\/post|share|t)\/[\w-]+\/?$/.test(u.pathname)) return json({ error: "bad url" }, 400);
-    const url = "https://www.threads.com" + u.pathname.replace(/\/$/, ""); // 追蹤參數（?igshid=…）不留
+    // 乾淨連結：從貼上的內容裡找出 Threads 文章網址（前後夾著分享文字也可以），只留到文章代號為止——
+    // 後面的追蹤碼（?xmt=…、?igshid=…）、/media 之類的尾巴都不留；m.、threads.net 一律改成 www.threads.com
+    const tm = String(b.url || "").match(/https:\/\/(?:www\.|m\.)?threads\.(?:com|net)\/(@[\w.]+\/post\/[\w-]+|(?:share|t)\/[\w-]+)/i);
+    if (!tm) return json({ error: "bad url" }, 400);
+    const url = "https://www.threads.com/" + tm[1];
     sql.exec("INSERT INTO bonus_posts (y, w, v, url, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (y, w, v) DO UPDATE SET url = excluded.url, at = excluded.at", y, w, v, url, Date.now());
-    return json({ ok: true });
+    return json({ ok: true, url });
   }
   if (op === "genre-find") {
     // 回報類別：用片名找 TMDB 上是哪一部，讓使用者確認後帶入類別（不用登入；只回片名、年份、海報、類別）
