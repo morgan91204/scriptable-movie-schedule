@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-1206
+// @movie-schedule-app 電影行程 v2026.12.03-1208
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -6102,6 +6102,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "設定頁的「我的紀錄與收藏」多了「特典收藏」，直接進收藏牆" },
       { kind: "new", text: "特典可以秀出來：個人頁的數字多了「特典」，下面直接展示最新幾張，點進去看全部；電影頁的評分卡會列出你追蹤的人誰評了分、誰看過、誰拿到特典" },
       { kind: "better", text: "記錄特典挑圖更清楚：海報放大成一排兩張，可以選海報語言（預設先看臺灣版中文海報）" },
       { kind: "better", text: "特典更好記：電影頁的評分卡多了「特典」一列，不用先加進片單（存了會自動加）；一次可以選好幾張配圖；記過的可以修改；領取影城打字就列出分店；「特典收藏」頁可以直接搜尋片名來記" },
@@ -6515,7 +6516,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-1206");
+    if (true) return checkLatest("2026.12.03-1208");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6523,7 +6524,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-1206") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-1208") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -8129,7 +8130,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1206");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1208");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8591,7 +8592,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1206"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1208"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8622,6 +8623,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   async settingsView() {
     const fbList = feedbackSent() ? await Promise.race([loadMyFeedback().catch(() => null), sleep(600).then(() => null)]) : null;
     const fbNew = fbList ? feedbackUnread(fbList) : 0;
+    if (signedIn() && !this.giftMem) await Promise.race([this.myGifts().catch(() => []), sleep(600)]);
     this.calendarName = (await currentCalendar(this.settings)).title;
     return /* @__PURE__ */ h(Page, { title: "設定" }, await this.accountSection(), /* @__PURE__ */ h(Section, { title: "行事曆與導航" }, false ? null : /* @__PURE__ */ h(Item, { icon: "📅", title: "寫入的行事曆", right: this.calendarName, onTap: () => this.go(() => this.calendarView()) }), /* @__PURE__ */ h(Item, { icon: "⏱", title: "片前預留時間", right: `${this.settings.ads} 分鐘`, onTap: () => this.go(() => this.adsView()) }), /* @__PURE__ */ h(Item, { icon: "🗺", title: "導航地圖", right: MAPS_LABEL[this.settings.maps || "apple"], chevron: false, onTap: () => {
       this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
@@ -8630,7 +8632,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       this.diaryTab = "mine";
       this.diaryMem = null;
       this.go(() => this.diaryView(), "讀取片單…");
-    } }) : null, /* @__PURE__ */ h(Item, { icon: "★", title: "收藏影城", right: this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有", onTap: () => {
+    } }) : null, signedIn() ? /* @__PURE__ */ h(Item, { icon: "🎁", title: "特典收藏", subtitle: this.giftMem && !this.giftMem.length ? "看電影拿到的海報、小卡，記在這裡" : "", right: this.giftMem && this.giftMem.length ? `${this.giftMem.length} 張` : "", onTap: () => this.go(() => this.giftsView(""), "讀取特典…") }) : /* @__PURE__ */ h(Item, { icon: "🎁", title: "特典收藏", subtitle: "登入後可以記下看電影拿到的海報、小卡", onTap: () => this.go(() => this.diaryView(), "讀取中…") }), /* @__PURE__ */ h(Item, { icon: "★", title: "收藏影城", right: this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有", onTap: () => {
       this.cinemaFavQuery = "";
       this.go(() => this.cinemaManageView());
     } }), /* @__PURE__ */ h(Item, { icon: "♥", title: "收藏電影", right: (this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有", onTap: () => {
@@ -8652,11 +8654,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-1206"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-1208"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-1206"}`,
+      `版本 ${"2026.12.03-1208"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9396,7 +9398,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1206"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1208"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

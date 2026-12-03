@@ -2875,6 +2875,8 @@ class App {
     // 送過回饋的人：看看有沒有還沒看過的回覆（最多等 0.6 秒，不拖慢設定頁；沒送過的不問伺服器）
     const fbList = feedbackSent() ? await Promise.race([loadMyFeedback().catch(() => null), sleep(600).then(() => null)]) : null;
     const fbNew = fbList ? feedbackUnread(fbList) : 0;
+    // 特典張數：還沒讀過就等一下（最多 0.6 秒），讀不到就先不顯示數字
+    if (signedIn() && !this.giftMem) await Promise.race([this.myGifts().catch(() => []), sleep(600)]);
     this.calendarName = (await currentCalendar(this.settings)).title;
     return (
       <Page title="設定">
@@ -2891,6 +2893,10 @@ class App {
         {await this.notifyLink()}
         <Section title="我的紀錄與收藏">
           {signedIn() ? <Item icon="🎞" title="我的片單" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.go(() => this.diaryView(), "讀取片單…"); }} /> : null}
+          {/* 特典收藏：登入的人直接進收藏牆（讀過就顯示張數）；沒登入的也看得到這一列，點了先帶去登入 */}
+          {signedIn()
+            ? <Item icon="🎁" title="特典收藏" subtitle={this.giftMem && !this.giftMem.length ? "看電影拿到的海報、小卡，記在這裡" : ""} right={this.giftMem && this.giftMem.length ? `${this.giftMem.length} 張` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
+            : <Item icon="🎁" title="特典收藏" subtitle="登入後可以記下看電影拿到的海報、小卡" onTap={() => this.go(() => this.diaryView(), "讀取中…")} />}
           <Item icon="★" title="收藏影城" right={this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有"} onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />
           <Item icon="♥" title="收藏電影" right={(this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有"} onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />
           <Item icon="🏢" title="收藏發行商" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
