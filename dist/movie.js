@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-2134
+// @movie-schedule-app 電影行程 v2026.12.04-0042
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -6193,7 +6193,7 @@ var CHANGELOG = [
       { kind: "better", text: "個人檔案卡：部片、短評、特典、粉絲、追蹤中五個數字移到頭像下面、佔整排等寬置中，數字變大也不會擠在一起；一萬以上顯示成「1.2萬」" },
       { kind: "better", text: "記錄特典的選片頁：搜尋框選取時的藍框完整顯示" },
       { kind: "better", text: "依電影找場次：搜尋不到時，「在全部電影和影城裡找」移到「找不到相符的電影」上面，不會再被底部分頁列蓋住" },
-      { kind: "better", text: "管理員新增海報特典文章連結：貼上就自動去掉追蹤碼，只留到文章代號；連結前後夾著分享文字、手機版網址也收" },
+      { kind: "better", text: "管理員新增海報特典文章連結：貼上就自動去掉追蹤碼，只留到文章代號；連結前後夾著分享文字、手機版網址也收；分享用的短連結（threads.com/share/…）會展開成真正的文章網址，之前存成短連結的也會補上" },
       { kind: "new", text: "記錄特典：選了海報語言還是找不到那一張，可以按「到 TMDB 上傳」直接開這部片在 TMDB 上那個語言的海報頁（要登入 TMDB 才能上傳）；傳完回來按「重新整理」就選得到，已經填的內容不會不見" },
       { kind: "better", text: "網頁版開外部連結時，原本那一頁不再跟著被換走" },
       { kind: "better", text: "記錄特典：海報全部列出來，不再只給一部分；「海報語言」改成一排可以直接按的選項（找不到那一張就換語言或選全部）；右上角多了「儲存」，不用滑到最下面" },
@@ -6624,7 +6624,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-2134");
+    if (true) return checkLatest("2026.12.04-0042");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6632,7 +6632,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-2134") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-0042") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -8356,7 +8356,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-2134");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0042");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8480,6 +8480,13 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     } catch (e) {
       failed = String(e?.message || e);
     }
+    if (list.some((p) => /threads\.com\/(share|t)\//.test(p.url))) {
+      try {
+        const r = await social("bonus-fix", {});
+        if (r && r.fixed) list = await bonusPosts(true);
+      } catch (_) {
+      }
+    }
     const now = isoWeek(todayTPE());
     const nextV = Math.floor(Math.max(0, ...list.filter((p) => p.y === now.y && p.w === now.w).map((p) => p.v))) + 1;
     const weeks = [];
@@ -8488,7 +8495,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       if (g) g.posts.push(p);
       else weeks.push({ y: p.y, w: p.w, posts: [p] });
     }
-    return /* @__PURE__ */ h(Page, { title: "海報特典", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, /* @__PURE__ */ h(Section, { title: "新增文章連結", hint: `只放連結，文章內容留在原作者的 Threads。貼上後會自動去掉追蹤碼，只留到文章代號。週次照週一到週日算（今天是 ${now.y} 年第 ${now.w} 週）；版本可以填小數（2.5），文章沒標版本就清空不填；同一週同一版再貼一次會蓋掉舊的。` }, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h("input", { class: "field", name: "url", type: "url", autocomplete: "off", autocapitalize: "off", placeholder: "Threads 文章連結（分享 → 複製連結）", oninput: "var m=this.value.match(/https:\\/\\/(?:www\\.|m\\.)?threads\\.(?:com|net)\\/(@[\\w.]+\\/post\\/[\\w-]+)/i);if(m){var c='https://www.threads.com/'+m[1];if(this.value!==c&&this.value.length>c.length)this.value=c}" }), /* @__PURE__ */ h("div", { class: "bn-in" }, /* @__PURE__ */ h("label", null, "年", /* @__PURE__ */ h("input", { class: "field", name: "y", inputmode: "numeric", value: String(now.y) })), /* @__PURE__ */ h("label", null, "週", /* @__PURE__ */ h("input", { class: "field", name: "w", inputmode: "numeric", value: String(now.w) })), /* @__PURE__ */ h("label", null, "版", /* @__PURE__ */ h("input", { class: "field", name: "v", inputmode: "decimal", placeholder: "可不填", value: String(nextV) }))), /* @__PURE__ */ h(Button, { label: "新增", onTap: async (v) => {
+    return /* @__PURE__ */ h(Page, { title: "海報特典", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, /* @__PURE__ */ h(Section, { title: "新增文章連結", hint: `只放連結，文章內容留在原作者的 Threads。貼上後會自動去掉追蹤碼，只留到文章代號；分享用的短連結（threads.com/share/…）會展開成文章網址。週次照週一到週日算（今天是 ${now.y} 年第 ${now.w} 週）；版本可以填小數（2.5），文章沒標版本就清空不填；同一週同一版再貼一次會蓋掉舊的。` }, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h("input", { class: "field", name: "url", type: "url", autocomplete: "off", autocapitalize: "off", placeholder: "Threads 文章連結（分享 → 複製連結）", oninput: "var m=this.value.match(/https:\\/\\/(?:www\\.|m\\.)?threads\\.(?:com|net)\\/(@[\\w.]+\\/post\\/[\\w-]+)/i);if(m){var c='https://www.threads.com/'+m[1];if(this.value!==c&&this.value.length>c.length)this.value=c}" }), /* @__PURE__ */ h("div", { class: "bn-in" }, /* @__PURE__ */ h("label", null, "年", /* @__PURE__ */ h("input", { class: "field", name: "y", inputmode: "numeric", value: String(now.y) })), /* @__PURE__ */ h("label", null, "週", /* @__PURE__ */ h("input", { class: "field", name: "w", inputmode: "numeric", value: String(now.w) })), /* @__PURE__ */ h("label", null, "版", /* @__PURE__ */ h("input", { class: "field", name: "v", inputmode: "decimal", placeholder: "可不填", value: String(nextV) }))), /* @__PURE__ */ h(Button, { label: "新增", onTap: async (v) => {
       const url = String(v.url || "").trim();
       if (!url) {
         await this.ui.toast("先貼上文章連結");
@@ -8496,7 +8503,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       }
       try {
         const r = await social("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(String(v.v || "").trim() || 0) });
-        await this.ui.toast(r && r.url && r.url !== url ? "已新增（追蹤碼已去掉）" : "已新增");
+        await this.ui.toast(r && r.short ? "已新增，但短連結沒辦法展開成文章網址（先照短連結存）" : r && r.url && r.url !== url ? "已新增（已換成乾淨的文章連結）" : "已新增");
       } catch (e) {
         await this.ui.toast(String(e?.message || e));
       }
@@ -8818,7 +8825,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-2134"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0042"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8883,11 +8890,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-2134"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-0042"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-2134"}`,
+      `版本 ${"2026.12.04-0042"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9669,7 +9676,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-2134"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0042"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

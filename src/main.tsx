@@ -2565,6 +2565,10 @@ class App {
   async adminBonusView(): Promise<string> {
     let list: { y: number; w: number; v: number; url: string }[] = [], failed = "";
     try { list = await bonusPosts(true); } catch (e) { failed = String((e as Error)?.message || e); }
+    // 以前照短連結存的：請伺服器補展開成文章網址，有改到就重讀一次
+    if (list.some((p) => /threads\.com\/(share|t)\//.test(p.url))) {
+      try { const r = await social<{ fixed?: number }>("bonus-fix", {}); if (r && r.fixed) list = await bonusPosts(true); } catch (_) {}
+    }
     const now = isoWeek(todayTPE());
     const nextV = Math.floor(Math.max(0, ...list.filter((p) => p.y === now.y && p.w === now.w).map((p) => p.v))) + 1;
     const weeks: { y: number; w: number; posts: typeof list }[] = [];
@@ -2572,7 +2576,7 @@ class App {
     return (
       <Page title="海報特典" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : null}
-        <Section title="新增文章連結" hint={`只放連結，文章內容留在原作者的 Threads。貼上後會自動去掉追蹤碼，只留到文章代號。週次照週一到週日算（今天是 ${now.y} 年第 ${now.w} 週）；版本可以填小數（2.5），文章沒標版本就清空不填；同一週同一版再貼一次會蓋掉舊的。`}>
+        <Section title="新增文章連結" hint={`只放連結，文章內容留在原作者的 Threads。貼上後會自動去掉追蹤碼，只留到文章代號；分享用的短連結（threads.com/share/…）會展開成文章網址。週次照週一到週日算（今天是 ${now.y} 年第 ${now.w} 週）；版本可以填小數（2.5），文章沒標版本就清空不填；同一週同一版再貼一次會蓋掉舊的。`}>
           <div class="nt-form">
             <input class="field" name="url" type="url" autocomplete="off" autocapitalize="off" placeholder="Threads 文章連結（分享 → 複製連結）" oninput="var m=this.value.match(/https:\/\/(?:www\.|m\.)?threads\.(?:com|net)\/(@[\w.]+\/post\/[\w-]+)/i);if(m){var c='https://www.threads.com/'+m[1];if(this.value!==c&&this.value.length>c.length)this.value=c}" />
             <div class="bn-in">
@@ -2583,7 +2587,7 @@ class App {
             <Button label="新增" onTap={async (v) => {
               const url = String(v.url || "").trim();
               if (!url) { await this.ui.toast("先貼上文章連結"); return; }
-              try { const r = await social<{ url?: string }>("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(String(v.v || "").trim() || 0) }); await this.ui.toast(r && r.url && r.url !== url ? "已新增（追蹤碼已去掉）" : "已新增"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              try { const r = await social<{ url?: string; short?: boolean }>("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(String(v.v || "").trim() || 0) }); await this.ui.toast(r && r.short ? "已新增，但短連結沒辦法展開成文章網址（先照短連結存）" : r && r.url && r.url !== url ? "已新增（已換成乾淨的文章連結）" : "已新增"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
             }} />
           </div>
         </Section>

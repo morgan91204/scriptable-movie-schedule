@@ -296,6 +296,27 @@ function quotaOk(sql, uid) {
 }
 
 /** hub = PushHub（要用它的儲存空間和 env）。path 例如 /social/vote */
+/** Threads 短連結 → 文章網址（https://www.threads.com/@帳號/post/代號）。只看轉址的 Location，最多跟三次、只跟 Threads 自己的網域；找不到回空字串 */
+export async function expandThreads(url, fetcher) {
+  const get = fetcher || fetch;
+  const POST = /^https:\/\/(?:www\.|m\.)?threads\.(?:com|net)\/(@[\w.]+\/post\/[\w-]+)/i;
+  let cur = url;
+  for (let i = 0; i < 3; i++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 6000);
+    let r;
+    try { r = await get(cur, { method: "GET", redirect: "manual", signal: ctl.signal, headers: { accept: "text/html" } }); } finally { clearTimeout(timer); }
+    const loc = r.status >= 300 && r.status < 400 ? r.headers.get("location") || "" : "";
+    try { if (r.body && r.body.cancel) await r.body.cancel(); } catch (_) {}
+    if (!loc) return "";
+    let next;
+    try { next = new URL(loc, cur); } catch (_) { return ""; }
+    if (next.protocol !== "https:" || !/^(www\.|m\.)?threads\.(com|net)$/i.test(next.hostname)) return "";
+    const m = next.href.match(POST);
+    if (m) return "https://www.threads.com/" + m[1];
+    cur = next.href;
+  }
+  return "";
+}
 export async function social(hub, path, b) {
   const sql = hub.state.storage.sql;
   const rate = hub.env.RATE;
@@ -323,6 +344,17 @@ export async function social(hub, path, b) {
     // 海報特典文章的連結（最近 30 週；不用登入）
     return json({ ok: true, list: all(sql, "SELECT y, w, v, url FROM bonus_posts ORDER BY y DESC, w DESC, v DESC LIMIT 200") });
   }
+  if (op === "bonus-fix") {
+    // 管理員打開海報特典頁時：以前照短連結存的（/share/…、/t/…）補展開成文章網址，一次最多 8 筆；展不開的留著
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    const rows = all(sql, "SELECT y, w, v, url FROM bonus_posts WHERE url LIKE '%/share/%' OR url LIKE '%threads.com/t/%' LIMIT 8");
+    let fixed = 0;
+    for (const r of rows) {
+      const full = await expandThreads(r.url).catch(() => "");
+      if (full) { sql.exec("UPDATE bonus_posts SET url = ? WHERE y = ? AND w = ? AND v = ?", full, r.y, r.w, r.v); fixed++; }
+    }
+    return json({ ok: true, fixed });
+  }
   if (op === "bonus-set" || op === "bonus-del") {
     // 只有管理員能新增、刪除；網址只收 Threads 的文章連結（不讓這裡變成任意外連）
     if (!isAdmin) return json({ error: "forbidden" }, 403);
@@ -333,9 +365,15 @@ export async function social(hub, path, b) {
     // 後面的追蹤碼（?xmt=…、?igshid=…）、/media 之類的尾巴都不留；m.、threads.net 一律改成 www.threads.com
     const tm = String(b.url || "").match(/https:\/\/(?:www\.|m\.)?threads\.(?:com|net)\/(@[\w.]+\/post\/[\w-]+|(?:share|t)\/[\w-]+)/i);
     if (!tm) return json({ error: "bad url" }, 400);
-    const url = "https://www.threads.com/" + tm[1];
+    let url = "https://www.threads.com/" + tm[1], short = false;
+    if (!/^@/.test(tm[1])) {
+      // 短連結（/share/…、/t/…）：跟「乾淨連結」捷徑一樣先展開成真正的文章網址。只跟著轉址走、不讀文章內容；
+      // 展不開（Threads 沒回轉址、連不上）就照短連結存，回報 short 讓管理員知道
+      const full = await expandThreads(url).catch(() => "");
+      if (full) url = full; else short = true;
+    }
     sql.exec("INSERT INTO bonus_posts (y, w, v, url, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (y, w, v) DO UPDATE SET url = excluded.url, at = excluded.at", y, w, v, url, Date.now());
-    return json({ ok: true, url });
+    return json({ ok: true, url, short });
   }
   if (op === "genre-find") {
     // 回報類別：用片名找 TMDB 上是哪一部，讓使用者確認後帶入類別（不用登入；只回片名、年份、海報、類別）
