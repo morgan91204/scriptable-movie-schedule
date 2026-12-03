@@ -1,6 +1,7 @@
 // 網頁版：用瀏覽器 API 模擬 Scriptable 的全域物件，讓 src/main.tsx 不用改就能在瀏覽器跑。
 // 行事曆改成下載 .ics 檔；網路經過同網域的 /api/fetch（web/worker.js）轉發，避開跨網域限制。
 import type { Platform } from "../src/platform";
+import { qrMatrix } from "./qr";
 
 const g = globalThis as any;
 
@@ -255,6 +256,135 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
   return new Promise((res) => cv.toBlob((b) => res(b), "image/png"));
 }
 (g as any).__profileCard = profileCard; // 測試時直接叫得到
+// ── 年度回顧圖：限時動態（1080×1920）和貼文（1080×1350）兩種尺寸，右下角有連到分享者個人頁的 QR Code ──
+// 一樣在這台裝置上用 canvas 畫，不經過伺服器
+type YearSpec = { name: string; color: string; ink: string; emoji: string; year: number; films: number; sub: string; top: { poster: string; s: number; title: string }[]; stats: { v: string; unit?: string; label: string }[]; months: number[]; link: string; scan: string };
+function loadImg(src: string, cors: boolean): Promise<HTMLImageElement | null> {
+  return new Promise((res) => {
+    if (!src) { res(null); return; }
+    const im = new Image(); if (cors) im.crossOrigin = "anonymous";
+    const t = setTimeout(() => res(null), 8000);
+    im.onload = () => { clearTimeout(t); res(im); }; im.onerror = () => { clearTimeout(t); res(null); };
+    im.src = src;
+  });
+}
+/** 畫 QR Code（白底圓角、中間放片刻的圖示） */
+function drawQr(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, logo: HTMLImageElement | null) {
+  const m = qrMatrix(text); if (!m) return false;
+  const pad = Math.round(size * 0.07), n = m.length, cell = (size - pad * 2) / n;
+  rr(c, x, y, size, size, size * 0.1); c.fillStyle = "#fff"; c.fill();
+  c.fillStyle = "#0b0b0d";
+  for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (m[r][q]) c.fillRect(Math.floor(x + pad + q * cell), Math.floor(y + pad + r * cell), Math.ceil(cell), Math.ceil(cell));
+  if (logo) {
+    const L = Math.round(size * 0.2), lx = x + (size - L) / 2, ly = y + (size - L) / 2, b = Math.round(L * 0.09);
+    rr(c, lx - b, ly - b, L + b * 2, L + b * 2, (L + b * 2) * 0.24); c.fillStyle = "#fff"; c.fill();
+    c.save(); rr(c, lx, ly, L, L, L * 0.22); c.clip(); c.drawImage(logo, lx, ly, L, L); c.restore();
+  }
+  return true;
+}
+async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true): Promise<Blob | null> {
+  const story = kind === "story", W = 1080, H = story ? 1920 : 1350;
+  // 限時動態上下會被 IG 的帳號列、回覆列蓋住，內容收在中間
+  const X = 72, CW = W - X * 2, T = story ? 226 : 60, B = H - (story ? 256 : 56);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"); if (!c) return null;
+  const [logo, ...posters] = await Promise.all([loadImg("/icon-192.png", false), ...sp.top.map((t) => loadImg(withPosters ? t.poster : "", true))]);
+  c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
+  let glow = c.createRadialGradient(160, T - 60, 0, 160, T - 60, 900); glow.addColorStop(0, sp.color + "70"); glow.addColorStop(1, sp.color + "00"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  glow = c.createRadialGradient(W, H, 0, W, H, 800); glow.addColorStop(0, "rgba(255,159,10,.2)"); glow.addColorStop(1, "rgba(255,159,10,0)"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  const gap = story ? 34 : 30;
+  let y = T;
+  // 頭像、暱稱、年份
+  const av = 84; c.beginPath(); c.arc(X + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
+  c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
+  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = "#0a84ff"; c.fillText(String(sp.year), W - X - 26, y + 43);
+  c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 38px ${FONT}`; c.fillText(sp.name, X + av + 22, y + 38, CW - av - 22 - yw - 20);
+  c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText("我的電影年度回顧", X + av + 22, y + 76);
+  y += av + gap;
+  // 最大的數字
+  const big = story ? 200 : 160; c.fillStyle = "#f2f2f7"; c.font = `800 ${big}px ${FONT}`; const nt = String(sp.films); c.fillText(nt, X - 6, y + big * 0.8);
+  const nx = X + c.measureText(nt).width + 22; c.font = `700 52px ${FONT}`; c.fillText("部電影", nx, y + big * 0.8 - 46);
+  c.fillStyle = "#98989d"; c.font = `30px ${FONT}`; c.fillText(sp.sub, nx, y + big * 0.8, W - X - nx);
+  y += big * 0.86 + gap;
+  // 今年最愛：最多五張海報，左下角是分數
+  if (sp.top.length) {
+    c.fillStyle = "#98989d"; c.font = `600 28px ${FONT}`; c.fillText("今年最愛", X, y + 26); y += 46;
+    const g2 = 16, pw = (CW - g2 * 4) / 5, ph = pw * 1.5;
+    sp.top.slice(0, 5).forEach((t, i) => {
+      const px = X + i * (pw + g2), im = posters[i];
+      c.save(); rr(c, px, y, pw, ph, 14); c.clip();
+      if (im) { const sc = Math.max(pw / im.width, ph / im.height), dw = im.width * sc, dh = im.height * sc; c.drawImage(im, px + (pw - dw) / 2, y + (ph - dh) / 2, dw, dh); }
+      else { c.fillStyle = "#2c2c2e"; c.fillRect(px, y, pw, ph); c.fillStyle = "#c7c7cc"; c.font = `600 24px ${FONT}`; wrapText(c, t.title, pw - 24, 4).forEach((l, k) => c.fillText(l, px + 12, y + 40 + k * 32)); }
+      c.restore();
+      if (t.s) { c.font = `800 26px ${FONT}`; const sw = c.measureText(String(t.s)).width + 24; rr(c, px + 10, y + ph - 48, sw, 38, 10); c.fillStyle = "rgba(0,0,0,.74)"; c.fill(); c.fillStyle = "#30d158"; c.fillText(String(t.s), px + 22, y + ph - 20); }
+    });
+    y += ph + gap;
+  }
+  // 六格統計
+  c.fillStyle = "#98989d"; c.font = `600 28px ${FONT}`; c.fillText("這一年", X, y + 26); y += 46;
+  const cols = 3, g3 = 16, bw = (CW - g3 * (cols - 1)) / cols, bh = story ? 134 : 124;
+  sp.stats.slice(0, 6).forEach((st, i) => {
+    const bx = X + (i % cols) * (bw + g3), by = y + Math.floor(i / cols) * (bh + g3);
+    rr(c, bx, by, bw, bh, 24); c.fillStyle = "rgba(28,28,30,.88)"; c.fill(); c.strokeStyle = "rgba(255,255,255,.08)"; c.lineWidth = 2; c.stroke();
+    let fs = 52; c.font = `800 ${fs}px ${FONT}`; const uw = st.unit ? 34 : 0;
+    while (c.measureText(st.v).width + uw > bw - 52 && fs > 30) { fs -= 2; c.font = `800 ${fs}px ${FONT}`; }
+    c.fillStyle = "#f2f2f7"; c.fillText(st.v, bx + 26, by + 68);
+    if (st.unit) { const vw = c.measureText(st.v).width; c.font = `600 28px ${FONT}`; c.fillText(st.unit, bx + 26 + vw + 6, by + 68); }
+    c.fillStyle = "#98989d"; c.font = `26px ${FONT}`; c.fillText(st.label, bx + 26, by + bh - 24, bw - 52);
+  });
+  y += Math.ceil(Math.min(6, sp.stats.length) / cols) * (bh + g3) - g3 + gap;
+  // 底下：片刻標記＋QR Code（連到分享者的個人頁）
+  const qr = story ? 190 : 170, fy = B - qr;
+  // 每月長條圖：只有限時動態、而且位置夠才畫
+  const mx = Math.max(1, ...sp.months);
+  if (story && fy - 34 - y >= 150) {
+    const hh = Math.min(240, fy - 34 - y - 26);
+    rr(c, X, y, CW, hh, 24); c.fillStyle = "rgba(28,28,30,.88)"; c.fill(); c.strokeStyle = "rgba(255,255,255,.08)"; c.lineWidth = 2; c.stroke();
+    const bx0 = X + 26, bwid = (CW - 52 - 11 * 12) / 12, top = y + 24, base = y + hh - 46, peak = sp.months.indexOf(mx);
+    sp.months.forEach((v, i) => {
+      const h2 = v ? Math.max(8, (v / mx) * (base - top)) : 6;
+      c.fillStyle = !v ? "rgba(10,132,255,.22)" : i === peak ? "#ff9f0a" : "#0a84ff"; rr(c, bx0 + i * (bwid + 12), base - h2, bwid, h2, 5); c.fill();
+      c.fillStyle = "#98989d"; c.font = `22px ${FONT}`; c.textAlign = "center"; c.fillText(String(i + 1), bx0 + i * (bwid + 12) + bwid / 2, base + 28);
+    });
+    c.textAlign = "left";
+  }
+  c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(X, fy - 26, CW, 2);
+  const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
+  c.textAlign = "left"; c.fillStyle = "#f2f2f7"; c.font = `700 44px ${FONT}`;
+  if (logo) { c.save(); rr(c, X, fy + 6, 56, 56, 13); c.clip(); c.drawImage(logo, X, fy + 6, 56, 56); c.restore(); c.fillText("片刻", X + 72, fy + 50); } else c.fillText("🎬 片刻", X, fy + 50);
+  c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText("全台電影場次・我的片單", X, fy + 102);
+  if (hasQr) { c.fillStyle = "#0a84ff"; c.font = `600 30px ${FONT}`; c.fillText(`${sp.scan} ›`, X, fy + qr - 14, CW - qr - 30); }
+  try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
+  catch (_) { return withPosters ? yearCard(sp, kind, false) : null; } // 海報讓畫布不能匯出（跨站圖片）就改成不放海報再畫一次
+}
+(g as any).__yearCard = yearCard;
+const yearUrls: Record<string, string> = {};
+/** 畫年度回顧圖，回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
+g.ShareSheet.yearImage = async (spec: YearSpec, kind: "story" | "post"): Promise<string> => {
+  const key = kind + JSON.stringify(spec);
+  if (yearUrls[key]) return yearUrls[key];
+  const blob = await yearCard(spec, kind).catch(() => null);
+  return blob ? (yearUrls[key] = URL.createObjectURL(blob)) : "";
+};
+function saveBlob(blob: Blob, name: string) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+}
+/** 把畫好的圖交給系統的分享選單（選 Instagram 就能發限時動態或貼文）；這台不能分享圖片就存成檔案。回傳做了哪一種 */
+g.ShareSheet.sendImage = async (url: string, name: string, save = false): Promise<"shared" | "saved" | "cancel" | "fail"> => {
+  try {
+    const blob = await (await fetch(url)).blob();
+    const file = new File([blob], name, { type: "image/png" });
+    if (!save && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
+    }
+    saveBlob(blob, name); return "saved";
+  } catch (_) { return "fail"; }
+};
+/** 這台能不能把圖片交給系統的分享選單 */
+g.ShareSheet.canSendImage = (): boolean => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(["x"], { type: "image/png" })], "a.png", { type: "image/png" })] })); } catch (_) { return false; } };
+
 /** 分享個人頁：圖片＋文字＋連結；系統不能分享圖片就只分享文字 */
 g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
   try {

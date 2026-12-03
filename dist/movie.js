@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-1459
+// @movie-schedule-app 電影行程 v2026.12.03-1807
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5232,6 +5232,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gw-f>span{font-size:13px;color:var(--fg2)}
 .gw-save{padding-top:14px}
 .gf-add{padding:14px var(--inset)}
+.yr-pv{display:flex;justify-content:center;padding:var(--inset)}
+.yr-pv img{display:block;width:100%;max-width:300px;border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,.35)}
+.yr-pv.post img{max-width:340px}
+.yr-btns{display:flex;flex-direction:column;gap:var(--gap-s);padding:0 var(--inset) var(--inset)}
+.yr-btns .btn{width:100%}
 .gl-list{padding:2px 0}
 .gl{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;text-align:left;color:var(--fg)}
 .gl+.gl{border-top:1px solid var(--line)}
@@ -6163,6 +6168,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "new", text: "年度回顧（設定 → 點自己的帳號 → 年度回顧）：這一年看了幾部、最愛的五部、平均評分、最常看的類型、特典等，畫成一張圖。有限時動態（9:16）和貼文（4:5）兩種尺寸，可以直接分享到 Instagram 或存成圖片；圖上的 QR Code 會連到你的個人頁" },
       { kind: "better", text: "全站版面對齊整理：區段標題、卡片下方說明對齊卡片裡的內容；卡片內距、區段之間的間距統一；社群頁和首頁的提醒條不再比其他區塊窄" },
       { kind: "better", text: "特典收藏頁改成一件一列：左邊縮圖，右邊片名、特典版本、領取影城和日期；「＋ 新增」移到右上角。點一列看詳情，自己的右上角可以「編輯」（刪除在編輯頁最下面），別人的也能點進去看；圖片下面標明是「電影配圖」" },
       { kind: "better", text: "電腦版：日期、年份、排序這些可以左右滑的選項列，滑鼠移上去會在兩邊出現「‹ ›」可以點，也可以按住拖著滑；手機、平板的畫面不變" },
@@ -6359,6 +6365,9 @@ var App = class {
     this.giftFrom = null;
     // 從哪間影城的場次頁看這部片：記特典時影城、日期先帶好
     this.giftQ = "";
+    this.yearPick = 0;
+    // 年度回顧看哪一年（0 = 還沒選，用最近有紀錄的那一年）
+    this.yearKind = "story";
     /** 管理員：帳號管理。被檢舉的、被停用的帳號；可以停用個人頁、清掉檢舉、強制改暱稱 */
     this.adminUserQ = "";
     this.adminUserAll = false;
@@ -6586,7 +6595,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-1459");
+    if (true) return checkLatest("2026.12.03-1807");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6594,7 +6603,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-1459") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-1807") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7315,7 +7324,10 @@ var App = class {
     } }, user ? "編輯個人檔案" : "設定暱稱"), user && user.pub && !user.hidden ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts }) }, "分享我的個人頁") : null, /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "搜尋片友", onTap: () => {
       this.switchTab("activity");
       this.socialTab = "people";
-    } }, PERSON_ADD))), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🎁", title: "特典收藏", subtitle: me.counts && me.counts.gifts ? "" : "看電影拿到的海報、小卡，記在這裡", right: me.counts && me.counts.gifts ? `${me.counts.gifts} 件` : "", onTap: () => this.go(() => this.giftsView(""), "讀取特典…") })), false ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "📥", title: "從 Letterboxd 匯入", subtitle: "把 Letterboxd 上的評分、觀影日期和影評搬過來", onTap: () => {
+    } }, PERSON_ADD))), /* @__PURE__ */ h(Section, null, false ? /* @__PURE__ */ h(Item, { icon: "✨", title: "年度回顧", subtitle: "這一年看了什麼，做成一張圖分享", onTap: () => {
+      this.yearPick = 0;
+      this.go(() => this.yearView(), "整理這一年…");
+    } }) : null, /* @__PURE__ */ h(Item, { icon: "🎁", title: "特典收藏", subtitle: me.counts && me.counts.gifts ? "" : "看電影拿到的海報、小卡，記在這裡", right: me.counts && me.counts.gifts ? `${me.counts.gifts} 件` : "", onTap: () => this.go(() => this.giftsView(""), "讀取特典…") })), false ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "📥", title: "從 Letterboxd 匯入", subtitle: "把 Letterboxd 上的評分、觀影日期和影評搬過來", onTap: () => {
       this.lbx = null;
       this.go(() => this.lbxView());
     } }), /* @__PURE__ */ h(Item, { icon: "📤", title: "匯出我的資料", subtitle: "下載成表格檔備份，格式可以直接匯進 Letterboxd", onTap: () => {
@@ -7828,6 +7840,80 @@ var App = class {
     const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall), size = g.kind === "poster" ? GIFT_SIZES.find((x) => x.id && x.id === g.size) : null;
     return /* @__PURE__ */ h(Page, { title: "特典", subtitle: name || void 0, onBack: () => this.back(), right: name ? void 0 : /* @__PURE__ */ h("button", { class: "bar-save", onTap: () => this.openGiftForm(g.title, { edit: g, detail: true }) }, "編輯") }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "gd" }, src ? /* @__PURE__ */ h("figure", null, /* @__PURE__ */ h("img", { src, alt: "" }), /* @__PURE__ */ h("figcaption", null, "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）")) : /* @__PURE__ */ h("figure", null, /* @__PURE__ */ h("span", { class: "gd-none", "aria-hidden": "true" }, kind.icon), /* @__PURE__ */ h("figcaption", null, "沒有配圖")))), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🎬", title: g.title, subtitle: "電影頁", onTap: () => this.openTitle(g.title) }), /* @__PURE__ */ h(Item, { kv: true, title: "類型", right: kind.label }), size ? /* @__PURE__ */ h(Item, { kv: true, title: "尺寸", right: size.label }) : null, hall ? /* @__PURE__ */ h(Item, { kv: true, title: "影廳版本", right: hall.label }) : null, g.name ? /* @__PURE__ */ h(Item, { kv: true, title: "名稱", right: g.name }) : null, g.cinema ? /* @__PURE__ */ h(Item, { kv: true, title: "領取影城", right: g.cinema }) : null, g.d ? /* @__PURE__ */ h(Item, { kv: true, title: "領取日期", right: g.d.replace(/-/g, "/") }) : null));
   }
+  /** 年度回顧：這一年看了幾部、最愛的幾部、幾個數字，畫成一張圖（限時動態／貼文兩種尺寸），可以分享或存檔。
+   *  只算有填觀影日期的片；圖在這台裝置上畫，不經過伺服器 */
+  async yearView() {
+    const sheet = ShareSheet;
+    if (true) return /* @__PURE__ */ h(Page, { title: "年度回顧", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Note, { text: "年度回顧目前只有網頁版有。" })));
+    const [list, gifts, meData] = await Promise.all([
+      this.myDiary().catch(() => []),
+      this.myGifts().catch(() => []),
+      this.meMem ? Promise.resolve(this.meMem.data) : social("me").catch(() => null)
+    ]);
+    const user = meData ? meData.user : null;
+    const dated = list.filter((e) => /^\d{4}-\d{2}/.test(e.seen));
+    const years = Array.from(new Set(dated.map((e) => Number(e.seen.slice(0, 4))))).sort((a, b) => b - a);
+    const undated = list.length - dated.length;
+    if (!years.length)
+      return /* @__PURE__ */ h(Page, { title: "年度回顧", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Empty, { icon: "🎞", text: list.length ? "片單裡的片都還沒有填觀影日期，算不出是哪一年看的。到「我的片單」點一部片，填上觀影日期就可以了。" : "片單還是空的。看過的片評個分、填上觀影日期，年底就有回顧可以看。" })));
+    const year = years.indexOf(this.yearPick) >= 0 ? this.yearPick : years[0];
+    const es = dated.filter((e) => Number(e.seen.slice(0, 4)) === year);
+    const months = Array.from({ length: 12 }, (_, i) => es.filter((e) => Number(e.seen.slice(5, 7)) === i + 1).length);
+    const rated = es.filter((e) => e.s > 0), inCinema = es.filter((e) => (e.how || []).some((h2) => h2 === "cinema" || h2 === "second")).length;
+    const top = rated.filter((e) => !e.priv).sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen)).slice(0, 5);
+    const quick = (job, ms, fb) => Promise.race([job.catch(() => fb), sleep(ms).then(() => fb)]);
+    const [posters, genreLists] = await Promise.all([
+      // 海報要畫進圖裡，只有 TMDB 的圖瀏覽器才允許（其他來源會被擋）。先用片刻平常顯示的那一張；不是 TMDB 的，
+      // 就照「這部片是哪一部」的認定去 TMDB 拿（跟特典配圖同一條路，台灣版排最前面）；都沒有就只寫片名
+      Promise.all(top.map((e) => quick((async () => {
+        const p0 = await posterLight(e.title).catch(() => "");
+        if (/^https:\/\/image\.tmdb\.org\//.test(p0)) return p0;
+        const imdb = await filmImdbId(e.title, releaseOf(e.title) || void 0).catch(() => "");
+        const wall = imdb ? await giftWall(imdb).catch(() => []) : [];
+        return wall.length ? giftImg(wall[0].p, "w342") : "";
+      })(), 9e3, ""))),
+      Promise.all(es.slice(0, 120).map((e) => quick(movieGenres(e.title, releaseOf(e.title) || void 0), 6e3, [])))
+    ]);
+    const gcount = {};
+    for (const gs of genreLists) for (const g of gs) gcount[g] = (gcount[g] || 0) + 1;
+    const genre = Object.keys(gcount).sort((a, b) => gcount[b] - gcount[a])[0] || "";
+    const giftN = gifts.filter((g) => (g.d || new Date(g.at + 8 * 36e5).toISOString()).slice(0, 4) === String(year)).length;
+    const peak = months.indexOf(Math.max(...months));
+    const shareable = !!(user && user.pub && !user.hidden);
+    const spec = {
+      name: user ? user.name : "我",
+      color: profileColor(user ? user.color : "blue"),
+      ink: profileInk(user ? user.color : "blue"),
+      emoji: user && user.emoji || "",
+      year,
+      films: es.length,
+      sub: inCinema ? `其中 ${inCinema} 部在電影院看` : `平均每個月 ${(es.length / (year === Number(todayTPE().slice(0, 4)) ? Number(todayTPE().slice(5, 7)) : 12)).toFixed(1)} 部`,
+      top: top.map((e, i) => ({ poster: posters[i], s: e.s, title: e.title })),
+      stats: [
+        rated.length ? { v: (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1), unit: "分", label: "平均評分" } : { v: "-", label: "平均評分" },
+        { v: genre || "-", label: "最常看的類型" },
+        { v: String(giftN), unit: "件", label: "特典收藏" },
+        { v: String(rated.filter((e) => e.s >= 9).length), unit: "部", label: "給了 9 分以上" },
+        { v: String(es.filter((e) => e.x).length), unit: "則", label: "短評" },
+        { v: String(peak + 1), unit: "月", label: "看最多的月份" }
+      ],
+      months,
+      link: shareable ? user.code ? `${SITE_URL}/?p=${user.code}` : `${SITE_URL}/?u=${encodeURIComponent(user.name)}` : SITE_URL,
+      scan: shareable ? "掃描看我的片單" : "掃描打開片刻"
+    };
+    const kind = this.yearKind, url = await sheet.yearImage(spec, kind).catch(() => "");
+    const file = `pianke-${year}-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const send = (save) => async () => {
+      const r = await sheet.sendImage(url, file, save);
+      if (r === "saved") await this.ui.toast("已存成圖片檔");
+      else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+    };
+    return /* @__PURE__ */ h(Page, { title: "年度回顧", subtitle: `${year} 年・${es.length} 部`, onBack: () => this.back() }, years.length > 1 ? /* @__PURE__ */ h(Chips, { scroll: true }, years.map((y) => /* @__PURE__ */ h(Chip, { label: `${y}`, muted: y !== year, onTap: () => {
+      this.yearPick = y;
+    } }))) : null, /* @__PURE__ */ h(Seg, { active: kind, items: [{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }], onPick: (id) => {
+      this.yearKind = id === "post" ? "post" : "story";
+    } }), /* @__PURE__ */ h(Section, { hint: [shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", undated ? `另外有 ${undated} 部沒填觀影日期，沒有算進來。` : "", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("") }, url ? /* @__PURE__ */ h("div", { class: "yr-pv " + kind }, /* @__PURE__ */ h("img", { src: url, alt: `${year} 年度回顧圖` })) : /* @__PURE__ */ h(Note, { kind: "warn", text: "圖片沒有產生成功，回上一頁再進來試一次。" }), url ? /* @__PURE__ */ h("div", { class: "yr-btns" }, canShare ? /* @__PURE__ */ h(Button, { label: "分享（可選 Instagram）", onTap: send(false) }) : null, /* @__PURE__ */ h(Button, { kind: canShare ? "secondary" : void 0, label: "儲存圖片", onTap: send(true) })) : null));
+  }
   /** 特典收藏牆：不給暱稱 = 自己的 */
   async giftsView(name, film = "") {
     let list = [], failed = "";
@@ -8218,7 +8304,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1459");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1807");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8680,7 +8766,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1459"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1807"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8745,11 +8831,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-1459"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-1807"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-1459"}`,
+      `版本 ${"2026.12.03-1807"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9531,7 +9617,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1459"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1807"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

@@ -1061,6 +1061,7 @@ class App {
           </div>
         </Section>
         <Section>
+          {IS_WEB ? <Item icon="✨" title="年度回顧" subtitle="這一年看了什麼，做成一張圖分享" onTap={() => { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); }} /> : null}
           <Item icon="🎁" title="特典收藏" subtitle={me.counts && me.counts.gifts ? "" : "看電影拿到的海報、小卡，記在這裡"} right={me.counts && me.counts.gifts ? `${me.counts.gifts} 件` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
         </Section>
         {IS_WEB ? (
@@ -1754,6 +1755,88 @@ class App {
           {g.name ? <Item kv title="名稱" right={g.name} /> : null}
           {g.cinema ? <Item kv title="領取影城" right={g.cinema} /> : null}
           {g.d ? <Item kv title="領取日期" right={g.d.replace(/-/g, "/")} /> : null}
+        </Section>
+      </Page>
+    );
+  }
+  yearPick = 0; // 年度回顧看哪一年（0 = 還沒選，用最近有紀錄的那一年）
+  yearKind: "story" | "post" = "story";
+  /** 年度回顧：這一年看了幾部、最愛的幾部、幾個數字，畫成一張圖（限時動態／貼文兩種尺寸），可以分享或存檔。
+   *  只算有填觀影日期的片；圖在這台裝置上畫，不經過伺服器 */
+  async yearView(): Promise<string> {
+    const sheet = ShareSheet as any;
+    if (!IS_WEB || !sheet.yearImage) return <Page title="年度回顧" onBack={() => this.back()}><Section><Note text="年度回顧目前只有網頁版有。" /></Section></Page>;
+    const [list, gifts, meData] = await Promise.all([
+      this.myDiary().catch(() => [] as DiaryEntry[]), this.myGifts().catch(() => [] as Gift[]),
+      this.meMem ? Promise.resolve(this.meMem.data) : social<{ user: Profile | null; counts: SocialCounts }>("me").catch(() => null),
+    ]);
+    const user = meData ? meData.user : null;
+    const dated = list.filter((e) => /^\d{4}-\d{2}/.test(e.seen));
+    const years = Array.from(new Set(dated.map((e) => Number(e.seen.slice(0, 4))))).sort((a, b) => b - a);
+    const undated = list.length - dated.length;
+    if (!years.length)
+      return (
+        <Page title="年度回顧" onBack={() => this.back()}>
+          <Section><Empty icon="🎞" text={list.length ? "片單裡的片都還沒有填觀影日期，算不出是哪一年看的。到「我的片單」點一部片，填上觀影日期就可以了。" : "片單還是空的。看過的片評個分、填上觀影日期，年底就有回顧可以看。"} /></Section>
+        </Page>
+      );
+    const year = years.indexOf(this.yearPick) >= 0 ? this.yearPick : years[0];
+    const es = dated.filter((e) => Number(e.seen.slice(0, 4)) === year);
+    const months = Array.from({ length: 12 }, (_, i) => es.filter((e) => Number(e.seen.slice(5, 7)) === i + 1).length);
+    const rated = es.filter((e) => e.s > 0), inCinema = es.filter((e) => (e.how || []).some((h) => h === "cinema" || h === "second")).length;
+    // 今年最愛：分數最高的五部（同分看誰比較晚看）；設成只有自己看得到的不放，免得分享出去
+    const top = rated.filter((e) => !e.priv).sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen)).slice(0, 5);
+    const quick = <T,>(job: Promise<T>, ms: number, fb: T) => Promise.race([job.catch(() => fb), sleep(ms).then(() => fb)]);
+    const [posters, genreLists] = await Promise.all([
+      // 海報要畫進圖裡，只有 TMDB 的圖瀏覽器才允許（其他來源會被擋）。先用片刻平常顯示的那一張；不是 TMDB 的，
+      // 就照「這部片是哪一部」的認定去 TMDB 拿（跟特典配圖同一條路，台灣版排最前面）；都沒有就只寫片名
+      Promise.all(top.map((e) => quick((async () => {
+        const p0 = await posterLight(e.title).catch(() => "");
+        if (/^https:\/\/image\.tmdb\.org\//.test(p0)) return p0;
+        const imdb = await filmImdbId(e.title, releaseOf(e.title) || undefined).catch(() => "");
+        const wall = imdb ? await giftWall(imdb).catch(() => [] as WallPoster[]) : [];
+        return wall.length ? giftImg(wall[0].p, "w342") : "";
+      })(), 9000, ""))),
+      Promise.all(es.slice(0, 120).map((e) => quick(movieGenres(e.title, releaseOf(e.title) || undefined), 6000, [] as string[]))),
+    ]);
+    const gcount: Record<string, number> = {};
+    for (const gs of genreLists) for (const g of gs) gcount[g] = (gcount[g] || 0) + 1;
+    const genre = Object.keys(gcount).sort((a, b) => gcount[b] - gcount[a])[0] || "";
+    const giftN = gifts.filter((g) => (g.d || new Date(g.at + 8 * 3600e3).toISOString()).slice(0, 4) === String(year)).length;
+    const peak = months.indexOf(Math.max(...months));
+    const shareable = !!(user && user.pub && !user.hidden);
+    const spec = {
+      name: user ? user.name : "我", color: profileColor(user ? user.color : "blue"), ink: profileInk(user ? user.color : "blue"), emoji: (user && user.emoji) || "", year, films: es.length,
+      sub: inCinema ? `其中 ${inCinema} 部在電影院看` : `平均每個月 ${(es.length / (year === Number(todayTPE().slice(0, 4)) ? Number(todayTPE().slice(5, 7)) : 12)).toFixed(1)} 部`,
+      top: top.map((e, i) => ({ poster: posters[i], s: e.s, title: e.title })),
+      stats: [
+        rated.length ? { v: (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1), unit: "分", label: "平均評分" } : { v: "-", label: "平均評分" },
+        { v: genre || "-", label: "最常看的類型" },
+        { v: String(giftN), unit: "件", label: "特典收藏" },
+        { v: String(rated.filter((e) => e.s >= 9).length), unit: "部", label: "給了 9 分以上" },
+        { v: String(es.filter((e) => e.x).length), unit: "則", label: "短評" },
+        { v: String(peak + 1), unit: "月", label: "看最多的月份" },
+      ],
+      months, link: shareable ? (user!.code ? `${SITE_URL}/?p=${user!.code}` : `${SITE_URL}/?u=${encodeURIComponent(user!.name)}`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
+    };
+    const kind = this.yearKind, url: string = await sheet.yearImage(spec, kind).catch(() => "");
+    const file = `pianke-${year}-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const send = (save: boolean) => async () => {
+      const r = await sheet.sendImage(url, file, save);
+      if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+    };
+    return (
+      <Page title="年度回顧" subtitle={`${year} 年・${es.length} 部`} onBack={() => this.back()}>
+        {years.length > 1 ? <Chips scroll>{years.map((y) => <Chip label={`${y}`} muted={y !== year} onTap={() => { this.yearPick = y; }} />)}</Chips> : null}
+        <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} />
+        <Section hint={[shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", undated ? `另外有 ${undated} 部沒填觀影日期，沒有算進來。` : "", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("")}>
+          {url ? <div class={"yr-pv " + kind}><img src={url} alt={`${year} 年度回顧圖`} /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再進來試一次。" />}
+          {url ? (
+            <div class="yr-btns">
+              {canShare ? <Button label="分享（可選 Instagram）" onTap={send(false)} /> : null}
+              <Button kind={canShare ? "secondary" : undefined} label="儲存圖片" onTap={send(true)} />
+            </div>
+          ) : null}
         </Section>
       </Page>
     );
