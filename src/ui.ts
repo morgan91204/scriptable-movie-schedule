@@ -220,6 +220,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .tsel .chips.scroll .chip{min-width:66px;padding:7px 10px}
 .tsel-row{display:flex;gap:8px;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
 .tsel-row::-webkit-scrollbar{display:none}
+.sx-arrow{position:fixed;z-index:60;display:none;align-items:center;justify-content:center;width:30px;height:30px;padding:0 0 2px;border-radius:50%;font-size:20px;font-weight:700;line-height:1;color:var(--fg);background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.28);border:1px solid var(--line);cursor:pointer}
+.sx-arrow:hover{background:var(--chip)}
 .tsel-pill{flex:none;padding:8px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;white-space:nowrap}
 .tsel-pill.on{background:var(--accent);color:#fff}
 .tsel-pill:active{opacity:.7}
@@ -854,6 +856,30 @@ function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=
   var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
   if(stripPos[k]!==undefined){el.scrollLeft=stripPos[k];var seen=false;for(var j=0;j<ons.length;j++){var l=ons[j].offsetLeft-el.offsetLeft-el.scrollLeft;if(l+ons[j].offsetWidth>0&&l<el.clientWidth){seen=true;break}}if(!seen)center()}
   else center();}}
+// 用滑鼠的裝置（電腦）：可左右滑的那幾排（日期、年份、排序）沒辦法用手指滑——
+// 滑鼠移上去時在左右兩邊浮出「‹ ›」可以點，也可以直接按住拖著滑。只在有滑鼠的裝置啟用，手機、平板的畫面完全不變
+(function(){var fine=false;try{fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(_){}if(!fine)return;
+  var SEL='.chips.scroll,.tsel-row',cur=null,L=null,R=null;
+  var mk=function(dir){var b=document.createElement('button');b.type='button';b.className='sx-arrow';b.textContent=dir<0?'‹':'›';b.setAttribute('aria-label',dir<0?'往前':'往後');b.tabIndex=-1;
+    b.addEventListener('click',function(e){e.stopPropagation();if(cur)cur.scrollBy({left:dir*Math.max(160,cur.clientWidth*0.7),behavior:'smooth'})});
+    b.addEventListener('mouseleave',function(e){if(!cur||!e.relatedTarget||!(cur.contains(e.relatedTarget)||e.relatedTarget===L||e.relatedTarget===R))hide()});
+    document.body.appendChild(b);return b};
+  var hide=function(){cur=null;if(L)L.style.display='none';if(R)R.style.display='none'};
+  var place=function(){if(!cur||!document.body.contains(cur)){hide();return}if(!L){L=mk(-1);R=mk(1)}
+    var r=cur.getBoundingClientRect(),y=r.top+r.height/2-15;
+    L.style.top=y+'px';R.style.top=y+'px';L.style.left=(r.left+2)+'px';R.style.left=(r.right-32)+'px';
+    L.style.display=cur.scrollLeft>4?'flex':'none';R.style.display=cur.scrollWidth-cur.clientWidth-cur.scrollLeft>4?'flex':'none'};
+  document.addEventListener('mouseover',function(e){var t=e.target;if(t===L||t===R)return;var el=t&&t.closest?t.closest(SEL):null;
+    if(el&&el.scrollWidth-el.clientWidth>4){cur=el;place()}else if(cur)hide()});
+  document.addEventListener('scroll',function(e){if(!cur)return;if(e.target===cur)place();else hide()},true);
+  window.addEventListener('resize',hide);
+  var drag=null,moved=false;
+  document.addEventListener('mousedown',function(e){if(e.button!==0)return;var el=e.target&&e.target.closest?e.target.closest(SEL):null;moved=false;
+    drag=el&&el.scrollWidth-el.clientWidth>4?{el:el,x:e.clientX,s:el.scrollLeft}:null});
+  document.addEventListener('mousemove',function(e){if(!drag)return;var dx=e.clientX-drag.x;if(!moved&&Math.abs(dx)<6)return;moved=true;drag.el.scrollLeft=drag.s-dx;e.preventDefault()});
+  document.addEventListener('mouseup',function(){drag=null;setTimeout(function(){moved=false},0)});
+  document.addEventListener('click',function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+})();
 // 清單底下的「自動載入更多」：快滑到它（還差 900px）就自動觸發一次，不用使用者按
 var moreSeen=null;function autoMore(){var el=document.querySelector('.auto-more');if(!el||!window.IntersectionObserver)return;if(moreSeen)moreSeen.disconnect();
   moreSeen=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting&&!es[i].target.dataset.fired){es[i].target.dataset.fired='1';es[i].target.click();}},{rootMargin:'900px 0px'});moreSeen.observe(el);}

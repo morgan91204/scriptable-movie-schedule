@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-1336
+// @movie-schedule-app 電影行程 v2026.12.03-1404
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5182,6 +5182,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .tsel .chips.scroll .chip{min-width:66px;padding:7px 10px}
 .tsel-row{display:flex;gap:8px;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
 .tsel-row::-webkit-scrollbar{display:none}
+.sx-arrow{position:fixed;z-index:60;display:none;align-items:center;justify-content:center;width:30px;height:30px;padding:0 0 2px;border-radius:50%;font-size:20px;font-weight:700;line-height:1;color:var(--fg);background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.28);border:1px solid var(--line);cursor:pointer}
+.sx-arrow:hover{background:var(--chip)}
 .tsel-pill{flex:none;padding:8px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;white-space:nowrap}
 .tsel-pill.on{background:var(--accent);color:#fff}
 .tsel-pill:active{opacity:.7}
@@ -5815,6 +5817,30 @@ function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=
   var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
   if(stripPos[k]!==undefined){el.scrollLeft=stripPos[k];var seen=false;for(var j=0;j<ons.length;j++){var l=ons[j].offsetLeft-el.offsetLeft-el.scrollLeft;if(l+ons[j].offsetWidth>0&&l<el.clientWidth){seen=true;break}}if(!seen)center()}
   else center();}}
+// 用滑鼠的裝置（電腦）：可左右滑的那幾排（日期、年份、排序）沒辦法用手指滑——
+// 滑鼠移上去時在左右兩邊浮出「‹ ›」可以點，也可以直接按住拖著滑。只在有滑鼠的裝置啟用，手機、平板的畫面完全不變
+(function(){var fine=false;try{fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(_){}if(!fine)return;
+  var SEL='.chips.scroll,.tsel-row',cur=null,L=null,R=null;
+  var mk=function(dir){var b=document.createElement('button');b.type='button';b.className='sx-arrow';b.textContent=dir<0?'‹':'›';b.setAttribute('aria-label',dir<0?'往前':'往後');b.tabIndex=-1;
+    b.addEventListener('click',function(e){e.stopPropagation();if(cur)cur.scrollBy({left:dir*Math.max(160,cur.clientWidth*0.7),behavior:'smooth'})});
+    b.addEventListener('mouseleave',function(e){if(!cur||!e.relatedTarget||!(cur.contains(e.relatedTarget)||e.relatedTarget===L||e.relatedTarget===R))hide()});
+    document.body.appendChild(b);return b};
+  var hide=function(){cur=null;if(L)L.style.display='none';if(R)R.style.display='none'};
+  var place=function(){if(!cur||!document.body.contains(cur)){hide();return}if(!L){L=mk(-1);R=mk(1)}
+    var r=cur.getBoundingClientRect(),y=r.top+r.height/2-15;
+    L.style.top=y+'px';R.style.top=y+'px';L.style.left=(r.left+2)+'px';R.style.left=(r.right-32)+'px';
+    L.style.display=cur.scrollLeft>4?'flex':'none';R.style.display=cur.scrollWidth-cur.clientWidth-cur.scrollLeft>4?'flex':'none'};
+  document.addEventListener('mouseover',function(e){var t=e.target;if(t===L||t===R)return;var el=t&&t.closest?t.closest(SEL):null;
+    if(el&&el.scrollWidth-el.clientWidth>4){cur=el;place()}else if(cur)hide()});
+  document.addEventListener('scroll',function(e){if(!cur)return;if(e.target===cur)place();else hide()},true);
+  window.addEventListener('resize',hide);
+  var drag=null,moved=false;
+  document.addEventListener('mousedown',function(e){if(e.button!==0)return;var el=e.target&&e.target.closest?e.target.closest(SEL):null;moved=false;
+    drag=el&&el.scrollWidth-el.clientWidth>4?{el:el,x:e.clientX,s:el.scrollLeft}:null});
+  document.addEventListener('mousemove',function(e){if(!drag)return;var dx=e.clientX-drag.x;if(!moved&&Math.abs(dx)<6)return;moved=true;drag.el.scrollLeft=drag.s-dx;e.preventDefault()});
+  document.addEventListener('mouseup',function(){drag=null;setTimeout(function(){moved=false},0)});
+  document.addEventListener('click',function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+})();
 // 清單底下的「自動載入更多」：快滑到它（還差 900px）就自動觸發一次，不用使用者按
 var moreSeen=null;function autoMore(){var el=document.querySelector('.auto-more');if(!el||!window.IntersectionObserver)return;if(moreSeen)moreSeen.disconnect();
   moreSeen=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting&&!es[i].target.dataset.fired){es[i].target.dataset.fired='1';es[i].target.click();}},{rootMargin:'900px 0px'});moreSeen.observe(el);}
@@ -6121,6 +6147,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "電腦版：日期、年份、排序這些可以左右滑的選項列，滑鼠移上去會在兩邊出現「‹ ›」可以點，也可以按住拖著滑；手機、平板的畫面不變" },
       { kind: "better", text: "片刻評分卡整理過：評過分的片，卡片上方會標「✓ 你評了 N 分」，下面幾列預設收成一行摘要，點上方那塊或「展開」就打開、再點收回；還沒評分的片，「評分」改成醒目的按鈕" },
       { kind: "new", text: "加到主畫面的 iPhone／iPad：設定 → 行事曆與導航 多了「外部連結直接用 Safari 開」（試用中，預設關閉）。打開後訂票、特典文章會切到 Safari，預告直接開 YouTube App（沒裝就用 Safari），回片刻不用再按左上角的 ✕" },
       { kind: "better", text: "電影頁的「你追蹤的人」有自己的位置（全站評分和你的評分中間），一人一列；預設收成一列、點了展開；這部片還沒有人評分時也會顯示。點名字看個人頁，點「特典 N 件」只看他在這部片拿到的" },
@@ -6541,7 +6568,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-1336");
+    if (true) return checkLatest("2026.12.03-1404");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6549,7 +6576,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-1336") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-1404") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -8159,7 +8186,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1336");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1404");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8621,7 +8648,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1336"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1404"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8686,11 +8713,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-1336"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-1404"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-1336"}`,
+      `版本 ${"2026.12.03-1404"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9472,7 +9499,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1336"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1404"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
