@@ -263,6 +263,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gw-l i{font-style:normal;margin-left:5px;font-size:12px;color:var(--fg2);font-variant-numeric:tabular-nums}
 .gw-l.on{background:var(--accent);color:#fff;font-weight:600}.gw-l.on i{color:rgba(255,255,255,.85)}
 .gw-tip{padding:8px var(--inset) 0;font-size:12.5px;color:var(--fg2)}
+.gw-tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:4px var(--inset) 0;font-size:12.5px;color:var(--fg2)}
+.gw-tm button{padding:5px 0;font-size:13px;font-weight:600;color:var(--accent)}
 .gw-n{padding:8px var(--inset) 0;font-size:13px;font-weight:600;color:var(--accent)}
 .sg{display:flex;flex-direction:column;border-radius:12px;background:var(--chip);overflow:hidden}
 .sg:empty{display:none}
@@ -834,7 +836,7 @@ const SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 window.__pending=null;
 // 記錄特典的海報牆：換語言（g）或按「查看更多」（open）時，只改每一格要不要顯示，不重畫整頁。換到別的語言時，已經選的還是算數（上面會寫已選幾張），只是暫時看不到
 window.__gw=function(g,open){var w=document.getElementById('gw');if(!w)return;if(g)w.setAttribute('data-g',g);if(open)w.setAttribute('data-open','1');
-  if(g){var ls=document.querySelectorAll('#gw-langs .gw-l');for(var q=0;q<ls.length;q++){var on=ls[q].getAttribute('data-g')===g;ls[q].classList.toggle('on',on);ls[q].setAttribute('aria-checked',on?'true':'false');}}
+  if(g){var lv=document.getElementById('gw-lang-v');if(lv)lv.value=g;var ls=document.querySelectorAll('#gw-langs .gw-l');for(var q=0;q<ls.length;q++){var on=ls[q].getAttribute('data-g')===g;ls[q].classList.toggle('on',on);ls[q].setAttribute('aria-checked',on?'true':'false');}}
   var cur=w.getAttribute('data-g')||'all',lim=w.getAttribute('data-open')?9999:(Number(w.getAttribute('data-fold'))||4),n=0,tot=0;
   w.querySelectorAll('.gw-i').forEach(function(x){var ok=cur==='all'||x.getAttribute('data-g')===cur;if(ok)tot++;
     x.style.display=ok&&(n<lim||x.classList.contains('on'))?'':'none';if(ok&&n<lim)n++;});

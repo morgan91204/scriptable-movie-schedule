@@ -181,6 +181,7 @@
     giftKind: () => giftKind,
     giftLabel: () => giftLabel,
     giftWall: () => giftWall,
+    giftWallInfo: () => giftWallInfo,
     globalSearch: () => globalSearch,
     groupByMovie: () => groupByMovie,
     hallOf: () => hallOf,
@@ -311,6 +312,7 @@
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
     ticketsText: () => ticketsText,
+    tmdbPosterPage: () => tmdbPosterPage,
     tmdbRuntime: () => tmdbRuntime,
     tmdbTest: () => tmdbTest,
     todayTPE: () => todayTPE,
@@ -4620,11 +4622,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }];
   var wallLang = (x) => x.l === "zh" ? x.r === "TW" ? "zh-TW" : "zh" : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other";
-  async function giftWall(imdb) {
-    const r = await socialCall("gift-wall", { imdb });
+  async function giftWallInfo(imdb, fresh = false) {
+    const r = await socialCall("gift-wall", fresh ? { imdb, fresh: true } : { imdb });
     if (r.status === 429) throw new Error("今天查圖的次數到上限了，可以先不配圖");
     if (r.status !== 200 || !r.data) throw new Error("海報暫時讀不到，可以先不配圖");
-    return r.data.list || [];
+    return { list: r.data.list || [], tmdb: Number(r.data.tmdb) || 0 };
+  }
+  var giftWall = async (imdb) => (await giftWallInfo(imdb)).list;
+  function tmdbPosterPage(tmdb2, lang) {
+    const il = lang === "zh-TW" || lang === "zh" ? "zh" : lang === "none" ? "xx" : /^(en|ja|ko)$/.test(lang) ? lang : "";
+    return "https://www.themoviedb.org/movie/" + tmdb2 + "/images/posters?language=zh-TW" + (il ? "&image_language=" + il : "");
   }
   async function findGenreCandidates(q, en = "", year = "") {
     const r = await socialCall("genre-find", { q, en, y: year });
@@ -5194,7 +5201,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-1916",
+    version: "2026.12.03-1951",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

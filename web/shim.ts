@@ -118,8 +118,9 @@ g.Timer = {
 
 function openHere(url: string) {
   // 從非同步流程開新分頁常被擋，被擋就直接換頁
-  const w = window.open(url, "_blank", "noopener");
-  if (!w) location.href = url;
+  // 不能在第三個參數寫 noopener：那樣不管有沒有開成功都回傳 null，會變成「開了新分頁、原本這頁也跟著換走」（填到一半的表單就沒了）
+  const w = window.open(url, "_blank");
+  if (w) { try { w.opener = null; } catch (_) {} } else location.href = url;
 }
 /** 設定裡有沒有打開「外部連結直接用 Safari 開」（只存在這台裝置） */
 function safariPref(): boolean {
