@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-2057
+// @movie-schedule-app 電影行程 v2026.12.03-2105
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5457,7 +5457,7 @@ button.cm-top{width:100%;text-align:left;color:var(--fg)}
 .pf-faces .av:first-child{margin-left:0}
 .pf-faces .av.emo{font-size:15px}
 .pf-btns{display:flex;gap:8px;padding:0 var(--inset) 16px}
-.pf-btn{text-align:center;flex:1 1 0;min-width:0;height:36px;padding:0 10px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;white-space:nowrap}
+.pf-btn{text-align:center;flex:1 1 0;min-width:0;height:36px;padding:0 10px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 窄螢幕（320）：數字和按鈕字縮一點才放得下 */
 @media (max-width:359px){.pf-stat b{font-size:16px}.pf-btn{font-size:13.5px;padding-left:6px;padding-right:6px}}
 .pf-btn.go{background:var(--accent);color:#fff}
@@ -6618,7 +6618,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-2057");
+    if (true) return checkLatest("2026.12.03-2105");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6626,7 +6626,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-2057") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-2105") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7345,7 +7345,7 @@ var App = class {
     return /* @__PURE__ */ h(Page, { title: "我的片單", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => kind === "gifts" ? this.go(() => this.giftsView(""), "讀取特典…") : this.go(() => this.profileListView("", kind), "讀取中…"), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : /* @__PURE__ */ h(Note, { kind: "warn", text: "還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" }), user && SOCIALS.some((x) => user[x.id]) ? /* @__PURE__ */ h("div", { class: "pf-pills" }, SOCIALS.filter((x) => user[x.id]).map((x) => /* @__PURE__ */ h("button", { class: "pf-pill", "aria-label": `${x.name}：@${user[x.id]}`, onTap: () => Safari.open(x.url(user[x.id])) }, socialIcon(x.id), /* @__PURE__ */ h("span", null, esc(user[x.id]))))) : null, /* @__PURE__ */ h("div", { class: "pf-btns" }, /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => {
       this.profileDraft = null;
       this.go(() => this.profileEditView(user || null));
-    } }, user ? "編輯個人檔案" : "設定暱稱"), user && user.pub && !user.hidden ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts }) }, "分享我的個人頁") : null, /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "搜尋片友", onTap: () => {
+    } }, user ? "編輯個人檔案" : "設定暱稱"), user && user.pub && !user.hidden ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts }) }, "分享個人頁") : null, /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "搜尋片友", onTap: () => {
       this.switchTab("activity");
       this.socialTab = "people";
     } }, PERSON_ADD))), /* @__PURE__ */ h(Section, null, false ? /* @__PURE__ */ h(Item, { icon: "✨", title: "年度回顧", subtitle: "這一年看了什麼，做成一張圖分享", onTap: () => {
@@ -8348,7 +8348,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-2057");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-2105");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8810,7 +8810,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-2057"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-2105"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8875,11 +8875,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-2057"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-2105"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-2057"}`,
+      `版本 ${"2026.12.03-2105"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9661,7 +9661,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-2057"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-2105"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

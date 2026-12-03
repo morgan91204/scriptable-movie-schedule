@@ -1058,7 +1058,7 @@ class App {
           ) : null}
           <div class="pf-btns">
             <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? "編輯個人檔案" : "設定暱稱"}</button>
-            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}>分享我的個人頁</button> : null}
+            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}>分享個人頁</button> : null}
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => { this.switchTab("activity"); this.socialTab = "people"; }}>{PERSON_ADD}</button>
           </div>
         </Section>
