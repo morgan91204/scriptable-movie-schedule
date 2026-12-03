@@ -265,6 +265,8 @@ function counts(sql, uid, onlyPublic) {
   return {
     films: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + w, uid).c,
     notes: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ? AND x != ''" + w, uid).c,
+    // giftsPub = 別人看得到的張數（分享出去的名片用這個，不把「只有自己看得到」的片算進去）
+    ...(onlyPublic ? {} : { giftsPub: one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)", uid, uid).c }),
     gifts: one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?" + (onlyPublic ? " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)" : ""), ...(onlyPublic ? [uid, uid] : [uid])).c,
     following: one(sql, "SELECT COUNT(*) AS c FROM follows WHERE a = ?", uid).c,
     followers: one(sql, "SELECT COUNT(*) AS c FROM follows WHERE b = ?", uid).c,
@@ -509,7 +511,9 @@ export async function social(hub, path, b) {
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     // g = 這個人在這部片記了幾張特典（跟著那一筆片單走：設成只有自己看得到的不會出現）
     const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, (SELECT COUNT(*) FROM gifts g WHERE g.uid = e.uid AND g.k = e.k) AS g FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 AND e.k = ? WHERE f.a = ? ORDER BY e.at DESC LIMIT 30", m, uid);
-    return json({ ok: true, list: rows.map((r) => ({ ...entryOut(r), ...(r.g ? { g: r.g } : {}), by: userOut(r) })) });
+    // 只記了特典、片單裡沒有那一筆的人（片單那筆後來清掉了）：也列出來，只是沒有分數和觀影日期
+    const only = all(sql, "SELECT u.uid, u.name, u.color, u.emoji, COUNT(*) AS g, MAX(g.at) AS at, MAX(g.title) AS title FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN gifts g ON g.uid = f.b AND g.k = ? WHERE f.a = ? AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.uid = f.b AND e.k = g.k) GROUP BY u.uid LIMIT 30", m, uid);
+    return json({ ok: true, list: rows.map((r) => ({ ...entryOut(r), ...(r.g ? { g: r.g } : {}), by: userOut(r) })).concat(only.map((r) => ({ k: m, title: r.title, s: 0, x: "", sp: 0, seen: "", at: r.at, g: r.g, by: userOut(r) }))) });
   }
   if (op === "stats") {
     if (!okKey(m) || !rate) return json({ error: "bad request" }, 400);

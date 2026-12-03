@@ -906,7 +906,7 @@ class App {
       const c = card.counts, u = card.u as Record<string, string | undefined>;
       await sheet.presentCard(items, {
         name, color: profileColor(card.u.color), ink: profileInk(card.u.color), emoji: card.u.emoji || "", bio: card.u.bio || "",
-        stats: c ? [{ n: c.films, label: "部片" }, { n: c.notes, label: "短評" }, c.gifts ? { n: c.gifts, label: "特典" } : null, { n: c.followers, label: "粉絲" }, c.gifts ? null : { n: c.following, label: "追蹤中" }].filter(Boolean) : [], // 名片上放四個數字：有特典就放特典（追蹤中讓位）
+        stats: c ? [{ n: c.films, label: "部片" }, { n: c.notes, label: "短評" }, (c.giftsPub ?? c.gifts) ? { n: (c.giftsPub ?? c.gifts)!, label: "特典" } : null, { n: c.followers, label: "粉絲" }, (c.giftsPub ?? c.gifts) ? null : { n: c.following, label: "追蹤中" }].filter(Boolean) : [], // 名片上放四個數字：有特典就放特典（追蹤中讓位）
         socials: SOCIALS.filter((x) => u[x.id]).map((x) => ({ name: x.name, handle: `@${u[x.id]}` })), link: url, cta: mine ? "來追蹤我" : "看看他的片單",
       });
     } else await ShareSheet.present(items);
@@ -1061,7 +1061,7 @@ class App {
           </div>
         </Section>
         <Section>
-          <Item icon="🎁" title="特典收藏" subtitle={me.counts && me.counts.gifts ? "" : "看電影拿到的海報、小卡，記在這裡"} right={me.counts && me.counts.gifts ? `${me.counts.gifts} 張` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
+          <Item icon="🎁" title="特典收藏" subtitle={me.counts && me.counts.gifts ? "" : "看電影拿到的海報、小卡，記在這裡"} right={me.counts && me.counts.gifts ? `${me.counts.gifts} 件` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
         </Section>
         {IS_WEB ? (
           <Section>
@@ -1648,7 +1648,7 @@ class App {
         {p.counts && p.counts.gifts && p.gifts && p.gifts.length ? (
           <Section title={`特典收藏（${p.counts.gifts}）`}>
             <div class="gf-grid">{p.gifts.slice(0, 3).map((g) => this.giftTile(g, true, false))}</div>
-            {p.counts.gifts > 3 ? <div class="gf-add"><Button kind="secondary" label={`看全部 ${p.counts.gifts} 張 ›`} onTap={() => this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…")} /></div> : null}
+            {p.counts.gifts > 3 ? <div class="gf-add"><Button kind="secondary" label={`看全部 ${p.counts.gifts} 件 ›`} onTap={() => this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…")} /></div> : null}
           </Section>
         ) : null}
         {rated ? (
@@ -1717,9 +1717,22 @@ class App {
     );
   }
   /** 特典收藏牆：不給暱稱 = 自己的 */
-  async giftsView(name: string): Promise<string> {
+  async giftsView(name: string, film = ""): Promise<string> {
     let list: Gift[] = [], failed = "";
     try { list = name ? (await social<{ list: Gift[] }>("gifts", { name })).list || [] : await this.myGifts(true); } catch (e) { failed = String((e as Error)?.message || e); }
+    // film：只看這一部片的（從電影頁點某個人的「特典 N 件」進來）：列品項和有填的領取影城
+    if (film) {
+      const fk = communityKey(film), mine = list.filter((g) => g.k === fk);
+      return (
+        <Page title="特典" subtitle={[name, `《${film}》`].filter(Boolean).join("・")} onBack={() => this.back()}>
+          {failed ? <Section><Note kind="warn" text={failed} /></Section> : !mine.length ? <Section><Empty icon="🎁" text="這部片沒有看得到的特典紀錄" /></Section> : (
+            <Section title={`${mine.length} 件`}><div class="gf-grid">{mine.map((g) => this.giftTile(g, false, !name))}</div></Section>
+          )}
+          {name && !failed ? <Section><Item icon="🎁" title={`看 ${name} 的全部特典`} onTap={() => this.go(() => this.giftsView(name), "讀取特典…")} /></Section> : null}
+          {mine.length ? <p class="hint">海報圖片來自 TMDB。</p> : null}
+        </Page>
+      );
+    }
     const years: { y: string; items: Gift[] }[] = [];
     for (const g of list) { const y = (g.d || new Date(g.at + 8 * 3600e3).toISOString()).slice(0, 4); const grp = years.find((x) => x.y === y); if (grp) grp.items.push(g); else years.push({ y, items: [g] }); }
     years.sort((a, b) => b.y.localeCompare(a.y));
@@ -1729,7 +1742,7 @@ class App {
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
           <Section><Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。看電影拿到的海報、小卡，都可以記在這裡。"} /></Section>
         ) : years.map((grp) => (
-          <Section title={`${grp.y} 年（${grp.items.length}）`}>
+          <Section title={`${grp.y} 年（${grp.items.length} 件）`}>
             <div class="gf-grid">{grp.items.map((g) => this.giftTile(g, true, !name))}</div>
           </Section>
         ))}
@@ -1804,7 +1817,7 @@ class App {
         this.giftMem = null; this.meMem = null; this.giftDraft = null;
         if (r.added) this.diaryMem = null;
         await this.myGifts(true).catch(() => []); // 回到上一頁時張數就是新的
-        await this.ui.toast(g ? "已修改" : (r.gifts.length > 1 ? `已記錄 ${r.gifts.length} 張` : "已記錄") + (r.added ? "，這部片也加進我的片單了" : ""));
+        await this.ui.toast(g ? "已修改" : (r.gifts.length > 1 ? `已記錄 ${r.gifts.length} 件` : "已記錄") + (r.added ? "，這部片也加進我的片單了" : ""));
         this.back();
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
@@ -2895,7 +2908,7 @@ class App {
           {signedIn() ? <Item icon="🎞" title="我的片單" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.go(() => this.diaryView(), "讀取片單…"); }} /> : null}
           {/* 特典收藏：登入的人直接進收藏牆（讀過就顯示張數）；沒登入的也看得到這一列，點了先帶去登入 */}
           {signedIn()
-            ? <Item icon="🎁" title="特典收藏" subtitle={this.giftMem && !this.giftMem.length ? "看電影拿到的海報、小卡，記在這裡" : ""} right={this.giftMem && this.giftMem.length ? `${this.giftMem.length} 張` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
+            ? <Item icon="🎁" title="特典收藏" subtitle={this.giftMem && !this.giftMem.length ? "看電影拿到的海報、小卡，記在這裡" : ""} right={this.giftMem && this.giftMem.length ? `${this.giftMem.length} 件` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
             : <Item icon="🎁" title="特典收藏" subtitle="登入後可以記下看電影拿到的海報、小卡" onTap={() => this.go(() => this.diaryView(), "讀取中…")} />}
           <Item icon="★" title="收藏影城" right={this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有"} onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />
           <Item icon="♥" title="收藏電影" right={(this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有"} onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />
@@ -3385,7 +3398,7 @@ class App {
               </select>
             </div>
           ) : null}
-          {quiet.length ? <div class="cmt-quiet">你追蹤的人：{quiet.map((e) => <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `拿到 ${e.g} 張特典` : ""].filter(Boolean).join("、")}`} onTap={(v: Record<string, string>) => { keep(v); this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…"); }}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>🎁 {e.g}</i> : null}</button>)}</div> : null}
+          {quiet.length ? <div class="cmt-quiet">你追蹤的人：{quiet.map((e) => <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `特典 ${e.g} 件` : ""].filter(Boolean).join("、")}`} onTap={(v: Record<string, string>) => { keep(v); this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…"); }}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>🎁 {e.g}</i> : null}</button>)}</div> : null}
           {failed ? <Note kind="warn" text={failed} /> : null}
           {shown.length ? <div class="th-list">{shown.map((n) => row(n, 0))}</div> : failed ? null : <Note text={tops.length ? "這個篩選下沒有短評。" : "還沒有人寫短評。"} />}
         </Section>
@@ -3461,20 +3474,47 @@ class App {
     const k = communityKey(title), hit = this.friendsMem[k];
     if (hit && Date.now() - hit.at < 60e3) return hit.list;
     const list = ((await social<{ list: DiaryEntry[] }>("friends", { m: k }).catch(() => null)) || { list: [] as DiaryEntry[] }).list.filter((e) => e.by);
+    list.sort((a, b) => (b.g ? 1 : 0) - (a.g ? 1 : 0) || (b.s ? 1 : 0) - (a.s ? 1 : 0) || b.at - a.at); // 有特典的、有評分的排前面（先顯示的兩個人比較有看頭）
     this.friendsMem[k] = { at: Date.now(), list };
     return list;
   }
-  /** 評分卡裡的一行：「追蹤的人：小明 8 分 🎁2、阿華 看過」。點有特典的人看他的特典，其他的去個人頁；沒有人就不顯示 */
-  friendsLine(title: string): string {
+  /** 一個追蹤對象在這部片的一列：頭像＋名字（點了去個人頁）、摘要（有分數寫分數，只有觀影紀錄寫「看過」）、「特典 N 件」（點了看他在這部片的特典）。
+   *  full = 完整狀態：分數和觀影日期都寫出來 */
+  friendRow(title: string, e: DiaryEntry, full = false): string {
+    const by = e.by!;
+    const seen = /^\d{4}-/.test(e.seen) ? `${e.seen.slice(5).replace("-", "/")} 看過` : e.seen ? "看過" : "";
+    const sum = full ? [e.s ? `${e.s} 分` : "", seen].filter(Boolean).join(" · ") : e.s ? `${e.s} 分` : seen ? "看過" : "";
+    return (
+      <div class="fr-row">
+        <button class="fr-who" aria-label={`${by.name} 的個人頁`} onTap={() => this.go(() => this.profileView(by.name), "讀取個人頁…")}>{this.avatar(by)}<span>{esc(by.name)}</span></button>
+        <span class="fr-sum">{esc(sum)}{sum && e.g ? " · " : ""}{e.g ? <button aria-label={`${by.name} 在這部片的特典，${e.g} 件`} onTap={() => this.go(() => this.giftsView(by.name, title), "讀取特典…")}>特典 {e.g} 件</button> : null}</span>
+      </div>
+    );
+  }
+  /** 評分卡裡「你追蹤的人」這一區（在全站評分和你的評分中間，上面一條分隔線）：一人一列，先列兩個，超過才有「查看全部」。
+   *  跟全站評分各讀各的——還沒有人評分、評分讀不到的時候，只要有人看過或拿過特典就照樣顯示；沒有人就整區不出現 */
+  friendsBlock(title: string): string {
     const hit = this.friendsMem[communityKey(title)];
-    const list = hit ? hit.list : [];
+    if (!hit) { this.friendsOf(title).catch(() => []); return ""; } // 還沒讀過：先在背景讀，下次畫就有
+    const list = hit.list;
     if (!list.length) return "";
     return (
-      <div class="cmt-quiet cm-friends">追蹤的人：{list.slice(0, 6).map((e) => (
-        <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `拿到 ${e.g} 張特典` : ""].filter(Boolean).join("、")}`} onTap={() => this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…")}>
-          {this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>🎁 {e.g}</i> : null}
-        </button>
-      ))}{list.length > 6 ? <span>＋{list.length - 6} 人</span> : null}</div>
+      <div class="cm-fr">
+        <div class="cm-fr-head"><b>你追蹤的人</b>{list.length > 2 ? <button onTap={() => this.go(() => this.friendsView(title), "讀取中…")}>查看全部（{list.length}） ›</button> : null}</div>
+        {list.slice(0, 2).map((e) => this.friendRow(title, e))}
+      </div>
+    );
+  }
+  /** 這部片所有看得到的追蹤對象紀錄（完整狀態） */
+  async friendsView(title: string): Promise<string> {
+    delete this.friendsMem[communityKey(title)];
+    const list = await this.friendsOf(title).catch(() => [] as DiaryEntry[]);
+    return (
+      <Page title="你追蹤的人" subtitle={`《${title}》`} onBack={() => this.back()}>
+        <Section hint="只列出對方公開的紀錄；設成只有自己看得到的不會出現在這裡。">
+          {list.length ? <div class="fr-list">{list.map((e) => this.friendRow(title, e, true))}</div> : <Empty icon="👥" text="你追蹤的人還沒有這部片的公開紀錄" />}
+        </Section>
+      </Page>
     );
   }
   /** 評分卡最下面的「特典」一列（登入的人才有，不用先展開評分）：還沒記過 → 直接去記；記過 → 去這部片的紀錄看、再加 */
@@ -3485,7 +3525,7 @@ class App {
     return (
       <button class="cm-tagbar" onTap={() => (n ? this.go(() => this.entryView(title), "讀取中…") : this.openGiftForm(title))}>
         <span>特典</span>
-        <em>{n ? `已記 ${n} 張` : "拿到的海報、小卡可以記下來"}</em>
+        <em>{n ? `已記 ${n} 件` : "拿到的海報、小卡可以記下來"}</em>
         <i>{n ? "查看 ▸" : "記錄 ▸"}</i>
       </button>
     );
@@ -3560,7 +3600,7 @@ class App {
           <button class="cm-first" onTap={() => { this.rateOpenFor = communityKey(title); }}>
             <b>片刻評分</b><span>還沒有人評分</span><i>成為第一個評分的人 ›</i>
           </button>
-          {signedIn() ? <div class="cm-first-more">{this.giftBar(title)}{this.friendsLine(title)}</div> : null}
+          {signedIn() ? <div class="cm-first-more">{this.friendsBlock(title)}{this.giftBar(title)}</div> : null}
         </Section>
       );
     return (
@@ -3584,6 +3624,7 @@ class App {
             <div class="cm-empty">{esc(status)}</div>
           )}
           {top.length ? <div class="cm-toptags" aria-label="大家選最多的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.pct}%</b></span>)}</div> : null}
+          {signedIn() ? this.friendsBlock(title) : null}
           {/* 你的評分：預設收起來只留一列（分數、選了幾個標籤），點了才展開評分格、心得標籤、觀影紀錄 */}
           <button class={"cm-mine fold" + (n ? " line" : "")} aria-expanded={rateOpen ? "true" : "false"} onTap={() => { this.rateOpenFor = rateOpen ? "" : communityKey(title); }}>
             <span>你的評分</span>
@@ -3628,7 +3669,6 @@ class App {
           </>
           ) : null}
           {signedIn() ? this.giftBar(title) : null}
-          {signedIn() ? this.friendsLine(title) : null}
           {c && (mine || c.notes) ? (
             <button class="cm-tagbar" onTap={() => { this.noteReset(); this.go(() => this.notesView(title), "讀取短評…"); }}>
               <span>短評</span>
