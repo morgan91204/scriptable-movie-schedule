@@ -1796,7 +1796,7 @@ class App {
         const imdb = await filmImdbId(e.title, releaseOf(e.title) || undefined).catch(() => "");
         const wall = imdb ? await giftWall(imdb).catch(() => [] as WallPoster[]) : [];
         return wall.length ? giftImg(wall[0].p, "w342") : "";
-      })(), 9000, ""))),
+      })(), 15000, ""))),
       Promise.all(es.slice(0, 120).map((e) => quick(movieGenres(e.title, releaseOf(e.title) || undefined), 6000, [] as string[]))),
     ]);
     const gcount: Record<string, number> = {};

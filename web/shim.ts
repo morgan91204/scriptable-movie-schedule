@@ -259,14 +259,26 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
 // ── 年度回顧圖：限時動態（1080×1920）和貼文（1080×1350）兩種尺寸，右下角有連到分享者個人頁的 QR Code ──
 // 一樣在這台裝置上用 canvas 畫，不經過伺服器
 type YearSpec = { name: string; color: string; ink: string; emoji: string; year: number; films: number; sub: string; top: { poster: string; s: number; title: string }[]; stats: { v: string; unit?: string; label: string }[]; months: number[]; link: string; scan: string };
-function loadImg(src: string, cors: boolean): Promise<HTMLImageElement | null> {
+function imgFrom(src: string, cors: boolean): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
-    if (!src) { res(null); return; }
     const im = new Image(); if (cors) im.crossOrigin = "anonymous";
     const t = setTimeout(() => res(null), 8000);
     im.onload = () => { clearTimeout(t); res(im); }; im.onerror = () => { clearTimeout(t); res(null); };
     im.src = src;
   });
+}
+/** 載入要畫進畫布的圖。別的網站的圖（海報）：iPhone 的 Safari 如果先前在清單上用一般方式載過同一張，
+ *  會拿那份「不能畫進畫布」的快取來用而失敗——所以網址後面加個記號當成另一張，並先整張抓下來再畫；抓不到再退回一般載法 */
+async function loadImg(src: string, cors: boolean): Promise<HTMLImageElement | null> {
+  if (!src) return null;
+  if (!cors) return imgFrom(src, false);
+  const u = src + (src.indexOf("?") >= 0 ? "&" : "?") + "cv=1";
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(u, { mode: "cors", credentials: "omit", signal: ctl.signal }); clearTimeout(t);
+    if (r.ok) { const url = URL.createObjectURL(await r.blob()); const im = await imgFrom(url, false); if (im) return im; }
+  } catch (_) {}
+  return imgFrom(u, true);
 }
 /** 畫 QR Code（白底圓角、中間放片刻的圖示） */
 function drawQr(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, logo: HTMLImageElement | null) {
