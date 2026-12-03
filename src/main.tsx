@@ -2190,7 +2190,8 @@ class App {
     return (
       <div class="bn">
         <span>🔗 第 {w} 週海報特典</span>
-        {posts.map((p) => <button aria-label={`前往第 ${w} 週海報特典文章第 ${p.v} 版（Threads）`} onTap={() => Safari.open(p.url)}>#第{p.v}版</button>)}
+        {/* 版本可以有小數（第2.5版）；文章沒標版本的（存成 0）不寫版本 */}
+        {posts.map((p) => <button aria-label={`前往第 ${w} 週海報特典文章${p.v ? `第 ${p.v} 版` : ""}（Threads）`} onTap={() => Safari.open(p.url)}>{p.v ? `#第${p.v}版` : "前往文章 ›"}</button>)}
       </div>
     );
   }
@@ -2198,30 +2199,30 @@ class App {
     let list: { y: number; w: number; v: number; url: string }[] = [], failed = "";
     try { list = await bonusPosts(true); } catch (e) { failed = String((e as Error)?.message || e); }
     const now = isoWeek(todayTPE());
-    const nextV = Math.max(0, ...list.filter((p) => p.y === now.y && p.w === now.w).map((p) => p.v)) + 1;
+    const nextV = Math.floor(Math.max(0, ...list.filter((p) => p.y === now.y && p.w === now.w).map((p) => p.v))) + 1;
     const weeks: { y: number; w: number; posts: typeof list }[] = [];
     for (const p of list) { const g = weeks.find((x) => x.y === p.y && x.w === p.w); if (g) g.posts.push(p); else weeks.push({ y: p.y, w: p.w, posts: [p] }); }
     return (
       <Page title="海報特典" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : null}
-        <Section title="新增文章連結" hint={`只放連結，文章內容留在原作者的 Threads。週次照週一到週日算（今天是 ${now.y} 年第 ${now.w} 週）；同一週同一版再貼一次會蓋掉舊的。`}>
+        <Section title="新增文章連結" hint={`只放連結，文章內容留在原作者的 Threads。週次照週一到週日算（今天是 ${now.y} 年第 ${now.w} 週）；版本可以填小數（2.5），文章沒標版本就清空不填；同一週同一版再貼一次會蓋掉舊的。`}>
           <div class="nt-form">
             <input class="field" name="url" type="url" autocomplete="off" autocapitalize="off" placeholder="Threads 文章連結（分享 → 複製連結）" />
             <div class="bn-in">
               <label>年<input class="field" name="y" inputmode="numeric" value={String(now.y)} /></label>
               <label>週<input class="field" name="w" inputmode="numeric" value={String(now.w)} /></label>
-              <label>版<input class="field" name="v" inputmode="numeric" value={String(nextV)} /></label>
+              <label>版<input class="field" name="v" inputmode="decimal" placeholder="可不填" value={String(nextV)} /></label>
             </div>
             <Button label="新增" onTap={async (v) => {
               const url = String(v.url || "").trim();
               if (!url) { await this.ui.toast("先貼上文章連結"); return; }
-              try { await social("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(v.v) }); await this.ui.toast("已新增"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              try { await social("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(String(v.v || "").trim() || 0) }); await this.ui.toast("已新增"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
             }} />
           </div>
         </Section>
         {weeks.map((g) => (
           <Section title={`${g.y} 年第 ${g.w} 週`}>
-            {g.posts.map((p) => <Item icon="🔗" title={`第 ${p.v} 版`} subtitle={p.url.replace(/^https:\/\/www\./, "")} chevron={false} onTap={() => Safari.open(p.url)} action={{ label: "刪除", hint: `刪除第 ${g.w} 週第 ${p.v} 版的連結`, onTap: async () => { try { await social("bonus-del", { y: p.y, w: p.w, v: p.v }); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />)}
+            {g.posts.map((p) => <Item icon="🔗" title={p.v ? `第 ${p.v} 版` : "沒標版本"} subtitle={p.url.replace(/^https:\/\/www\./, "")} chevron={false} onTap={() => Safari.open(p.url)} action={{ label: "刪除", hint: `刪除第 ${g.w} 週${p.v ? `第 ${p.v} 版` : "沒標版本"}的連結`, onTap: async () => { try { await social("bonus-del", { y: p.y, w: p.w, v: p.v }); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />)}
           </Section>
         ))}
         {!weeks.length && !failed ? <Section><Empty icon="🎁" text="還沒有貼過文章連結" /></Section> : null}

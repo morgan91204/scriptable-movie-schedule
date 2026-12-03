@@ -277,7 +277,7 @@ export async function social(hub, path, b) {
     // 只有管理員能新增、刪除；網址只收 Threads 的文章連結（不讓這裡變成任意外連）
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     const y = Number(b.y), w = Number(b.w), v = Number(b.v);
-    if (!(Number.isInteger(y) && y >= 2020 && y <= 2100 && Number.isInteger(w) && w >= 1 && w <= 53 && Number.isInteger(v) && v >= 1 && v <= 99)) return json({ error: "bad week" }, 400);
+    if (!(Number.isInteger(y) && y >= 2020 && y <= 2100 && Number.isInteger(w) && w >= 1 && w <= 53 && Number.isFinite(v) && v >= 0 && v <= 99 && Math.round(v * 100) / 100 === v)) return json({ error: "bad week" }, 400);
     if (op === "bonus-del") { sql.exec("DELETE FROM bonus_posts WHERE y = ? AND w = ? AND v = ?", y, w, v); return json({ ok: true }); }
     let u = null;
     try { u = new URL(String(b.url || "").trim()); } catch (_) {}
