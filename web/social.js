@@ -41,6 +41,9 @@ export function socialInit(sql) {
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'emoji'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN emoji TEXT NOT NULL DEFAULT ''");
   // 從 Letterboxd 匯入時查過的片名對照（英文片名｜年份 → 台灣片名、IMDb 編號），查過的不再問 TMDB
   sql.exec("CREATE TABLE IF NOT EXISTS bonus_posts (y INTEGER NOT NULL, w INTEGER NOT NULL, v INTEGER NOT NULL, url TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (y, w, v))"); // 海報特典：管理員貼的 Threads 文章連結（哪一年第幾週、第幾版）。只存連結，不存文章內容
+  // 特典收藏：使用者自己記「哪部片拿到哪一張特典」。img = TMDB 的海報路徑（只收那部片海報清單裡有的，不收其他網址）；沒有對應的圖就是空的
+  sql.exec("CREATE TABLE IF NOT EXISTS gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', cinema TEXT NOT NULL DEFAULT '', d TEXT NOT NULL DEFAULT '', img TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
+  sql.exec("CREATE INDEX IF NOT EXISTS gifts_uid ON gifts (uid, at)");
   sql.exec("CREATE TABLE IF NOT EXISTS genre_find (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 回報類別時的 TMDB 搜尋結果（7 天內不重查）
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
@@ -81,6 +84,39 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false) {
 /** 回報類別用：拿片名去 TMDB 搜尋，回傳候選（片名、原文片名、年份、海報、類別代號）。有給英文片名時兩種都搜、合在一起；跟這部片同一年的排前面。
  *  金鑰是伺服器的加密設定，不會給 App；查過的記 7 天；全站一天最多新查 GENRE_FIND_DAY 次（擋程式亂打） */
 const GENRE_FIND_DAY = 3000;
+/** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
+const GIFT_KINDS = ["a3", "imax", "4dx", "dolby", "screenx", "card", "other"];
+const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
+/** 這部片（IMDb 編號）在 TMDB 上的全部海報：中文、無字、英文排前面，最多 150 張。查過的記 7 天；每天全站最多查 GIFT_WALL_DAY 部新的 */
+async function giftWall(env, sql, token, imdb) {
+  const k = "img:" + imdb;
+  const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
+  if (hit && Date.now() - hit.at < 7 * 864e5) return JSON.parse(hit.v);
+  const day = new Date().toISOString().slice(0, 10);
+  const used = sql.exec("SELECT v FROM genre_find WHERE k = ?", "#img:" + day).toArray()[0];
+  const n = used ? Number(used.v) || 0 : 0;
+  if (n >= GIFT_WALL_DAY) throw new Error("busy");
+  sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "#img:" + day, String(n + 1), Date.now());
+  const base = env.TMDB_BASE || "https://api.themoviedb.org/3";
+  const v3 = /^[0-9a-f]{32}$/i.test(token);
+  const get = async (path) => {
+    const r = await fetch(base + path + (v3 ? (path.indexOf("?") >= 0 ? "&" : "?") + "api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+    if (!r.ok) throw new Error("tmdb " + r.status);
+    return r.json();
+  };
+  const mv = ((await get("/find/" + imdb + "?external_source=imdb_id")).movie_results || [])[0];
+  let list = [];
+  if (mv && mv.id) {
+    const rank = (l) => { const i = ["zh", "", "en", "ja", "ko"].indexOf(l); return i < 0 ? 9 : i; };
+    list = ((await get("/movie/" + mv.id + "/images")).posters || [])
+      .filter((p) => p && /^\/[\w.-]+$/.test(p.file_path || ""))
+      .map((p, i) => ({ p: p.file_path, l: String(p.iso_639_1 || "").slice(0, 2), i }))
+      .sort((a, b) => rank(a.l) - rank(b.l) || a.i - b.i).slice(0, 150).map((x) => ({ p: x.p, l: x.l }));
+  }
+  sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(list), Date.now());
+  return list;
+}
+const giftOut = (r) => ({ id: r.id, k: r.k, title: r.title, kind: r.kind, name: r.name, cinema: r.cinema, d: r.d, img: r.img, at: r.at });
 async function genreFind(env, sql, token, q, en, year) {
   const k = (q + "|" + en + "|" + year).toLowerCase();
   const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
@@ -221,6 +257,7 @@ function counts(sql, uid, onlyPublic) {
   return {
     films: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + w, uid).c,
     notes: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ? AND x != ''" + w, uid).c,
+    gifts: one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?" + (onlyPublic ? " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)" : ""), ...(onlyPublic ? [uid, uid] : [uid])).c,
     following: one(sql, "SELECT COUNT(*) AS c FROM follows WHERE a = ?", uid).c,
     followers: one(sql, "SELECT COUNT(*) AS c FROM follows WHERE b = ?", uid).c,
   };
@@ -358,6 +395,14 @@ export async function social(hub, path, b) {
       if (rows.length) mutual = { list: rows.slice(0, 3).map(userOut), more: Math.max(0, rows.length - 3) };
     }
     return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}) });
+  }
+  if (op === "gifts") {
+    // 特典收藏牆：不給暱稱 = 自己的；別人的要看得到他的個人頁才行，而且設成「只有自己看得到」的那幾部片不列
+    let u = me;
+    if (b.name) { u = one(sql, "SELECT * FROM users WHERE name = ?", String(b.name)); if (!u || u.hidden) return json({ error: "not found" }, 404); if (!canSee(sql, uid, u)) return json({ error: "private" }, 403); }
+    else if (!uid) return need();
+    const who = u ? u.uid : uid, self = who === uid;
+    return json({ ok: true, list: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT " + GIFT_MAX, ...(self ? [who] : [who, who])).map(giftOut) });
   }
   if (op === "list") {
     // 個人卡片上四個數字點進去的清單：films 片單／notes 有寫短評的／followers 粉絲／following 追蹤中。
@@ -602,6 +647,7 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM user_reports WHERE uid = ? OR by = ?", uid, uid);
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
+      sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
     }
     return json({ ok: true, left });
   }
@@ -618,7 +664,37 @@ export async function social(hub, path, b) {
     }
     return json({ ok: true, adopted: n });
   }
+  if (op === "gift-wall") {
+    // 記錄特典時挑圖：這部片在 TMDB 上的海報（要登入，免得被拿來大量查）
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    if (!/^tt\d{6,10}$/.test(String(b.imdb || ""))) return json({ error: "bad request" }, 400);
+    try { return json({ ok: true, list: await giftWall(hub.env, sql, token, b.imdb) }); }
+    catch (e) { const busy = String((e && e.message) || e) === "busy"; return json({ error: busy ? "too many" : "tmdb failed" }, busy ? 429 : 502); }
+  }
+  if (op === "gift-del") {
+    sql.exec("DELETE FROM gifts WHERE uid = ? AND id = ?", uid, Number(b.id) || 0);
+    return json({ ok: true });
+  }
   if (!okKey(m)) return json({ error: "bad request" }, 400);
+  if (op === "gift-add") {
+    if (!okKey(m)) return json({ error: "bad request" }, 400);
+    const clean = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
+    const kind = String(b.kind || ""), name = clean(b.name, 30), cinema = clean(b.cinema, 30), d = String(b.d || ""), img = String(b.img || "");
+    if (GIFT_KINDS.indexOf(kind) < 0 || !okDate(d)) return json({ error: d && !okDate(d) ? "bad date" : "bad request" }, 400);
+    if (/https?:|www\.|[\w-]+\.(com|net|tw|me|io)\b|@/i.test(name + " " + cinema)) return json({ error: "no links" }, 422);
+    if (img) {
+      // 圖只收「這部片的 TMDB 海報清單裡有的那一張」（清單挑圖時查過、存著），不收其他來源
+      const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img:" + b.imdb) : null;
+      let ok = false;
+      try { ok = !!hit && JSON.parse(hit.v).some((x) => x.p === img); } catch (_) {}
+      if (!ok) return json({ error: "bad request" }, 400);
+    }
+    if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?", uid).c >= GIFT_MAX) return json({ error: "too many gifts" }, 422);
+    if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k = ?", uid, m).c >= 20) return json({ error: "too many gifts" }, 422);
+    sql.exec("INSERT INTO gifts (uid, k, title, kind, name, cinema, d, img, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", uid, m, clean(b.title, 120), kind, name, cinema, d, img, Date.now());
+    return json({ ok: true, gift: giftOut(one(sql, "SELECT * FROM gifts WHERE uid = ? ORDER BY id DESC LIMIT 1", uid)) });
+  }
   if (op === "entry") {
     // 片單上的一筆：看過的日期、要不要只給自己看；也可以只標「看過」不評分（seen 給日期或 "?" = 看過但不記日期）
     const patch = {};

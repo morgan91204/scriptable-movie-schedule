@@ -16,9 +16,9 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, GIFT_KINDS, giftKind, giftLabel, giftImg, giftWall, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
-import type { Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
+import type { Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
@@ -1057,6 +1057,9 @@ class App {
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => { this.switchTab("activity"); this.socialTab = "people"; }}>{PERSON_ADD}</button>
           </div>
         </Section>
+        <Section>
+          <Item icon="🎁" title="特典收藏" subtitle={me.counts && me.counts.gifts ? "" : "看電影拿到的海報、小卡，記在這裡"} right={me.counts && me.counts.gifts ? `${me.counts.gifts} 張` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
+        </Section>
         {IS_WEB ? (
           <Section>
             <Item icon="📥" title="從 Letterboxd 匯入" subtitle="把 Letterboxd 上的評分、觀影日期和影評搬過來" onTap={() => { this.lbx = null; this.go(() => this.lbxView()); }} />
@@ -1639,6 +1642,9 @@ class App {
             {p.self ? null : <button class="pf-btn icon" aria-label="檢舉這個帳號" onTap={() => this.go(() => this.reportUserView(u.name))}>⚑</button>}
           </div>
         </Section>
+        {p.counts && p.counts.gifts ? (
+          <Section><Item icon="🎁" title="特典收藏" right={`${p.counts.gifts} 張`} onTap={() => this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…")} /></Section>
+        ) : null}
         {rated ? (
           <Section title={`評分分布（${rated} 部）`}>
             <div class="cm"><div class="cm-hist wide" aria-hidden="true">
@@ -1666,12 +1672,109 @@ class App {
       </Page>
     );
   }
+  // ── 特典收藏：自己記「哪部片拿到哪一張特典」，圖從那部片的 TMDB 海報裡挑 ──
+  giftMem: Gift[] | null = null;
+  giftDraft: { title: string; imdb: string; wall: { p: string; l: string }[]; err: string; more: boolean } | null = null;
+  async myGifts(force = false): Promise<Gift[]> {
+    if (!signedIn()) return [];
+    if (!this.giftMem || force) this.giftMem = (await social<{ list: Gift[] }>("gifts")).list || [];
+    return this.giftMem;
+  }
+  /** 收藏牆上的一格：圖（沒有配圖就是類型圖示）、特典名稱、片名／影城；自己的可以刪 */
+  giftTile(g: Gift, withTitle = true, mine = false): string {
+    const src = giftImg(g.img), label = giftLabel(g);
+    const sub = [withTitle ? g.title : "", g.cinema, g.d ? g.d.slice(2).replace(/-/g, "/") : ""].filter(Boolean).join("・");
+    const body = (
+      <>
+        {src ? <img src={src} alt="" loading="lazy" /> : <span class="gf-none" aria-hidden="true">{giftKind(g.kind).icon}</span>}
+        <b>{esc(label)}</b>
+        {sub ? <span>{esc(sub)}</span> : null}
+      </>
+    );
+    if (!mine) return <button class="gf" onTap={() => this.openTitle(g.title)} aria-label={`${g.title}：${label}`}>{body}</button>;
+    return (
+      <div class="gf">
+        {body}
+        <button class="gf-del" aria-label={`刪除這張特典紀錄：${label}`} onTap={async () => {
+          try { await social("gift-del", { id: g.id }); this.giftMem = null; this.meMem = null; await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+        }}>✕</button>
+      </div>
+    );
+  }
+  /** 特典收藏牆：不給暱稱 = 自己的 */
+  async giftsView(name: string): Promise<string> {
+    let list: Gift[] = [], failed = "";
+    try { list = name ? (await social<{ list: Gift[] }>("gifts", { name })).list || [] : await this.myGifts(true); } catch (e) { failed = String((e as Error)?.message || e); }
+    const years: { y: string; items: Gift[] }[] = [];
+    for (const g of list) { const y = (g.d || new Date(g.at + 8 * 3600e3).toISOString()).slice(0, 4); const grp = years.find((x) => x.y === y); if (grp) grp.items.push(g); else years.push({ y, items: [g] }); }
+    years.sort((a, b) => b.y.localeCompare(a.y));
+    return (
+      <Page title="特典收藏" subtitle={name || undefined} onBack={() => this.back()}>
+        {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
+          <Section><Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。到「我的片單」點一部片，就能記下拿到的特典。"} /></Section>
+        ) : years.map((grp) => (
+          <Section title={`${grp.y} 年（${grp.items.length}）`}>
+            <div class="gf-grid">{grp.items.map((g) => this.giftTile(g, true, false))}</div>
+          </Section>
+        ))}
+        {list.length ? <p class="hint">{name ? "" : "要刪除或新增，點那部片進「我的紀錄」。"}海報圖片來自 TMDB。</p> : null}
+      </Page>
+    );
+  }
+  /** 記錄一張特典：類型、名稱、影城、日期；圖從這部片的 TMDB 海報裡挑（認不出是哪一部、或沒有對應的圖，就只記文字） */
+  async giftAddView(title: string, seen = ""): Promise<string> {
+    if (!this.giftDraft || this.giftDraft.title !== title) {
+      const d = { title, imdb: "", wall: [] as { p: string; l: string }[], err: "", more: false };
+      d.imdb = await filmImdbId(title).catch(() => "");
+      if (d.imdb) { try { d.wall = await giftWall(d.imdb); } catch (e) { d.err = String((e as Error)?.message || e); } }
+      this.giftDraft = d;
+    }
+    const d = this.giftDraft;
+    const shown = d.more ? d.wall : d.wall.slice(0, 30);
+    // 點圖只在畫面上換選取狀態、把路徑寫進隱藏欄位，不重畫整頁（填到一半的字才不會不見）
+    const pick = "var g=this.parentNode;g.querySelectorAll('.on').forEach(function(x){x.classList.remove('on')});this.classList.add('on');document.getElementById('gw-img').value=this.getAttribute('data-p')";
+    return (
+      <Page title="記錄特典" subtitle={`《${title}》`} onBack={() => this.back()}>
+        <Section title="這張特典">
+          <div class="nt-form">
+            <label class="gw-row"><span>類型</span><select class="field" name="kind">{GIFT_KINDS.map((x) => <option value={x.id}>{esc(x.label)}</option>)}</select></label>
+            <input class="field" name="name" maxlength="30" autocomplete="off" placeholder="名稱（可不填，例如：威秀限定第二彈）" />
+            <input class="field" name="cinema" maxlength="30" autocomplete="off" placeholder="在哪間影城拿到的（可不填）" />
+            <label class="gw-row"><span>日期</span><input class="field" name="d" type="date" max={todayTPE()} value={/^\d{4}-/.test(seen) ? seen : ""} /></label>
+            <input type="hidden" id="gw-img" name="img" value="" />
+          </div>
+        </Section>
+        <Section title="配一張圖（可不選）" hint={d.wall.length ? "從這部片的海報裡挑最像的一張；找不到就選「不配圖」，會用類型圖示代替。圖片來自 TMDB。" : ""}>
+          {d.err ? <Note kind="warn" text={d.err} /> : !d.imdb ? <Note text="認不出這部片是資料庫裡的哪一部，所以沒辦法列出海報；可以只記文字。" /> : !d.wall.length ? <Note text="這部片在 TMDB 上還沒有海報圖；可以只記文字。" /> : (
+            <div class="gw">
+              <button class="gw-i gw-no on" data-p="" onclick={pick}>不配圖</button>
+              {shown.map((x) => <button class="gw-i" data-p={x.p} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w185")} alt="" loading="lazy" /></button>)}
+            </div>
+          )}
+          {!d.more && d.wall.length > shown.length ? <div class="pf-btns en-btns"><button class="pf-btn" onTap={() => { d.more = true; }}>顯示全部 {d.wall.length} 張</button></div> : null}
+        </Section>
+        <Section>
+          <div class="nt-form">
+            <Button label="儲存" onTap={async (v) => {
+              try {
+                await social("gift-add", { m: communityKey(title), title, kind: String(v.kind || "other"), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), img: String(v.img || ""), imdb: d.imdb });
+                this.giftMem = null; this.meMem = null; this.giftDraft = null;
+                await this.ui.toast("已記錄");
+                this.back();
+              } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+            }} />
+          </div>
+        </Section>
+      </Page>
+    );
+  }
   /** 片單上的一筆：看過的日期、要不要只給自己看。分數和短評在電影頁改 */
   async entryView(title: string, known?: DiaryEntry): Promise<string> {
     const k = communityKey(title);
     const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
     const e = list.find((x) => x.k === k) || (this.diaryMem ? null : known) || null;
     const eThumb = e ? await this.diaryThumbs([e]) : () => undefined;
+    const mineGifts = (await this.myGifts().catch(() => [] as Gift[])).filter((g) => g.k === k);
     return (
       <Page title="我的紀錄" subtitle={`《${title}》`} onBack={() => this.back()}>
         <Section>
@@ -1680,6 +1783,10 @@ class App {
         </Section>
         <Section title="觀影紀錄">
           <div class="cm-tags en-watch">{this.watchFields(title, e)}</div>
+        </Section>
+        <Section title={mineGifts.length ? `拿到的特典（${mineGifts.length}）` : "拿到的特典"}>
+          {mineGifts.length ? <div class="gf-grid">{mineGifts.map((g) => this.giftTile(g, false, true))}</div> : null}
+          <div class="pf-btns en-btns"><button class="pf-btn" onTap={() => { this.giftDraft = null; this.go(() => this.giftAddView(title, e ? e.seen : ""), "讀取海報…"); }}>＋ 記錄拿到的特典</button></div>
         </Section>
         {e ? (
           <Section hint="這一筆不會出現在你的個人頁和別人的動態裡，你在這部片的短評也會顯示成匿名。分數照樣算進這部片的平均。">

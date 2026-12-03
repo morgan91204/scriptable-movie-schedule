@@ -4156,7 +4156,7 @@ async function socialCall(op: string, body: Record<string, unknown> = {}): Promi
 }
 const SOCIAL_ERR: Record<string, string> = {
   "not signed in": "登入已經失效，請重新登入", "too many": "操作太頻繁，請稍後再試", "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）", "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線", "name taken": "這個暱稱有人用了，換一個",
-  "rename later": "暱稱 14 天內只能改一次", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
+  "rename later": "暱稱 14 天內只能改一次", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
 };
 /** 帳號功能：做不成就丟出看得懂的錯誤 */
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
@@ -4183,7 +4183,7 @@ export function agoLabel(at: number): string {
   if (m < 60 * 24 * 30) return `${Math.floor(m / 1440)} 天`;
   return noteDate(at);
 }
-export interface SocialCounts { films: number; notes: number; following: number; followers: number }
+export interface SocialCounts { films: number; notes: number; following: number; followers: number; gifts?: number }
 export const PROFILE_COLORS: { id: string; hex: string }[] = [
   { id: "blue", hex: "#0a84ff" }, { id: "green", hex: "#30b158" }, { id: "orange", hex: "#ff9f0a" }, { id: "red", hex: "#ff453a" },
   { id: "purple", hex: "#bf5af2" }, { id: "pink", hex: "#ff375f" }, { id: "teal", hex: "#40c8e0" }, { id: "gray", hex: "#8e8e93" },
@@ -4338,6 +4338,28 @@ export async function bonusFor(date: string): Promise<{ w: number; posts: BonusP
   const { y, w } = isoWeek(date);
   const list = await bonusPosts().catch(() => [] as BonusPost[]);
   return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
+}
+/** 特典收藏：自己記「哪部片拿到哪一張特典」。img = TMDB 的海報路徑（沒有對應的圖就是空的） */
+export interface Gift { id: number; k: string; title: string; kind: string; name: string; cinema: string; d: string; img: string; at: number }
+export const GIFT_KINDS: { id: string; label: string; icon: string }[] = [
+  { id: "a3", label: "A3 海報", icon: "🖼" }, { id: "imax", label: "IMAX", icon: "🎞" }, { id: "4dx", label: "4DX", icon: "💺" }, { id: "dolby", label: "Dolby", icon: "🔊" },
+  { id: "screenx", label: "ScreenX", icon: "🎬" }, { id: "card", label: "小卡／票卡", icon: "🎫" }, { id: "other", label: "其他", icon: "🎁" },
+];
+export const giftKind = (id: string) => GIFT_KINDS.find((x) => x.id === id) || GIFT_KINDS[GIFT_KINDS.length - 1];
+/** 特典的顯示名稱：有自己填名稱就用名稱，沒有就用類型 */
+export const giftLabel = (g: { kind: string; name: string }): string => g.name || giftKind(g.kind).label + (g.kind === "a3" || g.kind === "card" || g.kind === "other" ? "" : " 特典");
+export const giftImg = (path: string, size = "w342"): string => (TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "");
+/** 這部片是 IMDb 的哪一部（沿用評分那一套認定：管理員 → 伺服器資料 → 自己找）。認不出來回傳空字串——那就只能記文字，不給挑圖 */
+export async function filmImdbId(title: string, release?: string): Promise<string> {
+  const r = await Promise.race([movieRatings(title, undefined, undefined, release).catch(() => null), delay(8000).then(() => null)]);
+  return ((r && r.imdb && r.imdb.url.match(/tt\d{6,10}/)) || [])[0] || "";
+}
+/** 這部片在 TMDB 上的海報（由伺服器代查）：記錄特典時挑圖用 */
+export async function giftWall(imdb: string): Promise<{ p: string; l: string }[]> {
+  const r = await socialCall("gift-wall", { imdb });
+  if (r.status === 429) throw new Error("今天查圖的次數到上限了，可以先不配圖");
+  if (r.status !== 200 || !r.data) throw new Error("海報暫時讀不到，可以先不配圖");
+  return (r.data.list || []) as { p: string; l: string }[];
 }
 /** 回報類別時的候選：TMDB 上同名的片（由網頁版伺服器代查，金鑰不在 App 裡） */
 export interface GenreCandidate { id: number; t: string; o: string; y: number; p: string; g: number[] }

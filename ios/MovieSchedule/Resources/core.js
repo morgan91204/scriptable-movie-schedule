@@ -34,6 +34,7 @@
     GENRES: () => GENRES,
     GENRE_LIST: () => GENRE_LIST,
     GENRE_NONE: () => GENRE_NONE,
+    GIFT_KINDS: () => GIFT_KINDS,
     LUX_AT: () => LUX_AT,
     MAPS_LABEL: () => MAPS_LABEL,
     META_URL: () => META_URL,
@@ -160,6 +161,7 @@
     festivalsReady: () => festivalsReady,
     fillMovieDay: () => fillMovieDay,
     fillRuntimes: () => fillRuntimes,
+    filmImdbId: () => filmImdbId,
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
     findGenreCandidates: () => findGenreCandidates,
@@ -172,6 +174,10 @@
     forgetMyVotes: () => forgetMyVotes,
     formatsOf: () => formatsOf,
     genreNames: () => genreNames,
+    giftImg: () => giftImg,
+    giftKind: () => giftKind,
+    giftLabel: () => giftLabel,
+    giftWall: () => giftWall,
     globalSearch: () => globalSearch,
     groupByMovie: () => groupByMovie,
     hallOf: () => hallOf,
@@ -4426,6 +4432,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "too many follows": "追蹤的人數到上限了",
     "bad date": "日期不對（不能是未來的日期）",
     "bad emoji": "頭像只能放一個表情符號",
+    "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）",
+    "no links": "名稱和影城不能放網址或帳號",
     "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）",
     "bad week": "年份、週次或版本不對",
     "forbidden": "只有管理員可以操作",
@@ -4591,6 +4599,28 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const { y, w } = isoWeek(date);
     const list = await bonusPosts().catch(() => []);
     return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
+  }
+  var GIFT_KINDS = [
+    { id: "a3", label: "A3 海報", icon: "🖼" },
+    { id: "imax", label: "IMAX", icon: "🎞" },
+    { id: "4dx", label: "4DX", icon: "💺" },
+    { id: "dolby", label: "Dolby", icon: "🔊" },
+    { id: "screenx", label: "ScreenX", icon: "🎬" },
+    { id: "card", label: "小卡／票卡", icon: "🎫" },
+    { id: "other", label: "其他", icon: "🎁" }
+  ];
+  var giftKind = (id) => GIFT_KINDS.find((x) => x.id === id) || GIFT_KINDS[GIFT_KINDS.length - 1];
+  var giftLabel = (g) => g.name || giftKind(g.kind).label + (g.kind === "a3" || g.kind === "card" || g.kind === "other" ? "" : " 特典");
+  var giftImg = (path, size = "w342") => TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "";
+  async function filmImdbId(title, release) {
+    const r = await Promise.race([movieRatings(title, void 0, void 0, release).catch(() => null), delay(8e3).then(() => null)]);
+    return (r && r.imdb && r.imdb.url.match(/tt\d{6,10}/) || [])[0] || "";
+  }
+  async function giftWall(imdb) {
+    const r = await socialCall("gift-wall", { imdb });
+    if (r.status === 429) throw new Error("今天查圖的次數到上限了，可以先不配圖");
+    if (r.status !== 200 || !r.data) throw new Error("海報暫時讀不到，可以先不配圖");
+    return r.data.list || [];
   }
   async function findGenreCandidates(q, en = "", year = "") {
     const r = await socialCall("genre-find", { q, en, y: year });
@@ -5160,7 +5190,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0839",
+    version: "2026.12.03-1051",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
