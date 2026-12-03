@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.03-1051
+// @movie-schedule-app 電影行程 v2026.12.03-1124
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -4353,17 +4353,15 @@ async function bonusFor(date) {
   const list = await bonusPosts().catch(() => []);
   return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
 }
-var GIFT_KINDS = [
-  { id: "a3", label: "A3 海報", icon: "🖼" },
-  { id: "imax", label: "IMAX", icon: "🎞" },
-  { id: "4dx", label: "4DX", icon: "💺" },
-  { id: "dolby", label: "Dolby", icon: "🔊" },
-  { id: "screenx", label: "ScreenX", icon: "🎬" },
-  { id: "card", label: "小卡／票卡", icon: "🎫" },
-  { id: "other", label: "其他", icon: "🎁" }
-];
+var GIFT_KINDS = [{ id: "poster", label: "海報", icon: "🖼" }, { id: "card", label: "小卡／票卡", icon: "🎫" }, { id: "other", label: "其他", icon: "🎁" }];
+var GIFT_SIZES = [{ id: "a3", label: "A3" }, { id: "other", label: "其他尺寸" }, { id: "unknown", label: "不確定" }];
+var GIFT_HALLS = [{ id: "", label: "不指定" }, { id: "std", label: "一般版" }, { id: "imax", label: "IMAX" }, { id: "4dx", label: "4DX" }, { id: "dolby", label: "Dolby" }, { id: "screenx", label: "ScreenX" }, { id: "other", label: "其他" }];
 var giftKind = (id) => GIFT_KINDS.find((x) => x.id === id) || GIFT_KINDS[GIFT_KINDS.length - 1];
-var giftLabel = (g) => g.name || giftKind(g.kind).label + (g.kind === "a3" || g.kind === "card" || g.kind === "other" ? "" : " 特典");
+function giftLabel(g) {
+  const base = g.kind === "poster" ? g.size === "a3" ? "A3 海報" : "海報" : g.kind === "card" ? "小卡／票卡" : "特典";
+  const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
+  return [g.name || base, hall ? hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版` : ""].filter(Boolean).join(" · ");
+}
 var giftImg = (path, size = "w342") => TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "";
 async function filmImdbId(title, release) {
   const r = await Promise.race([movieRatings(title, void 0, void 0, release).catch(() => null), delay(8e3).then(() => null)]);
@@ -5203,21 +5201,27 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .bn-in{display:flex;gap:8px}
 .bn-in label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--fg2)}
 .bn-in .field{min-width:0}
-.gf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;padding:12px 14px}
+.gf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,150px));gap:14px 10px;padding:12px 14px}
 .gf{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left}
 .gf img,.gf-none{width:100%;aspect-ratio:2/3;border-radius:8px;object-fit:cover;background:var(--chip)}
 .gf-none{display:flex;align-items:center;justify-content:center;font-size:34px}
 .gf b{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .gf>span:not(.gf-none){font-size:11.5px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
 .gf-del{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px}
-.gw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 14px}
+.gw{display:grid;grid-template-columns:repeat(4,minmax(0,110px));gap:8px;padding:12px 14px}
 .gw-i{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--chip);font-size:13px;color:var(--fg2);outline:3px solid transparent;outline-offset:-3px}
 .gw-i img{width:100%;height:100%;object-fit:cover;display:block}
 .gw-i.on{outline-color:var(--accent)}
+.gw-no{display:flex;align-items:center;justify-content:center}
 .gw-i.on::after{content:"✓";position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;line-height:22px;text-align:center}
-.gw-row{display:flex;align-items:center;gap:10px}
-.gw-row span{flex:none;font-size:14.5px;color:var(--fg2)}
-.gw-row .field{flex:1;min-width:0}
+.gw.fold .gw-i:nth-child(n+5){display:none}
+.gw-form{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.gw-f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.gw-f>span{font-size:13px;color:var(--fg2)}
+.gw-save{padding-top:14px}
+.gf-add{padding:14px 16px}
+.gf-grid+.gf-add{padding-top:2px}
+.gf-add .btn{width:100%}
 .tv-head{display:flex;align-items:baseline;gap:10px;margin:18px 12px -6px}
 .tv-head b{flex:1;min-width:0;font-size:15.5px;font-weight:700}
 .tv-head button{flex:none;padding:4px 0;font-size:14.5px;font-weight:600;color:var(--accent);white-space:nowrap}
@@ -5351,7 +5355,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .wt-ico{flex:none;font-size:18px;line-height:1}
 .wt-text{flex:1;min-width:0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .wt-pick:not(.on) .wt-text{color:var(--accent)}
-.wt-hint{flex:none;font-size:12px;color:var(--fg2)}
+.wt-pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.wt-pick input{cursor:pointer}
 .wt-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;-webkit-appearance:none;appearance:none}
 .wt-quick{margin-top:8px}
 .fb-area.note{min-height:96px;margin-top:8px}
@@ -6068,6 +6073,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "記錄特典改版：類型（海報／小卡）和影廳版本（IMAX、4DX…）分開填，可以記成「A3 海報 · IMAX 版」；領取影城打幾個字就會跳出分店；配圖先顯示一排，要看再展開。日期欄整列都能點，電腦上也打得開日曆" },
       { kind: "new", text: "特典收藏：在「我的片單」點一部片，可以記下拿到的特典（類型、影城、日期），還能從那部片的海報裡挑一張配圖；記過的會集中在「特典收藏」，公開個人頁的話別人也看得到" },
       { kind: "new", text: "影城頁、場次頁、電影頁會出現「第 N 週海報特典」的連結（那一週有整理文章時才顯示），點了前往 Threads 上的特典整理文章，新的版本排前面" },
       { kind: "new", text: "分享個人頁會附上一張名片圖：頭像、暱稱、看了幾部片、自介和社群帳號" },
@@ -6150,6 +6156,8 @@ var CHANGELOG = [
 var CHANGELOG_LATEST = CHANGELOG.length ? CHANGELOG[0].id + "#" + CHANGELOG[0].items.length : "";
 
 // src/main.tsx
+var DATE_OPEN = "try{this.showPicker()}catch(e){}";
+var DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault();try{this.showPicker()}catch(e){}}";
 var sleep = (ms) => new Promise((r) => Timer.schedule(ms, false, () => r()));
 async function currentCalendar(s) {
   if (s.calendar) {
@@ -6471,7 +6479,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.03-1051");
+    if (true) return checkLatest("2026.12.03-1124");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6479,7 +6487,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.03-1051") >= num(latest) };
+        return { latest, isLatest: num("2026.12.03-1124") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7666,6 +7674,23 @@ var App = class {
       this.back();
     } }))));
   }
+  /** 人名、暱稱之外的日期欄（不自動儲存的）：整列都能點，選了之後列上的字跟著換 */
+  dateRow(name, value, aria) {
+    const has = /^\d{4}-/.test(value);
+    return /* @__PURE__ */ h("label", { class: "wt-pick" + (has ? " on" : "") }, /* @__PURE__ */ h("span", { class: "wt-text" }, has ? value.replace(/-/g, "/") : "選擇日期"), /* @__PURE__ */ h("span", { class: "wt-ico", "aria-hidden": "true" }, "📅"), /* @__PURE__ */ h(
+      "input",
+      {
+        name,
+        type: "date",
+        max: todayTPE(),
+        value: has ? value : "",
+        "aria-label": aria,
+        onclick: DATE_OPEN,
+        onkeydown: DATE_KEY,
+        oninput: "var l=this.parentNode;l.querySelector('.wt-text').textContent=this.value?this.value.replace(/-/g,'/'):'選擇日期';l.classList.toggle('on',!!this.value)"
+      }
+    ));
+  }
   async myGifts(force = false) {
     if (!signedIn()) return [];
     if (!this.giftMem || force) this.giftMem = (await social("gifts")).list || [];
@@ -7709,7 +7734,7 @@ var App = class {
   /** 記錄一張特典：類型、名稱、影城、日期；圖從這部片的 TMDB 海報裡挑（認不出是哪一部、或沒有對應的圖，就只記文字） */
   async giftAddView(title, seen = "") {
     if (!this.giftDraft || this.giftDraft.title !== title) {
-      const d2 = { title, imdb: "", wall: [], err: "", more: false };
+      const d2 = { title, imdb: "", wall: [], err: "" };
       d2.imdb = await filmImdbId(title).catch(() => "");
       if (d2.imdb) {
         try {
@@ -7721,13 +7746,10 @@ var App = class {
       this.giftDraft = d2;
     }
     const d = this.giftDraft;
-    const shown = d.more ? d.wall : d.wall.slice(0, 30);
     const pick = "var g=this.parentNode;g.querySelectorAll('.on').forEach(function(x){x.classList.remove('on')});this.classList.add('on');document.getElementById('gw-img').value=this.getAttribute('data-p')";
-    return /* @__PURE__ */ h(Page, { title: "記錄特典", subtitle: `《${title}》`, onBack: () => this.back() }, /* @__PURE__ */ h(Section, { title: "這張特典" }, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h("label", { class: "gw-row" }, /* @__PURE__ */ h("span", null, "類型"), /* @__PURE__ */ h("select", { class: "field", name: "kind" }, GIFT_KINDS.map((x) => /* @__PURE__ */ h("option", { value: x.id }, esc(x.label))))), /* @__PURE__ */ h("input", { class: "field", name: "name", maxlength: "30", autocomplete: "off", placeholder: "名稱（可不填，例如：威秀限定第二彈）" }), /* @__PURE__ */ h("input", { class: "field", name: "cinema", maxlength: "30", autocomplete: "off", placeholder: "在哪間影城拿到的（可不填）" }), /* @__PURE__ */ h("label", { class: "gw-row" }, /* @__PURE__ */ h("span", null, "日期"), /* @__PURE__ */ h("input", { class: "field", name: "d", type: "date", max: todayTPE(), value: /^\d{4}-/.test(seen) ? seen : "" })), /* @__PURE__ */ h("input", { type: "hidden", id: "gw-img", name: "img", value: "" }))), /* @__PURE__ */ h(Section, { title: "配一張圖（可不選）", hint: d.wall.length ? "從這部片的海報裡挑最像的一張；找不到就選「不配圖」，會用類型圖示代替。圖片來自 TMDB。" : "" }, d.err ? /* @__PURE__ */ h(Note, { kind: "warn", text: d.err }) : !d.imdb ? /* @__PURE__ */ h(Note, { text: "認不出這部片是資料庫裡的哪一部，所以沒辦法列出海報；可以只記文字。" }) : !d.wall.length ? /* @__PURE__ */ h(Note, { text: "這部片在 TMDB 上還沒有海報圖；可以只記文字。" }) : /* @__PURE__ */ h("div", { class: "gw" }, /* @__PURE__ */ h("button", { class: "gw-i gw-no on", "data-p": "", onclick: pick }, "不配圖"), shown.map((x) => /* @__PURE__ */ h("button", { class: "gw-i", "data-p": x.p, onclick: pick, "aria-label": "選這張海報" }, /* @__PURE__ */ h("img", { src: giftImg(x.p, "w185"), alt: "", loading: "lazy" })))), !d.more && d.wall.length > shown.length ? /* @__PURE__ */ h("div", { class: "pf-btns en-btns" }, /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => {
-      d.more = true;
-    } }, "顯示全部 ", d.wall.length, " 張")) : null), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "儲存", onTap: async (v) => {
+    return /* @__PURE__ */ h(Page, { title: "記錄特典", subtitle: `《${title}》`, onBack: () => this.back() }, /* @__PURE__ */ h(Section, { title: "這張特典" }, /* @__PURE__ */ h("div", { class: "nt-form gw-form" }, /* @__PURE__ */ h("label", { class: "gw-f" }, /* @__PURE__ */ h("span", null, "特典類型"), /* @__PURE__ */ h("select", { class: "field", name: "kind", onchange: "document.getElementById('gw-size').style.display=this.value==='poster'?'':'none'" }, GIFT_KINDS.map((x) => /* @__PURE__ */ h("option", { value: x.id }, esc(x.label))))), /* @__PURE__ */ h("label", { class: "gw-f", id: "gw-size" }, /* @__PURE__ */ h("span", null, "海報尺寸"), /* @__PURE__ */ h("select", { class: "field", name: "size" }, GIFT_SIZES.map((x) => /* @__PURE__ */ h("option", { value: x.id }, esc(x.label))))), /* @__PURE__ */ h("label", { class: "gw-f" }, /* @__PURE__ */ h("span", null, "影廳版本（選填）"), /* @__PURE__ */ h("select", { class: "field", name: "hall" }, GIFT_HALLS.map((x) => /* @__PURE__ */ h("option", { value: x.id }, esc(x.label))))), /* @__PURE__ */ h("label", { class: "gw-f" }, /* @__PURE__ */ h("span", null, "名稱（選填）"), /* @__PURE__ */ h("input", { class: "field", name: "name", maxlength: "30", autocomplete: "off", placeholder: "例如：威秀限定第二彈" })), /* @__PURE__ */ h("label", { class: "gw-f" }, /* @__PURE__ */ h("span", null, "領取影城（選填）"), /* @__PURE__ */ h("input", { class: "field", name: "cinema", maxlength: "30", autocomplete: "off", list: "gw-cinemas", placeholder: "搜尋影城名稱或分店" })), /* @__PURE__ */ h("datalist", { id: "gw-cinemas" }, this.cinemas.map((c) => /* @__PURE__ */ h("option", { value: c.name }, esc([c.city, c.district].filter(Boolean).join(" "))))), /* @__PURE__ */ h("div", { class: "gw-f" }, /* @__PURE__ */ h("span", null, "領取日期（選填）"), this.dateRow("d", seen, "領取日期")), /* @__PURE__ */ h("input", { type: "hidden", id: "gw-img", name: "img", value: "" }))), /* @__PURE__ */ h(Section, { title: "選擇配圖（選填）", hint: d.wall.length ? "從這部片的海報裡挑最像的一張；找不到就留在「不配圖」，會用類型圖示代替。圖片來自 TMDB。" : "" }, d.err ? /* @__PURE__ */ h(Note, { kind: "warn", text: d.err }) : !d.imdb ? /* @__PURE__ */ h(Note, { text: "認不出這部片是資料庫裡的哪一部，所以沒辦法列出海報；可以只記文字。" }) : !d.wall.length ? /* @__PURE__ */ h(Note, { text: "這部片在 TMDB 上還沒有海報圖；可以只記文字。" }) : /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("div", { class: "gw fold", id: "gw" }, /* @__PURE__ */ h("button", { class: "gw-i gw-no on", "data-p": "", onclick: pick }, "不配圖"), d.wall.map((x) => /* @__PURE__ */ h("button", { class: "gw-i", "data-p": x.p, onclick: pick, "aria-label": "選這張海報" }, /* @__PURE__ */ h("img", { src: giftImg(x.p, "w185"), alt: "", loading: "lazy" })))), d.wall.length > 3 ? /* @__PURE__ */ h("div", { class: "gf-add" }, /* @__PURE__ */ h("button", { class: "btn secondary", onclick: "document.getElementById('gw').classList.remove('fold');this.parentNode.style.display='none'" }, "查看更多（共 ", d.wall.length, " 張）")) : null)), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form gw-save" }, /* @__PURE__ */ h(Button, { label: "儲存", onTap: async (v) => {
       try {
-        await social("gift-add", { m: communityKey(title), title, kind: String(v.kind || "other"), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), img: String(v.img || ""), imdb: d.imdb });
+        await social("gift-add", { m: communityKey(title), title, kind: String(v.kind || "other"), size: v.kind === "poster" ? String(v.size || "") : "", hall: String(v.hall || ""), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), img: String(v.img || ""), imdb: d.imdb });
         this.giftMem = null;
         this.meMem = null;
         this.giftDraft = null;
@@ -7745,10 +7767,10 @@ var App = class {
     const e = list.find((x) => x.k === k) || (this.diaryMem ? null : known) || null;
     const eThumb = e ? await this.diaryThumbs([e]) : () => void 0;
     const mineGifts = (await this.myGifts().catch(() => [])).filter((g) => g.k === k);
-    return /* @__PURE__ */ h(Page, { title: "我的紀錄", subtitle: `《${title}》`, onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, e && (e.s || e.x) ? /* @__PURE__ */ h("div", { class: "en-list" }, this.entryRow(e, () => this.openTitle(title), eThumb(e.k), true)) : /* @__PURE__ */ h(Note, { text: "還沒有評分。可以先記下什麼時候看的，之後再到電影頁評分、寫短評。" }), /* @__PURE__ */ h("div", { class: "pf-btns en-btns" }, /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.openTitle(title) }, "🎬 電影頁（改評分、短評）"))), /* @__PURE__ */ h(Section, { title: "觀影紀錄" }, /* @__PURE__ */ h("div", { class: "cm-tags en-watch" }, this.watchFields(title, e))), /* @__PURE__ */ h(Section, { title: mineGifts.length ? `拿到的特典（${mineGifts.length}）` : "拿到的特典" }, mineGifts.length ? /* @__PURE__ */ h("div", { class: "gf-grid" }, mineGifts.map((g) => this.giftTile(g, false, true))) : null, /* @__PURE__ */ h("div", { class: "pf-btns en-btns" }, /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => {
+    return /* @__PURE__ */ h(Page, { title: "我的紀錄", subtitle: `《${title}》`, onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, e && (e.s || e.x) ? /* @__PURE__ */ h("div", { class: "en-list" }, this.entryRow(e, () => this.openTitle(title), eThumb(e.k), true)) : /* @__PURE__ */ h(Note, { text: "還沒有評分。可以先記下什麼時候看的，之後再到電影頁評分、寫短評。" }), /* @__PURE__ */ h("div", { class: "pf-btns en-btns" }, /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.openTitle(title) }, "🎬 電影頁（改評分、短評）"))), /* @__PURE__ */ h(Section, { title: "觀影紀錄" }, /* @__PURE__ */ h("div", { class: "cm-tags en-watch" }, this.watchFields(title, e))), /* @__PURE__ */ h(Section, { title: mineGifts.length ? `拿到的特典（${mineGifts.length}）` : "拿到的特典" }, mineGifts.length ? /* @__PURE__ */ h("div", { class: "gf-grid" }, mineGifts.map((g) => this.giftTile(g, false, true))) : null, /* @__PURE__ */ h("div", { class: "gf-add" }, /* @__PURE__ */ h(Button, { kind: "secondary", label: mineGifts.length ? "＋ 新增特典" : "＋ 記錄特典", onTap: () => {
       this.giftDraft = null;
       this.go(() => this.giftAddView(title, e ? e.seen : ""), "讀取海報…");
-    } }, "＋ 記錄拿到的特典"))), e ? /* @__PURE__ */ h(Section, { hint: "這一筆不會出現在你的個人頁和別人的動態裡，你在這部片的短評也會顯示成匿名。分數照樣算進這部片的平均。" }, /* @__PURE__ */ h(Item, { sw: !!e.priv, icon: "🔒", title: "只有自己看得到", chevron: false, onTap: () => this.saveWatch(title, { priv: !e.priv }, e.priv ? "這一筆恢復公開" : "這一筆只有你看得到了") })) : null);
+    } }))), e ? /* @__PURE__ */ h(Section, { hint: "這一筆不會出現在你的個人頁和別人的動態裡，你在這部片的短評也會顯示成匿名。分數照樣算進這部片的平均。" }, /* @__PURE__ */ h(Item, { sw: !!e.priv, icon: "🔒", title: "只有自己看得到", chevron: false, onTap: () => this.saveWatch(title, { priv: !e.priv }, e.priv ? "這一筆恢復公開" : "這一筆只有你看得到了") })) : null);
   }
   /** 管理員：審核使用者回報的電影類別。把相同的勾選組聚在一起、數人頭，可以套用某一組或忽略 */
   async adminGenreView() {
@@ -8006,7 +8028,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1051");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.03-1124");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8468,7 +8490,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1051"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.03-1124"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8529,11 +8551,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.03-1051"}`);
+          Pasteboard.copy(`版本 ${"2026.12.03-1124"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.03-1051"}`,
+      `版本 ${"2026.12.03-1124"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -8947,7 +8969,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   watchFields(title, e) {
     const seen = e ? e.seen : "", how = e && e.how || [];
     const save = (body, done) => this.saveWatch(title, body, done);
-    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("div", { class: "cm-tagrow" }, /* @__PURE__ */ h("span", { class: "cm-taghead" }, "觀影時間", seen === "?" ? "（已標記看過，沒記日期）" : ""), /* @__PURE__ */ h("label", { class: "wt-pick" + (/^\d{4}-/.test(seen) ? " on" : "") }, /* @__PURE__ */ h("span", { class: "wt-ico" }, "📅"), /* @__PURE__ */ h("span", { class: "wt-text" }, /^\d{4}-/.test(seen) ? seen.replace(/-/g, "/") : "選擇日期"), /* @__PURE__ */ h("span", { class: "wt-hint" }, /^\d{4}-/.test(seen) ? "點一下修改" : "點一下開日曆"), /* @__PURE__ */ h("input", { name: "wd", type: "date", max: todayTPE(), value: /^\d{4}-/.test(seen) ? seen : "", "aria-label": "觀影日期", onInput: (v) => {
+    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("div", { class: "cm-tagrow" }, /* @__PURE__ */ h("span", { class: "cm-taghead" }, "觀影時間", seen === "?" ? "（已標記看過，沒記日期）" : ""), /* @__PURE__ */ h("label", { class: "wt-pick" + (/^\d{4}-/.test(seen) ? " on" : "") }, /* @__PURE__ */ h("span", { class: "wt-text" }, /^\d{4}-/.test(seen) ? seen.replace(/-/g, "/") : "選擇日期"), /* @__PURE__ */ h("span", { class: "wt-ico", "aria-hidden": "true" }, "📅"), /* @__PURE__ */ h("input", { name: "wd", type: "date", max: todayTPE(), value: /^\d{4}-/.test(seen) ? seen : "", "aria-label": "觀影日期", onclick: DATE_OPEN, onkeydown: DATE_KEY, onInput: (v) => {
       const d = String(v.wd || "");
       if (d && d !== seen) return save({ seen: d }, `已記下：${d.replace(/-/g, "/")} 看的`);
     } })), /* @__PURE__ */ h("div", { class: "cm-tagset wt-quick" }, /* @__PURE__ */ h("button", { class: "cm-tag" + (seen === todayTPE() ? " on" : ""), onTap: () => save({ seen: todayTPE() }, "已記下：今天看的") }, "今天"), /* @__PURE__ */ h("button", { class: "cm-tag" + (seen === "?" ? " on" : ""), onTap: () => save({ seen: "?" }, "已標記看過") }, "不記得日期"), seen ? /* @__PURE__ */ h("button", { class: "cm-tag", onTap: () => save({ seen: "", how: [] }, "已清除觀影紀錄") }, "清除") : null)), /* @__PURE__ */ h("div", { class: "cm-tagrow" }, /* @__PURE__ */ h("span", { class: "cm-taghead" }, "觀影方式（可複選）", how.length ? `：已選 ${howLabel(how)}` : ""), /* @__PURE__ */ h("div", { class: "cm-tagset" }, WATCH_HOW.map((w) => {
@@ -9248,7 +9270,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1051"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.03-1124"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

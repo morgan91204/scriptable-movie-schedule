@@ -44,6 +44,14 @@ export function socialInit(sql) {
   // 特典收藏：使用者自己記「哪部片拿到哪一張特典」。img = TMDB 的海報路徑（只收那部片海報清單裡有的，不收其他網址）；沒有對應的圖就是空的
   sql.exec("CREATE TABLE IF NOT EXISTS gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', cinema TEXT NOT NULL DEFAULT '', d TEXT NOT NULL DEFAULT '', img TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS gifts_uid ON gifts (uid, at)");
+  // 後來把「是什麼（海報／小卡）」和「哪種影廳的版本（IMAX、4DX…）」拆成兩欄：size = 海報尺寸，hall = 影廳版本。
+  // 舊紀錄照搬：a3 → 海報＋A3；imax、4dx、dolby、screenx → 海報＋那個影廳版本（尺寸沒記）
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('gifts') WHERE name = 'hall'").toArray().length) {
+    sql.exec("ALTER TABLE gifts ADD COLUMN size TEXT NOT NULL DEFAULT ''");
+    sql.exec("ALTER TABLE gifts ADD COLUMN hall TEXT NOT NULL DEFAULT ''");
+    sql.exec("UPDATE gifts SET hall = kind, kind = 'poster' WHERE kind IN ('imax', '4dx', 'dolby', 'screenx')");
+    sql.exec("UPDATE gifts SET size = 'a3', kind = 'poster' WHERE kind = 'a3'");
+  }
   sql.exec("CREATE TABLE IF NOT EXISTS genre_find (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 回報類別時的 TMDB 搜尋結果（7 天內不重查）
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
@@ -85,7 +93,7 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false) {
  *  金鑰是伺服器的加密設定，不會給 App；查過的記 7 天；全站一天最多新查 GENRE_FIND_DAY 次（擋程式亂打） */
 const GENRE_FIND_DAY = 3000;
 /** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
-const GIFT_KINDS = ["a3", "imax", "4dx", "dolby", "screenx", "card", "other"];
+const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
 /** 這部片（IMDb 編號）在 TMDB 上的全部海報：中文、無字、英文排前面，最多 150 張。查過的記 7 天；每天全站最多查 GIFT_WALL_DAY 部新的 */
 async function giftWall(env, sql, token, imdb) {
@@ -116,7 +124,7 @@ async function giftWall(env, sql, token, imdb) {
   sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(list), Date.now());
   return list;
 }
-const giftOut = (r) => ({ id: r.id, k: r.k, title: r.title, kind: r.kind, name: r.name, cinema: r.cinema, d: r.d, img: r.img, at: r.at });
+const giftOut = (r) => ({ id: r.id, k: r.k, title: r.title, kind: r.kind, size: r.size || "", hall: r.hall || "", name: r.name, cinema: r.cinema, d: r.d, img: r.img, at: r.at });
 async function genreFind(env, sql, token, q, en, year) {
   const k = (q + "|" + en + "|" + year).toLowerCase();
   const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
@@ -680,7 +688,12 @@ export async function social(hub, path, b) {
   if (op === "gift-add") {
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     const clean = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
-    const kind = String(b.kind || ""), name = clean(b.name, 30), cinema = clean(b.cinema, 30), d = String(b.d || ""), img = String(b.img || "");
+    let kind = String(b.kind || ""), size = String(b.size || ""), hall = String(b.hall || "");
+    // 還沒更新的 App 送的是舊的單一類型：照同一套規則換成新的兩欄
+    if (kind === "a3") { kind = "poster"; size = "a3"; } else if (["imax", "4dx", "dolby", "screenx"].indexOf(kind) >= 0) { hall = kind; kind = "poster"; }
+    if (kind !== "poster") size = "";
+    if (GIFT_SIZES.indexOf(size) < 0 || GIFT_HALLS.indexOf(hall) < 0) return json({ error: "bad request" }, 400);
+    const name = clean(b.name, 30), cinema = clean(b.cinema, 30), d = String(b.d || ""), img = String(b.img || "");
     if (GIFT_KINDS.indexOf(kind) < 0 || !okDate(d)) return json({ error: d && !okDate(d) ? "bad date" : "bad request" }, 400);
     if (/https?:|www\.|[\w-]+\.(com|net|tw|me|io)\b|@/i.test(name + " " + cinema)) return json({ error: "no links" }, 422);
     if (img) {
@@ -692,7 +705,7 @@ export async function social(hub, path, b) {
     }
     if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?", uid).c >= GIFT_MAX) return json({ error: "too many gifts" }, 422);
     if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k = ?", uid, m).c >= 20) return json({ error: "too many gifts" }, 422);
-    sql.exec("INSERT INTO gifts (uid, k, title, kind, name, cinema, d, img, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", uid, m, clean(b.title, 120), kind, name, cinema, d, img, Date.now());
+    sql.exec("INSERT INTO gifts (uid, k, title, kind, size, hall, name, cinema, d, img, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", uid, m, clean(b.title, 120), kind, size, hall, name, cinema, d, img, Date.now());
     return json({ ok: true, gift: giftOut(one(sql, "SELECT * FROM gifts WHERE uid = ? ORDER BY id DESC LIMIT 1", uid)) });
   }
   if (op === "entry") {

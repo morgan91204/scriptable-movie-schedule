@@ -4340,14 +4340,20 @@ export async function bonusFor(date: string): Promise<{ w: number; posts: BonusP
   return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
 }
 /** 特典收藏：自己記「哪部片拿到哪一張特典」。img = TMDB 的海報路徑（沒有對應的圖就是空的） */
-export interface Gift { id: number; k: string; title: string; kind: string; name: string; cinema: string; d: string; img: string; at: number }
-export const GIFT_KINDS: { id: string; label: string; icon: string }[] = [
-  { id: "a3", label: "A3 海報", icon: "🖼" }, { id: "imax", label: "IMAX", icon: "🎞" }, { id: "4dx", label: "4DX", icon: "💺" }, { id: "dolby", label: "Dolby", icon: "🔊" },
-  { id: "screenx", label: "ScreenX", icon: "🎬" }, { id: "card", label: "小卡／票卡", icon: "🎫" }, { id: "other", label: "其他", icon: "🎁" },
-];
+export interface Gift { id: number; k: string; title: string; kind: string; size?: string; hall?: string; name: string; cinema: string; d: string; img: string; at: number }
+/** 是什麼東西 */
+export const GIFT_KINDS: { id: string; label: string; icon: string }[] = [{ id: "poster", label: "海報", icon: "🖼" }, { id: "card", label: "小卡／票卡", icon: "🎫" }, { id: "other", label: "其他", icon: "🎁" }];
+/** 海報尺寸（選「海報」才有） */
+export const GIFT_SIZES: { id: string; label: string }[] = [{ id: "a3", label: "A3" }, { id: "other", label: "其他尺寸" }, { id: "unknown", label: "不確定" }];
+/** 影廳版本（選填）：確定是一般版才選「一般版」 */
+export const GIFT_HALLS: { id: string; label: string }[] = [{ id: "", label: "不指定" }, { id: "std", label: "一般版" }, { id: "imax", label: "IMAX" }, { id: "4dx", label: "4DX" }, { id: "dolby", label: "Dolby" }, { id: "screenx", label: "ScreenX" }, { id: "other", label: "其他" }];
 export const giftKind = (id: string) => GIFT_KINDS.find((x) => x.id === id) || GIFT_KINDS[GIFT_KINDS.length - 1];
-/** 特典的顯示名稱：有自己填名稱就用名稱，沒有就用類型 */
-export const giftLabel = (g: { kind: string; name: string }): string => g.name || giftKind(g.kind).label + (g.kind === "a3" || g.kind === "card" || g.kind === "other" ? "" : " 特典");
+/** 特典的顯示名稱，照實際填的內容組：「A3 海報」「A3 海報 · IMAX 版」「海報 · 一般版」；有自己填名稱就用名稱當前半段 */
+export function giftLabel(g: { kind: string; size?: string; hall?: string; name: string }): string {
+  const base = g.kind === "poster" ? (g.size === "a3" ? "A3 海報" : "海報") : g.kind === "card" ? "小卡／票卡" : "特典";
+  const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
+  return [g.name || base, hall ? (hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版`) : ""].filter(Boolean).join(" · ");
+}
 export const giftImg = (path: string, size = "w342"): string => (TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "");
 /** 這部片是 IMDb 的哪一部（沿用評分那一套認定：管理員 → 伺服器資料 → 自己找）。認不出來回傳空字串——那就只能記文字，不給挑圖 */
 export async function filmImdbId(title: string, release?: string): Promise<string> {

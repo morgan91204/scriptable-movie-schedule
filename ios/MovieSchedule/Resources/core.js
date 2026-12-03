@@ -34,7 +34,9 @@
     GENRES: () => GENRES,
     GENRE_LIST: () => GENRE_LIST,
     GENRE_NONE: () => GENRE_NONE,
+    GIFT_HALLS: () => GIFT_HALLS,
     GIFT_KINDS: () => GIFT_KINDS,
+    GIFT_SIZES: () => GIFT_SIZES,
     LUX_AT: () => LUX_AT,
     MAPS_LABEL: () => MAPS_LABEL,
     META_URL: () => META_URL,
@@ -4600,17 +4602,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const list = await bonusPosts().catch(() => []);
     return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
   }
-  var GIFT_KINDS = [
-    { id: "a3", label: "A3 海報", icon: "🖼" },
-    { id: "imax", label: "IMAX", icon: "🎞" },
-    { id: "4dx", label: "4DX", icon: "💺" },
-    { id: "dolby", label: "Dolby", icon: "🔊" },
-    { id: "screenx", label: "ScreenX", icon: "🎬" },
-    { id: "card", label: "小卡／票卡", icon: "🎫" },
-    { id: "other", label: "其他", icon: "🎁" }
-  ];
+  var GIFT_KINDS = [{ id: "poster", label: "海報", icon: "🖼" }, { id: "card", label: "小卡／票卡", icon: "🎫" }, { id: "other", label: "其他", icon: "🎁" }];
+  var GIFT_SIZES = [{ id: "a3", label: "A3" }, { id: "other", label: "其他尺寸" }, { id: "unknown", label: "不確定" }];
+  var GIFT_HALLS = [{ id: "", label: "不指定" }, { id: "std", label: "一般版" }, { id: "imax", label: "IMAX" }, { id: "4dx", label: "4DX" }, { id: "dolby", label: "Dolby" }, { id: "screenx", label: "ScreenX" }, { id: "other", label: "其他" }];
   var giftKind = (id) => GIFT_KINDS.find((x) => x.id === id) || GIFT_KINDS[GIFT_KINDS.length - 1];
-  var giftLabel = (g) => g.name || giftKind(g.kind).label + (g.kind === "a3" || g.kind === "card" || g.kind === "other" ? "" : " 特典");
+  function giftLabel(g) {
+    const base = g.kind === "poster" ? g.size === "a3" ? "A3 海報" : "海報" : g.kind === "card" ? "小卡／票卡" : "特典";
+    const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
+    return [g.name || base, hall ? hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版` : ""].filter(Boolean).join(" · ");
+  }
   var giftImg = (path, size = "w342") => TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "";
   async function filmImdbId(title, release) {
     const r = await Promise.race([movieRatings(title, void 0, void 0, release).catch(() => null), delay(8e3).then(() => null)]);
@@ -5190,7 +5190,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-1051",
+    version: "2026.12.03-1124",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

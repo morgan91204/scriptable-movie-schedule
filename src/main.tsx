@@ -16,11 +16,14 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, giftKind, giftLabel, giftImg, giftWall, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
+// 日期欄：真正的日期輸入框透明地蓋在整列上。手機點下去就會開日曆；電腦版的瀏覽器只有點到小圖示才會開，所以點擊、按 Enter／空白鍵時自己叫它打開
+const DATE_OPEN = "try{this.showPicker()}catch(e){}";
+const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault();try{this.showPicker()}catch(e){}}";
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
 interface Pick {
@@ -1672,9 +1675,21 @@ class App {
       </Page>
     );
   }
+  /** 人名、暱稱之外的日期欄（不自動儲存的）：整列都能點，選了之後列上的字跟著換 */
+  dateRow(name: string, value: string, aria: string): string {
+    const has = /^\d{4}-/.test(value);
+    return (
+      <label class={"wt-pick" + (has ? " on" : "")}>
+        <span class="wt-text">{has ? value.replace(/-/g, "/") : "選擇日期"}</span>
+        <span class="wt-ico" aria-hidden="true">📅</span>
+        <input name={name} type="date" max={todayTPE()} value={has ? value : ""} aria-label={aria} onclick={DATE_OPEN} onkeydown={DATE_KEY}
+          oninput="var l=this.parentNode;l.querySelector('.wt-text').textContent=this.value?this.value.replace(/-/g,'/'):'選擇日期';l.classList.toggle('on',!!this.value)" />
+      </label>
+    );
+  }
   // ── 特典收藏：自己記「哪部片拿到哪一張特典」，圖從那部片的 TMDB 海報裡挑 ──
   giftMem: Gift[] | null = null;
-  giftDraft: { title: string; imdb: string; wall: { p: string; l: string }[]; err: string; more: boolean } | null = null;
+  giftDraft: { title: string; imdb: string; wall: { p: string; l: string }[]; err: string } | null = null;
   async myGifts(force = false): Promise<Gift[]> {
     if (!signedIn()) return [];
     if (!this.giftMem || force) this.giftMem = (await social<{ list: Gift[] }>("gifts")).list || [];
@@ -1724,40 +1739,55 @@ class App {
   /** 記錄一張特典：類型、名稱、影城、日期；圖從這部片的 TMDB 海報裡挑（認不出是哪一部、或沒有對應的圖，就只記文字） */
   async giftAddView(title: string, seen = ""): Promise<string> {
     if (!this.giftDraft || this.giftDraft.title !== title) {
-      const d = { title, imdb: "", wall: [] as { p: string; l: string }[], err: "", more: false };
+      const d = { title, imdb: "", wall: [] as { p: string; l: string }[], err: "" };
       d.imdb = await filmImdbId(title).catch(() => "");
       if (d.imdb) { try { d.wall = await giftWall(d.imdb); } catch (e) { d.err = String((e as Error)?.message || e); } }
       this.giftDraft = d;
     }
     const d = this.giftDraft;
-    const shown = d.more ? d.wall : d.wall.slice(0, 30);
-    // 點圖只在畫面上換選取狀態、把路徑寫進隱藏欄位，不重畫整頁（填到一半的字才不會不見）
+    // 點圖只在畫面上換選取狀態、把路徑寫進隱藏欄位，不重畫整頁（填到一半的字才不會不見）；「查看更多」也只是把收起來的那幾排打開
     const pick = "var g=this.parentNode;g.querySelectorAll('.on').forEach(function(x){x.classList.remove('on')});this.classList.add('on');document.getElementById('gw-img').value=this.getAttribute('data-p')";
     return (
       <Page title="記錄特典" subtitle={`《${title}》`} onBack={() => this.back()}>
         <Section title="這張特典">
-          <div class="nt-form">
-            <label class="gw-row"><span>類型</span><select class="field" name="kind">{GIFT_KINDS.map((x) => <option value={x.id}>{esc(x.label)}</option>)}</select></label>
-            <input class="field" name="name" maxlength="30" autocomplete="off" placeholder="名稱（可不填，例如：威秀限定第二彈）" />
-            <input class="field" name="cinema" maxlength="30" autocomplete="off" placeholder="在哪間影城拿到的（可不填）" />
-            <label class="gw-row"><span>日期</span><input class="field" name="d" type="date" max={todayTPE()} value={/^\d{4}-/.test(seen) ? seen : ""} /></label>
+          <div class="nt-form gw-form">
+            <label class="gw-f"><span>特典類型</span>
+              <select class="field" name="kind" onchange="document.getElementById('gw-size').style.display=this.value==='poster'?'':'none'">{GIFT_KINDS.map((x) => <option value={x.id}>{esc(x.label)}</option>)}</select>
+            </label>
+            <label class="gw-f" id="gw-size"><span>海報尺寸</span>
+              <select class="field" name="size">{GIFT_SIZES.map((x) => <option value={x.id}>{esc(x.label)}</option>)}</select>
+            </label>
+            <label class="gw-f"><span>影廳版本（選填）</span>
+              <select class="field" name="hall">{GIFT_HALLS.map((x) => <option value={x.id}>{esc(x.label)}</option>)}</select>
+            </label>
+            <label class="gw-f"><span>名稱（選填）</span>
+              <input class="field" name="name" maxlength="30" autocomplete="off" placeholder="例如：威秀限定第二彈" />
+            </label>
+            <label class="gw-f"><span>領取影城（選填）</span>
+              <input class="field" name="cinema" maxlength="30" autocomplete="off" list="gw-cinemas" placeholder="搜尋影城名稱或分店" />
+            </label>
+            {/* 沿用片刻的影城清單：打「信義」「威秀」就會跳出符合的分店（帶縣市）；清單裡沒有的（影展、活動）照樣可以自己打 */}
+            <datalist id="gw-cinemas">{this.cinemas.map((c) => <option value={c.name}>{esc([c.city, c.district].filter(Boolean).join(" "))}</option>)}</datalist>
+            <div class="gw-f"><span>領取日期（選填）</span>{this.dateRow("d", seen, "領取日期")}</div>
             <input type="hidden" id="gw-img" name="img" value="" />
           </div>
         </Section>
-        <Section title="配一張圖（可不選）" hint={d.wall.length ? "從這部片的海報裡挑最像的一張；找不到就選「不配圖」，會用類型圖示代替。圖片來自 TMDB。" : ""}>
+        <Section title="選擇配圖（選填）" hint={d.wall.length ? "從這部片的海報裡挑最像的一張；找不到就留在「不配圖」，會用類型圖示代替。圖片來自 TMDB。" : ""}>
           {d.err ? <Note kind="warn" text={d.err} /> : !d.imdb ? <Note text="認不出這部片是資料庫裡的哪一部，所以沒辦法列出海報；可以只記文字。" /> : !d.wall.length ? <Note text="這部片在 TMDB 上還沒有海報圖；可以只記文字。" /> : (
-            <div class="gw">
-              <button class="gw-i gw-no on" data-p="" onclick={pick}>不配圖</button>
-              {shown.map((x) => <button class="gw-i" data-p={x.p} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w185")} alt="" loading="lazy" /></button>)}
-            </div>
+            <>
+              <div class="gw fold" id="gw">
+                <button class="gw-i gw-no on" data-p="" onclick={pick}>不配圖</button>
+                {d.wall.map((x) => <button class="gw-i" data-p={x.p} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w185")} alt="" loading="lazy" /></button>)}
+              </div>
+              {d.wall.length > 3 ? <div class="gf-add"><button class="btn secondary" onclick="document.getElementById('gw').classList.remove('fold');this.parentNode.style.display='none'">查看更多（共 {d.wall.length} 張）</button></div> : null}
+            </>
           )}
-          {!d.more && d.wall.length > shown.length ? <div class="pf-btns en-btns"><button class="pf-btn" onTap={() => { d.more = true; }}>顯示全部 {d.wall.length} 張</button></div> : null}
         </Section>
         <Section>
-          <div class="nt-form">
+          <div class="nt-form gw-save">
             <Button label="儲存" onTap={async (v) => {
               try {
-                await social("gift-add", { m: communityKey(title), title, kind: String(v.kind || "other"), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), img: String(v.img || ""), imdb: d.imdb });
+                await social("gift-add", { m: communityKey(title), title, kind: String(v.kind || "other"), size: v.kind === "poster" ? String(v.size || "") : "", hall: String(v.hall || ""), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), img: String(v.img || ""), imdb: d.imdb });
                 this.giftMem = null; this.meMem = null; this.giftDraft = null;
                 await this.ui.toast("已記錄");
                 this.back();
@@ -1786,7 +1816,7 @@ class App {
         </Section>
         <Section title={mineGifts.length ? `拿到的特典（${mineGifts.length}）` : "拿到的特典"}>
           {mineGifts.length ? <div class="gf-grid">{mineGifts.map((g) => this.giftTile(g, false, true))}</div> : null}
-          <div class="pf-btns en-btns"><button class="pf-btn" onTap={() => { this.giftDraft = null; this.go(() => this.giftAddView(title, e ? e.seen : ""), "讀取海報…"); }}>＋ 記錄拿到的特典</button></div>
+          <div class="gf-add"><Button kind="secondary" label={mineGifts.length ? "＋ 新增特典" : "＋ 記錄特典"} onTap={() => { this.giftDraft = null; this.go(() => this.giftAddView(title, e ? e.seen : ""), "讀取海報…"); }} /></div>
         </Section>
         {e ? (
           <Section hint="這一筆不會出現在你的個人頁和別人的動態裡，你在這部片的短評也會顯示成匿名。分數照樣算進這部片的平均。">
@@ -3325,10 +3355,9 @@ class App {
               <span class="cm-taghead">觀影時間{seen === "?" ? "（已標記看過，沒記日期）" : ""}</span>
               {/* 一顆看得懂的按鈕：上面寫「選擇日期」或已經選的日期；真正的日期選單疊在上面（透明），點下去直接開系統的日曆，選了就存，不用再按儲存 */}
               <label class={"wt-pick" + (/^\d{4}-/.test(seen) ? " on" : "")}>
-                <span class="wt-ico">📅</span>
                 <span class="wt-text">{/^\d{4}-/.test(seen) ? seen.replace(/-/g, "/") : "選擇日期"}</span>
-                <span class="wt-hint">{/^\d{4}-/.test(seen) ? "點一下修改" : "點一下開日曆"}</span>
-                <input name="wd" type="date" max={todayTPE()} value={/^\d{4}-/.test(seen) ? seen : ""} aria-label="觀影日期" onInput={(v: Record<string, string>) => { const d = String(v.wd || ""); if (d && d !== seen) return save({ seen: d }, `已記下：${d.replace(/-/g, "/")} 看的`); }} />
+                <span class="wt-ico" aria-hidden="true">📅</span>
+                <input name="wd" type="date" max={todayTPE()} value={/^\d{4}-/.test(seen) ? seen : ""} aria-label="觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { const d = String(v.wd || ""); if (d && d !== seen) return save({ seen: d }, `已記下：${d.replace(/-/g, "/")} 看的`); }} />
               </label>
               <div class="cm-tagset wt-quick">
                 <button class={"cm-tag" + (seen === todayTPE() ? " on" : "")} onTap={() => save({ seen: todayTPE() }, "已記下：今天看的")}>今天</button>
