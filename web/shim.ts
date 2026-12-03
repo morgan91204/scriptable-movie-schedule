@@ -366,7 +366,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   c.textAlign = "left"; c.fillStyle = "#f2f2f7"; c.font = `700 44px ${FONT}`;
   if (logo) { c.save(); rr(c, X, fy + 6, 56, 56, 13); c.clip(); c.drawImage(logo, X, fy + 6, 56, 56); c.restore(); c.fillText("片刻", X + 72, fy + 50); } else c.fillText("🎬 片刻", X, fy + 50);
   c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText("全台電影場次・我的片單", X, fy + 102);
-  if (hasQr) { c.fillStyle = "#0a84ff"; c.font = `600 30px ${FONT}`; c.fillText(`${sp.scan} ›`, X, fy + qr - 14, CW - qr - 30); }
+  if (hasQr) { c.textAlign = "right"; c.textBaseline = "middle"; c.fillStyle = "#0a84ff"; c.font = `600 30px ${FONT}`; c.fillText(`${sp.scan} ›`, W - X - qr - 22, fy + qr / 2, CW - qr - 330); c.textAlign = "left"; c.textBaseline = "alphabetic"; } // 靠著 QR Code、箭頭指向它
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
   catch (_) { return withPosters ? yearCard(sp, kind, false) : null; } // 海報讓畫布不能匯出（跨站圖片）就改成不放海報再畫一次
 }
