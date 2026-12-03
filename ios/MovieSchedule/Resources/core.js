@@ -4426,7 +4426,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "too many follows": "追蹤的人數到上限了",
     "bad date": "日期不對（不能是未來的日期）",
     "bad emoji": "頭像只能放一個表情符號",
-    "bad url": "請貼 Threads 文章的連結（https://www.threads.com/@帳號/post/…）",
+    "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）",
     "bad week": "年份、週次或版本不對",
     "forbidden": "只有管理員可以操作",
     "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式"
@@ -5160,7 +5160,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-0829",
+    version: "2026.12.03-0833",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

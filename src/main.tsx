@@ -2206,7 +2206,7 @@ class App {
         {failed ? <Note kind="warn" text={failed} /> : null}
         <Section title="新增文章連結" hint={`只放連結，文章內容留在原作者的 Threads。週次照週一到週日算（今天是 ${now.y} 年第 ${now.w} 週）；同一週同一版再貼一次會蓋掉舊的。`}>
           <div class="nt-form">
-            <input class="field" name="url" type="url" autocomplete="off" autocapitalize="off" placeholder="Threads 文章連結（https://www.threads.com/@…/post/…）" />
+            <input class="field" name="url" type="url" autocomplete="off" autocapitalize="off" placeholder="Threads 文章連結（分享 → 複製連結）" />
             <div class="bn-in">
               <label>年<input class="field" name="y" inputmode="numeric" value={String(now.y)} /></label>
               <label>週<input class="field" name="w" inputmode="numeric" value={String(now.w)} /></label>

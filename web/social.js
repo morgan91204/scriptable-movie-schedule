@@ -281,7 +281,7 @@ export async function social(hub, path, b) {
     if (op === "bonus-del") { sql.exec("DELETE FROM bonus_posts WHERE y = ? AND w = ? AND v = ?", y, w, v); return json({ ok: true }); }
     let u = null;
     try { u = new URL(String(b.url || "").trim()); } catch (_) {}
-    if (!u || u.protocol !== "https:" || !/^(www\.)?threads\.(com|net)$/.test(u.hostname) || !/^\/@[\w.]+\/post\/[\w-]+\/?$/.test(u.pathname)) return json({ error: "bad url" }, 400);
+    if (!u || u.protocol !== "https:" || !/^(www\.)?threads\.(com|net)$/.test(u.hostname) || !/^\/(@[\w.]+\/post|share|t)\/[\w-]+\/?$/.test(u.pathname)) return json({ error: "bad url" }, 400);
     const url = "https://www.threads.com" + u.pathname.replace(/\/$/, ""); // 追蹤參數（?igshid=…）不留
     sql.exec("INSERT INTO bonus_posts (y, w, v, url, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (y, w, v) DO UPDATE SET url = excluded.url, at = excluded.at", y, w, v, url, Date.now());
     return json({ ok: true });
