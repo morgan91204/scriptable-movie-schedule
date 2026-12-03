@@ -726,6 +726,10 @@ button.cm-top{width:100%;text-align:left;color:var(--fg)}
 .fd-film-row{display:flex;align-items:flex-start;gap:10px;margin-top:3px}
 .fd-film{flex:1;min-width:0;padding:0;font-size:16.5px;font-weight:700;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
 .fd-film-row .nt-score{flex:none;margin-top:1px;white-space:nowrap}
+.pf-sos{flex:none;align-self:flex-start;display:flex;gap:6px}
+.pf-so{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--line)}
+.pf-so .so{width:15px;height:15px;color:var(--fg2)}
+.pf-so:active{opacity:.6}
 .pf-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0 var(--inset) 12px}
 .pf-pill{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:3px 10px 3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--fg2);font-size:12.5px;line-height:1.5}
 .pf-pill>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

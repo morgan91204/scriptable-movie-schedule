@@ -7,6 +7,7 @@ export const CHANGELOG: ChangeEntry[] = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "個人檔案卡：Threads、Instagram、Twitter 帳號改成右上角的小圖示（圓角方形），點了一樣開那個帳號" },
       { kind: "better", text: "個人檔案卡：部片、短評、特典、粉絲、追蹤中五個數字移到頭像下面、佔整排等寬置中，數字變大也不會擠在一起；一萬以上顯示成「1.2萬」" },
       { kind: "better", text: "記錄特典的選片頁：搜尋框選取時的藍框完整顯示" },
       { kind: "better", text: "依電影找場次：搜尋不到時，「在全部電影和影城裡找」移到「找不到相符的電影」上面，不會再被底部分頁列蓋住" },

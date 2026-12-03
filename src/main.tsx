@@ -948,6 +948,8 @@ class App {
     // 上面大大的數字、下面小字說明；有給 onNum 的話可以點進清單。一萬以上寫成「1.2萬」、十萬以上「12萬」，格子才放得下
     const short = (n: number) => (n >= 1e7 ? `${+(n / 1e8).toFixed(1)}億` : n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}萬` : String(n));
     const num = (kind: "films" | "notes" | "followers" | "following" | "gifts", n: number, label: string) => (onNum ? <button class="pf-stat" onTap={() => onNum(kind)} aria-label={`${n} ${label}`}><b>{short(n)}</b><span>{label}</span></button> : <span class="pf-stat"><b>{short(n)}</b><span>{label}</span></span>);
+    const who = u as { th?: string; ig?: string; tw?: string } & typeof u;
+    const socials = SOCIALS.filter((x) => who[x.id]);
     return (
       <div class="pf">
         <div class="pf-top">
@@ -956,6 +958,8 @@ class App {
             <div class="pf-name">{esc(u.name)}{tag ? <span class={"pf-tag " + tag.tone}>{esc(tag.text)}</span> : null}</div>
             {sub ? <div class="pf-sub">{esc(sub)}</div> : null}
           </div>
+          {/* 社群帳號：卡片右上角一排小圖示（圓角方形），點了開那個帳號；帳號名稱不寫出來，留給報讀 */}
+          {socials.length ? <div class="pf-sos">{socials.map((x) => <button class="pf-so" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
         </div>
         {c ? <div class="pf-nums">{num("films", c.films, "部片")}{num("notes", c.notes, "短評")}{num("gifts", c.gifts || 0, "特典")}{num("followers", c.followers, "粉絲")}{num("following", c.following, "追蹤中")}</div> : null}
         {u.bio ? <div class="pf-bio">{esc(u.bio)}</div> : null}
@@ -1051,11 +1055,6 @@ class App {
       <Page title="我的片單" onBack={() => this.back()}>
         <Section>
           {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(""), "讀取特典…") : this.go(() => this.profileListView("", kind), "讀取中…")), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" />}
-          {user && SOCIALS.some((x) => user[x.id]) ? (
-            <div class="pf-pills">
-              {SOCIALS.filter((x) => user[x.id]).map((x) => <button class="pf-pill" aria-label={`${x.name}：@${user[x.id]}`} onTap={() => Safari.open(x.url(user[x.id]!))}>{socialIcon(x.id)}<span>{esc(user[x.id]!)}</span></button>)}
-            </div>
-          ) : null}
           <div class="pf-btns">
             <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? "編輯個人檔案" : "設定暱稱"}</button>
             {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}>分享個人頁</button> : null}
@@ -1625,11 +1624,6 @@ class App {
       <Page title={u.name} subtitle="個人頁" onBack={() => this.back()}>
         <Section>
           {this.profileCard(u, p.counts || null, p.self ? "這是你的個人頁（別人看到的不含你設成只有自己看得到的那幾筆）" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…") : this.go(() => this.profileListView(u.name, kind), "讀取中…")), mutualLine)}
-          {SOCIALS.some((x) => u[x.id]) ? (
-            <div class="pf-pills">
-              {SOCIALS.filter((x) => u[x.id]).map((x) => <button class="pf-pill" aria-label={`${x.name}：@${u[x.id]}`} onTap={() => Safari.open(x.url(u[x.id]!))}>{socialIcon(x.id)}<span>{esc(u[x.id]!)}</span></button>)}
-            </div>
-          ) : null}
           <div class="pf-btns">
             {p.self ? (
               <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(u)); }}>編輯個人檔案</button>
