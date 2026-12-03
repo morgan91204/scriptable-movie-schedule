@@ -802,6 +802,8 @@ button.cm-top{width:100%;text-align:left;color:var(--fg)}
  padding:10px 18px;border-radius:999px;font-size:15px;pointer-events:none;animation:toast 1.8s ease forwards}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .loading,.empty{text-align:center;color:var(--fg2);padding:72px 20px;white-space:pre-line}
+/* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */
+.empty-near .empty{padding:36px 20px}
 .empty .big{font-size:44px;margin-bottom:8px}
 .clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
 .clap-body{fill:var(--card)}

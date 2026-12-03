@@ -4666,7 +4666,7 @@ class App {
         ) : null}
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
         {this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
-        {every.length ? null : <Empty icon="🎞" text="找不到相符的電影" />}
+        {every.length ? null : <div class={this.movieQuery.trim() ? "empty-near" : ""}><Empty icon="🎞" text="找不到相符的電影" /></div>}
         {rows.length ? <Section title={board.title} hint={board.footer}>{rows.map(item)}</Section> : null}
         {paged && board.entries.length > rows.length ? (
           // 不用按：快滑到底時自動接著載入下一批（一次全部畫出好幾千列會卡住，所以還是分批，只是自動）
@@ -4799,7 +4799,7 @@ class App {
         })}
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
         {list.length || !this.movieQuery.trim() ? null : this.searchAllLink(this.movieQuery.trim())}
-        {list.length ? null : <Empty icon="🎞" text="找不到相符的電影" />}
+        {list.length ? null : <div class={this.movieQuery.trim() ? "empty-near" : ""}><Empty icon="🎞" text="找不到相符的電影" /></div>}
         {list.length && this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
       </Page>
     );
