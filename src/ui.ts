@@ -545,6 +545,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .fr-who .av{flex:none;width:22px;height:22px;font-size:12px}
 .fr-sum{flex:1;min-width:0;font-size:13.5px;color:var(--fg2)}
 .fr-sum button{color:var(--accent);font-size:13.5px}
+.cm-fr+.cm-mine{margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+.fr-one{display:flex;align-items:center;gap:10px}
+.fr-one em{flex:none;font-style:normal;font-size:13px;color:var(--fg2)}
+.fr-one .fr-row{flex:1;min-width:0}
 .fr-list{padding:6px 16px}
 .fr-list .fr-row{min-height:44px;border-top:1px solid var(--line)}
 .fr-list .fr-row:first-child{border-top:0}

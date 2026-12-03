@@ -3500,8 +3500,9 @@ class App {
     if (!list.length) return "";
     return (
       <div class="cm-fr">
-        <div class="cm-fr-head"><b>你追蹤的人</b>{list.length > 2 ? <button onTap={() => this.go(() => this.friendsView(title), "讀取中…")}>查看全部（{list.length}） ›</button> : null}</div>
-        {list.slice(0, 2).map((e) => this.friendRow(title, e))}
+        {/* 只有一個人：不放標題列，一列帶過（電影頁不要被撐太長） */}
+        {list.length === 1 ? null : <div class="cm-fr-head"><b>你追蹤的人</b>{list.length > 2 ? <button onTap={() => this.go(() => this.friendsView(title), "讀取中…")}>查看全部（{list.length}） ›</button> : null}</div>}
+        {list.length === 1 ? <div class="fr-one"><em>你追蹤的人</em>{this.friendRow(title, list[0])}</div> : list.slice(0, 2).map((e) => this.friendRow(title, e))}
       </div>
     );
   }
