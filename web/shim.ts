@@ -367,13 +367,14 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   }
   c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(X, fy - 26, CW, 2);
   const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
-  // 左邊：片刻的圖示、名字、標語，跟右邊的 QR Code 一樣高度置中，大小抓到左右看起來一樣重
-  const my = fy + qr / 2;
-  c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 60px ${FONT}`;
-  if (logo) { c.save(); rr(c, X, my - 62, 76, 76, 18); c.clip(); c.drawImage(logo, X, my - 62, 76, 76); c.restore(); c.fillText("片刻", X + 96, my - 2); } else c.fillText("🎬 片刻", X, my - 2);
-  c.fillStyle = "#98989d"; c.font = `34px ${FONT}`; c.fillText("全台電影場次・我的片單", X, my + 62);
-  // 右邊：QR Code 正下方一行小字，說明掃了會看到什麼
-  if (hasQr) { c.textAlign = "center"; c.fillStyle = "#0a84ff"; c.font = `600 25px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 32, qr + 40); c.textAlign = "left"; }
+  // 左邊：片刻的圖示、名字、標語。跟右邊「QR Code＋下面那行字」整塊一樣高度置中，圖示和字放大到左右看起來一樣重
+  const my = fy + (qr + cap) / 2, LG = story ? 104 : 96, NF = story ? 84 : 78;
+  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `800 ${NF}px ${FONT}`;
+  if (logo) { c.save(); rr(c, X, my - LG / 2 - 30, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 30, LG, LG); c.restore(); c.fillText("片刻", X + LG + 24, my - 26); } else c.fillText("🎬 片刻", X, my - 26);
+  c.fillStyle = "#c7c7cc"; c.font = `500 36px ${FONT}`; c.fillText("全台電影場次・我的片單", X, my + LG / 2 + 18);
+  // 右邊：QR Code 正下方一行字，說明掃了會看到什麼（白字、粗一點，深色底上才看得清楚）
+  if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 ${story ? 27 : 24}px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); } // 不超過 QR Code 的寬度，右緣才會對齊
+  c.textAlign = "left"; c.textBaseline = "alphabetic";
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
   catch (_) { return withPosters ? yearCard(sp, kind, false) : null; } // 海報讓畫布不能匯出（跨站圖片）就改成不放海報再畫一次
 }
