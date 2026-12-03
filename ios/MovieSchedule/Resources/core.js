@@ -67,6 +67,7 @@
     TW_FAR_URL: () => TW_FAR_URL,
     TW_NEAR_URL: () => TW_NEAR_URL,
     UPCOMING_URL: () => UPCOMING_URL,
+    WALL_LANGS: () => WALL_LANGS,
     WATCH_HOW: () => WATCH_HOW,
     WEEK: () => WEEK,
     WINDOWS: () => WINDOWS,
@@ -322,6 +323,7 @@
     twReleaseDate: () => twReleaseDate,
     versionKey: () => versionKey,
     voteNote: () => voteNote,
+    wallLang: () => wallLang,
     weekday: () => weekday,
     yearRatingKey: () => yearRatingKey,
     ytScore: () => ytScore
@@ -4616,6 +4618,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const r = await Promise.race([movieRatings(title, void 0, void 0, release).catch(() => null), delay(8e3).then(() => null)]);
     return (r && r.imdb && r.imdb.url.match(/tt\d{6,10}/) || [])[0] || "";
   }
+  var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }];
+  var wallLang = (x) => x.l === "zh" ? x.r === "TW" ? "zh-TW" : "zh" : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other";
   async function giftWall(imdb) {
     const r = await socialCall("gift-wall", { imdb });
     if (r.status === 429) throw new Error("今天查圖的次數到上限了，可以先不配圖");
@@ -5190,7 +5194,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.03-1154",
+    version: "2026.12.03-1201",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

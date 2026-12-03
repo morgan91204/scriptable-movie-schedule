@@ -4361,11 +4361,16 @@ export async function filmImdbId(title: string, release?: string): Promise<strin
   return ((r && r.imdb && r.imdb.url.match(/tt\d{6,10}/)) || [])[0] || "";
 }
 /** 這部片在 TMDB 上的海報（由伺服器代查）：記錄特典時挑圖用 */
-export async function giftWall(imdb: string): Promise<{ p: string; l: string }[]> {
+/** 海報牆上的一張：p = TMDB 路徑，l = 海報上的文字是什麼語言（空的 = 沒有字），r = 哪個地區的版本 */
+export interface WallPoster { p: string; l: string; r?: string }
+/** 海報語言的分組（挑圖時的選單）：中文分「臺灣」和其他地區，其餘常見的各一組，剩下的歸「其他語言」 */
+export const WALL_LANGS: { id: string; label: string }[] = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }];
+export const wallLang = (x: WallPoster): string => (x.l === "zh" ? (x.r === "TW" ? "zh-TW" : "zh") : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other");
+export async function giftWall(imdb: string): Promise<WallPoster[]> {
   const r = await socialCall("gift-wall", { imdb });
   if (r.status === 429) throw new Error("今天查圖的次數到上限了，可以先不配圖");
   if (r.status !== 200 || !r.data) throw new Error("海報暫時讀不到，可以先不配圖");
-  return (r.data.list || []) as { p: string; l: string }[];
+  return (r.data.list || []) as WallPoster[];
 }
 /** 回報類別時的候選：TMDB 上同名的片（由網頁版伺服器代查，金鑰不在 App 裡） */
 export interface GenreCandidate { id: number; t: string; o: string; y: number; p: string; g: number[] }

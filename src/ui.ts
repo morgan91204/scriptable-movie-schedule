@@ -247,15 +247,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .gf-none{display:flex;align-items:center;justify-content:center;font-size:34px}
 .gf b{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .gf>span:not(.gf-none){font-size:11.5px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
-.gw{display:grid;grid-template-columns:repeat(4,minmax(0,110px));gap:8px;padding:12px 14px}
+.gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:10px 14px 12px}
 .gw-i{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--chip);font-size:13px;color:var(--fg2);outline:3px solid transparent;outline-offset:-3px}
 .gw-i img{width:100%;height:100%;object-fit:cover;display:block}
 .gw-i.on{outline-color:var(--accent)}
-.gw-no{display:flex;align-items:center;justify-content:center}
-.gw-i.on::after{content:"✓";position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;line-height:22px;text-align:center}
-.gw.fold .gw-i:nth-child(n+5){display:none}
-.gw-n{padding:0 16px;font-size:13px;color:var(--accent)}
-.gw-n:empty{display:none}
+.gw-i.on::after{content:"✓";position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:16px;line-height:28px;text-align:center}
+.gw-bar{display:flex;align-items:center;gap:10px;padding:12px 14px 0}
+.gw-n{flex:1;min-width:0;font-size:13px;color:var(--accent)}
+.gw-bar label{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2)}
+.gw-bar .field{width:auto;max-width:180px;padding-top:8px;padding-bottom:8px;font-size:14.5px}
 .sg{display:flex;flex-direction:column;border-radius:12px;background:var(--chip);overflow:hidden}
 .sg:empty{display:none}
 .sg-i{display:flex;align-items:baseline;gap:8px;padding:11px 14px;text-align:left;border-top:1px solid var(--line)}
@@ -784,6 +784,12 @@ const SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <style>${CSS}</style></head><body><div id="root"></div>
 <script>
 window.__pending=null;
+// 記錄特典的海報牆：換語言（g）或按「查看更多」（open）時，只改每一格要不要顯示，不重畫整頁。換到別的語言時，已經選的還是算數（上面會寫已選幾張），只是暫時看不到
+window.__gw=function(g,open){var w=document.getElementById('gw');if(!w)return;if(g)w.setAttribute('data-g',g);if(open)w.setAttribute('data-open','1');
+  var cur=w.getAttribute('data-g')||'all',lim=w.getAttribute('data-open')?9999:(Number(w.getAttribute('data-fold'))||4),n=0,tot=0;
+  w.querySelectorAll('.gw-i').forEach(function(x){var ok=cur==='all'||x.getAttribute('data-g')===cur;if(ok)tot++;
+    x.style.display=ok&&(n<lim||x.classList.contains('on'))?'':'none';if(ok&&n<lim)n++;});
+  var m=document.getElementById('gw-more');if(m){m.style.display=tot>lim?'':'none';var b=m.querySelector('button');if(b)b.textContent='查看更多（共 '+tot+' 張）';}};
 // 影城建議清單（記錄特典的「領取影城」）：輸入框的 data-list 放 [名稱, 縣市＋區, 別名]，打字就在下面列出符合的（最多 8 間），點了填進去
 window.__cinSug=function(inp){var box=document.getElementById('gw-sug');if(!box)return;
   var norm=function(t){return String(t||'').toLowerCase().split('臺').join('台').split(' ').join('').split('_').join('');};
