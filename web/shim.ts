@@ -124,24 +124,40 @@ function openHere(url: string) {
 function safariPref(): boolean {
   try { return !!JSON.parse(localStorage.getItem("movie-schedule:settings") || "{}").safariOpen; } catch (_) { return false; }
 }
+/** YouTube 的連結換成 YouTube App 自己的開頭（youtube://），有裝 App 就直接開 App；不是 YouTube 的回傳空字串 */
+function youtubeApp(url: string): string {
+  try {
+    const u = new URL(url);
+    if (/^(www\.|m\.)?youtube\.com$/.test(u.hostname)) return "youtube://www.youtube.com" + u.pathname + u.search;
+    if (u.hostname === "youtu.be" && /^\/[\w-]{6,}$/.test(u.pathname)) return "youtube://www.youtube.com/watch?v=" + u.pathname.slice(1);
+  } catch (_) {}
+  return "";
+}
+/** 照順序試幾種「跳出片刻」的開法：每一種等一下看有沒有離開片刻，沒有（沒裝那個 App、系統不認得）就試下一種，都不行才用原本的開法 */
+function tryOut(targets: { href: string; wait: number }[], url: string) {
+  const t = targets.shift();
+  if (!t) { openHere(url); return; }
+  let left = false;
+  const mark = () => { if (document.hidden) left = true; };
+  const gone = () => { left = true; };
+  document.addEventListener("visibilitychange", mark);
+  window.addEventListener("pagehide", gone);
+  window.addEventListener("blur", gone);
+  try { location.href = t.href; } catch (_) {}
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", mark);
+    window.removeEventListener("pagehide", gone);
+    window.removeEventListener("blur", gone);
+    if (!left && !document.hidden) tryOut(targets, url);
+  }, t.wait);
+}
 function openUrl(url: string) {
   // 加到主畫面的片刻（iPhone／iPad）開別的網站時，系統會用蓋在上面的內建瀏覽器，回來要按左上角的 ✕。
-  // 打開設定的話改用 Safari 專用的網址開頭（x-safari-https://），直接切到 Safari，片刻留在原本的畫面。
-  // 舊版 iOS 不認得這種開頭、不會有反應：1.2 秒內沒有離開片刻，就退回原本的開法
+  // 打開設定的話：YouTube 的連結先試著直接開 YouTube App；其他的（和沒裝 YouTube App 的）改用 Safari 專用的網址開頭（x-safari-https://）切到 Safari。
+  // 舊版 iOS 不認得這種開頭、不會有反應：等一下還沒離開片刻，就退回原本的開法
   if ((navigator as any).standalone === true && /^https:\/\//.test(url) && safariPref()) {
-    let left = false;
-    const mark = () => { if (document.hidden) left = true; };
-    const gone = () => { left = true; };
-    document.addEventListener("visibilitychange", mark);
-    window.addEventListener("pagehide", gone);
-    window.addEventListener("blur", gone);
-    try { location.href = "x-safari-" + url; } catch (_) {}
-    setTimeout(() => {
-      document.removeEventListener("visibilitychange", mark);
-      window.removeEventListener("pagehide", gone);
-      window.removeEventListener("blur", gone);
-      if (!left && !document.hidden) openHere(url);
-    }, 1200);
+    const yt = youtubeApp(url);
+    tryOut([...(yt ? [{ href: yt, wait: 900 }] : []), { href: "x-safari-" + url, wait: 1200 }], url);
     return;
   }
   openHere(url);

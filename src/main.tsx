@@ -2904,7 +2904,7 @@ class App {
           }} />
           {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
           {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
-            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、預告、特典文章會切到 Safari，回片刻不用再按左上角的 ✕（試用中，需要 iOS 17 以上）" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
+            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、特典文章會切到 Safari，預告直接開 YouTube App（沒裝就用 Safari）；回片刻不用再按左上角的 ✕（試用中，需要 iOS 17 以上）" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
           ) : null}
         </Section>
         {await this.notifyLink()}
