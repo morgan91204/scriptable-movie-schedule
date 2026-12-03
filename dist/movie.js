@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-0049
+// @movie-schedule-app 電影行程 v2026.12.04-0057
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5773,7 +5773,9 @@ button.cm-top{width:100%;text-align:left;color:var(--fg)}
 .cm-star:active{transform:scale(.9)}
 .item.long{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);z-index:20;background:rgba(40,40,44,.92);color:#fff;
- padding:10px 18px;border-radius:999px;font-size:15px;pointer-events:none;animation:toast 1.8s ease forwards}
+ padding:10px 18px;border-radius:22px;font-size:15px;pointer-events:none;animation:toast 1.8s ease forwards;
+ /* 寬度照文字長度，最多到螢幕寬扣兩邊外緣：不設的話，left:50% 會讓它最寬只有半個螢幕，短短一句也被折成兩行 */
+ width:max-content;max-width:calc(100vw - var(--gut) * 2);box-sizing:border-box;text-align:center}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .loading,.empty{text-align:center;color:var(--fg2);padding:72px 20px;white-space:pre-line}
 /* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */
@@ -6189,6 +6191,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "畫面下方的提示訊息：寬度照文字長度，不再短短一句就被折成兩行" },
       { kind: "better", text: "個人檔案卡：Threads、Instagram、Twitter 帳號改成右上角的小圖示（圓角方形），點了一樣開那個帳號" },
       { kind: "better", text: "個人檔案卡：部片、短評、特典、粉絲、追蹤中五個數字移到頭像下面、佔整排等寬置中，數字變大也不會擠在一起；一萬以上顯示成「1.2萬」" },
       { kind: "better", text: "記錄特典的選片頁：搜尋框選取時的藍框完整顯示" },
@@ -6624,7 +6627,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-0049");
+    if (true) return checkLatest("2026.12.04-0057");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6632,7 +6635,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-0049") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-0057") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -8356,7 +8359,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0049");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0057");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8503,7 +8506,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       }
       try {
         const r = await social("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(String(v.v || "").trim() || 0) });
-        await this.ui.toast(r && r.short ? "已新增，但短連結沒辦法展開成文章網址（先照短連結存）" : r && r.url && r.url !== url ? "已新增（已換成乾淨的文章連結）" : "已新增");
+        await this.ui.toast(r && r.short ? "已新增，但短連結展不開，先照原樣存" : r && r.url && r.url !== url ? "已新增（已換成乾淨連結）" : "已新增");
       } catch (e) {
         await this.ui.toast(String(e?.message || e));
       }
@@ -8825,7 +8828,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0049"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0057"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8890,11 +8893,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-0049"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-0057"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-0049"}`,
+      `版本 ${"2026.12.04-0057"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9676,7 +9679,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0049"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0057"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

@@ -7,6 +7,7 @@ export const CHANGELOG: ChangeEntry[] = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "畫面下方的提示訊息：寬度照文字長度，不再短短一句就被折成兩行" },
       { kind: "better", text: "個人檔案卡：Threads、Instagram、Twitter 帳號改成右上角的小圖示（圓角方形），點了一樣開那個帳號" },
       { kind: "better", text: "個人檔案卡：部片、短評、特典、粉絲、追蹤中五個數字移到頭像下面、佔整排等寬置中，數字變大也不會擠在一起；一萬以上顯示成「1.2萬」" },
       { kind: "better", text: "記錄特典的選片頁：搜尋框選取時的藍框完整顯示" },

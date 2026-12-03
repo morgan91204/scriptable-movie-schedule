@@ -2587,7 +2587,7 @@ class App {
             <Button label="新增" onTap={async (v) => {
               const url = String(v.url || "").trim();
               if (!url) { await this.ui.toast("先貼上文章連結"); return; }
-              try { const r = await social<{ url?: string; short?: boolean }>("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(String(v.v || "").trim() || 0) }); await this.ui.toast(r && r.short ? "已新增，但短連結沒辦法展開成文章網址（先照短連結存）" : r && r.url && r.url !== url ? "已新增（已換成乾淨的文章連結）" : "已新增"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              try { const r = await social<{ url?: string; short?: boolean }>("bonus-set", { url, y: Number(v.y), w: Number(v.w), v: Number(String(v.v || "").trim() || 0) }); await this.ui.toast(r && r.short ? "已新增，但短連結展不開，先照原樣存" : r && r.url && r.url !== url ? "已新增（已換成乾淨連結）" : "已新增"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
             }} />
           </div>
         </Section>
