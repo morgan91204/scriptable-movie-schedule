@@ -978,7 +978,7 @@ function parseTwMovieDay(doc) {
     { id: "cweek", label: "收藏影城每週新片", note: "每週四早上一則：你收藏的影城這一週新上哪些片", group: "all" },
     { id: "week", label: "每週新片", note: "每週四早上一則：這一週上映哪些片", group: "all" },
     { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
-    { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（一天最多兩則）", group: "all" },
+    { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
     { id: "reply", label: "有人回覆或提到我時", note: "回覆你的短評，或在短評裡 @你；推和噓不會跳通知，只列在「通知」頁籤裡", group: "social" },
     { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：短評被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
     { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求", group: "social" }
@@ -5817,7 +5817,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1657",
+    version: "2026.12.04-1659",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

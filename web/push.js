@@ -71,7 +71,8 @@ async function send(sub, note, env) {
 const okEndpoint = (u, env) => { try { if (env && env.PUSH_TEST_ORIGIN && String(u).startsWith(env.PUSH_TEST_ORIGIN)) return true; const x = new URL(u); return x.protocol === "https:" && PUSH_HOSTS.some((re) => re.test(x.hostname)); } catch (_) { return false; } };
 const idOf = async (endpoint) => b64u(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))).slice(0, 32);
 const GONE_KEEP = 7 * 864e5; // 失效位址的記號留幾天
-const BC_DAY = 2; // 站長公告一天最多幾則
+const BC_DAY = 6; // 站長一天最多發幾則（對象不同的可以分開發）
+const BC_EACH = 2; // 同一台裝置一天最多收到幾則站長公告（跟使用者說好的上限）
 const BC_NOTICE_DAYS = 7; // App 裡的公告卡片顯示幾天
 const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=notify", "/?tab=log"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
 const BC_AUDS = ["all", "in", "out", "diary", "empty", "year", "new", "fav"]; // 發給誰
@@ -571,6 +572,7 @@ export class PushHub {
   /** 推送服務說這個位址失效了（404、410）：刪掉訂閱，另外留一個記號（x:…），同一個位址再來訂閱時告訴手機「這個已經失效，換一個」 */
   async dropSub(id) {
     await this.state.storage.delete(id);
+    await this.state.storage.delete("bn:" + id.slice(2));
     await this.state.storage.put("x:" + id.slice(2), Date.now());
     this.bump("push-gone");
   }
@@ -693,6 +695,10 @@ export class PushHub {
         if (quota <= 0) break;
         job.after = id;
         if (!this.bcWants(sub, job.aud)) continue;
+        // 同一台一天最多收 BC_EACH 則：站長一天發了好幾則、對象又重疊時，超過的這台就不送
+        const day = todayTPE(), nkey = "bn:" + id.slice(2), had = await this.state.storage.get(nkey), got1 = had && had.day === day ? had.n : 0;
+        if (got1 >= BC_EACH) { job.skip = (job.skip || 0) + 1; continue; }
+        await this.state.storage.put(nkey, { day, n: got1 + 1 });
         if (!this.env.PUSH_ANY_HOUR && inQuiet(optConfig(sub.opt).quiet, h)) {
           const q = (await this.state.storage.get("pq:" + id)) || [];
           await this.state.storage.put("pq:" + id, [...q, job.note].slice(-20));
@@ -709,7 +715,7 @@ export class PushHub {
     const more = !done;
     const log = (await this.state.storage.get("bc:log")) || [];
     const row = log.find((l) => l.at === job.at);
-    if (row) { row.sent = job.sent; row.held = job.held; row.done = !more; }
+    if (row) { row.sent = job.sent; row.held = job.held; row.done = !more; if (job.skip) row.skip = job.skip; }
     await this.state.storage.put("bc:log", log);
     if (more) { await this.state.storage.put("bc:job", job); await this.state.storage.setAlarm(Date.now() + 1000); }
     else await this.state.storage.delete("bc:job");

@@ -860,7 +860,7 @@ class App {
             <Item icon="🪪" title="帳號管理" subtitle="被檢舉的帳號：停用個人頁、強制改暱稱" right={due(t.users, "個被檢舉")} onTap={() => { this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取帳號…"); }} />
             <Item icon="🎁" title="海報特典" subtitle="貼上每週特典文章的連結，場次頁會多一排入口" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
             <Item icon="🧾" title="電影編號盤點" subtitle="片單、收藏、特典裡的片，哪些對不到 IMDb 編號" onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
-            <Item icon="📣" title="發送公告" subtitle="發一則通知給開了通知的人（一天最多兩則）" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
+            <Item icon="📣" title="發送公告" subtitle="發公告給大家（一天最多 6 則；同一台最多收到 2 則）" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
             <Item icon="🔄" title="排程狀況" subtitle="哪個排程失敗或落後、上次成功是什麼時候" onTap={() => this.go(() => this.dataStatusView(true), "讀取中…")} />
             <Item icon="📈" title="用量" subtitle="每天幾台裝置在用、各類請求幾次、離免費額度多遠" onTap={() => this.go(() => this.adminUsageView(), "讀取用量…")} />
             <Item icon="👥" title="管理員名單" subtitle="新增或移除其他管理員" onTap={() => this.go(() => this.adminListView(), "讀取名單…")} />
@@ -3323,7 +3323,7 @@ class App {
       <Page title="發送公告" subtitle="管理員專區" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : null}
         {plan ? (
-          <Section title="確定要發嗎" hint="發出去收不回來。在勿擾時段裡的人，會等時段過了才收到。">
+          <Section title="確定要發嗎" hint="發出去收不回來。在勿擾時段裡的人，會等時段過了才收到；今天已經收過 2 則的裝置不會再收到推播。">
             <Note kind="warn" text={`推播會送給 ${plan.total} 台裝置（${name(AUDS, plan.aud)}），點了會開「${name(URLS, plan.url)}」。${plan.inapp ? "同一群人裡沒收到推播的，7 天內打開 App 會在首頁看到一張卡片。" : "不顯示在 App 裡。"}標題：${plan.title}｜內文：${plan.body}`} />
             <div class="nt-form">
               {plan.total || plan.inapp ? <Button label="確定發送" onTap={async () => {
@@ -3373,7 +3373,7 @@ class App {
         ) : null}
         {log.length ? (
           <Section title="發過的公告">
-            {log.map((l) => <Item title={l.title} subtitle={`${clockLabel(l.at)}｜${name(AUDS, l.aud)}｜${l.done ? "" : "發送中，"}送出 ${l.sent} 台${l.held ? `、${l.held} 台等勿擾時段過後` : ""}（共 ${l.total} 台）\n${l.body}`} chevron={false} />)}
+            {log.map((l) => <Item title={l.title} subtitle={`${clockLabel(l.at)}｜${name(AUDS, l.aud)}｜${l.done ? "" : "發送中，"}送出 ${l.sent} 台${l.held ? `、${l.held} 台等勿擾時段過後` : ""}${(l as any).skip ? `、${(l as any).skip} 台今天已收滿 2 則沒送` : ""}（共 ${l.total} 台）\n${l.body}`} chevron={false} />)}
           </Section>
         ) : null}
       </Page>
