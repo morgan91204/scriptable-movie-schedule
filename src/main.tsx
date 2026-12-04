@@ -4345,8 +4345,8 @@ class App {
   ratingBadges(r: Ratings | null | undefined): RatingBadge[] {
     const badges: RatingBadge[] = [];
     if (r) {
-      badges.push(r.tmdb ? { kind: "tmdb", value: r.tmdb.score.toFixed(1), tier: tmdbTier(r.tmdb.score), onTap: () => Safari.open(r.tmdb!.url) } : { kind: "tmdb", value: "-", tier: "none" });
       badges.push(r.imdb ? { kind: "imdb", value: r.imdb.score.toFixed(1), tier: ratingTier("imdb", r.imdb.score), onTap: () => Safari.open(r.imdb!.url) } : { kind: "imdb", value: "-", tier: "none" });
+      badges.push(r.tmdb ? { kind: "tmdb", value: r.tmdb.score.toFixed(1), tier: tmdbTier(r.tmdb.score), onTap: () => Safari.open(r.tmdb!.url) } : { kind: "tmdb", value: "-", tier: "none" });
       badges.push(r.tomato ? { kind: "tomato", value: `${r.tomato.score}%`, tier: tomatoTier(r.tomato.score, r.tomato.certified), onTap: () => Safari.open(r.tomato!.url) } : { kind: "tomato", value: "-", tier: "none" });
       badges.push(r.popcorn ? { kind: "popcorn", value: `${r.popcorn.score}%`, tier: popcornTier(r.popcorn.score, r.popcorn.certified), onTap: () => Safari.open(r.popcorn!.url) } : { kind: "popcorn", value: "-", tier: "none" });
     }

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-0057
+// @movie-schedule-app 電影行程 v2026.12.05-0220
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1276,6 +1276,14 @@ var scriptablePlatform = {
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-05",
+    date: "2026/12/05",
+    items: [
+      { kind: "better", text: "電影頁的評分改成 IMDb 在最前面、TMDB 第二；依評分排序時的評分來源也照這個順序（預設一樣是 IMDb）" },
+      { kind: "better", text: "電影清單的排序順序調整：現正上映是本週票房、累計票房、評分、影城數、上映日期…；歷年電影是票房、評分、累計院數、上映日期…" }
+    ]
+  },
   {
     id: "2026-12-04",
     date: "2026/12/04",

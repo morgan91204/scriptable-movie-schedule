@@ -4,6 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-05",
+    date: "2026/12/05",
+    items: [
+      { kind: "better", text: "電影頁的評分改成 IMDb 在最前面、TMDB 第二；依評分排序時的評分來源也照這個順序（預設一樣是 IMDb）" },
+      { kind: "better", text: "電影清單的排序順序調整：現正上映是本週票房、累計票房、評分、影城數、上映日期…；歷年電影是票房、評分、累計院數、上映日期…" },
+    ],
+  },
+  {
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
