@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1920
+// @movie-schedule-app 電影行程 v2026.12.04-1921
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -211,7 +211,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .hi b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
 .item .hi small{font-size:10.5px;font-weight:600;color:var(--fg2);white-space:nowrap}
 .item .hi i{font-style:normal}
-.item .hi .tmdb{background:#0d253f;color:#6fd3c0;font-size:8.5px;font-weight:800;padding:1px 3px;border-radius:3px;letter-spacing:-.3px}.item .hi.none .tmdb{opacity:.5}
+.item .hi .tmdb{background:linear-gradient(90deg,#90cea1,#01b4e4);color:#0d253f;font-size:8.5px;font-weight:800;padding:1px 4.5px;border-radius:999px;letter-spacing:-.3px}.item .hi.none .tmdb{opacity:.5}
 .item .hi .imdb{background:#f5c518;color:#000;font-size:9px;font-weight:800;padding:1px 3px;border-radius:3px;letter-spacing:-.2px}
 .item .hi .emo{font-size:14px}
 .item .hi .star{color:var(--accent)}
@@ -413,7 +413,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ratings.cap .rate{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;padding:8px 3px 6px;font-size:15.5px;border-radius:12px}
 .ratings.cap .rate .cap{flex-basis:100%;margin-top:3px;font-size:10.5px;font-weight:600;text-align:center;opacity:.85;white-space:normal;line-height:1.25}
 .ratings.cap .rate .cap i{display:inline-block;font-style:normal;white-space:nowrap;padding:0 1.5px}
-@media(max-width:360px){.ratings.cap{gap:5px}.ratings.cap .rate{font-size:14.5px;gap:2px}.ratings.cap .rate .tmdb{font-size:8px;padding:1.5px 2px}.ratings.cap .rate .imdb{font-size:9px;padding:1.5px 2.5px}}
+@media(max-width:360px){.ratings.cap{gap:5px}.ratings.cap .rate{font-size:14.5px;gap:2px}.ratings.cap .rate .tmdb{font-size:8px;padding:1.5px 3.5px}.ratings.cap .rate .imdb{font-size:9px;padding:1.5px 2.5px}}
 .bar-title{transition:opacity .18s}.bar-title.lead{opacity:0}
 #times{scroll-margin-top:calc(env(safe-area-inset-top) + 64px)}
 .about.clamp .para-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -438,7 +438,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rate.none .emo{filter:grayscale(1);opacity:.7}
 .rate.none .imdb{opacity:.55}
 @media(prefers-color-scheme:dark){.rate.good{color:#30d158}.rate.mid{color:#ffb340}.rate.bad{color:#ff6961}}
-.rate .tmdb{background:#0d253f;color:#6fd3c0;font-size:9.5px;font-weight:800;padding:1.5px 3px;border-radius:3.5px;letter-spacing:-.3px}
+.rate .tmdb{background:linear-gradient(90deg,#90cea1,#01b4e4);color:#0d253f;font-size:9.5px;font-weight:800;padding:1.5px 5px;border-radius:999px;letter-spacing:-.3px}
 .rate.none .tmdb{opacity:.55}
 .rate .imdb{background:#f5c518;color:#000;font-size:10px;font-weight:800;padding:1.5px 3.5px;border-radius:3.5px;letter-spacing:-.2px}
 .rate .emo{font-size:13.5px}
