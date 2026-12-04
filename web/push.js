@@ -72,6 +72,8 @@ const okEndpoint = (u, env) => { try { if (env && env.PUSH_TEST_ORIGIN && String
 const idOf = async (endpoint) => b64u(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))).slice(0, 32);
 const GONE_KEEP = 7 * 864e5; // 失效位址的記號留幾天
 const BC_DAY = 2; // 站長公告一天最多幾則
+const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=notify", "/?tab=log"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
+const BC_AUDS = ["all", "in", "out", "diary", "empty", "year", "new", "fav"]; // 發給誰
 const FLUSH_MAX = 20; // 一輪最多補送幾則勿擾時段裡先記著的社交通知
 /** 固定時間比對兩個字串（避免用回應快慢猜金鑰）：長度不同直接不相等，相同長度時每個字元都比完才回 */
 function timingSafeEqual(a, b) {
@@ -602,8 +604,8 @@ export class PushHub {
     if (x.list) return json({ ok: true, log, drafts, job: (await this.state.storage.get("bc:job")) || null });
     if (x.draft === "del") { drafts = drafts.filter((d) => d.id !== Number(x.id)); await this.state.storage.put("bc:drafts", drafts); return json({ ok: true, drafts }); }
     const title = clean(x.title, 40), body = clean(x.body, 120);
-    const url = ["/", "/?tab=year", "/?tab=log", "/?tab=soon", "/?tab=fest"].indexOf(x.url) >= 0 ? x.url : "/";
-    const aud = x.aud === "year" || x.aud === "new" ? x.aud : "all";
+    const url = BC_URLS.indexOf(x.url) >= 0 ? x.url : "/";
+    const aud = BC_AUDS.indexOf(x.aud) >= 0 ? x.aud : "all";
     if (x.draft === "save") {
       if (!title && !body) return json({ error: "標題或內文至少要填一個" }, 400);
       const id = Number(x.id) || 0, old = drafts.find((d) => d.id === id);
@@ -636,12 +638,20 @@ export class PushHub {
   /** 這台裝置收不收這一則：沒關掉站長公告；aud = year 時還要是登入的、今年片單有紀錄的人 */
   bcWants(sub, aud) {
     if (!sub || (sub.prefs && sub.prefs.news === false)) return false;
-    if (aud !== "year" && aud !== "new") return true;
-    // new = 還沒有年度回顧的人（沒登入，或今年沒有填了觀影日期的片）：剛好是 year 的另一半
+    if (aud === "all" || BC_AUDS.indexOf(aud) < 0) return true;
+    if (aud === "fav") return Array.isArray(sub.favs) && sub.favs.length > 0; // 這台裝置有收藏電影
+    if (aud === "in") return !!sub.u;
+    if (aud === "out") return !sub.u;
+    const sql = this.state.storage.sql;
+    if (aud === "diary" || aud === "empty") {
+      if (!sub.u) return false;
+      const any = sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? LIMIT 1", sub.u).toArray().length > 0;
+      return aud === "diary" ? any : !any;
+    }
+    // year = 年度回顧有內容（今年有填了觀影日期的片；1 月看去年）；new = 另一半（沒登入的也算）
     if (!sub.u) return aud === "new";
-    // 年度回顧只算有填觀影日期的片：12 月看今年、1 月看去年
     const t = todayTPE(), y = Number(t.slice(0, 4)) - (t.slice(5, 7) === "01" ? 1 : 0);
-    const has = this.state.storage.sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? AND seen LIKE ? LIMIT 1", sub.u, y + "-%").toArray().length > 0;
+    const has = sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? AND seen LIKE ? LIMIT 1", sub.u, y + "-%").toArray().length > 0;
     return aud === "year" ? has : !has;
   }
   async broadcastCount(aud) {

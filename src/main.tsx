@@ -161,11 +161,14 @@ class App {
     setBackGuard(() => this.stack.length > 1);
     this.go(() => this.homeView(), "讀取影城清單…");
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
-    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|admin|year|log)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
+    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|admin|year|log|now|past|diary|notify)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
     if (startTab === "activity") { if (this.sync()) { this.switchTab("activity"); this.socialTab = "act"; } }
     else if (startTab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
     else if (startTab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
     else if (startTab === "log") this.openLog();
+    else if (startTab === "now" || startTab === "past") { this.movieMode = startTab === "now" ? "box" : "year"; this.switchTab("movies"); }
+    else if (startTab === "diary") { this.switchTab("settings"); if (signedIn()) { this.diaryTab = "mine"; this.diaryMem = null; this.go(() => this.diaryView(), "讀取片單…"); } }
+    else if (startTab === "notify") { this.switchTab("settings"); this.go(() => this.notifyView()); }
     else if (startTab) { this.movieMode = startTab as "soon" | "fest"; this.switchTab("movies"); }
     // 管理金鑰登入入口：不放在畫面上（一般使用者不會看到），用網址 ?admin-key 開啟輸入框。
     // 只是「開輸入框」，真正的認證還是靠伺服器的密鑰 ADMIN_KEY，沒設一樣進不去；開完就把參數從網址拿掉
@@ -3274,8 +3277,8 @@ class App {
     type Draft = { id: number; at: number; title: string; body: string; url: string; aud: string };
     let log: Log[] = [], drafts: Draft[] = [], failed = "";
     try { const r = await sy.adm("users", { op: "broadcast", list: true }); log = r.log || []; drafts = r.drafts || []; } catch (e) { failed = String((e as Error)?.message || e); }
-    const URLS: [string, string][] = [["/", "首頁"], ["/?tab=year", "年度回顧"], ["/?tab=log", "更新內容"], ["/?tab=soon", "即將上映"], ["/?tab=fest", "影展"]];
-    const AUDS: [string, string][] = [["all", "所有開通知的人"], ["year", "年度回顧有內容的人"], ["new", "還沒有年度回顧的人"]];
+    const URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=activity", "社群"], ["/?tab=diary", "我的片單"], ["/?tab=year", "年度回顧"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"]];
+    const AUDS: [string, string][] = [["all", "所有開通知的人"], ["in", "有登入的人"], ["out", "沒登入的人"], ["diary", "片單有內容的人"], ["empty", "登入了但片單是空的人"], ["year", "年度回顧有內容的人"], ["new", "還沒有年度回顧的人"], ["fav", "有收藏電影的人"]];
     const d = this.newsDraft, plan = this.newsPlan;
     const read = (v: Record<string, string>) => { if (v && v.title !== undefined) d.title = String(v.title).trim(); if (v && v.body !== undefined) d.body = String(v.body).trim(); };
     const name = (list: [string, string][], id: string) => (list.find((x) => x[0] === id) || ["", id])[1];
@@ -3299,8 +3302,8 @@ class App {
               <input class="field" name="title" maxlength="40" placeholder="標題" value={d.title} />
               <textarea class="field" name="body" maxlength="120" rows="3" placeholder="內文">{esc(d.body)}</textarea>
             </div>
-            <Item kv title="點了要開哪一頁" right={name(URLS, d.url)} onTap={(v: any) => { read(v); const i = URLS.findIndex((x) => x[0] === d.url); d.url = URLS[(i + 1) % URLS.length][0]; }} />
-            <Item kv title="發給誰" right={name(AUDS, d.aud)} onTap={(v: any) => { read(v); const i = AUDS.findIndex((x) => x[0] === d.aud); d.aud = AUDS[(i + 1) % AUDS.length][0]; }} />
+            <div class="item kv"><div class="body"><div class="title">點了要開哪一頁</div></div><select class="sel" name="nurl" onInput={(v: any) => { read(v); if (URLS.some((x) => x[0] === v.nurl)) d.url = v.nurl; }}>{URLS.map((o) => <option value={o[0]} selected={o[0] === d.url}>{esc(o[1])}</option>)}</select></div>
+            <div class="item kv"><div class="body"><div class="title">發給誰</div></div><select class="sel" name="naud" onInput={(v: any) => { read(v); if (AUDS.some((x) => x[0] === v.naud)) d.aud = v.naud; }}>{AUDS.map((o) => <option value={o[0]} selected={o[0] === d.aud}>{esc(o[1])}</option>)}</select></div>
             <div class="nt-form">
               <Button label={d.id ? "儲存草稿" : "存成草稿"} kind="secondary" onTap={async (v: any) => {
                 read(v);
