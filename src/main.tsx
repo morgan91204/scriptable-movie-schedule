@@ -3275,7 +3275,7 @@ class App {
     let log: Log[] = [], drafts: Draft[] = [], failed = "";
     try { const r = await sy.adm("users", { op: "broadcast", list: true }); log = r.log || []; drafts = r.drafts || []; } catch (e) { failed = String((e as Error)?.message || e); }
     const URLS: [string, string][] = [["/", "首頁"], ["/?tab=year", "年度回顧"], ["/?tab=log", "更新內容"], ["/?tab=soon", "即將上映"], ["/?tab=fest", "影展"]];
-    const AUDS: [string, string][] = [["all", "所有開通知的人"], ["year", "年度回顧有內容的人"]];
+    const AUDS: [string, string][] = [["all", "所有開通知的人"], ["year", "年度回顧有內容的人"], ["new", "還沒有年度回顧的人"]];
     const d = this.newsDraft, plan = this.newsPlan;
     const read = (v: Record<string, string>) => { if (v && v.title !== undefined) d.title = String(v.title).trim(); if (v && v.body !== undefined) d.body = String(v.body).trim(); };
     const name = (list: [string, string][], id: string) => (list.find((x) => x[0] === id) || ["", id])[1];
@@ -3300,7 +3300,7 @@ class App {
               <textarea class="field" name="body" maxlength="120" rows="3" placeholder="內文">{esc(d.body)}</textarea>
             </div>
             <Item kv title="點了要開哪一頁" right={name(URLS, d.url)} onTap={(v: any) => { read(v); const i = URLS.findIndex((x) => x[0] === d.url); d.url = URLS[(i + 1) % URLS.length][0]; }} />
-            <Item kv title="發給誰" right={name(AUDS, d.aud)} onTap={(v: any) => { read(v); d.aud = d.aud === "all" ? "year" : "all"; }} />
+            <Item kv title="發給誰" right={name(AUDS, d.aud)} onTap={(v: any) => { read(v); const i = AUDS.findIndex((x) => x[0] === d.aud); d.aud = AUDS[(i + 1) % AUDS.length][0]; }} />
             <div class="nt-form">
               <Button label={d.id ? "儲存草稿" : "存成草稿"} kind="secondary" onTap={async (v: any) => {
                 read(v);

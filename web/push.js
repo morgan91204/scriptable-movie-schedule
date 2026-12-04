@@ -582,18 +582,28 @@ export class PushHub {
     const clean = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
     const log = (await this.state.storage.get("bc:log")) || [];
     // 草稿：先寫好幾份，想發的時候再發（存在伺服器，換一台裝置也看得到；最多 20 份）
-    let drafts = await this.state.storage.get("bc:drafts");
-    if (!drafts) {
-      // 第一次用草稿：先放一份年度回顧的公告（站長交代的），之後要改要刪都可以
+    let drafts = (await this.state.storage.get("bc:drafts")) || [];
+    {
+      // 預先放好的草稿（站長交代的）：每一份只放一次，之後要改要刪都可以
       const y = new Date(Date.now() + 8 * 3600e3), year = y.getUTCMonth() === 0 ? y.getUTCFullYear() - 1 : y.getUTCFullYear();
-      drafts = [{ id: Date.now(), at: Date.now(), title: `你的 ${year} 年度回顧出來了`, body: "這一年看了幾部、最愛哪幾部，做成一張圖分享給朋友。", url: "/?tab=year", aud: "year" }];
-      await this.state.storage.put("bc:drafts", drafts);
+      const seeds = [
+        { key: "year", title: `你的 ${year} 年度回顧出來了`, body: "這一年看了幾部、最愛哪幾部，做成一張圖分享給朋友。", url: "/?tab=year", aud: "year" },
+        { key: "new", title: "你今年看了幾部電影？", body: "登入後把看過的片評個分、填上觀影日期，片刻就幫你做一張年度回顧，可以分享給朋友。", url: "/?tab=year", aud: "new" },
+      ];
+      const had = await this.state.storage.get("bc:seeded");
+      const done = had || (drafts.length ? ["year"] : []); // 第一版只放過年度回顧那一份
+      const add = seeds.filter((d) => done.indexOf(d.key) < 0);
+      if (add.length || !had) {
+        drafts = [...drafts, ...add.map((d, n) => ({ id: Date.now() + n, at: Date.now(), title: d.title, body: d.body, url: d.url, aud: d.aud }))].slice(0, 20);
+        await this.state.storage.put("bc:drafts", drafts);
+        await this.state.storage.put("bc:seeded", seeds.map((d) => d.key));
+      }
     }
     if (x.list) return json({ ok: true, log, drafts, job: (await this.state.storage.get("bc:job")) || null });
     if (x.draft === "del") { drafts = drafts.filter((d) => d.id !== Number(x.id)); await this.state.storage.put("bc:drafts", drafts); return json({ ok: true, drafts }); }
     const title = clean(x.title, 40), body = clean(x.body, 120);
     const url = ["/", "/?tab=year", "/?tab=log", "/?tab=soon", "/?tab=fest"].indexOf(x.url) >= 0 ? x.url : "/";
-    const aud = x.aud === "year" ? "year" : "all";
+    const aud = x.aud === "year" || x.aud === "new" ? x.aud : "all";
     if (x.draft === "save") {
       if (!title && !body) return json({ error: "標題或內文至少要填一個" }, 400);
       const id = Number(x.id) || 0, old = drafts.find((d) => d.id === id);
@@ -626,11 +636,13 @@ export class PushHub {
   /** 這台裝置收不收這一則：沒關掉站長公告；aud = year 時還要是登入的、今年片單有紀錄的人 */
   bcWants(sub, aud) {
     if (!sub || (sub.prefs && sub.prefs.news === false)) return false;
-    if (aud !== "year") return true;
-    if (!sub.u) return false;
+    if (aud !== "year" && aud !== "new") return true;
+    // new = 還沒有年度回顧的人（沒登入，或今年沒有填了觀影日期的片）：剛好是 year 的另一半
+    if (!sub.u) return aud === "new";
     // 年度回顧只算有填觀影日期的片：12 月看今年、1 月看去年
     const t = todayTPE(), y = Number(t.slice(0, 4)) - (t.slice(5, 7) === "01" ? 1 : 0);
-    return this.state.storage.sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? AND seen LIKE ? LIMIT 1", sub.u, y + "-%").toArray().length > 0;
+    const has = this.state.storage.sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? AND seen LIKE ? LIMIT 1", sub.u, y + "-%").toArray().length > 0;
+    return aud === "year" ? has : !has;
   }
   async broadcastCount(aud) {
     let n = 0, after = "";
