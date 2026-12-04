@@ -366,8 +366,9 @@ export class PushHub {
             start = k; users++;
             for (const f of (v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [])) {
               if (!f || typeof f.key !== "string" || typeof f.title !== "string" || f.key.length > 120) continue;
-              const o = (out[f.key] ||= { k: f.key, title: f.title.slice(0, 120), diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0 });
+              const o = (out[f.key] ||= { k: f.key, title: f.title.slice(0, 120), diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, idn: 0, tmp: 0, tmpAt: 0 });
               o.favs++; if (f.fest) o.fest = 1;
+              if (typeof f.fid === "string" && f.fid) { if (f.fid.startsWith("k:")) { o.tmp++; const t = Number(f.at) || 0; if (t && (!o.tmpAt || t < o.tmpAt)) o.tmpAt = t; } else o.idn++; }
             }
           }
           if (got.size < 500) break;

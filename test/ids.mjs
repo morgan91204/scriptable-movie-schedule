@@ -49,5 +49,19 @@ eq("沒有編號、沒有年", filmIdIn(ix, "肚皮拉警報"), { fid: "k:" + co
 const ix2 = buildFilmIndex({ admin: {}, now: [], soon: [], official: [], catalog: [], years: [{ title: "小丑", year: 2019, id: "tt7286456" }, { title: "小丑", year: 2016, id: "tt0000002" }, { title: "小丑", year: 2020, id: "tt7286456" }] });
 eq("沒帶年份、同名多個編號：取最近一次並標記", filmIdIn(ix2, "小丑"), { fid: "tt7286456", src: "歷年", multi: ["tt7286456", "tt0000002"] });
 eq("帶年份取最接近的", filmIdIn(ix2, "小丑", 2016).fid, "tt0000002");
+
+// 寫入時帶的編號：有把握才給
+eq("寫入：同名多個編號又不知道年份 → 不給", core.fidPick(ix2, communityKey("小丑"), 0), "");
+eq("寫入：知道年份就給", core.fidPick(ix2, communityKey("小丑"), 2016), "tt0000002");
+eq("寫入：沒有編號的片給暫時編號", core.fidPick(ix, communityKey("肚皮拉警報"), 2025), "k:" + communityKey("肚皮拉警報") + "|2025");
+// 伺服器收編號的規則
+const { okFid, betterFid } = await import("../web/social.js");
+eq("伺服器：IMDb 編號", okFid("tt0120338", "鐵達尼號"), "tt0120338");
+eq("伺服器：TMDB 編號", okFid("tm597", "鐵達尼號"), "tm597");
+eq("伺服器：暫時編號要是自己的片名鍵", [okFid("k:鐵達尼號|1997", "鐵達尼號"), okFid("k:鐵達尼號", "鐵達尼號"), okFid("k:別的片|1997", "鐵達尼號"), okFid("k:鐵達尼號|abcd", "鐵達尼號")], ["k:鐵達尼號|1997", "k:鐵達尼號", "", ""]);
+eq("伺服器：亂寫的不收", [okFid("tt12", "x"), okFid("<script>", "x"), okFid(undefined, "x"), okFid({ a: 1 }, "x")], ["", "", "", ""]);
+eq("伺服器：沒帶就留原本的", betterFid("tt1", ""), "tt1");
+eq("伺服器：暫時編號不蓋掉正式編號", betterFid("tt1", "k:x"), "tt1");
+eq("伺服器：正式編號換掉暫時編號", betterFid("k:x", "tt1"), "tt1");
 console.log(bad ? `\n${bad} 項不符` : "\n全部通過");
 process.exit(bad ? 1 : 0);

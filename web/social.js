@@ -38,6 +38,8 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS entries (uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', sp INTEGER NOT NULL DEFAULT 0, seen TEXT NOT NULL DEFAULT '', priv INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (uid, k))");
   // how = 觀影方式（後來才加的欄位）：cinema 電影院／second 二輪電影院／stream 串流，可以複選，用逗號接
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
+  // fid = 電影編號（後來才加的欄位）：tt… IMDb、tm… 只有 TMDB、k:片名鍵|年 = 還沒有編號。App 寫入時帶上來；舊的紀錄是空的
+  for (const t of ["entries", "gifts"]) if (!sql.exec("SELECT 1 FROM pragma_table_info('" + t + "') WHERE name = 'fid'").toArray().length) sql.exec("ALTER TABLE " + t + " ADD COLUMN fid TEXT NOT NULL DEFAULT ''");
   // users.emoji = 頭像用的表情符號（後來才加的欄位）；沒有就用暱稱的第一個字
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'emoji'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN emoji TEXT NOT NULL DEFAULT ''");
   // 從 Letterboxd 匯入時查過的片名對照（英文片名｜年份 → 台灣片名、IMDb 編號），查過的不再問 TMDB
@@ -364,15 +366,24 @@ function counts(sql, uid, onlyPublic) {
     followers: one(sql, "SELECT COUNT(*) AS c FROM follows WHERE b = ?", uid).c,
   };
 }
+/** App 帶上來的電影編號：格式對才收；暫時編號（k:）一定要是這個片名鍵自己的 */
+export function okFid(fid, k) {
+  const f = String(fid || "");
+  if (/^tt\d{6,10}$/.test(f) || /^tm\d{1,9}$/.test(f)) return f;
+  return f === "k:" + k || (f.startsWith("k:" + k + "|") && /^\|\d{4}$/.test(f.slice(k.length + 2))) ? f : "";
+}
+/** 原本的和新帶來的編號留哪一個：新的沒有就留舊的；舊的已經是正式編號、新的只是暫時編號，也留舊的 */
+export const betterFid = (old, next) => (!next ? old : old && !old.startsWith("k:") && next.startsWith("k:") ? old : next);
 /** 評分伺服器回的那一筆（分數、短評）寫進片單；沒有分數、沒有短評、也沒標看過，就不留 */
 function upsertEntry(sql, uid, k, title, patch) {
   const old = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, k);
   const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", at: old ? old.at : Date.now(), ...patch };
+  e.fid = betterFid(old ? old.fid || "" : "", patch.fid || ""); // 電影編號：這次有帶才更新；正式編號不會被暫時編號蓋掉
   if (e.how && !e.seen) e.seen = "?"; // 填了觀影方式就算看過（沒記日期）
   if (!e.s && !e.x && !e.seen) { sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, k); return null; }
   if (patch.at) e.at = patch.at;
   else if (!old || patch.touch) e.at = Date.now();
-  sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.at);
+  sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, fid = excluded.fid, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.fid, e.at);
   return e;
 }
 function quotaOk(sql, uid) {
@@ -853,6 +864,7 @@ export async function social(hub, path, b) {
     return json({ ok: true });
   }
   if (!okKey(m)) return json({ error: "bad request" }, 400);
+  const fid = okFid(b.fid, m); // App 認定的電影編號（舊版 App 不會帶，就是空的）
   if (op === "gift-add" || op === "gift-set") {
     // 記一筆／改一筆特典。一次可以選好幾張圖（同一次拿到 A、B 兩款）：每張圖各記一筆，其他欄位相同
     const clean = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -884,10 +896,10 @@ export async function social(hub, path, b) {
     if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?", uid).c + rows.length > GIFT_MAX) return json({ error: "too many gifts" }, 422);
     if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k = ?", uid, m).c + rows.length > 20) return json({ error: "too many gifts" }, 422);
     const now = Date.now();
-    rows.forEach((img, i) => sql.exec("INSERT INTO gifts (uid, k, title, kind, size, hall, name, cinema, d, img, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", uid, m, clean(b.title, 120), kind, size, hall, name, cinema, d, img, now + i));
+    rows.forEach((img, i) => sql.exec("INSERT INTO gifts (uid, k, title, kind, size, hall, name, cinema, d, img, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", uid, m, clean(b.title, 120), kind, size, hall, name, cinema, d, img, fid, now + i));
     // 拿到特典就是看過了：片單裡還沒有這部片的話順手加進去（有填日期就當觀影日期，沒有就只標「看過」）；已經在片單裡的不動
     let added = false;
-    if (!one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, m)) { upsertEntry(sql, uid, m, b.title, { seen: d || "?" }); added = true; }
+    if (!one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, m)) { upsertEntry(sql, uid, m, b.title, { seen: d || "?", fid }); added = true; }
     return json({ ok: true, added, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ? AND k = ? ORDER BY id DESC LIMIT ?", uid, m, rows.length).map(giftOut) });
   }
   if (op === "entry") {
@@ -900,6 +912,7 @@ export async function social(hub, path, b) {
       patch.how = HOW.filter((x) => b.how.indexOf(x) >= 0).join(",");
       if (!patch.how && b.seen === undefined) { const old = one(sql, "SELECT seen FROM entries WHERE uid = ? AND k = ?", uid, m); if (old && old.seen === "?" ) patch.seen = "?"; }
     }
+    patch.fid = fid;
     const e = upsertEntry(sql, uid, m, b.title, patch);
     return json({ ok: true, entry: e ? entryOut({ ...e, k: m }) : null });
   }
@@ -910,7 +923,7 @@ export async function social(hub, path, b) {
     const bad = fail(r);
     if (bad) return bad;
     // 取消評分：短評跟著沒了；有標「看過」的那一筆留著
-    upsertEntry(sql, uid, m, b.title, s ? { s, touch: true } : { s: 0, x: "", sp: 0 });
+    upsertEntry(sql, uid, m, b.title, s ? { s, touch: true, fid } : { s: 0, x: "", sp: 0, fid });
     return json(r);
   }
   if (op === "tags") {
@@ -926,7 +939,7 @@ export async function social(hub, path, b) {
     if (r.t) delete r.t; // 發通知用的資料不傳給 App
     if (op === "note-add") await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, []);
     const mine = (r.notes || []).filter((n) => n.mine && !n.r).sort((x, y) => y.at - x.at)[0];
-    upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), touch: op === "note-add" && !b.r });
+    upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), touch: op === "note-add" && !b.r, fid });
     return json(withAuthors(sql, r, uid, m));
   }
   if (op === "note") {
@@ -934,7 +947,7 @@ export async function social(hub, path, b) {
     const bad = fail(r);
     if (bad) return bad;
     const mine = (r.notes || []).find((n) => n.mine);
-    upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), touch: !!mine });
+    upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), touch: !!mine, fid });
     return json(withAuthors(sql, r, uid, m));
   }
   return json({ error: "not found" }, 404);
@@ -958,9 +971,12 @@ function withAuthors(sql, r, uid, m) {
 /** 管理員盤點：片單、特典裡每個片名鍵各有幾筆（只回片名和筆數，不回是誰的）。改用電影編號認片之前，先看哪些片對不到編號 */
 export function filmAudit(sql) {
   const out = {};
-  const at = (k, title) => (out[k] ||= { k, title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0 });
-  for (const r of sql.exec("SELECT k, MAX(title) AS title, COUNT(*) AS n, SUM(CASE WHEN s > 0 THEN 1 ELSE 0 END) AS rated, SUM(CASE WHEN x != '' THEN 1 ELSE 0 END) AS notes FROM entries GROUP BY k LIMIT 20000")) { const o = at(r.k, r.title); o.diary = r.n; o.rated = r.rated; o.notes = r.notes; }
-  for (const r of sql.exec("SELECT k, MAX(title) AS title, COUNT(*) AS n FROM gifts GROUP BY k LIMIT 20000")) at(r.k, r.title).gifts = r.n;
+  // idn = 已經記了正式編號的筆數、tmp = 記的是暫時編號的筆數、tmpAt = 最早那一筆暫時編號是什麼時候記的
+  const at = (k, title) => (out[k] ||= { k, title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, idn: 0, tmp: 0, tmpAt: 0 });
+  const tally = (o, r) => { o.idn += r.idn || 0; o.tmp += r.tmp || 0; if (r.tmpAt && (!o.tmpAt || r.tmpAt < o.tmpAt)) o.tmpAt = r.tmpAt; };
+  const FID = ", SUM(CASE WHEN fid != '' AND fid NOT LIKE 'k:%' THEN 1 ELSE 0 END) AS idn, SUM(CASE WHEN fid LIKE 'k:%' THEN 1 ELSE 0 END) AS tmp, MIN(CASE WHEN fid LIKE 'k:%' THEN at END) AS tmpAt";
+  for (const r of sql.exec("SELECT k, MAX(title) AS title, COUNT(*) AS n, SUM(CASE WHEN s > 0 THEN 1 ELSE 0 END) AS rated, SUM(CASE WHEN x != '' THEN 1 ELSE 0 END) AS notes" + FID + " FROM entries GROUP BY k LIMIT 20000")) { const o = at(r.k, r.title); o.diary = r.n; o.rated = r.rated; o.notes = r.notes; tally(o, r); }
+  for (const r of sql.exec("SELECT k, MAX(title) AS title, COUNT(*) AS n" + FID + " FROM gifts GROUP BY k LIMIT 20000")) { const o = at(r.k, r.title); o.gifts = r.n; tally(o, r); }
   return out;
 }
 export function socialAdmin(hub, b) {

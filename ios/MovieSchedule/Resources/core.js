@@ -169,9 +169,12 @@
     festivalYears: () => festivalYears,
     festivalsAny: () => festivalsAny,
     festivalsReady: () => festivalsReady,
+    fidPick: () => fidPick,
     fillMovieDay: () => fillMovieDay,
     fillRuntimes: () => fillRuntimes,
+    filmHint: () => filmHint,
     filmIdIn: () => filmIdIn,
+    filmIdKeyIn: () => filmIdKeyIn,
     filmIdOf: () => filmIdOf,
     filmImdbId: () => filmImdbId,
     filterVersions: () => filterVersions,
@@ -3492,7 +3495,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       s.favMovies = list.filter((f) => f.key !== key);
       return false;
     }
-    s.favMovies = [{ key, title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, at: Date.now() }, ...list].slice(0, 200);
+    const fid = m.fest ? "" : fidNow(key);
+    s.favMovies = [{ key, title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, ...fid ? { fid } : {}, at: Date.now() }, ...list].slice(0, 200);
     return true;
   }
   async function favMovieRows(s) {
@@ -4437,6 +4441,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var signedIn = () => !!(accountToken && accountToken());
   async function socialCall(op, body = {}) {
     const token = accountToken ? accountToken() : "";
+    if (FID_OPS[op] && typeof body.m === "string" && !body.fid) {
+      const fid = await fidForKey(body.m).catch(() => "");
+      if (fid) body = { ...body, fid };
+    }
     const r = await platform().fetchText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
     let data = null;
     try {
@@ -4748,8 +4756,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { admin: src.admin, by };
   }
   function filmIdIn(ix, title, release) {
-    const k = communityKey(title);
-    const y = typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+    return filmIdKeyIn(ix, communityKey(title), typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
+  }
+  function filmIdKeyIn(ix, k, y) {
     const o = ix.admin[k];
     if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) return { fid: o.id, src: "管理員" };
     const list = ix.by[k] || [];
@@ -4797,10 +4806,29 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return { ix, movies, soon: up, years: yearItems };
     })();
     filmIxMem = { at: Date.now(), job };
-    job.catch(() => {
+    job.then((r) => {
+      filmIxNow = r.ix;
+    }, () => {
       filmIxMem = null;
     });
     return job;
+  }
+  var filmIxNow = null;
+  var filmHints = {};
+  function filmHint(title, release) {
+    const y = Number(String(release || "").slice(0, 4)) || 0;
+    if (y) filmHints[communityKey(title)] = y;
+  }
+  var FID_OPS = { vote: true, note: true, "note-add": true, entry: true, "gift-add": true };
+  function fidPick(ix, k, y) {
+    const r = filmIdKeyIn(ix, k, y);
+    return r.multi && !y ? "" : r.fid;
+  }
+  var fidNow = (k) => filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "";
+  async function fidForKey(k) {
+    const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);
+    const ix = got || filmIxNow;
+    return ix ? fidPick(ix, k, filmHints[k] || 0) : "";
   }
   async function filmIdOf(title, release) {
     let r = filmIdIn((await loadFilmIndex()).ix, title, release);
@@ -5401,7 +5429,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1040",
+    version: "2026.12.04-1052",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

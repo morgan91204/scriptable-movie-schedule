@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1040
+// @movie-schedule-app 電影行程 v2026.12.04-1052
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -3257,7 +3257,8 @@ function toggleFavMovie(s, m) {
     s.favMovies = list.filter((f) => f.key !== key);
     return false;
   }
-  s.favMovies = [{ key, title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, at: Date.now() }, ...list].slice(0, 200);
+  const fid = m.fest ? "" : fidNow(key);
+  s.favMovies = [{ key, title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, ...fid ? { fid } : {}, at: Date.now() }, ...list].slice(0, 200);
   return true;
 }
 async function favMovieRows(s) {
@@ -4174,6 +4175,10 @@ function setAccount(fn) {
 var signedIn = () => !!(accountToken && accountToken());
 async function socialCall(op, body = {}) {
   const token = accountToken ? accountToken() : "";
+  if (FID_OPS[op] && typeof body.m === "string" && !body.fid) {
+    const fid = await fidForKey(body.m).catch(() => "");
+    if (fid) body = { ...body, fid };
+  }
   const r = await platform().fetchText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
   let data = null;
   try {
@@ -4485,8 +4490,9 @@ function buildFilmIndex(src) {
   return { admin: src.admin, by };
 }
 function filmIdIn(ix, title, release) {
-  const k = communityKey(title);
-  const y = typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  return filmIdKeyIn(ix, communityKey(title), typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
+}
+function filmIdKeyIn(ix, k, y) {
   const o = ix.admin[k];
   if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) return { fid: o.id, src: "管理員" };
   const list = ix.by[k] || [];
@@ -4534,10 +4540,29 @@ function loadFilmIndex() {
     return { ix, movies, soon: up, years: yearItems };
   })();
   filmIxMem = { at: Date.now(), job };
-  job.catch(() => {
+  job.then((r) => {
+    filmIxNow = r.ix;
+  }, () => {
     filmIxMem = null;
   });
   return job;
+}
+var filmIxNow = null;
+var filmHints = {};
+function filmHint(title, release) {
+  const y = Number(String(release || "").slice(0, 4)) || 0;
+  if (y) filmHints[communityKey(title)] = y;
+}
+var FID_OPS = { vote: true, note: true, "note-add": true, entry: true, "gift-add": true };
+function fidPick(ix, k, y) {
+  const r = filmIdKeyIn(ix, k, y);
+  return r.multi && !y ? "" : r.fid;
+}
+var fidNow = (k) => filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "";
+async function fidForKey(k) {
+  const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);
+  const ix = got || filmIxNow;
+  return ix ? fidPick(ix, k, filmHints[k] || 0) : "";
 }
 async function auditIdents(titles) {
   for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
@@ -6836,7 +6861,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-1040");
+    if (true) return checkLatest("2026.12.04-1052");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6844,7 +6869,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-1040") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-1052") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -8517,10 +8542,16 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       by[s] = (by[s] || 0) + 1;
     }
     const sum = (f) => list.reduce((a, r) => a + f(r), 0);
+    const idn = sum((r) => r.idn || 0), tmp = sum((r) => r.tmp || 0);
+    const stale = list.filter((r) => r.tmp && r.tmpAt && Date.now() - r.tmpAt > 30 * 864e5 && !got(r).id);
     const text = [
       `盤點：${list.length} 部片（帳號同步資料 ${users} 份）`,
       `片單 ${sum((r) => r.diary)} 筆、特典 ${sum((r) => r.gifts)} 件、收藏 ${sum((r) => r.favs)} 筆`,
       ["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => `${s} ${by[s]}`).join("、"),
+      `紀錄上已帶編號 ${idn} 筆、暫時編號 ${tmp} 筆`,
+      "",
+      `暫時編號超過 30 天（${stale.length}）`,
+      ...stale.map((r) => `- ${r.title}｜${use(r)}`),
       "",
       `沒有編號（${none.length}）`,
       ...none.map((r) => `- ${r.title}${r.fest ? "（影展）" : ""}｜${use(r)}`),
@@ -8528,10 +8559,10 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       `同名對到多個編號（${multi.length}）`,
       ...multi.map((r) => `- ${r.title}｜${(got(r).multi || []).join("、")}｜${use(r)}`)
     ].join("\n");
-    return /* @__PURE__ */ h(Page, { title: "電影編號盤點", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, /* @__PURE__ */ h(Section, { hint: "只統計片名和筆數，不看是誰的。編號來源依序是：管理員認定、上映中、即將上映、歷年、官網戲院、片庫。" }, /* @__PURE__ */ h(Item, { kv: true, title: "有使用者資料的片", right: `${list.length} 部`, chevron: false }), ["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => /* @__PURE__ */ h(Item, { kv: true, title: s === "沒有編號" ? s : `${s}認定`, right: `${by[s]} 部`, chevron: false })), /* @__PURE__ */ h(Item, { kv: true, title: "同名對到多個編號", right: `${multi.length} 部`, chevron: false })), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "複製盤點結果", kind: "secondary", onTap: async () => {
+    return /* @__PURE__ */ h(Page, { title: "電影編號盤點", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, /* @__PURE__ */ h(Section, { hint: "只統計片名和筆數，不看是誰的。編號來源依序是：管理員認定、上映中、即將上映、歷年、官網戲院、片庫。" }, /* @__PURE__ */ h(Item, { kv: true, title: "有使用者資料的片", right: `${list.length} 部`, chevron: false }), ["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => /* @__PURE__ */ h(Item, { kv: true, title: s === "沒有編號" ? s : `${s}認定`, right: `${by[s]} 部`, chevron: false })), /* @__PURE__ */ h(Item, { kv: true, title: "同名對到多個編號", right: `${multi.length} 部`, chevron: false })), /* @__PURE__ */ h(Section, { hint: "新的評分、短評、片單、特典、收藏會同時記下電影編號；查不到編號的先記暫時編號，之後查到會換成正式的。" }, /* @__PURE__ */ h(Item, { kv: true, title: "紀錄上已帶編號", right: `${idn} 筆`, chevron: false }), /* @__PURE__ */ h(Item, { kv: true, title: "暫時編號", right: `${tmp} 筆`, chevron: false })), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "複製盤點結果", kind: "secondary", onTap: async () => {
       Pasteboard.copy(text);
       await this.ui.toast("已複製");
-    } }))), none.length ? /* @__PURE__ */ h(Section, { title: `沒有編號（${none.length}）` }, none.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: (r.fest ? "影展片｜" : "") + use(r), onTap: () => this.openTitle(r.title) }))) : null, multi.length ? /* @__PURE__ */ h(Section, { title: `同名對到多個編號（${multi.length}）` }, multi.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: `${(got(r).multi || []).join("、")}
+    } }))), stale.length ? /* @__PURE__ */ h(Section, { title: `暫時編號超過 30 天（${stale.length}）` }, stale.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: use(r), onTap: () => this.openTitle(r.title) }))) : null, none.length ? /* @__PURE__ */ h(Section, { title: `沒有編號（${none.length}）` }, none.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: (r.fest ? "影展片｜" : "") + use(r), onTap: () => this.openTitle(r.title) }))) : null, multi.length ? /* @__PURE__ */ h(Section, { title: `同名對到多個編號（${multi.length}）` }, multi.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: `${(got(r).multi || []).join("、")}
 ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
   }
   async adminUsersView() {
@@ -8710,7 +8741,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1040");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1052");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -9179,7 +9210,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1040"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1052"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -9244,11 +9275,11 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-1040"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-1052"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-1040"}`,
+      `版本 ${"2026.12.04-1052"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -10038,7 +10069,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1040"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1052"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -10387,6 +10418,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     )));
   }
   async boxMovieView(x) {
+    filmHint(x.name, x.release);
     const [e, info, bg] = await Promise.all([this.extras(x.name, void 0, void 0, x.release), boxInfo(x).catch(() => null), movieGenres(x.name, x.release).catch(() => [])]);
     const bog = e.c && typeof e.c === "object" ? e.c.og : void 0;
     const bGenres = bog && bog.length ? genreNames(bog) : bg;
@@ -10457,6 +10489,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
   }
   /** 還沒有場次的即將上映片：海報、評分、預告，加上映日期 */
   async soonMovieView(u) {
+    filmHint(u.title, u.release);
     const e = await this.extras(u.title, void 0, u.en, void 0, u.poster || void 0);
     const date = u.release.replace(/-/g, "/");
     const soonAbout = movieAbout(u);
@@ -10658,6 +10691,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
     } })));
   }
   async movieView(m, date) {
+    filmHint(m.title, m.release);
     if (this.movieFor !== m.slug) {
       this.movieFor = m.slug;
       this.movieDates = date ? [date] : [];

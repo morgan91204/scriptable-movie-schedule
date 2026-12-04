@@ -120,7 +120,7 @@ export const notifyFavs = (s: Settings): { key: string; title: string; fest?: { 
   (s.favMovies || []).map((f) => ({ key: f.key, title: f.title, ...(f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {}) }));
 /** 收藏的一部電影：key = 去掉裝飾字的片名（跟片刻評分同一把鍵，所以片名帶「重映」「特別場」也算同一部）。
  *  記下片名、英文片名、海報，下檔後清單上還是看得到；fest = 從哪個影展收藏的（影展結束後也連得回去） */
-export interface FavMovie { key: string; title: string; en?: string; poster?: string; fest?: { id: string; film: string; name: string }; at: number }
+export interface FavMovie { key: string; title: string; en?: string; poster?: string; fest?: { id: string; film: string; name: string }; fid?: string /* 電影編號（收藏當下認得出來才有） */; at: number }
 
 export type MapsApp = "apple" | "google";
 export const MAPS_LABEL: Record<MapsApp, string> = { apple: "Apple 地圖", google: "Google 地圖" };
@@ -2961,7 +2961,8 @@ export function toggleFavMovie(s: Settings, m: { title: string; en?: string; pos
     s.favMovies = list.filter((f) => f.key !== key);
     return false;
   }
-  s.favMovies = [{ key, title: m.title, ...(m.en ? { en: m.en } : {}), ...(m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}), ...(m.fest ? { fest: m.fest } : {}), at: Date.now() }, ...list].slice(0, 200);
+  const fid = m.fest ? "" : fidNow(key);
+  s.favMovies = [{ key, title: m.title, ...(m.en ? { en: m.en } : {}), ...(m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}), ...(m.fest ? { fest: m.fest } : {}), ...(fid ? { fid } : {}), at: Date.now() }, ...list].slice(0, 200);
   return true;
 }
 /** 收藏的片現在該連到哪裡：有場次的電影頁（movie）、還沒有場次的即將上映（soon）、影展片（fest）、已下檔但票房排行上有（box）、都沒有（none） */
@@ -4157,6 +4158,8 @@ export const signedIn = (): boolean => !!(accountToken && accountToken());
 /** 打網頁版伺服器的帳號功能（/api/social/*）。帶登入憑證；沒登入的人帶裝置代號（看短評、檢舉用） */
 async function socialCall(op: string, body: Record<string, unknown> = {}): Promise<{ status: number; data: any }> {
   const token = accountToken ? accountToken() : "";
+  // 會留下紀錄的動作（評分、短評、片單、特典）：帶上這部片的電影編號，伺服器跟著片名鍵一起記
+  if (FID_OPS[op] && typeof body.m === "string" && !body.fid) { const fid = await fidForKey(body.m).catch(() => ""); if (fid) body = { ...body, fid }; }
   const r = await platform().fetchText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
   let data: any = null;
   try { data = JSON.parse(r.body); } catch (_) {}
@@ -4493,8 +4496,10 @@ export function buildFilmIndex(src: IdSources): FilmIndex {
 }
 /** 這個片名（和上映年）是哪一部片。純計算，不上網 */
 export function filmIdIn(ix: FilmIndex, title: string, release?: string | number): FilmIdent {
-  const k = communityKey(title);
-  const y = typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  return filmIdKeyIn(ix, communityKey(title), typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
+}
+/** 同上，直接給片名鍵和上映年（0 = 不知道） */
+export function filmIdKeyIn(ix: FilmIndex, k: string, y: number): FilmIdent {
   const o = ix.admin[k];
   if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) return { fid: o.id, src: "管理員" };
   const list = ix.by[k] || [];
@@ -4542,8 +4547,29 @@ function loadFilmIndex(): Promise<{ ix: FilmIndex; movies: TwMovie[]; soon: Upco
     return { ix, movies, soon: up, years: yearItems };
   })();
   filmIxMem = { at: Date.now(), job };
-  job.catch(() => { filmIxMem = null; });
+  job.then((r) => { filmIxNow = r.ix; }, () => { filmIxMem = null; });
   return job;
+}
+// ── 寫入時帶的電影編號 ──
+let filmIxNow: FilmIndex | null = null; // 最近一次建好的索引（不用等就能問）
+const filmHints: Record<string, number> = {};
+/** 電影頁打開時記一下「現在看的是哪一年上映的這部片」：同名的片（不同年）才分得出來 */
+export function filmHint(title: string, release?: string | null): void {
+  const y = Number(String(release || "").slice(0, 4)) || 0;
+  if (y) filmHints[communityKey(title)] = y;
+}
+const FID_OPS: Record<string, boolean> = { vote: true, note: true, "note-add": true, entry: true, "gift-add": true };
+/** 寫入用：有把握才給編號。同名對到好幾個編號、又不知道是哪一年的 → 不給（寧缺勿錯，之後再補） */
+export function fidPick(ix: FilmIndex, k: string, y: number): string {
+  const r = filmIdKeyIn(ix, k, y);
+  return r.multi && !y ? "" : r.fid;
+}
+const fidNow = (k: string): string => (filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "");
+/** 最多等 1.5 秒；等不到就不帶（不能因為這個讓評分、短評送不出去） */
+async function fidForKey(k: string): Promise<string> {
+  const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);
+  const ix = got || filmIxNow;
+  return ix ? fidPick(ix, k, filmHints[k] || 0) : "";
 }
 /** 這個片名（和上映年）是哪一部片。台灣資料裡找不到時會問一次片庫 */
 export async function filmIdOf(title: string, release?: string): Promise<FilmIdent> {
