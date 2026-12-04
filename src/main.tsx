@@ -40,6 +40,7 @@ interface Pick {
 declare const APP_VERSION: string;
 /** 網頁版（web/）編譯時為 true：行事曆改成下載 .ics 檔 */
 declare const IS_WEB: boolean;
+declare const RETIRED: boolean; // 這一份是不是已停止服務的 Scriptable 版（只顯示說明、帶到網頁版）
 
 type View = () => string | Promise<string>;
 
@@ -5699,5 +5700,13 @@ class App {
 
 // 網頁版由 web/entry.ts 先放好 __webPlatform
 setPlatform((globalThis as any).__webPlatform || scriptablePlatform);
-await new App().run();
+if (RETIRED) {
+  // Scriptable 版已停止服務：說明原因，帶使用者到網頁版（Safari）。App 本體不再執行
+  const a = new Alert();
+  a.title = "片刻目前只開放網頁版";
+  a.message = "因為開發資源有限，Scriptable 版已停止服務，目前只開放網頁版，造成不便敬請見諒。\n\n網頁版用 Safari 打開後，可以「加入主畫面」當成 App 使用。原本存在這裡的設定與收藏不會帶過去。";
+  a.addAction("用 Safari 開啟網頁版");
+  a.addCancelAction("關閉");
+  if ((await a.presentAlert()) === 0) Safari.open(SITE_URL);
+} else await new App().run();
 Script.complete();

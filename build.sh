@@ -7,7 +7,7 @@ node gen-parsers.mjs
 npx tsc -p tsconfig.json
 npx tsc -p tsconfig.parsers.json
 npx esbuild src/main.tsx --bundle --format=esm --target=es2022 --jsx-factory=h --jsx-fragment=Fragment --charset=utf8 --legal-comments=none --log-level=warning \
-  --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=false \
+  --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=false --define:RETIRED=true \
   --banner:js="// Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
@@ -16,7 +16,9 @@ npx esbuild src/main.tsx --bundle --format=esm --target=es2022 --jsx-factory=h -
 node -e '
 const fs=require("fs");const js=fs.readFileSync("dist/movie.js","utf8");
 fs.writeFileSync("dist/電影行程.scriptable",JSON.stringify({always_run_in_app:false,icon:{color:"deep-purple",glyph:"film"},name:"電影行程",script:js,share_sheet_inputs:["url","plain-text"]},null,1));'
-cp dist/movie.js dist/app.mjs  # 測試用（test/*.mjs 會 import）
+# 測試用（test/*.mjs 會 import）：同一份程式但照常執行 App（正式的 Scriptable 版已停止服務，只顯示說明）
+npx esbuild src/main.tsx --bundle --format=esm --target=es2022 --jsx-factory=h --jsx-fragment=Fragment --charset=utf8 --legal-comments=none --log-level=warning \
+  --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=false --define:RETIRED=false --outfile=dist/app.mjs
 printf '{"version":"%s"}\n' "$VERSION" > dist/version.json  # 兩版 App 用來判斷是否為最新版
 echo "built v$VERSION"
 
@@ -50,7 +52,7 @@ echo "ios core.js ready"
 
 # ── 網頁版：同一份 App（src/main.tsx）加上瀏覽器版的 Scriptable 全域物件（web/shim.ts）→ web/public/app.js
 npx esbuild web/entry.ts --bundle --format=esm --target=safari16 --jsx-factory=h --jsx-fragment=Fragment --charset=utf8 --legal-comments=none --log-level=warning \
-  --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=true --minify --outfile=web/public/app.js
+  --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=true --define:RETIRED=false --minify --outfile=web/public/app.js
 cp web/public/app.js web/public/app.js.txt  # Worker 把這份當文字打包進去（見 web/worker.js）
 # 靜態檔另外整理一份到 web/site/：部署時當成 Cloudflare 的靜態資源上傳，由 Cloudflare 直接送出，
 # 不經過 Worker、不算每天的請求額度（使用者再多，首頁、程式本體、圖示都不會吃到額度）。這個資料夾每次重建，不進版本庫

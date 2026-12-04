@@ -2009,12 +2009,20 @@ function NowResultsPage({ dates, winIds, scopes, formats }: { dates: string[]; w
 
 // ───────────────────────── 啟動 ─────────────────────────
 
+// Scripting 版已停止服務：只顯示說明，帶使用者到網頁版（Safari）
+function RetiredPage() {
+  return <NavigationStack>
+    <List navigationTitle={"片刻"}>
+      <Section header={<Text>目前只開放網頁版</Text>} footer={<Text>網頁版用 Safari 打開後，可以「加入主畫面」當成 App 使用。原本存在這裡的設定與收藏不會帶過去。</Text>}>
+        <Text>因為開發資源有限，Scripting 版已停止服務，目前只開放網頁版，造成不便敬請見諒。</Text>
+        <Button title={"用 Safari 開啟網頁版"} systemImage={"safari"} action={() => Safari.openURL(SITE_URL)} />
+      </Section>
+    </List>
+  </NavigationStack>
+}
+
 async function run() {
-  // 先讀設定再顯示畫面，避免還沒讀到就被預設值蓋掉
-  store.settings = { ...store.settings, ...(await loadSettings()) }
-  // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過，不標「新」
-  if (!settingsStored && store.settings.seenLog === undefined) store.settings = { ...store.settings, seenLog: CHANGELOG_LATEST }
-  await Navigation.present({ element: <RootTabs /> })
+  await Navigation.present({ element: <RetiredPage /> })
   Script.exit()
 }
 
