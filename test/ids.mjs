@@ -27,6 +27,16 @@ const ix = buildFilmIndex({
   ],
 });
 
+// 管理員認定的是某一年的那一部，台灣資料裡還有同名不同年的另一部（2024 動畫《驀然回首》、2026 真人版）
+const lb = buildFilmIndex({
+  admin: { [communityKey("驀然回首")]: { id: "tt31711040", ry: 2024 }, [communityKey("教父")]: { id: "tt0068646", ry: 1972 } },
+  now: [{ title: "驀然回首", year: 2026, id: "tt39094466" }], soon: [], official: [], catalog: [],
+  years: [{ title: "驀然回首", year: 2024, id: "tt31711040" }, { title: "驀然回首", year: 2026, id: "tt39094466" }, { title: "教父", year: 1972, id: "tt0068646" }, { title: "教父", year: 2022, id: "tt0068646" }],
+});
+eq("同名兩部：帶 2024 → 管理員認定的那一部", filmIdIn(lb, "驀然回首", 2024), { fid: "tt31711040", src: "管理員" });
+eq("同名兩部：帶 2026 → 另一部", filmIdIn(lb, "驀然回首", 2026).fid, "tt39094466");
+eq("同名兩部：沒帶年份 → 最近的那一部，標成對到多個編號", [filmIdIn(lb, "驀然回首").fid, (filmIdIn(lb, "驀然回首").multi || []).slice().sort()], ["tt39094466", ["tt31711040", "tt39094466"]]);
+eq("重映（同一個編號不同年）不算兩部", filmIdIn(lb, "教父"), { fid: "tt0068646", src: "管理員" });
 eq("〔年份〕的片名鍵和原片名不同", communityKey("乘風破浪〔2020〕") !== communityKey("乘風破浪"), true);
 eq("（年份）會被去掉（所以片庫不用它）", communityKey("乘風破浪（2020）"), communityKey("乘風破浪"));
 eq("管理員認定的重映版", filmIdIn(ix, "鐵達尼號 25周年重映版", "2023-02-10"), { fid: "tt0120338", src: "管理員" });

@@ -4738,8 +4738,16 @@ export function filmIdIn(ix: FilmIndex, title: string, release?: string | number
 /** 同上，直接給片名鍵和上映年（0 = 不知道） */
 export function filmIdKeyIn(ix: FilmIndex, k: string, y: number): FilmIdent {
   const o = ix.admin[k];
-  if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) return { fid: o.id, src: "管理員" };
   const list = ix.by[k] || [];
+  if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) {
+    // 管理員認定的是某一年的那一部；沒帶年份來問、而台灣資料裡還有同名但不同年的另一部片時，不能直接當成管理員認定的那一部：
+    // 照沒有管理員認定時的規則取最近的那一部，並標成「同名對到多個編號」（例：2024 動畫《驀然回首》和 2026 真人版）
+    const others = !y && o.ry ? list.filter((r) => r.src !== "片庫" && r.year && Math.abs(r.year - o.ry!) > 1 && r.fid !== o.id) : [];
+    if (!others.length) return { fid: o.id, src: "管理員" };
+    const latest = others.slice().sort((a, b) => b.year - a.year)[0];
+    const multi = Array.from(new Set([o.id, ...others.map((r) => r.fid)]));
+    return latest.year > o.ry! ? { fid: latest.fid, src: latest.src, multi } : { fid: o.id, src: "管理員", multi };
+  }
   for (const label of SRC_ORDER) {
     const rows = list.filter((r) => r.src === label);
     if (!rows.length) continue;
@@ -4883,7 +4891,12 @@ export async function auditIdents(titles: string[]): Promise<Record<string, Audi
   for (const t of titles) {
     const r = filmIdIn(ix, t);
     out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi };
-    if (r.multi) { const years: Record<string, number> = {}; for (const x of ix.by[communityKey(t)] || []) if (x.src === r.src && x.year > (years[x.fid] || 0)) years[x.fid] = x.year; out[t].years = years; }
+    if (r.multi) {
+      const years: Record<string, number> = {}, adm = ix.admin[communityKey(t)];
+      for (const x of ix.by[communityKey(t)] || []) if (x.src !== "片庫" && r.multi.indexOf(x.fid) >= 0 && x.year > (years[x.fid] || 0)) years[x.fid] = x.year;
+      if (adm && adm.ry && r.multi.indexOf(adm.id) >= 0) years[adm.id] = adm.ry; // 管理員認定的那一部：用認定時記的上映年
+      out[t].years = years;
+    }
   }
   return out;
 }
@@ -4971,7 +4984,9 @@ const TMDB_PATH = /^\/[\w.-]+$/;
  *  認定時有記上映年（ry）、這次也知道上映年才比；任一邊不知道就照舊適用 */
 export function overApplies(title: string, release?: string): boolean {
   const o = identOverNow[communityKey(title)];
-  const y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  let y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  // 沒帶上映年來問的：用場次、票房資料裡這個片名現在那一部的上映年（同名的新片不會被套上舊片的認定）
+  if (!y && o && o.ry) y = Number((releaseOf(title) || "").slice(0, 4)) || 0;
   return !(o && o.ry && y && Math.abs(y - o.ry) > 1);
 }
 export async function posterOver(title: string, release?: string): Promise<string> {

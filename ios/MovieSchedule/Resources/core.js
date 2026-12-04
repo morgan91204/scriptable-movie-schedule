@@ -5031,8 +5031,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   function filmIdKeyIn(ix, k, y) {
     const o = ix.admin[k];
-    if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) return { fid: o.id, src: "管理員" };
     const list = ix.by[k] || [];
+    if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) {
+      const others = !y && o.ry ? list.filter((r) => r.src !== "片庫" && r.year && Math.abs(r.year - o.ry) > 1 && r.fid !== o.id) : [];
+      if (!others.length) return { fid: o.id, src: "管理員" };
+      const latest = others.slice().sort((a, b) => b.year - a.year)[0];
+      const multi = Array.from(/* @__PURE__ */ new Set([o.id, ...others.map((r) => r.fid)]));
+      return latest.year > o.ry ? { fid: latest.fid, src: latest.src, multi } : { fid: o.id, src: "管理員", multi };
+    }
     for (const label of SRC_ORDER) {
       const rows = list.filter((r) => r.src === label);
       if (!rows.length) continue;
@@ -5194,8 +5200,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const r = filmIdIn(ix, t);
       out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi };
       if (r.multi) {
-        const years = {};
-        for (const x of ix.by[communityKey(t)] || []) if (x.src === r.src && x.year > (years[x.fid] || 0)) years[x.fid] = x.year;
+        const years = {}, adm = ix.admin[communityKey(t)];
+        for (const x of ix.by[communityKey(t)] || []) if (x.src !== "片庫" && r.multi.indexOf(x.fid) >= 0 && x.year > (years[x.fid] || 0)) years[x.fid] = x.year;
+        if (adm && adm.ry && r.multi.indexOf(adm.id) >= 0) years[adm.id] = adm.ry;
         out[t].years = years;
       }
     }
@@ -5296,7 +5303,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var TMDB_PATH = /^\/[\w.-]+$/;
   function overApplies(title, release) {
     const o = identOverNow[communityKey(title)];
-    const y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+    let y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+    if (!y && o && o.ry) y = Number((releaseOf(title) || "").slice(0, 4)) || 0;
     return !(o && o.ry && y && Math.abs(y - o.ry) > 1);
   }
   async function posterOver(title, release) {
@@ -5817,7 +5825,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1659",
+    version: "2026.12.04-1728",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
