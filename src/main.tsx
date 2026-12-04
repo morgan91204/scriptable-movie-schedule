@@ -5130,7 +5130,7 @@ class App {
     const rows = boxRunRows(x);
     if (!rows.length) return "";
     return (
-      <Section title={`《${boxRunsName(x)}》歷次上映`} hint="官方把每一次上映分開算，這裡把同一部片的放在一起。資料從 2016 年開始，更早的上映沒有紀錄。">
+      <Section title={`《${boxRunsName(x)}》歷次上映`} hint="官方把每一次上映分開算，這裡把同一部片的放在一起；合計只算官方有收錄的這幾次。資料從 2016 年開始，更早的上映沒有紀錄，沒另外登記的重映也不會有。">
         {rows.map((r) => (
           <Item
             title={r.title + (r.current ? "（這一筆）" : "")}

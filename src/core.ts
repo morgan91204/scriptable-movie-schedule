@@ -2427,7 +2427,7 @@ export function boxRunRows(x: BoxOfficeItem): { run: BoxOfficeItem | null; title
     value: money(r.total),
     current: r.name === x.name && r.release === x.release,
   }));
-  rows.push({ run: null, title: "合計", note: `${runs.length} 次上映`, value: money(runs.reduce((n, r) => n + (r.total || 0), 0)), current: false });
+  rows.push({ run: null, title: "已收錄合計", note: `${runs.length} 次上映`, value: money(runs.reduce((n, r) => n + (r.total || 0), 0)), current: false });
   return rows;
 }
 /** 這部片原本是哪一年的（伺服器用 TMDB 查的首映年）。比這次上映早五年以上才回傳：

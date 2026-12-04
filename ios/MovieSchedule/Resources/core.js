@@ -3030,7 +3030,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       value: money(r.total),
       current: r.name === x.name && r.release === x.release
     }));
-    rows.push({ run: null, title: "合計", note: `${runs.length} 次上映`, value: money(runs.reduce((n, r) => n + (r.total || 0), 0)), current: false });
+    rows.push({ run: null, title: "已收錄合計", note: `${runs.length} 次上映`, value: money(runs.reduce((n, r) => n + (r.total || 0), 0)), current: false });
     return rows;
   }
   function boxOrigYear(x) {
@@ -5831,7 +5831,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1735",
+    version: "2026.12.04-1750",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
