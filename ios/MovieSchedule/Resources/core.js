@@ -132,6 +132,9 @@
     communityStats: () => communityStats,
     communityTags: () => communityTags,
     communityVote: () => communityVote,
+    dataKey: () => dataKey,
+    dataKeyIn: () => dataKeyIn,
+    dataReady: () => dataReady,
     dateLabel: () => dateLabel,
     datesOf: () => datesOf,
     deleteNote: () => deleteNote,
@@ -3024,7 +3027,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         }
         if (sort === "rating") {
           if (rate === "community") {
-            const c = opt.community && opt.community[communityKey(x.name)] ? fromDist(opt.community[communityKey(x.name)], 0) : null;
+            const ck = dataKey(x.name, x.release), c = opt.community && opt.community[ck] ? fromDist(opt.community[ck], 0) : null;
             if (!c || !c.n) return { tier: 0, v: 0, hi: noneHi("community", "還沒有人評分") };
             {
               const few = c.n < COMMUNITY_MIN;
@@ -3153,7 +3156,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (rate === "tomato") return m.tomato !== void 0 ? { tier: 2, v: m.tomato, hi: { kind: "tomato", text: `${m.tomato}%`, tier: tomatoTier(m.tomato, m.tomatoCert), note: tomatoLabel(m.tomato, m.tomatoCert) } } : { tier: 0, v: 0, hi: none("tomato") };
       if (rate === "popcorn") return m.popcorn !== void 0 ? { tier: 2, v: m.popcorn, hi: { kind: "popcorn", text: `${m.popcorn}%`, tier: popcornTier(m.popcorn, m.popcornCert), note: popcornLabel(m.popcorn, m.popcornCert) } } : { tier: 0, v: 0, hi: none("popcorn") };
       if (rate === "community") {
-        const c = opt.community && opt.community[communityKey(m.title)] ? fromDist(opt.community[communityKey(m.title)], 0) : null;
+        const ck = dataKey(m.title, m.release), c = opt.community && opt.community[ck] ? fromDist(opt.community[ck], 0) : null;
         if (!c || !c.n) return { tier: 0, v: 0, hi: none("community", "還沒有人評分") };
         const few = c.n < COMMUNITY_MIN;
         return { tier: few && fewLast ? 1 : 2, v: c.avg, hi: { kind: "community", text: c.avg.toFixed(1), tier: ratingTier("imdb", c.avg), note: few ? `${c.n} 人・未滿 ${COMMUNITY_MIN}` : `${c.n} 人` } };
@@ -3489,15 +3492,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || ""), ...v.o ? { orig: String(v.o) } : {} };
     });
   }
-  var isFavMovie = (s, title) => (s.favMovies || []).some((f) => f.key === communityKey(title));
+  var isFavMovie = (s, title) => {
+    const k = dataKey(title);
+    return (s.favMovies || []).some((f) => f.key === k);
+  };
   function toggleFavMovie(s, m) {
-    const key = communityKey(m.title);
+    const key = dataKey(m.title);
     const list = s.favMovies || [];
     if (list.some((f) => f.key === key)) {
       s.favMovies = list.filter((f) => f.key !== key);
       return false;
     }
-    const fid = m.fest ? "" : fidNow(key);
+    const fid = m.fest ? "" : dataFid[key] || fidNow(communityKey(m.title));
     s.favMovies = [{ key, title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, ...fid ? { fid } : {}, at: Date.now() }, ...list].slice(0, 200);
     return true;
   }
@@ -4535,7 +4541,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var communityMem = {};
   function communityCached(title) {
-    return communityMem[communityKey(title)] || null;
+    return communityMem[dataKey(title)] || null;
   }
   var COMMUNITY_SUMMARY_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/community10.json";
   var summaryMem = null;
@@ -4585,7 +4591,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { n, avg: n ? Math.round(sum / n * 10) / 10 : 0, dist: d, mine };
   };
   async function communityStats(title) {
-    const k = communityKey(title);
+    await dataReady();
+    const k = dataKey(title);
     const hit = communityMem[k];
     if (hit && Date.now() - hit.at < 5e3) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes, og: hit.og };
     const mine = readMyVotes()[k];
@@ -4829,6 +4836,53 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const y = Number(String(release || "").slice(0, 4)) || 0;
     if (y) filmHints[communityKey(title)] = y;
   }
+  var aliasNow = {};
+  var dataFid = {};
+  function okAlias(a) {
+    const out = {};
+    if (a && typeof a === "object") {
+      for (const [fid, k] of Object.entries(a)) if (/^(tt\d{6,10}|tm\d{1,9})$/.test(fid) && typeof k === "string" && k && k.length <= 120) out[fid] = k;
+    }
+    return out;
+  }
+  function dataKeyIn(ix, alias, k, y) {
+    if (!k || !ix) return k;
+    let any = false;
+    for (const _ in alias) {
+      any = true;
+      break;
+    }
+    if (!any) return k;
+    const fid = fidPick(ix, k, y);
+    return fid && alias[fid] || k;
+  }
+  var aliasSeeded = false;
+  function dataKey(title, release) {
+    const k = communityKey(title);
+    if (!aliasSeeded) {
+      aliasSeeded = true;
+      let has = false;
+      for (const _ in aliasNow) {
+        has = true;
+        break;
+      }
+      if (!has) try {
+        aliasNow = okAlias((JSON.parse(cacheGet("genre-over.json") || "null") || {}).alias);
+      } catch (_) {
+      }
+    }
+    const y = Number(String(release || "").slice(0, 4)) || filmHints[k] || 0;
+    const to = dataKeyIn(filmIxNow, aliasNow, k, y);
+    if (to !== k && filmIxNow) dataFid[to] = fidPick(filmIxNow, k, y);
+    return to;
+  }
+  async function dataReady() {
+    await Promise.race([loadOverAll().catch(() => null), delay(1500)]);
+    for (const _ in aliasNow) {
+      await Promise.race([loadFilmIndex().catch(() => null), delay(4e3)]);
+      break;
+    }
+  }
   var FID_OPS = { vote: true, note: true, "note-add": true, entry: true, "gift-add": true };
   function fidPick(ix, k, y) {
     const r = filmIdKeyIn(ix, k, y);
@@ -4840,6 +4894,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   };
   var fidNow = (k) => filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "";
   async function fidForKey(k) {
+    if (dataFid[k]) return dataFid[k];
     const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);
     const ix = got || filmIxNow;
     return ix ? fidPick(ix, k, filmHints[k] || 0) : "";
@@ -4908,7 +4963,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("genre-over.json") || "null");
       } catch (_) {
       }
-      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {} });
+      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias) });
       if (disk && Date.now() - disk.at < 36e5) return shape(disk);
       try {
         const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
@@ -4923,6 +4978,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     })().then((all) => {
       posterOverNow = all.posters;
       identOverNow = all.idents;
+      aliasNow = all.alias;
       return all;
     });
     genreOverMem = { at: Date.now(), job };
@@ -4959,9 +5015,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   function noteGenreOver(title, codes, poster, ident) {
     const k = communityKey(title);
-    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {} });
+    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {} });
     const job = prev.then((o) => {
-      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents } };
+      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias };
       if (ident !== void 0) {
         if (ident) n.idents[k] = ident;
         else delete n.idents[k];
@@ -5006,7 +5062,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return JSON.parse(r.body).mine || [];
   }
   async function communityVote(title, score) {
-    const k = communityKey(title);
+    await dataReady();
+    const k = dataKey(title);
     const r = signedIn() ? await socialCall("vote", { m: k, title: baseTitle(title), s: score }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(
       `${COMMUNITY_API}/v2/vote`,
       { accept: "application/json", "content-type": "application/json" },
@@ -5021,7 +5078,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return c;
   }
   async function communityTags(title, tags) {
-    const k = communityKey(title);
+    await dataReady();
+    const k = dataKey(title);
     const r = signedIn() ? await socialCall("tags", { m: k, t: tags.slice(0, REVIEW_TAGS_MAX) }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(
       `${COMMUNITY_API}/v2/tags`,
       { accept: "application/json", "content-type": "application/json" },
@@ -5077,9 +5135,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return data;
   }
-  var notesCached = (title) => notesMem[communityKey(title)]?.data || null;
+  var notesCached = (title) => notesMem[dataKey(title)]?.data || null;
   async function loadNotes(title) {
-    const k = communityKey(title);
+    await dataReady();
+    const k = dataKey(title);
     const hit = notesMem[k];
     if (hit && Date.now() - hit.at < 6e4) return hit.data;
     const r = notesViaSite || signedIn() ? await socialCall("notes", { m: k }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(`${COMMUNITY_API}/v2/notes?m=${encodeURIComponent(k)}&d=${encodeURIComponent(deviceId())}`, { accept: "application/json" });
@@ -5087,7 +5146,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return keepNotes(k, JSON.parse(r.body));
   }
   async function notePost(path, title, body, fail) {
-    const k = communityKey(title);
+    await dataReady();
+    const k = dataKey(title);
     const viaSite = signedIn() || notesViaSite && (path === "report" || path === "note-vote" || path === "note-reply");
     const r = viaSite ? await socialCall(path, { m: k, title: baseTitle(title), ...body }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(`${COMMUNITY_API}/v2/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), ...body }) });
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
@@ -5449,7 +5509,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1328",
+    version: "2026.12.04-1334",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

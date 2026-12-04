@@ -14,7 +14,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
-  loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, TW,
+  loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
   hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
@@ -1254,7 +1254,7 @@ class App {
             // 這部片在片刻已經有固定的片名（年度總表裡有）就用那個，評分才會算在同一部片上
             const known = m.imdb ? byImdb[m.imdb] : "";
             const title = known && known !== lbxNorm(m.zh) ? known : m.zh;
-            const k = communityKey(title);
+            const k = dataKey(title);
             if (st.rows.some((x) => x.k === k)) return; // 兩筆對到同一部片：留第一筆
             const old = mine.find((e) => e.k === k);
             const have = (old && old.s) || 0, haveX = (old && old.x) || "";
@@ -1964,7 +1964,7 @@ class App {
     try { list = name ? (await social<{ list: Gift[] }>("gifts", { name })).list || [] : await this.myGifts(true); } catch (e) { failed = String((e as Error)?.message || e); }
     // film：只看這一部片的（從電影頁點某個人的「特典 N 件」進來）：列品項和有填的領取影城
     if (film) {
-      const fk = communityKey(film), mine = list.filter((g) => g.k === fk);
+      const fk = dataKey(film), mine = list.filter((g) => g.k === fk);
       return (
         <Page title="特典" subtitle={[name, `《${film}》`].filter(Boolean).join("・")} onBack={() => this.back()} right={!name && !failed ? <button class="bar-save" onTap={() => this.openGiftForm(film)}>＋ 新增</button> : undefined}>
           {failed ? <Section><Note kind="warn" text={failed} /></Section> : !mine.length ? <Section><Empty icon="🎁" text="這部片沒有看得到的特典紀錄" /></Section> : (
@@ -2026,7 +2026,8 @@ class App {
   /** 記錄／修改一張特典：類型、影廳版本、名稱、影城、日期；圖從這部片的 TMDB 海報裡挑（認不出是哪一部、或沒有對應的圖，就只記文字）。
    *  新增時可以一次選好幾張圖（同一場拿到好幾款）：每張各記一筆 */
   async giftFormView(title: string, opts: { seen?: string; release?: string; edit?: Gift; detail?: boolean } = {}): Promise<string> {
-    const g = opts.edit || null, k = communityKey(title);
+    await dataReady();
+    const g = opts.edit || null, k = g ? g.k : dataKey(title, opts.release);
     const dkey = k + "#" + (g ? g.id : "");
     if (!this.giftDraft || this.giftDraft.key !== dkey) {
       const d = { key: dkey, imdb: "", wall: [] as WallPoster[], err: "", sure: false, tmdb: 0, keep: null as Record<string, string> | null };
@@ -2150,7 +2151,8 @@ class App {
   }
   /** 片單上的一筆：看過的日期、要不要只給自己看。分數和短評在電影頁改 */
   async entryView(title: string, known?: DiaryEntry): Promise<string> {
-    const k = communityKey(title);
+    await dataReady();
+    const k = known ? known.k : dataKey(title);
     const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
     const e = list.find((x) => x.k === k) || (this.diaryMem ? null : known) || null;
     const eThumb = e ? await this.diaryThumbs([e]) : () => undefined;
@@ -3609,7 +3611,7 @@ class App {
       if (await say(addNote(title, text, noteLooksSpoiler(text), to), "已回覆")) { this.noteReplyTo = 0; this.noteReplyDraft = ""; await this.askNickname(); }
     };
     // 登入的人：這部片我追蹤的人怎麼評（沒追蹤任何人就是空的）。有寫短評的在下面的清單裡；只評分沒寫的另外列一行
-    const friends = signedIn() ? ((await social<{ list: DiaryEntry[] }>("friends", { m: communityKey(title) }).catch(() => null)) || { list: [] }).list : [];
+    const friends = signedIn() ? ((await social<{ list: DiaryEntry[] }>("friends", { m: dataKey(title) }).catch(() => null)) || { list: [] }).list : [];
     // 沒寫短評的（只評分、只標看過）和有記特典的另外列一行；有寫短評的在下面的清單裡，這裡只在他有特典時才再提一次
     const quiet = friends.filter((e) => e.by && ((!e.x && (e.s || e.seen)) || e.g));
     // 討論串：短評在第一層，回覆縮排接在底下。篩選、排序只管第一層；回覆照時間由舊到新
@@ -3777,7 +3779,8 @@ class App {
   rateOpenFor = ""; // 哪一部片的「你的評分」是展開的（預設收起來，省空間）
   /** 存觀影紀錄（日期、方式、要不要只給自己看）。以伺服器回的那一筆為準更新畫面；觀影方式沒有真的存進去就明講 */
   async saveWatch(title: string, body: Record<string, unknown>, done: string): Promise<void> {
-    const k = communityKey(title);
+    await dataReady();
+    const k = dataKey(title);
     try {
       // 以伺服器回的那一筆為準更新畫面（不是「送出去了就當成功」）；觀影方式沒有真的存進去就明講
       const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title, ...body });
@@ -3823,7 +3826,8 @@ class App {
   /** 我追蹤的人在這部片的紀錄（評分、看過、拿到幾張特典）；一分鐘內讀過就用記著的。沒登入、讀不到都當成沒有 */
   async friendsOf(title: string): Promise<DiaryEntry[]> {
     if (!signedIn()) return [];
-    const k = communityKey(title), hit = this.friendsMem[k];
+    await dataReady();
+    const k = dataKey(title), hit = this.friendsMem[k];
     if (hit && Date.now() - hit.at < 60e3) return hit.list;
     const list = ((await social<{ list: DiaryEntry[] }>("friends", { m: k }).catch(() => null)) || { list: [] as DiaryEntry[] }).list.filter((e) => e.by);
     list.sort((a, b) => (b.g ? 1 : 0) - (a.g ? 1 : 0) || (b.s ? 1 : 0) - (a.s ? 1 : 0) || b.at - a.at); // 有特典的、有評分的排前面（先顯示的兩個人比較有看頭）
@@ -3846,12 +3850,12 @@ class App {
   /** 評分卡裡「你追蹤的人」這一區（在全站評分和你的評分中間，上面一條分隔線）：一人一列，先列兩個，超過才有「查看全部」。
    *  跟全站評分各讀各的——還沒有人評分、評分讀不到的時候，只要有人看過或拿過特典就照樣顯示；沒有人就整區不出現 */
   friendsBlock(title: string): string {
-    const hit = this.friendsMem[communityKey(title)];
+    const hit = this.friendsMem[dataKey(title)];
     if (!hit) { this.friendsOf(title).catch(() => []); return ""; } // 還沒讀過：先在背景讀，下次畫就有
     const list = hit.list;
     if (!list.length) return "";
     // 跟「你的評分」「特典」一樣預設收成一列（誰、幾分、有沒有特典的摘要），點了才展開一人一列；這部片有沒有人評分都一樣
-    const k = communityKey(title), open = this.friendsOpenFor === k;
+    const k = dataKey(title), open = this.friendsOpenFor === k;
     const brief = list.slice(0, 3).map((e) => `${e.by!.name} ${e.s ? `${e.s} 分` : e.g && !e.seen ? `特典 ${e.g} 件` : "看過"}`).join("、") + (list.length > 3 ? ` 等 ${list.length} 人` : "");
     return (
       <div class="cm-fr">
@@ -3871,7 +3875,7 @@ class App {
   }
   /** 這部片所有看得到的追蹤對象紀錄（完整狀態） */
   async friendsView(title: string): Promise<string> {
-    delete this.friendsMem[communityKey(title)];
+    delete this.friendsMem[dataKey(title)];
     const list = await this.friendsOf(title).catch(() => [] as DiaryEntry[]);
     return (
       <Page title="你追蹤的人" subtitle={`《${title}》`} onBack={() => this.back()}>
@@ -3883,7 +3887,7 @@ class App {
   }
   /** 評分卡最下面的「特典」一列（登入的人才有，不用先展開評分）：還沒記過 → 直接去記；記過 → 去這部片的紀錄看、再加 */
   giftBar(title: string): string {
-    const k = communityKey(title);
+    const k = dataKey(title);
     if (!this.giftMem) this.myGifts().catch(() => []); // 還沒讀過就先在背景讀，下次畫的時候就有張數
     const n = (this.giftMem || []).filter((x) => x.k === k).length;
     return (
@@ -3898,7 +3902,7 @@ class App {
   /** 評分卡裡的「觀影紀錄」（登入的人才有）：觀影時間、觀影方式，跟心得標籤一樣在同一頁展開，不用跳頁。
    *  沒評分也可以填（填了就算看過，會記進我的片單） */
   watchInline(title: string): string {
-    const k = communityKey(title);
+    const k = dataKey(title);
     const open = this.watchOpenFor === k;
     const e = (this.diaryMem ? this.diaryMem.list : []).find((x) => x.k === k) || null;
     const seen = e ? e.seen : "", how = (e && e.how) || [];
@@ -4188,7 +4192,7 @@ class App {
   async timesView(c: Cinema, date: string, m: Movie, r: { booking: string; sourceUrl: string; address: string }): Promise<string> {
     const isToday = date === todayTPE();
     const now = nowHM();
-    this.giftFrom = { k: communityKey(m.title), cinema: c.name };
+    this.giftFrom = { k: dataKey(m.title, m.release), cinema: c.name };
     const x = await this.extras(m.title, undefined, undefined, m.release); // 官網來源的片帶著伺服器認出的上映日：歷年資料才對得到同一部
     // 劇情簡介：跟「依電影找場次」的電影頁同一份（場次通的電影頁）。先找出這部片在場次通的那一頁；讀太久就先畫場次，讀好再補上
     const tw = (await loadMovies().catch(() => [] as TwMovie[])).find((t) => communityKey(t.title) === communityKey(m.title));

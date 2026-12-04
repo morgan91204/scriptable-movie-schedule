@@ -94,6 +94,10 @@ async function adminOp(env, b) {
     list.sort((a, c) => c.at - a.at);
     return { recent: list.slice(0, 200), total: list.length };
   }
+  if (op === "alias-set") {
+    if (!/^(tt\d{6,10}|tm\d{1,9})$/.test(String(b.fid || "")) || !(b.k === "" || okMovie(b.k))) return { error: "bad request" };
+    return index.setAlias(b.fid, b.k);
+  }
   if (op === "dump-index") return { dump: await index.dump() }; // 備份用：總表（各片的評分分布、管理員的認定、短評摘要）
   if (!okMovie(b.m)) return { error: "bad movie" };
   const movie = env.MOVIE.get(env.MOVIE.idFromName(b.m));
@@ -164,7 +168,7 @@ export class AccountRpc extends WorkerEntrypoint {
 export class AdminRpc extends WorkerEntrypoint {
   async admin(body) {
     const op = String((body && body.op) || "");
-    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set"].indexOf(op) < 0) return { error: "bad op" };
+    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set"].indexOf(op) < 0) return { error: "bad op" };
     return adminOp(this.env, body);
   }
 }
@@ -744,6 +748,8 @@ export class Index extends DurableObject {
     try { this.sql.exec("ALTER TABLE genre_over ADD COLUMN i TEXT NOT NULL DEFAULT ''"); } catch (_) {} // 管理員確認的 IMDb 對應（JSON）
     try { this.sql.exec("ALTER TABLE genre_over ADD COLUMN p TEXT NOT NULL DEFAULT ''"); } catch (_) {} // 管理員核可的海報（TMDB 路徑）
     this.sql.exec("CREATE TABLE IF NOT EXISTS genre_pending (k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)"); // 哪幾部片有待審的類別回報
+    // 例外表：這個電影編號的評分、短評、片單存在哪個片名鍵底下（管理員核可的合併／分開才會有；平常是空的，各片照自己的片名存）
+    this.sql.exec("CREATE TABLE IF NOT EXISTS film_alias (fid TEXT PRIMARY KEY, k TEXT NOT NULL, at INTEGER NOT NULL)");
     // 改制時把總表清空一次（舊評分全部不算）；之後有人投票，那部片會再同步進來
     this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
     if (!this.sql.exec("SELECT v FROM meta WHERE k = 'reset'").toArray().length) {
@@ -810,7 +816,15 @@ export class Index extends DurableObject {
       if (r.p) posters[r.k] = r.p;
       if (r.i) { try { idents[r.k] = JSON.parse(r.i); } catch (_) {} }
     }
-    return { over, posters, idents };
+    const alias = {};
+    for (const r of this.sql.exec("SELECT fid, k FROM film_alias LIMIT 5000")) alias[r.fid] = r.k;
+    return { over, posters, idents, alias };
+  }
+  /** 管理員：這個電影編號的資料改存在 k 底下；k 是空的 = 拿掉這條例外 */
+  async setAlias(fid, k) {
+    if (k) this.sql.exec("INSERT INTO film_alias (fid, k, at) VALUES (?, ?, ?) ON CONFLICT(fid) DO UPDATE SET k = excluded.k, at = excluded.at", fid, k, Date.now());
+    else this.sql.exec("DELETE FROM film_alias WHERE fid = ?", fid);
+    return { ok: true, fid, k: k || "" };
   }
   async bumpGenre(key, n) { this.sql.exec("INSERT INTO genre_pending (k, n, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET n = excluded.n, at = excluded.at", key, n, Date.now()); }
   async clearGenre(key) { this.sql.exec("DELETE FROM genre_pending WHERE k = ?", key); }

@@ -2502,7 +2502,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
       if (sort === "cinemas") { const th = theatersOf(x, m); return th ? { tier: 1, v: th, hi: { kind: "cinemas", text: String(th), tier: "none", note: "累計院數" } } : { tier: 0, v: 0, hi: noneHi("cinemas") }; }
       if (sort === "rating") {
         if (rate === "community") {
-          const c = opt.community && opt.community[communityKey(x.name)] ? fromDist(opt.community[communityKey(x.name)], 0) : null;
+          const ck = dataKey(x.name, x.release), c = opt.community && opt.community[ck] ? fromDist(opt.community[ck], 0) : null;
           if (!c || !c.n) return { tier: 0, v: 0, hi: noneHi("community", "還沒有人評分") };
           { const few = c.n < COMMUNITY_MIN;
             return { tier: few && fewLast ? 1 : 2, v: c.avg, hi: { kind: "community", text: c.avg.toFixed(1), tier: ratingTier("imdb", c.avg), note: few ? `${c.n} 人・未滿 ${COMMUNITY_MIN}` : `${c.n} 人` } }; }
@@ -2607,7 +2607,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
     if (rate === "tomato") return m.tomato !== undefined ? { tier: 2, v: m.tomato, hi: { kind: "tomato", text: `${m.tomato}%`, tier: tomatoTier(m.tomato, m.tomatoCert), note: tomatoLabel(m.tomato, m.tomatoCert) } } : { tier: 0, v: 0, hi: none("tomato") };
     if (rate === "popcorn") return m.popcorn !== undefined ? { tier: 2, v: m.popcorn, hi: { kind: "popcorn", text: `${m.popcorn}%`, tier: popcornTier(m.popcorn, m.popcornCert), note: popcornLabel(m.popcorn, m.popcornCert) } } : { tier: 0, v: 0, hi: none("popcorn") };
     if (rate === "community") {
-      const c = opt.community && opt.community[communityKey(m.title)] ? fromDist(opt.community[communityKey(m.title)], 0) : null;
+      const ck = dataKey(m.title, m.release), c = opt.community && opt.community[ck] ? fromDist(opt.community[ck], 0) : null;
       if (!c || !c.n) return { tier: 0, v: 0, hi: none("community", "還沒有人評分") };
       // 未滿門檻的（評分人數少、容易被一兩個人左右）：預設排在「有滿人數」和「沒有評分」中間；選了「照分數一起排」就跟滿人數的一起
       const few = c.n < COMMUNITY_MIN;
@@ -2952,16 +2952,16 @@ export function loadIntro(name: string, release: string): Promise<{ intro: strin
 }
 
 // ───────────────────────── 收藏電影 ─────────────────────────
-export const isFavMovie = (s: Settings, title: string): boolean => (s.favMovies || []).some((f) => f.key === communityKey(title));
+export const isFavMovie = (s: Settings, title: string): boolean => { const k = dataKey(title); return (s.favMovies || []).some((f) => f.key === k); };
 /** 收藏／取消收藏（直接改 s，呼叫的人負責存檔）；回傳現在是不是收藏中 */
 export function toggleFavMovie(s: Settings, m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): boolean {
-  const key = communityKey(m.title);
+  const key = dataKey(m.title);
   const list = s.favMovies || [];
   if (list.some((f) => f.key === key)) {
     s.favMovies = list.filter((f) => f.key !== key);
     return false;
   }
-  const fid = m.fest ? "" : fidNow(key);
+  const fid = m.fest ? "" : dataFid[key] || fidNow(communityKey(m.title));
   s.favMovies = [{ key, title: m.title, ...(m.en ? { en: m.en } : {}), ...(m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}), ...(m.fest ? { fest: m.fest } : {}), ...(fid ? { fid } : {}), at: Date.now() }, ...list].slice(0, 200);
   return true;
 }
@@ -4238,7 +4238,7 @@ export function forgetMyVotes(): void {
 const communityMem: Record<string, Community & { at: number }> = {};
 /** 已經讀過的片刻評分（畫面重畫時用，不用再等網路） */
 export function communityCached(title: string): Community | null {
-  return communityMem[communityKey(title)] || null;
+  return communityMem[dataKey(title)] || null;
 }
 
 // 省伺服器請求：所有片的評分統計每 30 分鐘由 GitHub Actions 存成靜態檔（data 分支），App 平常只讀這個檔；
@@ -4297,7 +4297,8 @@ const fromDist = (dist: number[], mine: number): Community => {
 };
 /** 讀片刻評分（5 秒內讀過或剛投過票就直接用） */
 export async function communityStats(title: string): Promise<Community> {
-  const k = communityKey(title);
+  await dataReady();
+  const k = dataKey(title);
   const hit = communityMem[k];
   if (hit && Date.now() - hit.at < 5000) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes, og: hit.og };
   const mine = readMyVotes()[k];
@@ -4564,6 +4565,42 @@ export function filmHint(title: string, release?: string | null): void {
   const y = Number(String(release || "").slice(0, 4)) || 0;
   if (y) filmHints[communityKey(title)] = y;
 }
+// ── 存放位置的例外表 ──
+// 評分、短評、片單、特典、收藏平常都存在「片名鍵」底下。只有管理員核可過的例外才不一樣：
+//   合併：同一部片有兩個片名 → 這個編號的資料一律存在其中一個片名鍵底下
+//   分開：同名的兩部片 → 後來的那一部改存在另一個鍵底下
+// 例外表（電影編號 → 存放的鍵）跟管理員的其他認定一起發佈（/v2/genre-over），平常是空的
+let aliasNow: Record<string, string> = {};
+const dataFid: Record<string, string> = {}; // 經過例外表換過的鍵 → 那部片的編號（寫入時帶的編號用）
+function okAlias(a: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (a && typeof a === "object") for (const [fid, k] of Object.entries(a as Record<string, unknown>)) if (/^(tt\d{6,10}|tm\d{1,9})$/.test(fid) && typeof k === "string" && k && k.length <= 120) out[fid] = k;
+  return out;
+}
+/** 這部片（片名鍵 k、上映年 y）的資料存在哪個鍵底下。例外表是空的、還不知道編號、同名分不出是哪一部 → 就是片名鍵 */
+export function dataKeyIn(ix: FilmIndex | null, alias: Record<string, string>, k: string, y: number): string {
+  if (!k || !ix) return k;
+  let any = false;
+  for (const _ in alias) { any = true; break; }
+  if (!any) return k;
+  const fid = fidPick(ix, k, y);
+  return (fid && alias[fid]) || k;
+}
+let aliasSeeded = false;
+/** 這部片的評分、短評、片單、特典、收藏存在哪個鍵底下（不等網路）。release = 上映日或年份；沒給就用電影頁記下的那一年 */
+export function dataKey(title: string, release?: string | number | null): string {
+  const k = communityKey(title);
+  if (!aliasSeeded) { aliasSeeded = true; let has = false; for (const _ in aliasNow) { has = true; break; } if (!has) try { aliasNow = okAlias((JSON.parse(cacheGet("genre-over.json") || "null") || {}).alias); } catch (_) {} } // 第一次、還沒從網路讀到：先用手機上存的那一份
+  const y = Number(String(release || "").slice(0, 4)) || filmHints[k] || 0;
+  const to = dataKeyIn(filmIxNow, aliasNow, k, y);
+  if (to !== k && filmIxNow) dataFid[to] = fidPick(filmIxNow, k, y);
+  return to;
+}
+/** 讀寫評分、短評、片單之前先等例外表（和認片用的索引）準備好。例外表是空的時候不用等索引 */
+export async function dataReady(): Promise<void> {
+  await Promise.race([loadOverAll().catch(() => null), delay(1500)]);
+  for (const _ in aliasNow) { await Promise.race([loadFilmIndex().catch(() => null), delay(4000)]); break; }
+}
 const FID_OPS: Record<string, boolean> = { vote: true, note: true, "note-add": true, entry: true, "gift-add": true };
 /** 寫入用：有把握才給編號。同名對到好幾個編號、又不知道是哪一年的 → 不給（寧缺勿錯，之後再補） */
 export function fidPick(ix: FilmIndex, k: string, y: number): string {
@@ -4575,6 +4612,7 @@ export const fidKnown = (title: string): string => { const f = fidNow(communityK
 const fidNow = (k: string): string => (filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "");
 /** 最多等 1.5 秒；等不到就不帶（不能因為這個讓評分、短評送不出去） */
 async function fidForKey(k: string): Promise<string> {
+  if (dataFid[k]) return dataFid[k];
   const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);
   const ix = got || filmIxNow;
   return ix ? fidPick(ix, k, filmHints[k] || 0) : "";
@@ -4630,7 +4668,7 @@ export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFil
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
 export interface IdentOver { id: string; name: string; year: number; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
-type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver> };
+type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string> };
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};
 let posterOverNow: Record<string, string> = {}; // 最近一次讀到的海報覆蓋（給不能等的地方同步查）
@@ -4639,14 +4677,14 @@ function loadOverAll(): Promise<OverAll> {
   const job = (async (): Promise<OverAll> => {
     let disk: ({ at: number } & Partial<OverAll>) | null = null;
     try { disk = JSON.parse(cacheGet("genre-over.json") || "null"); } catch (_) {}
-    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {} });
+    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {}, alias: okAlias(d && d.alias) });
     if (disk && Date.now() - disk.at < 3600e3) return shape(disk);
     try {
       const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
       if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
     return shape(disk);
-  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; return all; });
+  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; aliasNow = all.alias; return all; });
   genreOverMem = { at: Date.now(), job };
   return job;
 }
@@ -4684,9 +4722,9 @@ async function identOver(title: string, release?: string): Promise<IdentOver | n
  *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */
 export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null): void {
   const k = communityKey(title);
-  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {} } as OverAll);
+  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {} } as OverAll);
   const job = prev.then((o) => {
-    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents } };
+    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias };
     if (ident !== undefined) { if (ident) n.idents[k] = ident; else delete n.idents[k]; }
     if (codes) { if (codes.length) n.over[k] = codes; else delete n.over[k]; }
     if (poster !== undefined) { if (poster) n.posters[k] = poster; else delete n.posters[k]; }
@@ -4709,7 +4747,8 @@ export async function reportGenres(title: string, codes: number[], src = "", pic
 }
 /** 投票：score 1～5；0 = 取消。回傳更新後的統計 */
 export async function communityVote(title: string, score: number): Promise<Community> {
-  const k = communityKey(title);
+  await dataReady();
+  const k = dataKey(title);
   const r = signedIn()
     ? await socialCall("vote", { m: k, title: baseTitle(title), s: score }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) }))
     : await platform().fetchText(
@@ -4728,7 +4767,8 @@ export async function communityVote(title: string, score: number): Promise<Commu
 
 /** 送出心得標籤（整組換掉；空的 = 全部拿掉）。要先評過分。回傳更新後的統計 */
 export async function communityTags(title: string, tags: string[]): Promise<Community> {
-  const k = communityKey(title);
+  await dataReady();
+  const k = dataKey(title);
   const r = signedIn()
     ? await socialCall("tags", { m: k, t: tags.slice(0, REVIEW_TAGS_MAX) }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) }))
     : await platform().fetchText(
@@ -4789,10 +4829,11 @@ function keepNotes(k: string, data: ReviewNotes): ReviewNotes {
   return data;
 }
 /** 已經讀過的短評（畫面重畫時用） */
-export const notesCached = (title: string): ReviewNotes | null => notesMem[communityKey(title)]?.data || null;
+export const notesCached = (title: string): ReviewNotes | null => notesMem[dataKey(title)]?.data || null;
 /** 讀一部片的短評（一分鐘內讀過就直接用） */
 export async function loadNotes(title: string): Promise<ReviewNotes> {
-  const k = communityKey(title);
+  await dataReady();
+  const k = dataKey(title);
   const hit = notesMem[k];
   if (hit && Date.now() - hit.at < 60e3) return hit.data;
   const r = notesViaSite || signedIn()
@@ -4802,7 +4843,8 @@ export async function loadNotes(title: string): Promise<ReviewNotes> {
   return keepNotes(k, JSON.parse(r.body) as ReviewNotes);
 }
 async function notePost(path: string, title: string, body: Record<string, unknown>, fail: string): Promise<ReviewNotes> {
-  const k = communityKey(title);
+  await dataReady();
+  const k = dataKey(title);
   // 登入的人用帳號身分送；檢舉在網頁版也走自己的伺服器（回來的清單才有暱稱）
   const viaSite = signedIn() || (notesViaSite && (path === "report" || path === "note-vote" || path === "note-reply"));
   const r = viaSite
