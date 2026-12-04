@@ -4623,6 +4623,17 @@ export async function filmImdbId(title: string, release?: string): Promise<strin
   const r = await Promise.race([movieRatings(title, undefined, undefined, release).catch(() => null), delay(8000).then(() => null)]);
   return ((r && r.imdb && r.imdb.url.match(/tt\d{6,10}/)) || [])[0] || "";
 }
+/** 「哪些串流可以看這部片」的連結（streamap.cc，網址用 TMDB 的電影編號）。先認定是哪一部（片庫 → 年度總表 → IMDb 編號問伺服器），認不出來回傳 ""，不用片名猜 */
+export async function streamUrl(title: string, release?: string): Promise<string> {
+  let id = 0;
+  const cf = catalogHit(title, release);
+  if (cf && cf.tmdb) id = cf.tmdb;
+  if (!id) {
+    const tt = cf ? cf.id : await filmImdbId(title, release);
+    if (/^tt\d{6,10}$/.test(tt)) { const r = await socialCall("film-tmid", { imdb: tt }).catch(() => null); id = r && r.status === 200 ? Number(r.data.tmdb) || 0 : 0; }
+  }
+  return id > 0 ? "https://streamap.cc/movie/" + id : "";
+}
 /** 這部片在 TMDB 上的海報（由伺服器代查）：記錄特典時挑圖用 */
 /** 海報牆上的一張：p = TMDB 路徑，l = 海報上的文字是什麼語言（空的 = 沒有字），r = 哪個地區的版本 */
 export interface WallPoster { p: string; l: string; r?: string }

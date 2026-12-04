@@ -7,6 +7,7 @@ export const CHANGELOG: ChangeEntry[] = [
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
+      { kind: "new", text: "電影頁多了「看看哪些串流可以看到這部片」：點了會開 Streamap 上這部片的頁面" },
       { kind: "better", text: "管理員專區：選單分成待處理、內容、系統三組，每項一行；用量頁多了年度回顧和分享個人頁的使用次數、裝置數、帳號數" },
       { kind: "better", text: "輸入框有內容時，最右邊會出現一顆小叉叉，點一下就清空" },
       { kind: "better", text: "回報／設定類別那一頁，右上角多了「送出」（管理員是「套用」），不用滑到最下面" },

@@ -343,6 +343,7 @@
     soonGroups: () => soonGroups,
     splitZhEnTitle: () => splitZhEnTitle,
     spoilNote: () => spoilNote,
+    streamUrl: () => streamUrl,
     syncApply: () => syncApply,
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
@@ -4939,6 +4940,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const r = await Promise.race([movieRatings(title, void 0, void 0, release).catch(() => null), delay(8e3).then(() => null)]);
     return (r && r.imdb && r.imdb.url.match(/tt\d{6,10}/) || [])[0] || "";
   }
+  async function streamUrl(title, release) {
+    let id = 0;
+    const cf = catalogHit(title, release);
+    if (cf && cf.tmdb) id = cf.tmdb;
+    if (!id) {
+      const tt = cf ? cf.id : await filmImdbId(title, release);
+      if (/^tt\d{6,10}$/.test(tt)) {
+        const r = await socialCall("film-tmid", { imdb: tt }).catch(() => null);
+        id = r && r.status === 200 ? Number(r.data.tmdb) || 0 : 0;
+      }
+    }
+    return id > 0 ? "https://streamap.cc/movie/" + id : "";
+  }
   var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }];
   var wallLang = (x) => x.l === "zh" ? x.r === "TW" ? "zh-TW" : "zh" : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other";
   async function giftWallInfo(imdb, fresh = false) {
@@ -5879,7 +5893,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1847",
+    version: "2026.12.04-1905",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

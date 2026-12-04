@@ -378,7 +378,7 @@ export function GenPoster(props: { cls: string; title: string; children?: Childr
   );
 }
 
-export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：回報（放在分享鍵右邊） */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
+export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：回報（放在分享鍵右邊） */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -439,6 +439,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
           ) : null}
         </div>
       ) : null}
+      {props.onStream ? <button class="hero-stream" onTap={props.onStream}>📺 看看哪些串流可以看到這部片 ›</button> : null}
     </div>
   );
 }
