@@ -2292,7 +2292,7 @@ class App {
     // 新寫入的紀錄已經帶編號的筆數；記成暫時編號超過 30 天還沒查到的片（值得看一眼）
     const idn = sum((r) => r.idn || 0), tmp = sum((r) => r.tmp || 0);
     const stale = list.filter((r) => r.tmp && r.tmpAt && Date.now() - r.tmpAt > 30 * 864e5 && !got(r).id);
-    // 搬移預覽：每個片名會記成哪個編號；不同片名對到同一個編號的，搬移後會算成同一部
+    // 每個片名認定成哪個編號；不同片名對到同一個編號的 = 可以合併的候選
     const groups: Record<string, Row[]> = {};
     for (const r of list) if (got(r).id) (groups[got(r).id] ||= []).push(r);
     const merges = Object.keys(groups).filter((id) => new Set(groups[id].map((r) => communityKey(r.title))).size > 1); // 片名鍵不同、編號相同才算合併
@@ -2329,8 +2329,8 @@ class App {
       "", `暫時編號超過 30 天（${stale.length}）`, ...stale.map((r) => `- ${r.title}｜${use(r)}`),
       "", `沒有編號（${none.length}）`, ...none.map((r) => `- ${r.title}${r.fest ? "（影展）" : ""}｜${use(r)}`),
       "", `同名對到多個編號（${multi.length}）`, ...multi.map((r) => `- ${r.title}｜${(got(r).multi || []).join("、")}｜${use(r)}`),
-      "", `搬移預覽：會合併成同一部（${merges.length} 組）`, ...merges.map((id) => `- ${id}：${groups[id].map((r) => `${r.title}（${use(r)}）`).join(" ＋ ")}`),
-      "", `搬移預覽：每個片名會記成的編號（${list.length - none.length}）`, ...list.filter((r) => got(r).id).sort((a, b) => a.title.localeCompare(b.title, "zh-Hant")).map((r) => `- ${r.title} → ${got(r).id}（${got(r).src}）｜${use(r)}`),
+      "", `同一個編號、片名不同（${merges.length} 組）`, ...merges.map((id) => `- ${id}：${groups[id].map((r) => `${r.title}（${use(r)}）`).join(" ＋ ")}`),
+      "", `每個片名認定的編號（${list.length - none.length}）`, ...list.filter((r) => got(r).id).sort((a, b) => a.title.localeCompare(b.title, "zh-Hant")).map((r) => `- ${r.title} → ${got(r).id}（${got(r).src}）｜${use(r)}`),
     ].join("\n");
     return (
       <Page title="電影編號盤點" subtitle="管理員專區" onBack={() => this.back()}>
