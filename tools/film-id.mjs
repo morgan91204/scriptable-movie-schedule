@@ -59,7 +59,9 @@ export async function loadKnown(core, skip = []) {
     const use = (s) => !only || only.includes(s);
     const ck = core.communityKey(title);
     if (use("admin")) {
-      const o = idents[ck];
+      // 同一個片名、不同上映年各有一筆認定時，另外那幾筆存在「片名鍵|上映年」：這次上映年對得上（差一年以內）就用那一筆
+      const sub = year ? Object.keys(idents).filter((k) => k.startsWith(ck + "|") && /^(?:19|20)\d\d$/.test(k.slice(ck.length + 1)) && Math.abs(Number(k.slice(ck.length + 1)) - year) <= 1).sort((p, q) => Math.abs(Number(p.slice(ck.length + 1)) - year) - Math.abs(Number(q.slice(ck.length + 1)) - year))[0] : "";
+      const o = idents[sub || ck];
       if (o && TT.test(o.id || "") && yearOk(Number(o.ry) || 0, year) && notFuture(Number(o.year) || 0, year)) return { id: o.id, name: String(o.name || ""), year: Number(o.year) || 0, src: "admin" };
     }
     if (use("meta")) {

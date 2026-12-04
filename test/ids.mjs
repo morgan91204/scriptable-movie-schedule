@@ -37,6 +37,31 @@ eq("同名兩部：帶 2024 → 管理員認定的那一部", filmIdIn(lb, "驀�
 eq("同名兩部：帶 2026 → 另一部", filmIdIn(lb, "驀然回首", 2026).fid, "tt39094466");
 eq("同名兩部：沒帶年份 → 最近的那一部，標成對到多個編號", [filmIdIn(lb, "驀然回首").fid, (filmIdIn(lb, "驀然回首").multi || []).slice().sort()], ["tt39094466", ["tt31711040", "tt39094466"]]);
 eq("重映（同一個編號不同年）不算兩部", filmIdIn(lb, "教父"), { fid: "tt0068646", src: "管理員" });
+// 同一個片名、不同上映年各記一筆認定（《哥吉拉》2026 那筆和 2020 那筆）
+const gz = buildFilmIndex({
+  admin: { [communityKey("哥吉拉")]: { id: "tt0047034", ry: 2026 }, [communityKey("哥吉拉") + "|2020"]: { id: "tt0047034", ry: 2020 }, [communityKey("驀然回首")]: { id: "tt31711040", ry: 2024 }, [communityKey("驀然回首") + "|2026"]: { id: "tt39094466", ry: 2026 } },
+  now: [], soon: [], official: [], catalog: [],
+  years: [{ title: "哥吉拉", year: 2020, id: "tt0831387" }, { title: "哥吉拉", year: 2014, id: "tt0831387" }, { title: "驀然回首", year: 2026, id: "tt00000001" }],
+});
+eq("各年一筆：2020 用那一年的認定", filmIdIn(gz, "哥吉拉", 2020), { fid: "tt0047034", src: "管理員" });
+eq("各年一筆：2021（差一年）也算那一筆", filmIdIn(gz, "哥吉拉", 2021).fid, "tt0047034");
+eq("各年一筆：2026 用片名鍵那筆", filmIdIn(gz, "哥吉拉", 2026), { fid: "tt0047034", src: "管理員" });
+eq("各年一筆：沒有認定的年份（2014）照資料", filmIdIn(gz, "哥吉拉", 2014).fid, "tt0831387");
+eq("各年一筆：那一年的認定蓋過資料流程", filmIdIn(gz, "驀然回首", 2026), { fid: "tt39094466", src: "管理員" });
+{
+  const { noteGenreOver, overKeyOf, overWriteKey, overApplies } = core;
+  const k = communityKey("哥吉拉");
+  noteGenreOver("哥吉拉", null, undefined, { id: "tt0047034", name: "Godzilla", year: 1954, ry: 2026 }, "2026-11-01");
+  eq("寫入鍵：同一年 → 片名鍵", overWriteKey("哥吉拉", "2026-11-01"), k);
+  eq("寫入鍵：差超過一年 → 另外記一筆", overWriteKey("哥吉拉", "2020-12-18"), k + "|2020");
+  eq("寫入鍵：不知道上映年 → 片名鍵", overWriteKey("哥吉拉"), k);
+  eq("還沒另外記之前，2020 沒有適用的認定", overKeyOf("哥吉拉", "2020-12-18"), "");
+  noteGenreOver("哥吉拉", null, undefined, { id: "tt0047034", name: "Godzilla", year: 1954, ry: 2020 }, "2020-12-18");
+  eq("記了之後 2020 讀那一筆", overKeyOf("哥吉拉", "2020-12-18"), k + "|2020");
+  eq("2021 再套用 → 沿用 2020 那筆", overWriteKey("哥吉拉", "2021-01-05"), k + "|2020");
+  eq("2026 仍讀片名鍵那筆", [overKeyOf("哥吉拉", "2026-11-01"), overApplies("哥吉拉", "2026-11-01"), overApplies("哥吉拉", "2020-12-18")], [k, true, false]);
+  eq("別年（2014）兩筆都不適用", overKeyOf("哥吉拉", "2014-05-14"), "");
+}
 eq("〔年份〕的片名鍵和原片名不同", communityKey("乘風破浪〔2020〕") !== communityKey("乘風破浪"), true);
 eq("（年份）會被去掉（所以片庫不用它）", communityKey("乘風破浪（2020）"), communityKey("乘風破浪"));
 eq("管理員認定的重映版", filmIdIn(ix, "鐵達尼號 25周年重映版", "2023-02-10"), { fid: "tt0120338", src: "管理員" });

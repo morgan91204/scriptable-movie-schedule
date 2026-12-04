@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1750
+// @movie-schedule-app 電影行程 v2026.12.04-1758
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1264,6 +1264,7 @@ var CHANGELOG = [
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
+      { kind: "better", text: "同一個片名、不同年上映的片，管理員可以各自認定是哪一部（例如《哥吉拉》2020 年和 2026 年的放映）：在其中一年的頁面套用，不會蓋掉另一年的；認成同一部片之後，「歷次上映」會把各次放映列在一起" },
       { kind: "better", text: "同名但不同年的兩部片（例如 2024 動畫《驀然回首》和 2026 真人版）：管理員替其中一部核可的類別，不會再套到另一部上" },
       { kind: "new", text: "站長公告也會顯示在首頁：沒開通知的人打開片刻時，最上面會有一張卡片（可以按 ✕ 收掉）" },
       { kind: "better", text: "還沒開通知的人，首頁會提醒一次可以開通知（按 ✕ 之後 30 天內不再出現）" },

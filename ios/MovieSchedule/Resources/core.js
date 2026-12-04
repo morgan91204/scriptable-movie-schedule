@@ -291,6 +291,8 @@
     officialAbout: () => officialAbout,
     officialCinemasFor: () => officialCinemasFor,
     overApplies: () => overApplies,
+    overKeyOf: () => overKeyOf,
+    overWriteKey: () => overWriteKey,
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
     popcornTier: () => popcornTier,
@@ -2977,6 +2979,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!a.release || !c.release || Math.abs(Date.parse(a.release) - Date.parse(c.release)) <= 300 * 864e5) return false;
     if (a.country && c.country && boxMainCountry(a.country) !== boxMainCountry(c.country)) return false;
     const idOf = (x) => {
+      const adm = identOverNow[overKeyOf(x.name, x.release)];
+      if (adm && /^tt\d+$/.test(adm.id)) return adm.id;
       const rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null;
       return rec && rec.id || "";
     };
@@ -3130,8 +3134,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
     const mtG = opt.meta ? opt.meta.movies : null;
     const gOf = (name, release) => {
-      const ov = opt.genreOver ? opt.genreOver[communityKey(name)] : null;
-      if (ov && ov.length && overApplies(name, release)) return genreNames(ov);
+      const ov = opt.genreOver ? opt.genreOver[overKeyOf(name, release)] : null;
+      if (ov && ov.length) return genreNames(ov);
       const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
       if (r && r.g) return genreNames(r.g);
       const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
@@ -3580,8 +3584,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var GENRE_LIST = Object.keys(GENRES).map((c) => ({ code: Number(c), label: GENRES[Number(c)] }));
   var genreNames = (g) => Array.isArray(g) ? g.map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : [];
   async function movieGenres(title, release) {
-    const ov = (await loadGenreOver().catch(() => ({})))[communityKey(title)];
-    if (ov && ov.length && overApplies(title, release)) return genreNames(ov);
+    const ov = (await loadGenreOver().catch(() => ({})))[overKeyOf(title, release)];
+    if (ov && ov.length) return genreNames(ov);
     const yr = yearRatingsLatest || await loadYearRatings().catch(() => null);
     if (yr && release && /\d{4}/.test(release)) {
       const rec = yr.ratings[yearRatingKey(title, release)];
@@ -3962,7 +3966,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function movieAboutOver(title, release) {
     const me = await metaOf(title, release);
     const ab = me && me.imo && me.ab ? me.ab : null;
-    return ab && overApplies(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || "") } : null;
+    return ab && overKeyOf(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || "") } : null;
   }
   function movieAbout(d) {
     return { text: d && d.intro || "", credits: [d && d.director ? `導演：${d.director}` : "", d && d.cast ? `演員：${d.cast}` : ""].filter(Boolean).join("\n") };
@@ -5036,8 +5040,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return filmIdKeyIn(ix, communityKey(title), typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
   }
   function filmIdKeyIn(ix, k, y) {
-    const o = ix.admin[k];
     const list = ix.by[k] || [];
+    const subs = Object.keys(ix.admin).filter((a) => a.startsWith(k + "|") && /^(?:19|20)\d\d$/.test(a.slice(k.length + 1)) && /^tt\d+$/.test(ix.admin[a].id)).map((a) => ({ year: Number(a.slice(k.length + 1)), fid: ix.admin[a].id }));
+    const sub = y ? subs.filter((r) => Math.abs(r.year - y) <= 1).sort((p, q) => Math.abs(p.year - y) - Math.abs(q.year - y))[0] : null;
+    if (sub) return { fid: sub.fid, src: "管理員" };
+    const o = ix.admin[k];
     if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) {
       const others = !y && o.ry ? list.filter((r) => r.src !== "片庫" && r.year && Math.abs(r.year - o.ry) > 1 && r.fid !== o.id) : [];
       if (!others.length) return { fid: o.id, src: "管理員" };
@@ -5295,6 +5302,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     })().then((all) => {
       posterOverNow = all.posters;
       identOverNow = all.idents;
+      overNow = all.over;
       aliasNow = all.alias;
       fwNow = all.fw;
       overLoaded = true;
@@ -5307,17 +5315,44 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return loadOverAll().then((a) => a.over);
   }
   var TMDB_PATH = /^\/[\w.-]+$/;
+  var overNow = {};
+  var overSubMemo = null;
+  function overSubs(k) {
+    if (!overSubMemo || overSubMemo.of[0] !== identOverNow || overSubMemo.of[1] !== posterOverNow || overSubMemo.of[2] !== overNow) {
+      const by = {};
+      for (const m of [identOverNow, posterOverNow, overNow]) for (const key of Object.keys(m)) {
+        const hit = key.match(/^(.+)\|((?:19|20)\d\d)$/);
+        if (hit && (by[hit[1]] || (by[hit[1]] = [])).indexOf(Number(hit[2])) < 0) by[hit[1]].push(Number(hit[2]));
+      }
+      overSubMemo = { of: [identOverNow, posterOverNow, overNow], by };
+    }
+    return overSubMemo.by[k] || [];
+  }
+  var overYear = (release) => release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  var overSubNear = (k, y) => {
+    const near = y ? overSubs(k).filter((s) => Math.abs(s - y) <= 1).sort((p, q) => Math.abs(p - y) - Math.abs(q - y))[0] : 0;
+    return near ? `${k}|${near}` : "";
+  };
+  function overKeyOf(title, release) {
+    const k = communityKey(title), o = identOverNow[k];
+    let y = overYear(release);
+    if (!y && (o && o.ry || overSubs(k).length)) y = Number((releaseOf(title) || "").slice(0, 4)) || 0;
+    return overSubNear(k, y) || (o && o.ry && y && Math.abs(y - o.ry) > 1 ? "" : k);
+  }
+  function overWriteKey(title, release) {
+    const k = communityKey(title), o = identOverNow[k], y = overYear(release);
+    if (!y) return k;
+    return overSubNear(k, y) || (o && o.ry && Math.abs(y - o.ry) > 1 ? `${k}|${y}` : k);
+  }
   function overApplies(title, release) {
-    const o = identOverNow[communityKey(title)];
-    let y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
-    if (!y && o && o.ry) y = Number((releaseOf(title) || "").slice(0, 4)) || 0;
-    return !(o && o.ry && y && Math.abs(y - o.ry) > 1);
+    return overKeyOf(title, release) === communityKey(title);
   }
   async function posterOver(title, release) {
     const k = communityKey(title);
     const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
-    if (!overApplies(title, release)) return "";
-    const p = (all ? all.posters : posterOverNow)[k];
+    const ok = overKeyOf(title, release);
+    if (!ok) return "";
+    const p = (all ? all.posters : posterOverNow)[ok];
     if (!p) {
       const cf = catalogHit(title, release);
       if (cf && TMDB_PATH.test(cf.p)) return "https://image.tmdb.org/t/p/w342" + cf.p;
@@ -5327,14 +5362,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function identOver(title, release) {
     const k = communityKey(title);
     const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
-    if (!overApplies(title, release)) return null;
-    const o = (all ? all.idents : identOverNow)[k];
+    const ok = overKeyOf(title, release);
+    if (!ok) return null;
+    const o = (all ? all.idents : identOverNow)[ok];
     if (o && /^tt\d+$/.test(o.id)) return o;
     const cf = catalogHit(title, release);
     return cf && /^tt\d+$/.test(cf.id) ? { id: cf.id, name: cf.o || cf.title, year: cf.y } : null;
   }
-  function noteGenreOver(title, codes, poster, ident) {
-    const k = communityKey(title);
+  function noteGenreOver(title, codes, poster, ident, release) {
+    const k = overWriteKey(title, release);
     const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} });
     const job = prev.then((o) => {
       const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw };
@@ -5356,6 +5392,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       posterOverNow = n.posters;
       identOverNow = n.idents;
+      overNow = n.over;
       return n;
     });
     genreOverMem = { at: Date.now(), job };
@@ -5831,7 +5868,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1750",
+    version: "2026.12.04-1758",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -2376,7 +2376,7 @@ function sameFilmRuns(a: BoxOfficeItem, c: BoxOfficeItem): boolean {
   if (!a.release || !c.release || Math.abs(Date.parse(a.release) - Date.parse(c.release)) <= 300 * 86400e3) return false;
   if (a.country && c.country && boxMainCountry(a.country) !== boxMainCountry(c.country)) return false;
   // 兩筆都認得出是 IMDb 的哪一部、而且不是同一部：同名的另一部作品，不是重映（2024 動畫《驀然回首》和 2026 真人版）
-  const idOf = (x: BoxOfficeItem) => { const rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null; return (rec && rec.id) || ""; };
+  const idOf = (x: BoxOfficeItem) => { const adm = identOverNow[overKeyOf(x.name, x.release)]; if (adm && /^tt\d+$/.test(adm.id)) return adm.id; const rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null; return (rec && rec.id) || ""; };
   const ia = idOf(a), ic = idOf(c);
   if (ia && ic && ia !== ic) return false;
   if (plainName(a.name) === plainName(c.name)) return true;
@@ -2576,8 +2576,8 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
   const mtG = opt.meta ? opt.meta.movies : null; // 上映中那份資料（只用片名對）：現正上映／票房沒讀年度總表時靠它
   const gOf = (name: string, release?: string): string[] => {
-    const ov = opt.genreOver ? opt.genreOver[communityKey(name)] : null; // 管理員核可的優先
-    if (ov && ov.length && overApplies(name, release)) return genreNames(ov);
+    const ov = opt.genreOver ? opt.genreOver[overKeyOf(name, release)] : null; // 管理員核可的優先（認定的是哪一年的那一部，就用那一筆）
+    if (ov && ov.length) return genreNames(ov);
     const r = yrG ? yrG[yearRatingKey(name, release || "")] : null;
     if (r && r.g) return genreNames(r.g);
     const e = mtG ? mtG[normTitle(name)] || mtG[normTitle(baseTitle(name))] : null;
@@ -3021,8 +3021,8 @@ export const genreNames = (g?: number[]): string[] => (Array.isArray(g) ? g.map(
 export async function movieGenres(title: string, release?: string): Promise<string[]> {
   // 順序跟清單的類別篩選（movieBoard 的 gOf）一樣：管理員核可的 → 年度總表（片名＋上映年）→ 上映中那份資料。
   // 兩邊順序不同的話，同一部片在清單和電影頁可能顯示不同的類別
-  const ov = (await loadGenreOver().catch(() => ({} as Record<string, number[]>)))[communityKey(title)];
-  if (ov && ov.length && overApplies(title, release)) return genreNames(ov);
+  const ov = (await loadGenreOver().catch(() => ({} as Record<string, number[]>)))[overKeyOf(title, release)];
+  if (ov && ov.length) return genreNames(ov);
   const yr = yearRatingsLatest || (await loadYearRatings().catch(() => null));
   if (yr && release && /\d{4}/.test(release)) {
     const rec = yr.ratings[yearRatingKey(title, release)];
@@ -3429,7 +3429,7 @@ export function officialAbout(title: string): { intro: string; director: string;
 export async function movieAboutOver(title: string, release?: string): Promise<{ intro: string; director: string; cast: string } | null> {
   const me = await metaOf(title, release);
   const ab = me && me.imo && me.ab ? me.ab : null;
-  return ab && overApplies(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || "") } : null;
+  return ab && overKeyOf(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || "") } : null;
 }
 /** 電影頁的「劇情簡介」：簡介本文，加上導演、演員（各一行）；都沒有就是空的 */
 export function movieAbout(d: { intro?: string; director?: string; cast?: string } | null | undefined): { text: string; credits: string } {
@@ -4741,8 +4741,12 @@ export function filmIdIn(ix: FilmIndex, title: string, release?: string | number
 }
 /** 同上，直接給片名鍵和上映年（0 = 不知道） */
 export function filmIdKeyIn(ix: FilmIndex, k: string, y: number): FilmIdent {
-  const o = ix.admin[k];
   const list = ix.by[k] || [];
+  // 這個片名在那一年另外有自己的認定（片名鍵|上映年）：用那一筆
+  const subs = Object.keys(ix.admin).filter((a) => a.startsWith(k + "|") && /^(?:19|20)\d\d$/.test(a.slice(k.length + 1)) && /^tt\d+$/.test(ix.admin[a].id)).map((a) => ({ year: Number(a.slice(k.length + 1)), fid: ix.admin[a].id }));
+  const sub = y ? subs.filter((r) => Math.abs(r.year - y) <= 1).sort((p, q) => Math.abs(p.year - y) - Math.abs(q.year - y))[0] : null;
+  if (sub) return { fid: sub.fid, src: "管理員" };
+  const o = ix.admin[k];
   if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) {
     // 管理員認定的是某一年的那一部；沒帶年份來問、而台灣資料裡還有同名但不同年的另一部片時，不能直接當成管理員認定的那一部：
     // 照沒有管理員認定時的規則取最近的那一部，並標成「同名對到多個編號」（例：2024 動畫《驀然回首》和 2026 真人版）
@@ -4975,7 +4979,7 @@ function loadOverAll(): Promise<OverAll> {
       if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
     return shape(disk);
-  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; aliasNow = all.alias; fwNow = all.fw; overLoaded = true; return all; });
+  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; overNow = all.over; aliasNow = all.alias; fwNow = all.fw; overLoaded = true; return all; });
   genreOverMem = { at: Date.now(), job };
   return job;
 }
@@ -4986,18 +4990,48 @@ const TMDB_PATH = /^\/[\w.-]+$/;
 /** 管理員核可的海報（確認過是 TMDB 的哪一部）：有的話各處的海報都用它。第一次要上網讀，最多等 1.2 秒，免得拖慢所有海報 */
 /** 管理員的認定是針對「某一年在台灣上映的那一部」：同名、上映年差超過一年的是另一部片（《驀然回首》2024 動畫／2026 真人版），不適用。
  *  認定時有記上映年（ry）、這次也知道上映年才比；任一邊不知道就照舊適用 */
-export function overApplies(title: string, release?: string): boolean {
-  const o = identOverNow[communityKey(title)];
-  let y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+/** 同一個片名、不同上映年各記一筆認定：第一筆存在片名鍵，之後不同年的存在「片名鍵|上映年」（例：《哥吉拉》2026 那筆和 2020 那筆）。
+ *  這裡回傳各片名鍵另外有哪幾年的認定 */
+let overNow: Record<string, number[]> = {};
+let overSubMemo: { of: unknown[]; by: Record<string, number[]> } | null = null;
+function overSubs(k: string): number[] {
+  if (!overSubMemo || overSubMemo.of[0] !== identOverNow || overSubMemo.of[1] !== posterOverNow || overSubMemo.of[2] !== overNow) {
+    const by: Record<string, number[]> = {};
+    for (const m of [identOverNow, posterOverNow, overNow]) for (const key of Object.keys(m)) {
+      const hit = key.match(/^(.+)\|((?:19|20)\d\d)$/);
+      if (hit && (by[hit[1]] || (by[hit[1]] = [])).indexOf(Number(hit[2])) < 0) by[hit[1]].push(Number(hit[2]));
+    }
+    overSubMemo = { of: [identOverNow, posterOverNow, overNow], by };
+  }
+  return overSubMemo.by[k] || [];
+}
+const overYear = (release?: string): number => (release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
+const overSubNear = (k: string, y: number): string => { const near = y ? overSubs(k).filter((s) => Math.abs(s - y) <= 1).sort((p, q) => Math.abs(p - y) - Math.abs(q - y))[0] : 0; return near ? `${k}|${near}` : ""; };
+/** 這部片（片名＋上映年）的管理員認定存在哪個鍵："" = 沒有適用的（同名但上映年差超過一年的是另一部片，不套用） */
+export function overKeyOf(title: string, release?: string): string {
+  const k = communityKey(title), o = identOverNow[k];
+  let y = overYear(release);
   // 沒帶上映年來問的：用場次、票房資料裡這個片名現在那一部的上映年（同名的新片不會被套上舊片的認定）
-  if (!y && o && o.ry) y = Number((releaseOf(title) || "").slice(0, 4)) || 0;
-  return !(o && o.ry && y && Math.abs(y - o.ry) > 1);
+  if (!y && ((o && o.ry) || overSubs(k).length)) y = Number((releaseOf(title) || "").slice(0, 4)) || 0;
+  return overSubNear(k, y) || (o && o.ry && y && Math.abs(y - o.ry) > 1 ? "" : k);
+}
+/** 管理員在這一頁（片名＋上映年）套用認定時要寫到哪個鍵：片名鍵那筆認定的是別年的片，就另外記一筆，不蓋掉原本的 */
+export function overWriteKey(title: string, release?: string): string {
+  const k = communityKey(title), o = identOverNow[k], y = overYear(release);
+  if (!y) return k;
+  return overSubNear(k, y) || (o && o.ry && Math.abs(y - o.ry) > 1 ? `${k}|${y}` : k);
+}
+/** 片名鍵上的那筆管理員認定適不適用這部片（同名、上映年差超過一年的是另一部片，不適用；另外有那一年自己的認定時也不適用）。
+ *  認定時有記上映年（ry）、這次也知道上映年才比；任一邊不知道就照舊適用 */
+export function overApplies(title: string, release?: string): boolean {
+  return overKeyOf(title, release) === communityKey(title);
 }
 export async function posterOver(title: string, release?: string): Promise<string> {
   const k = communityKey(title);
   const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
-  if (!overApplies(title, release)) return "";
-  const p = (all ? all.posters : posterOverNow)[k];
+  const ok = overKeyOf(title, release);
+  if (!ok) return "";
+  const p = (all ? all.posters : posterOverNow)[ok];
   if (!p) { const cf = catalogHit(title, release); if (cf && TMDB_PATH.test(cf.p)) return "https://image.tmdb.org/t/p/w342" + cf.p; } // 片庫建檔的那一部的海報（管理員沒另外指定時）
   return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : ""; // "-" = 管理員說自動找到的那張不是這部片，不要顯示海報
 }
@@ -5005,16 +5039,17 @@ export async function posterOver(title: string, release?: string): Promise<strin
 async function identOver(title: string, release?: string): Promise<IdentOver | null> {
   const k = communityKey(title);
   const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
-  if (!overApplies(title, release)) return null;
-  const o = (all ? all.idents : identOverNow)[k];
+  const ok = overKeyOf(title, release);
+  if (!ok) return null;
+  const o = (all ? all.idents : identOverNow)[ok];
   if (o && /^tt\d+$/.test(o.id)) return o;
   const cf = catalogHit(title, release); // 片庫建檔的那一部
   return cf && /^tt\d+$/.test(cf.id) ? { id: cf.id, name: cf.o || cf.title, year: cf.y } : null;
 }
 /** 管理員剛套用了一部片的類別（和海報）：這台先記下來（清單、篩選、海報馬上跟著變），也清掉這部片記著的統計。
  *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */
-export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null): void {
-  const k = communityKey(title);
+export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null, release?: string): void {
+  const k = overWriteKey(title, release);
   const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} } as OverAll);
   const job = prev.then((o) => {
     const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw };
@@ -5022,7 +5057,7 @@ export function noteGenreOver(title: string, codes: number[] | null, poster?: st
     if (codes) { if (codes.length) n.over[k] = codes; else delete n.over[k]; }
     if (poster !== undefined) { if (poster) n.posters[k] = poster; else delete n.posters[k]; }
     try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n })); } catch (_) {}
-    posterOverNow = n.posters; identOverNow = n.idents;
+    posterOverNow = n.posters; identOverNow = n.idents; overNow = n.over;
     return n;
   });
   genreOverMem = { at: Date.now(), job };
