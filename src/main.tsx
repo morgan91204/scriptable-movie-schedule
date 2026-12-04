@@ -2272,7 +2272,7 @@ class App {
     try { const r = await sy.adm("users", { op: "film-audit" }); list = r.list || []; users = r.users || 0; } catch (e) { failed = String((e as Error)?.message || e); }
     // 沒登入的人評過分的片（評分伺服器的公開總表；只有片名鍵）：片單裡沒有的也要算進來
     const rated = await auditRatedKeys().catch(() => [] as string[]);
-    for (const k of rated) if (!list.some((r) => r.k === k)) list.push({ k, title: k, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, pub: 1 });
+    for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, pub: 1 });
     const ids = list.length ? await auditIdents(list.map((r) => r.title)).catch(() => ({} as Awaited<ReturnType<typeof auditIdents>>)) : {};
     const got = (r: Row) => ids[r.title] || { id: "", src: "" };
     const use = (r: Row) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `短評 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : "", r.pub ? "只有匿名評分" : ""].filter(Boolean).join("｜");
@@ -2287,7 +2287,7 @@ class App {
     // 搬移預覽：每個片名會記成哪個編號；不同片名對到同一個編號的，搬移後會算成同一部
     const groups: Record<string, Row[]> = {};
     for (const r of list) if (got(r).id) (groups[got(r).id] ||= []).push(r);
-    const merges = Object.keys(groups).filter((id) => groups[id].length > 1);
+    const merges = Object.keys(groups).filter((id) => new Set(groups[id].map((r) => communityKey(r.title))).size > 1); // 片名鍵不同、編號相同才算合併
     const text = [
       `盤點：${list.length} 部片（帳號同步資料 ${users} 份）`,
       `片單 ${sum((r) => r.diary)} 筆、特典 ${sum((r) => r.gifts)} 件、收藏 ${sum((r) => r.favs)} 筆`,
