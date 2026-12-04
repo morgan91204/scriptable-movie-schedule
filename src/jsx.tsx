@@ -254,7 +254,7 @@ export function Item(props: {
       {props.hi ? (
         <span class={`hi ${props.hi.kind} ${props.hi.tier}`}>
           <span class="hv">
-            {props.hi.kind === "imdb" ? <i class="imdb">IMDb</i> : props.hi.kind === "tomato" || props.hi.kind === "popcorn" ? <i class="emo">{rateIcon(props.hi.kind, props.hi.tier)}</i> : props.hi.kind === "community" ? <i class="emo star">★</i> : null}
+            {props.hi.kind === "tmdb" ? <i class="tmdb">TMDB</i> : props.hi.kind === "imdb" ? <i class="imdb">IMDb</i> : props.hi.kind === "tomato" || props.hi.kind === "popcorn" ? <i class="emo">{rateIcon(props.hi.kind, props.hi.tier)}</i> : props.hi.kind === "community" ? <i class="emo star">★</i> : null}
             <b>{esc(props.hi.text)}</b>
           </span>
           {props.hi.note ? <small>{esc(props.hi.note)}</small> : null}
@@ -325,7 +325,7 @@ export function Button(props: { label: string; onTap?: Handler; kind?: "primary"
 /** 電影頁頂端：海報＋資訊＋預告按鈕 */
 /** 評分徽章：IMDb／番茄指數／爆米花指數，背景顏色依分數高低（綠／黃／紅） */
 export interface RatingBadge {
-  kind: "imdb" | "tomato" | "popcorn";
+  kind: "tmdb" | "imdb" | "tomato" | "popcorn";
   value: string; // 顯示的分數，例如 8.5、94%
   tier: "good" | "mid" | "bad" | "none"; // none = 沒有這項評分
   note?: string; // 例如「新鮮認證」
@@ -351,11 +351,12 @@ export function Badges(props: { items: RatingBadge[]; cap?: boolean /* 每個徽
   return (
     <div class={"ratings" + (props.cap ? " cap" : "")}>
       {props.items.map((b) => (
-        <button class={"rate " + b.tier} onTap={b.tier === "none" ? undefined : b.onTap} aria-label={b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數"}>
-          {b.kind === "imdb" ? <span class="imdb">IMDb</span> : <span class="emo">{rateIcon(b.kind, b.tier)}</span>}
+        <button class={"rate " + b.tier} onTap={b.tier === "none" ? undefined : b.onTap} aria-label={b.kind === "tmdb" ? "TMDB" : b.kind === "imdb" ? "IMDb" : b.kind === "tomato" ? "番茄指數" : "爆米花指數"}>
+          {b.kind === "tmdb" ? <span class="tmdb">TMDB</span> : b.kind === "imdb" ? <span class="imdb">IMDb</span> : <span class="emo">{rateIcon(b.kind, b.tier)}</span>}
           <span class="v">{esc(b.value)}</span>
           {b.note ? <span class="n">{esc(b.note)}</span> : null}
-          {props.cap ? <span class="cap">{b.kind === "imdb" ? "IMDb 評分" : b.kind === "tomato" ? "爛番茄・影評" : "爆米花・觀眾"}</span> : null}
+          {/* 來源說明分兩段：放得下就同一行，窄螢幕四個擠一排時自動換成兩行（「爛番茄」／「影評」），不會被截掉 */}
+          {props.cap ? <span class="cap">{(b.kind === "tmdb" ? ["TMDB", "評分"] : b.kind === "imdb" ? ["IMDb", "評分"] : b.kind === "tomato" ? ["爛番茄", "影評"] : ["爆米花", "觀眾"]).map((t) => <i>{t}</i>)}</span> : null}
         </button>
       ))}
     </div>

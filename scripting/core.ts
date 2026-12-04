@@ -1211,6 +1211,7 @@ export interface MetaEntry {
   rt?: number; // 片長（分鐘）
   rf?: string; // 片長來源
   g?: number[]; // TMDB 類別代號
+  im?: { id: string; name?: string; year?: number }; // 伺服器認定的 IMDb 編號
   imo?: number; // 1 = 這部片是管理員認定的
   ab?: { t?: string; d?: string; c?: string }; // 管理員認定的片：TMDB 的簡介、導演、演員
   rta?: number;
@@ -2514,7 +2515,7 @@ export function boxOfficeFooter(b: BoxOffice, by: BoxSort, years?: string[], wee
 // 範圍選「上映中」（預設）或「年度」（含已下檔）；上映中可以依本週票房、累計票房、上映日期、評分、影城數排。
 // 依票房排的時候，還在上映但沒進榜的片接在榜單後面（rest），所以上映中的片不會漏。
 /** 依評分排時可以選的評分來源 */
-export const RATE_SOURCES = [{ id: "imdb", label: "IMDb" }, { id: "tomato", label: "番茄指數（影評）" }, { id: "popcorn", label: "爆米花指數（觀眾）" }, { id: "community", label: "片刻評分（本 App）" }];
+export const RATE_SOURCES = [{ id: "tmdb", label: "TMDB" }, { id: "imdb", label: "IMDb" }, { id: "tomato", label: "番茄指數（影評）" }, { id: "popcorn", label: "爆米花指數（觀眾）" }, { id: "community", label: "片刻評分（本 App）" }];
 /** 片刻評分至少要幾個人評過才列入排序（還擋得住「一個人打 10 分就衝第一」；人變多後可以再往上調） */
 export const COMMUNITY_MIN = 3;
 export type MovieScope = "now" | "year";
@@ -2523,7 +2524,7 @@ export type MovieSort = "week" | "total" | "date" | "rating" | "cinemas" | "tick
 export interface MovieEntry { key: string; rank: number | null; name: string; x: BoxOfficeItem | null; m: TwMovie | null; lines: [string, string]; light: boolean; hi?: EntryHi; status?: "now" | "few" | "off" /* 上映中（綠）／已下檔（紅）的標籤；不用標的沒有 */ }
 /** 每一列右邊的重點欄：目前排序依據的那個數字（評分、日期、影城數、票房），大字顯示；說明行就不再重複寫它。
  *  tier 是評分的顏色等級（good 綠／mid 黃／bad 紅），沒有這項資料是 none（灰色的「–」）；note 是底下的小字 */
-export interface EntryHi { kind: "imdb" | "tomato" | "popcorn" | "community" | "date" | "cinemas" | "money" | "tickets" | "price"; text: string; tier: "good" | "mid" | "bad" | "none"; note?: string }
+export interface EntryHi { kind: "tmdb" | "imdb" | "tomato" | "popcorn" | "community" | "date" | "cinemas" | "money" | "tickets" | "price"; text: string; tier: "good" | "mid" | "bad" | "none"; note?: string }
 export interface MovieBoard {
   scope: MovieScope; scopes: { id: MovieScope; label: string; sub: string }[];
   sort: MovieSort; sorts: { id: MovieSort; label: string }[]; // 範圍是年度時 sorts 是空的（年度只依累計票房排）
@@ -2580,10 +2581,12 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const fewLast = opt.fewLast !== false;
   const rangeSummary = scope === "year" ? `${yearSummary} 年上映` : "上映中";
   const mdW = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-  const base = { boxEnd: scope !== "year" && b && b.mode === "week" ? b.end : "", boxRange: scope !== "year" && b && b.mode === "week" ? `${mdW(b.start)}–${mdW(b.end)}` : "", rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate)!.label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [] as MovieBoard["weeks"], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
+  const base = { boxEnd: scope !== "year" && b && b.mode === "week" ? b.end : "", boxRange: scope !== "year" && b && b.mode === "week" ? `${mdW(b.start)}–${mdW(b.end)}` : "", rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "tmdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate)!.label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [] as MovieBoard["weeks"], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
   // 類別（TMDB）：從年度評分總表用「片名＋上映年」查。資料還在慢慢補，查不到的片就沒有類別
   const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
   const mtG = opt.meta ? opt.meta.movies : null; // 上映中那份資料（只用片名對）：現正上映／票房沒讀年度總表時靠它
+  // TMDB 評分（上映中那份資料裡的；歷年的在年度總表）
+  const tmdbNow = (name: string): { s: number; n: number } | null => { const e = mtG ? mtG[normTitle(name)] || mtG[communityKey(name)] : null; const t = e && e.r ? e.r.tmdb : null; return t && t.score ? { s: t.score, n: t.votes || 0 } : null; };
   const gOf = (name: string, release?: string): string[] => {
     const ov = opt.genreOver ? opt.genreOver[overKeyOf(name, release)] : null; // 管理員核可的優先（認定的是哪一年的那一部，就用那一筆）
     if (ov && ov.length) return genreNames(ov);
@@ -2660,6 +2663,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
         const i = r && r.i ? { s: r.i, few: (r.v || 0) < 500 } : m && m.score ? { s: m.score, few: !!m.scoreFew } : null;
         const t = r && r.t !== undefined ? r.t : m ? m.tomato : undefined;
         const p = r && r.p !== undefined ? r.p : m ? m.popcorn : undefined;
+        if (rate === "tmdb") { const tm = r && r.m ? { s: r.m, n: r.mn || 0 } : tmdbNow(x.name); return tm ? { tier: tmdbFew(tm.n) && fewLast ? 1 : 2, v: tm.s, hi: { kind: "tmdb", text: tm.s.toFixed(1), tier: tmdbTier(tm.s), ...(tmdbFew(tm.n) ? { note: "評分人數少" } : {}) } } : { tier: 0, v: 0, hi: noneHi("tmdb") }; }
         if (rate === "tomato") return t !== undefined ? { tier: 2, v: t, hi: { kind: "tomato", text: `${t}%`, tier: tomatoTier(t, r && r.t !== undefined ? !!r.c : !!(m && m.tomatoCert)), note: tomatoLabel(t, r && r.t !== undefined ? !!r.c : !!(m && m.tomatoCert)) } } : { tier: 0, v: 0, hi: noneHi("tomato") };
         if (rate === "popcorn") return p !== undefined ? { tier: 2, v: p, hi: { kind: "popcorn", text: `${p}%`, tier: popcornTier(p, r && r.p !== undefined ? !!r.h : !!(m && m.popcornCert)), note: popcornLabel(p, r && r.p !== undefined ? !!r.h : !!(m && m.popcornCert)) } } : { tier: 0, v: 0, hi: noneHi("popcorn") };
         return i ? { tier: i.few && fewLast ? 1 : 2, v: i.s, hi: { kind: "imdb", text: i.s.toFixed(1), tier: ratingTier("imdb", i.s), ...(i.few ? { note: "評分人數少" } : {}) } } : { tier: 0, v: 0, hi: noneHi("imdb") };
@@ -2752,6 +2756,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   // sort 是穩定的：數值一樣時維持原本（影城數多到少）的順序
   const none = (kind: EntryHi["kind"], note?: string): EntryHi => ({ kind, text: "–", tier: "none", ...(note ? { note } : {}) });
   const rated = (m: TwMovie): { tier: number; v: number; hi: EntryHi } => {
+    if (rate === "tmdb") { const tm = tmdbNow(m.title); return tm ? { tier: tmdbFew(tm.n) && fewLast ? 1 : 2, v: tm.s, hi: { kind: "tmdb", text: tm.s.toFixed(1), tier: tmdbTier(tm.s), ...(tmdbFew(tm.n) ? { note: "評分人數少" } : {}) } } : { tier: 0, v: 0, hi: none("tmdb") }; }
     if (rate === "tomato") return m.tomato !== undefined ? { tier: 2, v: m.tomato, hi: { kind: "tomato", text: `${m.tomato}%`, tier: tomatoTier(m.tomato, m.tomatoCert), note: tomatoLabel(m.tomato, m.tomatoCert) } } : { tier: 0, v: 0, hi: none("tomato") };
     if (rate === "popcorn") return m.popcorn !== undefined ? { tier: 2, v: m.popcorn, hi: { kind: "popcorn", text: `${m.popcorn}%`, tier: popcornTier(m.popcorn, m.popcornCert), note: popcornLabel(m.popcorn, m.popcornCert) } } : { tier: 0, v: 0, hi: none("popcorn") };
     if (rate === "community") {
@@ -3013,7 +3018,7 @@ export async function loadSoonBoard(query?: string, opt: SoonOpt = {}): Promise<
 // ───────────────────────── 年度排行的三大評分（伺服器慢慢建立的總表） ─────────────────────────
 export const YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/ratings-years.json";
 /** 一部片的紀錄：i = IMDb 分數、v = 評分人數、t = 番茄指數、c = 1 新鮮認證、p = 爆米花指數、id = IMDb 編號、u = 爛番茄網址的片名代稱 */
-export interface YearRating { ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
+export interface YearRating { m?: number /* TMDB 評分（滿分 10） */; mn?: number /* TMDB 幾人評 */; tm?: number /* TMDB 的電影編號 */; ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
 export interface YearRatings { total: number; missed: number; ratings: Record<string, YearRating>; miss?: Record<string, 1> /* 伺服器查過、TMDB 上對不到是哪一部的片（片名|年） */ }
 /** TMDB 的電影類別代號 → 中文（固定的 19 種，不會變）。查到的只存代號，顯示時才換成中文 */
 export const GENRE_NONE = "無類別"; // 類別篩選裡的特別選項：還查不到類別的片
@@ -3993,6 +3998,7 @@ export const nowGroupLine = (g: { hits: unknown[]; runtime?: number; rating?: st
 // 不需要 TMDB 金鑰：IMDb 的搜尋建議可以直接用中文片名找到 tt 編號；有金鑰時改用 TMDB 對應的 IMDb 編號，比較準。
 
 export interface Ratings {
+  tmdb?: { score: number; votes: number; url: string }; // TMDB 自己的評分（滿分 10）：伺服器照同一個電影認定查的
   imdb?: { score: number; votes: number; url: string };
   tomato?: { score: number; certified: boolean; url: string; avg?: number; count?: number }; // 番茄指數（影評）：avg = 影評平均（滿分 10）；count = 幾則影評
   popcorn?: { score: number; url: string; certified?: boolean; avg?: number; count?: string }; // 爆米花指數（觀眾）：certified = 認證熱門；avg = 觀眾平均（滿分 5）；count = 評分人數級距
@@ -4178,6 +4184,7 @@ function yearRatingByTitle(yr: YearRatings, normed: string): YearRating | null {
 function ratingsFromYear(r: YearRating): Ratings {
   const out: Ratings = {};
   const rt = r.u ? `https://www.rottentomatoes.com/m/${r.u}` : "";
+  if (r.m && r.tm) out.tmdb = { score: r.m, votes: r.mn || 0, url: `https://www.themoviedb.org/movie/${r.tm}` };
   if (r.i && r.id) out.imdb = { score: r.i, votes: r.v || 0, url: `https://www.imdb.com/title/${r.id}/` };
   if (r.t !== undefined && rt) out.tomato = { score: r.t, certified: !!r.c, url: rt, ...(r.ta ? { avg: r.ta } : {}), ...(r.tn ? { count: r.tn } : {}) };
   if (r.p !== undefined && rt) out.popcorn = { score: r.p, url: rt, ...(r.h ? { certified: true } : {}), ...(r.pa ? { avg: r.pa } : {}), ...(r.pn ? { count: r.pn + " Ratings" } : {}) };
@@ -4192,6 +4199,20 @@ async function strictYear(title: string, release?: string): Promise<number> {
   if (!yy || isReissue(title)) return 0;
   const yr = yearRatingsLatest || (await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]));
   return yr && yr.miss && yr.miss[yearRatingKey(title, release!)] ? yy : 0;
+}
+/** TMDB 評分只有伺服器查（上映中那份、年度總表）；手機自己記的、自己補找的評分裡沒有，這裡補上。
+ *  要是同一部片才補：手上的 IMDb 編號跟伺服器認定的不一樣就不補（寧可顯示「-」） */
+const TMDB_FEW = 50; // TMDB 評分人數少於這個數：標「評分人數少」，依評分排序時排在後面
+export const tmdbFew = (votes?: number): boolean => (votes || 0) < TMDB_FEW;
+async function withTmdb(r: Ratings, title: string, release?: string): Promise<Ratings> {
+  if (!r || r.tmdb) return r;
+  const tt = (x?: Ratings | null) => ((x && x.imdb && x.imdb.url.match(/tt\d+/)) || [""])[0];
+  const mine = tt(r);
+  const me = await metaOf(title, release).catch(() => null);
+  if (me && me.r && me.r.tmdb) { const id = (me.im && me.im.id) || tt(me.r); return !mine || !id || mine === id ? { ...r, tmdb: me.r.tmdb } : r; }
+  const yr = yearRatingsLatest || (await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]));
+  const rec = yr && release && /\d{4}/.test(release) ? yr.ratings[yearRatingKey(title, release)] : null;
+  return rec && rec.m && rec.tm && (!mine || !rec.id || mine === rec.id) ? { ...r, tmdb: { score: rec.m, votes: rec.mn || 0, url: `https://www.themoviedb.org/movie/${rec.tm}` } } : r;
 }
 export function movieRatings(title: string, en?: string, slug?: string, release?: string): Promise<Ratings> {
   if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的：用票房資料裡的上映日，跟其他地方（海報、電影頁）用同一個年份
@@ -4249,7 +4270,7 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
       cacheSet("ratings.json", JSON.stringify(all));
     }
     return r;
-  })());
+  })().then((r) => withTmdb(r, title, release)));
 }
 /** ratings.json 紀錄的版本：比對規則改了就加 1，讓舊紀錄重查 */
 const RATINGS_V = 5; // 加了「片名|年」區分同名片：舊的快取重查
@@ -4265,6 +4286,10 @@ export const popcornLabel = (score: number, certified?: boolean): string => (sco
 /** 爛番茄的評分人數級距（英文）換成短的中文：「5,000+ Verified Ratings」→「5,000+ 人評」 */
 export const popcornCount = (s?: string): string => String(s || "").replace(/\s*(Verified\s+)?Ratings?/i, " 人評").replace(/Fewer than\s*/i, "不到 ").trim();
 export const tomatoLabel = (score: number, certified?: boolean): string => (score < 60 ? "腐爛" : certified ? "認證新鮮" : "新鮮");
+/** TMDB 評分的顏色照 TMDB 官網：7.0 以上綠、4.0 以上黃、其餘紅 */
+export function tmdbTier(v: number): "good" | "mid" | "bad" {
+  return v >= 7 ? "good" : v >= 4 ? "mid" : "bad";
+}
 export function ratingTier(kind: "imdb" | "pct", v: number): "good" | "mid" | "bad" {
   const x = kind === "imdb" ? v * 10 : v;
   return x >= 75 ? "good" : x >= 60 ? "mid" : "bad";

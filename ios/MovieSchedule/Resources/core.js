@@ -349,9 +349,11 @@
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
     ticketsText: () => ticketsText,
+    tmdbFew: () => tmdbFew,
     tmdbPosterPage: () => tmdbPosterPage,
     tmdbRuntime: () => tmdbRuntime,
     tmdbTest: () => tmdbTest,
+    tmdbTier: () => tmdbTier,
     todayTPE: () => todayTPE,
     toggleFavMovie: () => toggleFavMovie,
     tomatoLabel: () => tomatoLabel,
@@ -3106,7 +3108,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const scope = `只排上映中的電影：這一週有賣出票的共 ${b.list.length} 部，已經下檔的不在裡面（看「年度」）。`;
     return by === "total" ? `${scope}${src}` : `${scope}${boxOfficeNote(b)}${src}`;
   }
-  var RATE_SOURCES = [{ id: "imdb", label: "IMDb" }, { id: "tomato", label: "番茄指數（影評）" }, { id: "popcorn", label: "爆米花指數（觀眾）" }, { id: "community", label: "片刻評分（本 App）" }];
+  var RATE_SOURCES = [{ id: "tmdb", label: "TMDB" }, { id: "imdb", label: "IMDb" }, { id: "tomato", label: "番茄指數（影評）" }, { id: "popcorn", label: "爆米花指數（觀眾）" }, { id: "community", label: "片刻評分（本 App）" }];
   var COMMUNITY_MIN = 3;
   function loadBoxFor(scope, sort, week) {
     return scope === "year" ? loadBoxOfficeFull() : sort === "week" && week ? loadBoxOfficeWeeks() : loadBoxOffice();
@@ -3140,9 +3142,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const fewLast = opt.fewLast !== false;
     const rangeSummary = scope === "year" ? `${yearSummary} 年上映` : "上映中";
     const mdW = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-    const base = { boxEnd: scope !== "year" && b && b.mode === "week" ? b.end : "", boxRange: scope !== "year" && b && b.mode === "week" ? `${mdW(b.start)}–${mdW(b.end)}` : "", rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate).label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
+    const base = { boxEnd: scope !== "year" && b && b.mode === "week" ? b.end : "", boxRange: scope !== "year" && b && b.mode === "week" ? `${mdW(b.start)}–${mdW(b.end)}` : "", rangeSummary, fewLast, fewOption: order === "rating" && (rate === "imdb" || rate === "tmdb" || rate === "community"), asc, dirs, rate, rates: order === "rating" ? rates : [], rateSummary: rates.find((r) => r.id === rate).label, scope, scopes, sort, order, orders, years: yearOptions, selYears, weeks: [], selWeek: wk.id, restTitle: "", restFooter: "", weekSummary: "", yearSummary };
     const yrG = opt.yearRatings ? opt.yearRatings.ratings : null;
     const mtG = opt.meta ? opt.meta.movies : null;
+    const tmdbNow = (name) => {
+      const e = mtG ? mtG[normTitle(name)] || mtG[communityKey(name)] : null;
+      const t = e && e.r ? e.r.tmdb : null;
+      return t && t.score ? { s: t.score, n: t.votes || 0 } : null;
+    };
     const gOf = (name, release) => {
       const ov = opt.genreOver ? opt.genreOver[overKeyOf(name, release)] : null;
       if (ov && ov.length) return genreNames(ov);
@@ -3221,6 +3228,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           const i = r && r.i ? { s: r.i, few: (r.v || 0) < 500 } : m && m.score ? { s: m.score, few: !!m.scoreFew } : null;
           const t = r && r.t !== void 0 ? r.t : m ? m.tomato : void 0;
           const p = r && r.p !== void 0 ? r.p : m ? m.popcorn : void 0;
+          if (rate === "tmdb") {
+            const tm = r && r.m ? { s: r.m, n: r.mn || 0 } : tmdbNow(x.name);
+            return tm ? { tier: tmdbFew(tm.n) && fewLast ? 1 : 2, v: tm.s, hi: { kind: "tmdb", text: tm.s.toFixed(1), tier: tmdbTier(tm.s), ...tmdbFew(tm.n) ? { note: "評分人數少" } : {} } } : { tier: 0, v: 0, hi: noneHi("tmdb") };
+          }
           if (rate === "tomato") return t !== void 0 ? { tier: 2, v: t, hi: { kind: "tomato", text: `${t}%`, tier: tomatoTier(t, r && r.t !== void 0 ? !!r.c : !!(m && m.tomatoCert)), note: tomatoLabel(t, r && r.t !== void 0 ? !!r.c : !!(m && m.tomatoCert)) } } : { tier: 0, v: 0, hi: noneHi("tomato") };
           if (rate === "popcorn") return p !== void 0 ? { tier: 2, v: p, hi: { kind: "popcorn", text: `${p}%`, tier: popcornTier(p, r && r.p !== void 0 ? !!r.h : !!(m && m.popcornCert)), note: popcornLabel(p, r && r.p !== void 0 ? !!r.h : !!(m && m.popcornCert)) } } : { tier: 0, v: 0, hi: noneHi("popcorn") };
           return i ? { tier: i.few && fewLast ? 1 : 2, v: i.s, hi: { kind: "imdb", text: i.s.toFixed(1), tier: ratingTier("imdb", i.s), ...i.few ? { note: "評分人數少" } : {} } } : { tier: 0, v: 0, hi: noneHi("imdb") };
@@ -3336,6 +3347,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const list = pool.filter((p) => (!land.length || !!p.x && land.indexOf(boxMainCountry(p.x.country)) >= 0) && (!firm.length || !!p.x && firm.indexOf(boxMainIssuer(p.x.issue)) >= 0) && hit(p.m.title, p.m.en));
     const none = (kind, note) => ({ kind, text: "–", tier: "none", ...note ? { note } : {} });
     const rated = (m) => {
+      if (rate === "tmdb") {
+        const tm = tmdbNow(m.title);
+        return tm ? { tier: tmdbFew(tm.n) && fewLast ? 1 : 2, v: tm.s, hi: { kind: "tmdb", text: tm.s.toFixed(1), tier: tmdbTier(tm.s), ...tmdbFew(tm.n) ? { note: "評分人數少" } : {} } } : { tier: 0, v: 0, hi: none("tmdb") };
+      }
       if (rate === "tomato") return m.tomato !== void 0 ? { tier: 2, v: m.tomato, hi: { kind: "tomato", text: `${m.tomato}%`, tier: tomatoTier(m.tomato, m.tomatoCert), note: tomatoLabel(m.tomato, m.tomatoCert) } } : { tier: 0, v: 0, hi: none("tomato") };
       if (rate === "popcorn") return m.popcorn !== void 0 ? { tier: 2, v: m.popcorn, hi: { kind: "popcorn", text: `${m.popcorn}%`, tier: popcornTier(m.popcorn, m.popcornCert), note: popcornLabel(m.popcorn, m.popcornCert) } } : { tier: 0, v: 0, hi: none("popcorn") };
       if (rate === "community") {
@@ -4550,6 +4565,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function ratingsFromYear(r) {
     const out = {};
     const rt = r.u ? `https://www.rottentomatoes.com/m/${r.u}` : "";
+    if (r.m && r.tm) out.tmdb = { score: r.m, votes: r.mn || 0, url: `https://www.themoviedb.org/movie/${r.tm}` };
     if (r.i && r.id) out.imdb = { score: r.i, votes: r.v || 0, url: `https://www.imdb.com/title/${r.id}/` };
     if (r.t !== void 0 && rt) out.tomato = { score: r.t, certified: !!r.c, url: rt, ...r.ta ? { avg: r.ta } : {}, ...r.tn ? { count: r.tn } : {} };
     if (r.p !== void 0 && rt) out.popcorn = { score: r.p, url: rt, ...r.h ? { certified: true } : {}, ...r.pa ? { avg: r.pa } : {}, ...r.pn ? { count: r.pn + " Ratings" } : {} };
@@ -4560,6 +4576,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!yy || isReissue(title)) return 0;
     const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
     return yr && yr.miss && yr.miss[yearRatingKey(title, release)] ? yy : 0;
+  }
+  var TMDB_FEW = 50;
+  var tmdbFew = (votes) => (votes || 0) < TMDB_FEW;
+  async function withTmdb(r, title, release) {
+    if (!r || r.tmdb) return r;
+    const tt = (x) => (x && x.imdb && x.imdb.url.match(/tt\d+/) || [""])[0];
+    const mine = tt(r);
+    const me = await metaOf(title, release).catch(() => null);
+    if (me && me.r && me.r.tmdb) {
+      const id = me.im && me.im.id || tt(me.r);
+      return !mine || !id || mine === id ? { ...r, tmdb: me.r.tmdb } : r;
+    }
+    const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
+    const rec = yr && release && /\d{4}/.test(release) ? yr.ratings[yearRatingKey(title, release)] : null;
+    return rec && rec.m && rec.tm && (!mine || !rec.id || mine === rec.id) ? { ...r, tmdb: { score: rec.m, votes: rec.mn || 0, url: `https://www.themoviedb.org/movie/${rec.tm}` } } : r;
   }
   function movieRatings(title, en, slug, release) {
     if (!release) release = releaseOf(title) || void 0;
@@ -4607,7 +4638,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         cacheSet("ratings.json", JSON.stringify(all));
       }
       return r;
-    })();
+    })().then((r) => withTmdb(r, title, release));
   }
   var RATINGS_V = 5;
   function tomatoTier(score, certified) {
@@ -4617,6 +4648,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var popcornLabel = (score, certified) => score < 60 ? "冷掉" : certified ? "認證熱門" : "熱門";
   var popcornCount = (s) => String(s || "").replace(/\s*(Verified\s+)?Ratings?/i, " 人評").replace(/Fewer than\s*/i, "不到 ").trim();
   var tomatoLabel = (score, certified) => score < 60 ? "腐爛" : certified ? "認證新鮮" : "新鮮";
+  function tmdbTier(v) {
+    return v >= 7 ? "good" : v >= 4 ? "mid" : "bad";
+  }
   function ratingTier(kind, v) {
     const x = kind === "imdb" ? v * 10 : v;
     return x >= 75 ? "good" : x >= 60 ? "mid" : "bad";
@@ -5901,7 +5935,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1909",
+    version: "2026.12.04-1920",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

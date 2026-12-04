@@ -93,6 +93,10 @@ const tmdb = async (path) => {
   if (!r.ok) throw new Error("TMDB " + r.status);
   return r.json();
 };
+/** TMDB 自己的評分（m：滿分 10，一位小數；mn：幾人評）：就在查這部片的同一份回應裡，不用多問。沒有人評過就不記 */
+const tmScore = (x) => (x && Number(x.vote_count) > 0 && Number(x.vote_average) > 0 ? { m: Math.round(Number(x.vote_average) * 10) / 10, mn: Number(x.vote_count) } : {});
+/** 把 TMDB 編號和評分寫進紀錄（mq = 問過了） */
+const putTm = (rec, who) => { if (who.tm) rec.tm = who.tm; if (who.m) { rec.m = who.m; rec.mn = who.mn; } else { delete rec.m; delete rec.mn; } rec.mq = 1; };
 /** 用 TMDB 確認是哪一部片（跟 tools/meta.mjs 的 tmdbIdentify 同一套挑法）；找不到回傳 null */
 async function identify(title, releaseYear) {
   const tries = core.searchTitles(title);
@@ -107,7 +111,7 @@ async function identify(title, releaseYear) {
     // 類別（TMDB 的類別代號，例如 27 恐怖、18 劇情）：同一個回應裡就有，順手記下來
     const g = (Array.isArray(d.genres) ? d.genres.map((x) => Number(x && x.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
     // 有些片 TMDB 有建檔、但沒有連到 IMDb（台灣獨立製片、演唱會電影常見）：照樣回傳（id 是空的），類別照記，只是沒有評分可查
-    return { id, tm: Number(hit.id) || 0, name: String(d.title || d.original_title || ""), year: yearOf(d) || yearOf(hit), g };
+    return { id, tm: Number(hit.id) || 0, name: String(d.title || d.original_title || ""), year: yearOf(d) || yearOf(hit), g, ...tmScore(d) };
   };
   for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
     // 比台灣上映年還晚一年以上才推出的片不可能是這一部（多半是後來的同名片、翻拍），先拿掉：
@@ -138,7 +142,7 @@ async function byIdent(io) {
   let hit = null;
   try { hit = ((await tmdb(`/find/${io.id}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0] || null; } catch (_) {}
   const g = (hit && Array.isArray(hit.genre_ids) ? hit.genre_ids.map(Number) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
-  return { id: io.id, tm: hit ? Number(hit.id) || 0 : 0, name: String(io.name || (hit && (hit.title || hit.original_title)) || ""), year: Number(io.year) || Number(String((hit && hit.release_date) || "").slice(0, 4)) || 0, g };
+  return { ...tmScore(hit), id: io.id, tm: hit ? Number(hit.id) || 0 : 0, name: String(io.name || (hit && (hit.title || hit.original_title)) || ""), year: Number(io.year) || Number(String((hit && hit.release_date) || "").slice(0, 4)) || 0, g };
 }
 
 // 幾條線同時查（RATINGS_LANES，預設 1）：每條線自己一部一部隔開；連續讀不到太多次就全部停下來
@@ -160,6 +164,7 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
         // TMDB 認得這部片、但沒有 IMDb 編號：記下 TMDB 編號（tm）和類別，沒有評分。App 看到這一筆就知道「查過、沒有評分」，不會再自己用片名去猜
         const rec = { a: today, x: 1, tm: who.tm, ...(who.year ? { y: who.year } : {}) };
         if (who.g && who.g.length) rec.g = who.g; else rec.gq = 1;
+        putTm(rec, who);
         ratings[m.k] = rec; delete miss[m.k]; none++; noImdb++; done++; streak = 0;
         continue;
       }
@@ -172,6 +177,7 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
       if (r.tomato) { rec.t = r.tomato.score; if (r.tomato.certified) rec.c = 1; if (r.tomato.avg) rec.ta = r.tomato.avg; if (r.tomato.count) rec.tn = r.tomato.count; }
       if (r.popcorn) { rec.p = r.popcorn.score; if (r.popcorn.certified) rec.h = 1; if (r.popcorn.avg) rec.pa = r.popcorn.avg; const pn = bandOf(r.popcorn.count); if (pn) rec.pn = pn; }
       rec.ax = 1; // 影評平均、觀眾平均查過了
+      putTm(rec, who);
       const u = ((r.tomato || r.popcorn || {}).url || "").match(/rottentomatoes\.com\/m\/([\w-]+)/);
       if (u) rec.u = u[1];
       ratings[m.k] = rec;
@@ -191,9 +197,9 @@ const intros = {}; // 年 → { 片名鍵|年 : 簡介 }
 const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intro-${year}.json`, {}) : {}));
 {
   // 類別（g）也是後來才加的：沒有 g、也沒問過（gq）的一起補，同一次 /find 的回應裡就有 genre_ids，不用多問
-  const need = Object.keys(ratings).filter((k) => ratings[k].id && ((!ratings[k].y && !ratings[k].yq) || (INTRO_DIR && ratings[k].o !== 3) || (!ratings[k].g && !ratings[k].gq)));
+  const need = Object.keys(ratings).filter((k) => ratings[k].id && ((!ratings[k].y && !ratings[k].yq) || (INTRO_DIR && ratings[k].o !== 3) || (!ratings[k].g && !ratings[k].gq) || !ratings[k].mq));
   const until = Date.now() + 8 * 60e3;
-  let years = 0, texts = 0, people = 0, asked = 0, kinds = 0, origs = 0;
+  let years = 0, texts = 0, people = 0, asked = 0, kinds = 0, origs = 0, tms = 0;
   for (const k of need) {
     if (Date.now() > until) break;
     const rec = ratings[k];
@@ -205,6 +211,8 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
         const y = hit ? Number(String(hit.release_date || hit.first_air_date || "").slice(0, 4)) || 0 : 0;
         if (y) { rec.y = y; years++; } else rec.yq = 1;
       }
+      // TMDB 評分是後來才加的：同一次 /find 的回應裡就有（只認電影，TMDB 歸成影集的不記）
+      if (!rec.mq) { const mv = (d.movie_results || [])[0]; putTm(rec, mv ? { tm: Number(mv.id) || 0, ...tmScore(mv) } : {}); tms++; }
       if (!rec.g && !rec.gq) {
         const g = (hit && Array.isArray(hit.genre_ids) ? hit.genre_ids.map(Number) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
         if (g.length) { rec.g = g; kinds++; } else rec.gq = 1;
@@ -234,7 +242,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
     } catch (_) { /* 連線出錯：下一輪再補 */ }
     await new Promise((r) => setTimeout(r, 40));
   }
-  if (need.length) console.log(`補首映年與簡介：還缺 ${need.length} 部，這一輪問了 ${asked} 部；補上年份 ${years}、簡介 ${texts}、導演演員 ${people}、類別 ${kinds}、原文片名 ${origs}`);
+  if (need.length) console.log(`補首映年與簡介：還缺 ${need.length} 部，這一輪問了 ${asked} 部；補上年份 ${years}、簡介 ${texts}、導演演員 ${people}、類別 ${kinds}、原文片名 ${origs}、TMDB 評分 ${tms}`);
   if (INTRO_DIR) {
     fs.mkdirSync(INTRO_DIR, { recursive: true });
     for (const [k, y] of dropped) if (!ratings[k]) delete introOf(y)[k]; // 配錯的片留下的簡介（重查後還是對不到的才拿掉；對到的上面已經換成新的）

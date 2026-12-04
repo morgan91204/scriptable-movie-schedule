@@ -243,6 +243,7 @@ async function refresh(m) {
     } catch (_) { stat.fail++; }
   }
   // 評分：有分數的 1 天查一次，沒有的 12 小時再試；連線出錯就保留舊資料
+  // （TMDB 自己的評分在這一段後面另外查，跟著同一個 IMDb 編號）
   if (!e.ra || recheck || now - e.ra > (has(e.r) ? DAY : 12 * HOUR)) {
     try {
       const sure = !!(e.im && e.im.id); // TMDB 確認過是哪一部：直接用那一部的編號查，不用猜
@@ -250,13 +251,14 @@ async function refresh(m) {
       // 「暫時讀不到」是連線問題，下次再試；其他（例如 IMDb 上沒有這部片）是確定的結果，記下來
       if (!r.err || has(r) || !/暫時讀不到/.test(r.err)) {
         const { err: _e, ...keep } = r;
+        if (e.r && e.r.tmdb && !keep.tmdb) keep.tmdb = e.r.tmdb; // TMDB 評分另外查（見下面），重查三大評分時留著
         // 以前有 IMDb 分數、這次確定對不到 IMDb（不是連線問題）：以前那筆是配錯片，連同從 IMDb 拿的海報一起拿掉。
         // 其他情況這次查不到分數時，不蓋掉以前查到的
         // 以前記的 IMDb 是另一部片（跟 TMDB 確認的編號不同）：以前那筆是配錯的，整筆換掉，從 IMDb 拿的海報也不能用
         const oldId = (((e.r || {}).imdb || {}).url || "").match(/tt\d+/);
         const wrong = sure && !!oldId && oldId[0] !== e.im.id;
         if (wrong) {
-          e.r = keep;
+          delete keep.tmdb; e.r = keep; delete e.tma;
           if (/m\.media-amazon\.com/.test(e.p || "")) { delete e.p; delete e.xa; }
           stat.unmatched = (stat.unmatched || 0) + 1;
           console.log(`配錯片的評分與海報已換掉：${m.title}（${oldId[0]} → ${e.im.id}）`);
@@ -265,6 +267,16 @@ async function refresh(m) {
         stat.ratings++;
       } else stat.fail++;
     } catch (_) { stat.fail++; }
+  }
+  // TMDB 評分：認定過是哪一部（有 IMDb 編號）的片，照編號問 TMDB，一天一次。跟三大評分用同一個認定，不用片名猜
+  if (TMDB_TOKEN && e.im && e.im.id && e.r && (!e.tma || recheck || now - e.tma > DAY)) {
+    try {
+      const hit = ((await tmdbGet(`/find/${e.im.id}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0];
+      if (hit && hit.id && Number(hit.vote_count) > 0 && Number(hit.vote_average) > 0) e.r.tmdb = { score: Math.round(Number(hit.vote_average) * 10) / 10, votes: Number(hit.vote_count), url: `https://www.themoviedb.org/movie/${hit.id}` };
+      else delete e.r.tmdb;
+      e.tma = now;
+      stat.tmdbScore = (stat.tmdbScore || 0) + 1;
+    } catch (_) { /* 連線出錯：下一輪再查 */ }
   }
   // 上映日期：電影頁要顯示；場次通的「即將上映」混著已經上映、只是今天沒場次的片，App 也靠這個分開
   if (m.slug && (!e.rda || now - e.rda > (e.rd ? 7 * DAY : DAY))) {
