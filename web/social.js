@@ -40,6 +40,10 @@ export function socialInit(sql) {
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
   // fid = 電影編號（後來才加的欄位）：tt… IMDb、tm… 只有 TMDB、k:片名鍵|年 = 還沒有編號。App 寫入時帶上來；舊的紀錄是空的
   for (const t of ["entries", "gifts"]) if (!sql.exec("SELECT 1 FROM pragma_table_info('" + t + "') WHERE name = 'fid'").toArray().length) sql.exec("ALTER TABLE " + t + " ADD COLUMN fid TEXT NOT NULL DEFAULT ''");
+  // 片名鍵 → 電影編號的對照（管理員把舊紀錄補上編號時記下來的；之後伺服器要用編號找片時查這裡）
+  sql.exec("CREATE TABLE IF NOT EXISTS film_keys (k TEXT PRIMARY KEY, fid TEXT NOT NULL, at INTEGER NOT NULL)");
+  // 片名鍵 → 電影編號的對照（管理員把舊紀錄補上編號時記下來的；之後伺服器要用編號找片時查這裡）
+  sql.exec("CREATE TABLE IF NOT EXISTS film_keys (k TEXT PRIMARY KEY, fid TEXT NOT NULL, at INTEGER NOT NULL)");
   // users.emoji = 頭像用的表情符號（後來才加的欄位）；沒有就用暱稱的第一個字
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'emoji'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN emoji TEXT NOT NULL DEFAULT ''");
   // 從 Letterboxd 匯入時查過的片名對照（英文片名｜年份 → 台灣片名、IMDb 編號），查過的不再問 TMDB
@@ -969,6 +973,36 @@ function withAuthors(sql, r, uid, m) {
 
 /** 管理員：帳號管理。list 被檢舉的和被藏起來的／all 全部帳號／find 用暱稱找（暱稱裡有出現就算）／hide 把個人頁藏起來或恢復／rename 強制改暱稱（暱稱不雅、冒名時用） */
 /** 管理員盤點：片單、特典裡每個片名鍵各有幾筆（只回片名和筆數，不回是誰的）。改用電影編號認片之前，先看哪些片對不到編號 */
+/** 管理員：把舊紀錄補上電影編號。map = [{ k: 片名鍵, fid: 正式編號 }]；只補「還沒有編號」或「記的是暫時編號」的，已經有正式編號的不動。
+ *  dry = 只算會改幾筆、不寫入。收藏電影在每個帳號的同步資料裡，由呼叫的人（push.js）另外處理 */
+export function fidApply(sql, map, dry) {
+  const out = { films: 0, entries: 0, gifts: 0 };
+  for (const m of map) {
+    const n1 = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.k).c;
+    const n2 = one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.k).c;
+    out.entries += n1; out.gifts += n2; out.films++;
+    if (dry) continue;
+    if (n1) sql.exec("UPDATE entries SET fid = ? WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.fid, m.k);
+    if (n2) sql.exec("UPDATE gifts SET fid = ? WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.fid, m.k);
+    sql.exec("INSERT INTO film_keys (k, fid, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET fid = excluded.fid, at = excluded.at", m.k, m.fid, Date.now());
+  }
+  return out;
+}
+/** 管理員：把舊紀錄補上電影編號。map = [{ k: 片名鍵, fid: 正式編號 }]；只補「還沒有編號」或「記的是暫時編號」的，已經有正式編號的不動。
+ *  dry = 只算會改幾筆、不寫入。收藏電影在每個帳號的同步資料裡，由呼叫的人（push.js）另外處理 */
+export function fidApply(sql, map, dry) {
+  const out = { films: 0, entries: 0, gifts: 0 };
+  for (const m of map) {
+    const n1 = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.k).c;
+    const n2 = one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.k).c;
+    out.entries += n1; out.gifts += n2; out.films++;
+    if (dry) continue;
+    if (n1) sql.exec("UPDATE entries SET fid = ? WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.fid, m.k);
+    if (n2) sql.exec("UPDATE gifts SET fid = ? WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.fid, m.k);
+    sql.exec("INSERT INTO film_keys (k, fid, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET fid = excluded.fid, at = excluded.at", m.k, m.fid, Date.now());
+  }
+  return out;
+}
 export function filmAudit(sql) {
   const out = {};
   // idn = 已經記了正式編號的筆數、tmp = 記的是暫時編號的筆數、tmpAt = 最早那一筆暫時編號是什麼時候記的

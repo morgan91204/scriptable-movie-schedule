@@ -2262,6 +2262,7 @@ class App {
     );
   }
   /** 管理員：帳號管理。被檢舉的、被停用的帳號；可以停用個人頁、清掉檢舉、強制改暱稱 */
+  fidPlan: { map: { k: string; fid: string }[]; entries: number; gifts: number; favs: number } | null = null; // 補編號：伺服器算好「會改幾筆」、等管理員按確定
   adminUserQ = "";
   adminUserAll = false; // 帳號管理：列全部帳號（不是只列被檢舉、被停用的）
   /** 管理員：盤點有使用者資料的片（片單、收藏、特典）各自有沒有電影編號。只看片名和筆數，不看是誰的 */
@@ -2312,6 +2313,28 @@ class App {
           <Item kv title="暫時編號" right={`${tmp} 筆`} chevron={false} />
         </Section>
         <Section><div class="nt-form"><Button label="複製盤點結果" kind="secondary" onTap={async () => { Pasteboard.copy(text); await this.ui.toast("已複製"); }} /></div></Section>
+        {/* 第 3 階段：把舊紀錄補上編號。先問伺服器會改幾筆，確認了才寫入；只補還沒有編號的，片名和其他欄位不動 */}
+        <Section title="把舊紀錄補上編號" hint="照上面的對照，替還沒有編號的片單、特典、收藏補上電影編號。只多記一個編號，片名和其他內容不動；做之前請確認今天的備份已經存好。">
+          {this.fidPlan ? <Note kind="warn" text={`會替 ${this.fidPlan.map.length} 部片的片單 ${this.fidPlan.entries} 筆、特典 ${this.fidPlan.gifts} 件、收藏 ${this.fidPlan.favs} 筆補上電影編號。`} /> : null}
+          <div class="nt-form">
+            {this.fidPlan ? (
+              <Button label="確定補上" onTap={async () => {
+                const plan = this.fidPlan; this.fidPlan = null;
+                if (!plan) return;
+                try { const r = await sy.adm("users", { op: "fid-apply", map: plan.map, go: true }); await this.ui.toast(`已補上：片單 ${r.entries}、特典 ${r.gifts}、收藏 ${r.favs}`); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} />
+            ) : (
+              <Button label="看看會補幾筆" kind="secondary" onTap={async () => {
+                const map = list.filter((r) => got(r).id && !r.pub && !got(r).multi).map((r) => ({ k: r.k, fid: got(r).id }));
+                try {
+                  const d = await sy.adm("users", { op: "fid-apply", map });
+                  if (!(d.entries + d.gifts + d.favs)) { await this.ui.toast("沒有需要補的紀錄"); return; }
+                  this.fidPlan = { map, entries: d.entries, gifts: d.gifts, favs: d.favs };
+                } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} />
+            )}
+          </div>
+        </Section>
         {stale.length ? <Section title={`暫時編號超過 30 天（${stale.length}）`}>{stale.map((r) => <Item title={r.title} subtitle={use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
         {merges.length ? <Section title={`搬移後會合併成同一部（${merges.length} 組）`}>{merges.map((id) => <Item title={groups[id].map((r) => r.title).join(" ＋ ")} subtitle={id} chevron={false} />)}</Section> : null}
         {none.length ? <Section title={`沒有編號（${none.length}）`}>{none.map((r) => <Item title={r.title} subtitle={(r.fest ? "影展片｜" : "") + use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}

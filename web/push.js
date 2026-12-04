@@ -1,4 +1,4 @@
-import { social, socialAdmin, socialInit, filmAudit } from "./social.js";
+import { social, socialAdmin, socialInit, filmAudit, fidApply } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -375,6 +375,29 @@ export class PushHub {
           return json({ ok: true, items, next: items.length === 200 ? items[items.length - 1][0] : "" });
         }
         return json({ error: "bad part" }, 400);
+      }
+      if (path === "/sync/users" && b.body && b.body.op === "fid-apply") {
+        // 把舊紀錄（片單、特典、收藏）補上電影編號：對照由管理員的 App 用認片規則算好送來，這裡只收格式正確的正式編號（tt…、tm…）。
+        // 只補還沒有編號的；片名鍵、片名、其他欄位都不動。沒帶 go = 只回會改幾筆（不寫入）
+        const map = (Array.isArray(b.body.map) ? b.body.map : []).slice(0, 2000).filter((m) => m && typeof m.k === "string" && m.k && m.k.length <= 120 && /^(tt\d{6,10}|tm\d{1,9})$/.test(String(m.fid || ""))).map((m) => ({ k: m.k, fid: String(m.fid) }));
+        const dry = b.body.go !== true;
+        const out = { ...fidApply(this.state.storage.sql, map, dry), favs: 0, dry };
+        const of = {}; for (const m of map) of[m.k] = m.fid;
+        let start = undefined;
+        for (let page = 0; page < 20; page++) {
+          const got = await this.state.storage.list({ prefix: "u:", limit: 500, ...(start ? { startAfter: start } : {}) });
+          if (!got.size) break;
+          for (const [k, v] of got) {
+            start = k;
+            const favs = v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [];
+            let n = 0;
+            for (const f of favs) if (f && typeof f.key === "string" && of[f.key] && !f.fest && (!f.fid || String(f.fid).startsWith("k:"))) { n++; if (!dry) f.fid = of[f.key]; }
+            out.favs += n;
+            if (n && !dry) await this.state.storage.put(k, v); // 只多了編號；同步時間（at）不動，各台裝置照常合併
+          }
+          if (got.size < 500) break;
+        }
+        return json({ ok: true, ...out });
       }
       if (path === "/sync/users" && b.body && b.body.op === "film-audit") {
         // 盤點有使用者資料的片：片單、特典（社群資料表）加上每個帳號同步資料裡的收藏電影。只回片名和筆數
