@@ -79,12 +79,10 @@ export default {
   //   每 30 分鐘一次：叫 GitHub 去匯出片刻評分的統計檔。GitHub 自己的免費排程常常晚好幾個小時，Cloudflare 的準時很多
   async scheduled(event, env, ctx) {
     if (event.cron === EXPORT_CRON) ctx.waitUntil(dispatchWorkflow(env, "community.yml").catch(() => null));
-    else {
-      ctx.waitUntil(runPush(env).catch(() => null));
-      // 每小時也叫 GitHub 更新一次電影資料（場次、評分、官網戲院）。GitHub 自己的排程實際上一天只跑一兩次，
-      // 資料一超過 12 小時 App 就當它過期，清單上的影城間數會跟電影頁對不起來
-      ctx.waitUntil(dispatchWorkflow(env, "meta.yml").catch(() => null));
-    }
+    // 整點：叫 GitHub 更新一次電影資料（場次、評分、官網戲院），跑完大約是整點過 5 到 10 分。GitHub 自己的排程實際上一天只跑一兩次，
+    // 資料一超過 12 小時 App 就當它過期，清單上的影城間數會跟電影頁對不起來
+    else if (event.cron === DATA_CRON) ctx.waitUntil(dispatchWorkflow(env, "meta.yml").catch(() => null));
+    else ctx.waitUntil(runPush(env).catch(() => null));
   },
 };
 
@@ -130,6 +128,7 @@ function tooMany(req, kind, max) {
 }
 
 const EXPORT_CRON = "9,39 * * * *"; // 要跟 wrangler.toml 裡的一模一樣
+const DATA_CRON = "0 * * * *"; // 要跟 wrangler.toml 裡的一模一樣
 const REPO = "morgan91204/scriptable-movie-schedule";
 /** 按一下 GitHub Actions 某個排程的「執行」（等同在網頁上按 Run workflow）。
  *  權杖放在這個 Worker 的加密設定 GH_DISPATCH_TOKEN（只給「這個程式庫的 Actions 讀寫」）；沒設就什麼都不做，GitHub 自己的排程照舊會跑 */
