@@ -5,13 +5,16 @@ const driver = (async () => {
   await dump("首頁");
   if (scenario === "now") {
     await tap(/現在有什麼可以看/);
-    await tap(/^晚上 17–21 點$/);
-    await tap(/^台北市$/);
+    // 時段跟日期都收在一列裡，點開才選。選明天整天：不管什麼時候跑測試都找得到場次
+    await tap(/^日期/);
+    await tap(/明天$/);
+    await tap(/^開演時段/);
+    await tap(/^整天$/);
     await dump("條件");
     await tap(/找場次/);
     await new Promise((r) => setTimeout(r, 15000));
     await dump("結果");
-    await tap(/^\d\d:\d\d/);
+    await tap(/^(\d+\/\d+（.）\s*)?\d\d:\d\d/); // 選了好幾天時，場次前面會帶日期
     await dump("確認");
     await tap(/^分享這場給朋友$/);
   } else if (scenario === "near") {
