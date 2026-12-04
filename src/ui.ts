@@ -283,6 +283,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .yr-pv{display:flex;justify-content:center;padding:var(--inset) var(--inset) 0}
 .yr-pv img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 440px);max-height:calc(100dvh - 440px);min-height:260px;border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 .yr-btns{display:flex;gap:var(--gap-s);padding:var(--gap-note) var(--inset) var(--inset)}
+.yr-txt{padding:0 var(--inset) var(--inset)}
+.yr-txt .cm-taghead{display:block;margin-bottom:var(--gap-s)}
+.yr-txt .fb-area{margin-top:0;min-height:150px}
+.yr-tip{margin-top:var(--gap-s);font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .yr-btns .btn{flex:1 1 0;min-width:0;width:auto;margin:0;padding-left:6px;padding-right:6px;white-space:nowrap;overflow:visible}
 .gl-list{padding:2px 0}
 .gl{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;text-align:left;color:var(--fg)}

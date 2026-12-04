@@ -393,12 +393,13 @@ function saveBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
 }
 /** 把畫好的圖交給系統的分享選單（選 Instagram 就能發限時動態或貼文）；這台不能分享圖片就存成檔案。回傳做了哪一種 */
-g.ShareSheet.sendImage = async (url: string, name: string, save = false): Promise<"shared" | "saved" | "cancel" | "fail"> => {
+/** text：跟圖片一起交給分享選單的貼文文字（X、Threads、LINE 會帶進去；臉書、IG 不收，要自己貼） */
+g.ShareSheet.sendImage = async (url: string, name: string, save = false, text = ""): Promise<"shared" | "saved" | "cancel" | "fail"> => {
   try {
     const blob = await (await fetch(url)).blob();
     const file = new File([blob], name, { type: "image/png" });
     if (!save && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
+      try { await navigator.share(text ? { files: [file], text } : { files: [file] }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
     }
     saveBlob(blob, name); return "saved";
   } catch (_) { return "fail"; }

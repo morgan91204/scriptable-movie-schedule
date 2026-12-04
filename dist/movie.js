@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-0833
+// @movie-schedule-app 電影行程 v2026.12.04-0842
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5250,6 +5250,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .yr-pv{display:flex;justify-content:center;padding:var(--inset) var(--inset) 0}
 .yr-pv img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 440px);max-height:calc(100dvh - 440px);min-height:260px;border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 .yr-btns{display:flex;gap:var(--gap-s);padding:var(--gap-note) var(--inset) var(--inset)}
+.yr-txt{padding:0 var(--inset) var(--inset)}
+.yr-txt .cm-taghead{display:block;margin-bottom:var(--gap-s)}
+.yr-txt .fb-area{margin-top:0;min-height:150px}
+.yr-tip{margin-top:var(--gap-s);font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .yr-btns .btn{flex:1 1 0;min-width:0;width:auto;margin:0;padding-left:6px;padding-right:6px;white-space:nowrap;overflow:visible}
 .gl-list{padding:2px 0}
 .gl{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;text-align:left;color:var(--fg)}
@@ -6194,6 +6198,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "new", text: "年度回顧：多了一段可以改的貼文文字（看了幾部、我給的平均分、年度最愛、個人頁連結）。按「分享」會連圖片一起帶到 X、Threads、LINE 等 App，並自動複製；臉書、Instagram 進去貼上就好。也可以只「複製文字」" },
       { kind: "better", text: "電影清單：有累計票房的那幾列，「出品國｜上映日｜幾間戲院」放不下會換行，不再把戲院數截成「…」；頁面最上面的小字太長時只留放得下的部分" },
       { kind: "better", text: "設定頁「外部連結直接用 Safari 開」的說明縮短，細節移到卡片下方，不再被截掉；幾處過時的說明更新（登入後的評分說明、刪除帳號會一併刪掉特典）" },
       { kind: "better", text: "畫面下方的提示訊息：寬度照文字長度，不再短短一句就被折成兩行" },
@@ -6414,6 +6419,7 @@ var App = class {
     this.yearPick = 0;
     // 年度回顧看哪一年（0 = 還沒選，用最近有紀錄的那一年）
     this.yearKind = "story";
+    this.yearText = {};
     /** 管理員：帳號管理。被檢舉的、被停用的帳號；可以停用個人頁、清掉檢舉、強制改暱稱 */
     this.adminUserQ = "";
     this.adminUserAll = false;
@@ -6641,7 +6647,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-0833");
+    if (true) return checkLatest("2026.12.04-0842");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6649,7 +6655,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-0833") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-0842") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7889,6 +7895,7 @@ var App = class {
     const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall), size = g.kind === "poster" ? GIFT_SIZES.find((x) => x.id && x.id === g.size) : null;
     return /* @__PURE__ */ h(Page, { title: "特典", subtitle: name || void 0, onBack: () => this.back(), right: name ? void 0 : /* @__PURE__ */ h("button", { class: "bar-save", onTap: () => this.openGiftForm(g.title, { edit: g, detail: true }) }, "編輯") }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "gd" }, src ? /* @__PURE__ */ h("figure", null, /* @__PURE__ */ h("img", { src, alt: "" }), /* @__PURE__ */ h("figcaption", null, "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）")) : /* @__PURE__ */ h("figure", null, /* @__PURE__ */ h("span", { class: "gd-none", "aria-hidden": "true" }, kind.icon), /* @__PURE__ */ h("figcaption", null, "沒有配圖")))), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🎬", title: g.title, subtitle: "電影頁", onTap: () => this.openTitle(g.title) }), /* @__PURE__ */ h(Item, { kv: true, title: "類型", right: kind.label }), size ? /* @__PURE__ */ h(Item, { kv: true, title: "尺寸", right: size.label }) : null, hall ? /* @__PURE__ */ h(Item, { kv: true, title: "影廳版本", right: hall.label }) : null, g.name ? /* @__PURE__ */ h(Item, { kv: true, title: "名稱", right: g.name }) : null, g.cinema ? /* @__PURE__ */ h(Item, { kv: true, title: "領取影城", right: g.cinema }) : null, g.d ? /* @__PURE__ */ h(Item, { kv: true, title: "領取日期", right: g.d.replace(/-/g, "/") }) : null));
   }
+  // 年度回顧的貼文文字：使用者改過的（照年份記；沒改過就用自動產生的）
   /** 年度回顧：這一年看了幾部、最愛的幾部、幾個數字，畫成一張圖（限時動態／貼文兩種尺寸），可以分享或存檔。
    *  只算有填觀影日期的片；圖在這台裝置上畫，不經過伺服器 */
   async yearView() {
@@ -7952,16 +7959,39 @@ var App = class {
     };
     const kind = this.yearKind, url = await sheet.yearImage(spec, kind).catch(() => "");
     const file = `pianke-${year}-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
-    const send = (save) => async () => {
-      const r = await sheet.sendImage(url, file, save);
-      if (r === "saved") await this.ui.toast("已存成圖片檔");
+    const avg = rated.length ? (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1) : "";
+    const autoText = [
+      `${year} 年我看了 ${es.length} 部電影 🎬`,
+      [avg ? `⭐ 我給的平均 ${avg} 分` : "", genre ? `${avg ? "" : "🎞 "}最常看：${genre}` : ""].filter(Boolean).join("｜"),
+      giftN ? `🎁 收了 ${giftN} 件特典` : "",
+      top.length ? `🏆 年度最愛：《${top[0].title}》` : ""
+    ].filter(Boolean).join("\n") + `
+
+${shareable ? "完整片單" : "用片刻記錄你看的電影"} 👉 ${spec.link}
+#片刻 #${year}年度回顧`;
+    const text0 = this.yearText[year] !== void 0 ? this.yearText[year] : autoText;
+    const textOf = (v) => {
+      const t = String(v && v.yt !== void 0 ? v.yt : text0).trim();
+      if (t !== autoText) this.yearText[year] = t;
+      return t;
+    };
+    const send = (save) => async (v) => {
+      const t = save ? "" : textOf(v);
+      if (t) Pasteboard.copy(t);
+      else textOf(v);
+      const r = await sheet.sendImage(url, file, save, t);
+      if (r === "saved") await this.ui.toast(save || !t ? "已存成圖片檔" : "已存成圖片檔，貼文文字已複製");
       else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+      else if (r === "shared" && t) await this.ui.toast("貼文文字已複製，沒帶進去的話貼上就好");
     };
     return /* @__PURE__ */ h(Page, { title: "年度回顧", subtitle: `${year} 年・${es.length} 部`, onBack: () => this.back() }, years.length > 1 ? /* @__PURE__ */ h(Chips, { scroll: true }, years.map((y) => /* @__PURE__ */ h(Chip, { label: `${y}`, muted: y !== year, onTap: () => {
       this.yearPick = y;
     } }))) : null, /* @__PURE__ */ h(Seg, { active: kind, items: [{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }], onPick: (id) => {
       this.yearKind = id === "post" ? "post" : "story";
-    } }), /* @__PURE__ */ h(Section, { hint: [shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", undated ? `另外有 ${undated} 部沒填觀影日期，沒有算進來。` : "", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("") }, url ? /* @__PURE__ */ h("div", { class: "yr-pv " + kind }, /* @__PURE__ */ h("img", { src: url, alt: `${year} 年度回顧圖` })) : /* @__PURE__ */ h(Note, { kind: "warn", text: "圖片沒有產生成功，回上一頁再進來試一次。" }), url ? /* @__PURE__ */ h("div", { class: "yr-btns" }, canShare ? /* @__PURE__ */ h(Button, { label: "分享到 IG", onTap: send(false) }) : null, /* @__PURE__ */ h(Button, { kind: canShare ? "secondary" : void 0, label: "儲存圖片", onTap: send(true) })) : null));
+    } }), /* @__PURE__ */ h(Section, { hint: [shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", undated ? `另外有 ${undated} 部沒填觀影日期，沒有算進來。` : "", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("") }, url ? /* @__PURE__ */ h("div", { class: "yr-pv " + kind }, /* @__PURE__ */ h("img", { src: url, alt: `${year} 年度回顧圖` })) : /* @__PURE__ */ h(Note, { kind: "warn", text: "圖片沒有產生成功，回上一頁再進來試一次。" }), url ? /* @__PURE__ */ h("div", { class: "yr-btns" }, canShare ? /* @__PURE__ */ h(Button, { label: "分享", onTap: send(false) }) : null, /* @__PURE__ */ h(Button, { kind: "secondary", label: "複製文字", onTap: async (v) => {
+      Pasteboard.copy(textOf(v));
+      await this.ui.toast("已複製貼文文字");
+    } }), /* @__PURE__ */ h(Button, { kind: "secondary", label: "儲存圖片", onTap: send(true) })) : null, url ? /* @__PURE__ */ h("div", { class: "yr-txt" }, /* @__PURE__ */ h("span", { class: "cm-taghead" }, "貼文文字（可以改）"), /* @__PURE__ */ h("textarea", { class: "fb-area", name: "yt", rows: "7", maxlength: "400", "aria-label": "貼文文字" }, esc(text0)), /* @__PURE__ */ h("div", { class: "yr-tip" }, canShare ? "按「分享」會連同圖片一起帶出去，並自動複製：X、Threads、LINE 會直接帶入；臉書和 Instagram 不收外面帶的文字，進去長按貼上就好。" : "這個瀏覽器不能直接分享圖片：先「儲存圖片」、「複製文字」，再到要發文的地方貼上。")) : null));
   }
   /** 特典收藏牆：不給暱稱 = 自己的 */
   async giftsView(name, film = "") {
@@ -8373,7 +8403,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0833");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0842");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8842,7 +8872,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0833"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0842"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8907,11 +8937,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-0833"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-0842"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-0833"}`,
+      `版本 ${"2026.12.04-0842"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9693,7 +9723,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0833"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0842"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

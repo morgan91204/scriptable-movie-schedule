@@ -1765,6 +1765,7 @@ class App {
   }
   yearPick = 0; // 年度回顧看哪一年（0 = 還沒選，用最近有紀錄的那一年）
   yearKind: "story" | "post" = "story";
+  yearText: Record<number, string> = {}; // 年度回顧的貼文文字：使用者改過的（照年份記；沒改過就用自動產生的）
   /** 年度回顧：這一年看了幾部、最愛的幾部、幾個數字，畫成一張圖（限時動態／貼文兩種尺寸），可以分享或存檔。
    *  只算有填觀影日期的片；圖在這台裝置上畫，不經過伺服器 */
   async yearView(): Promise<string> {
@@ -1825,9 +1826,23 @@ class App {
     };
     const kind = this.yearKind, url: string = await sheet.yearImage(spec, kind).catch(() => "");
     const file = `pianke-${year}-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
-    const send = (save: boolean) => async () => {
-      const r = await sheet.sendImage(url, file, save);
-      if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+    // 貼文文字：這一年的幾個數字＋個人頁連結，跟圖片一起分享出去；可以自己改。平均分數寫明是「我給的」，免得被當成片子的評分
+    const avg = rated.length ? (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1) : "";
+    const autoText = [
+      `${year} 年我看了 ${es.length} 部電影 🎬`,
+      [avg ? `⭐ 我給的平均 ${avg} 分` : "", genre ? `${avg ? "" : "🎞 "}最常看：${genre}` : ""].filter(Boolean).join("｜"),
+      giftN ? `🎁 收了 ${giftN} 件特典` : "",
+      top.length ? `🏆 年度最愛：《${top[0].title}》` : "",
+    ].filter(Boolean).join("\n") + `\n\n${shareable ? "完整片單" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度回顧`;
+    const text0 = this.yearText[year] !== undefined ? this.yearText[year] : autoText;
+    const textOf = (v: Record<string, string>) => { const t = String(v && v.yt !== undefined ? v.yt : text0).trim(); if (t !== autoText) this.yearText[year] = t; return t; };
+    const send = (save: boolean) => async (v: Record<string, string>) => {
+      const t = save ? "" : textOf(v);
+      if (t) Pasteboard.copy(t); // 臉書、IG 不收外面帶進去的文字：先複製好，進去貼上就行
+      else textOf(v);
+      const r = await sheet.sendImage(url, file, save, t);
+      if (r === "saved") await this.ui.toast(save || !t ? "已存成圖片檔" : "已存成圖片檔，貼文文字已複製"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+      else if (r === "shared" && t) await this.ui.toast("貼文文字已複製，沒帶進去的話貼上就好");
     };
     return (
       <Page title="年度回顧" subtitle={`${year} 年・${es.length} 部`} onBack={() => this.back()}>
@@ -1838,8 +1853,16 @@ class App {
           {/* 按鈕在圖的下面排成一列；預覽圖的高度照螢幕縮小，讓圖和按鈕在同一個畫面裡看得到，不用往下滑 */}
           {url ? (
             <div class="yr-btns">
-              {canShare ? <Button label="分享到 IG" onTap={send(false)} /> : null}
-              <Button kind={canShare ? "secondary" : undefined} label="儲存圖片" onTap={send(true)} />
+              {canShare ? <Button label="分享" onTap={send(false)} /> : null}
+              <Button kind="secondary" label="複製文字" onTap={async (v: Record<string, string>) => { Pasteboard.copy(textOf(v)); await this.ui.toast("已複製貼文文字"); }} />
+              <Button kind="secondary" label="儲存圖片" onTap={send(true)} />
+            </div>
+          ) : null}
+          {url ? (
+            <div class="yr-txt">
+              <span class="cm-taghead">貼文文字（可以改）</span>
+              <textarea class="fb-area" name="yt" rows="7" maxlength="400" aria-label="貼文文字">{esc(text0)}</textarea>
+              <div class="yr-tip">{canShare ? "按「分享」會連同圖片一起帶出去，並自動複製：X、Threads、LINE 會直接帶入；臉書和 Instagram 不收外面帶的文字，進去長按貼上就好。" : "這個瀏覽器不能直接分享圖片：先「儲存圖片」、「複製文字」，再到要發文的地方貼上。"}</div>
             </div>
           ) : null}
         </Section>
