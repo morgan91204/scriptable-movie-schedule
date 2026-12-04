@@ -9,6 +9,7 @@ import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { cleanIntro, creditsOf } from "./intro-text.mjs";
+import { rtSlugs } from "./wikidata.mjs";
 import { loadKnown } from "./film-id.mjs";
 
 const [prevPath, outPath = "ratings-years.json"] = process.argv.slice(2);
@@ -275,6 +276,53 @@ const all = Object.values(ratings);
     await new Promise((r) => setTimeout(r, 700));
   }
   if (todoAvg.length) console.log(`補影評平均、觀眾平均：還缺 ${todoAvg.length} 部，這一輪讀了 ${done2} 部、補上 ${ok2}、讀不到 ${fail2}`);
+}
+// 爛番茄的頁面改用維基數據的對照表認（IMDb 編號 → 爛番茄頁，見 tools/wikidata.mjs）：片名拼網址會拼到同名的另一部片。
+// wk = 1：對照表查過了（有對照而且那一頁有分數就已經換過去；沒有對照、或那一頁沒有分數就維持原本用片名找到的）。
+// 一輪最多問 6 批（1200 部）、讀 200 個爛番茄頁；被限速就停，下一輪再繼續
+{
+  const todoWd = Object.keys(ratings).filter((k) => ratings[k].id && !ratings[k].wk).sort((a, b) => b.slice(-4).localeCompare(a.slice(-4)));
+  let asked = 0, mapped = 0, same = 0, switched = 0, kept = 0, pages = 0, limited = false;
+  const setRt = (rec, slug, s) => {
+    for (const f of ["t", "c", "p", "h", "ta", "tn", "pa", "pn"]) delete rec[f];
+    if (s.critics >= 0) { rec.t = s.critics; if (s.certified) rec.c = 1; }
+    if (s.audience >= 0) { rec.p = s.audience; if (s.hot) rec.h = 1; }
+    if (s.cavg) rec.ta = s.cavg; if (s.ccount) rec.tn = s.ccount;
+    if (s.avg) rec.pa = s.avg; const pn = bandOf(s.count); if (pn) rec.pn = pn;
+    rec.u = slug; rec.ax = 1;
+  };
+  const checked = {}; // 同一輪裡同一個編號（首映、重映各一筆）只讀一次爛番茄
+  const WD_MAX = Number(process.env.RATINGS_WD_MAX) || 1200, PAGE_MAX = 200, full = () => pages >= PAGE_MAX || Date.now() > STOP_AT + 6 * 60e3;
+  for (let n = 0; n < todoWd.length && n < WD_MAX && !limited && !full() && Date.now() < STOP_AT + 4 * 60e3; n += 200) {
+    const keys = todoWd.slice(n, n + 200);
+    const got = await rtSlugs(Array.from(new Set(keys.map((k) => ratings[k].id))));
+    if (!got) { limited = true; break; }
+    asked += keys.length;
+    for (const k of keys) {
+      const rec = ratings[k], slugs = got[rec.id] || [];
+      if (!slugs.length) { rec.wk = 1; continue; }
+      mapped++;
+      if (rec.u && slugs.indexOf(rec.u) >= 0) { rec.wk = 1; same++; continue; }
+      if (full()) continue; // 這一輪讀夠了、或時間快到了：這一筆留到下一輪
+      let hit = checked[rec.id];
+      if (hit === undefined) {
+        hit = null;
+        for (const slug of slugs.slice(0, 3)) {
+          pages++;
+          const s = await core.rtScores(`https://www.rottentomatoes.com/m/${slug}`).catch(() => undefined);
+          await new Promise((r) => setTimeout(r, 700));
+          if (s === undefined) { hit = undefined; break; } // 連線問題：下一輪再試
+          if (s && (s.critics >= 0 || s.audience >= 0)) { hit = { slug, s }; break; }
+        }
+        if (hit !== undefined) checked[rec.id] = hit;
+      }
+      if (hit === undefined) continue;
+      if (hit) { setRt(rec, hit.slug, hit.s); switched++; } else kept++;
+      rec.wk = 1;
+    }
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  if (todoWd.length) console.log(`維基數據對照：還沒查 ${todoWd.length} 部，這一輪查了 ${asked} 部${limited ? "（被限速，先停）" : ""}；有對照 ${mapped}、跟原本同一頁 ${same}、換成對照表的頁面 ${switched}、對照的頁面沒有分數所以不換 ${kept}，讀了 ${pages} 個爛番茄頁`);
 }
 fs.writeFileSync(outPath, JSON.stringify({ total: seen.size, ratings: sorted(ratings), miss: sorted(miss) }) + "\n");
 console.log(`這一輪：有評分 ${found}、查到片但沒有評分 ${none}（其中 TMDB 有、但沒有 IMDb 編號 ${noImdb}）、找不到是哪部片 ${unknown}、讀取失敗 ${failed}`);
