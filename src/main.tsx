@@ -1931,7 +1931,8 @@ class App {
     const avg = rated.length ? (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1) : "";
     const autoText = [
       `${year} 年我看了 ${es.length} 部電影 🎬`,
-      [avg ? `⭐ 我給的平均 ${avg} 分` : "", genre ? `${avg ? "" : "🎞 "}最常看的類型：${genre}片` : ""].filter(Boolean).join("｜"),
+      avg ? `⭐ 我給的平均 ${avg} 分` : "",
+      genre ? `🎞 最常看的類型：${genre}片` : "",
       giftN ? `🎁 收了 ${giftN} 件特典` : "",
       top.length ? `🏆 年度最愛：《${top[0].title}》` : "",
     ].filter(Boolean).join("\n") + `\n\n${shareable ? "完整片單" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度回顧`;
