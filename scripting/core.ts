@@ -553,6 +553,16 @@ function loadServed<T extends { updated: number }>(name: string, url: string, ma
 function servedStale<T>(name: string): T | null {
   try { const d = JSON.parse(cacheGet(name + ".json") || "null"); return d && d.data ? (d.data as T) : null; } catch (_) { return null; }
 }
+/** 場次快照（伺服器每小時整點產生的那一份）是什麼時候更新的；這台還沒讀過就是 0 */
+export function showtimesUpdated(): number {
+  const d = servedStale<TwData>("tw-near");
+  return d && typeof d.updated === "number" ? d.updated : 0;
+}
+/** 場次快照太久沒更新（超過 3 小時）時給清單上方的一行提醒；正常就是空字串 */
+export function showtimesStaleNote(): string {
+  const at = showtimesUpdated(), h = at ? Math.floor((Date.now() - at) / 3600e3) : 0;
+  return h >= 3 ? `場次資料已經 ${h >= 48 ? Math.floor(h / 24) + " 天" : h + " 小時"}沒有更新，影城數和場次可能不是最新的。` : "";
+}
 const loadTwData = (far: boolean) =>
   loadServed<TwData>(far ? "tw-far" : "tw-near", far ? TW_FAR_URL : TW_NEAR_URL, far ? 24 : 12, (d) => typeof d.days === "object");
 
@@ -4258,6 +4268,39 @@ export interface DiaryEntry { k: string; fid?: string; title: string; s: number;
 /** 通知頁的一列：up 有人推我的短評／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
 export interface Activity { kind: "up" | "down" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
+// ── 資料更新狀況 ──
+// 各份資料由伺服器的排程定時更新；這裡列出每一份的頻率，上次更新時間問網頁伺服器（它去看排程紀錄，5 分鐘內的人共用同一份答案）
+export interface DataFlow { id: string; label: string; what: string; every: string; lateH: number /* 超過幾小時沒成功算落後 */; admin?: boolean }
+export const DATA_FLOWS: DataFlow[] = [
+  { id: "meta", label: "場次與電影資料", what: "各影城場次、三大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
+  { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
+  { id: "community", label: "片刻評分", what: "清單上的片刻評分和短評數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
+  { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的三大評分，分批補齊", every: "每 6 小時", lateH: 14 },
+  { id: "backup-user", label: "使用者資料備份", what: "片單、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
+  { id: "backup", label: "評分伺服器備份", what: "評分、短評", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
+];
+export interface DataFlowState { id: string; error?: number; last?: { at: number; end: number; state: string } | null; ok?: number; fails?: number }
+export async function loadDataStatus(): Promise<{ at: number; flows: Record<string, DataFlowState> }> {
+  const r = await platform().fetchText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" }); // 用 POST：網頁版的 GET 會被當成外部網址轉發
+  if (r.status !== 200) throw new Error("讀不到更新狀況（" + r.status + "）");
+  const d = JSON.parse(r.body);
+  const flows: Record<string, DataFlowState> = {};
+  for (const f of Array.isArray(d.flows) ? d.flows : []) if (f && typeof f.id === "string") flows[f.id] = f;
+  return { at: Number(d.at) || Date.now(), flows };
+}
+/** 幾點更新的：今天只寫時間，其他寫日期＋時間（台灣時間） */
+export function clockLabel(at: number): string {
+  if (!at) return "還沒有紀錄";
+  const p = (n: number) => String(n).padStart(2, "0");
+  const d = new Date(at + 8 * 3600e3), day = `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`, hm = `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  return day === todayTPE() ? `今天 ${hm}` : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${hm}`;
+}
+/** 這個排程現在的狀態：ok 正常、late 落後（太久沒成功）、fail 最近一次失敗、unknown 讀不到 */
+export function dataFlowHealth(f: DataFlow, st: DataFlowState | undefined): "ok" | "late" | "fail" | "unknown" {
+  if (!st || st.error !== undefined || !st.ok) return "unknown";
+  if (Date.now() - st.ok > f.lateH * 3600e3) return "late";
+  return st.last && /^(failure|timed_out|startup_failure)$/.test(st.last.state) ? "fail" : "ok";
+}
 export function agoLabel(at: number): string {
   const m = Math.floor((Date.now() - at) / 60000);
   if (m < 1) return "剛剛";

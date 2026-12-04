@@ -55,6 +55,7 @@ export default {
       return new Response(JSON.stringify({ error: "too many requests", status: 429, body: "" }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "60", "cache-control": "no-store" } });
     }
     if (url.pathname === "/api/fetch" && req.method === "POST") return proxy(req, ctx);
+    if (url.pathname === "/api/data-status") return dataStatus(req, env, ctx);
     if (url.pathname.startsWith("/api/push/")) return handlePush(req, env, url.pathname);
     if (url.pathname.startsWith("/api/sync/")) return handleSync(req, env, url.pathname);
     if (url.pathname.startsWith("/api/feedback/")) return handleFeedback(req, env, url.pathname);
@@ -81,7 +82,15 @@ export default {
     if (event.cron === EXPORT_CRON) ctx.waitUntil(dispatchWorkflow(env, "community.yml").catch(() => null));
     // 整點：叫 GitHub 更新一次電影資料（場次、評分、官網戲院），跑完大約是整點過 5 到 10 分。GitHub 自己的排程實際上一天只跑一兩次，
     // 資料一超過 12 小時 App 就當它過期，清單上的影城間數會跟電影頁對不起來
-    else if (event.cron === DATA_CRON) ctx.waitUntil(dispatchWorkflow(env, "meta.yml").catch(() => null));
+    else if (event.cron === DATA_CRON) {
+      ctx.waitUntil(dispatchWorkflow(env, "meta.yml").catch(() => null));
+      // 票房（每小時檢查官方有沒有新的一週）和備份也由這裡叫：它們原本靠 GitHub 自己的排程，一樣常常整天沒跑
+      ctx.waitUntil(dispatchWorkflow(env, "boxoffice.yml").catch(() => null));
+      const d = new Date(event.scheduledTime || Date.now()), h = d.getUTCHours();
+      if (h === 20) ctx.waitUntil(dispatchWorkflow(env, "backup-user.yml").catch(() => null)); // 每天凌晨 4 點（台灣時間）：使用者資料備份
+      if (h === 19 && d.getUTCDay() === 0) ctx.waitUntil(dispatchWorkflow(env, "backup.yml").catch(() => null)); // 每週一凌晨 3 點：評分伺服器備份
+      if (h % 6 === 3) ctx.waitUntil(dispatchWorkflow(env, "ratings.yml").catch(() => null)); // 歷年電影的評分：一天補四輪
+    }
     else ctx.waitUntil(runPush(env).catch(() => null));
   },
 };
@@ -140,6 +149,31 @@ async function dispatchWorkflow(env, file) {
     body: JSON.stringify({ ref: "main" }),
   });
   return r.status; // 204 = 成功
+}
+
+// 資料更新狀況：各個排程（GitHub Actions）上一次跑是什麼時候、有沒有成功。公開資訊（排程紀錄本來就看得到），不含任何使用者資料。
+// 結果在邊緣快取 5 分鐘：不管多少人看，一小時最多問 GitHub 十幾輪
+const STATUS_FLOWS = ["meta", "boxoffice", "community", "ratings", "backup-user", "backup"];
+async function dataStatus(req, env, ctx) {
+  const key = new Request(new URL("/api/data-status", req.url).toString());
+  const hit = await caches.default.match(key);
+  if (hit) return hit;
+  const headers = { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pianke-scheduler", ...(env.GH_DISPATCH_TOKEN ? { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}` } : {}) };
+  const one = async (id) => {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${id}.yml/runs?per_page=12`, { headers });
+      if (r.status !== 200) return { id, error: r.status };
+      const runs = ((await r.json()).workflow_runs || []).map((x) => ({ at: Date.parse(x.created_at) || 0, end: Date.parse(x.updated_at) || 0, state: x.status === "completed" ? String(x.conclusion || "") : "running" }));
+      const ok = runs.find((x) => x.state === "success");
+      // last = 最近一次（可能還在跑）；ok = 最近一次成功是幾點跑完的；fails = 最近一次成功之後失敗了幾次
+      return { id, last: runs[0] || null, ok: ok ? ok.end : 0, fails: runs.slice(0, ok ? runs.indexOf(ok) : runs.length).filter((x) => x.state === "failure" || x.state === "timed_out" || x.state === "startup_failure").length };
+    } catch (_) { return { id, error: 0 }; }
+  };
+  const flows = await Promise.all(STATUS_FLOWS.map(one));
+  const good = flows.some((f) => !f.error);
+  const res = new Response(JSON.stringify({ at: Date.now(), flows }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": good ? "public, max-age=300" : "no-store" } });
+  if (good) ctx.waitUntil(caches.default.put(key, res.clone()));
+  return res;
 }
 
 async function proxy(req, ctx) {

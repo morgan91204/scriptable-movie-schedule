@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -830,6 +830,7 @@ class App {
             <Item icon="🪪" title="帳號管理" subtitle="被檢舉的帳號：停用個人頁、強制改暱稱" right={due(t.users, "個被檢舉")} onTap={() => { this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取帳號…"); }} />
             <Item icon="🎁" title="海報特典" subtitle="貼上每週特典文章的連結，場次頁會多一排入口" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
             <Item icon="🧾" title="電影編號盤點" subtitle="片單、收藏、特典裡的片，哪些對不到 IMDb 編號" onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
+            <Item icon="🔄" title="排程狀況" subtitle="哪個排程失敗或落後、上次成功是什麼時候" onTap={() => this.go(() => this.dataStatusView(true), "讀取中…")} />
             <Item icon="📈" title="用量" subtitle="每天幾台裝置在用、各類請求幾次、離免費額度多遠" onTap={() => this.go(() => this.adminUsageView(), "讀取用量…")} />
             <Item icon="👥" title="管理員名單" subtitle="新增或移除其他管理員" onTap={() => this.go(() => this.adminListView(), "讀取名單…")} />
         </Section>
@@ -3252,6 +3253,38 @@ class App {
       </Page>
     );
   }
+  /** 資料更新狀況：每份資料上次更新的時間和頻率。admin = 管理員看的（多了備份、失敗次數、落後的標出來） */
+  async dataStatusView(admin: boolean): Promise<string> {
+    let st: Awaited<ReturnType<typeof loadDataStatus>> | null = null, failed = "";
+    try { st = await loadDataStatus(); } catch (e) { failed = String((e as Error)?.message || e); }
+    const ago = (at: number) => { const a = agoOf(at); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; };
+    const flows = DATA_FLOWS.filter((f) => admin || !f.admin);
+    const health = (f: (typeof flows)[number]) => dataFlowHealth(f, st ? st.flows[f.id] : undefined);
+    const bad = flows.filter((f) => health(f) === "late" || health(f) === "fail");
+    const snap = showtimesUpdated();
+    return (
+      <Page title={admin ? "排程狀況" : "資料更新狀況"} subtitle={admin ? "管理員專區" : undefined} onBack={() => this.back()}>
+        {failed ? <Note kind="warn" text={failed} /> : null}
+        {admin && st ? <Note kind={bad.length ? "warn" : "info"} text={bad.length ? `有 ${bad.length} 個排程落後或失敗：${bad.map((f) => f.label).join("、")}` : "所有排程都正常。"} /> : null}
+        <Section hint={admin ? "落後 = 超過該有的間隔還沒成功過。排程由網頁伺服器在整點啟動，跑完通常是整點過 5 到 10 分。" : "時間是伺服器上次更新完成的時間（台灣時間）。場次跑一輪大約 5 到 10 分鐘，所以新資料通常在整點過 10 分左右出現。"}>
+          {flows.map((f) => {
+            const x = st ? st.flows[f.id] : undefined, state = health(f);
+            const when = x && x.ok ? `${clockLabel(x.ok)}（${ago(x.ok)}）` : "讀不到";
+            const tag = state === "late" ? "　⚠️ 落後" : state === "fail" ? "　⚠️ 最近一次失敗" : "";
+            const more = admin && x && x.last ? `\n最近一次：${clockLabel(x.last.at)} ${x.last.state === "running" ? "執行中" : x.last.state === "success" ? "成功" : x.last.state || "？"}${x.fails ? `；成功之後失敗 ${x.fails} 次` : ""}` : "";
+            return <Item title={f.label} subtitle={`${f.every}｜上次 ${when}${admin ? tag : ""}\n${f.what}${more}`} chevron={false} />;
+          })}
+        </Section>
+        {!admin ? (
+          <Section title="打開時才讀的" hint="這些不靠排程：你打開那一頁的時候直接向來源讀取，短時間內重複打開會用剛剛讀到的。">
+            <Item title="電影頁的場次" subtitle={"打開時即時讀取，20 分鐘內不重讀"} chevron={false} />
+            <Item title="電影頁的片刻評分、短評" subtitle="打開時即時讀取" chevron={false} />
+            {snap ? <Item kv title="這台手機上的場次快照" right={clockLabel(snap)} chevron={false} /> : null}
+          </Section>
+        ) : null}
+      </Page>
+    );
+  }
   async aboutView(): Promise<string> {
     return (
       <Page title="關於" onBack={() => this.back()}>
@@ -3313,6 +3346,7 @@ class App {
         <Section title="支援與關於">
           <Item icon="💬" title="意見回饋" subtitle={fbNew ? "站長回覆你了，點進來看" : ""} right={fbNew ? "● 新回覆" : ""} onTap={() => { this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }} />
           <Item icon="📝" title="更新內容" right={this.logUnread() ? "● 新" : ""} onTap={() => this.openLog()} />
+          <Item icon="🔄" title="資料更新狀況" onTap={() => this.go(() => this.dataStatusView(false), "讀取中…")} />
           <Item icon="ℹ️" title="關於片刻" onTap={() => this.go(() => this.aboutView())} />
           {IS_WEB && !this.isStandalone() ? <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} /> : null}
           {IS_WEB ? <Item icon="📣" title="把片刻分享給朋友" onTap={() => { this.sharePick = 0; this.go(() => this.shareAppView()); }} /> : null}
@@ -4883,6 +4917,7 @@ class App {
       <Page title="依電影找場次" subtitle={barSub(board.title)} onBack={() => this.back()}>
         {this.movieModeChips()}
         {this.weekBar(board)}
+        {sc === "now" && showtimesStaleNote() ? <Note kind="warn" text={showtimesStaleNote()} /> : null}
         {/* 搜尋放最上面；下面一排是排序（兩種範圍各自的排法） */}
         <Search value={this.movieQuery} placeholder={board.scope === "year" ? `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋` : "在現正上映裡搜尋片名"} onInput={(t) => { this.movieQuery = t; }} />
         {/* 排序：前面標「排序」，最右邊一顆按鈕寫出方向（高→低），點一下反過來；再點一次選中的排法也會反向 */}

@@ -25,6 +25,7 @@
     COMMUNITY_API: () => COMMUNITY_API,
     COMMUNITY_MIN: () => COMMUNITY_MIN,
     COMMUNITY_SUMMARY_URL: () => COMMUNITY_SUMMARY_URL,
+    DATA_FLOWS: () => DATA_FLOWS,
     EXTRA: () => EXTRA,
     FEEDBACK_CATS: () => FEEDBACK_CATS,
     FEEDBACK_MAX: () => FEEDBACK_MAX,
@@ -128,11 +129,13 @@
     cinemaAddress: () => cinemaAddress,
     cinemaApp: () => cinemaApp,
     cinemaPos: () => cinemaPos,
+    clockLabel: () => clockLabel,
     communityCached: () => communityCached,
     communityKey: () => communityKey,
     communityStats: () => communityStats,
     communityTags: () => communityTags,
     communityVote: () => communityVote,
+    dataFlowHealth: () => dataFlowHealth,
     dataKey: () => dataKey,
     dataKeyIn: () => dataKeyIn,
     dataReady: () => dataReady,
@@ -224,6 +227,7 @@
     loadBoxOfficeWeeks: () => loadBoxOfficeWeeks,
     loadCinemas: () => loadCinemas,
     loadCommunitySummary: () => loadCommunitySummary,
+    loadDataStatus: () => loadDataStatus,
     loadFestivals: () => loadFestivals,
     loadGenreOver: () => loadGenreOver,
     loadIntro: () => loadIntro,
@@ -324,6 +328,8 @@
     shareText: () => shareText,
     showDay: () => showDay,
     showMinute: () => showMinute,
+    showtimesStaleNote: () => showtimesStaleNote,
+    showtimesUpdated: () => showtimesUpdated,
     signedIn: () => signedIn,
     social: () => social,
     soonBoard: () => soonBoard,
@@ -1390,6 +1396,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     } catch (_) {
       return null;
     }
+  }
+  function showtimesUpdated() {
+    const d = servedStale("tw-near");
+    return d && typeof d.updated === "number" ? d.updated : 0;
+  }
+  function showtimesStaleNote() {
+    const at = showtimesUpdated(), h = at ? Math.floor((Date.now() - at) / 36e5) : 0;
+    return h >= 3 ? `場次資料已經 ${h >= 48 ? Math.floor(h / 24) + " 天" : h + " 小時"}沒有更新，影城數和場次可能不是最新的。` : "";
   }
   var loadTwData = (far) => loadServed(far ? "tw-far" : "tw-near", far ? TW_FAR_URL : TW_NEAR_URL, far ? 24 : 12, (d) => typeof d.days === "object");
   var twDayCache = {};
@@ -4576,6 +4590,33 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
   var howLabel = (how) => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
+  var DATA_FLOWS = [
+    { id: "meta", label: "場次與電影資料", what: "各影城場次、三大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
+    { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
+    { id: "community", label: "片刻評分", what: "清單上的片刻評分和短評數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
+    { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的三大評分，分批補齊", every: "每 6 小時", lateH: 14 },
+    { id: "backup-user", label: "使用者資料備份", what: "片單、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
+    { id: "backup", label: "評分伺服器備份", what: "評分、短評", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true }
+  ];
+  async function loadDataStatus() {
+    const r = await platform().fetchText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" });
+    if (r.status !== 200) throw new Error("讀不到更新狀況（" + r.status + "）");
+    const d = JSON.parse(r.body);
+    const flows = {};
+    for (const f of Array.isArray(d.flows) ? d.flows : []) if (f && typeof f.id === "string") flows[f.id] = f;
+    return { at: Number(d.at) || Date.now(), flows };
+  }
+  function clockLabel(at) {
+    if (!at) return "還沒有紀錄";
+    const p = (n) => String(n).padStart(2, "0");
+    const d = new Date(at + 8 * 36e5), day = `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`, hm = `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+    return day === todayTPE() ? `今天 ${hm}` : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${hm}`;
+  }
+  function dataFlowHealth(f, st) {
+    if (!st || st.error !== void 0 || !st.ok) return "unknown";
+    if (Date.now() - st.ok > f.lateH * 36e5) return "late";
+    return st.last && /^(failure|timed_out|startup_failure)$/.test(st.last.state) ? "fail" : "ok";
+  }
   function agoLabel(at) {
     const m = Math.floor((Date.now() - at) / 6e4);
     if (m < 1) return "剛剛";
@@ -5640,7 +5681,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1451",
+    version: "2026.12.04-1502",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
