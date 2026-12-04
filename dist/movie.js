@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-0817
+// @movie-schedule-app 電影行程 v2026.12.04-0833
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -5031,7 +5031,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .body{flex:1;min-width:0}
 .item .title{font-size:16px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .item .sub{font-size:13px;color:var(--fg2);margin-top:2px;white-space:pre-line;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.item .sub.one{display:block;white-space:nowrap}
+/* 用換行分開的幾行說明：每行各自一段，放不下就換行（不截成「…」） */
+.item .sub.one{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset}
 .item .sub.full{display:block;overflow:visible;-webkit-line-clamp:unset}
 .item.danger .title{color:var(--red)}
 .tg{flex:none;position:relative;width:46px;height:28px;margin-left:10px;border-radius:999px;background:var(--chip);transition:background .2s}
@@ -5089,6 +5090,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .warnbar span{flex:1;min-width:0}
 .warnbar-go{flex:none;padding:6px 14px;border-radius:999px;background:var(--accent);color:#fff;font-size:13.5px;font-weight:600}
 .item .sub.dim{font-size:12px;opacity:.75;margin-top:1px}
+/* 窄螢幕（320）：一列能放的字少，說明多留一行才不會被截 */
+@media (max-width:359px){.item .sub{-webkit-line-clamp:3}}
 .item .right{font-size:14px;color:var(--fg2);flex:none;max-width:40%;text-align:right}
 .item .hi{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;max-width:38%;text-align:right;color:var(--fg)}
 .item .hi .hv{display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -6191,6 +6194,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "電影清單：有累計票房的那幾列，「出品國｜上映日｜幾間戲院」放不下會換行，不再把戲院數截成「…」；頁面最上面的小字太長時只留放得下的部分" },
       { kind: "better", text: "設定頁「外部連結直接用 Safari 開」的說明縮短，細節移到卡片下方，不再被截掉；幾處過時的說明更新（登入後的評分說明、刪除帳號會一併刪掉特典）" },
       { kind: "better", text: "畫面下方的提示訊息：寬度照文字長度，不再短短一句就被折成兩行" },
       { kind: "better", text: "個人檔案卡：Threads、Instagram、Twitter 帳號改成右上角的小圖示（圓角方形），點了一樣開那個帳號" },
@@ -6308,6 +6312,15 @@ async function currentCalendar(s) {
   return await Calendar.defaultForEvents();
 }
 var PERSON_ADD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20a7 7 0 0 1 14 0"/><path d="M19 7v6M16 10h6"/></svg>';
+function barSub(title) {
+  const parts = title.split("｜"), out = [];
+  const w = (t) => Array.from(t).reduce((n, ch) => n + (ch.charCodeAt(0) > 11903 ? 2 : 1), 0);
+  for (const x of parts) {
+    if (out.length && w([...out, x].join("｜")) > 34) break;
+    out.push(x);
+  }
+  return out.join("｜");
+}
 var App = class {
   constructor() {
     this.ui = new UI();
@@ -6628,7 +6641,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-0817");
+    if (true) return checkLatest("2026.12.04-0833");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6636,7 +6649,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-0817") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-0833") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -6919,7 +6932,7 @@ var App = class {
       ]);
       body = /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Section, { title: `已收藏（${favs.length}）`, hint: favs.length ? "點片名進那部片的頁面；點 ♥ 取消收藏。下檔的片也會留在這裡。" : "還沒有收藏。用上面的搜尋找電影，或在下面的清單點 ♡。" }, rows.map((r) => /* @__PURE__ */ h(Item, { thumb: thumb("fav|" + r.fav.key), title: r.fav.title, subtitle: r.line, onTap: () => this.openFavRow(r), action: heart(r.fav.title) }))), /* @__PURE__ */ h(Section, { title: `現正上映（${movies.length}）`, hint: "已下檔的片、即將上映的片、影展片，用上面的搜尋找。" }, movies.slice(0, 40).map((m) => /* @__PURE__ */ h(Item, { thumb: thumb("now|" + m.slug), title: m.title, subtitle: movieLines(m)[0], onTap: () => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`), action: heart(m.title, { en: m.en }) }))));
     }
-    return /* @__PURE__ */ h(Page, { title: "收藏電影", subtitle: favs.length ? `已收藏 ${favs.length} 部` : "上映中、即將上映、已下檔、影展都找得到", onBack: () => this.back() }, /* @__PURE__ */ h(Search, { value: this.favQuery, placeholder: "搜尋全部的電影（含已下檔、影展片）", onInput: (t) => {
+    return /* @__PURE__ */ h(Page, { title: "收藏電影", subtitle: favs.length ? `已收藏 ${favs.length} 部` : "還沒有收藏的電影", onBack: () => this.back() }, /* @__PURE__ */ h(Search, { value: this.favQuery, placeholder: "搜尋全部的電影（含已下檔、影展片）", onInput: (t) => {
       this.favQuery = t;
     } }), body);
   }
@@ -7181,7 +7194,7 @@ var App = class {
     };
     const u = me && me.user;
     const statusTag = !u ? { text: "還沒取暱稱", tone: "warn" } : u.hidden ? { text: "已被停用", tone: "bad" } : u.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" };
-    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("button", { class: "me-row", "aria-label": "我的個人頁", onTap: open }, this.avatar({ name: u ? u.name : "?", color: u ? u.color : "gray", emoji: u ? u.emoji : "" }), /* @__PURE__ */ h("span", { class: "me-body" }, /* @__PURE__ */ h("b", null, esc(u ? u.name : me ? "還沒取暱稱" : "已登入")), /* @__PURE__ */ h("span", null, esc(u ? "個人頁、片單、編輯與分享" : "取暱稱、記錄看過的片、追蹤別人"))), me ? /* @__PURE__ */ h("span", { class: "me-tag " + statusTag.tone }, esc(statusTag.text)) : null, /* @__PURE__ */ h("i", { "aria-hidden": "true" }, "›"))), me && me.admin ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🛡", title: "管理員專區", subtitle: "處理回饋、短評與帳號", right: todoN ? `● ${todoN} 件待處理` : "", onTap: () => this.go(() => this.adminHomeView(), "讀取中…") })) : null);
+    return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("button", { class: "me-row", "aria-label": "我的個人頁", onTap: open }, this.avatar({ name: u ? u.name : "?", color: u ? u.color : "gray", emoji: u ? u.emoji : "" }), /* @__PURE__ */ h("span", { class: "me-body" }, /* @__PURE__ */ h("b", null, esc(u ? u.name : me ? "還沒取暱稱" : "已登入")), /* @__PURE__ */ h("span", null, esc(u ? "個人頁、片單與分享" : "取暱稱、記錄看過的片、追蹤別人"))), me ? /* @__PURE__ */ h("span", { class: "me-tag " + statusTag.tone }, esc(statusTag.text)) : null, /* @__PURE__ */ h("i", { "aria-hidden": "true" }, "›"))), me && me.admin ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🛡", title: "管理員專區", subtitle: "處理回饋、短評與帳號", right: todoN ? `● ${todoN} 件待處理` : "", onTap: () => this.go(() => this.adminHomeView(), "讀取中…") })) : null);
   }
   /** 設定頁「帳號與隱私」：公開個人頁的開關（改之前先說清楚會怎樣）、同步與登出 */
   privacySection() {
@@ -8360,7 +8373,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0817");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0833");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8829,7 +8842,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0817"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0833"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8894,11 +8907,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-0817"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-0833"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-0817"}`,
+      `版本 ${"2026.12.04-0833"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9680,7 +9693,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0817"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0833"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
@@ -9973,7 +9986,7 @@ ${p.cinema.name}${this.seat ? "｜" + this.seat : ""}` }), /* @__PURE__ */ h(Sec
         }
       );
     };
-    return /* @__PURE__ */ h(Page, { title: "依電影找場次", subtitle: board.title, onBack: () => this.back() }, this.movieModeChips(), this.weekBar(board), /* @__PURE__ */ h(Search, { value: this.movieQuery, placeholder: board.scope === "year" ? `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋` : "在現正上映裡搜尋片名", onInput: (t) => {
+    return /* @__PURE__ */ h(Page, { title: "依電影找場次", subtitle: barSub(board.title), onBack: () => this.back() }, this.movieModeChips(), this.weekBar(board), /* @__PURE__ */ h(Search, { value: this.movieQuery, placeholder: board.scope === "year" ? `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋` : "在現正上映裡搜尋片名", onInput: (t) => {
       this.movieQuery = t;
     } }), board.orders.length > 1 ? /* @__PURE__ */ h("div", { class: "sortbar" }, /* @__PURE__ */ h("button", { class: "dir " + (board.asc ? "asc" : "desc"), "aria-label": `排序方向：目前${dirNow}，點一下切換`, onTap: async () => {
       this.ascBy[sc] = !this.ascBy[sc];

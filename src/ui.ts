@@ -64,7 +64,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .body{flex:1;min-width:0}
 .item .title{font-size:16px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .item .sub{font-size:13px;color:var(--fg2);margin-top:2px;white-space:pre-line;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.item .sub.one{display:block;white-space:nowrap}
+/* 用換行分開的幾行說明：每行各自一段，放不下就換行（不截成「…」） */
+.item .sub.one{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset}
 .item .sub.full{display:block;overflow:visible;-webkit-line-clamp:unset}
 .item.danger .title{color:var(--red)}
 .tg{flex:none;position:relative;width:46px;height:28px;margin-left:10px;border-radius:999px;background:var(--chip);transition:background .2s}
@@ -122,6 +123,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .warnbar span{flex:1;min-width:0}
 .warnbar-go{flex:none;padding:6px 14px;border-radius:999px;background:var(--accent);color:#fff;font-size:13.5px;font-weight:600}
 .item .sub.dim{font-size:12px;opacity:.75;margin-top:1px}
+/* 窄螢幕（320）：一列能放的字少，說明多留一行才不會被截 */
+@media (max-width:359px){.item .sub{-webkit-line-clamp:3}}
 .item .right{font-size:14px;color:var(--fg2);flex:none;max-width:40%;text-align:right}
 .item .hi{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;max-width:38%;text-align:right;color:var(--fg)}
 .item .hi .hv{display:flex;align-items:center;gap:4px;white-space:nowrap}

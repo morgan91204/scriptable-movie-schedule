@@ -57,6 +57,14 @@ async function currentCalendar(s: Settings): Promise<Calendar> {
 }
 
 const PERSON_ADD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20a7 7 0 0 1 14 0"/><path d="M19 7v6M16 10h6"/></svg>';
+/** 頁面最上面那一行小字放不下太多：排行的說明（「上映中 118 部｜最新上映在前｜車庫娛樂發行」）只留放得下的前幾段，
+ *  完整的那一句清單上方的區段標題還會再寫一次 */
+function barSub(title: string): string {
+  const parts = title.split("｜"), out: string[] = [];
+  const w = (t: string) => Array.from(t).reduce((n, ch) => n + (ch.charCodeAt(0) > 0x2e7f ? 2 : 1), 0);
+  for (const x of parts) { if (out.length && w([...out, x].join("｜")) > 34) break; out.push(x); }
+  return out.join("｜");
+}
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -446,7 +454,7 @@ class App {
       );
     }
     return (
-      <Page title="收藏電影" subtitle={favs.length ? `已收藏 ${favs.length} 部` : "上映中、即將上映、已下檔、影展都找得到"} onBack={() => this.back()}>
+      <Page title="收藏電影" subtitle={favs.length ? `已收藏 ${favs.length} 部` : "還沒有收藏的電影"} onBack={() => this.back()}>
         <Search value={this.favQuery} placeholder="搜尋全部的電影（含已下檔、影展片）" onInput={(t) => { this.favQuery = t; }} />
         {body}
       </Page>
@@ -797,7 +805,7 @@ class App {
         <Section>
           <button class="me-row" aria-label="我的個人頁" onTap={open}>
             {this.avatar({ name: u ? u.name : "?", color: u ? u.color : "gray", emoji: u ? u.emoji : "" })}
-            <span class="me-body"><b>{esc(u ? u.name : me ? "還沒取暱稱" : "已登入")}</b><span>{esc(u ? "個人頁、片單、編輯與分享" : "取暱稱、記錄看過的片、追蹤別人")}</span></span>
+            <span class="me-body"><b>{esc(u ? u.name : me ? "還沒取暱稱" : "已登入")}</b><span>{esc(u ? "個人頁、片單與分享" : "取暱稱、記錄看過的片、追蹤別人")}</span></span>
             {me ? <span class={"me-tag " + statusTag.tone}>{esc(statusTag.text)}</span> : null}
             <i aria-hidden="true">›</i>
           </button>
@@ -4613,7 +4621,7 @@ class App {
       );
     };
     return (
-      <Page title="依電影找場次" subtitle={board.title} onBack={() => this.back()}>
+      <Page title="依電影找場次" subtitle={barSub(board.title)} onBack={() => this.back()}>
         {this.movieModeChips()}
         {this.weekBar(board)}
         {/* 搜尋放最上面；下面一排是排序（兩種範圍各自的排法） */}
