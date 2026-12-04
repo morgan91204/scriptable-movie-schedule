@@ -292,7 +292,7 @@ const all = Object.values(ratings);
     rec.u = slug; rec.ax = 1;
   };
   const checked = {}; // 同一輪裡同一個編號（首映、重映各一筆）只讀一次爛番茄
-  const WD_MAX = Number(process.env.RATINGS_WD_MAX) || 2400, PAGE_MAX = 300, full = () => pages >= PAGE_MAX || Date.now() > STOP_AT + 6 * 60e3;
+  const WD_MAX = Number(process.env.RATINGS_WD_MAX) || 2400, PAGE_MAX = Number(process.env.RATINGS_WD_PAGES) || 300, full = () => pages >= PAGE_MAX || Date.now() > STOP_AT + 6 * 60e3;
   for (let n = 0; n < todoWd.length && n < WD_MAX && !limited && !full() && Date.now() < STOP_AT + 4 * 60e3; n += 200) {
     const keys = todoWd.slice(n, n + 200);
     const got = await rtSlugs(Array.from(new Set(keys.map((k) => ratings[k].id))));

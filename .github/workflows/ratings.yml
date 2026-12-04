@@ -11,6 +11,12 @@ on:
       lanes:
         description: 幾條線同時查（1～4）
         default: "3"
+      wd_max:
+        description: 維基數據對照這一輪最多查幾部（排程固定 2400；手動可以填大一點一次查完）
+        default: "2400"
+      wd_pages:
+        description: 維基數據對照這一輪最多讀幾個爛番茄頁（排程固定 300）
+        default: "300"
       retry_miss:
         description: 填 1 = 之前對不到的片全部重查一次（改了比對規則時用）
         required: false
@@ -45,6 +51,8 @@ jobs:
           # 第一次建立（七千多部）時加快：三條線、一輪最多 1200 部、跑 42 分鐘；全部查完後每輪只剩新片和要重查的幾部，自然就慢下來
           RATINGS_MAX: ${{ inputs.max || '1200' }}
           RATINGS_LANES: ${{ inputs.lanes || '3' }}
+          RATINGS_WD_MAX: ${{ inputs.wd_max || '2400' }}
+          RATINGS_WD_PAGES: ${{ inputs.wd_pages || '300' }}
           RATINGS_MINUTES: "42"
           RETRY_MISS: ${{ inputs.retry_miss }}
           INTRO_DIR: ${{ runner.temp }}/intro
