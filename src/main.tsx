@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -2271,9 +2271,10 @@ class App {
   adminUserQ = "";
   adminUserAll = false; // 帳號管理：列全部帳號（不是只列被檢舉、被停用的）
   /** 管理員：盤點有使用者資料的片（片單、收藏、特典）各自有沒有電影編號。只看片名和筆數，不看是誰的 */
+  movePlan: { kind: "merge" | "split"; fid: string; from: string; to: string; label: string; entries: number; gifts: number; both: number; favs: number; votes: number; notes: number } | null = null; // 合併／分開：伺服器算好「會搬幾筆」、等管理員按確定
   async adminAuditView(): Promise<string> {
     const sy = this.sync();
-    type Row = { k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number /* 只在公開評分總表裡有 */ };
+    type Row = { k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number /* 只在公開評分總表裡有 */; fids?: Record<string, number> /* 紀錄上記的正式編號 → 筆數 */ };
     let list: Row[] = [], users = 0, failed = "";
     try { const r = await sy.adm("users", { op: "film-audit" }); list = r.list || []; users = r.users || 0; } catch (e) { failed = String((e as Error)?.message || e); }
     // 沒登入的人評過分的片（評分伺服器的公開總表；只有片名鍵）：片單裡沒有的也要算進來
@@ -2294,6 +2295,31 @@ class App {
     const groups: Record<string, Row[]> = {};
     for (const r of list) if (got(r).id) (groups[got(r).id] ||= []).push(r);
     const merges = Object.keys(groups).filter((id) => new Set(groups[id].map((r) => communityKey(r.title))).size > 1); // 片名鍵不同、編號相同才算合併
+    // 合併／分開（管理員逐筆核可）。合併：同一個編號、片名鍵不同 → 資料少的併到資料多的；同名對到多個編號的先不併（要先分開）
+    const moves = await auditMoves().catch(() => ({ fw: {} as Record<string, string>, alias: {} as Record<string, string> }));
+    const size = (r: Row) => r.diary + r.gifts + r.favs + (r.pub ? 1 : 0);
+    type Move = { kind: "merge" | "split"; fid: string; from: string; to: string; label: string; sub: string };
+    const cand: Move[] = [];
+    for (const id of merges) {
+      const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a));
+      const official = /^(tt\d{6,10}|tm\d{1,9})$/.test(id) ? id : "";
+      for (const r of rows.slice(1)) if (r.k !== rows[0].k) cand.push({ kind: "merge", fid: official, from: r.k, to: rows[0].k, label: `《${r.title}》併入《${rows[0].title}》`, sub: `${id}｜${use(r)}` });
+    }
+    // 分開：同名對到多個編號，而且紀錄上真的有記著那個編號的 → 那幾筆搬到「片名〔年份〕」底下（沒有編號的留在原本那一部）
+    for (const r of multi) for (const fid of got(r).multi || []) {
+      const n = (r.fids || {})[fid] || 0, y = (got(r).years || {})[fid] || 0;
+      if (!n || !y || moves.alias[fid] !== undefined) continue;
+      cand.push({ kind: "split", fid, from: r.k, to: `${r.k}〔${y}〕`, label: `《${r.title}》${y} 年那一部分出去`, sub: `${fid}｜紀錄上記著這個編號的 ${n} 筆` });
+    }
+    // 紀錄上的編號跟現在認定不同（不是同名多部的情況）：可能是認錯片，或片子後來改認了
+    const odd = list.filter((r) => got(r).id && !got(r).multi && Object.keys(r.fids || {}).some((f) => f !== got(r).id));
+    const ask = async (mv: Move) => {
+      try {
+        const d = await sy.adm("users", { op: "film-move", kind: mv.kind, fid: mv.fid, from: mv.from, to: mv.to });
+        this.movePlan = { kind: mv.kind, fid: mv.fid, from: mv.from, to: mv.to, label: mv.label, entries: d.entries || 0, gifts: d.gifts || 0, both: d.both || 0, favs: d.favs || 0, votes: d.votes || 0, notes: d.notes || 0 };
+      } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
+    const mp = this.movePlan;
     const text = [
       `盤點：${list.length} 部片（帳號同步資料 ${users} 份）`,
       `片單 ${sum((r) => r.diary)} 筆、特典 ${sum((r) => r.gifts)} 件、收藏 ${sum((r) => r.favs)} 筆`,
@@ -2340,8 +2366,24 @@ class App {
             )}
           </div>
         </Section>
+        {/* 第 4 階段：合併／分開。逐筆核可；先看會搬幾筆，確定了才搬。搬過的可以再按一次（把後來才寫到舊位置的也搬過去） */}
+        {mp ? (
+          <Section title="確定要搬嗎" hint="搬了不能自動復原；做之前請確認今天的備份已經存好。同一個人兩邊都有紀錄時留比較新的那一筆。">
+            <Note kind="warn" text={`${mp.label}：片單 ${mp.entries} 筆（其中 ${mp.both} 筆兩邊都有）、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆、短評 ${mp.notes} 則。`} />
+            <div class="nt-form">
+              <Button label="確定搬移" onTap={async () => {
+                this.movePlan = null;
+                try { await sy.adm("users", { op: "film-move", kind: mp.kind, fid: mp.fid, from: mp.from, to: mp.to, go: true }); noteMove(mp.kind, mp.fid, mp.from, mp.to); await this.ui.toast("已搬移"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} />
+              <Button label="取消" kind="secondary" onTap={() => { this.movePlan = null; }} />
+            </div>
+          </Section>
+        ) : null}
+        {!mp && cand.length ? <Section title={`可以合併／分開（${cand.length}）`} hint="點一筆先看會搬幾筆，不會馬上搬。">{cand.map((mv) => <Item title={mv.label} subtitle={mv.sub} onTap={() => ask(mv)} />)}</Section> : null}
+        {!mp && Object.keys(moves.fw).length ? <Section title={`已經合併的（${Object.keys(moves.fw).length}）`} hint="點一筆可以再搬一次：把後來才寫到舊位置的資料也搬過去。">{Object.keys(moves.fw).map((k) => <Item title={`${k} → ${moves.fw[k]}`} onTap={() => ask({ kind: "merge", fid: "", from: k, to: moves.fw[k], label: `${k} 併入 ${moves.fw[k]}（再搬一次）`, sub: "" })} />)}</Section> : null}
+        {Object.keys(moves.alias).length ? <Section title={`存放位置的例外（${Object.keys(moves.alias).length}）`}>{Object.keys(moves.alias).map((f) => <Item kv title={f} right={moves.alias[f]} chevron={false} />)}</Section> : null}
+        {odd.length ? <Section title={`紀錄上的編號跟現在認定不同（${odd.length}）`}>{odd.map((r) => <Item title={r.title} subtitle={`現在認定 ${got(r).id}｜紀錄上 ${Object.keys(r.fids || {}).map((f) => `${f}×${(r.fids || {})[f]}`).join("、")}`} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
         {stale.length ? <Section title={`暫時編號超過 30 天（${stale.length}）`}>{stale.map((r) => <Item title={r.title} subtitle={use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
-        {merges.length ? <Section title={`搬移後會合併成同一部（${merges.length} 組）`}>{merges.map((id) => <Item title={groups[id].map((r) => r.title).join(" ＋ ")} subtitle={id} chevron={false} />)}</Section> : null}
         {none.length ? <Section title={`沒有編號（${none.length}）`}>{none.map((r) => <Item title={r.title} subtitle={(r.fest ? "影展片｜" : "") + use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
         {multi.length ? <Section title={`同名對到多個編號（${multi.length}）`}>{multi.map((r) => <Item title={r.title} subtitle={`${(got(r).multi || []).join("、")}\n${use(r)}`} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
       </Page>

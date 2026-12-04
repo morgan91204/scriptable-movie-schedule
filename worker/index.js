@@ -98,6 +98,22 @@ async function adminOp(env, b) {
     if (!/^(tt\d{6,10}|tm\d{1,9})$/.test(String(b.fid || "")) || !(b.k === "" || okMovie(b.k))) return { error: "bad request" };
     return index.setAlias(b.fid, b.k);
   }
+  if (op === "fw-set") {
+    if (!okMovie(b.k) || !(b.to === "" || okMovie(b.to)) || b.k === b.to) return { error: "bad request" };
+    return index.setFw(b.k, b.to);
+  }
+  if (op === "film-move") {
+    // 把 from 底下的評分、短評搬到 to（devs 有給 = 只搬這幾個人的）。go 不是 true = 只算會搬幾筆
+    if (!okMovie(b.from) || !okMovie(b.to) || b.from === b.to) return { error: "bad request" };
+    const devs = Array.isArray(b.devs) ? b.devs.filter((d) => typeof d === "string" && d.length <= 80).slice(0, 5000) : null;
+    const from = env.MOVIE.get(env.MOVIE.idFromName(b.from)), to = env.MOVIE.get(env.MOVIE.idFromName(b.to));
+    const d = await from.moveOut(devs);
+    const plan = { votes: d.votes.length, notes: d.notes.length };
+    if (b.go !== true) return { ok: true, dry: true, ...plan };
+    const got = await to.moveIn(d, b.to);
+    await from.moveDrop(d, b.from);
+    return { ok: true, ...plan, moved: got };
+  }
   if (op === "dump-index") return { dump: await index.dump() }; // 備份用：總表（各片的評分分布、管理員的認定、短評摘要）
   if (!okMovie(b.m)) return { error: "bad movie" };
   const movie = env.MOVIE.get(env.MOVIE.idFromName(b.m));
@@ -168,7 +184,7 @@ export class AccountRpc extends WorkerEntrypoint {
 export class AdminRpc extends WorkerEntrypoint {
   async admin(body) {
     const op = String((body && body.op) || "");
-    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set"].indexOf(op) < 0) return { error: "bad op" };
+    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "film-move"].indexOf(op) < 0) return { error: "bad op" };
     return adminOp(this.env, body);
   }
 }
@@ -464,6 +480,61 @@ export class Movie extends DurableObject {
     return out;
   }
   dump() { return dumpTables(this.sql); }
+  // ── 搬家（管理員核可的合併／分開）：把這部片的評分、短評搬到另一個片名鍵底下 ──
+  /** 要搬的那一批。devs 有給 = 只搬這幾個人的（同名的兩部片分開時）：他們的評分、他們發的短評連同底下整串回覆；沒給 = 全部 */
+  moveOut(devs) {
+    const all = (q, ...a) => this.sql.exec(q, ...a).toArray();
+    const only = Array.isArray(devs) ? new Set(devs) : null;
+    const votes = all("SELECT dev, score, at, tags FROM votes").filter((v) => !only || only.has(v.dev));
+    const every = all("SELECT id, dev, x, sp, at, hidden, keep, rs, parent, del FROM notes ORDER BY id");
+    const take = new Set();
+    for (const n of every) if (!only || (only.has(n.dev) && !n.parent) || take.has(n.parent)) take.add(n.id); // 依編號順序：上層先出現，回覆跟著上層走
+    const notes = every.filter((n) => take.has(n.id));
+    return { votes, notes, note_votes: all("SELECT id, dev, v FROM note_votes").filter((r) => take.has(r.id)), note_reports: all("SELECT id, dev, why, at FROM note_reports").filter((r) => take.has(r.id)) };
+  }
+  /** 搬進來。同一個人兩邊都評過：留比較新的那一筆。短評全部留（重複搬不會多出一份：同一個人、同樣內容、同樣時間的當成同一則） */
+  async moveIn(d, key) {
+    let votes = 0, kept = 0, notes = 0;
+    this.ensureTags();
+    this.ctx.storage.transactionSync(() => {
+      for (const v of d.votes || []) {
+        const old = this.sql.exec("SELECT at FROM votes WHERE dev = ?", v.dev).toArray()[0];
+        if (old && old.at >= v.at) { kept++; continue; }
+        this.sql.exec("INSERT INTO votes (dev, score, at, tags) VALUES (?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET score = excluded.score, at = excluded.at, tags = excluded.tags", v.dev, v.score, v.at, v.tags || "");
+        votes++;
+      }
+      const map = {};
+      for (const n of d.notes || []) {
+        const parent = n.parent ? map[n.parent] || 0 : 0;
+        const same = this.sql.exec("SELECT id FROM notes WHERE dev = ? AND x = ? AND at = ? AND parent = ?", n.dev, n.x, n.at, parent).toArray()[0];
+        if (same) { map[n.id] = same.id; continue; }
+        this.sql.exec("INSERT INTO notes (dev, x, sp, at, hidden, keep, rs, parent, del) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", n.dev, n.x, n.sp, n.at, n.hidden, n.keep, n.rs, parent, n.del);
+        map[n.id] = this.sql.exec("SELECT last_insert_rowid() AS id").toArray()[0].id;
+        notes++;
+      }
+      for (const r of d.note_votes || []) if (map[r.id]) this.sql.exec("INSERT OR IGNORE INTO note_votes (id, dev, v) VALUES (?, ?, ?)", map[r.id], r.dev, r.v);
+      for (const r of d.note_reports || []) if (map[r.id]) this.sql.exec("INSERT OR IGNORE INTO note_reports (id, dev, why, at) VALUES (?, ?, ?, ?)", map[r.id], r.dev, r.why, r.at);
+    });
+    const out = this.count("");
+    await this.sync(key, out.dist, out.tags);
+    await this.syncNotes(key, true);
+    return { votes, kept, notes };
+  }
+  /** 搬走之後，把原本那一份清掉（只清剛才交出去的那一批） */
+  async moveDrop(d, key) {
+    this.ctx.storage.transactionSync(() => {
+      for (const v of d.votes || []) this.sql.exec("DELETE FROM votes WHERE dev = ? AND at = ?", v.dev, v.at); // 搬的期間又重評的不刪
+      for (const n of (d.notes || []).slice().reverse()) {
+        this.sql.exec("DELETE FROM note_votes WHERE id = ?", n.id);
+        this.sql.exec("DELETE FROM note_reports WHERE id = ?", n.id);
+        this.sql.exec("DELETE FROM notes WHERE id = ? AND dev = ? AND at = ?", n.id, n.dev, n.at);
+      }
+    });
+    const out = this.count("");
+    await this.sync(key, out.dist, out.tags);
+    await this.syncNotes(key, true);
+    return { ok: true };
+  }
   async vote(dev, score, key) {
     if (score === 0) {
       this.sql.exec("DELETE FROM votes WHERE dev = ?", dev);
@@ -750,6 +821,8 @@ export class Index extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS genre_pending (k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)"); // 哪幾部片有待審的類別回報
     // 例外表：這個電影編號的評分、短評、片單存在哪個片名鍵底下（管理員核可的合併／分開才會有；平常是空的，各片照自己的片名存）
     this.sql.exec("CREATE TABLE IF NOT EXISTS film_alias (fid TEXT PRIMARY KEY, k TEXT NOT NULL, at INTEGER NOT NULL)");
+    // 合併後的轉址：這個片名鍵的資料已經搬到另一個鍵底下（App 讀寫時直接換過去，不用先認出編號）
+    this.sql.exec("CREATE TABLE IF NOT EXISTS key_fw (k TEXT PRIMARY KEY, t TEXT NOT NULL, at INTEGER NOT NULL)");
     // 改制時把總表清空一次（舊評分全部不算）；之後有人投票，那部片會再同步進來
     this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
     if (!this.sql.exec("SELECT v FROM meta WHERE k = 'reset'").toArray().length) {
@@ -818,7 +891,20 @@ export class Index extends DurableObject {
     }
     const alias = {};
     for (const r of this.sql.exec("SELECT fid, k FROM film_alias LIMIT 5000")) alias[r.fid] = r.k;
-    return { over, posters, idents, alias };
+    const fw = {};
+    for (const r of this.sql.exec("SELECT k, t FROM key_fw LIMIT 5000")) fw[r.k] = r.t;
+    return { over, posters, idents, alias, fw };
+  }
+  /** 管理員：片名鍵 k 的資料已經搬到 to 底下；to 是空的 = 拿掉這條轉址。不留一路轉下去的（to 自己又被轉走的話直接指到終點） */
+  async setFw(k, to) {
+    if (to) {
+      const end = this.sql.exec("SELECT t FROM key_fw WHERE k = ?", to).toArray()[0];
+      const t = end ? end.t : to;
+      if (t === k) return { error: "loop" };
+      this.sql.exec("INSERT INTO key_fw (k, t, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET t = excluded.t, at = excluded.at", k, t, Date.now());
+      this.sql.exec("UPDATE key_fw SET t = ? WHERE t = ?", t, k); // 原本指到 k 的，一起改指到終點
+    } else this.sql.exec("DELETE FROM key_fw WHERE k = ?", k);
+    return { ok: true, k, to: to || "" };
   }
   /** 管理員：這個電影編號的資料改存在 k 底下；k 是空的 = 拿掉這條例外 */
   async setAlias(fid, k) {

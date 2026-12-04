@@ -3003,9 +3003,10 @@ export function loadIntro(name: string, release: string): Promise<{ intro: strin
 }
 
 // ───────────────────────── 收藏電影 ─────────────────────────
-export const isFavMovie = (s: Settings, title: string): boolean => { const k = dataKey(title); return (s.favMovies || []).some((f) => f.key === k); };
+export const isFavMovie = (s: Settings, title: string): boolean => { favFix(s); const k = dataKey(title); return (s.favMovies || []).some((f) => f.key === k); };
 /** 收藏／取消收藏（直接改 s，呼叫的人負責存檔）；回傳現在是不是收藏中 */
 export function toggleFavMovie(s: Settings, m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): boolean {
+  favFix(s);
   const key = dataKey(m.title);
   const list = s.favMovies || [];
   if (list.some((f) => f.key === key)) {
@@ -3027,6 +3028,8 @@ export interface FavRow { fav: FavMovie; target: FavTarget; line: string; kind: 
 /** 收藏清單：每部片現在的狀態（上映中幾間影城、幾號上映、哪個影展、已下檔）和該連到哪一頁。
  *  順序：有場次的在前，再來是即將上映、影展、已下檔；同一類裡後收藏的在前 */
 export async function favMovieRows(s: Settings): Promise<FavRow[]> {
+  await dataReady();
+  favFix(s);
   const favs = s.favMovies || [];
   if (!favs.length) return [];
   const festIds = Array.from(new Set(favs.map((f) => (f.fest ? f.fest.id : "")).filter(Boolean)));
@@ -4634,28 +4637,48 @@ export function filmHint(title: string, release?: string | null): void {
 //   分開：同名的兩部片 → 後來的那一部改存在另一個鍵底下
 // 例外表（電影編號 → 存放的鍵）跟管理員的其他認定一起發佈（/v2/genre-over），平常是空的
 let aliasNow: Record<string, string> = {};
+let fwNow: Record<string, string> = {}; // 合併後的轉址：片名鍵 → 現在存放的鍵
 const dataFid: Record<string, string> = {}; // 經過例外表換過的鍵 → 那部片的編號（寫入時帶的編號用）
 function okAlias(a: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (a && typeof a === "object") for (const [fid, k] of Object.entries(a as Record<string, unknown>)) if (/^(tt\d{6,10}|tm\d{1,9})$/.test(fid) && typeof k === "string" && k && k.length <= 120) out[fid] = k;
   return out;
 }
-/** 這部片（片名鍵 k、上映年 y）的資料存在哪個鍵底下。例外表是空的、還不知道編號、同名分不出是哪一部 → 就是片名鍵 */
-export function dataKeyIn(ix: FilmIndex | null, alias: Record<string, string>, k: string, y: number): string {
-  if (!k || !ix) return k;
+/** 這部片（片名鍵 k、上映年 y）的資料存在哪個鍵底下。先看編號有沒有例外（分得出是哪一部才算），再看這個片名鍵有沒有被合併到別的鍵；都沒有 → 就是片名鍵 */
+export function dataKeyIn(ix: FilmIndex | null, alias: Record<string, string>, k: string, y: number, fw?: Record<string, string>): string {
+  if (!k) return k;
   let any = false;
   for (const _ in alias) { any = true; break; }
-  if (!any) return k;
-  const fid = fidPick(ix, k, y);
-  return (fid && alias[fid]) || k;
+  const fid = any && ix ? fidPick(ix, k, y) : "";
+  return (fid && alias[fid]) || (fw && fw[k]) || k;
 }
-let aliasSeeded = false;
+function okFw(a: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (a && typeof a === "object") for (const [k, t] of Object.entries(a as Record<string, unknown>)) if (k && k.length <= 120 && typeof t === "string" && t && t.length <= 120 && t !== k) out[k] = t;
+  return out;
+}
+let aliasSeeded = false, overLoaded = false;
+function aliasSeed(): void {
+  if (aliasSeeded) return; // 第一次、還沒從網路讀到：先用手機上存的那一份
+  aliasSeeded = true;
+  if (!overLoaded) try { const d = JSON.parse(cacheGet("genre-over.json") || "null") || {}; aliasNow = okAlias(d.alias); fwNow = okFw(d.fw); } catch (_) {}
+}
+/** 收藏清單裡的鍵跟著管理員的合併／分開走（這台手機上存的可能還是舊的鍵）；換了之後同一部片只留一筆 */
+export function favFix(s: Settings): void {
+  aliasSeed();
+  const list = s.favMovies || [];
+  let hit = false;
+  const next = list.map((f) => { const k = f.fest ? f.key : (f.fid && aliasNow[f.fid]) || fwNow[f.key] || f.key; if (k === f.key) return f; hit = true; return { ...f, key: k }; });
+  if (!hit) return;
+  const seen: Record<string, boolean> = {};
+  s.favMovies = next.filter((f) => (seen[f.key] ? false : (seen[f.key] = true)));
+}
 /** 這部片的評分、短評、片單、特典、收藏存在哪個鍵底下（不等網路）。release = 上映日或年份；沒給就用電影頁記下的那一年 */
 export function dataKey(title: string, release?: string | number | null): string {
   const k = communityKey(title);
-  if (!aliasSeeded) { aliasSeeded = true; let has = false; for (const _ in aliasNow) { has = true; break; } if (!has) try { aliasNow = okAlias((JSON.parse(cacheGet("genre-over.json") || "null") || {}).alias); } catch (_) {} } // 第一次、還沒從網路讀到：先用手機上存的那一份
+  aliasSeed();
   const y = Number(String(release || "").slice(0, 4)) || filmHints[k] || 0;
-  const to = dataKeyIn(filmIxNow, aliasNow, k, y);
+  const to = dataKeyIn(filmIxNow, aliasNow, k, y, fwNow);
   if (to !== k && filmIxNow) dataFid[to] = fidPick(filmIxNow, k, y);
   return to;
 }
@@ -4687,13 +4710,37 @@ export async function filmIdOf(title: string, release?: string): Promise<FilmIde
   return r;
 }
 /** 盤點用：這些片名各自是哪個編號、是哪一層認的；沒有編號的 id 是空的 */
-export async function auditIdents(titles: string[]): Promise<Record<string, { id: string; src: string; multi?: string[] }>> {
+export type AuditIdent = { id: string; src: string; multi?: string[]; years?: Record<string, number> /* 同名對到好幾個編號時：各編號最近一次的上映年 */ };
+export async function auditIdents(titles: string[]): Promise<Record<string, AuditIdent>> {
   for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => undefined);
   filmIxMem = null;
   const { ix } = await loadFilmIndex();
-  const out: Record<string, { id: string; src: string; multi?: string[] }> = {};
-  for (const t of titles) { const r = filmIdIn(ix, t); out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi }; }
+  const out: Record<string, AuditIdent> = {};
+  for (const t of titles) {
+    const r = filmIdIn(ix, t);
+    out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi };
+    if (r.multi) { const years: Record<string, number> = {}; for (const x of ix.by[communityKey(t)] || []) if (x.src === r.src && x.year > (years[x.fid] || 0)) years[x.fid] = x.year; out[t].years = years; }
+  }
   return out;
+}
+/** 管理員剛搬完一部片：這台先記下來（不等一小時後才重新讀） */
+export function noteMove(kind: "merge" | "split", fid: string, from: string, to: string): void {
+  const prev = genreOverMem ? genreOverMem.job : loadOverAll();
+  const job = prev.then((o) => {
+    const n: OverAll = { ...o, alias: { ...o.alias }, fw: { ...o.fw } };
+    if (fid) n.alias[fid] = to;
+    if (kind === "merge") { n.fw[from] = to; for (const k of Object.keys(n.fw)) if (n.fw[k] === from) n.fw[k] = to; }
+    try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n })); } catch (_) {}
+    aliasNow = n.alias; fwNow = n.fw;
+    return n;
+  });
+  genreOverMem = { at: Date.now(), job };
+  for (const k of [from, to]) delete communityMem[k];
+}
+/** 管理員核可過的合併（片名鍵 → 現在存放的鍵）和例外表（電影編號 → 存放的鍵） */
+export async function auditMoves(): Promise<{ fw: Record<string, string>; alias: Record<string, string> }> {
+  const all = await loadOverAll();
+  return { fw: all.fw, alias: all.alias };
 }
 /** 盤點用：評分伺服器公開總表裡有評分的片名鍵 */
 export async function auditRatedKeys(): Promise<string[]> {
@@ -4731,7 +4778,7 @@ export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFil
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
 export interface IdentOver { id: string; name: string; year: number; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
-type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string> };
+type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string>; fw: Record<string, string> };
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};
 let posterOverNow: Record<string, string> = {}; // 最近一次讀到的海報覆蓋（給不能等的地方同步查）
@@ -4740,14 +4787,14 @@ function loadOverAll(): Promise<OverAll> {
   const job = (async (): Promise<OverAll> => {
     let disk: ({ at: number } & Partial<OverAll>) | null = null;
     try { disk = JSON.parse(cacheGet("genre-over.json") || "null"); } catch (_) {}
-    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {}, alias: okAlias(d && d.alias) });
+    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw) });
     if (disk && Date.now() - disk.at < 3600e3) return shape(disk);
     try {
       const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
       if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
     return shape(disk);
-  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; aliasNow = all.alias; return all; });
+  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; aliasNow = all.alias; fwNow = all.fw; overLoaded = true; return all; });
   genreOverMem = { at: Date.now(), job };
   return job;
 }
@@ -4785,9 +4832,9 @@ async function identOver(title: string, release?: string): Promise<IdentOver | n
  *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */
 export function noteGenreOver(title: string, codes: number[] | null, poster?: string, ident?: IdentOver | null): void {
   const k = communityKey(title);
-  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {} } as OverAll);
+  const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} } as OverAll);
   const job = prev.then((o) => {
-    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias };
+    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw };
     if (ident !== undefined) { if (ident) n.idents[k] = ident; else delete n.idents[k]; }
     if (codes) { if (codes.length) n.over[k] = codes; else delete n.over[k]; }
     if (poster !== undefined) { if (poster) n.posters[k] = poster; else delete n.posters[k]; }

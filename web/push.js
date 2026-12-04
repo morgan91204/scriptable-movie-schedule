@@ -1,4 +1,4 @@
-import { social, socialAdmin, socialInit, filmAudit, fidApply } from "./social.js";
+import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -399,6 +399,54 @@ export class PushHub {
         }
         return json({ ok: true, ...out });
       }
+      if (path === "/sync/users" && b.body && b.body.op === "film-move") {
+        // 管理員核可的合併／分開：把一部片的資料搬到另一個片名鍵底下。
+        //   merge：from 底下全部搬到 to（同一部片有兩個片名）；fid 有給就順便記「這個編號存在 to」
+        //   split：from 底下記著 fid 的那幾筆搬到 to（同名的兩部片分開；沒有編號的匿名評分留在原本那一部）
+        // 沒帶 go = 只回會搬幾筆（不寫入）。可以重複執行：已經搬過的不會多出一份
+        const x = b.body, kind = x.kind === "split" ? "split" : x.kind === "merge" ? "merge" : "";
+        const okK = (k) => typeof k === "string" && k.length >= 1 && k.length <= 120;
+        const fid = /^(tt\d{6,10}|tm\d{1,9})$/.test(String(x.fid || "")) ? String(x.fid) : "";
+        if (!kind || !okK(x.from) || !okK(x.to) || x.from === x.to || (kind === "split" && !fid)) return json({ error: "bad request" }, 400);
+        if (!this.env.RATINGS) return json({ error: "評分伺服器沒有連上" }, 502);
+        const sql = this.state.storage.sql, dry = x.go !== true, only = kind === "split" ? fid : "";
+        const rate = async (body) => { const r = await this.env.RATINGS.admin(body); if (!r || r.error) throw new Error("評分伺服器：" + ((r && r.error) || "沒有回應")); return r; };
+        try {
+          const plan = filmMove(sql, x.from, x.to, only, true);
+          const favOf = (f) => f && f.key === x.from && !f.fest && (!only || f.fid === only);
+          const favs = async (write) => {
+            let n = 0, start = undefined;
+            for (let page = 0; page < 20; page++) {
+              const got = await this.state.storage.list({ prefix: "u:", limit: 500, ...(start ? { startAfter: start } : {}) });
+              if (!got.size) break;
+              for (const [k, v] of got) {
+                start = k;
+                const list = v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [];
+                if (!list.some(favOf)) continue;
+                n += list.filter(favOf).length;
+                if (!write) continue;
+                const has = list.some((f) => f && f.key === x.to); // 兩邊都收藏了：留原本在新位置的那一筆
+                v.data.favMovies = list.filter((f) => !(favOf(f) && has)).map((f) => (favOf(f) ? { ...f, key: x.to } : f));
+                await this.state.storage.put(k, v); // 同步時間（at）不動，各台裝置照常合併
+              }
+              if (got.size < 500) break;
+            }
+            return n;
+          };
+          const devs = only ? plan.devs : null;
+          const far = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs } : {}) });
+          const out = { kind, from: x.from, to: x.to, fid, entries: plan.entries, gifts: plan.gifts, both: plan.both, favs: await favs(false), votes: far.votes || 0, notes: far.notes || 0, dry };
+          if (dry) return json({ ok: true, ...out });
+          // 先把「之後寫進來的放哪裡」記好（兩邊伺服器都記），再搬：搬的期間有人寫入也不會落在舊位置
+          if (fid) await rate({ op: "alias-set", fid, k: x.to });
+          if (kind === "merge") await rate({ op: "fw-set", k: x.from, to: x.to });
+          moveNote(sql, kind, fid, x.from, x.to);
+          const moved = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs } : {}), go: true });
+          filmMove(sql, x.from, x.to, only, false);
+          await favs(true);
+          return json({ ok: true, ...out, moved: moved.moved || null });
+        } catch (e) { return json({ error: String((e && e.message) || e) }, 502); }
+      }
       if (path === "/sync/users" && b.body && b.body.op === "film-audit") {
         // 盤點有使用者資料的片：片單、特典（社群資料表）加上每個帳號同步資料裡的收藏電影。只回片名和筆數
         const out = filmAudit(this.state.storage.sql);
@@ -412,7 +460,7 @@ export class PushHub {
               if (!f || typeof f.key !== "string" || typeof f.title !== "string" || f.key.length > 120) continue;
               const o = (out[f.key] ||= { k: f.key, title: f.title.slice(0, 120), diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, idn: 0, tmp: 0, tmpAt: 0 });
               o.favs++; if (f.fest) o.fest = 1;
-              if (typeof f.fid === "string" && f.fid) { if (f.fid.startsWith("k:")) { o.tmp++; const t = Number(f.at) || 0; if (t && (!o.tmpAt || t < o.tmpAt)) o.tmpAt = t; } else o.idn++; }
+              if (typeof f.fid === "string" && f.fid) { if (f.fid.startsWith("k:")) { o.tmp++; const t = Number(f.at) || 0; if (t && (!o.tmpAt || t < o.tmpAt)) o.tmpAt = t; } else { o.idn++; (o.fids ||= {})[f.fid] = (o.fids[f.fid] || 0) + 1; } }
             }
           }
           if (got.size < 500) break;

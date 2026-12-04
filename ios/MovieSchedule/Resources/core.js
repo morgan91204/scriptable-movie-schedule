@@ -78,6 +78,7 @@
     agoLabel: () => agoLabel,
     atDayLive: () => atDayLive,
     auditIdents: () => auditIdents,
+    auditMoves: () => auditMoves,
     auditRatedKeys: () => auditRatedKeys,
     baseTitle: () => baseTitle,
     bonusFor: () => bonusFor,
@@ -143,6 +144,7 @@
     dropStaleCaches: () => dropStaleCaches,
     expireShowtimes: () => expireShowtimes,
     extractTmdbKey: () => extractTmdbKey,
+    favFix: () => favFix,
     favMovieBox: () => favMovieBox,
     favMovieRows: () => favMovieRows,
     favSnapGet: () => favSnapGet,
@@ -266,6 +268,7 @@
     noteHot: () => noteHot,
     noteLooksSpoiler: () => noteLooksSpoiler,
     noteMax: () => noteMax,
+    noteMove: () => noteMove,
     notesCached: () => notesCached,
     notifyEndPick: () => notifyEndPick,
     notifyEndScope: () => notifyEndScope,
@@ -3553,10 +3556,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
   }
   var isFavMovie = (s, title) => {
+    favFix(s);
     const k = dataKey(title);
     return (s.favMovies || []).some((f) => f.key === k);
   };
   function toggleFavMovie(s, m) {
+    favFix(s);
     const key = dataKey(m.title);
     const list = s.favMovies || [];
     if (list.some((f) => f.key === key)) {
@@ -3568,6 +3573,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return true;
   }
   async function favMovieRows(s) {
+    await dataReady();
+    favFix(s);
     const favs = s.favMovies || [];
     if (!favs.length) return [];
     const festIds = Array.from(new Set(favs.map((f) => f.fest ? f.fest.id : "").filter(Boolean)));
@@ -4909,6 +4916,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (y) filmHints[communityKey(title)] = y;
   }
   var aliasNow = {};
+  var fwNow = {};
   var dataFid = {};
   function okAlias(a) {
     const out = {};
@@ -4917,34 +4925,54 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return out;
   }
-  function dataKeyIn(ix, alias, k, y) {
-    if (!k || !ix) return k;
+  function dataKeyIn(ix, alias, k, y, fw) {
+    if (!k) return k;
     let any = false;
     for (const _ in alias) {
       any = true;
       break;
     }
-    if (!any) return k;
-    const fid = fidPick(ix, k, y);
-    return fid && alias[fid] || k;
+    const fid = any && ix ? fidPick(ix, k, y) : "";
+    return fid && alias[fid] || fw && fw[k] || k;
+  }
+  function okFw(a) {
+    const out = {};
+    if (a && typeof a === "object") {
+      for (const [k, t] of Object.entries(a)) if (k && k.length <= 120 && typeof t === "string" && t && t.length <= 120 && t !== k) out[k] = t;
+    }
+    return out;
   }
   var aliasSeeded = false;
+  var overLoaded = false;
+  function aliasSeed() {
+    if (aliasSeeded) return;
+    aliasSeeded = true;
+    if (!overLoaded) try {
+      const d = JSON.parse(cacheGet("genre-over.json") || "null") || {};
+      aliasNow = okAlias(d.alias);
+      fwNow = okFw(d.fw);
+    } catch (_) {
+    }
+  }
+  function favFix(s) {
+    aliasSeed();
+    const list = s.favMovies || [];
+    let hit = false;
+    const next = list.map((f) => {
+      const k = f.fest ? f.key : f.fid && aliasNow[f.fid] || fwNow[f.key] || f.key;
+      if (k === f.key) return f;
+      hit = true;
+      return { ...f, key: k };
+    });
+    if (!hit) return;
+    const seen = {};
+    s.favMovies = next.filter((f) => seen[f.key] ? false : seen[f.key] = true);
+  }
   function dataKey(title, release) {
     const k = communityKey(title);
-    if (!aliasSeeded) {
-      aliasSeeded = true;
-      let has = false;
-      for (const _ in aliasNow) {
-        has = true;
-        break;
-      }
-      if (!has) try {
-        aliasNow = okAlias((JSON.parse(cacheGet("genre-over.json") || "null") || {}).alias);
-      } catch (_) {
-      }
-    }
+    aliasSeed();
     const y = Number(String(release || "").slice(0, 4)) || filmHints[k] || 0;
-    const to = dataKeyIn(filmIxNow, aliasNow, k, y);
+    const to = dataKeyIn(filmIxNow, aliasNow, k, y, fwNow);
     if (to !== k && filmIxNow) dataFid[to] = fidPick(filmIxNow, k, y);
     return to;
   }
@@ -4990,8 +5018,37 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const t of titles) {
       const r = filmIdIn(ix, t);
       out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi };
+      if (r.multi) {
+        const years = {};
+        for (const x of ix.by[communityKey(t)] || []) if (x.src === r.src && x.year > (years[x.fid] || 0)) years[x.fid] = x.year;
+        out[t].years = years;
+      }
     }
     return out;
+  }
+  function noteMove(kind, fid, from, to) {
+    const prev = genreOverMem ? genreOverMem.job : loadOverAll();
+    const job = prev.then((o) => {
+      const n = { ...o, alias: { ...o.alias }, fw: { ...o.fw } };
+      if (fid) n.alias[fid] = to;
+      if (kind === "merge") {
+        n.fw[from] = to;
+        for (const k of Object.keys(n.fw)) if (n.fw[k] === from) n.fw[k] = to;
+      }
+      try {
+        cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n }));
+      } catch (_) {
+      }
+      aliasNow = n.alias;
+      fwNow = n.fw;
+      return n;
+    });
+    genreOverMem = { at: Date.now(), job };
+    for (const k of [from, to]) delete communityMem[k];
+  }
+  async function auditMoves() {
+    const all = await loadOverAll();
+    return { fw: all.fw, alias: all.alias };
   }
   async function auditRatedKeys() {
     const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 6e5)}`, { accept: "application/json" });
@@ -5035,7 +5092,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("genre-over.json") || "null");
       } catch (_) {
       }
-      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias) });
+      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw) });
       if (disk && Date.now() - disk.at < 36e5) return shape(disk);
       try {
         const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
@@ -5051,6 +5108,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       posterOverNow = all.posters;
       identOverNow = all.idents;
       aliasNow = all.alias;
+      fwNow = all.fw;
+      overLoaded = true;
       return all;
     });
     genreOverMem = { at: Date.now(), job };
@@ -5087,9 +5146,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   function noteGenreOver(title, codes, poster, ident) {
     const k = communityKey(title);
-    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {} });
+    const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} });
     const job = prev.then((o) => {
-      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias };
+      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw };
       if (ident !== void 0) {
         if (ident) n.idents[k] = ident;
         else delete n.idents[k];
@@ -5581,7 +5640,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1411",
+    version: "2026.12.04-1434",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

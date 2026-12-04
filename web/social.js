@@ -39,15 +39,19 @@ export function socialInit(sql) {
   // how = 觀影方式（後來才加的欄位）：cinema 電影院／second 二輪電影院／stream 串流，可以複選，用逗號接
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
   // fid = 電影編號（後來才加的欄位）：tt… IMDb、tm… 只有 TMDB、k:片名鍵|年 = 還沒有編號。App 寫入時帶上來；舊的紀錄是空的
-  for (const t of ["entries", "gifts"]) if (!sql.exec("SELECT 1 FROM pragma_table_info('" + t + "') WHERE name = 'fid'").toArray().length) sql.exec("ALTER TABLE " + t + " ADD COLUMN fid TEXT NOT NULL DEFAULT ''");
   // 片名鍵 → 電影編號的對照（管理員把舊紀錄補上編號時記下來的；之後伺服器要用編號找片時查這裡）
   sql.exec("CREATE TABLE IF NOT EXISTS film_keys (k TEXT PRIMARY KEY, fid TEXT NOT NULL, at INTEGER NOT NULL)");
+  // 管理員核可的合併／分開（跟評分伺服器發佈的那一份相同；這裡留一份是為了 App 還沒拿到新表的那段時間，寫進來的照樣放到對的位置）
+  //   key_fw：這個片名鍵的資料已經搬到 t 底下（合併）；film_alias：這個電影編號的資料存在 k 底下（同名的片分開）
+  sql.exec("CREATE TABLE IF NOT EXISTS key_fw (k TEXT PRIMARY KEY, t TEXT NOT NULL, at INTEGER NOT NULL)");
+  sql.exec("CREATE TABLE IF NOT EXISTS film_alias (fid TEXT PRIMARY KEY, k TEXT NOT NULL, at INTEGER NOT NULL)");
   // users.emoji = 頭像用的表情符號（後來才加的欄位）；沒有就用暱稱的第一個字
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'emoji'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN emoji TEXT NOT NULL DEFAULT ''");
   // 從 Letterboxd 匯入時查過的片名對照（英文片名｜年份 → 台灣片名、IMDb 編號），查過的不再問 TMDB
   sql.exec("CREATE TABLE IF NOT EXISTS bonus_posts (y INTEGER NOT NULL, w INTEGER NOT NULL, v INTEGER NOT NULL, url TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (y, w, v))"); // 海報特典：管理員貼的 Threads 文章連結（哪一年第幾週、第幾版）。只存連結，不存文章內容
   // 特典收藏：使用者自己記「哪部片拿到哪一張特典」。img = TMDB 的海報路徑（只收那部片海報清單裡有的，不收其他網址）；沒有對應的圖就是空的
   sql.exec("CREATE TABLE IF NOT EXISTS gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', cinema TEXT NOT NULL DEFAULT '', d TEXT NOT NULL DEFAULT '', img TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
+  for (const t of ["entries", "gifts"]) if (!sql.exec("SELECT 1 FROM pragma_table_info('" + t + "') WHERE name = 'fid'").toArray().length) sql.exec("ALTER TABLE " + t + " ADD COLUMN fid TEXT NOT NULL DEFAULT ''");
   sql.exec("CREATE INDEX IF NOT EXISTS gifts_uid ON gifts (uid, at)");
   // 後來把「是什麼（海報／小卡）」和「哪種影廳的版本（IMAX、4DX…）」拆成兩欄：size = 海報尺寸，hall = 影廳版本。
   // 舊紀錄照搬：a3 → 海報＋A3；imax、4dx、dolby、screenx → 海報＋那個影廳版本（尺寸沒記）
@@ -441,7 +445,7 @@ export async function social(hub, path, b) {
   }
   const me = uid ? one(sql, "SELECT * FROM users WHERE uid = ?", uid) : null;
   const need = () => (uid ? null : json({ error: "not signed in" }, 401));
-  const m = b.m;
+  const m = typeof b.m === "string" && b.m ? keyNow(sql, b.m, b.fid) : b.m; // 管理員合併／分開過的片：換成現在存放的那個鍵
   const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate"].indexOf(r.error) >= 0 ? 422 : 400) : null);
 
   // ── 不用登入也能做的 ──
@@ -868,7 +872,7 @@ export async function social(hub, path, b) {
     return json({ ok: true });
   }
   if (!okKey(m)) return json({ error: "bad request" }, 400);
-  const fid = okFid(b.fid, m); // App 認定的電影編號（舊版 App 不會帶，就是空的）
+  const fid = okFid(b.fid, b.m); // App 認定的電影編號（舊版 App 不會帶，就是空的）
   if (op === "gift-add" || op === "gift-set") {
     // 記一筆／改一筆特典。一次可以選好幾張圖（同一次拿到 A、B 兩款）：每張圖各記一筆，其他欄位相同
     const clean = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -975,6 +979,50 @@ function withAuthors(sql, r, uid, m) {
 /** 管理員盤點：片單、特典裡每個片名鍵各有幾筆（只回片名和筆數，不回是誰的）。改用電影編號認片之前，先看哪些片對不到編號 */
 /** 管理員：把舊紀錄補上電影編號。map = [{ k: 片名鍵, fid: 正式編號 }]；只補「還沒有編號」或「記的是暫時編號」的，已經有正式編號的不動。
  *  dry = 只算會改幾筆、不寫入。收藏電影在每個帳號的同步資料裡，由呼叫的人（push.js）另外處理 */
+/** 這個片名鍵（和 App 帶來的電影編號）現在該存在哪個鍵底下 */
+export function keyNow(sql, k, fid) {
+  if (typeof fid === "string" && /^(tt\d{6,10}|tm\d{1,9})$/.test(fid)) { const a = one(sql, "SELECT k FROM film_alias WHERE fid = ?", fid); if (a) return a.k; }
+  const f = one(sql, "SELECT t FROM key_fw WHERE k = ?", k);
+  return f ? f.t : k;
+}
+/** 搬家：把 from 底下的片單、特典搬到 to。only 有給（電影編號）= 只搬記著這個編號的那幾筆（同名的兩部片分開）；沒給 = 全部（合併）。
+ *  同一個人兩邊都有片單：留比較新的那一筆。dry = 只算不寫。回傳筆數，以及這些人在評分伺服器上的代號（那邊的評分、短評要跟著搬） */
+export function filmMove(sql, from, to, only, dry) {
+  const w = only ? " AND fid = ?" : "", a = only ? [only] : [];
+  const rows = all(sql, "SELECT * FROM entries WHERE k = ?" + w, from, ...a);
+  const gifts = one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE k = ?" + w, from, ...a).c;
+  let both = 0;
+  for (const r of rows) {
+    const t = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", r.uid, to);
+    if (t) both++;
+    if (dry) continue;
+    if (!t) { sql.exec("UPDATE entries SET k = ? WHERE uid = ? AND k = ?", to, r.uid, from); continue; }
+    // 兩邊都有：留比較新的那一筆；它沒填的（分數、短評、觀影日期、觀影方式）用另一筆補上
+    const keep = t.at >= r.at ? t : r, old = keep === t ? r : t;
+    const e = { ...keep, s: keep.s || old.s, x: keep.x || old.x, sp: keep.x ? keep.sp : old.sp, seen: keep.seen || old.seen, how: keep.how || old.how || "", fid: betterFid(old.fid || "", keep.fid || "") };
+    sql.exec("DELETE FROM entries WHERE uid = ? AND k IN (?, ?)", r.uid, from, to);
+    sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.uid, to, e.title, e.s, e.x, e.sp, e.seen, e.priv, e.how, e.fid, e.at);
+  }
+  if (!dry) {
+    sql.exec("UPDATE gifts SET k = ? WHERE k = ?" + w, to, from, ...a);
+    if (!only) sql.exec("UPDATE activity SET k = ? WHERE k = ?", to, from); // 通知上連到這部片的也跟著換
+  }
+  return { entries: rows.length, gifts, both, devs: rows.map((r) => udev(r.uid)) };
+}
+/** 記下一條合併／分開（跟評分伺服器那一份一致） */
+export function moveNote(sql, kind, fid, from, to) {
+  const now = Date.now();
+  if (kind === "merge") {
+    const end = one(sql, "SELECT t FROM key_fw WHERE k = ?", to);
+    const t = end ? end.t : to;
+    sql.exec("INSERT INTO key_fw (k, t, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET t = excluded.t, at = excluded.at", from, t, now);
+    sql.exec("UPDATE key_fw SET t = ? WHERE t = ?", t, from);
+  }
+  if (fid) {
+    sql.exec("INSERT INTO film_alias (fid, k, at) VALUES (?, ?, ?) ON CONFLICT(fid) DO UPDATE SET k = excluded.k, at = excluded.at", fid, to, now);
+    sql.exec("INSERT INTO film_keys (k, fid, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET fid = excluded.fid, at = excluded.at", to, fid, now);
+  }
+}
 export function fidApply(sql, map, dry) {
   const out = { films: 0, entries: 0, gifts: 0 };
   for (const m of map) {
@@ -996,6 +1044,8 @@ export function filmAudit(sql) {
   const FID = ", SUM(CASE WHEN fid != '' AND fid NOT LIKE 'k:%' THEN 1 ELSE 0 END) AS idn, SUM(CASE WHEN fid LIKE 'k:%' THEN 1 ELSE 0 END) AS tmp, MIN(CASE WHEN fid LIKE 'k:%' THEN at END) AS tmpAt";
   for (const r of sql.exec("SELECT k, MAX(title) AS title, COUNT(*) AS n, SUM(CASE WHEN s > 0 THEN 1 ELSE 0 END) AS rated, SUM(CASE WHEN x != '' THEN 1 ELSE 0 END) AS notes" + FID + " FROM entries GROUP BY k LIMIT 20000")) { const o = at(r.k, r.title); o.diary = r.n; o.rated = r.rated; o.notes = r.notes; tally(o, r); }
   for (const r of sql.exec("SELECT k, MAX(title) AS title, COUNT(*) AS n" + FID + " FROM gifts GROUP BY k LIMIT 20000")) { const o = at(r.k, r.title); o.gifts = r.n; tally(o, r); }
+  // 每個片名鍵底下，紀錄上記的是哪幾個正式編號、各幾筆（同名的片要分開、或編號跟現在認定不同時看這個）
+  for (const t of ["entries", "gifts"]) for (const r of sql.exec("SELECT k, fid, COUNT(*) AS n FROM " + t + " WHERE fid != '' AND fid NOT LIKE 'k:%' GROUP BY k, fid LIMIT 20000")) { const o = out[r.k]; if (o) (o.fids ||= {})[r.fid] = ((o.fids || {})[r.fid] || 0) + r.n; }
   return out;
 }
 export function socialAdmin(hub, b) {
