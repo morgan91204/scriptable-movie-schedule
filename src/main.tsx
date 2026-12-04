@@ -560,6 +560,7 @@ class App {
   async openTw(tw: Awaited<ReturnType<typeof twFilmOfImdb>>): Promise<boolean> {
     if (!tw) return false;
     if (tw.kind === "now") this.go(() => this.movieView(tw.m, ""), `讀取《${tw.m.title}》的放映影城…`);
+    else if (tw.kind === "soon") this.go(() => this.soonMovieView(tw.u), `讀取《${tw.u.title}》…`);
     else this.go(() => this.boxMovieView(tw.x), `讀取《${tw.x.name}》…`);
     return true;
   }
@@ -2280,16 +2281,16 @@ class App {
     const text = [
       `盤點：${list.length} 部片（帳號同步資料 ${users} 份）`,
       `片單 ${sum((r) => r.diary)} 筆、特典 ${sum((r) => r.gifts)} 件、收藏 ${sum((r) => r.favs)} 筆`,
-      ["管理員", "上映中", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => `${s} ${by[s]}`).join("、"),
+      ["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => `${s} ${by[s]}`).join("、"),
       "", `沒有編號（${none.length}）`, ...none.map((r) => `- ${r.title}${r.fest ? "（影展）" : ""}｜${use(r)}`),
       "", `同名對到多個編號（${multi.length}）`, ...multi.map((r) => `- ${r.title}｜${(got(r).multi || []).join("、")}｜${use(r)}`),
     ].join("\n");
     return (
       <Page title="電影編號盤點" subtitle="管理員專區" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : null}
-        <Section hint="只統計片名和筆數，不看是誰的。編號來源依序是：管理員認定、上映中、歷年、官網戲院、片庫。">
+        <Section hint="只統計片名和筆數，不看是誰的。編號來源依序是：管理員認定、上映中、即將上映、歷年、官網戲院、片庫。">
           <Item kv title="有使用者資料的片" right={`${list.length} 部`} chevron={false} />
-          {["管理員", "上映中", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => <Item kv title={s === "沒有編號" ? s : `${s}認定`} right={`${by[s]} 部`} chevron={false} />)}
+          {["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => <Item kv title={s === "沒有編號" ? s : `${s}認定`} right={`${by[s]} 部`} chevron={false} />)}
           <Item kv title="同名對到多個編號" right={`${multi.length} 部`} chevron={false} />
         </Section>
         <Section><div class="nt-form"><Button label="複製盤點結果" kind="secondary" onTap={async () => { Pasteboard.copy(text); await this.ui.toast("已複製"); }} /></div></Section>
@@ -4048,7 +4049,7 @@ class App {
     if (cf) {
       // 這部片後來在台灣上映、重映了（或管理員把某一筆認定成它）：開有場次、票房的那一頁
       const tw = cf.id ? await twFilmOfImdb(cf.id).catch(() => null) : null;
-      if (tw) return tw.kind === "now" ? this.movieView(tw.m, "") : this.boxMovieView(tw.x);
+      if (tw) return tw.kind === "now" ? this.movieView(tw.m, "") : tw.kind === "soon" ? this.soonMovieView(tw.u) : this.boxMovieView(tw.x);
       const genres = e.genres && e.genres.length ? e.genres : genreNames(cf.g);
       return (
         <Page title={cf.title} subtitle={[cf.y ? String(cf.y) : "", cf.o && cf.o !== cf.title ? cf.o : ""].filter(Boolean).join("｜")} onBack={() => this.back()}>

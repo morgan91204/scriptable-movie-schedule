@@ -2667,7 +2667,7 @@ export async function loadMovieBoard(opt: { scope?: string; sort?: string; years
 // ───────────────────────── 即將上映：場次通（已經排了場次）＋開眼的近期上映（還沒有場次） ─────────────────────────
 export const UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
 /** 還沒有場次的即將上映片（伺服器每六小時從開眼電影網的「近期上映」整理，海報用 TMDB 查好；見 tools/upcoming.mjs） */
-export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介，沒有就沒有這一欄） */; director?: string; cast?: string /* 導演、演員（TMDB，用頓號接） */ }
+export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; tt?: string /* 伺服器向 TMDB 驗證過的 IMDb 編號 */; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介，沒有就沒有這一欄） */; director?: string; cast?: string /* 導演、演員（TMDB，用頓號接） */ }
 let upcomingMem: { at: number; job: Promise<UpcomingFilm[]> } | null = null;
 /** 讀即將上映的片單（記憶體 30 分鐘、手機 6 小時）；讀不到回傳空的（清單就只剩場次通有場次的片） */
 export function loadUpcoming(): Promise<UpcomingFilm[]> {
@@ -2684,6 +2684,9 @@ export function loadUpcoming(): Promise<UpcomingFilm[]> {
         const d = r.status === 200 ? JSON.parse(r.body) : null;
         if (d && Array.isArray(d.films)) {
           films = d.films.filter((f: UpcomingFilm) => f && typeof f.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.release || ""));
+          // 開眼代號 → 伺服器驗證過的 IMDb 編號：直接記在每一筆上（認片用）
+          const tm = (d.tmdb && typeof d.tmdb === "object" ? d.tmdb : {}) as Record<string, { tt?: string }>;
+          for (const f of films) { const code = (String(f.url || "").match(/\/(f[a-z]{3}\d{7,8})\//) || [])[1] || ""; const tt = code && tm[code] ? String(tm[code].tt || "") : ""; if (/^tt\d+$/.test(tt)) f.tt = tt; }
           cacheSet("upcoming.json", JSON.stringify({ at: Date.now(), films }));
         }
       } catch (_) {}
@@ -4463,56 +4466,114 @@ export async function catalogPeek(tmdb: number): Promise<{ id: string; y: number
   if (r.status !== 200 || !r.data) throw new Error("暫時讀不到這部片，請稍後再試");
   return { id: String(r.data.id || ""), y: Number(r.data.y) || 0, film: (r.data.film as CatalogFilm) || null };
 }
-/** 場次、票房資料裡，認定是這個 IMDb 編號的片（管理員認定優先，其次是資料流程的認定）。上映中的優先；歷年有好幾次上映（首映、重映）就給最近的一次。
+// ── 電影編號：一部片一個編號，所有「這是哪一部片」的判斷都問這裡 ──
+//    有 IMDb 編號就用它（tt…）；只有 TMDB 編號的用 tm…；都沒有的（影展片、特別放映）暫時用「k:片名鍵|年」。
+//    來源照可信度：管理員認定 → 上映中 → 即將上映 → 歷年 → 官網戲院 → 片庫。同名的片靠上映年分開（差一年以內才算同一次上映）。
+export interface FilmIdent { fid: string; src: string; multi?: string[] /* 沒帶上映年、同一個片名在歷年資料裡對到不只一個編號 */ }
+export interface IdSources {
+  admin: Record<string, IdentOver>; // 片名鍵 → 管理員認定
+  now: { title: string; year: number; id: string }[]; // 上映中（meta 認定）
+  soon: { title: string; year: number; id: string }[]; // 即將上映
+  years: { title: string; year: number; id: string }[]; // 歷年（每一次上映一筆）
+  official: { title: string; year: number; id: string }[]; // 官網來源的戲院認出的
+  catalog: { title: string; year: number; id: string; tmdb: number }[]; // 片庫
+}
+export interface FilmIndex { admin: Record<string, IdentOver>; by: Record<string, { src: string; year: number; fid: string }[]> }
+const SRC_ORDER = ["上映中", "即將上映", "歷年", "官網戲院", "片庫"];
+export function buildFilmIndex(src: IdSources): FilmIndex {
+  const by: FilmIndex["by"] = {};
+  const add = (label: string, title: string, year: number, fid: string) => { if (fid) (by[communityKey(title)] ||= []).push({ src: label, year: year || 0, fid }); };
+  const tt = (id: string) => (/^tt\d+$/.test(id || "") ? id : "");
+  for (const r of src.now) add("上映中", r.title, r.year, tt(r.id));
+  for (const r of src.soon) add("即將上映", r.title, r.year, tt(r.id));
+  for (const r of src.years) add("歷年", r.title, r.year, tt(r.id));
+  for (const r of src.official) add("官網戲院", r.title, r.year, tt(r.id));
+  for (const r of src.catalog) add("片庫", r.title, r.year, tt(r.id) || (r.tmdb ? "tm" + r.tmdb : ""));
+  return { admin: src.admin, by };
+}
+/** 這個片名（和上映年）是哪一部片。純計算，不上網 */
+export function filmIdIn(ix: FilmIndex, title: string, release?: string | number): FilmIdent {
+  const k = communityKey(title);
+  const y = typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  const o = ix.admin[k];
+  if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) return { fid: o.id, src: "管理員" };
+  const list = ix.by[k] || [];
+  for (const label of SRC_ORDER) {
+    const rows = list.filter((r) => r.src === label);
+    if (!rows.length) continue;
+    if (y) {
+      // 片庫記的是首映年：重映片的上映年對不上很正常，所以片庫不比年份（它的片名鍵本來就已經跟台灣資料分開）
+      const hit = label === "片庫" ? rows[0] : rows.filter((r) => !r.year || Math.abs(r.year - y) <= 1).sort((a, b) => Math.abs(a.year - y) - Math.abs(b.year - y))[0];
+      if (hit) return { fid: hit.fid, src: label };
+      continue;
+    }
+    const ids = Array.from(new Set(rows.map((r) => r.fid)));
+    const latest = rows.slice().sort((a, b) => b.year - a.year)[0];
+    return ids.length > 1 ? { fid: latest.fid, src: label, multi: ids } : { fid: latest.fid, src: label };
+  }
+  return { fid: "k:" + k + (y ? "|" + y : ""), src: "" };
+}
+let filmIxMem: { at: number; job: Promise<{ ix: FilmIndex; movies: TwMovie[]; soon: UpcomingFilm[]; years: BoxOfficeItem[] }> } | null = null;
+/** 讀齊各個來源、建好索引（記 5 分鐘）。片庫只含這台已經知道的片（要先 catalogKnow） */
+function loadFilmIndex(): Promise<{ ix: FilmIndex; movies: TwMovie[]; soon: UpcomingFilm[]; years: BoxOfficeItem[] }> {
+  if (filmIxMem && Date.now() - filmIxMem.at < 300e3) return filmIxMem.job;
+  const job = (async () => {
+    const [movies, box, yr, meta, up] = await Promise.all([loadMovies().catch(() => [] as TwMovie[]), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadUpcoming().catch(() => [] as UpcomingFilm[]), loadOverAll().catch(() => null)]);
+    const yearOf = (s?: string | null) => Number(String(s || "").slice(0, 4)) || 0;
+    const now: IdSources["now"] = [], years: IdSources["years"] = [], yearItems: BoxOfficeItem[] = [];
+    for (const m of movies) {
+      const e = meta && ((meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]) as (MetaEntry & { im?: { id?: string } }) | undefined);
+      const id = (e && e.im && e.im.id) || (String((e && e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [])[0] || "";
+      if (id) now.push({ title: m.title, year: yearOf(m.release || (e && e.rd)), id });
+    }
+    const ys = (box && box.years) || {};
+    for (const y of Object.keys(ys)) for (const x of ys[y]) {
+      yearItems.push(x);
+      const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : undefined;
+      if (rec && rec.id) years.push({ title: x.name, year: yearOf(x.release), id: rec.id });
+    }
+    const st = catalogStore();
+    const ix = buildFilmIndex({
+      admin: identOverNow, now, years,
+      soon: up.filter((f) => f.tt).map((f) => ({ title: f.title, year: yearOf(f.release), id: f.tt! })),
+      official: Object.values(officialIdents).filter((r) => r.t && r.id).map((r) => ({ title: r.t!, year: yearOf(r.rel), id: r.id! })),
+      catalog: Object.values(st.films).map((f) => ({ title: f.title, year: f.y, id: f.id, tmdb: f.tmdb })),
+    });
+    return { ix, movies, soon: up, years: yearItems };
+  })();
+  filmIxMem = { at: Date.now(), job };
+  job.catch(() => { filmIxMem = null; });
+  return job;
+}
+/** 這個片名（和上映年）是哪一部片。台灣資料裡找不到時會問一次片庫 */
+export async function filmIdOf(title: string, release?: string): Promise<FilmIdent> {
+  let r = filmIdIn((await loadFilmIndex()).ix, title, release);
+  if (!r.src && !catalogHit(title)) { await catalogKnow([title]).catch(() => undefined); if (catalogHit(title)) { filmIxMem = null; r = filmIdIn((await loadFilmIndex()).ix, title, release); } }
+  return r;
+}
+/** 盤點用：這些片名各自是哪個編號、是哪一層認的；沒有編號的 id 是空的 */
+export async function auditIdents(titles: string[]): Promise<Record<string, { id: string; src: string; multi?: string[] }>> {
+  for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => undefined);
+  filmIxMem = null;
+  const { ix } = await loadFilmIndex();
+  const out: Record<string, { id: string; src: string; multi?: string[] }> = {};
+  for (const t of titles) { const r = filmIdIn(ix, t); out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi }; }
+  return out;
+}
+/** 場次、票房資料裡，認定是這個編號的片（用同一套認片規則，每一筆帶自己的上映年去問）。上映中的優先，其次即將上映，再來是歷年裡最近的一次上映。
  *  片庫的片靠它接回台灣的資料：同一部片不管片名怎麼寫（重映版、4K 修復版），都開同一頁 */
-export type TwFilm = { kind: "now"; m: TwMovie } | { kind: "year"; x: BoxOfficeItem };
+export type TwFilm = { kind: "now"; m: TwMovie } | { kind: "soon"; u: UpcomingFilm } | { kind: "year"; x: BoxOfficeItem };
 export async function twFilmOfImdb(id: string): Promise<TwFilm | null> {
   if (!/^tt\d+$/.test(id)) return null;
-  const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => [] as TwMovie[]), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
-  const admin = (title: string, release?: string): string => { const o = identOverNow[communityKey(title)]; return o && /^tt\d+$/.test(o.id) && overApplies(title, release) ? o.id : ""; };
-  for (const m of movies) {
-    const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-    const mid = admin(m.title, m.release) || (String((e && e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [])[0] || "";
-    if (mid === id) return { kind: "now", m };
-  }
+  const { ix, movies, soon, years } = await loadFilmIndex();
+  // 只看台灣資料的認定（片庫自己不算）
+  const tw: FilmIndex = { admin: ix.admin, by: Object.fromEntries(Object.entries(ix.by).map(([k, v]) => [k, v.filter((r) => r.src !== "片庫")])) };
+  const is = (title: string, release?: string) => { const r = filmIdIn(tw, title, release); return !!r.src && r.fid === id; };
+  for (const m of movies) if (is(m.title, m.release)) return { kind: "now", m };
+  for (const u of soon) if (is(u.title, u.release)) return { kind: "soon", u };
   let best: BoxOfficeItem | null = null;
-  const years = (box && box.years) || {};
-  for (const y of Object.keys(years)) for (const x of years[y]) {
-    const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : undefined;
-    if ((admin(x.name, x.release) || (rec && rec.id) || "") === id && (!best || String(x.release || "") > String(best.release || ""))) best = x;
-  }
+  for (const x of years) if (is(x.name, x.release) && (!best || String(x.release || "") > String(best.release || ""))) best = x;
   return best ? { kind: "year", x: best } : null;
-}
-/** 盤點用：這些片名各自認定成哪個 IMDb 編號、是哪一層認的（管理員／上映中／歷年／官網戲院／片庫）。
- *  multi = 同一個片名鍵在歷年資料裡對到不只一個編號（同名的不同片，或首映、重映各認各的）；沒有編號的 id 是空的 */
-export async function auditIdents(titles: string[]): Promise<Record<string, { id: string; src: string; multi?: string[] }>> {
-  const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => [] as TwMovie[]), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
-  for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => undefined);
-  const yearBy: Record<string, string[]> = {};
-  const years = (box && box.years) || {};
-  for (const y of Object.keys(years)) for (const x of years[y]) {
-    const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : undefined;
-    if (rec && rec.id) { const l = (yearBy[communityKey(x.name)] ||= []); if (l.indexOf(rec.id) < 0) l.push(rec.id); }
-  }
-  const metaBy: Record<string, string> = {};
-  for (const m of movies) {
-    const e = meta && ((meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]) as (MetaEntry & { im?: { id?: string } }) | undefined);
-    const id = (e && e.im && e.im.id) || (String((e && e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [])[0] || "";
-    if (id) metaBy[communityKey(m.title)] = id;
-  }
-  const out: Record<string, { id: string; src: string; multi?: string[] }> = {};
-  for (const t of titles) {
-    const k = communityKey(t);
-    const o = identOverNow[k], ys = yearBy[k] || [], oi = officialIdents[k], cf = catalogHit(t);
-    const multi = ys.length > 1 ? ys : undefined;
-    if (o && /^tt\d+$/.test(o.id)) out[t] = { id: o.id, src: "管理員", multi };
-    else if (metaBy[k]) out[t] = { id: metaBy[k], src: "上映中", multi };
-    else if (ys.length) out[t] = { id: ys[0], src: "歷年", multi };
-    else if (oi && oi.id) out[t] = { id: oi.id, src: "官網戲院" };
-    else if (cf && (cf.id || cf.tmdb)) out[t] = { id: cf.id || "tmdb" + cf.tmdb, src: "片庫" };
-    else out[t] = { id: "", src: "" };
-  }
-  return out;
 }
 /** 點開 TMDB 的某一部：伺服器建檔（建過的沿用），回傳固定下來的那一份。dis = 片名跟場次／票房資料裡不同年的另一部片相同，片名要加年份分開 */
 export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFilm> {

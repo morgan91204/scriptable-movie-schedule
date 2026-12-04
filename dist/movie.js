@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1031
+// @movie-schedule-app 電影行程 v2026.12.04-1040
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -2991,6 +2991,12 @@ function loadUpcoming() {
         const d = r.status === 200 ? JSON.parse(r.body) : null;
         if (d && Array.isArray(d.films)) {
           films = d.films.filter((f) => f && typeof f.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.release || ""));
+          const tm = d.tmdb && typeof d.tmdb === "object" ? d.tmdb : {};
+          for (const f of films) {
+            const code = (String(f.url || "").match(/\/(f[a-z]{3}\d{7,8})\//) || [])[1] || "";
+            const tt = code && tm[code] ? String(tm[code].tt || "") : "";
+            if (/^tt\d+$/.test(tt)) f.tt = tt;
+          }
           cacheSet("upcoming.json", JSON.stringify({ at: Date.now(), films }));
         }
       } catch (_) {
@@ -4464,57 +4470,99 @@ async function catalogPeek(tmdb2) {
   if (r.status !== 200 || !r.data) throw new Error("暫時讀不到這部片，請稍後再試");
   return { id: String(r.data.id || ""), y: Number(r.data.y) || 0, film: r.data.film || null };
 }
-async function twFilmOfImdb(id) {
-  if (!/^tt\d+$/.test(id)) return null;
-  const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
-  const admin = (title, release) => {
-    const o = identOverNow[communityKey(title)];
-    return o && /^tt\d+$/.test(o.id) && overApplies(title, release) ? o.id : "";
+var SRC_ORDER = ["上映中", "即將上映", "歷年", "官網戲院", "片庫"];
+function buildFilmIndex(src) {
+  const by = {};
+  const add = (label, title, year, fid) => {
+    if (fid) (by[communityKey(title)] ||= []).push({ src: label, year: year || 0, fid });
   };
-  for (const m of movies) {
-    const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-    const mid = admin(m.title, m.release) || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
-    if (mid === id) return { kind: "now", m };
+  const tt = (id) => /^tt\d+$/.test(id || "") ? id : "";
+  for (const r of src.now) add("上映中", r.title, r.year, tt(r.id));
+  for (const r of src.soon) add("即將上映", r.title, r.year, tt(r.id));
+  for (const r of src.years) add("歷年", r.title, r.year, tt(r.id));
+  for (const r of src.official) add("官網戲院", r.title, r.year, tt(r.id));
+  for (const r of src.catalog) add("片庫", r.title, r.year, tt(r.id) || (r.tmdb ? "tm" + r.tmdb : ""));
+  return { admin: src.admin, by };
+}
+function filmIdIn(ix, title, release) {
+  const k = communityKey(title);
+  const y = typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  const o = ix.admin[k];
+  if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) return { fid: o.id, src: "管理員" };
+  const list = ix.by[k] || [];
+  for (const label of SRC_ORDER) {
+    const rows = list.filter((r) => r.src === label);
+    if (!rows.length) continue;
+    if (y) {
+      const hit = label === "片庫" ? rows[0] : rows.filter((r) => !r.year || Math.abs(r.year - y) <= 1).sort((a, b) => Math.abs(a.year - y) - Math.abs(b.year - y))[0];
+      if (hit) return { fid: hit.fid, src: label };
+      continue;
+    }
+    const ids = Array.from(new Set(rows.map((r) => r.fid)));
+    const latest = rows.slice().sort((a, b) => b.year - a.year)[0];
+    return ids.length > 1 ? { fid: latest.fid, src: label, multi: ids } : { fid: latest.fid, src: label };
   }
-  let best = null;
-  const years = box && box.years || {};
-  for (const y of Object.keys(years)) for (const x of years[y]) {
-    const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
-    if ((admin(x.name, x.release) || rec && rec.id || "") === id && (!best || String(x.release || "") > String(best.release || ""))) best = x;
-  }
-  return best ? { kind: "year", x: best } : null;
+  return { fid: "k:" + k + (y ? "|" + y : ""), src: "" };
+}
+var filmIxMem = null;
+function loadFilmIndex() {
+  if (filmIxMem && Date.now() - filmIxMem.at < 3e5) return filmIxMem.job;
+  const job = (async () => {
+    const [movies, box, yr, meta, up] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadUpcoming().catch(() => []), loadOverAll().catch(() => null)]);
+    const yearOf = (s) => Number(String(s || "").slice(0, 4)) || 0;
+    const now = [], years = [], yearItems = [];
+    for (const m of movies) {
+      const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
+      const id = e && e.im && e.im.id || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
+      if (id) now.push({ title: m.title, year: yearOf(m.release || e && e.rd), id });
+    }
+    const ys = box && box.years || {};
+    for (const y of Object.keys(ys)) for (const x of ys[y]) {
+      yearItems.push(x);
+      const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
+      if (rec && rec.id) years.push({ title: x.name, year: yearOf(x.release), id: rec.id });
+    }
+    const st = catalogStore();
+    const ix = buildFilmIndex({
+      admin: identOverNow,
+      now,
+      years,
+      soon: up.filter((f) => f.tt).map((f) => ({ title: f.title, year: yearOf(f.release), id: f.tt })),
+      official: Object.values(officialIdents).filter((r) => r.t && r.id).map((r) => ({ title: r.t, year: yearOf(r.rel), id: r.id })),
+      catalog: Object.values(st.films).map((f) => ({ title: f.title, year: f.y, id: f.id, tmdb: f.tmdb }))
+    });
+    return { ix, movies, soon: up, years: yearItems };
+  })();
+  filmIxMem = { at: Date.now(), job };
+  job.catch(() => {
+    filmIxMem = null;
+  });
+  return job;
 }
 async function auditIdents(titles) {
-  const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
   for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
-  const yearBy = {};
-  const years = box && box.years || {};
-  for (const y of Object.keys(years)) for (const x of years[y]) {
-    const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
-    if (rec && rec.id) {
-      const l = yearBy[communityKey(x.name)] ||= [];
-      if (l.indexOf(rec.id) < 0) l.push(rec.id);
-    }
-  }
-  const metaBy = {};
-  for (const m of movies) {
-    const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-    const id = e && e.im && e.im.id || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
-    if (id) metaBy[communityKey(m.title)] = id;
-  }
+  filmIxMem = null;
+  const { ix } = await loadFilmIndex();
   const out = {};
   for (const t of titles) {
-    const k = communityKey(t);
-    const o = identOverNow[k], ys = yearBy[k] || [], oi = officialIdents[k], cf = catalogHit(t);
-    const multi = ys.length > 1 ? ys : void 0;
-    if (o && /^tt\d+$/.test(o.id)) out[t] = { id: o.id, src: "管理員", multi };
-    else if (metaBy[k]) out[t] = { id: metaBy[k], src: "上映中", multi };
-    else if (ys.length) out[t] = { id: ys[0], src: "歷年", multi };
-    else if (oi && oi.id) out[t] = { id: oi.id, src: "官網戲院" };
-    else if (cf && (cf.id || cf.tmdb)) out[t] = { id: cf.id || "tmdb" + cf.tmdb, src: "片庫" };
-    else out[t] = { id: "", src: "" };
+    const r = filmIdIn(ix, t);
+    out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi };
   }
   return out;
+}
+async function twFilmOfImdb(id) {
+  if (!/^tt\d+$/.test(id)) return null;
+  const { ix, movies, soon, years } = await loadFilmIndex();
+  const tw = { admin: ix.admin, by: Object.fromEntries(Object.entries(ix.by).map(([k, v]) => [k, v.filter((r) => r.src !== "片庫")])) };
+  const is = (title, release) => {
+    const r = filmIdIn(tw, title, release);
+    return !!r.src && r.fid === id;
+  };
+  for (const m of movies) if (is(m.title, m.release)) return { kind: "now", m };
+  for (const u of soon) if (is(u.title, u.release)) return { kind: "soon", u };
+  let best = null;
+  for (const x of years) if (is(x.name, x.release) && (!best || String(x.release || "") > String(best.release || ""))) best = x;
+  return best ? { kind: "year", x: best } : null;
 }
 async function catalogOpen(tmdb2, dis = false) {
   const r = await socialCall("film-open", { id: tmdb2, dis });
@@ -6788,7 +6836,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-1031");
+    if (true) return checkLatest("2026.12.04-1040");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6796,7 +6844,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-1031") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-1040") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7163,6 +7211,7 @@ var App = class {
   async openTw(tw) {
     if (!tw) return false;
     if (tw.kind === "now") this.go(() => this.movieView(tw.m, ""), `讀取《${tw.m.title}》的放映影城…`);
+    else if (tw.kind === "soon") this.go(() => this.soonMovieView(tw.u), `讀取《${tw.u.title}》…`);
     else this.go(() => this.boxMovieView(tw.x), `讀取《${tw.x.name}》…`);
     return true;
   }
@@ -8471,7 +8520,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     const text = [
       `盤點：${list.length} 部片（帳號同步資料 ${users} 份）`,
       `片單 ${sum((r) => r.diary)} 筆、特典 ${sum((r) => r.gifts)} 件、收藏 ${sum((r) => r.favs)} 筆`,
-      ["管理員", "上映中", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => `${s} ${by[s]}`).join("、"),
+      ["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => `${s} ${by[s]}`).join("、"),
       "",
       `沒有編號（${none.length}）`,
       ...none.map((r) => `- ${r.title}${r.fest ? "（影展）" : ""}｜${use(r)}`),
@@ -8479,7 +8528,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       `同名對到多個編號（${multi.length}）`,
       ...multi.map((r) => `- ${r.title}｜${(got(r).multi || []).join("、")}｜${use(r)}`)
     ].join("\n");
-    return /* @__PURE__ */ h(Page, { title: "電影編號盤點", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, /* @__PURE__ */ h(Section, { hint: "只統計片名和筆數，不看是誰的。編號來源依序是：管理員認定、上映中、歷年、官網戲院、片庫。" }, /* @__PURE__ */ h(Item, { kv: true, title: "有使用者資料的片", right: `${list.length} 部`, chevron: false }), ["管理員", "上映中", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => /* @__PURE__ */ h(Item, { kv: true, title: s === "沒有編號" ? s : `${s}認定`, right: `${by[s]} 部`, chevron: false })), /* @__PURE__ */ h(Item, { kv: true, title: "同名對到多個編號", right: `${multi.length} 部`, chevron: false })), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "複製盤點結果", kind: "secondary", onTap: async () => {
+    return /* @__PURE__ */ h(Page, { title: "電影編號盤點", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, /* @__PURE__ */ h(Section, { hint: "只統計片名和筆數，不看是誰的。編號來源依序是：管理員認定、上映中、即將上映、歷年、官網戲院、片庫。" }, /* @__PURE__ */ h(Item, { kv: true, title: "有使用者資料的片", right: `${list.length} 部`, chevron: false }), ["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => /* @__PURE__ */ h(Item, { kv: true, title: s === "沒有編號" ? s : `${s}認定`, right: `${by[s]} 部`, chevron: false })), /* @__PURE__ */ h(Item, { kv: true, title: "同名對到多個編號", right: `${multi.length} 部`, chevron: false })), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "複製盤點結果", kind: "secondary", onTap: async () => {
       Pasteboard.copy(text);
       await this.ui.toast("已複製");
     } }))), none.length ? /* @__PURE__ */ h(Section, { title: `沒有編號（${none.length}）` }, none.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: (r.fest ? "影展片｜" : "") + use(r), onTap: () => this.openTitle(r.title) }))) : null, multi.length ? /* @__PURE__ */ h(Section, { title: `同名對到多個編號（${multi.length}）` }, multi.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: `${(got(r).multi || []).join("、")}
@@ -8661,7 +8710,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1031");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1040");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -9130,7 +9179,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1031"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1040"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -9195,11 +9244,11 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-1031"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-1040"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-1031"}`,
+      `版本 ${"2026.12.04-1040"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9778,7 +9827,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
     const e = await this.extras(fav.title, void 0, fav.en || cf && cf.o || void 0);
     if (cf) {
       const tw = cf.id ? await twFilmOfImdb(cf.id).catch(() => null) : null;
-      if (tw) return tw.kind === "now" ? this.movieView(tw.m, "") : this.boxMovieView(tw.x);
+      if (tw) return tw.kind === "now" ? this.movieView(tw.m, "") : tw.kind === "soon" ? this.soonMovieView(tw.u) : this.boxMovieView(tw.x);
       const genres = e.genres && e.genres.length ? e.genres : genreNames(cf.g);
       return /* @__PURE__ */ h(Page, { title: cf.title, subtitle: [cf.y ? String(cf.y) : "", cf.o && cf.o !== cf.title ? cf.o : ""].filter(Boolean).join("｜"), onBack: () => this.back() }, this.hero(e, cf.title, [genres.join("・"), [cf.y ? `${cf.y} 年` : "", cf.rt ? `${cf.rt} 分鐘` : ""].filter(Boolean).join("｜"), cf.o && cf.o !== cf.title ? cf.o : ""].filter(Boolean), { en: cf.o, poster: fav.poster, fest: fav.fest }), this.aboutSection(cf.title, movieAbout({ intro: cf.intro, director: cf.director, cast: cf.cast }), "資料來自 TMDB。"), /* @__PURE__ */ h(Note, { text: "目前沒有這部片的場次，也沒有台灣的票房資料。" }));
     }
@@ -9989,7 +10038,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1031"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1040"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

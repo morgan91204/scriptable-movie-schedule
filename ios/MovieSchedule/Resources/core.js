@@ -114,6 +114,7 @@
     boxWeekPicked: () => boxWeekPicked,
     boxYears: () => boxYears,
     boxYearsPicked: () => boxYearsPicked,
+    buildFilmIndex: () => buildFilmIndex,
     byShowtime: () => byShowtime,
     cachePoster: () => cachePoster,
     catalogFind: () => catalogFind,
@@ -170,6 +171,8 @@
     festivalsReady: () => festivalsReady,
     fillMovieDay: () => fillMovieDay,
     fillRuntimes: () => fillRuntimes,
+    filmIdIn: () => filmIdIn,
+    filmIdOf: () => filmIdOf,
     filmImdbId: () => filmImdbId,
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
@@ -3223,6 +3226,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           const d = r.status === 200 ? JSON.parse(r.body) : null;
           if (d && Array.isArray(d.films)) {
             films = d.films.filter((f) => f && typeof f.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.release || ""));
+            const tm = d.tmdb && typeof d.tmdb === "object" ? d.tmdb : {};
+            for (const f of films) {
+              const code = (String(f.url || "").match(/\/(f[a-z]{3}\d{7,8})\//) || [])[1] || "";
+              const tt = code && tm[code] ? String(tm[code].tt || "") : "";
+              if (/^tt\d+$/.test(tt)) f.tt = tt;
+            }
             cacheSet("upcoming.json", JSON.stringify({ at: Date.now(), films }));
           }
         } catch (_) {
@@ -4724,57 +4733,110 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (r.status !== 200 || !r.data) throw new Error("暫時讀不到這部片，請稍後再試");
     return { id: String(r.data.id || ""), y: Number(r.data.y) || 0, film: r.data.film || null };
   }
-  async function twFilmOfImdb(id) {
-    if (!/^tt\d+$/.test(id)) return null;
-    const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
-    const admin = (title, release) => {
-      const o = identOverNow[communityKey(title)];
-      return o && /^tt\d+$/.test(o.id) && overApplies(title, release) ? o.id : "";
+  var SRC_ORDER = ["上映中", "即將上映", "歷年", "官網戲院", "片庫"];
+  function buildFilmIndex(src) {
+    const by = {};
+    const add = (label, title, year, fid) => {
+      if (fid) (by[communityKey(title)] ||= []).push({ src: label, year: year || 0, fid });
     };
-    for (const m of movies) {
-      const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-      const mid = admin(m.title, m.release) || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
-      if (mid === id) return { kind: "now", m };
-    }
-    let best = null;
-    const years = box && box.years || {};
-    for (const y of Object.keys(years)) for (const x of years[y]) {
-      const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
-      if ((admin(x.name, x.release) || rec && rec.id || "") === id && (!best || String(x.release || "") > String(best.release || ""))) best = x;
-    }
-    return best ? { kind: "year", x: best } : null;
+    const tt = (id) => /^tt\d+$/.test(id || "") ? id : "";
+    for (const r of src.now) add("上映中", r.title, r.year, tt(r.id));
+    for (const r of src.soon) add("即將上映", r.title, r.year, tt(r.id));
+    for (const r of src.years) add("歷年", r.title, r.year, tt(r.id));
+    for (const r of src.official) add("官網戲院", r.title, r.year, tt(r.id));
+    for (const r of src.catalog) add("片庫", r.title, r.year, tt(r.id) || (r.tmdb ? "tm" + r.tmdb : ""));
+    return { admin: src.admin, by };
   }
-  async function auditIdents(titles) {
-    const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
-    for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
-    const yearBy = {};
-    const years = box && box.years || {};
-    for (const y of Object.keys(years)) for (const x of years[y]) {
-      const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
-      if (rec && rec.id) {
-        const l = yearBy[communityKey(x.name)] ||= [];
-        if (l.indexOf(rec.id) < 0) l.push(rec.id);
+  function filmIdIn(ix, title, release) {
+    const k = communityKey(title);
+    const y = typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+    const o = ix.admin[k];
+    if (o && /^tt\d+$/.test(o.id) && !(o.ry && y && Math.abs(y - o.ry) > 1)) return { fid: o.id, src: "管理員" };
+    const list = ix.by[k] || [];
+    for (const label of SRC_ORDER) {
+      const rows = list.filter((r) => r.src === label);
+      if (!rows.length) continue;
+      if (y) {
+        const hit = label === "片庫" ? rows[0] : rows.filter((r) => !r.year || Math.abs(r.year - y) <= 1).sort((a, b) => Math.abs(a.year - y) - Math.abs(b.year - y))[0];
+        if (hit) return { fid: hit.fid, src: label };
+        continue;
+      }
+      const ids = Array.from(new Set(rows.map((r) => r.fid)));
+      const latest = rows.slice().sort((a, b) => b.year - a.year)[0];
+      return ids.length > 1 ? { fid: latest.fid, src: label, multi: ids } : { fid: latest.fid, src: label };
+    }
+    return { fid: "k:" + k + (y ? "|" + y : ""), src: "" };
+  }
+  var filmIxMem = null;
+  function loadFilmIndex() {
+    if (filmIxMem && Date.now() - filmIxMem.at < 3e5) return filmIxMem.job;
+    const job = (async () => {
+      const [movies, box, yr, meta, up] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadUpcoming().catch(() => []), loadOverAll().catch(() => null)]);
+      const yearOf = (s) => Number(String(s || "").slice(0, 4)) || 0;
+      const now = [], years = [], yearItems = [];
+      for (const m of movies) {
+        const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
+        const id = e && e.im && e.im.id || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
+        if (id) now.push({ title: m.title, year: yearOf(m.release || e && e.rd), id });
+      }
+      const ys = box && box.years || {};
+      for (const y of Object.keys(ys)) for (const x of ys[y]) {
+        yearItems.push(x);
+        const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
+        if (rec && rec.id) years.push({ title: x.name, year: yearOf(x.release), id: rec.id });
+      }
+      const st = catalogStore();
+      const ix = buildFilmIndex({
+        admin: identOverNow,
+        now,
+        years,
+        soon: up.filter((f) => f.tt).map((f) => ({ title: f.title, year: yearOf(f.release), id: f.tt })),
+        official: Object.values(officialIdents).filter((r) => r.t && r.id).map((r) => ({ title: r.t, year: yearOf(r.rel), id: r.id })),
+        catalog: Object.values(st.films).map((f) => ({ title: f.title, year: f.y, id: f.id, tmdb: f.tmdb }))
+      });
+      return { ix, movies, soon: up, years: yearItems };
+    })();
+    filmIxMem = { at: Date.now(), job };
+    job.catch(() => {
+      filmIxMem = null;
+    });
+    return job;
+  }
+  async function filmIdOf(title, release) {
+    let r = filmIdIn((await loadFilmIndex()).ix, title, release);
+    if (!r.src && !catalogHit(title)) {
+      await catalogKnow([title]).catch(() => void 0);
+      if (catalogHit(title)) {
+        filmIxMem = null;
+        r = filmIdIn((await loadFilmIndex()).ix, title, release);
       }
     }
-    const metaBy = {};
-    for (const m of movies) {
-      const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-      const id = e && e.im && e.im.id || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
-      if (id) metaBy[communityKey(m.title)] = id;
-    }
+    return r;
+  }
+  async function auditIdents(titles) {
+    for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
+    filmIxMem = null;
+    const { ix } = await loadFilmIndex();
     const out = {};
     for (const t of titles) {
-      const k = communityKey(t);
-      const o = identOverNow[k], ys = yearBy[k] || [], oi = officialIdents[k], cf = catalogHit(t);
-      const multi = ys.length > 1 ? ys : void 0;
-      if (o && /^tt\d+$/.test(o.id)) out[t] = { id: o.id, src: "管理員", multi };
-      else if (metaBy[k]) out[t] = { id: metaBy[k], src: "上映中", multi };
-      else if (ys.length) out[t] = { id: ys[0], src: "歷年", multi };
-      else if (oi && oi.id) out[t] = { id: oi.id, src: "官網戲院" };
-      else if (cf && (cf.id || cf.tmdb)) out[t] = { id: cf.id || "tmdb" + cf.tmdb, src: "片庫" };
-      else out[t] = { id: "", src: "" };
+      const r = filmIdIn(ix, t);
+      out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi };
     }
     return out;
+  }
+  async function twFilmOfImdb(id) {
+    if (!/^tt\d+$/.test(id)) return null;
+    const { ix, movies, soon, years } = await loadFilmIndex();
+    const tw = { admin: ix.admin, by: Object.fromEntries(Object.entries(ix.by).map(([k, v]) => [k, v.filter((r) => r.src !== "片庫")])) };
+    const is = (title, release) => {
+      const r = filmIdIn(tw, title, release);
+      return !!r.src && r.fid === id;
+    };
+    for (const m of movies) if (is(m.title, m.release)) return { kind: "now", m };
+    for (const u of soon) if (is(u.title, u.release)) return { kind: "soon", u };
+    let best = null;
+    for (const x of years) if (is(x.name, x.release) && (!best || String(x.release || "") > String(best.release || ""))) best = x;
+    return best ? { kind: "year", x: best } : null;
   }
   async function catalogOpen(tmdb2, dis = false) {
     const r = await socialCall("film-open", { id: tmdb2, dis });
@@ -5339,7 +5401,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1031",
+    version: "2026.12.04-1040",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

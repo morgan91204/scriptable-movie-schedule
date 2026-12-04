@@ -1,0 +1,53 @@
+// 電影編號：同一部片一個編號（不上網，純規則）。執行：node test/ids.mjs
+import { buildSync } from "esbuild";
+import { fileURLToPath } from "node:url";
+const built = buildSync({ stdin: { contents: 'export * from "./core";', resolveDir: fileURLToPath(new URL("../src", import.meta.url)), loader: "ts" }, bundle: true, format: "esm", write: false, logLevel: "silent" });
+const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
+const { communityKey, buildFilmIndex, filmIdIn } = core;
+let bad = 0;
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應為 ${JSON.stringify(want)}`)); };
+
+const ix = buildFilmIndex({
+  admin: {
+    [communityKey("鐵達尼號 25周年重映版")]: { id: "tt0120338", ry: 2023 },
+    [communityKey("教父")]: { id: "tt0068646", ry: 1972 },
+  },
+  now: [{ title: "蝙蝠俠", year: 2022, id: "tt1877830" }],
+  soon: [{ title: "蝙蝠俠2", year: 2027, id: "tt99999990" }],
+  years: [
+    { title: "乘風破浪", year: 2017, id: "tt6095090" },
+    { title: "蝙蝠俠", year: 1989, id: "tt0096895" },
+    { title: "壞東西", year: 2024, id: "不是編號" },
+  ],
+  official: [{ title: "某部獨立片", year: 2026, id: "tt11111111" }],
+  catalog: [
+    { title: "鐵達尼號", year: 1997, id: "tt0120338", tmdb: 597 },
+    { title: "乘風破浪〔2020〕", year: 2020, id: "tt12345678", tmdb: 700001 },
+    { title: "沒有IMDb的片", year: 2001, id: "", tmdb: 4242 },
+  ],
+});
+
+eq("〔年份〕的片名鍵和原片名不同", communityKey("乘風破浪〔2020〕") !== communityKey("乘風破浪"), true);
+eq("（年份）會被去掉（所以片庫不用它）", communityKey("乘風破浪（2020）"), communityKey("乘風破浪"));
+eq("管理員認定的重映版", filmIdIn(ix, "鐵達尼號 25周年重映版", "2023-02-10"), { fid: "tt0120338", src: "管理員" });
+eq("片庫的原片和重映版是同一個編號", filmIdIn(ix, "鐵達尼號").fid, filmIdIn(ix, "鐵達尼號 25周年重映版", 2023).fid);
+eq("同名不同年：2017", filmIdIn(ix, "乘風破浪", 2017), { fid: "tt6095090", src: "歷年" });
+eq("同名不同年：片庫的 2020", filmIdIn(ix, "乘風破浪〔2020〕"), { fid: "tt12345678", src: "片庫" });
+eq("同名、年份差太多不採用（寧缺勿錯）", filmIdIn(ix, "乘風破浪", 2020), { fid: "k:" + communityKey("乘風破浪") + "|2020", src: "" });
+eq("年份差一年以內算同一次上映", filmIdIn(ix, "乘風破浪", "2018-01-05").fid, "tt6095090");
+eq("上映中優先於歷年同名片", filmIdIn(ix, "蝙蝠俠", 2022), { fid: "tt1877830", src: "上映中" });
+eq("帶年份時找到歷年那一部", filmIdIn(ix, "蝙蝠俠", 1989), { fid: "tt0096895", src: "歷年" });
+eq("即將上映", filmIdIn(ix, "蝙蝠俠2"), { fid: "tt99999990", src: "即將上映" });
+eq("官網戲院", filmIdIn(ix, "某部獨立片", 2026), { fid: "tt11111111", src: "官網戲院" });
+eq("管理員認定的年份對不上就不套用", filmIdIn(ix, "教父", 2022).src, "");
+eq("管理員認定、沒帶年份時套用", filmIdIn(ix, "教父"), { fid: "tt0068646", src: "管理員" });
+eq("只有 TMDB 編號", filmIdIn(ix, "沒有IMDb的片"), { fid: "tm4242", src: "片庫" });
+eq("格式不對的編號不收", filmIdIn(ix, "壞東西", 2024).src, "");
+eq("沒有編號：片名鍵＋年", filmIdIn(ix, "肚皮拉警報", "2025-10-01"), { fid: "k:" + communityKey("肚皮拉警報") + "|2025", src: "" });
+eq("沒有編號、沒有年", filmIdIn(ix, "肚皮拉警報"), { fid: "k:" + communityKey("肚皮拉警報"), src: "" });
+
+const ix2 = buildFilmIndex({ admin: {}, now: [], soon: [], official: [], catalog: [], years: [{ title: "小丑", year: 2019, id: "tt7286456" }, { title: "小丑", year: 2016, id: "tt0000002" }, { title: "小丑", year: 2020, id: "tt7286456" }] });
+eq("沒帶年份、同名多個編號：取最近一次並標記", filmIdIn(ix2, "小丑"), { fid: "tt7286456", src: "歷年", multi: ["tt7286456", "tt0000002"] });
+eq("帶年份取最接近的", filmIdIn(ix2, "小丑", 2016).fid, "tt0000002");
+console.log(bad ? `\n${bad} 項不符` : "\n全部通過");
+process.exit(bad ? 1 : 0);
