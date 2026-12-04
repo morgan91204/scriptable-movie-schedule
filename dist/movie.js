@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-2112
+// @movie-schedule-app 電影行程 v2026.12.05-0057
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -174,6 +174,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cl-list li:before{content:"";position:absolute;left:2px;top:15px;width:5px;height:5px;border-radius:50%;background:var(--fg2);opacity:.6}
 .cl-list li.fresh:before{background:var(--accent);opacity:1}
 .cl-new{margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--accent);color:#fff;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
+.cm-opt{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--chip);color:var(--fg2);font-size:11px;font-weight:600;vertical-align:2px}
 .cm-done{display:block;width:100%;margin-top:var(--gap-s);padding:11px 0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;text-align:center}
 .cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:14.5px;font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
@@ -1279,7 +1280,7 @@ var CHANGELOG = [
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
-      { kind: "better", text: "片刻評分：點分數、心得標籤就會直接儲存（提示改成「已儲存 7 分」）；改評分時下面多了一顆「完成」，按了整張評分卡收到最小" },
+      { kind: "better", text: "片刻評分：點分數、心得標籤就會直接儲存（提示改成「已儲存 7 分」）；改評分時卡片最下面多了一顆「完成」（特典、短評標成選填），按了整張評分卡收到最小" },
       { kind: "better", text: "in89 豪華影城（桃園站前、豐原、嘉義、駁二、大立、澎湖）改以 in89 官網的場次為準：之前場次來源每間少了好幾部新片（例如《戴帽子的貓》《高寮大劫》《暴戾夜2》），現在都有了，時刻也跟官網一致" },
       { kind: "better", text: "新光影城：場次來源把各分店的片混在一起，片刻先對照開眼電影網，把不在那一間上映的片拿掉（例如天母不會再出現《袒裎相見》）" },
       { kind: "new", text: "電影頁多了 TMDB 評分（排在 IMDb 左邊；顏色照 TMDB 官網：7.0 以上綠、4.0 以上黃）；清單依評分排序時也可以選 TMDB。舊片的 TMDB 分數會分批補上，還沒補到的先顯示「-」" },

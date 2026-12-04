@@ -4106,13 +4106,13 @@ class App {
     );
   }
   /** 評分卡最下面的「特典」一列（登入的人才有，不用先展開評分）：還沒記過 → 直接去記；記過 → 去這部片的紀錄看、再加 */
-  giftBar(title: string): string {
+  giftBar(title: string, opt = false): string {
     const k = dataKey(title);
     if (!this.giftMem) this.myGifts().catch(() => []); // 還沒讀過就先在背景讀，下次畫的時候就有張數
     const n = (this.giftMem || []).filter((x) => x.k === k).length;
     return (
       <button class="cm-tagbar" onTap={() => (n ? this.go(() => this.entryView(title), "讀取中…") : this.openGiftForm(title))}>
-        <span>特典</span>
+        <span>特典{opt ? <small class="cm-opt">選填</small> : null}</span>
         <em>{n ? `已記 ${n} 件` : "拿到的海報、小卡可以記下來"}</em>
         <i>{n ? "查看 ▸" : "記錄 ▸"}</i>
       </button>
@@ -4282,18 +4282,18 @@ class App {
             </>
           ) : null}
           {c && signedIn() ? this.watchInline(title) : null}
-          {/* 點分數、標籤就已經送出了；「完成」讓人知道可以結束，按了整張卡收到最小（只剩平均和一行摘要） */}
-          {mine ? <button class="cm-done" onTap={async () => { this.rateOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = ""; this.cardFold[k] = true; await this.ui.toast("評分已儲存"); }}>完成</button> : null}
           </>
           ) : null}
-          {signedIn() ? this.giftBar(title) : null}
+          {signedIn() ? this.giftBar(title, rateOpen && !!mine) : null}
           {c && (mine || c.notes) ? (
             <button class="cm-tagbar" onTap={() => { this.noteReset(); this.go(() => this.notesView(title), "讀取短評…"); }}>
-              <span>短評</span>
+              <span>短評{rateOpen && mine ? <small class="cm-opt">選填</small> : null}</span>
               <em>{c.notes ? `${c.notes} 則` : "還沒有人寫"}</em>
               <i>{mine ? (c.notes ? "看全部／寫一句 ▸" : "寫一句 ▸") : "看全部 ▸"}</i>
             </button>
           ) : null}
+          {/* 點分數、標籤就已經儲存了；「完成」讓人知道可以結束（特典、短評標成選填），按了整張卡收到最小（只剩平均和一行摘要） */}
+          {rateOpen && mine ? <button class="cm-done" onTap={async () => { this.rateOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = ""; this.cardFold[k] = true; await this.ui.toast("評分已儲存"); }}>完成</button> : null}
           </>
           )}
         </div>

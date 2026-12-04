@@ -96,6 +96,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cl-list li:before{content:"";position:absolute;left:2px;top:15px;width:5px;height:5px;border-radius:50%;background:var(--fg2);opacity:.6}
 .cl-list li.fresh:before{background:var(--accent);opacity:1}
 .cl-new{margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--accent);color:#fff;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
+.cm-opt{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--chip);color:var(--fg2);font-size:11px;font-weight:600;vertical-align:2px}
 .cm-done{display:block;width:100%;margin-top:var(--gap-s);padding:11px 0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;text-align:center}
 .cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:14.5px;font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
