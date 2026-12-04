@@ -176,6 +176,8 @@ function weekFilms(data, today) {
 // 伺服器只存：Google 帳號識別碼的雜湊（u:…）→ 設定；登入憑證的雜湊（t:…）→ 是哪一個帳號。不存 email、姓名、大頭貼。
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+// 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
+const USE_EVENTS = ["year", "yshare", "pshare", "oshare"];
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 let googleKeys = null, googleKeysAt = 0;
 /** 驗證 Google 給的身分憑證（ID token）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳帳號識別碼（sub） */
@@ -247,6 +249,7 @@ export class PushHub {
     try { b = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
     if (path === "/__usage") return json(this.usageAdd(b || {})); // 只有 worker.js 自己會打（外面帶 __ 的路徑一律擋掉）
     if (path === "/notice") return this.notice(b || {});
+    if (path === "/use") return json(await this.useEvent(b || {}, req.headers.get("x-day") || ""));
     if (path.startsWith("/sync/")) return this.sync(path, b || {});
     if (path.startsWith("/feedback/")) return this.feedback(path, b || {});
     if (path.startsWith("/social/")) return social(this, path, b || {});
@@ -503,7 +506,8 @@ export class PushHub {
     for (const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 3000)) if (/^[A-Za-z0-9]{10,20}$/.test(String(id))) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, String(id));
     // 過了當天：只留「那天幾台裝置」，代號全部刪掉；統計最多留 60 天
     // （代號有兩種：裝置的是純英數；「a:」開頭的是那天有打開片刻的登入帳號，見 usageAccount）
-    for (const r of sql.exec("SELECT day, SUM(id NOT LIKE 'a:%') AS c, SUM(id LIKE 'a:%') AS a FROM usage_ids WHERE day < ? GROUP BY day", day).toArray()) {
+    for (const [d, cs] of Object.entries(this.useEventCounts("day < ?", day))) for (const [k, n] of Object.entries(cs)) sql.exec("INSERT INTO usage (day, cat, n) VALUES (?, ?, ?) ON CONFLICT(day, cat) DO UPDATE SET n = excluded.n", d, k, n);
+    for (const r of sql.exec("SELECT day, SUM(id NOT LIKE '%:%') AS c, SUM(id LIKE 'a:%') AS a FROM usage_ids WHERE day < ? GROUP BY day", day).toArray()) {
       sql.exec("INSERT INTO usage (day, cat, n) VALUES (?, 'devices', ?) ON CONFLICT(day, cat) DO UPDATE SET n = excluded.n", r.day, r.c);
       sql.exec("INSERT INTO usage (day, cat, n) VALUES (?, 'accounts', ?) ON CONFLICT(day, cat) DO UPDATE SET n = excluded.n", r.day, r.a);
       sql.exec("DELETE FROM usage_ids WHERE day = ?", r.day);
@@ -515,6 +519,28 @@ export class PushHub {
   /** 伺服器自己數的事件（登入、評分、短評、追蹤、送出的通知…）：直接加在今天的統計上 */
   bump(cat, n = 1) {
     try { this.state.storage.sql.exec("INSERT INTO usage (day, cat, n) VALUES (?, ?, ?) ON CONFLICT(day, cat) DO UPDATE SET n = n + excluded.n", new Date().toISOString().slice(0, 10), cat, n); } catch (_) {}
+  }
+  /** 用量統計：某個功能今天被用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁…）。
+   *  只記次數；裝置、帳號的代號跟其他用量一樣過了當天只留人數（代號寫成 e:功能:d:裝置的當日代號／e:功能:u:帳號） */
+  async useEvent(b, dayId) {
+    const e = String(b.e || "");
+    if (USE_EVENTS.indexOf(e) < 0) return { ok: false };
+    const sql = this.state.storage.sql, day = new Date().toISOString().slice(0, 10);
+    this.bump("ev-" + e);
+    if (/^[A-Za-z0-9]{10,20}$/.test(dayId)) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, `e:${e}:d:${dayId}`);
+    if (/^[0-9a-f]{64}$/.test(String(b.token || ""))) { const sess = await this.state.storage.get("t:" + (await sha256hex(String(b.token)))); if (sess) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, `e:${e}:u:${String(sess.uid).slice(0, 40)}`); }
+    return { ok: true };
+  }
+  /** 某一天各功能的裝置數、帳號數：{ "ev-year-d": 3, "ev-year-u": 2, … } */
+  useEventCounts(where, arg) {
+    const out = {};
+    for (const r of this.state.storage.sql.exec(`SELECT day, id FROM usage_ids WHERE id LIKE 'e:%' AND ${where}`, arg).toArray()) {
+      const p = String(r.id).split(":");
+      if (USE_EVENTS.indexOf(p[1]) < 0 || (p[2] !== "d" && p[2] !== "u")) continue;
+      const d = out[r.day] || (out[r.day] = {}), k = `ev-${p[1]}-${p[2]}`;
+      d[k] = (d[k] || 0) + 1;
+    }
+    return out;
   }
   /** 記一筆「這個登入帳號今天有打開片刻」（社群的 me 每次開啟會打一次）。跟裝置代號一樣，過了當天只留人數 */
   usageAccount(uid) {
@@ -563,8 +589,10 @@ export class PushHub {
       const d = days[r.day] || (days[r.day] = { day: r.day, devices: 0, accounts: 0, n: {} });
       if (r.cat === "devices") d.devices = r.n; else if (r.cat === "accounts") d.accounts = r.n; else d.n[r.cat] = r.n;
     }
-    const live = sql.exec("SELECT COALESCE(SUM(id NOT LIKE 'a:%'), 0) AS c, COALESCE(SUM(id LIKE 'a:%'), 0) AS a FROM usage_ids WHERE day = ?", today).toArray()[0];
+    const live = sql.exec("SELECT COALESCE(SUM(id NOT LIKE '%:%'), 0) AS c, COALESCE(SUM(id LIKE 'a:%'), 0) AS a FROM usage_ids WHERE day = ?", today).toArray()[0];
     if (days[today] || live.c || live.a) { const d = days[today] || (days[today] = { day: today, devices: 0, accounts: 0, n: {} }); d.devices = live.c; d.accounts = live.a; }
+    const evNow = this.useEventCounts("day = ?", today)[today];
+    if (evNow && days[today]) Object.assign(days[today].n, evNow);
     return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)), totals: await this.usageTotals() };
   }
   /** 有人回覆、追蹤某個帳號：對那個帳號登入的每一台裝置推一則（那台有開這種通知才推）。
@@ -975,7 +1003,7 @@ export async function handlePush(req, env, path) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (Number(req.headers.get("content-length") || 0) > 60000) return json({ error: "too large" }, 413);
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
-  return hub.fetch(new Request("https://hub" + path.replace("/api/push", ""), { method: "POST", body: await req.text(), headers: { "content-type": "application/json" } }));
+  return hub.fetch(new Request("https://hub" + path.replace("/api/push", ""), { method: "POST", body: await req.text(), headers: { "content-type": "application/json", "x-day": req.headers.get("x-day") || "" } }));
 }
 /** worker.js 把 /api/social/* 交給這裡（片單、個人頁、追蹤） */
 export async function handleSocial(req, env, path) {

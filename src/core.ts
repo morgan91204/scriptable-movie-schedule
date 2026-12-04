@@ -4394,6 +4394,17 @@ export interface DataFlowState { id: string; error?: number; last?: { at: number
 /** App 裡的站長公告（沒開通知的人打開 App 時看的卡片）：問伺服器現在有沒有要給這個人看的；半小時內不重問，問不到當作沒有 */
 export interface SiteNotice { id: number; title: string; body: string; url: string; fav?: number }
 let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
+/** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
+ *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
+const useSent: Record<string, number> = {};
+export function useEvent(e: "year" | "yshare" | "pshare" | "oshare"): void {
+  if (Date.now() - (useSent[e] || 0) < 30e3) return;
+  useSent[e] = Date.now();
+  try {
+    const token = accountToken ? accountToken() : "";
+    platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { e, token } : { e }) }).catch(() => null);
+  } catch (_) {}
+}
 export function loadNotice(): Promise<SiteNotice | null> {
   if (noticeMem && Date.now() - noticeMem.at < 30 * 60e3) return noticeMem.job;
   const job = (async (): Promise<SiteNotice | null> => {

@@ -359,6 +359,7 @@
     twDayLive: () => twDayLive,
     twFilmOfImdb: () => twFilmOfImdb,
     twReleaseDate: () => twReleaseDate,
+    useEvent: () => useEvent,
     versionKey: () => versionKey,
     voteNote: () => voteNote,
     wallLang: () => wallLang,
@@ -4731,6 +4732,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     { id: "backup", label: "評分伺服器備份", what: "評分、短評", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true }
   ];
   var noticeMem = null;
+  var useSent = {};
+  function useEvent(e) {
+    if (Date.now() - (useSent[e] || 0) < 3e4) return;
+    useSent[e] = Date.now();
+    try {
+      const token = accountToken ? accountToken() : "";
+      platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { e, token } : { e }) }).catch(() => null);
+    } catch (_) {
+    }
+  }
   function loadNotice() {
     if (noticeMem && Date.now() - noticeMem.at < 30 * 6e4) return noticeMem.job;
     const job = (async () => {
@@ -5868,7 +5879,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1820",
+    version: "2026.12.04-1847",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
