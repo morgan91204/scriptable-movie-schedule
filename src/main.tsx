@@ -4890,7 +4890,7 @@ class App {
     const bGenres = bog && bog.length ? genreNames(bog) : bg;
     const bGuess = await this.genreGuess(x.name, bGenres, "", x.release);
     // 劇情簡介（伺服器向 TMDB 查的）：讀太久就先畫其他的，讀好再補上
-    const introJob = loadIntro(x.name, x.release).catch(() => ({ intro: "", director: "", cast: "" }));
+    const introJob = loadIntro(x.name, x.release).catch(() => ({ intro: "", director: "", cast: "", orig: "" }));
     const introGot = await Promise.race([introJob, sleep(this.rerendering ? 0 : 800).then(() => undefined)]);
     // 重映的判斷要另外兩份資料（從分享連結、收藏直接進來時還沒讀）：同樣是讀好再補上
     const rr = rerunDataReady();
@@ -4901,9 +4901,10 @@ class App {
     if (waiting.length) this.late = waiting;
     const about = movieAbout(introGot || null); // 簡介本文，加上導演、演員各一行（跟有場次的電影頁同一種排法）
     const date = x.release.replace(/-/g, "/");
+    const orig = introGot && introGot.orig && introGot.orig !== x.name ? introGot.orig : ""; // 原文片名（伺服器向 TMDB 查的；跟簡介同一份）
     return (
-      <Page title={x.name} subtitle={`票房第 ${x.rank} 名`} onBack={() => this.back()}>
-        {this.hero(e, x.name, [bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`, `票房第 ${x.rank} 名`].filter(Boolean), undefined, { genres: bGenres, release: x.release }, { noCommunity: true })}
+      <Page title={x.name} subtitle={orig || `票房第 ${x.rank} 名`} onBack={() => this.back()}>
+        {this.hero(e, x.name, [orig, bGenres.length ? bGenres.join("・") : "", boxCountryText(x.country), `${date} 上映`, `票房第 ${x.rank} 名`].filter(Boolean), undefined, { genres: bGenres, release: x.release }, { noCommunity: true })}
         {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "top")}
         {this.aboutSection(x.name, about, "資料來自 TMDB。")}
         {this.community(x.name, e.c)}

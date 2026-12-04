@@ -190,9 +190,9 @@ const intros = {}; // 年 → { 片名鍵|年 : 簡介 }
 const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intro-${year}.json`, {}) : {}));
 {
   // 類別（g）也是後來才加的：沒有 g、也沒問過（gq）的一起補，同一次 /find 的回應裡就有 genre_ids，不用多問
-  const need = Object.keys(ratings).filter((k) => ratings[k].id && ((!ratings[k].y && !ratings[k].yq) || (INTRO_DIR && ratings[k].o !== 2) || (!ratings[k].g && !ratings[k].gq)));
+  const need = Object.keys(ratings).filter((k) => ratings[k].id && ((!ratings[k].y && !ratings[k].yq) || (INTRO_DIR && ratings[k].o !== 3) || (!ratings[k].g && !ratings[k].gq)));
   const until = Date.now() + 8 * 60e3;
-  let years = 0, texts = 0, people = 0, asked = 0, kinds = 0;
+  let years = 0, texts = 0, people = 0, asked = 0, kinds = 0, origs = 0;
   for (const k of need) {
     if (Date.now() > until) break;
     const rec = ratings[k];
@@ -208,20 +208,32 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
         const g = (hit && Array.isArray(hit.genre_ids) ? hit.genre_ids.map(Number) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
         if (g.length) { rec.g = g; kinds++; } else rec.gq = 1;
       }
-      if (INTRO_DIR && rec.o !== 2) {
+      if (INTRO_DIR && rec.o !== 3) {
+        const year = k.split("|").pop();
+        // 原文片名（o）：跟簡介放同一個檔，同一次 /find 的回應裡就有，不用多問。跟中文片名一樣的（國片）不存
+        const zh = hit ? String(hit.title || hit.name || "") : "";
+        const on = hit ? String(hit.original_title || hit.original_name || "").replace(/\s+/g, " ").trim().slice(0, 120) : "";
+        const orig = on && on !== zh && core.normTitle(on) !== k.split("|")[0] ? on : "";
+        if (rec.o === 2) {
+          // 簡介、導演演員之前查過了：只補原文片名
+          const v = introOf(year)[k], old = typeof v === "string" ? { t: v } : v || {};
+          if (orig) { introOf(year)[k] = { ...old, o: orig }; origs++; }
+          rec.o = 3;
+          continue;
+        }
         const text = cleanIntro(hit ? hit.overview : ""); // 太短、不是中文、簡體字寫的都不收（見 tools/intro-text.mjs）
         // 導演、演員：電影才有（TMDB 上被歸成影集的不查）
         const isMovie = hit && (d.movie_results || [])[0] === hit;
         const cr = isMovie && hit.id ? creditsOf(await tmdb(`/movie/${hit.id}/credits?language=zh-TW`)) : { director: "", cast: "" };
-        const entry = { ...(text ? { t: text } : {}), ...(cr.director ? { d: cr.director } : {}), ...(cr.cast ? { c: cr.cast } : {}) };
-        const year = k.split("|").pop();
+        const entry = { ...(text ? { t: text } : {}), ...(cr.director ? { d: cr.director } : {}), ...(cr.cast ? { c: cr.cast } : {}), ...(orig ? { o: orig } : {}) };
+        if (orig) origs++;
         if (Object.keys(entry).length) { introOf(year)[k] = entry; if (text) texts++; if (cr.director || cr.cast) people++; } else delete introOf(year)[k];
-        rec.o = 2;
+        rec.o = 3;
       }
     } catch (_) { /* 連線出錯：下一輪再補 */ }
     await new Promise((r) => setTimeout(r, 40));
   }
-  if (need.length) console.log(`補首映年與簡介：還缺 ${need.length} 部，這一輪問了 ${asked} 部；補上年份 ${years}、簡介 ${texts}、導演演員 ${people}、類別 ${kinds}`);
+  if (need.length) console.log(`補首映年與簡介：還缺 ${need.length} 部，這一輪問了 ${asked} 部；補上年份 ${years}、簡介 ${texts}、導演演員 ${people}、類別 ${kinds}、原文片名 ${origs}`);
   if (INTRO_DIR) {
     fs.mkdirSync(INTRO_DIR, { recursive: true });
     for (const [k, y] of dropped) if (!ratings[k]) delete introOf(y)[k]; // 配錯的片留下的簡介（重查後還是對不到的才拿掉；對到的上面已經換成新的）
@@ -230,7 +242,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
       for (const k of Object.keys(intros[year])) {
         const v = intros[year][k], old = typeof v === "string" ? { t: v } : v || {}; // 舊格式（只有簡介的字串）換成新格式
         const t = seen.has(k) ? cleanIntro(old.t) : "";
-        const e = seen.has(k) ? { ...(t ? { t } : {}), ...(old.d ? { d: String(old.d).slice(0, 120) } : {}), ...(old.c ? { c: String(old.c).slice(0, 240) } : {}) } : {};
+        const e = seen.has(k) ? { ...(t ? { t } : {}), ...(old.d ? { d: String(old.d).slice(0, 120) } : {}), ...(old.c ? { c: String(old.c).slice(0, 240) } : {}), ...(old.o ? { o: String(old.o).slice(0, 120) } : {}) } : {};
         if (Object.keys(e).length) intros[year][k] = e; else delete intros[year][k];
       }
       fs.writeFileSync(`${INTRO_DIR}/intro-${year}.json`, JSON.stringify(sorted(intros[year])) + "\n");

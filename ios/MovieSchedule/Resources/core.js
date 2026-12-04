@@ -3484,7 +3484,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return job.then((m) => {
       const v = m[yearRatingKey(name, release)];
       if (!v) return none;
-      return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || "") };
+      return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || ""), ...v.o ? { orig: String(v.o) } : {} };
     });
   }
   var isFavMovie = (s, title) => (s.favMovies || []).some((f) => f.key === communityKey(title));
@@ -5429,7 +5429,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1058",
+    version: "2026.12.04-1124",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
