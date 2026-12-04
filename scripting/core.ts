@@ -1612,12 +1612,50 @@ function yearPosters(): Promise<Record<string, string>> {
 }
 /** 這次執行裡，年度排行從對照表拿到海報的片（片名鍵 → 網址）：電影頁要用同一張 */
 const yearPosterSeen: Record<string, string> = {};
+// ── 影展片的圖：影展官網給的是劇照。這部片沒有管理員指定、伺服器也沒確認過海報時，清單、動態、片單、電影頁一律用這一張
+//（不用片名上網猜：影展片名常跟院線片名不同，猜到的容易是別部片，而且各處會猜到不同的圖）
+const festStillGiven: Record<string, string> = {}; // 畫面上經手過的影展片（含以前幾年的）：片名鍵 → 劇照
+async function festStill(title: string): Promise<string> {
+  const k = communityKey(title);
+  if (festStillGiven[k]) return festStillGiven[k];
+  const list = festivalsNow.length ? festivalsNow : await Promise.race([loadFestivals().catch(() => [] as Festival[]), delay(1500).then(() => [] as Festival[])]);
+  let best = "", at = "";
+  for (const f of list) { const film = f.films.find((x) => x.poster && communityKey(x.title) === k); if (film && f.start > at) { best = normImageUrl(film.poster || ""); at = f.start; } }
+  return best;
+}
+/** 這張圖是不是影展的劇照（電影頁要整張顯示、不裁成直式） */
+export function isFestStill(title: string, url: string): boolean {
+  const k = communityKey(title);
+  if (!url) return false;
+  if (festStillGiven[k] === url) return true;
+  return festivalsNow.some((f) => f.films.some((x) => x.poster && communityKey(x.title) === k && normImageUrl(x.poster) === url));
+}
+/** 影展片用哪一張圖：跟 posterLight 同一個順序（管理員 → 伺服器確認的海報 → 影展劇照） */
+export function festPoster(title: string, still?: string): Promise<string> {
+  const u = normImageUrl(still || "");
+  if (u) festStillGiven[communityKey(title)] = u;
+  return posterLight(title);
+}
+/** 沒帶上映日期來問海報的（片單、動態、個人頁、用片名開的電影頁）：這部片是哪一年的。
+ *  場次、票房資料可能還沒讀進來（一開 App 就進片單），等它們一下；都沒有就看伺服器海報對照表裡這個片名最近的那一年（跟已下檔電影頁開的是同一筆）。
+ *  不這樣做的話，同一部片在片單上（不知道年份）和電影頁上（知道年份）會各找到不同的圖 */
+async function releaseGuess(title: string): Promise<string> {
+  let r = releaseOf(title);
+  if (r) return r;
+  await Promise.race([Promise.all([loadMovies().catch(() => null), loadBoxOffice().catch(() => null)]), delay(2000)]);
+  r = releaseOf(title);
+  if (r) return r;
+  const pre = normTitle(title) + "|";
+  const ys = Object.keys(await yearPosters().catch(() => ({} as Record<string, string>))).filter((x) => x.indexOf(pre) === 0).map((x) => x.slice(pre.length)).filter((y) => /^\d{4}$/.test(y)).sort();
+  return ys.length ? ys[ys.length - 1] : "";
+}
 export function posterLight(title: string, release?: string): Promise<string> {
   if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的（片單、收藏…）：跟電影頁用同一個年份找
   const k = "|" + title;
   const fin = posterFinalGet(title, release); // 電影頁（或別的清單）已經決定用哪一張：用同一張
   if (fin) return Promise.resolve(fin);
   return (posterLightMem[k] ||= (async () => {
+    if (!release) release = (await releaseGuess(title)) || undefined;
     const ov = await posterOver(title, release); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
     if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
@@ -1630,6 +1668,8 @@ export function posterLight(title: string, release?: string): Promise<string> {
     if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
     const oiP = officialIdents[communityKey(title)]; // 官網來源的片、伺服器認出是哪一部：用那一部的 TMDB 海報（跟電影頁同一張）
     if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
+    const fsL = await festStill(title); // 影展片：用影展的劇照（跟影展片那一頁同一張），不用片名上網猜
+    if (fsL) return fsL;
     const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", (me && me.xa) || 0);
     if (cached.url) return cached.url;
     const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb; // 只有預告縮圖：清單自己也找不到時就用它（跟電影頁顯示同一張）
@@ -1678,6 +1718,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
   const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
   const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
   return (posterOnly[k] ||= (async () => {
+    if (!release) { const g = await releaseGuess(title); if (g) return moviePoster(title, slug, en, g); }
     const ov = await posterOver(title, release); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
     if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
@@ -1690,6 +1731,8 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
     const oiP = officialIdents[communityKey(title)]; // 官網來源的片、伺服器認出是哪一部：用那一部的 TMDB 海報
     if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
+    const fsP = await festStill(title); // 影展片：用影展的劇照（順序跟 posterLight 一樣）
+    if (fsP) return fsP;
     // 手機上記過的：跟清單（posterLight）同一個順序看，兩邊才會是同一張
     const cached = posterCached(nk, yy, (me && me.xa) || 0);
     if (cached.url) return cached.url;

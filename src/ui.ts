@@ -52,6 +52,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .thumb.none{display:block}
 .gen{position:relative;overflow:hidden;display:flex!important;flex-direction:column;color:#fff;text-align:center}
 .gen>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gen>img.still-bg{filter:blur(10px) brightness(.6);transform:scale(1.3)}
+.gen>img.still{object-fit:contain}
 .gen .clap{flex:none;height:17%;background:repeating-linear-gradient(115deg,#fff 0 14%,#17181c 14% 28%);border-bottom:1px solid rgba(0,0,0,.35)}
 .gen .gt{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 7%;font-weight:800;line-height:1.2;font-size:9px;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 .gen .gt>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;word-break:break-word}

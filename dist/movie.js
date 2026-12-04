@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1603
+// @movie-schedule-app 電影行程 v2026.12.04-1622
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -130,6 +130,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .thumb.none{display:block}
 .gen{position:relative;overflow:hidden;display:flex!important;flex-direction:column;color:#fff;text-align:center}
 .gen>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gen>img.still-bg{filter:blur(10px) brightness(.6);transform:scale(1.3)}
+.gen>img.still{object-fit:contain}
 .gen .clap{flex:none;height:17%;background:repeating-linear-gradient(115deg,#fff 0 14%,#17181c 14% 28%);border-bottom:1px solid rgba(0,0,0,.35)}
 .gen .gt{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 7%;font-weight:800;line-height:1.2;font-size:9px;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 .gen .gt>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;word-break:break-word}
@@ -1262,6 +1264,7 @@ var CHANGELOG = [
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
+      { kind: "better", text: "動態、片單、個人頁的海報小圖跟點進電影頁看到的是同一張了；影展片的劇照在電影頁整張顯示，不再被裁切放大" },
       { kind: "better", text: "從動態、個人頁、片單點影展片，會開到跟搜尋一樣的影展片頁了（之前會落到「查不到場次」那一頁）" },
       { kind: "new", text: "年度回顧出來了：12 月到隔年 1 月，首頁會有一張卡片帶你去看（不想看可以按 ✕ 收掉；平常一樣在「我的片單」裡）" },
       { kind: "new", text: "通知多了「站長公告」：有新功能或重要消息時偶爾發一則，一天最多兩則，不想收可以在通知設定關掉" },

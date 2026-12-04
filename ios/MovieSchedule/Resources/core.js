@@ -156,6 +156,7 @@
     feedbackMarkSeen: () => feedbackMarkSeen,
     feedbackSent: () => feedbackSent,
     feedbackUnread: () => feedbackUnread,
+    festPoster: () => festPoster,
     festivalChipNote: () => festivalChipNote,
     festivalCinema: () => festivalCinema,
     festivalDates: () => festivalDates,
@@ -213,6 +214,7 @@
     howLabel: () => howLabel,
     isChainSlug: () => isChainSlug,
     isFavMovie: () => isFavMovie,
+    isFestStill: () => isFestStill,
     isLate: () => isLate,
     isLocalSrc: () => isLocalSrc,
     isReissue: () => isReissue,
@@ -2276,12 +2278,49 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     })();
   }
   var yearPosterSeen = {};
+  var festStillGiven = {};
+  async function festStill(title) {
+    const k = communityKey(title);
+    if (festStillGiven[k]) return festStillGiven[k];
+    const list = festivalsNow.length ? festivalsNow : await Promise.race([loadFestivals().catch(() => []), delay(1500).then(() => [])]);
+    let best = "", at = "";
+    for (const f of list) {
+      const film = f.films.find((x) => x.poster && communityKey(x.title) === k);
+      if (film && f.start > at) {
+        best = normImageUrl(film.poster || "");
+        at = f.start;
+      }
+    }
+    return best;
+  }
+  function isFestStill(title, url) {
+    const k = communityKey(title);
+    if (!url) return false;
+    if (festStillGiven[k] === url) return true;
+    return festivalsNow.some((f) => f.films.some((x) => x.poster && communityKey(x.title) === k && normImageUrl(x.poster) === url));
+  }
+  function festPoster(title, still) {
+    const u = normImageUrl(still || "");
+    if (u) festStillGiven[communityKey(title)] = u;
+    return posterLight(title);
+  }
+  async function releaseGuess(title) {
+    let r = releaseOf(title);
+    if (r) return r;
+    await Promise.race([Promise.all([loadMovies().catch(() => null), loadBoxOffice().catch(() => null)]), delay(2e3)]);
+    r = releaseOf(title);
+    if (r) return r;
+    const pre = normTitle(title) + "|";
+    const ys = Object.keys(await yearPosters().catch(() => ({}))).filter((x) => x.indexOf(pre) === 0).map((x) => x.slice(pre.length)).filter((y) => /^\d{4}$/.test(y)).sort();
+    return ys.length ? ys[ys.length - 1] : "";
+  }
   function posterLight(title, release) {
     if (!release) release = releaseOf(title) || void 0;
     const k = "|" + title;
     const fin = posterFinalGet(title, release);
     if (fin) return Promise.resolve(fin);
     return posterLightMem[k] ||= (async () => {
+      if (!release) release = await releaseGuess(title) || void 0;
       const ov = await posterOver(title, release);
       if (ov) return ov === "-" ? "" : ov;
       const nk = normTitle(title);
@@ -2292,6 +2331,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
       const oiP = officialIdents[communityKey(title)];
       if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
+      const fsL = await festStill(title);
+      if (fsL) return fsL;
       const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", me && me.xa || 0);
       if (cached.url) return cached.url;
       const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb;
@@ -2331,6 +2372,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
     const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
     return posterOnly[k] ||= (async () => {
+      if (!release) {
+        const g = await releaseGuess(title);
+        if (g) return moviePoster(title, slug, en, g);
+      }
       const ov = await posterOver(title, release);
       if (ov) return ov === "-" ? "" : ov;
       const nk = normTitle(title);
@@ -2343,6 +2388,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (me && me.p && !isThumb(me.p)) return normImageUrl(me.p);
       const oiP = officialIdents[communityKey(title)];
       if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
+      const fsP = await festStill(title);
+      if (fsP) return fsP;
       const cached = posterCached(nk, yy, me && me.xa || 0);
       if (cached.url) return cached.url;
       if (me && me.p) return normImageUrl(me.p);
@@ -5757,7 +5804,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1603",
+    version: "2026.12.04-1622",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
