@@ -77,6 +77,7 @@
     adoptRatings: () => adoptRatings,
     agoLabel: () => agoLabel,
     atDayLive: () => atDayLive,
+    auditIdents: () => auditIdents,
     baseTitle: () => baseTitle,
     bonusFor: () => bonusFor,
     bonusPosts: () => bonusPosts,
@@ -4743,6 +4744,38 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return best ? { kind: "year", x: best } : null;
   }
+  async function auditIdents(titles) {
+    const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
+    for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
+    const yearBy = {};
+    const years = box && box.years || {};
+    for (const y of Object.keys(years)) for (const x of years[y]) {
+      const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
+      if (rec && rec.id) {
+        const l = yearBy[communityKey(x.name)] ||= [];
+        if (l.indexOf(rec.id) < 0) l.push(rec.id);
+      }
+    }
+    const metaBy = {};
+    for (const m of movies) {
+      const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
+      const id = e && e.im && e.im.id || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
+      if (id) metaBy[communityKey(m.title)] = id;
+    }
+    const out = {};
+    for (const t of titles) {
+      const k = communityKey(t);
+      const o = identOverNow[k], ys = yearBy[k] || [], oi = officialIdents[k], cf = catalogHit(t);
+      const multi = ys.length > 1 ? ys : void 0;
+      if (o && /^tt\d+$/.test(o.id)) out[t] = { id: o.id, src: "管理員", multi };
+      else if (metaBy[k]) out[t] = { id: metaBy[k], src: "上映中", multi };
+      else if (ys.length) out[t] = { id: ys[0], src: "歷年", multi };
+      else if (oi && oi.id) out[t] = { id: oi.id, src: "官網戲院" };
+      else if (cf && (cf.id || cf.tmdb)) out[t] = { id: cf.id || "tmdb" + cf.tmdb, src: "片庫" };
+      else out[t] = { id: "", src: "" };
+    }
+    return out;
+  }
   async function catalogOpen(tmdb2, dis = false) {
     const r = await socialCall("film-open", { id: tmdb2, dis });
     if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
@@ -5306,7 +5339,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1016",
+    version: "2026.12.04-1031",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

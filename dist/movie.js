@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1016
+// @movie-schedule-app 電影行程 v2026.12.04-1031
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -4484,6 +4484,38 @@ async function twFilmOfImdb(id) {
   }
   return best ? { kind: "year", x: best } : null;
 }
+async function auditIdents(titles) {
+  const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
+  for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
+  const yearBy = {};
+  const years = box && box.years || {};
+  for (const y of Object.keys(years)) for (const x of years[y]) {
+    const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
+    if (rec && rec.id) {
+      const l = yearBy[communityKey(x.name)] ||= [];
+      if (l.indexOf(rec.id) < 0) l.push(rec.id);
+    }
+  }
+  const metaBy = {};
+  for (const m of movies) {
+    const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
+    const id = e && e.im && e.im.id || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
+    if (id) metaBy[communityKey(m.title)] = id;
+  }
+  const out = {};
+  for (const t of titles) {
+    const k = communityKey(t);
+    const o = identOverNow[k], ys = yearBy[k] || [], oi = officialIdents[k], cf = catalogHit(t);
+    const multi = ys.length > 1 ? ys : void 0;
+    if (o && /^tt\d+$/.test(o.id)) out[t] = { id: o.id, src: "管理員", multi };
+    else if (metaBy[k]) out[t] = { id: metaBy[k], src: "上映中", multi };
+    else if (ys.length) out[t] = { id: ys[0], src: "歷年", multi };
+    else if (oi && oi.id) out[t] = { id: oi.id, src: "官網戲院" };
+    else if (cf && (cf.id || cf.tmdb)) out[t] = { id: cf.id || "tmdb" + cf.tmdb, src: "片庫" };
+    else out[t] = { id: "", src: "" };
+  }
+  return out;
+}
 async function catalogOpen(tmdb2, dis = false) {
   const r = await socialCall("film-open", { id: tmdb2, dis });
   if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
@@ -6297,6 +6329,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "new", text: "管理員專區多了「電影編號盤點」：列出片單、收藏、特典裡的片各自有沒有 IMDb 編號（只統計片名和筆數）" },
       { kind: "new", text: "所有電影都找得到了：首頁搜尋會連沒在台灣上映、年代比較早的片一起找，列在「歷年電影」那一組（標「無票房紀錄」）。點進去有海報、簡介、IMDb・爛番茄評分，一樣可以評分、寫短評、記進片單。台灣上映或重映過的片會直接開有票房的那一頁。資料來自 TMDB" },
       { kind: "better", text: "片刻的標語換成「影迷的每一個片刻」：分頁標題、分享連結的預覽圖和說明一起更新（首頁那行「全台幾間影城場次一次查」保留）" },
       { kind: "new", text: "意見回饋跟著帳號走：登入之後，在別台裝置送過的回饋和站長的回覆也看得到（沒登入的維持只有那台看得到）" },
@@ -6755,7 +6788,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-1016");
+    if (true) return checkLatest("2026.12.04-1031");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6763,7 +6796,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-1016") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-1031") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7340,7 +7373,7 @@ var App = class {
     } }), /* @__PURE__ */ h(Item, { icon: "🏷", title: "類別回報", subtitle: "審核使用者回報的電影類別，核可後生效", right: due(t.genres || 0, "部待審"), onTap: () => this.go(() => this.adminGenreView(), "讀取中…") }), /* @__PURE__ */ h(Item, { icon: "🪪", title: "帳號管理", subtitle: "被檢舉的帳號：停用個人頁、強制改暱稱", right: due(t.users, "個被檢舉"), onTap: () => {
       this.adminUserQ = "";
       this.go(() => this.adminUsersView(), "讀取帳號…");
-    } }), /* @__PURE__ */ h(Item, { icon: "🎁", title: "海報特典", subtitle: "貼上每週特典文章的連結，場次頁會多一排入口", onTap: () => this.go(() => this.adminBonusView(), "讀取中…") }), /* @__PURE__ */ h(Item, { icon: "📈", title: "用量", subtitle: "每天幾台裝置在用、各類請求幾次、離免費額度多遠", onTap: () => this.go(() => this.adminUsageView(), "讀取用量…") }), /* @__PURE__ */ h(Item, { icon: "👥", title: "管理員名單", subtitle: "新增或移除其他管理員", onTap: () => this.go(() => this.adminListView(), "讀取名單…") })));
+    } }), /* @__PURE__ */ h(Item, { icon: "🎁", title: "海報特典", subtitle: "貼上每週特典文章的連結，場次頁會多一排入口", onTap: () => this.go(() => this.adminBonusView(), "讀取中…") }), /* @__PURE__ */ h(Item, { icon: "🧾", title: "電影編號盤點", subtitle: "片單、收藏、特典裡的片，哪些對不到 IMDb 編號", onTap: () => this.go(() => this.adminAuditView(), "盤點中…") }), /* @__PURE__ */ h(Item, { icon: "📈", title: "用量", subtitle: "每天幾台裝置在用、各類請求幾次、離免費額度多遠", onTap: () => this.go(() => this.adminUsageView(), "讀取用量…") }), /* @__PURE__ */ h(Item, { icon: "👥", title: "管理員名單", subtitle: "新增或移除其他管理員", onTap: () => this.go(() => this.adminListView(), "讀取名單…") })));
   }
   // 設定頁最上面的帳號資訊（一分鐘內不重讀）
   /** 設定頁最上面：沒登入 = 用 Google 登入；登入了 = 帳號資訊（暱稱、Gmail、片單和追蹤的數字），以及片單、同步的入口 */
@@ -8413,6 +8446,45 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     return /* @__PURE__ */ h(Page, { title: TITLE[kind], subtitle: "用量明細", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : /* @__PURE__ */ h(Section, { title: `共 ${rows.length} 筆`, hint }, rows.length ? rows : /* @__PURE__ */ h(Note, { text: "沒有資料。" })));
   }
   // 帳號管理：列全部帳號（不是只列被檢舉、被停用的）
+  /** 管理員：盤點有使用者資料的片（片單、收藏、特典）各自有沒有電影編號。只看片名和筆數，不看是誰的 */
+  async adminAuditView() {
+    const sy = this.sync();
+    let list = [], users = 0, failed = "";
+    try {
+      const r = await sy.adm("users", { op: "film-audit" });
+      list = r.list || [];
+      users = r.users || 0;
+    } catch (e) {
+      failed = String(e?.message || e);
+    }
+    const ids = list.length ? await auditIdents(list.map((r) => r.title)).catch(() => ({})) : {};
+    const got = (r) => ids[r.title] || { id: "", src: "" };
+    const use = (r) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `短評 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : ""].filter(Boolean).join("｜");
+    const none = list.filter((r) => !got(r).id).sort((a, b) => b.diary + b.gifts + b.favs - (a.diary + a.gifts + a.favs));
+    const multi = list.filter((r) => got(r).multi);
+    const by = {};
+    for (const r of list) {
+      const s = got(r).src || "沒有編號";
+      by[s] = (by[s] || 0) + 1;
+    }
+    const sum = (f) => list.reduce((a, r) => a + f(r), 0);
+    const text = [
+      `盤點：${list.length} 部片（帳號同步資料 ${users} 份）`,
+      `片單 ${sum((r) => r.diary)} 筆、特典 ${sum((r) => r.gifts)} 件、收藏 ${sum((r) => r.favs)} 筆`,
+      ["管理員", "上映中", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => `${s} ${by[s]}`).join("、"),
+      "",
+      `沒有編號（${none.length}）`,
+      ...none.map((r) => `- ${r.title}${r.fest ? "（影展）" : ""}｜${use(r)}`),
+      "",
+      `同名對到多個編號（${multi.length}）`,
+      ...multi.map((r) => `- ${r.title}｜${(got(r).multi || []).join("、")}｜${use(r)}`)
+    ].join("\n");
+    return /* @__PURE__ */ h(Page, { title: "電影編號盤點", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, /* @__PURE__ */ h(Section, { hint: "只統計片名和筆數，不看是誰的。編號來源依序是：管理員認定、上映中、歷年、官網戲院、片庫。" }, /* @__PURE__ */ h(Item, { kv: true, title: "有使用者資料的片", right: `${list.length} 部`, chevron: false }), ["管理員", "上映中", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => /* @__PURE__ */ h(Item, { kv: true, title: s === "沒有編號" ? s : `${s}認定`, right: `${by[s]} 部`, chevron: false })), /* @__PURE__ */ h(Item, { kv: true, title: "同名對到多個編號", right: `${multi.length} 部`, chevron: false })), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "複製盤點結果", kind: "secondary", onTap: async () => {
+      Pasteboard.copy(text);
+      await this.ui.toast("已複製");
+    } }))), none.length ? /* @__PURE__ */ h(Section, { title: `沒有編號（${none.length}）` }, none.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: (r.fest ? "影展片｜" : "") + use(r), onTap: () => this.openTitle(r.title) }))) : null, multi.length ? /* @__PURE__ */ h(Section, { title: `同名對到多個編號（${multi.length}）` }, multi.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: `${(got(r).multi || []).join("、")}
+${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
+  }
   async adminUsersView() {
     const sy = this.sync();
     const WHY = { name: "暱稱不當", fake: "冒名", abuse: "不當行為" };
@@ -8589,7 +8661,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1016");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1031");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -9058,7 +9130,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1016"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1031"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -9123,11 +9195,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-1016"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-1031"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-1016"}`,
+      `版本 ${"2026.12.04-1031"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9917,7 +9989,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1016"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1031"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

@@ -1,4 +1,4 @@
-import { social, socialAdmin, socialInit } from "./social.js";
+import { social, socialAdmin, socialInit, filmAudit } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -355,6 +355,25 @@ export class PushHub {
     if (path === "/sync/admins" || path === "/sync/fb" || path === "/sync/users" || path === "/sync/usage") {
       if (!admin) return json({ error: "forbidden" }, 403);
       if (path === "/sync/usage") return json(b.body && b.body.detail ? { ok: true, detail: await this.usageDetail() } : { ok: true, ...(await this.usageRead()) });
+      if (path === "/sync/users" && b.body && b.body.op === "film-audit") {
+        // 盤點有使用者資料的片：片單、特典（社群資料表）加上每個帳號同步資料裡的收藏電影。只回片名和筆數
+        const out = filmAudit(this.state.storage.sql);
+        let users = 0, start = undefined;
+        for (let page = 0; page < 20; page++) {
+          const got = await this.state.storage.list({ prefix: "u:", limit: 500, ...(start ? { startAfter: start } : {}) });
+          if (!got.size) break;
+          for (const [k, v] of got) {
+            start = k; users++;
+            for (const f of (v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [])) {
+              if (!f || typeof f.key !== "string" || typeof f.title !== "string" || f.key.length > 120) continue;
+              const o = (out[f.key] ||= { k: f.key, title: f.title.slice(0, 120), diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0 });
+              o.favs++; if (f.fest) o.fest = 1;
+            }
+          }
+          if (got.size < 500) break;
+        }
+        return json({ ok: true, users, list: Object.values(out) });
+      }
       if (path === "/sync/users") return socialAdmin(this, b.body || {});
       return path === "/sync/admins" ? this.adminList(b.body || {}, sess.adm) : this.adminFeedback(b.body || {});
     }

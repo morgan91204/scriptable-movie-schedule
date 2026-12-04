@@ -955,6 +955,14 @@ function withAuthors(sql, r, uid, m) {
 }
 
 /** 管理員：帳號管理。list 被檢舉的和被藏起來的／all 全部帳號／find 用暱稱找（暱稱裡有出現就算）／hide 把個人頁藏起來或恢復／rename 強制改暱稱（暱稱不雅、冒名時用） */
+/** 管理員盤點：片單、特典裡每個片名鍵各有幾筆（只回片名和筆數，不回是誰的）。改用電影編號認片之前，先看哪些片對不到編號 */
+export function filmAudit(sql) {
+  const out = {};
+  const at = (k, title) => (out[k] ||= { k, title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0 });
+  for (const r of sql.exec("SELECT k, MAX(title) AS title, COUNT(*) AS n, SUM(CASE WHEN s > 0 THEN 1 ELSE 0 END) AS rated, SUM(CASE WHEN x != '' THEN 1 ELSE 0 END) AS notes FROM entries GROUP BY k LIMIT 20000")) { const o = at(r.k, r.title); o.diary = r.n; o.rated = r.rated; o.notes = r.notes; }
+  for (const r of sql.exec("SELECT k, MAX(title) AS title, COUNT(*) AS n FROM gifts GROUP BY k LIMIT 20000")) at(r.k, r.title).gifts = r.n;
+  return out;
+}
 export function socialAdmin(hub, b) {
   const sql = hub.state.storage.sql;
   const row = (u) => ({ ...userOut(u), pub: !!u.pub, hidden: !!u.hidden, films: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?", u.uid).c, reports: all(sql, "SELECT why, COUNT(*) AS c FROM user_reports WHERE uid = ? GROUP BY why", u.uid).reduce((o, r) => ({ ...o, [r.why]: r.c }), {}) });
