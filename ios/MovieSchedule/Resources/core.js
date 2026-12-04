@@ -78,6 +78,7 @@
     agoLabel: () => agoLabel,
     atDayLive: () => atDayLive,
     auditIdents: () => auditIdents,
+    auditRatedKeys: () => auditRatedKeys,
     baseTitle: () => baseTitle,
     bonusFor: () => bonusFor,
     bonusPosts: () => bonusPosts,
@@ -4852,6 +4853,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return out;
   }
+  async function auditRatedKeys() {
+    const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 6e5)}`, { accept: "application/json" });
+    const d = r.status === 200 ? JSON.parse(r.body) : null;
+    const m = d && typeof d === "object" ? d.movies && typeof d.movies === "object" ? d.movies : d : {};
+    return Object.keys(m).filter((k) => k && k.length <= 120 && typeof m[k] === "object");
+  }
   async function twFilmOfImdb(id) {
     if (!/^tt\d+$/.test(id)) return null;
     const { ix, movies, soon, years } = await loadFilmIndex();
@@ -5429,7 +5436,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1124",
+    version: "2026.12.04-1154",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -4586,6 +4586,13 @@ export async function auditIdents(titles: string[]): Promise<Record<string, { id
   for (const t of titles) { const r = filmIdIn(ix, t); out[t] = { id: r.src ? r.fid : "", src: r.src, multi: r.multi }; }
   return out;
 }
+/** 盤點用：評分伺服器公開總表裡有評分的片名鍵 */
+export async function auditRatedKeys(): Promise<string[]> {
+  const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 600e3)}`, { accept: "application/json" });
+  const d = r.status === 200 ? JSON.parse(r.body) : null;
+  const m = d && typeof d === "object" ? (d.movies && typeof d.movies === "object" ? d.movies : d) : {};
+  return Object.keys(m).filter((k) => k && k.length <= 120 && typeof m[k] === "object");
+}
 /** 場次、票房資料裡，認定是這個編號的片（用同一套認片規則，每一筆帶自己的上映年去問）。上映中的優先，其次即將上映，再來是歷年裡最近的一次上映。
  *  片庫的片靠它接回台灣的資料：同一部片不管片名怎麼寫（重映版、4K 修復版），都開同一頁 */
 export type TwFilm = { kind: "now"; m: TwMovie } | { kind: "soon"; u: UpcomingFilm } | { kind: "year"; x: BoxOfficeItem };

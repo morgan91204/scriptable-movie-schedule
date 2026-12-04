@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1124
+// @movie-schedule-app 電影行程 v2026.12.04-1154
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -4575,6 +4575,12 @@ async function auditIdents(titles) {
   }
   return out;
 }
+async function auditRatedKeys() {
+  const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 6e5)}`, { accept: "application/json" });
+  const d = r.status === 200 ? JSON.parse(r.body) : null;
+  const m = d && typeof d === "object" ? d.movies && typeof d.movies === "object" ? d.movies : d : {};
+  return Object.keys(m).filter((k) => k && k.length <= 120 && typeof m[k] === "object");
+}
 async function twFilmOfImdb(id) {
   if (!/^tt\d+$/.test(id)) return null;
   const { ix, movies, soon, years } = await loadFilmIndex();
@@ -6861,7 +6867,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-1124");
+    if (true) return checkLatest("2026.12.04-1154");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6869,7 +6875,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-1124") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-1154") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -8531,9 +8537,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     } catch (e) {
       failed = String(e?.message || e);
     }
+    const rated = await auditRatedKeys().catch(() => []);
+    for (const k of rated) if (!list.some((r) => r.k === k)) list.push({ k, title: k, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, pub: 1 });
     const ids = list.length ? await auditIdents(list.map((r) => r.title)).catch(() => ({})) : {};
     const got = (r) => ids[r.title] || { id: "", src: "" };
-    const use = (r) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `短評 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : ""].filter(Boolean).join("｜");
+    const use = (r) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `短評 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : "", r.pub ? "只有匿名評分" : ""].filter(Boolean).join("｜");
     const none = list.filter((r) => !got(r).id).sort((a, b) => b.diary + b.gifts + b.favs - (a.diary + a.gifts + a.favs));
     const multi = list.filter((r) => got(r).multi);
     const by = {};
@@ -8544,6 +8552,9 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     const sum = (f) => list.reduce((a, r) => a + f(r), 0);
     const idn = sum((r) => r.idn || 0), tmp = sum((r) => r.tmp || 0);
     const stale = list.filter((r) => r.tmp && r.tmpAt && Date.now() - r.tmpAt > 30 * 864e5 && !got(r).id);
+    const groups = {};
+    for (const r of list) if (got(r).id) (groups[got(r).id] ||= []).push(r);
+    const merges = Object.keys(groups).filter((id) => groups[id].length > 1);
     const text = [
       `盤點：${list.length} 部片（帳號同步資料 ${users} 份）`,
       `片單 ${sum((r) => r.diary)} 筆、特典 ${sum((r) => r.gifts)} 件、收藏 ${sum((r) => r.favs)} 筆`,
@@ -8557,12 +8568,18 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       ...none.map((r) => `- ${r.title}${r.fest ? "（影展）" : ""}｜${use(r)}`),
       "",
       `同名對到多個編號（${multi.length}）`,
-      ...multi.map((r) => `- ${r.title}｜${(got(r).multi || []).join("、")}｜${use(r)}`)
+      ...multi.map((r) => `- ${r.title}｜${(got(r).multi || []).join("、")}｜${use(r)}`),
+      "",
+      `搬移預覽：會合併成同一部（${merges.length} 組）`,
+      ...merges.map((id) => `- ${id}：${groups[id].map((r) => `${r.title}（${use(r)}）`).join(" ＋ ")}`),
+      "",
+      `搬移預覽：每個片名會記成的編號（${list.length - none.length}）`,
+      ...list.filter((r) => got(r).id).sort((a, b) => a.title.localeCompare(b.title, "zh-Hant")).map((r) => `- ${r.title} → ${got(r).id}（${got(r).src}）｜${use(r)}`)
     ].join("\n");
     return /* @__PURE__ */ h(Page, { title: "電影編號盤點", subtitle: "管理員專區", onBack: () => this.back() }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, /* @__PURE__ */ h(Section, { hint: "只統計片名和筆數，不看是誰的。編號來源依序是：管理員認定、上映中、即將上映、歷年、官網戲院、片庫。" }, /* @__PURE__ */ h(Item, { kv: true, title: "有使用者資料的片", right: `${list.length} 部`, chevron: false }), ["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => /* @__PURE__ */ h(Item, { kv: true, title: s === "沒有編號" ? s : `${s}認定`, right: `${by[s]} 部`, chevron: false })), /* @__PURE__ */ h(Item, { kv: true, title: "同名對到多個編號", right: `${multi.length} 部`, chevron: false })), /* @__PURE__ */ h(Section, { hint: "新的評分、短評、片單、特典、收藏會同時記下電影編號；查不到編號的先記暫時編號，之後查到會換成正式的。" }, /* @__PURE__ */ h(Item, { kv: true, title: "紀錄上已帶編號", right: `${idn} 筆`, chevron: false }), /* @__PURE__ */ h(Item, { kv: true, title: "暫時編號", right: `${tmp} 筆`, chevron: false })), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "複製盤點結果", kind: "secondary", onTap: async () => {
       Pasteboard.copy(text);
       await this.ui.toast("已複製");
-    } }))), stale.length ? /* @__PURE__ */ h(Section, { title: `暫時編號超過 30 天（${stale.length}）` }, stale.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: use(r), onTap: () => this.openTitle(r.title) }))) : null, none.length ? /* @__PURE__ */ h(Section, { title: `沒有編號（${none.length}）` }, none.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: (r.fest ? "影展片｜" : "") + use(r), onTap: () => this.openTitle(r.title) }))) : null, multi.length ? /* @__PURE__ */ h(Section, { title: `同名對到多個編號（${multi.length}）` }, multi.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: `${(got(r).multi || []).join("、")}
+    } }))), stale.length ? /* @__PURE__ */ h(Section, { title: `暫時編號超過 30 天（${stale.length}）` }, stale.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: use(r), onTap: () => this.openTitle(r.title) }))) : null, merges.length ? /* @__PURE__ */ h(Section, { title: `搬移後會合併成同一部（${merges.length} 組）` }, merges.map((id) => /* @__PURE__ */ h(Item, { title: groups[id].map((r) => r.title).join(" ＋ "), subtitle: id, chevron: false }))) : null, none.length ? /* @__PURE__ */ h(Section, { title: `沒有編號（${none.length}）` }, none.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: (r.fest ? "影展片｜" : "") + use(r), onTap: () => this.openTitle(r.title) }))) : null, multi.length ? /* @__PURE__ */ h(Section, { title: `同名對到多個編號（${multi.length}）` }, multi.map((r) => /* @__PURE__ */ h(Item, { title: r.title, subtitle: `${(got(r).multi || []).join("、")}
 ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
   }
   async adminUsersView() {
@@ -8741,7 +8758,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1124");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1154");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -9210,7 +9227,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1124"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1154"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -9275,11 +9292,11 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-1124"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-1154"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-1124"}`,
+      `版本 ${"2026.12.04-1154"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -10069,7 +10086,7 @@ ${use(r)}`, onTap: () => this.openTitle(r.title) }))) : null);
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1124"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1154"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }
