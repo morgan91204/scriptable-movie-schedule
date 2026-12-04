@@ -188,6 +188,7 @@
     filmIdKeyIn: () => filmIdKeyIn,
     filmIdOf: () => filmIdOf,
     filmImdbId: () => filmImdbId,
+    filmRuntime: () => filmRuntime,
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
     findGenreCandidates: () => findGenreCandidates,
@@ -2080,6 +2081,38 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return known();
     }
   }
+  var runtimeIdMem = {};
+  function filmRuntime(title, release) {
+    const key = communityKey(title) + "|" + String(release || "").slice(0, 4);
+    return runtimeIdMem[key] ||= (async () => {
+      const cf = catalogHit(title, release);
+      if (cf && cf.rt) return cf.rt;
+      const id = await filmIdOf(title, release).catch(() => null);
+      const tt = id && /^tt\d+$/.test(id.fid) && !(id.multi && !/\d{4}/.test(String(release || ""))) ? id.fid : "";
+      if (!tt) return 0;
+      let disk = {};
+      try {
+        disk = JSON.parse(cacheGet("runtimes-id.json") || "{}") || {};
+      } catch (_) {
+      }
+      const hit = disk[tt];
+      if (hit && Date.now() - hit.at < (hit.r ? 30 : 1) * 864e5) return hit.r;
+      const r = await socialCall("film-rt", { imdb: tt });
+      if (r.status !== 200 || !r.data) throw new Error("rt " + r.status);
+      const rt = Number(r.data.rt) || 0;
+      disk[tt] = { r: rt, at: Date.now() };
+      const keys = Object.keys(disk);
+      if (keys.length > 800) for (const k of keys.sort((a, b) => disk[a].at - disk[b].at).slice(0, keys.length - 800)) delete disk[k];
+      try {
+        cacheSet("runtimes-id.json", JSON.stringify(disk));
+      } catch (_) {
+      }
+      return rt;
+    })().catch(() => {
+      delete runtimeIdMem[key];
+      return 0;
+    });
+  }
   var runtimeMem = {};
   function movieRuntime(title, slug, en) {
     const k = normTitle(title);
@@ -2096,7 +2129,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const me = await metaOf(title);
       if (me && me.rt) return { runtime: me.rt, from: me.rf || "開眼電影網" };
       let out = null;
-      const token = ((await loadSettings()).tmdbToken || "").trim();
+      const byId = await Promise.race([filmRuntime(title, releaseOf(title) || void 0), delay(4e3).then(() => 0)]).catch(() => 0);
+      if (byId) out = { runtime: byId, from: "TMDB" };
+      const token = out ? "" : ((await loadSettings()).tmdbToken || "").trim();
       if (token) {
         for (const q of [title, en].filter(Boolean)) {
           const r = await tmdbRuntime(q, token).catch(() => 0);
@@ -5683,7 +5718,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1523",
+    version: "2026.12.04-1535",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -499,6 +499,34 @@ export async function social(hub, path, b) {
     const list = ts.length ? sql.exec("SELECT * FROM films WHERE title IN (" + ts.map(() => "?").join(",") + ")", ...ts).toArray().map(filmOut) : [];
     return json({ ok: true, list });
   }
+  if (op === "film-rt") {
+    // 片長：照 IMDb 編號向 TMDB 查（用到才查、查了才存；有查到記 90 天，沒有的 7 天後再問）。跟著編號走，不用片名猜
+    const imdb = String(b.imdb || "");
+    if (!/^tt\d{6,10}$/.test(imdb)) return json({ error: "bad request" }, 400);
+    const ck = "rt:" + imdb;
+    const hit = one(sql, "SELECT v, at FROM genre_find WHERE k = ?", ck);
+    if (hit && Date.now() - hit.at < (Number(hit.v) > 0 ? 90 : 7) * 864e5) return json({ ok: true, rt: Number(hit.v) || 0 });
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    try {
+      let id = Number((one(sql, "SELECT v FROM genre_find WHERE k = ?", "tmid:" + imdb) || {}).v) || 0;
+      if (!id) {
+        const day = new Date().toISOString().slice(0, 10), used = one(sql, "SELECT v FROM genre_find WHERE k = ?", "#" + day), n = used ? Number(used.v) || 0 : 0;
+        if (n >= GENRE_FIND_DAY) throw new Error("busy");
+        sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "#" + day, String(n + 1), Date.now());
+        const base = hub.env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
+        const r = await fetch(base + "/find/" + imdb + "?external_source=imdb_id" + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+        if (!r.ok) throw new Error("tmdb " + r.status);
+        const mv = ((await r.json()).movie_results || [])[0];
+        id = mv && Number.isInteger(mv.id) ? mv.id : 0;
+        if (id) sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "tmid:" + imdb, String(id), Date.now());
+      }
+      const d = id ? await filmDetail(hub.env, sql, token, id) : null;
+      const rt = d && d.imdb_id === imdb && Number.isInteger(d.runtime) && d.runtime >= 20 && d.runtime <= 600 ? d.runtime : 0; // 短片、沒填的不算
+      sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", ck, String(rt), Date.now());
+      return json({ ok: true, rt });
+    } catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
   if (op === "film-find") {
     const token = String(hub.env.TMDB_TOKEN || "").trim();
     if (!token) return json({ error: "no tmdb" }, 503);

@@ -1400,6 +1400,31 @@ async function atYearHint(title: string, slug?: string, en?: string): Promise<nu
   }
 }
 
+/** 片長（分鐘）照電影編號查：先認定是哪一部（IMDb 編號），再問伺服器（它向 TMDB 查、查過會記著）。認不出編號就沒有，不用片名猜。
+ *  已下檔的舊片、即將上映的片靠這個；上映中的片先用場次來源和資料流程給的 */
+const runtimeIdMem: Record<string, Promise<number>> = {};
+export function filmRuntime(title: string, release?: string): Promise<number> {
+  const key = communityKey(title) + "|" + String(release || "").slice(0, 4);
+  return (runtimeIdMem[key] ||= (async () => {
+    const cf = catalogHit(title, release);
+    if (cf && cf.rt) return cf.rt;
+    const id = await filmIdOf(title, release).catch(() => null);
+    const tt = id && /^tt\d+$/.test(id.fid) && !(id.multi && !/\d{4}/.test(String(release || ""))) ? id.fid : "";
+    if (!tt) return 0;
+    let disk: Record<string, { r: number; at: number }> = {};
+    try { disk = JSON.parse(cacheGet("runtimes-id.json") || "{}") || {}; } catch (_) {}
+    const hit = disk[tt];
+    if (hit && Date.now() - hit.at < (hit.r ? 30 : 1) * 86400e3) return hit.r;
+    const r = await socialCall("film-rt", { imdb: tt });
+    if (r.status !== 200 || !r.data) throw new Error("rt " + r.status);
+    const rt = Number(r.data.rt) || 0;
+    disk[tt] = { r: rt, at: Date.now() };
+    const keys = Object.keys(disk);
+    if (keys.length > 800) for (const k of keys.sort((a, b) => disk[a].at - disk[b].at).slice(0, keys.length - 800)) delete disk[k];
+    try { cacheSet("runtimes-id.json", JSON.stringify(disk)); } catch (_) {}
+    return rt;
+  })().catch(() => { delete runtimeIdMem[key]; return 0; }));
+}
 /** 片長（分鐘）：來源沒給時，有金鑰先查 TMDB（中文、英文片名），再讀開眼電影頁的「片長：92分」。記在手機（找到 30 天、沒找到 1 天） */
 const runtimeMem: Record<string, Promise<{ runtime: number; from: string } | null>> = {};
 export function movieRuntime(title: string, slug?: string, en?: string): Promise<{ runtime: number; from: string } | null> {
@@ -1417,7 +1442,9 @@ export function movieRuntime(title: string, slug?: string, en?: string): Promise
     const me = await metaOf(title);
     if (me && me.rt) return { runtime: me.rt, from: me.rf || "開眼電影網" };
     let out: { runtime: number; from: string } | null = null;
-    const token = ((await loadSettings()).tmdbToken || "").trim();
+    const byId = await Promise.race([filmRuntime(title, releaseOf(title) || undefined), delay(4000).then(() => 0)]).catch(() => 0); // 照編號查（跟評分、海報同一個認定）
+    if (byId) out = { runtime: byId, from: "TMDB" };
+    const token = out ? "" : ((await loadSettings()).tmdbToken || "").trim();
     if (token) {
       for (const q of [title, en].filter(Boolean) as string[]) {
         const r = await tmdbRuntime(q, token).catch(() => 0);
