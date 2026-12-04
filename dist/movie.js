@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1944
+// @movie-schedule-app 電影行程 v2026.12.04-1956
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1278,6 +1278,7 @@ var CHANGELOG = [
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
+      { kind: "better", text: "in89 豪華影城（桃園站前、豐原、嘉義、駁二、大立、澎湖）改以 in89 官網的場次為準：之前場次來源每間少了好幾部新片（例如《戴帽子的貓》《高寮大劫》《暴戾夜2》），現在都有了，時刻也跟官網一致" },
       { kind: "better", text: "新光影城：場次來源把各分店的片混在一起，片刻先對照開眼電影網，把不在那一間上映的片拿掉（例如天母不會再出現《袒裎相見》）" },
       { kind: "new", text: "電影頁多了 TMDB 評分（排在 IMDb 左邊；顏色照 TMDB 官網：7.0 以上綠、4.0 以上黃）；清單依評分排序時也可以選 TMDB。舊片的 TMDB 分數會分批補上，還沒補到的先顯示「-」" },
       { kind: "better", text: "新光影城的場次來源目前有誤（各分店的場次混在一起）：影城頁和場次旁邊加了提醒，請先以新光官網或 App 為準；來源恢復正常後會拿掉" },

@@ -630,9 +630,12 @@ async function skFix(id: string, d: TwDay): Promise<TwDay> {
  *  秀泰影城：官網的完整場次（伺服器每小時整理一次）。場次通只列最近 6、7 天、有時漏掉特別場，
  *  官網那份有全部已經開賣的日期（含預售、特別場），拿來補場次通沒有的日期和場次。不是秀泰、或讀不到就是 null（照舊只用場次通） */
 async function chainDays(c: Cinema): Promise<Record<string, Movie[]> | null> {
-  if (!/^(showtimes|ambassador)-/.test(c.id)) return null;
+  if (!/^(showtimes|ambassador|in89)-/.test(c.id)) return null;
   return (await chainAll())?.[c.id]?.schedules || null;
 }
+/** 以官網為準的影城（in89）：官網那一天有資料，就整天照官網（場次通少列新片、時刻也比較舊；tools/in89.mjs）。
+ *  其他（秀泰、國賓）是場次通為主、官網補沒有的日期和場次 */
+export const OFFICIAL_FIRST = /^in89-/;
 /** 只有秀泰官網有、場次通還沒有頁面的片（多半是預售中的大片、演唱會轉播）：片單裡給它一個自己的代號，場次全部來自官網 */
 const CHAIN_SLUG = "st:";
 export const isChainSlug = (slug: string): boolean => String(slug || "").indexOf(CHAIN_SLUG) === 0;
@@ -1015,7 +1018,7 @@ export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie
     if (extra && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra.map((m) => ({ ...m, versions: dropEventDup(m.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
     if (d.date !== date) d = await twDay(c, date);
     if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
-    const movies = extra ? mergeChain(d.movies, extra) : d.movies;
+    const movies = extra ? (OFFICIAL_FIRST.test(c.id) ? extra.map((m) => ({ ...m, versions: dropEventDup(m.versions) })) : mergeChain(d.movies, extra)) : d.movies;
     return { movies: await fillRuntimes(await supplementHalls(c, date, movies)), booking: d.booking, sourceUrl: `${TW}/cinemas/${c.id}/${date}/`, address: d.address };
   }
   const m = await multiDay(c);
@@ -2115,7 +2118,12 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
   const extras: Record<string, Record<string, 1>> = {}; // 其中不是場次通的影城（官網來源、只有開眼有的戲院）：場次通片單上的間數不含這些
   const offs: Record<string, Record<string, 1>> = {}; // 其中官網來源、只有開眼有的（不含秀泰、國賓：那些電影頁的場次資料裡已經補進去了）
   const add = (title: string, cinema: string, extra = false, off = false) => { const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)] || bySlug[plainTitle(title)]; if (slug) { (sets[slug] ||= {})[cinema] = 1; if (extra) (extras[slug] ||= {})[cinema] = 1; if (off) (offs[slug] ||= {})[cinema] = 1; } };
-  if (nearD) for (const id of Object.keys(nearD.days)) { const sk = skFilmsIn(atD, id, today); for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title))) add(m.title, id); }
+  if (nearD) for (const id of Object.keys(nearD.days)) {
+    const sk = skFilmsIn(atD, id, today);
+    // 以官網為準的影城（in89）：官網今天有資料就不數場次通多列的片（官網有的片下面那一段會數到）
+    const off = OFFICIAL_FIRST.test(id) && chain && ((chain[id]?.schedules || {})[today] || []).length ? chain[id].schedules[today].map((m) => plainTitle(m.title)) : null;
+    for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off || off.indexOf(plainTitle(m.title)) >= 0)) add(m.title, id);
+  }
   // 秀泰、國賓官網：場次通那一頁沒列到這間（伺服器資料裡有這間影城、但它今天的片單沒有這部片）才算「場次通以外」的
   if (chain) for (const id of Object.keys(chain)) for (const m of ((chain[id].schedules || {})[today] || [])) {
     const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
@@ -3296,9 +3304,13 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
     if (vs.length) add.push({ id, versions: vs });
   }
   const dates = Array.from(new Set([...(base.dates.length ? base.dates : pure ? [] : [base.date]), ...Object.keys(more)])).sort();
-  if (!add.length && dates.length === base.dates.length) return { day: base, chained: true };
+  // 以官網為準的影城：官網這一天有資料、卻沒有這部片的，從這部片的影城裡拿掉
+  // （寧可多留：片名只留文字和數字也對不上才拿掉）
+  const plains = [base.title, slug, ...(altSlugs[slug] || [])].map((t) => plainTitle(t)).filter(Boolean);
+  const offDrop = (id: string) => { const day = (chain[id]?.schedules || {})[want]; return OFFICIAL_FIRST.test(id) && !!day?.length && !day.some((m) => plains.indexOf(plainTitle(m.title)) >= 0); };
+  if (!add.length && dates.length === base.dates.length && !base.cinemas.some((c) => offDrop(c.id))) return { day: base, chained: true };
   const all = add.length ? await loadCinemas().catch(() => [] as Cinema[]) : [];
-  const cinemas = base.cinemas.map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
+  const cinemas = base.cinemas.filter((c) => !offDrop(c.id)).map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
   for (const a of add) {
     let c = cinemas.find((x) => x.id === a.id);
     if (!c) {
@@ -3306,7 +3318,7 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
       if (!info) continue;
       cinemas.push((c = { id: a.id, name: info.name, city: info.city, district: info.district, address: info.address || "", versions: [], full: true }));
     }
-    c.versions = mergeOfficial(c.versions, a.versions);
+    c.versions = OFFICIAL_FIRST.test(a.id) ? dropEventDup(a.versions) : mergeOfficial(c.versions, a.versions);
   }
   return { day: { ...base, dates, cinemas }, chained: true };
 }

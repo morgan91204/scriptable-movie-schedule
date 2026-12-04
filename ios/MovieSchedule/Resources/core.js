@@ -47,6 +47,7 @@
     NOTE_RULES: () => NOTE_RULES,
     NOTIFY_KINDS: () => NOTIFY_KINDS,
     NOTIFY_PRE_STEPS: () => NOTIFY_PRE_STEPS,
+    OFFICIAL_FIRST: () => OFFICIAL_FIRST,
     OFFICIAL_URL: () => OFFICIAL_URL,
     POSTERS_URL: () => POSTERS_URL,
     POSTER_TINTS: () => POSTER_TINTS,
@@ -1473,9 +1474,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return keys ? { ...d, movies: d.movies.filter((m) => skKeeps(keys, m.title)) } : d;
   }
   async function chainDays(c) {
-    if (!/^(showtimes|ambassador)-/.test(c.id)) return null;
+    if (!/^(showtimes|ambassador|in89)-/.test(c.id)) return null;
     return (await chainAll())?.[c.id]?.schedules || null;
   }
+  var OFFICIAL_FIRST = /^in89-/;
   var CHAIN_SLUG = "st:";
   var isChainSlug = (slug) => String(slug || "").indexOf(CHAIN_SLUG) === 0;
   var plainTitle = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -1815,7 +1817,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (extra2 && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
       if (d.date !== date) d = await twDay(c, date);
       if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
-      const movies = extra2 ? mergeChain(d.movies, extra2) : d.movies;
+      const movies = extra2 ? OFFICIAL_FIRST.test(c.id) ? extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) })) : mergeChain(d.movies, extra2) : d.movies;
       return { movies: await fillRuntimes(await supplementHalls(c, date, movies)), booking: d.booking, sourceUrl: `${TW}/cinemas/${c.id}/${date}/`, address: d.address };
     }
     const m = await multiDay(c);
@@ -2751,7 +2753,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
     if (nearD) for (const id of Object.keys(nearD.days)) {
       const sk = skFilmsIn(atD, id, today);
-      for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title))) add(m.title, id);
+      const off2 = OFFICIAL_FIRST.test(id) && chain && ((chain[id]?.schedules || {})[today] || []).length ? chain[id].schedules[today].map((m) => plainTitle(m.title)) : null;
+      for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off2 || off2.indexOf(plainTitle(m.title)) >= 0)) add(m.title, id);
     }
     if (chain) for (const id of Object.keys(chain)) for (const m of (chain[id].schedules || {})[today] || []) {
       const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
@@ -3876,9 +3879,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (vs.length) add.push({ id, versions: vs });
     }
     const dates = Array.from(/* @__PURE__ */ new Set([...base.dates.length ? base.dates : pure ? [] : [base.date], ...Object.keys(more)])).sort();
-    if (!add.length && dates.length === base.dates.length) return { day: base, chained: true };
+    const plains = [base.title, slug, ...altSlugs[slug] || []].map((t) => plainTitle(t)).filter(Boolean);
+    const offDrop = (id) => {
+      const day = (chain[id]?.schedules || {})[want];
+      return OFFICIAL_FIRST.test(id) && !!day?.length && !day.some((m) => plains.indexOf(plainTitle(m.title)) >= 0);
+    };
+    if (!add.length && dates.length === base.dates.length && !base.cinemas.some((c) => offDrop(c.id))) return { day: base, chained: true };
     const all = add.length ? await loadCinemas().catch(() => []) : [];
-    const cinemas = base.cinemas.map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
+    const cinemas = base.cinemas.filter((c) => !offDrop(c.id)).map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
     for (const a of add) {
       let c = cinemas.find((x) => x.id === a.id);
       if (!c) {
@@ -3886,7 +3894,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         if (!info) continue;
         cinemas.push(c = { id: a.id, name: info.name, city: info.city, district: info.district, address: info.address || "", versions: [], full: true });
       }
-      c.versions = mergeOfficial(c.versions, a.versions);
+      c.versions = OFFICIAL_FIRST.test(a.id) ? dropEventDup(a.versions) : mergeOfficial(c.versions, a.versions);
     }
     return { day: { ...base, dates, cinemas }, chained: true };
   }
@@ -5966,7 +5974,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1944",
+    version: "2026.12.04-1956",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
