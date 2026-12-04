@@ -14,7 +14,7 @@ const SUBJECT = "https://app.twmovietime.workers.dev/about/"; // 推送服務出
 const NOTIFY_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/notify.json";
 // 只接受各家瀏覽器的推送服務，其他網址一律不送（不讓這個端點被拿去打別的網站）
 const PUSH_HOSTS = [/\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^android\.googleapis\.com$/];
-const KINDS = ["open", "rel", "end", "fest", "favc", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin"]; // reply、follow = 有人回覆我的短評、有人追蹤我（事情發生當下就推，見 socialPush）
+const KINDS = ["open", "rel", "end", "fest", "favc", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin", "news"]; // news = 站長公告（沒特別關掉就算開著）； reply、follow = 有人回覆我的短評、有人追蹤我（事情發生當下就推，見 socialPush）
 // 跟著收藏的片走的通知（依序判斷）；week、flist 是不用收藏也會發的
 const FAV_KINDS = ["open", "rel", "favc", "fmt", "pre", "rate", "end", "fest"];
 const FORMATS = ["IMAX", "杜比", "4DX", "MX4D", "ScreenX", "巨幕", "LED", "頂級廳", "3D"];
@@ -71,6 +71,7 @@ async function send(sub, note, env) {
 const okEndpoint = (u, env) => { try { if (env && env.PUSH_TEST_ORIGIN && String(u).startsWith(env.PUSH_TEST_ORIGIN)) return true; const x = new URL(u); return x.protocol === "https:" && PUSH_HOSTS.some((re) => re.test(x.hostname)); } catch (_) { return false; } };
 const idOf = async (endpoint) => b64u(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))).slice(0, 32);
 const GONE_KEEP = 7 * 864e5; // 失效位址的記號留幾天
+const BC_DAY = 2; // 站長公告一天最多幾則
 const FLUSH_MAX = 20; // 一輪最多補送幾則勿擾時段裡先記著的社交通知
 /** 固定時間比對兩個字串（避免用回應快慢猜金鑰）：長度不同直接不相等，相同長度時每個字元都比完才回 */
 function timingSafeEqual(a, b) {
@@ -262,6 +263,7 @@ export class PushHub {
     if (typeof keys.p256dh !== "string" || typeof keys.auth !== "string" || keys.p256dh.length > 200 || keys.auth.length > 100) return json({ error: "bad keys" }, 400);
     const prefs = {};
     for (const k of KINDS) prefs[k] = !!(b.prefs && b.prefs[k]);
+    if (!(b.prefs && typeof b.prefs.news === "boolean")) prefs.news = true; // 站長公告：App 沒說要關（舊版 App 不會帶這一項）就是開著
     const favs = (Array.isArray(b.favs) ? b.favs : []).slice(0, 200).map((f) => ({
       key: String((f && f.key) || "").slice(0, 120),
       title: String((f && f.title) || "").slice(0, 120),
@@ -355,6 +357,7 @@ export class PushHub {
     if (path === "/sync/admins" || path === "/sync/fb" || path === "/sync/users" || path === "/sync/usage") {
       if (!admin) return json({ error: "forbidden" }, 403);
       if (path === "/sync/usage") return json(b.body && b.body.detail ? { ok: true, detail: await this.usageDetail() } : { ok: true, ...(await this.usageRead()) });
+      if (path === "/sync/users" && b.body && b.body.op === "broadcast") return this.broadcast(b.body, sess);
       if (path === "/sync/users" && b.body && b.body.op === "backup") {
         // 備份用的匯出（只有管理員；由「備份使用者資料」排程用管理金鑰登入後呼叫，存到不公開的程式庫）。只讀不寫。
         // 匯出：社群資料表（暱稱、片單、特典、追蹤、片庫…）和每個帳號同步的設定、意見回饋。
@@ -569,7 +572,89 @@ export class PushHub {
   }
   /** 計時器：上一輪到上限還沒送完的，接著送下一輪（見 run 最後面） */
   async alarm() {
+    try { if (await this.state.storage.get("bc:job")) { await this.broadcastStep(); return; } } catch (_) {}
     try { await this.run(true); } catch (_) {}
+  }
+  // ── 站長公告：管理員發一則通知給開了通知、而且沒關掉「站長公告」的裝置 ──
+  // 一次執行只能對外連幾十次，所以分批送：記下「送到哪一台」，用計時器一秒後接著送下一批。
+  // 在勿擾時段裡的裝置先記著，時段過了由每小時那一輪補送。一天最多 BC_DAY 則（測試發給自己的不算）
+  async broadcast(x, sess) {
+    const clean = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+    const log = (await this.state.storage.get("bc:log")) || [];
+    if (x.list) return json({ ok: true, log, job: (await this.state.storage.get("bc:job")) || null });
+    const title = clean(x.title, 40), body = clean(x.body, 120);
+    const url = ["/", "/?tab=year", "/?tab=log", "/?tab=soon", "/?tab=fest"].indexOf(x.url) >= 0 ? x.url : "/";
+    const aud = x.aud === "year" ? "year" : "all";
+    if (!title || !body) return json({ error: "標題和內文都要填" }, 400);
+    const note = { title, body, url, tag: "news" };
+    if (x.test) {
+      // 先發給自己看看：只送到這個管理員自己的裝置，不管開關和勿擾時段
+      let n = 0;
+      for (const id of (await this.state.storage.get("pu:" + String(sess.uid).slice(0, 40))) || []) { const sub = await this.state.storage.get(id); if (!sub) continue; const st = await send(sub, { ...note, tag: "news-test" }, this.env).catch(() => 0); if (st >= 200 && st < 300) n++; }
+      return json({ ok: true, test: true, sent: n });
+    }
+    const total = await this.broadcastCount(aud);
+    if (x.go !== true) return json({ ok: true, dry: true, total });
+    if (!total) return json({ error: "沒有符合的裝置，沒有發送" }, 400);
+    if (await this.state.storage.get("bc:job")) return json({ error: "上一則還在發送中，等它送完再發" }, 409);
+    if (log.filter((l) => new Date(l.at + 8 * 3600e3).toISOString().slice(0, 10) === todayTPE()).length >= BC_DAY) return json({ error: `今天已經發過 ${BC_DAY} 則了` }, 429);
+    const job = { id: Date.now(), note: { ...note, tag: "news:" + Date.now() }, aud, after: "", sent: 0, held: 0, total, at: Date.now() };
+    await this.state.storage.put("bc:job", job);
+    await this.state.storage.put("bc:log", [{ at: job.at, title, body, url, aud, total, sent: 0, held: 0, done: false }, ...log].slice(0, 20));
+    await this.broadcastStep();
+    return json({ ok: true, total, job: (await this.state.storage.get("bc:job")) || null, log: await this.state.storage.get("bc:log") });
+  }
+  /** 這台裝置收不收這一則：沒關掉站長公告；aud = year 時還要是登入的、今年片單有紀錄的人 */
+  bcWants(sub, aud) {
+    if (!sub || (sub.prefs && sub.prefs.news === false)) return false;
+    if (aud !== "year") return true;
+    if (!sub.u) return false;
+    // 年度回顧只算有填觀影日期的片：12 月看今年、1 月看去年
+    const t = todayTPE(), y = Number(t.slice(0, 4)) - (t.slice(5, 7) === "01" ? 1 : 0);
+    return this.state.storage.sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? AND seen LIKE ? LIMIT 1", sub.u, y + "-%").toArray().length > 0;
+  }
+  async broadcastCount(aud) {
+    let n = 0, after = "";
+    for (let page = 0; page < 40; page++) {
+      const got = await this.state.storage.list({ prefix: "s:", limit: 500, ...(after ? { startAfter: after } : {}) });
+      if (!got.size) break;
+      for (const [id, sub] of got) { after = id; if (this.bcWants(sub, aud)) n++; }
+      if (got.size < 500) break;
+    }
+    return n;
+  }
+  async broadcastStep() {
+    const job = await this.state.storage.get("bc:job");
+    if (!job) return;
+    const h = hourTPE();
+    let quota = 40, done = false;
+    while (quota > 0 && !done) {
+      const got = await this.state.storage.list({ prefix: "s:", limit: 50, ...(job.after ? { startAfter: job.after } : {}) });
+      if (!got.size) { done = true; break; }
+      for (const [id, sub] of got) {
+        if (quota <= 0) break;
+        job.after = id;
+        if (!this.bcWants(sub, job.aud)) continue;
+        if (!this.env.PUSH_ANY_HOUR && inQuiet(optConfig(sub.opt).quiet, h)) {
+          const q = (await this.state.storage.get("pq:" + id)) || [];
+          await this.state.storage.put("pq:" + id, [...q, job.note].slice(-20));
+          job.held++;
+          continue;
+        }
+        quota--;
+        const st = await send(sub, job.note, this.env).catch(() => 0);
+        if (st >= 200 && st < 300) { job.sent++; this.bump("push-news"); }
+        if (st === 404 || st === 410) await this.dropSub(id);
+      }
+      if (got.size < 50 && quota > 0) done = true;
+    }
+    const more = !done;
+    const log = (await this.state.storage.get("bc:log")) || [];
+    const row = log.find((l) => l.at === job.at);
+    if (row) { row.sent = job.sent; row.held = job.held; row.done = !more; }
+    await this.state.storage.put("bc:log", log);
+    if (more) { await this.state.storage.put("bc:job", job); await this.state.storage.setAlarm(Date.now() + 1000); }
+    else await this.state.storage.delete("bc:job");
   }
   async socialPush(to, kind, note) {
     const ids = (await this.state.storage.get("pu:" + to)) || [];

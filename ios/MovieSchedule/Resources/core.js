@@ -357,6 +357,7 @@
     voteNote: () => voteNote,
     wallLang: () => wallLang,
     weekday: () => weekday,
+    yearCardYear: () => yearCardYear,
     yearRatingKey: () => yearRatingKey,
     ytScore: () => ytScore
   });
@@ -973,12 +974,13 @@ function parseTwMovieDay(doc) {
     { id: "cweek", label: "收藏影城每週新片", note: "每週四早上一則：你收藏的影城這一週新上哪些片", group: "all" },
     { id: "week", label: "每週新片", note: "每週四早上一則：這一週上映哪些片", group: "all" },
     { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
+    { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（一天最多兩則）", group: "all" },
     { id: "reply", label: "有人回覆或提到我時", note: "回覆你的短評，或在短評裡 @你；推和噓不會跳通知，只列在「通知」頁籤裡", group: "social" },
     { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：短評被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
     { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求", group: "social" }
   ];
   var NOTIFY_PRE_STEPS = [1, 3, 7];
-  var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, ...s.notify || {} });
+  var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ...s.notify || {} });
   var notifyQuiet = (p) => ({ on: p.quietOn === true, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
   var notifyFavs = (s) => (s.favMovies || []).map((f) => ({ key: f.key, title: f.title, ...f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {} }));
   var MAPS_LABEL = { apple: "Apple 地圖", google: "Google 地圖" };
@@ -4625,6 +4627,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
   var howLabel = (how) => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
+  function yearCardYear() {
+    const t = todayTPE(), m = t.slice(5, 7), y = Number(t.slice(0, 4));
+    return m === "12" ? y : m === "01" ? y - 1 : 0;
+  }
   var DATA_FLOWS = [
     { id: "meta", label: "場次與電影資料", what: "各影城場次、三大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
     { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
@@ -5718,7 +5724,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1544",
+    version: "2026.12.04-1553",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -161,9 +161,11 @@ class App {
     setBackGuard(() => this.stack.length > 1);
     this.go(() => this.homeView(), "讀取影城清單…");
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
-    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|admin)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
+    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|admin|year|log)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
     if (startTab === "activity") { if (this.sync()) { this.switchTab("activity"); this.socialTab = "act"; } }
     else if (startTab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
+    else if (startTab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
+    else if (startTab === "log") this.openLog();
     else if (startTab) { this.movieMode = startTab as "soon" | "fest"; this.switchTab("movies"); }
     // 管理金鑰登入入口：不放在畫面上（一般使用者不會看到），用網址 ?admin-key 開啟輸入框。
     // 只是「開輸入框」，真正的認證還是靠伺服器的密鑰 ADMIN_KEY，沒設一樣進不去；開完就把參數從網址拿掉
@@ -713,6 +715,14 @@ class App {
             <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.installOff = true; saveSettings(this.settings); }}>✕</button>
           </div>
         ) : null}
+        {IS_WEB && yearCardYear() && this.settings.yearCardOff !== yearCardYear() ? (
+          <div class="nb nb-top">
+            <span class="nb-i" aria-hidden="true">✨</span>
+            <span class="nb-t">{`你的 ${yearCardYear()} 年度回顧出來了`}</span>
+            <button class="nb-go" onTap={() => { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); }}>看回顧</button>
+            <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.yearCardOff = yearCardYear(); saveSettings(this.settings); }}>✕</button>
+          </div>
+        ) : null}
         <Search value={this.homeQuery} placeholder="搜尋電影、影城（可以用空白隔開好幾個字）" onInput={(t) => { this.homeQuery = t; }} />
         <Section>
           <Item icon="🕘" title="現在有什麼可以看" subtitle="依時段找收藏、附近或各縣市的場次" onTap={() => this.go(() => this.nowView())} />
@@ -830,6 +840,7 @@ class App {
             <Item icon="🪪" title="帳號管理" subtitle="被檢舉的帳號：停用個人頁、強制改暱稱" right={due(t.users, "個被檢舉")} onTap={() => { this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取帳號…"); }} />
             <Item icon="🎁" title="海報特典" subtitle="貼上每週特典文章的連結，場次頁會多一排入口" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
             <Item icon="🧾" title="電影編號盤點" subtitle="片單、收藏、特典裡的片，哪些對不到 IMDb 編號" onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
+            <Item icon="📣" title="發送公告" subtitle="發一則通知給開了通知的人（一天最多兩則）" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
             <Item icon="🔄" title="排程狀況" subtitle="哪個排程失敗或落後、上次成功是什麼時候" onTap={() => this.go(() => this.dataStatusView(true), "讀取中…")} />
             <Item icon="📈" title="用量" subtitle="每天幾台裝置在用、各類請求幾次、離免費額度多遠" onTap={() => this.go(() => this.adminUsageView(), "讀取用量…")} />
             <Item icon="👥" title="管理員名單" subtitle="新增或移除其他管理員" onTap={() => this.go(() => this.adminListView(), "讀取名單…")} />
@@ -3250,6 +3261,63 @@ class App {
           );
         })}
         <p class="hint">只列出比較有感的變動；修小錯、調整文字這類不會寫在這裡。</p>
+      </Page>
+    );
+  }
+  newsDraft = { title: "", body: "", url: "/", aud: "all" };
+  newsPlan: { title: string; body: string; url: string; aud: string; total: number } | null = null; // 伺服器算好「會送給幾台」、等管理員按確定
+  /** 管理員：發送站長公告。先填內容 → 可以先發給自己看 → 看會送給幾台 → 確定才發。發出去收不回來 */
+  async adminNewsView(): Promise<string> {
+    const sy = this.sync();
+    type Log = { at: number; title: string; body: string; url: string; aud: string; total: number; sent: number; held: number; done: boolean };
+    let log: Log[] = [], failed = "";
+    try { const r = await sy.adm("users", { op: "broadcast", list: true }); log = r.log || []; } catch (e) { failed = String((e as Error)?.message || e); }
+    const URLS: [string, string][] = [["/", "首頁"], ["/?tab=year", "年度回顧"], ["/?tab=log", "更新內容"], ["/?tab=soon", "即將上映"], ["/?tab=fest", "影展"]];
+    const AUDS: [string, string][] = [["all", "所有開通知的人"], ["year", "年度回顧有內容的人"]];
+    const d = this.newsDraft, plan = this.newsPlan;
+    const read = (v: Record<string, string>) => { if (v && v.title !== undefined) d.title = String(v.title).trim(); if (v && v.body !== undefined) d.body = String(v.body).trim(); };
+    const name = (list: [string, string][], id: string) => (list.find((x) => x[0] === id) || ["", id])[1];
+    return (
+      <Page title="發送公告" subtitle="管理員專區" onBack={() => this.back()}>
+        {failed ? <Note kind="warn" text={failed} /> : null}
+        {plan ? (
+          <Section title="確定要發嗎" hint="發出去收不回來。在勿擾時段裡的人，會等時段過了才收到。">
+            <Note kind="warn" text={`會送給 ${plan.total} 台裝置（${name(AUDS, plan.aud)}），點了會開「${name(URLS, plan.url)}」。標題：${plan.title}｜內文：${plan.body}`} />
+            <div class="nt-form">
+              {plan.total ? <Button label="確定發送" onTap={async () => {
+                this.newsPlan = null;
+                try { const r = await sy.adm("users", { op: "broadcast", title: plan.title, body: plan.body, url: plan.url, aud: plan.aud, go: true }); this.newsDraft = { title: "", body: "", url: "/", aud: "all" }; await this.ui.toast(`開始發送（共 ${r.total} 台）`); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} /> : null}
+              <Button label="取消" kind="secondary" onTap={() => { this.newsPlan = null; }} />
+            </div>
+          </Section>
+        ) : (
+          <Section title="公告內容" hint="只有開了通知、而且沒關掉「站長公告」的裝置收得到。標題最多 40 字、內文最多 120 字。">
+            <div class="nt-form">
+              <input class="field" name="title" maxlength="40" placeholder="標題" value={d.title} />
+              <textarea class="field" name="body" maxlength="120" rows="3" placeholder="內文">{esc(d.body)}</textarea>
+            </div>
+            <Item kv title="點了要開哪一頁" right={name(URLS, d.url)} onTap={(v: any) => { read(v); const i = URLS.findIndex((x) => x[0] === d.url); d.url = URLS[(i + 1) % URLS.length][0]; }} />
+            <Item kv title="發給誰" right={name(AUDS, d.aud)} onTap={(v: any) => { read(v); d.aud = d.aud === "all" ? "year" : "all"; }} />
+            <div class="nt-form">
+              <Button label="先發給我自己看看" kind="secondary" onTap={async (v: any) => {
+                read(v);
+                if (!d.title || !d.body) { await this.ui.toast("標題和內文都要填"); return; }
+                try { const r = await sy.adm("users", { op: "broadcast", title: d.title, body: d.body, url: d.url, test: true }); await this.ui.toast(r.sent ? `已發到你的 ${r.sent} 台裝置` : "你的裝置都沒有開通知，收不到"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} />
+              <Button label="看看會送給幾台" onTap={async (v: any) => {
+                read(v);
+                if (!d.title || !d.body) { await this.ui.toast("標題和內文都要填"); return; }
+                try { const r = await sy.adm("users", { op: "broadcast", title: d.title, body: d.body, url: d.url, aud: d.aud }); this.newsPlan = { title: d.title, body: d.body, url: d.url, aud: d.aud, total: r.total || 0 }; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} />
+            </div>
+          </Section>
+        )}
+        {log.length ? (
+          <Section title="發過的公告">
+            {log.map((l) => <Item title={l.title} subtitle={`${clockLabel(l.at)}｜${name(AUDS, l.aud)}｜${l.done ? "" : "發送中，"}送出 ${l.sent} 台${l.held ? `、${l.held} 台等勿擾時段過後` : ""}（共 ${l.total} 台）\n${l.body}`} chevron={false} />)}
+          </Section>
+        ) : null}
       </Page>
     );
   }

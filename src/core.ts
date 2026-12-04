@@ -43,6 +43,7 @@ export interface Settings {
   maps?: MapsApp; // 導航用哪個地圖（預設 Apple 地圖）
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
+  yearCardOff?: number; // 首頁的年度回顧卡片：按掉的是哪一年的
   installSeen?: number; // 第一次用瀏覽器開啟時，看過「加到主畫面」的說明了
   installOff?: boolean; // 首頁最上面「加到主畫面」的提醒按掉了
   installLogin?: boolean; // 在瀏覽器登入之後，看過「接著加到主畫面」的說明了
@@ -58,7 +59,7 @@ export interface Settings {
 /** 收藏電影通知種類：open 開放場次了、rel 上映了、end 快下檔了、fest 影展開始了 */
 export interface NotifyPrefs {
   open: boolean; rel: boolean; end: boolean; fest: boolean;
-  favc?: boolean; fmt?: boolean; pre?: boolean; rate?: boolean; week?: boolean; flist?: boolean; cweek?: boolean; reply?: boolean; follow?: boolean; admin?: boolean;
+  favc?: boolean; fmt?: boolean; pre?: boolean; rate?: boolean; week?: boolean; flist?: boolean; cweek?: boolean; reply?: boolean; follow?: boolean; admin?: boolean; news?: boolean;
   fmts?: string[]; // 特殊廳有場次時：要哪幾種廳（IMAX、杜比…）
   preDays?: number; // 上映前幾天提醒（預設 3）
   quietOn?: boolean; quietFrom?: number; quietTo?: number; // 勿擾時段（預設開，22 點到 9 點）
@@ -92,7 +93,7 @@ export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; op
     favs: notifyFavs(s),
   };
 }
-export type NotifyKind = "open" | "rel" | "end" | "fest" | "favc" | "fmt" | "pre" | "rate" | "week" | "flist" | "cweek" | "reply" | "follow" | "admin";
+export type NotifyKind = "open" | "rel" | "end" | "fest" | "favc" | "fmt" | "pre" | "rate" | "week" | "flist" | "cweek" | "reply" | "follow" | "admin" | "news";
 /** 通知種類。group：fav = 跟著收藏的電影走；all = 不用收藏也會發（預設關） */
 export const NOTIFY_KINDS: { id: NotifyKind; label: string; note: string; group: "fav" | "all" | "social" | "admin" }[] = [
   { id: "open", label: "開放場次時", note: "還沒排片的片，戲院開始排場次、可以訂票了", group: "fav" },
@@ -106,13 +107,14 @@ export const NOTIFY_KINDS: { id: NotifyKind; label: string; note: string; group:
   { id: "cweek", label: "收藏影城每週新片", note: "每週四早上一則：你收藏的影城這一週新上哪些片", group: "all" },
   { id: "week", label: "每週新片", note: "每週四早上一則：這一週上映哪些片", group: "all" },
   { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
+  { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（一天最多兩則）", group: "all" },
   { id: "reply", label: "有人回覆或提到我時", note: "回覆你的短評，或在短評裡 @你；推和噓不會跳通知，只列在「通知」頁籤裡", group: "social" },
   { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：短評被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
   { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求", group: "social" },
 ];
 /** 「上映前提醒」可以選幾天前 */
 export const NOTIFY_PRE_STEPS = [1, 3, 7];
-export const notifyPrefs = (s: Settings): NotifyPrefs => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, ...(s.notify || {}) });
+export const notifyPrefs = (s: Settings): NotifyPrefs => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ...(s.notify || {}) });
 /** 勿擾時段（幾點到幾點不發）。預設關閉；打開的話預設是晚上十點到早上九點 */
 export const notifyQuiet = (p: NotifyPrefs): { on: boolean; from: number; to: number } => ({ on: p.quietOn === true, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
 /** 交給通知伺服器的收藏清單：只有片名鍵、片名、影展代碼（海報、收藏時間這些不傳） */
@@ -4295,6 +4297,11 @@ export interface DiaryEntry { k: string; fid?: string; title: string; s: number;
 /** 通知頁的一列：up 有人推我的短評／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
 export interface Activity { kind: "up" | "down" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
+/** 首頁的年度回顧卡片（期間限定）：12 月顯示今年的、1 月顯示去年的；其他月份不顯示（回傳 0） */
+export function yearCardYear(): number {
+  const t = todayTPE(), m = t.slice(5, 7), y = Number(t.slice(0, 4));
+  return m === "12" ? y : m === "01" ? y - 1 : 0;
+}
 // ── 資料更新狀況 ──
 // 各份資料由伺服器的排程定時更新；這裡列出每一份的頻率，上次更新時間問網頁伺服器（它去看排程紀錄，5 分鐘內的人共用同一份答案）
 export interface DataFlow { id: string; label: string; what: string; every: string; lateH: number /* 超過幾小時沒成功算落後 */; admin?: boolean }
