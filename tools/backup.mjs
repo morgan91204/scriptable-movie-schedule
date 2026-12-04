@@ -27,7 +27,9 @@ if (login.status !== 200 || !login.data.token) throw new Error(`管理金鑰登�
 const token = login.data.token;
 try {
   const hub = async (body) => { const r = await post(`${SITE}/api/sync/users`, { token, body: { op: "backup", ...body } }); if (r.status !== 200) throw new Error(`匯出失敗（${r.status} ${r.data.error || ""}）`); return r.data; };
-  const { tables, prefixes } = await hub({ part: "tables" });
+  const first = await hub({ part: "tables" });
+  const { tables, prefixes } = first;
+  if (!Array.isArray(tables) || !Array.isArray(prefixes)) throw new Error(`伺服器回的不是資料表清單（欄位：${Object.keys(first).join("、")}）：網頁版伺服器可能還是舊版`);
   for (const table of tables) {
     const rows = [];
     for (let after = 0; ; ) { const d = await hub({ part: "sql", table, after }); rows.push(...d.rows); if (!d.next) break; after = d.next; }
