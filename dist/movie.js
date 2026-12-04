@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1535
+// @movie-schedule-app 電影行程 v2026.12.04-1544
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1262,6 +1262,7 @@ var CHANGELOG = [
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
+      { kind: "better", text: "影展片、即將上映的片也可以「回報資料」了：類別、海報、評分不對時，點分享鍵旁邊的按鈕選出正確的那一部" },
       { kind: "better", text: "電影頁的片長補齊：已下檔的舊片、即將上映的片也會顯示片長（查得到才有）" },
       { kind: "new", text: "設定多了「資料更新狀況」：場次、票房、評分各自多久更新一次、上次是幾點更新的" },
       { kind: "better", text: "場次資料改成每個整點更新；太久沒更新時，電影清單上方會提醒" },

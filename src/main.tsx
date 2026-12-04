@@ -4186,7 +4186,7 @@ class App {
       const genres = e.genres && e.genres.length ? e.genres : genreNames(cf.g);
       return (
         <Page title={cf.title} subtitle={cf.o && cf.o !== cf.title ? cf.o : cf.y ? `${cf.y} 年` : ""} onBack={() => this.back()}>
-          {this.hero(e, cf.title, [genres.join("・"), [cf.y ? `${cf.y} 年` : "", cf.rt ? `${cf.rt} 分鐘` : ""].filter(Boolean).join("｜"), cf.o && cf.o !== cf.title ? cf.o : ""].filter(Boolean), { en: cf.o, poster: fav.poster, fest: fav.fest })}
+          {this.hero(e, cf.title, [genres.join("・"), [cf.y ? `${cf.y} 年` : "", cf.rt ? `${cf.rt} 分鐘` : ""].filter(Boolean).join("｜"), cf.o && cf.o !== cf.title ? cf.o : ""].filter(Boolean), { en: cf.o, poster: fav.poster, fest: fav.fest }, { genres, en: cf.o, release: cf.y ? String(cf.y) : "" })}
           {this.aboutSection(cf.title, movieAbout({ intro: cf.intro, director: cf.director, cast: cf.cast }), "資料來自 TMDB。")}
           <Note text="目前沒有這部片的場次，也沒有台灣的票房資料。" />
         </Page>
@@ -4194,7 +4194,7 @@ class App {
     }
     return (
       <Page title={fav.title} subtitle={fav.en && fav.en !== fav.title ? fav.en : "收藏電影"} onBack={() => this.back()}>
-        {this.hero(e, fav.title, [fav.en || "", fav.fest ? `收藏自${fav.fest.name}` : ""].filter(Boolean), { en: fav.en, poster: fav.poster, fest: fav.fest })}
+        {this.hero(e, fav.title, [fav.en || "", e.genres && e.genres.length ? e.genres.join("・") : "", fav.fest ? `收藏自${fav.fest.name}` : ""].filter(Boolean), { en: fav.en, poster: fav.poster, fest: fav.fest }, { genres: e.genres || [], en: fav.en })}
         <Note text="目前查不到這部片的場次，可能已經下檔，或還沒排片。之後有場次時，從首頁「收藏電影」點進來就會直接到場次頁。" />
       </Page>
     );
@@ -4229,12 +4229,7 @@ class App {
     // 沒找到確定的預告片：不列原因（太多字），只說按鈕會開 YouTube 的搜尋結果
     if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
     // 資料不對（類別、海報、評分）：進選片頁。分享鍵右邊的「回報資料」和沒有海報時點預設圖都是它
-    const openReport = () => {
-      if (!rep) return;
-      const codes = rep.genres.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
-      this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null;
-      this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", !!poster || !!e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn)), "尋找這部片…");
-    };
+    const openReport = () => { if (rep) this.openReport(title, rep, !!poster || !!e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn)); };
     return (
       <Hero
         title={title}
@@ -4254,6 +4249,12 @@ class App {
         onTrailer={async () => Safari.open((x || (await e.px))?.trailer || search)}
       />
     ) + (opt?.noCommunity ? "" : this.community(title, e.c));
+  }
+  /** 進選片頁（回報資料）：確認這部片是 TMDB 的哪一部，類別、海報、評分照那一部。每一種電影頁都要有這個入口 */
+  openReport(title: string, rep: { genres: string[]; en?: string; release?: string }, hasPoster: boolean, hasRatings: boolean) {
+    const codes = rep.genres.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
+    this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null;
+    this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", hasPoster, hasRatings), "尋找這部片…");
   }
   aboutOpenFor = ""; // 哪一部片的劇情簡介展開了（預設只顯示三行）
   /** 劇情簡介：先顯示約三行，點「展開簡介」才看全文和導演、演員；短的就直接全部顯示 */
@@ -4294,7 +4295,7 @@ class App {
           x.genres.length ? x.genres.join("・") : "",
           [m.runtime ? `${m.runtime} 分鐘` + (m.runtimeFrom ? `（${m.runtimeFrom}）` : "") : "片長未提供，下一步可手動輸入", m.rating || (tw ? tw.rating : "") || ""].filter(Boolean).join("｜"),
           tw ? releaseLabel(m.release || tw.release || releaseOf(m.title)) : m.release ? releaseLabel(m.release) : "",
-        ])}
+        ], undefined, { genres: x.genres, en: tw ? tw.en : "", release: m.release || (tw ? tw.release : "") || releaseOf(m.title) })}
         {/* 這一頁只有這間影城、這一天的場次：標題寫清楚是哪間、哪天；這部片在其他影城也有演的話，旁邊一個小入口去看全部 */}
         {bonus}
         <div class="tv-head">
@@ -4759,10 +4760,14 @@ class App {
       this.seat = x.room;
       this.go(() => this.confirmView({ cinema, address: cinema.address || "", booking: x.ticket || film.url, sourceUrl: film.url, date: x.date, movie, version, time: x.time }));
     };
+    // 類別、海報跟院線片同一套（管理員核可的優先）；影展官網沒給海報時才用找到的那一張
+    const fGenres = await movieGenres(film.title).catch(() => [] as string[]);
+    const fOver = film.poster ? "" : await posterOver(film.title).catch(() => "");
+    const fPoster = film.poster || (fOver && fOver !== "-" ? fOver : "") || undefined;
     const end = (x: FestivalSession) => (film.mins ? fmt(new Date(tpeDate(x.date, x.time).getTime() + (film.mins + this.settings.ads) * 6e4)).slice(-5) : "");
     return (
       <Page title={film.title} subtitle={f.name} onBack={() => this.back()}>
-        <Hero title={film.title} poster={film.poster || undefined} lines={[[film.rating, film.mins ? `${film.mins} 分鐘` : ""].filter(Boolean).join("｜"), `${f.name}（${festivalStateLabel(f)}）`, "影展片名，院線上映時可能不同", ...(r === undefined ? ["評分讀取中…"] : [])]} badges={this.ratingBadges(r)} fav={this.favOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} trailerLabel={festivalTrailer(film).label} onTrailer={() => Safari.open(festivalTrailer(film).url)} />
+        <Hero title={film.title} poster={fPoster} onReport={() => this.openReport(film.title, { genres: fGenres }, !!fPoster, !r || !!(r.imdb || r.tomato || r.popcorn))} lines={[fGenres.length ? fGenres.join("・") : "", [film.rating, film.mins ? `${film.mins} 分鐘` : ""].filter(Boolean).join("｜"), `${f.name}（${festivalStateLabel(f)}）`, "影展片名，院線上映時可能不同", ...(r === undefined ? ["評分讀取中…"] : [])]} badges={this.ratingBadges(r)} fav={this.favOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} trailerLabel={festivalTrailer(film).label} onTrailer={() => Safari.open(festivalTrailer(film).url)} />
         {this.community(film.title, rated)}
         {film.intro || film.credits ? (
           <Section title="介紹" hint={`介紹來自${f.source}。`}>
@@ -5125,9 +5130,10 @@ class App {
     const date = u.release.replace(/-/g, "/");
     const soonAbout = movieAbout(u);
     const soonRt = u.runtime || (await this.runtimeById(u.title, u.release));
+    const soonGenres = e.genres && e.genres.length ? e.genres : await movieGenres(u.title, u.release).catch(() => [] as string[]);
     return (
       <Page title={u.title} subtitle={u.en && u.en !== u.title ? u.en : `${date} 上映`} onBack={() => this.back()}>
-        {this.hero(e, u.title, [u.en, [`${date} ${u.approx ? "當週" : ""}上映`, u.rating, soonRt ? `${soonRt} 分鐘` : ""].filter(Boolean).join("｜")].filter(Boolean), { en: u.en, poster: u.poster })}
+        {this.hero(e, u.title, [u.en, soonGenres.length ? soonGenres.join("・") : "", [`${date} ${u.approx ? "當週" : ""}上映`, u.rating, soonRt ? `${soonRt} 分鐘` : ""].filter(Boolean).join("｜")].filter(Boolean), { en: u.en, poster: u.poster }, { genres: soonGenres, en: u.en, release: u.release })}
         {soonAbout.text || soonAbout.credits ? (
           <Section title={soonAbout.text ? "劇情簡介" : "導演與演員"} hint="資料來自 TMDB。">
             <Para text={soonAbout.text || soonAbout.credits} dim={soonAbout.text ? soonAbout.credits : ""} />
