@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-0930
+// @movie-schedule-app 電影行程 v2026.12.04-1016
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -4457,6 +4457,33 @@ async function catalogFind(q) {
   if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試");
   return r.data.list || [];
 }
+async function catalogPeek(tmdb2) {
+  const r = await socialCall("film-open", { id: tmdb2, peek: true });
+  if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
+  if (r.status === 404) throw new Error("TMDB 上找不到這部片");
+  if (r.status !== 200 || !r.data) throw new Error("暫時讀不到這部片，請稍後再試");
+  return { id: String(r.data.id || ""), y: Number(r.data.y) || 0, film: r.data.film || null };
+}
+async function twFilmOfImdb(id) {
+  if (!/^tt\d+$/.test(id)) return null;
+  const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => []), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
+  const admin = (title, release) => {
+    const o = identOverNow[communityKey(title)];
+    return o && /^tt\d+$/.test(o.id) && overApplies(title, release) ? o.id : "";
+  };
+  for (const m of movies) {
+    const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
+    const mid = admin(m.title, m.release) || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
+    if (mid === id) return { kind: "now", m };
+  }
+  let best = null;
+  const years = box && box.years || {};
+  for (const y of Object.keys(years)) for (const x of years[y]) {
+    const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : void 0;
+    if ((admin(x.name, x.release) || rec && rec.id || "") === id && (!best || String(x.release || "") > String(best.release || ""))) best = x;
+  }
+  return best ? { kind: "year", x: best } : null;
+}
 async function catalogOpen(tmdb2, dis = false) {
   const r = await socialCall("film-open", { id: tmdb2, dis });
   if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
@@ -6270,7 +6297,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
-      { kind: "new", text: "所有電影都找得到了：首頁搜尋結果最下面多一列「在所有電影裡找」，沒在台灣上映、年代比較早的片也能開電影頁（海報、簡介、IMDb・爛番茄評分），一樣可以評分、寫短評、記進片單。資料來自 TMDB；這些片目前沒有場次和台灣票房" },
+      { kind: "new", text: "所有電影都找得到了：首頁搜尋會連沒在台灣上映、年代比較早的片一起找，列在「歷年電影」那一組（標「無票房紀錄」）。點進去有海報、簡介、IMDb・爛番茄評分，一樣可以評分、寫短評、記進片單。台灣上映或重映過的片會直接開有票房的那一頁。資料來自 TMDB" },
       { kind: "better", text: "片刻的標語換成「影迷的每一個片刻」：分頁標題、分享連結的預覽圖和說明一起更新（首頁那行「全台幾間影城場次一次查」保留）" },
       { kind: "new", text: "意見回饋跟著帳號走：登入之後，在別台裝置送過的回饋和站長的回覆也看得到（沒登入的維持只有那台看得到）" },
       { kind: "new", text: "從分享連結、QR Code 進來還沒登入的人：個人頁最下面多一區「你也可以用片刻」，可以登入建立片單、查場次、加到主畫面" },
@@ -6453,7 +6480,6 @@ var App = class {
     this.cinemaFavOpen = [];
     this.issuerQuery = "";
     // ── 片庫：場次、票房資料裡沒有的片，從 TMDB 找；點開才建檔，建了就固定 ──
-    this.catQ = "";
     this.catJob = null;
     // ── 首頁 ──
     this.homeQuery = "";
@@ -6729,7 +6755,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-0930");
+    if (true) return checkLatest("2026.12.04-1016");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6737,7 +6763,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-0930") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-1016") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7098,47 +7124,29 @@ var App = class {
       this.switchTab("home");
     } }));
   }
-  /** 全域搜尋結果最下面的一列：這裡沒有的片，到所有電影裡找 */
-  catalogLink(q) {
-    return /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h(Item, { icon: "🎞", title: `在所有電影裡找「${q}」`, subtitle: "沒在台灣上映、年代比較早的片也找得到", accent: true, onTap: () => {
-      this.catQ = q;
-      this.go(() => this.catalogSearchView(), "尋找電影…");
-    } }));
+  // 首頁搜尋：同一個字在所有電影（TMDB）裡找到的
+  /** 點開一筆 TMDB 的搜尋結果。先問它是 IMDb 的哪一部：場次、票房資料裡有同一部（管理員或資料流程認定的 IMDb 編號相同）就開那一頁，不另外建檔。
+   *  沒有才建檔。片名跟台灣資料裡的片相同時：年份差一年以內當同一部；差更多是同名的別部片，建檔時片名加上年份分開 */
+  async openTw(tw) {
+    if (!tw) return false;
+    if (tw.kind === "now") this.go(() => this.movieView(tw.m, ""), `讀取《${tw.m.title}》的放映影城…`);
+    else this.go(() => this.boxMovieView(tw.x), `讀取《${tw.x.name}》…`);
+    return true;
   }
-  async catalogSearchView() {
-    const q = this.catQ.trim();
-    let list = [], failed = "", pending = false;
-    if (q.length >= 1) {
-      if (!this.catJob || this.catJob.q !== q) this.catJob = { q, job: sleep(this.catJob ? 700 : 0).then(() => this.catQ.trim() === q ? catalogFind(q) : []) };
-      const job = this.catJob.job;
-      const got = await Promise.race([job.then((l) => ({ l }), (e) => ({ e: String(e?.message || e) })), sleep(this.rerendering ? 0 : 1500).then(() => null)]);
-      if (!got) {
-        pending = true;
-        this.late = [job.catch(() => void 0)];
-      } else if ("e" in got) {
-        failed = got.e;
-        this.catJob = null;
-      } else list = got.l;
-    }
-    const src = (c) => c.p ? { src: "https://image.tmdb.org/t/p/w154" + c.p } : { src: "" };
-    return /* @__PURE__ */ h(Page, { title: "所有電影", subtitle: "資料來自 TMDB", onBack: () => this.back() }, /* @__PURE__ */ h(Search, { mag: true, value: this.catQ, placeholder: "片名（中文、英文、原文都可以）", onInput: (t) => {
-      this.catQ = t;
-    } }), failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, list.length ? /* @__PURE__ */ h(Section, { hint: "點一部就會建立它的電影頁，可以評分、寫短評、記進片單。" }, list.map((c) => /* @__PURE__ */ h(Item, { thumb: src(c), title: c.t || c.o, subtitle: [c.o && c.o !== c.t ? c.o : "", c.y ? String(c.y) : "年份不明", genreNames(c.g).join("・")].filter(Boolean).join("\n"), onTap: () => this.openCatalog(c) }))) : pending ? /* @__PURE__ */ h(Note, { text: "正在找電影…" }) : failed || !q ? null : /* @__PURE__ */ h("div", { class: "empty-near" }, /* @__PURE__ */ h(Empty, { icon: "🔎", text: "找不到這部片，換個片名（英文或原文）試試。" })));
-  }
-  /** 點開一筆 TMDB 的搜尋結果。片名跟場次／票房資料裡的片相同時：年份差一年以內是同一部，直接開原本那一頁；
-   *  差更多是同名的別部片，建檔時片名加上年份分開（寧可多一個年份，也不要兩部片共用評分和短評） */
   async openCatalog(c) {
     const name = c.t || c.o;
     try {
+      const pk = await catalogPeek(c.id);
+      if (await this.openTw(await twFilmOfImdb(pk.id).catch(() => null))) return;
       let dis = false;
-      const known = catalogHit(name);
-      if (!(known && known.tmdb === c.id)) {
+      if (!pk.film) {
         const hits = await globalSearch(name, []).catch(() => null);
         const same = (t) => communityKey(t) === communityKey(name);
         const ys = [];
+        const thisYear = Number(todayTPE().slice(0, 4));
         if (hits) {
-          for (const m of hits.now) if (same(m.title)) ys.push(Number((m.release || "").slice(0, 4)) || Number(todayTPE().slice(0, 4)));
-          for (const e of hits.soon) if (same(e.title)) ys.push(Number(((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4)) || Number(todayTPE().slice(0, 4)));
+          for (const m of hits.now) if (same(m.title)) ys.push(Number((m.release || "").slice(0, 4)) || thisYear);
+          for (const e of hits.soon) if (same(e.title)) ys.push(Number(((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4)) || thisYear);
           for (const x of hits.year) if (same(x.name)) ys.push(Number(String(x.release || "").slice(0, 4)) || 0);
         }
         if (ys.some((y) => y && (c.y && Math.abs(y - c.y) <= 1 || c.ty && Math.abs(y - c.ty) <= 1))) {
@@ -7187,16 +7195,37 @@ var App = class {
       const gs = this.gsJob.job;
       const got = await Promise.race([gs, sleep(this.rerendering ? 0 : 150).then(() => null)]);
       const pendingGs = !got;
-      if (pendingGs) this.late = [gs];
       const k0 = q.toLowerCase().replace(/臺/g, "台");
       const hits = got || { cinemas: this.cinemas.filter((c) => `${c.name} ${c.city} ${c.district} ${c.id} ${c.aliases || ""}`.toLowerCase().replace(/臺/g, "台").includes(k0)), now: [], soon: [], year: [], fest: [], best: [], loose: false };
-      const total = hits.cinemas.length + hits.now.length + hits.soon.length + hits.year.length + hits.fest.length;
+      const cq = Array.from(q).length >= 2 ? q : "";
+      if (cq && (!this.catJob || this.catJob.q !== cq)) this.catJob = { q: cq, job: sleep(700).then(() => this.homeQuery.trim() === cq ? catalogFind(cq) : []).catch(() => []) };
+      const catJob = cq && this.catJob ? this.catJob.job : null;
+      const catGot = catJob ? await Promise.race([catJob, sleep(0).then(() => null)]) : [];
+      const pendingCat = !catGot;
+      if (pendingGs || pendingCat) this.late = [pendingGs ? gs : null, pendingCat ? catJob : null].filter(Boolean);
+      const twYears = {};
+      const noteY = (t, y) => {
+        (twYears[communityKey(t)] ||= []).push(y);
+      };
+      const thisYear = Number(todayTPE().slice(0, 4));
+      for (const m of hits.now) noteY(m.title, Number((m.release || "").slice(0, 4)) || thisYear);
+      for (const e of hits.soon) noteY(e.title, Number(((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4)) || thisYear);
+      for (const x of hits.year) noteY(x.name, Number(String(x.release || "").slice(0, 4)) || 0);
+      const cats = pendingGs ? [] : (catGot || []).filter((c) => (c.t || c.o) && !(twYears[communityKey(c.t || c.o)] || []).some((y) => y && (c.y && Math.abs(y - c.y) <= 1 || c.ty && Math.abs(y - c.ty) <= 1)));
+      const exact = (c) => communityKey(c.t || c.o) === communityKey(q);
+      const catRow = (c) => /* @__PURE__ */ h(Item, { title: c.t || c.o, subtitle: [c.y ? `${c.y} 年` : "", c.o && c.o !== c.t ? c.o : "", "無票房紀錄"].filter(Boolean).join("｜"), onTap: () => this.openCatalog(c) });
+      const yearRows = [
+        ...cats.filter(exact).map(catRow),
+        ...hits.year.map((x) => /* @__PURE__ */ h(Item, { title: x.name, subtitle: [boxIsRerun(x) ? "重映" : boxHasLaterRun(x) ? "首映" : "", String(x.release || "").slice(0, 10).replace(/-/g, "/") + " 上映", `票房 ${money(x.total)}`].filter(Boolean).join("｜"), tag: { text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }, onTap: () => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`) })),
+        ...cats.filter((c) => !exact(c)).map(catRow)
+      ];
+      const total = hits.cinemas.length + hits.now.length + hits.soon.length + yearRows.length + hits.fest.length;
       const MAX = 5;
       const tools = this.showAllOf("home|" + q, MAX);
       const { lim, more, head } = tools;
-      return /* @__PURE__ */ h(Page, { title: "🎬 片刻", subtitle: pendingGs ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆` }, /* @__PURE__ */ h(Search, { value: this.homeQuery, placeholder: "搜尋電影、影城（可以用空白隔開好幾個字）", onInput: (t) => {
+      return /* @__PURE__ */ h(Page, { title: "🎬 片刻", subtitle: pendingGs || pendingCat && !total ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆` }, /* @__PURE__ */ h(Search, { value: this.homeQuery, placeholder: "搜尋電影、影城（可以用空白隔開好幾個字）", onInput: (t) => {
         this.homeQuery = t;
-      } }), pendingGs ? null : this.searchTop(hits, q, tools), hits.cinemas.length ? /* @__PURE__ */ h(Section, null, head("cinemas", `影城（${hits.cinemas.length}）`), hits.cinemas.slice(0, lim("cinemas")).map((c) => this.cinemaItem(c)), more("cinemas", hits.cinemas.length, "間")) : null, hits.now.length ? /* @__PURE__ */ h(Section, null, head("now", `現正上映（${hits.now.length}）`), hits.now.slice(0, lim("now")).map((m) => /* @__PURE__ */ h(Item, { title: m.title, subtitle: movieLines(m).filter(Boolean).join("\n"), tag: { text: "上映中", tone: "now" }, onTap: () => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`) })), more("now", hits.now.length, "部")) : null, hits.soon.length ? /* @__PURE__ */ h(Section, null, head("soon", `即將上映（${hits.soon.length}）`), hits.soon.slice(0, lim("soon")).map((e) => /* @__PURE__ */ h(Item, { title: e.title, subtitle: e.lines.filter(Boolean).join("\n"), onTap: e.m ? () => this.go(() => this.movieView(e.m, ""), `讀取《${e.title}》的放映影城…`) : e.u ? () => this.go(() => this.soonMovieView(e.u), `讀取《${e.title}》…`) : void 0 })), more("soon", hits.soon.length, "部")) : null, hits.year.length ? /* @__PURE__ */ h(Section, null, head("year", `歷年電影（${hits.year.length}）`), hits.year.slice(0, lim("year")).map((x) => /* @__PURE__ */ h(Item, { title: x.name, subtitle: [boxIsRerun(x) ? "重映" : boxHasLaterRun(x) ? "首映" : "", String(x.release || "").slice(0, 10).replace(/-/g, "/") + " 上映", `票房 ${money(x.total)}`].filter(Boolean).join("｜"), tag: { text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }, onTap: () => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`) })), more("year", hits.year.length, "部")) : null, hits.fest.length ? /* @__PURE__ */ h(Section, null, head("fest", `影展（${hits.fest.length}）`), hits.fest.slice(0, lim("fest")).map(({ f, film }) => /* @__PURE__ */ h(Item, { title: film.title, subtitle: `${f.start.slice(0, 4)} ${f.name}`, onTap: () => this.go(() => this.festivalFilmView(f, film)) })), more("fest", hits.fest.length, "部")) : null, pendingGs ? /* @__PURE__ */ h(Note, { text: "正在找電影…" }) : total ? this.catalogLink(q) : /* @__PURE__ */ h(Fragment, null, this.catalogLink(q), /* @__PURE__ */ h("div", { class: "empty-near" }, /* @__PURE__ */ h(Empty, { icon: "🔎", text: "場次和票房資料裡找不到相符的電影或影城。" }))));
+      } }), pendingGs ? null : this.searchTop(hits, q, tools), hits.cinemas.length ? /* @__PURE__ */ h(Section, null, head("cinemas", `影城（${hits.cinemas.length}）`), hits.cinemas.slice(0, lim("cinemas")).map((c) => this.cinemaItem(c)), more("cinemas", hits.cinemas.length, "間")) : null, hits.now.length ? /* @__PURE__ */ h(Section, null, head("now", `現正上映（${hits.now.length}）`), hits.now.slice(0, lim("now")).map((m) => /* @__PURE__ */ h(Item, { title: m.title, subtitle: movieLines(m).filter(Boolean).join("\n"), tag: { text: "上映中", tone: "now" }, onTap: () => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`) })), more("now", hits.now.length, "部")) : null, hits.soon.length ? /* @__PURE__ */ h(Section, null, head("soon", `即將上映（${hits.soon.length}）`), hits.soon.slice(0, lim("soon")).map((e) => /* @__PURE__ */ h(Item, { title: e.title, subtitle: e.lines.filter(Boolean).join("\n"), onTap: e.m ? () => this.go(() => this.movieView(e.m, ""), `讀取《${e.title}》的放映影城…`) : e.u ? () => this.go(() => this.soonMovieView(e.u), `讀取《${e.title}》…`) : void 0 })), more("soon", hits.soon.length, "部")) : null, yearRows.length ? /* @__PURE__ */ h(Section, { hint: cats.length ? "2016 年以前或沒在台灣上映的片，台灣票房無紀錄。" : "" }, head("year", `歷年電影（${yearRows.length}）`), yearRows.slice(0, lim("year")), more("year", yearRows.length, "部")) : null, hits.fest.length ? /* @__PURE__ */ h(Section, null, head("fest", `影展（${hits.fest.length}）`), hits.fest.slice(0, lim("fest")).map(({ f, film }) => /* @__PURE__ */ h(Item, { title: film.title, subtitle: `${f.start.slice(0, 4)} ${f.name}`, onTap: () => this.go(() => this.festivalFilmView(f, film)) })), more("fest", hits.fest.length, "部")) : null, pendingGs || pendingCat && !total ? /* @__PURE__ */ h(Note, { text: "正在找電影…" }) : total ? null : /* @__PURE__ */ h(Empty, { icon: "🔎", text: "找不到相符的電影或影城，換個關鍵字試試。" }));
     }
     return /* @__PURE__ */ h(Page, { title: "🎬 片刻", subtitle: srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查` }, this.logBar(), srcDown ? /* @__PURE__ */ h("div", { class: "warnbar" }, /* @__PURE__ */ h("span", null, "⚠️ 場次資料暫時讀不到，稍後再試。收藏、片單和社群不受影響。"), /* @__PURE__ */ h("button", { class: "warnbar-go", onTap: () => {
     } }, "重試")) : null, false ? /* @__PURE__ */ h("div", { class: "nb nb-top" }, /* @__PURE__ */ h("span", { class: "nb-i", "aria-hidden": "true" }, "📲"), /* @__PURE__ */ h("span", { class: "nb-t" }, "把片刻加到主畫面：像 App 一樣開啟，還能收到通知。"), /* @__PURE__ */ h("button", { class: "nb-go", onTap: () => this.go(() => this.installView()) }, "怎麼加"), /* @__PURE__ */ h("button", { class: "nb-x", "aria-label": "不再提醒", onTap: () => {
@@ -8560,7 +8589,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0930");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-1016");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -9029,7 +9058,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0930"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-1016"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -9094,11 +9123,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-0930"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-1016"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-0930"}`,
+      `版本 ${"2026.12.04-1016"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9670,12 +9699,14 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   }
   /** 收藏的片目前哪裡都沒有場次：票房排行（2016 年至今）找得到就開那一頁；找不到就只顯示海報、評分、預告 */
   async favMovieView(fav) {
-    const x = await favMovieBox(fav);
-    if (x) return this.boxMovieView(x);
     await catalogKnow([fav.title]).catch(() => void 0);
     const cf = catalogHit(fav.title);
+    const x = cf ? null : await favMovieBox(fav);
+    if (x) return this.boxMovieView(x);
     const e = await this.extras(fav.title, void 0, fav.en || cf && cf.o || void 0);
     if (cf) {
+      const tw = cf.id ? await twFilmOfImdb(cf.id).catch(() => null) : null;
+      if (tw) return tw.kind === "now" ? this.movieView(tw.m, "") : this.boxMovieView(tw.x);
       const genres = e.genres && e.genres.length ? e.genres : genreNames(cf.g);
       return /* @__PURE__ */ h(Page, { title: cf.title, subtitle: [cf.y ? String(cf.y) : "", cf.o && cf.o !== cf.title ? cf.o : ""].filter(Boolean).join("｜"), onBack: () => this.back() }, this.hero(e, cf.title, [genres.join("・"), [cf.y ? `${cf.y} 年` : "", cf.rt ? `${cf.rt} 分鐘` : ""].filter(Boolean).join("｜"), cf.o && cf.o !== cf.title ? cf.o : ""].filter(Boolean), { en: cf.o, poster: fav.poster, fest: fav.fest }), this.aboutSection(cf.title, movieAbout({ intro: cf.intro, director: cf.director, cast: cf.cast }), "資料來自 TMDB。"), /* @__PURE__ */ h(Note, { text: "目前沒有這部片的場次，也沒有台灣的票房資料。" }));
     }
@@ -9886,7 +9917,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0930"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-1016"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

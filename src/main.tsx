@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, catalogFind, catalogOpen, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -554,58 +554,31 @@ class App {
     );
   }
   // ── 片庫：場次、票房資料裡沒有的片，從 TMDB 找；點開才建檔，建了就固定 ──
-  catQ = "";
-  catJob: { q: string; job: Promise<CatalogCandidate[]> } | null = null;
-  /** 全域搜尋結果最下面的一列：這裡沒有的片，到所有電影裡找 */
-  catalogLink(q: string): string {
-    return (
-      <Section>
-        <Item icon="🎞" title={`在所有電影裡找「${q}」`} subtitle="沒在台灣上映、年代比較早的片也找得到" accent onTap={() => { this.catQ = q; this.go(() => this.catalogSearchView(), "尋找電影…"); }} />
-      </Section>
-    );
+  catJob: { q: string; job: Promise<CatalogCandidate[]> } | null = null; // 首頁搜尋：同一個字在所有電影（TMDB）裡找到的
+  /** 點開一筆 TMDB 的搜尋結果。先問它是 IMDb 的哪一部：場次、票房資料裡有同一部（管理員或資料流程認定的 IMDb 編號相同）就開那一頁，不另外建檔。
+   *  沒有才建檔。片名跟台灣資料裡的片相同時：年份差一年以內當同一部；差更多是同名的別部片，建檔時片名加上年份分開 */
+  async openTw(tw: Awaited<ReturnType<typeof twFilmOfImdb>>): Promise<boolean> {
+    if (!tw) return false;
+    if (tw.kind === "now") this.go(() => this.movieView(tw.m, ""), `讀取《${tw.m.title}》的放映影城…`);
+    else this.go(() => this.boxMovieView(tw.x), `讀取《${tw.x.name}》…`);
+    return true;
   }
-  async catalogSearchView(): Promise<string> {
-    const q = this.catQ.trim();
-    let list: CatalogCandidate[] = [], failed = "", pending = false;
-    if (q.length >= 1) {
-      // 邊打字邊找：停手 0.7 秒才真的去查（中途又改了字的那幾次不發請求，省伺服器向 TMDB 查詢的額度）
-      if (!this.catJob || this.catJob.q !== q) this.catJob = { q, job: sleep(this.catJob ? 700 : 0).then(() => (this.catQ.trim() === q ? catalogFind(q) : [])) };
-      const job = this.catJob.job;
-      const got = await Promise.race([job.then((l) => ({ l }), (e) => ({ e: String((e as Error)?.message || e) })), sleep(this.rerendering ? 0 : 1500).then(() => null)]);
-      if (!got) { pending = true; this.late = [job.catch(() => undefined)]; }
-      else if ("e" in got) { failed = got.e; this.catJob = null; }
-      else list = got.l;
-    }
-    const src = (c: CatalogCandidate) => (c.p ? { src: "https://image.tmdb.org/t/p/w154" + c.p } : { src: "" });
-    return (
-      <Page title="所有電影" subtitle="資料來自 TMDB" onBack={() => this.back()}>
-        <Search mag value={this.catQ} placeholder="片名（中文、英文、原文都可以）" onInput={(t) => { this.catQ = t; }} />
-        {failed ? <Note kind="warn" text={failed} /> : null}
-        {list.length ? (
-          <Section hint="點一部就會建立它的電影頁，可以評分、寫短評、記進片單。">
-            {list.map((c) => <Item thumb={src(c)} title={c.t || c.o} subtitle={[c.o && c.o !== c.t ? c.o : "", c.y ? String(c.y) : "年份不明", genreNames(c.g).join("・")].filter(Boolean).join("\n")} onTap={() => this.openCatalog(c)} />)}
-          </Section>
-        ) : pending ? <Note text="正在找電影…" /> : failed || !q ? null : <div class="empty-near"><Empty icon="🔎" text="找不到這部片，換個片名（英文或原文）試試。" /></div>}
-      </Page>
-    );
-  }
-  /** 點開一筆 TMDB 的搜尋結果。片名跟場次／票房資料裡的片相同時：年份差一年以內是同一部，直接開原本那一頁；
-   *  差更多是同名的別部片，建檔時片名加上年份分開（寧可多一個年份，也不要兩部片共用評分和短評） */
   async openCatalog(c: CatalogCandidate): Promise<void> {
     const name = c.t || c.o;
     try {
+      const pk = await catalogPeek(c.id);
+      if (await this.openTw(await twFilmOfImdb(pk.id).catch(() => null))) return;
       let dis = false;
-      const known = catalogHit(name);
-      if (!(known && known.tmdb === c.id)) {
+      if (!pk.film) {
         const hits = await globalSearch(name, []).catch(() => null);
         const same = (t: string) => communityKey(t) === communityKey(name);
         const ys: number[] = [];
+        const thisYear = Number(todayTPE().slice(0, 4));
         if (hits) {
-          for (const m of hits.now) if (same(m.title)) ys.push(Number((m.release || "").slice(0, 4)) || Number(todayTPE().slice(0, 4)));
-          for (const e of hits.soon) if (same(e.title)) ys.push(Number(((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4)) || Number(todayTPE().slice(0, 4)));
+          for (const m of hits.now) if (same(m.title)) ys.push(Number((m.release || "").slice(0, 4)) || thisYear);
+          for (const e of hits.soon) if (same(e.title)) ys.push(Number(((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4)) || thisYear);
           for (const x of hits.year) if (same(x.name)) ys.push(Number(String(x.release || "").slice(0, 4)) || 0);
         }
-        // 重映片的上映年是重映那一年，跟原片年份對不上：只要台灣資料裡有同名的片，而且不是「同一年」，一律當成另一部分開建檔
         // TMDB 記的台灣上映年（ty）對得上的也算同一部（重映）
         if (ys.some((y) => y && ((c.y && Math.abs(y - c.y) <= 1) || (c.ty && Math.abs(y - c.ty) <= 1)))) { await this.openTitle(name); return; }
         dis = ys.length > 0;
@@ -653,15 +626,38 @@ class App {
       const gs = this.gsJob.job;
       const got = await Promise.race([gs, sleep(this.rerendering ? 0 : 150).then(() => null)]);
       const pendingGs = !got;
-      if (pendingGs) this.late = [gs];
       const k0 = q.toLowerCase().replace(/臺/g, "台");
       const hits: GlobalHits = got || { cinemas: this.cinemas.filter((c) => `${c.name} ${c.city} ${c.district} ${c.id} ${c.aliases || ""}`.toLowerCase().replace(/臺/g, "台").includes(k0)), now: [], soon: [], year: [], fest: [], best: [], loose: false };
-      const total = hits.cinemas.length + hits.now.length + hits.soon.length + hits.year.length + hits.fest.length;
+      // 所有電影（TMDB）：場次、票房資料裡沒有的片也一起找，併在「歷年電影」那一組後面。
+      // 停手 0.7 秒才真的去查（中途又改了字的那幾次不發請求，省伺服器向 TMDB 查詢的額度）
+      const cq = Array.from(q).length >= 2 ? q : "";
+      if (cq && (!this.catJob || this.catJob.q !== cq)) this.catJob = { q: cq, job: sleep(700).then(() => (this.homeQuery.trim() === cq ? catalogFind(cq) : [])).catch(() => [] as CatalogCandidate[]) };
+      const catJob = cq && this.catJob ? this.catJob.job : null;
+      const catGot = catJob ? await Promise.race([catJob, sleep(0).then(() => null)]) : [];
+      const pendingCat = !catGot;
+      if (pendingGs || pendingCat) this.late = [pendingGs ? gs : null, pendingCat ? catJob : null].filter(Boolean) as Promise<unknown>[];
+      // 台灣資料裡已經列出來的同一部（片名相同、年份對得上）不重複列
+      const twYears: Record<string, number[]> = {};
+      const noteY = (t: string, y: number) => { (twYears[communityKey(t)] ||= []).push(y); };
+      const thisYear = Number(todayTPE().slice(0, 4));
+      for (const m of hits.now) noteY(m.title, Number((m.release || "").slice(0, 4)) || thisYear);
+      for (const e of hits.soon) noteY(e.title, Number(((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4)) || thisYear);
+      for (const x of hits.year) noteY(x.name, Number(String(x.release || "").slice(0, 4)) || 0);
+      const cats = pendingGs ? [] : (catGot || []).filter((c) => (c.t || c.o) && !(twYears[communityKey(c.t || c.o)] || []).some((y) => y && ((c.y && Math.abs(y - c.y) <= 1) || (c.ty && Math.abs(y - c.ty) <= 1))));
+      // 片名跟搜尋字完全一樣的排最前面（多半就是要找的那一部），其餘接在台灣資料後面
+      const exact = (c: CatalogCandidate) => communityKey(c.t || c.o) === communityKey(q);
+      const catRow = (c: CatalogCandidate) => <Item title={c.t || c.o} subtitle={[c.y ? `${c.y} 年` : "", c.o && c.o !== c.t ? c.o : "", "無票房紀錄"].filter(Boolean).join("｜")} onTap={() => this.openCatalog(c)} />;
+      const yearRows: string[] = [
+        ...cats.filter(exact).map(catRow),
+        ...hits.year.map((x) => <Item title={x.name} subtitle={[boxIsRerun(x) ? "重映" : boxHasLaterRun(x) ? "首映" : "", String(x.release || "").slice(0, 10).replace(/-/g, "/") + " 上映", `票房 ${money(x.total)}`].filter(Boolean).join("｜")} tag={{ text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }} onTap={() => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`)} />),
+        ...cats.filter((c) => !exact(c)).map(catRow),
+      ];
+      const total = hits.cinemas.length + hits.now.length + hits.soon.length + yearRows.length + hits.fest.length;
       const MAX = 5;
       const tools = this.showAllOf("home|" + q, MAX);
       const { lim, more, head } = tools; // 每一組先列 5 筆，點「顯示全部」在原地展開
       return (
-        <Page title="🎬 片刻" subtitle={pendingGs ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
+        <Page title="🎬 片刻" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
           <Search value={this.homeQuery} placeholder="搜尋電影、影城（可以用空白隔開好幾個字）" onInput={(t) => { this.homeQuery = t; }} />
           {pendingGs ? null : this.searchTop(hits, q, tools)}
           {hits.cinemas.length ? (
@@ -685,11 +681,11 @@ class App {
               {more("soon", hits.soon.length, "部")}
             </Section>
           ) : null}
-          {hits.year.length ? (
-            <Section>
-              {head("year", `歷年電影（${hits.year.length}）`)}
-              {hits.year.slice(0, lim("year")).map((x) => <Item title={x.name} subtitle={[boxIsRerun(x) ? "重映" : boxHasLaterRun(x) ? "首映" : "", String(x.release || "").slice(0, 10).replace(/-/g, "/") + " 上映", `票房 ${money(x.total)}`].filter(Boolean).join("｜")} tag={{ text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }} onTap={() => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`)} />)}
-              {more("year", hits.year.length, "部")}
+          {yearRows.length ? (
+            <Section hint={cats.length ? "2016 年以前或沒在台灣上映的片，台灣票房無紀錄。" : ""}>
+              {head("year", `歷年電影（${yearRows.length}）`)}
+              {yearRows.slice(0, lim("year"))}
+              {more("year", yearRows.length, "部")}
             </Section>
           ) : null}
           {hits.fest.length ? (
@@ -699,12 +695,7 @@ class App {
               {more("fest", hits.fest.length, "部")}
             </Section>
           ) : null}
-          {pendingGs ? <Note text="正在找電影…" /> : total ? this.catalogLink(q) : (
-            <>
-              {this.catalogLink(q)}
-              <div class="empty-near"><Empty icon="🔎" text="場次和票房資料裡找不到相符的電影或影城。" /></div>
-            </>
-          )}
+          {pendingGs || (pendingCat && !total) ? <Note text="正在找電影…" /> : total ? null : <Empty icon="🔎" text="找不到相符的電影或影城，換個關鍵字試試。" />}
         </Page>
       );
     }
@@ -4013,12 +4004,15 @@ class App {
   }
   /** 收藏的片目前哪裡都沒有場次：票房排行（2016 年至今）找得到就開那一頁；找不到就只顯示海報、評分、預告 */
   async favMovieView(fav: FavMovie): Promise<string> {
-    const x = await favMovieBox(fav);
-    if (x) return this.boxMovieView(x);
-    await catalogKnow([fav.title]).catch(() => undefined); // 片庫建過檔的片：海報、評分、類別照建檔的那一部
+    await catalogKnow([fav.title]).catch(() => undefined); // 片庫建過檔的片：海報、評分、類別照建檔的那一部（先看這個，才不會被同名的別部片接走）
     const cf = catalogHit(fav.title);
+    const x = cf ? null : await favMovieBox(fav);
+    if (x) return this.boxMovieView(x);
     const e = await this.extras(fav.title, undefined, fav.en || (cf && cf.o) || undefined);
     if (cf) {
+      // 這部片後來在台灣上映、重映了（或管理員把某一筆認定成它）：開有場次、票房的那一頁
+      const tw = cf.id ? await twFilmOfImdb(cf.id).catch(() => null) : null;
+      if (tw) return tw.kind === "now" ? this.movieView(tw.m, "") : this.boxMovieView(tw.x);
       const genres = e.genres && e.genres.length ? e.genres : genreNames(cf.g);
       return (
         <Page title={cf.title} subtitle={[cf.y ? String(cf.y) : "", cf.o && cf.o !== cf.title ? cf.o : ""].filter(Boolean).join("｜")} onBack={() => this.back()}>

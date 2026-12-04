@@ -56,6 +56,7 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS genre_find (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 回報類別時的 TMDB 搜尋結果（7 天內不重查）
   // 片庫：使用者從 TMDB 搜尋結果點開的片，用到才建檔，建了就固定（片名 → TMDB／IMDb 的哪一部）。片名一律是 TMDB 那一部的台灣片名，不收使用者自己打的
   sql.exec("CREATE TABLE IF NOT EXISTS films (tmdb INTEGER PRIMARY KEY, title TEXT NOT NULL UNIQUE, imdb TEXT NOT NULL DEFAULT '', o TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, p TEXT NOT NULL DEFAULT '', g TEXT NOT NULL DEFAULT '[]', intro TEXT NOT NULL DEFAULT '', dir TEXT NOT NULL DEFAULT '', cast TEXT NOT NULL DEFAULT '', rt INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
+  sql.exec("UPDATE films SET title = substr(title, 1, length(title) - 6) || '〔' || substr(title, -5, 4) || '〕' WHERE title LIKE '%（____）'"); // 剛上線那一版用（年份）分開同名片，片名鍵其實分不開：改成〔年份〕
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
   for (const c of ["th", "ig", "tw"]) if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = ?", c).toArray().length) sql.exec(`ALTER TABLE users ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`);
@@ -133,10 +134,11 @@ async function giftWall(env, sql, token, imdb, fresh) {
 const giftOut = (r) => ({ id: r.id, k: r.k, title: r.title, kind: r.kind, size: r.size || "", hall: r.hall || "", name: r.name, cinema: r.cinema, d: r.d, img: r.img, at: r.at });
 const filmOut = (r) => ({ tmdb: r.tmdb, title: r.title, id: r.imdb, o: r.o, y: r.y, p: r.p, g: (() => { try { return JSON.parse(r.g) || []; } catch (_) { return []; } })(), intro: r.intro, director: r.dir, cast: r.cast, rt: r.rt });
 /** 片庫建檔：TMDB 的這一部還沒建過就向 TMDB 查一次、存下來；建過的直接回傳（片名、對應從此固定）。
- *  dis = App 發現片名跟場次／票房資料裡另一部不同年的片相同：片名後面加上年份分開。片庫裡已經有同名的別部片時也會加 */
-async function filmOpen(env, sql, token, id, dis) {
-  const hit = sql.exec("SELECT * FROM films WHERE tmdb = ?", id).toArray()[0];
-  if (hit) return filmOut(hit);
+ *  dis = App 發現片名跟場次／票房資料裡另一部不同年的片相同：片名後面加上〔年份〕分開。片庫裡已經有同名的別部片時也會加 */
+async function filmDetail(env, sql, token, id) {
+  const ck = "fd:" + id;
+  const c = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", ck).toArray()[0];
+  if (c && Date.now() - c.at < 7 * 864e5) return JSON.parse(c.v);
   const day = new Date().toISOString().slice(0, 10);
   const used = sql.exec("SELECT v FROM genre_find WHERE k = ?", "#" + day).toArray()[0];
   const n = used ? Number(used.v) || 0 : 0;
@@ -150,13 +152,33 @@ async function filmOpen(env, sql, token, id, dis) {
   if (!r.ok) throw new Error("tmdb " + r.status);
   const d = await r.json();
   if (!d || d.id !== id || d.adult) return null;
+  const cr = creditsOf(d.credits);
+  // 只留建檔要用的欄位（整包演職員表很大）
+  const keep = { id, title: d.title, original_title: d.original_title, release_date: d.release_date, imdb_id: d.imdb_id, poster_path: d.poster_path, genres: (Array.isArray(d.genres) ? d.genres : []).map((x) => ({ id: x && x.id })), overview: d.overview, runtime: d.runtime, dir: cr.director, cast: cr.cast };
+  sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", ck, JSON.stringify(keep), Date.now());
+  return keep;
+}
+/** 先看一眼這一部是 IMDb 的哪一部（還不建檔）：App 要先比對場次、票房資料裡有沒有同一部，有就開那一頁、不另外建檔 */
+async function filmPeek(env, sql, token, id) {
+  const hit = sql.exec("SELECT * FROM films WHERE tmdb = ?", id).toArray()[0];
+  if (hit) return { id: hit.imdb, y: hit.y, film: filmOut(hit) };
+  const d = await filmDetail(env, sql, token, id);
+  if (!d) return null;
+  return { id: /^tt\d+$/.test(String(d.imdb_id || "")) ? d.imdb_id : "", y: Number(String(d.release_date || "").slice(0, 4)) || 0, film: null };
+}
+async function filmOpen(env, sql, token, id, dis) {
+  const hit = sql.exec("SELECT * FROM films WHERE tmdb = ?", id).toArray()[0];
+  if (hit) return filmOut(hit);
+  const d = await filmDetail(env, sql, token, id);
+  if (!d) return null;
   const y = Number(String(d.release_date || "").slice(0, 4)) || 0;
   const name = String(d.title || d.original_title || "").replace(/\s+/g, " ").trim().slice(0, 100);
   if (!name) return null;
   const taken = (t) => sql.exec("SELECT 1 FROM films WHERE title = ?", t).toArray().length > 0;
-  let title = (dis || taken(name)) && y ? name + "（" + y + "）" : name;
-  if (taken(title)) title = name + "（" + (y || "") + "・" + id + "）"; // 同名又同年的另一部（極少）：再加 TMDB 編號分開
-  const cr = creditsOf(d.credits);
+  // 年份用〔〕包：App 算片名鍵時會把結尾的（）當成版本註記去掉，〔〕不會，兩部同名片的評分、短評才分得開
+  let title = (dis || taken(name)) && y ? name + "〔" + y + "〕" : name;
+  if (taken(title)) title = name + "〔" + (y || "") + "・" + id + "〕"; // 同名又同年的另一部（極少）：再加 TMDB 編號分開
+  const cr = { director: d.dir || "", cast: d.cast || "" };
   const row = {
     tmdb: id, title, imdb: /^tt\d+$/.test(String(d.imdb_id || "")) ? d.imdb_id : "", o: String(d.original_title || "").slice(0, 100), y,
     p: /^\/[\w.-]+$/.test(d.poster_path || "") ? d.poster_path : "", g: JSON.stringify((Array.isArray(d.genres) ? d.genres : []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8)),
@@ -471,7 +493,10 @@ export async function social(hub, path, b) {
     if (!token) return json({ error: "no tmdb" }, 503);
     const id = Number(b.id);
     if (!Number.isInteger(id) || id < 1 || id > 99999999) return json({ error: "bad request" }, 400);
-    try { const film = await filmOpen(hub.env, sql, token, id, !!b.dis); return film ? json({ ok: true, film }) : json({ error: "not found" }, 404); }
+    try {
+      if (b.peek) { const pk = await filmPeek(hub.env, sql, token, id); return pk ? json({ ok: true, ...pk }) : json({ error: "not found" }, 404); }
+      const film = await filmOpen(hub.env, sql, token, id, !!b.dis); return film ? json({ ok: true, film }) : json({ error: "not found" }, 404);
+    }
     catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "notes") {

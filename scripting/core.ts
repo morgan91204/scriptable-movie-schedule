@@ -4455,6 +4455,34 @@ export async function catalogFind(q: string): Promise<CatalogCandidate[]> {
   if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試");
   return (r.data.list || []) as CatalogCandidate[];
 }
+/** 先問這一部是 IMDb 的哪一部（還不建檔）；已經建過檔的話 film 是那一份 */
+export async function catalogPeek(tmdb: number): Promise<{ id: string; y: number; film: CatalogFilm | null }> {
+  const r = await socialCall("film-open", { id: tmdb, peek: true });
+  if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
+  if (r.status === 404) throw new Error("TMDB 上找不到這部片");
+  if (r.status !== 200 || !r.data) throw new Error("暫時讀不到這部片，請稍後再試");
+  return { id: String(r.data.id || ""), y: Number(r.data.y) || 0, film: (r.data.film as CatalogFilm) || null };
+}
+/** 場次、票房資料裡，認定是這個 IMDb 編號的片（管理員認定優先，其次是資料流程的認定）。上映中的優先；歷年有好幾次上映（首映、重映）就給最近的一次。
+ *  片庫的片靠它接回台灣的資料：同一部片不管片名怎麼寫（重映版、4K 修復版），都開同一頁 */
+export type TwFilm = { kind: "now"; m: TwMovie } | { kind: "year"; x: BoxOfficeItem };
+export async function twFilmOfImdb(id: string): Promise<TwFilm | null> {
+  if (!/^tt\d+$/.test(id)) return null;
+  const [movies, box, yr, meta] = await Promise.all([loadMovies().catch(() => [] as TwMovie[]), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadOverAll().catch(() => null)]);
+  const admin = (title: string, release?: string): string => { const o = identOverNow[communityKey(title)]; return o && /^tt\d+$/.test(o.id) && overApplies(title, release) ? o.id : ""; };
+  for (const m of movies) {
+    const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
+    const mid = admin(m.title, m.release) || (String((e && e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [])[0] || "";
+    if (mid === id) return { kind: "now", m };
+  }
+  let best: BoxOfficeItem | null = null;
+  const years = (box && box.years) || {};
+  for (const y of Object.keys(years)) for (const x of years[y]) {
+    const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : undefined;
+    if ((admin(x.name, x.release) || (rec && rec.id) || "") === id && (!best || String(x.release || "") > String(best.release || ""))) best = x;
+  }
+  return best ? { kind: "year", x: best } : null;
+}
 /** 點開 TMDB 的某一部：伺服器建檔（建過的沿用），回傳固定下來的那一份。dis = 片名跟場次／票房資料裡不同年的另一部片相同，片名要加年份分開 */
 export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFilm> {
   const r = await socialCall("film-open", { id: tmdb, dis });
