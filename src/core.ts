@@ -563,6 +563,15 @@ export function showtimesUpdated(): number {
   return d && typeof d.updated === "number" ? d.updated : 0;
 }
 /** 場次快照太久沒更新（超過 3 小時）時給清單上方的一行提醒；正常就是空字串 */
+/** 上游的場次資料目前有問題的影城：在影城頁、選場次頁、電影頁的那一間旁邊提醒。恢復正常後把這裡清空就好。
+ *  2026-12-04：場次通把新光影城各分店的場次混在一起（天母出現青埔才有的場次），五間都受影響 */
+const SOURCE_WARN: { re: RegExp; text: string; short: string }[] = [
+  { re: /^skcinemas-/, text: "新光影城的場次來源目前有誤（各分店的場次混在一起），下面的時刻可能不是這一間的，請以新光影城官網或 App 為準。", short: "場次來源目前有誤，請以新光官網為準" },
+];
+export function cinemaSourceWarn(id: string, short = false): string {
+  const w = SOURCE_WARN.find((x) => x.re.test(id));
+  return w ? (short ? w.short : w.text) : "";
+}
 export function showtimesStaleNote(): string {
   const at = showtimesUpdated(), h = at ? Math.floor((Date.now() - at) / 3600e3) : 0;
   return h >= 3 ? `場次資料已經 ${h >= 48 ? Math.floor(h / 24) + " 天" : h + " 小時"}沒有更新，影城數和場次可能不是最新的。` : "";

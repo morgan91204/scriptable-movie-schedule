@@ -129,6 +129,7 @@
     cinemaAddress: () => cinemaAddress,
     cinemaApp: () => cinemaApp,
     cinemaPos: () => cinemaPos,
+    cinemaSourceWarn: () => cinemaSourceWarn,
     clockLabel: () => clockLabel,
     communityCached: () => communityCached,
     communityKey: () => communityKey,
@@ -1411,6 +1412,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function showtimesUpdated() {
     const d = servedStale("tw-near");
     return d && typeof d.updated === "number" ? d.updated : 0;
+  }
+  var SOURCE_WARN = [
+    { re: /^skcinemas-/, text: "新光影城的場次來源目前有誤（各分店的場次混在一起），下面的時刻可能不是這一間的，請以新光影城官網或 App 為準。", short: "場次來源目前有誤，請以新光官網為準" }
+  ];
+  function cinemaSourceWarn(id, short = false) {
+    const w = SOURCE_WARN.find((x) => x.re.test(id));
+    return w ? short ? w.short : w.text : "";
   }
   function showtimesStaleNote() {
     const at = showtimesUpdated(), h = at ? Math.floor((Date.now() - at) / 36e5) : 0;
@@ -5893,7 +5901,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1905",
+    version: "2026.12.04-1909",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1905
+// @movie-schedule-app 電影行程 v2026.12.04-1909
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -407,6 +407,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-report:active{opacity:.6}
 .hero-stream{display:block;margin-top:var(--gap-s);padding:0;background:none;color:var(--accent);font-size:14px;text-align:left}
 .hero-stream:active{opacity:.6}
+.cn-warn{margin-top:2px;color:#ff9f0a;font-size:13px}
 .ratings.cap{gap:8px;margin-top:12px}
 .ratings.cap .rate{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:8px 6px 6px;font-size:16px;border-radius:12px}
 .ratings.cap .rate .cap{flex-basis:100%;margin-top:3px;font-size:11px;font-weight:600;text-align:center;opacity:.85;white-space:nowrap}
@@ -1272,6 +1273,7 @@ var CHANGELOG = [
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
+      { kind: "better", text: "新光影城的場次來源目前有誤（各分店的場次混在一起）：影城頁和場次旁邊加了提醒，請先以新光官網或 App 為準；來源恢復正常後會拿掉" },
       { kind: "new", text: "電影頁多了「看看哪些串流可以看到這部片」：點了會開 Streamap 上這部片的頁面" },
       { kind: "better", text: "管理員專區：選單分成待處理、內容、系統三組，每項一行；用量頁多了年度回顧和分享個人頁的使用次數、裝置數、帳號數" },
       { kind: "better", text: "輸入框有內容時，最右邊會出現一顆小叉叉，點一下就清空" },

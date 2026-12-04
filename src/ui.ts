@@ -329,6 +329,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-report:active{opacity:.6}
 .hero-stream{display:block;margin-top:var(--gap-s);padding:0;background:none;color:var(--accent);font-size:14px;text-align:left}
 .hero-stream:active{opacity:.6}
+.cn-warn{margin-top:2px;color:#ff9f0a;font-size:13px}
 .ratings.cap{gap:8px;margin-top:12px}
 .ratings.cap .rate{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:8px 6px 6px;font-size:16px;border-radius:12px}
 .ratings.cap .rate .cap{flex-basis:100%;margin-top:3px;font-size:11px;font-weight:600;text-align:center;opacity:.85;white-space:nowrap}
