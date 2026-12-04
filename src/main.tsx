@@ -987,8 +987,8 @@ class App {
             <p class="sv-url">{esc(SITE_URL.replace(/^https?:\/\//, "") + "/")}</p>
           </div>
           <div class="nt-form">
-            <Button label="分享" onTap={async () => { await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} />
-            <Button label="只複製連結" kind="secondary" onTap={async () => { Pasteboard.copy(SITE_URL + "/"); await this.ui.toast("已複製連結"); }} />
+            <Button label="分享" onTap={async () => { useEvent("ashare"); await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} />
+            <Button label="只複製連結" kind="secondary" onTap={async () => { useEvent("ashare"); Pasteboard.copy(SITE_URL + "/"); await this.ui.toast("已複製連結"); }} />
           </div>
         </Section>
         <Section title="換一句">
@@ -2782,8 +2782,8 @@ class App {
     const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ",");
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
-    // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
+    // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
     const acts = (d: Day) => pick(d, [["login", "登入"], ["act-vote", "評分"], ["act-note", "短評／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
     const extra = (d: Day) => [pick(d, [["push-fav", "收藏通知"], ["push-social", "社群通知"], ["push-admin", "管理員通知"]]) && "送出通知：" + pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]), pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]) && "實際對外抓取：" + pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `抓取失敗 ${num(d.n["fetch-fail"])}` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""].filter(Boolean).join("｜");
