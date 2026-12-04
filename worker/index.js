@@ -33,6 +33,7 @@ const HEADERS = {
 };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: HEADERS });
 const okMovie = (m) => typeof m === "string" && m.length >= 1 && m.length <= 120;
+const okFid = (f) => (typeof f === "string" && /^(tt\d{6,10}|tm\d{1,9})$/.test(f) ? f : ""); // 電影編號（正式的才記）
 const okDevice = (d) => typeof d === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(d) && !isAccountDev(d);
 // 有登入帳號的人用「u_＋帳號識別碼」當代號（一個帳號一票，不分裝置）。這種代號只有網頁版伺服器驗過登入後、
 // 透過服務綁定（AccountRpc）才能用；外面的網路直接打 /v2/* 帶這種代號一律不收，所以沒辦法冒用別人的帳號評分
@@ -103,11 +104,11 @@ async function adminOp(env, b) {
     return index.setFw(b.k, b.to);
   }
   if (op === "film-move") {
-    // 把 from 底下的評分、短評搬到 to（devs 有給 = 只搬這幾個人的）。go 不是 true = 只算會搬幾筆
+    // 把 from 底下的評分、短評搬到 to（devs／fid 有給 = 只搬這幾個人的、和評分時記著這個編號的）。go 不是 true = 只算會搬幾筆
     if (!okMovie(b.from) || !okMovie(b.to) || b.from === b.to) return { error: "bad request" };
     const devs = Array.isArray(b.devs) ? b.devs.filter((d) => typeof d === "string" && d.length <= 80).slice(0, 5000) : null;
     const from = env.MOVIE.get(env.MOVIE.idFromName(b.from)), to = env.MOVIE.get(env.MOVIE.idFromName(b.to));
-    const d = await from.moveOut(devs);
+    const d = await from.moveOut(devs, okFid(b.fid));
     const plan = { votes: d.votes.length, notes: d.notes.length };
     if (b.go !== true) return { ok: true, dry: true, ...plan };
     const got = await to.moveIn(d, b.to);
@@ -135,7 +136,7 @@ export class AccountRpc extends WorkerEntrypoint {
   movie(m) { return this.env.MOVIE.get(this.env.MOVIE.idFromName(m)); }
   ok(m, dev) { return okMovie(m) && okAccountDev(dev); }
   async stats(m, dev) { return this.ok(m, dev) ? this.movie(m).stats(dev, m) : { error: "bad request" }; }
-  async vote(m, dev, s) { return this.ok(m, dev) && Number.isInteger(s) && s >= 0 && s <= 10 ? this.movie(m).vote(dev, s, m) : { error: "bad request" }; }
+  async vote(m, dev, s, fid) { return this.ok(m, dev) && Number.isInteger(s) && s >= 0 && s <= 10 ? this.movie(m).vote(dev, s, m, okFid(fid)) : { error: "bad request" }; }
   async tags(m, dev, t) { return this.ok(m, dev) && okTags(t) ? (await this.movie(m).setTags(dev, t, m)) || { error: "vote first" } : { error: "bad request" }; }
   async note(m, dev, text, sp) {
     if (!this.ok(m, dev) || typeof text !== "string" || text.length > 1200) return { error: "bad request" };
@@ -270,7 +271,7 @@ export default {
         if (!okMovie(m) || !okDevice(d) || !Number.isInteger(s) || s < 0 || s > (v === "1" ? 5 : 10)) return json({ error: "bad request" }, 400);
         const ip = req.headers.get("cf-connecting-ip") || "unknown";
         if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many votes, try later" }, 429);
-        return json(shape(await env.MOVIE.get(env.MOVIE.idFromName(m)).vote(d, v === "1" ? s * 2 : s, m)));
+        return json(shape(await env.MOVIE.get(env.MOVIE.idFromName(m)).vote(d, v === "1" ? s * 2 : s, m, okFid(b.fid))));
       }
 
       if (v === "2" && path === "/genre-over" && req.method === "GET") {
@@ -446,6 +447,12 @@ export class Movie extends DurableObject {
     try { this.sql.exec("ALTER TABLE genre_reports ADD COLUMN src TEXT NOT NULL DEFAULT ''"); } catch (_) {} // 使用者是照 TMDB 的哪一部帶入的（「片名（年份）」；自己勾的是空的）
   }
   /** 心得標籤的欄位（後來才加的）：第一次用到時補上 */
+  /** 評分上多記一欄電影編號（後來才加的）：App 認得出是哪一部時帶上來。同名的兩部片之後要分開時，沒登入的人的評分才知道該跟哪一部走 */
+  ensureFid() {
+    if (this.fidReady) return;
+    if (!this.sql.exec("SELECT 1 FROM pragma_table_info('votes') WHERE name = 'fid'").toArray().length) this.sql.exec("ALTER TABLE votes ADD COLUMN fid TEXT NOT NULL DEFAULT ''");
+    this.fidReady = true;
+  }
   ensureTags() {
     if (this.sql.exec("SELECT v FROM meta WHERE k = 'tags'").toArray().length) return;
     this.ctx.storage.transactionSync(() => {
@@ -482,10 +489,14 @@ export class Movie extends DurableObject {
   dump() { return dumpTables(this.sql); }
   // ── 搬家（管理員核可的合併／分開）：把這部片的評分、短評搬到另一個片名鍵底下 ──
   /** 要搬的那一批。devs 有給 = 只搬這幾個人的（同名的兩部片分開時）：他們的評分、他們發的短評連同底下整串回覆；沒給 = 全部 */
-  moveOut(devs) {
+  moveOut(devs, fid) {
+    this.ensureTags();
+    this.ensureFid();
     const all = (q, ...a) => this.sql.exec(q, ...a).toArray();
-    const only = Array.isArray(devs) ? new Set(devs) : null;
-    const votes = all("SELECT dev, score, at, tags FROM votes").filter((v) => !only || only.has(v.dev));
+    const rows = all("SELECT dev, score, at, tags, fid FROM votes");
+    // 只搬一部分（同名的兩部片分開）：名單上的人（登入的，網頁伺服器照片單上的編號給的），加上評分時記著這個編號的（沒登入的也算）
+    const only = Array.isArray(devs) || fid ? new Set([...(devs || []), ...(fid ? rows.filter((v) => v.fid === fid).map((v) => v.dev) : [])]) : null;
+    const votes = rows.filter((v) => !only || only.has(v.dev));
     const every = all("SELECT id, dev, x, sp, at, hidden, keep, rs, parent, del FROM notes ORDER BY id");
     const take = new Set();
     for (const n of every) if (!only || (only.has(n.dev) && !n.parent) || take.has(n.parent)) take.add(n.id); // 依編號順序：上層先出現，回覆跟著上層走
@@ -496,11 +507,12 @@ export class Movie extends DurableObject {
   async moveIn(d, key) {
     let votes = 0, kept = 0, notes = 0;
     this.ensureTags();
+    this.ensureFid();
     this.ctx.storage.transactionSync(() => {
       for (const v of d.votes || []) {
         const old = this.sql.exec("SELECT at FROM votes WHERE dev = ?", v.dev).toArray()[0];
         if (old && old.at >= v.at) { kept++; continue; }
-        this.sql.exec("INSERT INTO votes (dev, score, at, tags) VALUES (?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET score = excluded.score, at = excluded.at, tags = excluded.tags", v.dev, v.score, v.at, v.tags || "");
+        this.sql.exec("INSERT INTO votes (dev, score, at, tags, fid) VALUES (?, ?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET score = excluded.score, at = excluded.at, tags = excluded.tags, fid = excluded.fid", v.dev, v.score, v.at, v.tags || "", v.fid || "");
         votes++;
       }
       const map = {};
@@ -535,12 +547,13 @@ export class Movie extends DurableObject {
     await this.syncNotes(key, true);
     return { ok: true };
   }
-  async vote(dev, score, key) {
+  async vote(dev, score, key, fid) {
+    this.ensureFid();
     if (score === 0) {
       this.sql.exec("DELETE FROM votes WHERE dev = ?", dev);
       this.dropNote(dev); // 取消評分：短評一起刪
     }
-    else this.sql.exec("INSERT INTO votes (dev, score, at) VALUES (?, ?, ?) ON CONFLICT(dev) DO UPDATE SET score = excluded.score, at = excluded.at", dev, score, Date.now());
+    else this.sql.exec("INSERT INTO votes (dev, score, at, fid) VALUES (?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET score = excluded.score, at = excluded.at, fid = CASE WHEN excluded.fid != '' THEN excluded.fid ELSE votes.fid END", dev, score, Date.now(), fid || "");
     const out = this.count(dev);
     await this.sync(key, out.dist, out.tags);
     if (score === 0) await this.syncNotes(key);

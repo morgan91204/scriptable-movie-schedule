@@ -927,7 +927,7 @@ export async function social(hub, path, b) {
   if (!rate) return json({ error: "評分伺服器沒有連上" }, 502);
   if (op === "vote") {
     const s = Number(b.s);
-    const r = await rate.vote(m, udev(uid), s);
+    const r = await rate.vote(m, udev(uid), s, fid);
     const bad = fail(r);
     if (bad) return bad;
     // 取消評分：短評跟著沒了；有標「看過」的那一筆留著

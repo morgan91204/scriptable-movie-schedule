@@ -434,14 +434,14 @@ export class PushHub {
             return n;
           };
           const devs = only ? plan.devs : null;
-          const far = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs } : {}) });
+          const far = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs, fid } : {}) });
           const out = { kind, from: x.from, to: x.to, fid, entries: plan.entries, gifts: plan.gifts, both: plan.both, favs: await favs(false), votes: far.votes || 0, notes: far.notes || 0, dry };
           if (dry) return json({ ok: true, ...out });
           // 先把「之後寫進來的放哪裡」記好（兩邊伺服器都記），再搬：搬的期間有人寫入也不會落在舊位置
           if (fid) await rate({ op: "alias-set", fid, k: x.to });
           if (kind === "merge") await rate({ op: "fw-set", k: x.from, to: x.to });
           moveNote(sql, kind, fid, x.from, x.to);
-          const moved = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs } : {}), go: true });
+          const moved = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs, fid } : {}), go: true });
           filmMove(sql, x.from, x.to, only, false);
           await favs(true);
           return json({ ok: true, ...out, moved: moved.moved || null });

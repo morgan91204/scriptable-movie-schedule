@@ -5236,10 +5236,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function communityVote(title, score) {
     await dataReady();
     const k = dataKey(title);
+    const anonFid = signedIn() ? "" : await fidForKey(k).catch(() => "");
     const r = signedIn() ? await socialCall("vote", { m: k, title: baseTitle(title), s: score }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(
       `${COMMUNITY_API}/v2/vote`,
       { accept: "application/json", "content-type": "application/json" },
-      { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), s: score }) }
+      { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), s: score, .../^(tt|tm)\d+$/.test(anonFid) ? { fid: anonFid } : {} }) }
+      // 沒登入的評分也帶電影編號（認得出來才帶）
     );
     if (r.status === 429) throw new Error("投票太頻繁，請稍後再試");
     if (r.status !== 200) throw new Error("評分沒有送出，請稍後再試");
@@ -5681,7 +5683,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1519",
+    version: "2026.12.04-1523",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
