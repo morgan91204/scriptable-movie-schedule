@@ -3085,16 +3085,27 @@ export async function favMovieRows(s: Settings): Promise<FavRow[]> {
     if (!ix || fav.fest || !/^tt\d+$/.test(fav.fid || "")) return undefined;
     return list.find((x) => { const r = filmIdIn(ix, title(x), release(x)); return !!r.src && r.fid === fav.fid; });
   };
+  // 沒記是哪個影展的（從片單、動態、個人頁點進來的片）：用片名在今年的影展片裡找，才不會落到「查不到場次」那一頁
+  const festNow = favs.some((f) => !f.fest) ? await loadFestivals().catch(() => [] as Festival[]) : [];
+  const festByKey = (fav: FavMovie): { f: Festival; film: FestivalFilm } | null => {
+    if (fav.fest) return null;
+    let best: { f: Festival; film: FestivalFilm } | null = null;
+    for (const f of festNow) { const film = f.films.find((x) => communityKey(x.title) === fav.key); if (film && (!best || f.start > best.f.start)) best = { f, film }; }
+    return best;
+  };
   const rows = favs.map((fav): FavRow => {
     const m = byFid(movies, fav, (x) => x.title, (x) => x.release || undefined) || movies.find((x) => communityKey(x.title) === fav.key);
     if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdOf(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
     const f = fav.fest ? fests[festIds.indexOf(fav.fest.id)] : null;
     const film = f ? f.films.find((x) => x.id === fav.fest!.film) || f.films.find((x) => communityKey(x.title) === fav.key) : null;
     if (f && film) return { fav, kind: "fest", target: { kind: "fest", f, film }, line: `${f.name}（${festivalStateLabel(f)}）` };
+    const fk = festByKey(fav);
+    if (fk && festivalState(fk.f) !== "past") return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
     const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today);
     if (u) return { fav, kind: "soon", target: { kind: "soon", u }, line: `${u.release.slice(0, 4) === today.slice(0, 4) ? "" : u.release.slice(0, 4) + "/"}${mdOf(u.release)} ${u.approx ? "當週" : ""}上映｜尚未開放場次` };
     const x = box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || undefined) || box.list.find((b) => communityKey(b.name) === fav.key) : null;
     if (x) return { fav, kind: "box", target: { kind: "box", x }, line: `目前沒有場次｜累計票房 ${money(x.total)}` };
+    if (fk) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
     return { fav, kind: "none", target: { kind: "none" }, line: fav.fest ? `${fav.fest.name}｜目前沒有場次` : "目前沒有場次（可能已下檔）" };
   });
   const order: Record<string, number> = { movie: 0, soon: 1, fest: 2, box: 3, none: 4 };
@@ -3430,6 +3441,23 @@ export const festivalsAny = (): boolean => festivalsNow.length > 0 || festivalYe
 export async function festivalFind(id: string): Promise<Festival | null> {
   const y = Number((id.match(/-(\d{4})$/) || [])[1]) || 0;
   return (await loadFestivals(y || undefined)).find((f) => f.id === id) || null;
+}
+/** 用片名找影展片（紀錄、收藏上沒記是哪個影展的片）：先看今年的，old = 連以前幾年的也找；同名的取最近的那一屆 */
+export async function festivalFilmOf(key: string, old = false): Promise<{ f: Festival; film: FestivalFilm } | null> {
+  if (!key) return null;
+  const pick = (list: Festival[]) => {
+    let best: { f: Festival; film: FestivalFilm } | null = null;
+    for (const f of list) { const film = f.films.find((x) => communityKey(x.title) === key); if (film && (!best || f.start > best.f.start)) best = { f, film }; }
+    return best;
+  };
+  const now = pick(await loadFestivals().catch(() => [] as Festival[]));
+  if (now || !old) return now;
+  const thisYear = Number(todayTPE().slice(0, 4));
+  for (const y of festivalYearsNow.filter((x) => x !== thisYear).slice(0, 3)) {
+    const hit = pick(await loadFestivals(y).catch(() => [] as Festival[]));
+    if (hit) return hit;
+  }
+  return null;
 }
 /** 影展期間的短寫法：「6/26–7/7」 */
 export function festivalPeriod(f: Festival): string {
