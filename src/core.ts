@@ -2889,7 +2889,9 @@ export async function movieGenres(title: string, release?: string): Promise<stri
   const me = await metaOf(title, release);
   if (me && me.g && me.g.length) return genreNames(me.g);
   const oi = officialIdents[communityKey(title)]; // 官網來源的片、別處都沒有資料：用伺服器認出那一部的類別
-  return oi && oi.g ? genreNames(oi.g) : [];
+  if (oi && oi.g) return genreNames(oi.g);
+  const cf = catalogHit(title, release); // 片庫建檔的那一部
+  return cf && cf.g.length ? genreNames(cf.g) : [];
 }
 /** 總表的鍵：去掉標點空白的片名｜上映年（跟 tools/ratings-years.mjs 同一把） */
 export const yearRatingKey = (name: string, release: string): string => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
@@ -4020,6 +4022,7 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
       }
       return r;
     }
+    if (catalogHit(title, release)) return {} as Ratings; // 片庫的片但 TMDB 沒記 IMDb 編號：不用片名猜，寧可顯示「-」
     // 有分數記 7 天；查過但沒有任何評分（新片、演唱會）記 1 天，不用每次進電影頁都重查。
     // 舊版（比對規則改了，例如加了年份檢查）記下的一律重查，避免手機上留著對錯片的分數
     const me = await metaOf(title, release);
@@ -4404,6 +4407,66 @@ export async function findGenreCandidatesFor(title: string, en = "", year = ""):
   }
   return { list: [], q: tries[0] || base };
 }
+// ── 片庫：場次、票房資料裡沒有的片，使用者從 TMDB 搜尋結果點開時才建檔（存在網頁版伺服器），建了就固定。
+//    之後這個片名的海報、類別、評分、簡介都照建檔的那一部走，不再用片名猜。優先順序排在管理員認定和資料流程之後。
+export interface CatalogFilm { tmdb: number; title: string; id: string /* IMDb 編號；TMDB 沒記就是空的 */; o: string; y: number; p: string; g: number[]; intro: string; director: string; cast: string; rt: number }
+let catalogMem: { films: Record<string, CatalogFilm>; miss: Record<string, number> } | null = null;
+function catalogStore(): { films: Record<string, CatalogFilm>; miss: Record<string, number> } {
+  if (catalogMem) return catalogMem;
+  let d: any = null;
+  try { d = JSON.parse(cacheGet("catalog.json") || "null"); } catch (_) {}
+  return (catalogMem = { films: (d && d.films) || {}, miss: (d && d.miss) || {} });
+}
+function catalogSave(): void {
+  const st = catalogStore();
+  const ks = Object.keys(st.films);
+  if (ks.length > 600) for (const k of ks.slice(0, ks.length - 600)) delete st.films[k]; // 手機上只留最近的 600 部（其餘用到再問伺服器）
+  for (const k of Object.keys(st.miss)) if (Date.now() - st.miss[k] > 86400e3) delete st.miss[k];
+  try { cacheSet("catalog.json", JSON.stringify(st)); } catch (_) {}
+}
+function catalogNote(f: CatalogFilm): CatalogFilm {
+  const st = catalogStore(), k = communityKey(f.title);
+  delete st.films[k]; st.films[k] = f; delete st.miss[k];
+  return f;
+}
+/** 這個片名是不是片庫裡的片（只看這台已經知道的，不上網）。帶了上映年、跟建檔那一部差超過一年：是同名的別部片，不適用 */
+export function catalogHit(title: string, release?: string): CatalogFilm | null {
+  const f = catalogStore().films[communityKey(title)];
+  if (!f) return null;
+  const y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+  return y && f.y && Math.abs(y - f.y) > 1 ? null : f;
+}
+/** 問伺服器這幾個片名有沒有建過檔（這台不知道、今天也還沒問過的才問）。片單、個人頁、電影頁開之前先呼叫，海報和評分才會照建檔的那一部 */
+export async function catalogKnow(titles: string[]): Promise<void> {
+  const st = catalogStore();
+  const ask = Array.from(new Set(titles.filter((t) => { const k = communityKey(t); return t && !st.films[k] && !(Date.now() - (st.miss[k] || 0) < 86400e3); }))).slice(0, 60);
+  if (!ask.length) return;
+  const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(2500).then(() => null)]);
+  if (!r || r.status !== 200 || !r.data) return;
+  for (const t of ask) st.miss[communityKey(t)] = Date.now();
+  for (const f of (r.data.list || []) as CatalogFilm[]) if (f && f.title && f.tmdb) catalogNote(f);
+  catalogSave();
+}
+/** 在所有電影裡找（TMDB；由網頁版伺服器代查） */
+export type CatalogCandidate = GenreCandidate & { ty?: number /* TMDB 記的台灣上映年（跟首映年不同時才有，多半是重映） */ };
+export async function catalogFind(q: string): Promise<CatalogCandidate[]> {
+  const r = await socialCall("film-find", { q: q.trim().slice(0, 80) });
+  if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
+  if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試");
+  return (r.data.list || []) as CatalogCandidate[];
+}
+/** 點開 TMDB 的某一部：伺服器建檔（建過的沿用），回傳固定下來的那一份。dis = 片名跟場次／票房資料裡不同年的另一部片相同，片名要加年份分開 */
+export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFilm> {
+  const r = await socialCall("film-open", { id: tmdb, dis });
+  if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
+  if (r.status === 404) throw new Error("TMDB 上找不到這部片");
+  if (r.status !== 200 || !r.data || !r.data.film) throw new Error("暫時讀不到這部片，請稍後再試");
+  const f = catalogNote(r.data.film as CatalogFilm);
+  catalogSave();
+  for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) if (key.indexOf(f.title) >= 0) delete (m as Record<string, unknown>)[key];
+  for (const key of Object.keys(ratingsMem)) if (key.indexOf(normTitle(f.title)) === 0) delete ratingsMem[key];
+  return f;
+}
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
 export interface IdentOver { id: string; name: string; year: number; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
 type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver> };
@@ -4443,6 +4506,7 @@ export async function posterOver(title: string, release?: string): Promise<strin
   const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
   if (!overApplies(title, release)) return "";
   const p = (all ? all.posters : posterOverNow)[k];
+  if (!p) { const cf = catalogHit(title, release); if (cf && TMDB_PATH.test(cf.p)) return "https://image.tmdb.org/t/p/w342" + cf.p; } // 片庫建檔的那一部的海報（管理員沒另外指定時）
   return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : ""; // "-" = 管理員說自動找到的那張不是這部片，不要顯示海報
 }
 /** 管理員確認過「這部片是 IMDb 的哪一部」：有的話三大評分照這個編號抓，不用片名猜。第一次要上網讀，最多等 1.2 秒 */
@@ -4451,7 +4515,9 @@ async function identOver(title: string, release?: string): Promise<IdentOver | n
   const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
   if (!overApplies(title, release)) return null;
   const o = (all ? all.idents : identOverNow)[k];
-  return o && /^tt\d+$/.test(o.id) ? o : null;
+  if (o && /^tt\d+$/.test(o.id)) return o;
+  const cf = catalogHit(title, release); // 片庫建檔的那一部
+  return cf && /^tt\d+$/.test(cf.id) ? { id: cf.id, name: cf.o || cf.title, year: cf.y } : null;
 }
 /** 管理員剛套用了一部片的類別（和海報）：這台先記下來（清單、篩選、海報馬上跟著變），也清掉這部片記著的統計。
  *  poster：undefined = 海報不動；字串 = 換成這張（TMDB 路徑），空字串 = 拿掉覆蓋 */

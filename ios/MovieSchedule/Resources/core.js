@@ -115,6 +115,10 @@
     boxYearsPicked: () => boxYearsPicked,
     byShowtime: () => byShowtime,
     cachePoster: () => cachePoster,
+    catalogFind: () => catalogFind,
+    catalogHit: () => catalogHit,
+    catalogKnow: () => catalogKnow,
+    catalogOpen: () => catalogOpen,
     checkLatest: () => checkLatest,
     cinemaAddress: () => cinemaAddress,
     cinemaApp: () => cinemaApp,
@@ -3397,7 +3401,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const me = await metaOf(title, release);
     if (me && me.g && me.g.length) return genreNames(me.g);
     const oi = officialIdents[communityKey(title)];
-    return oi && oi.g ? genreNames(oi.g) : [];
+    if (oi && oi.g) return genreNames(oi.g);
+    const cf = catalogHit(title, release);
+    return cf && cf.g.length ? genreNames(cf.g) : [];
   }
   var yearRatingKey = (name, release) => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
   var yearRatingsMem = null;
@@ -4319,6 +4325,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         }
         return r2;
       }
+      if (catalogHit(title, release)) return {};
       const me = await metaOf(title, release);
       if (hit && !hit.ident && hit.v === RATINGS_V && Date.now() - hit.at < (has(hit) ? 7 : 1) * 864e5 && !(me && me.r && me.ra && me.ra > hit.at)) return hit;
       if (me && me.r && me.ra) return me.r;
@@ -4655,6 +4662,69 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return { list: [], q: tries[0] || base };
   }
+  var catalogMem = null;
+  function catalogStore() {
+    if (catalogMem) return catalogMem;
+    let d = null;
+    try {
+      d = JSON.parse(cacheGet("catalog.json") || "null");
+    } catch (_) {
+    }
+    return catalogMem = { films: d && d.films || {}, miss: d && d.miss || {} };
+  }
+  function catalogSave() {
+    const st = catalogStore();
+    const ks = Object.keys(st.films);
+    if (ks.length > 600) for (const k of ks.slice(0, ks.length - 600)) delete st.films[k];
+    for (const k of Object.keys(st.miss)) if (Date.now() - st.miss[k] > 864e5) delete st.miss[k];
+    try {
+      cacheSet("catalog.json", JSON.stringify(st));
+    } catch (_) {
+    }
+  }
+  function catalogNote(f) {
+    const st = catalogStore(), k = communityKey(f.title);
+    delete st.films[k];
+    st.films[k] = f;
+    delete st.miss[k];
+    return f;
+  }
+  function catalogHit(title, release) {
+    const f = catalogStore().films[communityKey(title)];
+    if (!f) return null;
+    const y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
+    return y && f.y && Math.abs(y - f.y) > 1 ? null : f;
+  }
+  async function catalogKnow(titles) {
+    const st = catalogStore();
+    const ask = Array.from(new Set(titles.filter((t) => {
+      const k = communityKey(t);
+      return t && !st.films[k] && !(Date.now() - (st.miss[k] || 0) < 864e5);
+    }))).slice(0, 60);
+    if (!ask.length) return;
+    const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(2500).then(() => null)]);
+    if (!r || r.status !== 200 || !r.data) return;
+    for (const t of ask) st.miss[communityKey(t)] = Date.now();
+    for (const f of r.data.list || []) if (f && f.title && f.tmdb) catalogNote(f);
+    catalogSave();
+  }
+  async function catalogFind(q) {
+    const r = await socialCall("film-find", { q: q.trim().slice(0, 80) });
+    if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
+    if (r.status !== 200 || !r.data) throw new Error("暫時查不到，請稍後再試");
+    return r.data.list || [];
+  }
+  async function catalogOpen(tmdb2, dis = false) {
+    const r = await socialCall("film-open", { id: tmdb2, dis });
+    if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
+    if (r.status === 404) throw new Error("TMDB 上找不到這部片");
+    if (r.status !== 200 || !r.data || !r.data.film) throw new Error("暫時讀不到這部片，請稍後再試");
+    const f = catalogNote(r.data.film);
+    catalogSave();
+    for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) if (key.indexOf(f.title) >= 0) delete m[key];
+    for (const key of Object.keys(ratingsMem)) if (key.indexOf(normTitle(f.title)) === 0) delete ratingsMem[key];
+    return f;
+  }
   var genreOverMem = null;
   var identOverNow = {};
   var posterOverNow = {};
@@ -4700,6 +4770,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
     if (!overApplies(title, release)) return "";
     const p = (all ? all.posters : posterOverNow)[k];
+    if (!p) {
+      const cf = catalogHit(title, release);
+      if (cf && TMDB_PATH.test(cf.p)) return "https://image.tmdb.org/t/p/w342" + cf.p;
+    }
     return p === "-" ? "-" : p && TMDB_PATH.test(p) ? "https://image.tmdb.org/t/p/w342" + p : "";
   }
   async function identOver(title, release) {
@@ -4707,7 +4781,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
     if (!overApplies(title, release)) return null;
     const o = (all ? all.idents : identOverNow)[k];
-    return o && /^tt\d+$/.test(o.id) ? o : null;
+    if (o && /^tt\d+$/.test(o.id)) return o;
+    const cf = catalogHit(title, release);
+    return cf && /^tt\d+$/.test(cf.id) ? { id: cf.id, name: cf.o || cf.title, year: cf.y } : null;
   }
   function noteGenreOver(title, codes, poster, ident) {
     const k = communityKey(title);
@@ -5201,7 +5277,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-0922",
+    version: "2026.12.04-0930",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

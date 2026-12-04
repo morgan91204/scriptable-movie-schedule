@@ -17,6 +17,7 @@
 //   friends       這部片我追蹤的人怎麼評
 //   report-user   檢舉帳號（暱稱不雅、冒名）
 //   wipe          刪掉帳號的片單和社交資料（一次處理 20 筆，回傳還剩幾筆，App 送到 0 為止）
+import { cleanIntro, creditsOf } from "../tools/intro-text.mjs";
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -53,6 +54,8 @@ export function socialInit(sql) {
     sql.exec("UPDATE gifts SET size = 'a3', kind = 'poster' WHERE kind = 'a3'");
   }
   sql.exec("CREATE TABLE IF NOT EXISTS genre_find (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 回報類別時的 TMDB 搜尋結果（7 天內不重查）
+  // 片庫：使用者從 TMDB 搜尋結果點開的片，用到才建檔，建了就固定（片名 → TMDB／IMDb 的哪一部）。片名一律是 TMDB 那一部的台灣片名，不收使用者自己打的
+  sql.exec("CREATE TABLE IF NOT EXISTS films (tmdb INTEGER PRIMARY KEY, title TEXT NOT NULL UNIQUE, imdb TEXT NOT NULL DEFAULT '', o TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, p TEXT NOT NULL DEFAULT '', g TEXT NOT NULL DEFAULT '[]', intro TEXT NOT NULL DEFAULT '', dir TEXT NOT NULL DEFAULT '', cast TEXT NOT NULL DEFAULT '', rt INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
   for (const c of ["th", "ig", "tw"]) if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = ?", c).toArray().length) sql.exec(`ALTER TABLE users ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`);
@@ -128,6 +131,70 @@ async function giftWall(env, sql, token, imdb, fresh) {
   return list;
 }
 const giftOut = (r) => ({ id: r.id, k: r.k, title: r.title, kind: r.kind, size: r.size || "", hall: r.hall || "", name: r.name, cinema: r.cinema, d: r.d, img: r.img, at: r.at });
+const filmOut = (r) => ({ tmdb: r.tmdb, title: r.title, id: r.imdb, o: r.o, y: r.y, p: r.p, g: (() => { try { return JSON.parse(r.g) || []; } catch (_) { return []; } })(), intro: r.intro, director: r.dir, cast: r.cast, rt: r.rt });
+/** 片庫建檔：TMDB 的這一部還沒建過就向 TMDB 查一次、存下來；建過的直接回傳（片名、對應從此固定）。
+ *  dis = App 發現片名跟場次／票房資料裡另一部不同年的片相同：片名後面加上年份分開。片庫裡已經有同名的別部片時也會加 */
+async function filmOpen(env, sql, token, id, dis) {
+  const hit = sql.exec("SELECT * FROM films WHERE tmdb = ?", id).toArray()[0];
+  if (hit) return filmOut(hit);
+  const day = new Date().toISOString().slice(0, 10);
+  const used = sql.exec("SELECT v FROM genre_find WHERE k = ?", "#" + day).toArray()[0];
+  const n = used ? Number(used.v) || 0 : 0;
+  if (n >= GENRE_FIND_DAY) throw new Error("busy");
+  sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "#" + day, String(n + 1), Date.now());
+  const base = env.TMDB_BASE || "https://api.themoviedb.org/3";
+  const v3 = /^[0-9a-f]{32}$/i.test(token);
+  const path = "/movie/" + id + "?language=zh-TW&append_to_response=credits";
+  const r = await fetch(base + path + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("tmdb " + r.status);
+  const d = await r.json();
+  if (!d || d.id !== id || d.adult) return null;
+  const y = Number(String(d.release_date || "").slice(0, 4)) || 0;
+  const name = String(d.title || d.original_title || "").replace(/\s+/g, " ").trim().slice(0, 100);
+  if (!name) return null;
+  const taken = (t) => sql.exec("SELECT 1 FROM films WHERE title = ?", t).toArray().length > 0;
+  let title = (dis || taken(name)) && y ? name + "（" + y + "）" : name;
+  if (taken(title)) title = name + "（" + (y || "") + "・" + id + "）"; // 同名又同年的另一部（極少）：再加 TMDB 編號分開
+  const cr = creditsOf(d.credits);
+  const row = {
+    tmdb: id, title, imdb: /^tt\d+$/.test(String(d.imdb_id || "")) ? d.imdb_id : "", o: String(d.original_title || "").slice(0, 100), y,
+    p: /^\/[\w.-]+$/.test(d.poster_path || "") ? d.poster_path : "", g: JSON.stringify((Array.isArray(d.genres) ? d.genres : []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8)),
+    intro: cleanIntro(d.overview), dir: cr.director, cast: cr.cast, rt: Number.isInteger(d.runtime) && d.runtime > 0 && d.runtime < 1000 ? d.runtime : 0,
+  };
+  sql.exec("INSERT INTO films (tmdb, title, imdb, o, y, p, g, intro, dir, cast, rt, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row.tmdb, row.title, row.imdb, row.o, row.y, row.p, row.g, row.intro, row.dir, row.cast, row.rt, Date.now());
+  return filmOut(row);
+}
+/** 在所有電影裡找：年份用原本的首映年（y）；TMDB 另外記的台灣上映年不一樣時放在 ty（重映片對台灣的場次、票房資料時用）。查過的記 7 天 */
+async function filmFind(env, sql, token, q) {
+  const k = "ff:" + q.toLowerCase();
+  const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
+  if (hit && Date.now() - hit.at < 7 * 864e5) return JSON.parse(hit.v);
+  const day = new Date().toISOString().slice(0, 10);
+  const used = sql.exec("SELECT v FROM genre_find WHERE k = ?", "#" + day).toArray()[0];
+  const n = used ? Number(used.v) || 0 : 0;
+  if (n >= GENRE_FIND_DAY) throw new Error("busy");
+  sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "#" + day, String(n + 1), Date.now());
+  const base = env.TMDB_BASE || "https://api.themoviedb.org/3";
+  const v3 = /^[0-9a-f]{32}$/i.test(token);
+  const get = async (path) => {
+    const r = await fetch(base + path + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+    if (!r.ok) throw new Error("tmdb " + r.status);
+    return r.json();
+  };
+  const path = "/search/movie?language=zh-TW&include_adult=false&query=" + encodeURIComponent(q);
+  const [a, tw] = await Promise.all([get(path), get(path + "&region=TW").catch(() => ({ results: [] }))]);
+  const yearOf = (m) => Number(String((m && m.release_date) || "").slice(0, 4)) || 0;
+  const twY = {};
+  for (const m of tw.results || []) if (m && m.id) twY[m.id] = yearOf(m);
+  const out = (a.results || []).filter((m) => m && m.id && !m.adult).slice(0, 20).map((m) => {
+    const y = yearOf(m), ty = twY[m.id] || 0;
+    return { id: m.id, t: String(m.title || "").slice(0, 80), o: String(m.original_title || "").slice(0, 80), y, ...(ty && ty !== y ? { ty } : {}),
+      p: /^\/[\w.-]+$/.test(m.poster_path || "") ? m.poster_path : "", g: (Array.isArray(m.genre_ids) ? m.genre_ids : []).filter((x) => Number.isInteger(x)).slice(0, 8) };
+  });
+  sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(out), Date.now());
+  return out;
+}
 async function genreFind(env, sql, token, q, en, year) {
   const k = (q + "|" + en + "|" + year).toLowerCase();
   const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
@@ -383,6 +450,28 @@ export async function social(hub, path, b) {
     const q = String(b.q || "").trim().slice(0, 80), en = String(b.en || "").trim().slice(0, 80), y = String(b.y || "").slice(0, 4);
     if (!q) return json({ ok: true, list: [] });
     try { return json({ ok: true, list: await genreFind(hub.env, sql, token, q, en, /^\d{4}$/.test(y) ? y : "") }); }
+    catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
+  if (op === "film-get") {
+    // 這幾個片名是不是片庫裡建過檔的片（不用登入；只回建檔時向 TMDB 查到的公開資料）
+    const ts = (Array.isArray(b.ts) ? b.ts : []).filter((t) => typeof t === "string" && t.length >= 1 && t.length <= 120).slice(0, 60);
+    const list = ts.length ? sql.exec("SELECT * FROM films WHERE title IN (" + ts.map(() => "?").join(",") + ")", ...ts).toArray().map(filmOut) : [];
+    return json({ ok: true, list });
+  }
+  if (op === "film-find") {
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    const q = String(b.q || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!q) return json({ ok: true, list: [] });
+    try { return json({ ok: true, list: await filmFind(hub.env, sql, token, q) }); }
+    catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
+  if (op === "film-open") {
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    const id = Number(b.id);
+    if (!Number.isInteger(id) || id < 1 || id > 99999999) return json({ error: "bad request" }, 400);
+    try { const film = await filmOpen(hub.env, sql, token, id, !!b.dis); return film ? json({ ok: true, film }) : json({ error: "not found" }, 404); }
     catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "notes") {
