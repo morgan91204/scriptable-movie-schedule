@@ -188,7 +188,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .btn.danger{background:var(--card);color:var(--red)}
 .btn:active{opacity:.7}
 .note{margin:10px var(--inset) 0;font-size:13px;color:var(--fg2);white-space:pre-line}
-.steps{background:var(--card);border-radius:14px;margin:8px 0;overflow:hidden}
+.guide{background:var(--card);border-radius:14px;margin:8px 0;overflow:hidden}
 .step{display:flex;align-items:center;gap:12px;padding:14px 14px;border-bottom:1px solid var(--line)}
 .step:last-child{border-bottom:0}
 .step-n{flex:none;width:24px;height:24px;border-radius:12px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}

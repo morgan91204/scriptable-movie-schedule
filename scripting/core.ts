@@ -45,6 +45,7 @@ export interface Settings {
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
   installSeen?: number; // 第一次用瀏覽器開啟時，看過「加到主畫面」的說明了
   installOff?: boolean; // 首頁最上面「加到主畫面」的提醒按掉了
+  installLogin?: boolean; // 在瀏覽器登入之後，看過「接著加到主畫面」的說明了
   firstRunAsked?: boolean; // 第一次從主畫面開啟時，問過要不要開通知了
   notifyAsked?: boolean | number; // 上次問「要不要開通知」的時間（寫短評、追蹤別人之後問；兩個禮拜內不重複問）
   notifyNudgeOff?: boolean; // 社群頁籤上「還沒開通知」的提醒按掉了
@@ -4613,7 +4614,7 @@ export const FEEDBACK_MAX = 500;
 export const feedbackCat = (id: string): string => FEEDBACK_CATS.find((c) => c.id === id)?.label || "其他";
 let feedbackMem: { at: number; list: Feedback[] } | null = null;
 async function feedbackPost(path: string, body: Record<string, unknown>): Promise<Feedback[]> {
-  const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...body }) });
+  const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...(signedIn() ? { token: accountToken!() } : {}), ...body }) });
   if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
   if (r.status !== 200) throw new Error(path === "send" ? "回饋沒有送出，請稍後再試" : "回饋暫時讀不到");
   const list = (JSON.parse(r.body).list || []) as Feedback[];
@@ -4629,7 +4630,7 @@ export async function loadMyFeedback(force = false): Promise<Feedback[]> {
   return feedbackPost("mine", {});
 }
 /** 送過回饋的人才需要去問有沒有新回覆（沒送過的不打伺服器） */
-export const feedbackSent = (): boolean => cacheGet("feedback-mine.txt") === "1";
+export const feedbackSent = (): boolean => cacheGet("feedback-mine.txt") === "1" || signedIn(); // 登入的人可能在別台送過
 /** 有幾則還沒看過的回覆（回覆時間比上次打開回饋頁晚） */
 export function feedbackUnread(list: Feedback[]): number {
   const seen = Number(cacheGet("feedback-seen.txt")) || 0;

@@ -4865,7 +4865,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var feedbackCat = (id) => FEEDBACK_CATS.find((c) => c.id === id)?.label || "其他";
   var feedbackMem = null;
   async function feedbackPost(path, body) {
-    const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...body }) });
+    const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...signedIn() ? { token: accountToken() } : {}, ...body }) });
     if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
     if (r.status !== 200) throw new Error(path === "send" ? "回饋沒有送出，請稍後再試" : "回饋暫時讀不到");
     const list = JSON.parse(r.body).list || [];
@@ -4878,7 +4878,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!force && feedbackMem && Date.now() - feedbackMem.at < 6e5) return feedbackMem.list;
     return feedbackPost("mine", {});
   }
-  var feedbackSent = () => cacheGet("feedback-mine.txt") === "1";
+  var feedbackSent = () => cacheGet("feedback-mine.txt") === "1" || signedIn();
   function feedbackUnread(list) {
     const seen = Number(cacheGet("feedback-seen.txt")) || 0;
     return list.filter((f) => f.reply && f.rat > seen).length;
@@ -5201,7 +5201,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-0842",
+    version: "2026.12.04-0901",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-0842
+// @movie-schedule-app 電影行程 v2026.12.04-0901
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -4611,7 +4611,7 @@ var FEEDBACK_MAX = 500;
 var feedbackCat = (id) => FEEDBACK_CATS.find((c) => c.id === id)?.label || "其他";
 var feedbackMem = null;
 async function feedbackPost(path, body) {
-  const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...body }) });
+  const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...signedIn() ? { token: accountToken() } : {}, ...body }) });
   if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
   if (r.status !== 200) throw new Error(path === "send" ? "回饋沒有送出，請稍後再試" : "回饋暫時讀不到");
   const list = JSON.parse(r.body).list || [];
@@ -4624,7 +4624,7 @@ async function loadMyFeedback(force = false) {
   if (!force && feedbackMem && Date.now() - feedbackMem.at < 6e5) return feedbackMem.list;
   return feedbackPost("mine", {});
 }
-var feedbackSent = () => cacheGet("feedback-mine.txt") === "1";
+var feedbackSent = () => cacheGet("feedback-mine.txt") === "1" || signedIn();
 function feedbackUnread(list) {
   const seen = Number(cacheGet("feedback-seen.txt")) || 0;
   return list.filter((f) => f.reply && f.rat > seen).length;
@@ -4881,7 +4881,7 @@ var GUIDE_ICONS = {
   home: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>'
 };
 function Steps(props) {
-  return /* @__PURE__ */ h("div", { class: "steps" }, props.items.map((it, i) => /* @__PURE__ */ h("div", { class: "step" }, /* @__PURE__ */ h("span", { class: "step-n" }, i + 1), /* @__PURE__ */ h("span", { class: "step-ico" }, GUIDE_ICONS[it.icon] || ""), /* @__PURE__ */ h("div", { class: "step-body" }, /* @__PURE__ */ h("div", { class: "step-t" }, esc(it.title)), it.text ? /* @__PURE__ */ h("div", { class: "step-s" }, esc(it.text)) : null))));
+  return /* @__PURE__ */ h("div", { class: "guide" }, props.items.map((it, i) => /* @__PURE__ */ h("div", { class: "step" }, /* @__PURE__ */ h("span", { class: "step-n" }, i + 1), /* @__PURE__ */ h("span", { class: "step-ico" }, GUIDE_ICONS[it.icon] || ""), /* @__PURE__ */ h("div", { class: "step-body" }, /* @__PURE__ */ h("div", { class: "step-t" }, esc(it.title)), it.text ? /* @__PURE__ */ h("div", { class: "step-s" }, esc(it.text)) : null))));
 }
 function TabBarView() {
   const t = tabBarProvider ? tabBarProvider() : null;
@@ -5155,7 +5155,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .btn.danger{background:var(--card);color:var(--red)}
 .btn:active{opacity:.7}
 .note{margin:10px var(--inset) 0;font-size:13px;color:var(--fg2);white-space:pre-line}
-.steps{background:var(--card);border-radius:14px;margin:8px 0;overflow:hidden}
+.guide{background:var(--card);border-radius:14px;margin:8px 0;overflow:hidden}
 .step{display:flex;align-items:center;gap:12px;padding:14px 14px;border-bottom:1px solid var(--line)}
 .step:last-child{border-bottom:0}
 .step-n{flex:none;width:24px;height:24px;border-radius:12px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -6198,6 +6198,10 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "new", text: "意見回饋跟著帳號走：登入之後，在別台裝置送過的回饋和站長的回覆也看得到（沒登入的維持只有那台看得到）" },
+      { kind: "new", text: "從分享連結、QR Code 進來還沒登入的人：個人頁最下面多一區「你也可以用片刻」，可以登入建立片單、查場次、加到主畫面" },
+      { kind: "better", text: "在瀏覽器登入之後，接著教一次怎麼加到主畫面（只出現一次，可以跳過），並說明 iPhone 從主畫面開啟要再登入一次、資料會自動帶回來" },
+      { kind: "better", text: "修正「加到主畫面」圖示教學的步驟被擠成橫向一排的問題，恢復成一步一列" },
       { kind: "new", text: "年度回顧：多了一段可以改的貼文文字（看了幾部、我給的平均分、年度最愛、個人頁連結）。按「分享」會連圖片一起帶到 X、Threads、LINE 等 App，並自動複製；臉書、Instagram 進去貼上就好。也可以只「複製文字」" },
       { kind: "better", text: "電影清單：有累計票房的那幾列，「出品國｜上映日｜幾間戲院」放不下會換行，不再把戲院數截成「…」；頁面最上面的小字太長時只留放得下的部分" },
       { kind: "better", text: "設定頁「外部連結直接用 Safari 開」的說明縮短，細節移到卡片下方，不再被截掉；幾處過時的說明更新（登入後的評分說明、刪除帳號會一併刪掉特典）" },
@@ -6410,6 +6414,7 @@ var App = class {
     // 登入前按了誰的「登入後追蹤」（登入完成時填上）
     this.hasProfile = null;
     this.pushSt = "";
+    this.installJust = false;
     // ── 特典收藏：自己記「哪部片拿到哪一張特典」，圖從那部片的 TMDB 海報裡挑 ──
     this.giftMem = null;
     this.giftDraft = null;
@@ -6647,7 +6652,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-0842");
+    if (true) return checkLatest("2026.12.04-0901");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6655,7 +6660,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-0842") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-0901") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -6726,10 +6731,12 @@ var App = class {
       this.switchTab("settings");
       this.go(() => this.profileView(who), "讀取個人頁…");
       this.ui.toast(`已登入，並追蹤了 ${who}`).catch(() => void 0);
+      this.installAfterLogin();
       await this.askNickname().catch(() => void 0);
     } else if (this.syncNote) {
       this.switchTab("settings");
       this.go(() => this.syncView());
+      if (signedIn()) this.installAfterLogin();
     }
     if (false) {
       if (this.isStandalone()) {
@@ -7657,7 +7664,16 @@ var App = class {
   askLogin() {
     const sy = this.sync();
     if (!sy || sy.on()) return;
-    this.go(() => /* @__PURE__ */ h(Page, { title: "歡迎使用片刻", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nb-ask" }, /* @__PURE__ */ h("div", { class: "nb-ico", "aria-hidden": "true" }, "👤"), /* @__PURE__ */ h("b", null, "用 Google 帳號登入"), /* @__PURE__ */ h("p", null, "不登入也能查場次。登入之後多這些：")), /* @__PURE__ */ h(Item, { icon: "💾", title: "紀錄不會不見", subtitle: "收藏、評分、看過的片存在帳號裡，換手機或重裝都還在", chevron: false }), /* @__PURE__ */ h(Item, { icon: "🎞", title: "自己的片單", subtitle: "評過分、寫過短評的片集中在一起，還能記觀影日期", chevron: false }), /* @__PURE__ */ h(Item, { icon: "👥", title: "跟大家互動", subtitle: "取暱稱、追蹤朋友、看他們最近看了什麼；有人回覆你會通知", chevron: false }), /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "用 Google 登入", onTap: () => sy.login() }), /* @__PURE__ */ h(Button, { label: "先不用", kind: "secondary", onTap: () => this.back() }))), /* @__PURE__ */ h("p", { class: "hint" }, "伺服器只存帳號的識別碼（經過雜湊），email 只留在這台裝置上顯示用。之後也可以在「設定」最上面登入。")));
+    this.go(() => /* @__PURE__ */ h(Page, { title: "歡迎使用片刻", onBack: () => this.back() }, /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nb-ask" }, /* @__PURE__ */ h("div", { class: "nb-ico", "aria-hidden": "true" }, "👤"), /* @__PURE__ */ h("b", null, "用 Google 帳號登入"), /* @__PURE__ */ h("p", null, "不登入也能查場次。登入之後多這些：")), /* @__PURE__ */ h(Item, { icon: "💾", title: "紀錄不會不見", subtitle: "收藏、評分、看過的片存在帳號裡，換手機或重裝都還在", chevron: false }), /* @__PURE__ */ h(Item, { icon: "🎞", title: "自己的片單", subtitle: "評過分、寫過短評的片集中在一起，還能記觀影日期", chevron: false }), /* @__PURE__ */ h(Item, { icon: "👥", title: "跟大家互動", subtitle: "取暱稱、追蹤朋友、看他們最近看了什麼；有人回覆你會通知", chevron: false }), /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "用 Google 登入", onTap: () => sy.login() }), /* @__PURE__ */ h(Button, { label: "先不用", kind: "secondary", onTap: () => this.back() }))), /* @__PURE__ */ h("p", { class: "hint" }, "在瀏覽器登入過，這裡也要再登入一次（主畫面的片刻是另一份），登入後收藏、片單和設定會自動帶回來。"), /* @__PURE__ */ h("p", { class: "hint" }, "伺服器只存帳號的識別碼（經過雜湊），email 只留在這台裝置上顯示用。之後也可以在「設定」最上面登入。")));
+  }
+  // 這次開啟已經顯示過「接著加到主畫面」了（不要再疊一頁「要先加到主畫面才能開通知」）
+  /** 剛在瀏覽器裡登入：接著教一次怎麼加到主畫面（只出現一次，可以跳過）。先放在取暱稱那一頁的下面，取完暱稱就會看到 */
+  installAfterLogin() {
+    if (true) return;
+    this.settings.installLogin = true;
+    saveSettings(this.settings);
+    this.installJust = true;
+    this.go(() => this.installView("login"));
   }
   /** 回傳有沒有真的跳出詢問頁 */
   async askNotify(first = false) {
@@ -7667,6 +7683,7 @@ var App = class {
     const st = await p.refresh().catch(() => "");
     this.pushSt = st;
     if (st !== "off" && st !== "needs-install") return false;
+    if (st === "needs-install" && this.installJust) return false;
     this.settings.notifyAsked = Date.now();
     saveSettings(this.settings);
     const next = () => {
@@ -7809,7 +7826,7 @@ var App = class {
         }
         const sy = this.sync();
         if (sy) sy.login();
-      } }, "登入後要求追蹤") : p.requested ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => ask(false) }, "已送出要求（點一下收回）") : /* @__PURE__ */ h("button", { class: "pf-btn go", onTap: () => ask(true) }, "要求追蹤"), /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "檢舉這個帳號", onTap: () => this.go(() => this.reportUserView(u.name)) }, "⚑"))), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "pf-lock" }, /* @__PURE__ */ h("div", { "aria-hidden": "true" }, "🔒"), /* @__PURE__ */ h("b", null, "這是不公開帳號"), /* @__PURE__ */ h("p", null, "對方同意你的追蹤要求之後，才看得到片單、短評、粉絲和追蹤名單。"))));
+      } }, "登入後要求追蹤") : p.requested ? /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => ask(false) }, "已送出要求（點一下收回）") : /* @__PURE__ */ h("button", { class: "pf-btn go", onTap: () => ask(true) }, "要求追蹤"), /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "檢舉這個帳號", onTap: () => this.go(() => this.reportUserView(u.name)) }, "⚑"))), /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "pf-lock" }, /* @__PURE__ */ h("div", { "aria-hidden": "true" }, "🔒"), /* @__PURE__ */ h("b", null, "這是不公開帳號"), /* @__PURE__ */ h("p", null, "對方同意你的追蹤要求之後，才看得到片單、短評、粉絲和追蹤名單。"))), this.visitorCard());
     }
     const dist = p.dist || [], max = Math.max(1, ...dist), rated = dist.reduce((a, b) => a + b, 0);
     const mu = p.mutual;
@@ -7835,7 +7852,14 @@ var App = class {
       }
       const sy = this.sync();
       if (sy) sy.login();
-    } }, "登入後追蹤"), /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(u.name, !!p.self, u.code, { u, counts: p.counts || null }) }, "分享"), p.self ? null : /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "檢舉這個帳號", onTap: () => this.go(() => this.reportUserView(u.name)) }, "⚑"))), p.counts && p.counts.gifts && p.gifts && p.gifts.length ? /* @__PURE__ */ h(Section, { title: `特典收藏（${p.counts.gifts}）` }, /* @__PURE__ */ h("div", { class: "gf-grid" }, p.gifts.slice(0, 3).map((g) => this.giftTile(g, true, false))), p.counts.gifts > 3 ? /* @__PURE__ */ h("div", { class: "gf-add" }, /* @__PURE__ */ h(Button, { kind: "secondary", label: `看全部 ${p.counts.gifts} 件 ›`, onTap: () => this.go(() => this.giftsView(p.self ? "" : u.name), "讀取特典…") })) : null) : null, rated ? /* @__PURE__ */ h(Section, { title: `評分分布（${rated} 部）` }, /* @__PURE__ */ h("div", { class: "cm" }, /* @__PURE__ */ h("div", { class: "cm-hist wide", "aria-hidden": "true" }, /* @__PURE__ */ h("div", { class: "bars" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => /* @__PURE__ */ h("i", { class: dist[v - 1] ? "" : "zero", style: `height:${Math.max(8, Math.round((dist[v - 1] || 0) / max * 100))}%` }))), /* @__PURE__ */ h("div", { class: "axis" }, /* @__PURE__ */ h("span", null, "1 分"), /* @__PURE__ */ h("span", null, "10 分"))))) : null, /* @__PURE__ */ h(Section, { title: `片單（${p.counts ? p.counts.films : list.length}）`, hint: list.length >= 50 ? "只列最近 50 筆。" : "" }, list.length ? /* @__PURE__ */ h("div", { class: "en-list" }, list.map((e) => this.entryRow(e, () => this.openTitle(e.title), pThumb(e.k), !!p.self))) : /* @__PURE__ */ h(Note, { text: "還沒有公開的紀錄。" })));
+    } }, "登入後追蹤"), /* @__PURE__ */ h("button", { class: "pf-btn", onTap: () => this.shareProfile(u.name, !!p.self, u.code, { u, counts: p.counts || null }) }, "分享"), p.self ? null : /* @__PURE__ */ h("button", { class: "pf-btn icon", "aria-label": "檢舉這個帳號", onTap: () => this.go(() => this.reportUserView(u.name)) }, "⚑"))), p.counts && p.counts.gifts && p.gifts && p.gifts.length ? /* @__PURE__ */ h(Section, { title: `特典收藏（${p.counts.gifts}）` }, /* @__PURE__ */ h("div", { class: "gf-grid" }, p.gifts.slice(0, 3).map((g) => this.giftTile(g, true, false))), p.counts.gifts > 3 ? /* @__PURE__ */ h("div", { class: "gf-add" }, /* @__PURE__ */ h(Button, { kind: "secondary", label: `看全部 ${p.counts.gifts} 件 ›`, onTap: () => this.go(() => this.giftsView(p.self ? "" : u.name), "讀取特典…") })) : null) : null, rated ? /* @__PURE__ */ h(Section, { title: `評分分布（${rated} 部）` }, /* @__PURE__ */ h("div", { class: "cm" }, /* @__PURE__ */ h("div", { class: "cm-hist wide", "aria-hidden": "true" }, /* @__PURE__ */ h("div", { class: "bars" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => /* @__PURE__ */ h("i", { class: dist[v - 1] ? "" : "zero", style: `height:${Math.max(8, Math.round((dist[v - 1] || 0) / max * 100))}%` }))), /* @__PURE__ */ h("div", { class: "axis" }, /* @__PURE__ */ h("span", null, "1 分"), /* @__PURE__ */ h("span", null, "10 分"))))) : null, /* @__PURE__ */ h(Section, { title: `片單（${p.counts ? p.counts.films : list.length}）`, hint: list.length >= 50 ? "只列最近 50 筆。" : "" }, list.length ? /* @__PURE__ */ h("div", { class: "en-list" }, list.map((e) => this.entryRow(e, () => this.openTitle(e.title), pThumb(e.k), !!p.self))) : /* @__PURE__ */ h(Note, { text: "還沒有公開的紀錄。" })), this.visitorCard());
+  }
+  /** 還沒登入的訪客（從分享連結、QR Code 進來的）：個人頁最下面告訴他片刻是什麼、可以怎麼開始。不擋內容 */
+  visitorCard() {
+    const sy = this.sync();
+    if (true) return "";
+    const canInstall = !this.isStandalone() && !globalThis.__installed;
+    return /* @__PURE__ */ h(Section, { title: "你也可以用片刻", hint: "片刻是查台灣電影場次、記錄看過電影的網站，不用下載，不登入也能查場次。" }, /* @__PURE__ */ h(Item, { icon: "🎞", title: "建立自己的片單", subtitle: "用 Google 登入，記下看過的電影、評分和特典", onTap: () => sy.login() }), /* @__PURE__ */ h(Item, { icon: "🎬", title: "查電影場次", subtitle: "上映中、即將上映，各影城今天的時刻", onTap: () => this.switchTab("movies") }), canInstall ? /* @__PURE__ */ h(Item, { icon: "📲", title: "加到主畫面", subtitle: "像 App 一樣開啟，還能收通知", onTap: () => this.go(() => this.installView()) }) : null);
   }
   reportUserView(name) {
     const WHY = [{ id: "name", label: "暱稱不雅或不當" }, { id: "fake", label: "冒用他人名義" }, { id: "abuse", label: "騷擾或其他不當行為" }];
@@ -8403,7 +8427,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0842");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0901");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8411,7 +8435,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         await this.ui.toast(String(e?.message || e));
       }
     };
-    return /* @__PURE__ */ h(Page, { title: "意見回饋", onBack: () => this.back() }, /* @__PURE__ */ h(Section, { title: "寫給站長", hint: "不用留聯絡方式：站長的回覆和處理狀態會顯示在這一頁下面（這台裝置才看得到）。請不要寫個人資料。" }, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h("div", { class: "fb-cats" }, FEEDBACK_CATS.map((c) => /* @__PURE__ */ h("button", { class: "cm-tag" + (c.id === this.fbCat ? " on" : ""), "aria-pressed": c.id === this.fbCat ? "true" : "false", onTap: (v) => {
+    return /* @__PURE__ */ h(Page, { title: "意見回饋", onBack: () => this.back() }, /* @__PURE__ */ h(Section, { title: "寫給站長", hint: `不用留聯絡方式：站長的回覆和處理狀態會顯示在這一頁下面（${signedIn() ? "登入同一個帳號的裝置都看得到" : "這台裝置才看得到；登入後換裝置也看得到"}）。請不要寫個人資料。` }, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h("div", { class: "fb-cats" }, FEEDBACK_CATS.map((c) => /* @__PURE__ */ h("button", { class: "cm-tag" + (c.id === this.fbCat ? " on" : ""), "aria-pressed": c.id === this.fbCat ? "true" : "false", onTap: (v) => {
       keep(v);
       this.fbCat = c.id;
     } }, esc(c.label)))), /* @__PURE__ */ h("textarea", { class: "fb-area", name: "t", maxlength: String(FEEDBACK_MAX), placeholder: cat ? cat.hint : "先選上面的分類，再寫內容" }, esc(this.fbDraft)), /* @__PURE__ */ h(Button, { label: "送出", onTap: submit }))), /* @__PURE__ */ h(Section, { title: `我的回饋（${list.length}）` }, failed ? /* @__PURE__ */ h(Note, { kind: "warn", text: failed }) : null, list.length ? /* @__PURE__ */ h("div", { class: "nt-list" }, list.map((f) => this.feedbackRow(f))) : failed ? null : /* @__PURE__ */ h(Note, { text: "還沒有送過回饋。" })));
@@ -8872,7 +8896,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0842"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0901"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8937,11 +8961,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-0842"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-0901"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-0842"}`,
+      `版本 ${"2026.12.04-0901"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9710,7 +9734,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         { icon: "check", title: "點「安裝」", text: "Safari（macOS）則是從「檔案」選單選「加入 Dock」。" }
       ] });
     }
-    return /* @__PURE__ */ h(Page, { title: welcome && !done ? "歡迎使用片刻" : "加到主畫面", subtitle: welcome && !done ? "先花十秒加到主畫面" : "像 App 一樣從主畫面開啟", onBack: () => this.back() }, welcome && !done ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nb-ask" }, /* @__PURE__ */ h("div", { class: "nb-ico", "aria-hidden": "true" }, "📲"), /* @__PURE__ */ h("b", null, "建議先把片刻加到主畫面"), /* @__PURE__ */ h("p", null, "加了之後，從主畫面的圖示開啟就像一般的 App：沒有網址列、開得比較快，而且才能開啟通知（收藏的電影開賣、有人回覆你）。", ios ? "iPhone 規定要這樣才能收通知。" : ""))) : null, body, welcome && !done ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: "先不用，直接開始用", kind: "secondary", onTap: () => this.back() }))) : null);
+    return /* @__PURE__ */ h(Page, { title: welcome === "login" && !done ? "登入完成" : welcome && !done ? "歡迎使用片刻" : "加到主畫面", subtitle: welcome === "login" && !done ? "接著加到主畫面" : welcome && !done ? "先花十秒加到主畫面" : "像 App 一樣從主畫面開啟", onBack: () => this.back() }, welcome === "login" && !done ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nb-ask" }, /* @__PURE__ */ h("div", { class: "nb-ico", "aria-hidden": "true" }, "📲"), /* @__PURE__ */ h("b", null, "接著把片刻加到主畫面"), /* @__PURE__ */ h("p", null, "從主畫面的圖示開啟就像一般的 App，而且才能開啟通知（收藏的電影開賣、有人回覆或追蹤你）。", ios ? "主畫面的片刻是另一份：第一次打開要再用 Google 登入一次，收藏、片單和設定會自動帶回來。" : ""))) : welcome && !done ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nb-ask" }, /* @__PURE__ */ h("div", { class: "nb-ico", "aria-hidden": "true" }, "📲"), /* @__PURE__ */ h("b", null, "建議先把片刻加到主畫面"), /* @__PURE__ */ h("p", null, "加了之後，從主畫面的圖示開啟就像一般的 App：沒有網址列、開得比較快，而且才能開啟通知（收藏的電影開賣、有人回覆你）。", ios ? "iPhone 規定要這樣才能收通知。" : ""))) : null, body, welcome && !done ? /* @__PURE__ */ h(Section, null, /* @__PURE__ */ h("div", { class: "nt-form" }, /* @__PURE__ */ h(Button, { label: welcome === "login" ? "先不用" : "先不用，直接開始用", kind: "secondary", onTap: () => this.back() }))) : null);
   }
   /** 版本狀態：已是最新版／有新版（捷徑每次執行都會下載最新版，重新執行就會更新） */
   async versionNote() {
@@ -9723,7 +9747,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0842"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0901"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

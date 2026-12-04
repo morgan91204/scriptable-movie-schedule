@@ -123,7 +123,7 @@ export const GUIDE_ICONS: Record<string, string> = {
 /** 一步一步的圖示教學：每一步是「編號＋圖示＋標題＋說明」 */
 export function Steps(props: { items: { icon: string; title: string; text?: string }[] }): string {
   return (
-    <div class="steps">
+    <div class="guide">
       {props.items.map((it, i) => (
         <div class="step">
           <span class="step-n">{i + 1}</span>

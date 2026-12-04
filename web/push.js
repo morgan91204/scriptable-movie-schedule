@@ -366,6 +366,7 @@ export class PushHub {
     if (path === "/sync/logout") { await this.state.storage.delete(tkey); return json({ ok: true }); }
     if (path === "/sync/wipe") {
       await this.state.storage.delete(ukey);
+      await this.state.storage.delete("fu:" + String(sess.uid).slice(0, 40)); // 回饋不再跟這個帳號連在一起
       const all = await this.state.storage.list({ prefix: "t:" });
       for (const [k, v] of all) if (v && v.uid === sess.uid) await this.state.storage.delete(k);
       return json({ ok: true });
@@ -530,11 +531,14 @@ export class PushHub {
     }
     return json({ ok: true, root: this.rootAdmins(), extra, me });
   }
-  /** 意見回饋（使用者這一邊）：send 送出／mine 看自己送過的和回覆。用裝置的匿名代號認人（跟評分同一組），不用登入 */
+  /** 意見回饋（使用者這一邊）：send 送出／mine 看自己送過的和回覆。用裝置的匿名代號認人（跟評分同一組），不用登入；有登入的另外記在帳號上（fu:…），換裝置也看得到 */
   async feedback(path, b) {
     const d = b.d;
     if (!okDev(d)) return json({ error: "bad request" }, 400);
     const ids = (await this.state.storage.get("fd:" + d)) || [];
+    // 有登入的話，回饋和站長的回覆跟著帳號走：這個帳號在別台裝置送過的也看得到
+    let uid = "";
+    if (/^[0-9a-f]{64}$/.test(String(b.token || ""))) { const sess = await this.state.storage.get("t:" + (await sha256hex(String(b.token)))); if (sess) uid = String(sess.uid).slice(0, 40); }
     if (path === "/feedback/send") {
       const text = cleanText(b.text);
       if (FB_CATS.indexOf(b.cat) < 0 || Array.from(text).length < 5 || Array.from(text).length > FB_TEXT_MAX) return json({ error: "bad request" }, 400);
@@ -559,8 +563,14 @@ export class PushHub {
       }
       await this.adminPush({ title: "新的意見回饋：" + ({ bug: "問題回報", data: "資料有誤", idea: "功能建議" }[b.cat] || "其他"), body: Array.from(text).slice(0, 100).join(""), tag: "admin:fb" }).catch(() => 0);
     } else if (path !== "/feedback/mine") return json({ error: "not found" }, 404);
-    const now = (await this.state.storage.get("fd:" + d)) || [];
+    let now = (await this.state.storage.get("fd:" + d)) || [];
+    const mine = uid ? (await this.state.storage.get("fu:" + uid)) || [] : null;
+    if (mine) now = [...new Set([...now, ...mine])].sort().reverse().slice(0, 60); // 代號開頭是送出時間：新的在前
     const got = now.length ? await this.state.storage.get(now.map((id) => "f:" + id)) : new Map();
+    if (mine) {
+      const live = now.filter((id) => got.get("f:" + id)); // 被刪掉的順手從帳號的清單拿掉
+      if (live.join() !== mine.join()) { if (live.length) await this.state.storage.put("fu:" + uid, live); else await this.state.storage.delete("fu:" + uid); }
+    }
     const list = now.map((id) => got.get("f:" + id)).filter(Boolean).map((f) => ({ id: f.id, cat: f.cat, text: f.text, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0 }));
     return json({ ok: true, list });
   }

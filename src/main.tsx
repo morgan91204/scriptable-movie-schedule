@@ -185,8 +185,9 @@ class App {
       const who = this.followedAfterLogin;
       this.switchTab("settings"); this.go(() => this.profileView(who), "讀取個人頁…");
       this.ui.toast(`已登入，並追蹤了 ${who}`).catch(() => undefined);
+      this.installAfterLogin();
       await this.askNickname().catch(() => undefined);
-    } else if (this.syncNote) { this.switchTab("settings"); this.go(() => this.syncView()); } // 剛從 Google 登入回來：直接到同步那一頁看結果
+    } else if (this.syncNote) { this.switchTab("settings"); this.go(() => this.syncView()); if (signedIn()) this.installAfterLogin(); } // 剛從 Google 登入回來：直接到同步那一頁看結果
     // 網頁版的新手引導（從分享連結、通知點進來的不打擾，只在停在首頁時才出現）
     if (IS_WEB && this.tab === "home" && this.stack.length === 1 && !/[?&](u|p|tab|fav|c|m)=/.test(String((globalThis as any).location?.search || ""))) {
       if (this.isStandalone()) {
@@ -1429,9 +1430,18 @@ class App {
             <Button label="先不用" kind="secondary" onTap={() => this.back()} />
           </div>
         </Section>
+        <p class="hint">在瀏覽器登入過，這裡也要再登入一次（主畫面的片刻是另一份），登入後收藏、片單和設定會自動帶回來。</p>
         <p class="hint">伺服器只存帳號的識別碼（經過雜湊），email 只留在這台裝置上顯示用。之後也可以在「設定」最上面登入。</p>
       </Page>
     ));
+  }
+  installJust = false; // 這次開啟已經顯示過「接著加到主畫面」了（不要再疊一頁「要先加到主畫面才能開通知」）
+  /** 剛在瀏覽器裡登入：接著教一次怎麼加到主畫面（只出現一次，可以跳過）。先放在取暱稱那一頁的下面，取完暱稱就會看到 */
+  installAfterLogin(): void {
+    if (!IS_WEB || this.isStandalone() || (globalThis as any).__installed || this.settings.installLogin) return;
+    this.settings.installLogin = true; saveSettings(this.settings);
+    this.installJust = true;
+    this.go(() => this.installView("login"));
   }
   /** 回傳有沒有真的跳出詢問頁 */
   async askNotify(first = false): Promise<boolean> {
@@ -1442,6 +1452,7 @@ class App {
     const st: string = await p.refresh().catch(() => "");
     this.pushSt = st;
     if (st !== "off" && st !== "needs-install") return false;
+    if (st === "needs-install" && this.installJust) return false;
     this.settings.notifyAsked = Date.now(); saveSettings(this.settings);
     // 第一次開啟時：按了開啟或稍後再說，接著問要不要登入
     const next = () => { this.back(); if (first) this.askLogin(); };
@@ -1614,6 +1625,7 @@ class App {
           <Section>
             <div class="pf-lock"><div aria-hidden="true">🔒</div><b>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到片單、短評、粉絲和追蹤名單。</p></div>
           </Section>
+          {this.visitorCard()}
         </Page>
       );
     }
@@ -1667,7 +1679,21 @@ class App {
         <Section title={`片單（${p.counts ? p.counts.films : list.length}）`} hint={list.length >= 50 ? "只列最近 50 筆。" : ""}>
           {list.length ? <div class="en-list">{list.map((e) => this.entryRow(e, () => this.openTitle(e.title), pThumb(e.k), !!p!.self))}</div> : <Note text="還沒有公開的紀錄。" />}
         </Section>
+        {this.visitorCard()}
       </Page>
+    );
+  }
+  /** 還沒登入的訪客（從分享連結、QR Code 進來的）：個人頁最下面告訴他片刻是什麼、可以怎麼開始。不擋內容 */
+  visitorCard(): string {
+    const sy = this.sync();
+    if (!IS_WEB || !sy || signedIn()) return "";
+    const canInstall = !this.isStandalone() && !(globalThis as any).__installed;
+    return (
+      <Section title="你也可以用片刻" hint="片刻是查台灣電影場次、記錄看過電影的網站，不用下載，不登入也能查場次。">
+        <Item icon="🎞" title="建立自己的片單" subtitle="用 Google 登入，記下看過的電影、評分和特典" onTap={() => sy.login()} />
+        <Item icon="🎬" title="查電影場次" subtitle="上映中、即將上映，各影城今天的時刻" onTap={() => this.switchTab("movies")} />
+        {canInstall ? <Item icon="📲" title="加到主畫面" subtitle="像 App 一樣開啟，還能收通知" onTap={() => this.go(() => this.installView())} /> : null}
+      </Section>
     );
   }
   reportUserView(name: string): string {
@@ -2409,7 +2435,7 @@ class App {
     };
     return (
       <Page title="意見回饋" onBack={() => this.back()}>
-        <Section title="寫給站長" hint="不用留聯絡方式：站長的回覆和處理狀態會顯示在這一頁下面（這台裝置才看得到）。請不要寫個人資料。">
+        <Section title="寫給站長" hint={`不用留聯絡方式：站長的回覆和處理狀態會顯示在這一頁下面（${signedIn() ? "登入同一個帳號的裝置都看得到" : "這台裝置才看得到；登入後換裝置也看得到"}）。請不要寫個人資料。`}>
           <div class="nt-form">
             <div class="fb-cats">
               {FEEDBACK_CATS.map((c) => <button class={"cm-tag" + (c.id === this.fbCat ? " on" : "")} aria-pressed={c.id === this.fbCat ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.fbCat = c.id; }}>{esc(c.label)}</button>)}
@@ -4135,7 +4161,7 @@ class App {
     );
   }
   /** 圖示教學：依瀏覽器給對應的步驟。Android／電腦的 Chrome 有安裝事件時，直接給一顆安裝按鈕 */
-  installView(welcome = false): string {
+  installView(welcome: boolean | "login" = false): string {
     const w = globalThis as any;
     const ua = String(w.navigator?.userAgent || "");
     const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (w.navigator?.maxTouchPoints || 0) > 1); // iPadOS 會自稱 Mac
@@ -4201,8 +4227,16 @@ class App {
       );
     }
     return (
-      <Page title={welcome && !done ? "歡迎使用片刻" : "加到主畫面"} subtitle={welcome && !done ? "先花十秒加到主畫面" : "像 App 一樣從主畫面開啟"} onBack={() => this.back()}>
-        {welcome && !done ? (
+      <Page title={welcome === "login" && !done ? "登入完成" : welcome && !done ? "歡迎使用片刻" : "加到主畫面"} subtitle={welcome === "login" && !done ? "接著加到主畫面" : welcome && !done ? "先花十秒加到主畫面" : "像 App 一樣從主畫面開啟"} onBack={() => this.back()}>
+        {welcome === "login" && !done ? (
+          <Section>
+            <div class="nb-ask">
+              <div class="nb-ico" aria-hidden="true">📲</div>
+              <b>接著把片刻加到主畫面</b>
+              <p>從主畫面的圖示開啟就像一般的 App，而且才能開啟通知（收藏的電影開賣、有人回覆或追蹤你）。{ios ? "主畫面的片刻是另一份：第一次打開要再用 Google 登入一次，收藏、片單和設定會自動帶回來。" : ""}</p>
+            </div>
+          </Section>
+        ) : welcome && !done ? (
           <Section>
             <div class="nb-ask">
               <div class="nb-ico" aria-hidden="true">📲</div>
@@ -4212,7 +4246,7 @@ class App {
           </Section>
         ) : null}
         {body}
-        {welcome && !done ? <Section><div class="nt-form"><Button label="先不用，直接開始用" kind="secondary" onTap={() => this.back()} /></div></Section> : null}
+        {welcome && !done ? <Section><div class="nt-form"><Button label={welcome === "login" ? "先不用" : "先不用，直接開始用"} kind="secondary" onTap={() => this.back()} /></div></Section> : null}
       </Page>
     );
   }
