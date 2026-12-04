@@ -2986,15 +2986,21 @@ export async function favMovieRows(s: Settings): Promise<FavRow[]> {
     ...festIds.map((id) => festivalFind(id).catch(() => null)),
   ]);
   const today = todayTPE();
+  // 收藏時記了電影編號的：先找「現在認定成同一個編號」的那一部（改了片名、或有同名的別部片時才不會開錯）；找不到才照舊用片名
+  const ix = favs.some((f) => !f.fest && /^tt\d+$/.test(f.fid || "")) ? await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null) : null;
+  const byFid = <T,>(list: T[], fav: FavMovie, title: (x: T) => string, release: (x: T) => string | undefined): T | undefined => {
+    if (!ix || fav.fest || !/^tt\d+$/.test(fav.fid || "")) return undefined;
+    return list.find((x) => { const r = filmIdIn(ix, title(x), release(x)); return !!r.src && r.fid === fav.fid; });
+  };
   const rows = favs.map((fav): FavRow => {
-    const m = movies.find((x) => communityKey(x.title) === fav.key);
+    const m = byFid(movies, fav, (x) => x.title, (x) => x.release || undefined) || movies.find((x) => communityKey(x.title) === fav.key);
     if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdOf(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
     const f = fav.fest ? fests[festIds.indexOf(fav.fest.id)] : null;
     const film = f ? f.films.find((x) => x.id === fav.fest!.film) || f.films.find((x) => communityKey(x.title) === fav.key) : null;
     if (f && film) return { fav, kind: "fest", target: { kind: "fest", f, film }, line: `${f.name}（${festivalStateLabel(f)}）` };
-    const u = upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today);
+    const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today);
     if (u) return { fav, kind: "soon", target: { kind: "soon", u }, line: `${u.release.slice(0, 4) === today.slice(0, 4) ? "" : u.release.slice(0, 4) + "/"}${mdOf(u.release)} ${u.approx ? "當週" : ""}上映｜尚未開放場次` };
-    const x = box ? box.list.find((b) => communityKey(b.name) === fav.key) : null;
+    const x = box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || undefined) || box.list.find((b) => communityKey(b.name) === fav.key) : null;
     if (x) return { fav, kind: "box", target: { kind: "box", x }, line: `目前沒有場次｜累計票房 ${money(x.total)}` };
     return { fav, kind: "none", target: { kind: "none" }, line: fav.fest ? `${fav.fest.name}｜目前沒有場次` : "目前沒有場次（可能已下檔）" };
   });
@@ -4182,7 +4188,7 @@ export interface Profile { name: string; color: string; emoji?: string; bio?: st
 /** 觀影方式（可以複選） */
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
-export interface DiaryEntry { k: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string } }
+export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string } }
 /** 通知頁的一列：up 有人推我的短評／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
 export interface Activity { kind: "up" | "down" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
@@ -4351,7 +4357,7 @@ export async function bonusFor(date: string): Promise<{ w: number; posts: BonusP
   return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
 }
 /** 特典收藏：自己記「哪部片拿到哪一張特典」。img = TMDB 的海報路徑（沒有對應的圖就是空的） */
-export interface Gift { id: number; k: string; title: string; kind: string; size?: string; hall?: string; name: string; cinema: string; d: string; img: string; at: number }
+export interface Gift { id: number; k: string; fid?: string; title: string; kind: string; size?: string; hall?: string; name: string; cinema: string; d: string; img: string; at: number }
 /** 是什麼東西 */
 export const GIFT_KINDS: { id: string; label: string; icon: string }[] = [{ id: "poster", label: "海報", icon: "🖼" }, { id: "card", label: "小卡／票卡", icon: "🎫" }, { id: "other", label: "其他", icon: "🎁" }];
 /** 海報尺寸（選「海報」才有） */
@@ -4564,6 +4570,8 @@ export function fidPick(ix: FilmIndex, k: string, y: number): string {
   const r = filmIdKeyIn(ix, k, y);
   return r.multi && !y ? "" : r.fid;
 }
+/** 分享連結用：這部片現在認定的 IMDb 編號（不等網路；不知道就是空的） */
+export const fidKnown = (title: string): string => { const f = fidNow(communityKey(title)); return /^tt\d+$/.test(f) ? f : ""; };
 const fidNow = (k: string): string => (filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "");
 /** 最多等 1.5 秒；等不到就不帶（不能因為這個讓評分、短評送不出去） */
 async function fidForKey(k: string): Promise<string> {

@@ -135,7 +135,9 @@ async function giftWall(env, sql, token, imdb, fresh) {
   sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(list), Date.now());
   return list;
 }
-const giftOut = (r) => ({ id: r.id, k: r.k, title: r.title, kind: r.kind, size: r.size || "", hall: r.hall || "", name: r.name, cinema: r.cinema, d: r.d, img: r.img, at: r.at });
+/** 給 App 的電影編號：只給正式的（tt… IMDb、tm… TMDB）；暫時編號和空的不給，App 就照舊用片名找 */
+const fidOut = (r) => (/^(tt|tm)\d+$/.test(r.fid || "") ? { fid: r.fid } : {});
+const giftOut = (r) => ({ ...fidOut(r), id: r.id, k: r.k, title: r.title, kind: r.kind, size: r.size || "", hall: r.hall || "", name: r.name, cinema: r.cinema, d: r.d, img: r.img, at: r.at });
 const filmOut = (r) => ({ tmdb: r.tmdb, title: r.title, id: r.imdb, o: r.o, y: r.y, p: r.p, g: (() => { try { return JSON.parse(r.g) || []; } catch (_) { return []; } })(), intro: r.intro, director: r.dir, cast: r.cast, rt: r.rt });
 /** 片庫建檔：TMDB 的這一部還沒建過就向 TMDB 查一次、存下來；建過的直接回傳（片名、對應從此固定）。
  *  dis = App 發現片名跟場次／票房資料裡另一部不同年的片相同：片名後面加上〔年份〕分開。片庫裡已經有同名的別部片時也會加 */
@@ -304,7 +306,7 @@ function notify(sql, to, kind, actor, more = {}) {
 const one = (sql, q, ...a) => sql.exec(q, ...a).toArray()[0] || null;
 const all = (sql, q, ...a) => sql.exec(q, ...a).toArray();
 const HOW = ["cinema", "second", "stream"];
-const entryOut = (r) => ({ k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}) });
+const entryOut = (r) => ({ ...fidOut(r), k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}) });
 const userOut = (u) => ({ name: u.name, color: u.color, ...(u.emoji ? { emoji: u.emoji } : {}) });
 /** 頭像顏色：內建的幾種，或自訂的色號（#rrggbb） */
 const okColor = (c) => typeof c === "string" && (COLORS.indexOf(c) >= 0 || /^#[0-9a-f]{6}$/i.test(c));
