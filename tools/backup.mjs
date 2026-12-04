@@ -29,6 +29,13 @@ try {
   const hub = async (body) => { const r = await post(`${SITE}/api/sync/users`, { token, body: { op: "backup", ...body } }); if (r.status !== 200) throw new Error(`匯出失敗（${r.status} ${r.data.error || ""}）`); return r.data; };
   const first = await hub({ part: "tables" });
   const { tables, prefixes } = first;
+  if (!Array.isArray(tables) || !Array.isArray(prefixes)) {
+    // 查原因用（只印欄位名稱）：盤點那一支回的欄位有沒有 idn，看得出伺服器上跑的是哪一版
+    const probe = await post(`${SITE}/api/sync/users`, { token, body: { op: "film-audit" } });
+    console.log(`盤點回應 ${probe.status}，欄位：${Object.keys(probe.data).join("、")}；一筆的欄位：${Object.keys((probe.data.list || [])[0] || {}).join("、")}`);
+    const ver = await fetch(`${SITE}/api/version`).then((r) => r.text()).catch(() => "");
+    console.log(`網站版本：${ver}`);
+  }
   if (!Array.isArray(tables) || !Array.isArray(prefixes)) throw new Error(`伺服器回的不是資料表清單（欄位：${Object.keys(first).join("、")}）：網頁版伺服器可能還是舊版`);
   for (const table of tables) {
     const rows = [];
