@@ -2375,6 +2375,10 @@ const plainName = (s: string) => String(s || "").toLowerCase().replace(/[\s:：�
 function sameFilmRuns(a: BoxOfficeItem, c: BoxOfficeItem): boolean {
   if (!a.release || !c.release || Math.abs(Date.parse(a.release) - Date.parse(c.release)) <= 300 * 86400e3) return false;
   if (a.country && c.country && boxMainCountry(a.country) !== boxMainCountry(c.country)) return false;
+  // 兩筆都認得出是 IMDb 的哪一部、而且不是同一部：同名的另一部作品，不是重映（2024 動畫《驀然回首》和 2026 真人版）
+  const idOf = (x: BoxOfficeItem) => { const rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null; return (rec && rec.id) || ""; };
+  const ia = idOf(a), ic = idOf(c);
+  if (ia && ic && ia !== ic) return false;
   if (plainName(a.name) === plainName(c.name)) return true;
   const plainOf = (x: BoxOfficeItem) => !/[（(［\[]/.test(x.name) && !rerunByName(x.name);
   return (rerunByName(a.name) && plainOf(c)) || (rerunByName(c.name) && plainOf(a));
