@@ -75,11 +75,16 @@ export default {
     return new Response("找不到這個頁面", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   },
   // 排程（見 wrangler.toml 的 crons）：
-  //   每小時一次：檢查收藏電影有沒有新動態，有就推通知（見 push.js）
+  //   每小時一次：檢查收藏電影有沒有新動態，有就推通知（見 push.js）；順便叫 GitHub 更新電影資料
   //   每 30 分鐘一次：叫 GitHub 去匯出片刻評分的統計檔。GitHub 自己的免費排程常常晚好幾個小時，Cloudflare 的準時很多
   async scheduled(event, env, ctx) {
     if (event.cron === EXPORT_CRON) ctx.waitUntil(dispatchWorkflow(env, "community.yml").catch(() => null));
-    else ctx.waitUntil(runPush(env).catch(() => null));
+    else {
+      ctx.waitUntil(runPush(env).catch(() => null));
+      // 每小時也叫 GitHub 更新一次電影資料（場次、評分、官網戲院）。GitHub 自己的排程實際上一天只跑一兩次，
+      // 資料一超過 12 小時 App 就當它過期，清單上的影城間數會跟電影頁對不起來
+      ctx.waitUntil(dispatchWorkflow(env, "meta.yml").catch(() => null));
+    }
   },
 };
 

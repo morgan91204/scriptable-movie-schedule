@@ -42,6 +42,7 @@ export function resetHandlers() {
   seq = 0;
 }
 export function getHandler(id: string): Handler | undefined {
+  if (id === "__refresh") return () => undefined; // 不做事、只讓目前這一頁重畫一次（資料過期後從背景切回來時用）
   return handlers[id];
 }
 function register(fn?: Handler): string {

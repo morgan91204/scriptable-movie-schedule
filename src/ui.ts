@@ -1062,6 +1062,13 @@ export class UI {
     return handler ? { handler, vals: vals || {}, y: Number(y) || 0 } : null;
   }
 
+  /** 讓目前這一頁重畫一次（像使用者點了一個不做事的按鈕）。正在打字、或文字框裡有還沒送出的內容就不動，免得把寫到一半的東西清掉 */
+  async refresh(): Promise<boolean> {
+    await this.ready;
+    if (!this.presented) return false;
+    return (await this.wv.evaluateJavaScript(`(function(){var a=document.activeElement;if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))return false;var t=document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].value)return false;if(!window.__pending)return false;var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__refresh',vals:{},y:window.scrollY}));return true;})()`, false)) === true;
+  }
+
   /** 同一頁重新讀資料時：不換成整頁的讀取中，只把會變的區塊換成骨架。回傳 false = 這一頁做不到 */
   async busy(): Promise<boolean> {
     await this.ready;

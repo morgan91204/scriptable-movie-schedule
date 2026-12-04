@@ -548,6 +548,11 @@ function loadServed<T extends { updated: number }>(name: string, url: string, ma
   servedMem[name] = { at: Date.now(), job };
   return job;
 }
+/** 伺服器抓好的資料超過保鮮期時，手機上存的那一份還在。只拿來看「今天」的場次（當天的場次公布後很少更動）：
+ *  清單上數今天幾間影城在演、電影頁補上只有開眼有的戲院。沒有這一步的話，資料一過期清單就少算、跟電影頁對不起來 */
+function servedStale<T>(name: string): T | null {
+  try { const d = JSON.parse(cacheGet(name + ".json") || "null"); return d && d.data ? (d.data as T) : null; } catch (_) { return null; }
+}
 const loadTwData = (far: boolean) =>
   loadServed<TwData>(far ? "tw-far" : "tw-near", far ? TW_FAR_URL : TW_NEAR_URL, far ? 24 : 12, (d) => typeof d.days === "object");
 
@@ -748,8 +753,14 @@ async function multiDay(c: Cinema): Promise<MultiDay> {
   const data = await loadServed<OfficialData>("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object");
   const hit = data?.cinemas[c.id];
   const today = todayTPE();
-  const raw = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
-  const r = await officialTitles(raw, data?.ident).catch(() => raw); // 片名換成電影清單上那一部的（誠品把英文片名接在中文後面）
+  const has = (h?: MultiDay | null) => !!(h && h.schedules && Object.keys(h.schedules).some((d) => d >= today));
+  // 伺服器那一份過了保鮮期：手機自己讀官網；讀不到或太慢（3.5 秒）就用手機上存的那一份（裡面還有今天以後的場次才用），
+  // 不然電影頁會少掉這幾間、跟清單上數的間數對不起來
+  const old = has(hit) ? null : servedStale<OfficialData>("official");
+  const oldHit = old && has(old.cinemas[c.id]) ? old.cinemas[c.id] : null;
+  const live = has(hit) ? null : oldHit ? await Promise.race([multiDayLive(c).catch(() => null), delay(2500).then(() => null)]) : await multiDayLive(c);
+  const raw = has(hit) ? hit! : oldHit && !has(live) ? oldHit : live!; // 官網讀不到、太慢、或讀到的沒有今天以後的場次：用存的那一份
+  const r = await officialTitles(raw, data?.ident || (old ? old.ident : undefined)).catch(() => raw); // 片名換成電影清單上那一部的（誠品把英文片名接在中文後面）
   multiCache[c.id] = r;
   return r;
 }
@@ -1969,7 +1980,7 @@ function mergeSameMovies(list: TwMovie[]): TwMovie[] {
  *  清單上寫的間數才會跟點進電影頁看到的一樣。原本清單用的是場次通片單上的數字：只算場次通自己的影城，
  *  而且半夜場次通還停在前一天時，數的是前一天剩下的場次（黑球：清單 11 間、電影頁 27 間）。
  *  全部用伺服器抓好的資料（手機上通常已經有了），最多等 2.5 秒；讀不到就回傳 null、清單照舊用場次通的數字 */
-async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay> | null): Promise<Record<string, number> | null> {
+async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay> | null): Promise<Record<string, { all: number; extra: number; off: number }> | null> {
   const today = todayTPE();
   const [near, off, at] = await Promise.race([
     Promise.all([
@@ -1979,29 +1990,57 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
     ]),
     delay(2500).then(() => [null, null, null] as [null, null, null]),
   ]);
-  if (!near) return null; // 場次通那一份是主體：沒有它就不算，免得算出來比原本還少
+  // 過了保鮮期（伺服器好幾個小時沒更新）：手機上存的那一份只要還有今天的場次就照樣拿來數
+  const nearD = near || servedStale<TwData>("tw-near"), offD = off || servedStale<OfficialData>("official"), atD = at || servedStale<AtData>("at-data");
+  if (!nearD && !offD && !atD) return null;
   const bySlug: Record<string, string> = {};
   for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...(m.alts || [])]) { bySlug[normTitle(t)] = m.slug; bySlug[communityKey(t)] = m.slug; bySlug[plainTitle(t)] = m.slug; }
   const sets: Record<string, Record<string, 1>> = {};
-  const add = (title: string, cinema: string) => { const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)] || bySlug[plainTitle(title)]; if (slug) (sets[slug] ||= {})[cinema] = 1; };
-  for (const id of Object.keys(near.days)) for (const m of (near.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length) add(m.title, id);
-  if (chain) for (const id of Object.keys(chain)) for (const m of ((chain[id].schedules || {})[today] || [])) add(m.title, id);
-  if (off) for (const id of Object.keys(off.cinemas)) for (const m of ((off.cinemas[id].schedules || {})[today] || [])) {
-    const rec = off.ident && off.ident[`${m.title}|${m.runtime || 0}`]; // 官網的片名換成 App 裡用的那一個（誠品把英文接在中文後面）
+  const extras: Record<string, Record<string, 1>> = {}; // 其中不是場次通的影城（官網來源、只有開眼有的戲院）：場次通片單上的間數不含這些
+  const offs: Record<string, Record<string, 1>> = {}; // 其中官網來源、只有開眼有的（不含秀泰、國賓：那些電影頁的場次資料裡已經補進去了）
+  const add = (title: string, cinema: string, extra = false, off = false) => { const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)] || bySlug[plainTitle(title)]; if (slug) { (sets[slug] ||= {})[cinema] = 1; if (extra) (extras[slug] ||= {})[cinema] = 1; if (off) (offs[slug] ||= {})[cinema] = 1; } };
+  if (nearD) for (const id of Object.keys(nearD.days)) for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length) add(m.title, id);
+  // 秀泰、國賓官網：場次通那一頁沒列到這間（伺服器資料裡有這間影城、但它今天的片單沒有這部片）才算「場次通以外」的
+  if (chain) for (const id of Object.keys(chain)) for (const m of ((chain[id].schedules || {})[today] || [])) {
+    const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
+    add(m.title, id, !!slug && !!nearD && !!nearD.days[id] && !(sets[slug] && sets[slug][id]));
+  }
+  if (offD) for (const id of Object.keys(offD.cinemas)) for (const m of ((offD.cinemas[id].schedules || {})[today] || [])) {
+    const rec = offD.ident && offD.ident[`${m.title}|${m.runtime || 0}`]; // 官網的片名換成 App 裡用的那一個（誠品把英文接在中文後面）
     const tw = rec && rec.t ? undefined : findListedMovie(list, m.title, m.runtime || 0);
-    add(rec && rec.t ? rec.t : tw ? tw.title : m.title, id);
+    add(rec && rec.t ? rec.t : tw ? tw.title : m.title, id, true, true);
   }
   // 開眼那一份裡也有幫威秀補頂級影廳、給樂聲備用的資料（這幾間已經在別的來源算過了）：只算「只有開眼有」的那些戲院
-  if (at && at.days) {
+  if (atD && atD.days) {
     const atOnly: Record<string, 1> = {};
     for (const c of await loadCinemas().catch(() => [] as Cinema[])) if (c.source === "at") atOnly[c.id] = 1;
-    for (const id of Object.keys(at.days)) if (atOnly["at-" + id]) for (const m of ((at.days[id][today] || { movies: [] }).movies || [])) add(m.title, "at-" + id);
+    for (const id of Object.keys(atD.days)) if (atOnly["at-" + id]) for (const m of ((atD.days[id][today] || { movies: [] }).movies || [])) add(m.title, "at-" + id, true, true);
   }
-  const out: Record<string, number> = {};
-  for (const slug of Object.keys(sets)) out[slug] = Object.keys(sets[slug]).length;
+  const out: Record<string, { all: number; extra: number; off: number }> = {};
+  for (const slug of Object.keys(sets)) out[slug] = { all: Object.keys(sets[slug]).length, extra: Object.keys(extras[slug] || {}).length, off: Object.keys(offs[slug] || {}).length };
   return out;
 }
+// 場次資料（上映中片單、各影城與各部片的場次）只記在這次使用的記憶體裡。網頁 App 放在背景好幾個小時、隔天再切回來時還是同一次使用，
+// 不清掉的話清單會停在當時的樣子（收藏清單寫 12 間影城、點進電影頁重讀卻是 14 間）。超過 20 分鐘或換日就整批丟掉重讀
+let showtimesAt = Date.now(), showtimesDay = "";
+/** 場次資料太舊（超過 maxAge 或已經換日）就丟掉，下次用到會重讀。回傳 true = 剛丟掉了 */
+export function expireShowtimes(maxAge = 20 * 60e3): boolean {
+  const day = todayTPE();
+  if (!showtimesDay) showtimesDay = day;
+  if (Date.now() - showtimesAt < maxAge && day === showtimesDay) return false;
+  showtimesAt = Date.now(); showtimesDay = day;
+  moviesCache = null;
+  for (const c of [twDayCache, atDayCache, multiCache, movieDayCache, mergedDayCache, chainDayCache, servedMem, offForMem] as Record<string, unknown>[]) for (const k of Object.keys(c)) delete c[k];
+  atDataMem = null; extraSchedMem = null; filmIxMem = null;
+  return true;
+}
+/** 電影頁算出「今天全台幾間影城在演」（沒有篩選、資料都讀齊了）：記回片單，清單、收藏上的間數就跟電影頁一樣 */
+export function noteCinemaCount(slug: string, n: number): void {
+  const m = (moviesCache || []).find((x) => x.slug === slug);
+  if (m && n > 0 && !m.comingSoon) m.cinemaCount = n;
+}
 export async function loadMovies(): Promise<TwMovie[]> {
+  expireShowtimes();
   if (!moviesCache) {
     const list = await fillRuntimes(await parse<TwMovie[]>("parseTwMovies", await getText(TW + "/movies/")));
     // 場次通的「即將上映」其實是「今天沒有場次、之後幾天才有」：已經上映過的片（只是今天剛好沒排）也在裡面。
@@ -2047,11 +2086,23 @@ export async function loadMovies(): Promise<TwMovie[]> {
         merged.push(m);
       }
     }
-    // 「幾間影城」改用跟電影頁同一批來源算的今天間數（算不出來的片照舊用場次通片單上的數字）
+    // 「幾間影城」要跟電影頁一樣：電影頁 = 場次通那一頁列的全部影城＋官網來源的戲院＋只有開眼有的戲院。
+    // 伺服器抓好的場次通資料只有一部分影城（五十幾間），單用它會少算（黑球：清單 12 間、電影頁 14 間）。
+    // 所以取大的：伺服器資料算出來的，或「場次通片單上的間數（它自己全部的影城）＋不在場次通的那幾間」
     const counts = await todayCinemaCounts(merged, chain).catch(() => null);
-    if (counts) for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = counts[m.slug];
+    // 同一部片在場次通分成好幾頁的：各頁的間數會重複算到同一間影城，用最多的那一頁當底
+    const twCount = (m: TwMovie): number => { const alts = altSlugs[m.slug] || []; return alts.length ? Math.max(0, ...[m.slug, ...alts].map((sl) => (list.find((x) => x.slug === sl) || { cinemaCount: 0 }).cinemaCount || 0)) : m.cinemaCount || 0; };
+    if (counts) for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = Math.max(counts[m.slug].all, twCount(m) + counts[m.slug].extra);
+    // 分成好幾頁的片（神隱少女：一般版、紀念版…）：各頁的影城有的重複、有的不重複，片單上的數字算不準（清單 72 間、電影頁 77 間）。
+    // 這種片不多：在背景把電影頁今天那一份讀來數（跟電影頁同一份資料），數好就更新，不讓清單等
+    const later: (() => Promise<unknown>)[] = []; // 等片單記好再開始（電影頁那一份會回頭查片單）
+    if (counts) for (const m of merged) if (!m.comingSoon && (altSlugs[m.slug] || []).length) {
+      const c = counts[m.slug] || { all: 0, extra: 0, off: 0 };
+      later.push(() => movieDay(m.slug, undefined).then((d) => { if (d.date === today && moviesCache && moviesCache.indexOf(m) >= 0) m.cinemaCount = Math.max(m.cinemaCount || 0, new Set(d.cinemas.map((x) => x.id)).size + c.off); }).catch(() => undefined));
+    }
     const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999")); // 快上映的排前面
     moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
+    if (later.length) await Promise.race([Promise.all(later.map((f) => f())), delay(1200)]); // 通常幾百毫秒就好；慢的話不等，數好自己會更新
   }
   return moviesCache;
 }
@@ -3718,7 +3769,19 @@ async function officialTitles(r: MultiDay, ident?: Record<string, OfficialIdent>
 /** 這部片在官網來源的戲院（誠品、光點、真善美…）哪幾天有場次：日期 → 那幾間戲院（格式跟場次通電影頁的影城一樣）。
  *  場次通的電影頁只有它自己收錄的影城；這幾間要另外從官網的時刻表找，電影頁才看得到全部有演的地方。
  *  片名用的是換成電影清單上那一部之後的（見 officialTitles），所以直接比片名就對得上 */
-export async function officialCinemasFor(title: string, dates: string[]): Promise<Record<string, TwMovieCinema[]>> {
+const offForMem: Record<string, { at: number; job: Promise<Record<string, TwMovieCinema[]>> }> = {};
+/** 同一部片、同樣的日期兩分鐘內問過就用同一份。電影頁是「先畫、讀好再補畫」：補畫那一次如果又重新讀，
+ *  慢一點的來源永遠趕不上，官網戲院就一直補不上去（清單算了這幾間、電影頁卻沒有） */
+export function officialCinemasFor(title: string, dates: string[]): Promise<Record<string, TwMovieCinema[]>> {
+  const key = communityKey(title) + "|" + dates.join(",");
+  const hit = offForMem[key];
+  if (hit && Date.now() - hit.at < 120e3) return hit.job;
+  const job = officialCinemasRead(title, dates);
+  offForMem[key] = { at: Date.now(), job };
+  job.catch(() => { if (offForMem[key] && offForMem[key].job === job) delete offForMem[key]; });
+  return job;
+}
+async function officialCinemasRead(title: string, dates: string[]): Promise<Record<string, TwMovieCinema[]>> {
   const ck = communityKey(title), nk = normTitle(title);
   const out: Record<string, TwMovieCinema[]> = {};
   await Promise.all(EXTRA.map(async (c) => {
@@ -3734,7 +3797,7 @@ export async function officialCinemasFor(title: string, dates: string[]): Promis
   // 只有開眼電影網有的戲院（微風、哈拉、美麗新、各地的獨立戲院…三十幾間）：用伺服器抓好的那一份（只有今天、明天），
   // 不一間一間去讀開眼（太慢）。開眼的片名寫法跟場次通差在標點、全形半形的也算同一部
   try {
-    const at = await Promise.race([loadAtData().catch(() => null), delay(3000).then(() => null)]);
+    const at = (await Promise.race([loadAtData().catch(() => null), delay(3000).then(() => null)])) || servedStale<AtData>("at-data"); // 過了保鮮期的也拿來看（只會用到今天、明天還在的那幾天）
     if (at && at.days) {
       const cs = (await loadCinemas().catch(() => [] as Cinema[])).filter((c) => c.source === "at");
       const same = (t: string) => normTitle(t) === nk || communityKey(t) === ck || looseSameFilm(title, t) >= 1;

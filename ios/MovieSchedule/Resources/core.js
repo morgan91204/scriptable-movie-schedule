@@ -141,6 +141,7 @@
     distanceKm: () => distanceKm,
     dropEventDup: () => dropEventDup,
     dropStaleCaches: () => dropStaleCaches,
+    expireShowtimes: () => expireShowtimes,
     extractTmdbKey: () => extractTmdbKey,
     favMovieBox: () => favMovieBox,
     favMovieRows: () => favMovieRows,
@@ -259,6 +260,7 @@
     nearest: () => nearest,
     normImageUrl: () => normImageUrl,
     normTitle: () => normTitle,
+    noteCinemaCount: () => noteCinemaCount,
     noteDate: () => noteDate,
     noteGenreOver: () => noteGenreOver,
     noteHot: () => noteHot,
@@ -1378,6 +1380,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     servedMem[name] = { at: Date.now(), job };
     return job;
   }
+  function servedStale(name) {
+    try {
+      const d = JSON.parse(cacheGet(name + ".json") || "null");
+      return d && d.data ? d.data : null;
+    } catch (_) {
+      return null;
+    }
+  }
   var loadTwData = (far) => loadServed(far ? "tw-far" : "tw-near", far ? TW_FAR_URL : TW_NEAR_URL, far ? 24 : 12, (d) => typeof d.days === "object");
   var twDayCache = {};
   async function twDayLive(c, date) {
@@ -1556,8 +1566,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const data = await loadServed("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object");
     const hit = data?.cinemas[c.id];
     const today = todayTPE();
-    const raw = hit && hit.schedules && Object.keys(hit.schedules).some((d) => d >= today) ? hit : await multiDayLive(c);
-    const r = await officialTitles(raw, data?.ident).catch(() => raw);
+    const has = (h) => !!(h && h.schedules && Object.keys(h.schedules).some((d) => d >= today));
+    const old = has(hit) ? null : servedStale("official");
+    const oldHit = old && has(old.cinemas[c.id]) ? old.cinemas[c.id] : null;
+    const live = has(hit) ? null : oldHit ? await Promise.race([multiDayLive(c).catch(() => null), delay(2500).then(() => null)]) : await multiDayLive(c);
+    const raw = has(hit) ? hit : oldHit && !has(live) ? oldHit : live;
+    const r = await officialTitles(raw, data?.ident || (old ? old.ident : void 0)).catch(() => raw);
     multiCache[c.id] = r;
     return r;
   }
@@ -2576,7 +2590,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       ]),
       delay(2500).then(() => [null, null, null])
     ]);
-    if (!near) return null;
+    const nearD = near || servedStale("tw-near"), offD = off || servedStale("official"), atD = at || servedStale("at-data");
+    if (!nearD && !offD && !atD) return null;
     const bySlug = {};
     for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...m.alts || []]) {
       bySlug[normTitle(t)] = m.slug;
@@ -2584,27 +2599,58 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       bySlug[plainTitle(t)] = m.slug;
     }
     const sets = {};
-    const add = (title, cinema) => {
+    const extras = {};
+    const offs = {};
+    const add = (title, cinema, extra2 = false, off2 = false) => {
       const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)] || bySlug[plainTitle(title)];
-      if (slug) (sets[slug] ||= {})[cinema] = 1;
+      if (slug) {
+        (sets[slug] ||= {})[cinema] = 1;
+        if (extra2) (extras[slug] ||= {})[cinema] = 1;
+        if (off2) (offs[slug] ||= {})[cinema] = 1;
+      }
     };
-    for (const id of Object.keys(near.days)) for (const m of (near.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length) add(m.title, id);
-    if (chain) for (const id of Object.keys(chain)) for (const m of (chain[id].schedules || {})[today] || []) add(m.title, id);
-    if (off) for (const id of Object.keys(off.cinemas)) for (const m of (off.cinemas[id].schedules || {})[today] || []) {
-      const rec = off.ident && off.ident[`${m.title}|${m.runtime || 0}`];
-      const tw = rec && rec.t ? void 0 : findListedMovie(list, m.title, m.runtime || 0);
-      add(rec && rec.t ? rec.t : tw ? tw.title : m.title, id);
+    if (nearD) {
+      for (const id of Object.keys(nearD.days)) for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length) add(m.title, id);
     }
-    if (at && at.days) {
+    if (chain) for (const id of Object.keys(chain)) for (const m of (chain[id].schedules || {})[today] || []) {
+      const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
+      add(m.title, id, !!slug && !!nearD && !!nearD.days[id] && !(sets[slug] && sets[slug][id]));
+    }
+    if (offD) for (const id of Object.keys(offD.cinemas)) for (const m of (offD.cinemas[id].schedules || {})[today] || []) {
+      const rec = offD.ident && offD.ident[`${m.title}|${m.runtime || 0}`];
+      const tw = rec && rec.t ? void 0 : findListedMovie(list, m.title, m.runtime || 0);
+      add(rec && rec.t ? rec.t : tw ? tw.title : m.title, id, true, true);
+    }
+    if (atD && atD.days) {
       const atOnly = {};
       for (const c of await loadCinemas().catch(() => [])) if (c.source === "at") atOnly[c.id] = 1;
-      for (const id of Object.keys(at.days)) if (atOnly["at-" + id]) for (const m of (at.days[id][today] || { movies: [] }).movies || []) add(m.title, "at-" + id);
+      for (const id of Object.keys(atD.days)) if (atOnly["at-" + id]) for (const m of (atD.days[id][today] || { movies: [] }).movies || []) add(m.title, "at-" + id, true, true);
     }
     const out = {};
-    for (const slug of Object.keys(sets)) out[slug] = Object.keys(sets[slug]).length;
+    for (const slug of Object.keys(sets)) out[slug] = { all: Object.keys(sets[slug]).length, extra: Object.keys(extras[slug] || {}).length, off: Object.keys(offs[slug] || {}).length };
     return out;
   }
+  var showtimesAt = Date.now();
+  var showtimesDay = "";
+  function expireShowtimes(maxAge = 20 * 6e4) {
+    const day = todayTPE();
+    if (!showtimesDay) showtimesDay = day;
+    if (Date.now() - showtimesAt < maxAge && day === showtimesDay) return false;
+    showtimesAt = Date.now();
+    showtimesDay = day;
+    moviesCache = null;
+    for (const c of [twDayCache, atDayCache, multiCache, movieDayCache, mergedDayCache, chainDayCache, servedMem, offForMem]) for (const k of Object.keys(c)) delete c[k];
+    atDataMem = null;
+    extraSchedMem = null;
+    filmIxMem = null;
+    return true;
+  }
+  function noteCinemaCount(slug, n) {
+    const m = (moviesCache || []).find((x) => x.slug === slug);
+    if (m && n > 0 && !m.comingSoon) m.cinemaCount = n;
+  }
   async function loadMovies() {
+    expireShowtimes();
     if (!moviesCache) {
       const list = await fillRuntimes(await parse("parseTwMovies", await getText(TW + "/movies/")));
       const meta = await loadMeta().catch(() => null);
@@ -2655,11 +2701,25 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         }
       }
       const counts = await todayCinemaCounts(merged, chain).catch(() => null);
+      const twCount = (m) => {
+        const alts = altSlugs[m.slug] || [];
+        return alts.length ? Math.max(0, ...[m.slug, ...alts].map((sl) => (list.find((x) => x.slug === sl) || { cinemaCount: 0 }).cinemaCount || 0)) : m.cinemaCount || 0;
+      };
       if (counts) {
-        for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = counts[m.slug];
+        for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = Math.max(counts[m.slug].all, twCount(m) + counts[m.slug].extra);
+      }
+      const later = [];
+      if (counts) {
+        for (const m of merged) if (!m.comingSoon && (altSlugs[m.slug] || []).length) {
+          const c = counts[m.slug] || { all: 0, extra: 0, off: 0 };
+          later.push(() => movieDay(m.slug, void 0).then((d) => {
+            if (d.date === today && moviesCache && moviesCache.indexOf(m) >= 0) m.cinemaCount = Math.max(m.cinemaCount || 0, new Set(d.cinemas.map((x) => x.id)).size + c.off);
+          }).catch(() => void 0));
+        }
       }
       const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999"));
       moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
+      if (later.length) await Promise.race([Promise.all(later.map((f) => f())), delay(1200)]);
     }
     return moviesCache;
   }
@@ -4091,7 +4151,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return { ...r, schedules };
   }
-  async function officialCinemasFor(title, dates) {
+  var offForMem = {};
+  function officialCinemasFor(title, dates) {
+    const key = communityKey(title) + "|" + dates.join(",");
+    const hit = offForMem[key];
+    if (hit && Date.now() - hit.at < 12e4) return hit.job;
+    const job = officialCinemasRead(title, dates);
+    offForMem[key] = { at: Date.now(), job };
+    job.catch(() => {
+      if (offForMem[key] && offForMem[key].job === job) delete offForMem[key];
+    });
+    return job;
+  }
+  async function officialCinemasRead(title, dates) {
     const ck = communityKey(title), nk = normTitle(title);
     const out = {};
     await Promise.all(EXTRA.map(async (c) => {
@@ -4104,7 +4176,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
     }));
     try {
-      const at = await Promise.race([loadAtData().catch(() => null), delay(3e3).then(() => null)]);
+      const at = await Promise.race([loadAtData().catch(() => null), delay(3e3).then(() => null)]) || servedStale("at-data");
       if (at && at.days) {
         const cs = (await loadCinemas().catch(() => [])).filter((c) => c.source === "at");
         const same = (t) => normTitle(t) === nk || communityKey(t) === ck || looseSameFilm(title, t) >= 1;
@@ -5509,7 +5581,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1334",
+    version: "2026.12.04-1411",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
