@@ -1968,7 +1968,7 @@ class App {
         { v: String(es.filter((e) => e.x).length), unit: "則", label: "短評" },
         { v: String(peak + 1), unit: "月", label: "看最多的月份" },
       ],
-      months, link: shareable ? (user!.code ? `${SITE_URL}/?p=${user!.code}` : `${SITE_URL}/?u=${encodeURIComponent(user!.name)}`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
+      months, link: shareable ? (user!.code ? `${SITE_URL}/?p=${user!.code}&y=1` : `${SITE_URL}/?u=${encodeURIComponent(user!.name)}&y=1`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
     };
     useEvent("year");
     const kind = this.yearKind, url: string = await sheet.yearImage(spec, kind).catch(() => "");
@@ -2783,7 +2783,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["plink", "從分享的個人頁連結點進來"], ["ylink", "從年度回顧圖的 QR Code 點進來"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
     const acts = (d: Day) => pick(d, [["login", "登入"], ["act-vote", "評分"], ["act-note", "短評／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
     const extra = (d: Day) => [pick(d, [["push-fav", "收藏通知"], ["push-social", "社群通知"], ["push-admin", "管理員通知"]]) && "送出通知：" + pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]), pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]) && "實際對外抓取：" + pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `抓取失敗 ${num(d.n["fetch-fail"])}` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""].filter(Boolean).join("｜");
@@ -5694,6 +5694,8 @@ class App {
     const search = String((globalThis as any).location?.search || "");
     const param = (name: string) => { const m = new RegExp(`[?&]${name}=([^&]*)`).exec(search); try { return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : ""; } catch (_) { return ""; } };
     const who = param("u").trim().slice(0, 16);
+    // 從分享出去的個人頁連結點進來：記一筆（y=1 是年度回顧圖上的 QR Code）
+    if (who || param("p")) useEvent(param("y") === "1" ? "ylink" : "plink");
     if (who) { this.switchTab("settings"); this.go(() => this.profileView(who), "讀取個人頁…"); return; }
     // 短代號的個人頁連結（?p=…）：先問伺服器這是誰，再開他的個人頁
     const code = param("p").trim().toLowerCase();
