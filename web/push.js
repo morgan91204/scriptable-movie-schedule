@@ -581,10 +581,28 @@ export class PushHub {
   async broadcast(x, sess) {
     const clean = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
     const log = (await this.state.storage.get("bc:log")) || [];
-    if (x.list) return json({ ok: true, log, job: (await this.state.storage.get("bc:job")) || null });
+    // 草稿：先寫好幾份，想發的時候再發（存在伺服器，換一台裝置也看得到；最多 20 份）
+    let drafts = await this.state.storage.get("bc:drafts");
+    if (!drafts) {
+      // 第一次用草稿：先放一份年度回顧的公告（站長交代的），之後要改要刪都可以
+      const y = new Date(Date.now() + 8 * 3600e3), year = y.getUTCMonth() === 0 ? y.getUTCFullYear() - 1 : y.getUTCFullYear();
+      drafts = [{ id: Date.now(), at: Date.now(), title: `你的 ${year} 年度回顧出來了`, body: "這一年看了幾部、最愛哪幾部，做成一張圖分享給朋友。", url: "/?tab=year", aud: "year" }];
+      await this.state.storage.put("bc:drafts", drafts);
+    }
+    if (x.list) return json({ ok: true, log, drafts, job: (await this.state.storage.get("bc:job")) || null });
+    if (x.draft === "del") { drafts = drafts.filter((d) => d.id !== Number(x.id)); await this.state.storage.put("bc:drafts", drafts); return json({ ok: true, drafts }); }
     const title = clean(x.title, 40), body = clean(x.body, 120);
     const url = ["/", "/?tab=year", "/?tab=log", "/?tab=soon", "/?tab=fest"].indexOf(x.url) >= 0 ? x.url : "/";
     const aud = x.aud === "year" ? "year" : "all";
+    if (x.draft === "save") {
+      if (!title && !body) return json({ error: "標題或內文至少要填一個" }, 400);
+      const id = Number(x.id) || 0, old = drafts.find((d) => d.id === id);
+      if (!old && drafts.length >= 20) return json({ error: "草稿最多 20 份，先刪掉幾份" }, 400);
+      const d = { id: old ? id : Date.now(), at: Date.now(), title, body, url, aud };
+      drafts = [d, ...drafts.filter((y) => y.id !== d.id)];
+      await this.state.storage.put("bc:drafts", drafts);
+      return json({ ok: true, id: d.id, drafts });
+    }
     if (!title || !body) return json({ error: "標題和內文都要填" }, 400);
     const note = { title, body, url, tag: "news" };
     if (x.test) {
@@ -600,6 +618,7 @@ export class PushHub {
     if (log.filter((l) => new Date(l.at + 8 * 3600e3).toISOString().slice(0, 10) === todayTPE()).length >= BC_DAY) return json({ error: `今天已經發過 ${BC_DAY} 則了` }, 429);
     const job = { id: Date.now(), note: { ...note, tag: "news:" + Date.now() }, aud, after: "", sent: 0, held: 0, total, at: Date.now() };
     await this.state.storage.put("bc:job", job);
+    if (x.id) await this.state.storage.put("bc:drafts", drafts.filter((d) => d.id !== Number(x.id))); // 這份草稿發出去了：從草稿拿掉
     await this.state.storage.put("bc:log", [{ at: job.at, title, body, url, aud, total, sent: 0, held: 0, done: false }, ...log].slice(0, 20));
     await this.broadcastStep();
     return json({ ok: true, total, job: (await this.state.storage.get("bc:job")) || null, log: await this.state.storage.get("bc:log") });

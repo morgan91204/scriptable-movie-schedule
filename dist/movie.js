@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1623
+// @movie-schedule-app 電影行程 v2026.12.04-1633
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1268,6 +1268,7 @@ var CHANGELOG = [
       { kind: "better", text: "從動態、個人頁、片單點影展片，會開到跟搜尋一樣的影展片頁了（之前會落到「查不到場次」那一頁）" },
       { kind: "new", text: "年度回顧出來了：12 月到隔年 1 月，首頁會有一張卡片帶你去看（不想看可以按 ✕ 收掉；平常一樣在「我的片單」裡）" },
       { kind: "new", text: "通知多了「站長公告」：有新功能或重要消息時偶爾發一則，一天最多兩則，不想收可以在通知設定關掉" },
+      { kind: "better", text: "管理員專區的「發送公告」可以存草稿：先寫好幾份，想發的時候再發" },
       { kind: "better", text: "影展片、即將上映的片也可以「回報資料」了：類別、海報、評分不對時，點分享鍵旁邊的按鈕選出正確的那一部" },
       { kind: "better", text: "電影頁的片長補齊：已下檔的舊片、即將上映的片也會顯示片長（查得到才有）" },
       { kind: "new", text: "設定多了「資料更新狀況」：場次、票房、評分各自多久更新一次、上次是幾點更新的" },

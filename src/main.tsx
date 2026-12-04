@@ -3265,14 +3265,15 @@ class App {
       </Page>
     );
   }
-  newsDraft = { title: "", body: "", url: "/", aud: "all" };
-  newsPlan: { title: string; body: string; url: string; aud: string; total: number } | null = null; // 伺服器算好「會送給幾台」、等管理員按確定
+  newsDraft = { id: 0, title: "", body: "", url: "/", aud: "all" };
+  newsPlan: { id: number; title: string; body: string; url: string; aud: string; total: number } | null = null; // 伺服器算好「會送給幾台」、等管理員按確定
   /** 管理員：發送站長公告。先填內容 → 可以先發給自己看 → 看會送給幾台 → 確定才發。發出去收不回來 */
   async adminNewsView(): Promise<string> {
     const sy = this.sync();
     type Log = { at: number; title: string; body: string; url: string; aud: string; total: number; sent: number; held: number; done: boolean };
-    let log: Log[] = [], failed = "";
-    try { const r = await sy.adm("users", { op: "broadcast", list: true }); log = r.log || []; } catch (e) { failed = String((e as Error)?.message || e); }
+    type Draft = { id: number; at: number; title: string; body: string; url: string; aud: string };
+    let log: Log[] = [], drafts: Draft[] = [], failed = "";
+    try { const r = await sy.adm("users", { op: "broadcast", list: true }); log = r.log || []; drafts = r.drafts || []; } catch (e) { failed = String((e as Error)?.message || e); }
     const URLS: [string, string][] = [["/", "首頁"], ["/?tab=year", "年度回顧"], ["/?tab=log", "更新內容"], ["/?tab=soon", "即將上映"], ["/?tab=fest", "影展"]];
     const AUDS: [string, string][] = [["all", "所有開通知的人"], ["year", "年度回顧有內容的人"]];
     const d = this.newsDraft, plan = this.newsPlan;
@@ -3287,7 +3288,7 @@ class App {
             <div class="nt-form">
               {plan.total ? <Button label="確定發送" onTap={async () => {
                 this.newsPlan = null;
-                try { const r = await sy.adm("users", { op: "broadcast", title: plan.title, body: plan.body, url: plan.url, aud: plan.aud, go: true }); this.newsDraft = { title: "", body: "", url: "/", aud: "all" }; await this.ui.toast(`開始發送（共 ${r.total} 台）`); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+                try { const r = await sy.adm("users", { op: "broadcast", id: plan.id, title: plan.title, body: plan.body, url: plan.url, aud: plan.aud, go: true }); this.newsDraft = { id: 0, title: "", body: "", url: "/", aud: "all" }; await this.ui.toast(`開始發送（共 ${r.total} 台）`); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
               }} /> : null}
               <Button label="取消" kind="secondary" onTap={() => { this.newsPlan = null; }} />
             </div>
@@ -3301,6 +3302,11 @@ class App {
             <Item kv title="點了要開哪一頁" right={name(URLS, d.url)} onTap={(v: any) => { read(v); const i = URLS.findIndex((x) => x[0] === d.url); d.url = URLS[(i + 1) % URLS.length][0]; }} />
             <Item kv title="發給誰" right={name(AUDS, d.aud)} onTap={(v: any) => { read(v); d.aud = d.aud === "all" ? "year" : "all"; }} />
             <div class="nt-form">
+              <Button label={d.id ? "儲存草稿" : "存成草稿"} kind="secondary" onTap={async (v: any) => {
+                read(v);
+                if (!d.title && !d.body) { await this.ui.toast("標題或內文至少要填一個"); return; }
+                try { await sy.adm("users", { op: "broadcast", draft: "save", id: d.id, title: d.title, body: d.body, url: d.url, aud: d.aud }); this.newsDraft = { id: 0, title: "", body: "", url: "/", aud: "all" }; await this.ui.toast("草稿存好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} />
               <Button label="先發給我自己看看" kind="secondary" onTap={async (v: any) => {
                 read(v);
                 if (!d.title || !d.body) { await this.ui.toast("標題和內文都要填"); return; }
@@ -3309,11 +3315,16 @@ class App {
               <Button label="看看會送給幾台" onTap={async (v: any) => {
                 read(v);
                 if (!d.title || !d.body) { await this.ui.toast("標題和內文都要填"); return; }
-                try { const r = await sy.adm("users", { op: "broadcast", title: d.title, body: d.body, url: d.url, aud: d.aud }); this.newsPlan = { title: d.title, body: d.body, url: d.url, aud: d.aud, total: r.total || 0 }; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+                try { const r = await sy.adm("users", { op: "broadcast", title: d.title, body: d.body, url: d.url, aud: d.aud }); this.newsPlan = { id: d.id, title: d.title, body: d.body, url: d.url, aud: d.aud, total: r.total || 0 }; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
               }} />
             </div>
           </Section>
         )}
+        {!plan && drafts.length ? (
+          <Section title={`草稿（${drafts.length}）`} hint="點一份放回上面修改或發送；發出去的草稿會自動拿掉。">
+            {drafts.map((x) => <Item title={(x.id === d.id ? "✎ " : "") + (x.title || "（還沒寫標題）")} subtitle={`開「${name(URLS, x.url)}」｜${name(AUDS, x.aud)}${x.body ? "\n" + x.body : ""}`} full chevron={false} onTap={() => { this.newsDraft = { id: x.id, title: x.title, body: x.body, url: x.url, aud: x.aud }; }} action={{ label: "刪除", hint: "刪除這份草稿", onTap: async () => { try { await sy.adm("users", { op: "broadcast", draft: "del", id: x.id }); if (d.id === x.id) d.id = 0; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />)}
+          </Section>
+        ) : null}
         {log.length ? (
           <Section title="發過的公告">
             {log.map((l) => <Item title={l.title} subtitle={`${clockLabel(l.at)}｜${name(AUDS, l.aud)}｜${l.done ? "" : "發送中，"}送出 ${l.sent} 台${l.held ? `、${l.held} 台等勿擾時段過後` : ""}（共 ${l.total} 台）\n${l.body}`} chevron={false} />)}
