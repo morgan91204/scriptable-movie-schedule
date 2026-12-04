@@ -5423,7 +5423,7 @@ class App {
     const can = manual ? true : !!picked && sel.length > 0;
     const sendLabel = admin ? (sel.length ? `直接套用：${names(sel)}` : manual ? "清掉這部片的類別" : "先選一部") : manual ? (sel.length ? `送出（已選 ${sel.length} 個）` : "送出（清空這部片的類別）") : picked ? (sel.length ? `確認送出：${names(sel)}` : "這一部在 TMDB 也沒有類別") : "先選一部";
     return (
-      <Page title={admin ? "設定類別" : "回報類別"} subtitle={esc(title)} onBack={() => { reset(); this.back(); }}>
+      <Page title={admin ? "設定類別" : "回報類別"} subtitle={esc(title)} onBack={() => { reset(); this.back(); }} right={can ? <button class="bar-save" onTap={send}>{admin ? "套用" : "送出"}</button> : undefined}>
         {manual ? (
           <Section hint={admin ? "勾選這部片正確的類別（可以複選，最多 5 個），按下面的按鈕直接套用。" : "勾選這部片正確的類別（可以複選）。送出後由管理員審核，核可才會更新。"}>
             <Chips>
