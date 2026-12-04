@@ -2813,7 +2813,7 @@ class App {
           <div class="us-sub2">{d.devices ? `約 ${num(d.devices)} 台裝置，平均每台 ${num(total / d.devices)} 個` : "裝置數還沒有資料"}{d.accounts ? `｜其中登入的帳號 ${num(d.accounts)} 個` : ""}</div>
           <div class="us-sub2">{esc(parts)}{f ? `｜查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : ""}</div>
           {acts(d) ? <div class="us-sub2">{esc(acts(d))}</div> : null}
-          {evs(d) ? <div class="us-sub2">{esc(evs(d))}</div> : null}
+          {evs(d) ? <div class="us-sub2">{esc(evs(d))}</div> : d.day === today ? <div class="us-sub2">年度回顧、分享個人頁、分享片刻給朋友：今天還沒有人用</div> : null}
           {extra(d) ? <div class="us-sub2">{esc(extra(d))}</div> : null}
           {d.day === today ? hours(d) : null}
         </div>
