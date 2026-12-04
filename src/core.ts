@@ -566,7 +566,7 @@ export function showtimesUpdated(): number {
 /** 上游的場次資料目前有問題的影城：在影城頁、選場次頁、電影頁的那一間旁邊提醒。恢復正常後把這裡清空就好。
  *  2026-12-04：場次通把新光影城各分店的場次混在一起（天母出現青埔才有的場次），五間都受影響 */
 const SOURCE_WARN: { re: RegExp; text: string; short: string }[] = [
-  { re: /^skcinemas-/, text: "新光影城的場次來源目前有誤（各分店的場次混在一起），下面的時刻可能不是這一間的，請以新光影城官網或 App 為準。", short: "場次來源目前有誤，請以新光官網為準" },
+  { re: /^skcinemas-/, text: "新光影城的場次來源目前有誤（各分店的片混在一起）。片刻已對照開眼電影網，先把不在這一間上映的片拿掉；出發前請再以新光影城官網或 App 確認。", short: "場次來源有誤，已對照開眼修正，請再以官網確認" },
 ];
 export function cinemaSourceWarn(id: string, short = false): string {
   const w = SOURCE_WARN.find((x) => x.re.test(id));
@@ -599,9 +599,31 @@ async function twDay(c: Cinema, date?: string): Promise<TwDay> {
   if (off >= 0 && off <= 6) {
     const data = await loadTwData(off >= 2);
     const hit = data?.days[c.id]?.[day];
-    if (hit && hit.date === day) return (twDayCache[key] = { cinema: c.name, ...hit });
+    if (hit && hit.date === day) return (twDayCache[key] = await skFix(c.id, { cinema: c.name, ...hit }));
   }
-  return twDayLive(c, date);
+  const live = await twDayLive(c, date);
+  return SK_AT[c.id] ? (twDayCache[key] = await skFix(c.id, live)) : live;
+}
+// ── 新光影城：場次通把各分店的片混在一起時的暫時修正 ──
+// 2026-12-04 起，場次通在新光每一間都列出五間加起來的 22 部片（不在那一間上映的片，時刻是別間的；例：天母列出只有青埔才演的《袒裎相見》）。
+// 對照開眼電影網：開眼有列的片，場次通的時刻幾乎都跟開眼一樣，錯的是「多出來的片」。所以只把開眼這一間沒有的片拿掉，時刻不改。
+// 開眼那一天沒有資料（還沒抓到、讀不到）就不動，照場次通顯示（上面還有提醒）。來源恢復後把 SK_AT 清空即可（SOURCE_WARN 一起拿掉）
+export const SK_AT: Record<string, [string, string]> = {
+  "skcinemas-lionforest": ["t02b05", "a02"], "skcinemas-tianmu": ["t02d04", "a02"], "skcinemas-taoyuan": ["t03315", "a03"],
+  "skcinemas-taichung": ["t04401", "a04"], "skcinemas-tainan": ["t06607", "a06"],
+};
+const skKey = (t: string) => normTitle(baseTitle(t)).replace(/劇場版|\d+週年|數位紀念版|數位修復版|紀念版|重映版?|[(（].*?[)）]/g, "");
+/** 這一間這一天，開眼列的片（片名鍵）；開眼沒有這一天的資料回傳 null */
+function skFilmsIn(at: AtData | null, id: string, date: string): string[] | null {
+  const a = SK_AT[id], d = a && at ? at.days[a[0]]?.[date] : null;
+  return d && d.movies && d.movies.length ? d.movies.map((m) => skKey(m.title)) : null;
+}
+/** 這部片在開眼這一間的片單上嗎（片名寫法不同也算：其中一個包含另一個就算，寧可多留，不要拿掉真的有演的片） */
+const skKeeps = (keys: string[], title: string): boolean => { const k = skKey(title); return !k || keys.some((a) => a === k || (a.length >= 2 && k.length >= 2 && (a.indexOf(k) >= 0 || k.indexOf(a) >= 0))); };
+async function skFix(id: string, d: TwDay): Promise<TwDay> {
+  if (!SK_AT[id] || !d.date) return d;
+  const keys = skFilmsIn(await loadAtData().catch(() => null), id, d.date);
+  return keys ? { ...d, movies: d.movies.filter((m) => skKeeps(keys, m.title)) } : d;
 }
 
 /** 國賓影城也在同一個檔裡，但只有「場次通還沒列的預售日期」（6 小時整理一次）。
@@ -2093,7 +2115,7 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
   const extras: Record<string, Record<string, 1>> = {}; // 其中不是場次通的影城（官網來源、只有開眼有的戲院）：場次通片單上的間數不含這些
   const offs: Record<string, Record<string, 1>> = {}; // 其中官網來源、只有開眼有的（不含秀泰、國賓：那些電影頁的場次資料裡已經補進去了）
   const add = (title: string, cinema: string, extra = false, off = false) => { const slug = bySlug[normTitle(title)] || bySlug[communityKey(title)] || bySlug[plainTitle(title)]; if (slug) { (sets[slug] ||= {})[cinema] = 1; if (extra) (extras[slug] ||= {})[cinema] = 1; if (off) (offs[slug] ||= {})[cinema] = 1; } };
-  if (nearD) for (const id of Object.keys(nearD.days)) for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length) add(m.title, id);
+  if (nearD) for (const id of Object.keys(nearD.days)) { const sk = skFilmsIn(atD, id, today); for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title))) add(m.title, id); }
   // 秀泰、國賓官網：場次通那一頁沒列到這間（伺服器資料裡有這間影城、但它今天的片單沒有這部片）才算「場次通以外」的
   if (chain) for (const id of Object.keys(chain)) for (const m of ((chain[id].schedules || {})[today] || [])) {
     const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
@@ -3323,6 +3345,8 @@ async function movieDayOne(slug: string, date?: string): Promise<TwMovieDay> {
   if (!movieDayCache[url]) {
     const d = await parse<TwMovieDay>("parseTwMovieDay", await getText(url));
     await fillRuntimes([d]);
+    // 新光影城：開眼這一間這一天沒有這部片的，從電影頁拿掉（見 SK_AT）
+    if (d.cinemas.some((c) => SK_AT[c.id])) { const at = await loadAtData().catch(() => null); d.cinemas = d.cinemas.filter((c) => { const keys = skFilmsIn(at, c.id, d.date); return !keys || skKeeps(keys, d.title); }); }
     movieDayCache[url] = d;
   }
   return movieDayCache[url];

@@ -62,6 +62,7 @@
     SCRIPTING_IMPORT_URL: () => SCRIPTING_IMPORT_URL,
     SHOWTIMES_URL: () => SHOWTIMES_URL,
     SITE_URL: () => SITE_URL,
+    SK_AT: () => SK_AT,
     STATUS_LABEL: () => STATUS_LABEL,
     TMDB_LINKS: () => TMDB_LINKS,
     TW: () => TW,
@@ -1416,7 +1417,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return d && typeof d.updated === "number" ? d.updated : 0;
   }
   var SOURCE_WARN = [
-    { re: /^skcinemas-/, text: "新光影城的場次來源目前有誤（各分店的場次混在一起），下面的時刻可能不是這一間的，請以新光影城官網或 App 為準。", short: "場次來源目前有誤，請以新光官網為準" }
+    { re: /^skcinemas-/, text: "新光影城的場次來源目前有誤（各分店的片混在一起）。片刻已對照開眼電影網，先把不在這一間上映的片拿掉；出發前請再以新光影城官網或 App 確認。", short: "場次來源有誤，已對照開眼修正，請再以官網確認" }
   ];
   function cinemaSourceWarn(id, short = false) {
     const w = SOURCE_WARN.find((x) => x.re.test(id));
@@ -1445,9 +1446,31 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (off >= 0 && off <= 6) {
       const data = await loadTwData(off >= 2);
       const hit = data?.days[c.id]?.[day];
-      if (hit && hit.date === day) return twDayCache[key] = { cinema: c.name, ...hit };
+      if (hit && hit.date === day) return twDayCache[key] = await skFix(c.id, { cinema: c.name, ...hit });
     }
-    return twDayLive(c, date);
+    const live = await twDayLive(c, date);
+    return SK_AT[c.id] ? twDayCache[key] = await skFix(c.id, live) : live;
+  }
+  var SK_AT = {
+    "skcinemas-lionforest": ["t02b05", "a02"],
+    "skcinemas-tianmu": ["t02d04", "a02"],
+    "skcinemas-taoyuan": ["t03315", "a03"],
+    "skcinemas-taichung": ["t04401", "a04"],
+    "skcinemas-tainan": ["t06607", "a06"]
+  };
+  var skKey = (t) => normTitle(baseTitle(t)).replace(/劇場版|\d+週年|數位紀念版|數位修復版|紀念版|重映版?|[(（].*?[)）]/g, "");
+  function skFilmsIn(at, id, date) {
+    const a = SK_AT[id], d = a && at ? at.days[a[0]]?.[date] : null;
+    return d && d.movies && d.movies.length ? d.movies.map((m) => skKey(m.title)) : null;
+  }
+  var skKeeps = (keys, title) => {
+    const k = skKey(title);
+    return !k || keys.some((a) => a === k || a.length >= 2 && k.length >= 2 && (a.indexOf(k) >= 0 || k.indexOf(a) >= 0));
+  };
+  async function skFix(id, d) {
+    if (!SK_AT[id] || !d.date) return d;
+    const keys = skFilmsIn(await loadAtData().catch(() => null), id, d.date);
+    return keys ? { ...d, movies: d.movies.filter((m) => skKeeps(keys, m.title)) } : d;
   }
   async function chainDays(c) {
     if (!/^(showtimes|ambassador)-/.test(c.id)) return null;
@@ -2726,8 +2749,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         if (off2) (offs[slug] ||= {})[cinema] = 1;
       }
     };
-    if (nearD) {
-      for (const id of Object.keys(nearD.days)) for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length) add(m.title, id);
+    if (nearD) for (const id of Object.keys(nearD.days)) {
+      const sk = skFilmsIn(atD, id, today);
+      for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title))) add(m.title, id);
     }
     if (chain) for (const id of Object.keys(chain)) for (const m of (chain[id].schedules || {})[today] || []) {
       const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
@@ -3902,6 +3926,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!movieDayCache[url]) {
       const d = await parse("parseTwMovieDay", await getText(url));
       await fillRuntimes([d]);
+      if (d.cinemas.some((c) => SK_AT[c.id])) {
+        const at = await loadAtData().catch(() => null);
+        d.cinemas = d.cinemas.filter((c) => {
+          const keys = skFilmsIn(at, c.id, d.date);
+          return !keys || skKeeps(keys, d.title);
+        });
+      }
       movieDayCache[url] = d;
     }
     return movieDayCache[url];
@@ -5935,7 +5966,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1922",
+    version: "2026.12.04-1942",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
