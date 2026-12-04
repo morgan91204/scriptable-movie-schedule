@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-0057
+// @movie-schedule-app 電影行程 v2026.12.04-0817
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/brand.ts
@@ -6191,6 +6191,7 @@ var CHANGELOG = [
     id: "2026-11-25",
     date: "2026/11/25",
     items: [
+      { kind: "better", text: "設定頁「外部連結直接用 Safari 開」的說明縮短，細節移到卡片下方，不再被截掉；幾處過時的說明更新（登入後的評分說明、刪除帳號會一併刪掉特典）" },
       { kind: "better", text: "畫面下方的提示訊息：寬度照文字長度，不再短短一句就被折成兩行" },
       { kind: "better", text: "個人檔案卡：Threads、Instagram、Twitter 帳號改成右上角的小圖示（圓角方形），點了一樣開那個帳號" },
       { kind: "better", text: "個人檔案卡：部片、短評、特典、粉絲、追蹤中五個數字移到頭像下面、佔整排等寬置中，數字變大也不會擠在一起；一萬以上顯示成「1.2萬」" },
@@ -6627,7 +6628,7 @@ var App = class {
   }
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion() {
-    if (true) return checkLatest("2026.12.04-0057");
+    if (true) return checkLatest("2026.12.04-0817");
     return (async () => {
       try {
         let r = await globalThis.fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
@@ -6635,7 +6636,7 @@ var App = class {
         const latest = String((await r.json()).version || "");
         if (!latest) return null;
         const num = (v) => Number(v.replace(/\D/g, "")) || 0;
-        return { latest, isLatest: num("2026.12.04-0057") >= num(latest) };
+        return { latest, isLatest: num("2026.12.04-0817") >= num(latest) };
       } catch (_) {
         return null;
       }
@@ -7740,7 +7741,7 @@ var App = class {
     } }))) : /* @__PURE__ */ h("p", { class: "hint" }, "改好按右上角的「儲存」。", user ? "要不要公開個人頁，在設定的帳號那一區切換。" : ""));
   }
   wipeConfirmView() {
-    return /* @__PURE__ */ h(Page, { title: "確定要刪除？", onBack: () => this.back() }, /* @__PURE__ */ h(Note, { kind: "warn", text: "片單、暱稱、追蹤關係，還有你用這個帳號評的分和寫的短評都會刪掉，救不回來。" }), /* @__PURE__ */ h(Button, { label: "確定刪除", kind: "danger", onTap: async () => {
+    return /* @__PURE__ */ h(Page, { title: "確定要刪除？", onBack: () => this.back() }, /* @__PURE__ */ h(Note, { kind: "warn", text: "片單、特典紀錄、暱稱、追蹤關係，還有你用這個帳號評的分和寫的短評都會刪掉，救不回來。" }), /* @__PURE__ */ h(Button, { label: "確定刪除", kind: "danger", onTap: async () => {
       try {
         await this.wipeSocial();
         await this.ui.toast("已刪除");
@@ -8359,7 +8360,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         return;
       }
       try {
-        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0057");
+        await sendFeedback(cat.id, text, false ? this.isStandalone() ? "web-app" : "web" : "scriptable", "2026.12.04-0817");
         this.fbDraft = "";
         this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
@@ -8645,7 +8646,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       this.setUnread(0);
       this.pushSync();
       await this.ui.toast("已登出");
-    } })), /* @__PURE__ */ h(Section, { title: "刪除（救不回來）" }, this.hasProfile !== false ? /* @__PURE__ */ h(Item, { danger: true, full: true, icon: "🧹", title: "只刪除我的片單和個人檔案", subtitle: "片單、暱稱、追蹤關係、用帳號評的分和短評會刪掉，救不回來；不會登出，收藏和設定的同步不受影響", chevron: false, onTap: () => this.go(() => this.wipeConfirmView()) }) : null, /* @__PURE__ */ h(Item, { danger: true, full: true, icon: "🗑", title: "刪除帳號裡的資料並登出", subtitle: "伺服器上的設定、片單、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出；這台的收藏會留著", chevron: false, onTap: async () => {
+    } })), /* @__PURE__ */ h(Section, { title: "刪除（救不回來）" }, this.hasProfile !== false ? /* @__PURE__ */ h(Item, { danger: true, full: true, icon: "🧹", title: "只刪除我的片單和個人檔案", subtitle: "片單、特典、暱稱、追蹤關係、用帳號評的分和短評會刪掉，救不回來；不會登出，收藏和設定的同步不受影響", chevron: false, onTap: () => this.go(() => this.wipeConfirmView()) }) : null, /* @__PURE__ */ h(Item, { danger: true, full: true, icon: "🗑", title: "刪除帳號裡的資料並登出", subtitle: "伺服器上的設定、片單、特典、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出；這台的收藏會留著", chevron: false, onTap: async () => {
       await this.wipeSocial().catch(() => void 0);
       await sy.wipe();
       this.syncWho = null;
@@ -8828,7 +8829,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
   /** 更新內容：依日期分段、新的在上；每段分「新功能」「改進」兩組，項目多的先列幾項、其餘收起來；上次看過之後才多的標「新」 */
   changelogView() {
     const KEEP = 6;
-    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0057"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
+    return /* @__PURE__ */ h(Page, { title: "更新內容", subtitle: `目前版本 ${"2026.12.04-0817"}`, onBack: () => this.back() }, CHANGELOG.map((e, idx) => {
       const freshN = this.logFresh[e.id] || 0;
       const open = this.logOpen.indexOf(e.id) >= 0;
       const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
@@ -8861,10 +8862,10 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     const fbNew = fbList ? feedbackUnread(fbList) : 0;
     if (signedIn() && !this.giftMem) await Promise.race([this.myGifts().catch(() => []), sleep(600)]);
     this.calendarName = (await currentCalendar(this.settings)).title;
-    return /* @__PURE__ */ h(Page, { title: "設定" }, await this.accountSection(), /* @__PURE__ */ h(Section, { title: "行事曆與導航" }, false ? null : /* @__PURE__ */ h(Item, { icon: "📅", title: "寫入的行事曆", right: this.calendarName, onTap: () => this.go(() => this.calendarView()) }), /* @__PURE__ */ h(Item, { icon: "⏱", title: "片前預留時間", right: `${this.settings.ads} 分鐘`, onTap: () => this.go(() => this.adsView()) }), /* @__PURE__ */ h(Item, { icon: "🗺", title: "導航地圖", right: MAPS_LABEL[this.settings.maps || "apple"], chevron: false, onTap: () => {
+    return /* @__PURE__ */ h(Page, { title: "設定" }, await this.accountSection(), /* @__PURE__ */ h(Section, { title: "行事曆與導航", hint: false ? "開了「外部連結直接用 Safari 開」，回片刻就不用再按左上角的 ✕；沒裝 YouTube App 的話，預告也用 Safari 開。試用中，需要 iOS 17 以上。" : "" }, false ? null : /* @__PURE__ */ h(Item, { icon: "📅", title: "寫入的行事曆", right: this.calendarName, onTap: () => this.go(() => this.calendarView()) }), /* @__PURE__ */ h(Item, { icon: "⏱", title: "片前預留時間", right: `${this.settings.ads} 分鐘`, onTap: () => this.go(() => this.adsView()) }), /* @__PURE__ */ h(Item, { icon: "🗺", title: "導航地圖", right: MAPS_LABEL[this.settings.maps || "apple"], chevron: false, onTap: () => {
       this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
       saveSettings(this.settings);
-    } }), false ? /* @__PURE__ */ h(Item, { sw: !!this.settings.safariOpen, icon: "🧭", title: "外部連結直接用 Safari 開", subtitle: "訂票、特典文章會切到 Safari，預告直接開 YouTube App（沒裝就用 Safari）；回片刻不用再按左上角的 ✕（試用中，需要 iOS 17 以上）", chevron: false, onTap: () => {
+    } }), false ? /* @__PURE__ */ h(Item, { sw: !!this.settings.safariOpen, icon: "🧭", title: "外部連結直接用 Safari 開", subtitle: "訂票、文章開 Safari，預告開 YouTube", chevron: false, onTap: () => {
       this.settings.safariOpen = !this.settings.safariOpen;
       saveSettings(this.settings);
     } }) : null), await this.notifyLink(), /* @__PURE__ */ h(Section, { title: "我的紀錄與收藏" }, signedIn() ? /* @__PURE__ */ h(Item, { icon: "🎞", title: "我的片單", onTap: () => {
@@ -8893,11 +8894,11 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       {
         class: "note version",
         onTap: async () => {
-          Pasteboard.copy(`版本 ${"2026.12.04-0057"}`);
+          Pasteboard.copy(`版本 ${"2026.12.04-0817"}`);
           await this.ui.toast("已複製版本號");
         }
       },
-      `版本 ${"2026.12.04-0057"}`,
+      `版本 ${"2026.12.04-0817"}`,
       "（點一下複製）"
     ), await this.versionNote());
   }
@@ -9443,7 +9444,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
       const gf = signedIn() ? (this.giftMem || []).filter((x) => x.k === k).length : 0;
       return [myTags.length ? myTags.slice(0, 2).map(reviewTagLabel).join("、") + (myTags.length > 2 ? "…" : "") : "", fr ? `追蹤的人 ${fr}` : "", gf ? `特典 ${gf} 件` : "", c.notes ? `短評 ${c.notes} 則` : ""].filter(Boolean).join(" · ") || "修改評分、記特典、寫短評";
     })();
-    return /* @__PURE__ */ h(Section, { title: "片刻評分", hint: rateOpen ? "匿名評分，一台裝置一票，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" : void 0 }, /* @__PURE__ */ h("div", { class: "cm" }, n ? mine ? /* @__PURE__ */ h("button", { class: "cm-top", "aria-expanded": folded ? "false" : "true", "aria-label": `平均 ${avg.toFixed(1)} 分，${n} 人評分，你評了 ${mine} 分，${folded ? "展開" : "收合"}`, onTap: toggleFold }, /* @__PURE__ */ h("span", { class: "cm-avg " + tier }, avg.toFixed(1), /* @__PURE__ */ h("small", null, "／10")), /* @__PURE__ */ h("span", { class: "cm-meta" }, /* @__PURE__ */ h("span", { class: "cm-n" }, esc(status)), /* @__PURE__ */ h("span", { class: "cm-by me" }, "✓ 你評了 ", mine, " 分")), hist, /* @__PURE__ */ h("i", { class: "cm-chev", "aria-hidden": "true" }, folded ? "▾" : "▴")) : /* @__PURE__ */ h("div", { class: "cm-top" }, /* @__PURE__ */ h("div", { class: "cm-avg " + tier, "aria-label": `平均 ${avg.toFixed(1)} 分，滿分 10 分` }, avg.toFixed(1), /* @__PURE__ */ h("small", null, "／10")), /* @__PURE__ */ h("div", { class: "cm-meta" }, /* @__PURE__ */ h("span", { class: "cm-n" }, esc(status)), /* @__PURE__ */ h("span", { class: "cm-by" }, "片刻使用者的評分")), hist) : /* @__PURE__ */ h("div", { class: "cm-empty" }, esc(status)), top.length ? /* @__PURE__ */ h("div", { class: "cm-toptags", "aria-label": "大家選最多的心得標籤" }, top.map((t) => /* @__PURE__ */ h("span", null, esc(t.label), " ", /* @__PURE__ */ h("b", null, t.pct, "%")))) : null, folded ? /* @__PURE__ */ h("button", { class: "cm-tagbar cm-foldsum", "aria-label": `展開：${foldSum}`, onTap: toggleFold }, /* @__PURE__ */ h("em", null, esc(foldSum)), /* @__PURE__ */ h("i", null, "展開 ▾")) : /* @__PURE__ */ h(Fragment, null, signedIn() ? this.friendsBlock(title) : null, /* @__PURE__ */ h("button", { class: "cm-mine fold" + (n ? " line" : ""), "aria-expanded": rateOpen ? "true" : "false", onTap: () => {
+    return /* @__PURE__ */ h(Section, { title: "片刻評分", hint: rateOpen ? (signedIn() ? "用帳號評分，一個帳號一票，會記進「我的片單」" : "匿名評分，一台裝置一票") + "，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" : void 0 }, /* @__PURE__ */ h("div", { class: "cm" }, n ? mine ? /* @__PURE__ */ h("button", { class: "cm-top", "aria-expanded": folded ? "false" : "true", "aria-label": `平均 ${avg.toFixed(1)} 分，${n} 人評分，你評了 ${mine} 分，${folded ? "展開" : "收合"}`, onTap: toggleFold }, /* @__PURE__ */ h("span", { class: "cm-avg " + tier }, avg.toFixed(1), /* @__PURE__ */ h("small", null, "／10")), /* @__PURE__ */ h("span", { class: "cm-meta" }, /* @__PURE__ */ h("span", { class: "cm-n" }, esc(status)), /* @__PURE__ */ h("span", { class: "cm-by me" }, "✓ 你評了 ", mine, " 分")), hist, /* @__PURE__ */ h("i", { class: "cm-chev", "aria-hidden": "true" }, folded ? "▾" : "▴")) : /* @__PURE__ */ h("div", { class: "cm-top" }, /* @__PURE__ */ h("div", { class: "cm-avg " + tier, "aria-label": `平均 ${avg.toFixed(1)} 分，滿分 10 分` }, avg.toFixed(1), /* @__PURE__ */ h("small", null, "／10")), /* @__PURE__ */ h("div", { class: "cm-meta" }, /* @__PURE__ */ h("span", { class: "cm-n" }, esc(status)), /* @__PURE__ */ h("span", { class: "cm-by" }, "片刻使用者的評分")), hist) : /* @__PURE__ */ h("div", { class: "cm-empty" }, esc(status)), top.length ? /* @__PURE__ */ h("div", { class: "cm-toptags", "aria-label": "大家選最多的心得標籤" }, top.map((t) => /* @__PURE__ */ h("span", null, esc(t.label), " ", /* @__PURE__ */ h("b", null, t.pct, "%")))) : null, folded ? /* @__PURE__ */ h("button", { class: "cm-tagbar cm-foldsum", "aria-label": `展開：${foldSum}`, onTap: toggleFold }, /* @__PURE__ */ h("em", null, esc(foldSum)), /* @__PURE__ */ h("i", null, "展開 ▾")) : /* @__PURE__ */ h(Fragment, null, signedIn() ? this.friendsBlock(title) : null, /* @__PURE__ */ h("button", { class: "cm-mine fold" + (n ? " line" : ""), "aria-expanded": rateOpen ? "true" : "false", onTap: () => {
       this.rateOpenFor = rateOpen ? "" : communityKey(title);
     } }, /* @__PURE__ */ h("span", null, "你的評分"), mine ? /* @__PURE__ */ h("b", null, mine, " 分") : /* @__PURE__ */ h("em", null, rateOpen ? "點一個分數" : "看過了嗎？給個分數"), !rateOpen && myTags.length ? /* @__PURE__ */ h("em", { class: "cm-sum" }, esc(myTags.map(reviewTagLabel).join("、"))) : /* @__PURE__ */ h("em", { class: "cm-sum" }), rateOpen || mine ? /* @__PURE__ */ h("i", null, rateOpen ? "收合 ▾" : "修改 ▸") : /* @__PURE__ */ h("i", { class: "cm-cta" }, "評分")), rateOpen ? /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("div", { class: "cm-pick" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => /* @__PURE__ */ h("button", { class: "cm-num" + (v <= mine ? " on" : ""), "aria-label": `${v} 分`, "aria-pressed": v === mine ? "true" : "false", onTap: () => vote(v) }, v))), /* @__PURE__ */ h("div", { class: "cm-ends" }, /* @__PURE__ */ h("span", null, "不推薦"), /* @__PURE__ */ h("span", null, "必看")), mine ? /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h("button", { class: "cm-tagbar", "aria-expanded": tagsOpen ? "true" : "false", onTap: () => {
       this.tagsOpenFor = tagsOpen ? "" : communityKey(title);
@@ -9647,7 +9648,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
         { icon: "plus", title: "往下滑，點「加入主畫面」", text: "選單裡方框加一個加號的那一項。" },
         { icon: "check", title: "點右上角的「加入」", text: "名稱可以維持「片刻」。" },
         { icon: "home", title: "從主畫面開啟", text: "主畫面會多一個「片刻」圖示，開起來沒有網址列，像一般的 App。" }
-      ] }), /* @__PURE__ */ h(Note, { text: "要用 Safari 才能加到主畫面。收藏影城等設定存在瀏覽器裡：從主畫面開啟的版本是另一份，設定要重新設一次。" }));
+      ] }), /* @__PURE__ */ h(Note, { text: "要用 Safari 才能加到主畫面。收藏影城等設定存在瀏覽器裡：從主畫面開啟的版本是另一份，要重新設一次；兩邊都用 Google 登入的話會自動同步。" }));
     } else if (ios) {
       body = /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Steps, { items: [
         { icon: "share", title: "點「分享」按鈕", text: "網址列旁邊，方框加向上箭頭的圖示。" },
@@ -9679,7 +9680,7 @@ ${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join
     if (false) {
       if (!r) return /* @__PURE__ */ h(Note, { text: "（無法確認是否為最新版：連不到網站）" });
       if (r.isLatest) return /* @__PURE__ */ h(Note, { text: "✅ 已是最新版" });
-      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0057"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
+      return /* @__PURE__ */ h(Fragment, null, /* @__PURE__ */ h(Note, { kind: "warn", text: `🆕 有新版 ${r.latest}（你現在開的是 ${"2026.12.04-0817"}）` }), /* @__PURE__ */ h(Button, { label: "重新整理以更新", kind: "secondary", onTap: () => {
         globalThis.location.reload();
       } }));
     }

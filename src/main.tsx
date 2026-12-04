@@ -1560,7 +1560,7 @@ class App {
   wipeConfirmView(): string {
     return (
       <Page title="確定要刪除？" onBack={() => this.back()}>
-        <Note kind="warn" text="片單、暱稱、追蹤關係，還有你用這個帳號評的分和寫的短評都會刪掉，救不回來。" />
+        <Note kind="warn" text="片單、特典紀錄、暱稱、追蹤關係，還有你用這個帳號評的分和寫的短評都會刪掉，救不回來。" />
         <Button label="確定刪除" kind="danger" onTap={async () => {
           try { await this.wipeSocial(); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
           this.back(); this.back();
@@ -2727,8 +2727,8 @@ class App {
         <Item icon="🚪" title="登出" subtitle="這台的收藏會留著，只是不再同步" chevron={false} onTap={async () => { await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); }} />
       </Section>
       <Section title="刪除（救不回來）">
-        {this.hasProfile !== false ? <Item danger full icon="🧹" title="只刪除我的片單和個人檔案" subtitle="片單、暱稱、追蹤關係、用帳號評的分和短評會刪掉，救不回來；不會登出，收藏和設定的同步不受影響" chevron={false} onTap={() => this.go(() => this.wipeConfirmView())} /> : null}
-        <Item danger full icon="🗑" title="刪除帳號裡的資料並登出" subtitle="伺服器上的設定、片單、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出；這台的收藏會留著" chevron={false} onTap={async () => { await this.wipeSocial().catch(() => undefined); await sy.wipe(); this.syncWho = null; this.syncNote = ""; this.pushSync(); await this.ui.toast("已刪除並登出"); }} />
+        {this.hasProfile !== false ? <Item danger full icon="🧹" title="只刪除我的片單和個人檔案" subtitle="片單、特典、暱稱、追蹤關係、用帳號評的分和短評會刪掉，救不回來；不會登出，收藏和設定的同步不受影響" chevron={false} onTap={() => this.go(() => this.wipeConfirmView())} /> : null}
+        <Item danger full icon="🗑" title="刪除帳號裡的資料並登出" subtitle="伺服器上的設定、片單、特典、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出；這台的收藏會留著" chevron={false} onTap={async () => { await this.wipeSocial().catch(() => undefined); await sy.wipe(); this.syncWho = null; this.syncNote = ""; this.pushSync(); await this.ui.toast("已刪除並登出"); }} />
       </Section>
       </div>
     );
@@ -3043,7 +3043,7 @@ class App {
     return (
       <Page title="設定">
         {await this.accountSection()}
-        <Section title="行事曆與導航">
+        <Section title="行事曆與導航" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "開了「外部連結直接用 Safari 開」，回片刻就不用再按左上角的 ✕；沒裝 YouTube App 的話，預告也用 Safari 開。試用中，需要 iOS 17 以上。" : ""}>
           {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
           {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
           <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
@@ -3053,7 +3053,7 @@ class App {
           }} />
           {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
           {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
-            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、特典文章會切到 Safari，預告直接開 YouTube App（沒裝就用 Safari）；回片刻不用再按左上角的 ✕（試用中，需要 iOS 17 以上）" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
+            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、文章開 Safari，預告開 YouTube" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
           ) : null}
         </Section>
         {await this.notifyLink()}
@@ -3787,7 +3787,7 @@ class App {
       return [myTags.length ? myTags.slice(0, 2).map(reviewTagLabel).join("、") + (myTags.length > 2 ? "…" : "") : "", fr ? `追蹤的人 ${fr}` : "", gf ? `特典 ${gf} 件` : "", c.notes ? `短評 ${c.notes} 則` : ""].filter(Boolean).join(" · ") || "修改評分、記特典、寫短評";
     })();
     return (
-      <Section title="片刻評分" hint={rateOpen ? "匿名評分，一台裝置一票，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" : undefined}>
+      <Section title="片刻評分" hint={rateOpen ? (signedIn() ? "用帳號評分，一個帳號一票，會記進「我的片單」" : "匿名評分，一台裝置一票") + "，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" : undefined}>
         <div class="cm">
           {n ? (
             mine ? (
@@ -4139,7 +4139,7 @@ class App {
             { icon: "check", title: "點右上角的「加入」", text: "名稱可以維持「片刻」。" },
             { icon: "home", title: "從主畫面開啟", text: "主畫面會多一個「片刻」圖示，開起來沒有網址列，像一般的 App。" },
           ]} />
-          <Note text="要用 Safari 才能加到主畫面。收藏影城等設定存在瀏覽器裡：從主畫面開啟的版本是另一份，設定要重新設一次。" />
+          <Note text="要用 Safari 才能加到主畫面。收藏影城等設定存在瀏覽器裡：從主畫面開啟的版本是另一份，要重新設一次；兩邊都用 Google 登入的話會自動同步。" />
         </>
       );
     } else if (ios) {
