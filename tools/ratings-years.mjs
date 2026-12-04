@@ -279,7 +279,7 @@ const all = Object.values(ratings);
 }
 // 爛番茄的頁面改用維基數據的對照表認（IMDb 編號 → 爛番茄頁，見 tools/wikidata.mjs）：片名拼網址會拼到同名的另一部片。
 // wk = 1：對照表查過了（有對照而且那一頁有分數就已經換過去；沒有對照、或那一頁沒有分數就維持原本用片名找到的）。
-// 一輪最多問 6 批（1200 部）、讀 200 個爛番茄頁；被限速就停，下一輪再繼續
+// 一輪最多問 12 批（2400 部）、讀 300 個爛番茄頁；被限速就停，下一輪再繼續
 {
   const todoWd = Object.keys(ratings).filter((k) => ratings[k].id && !ratings[k].wk).sort((a, b) => b.slice(-4).localeCompare(a.slice(-4)));
   let asked = 0, mapped = 0, same = 0, switched = 0, kept = 0, pages = 0, limited = false;
@@ -292,7 +292,7 @@ const all = Object.values(ratings);
     rec.u = slug; rec.ax = 1;
   };
   const checked = {}; // 同一輪裡同一個編號（首映、重映各一筆）只讀一次爛番茄
-  const WD_MAX = Number(process.env.RATINGS_WD_MAX) || 1200, PAGE_MAX = 200, full = () => pages >= PAGE_MAX || Date.now() > STOP_AT + 6 * 60e3;
+  const WD_MAX = Number(process.env.RATINGS_WD_MAX) || 2400, PAGE_MAX = 300, full = () => pages >= PAGE_MAX || Date.now() > STOP_AT + 6 * 60e3;
   for (let n = 0; n < todoWd.length && n < WD_MAX && !limited && !full() && Date.now() < STOP_AT + 4 * 60e3; n += 200) {
     const keys = todoWd.slice(n, n + 200);
     const got = await rtSlugs(Array.from(new Set(keys.map((k) => ratings[k].id))));
