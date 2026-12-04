@@ -239,6 +239,7 @@
     loadMovies: () => loadMovies,
     loadMyFeedback: () => loadMyFeedback,
     loadNotes: () => loadNotes,
+    loadNotice: () => loadNotice,
     loadSettings: () => loadSettings,
     loadSoonBoard: () => loadSoonBoard,
     loadUpcoming: () => loadUpcoming,
@@ -4719,6 +4720,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     { id: "backup-user", label: "使用者資料備份", what: "片單、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
     { id: "backup", label: "評分伺服器備份", what: "評分、短評", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true }
   ];
+  var noticeMem = null;
+  function loadNotice() {
+    if (noticeMem && Date.now() - noticeMem.at < 30 * 6e4) return noticeMem.job;
+    const job = (async () => {
+      const token = accountToken ? accountToken() : "";
+      const r = await platform().fetchText(`${siteApi()}/api/push/notice`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token } : {}) });
+      const n = r.status === 200 ? JSON.parse(r.body).notice : null;
+      return n && n.id && n.title ? { id: Number(n.id), title: String(n.title), body: String(n.body || ""), url: String(n.url || "/"), ...n.fav ? { fav: 1 } : {} } : null;
+    })().catch(() => null);
+    noticeMem = { at: Date.now(), job };
+    return job;
+  }
   async function loadDataStatus() {
     const r = await platform().fetchText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" });
     if (r.status !== 200) throw new Error("讀不到更新狀況（" + r.status + "）");
@@ -5804,7 +5817,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.04-1643",
+    version: "2026.12.04-1657",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

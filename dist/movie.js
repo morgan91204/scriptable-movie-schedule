@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.04-1643
+// @movie-schedule-app 電影行程 v2026.12.04-1657
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1264,6 +1264,8 @@ var CHANGELOG = [
     id: "2026-12-04",
     date: "2026/12/04",
     items: [
+      { kind: "new", text: "站長公告也會顯示在首頁：沒開通知的人打開片刻時，最上面會有一張卡片（可以按 ✕ 收掉）" },
+      { kind: "better", text: "還沒開通知的人，首頁會提醒一次可以開通知（按 ✕ 之後 30 天內不再出現）" },
       { kind: "better", text: "動態、片單、個人頁的海報小圖跟點進電影頁看到的是同一張了；影展片的劇照在電影頁整張顯示，不再被裁切放大" },
       { kind: "better", text: "從動態、個人頁、片單點影展片，會開到跟搜尋一樣的影展片頁了（之前會落到「查不到場次」那一頁）" },
       { kind: "new", text: "年度回顧出來了：12 月到隔年 1 月，首頁會有一張卡片帶你去看（不想看可以按 ✕ 收掉；平常一樣在「我的片單」裡）" },

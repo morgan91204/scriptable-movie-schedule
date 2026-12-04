@@ -43,6 +43,8 @@ export interface Settings {
   maps?: MapsApp; // 導航用哪個地圖（預設 Apple 地圖）
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
+  noticeOff?: number; // 首頁的站長公告卡片：按掉的是哪一則
+  notifyCardOff?: number; // 首頁「開通知」的提醒：什麼時候按掉的（30 天內不再出現）
   yearCardOff?: number; // 首頁的年度回顧卡片：按掉的是哪一年的
   installSeen?: number; // 第一次用瀏覽器開啟時，看過「加到主畫面」的說明了
   installOff?: boolean; // 首頁最上面「加到主畫面」的提醒按掉了
@@ -4385,6 +4387,20 @@ export const DATA_FLOWS: DataFlow[] = [
   { id: "backup", label: "評分伺服器備份", what: "評分、短評", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
 ];
 export interface DataFlowState { id: string; error?: number; last?: { at: number; end: number; state: string } | null; ok?: number; fails?: number }
+/** App 裡的站長公告（沒開通知的人打開 App 時看的卡片）：問伺服器現在有沒有要給這個人看的；半小時內不重問，問不到當作沒有 */
+export interface SiteNotice { id: number; title: string; body: string; url: string; fav?: number }
+let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
+export function loadNotice(): Promise<SiteNotice | null> {
+  if (noticeMem && Date.now() - noticeMem.at < 30 * 60e3) return noticeMem.job;
+  const job = (async (): Promise<SiteNotice | null> => {
+    const token = accountToken ? accountToken() : "";
+    const r = await platform().fetchText(`${siteApi()}/api/push/notice`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token } : {}) });
+    const n = r.status === 200 ? JSON.parse(r.body).notice : null;
+    return n && n.id && n.title ? { id: Number(n.id), title: String(n.title), body: String(n.body || ""), url: String(n.url || "/"), ...(n.fav ? { fav: 1 } : {}) } : null;
+  })().catch(() => null);
+  noticeMem = { at: Date.now(), job };
+  return job;
+}
 export async function loadDataStatus(): Promise<{ at: number; flows: Record<string, DataFlowState> }> {
   const r = await platform().fetchText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" }); // 用 POST：網頁版的 GET 會被當成外部網址轉發
   if (r.status !== 200) throw new Error("讀不到更新狀況（" + r.status + "）");

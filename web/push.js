@@ -72,6 +72,7 @@ const okEndpoint = (u, env) => { try { if (env && env.PUSH_TEST_ORIGIN && String
 const idOf = async (endpoint) => b64u(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))).slice(0, 32);
 const GONE_KEEP = 7 * 864e5; // 失效位址的記號留幾天
 const BC_DAY = 2; // 站長公告一天最多幾則
+const BC_NOTICE_DAYS = 7; // App 裡的公告卡片顯示幾天
 const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=notify", "/?tab=log"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
 const BC_AUDS = ["all", "in", "out", "diary", "empty", "year", "new", "fav"]; // 發給誰
 const FLUSH_MAX = 20; // 一輪最多補送幾則勿擾時段裡先記著的社交通知
@@ -244,6 +245,7 @@ export class PushHub {
     let b;
     try { b = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
     if (path === "/__usage") return json(this.usageAdd(b || {})); // 只有 worker.js 自己會打（外面帶 __ 的路徑一律擋掉）
+    if (path === "/notice") return this.notice(b || {});
     if (path.startsWith("/sync/")) return this.sync(path, b || {});
     if (path.startsWith("/feedback/")) return this.feedback(path, b || {});
     if (path.startsWith("/social/")) return social(this, path, b || {});
@@ -601,7 +603,9 @@ export class PushHub {
         await this.state.storage.put("bc:seeded", seeds.map((d) => d.key));
       }
     }
-    if (x.list) return json({ ok: true, log, drafts, job: (await this.state.storage.get("bc:job")) || null });
+    const liveNotice = async () => { const n = await this.state.storage.get("bc:notice"); return n && n.until > Date.now() ? n : null; };
+    if (x.list) return json({ ok: true, log, drafts, notice: await liveNotice(), job: (await this.state.storage.get("bc:job")) || null });
+    if (x.notice === "off") { await this.state.storage.delete("bc:notice"); return json({ ok: true }); } // 把 App 裡的那張卡片收掉
     if (x.draft === "del") { drafts = drafts.filter((d) => d.id !== Number(x.id)); await this.state.storage.put("bc:drafts", drafts); return json({ ok: true, drafts }); }
     const title = clean(x.title, 40), body = clean(x.body, 120);
     const url = BC_URLS.indexOf(x.url) >= 0 ? x.url : "/";
@@ -625,17 +629,30 @@ export class PushHub {
     }
     const total = await this.broadcastCount(aud);
     if (x.go !== true) return json({ ok: true, dry: true, total });
-    if (!total) return json({ error: "沒有符合的裝置，沒有發送" }, 400);
+    const inapp = x.inapp !== false; // 也顯示在 App 裡：沒開通知的人打開 App 時，首頁出現一張卡片（7 天）
+    if (!total && !inapp) return json({ error: "沒有符合的裝置，沒有發送" }, 400);
     if (await this.state.storage.get("bc:job")) return json({ error: "上一則還在發送中，等它送完再發" }, 409);
     if (log.filter((l) => new Date(l.at + 8 * 3600e3).toISOString().slice(0, 10) === todayTPE()).length >= BC_DAY) return json({ error: `今天已經發過 ${BC_DAY} 則了` }, 429);
     const job = { id: Date.now(), note: { ...note, tag: "news:" + Date.now() }, aud, after: "", sent: 0, held: 0, total, at: Date.now() };
-    await this.state.storage.put("bc:job", job);
+    if (total) await this.state.storage.put("bc:job", job);
+    if (inapp) await this.state.storage.put("bc:notice", { id: job.id, title, body, url, aud, until: job.at + BC_NOTICE_DAYS * 864e5 });
     if (x.id) await this.state.storage.put("bc:drafts", drafts.filter((d) => d.id !== Number(x.id))); // 這份草稿發出去了：從草稿拿掉
-    await this.state.storage.put("bc:log", [{ at: job.at, title, body, url, aud, total, sent: 0, held: 0, done: false }, ...log].slice(0, 20));
-    await this.broadcastStep();
+    await this.state.storage.put("bc:log", [{ at: job.at, title, body, url, aud, total, sent: 0, held: 0, done: !total, ...(inapp ? { inapp: 1 } : {}) }, ...log].slice(0, 20));
+    if (total) await this.broadcastStep();
     return json({ ok: true, total, job: (await this.state.storage.get("bc:job")) || null, log: await this.state.storage.get("bc:log") });
   }
   /** 這台裝置收不收這一則：沒關掉站長公告；aud = year 時還要是登入的、今年片單有紀錄的人 */
+  /** App 裡的公告卡片：打開 App 時來問「現在有沒有要給我看的公告」。帶登入憑證的照同一套對象規則判斷；
+   *  不記誰問過、誰看過。fav（有收藏電影）伺服器不知道這台收藏了什麼，交給手機自己判斷 */
+  async notice(b) {
+    const n = await this.state.storage.get("bc:notice");
+    if (!n || !(n.until > Date.now())) return json({ ok: true, notice: null });
+    let uid = "";
+    const token = String(b.token || "");
+    if (/^[0-9a-f]{64}$/.test(token)) { const sess = await this.state.storage.get("t:" + (await sha256hex(token))); if (sess && sess.uid) uid = String(sess.uid).slice(0, 40); }
+    if (!this.bcWants({ u: uid, favs: ["?"] }, n.aud)) return json({ ok: true, notice: null });
+    return json({ ok: true, notice: { id: n.id, title: n.title, body: n.body, url: n.url, until: n.until, ...(n.aud === "fav" ? { fav: 1 } : {}) } });
+  }
   bcWants(sub, aud) {
     if (!sub || (sub.prefs && sub.prefs.news === false)) return false;
     if (aud === "all" || BC_AUDS.indexOf(aud) < 0) return true;
