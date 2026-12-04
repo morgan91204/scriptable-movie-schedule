@@ -4174,7 +4174,7 @@ class App {
     const vote = async (s: number) => {
     try {
         await communityVote(title, s === mine ? 0 : s);
-        await this.ui.toast(s === mine ? "已取消你的評分" : `已送出 ${s} 分`);
+        await this.ui.toast(s === mine ? "已取消你的評分" : `已儲存 ${s} 分`);
         if (s !== mine) await this.askNickname();
       } catch (e) {
         await this.ui.toast(String((e as Error)?.message || e));
@@ -4209,7 +4209,7 @@ class App {
       return [myTags.length ? myTags.slice(0, 2).map(reviewTagLabel).join("、") + (myTags.length > 2 ? "…" : "") : "", fr ? `追蹤的人 ${fr}` : "", gf ? `特典 ${gf} 件` : "", c.notes ? `短評 ${c.notes} 則` : ""].filter(Boolean).join(" · ") || "修改評分、記特典、寫短評";
     })();
     return (
-      <Section title="片刻評分" hint={rateOpen ? (signedIn() ? "用帳號評分，一個帳號一票，會記進「我的片單」" : "匿名評分，一台裝置一票") + "，可以隨時更改；再點一次已選的分數可以取消。評分後可以再選心得標籤。各版本的評分會一起統計。" : undefined}>
+      <Section title="片刻評分" hint={rateOpen ? (signedIn() ? "用帳號評分，一個帳號一票，會記進「我的片單」" : "匿名評分，一台裝置一票") + "。點分數、標籤就會直接儲存，不用另外送出；再點一次已選的分數可以取消。各版本的評分會一起統計。" : undefined}>
         <div class="cm">
           {n ? (
             mine ? (
@@ -4282,6 +4282,8 @@ class App {
             </>
           ) : null}
           {c && signedIn() ? this.watchInline(title) : null}
+          {/* 點分數、標籤就已經送出了；「完成」讓人知道可以結束，按了整張卡收到最小（只剩平均和一行摘要） */}
+          {mine ? <button class="cm-done" onTap={async () => { this.rateOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = ""; this.cardFold[k] = true; await this.ui.toast("評分已儲存"); }}>完成</button> : null}
           </>
           ) : null}
           {signedIn() ? this.giftBar(title) : null}
