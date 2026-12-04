@@ -67,6 +67,15 @@ const stats5 = (o) => {
 
 /** 站長管理的動作（兩個入口共用：帶金鑰的 /admin，以及只有網頁版伺服器連得到的 AdminRpc）。
  *  flagged 列出被檢舉或被隱藏的／recent 最近的短評（人工巡一遍用）／hide 隱藏／restore 還原／delete 刪除／import 從備份匯回 */
+/** 備份用：把這個儲存區的每一張資料表原樣讀出來（只讀） */
+function dumpTables(sql) {
+  const out = {};
+  for (const t of sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").toArray()) {
+    if (!/^[a-z_]+$/.test(t.name) || t.name.startsWith("_cf_")) continue;
+    out[t.name] = sql.exec('SELECT * FROM "' + t.name + '" LIMIT 50000').toArray();
+  }
+  return out;
+}
 async function adminOp(env, b) {
   const op = String((b && b.op) || "");
   const index = env.INDEX.get(env.INDEX.idFromName("all"));
@@ -85,8 +94,10 @@ async function adminOp(env, b) {
     list.sort((a, c) => c.at - a.at);
     return { recent: list.slice(0, 200), total: list.length };
   }
+  if (op === "dump-index") return { dump: await index.dump() }; // 備份用：總表（各片的評分分布、管理員的認定、短評摘要）
   if (!okMovie(b.m)) return { error: "bad movie" };
   const movie = env.MOVIE.get(env.MOVIE.idFromName(b.m));
+  if (op === "dump") return { dump: await movie.dump() }; // 備份用：這部片的每一筆評分、短評、推噓、類別回報（原樣）
   if (op === "hide" || op === "restore" || op === "delete") {
     if (!Number.isInteger(Number(b.id))) return { error: "bad id" };
     return movie.moderate(op, Number(b.id), b.m);
@@ -448,6 +459,7 @@ export class Movie extends DurableObject {
     await this.sync(key, out.dist, out.tags);
     return out;
   }
+  dump() { return dumpTables(this.sql); }
   async vote(dev, score, key) {
     if (score === 0) {
       this.sql.exec("DELETE FROM votes WHERE dev = ?", dev);
@@ -779,6 +791,7 @@ export class Index extends DurableObject {
     for (const r of this.sql.exec("SELECT k, t FROM summary WHERE t != '' ORDER BY k")) { try { out[r.k] = JSON.parse(r.t); } catch (_) {} }
     return out;
   }
+  dump() { return dumpTables(this.sql); }
   all() {
     const out = {};
     for (const r of this.sql.exec("SELECT k, d FROM summary ORDER BY k")) out[r.k] = String(r.d).split(",").map(Number);

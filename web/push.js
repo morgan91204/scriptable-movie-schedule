@@ -355,6 +355,27 @@ export class PushHub {
     if (path === "/sync/admins" || path === "/sync/fb" || path === "/sync/users" || path === "/sync/usage") {
       if (!admin) return json({ error: "forbidden" }, 403);
       if (path === "/sync/usage") return json(b.body && b.body.detail ? { ok: true, detail: await this.usageDetail() } : { ok: true, ...(await this.usageRead()) });
+      if (path === "/sync/users" && b.body && b.body.op === "backup") {
+        // 備份用的匯出（只有管理員；由「備份使用者資料」排程用管理金鑰登入後呼叫，存到不公開的程式庫）。只讀不寫。
+        // 匯出：社群資料表（暱稱、片單、特典、追蹤、片庫…）和每個帳號同步的設定、意見回饋。
+        // 不匯出：登入憑證、推播訂閱（裡面有推送金鑰）、管理員名單、各種快取和用量統計
+        const sql = this.state.storage.sql, q = b.body;
+        const SKIP = { genre_find: 1, write_quota: 1, usage: 1, usage_ids: 1 };
+        const tables = sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").toArray().map((r) => r.name).filter((n) => !SKIP[n] && /^[a-z_]+$/.test(n) && !n.startsWith("_cf_"));
+        if (q.part === "tables") return json({ ok: true, tables, prefixes: ["u:", "f:", "fd:", "fu:"] });
+        if (q.part === "sql") {
+          if (tables.indexOf(q.table) < 0) return json({ error: "bad table" }, 400);
+          const rows = sql.exec('SELECT rowid AS _rowid, * FROM "' + q.table + '" WHERE rowid > ? ORDER BY rowid LIMIT 500', Number(q.after) || 0).toArray();
+          return json({ ok: true, rows, next: rows.length === 500 ? rows[rows.length - 1]._rowid : 0 });
+        }
+        if (q.part === "kv") {
+          if (["u:", "f:", "fd:", "fu:"].indexOf(q.prefix) < 0) return json({ error: "bad prefix" }, 400);
+          const got = await this.state.storage.list({ prefix: q.prefix, limit: 200, ...(q.after ? { startAfter: String(q.after) } : {}) });
+          const items = Array.from(got);
+          return json({ ok: true, items, next: items.length === 200 ? items[items.length - 1][0] : "" });
+        }
+        return json({ error: "bad part" }, 400);
+      }
       if (path === "/sync/users" && b.body && b.body.op === "film-audit") {
         // 盤點有使用者資料的片：片單、特典（社群資料表）加上每個帳號同步資料裡的收藏電影。只回片名和筆數
         const out = filmAudit(this.state.storage.sql);

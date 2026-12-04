@@ -1,0 +1,76 @@
+# 備份使用者資料：片單、特典、收藏、評分、短評、管理員的認定、片庫，每天一份，存到「不公開」的程式庫（這個程式庫是公開的，不能放這裡）。
+# 這些資料只存在 Cloudflare 上，沒有別的副本；搬移資料、改資料格式之前也靠它還原。
+# 需要兩個 Actions secret：
+#   BACKUP_TOKEN  只能寫入備份程式庫的權杖（Fine-grained token，Contents: Read and write）
+#   ADMIN_KEY     網頁版伺服器的管理金鑰（跟「設定管理金鑰」用的是同一個）
+# 評分伺服器那邊的金鑰跟「短評管理」一樣：每次臨時產生一把、做完就換掉，不存在任何地方（所以兩個排程共用同一組，不會同時跑）。
+# 執行紀錄是公開的：只印各類資料的筆數，不印內容。
+name: 備份使用者資料
+on:
+  schedule:
+    - cron: "41 20 * * *" # 每天凌晨 4:41（台灣時間）
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: moderate
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 817e94b26f15cb4cedfde46021b6f0fe
+      BACKUP_REPO: ${{ vars.BACKUP_REPO || format('{0}/twmovietime-backup', github.repository_owner) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 先確認備份程式庫進得去、而且不公開
+        env:
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          if [ -z "$BACKUP_TOKEN" ]; then echo "還沒有 BACKUP_TOKEN 這個 secret"; exit 1; fi
+          code=$(curl -s -o "$RUNNER_TEMP/repo.json" -w '%{http_code}' -H "Authorization: Bearer $BACKUP_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$BACKUP_REPO")
+          if [ "$code" != 200 ]; then echo "進不去備份程式庫（$code）：名稱不對，或權杖沒有它的權限"; exit 1; fi
+          if [ "$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).private === true)' "$RUNNER_TEMP/repo.json")" != true ]; then echo "備份程式庫是公開的，不能把使用者資料放進去。請改成 Private"; exit 1; fi
+          echo "備份程式庫沒問題（不公開）"
+      - name: 產生評分伺服器這一次用的金鑰
+        working-directory: worker
+        run: |
+          KEY=$(openssl rand -hex 32)
+          echo "::add-mask::$KEY"
+          echo "RATE_ADMIN_KEY=$KEY" >> "$GITHUB_ENV"
+          printf '%s' "$KEY" | npx wrangler@4 secret put ADMIN_KEY > /dev/null
+      - name: 匯出
+        env:
+          HUB_ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        run: node tools/backup.mjs "$RUNNER_TEMP/bk"
+      - name: 把評分伺服器的金鑰換掉（不管上面成功或失敗都做）
+        if: always()
+        working-directory: worker
+        run: openssl rand -hex 32 | tr -d '\n' | npx wrangler@4 secret put ADMIN_KEY > /dev/null
+      - name: 存進備份程式庫
+        env:
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          set -e
+          git clone -q --depth 1 "https://x-access-token:${BACKUP_TOKEN}@github.com/${BACKUP_REPO}.git" "$RUNNER_TEMP/repo"
+          cd "$RUNNER_TEMP/repo"
+          # 這次的內容看起來不完整（帳號或片單比上一份少一半以上）就不蓋掉上一份
+          node -e '
+            const fs = require("fs"), rd = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")).count || {}; } catch (_) { return {}; } };
+            const now = rd(process.argv[1] + "/manifest.json"), old = rd("manifest.json");
+            for (const k of ["hub/users", "hub/entries", "hub/kv u:", "ratings/votes"]) {
+              if (!(k in now)) { console.log("這次的備份少了 " + k); process.exit(1); }
+              if (old[k] > 20 && now[k] < old[k] / 2) { console.log(k + " 從 " + old[k] + " 筆變成 " + now[k] + " 筆，少太多了，這次不存（先查原因）"); process.exit(1); }
+            }' "$RUNNER_TEMP/bk"
+          rm -rf hub ratings manifest.json
+          cp -r "$RUNNER_TEMP/bk/." .
+          git add -A
+          if git diff --cached --quiet; then echo "跟上一份一樣，不用存"; exit 0; fi
+          git -c user.name="backup" -c user.email="backup@users.noreply.github.com" commit -q -m "備份 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
+          git push -q origin HEAD
+          echo "已存好"
