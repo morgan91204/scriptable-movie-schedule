@@ -2852,9 +2852,9 @@ class App {
           <div class="nt-list">{this.feedbackRow({ ...f, reply: "" })}</div>
         </Section>
         <Section title="處理狀態">
-          <div class="nt-form"><div class="fb-cats">
+          <div class="fb-st">
             {Object.keys(FEEDBACK_STATUS).map((s) => <button class={"cm-tag" + (s === this.adminFbStatus ? " on" : "")} aria-pressed={s === this.adminFbStatus ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.adminFbStatus = s; }}>{esc(FEEDBACK_STATUS[s])}</button>)}
-          </div></div>
+          </div>
         </Section>
         <Section title="回覆" hint="可以留空（只改狀態）。回覆只有送這則回饋的那台裝置看得到；清空再儲存 = 收回回覆。">
           <div class="nt-form">
