@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1348
+// @movie-schedule-app 電影行程 v2026.12.05-1351
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -511,6 +511,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-avg.sm{font-size:17px;padding:2px 8px;border-radius:8px}
 .cm-s3{display:block;width:100%;margin-top:8px;text-align:left;font-size:13px;color:var(--fg2)}
 .cm-ed{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.nt-rate{margin:0;padding:12px var(--inset) 14px;border-top:0}
+.nt-rate .cm-st{margin-top:0}
 .cm-rule{font-size:12px;line-height:1.45;color:var(--fg2)}
 .cm-ends+.cm-rule{margin-top:4px}
 .cm-st{display:flex;align-items:baseline;gap:10px;margin-top:8px;font-size:15px;font-weight:600}
@@ -1338,6 +1340,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "還沒評分就點進短評：寫短評的地方直接可以選分數，選好就打開輸入框，不用再回電影頁評分" },
       { kind: "new", text: "電影頁分享鍵旁邊多了「短評」按鈕：看得到寫過的人和則數，點了直接到短評；還沒人寫就是「寫第一則短評」" },
       { kind: "better", text: "「回報資料」改成「資料有誤？」，移到串流那一行；點進去先選哪裡不對（海報、評分簡介、類別），再照步驟修正，送出前會列出會改成什麼" },
       { kind: "new", text: "短評可以做成限時動態圖卡分享：點短評旁邊的紙飛機會直接叫出分享選單（圖卡＋連結），長按複製連結；「⋯」裡可以先選淺色、深色卡片再分享，送出短評後也會問一次。圖卡把那一則畫成一張圖，背景是模糊的海報；圖上的 QR Code 掃了直接打開這部片的短評。有雷的短評不能分享，別人的短評要對方有公開個人頁" },

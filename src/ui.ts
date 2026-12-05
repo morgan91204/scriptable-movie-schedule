@@ -430,6 +430,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-avg.sm{font-size:17px;padding:2px 8px;border-radius:8px}
 .cm-s3{display:block;width:100%;margin-top:8px;text-align:left;font-size:13px;color:var(--fg2)}
 .cm-ed{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.nt-rate{margin:0;padding:12px var(--inset) 14px;border-top:0}
+.nt-rate .cm-st{margin-top:0}
 .cm-rule{font-size:12px;line-height:1.45;color:var(--fg2)}
 .cm-ends+.cm-rule{margin-top:4px}
 .cm-st{display:flex;align-items:baseline;gap:10px;margin-top:8px;font-size:15px;font-weight:600}

@@ -4056,7 +4056,7 @@ class App {
           );
         })()}
         <Section>
-          {!voted ? <Note text="先替這部片評分，就可以寫短評。回覆、推和噓不用先評分。" /> : mineCount >= maxMine ? <Note text={`這部片你已經發了 ${maxMine} 則短評，先刪掉一則才能再發（回覆不受這個限制）。`} /> : !editing ? (
+          {!voted ? this.noteRateFirst(title) : mineCount >= maxMine ? <Note text={`這部片你已經發了 ${maxMine} 則短評，先刪掉一則才能再發（回覆不受這個限制）。`} /> : !editing ? (
             // 收起來的樣子：像留言區最上面那一格「寫點什麼…」，點了才展開
             <button class="cmt-new" onTap={() => { this.noteEdit = true; this.noteReplyTo = 0; }}>
               <span class={"cmt-new-box" + (unsent ? " draft" : "")}>{unsent ? esc(draft) : `${NOTE_PLACEHOLDER}…`}</span>
@@ -4330,6 +4330,23 @@ class App {
     }
   }
   /** 送出評分：點了就先把格子亮起來、顯示「儲存中…」，送出在背景做；連點好幾下只以最後一下為準（一次只送一筆，送完再看要不要補送） */
+  /** 短評頁：還沒評分的人在寫短評的位置直接選分數（伺服器規定先評分才能寫）；選好就打開輸入框 */
+  noteRateFirst(title: string): string {
+    const vs = this.voteSt[communityKey(title)];
+    const busy = !!vs && vs.st === "saving";
+    return (
+      <div class="cm-ed nt-rate">
+        <div class="cm-st"><span>先給這部片一個分數，就能寫短評</span>{busy ? <em>儲存中…</em> : vs && vs.st === "err" ? <em class="bad">未儲存</em> : null}</div>
+        <div class="cm-pick">
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (
+            <button class={"cm-num" + (vs && vs.s === v ? " on" : "")} aria-label={`${v} 分`} onTap={async () => { this.vote(title, v, 0); this.noteEdit = true; this.noteAutofocus = true; this.noteReplyTo = 0; await this.ui.toast(`評了 ${v} 分，接著寫一句感想吧`); }}>{v}</button>
+          ))}
+        </div>
+        <div class="cm-ends">1 不推薦 · 10 必看</div>
+        <div class="cm-rule">回覆、推和噓不用先評分。</div>
+      </div>
+    );
+  }
   vote(title: string, s: number, before: number) {
     const k = communityKey(title);
     const cur = this.voteSt[k];
