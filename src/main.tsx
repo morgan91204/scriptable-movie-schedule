@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -78,6 +78,8 @@ function rateLine(r: Ratings | null | undefined): string {
   if (!r) return "";
   return [r.imdb ? `IMDb ${r.imdb.score.toFixed(1)}` : "", r.tomato ? `番茄 ${r.tomato.score}%` : "", r.popcorn ? `爆米花 ${r.popcorn.score}%` : ""].filter(Boolean).join("・") || "沒有評分";
 }
+/** 用量頁的收藏統計：順序跟首頁、設定頁的收藏一樣（影城、電影、影人、發行商） */
+const FAV_STATS: ["cinemas" | "movies" | "people" | "issuers", string, string][] = [["cinemas", "影城", "間"], ["movies", "電影", "部"], ["people", "影人", "位"], ["issuers", "發行商", "家"]];
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -188,6 +190,7 @@ class App {
     if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); if (/^(movies|cinemas|settings|activity)$/.test(t)) this.switchTab(t); } } catch (_) {} }
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
+    if (IS_WEB) useFavPing(this.settings); // 用量統計：這台有收藏哪幾種（只有「有沒有」）
     const peek = () => { if (signedIn()) social<{ unread?: number }>("me").then((d) => this.setUnread(d.unread || 0), () => undefined); else this.setUnread(0); };
     peek();
     if (IS_WEB) this.homeExtras().catch(() => undefined);
@@ -2887,11 +2890,23 @@ class App {
     );
   }
   /** 管理員名單：站長本人（根管理員）存在伺服器的加密設定裡，這裡改不到；其他管理員可以在這裡新增、移除 */
+  /** 管理員：某一種收藏最多人收藏的前 30 個（只有名稱和幾個帳號，不顯示是誰） */
+  adminFavTopView(kind: "cinemas" | "movies" | "people" | "issuers", g: { users: number; total: number; top: { id: string; label: string; n: number }[] }, synced: number): string {
+    const [, label, unit] = FAV_STATS.find((x) => x[0] === kind)!;
+    const name = (x: { id: string; label: string }) => (kind === "cinemas" ? this.cinemas.find((c) => c.id === x.id)?.name || x.label : x.label);
+    return (
+      <Page title={`收藏${label}`} subtitle="用量" onBack={() => this.back()}>
+        <Section title={`最多人收藏的${label}（前 ${g.top.length}）`} hint={`同步過設定的 ${synced} 個帳號裡，${g.users} 個有收藏${label}，一共 ${g.total} ${unit}。只有名稱和人數，不顯示是誰收藏的。${kind === "cinemas" ? "信義威秀、誠品電影院、光點華山、光點台北是預設就收藏的。" : ""}`}>
+          {g.top.map((x, i) => <Item kv title={`${i + 1}. ${name(x)}`} right={`${x.n} 人`} chevron={false} />)}
+        </Section>
+      </Page>
+    );
+  }
   /** 管理員：用量。最近 14 天每天幾台裝置、各類請求幾次（伺服器自己數的約略值；日期是 UTC，跟 Cloudflare 每日額度同一個算法） */
   async adminUsageView(): Promise<string> {
     const sy = this.sync();
     type Day = { day: string; devices: number; accounts?: number; n: Record<string, number> };
-    type Totals = { accounts: number; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
+    type Totals = { accounts: number; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; fav?: { synced: number } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
     let days: Day[] = [], today = "", failed = "", totals: Totals | null = null;
     type RStats = { movies: number; votes: number; noteMovies: number; notes: number };
     let rstats: RStats | null = null;
@@ -2905,6 +2920,8 @@ class App {
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
     const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享短評圖卡"], ["plink", "從分享的個人頁連結點進來"], ["ylink", "從年度回顧圖的 QR Code 點進來"], ["nlink", "從短評圖卡的 QR Code 點進來"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
+    // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
+    const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
     const acts = (d: Day) => pick(d, [["login", "登入"], ["act-vote", "評分"], ["act-note", "短評／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
     const extra = (d: Day) => [pick(d, [["push-fav", "收藏通知"], ["push-social", "社群通知"], ["push-admin", "管理員通知"]]) && "送出通知：" + pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]), pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]) && "實際對外抓取：" + pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `抓取失敗 ${num(d.n["fetch-fail"])}` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""].filter(Boolean).join("｜");
@@ -2934,6 +2951,7 @@ class App {
           <div class="us-sub2">{d.devices ? `約 ${num(d.devices)} 台裝置，平均每台 ${num(total / d.devices)} 個` : "裝置數還沒有資料"}{d.accounts ? `｜其中登入的帳號 ${num(d.accounts)} 個` : ""}</div>
           <div class="us-sub2">{esc(parts)}{f ? `｜查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : ""}</div>
           {acts(d) ? <div class="us-sub2">{esc(acts(d))}</div> : null}
+          {favs(d) ? <div class="us-sub2">有收藏的裝置：{esc(favs(d))}</div> : null}
           {evs(d) ? <div class="us-sub2">{esc(evs(d))}</div> : d.day === today ? <div class="us-sub2">年度回顧、分享個人頁、分享片刻給朋友：今天還沒有人用</div> : null}
           {extra(d) ? <div class="us-sub2">{esc(extra(d))}</div> : null}
           {d.day === today ? hours(d) : null}
@@ -2949,6 +2967,11 @@ class App {
             <Item kv title="取了暱稱" right={`${num(totals.named)} 個（公開 ${num(totals.pub)}）`} onTap={() => { this.adminUserAll = true; this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取中…"); }} />
             <Item kv title="有片單" right={`${num(totals.diary)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("diary"), "讀取中…")} />
             <Item kv title="開了通知的裝置" right={`${num(totals.subs)} 台（有登入 ${num(totals.linked)}）`} onTap={() => this.go(() => this.adminUsageDetailView("subs"), "讀取中…")} />
+          </Section>
+        ) : null}
+        {totals && totals.fav ? (
+          <Section title="收藏" hint={`只算有登入、同步過設定的 ${num(totals.fav.synced)} 個帳號：沒登入的人收藏只存在他的手機裡，伺服器沒有內容。點進去看最多人收藏的。沒登入的也算進去的「幾台裝置有在用收藏」，列在下面每一天裡（從這一版開始數）。影城有 4 間是預設就收藏的，所以數字會偏高。`}>
+            {FAV_STATS.map(([k, label, unit]) => { const g = totals!.fav![k]; return <Item kv title={`收藏${label}`} right={`${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`} chevron={g.top.length > 0} onTap={g.top.length ? () => this.go(() => this.adminFavTopView(k, g, totals!.fav!.synced)) : undefined} />; })}
           </Section>
         ) : null}
         {totals && totals.size ? (

@@ -4644,6 +4644,18 @@ export function loadNotice(): Promise<SiteNotice | null> {
   noticeMem = { at: Date.now(), job };
   return job;
 }
+/** 一天回報一次「這台裝置有收藏哪幾種」（影城、電影、影人、發行商）：只有「有沒有」，不帶收藏的內容，給管理員的用量頁算有幾台、幾個帳號在用收藏。
+ *  當天回報過、而且種類沒變就不再送 */
+export function useFavPing(s: Settings): void {
+  try {
+    const es = [s.favorites.length ? "favc" : "", (s.favMovies || []).length ? "favm" : "", (s.favPeople || []).length ? "favp" : "", (s.favIssuers || []).length ? "favi" : ""].filter(Boolean);
+    const mark = todayTPE() + "|" + es.join(",");
+    if (!es.length || cacheGet("fav-ping.txt") === mark) return;
+    cacheSet("fav-ping.txt", mark);
+    const token = accountToken ? accountToken() : "";
+    platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { es, token } : { es }) }).catch(() => null);
+  } catch (_) {}
+}
 export async function loadDataStatus(): Promise<{ at: number; flows: Record<string, DataFlowState> }> {
   const r = await platform().fetchText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" }); // 用 POST：網頁版的 GET 會被當成外部網址轉發
   if (r.status !== 200) throw new Error("讀不到更新狀況（" + r.status + "）");

@@ -404,6 +404,7 @@
     twFilmOfImdb: () => twFilmOfImdb,
     twReleaseDate: () => twReleaseDate,
     useEvent: () => useEvent,
+    useFavPing: () => useFavPing,
     versionKey: () => versionKey,
     voteNote: () => voteNote,
     wallLang: () => wallLang,
@@ -5059,6 +5060,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     noticeMem = { at: Date.now(), job };
     return job;
   }
+  function useFavPing(s) {
+    try {
+      const es = [s.favorites.length ? "favc" : "", (s.favMovies || []).length ? "favm" : "", (s.favPeople || []).length ? "favp" : "", (s.favIssuers || []).length ? "favi" : ""].filter(Boolean);
+      const mark = todayTPE() + "|" + es.join(",");
+      if (!es.length || cacheGet("fav-ping.txt") === mark) return;
+      cacheSet("fav-ping.txt", mark);
+      const token = accountToken ? accountToken() : "";
+      platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { es, token } : { es }) }).catch(() => null);
+    } catch (_) {
+    }
+  }
   async function loadDataStatus() {
     const r = await platform().fetchText(`${siteApi()}/api/data-status`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: "{}" });
     if (r.status !== 200) throw new Error("讀不到更新狀況（" + r.status + "）");
@@ -6518,7 +6530,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-2304",
+    version: "2026.12.06-0114",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

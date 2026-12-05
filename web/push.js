@@ -177,7 +177,7 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["year", "yshare", "pshare", "oshare", "ashare", "plink", "ylink", "nshare", "nlink"];
+const USE_EVENTS = ["year", "yshare", "pshare", "oshare", "ashare", "plink", "ylink", "nshare", "nlink", "favc", "favm", "favp", "favi"]; // fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 let googleKeys = null, googleKeysAt = 0;
 /** 驗證 Google 給的身分憑證（ID token）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳帳號識別碼（sub） */
@@ -538,12 +538,17 @@ export class PushHub {
   /** 用量統計：某個功能今天被用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁…）。
    *  只記次數；裝置、帳號的代號跟其他用量一樣過了當天只留人數（代號寫成 e:功能:d:裝置的當日代號／e:功能:u:帳號） */
   async useEvent(b, dayId) {
-    const e = String(b.e || "");
-    if (USE_EVENTS.indexOf(e) < 0) return { ok: false };
+    // 一次可以回報好幾個（es）：一台裝置有收藏哪幾種，一個請求送完
+    const list = (Array.isArray(b.es) ? b.es : [b.e]).map(String).filter((e, i, l) => USE_EVENTS.indexOf(e) >= 0 && l.indexOf(e) === i).slice(0, 6);
+    if (!list.length) return { ok: false };
     const sql = this.state.storage.sql, day = new Date().toISOString().slice(0, 10);
-    this.bump("ev-" + e);
-    if (/^[A-Za-z0-9]{10,20}$/.test(dayId)) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, `e:${e}:d:${dayId}`);
-    if (/^[0-9a-f]{64}$/.test(String(b.token || ""))) { const sess = await this.state.storage.get("t:" + (await sha256hex(String(b.token)))); if (sess) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, `e:${e}:u:${String(sess.uid).slice(0, 40)}`); }
+    let uid = "";
+    if (/^[0-9a-f]{64}$/.test(String(b.token || ""))) { const sess = await this.state.storage.get("t:" + (await sha256hex(String(b.token)))); if (sess) uid = String(sess.uid).slice(0, 40); }
+    for (const e of list) {
+      this.bump("ev-" + e);
+      if (/^[A-Za-z0-9]{10,20}$/.test(dayId)) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, `e:${e}:d:${dayId}`);
+      if (uid) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, `e:${e}:u:${uid}`);
+    }
     return { ok: true };
   }
   /** 某一天各功能的裝置數、帳號數：{ "ev-year-d": 3, "ev-year-u": 2, … } */
@@ -568,12 +573,30 @@ export class PushHub {
     const scan = async (prefix, pick) => { let after; for (;;) { const page = await st.list({ prefix, limit: 1000, ...(after ? { startAfter: after } : {}) }); if (!page.size) break; for (const [k, v] of page) { after = k; pick(k, v); } if (page.size < 1000) break; } };
     let sessions = 0, subs = 0, linked = 0;
     await scan("t:", (_k, v) => { sessions++; if (v && v.uid) ids.add(v.uid); });   // 目前登入中的（一個帳號可以登入好幾台）
-    await scan("u:", (k) => ids.add(k.slice(2)));                                    // 有同步過設定的帳號
+    // 收藏的統計：只算有登入、同步過設定的帳號（沒登入的收藏只存在手機裡，伺服器沒有）。
+    // 每一種：幾個帳號有收藏、總共幾筆、最多人收藏的前 30 個（只有名稱和人數，不帶是誰）
+    const fav = { synced: 0, cinemas: { users: 0, total: 0, by: new Map() }, movies: { users: 0, total: 0, by: new Map() }, people: { users: 0, total: 0, by: new Map() }, issuers: { users: 0, total: 0, by: new Map() } };
+    const tally = (g, list, keyOf, labelOf) => {
+      const seen = new Set();
+      for (const x of Array.isArray(list) ? list.slice(0, 500) : []) { const k = String(keyOf(x) || "").slice(0, 120); if (!k || seen.has(k)) continue; seen.add(k); const o = g.by.get(k) || { label: String(labelOf(x) || k).slice(0, 80), n: 0 }; o.n++; g.by.set(k, o); }
+      if (seen.size) { g.users++; g.total += seen.size; }
+    };
+    await scan("u:", (k, v) => {
+      ids.add(k.slice(2));                                                           // 有同步過設定的帳號
+      const d = v && v.data; if (!d || typeof d !== "object") return;
+      fav.synced++;
+      tally(fav.cinemas, d.favorites, (x) => (typeof x === "string" ? x : ""), (x) => x);
+      tally(fav.movies, d.favMovies, (x) => x && x.key, (x) => x && x.title);
+      tally(fav.people, d.favPeople, (x) => x && x.id, (x) => x && x.name);
+      tally(fav.issuers, d.favIssuers, (x) => (typeof x === "string" ? x : ""), (x) => x);
+    });
+    const favOut = { synced: fav.synced };
+    for (const g of ["cinemas", "movies", "people", "issuers"]) favOut[g] = { users: fav[g].users, total: fav[g].total, top: [...fav[g].by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 30).map(([id, o]) => ({ id, label: o.label, n: o.n })) };
     for (const r of sql.exec("SELECT uid FROM users UNION SELECT DISTINCT uid FROM entries").toArray()) ids.add(r.uid);
     await scan("s:", (_k, v) => { subs++; if (v && v.u) linked++; });
     const one = (q) => sql.exec(q).toArray()[0].c;
     const size = { bytes: Number(sql.databaseSize) || 0, entries: one("SELECT COUNT(*) AS c FROM entries"), follows: one("SELECT COUNT(*) AS c FROM follows"), reqs: one("SELECT COUNT(*) AS c FROM follow_reqs"), activity: one("SELECT COUNT(*) AS c FROM activity"), notes: one("SELECT COUNT(*) AS c FROM entries WHERE x != ''"), feedback: Number(await st.get("fn")) || 0 };
-    return { size, accounts: ids.size, sessions, named: one("SELECT COUNT(*) AS c FROM users"), pub: one("SELECT COUNT(*) AS c FROM users WHERE pub = 1 AND hidden = 0"), diary: one("SELECT COUNT(DISTINCT uid) AS c FROM entries"), subs, linked };
+    return { size, accounts: ids.size, sessions, named: one("SELECT COUNT(*) AS c FROM users"), pub: one("SELECT COUNT(*) AS c FROM users WHERE pub = 1 AND hidden = 0"), diary: one("SELECT COUNT(DISTINCT uid) AS c FROM entries"), subs, linked, fav: favOut };
   }
   /** 用量頁點進去的明細（只有管理員讀得到）。帳號只有暱稱或一組匿名代號（帳號識別碼的前六碼），伺服器本來就沒有存 email、裝置型號 */
   async usageDetail() {
