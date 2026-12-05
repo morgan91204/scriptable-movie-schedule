@@ -292,6 +292,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .up-act .up-drop{color:var(--red,#ff3b30)}
 .gw-share{display:flex;align-items:flex-start;gap:8px;padding:0 var(--inset) 12px;font-size:13px;line-height:1.45;color:var(--fg2)}
 .gw-share input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--accent)}
+.gw-flag{position:absolute;left:6px;top:6px;width:30px;height:30px;border-radius:15px;background:rgba(0,0,0,.5);color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center}
+.gd-rep{margin-left:10px;color:var(--fg2);font-size:12px;text-decoration:underline}
+.up-rep{margin-left:8px;font-style:normal;font-size:12px;font-weight:600;color:var(--red,#ff3b30)}
 .gw-up{position:relative;aspect-ratio:2/3;border-radius:8px;border:2px dashed var(--line);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer;text-align:center;padding:8px}
 .gw-up svg{width:34px;height:34px}
 .gw-up small{color:var(--fg2);font-size:12px;font-weight:400;line-height:1.4}
@@ -1004,6 +1007,9 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
       var sh=document.getElementById('gw-share');ov.textContent='上傳中 0%';x.send(JSON.stringify({token:tok,img:data,m:up.getAttribute('data-m')||'',share:!sh||sh.value==='1'}));};
     img.src=it.src;};
   run();};
+// 記錄特典：檢舉別人分享的照片（先問一次）。送出後這一格就收起來，不會再選到
+window.__gwRep=function(t){if(!t||!confirm('檢舉這張照片？管理員會來看。'))return;var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}
+  fetch('/api/social/upload-report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok,url:t.getAttribute('data-p')})}).then(function(r){if(r.ok){t.remove();__gwSync();}else alert('檢舉沒有送出，請再試一次');},function(){alert('檢舉沒有送出，請再試一次');});};
 // 影城建議清單（記錄特典的「領取影城」）：輸入框的 data-list 放 [名稱, 縣市＋區, 別名]，打字就在下面列出符合的（最多 8 間），點了填進去
 window.__cinSug=function(inp){var box=document.getElementById('gw-sug');if(!box)return;
   var norm=function(t){return String(t||'').toLowerCase().split('臺').join('台').split(' ').join('').split('_').join('');};

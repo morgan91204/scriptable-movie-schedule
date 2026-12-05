@@ -59,6 +59,8 @@ export function socialInit(sql) {
   // 上傳時是哪一部片（片名鍵）、要不要讓別人記錄這部片時也能選用（之前上傳的沒有這兩欄：不分享）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'share'").toArray().length) { sql.exec("ALTER TABLE uploads ADD COLUMN m TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE uploads ADD COLUMN share INTEGER NOT NULL DEFAULT 0"); }
   sql.exec("CREATE INDEX IF NOT EXISTS uploads_m ON uploads (m, share)");
+  // 照片被檢舉：一個人對一張只算一次；管理員按「沒問題」或「拿掉」就清掉
+  sql.exec("CREATE TABLE IF NOT EXISTS upload_reports (url TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (url, by))");
   // 上傳失敗的紀錄（只留最近 30 筆，給管理員看 ImgBB 回了什麼；不存圖、不存金鑰）
   sql.exec("CREATE TABLE IF NOT EXISTS upload_fail (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, st INTEGER NOT NULL, msg TEXT NOT NULL, kb INTEGER NOT NULL)");
   // 後來把「是什麼（海報／小卡）」和「哪種影廳的版本（IMAX、4DX…）」拆成兩欄：size = 海報尺寸，hall = 影廳版本。
@@ -941,7 +943,20 @@ export async function social(hub, path, b) {
     if (!/^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(url)) return json({ error: "upload failed" }, 502);
     const fm = typeof m === "string" ? m.slice(0, 200) : "";
     sql.exec("INSERT INTO uploads (uid, url, del, at, m, share) VALUES (?, ?, ?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now(), fm, fm && b.share ? 1 : 0);
+    // 通知管理員有新照片（同一個標籤：連續好幾張只留一則通知）
+    await hub.adminPush({ title: "有人上傳了特典照片", body: "到 管理員專區 → 使用者上傳的照片 看看。", tag: "admin:upload" }).catch(() => 0);
     return json({ ok: true, url });
+  }
+  if (op === "upload-report") {
+    // 檢舉別人上傳的照片（要登入；自己的不能檢舉）。只記一筆、通知管理員，照片先照常顯示，由管理員決定拿不拿掉
+    if (!uid) return need();
+    const row = one(sql, "SELECT uid FROM uploads WHERE url = ? AND gone = 0", String(b.url || ""));
+    if (!row) return json({ error: "not found" }, 404);
+    if (row.uid !== uid) {
+      sql.exec("INSERT OR IGNORE INTO upload_reports (url, by, at) VALUES (?, ?, ?)", String(b.url), uid, Date.now());
+      await hub.adminPush({ title: "有特典照片被檢舉", body: "到 管理員專區 → 使用者上傳的照片 複查。", tag: "admin:upload-report" }).catch(() => 0);
+    }
+    return json({ ok: true });
   }
   if (op === "gift-shared") {
     // 記錄特典：這部片大家分享的照片（新的在前，最多 12 張），顯示上傳的人的暱稱（不公開帳號寫「片友」）；own = 自己上傳過的這部片照片有沒有分享
@@ -952,7 +967,7 @@ export async function social(hub, path, b) {
     for (const r of all(sql, "SELECT url, share FROM uploads WHERE uid = ? AND m = ? AND gone = 0", uid, m)) own[r.url] = !!r.share;
     return json({ ok: true, list, own });
   }
-  if (op === "upload-list" || op === "upload-drop") {
+  if (op === "upload-list" || op === "upload-drop" || op === "upload-keep") {
     // 管理員：最近上傳的特典照片（看有沒有不適當的）。拿掉 = 用到這張的特典改成不配圖；ImgBB 上的檔案要用刪除頁手動刪
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     if (op === "upload-drop") {
@@ -960,10 +975,19 @@ export async function social(hub, path, b) {
       if (!row) return json({ error: "not found" }, 404);
       sql.exec("UPDATE gifts SET img = '' WHERE img = ?", row.url);
       sql.exec("UPDATE uploads SET gone = 1 WHERE id = ?", row.id);
+      sql.exec("DELETE FROM upload_reports WHERE url = ?", row.url);
       return json({ ok: true });
     }
-    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.at, u.share, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used FROM uploads u LEFT JOIN users s ON s.uid = u.uid ORDER BY u.id DESC LIMIT 60");
-    return json({ ok: true, list: rows, fails: all(sql, "SELECT at, st, msg, kb FROM upload_fail ORDER BY id DESC LIMIT 10") });
+    if (op === "upload-keep") { // 看過了、沒問題：清掉這張的檢舉
+      const row = one(sql, "SELECT url FROM uploads WHERE id = ?", Number(b.id) || 0);
+      if (!row) return json({ error: "not found" }, 404);
+      sql.exec("DELETE FROM upload_reports WHERE url = ?", row.url);
+      return json({ ok: true });
+    }
+    const reported = one(sql, "SELECT COUNT(DISTINCT r.url) AS c FROM upload_reports r JOIN uploads u ON u.url = r.url AND u.gone = 0").c;
+    if (b.count) return json({ ok: true, reported });
+    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.at, u.share, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used, (SELECT COUNT(*) FROM upload_reports r WHERE r.url = u.url) AS rep FROM uploads u LEFT JOIN users s ON s.uid = u.uid ORDER BY (rep > 0 AND u.gone = 0) DESC, u.id DESC LIMIT 60");
+    return json({ ok: true, reported, list: rows, fails: all(sql, "SELECT at, st, msg, kb FROM upload_fail ORDER BY id DESC LIMIT 10") });
   }
   if (op === "gift-wall") {
     // 記錄特典時挑圖：這部片在 TMDB 上的海報（要登入，免得被拿來大量查）

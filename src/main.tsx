@@ -849,22 +849,23 @@ class App {
   /** 設定頁的一列：點進去才是登入、同步、登出這些選項 */
   /** 管理員專區（設定頁「同步與登出」下面那一列點進來）：只有管理員名單裡的 Google 帳號登入後才看得到那一列；
    *  就算有人硬開這一頁，裡面每個動作伺服器都會再驗一次身分 */
-  adminTodo: { at: number; notes: number; fb: number; users: number; genres: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
+  adminTodo: { at: number; notes: number; fb: number; users: number; genres: number; uploads: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
   /** 管理員待處理的數量：被檢舉或被隱藏的短評、還沒處理的意見回饋、被檢舉的帳號。讀不到的那一項當 0 */
-  async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number }> {
+  async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number; uploads: number }> {
     if (!force && this.adminTodo && Date.now() - this.adminTodo.at < 180e3) return this.adminTodo;
     const sy = this.sync();
-    const [n, f, u, g] = await Promise.all([
+    const [n, f, u, g, up] = await Promise.all([
       sy.admin({ op: "flagged" }).then((r: any) => Object.keys(r.flagged || {}).reduce((a, k) => a + (r.flagged[k] || []).filter((x: any) => !x.keep).length, 0), () => 0), // 按過「沒問題」的不算
       sy.adm("fb", { op: "list" }).then((r: any) => Number(r.open) || 0, () => 0),
       sy.adm("users", { op: "list" }).then((r: any) => (r.list || []).length, () => 0),
       sy.admin({ op: "genres" }).then((r: any) => (r.list || []).length, () => 0),
+      social<{ reported: number }>("upload-list", { count: 1 }).then((r) => Number(r.reported) || 0, () => 0), // 被檢舉的特典照片
     ]);
-    this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g };
+    this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g, uploads: up };
     return this.adminTodo;
   }
   async adminHomeView(): Promise<string> {
-    const t = await this.loadAdminTodo(true).catch(() => ({ notes: 0, fb: 0, users: 0, genres: 0 }));
+    const t = await this.loadAdminTodo(true).catch(() => ({ notes: 0, fb: 0, users: 0, genres: 0, uploads: 0 }));
     const due = (n: number, unit: string) => (n ? `● ${n} ${unit}` : "");
     return (
       <Page title="管理員專區" onBack={() => this.back()}>
@@ -876,7 +877,7 @@ class App {
         </Section>
         <Section title="內容">
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
-          <Item icon="📷" title="使用者上傳的照片" onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
+          <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張被檢舉")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
@@ -908,7 +909,7 @@ class App {
     const me = this.meMem ? this.meMem.data : null;
     // 管理員：設定頁外面就看得到還有幾件沒處理（背景讀，讀好補畫上去；三分鐘內不重讀）
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
-    const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres : 0;
+    const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres + this.adminTodo.uploads : 0;
     const open = () => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); };
     const u = me && me.user;
     const statusTag = !u ? { text: "還沒取暱稱", tone: "warn" } : u.hidden ? { text: "已被停用", tone: "bad" } : u.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" };
@@ -1945,7 +1946,7 @@ class App {
       <Page title="特典" subtitle={name || undefined} onBack={() => this.back()} right={name ? undefined : <button class="bar-save" onTap={() => this.openGiftForm(g.title, { edit: g, detail: true })}>編輯</button>}>
         <Section>
           <div class="gd">
-            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? "片友上傳的照片" : "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
+            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? <>片友上傳的照片{name && signedIn() ? <button type="button" class="gd-rep" onTap={async () => { try { await social("upload-report", { url: g.img }); await this.ui.toast("已檢舉，管理員會來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>⚑ 檢舉</button> : null}</> : "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
               : <figure><span class="gd-none" aria-hidden="true">{kind.icon}</span><figcaption>沒有配圖</figcaption></figure>}
           </div>
         </Section>
@@ -2269,7 +2270,7 @@ class App {
                 <input type="file" accept="image/*" multiple onchange="__gwUp(this)" aria-label="上傳自己拍的照片" />
               </label>
               {mine.map((p) => <button class="gw-i mine on" data-p={p} data-g="mine" onclick={pick} aria-label="使用者上傳的照片"><img src={p} alt="" loading="lazy" /><span class="gw-mine">{esc(sharedBy(p))}</span></button>)}
-              {others.map((x) => <button class="gw-i mine" data-p={x.url} data-g="mine" onclick={pick} aria-label={`${x.name || "片友"} 拍的照片`}><img src={x.url} alt="" loading="lazy" /><span class="gw-mine">{esc(`${x.name || "片友"} 拍的`)}</span></button>)}
+              {others.map((x) => <button class="gw-i mine" data-p={x.url} data-g="mine" onclick={pick} aria-label={`${x.name || "片友"} 拍的照片`}><img src={x.url} alt="" loading="lazy" /><span class="gw-mine">{esc(`${x.name || "片友"} 拍的`)}</span><span class="gw-flag" role="button" aria-label="檢舉這張照片" onclick="event.stopPropagation();__gwRep(this.parentNode)">⚑</span></button>)}
               {tiles.map((x) => <button class={"gw-i" + (x.on ? " on" : "")} data-p={x.p} data-g={x.g} style={x.show ? undefined : "display:none"} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w342")} alt="" loading="lazy" /></button>)}
             </div>
             <label class="gw-share">
@@ -2970,7 +2971,7 @@ class App {
   }
   /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖；ImgBB 上的檔案要點「刪除頁」到 ImgBB 手動刪 */
   async adminUploadsView(): Promise<string> {
-    const r = await social<{ list: { id: number; url: string; del: string; gone: number; at: number; name: string; used: number; share?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", {});
+    const r = await social<{ list: { id: number; url: string; del: string; gone: number; at: number; name: string; used: number; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", {});
     const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
@@ -2979,11 +2980,12 @@ class App {
             <div class="item up-row">
               <img class="up-th" src={x.url} alt="" loading="lazy" />
               <div class="up-tx">
-                <b>{esc(x.name || "（沒有暱稱）")}</b>
+                <b>{esc(x.name || "（沒有暱稱）")}{x.rep && !x.gone ? <em class="up-rep">被檢舉 {x.rep} 次</em> : null}</b>
                 <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : "")}</span>
                 <span class="up-act">
                   <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button>
                   {x.del ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
+                  {x.rep && !x.gone ? <button type="button" onTap={async () => { try { await social("upload-keep", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成沒問題"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>沒問題</button> : null}
                   {x.gone ? null : <button type="button" class="up-drop" onTap={async () => { try { await social("upload-drop", { id: x.id }); await this.ui.toast("已拿掉"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>拿掉</button>}
                 </span>
               </div>
