@@ -164,6 +164,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item.kv .right .pill{margin-left:0;font-size:12px;padding:2px 9px}
 .item.kv .body{flex:0 0 auto}
 .item.kv .right .rv{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--fg)}
+/* 電腦版（有滑鼠）：能點的地方游標變手指、滑過去有回饋；用鍵盤 Tab 走到的按鈕有外框 */
+@media(hover:hover) and (pointer:fine){[data-act]{cursor:pointer}.item.tap:hover{background:rgba(127,127,127,.09)}.wk-b:not(.off):hover,.wk-l.past:hover,.fav:hover,.item .act:hover{filter:brightness(.9)}.pp[data-act]:hover,.pp-go:hover{background:rgba(127,127,127,.09)}}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wk-nav{margin-left:auto;display:flex;align-items:center;gap:6px}
 .wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0 0 2px;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg);font-size:20px;line-height:1}
 .wk-b.off{opacity:.3}
@@ -1247,6 +1250,8 @@ var foldY=null;
 window.addEventListener('scroll',function(){var b=document.querySelector('[data-fold]');if(!b){foldY=null;return;}if(foldY===null){foldY=window.scrollY;return;}
   var a=document.activeElement;if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))return;
   if(Math.abs(window.scrollY-foldY)>160){foldY=null;b.click();}},{passive:true});
+// 電腦版：週次那一列可以用鍵盤左右鍵換週（沒有在打字的時候）
+document.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;var t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;var b=document.querySelectorAll('.wk .wk-b');if(b.length!==2)return;var x=b[e.key==='ArrowLeft'?0:1];if(x.hasAttribute('data-act')){e.preventDefault();x.click();}});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'){if(isLive(e.target)){e.target.blur();return;}var b=document.querySelector('[data-enter]');if(b)b.click();}}); // 搜尋欄按 Enter：收起鍵盤（結果早就出來了）
 </script></body></html>`;
 
