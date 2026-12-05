@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2015
+// @movie-schedule-app 電影行程 v2026.12.05-2016
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1463,6 +1463,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "new", text: "電影頁的劇情簡介預設展開：導演、演員、監製、編劇直接看得到，點名字就能看他的作品；太長可以點「收合簡介」" },
       { kind: "new", text: "收藏影人也有「管理收藏影人」了：首頁卡片展開後最下面，或從設定頁進去。可以搜尋名字直接點愛心收藏（片刻沒有的人會一起列出 TMDB 找到的），已收藏的點愛心就取消" },
       { kind: "new", text: "可以收藏影人：影人頁名字右邊點愛心。首頁多一張「收藏影人」卡片，展開會列出每一位，有片上映中或即將上映會寫在名字下面；設定頁也有入口。登入的話會跟其他收藏一起同步" },
       { kind: "new", text: "可以搜尋影人：首頁搜尋打演員、導演、監製、編劇的名字（中文或原文都行），最上面會多一組「影人」；點進去看這個人在片刻有的片和其他作品，可以只看某一種身分。片刻的片裡沒有的人會直接列出 TMDB 找到的。作品資料和照片來自 TMDB" },

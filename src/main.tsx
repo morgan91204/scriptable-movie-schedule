@@ -4866,18 +4866,18 @@ class App {
     this.genreWhat = ""; this.genreStep1 = true; this.genreFocus = ""; this.genreCur = cur || null;
     this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", hasPoster, hasRatings), "讀取中…");
   }
-  aboutOpenFor = ""; // 哪一部片的劇情簡介展開了（預設只顯示三行）
-  /** 劇情簡介：先顯示約三行，點「展開簡介」才看全文和導演、演員；短的就直接全部顯示 */
+  aboutShutFor = ""; // 哪一部片的劇情簡介被收合了（預設展開）
+  /** 劇情簡介：預設全部顯示（全文和導演、演員、監製、編劇，名字可以點）；長的可以點「收合簡介」只留三行 */
   aboutSection(title: string, about: AboutOut, hint: string): string {
     if (!about.text && !about.credits) return "";
     const long = about.text.length > 90 || (!!about.text && !!about.credits);
-    const open = !long || this.aboutOpenFor === communityKey(title);
+    const open = !long || this.aboutShutFor !== communityKey(title);
     return (
       <Section title={about.text ? "劇情簡介" : "導演與演員"} hint={open ? hint : undefined}>
         <div class={"about" + (open ? "" : " clamp")}>
           {this.aboutBody(about, communityKey(title))}
         </div>
-        {long ? <button class="about-more" onTap={() => { this.aboutOpenFor = open ? "" : communityKey(title); }}>{open ? "收合簡介 ▴" : "展開簡介 ▾"}</button> : null}
+        {long ? <button class="about-more" onTap={() => { this.aboutShutFor = open ? communityKey(title) : ""; }}>{open ? "收合簡介 ▴" : "展開簡介 ▾"}</button> : null}
       </Section>
     );
   }
