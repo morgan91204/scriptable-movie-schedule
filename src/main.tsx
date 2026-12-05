@@ -63,6 +63,7 @@ async function currentCalendar(s: Settings): Promise<Calendar> {
   return await Calendar.defaultForEvents();
 }
 
+const LINK_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 const PERSON_ADD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20a7 7 0 0 1 14 0"/><path d="M19 7v6M16 10h6"/></svg>';
 /** 頁面最上面那一行小字放不下太多：排行的說明（「上映中 118 部｜最新上映在前｜車庫娛樂發行」）只留放得下的前幾段，
  *  完整的那一句清單上方的區段標題還會再寫一次 */
@@ -1183,8 +1184,10 @@ class App {
         <Section>
           {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(""), "讀取特典…") : this.go(() => this.profileListView("", kind), "讀取中…")), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" />}
           <div class="pf-btns">
-            <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? "編輯個人檔案" : "設定暱稱"}</button>
-            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}>分享個人頁</button> : null}
+            <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? <><span class="lg">編輯個人檔案</span><span class="sm">編輯檔案</span></> : "設定暱稱"}</button>
+            {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}><span class="lg">分享個人頁</span><span class="sm">分享</span></button> : null}
+            {/* 只要網址（不帶名片圖、不開分享選單）：點一下複製 */}
+            {user && user.pub && !user.hidden ? <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={async () => { useEvent("pshare"); Pasteboard.copy(user.code ? `${SITE_URL}/?p=${user.code}` : `${SITE_URL}/?u=${encodeURIComponent(user.name)}`); await this.ui.toast("已複製個人頁連結"); }}>{LINK_ICON}</button> : null}
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => { this.switchTab("activity"); this.socialTab = "people"; }}>{PERSON_ADD}</button>
           </div>
         </Section>

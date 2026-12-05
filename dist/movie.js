@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1220
+// @movie-schedule-app 電影行程 v2026.12.05-1229
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -611,6 +611,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 /* 窄螢幕（320）：數字和按鈕字縮一點才放得下 */
 @media (max-width:359px){.pf-top{gap:10px}.pf-top .av.big{width:56px;height:56px;font-size:26px}.pf-top .av.big.emo{font-size:32px}.pf-sos{gap:4px}.pf-so{width:26px;height:26px;border-radius:7px}.pf-stat b{font-size:16px}.pf-btn{font-size:13.5px;padding-left:6px;padding-right:6px}}
 .pf-btn.go{background:var(--accent);color:#fff}
+.pf-btn .sm{display:none}@media (max-width:359px){.pf-btns .pf-btn .lg{display:none}.pf-btns .pf-btn .sm{display:inline}}
 .pf-btn.icon{flex:none;width:40px;font-size:16px;font-weight:400}
 .pf-btn.so-btn{flex:none;width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .pf-btn.so-btn .so{width:21px;height:21px}
@@ -1324,6 +1325,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "new", text: "我的片單：「分享個人頁」旁邊多一顆🔗按鈕，點一下只複製個人頁連結（不附圖片）" },
       { kind: "better", text: "「把片刻分享給朋友」頁改得更清楚：直接列出每一句全文，點一句打勾選它，下面是「分享」和「只複製連結」" },
       { kind: "new", text: "確認行程的「影廳／座位」加上座位建議（試用）：有資料的影城會提示建議坐哪一排，IMAX、4DX 等特殊廳會直接對到那一廳；點進去先看這場那一廳，其他廳收在「顯示其他」裡。資料來自 Wei Lee〈電影院座位個人喜好〉，每天更新" },
       { kind: "better", text: "加入行事曆完成頁改得更緊湊：片名、時間、影城和「再下載」、「分享」放在同一張卡，不用往下滑就看得到訂票按鈕" },
