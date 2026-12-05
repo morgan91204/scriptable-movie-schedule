@@ -22,10 +22,10 @@ jobs:
         run: |
           if [ -z "$TOKEN" ]; then echo "還沒有 IMGBB_KEY 這個 secret"; exit 1; fi
           printf '%s' "$TOKEN" | grep -Eq '^[0-9a-f]{32}$' || echo "提醒：ImgBB 金鑰通常是 32 個英數字，請確認貼的是 API key"
-          # 傳一張 1×1 的測試圖（60 秒後 ImgBB 自動刪掉），看金鑰收不收；只印狀態碼和錯誤訊息，不印金鑰
+          # 傳一張 64×32 的測試圖（1×1 的圖 ImgBB 會回 103 拒收）（60 秒後 ImgBB 自動刪掉），看金鑰收不收；只印狀態碼和錯誤訊息，不印金鑰
           # 對照組：用一把假的金鑰，看 ImgBB 是「金鑰不對」還是連這台機器都擋
           echo "假金鑰對照：$(curl -s -X POST 'https://api.imgbb.com/1/upload?key=00000000000000000000000000000000' --form-string 'image=iVBORw0KGgo=' | head -c 200)"
-          img=iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==
+          img=iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAQklEQVR4nO3PwQnAMADEsCv0kbE7escQAQsv4Gf73u3mzq7WgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oD2AycvAvI+Hby7AAAAAElFTkSuQmCC
           code=$(curl -s -o /tmp/r.json -w "%{http_code}" -X POST "https://api.imgbb.com/1/upload?expiration=60&key=$TOKEN" --form-string "image=$img")
           echo "ImgBB 回應 $code"
           node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/r.json","utf8"));console.log(d.success?"金鑰可以用":"ImgBB 說："+JSON.stringify(d.error||d.status_txt||""))' || head -c 300 /tmp/r.json
