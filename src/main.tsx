@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, peopleRest, peopleAllLoaded, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, peopleRest, peopleAllLoaded, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -675,7 +675,7 @@ class App {
       const { lim, more, head } = tools; // 每一組先列 5 筆，點「顯示全部」在原地展開
       return (
         <Page title="🎬 片刻" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
-          <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人，空格分隔" onInput={(t) => { this.homeQuery = t; }} />
+          <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
           {pendingGs ? null : peopleSec}
           {pendingGs ? null : this.searchTop(hits, q, tools)}
           {hits.cinemas.length ? (
@@ -761,7 +761,7 @@ class App {
             <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.yearCardOff = yearCardYear(); saveSettings(this.settings); }}>✕</button>
           </div>
         ) : null}
-        <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人，空格分隔" onInput={(t) => { this.homeQuery = t; }} />
+        <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
         <Section>
           <Item icon="🕘" title="現在有什麼可以看" subtitle="依時段找收藏、附近或各縣市的場次" onTap={() => this.go(() => this.nowView())} />
           <Item icon="🎞️" title="依電影找場次" subtitle="先選電影，再看哪些影城有放映" onTap={() => this.go(() => this.movieListView(), "讀取電影清單…")} />
@@ -5412,7 +5412,7 @@ class App {
         {this.community(film.title, rated)}
         {film.intro || film.credits ? (
           <Section title="介紹" hint={`介紹來自${f.source}。`}>
-            <Para text={film.intro || film.credits || ""} dim={film.intro ? film.credits : ""} />
+            {this.aboutBody({ text: film.intro || "", credits: film.credits || "", lines: festCreditLines(film.credits) }, "fest|" + film.id)}
           </Section>
         ) : null}
         <Section title="場次" hint={festivalState(f) === "past" ? "這個影展已經結束，場次僅供回顧。" : "點一場加入行事曆。散場時間是依片長和你設定的廣告預告時間估的。"}>
@@ -5799,12 +5799,12 @@ class App {
   aboutBody(about: AboutOut, key: string): string {
     if (!about.lines.length) return <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />;
     const rows = about.lines.map((l) => {
-      const cut = l.label === "演員" && l.people.length > 6 && this.castOpenFor !== key ? 5 : l.people.length;
+      const cut = (l.label === "演員" || l.label === "主演") && l.people.length > 6 && this.castOpenFor !== key ? 5 : l.people.length;
       return (
         <div class="cr-row">
           <span class="cr-l">{l.label}</span>
           <span class="cr-v">
-            {l.people.slice(0, cut).map((p, i) => <>{i ? "、" : ""}<button class="cr-n" onTap={() => this.openPerson(p)}>{esc(p.name)}</button></>)}
+            {l.people.slice(0, cut).map((p, i) => <>{i ? "、" : ""}{p.id || !p.ask || p.ask.length ? <button class="cr-n" onTap={() => this.openPerson(p)}>{esc(p.name)}</button> : esc(p.name)}</>)}
             {cut < l.people.length ? <button class="cr-more" onTap={() => { this.castOpenFor = key; }}>…等 {l.people.length} 位</button> : null}
           </span>
         </div>
@@ -5817,10 +5817,12 @@ class App {
       </div>
     );
   }
-  /** 點了一個名字：有 TMDB 人物編號就直接開那個人；沒有編號的（場次通的文案、片庫的片）用名字找 */
-  openPerson(p: { name: string; id: number }): void {
+  /** 點了一個名字：有 TMDB 人物編號就直接開那個人；沒有編號的（場次通的文案、片庫的片）用名字找，只有一位名字完全相同就直接開。
+   *  影展官網的名字（ask）譯名常跟 TMDB 不同、也沒有別的資料可以對：一律列出找到的人給使用者自己認，不自動挑 */
+  openPerson(p: CreditPerson): void {
     if (p.id) this.go(() => this.personView(p.id, { name: p.name }), `讀取 ${p.name}…`);
-    else this.go(() => this.personFindView(p.name, true), `正在找 ${p.name}…`);
+    else if (p.ask) this.go(() => this.personFindView(p.ask!, false), `正在找 ${p.name}…`);
+    else this.go(() => this.personFindView([p.name], true), `正在找 ${p.name}…`);
   }
   personRow(who: PersonHit): string {
     const img = personImg(who.img);
@@ -5834,7 +5836,8 @@ class App {
     );
   }
   peopleJob: { q: string; all: boolean; job: Promise<PersonHit[]> } | null = null;
-  /** 首頁搜尋的「影人」那一組：片刻的人名索引裡名字符合的（最多 3 位），最後一列可以到 TMDB 找更多。
+  peopleFar: { q: string; got: PersonHit[] | null } | null = null; // 片刻的索引裡沒有這個名字時，TMDB 找到的人（null = 還在找）
+  /** 首頁搜尋的「影人」那一組：片刻的人名索引裡名字符合的（最多 3 位）；索引裡沒有，就直接列出 TMDB 找到的（名字要包含搜尋字，最多 5 位）。
    *  索引第一次要下載：還沒好就先不畫，讀好再補上（不擋片名的結果）。回傳這一組的畫面和還在等的工作（第一次畫的時候要交給 late，讀好才會補畫） */
   async peopleSection(q: string): Promise<{ html: string; wait: Promise<unknown>[] }> {
     const all = peopleAllLoaded();
@@ -5845,31 +5848,58 @@ class App {
     const wait: Promise<unknown>[] = [];
     if (!got) wait.push(job);
     if (!all && canFind) wait.push(peopleRest());
-    if (!got || (!got.length && !canFind)) return { html: "", wait };
+    if (canFind && (!this.peopleFar || this.peopleFar.q !== q)) {
+      const mine = (this.peopleFar = { q, got: null as PersonHit[] | null });
+      const key = personNameKey(q);
+      wait.push((async () => {
+        await peopleRest().catch(() => null);
+        if ((await searchPeople(q).catch(() => [] as PersonHit[])).length) { mine.got = []; return; }
+        await sleep(700);
+        if (this.homeQuery.trim() !== q) { mine.got = []; return; }
+        const found = await personFind(q).catch(() => [] as PersonHit[]);
+        // TMDB 的人物搜尋很寬鬆（搜片名「沙丘」會回不相干的人）：名字要包含搜尋字才列。
+        // 例外：三個字以上、TMDB 只回一兩位（多半是用別名對到的，例如中文名 → 韓文本名）也列
+        const strict = found.filter((p) => personNameKey(p.name).includes(key) || (!!p.orig && personNameKey(p.orig).includes(key)));
+        mine.got = (strict.length ? strict : Array.from(key).length >= 3 && found.length <= 2 ? found : []).slice(0, 5);
+      })().catch(() => { mine.got = []; }));
+    }
+    if (!got) return { html: "", wait };
+    // 片刻沒有：停手 0.7 秒才去問 TMDB（跟找片庫同樣的做法，省查詢額度）。
+    // 這件工作要在第一次畫的時候就交出去（wait）：搜尋欄還在打字中，只有 late 那一套會補畫
+    const far = !got.length && this.peopleFar && this.peopleFar.q === q ? this.peopleFar.got || [] : [];
+    const list = got.length ? got : far;
+    if (!list.length) return { html: "", wait };
     return { wait, html: (
-      <Section title="影人">
-        {got.map((h) => this.personRow(h))}
-        {canFind ? <Item title="到 TMDB 找更多影人" muted onTap={() => this.go(() => this.personFindView(q.trim(), false), `正在找「${q.trim()}」…`)} /> : null}
+      <Section title="影人" hint={got.length ? undefined : "片刻的片裡沒有這個名字，以上是 TMDB 找到的。"}>
+        {list.map((p) => this.personRow(p))}
+        {got.length && canFind ? <Item title="到 TMDB 找更多影人" muted onTap={() => this.go(() => this.personFindView([q.trim()], false), `正在找「${q.trim()}」…`)} /> : null}
       </Section>
     ) };
   }
-  /** 用名字找影人：片刻索引裡名字符合的，加上 TMDB 的人物搜尋。direct = 從電影頁點名字進來的：只有一位名字完全相同就直接開 */
-  async personFindView(name: string, direct: boolean): Promise<string> {
+  /** 用名字找影人：片刻索引裡名字符合的，加上 TMDB 的人物搜尋。names = 要試的名字（影展官網的名字有中文、原文兩種寫法：依序試，前一個沒結果才試下一個）。
+   *  direct = 從電影頁點名字進來的：只有一位名字完全相同就直接開 */
+  async personFindView(names: string[], direct: boolean): Promise<string> {
     await peopleRest().catch(() => undefined);
-    const local = await searchPeople(name, 8).catch(() => [] as PersonHit[]);
-    const key = (t: string) => t.replace(/[·・‧\s]/g, "").toLowerCase();
-    const same = (h: PersonHit) => key(h.name) === key(name) || (!!h.orig && key(h.orig) === key(name));
-    const exact = local.filter(same);
-    if (direct && exact.length === 1) return this.personView(exact[0].id, exact[0]);
-    let remote: PersonHit[] = [], err = "";
-    try { remote = await personFind(name); } catch (e) { err = String((e as Error)?.message || e); }
-    const seen = new Set(local.map((h) => h.id));
-    const rest = remote.filter((h) => !seen.has(h.id));
-    if (direct && !exact.length) { const one = rest.filter(same); if (one.length === 1) return this.personView(one[0].id, one[0]); }
-    const list = [...(direct && exact.length ? exact : local), ...rest];
+    const shown = names.join(" ");
+    let local: PersonHit[] = [], remote: PersonHit[] = [], err = "", name = names[0] || "";
+    for (const n of names) {
+      name = n;
+      local = await searchPeople(n, 8).catch(() => [] as PersonHit[]);
+      const same = (p: PersonHit) => personNameKey(p.name) === personNameKey(n) || (!!p.orig && personNameKey(p.orig) === personNameKey(n));
+      const exact = local.filter(same);
+      if (direct && exact.length === 1) return this.personView(exact[0].id, exact[0]);
+      err = "";
+      try { remote = await personFind(n); } catch (e) { remote = []; err = String((e as Error)?.message || e); }
+      const seen = new Set(local.map((p) => p.id));
+      remote = remote.filter((p) => !seen.has(p.id));
+      if (direct && !exact.length) { const one = remote.filter(same); if (one.length === 1) return this.personView(one[0].id, one[0]); }
+      if (direct && exact.length) local = exact;
+      if (local.length || remote.length) break;
+    }
+    const list = [...local, ...remote];
     return (
-      <Page title="影人" subtitle={`「${name}」找到 ${list.length} 位`} onBack={() => this.back()}>
-        {list.length ? <Section hint="資料來自 TMDB。">{list.map((h) => this.personRow(h))}</Section> : <Empty icon="🔎" text={err || "找不到這個名字的影人。"} />}
+      <Page title="影人" subtitle={list.length ? `「${name}」找到 ${list.length} 位` : `「${shown}」`} onBack={() => this.back()}>
+        {list.length ? <Section hint="名字相同不一定是同一個人，請從作品確認。資料來自 TMDB。">{list.map((p) => this.personRow(p))}</Section> : <Empty icon="🔎" text={err || "TMDB 上找不到這個名字的影人（譯名可能不同）。"} />}
       </Page>
     );
   }

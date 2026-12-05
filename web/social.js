@@ -160,10 +160,10 @@ async function filmRelated(env, sql, token, imdb) {
   put("col:" + cid, JSON.stringify(out));
   return out;
 }
-/** 影人頁：這個人（TMDB 人物編號）的名字、照片和全部電影作品（演員、導演、監製、編劇）。用到才查、查了存 7 天；一天最多向 TMDB 查 PERSON_DAY 次（跟找影人合計）。
+/** 影人頁：這個人（TMDB 人物編號）的名字、照片和全部電影作品（演員、導演、監製、編劇）。用到才查、查了存 7 天；一天最多向 TMDB 查 PERSON_DAY 次（找影人另外算，也是 PERSON_DAY 次）。
  *  r = 身分（1 演員、2 導演、4 監製、8 編劇，可以相加），跟人名索引（tools/people.mjs）同一套 */
 const PERSON_DAY = 3000;
-function personTools(env, sql, token) {
+function personTools(env, sql, token, cap = "#per:") {
   const put = (k, v) => sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, v, Date.now());
   const hit = (k, days) => { const r = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0]; return r && Date.now() - r.at < days * 864e5 ? r.v : null; };
   const base = env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
@@ -174,9 +174,9 @@ function personTools(env, sql, token) {
     return r.json();
   };
   const spend = () => {
-    const day = new Date().toISOString().slice(0, 10), n = Number(hit("#per:" + day, 2)) || 0;
+    const day = new Date().toISOString().slice(0, 10), n = Number(hit(cap + day, 2)) || 0;
     if (n >= PERSON_DAY) throw new Error("busy");
-    put("#per:" + day, String(n + 1));
+    put(cap + day, String(n + 1));
   };
   return { put, hit, get, spend };
 }
@@ -205,7 +205,7 @@ async function personFilms(env, sql, token, id) {
 }
 /** 找影人（片刻的人名索引裡沒有的人）：TMDB 的人物搜尋，最多 8 位。同一個字查過的存 1 天 */
 async function personFind(env, sql, token, q) {
-  const { put, hit, get, spend } = personTools(env, sql, token);
+  const { put, hit, get, spend } = personTools(env, sql, token, "#pfind:"); // 找影人另外算額度（首頁搜尋會自動查，不要吃掉影人頁的）
   const k = "pq:" + q.toLowerCase();
   const saved = hit(k, 1);
   if (saved) return JSON.parse(saved);

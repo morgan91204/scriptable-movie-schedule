@@ -168,6 +168,7 @@
     feedbackMarkSeen: () => feedbackMarkSeen,
     feedbackSent: () => feedbackSent,
     feedbackUnread: () => feedbackUnread,
+    festCreditLines: () => festCreditLines,
     festPoster: () => festPoster,
     festivalChipNote: () => festivalChipNote,
     festivalCinema: () => festivalCinema,
@@ -313,8 +314,10 @@
     overWriteKey: () => overWriteKey,
     peopleAllLoaded: () => peopleAllLoaded,
     peopleRest: () => peopleRest,
+    peopleSearched: () => peopleSearched,
     personFind: () => personFind,
     personImg: () => personImg,
+    personNameKey: () => personNameKey,
     personPage: () => personPage,
     personPoster: () => personPoster,
     planWhen: () => planWhen,
@@ -5632,6 +5635,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var peopleMain = null;
   var peopleMore = null;
   var peopleMoreDone = false;
+  var peopleTried = false;
   function loadPeopleFile(file, films) {
     return (async () => {
       const r = await platform().fetchText(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 216e5)}`, { accept: "application/json" });
@@ -5648,12 +5652,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   });
   function peopleRest() {
     return peopleMore ||= peopleFirst().then((a) => a ? loadPeopleFile("people-more.json", a.f) : null).then((ix) => {
+      peopleTried = true;
       if (ix) peopleMoreDone = true;
       else peopleMore = null;
       return ix;
     });
   }
   var peopleAllLoaded = () => peopleMoreDone;
+  var peopleSearched = () => peopleMoreDone || peopleTried;
+  var personNameKey = (t) => peopleKey(t);
   var rowHit = (row) => {
     let roles = 0;
     for (let i = 4; i < row.length; i++) roles |= row[i] & 15;
@@ -5788,6 +5795,33 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return r.data.list.map((x) => ({ id: x.id, name: x.name, orig: x.o || "", img: x.p || "", n: 0, roles: x.k === "Acting" ? 1 : x.k === "Directing" ? 2 : x.k === "Production" ? 4 : x.k === "Writing" ? 8 : 0 }));
   }
   var personImg = (path) => path ? giftImg(path, "w185") : "";
+  function festCreditLines(text) {
+    const out = [];
+    const CJK = "\\u3400-\\u9fff", SEP = "・．·‧•";
+    for (const line of String(text || "").split("\n")) {
+      const m = line.match(/^\s*([^：:]{1,8})[：:]\s*(.+)$/);
+      if (!m) {
+        if (line.trim()) return [];
+        continue;
+      }
+      const people = [];
+      for (const raw of m[2].split(new RegExp(`、|(?<=[${CJK}])\\s*[,，]\\s*(?=[${CJK}])|[,，](?=\\S)`))) {
+        const t = raw.replace(/\s+/g, " ").trim();
+        if (!t) continue;
+        const pairs = t.match(new RegExp(`[${CJK}][${CJK}${SEP}]*\\s+[A-Za-z\\u00c0-\\u024f][A-Za-z\\u00c0-\\u024f .'’-]*?(?=\\s+[${CJK}]|$)`, "g"));
+        const parts = pairs && pairs.length > 1 && pairs.join(" ").length >= t.length - pairs.length ? pairs.map((x) => x.trim()) : [t];
+        for (const name of parts) {
+          const bare = name.replace(/\s*[（(][^）)]*[）)]\s*/g, " ").trim();
+          const two = bare.match(new RegExp(`^([${CJK}][${CJK}${SEP}]*)\\s+([A-Za-z\\u00c0-\\u024f][A-Za-z\\u00c0-\\u024f .'’-]*)$`));
+          const ask = (two ? [two[1], two[2].trim()] : [bare]).filter((x) => x.length >= 2);
+          if (ask.length) people.push({ name, id: 0, ask });
+          else people.push({ name, id: 0, ask: [] });
+        }
+      }
+      if (people.length) out.push({ label: m[1].trim(), people });
+    }
+    return out;
+  }
   function creditLines(cr) {
     if (!cr) return [];
     const row = (label, names, ids) => ({ label, people: String(names || "").split("、").map((n) => n.trim()).filter(Boolean).map((name, i2) => ({ name, id: ids && Number(ids[i2]) || 0 })) });
@@ -6397,7 +6431,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1945",
+    version: "2026.12.05-2000",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

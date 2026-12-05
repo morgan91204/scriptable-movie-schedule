@@ -3601,7 +3601,7 @@ export async function moviePeople(title: string, release?: string): Promise<Abou
 /** 簡介用原本的，演職員換成有編號的那一份（沒有就照原本的） */
 export const aboutWith = (base: AboutIn | null | undefined, pe: AboutIn | null | undefined): AboutIn => (pe ? { intro: (base && base.intro) || "", ...pe } : base || {});
 export interface AboutIn { intro?: string; director?: string; cast?: string; producer?: string; writer?: string; ids?: number[][] /* [導演, 演員, 監製, 編劇] 的 TMDB 人物編號 */ }
-export interface AboutOut { text: string; credits: string; lines: { label: string; people: { name: string; id: number }[] }[] }
+export interface AboutOut { text: string; credits: string; lines: { label: string; people: CreditPerson[] }[] }
 /** 電影頁的「劇情簡介」：簡介本文，加上導演、演員、監製、編劇（各一行）；都沒有就是空的。lines = 一個一個的名字（有編號的可以點進影人頁） */
 export function movieAbout(d: AboutIn | null | undefined): AboutOut {
   const lines = creditLines(d ? { d: d.director || "", c: d.cast || "", pr: d.producer || "", w: d.writer || "", i: d.ids } : null);
@@ -5253,7 +5253,7 @@ type PeopleRow = [number, string, string, string, ...number[]];
 interface PeopleIx { f: string[]; p: PeopleRow[]; keys: string[] | null; byId: Map<number, PeopleRow> }
 const peopleKey = (t: string): string => searchKey(t).replace(/[·・‧•．.\-－—'’\s]/g, "");
 let peopleMain: Promise<PeopleIx | null> | null = null, peopleMore: Promise<PeopleIx | null> | null = null;
-let peopleMoreDone = false;
+let peopleMoreDone = false, peopleTried = false; // peopleTried：兩個檔都試過了（讀到或讀不到）
 function loadPeopleFile(file: string, films?: string[]): Promise<PeopleIx | null> {
   return (async (): Promise<PeopleIx | null> => {
     const r = await platform().fetchText(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 21600e3)}`, { accept: "application/json" });
@@ -5267,9 +5267,13 @@ function loadPeopleFile(file: string, films?: string[]): Promise<PeopleIx | null
 const peopleFirst = (): Promise<PeopleIx | null> => (peopleMain ||= loadPeopleFile("people.json").then((ix) => { if (!ix) peopleMain = null; return ix; }));
 /** 其餘的人（只參與一部的）：第一個檔讀好才讀。回傳的 Promise 讀完才結束（畫面等它讀完再補畫一次） */
 export function peopleRest(): Promise<unknown> {
-  return (peopleMore ||= peopleFirst().then((a) => (a ? loadPeopleFile("people-more.json", a.f) : null)).then((ix) => { if (ix) peopleMoreDone = true; else peopleMore = null; return ix; }));
+  return (peopleMore ||= peopleFirst().then((a) => (a ? loadPeopleFile("people-more.json", a.f) : null)).then((ix) => { peopleTried = true; if (ix) peopleMoreDone = true; else peopleMore = null; return ix; }));
 }
 export const peopleAllLoaded = (): boolean => peopleMoreDone;
+/** 片刻的人名索引找完了嗎（兩個檔都讀到，或這次讀不到）：找完還是沒有，才去問 TMDB */
+export const peopleSearched = (): boolean => peopleMoreDone || peopleTried;
+/** 名字比對用（去掉間隔號、空白、大小寫） */
+export const personNameKey = (t: string): string => peopleKey(t);
 const rowHit = (row: PeopleRow): PersonHit => { let roles = 0; for (let i = 4; i < row.length; i++) roles |= (row[i] as number) & 15; return { id: row[0], name: row[1], orig: row[2] || "", img: row[3] || "", n: row.length - 4, roles }; };
 /** 搜尋影人：名字（中文或原文）包含搜尋字的，完全相同 → 開頭相同 → 其他，同一級作品多的在前。
  *  中文至少兩個字、英文至少三個字母才找（太短會列出一堆不相干的人）。還沒讀完的那個檔不等（讀好後畫面會再找一次） */
@@ -5378,7 +5382,35 @@ export async function personFind(q: string): Promise<PersonHit[]> {
 export const personImg = (path: string): string => (path ? giftImg(path, "w185") : "");
 /** 一部片的演職員（電影頁用）：names 和 ids 一一對應；沒有編號的名字 id = 0（不能點） */
 export interface Credits { d: string; c: string; pr: string; w: string; i?: number[][] }
-export function creditLines(cr: Credits | null | undefined): { label: string; people: { name: string; id: number }[] }[] {
+export interface CreditPerson { name: string; id: number; ask?: string[] /* 沒有編號時用哪幾個字去找（影展官網的名字：中文、原文各試一次） */ }
+/** 影展官網的演職員文字（「導演：甲、乙」「主演：…」一行一種）拆成一個一個的名字。官網沒有人物編號，點了用名字找、列出來給使用者自己認（不自動挑一位）。
+ *  名字用頓號分開；兩個中文名中間的逗號、後面沒有空白的逗號也算分隔（逗號後面有空白的英文名不拆，例：Tyler, The Creator）；「中文 原文 中文 原文」連在一起的拆成兩位。
+ *  拆不出「標題：名字」的回傳空陣列（照原本的文字顯示） */
+export function festCreditLines(text: string | undefined): { label: string; people: CreditPerson[] }[] {
+  const out: { label: string; people: CreditPerson[] }[] = [];
+  const CJK = "\\u3400-\\u9fff", SEP = "・．·‧•";
+  for (const line of String(text || "").split("\n")) {
+    const m = line.match(/^\s*([^：:]{1,8})[：:]\s*(.+)$/);
+    if (!m) { if (line.trim()) return []; continue; }
+    const people: CreditPerson[] = [];
+    for (const raw of m[2].split(new RegExp(`、|(?<=[${CJK}])\\s*[,，]\\s*(?=[${CJK}])|[,，](?=\\S)`))) {
+      const t = raw.replace(/\s+/g, " ").trim();
+      if (!t) continue;
+      // 「中文 原文」成對出現兩組以上：是兩個人
+      const pairs = t.match(new RegExp(`[${CJK}][${CJK}${SEP}]*\\s+[A-Za-z\\u00c0-\\u024f][A-Za-z\\u00c0-\\u024f .'’-]*?(?=\\s+[${CJK}]|$)`, "g"));
+      const parts = pairs && pairs.length > 1 && pairs.join(" ").length >= t.length - pairs.length ? pairs.map((x) => x.trim()) : [t];
+      for (const name of parts) {
+        const bare = name.replace(/\s*[（(][^）)]*[）)]\s*/g, " ").trim();
+        const two = bare.match(new RegExp(`^([${CJK}][${CJK}${SEP}]*)\\s+([A-Za-z\\u00c0-\\u024f][A-Za-z\\u00c0-\\u024f .'’-]*)$`));
+        const ask = (two ? [two[1], two[2].trim()] : [bare]).filter((x) => x.length >= 2);
+        if (ask.length) people.push({ name, id: 0, ask }); else people.push({ name, id: 0, ask: [] });
+      }
+    }
+    if (people.length) out.push({ label: m[1].trim(), people });
+  }
+  return out;
+}
+export function creditLines(cr: Credits | null | undefined): { label: string; people: CreditPerson[] }[] {
   if (!cr) return [];
   const row = (label: string, names: string, ids?: number[]) => ({ label, people: String(names || "").split("、").map((n) => n.trim()).filter(Boolean).map((name, i) => ({ name, id: (ids && Number(ids[i])) || 0 })) });
   const i = Array.isArray(cr.i) ? cr.i : [];

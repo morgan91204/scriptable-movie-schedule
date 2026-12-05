@@ -27,6 +27,21 @@ eq("照片路徑", cr.people.find((p) => p[0] === 100), [100, "演員0", "Actor 
 eq("沒有演職員就沒有欄位", creditFields(creditsOf({})), {});
 eq("同名不同人只留第一位（名字要能一一對應）", creditsOf({ cast: [{ id: 1, name: "王小明", order: 0 }, { id: 2, name: "王小明", order: 1 }] }).ids[1], [1]);
 
+// 影展官網的演職員文字
+{
+  const { buildSync } = await import("esbuild");
+  const { fileURLToPath } = await import("node:url");
+  const built = buildSync({ stdin: { contents: 'export * from "./core";', resolveDir: fileURLToPath(new URL("../src", import.meta.url)), loader: "ts" }, bundle: true, format: "esm", write: false, logLevel: "silent" });
+  const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
+  const names = (t) => core.festCreditLines(t).map((l) => [l.label, l.people.map((p) => [p.name, p.ask])]);
+  eq("導演、主演各一行", names("導演：尹佳恩\n主演：徐秀彬、KIM Jeong-sik"), [["導演", [["尹佳恩", ["尹佳恩"]]]], ["主演", [["徐秀彬", ["徐秀彬"]], ["KIM Jeong-sik", ["KIM Jeong-sik"]]]]]);
+  eq("中文＋原文：兩個字都拿去找", names("導演：普拉迪・克里申 Pradip Krishen"), [["導演", [["普拉迪・克里申 Pradip Krishen", ["普拉迪・克里申", "Pradip Krishen"]]]]]);
+  eq("兩組「中文 原文」連在一起是兩個人", names("導演：泰娜・穆勒 Tainá Müller 壞壞伊西斯 Ísis Broken")[0][1].map((p) => p[0]), ["泰娜・穆勒 Tainá Müller", "壞壞伊西斯 Ísis Broken"]);
+  eq("逗號：中文名之間、後面沒空白的才拆", names("主演：Tyler, The Creator、札維耶．多藍,史旺亞．勞德、Iringó RÉTI,Ádám TOMPA")[0][1].map((p) => p[0]), ["Tyler, The Creator", "札維耶．多藍", "史旺亞．勞德", "Iringó RÉTI", "Ádám TOMPA"]);
+  eq("名字中間的縮寫不拆", names("導演：盧卡斯．A．維尼亞雷")[0][1], [["盧卡斯．A．維尼亞雷", ["盧卡斯．A．維尼亞雷"]]]);
+  eq("括號裡的別名不拿去找", names("主演：劉宸肇 (五木)")[0][1], [["劉宸肇 (五木)", ["劉宸肇"]]]);
+  eq("不是「標題：名字」的文字不拆", core.festCreditLines("一段介紹文字"), []);
+}
 // 人名索引：兩部片共用一位演員 → 放在 people.json；只出現一次的放 people-more.json
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "people-"));
 fs.writeFileSync(dir + "/intro-2024.json", JSON.stringify({ "甲片|2024": { d: "導演甲", c: "演員0、演員1", i: [[1], [100, 101], [], []] }, "乙片|2024": { c: "演員0", pr: "演員0", i: [[], [100], [100], []] }, "沒編號|2024": { d: "某人", c: "某某" } }));

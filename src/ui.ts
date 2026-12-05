@@ -426,6 +426,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 #times{scroll-margin-top:calc(env(safe-area-inset-top) + 64px)}
 .about.clamp .para-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .about.clamp .dim{display:none}
+@media(max-width:359px){.field[type=search]::placeholder{font-size:14px}}
 .cr-row{display:flex;gap:8px;align-items:baseline}.cr-row+.cr-row{margin-top:4px}
 .cr-l{flex:none;color:var(--fg2)}.cr-v{flex:1;min-width:0}
 .cr-n,.cr-more{display:inline;font:inherit;color:var(--accent);padding:0;text-align:left}
