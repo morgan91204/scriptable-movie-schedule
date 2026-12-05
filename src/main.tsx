@@ -911,19 +911,20 @@ class App {
             {me ? <span class={"me-tag " + statusTag.tone}>{esc(statusTag.text)}</span> : null}
             <i aria-hidden="true">›</i>
           </button>
+          {this.privacyRows()}
         </Section>
         {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" subtitle="處理回饋、短評與帳號" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
       </>
     );
   }
-  /** 設定頁「帳號與隱私」：公開個人頁的開關（改之前先說清楚會怎樣）、同步與登出 */
-  privacySection(): string {
+  /** 設定頁帳號卡裡的兩列：公開個人頁的開關（改之前先說清楚會怎樣）、同步與登出 */
+  privacyRows(): string {
     const sy = this.sync();
     if (!sy || !sy.on()) return "";
     const u = this.meMem && this.meMem.data.user;
     const email = String((sy.email && sy.email()) || "");
     return (
-      <Section title="帳號與隱私">
+      <>
         {u && !u.hidden ? (Date.now() - this.pubAsk < 60e3 ? (
           <div class="nt-form">
             <Note kind="warn" text={u.pub
@@ -937,7 +938,7 @@ class App {
           </div>
         ) : <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都可以看你的片單、追蹤你；短評旁邊顯示暱稱" : "不公開：片單和短評只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} />) : null}
         <Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} />
-      </Section>
+      </>
     );
   }
   syncLink(): string {
@@ -3085,9 +3086,7 @@ class App {
     const on = NOTIFY_KINDS.filter((k) => prefs[k.id] && (k.group !== "admin" || !!(this.meMem && this.meMem.data.admin))).map((k) => k.label.replace(/時$/, ""));
     const note = state === "on" ? (on.length ? (on.length > 3 ? `${on.slice(0, 3).join("、")}等 ${on.length} 種` : on.join("、")) : "每一種通知都關著") : state === "needs-install" ? "要先把「片刻」加到主畫面" : state === "unsupported" ? "這個瀏覽器不支援" : state === "denied" ? "系統設定裡沒有允許通知" : p.lost && p.lost() ? "這台的通知失效了，點進來重新開啟" : "開放場次、上映、快下檔、影展開始時通知你";
     return (
-      <Section title="通知">
-        <Item icon={state === "on" ? "🔔" : "🔕"} title="通知設定" subtitle={note} right={state === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} />
-      </Section>
+      <Item icon={state === "on" ? "🔔" : "🔕"} title="通知設定" subtitle={note} right={state === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} />
     );
   }
   /** 收藏的一部片：依它現在的狀態開對的頁面（有場次的電影頁、即將上映、影展片、票房資訊） */
@@ -3497,24 +3496,8 @@ class App {
     return (
       <Page title="設定">
         {await this.accountSection()}
-        <Section title="行事曆與導航" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "開了「外部連結直接用 Safari 開」，回片刻就不用再按左上角的 ✕；沒裝 YouTube App 的話，預告也用 Safari 開。試用中，需要 iOS 17 以上。" : ""}>
-          {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
-          {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
-          <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
-          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒評分" subtitle="加入行事曆的場次演完後，在首頁問一次" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
-          <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} chevron={false} onTap={() => {
-            this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
-            saveSettings(this.settings);
-          }} />
-          {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
-          {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
-            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、文章開 Safari，預告開 YouTube" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
-          ) : null}
-        </Section>
-        {await this.notifyLink()}
-        <Section title="我的紀錄與收藏">
-          {signedIn() ? <Item icon="🎞" title="我的片單" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); }} /> : null}
-          {/* 特典收藏：登入的人直接進收藏牆（讀過就顯示張數）；沒登入的也看得到這一列，點了先帶去登入 */}
+        <Section title="我的收藏">
+          {/* 我的片單從最上面的頭像那一列進（同一頁）；特典收藏：登入的人直接進收藏牆，沒登入的點了先帶去登入 */}
           {signedIn()
             ? <Item icon="🎁" title="特典收藏" subtitle={this.giftMem && !this.giftMem.length ? "看電影拿到的海報、小卡，記在這裡" : ""} right={this.giftMem && this.giftMem.length ? `${this.giftMem.length} 件` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
             : <Item icon="🎁" title="特典收藏" subtitle="登入後可以記下看電影拿到的海報、小卡" onTap={() => this.go(() => this.diaryView(), "讀取中…")} />}
@@ -3522,7 +3505,23 @@ class App {
           <Item icon="♥" title="收藏電影" right={(this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有"} onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />
           <Item icon="🏢" title="收藏發行商" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
         </Section>
-        {this.privacySection()}
+        <Section title="通知與提醒">
+          {await this.notifyLink()}
+          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒評分" subtitle="加入行事曆的場次演完後，在首頁問一次" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
+        </Section>
+        <Section title="行事曆與導航" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
+          {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
+          {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
+          <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
+          <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} chevron={false} onTap={() => {
+            this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
+            saveSettings(this.settings);
+          }} />
+          {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
+          {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
+            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、文章開 Safari；預告開 YouTube App，沒裝的話也用 Safari" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
+          ) : null}
+        </Section>
         <Section title="支援與關於">
           <Item icon="💬" title="意見回饋" subtitle={fbNew ? "站長回覆你了，點進來看" : ""} right={fbNew ? "● 新回覆" : ""} onTap={() => { this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }} />
           <Item icon="📝" title="更新內容" right={this.logUnread() ? "● 新" : ""} onTap={() => this.openLog()} />
@@ -3531,16 +3530,7 @@ class App {
           {IS_WEB && !this.isStandalone() ? <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} /> : null}
           {IS_WEB ? <Item icon="📣" title="把片刻分享給朋友" onTap={() => { this.sharePick = 0; this.go(() => this.shareAppView()); }} /> : null}
         </Section>
-        <p
-          class="note version"
-          onTap={async () => {
-            Pasteboard.copy(`版本 ${APP_VERSION}`);
-            await this.ui.toast("已複製版本號");
-          }}
-        >
-          {`版本 ${APP_VERSION}`}（點一下複製）
-        </p>
-        {await this.versionNote()}
+        {await this.versionLine()}
       </Page>
     );
   }
@@ -4874,6 +4864,17 @@ class App {
   }
 
   /** 版本狀態：已是最新版／有新版（捷徑每次執行都會下載最新版，重新執行就會更新） */
+  /** 設定頁最下面：版本號（點一下複製）；已是最新版就接在同一行，有新版才另外列出更新方法 */
+  async versionLine(): Promise<string> {
+    if (IS_WEB && Date.now() - this.latestAt > 60e3) { this.latest = this.checkVersion(); this.latestAt = Date.now(); }
+    const r = await Promise.race([this.latest, sleep(1500).then(() => undefined)]);
+    const ok = !!(r && r.isLatest);
+    return (
+      <p class="note version" onTap={async () => { Pasteboard.copy(`版本 ${APP_VERSION}`); await this.ui.toast("已複製版本號"); }}>
+        {`版本 ${APP_VERSION}`}{ok ? "・✅ 已是最新版" : ""}（點一下複製）
+      </p>
+    ) + (ok ? "" : await this.versionNote());
+  }
   async versionNote(): Promise<string> {
     // 網頁版開著不關很常見：每次畫到這裡，超過一分鐘就重新問一次，顯示的才是現在的狀況
     if (IS_WEB && Date.now() - this.latestAt > 60e3) {
