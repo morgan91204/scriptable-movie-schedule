@@ -77,6 +77,7 @@
     YEAR_RATINGS_URL: () => YEAR_RATINGS_URL,
     addDays: () => addDays,
     addNote: () => addNote,
+    addWatchPlan: () => addWatchPlan,
     adoptRatings: () => adoptRatings,
     agoLabel: () => agoLabel,
     atDayLive: () => atDayLive,
@@ -148,6 +149,7 @@
     distanceKm: () => distanceKm,
     dropEventDup: () => dropEventDup,
     dropStaleCaches: () => dropStaleCaches,
+    duePlans: () => duePlans,
     expireShowtimes: () => expireShowtimes,
     extractTmdbKey: () => extractTmdbKey,
     favFix: () => favFix,
@@ -296,6 +298,7 @@
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
+    planWhen: () => planWhen,
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
     popcornTier: () => popcornTier,
@@ -1234,7 +1237,31 @@ function parseTwMovieDay(doc) {
   }
   var DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
   function syncPick(s) {
-    return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {} };
+    return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, ...s.plans && s.plans.length ? { plans: s.plans } : {}, ...s.afterOff ? { afterOff: true } : {} };
+  }
+  var PLAN_AFTER = 30 * 6e4;
+  var PLAN_WITHIN = 7 * 864e5;
+  var PLAN_KEEP = 14 * 864e5;
+  function addWatchPlan(s, p, now = Date.now()) {
+    if (s.afterOff) return;
+    const list = (s.plans || []).filter((x) => x.e > now - PLAN_KEEP && !(x.t === p.t && x.s === p.s));
+    s.plans = [p, ...list].slice(0, 30);
+  }
+  var tpeDay = (ms) => new Date(ms + 8 * 36e5).toISOString().slice(0, 10);
+  function duePlans(s, now = Date.now()) {
+    if (s.afterOff) return [];
+    const latest = {};
+    for (const x of s.plans || []) {
+      if (x.e + PLAN_AFTER > now) continue;
+      const k = normTitle(baseTitle(x.t));
+      if (!latest[k] || latest[k].s < x.s) latest[k] = x;
+    }
+    return Object.values(latest).filter((x) => now - x.e <= PLAN_WITHIN && !x.off && (!x.sh || tpeDay(x.sh) === tpeDay(now))).sort((a, b) => b.e - a.e);
+  }
+  function planWhen(p) {
+    const d = new Date(p.s + 8 * 36e5);
+    const day = d.toISOString().slice(0, 10);
+    return { day, label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
   }
   function syncApply(s, r) {
     const out = { ...s };
@@ -1244,6 +1271,8 @@ function parseTwMovieDay(doc) {
     if (typeof r.ads === "number") out.ads = r.ads;
     if (r.maps === "apple" || r.maps === "google") out.maps = r.maps;
     if (r.notify && typeof r.notify === "object") out.notify = r.notify;
+    if (Array.isArray(r.plans)) out.plans = r.plans.filter((x) => x && typeof x.t === "string" && typeof x.s === "number" && typeof x.e === "number");
+    if (typeof r.afterOff === "boolean") out.afterOff = r.afterOff;
     return out;
   }
   function syncMerge(local, r) {
@@ -6005,7 +6034,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1019",
+    version: "2026.12.05-1035",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

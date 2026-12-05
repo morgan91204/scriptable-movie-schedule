@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -737,6 +737,7 @@ class App {
             <button class="nb-x" aria-label="先不要" onTap={() => { this.settings.notifyCardOff = Date.now(); saveSettings(this.settings); }}>✕</button>
           </div>
         ) : null}
+        {this.planCard()}
         {IS_WEB && yearCardYear() && this.settings.yearCardOff !== yearCardYear() && !(homeNotice && /tab=year/.test(homeNotice.url)) ? (
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">✨</span>
@@ -3480,6 +3481,7 @@ class App {
           {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
           {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
           <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
+          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒評分" subtitle="加入行事曆的場次演完後，在首頁問一次" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
           <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} chevron={false} onTap={() => {
             this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
             saveSettings(this.settings);
@@ -4256,6 +4258,66 @@ class App {
       if (sent > 0 && sent !== before) { const n = this.stack.length; await this.askNickname().catch(() => undefined); if (this.stack.length !== n) await this.redrawSoon(); }
     })();
   }
+  // ── 看完後提醒（首頁一張卡、電影頁評分卡一行）──
+  planPick: { plan: WatchPlan | null; at: number } | null = null; // 首頁要提醒的那一場（背景挑好；10 分鐘內不重挑）
+  planBusy = false;
+  /** 這部片已經評分或記了觀影日期：不用再提醒 */
+  async planDone(x: WatchPlan): Promise<boolean> {
+    const c = communityCached(x.t) || (await communityStats(x.t).catch(() => null));
+    if (c && c.mine) return true;
+    if (!signedIn()) return false;
+    const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const e = list.find((d) => d.k === dataKey(x.t));
+    return !!(e && e.seen);
+  }
+  /** 挑首頁要提醒的那一場：一天最多一張（今天已經提醒過某一場，今天就只會是那一場）；已經評分、記了日期的標成不用再提醒 */
+  async pickPlan(): Promise<WatchPlan | null> {
+    const now = Date.now(), today = todayTPE();
+    const all = this.settings.plans || [];
+    const day = (ms: number) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
+    const shown = all.filter((x) => x.sh && day(x.sh) === today);
+    let list = duePlans(this.settings, now);
+    if (shown.length) list = list.filter((x) => shown.indexOf(x) >= 0);
+    for (const x of list.slice(0, 3)) {
+      if (await this.planDone(x)) { x.off = 1; saveSettings(this.settings); continue; }
+      if (!x.sh) { x.sh = now; saveSettings(this.settings); }
+      return x;
+    }
+    return null;
+  }
+  /** 「記為 12/5 看的」：用場次那天，隔幾天回來點也記得對 */
+  async planSeen(x: WatchPlan): Promise<void> {
+    const w = planWhen(x);
+    await this.saveWatch(x.t, { seen: w.day }, `已記下：${Number(w.day.slice(5, 7))}/${Number(w.day.slice(8, 10))} 看的`);
+    x.off = 1; saveSettings(this.settings); this.planPick = null;
+  }
+  /** 打開那部片的電影頁，評分直接展開 */
+  async planRate(x: WatchPlan): Promise<void> {
+    const k = communityKey(x.t);
+    this.cardKey = k; this.rateOpenFor = k; this.detailOpenFor = ""; this.planPick = null;
+    await this.openTitle(x.t);
+  }
+  planCard(): string {
+    if (this.settings.afterOff || !(this.settings.plans || []).length) return "";
+    if ((!this.planPick || Date.now() - this.planPick.at > 10 * 60e3) && !this.planBusy) {
+      this.planBusy = true;
+      this.pickPlan().then((plan) => { this.planPick = { plan, at: Date.now() }; this.planBusy = false; if (plan) this.redrawSoon(); }).catch(() => { this.planBusy = false; });
+    }
+    const x = this.planPick && this.planPick.plan;
+    if (!x || x.off) return "";
+    const w = planWhen(x), md = `${Number(w.day.slice(5, 7))}/${Number(w.day.slice(8, 10))}`;
+    return (
+      <div class="nb nb-top pl">
+        <span class="nb-i" aria-hidden="true">🎬</span>
+        <span class="nb-t"><b>看完《{esc(x.t)}》了嗎？</b><br />{esc(w.label)}・{esc(x.c)}</span>
+        <div class="pl-btns">
+          <button class="nb-go" onTap={() => this.planRate(x)}>評分</button>
+          {signedIn() ? <button class="pl-b" onTap={() => this.planSeen(x)}>記為 {md} 看的</button> : null}
+          <button class="pl-b dim" onTap={async () => { x.off = 1; saveSettings(this.settings); this.planPick = null; await this.ui.toast("好，這場不再提醒"); }}>沒去看</button>
+        </div>
+      </div>
+    );
+  }
   rateJump = 0; // 從短評入口打開評分時，畫面捲到分數那裡
   noteLoading: Record<string, boolean> = {}; // 評分卡的短評預覽：這部片的短評正在背景讀
   noteDrafts: Record<string, { x: string; sp: boolean }> = {}; // 寫到一半就離開短評頁的字（片的資料鍵 → 內容），回來接著寫
@@ -4345,6 +4407,20 @@ class App {
           /^\d{4}-/.test(seen) ? `觀影 ${Number(seen.slice(5, 7))}/${Number(seen.slice(8, 10))}` : seen === "?" ? "已看過 · 日期不詳" : "",
           me && (mine || e) ? (e && e.x ? "已寫短評" : this.noteDrafts[dk] ? "短評還沒送出" : "未寫短評") : ""].filter(Boolean).join(" · ")
       : "";
+    // 加過行事曆、已經演完的場次：摘要下面問一句「看過 12/5 這場了嗎？」（還沒評分、沒記日期才問；算一次提醒）
+    const plan = c && !mine && !seen && !rateOpen ? duePlans(this.settings).find((x) => communityKey(x.t) === k) : undefined;
+    if (plan && !plan.sh) { plan.sh = Date.now(); saveSettings(this.settings); }
+    const planMd = plan ? `${Number(planWhen(plan).day.slice(5, 7))}/${Number(planWhen(plan).day.slice(8, 10))}` : "";
+    const planAsk = plan ? (
+      <div class="dq pl-ask">
+        <span class="dq-q">看過 {planMd} 這場了嗎？</span>
+        <div class="dq-btns">
+          <button class="cm-tag" onTap={() => { this.rateOpenFor = k; }}>評分</button>
+          {me ? <button class="cm-tag" onTap={() => this.planSeen(plan)}>記為 {planMd} 看的</button> : null}
+          <button class="cm-tag dim" onTap={() => { plan.off = 1; saveSettings(this.settings); this.planPick = null; }}>沒去看</button>
+        </div>
+      </div>
+    ) : null;
     // ── 評分（點［評分］才開）──
     const editor = rateOpen && c ? (
       <div class="cm-ed" data-jump={this.rateJump ? `rate-${this.rateJump}` : undefined}>
@@ -4424,6 +4500,7 @@ class App {
             <i>{detailOpen ? "收合詳情 ▴" : "詳情 ▾"}</i>
           </button>
           {mineLine ? <button class="cm-s3" onTap={() => { this.detailOpenFor = k; }}>{esc(mineLine)}</button> : null}
+          {planAsk}
           {editor}
           {detail}
         </div>
@@ -4896,6 +4973,8 @@ class App {
       .filter(Boolean)
       .join("\n");
     ev.save();
+    addWatchPlan(this.settings, { t: p.movie.title, s: start.getTime(), e: end.getTime(), c: p.cinema.name }); // 散場後提醒評分、記日期
+    saveSettings(this.settings);
     this.go(() => this.doneView(p, ev, cal));
   }
 

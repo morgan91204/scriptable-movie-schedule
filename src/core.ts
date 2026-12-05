@@ -35,6 +35,8 @@ export interface Pick {
 
 export interface Settings {
   favorites: string[];
+  plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒評分、記觀影日期用）；跟著帳號同步
+  afterOff?: boolean; // 關掉「看完後提醒評分」
   safariOpen?: boolean; // 網頁版（加到主畫面的）：外部連結直接用 Safari 開，不用內建瀏覽器（只存在這台裝置；預設關）
   recentCinemas?: string[]; // 最近查看的影城（最多 6 間，新的在前；只存在這台裝置）
   calendar?: string;
@@ -299,9 +301,40 @@ export function saveSettings(s: Settings): void {
 // ── 用 Google 登入同步設定（網頁版）──
 const DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
 /** 會同步的設定：三種收藏、廣告時間、地圖、通知的選項。行事曆名稱是每台裝置各自的，不同步 */
-export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; favIssuers?: string[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs }
+export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; favIssuers?: string[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean }
 export function syncPick(s: Settings): SyncData {
-  return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}) };
+  return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), ...(s.afterOff ? { afterOff: true } : {}) };
+}
+// ── 看完後提醒：加入行事曆的場次散場後，提醒評分、記觀影日期（只在 App 裡提醒，不推播）──
+/** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
+export interface WatchPlan { t: string; s: number; e: number; c: string; sh?: number; off?: number }
+const PLAN_AFTER = 30 * 60e3, PLAN_WITHIN = 7 * 864e5, PLAN_KEEP = 14 * 864e5;
+/** 加入行事曆時記一筆（同一部片同一個開演時間只記一次；最多 30 筆，散場超過 14 天的丟掉） */
+export function addWatchPlan(s: Settings, p: WatchPlan, now = Date.now()): void {
+  if (s.afterOff) return;
+  const list = (s.plans || []).filter((x) => x.e > now - PLAN_KEEP && !(x.t === p.t && x.s === p.s));
+  s.plans = [p, ...list].slice(0, 30);
+}
+const tpeDay = (ms: number) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
+/** 現在該提醒的場次：散場 30 分鐘後到 7 天內、沒關掉、還沒提醒過（或今天才第一次提醒，今天內繼續顯示）。
+ *  同一部片加了好幾場：只看最近演完的那一場（那一場提醒過了就整部片不再提醒）。新的在前 */
+export function duePlans(s: Settings, now = Date.now()): WatchPlan[] {
+  if (s.afterOff) return [];
+  const latest: Record<string, WatchPlan> = {};
+  for (const x of s.plans || []) {
+    if (x.e + PLAN_AFTER > now) continue; // 還沒演完
+    const k = normTitle(baseTitle(x.t));
+    if (!latest[k] || latest[k].s < x.s) latest[k] = x;
+  }
+  return Object.values(latest)
+    .filter((x) => now - x.e <= PLAN_WITHIN && !x.off && (!x.sh || tpeDay(x.sh) === tpeDay(now)))
+    .sort((a, b) => b.e - a.e);
+}
+/** 場次的日期、時間（台灣時間）：12/5（五）19:30 */
+export function planWhen(p: WatchPlan): { day: string; label: string } {
+  const d = new Date(p.s + 8 * 3600e3);
+  const day = d.toISOString().slice(0, 10);
+  return { day, label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
 }
 /** 把伺服器上的那一份整個套用到這台（另一台改過之後，這台開啟時用） */
 export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
@@ -312,6 +345,8 @@ export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
   if (typeof r.ads === "number") out.ads = r.ads;
   if (r.maps === "apple" || r.maps === "google") out.maps = r.maps;
   if (r.notify && typeof r.notify === "object") out.notify = r.notify;
+  if (Array.isArray(r.plans)) out.plans = r.plans.filter((x) => x && typeof x.t === "string" && typeof x.s === "number" && typeof x.e === "number");
+  if (typeof r.afterOff === "boolean") out.afterOff = r.afterOff;
   return out;
 }
 /** 第一次在這台登入：兩邊的收藏合在一起（這台如果還是預設的那四間影城，就不帶過去）；其他設定以伺服器上的為準 */

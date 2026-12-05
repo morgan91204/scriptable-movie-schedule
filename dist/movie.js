@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1019
+// @movie-schedule-app 電影行程 v2026.12.05-1035
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -14,6 +14,9 @@ function setPlatform(p) {
 var AT_COVERED = new Set("t02c01 t03510 t02a01 t02a08 t02a09 t02a11 t02a12 t02a13 t02b01 t02b03 t02b05 t02b06 t02b07 t02b08 t02b14 t02b16 t02d02 t02d03 t02d04 t02d05 t02d20 t02e07 t02e10 t02e11 t02e12 t02e13 t02e15 t02e17 t02e18 t02e20 t02e21 t02g04 t03304 t03307 t03308 t03315 t03317 t03505 t03508 t03701 t03801 t03803 t04401 t04402 t04407 t04409 t04410 t04411 t04412 t04413 t04504 t05504 t05505 t06607 t06609 t06610 t06611 t06628 t06902 t07702 t07703 t07705 t07707 t07708 t07728 t07729 t07730 t08701 t08703 t08902".split(" "));
 
 // src/core.ts
+var PLAN_AFTER = 30 * 6e4;
+var PLAN_WITHIN = 7 * 864e5;
+var PLAN_KEEP = 14 * 864e5;
 var showtimesAt = Date.now();
 var GENRES = {
   28: "動作",
@@ -789,6 +792,11 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .lb-bar{display:flex;flex-wrap:wrap;gap:6px;padding:12px var(--inset) 2px}
 .nb{display:flex;align-items:center;gap:10px;margin:var(--gap-s) 0 0;padding:11px var(--inset);border-radius:14px;background:rgba(10,132,255,.14)}
 .nb-top{margin-top:12px}
+.nb.pl{flex-wrap:wrap;align-items:flex-start}
+.pl-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;padding-left:28px}
+.pl-b{padding:6px 12px;border-radius:999px;background:var(--chip);color:var(--accent);font-size:13.5px;font-weight:600;white-space:nowrap}
+.pl-b.dim,.dq-btns .cm-tag.dim{color:var(--fg2);font-weight:400}
+.pl-ask{margin-top:8px}
 .nb-i{flex:none;font-size:18px;line-height:1}
 .nb-t{flex:1;min-width:0;font-size:13.5px;line-height:1.4;color:var(--fg)}
 .nb-go{flex:none;padding:6px 13px;border-radius:999px;background:var(--accent);color:#fff;font-size:13.5px;font-weight:600;white-space:nowrap}
@@ -1316,6 +1324,7 @@ var CHANGELOG = [
       { kind: "better", text: "年度回顧最上面會寫還有幾部沒填觀影日期，點「補日期」到我的片單，只列沒填日期的片；我的片單也多了「未填日期」篩選" },
       { kind: "better", text: "觀影紀錄還沒填日期時提醒「填了觀影日期才會算進年度回顧」" },
       { kind: "better", text: "片刻評分改版：平常只顯示平均分和你的分數，點「評分」直接選分、點「詳情」記觀影日期、心得標籤、特典、短評；分數改成兩排、點了當場顯示「儲存中… → 已儲存」，沒存到可以重試" },
+      { kind: "new", text: "看完後提醒：加入行事曆的場次演完 30 分鐘後，首頁會問一次「看完了嗎？」，可以直接評分、記為那天看的，或按「沒去看」；電影頁的評分卡也會問。7 天內只問一次，可在設定的「行事曆與導航」關掉" },
       { kind: "new", text: "評分卡「詳情」裡可以直接看到最新一則短評（有雷、被摺疊的不會出現），下面有「寫一句感想…」入口；還沒評分的人點了會先打開評分" },
       { kind: "better", text: "寫短評時顯示字數（例如 12／140），輸入框空著時有開頭範例可以點；寫到一半離開會幫你留著，回來接著寫" },
       { kind: "better", text: "來源被截斷的片名（例如威秀的演唱會轉播只給前 44 個字）會補上「…」和收尾的括號，看得出後面還有字；讀不懂的英文片名（全形字變成問號）不再顯示" },
