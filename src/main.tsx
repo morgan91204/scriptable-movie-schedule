@@ -4128,13 +4128,13 @@ class App {
     );
   }
   /** 評分卡最下面的「特典」一列（登入的人才有，不用先展開評分）：還沒記過 → 直接去記；記過 → 去這部片的紀錄看、再加 */
-  giftBar(title: string, opt = false): string {
+  giftBar(title: string): string {
     const k = dataKey(title);
     if (!this.giftMem) this.myGifts().catch(() => []); // 還沒讀過就先在背景讀，下次畫的時候就有張數
     const n = (this.giftMem || []).filter((x) => x.k === k).length;
     return (
       <button class="cm-tagbar" onTap={() => (n ? this.go(() => this.entryView(title), "讀取中…") : this.openGiftForm(title))}>
-        <span>特典{opt ? <small class="cm-opt">選填</small> : null}</span>
+        <span>特典</span>
         <em>{n ? `已記 ${n} 件` : "拿到的海報、小卡可以記下來"}</em>
         <i>{n ? "查看 ▸" : "記錄 ▸"}</i>
       </button>
@@ -4154,7 +4154,7 @@ class App {
       return (
         <div class="dq">
           <span class="dq-q">已記錄 {Number(seen.slice(5, 7))}/{Number(seen.slice(8, 10))} 看的</span>
-          <button class="dq-link" onTap={() => { this.watchOpenFor = dk; }}>修改</button>
+          <button class="dq-link" onTap={() => { this.watchOpenFor = dk; this.tagsOpenFor = ""; this.detailOpenFor = communityKey(title); }}>修改</button>
         </div>
       );
     return (
@@ -4183,6 +4183,7 @@ class App {
           if (open) { this.watchOpenFor = ""; return; }
           await this.myDiary().catch(() => []); // 先讀自己的片單，才知道這部片填過什麼
           this.watchOpenFor = k;
+          this.tagsOpenFor = "";
         }}>
           <span>觀影紀錄</span>
           <em>{this.diaryMem && summary ? summary : open ? "還沒填" : "什麼時候看的、在哪裡看的"}</em>
@@ -4198,18 +4199,63 @@ class App {
     );
   }
   tagsOpenFor = ""; // 哪一部片的心得標籤選單是展開的
-  cardFold: Record<string, boolean> = {}; // 評過分的片：評分卡下半（追蹤的人、你的評分、特典、短評）有沒有收起來；沒動過就是收著
-  /** 片刻評分卡片：平均、人數、分布，以及「你的評分」一排 1～10 的格子（點已選的那一格可以取消）。
-   *  評過分以後多一列「心得標籤」：點開是固定的選項（不能打字，所以不會暴雷），最多選 5 個；大家選最多的幾個列在平均分數下面 */
+  detailOpenFor = ""; // 哪一部片的評分卡「詳情」是展開的
+  cardKey = ""; // 上一次畫的評分卡是哪一部片：換了一部片（或重新進電影頁）就全部收回摘要
+  /** 評分的儲存狀態（每部片一筆）：saving 送出中、ok 已存好、err 沒存到（s = 想存的分數，0 = 取消） */
+  voteSt: Record<string, { s: number; st: "saving" | "ok" | "err"; run?: boolean }> = {};
+  /** 背景做完事情後讓畫面重畫：剛好在畫面還沒準備好接受重畫的空檔（例如手上那一次點擊還在畫），等一下再試 */
+  async redrawSoon(): Promise<void> {
+    for (let i = 0; i < 20; i++) {
+      if (await this.ui.refresh().catch(() => false)) return;
+      await sleep(150);
+    }
+  }
+  /** 送出評分：點了就先把格子亮起來、顯示「儲存中…」，送出在背景做；連點好幾下只以最後一下為準（一次只送一筆，送完再看要不要補送） */
+  vote(title: string, s: number, before: number) {
+    const k = communityKey(title);
+    const cur = this.voteSt[k];
+    this.voteSt[k] = { s, st: "saving", run: cur?.run };
+    if (cur?.run) return; // 前一筆還在送：送完會發現想要的分數變了，再補送
+    this.voteSt[k].run = true;
+    (async () => {
+      let sent = -1;
+      for (;;) {
+        const want = this.voteSt[k].s;
+        try {
+          await communityVote(title, want);
+          sent = want;
+        } catch (e) {
+          if (this.voteSt[k].s === want) { this.voteSt[k] = { s: want, st: "err" }; await this.ui.toast(String((e as Error)?.message || e)).catch(() => undefined); break; }
+          continue;
+        }
+        if (this.voteSt[k].s !== want) continue;
+        this.voteSt[k] = { s: want, st: "ok" };
+        break;
+      }
+      if (sent > 0 && !before && signedIn()) { this.dateAsk = k; await this.myDiary(true).catch(() => []); } // 第一次評分：分數下面問「今天看的嗎？」
+      await this.redrawSoon();
+      if (sent > 0 && sent !== before) { const n = this.stack.length; await this.askNickname().catch(() => undefined); if (this.stack.length !== n) await this.redrawSoon(); }
+    })();
+  }
+  /** 片刻評分卡片：一張摘要卡、兩個入口。
+   *  摘要（平常就這樣）：第一列「片刻評分」＋［評分］或［已評 7 分］；第二列平均分、人數＋［詳情］；有個人紀錄時第三列是觀影日期、自己的短評狀態。
+   *  點［評分］：只開分數（1～10 兩列各五格），點了就存、原地顯示「儲存中… → 已儲存 7 分」；第一次評分後問「今天看的嗎？」。
+   *  點［詳情］：觀影紀錄、心得標籤、特典、短評，再來是評分分布、大家常選的標籤、追蹤的人 */
   community(title: string, c: Community | false | undefined): string {
+    const k = communityKey(title), dk = dataKey(title);
+    if (this.cardKey !== k) { // 換了一部片：收回摘要
+      this.cardKey = k; this.rateOpenFor = ""; this.detailOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = "";
+      for (const x of Object.keys(this.voteSt)) if (this.voteSt[x].st === "ok") delete this.voteSt[x];
+    }
     const top = topReviewTags(c);
     const myTags = c && c.myTags ? c.myTags.filter((id) => reviewTagLabel(id)) : [];
-    const tagsOpen = this.tagsOpenFor === communityKey(title);
-    const rateOpen = this.rateOpenFor === communityKey(title);
+    const tagsOpen = this.tagsOpenFor === k;
+    const rateOpen = this.rateOpenFor === k && !!c;
+    const detailOpen = this.detailOpenFor === k;
     const pickTag = async (id: string) => {
       const next = reviewTagsToggle(myTags, id);
       if (!next) { await this.ui.toast(reviewTagsFull(id)); return; }
-    try {
+      try {
         await communityTags(title, next);
       } catch (e) {
         await this.ui.toast(String((e as Error)?.message || e));
@@ -4218,136 +4264,117 @@ class App {
     const n = c ? c.n : 0;
     const avg = c && n ? c.avg : 0;
     const mine = c ? c.mine : 0;
-    const status = c === undefined ? "讀取中…" : c === false ? "片刻評分暫時讀不到" : n ? `${n} 人評分` : "還沒有人評分，來當第一個";
-    const max = c ? Math.max(1, ...c.dist) : 1;
-    const vote = async (s: number) => {
-    try {
-        await communityVote(title, s === mine ? 0 : s);
-        // 第一次評分：分數下面問「今天看的嗎？」（改分不再問）。先把片單重讀一次，才知道這部片填過日期沒有
-        if (!mine && s && signedIn()) { this.dateAsk = communityKey(title); await this.myDiary(true).catch(() => []); }
-        await this.ui.toast(s === mine ? "已取消你的評分" : `已儲存 ${s} 分`);
-        if (s !== mine) await this.askNickname();
-      } catch (e) {
-        await this.ui.toast(String((e as Error)?.message || e));
-      }
-    };
-    // 平均分數的色塊跟 IMDb 同一套（綠／黃／紅）；分布縮成一個小長條圖；自己的評分是一排 1～10 的格子，選幾分就亮到幾分
+    const vs = this.voteSt[k];
+    const shown = vs && vs.st === "saving" ? vs.s : mine; // 送出中：格子先照使用者點的亮
     const tier = n ? ratingTier("imdb", avg) : "none";
-    // 還沒有人評分、自己也還沒評：縮成一列就好（不佔大半個畫面）；點了才展開評分格和說明
-    if (c && !n && !mine && !rateOpen)
-      return (
-        <Section>
-          <button class="cm-first" onTap={() => { this.rateOpenFor = communityKey(title); }}>
-            <b>片刻評分</b><span>還沒有人評分</span><i class="cm-cta">當第一個評分</i>
-          </button>
-          {signedIn() ? <div class="cm-first-more">{this.friendsBlock(title)}{this.giftBar(title)}</div> : null}
-        </Section>
-      );
-    // 評過分的人：上面那塊（平均、人數）可以點，把下面幾列收起來只留一行摘要；沒動過就是收著，剛評完或正在改的時候不收
-    const k = communityKey(title);
-    const folded = !!mine && !rateOpen && this.cardFold[k] !== false;
-    const toggleFold = () => { if (folded) this.cardFold[k] = false; else { this.cardFold[k] = true; this.rateOpenFor = ""; this.tagsOpenFor = ""; } };
+    const web = !!this.sync(), me = signedIn();
+    if (me && !this.diaryMem) this.myDiary().then(() => this.redrawSoon()).catch(() => undefined); // 第三列要知道這部片記過什麼：沒讀過就在背景讀
+    const e = me && this.diaryMem ? this.diaryMem.list.find((x) => x.k === dk) || null : null;
+    const seen = e ? e.seen : "";
+    // ── 摘要 ──
+    const rateBtn = !c ? null : rateOpen ? (
+      <button class="cm-rbtn" aria-expanded="true" onTap={() => { this.rateOpenFor = ""; if (this.voteSt[k]?.st === "ok") delete this.voteSt[k]; }}>收合評分 ▴</button>
+    ) : shown ? (
+      <button class="cm-rbtn on" aria-expanded="false" aria-label={`你評了 ${shown} 分，點了可以修改`} onTap={() => { this.rateOpenFor = k; }}>已評 {shown} 分</button>
+    ) : (
+      <button class="cm-rbtn cta" aria-expanded="false" onTap={() => { this.rateOpenFor = k; }}>評分</button>
+    );
+    const statLine = c === undefined ? "讀取中…" : c === false ? "片刻評分暫時讀不到" : n ? "" : "還沒有人評分";
+    const toggleDetail = () => { if (detailOpen) { this.detailOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = ""; } else this.detailOpenFor = k; };
+    // 第三列：自己的狀態（評分還沒存好的優先講）。詳情打開時日期在「觀影紀錄」那列，這裡就不重複
+    const saveNote = vs && vs.st === "saving" ? "儲存中…" : vs && vs.st === "err" ? "評分未儲存" : "";
+    const mineLine = !detailOpen && !rateOpen
+      ? [saveNote,
+          /^\d{4}-/.test(seen) ? `觀影 ${Number(seen.slice(5, 7))}/${Number(seen.slice(8, 10))}` : seen === "?" ? "已看過 · 日期不詳" : "",
+          me && (mine || e) ? (e && e.x ? "已寫短評" : "未寫短評") : ""].filter(Boolean).join(" · ")
+      : "";
+    // ── 評分（點［評分］才開）──
+    const editor = rateOpen && c ? (
+      <div class="cm-ed">
+        <div class="cm-rule">{me ? "每個帳號一票，記到「我的片單」。" : "匿名評分，每台裝置一票。"}</div>
+        <div class="cm-st">
+          <span>你的評分</span>
+          {vs && vs.st === "saving" ? <em>儲存中…</em>
+            : vs && vs.st === "err" ? <><em class="bad">未儲存</em><button class="cm-retry" onTap={() => this.vote(title, vs.s, mine)}>重試</button></>
+            : vs && vs.st === "ok" ? <b>{vs.s ? `已儲存 ${vs.s} 分` : "已取消評分"}</b>
+            : mine ? <b>{mine} 分</b> : <em>點一個分數</em>}
+        </div>
+        <div class="cm-pick">
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (
+            <button class={"cm-num" + (v === shown ? " on" : "")} aria-label={`${v} 分`} aria-pressed={v === shown ? "true" : "false"} onTap={() => this.vote(title, v === shown ? 0 : v, mine)}>
+              {v}
+            </button>
+          ))}
+        </div>
+        <div class="cm-ends">1 不推薦 · 10 必看</div>
+        <div class="cm-rule">{mine ? "點分數即儲存；再點一次可取消，短評、標籤會一起移除。其他可稍後到詳情補記。" : "點分數即儲存，再點一次可取消。"}</div>
+        {mine && this.dateAsk === k ? this.dateQuick(title) : null}
+      </div>
+    ) : null;
+    // ── 詳情（點［詳情］才開）──
+    const loginRow = (label: string, act: string) => (
+      <button class="cm-tagbar" onTap={() => this.sync() && this.sync().login()}><span>{label}</span><em /><i>{act} ›</i></button>
+    );
     const hist = c && n ? (
       <span class="cm-hist" aria-hidden="true">
-        <span class="bars">{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => <i class={c.dist[v - 1] ? "" : "zero"} style={`height:${Math.max(8, Math.round(((c.dist[v - 1] || 0) / max) * 100))}%`} />)}</span>
+        <span class="bars">{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => <i class={c.dist[v - 1] ? "" : "zero"} style={`height:${Math.max(8, Math.round(((c.dist[v - 1] || 0) / Math.max(1, ...c.dist)) * 100))}%`} />)}</span>
         <span class="axis"><span>1</span><span>10</span></span>
       </span>
     ) : null;
-    const foldSum = (() => {
-      if (!folded || !c) return "";
-      const fr = signedIn() ? (this.friendsMem[k]?.list.length || 0) : 0;
-      const gf = signedIn() ? (this.giftMem || []).filter((x) => x.k === k).length : 0;
-      return [myTags.length ? myTags.slice(0, 2).map(reviewTagLabel).join("、") + (myTags.length > 2 ? "…" : "") : "", fr ? `追蹤的人 ${fr}` : "", gf ? `特典 ${gf} 件` : "", c.notes ? `短評 ${c.notes} 則` : ""].filter(Boolean).join(" · ") || "修改評分、記特典、寫短評";
-    })();
-    return (
-      <Section title="片刻評分" hint={rateOpen ? (signedIn() ? "用帳號評分，一個帳號一票，會記進「我的片單」" : "匿名評分，一台裝置一票") + "。點分數、標籤就會直接儲存，不用另外送出；再點一次已選的分數可以取消。各版本的評分會一起統計。" : undefined}>
-        <div class="cm">
-          {n ? (
-            mine ? (
-              <button class="cm-top" aria-expanded={folded ? "false" : "true"} aria-label={`平均 ${avg.toFixed(1)} 分，${n} 人評分，你評了 ${mine} 分，${folded ? "展開" : "收合"}`} onTap={toggleFold}>
-                <span class={"cm-avg " + tier}>{avg.toFixed(1)}<small>／10</small></span>
-                <span class="cm-meta">
-                  <span class="cm-n">{esc(status)}</span>
-                  <span class="cm-by me">✓ 你評了 {mine} 分</span>
-                </span>
-                {hist}
-                <i class="cm-chev" aria-hidden="true">{folded ? "▾" : "▴"}</i>
-              </button>
-            ) : (
-              <div class="cm-top">
-                <div class={"cm-avg " + tier} aria-label={`平均 ${avg.toFixed(1)} 分，滿分 10 分`}>{avg.toFixed(1)}<small>／10</small></div>
-                <div class="cm-meta">
-                  <span class="cm-n">{esc(status)}</span>
-                  <span class="cm-by">片刻使用者的評分</span>
-                </div>
-                {hist}
-              </div>
-            )
-          ) : (
-            <div class="cm-empty">{esc(status)}</div>
-          )}
-          {top.length ? <div class="cm-toptags" aria-label="大家選最多的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.pct}%</b></span>)}</div> : null}
-          {folded ? (
-            <button class="cm-tagbar cm-foldsum" aria-label={`展開：${foldSum}`} onTap={toggleFold}><em>{esc(foldSum)}</em><i>展開 ▾</i></button>
-          ) : (
+    const detail = detailOpen ? (
+      <div class="cm-dt">
+        {c && me ? this.watchInline(title) : web && c ? loginRow("觀影紀錄", "登入記錄") : null}
+        {mine ? (
           <>
-          {signedIn() ? this.friendsBlock(title) : null}
-          {/* 你的評分：預設收起來只留一列（分數、選了幾個標籤），點了才展開評分格、心得標籤、觀影紀錄 */}
-          <button class={"cm-mine fold" + (n ? " line" : "")} aria-expanded={rateOpen ? "true" : "false"} onTap={() => { this.rateOpenFor = rateOpen ? "" : communityKey(title); }}>
-            <span>你的評分</span>
-            {mine ? <b>{mine} 分</b> : <em>{rateOpen ? "點一個分數" : "看過了嗎？給個分數"}</em>}
-            {!rateOpen && myTags.length ? <em class="cm-sum">{esc(myTags.map(reviewTagLabel).join("、"))}</em> : <em class="cm-sum" />}
-            {rateOpen || mine ? <i>{rateOpen ? "收合 ▾" : "修改 ▸"}</i> : <i class="cm-cta">評分</i>}
-          </button>
-          {rateOpen ? (
-          <>
-          <div class="cm-pick">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (
-              <button class={"cm-num" + (v <= mine ? " on" : "")} aria-label={`${v} 分`} aria-pressed={v === mine ? "true" : "false"} onTap={() => vote(v)}>
-                {v}
-              </button>
-            ))}
-          </div>
-          <div class="cm-ends"><span>不推薦</span><span>必看</span></div>
-          {mine && this.dateAsk === k ? this.dateQuick(title) : null}
-          {mine ? (
-            <>
-              <button class="cm-tagbar" aria-expanded={tagsOpen ? "true" : "false"} onTap={() => { this.tagsOpenFor = tagsOpen ? "" : communityKey(title); }}>
-                <span>心得標籤</span>
-                <em>{myTags.length ? esc(myTags.map(reviewTagLabel).join("、")) : "點選幾個看完的感覺（不用打字）"}</em>
-                <i>{tagsOpen ? "收合 ▾" : myTags.length ? "修改 ▸" : "選擇 ▸"}</i>
-              </button>
-              {tagsOpen ? (
-                <div class="cm-tags">
-                  {REVIEW_TAGS.map((g) => (
-                    <div class="cm-tagrow">
-                      <span class="cm-taghead">{esc(g.group)}{g.single ? "（選一個）" : g.max ? `（最多 ${g.max} 個）` : ""}</span>
-                      <div class="cm-tagset">
-                        {g.tags.map((t) => <button class={"cm-tag" + (myTags.indexOf(t.id) >= 0 ? " on" : "")} aria-pressed={myTags.indexOf(t.id) >= 0 ? "true" : "false"} onTap={() => pickTag(t.id)}>{esc(t.label)}</button>)}
-                      </div>
-                    </div>
-                  ))}
-                  <div class="cm-tagnote">{REVIEW_TAGS_NOTE}</div>
-                  <button class="cm-tagask" onTap={() => { this.fbCat = "idea"; if (!this.fbDraft) this.fbDraft = "想要的心得標籤："; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }}>想要的標籤沒有？告訴我們 ›</button>
-                </div>
-              ) : null}
-            </>
-          ) : null}
-          {c && signedIn() ? this.watchInline(title) : null}
-          </>
-          ) : null}
-          {signedIn() ? this.giftBar(title, rateOpen && !!mine) : null}
-          {c && (mine || c.notes) ? (
-            <button class="cm-tagbar" onTap={() => { this.noteReset(); this.go(() => this.notesView(title), "讀取短評…"); }}>
-              <span>短評{rateOpen && mine ? <small class="cm-opt">選填</small> : null}</span>
-              <em>{c.notes ? `${c.notes} 則` : "還沒有人寫"}</em>
-              <i>{mine ? (c.notes ? "看全部／寫一句 ▸" : "寫一句 ▸") : "看全部 ▸"}</i>
+            <button class="cm-tagbar" aria-expanded={tagsOpen ? "true" : "false"} onTap={() => { this.tagsOpenFor = tagsOpen ? "" : k; this.watchOpenFor = ""; }}>
+              <span>心得標籤</span>
+              <em>{myTags.length ? esc(myTags.map(reviewTagLabel).join("、")) : "點幾個看完的感覺，不用打字"}</em>
+              <i>{tagsOpen ? "收合 ▾" : myTags.length ? "修改 ▸" : "選擇 ▸"}</i>
             </button>
-          ) : null}
-          {/* 點分數、標籤、日期就已經儲存了；最下面的「收合」（不叫「完成」，免得以為要按了才存）按了整張卡收到最小，特典、短評標成選填 */}
-          {rateOpen && mine ? <button class="cm-done" onTap={async () => { this.rateOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = ""; this.cardFold[k] = true; await this.ui.toast("評分已儲存"); }}>收合</button> : null}
+            {tagsOpen ? (
+              <div class="cm-tags">
+                {REVIEW_TAGS.map((g) => (
+                  <div class="cm-tagrow">
+                    <span class="cm-taghead">{esc(g.group)}{g.single ? "（單選）" : g.max ? `（最多 ${g.max} 個）` : ""}</span>
+                    <div class="cm-tagset">
+                      {g.tags.map((t) => <button class={"cm-tag" + (myTags.indexOf(t.id) >= 0 ? " on" : "")} aria-pressed={myTags.indexOf(t.id) >= 0 ? "true" : "false"} onTap={() => pickTag(t.id)}>{esc(t.label)}</button>)}
+                    </div>
+                  </div>
+                ))}
+                <div class="cm-tagnote">{REVIEW_TAGS_NOTE}</div>
+                <button class="cm-tagask" onTap={() => { this.fbCat = "idea"; if (!this.fbDraft) this.fbDraft = "想要的心得標籤："; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }}>想要的標籤沒有？告訴我們 ›</button>
+              </div>
+            ) : null}
           </>
-          )}
+        ) : null}
+        {me ? this.giftBar(title) : web ? loginRow("特典", "用 Google 登入") : null}
+        {c ? (
+          <button class="cm-tagbar" onTap={() => { this.noteReset(); this.go(() => this.notesView(title), "讀取短評…"); }}>
+            <span>短評</span>
+            <em>{c.notes ? `${c.notes} 則` : mine ? "還沒有人寫，來寫第一句" : "還沒有人寫"}</em>
+            <i>{mine ? (c.notes ? "看全部／寫一句 ›" : "寫一句 ›") : c.notes ? "看全部 ›" : "評分後可寫"}</i>
+          </button>
+        ) : null}
+        {hist ? <div class="cm-tagbar cm-dist"><span>評分分布</span><em class="cm-wrap">各版本合計</em>{hist}</div> : null}
+        {top.length ? (
+          <div class="cm-tagbar cm-common"><span>大家常選</span><em class="cm-toptags" aria-label="大家選最多的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.pct}%</b></span>)}</em></div>
+        ) : null}
+        {me ? this.friendsBlock(title) : null}
+      </div>
+    ) : null;
+    return (
+      <Section>
+        <div class="cm">
+          <div class="cm-h"><b>片刻評分</b>{rateBtn}</div>
+          <button class="cm-s2" aria-expanded={detailOpen ? "true" : "false"} onTap={toggleDetail}>
+            {statLine ? <span class="cm-s2t">{statLine}</span> : (
+              <span class="cm-s2t"><span class={"cm-avg sm " + tier}>{avg.toFixed(1)}</span><small>／10 · {n} 人</small></span>
+            )}
+            <i>{detailOpen ? "收合詳情 ▴" : "詳情 ▾"}</i>
+          </button>
+          {mineLine ? <button class="cm-s3" onTap={() => { this.detailOpenFor = k; }}>{esc(mineLine)}</button> : null}
+          {editor}
+          {detail}
         </div>
       </Section>
     );
