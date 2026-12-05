@@ -250,6 +250,7 @@
     loadCommunitySummary: () => loadCommunitySummary,
     loadDataStatus: () => loadDataStatus,
     loadFestivals: () => loadFestivals,
+    loadFilmIndex: () => loadFilmIndex,
     loadGenreOver: () => loadGenreOver,
     loadIntro: () => loadIntro,
     loadMovieBoard: () => loadMovieBoard,
@@ -6482,7 +6483,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-2035",
+    version: "2026.12.05-2037",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

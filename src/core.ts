@@ -5021,7 +5021,7 @@ export function filmIdKeyIn(ix: FilmIndex, k: string, y: number): FilmIdent {
 }
 let filmIxMem: { at: number; job: Promise<{ ix: FilmIndex; movies: TwMovie[]; soon: UpcomingFilm[]; years: BoxOfficeItem[] }> } | null = null;
 /** 讀齊各個來源、建好索引（記 5 分鐘）。片庫只含這台已經知道的片（要先 catalogKnow） */
-function loadFilmIndex(): Promise<{ ix: FilmIndex; movies: TwMovie[]; soon: UpcomingFilm[]; years: BoxOfficeItem[] }> {
+export function loadFilmIndex(): Promise<{ ix: FilmIndex; movies: TwMovie[]; soon: UpcomingFilm[]; years: BoxOfficeItem[] }> {
   if (filmIxMem && Date.now() - filmIxMem.at < 300e3) return filmIxMem.job;
   const job = (async () => {
     const [movies, box, yr, meta, up] = await Promise.all([loadMovies().catch(() => [] as TwMovie[]), loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null), loadMeta().catch(() => null), loadUpcoming().catch(() => [] as UpcomingFilm[]), loadOverAll().catch(() => null)]);
