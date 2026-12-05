@@ -604,8 +604,20 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fb-tag.done{background:rgba(48,209,88,.18);color:#1f9d45}
 @media(prefers-color-scheme:dark){.fb-tag.doing{color:#ffb340}.fb-tag.done{color:#30d158}}
 .fb-text{margin-top:6px;font-size:15.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.fb-reply{margin-top:9px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.fb-reply b{display:block;font-size:12px;color:var(--accent);margin-bottom:3px}
+/* 處理紀錄：左邊一條線串起每一筆（像貨運進度），最新的一筆在最下面、圓點實心 */
+.fb-log{margin-top:10px}
+.fb-step{position:relative;padding:0 0 10px 18px}
+.fb-step:last-child{padding-bottom:0}
+.fb-step:not(:last-child)::before{content:"";position:absolute;left:4px;top:17px;bottom:-5px;width:1px;background:var(--line)}
+.fb-dot{position:absolute;left:-18px;top:50%;margin-top:-4.5px;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--fg2);background:var(--card)}
+.fb-step.last .fb-dot{border-color:var(--accent);background:var(--accent)}
+.fb-sh{position:relative;display:flex;align-items:center;gap:8px;min-height:22px;font-size:13px;color:var(--fg2)}
+.fb-sh time{font-variant-numeric:tabular-nums}
+.fb-sh b{font-weight:600;color:var(--fg)}
+.fb-step.doing .fb-sh b{color:#c77700}.fb-step.done .fb-sh b{color:#1f9d45}
+@media(prefers-color-scheme:dark){.fb-step.doing .fb-sh b{color:#ffb340}.fb-step.done .fb-sh b{color:#30d158}}
+.fb-say{margin-top:4px;padding:9px 12px;border-radius:10px;background:var(--chip);font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.fb-undo{margin-left:auto;display:flex;align-items:center;justify-content:center;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--chip);color:var(--danger,#ff453a)}
 .av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;line-height:1}
 .av.emo{font-size:14px;font-weight:400}
 .nt-by.inline .av.emo{font-size:11px}

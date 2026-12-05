@@ -165,8 +165,10 @@
     favSnapGet: () => favSnapGet,
     favSnapSet: () => favSnapSet,
     feedbackCat: () => feedbackCat,
+    feedbackLog: () => feedbackLog,
     feedbackMarkSeen: () => feedbackMarkSeen,
     feedbackSent: () => feedbackSent,
+    feedbackTime: () => feedbackTime,
     feedbackUnread: () => feedbackUnread,
     festCreditLines: () => festCreditLines,
     festPoster: () => festPoster,
@@ -6155,6 +6157,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var deleteNote = (title, id) => notePost("note-del", title, { id }, "沒有刪掉，請稍後再試");
   var voteNote = (title, id, v) => notePost("note-vote", title, { id, v }, "沒有送出，請稍後再試");
   var reportNote = (title, id, why) => notePost("report", title, { id, why }, "檢舉沒有送出，請稍後再試");
+  var feedbackLog = (f) => Array.isArray(f.log) ? f.log : f.reply || f.status && f.status !== "new" ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
+  function feedbackTime(at) {
+    const p = (n) => String(n).padStart(2, "0"), d = new Date(at + 8 * 36e5);
+    return `${String(d.getUTCFullYear()) === todayTPE().slice(0, 4) ? "" : d.getUTCFullYear() + "/"}${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  }
   var FEEDBACK_CATS = [
     { id: "bug", label: "問題回報", hint: "哪一頁、做了什麼、看到什麼（例如：某間影城的場次打不開）" },
     { id: "data", label: "資料有誤", hint: "哪部片或哪間影城、哪裡不對（例如：場次時間、片名、片長、評分）" },
@@ -6182,7 +6189,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var feedbackSent = () => cacheGet("feedback-mine.txt") === "1" || signedIn();
   function feedbackUnread(list) {
     const seen = Number(cacheGet("feedback-seen.txt")) || 0;
-    return list.filter((f) => f.reply && f.rat > seen).length;
+    return list.filter((f) => feedbackLog(f).some((e) => e.at > seen)).length;
   }
   var feedbackMarkSeen = () => cacheSet("feedback-seen.txt", String(Date.now()));
   var BOXOFFICE_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/dist/boxoffice.json";
@@ -6509,7 +6516,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-2200",
+    version: "2026.12.05-2215",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

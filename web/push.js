@@ -211,6 +211,9 @@ const okEmail = (e) => typeof e === "string" && e.length <= 120 && /^[^\s@,]+@[^
 const normEmail = (e) => String(e || "").trim().toLowerCase();
 const FB_CATS = ["bug", "data", "idea", "other"];
 const FB_STATUS = ["new", "doing", "done", "wont"];
+const FB_LOG_MAX = 20;
+/** 一則回饋的處理紀錄（管理員每按一次多一筆：時間、狀態、回覆）。改版前的只有一個狀態和一則回覆：當成一筆 */
+const fbLog = (f) => Array.isArray(f.log) ? f.log : (f.reply || (f.status && f.status !== "new")) ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
 const FB_TEXT_MAX = 500, FB_PER_DAY = 5, FB_ALL_PER_DAY = 300, FB_KEEP = 2000;
 /** 整理使用者打的字：去掉控制字元和看不見的字元（換行留著），連續三行以上的空行併成一行 */
 const cleanText = (x) => String(x == null ? "" : x).normalize("NFC").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "").replace(/\n{3,}/g, "\n\n").trim();
@@ -866,7 +869,7 @@ export class PushHub {
       const live = now.filter((id) => got.get("f:" + id)); // 被刪掉的順手從帳號的清單拿掉
       if (live.join() !== mine.join()) { if (live.length) await this.state.storage.put("fu:" + uid, live); else await this.state.storage.delete("fu:" + uid); }
     }
-    const list = now.map((id) => got.get("f:" + id)).filter(Boolean).map((f) => ({ id: f.id, cat: f.cat, text: f.text, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0 }));
+    const list = now.map((id) => got.get("f:" + id)).filter(Boolean).map((f) => ({ id: f.id, cat: f.cat, text: f.text, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0, log: fbLog(f) }));
     return json({ ok: true, list });
   }
   /** 意見回饋（管理員這一邊）：list 列出（新的在前）／update 回覆、改狀態／delete 刪除。不會回傳裝置代號 */
@@ -881,19 +884,26 @@ export class PushHub {
         await this.state.storage.put("fd:" + f.d, ids.filter((x) => x !== f.id));
         await this.state.storage.put("fn", Math.max(0, ((await this.state.storage.get("fn")) || 1) - 1));
       } else {
-        if (FB_STATUS.indexOf(b.status) >= 0) f.status = b.status;
-        if (typeof b.reply === "string") {
-          const reply = cleanText(b.reply);
+        // 每按一次多一筆紀錄；unlog = 收回其中一筆。status、reply、rat 留著最新的那一筆（還沒更新的 App 照舊看得懂）
+        let log = fbLog(f).slice();
+        if (b.unlog !== undefined) log = log.filter((e) => e.at !== Number(b.unlog));
+        else {
+          const reply = cleanText(typeof b.reply === "string" ? b.reply : "");
           if (Array.from(reply).length > FB_TEXT_MAX) return json({ error: "回覆最多 500 字" }, 400);
-          if (reply !== (f.reply || "")) { f.reply = reply; f.rat = reply ? Date.now() : 0; }
+          const status = FB_STATUS.indexOf(b.status) >= 0 ? b.status : f.status;
+          if (!reply && status === f.status) return json({ error: "狀態沒有變，也沒有寫回覆" }, 400);
+          if (log.length >= FB_LOG_MAX) return json({ error: `一則回饋最多 ${FB_LOG_MAX} 筆紀錄，先收回幾筆` }, 400);
+          log.push({ at: Math.max(Date.now(), (log.length ? log[log.length - 1].at : 0) + 1), status, text: reply });
         }
+        const last = log[log.length - 1], said = log.filter((e) => e.text).pop();
+        f.log = log; f.status = last ? last.status : "new"; f.reply = said ? said.text : ""; f.rat = last ? last.at : 0;
         await this.state.storage.put(key, f);
       }
     }
     const all = await this.state.storage.list({ prefix: "f:", reverse: true, limit: 300 });
     const list = [];
     let open = 0;
-    for (const [, f] of all) { list.push({ id: f.id, cat: f.cat, text: f.text, ver: f.ver, plat: f.plat, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0 }); if (f.status === "new" || f.status === "doing") open++; }
+    for (const [, f] of all) { list.push({ id: f.id, cat: f.cat, text: f.text, ver: f.ver, plat: f.plat, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0, log: fbLog(f) }); if (f.status === "new" || f.status === "doing") open++; }
     return json({ ok: true, list, open });
   }
   /** 每小時跑一次：條件新成立、使用者有開那一種通知、還沒發過 → 推送。晚上十點到早上九點不吵人（留到早上再發） */

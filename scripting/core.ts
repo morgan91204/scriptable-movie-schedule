@@ -5729,7 +5729,15 @@ export const reportNote = (title: string, id: number, why: string): Promise<Revi
 
 // ── 意見回饋：設定裡寫給站長（分類＋內容），站長在管理員專區回覆、標處理狀態；回覆顯示在同一頁。
 //    用裝置的匿名代號認人（跟評分同一組），不用登入、不用留聯絡方式。存在網頁版的伺服器，只有管理員看得到內容。
-export interface Feedback { id: string; cat: string; text: string; at: number; status: string; reply: string; rat: number; ver?: string; plat?: string }
+export interface FeedbackStep { at: number; status: string; text: string }
+export interface Feedback { id: string; cat: string; text: string; at: number; status: string; reply: string; rat: number; ver?: string; plat?: string; log?: FeedbackStep[] }
+/** 處理紀錄（舊的在前）：站長每處理一次多一筆（時間、狀態、回覆） */
+export const feedbackLog = (f: Feedback): FeedbackStep[] => Array.isArray(f.log) ? f.log : (f.reply || (f.status && f.status !== "new")) ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
+/** 處理紀錄的時間：月／日 時:分（台灣時間；不是今年的加年份） */
+export function feedbackTime(at: number): string {
+  const p = (n: number) => String(n).padStart(2, "0"), d = new Date(at + 8 * 3600e3);
+  return `${String(d.getUTCFullYear()) === todayTPE().slice(0, 4) ? "" : d.getUTCFullYear() + "/"}${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
 export const FEEDBACK_CATS: { id: string; label: string; hint: string }[] = [
   { id: "bug", label: "問題回報", hint: "哪一頁、做了什麼、看到什麼（例如：某間影城的場次打不開）" },
   { id: "data", label: "資料有誤", hint: "哪部片或哪間影城、哪裡不對（例如：場次時間、片名、片長、評分）" },
@@ -5758,10 +5766,10 @@ export async function loadMyFeedback(force = false): Promise<Feedback[]> {
 }
 /** 送過回饋的人才需要去問有沒有新回覆（沒送過的不打伺服器） */
 export const feedbackSent = (): boolean => cacheGet("feedback-mine.txt") === "1" || signedIn(); // 登入的人可能在別台送過
-/** 有幾則還沒看過的回覆（回覆時間比上次打開回饋頁晚） */
+/** 有幾則有還沒看過的處理紀錄（狀態變了或有新回覆，時間比上次打開回饋頁晚） */
 export function feedbackUnread(list: Feedback[]): number {
   const seen = Number(cacheGet("feedback-seen.txt")) || 0;
-  return list.filter((f) => f.reply && f.rat > seen).length;
+  return list.filter((f) => feedbackLog(f).some((e) => e.at > seen)).length;
 }
 export const feedbackMarkSeen = (): void => cacheSet("feedback-seen.txt", String(Date.now()));
 
