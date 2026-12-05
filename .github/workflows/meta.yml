@@ -74,6 +74,10 @@ jobs:
           node tools/upcoming.mjs "$RUNNER_TEMP/prev-upcoming.json" "$RUNNER_TEMP/upcoming.json" || echo "即將上映的片單這次略過"
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+      - name: 影廳座位建議（Wei Lee〈電影院座位個人喜好〉，CC BY-SA 4.0；一天讀一次）
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/seats.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-seats.json" || echo "還沒有座位建議"
+          node tools/seats.mjs "$RUNNER_TEMP/prev-seats.json" "$RUNNER_TEMP/seats.json" || echo "座位建議這次略過"
       - name: 通知用的精簡資料（收藏電影的通知每小時用它判斷）
         run: |
           curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/notify.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-notify.json" || echo "還沒有通知資料"
@@ -109,6 +113,11 @@ jobs:
           if [ -f "$RUNNER_TEMP/upcoming.json" ]; then
             git checkout -q -f "$GITHUB_SHA"
             tools/publish-data.sh "$RUNNER_TEMP/upcoming.json" upcoming.json "更新資料"
+          fi
+          # 影廳座位建議
+          if [ -f "$RUNNER_TEMP/seats.json" ]; then
+            git checkout -q -f "$GITHUB_SHA"
+            tools/publish-data.sh "$RUNNER_TEMP/seats.json" seats.json "更新資料"
           fi
           # 通知用的精簡資料
           if [ -f "$RUNNER_TEMP/notify.json" ]; then

@@ -1668,6 +1668,67 @@ const posterLightMem: Record<string, Promise<string>> = {};
 /** 已下檔舊片用的輕量查法：先看已經有的；沒有就只問 IMDb 的搜尋建議一次（一個很小的請求，回應裡就有海報圖），
  *  年份要跟上映年相差 1 年內才採用。不走完整查詢（那要連場次通、開眼、YouTube 好幾個網站，舊片幾乎都查不到）。
  *  結果記在手機上：找到的 30 天、沒找到的 3 天 */
+// ── 影廳座位建議：Wei Lee〈電影院座位個人喜好〉（CC BY-SA 4.0），伺服器一天讀一次存成 seats.json（tools/seats.mjs）──
+export const SEATS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/seats.json";
+export interface SeatHall { h: string; f: string; r: string; hn: string; sn: string } // 影廳、規格、建議排、影廳備註、座位備註
+export interface SeatData { at: number; src: string; title: string; author: string; license: string; licenseUrl: string; list: { slug: string; name: string; halls: SeatHall[] }[] }
+/** 原文的影城代號 → 片刻的影城（一間可能對到兩筆：西門喜樂時代、今日秀泰是同一間）；「re:」開頭的是用名稱比（開眼來源的戲院，代號不固定） */
+const SEAT_CINEMAS: Record<string, string> = {
+  "vieshow-songren": "vscinemas-muvie-taipei", "vieshow-qsquare": "vscinemas-jingzhan", "vieshow-xinyi": "vscinemas-xinyi", "vieshow-lalaport-nangang": "vscinemas-nangang",
+  "vieshow-ximending": "vscinemas-ximen", "showtime-dajudan": "showtimes-dajudan", "spot-taipei": "spot-taipei", "eslite-cinema": "eslite", "miramar-cinema": "miramar-dazhi",
+  "showtime-nangang": "century-nangang", "showtime-ximending": "century-ximen", "jintri-showtime": "century-ximen", "true-good-beauty": "re:真善美", "lux-cinema": "lux",
+  "ambassador-changchun": "ambassador-taipei-changchun", "vieshow-linkou": "vscinemas-linkou", "vieshow-banqiao": "vscinemas-banciao", "vieshow-zhonghe": "vscinemas-zhonghe",
+  "vieshow-xindian-yulon": "vscinemas-xindian", "shinkong-taoyuan": "skcinemas-taoyuan", "vieshow-hsinchu": "vscinemas-hsinchu-bigcity", "vieshow-tigercity": "vscinemas-muvie-taichung",
+  "vieshow-tainan": "vscinemas-tainan-nanfang", "vieshow-tainan-fe21": "vscinemas-tainan",
+};
+let seatsMem: Promise<SeatData | null> | null = null;
+/** 座位建議（手機記 24 小時；讀不到就沿用手機上的舊份，都沒有就是 null） */
+export function loadSeats(): Promise<SeatData | null> {
+  return (seatsMem ||= (async () => {
+    let disk: { at: number; d: SeatData } | null = null;
+    try {
+      disk = JSON.parse(cacheGet("seats.json") || "null");
+    } catch (_) {}
+    if (disk && disk.d && Date.now() - disk.at < 24 * 3600e3) return disk.d;
+    try {
+      const r = await platform().fetchText(SEATS_URL + "?t=" + Math.floor(Date.now() / 3600e3), { accept: "application/json" });
+      const d = r.status === 200 ? (JSON.parse(r.body) as SeatData) : null;
+      if (d && Array.isArray(d.list)) {
+        cacheSet("seats.json", JSON.stringify({ at: Date.now(), d }));
+        return d;
+      }
+    } catch (_) {}
+    return disk ? disk.d : null;
+  })());
+}
+/** 影廳名稱比對用：「第 6 廳」「6廳」→ 6；「IMAX 廳」→ imax；「藍廳」→ 藍 */
+export const seatHallKey = (s: string): string => String(s || "").toLowerCase().replace(/\s+/g, "").replace(/^第/, "").replace(/影?廳$/, "");
+/** 版本裡的特殊廳（IMAX、杜比、4DX、TITAN、ScreenX）：跟原文的「規格」比 */
+const seatSpec = (s: string): string => {
+  const t = String(s || "").toLowerCase().replace(/\s+/g, "");
+  return /imax/.test(t) ? "imax" : /dolby|杜比/.test(t) ? "dolby" : /4dx/.test(t) ? "4dx" : /titan|泰坦/.test(t) ? "titan" : /screenx/.test(t) ? "screenx" : "";
+};
+/** 這間影城的座位建議：halls 全部的廳，hit 這一場對得上的廳（填了影廳就比影廳，否則用版本比特殊廳） */
+export function seatTips(d: SeatData | null, c: { id: string; name: string }, seat: string, version: string): { halls: SeatHall[]; hit: SeatHall[] } {
+  const halls: SeatHall[] = [];
+  if (d) for (const x of d.list) {
+    const to = SEAT_CINEMAS[x.slug];
+    if (to && (to.startsWith("re:") ? new RegExp(to.slice(3)).test(c.name) : to === c.id)) halls.push(...x.halls);
+  }
+  if (!halls.length) return { halls, hit: [] };
+  const hm = String(seat || "").match(/(第?\s*\d+|[A-Za-z]+|[\u4e00-\u9fff]{1,4})\s*廳/);
+  const spec = seatSpec(version);
+  let hit: SeatHall[] = [];
+  if (hm) {
+    const k = seatHallKey(hm[0]);
+    hit = halls.filter((h) => seatHallKey(h.h) === k);
+    if (hit.length > 1 && spec) hit = hit.filter((h) => seatSpec(h.f) === spec);
+    else if (hit.length > 1) hit = hit.filter((h) => !seatSpec(h.f)).concat(hit.filter((h) => seatSpec(h.f))).slice(0, 1);
+  } else if (spec) hit = halls.filter((h) => seatSpec(h.f) === spec || seatSpec(h.h) === spec);
+  return { halls, hit };
+}
+/** 建議排的寫法：「E~F」→「E–F 排」；原文沒寫的 →「—」 */
+export const seatRowLabel = (r: string): string => (r ? `${r.replace(/\s*[~～]\s*/g, "–")} 排` : "—");
 export const POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/posters.json";
 /** 年度票房排行的海報對照表（伺服器用 TMDB 的中文片名確認過的，見 tools/posters.mjs）：片名鍵|上映年 → TMDB 海報路徑。
  *  手機上記 24 小時；讀不到就是空的（清單改用自己查的） */

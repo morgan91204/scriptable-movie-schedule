@@ -61,6 +61,7 @@
     REVIEW_TAGS_MAX: () => REVIEW_TAGS_MAX,
     REVIEW_TAGS_NOTE: () => REVIEW_TAGS_NOTE,
     SCRIPTING_IMPORT_URL: () => SCRIPTING_IMPORT_URL,
+    SEATS_URL: () => SEATS_URL,
     SHOWTIMES_URL: () => SHOWTIMES_URL,
     SITE_URL: () => SITE_URL,
     SK_AT: () => SK_AT,
@@ -246,6 +247,7 @@
     loadMyFeedback: () => loadMyFeedback,
     loadNotes: () => loadNotes,
     loadNotice: () => loadNotice,
+    loadSeats: () => loadSeats,
     loadSettings: () => loadSettings,
     loadSoonBoard: () => loadSoonBoard,
     loadUpcoming: () => loadUpcoming,
@@ -330,6 +332,9 @@
     saveSettings: () => saveSettings,
     searchCinemas: () => searchCinemas,
     searchTitles: () => searchTitles,
+    seatHallKey: () => seatHallKey,
+    seatRowLabel: () => seatRowLabel,
+    seatTips: () => seatTips,
     seenLabel: () => seenLabel,
     sendFeedback: () => sendFeedback,
     setAccount: () => setAccount,
@@ -2361,6 +2366,78 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return u;
   }
   var posterLightMem = {};
+  var SEATS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/seats.json";
+  var SEAT_CINEMAS = {
+    "vieshow-songren": "vscinemas-muvie-taipei",
+    "vieshow-qsquare": "vscinemas-jingzhan",
+    "vieshow-xinyi": "vscinemas-xinyi",
+    "vieshow-lalaport-nangang": "vscinemas-nangang",
+    "vieshow-ximending": "vscinemas-ximen",
+    "showtime-dajudan": "showtimes-dajudan",
+    "spot-taipei": "spot-taipei",
+    "eslite-cinema": "eslite",
+    "miramar-cinema": "miramar-dazhi",
+    "showtime-nangang": "century-nangang",
+    "showtime-ximending": "century-ximen",
+    "jintri-showtime": "century-ximen",
+    "true-good-beauty": "re:真善美",
+    "lux-cinema": "lux",
+    "ambassador-changchun": "ambassador-taipei-changchun",
+    "vieshow-linkou": "vscinemas-linkou",
+    "vieshow-banqiao": "vscinemas-banciao",
+    "vieshow-zhonghe": "vscinemas-zhonghe",
+    "vieshow-xindian-yulon": "vscinemas-xindian",
+    "shinkong-taoyuan": "skcinemas-taoyuan",
+    "vieshow-hsinchu": "vscinemas-hsinchu-bigcity",
+    "vieshow-tigercity": "vscinemas-muvie-taichung",
+    "vieshow-tainan": "vscinemas-tainan-nanfang",
+    "vieshow-tainan-fe21": "vscinemas-tainan"
+  };
+  var seatsMem = null;
+  function loadSeats() {
+    return seatsMem ||= (async () => {
+      let disk = null;
+      try {
+        disk = JSON.parse(cacheGet("seats.json") || "null");
+      } catch (_) {
+      }
+      if (disk && disk.d && Date.now() - disk.at < 24 * 36e5) return disk.d;
+      try {
+        const r = await platform().fetchText(SEATS_URL + "?t=" + Math.floor(Date.now() / 36e5), { accept: "application/json" });
+        const d = r.status === 200 ? JSON.parse(r.body) : null;
+        if (d && Array.isArray(d.list)) {
+          cacheSet("seats.json", JSON.stringify({ at: Date.now(), d }));
+          return d;
+        }
+      } catch (_) {
+      }
+      return disk ? disk.d : null;
+    })();
+  }
+  var seatHallKey = (s) => String(s || "").toLowerCase().replace(/\s+/g, "").replace(/^第/, "").replace(/影?廳$/, "");
+  var seatSpec = (s) => {
+    const t = String(s || "").toLowerCase().replace(/\s+/g, "");
+    return /imax/.test(t) ? "imax" : /dolby|杜比/.test(t) ? "dolby" : /4dx/.test(t) ? "4dx" : /titan|泰坦/.test(t) ? "titan" : /screenx/.test(t) ? "screenx" : "";
+  };
+  function seatTips(d, c, seat, version) {
+    const halls = [];
+    if (d) for (const x of d.list) {
+      const to = SEAT_CINEMAS[x.slug];
+      if (to && (to.startsWith("re:") ? new RegExp(to.slice(3)).test(c.name) : to === c.id)) halls.push(...x.halls);
+    }
+    if (!halls.length) return { halls, hit: [] };
+    const hm = String(seat || "").match(/(第?\s*\d+|[A-Za-z]+|[\u4e00-\u9fff]{1,4})\s*廳/);
+    const spec = seatSpec(version);
+    let hit = [];
+    if (hm) {
+      const k = seatHallKey(hm[0]);
+      hit = halls.filter((h) => seatHallKey(h.h) === k);
+      if (hit.length > 1 && spec) hit = hit.filter((h) => seatSpec(h.f) === spec);
+      else if (hit.length > 1) hit = hit.filter((h) => !seatSpec(h.f)).concat(hit.filter((h) => seatSpec(h.f))).slice(0, 1);
+    } else if (spec) hit = halls.filter((h) => seatSpec(h.f) === spec || seatSpec(h.h) === spec);
+    return { halls, hit };
+  }
+  var seatRowLabel = (r) => r ? `${r.replace(/\s*[~～]\s*/g, "–")} 排` : "—";
   var POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/posters.json";
   var yearPostersMem = null;
   function yearPosters() {
@@ -6040,7 +6117,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1150",
+    version: "2026.12.05-1206",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
