@@ -37,6 +37,7 @@ export interface Settings {
   favorites: string[];
   plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒評分、記觀影日期用）；跟著帳號同步
   afterOff?: boolean; // 關掉「看完後提醒評分」
+  calPlain?: boolean; // 行事曆的行程名稱不加《》（預設加：《片名》）
   safariOpen?: boolean; // 網頁版（加到主畫面的）：外部連結直接用 Safari 開，不用內建瀏覽器（只存在這台裝置；預設關）
   recentCinemas?: string[]; // 最近查看的影城（最多 6 間，新的在前；只存在這台裝置）
   calendar?: string;
@@ -302,9 +303,9 @@ export function saveSettings(s: Settings): void {
 // ── 用 Google 登入同步設定（網頁版）──
 const DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
 /** 會同步的設定：三種收藏、廣告時間、地圖、通知的選項。行事曆名稱是每台裝置各自的，不同步 */
-export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; favIssuers?: string[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean }
+export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; favIssuers?: string[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean }
 export function syncPick(s: Settings): SyncData {
-  return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), ...(s.afterOff ? { afterOff: true } : {}) };
+  return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
 }
 // ── 看完後提醒：加入行事曆的場次散場後，提醒評分、記觀影日期（只在 App 裡提醒，不推播）──
 /** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
@@ -337,6 +338,11 @@ export function planWhen(p: WatchPlan): { day: string; label: string } {
   const day = d.toISOString().slice(0, 10);
   return { day, label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
 }
+/** 行事曆的行程名稱：預設《片名》；設定裡關掉就只寫片名。片名本身已經有《》的不再加 */
+export function calEventTitle(title: string, s: { calPlain?: boolean }): string {
+  const t = String(title || "").trim();
+  return s.calPlain || /^《.*》$/.test(t) ? t : `《${t}》`;
+}
 /** 把伺服器上的那一份整個套用到這台（另一台改過之後，這台開啟時用） */
 export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
   const out: Settings = { ...s };
@@ -348,6 +354,7 @@ export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
   if (r.notify && typeof r.notify === "object") out.notify = r.notify;
   if (Array.isArray(r.plans)) out.plans = r.plans.filter((x) => x && typeof x.t === "string" && typeof x.s === "number" && typeof x.e === "number");
   if (typeof r.afterOff === "boolean") out.afterOff = r.afterOff;
+  if (typeof r.calPlain === "boolean") out.calPlain = r.calPlain;
   return out;
 }
 /** 第一次在這台登入：兩邊的收藏合在一起（這台如果還是預設的那四間影城，就不帶過去）；其他設定以伺服器上的為準 */

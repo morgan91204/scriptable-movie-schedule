@@ -123,6 +123,7 @@
     buildFilmIndex: () => buildFilmIndex,
     byShowtime: () => byShowtime,
     cachePoster: () => cachePoster,
+    calEventTitle: () => calEventTitle,
     catalogFind: () => catalogFind,
     catalogHit: () => catalogHit,
     catalogKnow: () => catalogKnow,
@@ -1237,7 +1238,7 @@ function parseTwMovieDay(doc) {
   }
   var DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
   function syncPick(s) {
-    return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, ...s.plans && s.plans.length ? { plans: s.plans } : {}, ...s.afterOff ? { afterOff: true } : {} };
+    return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, ...s.plans && s.plans.length ? { plans: s.plans } : {}, afterOff: !!s.afterOff, calPlain: !!s.calPlain };
   }
   var PLAN_AFTER = 30 * 6e4;
   var PLAN_WITHIN = 7 * 864e5;
@@ -1263,6 +1264,10 @@ function parseTwMovieDay(doc) {
     const day = d.toISOString().slice(0, 10);
     return { day, label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
   }
+  function calEventTitle(title, s) {
+    const t = String(title || "").trim();
+    return s.calPlain || /^《.*》$/.test(t) ? t : `《${t}》`;
+  }
   function syncApply(s, r) {
     const out = { ...s };
     if (Array.isArray(r.favorites)) out.favorites = r.favorites.filter((x) => typeof x === "string");
@@ -1273,6 +1278,7 @@ function parseTwMovieDay(doc) {
     if (r.notify && typeof r.notify === "object") out.notify = r.notify;
     if (Array.isArray(r.plans)) out.plans = r.plans.filter((x) => x && typeof x.t === "string" && typeof x.s === "number" && typeof x.e === "number");
     if (typeof r.afterOff === "boolean") out.afterOff = r.afterOff;
+    if (typeof r.calPlain === "boolean") out.calPlain = r.calPlain;
     return out;
   }
   function syncMerge(local, r) {
@@ -6034,7 +6040,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1058",
+    version: "2026.12.05-1126",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
