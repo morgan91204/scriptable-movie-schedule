@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1406
+// @movie-schedule-app 電影行程 v2026.12.05-1421
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -494,8 +494,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-hist .bars i.zero{opacity:.18}
 .cm-hist .axis{display:flex;justify-content:space-between;font-size:10px;color:var(--fg2);margin-top:2px}
 .cm-hist .bars,.cm-hist .axis{display:flex}
-.cm-pick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.cm-pick{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:8px}
 .cm-num{min-width:0;height:44px;padding:0;text-align:center;border-radius:9px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--chip);color:var(--fg2)}
+@media(max-width:359px){.cm-pick{gap:3px}.cm-num{font-size:14px}}
 .cm-num.on{background:var(--accent);color:#fff}
 .cm-num:active{transform:scale(.92)}
 .cm-ends{margin-top:6px;font-size:11.5px;color:var(--fg2)}
@@ -1346,6 +1347,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "評分的 1～10 改成一行排完（電影頁評分卡、短評頁都是），不用再占兩行" },
       { kind: "better", text: "場次上面的海報特典縮成一行：先只放最新的那一版，舊版收在右邊的「舊版 ▸」，點了才展開" },
       { kind: "better", text: "電影頁按「查場次」：捲到日期那張卡片剛好貼在頂欄下面，不會露出上一段的邊" },
       { kind: "better", text: "還沒評分就點進短評：寫短評的地方直接可以選分數，選好就打開輸入框，不用再回電影頁評分" },
