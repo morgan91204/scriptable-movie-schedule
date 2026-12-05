@@ -2890,15 +2890,26 @@ class App {
       </Page>
     );
   }
-  /** 這一天所在那一週的海報特典文章入口（一行：第幾週＋各版本的號碼，新的在前；放不下就左右滑）；那一週還沒有文章就不顯示 */
+  bonusOlder = false; // 場次上面的海報特典：舊版有沒有展開（預設收合）
+  /** 這一天所在那一週的海報特典文章入口：先只放最新的那一版（版本號最大的；文章沒標版本的存成 0），舊版收在「舊版 ▸」裡；那一週還沒有文章就不顯示 */
   async bonusRow(date: string): Promise<string> {
     const { w, posts } = await bonusFor(date).catch(() => ({ w: 0, posts: [] }));
     if (!posts.length) return "";
+    const all = posts.slice().sort((a, b) => b.v - a.v);
+    const p = all[0], old = all.slice(1);
     return (
       <div class="bn">
-        <span>🔗 第 {w} 週特典</span>
-        {/* 版本可以有小數（第2.5版）；文章沒標版本的（存成 0）不寫版本 */}
-        {posts.map((p) => <button aria-label={`前往第 ${w} 週海報特典文章${p.v ? `第 ${p.v} 版` : ""}（Threads）`} onTap={() => Safari.open(p.url)}>{p.v ? String(p.v) : "文章 ›"}</button>)}
+        <div class="bn-top">
+          <button class="bn-new" aria-label={`前往第 ${w} 週海報特典文章${p.v ? `最新版（第 ${p.v} 版）` : ""}（Threads）`} onTap={() => Safari.open(p.url)}>
+            🔗 第 {w} 週<span class="lg">海報</span>特典{p.v ? <em><span class="lg">最新・</span>第 {p.v} 版</em> : null} ›
+          </button>
+          {old.length ? <button class="bn-more" aria-expanded={this.bonusOlder ? "true" : "false"} onTap={() => { this.bonusOlder = !this.bonusOlder; }}>{this.bonusOlder ? "收合 ▴" : `舊版 ${old.length} ▸`}</button> : null}
+        </div>
+        {old.length && this.bonusOlder ? (
+          <div class="bn-old">
+            {old.map((x) => <button aria-label={`前往第 ${w} 週海報特典文章${x.v ? `第 ${x.v} 版` : ""}（Threads）`} onTap={() => Safari.open(x.url)}>{x.v ? `第 ${x.v} 版` : "文章 ›"}</button>)}
+          </div>
+        ) : null}
       </div>
     );
   }
