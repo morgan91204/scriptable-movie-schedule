@@ -970,7 +970,7 @@ window.__gw=function(g,open){var w=document.getElementById('gw');if(!w)return;if
   w.querySelectorAll('.gw-i').forEach(function(x){var xg=x.getAttribute('data-g');if(xg==='mine'){x.style.display='';return;}var ok=cur==='all'||xg===cur;if(ok)tot++;
     x.style.display=ok&&(n<lim||x.classList.contains('on'))?'':'none';if(ok&&n<lim)n++;});
   var m=document.getElementById('gw-more');if(m){m.style.display=tot>lim?'':'none';var b=m.querySelector('button');if(b)b.textContent='查看更多（共 '+tot+' 張）';}};
-// 記錄特典：上傳自己拍的照片。先在手機縮成長邊 1600px 的 JPEG（重新畫一次，拍攝地點等資訊就不會帶上去），再交給伺服器轉存 ImgBB。
+// 記錄特典：上傳自己拍的照片。先在手機縮成長邊 1280px 的 JPEG（重新畫一次，拍攝地點等資訊就不會帶上去），再交給伺服器轉存 ImgBB。
 // 每張照片在海報牆最前面多一格（顯示進度），傳好就選起來；data-one = 修改一筆（只能選一張）
 window.__gwSync=function(){var g=document.getElementById('gw');if(!g)return;var a=[],busy=0;g.querySelectorAll('.gw-i').forEach(function(x){if(x.classList.contains('busy'))busy++;else if(x.classList.contains('on')&&x.getAttribute('data-p'))a.push(x.getAttribute('data-p'));});
   var v=document.getElementById('gw-img');if(v)v.value=a.join(',');var b=document.getElementById('gw-busy');if(b)b.value=String(busy);
@@ -978,8 +978,8 @@ window.__gwSync=function(){var g=document.getElementById('gw');if(!g)return;var 
 window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('.gw-up');if(!g||!up)return;var pick=up.getAttribute('data-pick')||'';
   var files=Array.prototype.slice.call(inp.files||[],0,10);inp.value='';var q=__gwUp.q||(__gwUp.q=[]);
   // 上一次離開頁面時還卡著的（那一格已經不在畫面上）：清掉，不要擋住這一次
-  for(var qi=q.length-1;qi>=0;qi--)if(!q[qi].t.isConnected)q.splice(qi,1);if(__gwUp.cur&&!__gwUp.cur.isConnected){__gwUp.on=0;__gwUp.cur=null;}
-  // 每張先放一格（排隊中），再一張一張傳：手機網路慢時不會同時塞好幾張
+  for(var qi=q.length-1;qi>=0;qi--)if(!q[qi].t.isConnected)q.splice(qi,1);__gwUp.live=(__gwUp.live||[]).filter(function(x){return x.isConnected;});__gwUp.on=__gwUp.live.length;
+  // 每張先放一格（排隊中），最多同時傳 3 張，其他排隊
   files.forEach(function(f){
     var t=document.createElement('button');t.type='button';t.className='gw-i mine busy';t.setAttribute('data-g','mine');t.setAttribute('aria-label','自己上傳的照片');
     var im=document.createElement('img');im.alt='';var src=URL.createObjectURL(f);im.src=src;t.appendChild(im);
@@ -987,15 +987,15 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
     var ov=document.createElement('span');ov.className='gw-ov';ov.textContent='等待上傳…';t.appendChild(ov);
     up.parentNode.insertBefore(t,up.nextSibling);q.push({t:t,ov:ov,src:src});});
   __gwSync();
-  var run=function(){if(__gwUp.on)return;var it=q.shift();if(!it)return;__gwUp.on=1;var t=it.t,ov=it.ov,over=0;__gwUp.cur=t;
-    var next=function(){if(over)return;over=1;clearTimeout(wd);__gwUp.on=0;__gwUp.cur=null;__gwSync();run();};
+  var run=function(){if((__gwUp.on||0)>=3)return;var it=q.shift();if(!it)return;__gwUp.on=(__gwUp.on||0)+1;var t=it.t,ov=it.ov,over=0;__gwUp.live.push(t);
+    var next=function(){if(over)return;over=1;clearTimeout(wd);__gwUp.live=__gwUp.live.filter(function(x){return x!==t;});__gwUp.on=__gwUp.live.length;__gwSync();run();};
     // 最多等 60 秒：伺服器或圖床沒回應就當失敗，換下一張（不會整排卡住）
     var xr=null,wd=setTimeout(function(){if(xr)try{xr.abort();}catch(e){}fail('等太久沒回應');},60000);
     var fail=function(msg){if(over)return;t.classList.remove('busy');t.classList.add('bad');ov.textContent=msg+'，點一下移除';t.onclick=function(){t.remove();__gwSync();};next();};
     var img=new Image();img.onerror=function(){fail('讀不到這張照片');};
     img.onload=function(){
-      var k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);var data=c.toDataURL('image/jpeg',0.85);
+      var k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);var data=c.toDataURL('image/jpeg',0.8);
       var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}
       var x=new XMLHttpRequest();xr=x;x.open('POST','/api/social/gift-upload');x.setRequestHeader('content-type','application/json');
       x.upload.onprogress=function(e){if(e.lengthComputable)ov.textContent=e.loaded>=e.total?'處理中…':'上傳中 '+Math.round(e.loaded/e.total*100)+'%';};
@@ -1005,7 +1005,7 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
           if(g.querySelectorAll('.gw-i.on').length<10)t.classList.add('on');t.setAttribute('onclick',pick);next();}
         else fail(x.status===429?'今天上傳太多張了':x.status===503||(d&&d.error==='host refused')?'圖床暫時不能用':x.status===401?'要先登入':x.status===413?'照片太大':x.status===504?'圖床沒回應':'上傳失敗');};
       var sh=document.getElementById('gw-share');ov.textContent='上傳中 0%';x.send(JSON.stringify({token:tok,img:data,m:up.getAttribute('data-m')||'',share:!sh||sh.value==='1'}));};
-    img.src=it.src;};
+    img.src=it.src;run();};
   run();};
 // 記錄特典：檢舉別人分享的照片（先問一次）。送出後這一格就收起來，不會再選到
 window.__gwRep=function(t){if(!t||!confirm('檢舉這張照片？管理員會來看。'))return;var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}

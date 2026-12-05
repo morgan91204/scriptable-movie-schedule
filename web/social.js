@@ -916,7 +916,7 @@ export async function social(hub, path, b) {
     return json({ ok: true, adopted: n });
   }
   if (op === "gift-upload") {
-    // 記錄特典：上傳自己拍的照片。手機先縮成長邊 1600px 的 JPEG（順便去掉拍攝地點等資訊），這裡轉給 ImgBB 存，回傳圖片網址。
+    // 記錄特典：上傳自己拍的照片。手機先縮成長邊 1280px 的 JPEG（順便去掉拍攝地點等資訊），這裡轉給 ImgBB 存，回傳圖片網址。
     // 金鑰只在伺服器（IMGBB_KEY），送過去的只有圖片本身，不帶使用者或片刻的識別資料。總量不限，每人每天 20 張（防灌爆，整個 App 共用一把金鑰）
     if (!uid) return need();
     const key = String(hub.env.IMGBB_KEY || "").trim();
