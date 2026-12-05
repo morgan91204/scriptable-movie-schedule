@@ -1195,7 +1195,11 @@ function morph(o,n){var oc=o.firstChild,nc=n.firstChild,on,nn;
   while(nc){nn=nc.nextSibling;
     if(!oc)o.appendChild(nc);
     else{on=oc.nextSibling;
-      if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){syncAttrs(nc,oc);morph(oc,nc);
+      if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){
+        // 輸入框、文字框：新畫面要放的字跟上一次畫的不一樣（例如點了草稿放回表單）才換掉；一樣就留著使用者正在打的字
+        var tg=oc.tagName,ov=tg==='INPUT'?oc.getAttribute('value'):tg==='TEXTAREA'?oc.defaultValue:null,nv=tg==='INPUT'?nc.getAttribute('value'):tg==='TEXTAREA'?nc.defaultValue:null;
+        syncAttrs(nc,oc);morph(oc,nc);
+        if((tg==='INPUT'&&oc.type!=='checkbox'&&oc.type!=='radio'&&oc.type!=='file'||tg==='TEXTAREA')&&ov!==nv)oc.value=nv||'';
         if(oc.tagName==='OPTION')oc.selected=nc.hasAttribute('selected'); // 選單選中的那一項、勾選框的勾：光改屬性不會動到畫面上的狀態，要另外設
         else if(oc.tagName==='INPUT'&&(oc.type==='checkbox'||oc.type==='radio'))oc.checked=nc.hasAttribute('checked');}
       else if(oc.nodeType===3&&nc.nodeType===3){if(oc.nodeValue!==nc.nodeValue)oc.nodeValue=nc.nodeValue;}

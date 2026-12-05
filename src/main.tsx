@@ -3480,6 +3480,7 @@ class App {
     );
   }
   newsDraft = { id: 0, title: "", body: "", url: "/", aud: "all", inapp: true };
+  newsJump = 0; // 點了發過的公告：表單在頁面最上面，捲回去讓人看到已經放好了
   newsPlan: { id: number; title: string; body: string; url: string; aud: string; total: number; inapp: boolean } | null = null; // 伺服器算好「會送給幾台」、等管理員按確定
   /** 管理員：發送站長公告。先填內容 → 可以先發給自己看 → 看會送給幾台 → 確定才發。發出去收不回來 */
   async adminNewsView(): Promise<string> {
@@ -3509,7 +3510,7 @@ class App {
           </Section>
         ) : (
           <Section title="公告內容" hint="推播只有開了通知、而且沒關掉「站長公告」的裝置收得到。標題最多 40 字、內文最多 120 字。">
-            <div class="nt-form">
+            <div class="nt-form" data-jump={this.newsJump ? `news-${this.newsJump}` : undefined}>
               <input class="field" name="title" maxlength="40" placeholder="標題" value={d.title} />
               <textarea class="field" name="body" maxlength="120" rows="3" placeholder="內文">{esc(d.body)}</textarea>
             </div>
@@ -3537,7 +3538,7 @@ class App {
         )}
         {!plan && drafts.length ? (
           <Section title={`草稿（${drafts.length}）`} hint="點一份放回上面修改或發送；發出去的草稿會自動拿掉。">
-            {drafts.map((x) => <Item title={(x.id === d.id ? "✎ " : "") + (x.title || "（還沒寫標題）")} subtitle={`開「${name(URLS, x.url)}」｜${name(AUDS, x.aud)}${x.body ? "\n" + x.body : ""}`} full chevron={false} onTap={() => { this.newsDraft = { id: x.id, title: x.title, body: x.body, url: x.url, aud: x.aud, inapp: true }; }} action={{ label: "刪除", hint: "刪除這份草稿", onTap: async () => { try { await sy.adm("users", { op: "broadcast", draft: "del", id: x.id }); if (d.id === x.id) d.id = 0; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />)}
+            {drafts.map((x) => <Item title={(x.id === d.id ? "✎ " : "") + (x.title || "（還沒寫標題）")} subtitle={`開「${name(URLS, x.url)}」｜${name(AUDS, x.aud)}${x.body ? "\n" + x.body : ""}`} full chevron={false} onTap={() => { this.newsDraft = { id: x.id, title: x.title, body: x.body, url: x.url, aud: x.aud, inapp: true }; this.newsJump = Date.now(); }} action={{ label: "刪除", hint: "刪除這份草稿", onTap: async () => { try { await sy.adm("users", { op: "broadcast", draft: "del", id: x.id }); if (d.id === x.id) d.id = 0; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />)}
           </Section>
         ) : null}
         {!plan && live ? (
@@ -3546,8 +3547,8 @@ class App {
           </Section>
         ) : null}
         {log.length ? (
-          <Section title="發過的公告">
-            {log.map((l) => <Item title={l.title} subtitle={`${clockLabel(l.at)}｜${name(AUDS, l.aud)}｜${l.done ? "" : "發送中，"}送出 ${l.sent} 台${l.held ? `、${l.held} 台等勿擾時段過後` : ""}${(l as any).skip ? `、${(l as any).skip} 台今天已收滿 2 則沒送` : ""}（共 ${l.total} 台）\n${l.body}`} chevron={false} />)}
+          <Section title="發過的公告" hint={plan ? "" : "點一則把標題、內文、對象放回上面，可以修改後再發一次（不會直接送出）。"}>
+            {log.map((l) => <Item onTap={plan ? undefined : () => { this.newsDraft = { id: 0, title: l.title, body: l.body, url: URLS.some((x) => x[0] === l.url) ? l.url : "/", aud: AUDS.some((x) => x[0] === l.aud) ? l.aud : "all", inapp: true }; this.newsJump = Date.now(); }} title={l.title} subtitle={`${clockLabel(l.at)}｜${name(AUDS, l.aud)}｜${l.done ? "" : "發送中，"}送出 ${l.sent} 台${l.held ? `、${l.held} 台等勿擾時段過後` : ""}${(l as any).skip ? `、${(l as any).skip} 台今天已收滿 2 則沒送` : ""}（共 ${l.total} 台）\n${l.body}`} chevron={false} />)}
           </Section>
         ) : null}
       </Page>

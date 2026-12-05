@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2125
+// @movie-schedule-app 電影行程 v2026.12.05-2152
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1275,7 +1275,11 @@ function morph(o,n){var oc=o.firstChild,nc=n.firstChild,on,nn;
   while(nc){nn=nc.nextSibling;
     if(!oc)o.appendChild(nc);
     else{on=oc.nextSibling;
-      if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){syncAttrs(nc,oc);morph(oc,nc);
+      if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){
+        // 輸入框、文字框：新畫面要放的字跟上一次畫的不一樣（例如點了草稿放回表單）才換掉；一樣就留著使用者正在打的字
+        var tg=oc.tagName,ov=tg==='INPUT'?oc.getAttribute('value'):tg==='TEXTAREA'?oc.defaultValue:null,nv=tg==='INPUT'?nc.getAttribute('value'):tg==='TEXTAREA'?nc.defaultValue:null;
+        syncAttrs(nc,oc);morph(oc,nc);
+        if((tg==='INPUT'&&oc.type!=='checkbox'&&oc.type!=='radio'&&oc.type!=='file'||tg==='TEXTAREA')&&ov!==nv)oc.value=nv||'';
         if(oc.tagName==='OPTION')oc.selected=nc.hasAttribute('selected'); // 選單選中的那一項、勾選框的勾：光改屬性不會動到畫面上的狀態，要另外設
         else if(oc.tagName==='INPUT'&&(oc.type==='checkbox'||oc.type==='radio'))oc.checked=nc.hasAttribute('checked');}
       else if(oc.nodeType===3&&nc.nodeType===3){if(oc.nodeValue!==nc.nodeValue)oc.nodeValue=nc.nodeValue;}
@@ -1502,6 +1506,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "管理員發送公告：點「發過的公告」裡的一則，會把標題、內文、對象放回表單，可以修改後再發一次" },
       { kind: "better", text: "電腦版：能點的地方滑鼠游標會變手指、滑過去有底色；週次可以用鍵盤左右鍵換；用 Tab 鍵走到的按鈕有外框" },
       { kind: "better", text: "週票房的週次改成一列就能前後換（‹ 上一週、› 下一週），點中間那格可以直接選某一週（週次多也不用一週一週翻）；也修好選了過去的週次後，出品國別、發行商兩個篩選會不見的問題" },
       { kind: "better", text: "首頁的收藏順序改成跟設定頁一樣：影城、電影、影人、發行商" },
