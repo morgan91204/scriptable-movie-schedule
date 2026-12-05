@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1217
+// @movie-schedule-app 電影行程 v2026.12.05-1220
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1324,6 +1324,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "「把片刻分享給朋友」頁改得更清楚：直接列出每一句全文，點一句打勾選它，下面是「分享」和「只複製連結」" },
       { kind: "new", text: "確認行程的「影廳／座位」加上座位建議（試用）：有資料的影城會提示建議坐哪一排，IMAX、4DX 等特殊廳會直接對到那一廳；點進去先看這場那一廳，其他廳收在「顯示其他」裡。資料來自 Wei Lee〈電影院座位個人喜好〉，每天更新" },
       { kind: "better", text: "加入行事曆完成頁改得更緊湊：片名、時間、影城和「再下載」、「分享」放在同一張卡，不用往下滑就看得到訂票按鈕" },
       { kind: "better", text: "加入行事曆的行程名稱改成《片名》；不想要書名號可以到設定「行事曆與導航」關掉" },

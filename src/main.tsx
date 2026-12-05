@@ -990,24 +990,14 @@ class App {
     const pick = OPTIONS[this.sharePick] || OPTIONS[0];
     return (
       <Page title="分享片刻給朋友" onBack={() => this.back()}>
-        {/* 一進來就能按分享：上面是實際會送出去的內容（文字＋網址），下面一排可以換一句 */}
-        <Section>
-          <div class="sv">
-            <p class="sv-text">{esc(pick.text)}</p>
-            <p class="sv-url">{esc(SITE_URL.replace(/^https?:\/\//, "") + "/")}</p>
-          </div>
-          <div class="nt-form">
-            <Button label="分享" onTap={async () => { useEvent("ashare"); await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} />
-            <Button label="只複製連結" kind="secondary" onTap={async () => { useEvent("ashare"); Pasteboard.copy(SITE_URL + "/"); await this.ui.toast("已複製連結"); }} />
-          </div>
+        {/* 直接列出每一句的全文，點一句選它（打勾）；下面兩顆按鈕。網址會自動接在後面，寫在說明裡 */}
+        <Section title="選一句話" hint={`分享時會附上片刻的網址：${SITE_URL.replace(/^https?:\/\//, "")}`}>
+          {OPTIONS.map((o, i) => (
+            <Item title={o.text} icon={i === this.sharePick ? "✓" : " "} accent={i === this.sharePick} chevron={false} onTap={() => { this.sharePick = i; }} />
+          ))}
         </Section>
-        <Section title="換一句">
-          <div class="tsel-row rg" role="radiogroup" aria-label="分享文字">
-            {OPTIONS.map((o, i) => (
-              <button class={"tsel-pill" + (i === this.sharePick ? " on" : "")} role="radio" aria-checked={i === this.sharePick ? "true" : "false"} onTap={() => { this.sharePick = i; }}>{esc(o.label)}</button>
-            ))}
-          </div>
-        </Section>
+        <Button label="分享" onTap={async () => { useEvent("ashare"); await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} />
+        <Button label="只複製連結" kind="secondary" onTap={async () => { useEvent("ashare"); Pasteboard.copy(SITE_URL + "/"); await this.ui.toast("已複製連結"); }} />
       </Page>
     );
   }
