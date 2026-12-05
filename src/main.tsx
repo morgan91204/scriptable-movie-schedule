@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -876,6 +876,7 @@ class App {
         </Section>
         <Section title="內容">
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
+          <Item icon="📷" title="使用者上傳的照片" onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
@@ -1866,7 +1867,7 @@ class App {
   /** 記錄特典的單選列：一排膠囊按鈕＋隱藏欄位（放不下就左右滑）。類型換成不是海報時收起尺寸；尺寸選「其他」時打開自己填的欄位 */
   giftChoice(label: string, name: string, opts: { id: string; label: string }[], value: string): string {
     const js = "var r=this.parentNode;r.querySelectorAll('.gw-c').forEach(function(x){x.classList.remove('on');x.setAttribute('aria-checked','false')});this.classList.add('on');this.setAttribute('aria-checked','true');var v=this.getAttribute('data-v');r.parentNode.querySelector('input[type=hidden]').value=v;"
-      + (name === "kind" ? "document.getElementById('gw-size').style.display=v==='poster'?'':'none';" : "")
+      + (name === "kind" ? "document.getElementById('gw-size').style.display=v==='poster'?'':'none';var w=document.getElementById('gw-wrap');if(w){w.setAttribute('data-k',v);if(v==='card'){w.querySelectorAll('.gw-i.on:not(.mine)').forEach(function(x){x.classList.remove('on')});__gwSync();}}" : "")
       + (name === "size" ? "var t=document.getElementById('gw-sz');t.style.display=v==='other'?'':'none';if(v==='other')t.focus();" : "");
     return (
       <div class="gw-f">
@@ -1941,7 +1942,7 @@ class App {
       <Page title="特典" subtitle={name || undefined} onBack={() => this.back()} right={name ? undefined : <button class="bar-save" onTap={() => this.openGiftForm(g.title, { edit: g, detail: true })}>編輯</button>}>
         <Section>
           <div class="gd">
-            {src ? <figure><img src={src} alt="" /><figcaption>電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）</figcaption></figure>
+            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? "自己拍的照片" : "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
               : <figure><span class="gd-none" aria-hidden="true">{kind.icon}</span><figcaption>沒有配圖</figcaption></figure>}
           </div>
         </Section>
@@ -2081,7 +2082,7 @@ class App {
             <Section title={`${mine.length} 件`}><div class="gl-list">{mine.map((g) => this.giftRow(g, name, false))}</div></Section>
           )}
           {name && !failed ? <Section><Item icon="🎁" title={`看 ${name} 的全部特典`} onTap={() => this.go(() => this.giftsView(name), "讀取特典…")} /></Section> : null}
-          {mine.length ? <p class="hint">縮圖是電影配圖，來自 TMDB。</p> : null}
+          {mine.length ? <p class="hint">縮圖是電影配圖（來自 TMDB）或自己拍的照片。</p> : null}
         </Page>
       );
     }
@@ -2101,7 +2102,7 @@ class App {
             <div class="gl-list">{grp.items.map((g) => this.giftRow(g, name))}</div>
           </Section>
         ))}
-        {list.length ? <p class="hint">縮圖是電影配圖，來自 TMDB。</p> : null}
+        {list.length ? <p class="hint">縮圖是電影配圖（來自 TMDB）或自己拍的照片。</p> : null}
       </Page>
     );
   }
@@ -2161,7 +2162,7 @@ class App {
     const FOLD = 9999; // 這個語言的海報全部列出來，不收合（圖是滑到才載入，不會一次全抓）
     const sel0 = String(v0.img || "").split(",").filter(Boolean); // 已經選的圖（新增可以好幾張）
     const orig = g ? g.img : "";
-    const orphan = !!orig && !d.wall.some((x) => x.p === orig); // 原本那張已經不在清單裡（TMDB 換過圖）：照樣留著給他看
+    const orphan = !!orig && !giftMine(orig) && !d.wall.some((x) => x.p === orig); // 原本那張已經不在清單裡（TMDB 換過圖）：照樣留著給他看
     const wall: (WallPoster & { g: string })[] = (orphan ? [{ p: orig, l: "", r: "" } as WallPoster, ...d.wall] : d.wall).map((x) => ({ ...x, g: wallLang(x) }));
     const langs = WALL_LANGS.map((x) => ({ ...x, n: wall.filter((w) => w.g === x.id).length })).filter((x) => x.n);
     const cur = wall.find((x) => x.p === sel0[0]);
@@ -2170,10 +2171,13 @@ class App {
     const tiles = wall.map((x) => { const ok = lang0 === "all" || x.g === lang0, on = sel0.indexOf(x.p) >= 0; const show = ok && (shownN < FOLD || on); if (ok && shownN < FOLD) shownN++; return { ...x, on, show }; });
     const total0 = lang0 === "all" ? wall.length : wall.filter((x) => x.g === lang0).length;
     // 點圖只在畫面上換選取狀態、把路徑寫進隱藏欄位，不重畫整頁（填到一半的字才不會不見）。新增可以複選；修改一筆只能一張。再點一次取消，都不選就是不配圖
-    const sync = "var a=[];g.querySelectorAll('.gw-i.on').forEach(function(x){a.push(x.getAttribute('data-p'))});document.getElementById('gw-img').value=a.join(',');var n=document.getElementById('gw-n');if(n)n.textContent=a.length?('已選 '+a.length+' 張'+(a.length>1?'，會各記一筆':'')):'還沒選（不配圖）'";
-    const pick = "var g=this.parentNode;" + (g ? "var was=this.classList.contains('on');g.querySelectorAll('.gw-i.on').forEach(function(x){x.classList.remove('on')});if(!was)this.classList.add('on');" : "if(!this.classList.contains('on')&&g.querySelectorAll('.gw-i.on').length>=10)return;this.classList.toggle('on');") + sync;
+    const pick = "var g=this.parentNode;" + (g ? "var was=this.classList.contains('on');g.querySelectorAll('.gw-i.on').forEach(function(x){x.classList.remove('on')});if(!was)this.classList.add('on');" : "if(!this.classList.contains('on')&&g.querySelectorAll('.gw-i.on').length>=10)return;this.classList.toggle('on');") + "__gwSync()";
+    // 自己上傳的照片（ImgBB）：已經選的放在上傳格後面，一直顯示（不分海報語言）
+    const mine = sel0.filter(giftMine);
+    const kind0 = String(v0.kind || "");
     const cinData = JSON.stringify(this.cinemas.map((c) => [c.name, [c.city, c.district].filter(Boolean).join(" "), c.aliases || ""]));
     const save = async (v: Record<string, string>) => {
+      if (String(v.busy || "0") !== "0") { await this.ui.toast("照片還在上傳，等一下再儲存"); return; }
       const body = { m: k, title, kind: String(v.kind || "other"), size: v.kind !== "poster" ? "" : v.size === "other" && String(v.sizeText || "").trim() ? GIFT_SIZE_CUSTOM + String(v.sizeText).trim() : String(v.size || ""), hall: String(v.hall || ""), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), imgs: String(v.img || "").split(",").filter(Boolean), imdb: d.imdb };
       try {
         const r = await social<{ added?: boolean; gifts: Gift[] }>(g ? "gift-set" : "gift-add", g ? { ...body, id: g.id } : body);
@@ -2220,30 +2224,41 @@ class App {
               <div class="gw-r"><span>領取日期</span><div class="gw-rv">{this.dateRow("d", v0.d, "領取日期")}</div></div>
             </div>
             <input type="hidden" id="gw-img" name="img" value={v0.img} />
+            <input type="hidden" id="gw-busy" name="busy" value="0" />
             <input type="hidden" id="gw-lang-v" name="lang" value={lang0} />
           </div>
         </Section>
-        <Section title={g ? "選擇配圖（選填）" : "選擇配圖（選填，可多選）"} hint={wall.length ? (g ? "" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + "再點一次取消；都不選就是不配圖，會用類型圖示代替。圖片來自 TMDB。" : ""}>
-          {d.err ? <Note kind="warn" text={d.err} /> : !wall.length ? <><Note text={!d.imdb ? "認不出這部片是資料庫裡的哪一部，所以沒辦法列出海報；可以只記文字。" : "這部片在 TMDB 上還沒有海報圖；可以只記文字。"} />{tmRow}</> : (
-            <>
-              {/* 海報語言：一排可以按的選項（不是下拉選單，一眼看得出能換）；下面一行是已經選了幾張 */}
-              <div class="gw-lang">
-                <span class="gw-lab">海報語言</span>
-                <div class="gw-langs" id="gw-langs" role="radiogroup" aria-label="海報語言">
-                  {[...langs.map((x) => ({ id: x.id, t: x.label, n: x.n })), { id: "all", t: "全部", n: wall.length }].map((x) => (
-                    <button type="button" role="radio" class={"gw-l" + (x.id === lang0 ? " on" : "")} aria-checked={x.id === lang0 ? "true" : "false"} data-g={x.id} onclick="__gw(this.getAttribute('data-g'))">{esc(x.t)}<i>{x.n}</i></button>
-                  ))}
+        <Section title={g ? "選擇配圖（選填）" : "選擇配圖（選填，可多選）"} hint={(wall.length ? (g ? "" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；自己上傳的照片存在 ImgBB，只當這筆特典的圖。"}>
+          <div id="gw-wrap" data-k={kind0}>
+            {d.err ? <Note kind="warn" text={d.err} /> : wall.length ? (
+              <div class="gw-tmdb">
+                {/* 海報語言：一排可以按的選項（不是下拉選單，一眼看得出能換）；下面一行是已經選了幾張 */}
+                <div class="gw-lang">
+                  <span class="gw-lab">海報語言</span>
+                  <div class="gw-langs" id="gw-langs" role="radiogroup" aria-label="海報語言">
+                    {[...langs.map((x) => ({ id: x.id, t: x.label, n: x.n })), { id: "all", t: "全部", n: wall.length }].map((x) => (
+                      <button type="button" role="radio" class={"gw-l" + (x.id === lang0 ? " on" : "")} aria-checked={x.id === lang0 ? "true" : "false"} data-g={x.id} onclick="__gw(this.getAttribute('data-g'))">{esc(x.t)}<i>{x.n}</i></button>
+                    ))}
+                  </div>
                 </div>
+                <div class="gw-tip">找不到那一張？換個語言找找，或自己拍一張上傳。</div>
+                {tmRow}
               </div>
-              <div class="gw-tip">找不到拿到的那一張？換個語言找找看，或選「全部」。</div>
-              {tmRow}
-              <div class="gw-n" id="gw-n" aria-live="polite">{sel0.length ? `已選 ${sel0.length} 張${sel0.length > 1 ? "，會各記一筆" : ""}` : "還沒選（不配圖）"}</div>
-              <div class="gw" id="gw" data-g={lang0} data-fold={String(FOLD)}>
-                {tiles.map((x) => <button class={"gw-i" + (x.on ? " on" : "")} data-p={x.p} data-g={x.g} style={x.show ? undefined : "display:none"} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w342")} alt="" loading="lazy" /></button>)}
-              </div>
-              <div class="gf-add" id="gw-more" style={total0 > FOLD ? undefined : "display:none"}><button class="btn secondary" onclick="__gw(null,1)">查看更多（共 {total0} 張）</button></div>
-            </>
-          )}
+            ) : <div class="gw-tip">{!d.imdb ? "認不出這部片是資料庫裡的哪一部，沒辦法列出海報；" : "這部片在 TMDB 上還沒有海報圖；"}可以自己拍一張上傳，或只記文字。</div>}
+            <div class="gw-tip gw-cardtip">小卡在 TMDB 上沒有圖，可以自己拍一張上傳。</div>
+            <div class="gw-n" id="gw-n" aria-live="polite">{sel0.length ? `已選 ${sel0.length} 張${sel0.length > 1 ? "，會各記一筆" : ""}` : "還沒選（不配圖）"}</div>
+            <div class="gw" id="gw" data-g={lang0} data-fold={String(FOLD)}>
+              {/* 第一格：自己拍的照片（手機會問要拍照還是從相簿選） */}
+              <label class="gw-up" data-pick={pick} data-one={g ? "1" : undefined}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
+                上傳照片<small>拍照或從相簿選</small>
+                <input type="file" accept="image/*" multiple={g ? undefined : true} onchange="__gwUp(this)" aria-label="上傳自己拍的照片" />
+              </label>
+              {mine.map((p) => <button class="gw-i mine on" data-p={p} data-g="mine" onclick={pick} aria-label="自己上傳的照片"><img src={p} alt="" loading="lazy" /><span class="gw-mine">我的照片</span></button>)}
+              {tiles.map((x) => <button class={"gw-i" + (x.on ? " on" : "")} data-p={x.p} data-g={x.g} style={x.show ? undefined : "display:none"} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w342")} alt="" loading="lazy" /></button>)}
+            </div>
+            {wall.length ? <div class="gf-add" id="gw-more" style={total0 > FOLD ? undefined : "display:none"}><button class="btn secondary" onclick="__gw(null,1)">查看更多（共 {total0} 張）</button></div> : null}
+          </div>
         </Section>
         <Section hint={g || entry ? "" : "儲存後，這部片也會加進「我的片單」（標成看過）。"}>
           <div class="nt-form gw-save">
@@ -2930,6 +2945,30 @@ class App {
           </div>
         ) : null}
       </div>
+    );
+  }
+  /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖；ImgBB 上的檔案要點「刪除頁」到 ImgBB 手動刪 */
+  async adminUploadsView(): Promise<string> {
+    const r = await social<{ list: { id: number; url: string; del: string; gone: number; at: number; name: string; used: number }[] }>("upload-list", {});
+    return (
+      <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
+        <Section title={`最近 ${r.list.length} 張`} hint="拿掉：用到這張的特典改成不配圖，之後也不能再用。ImgBB 上的檔案沒有刪除的 API，要點「刪除頁」到 ImgBB 確認刪除。">
+          {r.list.length ? r.list.map((x) => (
+            <div class="item up-row">
+              <img class="up-th" src={x.url} alt="" loading="lazy" />
+              <div class="up-tx">
+                <b>{esc(x.name || "（沒有暱稱）")}</b>
+                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" : x.used ? `${x.used} 筆特典在用` : "沒有特典在用"}</span>
+                <span class="up-act">
+                  <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button>
+                  {x.del ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
+                  {x.gone ? null : <button type="button" class="up-drop" onTap={async () => { try { await social("upload-drop", { id: x.id }); await this.ui.toast("已拿掉"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>拿掉</button>}
+                </span>
+              </div>
+            </div>
+          )).join("") : <Note text="還沒有人上傳照片。" />}
+        </Section>
+      </Page>
     );
   }
   async adminBonusView(): Promise<string> {

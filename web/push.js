@@ -1008,7 +1008,8 @@ export async function handlePush(req, env, path) {
 /** worker.js 把 /api/social/* 交給這裡（片單、個人頁、追蹤） */
 export async function handleSocial(req, env, path) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
-  if (Number(req.headers.get("content-length") || 0) > 20000) return json({ error: "too large" }, 413);
+  // 上傳特典照片（已在手機縮好，約 0.2～1MB 的 base64）放寬到 5MB；其他動作照舊 2 萬字元
+  if (Number(req.headers.get("content-length") || 0) > (path === "/api/social/gift-upload" ? 5e6 : 20000)) return json({ error: "too large" }, 413);
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
   return hub.fetch(new Request("https://hub" + path.replace("/api/social", "/social"), { method: "POST", body: await req.text(), headers: { "content-type": "application/json" } }));
 }

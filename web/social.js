@@ -53,6 +53,9 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', cinema TEXT NOT NULL DEFAULT '', d TEXT NOT NULL DEFAULT '', img TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
   for (const t of ["entries", "gifts"]) if (!sql.exec("SELECT 1 FROM pragma_table_info('" + t + "') WHERE name = 'fid'").toArray().length) sql.exec("ALTER TABLE " + t + " ADD COLUMN fid TEXT NOT NULL DEFAULT ''");
   sql.exec("CREATE INDEX IF NOT EXISTS gifts_uid ON gifts (uid, at)");
+  // 使用者自己上傳的特典照片（存在 ImgBB）：url = 圖片網址，del = ImgBB 的刪除頁（只有管理員看得到；ImgBB 沒有刪圖的 API），gone = 管理員從紀錄拿掉了
+  sql.exec("CREATE TABLE IF NOT EXISTS uploads (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, url TEXT NOT NULL, del TEXT NOT NULL DEFAULT '', gone INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)");
+  sql.exec("CREATE INDEX IF NOT EXISTS uploads_uid ON uploads (uid, at)");
   // 後來把「是什麼（海報／小卡）」和「哪種影廳的版本（IMAX、4DX…）」拆成兩欄：size = 海報尺寸，hall = 影廳版本。
   // 舊紀錄照搬：a3 → 海報＋A3；imax、4dx、dolby、screenx → 海報＋那個影廳版本（尺寸沒記）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('gifts') WHERE name = 'hall'").toArray().length) {
@@ -105,6 +108,7 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false) {
  *  金鑰是伺服器的加密設定，不會給 App；查過的記 7 天；全站一天最多新查 GENRE_FIND_DAY 次（擋程式亂打） */
 const GENRE_FIND_DAY = 3000;
 /** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
+const UPLOAD_DAY = 20; // 特典照片：每人每天最多上傳幾張
 const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "a4", "a5", "b2", "b3", "b4", "b5", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
 /** 這部片（IMDb 編號）在 TMDB 上的全部海報：中文、無字、英文排前面，最多 150 張。查過的記 7 天；每天全站最多查 GIFT_WALL_DAY 部新的 */
@@ -904,6 +908,42 @@ export async function social(hub, path, b) {
     }
     return json({ ok: true, adopted: n });
   }
+  if (op === "gift-upload") {
+    // 記錄特典：上傳自己拍的照片。手機先縮成長邊 1600px 的 JPEG（順便去掉拍攝地點等資訊），這裡轉給 ImgBB 存，回傳圖片網址。
+    // 金鑰只在伺服器（IMGBB_KEY），送過去的只有圖片本身，不帶使用者或片刻的識別資料。總量不限，每人每天 20 張（防灌爆，整個 App 共用一把金鑰）
+    if (!uid) return need();
+    const key = String(hub.env.IMGBB_KEY || "").trim();
+    if (!key) return json({ error: "no imgbb" }, 503);
+    const img = String(b.img || "").replace(/^data:image\/[a-z]+;base64,/, "");
+    if (!/^[A-Za-z0-9+/]+=*$/.test(img) || img.length < 200) return json({ error: "bad request" }, 400);
+    if (img.length > 4 * 1024 * 1024) return json({ error: "too large" }, 413);
+    if (one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ? AND at > ?", uid, Date.now() - 86400e3).c >= UPLOAD_DAY) return json({ error: "too many uploads" }, 429);
+    const form = new FormData();
+    form.append("image", img);
+    let d = null;
+    try {
+      const r = await fetch((hub.env.IMGBB_BASE || "https://api.imgbb.com") + "/1/upload?key=" + encodeURIComponent(key), { method: "POST", body: form });
+      d = await r.json().catch(() => null);
+      if (!r.ok || !d || !d.success) return json({ error: "upload failed" }, 502);
+    } catch (_) { return json({ error: "upload failed" }, 502); }
+    const url = String((d.data && d.data.url) || "");
+    if (!/^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(url)) return json({ error: "upload failed" }, 502);
+    sql.exec("INSERT INTO uploads (uid, url, del, at) VALUES (?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now());
+    return json({ ok: true, url });
+  }
+  if (op === "upload-list" || op === "upload-drop") {
+    // 管理員：最近上傳的特典照片（看有沒有不適當的）。拿掉 = 用到這張的特典改成不配圖；ImgBB 上的檔案要用刪除頁手動刪
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    if (op === "upload-drop") {
+      const row = one(sql, "SELECT * FROM uploads WHERE id = ?", Number(b.id) || 0);
+      if (!row) return json({ error: "not found" }, 404);
+      sql.exec("UPDATE gifts SET img = '' WHERE img = ?", row.url);
+      sql.exec("UPDATE uploads SET gone = 1 WHERE id = ?", row.id);
+      return json({ ok: true });
+    }
+    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.at, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used FROM uploads u LEFT JOIN users s ON s.uid = u.uid ORDER BY u.id DESC LIMIT 60");
+    return json({ ok: true, list: rows });
+  }
   if (op === "gift-wall") {
     // 記錄特典時挑圖：這部片在 TMDB 上的海報（要登入，免得被拿來大量查）
     const token = String(hub.env.TMDB_TOKEN || "").trim();
@@ -941,13 +981,15 @@ export async function social(hub, path, b) {
     if (op === "gift-set" && !old) return json({ error: "not found" }, 404);
     let imgs = (Array.isArray(b.imgs) ? b.imgs : [b.img]).map((x) => String(x || "")).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 10);
     if (old) imgs = imgs.slice(0, 1);
-    // 圖只收「這部片的 TMDB 海報清單裡有的那一張」（清單挑圖時查過、存著），不收其他來源；修改時沒換圖就不用再驗
+    // 圖只收「這部片的 TMDB 海報清單裡有的那一張」（清單挑圖時查過、存著）或自己上傳的照片，不收其他來源；修改時沒換圖就不用再驗
     const fresh = imgs.filter((x) => !(old && old.img === x));
     if (fresh.length) {
       const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img3:" + b.imdb) : null;
       let wall = [];
       try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
-      if (fresh.some((x) => wall.indexOf(x) < 0)) return json({ error: "bad request" }, 400);
+      // 自己上傳的照片：要是這個帳號自己傳的、管理員沒拿掉的那一張
+      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE uid = ? AND url = ? AND gone = 0", uid, x);
+      if (fresh.some((x) => wall.indexOf(x) < 0 && !mine(x))) return json({ error: "bad request" }, 400);
     }
     if (old) {
       sql.exec("UPDATE gifts SET kind = ?, size = ?, hall = ?, name = ?, cinema = ?, d = ?, img = ? WHERE uid = ? AND id = ?", kind, size, hall, name, cinema, d, imgs[0] || "", uid, old.id);

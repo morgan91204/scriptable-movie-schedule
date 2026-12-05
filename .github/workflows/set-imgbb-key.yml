@@ -1,0 +1,31 @@
+# 把 ImgBB 金鑰交給 Cloudflare 保管（只能手動執行；換新的金鑰時再跑一次）。
+# 用途：記錄特典時，使用者可以上傳自己拍的照片；由網頁版伺服器轉存到 ImgBB（見 web/social.js 的 gift-upload），金鑰只放在伺服器。
+# 做法：把這個程式庫的 Actions secret（IMGBB_KEY）轉存成 Cloudflare Worker「app」的加密設定。
+# 金鑰全程不會顯示在畫面或紀錄裡，也不會經過任何人的對話。
+name: 把 ImgBB 金鑰交給網頁版伺服器
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 先確認有金鑰
+        env:
+          TOKEN: ${{ secrets.IMGBB_KEY }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "還沒有 IMGBB_KEY 這個 secret"; exit 1; fi
+          printf '%s' "$TOKEN" | grep -Eq '^[0-9a-f]{32}$' || echo "提醒：ImgBB 金鑰通常是 32 個英數字，請確認貼的是 API key"
+      - name: 存成 Cloudflare 的加密設定
+        working-directory: web
+        env:
+          TOKEN: ${{ secrets.IMGBB_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 817e94b26f15cb4cedfde46021b6f0fe
+        run: printf '%s' "$TOKEN" | npx wrangler@4 secret put IMGBB_KEY > /dev/null && echo "已存好"

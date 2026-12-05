@@ -215,6 +215,7 @@
     giftImg: () => giftImg,
     giftKind: () => giftKind,
     giftLabel: () => giftLabel,
+    giftMine: () => giftMine,
     giftSizeLabel: () => giftSizeLabel,
     giftWall: () => giftWall,
     giftWallInfo: () => giftWallInfo,
@@ -5181,7 +5182,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
     return [g.name || base, hall ? hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版` : ""].filter(Boolean).join(" · ");
   }
-  var giftImg = (path, size = "w342") => TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "";
+  var giftMine = (path) => /^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(path || "");
+  var giftImg = (path, size = "w342") => giftMine(path) ? path : TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "";
   async function filmImdbId(title, release) {
     const r = await Promise.race([movieRatings(title, void 0, void 0, release).catch(() => null), delay(8e3).then(() => null)]);
     return (r && r.imdb && r.imdb.url.match(/tt\d{6,10}/) || [])[0] || "";
@@ -6139,7 +6141,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1523",
+    version: "2026.12.05-1535",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

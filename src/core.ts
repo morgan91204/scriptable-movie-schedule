@@ -4811,7 +4811,9 @@ export function giftLabel(g: { kind: string; size?: string; hall?: string; name:
   const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
   return [g.name || base, hall ? (hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版`) : ""].filter(Boolean).join(" · ");
 }
-export const giftImg = (path: string, size = "w342"): string => (TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "");
+/** 自己上傳（存在 ImgBB）的特典照片：只當那一筆特典的圖，不會變成電影海報 */
+export const giftMine = (path: string): boolean => /^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(path || "");
+export const giftImg = (path: string, size = "w342"): string => (giftMine(path) ? path : TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "");
 /** 這部片是 IMDb 的哪一部（沿用評分那一套認定：管理員 → 伺服器資料 → 自己找）。認不出來回傳空字串——那就只能記文字，不給挑圖 */
 export async function filmImdbId(title: string, release?: string): Promise<string> {
   const r = await Promise.race([movieRatings(title, undefined, undefined, release).catch(() => null), delay(8000).then(() => null)]);
