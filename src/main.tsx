@@ -47,6 +47,8 @@ type View = () => string | Promise<string>;
 /** 電影頁頂端要用的資料：預告／海報（x）、三大評分（r）、海報網址（p）、片刻評分（c：undefined 讀取中、false 讀不到） */
 type Extras = { x: MovieExtras | null; r: Ratings | null; p: string; px: Promise<MovieExtras | null>; loading: boolean; c: Community | false | undefined; genres: string[] };
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
+/** 短評輸入框空著時給的開頭範例（點了放進輸入框接著寫） */
+const NOTE_STARTERS = ["最喜歡的是", "看完以後一直想到", "會推薦給喜歡"];
 
 async function currentCalendar(s: Settings): Promise<Calendar> {
   if (s.calendar) {
@@ -3816,6 +3818,10 @@ class App {
   noteReplyDraft = ""; // 回覆打到一半的字
   noteMenu = 0; // 哪一則的「⋯」選單是開的
   async notesView(title: string): Promise<string> {
+    const dk = dataKey(title);
+    // 上次寫到一半就離開：把字放回輸入框，接著寫
+    if (this.noteDraft === null && this.noteDrafts[dk]) { this.noteDraft = this.noteDrafts[dk].x; this.noteSpoil = this.noteDrafts[dk].sp; this.noteEdit = true; }
+    const af = this.noteAutofocus; this.noteAutofocus = false;
     let list = notesCached(title);
     let failed = "";
     try { list = await loadNotes(title); } catch (e) { if (!list) failed = String((e as Error)?.message || e); }
@@ -3833,7 +3839,7 @@ class App {
       try { await job; if (done) await this.ui.toast(done); return true; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return false; }
     };
     const send = async (text: string, sp: boolean) => {
-      if (await say(addNote(title, text, sp), "短評已送出")) { this.noteReset(); await this.askNickname(); }
+      if (await say(addNote(title, text, sp), "短評已送出")) { delete this.noteDrafts[dk]; this.noteReset(); await this.askNickname(); }
     };
     const submit = async (v?: Record<string, string>) => {
       keep(v);
@@ -3942,7 +3948,13 @@ class App {
       );
     };
     return (
-      <Page title="短評" subtitle={`《${title}》`} onBack={() => this.back()}>
+      <Page title="短評" subtitle={`《${title}》`} onBack={async (v: Record<string, string>) => {
+        // 離開時還有沒送出的字：留著，下次回來（或評分卡上）接著寫
+        keep(v);
+        const left = String(this.noteDraft || "").trim();
+        if (left) { this.noteDrafts[dk] = { x: left, sp: !!this.noteSpoil }; this.back(); await this.ui.toast("短評還沒送出，已幫你留著"); return; }
+        delete this.noteDrafts[dk]; this.back();
+      }}>
         <Section>
           {!voted ? <Note text="先替這部片評分，就可以寫短評。回覆、推和噓不用先評分。" /> : mineCount >= maxMine ? <Note text={`這部片你已經發了 ${maxMine} 則短評，先刪掉一則才能再發（回覆不受這個限制）。`} /> : !editing ? (
             // 收起來的樣子：像留言區最上面那一格「寫點什麼…」，點了才展開
@@ -3954,7 +3966,14 @@ class App {
             <div class="nt-form">
               {/* 往下滑看別人的短評時自動收起來（沒在打字的時候）；打到一半的字會留著 */}
               <button class="hid" data-fold="" aria-hidden="true" tabindex="-1" onTap={(v: Record<string, string>) => { keep(v); if (!this.noteAsk) this.noteEdit = false; }} />
-              <textarea class="fb-area note" name="x" maxlength={String(noteMax())} placeholder={`${NOTE_PLACEHOLDER}（最多 ${noteMax()} 字）`}>{esc(draft)}</textarea>
+              <textarea class="fb-area note" name="x" maxlength={String(noteMax())} placeholder={`${NOTE_PLACEHOLDER}…`} autofocus={af || undefined}
+                oninput={`var n=Array.from(this.value).length,c=this.parentNode.querySelector('.nt-count');if(c){c.textContent=n+'／${noteMax()}';c.classList.toggle('over',n>${noteMax()});}`}>{esc(draft)}</textarea>
+              <div class="nt-meta"><span>送出後公開，有劇情請勾「可能有雷」</span><span class={"nt-count" + (Array.from(draft).length > noteMax() ? " over" : "")}>{Array.from(draft).length}／{noteMax()}</span></div>
+              {!draft.trim() && !this.noteAsk ? (
+                <div class="nt-ex" aria-label="不知道怎麼開頭？點一個">
+                  {NOTE_STARTERS.map((t) => <button class="cm-tag" onTap={(v: Record<string, string>) => { keep(v); this.noteDraft = t; this.noteAutofocus = true; }}>{esc(t)}…</button>)}
+                </div>
+              ) : null}
               {this.noteAsk ? (
                 <>
                   <Note kind="warn" text="這句看起來可能有雷。要標記「可能有雷」再送出嗎？" />
@@ -3970,7 +3989,7 @@ class App {
                 <div class="cmt-row">
                   <button class={"cmt-spoil" + (spoil ? " on" : "")} aria-pressed={spoil ? "true" : "false"} aria-label="可能有雷：勾了以後預設摺疊，點了才會顯示" onTap={(v: Record<string, string>) => { keep(v); this.noteSpoil = !spoil; }}><i>{spoil ? "✓" : ""}</i>可能有雷</button>
                   <span class="sp" />
-                  <button onTap={() => { this.noteEdit = false; this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; }}>取消</button>
+                  <button onTap={() => { this.noteEdit = false; this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; delete this.noteDrafts[dk]; }}>取消</button>
                   <button class="go" onTap={submit}>送出</button>
                 </div>
               )}
@@ -4237,6 +4256,44 @@ class App {
       if (sent > 0 && sent !== before) { const n = this.stack.length; await this.askNickname().catch(() => undefined); if (this.stack.length !== n) await this.redrawSoon(); }
     })();
   }
+  rateJump = 0; // 從短評入口打開評分時，畫面捲到分數那裡
+  noteLoading: Record<string, boolean> = {}; // 評分卡的短評預覽：這部片的短評正在背景讀
+  noteDrafts: Record<string, { x: string; sp: boolean }> = {}; // 寫到一半就離開短評頁的字（片的資料鍵 → 內容），回來接著寫
+  noteAutofocus = false; // 短評頁打開時游標直接放進輸入框（從「寫一句感想…」進來、點了開頭範例）
+  /** 評分卡「詳情」裡的短評：則數、最新一則可以公開看的（沒標有雷、沒被摺疊）預覽，和一個像輸入框的「寫一句感想…」。
+   *  還沒評分的人：入口寫「評分後就能寫一句感想」，點了打開評分（伺服器規定先評分才能寫） */
+  noteBlock(title: string, mine: number, c: Community): string {
+    const k = communityKey(title), dk = dataKey(title);
+    const n = c.notes || 0;
+    const list = notesCached(title);
+    if (n && !list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => this.redrawSoon()).catch(() => undefined); }
+    const pv = list ? list.notes.filter((x) => !x.r && !x.del && !x.hidden && !x.sp && (x.p || 0) > NOTE_FOLD_AT).sort((a, b) => b.at - a.at)[0] : undefined;
+    const draft = this.noteDrafts[dk]?.x || "";
+    const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取短評…"); };
+    const write = async () => {
+      if (!mine) { this.rateOpenFor = k; this.rateJump = Date.now(); await this.ui.toast("先選一個分數，就能寫短評"); return; }
+      this.noteReset(); this.noteEdit = true; this.noteAutofocus = true;
+      this.go(() => this.notesView(title), "讀取短評…");
+    };
+    return (
+      <div class="cm-nt">
+        {n ? (
+          <button class="cm-tagbar" onTap={() => open()}><span>短評</span><em>{n} 則</em><i>看全部 ›</i></button>
+        ) : (
+          <div class="cm-tagbar"><span>短評</span><em>還沒有人寫</em></div>
+        )}
+        {pv ? (
+          <button class="cm-pv" onTap={() => open(pv)}>
+            <span class="cm-pv-h">{esc(pv.by ? pv.by.name : pv.mine ? "我" : "匿名")} · {esc(noteDate(pv.at))}</span>
+            <span class="cm-pv-x">{esc(pv.x)}</span>
+          </button>
+        ) : null}
+        <button class="cm-write" onTap={write}>
+          <span class={"cmt-new-box" + (draft ? " draft" : "")}>{draft ? `還沒送出：${esc(draft)}` : mine ? "寫一句感想…" : "評分後就能寫一句感想"}</span>
+        </button>
+      </div>
+    );
+  }
   /** 片刻評分卡片：一張摘要卡、兩個入口。
    *  摘要（平常就這樣）：第一列「片刻評分」＋［評分］或［已評 7 分］；第二列平均分、人數＋［詳情］；有個人紀錄時第三列是觀影日期、自己的短評狀態。
    *  點［評分］：只開分數（1～10 兩列各五格），點了就存、原地顯示「儲存中… → 已儲存 7 分」；第一次評分後問「今天看的嗎？」。
@@ -4244,7 +4301,7 @@ class App {
   community(title: string, c: Community | false | undefined): string {
     const k = communityKey(title), dk = dataKey(title);
     if (this.cardKey !== k) { // 換了一部片：收回摘要
-      this.cardKey = k; this.rateOpenFor = ""; this.detailOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = "";
+      this.cardKey = k; this.rateOpenFor = ""; this.detailOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = ""; this.noteLoading = {};
       for (const x of Object.keys(this.voteSt)) if (this.voteSt[x].st === "ok") delete this.voteSt[x];
     }
     const top = topReviewTags(c);
@@ -4286,11 +4343,11 @@ class App {
     const mineLine = !detailOpen && !rateOpen
       ? [saveNote,
           /^\d{4}-/.test(seen) ? `觀影 ${Number(seen.slice(5, 7))}/${Number(seen.slice(8, 10))}` : seen === "?" ? "已看過 · 日期不詳" : "",
-          me && (mine || e) ? (e && e.x ? "已寫短評" : "未寫短評") : ""].filter(Boolean).join(" · ")
+          me && (mine || e) ? (e && e.x ? "已寫短評" : this.noteDrafts[dk] ? "短評還沒送出" : "未寫短評") : ""].filter(Boolean).join(" · ")
       : "";
     // ── 評分（點［評分］才開）──
     const editor = rateOpen && c ? (
-      <div class="cm-ed">
+      <div class="cm-ed" data-jump={this.rateJump ? `rate-${this.rateJump}` : undefined}>
         <div class="cm-rule">{me ? "每個帳號一票，記到「我的片單」。" : "匿名評分，每台裝置一票。"}</div>
         <div class="cm-st">
           <span>你的評分</span>
@@ -4348,13 +4405,7 @@ class App {
           </>
         ) : null}
         {me ? this.giftBar(title) : web ? loginRow("特典", "用 Google 登入") : null}
-        {c ? (
-          <button class="cm-tagbar" onTap={() => { this.noteReset(); this.go(() => this.notesView(title), "讀取短評…"); }}>
-            <span>短評</span>
-            <em>{c.notes ? `${c.notes} 則` : mine ? "還沒有人寫，來寫第一句" : "還沒有人寫"}</em>
-            <i>{mine ? (c.notes ? "看全部／寫一句 ›" : "寫一句 ›") : c.notes ? "看全部 ›" : "評分後可寫"}</i>
-          </button>
-        ) : null}
+        {c ? this.noteBlock(title, mine, c) : null}
         {hist ? <div class="cm-tagbar cm-dist"><span>評分分布</span><em class="cm-wrap">各版本合計</em>{hist}</div> : null}
         {top.length ? (
           <div class="cm-tagbar cm-common"><span>大家常選</span><em class="cm-toptags" aria-label="大家選最多的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.pct}%</b></span>)}</em></div>

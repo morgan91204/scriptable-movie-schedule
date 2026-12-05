@@ -587,6 +587,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cmt-new i{flex:none;font-style:normal;font-size:14px;font-weight:600;color:var(--accent)}
 .hid{display:none}
 .cmt-new-box.draft{color:var(--fg)}
+.cm-nt .cm-pv{display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--chip);text-align:left;color:var(--fg)}
+.cm-pv-h{display:block;font-size:12px;color:var(--fg2)}
+.cm-pv-x{display:-webkit-box;margin-top:3px;font-size:14px;line-height:1.45;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cm-write{display:flex;width:100%;margin-top:8px;padding:0;text-align:left}
+.nt-meta{display:flex;align-items:baseline;gap:10px;margin-top:6px;font-size:12px;color:var(--fg2)}
+.nt-meta span:first-child{flex:1;min-width:0}
+.nt-count{flex:none;font-variant-numeric:tabular-nums}
+.nt-count.over{color:#ff453a;font-weight:600}
+.nt-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nt-ex .cm-tag{font-size:13px;padding:5px 11px;color:var(--fg2)}
 .nt-form .fb-area.note{min-height:64px;margin-top:8px}
 .cmt-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px}
 .cmt-row .sp{flex:1}

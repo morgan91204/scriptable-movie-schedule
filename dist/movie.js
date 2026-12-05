@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1014
+// @movie-schedule-app 電影行程 v2026.12.05-1019
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -665,6 +665,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cmt-new i{flex:none;font-style:normal;font-size:14px;font-weight:600;color:var(--accent)}
 .hid{display:none}
 .cmt-new-box.draft{color:var(--fg)}
+.cm-nt .cm-pv{display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--chip);text-align:left;color:var(--fg)}
+.cm-pv-h{display:block;font-size:12px;color:var(--fg2)}
+.cm-pv-x{display:-webkit-box;margin-top:3px;font-size:14px;line-height:1.45;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cm-write{display:flex;width:100%;margin-top:8px;padding:0;text-align:left}
+.nt-meta{display:flex;align-items:baseline;gap:10px;margin-top:6px;font-size:12px;color:var(--fg2)}
+.nt-meta span:first-child{flex:1;min-width:0}
+.nt-count{flex:none;font-variant-numeric:tabular-nums}
+.nt-count.over{color:#ff453a;font-weight:600}
+.nt-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nt-ex .cm-tag{font-size:13px;padding:5px 11px;color:var(--fg2)}
 .nt-form .fb-area.note{min-height:64px;margin-top:8px}
 .cmt-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px}
 .cmt-row .sp{flex:1}
@@ -1306,6 +1316,8 @@ var CHANGELOG = [
       { kind: "better", text: "年度回顧最上面會寫還有幾部沒填觀影日期，點「補日期」到我的片單，只列沒填日期的片；我的片單也多了「未填日期」篩選" },
       { kind: "better", text: "觀影紀錄還沒填日期時提醒「填了觀影日期才會算進年度回顧」" },
       { kind: "better", text: "片刻評分改版：平常只顯示平均分和你的分數，點「評分」直接選分、點「詳情」記觀影日期、心得標籤、特典、短評；分數改成兩排、點了當場顯示「儲存中… → 已儲存」，沒存到可以重試" },
+      { kind: "new", text: "評分卡「詳情」裡可以直接看到最新一則短評（有雷、被摺疊的不會出現），下面有「寫一句感想…」入口；還沒評分的人點了會先打開評分" },
+      { kind: "better", text: "寫短評時顯示字數（例如 12／140），輸入框空著時有開頭範例可以點；寫到一半離開會幫你留著，回來接著寫" },
       { kind: "better", text: "來源被截斷的片名（例如威秀的演唱會轉播只給前 44 個字）會補上「…」和收尾的括號，看得出後面還有字；讀不懂的英文片名（全形字變成問號）不再顯示" },
       { kind: "better", text: "頁面最上面的標題、清單裡的片名太長時改成換行顯示，不再被截掉" },
       { kind: "better", text: "修正 iPhone 上點「選其他日期」或觀影日期時，日曆一打開就被記成今天的問題" },
