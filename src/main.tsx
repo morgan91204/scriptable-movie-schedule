@@ -1002,6 +1002,12 @@ class App {
       </Page>
     );
   }
+  /** 只複製個人頁連結（不帶名片圖、不開分享選單）；網址寫法跟分享個人頁一樣 */
+  async copyProfileLink(name: string, mine: boolean, code = ""): Promise<void> {
+    useEvent(mine ? "pshare" : "oshare");
+    Pasteboard.copy(code ? `${SITE_URL}/?p=${code}` : `${SITE_URL}/?u=${encodeURIComponent(name)}`);
+    await this.ui.toast("已複製個人頁連結");
+  }
   /** 分享個人頁：跳出系統的分享選單（不支援的瀏覽器改成複製連結） */
   async shareProfile(name: string, mine: boolean, code = "", card?: { u: { color: string; emoji?: string; bio?: string; th?: string; ig?: string; tw?: string }; counts: SocialCounts | null }): Promise<void> {
     // 有短代號就用短代號（網址乾淨）；沒有才退回用暱稱（中文會變成一長串 %E5…）
@@ -1187,7 +1193,7 @@ class App {
             <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? <><span class="lg">編輯個人檔案</span><span class="sm">編輯檔案</span></> : "設定暱稱"}</button>
             {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}><span class="lg">分享個人頁</span><span class="sm">分享</span></button> : null}
             {/* 只要網址（不帶名片圖、不開分享選單）：點一下複製 */}
-            {user && user.pub && !user.hidden ? <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={async () => { useEvent("pshare"); Pasteboard.copy(user.code ? `${SITE_URL}/?p=${user.code}` : `${SITE_URL}/?u=${encodeURIComponent(user.name)}`); await this.ui.toast("已複製個人頁連結"); }}>{LINK_ICON}</button> : null}
+            {user && user.pub && !user.hidden ? <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={() => this.copyProfileLink(user.name, true, user.code)}>{LINK_ICON}</button> : null}
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => { this.switchTab("activity"); this.socialTab = "people"; }}>{PERSON_ADD}</button>
           </div>
         </Section>
@@ -1791,15 +1797,16 @@ class App {
             ) : signedIn() ? (
               <button class={"pf-btn" + (p.following ? "" : " go")} onTap={async () => {
                 try { await social("follow", { name: u.name, on: !p!.following }); this.meMem = null; await this.ui.toast(p!.following ? "已取消追蹤" : `已追蹤 ${u.name}`); if (!p!.following) await this.askNickname(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }}>{p.following ? "追蹤中 ✓" : "追蹤"}</button>
+              }}>{p.following ? <><span class="lg">追蹤中 ✓</span><span class="sm">追蹤中</span></> : "追蹤"}</button>
             ) : (
               <button class="pf-btn go" onTap={() => {
                 // 記下「登入後要追蹤誰」，從 Google 回來就自動追蹤、回到這一頁，再帶去取暱稱
                 try { (globalThis as any).sessionStorage.setItem("ms:follow-after-login", u.name); } catch (_) {}
                 const sy = this.sync(); if (sy) sy.login();
-              }}>登入後追蹤</button>
+              }}><span class="lg">登入後追蹤</span><span class="sm">追蹤</span></button>
             )}
             <button class="pf-btn" onTap={() => this.shareProfile(u.name, !!p!.self, u.code, { u, counts: p!.counts || null })}>分享</button>
+            <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={() => this.copyProfileLink(u.name, !!p!.self, u.code)}>{LINK_ICON}</button>
             {p.self ? null : <button class="pf-btn icon" aria-label="檢舉這個帳號" onTap={() => this.go(() => this.reportUserView(u.name))}>⚑</button>}
           </div>
         </Section>
