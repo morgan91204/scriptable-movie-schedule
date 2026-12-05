@@ -88,7 +88,7 @@ export function notifyEndScope(p: NotifyPrefs): string {
 }
 /** 交給通知伺服器的整包設定：要哪幾種、快下檔的門檻與範圍、收藏的片（只有片名鍵、片名、影展代碼）。
  *  收藏影城只有在範圍有選「收藏影城」時才傳 */
-export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; opt: { fmts: string[]; preDays: number; quiet: { on: boolean; from: number; to: number }; cinemas: string[] }; endCfg: { max: number; scope: string; cities: string[]; cinemas: string[] }; favs: ReturnType<typeof notifyFavs> } {
+export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; opt: { fmts: string[]; preDays: number; quiet: { on: boolean; from: number; to: number }; cinemas: string[] }; endCfg: { max: number; scope: string; cities: string[]; cinemas: string[] }; favs: ReturnType<typeof notifyFavs>; d: string } {
   const p = notifyPrefs(s);
   const pick = notifyEndPick(p);
   const scope = pick.fav && pick.cities.length ? "mix" : pick.fav ? "fav" : pick.cities.length ? "city" : "all";
@@ -98,6 +98,7 @@ export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; op
     opt: { fmts: (p.fmts || []).filter((f) => (FORMATS as readonly string[]).indexOf(f) >= 0), preDays: p.preDays || 3, quiet: notifyQuiet(p), cinemas: p.favc || p.cweek ? s.favorites.slice(0, 80) : [] },
     endCfg: { max: Math.min(30, Math.max(1, p.endMax || 3)), scope, cities: pick.cities, cinemas: pick.fav ? s.favorites.slice(0, 80) : [] },
     favs: notifyFavs(s),
+    d: deviceId(), // 這台裝置的匿名代號：站長處理了這台送出的意見回饋時，才知道要通知哪一台
   };
 }
 export type NotifyKind = "open" | "rel" | "end" | "fest" | "favc" | "fmt" | "pre" | "rate" | "week" | "flist" | "cweek" | "reply" | "follow" | "admin" | "news";

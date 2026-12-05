@@ -311,7 +311,13 @@ export class PushHub {
       if (old.u) { const l = ((await this.state.storage.get("pu:" + old.u)) || []).filter((x) => x !== id); if (l.length) await this.state.storage.put("pu:" + old.u, l); else await this.state.storage.delete("pu:" + old.u); }
       if (u) { const l = ((await this.state.storage.get("pu:" + u)) || []).filter((x) => x !== id); await this.state.storage.put("pu:" + u, [id, ...l].slice(0, 10)); }
     }
-    await this.state.storage.put(id, { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, prefs, endCfg, opt, favs, sent, bc, ...(u ? { u } : {}), at: Date.now() });
+    // 這台裝置的匿名代號（跟意見回饋同一個）：站長處理了這台送出的回饋時通知它。另外記一份「代號 → 訂閱」的索引（pd:…）
+    const dev = okDev(b.d) ? b.d : old.d || "";
+    if (dev && old.d !== dev) {
+      if (old.d) { const l = ((await this.state.storage.get("pd:" + old.d)) || []).filter((x) => x !== id); if (l.length) await this.state.storage.put("pd:" + old.d, l); else await this.state.storage.delete("pd:" + old.d); }
+      const l = ((await this.state.storage.get("pd:" + dev)) || []).filter((x) => x !== id); await this.state.storage.put("pd:" + dev, [id, ...l].slice(0, 5));
+    }
+    await this.state.storage.put(id, { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, prefs, endCfg, opt, favs, sent, bc, ...(u ? { u } : {}), ...(dev ? { d: dev } : {}), at: Date.now() });
     return json({ ok: true, count: favs.length });
   }
   /** 同步設定：login 用 Google 的身分憑證換一張登入憑證；get／put 讀寫設定；logout 登出這台；wipe 刪掉伺服器上的設定並登出所有裝置 */
@@ -849,7 +855,7 @@ export class PushHub {
       const at = Date.now();
       const id = String(at) + "-" + Math.random().toString(36).slice(2, 8);
       const clip = (x, n) => String(x || "").replace(/[^\w .:+-]/g, "").slice(0, n);
-      await this.state.storage.put({ ["f:" + id]: { id, d, cat: b.cat, text, ver: clip(b.ver, 24), plat: clip(b.plat, 16), at, status: "new", reply: "", rat: 0 }, ["fd:" + d]: [id, ...ids].slice(0, 30), fq: q });
+      await this.state.storage.put({ ["f:" + id]: { id, d, cat: b.cat, text, ver: clip(b.ver, 24), plat: clip(b.plat, 16), at, status: "new", reply: "", rat: 0, ...(uid ? { u: uid } : {}) }, ["fd:" + d]: [id, ...ids].slice(0, 30), fq: q });
       // 太多了就清掉最舊、已經處理完的
       const n = ((await this.state.storage.get("fn")) || 0) + 1;
       await this.state.storage.put("fn", n);
@@ -874,6 +880,7 @@ export class PushHub {
   }
   /** 意見回饋（管理員這一邊）：list 列出（新的在前）／update 回覆、改狀態／delete 刪除。不會回傳裝置代號 */
   async adminFeedback(b) {
+    let push = null;
     if (b.op === "update" || b.op === "delete") {
       const key = "f:" + String(b.id || "");
       const f = await this.state.storage.get(key);
@@ -885,6 +892,7 @@ export class PushHub {
         await this.state.storage.put("fn", Math.max(0, ((await this.state.storage.get("fn")) || 1) - 1));
       } else {
         // 每按一次多一筆紀錄；unlog = 收回其中一筆。status、reply、rat 留著最新的那一筆（還沒更新的 App 照舊看得懂）
+        let added = null;
         let log = fbLog(f).slice();
         if (b.unlog !== undefined) log = log.filter((e) => e.at !== Number(b.unlog));
         else {
@@ -894,17 +902,41 @@ export class PushHub {
           if (!reply && status === f.status) return json({ error: "狀態沒有變，也沒有寫回覆" }, 400);
           if (log.length >= FB_LOG_MAX) return json({ error: `一則回饋最多 ${FB_LOG_MAX} 筆紀錄，先收回幾筆` }, 400);
           log.push({ at: Math.max(Date.now(), (log.length ? log[log.length - 1].at : 0) + 1), status, text: reply });
+          added = { status, text: reply };
         }
         const last = log[log.length - 1], said = log.filter((e) => e.text).pop();
         f.log = log; f.status = last ? last.status : "new"; f.reply = said ? said.text : ""; f.rat = last ? last.at : 0;
         await this.state.storage.put(key, f);
+        if (added) push = await this.feedbackPush(f, added).catch(() => ({ sent: 0, held: 0 }));
       }
     }
     const all = await this.state.storage.list({ prefix: "f:", reverse: true, limit: 300 });
     const list = [];
     let open = 0;
     for (const [, f] of all) { list.push({ id: f.id, cat: f.cat, text: f.text, ver: f.ver, plat: f.plat, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0, log: fbLog(f) }); if (f.status === "new" || f.status === "doing") open++; }
-    return json({ ok: true, list, open });
+    return json({ ok: true, list, open, ...(push ? { push } : {}) });
+  }
+  /** 站長新增了一筆處理紀錄：通知送出這則回饋的人。送出的那台裝置（pd:…）加上當時登入的帳號的其他裝置（pu:…）；
+   *  有開通知的才收得到，勿擾時段裡的先記著、時段過了再發（跟社交通知同一個佇列）。回傳送出幾台、先記著幾台 */
+  async feedbackPush(f, e) {
+    const ids = [...new Set([...((await this.state.storage.get("pd:" + f.d)) || []), ...(f.u ? (await this.state.storage.get("pu:" + f.u)) || [] : [])])];
+    const label = { new: "已收到", doing: "處理中", done: "已處理", wont: "暫不處理" }[e.status] || "有新進度";
+    const note = { title: "你的意見回饋：" + label, body: e.text ? Array.from(e.text).slice(0, 100).join("") : "處理狀態更新了，點進來看。", tag: "fb:" + f.id, url: "/?tab=feedback" };
+    const h = hourTPE();
+    let sent = 0, held = 0;
+    for (const id of ids) {
+      const sub = await this.state.storage.get(id);
+      if (!sub || (sub.d !== f.d && !(f.u && sub.u === f.u))) continue; // 這個訂閱已經換人用了
+      if (!this.env.PUSH_ANY_HOUR && inQuiet(optConfig(sub.opt).quiet, h)) {
+        const q = (await this.state.storage.get("pq:" + id)) || [];
+        await this.state.storage.put("pq:" + id, [...q, note].slice(-20));
+        held++; continue;
+      }
+      const status = await send(sub, note, this.env).catch(() => 0);
+      if (status >= 200 && status < 300) { sent++; this.bump("push-social"); }
+      if (status === 404 || status === 410) await this.dropSub(id);
+    }
+    return { sent, held };
   }
   /** 每小時跑一次：條件新成立、使用者有開那一種通知、還沒發過 → 推送。晚上十點到早上九點不吵人（留到早上再發） */
   /** chained = 是計時器接著跑的下一輪（不是整點排程那一次） */

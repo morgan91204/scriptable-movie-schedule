@@ -175,7 +175,7 @@ class App {
     setBackGuard(() => this.stack.length > 1);
     this.go(() => this.homeView(), "讀取影城清單…");
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
-    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|admin|year|log|now|past|diary|notify)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
+    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
     if (startTab) this.openLink(startTab);
     // 管理金鑰登入入口：不放在畫面上（一般使用者不會看到），用網址 ?admin-key 開啟輸入框。
     // 只是「開輸入框」，真正的認證還是靠伺服器的密鑰 ADMIN_KEY，沒設一樣進不去；開完就把參數從網址拿掉
@@ -1598,6 +1598,7 @@ class App {
     else if (tab === "now" || tab === "past") { this.movieMode = tab === "now" ? "box" : "year"; this.switchTab("movies"); }
     else if (tab === "diary") { this.switchTab("settings"); if (signedIn()) { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); } }
     else if (tab === "notify") { this.switchTab("settings"); this.go(() => this.notifyView()); }
+    else if (tab === "feedback") { this.switchTab("settings"); this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); } // 從「你的意見回饋有新進度」的通知點進來
     else if (tab === "soon" || tab === "fest") { this.movieMode = tab; this.switchTab("movies"); }
   }
   notice: SiteNotice | null = null; // 站長公告（App 裡的卡片）
@@ -2859,14 +2860,14 @@ class App {
     const reply = this.adminFbReply || "";
     const keep = (v?: Record<string, string>) => { if (v && typeof v.r === "string") this.adminFbReply = v.r; };
     const run = async (body: Record<string, unknown>, ok: string) => {
-      try { await sy.adm("fb", { op: "update", id: f.id, ...body }); await this.ui.toast(ok); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+      try { const r = await sy.adm("fb", { op: "update", id: f.id, ...body }); const p = r && r.push; await this.ui.toast(ok + (p ? (p.sent ? `，已通知對方（${p.sent} 台）` : p.held ? "，對方在勿擾時段，過了才會通知" : "，對方沒開通知，打開 App 才會看到") : "")); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
       <Page title="處理回饋" onBack={() => this.back()}>
         <Section title="使用者寫的和處理紀錄">
           <div class="nt-list">{this.feedbackRow(f, undefined, async (at) => { if (this.adminFbUndo !== at) { this.adminFbUndo = at; return; } this.adminFbUndo = 0; await run({ unlog: at }, "已收回"); }, this.adminFbUndo)}</div>
         </Section>
-        <Section title="新增一筆紀錄" hint="每按一次多一筆（時間、狀態、回覆），使用者在他的「設定 → 意見回饋」看得到。回覆可以留空（只改狀態）；狀態不變、只寫回覆也可以。寫錯了按那一筆旁邊的「收回」（按兩次）。">
+        <Section title="新增一筆紀錄" hint="每按一次多一筆（時間、狀態、回覆），使用者在他的「設定 → 意見回饋」看得到，有開通知的還會收到推播。回覆可以留空（只改狀態）；狀態不變、只寫回覆也可以。寫錯了按那一筆旁邊的「收回」（按兩次）。">
           <div class="fb-st">
             {Object.keys(FEEDBACK_STATUS).map((s) => <button class={"cm-tag" + (s === this.adminFbStatus ? " on" : "")} aria-pressed={s === this.adminFbStatus ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.adminFbStatus = s; }}>{esc(FEEDBACK_STATUS[s])}</button>)}
           </div>

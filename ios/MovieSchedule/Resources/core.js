@@ -1041,7 +1041,9 @@ function parseTwMovieDay(doc) {
       // 收藏影城只有開了「收藏影城開始放映時」或「收藏影城每週新片」才傳
       opt: { fmts: (p.fmts || []).filter((f) => FORMATS.indexOf(f) >= 0), preDays: p.preDays || 3, quiet: notifyQuiet(p), cinemas: p.favc || p.cweek ? s.favorites.slice(0, 80) : [] },
       endCfg: { max: Math.min(30, Math.max(1, p.endMax || 3)), scope, cities: pick.cities, cinemas: pick.fav ? s.favorites.slice(0, 80) : [] },
-      favs: notifyFavs(s)
+      favs: notifyFavs(s),
+      d: deviceId()
+      // 這台裝置的匿名代號：站長處理了這台送出的意見回饋時，才知道要通知哪一台
     };
   }
   var NOTIFY_KINDS = [
@@ -6516,7 +6518,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-2215",
+    version: "2026.12.05-2251",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
