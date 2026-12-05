@@ -411,7 +411,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
       {props.notes && props.notes.filter(Boolean).length ? <div class="hero-notes">{props.notes.filter(Boolean).map((n) => <div>{esc(n)}</div>)}</div> : null}
       {/* 主按鈕：查場次（捲到這一頁的場次區）。預告是次要按鈕，旁邊是收藏、分享 */}
       {props.primary ? (
-        <button class="hero-go" onclick={`var t=document.getElementById('${props.primary.target}');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})`}>
+        <button class="hero-go" onclick={`var t=document.getElementById('${props.primary.target}');if(t){var n=t.nextElementSibling;t=(n&&n.querySelector('.group'))||t;var b=document.querySelector('.bar'),y=t.getBoundingClientRect().top+window.scrollY-(b?b.getBoundingClientRect().bottom:0)-8;window.scrollTo({top:Math.max(0,y),behavior:'smooth'})}`}>
           {esc(props.primary.label)}
         </button>
       ) : null}
