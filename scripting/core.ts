@@ -4654,7 +4654,8 @@ export async function adoptRatings(): Promise<number> {
   const keys = Object.keys(all).filter((k) => all[k] && all[k].s > 0).map((k) => ({ k, title: all[k].title || k }));
   let n = 0;
   for (let i = 0; i < keys.length; i += 20) {
-    const r = await socialCall("adopt", { d: deviceId(), keys: keys.slice(i, i + 20) });
+    const part = keys.slice(i, i + 20), fids = await fidsFor(part.map((x) => x.k)).catch(() => ({} as Record<string, string>));
+    const r = await socialCall("adopt", { d: deviceId(), keys: part.map((x) => (fids[x.k] ? { ...x, fid: fids[x.k] } : x)) });
     if (r.status !== 200) break;
     n += (r.data && r.data.adopted) || 0;
   }
@@ -5095,6 +5096,12 @@ export function fidPick(ix: FilmIndex, k: string, y: number): string {
 export const fidKnown = (title: string): string => { const f = fidNow(communityKey(title)); return /^tt\d+$/.test(f) ? f : ""; };
 const fidNow = (k: string): string => (filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "");
 /** 最多等 1.5 秒；等不到就不帶（不能因為這個讓評分、短評送不出去） */
+/** 一批片名鍵各自的電影編號（匯入片單、登入時併入評分用；認不出來的是空字串或暫時編號） */
+export async function fidsFor(keys: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const k of keys) out[k] = await fidForKey(k).catch(() => "");
+  return out;
+}
 async function fidForKey(k: string): Promise<string> {
   if (dataFid[k]) return dataFid[k];
   const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);

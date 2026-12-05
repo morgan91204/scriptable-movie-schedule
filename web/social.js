@@ -812,7 +812,7 @@ export async function social(hub, path, b) {
       } catch (_) { out.push("fail"); continue; }
       // 新的一筆：記錄時間用觀影日期（沒有日期的排到三個月前），免得一次匯入幾百筆把追蹤者的動態洗掉。原本就有的那一筆：時間、看過的日期不動
       const at = seen !== "?" ? Math.min(Date.now(), Date.parse(seen + "T12:00:00+08:00")) : Date.now() - 90 * 864e5;
-      upsertEntry(sql, uid, k, title, { ...(s ? { s } : {}), ...(x ? { x, sp } : {}), ...(old && old.seen && old.seen !== "?" ? {} : { seen }), ...(old ? {} : { at }) });
+      upsertEntry(sql, uid, k, title, { ...(s ? { s } : {}), ...(x ? { x, sp } : {}), ...(old && old.seen && old.seen !== "?" ? {} : { seen }), ...(old ? {} : { at }), fid: okFid(it.fid, k) }); // 匯入時也記電影編號（App 帶來的）
       out.push(note ? "note:" + note : "ok");
     }
     return json({ ok: true, list: out });
@@ -909,7 +909,7 @@ export async function social(hub, path, b) {
       if (!it || !okKey(it.k)) continue;
       const r = await rate.adopt(it.k, b.d, udev(uid));
       if (!r || r.error) continue;
-      if (r.s) { upsertEntry(sql, uid, it.k, it.title, { s: r.s, x: r.x, sp: r.sp, ...(r.at ? { at: r.at } : {}) }); n++; }
+      if (r.s) { upsertEntry(sql, uid, it.k, it.title, { s: r.s, x: r.x, sp: r.sp, ...(r.at ? { at: r.at } : {}), fid: okFid(it.fid, it.k) }); n++; }
     }
     return json({ ok: true, adopted: n });
   }
@@ -1142,11 +1142,12 @@ export function moveNote(sql, kind, fid, from, to) {
   }
 }
 export function fidApply(sql, map, dry) {
-  const out = { films: 0, entries: 0, gifts: 0 };
+  const out = { films: 0, entries: 0, gifts: 0, list: [] }; // list = 真的有紀錄要補的片（片名、片單幾筆、特典幾件），給管理員看
   for (const m of map) {
     const n1 = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.k).c;
     const n2 = one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.k).c;
     out.entries += n1; out.gifts += n2; out.films++;
+    if (n1 + n2) { const t = one(sql, "SELECT title FROM entries WHERE k = ? LIMIT 1", m.k) || one(sql, "SELECT title FROM gifts WHERE k = ? LIMIT 1", m.k); out.list.push({ k: m.k, title: (t && t.title) || m.k, e: n1, g: n2, f: 0 }); }
     if (dry) continue;
     if (n1) sql.exec("UPDATE entries SET fid = ? WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.fid, m.k);
     if (n2) sql.exec("UPDATE gifts SET fid = ? WHERE k = ? AND (fid = '' OR fid LIKE 'k:%')", m.fid, m.k);

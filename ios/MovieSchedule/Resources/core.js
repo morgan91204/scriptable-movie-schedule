@@ -192,6 +192,7 @@
     festivalsReady: () => festivalsReady,
     fidKnown: () => fidKnown,
     fidPick: () => fidPick,
+    fidsFor: () => fidsFor,
     fillMovieDay: () => fillMovieDay,
     fillRuntimes: () => fillRuntimes,
     filmHint: () => filmHint,
@@ -5045,7 +5046,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const keys = Object.keys(all).filter((k) => all[k] && all[k].s > 0).map((k) => ({ k, title: all[k].title || k }));
     let n = 0;
     for (let i = 0; i < keys.length; i += 20) {
-      const r = await socialCall("adopt", { d: deviceId(), keys: keys.slice(i, i + 20) });
+      const part = keys.slice(i, i + 20), fids = await fidsFor(part.map((x) => x.k)).catch(() => ({}));
+      const r = await socialCall("adopt", { d: deviceId(), keys: part.map((x) => fids[x.k] ? { ...x, fid: fids[x.k] } : x) });
       if (r.status !== 200) break;
       n += r.data && r.data.adopted || 0;
     }
@@ -5460,6 +5462,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return /^tt\d+$/.test(f) ? f : "";
   };
   var fidNow = (k) => filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "";
+  async function fidsFor(keys) {
+    const out = {};
+    for (const k of keys) out[k] = await fidForKey(k).catch(() => "");
+    return out;
+  }
   async function fidForKey(k) {
     if (dataFid[k]) return dataFid[k];
     const got = await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null);
@@ -6141,7 +6148,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1607",
+    version: "2026.12.05-1617",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

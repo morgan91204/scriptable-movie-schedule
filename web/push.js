@@ -402,7 +402,13 @@ export class PushHub {
             start = k;
             const favs = v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [];
             let n = 0;
-            for (const f of favs) if (f && typeof f.key === "string" && of[f.key] && !f.fest && (!f.fid || String(f.fid).startsWith("k:"))) { n++; if (!dry) f.fid = of[f.key]; }
+            for (const f of favs) if (f && typeof f.key === "string" && of[f.key] && !f.fest && (!f.fid || String(f.fid).startsWith("k:"))) {
+              n++;
+              let row = out.list.find((x) => x.k === f.key);
+              if (!row) out.list.push((row = { k: f.key, title: String(f.title || f.key).slice(0, 120), e: 0, g: 0, f: 0 }));
+              row.f++;
+              if (!dry) f.fid = of[f.key];
+            }
             out.favs += n;
             if (n && !dry) await this.state.storage.put(k, v); // 只多了編號；同步時間（at）不動，各台裝置照常合併
           }
