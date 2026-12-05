@@ -4504,7 +4504,7 @@ class App {
   /** 片刻評分卡片：一張摘要卡、兩個入口。
    *  摘要（平常就這樣）：第一列「片刻評分」＋［評分］或［已評 7 分］；第二列平均分、人數＋［詳情］；有個人紀錄時第三列是觀影日期、自己的短評狀態。
    *  點［評分］：只開分數（1～10 兩列各五格），點了就存、原地顯示「儲存中… → 已儲存 7 分」；第一次評分後問「今天看的嗎？」。
-   *  點［詳情］：觀影紀錄、心得標籤、特典、短評，再來是評分分布、大家常選的標籤、追蹤的人 */
+   *  點［詳情］：觀影紀錄、心得標籤、特典、短評，再來是評分分布、「大家看完覺得」（最多人選的心得標籤和人數）、追蹤的人 */
   community(title: string, c: Community | false | undefined): string {
     const k = communityKey(title), dk = dataKey(title);
     if (this.cardKey !== k) { // 換了一部片：收回摘要
@@ -4629,7 +4629,7 @@ class App {
         {c ? this.noteBlock(title, mine, c) : null}
         {hist ? <div class="cm-tagbar cm-dist"><span>評分分布</span><em class="cm-wrap">各版本合計</em>{hist}</div> : null}
         {top.length ? (
-          <div class="cm-tagbar cm-common"><span>大家常選</span><em class="cm-toptags" aria-label="大家選最多的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.pct}%</b></span>)}</em></div>
+          <div class="cm-tagbar cm-common"><span>大家看完覺得</span><em class="cm-toptags" aria-label="評分的人最常選的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.n} 人</b></span>)}</em></div>
         ) : null}
         {me ? this.friendsBlock(title) : null}
       </div>

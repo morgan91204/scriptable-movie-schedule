@@ -468,6 +468,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-common span{flex:none}
 .cm-tagbar em.cm-toptags{display:flex;flex-wrap:wrap;gap:6px;margin:0;overflow:visible;white-space:normal}
 .cm-tagbar em.cm-toptags span{font-weight:400}
+@media(max-width:359px){.cm-common{flex-wrap:wrap;row-gap:8px}.cm-common em.cm-toptags{flex-basis:100%}}
 .en-watch{margin:0;padding:12px var(--inset) 14px}
 .en-watch .cm-tagrow+.cm-tagrow{margin-top:16px}
 .en-btns{padding-top:10px}

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1509
+// @movie-schedule-app 電影行程 v2026.12.05-1514
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -549,6 +549,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-common span{flex:none}
 .cm-tagbar em.cm-toptags{display:flex;flex-wrap:wrap;gap:6px;margin:0;overflow:visible;white-space:normal}
 .cm-tagbar em.cm-toptags span{font-weight:400}
+@media(max-width:359px){.cm-common{flex-wrap:wrap;row-gap:8px}.cm-common em.cm-toptags{flex-basis:100%}}
 .en-watch{margin:0;padding:12px var(--inset) 14px}
 .en-watch .cm-tagrow+.cm-tagrow{margin-top:16px}
 .en-btns{padding-top:10px}
@@ -1361,6 +1362,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "評分詳情的「大家常選」改成「大家看完覺得」，標籤後面寫幾個人選（例如「緊張 3 人」），不再用百分比" },
       { kind: "better", text: "記錄特典重新排版：類型、海報尺寸、影廳版本改成一排直接點的選項；名稱、領取影城、日期標題放左邊，整頁短很多" },
       { kind: "new", text: "記錄特典的海報尺寸多了 A4、A5、B2～B5；選「其他」可以自己填尺寸（例如 60×90 公分），會顯示成「60×90公分 海報」" },
       { kind: "better", text: "評分的 1～10 改成一行排完（電影頁評分卡、短評頁都是），不用再占兩行" },
