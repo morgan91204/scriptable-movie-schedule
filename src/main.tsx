@@ -2175,7 +2175,8 @@ class App {
     const tiles = wall.map((x) => { const ok = lang0 === "all" || x.g === lang0, on = sel0.indexOf(x.p) >= 0; const show = ok && (shownN < FOLD || on); if (ok && shownN < FOLD) shownN++; return { ...x, on, show }; });
     const total0 = lang0 === "all" ? wall.length : wall.filter((x) => x.g === lang0).length;
     // 點圖只在畫面上換選取狀態、把路徑寫進隱藏欄位，不重畫整頁（填到一半的字才不會不見）。新增可以複選；修改一筆只能一張。再點一次取消，都不選就是不配圖
-    const pick = "var g=this.parentNode;" + (g ? "var was=this.classList.contains('on');g.querySelectorAll('.gw-i.on').forEach(function(x){x.classList.remove('on')});if(!was)this.classList.add('on');" : "if(!this.classList.contains('on')&&g.querySelectorAll('.gw-i.on').length>=10)return;this.classList.toggle('on');") + "__gwSync()";
+    // 新增、修改都可以複選（最多 10 張）：修改時第一張換成這筆的圖，其他各記一筆新的
+    const pick = "var g=this.parentNode;if(!this.classList.contains('on')&&g.querySelectorAll('.gw-i.on').length>=10)return;this.classList.toggle('on');__gwSync()";
     // 自己上傳的照片（ImgBB）：已經選的放在上傳格後面，一直顯示（不分海報語言）
     const mine = sel0.filter(giftMine);
     const sharedBy = (u: string) => { const x = d.shared.find((y) => y.url === u); return x ? `${x.name || "片友"} 拍的` : u in d.own ? "我的照片" : "片友拍的"; };
@@ -2188,11 +2189,13 @@ class App {
       if (String(v.busy || "0") !== "0") { await this.ui.toast("照片還在上傳，等一下再儲存"); return; }
       const body = { m: k, title, kind: String(v.kind || "other"), size: v.kind !== "poster" ? "" : v.size === "other" && String(v.sizeText || "").trim() ? GIFT_SIZE_CUSTOM + String(v.sizeText).trim() : String(v.size || ""), hall: String(v.hall || ""), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), imgs: String(v.img || "").split(",").filter(Boolean), imdb: d.imdb, share: String(v.share || "1") === "1" };
       try {
-        const r = await social<{ added?: boolean; gifts: Gift[] }>(g ? "gift-set" : "gift-add", g ? { ...body, id: g.id } : body);
+        const r = await social<{ added?: boolean; gifts: Gift[] }>(g ? "gift-set" : "gift-add", g ? { ...body, imgs: body.imgs.slice(0, 1), id: g.id } : body);
+        // 修改時選了好幾張：第一張是這筆的圖，其他各記一筆新的（其他欄位照這筆）
+        const more = g && body.imgs.length > 1 ? (await social<{ gifts: Gift[] }>("gift-add", { ...body, imgs: body.imgs.slice(1) })).gifts.length : 0;
         this.giftMem = null; this.meMem = null; this.giftDraft = null;
         if (r.added) this.diaryMem = null;
         await this.myGifts(true).catch(() => []); // 回到上一頁時張數就是新的
-        await this.ui.toast(g ? "已修改" : (r.gifts.length > 1 ? `已記錄 ${r.gifts.length} 件` : "已記錄") + (r.added ? "，這部片也加進我的片單了" : ""));
+        await this.ui.toast(g ? "已修改" + (more ? `，另外記了 ${more} 件` : "") : (r.gifts.length > 1 ? `已記錄 ${r.gifts.length} 件` : "已記錄") + (r.added ? "，這部片也加進我的片單了" : ""));
         this.back();
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
@@ -2236,7 +2239,7 @@ class App {
             <input type="hidden" id="gw-lang-v" name="lang" value={lang0} />
           </div>
         </Section>
-        <Section title={g ? "選擇配圖（選填）" : "選擇配圖（選填，可多選）"} hint={(wall.length ? (g ? "" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。不公開帳號分享的照片寫「片友」。"}>
+        <Section title="選擇配圖（選填，可多選）" hint={(g ? "選好幾張的話，第一張換成這筆的圖，其他各記一筆新的。" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + (wall.length ? "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。不公開帳號分享的照片寫「片友」。"}>
           <div id="gw-wrap" data-k={kind0}>
             {d.err ? <Note kind="warn" text={d.err} /> : wall.length ? (
               <div class="gw-tmdb">
@@ -2257,10 +2260,10 @@ class App {
             <div class="gw-n" id="gw-n" aria-live="polite">{sel0.length ? `已選 ${sel0.length} 張${sel0.length > 1 ? "，會各記一筆" : ""}` : "還沒選（不配圖）"}</div>
             <div class="gw" id="gw" data-g={lang0} data-fold={String(FOLD)}>
               {/* 第一格：自己拍的照片（手機會問要拍照還是從相簿選） */}
-              <label class="gw-up" data-pick={pick} data-one={g ? "1" : undefined} data-m={k}>
+              <label class="gw-up" data-pick={pick} data-m={k}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
                 上傳照片<small>拍照或從相簿選</small>
-                <input type="file" accept="image/*" multiple={g ? undefined : true} onchange="__gwUp(this)" aria-label="上傳自己拍的照片" />
+                <input type="file" accept="image/*" multiple onchange="__gwUp(this)" aria-label="上傳自己拍的照片" />
               </label>
               {mine.map((p) => <button class="gw-i mine on" data-p={p} data-g="mine" onclick={pick} aria-label="使用者上傳的照片"><img src={p} alt="" loading="lazy" /><span class="gw-mine">{esc(sharedBy(p))}</span></button>)}
               {others.map((x) => <button class="gw-i mine" data-p={x.url} data-g="mine" onclick={pick} aria-label={`${x.name || "片友"} 拍的照片`}><img src={x.url} alt="" loading="lazy" /><span class="gw-mine">{esc(`${x.name || "片友"} 拍的`)}</span></button>)}

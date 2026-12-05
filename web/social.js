@@ -927,6 +927,9 @@ export async function social(hub, path, b) {
     try {
       const r = await fetch((hub.env.IMGBB_BASE || "https://api.imgbb.com") + "/1/upload?key=" + encodeURIComponent(key), { method: "POST", body: form });
       d = await r.json().catch(() => null);
+      // ImgBB 拒絕這把金鑰（100 金鑰不對、103 帳號被停用）：跟一般失敗分開，App 才能說「圖床暫時不能用」
+      const code = d && d.error && Number(d.error.code);
+      if (code === 100 || code === 103) return json({ error: "host refused", code }, 502);
       if (!r.ok || !d || !d.success) return json({ error: "upload failed" }, 502);
     } catch (_) { return json({ error: "upload failed" }, 502); }
     const url = String((d.data && d.data.url) || "");

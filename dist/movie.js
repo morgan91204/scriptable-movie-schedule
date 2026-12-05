@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1545
+// @movie-schedule-app 電影行程 v2026.12.05-1559
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1049,15 +1049,19 @@ window.__gw=function(g,open){var w=document.getElementById('gw');if(!w)return;if
 window.__gwSync=function(){var g=document.getElementById('gw');if(!g)return;var a=[],busy=0;g.querySelectorAll('.gw-i').forEach(function(x){if(x.classList.contains('busy'))busy++;else if(x.classList.contains('on')&&x.getAttribute('data-p'))a.push(x.getAttribute('data-p'));});
   var v=document.getElementById('gw-img');if(v)v.value=a.join(',');var b=document.getElementById('gw-busy');if(b)b.value=String(busy);
   var n=document.getElementById('gw-n');if(n)n.textContent=busy?('照片上傳中…'):a.length?('已選 '+a.length+' 張'+(a.length>1?'，會各記一筆':'')):'還沒選（不配圖）';};
-window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('.gw-up');if(!g||!up)return;var one=up.hasAttribute('data-one'),pick=up.getAttribute('data-pick')||'';
-  var files=Array.prototype.slice.call(inp.files||[],0,one?1:10);inp.value='';
+window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('.gw-up');if(!g||!up)return;var pick=up.getAttribute('data-pick')||'';
+  var files=Array.prototype.slice.call(inp.files||[],0,10);inp.value='';var q=__gwUp.q||(__gwUp.q=[]);
+  // 每張先放一格（排隊中），再一張一張傳：手機網路慢時不會同時塞好幾張
   files.forEach(function(f){
     var t=document.createElement('button');t.type='button';t.className='gw-i mine busy';t.setAttribute('data-g','mine');t.setAttribute('aria-label','自己上傳的照片');
     var im=document.createElement('img');im.alt='';var src=URL.createObjectURL(f);im.src=src;t.appendChild(im);
     var tag=document.createElement('span');tag.className='gw-mine';tag.textContent='我的照片';t.appendChild(tag);
-    var ov=document.createElement('span');ov.className='gw-ov';ov.textContent='準備中…';t.appendChild(ov);
-    up.parentNode.insertBefore(t,up.nextSibling);__gwSync();
-    var fail=function(msg){t.classList.remove('busy');t.classList.add('bad');ov.textContent=msg+'，點一下移除';t.onclick=function(){t.remove();__gwSync();};__gwSync();};
+    var ov=document.createElement('span');ov.className='gw-ov';ov.textContent='等待上傳…';t.appendChild(ov);
+    up.parentNode.insertBefore(t,up.nextSibling);q.push({t:t,ov:ov,src:src});});
+  __gwSync();
+  var run=function(){if(__gwUp.on)return;var it=q.shift();if(!it)return;__gwUp.on=1;var t=it.t,ov=it.ov;
+    var next=function(){__gwUp.on=0;__gwSync();run();};
+    var fail=function(msg){t.classList.remove('busy');t.classList.add('bad');ov.textContent=msg+'，點一下移除';t.onclick=function(){t.remove();__gwSync();};next();};
     var img=new Image();img.onerror=function(){fail('讀不到這張照片');};
     img.onload=function(){
       var k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
@@ -1065,13 +1069,14 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
       var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}
       var x=new XMLHttpRequest();x.open('POST','/api/social/gift-upload');x.setRequestHeader('content-type','application/json');
       x.upload.onprogress=function(e){if(e.lengthComputable)ov.textContent='上傳中 '+Math.min(99,Math.round(e.loaded/e.total*100))+'%';};
-      x.onerror=function(){fail('上傳失敗');};
+      x.onerror=function(){fail('網路不穩，上傳失敗');};
       x.onload=function(){var d=null;try{d=JSON.parse(x.responseText);}catch(e){}
         if(x.status===200&&d&&d.url){t.setAttribute('data-p',d.url);t.classList.remove('busy');ov.remove();
-          if(one)g.querySelectorAll('.gw-i.on').forEach(function(o){o.classList.remove('on');});if(one||g.querySelectorAll('.gw-i.on').length<10)t.classList.add('on');t.setAttribute('onclick',pick);__gwSync();}
-        else fail(x.status===429?'今天上傳太多張了':x.status===503?'暫時不能上傳':x.status===401?'要先登入':'上傳失敗');};
+          if(g.querySelectorAll('.gw-i.on').length<10)t.classList.add('on');t.setAttribute('onclick',pick);next();}
+        else fail(x.status===429?'今天上傳太多張了':x.status===503||(d&&d.error==='host refused')?'圖床暫時不能用':x.status===401?'要先登入':x.status===413?'照片太大':'上傳失敗');};
       var sh=document.getElementById('gw-share');ov.textContent='上傳中 0%';x.send(JSON.stringify({token:tok,img:data,m:up.getAttribute('data-m')||'',share:!sh||sh.value==='1'}));};
-    img.src=src;});};
+    img.src=it.src;};
+  run();};
 // 影城建議清單（記錄特典的「領取影城」）：輸入框的 data-list 放 [名稱, 縣市＋區, 別名]，打字就在下面列出符合的（最多 8 間），點了填進去
 window.__cinSug=function(inp){var box=document.getElementById('gw-sug');if(!box)return;
   var norm=function(t){return String(t||'').toLowerCase().split('臺').join('台').split(' ').join('').split('_').join('');};
@@ -1410,6 +1415,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "修改特典也能一次選好幾張圖：第一張換成這筆的圖，其他各記一筆新的；一次挑好幾張照片上傳時會排隊一張一張傳，失敗的那張會寫原因" },
       { kind: "new", text: "記錄特典上傳的照片可以分享：別人記錄同一部片時，配圖裡會出現「某某 拍的」照片可以直接選用（不公開帳號寫「片友」）。上傳格下面有開關，預設分享，不想分享就取消勾選" },
       { kind: "new", text: "記錄特典可以上傳自己拍的照片：配圖的第一格是「上傳照片」，拍照或從相簿選都行，傳好會自動選起來；小卡、票卡在 TMDB 上沒有圖，也能自己拍一張。照片會先縮小、去掉拍攝地點等資訊，只當這筆特典的圖（不會變成電影海報），跟著特典一樣公開或不公開；每人每天最多 20 張" },
       { kind: "better", text: "評分詳情的「大家常選」改成「大家看完覺得」，標籤後面寫幾個人選（例如「緊張 3 人」），不再用百分比；亮點類的寫成完整的說法（「畫面好看」「配樂好聽」）" },
