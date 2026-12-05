@@ -1892,7 +1892,7 @@ class App {
   }
   // ── 特典收藏：自己記「哪部片拿到哪一張特典」，圖從那部片的 TMDB 海報裡挑 ──
   giftMem: Gift[] | null = null;
-  giftDraft: { key: string; imdb: string; wall: WallPoster[]; err: string; sure: boolean; tmdb: number; keep: Record<string, string> | null } | null = null;
+  giftDraft: { key: string; imdb: string; wall: WallPoster[]; err: string; sure: boolean; tmdb: number; keep: Record<string, string> | null; shared: { url: string; name: string }[]; own: Record<string, boolean> } | null = null;
   giftFrom: { k: string; cinema: string } | null = null; // 從哪間影城的場次頁看這部片：記特典時影城、日期先帶好
   giftQ = ""; // 收藏牆「＋」的片名搜尋字
   async myGifts(force = false): Promise<Gift[]> {
@@ -1942,7 +1942,7 @@ class App {
       <Page title="特典" subtitle={name || undefined} onBack={() => this.back()} right={name ? undefined : <button class="bar-save" onTap={() => this.openGiftForm(g.title, { edit: g, detail: true })}>編輯</button>}>
         <Section>
           <div class="gd">
-            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? "自己拍的照片" : "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
+            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? "片友上傳的照片" : "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
               : <figure><span class="gd-none" aria-hidden="true">{kind.icon}</span><figcaption>沒有配圖</figcaption></figure>}
           </div>
         </Section>
@@ -2141,9 +2141,13 @@ class App {
     const g = opts.edit || null, k = g ? g.k : dataKey(title, opts.release);
     const dkey = k + "#" + (g ? g.id : "");
     if (!this.giftDraft || this.giftDraft.key !== dkey) {
-      const d = { key: dkey, imdb: "", wall: [] as WallPoster[], err: "", sure: false, tmdb: 0, keep: null as Record<string, string> | null };
+      const d = { key: dkey, imdb: "", wall: [] as WallPoster[], err: "", sure: false, tmdb: 0, keep: null as Record<string, string> | null, shared: [] as { url: string; name: string }[], own: {} as Record<string, boolean> };
+      // 這部片大家分享的照片、自己上傳過的有沒有分享（讀不到就當沒有）
+      const sh = social<{ list: { url: string; name: string }[]; own: Record<string, boolean> }>("gift-shared", { m: k }).catch(() => null);
       d.imdb = await filmImdbId(title, opts.release).catch(() => "");
       if (d.imdb) { try { const w = await giftWallInfo(d.imdb); d.wall = w.list; d.tmdb = w.tmdb; } catch (e) { d.err = String((e as Error)?.message || e); } }
+      const r = await sh;
+      if (r) { d.shared = r.list || []; d.own = r.own || {}; }
       this.giftDraft = d;
     }
     const d = this.giftDraft;
@@ -2174,11 +2178,15 @@ class App {
     const pick = "var g=this.parentNode;" + (g ? "var was=this.classList.contains('on');g.querySelectorAll('.gw-i.on').forEach(function(x){x.classList.remove('on')});if(!was)this.classList.add('on');" : "if(!this.classList.contains('on')&&g.querySelectorAll('.gw-i.on').length>=10)return;this.classList.toggle('on');") + "__gwSync()";
     // 自己上傳的照片（ImgBB）：已經選的放在上傳格後面，一直顯示（不分海報語言）
     const mine = sel0.filter(giftMine);
+    const sharedBy = (u: string) => { const x = d.shared.find((y) => y.url === u); return x ? `${x.name || "片友"} 拍的` : u in d.own ? "我的照片" : "片友拍的"; };
+    const others = d.shared.filter((x) => mine.indexOf(x.url) < 0);
+    // 分享開關：修改一筆、選的是自己傳的照片就照那張現在的設定；其他時候預設打開
+    const share0 = String((d.keep && d.keep.share) || (mine[0] && mine[0] in d.own ? (d.own[mine[0]] ? "1" : "0") : "1")) === "1";
     const kind0 = String(v0.kind || "");
     const cinData = JSON.stringify(this.cinemas.map((c) => [c.name, [c.city, c.district].filter(Boolean).join(" "), c.aliases || ""]));
     const save = async (v: Record<string, string>) => {
       if (String(v.busy || "0") !== "0") { await this.ui.toast("照片還在上傳，等一下再儲存"); return; }
-      const body = { m: k, title, kind: String(v.kind || "other"), size: v.kind !== "poster" ? "" : v.size === "other" && String(v.sizeText || "").trim() ? GIFT_SIZE_CUSTOM + String(v.sizeText).trim() : String(v.size || ""), hall: String(v.hall || ""), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), imgs: String(v.img || "").split(",").filter(Boolean), imdb: d.imdb };
+      const body = { m: k, title, kind: String(v.kind || "other"), size: v.kind !== "poster" ? "" : v.size === "other" && String(v.sizeText || "").trim() ? GIFT_SIZE_CUSTOM + String(v.sizeText).trim() : String(v.size || ""), hall: String(v.hall || ""), name: String(v.name || ""), cinema: String(v.cinema || ""), d: String(v.d || ""), imgs: String(v.img || "").split(",").filter(Boolean), imdb: d.imdb, share: String(v.share || "1") === "1" };
       try {
         const r = await social<{ added?: boolean; gifts: Gift[] }>(g ? "gift-set" : "gift-add", g ? { ...body, id: g.id } : body);
         this.giftMem = null; this.meMem = null; this.giftDraft = null;
@@ -2228,7 +2236,7 @@ class App {
             <input type="hidden" id="gw-lang-v" name="lang" value={lang0} />
           </div>
         </Section>
-        <Section title={g ? "選擇配圖（選填）" : "選擇配圖（選填，可多選）"} hint={(wall.length ? (g ? "" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；自己上傳的照片存在 ImgBB，只當這筆特典的圖。"}>
+        <Section title={g ? "選擇配圖（選填）" : "選擇配圖（選填，可多選）"} hint={(wall.length ? (g ? "" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。不公開帳號分享的照片寫「片友」。"}>
           <div id="gw-wrap" data-k={kind0}>
             {d.err ? <Note kind="warn" text={d.err} /> : wall.length ? (
               <div class="gw-tmdb">
@@ -2249,14 +2257,20 @@ class App {
             <div class="gw-n" id="gw-n" aria-live="polite">{sel0.length ? `已選 ${sel0.length} 張${sel0.length > 1 ? "，會各記一筆" : ""}` : "還沒選（不配圖）"}</div>
             <div class="gw" id="gw" data-g={lang0} data-fold={String(FOLD)}>
               {/* 第一格：自己拍的照片（手機會問要拍照還是從相簿選） */}
-              <label class="gw-up" data-pick={pick} data-one={g ? "1" : undefined}>
+              <label class="gw-up" data-pick={pick} data-one={g ? "1" : undefined} data-m={k}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
                 上傳照片<small>拍照或從相簿選</small>
                 <input type="file" accept="image/*" multiple={g ? undefined : true} onchange="__gwUp(this)" aria-label="上傳自己拍的照片" />
               </label>
-              {mine.map((p) => <button class="gw-i mine on" data-p={p} data-g="mine" onclick={pick} aria-label="自己上傳的照片"><img src={p} alt="" loading="lazy" /><span class="gw-mine">我的照片</span></button>)}
+              {mine.map((p) => <button class="gw-i mine on" data-p={p} data-g="mine" onclick={pick} aria-label="使用者上傳的照片"><img src={p} alt="" loading="lazy" /><span class="gw-mine">{esc(sharedBy(p))}</span></button>)}
+              {others.map((x) => <button class="gw-i mine" data-p={x.url} data-g="mine" onclick={pick} aria-label={`${x.name || "片友"} 拍的照片`}><img src={x.url} alt="" loading="lazy" /><span class="gw-mine">{esc(`${x.name || "片友"} 拍的`)}</span></button>)}
               {tiles.map((x) => <button class={"gw-i" + (x.on ? " on" : "")} data-p={x.p} data-g={x.g} style={x.show ? undefined : "display:none"} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w342")} alt="" loading="lazy" /></button>)}
             </div>
+            <label class="gw-share">
+              <input type="checkbox" checked={share0 ? true : undefined} onchange="this.nextElementSibling.value=this.checked?'1':'0'" />
+              <input type="hidden" id="gw-share" name="share" value={share0 ? "1" : "0"} />
+              <span>我上傳的照片，別人記錄這部片時也能選用（會顯示暱稱）</span>
+            </label>
             {wall.length ? <div class="gf-add" id="gw-more" style={total0 > FOLD ? undefined : "display:none"}><button class="btn secondary" onclick="__gw(null,1)">查看更多（共 {total0} 張）</button></div> : null}
           </div>
         </Section>
@@ -2949,7 +2963,7 @@ class App {
   }
   /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖；ImgBB 上的檔案要點「刪除頁」到 ImgBB 手動刪 */
   async adminUploadsView(): Promise<string> {
-    const r = await social<{ list: { id: number; url: string; del: string; gone: number; at: number; name: string; used: number }[] }>("upload-list", {});
+    const r = await social<{ list: { id: number; url: string; del: string; gone: number; at: number; name: string; used: number; share?: number }[] }>("upload-list", {});
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
         <Section title={`最近 ${r.list.length} 張`} hint="拿掉：用到這張的特典改成不配圖，之後也不能再用。ImgBB 上的檔案沒有刪除的 API，要點「刪除頁」到 ImgBB 確認刪除。">
@@ -2958,7 +2972,7 @@ class App {
               <img class="up-th" src={x.url} alt="" loading="lazy" />
               <div class="up-tx">
                 <b>{esc(x.name || "（沒有暱稱）")}</b>
-                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" : x.used ? `${x.used} 筆特典在用` : "沒有特典在用"}</span>
+                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : "")}</span>
                 <span class="up-act">
                   <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button>
                   {x.del ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}

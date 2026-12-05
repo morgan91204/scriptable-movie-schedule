@@ -276,7 +276,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gf-none{display:flex;align-items:center;justify-content:center;font-size:34px}
 .gf b{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .gf>span:not(.gf-none){font-size:11.5px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
-.gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:10px 14px 12px}
+.gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:10px 14px 12px}
 .gw-i{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--chip);font-size:13px;color:var(--fg2);outline:3px solid transparent;outline-offset:-3px}
 .gw-i img{width:100%;height:100%;object-fit:cover;display:block}
 .gw-i.on{outline-color:var(--accent)}
@@ -290,6 +290,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .up-act{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}
 .up-act button{color:var(--accent);font-size:14px;padding:4px 0}
 .up-act .up-drop{color:var(--red,#ff3b30)}
+.gw-share{display:flex;align-items:flex-start;gap:8px;padding:0 var(--inset) 12px;font-size:13px;line-height:1.45;color:var(--fg2)}
+.gw-share input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--accent)}
 .gw-up{position:relative;aspect-ratio:2/3;border-radius:8px;border:2px dashed var(--line);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer;text-align:center;padding:8px}
 .gw-up svg{width:34px;height:34px}
 .gw-up small{color:var(--fg2);font-size:12px;font-weight:400;line-height:1.4}
@@ -988,7 +990,7 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
         if(x.status===200&&d&&d.url){t.setAttribute('data-p',d.url);t.classList.remove('busy');ov.remove();
           if(one)g.querySelectorAll('.gw-i.on').forEach(function(o){o.classList.remove('on');});if(one||g.querySelectorAll('.gw-i.on').length<10)t.classList.add('on');t.setAttribute('onclick',pick);__gwSync();}
         else fail(x.status===429?'今天上傳太多張了':x.status===503?'暫時不能上傳':x.status===401?'要先登入':'上傳失敗');};
-      ov.textContent='上傳中 0%';x.send(JSON.stringify({token:tok,img:data}));};
+      var sh=document.getElementById('gw-share');ov.textContent='上傳中 0%';x.send(JSON.stringify({token:tok,img:data,m:up.getAttribute('data-m')||'',share:!sh||sh.value==='1'}));};
     img.src=src;});};
 // 影城建議清單（記錄特典的「領取影城」）：輸入框的 data-list 放 [名稱, 縣市＋區, 別名]，打字就在下面列出符合的（最多 8 間），點了填進去
 window.__cinSug=function(inp){var box=document.getElementById('gw-sug');if(!box)return;

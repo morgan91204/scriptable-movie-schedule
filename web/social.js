@@ -56,6 +56,9 @@ export function socialInit(sql) {
   // 使用者自己上傳的特典照片（存在 ImgBB）：url = 圖片網址，del = ImgBB 的刪除頁（只有管理員看得到；ImgBB 沒有刪圖的 API），gone = 管理員從紀錄拿掉了
   sql.exec("CREATE TABLE IF NOT EXISTS uploads (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, url TEXT NOT NULL, del TEXT NOT NULL DEFAULT '', gone INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS uploads_uid ON uploads (uid, at)");
+  // 上傳時是哪一部片（片名鍵）、要不要讓別人記錄這部片時也能選用（之前上傳的沒有這兩欄：不分享）
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'share'").toArray().length) { sql.exec("ALTER TABLE uploads ADD COLUMN m TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE uploads ADD COLUMN share INTEGER NOT NULL DEFAULT 0"); }
+  sql.exec("CREATE INDEX IF NOT EXISTS uploads_m ON uploads (m, share)");
   // 後來把「是什麼（海報／小卡）」和「哪種影廳的版本（IMAX、4DX…）」拆成兩欄：size = 海報尺寸，hall = 影廳版本。
   // 舊紀錄照搬：a3 → 海報＋A3；imax、4dx、dolby、screenx → 海報＋那個影廳版本（尺寸沒記）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('gifts') WHERE name = 'hall'").toArray().length) {
@@ -928,8 +931,18 @@ export async function social(hub, path, b) {
     } catch (_) { return json({ error: "upload failed" }, 502); }
     const url = String((d.data && d.data.url) || "");
     if (!/^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(url)) return json({ error: "upload failed" }, 502);
-    sql.exec("INSERT INTO uploads (uid, url, del, at) VALUES (?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now());
+    const fm = typeof m === "string" ? m.slice(0, 200) : "";
+    sql.exec("INSERT INTO uploads (uid, url, del, at, m, share) VALUES (?, ?, ?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now(), fm, fm && b.share ? 1 : 0);
     return json({ ok: true, url });
+  }
+  if (op === "gift-shared") {
+    // 記錄特典：這部片大家分享的照片（新的在前，最多 12 張），顯示上傳的人的暱稱（不公開帳號寫「片友」）；own = 自己上傳過的這部片照片有沒有分享
+    if (!uid) return need();
+    if (typeof m !== "string" || !m) return json({ error: "bad request" }, 400);
+    const list = all(sql, "SELECT u.url, CASE WHEN s.pub = 1 THEN s.name ELSE '' END AS name FROM uploads u LEFT JOIN users s ON s.uid = u.uid WHERE u.m = ? AND u.share = 1 AND u.gone = 0 AND u.uid != ? AND COALESCE(s.hidden, 0) = 0 ORDER BY u.id DESC LIMIT 12", m, uid);
+    const own = {};
+    for (const r of all(sql, "SELECT url, share FROM uploads WHERE uid = ? AND m = ? AND gone = 0", uid, m)) own[r.url] = !!r.share;
+    return json({ ok: true, list, own });
   }
   if (op === "upload-list" || op === "upload-drop") {
     // 管理員：最近上傳的特典照片（看有沒有不適當的）。拿掉 = 用到這張的特典改成不配圖；ImgBB 上的檔案要用刪除頁手動刪
@@ -941,7 +954,7 @@ export async function social(hub, path, b) {
       sql.exec("UPDATE uploads SET gone = 1 WHERE id = ?", row.id);
       return json({ ok: true });
     }
-    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.at, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used FROM uploads u LEFT JOIN users s ON s.uid = u.uid ORDER BY u.id DESC LIMIT 60");
+    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.at, u.share, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used FROM uploads u LEFT JOIN users s ON s.uid = u.uid ORDER BY u.id DESC LIMIT 60");
     return json({ ok: true, list: rows });
   }
   if (op === "gift-wall") {
@@ -987,10 +1000,12 @@ export async function social(hub, path, b) {
       const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img3:" + b.imdb) : null;
       let wall = [];
       try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
-      // 自己上傳的照片：要是這個帳號自己傳的、管理員沒拿掉的那一張
-      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE uid = ? AND url = ? AND gone = 0", uid, x);
+      // 使用者上傳的照片：要是這個帳號自己傳的，或別人分享在這部片的；管理員拿掉的都不收
+      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND gone = 0 AND (uid = ? OR (share = 1 AND m = ?))", x, uid, m);
       if (fresh.some((x) => wall.indexOf(x) < 0 && !mine(x))) return json({ error: "bad request" }, 400);
     }
+    // 自己上傳的照片：照表單上的開關改成分享／不分享（只改這部片、這次選的那幾張）
+    if (typeof b.share === "boolean") for (const x of imgs) sql.exec("UPDATE uploads SET share = ? WHERE uid = ? AND url = ? AND m = ?", b.share ? 1 : 0, uid, x, m);
     if (old) {
       sql.exec("UPDATE gifts SET kind = ?, size = ?, hall = ?, name = ?, cinema = ?, d = ?, img = ? WHERE uid = ? AND id = ?", kind, size, hall, name, cinema, d, imgs[0] || "", uid, old.id);
       return json({ ok: true, gifts: [giftOut(one(sql, "SELECT * FROM gifts WHERE id = ?", old.id))] });
