@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1354
+// @movie-schedule-app 電影行程 v2026.12.05-1400
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -339,9 +339,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cn.ended .cn-head b{color:var(--fg2);font-weight:500}
 .dgap{flex:none;align-self:center;padding:0 2px;color:var(--fg2);font-size:15px;letter-spacing:1px}
 .tsel-row.rg{padding:12px 14px 8px}
-.bn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px var(--inset) 0;font-size:13.5px;color:var(--fg2)}
-.bn span{margin-right:2px}
-.bn button{padding:5px 9px;border-radius:999px;background:var(--chip);color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
+.bn{display:flex;align-items:center;gap:6px;margin:12px var(--inset) 0;font-size:13.5px;color:var(--fg2);overflow-x:auto;scrollbar-width:none}
+.bn::-webkit-scrollbar{display:none}
+.bn span{flex:none;margin-right:2px;white-space:nowrap}
+.bn button{flex:none;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:var(--chip);color:var(--accent);font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bn-in{display:flex;gap:8px}
 .bn-in label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--fg2)}
 .bn-in .field{min-width:0}
@@ -1340,6 +1341,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "場次上面的海報特典縮成一行：「第 49 週特典」後面直接列版本號碼（新的在前），版本多放不下就左右滑" },
       { kind: "better", text: "電影頁按「查場次」：捲到日期那張卡片剛好貼在頂欄下面，不會露出上一段的邊" },
       { kind: "better", text: "還沒評分就點進短評：寫短評的地方直接可以選分數，選好就打開輸入框，不用再回電影頁評分" },
       { kind: "new", text: "電影頁分享鍵旁邊多了「短評」按鈕：看得到寫過的人和則數，點了直接到短評；還沒人寫就是「寫第一則短評」" },

@@ -2890,15 +2890,15 @@ class App {
       </Page>
     );
   }
-  /** 這一天所在那一週的海報特典文章入口（一排：第幾週＋各版本，新的在前）；那一週還沒有文章就不顯示 */
+  /** 這一天所在那一週的海報特典文章入口（一行：第幾週＋各版本的號碼，新的在前；放不下就左右滑）；那一週還沒有文章就不顯示 */
   async bonusRow(date: string): Promise<string> {
     const { w, posts } = await bonusFor(date).catch(() => ({ w: 0, posts: [] }));
     if (!posts.length) return "";
     return (
       <div class="bn">
-        <span>🔗 第 {w} 週海報特典</span>
+        <span>🔗 第 {w} 週特典</span>
         {/* 版本可以有小數（第2.5版）；文章沒標版本的（存成 0）不寫版本 */}
-        {posts.map((p) => <button aria-label={`前往第 ${w} 週海報特典文章${p.v ? `第 ${p.v} 版` : ""}（Threads）`} onTap={() => Safari.open(p.url)}>{p.v ? `#第${p.v}版` : "前往文章 ›"}</button>)}
+        {posts.map((p) => <button aria-label={`前往第 ${w} 週海報特典文章${p.v ? `第 ${p.v} 版` : ""}（Threads）`} onTap={() => Safari.open(p.url)}>{p.v ? String(p.v) : "文章 ›"}</button>)}
       </div>
     );
   }

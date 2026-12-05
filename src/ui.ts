@@ -258,9 +258,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cn.ended .cn-head b{color:var(--fg2);font-weight:500}
 .dgap{flex:none;align-self:center;padding:0 2px;color:var(--fg2);font-size:15px;letter-spacing:1px}
 .tsel-row.rg{padding:12px 14px 8px}
-.bn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px var(--inset) 0;font-size:13.5px;color:var(--fg2)}
-.bn span{margin-right:2px}
-.bn button{padding:5px 9px;border-radius:999px;background:var(--chip);color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
+.bn{display:flex;align-items:center;gap:6px;margin:12px var(--inset) 0;font-size:13.5px;color:var(--fg2);overflow-x:auto;scrollbar-width:none}
+.bn::-webkit-scrollbar{display:none}
+.bn span{flex:none;margin-right:2px;white-space:nowrap}
+.bn button{flex:none;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:var(--chip);color:var(--accent);font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bn-in{display:flex;gap:8px}
 .bn-in label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--fg2)}
 .bn-in .field{min-width:0}
