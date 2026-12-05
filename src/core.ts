@@ -2344,6 +2344,12 @@ export async function twReleaseDate(slug: string): Promise<string> {
 export function releaseLabel(d?: string | null): string {
   return d && /^\d{4}-\d{2}-\d{2}/.test(d) ? `${d.slice(0, 10).replace(/-/g, "/")} 上映` : "";
 }
+/** 已經讀過的資料裡這部片的原文片名（電影清單；沒有回傳空字串）。不另外上網查 */
+export function enOf(title: string): string {
+  const k = normTitle(title);
+  const m = (moviesCache || []).find((x) => normTitle(x.title) === k);
+  return (m && (m as any).en) || "";
+}
 /** 已經讀過的資料裡這部片的上映日期（電影清單、票房排行；都沒有回傳空字串）。不另外上網查 */
 export function releaseOf(title: string): string {
   const k = normTitle(title), b = normTitle(baseTitle(title));
@@ -4571,7 +4577,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink"): void {
+export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
