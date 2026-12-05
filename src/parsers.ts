@@ -61,6 +61,16 @@ export function parseTwIndex(doc: Document): TwCinema[] {
 /** 場次通單一影城某天的片單 */
 export function parseTwDay(doc: Document): TwDay {
   const clean = (s: unknown) => String(s || "").replace(/\s+/g, " ").trim();
+  // 片名被來源截斷（威秀的活動片名常常只給前 44 個字，例：「…Autumn「超 Hea」）：括號沒收尾就補「…」和收尾的括號，讓人看得出後面還有字
+  const uncut = (t: string) => {
+    const pair: Record<string, string> = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };
+    const open: string[] = [];
+    for (const ch of Array.from(t)) {
+      if (pair[ch]) open.push(pair[ch]);
+      else if (open.length && ch === open[open.length - 1]) open.pop();
+    }
+    return open.length ? t.replace(/[\s\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;
+  };
   const timeRe = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   const heading = Array.from(doc.querySelectorAll("h2"))
     .map((e) => clean(e.textContent))
@@ -87,7 +97,7 @@ export function parseTwDay(doc: Document): TwDay {
   for (const card of Array.from(doc.querySelectorAll(".card"))) {
     const titleEl = card.querySelector(".card-title");
     if (!titleEl) continue;
-    const title = clean(titleEl.textContent);
+    const title = uncut(clean(titleEl.textContent));
     const badges = Array.from(card.querySelectorAll(".badge-sm")).map((e) => clean(e.textContent));
     const rt = badges.find((s) => /^\d+\s*分$/.test(s));
     const rating = badges.find((s) => /級$/.test(s)) || "";
@@ -421,19 +431,31 @@ export interface TwMovieDay {
 /** 場次通「全部電影」頁：上映中＋即將上映 */
 export function parseTwMovies(doc: Document): TwMovie[] {
   const clean = (s: unknown) => String(s || "").replace(/\s+/g, " ").trim();
+  // 片名被來源截斷（威秀的活動片名常常只給前 44 個字，例：「…Autumn「超 Hea」）：括號沒收尾就補「…」和收尾的括號，讓人看得出後面還有字
+  const uncut = (t: string) => {
+    const pair: Record<string, string> = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };
+    const open: string[] = [];
+    for (const ch of Array.from(t)) {
+      if (pair[ch]) open.push(pair[ch]);
+      else if (open.length && ch === open[open.length - 1]) open.pop();
+    }
+    return open.length ? t.replace(/[\s\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;
+  };
+  // 英文片名裡的全形字被來源換成問號（Autumn?Chou）：這種讀不懂，不顯示
+  const enOk = (t: string) => (/[A-Za-z0-9]\?[A-Za-z]|\uFFFD/.test(t) ? "" : t);
   const out: TwMovie[] = [];
   for (const sec of Array.from(doc.querySelectorAll("section"))) {
     const h2 = clean(sec.querySelector("h2")?.textContent);
     if (!/上映中|即將上映/.test(h2)) continue;
     for (const a of Array.from(sec.querySelectorAll('a[href^="/movies/"]'))) {
       const m = (a.getAttribute("href") || "").match(/^\/movies\/([^/]+)\/$/);
-      const title = clean(a.querySelector(".card-title, h3")?.textContent);
+      const title = uncut(clean(a.querySelector(".card-title, h3")?.textContent));
       if (!m || !title || out.some((x) => x.slug === m[1])) continue;
       const badges = Array.from(a.querySelectorAll(".badge")).map((e) => clean(e.textContent));
       out.push({
         slug: decodeURIComponent(m[1]),
         title,
-        en: clean(a.querySelector("p")?.textContent),
+        en: enOk(clean(a.querySelector("p")?.textContent)),
         rating: badges.find((b) => /級$/.test(b)) || "",
         runtime: Number((badges.find((b) => /分鐘$/.test(b)) || "").replace(/\D/g, "") || 0),
         cinemaCount: Number((badges.find((b) => /間影城$/.test(b)) || "").replace(/\D/g, "") || 0),
@@ -447,6 +469,18 @@ export function parseTwMovies(doc: Document): TwMovie[] {
 /** 場次通單一電影某天的頁面：哪些影城有放、各版本場次 */
 export function parseTwMovieDay(doc: Document): TwMovieDay {
   const clean = (s: unknown) => String(s || "").replace(/\s+/g, " ").trim();
+  // 片名被來源截斷（威秀的活動片名常常只給前 44 個字，例：「…Autumn「超 Hea」）：括號沒收尾就補「…」和收尾的括號，讓人看得出後面還有字
+  const uncut = (t: string) => {
+    const pair: Record<string, string> = { "「": "」", "『": "』", "（": "）", "(": ")", "《": "》", "【": "】", "〈": "〉" };
+    const open: string[] = [];
+    for (const ch of Array.from(t)) {
+      if (pair[ch]) open.push(pair[ch]);
+      else if (open.length && ch === open[open.length - 1]) open.pop();
+    }
+    return open.length ? t.replace(/[\s\-–—:：,，、.]+$/, "") + "…" + open.reverse().join("") : t;
+  };
+  // 英文片名裡的全形字被來源換成問號（Autumn?Chou）：這種讀不懂，不顯示
+  const enOk = (t: string) => (/[A-Za-z0-9]\?[A-Za-z]|\uFFFD/.test(t) ? "" : t);
   let title = "", en = "", rating = "", runtime = 0, image = "", release = "", intro = "", director = "", cast = "";
   const names = (v: unknown) => (Array.isArray(v) ? v : v ? [v] : []).map((p) => clean(p && typeof p === "object" ? (p as { name?: string }).name : p)).filter(Boolean).slice(0, 8).join("、");
   const address: Record<string, string> = {};
@@ -470,6 +504,8 @@ export function parseTwMovieDay(doc: Document): TwMovieDay {
     } catch (_) {}
   }
   if (!title) title = clean(doc.querySelector("h1")?.textContent);
+  title = uncut(title);
+  en = enOk(en);
   const heading = Array.from(doc.querySelectorAll("h2")).map((e) => clean(e.textContent)).find((s) => /\d{4}-\d{2}-\d{2}\s*場次/.test(s)) || "";
   const date = (heading.match(/\d{4}-\d{2}-\d{2}/) || [""])[0];
   const dates: string[] = date ? [date] : [];

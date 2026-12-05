@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1006
+// @movie-schedule-app 電影行程 v2026.12.05-1014
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -95,8 +95,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .back{color:var(--accent);font-size:17px;padding:6px 8px 6px 0;min-width:64px;white-space:nowrap}
 .back-spacer{min-width:64px}
 .bar-title{flex:1;text-align:center;min-width:0}
-.bar-title .t{font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar-title .s{font-size:12px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-title .t{font-weight:600;font-size:17px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word}
+.bar-title .s{font-size:12px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
 .bar-save{padding:6px 2px 6px 12px;font-size:17px;font-weight:600;color:var(--accent)}
 .bar-right{min-width:64px;text-align:right;font-size:13px;color:var(--fg2);white-space:nowrap}
 .content{flex:1;padding:8px var(--gut) calc(env(safe-area-inset-bottom) + 32px)}
@@ -142,7 +142,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .poster.gen .clap{border-bottom-width:3px}
 .g0{background:linear-gradient(160deg,#3b4a6b,#1f2a44)!important}.g1{background:linear-gradient(160deg,#6b3b4a,#3d1f2a)!important}.g2{background:linear-gradient(160deg,#2f5d50,#16352d)!important}.g3{background:linear-gradient(160deg,#5a4a2f,#33290f)!important}.g4{background:linear-gradient(160deg,#4a3b6b,#281f44)!important}.g5{background:linear-gradient(160deg,#3a3d42,#1f2125)!important}
 .item .body{flex:1;min-width:0}
-.item .title{font-size:16px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.item .title{font-size:16px;overflow-wrap:anywhere}
 .item .sub{font-size:13px;color:var(--fg2);margin-top:2px;white-space:pre-line;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* 用換行分開的幾行說明：每行各自一段，放不下就換行（不截成「…」） */
 .item .sub.one{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset}
@@ -1306,6 +1306,8 @@ var CHANGELOG = [
       { kind: "better", text: "年度回顧最上面會寫還有幾部沒填觀影日期，點「補日期」到我的片單，只列沒填日期的片；我的片單也多了「未填日期」篩選" },
       { kind: "better", text: "觀影紀錄還沒填日期時提醒「填了觀影日期才會算進年度回顧」" },
       { kind: "better", text: "片刻評分改版：平常只顯示平均分和你的分數，點「評分」直接選分、點「詳情」記觀影日期、心得標籤、特典、短評；分數改成兩排、點了當場顯示「儲存中… → 已儲存」，沒存到可以重試" },
+      { kind: "better", text: "來源被截斷的片名（例如威秀的演唱會轉播只給前 44 個字）會補上「…」和收尾的括號，看得出後面還有字；讀不懂的英文片名（全形字變成問號）不再顯示" },
+      { kind: "better", text: "頁面最上面的標題、清單裡的片名太長時改成換行顯示，不再被截掉" },
       { kind: "better", text: "修正 iPhone 上點「選其他日期」或觀影日期時，日曆一打開就被記成今天的問題" },
       { kind: "better", text: "電影清單的排序順序調整：現正上映是本週票房、累計票房、評分、影城數、上映日期…；歷年電影是票房、評分、累計院數、上映日期…" }
     ]
