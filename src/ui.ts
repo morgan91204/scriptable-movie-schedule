@@ -168,7 +168,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 @media(hover:hover) and (pointer:fine){[data-act]{cursor:pointer}.item.tap:hover{background:rgba(127,127,127,.09)}.wk-b:not(.off):hover,.wk-l.past:hover,.fav:hover,.item .act:hover{filter:brightness(.9)}.pp[data-act]:hover,.pp-go:hover{background:rgba(127,127,127,.09)}}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wk-nav{margin-left:auto;display:flex;align-items:center;gap:6px}
-.wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0 0 2px;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg);font-size:20px;line-height:1}
+/* 框裡的箭頭用畫的（兩條邊轉 45 度），不用字型裡的 ‹ ›：字型的符號在不同裝置上高低不一樣，對不準框的正中間 */
+.cv::before{content:"";display:block;width:8px;height:8px;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor}
+.cv.l::before{transform:translateX(2px) rotate(45deg)}
+.cv.r::before{transform:translateX(-2px) rotate(-135deg)}
+.wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg)}
 .wk-b.off{opacity:.3}
 .wk-l{display:flex;flex-direction:column;align-items:center;min-width:116px;padding:3px 10px;border-radius:12px;background:var(--chip);color:var(--fg)}
 .wk-l b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.wk-l small{font-size:11px;color:var(--fg2)}
@@ -253,7 +257,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tsel .chips.scroll .chip{min-width:66px;padding:7px 10px}
 .tsel-row{display:flex;gap:8px;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
 .tsel-row::-webkit-scrollbar{display:none}
-.sx-arrow{position:fixed;z-index:60;display:none;align-items:center;justify-content:center;width:30px;height:30px;padding:0 0 2px;border-radius:50%;font-size:20px;font-weight:700;line-height:1;color:var(--fg);background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.28);border:1px solid var(--line);cursor:pointer}
+.sx-arrow{position:fixed;z-index:60;display:none;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:50%;color:var(--fg);background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.28);border:1px solid var(--line);cursor:pointer}
 .sx-arrow:hover{background:var(--chip)}
 .tsel-pill{flex:none;padding:8px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;white-space:nowrap}
 .tsel-pill.on{background:var(--accent);color:#fff}
@@ -1103,7 +1107,7 @@ function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=
 // 滑鼠移上去時在左右兩邊浮出「‹ ›」可以點，也可以直接按住拖著滑。只在有滑鼠的裝置啟用，手機、平板的畫面完全不變
 (function(){var fine=false;try{fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(_){}if(!fine)return;
   var SEL='.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip',cur=null,L=null,R=null;
-  var mk=function(dir){var b=document.createElement('button');b.type='button';b.className='sx-arrow';b.textContent=dir<0?'‹':'›';b.setAttribute('aria-label',dir<0?'往前':'往後');b.tabIndex=-1;
+  var mk=function(dir){var b=document.createElement('button');b.type='button';b.className='sx-arrow cv '+(dir<0?'l':'r');b.setAttribute('aria-label',dir<0?'往前':'往後');b.tabIndex=-1;
     b.addEventListener('click',function(e){e.stopPropagation();if(cur)cur.scrollBy({left:dir*Math.max(160,cur.clientWidth*0.7),behavior:'smooth'})});
     b.addEventListener('mouseleave',function(e){if(!cur||!e.relatedTarget||!(cur.contains(e.relatedTarget)||e.relatedTarget===L||e.relatedTarget===R))hide()});
     document.body.appendChild(b);return b};

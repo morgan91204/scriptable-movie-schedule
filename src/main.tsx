@@ -5567,9 +5567,9 @@ class App {
         <div class={"item kv wk" + (past ? " on" : "")}>
           <div class="body"><div class="title">週次</div></div>
           <span class="wk-nav">
-            <button class={"wk-b" + (older ? "" : " off")} aria-label="上一週" title="上一週（鍵盤 ←）" onTap={older ? () => { this.boxWeek = older.id; } : undefined}>‹</button>
+            <button class={"wk-b cv l" + (older ? "" : " off")} aria-label="上一週" title="上一週（鍵盤 ←）" onTap={older ? () => { this.boxWeek = older.id; } : undefined}></button>
             <button class={"wk-l" + (past ? " past" : "")} aria-label={past ? "回到最新一週" : "最新一週"} onTap={past ? () => { this.boxWeek = ""; } : undefined}><b>{esc(cur.label)}</b><small>{past ? `${esc(cur.note)}｜點一下回最新` : "最新一週"}</small></button>
-            <button class={"wk-b" + (newer ? "" : " off")} aria-label="下一週" title="下一週（鍵盤 →）" onTap={newer ? () => { this.boxWeek = newer.note === "最新" ? "" : newer.id; } : undefined}>›</button>
+            <button class={"wk-b cv r" + (newer ? "" : " off")} aria-label="下一週" title="下一週（鍵盤 →）" onTap={newer ? () => { this.boxWeek = newer.note === "最新" ? "" : newer.id; } : undefined}></button>
           </span>
         </div>
       );
