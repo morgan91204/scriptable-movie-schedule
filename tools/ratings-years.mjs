@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
-import { cleanIntro, creditsOf } from "./intro-text.mjs";
+import { cleanIntro, creditsOf, creditFields, notePeople } from "./intro-text.mjs";
 import { rtSlugs } from "./wikidata.mjs";
 import { loadKnown } from "./film-id.mjs";
 
@@ -234,13 +234,36 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
         // 導演、演員：電影才有（TMDB 上被歸成影集的不查）
         const isMovie = hit && (d.movie_results || [])[0] === hit;
         const cr = isMovie && hit.id ? creditsOf(await tmdb(`/movie/${hit.id}/credits?language=zh-TW`)) : { director: "", cast: "" };
-        const entry = { ...(text ? { t: text } : {}), ...(cr.director ? { d: cr.director } : {}), ...(cr.cast ? { c: cr.cast } : {}), ...(orig ? { o: orig } : {}) };
+        notePeople(fs, cr); rec.pq = 1;
+        const entry = { ...(text ? { t: text } : {}), ...creditFields(cr), ...(orig ? { o: orig } : {}) };
         if (orig) origs++;
         if (Object.keys(entry).length) { introOf(year)[k] = entry; if (text) texts++; if (cr.director || cr.cast) people++; } else delete introOf(year)[k];
         rec.o = 3;
       }
     } catch (_) { /* 連線出錯：下一輪再補 */ }
     await new Promise((r) => setTimeout(r, 40));
+  }
+  // 演職員的人物編號、監製、編劇、演員補到 10 位（pq = 1 表示問過了）：這是後來才加的，知道 TMDB 編號（tm）的片各問一次，一輪最多 10 分鐘
+  if (INTRO_DIR) {
+    const want = Object.keys(ratings).filter((k) => ratings[k].tm && !ratings[k].pq && ratings[k].o === 3);
+    const stop = Math.min(Date.now() + 10 * 60e3, now + 46 * 60e3); // 整個工作 55 分鐘就會被中止：前面查評分用掉很多時間的那一輪就少補一點
+    let got = 0, tried = 0;
+    for (const k of want) {
+      if (Date.now() > stop) break;
+      const rec = ratings[k], year = k.split("|").pop();
+      try {
+        tried++;
+        const cr = creditsOf(await tmdb(`/movie/${rec.tm}/credits?language=zh-TW`));
+        notePeople(fs, cr);
+        const v = introOf(year)[k], old = typeof v === "string" ? { t: v } : v || {};
+        const { d: _d, c: _c, pr: _p, w: _w, i: _i, ...rest } = old;
+        const e = { ...rest, ...creditFields(cr) };
+        if (Object.keys(e).length) introOf(year)[k] = e;
+        rec.pq = 1; if (cr.ids.some((l) => l.length)) got++;
+      } catch (_) { /* 連線出錯：下一輪再補 */ }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    if (want.length) console.log(`補演職員編號：還缺 ${want.length} 部，這一輪問了 ${tried} 部，補上 ${got} 部`);
   }
   if (need.length) console.log(`補首映年與簡介：還缺 ${need.length} 部，這一輪問了 ${asked} 部；補上年份 ${years}、簡介 ${texts}、導演演員 ${people}、類別 ${kinds}、原文片名 ${origs}、TMDB 評分 ${tms}`);
   if (INTRO_DIR) {
@@ -251,7 +274,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
       for (const k of Object.keys(intros[year])) {
         const v = intros[year][k], old = typeof v === "string" ? { t: v } : v || {}; // 舊格式（只有簡介的字串）換成新格式
         const t = seen.has(k) ? cleanIntro(old.t) : "";
-        const e = seen.has(k) ? { ...(t ? { t } : {}), ...(old.d ? { d: String(old.d).slice(0, 120) } : {}), ...(old.c ? { c: String(old.c).slice(0, 240) } : {}), ...(old.o ? { o: String(old.o).slice(0, 120) } : {}) } : {};
+        const e = seen.has(k) ? { ...(t ? { t } : {}), ...(old.d ? { d: String(old.d).slice(0, 120) } : {}), ...(old.c ? { c: String(old.c).slice(0, 420) } : {}), ...(old.pr ? { pr: String(old.pr).slice(0, 120) } : {}), ...(old.w ? { w: String(old.w).slice(0, 120) } : {}), ...(Array.isArray(old.i) ? { i: old.i } : {}), ...(old.o ? { o: String(old.o).slice(0, 120) } : {}) } : {};
         if (Object.keys(e).length) intros[year][k] = e; else delete intros[year][k];
       }
       fs.writeFileSync(`${INTRO_DIR}/intro-${year}.json`, JSON.stringify(sorted(intros[year])) + "\n");

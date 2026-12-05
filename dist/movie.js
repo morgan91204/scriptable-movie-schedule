@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1853
+// @movie-schedule-app 電影行程 v2026.12.05-1942
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -507,6 +507,19 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 #times{scroll-margin-top:calc(env(safe-area-inset-top) + 64px)}
 .about.clamp .para-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .about.clamp .dim{display:none}
+.cr-row{display:flex;gap:8px;align-items:baseline}.cr-row+.cr-row{margin-top:4px}
+.cr-l{flex:none;color:var(--fg2)}.cr-v{flex:1;min-width:0}
+.cr-n,.cr-more{display:inline;font:inherit;color:var(--accent);padding:0;text-align:left}
+.cr{font-size:13px;line-height:1.7}
+.about.clamp .cr{display:none}
+.pp{display:flex;align-items:center;gap:12px;width:100%;padding:10px var(--inset);text-align:left;border-bottom:1px solid var(--line)}
+.pp:last-child{border-bottom:0}
+.pp-av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:var(--chip);color:var(--fg2);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600}
+.pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pp-av.big{width:64px;height:64px;font-size:24px}
+.pp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pp-t b{font-size:16px;font-weight:600}.pp-t small{font-size:13px;color:var(--fg2);line-height:1.4}
+.pp-c{flex:none;color:var(--fg3,var(--fg2));font-size:18px}
+.pp-head{display:flex;align-items:center;gap:14px;padding:4px var(--inset) 0}.pp-head .pp-t b{font-size:21px}
 .about-more{display:block;width:100%;padding:0 14px 12px;font-size:13.5px;color:var(--accent);text-align:left}
 .foot-link{display:block;margin:14px auto 0;padding:8px 10px;font-size:12.5px;color:var(--fg2);text-align:center}
 .hero .poster{width:112px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--chip);box-shadow:0 4px 14px rgba(0,0,0,.25);flex:none}
@@ -1447,6 +1460,8 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "new", text: "可以搜尋影人：首頁搜尋打演員、導演、監製、編劇的名字（中文或原文都行），最上面會多一組「影人」；點進去看這個人在片刻有的片和其他作品，可以只看某一種身分。片刻找不到的人可以按「到 TMDB 找更多影人」。作品資料和照片來自 TMDB" },
+      { kind: "new", text: "電影頁的導演、演員名字可以點，直接看這個人的其他作品；演員列到 10 位（先顯示 5 位），多了監製和編劇。舊片的資料會在這幾天陸續補齊" },
       { kind: "new", text: "電影頁多了「相關電影」：同系列的前後集（照上映年，一排海報可以左右滑）和片名相近的片，點了直接開那部片；平常收成一行，沒有相關的片就不出現。系列資料來自 TMDB" },
       { kind: "better", text: "特典照片上傳變快：照片縮得更小一點（長邊 1280px），一次挑好幾張時同時傳 3 張" },
       { kind: "new", text: "別人分享的特典照片可以檢舉：記錄特典時照片左上角的⚑，或別人特典詳情照片下面的「檢舉」；管理員會來看" },

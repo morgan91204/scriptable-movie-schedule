@@ -5,7 +5,7 @@
 // 一天只抓四次（六小時內抓過就沿用上一份）。
 // 用法：TMDB_TOKEN=… node tools/upcoming.mjs <上一份 upcoming.json> <輸出 upcoming.json>
 import fs from "node:fs";
-import { cleanIntro, creditsOf } from "./intro-text.mjs";
+import { cleanIntro, creditsOf, creditFields, notePeople } from "./intro-text.mjs";
 import { atCodeCandidates } from "./film-id.mjs";
 
 const [prevPath, outPath = "upcoming.json"] = process.argv.slice(2);
@@ -118,7 +118,8 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
       // 簡介（o）是後來才加的：舊的紀錄沒有這一欄，重查一次
       // 導演、演員（d、c）也是後來才加的：沒有 d 這一欄的重查一次
       // v = 2：加了驗證之後查的；舊的紀錄（沒驗證過編號是不是這部片）重查一次
-      if (!num || (old && old.v === 2 && old.o !== undefined && old.d !== undefined && (old.p || now - old.at < 7 * DAY))) continue;
+      // v = 3：加了監製、編劇、人物編號（i）和 TMDB 電影編號（tm）之後查的
+      if (!num || (old && old.v === 3 && old.o !== undefined && old.d !== undefined && (old.p || now - old.at < 7 * DAY))) continue;
       try {
         asked++;
         // 兩個可能的編號都問，要「片名一樣」或「上映年差一年以內」才算是這部片；都對不上就當作沒有（寧可沒有，不要拿到別部片的海報和簡介）
@@ -137,16 +138,16 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
         let cr = { director: "", cast: "" };
         if (hit && hit.id) {
           const c = await fetch(`https://api.themoviedb.org/3/movie/${hit.id}/credits?language=zh-TW`, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(20000) });
-          if (c.ok) cr = creditsOf(await c.json());
+          if (c.ok) { cr = creditsOf(await c.json()); notePeople(fs, cr); }
         }
-        tmdb[f.id] = { p, en: hit ? String(hit.original_title || "").slice(0, 120) : "", o: cleanIntro(hit ? hit.overview : ""), d: cr.director, c: cr.cast, at: now, v: 2, ...(tt ? { tt } : {}) }; // tt = 驗證過的 IMDb 編號（上映後其他資料流程直接沿用）
+        tmdb[f.id] = { p, en: hit ? String(hit.original_title || "").slice(0, 120) : "", o: cleanIntro(hit ? hit.overview : ""), d: cr.director, c: cr.cast, ...(cr.producer ? { pr: cr.producer } : {}), ...(cr.writer ? { w: cr.writer } : {}), ...(cr.ids ? { i: cr.ids } : {}), ...(hit && hit.id ? { tm: Number(hit.id) } : {}), at: now, v: 3, ...(tt ? { tt } : {}) }; // tt = 驗證過的 IMDb 編號（上映後其他資料流程直接沿用）
       } catch (_) { /* 連線出錯：下次再查 */ }
       await new Promise((r) => setTimeout(r, 60));
     }
   }
   for (const k of Object.keys(tmdb)) if (!byId.has(k) && now - tmdb[k].at > 30 * DAY) delete tmdb[k];
   const films = list
-    .map((f) => ({ title: f.title, release: f.release, rating: f.rating || "", runtime: f.runtime || 0, approx: !!f.approx, en: enOf(tmdb[f.id]), poster: tmdb[f.id] && tmdb[f.id].p ? "https://image.tmdb.org/t/p/w342" + tmdb[f.id].p : "", ...(tmdb[f.id] && tmdb[f.id].o ? { intro: tmdb[f.id].o } : {}), ...(tmdb[f.id] && tmdb[f.id].d ? { director: tmdb[f.id].d } : {}), ...(tmdb[f.id] && tmdb[f.id].c ? { cast: tmdb[f.id].c } : {}), url: `${AT}/movie/${f.id}/` }))
+    .map((f) => ({ title: f.title, release: f.release, rating: f.rating || "", runtime: f.runtime || 0, approx: !!f.approx, en: enOf(tmdb[f.id]), poster: tmdb[f.id] && tmdb[f.id].p ? "https://image.tmdb.org/t/p/w342" + tmdb[f.id].p : "", ...(tmdb[f.id] && tmdb[f.id].o ? { intro: tmdb[f.id].o } : {}), ...(tmdb[f.id] && tmdb[f.id].d ? { director: tmdb[f.id].d } : {}), ...(tmdb[f.id] && tmdb[f.id].c ? { cast: tmdb[f.id].c } : {}), ...(tmdb[f.id] && tmdb[f.id].pr ? { producer: tmdb[f.id].pr } : {}), ...(tmdb[f.id] && tmdb[f.id].w ? { writer: tmdb[f.id].w } : {}), ...(tmdb[f.id] && tmdb[f.id].i ? { pi: tmdb[f.id].i } : {}), ...(tmdb[f.id] && tmdb[f.id].tm ? { tm: tmdb[f.id].tm } : {}), url: `${AT}/movie/${f.id}/` }))
     .sort((a, b) => a.release.localeCompare(b.release) || a.title.localeCompare(b.title, "zh-Hant"));
   fs.writeFileSync(outPath, JSON.stringify({ at: now, source: "開眼電影網", films, tmdb, dates }) + "\n");
   console.log(`即將上映 ${films.length} 部（未來八週 ${weeks.length}、重點片 ${featured.length}），到 ${films.length ? films[films.length - 1].release : "-"}；有海報 ${films.filter((f) => f.poster).length}；驗證過編號 ${verified}、編號對不上 ${unverified}；這次問了 TMDB ${asked} 次、查了 ${looked} 部的電影頁；只知道哪一週的還有 ${films.filter((f) => f.approx).length} 部`);

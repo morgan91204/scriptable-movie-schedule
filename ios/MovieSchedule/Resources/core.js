@@ -61,6 +61,7 @@
     REVIEW_TAGS: () => REVIEW_TAGS,
     REVIEW_TAGS_MAX: () => REVIEW_TAGS_MAX,
     REVIEW_TAGS_NOTE: () => REVIEW_TAGS_NOTE,
+    ROLE_NAMES: () => ROLE_NAMES,
     SCRIPTING_IMPORT_URL: () => SCRIPTING_IMPORT_URL,
     SEATS_URL: () => SEATS_URL,
     SHOWTIMES_URL: () => SHOWTIMES_URL,
@@ -77,6 +78,7 @@
     WEEK: () => WEEK,
     WINDOWS: () => WINDOWS,
     YEAR_RATINGS_URL: () => YEAR_RATINGS_URL,
+    aboutWith: () => aboutWith,
     addDays: () => addDays,
     addNote: () => addNote,
     addWatchPlan: () => addWatchPlan,
@@ -142,6 +144,7 @@
     communityStats: () => communityStats,
     communityTags: () => communityTags,
     communityVote: () => communityVote,
+    creditLines: () => creditLines,
     dataFlowHealth: () => dataFlowHealth,
     dataKey: () => dataKey,
     dataKeyIn: () => dataKeyIn,
@@ -274,6 +277,7 @@
     movieExtras: () => movieExtras,
     movieGenres: () => movieGenres,
     movieLines: () => movieLines,
+    moviePeople: () => moviePeople,
     moviePoster: () => moviePoster,
     movieRatings: () => movieRatings,
     movieRows: () => movieRows,
@@ -307,6 +311,12 @@
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
+    peopleAllLoaded: () => peopleAllLoaded,
+    peopleRest: () => peopleRest,
+    personFind: () => personFind,
+    personImg: () => personImg,
+    personPage: () => personPage,
+    personPoster: () => personPoster,
     planWhen: () => planWhen,
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
@@ -334,10 +344,12 @@
     reviewTagSay: () => reviewTagSay,
     reviewTagsFull: () => reviewTagsFull,
     reviewTagsToggle: () => reviewTagsToggle,
+    roleText: () => roleText,
     rtScores: () => rtScores,
     saveNote: () => saveNote,
     saveSettings: () => saveSettings,
     searchCinemas: () => searchCinemas,
+    searchPeople: () => searchPeople,
     searchTitles: () => searchTitles,
     seatHallKey: () => seatHallKey,
     seatRowLabel: () => seatRowLabel,
@@ -3870,7 +3882,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return job.then((m) => {
       const v = m[yearRatingKey(name, release)];
       if (!v) return none;
-      return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || ""), ...v.o ? { orig: String(v.o) } : {} };
+      return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || ""), producer: String(v.pr || ""), writer: String(v.w || ""), ...Array.isArray(v.i) ? { ids: v.i } : {}, ...v.o ? { orig: String(v.o) } : {} };
     });
   }
   var isFavMovie = (s, title) => {
@@ -4186,10 +4198,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function movieAboutOver(title, release) {
     const me = await metaOf(title, release);
     const ab = me && me.imo && me.ab ? me.ab : null;
-    return ab && overKeyOf(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || "") } : null;
+    return ab && overKeyOf(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || ""), producer: String(ab.pr || ""), writer: String(ab.w || ""), ...Array.isArray(ab.i) ? { ids: ab.i } : {} } : null;
   }
+  async function moviePeople(title, release) {
+    const me = await metaOf(title, release).catch(() => null);
+    const pe = me && me.pe && Array.isArray(me.pe.i) && (me.pe.d || me.pe.c) ? me.pe : null;
+    return pe ? { director: String(pe.d || ""), cast: String(pe.c || ""), producer: String(pe.pr || ""), writer: String(pe.w || ""), ids: pe.i } : null;
+  }
+  var aboutWith = (base, pe) => pe ? { intro: base && base.intro || "", ...pe } : base || {};
   function movieAbout(d) {
-    return { text: d && d.intro || "", credits: [d && d.director ? `導演：${d.director}` : "", d && d.cast ? `演員：${d.cast}` : ""].filter(Boolean).join("\n") };
+    const lines = creditLines(d ? { d: d.director || "", c: d.cast || "", pr: d.producer || "", w: d.writer || "", i: d.ids } : null);
+    return { text: d && d.intro || "", credits: lines.map((l) => `${l.label}：${l.people.map((p) => p.name).join("、")}`).join("\n"), lines };
   }
   function festivalTrailer(film) {
     return /^https:\/\//.test(film.trailer || "") ? { url: film.trailer, label: "觀看預告" } : { url: `https://www.youtube.com/results?search_query=${encodeURIComponent(film.title + " 預告")}`, label: "搜尋預告" };
@@ -5607,6 +5626,174 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return series.length || near.length ? { name, series, near } : null;
     })();
   }
+  var ROLE_NAMES = [[2, "導演"], [1, "演員"], [4, "監製"], [8, "編劇"]];
+  var roleText = (bits) => ROLE_NAMES.filter(([b]) => bits & b).map(([, n]) => n).join("、");
+  var peopleKey = (t) => searchKey(t).replace(/[·・‧•．.\-－—'’\s]/g, "");
+  var peopleMain = null;
+  var peopleMore = null;
+  var peopleMoreDone = false;
+  function loadPeopleFile(file, films) {
+    return (async () => {
+      const r = await platform().fetchText(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 216e5)}`, { accept: "application/json" });
+      const d = r.status === 200 ? JSON.parse(r.body) : null;
+      if (!d || !Array.isArray(d.p)) return null;
+      const byId = /* @__PURE__ */ new Map();
+      for (const row of d.p) byId.set(row[0], row);
+      return { f: Array.isArray(d.f) ? d.f : films || [], p: d.p, keys: null, byId };
+    })().catch(() => null);
+  }
+  var peopleFirst = () => peopleMain ||= loadPeopleFile("people.json").then((ix) => {
+    if (!ix) peopleMain = null;
+    return ix;
+  });
+  function peopleRest() {
+    return peopleMore ||= peopleFirst().then((a) => a ? loadPeopleFile("people-more.json", a.f) : null).then((ix) => {
+      if (ix) peopleMoreDone = true;
+      else peopleMore = null;
+      return ix;
+    });
+  }
+  var peopleAllLoaded = () => peopleMoreDone;
+  var rowHit = (row) => {
+    let roles = 0;
+    for (let i = 4; i < row.length; i++) roles |= row[i] & 15;
+    return { id: row[0], name: row[1], orig: row[2] || "", img: row[3] || "", n: row.length - 4, roles };
+  };
+  async function searchPeople(query, max = 3) {
+    const q = peopleKey(query);
+    if (q.length < (/[^\x00-\x7f]/.test(q) ? 2 : 3)) return [];
+    const a = await peopleFirst();
+    if (!a) return [];
+    const b = peopleMoreDone && peopleMore ? await peopleMore : null;
+    const out = [];
+    for (const ix of [a, b]) {
+      if (!ix) continue;
+      const keys = ix.keys ||= ix.p.map((row) => peopleKey(row[1]) + "\n" + (row[2] ? peopleKey(row[2]) : ""));
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i], at = k.indexOf(q);
+        if (at < 0) continue;
+        const [zh, orig] = k.split("\n");
+        out.push({ rank: zh === q || orig === q ? 0 : zh.startsWith(q) || orig.startsWith(q) ? 1 : 2, row: ix.p[i] });
+      }
+    }
+    out.sort((x, y) => x.rank - y.rank || y.row.length - x.row.length);
+    const maps = await Promise.race([personFilmMaps().catch(() => null), delay(4e3).then(() => null)]);
+    return out.slice(0, max).map((x) => {
+      const hit = rowHit(x.row);
+      if (maps) {
+        const seen = /* @__PURE__ */ new Set();
+        for (let i = 4; i < x.row.length; i++) {
+          const code = a.f[Math.floor(x.row[i] / 16)];
+          if (maps.byCode.has(code)) seen.add(maps.tmOf.get(code) || code);
+        }
+        hit.n = seen.size;
+      }
+      return hit;
+    });
+  }
+  var personMem = {};
+  async function personFilmMaps() {
+    const [{ movies, soon, years }, yr, meta] = await Promise.all([loadFilmIndex(), loadYearRatings().catch(() => null), loadMeta().catch(() => null)]);
+    const byCode = /* @__PURE__ */ new Map(), byTm = /* @__PURE__ */ new Map(), tmOf = /* @__PURE__ */ new Map();
+    for (const x of years.slice().sort((a, b) => String(a.release || "").localeCompare(String(b.release || "")))) {
+      const code = yearRatingKey(x.name, x.release), tw = { kind: "year", x };
+      byCode.set(code, tw);
+      const tm = yr && yr.ratings[code] ? Number(yr.ratings[code].tm) || 0 : 0;
+      if (tm) {
+        byTm.set(tm, tw);
+        tmOf.set(code, tm);
+      }
+    }
+    for (const u of soon) {
+      const tw = { kind: "soon", u }, code = `s|${u.title}|${u.release}`;
+      byCode.set(code, tw);
+      if (u.tm) {
+        byTm.set(u.tm, tw);
+        tmOf.set(code, u.tm);
+      }
+    }
+    for (const m of movies) {
+      const tw = { kind: "now", m }, k = normTitle(m.title), k2 = normTitle(baseTitle(m.title));
+      byCode.set("n|" + k, tw);
+      if (k2 !== k && !byCode.has("n|" + k2)) byCode.set("n|" + k2, tw);
+      const e = meta && (meta.movies[k] || meta.movies[k2]);
+      const tm = e && e.pe ? Number(e.pe.tm) || 0 : 0;
+      if (tm) {
+        byTm.set(tm, tw);
+        tmOf.set("n|" + k, tm);
+        tmOf.set("n|" + k2, tm);
+      }
+    }
+    return { byCode, byTm, tmOf };
+  }
+  function personPage(id, hint) {
+    const mem = personMem[id];
+    if (mem && Date.now() - mem.at < 6e5) return mem.job;
+    const job = (async () => {
+      const [maps, a, , srv] = await Promise.all([
+        personFilmMaps(),
+        peopleFirst(),
+        peopleRest().catch(() => null),
+        socialCall("person", { id }).then((r) => r.status === 200 && r.data && r.data.person ? r.data.person : null, () => null)
+      ]);
+      const b = peopleMoreDone && peopleMore ? await peopleMore : null;
+      const row = a && a.byId.get(id) || b && b.byId.get(id) || null;
+      if (!row && !srv) return null;
+      const got = /* @__PURE__ */ new Map();
+      const put = (tw, tm, roles, c0, y0) => {
+        const best = tm && maps.byTm.get(tm) || tw, i = twInfo(best);
+        const k = tm ? "tm" + tm : communityKey(i.title) + "|" + i.release.slice(0, 4), old = got.get(k);
+        if (old) {
+          old.roles |= roles;
+          if (!old.poster) old.poster = c0;
+          if (y0) old.y = y0;
+          return;
+        }
+        got.set(k, { title: i.title, y: y0 || Number(i.release.slice(0, 4)) || 0, roles, tw: best, c: null, poster: c0 });
+      };
+      if (row && a) for (let i = 4; i < row.length; i++) {
+        const v = row[i], code = a.f[Math.floor(v / 16)], tw = maps.byCode.get(code);
+        if (tw) put(tw, maps.tmOf.get(code) || 0, v & 15, "", 0);
+      }
+      const more = [];
+      for (const f of srv && srv.films || []) {
+        const tw = maps.byTm.get(f.id), img = giftImg(f.p, "w185");
+        if (tw) put(tw, f.id, f.r, img, f.y);
+        else more.push({ title: f.t || f.o || "", y: f.y, roles: f.r, tw: null, c: { id: f.id, t: f.t, o: f.o || "", y: f.y, p: f.p }, poster: img });
+      }
+      const rank = (f) => f.tw.kind === "now" ? 0 : f.tw.kind === "soon" ? 1 : 2;
+      const twOnce = [...got.values()].sort((x, y) => rank(x) - rank(y) || y.y - x.y || String(twInfo(y.tw).release).localeCompare(String(twInfo(x.tw).release)));
+      const have = {};
+      for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
+      const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
+      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: giftImg(srv && srv.p || row && row[3] || hint && hint.img || "", "w185"), tw: twOnce, more: rest, partial: !srv };
+    })();
+    personMem[id] = { at: Date.now(), job };
+    job.then((v) => {
+      if (!v || v.partial) delete personMem[id];
+    }, () => {
+      delete personMem[id];
+    });
+    return job;
+  }
+  var personPoster = (f) => {
+    if (!f.tw) return Promise.resolve(f.poster);
+    const i = twInfo(f.tw);
+    return relPoster(i.title, i.release, f.poster);
+  };
+  async function personFind(q) {
+    const r = await socialCall("person-find", { q: q.trim() });
+    if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
+    if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時查不到，請稍後再試");
+    return r.data.list.map((x) => ({ id: x.id, name: x.name, orig: x.o || "", img: x.p || "", n: 0, roles: x.k === "Acting" ? 1 : x.k === "Directing" ? 2 : x.k === "Production" ? 4 : x.k === "Writing" ? 8 : 0 }));
+  }
+  var personImg = (path) => path ? giftImg(path, "w185") : "";
+  function creditLines(cr) {
+    if (!cr) return [];
+    const row = (label, names, ids) => ({ label, people: String(names || "").split("、").map((n) => n.trim()).filter(Boolean).map((name, i2) => ({ name, id: ids && Number(ids[i2]) || 0 })) });
+    const i = Array.isArray(cr.i) ? cr.i : [];
+    return [row("導演", cr.d, i[0]), row("演員", cr.c, i[1]), row("監製", cr.pr, i[2]), row("編劇", cr.w, i[3])].filter((r) => r.people.length);
+  }
   async function catalogOpen(tmdb2, dis = false) {
     const r = await socialCall("film-open", { id: tmdb2, dis });
     if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
@@ -6210,7 +6397,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1853",
+    version: "2026.12.05-1942",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

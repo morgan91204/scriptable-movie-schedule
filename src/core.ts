@@ -1281,7 +1281,8 @@ export interface MetaEntry {
   g?: number[]; // TMDB 類別代號
   im?: { id: string; name?: string; year?: number }; // 伺服器認定的 IMDb 編號
   imo?: number; // 1 = 這部片是管理員認定的
-  ab?: { t?: string; d?: string; c?: string }; // 管理員認定的片：TMDB 的簡介、導演、演員
+  ab?: { t?: string; d?: string; c?: string; pr?: string; w?: string; i?: number[][] }; // 管理員認定的片：TMDB 的簡介、導演、演員
+  pe?: { id?: string; tm?: number; d?: string; c?: string; pr?: string; w?: string; i?: number[][] }; // 演職員和各自的 TMDB 人物編號（i = [導演, 演員, 監製, 編劇]，跟名字一一對應）
   rta?: number;
   rd?: string; // 上映日期 YYYY-MM-DD（場次通電影頁）
   rda?: number;
@@ -2960,7 +2961,7 @@ export async function loadMovieBoard(opt: { scope?: string; sort?: string; years
 // ───────────────────────── 即將上映：場次通（已經排了場次）＋開眼的近期上映（還沒有場次） ─────────────────────────
 export const UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
 /** 還沒有場次的即將上映片（伺服器每六小時從開眼電影網的「近期上映」整理，海報用 TMDB 查好；見 tools/upcoming.mjs） */
-export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; tt?: string /* 伺服器向 TMDB 驗證過的 IMDb 編號 */; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介，沒有就沒有這一欄） */; director?: string; cast?: string /* 導演、演員（TMDB，用頓號接） */ }
+export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; tt?: string /* 伺服器向 TMDB 驗證過的 IMDb 編號 */; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介，沒有就沒有這一欄） */; director?: string; cast?: string; producer?: string; writer?: string; pi?: number[][] /* 演職員的 TMDB 人物編號 */; tm?: number /* TMDB 電影編號 */ /* 導演、演員（TMDB，用頓號接） */ }
 let upcomingMem: { at: number; job: Promise<UpcomingFilm[]> } | null = null;
 /** 讀即將上映的片單（記憶體 30 分鐘、手機 6 小時）；讀不到回傳空的（清單就只剩場次通有場次的片） */
 export function loadUpcoming(): Promise<UpcomingFilm[]> {
@@ -3218,10 +3219,10 @@ export function loadYearRatings(): Promise<YearRatings | null> {
 }
 
 // ── 已下檔的片的劇情簡介（伺服器向 TMDB 查的中文簡介，每個上映年一個檔；進到那部片的頁面才讀那一年的）──
-type IntroEntry = string | { t?: string; d?: string; c?: string; o?: string /* 原文片名 */ }; // 舊格式是只有簡介的字串
+type IntroEntry = string | { t?: string; d?: string; c?: string; pr?: string /* 監製 */; w?: string /* 編劇 */; i?: number[][] /* 演職員的 TMDB 人物編號 */; o?: string /* 原文片名 */ }; // 舊格式是只有簡介的字串
 const introMem: Record<string, Promise<Record<string, IntroEntry>>> = {};
 /** 這部片的簡介、導演、演員（伺服器向 TMDB 查的）；沒有的那一項是空字串 */
-export function loadIntro(name: string, release: string): Promise<{ intro: string; director: string; cast: string; orig?: string }> {
+export function loadIntro(name: string, release: string): Promise<{ intro: string; director: string; cast: string; producer?: string; writer?: string; ids?: number[][]; orig?: string }> {
   const none = { intro: "", director: "", cast: "" };
   const year = String(release || "").slice(0, 4);
   if (!/^20\d{2}$/.test(year)) return Promise.resolve(none);
@@ -3240,7 +3241,7 @@ export function loadIntro(name: string, release: string): Promise<{ intro: strin
   return job.then((m) => {
     const v = m[yearRatingKey(name, release)];
     if (!v) return none;
-    return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || ""), ...(v.o ? { orig: String(v.o) } : {}) };
+    return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || ""), producer: String(v.pr || ""), writer: String(v.w || ""), ...(Array.isArray(v.i) ? { ids: v.i } : {}), ...(v.o ? { orig: String(v.o) } : {}) };
   });
 }
 
@@ -3586,14 +3587,25 @@ export function officialAbout(title: string): { intro: string; director: string;
   return oi && (oi.o || oi.dr || oi.ca) ? { intro: oi.o || "", director: oi.dr || "", cast: oi.ca || "" } : null;
 }
 /** 管理員認定過的上映中片：簡介、導演、演員照認定的那一部（伺服器向 TMDB 查的），蓋過場次通的文案。沒有認定就回傳 null（照舊用場次通的） */
-export async function movieAboutOver(title: string, release?: string): Promise<{ intro: string; director: string; cast: string } | null> {
+export async function movieAboutOver(title: string, release?: string): Promise<AboutIn | null> {
   const me = await metaOf(title, release);
   const ab = me && me.imo && me.ab ? me.ab : null;
-  return ab && overKeyOf(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || "") } : null;
+  return ab && overKeyOf(title, release) ? { intro: String(ab.t || ""), director: String(ab.d || ""), cast: String(ab.c || ""), producer: String(ab.pr || ""), writer: String(ab.w || ""), ...(Array.isArray(ab.i) ? { ids: ab.i } : {}) } : null;
 }
-/** 電影頁的「劇情簡介」：簡介本文，加上導演、演員（各一行）；都沒有就是空的 */
-export function movieAbout(d: { intro?: string; director?: string; cast?: string } | null | undefined): { text: string; credits: string } {
-  return { text: (d && d.intro) || "", credits: [d && d.director ? `導演：${d.director}` : "", d && d.cast ? `演員：${d.cast}` : ""].filter(Boolean).join("\n") };
+/** 上映中的片：伺服器照同一個認定向 TMDB 查的演職員（有人物編號，名字可以點進影人頁）。還沒查到回傳 null（照舊用場次通的文案） */
+export async function moviePeople(title: string, release?: string): Promise<AboutIn | null> {
+  const me = await metaOf(title, release).catch(() => null);
+  const pe = me && me.pe && Array.isArray(me.pe.i) && (me.pe.d || me.pe.c) ? me.pe : null;
+  return pe ? { director: String(pe.d || ""), cast: String(pe.c || ""), producer: String(pe.pr || ""), writer: String(pe.w || ""), ids: pe.i } : null;
+}
+/** 簡介用原本的，演職員換成有編號的那一份（沒有就照原本的） */
+export const aboutWith = (base: AboutIn | null | undefined, pe: AboutIn | null | undefined): AboutIn => (pe ? { intro: (base && base.intro) || "", ...pe } : base || {});
+export interface AboutIn { intro?: string; director?: string; cast?: string; producer?: string; writer?: string; ids?: number[][] /* [導演, 演員, 監製, 編劇] 的 TMDB 人物編號 */ }
+export interface AboutOut { text: string; credits: string; lines: { label: string; people: { name: string; id: number }[] }[] }
+/** 電影頁的「劇情簡介」：簡介本文，加上導演、演員、監製、編劇（各一行）；都沒有就是空的。lines = 一個一個的名字（有編號的可以點進影人頁） */
+export function movieAbout(d: AboutIn | null | undefined): AboutOut {
+  const lines = creditLines(d ? { d: d.director || "", c: d.cast || "", pr: d.producer || "", w: d.writer || "", i: d.ids } : null);
+  return { text: (d && d.intro) || "", credits: lines.map((l) => `${l.label}：${l.people.map((p) => p.name).join("、")}`).join("\n"), lines };
 }
 /** 影展片的預告：官網有放預告就直接開那一支；沒有就開 YouTube 的搜尋結果（寧可搜尋也不要猜錯） */
 export function festivalTrailer(film: FestivalFilm): { url: string; label: string } {
@@ -5230,6 +5242,147 @@ function filmRelatedList(title: string, release?: string): Promise<Related | nul
     }
     return series.length || near.length ? { name, series, near } : null;
   })());
+}
+// ── 影人（演員、導演、監製、編劇）──
+// 人名索引（people.json、people-more.json）由資料流程整理各部片已經查過的演職員（tools/people.mjs），跟著同一個電影認定走。
+// 兩個檔合計壓縮後 1MB 多：搜尋時才讀，只放記憶體（手機的儲存空間放不下）；先讀作品兩部以上的人，其餘的在背景接著讀。
+export const ROLE_NAMES: [number, string][] = [[2, "導演"], [1, "演員"], [4, "監製"], [8, "編劇"]];
+export const roleText = (bits: number): string => ROLE_NAMES.filter(([b]) => bits & b).map(([, n]) => n).join("、");
+export interface PersonHit { id: number; name: string; orig: string; img: string; n: number /* 片刻裡有幾部 */; roles: number }
+type PeopleRow = [number, string, string, string, ...number[]];
+interface PeopleIx { f: string[]; p: PeopleRow[]; keys: string[] | null; byId: Map<number, PeopleRow> }
+const peopleKey = (t: string): string => searchKey(t).replace(/[·・‧•．.\-－—'’\s]/g, "");
+let peopleMain: Promise<PeopleIx | null> | null = null, peopleMore: Promise<PeopleIx | null> | null = null;
+let peopleMoreDone = false;
+function loadPeopleFile(file: string, films?: string[]): Promise<PeopleIx | null> {
+  return (async (): Promise<PeopleIx | null> => {
+    const r = await platform().fetchText(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 21600e3)}`, { accept: "application/json" });
+    const d = r.status === 200 ? JSON.parse(r.body) : null;
+    if (!d || !Array.isArray(d.p)) return null;
+    const byId = new Map<number, PeopleRow>();
+    for (const row of d.p as PeopleRow[]) byId.set(row[0], row);
+    return { f: Array.isArray(d.f) ? d.f : films || [], p: d.p, keys: null, byId };
+  })().catch(() => null);
+}
+const peopleFirst = (): Promise<PeopleIx | null> => (peopleMain ||= loadPeopleFile("people.json").then((ix) => { if (!ix) peopleMain = null; return ix; }));
+/** 其餘的人（只參與一部的）：第一個檔讀好才讀。回傳的 Promise 讀完才結束（畫面等它讀完再補畫一次） */
+export function peopleRest(): Promise<unknown> {
+  return (peopleMore ||= peopleFirst().then((a) => (a ? loadPeopleFile("people-more.json", a.f) : null)).then((ix) => { if (ix) peopleMoreDone = true; else peopleMore = null; return ix; }));
+}
+export const peopleAllLoaded = (): boolean => peopleMoreDone;
+const rowHit = (row: PeopleRow): PersonHit => { let roles = 0; for (let i = 4; i < row.length; i++) roles |= (row[i] as number) & 15; return { id: row[0], name: row[1], orig: row[2] || "", img: row[3] || "", n: row.length - 4, roles }; };
+/** 搜尋影人：名字（中文或原文）包含搜尋字的，完全相同 → 開頭相同 → 其他，同一級作品多的在前。
+ *  中文至少兩個字、英文至少三個字母才找（太短會列出一堆不相干的人）。還沒讀完的那個檔不等（讀好後畫面會再找一次） */
+export async function searchPeople(query: string, max = 3): Promise<PersonHit[]> {
+  const q = peopleKey(query);
+  if (q.length < (/[^\x00-\x7f]/.test(q) ? 2 : 3)) return [];
+  const a = await peopleFirst();
+  if (!a) return [];
+  const b = peopleMoreDone && peopleMore ? await peopleMore : null;
+  const out: { rank: number; row: PeopleRow }[] = [];
+  for (const ix of [a, b]) {
+    if (!ix) continue;
+    const keys = (ix.keys ||= ix.p.map((row) => peopleKey(row[1]) + "\n" + (row[2] ? peopleKey(row[2]) : "")));
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i], at = k.indexOf(q);
+      if (at < 0) continue;
+      const [zh, orig] = k.split("\n");
+      out.push({ rank: zh === q || orig === q ? 0 : zh.startsWith(q) || orig.startsWith(q) ? 1 : 2, row: ix.p[i] });
+    }
+  }
+  out.sort((x, y) => x.rank - y.rank || y.row.length - x.row.length);
+  // 「片刻有幾部」：同一部片的首映、重映版只算一部（跟影人頁列的一致）
+  const maps = await Promise.race([personFilmMaps().catch(() => null), delay(4000).then(() => null)]);
+  return out.slice(0, max).map((x) => {
+    const hit = rowHit(x.row);
+    if (maps) { const seen = new Set<string | number>(); for (let i = 4; i < x.row.length; i++) { const code = a.f[Math.floor((x.row[i] as number) / 16)]; if (maps.byCode.has(code)) seen.add(maps.tmOf.get(code) || code); } hit.n = seen.size; }
+    return hit;
+  });
+}
+/** 影人頁的一部片：片刻有的（tw）用片刻的片名、海報、狀態；沒有的用 TMDB 的（c，點了走片庫建檔） */
+export interface PersonFilm { title: string; y: number; roles: number; tw: TwFilm | null; c: { id: number; t: string; o: string; y: number; p: string } | null; poster: string }
+export interface PersonPage { id: number; name: string; orig: string; img: string; tw: PersonFilm[]; more: PersonFilm[]; partial: boolean /* true = TMDB 的完整作品這次讀不到，只列得出片刻有的 */ }
+const personMem: Record<number, { at: number; job: Promise<PersonPage | null> }> = {};
+/** 片刻的片 ↔ 索引裡的代號、TMDB 電影編號 */
+async function personFilmMaps(): Promise<{ byCode: Map<string, TwFilm>; byTm: Map<number, TwFilm>; tmOf: Map<string, number> }> {
+  const [{ movies, soon, years }, yr, meta] = await Promise.all([loadFilmIndex(), loadYearRatings().catch(() => null), loadMeta().catch(() => null)]);
+  const byCode = new Map<string, TwFilm>(), byTm = new Map<number, TwFilm>(), tmOf = new Map<string, number>(); // tmOf：索引裡的代號 → TMDB 電影編號
+  // 同一部片有好幾筆時留最要緊的：上映中 → 即將上映 → 歷年（歷年裡留最近一次上映的）
+  for (const x of years.slice().sort((a, b) => String(a.release || "").localeCompare(String(b.release || "")))) {
+    const code = yearRatingKey(x.name, x.release), tw: TwFilm = { kind: "year", x };
+    byCode.set(code, tw);
+    const tm = yr && yr.ratings[code] ? Number(yr.ratings[code].tm) || 0 : 0;
+    if (tm) { byTm.set(tm, tw); tmOf.set(code, tm); }
+  }
+  for (const u of soon) { const tw: TwFilm = { kind: "soon", u }, code = `s|${u.title}|${u.release}`; byCode.set(code, tw); if (u.tm) { byTm.set(u.tm, tw); tmOf.set(code, u.tm); } }
+  for (const m of movies) {
+    const tw: TwFilm = { kind: "now", m }, k = normTitle(m.title), k2 = normTitle(baseTitle(m.title));
+    byCode.set("n|" + k, tw); if (k2 !== k && !byCode.has("n|" + k2)) byCode.set("n|" + k2, tw);
+    const e = meta && (meta.movies[k] || meta.movies[k2]);
+    const tm = e && e.pe ? Number(e.pe.tm) || 0 : 0;
+    if (tm) { byTm.set(tm, tw); tmOf.set("n|" + k, tm); tmOf.set("n|" + k2, tm); }
+  }
+  return { byCode, byTm, tmOf };
+}
+/** 影人頁：這個人在片刻裡有的片（人名索引＋TMDB 作品用電影編號接回來的）和其他作品（TMDB，伺服器查、存 7 天）。
+ *  hint = 從搜尋結果或電影頁帶過來的名字（索引和 TMDB 都還沒回來時先顯示）。兩邊都沒有這個人回傳 null */
+export function personPage(id: number, hint?: { name?: string; orig?: string; img?: string }): Promise<PersonPage | null> {
+  const mem = personMem[id];
+  if (mem && Date.now() - mem.at < 600e3) return mem.job;
+  const job = (async (): Promise<PersonPage | null> => {
+    const [maps, a, , srv] = await Promise.all([
+      personFilmMaps(), peopleFirst(), peopleRest().catch(() => null),
+      socialCall("person", { id }).then((r) => (r.status === 200 && r.data && r.data.person ? (r.data.person as { id: number; name: string; p: string; films: { id: number; t: string; o?: string; y: number; p: string; r: number }[] }) : null), () => null),
+    ]);
+    const b = peopleMoreDone && peopleMore ? await peopleMore : null;
+    const row = (a && a.byId.get(id)) || (b && b.byId.get(id)) || null;
+    if (!row && !srv) return null;
+    // 同一部片（同一個 TMDB 電影編號）在片刻有好幾筆（首映、重映版）：只列一筆，開的是 byTm 認定的那一頁（上映中 → 即將上映 → 最近一次上映）。
+    // 年份用這部片原本的年份（TMDB 的），不是重映那一年
+    const got = new Map<string, PersonFilm>();
+    const put = (tw: TwFilm, tm: number, roles: number, c0: string, y0: number) => {
+      const best = (tm && maps.byTm.get(tm)) || tw, i = twInfo(best);
+      const k = tm ? "tm" + tm : communityKey(i.title) + "|" + i.release.slice(0, 4), old = got.get(k);
+      if (old) { old.roles |= roles; if (!old.poster) old.poster = c0; if (y0) old.y = y0; return; }
+      got.set(k, { title: i.title, y: y0 || Number(i.release.slice(0, 4)) || 0, roles, tw: best, c: null, poster: c0 });
+    };
+    if (row && a) for (let i = 4; i < row.length; i++) { const v = row[i] as number, code = a.f[Math.floor(v / 16)], tw = maps.byCode.get(code); if (tw) put(tw, maps.tmOf.get(code) || 0, v & 15, "", 0); }
+    const more: PersonFilm[] = [];
+    for (const f of (srv && srv.films) || []) {
+      const tw = maps.byTm.get(f.id), img = giftImg(f.p, "w185");
+      if (tw) put(tw, f.id, f.r, img, f.y);
+      else more.push({ title: f.t || f.o || "", y: f.y, roles: f.r, tw: null, c: { id: f.id, t: f.t, o: f.o || "", y: f.y, p: f.p }, poster: img });
+    }
+    const rank = (f: PersonFilm) => (f.tw!.kind === "now" ? 0 : f.tw!.kind === "soon" ? 1 : 2);
+    const twOnce = [...got.values()].sort((x, y) => rank(x) - rank(y) || y.y - x.y || String(twInfo(y.tw!).release).localeCompare(String(twInfo(x.tw!).release)));
+    // TMDB 的作品裡跟片刻的片同名同年的（片刻那一筆沒有 TMDB 編號，接不起來的）：不重複列
+    const have: Record<string, number[]> = {};
+    for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
+    const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
+    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: giftImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", "w185"), tw: twOnce, more: rest, partial: !srv };
+  })();
+  personMem[id] = { at: Date.now(), job };
+  job.then((v) => { if (!v || v.partial) delete personMem[id]; }, () => { delete personMem[id]; });
+  return job;
+}
+/** 片刻那一部的海報（跟清單、電影頁同一張）；沒有才用 TMDB 的 */
+export const personPoster = (f: PersonFilm): Promise<string> => { if (!f.tw) return Promise.resolve(f.poster); const i = twInfo(f.tw); return relPoster(i.title, i.release, f.poster); };
+/** 到 TMDB 找影人（人名索引裡沒有的人：片刻的片裡排不進前十位演員的、或沒有作品在台灣上映的）。按了才查 */
+export async function personFind(q: string): Promise<PersonHit[]> {
+  const r = await socialCall("person-find", { q: q.trim() });
+  if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
+  if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時查不到，請稍後再試");
+  return (r.data.list as { id: number; name: string; o?: string; p: string; k: string }[]).map((x) => ({ id: x.id, name: x.name, orig: x.o || "", img: x.p || "", n: 0, roles: x.k === "Acting" ? 1 : x.k === "Directing" ? 2 : x.k === "Production" ? 4 : x.k === "Writing" ? 8 : 0 }));
+}
+/** 影人的照片網址（TMDB 的圖；沒有回傳空字串） */
+export const personImg = (path: string): string => (path ? giftImg(path, "w185") : "");
+/** 一部片的演職員（電影頁用）：names 和 ids 一一對應；沒有編號的名字 id = 0（不能點） */
+export interface Credits { d: string; c: string; pr: string; w: string; i?: number[][] }
+export function creditLines(cr: Credits | null | undefined): { label: string; people: { name: string; id: number }[] }[] {
+  if (!cr) return [];
+  const row = (label: string, names: string, ids?: number[]) => ({ label, people: String(names || "").split("、").map((n) => n.trim()).filter(Boolean).map((name, i) => ({ name, id: (ids && Number(ids[i])) || 0 })) });
+  const i = Array.isArray(cr.i) ? cr.i : [];
+  return [row("導演", cr.d, i[0]), row("演員", cr.c, i[1]), row("監製", cr.pr, i[2]), row("編劇", cr.w, i[3])].filter((r) => r.people.length);
 }
 /** 點開 TMDB 的某一部：伺服器建檔（建過的沿用），回傳固定下來的那一份。dis = 片名跟場次／票房資料裡不同年的另一部片相同，片名要加年份分開 */
 export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFilm> {

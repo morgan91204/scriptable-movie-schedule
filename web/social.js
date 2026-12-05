@@ -160,6 +160,62 @@ async function filmRelated(env, sql, token, imdb) {
   put("col:" + cid, JSON.stringify(out));
   return out;
 }
+/** 影人頁：這個人（TMDB 人物編號）的名字、照片和全部電影作品（演員、導演、監製、編劇）。用到才查、查了存 7 天；一天最多向 TMDB 查 PERSON_DAY 次（跟找影人合計）。
+ *  r = 身分（1 演員、2 導演、4 監製、8 編劇，可以相加），跟人名索引（tools/people.mjs）同一套 */
+const PERSON_DAY = 3000;
+function personTools(env, sql, token) {
+  const put = (k, v) => sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, v, Date.now());
+  const hit = (k, days) => { const r = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0]; return r && Date.now() - r.at < days * 864e5 ? r.v : null; };
+  const base = env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
+  const get = async (path) => {
+    const r = await fetch(base + path + (v3 ? (path.indexOf("?") >= 0 ? "&" : "?") + "api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("tmdb " + r.status);
+    return r.json();
+  };
+  const spend = () => {
+    const day = new Date().toISOString().slice(0, 10), n = Number(hit("#per:" + day, 2)) || 0;
+    if (n >= PERSON_DAY) throw new Error("busy");
+    put("#per:" + day, String(n + 1));
+  };
+  return { put, hit, get, spend };
+}
+const tmdbImg = (s) => (/^\/[\w.-]+$/.test(String(s || "")) ? String(s) : "");
+async function personFilms(env, sql, token, id) {
+  const { put, hit, get, spend } = personTools(env, sql, token);
+  const saved = hit("per:" + id, 7);
+  if (saved) return JSON.parse(saved);
+  spend();
+  const d = await get("/person/" + id + "?language=zh-TW&append_to_response=movie_credits");
+  if (!d || !d.id) { put("per:" + id, "null"); return null; }
+  const films = new Map();
+  const add = (x, bit) => {
+    if (!x || !x.id || x.adult) return;
+    const f = films.get(x.id) || { id: x.id, t: String(x.title || "").slice(0, 120), o: String(x.original_title || "").slice(0, 120), d: /^\d{4}-\d\d-\d\d$/.test(String(x.release_date || "")) ? x.release_date : "", p: tmdbImg(x.poster_path), r: 0 };
+    f.r |= bit; films.set(x.id, f);
+  };
+  const mc = d.movie_credits || {};
+  for (const x of mc.cast || []) add(x, 1);
+  for (const x of mc.crew || []) { const bit = x.job === "Director" ? 2 : x.job === "Producer" ? 4 : x.job === "Screenplay" || x.job === "Writer" ? 8 : 0; if (bit) add(x, bit); }
+  const list = [...films.values()].filter((f) => f.t && (f.d || f.p)).sort((a, b) => (b.d || "0").localeCompare(a.d || "0")).slice(0, 300)
+    .map((f) => ({ id: f.id, t: f.t, ...(f.o && f.o !== f.t ? { o: f.o } : {}), y: Number(f.d.slice(0, 4)) || 0, p: f.p, r: f.r }));
+  const out = { id: d.id, name: String(d.name || "").slice(0, 60), p: tmdbImg(d.profile_path), films: list };
+  put("per:" + id, JSON.stringify(out));
+  return out;
+}
+/** 找影人（片刻的人名索引裡沒有的人）：TMDB 的人物搜尋，最多 8 位。同一個字查過的存 1 天 */
+async function personFind(env, sql, token, q) {
+  const { put, hit, get, spend } = personTools(env, sql, token);
+  const k = "pq:" + q.toLowerCase();
+  const saved = hit(k, 1);
+  if (saved) return JSON.parse(saved);
+  spend();
+  const d = await get("/search/person?language=zh-TW&include_adult=false&query=" + encodeURIComponent(q));
+  const list = ((d && d.results) || []).filter((x) => x && x.id && x.name && !x.adult).slice(0, 8)
+    .map((x) => ({ id: x.id, name: String(x.name).slice(0, 60), ...(x.original_name && x.original_name !== x.name ? { o: String(x.original_name).slice(0, 60) } : {}), p: tmdbImg(x.profile_path), k: String(x.known_for_department || "").slice(0, 20) }));
+  put(k, JSON.stringify(list));
+  return list;
+}
 async function giftWall(env, sql, token, imdb, fresh) {
   const k = "img3:" + imdb; // img2 = 多記了海報的地區（中文要分得出臺灣版）；img3 = 不再只留前 240 張
   const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
@@ -615,6 +671,14 @@ export async function social(hub, path, b) {
     if (!token) return json({ error: "no tmdb" }, 503);
     if (!/^tt\d{6,10}$/.test(String(b.imdb || ""))) return json({ error: "bad request" }, 400);
     try { return json({ ok: true, series: await filmRelated(hub.env, sql, token, b.imdb) }); }
+    catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
+  if (op === "person" || op === "person-find") {
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    const id = Number(b.id), q = String(b.q || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (op === "person" ? !(Number.isInteger(id) && id > 0 && id < 1e9) : q.length < 2) return json({ error: "bad request" }, 400);
+    try { return json(op === "person" ? { ok: true, person: await personFilms(hub.env, sql, token, id) } : { ok: true, list: await personFind(hub.env, sql, token, q) }); }
     catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "film-open") {

@@ -56,6 +56,7 @@ jobs:
           RATINGS_MINUTES: "42"
           RETRY_MISS: ${{ inputs.retry_miss }}
           INTRO_DIR: ${{ runner.temp }}/intro
+          PEOPLE_FRESH: ${{ runner.temp }}/people-fresh.jsonl # 這一輪查到的演職員（人名索引用）
       - name: 發佈到 data 分支（跟其他排程同時發佈時可能被蓋掉，所以確認一次，沒上去就再發一次）
         run: |
           tools/publish-data.sh "$RUNNER_TEMP/ratings-years.json" ratings-years.json "更新資料"
@@ -67,3 +68,13 @@ jobs:
         run: |
           git checkout -q -f "$GITHUB_SHA"
           for f in "$RUNNER_TEMP"/intro/intro-*.json; do [ -f "$f" ] && tools/publish-data.sh "$f" "$(basename "$f")" "更新資料" && git checkout -q -f "$GITHUB_SHA"; done || true
+      - name: 人名索引（搜尋演員、導演、監製、編劇用；由各流程已經查過的演職員整份重組）
+        run: |
+          git checkout -q -f "$GITHUB_SHA"
+          for f in meta.json upcoming.json people.json people-more.json; do curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/$f?t=$(date +%s)" -o "$RUNNER_TEMP/intro/$f" || rm -f "$RUNNER_TEMP/intro/$f"; done
+          node tools/people.mjs "$RUNNER_TEMP/intro" "$RUNNER_TEMP/people.json" "$RUNNER_TEMP/people-more.json" || { echo "人名索引這次略過"; exit 0; }
+          tools/publish-data.sh "$RUNNER_TEMP/people.json" people.json "更新資料" && git checkout -q -f "$GITHUB_SHA"
+          tools/publish-data.sh "$RUNNER_TEMP/people-more.json" people-more.json "更新資料" || true
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          PEOPLE_FRESH: ${{ runner.temp }}/people-fresh.jsonl

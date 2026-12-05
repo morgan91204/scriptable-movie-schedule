@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { loadKnown, atCodeOf, atCodeCandidates } from "./film-id.mjs";
-import { cleanIntro, creditsOf } from "./intro-text.mjs";
+import { cleanIntro, creditsOf, creditFields, notePeople } from "./intro-text.mjs";
 import { DOMParser } from "linkedom";
 
 const [prevPath, outPath = "meta.json"] = process.argv.slice(2);
@@ -159,7 +159,7 @@ async function refresh(m) {
       if (/^\/[\w.-]+$/.test(img)) e.imp = "https://image.tmdb.org/t/p/w500" + img;
       // 簡介、導演、演員也照認定的那一部（平常上映中的片用場次通的文案；管理員認定過的要整組出自同一部）
       const ab = { t: cleanIntro(hit ? hit.overview : "") };
-      if (hit && hit.id) { try { const cr = creditsOf(await tmdbGet(`/movie/${hit.id}/credits?language=zh-TW`)); if (cr.director) ab.d = cr.director; if (cr.cast) ab.c = cr.cast; } catch (_) {} }
+      if (hit && hit.id) { try { const cr = creditsOf(await tmdbGet(`/movie/${hit.id}/credits?language=zh-TW`)); notePeople(fs, cr); Object.assign(ab, creditFields(cr)); e.pe = { id: io.id, tm: Number(hit.id), ...creditFields(cr) }; } catch (_) {} }
       if (ab.t || ab.d || ab.c) e.ab = ab; else delete e.ab;
       delete e.ra; // 評分馬上照新的編號重查
       stat.byAdmin = (stat.byAdmin || 0) + 1;
@@ -276,6 +276,13 @@ async function refresh(m) {
       else delete e.r.tmdb;
       e.tma = now;
       stat.tmdbScore = (stat.tmdbScore || 0) + 1;
+      // 演職員（導演、演員、監製、編劇和各自的 TMDB 人物編號）：跟著同一個認定，一部片問一次；認定換了（編號不同）就重問
+      if (hit && hit.id && !(e.pe && e.pe.id === e.im.id)) {
+        const cr = creditsOf(await tmdbGet(`/movie/${hit.id}/credits?language=zh-TW`));
+        notePeople(fs, cr);
+        e.pe = { id: e.im.id, tm: Number(hit.id), ...creditFields(cr) };
+        stat.people = (stat.people || 0) + 1;
+      }
     } catch (_) { /* 連線出錯：下一輪再查 */ }
   }
   // 上映日期：電影頁要顯示；場次通的「即將上映」混著已經上映、只是今天沒場次的片，App 也靠這個分開
