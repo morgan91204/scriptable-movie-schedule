@@ -3837,20 +3837,37 @@ class App {
   noteMenu = 0; // 哪一則的「⋯」選單是開的
   /** 短評做成限時動態圖卡（參考 IG／Threads 把留言分享到限動）：預覽、切換淺色深色、分享或存圖。
    *  QR Code 連到這部片的短評（?m=片名&n=1）；海報跟電影頁同一張（moviePoster） */
-  async noteShareView(title: string, n: ReviewNote): Promise<string> {
-    const sheet = ShareSheet as any;
-    if (!IS_WEB || !sheet.noteImage) return <Page title="分享短評" onBack={() => this.back()}><Section><Note text="短評圖卡目前只有網頁版有。" /></Section></Page>;
+  /** 這部片短評的連結：盡量用 IMDb 編號（短、看得出是哪一部、QR Code 也比較簡單）；不知道編號的片才用片名 */
+  noteLink(title: string): string {
+    const id = fidKnown(title);
+    return id ? `${SITE_URL}/?i=${id}&n=1` : `${SITE_URL}/?m=${encodeURIComponent(title)}&n=1`;
+  }
+  /** 畫圖卡要的資料（頭像、分數、短評、片名、海報、連結） */
+  async noteCardSpec(title: string, n: ReviewNote) {
     const me = n.by ? null : await social<{ user: Profile | null }>("me").then((r) => r.user).catch(() => null);
     const by = n.by || (me && me.pub ? me : null);
     const poster = await moviePoster(title).catch(() => "");
     const rel = releaseOf(title), en = enOf(title);
-    const id = fidKnown(title);
-    const spec = {
+    return {
       name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬",
       s: n.s || 0, text: n.x, title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
-      // 連結盡量用 IMDb 編號（短、看得出是哪一部、QR Code 也比較簡單）；不知道編號的片才用片名
-      link: id ? `${SITE_URL}/?i=${id}&n=1` : `${SITE_URL}/?m=${encodeURIComponent(title)}&n=1`, scan: "掃描看這部片", dark: this.noteCardDark,
+      link: this.noteLink(title), scan: "掃描看這部片", dark: this.noteCardDark,
     };
+  }
+  /** 點紙飛機：畫好圖卡直接交給系統的分享選單（選 IG 就能發限動）。這台不能分享圖片、或畫太久系統不讓分享了，改開預覽頁 */
+  async quickShareNote(title: string, n: ReviewNote): Promise<void> {
+    const sheet = ShareSheet as any;
+    if (!IS_WEB || !sheet.noteImage || !(sheet.canSendImage && sheet.canSendImage())) { this.go(() => this.noteShareView(title, n), "產生圖卡…"); return; }
+    const spec = await this.noteCardSpec(title, n);
+    const url: string = await sheet.noteImage(spec).catch(() => "");
+    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", `《${title}》短評：「${n.x}」\n${spec.link}`) : "fail";
+    if (r === "shared") useEvent("nshare");
+    else if (r === "fail") this.go(() => this.noteShareView(title, n), "產生圖卡…");
+  }
+  async noteShareView(title: string, n: ReviewNote): Promise<string> {
+    const sheet = ShareSheet as any;
+    if (!IS_WEB || !sheet.noteImage) return <Page title="分享短評" onBack={() => this.back()}><Section><Note text="短評圖卡目前只有網頁版有。" /></Section></Page>;
+    const spec = await this.noteCardSpec(title, n);
     const url: string = await sheet.noteImage(spec).catch(() => "");
     const file = `pianke-note.png`, canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
@@ -3944,7 +3961,7 @@ class App {
       up: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4.5 12.5H9V20h6v-7.5h4.5z"/></svg>',
       down: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 11.5H9V4h6v7.5h4.5z"/></svg>',
       more: '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
-      share: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+      share: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3 3 10.2l7.4 3.1L21.5 3z"/><path d="m21.5 3-6.4 18-4.7-7.7"/></svg>',
     };
     /** 這一則能不能做成圖卡分享：第一層短評、沒有雷、沒刪沒藏；別人的要有公開個人頁（有暱稱才顯示 by） */
     const canShare = (n: ReviewNote) => IS_WEB && !n.r && !n.sp && !n.del && !n.hidden && !!(n.mine || n.by);
@@ -3977,7 +3994,8 @@ class App {
           {n.mine && n.hidden ? <div class="th-warn">這則被多人檢舉，目前別人看不到。</div> : null}
           <div class="th-acts">
             <button class={"ib" + (menu ? " on" : "")} aria-label="更多" aria-expanded={menu ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = menu ? 0 : n.id; }}>{ICO.more}</button>
-            {canShare(n) ? <button class="ib" aria-label="分享成圖卡" onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.noteShareView(title, n), "產生圖卡…"); }}>{ICO.share}</button> : null}
+            {/* 跟 Threads、IG 一樣的紙飛機：點一下直接叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
+            {canShare(n) ? <button class="ib" aria-label="分享（長按複製連結）" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await this.quickShareNote(title, n); }} onLongPress={async () => { Pasteboard.copy(this.noteLink(title)); await this.ui.toast("已複製連結"); }}>{ICO.share}</button> : null}
             <button class={"ib" + (replying ? " on" : "")} aria-label="回覆" onTap={(v: Record<string, string>) => { keep(v); this.noteReplyDraft = ""; this.noteReplyTo = replying ? 0 : n.id; this.noteMenu = 0; }}>{ICO.reply}</button>
             <span class="th-vote">
               {n.mine ? <span class="ib off">{ICO.up}</span> : <button class={"ib" + (n.my === 1 ? " up" : "")} aria-label="推" aria-pressed={n.my === 1 ? "true" : "false"} onTap={vote(1)}>{ICO.up}</button>}
@@ -3987,6 +4005,7 @@ class App {
           </div>
           {menu ? (
             <div class="th-menu">
+              {canShare(n) ? <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.noteShareView(title, n), "產生圖卡…"); }}>做成限動圖卡（可選深淺色）</button> : null}
               {n.mine ? <button onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await say(spoilNote(title, n.id, !n.sp), n.sp ? "已取消有雷" : "已標成有雷，別人要點開才看得到"); }}>{n.sp ? "取消「有雷」" : "標成有雷"}</button> : null}
               {n.mine ? <button class="danger" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await say(deleteNote(title, n.id), "已刪除"); }}>刪除這則</button>
                 : reported ? <span>已經檢舉過了</span>

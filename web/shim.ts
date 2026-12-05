@@ -479,6 +479,15 @@ g.ShareSheet.sendImage = async (url: string, name: string, save = false, text = 
     saveBlob(blob, name); return "saved";
   } catch (_) { return "fail"; }
 };
+/** 只試著交給分享選單，不存檔：分享成功、按了取消、或做不到（系統不讓分享，例如等太久已經不算是點擊當下）三種 */
+g.ShareSheet.shareImageOnly = async (url: string, name: string, text = ""): Promise<"shared" | "cancel" | "fail"> => {
+  try {
+    const blob = await (await fetch(url)).blob();
+    const file = new File([blob], name, { type: "image/png" });
+    if (!(navigator.canShare && navigator.canShare({ files: [file] }))) return "fail";
+    await navigator.share(text ? { files: [file], text } : { files: [file] }); return "shared";
+  } catch (e) { return (e as any)?.name === "AbortError" ? "cancel" : "fail"; }
+};
 /** 這台能不能把圖片交給系統的分享選單 */
 g.ShareSheet.canSendImage = (): boolean => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(["x"], { type: "image/png" })], "a.png", { type: "image/png" })] })); } catch (_) { return false; } };
 

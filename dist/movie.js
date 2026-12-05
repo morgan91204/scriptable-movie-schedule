@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1306
+// @movie-schedule-app 電影行程 v2026.12.05-1312
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1325,7 +1325,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
-      { kind: "new", text: "短評可以做成限時動態圖卡分享：短評旁邊的分享鍵（或送出短評後的提示）會把那一則畫成一張圖，背景是模糊的海報，可以選淺色或深色卡片；圖上的 QR Code 掃了直接打開這部片的短評。有雷的短評不能分享，別人的短評要對方有公開個人頁" },
+      { kind: "new", text: "短評可以做成限時動態圖卡分享：點短評旁邊的紙飛機會直接叫出分享選單（圖卡＋連結），長按複製連結；「⋯」裡可以先選淺色、深色卡片再分享，送出短評後也會問一次。圖卡把那一則畫成一張圖，背景是模糊的海報；圖上的 QR Code 掃了直接打開這部片的短評。有雷的短評不能分享，別人的短評要對方有公開個人頁" },
       { kind: "new", text: "我的片單和別人的個人頁：「分享」旁邊多一顆🔗按鈕，點一下只複製個人頁連結（不附圖片）；🔗和加好友的圖示也改成置中" },
       { kind: "better", text: "「把片刻分享給朋友」頁改得更清楚：直接列出每一句全文，點一句打勾選它，下面是「分享」和「只複製連結」" },
       { kind: "new", text: "確認行程的「影廳／座位」加上座位建議（試用）：有資料的影城會提示建議坐哪一排，IMAX、4DX 等特殊廳會直接對到那一廳；點進去先看這場那一廳，其他廳收在「顯示其他」裡。資料來自 Wei Lee〈電影院座位個人喜好〉，每天更新" },
