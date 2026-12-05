@@ -238,6 +238,7 @@
     isoWeek: () => isoWeek,
     issuerRecent: () => issuerRecent,
     issuerTag: () => issuerTag,
+    issuersNow: () => issuersNow,
     kmLabel: () => kmLabel,
     lateIsTonight: () => lateIsTonight,
     lateOnOwnDate: () => lateOnOwnDate,
@@ -1249,6 +1250,7 @@ function parseTwMovieDay(doc) {
         }
       }
       if (alias && s.favorites.some((id) => alias[id])) s.favorites = s.favorites.map((id) => alias[id] || id).filter((id, i, all) => all.indexOf(id) === i);
+      if (s.favIssuers && s.favIssuers.length) s.favIssuers = issuersNow(s.favIssuers);
       return s;
     } catch (_) {
       return def;
@@ -1314,7 +1316,7 @@ function parseTwMovieDay(doc) {
     const out = { ...s };
     if (Array.isArray(r.favorites)) out.favorites = r.favorites.filter((x) => typeof x === "string");
     if (Array.isArray(r.favMovies)) out.favMovies = r.favMovies.filter((f) => f && typeof f.key === "string" && typeof f.title === "string");
-    if (Array.isArray(r.favIssuers)) out.favIssuers = r.favIssuers.filter((x) => typeof x === "string");
+    if (Array.isArray(r.favIssuers)) out.favIssuers = issuersNow(r.favIssuers.filter((x) => typeof x === "string"));
     if (Array.isArray(r.favPeople)) out.favPeople = okFavPeople(r.favPeople);
     if (typeof r.ads === "number") out.ads = r.ads;
     if (r.maps === "apple" || r.maps === "google") out.maps = r.maps;
@@ -1332,7 +1334,7 @@ function parseTwMovieDay(doc) {
       ...remote,
       favorites: Array.isArray(r.favorites) ? uniq([...remote.favorites, ...untouched ? [] : local.favorites], (x) => x) : local.favorites,
       favMovies: uniq([...remote.favMovies || [], ...local.favMovies || []], (x) => x.key),
-      favIssuers: uniq([...remote.favIssuers || [], ...local.favIssuers || []], (x) => x),
+      favIssuers: issuersNow([...remote.favIssuers || [], ...local.favIssuers || []]),
       favPeople: uniq([...remote.favPeople || [], ...local.favPeople || []], (x) => String(x.id))
     };
   }
@@ -3135,10 +3137,27 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!picked.length) return list;
     return list.filter((x) => picked.indexOf(boxMainCountry(x.country)) >= 0).map((x, i) => ({ ...x, rank: i + 1 }));
   }
+  var ISSUER_ALIAS = {
+    牽猴子整合行銷: "牽猴子",
+    暗光鳥娛樂: "暗光鳥",
+    双喜電影發行: "台北双喜電影發行",
+    新竹市文化局: "新竹市政府文化局",
+    采昌: "采昌國際多媒體",
+    可樂: "可樂藝術文創",
+    傳影: "傳影互動",
+    佳映: "佳映娛樂國際",
+    向洋: "向洋影業",
+    天馬行空數為: "天馬行空數位",
+    聨影企業: "聯影企業",
+    灣電影文化協會: "台灣電影文化協會"
+  };
   function boxMainIssuer(issue) {
     const first = String(issue || "").split(/[、,，\/]/)[0].trim();
-    return first.replace(/(?:美商|香港商|英屬[^商]*商|新加坡商|日商)/g, "").replace(/(?:股份)?有限公司.*$/, "").replace(/台灣分公司$/, "").trim() || first;
+    const wide = first.replace(/（/g, "(").replace(/）/g, ")").replace(/([^\x00-\x7f])\s+/g, "$1").replace(/\s+([^\x00-\x7f])/g, "$1");
+    const id = wide.replace(/(?:美商|香港商|英屬[^商]*商|新加坡商|日商)/g, "").replace(/(?:股份)?(?:有?限)?[公更]司.*$/, "").replace(/台灣分公司$/, "").trim() || first;
+    return ISSUER_ALIAS[id] || id;
   }
+  var issuersNow = (ids) => ids.map((id) => boxMainIssuer(id)).filter((id, i, all) => !!id && all.indexOf(id) === i);
   function boxIssuers(list) {
     const n = {};
     for (const x of list) {
@@ -6483,7 +6502,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-2037",
+    version: "2026.12.05-2045",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
