@@ -337,9 +337,22 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-notes{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16.5px;font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
-.hero-report{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:var(--chip);color:var(--fg2);font-size:13px;white-space:nowrap}
+.fx-step{padding:0 var(--inset);margin-bottom:var(--gap-s);font-size:12.5px;color:var(--fg2)}
+.hero-sub{display:flex;align-items:center;gap:var(--gap-s);margin-top:var(--gap-s)}
+.hero-report{margin-left:auto;flex:none;display:flex;align-items:center;gap:4px;padding:0;background:none;color:var(--fg2);font-size:13px;white-space:nowrap}
+.hero-talk{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 10px;border-radius:17px;background:rgba(10,132,255,.16);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
+.hero-talk.zero{background:var(--chip);color:var(--fg)}
+.hero-talk:active{opacity:.6}
+.hero-talk b{min-width:18px;padding:1px 6px;border-radius:9px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:700;line-height:16px}
+.hero-talk svg{flex:none}
+.hero-talk .bub.alt{display:none}
+.hero-faces{display:flex;flex:none}
+.hero-faces .av{width:22px;height:22px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px var(--bg)}
+.hero-faces .av:first-child{margin-left:0}
+.trailer .sm{display:none}
+@media(max-width:359px){.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
 .hero-report:active{opacity:.6}
-.hero-stream{display:block;margin-top:var(--gap-s);padding:0;background:none;color:var(--accent);font-size:14px;text-align:left}
+.hero-stream{display:block;min-width:0;padding:0;background:none;color:var(--accent);font-size:14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-stream:active{opacity:.6}
 .cn-warn{margin-top:2px;color:#ff9f0a;font-size:13px}
 .ratings.cap{gap:6px;margin-top:12px;flex-wrap:nowrap}

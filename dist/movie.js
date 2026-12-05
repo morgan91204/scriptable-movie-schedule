@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1312
+// @movie-schedule-app 電影行程 v2026.12.05-1335
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -418,9 +418,22 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-notes{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16.5px;font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
-.hero-report{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:var(--chip);color:var(--fg2);font-size:13px;white-space:nowrap}
+.fx-step{padding:0 var(--inset);margin-bottom:var(--gap-s);font-size:12.5px;color:var(--fg2)}
+.hero-sub{display:flex;align-items:center;gap:var(--gap-s);margin-top:var(--gap-s)}
+.hero-report{margin-left:auto;flex:none;display:flex;align-items:center;gap:4px;padding:0;background:none;color:var(--fg2);font-size:13px;white-space:nowrap}
+.hero-talk{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 10px;border-radius:17px;background:rgba(10,132,255,.16);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
+.hero-talk.zero{background:var(--chip);color:var(--fg)}
+.hero-talk:active{opacity:.6}
+.hero-talk b{min-width:18px;padding:1px 6px;border-radius:9px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:700;line-height:16px}
+.hero-talk svg{flex:none}
+.hero-talk .bub.alt{display:none}
+.hero-faces{display:flex;flex:none}
+.hero-faces .av{width:22px;height:22px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px var(--bg)}
+.hero-faces .av:first-child{margin-left:0}
+.trailer .sm{display:none}
+@media(max-width:359px){.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
 .hero-report:active{opacity:.6}
-.hero-stream{display:block;margin-top:var(--gap-s);padding:0;background:none;color:var(--accent);font-size:14px;text-align:left}
+.hero-stream{display:block;min-width:0;padding:0;background:none;color:var(--accent);font-size:14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-stream:active{opacity:.6}
 .cn-warn{margin-top:2px;color:#ff9f0a;font-size:13px}
 .ratings.cap{gap:6px;margin-top:12px;flex-wrap:nowrap}
@@ -1325,6 +1338,8 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "new", text: "電影頁分享鍵旁邊多了「短評」按鈕：看得到寫過的人和則數，點了直接到短評；還沒人寫就是「寫第一則短評」" },
+      { kind: "better", text: "「回報資料」改成「資料有誤？」，移到串流那一行；點進去先選哪裡不對（海報、評分簡介、類別），再照步驟修正，送出前會列出會改成什麼" },
       { kind: "new", text: "短評可以做成限時動態圖卡分享：點短評旁邊的紙飛機會直接叫出分享選單（圖卡＋連結），長按複製連結；「⋯」裡可以先選淺色、深色卡片再分享，送出短評後也會問一次。圖卡把那一則畫成一張圖，背景是模糊的海報；圖上的 QR Code 掃了直接打開這部片的短評。有雷的短評不能分享，別人的短評要對方有公開個人頁" },
       { kind: "new", text: "我的片單和別人的個人頁：「分享」旁邊多一顆🔗按鈕，點一下只複製個人頁連結（不附圖片）；🔗和加好友的圖示也改成置中" },
       { kind: "better", text: "「把片刻分享給朋友」頁改得更清楚：直接列出每一句全文，點一句打勾選它，下面是「分享」和「只複製連結」" },

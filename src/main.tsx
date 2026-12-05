@@ -73,6 +73,11 @@ function barSub(title: string): string {
   for (const x of parts) { if (out.length && w([...out, x].join("｜")) > 34) break; out.push(x); }
   return out.join("｜");
 }
+/** 修正資料頁「片刻目前顯示的是」的評分摘要：IMDb 7.8・番茄 92%・爆米花 88% */
+function rateLine(r: Ratings | null | undefined): string {
+  if (!r) return "";
+  return [r.imdb ? `IMDb ${r.imdb.score.toFixed(1)}` : "", r.tomato ? `番茄 ${r.tomato.score}%` : "", r.popcorn ? `爆米花 ${r.popcorn.score}%` : ""].filter(Boolean).join("・") || "沒有評分";
+}
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -4673,7 +4678,7 @@ class App {
     // 沒找到確定的預告片：不列原因（太多字），只說按鈕會開 YouTube 的搜尋結果
     if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
     // 資料不對（類別、海報、評分）：進選片頁。分享鍵右邊的「回報資料」和沒有海報時點預設圖都是它
-    const openReport = () => { if (rep) this.openReport(title, rep, !!poster || !!e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn)); };
+    const openReport = () => { if (rep) this.openReport(title, rep, !!poster || !!e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), { poster, rate: rateLine(e.r) }); };
     return (
       <Hero
         title={title}
@@ -4682,6 +4687,7 @@ class App {
         posterPending={!poster && e.loading}
         onPoster={rep && !poster && !e.loading ? openReport : undefined}
         onReport={rep ? openReport : undefined}
+        talk={this.talkOf(title, e.c)}
         lines={lines}
         badges={badges}
         notes={notes}
@@ -4695,16 +4701,34 @@ class App {
       />
     ) + (opt?.noCommunity ? "" : this.community(title, e.c));
   }
+  /** 電影頁按鈕列的短評按鈕：則數＋最近寫的人的頭像（最多 3 個，短評讀好才有）；沒有短評就是「寫第一則短評」 */
+  talkOf(title: string, c: Community | false | undefined): { n: number; faces: string; onTap: () => void } | undefined {
+    if (!c) return undefined;
+    const k = communityKey(title), n = c.notes || 0;
+    const list = n ? notesCached(title) : null;
+    if (n && !list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => this.redrawSoon()).catch(() => undefined); }
+    const seen = new Set<string>(), faces: string[] = [];
+    for (const x of (list ? list.notes : []).filter((x) => !x.r && !x.del && !x.hidden && x.by).sort((a, b) => b.at - a.at)) {
+      if (faces.length >= 3 || seen.has(x.by!.name)) continue;
+      seen.add(x.by!.name); faces.push(this.avatar(x.by!));
+    }
+    return { n, faces: faces.join(""), onTap: () => {
+      this.noteReset();
+      if (!n && c.mine) { this.noteEdit = true; this.noteAutofocus = true; }
+      this.go(() => this.notesView(title), "讀取短評…");
+    } };
+  }
   /** 哪些串流可以看這部片：開 streamap.cc 上這部片的那一頁（認不出是哪一部就說查不到，不用片名猜） */
   async openStream(title: string, release?: string): Promise<void> {
     const url = await Promise.race([streamUrl(title, release).catch(() => ""), sleep(9000).then(() => "")]);
     if (url) Safari.open(url); else await this.ui.toast("認不出這部片在串流資料庫裡是哪一部，沒辦法帶你過去");
   }
   /** 進選片頁（回報資料）：確認這部片是 TMDB 的哪一部，類別、海報、評分照那一部。每一種電影頁都要有這個入口 */
-  openReport(title: string, rep: { genres: string[]; en?: string; release?: string }, hasPoster: boolean, hasRatings: boolean) {
+  openReport(title: string, rep: { genres: string[]; en?: string; release?: string }, hasPoster: boolean, hasRatings: boolean, cur?: { poster: string; rate: string }) {
     const codes = rep.genres.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
     this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null;
-    this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", hasPoster, hasRatings), "尋找這部片…");
+    this.genreWhat = ""; this.genreStep1 = true; this.genreFocus = ""; this.genreCur = cur || null;
+    this.go(() => this.genreReportView(title, codes, rep.en || "", rep.release || "", hasPoster, hasRatings), "讀取中…");
   }
   aboutOpenFor = ""; // 哪一部片的劇情簡介展開了（預設只顯示三行）
   /** 劇情簡介：先顯示約三行，點「展開簡介」才看全文和導演、演員；短的就直接全部顯示 */
@@ -5261,7 +5285,7 @@ class App {
     const end = (x: FestivalSession) => (film.mins ? fmt(new Date(tpeDate(x.date, x.time).getTime() + (film.mins + this.settings.ads) * 6e4)).slice(-5) : "");
     return (
       <Page title={film.title} subtitle={f.name} onBack={() => this.back()}>
-        <Hero title={film.title} poster={fPoster} posterUrl={fUrl || undefined} still={fStill} onStream={() => this.openStream(film.title)} onReport={() => this.openReport(film.title, { genres: fGenres }, !!fPoster, !r || !!(r.imdb || r.tomato || r.popcorn))} lines={[fGenres.length ? fGenres.join("・") : "", [film.rating, film.mins ? `${film.mins} 分鐘` : ""].filter(Boolean).join("｜"), `${f.name}（${festivalStateLabel(f)}）`, "影展片名，院線上映時可能不同", ...(r === undefined ? ["評分讀取中…"] : [])]} badges={this.ratingBadges(r)} fav={this.favOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} trailerLabel={festivalTrailer(film).label} onTrailer={() => Safari.open(festivalTrailer(film).url)} />
+        <Hero title={film.title} poster={fPoster} posterUrl={fUrl || undefined} still={fStill} talk={this.talkOf(film.title, rated)} onStream={() => this.openStream(film.title)} onReport={() => this.openReport(film.title, { genres: fGenres }, !!fPoster, !r || !!(r.imdb || r.tomato || r.popcorn), { poster: fPoster || "", rate: rateLine(r) })} lines={[fGenres.length ? fGenres.join("・") : "", [film.rating, film.mins ? `${film.mins} 分鐘` : ""].filter(Boolean).join("｜"), `${f.name}（${festivalStateLabel(f)}）`, "影展片名，院線上映時可能不同", ...(r === undefined ? ["評分讀取中…"] : [])]} badges={this.ratingBadges(r)} fav={this.favOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} trailerLabel={festivalTrailer(film).label} onTrailer={() => Safari.open(festivalTrailer(film).url)} />
         {this.community(film.title, rated)}
         {film.intro || film.credits ? (
           <Section title="介紹" hint={`介紹來自${f.source}。`}>
@@ -5651,6 +5675,10 @@ class App {
   genreQ: string | null = null; // 回報頁搜尋 TMDB 用的片名（null = 用這部片的片名）
   genrePick = 0; // 回報頁選了 TMDB 的哪一部（0 = 還沒選）
   genreManual = false; // 回報頁改成自己勾選
+  genreWhat: "" | "film" | "genre" = ""; // 修正資料頁："" = 第一步（哪裡不對？）；film = 找出正確的那一部（海報、評分、簡介、類別照它）；genre = 直接勾類別
+  genreStep1 = true; // 這次是從第一步進來的（返回鍵先回第一步）；從類別那一區直接進來的就直接離開
+  genreFocus: "" | "poster" | "rate" | "genre" = ""; // 第一步選了哪一項（只影響第二步的標題）
+  genreCur: { poster: string; rate: string } | null = null; // 第一步「片刻目前顯示的是」：海報、評分摘要
   genreRate: boolean | null = null; // 管理員：評分要不要也照選的那一部（null = 照預設：這部片沒評分才換）
   genrePoster: boolean | null = null; // 管理員：要不要連海報一起換（null = 照預設：這部片沒海報才換）
   genreUsedQ: Record<string, string> = {}; // 自動搜尋時實際用的關鍵字
@@ -5695,7 +5723,7 @@ class App {
   /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
   genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null, hasPoster = true, hasRatings = true, where: "top" | "foot" | "both" = "both"): string {
     const codes = current.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
-    const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…"); };
+    const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genrePoster = null; this.genreRate = null; this.genreStep1 = false; this.genreCur = null; this.genreFocus = "genre"; this.genreWhat = codes.length ? "genre" : "film"; this.genreManual = !!codes.length; this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…"); };
     const key = communityKey(title);
     if (where === "foot" && (!current.length || !hasPoster)) return ""; // 缺類別或海報的片，上面已經有比較醒目的入口了
     if (!current.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
@@ -5741,7 +5769,7 @@ class App {
     let q = (this.genreQ === null ? baseTitle(title) : this.genreQ).trim();
     const year = (String(release || "").match(/\d{4}/) || [""])[0];
     let found: GenreCandidate[] = [], failed = "";
-    if (!this.genreManual && q) {
+    if (this.genreWhat === "film" && q) {
       const fk = `${this.genreQ === null ? "*" : ""}${q}|${en}|${year}`;
       // 一進來（還沒自己改關鍵字）：完整片名找不到會自動換短一點的寫法再找，搜尋框顯示實際用的關鍵字
       if (this.genreFound[fk] === undefined) {
@@ -5754,9 +5782,9 @@ class App {
     }
     const picked = found.find((c) => c.id === this.genrePick) || null;
     const manual = this.genreManual;
-    const sel = manual ? this.genreDraft || current : picked ? picked.g.filter((c) => GENRES[c]).slice(0, 5) : [];
+    const sel = manual ? this.genreDraft || current : picked ? (picked.g.some((c) => GENRES[c]) ? picked.g.filter((c) => GENRES[c]).slice(0, 5) : current) : []; // TMDB 那一部沒標類別：類別維持原本的
     const toggle = (code: number) => { const d = this.genreDraft || current.slice(); this.genreDraft = d.indexOf(code) < 0 ? [...d, code] : d.filter((c) => c !== code); };
-    const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; };
+    const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; this.genreWhat = ""; this.genreFocus = ""; this.genreCur = null; };
     // 管理員：連海報一起換嗎？這部片沒海報就預設要，有海報預設不動（可以自己勾）
     const canPoster = admin && !manual && !!picked && !!picked.p;
     const withPoster = canPoster && (this.genrePoster === null ? true : this.genrePoster); // 預設一起換：選了哪一部，整部的資料就照它；不要的自己關掉
@@ -5782,49 +5810,75 @@ class App {
         reset(); this.back();
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
-    const can = manual ? true : !!picked && sel.length > 0;
-    const sendLabel = admin ? (sel.length ? `直接套用：${names(sel)}` : manual ? "清掉這部片的類別" : "先選一部") : manual ? (sel.length ? `送出（已選 ${sel.length} 個）` : "送出（清空這部片的類別）") : picked ? (sel.length ? `確認送出：${names(sel)}` : "這一部在 TMDB 也沒有類別") : "先選一部";
+    const what = this.genreWhat;
+    const can = what === "genre" ? true : what === "film" ? !!picked : false;
+    const sendLabel = what === "genre"
+      ? (sel.length ? `${admin ? "套用" : "送出"}（${names(sel)}）` : admin ? "清掉這部片的類別" : "送出（清空這部片的類別）")
+      : picked ? (admin ? "套用" : "送出") : "先點選正確的那一部";
+    const step1 = this.genreStep1;
+    const back = () => { if (what && step1) { this.genreWhat = ""; this.genrePick = 0; this.genreDraft = null; this.genreManual = false; this.genreQ = null; } else { reset(); this.back(); } };
+    const goStep = (w: "film" | "genre") => { this.genreWhat = w; this.genreManual = w === "genre"; this.genrePick = 0; this.genreDraft = null; };
+    const cur = this.genreCur;
+    const curLine = [[en && en !== title ? en : "", year].filter(Boolean).join("｜"), [names(current), cur?.rate || ""].filter(Boolean).join("｜")].filter(Boolean).join("\n");
+    const stepLabel = (t: string) => <div class="fx-step">{step1 ? "步驟 2／2・" : ""}{t}</div>;
+    const pickedG = picked ? picked.g.filter((c) => GENRES[c]).slice(0, 5) : [];
     return (
-      <Page title={admin ? "設定類別" : "回報類別"} subtitle={esc(title)} onBack={() => { reset(); this.back(); }} right={can ? <button class="bar-save" onTap={send}>{admin ? "套用" : "送出"}</button> : undefined}>
-        {manual ? (
-          <Section hint={admin ? "勾選這部片正確的類別（可以複選，最多 5 個），按下面的按鈕直接套用。" : "勾選這部片正確的類別（可以複選）。送出後由管理員審核，核可才會更新。"}>
-            <Chips>
-              {GENRE_LIST.map((g) => <Chip label={g.label} muted={sel.indexOf(g.code) < 0} onTap={() => toggle(g.code)} />)}
-            </Chips>
-            <Item kv title="↩ 改用片名搜尋" right="" chevron={false} onTap={() => { this.genreManual = false; }} />
-          </Section>
+      <Page title="修正資料" subtitle={esc(title)} onBack={back} right={can ? <button class="bar-save" onTap={send}>{admin ? "套用" : "送出"}</button> : undefined}>
+        {!what ? (
+          <div>
+            <Section title="片刻目前顯示的是">
+              <Item thumb={cur?.poster ? { src: cur.poster, url: cur.poster } : undefined} icon={cur?.poster ? undefined : "🎬"} title={esc(title)} subtitle={esc(curLine || "目前沒有其他資料")} chevron={false} />
+            </Section>
+            <Section title="哪裡不對？" hint={admin ? "你是管理員，選好之後按「套用」會直接更新全站。" : "送出後由管理員確認，核可後全站都會更新。謝謝你幫忙！"}>
+              <Item icon="🖼" title={hasPoster ? "海報不是這部片" : "幫這部片補海報"} subtitle={hasPoster ? "例如貼成同名的另一部、或是舊版" : "從 TMDB 找到這部片，用它的海報"} onTap={() => { goStep("film"); this.genreFocus = "poster"; }} />
+              <Item icon="⭐" title="評分、簡介對到別部片" subtitle="IMDb、番茄、爆米花或劇情簡介不對" onTap={() => { goStep("film"); this.genreFocus = "rate"; }} />
+              <Item icon="🏷" title={current.length ? "類別不對" : "幫這部片補類別"} subtitle={current.length ? "例如標成恐怖、其實是喜劇" : "勾選正確的類別"} onTap={() => goStep("genre")} />
+              {admin && hasPoster ? <Item icon="🚫" title="拿掉目前的海報" subtitle="找不到正確的那一部、但目前的海報確定是別部片：先改顯示預設圖" chevron={false} onTap={async () => {
+                try { await this.sync().admin({ op: "poster-set", m: overWriteKey(title, release), p: "-" }); noteGenreOver(title, null, "-", undefined, release); await this.ui.toast("海報拿掉了"); reset(); this.back(); }
+                catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} /> : null}
+            </Section>
+          </div>
+        ) : what === "genre" ? (
+          <div>
+            {stepLabel(current.length ? "類別不對" : "補類別")}
+            <Section title="這部片正確的類別（可以複選）" hint={current.length ? "已幫你勾好目前的類別，改成正確的就好。" : "不確定的話，也可以從 TMDB 找這部片帶入。"}>
+              <Chips>
+                {GENRE_LIST.map((g) => <Chip label={g.label} muted={sel.indexOf(g.code) < 0} onTap={() => toggle(g.code)} />)}
+              </Chips>
+              <Item kv title="從 TMDB 找這部片帶入" right="›" chevron={false} onTap={() => { goStep("film"); this.genreFocus = "genre"; }} />
+            </Section>
+          </div>
         ) : (
           <div>
+            {stepLabel(this.genreFocus === "poster" ? (hasPoster ? "海報不是這部片" : "補海報") : this.genreFocus === "rate" ? "評分、簡介對到別部片" : "從 TMDB 帶入")}
             <Search value={q} placeholder="輸入片名（中文或英文）搜尋" onInput={(t) => { this.genreQ = t; this.genrePick = 0; }} />
-            <Section title="是哪一部？" hint={`點選正確的那一部（看海報和年份），就會帶入它的類別${admin ? "" : "；這部片沒有海報、或海報不對的話，管理員審核時可以一起換成那一張"}。資料來自 TMDB。`}>
+            <Section title="正確的是哪一部？（看海報和年份）" hint="資料來自 TMDB。">
               {failed ? <Note kind="warn" text={failed} /> : !q ? <Note text="輸入片名來搜尋。" /> : found.length ? found.map((c) => (
                 <Item
                   thumb={{ src: c.p ? "https://image.tmdb.org/t/p/w154" + c.p : "", url: c.p ? "https://image.tmdb.org/t/p/w154" + c.p : "" }}
-                  title={(this.genrePick === c.id ? "✓ " : "") + (c.t || c.o)}
+                  title={(this.genrePick === c.id ? "✓ " : "") + esc(c.t || c.o)}
                   subtitle={[[c.y ? String(c.y) : "年份不明", c.o && c.o !== c.t ? c.o : ""].filter(Boolean).join("｜"), names(c.g) || "（TMDB 沒有標類別）"].join("\n")}
                   accent={this.genrePick === c.id}
                   chevron={false}
                   onTap={() => { this.genrePick = this.genrePick === c.id ? 0 : c.id; }}
                 />
-              )) : <Note text="TMDB 找不到這個片名。換個關鍵字（例如英文片名）再搜，或改成自己勾選。" />}
-              <Item kv title="都不是？自己勾選類別" right="›" chevron={false} onTap={() => { this.genreManual = true; }} />
-              {admin && !picked ? <Item kv title="海報、評分、簡介" right="選了上面其中一部，就會整組照它" chevron={false} /> : null}
-              {canRate ? <Item title="評分、簡介也照這一部" subtitle={"IMDb、番茄、爆米花和劇情簡介都改照上面選的那一部" + (hasRatings ? "（這部片目前已經有評分，會被換掉）" : "")} sw={withRate} chevron={false} onTap={() => { this.genreRate = !withRate; }} /> : null}
-              {canPoster ? <Item title="也換成這張海報" subtitle={hasPoster ? "這部片目前已經有海報，會換成上面選的那一張" : "這部片還沒有海報，會一起補上"} sw={withPoster} chevron={false} onTap={() => { this.genrePoster = !withPoster; }} /> : null}
+              )) : <Note text="TMDB 找不到這個片名。換個關鍵字（例如英文片名）再搜。" />}
             </Section>
+            {picked ? (
+              <Section title={admin ? "套用後會改成" : "送出後會改成"} hint={admin ? "不想換的項目可以關掉。" : "管理員確認時會照這一部更新。"}>
+                {admin ? (canPoster ? <Item icon="🖼" title="海報換成這張" sw={withPoster} chevron={false} onTap={() => { this.genrePoster = !withPoster; }} /> : <Item icon="🖼" kv title="海報" right="TMDB 沒有這一部的海報" chevron={false} />) : <Item icon="🖼" kv title="海報" right={picked.p ? "換成這張" : "TMDB 沒有海報"} chevron={false} />}
+                {admin ? <Item icon="⭐" title="評分、簡介照這一部" subtitle={hasRatings ? "目前的評分會被換掉" : ""} sw={withRate} chevron={false} onTap={() => { this.genreRate = !withRate; }} /> : <Item icon="⭐" kv title="評分、簡介" right="照這一部" chevron={false} />}
+                <Item icon="🏷" kv title="類別" right={esc(pickedG.length ? names(pickedG) : current.length ? `維持 ${names(current)}` : "TMDB 沒有標類別")} chevron={false} />
+              </Section>
+            ) : null}
           </div>
         )}
-        {admin && hasPoster ? (
-          <Section title="海報" hint="上面找不到這部片（TMDB 沒有建檔）、但目前顯示的海報是別部片的：可以先把海報拿掉，改顯示預設圖。之後伺服器確認到正確的海報，或你在這裡選了對的那一部，就會換上。">
-            <Item icon="🚫" title="目前的海報不是這部片，拿掉" right="" chevron={false} onTap={async () => {
-              try { await this.sync().admin({ op: "poster-set", m: overWriteKey(title, release), p: "-" }); noteGenreOver(title, null, "-", undefined, release); await this.ui.toast("海報拿掉了"); reset(); this.back(); }
-              catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-            }} />
-          </Section>
+        {what ? (
+          <div class="nt-form">
+            <Button label={sendLabel} onTap={can ? send : async () => { await this.ui.toast("先點選正確的那一部"); }} />
+          </div>
         ) : null}
-        <div class="nt-form">
-          <Button label={sendLabel} onTap={can ? send : async () => { await this.ui.toast(picked ? "這一部在 TMDB 沒有類別，請改成自己勾選" : "先點選正確的那一部"); }} />
-        </div>
       </Page>
     );
   }
