@@ -200,6 +200,7 @@
     filmIdKeyIn: () => filmIdKeyIn,
     filmIdOf: () => filmIdOf,
     filmImdbId: () => filmImdbId,
+    filmRelated: () => filmRelated,
     filmRuntime: () => filmRuntime,
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
@@ -366,6 +367,7 @@
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
     ticketsText: () => ticketsText,
+    titleStem: () => titleStem,
     tmdbFew: () => tmdbFew,
     tmdbPosterPage: () => tmdbPosterPage,
     tmdbRuntime: () => tmdbRuntime,
@@ -5545,6 +5547,58 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const x of years) if (is(x.name, x.release) && (!best || String(x.release || "") > String(best.release || ""))) best = x;
     return best ? { kind: "year", x: best } : null;
   }
+  var relatedMem = {};
+  var twInfo = (tw) => tw.kind === "now" ? { title: tw.m.title, release: tw.m.release || "" } : tw.kind === "soon" ? { title: tw.u.title, release: tw.u.release || "" } : { title: tw.x.name, release: String(tw.x.release || "") };
+  var relPoster = (title, release, fallback) => Promise.race([posterLight(title, release || void 0).catch(() => ""), delay(2500).then(() => "")]).then((p) => p || fallback);
+  function titleStem(title) {
+    const full = communityKey(baseTitle(title));
+    const cut = baseTitle(title).split(/[：:－—\-·・／/\s]|第[\d一二三四五六七八九十]+|\d/)[0] || "";
+    const stem = communityKey(cut);
+    if (stem.length >= 2 && stem.length < full.length) return stem;
+    return full.length >= 3 ? full : "";
+  }
+  function filmRelated(title, release) {
+    const key = communityKey(title) + "|" + String(release || "").slice(0, 4);
+    return relatedMem[key] ||= (async () => {
+      const me = communityKey(title);
+      const imdb = await filmImdbId(title, release).catch(() => "");
+      let name = "", series = [];
+      if (imdb) {
+        const r = await socialCall("film-related", { imdb }).catch(() => null);
+        const s = r && r.status === 200 && r.data && r.data.series ? r.data.series : null;
+        if (s && s.parts && s.parts.length > 1) {
+          name = s.name || "";
+          series = await Promise.all(s.parts.map(async (p) => {
+            const tw = p.imdb ? await twFilmOfImdb(p.imdb).catch(() => null) : null;
+            const info = tw ? twInfo(tw) : null, tm = giftImg(p.p, "w185");
+            const cur = !!p.imdb && p.imdb === imdb || !!info && communityKey(info.title) === me;
+            return { title: info ? info.title : p.t || p.o, y: p.y || (info ? Number(info.release.slice(0, 4)) || 0 : 0), poster: info ? await relPoster(info.title, info.release, tm) : tm, tag: tw && tw.kind === "now" ? "now" : tw && tw.kind === "soon" ? "soon" : "", cur, tw, c: tw ? null : { id: p.id, t: p.t, o: p.o, y: p.y, p: p.p } };
+          }));
+        }
+      }
+      const stem = titleStem(title), near = [];
+      if (stem) {
+        const { movies, soon, years } = await loadFilmIndex();
+        const seen = { [me]: true };
+        for (const f of series) seen[communityKey(f.title)] = true;
+        const add = (tw) => {
+          const i = twInfo(tw), k = communityKey(i.title);
+          if (seen[k] || !k.startsWith(stem)) return;
+          seen[k] = true;
+          near.push({ title: i.title, y: Number(i.release.slice(0, 4)) || 0, poster: "", tag: tw.kind === "now" ? "now" : tw.kind === "soon" ? "soon" : "", cur: false, tw, c: null });
+        };
+        for (const m of movies) add({ kind: "now", m });
+        for (const u of soon) add({ kind: "soon", u });
+        for (const x of years.slice().sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))) add({ kind: "year", x });
+        near.sort((a, b) => b.y - a.y);
+        near.length = Math.min(near.length, 6);
+        await Promise.all(near.map(async (f) => {
+          f.poster = await relPoster(f.title, twInfo(f.tw).release, "");
+        }));
+      }
+      return series.length || near.length ? { name, series, near } : null;
+    })();
+  }
   async function catalogOpen(tmdb2, dis = false) {
     const r = await socialCall("film-open", { id: tmdb2, dis });
     if (r.status === 429) throw new Error("今天查詢的次數到上限了，請明天再試");
@@ -6148,7 +6202,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1748",
+    version: "2026.12.05-1843",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -5174,6 +5174,56 @@ export async function twFilmOfImdb(id: string): Promise<TwFilm | null> {
   for (const x of years) if (is(x.name, x.release) && (!best || String(x.release || "") > String(best.release || ""))) best = x;
   return best ? { kind: "year", x: best } : null;
 }
+/** 電影頁的「相關電影」。series = 同系列（TMDB 的系列資料，跟著這部片的 IMDb 編號查；照上映年排），near = 片刻資料裡片名開頭相同的片。
+ *  系列裡的每一部先用 IMDb 編號接回台灣資料（tw）：有就用片刻的片名、海報、狀態，沒有才用 TMDB 的（點了走片庫建檔）。都沒有回傳 null */
+export interface RelFilm { title: string; y: number; poster: string; tag: "" | "now" | "soon"; cur: boolean; tw: TwFilm | null; c: { id: number; t: string; o: string; y: number; p: string } | null }
+export interface Related { name: string; series: RelFilm[]; near: RelFilm[] }
+const relatedMem: Record<string, Promise<Related | null>> = {};
+const twInfo = (tw: TwFilm): { title: string; release: string } => (tw.kind === "now" ? { title: tw.m.title, release: tw.m.release || "" } : tw.kind === "soon" ? { title: tw.u.title, release: tw.u.release || "" } : { title: tw.x.name, release: String(tw.x.release || "") });
+const relPoster = (title: string, release: string, fallback: string): Promise<string> => Promise.race([posterLight(title, release || undefined).catch(() => ""), delay(2500).then(() => "")]).then((p) => p || fallback);
+/** 片名的「主幹」：切掉副標、集數（「哥吉拉-0.0」→「哥吉拉」）。太短（不到 3 個字又沒切到東西）就不找，免得列出一堆無關的片 */
+export function titleStem(title: string): string {
+  const full = communityKey(baseTitle(title));
+  const cut = baseTitle(title).split(/[：:－—\-·・／/\s]|第[\d一二三四五六七八九十]+|\d/)[0] || "";
+  const stem = communityKey(cut);
+  if (stem.length >= 2 && stem.length < full.length) return stem;
+  return full.length >= 3 ? full : "";
+}
+export function filmRelated(title: string, release?: string): Promise<Related | null> {
+  const key = communityKey(title) + "|" + String(release || "").slice(0, 4);
+  return (relatedMem[key] ||= (async () => {
+    const me = communityKey(title);
+    const imdb = await filmImdbId(title, release).catch(() => "");
+    let name = "", series: RelFilm[] = [];
+    if (imdb) {
+      const r = await socialCall("film-related", { imdb }).catch(() => null);
+      const s = r && r.status === 200 && r.data && r.data.series ? (r.data.series as { name: string; parts: { id: number; t: string; o: string; y: number; p: string; imdb: string }[] }) : null;
+      if (s && s.parts && s.parts.length > 1) {
+        name = s.name || "";
+        series = await Promise.all(s.parts.map(async (p) => {
+          const tw = p.imdb ? await twFilmOfImdb(p.imdb).catch(() => null) : null;
+          const info = tw ? twInfo(tw) : null, tm = giftImg(p.p, "w185");
+          const cur = (!!p.imdb && p.imdb === imdb) || (!!info && communityKey(info.title) === me);
+          return { title: info ? info.title : p.t || p.o, y: p.y || (info ? Number(info.release.slice(0, 4)) || 0 : 0), poster: info ? await relPoster(info.title, info.release, tm) : tm, tag: tw && tw.kind === "now" ? "now" : tw && tw.kind === "soon" ? "soon" : "", cur, tw, c: tw ? null : { id: p.id, t: p.t, o: p.o, y: p.y, p: p.p } } as RelFilm;
+        }));
+      }
+    }
+    // 片名相近：只看片刻已有的資料（上映中、即將上映、歷年），片名開頭跟這部片的主幹相同；系列裡已經列的不重複
+    const stem = titleStem(title), near: RelFilm[] = [];
+    if (stem) {
+      const { movies, soon, years } = await loadFilmIndex();
+      const seen: Record<string, boolean> = { [me]: true };
+      for (const f of series) seen[communityKey(f.title)] = true;
+      const add = (tw: TwFilm) => { const i = twInfo(tw), k = communityKey(i.title); if (seen[k] || !k.startsWith(stem)) return; seen[k] = true; near.push({ title: i.title, y: Number(i.release.slice(0, 4)) || 0, poster: "", tag: tw.kind === "now" ? "now" : tw.kind === "soon" ? "soon" : "", cur: false, tw, c: null }); };
+      for (const m of movies) add({ kind: "now", m });
+      for (const u of soon) add({ kind: "soon", u });
+      for (const x of years.slice().sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))) add({ kind: "year", x });
+      near.sort((a, b) => b.y - a.y); near.length = Math.min(near.length, 6);
+      await Promise.all(near.map(async (f) => { f.poster = await relPoster(f.title, twInfo(f.tw!).release, ""); }));
+    }
+    return series.length || near.length ? { name, series, near } : null;
+  })());
+}
 /** 點開 TMDB 的某一部：伺服器建檔（建過的沿用），回傳固定下來的那一份。dis = 片名跟場次／票房資料裡不同年的另一部片相同，片名要加年份分開 */
 export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFilm> {
   const r = await socialCall("film-open", { id: tmdb, dis });

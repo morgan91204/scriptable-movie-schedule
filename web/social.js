@@ -121,6 +121,45 @@ const UPLOAD_DAY = 20; // 特典照片：每人每天最多上傳幾張
 const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "a4", "a5", "b2", "b3", "b4", "b5", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
 /** 這部片（IMDb 編號）在 TMDB 上的全部海報：中文、無字、英文排前面，最多 150 張。查過的記 7 天；每天全站最多查 GIFT_WALL_DAY 部新的 */
+/** 電影頁「相關電影」：這部片在 TMDB 屬於哪個系列、系列裡有哪幾部（片名、年份、海報、IMDb 編號）。用到才查、查了存起來：
+ *  一部片屬於哪個系列存 30 天，系列的內容存 7 天（新的一集公布後一週內會跟上）。沒有系列回傳 null。一天最多向 TMDB 查 REL_DAY 部片 */
+const REL_DAY = 3000;
+async function filmRelated(env, sql, token, imdb) {
+  const put = (k, v) => sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, v, Date.now());
+  const hit = (k, days) => { const r = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0]; return r && Date.now() - r.at < days * 864e5 ? r.v : null; };
+  const base = env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
+  const get = async (path) => {
+    const r = await fetch(base + path + (v3 ? (path.indexOf("?") >= 0 ? "&" : "?") + "api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+    if (!r.ok) throw new Error("tmdb " + r.status);
+    return r.json();
+  };
+  const spend = () => {
+    const day = new Date().toISOString().slice(0, 10), n = Number(hit("#rel:" + day, 2)) || 0;
+    if (n >= REL_DAY) throw new Error("busy");
+    put("#rel:" + day, String(n + 1));
+  };
+  let cid = hit("rel:" + imdb, 30);
+  if (cid === null) {
+    spend();
+    const mv = ((await get("/find/" + imdb + "?external_source=imdb_id")).movie_results || [])[0];
+    const d = mv && mv.id ? await get("/movie/" + mv.id + "?language=zh-TW") : null;
+    cid = String((d && d.belongs_to_collection && d.belongs_to_collection.id) || 0);
+    put("rel:" + imdb, cid);
+  }
+  if (!Number(cid)) return null;
+  const saved = hit("col:" + cid, 7);
+  if (saved) return JSON.parse(saved);
+  spend();
+  const c = await get("/collection/" + cid + "?language=zh-TW");
+  const parts = (c.parts || []).filter((x) => x && x.id).sort((a, b) => String(a.release_date || "9999").localeCompare(String(b.release_date || "9999"))).slice(0, 24);
+  const ids = await Promise.all(parts.map((x) => get("/movie/" + x.id + "/external_ids").then((r) => (/^tt\d{6,10}$/.test(String(r.imdb_id || "")) ? r.imdb_id : ""), () => "")));
+  const out = {
+    name: String(c.name || "").replace(/\s*[（(]\s*系列\s*[)）]\s*$|\s*系列\s*$|\s+Collection\s*$/i, "").slice(0, 60),
+    parts: parts.map((x, i) => ({ id: x.id, t: String(x.title || "").slice(0, 120), o: String(x.original_title || "").slice(0, 120), y: Number(String(x.release_date || "").slice(0, 4)) || 0, p: /^\/[\w.-]+$/.test(String(x.poster_path || "")) ? x.poster_path : "", imdb: ids[i] })),
+  };
+  put("col:" + cid, JSON.stringify(out));
+  return out;
+}
 async function giftWall(env, sql, token, imdb, fresh) {
   const k = "img3:" + imdb; // img2 = 多記了海報的地區（中文要分得出臺灣版）；img3 = 不再只留前 240 張
   const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
@@ -569,6 +608,13 @@ export async function social(hub, path, b) {
     const q = String(b.q || "").replace(/\s+/g, " ").trim().slice(0, 80);
     if (!q) return json({ ok: true, list: [] });
     try { return json({ ok: true, list: await filmFind(hub.env, sql, token, q) }); }
+    catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
+  if (op === "film-related") {
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    if (!/^tt\d{6,10}$/.test(String(b.imdb || ""))) return json({ error: "bad request" }, 400);
+    try { return json({ ok: true, series: await filmRelated(hub.env, sql, token, b.imdb) }); }
     catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "film-open") {
