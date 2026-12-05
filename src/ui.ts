@@ -469,7 +469,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-s2t small{font-size:13px;font-weight:400;color:var(--fg2)}
 .cm-s2 i{flex:none;font-style:normal;font-size:13px;color:var(--accent)}
 .cm-avg.sm{font-size:17px;padding:2px 8px;border-radius:8px}
-.cm-s3{display:block;width:100%;margin-top:8px;text-align:left;font-size:13px;color:var(--fg2)}
+.cm-s3{display:flex;align-items:baseline;gap:8px;width:100%;margin-top:8px;text-align:left;font-size:13px;color:var(--fg2)}
+.cm-s3 span{flex:1;min-width:0}
+.cm-s3 i{flex:none;font-style:normal;color:var(--accent)}
+.cm-s2 .cm-hist{width:104px}
 .cm-ed{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
 .nt-rate{margin:0;padding:12px var(--inset) 14px;border-top:0}
 .nt-rate .cm-st{margin-top:0}

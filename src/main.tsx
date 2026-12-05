@@ -4693,24 +4693,29 @@ class App {
         ) : null}
         {me ? this.giftBar(title) : web ? loginRow("特典", "用 Google 登入") : null}
         {c ? this.noteBlock(title, mine, c) : null}
-        {hist ? <div class="cm-tagbar cm-dist"><span>評分分布</span><em class="cm-wrap">各版本合計</em>{hist}</div> : null}
         {top.length ? (
           <div class="cm-tagbar cm-common"><span>大家看完覺得</span><em class="cm-toptags" aria-label="評分的人最常選的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.n} 人</b></span>)}</em></div>
         ) : null}
         {me ? this.friendsBlock(title) : null}
       </div>
     ) : null;
+    const moreLabel = detailOpen ? "收合詳情 ▴" : "詳情 ▾";
+    const row3 = mineLine || (hist ? (detailOpen ? "評分分布是各版本合計" : rateOpen ? "" : mine ? `你評了 ${mine} 分` : "你還沒評分") : "") || (hist ? "長條是 1～10 分各幾人" : "");
     return (
       <Section>
         <div class="cm">
           <div class="cm-h"><b>片刻評分</b>{rateBtn}</div>
-          <button class="cm-s2" aria-expanded={detailOpen ? "true" : "false"} onTap={toggleDetail}>
+          {/* 第二列：平均分、人數，右邊是評分分布（1～10 分各幾人）。第三列：自己的狀態，右邊是「詳情」；沒有第三列的內容時「詳情」併到第二列，少一行 */}
+          <button class="cm-s2" aria-expanded={detailOpen ? "true" : "false"} aria-label={n ? `平均 ${avg.toFixed(1)} 分，${n} 人評分，${detailOpen ? "收合詳情" : "看詳情"}` : undefined} onTap={toggleDetail}>
             {statLine ? <span class="cm-s2t">{statLine}</span> : (
               <span class="cm-s2t"><span class={"cm-avg sm " + tier}>{avg.toFixed(1)}</span><small>／10 · {n} 人</small></span>
             )}
-            <i>{detailOpen ? "收合詳情 ▴" : "詳情 ▾"}</i>
+            {hist}
+            {row3 ? null : <i>{moreLabel}</i>}
           </button>
-          {mineLine ? <button class="cm-s3" onTap={() => { this.detailOpenFor = k; }}>{esc(mineLine)}</button> : null}
+          {row3 ? (
+            <button class="cm-s3" aria-expanded={detailOpen ? "true" : "false"} onTap={toggleDetail}><span>{esc(row3)}</span><i>{moreLabel}</i></button>
+          ) : null}
           {planAsk}
           {editor}
           {detail}

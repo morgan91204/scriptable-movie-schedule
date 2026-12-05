@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1617
+// @movie-schedule-app 電影行程 v2026.12.05-1644
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -550,7 +550,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-s2t small{font-size:13px;font-weight:400;color:var(--fg2)}
 .cm-s2 i{flex:none;font-style:normal;font-size:13px;color:var(--accent)}
 .cm-avg.sm{font-size:17px;padding:2px 8px;border-radius:8px}
-.cm-s3{display:block;width:100%;margin-top:8px;text-align:left;font-size:13px;color:var(--fg2)}
+.cm-s3{display:flex;align-items:baseline;gap:8px;width:100%;margin-top:8px;text-align:left;font-size:13px;color:var(--fg2)}
+.cm-s3 span{flex:1;min-width:0}
+.cm-s3 i{flex:none;font-style:normal;color:var(--accent)}
+.cm-s2 .cm-hist{width:104px}
 .cm-ed{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
 .nt-rate{margin:0;padding:12px var(--inset) 14px;border-top:0}
 .nt-rate .cm-st{margin-top:0}
@@ -1419,6 +1422,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "片刻評分卡收起來時也看得到評分分布（1～10 分各幾人的長條），放在平均分右邊；「詳情」移到下面那一行的右邊，卡片高度不變" },
       { kind: "better", text: "修改特典也能一次選好幾張圖：第一張換成這筆的圖，其他各記一筆新的；一次挑好幾張照片上傳時會排隊一張一張傳，失敗的那張會寫原因" },
       { kind: "new", text: "記錄特典上傳的照片可以分享：別人記錄同一部片時，配圖裡會出現「某某 拍的」照片可以直接選用（不公開帳號寫「片友」）。上傳格下面有開關，預設分享，不想分享就取消勾選" },
       { kind: "new", text: "記錄特典可以上傳自己拍的照片：配圖的第一格是「上傳照片」，拍照或從相簿選都行，傳好會自動選起來；小卡、票卡在 TMDB 上沒有圖，也能自己拍一張。照片會先縮小、去掉拍攝地點等資訊，只當這筆特典的圖（不會變成電影海報），跟著特典一樣公開或不公開；每人每天最多 20 張" },
