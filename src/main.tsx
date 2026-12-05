@@ -2199,7 +2199,7 @@ class App {
         this.giftMem = null; this.meMem = null; this.giftDraft = null;
         if (r.added) this.diaryMem = null;
         await this.myGifts(true).catch(() => []); // 回到上一頁時張數就是新的
-        await this.ui.toast(g ? "已修改" + (more ? `，另外記了 ${more} 件` : "") : (r.gifts.length > 1 ? `已記錄 ${r.gifts.length} 件` : "已記錄") + (r.added ? "，這部片也加進我的片單了" : ""));
+        await this.ui.toast(g ? "已修改" + (more ? `，另外記了 ${more} 件` : "") : (r.gifts.length > 1 ? `已記錄 ${r.gifts.length} 件` : r.gifts.length ? "已記錄" : "這張照片已經記過了") + (r.added ? "，這部片也加進我的片單了" : ""));
         this.back();
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };

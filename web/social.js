@@ -59,6 +59,8 @@ export function socialInit(sql) {
   // 上傳時是哪一部片（片名鍵）、要不要讓別人記錄這部片時也能選用（之前上傳的沒有這兩欄：不分享）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'share'").toArray().length) { sql.exec("ALTER TABLE uploads ADD COLUMN m TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE uploads ADD COLUMN share INTEGER NOT NULL DEFAULT 0"); }
   sql.exec("CREATE INDEX IF NOT EXISTS uploads_m ON uploads (m, share)");
+  // h = 圖片內容的指紋：同一個人再傳同一張就直接用上次那個網址，不會在 ImgBB 和後台多一筆
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'h'").toArray().length) sql.exec("ALTER TABLE uploads ADD COLUMN h TEXT NOT NULL DEFAULT ''");
   // 照片被檢舉：一個人對一張只算一次；管理員按「沒問題」或「拿掉」就清掉
   sql.exec("CREATE TABLE IF NOT EXISTS upload_reports (url TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (url, by))");
   // 上傳失敗的紀錄（只留最近 30 筆，給管理員看 ImgBB 回了什麼；不存圖、不存金鑰）
@@ -925,6 +927,14 @@ export async function social(hub, path, b) {
     if (!/^[A-Za-z0-9+/]+=*$/.test(img) || img.length < 200) return json({ error: "bad request" }, 400);
     if (img.length > 4 * 1024 * 1024) return json({ error: "too large" }, 413);
     if (one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ? AND at > ?", uid, Date.now() - 86400e3).c >= UPLOAD_DAY) return json({ error: "too many uploads" }, 429);
+    const fm = typeof m === "string" ? m.slice(0, 200) : "";
+    // 同一個人傳過一模一樣的照片（上次其實傳成功、只是畫面卡住又重傳）：沿用上次的網址，分享設定照這次的
+    const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(img)))).map((x) => x.toString(16).padStart(2, "0")).join("");
+    const same = one(sql, "SELECT id, url FROM uploads WHERE uid = ? AND h = ? AND gone = 0 ORDER BY id DESC LIMIT 1", uid, h);
+    if (same) {
+      if (fm) sql.exec("UPDATE uploads SET m = ?, share = ? WHERE id = ?", fm, b.share ? 1 : 0, same.id);
+      return json({ ok: true, url: same.url, again: true });
+    }
     const form = new FormData();
     form.append("image", img);
     let d = null;
@@ -941,8 +951,7 @@ export async function social(hub, path, b) {
     } catch (e) { const slow = e && (e.name === "TimeoutError" || e.name === "AbortError"); failLog(0, (slow ? "ImgBB 40 秒沒回應：" : "連不到 ImgBB：") + String((e && e.message) || e)); return json({ error: slow ? "host timeout" : "upload failed" }, slow ? 504 : 502); }
     const url = String((d.data && d.data.url) || "");
     if (!/^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(url)) return json({ error: "upload failed" }, 502);
-    const fm = typeof m === "string" ? m.slice(0, 200) : "";
-    sql.exec("INSERT INTO uploads (uid, url, del, at, m, share) VALUES (?, ?, ?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now(), fm, fm && b.share ? 1 : 0);
+    sql.exec("INSERT INTO uploads (uid, url, del, at, m, share, h) VALUES (?, ?, ?, ?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now(), fm, fm && b.share ? 1 : 0, h);
     // 通知管理員有新照片（同一個標籤：連續好幾張只留一則通知）
     await hub.adminPush({ title: "有人上傳了特典照片", body: "到 管理員專區 → 使用者上傳的照片 看看。", tag: "admin:upload" }).catch(() => 0);
     return json({ ok: true, url });
@@ -1042,7 +1051,10 @@ export async function social(hub, path, b) {
       sql.exec("UPDATE gifts SET kind = ?, size = ?, hall = ?, name = ?, cinema = ?, d = ?, img = ? WHERE uid = ? AND id = ?", kind, size, hall, name, cinema, d, imgs[0] || "", uid, old.id);
       return json({ ok: true, gifts: [giftOut(one(sql, "SELECT * FROM gifts WHERE id = ?", old.id))] });
     }
-    const rows = imgs.length ? imgs : [""];
+    // 同一張上傳的照片，這部片已經記過一筆就不再記（重傳、重按儲存不會多出一樣的紀錄）；TMDB 的海報不擋（同一款可能拿了兩次）
+    const had = imgs.filter((x) => /^https:\/\/i\.ibb\.co\//.test(x) && one(sql, "SELECT 1 AS x FROM gifts WHERE uid = ? AND k = ? AND img = ?", uid, m, x));
+    if (had.length && had.length === imgs.length) return json({ ok: true, added: false, gifts: [], dup: had.length });
+    const rows = imgs.length ? imgs.filter((x) => had.indexOf(x) < 0) : [""];
     if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ?", uid).c + rows.length > GIFT_MAX) return json({ error: "too many gifts" }, 422);
     if (one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE uid = ? AND k = ?", uid, m).c + rows.length > 20) return json({ error: "too many gifts" }, 422);
     const now = Date.now();
