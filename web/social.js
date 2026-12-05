@@ -217,7 +217,7 @@ async function personFind(env, sql, token, q) {
   return list;
 }
 async function giftWall(env, sql, token, imdb, fresh) {
-  const k = "img3:" + imdb; // img2 = 多記了海報的地區（中文要分得出臺灣版）；img3 = 不再只留前 240 張
+  const k = "img4:" + imdb; // img2 = 多記了海報的地區（中文要分得出臺灣版）；img3 = 不再只留前 240 張；img4 = 多了背景圖（橫的，b: 1）
   const hit = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
   // fresh：使用者剛到 TMDB 補了海報，要重抓；同一部片五分鐘內抓過就不再抓（免得被拿來一直打 TMDB）
   if (hit && Date.now() - hit.at < (fresh ? 5 * 60e3 : 7 * 864e5)) return JSON.parse(hit.v);
@@ -239,10 +239,16 @@ async function giftWall(env, sql, token, imdb, fresh) {
     // 順便記下這部片在 TMDB 的編號（給「到 TMDB 上傳海報」的連結用）
     sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "tmid:" + imdb, String(mv.id), Date.now());
     const rank = (l, r) => (l === "zh" && r === "TW" ? -1 : (() => { const i = ["zh", "", "en", "ja", "ko"].indexOf(l); return i < 0 ? 9 : i; })());
-    list = ((await get("/movie/" + mv.id + "/images")).posters || [])
+    const imgs = await get("/movie/" + mv.id + "/images");
+    list = (imgs.posters || [])
       .filter((p) => p && /^\/[\w.-]+$/.test(p.file_path || ""))
       .map((p, i) => ({ p: p.file_path, l: String(p.iso_639_1 || "").replace(/[^a-z]/gi, "").slice(0, 2).toLowerCase(), r: String(p.iso_3166_1 || "").replace(/[^a-z]/gi, "").slice(0, 2).toUpperCase(), i }))
       .sort((a, b) => rank(a.l, a.r) - rank(b.l, b.r) || a.i - b.i).slice(0, 3000).map((x) => ({ p: x.p, l: x.l, r: x.r })); // TMDB 有幾張就給幾張（3000 只是保險，實際最多幾百張）
+    // 背景圖（TMDB 的 backdrops，橫的）：橫式海報、橫幅這類特典可以從這裡挑。排在海報後面，自己一組
+    list = list.concat((imgs.backdrops || [])
+      .filter((p) => p && /^\/[\w.-]+$/.test(p.file_path || ""))
+      .map((p, i) => ({ p: p.file_path, l: String(p.iso_639_1 || "").replace(/[^a-z]/gi, "").slice(0, 2).toLowerCase(), r: String(p.iso_3166_1 || "").replace(/[^a-z]/gi, "").slice(0, 2).toUpperCase(), i }))
+      .sort((a, b) => rank(a.l, a.r) - rank(b.l, b.r) || a.i - b.i).slice(0, 1000).map((x) => ({ p: x.p, l: x.l, r: x.r, b: 1 })));
   }
   sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(list), Date.now());
   return list;
@@ -1148,7 +1154,7 @@ export async function social(hub, path, b) {
     // 圖只收「這部片的 TMDB 海報清單裡有的那一張」（清單挑圖時查過、存著）或自己上傳的照片，不收其他來源；修改時沒換圖就不用再驗
     const fresh = imgs.filter((x) => !(old && old.img === x));
     if (fresh.length) {
-      const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img3:" + b.imdb) : null;
+      const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img4:" + b.imdb) : null;
       let wall = [];
       try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
       // 使用者上傳的照片：要是這個帳號自己傳的，或別人分享在這部片的；管理員拿掉的都不收

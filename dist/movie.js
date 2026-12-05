@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-0255
+// @movie-schedule-app 電影行程 v2026.12.06-0325
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -373,14 +373,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gf.land{grid-column:span 2}
 .gf.land img{aspect-ratio:4/3;height:calc(min(150px,(100cqw - 20px) / 3) * 1.5);aspect-ratio:auto}
 .gl.land img{object-fit:contain;background:none;border-radius:0}
-.gw-i.land img{object-fit:contain}
+.gw-i.land,.gw-i.bg{grid-column:span 2;aspect-ratio:3/2}
+.gw-i.bg{aspect-ratio:16/9}
+.gw-i.land:not(.bg) img{object-fit:contain}
 .gd.land img{width:min(100%,420px);aspect-ratio:auto;height:auto}
 .gf{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left}
 .gf img,.gf-none{width:100%;aspect-ratio:2/3;border-radius:8px;object-fit:cover;background:var(--chip)}
 .gf-none{display:flex;align-items:center;justify-content:center;font-size:34px}
 .gf b{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .gf>span:not(.gf-none){font-size:11.5px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
-.gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:10px 14px 12px}
+.gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:10px 14px 12px;grid-auto-flow:dense}
 .gw-i{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--chip);font-size:13px;color:var(--fg2);outline:3px solid transparent;outline-offset:-3px}
 .gw-i img{width:100%;height:100%;object-fit:cover;display:block}
 .gw-i.on{outline-color:var(--accent)}
@@ -1532,6 +1534,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "new", text: "記錄特典選圖：多了 TMDB 的背景圖（橫的），橫式海報、橫幅可以從這裡挑；語言那一排「全部」移到最前面" },
       { kind: "better", text: "特典支援橫的照片：收藏牆上佔兩格寬、詳情頁照原本的比例顯示，清單縮圖和選圖時也看得到整張" },
       { kind: "new", text: "管理員用量頁：多了收藏的統計（影城、電影、影人、發行商各有幾個帳號在用、最多人收藏哪些），每天另外列出有收藏的裝置數" }
     ]

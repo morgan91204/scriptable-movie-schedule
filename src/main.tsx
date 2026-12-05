@@ -2270,12 +2270,12 @@ class App {
                 <div class="gw-lang">
                   <span class="gw-lab">海報語言</span>
                   <div class="gw-langs" id="gw-langs" role="radiogroup" aria-label="海報語言">
-                    {[...langs.map((x) => ({ id: x.id, t: x.label, n: x.n })), { id: "all", t: "全部", n: wall.length }].map((x) => (
+                    {[{ id: "all", t: "全部", n: wall.length }, ...langs.map((x) => ({ id: x.id, t: x.label, n: x.n }))].map((x) => (
                       <button type="button" role="radio" class={"gw-l" + (x.id === lang0 ? " on" : "")} aria-checked={x.id === lang0 ? "true" : "false"} data-g={x.id} onclick="__gw(this.getAttribute('data-g'))">{esc(x.t)}<i>{x.n}</i></button>
                     ))}
                   </div>
                 </div>
-                <div class="gw-tip">找不到那一張？換個語言找找，或自己拍一張上傳。</div>
+                <div class="gw-tip">找不到那一張？換個語言找找，{langs.some((x) => x.id === "bg") ? "橫的看「背景圖」，" : ""}或自己拍一張上傳。</div>
                 {tmRow}
               </div>
             ) : <div class="gw-tip">{!d.imdb ? "認不出這部片是資料庫裡的哪一部，沒辦法列出海報；" : "這部片在 TMDB 上還沒有海報圖；"}可以自己拍一張上傳，或只記文字。</div>}
@@ -2290,7 +2290,7 @@ class App {
               </label>
               {mine.map((p) => <button class="gw-i mine on" data-p={p} data-g="mine" onclick={pick} aria-label="使用者上傳的照片"><img src={p} alt="" loading="lazy" /><span class="gw-mine">{esc(sharedBy(p))}</span></button>)}
               {others.map((x) => <button class="gw-i mine" data-p={x.url} data-g="mine" onclick={pick} aria-label={`${x.name || "片友"} 拍的照片`}><img src={x.url} alt="" loading="lazy" /><span class="gw-mine">{esc(`${x.name || "片友"} 拍的`)}</span><span class="gw-flag" role="button" aria-label="檢舉這張照片" onclick="event.stopPropagation();__gwRep(this.parentNode)">⚑</span></button>)}
-              {tiles.map((x) => <button class={"gw-i" + (x.on ? " on" : "")} data-p={x.p} data-g={x.g} style={x.show ? undefined : "display:none"} onclick={pick} aria-label="選這張海報"><img src={giftImg(x.p, "w342")} alt="" loading="lazy" /></button>)}
+              {tiles.map((x) => <button class={"gw-i" + (x.b ? " bg" : "") + (x.on ? " on" : "")} data-p={x.p} data-g={x.g} style={x.show ? undefined : "display:none"} onclick={pick} aria-label={x.b ? "選這張背景圖" : "選這張海報"}><img src={giftImg(x.p, x.b ? "w500" : "w342")} alt="" loading="lazy" /></button>)}
             </div>
             <label class="gw-share">
               <input type="checkbox" checked={share0 ? true : undefined} onchange="this.nextElementSibling.value=this.checked?'1':'0'" />
