@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2053
+// @movie-schedule-app 電影行程 v2026.12.05-2108
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1252,6 +1252,22 @@ function renderAround(root,cur,html){var box=document.createElement('div');box.i
     while(pm.firstChild!==m)po.insertBefore(pm.firstChild,o);while(m.nextSibling)po.appendChild(m.nextSibling);
     if(po!==root)copyAttrs(pm,po);o=po;m=pm;}
   return true;}
+// 同一頁原地補畫（海報、評分、片長一項一項讀到）：只改有變的地方，沒變的元素留著。
+// 整頁換掉的話每補一項畫面就閃一下（海報的圖會重新畫一次），第一次開的片要補三四項
+function syncAttrs(n,o){var i,k,a=o.attributes,img=o.tagName==='IMG'&&o.getAttribute('src')===n.getAttribute('src'); // 同一張圖：載入失敗時自己藏起來的樣式留著
+  for(i=a.length-1;i>=0;i--){k=a[i].name;if(!n.hasAttribute(k)&&!(img&&k==='style'))o.removeAttribute(k);}
+  a=n.attributes;for(i=0;i<a.length;i++)if(o.getAttribute(a[i].name)!==a[i].value)o.setAttribute(a[i].name,a[i].value);}
+function morph(o,n){var oc=o.firstChild,nc=n.firstChild,on,nn;
+  while(nc){nn=nc.nextSibling;
+    if(!oc)o.appendChild(nc);
+    else{on=oc.nextSibling;
+      if(oc.nodeType===1&&nc.nodeType===1&&oc.tagName===nc.tagName){syncAttrs(nc,oc);morph(oc,nc);}
+      else if(oc.nodeType===3&&nc.nodeType===3){if(oc.nodeValue!==nc.nodeValue)oc.nodeValue=nc.nodeValue;}
+      else o.replaceChild(nc,oc);
+      oc=on;}
+    nc=nn;}
+  while(oc){on=oc.nextSibling;o.removeChild(oc);oc=on;}}
+window.__morph=morph;
 // 畫面上有 data-jump 的元素＝「捲到這裡」：同一個目標只捲一次（之後重畫不會又被拉回去）
 var jumped=null;
 function jumpTo(){var t=document.querySelector('[data-jump]');if(!t){jumped=null;return;}var k=t.getAttribute('data-jump');if(jumped===k)return;jumped=k;
@@ -1263,7 +1279,8 @@ window.__busy=function(){var c=document.querySelector('.content');if(!c||documen
 window.__render=function(html,to){var y=window.scrollY,root=document.getElementById('root'),cur=document.activeElement,typing=isLive(cur)&&root.contains(cur);
   var was=!!root.querySelector('.loading,.skel');
   if(typing&&composing){held=[html,to];return;} // 還在選字：選完再畫
-  var kept=typing&&renderAround(root,cur,html);if(!kept)root.innerHTML=html;
+  var kept=typing&&renderAround(root,cur,html);
+  if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
   stripSync();leadSync();autoMore();fitText();growAreas();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
@@ -1465,6 +1482,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "第一次開某部片時畫面不會再閃三四下：海報、評分、片長陸續讀到時，只更新有變的地方，不再整頁重畫" },
       { kind: "better", text: "電影清單的篩選看得出有沒有在用：選的不是全部時，那一列會變成藍色、左邊多一條色帶，下面多一列「清除篩選」；評分來源、週次這類可以換的選項也框起來" },
       { kind: "better", text: "發行商：同一家公司的不同寫法併成一家（例如牽猴子、華納兄弟），篩選、搜尋、收藏都只會看到一筆；已經收藏的會自動換成合併後的名字" },
       { kind: "new", text: "電影頁「票房資訊」的出品國別、發行可以點，列出同一國、同一家發行商歷年的片；首頁搜尋也找得到發行商" },
