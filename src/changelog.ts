@@ -4,10 +4,17 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-06",
+    date: "2026/12/06",
+    items: [
+      { kind: "better", text: "特典支援橫的照片：收藏牆上佔兩格寬、詳情頁照原本的比例顯示，清單縮圖和選圖時也看得到整張" },
+      { kind: "new", text: "管理員用量頁：多了收藏的統計（影城、電影、影人、發行商各有幾個帳號在用、最多人收藏哪些），每天另外列出有收藏的裝置數" },
+    ],
+  },
+  {
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
-      { kind: "new", text: "管理員用量頁：多了收藏的統計（影城、電影、影人、發行商各有幾個帳號在用、最多人收藏哪些），每天另外列出有收藏的裝置數" },
       { kind: "better", text: "通知設定拿掉「勿擾時段」：以前開著的也不再生效，夜間不想被吵請用手機的專注模式／勿擾模式" },
       { kind: "new", text: "意見回饋有新進度會通知你：站長改了狀態或回覆時，有開通知的裝置會收到推播，點了直接開意見回饋頁" },
       { kind: "new", text: "意見回饋看得到處理進度：每一筆的時間、狀態（已收到、處理中、已處理）和站長的回覆一筆一筆列出來，站長可以回覆不只一次" },

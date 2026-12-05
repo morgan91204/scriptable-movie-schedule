@@ -287,7 +287,13 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bn-in{display:flex;gap:8px}
 .bn-in label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--fg2)}
 .bn-in .field{min-width:0}
-.gf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,150px));gap:14px 10px;padding:12px 14px}
+.gf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,150px));gap:14px 10px;padding:12px 14px;grid-auto-flow:dense;container-type:inline-size}
+/* 橫的特典圖（圖載入後由 landSync 標上 .land）：收藏牆佔兩格寬、跟旁邊直的一樣高；清單縮圖、選圖的格子改成整張看得到；詳情頁照原本的比例放寬 */
+.gf.land{grid-column:span 2}
+.gf.land img{aspect-ratio:4/3;height:calc(min(150px,(100cqw - 20px) / 3) * 1.5);aspect-ratio:auto}
+.gl.land img{object-fit:contain;background:none;border-radius:0}
+.gw-i.land img{object-fit:contain}
+.gd.land img{width:min(100%,420px);aspect-ratio:auto;height:auto}
 .gf{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left}
 .gf img,.gf-none{width:100%;aspect-ratio:2/3;border-radius:8px;object-fit:cover;background:var(--chip)}
 .gf-none{display:flex;align-items:center;justify-content:center;font-size:34px}
@@ -1225,6 +1231,11 @@ function morph(o,n){var oc=o.firstChild,nc=n.firstChild,on,nn;
 window.__morph=morph;
 // 畫面上有 data-jump 的元素＝「捲到這裡」：同一個目標只捲一次（之後重畫不會又被拉回去）
 var jumped=null;
+// 橫的特典圖：圖的寬高要載入後才知道，所以載入時記下來（照網址記），每次重畫再標回去（重畫會把 class 還原）
+var landOf={};
+function landMark(im){var b=im.closest&&im.closest('.gf,.gl,.gw-i,.gd');if(!b||!im.naturalWidth)return;var l=im.naturalWidth>im.naturalHeight*1.1;landOf[im.currentSrc||im.src]=l;b.classList.toggle('land',l);}
+function landSync(){var l=document.querySelectorAll('.gf img,.gl img,.gw-i img,.gd img');for(var i=0;i<l.length;i++){var im=l[i];if(im.complete&&im.naturalWidth)landMark(im);else if(landOf[im.src]){var b=im.closest('.gf,.gl,.gw-i,.gd');if(b)b.classList.add('land');}}}
+document.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='IMG')landMark(t);},true);
 function jumpTo(){var t=document.querySelector('[data-jump]');if(!t){jumped=null;return;}var k=t.getAttribute('data-jump');if(jumped===k)return;jumped=k;
   setTimeout(function(){var e=document.querySelector('[data-jump="'+k+'"]');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});},120);}
 // 同一頁重新讀資料：頁面留著，有標 data-busy 的那一塊（場次、清單）換成幾列骨架；沒有標的整頁稍微變淡。回傳 false = 這頁沒東西可留（照舊顯示整頁讀取中）
@@ -1237,7 +1248,7 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   var kept=typing&&renderAround(root,cur,html);
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  stripSync();leadSync();autoMore();fitText();growAreas();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
+  stripSync();leadSync();autoMore();fitText();growAreas();landSync();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
 (function(){var vv=window.visualViewport;if(!vv)return;
