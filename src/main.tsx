@@ -4726,7 +4726,7 @@ class App {
       <Page title="確認行程" subtitle="點選項目可以修改" onBack={() => this.back()}>
         <Section>
           <Item icon="🎬" title={p.movie.title} subtitle={p.version.label} />
-          {p.address ? this.addressItem(p.cinema.name, p.address, p.cinema.name) : <Item icon="📍" title={p.cinema.name} />}
+          {p.address ? this.addressItem(p.cinema.name, p.address, cinemaLabel(p.cinema.name)) : <Item icon="📍" title={cinemaLabel(p.cinema.name)} />}
           <Item icon="🕒" title={fmt(this.start(p))} subtitle={`預計 ${fmt(this.end(p)).slice(-5)} 散場`} />
         </Section>
         {isLate(p.time) ? <Note kind="warn" text={showDay(p.cinema.source, p.date, p.time) !== p.date ? "凌晨場：已自動算到隔天日期，請再核對電影票。" : "凌晨場：請核對日期，這場是在這一天的凌晨開演。"} /> : null}
@@ -4980,10 +4980,10 @@ class App {
     ev.title = calEventTitle(p.movie.title, this.settings);
     ev.startDate = start;
     ev.endDate = end;
-    ev.location = [p.cinema.name, p.address].filter(Boolean).join(" ");
+    ev.location = [cinemaLabel(p.cinema.name), p.address].filter(Boolean).join(" ");
     ev.calendar = cal;
     ev.notes = [
-      `影城：${p.cinema.name}`,
+      `影城：${cinemaLabel(p.cinema.name)}`,
       p.address ? `地址：${p.address}` : "",
       `版本：${p.version.label}`,
       `影廳／座位：${this.seat || "未填"}`,
@@ -5003,9 +5003,15 @@ class App {
 
   doneView(p: Pick, ev: CalendarEvent, cal: Calendar): string {
     return (
-      <Page title={IS_WEB ? "已產生行事曆檔" : "已加入行事曆"} subtitle={cal.title}>
-        <Empty icon="✅" text={`${p.movie.title}\n${fmt(ev.startDate)} → ${fmt(ev.endDate).slice(-5)}\n${p.cinema.name}${this.seat ? "｜" + this.seat : ""}`} />
+      <Page title={IS_WEB ? "已產生行事曆檔" : "已加入行事曆"} subtitle={IS_WEB ? "" : cal.title}>
+        {/* 場次摘要和接下來的動作放同一張卡：不用大圖示撐高，一打開就看得到按鈕 */}
         <Section hint={IS_WEB ? "打開剛下載的 .ics 檔就能加入手機或電腦的行事曆；行程已附開演前 30 分鐘提醒。" : "Scriptable 無法直接設定提醒，打開行程後可在「提示」加上開演前 30 分鐘。"}>
+          <div class="done-hd">
+            <div class="done-ok">✓ {IS_WEB ? "行事曆檔已下載" : `已加入「${esc(cal.title)}」`}</div>
+            <div class="done-t">{esc(p.movie.title)}</div>
+            <div class="done-l">{esc(`${fmt(ev.startDate)} → ${fmt(ev.endDate).slice(-5)}`)}</div>
+            <div class="done-l">{esc(`${cinemaLabel(p.cinema.name)}${this.seat ? "｜" + this.seat : ""}`)}</div>
+          </div>
           <Item icon={IS_WEB ? "📥" : "🔔"} title={IS_WEB ? "再下載一次行事曆檔" : "打開行程，加提醒"} accent onTap={async () => { await ev.presentEdit(); }} />
           <Item icon="📤" title="分享這場給朋友" accent onTap={() => this.share(p)} />
         </Section>

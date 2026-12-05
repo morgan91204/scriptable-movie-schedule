@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1126
+// @movie-schedule-app 電影行程 v2026.12.05-1150
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -943,6 +943,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 /* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */
 .empty-near .empty{padding:36px 20px}
 .empty .big{font-size:44px;margin-bottom:8px}
+.done-hd{padding:14px var(--inset);border-bottom:1px solid var(--line)}
+.done-ok{color:var(--green,#34c759);font-size:13px;font-weight:600;margin-bottom:4px}
+.done-t{font-size:20px;font-weight:700;line-height:1.3;margin-bottom:4px}
+.done-l{color:var(--fg2);font-size:15px;line-height:1.45}
 .clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
 .clap-body{fill:var(--card)}
 .clap-stripe{stroke:var(--bg)}
@@ -1319,6 +1323,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "加入行事曆完成頁改得更緊湊：片名、時間、影城和「再下載」、「分享」放在同一張卡，不用往下滑就看得到訂票按鈕" },
       { kind: "better", text: "加入行事曆的行程名稱改成《片名》；不想要書名號可以到設定「行事曆與導航」關掉" },
       { kind: "better", text: "找影城頁重新排列：縣市照北部、中部、南部、東部、離島分組，每個縣市都標幾間影城（只有一間的直接寫影城名，點了就進去）；收藏影城改成一行、區名放右邊；影城名稱裡的底線改成空格" },
       { kind: "better", text: "設定頁重新整理：帳號（個人頁、公開個人頁、同步與登出）集中在最上面一張卡；「我的收藏」、「通知與提醒」、「行事曆與導航」、「支援與關於」各自分組；版本號和是否最新合成一行" },

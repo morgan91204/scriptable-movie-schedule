@@ -862,6 +862,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 /* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */
 .empty-near .empty{padding:36px 20px}
 .empty .big{font-size:44px;margin-bottom:8px}
+.done-hd{padding:14px var(--inset);border-bottom:1px solid var(--line)}
+.done-ok{color:var(--green,#34c759);font-size:13px;font-weight:600;margin-bottom:4px}
+.done-t{font-size:20px;font-weight:700;line-height:1.3;margin-bottom:4px}
+.done-l{color:var(--fg2);font-size:15px;line-height:1.45}
 .clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
 .clap-body{fill:var(--card)}
 .clap-stripe{stroke:var(--bg)}
