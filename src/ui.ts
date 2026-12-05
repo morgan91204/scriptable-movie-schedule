@@ -163,6 +163,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .title .pill{position:relative;top:-2px}
 .item.kv .right .pill{margin-left:0;font-size:12px;padding:2px 9px}
 .item.kv .body{flex:0 0 auto}
+.item.kv .right .rv{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--fg)}
+.item.kv.on{box-shadow:inset 3px 0 0 var(--accent)}
+.item.kv.on .right .rv{background:rgba(10,132,255,.16);color:var(--accent);font-weight:600}
 .item.kv .right{flex:1 1 auto;max-width:none;min-width:0;white-space:nowrap;overflow:hidden}
 .item .badge{flex:none;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--chip-fg)}
 .item .chev{color:var(--fg2);opacity:.55;font-size:22px;line-height:1;flex:none}

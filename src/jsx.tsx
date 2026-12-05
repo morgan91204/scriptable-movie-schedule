@@ -212,6 +212,8 @@ export function Item(props: {
   rank?: number; // 排行名次（前三名橘色）
   head?: boolean; // 一組資料的標題列（首頁的四種收藏）：字粗一點；展開時（open）有底色，跟底下的列分得開
   open?: boolean;
+  /** kv 列右邊的值要不要框起來：pick = 可以換的平行選項（評分來源、週次…）；on = 正在篩選（不是全部），框成強調色、左邊加一條色帶 */
+  tone?: "pick" | "on";
   kv?: boolean; // 「標題：內容」的資料列：左邊標題只佔自己的寬度，右邊內容用掉剩下的整行（不受 40% 寬度限制，放得下就不換行）
   /** 最右邊另外一顆小按鈕（例如收合這一組），跟整列的點擊分開 */
   action?: { label: string; hint?: string; onTap: Handler };
@@ -226,7 +228,7 @@ export function Item(props: {
   danger?: boolean; // 救不回來的動作：標題紅字
   full?: boolean; // 說明不截斷，完整換行（刪除這類一定要看完後果的列）
 }): string {
-  const cls = ["item", props.danger ? "danger" : "", props.head ? "head" : "", props.head && props.open ? "open" : "", props.kv ? "kv" : "", props.onTap ? "tap" : "", props.muted ? "muted" : "", props.accent ? "accent" : "", props.onLongPress ? "long" : ""].join(" ");
+  const cls = ["item", props.danger ? "danger" : "", props.head ? "head" : "", props.head && props.open ? "open" : "", props.kv ? "kv" : "", props.tone || "", props.onTap ? "tap" : "", props.muted ? "muted" : "", props.accent ? "accent" : "", props.onLongPress ? "long" : ""].join(" ");
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
     <div class={cls} onTap={props.onTap} onLongPress={props.onLongPress}>
@@ -248,7 +250,7 @@ export function Item(props: {
         {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{esc(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}</div>) : null}
       </div>
       {props.badge ? <span class="badge">{esc(props.badge)}</span> : null}
-      {props.right ? <span class="right">{esc(props.right)}</span> : null}
+      {props.right ? <span class="right">{props.tone ? <span class="rv">{esc(props.right)}</span> : esc(props.right)}</span> : null}
       {props.steps ? <span class="steps" aria-label={"目前 " + props.steps.now + "，點一下換下一個"}>{props.steps.list.map((v) => <i class={v === props.steps!.now ? "on" : ""}>{esc(v)}</i>)}</span> : null}
       {props.sw !== undefined ? <span class={"tg" + (props.sw ? " on" : "")} role="switch" aria-checked={props.sw ? "true" : "false"}><i /></span> : null}
       {props.tag && props.kv ? <span class="right"><span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span></span> : null}

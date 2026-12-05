@@ -5331,7 +5331,7 @@ class App {
     const tabNow = pick.tabs.find((t) => t.id === pick.tab);
     // 收合的篩選：一行「名稱　目前選的 ▸」，點了展開（一次只展開一個）；只有一個選項的不能展開
     const fold = (id: string, title: string, summary: string, can = true) => (
-      <Item kv title={title} right={can ? `${summary} ${this.festOpen === id ? "▾" : "▸"}` : summary} chevron={false} onTap={can ? () => { this.festOpen = this.festOpen === id ? "" : id; } : undefined} />
+      <Item kv tone={can ? "pick" : undefined} title={title} right={can ? `${summary} ${this.festOpen === id ? "▾" : "▸"}` : summary} chevron={false} onTap={can ? () => { this.festOpen = this.festOpen === id ? "" : id; } : undefined} />
     );
     return (
       <Page title="依電影找場次" subtitle={`${f.name}｜${festivalStatusLine(f)}`} onBack={() => this.back()}>
@@ -5561,8 +5561,10 @@ class App {
     };
     // 收合的篩選：一行「名稱　目前選的 ▸」，點了展開（一次只展開一個）
     const dirNow = (board.asc ? board.dirs[1].label : board.dirs[0].label), dirNext = (board.asc ? board.dirs[0].label : board.dirs[1].label);
-    const fold = (id: string, title: string, summary: string) => (
-      <Item kv title={title} right={`${summary} ${this.boxOpen === id ? "▾" : "▸"}`} chevron={false} onTap={() => { this.boxOpen = this.boxOpen === id ? "" : id; }} />
+    const filterN = [board.selCountries.length, board.selIssuers.length, board.selGenres.length, board.statusSel ? 1 : 0].filter(Boolean).length;
+    // tone：pick = 平行選項（一定選著其中一個，框起來表示可以換）；on = 正在篩選（不是全部）
+    const fold = (id: string, title: string, summary: string, tone?: "pick" | "on") => (
+      <Item kv tone={tone} title={title} right={`${summary} ${this.boxOpen === id ? "▾" : "▸"}`} chevron={false} onTap={() => { this.boxOpen = this.boxOpen === id ? "" : id; }} />
     );
     const item = (e: MovieEntry, i: number) => {
       const m = e.m, x = e.x;
@@ -5604,16 +5606,16 @@ class App {
         {board.weeks.length > 1 || countries.length > 1 || board.rates.length > 1 || board.issuers.length > 1 ? (
           <Section hint={this.boxOpen === "week" ? "可以回頭看過去幾週的排行。" : this.boxOpen === "rate" ? "番茄指數是影評的分數、爆米花指數是觀眾的分數（都來自爛番茄）；片刻評分是這個 App 的使用者打的。" : ""}>
             {/* 年份、出品國別、發行商都是點了進一頁清單（可複選） */}
-            {board.scope === "year" && years.length > 1 ? <Item kv title="年份" right={selYears.length === years.length ? `全部（${years[years.length - 1]}–${years[0]}）` : selYears.length > 4 ? `已選 ${selYears.length} 年` : selYears.join("、")} onTap={() => this.go(() => this.boxPickView("year"))} /> : null}
-            {board.rates.length > 1 ? fold("rate", "評分來源", board.rateSummary) : null}
+            {board.scope === "year" && years.length > 1 ? <Item kv tone={selYears.length === years.length ? undefined : "on"} title="年份" right={selYears.length === years.length ? `全部（${years[years.length - 1]}–${years[0]}）` : selYears.length > 4 ? `已選 ${selYears.length} 年` : selYears.join("、")} onTap={() => this.go(() => this.boxPickView("year"))} /> : null}
+            {board.rates.length > 1 ? fold("rate", "評分來源", board.rateSummary, "pick") : null}
             {board.rates.length > 1 && this.boxOpen === "rate" ? (
               <Chips scroll>
                 {board.rates.map((r) => <Chip label={r.label} muted={board.rate !== r.id} onTap={() => { this.boxRate = r.id; }} />)}
               </Chips>
             ) : null}
             {/* 評分人數少的片（分數不太準）要不要排在後面：點一下切換，不用展開 */}
-            {board.fewOption ? <Item kv title={board.rate === "community" ? "未滿人數的片" : "評分人數少的片"} right={board.fewLast ? (board.rate === "community" ? "排在中間 ⇄" : "排在後面 ⇄") : "照分數一起排 ⇄"} chevron={false} onTap={() => { this.boxFewLast = !this.boxFewLast; }} /> : null}
-            {board.weeks.length > 1 ? fold("week", "週次", board.weekSummary) : null}
+            {board.fewOption ? <Item kv tone="pick" title={board.rate === "community" ? "未滿人數的片" : "評分人數少的片"} right={board.fewLast ? (board.rate === "community" ? "排在中間 ⇄" : "排在後面 ⇄") : "照分數一起排 ⇄"} chevron={false} onTap={() => { this.boxFewLast = !this.boxFewLast; }} /> : null}
+            {board.weeks.length > 1 ? fold("week", "週次", board.weekSummary, board.weeks[0].id !== board.selWeek ? "on" : "pick") : null}
             {board.weeks.length > 1 && this.boxOpen === "week" ? (
               <Chips scroll>
                 {board.weeks.map((o) => <Chip label={o.label} sub={o.note} muted={board.selWeek !== o.id} onTap={() => { this.boxWeek = o.note === "最新" ? "" : o.id; }} />)}
@@ -5621,16 +5623,18 @@ class App {
             ) : null}
             {/* 正在看過去的週次：不管有沒有展開，都給一顆一鍵回到最新 */}
             {board.weeks.length > 1 && board.weeks[0].id !== board.selWeek ? <Item kv title="↩ 回到最新一週" right={board.weeks[0].label} chevron={false} onTap={() => { this.boxWeek = ""; }} /> : null}
-            {board.statusPicks ? fold("status", "狀態", board.statusPicks.find((x) => x.id === (board.statusSel || ""))!.label + (board.statusSel ? `（${board.entries.length} 部）` : "")) : null}
+            {board.statusPicks ? fold("status", "狀態", board.statusPicks.find((x) => x.id === (board.statusSel || ""))!.label + (board.statusSel ? `（${board.entries.length} 部）` : ""), board.statusSel ? "on" : undefined) : null}
             {board.statusPicks && this.boxOpen === "status" ? (
               <Chips scroll>
                 {board.statusPicks.map((x) => <Chip label={x.label} sub={`${x.count} 部`} muted={x.id !== (board.statusSel || "")} onTap={() => { this.boxStatus = x.id; this.boxOpen = ""; }} />)}
               </Chips>
             ) : null}
             {/* 出品國別、發行商選項很多：點了進一頁清單（可搜尋、可複選），不用橫向滑 */}
-            {countries.length > 1 ? <Item kv title="出品國別" right={board.countrySummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("country")); }} /> : null}
-            {board.issuers.length > 1 ? <Item kv title="發行商" right={board.issuerSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("issuer")); }} /> : null}
-            {board.genres.length ? <Item kv title="類別" right={board.genreSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("genre")); }} /> : null}
+            {countries.length > 1 ? <Item kv tone={board.selCountries.length ? "on" : undefined} title="出品國別" right={board.countrySummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("country")); }} /> : null}
+            {board.issuers.length > 1 ? <Item kv tone={board.selIssuers.length ? "on" : undefined} title="發行商" right={board.issuerSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("issuer")); }} /> : null}
+            {board.genres.length ? <Item kv tone={board.selGenres.length ? "on" : undefined} title="類別" right={board.genreSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("genre")); }} /> : null}
+            {/* 有篩選（國別、發行商、類別、狀態）時多一列，一次全部解掉；年份、週次各自在自己那一列改 */}
+            {filterN ? <Item title={`✕ 清除篩選（${filterN} 項）`} accent chevron={false} onTap={() => { this.boxCountry = []; this.boxIssuer = []; this.boxGenre = []; this.boxStatus = ""; }} /> : null}
           </Section>
         ) : null}
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
@@ -5710,8 +5714,8 @@ class App {
     // 即將上映：場次通已經有場次的片＋還沒有場次的片（伺服器整理的近期上映片單），依上映月份分段
     const board = await loadSoonBoard(this.movieQuery, { when: this.soonWhen, state: this.soonState });
     // 兩個篩選收合成兩行（跟影展、歷年電影同一種樣式），點了才展開；選好就自動收起來
-    const fold = (id: string, title: string, summary: string) => (
-      <Item kv title={title} right={`${summary} ${this.soonOpen === id ? "▾" : "▸"}`} chevron={false} onTap={() => { this.soonOpen = this.soonOpen === id ? "" : id; }} />
+    const fold = (id: string, title: string, summary: string, on: boolean) => (
+      <Item kv tone={on ? "on" : undefined} title={title} right={`${summary} ${this.soonOpen === id ? "▾" : "▸"}`} chevron={false} onTap={() => { this.soonOpen = this.soonOpen === id ? "" : id; }} />
     );
     const list = board.groups.flatMap((g) => g.items);
     prefetchPosters(list.filter((e) => e.m).map((e) => e.m as TwMovie)); // 背景先抓海報，進電影頁就不用等
@@ -5747,13 +5751,13 @@ class App {
         {this.movieModeChips()}
         <Search value={this.movieQuery} placeholder="在即將上映裡搜尋片名" onInput={(t) => { this.movieQuery = t; }} />
         <Section hint={this.soonOpen === "when" && board.whens.length > 4 ? "可以左右滑動" : ""}>
-          {fold("when", "上映時間", board.whenLabel)}
+          {fold("when", "上映時間", board.whenLabel, !!board.when)}
           {this.soonOpen === "when" ? (
             <Chips scroll>
               {board.whens.map((w) => <Chip label={w.label} sub={`${w.count} 部`} muted={w.id !== board.when} onTap={() => { this.soonWhen = w.id; this.soonOpen = ""; }} />)}
             </Chips>
           ) : null}
-          {fold("state", "場次", board.stateLabel)}
+          {fold("state", "場次", board.stateLabel, !!board.state)}
           {this.soonOpen === "state" ? (
             <Chips scroll>
               {board.states.map((s) => <Chip label={s.label} sub={`${s.count} 部`} muted={s.id !== board.state} onTap={() => { this.soonState = s.id; this.soonOpen = ""; }} />)}

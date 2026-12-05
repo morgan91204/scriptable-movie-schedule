@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2045
+// @movie-schedule-app 電影行程 v2026.12.05-2053
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -244,6 +244,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .title .pill{position:relative;top:-2px}
 .item.kv .right .pill{margin-left:0;font-size:12px;padding:2px 9px}
 .item.kv .body{flex:0 0 auto}
+.item.kv .right .rv{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--fg)}
+.item.kv.on{box-shadow:inset 3px 0 0 var(--accent)}
+.item.kv.on .right .rv{background:rgba(10,132,255,.16);color:var(--accent);font-weight:600}
 .item.kv .right{flex:1 1 auto;max-width:none;min-width:0;white-space:nowrap;overflow:hidden}
 .item .badge{flex:none;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--chip-fg)}
 .item .chev{color:var(--fg2);opacity:.55;font-size:22px;line-height:1;flex:none}
@@ -1462,6 +1465,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "電影清單的篩選看得出有沒有在用：選的不是全部時，那一列會變成藍色、左邊多一條色帶，下面多一列「清除篩選」；評分來源、週次這類可以換的選項也框起來" },
       { kind: "better", text: "發行商：同一家公司的不同寫法併成一家（例如牽猴子、華納兄弟），篩選、搜尋、收藏都只會看到一筆；已經收藏的會自動換成合併後的名字" },
       { kind: "new", text: "電影頁「票房資訊」的出品國別、發行可以點，列出同一國、同一家發行商歷年的片；首頁搜尋也找得到發行商" },
       { kind: "better", text: "收藏影人的愛心改成跟電影頁的愛心同一種樣式（比較小）；影人頁裡今年上映、還在上映的片，會開有「查場次」的那一頁" },
