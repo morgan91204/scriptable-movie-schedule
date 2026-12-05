@@ -47,6 +47,8 @@ type View = () => string | Promise<string>;
 /** 電影頁頂端要用的資料：預告／海報（x）、三大評分（r）、海報網址（p）、片刻評分（c：undefined 讀取中、false 讀不到） */
 type Extras = { x: MovieExtras | null; r: Ratings | null; p: string; px: Promise<MovieExtras | null>; loading: boolean; c: Community | false | undefined; genres: string[] };
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
+/** 影城名稱顯示用：來源名字裡的底線換成空格（澎湖昇恆昌_in89豪華影城）；資料比對照舊用原本的名字 */
+const cinemaLabel = (n: string): string => String(n || "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
 /** 更新內容一項的指紋（記哪些看過用；短字串就好，不用很嚴謹） */
 const logHash = (t: string): string => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
 /** 短評輸入框空著時給的開頭範例（點了放進輸入框接著寫） */
@@ -3538,7 +3540,6 @@ class App {
   // ── 依縣市找影院 ──
   // 搜尋欄直接放在這一頁最上面：有打字就即時顯示符合的影城（不另開一頁），清空就回到縣市清單
   query = "";
-  region = ""; // 縣市清單只看哪一區（空的 = 全部）
   favAll = false; // 影城頁的收藏影城展開看全部了嗎（超過五間才會收合）
   async citiesView(): Promise<string> {
     if (!this.cinemas.length) this.cinemas = await loadCinemas(); // 重新整理後直接回到這個頁籤時，影城清單還沒讀過
@@ -3555,9 +3556,9 @@ class App {
     const favs = this.settings.favorites.map(byId).filter((c): c is Cinema => !!c);
     const recent = favs.length ? [] : (this.settings.recentCinemas || []).map(byId).filter((c): c is Cinema => !!c).slice(0, 3);
     const favShown = this.favAll || favs.length <= 5 ? favs : favs.slice(0, 5);
-    const regions = REGIONS.filter((r) => cities.some((x) => r[1].indexOf(x) >= 0));
-    const inRegion = this.region ? (REGIONS.find((r) => r[0] === this.region) || ["", [] as string[]])[1] : null;
-    const shown = inRegion ? cities.filter((x) => inRegion.indexOf(x) >= 0) : cities;
+    const groups: [string, string[]][] = REGIONS.map((r): [string, string[]] => [r[0], cities.filter((x) => r[1].indexOf(x) >= 0)]).filter((g) => g[1].length);
+    const other = cities.filter((x) => !REGIONS.some((r) => r[1].indexOf(x) >= 0));
+    if (other.length) groups.push(["其他", other]);
     return (
       <Page title="找影城" subtitle={q ? `符合「${q}」的 ${hits.length} 間` : `全台 ${this.cinemas.length} 間`} onBack={() => this.back()}>
         <Search mag value={this.query} placeholder="搜尋影城、品牌或地區" onInput={(t) => { this.query = t; }} />
@@ -3571,35 +3572,35 @@ class App {
           <>
             {favs.length ? (
               <Section title={`收藏影城（${favs.length}）`}>
-                {favShown.map((c) => this.cinemaItem(c))}
+                {favShown.map((c) => this.cinemaItem(c, favs.some((x) => x.city !== c.city) ? "city" : "district"))}
                 {favs.length > 5 ? <Item title={this.favAll ? "收合" : `顯示全部 ${favs.length} 間`} accent chevron={false} onTap={() => { this.favAll = !this.favAll; }} /> : null}
               </Section>
-            ) : recent.length ? <Section title="最近查看">{recent.map((c) => this.cinemaItem(c))}</Section> : null}
-            <Section title="縣市" hint="影城清單來自場次通與開眼電影網，會自動更新。">
-              <div class="tsel-row rg">
-                <button class={"tsel-pill" + (this.region ? "" : " on")} onTap={() => { this.region = ""; }}>全部</button>
-                {regions.map((r) => <button class={"tsel-pill" + (this.region === r[0] ? " on" : "")} onTap={() => { this.region = this.region === r[0] ? "" : r[0]; }}>{r[0]}</button>)}
-              </div>
-              {shown.map((x) => {
-                const list = this.cinemas.filter((c) => c.city === x);
-                // 只有一間影城的縣市：直接進那間的場次，不用多點一層
-                return list.length === 1
-                  ? <Item title={`${x} · ${list[0].name}`} onTap={() => this.go(() => this.cinemaView(list[0]), `讀取 ${list[0].name} 的場次…`)} />
-                  : <Item title={x} badge={`${list.length} 間`} onTap={() => this.go(() => this.cityView(x))} />;
-              })}
-            </Section>
+            ) : recent.length ? <Section title="最近查看">{recent.map((c) => this.cinemaItem(c, recent.some((x) => x.city !== c.city) ? "city" : "district"))}</Section> : null}
+            {/* 縣市照地區分組（北部、中部…），每一列都是「縣市＋幾間」；只有一間的縣市點了直接進那間，影城名放副標 */}
+            {groups.map((g, gi) => (
+              <Section title={g[0]} hint={gi === groups.length - 1 ? "影城清單來自場次通與開眼電影網，會自動更新。" : undefined}>
+                {g[1].map((x) => {
+                  const list = this.cinemas.filter((c) => c.city === x);
+                  return list.length === 1
+                    ? <Item title={x} subtitle={cinemaLabel(list[0].name)} badge="1 間" onTap={() => this.go(() => this.cinemaView(list[0]), `讀取 ${list[0].name} 的場次…`)} />
+                    : <Item title={x} badge={`${list.length} 間`} onTap={() => this.go(() => this.cityView(x))} />;
+                })}
+              </Section>
+            ))}
           </>
         )}
       </Page>
     );
   }
 
-  cinemaItem(c: Cinema): string {
+  /** 一間影城的一列。where：full 副標寫縣市＋區（搜尋結果）；city 一行、右邊寫縣市＋區；district 一行、右邊只寫區（同一個縣市的清單） */
+  cinemaItem(c: Cinema, where: "full" | "city" | "district" = "full"): string {
     return (
       <Item
         icon={this.settings.favorites.indexOf(c.id) >= 0 ? "★" : undefined}
-        title={c.name}
-        subtitle={`${c.city} ${c.district}`}
+        title={cinemaLabel(c.name)}
+        subtitle={where === "full" ? `${c.city} ${c.district}` : undefined}
+        right={where === "city" ? `${c.city.replace(/[市縣]$/, "")} ${c.district}`.trim() : where === "district" ? c.district : undefined}
         onTap={() => this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`)}
       />
     );
@@ -3609,7 +3610,7 @@ class App {
     const list = this.cinemas.filter((c) => c.city === city);
     return (
       <Page title={city} subtitle={`${list.length} 間`} onBack={() => this.back()}>
-        <Section>{list.map((c) => this.cinemaItem(c))}</Section>
+        <Section>{list.map((c) => this.cinemaItem(c, "district"))}</Section>
       </Page>
     );
   }
@@ -3670,7 +3671,7 @@ class App {
     const now = nowHM();
     const upcoming = (t: string) => !isToday || t > now || lateIsTonight(c.source, t);
     return (
-      <Page title={c.name} subtitle={`${c.city} ${c.district}`} onBack={() => this.back()}>
+      <Page title={cinemaLabel(c.name)} subtitle={`${c.city} ${c.district}`} onBack={() => this.back()}>
         {cinemaSourceWarn(c.id) ? <Note kind="warn" text={cinemaSourceWarn(c.id)} /> : null}
         {address ? <Section>{this.addressItem(c.name, address)}</Section> : null}
         {dates.length ? (
