@@ -675,7 +675,7 @@ class App {
       const { lim, more, head } = tools; // 每一組先列 5 筆，點「顯示全部」在原地展開
       return (
         <Page title="🎬 片刻" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
-          <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人（可以用空白隔開好幾個字）" onInput={(t) => { this.homeQuery = t; }} />
+          <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人，空格分隔" onInput={(t) => { this.homeQuery = t; }} />
           {pendingGs ? null : peopleSec}
           {pendingGs ? null : this.searchTop(hits, q, tools)}
           {hits.cinemas.length ? (
@@ -761,7 +761,7 @@ class App {
             <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.yearCardOff = yearCardYear(); saveSettings(this.settings); }}>✕</button>
           </div>
         ) : null}
-        <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人（可以用空白隔開好幾個字）" onInput={(t) => { this.homeQuery = t; }} />
+        <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人，空格分隔" onInput={(t) => { this.homeQuery = t; }} />
         <Section>
           <Item icon="🕘" title="現在有什麼可以看" subtitle="依時段找收藏、附近或各縣市的場次" onTap={() => this.go(() => this.nowView())} />
           <Item icon="🎞️" title="依電影找場次" subtitle="先選電影，再看哪些影城有放映" onTap={() => this.go(() => this.movieListView(), "讀取電影清單…")} />
