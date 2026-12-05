@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1514
+// @movie-schedule-app 電影行程 v2026.12.05-1518
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -53,7 +53,7 @@ var ABOUT_URL = SITE_URL + "/about/";
 var PRIVACY_URL = SITE_URL + "/privacy/";
 var REVIEW_TAGS = [
   { group: "推薦程度", single: true, tags: [{ id: "stream", label: "等串流就好" }, { id: "cinema", label: "值得進戲院" }, { id: "again", label: "想二刷" }] },
-  { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情" }, { id: "cast", label: "演員" }, { id: "visual", label: "畫面" }, { id: "music", label: "配樂" }, { id: "pace", label: "節奏" }, { id: "ending", label: "結局有力" }] },
+  { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情", say: "劇情精彩" }, { id: "cast", label: "演員", say: "演員出色" }, { id: "visual", label: "畫面", say: "畫面好看" }, { id: "music", label: "配樂", say: "配樂好聽" }, { id: "pace", label: "節奏", say: "節奏明快" }, { id: "ending", label: "結局有力" }] },
   { group: "氛圍", max: 3, tags: [
     { id: "funny", label: "好笑" },
     { id: "tears", label: "催淚" },
@@ -1362,7 +1362,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
-      { kind: "better", text: "評分詳情的「大家常選」改成「大家看完覺得」，標籤後面寫幾個人選（例如「緊張 3 人」），不再用百分比" },
+      { kind: "better", text: "評分詳情的「大家常選」改成「大家看完覺得」，標籤後面寫幾個人選（例如「緊張 3 人」），不再用百分比；亮點類的寫成完整的說法（「畫面好看」「配樂好聽」）" },
       { kind: "better", text: "記錄特典重新排版：類型、海報尺寸、影廳版本改成一排直接點的選項；名稱、領取影城、日期標題放左邊，整頁短很多" },
       { kind: "new", text: "記錄特典的海報尺寸多了 A4、A5、B2～B5；選「其他」可以自己填尺寸（例如 60×90 公分），會顯示成「60×90公分 海報」" },
       { kind: "better", text: "評分的 1～10 改成一行排完（電影頁評分卡、短評頁都是），不用再占兩行" },

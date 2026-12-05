@@ -4463,9 +4463,10 @@ export interface Community {
 }
 /** 心得標籤：評完分可以點選的看片心得（推薦程度選一個；亮點、氛圍各最多 3 個；觀影提醒不限）。只有固定的選項、不能打字，所以不會暴雷。
  *  代號送到伺服器統計，名稱只在 App 裡；要改名稱直接改這裡，代號不要動（動了舊的統計就對不上） */
-export const REVIEW_TAGS: { group: string; single?: boolean; max?: number; tags: { id: string; label: string }[] }[] = [
+/** say：放在「大家看完覺得」後面讀起來的說法（「亮點」那組只有名詞，單獨列出來看不懂，例如「畫面」→「畫面好看」） */
+export const REVIEW_TAGS: { group: string; single?: boolean; max?: number; tags: { id: string; label: string; say?: string }[] }[] = [
   { group: "推薦程度", single: true, tags: [{ id: "stream", label: "等串流就好" }, { id: "cinema", label: "值得進戲院" }, { id: "again", label: "想二刷" }] },
-  { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情" }, { id: "cast", label: "演員" }, { id: "visual", label: "畫面" }, { id: "music", label: "配樂" }, { id: "pace", label: "節奏" }, { id: "ending", label: "結局有力" }] },
+  { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情", say: "劇情精彩" }, { id: "cast", label: "演員", say: "演員出色" }, { id: "visual", label: "畫面", say: "畫面好看" }, { id: "music", label: "配樂", say: "配樂好聽" }, { id: "pace", label: "節奏", say: "節奏明快" }, { id: "ending", label: "結局有力" }] },
   { group: "氛圍", max: 3, tags: [{ id: "funny", label: "好笑" }, { id: "tears", label: "催淚" }, { id: "brainy", label: "燒腦" }, { id: "tense", label: "緊張" }, { id: "healing", label: "療癒" }, { id: "heavy", label: "沉重" },
     { id: "hype", label: "熱血" }, { id: "romance", label: "浪漫" }, { id: "scary", label: "恐怖" }, { id: "warm", label: "溫馨" }, { id: "bleak", label: "壓抑" }, { id: "rush", label: "爽快" }, { id: "puzzled", label: "困惑" }] },
   { group: "觀影提醒", tags: [{ id: "credits", label: "有片尾彩蛋" }, { id: "prequel", label: "建議先看前作" }, { id: "bigscreen", label: "適合大銀幕" }, { id: "nokids", label: "不適合小孩" }, { id: "long", label: "片長有感" }] },
@@ -4492,10 +4493,15 @@ export function reviewTagsToggle(mine: string[], id: string): string[] | null {
   return rest.length >= REVIEW_TAGS_MAX ? null : [...rest, id];
 }
 /** 最多人選的幾個心得標籤（評分滿 5 人才顯示；至少 2 人選的才列；pct = 佔評分人數的百分比） */
+/** 心得標籤在「大家看完覺得」裡的說法：有 say 用 say，沒有就用原本的名稱 */
+export function reviewTagSay(id: string): string {
+  for (const g of REVIEW_TAGS) { const t = g.tags.find((x) => x.id === id); if (t) return t.say || t.label; }
+  return reviewTagLabel(id);
+}
 export function topReviewTags(c: Community | null | false | undefined, max = 4): { id: string; label: string; n: number; pct: number }[] {
   if (!c || c.n < COMMUNITY_MIN || !c.tags) return [];
   return Object.keys(c.tags)
-    .map((id) => ({ id, label: reviewTagLabel(id), n: Number(c.tags![id]) || 0, pct: Math.round(((Number(c.tags![id]) || 0) / c.n) * 100) }))
+    .map((id) => ({ id, label: reviewTagSay(id), n: Number(c.tags![id]) || 0, pct: Math.round(((Number(c.tags![id]) || 0) / c.n) * 100) }))
     .filter((t) => t.label && t.n >= 2)
     .sort((a, b) => b.n - a.n || a.id.localeCompare(b.id))
     .slice(0, max);

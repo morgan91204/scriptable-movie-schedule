@@ -328,6 +328,7 @@
     rerunByName: () => rerunByName,
     rerunDataReady: () => rerunDataReady,
     reviewTagLabel: () => reviewTagLabel,
+    reviewTagSay: () => reviewTagSay,
     reviewTagsFull: () => reviewTagsFull,
     reviewTagsToggle: () => reviewTagsToggle,
     rtScores: () => rtScores,
@@ -4851,7 +4852,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var COMMUNITY_API = "https://movie-ratings.twmovietime.workers.dev";
   var REVIEW_TAGS = [
     { group: "推薦程度", single: true, tags: [{ id: "stream", label: "等串流就好" }, { id: "cinema", label: "值得進戲院" }, { id: "again", label: "想二刷" }] },
-    { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情" }, { id: "cast", label: "演員" }, { id: "visual", label: "畫面" }, { id: "music", label: "配樂" }, { id: "pace", label: "節奏" }, { id: "ending", label: "結局有力" }] },
+    { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情", say: "劇情精彩" }, { id: "cast", label: "演員", say: "演員出色" }, { id: "visual", label: "畫面", say: "畫面好看" }, { id: "music", label: "配樂", say: "配樂好聽" }, { id: "pace", label: "節奏", say: "節奏明快" }, { id: "ending", label: "結局有力" }] },
     { group: "氛圍", max: 3, tags: [
       { id: "funny", label: "好笑" },
       { id: "tears", label: "催淚" },
@@ -4885,9 +4886,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (g && g.max && rest.filter((x) => g.tags.some((t) => t.id === x)).length >= g.max) return null;
     return rest.length >= REVIEW_TAGS_MAX ? null : [...rest, id];
   }
+  function reviewTagSay(id) {
+    for (const g of REVIEW_TAGS) {
+      const t = g.tags.find((x) => x.id === id);
+      if (t) return t.say || t.label;
+    }
+    return reviewTagLabel(id);
+  }
   function topReviewTags(c, max = 4) {
     if (!c || c.n < COMMUNITY_MIN || !c.tags) return [];
-    return Object.keys(c.tags).map((id) => ({ id, label: reviewTagLabel(id), n: Number(c.tags[id]) || 0, pct: Math.round((Number(c.tags[id]) || 0) / c.n * 100) })).filter((t) => t.label && t.n >= 2).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id)).slice(0, max);
+    return Object.keys(c.tags).map((id) => ({ id, label: reviewTagSay(id), n: Number(c.tags[id]) || 0, pct: Math.round((Number(c.tags[id]) || 0) / c.n * 100) })).filter((t) => t.label && t.n >= 2).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id)).slice(0, max);
   }
   function deviceId() {
     const ok = (x) => !!x && /^[A-Za-z0-9_-]{16,64}$/.test(x);
@@ -6131,7 +6139,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1514",
+    version: "2026.12.05-1518",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
