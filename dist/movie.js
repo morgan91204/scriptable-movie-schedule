@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2108
+// @movie-schedule-app 電影行程 v2026.12.05-2109
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1482,6 +1482,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "首頁的收藏順序改成跟設定頁一樣：影城、電影、影人、發行商" },
       { kind: "better", text: "第一次開某部片時畫面不會再閃三四下：海報、評分、片長陸續讀到時，只更新有變的地方，不再整頁重畫" },
       { kind: "better", text: "電影清單的篩選看得出有沒有在用：選的不是全部時，那一列會變成藍色、左邊多一條色帶，下面多一列「清除篩選」；評分來源、週次這類可以換的選項也框起來" },
       { kind: "better", text: "發行商：同一家公司的不同寫法併成一家（例如牽猴子、華納兄弟），篩選、搜尋、收藏都只會看到一筆；已經收藏的會自動換成合併後的名字" },
