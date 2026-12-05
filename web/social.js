@@ -105,7 +105,7 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false) {
  *  金鑰是伺服器的加密設定，不會給 App；查過的記 7 天；全站一天最多新查 GENRE_FIND_DAY 次（擋程式亂打） */
 const GENRE_FIND_DAY = 3000;
 /** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
-const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
+const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "a4", "a5", "b2", "b3", "b4", "b5", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
 /** 這部片（IMDb 編號）在 TMDB 上的全部海報：中文、無字、英文排前面，最多 150 張。查過的記 7 天；每天全站最多查 GIFT_WALL_DAY 部新的 */
 async function giftWall(env, sql, token, imdb, fresh) {
@@ -931,7 +931,9 @@ export async function social(hub, path, b) {
     // 還沒更新的 App 送的是舊的單一類型：照同一套規則換成新的兩欄
     if (kind === "a3") { kind = "poster"; size = "a3"; } else if (["imax", "4dx", "dolby", "screenx"].indexOf(kind) >= 0) { hall = kind; kind = "poster"; }
     if (kind !== "poster") size = "";
-    if (GIFT_KINDS.indexOf(kind) < 0 || GIFT_SIZES.indexOf(size) < 0 || GIFT_HALLS.indexOf(hall) < 0) return json({ error: "bad request" }, 400);
+    // 自己填的尺寸：「x:文字」，最多 12 個字（不收網址）；空的就當「其他」
+    if (size.startsWith("x:")) { const t = clean(size.slice(2), 12); size = t && !/[<>]|https?:|www\./i.test(t) ? "x:" + t : "other"; }
+    if (GIFT_KINDS.indexOf(kind) < 0 || (GIFT_SIZES.indexOf(size) < 0 && !size.startsWith("x:")) || GIFT_HALLS.indexOf(hall) < 0) return json({ error: "bad request" }, 400);
     const name = clean(b.name, 30), cinema = clean(b.cinema, 30), d = String(b.d || "");
     if (!okDate(d)) return json({ error: "bad date" }, 400);
     if (/https?:|www\.|[\w-]+\.(com|net|tw|me|io)\b|@/i.test(name + " " + cinema)) return json({ error: "no links" }, 422);

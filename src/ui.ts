@@ -298,9 +298,23 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .sg-i:first-child{border-top:0}
 .sg-i b{flex:1;min-width:0;font-size:15px;font-weight:600}
 .sg-i span{flex:none;font-size:12.5px;color:var(--fg2)}
-.gw-form{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.gw-form{display:flex;flex-direction:column;gap:14px;padding-top:12px}
 .gw-f{display:flex;flex-direction:column;gap:6px;min-width:0}
 .gw-f>span{font-size:13px;color:var(--fg2)}
+.gw-cs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--inset));padding:0 var(--inset)}
+.gw-cs::-webkit-scrollbar{display:none}
+.gw-c{flex:none;padding:7px 12px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:14px;font-weight:600;white-space:nowrap}
+.gw-c.on{background:var(--accent);color:#fff}
+.gw-c:active{opacity:.7}
+.gw-sz{margin-top:8px}
+.gw-rows{display:flex;flex-direction:column;gap:var(--gap-s)}
+.gw-r{display:flex;align-items:center;gap:10px;min-width:0}
+.gw-r>span{flex:none;width:4.4em;font-size:14px;color:var(--fg2)}
+.gw-r .field{margin-top:0}
+.gw-sg:empty{display:none}
+.gw-r>span{width:62px}
+.gw-sg{margin:-6px 0 0 72px}
+.gw-r>.field,.gw-rv{flex:1;min-width:0}
 .gw-save{padding-top:14px}
 .gf-add{padding:14px var(--inset)}
 .yr-pv{display:flex;justify-content:center;padding:var(--inset) var(--inset) 0}
@@ -975,7 +989,7 @@ function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=
 // 用滑鼠的裝置（電腦）：可左右滑的那幾排（日期、年份、排序）沒辦法用手指滑——
 // 滑鼠移上去時在左右兩邊浮出「‹ ›」可以點，也可以直接按住拖著滑。只在有滑鼠的裝置啟用，手機、平板的畫面完全不變
 (function(){var fine=false;try{fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(_){}if(!fine)return;
-  var SEL='.chips.scroll,.tsel-row,.gw-langs',cur=null,L=null,R=null;
+  var SEL='.chips.scroll,.tsel-row,.gw-langs,.gw-cs',cur=null,L=null,R=null;
   var mk=function(dir){var b=document.createElement('button');b.type='button';b.className='sx-arrow';b.textContent=dir<0?'‹':'›';b.setAttribute('aria-label',dir<0?'往前':'往後');b.tabIndex=-1;
     b.addEventListener('click',function(e){e.stopPropagation();if(cur)cur.scrollBy({left:dir*Math.max(160,cur.clientWidth*0.7),behavior:'smooth'})});
     b.addEventListener('mouseleave',function(e){if(!cur||!e.relatedTarget||!(cur.contains(e.relatedTarget)||e.relatedTarget===L||e.relatedTarget===R))hide()});

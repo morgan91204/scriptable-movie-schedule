@@ -4787,13 +4787,21 @@ export interface Gift { id: number; k: string; fid?: string; title: string; kind
 /** 是什麼東西 */
 export const GIFT_KINDS: { id: string; label: string; icon: string }[] = [{ id: "poster", label: "海報", icon: "🖼" }, { id: "card", label: "小卡／票卡", icon: "🎫" }, { id: "other", label: "其他", icon: "🎁" }];
 /** 海報尺寸（選「海報」才有） */
-export const GIFT_SIZES: { id: string; label: string }[] = [{ id: "a3", label: "A3" }, { id: "other", label: "其他尺寸" }, { id: "unknown", label: "不確定" }];
+export const GIFT_SIZES: { id: string; label: string }[] = [{ id: "a3", label: "A3" }, { id: "a4", label: "A4" }, { id: "a5", label: "A5" }, { id: "b2", label: "B2" }, { id: "b3", label: "B3" }, { id: "b4", label: "B4" }, { id: "b5", label: "B5" }, { id: "other", label: "其他" }, { id: "unknown", label: "不確定" }];
+/** 自己填的尺寸存成「x:文字」（最多 12 個字） */
+export const GIFT_SIZE_CUSTOM = "x:";
+/** 尺寸要顯示的字：清單裡的照清單；自己填的照填的；「其他」「不確定」、沒填就是空的 */
+export function giftSizeLabel(size?: string): string {
+  const v = String(size || "");
+  if (v.startsWith(GIFT_SIZE_CUSTOM)) return v.slice(GIFT_SIZE_CUSTOM.length);
+  return v === "other" || v === "unknown" ? "" : (GIFT_SIZES.find((x) => x.id === v) || { label: "" }).label;
+}
 /** 影廳版本（選填）：確定是一般版才選「一般版」 */
 export const GIFT_HALLS: { id: string; label: string }[] = [{ id: "", label: "不指定" }, { id: "std", label: "一般版" }, { id: "imax", label: "IMAX" }, { id: "4dx", label: "4DX" }, { id: "dolby", label: "Dolby" }, { id: "screenx", label: "ScreenX" }, { id: "other", label: "其他" }];
 export const giftKind = (id: string) => GIFT_KINDS.find((x) => x.id === id) || GIFT_KINDS[GIFT_KINDS.length - 1];
 /** 特典的顯示名稱，照實際填的內容組：「A3 海報」「A3 海報 · IMAX 版」「海報 · 一般版」；有自己填名稱就用名稱當前半段 */
 export function giftLabel(g: { kind: string; size?: string; hall?: string; name: string }): string {
-  const base = g.kind === "poster" ? (g.size === "a3" ? "A3 海報" : "海報") : g.kind === "card" ? "小卡／票卡" : "特典";
+  const base = g.kind === "poster" ? (giftSizeLabel(g.size) ? `${giftSizeLabel(g.size)} 海報` : "海報") : g.kind === "card" ? "小卡／票卡" : "特典";
   const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
   return [g.name || base, hall ? (hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版`) : ""].filter(Boolean).join(" · ");
 }

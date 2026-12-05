@@ -38,6 +38,7 @@
     GIFT_HALLS: () => GIFT_HALLS,
     GIFT_KINDS: () => GIFT_KINDS,
     GIFT_SIZES: () => GIFT_SIZES,
+    GIFT_SIZE_CUSTOM: () => GIFT_SIZE_CUSTOM,
     LUX_AT: () => LUX_AT,
     MAPS_LABEL: () => MAPS_LABEL,
     META_URL: () => META_URL,
@@ -214,6 +215,7 @@
     giftImg: () => giftImg,
     giftKind: () => giftKind,
     giftLabel: () => giftLabel,
+    giftSizeLabel: () => giftSizeLabel,
     giftWall: () => giftWall,
     giftWallInfo: () => giftWallInfo,
     globalSearch: () => globalSearch,
@@ -5157,11 +5159,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { w, posts: list.filter((p) => p.y === y && p.w === w).sort((a, b) => b.v - a.v) };
   }
   var GIFT_KINDS = [{ id: "poster", label: "海報", icon: "🖼" }, { id: "card", label: "小卡／票卡", icon: "🎫" }, { id: "other", label: "其他", icon: "🎁" }];
-  var GIFT_SIZES = [{ id: "a3", label: "A3" }, { id: "other", label: "其他尺寸" }, { id: "unknown", label: "不確定" }];
+  var GIFT_SIZES = [{ id: "a3", label: "A3" }, { id: "a4", label: "A4" }, { id: "a5", label: "A5" }, { id: "b2", label: "B2" }, { id: "b3", label: "B3" }, { id: "b4", label: "B4" }, { id: "b5", label: "B5" }, { id: "other", label: "其他" }, { id: "unknown", label: "不確定" }];
+  var GIFT_SIZE_CUSTOM = "x:";
+  function giftSizeLabel(size) {
+    const v = String(size || "");
+    if (v.startsWith(GIFT_SIZE_CUSTOM)) return v.slice(GIFT_SIZE_CUSTOM.length);
+    return v === "other" || v === "unknown" ? "" : (GIFT_SIZES.find((x) => x.id === v) || { label: "" }).label;
+  }
   var GIFT_HALLS = [{ id: "", label: "不指定" }, { id: "std", label: "一般版" }, { id: "imax", label: "IMAX" }, { id: "4dx", label: "4DX" }, { id: "dolby", label: "Dolby" }, { id: "screenx", label: "ScreenX" }, { id: "other", label: "其他" }];
   var giftKind = (id) => GIFT_KINDS.find((x) => x.id === id) || GIFT_KINDS[GIFT_KINDS.length - 1];
   function giftLabel(g) {
-    const base = g.kind === "poster" ? g.size === "a3" ? "A3 海報" : "海報" : g.kind === "card" ? "小卡／票卡" : "特典";
+    const base = g.kind === "poster" ? giftSizeLabel(g.size) ? `${giftSizeLabel(g.size)} 海報` : "海報" : g.kind === "card" ? "小卡／票卡" : "特典";
     const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
     return [g.name || base, hall ? hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版` : ""].filter(Boolean).join(" · ");
   }
@@ -6123,7 +6131,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1421",
+    version: "2026.12.05-1509",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
