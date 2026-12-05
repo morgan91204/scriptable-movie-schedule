@@ -2966,7 +2966,8 @@ class App {
   }
   /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖；ImgBB 上的檔案要點「刪除頁」到 ImgBB 手動刪 */
   async adminUploadsView(): Promise<string> {
-    const r = await social<{ list: { id: number; url: string; del: string; gone: number; at: number; name: string; used: number; share?: number }[] }>("upload-list", {});
+    const r = await social<{ list: { id: number; url: string; del: string; gone: number; at: number; name: string; used: number; share?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", {});
+    const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
         <Section title={`最近 ${r.list.length} 張`} hint="拿掉：用到這張的特典改成不配圖，之後也不能再用。ImgBB 上的檔案沒有刪除的 API，要點「刪除頁」到 ImgBB 確認刪除。">
@@ -2985,6 +2986,11 @@ class App {
             </div>
           )).join("") : <Note text="還沒有人上傳照片。" />}
         </Section>
+        {r.fails && r.fails.length ? (
+          <Section title="最近上傳失敗" hint="ImgBB 回的原因（原文），用來查為什麼傳不上去。">
+            {r.fails.map((f) => <div class="item up-row"><div class="up-tx"><b>{esc(`${ago(f.at)}・${f.st || "連線失敗"}・${f.kb}KB`)}</b><span>{esc(f.msg)}</span></div></div>).join("")}
+          </Section>
+        ) : null}
       </Page>
     );
   }

@@ -59,6 +59,8 @@ export function socialInit(sql) {
   // 上傳時是哪一部片（片名鍵）、要不要讓別人記錄這部片時也能選用（之前上傳的沒有這兩欄：不分享）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'share'").toArray().length) { sql.exec("ALTER TABLE uploads ADD COLUMN m TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE uploads ADD COLUMN share INTEGER NOT NULL DEFAULT 0"); }
   sql.exec("CREATE INDEX IF NOT EXISTS uploads_m ON uploads (m, share)");
+  // 上傳失敗的紀錄（只留最近 30 筆，給管理員看 ImgBB 回了什麼；不存圖、不存金鑰）
+  sql.exec("CREATE TABLE IF NOT EXISTS upload_fail (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, st INTEGER NOT NULL, msg TEXT NOT NULL, kb INTEGER NOT NULL)");
   // 後來把「是什麼（海報／小卡）」和「哪種影廳的版本（IMAX、4DX…）」拆成兩欄：size = 海報尺寸，hall = 影廳版本。
   // 舊紀錄照搬：a3 → 海報＋A3；imax、4dx、dolby、screenx → 海報＋那個影廳版本（尺寸沒記）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('gifts') WHERE name = 'hall'").toArray().length) {
@@ -924,14 +926,17 @@ export async function social(hub, path, b) {
     const form = new FormData();
     form.append("image", img);
     let d = null;
+    const failLog = (st, msg) => { sql.exec("INSERT INTO upload_fail (at, st, msg, kb) VALUES (?, ?, ?, ?)", Date.now(), st, String(msg || "").slice(0, 300), Math.round(img.length * 0.75 / 1024)); sql.exec("DELETE FROM upload_fail WHERE id <= (SELECT MAX(id) - 30 FROM upload_fail)"); };
     try {
       const r = await fetch((hub.env.IMGBB_BASE || "https://api.imgbb.com") + "/1/upload?key=" + encodeURIComponent(key), { method: "POST", body: form });
-      d = await r.json().catch(() => null);
+      const txt = await r.text().catch(() => "");
+      try { d = JSON.parse(txt); } catch (_) { d = null; }
+      if (!r.ok || !d || !d.success) failLog(r.status, d && d.error ? JSON.stringify(d.error) : txt.replace(/\s+/g, " "));
       // ImgBB 拒絕這把金鑰（100 金鑰不對、103 帳號被停用）：跟一般失敗分開，App 才能說「圖床暫時不能用」
       const code = d && d.error && Number(d.error.code);
       if (code === 100 || code === 103) return json({ error: "host refused", code }, 502);
       if (!r.ok || !d || !d.success) return json({ error: "upload failed" }, 502);
-    } catch (_) { return json({ error: "upload failed" }, 502); }
+    } catch (e) { failLog(0, "連不到 ImgBB：" + String((e && e.message) || e)); return json({ error: "upload failed" }, 502); }
     const url = String((d.data && d.data.url) || "");
     if (!/^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(url)) return json({ error: "upload failed" }, 502);
     const fm = typeof m === "string" ? m.slice(0, 200) : "";
@@ -958,7 +963,7 @@ export async function social(hub, path, b) {
       return json({ ok: true });
     }
     const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.at, u.share, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used FROM uploads u LEFT JOIN users s ON s.uid = u.uid ORDER BY u.id DESC LIMIT 60");
-    return json({ ok: true, list: rows });
+    return json({ ok: true, list: rows, fails: all(sql, "SELECT at, st, msg, kb FROM upload_fail ORDER BY id DESC LIMIT 10") });
   }
   if (op === "gift-wall") {
     // 記錄特典時挑圖：這部片在 TMDB 上的海報（要登入，免得被拿來大量查）
