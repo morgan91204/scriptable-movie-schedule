@@ -4466,7 +4466,7 @@ export interface Community {
 /** say：放在「大家看完覺得」後面讀起來的說法（「亮點」那組只有名詞，單獨列出來看不懂，例如「畫面」→「畫面好看」） */
 export const REVIEW_TAGS: { group: string; single?: boolean; max?: number; tags: { id: string; label: string; say?: string }[] }[] = [
   { group: "推薦程度", single: true, tags: [{ id: "stream", label: "等串流就好" }, { id: "cinema", label: "值得進戲院" }, { id: "again", label: "想二刷" }] },
-  { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情", say: "劇情精彩" }, { id: "cast", label: "演員", say: "演員出色" }, { id: "visual", label: "畫面", say: "畫面好看" }, { id: "music", label: "配樂", say: "配樂好聽" }, { id: "pace", label: "節奏", say: "節奏明快" }, { id: "ending", label: "結局有力" }] },
+  { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情", say: "劇情精彩" }, { id: "cast", label: "演員", say: "演員出色" }, { id: "visual", label: "畫面", say: "畫面好看" }, { id: "music", label: "配樂", say: "配樂好聽" }, { id: "pace", label: "節奏", say: "節奏很棒" }, { id: "ending", label: "結局有力" }] },
   { group: "氛圍", max: 3, tags: [{ id: "funny", label: "好笑" }, { id: "tears", label: "催淚" }, { id: "brainy", label: "燒腦" }, { id: "tense", label: "緊張" }, { id: "healing", label: "療癒" }, { id: "heavy", label: "沉重" },
     { id: "hype", label: "熱血" }, { id: "romance", label: "浪漫" }, { id: "scary", label: "恐怖" }, { id: "warm", label: "溫馨" }, { id: "bleak", label: "壓抑" }, { id: "rush", label: "爽快" }, { id: "puzzled", label: "困惑" }] },
   { group: "觀影提醒", tags: [{ id: "credits", label: "有片尾彩蛋" }, { id: "prequel", label: "建議先看前作" }, { id: "bigscreen", label: "適合大銀幕" }, { id: "nokids", label: "不適合小孩" }, { id: "long", label: "片長有感" }] },
