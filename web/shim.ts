@@ -380,6 +380,73 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   catch (_) { return withPosters ? yearCard(sp, kind, false) : null; } // 海報讓畫布不能匯出（跨站圖片）就改成不放海報再畫一次
 }
 (g as any).__yearCard = yearCard;
+// ── 短評分享圖（限時動態 1080×1920）：參考 IG／Threads 把留言分享到限動——模糊的海報當背景，中間一張短評卡，下面是片刻標記＋QR Code ──
+type NoteSpec = { name: string; color: string; ink: string; emoji: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean };
+async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
+  const W = 1080, H = 1920, T = 226, B = H - 256; // 上下留給 IG 的帳號列、回覆列
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"); if (!c) return null;
+  const [logo, poster] = await Promise.all([loadImg("/icon-192.png", false), loadImg(withPoster ? sp.poster : "", true)]);
+  // 背景：海報縮成很小再放大＝模糊（Safari 的畫布不支援 filter），再蓋一層暗色
+  c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
+  if (poster) {
+    const sm = document.createElement("canvas"); sm.width = 18; sm.height = 32; const s2 = sm.getContext("2d")!;
+    const sc = Math.max(18 / poster.width, 32 / poster.height); s2.drawImage(poster, (18 - poster.width * sc) / 2, (32 - poster.height * sc) / 2, poster.width * sc, poster.height * sc);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(sm, -60, -60, W + 120, H + 120);
+  }
+  const shade = c.createLinearGradient(0, 0, 0, H); shade.addColorStop(0, "rgba(0,0,0,.35)"); shade.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = shade; c.fillRect(0, 0, W, H);
+  // 卡片內容先量高度
+  const dark = !!sp.dark, X = 96, CW = W - X * 2, IN = 56, TX = X + IN, TW = CW - IN * 2;
+  const fg = dark ? "#f2f2f7" : "#1c1c1e", fg2 = dark ? "#98989d" : "#6e6e73", line = dark ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.08)";
+  const n = Array.from(sp.text).length, fs = n <= 18 ? 64 : n <= 40 ? 54 : 46, lh = Math.round(fs * 1.45);
+  c.font = `600 ${fs}px ${FONT}`; const lines = wrapText(c, sp.text, TW, 9);
+  c.font = `700 38px ${FONT}`; const tl = wrapText(c, sp.title, TW - 120 - 28, 2);
+  const av = 84, pw = 96, ph = 144;
+  const cardH = IN + av + 44 + lines.length * lh + 40 + 2 + 36 + ph + IN;
+  const footH = 190 + 40; // QR Code＋下面一行字
+  const top = Math.max(T, Math.round(T + (B - T - footH - 56 - cardH) / 2));
+  // 卡片
+  c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 60; c.shadowOffsetY = 20;
+  rr(c, X, top, CW, cardH, 44); c.fillStyle = dark ? "#1c1c1e" : "#ffffff"; c.fill(); c.restore();
+  let y = top + IN;
+  // 頭像、暱稱、分數
+  c.beginPath(); c.arc(TX + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", TX + av / 2, y + av / 2 + 3);
+  let sw = 0;
+  if (sp.s) {
+    c.textAlign = "right"; c.textBaseline = "alphabetic";
+    c.font = `600 30px ${FONT}`; const uw = c.measureText("／10").width; c.font = `800 60px ${FONT}`; const nw = c.measureText(String(sp.s)).width; sw = nw + uw + 8;
+    c.fillStyle = fg2; c.font = `600 30px ${FONT}`; c.fillText("／10", TX + TW, y + 62);
+    c.fillStyle = sp.s >= 7 ? "#30b04f" : sp.s >= 4 ? "#e0a100" : "#e5484d"; c.font = `800 60px ${FONT}`; c.fillText(String(sp.s), TX + TW - uw - 4, y + 64);
+  }
+  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = fg; c.font = `700 38px ${FONT}`; c.fillText(sp.name, TX + av + 22, y + av / 2, TW - av - 22 - sw - 20);
+  y += av + 44;
+  // 短評
+  c.textBaseline = "alphabetic"; c.fillStyle = fg; c.font = `600 ${fs}px ${FONT}`;
+  lines.forEach((l, i) => c.fillText(l, TX, y + fs + i * lh - (lh - fs) / 2));
+  y += lines.length * lh + 40;
+  c.fillStyle = line; c.fillRect(TX, y, TW, 2); y += 2 + 36;
+  // 海報小圖、片名、年份
+  c.save(); rr(c, TX, y, pw, ph, 12); c.clip();
+  if (poster) { const sc = Math.max(pw / poster.width, ph / poster.height); c.drawImage(poster, TX + (pw - poster.width * sc) / 2, y + (ph - poster.height * sc) / 2, poster.width * sc, poster.height * sc); }
+  else { c.fillStyle = dark ? "#2c2c2e" : "#e5e5ea"; c.fillRect(TX, y, pw, ph); }
+  c.restore();
+  const bx = TX + pw + 28, bh = tl.length * 50 + 44, by = y + (ph - bh) / 2;
+  c.fillStyle = fg; c.font = `700 38px ${FONT}`; tl.forEach((l, i) => c.fillText(l, bx, by + 40 + i * 50));
+  c.fillStyle = fg2; c.font = `30px ${FONT}`; c.fillText(sp.sub, bx, by + tl.length * 50 + 40, TW - pw - 28);
+  // 卡片下面：左邊片刻標記，右邊 QR Code
+  const qr = 190, fy = top + cardH + 56;
+  const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
+  const my = fy + qr / 2, LG = 96;
+  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `800 76px ${FONT}`;
+  if (logo) { c.save(); rr(c, X, my - LG / 2 - 26, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 26, LG, LG); c.restore(); c.fillText("片刻", X + LG + 22, my - 26); } else c.fillText("🎬 片刻", X, my - 26);
+  c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 34px ${FONT}`; c.fillText("全台電影場次・短評", X, my + LG / 2 + 16);
+  if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 27px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 40, qr); }
+  c.textAlign = "left"; c.textBaseline = "alphabetic";
+  try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
+  catch (_) { return withPoster ? noteCard(sp, false) : null; } // 海報讓畫布不能匯出就不放海報再畫一次
+}
+(g as any).__noteCard = noteCard;
 const yearUrls: Record<string, string> = {};
 /** 畫年度回顧圖，回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
 g.ShareSheet.yearImage = async (spec: YearSpec, kind: "story" | "post"): Promise<string> => {
