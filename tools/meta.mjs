@@ -269,7 +269,8 @@ async function refresh(m) {
     } catch (_) { stat.fail++; }
   }
   // TMDB 評分：認定過是哪一部（有 IMDb 編號）的片，照編號問 TMDB，一天一次。跟三大評分用同一個認定，不用片名猜
-  if (TMDB_TOKEN && e.im && e.im.id && e.r && (!e.tma || recheck || now - e.tma > DAY)) {
+  // 演職員還沒問過（peq 記著問的是哪個編號）的片也進來，不用等到明天那一次
+  if (TMDB_TOKEN && e.im && e.im.id && e.r && (!e.tma || recheck || now - e.tma > DAY || e.peq !== e.im.id)) {
     try {
       const hit = ((await tmdbGet(`/find/${e.im.id}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0];
       if (hit && hit.id && Number(hit.vote_count) > 0 && Number(hit.vote_average) > 0) e.r.tmdb = { score: Math.round(Number(hit.vote_average) * 10) / 10, votes: Number(hit.vote_count), url: `https://www.themoviedb.org/movie/${hit.id}` };
@@ -277,6 +278,8 @@ async function refresh(m) {
       e.tma = now;
       stat.tmdbScore = (stat.tmdbScore || 0) + 1;
       // 演職員（導演、演員、監製、編劇和各自的 TMDB 人物編號）：跟著同一個認定，一部片問一次；認定換了（編號不同）就重問
+      e.peq = e.im.id;
+      if (!hit || !hit.id) delete e.pe; // TMDB 上找不到這個編號的電影：不留別部片的演職員
       if (hit && hit.id && !(e.pe && e.pe.id === e.im.id)) {
         const cr = creditsOf(await tmdbGet(`/movie/${hit.id}/credits?language=zh-TW`));
         notePeople(fs, cr);

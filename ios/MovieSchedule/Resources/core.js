@@ -309,10 +309,12 @@
     nowHM: () => nowHM,
     officialAbout: () => officialAbout,
     officialCinemasFor: () => officialCinemasFor,
+    okFavPeople: () => okFavPeople,
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
     peopleAllLoaded: () => peopleAllLoaded,
+    peopleNowSoon: () => peopleNowSoon,
     peopleRest: () => peopleRest,
     peopleSearched: () => peopleSearched,
     personFind: () => personFind,
@@ -1266,7 +1268,7 @@ function parseTwMovieDay(doc) {
   }
   var DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
   function syncPick(s) {
-    return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, ...s.plans && s.plans.length ? { plans: s.plans } : {}, afterOff: !!s.afterOff, calPlain: !!s.calPlain };
+    return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, ...s.plans && s.plans.length ? { plans: s.plans } : {}, afterOff: !!s.afterOff, calPlain: !!s.calPlain };
   }
   var PLAN_AFTER = 30 * 6e4;
   var PLAN_WITHIN = 7 * 864e5;
@@ -1296,11 +1298,23 @@ function parseTwMovieDay(doc) {
     const t = String(title || "").trim();
     return s.calPlain || /^《.*》$/.test(t) ? t : `《${t}》`;
   }
+  function okFavPeople(list) {
+    const out = [];
+    for (const x of Array.isArray(list) ? list : []) {
+      const id = Number(x && x.id), name = String(x && x.name || "").slice(0, 60);
+      if (!Number.isInteger(id) || id <= 0 || !name || out.some((y) => y.id === id)) continue;
+      const img = /^\/[\w.-]+$/.test(String(x.img || "")) ? String(x.img) : "";
+      out.push({ id, name, ...x.orig ? { orig: String(x.orig).slice(0, 60) } : {}, ...img ? { img } : {}, at: Number(x.at) || 0 });
+      if (out.length >= 200) break;
+    }
+    return out;
+  }
   function syncApply(s, r) {
     const out = { ...s };
     if (Array.isArray(r.favorites)) out.favorites = r.favorites.filter((x) => typeof x === "string");
     if (Array.isArray(r.favMovies)) out.favMovies = r.favMovies.filter((f) => f && typeof f.key === "string" && typeof f.title === "string");
     if (Array.isArray(r.favIssuers)) out.favIssuers = r.favIssuers.filter((x) => typeof x === "string");
+    if (Array.isArray(r.favPeople)) out.favPeople = okFavPeople(r.favPeople);
     if (typeof r.ads === "number") out.ads = r.ads;
     if (r.maps === "apple" || r.maps === "google") out.maps = r.maps;
     if (r.notify && typeof r.notify === "object") out.notify = r.notify;
@@ -1317,7 +1331,8 @@ function parseTwMovieDay(doc) {
       ...remote,
       favorites: Array.isArray(r.favorites) ? uniq([...remote.favorites, ...untouched ? [] : local.favorites], (x) => x) : local.favorites,
       favMovies: uniq([...remote.favMovies || [], ...local.favMovies || []], (x) => x.key),
-      favIssuers: uniq([...remote.favIssuers || [], ...local.favIssuers || []], (x) => x)
+      favIssuers: uniq([...remote.favIssuers || [], ...local.favIssuers || []], (x) => x),
+      favPeople: uniq([...remote.favPeople || [], ...local.favPeople || []], (x) => String(x.id))
     };
   }
   var cacheGet = (name) => platform().cacheGet(name);
@@ -5773,7 +5788,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const have = {};
       for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
       const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: giftImg(srv && srv.p || row && row[3] || hint && hint.img || "", "w185"), tw: twOnce, more: rest, partial: !srv };
+      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: giftImg(srv && srv.p || row && row[3] || hint && hint.img || "", "w185"), imgPath: srv && srv.p || row && row[3] || hint && hint.img || "", tw: twOnce, more: rest, partial: !srv };
     })();
     personMem[id] = { at: Date.now(), job };
     job.then((v) => {
@@ -5782,6 +5797,23 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       delete personMem[id];
     });
     return job;
+  }
+  async function peopleNowSoon(ids) {
+    const out = {};
+    const [a, , maps] = await Promise.all([peopleFirst(), peopleRest().catch(() => null), personFilmMaps().catch(() => null)]);
+    const b = peopleMoreDone && peopleMore ? await peopleMore : null;
+    if (!a || !maps) return out;
+    for (const id of ids) {
+      const row = a.byId.get(id) || b && b.byId.get(id) || null, now = [], soon = [];
+      if (row) for (let i = 4; i < row.length; i++) {
+        const code = a.f[Math.floor(row[i] / 16)], tw = maps.byCode.get(code);
+        if (!tw || tw.kind === "year") continue;
+        const t = twInfo(tw).title, list = tw.kind === "now" ? now : soon;
+        if (list.indexOf(t) < 0) list.push(t);
+      }
+      out[id] = { now, soon: soon.filter((t) => now.indexOf(t) < 0) };
+    }
+    return out;
   }
   var personPoster = (f) => {
     if (!f.tw) return Promise.resolve(f.poster);
@@ -6431,7 +6463,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-2000",
+    version: "2026.12.05-2007",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

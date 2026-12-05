@@ -46,6 +46,7 @@ export interface Settings {
   maps?: MapsApp; // 導航用哪個地圖（預設 Apple 地圖）
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
+  favPeople?: FavPerson[]; // 收藏影人（TMDB 人物編號；名字、照片路徑是收藏當下的，顯示用）
   noticeOff?: number; // 首頁的站長公告卡片：按掉的是哪一則
   notifyCardOff?: number; // 首頁「開通知」的提醒：什麼時候按掉的（30 天內不再出現）
   yearCardOff?: number; // 首頁的年度回顧卡片：按掉的是哪一年的
@@ -128,6 +129,8 @@ export const notifyFavs = (s: Settings): { key: string; title: string; fest?: { 
   (s.favMovies || []).map((f) => ({ key: f.key, title: f.title, ...(f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {}) }));
 /** 收藏的一部電影：key = 去掉裝飾字的片名（跟片刻評分同一把鍵，所以片名帶「重映」「特別場」也算同一部）。
  *  記下片名、英文片名、海報，下檔後清單上還是看得到；fest = 從哪個影展收藏的（影展結束後也連得回去） */
+/** 收藏的影人：id = TMDB 人物編號（認人只看它），name／orig／img 是收藏當下的名字、原文名、TMDB 照片路徑 */
+export interface FavPerson { id: number; name: string; orig?: string; img?: string; at: number }
 export interface FavMovie { key: string; title: string; en?: string; poster?: string; fest?: { id: string; film: string; name: string }; fid?: string /* 電影編號（收藏當下認得出來才有） */; at: number }
 
 export type MapsApp = "apple" | "google";
@@ -303,9 +306,9 @@ export function saveSettings(s: Settings): void {
 // ── 用 Google 登入同步設定（網頁版）──
 const DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
 /** 會同步的設定：三種收藏、廣告時間、地圖、通知的選項。行事曆名稱是每台裝置各自的，不同步 */
-export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; favIssuers?: string[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean }
+export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; favIssuers?: string[]; favPeople?: FavPerson[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean }
 export function syncPick(s: Settings): SyncData {
-  return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
+  return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
 }
 // ── 看完後提醒：加入行事曆的場次散場後，提醒評分、記觀影日期（只在 App 裡提醒，不推播）──
 /** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
@@ -343,12 +346,25 @@ export function calEventTitle(title: string, s: { calPlain?: boolean }): string 
   const t = String(title || "").trim();
   return s.calPlain || /^《.*》$/.test(t) ? t : `《${t}》`;
 }
+/** 收藏影人的清單把關：編號要是正整數、名字不能空，照片只收 TMDB 的路徑；最多 200 位 */
+export function okFavPeople(list: unknown): FavPerson[] {
+  const out: FavPerson[] = [];
+  for (const x of Array.isArray(list) ? (list as Partial<FavPerson>[]) : []) {
+    const id = Number(x && x.id), name = String((x && x.name) || "").slice(0, 60);
+    if (!Number.isInteger(id) || id <= 0 || !name || out.some((y) => y.id === id)) continue;
+    const img = /^\/[\w.-]+$/.test(String(x.img || "")) ? String(x.img) : "";
+    out.push({ id, name, ...(x.orig ? { orig: String(x.orig).slice(0, 60) } : {}), ...(img ? { img } : {}), at: Number(x.at) || 0 });
+    if (out.length >= 200) break;
+  }
+  return out;
+}
 /** 把伺服器上的那一份整個套用到這台（另一台改過之後，這台開啟時用） */
 export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
   const out: Settings = { ...s };
   if (Array.isArray(r.favorites)) out.favorites = r.favorites.filter((x) => typeof x === "string");
   if (Array.isArray(r.favMovies)) out.favMovies = r.favMovies.filter((f) => f && typeof f.key === "string" && typeof f.title === "string");
   if (Array.isArray(r.favIssuers)) out.favIssuers = r.favIssuers.filter((x) => typeof x === "string");
+  if (Array.isArray(r.favPeople)) out.favPeople = okFavPeople(r.favPeople);
   if (typeof r.ads === "number") out.ads = r.ads;
   if (r.maps === "apple" || r.maps === "google") out.maps = r.maps;
   if (r.notify && typeof r.notify === "object") out.notify = r.notify;
@@ -367,6 +383,7 @@ export function syncMerge(local: Settings, r: Partial<SyncData>): Settings {
     favorites: Array.isArray(r.favorites) ? uniq([...remote.favorites, ...(untouched ? [] : local.favorites)], (x) => x) : local.favorites,
     favMovies: uniq([...(remote.favMovies || []), ...(local.favMovies || [])], (x) => x.key),
     favIssuers: uniq([...(remote.favIssuers || []), ...(local.favIssuers || [])], (x) => x),
+    favPeople: uniq([...(remote.favPeople || []), ...(local.favPeople || [])], (x) => String(x.id)),
   };
 }
 
@@ -5305,7 +5322,7 @@ export async function searchPeople(query: string, max = 3): Promise<PersonHit[]>
 }
 /** 影人頁的一部片：片刻有的（tw）用片刻的片名、海報、狀態；沒有的用 TMDB 的（c，點了走片庫建檔） */
 export interface PersonFilm { title: string; y: number; roles: number; tw: TwFilm | null; c: { id: number; t: string; o: string; y: number; p: string } | null; poster: string }
-export interface PersonPage { id: number; name: string; orig: string; img: string; tw: PersonFilm[]; more: PersonFilm[]; partial: boolean /* true = TMDB 的完整作品這次讀不到，只列得出片刻有的 */ }
+export interface PersonPage { id: number; name: string; orig: string; img: string; imgPath: string /* TMDB 照片路徑（收藏時記下來） */; tw: PersonFilm[]; more: PersonFilm[]; partial: boolean /* true = TMDB 的完整作品這次讀不到，只列得出片刻有的 */ }
 const personMem: Record<number, { at: number; job: Promise<PersonPage | null> }> = {};
 /** 片刻的片 ↔ 索引裡的代號、TMDB 電影編號 */
 async function personFilmMaps(): Promise<{ byCode: Map<string, TwFilm>; byTm: Map<number, TwFilm>; tmOf: Map<string, number> }> {
@@ -5363,11 +5380,29 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
     const have: Record<string, number[]> = {};
     for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
     const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: giftImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", "w185"), tw: twOnce, more: rest, partial: !srv };
+    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: giftImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", "w185"), imgPath: (srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", tw: twOnce, more: rest, partial: !srv };
   })();
   personMem[id] = { at: Date.now(), job };
   job.then((v) => { if (!v || v.partial) delete personMem[id]; }, () => { delete personMem[id]; });
   return job;
+}
+/** 收藏的影人現在有哪些片在上映、即將上映（只看片刻的人名索引：資料流程照同一個認定查到的演職員）。索引讀不到就是空的 */
+export async function peopleNowSoon(ids: number[]): Promise<Record<number, { now: string[]; soon: string[] }>> {
+  const out: Record<number, { now: string[]; soon: string[] }> = {};
+  const [a, , maps] = await Promise.all([peopleFirst(), peopleRest().catch(() => null), personFilmMaps().catch(() => null)]);
+  const b = peopleMoreDone && peopleMore ? await peopleMore : null;
+  if (!a || !maps) return out;
+  for (const id of ids) {
+    const row = a.byId.get(id) || (b && b.byId.get(id)) || null, now: string[] = [], soon: string[] = [];
+    if (row) for (let i = 4; i < row.length; i++) {
+      const code = a.f[Math.floor((row[i] as number) / 16)], tw = maps.byCode.get(code);
+      if (!tw || tw.kind === "year") continue;
+      const t = twInfo(tw).title, list = tw.kind === "now" ? now : soon;
+      if (list.indexOf(t) < 0) list.push(t);
+    }
+    out[id] = { now, soon: soon.filter((t) => now.indexOf(t) < 0) };
+  }
+  return out;
 }
 /** 片刻那一部的海報（跟清單、電影頁同一張）；沒有才用 TMDB 的 */
 export const personPoster = (f: PersonFilm): Promise<string> => { if (!f.tw) return Promise.resolve(f.poster); const i = twInfo(f.tw); return relPoster(i.title, i.release, f.poster); };
