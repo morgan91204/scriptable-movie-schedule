@@ -81,6 +81,7 @@ class App {
   // 確認頁可調整的欄位
   runtime = 0;
   seat = "";
+  seatAll = false; // 影廳／座位頁：各廳的座位建議展開了沒（預設只顯示這場那一廳）
   seatData: SeatData | null = null; // 影廳座位建議（確認行程頁讀，最多等 1.5 秒）
   loadingText = "讀取中…";
 
@@ -4747,7 +4748,7 @@ class App {
             onTap={() => this.go(() => this.runtimeView())}
           />
           <Item icon="⏱" title="片前預留時間" subtitle={`${this.settings.ads} 分鐘（廣告和預告片）`} steps={{ list: AD_STEPS.map(String), now: String(this.settings.ads) }} chevron={false} onTap={() => this.cycleAds()} />
-          <Item icon="💺" title="影廳／座位" subtitle={[this.seat || "未填（選填）", tipLine].filter(Boolean).join("\n")} right="修改" onTap={() => this.go(() => this.seatView(p))} />
+          <Item icon="💺" title="影廳／座位" subtitle={[this.seat || "未填（選填）", tipLine].filter(Boolean).join("\n")} right="修改" onTap={() => { this.seatAll = false; this.go(() => this.seatView(p)); }} />
           {IS_WEB ? null : <Item icon="📅" title="行事曆" subtitle={this.calendarName} right="更換" onTap={() => this.go(() => this.calendarView())} />}
         </Section>
         <Button label="✓ 加入行事曆" onTap={() => this.save(p)} />
@@ -4945,7 +4946,9 @@ class App {
     const tip = p ? seatTips(this.seatData, p.cinema, this.seat, p.version.label) : { halls: [], hit: [] };
     const d = this.seatData;
     // 這一場對得上的廳排最前面；點一廳把影廳帶進輸入框（座位再自己補）
-    const halls = tip.hit.concat(tip.halls.filter((x) => tip.hit.indexOf(x) < 0)); // 不要用 h 當變數名：JSX 的 h 會被蓋掉
+    // 預設只顯示這場對到的廳，其他廳收在「顯示全部」裡（不要用 h 當變數名：JSX 的 h 會被蓋掉）
+    const rest = tip.halls.filter((x) => tip.hit.indexOf(x) < 0);
+    const halls = this.seatAll || !tip.hit.length ? tip.hit.concat(this.seatAll ? rest : []) : tip.hit;
     return (
       <Page title="影廳／座位" onBack={() => this.back()}>
         <Note text="選填，會寫進行程備註。例如：7 廳 H12、H13" />
@@ -4958,13 +4961,14 @@ class App {
             this.back();
           }}
         />
-        {halls.length && d ? (
+        {tip.halls.length && d ? (
           <section class="sec">
             <h2 class="sec-title">座位建議</h2>
             <div class="group">
               {halls.map((x) => (
                 <Item title={x.h + (/^2D/.test(x.f) ? "" : `・${x.f}`)} subtitle={[x.hn, x.sn].filter(Boolean).join("；")} badge={tip.hit.indexOf(x) >= 0 ? "這場" : undefined} right={seatRowLabel(x.r)} chevron={false} onTap={() => { this.seat = x.h; }} />
               ))}
+              {rest.length && !this.seatAll ? <Item title={tip.hit.length ? `顯示其他 ${rest.length} 個廳` : `顯示這間 ${rest.length} 個廳的建議`} accent chevron={false} onTap={() => { this.seatAll = true; }} /> : null}
             </div>
             <p class="hint">點一廳帶入影廳。資料來源：<a class="hlink" href={d.src} target="_blank" rel="noopener">{esc(d.author)}〈{esc(d.title)}〉</a>（<a class="hlink" href={d.licenseUrl} target="_blank" rel="noopener">{esc(d.license)}</a>）。作者偏好坐稍前排、讓畫面填滿視野，僅供參考。</p>
           </section>
