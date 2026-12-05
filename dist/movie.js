@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2251
+// @movie-schedule-app 電影行程 v2026.12.05-2304
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1521,6 +1521,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "通知設定拿掉「勿擾時段」：以前開著的也不再生效，夜間不想被吵請用手機的專注模式／勿擾模式" },
       { kind: "new", text: "意見回饋有新進度會通知你：站長改了狀態或回覆時，有開通知的裝置會收到推播，點了直接開意見回饋頁" },
       { kind: "new", text: "意見回饋看得到處理進度：每一筆的時間、狀態（已收到、處理中、已處理）和站長的回覆一筆一筆列出來，站長可以回覆不只一次" },
       { kind: "better", text: "管理員處理回饋：「處理狀態」那一排選項上下置中、四顆一樣寬" },

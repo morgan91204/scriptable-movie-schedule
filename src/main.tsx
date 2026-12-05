@@ -187,7 +187,7 @@ class App {
     // 連點頁籤重新整理之後：回到剛才那個頁籤
     if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); if (/^(movies|cinemas|settings|activity)$/.test(t)) this.switchTab(t); } } catch (_) {} }
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
-    this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、勿擾時段等設定是不是最新的
+    this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
     const peek = () => { if (signedIn()) social<{ unread?: number }>("me").then((d) => this.setUnread(d.unread || 0), () => undefined); else this.setUnread(0); };
     peek();
     if (IS_WEB) this.homeExtras().catch(() => undefined);
@@ -2860,7 +2860,7 @@ class App {
     const reply = this.adminFbReply || "";
     const keep = (v?: Record<string, string>) => { if (v && typeof v.r === "string") this.adminFbReply = v.r; };
     const run = async (body: Record<string, unknown>, ok: string) => {
-      try { const r = await sy.adm("fb", { op: "update", id: f.id, ...body }); const p = r && r.push; await this.ui.toast(ok + (p ? (p.sent ? `，已通知對方（${p.sent} 台）` : p.held ? "，對方在勿擾時段，過了才會通知" : "，對方沒開通知，打開 App 才會看到") : "")); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+      try { const r = await sy.adm("fb", { op: "update", id: f.id, ...body }); const p = r && r.push; await this.ui.toast(ok + (p ? (p.sent ? `，已通知對方（${p.sent} 台）` : "，對方沒開通知，打開 App 才會看到") : "")); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
       <Page title="處理回饋" onBack={() => this.back()}>
@@ -3324,9 +3324,7 @@ class App {
       if (id === "fmt" && !prefs.fmt && !(prefs.fmts || []).length) return set({ fmt: true, fmts: ["IMAX"] });
       set({ [id]: !prefs[id] });
     };
-    const fmts = prefs.fmts || [], preDays = prefs.preDays || 3, quiet = notifyQuiet(prefs);
-    const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
-    const hours = Array.from({ length: 24 }, (_, h) => ({ id: String(h), label: hh(h) }));
+    const fmts = prefs.fmts || [], preDays = prefs.preDays || 3;
     const noteOf = (k: { id: NotifyKind; note: string }) =>
       k.id === "end" ? endNote : k.id === "pre" ? `上映前 ${preDays} 天提醒一次` : k.id === "fmt" ? (fmts.length ? `${fmts.join("、")} 開始有場次` : k.note) : k.id === "favc" ? `${k.note}；目前收藏 ${this.settings.favorites.length} 間` : k.note;
     const row = (k: (typeof NOTIFY_KINDS)[number]) => <Item icon={prefs[k.id] ? "✅" : "⬜️"} title={k.label} subtitle={noteOf(k)} chevron={false} onTap={() => toggle(k.id)} />;
@@ -3340,7 +3338,7 @@ class App {
     const endNote = `${pick.fav && !picked.length ? "你收藏的影城裡" : notifyEndScope(prefs) + "合計"}，還在放映的影城從比較多變成剩下 ${max} 間以下`;
     return (
       <>
-        <Section title="社群" hint={signedIn() ? "事情發生的當下就通知；有開勿擾時段的話，那段時間的會留到之後再發。" : "要先用 Google 帳號登入，這兩種才會發。"}>
+        <Section title="社群" hint={signedIn() ? "事情發生的當下就通知。" : "要先用 Google 帳號登入，這兩種才會發。"}>
           {NOTIFY_KINDS.filter((k) => k.group === "social").map(row)}
         </Section>
         {this.meMem && this.meMem.data.admin ? (
@@ -3386,11 +3384,6 @@ class App {
         ) : null}
         <Section title="每週摘要與公告" hint="不用收藏電影也會發；預設關閉，想要再打開。「收藏影城每週新片」要先有收藏影城。">
           {NOTIFY_KINDS.filter((k) => k.group === "all").map(row)}
-        </Section>
-        <Section title="勿擾時段" hint={quiet.on ? `${hh(quiet.from)} 到${quiet.from > quiet.to ? "隔天" : ""} ${hh(quiet.to)} 所有通知都不發（包含社群的回覆、追蹤），這段時間的留到之後再發。` : "任何時間都可能發通知。"}>
-          <Item icon={quiet.on ? "✅" : "⬜️"} title="晚上不要通知我" chevron={false} onTap={() => set({ quietOn: !quiet.on })} />
-          {quiet.on ? <PickRow title="開始" name="qfrom" value={String(quiet.from)} options={hours} onPick={(v) => set({ quietFrom: Number(v) })} /> : null}
-          {quiet.on ? <PickRow title="結束" name="qto" value={String(quiet.to)} options={hours} onPick={(v) => set({ quietTo: Number(v) })} /> : null}
         </Section>
         <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。你收藏的片名存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
           <Item icon="📨" title="傳一則測試通知" subtitle="確認這台裝置收得到" chevron={false} onTap={async () => { await this.ui.toast((await p.test()) ? "已送出，幾秒內應該會收到" : "送不出去，請關閉通知後重新開啟"); }} />
@@ -3513,7 +3506,7 @@ class App {
       <Page title="發送公告" subtitle="管理員專區" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : null}
         {plan ? (
-          <Section title="確定要發嗎" hint="發出去收不回來。在勿擾時段裡的人，會等時段過了才收到；今天已經收過 2 則的裝置不會再收到推播。">
+          <Section title="確定要發嗎" hint="發出去收不回來。今天已經收過 2 則的裝置不會再收到推播。">
             <Note kind="warn" text={`推播會送給 ${plan.total} 台裝置（${name(AUDS, plan.aud)}），點了會開「${name(URLS, plan.url)}」。${plan.inapp ? "同一群人裡沒收到推播的，7 天內打開 App 會在首頁看到一張卡片。" : "不顯示在 App 裡。"}標題：${plan.title}｜內文：${plan.body}`} />
             <div class="nt-form">
               {plan.total || plan.inapp ? <Button label="確定發送" onTap={async () => {
