@@ -152,6 +152,7 @@
     dropEventDup: () => dropEventDup,
     dropStaleCaches: () => dropStaleCaches,
     duePlans: () => duePlans,
+    enOf: () => enOf,
     expireShowtimes: () => expireShowtimes,
     extractTmdbKey: () => extractTmdbKey,
     favFix: () => favFix,
@@ -3017,6 +3018,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   function releaseLabel(d) {
     return d && /^\d{4}-\d{2}-\d{2}/.test(d) ? `${d.slice(0, 10).replace(/-/g, "/")} 上映` : "";
+  }
+  function enOf(title) {
+    const k = normTitle(title);
+    const m = (moviesCache || []).find((x) => normTitle(x.title) === k);
+    return m && m.en || "";
   }
   function releaseOf(title) {
     const k = normTitle(title), b = normTitle(baseTitle(title));
@@ -6117,7 +6123,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1255",
+    version: "2026.12.05-1301",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

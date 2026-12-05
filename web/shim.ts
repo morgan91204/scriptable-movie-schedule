@@ -448,6 +448,14 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
 }
 (g as any).__noteCard = noteCard;
 const yearUrls: Record<string, string> = {};
+const noteUrls: Record<string, string> = {};
+/** 畫短評圖卡，回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
+g.ShareSheet.noteImage = async (spec: NoteSpec): Promise<string> => {
+  const key = JSON.stringify(spec);
+  if (noteUrls[key]) return noteUrls[key];
+  const blob = await noteCard(spec).catch(() => null);
+  return blob ? (noteUrls[key] = URL.createObjectURL(blob)) : "";
+};
 /** 畫年度回顧圖，回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
 g.ShareSheet.yearImage = async (spec: YearSpec, kind: "story" | "post"): Promise<string> => {
   const key = kind + JSON.stringify(spec);

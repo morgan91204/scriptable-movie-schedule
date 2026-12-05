@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_HALLS, giftKind, giftLabel, giftImg, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -2813,7 +2813,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["plink", "從分享的個人頁連結點進來"], ["ylink", "從年度回顧圖的 QR Code 點進來"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享短評圖卡"], ["plink", "從分享的個人頁連結點進來"], ["ylink", "從年度回顧圖的 QR Code 點進來"], ["nlink", "從短評圖卡的 QR Code 點進來"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
     const acts = (d: Day) => pick(d, [["login", "登入"], ["act-vote", "評分"], ["act-note", "短評／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
     const extra = (d: Day) => [pick(d, [["push-fav", "收藏通知"], ["push-social", "社群通知"], ["push-admin", "管理員通知"]]) && "送出通知：" + pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]), pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]) && "實際對外抓取：" + pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `抓取失敗 ${num(d.n["fetch-fail"])}` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""].filter(Boolean).join("｜");
@@ -3829,10 +3829,50 @@ class App {
   /** 短評頁：上面寫（或改）自己的一句話，下面是大家的。另開一頁，不擠在電影頁。
    *  防雷：輸入框提醒不提劇情、可以自己標「可能有雷」、偵測到劇透字眼送出前問一次；有雷的預設摺疊，點了才顯示。
    *  每則可以檢舉（劇透／不當內容／廣告），被多人檢舉的由伺服器自動摺疊或隱藏 */
+  noteJustSent: { k: string; x: string } | null = null; // 剛送出的短評：討論區最上面問一次要不要做成圖卡分享
+  noteCardDark = false; // 短評圖卡：深色卡片
   noteFocus: { x: string; at: number; head?: boolean } | null = null; // 從片單、個人頁點某一則短評進來：到討論區後捲到那一則並標亮（用內容對）
   noteReplyTo = 0; // 正在回覆哪一則（0 = 沒有）
   noteReplyDraft = ""; // 回覆打到一半的字
   noteMenu = 0; // 哪一則的「⋯」選單是開的
+  /** 短評做成限時動態圖卡（參考 IG／Threads 把留言分享到限動）：預覽、切換淺色深色、分享或存圖。
+   *  QR Code 連到這部片的短評（?m=片名&n=1）；海報跟電影頁同一張（moviePoster） */
+  async noteShareView(title: string, n: ReviewNote): Promise<string> {
+    const sheet = ShareSheet as any;
+    if (!IS_WEB || !sheet.noteImage) return <Page title="分享短評" onBack={() => this.back()}><Section><Note text="短評圖卡目前只有網頁版有。" /></Section></Page>;
+    const me = n.by ? null : await social<{ user: Profile | null }>("me").then((r) => r.user).catch(() => null);
+    const by = n.by || (me && me.pub ? me : null);
+    const poster = await moviePoster(title).catch(() => "");
+    const rel = releaseOf(title), en = enOf(title);
+    const id = fidKnown(title);
+    const spec = {
+      name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬",
+      s: n.s || 0, text: n.x, title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
+      // 連結盡量用 IMDb 編號（短、看得出是哪一部、QR Code 也比較簡單）；不知道編號的片才用片名
+      link: id ? `${SITE_URL}/?i=${id}&n=1` : `${SITE_URL}/?m=${encodeURIComponent(title)}&n=1`, scan: "掃描看這部片", dark: this.noteCardDark,
+    };
+    const url: string = await sheet.noteImage(spec).catch(() => "");
+    const file = `pianke-note.png`, canSend = !!(sheet.canSendImage && sheet.canSendImage());
+    const send = (save: boolean) => async () => {
+      const r = await sheet.sendImage(url, file, save, "");
+      if (r !== "fail") useEvent("nshare");
+      if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+    };
+    return (
+      <Page title="分享短評" subtitle={`《${title}》`} onBack={() => this.back()}>
+        <Seg active={this.noteCardDark ? "dark" : "light"} items={[{ id: "light", label: "淺色卡片" }, { id: "dark", label: "深色卡片" }]} onPick={(v) => { this.noteCardDark = v === "dark"; }} />
+        <Section hint="QR Code 會連到這部片的短評。海報來自 TMDB。">
+          {url ? <div class="yr-pv story"><img src={url} alt="短評圖卡" /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
+          {url ? (
+            <div class="yr-btns">
+              {canSend ? <Button label="分享" onTap={send(false)} /> : null}
+              <Button kind={canSend ? "secondary" : undefined} label="儲存圖片" onTap={send(true)} />
+            </div>
+          ) : null}
+        </Section>
+      </Page>
+    );
+  }
   async notesView(title: string): Promise<string> {
     const dk = dataKey(title);
     // 上次寫到一半就離開：把字放回輸入框，接著寫
@@ -3855,7 +3895,7 @@ class App {
       try { await job; if (done) await this.ui.toast(done); return true; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return false; }
     };
     const send = async (text: string, sp: boolean) => {
-      if (await say(addNote(title, text, sp), "短評已送出")) { delete this.noteDrafts[dk]; this.noteReset(); await this.askNickname(); }
+      if (await say(addNote(title, text, sp), "短評已送出")) { delete this.noteDrafts[dk]; this.noteReset(); if (!sp && IS_WEB) this.noteJustSent = { k: dk, x: text }; await this.askNickname(); }
     };
     const submit = async (v?: Record<string, string>) => {
       keep(v);
@@ -3904,7 +3944,10 @@ class App {
       up: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4.5 12.5H9V20h6v-7.5h4.5z"/></svg>',
       down: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 11.5H9V4h6v7.5h4.5z"/></svg>',
       more: '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+      share: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
     };
+    /** 這一則能不能做成圖卡分享：第一層短評、沒有雷、沒刪沒藏；別人的要有公開個人頁（有暱稱才顯示 by） */
+    const canShare = (n: ReviewNote) => IS_WEB && !n.r && !n.sp && !n.del && !n.hidden && !!(n.mine || n.by);
     /** 一則（短評或回覆）：上面一行頭像＋名字＋時間，中間內容，右下一排圖示（更多、回覆、推 分數 噓），底下縮排接著它的回覆 */
     const row = (n: ReviewNote, depth: number): string => {
       const kids = kidsOf[n.id] || [];
@@ -3934,6 +3977,7 @@ class App {
           {n.mine && n.hidden ? <div class="th-warn">這則被多人檢舉，目前別人看不到。</div> : null}
           <div class="th-acts">
             <button class={"ib" + (menu ? " on" : "")} aria-label="更多" aria-expanded={menu ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = menu ? 0 : n.id; }}>{ICO.more}</button>
+            {canShare(n) ? <button class="ib" aria-label="分享成圖卡" onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.noteShareView(title, n), "產生圖卡…"); }}>{ICO.share}</button> : null}
             <button class={"ib" + (replying ? " on" : "")} aria-label="回覆" onTap={(v: Record<string, string>) => { keep(v); this.noteReplyDraft = ""; this.noteReplyTo = replying ? 0 : n.id; this.noteMenu = 0; }}>{ICO.reply}</button>
             <span class="th-vote">
               {n.mine ? <span class="ib off">{ICO.up}</span> : <button class={"ib" + (n.my === 1 ? " up" : "")} aria-label="推" aria-pressed={n.my === 1 ? "true" : "false"} onTap={vote(1)}>{ICO.up}</button>}
@@ -3971,6 +4015,22 @@ class App {
         if (left) { this.noteDrafts[dk] = { x: left, sp: !!this.noteSpoil }; this.back(); await this.ui.toast("短評還沒送出，已幫你留著"); return; }
         delete this.noteDrafts[dk]; this.back();
       }}>
+        {(() => {
+          // 剛送出的短評：問一次要不要分享到限動（離開這部片、按掉、或分享過就不再問）
+          const js = this.noteJustSent;
+          if (!js || js.k !== dk) return null;
+          const mineNote = tops.find((n) => n.mine && n.x === js.x && !n.sp && !n.del);
+          if (!mineNote) return null;
+          return (
+            <div class="nb pl">
+              <span class="nb-t"><b>做成圖卡分享到限動？</b><br />把剛寫的短評做成一張圖，IG、Threads 都能發</span>
+              <div class="pl-btns">
+                <button class="pl-b" onTap={() => { this.noteJustSent = null; this.go(() => this.noteShareView(title, mineNote), "產生圖卡…"); }}>做圖卡</button>
+                <button class="pl-b dim" onTap={() => { this.noteJustSent = null; }}>不用</button>
+              </div>
+            </div>
+          );
+        })()}
         <Section>
           {!voted ? <Note text="先替這部片評分，就可以寫短評。回覆、推和噓不用先評分。" /> : mineCount >= maxMine ? <Note text={`這部片你已經發了 ${maxMine} 則短評，先刪掉一則才能再發（回覆不受這個限制）。`} /> : !editing ? (
             // 收起來的樣子：像留言區最上面那一格「寫點什麼…」，點了才展開
@@ -5969,7 +6029,18 @@ class App {
       else this.go(() => <Page title="個人頁" onBack={() => this.back()}><Note kind="warn" text="找不到這個帳號（可能已經刪除）。" /></Page>);
       return;
     }
-    const title = param("m").trim().slice(0, 120);
+    let title = param("m").trim().slice(0, 120);
+    // 只有 IMDb 編號（?i=tt…，短評圖卡的 QR Code）：找台灣資料裡認定成這個編號的片
+    if (!title && /^tt\d{6,10}$/.test(param("i"))) {
+      const tw = await twFilmOfImdb(param("i")).catch(() => null);
+      this.tab = "movies";
+      this.stack = [() => this.movieListView()];
+      if (!tw) { this.go(() => <Page title="找不到這部片" onBack={() => this.back()}><Note kind="warn" text="這部片目前不在片刻的場次、即將上映或歷年資料裡。" /></Page>); return; }
+      await this.openTw(tw);
+      title = tw.kind === "now" ? tw.m.title : tw.kind === "soon" ? tw.u.title : tw.x.name;
+      if (param("n") === "1") { useEvent("nlink"); this.go(() => this.notesView(title), "讀取短評…"); }
+      return;
+    }
     if (!title) return;
     const fid = param("f"), film = param("ff");
     const fav: FavMovie = { key: communityKey(title), title, at: 0, ...(fid ? { fest: { id: fid.slice(0, 40), film: film.slice(0, 80), name: "" } } : {}) };
@@ -5979,8 +6050,10 @@ class App {
     const row = tw ? null : (await favMovieRows({ ...this.settings, favMovies: [fav] }).catch(() => [] as FavRow[]))[0];
     this.tab = "movies";
     this.stack = [() => this.movieListView()];
-    if (tw) { await this.openTw(tw); return; }
-    if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${title}》…`);
+    if (tw) await this.openTw(tw);
+    else if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${title}》…`);
+    // 短評圖卡的 QR Code（&n=1）：電影頁開好後，接著打開這部片的短評
+    if (param("n") === "1") { useEvent("nlink"); this.go(() => this.notesView(title), "讀取短評…"); }
   }
   async share(p: Pick) {
     await ShareSheet.present([shareText({ ...p, address: p.address }, this.start(p), this.runtime ? this.end(p) : undefined, this.seat, this.settings.maps)]);
