@@ -5568,7 +5568,13 @@ class App {
           <div class="body"><div class="title">週次</div></div>
           <span class="wk-nav">
             <button class={"wk-b cv l" + (older ? "" : " off")} aria-label="上一週" title="上一週（鍵盤 ←）" onTap={older ? () => { this.boxWeek = older.id; } : undefined}></button>
-            <button class={"wk-l" + (past ? " past" : "")} aria-label={past ? "回到最新一週" : "最新一週"} onTap={past ? () => { this.boxWeek = ""; } : undefined}><b>{esc(cur.label)}</b><small>{past ? `${esc(cur.note)}｜點一下回最新` : "最新一週"}</small></button>
+            {/* 中間那格上面疊一個看不見的系統選單：點了直接跳到任何一週（週次多的時候不用一週一週翻），第一個選項就是最新一週 */}
+            <span class={"wk-l" + (past ? " past" : "")}>
+              <b>{esc(cur.label)}</b><small>{past ? `${esc(cur.note)} ▾` : "最新一週 ▾"}</small>
+              <select class="wk-s" name="wk" aria-label="選擇週次" onInput={(v: Record<string, string>) => { const o = board.weeks.find((x) => x.id === v.wk); if (o) this.boxWeek = o.note === "最新" ? "" : o.id; }}>
+                {board.weeks.map((o) => <option value={o.id} selected={o.id === cur.id}>{esc(`${o.label}（${o.note}）`)}</option>)}
+              </select>
+            </span>
             <button class={"wk-b cv r" + (newer ? "" : " off")} aria-label="下一週" title="下一週（鍵盤 →）" onTap={newer ? () => { this.boxWeek = newer.note === "最新" ? "" : newer.id; } : undefined}></button>
           </span>
         </div>
@@ -5628,7 +5634,7 @@ class App {
             ) : null}
             {/* 評分人數少的片（分數不太準）要不要排在後面：點一下切換，不用展開 */}
             {board.fewOption ? <Item kv tone="pick" title={board.rate === "community" ? "未滿人數的片" : "評分人數少的片"} right={board.fewLast ? (board.rate === "community" ? "排在中間 ⇄" : "排在後面 ⇄") : "照分數一起排 ⇄"} chevron={false} onTap={() => { this.boxFewLast = !this.boxFewLast; }} /> : null}
-            {/* 週次：一列就能前後換（‹ 上一週、› 下一週）；正在看過去的週次時中間那格變藍色，點一下回最新 */}
+            {/* 週次：一列就能前後換（‹ 上一週、› 下一週）；點中間那格開系統選單直接跳到某一週。正在看過去的週次時中間那格變藍色 */}
             {board.weeks.length > 1 ? weekRow() : null}
             {board.statusPicks ? fold("status", "狀態", board.statusPicks.find((x) => x.id === (board.statusSel || ""))!.label + (board.statusSel ? `（${board.entries.length} 部）` : ""), board.statusSel ? "on" : undefined) : null}
             {board.statusPicks && this.boxOpen === "status" ? (
