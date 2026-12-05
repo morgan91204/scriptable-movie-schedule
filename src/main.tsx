@@ -4028,9 +4028,11 @@ class App {
               </label>
               <div class="cm-tagset wt-quick">
                 <button class={"cm-tag" + (seen === todayTPE() ? " on" : "")} onTap={() => save({ seen: todayTPE() }, "已記下：今天看的")}>今天</button>
-                <button class={"cm-tag" + (seen === "?" ? " on" : "")} onTap={() => save({ seen: "?" }, "已標記看過")}>不記得日期</button>
+                <button class={"cm-tag" + (seen === "?" ? " on" : "")} onTap={() => save({ seen: "?" }, "已標記看過（沒有日期，不會算進年度回顧）")}>不記得日期</button>
                 {seen ? <button class="cm-tag" onTap={() => save({ seen: "", how: [] }, "已清除觀影紀錄")}>清除</button> : null}
               </div>
+              {/* 年度回顧靠觀影日期分年份：沒填日期（含「不記得日期」）的片整部不會算進去，填的當下就講清楚 */}
+              {/^\d{4}-/.test(seen) ? null : <div class="wt-hint">有填日期才會算進年度回顧（看了幾部、月份分布、今年最愛）</div>}
             </div>
             <div class="cm-tagrow">
               <span class="cm-taghead">觀影方式（可複選）{how.length ? `：已選 ${howLabel(how)}` : ""}</span>
