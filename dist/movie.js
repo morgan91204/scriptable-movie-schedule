@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1603
+// @movie-schedule-app 電影行程 v2026.12.05-1607
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1051,6 +1051,8 @@ window.__gwSync=function(){var g=document.getElementById('gw');if(!g)return;var 
   var n=document.getElementById('gw-n');if(n)n.textContent=busy?('照片上傳中…'):a.length?('已選 '+a.length+' 張'+(a.length>1?'，會各記一筆':'')):'還沒選（不配圖）';};
 window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('.gw-up');if(!g||!up)return;var pick=up.getAttribute('data-pick')||'';
   var files=Array.prototype.slice.call(inp.files||[],0,10);inp.value='';var q=__gwUp.q||(__gwUp.q=[]);
+  // 上一次離開頁面時還卡著的（那一格已經不在畫面上）：清掉，不要擋住這一次
+  for(var qi=q.length-1;qi>=0;qi--)if(!q[qi].t.isConnected)q.splice(qi,1);if(__gwUp.cur&&!__gwUp.cur.isConnected){__gwUp.on=0;__gwUp.cur=null;}
   // 每張先放一格（排隊中），再一張一張傳：手機網路慢時不會同時塞好幾張
   files.forEach(function(f){
     var t=document.createElement('button');t.type='button';t.className='gw-i mine busy';t.setAttribute('data-g','mine');t.setAttribute('aria-label','自己上傳的照片');
@@ -1059,21 +1061,23 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
     var ov=document.createElement('span');ov.className='gw-ov';ov.textContent='等待上傳…';t.appendChild(ov);
     up.parentNode.insertBefore(t,up.nextSibling);q.push({t:t,ov:ov,src:src});});
   __gwSync();
-  var run=function(){if(__gwUp.on)return;var it=q.shift();if(!it)return;__gwUp.on=1;var t=it.t,ov=it.ov;
-    var next=function(){__gwUp.on=0;__gwSync();run();};
-    var fail=function(msg){t.classList.remove('busy');t.classList.add('bad');ov.textContent=msg+'，點一下移除';t.onclick=function(){t.remove();__gwSync();};next();};
+  var run=function(){if(__gwUp.on)return;var it=q.shift();if(!it)return;__gwUp.on=1;var t=it.t,ov=it.ov,over=0;__gwUp.cur=t;
+    var next=function(){if(over)return;over=1;clearTimeout(wd);__gwUp.on=0;__gwUp.cur=null;__gwSync();run();};
+    // 最多等 60 秒：伺服器或圖床沒回應就當失敗，換下一張（不會整排卡住）
+    var xr=null,wd=setTimeout(function(){if(xr)try{xr.abort();}catch(e){}fail('等太久沒回應');},60000);
+    var fail=function(msg){if(over)return;t.classList.remove('busy');t.classList.add('bad');ov.textContent=msg+'，點一下移除';t.onclick=function(){t.remove();__gwSync();};next();};
     var img=new Image();img.onerror=function(){fail('讀不到這張照片');};
     img.onload=function(){
       var k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);var data=c.toDataURL('image/jpeg',0.85);
       var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}
-      var x=new XMLHttpRequest();x.open('POST','/api/social/gift-upload');x.setRequestHeader('content-type','application/json');
-      x.upload.onprogress=function(e){if(e.lengthComputable)ov.textContent='上傳中 '+Math.min(99,Math.round(e.loaded/e.total*100))+'%';};
+      var x=new XMLHttpRequest();xr=x;x.open('POST','/api/social/gift-upload');x.setRequestHeader('content-type','application/json');
+      x.upload.onprogress=function(e){if(e.lengthComputable)ov.textContent=e.loaded>=e.total?'處理中…':'上傳中 '+Math.round(e.loaded/e.total*100)+'%';};
       x.onerror=function(){fail('網路不穩，上傳失敗');};
-      x.onload=function(){var d=null;try{d=JSON.parse(x.responseText);}catch(e){}
+      x.onload=function(){if(over)return;var d=null;try{d=JSON.parse(x.responseText);}catch(e){}
         if(x.status===200&&d&&d.url){t.setAttribute('data-p',d.url);t.classList.remove('busy');ov.remove();
           if(g.querySelectorAll('.gw-i.on').length<10)t.classList.add('on');t.setAttribute('onclick',pick);next();}
-        else fail(x.status===429?'今天上傳太多張了':x.status===503||(d&&d.error==='host refused')?'圖床暫時不能用':x.status===401?'要先登入':x.status===413?'照片太大':'上傳失敗');};
+        else fail(x.status===429?'今天上傳太多張了':x.status===503||(d&&d.error==='host refused')?'圖床暫時不能用':x.status===401?'要先登入':x.status===413?'照片太大':x.status===504?'圖床沒回應':'上傳失敗');};
       var sh=document.getElementById('gw-share');ov.textContent='上傳中 0%';x.send(JSON.stringify({token:tok,img:data,m:up.getAttribute('data-m')||'',share:!sh||sh.value==='1'}));};
     img.src=it.src;};
   run();};

@@ -928,7 +928,7 @@ export async function social(hub, path, b) {
     let d = null;
     const failLog = (st, msg) => { sql.exec("INSERT INTO upload_fail (at, st, msg, kb) VALUES (?, ?, ?, ?)", Date.now(), st, String(msg || "").slice(0, 300), Math.round(img.length * 0.75 / 1024)); sql.exec("DELETE FROM upload_fail WHERE id <= (SELECT MAX(id) - 30 FROM upload_fail)"); };
     try {
-      const r = await fetch((hub.env.IMGBB_BASE || "https://api.imgbb.com") + "/1/upload?key=" + encodeURIComponent(key), { method: "POST", body: form });
+      const r = await fetch((hub.env.IMGBB_BASE || "https://api.imgbb.com") + "/1/upload?key=" + encodeURIComponent(key), { method: "POST", body: form, signal: AbortSignal.timeout(40000) });
       const txt = await r.text().catch(() => "");
       try { d = JSON.parse(txt); } catch (_) { d = null; }
       if (!r.ok || !d || !d.success) failLog(r.status, d && d.error ? JSON.stringify(d.error) : txt.replace(/\s+/g, " "));
@@ -936,7 +936,7 @@ export async function social(hub, path, b) {
       const code = d && d.error && Number(d.error.code);
       if (code === 100 || code === 103) return json({ error: "host refused", code }, 502);
       if (!r.ok || !d || !d.success) return json({ error: "upload failed" }, 502);
-    } catch (e) { failLog(0, "連不到 ImgBB：" + String((e && e.message) || e)); return json({ error: "upload failed" }, 502); }
+    } catch (e) { const slow = e && (e.name === "TimeoutError" || e.name === "AbortError"); failLog(0, (slow ? "ImgBB 40 秒沒回應：" : "連不到 ImgBB：") + String((e && e.message) || e)); return json({ error: slow ? "host timeout" : "upload failed" }, slow ? 504 : 502); }
     const url = String((d.data && d.data.url) || "");
     if (!/^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(url)) return json({ error: "upload failed" }, 502);
     const fm = typeof m === "string" ? m.slice(0, 200) : "";
