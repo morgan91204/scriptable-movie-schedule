@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-0918
+// @movie-schedule-app 電影行程 v2026.12.05-0924
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -175,6 +175,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cl-list li.fresh:before{background:var(--accent);opacity:1}
 .cl-new{margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--accent);color:#fff;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
 .cm-opt{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--chip);color:var(--fg2);font-size:11px;font-weight:600;vertical-align:2px}
+.dq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px}
+.dq-q{font-size:14px;color:var(--fg)}
+.dq-btns{display:flex;flex-wrap:wrap;gap:6px}
+.dq-btns .cm-tag{color:var(--accent);font-weight:600}
+.dq-pick{position:relative;overflow:hidden;cursor:pointer}
+.dq-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;-webkit-appearance:none;appearance:none;cursor:pointer}
+.dq-link{font-size:14px;color:var(--accent);font-weight:600;padding:2px 0}
+.yr-undated{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;width:100%;padding:11px var(--inset);border-radius:12px;background:var(--card);font-size:14px;color:var(--fg);text-align:left}
+.yr-undated b{color:var(--accent);font-weight:600;white-space:nowrap}
 .wt-hint{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .cm-done{display:block;width:100%;margin-top:var(--gap-s);padding:11px 0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;text-align:center}
 .cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:14.5px;font-weight:600;text-align:center}
@@ -1282,7 +1291,9 @@ var CHANGELOG = [
     date: "2026/12/05",
     items: [
       { kind: "better", text: "電影頁的評分改成 IMDb 在最前面、TMDB 第二；依評分排序時的評分來源也照這個順序（預設一樣是 IMDb）" },
-      { kind: "better", text: "觀影紀錄還沒填日期時，會提醒「有填日期才會算進年度回顧」；點「不記得日期」也會說明這部片不會算進年度回顧" },
+      { kind: "new", text: "第一次評分後，分數下面會問「今天看的嗎？」：點「記為今天」或「選其他日期」就記下觀影日期（年度回顧靠它分年份）" },
+      { kind: "better", text: "年度回顧最上面會寫還有幾部沒填觀影日期，點「補日期」到我的片單，只列沒填日期的片；我的片單也多了「未填日期」篩選" },
+      { kind: "better", text: "觀影紀錄還沒填日期時提醒「填了觀影日期才會算進年度回顧」；評分卡最下面的「完成」改叫「收合」（點了就存，不用另外按）" },
       { kind: "better", text: "電影清單的排序順序調整：現正上映是本週票房、累計票房、評分、影城數、上映日期…；歷年電影是票房、評分、累計院數、上映日期…" }
     ]
   },

@@ -97,6 +97,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .cl-list li.fresh:before{background:var(--accent);opacity:1}
 .cl-new{margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--accent);color:#fff;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
 .cm-opt{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--chip);color:var(--fg2);font-size:11px;font-weight:600;vertical-align:2px}
+.dq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px}
+.dq-q{font-size:14px;color:var(--fg)}
+.dq-btns{display:flex;flex-wrap:wrap;gap:6px}
+.dq-btns .cm-tag{color:var(--accent);font-weight:600}
+.dq-pick{position:relative;overflow:hidden;cursor:pointer}
+.dq-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;-webkit-appearance:none;appearance:none;cursor:pointer}
+.dq-link{font-size:14px;color:var(--accent);font-weight:600;padding:2px 0}
+.yr-undated{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;width:100%;padding:11px var(--inset);border-radius:12px;background:var(--card);font-size:14px;color:var(--fg);text-align:left}
+.yr-undated b{color:var(--accent);font-weight:600;white-space:nowrap}
 .wt-hint{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .cm-done{display:block;width:100%;margin-top:var(--gap-s);padding:11px 0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;text-align:center}
 .cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:14.5px;font-weight:600;text-align:center}

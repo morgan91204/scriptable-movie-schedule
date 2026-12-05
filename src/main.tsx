@@ -893,7 +893,7 @@ class App {
     // 管理員：設定頁外面就看得到還有幾件沒處理（背景讀，讀好補畫上去；三分鐘內不重讀）
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
     const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres : 0;
-    const open = () => { this.diaryTab = "mine"; this.diaryMem = null; this.go(() => this.diaryView(), "讀取片單…"); };
+    const open = () => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); };
     const u = me && me.user;
     const statusTag = !u ? { text: "還沒取暱稱", tone: "warn" } : u.hidden ? { text: "已被停用", tone: "bad" } : u.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" };
     // 個人檔案縮成一列（頭像、暱稱、公開狀態）：自介、社群連結、數字、編輯和分享都在點進去的個人頁
@@ -1126,6 +1126,15 @@ class App {
     }
     return out;
   }
+  diaryUndated = false; // 我的片單只看「未填日期」的
+  /** 年度回顧頁首：「片單裡還有 N 部沒填觀影日期。補日期 ›」，點了到我的片單、只列沒填日期的 */
+  undatedBar(n: number): string {
+    return (
+      <button class="yr-undated" onTap={() => { this.diaryUndated = true; this.diaryTab = "mine"; this.go(() => this.diaryView(), "讀取片單…"); }}>
+        <span>片單裡還有 {n} 部沒填觀影日期。</span><b>補日期 ›</b>
+      </button>
+    );
+  }
   /** 設定 → 我的片單：自己看過、評過的片（追蹤對象的動態、找人在底部的「社群」頁籤） */
   async diaryView(): Promise<string> {
     const sy = this.sync();
@@ -1148,9 +1157,18 @@ class App {
     {
       const list = await this.myDiary().catch(() => null);
       const thumb = list && list.length ? await this.diaryThumbs(list) : () => undefined;
-      const groups = list ? this.diaryGroups(list) : [];
+      // 「未填日期」篩選：年度回顧只算有日期的，讓人集中補（沒有沒填日期的就不顯示這一排）
+      const undated = list ? list.filter((e) => !/^\d{4}-\d{2}-\d{2}$/.test(e.seen)) : [];
+      if (!undated.length) this.diaryUndated = false;
+      const groups = list ? (this.diaryUndated ? [{ label: "未填觀影日期", rows: undated.slice().sort((a, b) => b.at - a.at) }] : this.diaryGroups(list)) : [];
       body = !list ? <Note kind="warn" text="片單暫時讀不到" /> : list.length ? (
         <>
+          {undated.length ? (
+            <Chips scroll>
+              <Chip label="全部" muted={this.diaryUndated} onTap={() => { this.diaryUndated = false; }} />
+              <Chip label={`未填日期（${undated.length}）`} muted={!this.diaryUndated} onTap={() => { this.diaryUndated = true; }} />
+            </Chips>
+          ) : null}
           {groups.map((g) => (
             <Section title={`${g.label}（${g.rows.length} 部）`}>
               <div class="en-list">{g.rows.map((e) => this.entryRow(e, () => this.go(() => this.entryView(e.title, e)), thumb(e.k), true))}</div>
@@ -1544,7 +1562,7 @@ class App {
     else if (tab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
     else if (tab === "log") this.openLog();
     else if (tab === "now" || tab === "past") { this.movieMode = tab === "now" ? "box" : "year"; this.switchTab("movies"); }
-    else if (tab === "diary") { this.switchTab("settings"); if (signedIn()) { this.diaryTab = "mine"; this.diaryMem = null; this.go(() => this.diaryView(), "讀取片單…"); } }
+    else if (tab === "diary") { this.switchTab("settings"); if (signedIn()) { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); } }
     else if (tab === "notify") { this.switchTab("settings"); this.go(() => this.notifyView()); }
     else if (tab === "soon" || tab === "fest") { this.movieMode = tab; this.switchTab("movies"); }
   }
@@ -1928,7 +1946,8 @@ class App {
     if (!years.length)
       return (
         <Page title="年度回顧" onBack={() => this.back()}>
-          <Section><Empty icon="🎞" text={list.length ? "片單裡的片都還沒有填觀影日期，算不出是哪一年看的。到「我的片單」點一部片，填上觀影日期就可以了。" : "片單還是空的。看過的片評個分、填上觀影日期，年底就有回顧可以看。"} /></Section>
+          <Section><Empty icon="🎞" text={list.length ? "片單裡的片都還沒有填觀影日期，算不出是哪一年看的。補上觀影日期就可以了。" : "片單還是空的。看過的片評個分、填上觀影日期，年底就有回顧可以看。"} /></Section>
+          {undated ? this.undatedBar(undated) : null}
         </Page>
       );
     const year = years.indexOf(this.yearPick) >= 0 ? this.yearPick : years[0];
@@ -1996,8 +2015,9 @@ class App {
     return (
       <Page title="年度回顧" subtitle={`${year} 年・${es.length} 部`} onBack={() => this.back()}>
         {years.length > 1 ? <Chips scroll>{years.map((y) => <Chip label={`${y}`} muted={y !== year} onTap={() => { this.yearPick = y; }} />)}</Chips> : null}
+        {undated ? this.undatedBar(undated) : null}
         <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} />
-        <Section hint={[shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", undated ? `另外有 ${undated} 部沒填觀影日期，沒有算進來。` : "", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("")}>
+        <Section hint={[shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("")}>
           {url ? <div class={"yr-pv " + kind}><img src={url} alt={`${year} 年度回顧圖`} /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再進來試一次。" />}
           {/* 按鈕在圖的下面排成一列；預覽圖的高度照螢幕縮小，讓圖和按鈕在同一個畫面裡看得到，不用往下滑 */}
           {url ? (
@@ -3469,7 +3489,7 @@ class App {
         </Section>
         {await this.notifyLink()}
         <Section title="我的紀錄與收藏">
-          {signedIn() ? <Item icon="🎞" title="我的片單" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.go(() => this.diaryView(), "讀取片單…"); }} /> : null}
+          {signedIn() ? <Item icon="🎞" title="我的片單" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); }} /> : null}
           {/* 特典收藏：登入的人直接進收藏牆（讀過就顯示張數）；沒登入的也看得到這一列，點了先帶去登入 */}
           {signedIn()
             ? <Item icon="🎁" title="特典收藏" subtitle={this.giftMem && !this.giftMem.length ? "看電影拿到的海報、小卡，記在這裡" : ""} right={this.giftMem && this.giftMem.length ? `${this.giftMem.length} 件` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
@@ -4019,7 +4039,7 @@ class App {
     return (
       <>
             <div class="cm-tagrow">
-              <span class="cm-taghead">觀影時間{seen === "?" ? "（已標記看過，沒記日期）" : ""}</span>
+              <span class="cm-taghead">觀影時間{seen === "?" ? "（已看過・日期不詳）" : ""}</span>
               {/* 一顆看得懂的按鈕：上面寫「選擇日期」或已經選的日期；真正的日期選單疊在上面（透明），點下去直接開系統的日曆，選了就存，不用再按儲存 */}
               <label class={"wt-pick" + (/^\d{4}-/.test(seen) ? " on" : "")}>
                 <span class="wt-text">{/^\d{4}-/.test(seen) ? seen.replace(/-/g, "/") : "選擇日期"}</span>
@@ -4028,11 +4048,11 @@ class App {
               </label>
               <div class="cm-tagset wt-quick">
                 <button class={"cm-tag" + (seen === todayTPE() ? " on" : "")} onTap={() => save({ seen: todayTPE() }, "已記下：今天看的")}>今天</button>
-                <button class={"cm-tag" + (seen === "?" ? " on" : "")} onTap={() => save({ seen: "?" }, "已標記看過（沒有日期，不會算進年度回顧）")}>不記得日期</button>
+                <button class={"cm-tag" + (seen === "?" ? " on" : "")} onTap={() => save({ seen: "?" }, "已記為看過，補上日期就會算進年度回顧")}>不記得日期</button>
                 {seen ? <button class="cm-tag" onTap={() => save({ seen: "", how: [] }, "已清除觀影紀錄")}>清除</button> : null}
               </div>
               {/* 年度回顧靠觀影日期分年份：沒填日期（含「不記得日期」）的片整部不會算進去，填的當下就講清楚 */}
-              {/^\d{4}-/.test(seen) ? null : <div class="wt-hint">有填日期才會算進年度回顧（看了幾部、月份分布、今年最愛）</div>}
+              {/^\d{4}-/.test(seen) ? null : <div class="wt-hint">填了觀影日期才會算進年度回顧。</div>}
             </div>
             <div class="cm-tagrow">
               <span class="cm-taghead">觀影方式（可複選）{how.length ? `：已選 ${howLabel(how)}` : ""}</span>
@@ -4120,6 +4140,33 @@ class App {
       </button>
     );
   }
+  dateAsk = ""; // 剛第一次評分的那部片：分數下面問「今天看的嗎？」
+  /** 評分格下面的「今天看的嗎？［記為今天］［選其他日期］」：年度回顧靠觀影日期分年份，打完分順手記下來最省事。
+   *  記好了原地換成「已記錄 12/5 看的・修改」；選了「不記得日期」就不再問 */
+  dateQuick(title: string): string {
+    const dk = dataKey(title);
+    const e = (this.diaryMem ? this.diaryMem.list : []).find((x) => x.k === dk) || null;
+    if (!this.diaryMem) return "";
+    const seen = e ? e.seen : "";
+    if (seen === "?") return "";
+    const save = (body: Record<string, unknown>, done: string) => this.saveWatch(title, body, done);
+    if (/^\d{4}-/.test(seen))
+      return (
+        <div class="dq">
+          <span class="dq-q">已記錄 {Number(seen.slice(5, 7))}/{Number(seen.slice(8, 10))} 看的</span>
+          <button class="dq-link" onTap={() => { this.watchOpenFor = dk; }}>修改</button>
+        </div>
+      );
+    return (
+      <div class="dq">
+        <span class="dq-q">今天看的嗎？</span>
+        <div class="dq-btns">
+          <button class="cm-tag" onTap={() => save({ seen: todayTPE() }, "已記下：今天看的")}>記為今天</button>
+          <label class="cm-tag dq-pick">選其他日期<input name="dq" type="date" max={todayTPE()} value="" aria-label="觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { const d = String(v.dq || ""); if (d) return save({ seen: d }, `已記下：${d.replace(/-/g, "/")} 看的`); }} /></label>
+        </div>
+      </div>
+    );
+  }
   watchOpenFor = ""; // 哪一部片的「觀影紀錄」是展開的
   /** 評分卡裡的「觀影紀錄」（登入的人才有）：觀影時間、觀影方式，跟心得標籤一樣在同一頁展開，不用跳頁。
    *  沒評分也可以填（填了就算看過，會記進我的片單） */
@@ -4128,7 +4175,7 @@ class App {
     const open = this.watchOpenFor === k;
     const e = (this.diaryMem ? this.diaryMem.list : []).find((x) => x.k === k) || null;
     const seen = e ? e.seen : "", how = (e && e.how) || [];
-    const summary = [/^\d{4}-/.test(seen) ? seen.replace(/-/g, "/") : seen === "?" ? "看過" : "", howLabel(how)].filter(Boolean).join("｜");
+    const summary = [/^\d{4}-/.test(seen) ? seen.replace(/-/g, "/") : seen === "?" ? "已看過・日期不詳" : "", howLabel(how)].filter(Boolean).join("｜");
     const save = (body: Record<string, unknown>, done: string) => this.saveWatch(title, body, done);
     return (
       <>
@@ -4176,6 +4223,8 @@ class App {
     const vote = async (s: number) => {
     try {
         await communityVote(title, s === mine ? 0 : s);
+        // 第一次評分：分數下面問「今天看的嗎？」（改分不再問）。先把片單重讀一次，才知道這部片填過日期沒有
+        if (!mine && s && signedIn()) { this.dateAsk = communityKey(title); await this.myDiary(true).catch(() => []); }
         await this.ui.toast(s === mine ? "已取消你的評分" : `已儲存 ${s} 分`);
         if (s !== mine) await this.askNickname();
       } catch (e) {
@@ -4260,6 +4309,7 @@ class App {
             ))}
           </div>
           <div class="cm-ends"><span>不推薦</span><span>必看</span></div>
+          {mine && this.dateAsk === k ? this.dateQuick(title) : null}
           {mine ? (
             <>
               <button class="cm-tagbar" aria-expanded={tagsOpen ? "true" : "false"} onTap={() => { this.tagsOpenFor = tagsOpen ? "" : communityKey(title); }}>
@@ -4294,8 +4344,8 @@ class App {
               <i>{mine ? (c.notes ? "看全部／寫一句 ▸" : "寫一句 ▸") : "看全部 ▸"}</i>
             </button>
           ) : null}
-          {/* 點分數、標籤就已經儲存了；「完成」讓人知道可以結束（特典、短評標成選填），按了整張卡收到最小（只剩平均和一行摘要） */}
-          {rateOpen && mine ? <button class="cm-done" onTap={async () => { this.rateOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = ""; this.cardFold[k] = true; await this.ui.toast("評分已儲存"); }}>完成</button> : null}
+          {/* 點分數、標籤、日期就已經儲存了；最下面的「收合」（不叫「完成」，免得以為要按了才存）按了整張卡收到最小，特典、短評標成選填 */}
+          {rateOpen && mine ? <button class="cm-done" onTap={async () => { this.rateOpenFor = ""; this.tagsOpenFor = ""; this.watchOpenFor = ""; this.cardFold[k] = true; await this.ui.toast("評分已儲存"); }}>收合</button> : null}
           </>
           )}
         </div>
