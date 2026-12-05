@@ -47,6 +47,8 @@ type View = () => string | Promise<string>;
 /** 電影頁頂端要用的資料：預告／海報（x）、三大評分（r）、海報網址（p）、片刻評分（c：undefined 讀取中、false 讀不到） */
 type Extras = { x: MovieExtras | null; r: Ratings | null; p: string; px: Promise<MovieExtras | null>; loading: boolean; c: Community | false | undefined; genres: string[] };
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
+/** 更新內容一項的指紋（記哪些看過用；短字串就好，不用很嚴謹） */
+const logHash = (t: string): string => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
 /** 短評輸入框空著時給的開頭範例（點了放進輸入框接著寫） */
 const NOTE_STARTERS = ["最喜歡的是", "看完以後一直想到", "會推薦給喜歡"];
 
@@ -158,7 +160,7 @@ class App {
     this.settings = await loadSettings();
     await this.syncStart().catch(() => undefined);
     // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過，不亮紅點
-    if (!settingsStored && this.settings.seenLog === undefined) this.settings.seenLog = CHANGELOG_LATEST;
+    if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
     setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => ((t.id === "settings" && this.logUnread()) || (t.id === "activity" && this.unread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
     this.go(() => this.homeView(), "讀取影城清單…");
@@ -3268,18 +3270,35 @@ class App {
     );
   }
   /** 有沒有還沒看過的更新內容（設定分頁和那一列的小紅點） */
-  logUnread(): boolean { return !!CHANGELOG_LATEST && this.settings.seenLog !== CHANGELOG_LATEST; }
+  logUnread(): boolean { return !!CHANGELOG_LATEST && this.settings.seenLog !== CHANGELOG_LATEST && this.logFreshText() !== null; }
+  /** 記成「更新內容都看過了」：除了最新一段的 id 和項數，也記下那一段每一項的指紋，之後用內容（不是位置）判斷哪幾項是新的 */
+  logMarkSeen() {
+    this.settings.seenLog = CHANGELOG_LATEST;
+    this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : [];
+    saveSettings(this.settings);
+  }
+  /** 第一則還沒看過的更新（首頁那一條顯示它）；全部看過回傳 null */
+  logFreshText(): string | null {
+    const f = this.logNewItems();
+    for (const e of CHANGELOG) { const idx = f[e.id]; if (idx && idx.length) return e.items[idx[0]].text; }
+    return null;
+  }
   /** 更新內容：依日期分段、新的在上。進來就算看過，紅點消失；不會主動跳出來打擾 */
-  logFresh: Record<string, number> = {}; // 這次點進更新內容時，哪一段的前幾項是上次看過之後才多的（段的 id → 幾項）
+  logFresh: Record<string, number[]> = {}; // 這次點進更新內容時，哪一段的哪幾項是上次看過之後才多的（段的 id → 第幾項）
   logOpen: string[] = []; // 更新內容裡，哪幾段已經展開成全部列出
-  /** 上次看過之後多了哪些：回傳 段的 id → 前面幾項是新的。舊的記法（只有日期、沒有項數）分不出同一天多了哪幾項，就不標 */
-  logNewItems(): Record<string, number> {
+  /** 上次看過之後多了哪些：回傳 段的 id → 哪幾項是新的。
+   *  比看過的那一段新的段：全部都是新的。看過的那一段：有記指紋的照內容比（同一天後來補的項目不管放在哪裡都認得出來）；
+   *  舊的記法只有項數，照「新的放最上面」當成前面幾項是新的。舊的記法（只有日期）分不出來，就不標 */
+  logNewItems(): Record<string, number[]> {
     const [seenId, seenN] = String(this.settings.seenLog || "").split("#");
-    const out: Record<string, number> = {};
+    const out: Record<string, number[]> = {};
     if (!seenId) return out;
+    const seenH = this.settings.seenLogItems;
     for (const e of CHANGELOG) {
-      if (e.id > seenId) out[e.id] = e.items.length;
-      else if (e.id === seenId && seenN) out[e.id] = Math.max(0, e.items.length - Number(seenN));
+      const all = e.items.map((_, i) => i);
+      if (e.id > seenId) out[e.id] = all;
+      else if (e.id === seenId && seenH && seenH.length) out[e.id] = all.filter((i) => seenH.indexOf(logHash(e.items[i].text)) < 0);
+      else if (e.id === seenId && seenN) out[e.id] = all.slice(0, Math.max(0, e.items.length - Number(seenN)));
     }
     return out;
   }
@@ -3287,21 +3306,21 @@ class App {
   openLog() {
     this.logFresh = this.logUnread() ? this.logNewItems() : {};
     this.logOpen = [];
-    if (this.logUnread()) { this.settings.seenLog = CHANGELOG_LATEST; saveSettings(this.settings); }
+    if (this.settings.seenLog !== CHANGELOG_LATEST || !this.settings.seenLogItems) this.logMarkSeen();
     this.go(() => this.changelogView());
   }
   /** 首頁最上面的一條：有還沒看過的更新才出現，點了看內容，× 是「知道了」 */
   logBar(): string {
     if (!this.logUnread() || !CHANGELOG.length) return "";
-    const fresh = this.logNewItems(), top = CHANGELOG[0];
-    const n = Object.keys(fresh).reduce((a, k) => a + fresh[k], 0);
+    const fresh = this.logNewItems();
+    const n = Object.keys(fresh).reduce((a, k) => a + fresh[k].length, 0);
     return (
       <div class="newbar">
         <button class="newbar-main" onTap={() => this.openLog()}>
           <b>{n ? `片刻更新了 ${n} 項` : "片刻有更新"}</b>
-          <span>{esc(top.items[0] ? top.items[0].text : "")}</span>
+          <span>{esc(this.logFreshText() || "")}</span>
         </button>
-        <button class="newbar-x" aria-label="知道了，不用看" onTap={() => { this.settings.seenLog = CHANGELOG_LATEST; saveSettings(this.settings); }}>✕</button>
+        <button class="newbar-x" aria-label="知道了，不用看" onTap={() => this.logMarkSeen()}>✕</button>
       </div>
     );
   }
@@ -3311,9 +3330,10 @@ class App {
     return (
       <Page title="更新內容" subtitle={`目前版本 ${APP_VERSION}`} onBack={() => this.back()}>
         {CHANGELOG.map((e, idx) => {
-          const freshN = this.logFresh[e.id] || 0;
+          const freshI = this.logFresh[e.id] || [];
+          const freshN = freshI.length ? freshI[freshI.length - 1] + 1 : 0; // 先列到最後一則新的為止
           const open = this.logOpen.indexOf(e.id) >= 0;
-          const all = e.items.map((it, i) => ({ ...it, fresh: i < freshN }));
+          const all = e.items.map((it, i) => ({ ...it, fresh: freshI.indexOf(i) >= 0 }));
           // 第一段先列幾項；更早的段先只留標題那一行
           const shown = open ? all : idx === 0 ? all.slice(0, Math.max(KEEP, freshN)) : [];
           const rest = all.length - shown.length;

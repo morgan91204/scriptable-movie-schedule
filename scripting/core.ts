@@ -58,6 +58,7 @@ export interface Settings {
   genreSaid?: string[]; // 這台回報過類別的片（鍵；回報過就不再問「類別是不是…」）
   seenWeek?: string; // 看過的最新一週票房（結束日；每台裝置各自記）
   seenLog?: string; // 看過的最新一段更新內容（每台裝置各自記，不同步）
+  seenLogItems?: string[]; // 看過的那一段裡每一項的指紋（用內容判斷同一天後來補的是哪幾項）
   notify?: NotifyPrefs; // 收藏電影通知要哪幾種（網頁版；沒設過 = 全部都要）
 }
 /** 收藏電影通知種類：open 開放場次了、rel 上映了、end 快下檔了、fest 影展開始了 */
