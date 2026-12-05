@@ -5869,7 +5869,13 @@ export function loadBoxOfficeWeeks(): Promise<BoxOffice> {
       cacheSet("boxoffice-weeks.json", JSON.stringify({ at: Date.now(), end: b.end, weeks }));
     }
     const weekLists: Record<string, BoxOfficeItem[]> = {};
-    for (const w of weeks) weekLists[w.end] = w.list.map((x) => ({ ...x, country: x.country || "" }));
+    // 過去各週的檔為了省空間沒存出品國別、發行商：從這一週和各年的年度排行補回來（同一部片：片名＋上映日相同），補不到的留空。
+    // 沒補的話選了過去的週次，出品國別、發行商兩個篩選會整個不見
+    const known: Record<string, BoxOfficeItem> = {};
+    const full = await loadBoxOfficeFull().catch(() => null); // 各年的年度排行（有國別、發行商）；讀不到就只用這一週的
+    for (const y of Object.keys((full && full.years) || {})) for (const x of full!.years![y]) if (x.country || x.issue) known[`${x.name}|${x.release}`] = x;
+    for (const x of b.list) if (x.country || x.issue) known[`${x.name}|${x.release}`] = x;
+    for (const w of weeks) weekLists[w.end] = w.list.map((x) => { const k = known[`${x.name}|${x.release}`]; return { ...x, country: x.country || (k && k.country) || "", issue: x.issue || (k && k.issue) || "" }; });
     return { ...b, weekLists };
   })().catch(async () => {
     boxWeeksMem = null; // 下次再試

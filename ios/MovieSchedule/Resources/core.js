@@ -6267,7 +6267,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         cacheSet("boxoffice-weeks.json", JSON.stringify({ at: Date.now(), end: b.end, weeks }));
       }
       const weekLists = {};
-      for (const w of weeks) weekLists[w.end] = w.list.map((x) => ({ ...x, country: x.country || "" }));
+      const known = {};
+      const full = await loadBoxOfficeFull().catch(() => null);
+      for (const y of Object.keys(full && full.years || {})) for (const x of full.years[y]) if (x.country || x.issue) known[`${x.name}|${x.release}`] = x;
+      for (const x of b.list) if (x.country || x.issue) known[`${x.name}|${x.release}`] = x;
+      for (const w of weeks) weekLists[w.end] = w.list.map((x) => {
+        const k = known[`${x.name}|${x.release}`];
+        return { ...x, country: x.country || k && k.country || "", issue: x.issue || k && k.issue || "" };
+      });
       return { ...b, weekLists };
     })().catch(async () => {
       boxWeeksMem = null;
@@ -6502,7 +6509,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-2109",
+    version: "2026.12.05-2116",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

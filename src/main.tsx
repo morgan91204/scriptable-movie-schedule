@@ -5561,6 +5561,19 @@ class App {
     };
     // 收合的篩選：一行「名稱　目前選的 ▸」，點了展開（一次只展開一個）
     const dirNow = (board.asc ? board.dirs[1].label : board.dirs[0].label), dirNext = (board.asc ? board.dirs[0].label : board.dirs[1].label);
+    const weekRow = () => {
+      const i = Math.max(0, board.weeks.findIndex((o) => o.id === board.selWeek)), cur = board.weeks[i], older = board.weeks[i + 1], newer = i > 0 ? board.weeks[i - 1] : null, past = i > 0;
+      return (
+        <div class={"item kv wk" + (past ? " on" : "")}>
+          <div class="body"><div class="title">週次</div></div>
+          <span class="wk-nav">
+            <button class={"wk-b" + (older ? "" : " off")} aria-label="上一週" onTap={older ? () => { this.boxWeek = older.id; } : undefined}>‹</button>
+            <button class={"wk-l" + (past ? " past" : "")} aria-label={past ? "回到最新一週" : "最新一週"} onTap={past ? () => { this.boxWeek = ""; } : undefined}><b>{esc(cur.label)}</b><small>{past ? `${esc(cur.note)}｜點一下回最新` : "最新一週"}</small></button>
+            <button class={"wk-b" + (newer ? "" : " off")} aria-label="下一週" onTap={newer ? () => { this.boxWeek = newer.note === "最新" ? "" : newer.id; } : undefined}>›</button>
+          </span>
+        </div>
+      );
+    };
     const filterN = [board.selCountries.length, board.selIssuers.length, board.selGenres.length, board.statusSel ? 1 : 0].filter(Boolean).length;
     // tone：pick = 平行選項（一定選著其中一個，框起來表示可以換）；on = 正在篩選（不是全部）
     const fold = (id: string, title: string, summary: string, tone?: "pick" | "on") => (
@@ -5604,7 +5617,7 @@ class App {
         ) : null}
         {/* 評分來源、週次、出品國別預設收合成一行，點了才展開 */}
         {board.weeks.length > 1 || countries.length > 1 || board.rates.length > 1 || board.issuers.length > 1 ? (
-          <Section hint={this.boxOpen === "week" ? "可以回頭看過去幾週的排行。" : this.boxOpen === "rate" ? "番茄指數是影評的分數、爆米花指數是觀眾的分數（都來自爛番茄）；片刻評分是這個 App 的使用者打的。" : ""}>
+          <Section hint={this.boxOpen === "rate" ? "番茄指數是影評的分數、爆米花指數是觀眾的分數（都來自爛番茄）；片刻評分是這個 App 的使用者打的。" : ""}>
             {/* 年份、出品國別、發行商都是點了進一頁清單（可複選） */}
             {board.scope === "year" && years.length > 1 ? <Item kv tone={selYears.length === years.length ? undefined : "on"} title="年份" right={selYears.length === years.length ? `全部（${years[years.length - 1]}–${years[0]}）` : selYears.length > 4 ? `已選 ${selYears.length} 年` : selYears.join("、")} onTap={() => this.go(() => this.boxPickView("year"))} /> : null}
             {board.rates.length > 1 ? fold("rate", "評分來源", board.rateSummary, "pick") : null}
@@ -5615,14 +5628,8 @@ class App {
             ) : null}
             {/* 評分人數少的片（分數不太準）要不要排在後面：點一下切換，不用展開 */}
             {board.fewOption ? <Item kv tone="pick" title={board.rate === "community" ? "未滿人數的片" : "評分人數少的片"} right={board.fewLast ? (board.rate === "community" ? "排在中間 ⇄" : "排在後面 ⇄") : "照分數一起排 ⇄"} chevron={false} onTap={() => { this.boxFewLast = !this.boxFewLast; }} /> : null}
-            {board.weeks.length > 1 ? fold("week", "週次", board.weekSummary, board.weeks[0].id !== board.selWeek ? "on" : "pick") : null}
-            {board.weeks.length > 1 && this.boxOpen === "week" ? (
-              <Chips scroll>
-                {board.weeks.map((o) => <Chip label={o.label} sub={o.note} muted={board.selWeek !== o.id} onTap={() => { this.boxWeek = o.note === "最新" ? "" : o.id; }} />)}
-              </Chips>
-            ) : null}
-            {/* 正在看過去的週次：不管有沒有展開，都給一顆一鍵回到最新 */}
-            {board.weeks.length > 1 && board.weeks[0].id !== board.selWeek ? <Item kv title="↩ 回到最新一週" right={board.weeks[0].label} chevron={false} onTap={() => { this.boxWeek = ""; }} /> : null}
+            {/* 週次：一列就能前後換（‹ 上一週、› 下一週）；正在看過去的週次時中間那格變藍色，點一下回最新 */}
+            {board.weeks.length > 1 ? weekRow() : null}
             {board.statusPicks ? fold("status", "狀態", board.statusPicks.find((x) => x.id === (board.statusSel || ""))!.label + (board.statusSel ? `（${board.entries.length} 部）` : ""), board.statusSel ? "on" : undefined) : null}
             {board.statusPicks && this.boxOpen === "status" ? (
               <Chips scroll>

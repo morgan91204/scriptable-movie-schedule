@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2109
+// @movie-schedule-app 電影行程 v2026.12.05-2116
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -245,6 +245,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item.kv .right .pill{margin-left:0;font-size:12px;padding:2px 9px}
 .item.kv .body{flex:0 0 auto}
 .item.kv .right .rv{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--fg)}
+.wk-nav{margin-left:auto;display:flex;align-items:center;gap:6px}
+.wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0 0 2px;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg);font-size:20px;line-height:1}
+.wk-b.off{opacity:.3}
+.wk-l{display:flex;flex-direction:column;align-items:center;min-width:116px;padding:3px 10px;border-radius:12px;background:var(--chip);color:var(--fg)}
+.wk-l b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.wk-l small{font-size:11px;color:var(--fg2)}
+.wk-l.past{background:rgba(10,132,255,.16)}.wk-l.past b,.wk-l.past small{color:var(--accent)}
 .item.kv.on{box-shadow:inset 3px 0 0 var(--accent)}
 .item.kv.on .right .rv{background:rgba(10,132,255,.16);color:var(--accent);font-weight:600}
 .item.kv .right{flex:1 1 auto;max-width:none;min-width:0;white-space:nowrap;overflow:hidden}
@@ -1482,6 +1488,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "週票房的週次改成一列就能前後換（‹ 上一週、› 下一週），看過去的週次時點中間那格回最新；也修好選了過去的週次後，出品國別、發行商兩個篩選會不見的問題" },
       { kind: "better", text: "首頁的收藏順序改成跟設定頁一樣：影城、電影、影人、發行商" },
       { kind: "better", text: "第一次開某部片時畫面不會再閃三四下：海報、評分、片長陸續讀到時，只更新有變的地方，不再整頁重畫" },
       { kind: "better", text: "電影清單的篩選看得出有沒有在用：選的不是全部時，那一列會變成藍色、左邊多一條色帶，下面多一列「清除篩選」；評分來源、週次這類可以換的選項也框起來" },
