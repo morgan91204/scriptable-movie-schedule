@@ -5343,6 +5343,19 @@ async function personFilmMaps(): Promise<{ byCode: Map<string, TwFilm>; byTm: Ma
     const tm = e && e.pe ? Number(e.pe.tm) || 0 : 0;
     if (tm) { byTm.set(tm, tw); tmOf.set("n|" + k, tm); tmOf.set("n|" + k2, tm); }
   }
+  // 今年上映、現在還在上映（或即將上映）的片，歷年那一筆要開有場次的那一頁：片名相同、上映年差一年以內才算同一部（寧缺勿錯）。
+  // 上映中的資料還沒查到 TMDB 編號時，光靠編號接不起來
+  const live = new Map<string, TwFilm[]>();
+  for (const tw of [...soon.map((u): TwFilm => ({ kind: "soon", u })), ...movies.map((m): TwFilm => ({ kind: "now", m }))]) { const k = communityKey(twInfo(tw).title); live.set(k, [...(live.get(k) || []), tw]); }
+  const thisYear = Number(todayTPE().slice(0, 4));
+  for (const x of years) {
+    const y = Number(String(x.release || "").slice(0, 4)) || 0;
+    const hit = y ? (live.get(communityKey(x.name)) || []).filter((tw) => Math.abs((Number(twInfo(tw).release.slice(0, 4)) || thisYear) - y) <= 1).pop() : undefined;
+    if (!hit) continue;
+    const code = yearRatingKey(x.name, x.release), tm = tmOf.get(code) || 0;
+    byCode.set(code, hit);
+    if (tm && byTm.get(tm) && byTm.get(tm)!.kind === "year") byTm.set(tm, hit);
+  }
   return { byCode, byTm, tmOf };
 }
 /** 影人頁：這個人在片刻裡有的片（人名索引＋TMDB 作品用電影編號接回來的）和其他作品（TMDB，伺服器查、存 7 天）。
@@ -5364,6 +5377,8 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
     const put = (tw: TwFilm, tm: number, roles: number, c0: string, y0: number) => {
       const best = (tm && maps.byTm.get(tm)) || tw, i = twInfo(best);
       const k = tm ? "tm" + tm : communityKey(i.title) + "|" + i.release.slice(0, 4), old = got.get(k);
+      const rk = (t: TwFilm) => (t.kind === "now" ? 0 : t.kind === "soon" ? 1 : 2);
+      if (old && rk(best) < rk(old.tw!)) { old.tw = best; old.title = i.title; }
       if (old) { old.roles |= roles; if (!old.poster) old.poster = c0; if (y0) old.y = y0; return; }
       got.set(k, { title: i.title, y: y0 || Number(i.release.slice(0, 4)) || 0, roles, tw: best, c: null, poster: c0 });
     };

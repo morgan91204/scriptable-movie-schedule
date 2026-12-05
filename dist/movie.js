@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2021
+// @movie-schedule-app 電影行程 v2026.12.05-2035
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -521,7 +521,6 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pp-t b{font-size:16px;font-weight:600}.pp-t small{font-size:13px;color:var(--fg2);line-height:1.4;white-space:pre-line}
 .pp-go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left}
 .pp-c{flex:none;color:var(--fg3,var(--fg2));font-size:18px}
-.pp-fav{flex:none;width:44px;height:44px;border-radius:50%;background:var(--chip);color:var(--fg2);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}.pp-fav.on{color:#ff375f}
 .pp-head{display:flex;align-items:center;gap:14px;padding:4px var(--inset) 0}.pp-head .pp-t b{font-size:21px}
 .about-more{display:block;width:100%;padding:0 14px 12px;font-size:13.5px;color:var(--accent);text-align:left}
 .foot-link{display:block;margin:14px auto 0;padding:8px 10px;font-size:12.5px;color:var(--fg2);text-align:center}
@@ -1463,6 +1462,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "收藏影人的愛心改成跟電影頁的愛心同一種樣式（比較小）；影人頁裡今年上映、還在上映的片，會開有「查場次」的那一頁" },
       { kind: "better", text: "首頁的四種收藏（影城、發行商、影人、電影）併成一張卡片、各一列，首頁不用再往下捲才看得完；點哪一列就在下面展開" },
       { kind: "new", text: "電影頁的劇情簡介預設展開：導演、演員、監製、編劇直接看得到，點名字就能看他的作品；太長可以點「收合簡介」" },
       { kind: "new", text: "收藏影人也有「管理收藏影人」了：首頁卡片展開後最下面，或從設定頁進去。可以搜尋名字直接點愛心收藏（片刻沒有的人會一起列出 TMDB 找到的），已收藏的點愛心就取消" },

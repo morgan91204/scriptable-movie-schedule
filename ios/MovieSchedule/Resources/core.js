@@ -5746,6 +5746,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         tmOf.set("n|" + k2, tm);
       }
     }
+    const live = /* @__PURE__ */ new Map();
+    for (const tw of [...soon.map((u) => ({ kind: "soon", u })), ...movies.map((m) => ({ kind: "now", m }))]) {
+      const k = communityKey(twInfo(tw).title);
+      live.set(k, [...live.get(k) || [], tw]);
+    }
+    const thisYear = Number(todayTPE().slice(0, 4));
+    for (const x of years) {
+      const y = Number(String(x.release || "").slice(0, 4)) || 0;
+      const hit = y ? (live.get(communityKey(x.name)) || []).filter((tw) => Math.abs((Number(twInfo(tw).release.slice(0, 4)) || thisYear) - y) <= 1).pop() : void 0;
+      if (!hit) continue;
+      const code = yearRatingKey(x.name, x.release), tm = tmOf.get(code) || 0;
+      byCode.set(code, hit);
+      if (tm && byTm.get(tm) && byTm.get(tm).kind === "year") byTm.set(tm, hit);
+    }
     return { byCode, byTm, tmOf };
   }
   function personPage(id, hint) {
@@ -5765,6 +5779,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const put = (tw, tm, roles, c0, y0) => {
         const best = tm && maps.byTm.get(tm) || tw, i = twInfo(best);
         const k = tm ? "tm" + tm : communityKey(i.title) + "|" + i.release.slice(0, 4), old = got.get(k);
+        const rk = (t) => t.kind === "now" ? 0 : t.kind === "soon" ? 1 : 2;
+        if (old && rk(best) < rk(old.tw)) {
+          old.tw = best;
+          old.title = i.title;
+        }
         if (old) {
           old.roles |= roles;
           if (!old.poster) old.poster = c0;
@@ -6463,7 +6482,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-2021",
+    version: "2026.12.05-2035",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

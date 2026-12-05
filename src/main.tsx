@@ -5843,7 +5843,7 @@ class App {
             <span class="pp-av" aria-hidden="true">{esc(Array.from(who.name)[0] || "")}{img ? <img src={img} alt="" loading="lazy" onerror="this.style.display='none'" /> : null}</span>
             <span class="pp-t"><b>{esc(who.name)}</b>{sub ? <small>{esc(sub)}</small> : null}</span>
           </button>
-          <button class={"pp-fav" + (on ? " on" : "")} aria-label={on ? `取消收藏${who.name}` : `收藏${who.name}`} onTap={() => this.toggleFavPerson(who)}>{on ? "♥" : "♡"}</button>
+          <button class={"fav" + (on ? " on" : "")} aria-label={on ? `取消收藏${who.name}` : `收藏${who.name}`} onTap={() => this.toggleFavPerson(who)}>{on ? "♥" : "♡"}</button>
         </div>
       );
     }
@@ -6015,7 +6015,7 @@ class App {
         <div class="pp-head">
           <span class="pp-av big" aria-hidden="true">{esc(Array.from(pg.name)[0] || "")}{pg.img ? <img src={pg.img} alt="" onerror="this.style.display='none'" /> : null}</span>
           <span class="pp-t"><b>{esc(pg.name)}</b>{pg.orig ? <small>{esc(pg.orig)}</small> : null}</span>
-          <button class={"pp-fav" + (isFav ? " on" : "")} aria-label={isFav ? "取消收藏這位影人" : "收藏這位影人"} aria-pressed={isFav ? "true" : "false"} onTap={toggleFav}>{isFav ? "♥" : "♡"}</button>
+          <button class={"fav" + (isFav ? " on" : "")} aria-label={isFav ? "取消收藏這位影人" : "收藏這位影人"} aria-pressed={isFav ? "true" : "false"} onTap={toggleFav}>{isFav ? "♥" : "♡"}</button>
         </div>
         {roles.length > 1 ? <Seg active={String(role)} items={[{ id: "0", label: `全部 ${all.length}` }, ...roles.map(([b, n]) => ({ id: String(b), label: `${n} ${count(b)}` }))]} onPick={(v) => { this.personRole = Number(v) || 0; }} /> : null}
         {tw.length ? (
