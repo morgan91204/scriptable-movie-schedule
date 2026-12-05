@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2007
+// @movie-schedule-app 電影行程 v2026.12.05-2015
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -519,6 +519,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pp-av.big{width:64px;height:64px;font-size:24px}
 .pp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pp-t b{font-size:16px;font-weight:600}.pp-t small{font-size:13px;color:var(--fg2);line-height:1.4;white-space:pre-line}
+.pp-go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left}
 .pp-c{flex:none;color:var(--fg3,var(--fg2));font-size:18px}
 .pp-fav{flex:none;width:44px;height:44px;border-radius:50%;background:var(--chip);color:var(--fg2);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}.pp-fav.on{color:#ff375f}
 .pp-head{display:flex;align-items:center;gap:14px;padding:4px var(--inset) 0}.pp-head .pp-t b{font-size:21px}
@@ -1462,6 +1463,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "new", text: "收藏影人也有「管理收藏影人」了：首頁卡片展開後最下面，或從設定頁進去。可以搜尋名字直接點愛心收藏（片刻沒有的人會一起列出 TMDB 找到的），已收藏的點愛心就取消" },
       { kind: "new", text: "可以收藏影人：影人頁名字右邊點愛心。首頁多一張「收藏影人」卡片，展開會列出每一位，有片上映中或即將上映會寫在名字下面；設定頁也有入口。登入的話會跟其他收藏一起同步" },
       { kind: "new", text: "可以搜尋影人：首頁搜尋打演員、導演、監製、編劇的名字（中文或原文都行），最上面會多一組「影人」；點進去看這個人在片刻有的片和其他作品，可以只看某一種身分。片刻的片裡沒有的人會直接列出 TMDB 找到的。作品資料和照片來自 TMDB" },
       { kind: "new", text: "電影頁的導演、演員名字可以點，直接看這個人的其他作品；演員列到 10 位（先顯示 5 位），多了監製和編劇。影展片的導演、主演也可以點（官網沒有人物編號，會列出同名的影人讓你確認）" },

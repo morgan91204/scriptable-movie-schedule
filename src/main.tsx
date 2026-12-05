@@ -794,10 +794,10 @@ class App {
           </Section>
         )}
         {(
-          <Section hint={this.favPplOpen && favPeople.length ? "點影人看他的作品；有片上映中、即將上映會寫在名字下面。要增減收藏：到影人頁點愛心。" : ""}>
+          <Section hint={this.favPplOpen && favPeople.length ? "點影人看他的作品；有片上映中、即將上映會寫在名字下面。" : ""}>
             <Item head icon="♥" title={favPeople.length ? `收藏影人（${favPeople.length} 位）` : "收藏影人（還沒有）"} subtitle={this.favPplOpen ? "點一下收合" : "點一下展開"} chevron={false} onTap={() => { this.favPplOpen = !this.favPplOpen; }} />
             {this.favPplOpen ? favPeople.map((f) => this.favPersonRow(f, (pplSt || {})[f.id])) : null}
-            {this.favPplOpen && !favPeople.length ? <Note text="在上面搜尋影人的名字，或在電影頁點導演、演員的名字，進到影人頁後點愛心收藏。" /> : null}
+            {this.favPplOpen ? <Item icon={favPeople.length ? "⚙️" : "👉"} title={favPeople.length ? "管理收藏影人" : "去找影人來收藏"} subtitle={favPeople.length ? "搜尋其他影人來收藏，或取消收藏" : "搜尋名字後點愛心（♡ 變 ♥）就收藏；電影頁點導演、演員的名字也能進影人頁收藏。"} accent onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} /> : null}
           </Section>
         )}
         {(
@@ -3625,7 +3625,7 @@ class App {
             : <Item icon="🎁" title="特典收藏" subtitle="登入後可以記下看電影拿到的海報、小卡" onTap={() => this.go(() => this.diaryView(), "讀取中…")} />}
           <Item icon="★" title="收藏影城" right={this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有"} onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />
           <Item icon="♥" title="收藏電影" right={(this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有"} onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />
-          <Item icon="♥" title="收藏影人" right={(this.settings.favPeople || []).length ? `${(this.settings.favPeople || []).length} 位` : "還沒有"} onTap={() => this.go(() => this.favPeopleView(), "讀取影人…")} />
+          <Item icon="♥" title="收藏影人" right={(this.settings.favPeople || []).length ? `${(this.settings.favPeople || []).length} 位` : "還沒有"} onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />
           <Item icon="🏢" title="收藏發行商" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
         </Section>
         <Section title="通知與提醒">
@@ -5837,9 +5837,30 @@ class App {
     else if (p.ask) this.go(() => this.personFindView(p.ask!, false), `正在找 ${p.name}…`);
     else this.go(() => this.personFindView([p.name], true), `正在找 ${p.name}…`);
   }
-  personRow(who: PersonHit, line?: string): string {
+  /** 收藏或取消收藏一位影人（最多 200 位） */
+  toggleFavPerson(who: { id: number; name: string; orig?: string; img?: string }): void {
+    const favP = this.settings.favPeople || [];
+    if (favP.some((x) => x.id === who.id)) this.settings.favPeople = favP.filter((x) => x.id !== who.id);
+    else if (favP.length >= 200) { void this.ui.toast("收藏影人最多 200 位，請先取消幾位"); return; }
+    else this.settings.favPeople = [...favP, { id: who.id, name: who.name, ...(who.orig ? { orig: who.orig } : {}), ...(who.img ? { img: who.img } : {}), at: Date.now() }];
+    saveSettings(this.settings);
+  }
+  /** heart = 右邊放愛心（管理收藏影人頁）：點名字進影人頁，點愛心收藏或取消 */
+  personRow(who: PersonHit, line?: string, heart = false): string {
     const img = personImg(who.img);
     const sub = line !== undefined ? line : [who.orig, roleText(who.roles), who.n ? `片刻有 ${who.n} 部` : ""].filter(Boolean).join(" · ");
+    if (heart) {
+      const on = (this.settings.favPeople || []).some((x) => x.id === who.id);
+      return (
+        <div class="pp">
+          <button class="pp-go" onTap={() => this.go(() => this.personView(who.id, { name: who.name, orig: who.orig, img: who.img }), `讀取 ${who.name}…`)}>
+            <span class="pp-av" aria-hidden="true">{esc(Array.from(who.name)[0] || "")}{img ? <img src={img} alt="" loading="lazy" onerror="this.style.display='none'" /> : null}</span>
+            <span class="pp-t"><b>{esc(who.name)}</b>{sub ? <small>{esc(sub)}</small> : null}</span>
+          </button>
+          <button class={"pp-fav" + (on ? " on" : "")} aria-label={on ? `取消收藏${who.name}` : `收藏${who.name}`} onTap={() => this.toggleFavPerson(who)}>{on ? "♥" : "♡"}</button>
+        </div>
+      );
+    }
     return (
       <button class="pp" onTap={() => this.go(() => this.personView(who.id, { name: who.name, orig: who.orig, img: who.img }), `讀取 ${who.name}…`)}>
         <span class="pp-av" aria-hidden="true">{esc(Array.from(who.name)[0] || "")}{img ? <img src={img} alt="" loading="lazy" onerror="this.style.display='none'" /> : null}</span>
@@ -5924,21 +5945,59 @@ class App {
     if (!this.favPplJob || this.favPplJob.sig !== sig || Date.now() - this.favPplJob.at > 300e3) this.favPplJob = { sig, at: Date.now(), job: peopleNowSoon(list.map((x) => x.id)).catch(() => ({})) };
     return this.favPplJob.job;
   }
-  favPersonRow(f: FavPerson, st?: { now: string[]; soon: string[] }): string {
+  favPersonRow(f: FavPerson, st?: { now: string[]; soon: string[] }, heart = false): string {
     const cut = (l: string[]) => l.slice(0, 2).join("、") + (l.length > 2 ? `等 ${l.length} 部` : "");
     const line = st ? [st.now.length ? `上映中：${cut(st.now)}` : "", st.soon.length ? `即將上映：${cut(st.soon)}` : ""].filter(Boolean).join("\n") || f.orig || "" : f.orig || "";
-    return this.personRow({ id: f.id, name: f.name, orig: f.orig || "", img: f.img || "", n: 0, roles: 0 }, line);
+    return this.personRow({ id: f.id, name: f.name, orig: f.orig || "", img: f.img || "", n: 0, roles: 0 }, line, heart);
   }
-  /** 設定頁進來的「收藏影人」：全部列出來，點進影人頁可以取消 */
+  favPplQuery = ""; // 管理收藏影人頁的搜尋字
+  favPplFind: { q: string; local: PersonHit[]; far: PersonHit[] | null; err: string; job: Promise<unknown> } | null = null;
+  /** 管理收藏影人：上面是已經收藏的（點愛心取消）；搜尋名字可以找其他影人來收藏——先找片刻的人名索引，停手 0.7 秒再加上 TMDB 找到的 */
   async favPeopleView(): Promise<string> {
     const list = this.settings.favPeople || [];
-    const st = list.length ? await Promise.race([this.favPeopleJob(list), sleep(this.rerendering ? 0 : 1500).then(() => null)]) : {};
-    if (!st) this.late = [this.favPeopleJob(list)];
+    const q = this.favPplQuery.trim();
+    if (!q) {
+      const st = list.length ? await Promise.race([this.favPeopleJob(list), sleep(this.rerendering ? 0 : 1500).then(() => null)]) : {};
+      if (!st) this.late = [this.favPeopleJob(list)];
+      return (
+        <Page title="收藏影人" subtitle={list.length ? `已收藏 ${list.length} 位` : "還沒有收藏的影人"} onBack={() => this.back()}>
+          <Search value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
+          <Section title={`已收藏（${list.length}）`} hint={list.length ? "點名字看他的作品；點 ♥ 取消收藏。" : "還沒有收藏。在上面搜尋名字，點 ♡ 就可以收藏；電影頁點導演、演員的名字也能進影人頁收藏。"}>
+            {list.map((f) => this.favPersonRow(f, (st || {})[f.id], true))}
+          </Section>
+        </Page>
+      );
+    }
+    const short = Array.from(q).length < 2;
+    if (!short && (!this.favPplFind || this.favPplFind.q !== q)) {
+      const mine: NonNullable<App["favPplFind"]> = (this.favPplFind = { q, local: [], far: null, err: "", job: Promise.resolve() });
+      mine.job = (async () => {
+        await peopleRest().catch(() => undefined);
+        mine.local = await searchPeople(q, 12).catch(() => [] as PersonHit[]);
+        await sleep(700);
+        if (this.favPplQuery.trim() !== q) return;
+        // TMDB 的人物搜尋很寬鬆：片刻已經有符合的人時，TMDB 的只列名字包含搜尋字的；片刻沒有才全部列出來讓人自己認
+        try {
+          const seen = new Set(mine.local.map((p) => p.id)), key = personNameKey(q);
+          mine.far = (await personFind(q)).filter((p) => !seen.has(p.id) && (!mine.local.length || personNameKey(p.name).includes(key) || (!!p.orig && personNameKey(p.orig).includes(key)))).slice(0, 8);
+        }
+        catch (e) { mine.far = []; mine.err = String((e as Error)?.message || e); }
+      })().catch(() => { mine.far = mine.far || []; });
+    }
+    const f = short ? null : this.favPplFind!;
+    // 這件工作只在第一次畫這個搜尋字的時候交出去（搜尋欄還在打字中，只有 late 會補畫）
+    if (f && f.far === null) this.late = [f.job];
+    const local = f ? (f.local.length ? f.local : await Promise.race([searchPeople(q, 12).catch(() => [] as PersonHit[]), sleep(this.rerendering ? 0 : 300).then(() => [] as PersonHit[])])) : [];
+    const far = (f && f.far) || [];
+    const waiting = !!f && f.far === null;
     return (
       <Page title="收藏影人" subtitle={list.length ? `已收藏 ${list.length} 位` : "還沒有收藏的影人"} onBack={() => this.back()}>
-        {list.length
-          ? <Section hint="點進影人頁，再點一次愛心就取消收藏。要找新的影人：在首頁搜尋名字，或在電影頁點導演、演員的名字。">{list.map((f) => this.favPersonRow(f, (st || {})[f.id]))}</Section>
-          : <Empty icon="♡" text="在首頁搜尋影人的名字，或在電影頁點導演、演員的名字，進到影人頁後點愛心收藏。" />}
+        <Search value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
+        {short ? <Note text="請輸入兩個字以上。" /> : null}
+        {local.length ? <Section title="片刻的片裡有的" hint="點名字看他的作品；點 ♡ 收藏、♥ 取消。">{local.map((p) => this.personRow(p, undefined, true))}</Section> : null}
+        {far.length ? <Section title="TMDB 找到的" hint="名字相同不一定是同一個人，請點進去從作品確認。">{far.map((p) => this.personRow(p, undefined, true))}</Section> : null}
+        {!short && waiting ? <Note text="正在找…" /> : null}
+        {!short && !waiting && !local.length && !far.length ? <Note text={(f && f.err) || "找不到這個名字的影人（譯名可能不同），換個寫法試試。"} /> : null}
       </Page>
     );
   }
@@ -5950,10 +6009,7 @@ class App {
     if (!pg) return <Page title={(hint && hint.name) || "影人"} onBack={() => this.back()}><Empty icon="🎬" text="暫時讀不到這位影人的資料，請稍後再試。" /></Page>;
     const favP = this.settings.favPeople || [];
     const isFav = favP.some((x) => x.id === id);
-    const toggleFav = () => {
-      this.settings.favPeople = isFav ? favP.filter((x) => x.id !== id) : [...favP, { id, name: pg.name, ...(pg.orig ? { orig: pg.orig } : {}), ...(pg.imgPath ? { img: pg.imgPath } : {}), at: Date.now() }];
-      saveSettings(this.settings);
-    };
+    const toggleFav = () => this.toggleFavPerson({ id, name: pg.name, orig: pg.orig, img: pg.imgPath });
     const all = [...pg.tw, ...pg.more];
     const count = (bit: number) => all.filter((f) => f.roles & bit).length;
     const roles = ROLE_NAMES.filter(([b]) => count(b));
