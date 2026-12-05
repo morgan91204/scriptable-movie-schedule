@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-1335
+// @movie-schedule-app 電影行程 v2026.12.05-1348
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -931,7 +931,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .th-vote b{min-width:1.5em;text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg2)}
 .th-vote b.pos{color:#ff6a00}
 .th-vote b.neg{color:#5e7bff}
-.th-menu{display:flex;justify-content:flex-end;margin-top:2px;font-size:14px;color:var(--fg2)}
+.th-menu{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--gap-s);margin-top:2px;font-size:14px;color:var(--fg2)}
 .th-menu button{padding:6px 12px;border-radius:9px;background:var(--chip);font-size:14px;color:var(--fg)}
 .th-menu button.danger{color:#ff3b30}
 .th-reply{margin-top:4px}
