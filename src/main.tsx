@@ -5787,16 +5787,23 @@ class App {
   // 日期、縣市、特殊廳都可以複選（點一下選、再點一下取消）；換一部片時日期重來
   infoOpen = false; // 電影頁的票房資訊有沒有展開（預設收合）
   relMem: Record<string, Related | null | undefined> = {}; // 相關電影：undefined = 還在讀，null = 沒有
+  relAt: Record<string, number> = {}; // 上次讀的時間：隔一陣子在背景重讀海報（剛回報、換過海報的片才會跟著換）
   relOpen = ""; // 哪一部片的「相關電影」展開了（預設收成一行）
   /** 電影頁的「相關電影」：同系列（照上映年，一排海報左右滑）＋片名相近（清單）。預設收成一行；沒有相關的片整塊不出現。資料在背景讀，讀好才補上 */
   related(title: string, release?: string): string {
     const key = communityKey(title) + "|" + String(release || "").slice(0, 4);
     if (!(key in this.relMem)) {
       this.relMem[key] = undefined;
+      this.relAt[key] = Date.now();
       filmRelated(title, release).then((r) => { this.relMem[key] = r; if (r) this.redrawSoon().catch(() => undefined); }, () => { this.relMem[key] = null; });
     }
     const r = this.relMem[key];
     if (!r) return "";
+    if (Date.now() - (this.relAt[key] || 0) > 15e3) {
+      this.relAt[key] = Date.now();
+      const sig = (x: Related) => x.series.concat(x.near).map((f) => f.poster).join("|");
+      filmRelated(title, release).then((n) => { if (n && sig(n) !== sig(r)) { this.relMem[key] = n; this.redrawSoon().catch(() => undefined); } }, () => undefined);
+    }
     const open = this.relOpen === key;
     const sum = [r.series.length ? `${r.name ? r.name + "系列" : "同系列"} · ${r.series.length} 部` : "", !r.series.length && r.near.length ? `片名相近 · ${r.near.length} 部` : ""].filter(Boolean).join("");
     const mineOf = (t: string) => { const e = this.diaryMem ? this.diaryMem.list.find((x) => x.k === dataKey(t)) : null; return e && e.s ? e.s : 0; };

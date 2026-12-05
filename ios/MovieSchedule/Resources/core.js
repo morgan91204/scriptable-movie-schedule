@@ -5557,7 +5557,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (stem.length >= 2 && stem.length < full.length) return stem;
     return full.length >= 3 ? full : "";
   }
-  function filmRelated(title, release) {
+  async function filmRelated(title, release) {
+    const r = await filmRelatedList(title, release);
+    if (!r) return null;
+    const fill = (f) => {
+      if (!f.tw) return Promise.resolve(f);
+      const i = twInfo(f.tw);
+      return relPoster(i.title, i.release, f.c0 || "").then((poster) => ({ ...f, poster }));
+    };
+    const [series, near] = await Promise.all([Promise.all(r.series.map(fill)), Promise.all(r.near.map(fill))]);
+    return { name: r.name, series, near };
+  }
+  function filmRelatedList(title, release) {
     const key = communityKey(title) + "|" + String(release || "").slice(0, 4);
     return relatedMem[key] ||= (async () => {
       const me = communityKey(title);
@@ -5572,7 +5583,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
             const tw = p.imdb ? await twFilmOfImdb(p.imdb).catch(() => null) : null;
             const info = tw ? twInfo(tw) : null, tm = giftImg(p.p, "w185");
             const cur = !!p.imdb && p.imdb === imdb || !!info && communityKey(info.title) === me;
-            return { title: info ? info.title : p.t || p.o, y: p.y || (info ? Number(info.release.slice(0, 4)) || 0 : 0), poster: info ? await relPoster(info.title, info.release, tm) : tm, tag: tw && tw.kind === "now" ? "now" : tw && tw.kind === "soon" ? "soon" : "", cur, tw, c: tw ? null : { id: p.id, t: p.t, o: p.o, y: p.y, p: p.p } };
+            return { title: info ? info.title : p.t || p.o, y: p.y || (info ? Number(info.release.slice(0, 4)) || 0 : 0), poster: info ? "" : tm, c0: tm, tag: tw && tw.kind === "now" ? "now" : tw && tw.kind === "soon" ? "soon" : "", cur, tw, c: tw ? null : { id: p.id, t: p.t, o: p.o, y: p.y, p: p.p } };
           }));
         }
       }
@@ -5592,9 +5603,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         for (const x of years.slice().sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))) add({ kind: "year", x });
         near.sort((a, b) => b.y - a.y);
         near.length = Math.min(near.length, 6);
-        await Promise.all(near.map(async (f) => {
-          f.poster = await relPoster(f.title, twInfo(f.tw).release, "");
-        }));
       }
       return series.length || near.length ? { name, series, near } : null;
     })();
@@ -6202,7 +6210,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.05-1843",
+    version: "2026.12.05-1853",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
