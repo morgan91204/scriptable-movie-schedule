@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.05-2016
+// @movie-schedule-app 電影行程 v2026.12.05-2021
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -301,8 +301,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .note.version:active{opacity:.5}
 .item .act{flex:none;width:40px;height:40px;margin:-4px -6px -4px 0;border-radius:20px;font-size:17px;color:var(--fg2);background:transparent}
 .item .act:active{background:var(--line)}
-.item.head{background:var(--chip)}
-.item.head .title{font-size:18px;font-weight:700}
+.item.head.open{background:var(--chip)}
+.item.head .title{font-weight:600}
 .auto-more{display:block;width:100%;padding:18px 14px 26px;text-align:center;font-size:13px;color:var(--fg2);background:transparent}
 .para{padding:12px 14px;font-size:15px;line-height:1.6;white-space:pre-line}
 .para .dim{margin-top:8px;font-size:13px;color:var(--fg2)}
@@ -1463,6 +1463,7 @@ var CHANGELOG = [
     id: "2026-12-05",
     date: "2026/12/05",
     items: [
+      { kind: "better", text: "首頁的四種收藏（影城、發行商、影人、電影）併成一張卡片、各一列，首頁不用再往下捲才看得完；點哪一列就在下面展開" },
       { kind: "new", text: "電影頁的劇情簡介預設展開：導演、演員、監製、編劇直接看得到，點名字就能看他的作品；太長可以點「收合簡介」" },
       { kind: "new", text: "收藏影人也有「管理收藏影人」了：首頁卡片展開後最下面，或從設定頁進去。可以搜尋名字直接點愛心收藏（片刻沒有的人會一起列出 TMDB 找到的），已收藏的點愛心就取消" },
       { kind: "new", text: "可以收藏影人：影人頁名字右邊點愛心。首頁多一張「收藏影人」卡片，展開會列出每一位，有片上映中或即將上映會寫在名字下面；設定頁也有入口。登入的話會跟其他收藏一起同步" },

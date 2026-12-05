@@ -220,8 +220,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .note.version:active{opacity:.5}
 .item .act{flex:none;width:40px;height:40px;margin:-4px -6px -4px 0;border-radius:20px;font-size:17px;color:var(--fg2);background:transparent}
 .item .act:active{background:var(--line)}
-.item.head{background:var(--chip)}
-.item.head .title{font-size:18px;font-weight:700}
+.item.head.open{background:var(--chip)}
+.item.head .title{font-weight:600}
 .auto-more{display:block;width:100%;padding:18px 14px 26px;text-align:center;font-size:13px;color:var(--fg2);background:transparent}
 .para{padding:12px 14px;font-size:15px;line-height:1.6;white-space:pre-line}
 .para .dim{margin-top:8px;font-size:13px;color:var(--fg2)}

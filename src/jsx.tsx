@@ -210,7 +210,8 @@ export function Item(props: {
   /** 小海報：src 是顯示來源（本機或網址），url 是載入失敗時改用的網址；空字串 = 沒有海報（灰色預設圖） */
   thumb?: { src: string; url?: string; pending?: boolean };
   rank?: number; // 排行名次（前三名橘色）
-  head?: boolean; // 一組資料最上面的標題列（片名）：字大、有底色，跟底下的列分得開
+  head?: boolean; // 一組資料的標題列（首頁的四種收藏）：字粗一點；展開時（open）有底色，跟底下的列分得開
+  open?: boolean;
   kv?: boolean; // 「標題：內容」的資料列：左邊標題只佔自己的寬度，右邊內容用掉剩下的整行（不受 40% 寬度限制，放得下就不換行）
   /** 最右邊另外一顆小按鈕（例如收合這一組），跟整列的點擊分開 */
   action?: { label: string; hint?: string; onTap: Handler };
@@ -225,7 +226,7 @@ export function Item(props: {
   danger?: boolean; // 救不回來的動作：標題紅字
   full?: boolean; // 說明不截斷，完整換行（刪除這類一定要看完後果的列）
 }): string {
-  const cls = ["item", props.danger ? "danger" : "", props.head ? "head" : "", props.kv ? "kv" : "", props.onTap ? "tap" : "", props.muted ? "muted" : "", props.accent ? "accent" : "", props.onLongPress ? "long" : ""].join(" ");
+  const cls = ["item", props.danger ? "danger" : "", props.head ? "head" : "", props.head && props.open ? "open" : "", props.kv ? "kv" : "", props.onTap ? "tap" : "", props.muted ? "muted" : "", props.accent ? "accent" : "", props.onLongPress ? "long" : ""].join(" ");
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
     <div class={cls} onTap={props.onTap} onLongPress={props.onLongPress}>
