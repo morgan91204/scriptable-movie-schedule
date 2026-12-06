@@ -153,6 +153,7 @@ async function refresh(m) {
     try {
       const d = await tmdbGet(`/find/${io.id}?external_source=imdb_id&language=zh-TW`);
       const hit = (d.movie_results || [])[0] || null;
+      if (e.im && e.im.id !== io.id) { delete e.g; delete e.gq; if (e.rf === "TMDB") { delete e.rt; delete e.rf; delete e.rta; } } // 換了一部：上一部的類別、片長不留
       // TMDB 沒有這個編號的片：之前照別部片記下的類別、TMDB 海報、片長、演職員都不能留
       if (!hit) { delete e.g; delete e.gq; delete e.gk; delete e.imp; delete e.pe; delete e.peq; if (e.rf === "TMDB") { delete e.rt; delete e.rf; delete e.rta; } if (/image\.tmdb\.org/.test(e.p || "")) { delete e.p; delete e.xa; } }
       e.im = { id: io.id, name: String(io.name || (hit && hit.title) || ""), year: Number(io.year) || Number(String((hit && hit.release_date) || "").slice(0, 4)) || 0 };
@@ -174,6 +175,8 @@ async function refresh(m) {
   if (io && io.nt && (e.ipq !== io.id || !e.ipa2 || now - e.ipa2 > DAY)) {
     try { const x = await core.imdbById(io.id); e.ipq = io.id; e.ipa2 = now; if (x && x.poster) e.ipp = x.poster; else delete e.ipp; stat.imdbPoster = (stat.imdbPoster || 0) + 1; } catch (_) { stat.fail++; }
   }
+  // 這種片的類別由管理員自己勾、片長用場次來源的：之前照別部片（或片名猜的）記下的不留
+  if (io && io.nt) { delete e.g; e.gq = 1; if (e.rf === "TMDB") { delete e.rt; delete e.rf; delete e.rta; } }
   if (!(io && io.nt) && e.ipp) { if (e.p === e.ipp) { delete e.p; delete e.xa; } delete e.ipp; delete e.ipq; delete e.ipa2; }
   if (!io && e.imo) { delete e.imo; delete e.ima; delete e.ab; } // 認定被拿掉了：回到自動確認
   // 還沒認定、但別的階段已經知道是哪一部（即將上映時用開眼代號驗證過、或歷年電影那邊認定過）：直接沿用，不用片名搜尋

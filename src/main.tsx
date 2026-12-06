@@ -2485,17 +2485,18 @@ class App {
     return (
       <Page title="類別回報" subtitle="管理員專區" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : !list.length ? <Note text="目前沒有待審的類別回報。" /> : (
-          <Section hint="每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「整部套用」是認定這部片就是那一部：類別、海報、三大評分（IMDb、番茄、爆米花）都照它（這部片沒海報、沒評分，或配到別部片時用；請先點「在 TMDB 查看」確認）；「忽略」清掉回報、不改類別。">
-            {list.map((r, i) => {
+          <Section hint="每一筆會列出使用者選的是 TMDB 的哪一部（海報、片名、年份），點「在 TMDB 查看」可以核對是不是同一部片。標「＋」的是會多出來的類別、劃掉的是會拿掉的。「套用」把這部片改成那一組；「整部套用」是認定這部片就是那一部：類別、海報、三大評分（IMDb、番茄、爆米花）都照它（這部片沒海報、沒評分，或配到別部片時用；請先點「在 TMDB 查看」確認）；「忽略」清掉回報、不改類別。標「照 IMDb」的是 TMDB 沒有的片：這裡的「套用」只改類別，海報、評分要到那部片的「修正資料」切到 IMDb 套用。">
+            <div class="nt-list">{list.map((r, i) => {
               const cur = nowOf[i];
               return (
                 <div class="nt">
                   <div class="nt-head"><span class="en-title">{esc(r.title || r.m)}</span><span class="nt-score">{r.n} 筆回報</span></div>
-                  <div class="nt-meta">{curPoster[i] ? <img class="gr-poster now" src={curPoster[i]} alt="" loading="lazy" /> : null}目前的海報：{curPoster[i] ? "左邊這張" : "沒有"}</div>
+                  <div class="nt-meta gr-now">{curPoster[i] ? <img class="gr-poster now" src={curPoster[i]} alt="" loading="lazy" /> : null}<span>目前的海報：{curPoster[i] ? "左邊這張" : "沒有"}</span></div>
                   <div class="nt-meta">目前：{cur.length ? esc(cur.join("・")) + (r.override.length ? "（管理員核可的）" : "") : "還沒有類別"}</div>
                   {r.reports.map((rep) => {
                     const want = rep.g.map((c) => GENRES[c]).filter(Boolean);
                     const gone = cur.filter((nm) => want.indexOf(nm) < 0);
+                    const im = String(rep.src || "").match(/^IMDb (tt\d{6,10})｜(.*)$/); // 從 IMDb 找的那一部（TMDB 沒有的片）
                     return (
                       <div class="gr-row">
                         {rep.tp ? <img class="gr-poster" src={"https://image.tmdb.org/t/p/w92" + rep.tp} alt="" loading="lazy" /> : null}
@@ -2503,7 +2504,8 @@ class App {
                           {want.length ? want.map((nm) => <b class={cur.length && cur.indexOf(nm) < 0 ? "add" : ""}>{cur.length && cur.indexOf(nm) < 0 ? "＋" : ""}{esc(nm)}</b>) : <b>（清空）</b>}
                           {gone.map((nm) => <s>{esc(nm)}</s>)}
                           <i>{rep.n} 人</i>
-                          <em>{rep.src ? `照 TMDB：${esc(rep.src)}` : "使用者自己勾選的（沒有對照 TMDB）"}</em>
+                          <em>{im ? `照 IMDb：${esc(im[2])}` : rep.src ? `照 TMDB：${esc(rep.src)}` : "使用者自己勾選的（沒有對照 TMDB）"}</em>
+                          {im ? <a class="gr-tmdb" href={`https://www.imdb.com/title/${im[1]}/`} target="_blank" rel="noopener">在 IMDb 查看 ↗</a> : null}
                           {rep.tid ? <a class="gr-tmdb" href={`https://www.themoviedb.org/movie/${rep.tid}?language=zh-TW`} target="_blank" rel="noopener">在 TMDB 查看 ↗</a> : null}
                         </span>
                         <span class="gr-btns">
@@ -2519,7 +2521,7 @@ class App {
                   <div class="nt-acts"><button onTap={act({ op: "genre-clear", m: r.m }, "已忽略")}>忽略這部片的回報</button></div>
                 </div>
               );
-            })}
+            })}</div>
           </Section>
         )}
       </Page>
