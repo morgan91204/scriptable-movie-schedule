@@ -1175,9 +1175,9 @@ class App {
   }
   /** 頭像：底色＋表情符號；沒選表情符號就用暱稱的第一個字 */
   avatar(u: { name: string; color: string; emoji?: string; ph?: string }, big = false): string {
-    // 有大頭貼：照片蓋在底色＋字上面，載不出來（或被拿掉）就把照片移開，露出原本的頭像。只收 ImgBB 的網址
+    // 有大頭貼：照片蓋在底色＋字上面；載入前先顯示素色的圓（.ph 把底下的字藏起來，不然會先閃一下表情符號），載不出來（或被拿掉）才把照片移開、露出原本的頭像。只收 ImgBB 的網址
     const ph = u.ph && /^https:\/\/i\.ibb\.co\//.test(u.ph) || (u.ph && /^(data:image\/|blob:)/.test(u.ph)) ? u.ph : "";
-    return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" loading="lazy" onerror="this.remove()" /> : null}</span>;
+    return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "") + (ph ? " ph" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" onerror="this.parentNode.classList.remove('ph');this.remove()" /> : null}</span>;
   }
   /** 個人頁最上面那一塊：頭像（顏色＋暱稱第一個字）、暱稱、四個數字 */
   /** 個人卡片上的數字點進去：那個人的片單／有發文的／粉絲／追蹤中。name 空的 = 看自己的 */

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-0238
+// @movie-schedule-app 電影行程 v2026.12.07-0246
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -893,6 +893,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fb-say{margin-top:4px;padding:9px 12px;border-radius:10px;background:var(--chip);font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .fb-undo{margin-left:auto;display:flex;align-items:center;justify-content:center;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--chip);color:var(--danger,#ff453a)}
 .av{flex:none;display:inline-flex;align-items:center;justify-content:center;position:relative;width:32px;height:32px;border-radius:50%;color:#fff;font-size:15px;font-weight:700;line-height:1}
+.av.ph{background:var(--chip)!important;font-size:0!important}
 .av>img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .av.emo{font-size:18px;font-weight:400}
 .nt-by.inline .av.emo{font-size:11px}
