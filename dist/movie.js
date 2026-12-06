@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1242
+// @movie-schedule-app 電影行程 v2026.12.06-1258
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -102,6 +102,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .bar-title .s{font-size:12px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
 .bar-save{padding:6px 2px 6px 12px;font-size:17px;font-weight:600;color:var(--accent)}
 .bar-right{min-width:64px;text-align:right;font-size:13px;color:var(--fg2);white-space:nowrap}
+.bar-right:has(.bell){display:flex;justify-content:flex-end}
+.bell{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px -4px -6px 0;padding:0;border-radius:50%;color:var(--fg)}
+.bell:active{background:var(--chip)}
+.bell-n{position:absolute;top:2px;left:21px;display:flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4.5px;box-sizing:border-box;border-radius:9px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bar-bg,var(--bg))}
+.bell-n.off{display:none}
+.ac-po{width:44px;height:44px;border-radius:8px;object-fit:cover;display:block}
 .content{flex:1;padding:8px var(--gut) calc(env(safe-area-inset-bottom) + 32px)}
 .page.with-tabs .content{padding-bottom:calc(max(env(safe-area-inset-bottom) - 12px,12px) + 104px)}
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(calc(env(safe-area-inset-bottom) - 12px),12px);z-index:10;width:min(92vw,420px);
@@ -1649,11 +1655,11 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
-      { kind: "better", text: "「最近的通知」點了會開對應的頁面（意見回饋的回覆、社群通知、公告等），不再顯示「這部片已經不在收藏裡了」；回覆被收回的通知會自動從清單拿掉" },
+      { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
+      { kind: "better", text: "通知點了會開對應的頁面（意見回饋的回覆、公告等），不再顯示「這部片已經不在收藏裡了」；回覆被收回的通知會自動從清單拿掉" },
       { kind: "new", text: "場次可以回報有誤：電影頁每一區（收藏的影城、各縣市）、影城頁、影城的單片頁，標題右邊都有「回報」，點選有問題的場次、選問題類型送出，處理進度在「意見回饋」" },
       { kind: "better", text: "場次時間排成等寬的格子，一列放得下幾個就放幾個，不會剩一截空白又換行" },
       { kind: "better", text: "票房排行的「週次」那一列跟其他篩選列一樣高，週次改成一行顯示" },
-      { kind: "better", text: "「最近的通知」移到設定頁，跟「通知設定」放在一起，不用再點進通知設定裡找" },
       { kind: "new", text: "片單和短評清單右上可以選排序：記錄時間、看過日期、分數、片名，各有正反兩個方向" },
       { kind: "better", text: "首頁的收藏影城、電影、影人、發行商各自一張卡片，展開後不會混在一起" },
       { kind: "new", text: "電影的演員改成收完整名單（原本只收前 10 位）：資料會在接下來幾天陸續補齊，超過 15 位的先列 10 位、點「顯示全部」展開" },

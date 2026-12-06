@@ -58,6 +58,7 @@ export interface Settings {
   installLogin?: boolean; // 在瀏覽器登入之後，看過「接著加到主畫面」的說明了
   firstRunAsked?: boolean; // 第一次從主畫面開啟時，問過要不要開通知了
   notifyAsked?: boolean | number; // 上次問「要不要開通知」的時間（寫短評、追蹤別人之後問；兩個禮拜內不重複問）
+  noticeSeen?: number; // 通知頁（鈴鐺）上次打開的時間：這台之後收到的推播算沒看過
   notifyNudgeOff?: boolean; // 社群頁籤上「還沒開通知」的提醒按掉了
   myEmoji?: string[]; // 編輯個人檔案時自己加進清單的表情符號（只是方便再選，存在這台裝置）
   genreSaid?: string[]; // 這台回報過類別的片（鍵；回報過就不再問「類別是不是…」）

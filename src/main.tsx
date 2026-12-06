@@ -64,6 +64,8 @@ async function currentCalendar(s: Settings): Promise<Calendar> {
 }
 
 const LINK_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
+const BELL = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>';
+const SOCIAL_TAG = /^(reply|mention|follow|request|accepted|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
 const PERSON_ADD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20a7 7 0 0 1 14 0"/><path d="M19 7v6M16 10h6"/></svg>';
 /** 頁面最上面那一行小字放不下太多：排行的說明（「上映中 118 部｜最新上映在前｜車庫娛樂發行」）只留放得下的前幾段，
  *  完整的那一句清單上方的區段標題還會再寫一次 */
@@ -137,7 +139,8 @@ class App {
       { id: "settings", label: "設定", icon: "gear" },
     ];
   }
-  unread = 0; // 還沒看過的通知有幾筆（頁籤上的紅點）
+  unread = 0; // 還沒看過的社群通知有幾筆
+  devUnread = 0; // 這台收到、還沒看過的推播有幾則（社群的不算，免得跟上面重複）
   lastTabTap = { id: "", at: 0 }; // 上一次點的是哪個頁籤、什麼時候（用來認「連點兩下」）
   /** 點下面的頁籤。連點同一個兩下（0.6 秒內）＝重新整理：整頁重新載入，資料重抓，有新版也會順便換上，並回到同一個頁籤 */
   tapTab(id: string) {
@@ -155,7 +158,7 @@ class App {
   }
   switchTab(id: string) {
     this.tab = id;
-    if (id === "activity") this.socialTab = ""; // 每次點進社群頁籤：有新通知就先看通知，沒有就看動態
+    if (id === "activity") this.socialTab = "feed"; // 每次點進社群頁籤：先看動態
     const root: Record<string, [View, string]> = {
       home: [() => this.homeView(), "讀取中…"],
       movies: [() => this.movieListView(), "讀取電影清單…"],
@@ -201,11 +204,11 @@ class App {
     await this.syncStart().catch(() => undefined);
     // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過，不亮紅點
     if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
-    setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => ((t.id === "settings" && this.logUnread()) || (t.id === "activity" && this.unread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
+    setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => ((t.id === "settings" && this.logUnread()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
     this.go(() => this.homeView(), "讀取影城清單…");
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
-    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|adminfb|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
+    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|social|adminfb|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
     if (startTab) this.openLink(startTab);
     // 管理金鑰登入入口：不放在畫面上（一般使用者不會看到），用網址 ?admin-key 開啟輸入框。
     // 只是「開輸入框」，真正的認證還是靠伺服器的密鑰 ADMIN_KEY，沒設一樣進不去；開完就把參數從網址拿掉
@@ -219,7 +222,8 @@ class App {
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
     if (IS_WEB) useFavPing(this.settings); // 用量統計：這台有收藏哪幾種（只有「有沒有」）
-    const peek = () => { if (signedIn()) social<{ unread?: number }>("me").then((d) => this.setUnread(d.unread || 0), () => undefined); else this.setUnread(0); };
+    if (this.settings.noticeSeen === undefined) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); } // 第一次有鈴鐺：之前收過的都當看過
+    const peek = () => { if (signedIn()) social<{ unread?: number }>("me").then((d) => this.setUnread(d.unread || 0), () => undefined); else this.setUnread(0); this.peekLog().catch(() => undefined); };
     peek();
     if (IS_WEB) this.homeExtras().catch(() => undefined);
     // 從背景切回來：再看一次有沒有新通知（頁籤紅點、主畫面圖示上的數字），最多半分鐘一次
@@ -775,7 +779,7 @@ class App {
     const installCard = IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed;
     const homeAskNotify = IS_WEB && this.pushSt === "off" && !installCard && !(Date.now() - (this.settings.notifyCardOff || 0) < 30 * 864e5);
     return (
-      <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`}>
+      <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} right={this.bell()}>
         {this.logBar()}
         {srcDown ? <div class="warnbar"><span>⚠️ 場次資料暫時讀不到，稍後再試。收藏、片單和社群不受影響。</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
         {IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed ? (
@@ -1669,7 +1673,8 @@ class App {
   /** 剛在瀏覽器裡登入：接著教一次怎麼加到主畫面（只出現一次，可以跳過）。先放在取暱稱那一頁的下面，取完暱稱就會看到 */
   /** 開某一頁（通知、站長公告帶的 ?tab=…；公告卡片也用這個） */
   openLink(tab: string, from?: string): void {
-    if (tab === "activity") { if (this.sync()) { this.switchTab("activity"); this.socialTab = "act"; } }
+    if (tab === "activity") { this.switchTab("home"); this.openNotice(); } // 社群通知的推播（舊的連結也是這個）：開通知頁
+    else if (tab === "social") { if (this.sync()) this.switchTab("activity"); }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
     else if (tab === "adminfb") {
       // 從「新的意見回饋」的通知點進來：直接開管理員的回饋清單；網址帶了是哪一則（&fb=…）就再開那一則
@@ -1748,12 +1753,12 @@ class App {
     ));
     return true;
   }
-  /** 社群頁籤最上面的提醒：這台還沒開通知（可以按掉，按掉後只在「通知」那一格裡留著） */
-  pushNudge(): string {
+  /** 社群頁籤最上面的提醒：這台還沒開通知（可以按掉，按掉後只在通知頁留著） */
+  pushNudge(force = false): string {
     const st = this.pushSt;
     if (!this.push() || !st || st === "on" || st === "unsupported") return "";
     const lost = st === "off" && !!this.push().lost && this.push().lost(); // 開過通知、但訂閱失效了：一定要提醒（按掉過也一樣）
-    if (this.settings.notifyNudgeOff && this.socialTab !== "act" && !lost) return "";
+    if (this.settings.notifyNudgeOff && !force && !lost) return "";
     const text = lost ? "這台的通知失效了（系統偶爾會讓它過期），現在收不到通知。"
       : st === "denied" ? "通知被關掉了。到 iPhone 的「設定 → 通知 → 片刻」打開，才收得到回覆和追蹤的通知。"
       : st === "needs-install" ? "把片刻加入主畫面，才能在有人回覆、追蹤你時收到通知。"
@@ -1763,7 +1768,7 @@ class App {
         <span class="nb-i" aria-hidden="true">🔔</span>
         <span class="nb-t">{text}</span>
         {st === "off" ? this.notifyButton(lost ? "重新開啟" : "開啟", "nb-go") : st === "needs-install" ? <button class="nb-go" onTap={() => this.go(() => this.notifyView(), "讀取中…")}>怎麼做</button> : null}
-        {this.socialTab !== "act" && !lost ? <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.notifyNudgeOff = true; saveSettings(this.settings); }}>✕</button> : null}
+        {!force && !lost ? <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.notifyNudgeOff = true; saveSettings(this.settings); }}>✕</button> : null}
       </div>
     );
   }
@@ -2719,16 +2724,47 @@ class App {
   /** 還沒看的通知數：頁籤上的紅點，加到主畫面的「片刻」圖示上也會有數字（裝置支援才有；看過就清掉） */
   setUnread(n: number): void {
     this.unread = n;
-    if (!IS_WEB) return;
-    try { const nav = (globalThis as any).navigator; if (n > 0 && nav.setAppBadge) nav.setAppBadge(n).catch(() => undefined); else if (!n && nav.clearAppBadge) nav.clearAppBadge().catch(() => undefined); } catch (_) {}
+    this.paintBell();
   }
-  socialTab = ""; // 社群頁籤看哪一塊：feed 動態／act 通知／people 找人（空的 = 進來時再決定）
-  /** 社群頁籤上面那一排：動態｜通知｜找人 */
+  /** 這台收到、還沒看過的推播有幾則（開機、從背景切回來時數一次） */
+  async peekLog(): Promise<void> {
+    const p = this.push();
+    if (!p || !p.log) return;
+    const seen = this.settings.noticeSeen || 0, inn = signedIn();
+    const list: { at: number; tag: string }[] = await p.log().catch(() => []);
+    this.devUnread = list.filter((e) => e.at > seen && !(inn && SOCIAL_TAG.test(e.tag))).length;
+    this.paintBell();
+  }
+  /** 未讀數變了：畫面上的鈴鐺、首頁頁籤的紅點、主畫面圖示上的數字一起更新（不重畫整頁） */
+  paintBell(): void {
+    if (!IS_WEB) return;
+    const n = this.unread + this.devUnread;
+    try {
+      const G = globalThis as any, nav = G.navigator;
+      G.document.querySelectorAll(".bell").forEach((b: any) => { b.setAttribute("aria-label", n ? `通知，${n} 則未讀` : "通知"); const i = b.querySelector(".bell-n"); if (i) { i.textContent = n > 99 ? "99+" : String(n); i.classList.toggle("off", !n); } });
+      if (n > 0 && nav.setAppBadge) nav.setAppBadge(n).catch(() => undefined); else if (!n && nav.clearAppBadge) nav.clearAppBadge().catch(() => undefined);
+    } catch (_) {}
+  }
+  /** 首頁右上角的鈴鐺：沒看過的通知有幾則就寫幾則（超過 99 寫 99+） */
+  bell(): string {
+    if (!IS_WEB || (!this.sync() && !this.push())) return "";
+    const n = this.unread + this.devUnread;
+    return <button class="bell" aria-label={n ? `通知，${n} 則未讀` : "通知"} onTap={() => this.openNotice()}>{BELL}<b class={"bell-n" + (n ? "" : " off")}>{n > 99 ? "99+" : String(n)}</b></button>;
+  }
+  noticeFrom = 0; // 這次打開通知頁之前，上次看到哪裡（比它新的推播標成「新的」）
+  noticeFresh: string[] = []; // 這次打開通知頁時還沒看過的社群通知（頁面重畫時伺服器已經當成看過了，自己記著）
+  openNotice(): void {
+    this.noticeFrom = this.settings.noticeSeen || 0;
+    this.noticeFresh = [];
+    this.go(() => this.noticeView(), "讀取通知…");
+  }
+  socialTab = "feed"; // 社群頁籤看哪一塊：feed 動態／people 找人
+  /** 社群頁籤上面那一排：動態｜找人 */
   socialTabs(): string {
     const seg = this.socialTab;
     return (
       <>
-      <Seg active={seg} items={[{ id: "feed", label: "動態" }, { id: "act", label: "通知", dot: this.unread > 0, aria: this.unread > 0 ? `通知，${this.unread} 則未讀` : "" }, { id: "people", label: "搜尋片友" }]} onPick={(id) => { this.socialTab = id; }} />
+      <Seg active={seg} items={[{ id: "feed", label: "動態" }, { id: "people", label: "搜尋片友" }]} onPick={(id) => { this.socialTab = id; }} />
       {this.pushNudge()}
       </>
     );
@@ -2763,18 +2799,18 @@ class App {
       </div>
     );
   }
-  /** 社群頁籤：動態（追蹤對象最近看了什麼）、通知（誰推、回覆、提到、追蹤我）、找人 */
+  /** 社群頁籤：動態（追蹤對象最近看了什麼）、找人 */
   async activityView(): Promise<string> {
     const sy = this.sync();
     if (!sy || !sy.on())
       return (
         <Page title="社群">
-          <Section hint="登入後可以追蹤別人、看他們最近看了什麼；有人推或回覆你的短評、追蹤你，也會列在這裡。">
-            <Item icon="👤" title="用 Google 登入" subtitle="登入後才有動態和通知" accent onTap={() => sy && sy.login()} />
+          <Section hint="登入後可以追蹤別人、看他們最近看了什麼。">
+            <Item icon="👤" title="用 Google 登入" subtitle="登入後才有動態" accent onTap={() => sy && sy.login()} />
           </Section>
         </Page>
       );
-    if (!this.socialTab) this.socialTab = this.unread > 0 ? "act" : "feed";
+    if (this.socialTab !== "people") this.socialTab = "feed";
     { const p = this.push(); if (this.pushJob) await Promise.race([this.pushJob, sleep(1500)]); this.pushSt = p ? await p.refresh().catch(() => "") : ""; }
     if (this.socialTab === "feed") {
       const r = await social<{ list: DiaryEntry[]; following: number }>("feed").catch(() => null);
@@ -2795,7 +2831,7 @@ class App {
         </Page>
       );
     }
-    if (this.socialTab === "people") {
+    {
       const r = await social<{ list: { name: string; color: string; films: number; following: boolean }[] }>("people", { q: this.peopleQ.trim() }).catch(() => null);
       return (
         <Page title="社群">
@@ -2807,9 +2843,9 @@ class App {
         </Page>
       );
     }
-    let list: Activity[] = [], failed = "";
-    try { list = (await social<{ list: Activity[] }>("activity")).list || []; this.setUnread(0); if (this.meMem) this.meMem.data = { ...this.meMem.data, unread: 0 } as any; } catch (e) { failed = String((e as Error)?.message || e); }
-    const row = (a: Activity) => {
+  }
+  /** 通知頁的一則社群通知：誰做了什麼（fresh = 還沒看過，底色不同） */
+  actRow(a: Activity, fresh: boolean): string {
       const names = a.who.map((w) => w.name);
       const rest = a.n - names.length;
       // 「A、B 和另外 2 人」；都沒有公開個人頁就是「有人」「3 個人」
@@ -2833,7 +2869,7 @@ class App {
       const first = a.who[0];
       const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
       return (
-        <div class={"ac" + (a.fresh ? " fresh" : "") + (a.kind === "request" ? " req" : "")}>
+        <div class={"ac" + (fresh ? " fresh" : "") + (a.kind === "request" ? " req" : "")}>
           <button class="ac-main" onTap={open}>
             <span class="ac-av">
               {first ? this.avatar(first) : <span class="av anon" aria-hidden="true">{a.kind === "down" ? "？" : "匿"}</span>}
@@ -2848,23 +2884,79 @@ class App {
           {a.kind === "request" && names.length === 1 ? <div class="ac-acts"><button class="ac-btn go" onTap={answer(true)}>接受</button><button class="ac-btn" aria-label={`拒絕 ${names[0]} 的追蹤要求`} onTap={answer(false)}>拒絕</button></div> : null}
         </div>
       );
+  }
+  /** 通知頁（首頁右上角的鈴鐺）：社群通知（誰推、回覆、提到、追蹤我；存在伺服器）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆；存在裝置上）排成同一份，新的在前 */
+  async noticeView(): Promise<string> {
+    const sy = this.sync(), p = this.push(), inn = !!(sy && sy.on());
+    if (p) { if (this.pushJob) await Promise.race([this.pushJob, sleep(1500)]); this.pushSt = await p.refresh().catch(() => ""); }
+    let acts: Activity[] = [], failed = "";
+    if (inn) { try { acts = (await social<{ list: Activity[] }>("activity")).list || []; this.unread = 0; if (this.meMem) this.meMem.data = { ...this.meMem.data, unread: 0 } as any; } catch (e) { failed = String((e as Error)?.message || e); } }
+    const actKey = (a: Activity) => `${a.kind}:${a.at}`;
+    for (const a of acts) if (a.fresh && this.noticeFresh.indexOf(actKey(a)) < 0) this.noticeFresh.push(actKey(a));
+    type Log = { at: number; title: string; body: string; tag: string; url: string };
+    let log: Log[] = p && p.log ? await p.log().catch(() => []) : [];
+    // 意見回饋的通知：那筆回覆後來被收回、或整則回饋被刪了，這則通知講的事就不存在了，從紀錄拿掉（讀不到自己的回饋時先不動）
+    if (log.some((e) => e.tag.startsWith("fb:"))) {
+      const mine = await loadMyFeedback(true).catch(() => null);
+      if (mine) {
+        const gone = log.filter((e) => {
+          if (!e.tag.startsWith("fb:")) return false;
+          const f = mine.find((x) => x.id === e.tag.slice(3));
+          return !f || !feedbackLog(f).some((st) => (st.text ? Array.from(st.text).slice(0, 100).join("") === e.body : !/^你的意見回饋：/.test(e.title) || e.body === "處理狀態更新了，點進來看。"));
+        });
+        if (gone.length) { log = log.filter((e) => gone.indexOf(e) < 0); if (p.dropLog) await p.dropLog(gone.map((e) => e.at)).catch(() => undefined); }
+      }
+    }
+    const kept = log.length; // 這台存著幾則（含下面不重複列的）
+    if (inn) log = log.filter((e) => !SOCIAL_TAG.test(e.tag)); // 社群的推播：上面伺服器那一份已經有了
+    // 進來就算看過：鈴鐺上的數字歸零
+    if (this.devUnread || (log[0] && log[0].at > (this.settings.noticeSeen || 0))) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); }
+    this.devUnread = 0; this.paintBell();
+    const favs = this.settings.favMovies || [];
+    // 點一則推播：照通知本來會開的頁面開。收藏電影的通知開那部片；其他的（回饋、公告…）照通知帶的連結開
+    const open = async (e: Log) => {
+      const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
+      if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
+      if (kind === "flist") { this.movieMode = "fest"; return this.switchTab("movies"); }
+      const tab = (/[?&]tab=(\w+)/.exec(e.url || "") || [])[1];
+      if (tab === "activity") return void (await this.ui.toast("登入後才看得到這則通知的內容"));
+      if (tab) return this.openLink(tab, e.url);
+      const fav = favs.find((f) => f.key === key);
+      if (!fav) return void (await this.ui.toast(kind === "test" ? "這是測試通知" : /[?&]fav=/.test(e.url || "") ? "這部片已經不在收藏裡了" : "這則通知沒有對應的頁面"));
+      const row = (await favMovieRows(this.settings).catch(() => [] as FavRow[])).find((r) => r.fav.key === key);
+      if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${fav.title}》…`);
     };
+    const devRow = (e: Log, fresh: boolean) => {
+      const fav = favs.find((f) => f.key === e.tag.slice(e.tag.indexOf(":") + 1));
+      const icon = e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : e.tag.startsWith("admin:") ? "🛠" : SOCIAL_TAG.test(e.tag) ? "👥" : "🔔";
+      return (
+        <div class={"ac" + (fresh ? " fresh" : "")}>
+          <button class="ac-main" onTap={() => open(e)}>
+            <span class="ac-av">{fav && fav.poster ? <img class="ac-po" src={posterSrc(fav.poster)} alt="" loading="lazy" /> : <span class="av anon" aria-hidden="true">{icon}</span>}</span>
+            <span class="ac-text"><b>{esc(e.title)}</b><em>・{esc(agoLabel(e.at))}</em>{e.body ? <span class="ac-quote">{esc(e.body)}</span> : null}</span>
+          </button>
+        </div>
+      );
+    };
+    const rows = [
+      ...acts.map((a) => { const fresh = this.noticeFresh.indexOf(actKey(a)) >= 0; return { at: a.at, fresh, html: this.actRow(a, fresh) }; }),
+      ...log.map((e) => { const fresh = e.at > this.noticeFrom; return { at: e.at, fresh, html: devRow(e, fresh) }; }),
+    ].sort((x, y) => y.at - x.at);
     const week = Date.now() - 7 * 86400e3;
-    const fresh = list.filter((a) => a.fresh), recent = list.filter((a) => !a.fresh && a.at >= week), older = list.filter((a) => !a.fresh && a.at < week);
+    const fresh = rows.filter((r) => r.fresh), recent = rows.filter((r) => !r.fresh && r.at >= week), older = rows.filter((r) => !r.fresh && r.at < week);
+    const part = (title: string, list: typeof rows) => (list.length ? <Section title={title}><div class="ac-list">{list.map((r) => r.html)}</div></Section> : null);
+    const st = this.pushSt;
     return (
-      <Page title="社群">
-        {this.socialTabs()}
+      <Page title="通知" onBack={() => this.back()}>
+        {this.pushNudge(true)}
         <div data-busy="1">
-        {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
-          <Section hint="噓只會顯示人數，不會顯示是誰。"><Note text="還沒有通知。有人推、噓或回覆你的短評，或是追蹤你，會出現在這裡。" /></Section>
-        ) : (
-          <>
-            {fresh.length ? <Section title="新的"><div class="ac-list">{fresh.map(row)}</div></Section> : null}
-            {recent.length ? <Section title="過去 7 天"><div class="ac-list">{recent.map(row)}</div></Section> : null}
-            {older.length ? <Section title="更早"><div class="ac-list">{older.map(row)}</div></Section> : null}
-            <p class="hint">噓只會顯示人數，不會顯示是誰。不公開的帳號推或回覆你的短評時，會顯示成「有人」。</p>
-          </>
-        )}
+        {sy && !inn ? <Section><Item icon="👤" title="用 Google 登入" subtitle="有人推、回覆你的短評或追蹤你時，會列在這裡" accent onTap={() => sy.login()} /></Section> : null}
+        {failed ? <Section><Note kind="warn" text={failed} /></Section> : null}
+        {rows.length ? <>{part("新的", fresh)}{part("過去 7 天", recent)}{part("更早", older)}</> : failed ? null : <Section><Note text="還沒有通知。有人推、回覆你的短評或追蹤你，或是收藏的電影有新消息，都會出現在這裡。" /></Section>}
+        <Section hint="噓只顯示人數，不顯示是誰。電影、影展、公告這類推播只留這台裝置最近 30 天收到的（最多 50 則），存在裝置上。">
+          {p ? <Item icon={st === "on" ? "🔔" : "🔕"} title="通知設定" right={st === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} /> : null}
+          {kept ? <Item icon="🗑" title="清除這台的推播紀錄" chevron={false} onTap={async () => { await p.clearLog(); await this.ui.toast("已清除"); }} /> : null}
+        </Section>
         </div>
       </Page>
     );
@@ -3461,11 +3553,8 @@ class App {
     const prefs = notifyPrefs(this.settings);
     const on = NOTIFY_KINDS.filter((k) => prefs[k.id] && (k.group !== "admin" || !!(this.meMem && this.meMem.data.admin))).map((k) => k.label.replace(/時$/, ""));
     const note = state === "on" ? (on.length ? (on.length > 3 ? `${on.slice(0, 3).join("、")}等 ${on.length} 種` : on.join("、")) : "每一種通知都關著") : state === "needs-install" ? "要先把「片刻」加到主畫面" : state === "unsupported" ? "這個瀏覽器不支援" : state === "denied" ? "系統設定裡沒有允許通知" : p.lost && p.lost() ? "這台的通知失效了，點進來重新開啟" : "開放場次、上映、快下檔、影展開始時通知你";
-    // 這台收過的通知：跟通知設定並排放在設定頁（原本收在通知設定裡面，太深了）
-    const logCount = state === "on" && p.log ? (await p.log().catch(() => [])).length : -1;
     return (
       <>
-      {logCount >= 0 ? <Item icon="🕘" title="最近的通知" right={logCount ? `${logCount} 則` : "還沒有"} onTap={() => this.go(() => this.notifyLogView())} /> : null}
       <Item icon={state === "on" ? "🔔" : "🔕"} title="通知設定" subtitle={note} right={state === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} />
       </>
     );
@@ -3478,54 +3567,6 @@ class App {
     else if (t.kind === "fest") this.go(() => this.festivalFilmView(t.f, t.film));
     else if (t.kind === "box") this.go(() => this.boxMovieView(t.x), `讀取《${t.x.name}》…`);
     else this.go(() => this.favMovieView(r.fav), `讀取《${r.fav.title}》…`);
-  }
-  /** 最近的通知：這台裝置收過的（存在裝置上，最多 50 則、30 天），新的在前；點了開那部片 */
-  async notifyLogView(): Promise<string> {
-    const p = this.push();
-    let list: { at: number; title: string; body: string; tag: string; url: string }[] = p && p.log ? await p.log().catch(() => []) : [];
-    const favs = this.settings.favMovies || [];
-    // 意見回饋的通知：那筆回覆後來被收回、或整則回饋被刪了，這則通知講的事就不存在了，從紀錄拿掉（讀不到自己的回饋時先不動）
-    if (list.some((e) => e.tag.startsWith("fb:"))) {
-      const mine = await loadMyFeedback(true).catch(() => null);
-      if (mine) {
-        const gone = list.filter((e) => {
-          if (!e.tag.startsWith("fb:")) return false;
-          const f = mine.find((x) => x.id === e.tag.slice(3));
-          return !f || !feedbackLog(f).some((st) => (st.text ? Array.from(st.text).slice(0, 100).join("") === e.body : !/^你的意見回饋：/.test(e.title) || e.body === "處理狀態更新了，點進來看。"));
-        });
-        if (gone.length) { list = list.filter((e) => gone.indexOf(e) < 0); if (p.dropLog) await p.dropLog(gone.map((e) => e.at)).catch(() => undefined); }
-      }
-    }
-    const today = todayTPE();
-    const when = (at: number) => {
-      const d = new Date(at + 8 * 3600e3), day = d.toISOString().slice(0, 10), hm = d.toISOString().slice(11, 16);
-      return day === today ? `今天 ${hm}` : `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} ${hm}`;
-    };
-    // 點一則：照通知本來會開的頁面開。收藏電影的通知開那部片；其他的（回饋、社群、公告、管理員…）照通知帶的連結開
-    const open = async (e: { tag: string; url?: string }) => {
-      const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
-      if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
-      if (kind === "flist") { this.movieMode = "fest"; return this.switchTab("movies"); }
-      const tab = (/[?&]tab=(\w+)/.exec(e.url || "") || [])[1];
-      if (tab) return this.openLink(tab, e.url);
-      const fav = favs.find((f) => f.key === key);
-      if (!fav) return void (await this.ui.toast(kind === "test" ? "這是測試通知" : /[?&]fav=/.test(e.url || "") ? "這部片已經不在收藏裡了" : "這則通知沒有對應的頁面"));
-      const row = (await favMovieRows(this.settings).catch(() => [] as FavRow[])).find((r) => r.fav.key === key);
-      if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${fav.title}》…`);
-    };
-    return (
-      <Page title="最近的通知" subtitle={list.length ? `${list.length} 則` : ""} onBack={() => this.back()}>
-        {list.length ? (
-          <Section hint="只保留這台裝置最近 30 天收到的通知（最多 50 則），存在裝置上、不會傳到伺服器。">
-            {list.map((e) => {
-              const fav = favs.find((f) => f.key === e.tag.slice(e.tag.indexOf(":") + 1));
-              return <Item thumb={fav ? { src: fav.poster ? posterSrc(fav.poster) : "", url: fav.poster } : undefined} icon={fav ? undefined : e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : e.tag.startsWith("admin:") ? "🛠" : /^(reply|mention|follow|request|accepted|social):/.test(e.tag) ? "👥" : "🔔"} title={e.title} subtitle={[e.body, when(e.at)].filter(Boolean).join("\n")} onTap={() => open(e)} />;
-            })}
-            <Item icon="🗑" title="清除紀錄" chevron={false} onTap={async () => { await p.clearLog(); await this.ui.toast("已清除"); }} />
-          </Section>
-        ) : <Empty icon="🔔" text="還沒有收到通知。之後收到的會列在這裡。" />}
-      </Page>
-    );
   }
   async notifyView(): Promise<string> {
     const p = this.push();
@@ -3750,7 +3791,7 @@ class App {
     type Draft = { id: number; at: number; title: string; body: string; url: string; aud: string };
     let log: Log[] = [], drafts: Draft[] = [], failed = "", live: { id: number; title: string; until: number } | null = null;
     try { const r = await sy.adm("users", { op: "broadcast", list: true }); log = r.log || []; drafts = r.drafts || []; live = r.notice || null; } catch (e) { failed = String((e as Error)?.message || e); }
-    const URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=activity", "社群"], ["/?tab=diary", "我的片單"], ["/?tab=year", "年度回顧"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"]];
+    const URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=social", "社群"], ["/?tab=diary", "我的片單"], ["/?tab=year", "年度回顧"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"]];
     const AUDS: [string, string][] = [["all", "所有人"], ["in", "有登入的人"], ["out", "沒登入的人"], ["diary", "片單有內容的人"], ["empty", "登入了但片單是空的人"], ["year", "年度回顧有內容的人"], ["new", "還沒有年度回顧的人"], ["fav", "有收藏電影的人"]];
     const d = this.newsDraft, plan = this.newsPlan;
     const read = (v: Record<string, string>) => { if (v && v.title !== undefined) d.title = String(v.title).trim(); if (v && v.body !== undefined) d.body = String(v.body).trim(); };
