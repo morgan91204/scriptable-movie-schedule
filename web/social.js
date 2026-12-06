@@ -101,6 +101,8 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, \"to\" TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT NOT NULL, k TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', note INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', px TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS activity_to ON activity (\"to\", at)");
   sql.exec("CREATE TABLE IF NOT EXISTS activity_seen (\"to\" TEXT PRIMARY KEY, at INTEGER NOT NULL)");
+  // 動態上對「只有分數、沒寫短評」的紀錄按的讚（有短評的讚就是那則短評的推，存在評分伺服器）。uid = 那筆紀錄是誰的、by = 誰按的
+  sql.exec("CREATE TABLE IF NOT EXISTS entry_likes (uid TEXT NOT NULL, k TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k, by))");
   sql.exec("CREATE TABLE IF NOT EXISTS write_quota (uid TEXT PRIMARY KEY, start INTEGER NOT NULL, n INTEGER NOT NULL)");
 }
 
@@ -453,6 +455,7 @@ function acceptReq(sql, from, me, ok) {
   notify(sql, me.slice(0, 40), "follow", from);
   notify(sql, from.slice(0, 40), "accepted", me);
 }
+const FEED_PAGE = 20; // 動態一次給幾筆（每一筆有短評的片要向評分伺服器問一次讚和回覆）
 const ACT_KEEP = 300; // 一個人最多留幾筆通知
 /** 記一筆通知。自己對自己的不記；同一個人對同一則的推噓只留最新的一筆（改來改去不會洗版） */
 function notify(sql, to, kind, actor, more = {}) {
@@ -460,7 +463,8 @@ function notify(sql, to, kind, actor, more = {}) {
   if (kind === "up" || kind === "down" || kind === "unvote") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND note = ? AND kind IN (\'up\', \'down\')', to, actor, more.note || 0);
   if (kind === "follow" || kind === "unfollow") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND kind IN (\'follow\', \'request\')', to, actor);
   if (kind === "request" || kind === "accepted") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND kind = ?', to, actor, kind);
-  if (kind === "unvote" || kind === "unfollow") return;
+  if (kind === "like" || kind === "unlike") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'like\'', to, actor, more.k || "");
+  if (kind === "unvote" || kind === "unfollow" || kind === "unlike") return;
   sql.exec('INSERT INTO activity ("to", kind, actor, k, title, note, x, px, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', to, kind, actor, more.k || "", cleanTitle(more.title) || more.k || "", more.note || 0, String(more.x || "").slice(0, 200), String(more.px || "").slice(0, 80), Date.now());
   // 太多了就把最舊的清掉
   const n = sql.exec('SELECT COUNT(*) AS c FROM activity WHERE "to" = ?', to).toArray()[0].c;
@@ -547,7 +551,7 @@ function upsertEntry(sql, uid, k, title, patch) {
   const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", at: old ? old.at : Date.now(), ...patch };
   e.fid = betterFid(old ? old.fid || "" : "", patch.fid || ""); // 電影編號：這次有帶才更新；正式編號不會被暫時編號蓋掉
   if (e.how && !e.seen) e.seen = "?"; // 填了觀影方式就算看過（沒記日期）
-  if (!e.s && !e.x && !e.seen) { sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, k); return null; }
+  if (!e.s && !e.x && !e.seen) { sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, k); sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ?", uid, k); return null; }
   if (patch.at) e.at = patch.at;
   else if (!old || patch.touch) e.at = Date.now();
   sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, fid = excluded.fid, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.fid, e.at);
@@ -887,6 +891,13 @@ export async function social(hub, path, b) {
         it.n++;
         // 推：列出前兩個有公開個人頁的人；噓：只算人數，不說是誰
         if (r.kind === "up") { const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a); }
+      } else if (r.kind === "like") {
+        // 對「只有分數」的紀錄按讚：同一部片的合成一列
+        const key = "like:" + r.k;
+        let it = votes[key];
+        if (!it) { it = votes[key] = { kind: "like", k: r.k, title: r.title, at: r.at, n: 0, who: [], ...(r.at > seen ? { fresh: 1 } : {}) }; items.push(it); }
+        it.n++;
+        const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a);
       } else if (r.kind === "reply") {
         items.push({ kind: "reply", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "mention") {
@@ -908,8 +919,51 @@ export async function social(hub, path, b) {
     return json({ ok: true, list: all(sql, "SELECT * FROM entries WHERE uid = ? ORDER BY at DESC LIMIT 100 OFFSET ?", uid, offset).map(entryOut), total: counts(sql, uid, false).films });
   }
   if (op === "feed") {
-    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 WHERE f.a = ? ORDER BY e.at DESC LIMIT 60", uid);
-    return json({ ok: true, list: rows.map((r) => ({ ...entryOut(r), by: userOut(r) })), following: counts(sql, uid, false).following });
+    // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
+    // 有短評的 → 那則短評的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則短評；沒短評的 → entry_likes
+    const before = Number(b.before) || 0;
+    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 WHERE f.a = ?" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, ...(before ? [before] : []));
+    const more = rows.length > FEED_PAGE;
+    if (more) rows.length = FEED_PAGE;
+    const notesOf = {};
+    if (rate) await Promise.all(Array.from(new Set(rows.filter((r) => r.x).map((r) => r.k))).map(async (k) => { try { const r = await rate.notes(k, udev(uid)); if (r && !r.error) notesOf[k] = r.notes || []; } catch (_) {} }));
+    const names = (list) => list.map((u) => u.name);
+    const list = rows.map((r) => {
+      const out = { ...entryOut(r), by: userOut(r) };
+      if (r.x) {
+        const notes = notesOf[r.k];
+        const a = r.uid.slice(0, 40);
+        const n = notes ? notes.filter((x) => x.a === a && !x.r && !x.del && !x.hidden).sort((x, y) => y.at - x.at)[0] : null;
+        if (!n) return out; // 讀不到那則短評：這一筆先不能按讚、留言
+        // 底下的回覆（回覆的回覆也算），不算已刪除、被隱藏的空殼
+        const under = new Set([n.id]), kids = [];
+        for (const x of notes.slice().sort((p, q) => p.at - q.at)) if (x.r && under.has(x.r)) { under.add(x.id); if (!x.del && !x.hidden) kids.push(x); }
+        const first = kids.find((x) => !x.sp && x.x);
+        const fb = first ? withAuthors(sql, { notes: [first] }, uid, r.k).notes[0].by : null;
+        const who = all(sql, 'SELECT u.name FROM activity a JOIN users u ON u.uid = a.actor AND u.pub = 1 AND u.hidden = 0 WHERE a."to" = ? AND a.kind = \'up\' AND a.k = ? AND a.note = ? ORDER BY a.at DESC LIMIT 2', a, r.k, n.id);
+        out.lk = { id: n.id, n: Math.max(0, n.p || 0), ...(n.my === 1 ? { my: 1 } : {}), who: names(who), c: kids.length, ...(first ? { c1: { name: fb ? fb.name : "", x: Array.from(first.x).slice(0, 60).join("") } } : {}) };
+      } else {
+        const c = one(sql, "SELECT COUNT(*) AS c FROM entry_likes WHERE uid = ? AND k = ?", r.uid, r.k).c;
+        const who = c ? all(sql, "SELECT u.name FROM entry_likes l JOIN users u ON u.uid = l.by AND u.pub = 1 AND u.hidden = 0 WHERE l.uid = ? AND l.k = ? ORDER BY l.at DESC LIMIT 2", r.uid, r.k) : [];
+        out.lk = { n: c, ...(c && one(sql, "SELECT 1 AS x FROM entry_likes WHERE uid = ? AND k = ? AND by = ?", r.uid, r.k, uid) ? { my: 1 } : {}), who: names(who) };
+      }
+      return out;
+    });
+    return json({ ok: true, list, more, following: counts(sql, uid, false).following });
+  }
+  if (op === "entry-like") {
+    // 對動態上一筆「只有分數、沒寫短評」的紀錄按讚／收回。要看得到那一筆才能按（對方公開或我有追蹤、那一筆不是只有自己看得到）
+    if (!okKey(m)) return json({ error: "bad request" }, 400);
+    const u = one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || ""));
+    if (!u || u.hidden || u.uid === uid || !canSee(sql, uid, u)) return json({ error: "not found" }, 404);
+    const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ? AND priv = 0", u.uid, m);
+    if (!e) return json({ error: "not found" }, 404);
+    if (e.x) return json({ error: "has note" }, 409); // 後來寫了短評：改按那則短評的推
+    if (!quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+    if (b.on) sql.exec("INSERT OR IGNORE INTO entry_likes (uid, k, by, at) VALUES (?, ?, ?, ?)", u.uid, m, uid, Date.now());
+    else sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ? AND by = ?", u.uid, m, uid);
+    notify(sql, u.uid.slice(0, 40), b.on ? "like" : "unlike", uid, { k: m, title: e.title });
+    return json({ ok: true, n: one(sql, "SELECT COUNT(*) AS c FROM entry_likes WHERE uid = ? AND k = ?", u.uid, m).c, my: b.on ? 1 : 0 });
   }
   if (op === "friends") {
     if (!okKey(m)) return json({ error: "bad request" }, 400);
@@ -1054,6 +1108,7 @@ export async function social(hub, path, b) {
     for (const r of rows) {
       if (r.s && rate) { const out = await rate.vote(r.k, udev(uid), 0); if (out && out.error) continue; }
       sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, r.k);
+      sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ?", uid, r.k);
     }
     const left = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?", uid).c;
     if (!left) {
@@ -1078,6 +1133,7 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
       sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
+      sql.exec("DELETE FROM entry_likes WHERE uid = ? OR by = ?", uid, uid);
     }
     return json({ ok: true, left });
   }
@@ -1384,6 +1440,7 @@ export function filmMove(sql, from, to, only, dry) {
     const t = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", r.uid, to);
     if (t) both++;
     if (dry) continue;
+    sql.exec("UPDATE OR REPLACE entry_likes SET k = ? WHERE uid = ? AND k = ?", to, r.uid, from); // 這筆紀錄收到的讚跟著搬
     if (!t) { sql.exec("UPDATE entries SET k = ? WHERE uid = ? AND k = ?", to, r.uid, from); continue; }
     // 兩邊都有：留比較新的那一筆；它沒填的（分數、短評、觀影日期、觀影方式）用另一筆補上
     const keep = t.at >= r.at ? t : r, old = keep === t ? r : t;

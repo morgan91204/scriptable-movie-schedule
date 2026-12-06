@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1303
+// @movie-schedule-app 電影行程 v2026.12.06-1313
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1109,6 +1109,39 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ac-mark{position:absolute;right:-4px;bottom:-3px;width:19px;height:19px;border-radius:50%;font-style:normal;font-size:10px;line-height:19px;text-align:center;color:#fff;background:var(--fg2);box-shadow:0 0 0 2px var(--card)}
 .ac-av2+.ac-mark{right:auto;left:-4px}
 .ac-mark.up{background:#ff6a00}
+.ac-mark.like{background:#ff3b30}
+.po-list{display:flex;flex-direction:column;gap:var(--gap-note)}
+.po{padding:var(--inset);border-radius:14px;background:var(--card)}
+.po-hd{display:flex;align-items:center;gap:10px}
+.po-av{flex:none;padding:0;width:38px;height:38px}
+.po-av>.av{width:38px;height:38px;font-size:17px}
+.po-av>.av.emo{font-size:22px}
+.po-who{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.po-name{max-width:100%;padding:0;font-size:15px;font-weight:700;line-height:1.3;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.po-who em{font-style:normal;font-size:12.5px;line-height:1.3;color:var(--fg2)}
+.po-tx{display:block;width:100%;margin-top:12px;padding:0;text-align:left;font-size:15px;line-height:1.5;color:var(--fg);overflow-wrap:anywhere;white-space:pre-wrap}
+.po-tx.rv{animation:fadein .18s ease-out}
+.po>.nt-cover{margin-top:12px}
+.po-film{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:10px;border-radius:12px;background:var(--bg);text-align:left;color:var(--fg)}
+.po-film:active{opacity:.6}
+.po-poster{flex:none;width:54px;height:80px;border-radius:6px;overflow:hidden;background:var(--chip)}
+.po-poster .thumb{display:block;width:54px;height:80px;border-radius:6px;object-fit:cover}
+.po-fi{flex:1;min-width:0}
+.po-fi b{display:block;font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.po-fi em{display:block;margin-top:3px;font-style:normal;font-size:13px;color:var(--fg2)}
+.po-film .nt-score{flex:none;white-space:nowrap}
+.po-acts{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:6px;border-top:1px solid var(--line)}
+.po-a{display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;height:36px;margin-left:-7px;padding:0 7px;border-radius:18px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--fg)}
+.po-a+.po-a{margin-left:0}
+.po-a.on{color:#ff3b30}
+.po-acts:last-child{margin-bottom:-8px}
+.po-a:active{background:var(--chip)}
+.po-lk{margin-top:2px;font-size:13px;line-height:1.4;color:var(--fg2)}
+.po-lk b{font-weight:600;color:var(--fg)}
+.po-cm{display:block;width:100%;margin-top:6px;padding:0;text-align:left;font-size:14px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere}
+.po-cm b{margin-right:6px;font-weight:700}
+.po-all{display:block;margin-top:6px;padding:0;font-size:13px;color:var(--fg2)}
+.po-more{display:flex;align-items:center;justify-content:center;height:44px;border-radius:14px;background:var(--card);color:var(--accent);font-size:15px}
 .ac-mark.down{background:#5e7bff}
 .ac-mark.reply{background:var(--accent)}
 .ac-mark.follow{background:#30b158}
@@ -1656,6 +1689,7 @@ var CHANGELOG = [
     date: "2026/12/06",
     items: [
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
+      { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以按讚；有短評的還能留言（讚就是那則短評的推、留言就是討論區的回覆，兩邊是同一份），並顯示誰說讚和第一則留言" },
       { kind: "better", text: "社群頁直接就是動態，「搜尋片友」改成右上角的放大鏡" },
       { kind: "better", text: "通知點了會開對應的頁面（意見回饋的回覆、公告等），不再顯示「這部片已經不在收藏裡了」；回覆被收回的通知會自動從清單拿掉" },
       { kind: "new", text: "場次可以回報有誤：電影頁每一區（收藏的影城、各縣市）、影城頁、影城的單片頁，標題右邊都有「回報」，點選有問題的場次、選問題類型送出，處理進度在「意見回饋」" },
@@ -1915,6 +1949,8 @@ var CHANGELOG = [
 var CHANGELOG_LATEST = CHANGELOG.length ? CHANGELOG[0].id + "#" + CHANGELOG[0].items.length : "";
 
 // src/main.tsx
+var HEART = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.1-8.5 11.3-8.5 11.3z"/></svg>';
+var HEART_ON = HEART.replace('fill="none" stroke="currentColor" stroke-width="1.9"', 'fill="currentColor" stroke="currentColor" stroke-width="1.9"');
 setPlatform(globalThis.__webPlatform || scriptablePlatform);
 if (true) {
   const a = new Alert();
