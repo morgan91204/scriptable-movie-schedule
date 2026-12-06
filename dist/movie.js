@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-2207
+// @movie-schedule-app 電影行程 v2026.12.06-2210
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1219,6 +1219,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .po-vote>i{width:1px;height:18px;background:var(--line)}
 .po-v{display:flex;align-items:center;justify-content:center;gap:6px;min-width:42px;height:34px;padding:0 10px;border-radius:17px;color:var(--fg)}
 .po-v b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+/* 數字只有大寫高度、沒有下伸部，照整行高置中看起來會偏上：把行框裁到數字本身的上下緣再置中（Safari 18.2、Chrome 133 起支援；舊的維持原樣） */
+.po-v b,.po-pill b{text-box:trim-both cap alphabetic}
 .po-v:active{background:var(--chip)}
 .po-vote.up .po-v.u{color:#ff6a00}
 .po-vote.down .po-v.d,.po-vote.down .po-v.u b{color:#5e7bff}
