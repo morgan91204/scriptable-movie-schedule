@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1313
+// @movie-schedule-app 電影行程 v2026.12.06-1318
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1690,6 +1690,8 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
       { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以按讚；有短評的還能留言（讚就是那則短評的推、留言就是討論區的回覆，兩邊是同一份），並顯示誰說讚和第一則留言" },
+      { kind: "better", text: "通知設定改成一種通知一個開關，重新分成社群、收藏的電影（上映／場次）、影展、每週新片、片刻；幾天前提醒、特殊廳、快下檔的條件直接接在各自的開關下面" },
+      { kind: "better", text: "設定頁重新分類：通知、加入行事曆（行程名稱、片前預留時間、看完後提醒評分）、開啟方式（導航地圖、外部連結）" },
       { kind: "better", text: "社群頁直接就是動態，「搜尋片友」改成右上角的放大鏡" },
       { kind: "better", text: "通知點了會開對應的頁面（意見回饋的回覆、公告等），不再顯示「這部片已經不在收藏裡了」；回覆被收回的通知會自動從清單拿掉" },
       { kind: "new", text: "場次可以回報有誤：電影頁每一區（收藏的影城、各縣市）、影城頁、影城的單片頁，標題右邊都有「回報」，點選有問題的場次、選問題類型送出，處理進度在「意見回饋」" },

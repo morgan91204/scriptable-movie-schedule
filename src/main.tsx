@@ -3655,7 +3655,8 @@ class App {
     const fmts = prefs.fmts || [], preDays = prefs.preDays || 3;
     const noteOf = (k: { id: NotifyKind; note: string }) =>
       k.id === "end" ? endNote : k.id === "pre" ? `上映前 ${preDays} 天提醒一次` : k.id === "fmt" ? (fmts.length ? `${fmts.join("、")} 開始有場次` : k.note) : k.id === "favc" ? `${k.note}；目前收藏 ${this.settings.favorites.length} 間` : k.note;
-    const row = (k: (typeof NOTIFY_KINDS)[number]) => <Item icon={prefs[k.id] ? "✅" : "⬜️"} title={k.label} subtitle={noteOf(k)} chevron={false} onTap={() => toggle(k.id)} />;
+    const row = (k: (typeof NOTIFY_KINDS)[number]) => <Item sw={!!prefs[k.id]} title={k.label} subtitle={noteOf(k)} chevron={false} onTap={() => toggle(k.id)} />;
+    const kind = (id: NotifyKind) => row(NOTIFY_KINDS.find((k) => k.id === id)!);
     // 快下檔的細項：剩下幾間以下、算哪些影城（全台／指定縣市，可複選／收藏影城）
     const max = prefs.endMax || 3;
     const pick = notifyEndPick(prefs);
@@ -3666,31 +3667,28 @@ class App {
     const endNote = `${pick.fav && !picked.length ? "你收藏的影城裡" : notifyEndScope(prefs) + "合計"}，還在放映的影城從比較多變成剩下 ${max} 間以下`;
     return (
       <>
-        <Section title="社群" hint={signedIn() ? "事情發生的當下就通知。" : "要先用 Google 帳號登入，這兩種才會發。"}>
-          {NOTIFY_KINDS.filter((k) => k.group === "social").map(row)}
+        {/* 一種通知一個開關；細項（幾天前、哪些廳、快下檔的條件）直接接在那個開關下面，開著才出現 */}
+        <Section title="社群" hint={signedIn() ? "" : "要先用 Google 帳號登入，這兩種才會發。"}>
+          {kind("reply")}
+          {kind("follow")}
         </Section>
-        {this.meMem && this.meMem.data.admin ? (
-          <Section title="管理員">
-            {NOTIFY_KINDS.filter((k) => k.group === "admin").map(row)}
-          </Section>
-        ) : null}
-        <Section title="收藏電影有動態時" hint="點一下開或關。">
-          {NOTIFY_KINDS.filter((k) => k.group === "fav").map(row)}
+        <Section title="收藏的電影：上映">
+          {kind("open")}
+          {kind("pre")}
+          {prefs.pre ? <Item kv title="幾天前提醒" right={`${preDays} 天前 ⇄`} chevron={false} onTap={() => set({ preDays: NOTIFY_PRE_STEPS[(NOTIFY_PRE_STEPS.indexOf(preDays) + 1) % NOTIFY_PRE_STEPS.length] })} /> : null}
+          {kind("rel")}
+          {kind("rate")}
         </Section>
-        {prefs.pre ? (
-          <Section title="上映前提醒">
-            <Item kv title="幾天前提醒" right={`${preDays} 天前 ⇄`} chevron={false} onTap={() => set({ preDays: NOTIFY_PRE_STEPS[(NOTIFY_PRE_STEPS.indexOf(preDays) + 1) % NOTIFY_PRE_STEPS.length] })} />
-          </Section>
-        ) : null}
-        {prefs.fmt ? (
-          <Section title="特殊廳" hint="可以選好幾種；可以左右滑動。只看連鎖影城今天和明天的場次。">
+        <Section title="收藏的電影：場次" hint="特殊廳只看連鎖影城今天和明天的場次。">
+          {kind("favc")}
+          {kind("fmt")}
+          {prefs.fmt ? (
             <Chips scroll>
               {FORMATS.map((f) => <Chip label={f} muted={fmts.indexOf(f) < 0} onTap={() => set({ fmts: fmts.indexOf(f) < 0 ? [...fmts, f] : fmts.filter((z) => z !== f) })} />)}
             </Chips>
-          </Section>
-        ) : null}
-        {prefs.end ? (
-          <Section title="快下檔的條件" hint={this.notifyOpen ? "收藏影城和縣市可以一起選、縣市可以選好幾個，合起來算；可以左右滑動" : ""}>
+          ) : null}
+          {kind("end")}
+          {prefs.end ? <>
             <Item kv title="剩下幾間以下" right={`${max} 間以下 ✎`} chevron={false} onTap={async () => {
               // 通知只有網頁版有：直接用瀏覽器的輸入框填數字
               const ask = (globalThis as any).prompt;
@@ -3708,10 +3706,19 @@ class App {
                 {cities.map((c) => <Chip label={c} muted={picked.indexOf(c) < 0} onTap={() => pickSet(pick.fav, picked.indexOf(c) < 0 ? [...picked, c] : picked.filter((z) => z !== c))} />)}
               </Chips>
             ) : null}
-          </Section>
-        ) : null}
-        <Section title="每週摘要與公告" hint="不用收藏電影也會發；預設關閉，想要再打開。「收藏影城每週新片」要先有收藏影城。">
-          {NOTIFY_KINDS.filter((k) => k.group === "all").map(row)}
+          </> : null}
+        </Section>
+        <Section title="影展">
+          {kind("fest")}
+          {kind("flist")}
+        </Section>
+        <Section title="每週新片" hint="每週四早上一則，不用收藏電影也會發。">
+          {kind("week")}
+          {kind("cweek")}
+        </Section>
+        <Section title="片刻">
+          {kind("news")}
+          {this.meMem && this.meMem.data.admin ? kind("admin") : null}
         </Section>
         <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。你收藏的片名存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
           <Item icon="📨" title="傳一則測試通知" subtitle="確認這台裝置收得到" chevron={false} onTap={async () => { await this.ui.toast((await p.test()) ? "已送出，幾秒內應該會收到" : "送不出去，請關閉通知後重新開啟"); }} />
@@ -3965,15 +3972,17 @@ class App {
           <Item icon="♥" title="收藏影人" right={(this.settings.favPeople || []).length ? `${(this.settings.favPeople || []).length} 位` : "還沒有"} onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />
           <Item icon="🏢" title="收藏發行商" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
         </Section>
-        <Section title="通知與提醒">
+        <Section title="通知">
           {await this.notifyLink()}
-          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒評分" subtitle="加入行事曆的場次演完後，在首頁問一次" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
         </Section>
-        <Section title="行事曆與導航" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
+        <Section title="加入行事曆">
           {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
           {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
           <Item sw={!this.settings.calPlain} icon="🏷" title="行程名稱加《》" subtitle={this.settings.calPlain ? "例：片名" : "例：《片名》"} chevron={false} onTap={() => { this.settings.calPlain = !this.settings.calPlain; saveSettings(this.settings); }} />
           <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
+          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒評分" subtitle="場次演完後，在首頁問一次" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
+        </Section>
+        <Section title="開啟方式" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
           <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} chevron={false} onTap={() => {
             this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
             saveSettings(this.settings);
