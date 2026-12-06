@@ -964,11 +964,11 @@ export async function social(hub, path, b) {
         }
       }));
       posts.sort((x, y) => y.at - x.at || y.id - x.id);
-      return json({ ok: true, kind, user: u ? userOut(u) : null, self, posts, more, next: offset + rows.length, total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + where, target).c });
+      return json({ ok: true, kind, user: u ? userOut(u) : null, self, ...(u && u.pub && !u.hidden ? { pub: 1 } : {}), posts, more, next: offset + rows.length, total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + where, target).c });
     }
     if (kind === "films" || kind === "notes") {
       const where = (self ? "" : " AND priv = 0") + (kind === "notes" ? " AND x != ''" : "");
-      return json({ ok: true, kind, user: u ? userOut(u) : null, self, entries: all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT 200", target).map((r) => entryFull(sql, uid, r)), total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + where, target).c });
+      return json({ ok: true, kind, user: u ? userOut(u) : null, self, ...(u && u.pub && !u.hidden ? { pub: 1 } : {}), entries: all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT 200", target).map((r) => entryFull(sql, uid, r)), total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + where, target).c });
     }
     if (kind === "followers" || kind === "following") {
       const [mine, other] = kind === "followers" ? ["b", "a"] : ["a", "b"];

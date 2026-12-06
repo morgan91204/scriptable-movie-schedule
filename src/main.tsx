@@ -1180,7 +1180,7 @@ class App {
   /** 個人頁最上面那一塊：頭像（顏色＋暱稱第一個字）、暱稱、四個數字 */
   /** 個人卡片上的數字點進去：那個人的片單／有發文的／粉絲／追蹤中。name 空的 = 看自己的 */
   async profileListView(name: string, kind: "films" | "notes" | "followers" | "following"): Promise<string> {
-    type R = { user: Profile | null; self: boolean; entries?: DiaryEntry[]; people?: { name: string; color: string; emoji?: string; films: number; following: boolean; me?: number }[]; total: number; unlisted?: number };
+    type R = { user: Profile | null; self: boolean; pub?: number /* 這個人的個人頁是公開的：他的紀錄可以分享 */; entries?: DiaryEntry[]; people?: { name: string; color: string; emoji?: string; films: number; following: boolean; me?: number }[]; total: number; unlisted?: number };
     const TITLE = { films: "片單", notes: "貼文", followers: "粉絲", following: "追蹤中" };
     if (kind === "notes") return this.postsListView(name);
     let r: R | null = null, failed = "";
@@ -1209,7 +1209,7 @@ class App {
         ) : null}
         {kind === "films" ? (
           <Section hint={r.total > entries.length ? `只列最近 ${entries.length} 筆。` : r.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
-            {entries.length ? <div class="en-list">{entries.map((e) => this.filmRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self, !!r!.self))}</div> : <Note text="片單還是空的。" />}
+            {entries.length ? <div class="en-list">{entries.map((e) => this.filmRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self, !!r!.self || !!r!.pub, r!.user || undefined))}</div> : <Note text="片單還是空的。" />}
           </Section>
         ) : (
           <Section hint={r.unlisted ? `另外有 ${r.unlisted} 位沒有公開個人頁，不會列出來。` : "只會列出有公開個人頁的帳號。"}>
@@ -1221,13 +1221,13 @@ class App {
   }
   /** 某個人的貼文：一則貼文一張卡（一部片發了兩則就列兩則），新的在前；一次讀 20 部片，按「更多」接著讀。name 空的 = 自己的 */
   async postsListView(name: string): Promise<string> {
-    type R = { user: Profile | null; self: boolean; posts: PostRow[]; more: boolean; next: number; total: number };
+    type R = { user: Profile | null; self: boolean; pub?: number; posts: PostRow[]; more: boolean; next: number; total: number };
     let failed = "";
     const load = async (offset: number) => {
       const r = await social<R>("list", { ...(name ? { name } : {}), kind: "notes", posts: 1, offset });
       const old = offset && this.postsMem && this.postsMem.name === name ? this.postsMem.posts : [];
       const seen = new Set(old.map((x) => x.k + ":" + x.id));
-      this.postsMem = { name, posts: [...old, ...(r.posts || []).filter((x) => !seen.has(x.k + ":" + x.id))], next: r.next, more: !!r.more, total: r.total, self: !!r.self, user: r.user, at: Date.now() };
+      this.postsMem = { name, posts: [...old, ...(r.posts || []).filter((x) => !seen.has(x.k + ":" + x.id))], next: r.next, more: !!r.more, total: r.total, self: !!r.self, pub: !!r.pub, user: r.user, at: Date.now() };
     };
     if (!this.postsMem || this.postsMem.name !== name || Date.now() - this.postsMem.at > 5 * 60e3) { this.postsMem = null; try { await load(0); } catch (e) { failed = String((e as Error)?.message || e); } }
     const m = this.postsMem as App["postsMem"];
@@ -1237,7 +1237,7 @@ class App {
     return (
       <Page title="貼文" subtitle={who} onBack={() => this.back()}>
         <Section hint={m.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
-          {m.posts.length ? m.posts.map((x) => this.postCard(x, thumb(x.k), m.self, m.self, m.user || undefined)) : <Note text="還沒有發過文。" />}
+          {m.posts.length ? m.posts.map((x) => this.postCard(x, thumb(x.k), m.self, m.self || m.pub, m.user || undefined)) : <Note text="還沒有發過文。" />}
         </Section>
         {m.more ? <div class="pc-more"><button class="pf-btn" onTap={async () => { try { await load(m.next); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>更多</button></div> : null}
       </Page>
@@ -1353,7 +1353,7 @@ class App {
       </div>
     );
   }
-  postsMem: { name: string; posts: PostRow[]; next: number; more: boolean; total: number; self: boolean; user: Profile | null; at: number } | null = null; // 貼文清單讀到哪裡（按「更多」接著讀）
+  postsMem: { name: string; posts: PostRow[]; next: number; more: boolean; total: number; self: boolean; pub: boolean; user: Profile | null; at: number } | null = null; // 貼文清單讀到哪裡（按「更多」接著讀）
   /** 一份片單依月份分組（有觀影日期的照那一天，沒有的照記錄的時間）；新的月份在前 */
   diaryGroups(list: DiaryEntry[]): { label: string; rows: DiaryEntry[] }[] {
     const when = (e: DiaryEntry): string => (/^\d{4}-\d{2}-\d{2}$/.test(e.seen) ? e.seen : new Date(e.at + 8 * 3600e3).toISOString().slice(0, 10));
