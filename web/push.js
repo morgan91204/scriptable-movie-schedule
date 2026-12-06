@@ -499,7 +499,19 @@ export class PushHub {
     // 管理員專區：貼文的人工審核。轉給評分伺服器的管理入口（服務綁定，外面連不到）
     if (path === "/sync/admin") {
       if (!admin || !this.env.RATINGS) return json({ error: "forbidden" }, 403);
-      try { return json({ ok: true, result: await this.env.RATINGS.admin(b.body || {}) }); } catch (e) { return json({ error: "評分伺服器沒有回應" }, 502); }
+      try {
+        const result = await this.env.RATINGS.admin(b.body || {});
+        // 管理員改了「這部片是哪一部」（IMDb 認定）：馬上請資料流程重跑一次，評分、海報幾分鐘內就換過來，不用等下一個整點
+        const bd = b.body || {};
+        if (result && !result.error && (bd.op === "genre-apply" || bd.op === "ident-set") && bd.im && this.env.GH_DISPATCH_TOKEN) {
+          await fetch("https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/meta.yml/dispatches", {
+            method: "POST",
+            headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pianke-scheduler", "content-type": "application/json" },
+            body: JSON.stringify({ ref: "main" }),
+          }).catch(() => null);
+        }
+        return json({ ok: true, result });
+      } catch (e) { return json({ error: "評分伺服器沒有回應" }, 502); }
     }
     if (path === "/sync/logout") { if (!sess.byKey) this.bump("logout"); await this.state.storage.delete(tkey); return json({ ok: true }); }
     if (path === "/sync/wipe") {

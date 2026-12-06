@@ -7032,7 +7032,7 @@ class App {
             const im: IdentOver = { id: ipick.id, name: ipick.name, year: ipick.year, ry: Number(ird.slice(0, 4)), rd: ird, ...(srcRd && srcRd !== ird ? { rd0: srcRd } : {}), nt: 1 };
             await this.sync().admin({ op: "genre-apply", m: overWriteKey(title, ird), g: ig, im });
             noteGenreOver(title, ig, undefined, im, ird);
-            await this.ui.toast("已套用。評分、海報、上映日會在下一次資料更新（約一小時內）換過來");
+            await this.ui.toast("已套用。海報、評分、上映日正在重新整理，大約 10 分鐘後換過來");
           } else {
             await reportGenres(title, ig, `IMDb ${ipick.id}｜${ipick.name}${ipick.year ? `（${ipick.year}）` : ""}`);
             const key = communityKey(title);
@@ -7102,7 +7102,7 @@ class App {
           </div>
         ) : (
           <div>
-            {stepLabel(this.genreFocus === "poster" ? (hasPoster ? "海報不是這部片" : "補海報") : this.genreFocus === "rate" ? "評分、簡介對到別部片" : "從 TMDB 帶入")}
+            {stepLabel(imdb ? "從 IMDb 認定這部片（海報、評分一起換）" : this.genreFocus === "poster" ? (hasPoster ? "海報不是這部片" : "補海報") : this.genreFocus === "rate" ? "評分、簡介對到別部片" : "從 TMDB 帶入")}
             <Seg active={this.genreSrc} items={[{ id: "tmdb", label: "TMDB" }, { id: "imdb", label: "IMDb" }]} onPick={(id) => { this.genreSrc = id as "tmdb" | "imdb"; this.genrePick = 0; this.imdbPick = ""; }} />
             <Search mag value={q} placeholder={imdb ? "英文片名、tt 編號或 IMDb 網址" : "輸入片名（中文或英文）搜尋"} onInput={(t) => { this.genreQ = t; this.genrePick = 0; this.imdbPick = ""; }} />
             {imdb ? (
@@ -7112,6 +7112,12 @@ class App {
                     <Item thumb={{ src: c.poster, url: c.poster }} check={this.imdbPick === c.id} title={esc(c.name)} subtitle={[c.year ? String(c.year) : "年份不明", c.who].filter(Boolean).join("｜")} accent={this.imdbPick === c.id} chevron={false} onTap={() => { this.imdbPick = this.imdbPick === c.id ? "" : c.id; }} />
                   )) : <Note text="IMDb 找不到。換成英文片名，或直接貼 IMDb 這部片的網址。" />}
                 </Section>
+                {ipick ? (
+                  <Section title={admin ? "套用後整組照這一部" : "送出後會改成"} hint={admin ? "從 IMDb 認定是整組一起換，不用分開提交。IMDb 沒有的（簡介、演職員、TMDB 評分）會留空。" : "管理員確認後，海報、評分會整組照這一部更新。"}>
+                    <Item icon="🖼" kv title="海報" right={ipick.poster ? "換成 IMDb 這張" : "IMDb 還沒有海報"} chevron={false} />
+                    <Item icon="⭐" kv title="評分" right="照這一部" chevron={false} />
+                  </Section>
+                ) : null}
                 {ipick && admin ? (
                   <Section title="台灣上映日" hint={srcRd ? `來源給的是 ${srcRd.replace(/-/g, "/")}；不對的話改成正確的日期，同名的舊片不會受影響。` : "來源沒有給上映日，請填正確的日期。"}>
                     <label class={"wt-pick" + (irdOk ? " on" : "")}>
@@ -7122,7 +7128,7 @@ class App {
                   </Section>
                 ) : null}
                 {ipick ? (
-                  <Section title="類別（可以複選）" hint={admin ? "IMDb 這邊沒有類別可以帶入，請自己勾。套用後評分照這個編號查，海報用 IMDb 的。" : "IMDb 這邊沒有類別可以帶入，請自己勾。管理員確認後會照這一部更新。"}>
+                  <Section title="這部片的類別（可以複選）" hint="IMDb 這邊沒有類別可以帶入，請自己勾。">
                     <Chips>{GENRE_LIST.map((g) => <Chip label={g.label} muted={ig.indexOf(g.code) < 0} onTap={() => { this.imdbG = ig.indexOf(g.code) < 0 ? [...ig, g.code] : ig.filter((c) => c !== g.code); }} />)}</Chips>
                   </Section>
                 ) : null}
