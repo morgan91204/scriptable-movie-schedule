@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1004
+// @movie-schedule-app 電影行程 v2026.12.06-1007
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1610,6 +1610,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "電影簡介的演員名單直接全部列出來，不用再點「…等 10 位」" },
       { kind: "better", text: "切換個人頁公開／不公開時，確認改成跳出來的小視窗" },
       { kind: "better", text: "個人頁的特典收藏改成一排可以左右滑的海報，不再留一大塊空白；最後一格可以看全部" },
       { kind: "new", text: "特典收藏可以排序：右上角的排序鈕可以依收到日期、加入時間或片名排，新到舊、舊到新都可以" },

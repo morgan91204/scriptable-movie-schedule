@@ -6006,7 +6006,6 @@ class App {
   relOpen = ""; // 哪一部片的「相關電影」展開了（預設收成一行）
   /** 電影頁的「相關電影」：同系列（照上映年，一排海報左右滑）＋片名相近（清單）。預設收成一行；沒有相關的片整塊不出現。資料在背景讀，讀好才補上 */
   // ── 影人（演員、導演、監製、編劇）──
-  castOpenFor = ""; // 哪一部片的演員名單展開了（預設列 5 位）
   /** 簡介和演職員：名字一個一個可以點（進影人頁）。沒有分開的名字（影展片的文字）就照原本的排法 */
   /** 第一次看到有演職員的電影頁：在那一頁上直接示範影人功能（把演職員那一塊、名字、首頁分頁依序打亮，旁邊說明；每台裝置只出現一次）。
    *  示範由畫面那邊的 __tour 做（ui.ts）；演職員不在畫面上（簡介收起來了）就不開始，下次再說 */
@@ -6026,13 +6025,11 @@ class App {
     if (about.lines.some((l) => l.people.some((p) => p.id))) this.peopleTip();
     if (!about.lines.length) return <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />;
     const rows = about.lines.map((l) => {
-      const cut = (l.label === "演員" || l.label === "主演") && l.people.length > 6 && this.castOpenFor !== key ? 5 : l.people.length;
       return (
         <div class="cr-row">
           <span class="cr-l">{l.label}</span>
           <span class="cr-v">
-            {l.people.slice(0, cut).map((p, i) => <>{i ? "、" : ""}{p.id || !p.ask || p.ask.length ? <button class="cr-n" onTap={() => this.openPerson(p)}>{esc(p.name)}</button> : esc(p.name)}</>)}
-            {cut < l.people.length ? <button class="cr-more" onTap={() => { this.castOpenFor = key; }}>…等 {l.people.length} 位</button> : null}
+            {l.people.map((p, i) => <>{i ? "、" : ""}{p.id || !p.ask || p.ask.length ? <button class="cr-n" onTap={() => this.openPerson(p)}>{esc(p.name)}</button> : esc(p.name)}</>)}
           </span>
         </div>
       );
