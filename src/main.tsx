@@ -2018,23 +2018,11 @@ class App {
       </Page>
     );
   }
-  wipeConfirmView(): string {
-    return (
-      <Page title="確定要刪除？" onBack={() => this.back()}>
-        <Note kind="warn" text="片單、特典紀錄和你上傳的特典照片、暱稱、追蹤關係，還有你用這個帳號評的分和寫的貼文都會刪掉，救不回來。" />
-        <Button label="確定刪除" kind="danger" onTap={async () => {
-          try { await this.wipeSocial(); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-          this.back(); this.back();
-        }} />
-        <Button label="取消" kind="secondary" onTap={() => this.back()} />
-      </Page>
-    );
-  }
   /** 把帳號的片單和社交資料刪乾淨（伺服器一次處理 20 筆，送到沒有為止） */
   async wipeSocial(): Promise<void> {
     for (let i = 0; i < 200; i++) { const r = await social<{ left: number }>("wipe"); if (!r.left) break; }
     forgetMyVotes();
-    this.diaryMem = null;
+    this.diaryMem = null; this.meMem = null; this.feedMem = this.postsMem = null; // 設定頁的帳號卡、動態也要重讀，不然還顯示刪掉前的暱稱
     this.hasProfile = false;
   }
   /** 某個人的公開個人頁 */
@@ -4311,11 +4299,15 @@ class App {
       else await this.ui.toast((await sy.push(syncPick(this.settings))) ? "已同步" : "同步失敗，請稍後再試");
     };
     const logout = async () => { await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); };
-    // 刪除帳號資料：按第一下先問，一分鐘內再按一次才真的刪
-    const sure = Date.now() - this.syncWipeAsk < 60e3;
+    // 兩種刪除都先跳確認視窗（一分鐘沒按就當沒問過）
+    const ask = Date.now() - this.syncAsk.at < 60e3 ? this.syncAsk.what : "";
+    const close = () => { this.syncAsk = { what: "", at: 0 }; };
+    const wipeMine = async () => {
+      close();
+      try { await this.wipeSocial(); await this.ui.toast("已刪除"); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
     const wipeAll = async () => {
-      if (!sure) { this.syncWipeAsk = Date.now(); return; }
-      this.syncWipeAsk = 0;
+      close();
       await this.wipeSocial().catch(() => undefined); await sy.wipe(); this.syncWho = null; this.syncNote = ""; this.pushSync(); await this.ui.toast("已刪除並登出");
     };
     const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>';
@@ -4335,21 +4327,30 @@ class App {
       </Section>
       <Section title="刪除資料" hint="刪掉之後救不回來。">
         {this.hasProfile !== false ? (
-          <div class="item tap sy-del" role="button" onTap={() => this.go(() => this.wipeConfirmView())}>
+          <div class="item tap sy-del" role="button" onTap={() => { this.syncAsk = { what: "mine", at: Date.now() }; }}>
             <span class="sy-ic">{LIST_X}</span>
             <div class="body"><div class="title">只刪除片單和個人檔案</div><div class="sy-sub">片單、貼文、用帳號評的分、特典和上傳的照片、暱稱、追蹤關係會刪掉。不會登出，收藏和設定照常同步。</div></div>
-            <span class="chev">›</span>
-          </div>
+            </div>
         ) : null}
-        <div class="item tap sy-del" role="button" onTap={wipeAll}>
+        <div class="item tap sy-del" role="button" onTap={() => { this.syncAsk = { what: "all", at: Date.now() }; }}>
           <span class="sy-ic">{ERASE}</span>
-          <div class="body"><div class="title">{sure ? "再按一次，確定刪除並登出" : "刪除帳號裡的資料並登出"}</div><div class="sy-sub">伺服器上的設定、片單、特典和上傳的照片、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出。這台的收藏會留著。</div></div>
+          <div class="body"><div class="title">刪除帳號裡的資料並登出</div><div class="sy-sub">伺服器上的設定、片單、特典和上傳的照片、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出。這台的收藏會留著。</div></div>
         </div>
       </Section>
+      {ask === "mine" ? this.dialog({
+        title: "刪除片單和個人檔案？",
+        lines: ["片單、貼文、用這個帳號評的分會刪掉", "特典紀錄和你上傳的照片會刪掉", "暱稱、追蹤關係會刪掉", "不會登出，收藏和設定照常同步", "刪掉之後救不回來"],
+        ok: "確定刪除", danger: true, cancel: "取消", onCancel: close, onOk: wipeMine,
+      }) : null}
+      {ask === "all" ? this.dialog({
+        title: "刪除帳號資料並登出？",
+        lines: ["伺服器上同步的收藏和設定會刪掉", "片單、貼文、評分、特典和上傳的照片、暱稱會刪掉", "所有裝置都會登出", "這台的收藏會留著", "刪掉之後救不回來"],
+        ok: "刪除並登出", danger: true, cancel: "取消", onCancel: close, onOk: wipeAll,
+      }) : null}
       </div>
     );
   }
-  syncWipeAsk = 0; // 按了「刪除帳號裡的資料並登出」的時間：一分鐘內再按一次才刪
+  syncAsk: { what: "" | "mine" | "all"; at: number } = { what: "", at: 0 }; // 同步頁：正在問哪一種刪除（跳出的確認視窗）
   pubAsk = 0; // 按了「公開個人頁」的時間：一分鐘內顯示確認（同 notifyOffAsk）
   notifyOffAsk = 0; // 按了「關閉通知」的時間：一分鐘內顯示「確定要關嗎」（過了就當沒按，免得下次進來還停在確認）
   notifyOpen = false; // 設定頁「算哪些影城」的選項有沒有展開
