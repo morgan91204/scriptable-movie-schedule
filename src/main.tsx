@@ -2646,8 +2646,10 @@ class App {
     // 分開：同名對到多個編號，而且紀錄上真的有記著那個編號的 → 那幾筆搬到「片名〔年份〕」底下（沒有編號的留在原本那一部）
     for (const r of multi) for (const fid of got(r).multi || []) {
       const n = (r.fids || {})[fid] || 0, y = (got(r).years || {})[fid] || 0;
-      if (!n || !y || moves.alias[fid] !== undefined) continue;
-      cand.push({ kind: "split", fid, from: r.k, to: `${r.k}〔${y}〕`, label: `《${r.title}》${y} 年那一部分出去`, sub: `${fid}｜紀錄上記著這個編號的 ${n} 筆 → 搬到《${r.title}〔${y}〕》` });
+      if (!y || moves.alias[fid] !== undefined) continue;
+      // 還沒有人寫過那一部（0 筆）也可以先分：只記下「以後這一部的資料另外放」，不搬任何東西
+      cand.push({ kind: "split", fid, from: r.k, to: `${r.k}〔${y}〕`, label: `《${r.title}》${y} 年那一部分出去`, sub: n ? `${fid}｜紀錄上記著這個編號的 ${n} 筆 → 搬到《${r.title}〔${y}〕》` : `${fid}｜目前 0 筆，不搬資料；以後這一部的評分、貼文另外放在《${r.title}〔${y}〕》` });
+      if (!n) continue;
       // 另一種處理：這幾筆其實是同名的另一部（寫入時認錯片）→ 資料留在原處，只把編號改記成那一部
       for (const other of (got(r).multi || []).filter((f) => f !== fid)) {
         const oy = (got(r).years || {})[other] || 0;
