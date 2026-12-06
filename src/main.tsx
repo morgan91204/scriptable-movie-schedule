@@ -3053,7 +3053,7 @@ class App {
   placeTab = "c"; // 選地點：c 影城／s 串流
   streamIcons: Record<string, string> | null = null; // 串流平台的圖示（TMDB 的平台圖）
   /** title = 從某部片的討論區、電影頁進來：片名先帶好（之前給過的分數、記過的地點和日期也帶出來） */
-  async openPost(title?: string): Promise<void> {
+  async openPost(title?: string, preset?: { seen?: string; loc?: string }): Promise<void> {
     if (title && (!this.postDraft || this.postDraft.title !== title)) {
       await dataReady();
       const k = dataKey(title), c = communityCached(title);
@@ -3062,6 +3062,8 @@ class App {
       this.postDraft = { title, s: had, had, x: "", sent: "", sentId: 0, sp: false, loc: (old && old.loc) || "", seen: old && /^\d{4}-/.test(old.seen) ? old.seen : todayTPE(), w: [], ph: [] };
     }
     if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: todayTPE(), w: [], ph: [] };
+    // 從首頁「看完了嗎」的提醒進來：帶入那一場的日期和影城（已經在草稿裡填過別的也照這一場）
+    if (preset) { if (preset.seen && /^\d{4}-\d\d-\d\d$/.test(preset.seen)) this.postDraft.seen = preset.seen; if (preset.loc) this.postDraft.loc = preset.loc; }
     this.postSpoilAsk = "";
     this.go(() => this.postView(), "讀取中…");
   }
@@ -5243,11 +5245,10 @@ class App {
     }
     return null;
   }
-  /** 「記為 12/5 看的」：用場次那天，隔幾天回來點也記得對 */
+  /** 「記為 12/5 看的」：打開發文頁，帶入那一場的日期和影城（隔幾天回來點也記得對）。發佈後片單上有了日期，這張提醒就不再出現 */
   async planSeen(x: WatchPlan): Promise<void> {
     const w = planWhen(x);
-    await this.saveWatch(x.t, { seen: w.day }, `已記下：${Number(w.day.slice(5, 7))}/${Number(w.day.slice(8, 10))} 看的`);
-    x.off = 1; saveSettings(this.settings); this.planPick = null;
+    await this.openPost(x.t, { seen: w.day, loc: x.c ? "c|" + Array.from(x.c).slice(0, 30).join("") : "" });
   }
   /** 打開那部片的電影頁，評分直接展開 */
   async planRate(x: WatchPlan): Promise<void> {
