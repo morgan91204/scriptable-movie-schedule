@@ -78,6 +78,8 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS genre_find (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 回報類別時的 TMDB 搜尋結果（7 天內不重查）
   // 片庫：使用者從 TMDB 搜尋結果點開的片，用到才建檔，建了就固定（片名 → TMDB／IMDb 的哪一部）。片名一律是 TMDB 那一部的台灣片名，不收使用者自己打的
   sql.exec("CREATE TABLE IF NOT EXISTS films (tmdb INTEGER PRIMARY KEY, title TEXT NOT NULL UNIQUE, imdb TEXT NOT NULL DEFAULT '', o TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, p TEXT NOT NULL DEFAULT '', g TEXT NOT NULL DEFAULT '[]', intro TEXT NOT NULL DEFAULT '', dir TEXT NOT NULL DEFAULT '', cast TEXT NOT NULL DEFAULT '', rt INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
+  // cv = 2：演員是完整的名單（之前建檔的只收了 10 位，打開時重查一次）
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('films') WHERE name = 'cv'").toArray().length) sql.exec("ALTER TABLE films ADD COLUMN cv INTEGER NOT NULL DEFAULT 0");
   sql.exec("UPDATE films SET title = substr(title, 1, length(title) - 6) || '〔' || substr(title, -5, 4) || '〕' WHERE title LIKE '%（____）'"); // 剛上線那一版用（年份）分開同名片，片名鍵其實分不開：改成〔年份〕
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
@@ -294,7 +296,7 @@ const filmOut = (r) => ({ tmdb: r.tmdb, title: r.title, id: r.imdb, o: r.o, y: r
 /** 片庫建檔：TMDB 的這一部還沒建過就向 TMDB 查一次、存下來；建過的直接回傳（片名、對應從此固定）。
  *  dis = App 發現片名跟場次／票房資料裡另一部不同年的片相同：片名後面加上〔年份〕分開。片庫裡已經有同名的別部片時也會加 */
 async function filmDetail(env, sql, token, id) {
-  const ck = "fd:" + id;
+  const ck = "fd2:" + id; // fd2：演員整份都收之後查的
   const c = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", ck).toArray()[0];
   if (c && Date.now() - c.at < 7 * 864e5) return JSON.parse(c.v);
   const day = new Date().toISOString().slice(0, 10);
@@ -316,6 +318,15 @@ async function filmDetail(env, sql, token, id) {
   sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", ck, JSON.stringify(keep), Date.now());
   return keep;
 }
+/** 之前建檔的片只存了 10 位演員：用到的時候重查一次，換成完整的名單（片名、對應不動）。查不到、今天額度用完就先維持原樣，下次再試 */
+async function filmCastFull(env, sql, token, row) {
+  if (!row || row.cv === 2) return row;
+  try {
+    const d = await filmDetail(env, sql, token, row.tmdb);
+    if (d) { row.dir = d.dir || row.dir; row.cast = d.cast || row.cast; sql.exec("UPDATE films SET dir = ?, cast = ?, cv = 2 WHERE tmdb = ?", row.dir, row.cast, row.tmdb); row.cv = 2; }
+  } catch (_) {}
+  return row;
+}
 /** 先看一眼這一部是 IMDb 的哪一部（還不建檔）：App 要先比對場次、票房資料裡有沒有同一部，有就開那一頁、不另外建檔 */
 async function filmPeek(env, sql, token, id) {
   const hit = sql.exec("SELECT * FROM films WHERE tmdb = ?", id).toArray()[0];
@@ -326,7 +337,7 @@ async function filmPeek(env, sql, token, id) {
 }
 async function filmOpen(env, sql, token, id, dis) {
   const hit = sql.exec("SELECT * FROM films WHERE tmdb = ?", id).toArray()[0];
-  if (hit) return filmOut(hit);
+  if (hit) return filmOut(await filmCastFull(env, sql, token, hit));
   const d = await filmDetail(env, sql, token, id);
   if (!d) return null;
   const y = Number(String(d.release_date || "").slice(0, 4)) || 0;
@@ -342,7 +353,7 @@ async function filmOpen(env, sql, token, id, dis) {
     p: /^\/[\w.-]+$/.test(d.poster_path || "") ? d.poster_path : "", g: JSON.stringify((Array.isArray(d.genres) ? d.genres : []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8)),
     intro: cleanIntro(d.overview), dir: cr.director, cast: cr.cast, rt: Number.isInteger(d.runtime) && d.runtime > 0 && d.runtime < 1000 ? d.runtime : 0,
   };
-  sql.exec("INSERT INTO films (tmdb, title, imdb, o, y, p, g, intro, dir, cast, rt, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row.tmdb, row.title, row.imdb, row.o, row.y, row.p, row.g, row.intro, row.dir, row.cast, row.rt, Date.now());
+  sql.exec("INSERT INTO films (tmdb, title, imdb, o, y, p, g, intro, dir, cast, rt, cv, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2, ?)", row.tmdb, row.title, row.imdb, row.o, row.y, row.p, row.g, row.intro, row.dir, row.cast, row.rt, Date.now());
   return filmOut(row);
 }
 /** 在所有電影裡找：年份用原本的首映年（y）；TMDB 另外記的台灣上映年不一樣時放在 ty（重映片對台灣的場次、票房資料時用）。查過的記 7 天 */
@@ -644,8 +655,11 @@ export async function social(hub, path, b) {
   if (op === "film-get") {
     // 這幾個片名是不是片庫裡建過檔的片（不用登入；只回建檔時向 TMDB 查到的公開資料）
     const ts = (Array.isArray(b.ts) ? b.ts : []).filter((t) => typeof t === "string" && t.length >= 1 && t.length <= 120).slice(0, 60);
-    const list = ts.length ? sql.exec("SELECT * FROM films WHERE title IN (" + ts.map(() => "?").join(",") + ")", ...ts).toArray().map(filmOut) : [];
-    return json({ ok: true, list });
+    const rows = ts.length ? sql.exec("SELECT * FROM films WHERE title IN (" + ts.map(() => "?").join(",") + ")", ...ts).toArray() : [];
+    // 還是舊的 10 位演員的：順手換成完整名單（一次最多 2 部，其餘下次）
+    let fixed = 0;
+    for (const r of rows) { if (r.cv !== 2 && fixed < 2) { fixed++; await filmCastFull(hub.env, sql, token, r); } }
+    return json({ ok: true, list: rows.map(filmOut) });
   }
   if (op === "film-tmid") {
     // 這個 IMDb 編號在 TMDB 是哪一部（給「哪些串流可以看」的連結用）：用到才查、查了才存，跟片長共用同一份對照（tmid:…）

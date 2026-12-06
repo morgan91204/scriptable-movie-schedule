@@ -8,8 +8,8 @@
 // 用法：node tools/people.mjs <資料夾> <輸出檔> <輸出檔（其餘的人）>
 //   資料夾裡放 intro-*.json、meta.json、upcoming.json、people.json 和 people-more.json（上一份），沒有的那一項就略過。
 // 整份有四萬多人、壓縮後 1MB 多，手機一次拿太重，所以分兩個檔：
-//   people.json：參與兩部以上的人（一萬多人，先讀；三部以上的才帶照片路徑，照片路徑壓不小）
-//   people-more.json：只參與一部的人（不帶照片；接著在背景讀）。兩個檔的「參與的片」都指到 people.json 的 f。
+//   people.json：兩部以上擔任要角（導演、監製、編劇、演員表前 10 位）的人（一萬多人，先讀；三部以上的才帶照片路徑，照片路徑壓不小）
+//   people-more.json：其餘的人，包括只排在演員表後面的（不帶照片；接著在背景讀）。兩個檔的「參與的片」都指到 people.json 的 f。
 // 格式：{ at, f: [片的代號…], p: [[人物編號, 中文名, 原文名, 照片路徑, 參與的片…]…] }
 //   片的代號：歷年「片名鍵|上映年」、上映中「n|片名鍵」、即將上映「s|片名|上映日」
 //   參與的片：f 的位置 × 16 ＋ 身分（1 演員、2 導演、4 監製、8 編劇，可以相加）
@@ -24,6 +24,7 @@ const split = (s) => String(s || "").split("、").map((x) => x.trim());
 
 const films = []; // 片的代號
 const refs = new Map(); // 人物編號 → Map(片的位置 → 身分)
+const lead = new Map(); // 人物編號 → 擔任要角（導演、監製、編劇、演員表前 10 位）的片。資料裡是完整的演員名單，用這個分先讀的檔和其餘的檔
 const seenName = new Map(); // 人物編號 → 資料流程存的名字（索引裡沒有這個人時先用）
 function add(code, e) {
   if (!e || !Array.isArray(e.i)) return;
@@ -31,14 +32,13 @@ function add(code, e) {
   let idx = -1;
   e.i.forEach((ids, g) => {
     if (!Array.isArray(ids)) return;
-    // 演員只收每部片的前 10 位：資料裡現在是完整的演員名單，全收的話索引會大好幾倍、手機搜尋時載不動。
-    // 排在後面的人在 App 裡照樣點得開、收藏得了（影人頁的作品是向 TMDB 查的），首頁搜尋找不到時也會改問 TMDB
-    (g === 1 ? ids.slice(0, 10) : ids).forEach((raw, n) => {
+    ids.forEach((raw, n) => {
       const id = Number(raw);
       if (!Number.isInteger(id) || id <= 0) return;
       if (idx < 0) { idx = films.length; films.push(code); }
       const m = refs.get(id) || refs.set(id, new Map()).get(id);
       m.set(idx, (m.get(idx) || 0) | BITS[g]);
+      if (g !== 1 || n < 10) lead.set(id, (lead.get(id) || new Set()).add(idx)); // 導演、監製、編劇，或演員表排前 10 位
       if (names[g][n] && !seenName.has(id)) seenName.set(id, names[g][n]);
     });
   });
@@ -100,7 +100,9 @@ for (const [id, m] of refs) {
   if (!d[0]) continue;
   const rs = [...m].sort((a, b) => a[0] - b[0]).map(([i, bits]) => i * 16 + bits);
   const orig = d[1] && d[1] !== d[0] ? d[1] : "";
-  if (rs.length >= 2) { if (rs.length >= 3 && !d[2]) noImg++; people.push([id, d[0], orig, rs.length >= 3 ? d[2] : "", ...rs]); }
+  // 先讀的檔只放「兩部以上擔任要角」的人（跟只收 10 位演員那時候一樣大）；其餘的人（只有一部要角、或都排在演員表後面的）放另一個檔，在背景讀
+  const top = lead.has(id) ? lead.get(id).size : 0;
+  if (top >= 2) { if (top >= 3 && !d[2]) noImg++; people.push([id, d[0], orig, top >= 3 ? d[2] : "", ...rs]); }
   else more.push([id, d[0], orig, "", ...rs]);
 }
 const byCount = (a, b) => b.length - a.length || a[0] - b[0]; // 作品多的在前（搜尋時先看到）
