@@ -5746,7 +5746,7 @@ export const reportNote = (title: string, id: number, why: string): Promise<Revi
 // ── 意見回饋：設定裡寫給站長（分類＋內容），站長在管理員專區回覆、標處理狀態；回覆顯示在同一頁。
 //    用裝置的匿名代號認人（跟評分同一組），不用登入、不用留聯絡方式。存在網頁版的伺服器，只有管理員看得到內容。
 export interface FeedbackStep { at: number; status: string; text: string }
-export interface Feedback { id: string; cat: string; text: string; at: number; status: string; reply: string; rat: number; ver?: string; plat?: string; log?: FeedbackStep[] }
+export interface Feedback { id: string; cat: string; text: string; at: number; status: string; reply: string; rat: number; ver?: string; plat?: string; log?: FeedbackStep[]; who?: string /* 管理員那一頁才有：送的人的暱稱 */; in?: number /* 管理員那一頁才有：1 = 有登入 */ }
 /** 處理紀錄（舊的在前）：站長每處理一次多一筆（時間、狀態、回覆） */
 export const feedbackLog = (f: Feedback): FeedbackStep[] => Array.isArray(f.log) ? f.log : (f.reply || (f.status && f.status !== "new")) ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
 /** 處理紀錄的時間：月／日 時:分（台灣時間；不是今年的加年份） */

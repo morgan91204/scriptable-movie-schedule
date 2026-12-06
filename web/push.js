@@ -937,7 +937,10 @@ export class PushHub {
     const all = await this.state.storage.list({ prefix: "f:", reverse: true, limit: 300 });
     const list = [];
     let open = 0;
-    for (const [, f] of all) { list.push({ id: f.id, cat: f.cat, text: f.text, ver: f.ver, plat: f.plat, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0, log: fbLog(f) }); if (f.status === "new" || f.status === "doing") open++; }
+    // 是誰送的：有登入的帶暱稱（沒取暱稱的 who 是空的、in = 1）；沒登入的認不出是誰（in = 0）。只給管理員看
+    const names = {};
+    const whoOf = (u) => { if (!u) return ""; if (names[u] === undefined) { const r = this.state.storage.sql.exec("SELECT name FROM users WHERE substr(uid, 1, 40) = ? LIMIT 1", String(u)).toArray()[0]; names[u] = (r && r.name) || ""; } return names[u]; };
+    for (const [, f] of all) { list.push({ id: f.id, cat: f.cat, text: f.text, ver: f.ver, plat: f.plat, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0, log: fbLog(f), who: whoOf(f.u), in: f.u ? 1 : 0 }); if (f.status === "new" || f.status === "doing") open++; }
     return json({ ok: true, list, open, ...(push ? { push } : {}) });
   }
   /** 站長新增了一筆處理紀錄：通知送出這則回饋的人。送出的那台裝置（pd:…）加上當時登入的帳號的其他裝置（pu:…）；

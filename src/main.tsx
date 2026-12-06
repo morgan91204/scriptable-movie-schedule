@@ -2896,7 +2896,7 @@ class App {
     };
     return (
       <Page title="意見回饋" onBack={() => this.back()}>
-        <Section title="寫給站長" hint={`不用留聯絡方式：處理進度和站長的回覆會一筆一筆顯示在這一頁下面（${signedIn() ? "登入同一個帳號的裝置都看得到" : "這台裝置才看得到；登入後換裝置也看得到"}）。請不要寫個人資料。`}>
+        <Section title="寫給站長" hint={`不用留聯絡方式：處理進度和站長的回覆會一筆一筆顯示在這一頁下面（${signedIn() ? "登入同一個帳號的裝置都看得到" : "這台裝置才看得到；登入後換裝置也看得到"}）。${signedIn() ? "站長會看到你的暱稱。" : ""}請不要寫個人資料。`}>
           <div class="nt-form">
             <div class="fb-cats">
               {FEEDBACK_CATS.map((c) => <button class={"cm-tag" + (c.id === this.fbCat ? " on" : "")} aria-pressed={c.id === this.fbCat ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.fbCat = c.id; }}>{esc(c.label)}</button>)}
@@ -2923,6 +2923,8 @@ class App {
           <span class="nt-date">{esc(noteDate(f.at))}{f.plat ? `｜${f.plat} ${f.ver || ""}` : ""}</span>
           {onTap ? <span class="nt-rep">處理 ›</span> : null}
         </div>
+        {/* 管理員那一頁：是誰送的（有登入的帶暱稱；沒登入的認不出是誰） */}
+        {f.in !== undefined ? <div class="fb-who">{f.who ? <b>{esc(f.who)}</b> : f.in ? "有登入，還沒取暱稱" : "沒有登入"}</div> : null}
         <div class="fb-text">{esc(f.text)}</div>
         {log.length ? (
           <div class="fb-log">
