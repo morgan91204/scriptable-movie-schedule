@@ -4952,7 +4952,7 @@ class App {
             </select>
           </div>
         ) : null}
-        {quiet.length ? <div class="group"><div class="cmt-quiet">你追蹤的人：{quiet.map((e) => <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `特典 ${e.g} 件` : ""].filter(Boolean).join("、")}`} onTap={(v: Record<string, string>) => { keep(v); this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…"); }}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>🎁 {e.g}</i> : null}</button>)}</div></div> : null}
+        {quiet.length ? <div class="group"><div class="cmt-quiet">你追蹤的人：{quiet.map((e) => <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `特典 ${e.g} 件` : ""].filter(Boolean).join("、")}`} onTap={(v: Record<string, string>) => { keep(v); this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…"); }}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>🎁 特典 {e.g} 件</i> : null}</button>)}</div></div> : null}
         <div data-busy="1">
           {failed ? <Section><Note kind="warn" text={failed} /></Section> : null}
           {cards.length ? <div class="po-list">{cards}</div> : failed ? null : <Section><Note text={tops.length ? "這個篩選下沒有貼文。" : "還沒有人發文，當第一個。"} /></Section>}
