@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1628
+// @movie-schedule-app 電影行程 v2026.12.06-1643
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -82,10 +82,10 @@ var STREAM_ICON = {
 var DATA_FLOWS = [
   { id: "meta", label: "場次與電影資料", what: "各影城場次、三大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
   { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
-  { id: "community", label: "片刻評分", what: "清單上的片刻評分和短評數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
+  { id: "community", label: "片刻評分", what: "清單上的片刻評分和貼文數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
   { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的三大評分，分批補齊", every: "每 6 小時", lateH: 14 },
   { id: "backup-user", label: "使用者資料備份", what: "片單、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
-  { id: "backup", label: "評分伺服器備份", what: "評分、短評", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true }
+  { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true }
 ];
 
 // src/ui.ts
@@ -146,6 +146,18 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .sm-w img{position:absolute;inset:0;background:#fff;width:32px;height:32px;border-radius:8px;object-fit:cover}
 @media(prefers-color-scheme:dark){.sm{box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}}
 .pw-date input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.po.focus{box-shadow:0 0 0 2px var(--accent) inset}
+.po-hd .nt-sp{flex:none}
+.po-hd .nt-score{flex:none;white-space:nowrap}
+.po-name.dim{color:var(--fg2)}
+.po-sp{flex:1}
+.po-ib{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:var(--fg2)}
+.po-ib.on,.po-ib:active{background:var(--chip)}
+.po .th-menu{margin-top:8px}
+.po .th-gone{color:var(--fg2);font-size:14px}
+.content>.cmt-bar{margin-top:var(--gap-s);padding:0}
+.group>.cmt-quiet{padding-bottom:10px}
+.content>.group{margin-top:var(--gap-s)}
 .po-with{margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg2)}
 .po-with b{font-weight:600;color:var(--fg)}
 .po-with button{font-size:13px;font-weight:600;color:var(--fg)}
@@ -1162,6 +1174,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ac-mark.up{background:#ff6a00}
 .ac-mark.like{background:#ff6a00}
 .po-list{display:flex;flex-direction:column;gap:var(--gap-note)}
+.content>.cmt-bar+[data-busy],.content>.group+[data-busy]{margin-top:var(--gap-s)}
 .po{padding:var(--inset);border-radius:14px;background:var(--card)}
 .po-hd{display:flex;align-items:center;gap:10px}
 .po-av{flex:none;padding:0;width:38px;height:38px}
@@ -1509,7 +1522,7 @@ function liveGo(el){clearTimeout(liveT);var go=function(){if(composing||!documen
 function isLive(el){return !!(el&&el.getAttribute&&el.getAttribute('data-live'));}
 document.addEventListener('compositionstart',function(){composing=true;});
 document.addEventListener('compositionend',function(e){composing=false;if(held){var x=held;held=null;window.__render(x[0],x[1]);}if(isLive(e.target))liveGo(e.target);});
-// 多行輸入框（短評、回覆、意見回饋…）：打字時自動長高到裝得下內容，最高到半個畫面，超過才內部捲動
+// 多行輸入框（貼文、回覆、意見回饋…）：打字時自動長高到裝得下內容，最高到半個畫面，超過才內部捲動
 function growArea(el){if(!el||el.tagName!=='TEXTAREA'||!el.classList.contains('fb-area'))return;el.style.height='auto';var max=Math.round((window.visualViewport?window.visualViewport.height:window.innerHeight)*0.5);var h=el.scrollHeight;if(h>max){el.style.height=max+'px';el.style.overflowY='auto';}else{el.style.height=h+'px';el.style.overflowY='hidden';}}
 function growAreas(){var a=document.querySelectorAll('textarea.fb-area');for(var i=0;i<a.length;i++)growArea(a[i]);}
 // 輸入框右邊的清除叉叉：有內容、點在最右邊 40px 內就清空，並照打字一樣通知 App
@@ -1800,6 +1813,7 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "社群頁左上角多了「＋」可以發文：選一部片、給分數、寫影評，還能記在哪裡看（影城、串流平台或自己填）、哪一天看的、跟誰一起看（互相追蹤的片友，對方會收到通知、點通知直接看那則貼文，也可以自己拿掉）。發出去就是你的評分、短評和片單紀錄，追蹤你的人會在動態看到；自己發的也會出現在自己的動態上" },
       { kind: "new", text: "發文可以附自己拍的照片（一則最多 4 張，要有文字）：會出現在動態、片單和那部片的討論區，點了看大圖；不適當的照片可以檢舉，會有人審核。照片跟特典照片合計每天最多 20 張" },
+      { kind: "new", text: "每部片的討論區換成跟動態一樣的貼文樣式（原本的「短評」現在都叫「貼文」）：一則一張卡片，有分數、照片、在哪裡看，可以推噓、分享；點留言從下面滑出留言面板。在討論區按「發文」會開同一個發文頁；沒登入也能發（只有分數和文字）" },
       { kind: "better", text: "所有搜尋欄都加上放大鏡圖示" },
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
       { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以推或噓（顯示推減噓的數字）；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言也能推噓（推噓和留言跟討論區是同一份）" },

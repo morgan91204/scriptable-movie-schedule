@@ -59,6 +59,18 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .sm-w img{position:absolute;inset:0;background:#fff;width:32px;height:32px;border-radius:8px;object-fit:cover}
 @media(prefers-color-scheme:dark){.sm{box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}}
 .pw-date input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.po.focus{box-shadow:0 0 0 2px var(--accent) inset}
+.po-hd .nt-sp{flex:none}
+.po-hd .nt-score{flex:none;white-space:nowrap}
+.po-name.dim{color:var(--fg2)}
+.po-sp{flex:1}
+.po-ib{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:var(--fg2)}
+.po-ib.on,.po-ib:active{background:var(--chip)}
+.po .th-menu{margin-top:8px}
+.po .th-gone{color:var(--fg2);font-size:14px}
+.content>.cmt-bar{margin-top:var(--gap-s);padding:0}
+.group>.cmt-quiet{padding-bottom:10px}
+.content>.group{margin-top:var(--gap-s)}
 .po-with{margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg2)}
 .po-with b{font-weight:600;color:var(--fg)}
 .po-with button{font-size:13px;font-weight:600;color:var(--fg)}
@@ -1075,6 +1087,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ac-mark.up{background:#ff6a00}
 .ac-mark.like{background:#ff6a00}
 .po-list{display:flex;flex-direction:column;gap:var(--gap-note)}
+.content>.cmt-bar+[data-busy],.content>.group+[data-busy]{margin-top:var(--gap-s)}
 .po{padding:var(--inset);border-radius:14px;background:var(--card)}
 .po-hd{display:flex;align-items:center;gap:10px}
 .po-av{flex:none;padding:0;width:38px;height:38px}
@@ -1423,7 +1436,7 @@ function liveGo(el){clearTimeout(liveT);var go=function(){if(composing||!documen
 function isLive(el){return !!(el&&el.getAttribute&&el.getAttribute('data-live'));}
 document.addEventListener('compositionstart',function(){composing=true;});
 document.addEventListener('compositionend',function(e){composing=false;if(held){var x=held;held=null;window.__render(x[0],x[1]);}if(isLive(e.target))liveGo(e.target);});
-// 多行輸入框（短評、回覆、意見回饋…）：打字時自動長高到裝得下內容，最高到半個畫面，超過才內部捲動
+// 多行輸入框（貼文、回覆、意見回饋…）：打字時自動長高到裝得下內容，最高到半個畫面，超過才內部捲動
 function growArea(el){if(!el||el.tagName!=='TEXTAREA'||!el.classList.contains('fb-area'))return;el.style.height='auto';var max=Math.round((window.visualViewport?window.visualViewport.height:window.innerHeight)*0.5);var h=el.scrollHeight;if(h>max){el.style.height=max+'px';el.style.overflowY='auto';}else{el.style.height=h+'px';el.style.overflowY='hidden';}}
 function growAreas(){var a=document.querySelectorAll('textarea.fb-area');for(var i=0;i<a.length;i++)growArea(a[i]);}
 // 輸入框右邊的清除叉叉：有內容、點在最右邊 40px 內就清空，並照打字一樣通知 App

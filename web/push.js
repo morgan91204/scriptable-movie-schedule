@@ -14,7 +14,7 @@ const SUBJECT = "https://app.twmovietime.workers.dev/about/"; // 推送服務出
 const NOTIFY_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/notify.json";
 // 只接受各家瀏覽器的推送服務，其他網址一律不送（不讓這個端點被拿去打別的網站）
 const PUSH_HOSTS = [/\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^android\.googleapis\.com$/];
-const KINDS = ["open", "rel", "end", "fest", "favc", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin", "news"]; // news = 站長公告（沒特別關掉就算開著）； reply、follow = 有人回覆我的短評、有人追蹤我（事情發生當下就推，見 socialPush）
+const KINDS = ["open", "rel", "end", "fest", "favc", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin", "news"]; // news = 站長公告（沒特別關掉就算開著）； reply、follow = 有人回覆我的貼文、有人追蹤我（事情發生當下就推，見 socialPush）
 // 跟著收藏的片走的通知（依序判斷）；week、flist 是不用收藏也會發的
 const FAV_KINDS = ["open", "rel", "favc", "fmt", "pre", "rate", "end", "fest"];
 const FORMATS = ["IMAX", "杜比", "4DX", "MX4D", "ScreenX", "巨幕", "LED", "頂級廳", "3D"];
@@ -496,7 +496,7 @@ export class PushHub {
       if (path === "/sync/users") return socialAdmin(this, b.body || {});
       return path === "/sync/admins" ? this.adminList(b.body || {}, sess.adm) : this.adminFeedback(b.body || {});
     }
-    // 管理員專區：短評的人工審核。轉給評分伺服器的管理入口（服務綁定，外面連不到）
+    // 管理員專區：貼文的人工審核。轉給評分伺服器的管理入口（服務綁定，外面連不到）
     if (path === "/sync/admin") {
       if (!admin || !this.env.RATINGS) return json({ error: "forbidden" }, 403);
       try { return json({ ok: true, result: await this.env.RATINGS.admin(b.body || {}) }); } catch (e) { return json({ error: "評分伺服器沒有回應" }, 502); }
@@ -532,7 +532,7 @@ export class PushHub {
     return { ok: true };
   }
   /** 管理員專區的「用量」：最近 14 天，每天幾台裝置、各類請求幾次 */
-  /** 伺服器自己數的事件（登入、評分、短評、追蹤、送出的通知…）：直接加在今天的統計上 */
+  /** 伺服器自己數的事件（登入、評分、貼文、追蹤、送出的通知…）：直接加在今天的統計上 */
   bump(cat, n = 1) {
     try { this.state.storage.sql.exec("INSERT INTO usage (day, cat, n) VALUES (?, ?, ?) ON CONFLICT(day, cat) DO UPDATE SET n = n + excluded.n", new Date().toISOString().slice(0, 10), cat, n); } catch (_) {}
   }

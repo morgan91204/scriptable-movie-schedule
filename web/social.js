@@ -1,6 +1,6 @@
 // 片刻：帳號的片單、公開個人頁、追蹤（跟通知、同步用同一個 Durable Object 的 SQLite）
 // 身分：用 Google 登入後拿到的登入憑證（見 push.js 的 sync）。伺服器只認「帳號識別碼的雜湊」（uid），不存 email、姓名、大頭貼。
-// 評分、標籤、短評的正本還是在評分伺服器（一部片一份，跟匿名的人一起統計）；這裡另外記一份「這個帳號評過哪些片」，
+// 評分、標籤、貼文的正本還是在評分伺服器（一部片一份，跟匿名的人一起統計）；這裡另外記一份「這個帳號評過哪些片」，
 // 個人頁、動態才列得出來。兩邊透過服務綁定（env.RATE → 評分伺服器的 AccountRpc）同步，外面的網路碰不到那個入口。
 //
 // API：POST /api/social/<動作>，內容是 JSON；要登入的動作帶 token（登入憑證）。
@@ -61,7 +61,7 @@ export function socialInit(sql) {
   // 上傳時是哪一部片（片名鍵）、要不要讓別人記錄這部片時也能選用（之前上傳的沒有這兩欄：不分享）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'share'").toArray().length) { sql.exec("ALTER TABLE uploads ADD COLUMN m TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE uploads ADD COLUMN share INTEGER NOT NULL DEFAULT 0"); }
   sql.exec("CREATE INDEX IF NOT EXISTS uploads_m ON uploads (m, share)");
-  // kind = 這張照片的用途：'' 特典照片／'post' 貼文圖片（發文時附的）。貼文的照片另外記在 post_imgs：哪個人、哪部片、哪一則短評、第幾張
+  // kind = 這張照片的用途：'' 特典照片／'post' 貼文圖片（發文時附的）。貼文的照片另外記在 post_imgs：哪個人、哪部片、哪一則貼文、第幾張
   if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'kind'").toArray().length) sql.exec("ALTER TABLE uploads ADD COLUMN kind TEXT NOT NULL DEFAULT ''");
   sql.exec("CREATE TABLE IF NOT EXISTS post_imgs (url TEXT PRIMARY KEY, uid TEXT NOT NULL, k TEXT NOT NULL, note INTEGER NOT NULL, pos INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS post_imgs_who ON post_imgs (uid, k, at)");
@@ -108,7 +108,7 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, \"to\" TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT NOT NULL, k TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', note INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', px TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS activity_to ON activity (\"to\", at)");
   sql.exec("CREATE TABLE IF NOT EXISTS activity_seen (\"to\" TEXT PRIMARY KEY, at INTEGER NOT NULL)");
-  // 動態上對「只有分數、沒寫短評」的紀錄按的讚（有短評的讚就是那則短評的推，存在評分伺服器）。uid = 那筆紀錄是誰的、by = 誰按的
+  // 動態上對「只有分數、沒發文」的紀錄按的讚（有貼文的讚就是那則貼文的推，存在評分伺服器）。uid = 那筆紀錄是誰的、by = 誰按的
   sql.exec("CREATE TABLE IF NOT EXISTS entry_likes (uid TEXT NOT NULL, k TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k, by))");
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entry_likes') WHERE name = 'v'").toArray().length) sql.exec("ALTER TABLE entry_likes ADD COLUMN v INTEGER NOT NULL DEFAULT 1"); // v：1 推、-1 噓
   sql.exec("CREATE TABLE IF NOT EXISTS write_quota (uid TEXT PRIMARY KEY, start INTEGER NOT NULL, n INTEGER NOT NULL)");
@@ -119,7 +119,7 @@ export function socialInit(sql) {
 async function pushTo(hub, sql, to, kind, actor, make, named = false) {
   try {
     const a = actor ? sql.exec("SELECT name, pub, hidden FROM users WHERE uid = ?", actor).toArray()[0] : null;
-    // named = 追蹤、追蹤要求這類：不公開的帳號也帶名字（暱稱和個人頁本來就看得到）；短評相關的只有公開的人才帶
+    // named = 追蹤、追蹤要求這類：不公開的帳號也帶名字（暱稱和個人頁本來就看得到）；貼文相關的只有公開的人才帶
     const who = a && (a.pub || named) && !a.hidden && a.name ? a.name + " " : "有人";
     // badge = 對方還沒看的通知數（顯示在主畫面圖示上）
     const seen = (sql.exec('SELECT at FROM activity_seen WHERE "to" = ?', to).toArray()[0] || { at: 0 }).at;
@@ -355,7 +355,7 @@ async function filmOpen(env, sql, token, id, dis) {
   const name = String(d.title || d.original_title || "").replace(/\s+/g, " ").trim().slice(0, 100);
   if (!name) return null;
   const taken = (t) => sql.exec("SELECT 1 FROM films WHERE title = ?", t).toArray().length > 0;
-  // 年份用〔〕包：App 算片名鍵時會把結尾的（）當成版本註記去掉，〔〕不會，兩部同名片的評分、短評才分得開
+  // 年份用〔〕包：App 算片名鍵時會把結尾的（）當成版本註記去掉，〔〕不會，兩部同名片的評分、貼文才分得開
   let title = (dis || taken(name)) && y ? name + "〔" + y + "〕" : name;
   if (taken(title)) title = name + "〔" + (y || "") + "・" + id + "〕"; // 同名又同年的另一部（極少）：再加 TMDB 編號分開
   const cr = { director: d.dir || "", cast: d.cast || "" };
@@ -464,7 +464,7 @@ function acceptReq(sql, from, me, ok) {
   notify(sql, me.slice(0, 40), "follow", from);
   notify(sql, from.slice(0, 40), "accepted", me);
 }
-const FEED_PAGE = 20; // 動態一次給幾筆（每一筆有短評的片要向評分伺服器問一次讚和回覆）
+const FEED_PAGE = 20; // 動態一次給幾筆（每一筆有貼文的片要向評分伺服器問一次讚和回覆）
 const ACT_KEEP = 300; // 一個人最多留幾筆通知
 /** 記一筆通知。自己對自己的不記；同一個人對同一則的推噓只留最新的一筆（改來改去不會洗版） */
 function notify(sql, to, kind, actor, more = {}) {
@@ -485,7 +485,7 @@ function entryImgs(sql, uid, k) {
   const last = sql.exec("SELECT note FROM post_imgs WHERE uid = ? AND k = ? ORDER BY at DESC LIMIT 1", uid, k).toArray()[0];
   return last ? sql.exec("SELECT url FROM post_imgs WHERE uid = ? AND k = ? AND note = ? ORDER BY pos", uid, k, last.note).toArray().map((r) => r.url) : [];
 }
-/** 貼文的照片不用了（那則短評刪掉、取消評分、換了照片）：從貼文拿掉；沒有特典在用的話 ImgBB 上的檔案一併刪掉（沒刪成功的標給管理員手動刪） */
+/** 貼文的照片不用了（那則貼文刪掉、取消評分、換了照片）：從貼文拿掉；沒有特典在用的話 ImgBB 上的檔案一併刪掉（沒刪成功的標給管理員手動刪） */
 async function dropPostImgs(hub, sql, rows) {
   for (const r of rows) {
     sql.exec("DELETE FROM post_imgs WHERE url = ?", r.url);
@@ -538,7 +538,7 @@ const okColor = (c) => typeof c === "string" && (COLORS.indexOf(c) >= 0 || /^#[0
 /** 頭像的表情符號：只收「一個」表情符號（含膚色、組合的家人／職業、國旗），不收文字 */
 const EMOJI_RE = /^(?:[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Extended_Pictographic}(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}])?)(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}])?){0,6})$/u;
 const BIO_MAX = 80;
-/** 自我介紹：去掉控制字元、換行併成空白；不收連結和聯絡方式（跟短評同一套規則） */
+/** 自我介紹：去掉控制字元、換行併成空白；不收連結和聯絡方式（跟貼文同一套規則） */
 const cleanBio = (x) => String(x == null ? "" : x).normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, " ").replace(/\s+/g, " ").trim();
 const bioHasContact = (x) => /https?:|www\.|[a-z0-9-]+\.(com|net|org|tw|cc|io|me|ly|gg|xyz|shop|top)\b|\d{8,}|(?:line|telegram|tg|賴)\s*(?:id)?\s*[:：@]/i.test(x);
 /** 社群帳號：只收帳號名稱（貼整個網址或前面有 @ 會自動去掉）；格式不對回 null */
@@ -547,7 +547,7 @@ const cleanHandle = (x) => {
   return v === "" ? "" : /^[A-Za-z0-9._]{1,30}$/.test(v) ? v : null;
 };
 const linksOut = (u) => ({ ...(u.th ? { th: u.th } : {}), ...(u.ig ? { ig: u.ig } : {}), ...(u.tw ? { tw: u.tw } : {}) });
-/** 短評或回覆裡的 @暱稱：通知被提到的人（最多 3 個；只有公開個人頁的人收得到，自己和 skip 裡的人不算）。回傳被通知的帳號 */
+/** 貼文或回覆裡的 @暱稱：通知被提到的人（最多 3 個；只有公開個人頁的人收得到，自己和 skip 裡的人不算）。回傳被通知的帳號 */
 function mentioned(sql, text, uid, skip = []) {
   const out = [];
   for (const m of String(text || "").matchAll(/@([\p{L}\p{N}_]{2,16})/gu)) {
@@ -564,12 +564,12 @@ async function notifyMentions(hub, sql, text, uid, more, skip) {
   const x = cleanTitle(text);
   for (const to of mentioned(sql, x, uid, skip)) {
     notify(sql, to, "mention", uid, { ...more, x: x.slice(0, 140), px: Array.from(x).slice(0, 40).join("") });
-    await pushTo(hub, sql, to, "reply", uid, (who) => ({ title: `${who}在《${cleanTitle(more.title) || more.k}》的短評提到你`, body: more.sp ? "（有雷，點進去看）" : x.slice(0, 100), tag: "mention:" + more.k }));
+    await pushTo(hub, sql, to, "reply", uid, (who) => ({ title: `${who}在《${cleanTitle(more.title) || more.k}》的貼文提到你`, body: more.sp ? "（有雷，點進去看）" : x.slice(0, 100), tag: "mention:" + more.k }));
   }
 }
 const okEmoji = (e) => e === "" || (typeof e === "string" && e.length <= 32 && EMOJI_RE.test(e));
 
-/** 這個帳號的數字：片單幾部、短評幾則、追蹤幾人、被幾人追蹤 */
+/** 這個帳號的數字：片單幾部、貼文幾則、追蹤幾人、被幾人追蹤 */
 /** 這個帳號分享用的短代號：第一次要用的時候才產生（7 個小寫英數，去掉容易看錯的字），之後不變（改暱稱也不變） */
 function codeOf(sql, u) {
   if (u.code) return u.code;
@@ -581,7 +581,7 @@ function codeOf(sql, u) {
   }
   return "";
 }
-/** viewer 看得到 u 的片單、短評、粉絲和追蹤名單嗎：公開帳號誰都可以；不公開的只有本人和他同意追蹤的人 */
+/** viewer 看得到 u 的片單、貼文、粉絲和追蹤名單嗎：公開帳號誰都可以；不公開的只有本人和他同意追蹤的人 */
 const canSee = (sql, viewer, u) => !!u.pub || u.uid === viewer || !!(viewer && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", viewer, u.uid));
 function counts(sql, uid, onlyPublic) {
   const w = onlyPublic ? " AND priv = 0" : "";
@@ -603,7 +603,7 @@ export function okFid(fid, k) {
 }
 /** 原本的和新帶來的編號留哪一個：新的沒有就留舊的；舊的已經是正式編號、新的只是暫時編號，也留舊的 */
 export const betterFid = (old, next) => (!next ? old : old && !old.startsWith("k:") && next.startsWith("k:") ? old : next);
-/** 評分伺服器回的那一筆（分數、短評）寫進片單；沒有分數、沒有短評、也沒標看過，就不留 */
+/** 評分伺服器回的那一筆（分數、貼文）寫進片單；沒有分數、沒有貼文、也沒標看過，就不留 */
 function upsertEntry(sql, uid, k, title, patch) {
   const old = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, k);
   const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", loc: old ? old.loc || "" : "", wth: old ? old.wth || "" : "", at: old ? old.at : Date.now(), ...patch };
@@ -840,7 +840,7 @@ export async function social(hub, path, b) {
     if (!okKey(m) || !by || !rate) return json({ error: "bad request" }, 400);
     if (uid && !quotaOk(sql, uid)) return json({ error: "too many" }, 429);
     const r = await rate.report(m, by, Number(b.id), String(b.why || ""));
-    if (!(r && r.error)) await hub.adminPush({ title: `有短評被檢舉：《${cleanTitle(b.title) || m}》`, body: "到 管理員專區 → 短評管理 複查。", tag: "admin:note:" + m.slice(0, 40) }).catch(() => 0);
+    if (!(r && r.error)) await hub.adminPush({ title: `有貼文被檢舉：《${cleanTitle(b.title) || m}》`, body: "到 管理員專區 → 貼文管理 複查。", tag: "admin:note:" + m.slice(0, 40) }).catch(() => 0);
     return fail(r) || json(withAuthors(sql, r, uid, m));
   }
   if (op === "note-vote") {
@@ -866,7 +866,7 @@ export async function social(hub, path, b) {
       if (r.t.a && r.t.a !== (uid || "").slice(0, 40)) {
         notify(sql, r.t.a, "reply", uid || "d:" + by, { k: m, title: b.title, note: r.t.id, x: cleanTitle(b.x).slice(0, 140), px: r.t.x });
         const film = cleanTitle(b.title);
-        await pushTo(hub, sql, r.t.a, "reply", uid, (who) => ({ title: `${who}回覆了你${film ? `在《${film}》` : ""}的短評`, body: b.sp ? "（有雷，點進去看）" : cleanTitle(b.x).slice(0, 100), tag: "reply:" + m }));
+        await pushTo(hub, sql, r.t.a, "reply", uid, (who) => ({ title: `${who}回覆了你${film ? `在《${film}》` : ""}的貼文`, body: b.sp ? "（有雷，點進去看）" : cleanTitle(b.x).slice(0, 100), tag: "reply:" + m }));
       }
       await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, r.t.a ? [r.t.a] : []);
       delete r.t;
@@ -877,7 +877,7 @@ export async function social(hub, path, b) {
     const u = /^[a-z0-9]{7}$/.test(String(b.code || "")) ? one(sql, "SELECT * FROM users WHERE code = ?", String(b.code)) : one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || ""));
     if (!u || (u.hidden && u.uid !== uid)) return json({ error: "not found" }, 404);
     const self = u.uid === uid;
-    // 不公開帳號：個人頁看得到（暱稱、頭像、自我介紹、四個數字），但片單、短評、粉絲和追蹤名單要他同意追蹤後才看得到
+    // 不公開帳號：個人頁看得到（暱稱、頭像、自我介紹、四個數字），但片單、貼文、粉絲和追蹤名單要他同意追蹤後才看得到
     if (!canSee(sql, uid, u)) return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u) }, private: true, locked: true, since: u.at, counts: counts(sql, u.uid, true), following: false, requested: !!(uid && one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", uid, u.uid)) });
     const where = self ? "" : " AND priv = 0";
     const offset = Math.max(0, Number(b.offset) || 0);
@@ -901,7 +901,7 @@ export async function social(hub, path, b) {
     return json({ ok: true, list: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT " + GIFT_MAX, ...(self ? [who] : [who, who])).map(giftOut) });
   }
   if (op === "list") {
-    // 個人卡片上四個數字點進去的清單：films 片單／notes 有寫短評的／followers 粉絲／following 追蹤中。
+    // 個人卡片上四個數字點進去的清單：films 片單／notes 有發文的／followers 粉絲／following 追蹤中。
     // 不給暱稱 = 看自己的（要登入）。別人的要對方公開個人頁才看得到；粉絲、追蹤中只列出「有公開個人頁」的帳號，其餘只算人數
     const u = b.name ? one(sql, "SELECT * FROM users WHERE name = ?", String(b.name)) : null;
     const target = u ? u.uid : b.name ? "" : uid;
@@ -1008,7 +1008,7 @@ export async function social(hub, path, b) {
       rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji }];
     } else {
       // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
-      // 有短評的 → 那則短評的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則短評；沒短評的 → entry_likes
+      // 有貼文的 → 那則貼文的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則貼文；沒貼文的 → entry_likes
       const before = Number(b.before) || 0;
       rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND (u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?))" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, uid, ...(before ? [before] : [])); // 自己公開的紀錄也排進來（發了文看得到）
       more = rows.length > FEED_PAGE;
@@ -1023,7 +1023,7 @@ export async function social(hub, path, b) {
         const notes = notesOf[r.k];
         const a = r.uid.slice(0, 40);
         const n = notes ? notes.filter((x) => x.a === a && !x.r && !x.del && !x.hidden).sort((x, y) => y.at - x.at)[0] : null;
-        if (!n) { delete out.ph; return out; } // 讀不到那則短評（被隱藏、刪掉）：這一筆先不能按讚、留言，照片也不顯示
+        if (!n) { delete out.ph; return out; } // 讀不到那則貼文（被隱藏、刪掉）：這一筆先不能按讚、留言，照片也不顯示
         // 底下的回覆（回覆的回覆也算），不算已刪除、被隱藏的空殼
         const under = new Set([n.id]), kids = [];
         for (const x of notes.slice().sort((p, q) => p.at - q.at)) if (x.r && under.has(x.r)) { under.add(x.id); if (!x.del && !x.hidden) kids.push(x); }
@@ -1058,13 +1058,13 @@ export async function social(hub, path, b) {
     return json({ ok: true });
   }
   if (op === "entry-like") {
-    // 對動態上一筆「只有分數、沒寫短評」的紀錄推／噓／收回。要看得到那一筆才能按（對方公開或我有追蹤、那一筆不是只有自己看得到）
+    // 對動態上一筆「只有分數、沒發文」的紀錄推／噓／收回。要看得到那一筆才能按（對方公開或我有追蹤、那一筆不是只有自己看得到）
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     const u = one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || ""));
     if (!u || u.hidden || u.uid === uid || !canSee(sql, uid, u)) return json({ error: "not found" }, 404);
     const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ? AND priv = 0", u.uid, m);
     if (!e) return json({ error: "not found" }, 404);
-    if (e.x) return json({ error: "has note" }, 409); // 後來寫了短評：改按那則短評的推
+    if (e.x) return json({ error: "has note" }, 409); // 後來寫了貼文：改按那則貼文的推
     if (!quotaOk(sql, uid)) return json({ error: "too many" }, 429);
     // v：1 推、-1 噓、0 收回（舊版 App 送的是 on）
     const v = b.v === undefined ? (b.on ? 1 : 0) : Number(b.v) === 1 ? 1 : Number(b.v) === -1 ? -1 : 0;
@@ -1119,7 +1119,7 @@ export async function social(hub, path, b) {
     return json({ ok: true, list });
   }
   if (op === "lbx-import") {
-    // 第二步：使用者確認過的那幾筆，記進片單、算進評分、影評變成短評。一次最多 15 筆；已經評過分的片不動（除非 over）
+    // 第二步：使用者確認過的那幾筆，記進片單、算進評分、影評變成貼文。一次最多 15 筆；已經評過分的片不動（除非 over）
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 15);
     if (!rate) return json({ error: "bad request" }, 400);
     const out = [];
@@ -1207,11 +1207,11 @@ export async function social(hub, path, b) {
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
     if (!u || !one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", u.uid, uid)) return json({ error: "not found" }, 404);
     acceptReq(sql, u.uid, uid, !!b.ok);
-    if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方的片單和短評了。", tag: "accepted:" + uid.slice(0, 12) }), true);
+    if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方的片單和貼文了。", tag: "accepted:" + uid.slice(0, 12) }), true);
     return json({ ok: true, followers: counts(sql, uid, false).followers });
   }
   if (op === "wipe") {
-    // 一次處理 20 部：評分伺服器那邊的票和短評拿掉，這邊的片單刪掉；全部清完才刪個人檔案和追蹤關係
+    // 一次處理 20 部：評分伺服器那邊的票和貼文拿掉，這邊的片單刪掉；全部清完才刪個人檔案和追蹤關係
     const rows = all(sql, "SELECT k, s FROM entries WHERE uid = ? LIMIT 20", uid);
     for (const r of rows) {
       if (r.s && rate) { const out = await rate.vote(r.k, udev(uid), 0); if (out && out.error) continue; }
@@ -1512,7 +1512,7 @@ export async function social(hub, path, b) {
   }
   if (!rate) return json({ error: "評分伺服器沒有連上" }, 502);
   if (op === "post-imgs") {
-    // 發文附的照片：掛在自己剛寫的那則短評上（最多 4 張；只收自己上傳過、還沒被拿掉的）。urls 給空的 = 把那一則的照片都拿掉
+    // 發文附的照片：掛在自己剛寫的那則貼文上（最多 4 張；只收自己上傳過、還沒被拿掉的）。urls 給空的 = 把那一則的照片都拿掉
     const id = Number(b.id) || 0, urls = Array.isArray(b.urls) ? b.urls.map(String) : null;
     if (!okKey(m) || !id || !urls || urls.length > POST_IMGS || new Set(urls).size !== urls.length) return json({ error: "bad request" }, 400);
     for (const u of urls) if (!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND uid = ? AND gone = 0", u, uid)) return json({ error: "bad request" }, 400);
@@ -1532,9 +1532,9 @@ export async function social(hub, path, b) {
     const r = await rate.vote(m, udev(uid), s, fid);
     const bad = fail(r);
     if (bad) return bad;
-    // 取消評分：短評跟著沒了；有標「看過」的那一筆留著
+    // 取消評分：貼文跟著沒了；有標「看過」的那一筆留著
     upsertEntry(sql, uid, m, b.title, s ? { s, touch: true, fid } : { s: 0, x: "", sp: 0, fid });
-    if (!s) await dropPostImgs(hub, sql, all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ?", uid, m)); // 短評跟著沒了：貼文的照片也拿掉
+    if (!s) await dropPostImgs(hub, sql, all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ?", uid, m)); // 貼文跟著沒了：貼文的照片也拿掉
     return json(r);
   }
   if (op === "tags") {
@@ -1546,7 +1546,7 @@ export async function social(hub, path, b) {
     const r = op === "note-add" ? await rate.noteAdd(m, udev(uid), b.x, b.sp, Number(b.r) || 0) : op === "note-spoil" ? await rate.noteSpoil(m, udev(uid), Number(b.id), b.sp ? 1 : 0) : await rate.noteDel(m, udev(uid), Number(b.id));
     const bad = fail(r);
     if (bad) return bad;
-    // 片單上記的是自己最新的一則「短評」（回覆別人的不算）
+    // 片單上記的是自己最新的一則「貼文」（回覆別人的不算）
     if (r.t) delete r.t; // 發通知用的資料不傳給 App
     if (op === "note-add") await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, []);
     if (op === "note-del") await dropPostImgs(hub, sql, all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ? AND note = ?", uid, m, Number(b.id) || 0));
@@ -1565,24 +1565,31 @@ export async function social(hub, path, b) {
   return json({ error: "not found" }, 404);
 }
 
-/** 短評清單：把作者的帳號代號換成暱稱（個人頁公開、那一筆沒設成只給自己看才顯示；其他一律匿名），並標出我追蹤的人。回給 App 的不含任何代號 */
+/** 貼文清單：把作者的帳號代號換成暱稱（個人頁公開、那一筆沒設成只給自己看才顯示；其他一律匿名），並標出我追蹤的人。回給 App 的不含任何代號 */
 function withAuthors(sql, r, uid, m) {
   const ids = Array.from(new Set((r.notes || []).map((n) => n.a).filter(Boolean)));
-  const by = {}, im = {};
+  const by = {}, im = {}, en = {};
   if (ids.length) {
-    // 這部片有貼文照片的短評（沒有就不用逐個帳號查）
+    // 這部片有貼文照片的貼文（沒有就不用逐個帳號查）
     const withImg = new Set(all(sql, "SELECT DISTINCT note FROM post_imgs WHERE k = ?", m).map((x) => x.note));
     // 帳號代號是識別碼的前 40 個字：用前綴找回是哪個帳號
     for (const a of ids.slice(0, 100)) {
       const u = one(sql, "SELECT u.uid, u.name, u.color, u.emoji, u.pub, u.hidden, e.priv FROM users u LEFT JOIN entries e ON e.uid = u.uid AND e.k = ? WHERE u.uid >= ? AND u.uid < ? LIMIT 1", m, a, a + "g");
       const f = u && uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid);
       if (u && u.pub && !u.hidden && !u.priv) by[a] = { ...userOut(u), ...(f ? { f: 1 } : {}) };
+      // 觀影紀錄（哪天、在哪裡、跟誰看）：跟個人頁同一個條件——公開帳號的大家看得到，不公開的只有追蹤者和自己；掛在他最新的一則上
+      if (u && !u.hidden && (u.uid === uid || (!u.priv && (u.pub || f)))) {
+        const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", u.uid, m);
+        const full = e ? entryFull(sql, uid, e) : null;
+        const last = (r.notes || []).filter((n) => n.a === a && !n.r && !n.del && !n.hidden).sort((x, y) => y.at - x.at)[0];
+        if (full && last && (/^\d{4}-/.test(full.seen) || full.how || full.loc || full.w || full.wn)) en[a + ":" + last.id] = { seen: full.seen, ...(full.how ? { how: full.how } : {}), ...(full.loc ? { loc: full.loc } : {}), ...(full.w ? { w: full.w } : {}), ...(full.wn ? { wn: full.wn } : {}) };
+      }
       // 貼文的照片：公開帳號的大家看得到；不公開帳號的只有追蹤者和自己看得到；設成只有自己看得到的那一筆只有自己看得到
       if (u && withImg.size && !u.hidden && (u.uid === uid || (!u.priv && (u.pub || f))))
         for (const x of all(sql, "SELECT note, url FROM post_imgs WHERE uid = ? AND k = ? ORDER BY note, pos", u.uid, m)) (im[a + ":" + x.note] ||= []).push(x.url);
     }
   }
-  return { ...r, notes: (r.notes || []).map((n) => { const { a, ...rest } = n; const ph = a && !n.del && !n.hidden ? im[a + ":" + n.id] : null; return { ...rest, ...(a && by[a] ? { by: by[a] } : {}), ...(ph ? { im: ph } : {}) }; }) };
+  return { ...r, notes: (r.notes || []).map((n) => { const { a, ...rest } = n; const ph = a && !n.del && !n.hidden ? im[a + ":" + n.id] : null; return { ...rest, ...(a && by[a] ? { by: by[a] } : {}), ...(ph ? { im: ph } : {}), ...(a && en[a + ":" + n.id] ? { en: en[a + ":" + n.id] } : {}) }; }) };
 }
 
 /** 管理員：帳號管理。list 被檢舉的和被藏起來的／all 全部帳號／find 用暱稱找（暱稱裡有出現就算）／hide 把個人頁藏起來或恢復／rename 強制改暱稱（暱稱不雅、冒名時用） */
@@ -1596,7 +1603,7 @@ export function keyNow(sql, k, fid) {
   return f ? f.t : k;
 }
 /** 搬家：把 from 底下的片單、特典搬到 to。only 有給（電影編號）= 只搬記著這個編號的那幾筆（同名的兩部片分開）；沒給 = 全部（合併）。
- *  同一個人兩邊都有片單：留比較新的那一筆。dry = 只算不寫。回傳筆數，以及這些人在評分伺服器上的代號（那邊的評分、短評要跟著搬） */
+ *  同一個人兩邊都有片單：留比較新的那一筆。dry = 只算不寫。回傳筆數，以及這些人在評分伺服器上的代號（那邊的評分、貼文要跟著搬） */
 export function filmMove(sql, from, to, only, dry) {
   const w = only ? " AND fid = ?" : "", a = only ? [only] : [];
   const rows = all(sql, "SELECT * FROM entries WHERE k = ?" + w, from, ...a);
@@ -1608,7 +1615,7 @@ export function filmMove(sql, from, to, only, dry) {
     if (dry) continue;
     sql.exec("UPDATE OR REPLACE entry_likes SET k = ? WHERE uid = ? AND k = ?", to, r.uid, from); // 這筆紀錄收到的讚跟著搬
     if (!t) { sql.exec("UPDATE entries SET k = ? WHERE uid = ? AND k = ?", to, r.uid, from); continue; }
-    // 兩邊都有：留比較新的那一筆；它沒填的（分數、短評、觀影日期、觀影方式）用另一筆補上
+    // 兩邊都有：留比較新的那一筆；它沒填的（分數、貼文、觀影日期、觀影方式）用另一筆補上
     const keep = t.at >= r.at ? t : r, old = keep === t ? r : t;
     const e = { ...keep, s: keep.s || old.s, x: keep.x || old.x, sp: keep.x ? keep.sp : old.sp, seen: keep.seen || old.seen, how: keep.how || old.how || "", loc: keep.loc || old.loc || "", wth: keep.wth || old.wth || "", fid: betterFid(old.fid || "", keep.fid || "") };
     sql.exec("DELETE FROM entries WHERE uid = ? AND k IN (?, ?)", r.uid, from, to);

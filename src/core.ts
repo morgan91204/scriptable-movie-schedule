@@ -34,7 +34,7 @@ export interface Pick {
 }
 
 export interface Settings {
-  diarySort?: string; // 片單、短評清單的排法（DIARY_SORTS 的 id）
+  diarySort?: string; // 片單、貼文清單的排法（DIARY_SORTS 的 id）
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   favorites: string[];
@@ -57,7 +57,7 @@ export interface Settings {
   installOff?: boolean; // 首頁最上面「加到主畫面」的提醒按掉了
   installLogin?: boolean; // 在瀏覽器登入之後，看過「接著加到主畫面」的說明了
   firstRunAsked?: boolean; // 第一次從主畫面開啟時，問過要不要開通知了
-  notifyAsked?: boolean | number; // 上次問「要不要開通知」的時間（寫短評、追蹤別人之後問；兩個禮拜內不重複問）
+  notifyAsked?: boolean | number; // 上次問「要不要開通知」的時間（發文、追蹤別人之後問；兩個禮拜內不重複問）
   noticeSeen?: number; // 通知頁（鈴鐺）上次打開的時間：這台之後收到的推播算沒看過
   notifyNudgeOff?: boolean; // 社群頁籤上「還沒開通知」的提醒按掉了
   myEmoji?: string[]; // 編輯個人檔案時自己加進清單的表情符號（只是方便再選，存在這台裝置）
@@ -120,8 +120,8 @@ export const NOTIFY_KINDS: { id: NotifyKind; label: string; note: string; group:
   { id: "week", label: "全台每週新片", note: "這一週全台上映哪些片", group: "all" },
   { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
   { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
-  { id: "reply", label: "有人回覆或提到我時", note: "回覆你的短評，或在短評裡 @你；推、噓、讚不跳通知", group: "social" },
-  { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：短評被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
+  { id: "reply", label: "有人回覆或提到我時", note: "回覆你的貼文，或在貼文裡 @你；推、噓、讚不跳通知", group: "social" },
+  { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：貼文被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
   { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求", group: "social" },
 ];
 /** 「上映前提醒」可以選幾天前 */
@@ -4503,7 +4503,7 @@ export interface Community {
   mine: number; // 這支手機給的分數（0 = 還沒評）
   tags?: Record<string, number>; // 心得標籤：代號 → 幾人選
   myTags?: string[]; // 這支手機選的心得標籤
-  notes?: number; // 看得到的短評有幾則
+  notes?: number; // 看得到的貼文有幾則
   op?: string; // 管理員核可的海報（TMDB 路徑）
   og?: number[]; // 管理員核可的類別覆蓋（TMDB 代號）：有的話電影頁優先用它，蓋過 TMDB 的自動分類
 }
@@ -4565,8 +4565,8 @@ function deviceId(): string {
 }
 export const communityKey = (title: string) => normTitle(baseTitle(title)).slice(0, 120);
 
-// ── 帳號（只有網頁版有 Google 登入）：登入後，評分、標籤、短評改用帳號身分（一個帳號一票，不分裝置），
-//    另外記進「我的片單」；個人頁公開的話，短評旁邊會顯示暱稱。沒登入的人照舊用裝置的匿名代號。
+// ── 帳號（只有網頁版有 Google 登入）：登入後，評分、標籤、貼文改用帳號身分（一個帳號一票，不分裝置），
+//    另外記進「我的片單」；個人頁公開的話，貼文旁邊會顯示暱稱。沒登入的人照舊用裝置的匿名代號。
 let siteBase = ""; // 網頁版：目前這個網站自己（同網域，不用繞一圈）；其他版本用正式站的網址
 /** 網頁版開機時設定：帳號、意見回饋這些功能打目前這個網站 */
 export function setSiteBase(origin: string): void { siteBase = /^https?:\/\//.test(origin) ? origin : ""; }
@@ -4575,10 +4575,10 @@ let accountToken: (() => string) | null = null;
 /** 網頁版開機時設定：怎麼拿登入憑證（沒登入回傳空字串） */
 export function setAccount(fn: (() => string) | null): void { accountToken = fn; }
 export const signedIn = (): boolean => !!(accountToken && accountToken());
-/** 打網頁版伺服器的帳號功能（/api/social/*）。帶登入憑證；沒登入的人帶裝置代號（看短評、檢舉用） */
+/** 打網頁版伺服器的帳號功能（/api/social/*）。帶登入憑證；沒登入的人帶裝置代號（看貼文、檢舉用） */
 async function socialCall(op: string, body: Record<string, unknown> = {}): Promise<{ status: number; data: any }> {
   const token = accountToken ? accountToken() : "";
-  // 會留下紀錄的動作（評分、短評、片單、特典）：帶上這部片的電影編號，伺服器跟著片名鍵一起記
+  // 會留下紀錄的動作（評分、貼文、片單、特典）：帶上這部片的電影編號，伺服器跟著片名鍵一起記
   if (FID_OPS[op] && typeof body.m === "string" && !body.fid) { const fid = await fidForKey(body.m).catch(() => ""); if (fid) body = { ...body, fid }; }
   const r = await platform().fetchText(`${siteApi()}/api/social/${op}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token, ...body } : { d: deviceId(), ...body }) });
   let data: any = null;
@@ -4595,7 +4595,7 @@ export async function social<T = any>(op: string, body: Record<string, unknown> 
   if (r.status !== 200 || !r.data) throw new Error(SOCIAL_ERR[(r.data && r.data.error) || ""] || "暫時連不上，請稍後再試");
   return r.data as T;
 }
-/** 問過要不要取暱稱、使用者按了「稍後再說」：記在這台，之後評分、寫短評不再跳出來問（設定 → 我的片單 隨時可以設） */
+/** 問過要不要取暱稱、使用者按了「稍後再說」：記在這台，之後評分、發文不再跳出來問（設定 → 我的片單 隨時可以設） */
 export const profileSkipped = (): boolean => cacheGet("profile-skip.txt") === "1";
 export const setProfileSkipped = (on: boolean): void => cacheSet("profile-skip.txt", on ? "1" : "");
 export interface Profile { name: string; color: string; emoji?: string; bio?: string; code?: string; th?: string; ig?: string; tw?: string; pub?: boolean; hidden?: boolean; canRename?: boolean }
@@ -4634,9 +4634,9 @@ export function withLabel(e: { w?: { name: string }[]; wn?: number }): string {
   const names = (e.w || []).map((x) => x.name), n = e.wn || 0;
   return names.length ? `和 ${names.join("、")}${n ? ` 及其他 ${n} 位片友` : ""} 一起看` : n ? `和 ${n} 位片友一起看` : "";
 }
-/** 動態上一筆紀錄的讚和留言：n 幾個讚、my 我按過、who 最近按讚的人（公開的）；有短評的另外有 id（那則短評）、c 留言數、c1 第一則留言 */
+/** 動態上一筆紀錄的讚和留言：n 幾個讚、my 我按過、who 最近按讚的人（公開的）；有貼文的另外有 id（那則貼文）、c 留言數、c1 第一則留言 */
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
-/** 通知頁的一列：up 有人推我的短評／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
+/** 通知頁的一列：up 有人推我的貼文／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
 export interface Activity { kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
 /** 首頁的年度回顧卡片（期間限定）：12 月顯示今年的、1 月顯示去年的；其他月份不顯示（回傳 0） */
@@ -4650,10 +4650,10 @@ export interface DataFlow { id: string; label: string; what: string; every: stri
 export const DATA_FLOWS: DataFlow[] = [
   { id: "meta", label: "場次與電影資料", what: "各影城場次、三大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
   { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
-  { id: "community", label: "片刻評分", what: "清單上的片刻評分和短評數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
+  { id: "community", label: "片刻評分", what: "清單上的片刻評分和貼文數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
   { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的三大評分，分批補齊", every: "每 6 小時", lateH: 14 },
   { id: "backup-user", label: "使用者資料備份", what: "片單、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
-  { id: "backup", label: "評分伺服器備份", what: "評分、短評", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
+  { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
 ];
 export interface DataFlowState { id: string; error?: number; last?: { at: number; end: number; state: string } | null; ok?: number; fails?: number }
 /** App 裡的站長公告（沒開通知的人打開 App 時看的卡片）：問伺服器現在有沒有要給這個人看的；半小時內不重問，問不到當作沒有 */
@@ -4770,7 +4770,7 @@ export const COMMUNITY_SUMMARY_URL = "https://raw.githubusercontent.com/morgan91
 type Summary = Record<string, number[]>;
 let summaryMem: { at: number; job: Promise<Summary | null> } | null = null;
 let summaryAt = 0; // 那份檔是什麼時候匯出的（舊的檔沒有這一欄 = 0）
-let summaryNotes: Record<string, number> = {}; // 同一份檔裡每部片的短評則數
+let summaryNotes: Record<string, number> = {}; // 同一份檔裡每部片的貼文則數
 let summaryTags: Record<string, Record<string, number>> = {}; // 同一份檔裡的心得標籤統計（片名鍵 → 代號 → 人數）
 /** 靜態總表（記 5 分鐘）；還沒有這個檔或讀不到回傳 null，改用伺服器 */
 function loadSummary(): Promise<Summary | null> {
@@ -5122,7 +5122,7 @@ export function filmHint(title: string, release?: string | null): void {
   if (y) filmHints[communityKey(title)] = y;
 }
 // ── 存放位置的例外表 ──
-// 評分、短評、片單、特典、收藏平常都存在「片名鍵」底下。只有管理員核可過的例外才不一樣：
+// 評分、貼文、片單、特典、收藏平常都存在「片名鍵」底下。只有管理員核可過的例外才不一樣：
 //   合併：同一部片有兩個片名 → 這個編號的資料一律存在其中一個片名鍵底下
 //   分開：同名的兩部片 → 後來的那一部改存在另一個鍵底下
 // 例外表（電影編號 → 存放的鍵）跟管理員的其他認定一起發佈（/v2/genre-over），平常是空的
@@ -5163,7 +5163,7 @@ export function favFix(s: Settings): void {
   const seen: Record<string, boolean> = {};
   s.favMovies = next.filter((f) => (seen[f.key] ? false : (seen[f.key] = true)));
 }
-/** 這部片的評分、短評、片單、特典、收藏存在哪個鍵底下（不等網路）。release = 上映日或年份；沒給就用電影頁記下的那一年 */
+/** 這部片的評分、貼文、片單、特典、收藏存在哪個鍵底下（不等網路）。release = 上映日或年份；沒給就用電影頁記下的那一年 */
 export function dataKey(title: string, release?: string | number | null): string {
   const k = communityKey(title);
   aliasSeed();
@@ -5172,7 +5172,7 @@ export function dataKey(title: string, release?: string | number | null): string
   if (to !== k && filmIxNow) dataFid[to] = fidPick(filmIxNow, k, y);
   return to;
 }
-/** 讀寫評分、短評、片單之前先等例外表（和認片用的索引）準備好。例外表是空的時候不用等索引 */
+/** 讀寫評分、貼文、片單之前先等例外表（和認片用的索引）準備好。例外表是空的時候不用等索引 */
 export async function dataReady(): Promise<void> {
   await Promise.race([loadOverAll().catch(() => null), delay(1500)]);
   for (const _ in aliasNow) { await Promise.race([loadFilmIndex().catch(() => null), delay(4000)]); break; }
@@ -5186,7 +5186,7 @@ export function fidPick(ix: FilmIndex, k: string, y: number): string {
 /** 分享連結用：這部片現在認定的 IMDb 編號（不等網路；不知道就是空的） */
 export const fidKnown = (title: string): string => { const f = fidNow(communityKey(title)); return /^tt\d+$/.test(f) ? f : ""; };
 const fidNow = (k: string): string => (filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "");
-/** 最多等 1.5 秒；等不到就不帶（不能因為這個讓評分、短評送不出去） */
+/** 最多等 1.5 秒；等不到就不帶（不能因為這個讓評分、貼文送不出去） */
 /** 一批片名鍵各自的電影編號（匯入片單、登入時併入評分用；認不出來的是空字串或暫時編號） */
 export async function fidsFor(keys: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
@@ -5693,31 +5693,31 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
   return c;
 }
 
-// ── 短評：評完分可以寫一句話（最多 60 字）。防雷：輸入框提醒不提劇情、作者可以自己標「可能有雷」（預設摺疊）、
+// ── 貼文：評完分可以寫一句話（最多 60 字）。防雷：輸入框提醒不提劇情、作者可以自己標「可能有雷」（預設摺疊）、
 //    送出前偵測常見的劇透字眼提醒一次、其他人可以檢舉（2 人檢舉劇透自動摺疊，3 人檢舉自動隱藏）。
-export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; f?: number }; im?: string[] /* 發文時附的照片 */ }
-/** 短評最多幾個字：有登入帳號的人可以寫長一點 */
+export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; f?: number }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
+/** 貼文最多幾個字：有登入帳號的人可以寫長一點 */
 export const noteMax = (): number => (signedIn() ? 140 : NOTE_MAX);
-/** 網頁版一律經過自己的伺服器讀短評（才有作者的暱稱）；Scriptable／Scripting 版直接讀評分伺服器（都是匿名） */
+/** 網頁版一律經過自己的伺服器讀貼文（才有作者的暱稱）；Scriptable／Scripting 版直接讀評分伺服器（都是匿名） */
 let notesViaSite = false;
 export function setNotesViaSite(on: boolean): void { notesViaSite = on; }
 export interface ReviewNotes { notes: ReviewNote[]; reported: number[]; max?: number }
-/** 被噓到這個分數以下的短評預設摺疊 */
+/** 被噓到這個分數以下的貼文預設摺疊 */
 export const NOTE_FOLD_AT = -5;
 /** 「熱門」排序用的分數：推得多的往前，但新的也有機會（一則大約每 12 小時要多 10 倍的推才能維持在同樣的位置） */
 export const noteHot = (n: ReviewNote): number => { const p = n.p || 0; return Math.sign(p) * Math.log10(Math.max(Math.abs(p), 1)) + n.at / 1000 / 45000; };
 export const NOTE_MAX = 60;
 export const NOTE_PLACEHOLDER = "不提劇情，說說看完的感覺";
-export const NOTE_RULES = "請不要劇透、人身攻擊或貼廣告、連結。被多人檢舉的短評會自動摺疊或隱藏。";
+export const NOTE_RULES = "請不要劇透、人身攻擊或貼廣告、連結。被多人檢舉的貼文會自動摺疊或隱藏。";
 export const REPORT_REASONS: { id: string; label: string; note: string }[] = [
   { id: "spoiler", label: "有劇透", note: "講到結局、反轉、誰死了這類看了會破哏的內容" },
   { id: "abuse", label: "不當內容", note: "人身攻擊、歧視、色情或其他讓人不舒服的內容" },
   { id: "spam", label: "廣告或無關內容", note: "廣告、洗版，或跟這部片無關" },
 ];
 const SPOILER_RE = /結局|兇手|凶手|真相|死了|死掉|沒死|復活|反轉|爆雷|劇透|幕後黑手|最後.{0,8}(死|活|在一起|分手|贏|輸|是|變成|發現)|原來.{0,8}(是|就是)|其實.{0,8}(是|就是)|彩蛋.{0,6}(是|出現|登場)/;
-/** 這句短評看起來像不像有雷（只是提醒用，不擋） */
+/** 這句貼文看起來像不像有雷（只是提醒用，不擋） */
 export const noteLooksSpoiler = (text: string): boolean => SPOILER_RE.test(String(text || ""));
-/** 短評的日期：今天、昨天、N 天前，再早就寫月／日（跨年加年份） */
+/** 貼文的日期：今天、昨天、N 天前，再早就寫月／日（跨年加年份） */
 export function noteDate(at: number): string {
   const day = (t: number) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
   const d = day(at), today = todayTPE();
@@ -5736,11 +5736,11 @@ function keepNotes(k: string, data: ReviewNotes): ReviewNotes {
   if (all[k]) { all[k].nn = n; all[k].nat = Date.now(); cacheSet("my-votes10b.json", JSON.stringify(all)); }
   return data;
 }
-/** 已經讀過的短評（畫面重畫時用） */
-/** 這部片的短評下次重新讀（發文附了照片之後） */
+/** 已經讀過的貼文（畫面重畫時用） */
+/** 這部片的貼文下次重新讀（發文附了照片之後） */
 export const dropNotesCache = (title: string): void => { delete notesMem[dataKey(title)]; };
 export const notesCached = (title: string): ReviewNotes | null => notesMem[dataKey(title)]?.data || null;
-/** 讀一部片的短評（一分鐘內讀過就直接用） */
+/** 讀一部片的貼文（一分鐘內讀過就直接用） */
 export async function loadNotes(title: string): Promise<ReviewNotes> {
   await dataReady();
   const k = dataKey(title);
@@ -5749,7 +5749,7 @@ export async function loadNotes(title: string): Promise<ReviewNotes> {
   const r = notesViaSite || signedIn()
     ? await socialCall("notes", { m: k }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) }))
     : await platform().fetchText(`${COMMUNITY_API}/v2/notes?m=${encodeURIComponent(k)}&d=${encodeURIComponent(deviceId())}`, { accept: "application/json" });
-  if (r.status !== 200) throw new Error("短評暫時讀不到");
+  if (r.status !== 200) throw new Error("貼文暫時讀不到");
   return keepNotes(k, JSON.parse(r.body) as ReviewNotes);
 }
 async function notePost(path: string, title: string, body: Record<string, unknown>, fail: string): Promise<ReviewNotes> {
@@ -5761,22 +5761,22 @@ async function notePost(path: string, title: string, body: Record<string, unknow
     ? await socialCall(path, { m: k, title: baseTitle(title), ...body }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) }))
     : await platform().fetchText(`${COMMUNITY_API}/v2/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), ...body }) });
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
-  if (r.status === 409) throw new Error("要先評分才能寫短評");
-  if (r.status === 422) throw new Error(/too long/.test(r.body) ? `短評最多 ${noteMax()} 個字` : /too many notes/.test(r.body) ? "同一部片最多發 5 則短評，先刪掉一則再發" : /too many replies/.test(r.body) ? "這部片你回覆得太多了，先刪掉幾則再回" : /parent gone/.test(r.body) ? "你要回覆的那一則已經不在了" : /duplicate/.test(r.body) ? "這句你已經發過了" : "請移除連結或聯絡方式");
+  if (r.status === 409) throw new Error("要先評分才能發文");
+  if (r.status === 422) throw new Error(/too long/.test(r.body) ? `貼文最多 ${noteMax()} 個字` : /too many notes/.test(r.body) ? "同一部片最多發 5 則貼文，先刪掉一則再發" : /too many replies/.test(r.body) ? "這部片你回覆得太多了，先刪掉幾則再回" : /parent gone/.test(r.body) ? "你要回覆的那一則已經不在了" : /duplicate/.test(r.body) ? "這句你已經發過了" : "請移除連結或聯絡方式");
   if (r.status !== 200) throw new Error(fail);
   return keepNotes(k, JSON.parse(r.body) as ReviewNotes);
 }
-/** 送出（或修改）自己的短評；text 空的 = 刪掉 */
-export const saveNote = (title: string, text: string, spoiler: boolean): Promise<ReviewNotes> => notePost("note", title, { x: String(text || "").trim(), sp: spoiler ? 1 : 0 }, "短評沒有送出，請稍後再試");
-/** 新增一則短評（同一部片最多 5 則） */
+/** 送出（或修改）自己的貼文；text 空的 = 刪掉 */
+export const saveNote = (title: string, text: string, spoiler: boolean): Promise<ReviewNotes> => notePost("note", title, { x: String(text || "").trim(), sp: spoiler ? 1 : 0 }, "貼文沒有送出，請稍後再試");
+/** 新增一則貼文（同一部片最多 5 則） */
 export const addNote = (title: string, text: string, spoiler: boolean, replyTo = 0): Promise<ReviewNotes> => notePost(replyTo && (notesViaSite || signedIn()) ? "note-reply" : "note-add", title, { x: String(text || "").trim(), sp: spoiler ? 1 : 0, ...(replyTo ? { r: replyTo } : {}) }, "沒有送出，請稍後再試");
-/** 刪掉自己的某一則短評 */
-/** 自己的短評事後補標或取消「有雷」 */
+/** 刪掉自己的某一則貼文 */
+/** 自己的貼文事後補標或取消「有雷」 */
 export const spoilNote = (title: string, id: number, sp: boolean): Promise<ReviewNotes> => notePost("note-spoil", title, { id, sp: sp ? 1 : 0 }, "沒有改成功，請稍後再試");
 export const deleteNote = (title: string, id: number): Promise<ReviewNotes> => notePost("note-del", title, { id }, "沒有刪掉，請稍後再試");
-/** 推（1）、噓（-1）或收回（0）一則短評 */
+/** 推（1）、噓（-1）或收回（0）一則貼文 */
 export const voteNote = (title: string, id: number, v: number): Promise<ReviewNotes> => notePost("note-vote", title, { id, v }, "沒有送出，請稍後再試");
-/** 檢舉一則短評（why：REPORT_REASONS 的 id） */
+/** 檢舉一則貼文（why：REPORT_REASONS 的 id） */
 export const reportNote = (title: string, id: number, why: string): Promise<ReviewNotes> => notePost("report", title, { id, why }, "檢舉沒有送出，請稍後再試");
 
 // ── 意見回饋：設定裡寫給站長（分類＋內容），站長在管理員專區回覆、標處理狀態；回覆顯示在同一頁。

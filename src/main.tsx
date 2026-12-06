@@ -51,7 +51,7 @@ const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false,
 const cinemaLabel = (n: string): string => String(n || "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
 /** 更新內容一項的指紋（記哪些看過用；短字串就好，不用很嚴謹） */
 const logHash = (t: string): string => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
-/** 短評輸入框空著時給的開頭範例（點了放進輸入框接著寫） */
+/** 貼文輸入框空著時給的開頭範例（點了放進輸入框接著寫） */
 const NOTE_STARTERS = ["最喜歡的是", "看完以後一直想到", "會推薦給喜歡"];
 
 async function currentCalendar(s: Settings): Promise<Calendar> {
@@ -107,7 +107,7 @@ const SHOW_REP_WHY: { id: string; label: string; hint: string; need?: string }[]
   { id: "none", label: "這間影城沒有上映", hint: "例如：官網沒有這部片" },
   { id: "other", label: "其他", hint: "請描述問題", need: "請在補充說明描述問題" },
 ];
-/** 片單、短評清單的排法：結尾的 - 是反過來排。第一個是預設（伺服器給的順序：最近記錄的在前） */
+/** 片單、貼文清單的排法：結尾的 - 是反過來排。第一個是預設（伺服器給的順序：最近記錄的在前） */
 const DIARY_SORTS: { id: string; label: string }[] = [
   { id: "add-", label: "記錄時間：新到舊" }, { id: "add+", label: "記錄時間：舊到新" },
   { id: "seen-", label: "看過日期：新到舊" }, { id: "seen+", label: "看過日期：舊到新" },
@@ -244,7 +244,7 @@ class App {
     // 網頁版的新手引導（從分享連結、通知點進來的不打擾，只在停在首頁時才出現）
     if (IS_WEB && this.tab === "home" && this.stack.length === 1 && !/[?&](u|p|tab|fav|c|m)=/.test(String((globalThis as any).location?.search || ""))) {
       if (this.isStandalone()) {
-        // 第一次從主畫面的圖示開啟：問要不要開通知（只問這一次；之後寫短評、追蹤別人時還會再問）
+        // 第一次從主畫面的圖示開啟：問要不要開通知（只問這一次；之後發文、追蹤別人時還會再問）
         // 問完通知（不管開不開）接著問要不要用 Google 登入；這台已經開了通知或不支援通知的，直接問登入
         if (!this.settings.firstRunAsked) { this.settings.firstRunAsked = true; saveSettings(this.settings); if (!(await this.askNotify(true).catch(() => false))) this.askLogin(); }
       } else if (!this.settings.installSeen) {
@@ -877,8 +877,8 @@ class App {
     const sy = this.sync();
     if (!sy) return;
     setSiteBase(String((globalThis as any).location?.origin || ""));
-    setAccount(() => sy.token()); // 登入的人：評分、短評改用帳號身分
-    setNotesViaSite(true); // 短評經過自己的伺服器讀（才有作者的暱稱）
+    setAccount(() => sy.token()); // 登入的人：評分、貼文改用帳號身分
+    setNotesViaSite(true); // 貼文經過自己的伺服器讀（才有作者的暱稱）
     setSettingsSavedHook(() => {
       if (this.syncMute || !sy.on()) return;
       const G = globalThis as any;
@@ -893,7 +893,7 @@ class App {
       const r = await sy.pull();
       if (r && r.data) applyLocal(syncMerge(this.settings, r.data as Partial<SyncData>));
       await sy.push(syncPick(this.settings));
-      const adopted = await adoptRatings().catch(() => 0); // 這台原本匿名評的分、寫的短評併進帳號
+      const adopted = await adoptRatings().catch(() => 0); // 這台原本匿名評的分、寫的貼文併進帳號
       // 登入前按了某個人的「登入後追蹤」：現在追蹤，等一下直接開他的個人頁
     try {
         const G = globalThis as any;
@@ -912,7 +912,7 @@ class App {
   /** 管理員專區（設定頁「同步與登出」下面那一列點進來）：只有管理員名單裡的 Google 帳號登入後才看得到那一列；
    *  就算有人硬開這一頁，裡面每個動作伺服器都會再驗一次身分 */
   adminTodo: { at: number; notes: number; fb: number; users: number; genres: number; uploads: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
-  /** 管理員待處理的數量：被檢舉或被隱藏的短評、還沒處理的意見回饋、被檢舉的帳號。讀不到的那一項當 0 */
+  /** 管理員待處理的數量：被檢舉或被隱藏的貼文、還沒處理的意見回饋、被檢舉的帳號。讀不到的那一項當 0 */
   async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number; uploads: number }> {
     if (!force && this.adminTodo && Date.now() - this.adminTodo.at < 180e3) return this.adminTodo;
     const sy = this.sync();
@@ -933,7 +933,7 @@ class App {
       <Page title="管理員專區" onBack={() => this.back()}>
         <Section title="待處理" hint="右邊的紅點數字是還沒處理的。">
           <Item icon="💬" title="意見回饋" right={due(t.fb, "則待處理")} onTap={() => { this.adminFbTab = "open"; this.go(() => this.adminFeedbackView(), "讀取回饋…"); }} />
-          <Item icon="🛡" title="短評管理" right={due(t.notes, "則待複查")} onTap={() => { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取短評…"); }} />
+          <Item icon="🛡" title="貼文管理" right={due(t.notes, "則待複查")} onTap={() => { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); }} />
           <Item icon="🏷" title="類別回報" right={due(t.genres || 0, "部待審")} onTap={() => this.go(() => this.adminGenreView(), "讀取中…")} />
           <Item icon="🪪" title="帳號管理" right={due(t.users, "個被檢舉")} onTap={() => { this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取帳號…"); }} />
         </Section>
@@ -988,7 +988,7 @@ class App {
           </button>
           {this.privacyRows()}
         </Section>
-        {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" subtitle="處理回饋、短評與帳號" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
+        {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" subtitle="處理回饋、貼文與帳號" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
       </>
     );
   }
@@ -1018,12 +1018,12 @@ class App {
     const email = String((sy.email && sy.email()) || "");
     return (
       <>
-        {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都可以看你的片單、追蹤你；短評旁邊顯示暱稱" : "不公開：片單和短評只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
+        {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都可以看你的片單、追蹤你；貼文旁邊顯示暱稱" : "不公開：片單和貼文只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
         {u && !u.hidden && Date.now() - this.pubAsk < 60e3 ? this.dialog({
           title: u.pub ? "改成不公開？" : "公開個人頁？",
           lines: u.pub
-            ? ["片單、短評、粉絲和追蹤名單只有你同意追蹤的人看得到", "別人還是看得到你的暱稱、頭像、自我介紹和四個數字", "想追蹤你的人要先送出要求、等你同意", "你寫的短評在討論區會顯示成匿名", "現有的粉絲不會被移除"]
-            : ["任何人都看得到你的片單（片名、分數、短評、看過的日期）、粉絲和追蹤名單", "不用你同意就能追蹤你", "你寫的短評旁邊會顯示暱稱", "還在等你同意的追蹤要求會全部直接通過", "設成只有自己看得到的那幾筆不會公開"],
+            ? ["片單、貼文、粉絲和追蹤名單只有你同意追蹤的人看得到", "別人還是看得到你的暱稱、頭像、自我介紹和四個數字", "想追蹤你的人要先送出要求、等你同意", "你寫的貼文在討論區會顯示成匿名", "現有的粉絲不會被移除"]
+            : ["任何人都看得到你的片單（片名、分數、貼文、看過的日期）、粉絲和追蹤名單", "不用你同意就能追蹤你", "你寫的貼文旁邊會顯示暱稱", "還在等你同意的追蹤要求會全部直接通過", "設成只有自己看得到的那幾筆不會公開"],
           ok: u.pub ? "改成不公開" : "公開", danger: !!u.pub, cancel: "取消",
           onCancel: () => { this.pubAsk = 0; },
           onOk: async () => {
@@ -1110,7 +1110,7 @@ class App {
       const c = card.counts, u = card.u as Record<string, string | undefined>;
       await sheet.presentCard(items, {
         name, color: profileColor(card.u.color), ink: profileInk(card.u.color), emoji: card.u.emoji || "", bio: card.u.bio || "",
-        stats: c ? [{ n: c.films, label: "部片" }, { n: c.notes, label: "短評" }, (c.giftsPub ?? c.gifts) ? { n: (c.giftsPub ?? c.gifts)!, label: "特典" } : null, { n: c.followers, label: "粉絲" }, (c.giftsPub ?? c.gifts) ? null : { n: c.following, label: "追蹤中" }].filter(Boolean) : [], // 名片上放四個數字：有特典就放特典（追蹤中讓位）
+        stats: c ? [{ n: c.films, label: "部片" }, { n: c.notes, label: "貼文" }, (c.giftsPub ?? c.gifts) ? { n: (c.giftsPub ?? c.gifts)!, label: "特典" } : null, { n: c.followers, label: "粉絲" }, (c.giftsPub ?? c.gifts) ? null : { n: c.following, label: "追蹤中" }].filter(Boolean) : [], // 名片上放四個數字：有特典就放特典（追蹤中讓位）
         socials: SOCIALS.filter((x) => u[x.id]).map((x) => ({ name: x.name, handle: `@${u[x.id]}` })), link: url, cta: mine ? "來追蹤我" : "看看他的片單",
       });
     } else await ShareSheet.present(items);
@@ -1120,16 +1120,16 @@ class App {
     return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}</span>;
   }
   /** 個人頁最上面那一塊：頭像（顏色＋暱稱第一個字）、暱稱、四個數字 */
-  /** 個人卡片上的數字點進去：那個人的片單／有寫短評的／粉絲／追蹤中。name 空的 = 看自己的 */
+  /** 個人卡片上的數字點進去：那個人的片單／有發文的／粉絲／追蹤中。name 空的 = 看自己的 */
   async profileListView(name: string, kind: "films" | "notes" | "followers" | "following"): Promise<string> {
     type R = { user: Profile | null; self: boolean; entries?: DiaryEntry[]; people?: { name: string; color: string; emoji?: string; films: number; following: boolean; me?: number }[]; total: number; unlisted?: number };
-    const TITLE = { films: "片單", notes: "短評", followers: "粉絲", following: "追蹤中" };
+    const TITLE = { films: "片單", notes: "貼文", followers: "粉絲", following: "追蹤中" };
     let r: R | null = null, failed = "";
     try { r = await social<R>("list", { ...(name ? { name } : {}), kind }); } catch (e) { failed = String((e as Error)?.message || e); }
     const who = name || (r && r.user ? r.user.name : "我");
     if (!r) return <Page title={TITLE[kind]} subtitle={who} onBack={() => this.back()}><Section><Note kind="warn" text={failed} /></Section></Page>;
     const people = r.people || [];
-    // 排序：記錄時間、看過日期（沒填的用記錄那一天）、分數（沒評分的排最後）、片名，各有正反兩個方向。選的排法記在這台，片單和短評共用
+    // 排序：記錄時間、看過日期（沒填的用記錄那一天）、分數（沒評分的排最後）、片名，各有正反兩個方向。選的排法記在這台，片單和貼文共用
     const sort = DIARY_SORTS.find((o) => o.id === this.settings.diarySort) || DIARY_SORTS[0], dir = sort.id.endsWith("-") ? -1 : 1, by = sort.id.slice(0, -1);
     const seenDay = (e: DiaryEntry) => (/^\d{4}-\d{2}-\d{2}/.test(e.seen || "") ? e.seen.slice(0, 10) : new Date(e.at + 8 * 3600e3).toISOString().slice(0, 10));
     const entries = (r.entries || []).slice().sort((a, b) => (by === "score" ? (!a.s !== !b.s ? (a.s ? -1 : 1) : dir * (a.s - b.s) || b.at - a.at) : dir * (by === "title" ? a.title.localeCompare(b.title, "zh-Hant") || a.at - b.at : by === "seen" ? seenDay(a).localeCompare(seenDay(b)) || a.at - b.at : a.at - b.at)));
@@ -1150,7 +1150,7 @@ class App {
         ) : null}
         {kind === "films" || kind === "notes" ? (
           <Section hint={r.total > entries.length ? `只列最近 ${entries.length} 筆。` : r.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
-            {entries.length ? <div class="en-list">{entries.map((e) => this.entryRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self))}</div> : <Note text={kind === "notes" ? "還沒有寫過短評。" : "片單還是空的。"} />}
+            {entries.length ? <div class="en-list">{entries.map((e) => this.entryRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self))}</div> : <Note text={kind === "notes" ? "還沒有發過文。" : "片單還是空的。"} />}
           </Section>
         ) : (
           <Section hint={r.unlisted ? `另外有 ${r.unlisted} 位沒有公開個人頁，不會列出來。` : "只會列出有公開個人頁的帳號。"}>
@@ -1181,21 +1181,21 @@ class App {
           {/* 社群帳號：卡片右上角一排小圖示（圓角方形），點了開那個帳號；帳號名稱不寫出來，留給報讀 */}
           {socials.length ? <div class="pf-sos">{socials.map((x) => <button class="pf-so" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
         </div>
-        {c ? <div class="pf-nums">{num("films", c.films, "部片")}{num("notes", c.notes, "短評")}{num("gifts", c.gifts || 0, "特典")}{num("followers", c.followers, "粉絲")}{num("following", c.following, "追蹤中")}</div> : null}
+        {c ? <div class="pf-nums">{num("films", c.films, "部片")}{num("notes", c.notes, "貼文")}{num("gifts", c.gifts || 0, "特典")}{num("followers", c.followers, "粉絲")}{num("following", c.following, "追蹤中")}</div> : null}
         {u.bio ? <div class="pf-bio">{esc(u.bio)}</div> : null}
         {note ? <div class="pf-note">{esc(note)}</div> : null}
         {extra}
       </div>
     );
   }
-  /** 片單上的一筆：片名、分數、看過的日期、短評（有雷的摺疊）。by = 動態裡是誰的紀錄 */
+  /** 片單上的一筆：片名、分數、看過的日期、貼文（有雷的摺疊）。by = 動態裡是誰的紀錄 */
   /** 片單上幾筆紀錄的海報（先等一下，還沒好的讀好再補畫）。回傳 片名鍵 → 海報 */
   diaryThumbs(list: DiaryEntry[]): Promise<(key: string) => { src: string; url?: string; pending?: boolean } | undefined> {
     const known = catalogKnow(list.map((e) => e.title)).catch(() => undefined); // 片庫的片：先問到是哪一部，海報才不用片名猜
     return this.listThumbs(list.map((e) => ({ key: e.k, job: () => known.then(() => posterLight(e.title)) })), 250);
   }
-  /** 片單上的一筆：左邊海報，右邊 片名＋分數／哪天看的、怎麼看的／短評（最多兩行）。
-   *  own = 自己的片單：有雷的短評直接顯示（前面標「有雷」）；別人的要點一下才顯示 */
+  /** 片單上的一筆：左邊海報，右邊 片名＋分數／哪天看的、怎麼看的／貼文（最多兩行）。
+   *  own = 自己的片單：有雷的貼文直接顯示（前面標「有雷」）；別人的要點一下才顯示 */
   entryRow(e: DiaryEntry, onTap: () => void, thumb?: { src: string; url?: string; pending?: boolean }, own = false): string {
     const shown = own || !e.sp || this.noteShown.indexOf(-e.at) >= 0;
     const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
@@ -1216,12 +1216,12 @@ class App {
             <span class="nt-rep">›</span>
           </div>
           <div class="en-meta">{esc(meta)}{e.priv ? <span class="fb-tag">只有自己看得到</span> : null}</div>
-          {/* 點短評的內容：直接到那部片的討論區（可以回覆、推噓）；點上面的片名或海報則是開這一筆／這部片 */}
+          {/* 點貼文的內容：直接到那部片的討論區（可以回覆、推噓）；點上面的片名或海報則是開這一筆／這部片 */}
           {e.x ? (shown ? (
-            <button class="en-note" aria-label={`到《${e.title}》的討論區`} onTap={() => { this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取短評…"); }}>
+            <button class="en-note" aria-label={`到《${e.title}》的討論區`} onTap={() => { this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取貼文…"); }}>
               {e.sp ? <em class="nt-sp">有雷</em> : null}{esc(e.x)}
             </button>
-          ) : <button class="en-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>有雷的短評，點一下顯示</button>) : null}
+          ) : <button class="en-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>有雷的貼文，點一下顯示</button>) : null}
           {e.ph && e.ph.length && shown ? this.photoGrid(e.ph, own, true) : null}
         </div>
       </div>
@@ -1254,7 +1254,7 @@ class App {
     if (!sy || !sy.on())
       return (
         <Page title="我的片單" onBack={() => this.back()}>
-          <Section hint="登入後，你評過分、寫過短評的片會集中在這裡，換裝置也在；還可以標記看過的日期。想要的話可以取一個暱稱、公開個人頁，讓別人追蹤你，也去追蹤別人。不登入也能照常匿名評分。">
+          <Section hint="登入後，你評過分、發過文的片會集中在這裡，換裝置也在；還可以標記看過的日期。想要的話可以取一個暱稱、公開個人頁，讓別人追蹤你，也去追蹤別人。不登入也能照常匿名評分。">
             <Item icon="🎞" title="用 Google 登入，開始記錄" subtitle="伺服器只存帳號的識別碼（經過雜湊）；email 只留在這台裝置上顯示用" accent onTap={() => sy && sy.login()} />
           </Section>
         </Page>
@@ -1287,14 +1287,14 @@ class App {
               <div class="en-list">{g.rows.map((e) => this.entryRow(e, () => this.go(() => this.entryView(e.title, e)), thumb(e.k), true))}</div>
             </Section>
           ))}
-          <p class="hint">在電影頁評分、寫短評，或標記看過，就會出現在這裡。點海報或片名可以改看過的日期，或設成只有自己看得到；點短評會到那部片的討論區。</p>
+          <p class="hint">在電影頁評分、發文，或標記看過，就會出現在這裡。點海報或片名可以改看過的日期，或設成只有自己看得到；點貼文會到那部片的討論區。</p>
         </>
       ) : <Section><Note text="片單還是空的。到任何一部電影的頁面評分或標記看過，就會記在這裡。" /></Section>;
     }
     return (
       <Page title="我的片單" onBack={() => this.back()}>
         <Section>
-          {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(""), "讀取特典…") : this.go(() => this.profileListView("", kind), "讀取中…")), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，短評也是匿名。你還是可以追蹤別人。" />}
+          {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(""), "讀取特典…") : this.go(() => this.profileListView("", kind), "讀取中…")), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，貼文也是匿名。你還是可以追蹤別人。" />}
           <div class="pf-btns">
             <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? <><span class="lg">編輯個人檔案</span><span class="sm">編輯檔案</span></> : "設定暱稱"}</button>
             {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}><span class="lg">分享個人頁</span><span class="sm">分享</span></button> : null}
@@ -1355,7 +1355,7 @@ class App {
     const e = this.exp;
     return (
       <Page title="匯出我的資料" onBack={() => this.back()}>
-        <Section hint="會匯出你片單上的每一筆（含你設成只有自己看得到的）：片名、分數、觀影日期、觀影方式、短評。檔案是在你的手機上做出來的，不會傳給別人。">
+        <Section hint="會匯出你片單上的每一筆（含你設成只有自己看得到的）：片名、分數、觀影日期、觀影方式、貼文。檔案是在你的手機上做出來的，不會傳給別人。">
           <div class="nb-ask">
             <div class="nb-ico" aria-hidden="true">📤</div>
             <b>{e ? `準備好了：${e.n} 部` : "做成 Letterboxd 可以匯入的檔案"}</b>
@@ -1379,14 +1379,14 @@ class App {
             <div class="nt-form"><Button label="打開 Letterboxd 的匯入頁" kind="secondary" onTap={() => Safari.open("https://letterboxd.com/import/")} /></div>
           </Section>
         ) : null}
-        <p class="hint">分數用 1～10 分（Letterboxd 會換成半顆星到五顆星）；觀影方式放在標籤欄。短評只帶每部片最新的一則；「有雷」的標記 Letterboxd 的匯入檔沒有對應的欄位，匯過去之後要自己再標。</p>
+        <p class="hint">分數用 1～10 分（Letterboxd 會換成半顆星到五顆星）；觀影方式放在標籤欄。貼文只帶每部片最新的一則；「有雷」的標記 Letterboxd 的匯入檔沒有對應的欄位，匯過去之後要自己再標。</p>
       </Page>
     );
   }
   // ── 從 Letterboxd 匯入（只有網頁版）──
   lbx: {
     stage: "match" | "review" | "import" | "done";
-    /** on = 這一筆要不要匯；noteOn = 影評要不要匯；sp = 有雷；have／haveX = 片刻裡已經有的分數、短評；keep = 已經有分數時保留片刻的（不改成 Letterboxd 的） */
+    /** on = 這一筆要不要匯；noteOn = 影評要不要匯；sp = 有雷；have／haveX = 片刻裡已經有的分數、貼文；keep = 已經有分數時保留片刻的（不改成 Letterboxd 的） */
     rows: { it: LbxItem; title: string; k: string; imdb: string; note: string; cut: boolean; on: boolean; noteOn: boolean; sp: boolean; have: number; haveX: string; keep: boolean; open: boolean; plain: boolean }[];
     edit: string; // 正在修改哪一筆的影評（片名鍵）
     miss: LbxItem[];
@@ -1495,7 +1495,7 @@ class App {
               <label class="btn primary lb-pick">選擇 Letterboxd 匯出的 zip 檔<input type="file" accept=".zip,.csv,application/zip,text/csv" multiple onFile={() => this.lbxStart()} /></label>
             </div>
           </Section>
-          <p class="hint">會匯入：評分（半顆星換成 1 分，五顆星 = 10 分，會算進片刻的平均）、觀影日期、影評（變成短評，最多留 {LBX_NOTE_MAX} 字，可以逐筆決定要不要匯、有沒有雷）。片刻裡已經評過分的片不會被蓋掉。</p>
+          <p class="hint">會匯入：評分（半顆星換成 1 分，五顆星 = 10 分，會算進片刻的平均）、觀影日期、影評（變成貼文，最多留 {LBX_NOTE_MAX} 字，可以逐筆決定要不要匯、有沒有雷）。片刻裡已經評過分的片不會被蓋掉。</p>
         </Page>
       );
     }
@@ -1584,7 +1584,7 @@ class App {
       <Page title="確認要匯入的" subtitle={`已選 ${picked.length} 部、影評 ${notes} 則`} onBack={back} right={picked.length ? <button class="bar-save" onTap={go}>匯入</button> : undefined}>
         {st.err ? <Section><Note kind="warn" text={st.err === "no tmdb" || /503/.test(st.err) ? "片名對照的服務還沒設定好，暫時不能匯入。" : `對照片名時停下來了：${st.err}。下面是已經對到的。`} /></Section> : null}
         {fresh.length ? (
-          <Section title={`新的（${fresh.length} 部）`} hint="勾掉不想匯入的。影評會變成公開的短評：有提到劇情的請點「有雷？」，別人要點開才看得到；想改寫可以按「修改」。">
+          <Section title={`新的（${fresh.length} 部）`} hint="勾掉不想匯入的。影評會變成公開的貼文：有提到劇情的請點「有雷？」，別人要點開才看得到；想改寫可以按「修改」。">
             <div class="lb-bar"><button class="cm-tag" onTap={tap(() => { const on = fresh.some((r) => !r.on); for (const r of fresh) r.on = on; })}>{fresh.some((r) => !r.on) ? "全部勾選" : "全部取消"}</button></div>
             {list(fresh)}
           </Section>
@@ -1621,7 +1621,7 @@ class App {
   /** 編輯個人檔案：暱稱（唯一）、顏色、要不要公開；最下面可以把片單和個人檔案整個刪掉 */
   followedAfterLogin = ""; // 登入前按了誰的「登入後追蹤」（登入完成時填上）
   hasProfile: boolean | null = null; // 登入的帳號取過暱稱了嗎（null = 還沒問過伺服器）
-  /** 登入的人評分、寫短評之後：還沒取暱稱就帶去設定一次。設過、或按過「稍後再說」就不再問（之後到 設定 → 我的片單 改） */
+  /** 登入的人評分、發文之後：還沒取暱稱就帶去設定一次。設過、或按過「稍後再說」就不再問（之後到 設定 → 我的片單 改） */
   async askNickname(): Promise<void> {
     if (!signedIn() || profileSkipped() || this.hasProfile) return;
     if (this.hasProfile === null) {
@@ -1645,7 +1645,7 @@ class App {
       if (after) after();
     }}>{esc(label)}</button>;
   }
-  /** 寫了短評、回覆或追蹤別人之後：還沒開通知的話問一次要不要開（只問一次；之後社群頁籤上還是有一條提醒） */
+  /** 寫了貼文、回覆或追蹤別人之後：還沒開通知的話問一次要不要開（只問一次；之後社群頁籤上還是有一條提醒） */
   /** 第一次從主畫面開啟：問完通知之後，邀請用 Google 登入（只問這一次；已經登入的不問） */
   peopleTipDue = false;
   castOpenFor = ""; // 哪一部片的演員名單展開了（超過 15 位時先列 10 位）
@@ -1662,7 +1662,7 @@ class App {
             <p>不登入也能查場次。登入之後多這些：</p>
           </div>
           <Item icon="💾" title="紀錄不會不見" subtitle="收藏、評分、看過的片存在帳號裡，換手機或重裝都還在" chevron={false} />
-          <Item icon="🎞" title="自己的片單" subtitle="評過分、寫過短評的片集中在一起，還能記觀影日期" chevron={false} />
+          <Item icon="🎞" title="自己的片單" subtitle="評過分、發過文的片集中在一起，還能記觀影日期" chevron={false} />
           <Item icon="👥" title="跟大家互動" subtitle="取暱稱、追蹤朋友、看他們最近看了什麼；有人回覆你會通知" chevron={false} />
           <div class="nt-form">
             <Button label="用 Google 登入" onTap={() => sy.login()} />
@@ -1725,7 +1725,7 @@ class App {
   /** 回傳有沒有真的跳出詢問頁 */
   async askNotify(first = false): Promise<boolean> {
     const p = this.push();
-    // 問過之後兩個禮拜內不再問（選了「稍後再說」的人，之後追蹤別人、寫短評時還會再問一次）
+    // 問過之後兩個禮拜內不再問（選了「稍後再說」的人，之後追蹤別人、發文時還會再問一次）
     const last = Number(this.settings.notifyAsked) || 0;
     if (!p || (!first && !signedIn()) || Date.now() - last < 14 * 864e5) return false;
     const st: string = await p.refresh().catch(() => "");
@@ -1801,7 +1801,7 @@ class App {
     };
     return (
       <Page title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={() => this.back()} right={<button class="bar-save" onTap={save}>儲存</button>}>
-        {first ? <Note text={(pushed ? "剛才的動作已經完成了。接下來，" : "歡迎使用「我的片單」。") + "取一個暱稱、公開個人頁，別人才找得到你、能追蹤你，你寫的短評旁邊也會顯示暱稱。只會問這一次，之後在「設定 → 我的片單」可以改。\n不想公開也沒關係：取消下面的「公開我的個人頁」，或按最下面的「稍後再說」，片單就只有你自己看得到（還是可以追蹤別人）。"} /> : null}
+        {first ? <Note text={(pushed ? "剛才的動作已經完成了。接下來，" : "歡迎使用「我的片單」。") + "取一個暱稱、公開個人頁，別人才找得到你、能追蹤你，你寫的貼文旁邊也會顯示暱稱。只會問這一次，之後在「設定 → 我的片單」可以改。\n不想公開也沒關係：取消下面的「公開我的個人頁」，或按最下面的「稍後再說」，片單就只有你自己看得到（還是可以追蹤別人）。"} /> : null}
         <Section title="暱稱" hint={(!user && suggest.length >= 2 ? "已經先幫你填上 Google 帳號的名稱，可以直接改成你想要的；如果那是本名，建議換一個。" : "") + "2～16 個字，只能用中英文、數字和底線；不能跟別人重複。14 天內只能改一次。請不要冒用他人名義。"}>
           <div class="nt-form">
             <input class="field" name="n" maxlength="16" autocomplete="off" autocapitalize="off" value={d.name} placeholder="例如：愛看片的小明" />
@@ -1842,7 +1842,7 @@ class App {
           </div>
         </Section>
         {first ? (
-          <Section title="公開" hint="公開：任何人都看得到你的片單、評分、短評，可以直接追蹤你，你寫的短評旁邊會顯示暱稱。不公開：別人看得到你的暱稱、頭像和自我介紹，但片單和短評要你同意追蹤後才看得到，討論區的短評顯示成匿名。之後在設定的帳號那一區可以隨時切換。">
+          <Section title="公開" hint="公開：任何人都看得到你的片單、評分、貼文，可以直接追蹤你，你寫的貼文旁邊會顯示暱稱。不公開：別人看得到你的暱稱、頭像和自我介紹，但片單和貼文要你同意追蹤後才看得到，討論區的貼文顯示成匿名。之後在設定的帳號那一區可以隨時切換。">
             <div class="nt-form">
               <button class={"nt-check" + (d.pub ? " on" : "")} aria-pressed={d.pub ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, pub: !d.pub }; }}>
                 <i class={"ck" + (d.pub ? " on" : "")} /><span>公開我的個人頁</span>
@@ -1858,7 +1858,7 @@ class App {
   wipeConfirmView(): string {
     return (
       <Page title="確定要刪除？" onBack={() => this.back()}>
-        <Note kind="warn" text="片單、特典紀錄和你上傳的特典照片、暱稱、追蹤關係，還有你用這個帳號評的分和寫的短評都會刪掉，救不回來。" />
+        <Note kind="warn" text="片單、特典紀錄和你上傳的特典照片、暱稱、追蹤關係，還有你用這個帳號評的分和寫的貼文都會刪掉，救不回來。" />
         <Button label="確定刪除" kind="danger" onTap={async () => {
           try { await this.wipeSocial(); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
           this.back(); this.back();
@@ -1902,7 +1902,7 @@ class App {
             </div>
           </Section>
           <Section>
-            <div class="pf-lock"><div aria-hidden="true">🔒</div><b>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到片單、短評、粉絲和追蹤名單。</p></div>
+            <div class="pf-lock"><div aria-hidden="true">🔒</div><b>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到片單、貼文、粉絲和追蹤名單。</p></div>
           </Section>
           {this.visitorCard()}
         </Page>
@@ -1983,7 +1983,7 @@ class App {
     const WHY = [{ id: "name", label: "暱稱不雅或不當" }, { id: "fake", label: "冒用他人名義" }, { id: "abuse", label: "騷擾或其他不當行為" }];
     return (
       <Page title="檢舉帳號" onBack={() => this.back()}>
-        <Section title={`檢舉「${name}」的原因`} hint="檢舉是匿名的，站長會複查。個別短評有問題的話，請到那則短評按「檢舉」。">
+        <Section title={`檢舉「${name}」的原因`} hint="檢舉是匿名的，站長會複查。個別貼文有問題的話，請到那則貼文按「檢舉」。">
           {WHY.map((w) => <Item title={w.label} onTap={async () => {
             try { await social("report-user", { name, why: w.id }); await this.ui.toast("已送出檢舉，謝謝"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
             this.back();
@@ -2144,7 +2144,7 @@ class App {
         { v: genre || "-", label: "最常看的類型" },
         { v: String(giftN), unit: "件", label: "特典收藏" },
         { v: String(rated.filter((e) => e.s >= 9).length), unit: "部", label: "給了 9 分以上" },
-        { v: String(es.filter((e) => e.x).length), unit: "則", label: "短評" },
+        { v: String(es.filter((e) => e.x).length), unit: "則", label: "貼文" },
         { v: String(peak + 1), unit: "月", label: "看最多的月份" },
       ],
       months, link: shareable ? (user!.code ? `${SITE_URL}/?p=${user!.code}&y=1` : `${SITE_URL}/?u=${encodeURIComponent(user!.name)}&y=1`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
@@ -2441,7 +2441,7 @@ class App {
       </Page>
     );
   }
-  /** 片單上的一筆：看過的日期、要不要只給自己看。分數和短評在電影頁改 */
+  /** 片單上的一筆：看過的日期、要不要只給自己看。分數和貼文在電影頁改 */
   async entryView(title: string, known?: DiaryEntry): Promise<string> {
     await dataReady();
     const k = known ? known.k : dataKey(title);
@@ -2452,8 +2452,8 @@ class App {
     return (
       <Page title="我的紀錄" subtitle={`《${title}》`} onBack={() => this.back()}>
         <Section>
-          {e && (e.s || e.x) ? <div class="en-list">{this.entryRow(e, () => this.openTitle(title, e.fid), eThumb(e.k), true)}</div> : <Note text="還沒有評分。可以先記下什麼時候看的，之後再到電影頁評分、寫短評。" />}
-          <div class="pf-btns en-btns"><button class="pf-btn" onTap={() => this.openTitle(title, e ? e.fid : undefined)}>🎬 電影頁（改評分、短評）</button></div>
+          {e && (e.s || e.x) ? <div class="en-list">{this.entryRow(e, () => this.openTitle(title, e.fid), eThumb(e.k), true)}</div> : <Note text="還沒有評分。可以先記下什麼時候看的，之後再到電影頁評分、發文。" />}
+          <div class="pf-btns en-btns"><button class="pf-btn" onTap={() => this.openTitle(title, e ? e.fid : undefined)}>🎬 電影頁（改評分、貼文）</button></div>
         </Section>
         <Section title="觀影紀錄">
           <div class="cm-tags en-watch">{this.watchFields(title, e)}</div>
@@ -2463,7 +2463,7 @@ class App {
           <div class="gf-add"><Button kind="secondary" label={mineGifts.length ? "＋ 新增特典" : "＋ 記錄特典"} onTap={() => this.openGiftForm(title, { seen: e ? e.seen : "" })} /></div>
         </Section>
         {e ? (
-          <Section hint="這一筆不會出現在你的個人頁和別人的動態裡，你在這部片的短評也會顯示成匿名。分數照樣算進這部片的平均。">
+          <Section hint="這一筆不會出現在你的個人頁和別人的動態裡，你在這部片的貼文也會顯示成匿名。分數照樣算進這部片的平均。">
             <Item sw={!!e.priv} icon="🔒" title="只有自己看得到" chevron={false} onTap={() => this.saveWatch(title, { priv: !e.priv }, e.priv ? "這一筆恢復公開" : "這一筆只有你看得到了")} />
           </Section>
         ) : null}
@@ -2547,7 +2547,7 @@ class App {
       rows = d.sessions.map((x) => <Item title={label(x.who)} subtitle={`登入時間 ${when(x.at)}`} onTap={open(x.who)} chevron={!!(x.who && x.who.name)} />);
       hint = "一個帳號可以同時登入好幾台。伺服器沒有記手機型號或瀏覽器。";
     } else if (d && kind === "diary") {
-      rows = d.accounts.filter((a) => a.entries > 0).sort((a, b) => b.entries - a.entries).map((a) => <Item title={label(a)} subtitle={`${a.entries} 筆（有短評 ${a.notes}）`} right={a.name ? (a.hidden ? "已停用" : a.pub ? "公開" : "不公開") : ""} onTap={open(a)} chevron={!!a.name} />);
+      rows = d.accounts.filter((a) => a.entries > 0).sort((a, b) => b.entries - a.entries).map((a) => <Item title={label(a)} subtitle={`${a.entries} 筆（有貼文 ${a.notes}）`} right={a.name ? (a.hidden ? "已停用" : a.pub ? "公開" : "不公開") : ""} onTap={open(a)} chevron={!!a.name} />);
     } else if (d && kind === "subs") {
       rows = d.subs.map((x) => <Item title={label(x.who)} subtitle={`${PLAT[x.plat] || x.plat}｜收藏 ${x.favs} 部\n${x.kinds.length ? `開了 ${x.kinds.length} 種：${x.kinds.map(kindLabel).join("、")}` : "每一種都關著"}\n最近一次同步 ${when(x.at)}`} onTap={open(x.who)} chevron={!!(x.who && x.who.name)} />);
       hint = "裝置類型是從推送服務看出來的（Apple 或 Google），不是手機型號。沒有登入的裝置認不出是誰。";
@@ -2573,7 +2573,7 @@ class App {
     for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, pub: 1 });
     const ids = list.length ? await auditIdents(list.map((r) => r.title)).catch(() => ({} as Awaited<ReturnType<typeof auditIdents>>)) : {};
     const got = (r: Row) => ids[r.title] || { id: "", src: "" };
-    const use = (r: Row) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `短評 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : "", r.pub ? "只有匿名評分" : ""].filter(Boolean).join("｜");
+    const use = (r: Row) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `貼文 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : "", r.pub ? "只有匿名評分" : ""].filter(Boolean).join("｜");
     const none = list.filter((r) => !got(r).id).sort((a, b) => (b.diary + b.gifts + b.favs) - (a.diary + a.gifts + a.favs));
     const multi = list.filter((r) => got(r).multi);
     const by: Record<string, number> = {};
@@ -2635,7 +2635,7 @@ class App {
           {["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => <Item kv title={s === "沒有編號" ? s : `${s}認定`} right={`${by[s]} 部`} chevron={false} />)}
           <Item kv title="同名對到多個編號" right={`${multi.length} 部`} chevron={false} />
         </Section>
-        <Section hint="新的評分、短評、片單、特典、收藏會同時記下電影編號；查不到編號的先記暫時編號，之後查到會換成正式的。">
+        <Section hint="新的評分、貼文、片單、特典、收藏會同時記下電影編號；查不到編號的先記暫時編號，之後查到會換成正式的。">
           <Item kv title="紀錄上已帶編號" right={`${idn} 筆`} chevron={false} />
           <Item kv title="暫時編號" right={`${tmp} 筆`} chevron={false} />
           {bare ? <Item kv title="還沒有編號" right={`${bare} 筆`} chevron={false} /> : null}
@@ -2655,7 +2655,7 @@ class App {
         {/* 第 4 階段：合併／分開。逐筆核可；先看會搬幾筆，確定了才搬。搬過的可以再按一次（把後來才寫到舊位置的也搬過去） */}
         {mp ? (
           <Section title="確定要搬嗎" hint="搬了不能自動復原；做之前請確認今天的備份已經存好。同一個人兩邊都有紀錄時留比較新的那一筆。">
-            <Note kind="warn" text={`${mp.label}：片單 ${mp.entries} 筆（其中 ${mp.both} 筆兩邊都有）、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆、短評 ${mp.notes} 則。`} />
+            <Note kind="warn" text={`${mp.label}：片單 ${mp.entries} 筆（其中 ${mp.both} 筆兩邊都有）、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆、貼文 ${mp.notes} 則。`} />
             <div class="nt-form">
               <Button label="確定搬移" onTap={async () => {
                 this.movePlan = null;
@@ -2688,7 +2688,7 @@ class App {
         <Search mag value={this.adminUserQ} placeholder="用暱稱找帳號" onInput={(t) => { this.adminUserQ = t; }} />
         {q ? null : <Chips tabs><Chip label="有狀況的" muted={this.adminUserAll} onTap={() => { this.adminUserAll = false; }} /><Chip label="全部帳號" muted={!this.adminUserAll} onTap={() => { this.adminUserAll = true; }} /></Chips>}
         {failed ? <Note kind="warn" text={failed} /> : (
-          <Section title={q ? `符合「${q}」的帳號（${list.length}）` : this.adminUserAll ? `全部帳號（${users}）${users > list.length ? `，列出最新的 ${list.length} 個` : ""}` : `被檢舉或被停用的帳號（${list.length}）`} hint={q ? "" : `目前共有 ${users} 個帳號設了暱稱。停用：個人頁別人看不到、短評變成匿名，對方的片單不會被刪。`}>
+          <Section title={q ? `符合「${q}」的帳號（${list.length}）` : this.adminUserAll ? `全部帳號（${users}）${users > list.length ? `，列出最新的 ${list.length} 個` : ""}` : `被檢舉或被停用的帳號（${list.length}）`} hint={q ? "" : `目前共有 ${users} 個帳號設了暱稱。停用：個人頁別人看不到、貼文變成匿名，對方的片單不會被刪。`}>
             {list.length ? <div class="nt-list">{list.map((u) => {
               const why = Object.keys(u.reports || {}).map((w) => `${WHY[w] || w} ${u.reports[w]}`).join("、");
               return (
@@ -2725,7 +2725,7 @@ class App {
     );
   }
 
-  // ── 通知頁（網頁版最下面的頁籤）：有人推、噓、回覆你的短評，或追蹤你 ──
+  // ── 通知頁（網頁版最下面的頁籤）：有人推、噓、回覆你的貼文，或追蹤你 ──
   /** 還沒看的通知數：頁籤上的紅點，加到主畫面的「片刻」圖示上也會有數字（裝置支援才有；看過就清掉） */
   setUnread(n: number): void {
     this.unread = n;
@@ -2765,8 +2765,8 @@ class App {
   }
   /** 搜尋片友：另外開一頁（社群頁右上角的放大鏡、個人頁的加好友鈕） */
   openPeople(): void { this.go(() => this.peopleView(), "讀取中…"); }
-  /** 動態裡的一則貼文：頭像、暱稱、多久前 → 短評 → 電影小卡（海報、片名、哪天怎麼看的、分數）→ 讚、留言。
-   *  有短評的：讚就是那則短評的推、留言就是它底下的回覆（跟討論區同一份）；只有分數的：只能按讚 */
+  /** 動態裡的一則貼文：頭像、暱稱、多久前 → 貼文 → 電影小卡（海報、片名、哪天怎麼看的、分數）→ 讚、留言。
+   *  有貼文的：讚就是那則貼文的推、留言就是它底下的回覆（跟討論區同一份）；只有分數的：只能按讚 */
   feedRow(e: DiaryEntry, thumb?: { src: string; url?: string; pending?: boolean }): string {
     const by = e.by!, lk = e.lk;
     const toUser = () => this.go(() => this.profileView(by.name), "讀取個人頁…");
@@ -2788,7 +2788,7 @@ class App {
           <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={toUser}>{this.avatar(by)}</button>
           <div class="po-who"><button class="po-name" onTap={toUser}>{esc(by.name)}</button><em>{esc(ago)}</em></div>
         </div>
-        {e.x ? (shown ? <button class={"po-tx" + (e.sp ? " rv" : "")} aria-label="看留言" onTap={toNotes}>{esc(e.x)}</button> : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示短評</button>) : null}
+        {e.x ? (shown ? <button class={"po-tx" + (e.sp ? " rv" : "")} aria-label="看留言" onTap={toNotes}>{esc(e.x)}</button> : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示貼文</button>) : null}
         {e.ph && e.ph.length && shown ? this.photoGrid(e.ph, !!e.mine) : null}
         <button class="po-film" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>
           <span class="po-poster">
@@ -2872,8 +2872,8 @@ class App {
   fcOpen: number[] = []; // 留言頁：展開了回覆的那幾則留言
   fcEntry: DiaryEntry | null = null; // 留言面板開著的是哪一則貼文（null = 沒開）
   fcAnim = false; // 留言面板剛打開（這一次畫要放滑上來的動畫）
-  /** 動態貼文的留言面板（像 IG 的留言，從下面滑上來的半頁，蓋在動態上面；不是另外一頁）：上面是那則短評，下面一則一則留言，留言的回覆收在它底下（點了展開），最下面直接打字留言。
-   *  留言就是討論區裡那則短評的回覆、愛心就是推，兩邊是同一份 */
+  /** 動態貼文的留言面板（像 IG 的留言，從下面滑上來的半頁，蓋在動態上面；不是另外一頁）：上面是那則貼文，下面一則一則留言，留言的回覆收在它底下（點了展開），最下面直接打字留言。
+   *  留言就是討論區裡那則貼文的回覆、愛心就是推，兩邊是同一份 */
   async feedSheet(e: DiaryEntry): Promise<string> {
     const lk = e.lk, by = e.by!;
     let list = notesCached(e.title), failed = "";
@@ -2943,17 +2943,17 @@ class App {
       <div class="sh-bg" role="button" aria-label="關閉留言" onTap={close} />
       <div class={"sh" + (anim ? " in" : "")} role="dialog" aria-label="留言">
         <button class="sh-grab" aria-label="關閉留言" onTap={close}><i aria-hidden="true" /></button>
-        <div class="sh-hd"><b>留言</b><button class="sh-r" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取短評…"); }}>討論區</button></div>
+        <div class="sh-hd"><b>留言</b>{(e as DiaryEntry & { here?: boolean }).here ? null : <button class="sh-r" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取貼文…"); }}>討論區</button>}</div>
         <div class="sh-body">
         <div class="fc-post">
           <div class="po-hd">
-            <span class="po-av">{this.avatar(by)}</span>
+            <span class="po-av">{(e as DiaryEntry & { anon?: boolean }).anon ? <span class="av anon" aria-hidden="true">{by.name === "我" ? "我" : "匿"}</span> : this.avatar(by)}</span>
             <div class="po-who"><span class="po-name">{esc(by.name)}</span><em>{esc(ago(e.at))}{e.s ? `・${e.s} 分` : ""}</em></div>
           </div>
-          {shownX ? <div class="po-tx">{esc(e.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示短評</button>}
+          {shownX ? <div class="po-tx">{esc(e.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示貼文</button>}
         </div>
         <div data-busy="1">
-        {failed ? <Section><Note kind="warn" text={failed} /></Section> : !root ? <Section><Note text="這則短評已經不在了。" /></Section> : (
+        {failed ? <Section><Note kind="warn" text={failed} /></Section> : !root ? <Section><Note text="這則貼文已經不在了。" /></Section> : (
           <div class="fc-list">
             {threads.length ? threads.map((t) => {
               const openKids = this.fcOpen.indexOf(t.n.id) >= 0;
@@ -2985,7 +2985,7 @@ class App {
     );
   }
   feedMem: { list: DiaryEntry[]; more: boolean; following: number } | null = null; // 動態：讀過的先留著（按讚、從別頁返回不用整份重讀；點社群頁籤時重讀）
-  /** 推（1）／噓（-1），再點一次同一個就收回。有短評的 = 推噓那則短評（跟討論區同一個數字）；只有分數的 = 這筆紀錄自己的推噓 */
+  /** 推（1）／噓（-1），再點一次同一個就收回。有貼文的 = 推噓那則貼文（跟討論區同一個數字）；只有分數的 = 這筆紀錄自己的推噓 */
   async feedVote(e: DiaryEntry, dir: number): Promise<void> {
     const lk = e.lk;
     if (!lk || !e.by) return;
@@ -3030,7 +3030,7 @@ class App {
             <div class="po-list">{r.list.map((e) => this.feedRow(e, thumb ? thumb(e.k) : undefined))}{r.more ? <button class="po-more" onTap={more}>載入更多</button> : null}</div>
           ) : (
             <Section>
-              <Note text={r.following ? "你追蹤的人最近還沒有新的紀錄。" : "還沒有追蹤任何人。追蹤之後，他們評分、寫短評、記錄看過的片會出現在這裡。"} />
+              <Note text={r.following ? "你追蹤的人最近還沒有新的紀錄。" : "還沒有追蹤任何人。追蹤之後，他們評分、發文、記錄看過的片會出現在這裡。"} />
               <Item icon="🔍" title="搜尋片友" subtitle="看看誰公開了片單" onTap={() => this.openPeople()} />
             </Section>
           )}
@@ -3042,7 +3042,7 @@ class App {
     }
   }
 
-  // ── 發文：社群頁左上角的「＋」。一則貼文就是「評分＋短評＋片單上那一筆」，多了在哪裡看、跟誰一起看 ──
+  // ── 發文：社群頁左上角的「＋」。一則貼文就是「評分＋貼文＋片單上那一筆」，多了在哪裡看、跟誰一起看 ──
   postDraft: { title: string; release?: string; s: number; had: number; x: string; sent: string; sentId: number; sp: boolean; loc: string; seen: string; w: string[]; ph: string[] } | null = null;
   postUp = 0; // 發文：還有幾張照片在上傳
   postBusy = false;
@@ -3050,23 +3050,36 @@ class App {
   placeQ = ""; // 選地點的搜尋字
   placeTab = "c"; // 選地點：c 影城／s 串流
   streamIcons: Record<string, string> | null = null; // 串流平台的圖示（TMDB 的平台圖）
-  openPost(): void {
+  /** title = 從某部片的討論區、電影頁進來：片名先帶好（之前給過的分數、記過的地點和日期也帶出來） */
+  async openPost(title?: string): Promise<void> {
+    if (title && (!this.postDraft || this.postDraft.title !== title)) {
+      await dataReady();
+      const k = dataKey(title), c = communityCached(title);
+      const old = signedIn() ? ((await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === k) || null) : null;
+      const had = old && old.s ? old.s : c ? c.mine || 0 : 0;
+      this.postDraft = { title, s: had, had, x: "", sent: "", sentId: 0, sp: false, loc: (old && old.loc) || "", seen: old && /^\d{4}-/.test(old.seen) ? old.seen : todayTPE(), w: [], ph: [] };
+    }
     if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: todayTPE(), w: [], ph: [] };
+    this.postSpoilAsk = "";
     this.go(() => this.postView(), "讀取中…");
   }
+  postSpoilAsk = ""; // 發文：已經提醒過「可能有雷」的那段字（再按一次發佈就照送）
   async postView(): Promise<string> {
     const d = this.postDraft!;
     const keep = (v?: Record<string, string>) => { if (v && typeof v.px === "string") d.x = v.px; };
     const max = noteMax();
+    const acct = signedIn(); // 沒登入：只能給分數、寫文字；地點、片友、照片要登入
     const publish = async (v?: Record<string, string>) => {
       keep(v);
       if (this.postBusy) return;
-      const x = d.x.trim();
+      const x = d.x.replace(/\s+/g, " ").trim();
       if (!d.title) { await this.ui.toast("先選一部電影"); return; }
       if (!d.s) { await this.ui.toast("先給這部片一個分數"); return; }
       if (Array.from(x).length > max) { await this.ui.toast(`影評最多 ${max} 個字`); return; }
       if (this.postUp) { await this.ui.toast("照片還在上傳，等一下再發佈"); return; }
       if (d.ph.length && !x) { await this.ui.toast("放照片要寫一點文字"); return; }
+      // 看起來有劇透：先提醒一次，再按發佈就照送
+      if (x && !d.sp && noteLooksSpoiler(x) && this.postSpoilAsk !== x) { this.postSpoilAsk = x; await this.ui.toast("這段看起來可能有雷：要標記就打開「可能有雷」，不用的話再按一次發佈"); return; }
       this.postBusy = true;
       try {
         await dataReady();
@@ -3082,12 +3095,16 @@ class App {
           await social("post-imgs", { m: k, title: d.title, id: d.sentId, urls: d.ph });
           dropNotesCache(d.title);
         }
-        const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, ...(d.seen ? { seen: d.seen } : {}), loc: d.loc, w: d.w });
-        const list = (this.diaryMem ? this.diaryMem.list : []).filter((e) => e.k !== k);
-        this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
+        if (acct) {
+          const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, ...(d.seen ? { seen: d.seen } : {}), loc: d.loc, w: d.w });
+          const list = (this.diaryMem ? this.diaryMem.list : []).filter((e) => e.k !== k);
+          this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
+        }
+        if (x && !d.sp && IS_WEB) this.noteJustSent = { k, x }; // 到討論區時問一次要不要做成圖卡
         this.postDraft = null; this.feedMem = null; this.fcEntry = null;
         this.back();
         await this.ui.toast("已發佈");
+        await this.askNickname().catch(() => undefined);
       } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
       finally { this.postBusy = false; }
     };
@@ -3128,7 +3145,7 @@ class App {
         <Section title="影評" hint={`可以不寫，只發分數。最多 ${max} 個字；會出現在這部片的討論區。`}>
           <div class="pw-box">
             <textarea class="fb-area pw-ta" name="px" maxlength={String(max)} placeholder={`${NOTE_PLACEHOLDER}…`}>{esc(d.x)}</textarea>
-            <div class="pw-ph">
+            {acct ? <><div class="pw-ph">
               {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
               {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
               {d.ph.length + this.postUp < POST_IMGS ? (
@@ -3139,11 +3156,12 @@ class App {
                 </label>
               ) : null}
             </div>
-            <div class="pw-tip">最多 {POST_IMGS} 張，要有文字才能放。請放自己拍的照片，不要拍正片畫面；照片會公開給看得到這則貼文的人。</div>
+            <div class="pw-tip">最多 {POST_IMGS} 張，要有文字才能放。請放自己拍的照片，不要拍正片畫面；照片會公開給看得到這則貼文的人。</div></> : null}
           </div>
           <Item title="可能有雷" subtitle="別人要點一下才看得到內容" sw={d.sp} chevron={false} onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }} />
         </Section>
-        <Section title="觀影紀錄" hint="這三項都可以不填。填了的話，看得到這則貼文的人也看得到。">
+        {!acct ? <Section><Note text="登入後還可以記在哪裡看、哪一天看的、跟誰一起看，也能放照片。" /></Section> : null}
+        {acct ? <Section title="觀影紀錄" hint="這三項都可以不填。填了的話，看得到這則貼文的人也看得到。">
           <Item icon="📍" title="在哪裡看" right={d.loc ? d.loc.slice(2) : "不記"} onTap={(v: Record<string, string>) => { keep(v); this.placeQ = ""; this.placeTab = d.loc.startsWith("s|") ? "s" : "c"; this.go(() => this.postPlaceView()); }} />
           <label class="item tap pw-date">
             <span class="ico">📅</span>
@@ -3153,7 +3171,7 @@ class App {
             <input name="pd" type="date" max={todayTPE()} value={has ? d.seen : ""} aria-label="觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { keep(v); d.seen = String(v.pd || ""); }} />
           </label>
           <Item icon="👥" title="跟誰一起看" right={d.w.length ? (d.w.length > 2 ? `${d.w.length} 位片友` : d.w.join("、")) : "不記"} onTap={(v: Record<string, string>) => { keep(v); this.go(() => this.postWithView(), "讀取片友…"); }} />
-        </Section>
+        </Section> : null}
       </Page>
     );
   }
@@ -3271,9 +3289,9 @@ class App {
       const rest = a.n - names.length;
       // 「A、B 和另外 2 人」；都沒有公開個人頁就是「有人」「3 個人」
       const whoText = names.length ? names.join("、") + (rest > 0 ? ` 和另外 ${rest} 人` : "") : a.n > 1 ? `${a.n} 個人` : "有人";
-      // 第一行：誰做了什麼；第二行：那則短評／回覆的內容（次要顏色）
-      const what = a.kind === "up" ? `推了你在《${a.title}》的短評`
-        : a.kind === "down" ? `噓了你在《${a.title}》的短評`
+      // 第一行：誰做了什麼；第二行：那則貼文／回覆的內容（次要顏色）
+      const what = a.kind === "up" ? `推了你在《${a.title}》的貼文`
+        : a.kind === "down" ? `噓了你在《${a.title}》的貼文`
         : a.kind === "like" ? `推了你《${a.title}》的紀錄`
         : a.kind === "tag" ? `標記你一起看《${a.title}》`
         : a.kind === "reply" ? `在《${a.title}》回覆你`
@@ -3290,7 +3308,7 @@ class App {
         : a.kind === "follow" || a.kind === "request" || a.kind === "accepted" || a.kind === "tag"
         ? (names.length ? () => this.go(() => this.profileView(names[0]), "讀取個人頁…") : undefined)
         : a.kind === "like" ? () => { this.openTitle(a.title || "").catch(() => undefined); }
-        : () => { this.noteReset(); if (a.px) this.noteFocus = { x: a.px, at: Date.now(), head: true }; this.go(() => this.notesView(a.title || ""), "讀取短評…"); };
+        : () => { this.noteReset(); this.fcEntry = null; if (a.px) this.noteFocus = { x: a.px, at: Date.now(), head: true, sheet: a.kind === "reply" || a.kind === "mention" }; this.go(() => this.notesView(a.title || ""), "讀取貼文…"); };
       const first = a.who[0];
       const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "like" ? "▲" : a.kind === "tag" ? "@" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
       return (
@@ -3375,9 +3393,9 @@ class App {
       <Page title="通知" onBack={() => this.back()}>
         {this.pushNudge(true)}
         <div data-busy="1">
-        {sy && !inn ? <Section><Item icon="👤" title="用 Google 登入" subtitle="有人推、回覆你的短評或追蹤你時，會列在這裡" accent onTap={() => sy.login()} /></Section> : null}
+        {sy && !inn ? <Section><Item icon="👤" title="用 Google 登入" subtitle="有人推、回覆你的貼文或追蹤你時，會列在這裡" accent onTap={() => sy.login()} /></Section> : null}
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : null}
-        {rows.length ? <>{part("新的", fresh)}{part("過去 7 天", recent)}{part("更早", older)}</> : failed ? null : <Section><Note text="還沒有通知。有人推、回覆你的短評或追蹤你，或是收藏的電影有新消息，都會出現在這裡。" /></Section>}
+        {rows.length ? <>{part("新的", fresh)}{part("過去 7 天", recent)}{part("更早", older)}</> : failed ? null : <Section><Note text="還沒有通知。有人推、回覆你的貼文或追蹤你，或是收藏的電影有新消息，都會出現在這裡。" /></Section>}
         <Section hint="噓只顯示人數，不顯示是誰。電影、影展、公告這類推播只留這台裝置最近 30 天收到的（最多 50 則），存在裝置上。">
           {p ? <Item icon={st === "on" ? "🔔" : "🔕"} title="通知設定" right={st === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} /> : null}
           {kept ? <Item icon="🗑" title="清除這台的推播紀錄" chevron={false} onTap={async () => { await p.clearLog(); await this.ui.toast("已清除"); }} /> : null}
@@ -3540,17 +3558,17 @@ class App {
     if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; } else failed = String((uResult.reason as Error)?.message || uResult.reason);
     if (rResult.status === "fulfilled" && rResult.value && rResult.value.stats) rstats = rResult.value.stats;
     const LIMIT = 100000;
-    const NAMES: [string, string][] = [["fetch", "查場次"], ["social", "社群／短評"], ["sync", "同步／登入"], ["push", "通知"], ["version", "檢查更新"], ["page", "頁面"], ["feedback", "回饋"], ["api", "其他"]];
+    const NAMES: [string, string][] = [["fetch", "查場次"], ["social", "社群／貼文"], ["sync", "同步／登入"], ["push", "通知"], ["version", "檢查更新"], ["page", "頁面"], ["feedback", "回饋"], ["api", "其他"]];
     const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ",");
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享短評圖卡"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
-    const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "短評圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
     const accts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"]]);
-    const acts = (d: Day) => pick(d, [["act-vote", "評分"], ["act-note", "短評／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
+    const acts = (d: Day) => pick(d, [["act-vote", "評分"], ["act-note", "貼文／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
     const pushes = (d: Day) => pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]);
     const outs = (d: Day) => [pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `失敗 ${num(d.n["fetch-fail"])}` : ""].filter(Boolean).join("、");
@@ -3612,20 +3630,20 @@ class App {
           </Section>
         ) : null}
         {totals && totals.size ? (
-          <Section title="資料量" hint="儲存空間的免費額度是 5 GB（所有帳號、片單、追蹤、通知都算在這裡；各部片的評分和短評存在另一支伺服器，量很小）。">
+          <Section title="資料量" hint="儲存空間的免費額度是 5 GB（所有帳號、片單、追蹤、通知都算在這裡；各部片的評分和貼文存在另一支伺服器，量很小）。">
             <Item kv title="儲存空間" right={`${totals.size.bytes >= 1048576 ? (totals.size.bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(totals.size.bytes / 1024)) + " KB"}（${(totals.size.bytes / 5368709120 * 100).toFixed(2)}%）`} chevron={false} />
-            <Item kv title="片單紀錄" right={`${num(totals.size.entries)} 筆（有短評 ${num(totals.size.notes)}）`} chevron={false} />
+            <Item kv title="片單紀錄" right={`${num(totals.size.entries)} 筆（有貼文 ${num(totals.size.notes)}）`} chevron={false} />
             <Item kv title="追蹤關係" right={`${num(totals.size.follows)} 筆（等待同意 ${num(totals.size.reqs)}）`} chevron={false} />
             <Item kv title="通知紀錄" right={`${num(totals.size.activity)} 筆`} chevron={false} />
             <Item kv title="意見回饋" right={`${num(totals.size.feedback)} 則`} chevron={false} />
           </Section>
         ) : null}
         {rstats ? (
-          <Section title="評分（評分伺服器）" hint="各部片的評分和短評存在另一支伺服器（movie-ratings），資料量很小，跟上面的 5 GB 分開算。一台裝置對一部片只能投一票。">
+          <Section title="評分（評分伺服器）" hint="各部片的評分和貼文存在另一支伺服器（movie-ratings），資料量很小，跟上面的 5 GB 分開算。一台裝置對一部片只能投一票。">
             <Item kv title="有評分的片" right={`${num(rstats.movies)} 部`} chevron={false} />
             <Item kv title="評分總人次" right={`${num(rstats.votes)} 次${rstats.movies ? `（平均每部 ${(rstats.votes / rstats.movies).toFixed(1)} 人）` : ""}`} chevron={false} />
-            <Item kv title="有短評的片" right={`${num(rstats.noteMovies)} 部`} chevron={false} />
-            <Item kv title="短評總數" right={`${num(rstats.notes)} 則`} chevron={false} />
+            <Item kv title="有貼文的片" right={`${num(rstats.noteMovies)} 部`} chevron={false} />
+            <Item kv title="貼文總數" right={`${num(rstats.notes)} 則`} chevron={false} />
           </Section>
         ) : null}
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !days.length ? <Section><Note text="還沒有資料。這個統計從上線那一刻開始數，過幾分鐘再來看。" /></Section> : (
@@ -3862,8 +3880,8 @@ class App {
       </Page>
     );
   }
-  adminTab = "flagged"; // 短評管理看哪一份：flagged 被檢舉的／recent 最近的
-  /** 管理員專區：短評的人工審核。「待複查」是被檢舉過或被自動隱藏的；「最近的短評」是全部看得到的（新的在前），可以主動巡。
+  adminTab = "flagged"; // 貼文管理看哪一份：flagged 被檢舉的／recent 最近的
+  /** 管理員專區：貼文的人工審核。「待複查」是被檢舉過或被自動隱藏的；「最近的貼文」是全部看得到的（新的在前），可以主動巡。
    *  每則可以隱藏、還原（之後不再被自動隱藏）、刪除。只有管理員名單裡的 Google 帳號進得來，伺服器每個動作都會再驗一次 */
   async adminNotesView(): Promise<string> {
     const sy = this.sync();
@@ -3903,14 +3921,14 @@ class App {
       );
     };
     return (
-      <Page title="短評管理" onBack={() => this.back()}>
+      <Page title="貼文管理" onBack={() => this.back()}>
         <Chips tabs>
           <Chip label="待複查" muted={this.adminTab !== "flagged"} onTap={() => { this.adminTab = "flagged"; }} />
-          <Chip label="最近的短評" muted={this.adminTab !== "recent"} onTap={() => { this.adminTab = "recent"; }} />
+          <Chip label="最近的貼文" muted={this.adminTab !== "recent"} onTap={() => { this.adminTab = "recent"; }} />
         </Chips>
         {failed ? <Note kind="warn" text={failed} /> : (
-          <Section title={this.adminTab === "recent" ? `最近的短評（${total}）` : `被檢舉或被隱藏的（${total}）`} hint={this.adminTab === "recent" ? "所有看得到的短評，新的在前（最多列 200 則）。" : "隱藏：別人看不到，作者自己看得到提示。還原／沒問題：恢復顯示，之後不再被自動隱藏。刪除：直接拿掉，救不回來。"}>
-            {rows.length ? <div class="nt-list">{rows.map(row)}</div> : <Note text={this.adminTab === "recent" ? "還沒有人寫短評。" : "目前沒有要複查的短評。"} />}
+          <Section title={this.adminTab === "recent" ? `最近的貼文（${total}）` : `被檢舉或被隱藏的（${total}）`} hint={this.adminTab === "recent" ? "所有看得到的貼文，新的在前（最多列 200 則）。" : "隱藏：別人看不到，作者自己看得到提示。還原／沒問題：恢復顯示，之後不再被自動隱藏。刪除：直接拿掉，救不回來。"}>
+            {rows.length ? <div class="nt-list">{rows.map(row)}</div> : <Note text={this.adminTab === "recent" ? "還沒有人發文。" : "目前沒有要複查的貼文。"} />}
           </Section>
         )}
       </Page>
@@ -3953,7 +3971,7 @@ class App {
         <Item icon="🚪" title="登出" subtitle="這台的收藏會留著，只是不再同步" chevron={false} onTap={async () => { await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); }} />
       </Section>
       <Section title="刪除（救不回來）">
-        {this.hasProfile !== false ? <Item danger full icon="🧹" title="只刪除我的片單和個人檔案" subtitle="片單、特典和上傳的照片、暱稱、追蹤關係、用帳號評的分和短評會刪掉，救不回來；不會登出，收藏和設定的同步不受影響" chevron={false} onTap={() => this.go(() => this.wipeConfirmView())} /> : null}
+        {this.hasProfile !== false ? <Item danger full icon="🧹" title="只刪除我的片單和個人檔案" subtitle="片單、特典和上傳的照片、暱稱、追蹤關係、用帳號評的分和貼文會刪掉，救不回來；不會登出，收藏和設定的同步不受影響" chevron={false} onTap={() => this.go(() => this.wipeConfirmView())} /> : null}
         <Item danger full icon="🗑" title="刪除帳號裡的資料並登出" subtitle="伺服器上的設定、片單、特典和上傳的照片、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出；這台的收藏會留著" chevron={false} onTap={async () => { await this.wipeSocial().catch(() => undefined); await sy.wipe(); this.syncWho = null; this.syncNote = ""; this.pushSync(); await this.ui.toast("已刪除並登出"); }} />
       </Section>
       </div>
@@ -4315,7 +4333,7 @@ class App {
         {!admin ? (
           <Section title="打開時才讀的" hint="這些不靠排程：你打開那一頁的時候直接向來源讀取，短時間內重複打開會用剛剛讀到的。">
             <Item title="電影頁的場次" subtitle={"打開時即時讀取，20 分鐘內不重讀"} chevron={false} />
-            <Item title="電影頁的片刻評分、短評" subtitle="打開時即時讀取" chevron={false} />
+            <Item title="電影頁的片刻評分、貼文" subtitle="打開時即時讀取" chevron={false} />
             {snap ? <Item kv title="這台手機上的場次快照" right={clockLabel(snap)} chevron={false} /> : null}
           </Section>
         ) : null}
@@ -4679,35 +4697,35 @@ class App {
     return { x: x ? (po ? { ...x, poster: noPoster ? "" : po } : x) : null, r: r ?? null, p: noPoster ? "" : po || p || "", px, loading, c: c === undefined ? communityCached(title) || undefined : c, genres: g || [] };
   }
 
-  noteDraft: string | null = null; // 短評頁輸入框裡還沒送出的字（null = 用已經送出的那一則）
+  noteDraft: string | null = null; // 貼文頁輸入框裡還沒送出的字（null = 用已經送出的那一則）
   noteSpoil: boolean | null = null; // 「可能有雷」有沒有勾（null = 跟已經送出的那一則一樣）
   noteAsk = ""; // 偵測到可能有雷、正在問要不要標記的那句話
-  noteShown: number[] = []; // 已經點開的「可能有雷」短評
-  noteEdit = false; // 短評頁上面寫短評的那一塊有沒有展開（預設收起來）
-  noteFilter = "all"; // 短評清單的篩選：all 全部／follow 追蹤中／clean 不看有雷的
+  noteShown: number[] = []; // 已經點開的「可能有雷」貼文
+  noteEdit = false; // 貼文頁上面發文的那一塊有沒有展開（預設收起來）
+  noteFilter = "all"; // 貼文清單的篩選：all 全部／follow 追蹤中／clean 不看有雷的
   noteSort = "hot"; // 排序：hot 熱門／new 最新／top 最多推／high 評分高到低／low 評分低到高
-  /** 短評內文：@暱稱 變成可以點的連結（點了開那個人的個人頁） */
+  /** 貼文內文：@暱稱 變成可以點的連結（點了開那個人的個人頁） */
   noteBody(x: string): string {
     return String(x || "").split(/(@[\p{L}\p{N}_]{2,16})/u).map((part, i) => (i % 2 ? <button class="at" onTap={() => this.go(() => this.profileView(part.slice(1)), "讀取個人頁…")}>{esc(part)}</button> : esc(part))).join("");
   }
   noteReset() { this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; this.noteShown = []; this.noteEdit = false; this.noteReplyTo = 0; this.noteReplyDraft = ""; this.noteMenu = 0; this.noteFocus = null; }
-  /** 短評頁：上面寫（或改）自己的一句話，下面是大家的。另開一頁，不擠在電影頁。
+  /** 貼文頁：上面寫（或改）自己的一句話，下面是大家的。另開一頁，不擠在電影頁。
    *  防雷：輸入框提醒不提劇情、可以自己標「可能有雷」、偵測到劇透字眼送出前問一次；有雷的預設摺疊，點了才顯示。
    *  每則可以檢舉（劇透／不當內容／廣告），被多人檢舉的由伺服器自動摺疊或隱藏 */
-  noteJustSent: { k: string; x: string } | null = null; // 剛送出的短評：討論區最上面問一次要不要做成圖卡分享
-  noteCardDark = false; // 短評圖卡：深色卡片
-  noteFocus: { x: string; at: number; head?: boolean } | null = null; // 從片單、個人頁點某一則短評進來：到討論區後捲到那一則並標亮（用內容對）
+  noteJustSent: { k: string; x: string } | null = null; // 剛送出的貼文：討論區最上面問一次要不要做成圖卡分享
+  noteCardDark = false; // 貼文圖卡：深色卡片
+  noteFocus: { x: string; at: number; head?: boolean; sheet?: boolean /* 到了直接打開那則的留言面板 */ } | null = null; // 從片單、個人頁點某一則貼文進來：到討論區後捲到那一則並標亮（用內容對）
   noteReplyTo = 0; // 正在回覆哪一則（0 = 沒有）
   noteReplyDraft = ""; // 回覆打到一半的字
   noteMenu = 0; // 哪一則的「⋯」選單是開的
-  /** 短評做成限時動態圖卡（參考 IG／Threads 把留言分享到限動）：預覽、切換淺色深色、分享或存圖。
-   *  QR Code 連到這部片的短評（?m=片名&n=1）；海報跟電影頁同一張（moviePoster） */
-  /** 這部片短評的連結：盡量用 IMDb 編號（短、看得出是哪一部、QR Code 也比較簡單）；不知道編號的片才用片名 */
+  /** 貼文做成限時動態圖卡（參考 IG／Threads 把留言分享到限動）：預覽、切換淺色深色、分享或存圖。
+   *  QR Code 連到這部片的貼文（?m=片名&n=1）；海報跟電影頁同一張（moviePoster） */
+  /** 這部片貼文的連結：盡量用 IMDb 編號（短、看得出是哪一部、QR Code 也比較簡單）；不知道編號的片才用片名 */
   noteLink(title: string): string {
     const id = fidKnown(title);
     return id ? `${SITE_URL}/?i=${id}&n=1` : `${SITE_URL}/?m=${encodeURIComponent(title)}&n=1`;
   }
-  /** 畫圖卡要的資料（頭像、分數、短評、片名、海報、連結） */
+  /** 畫圖卡要的資料（頭像、分數、貼文、片名、海報、連結） */
   async noteCardSpec(title: string, n: ReviewNote) {
     const me = n.by ? null : await social<{ user: Profile | null }>("me").then((r) => r.user).catch(() => null);
     const by = n.by || (me && me.pub ? me : null);
@@ -4725,13 +4743,13 @@ class App {
     if (!IS_WEB || !sheet.noteImage || !(sheet.canSendImage && sheet.canSendImage())) { this.go(() => this.noteShareView(title, n), "產生圖卡…"); return; }
     const spec = await this.noteCardSpec(title, n);
     const url: string = await sheet.noteImage(spec).catch(() => "");
-    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", `《${title}》短評：「${n.x}」\n${spec.link}`) : "fail";
+    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", `《${title}》貼文：「${n.x}」\n${spec.link}`) : "fail";
     if (r === "shared") useEvent("nshare");
     else if (r === "fail") this.go(() => this.noteShareView(title, n), "產生圖卡…");
   }
   async noteShareView(title: string, n: ReviewNote): Promise<string> {
     const sheet = ShareSheet as any;
-    if (!IS_WEB || !sheet.noteImage) return <Page title="分享短評" onBack={() => this.back()}><Section><Note text="短評圖卡目前只有網頁版有。" /></Section></Page>;
+    if (!IS_WEB || !sheet.noteImage) return <Page title="分享貼文" onBack={() => this.back()}><Section><Note text="貼文圖卡目前只有網頁版有。" /></Section></Page>;
     const spec = await this.noteCardSpec(title, n);
     const url: string = await sheet.noteImage(spec).catch(() => "");
     const file = `pianke-note.png`, canSend = !!(sheet.canSendImage && sheet.canSendImage());
@@ -4741,10 +4759,10 @@ class App {
       if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
     };
     return (
-      <Page title="分享短評" subtitle={`《${title}》`} onBack={() => this.back()}>
+      <Page title="分享貼文" subtitle={`《${title}》`} onBack={() => this.back()}>
         <Seg active={this.noteCardDark ? "dark" : "light"} items={[{ id: "light", label: "淺色卡片" }, { id: "dark", label: "深色卡片" }]} onPick={(v) => { this.noteCardDark = v === "dark"; }} />
-        <Section hint="QR Code 會連到這部片的短評。海報來自 TMDB。">
-          {url ? <div class="yr-pv story"><img src={url} alt="短評圖卡" /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
+        <Section hint="QR Code 會連到這部片的貼文。海報來自 TMDB。">
+          {url ? <div class="yr-pv story"><img src={url} alt="貼文圖卡" /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
           {url ? (
             <div class="yr-btns">
               {canSend ? <Button label="分享" onTap={send(false)} /> : null}
@@ -4755,87 +4773,86 @@ class App {
       </Page>
     );
   }
+  discFc: { key: string; map: Record<number, DiaryEntry> } = { key: "", map: {} }; // 討論區：每一則貼文給留言面板用的那一份（同一則一直是同一個物件）
+  discSheetAt = 0; // 從通知進來、已經自動打開過留言面板的那一次
+  /** 討論區：這部片大家的貼文，跟動態同一種卡片（頭像、分數、內文、照片、在哪裡看、推噓、留言）；留言用同一個從下面滑上來的面板。
+   *  發文走「新貼文」頁（最上面那一列）。防雷：有雷的先摺起來、被噓到很低的也摺起來，點了才顯示；每則可以從「⋯」檢舉 */
   async notesView(title: string): Promise<string> {
     const dk = dataKey(title);
-    // 上次寫到一半就離開：把字放回輸入框，接著寫
-    if (this.noteDraft === null && this.noteDrafts[dk]) { this.noteDraft = this.noteDrafts[dk].x; this.noteSpoil = this.noteDrafts[dk].sp; this.noteEdit = true; }
-    const af = this.noteAutofocus; this.noteAutofocus = false;
     let list = notesCached(title);
     let failed = "";
     try { list = await loadNotes(title); } catch (e) { if (!list) failed = String((e as Error)?.message || e); }
-    const c = communityCached(title) || (await communityStats(title).catch(() => null));
-    const voted = c ? c.mine : 0;
     const notes = list ? list.notes : [];
     const tops = notes.filter((n) => !n.r);
-    const mineCount = tops.filter((n) => n.mine).length;
+    const mineCount = tops.filter((n) => n.mine && !n.del).length;
     const maxMine = (list && list.max) || 5;
-    const draft = this.noteDraft === null ? "" : this.noteDraft;
-    const spoil = !!this.noteSpoil;
-    /** 每個按鈕都會帶著輸入框目前的字：先記下來，畫面重畫才不會把打到一半的字清掉 */
-    const keep = (v?: Record<string, string>) => { if (v && typeof v.x === "string") this.noteDraft = v.x; if (v && typeof v.rx === "string") this.noteReplyDraft = v.rx; };
+    /** 留言面板開著時，輸入框打到一半的字先記下來 */
+    const keep = (v?: Record<string, string>) => { if (v && typeof v.cx === "string") this.fcDraft = v.cx; };
     const say = async (job: Promise<unknown>, done: string) => {
       try { await job; if (done) await this.ui.toast(done); return true; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return false; }
     };
-    const send = async (text: string, sp: boolean) => {
-      if (await say(addNote(title, text, sp), "短評已送出")) { delete this.noteDrafts[dk]; this.noteReset(); if (!sp && IS_WEB) this.noteJustSent = { k: dk, x: text }; await this.askNickname(); }
-    };
-    const submit = async (v?: Record<string, string>) => {
-      keep(v);
-      const text = String(this.noteDraft === null ? "" : this.noteDraft).replace(/\s+/g, " ").trim();
-      if (!text) { await this.ui.toast("先寫一句再送出"); return; }
-      if (Array.from(text).length > noteMax()) { await this.ui.toast(`短評最多 ${noteMax()} 個字`); return; }
-      if (!spoil && noteLooksSpoiler(text) && this.noteAsk !== text) { this.noteAsk = text; return; } // 先問一次要不要標記
-      await send(text, spoil);
-    };
-    const sendReply = async (to: number, v?: Record<string, string>) => {
-      keep(v);
-      const text = this.noteReplyDraft.replace(/\s+/g, " ").trim();
-      if (!text) { await this.ui.toast("先寫一句再送出"); return; }
-      if (Array.from(text).length > noteMax()) { await this.ui.toast(`回覆最多 ${noteMax()} 個字`); return; }
-      if (await say(addNote(title, text, noteLooksSpoiler(text), to), "已回覆")) { this.noteReplyTo = 0; this.noteReplyDraft = ""; await this.askNickname(); }
-    };
-    // 登入的人：這部片我追蹤的人怎麼評（沒追蹤任何人就是空的）。有寫短評的在下面的清單裡；只評分沒寫的另外列一行
-    const friends = signedIn() ? ((await social<{ list: DiaryEntry[] }>("friends", { m: dataKey(title) }).catch(() => null)) || { list: [] }).list : [];
-    // 沒寫短評的（只評分、只標看過）和有記特典的另外列一行；有寫短評的在下面的清單裡，這裡只在他有特典時才再提一次
+    // 登入的人：這部片我追蹤的人怎麼評。有發文的在下面的清單裡；只評分沒寫的另外列一行
+    const friends = signedIn() ? ((await social<{ list: DiaryEntry[] }>("friends", { m: dk }).catch(() => null)) || { list: [] }).list : [];
     const quiet = friends.filter((e) => e.by && ((!e.x && (e.s || e.seen)) || e.g));
-    // 討論串：短評在第一層，回覆縮排接在底下。篩選、排序只管第一層；回覆照時間由舊到新
     const hasFollow = tops.some((n) => n.by && n.by.f);
     const hasSpoiler = tops.some((n) => n.sp);
     if (this.noteFilter === "follow" && !hasFollow) this.noteFilter = "all";
     if (this.noteFilter === "clean" && !hasSpoiler) this.noteFilter = "all";
     const byNew = (x: ReviewNote, y: ReviewNote) => y.at - x.at || y.id - x.id;
+    const byOld = (x: ReviewNote, y: ReviewNote) => x.at - y.at || x.id - y.id;
     const shown = tops
       .filter((n) => (this.noteFilter === "follow" ? !!(n.by && n.by.f) || !!n.mine : this.noteFilter === "clean" ? !n.sp : true))
       .sort((x, y) => (this.noteSort === "new" ? byNew(x, y) : this.noteSort === "top" ? (y.p || 0) - (x.p || 0) || byNew(x, y) : this.noteSort === "high" ? y.s - x.s || byNew(x, y) : this.noteSort === "low" ? x.s - y.s || byNew(x, y) : noteHot(y) - noteHot(x) || byNew(x, y)));
-    const kidsOf: Record<number, ReviewNote[]> = {};
-    for (const n of notes) if (n.r) (kidsOf[n.r] ||= []).push(n);
-    for (const k of Object.keys(kidsOf)) kidsOf[Number(k)].sort((x, y) => x.at - y.at || x.id - y.id);
+    const kidsOf: Record<number, ReviewNote[]> = {}, byId: Record<number, ReviewNote> = {};
+    for (const n of notes) { byId[n.id] = n; if (n.r) (kidsOf[n.r] ||= []).push(n); }
+    const gone = (n: ReviewNote) => !!n.del || (!!n.hidden && !n.mine);
+    /** 一則貼文底下所有的留言（留言的回覆也算），不含已刪除、被隱藏的 */
+    const under = (id: number): ReviewNote[] => (kidsOf[id] || []).reduce((all, k) => all.concat([k], under(k.id)), [] as ReviewNote[]);
     const SORTS = [{ id: "hot", label: "熱門" }, { id: "new", label: "最新" }, { id: "top", label: "最多推" }, { id: "high", label: "評分高到低" }, { id: "low", label: "評分低到高" }];
-    const editing = this.noteEdit || !!this.noteAsk;
-    const unsent = !!draft.trim(); // 打到一半、還沒送出的字
-    // 要標亮的那一則（第一層裡內容一樣的；有雷、被噓到摺疊的也直接打開）。排序、篩選把它藏起來的話，改回「全部」
-    // head = 只知道開頭（從通知進來的）：找內容是這樣開頭的那一則，回覆也算
+    // 要標亮的那一則（從片單、個人頁、通知點進來）。head = 只知道開頭（通知）：留言也算，標亮它所在的那則貼文
     const nf = this.noteFocus;
-    const focus = nf ? (nf.head ? notes.find((n) => !n.del && n.x.indexOf(nf.x) === 0) : tops.find((n) => n.x === nf.x)) || null : null;
-    if (focus && !focus.r && shown.indexOf(focus) < 0) { this.noteFilter = "all"; shown.push(focus); }
+    const hit = nf ? (nf.head ? notes.find((n) => !n.del && n.x.indexOf(nf.x) === 0) : tops.find((n) => n.x === nf.x)) || null : null;
+    let focus = hit;
+    for (let i = 0; focus && focus.r && i < 30; i++) focus = byId[focus.r] || null;
+    if (focus && shown.indexOf(focus) < 0) { this.noteFilter = "all"; shown.push(focus); }
     if (focus && this.noteShown.indexOf(focus.id) < 0) this.noteShown = [...this.noteShown, focus.id];
-    const total = notes.filter((n) => !n.del && !(n.hidden && !n.mine)).length;
-    // 圖示（自己畫的簡單線條）：回覆、向上、向下、更多
+    const total = tops.filter((n) => !gone(n)).length;
+    // 留言面板用的那一份（跟動態上的一筆同一種形狀）
+    if (this.discFc.key !== dk) this.discFc = { key: dk, map: {} };
+    const entryOf = (n: ReviewNote): DiaryEntry => {
+      const e = (this.discFc.map[n.id] ||= { k: dk, title, s: 0, x: "", sp: 0, seen: "", at: n.at } as DiaryEntry);
+      e.s = n.s || 0; e.x = gone(n) ? "" : n.x; e.sp = n.sp ? 1 : 0;
+      e.by = n.by || { name: n.mine ? "我" : "匿名", color: "gray" };
+      (e as DiaryEntry & { anon?: boolean; here?: boolean }).anon = !n.by; (e as DiaryEntry & { here?: boolean }).here = true;
+      e.lk = { ...(e.lk || {}), id: n.id, n: n.p || 0, my: n.my || 0 };
+      return e;
+    };
+    const openSheet = (n: ReviewNote) => (v?: Record<string, string>) => { keep(v); this.noteMenu = 0; this.fcDraft = ""; this.fcTo = 0; this.fcOpen = []; this.fcEntry = entryOf(n); this.fcAnim = true; };
+    // 從回覆、提到你的通知進來：直接把那則貼文的留言面板打開（只開一次）
+    if (focus && nf && nf.sheet && this.discSheetAt !== nf.at) {
+      this.discSheetAt = nf.at; this.fcDraft = ""; this.fcTo = 0; this.fcEntry = entryOf(focus); this.fcAnim = true;
+      const top = hit && hit.r ? under(focus.id).length && (kidsOf[focus.id] || []).find((t) => t.id === hit.id || under(t.id).some((k) => k.id === hit.id)) : null;
+      this.fcOpen = top ? [top.id] : [];
+    }
     const ICO = {
-      reply: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 7 7v3"/></svg>',
-      up: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4.5 12.5H9V20h6v-7.5h4.5z"/></svg>',
-      down: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 11.5H9V4h6v7.5h4.5z"/></svg>',
       more: '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
       share: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3 3 10.2l7.4 3.1L21.5 3z"/><path d="m21.5 3-6.4 18-4.7-7.7"/></svg>',
     };
-    /** 這一則能不能做成圖卡分享：第一層短評、沒有雷、沒刪沒藏；別人的要有公開個人頁（有暱稱才顯示 by） */
-    const canShare = (n: ReviewNote) => IS_WEB && !n.r && !n.sp && !n.del && !n.hidden && !!(n.mine || n.by);
-    /** 一則（短評或回覆）：上面一行頭像＋名字＋時間，中間內容，右下一排圖示（更多、回覆、推 分數 噓），底下縮排接著它的回覆 */
-    const row = (n: ReviewNote, depth: number): string => {
-      const kids = kidsOf[n.id] || [];
-      const below = kids.length ? <div class="th-kids">{kids.map((k) => row(k, depth + 1))}</div> : null;
-      // 已刪除、或被隱藏（不是自己的）：只剩一個空殼撐住底下的回覆
-      if (n.del || (n.hidden && !n.mine)) return <div class="th"><div class="th-gone">{n.del ? "這則已經刪除" : "這則已被隱藏"}</div>{below}</div>;
+    /** 這一則能不能做成圖卡分享：沒有雷、沒刪沒藏；別人的要有公開個人頁（有暱稱才顯示 by） */
+    const canShare = (n: ReviewNote) => IS_WEB && !n.sp && !n.del && !n.hidden && !!(n.mine || n.by);
+    const ago = (at: number) => { const a = agoLabel(at); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; };
+    /** 一則貼文：頭像＋名字＋時間（右邊分數）、內文、照片、觀影紀錄、推噓｜留言｜分享｜更多、第一則留言 */
+    const card = (n: ReviewNote): string => {
+      const kids = under(n.id).filter((k) => !gone(k)).sort(byOld);
+      const isFocus = !!focus && focus.id === n.id;
+      const jump = isFocus ? `${n.id}-${nf!.at}` : undefined;
+      // 已刪除、或被隱藏（不是自己的）：底下還有留言才留一個空殼
+      if (gone(n)) return kids.length ? (
+        <article class="po" data-jump={jump}>
+          <div class="th-gone">{n.del ? "這則貼文已經刪除" : "這則貼文已被隱藏"}</div>
+          <div class="po-acts"><button class="po-pill" aria-label={`留言，目前 ${kids.length} 則`} onTap={openSheet(n)}>{BUBBLE}<b>{kids.length}</b></button></div>
+        </article>
+      ) : "";
       const p = n.p || 0;
       const sunk = p <= NOTE_FOLD_AT && !n.mine; // 被噓到很低的先摺起來
       const open = (!n.sp && !sunk) || this.noteShown.indexOf(n.id) >= 0;
@@ -4844,70 +4861,66 @@ class App {
       const toProfile = n.by ? (v: Record<string, string>) => { keep(v); this.go(() => this.profileView(n.by!.name), "讀取個人頁…"); } : undefined;
       const vote = (dir: number) => async (v: Record<string, string>) => { keep(v); await say(voteNote(title, n.id, n.my === dir ? 0 : dir), ""); };
       const menu = this.noteMenu === n.id;
-      const replying = this.noteReplyTo === n.id;
+      const en = n.en;
+      const day = en && /^\d{4}-/.test(en.seen) ? en.seen.replace(/^\d{4}-/, "").replace(/^0/, "").replace(/-0?/, "/") : "";
+      const place = en ? placeLabel(en) : "";
+      const meta = [place ? `${day ? day + " " : ""}於${en!.loc ? " " + place + " " : place}觀看` : day ? `${day} 觀看` : "", en ? withLabel(en) : ""].filter(Boolean).join("・");
+      const first = kids.find((k) => !k.sp && k.x);
       return (
-        <div class={"th" + (n.mine ? " mine" : "") + (focus && focus.id === n.id ? " focus" : "")} data-jump={focus && focus.id === n.id ? `${n.id}-${this.noteFocus!.at}` : undefined}>
-          <div class="th-head">
-            {n.by ? <button class="th-av" aria-label={`${n.by.name} 的個人頁`} onTap={toProfile}>{this.avatar(n.by)}</button> : <span class="th-av"><span class="av anon" aria-hidden="true">{n.mine ? "我" : "匿"}</span></span>}
-            {toProfile ? <button class="th-name" onTap={toProfile}>{esc(who)}</button> : <span class="th-name dim">{esc(who)}</span>}
-            <span class="th-time">・{esc(noteDate(n.at))}</span>
-            {n.by && n.by.f ? <span class="th-f">追蹤中</span> : null}
-            {n.s && !n.r ? <span class={"nt-score " + ratingTier("imdb", n.s)}>{n.s} 分</span> : null}
+        <article class={"po" + (isFocus ? " focus" : "")} data-jump={jump}>
+          <div class="po-hd">
+            {n.by ? <button class="po-av" aria-label={`${n.by.name} 的個人頁`} onTap={toProfile}>{this.avatar(n.by)}</button> : <span class="po-av"><span class="av anon" aria-hidden="true">{n.mine ? "我" : "匿"}</span></span>}
+            <div class="po-who">{toProfile ? <button class="po-name" onTap={toProfile}>{esc(who)}</button> : <span class="po-name dim">{esc(who)}</span>}<em>{esc(ago(n.at))}{n.by && n.by.f ? "・追蹤中" : ""}</em></div>
             {n.sp ? <span class="nt-sp">有雷</span> : null}
+            {n.s ? <span class={"nt-score " + ratingTier("imdb", n.s)}>{n.s} 分</span> : null}
           </div>
-          {open ? <><div class="th-text">{this.noteBody(n.x)}</div>{n.im && n.im.length ? this.photoGrid(n.im, !!n.mine, true) : null}</> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, n.id]; }}>{sunk && !n.sp ? "被噓到摺疊了，點一下顯示" : "可能有雷，點一下顯示"}</button>}
+          {open ? <><div class="po-tx">{this.noteBody(n.x)}</div>{n.im && n.im.length ? this.photoGrid(n.im, !!n.mine) : null}</> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, n.id]; }}>{sunk && !n.sp ? "被噓到摺疊了，點一下顯示" : "可能有雷，點一下顯示"}</button>}
+          {meta ? <div class="po-with">{esc(meta)}</div> : null}
           {n.mine && n.hidden ? <div class="th-warn">這則被多人檢舉，目前別人看不到。</div> : null}
-          <div class="th-acts">
-            <button class={"ib" + (menu ? " on" : "")} aria-label="更多" aria-expanded={menu ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = menu ? 0 : n.id; }}>{ICO.more}</button>
-            {/* 跟 Threads、IG 一樣的紙飛機：點一下直接叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
-            {canShare(n) ? <button class="ib" aria-label="分享（長按複製連結）" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await this.quickShareNote(title, n); }} onLongPress={async () => { Pasteboard.copy(this.noteLink(title)); await this.ui.toast("已複製連結"); }}>{ICO.share}</button> : null}
-            <button class={"ib" + (replying ? " on" : "")} aria-label="回覆" onTap={(v: Record<string, string>) => { keep(v); this.noteReplyDraft = ""; this.noteReplyTo = replying ? 0 : n.id; this.noteMenu = 0; }}>{ICO.reply}</button>
-            <span class="th-vote">
-              {n.mine ? <span class="ib off">{ICO.up}</span> : <button class={"ib" + (n.my === 1 ? " up" : "")} aria-label="推" aria-pressed={n.my === 1 ? "true" : "false"} onTap={vote(1)}>{ICO.up}</button>}
-              <b class={p > 0 ? "pos" : p < 0 ? "neg" : ""} aria-label={`推減噓：${p}`}>{p}</b>
-              {n.mine ? <span class="ib off">{ICO.down}</span> : <button class={"ib" + (n.my === -1 ? " down" : "")} aria-label="噓" aria-pressed={n.my === -1 ? "true" : "false"} onTap={vote(-1)}>{ICO.down}</button>}
-            </span>
+          <div class="po-acts">
+            {n.mine ? <span class="po-vote off" aria-label={`推減噓：${p}`}><span class="po-v u">{ARROW_UP}<b>{p}</b></span></span> : (
+              <span class={"po-vote" + (n.my === 1 ? " up" : n.my === -1 ? " down" : "")}>
+                <button class="po-v u" aria-label="推" aria-pressed={n.my === 1 ? "true" : "false"} onTap={vote(1)}>{ARROW_UP}<b aria-label={`推減噓：${p}`}>{p}</b></button>
+                <i aria-hidden="true" />
+                <button class="po-v d" aria-label="噓" aria-pressed={n.my === -1 ? "true" : "false"} onTap={vote(-1)}>{ARROW_DOWN}</button>
+              </span>
+            )}
+            <button class="po-pill" aria-label={`留言，目前 ${kids.length} 則`} onTap={openSheet(n)}>{BUBBLE}{kids.length ? <b>{kids.length}</b> : null}</button>
+            <span class="po-sp" />
+            {/* 紙飛機：點一下直接叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
+            {canShare(n) ? <button class="po-ib" aria-label="分享（長按複製連結）" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await this.quickShareNote(title, n); }} onLongPress={async () => { Pasteboard.copy(this.noteLink(title)); await this.ui.toast("已複製連結"); }}>{ICO.share}</button> : null}
+            <button class={"po-ib" + (menu ? " on" : "")} aria-label="更多" aria-expanded={menu ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = menu ? 0 : n.id; }}>{ICO.more}</button>
           </div>
           {menu ? (
             <div class="th-menu">
               {canShare(n) ? <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.noteShareView(title, n), "產生圖卡…"); }}>做成限動圖卡（可選深淺色）</button> : null}
               {n.mine ? <button onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await say(spoilNote(title, n.id, !n.sp), n.sp ? "已取消有雷" : "已標成有雷，別人要點開才看得到"); }}>{n.sp ? "取消「有雷」" : "標成有雷"}</button> : null}
-              {n.mine ? <button class="danger" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await say(deleteNote(title, n.id), "已刪除"); }}>刪除這則</button>
+              {n.mine ? <button class="danger" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; if (await say(deleteNote(title, n.id), "已刪除")) this.feedMem = null; }}>刪除這則</button>
                 : reported ? <span>已經檢舉過了</span>
                 : <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.reportView(title, n)); }}>檢舉這則</button>}
             </div>
           ) : null}
-          {replying ? (
-            <div class="th-reply">
-              <textarea class="fb-area note" name="rx" maxlength={String(noteMax())} placeholder={`回覆 ${who}（最多 ${noteMax()} 字）`} autofocus>{esc(this.noteReplyDraft)}</textarea>
-              <div class="cmt-row">
-                <span class="sp" />
-                <button onTap={() => { this.noteReplyTo = 0; this.noteReplyDraft = ""; }}>取消</button>
-                <button class="go" onTap={(v: Record<string, string>) => sendReply(n.id, v)}>送出</button>
-              </div>
-            </div>
-          ) : null}
-          {below}
-        </div>
+          {first ? <button class="po-cm" onTap={openSheet(n)}><b>{esc(first.by ? first.by.name : first.mine ? "我" : "匿名")}</b>{esc(Array.from(first.x).slice(0, 60).join(""))}</button> : null}
+          {kids.length > (first ? 1 : 0) ? <button class="po-all" onTap={openSheet(n)}>查看全部 {kids.length} 則留言</button> : null}
+        </article>
       );
     };
+    // 留言面板：開著的是這部片的哪一則（別頁留下來的不算）
+    const fc = this.fcEntry;
+    if (fc && !Object.values(this.discFc.map).some((e) => e === fc)) this.fcEntry = null;
+    const sheet = this.fcEntry ? await this.feedSheet(this.fcEntry) : null;
+    const cards = shown.map(card).filter(Boolean);
     return (
-      <Page title="短評" subtitle={`《${title}》`} onBack={async (v: Record<string, string>) => {
-        // 離開時還有沒送出的字：留著，下次回來（或評分卡上）接著寫
-        keep(v);
-        const left = String(this.noteDraft || "").trim();
-        if (left) { this.noteDrafts[dk] = { x: left, sp: !!this.noteSpoil }; this.back(); await this.ui.toast("短評還沒送出，已幫你留著"); return; }
-        delete this.noteDrafts[dk]; this.back();
-      }}>
+      <Page title="討論區" subtitle={`《${title}》`} onBack={() => { this.fcEntry = null; this.back(); }}>
         {(() => {
-          // 剛送出的短評：問一次要不要分享到限動（離開這部片、按掉、或分享過就不再問）
+          // 剛發的貼文：問一次要不要分享到限動（離開這部片、按掉、或分享過就不再問）
           const js = this.noteJustSent;
           if (!js || js.k !== dk) return null;
           const mineNote = tops.find((n) => n.mine && n.x === js.x && !n.sp && !n.del);
           if (!mineNote) return null;
           return (
             <div class="nb pl">
-              <span class="nb-t"><b>做成圖卡分享到限動？</b><br />把剛寫的短評做成一張圖，IG、Threads 都能發</span>
+              <span class="nb-t"><b>做成圖卡分享到限動？</b><br />把剛寫的貼文做成一張圖，IG、Threads 都能發</span>
               <div class="pl-btns">
                 <button class="pl-b" onTap={() => { this.noteJustSent = null; this.go(() => this.noteShareView(title, mineNote), "產生圖卡…"); }}>做圖卡</button>
                 <button class="pl-b dim" onTap={() => { this.noteJustSent = null; }}>不用</button>
@@ -4916,72 +4929,40 @@ class App {
           );
         })()}
         <Section>
-          {!voted ? this.noteRateFirst(title) : mineCount >= maxMine ? <Note text={`這部片你已經發了 ${maxMine} 則短評，先刪掉一則才能再發（回覆不受這個限制）。`} /> : !editing ? (
-            // 收起來的樣子：像留言區最上面那一格「寫點什麼…」，點了才展開
-            <button class="cmt-new" onTap={() => { this.noteEdit = true; this.noteReplyTo = 0; }}>
-              <span class={"cmt-new-box" + (unsent ? " draft" : "")}>{unsent ? esc(draft) : `${NOTE_PLACEHOLDER}…`}</span>
-              <i>{unsent ? "還沒送出，繼續寫" : "寫短評"}</i>
+          {mineCount >= maxMine ? <Note text={`這部片你已經發了 ${maxMine} 則貼文，先刪掉一則才能再發（留言不受這個限制）。`} /> : (
+            <button class="cmt-new" onTap={() => this.openPost(title)}>
+              <span class={"cmt-new-box" + (this.postDraft && this.postDraft.title === title && this.postDraft.x.trim() ? " draft" : "")}>{this.postDraft && this.postDraft.title === title && this.postDraft.x.trim() ? esc(this.postDraft.x) : "說說你對這部片的看法…"}</span>
+              <i>{this.postDraft && this.postDraft.title === title && this.postDraft.x.trim() ? "還沒發佈，繼續寫" : "發文"}</i>
             </button>
-          ) : (
-            <div class="nt-form">
-              {/* 往下滑看別人的短評時自動收起來（沒在打字的時候）；打到一半的字會留著 */}
-              <button class="hid" data-fold="" aria-hidden="true" tabindex="-1" onTap={(v: Record<string, string>) => { keep(v); if (!this.noteAsk) this.noteEdit = false; }} />
-              <textarea class="fb-area note" name="x" maxlength={String(noteMax())} placeholder={`${NOTE_PLACEHOLDER}…`} autofocus={af || undefined}
-                oninput={`var n=Array.from(this.value).length,c=this.parentNode.querySelector('.nt-count');if(c){c.textContent=n+'／${noteMax()}';c.classList.toggle('over',n>${noteMax()});}`}>{esc(draft)}</textarea>
-              <div class="nt-meta"><span>送出後公開，有劇情請勾「可能有雷」</span><span class={"nt-count" + (Array.from(draft).length > noteMax() ? " over" : "")}>{Array.from(draft).length}／{noteMax()}</span></div>
-              {!draft.trim() && !this.noteAsk ? (
-                <div class="nt-ex" aria-label="不知道怎麼開頭？點一個">
-                  {NOTE_STARTERS.map((t) => <button class="cm-tag" onTap={(v: Record<string, string>) => { keep(v); this.noteDraft = t; this.noteAutofocus = true; }}>{esc(t)}…</button>)}
-                </div>
-              ) : null}
-              {this.noteAsk ? (
-                <>
-                  <Note kind="warn" text="這句看起來可能有雷。要標記「可能有雷」再送出嗎？" />
-                  <div class="cmt-row">
-                    <button onTap={() => { this.noteAsk = ""; }}>再改一下</button>
-                    <span class="sp" />
-                    <button onTap={async (v: Record<string, string>) => { keep(v); await send(this.noteAsk, false); }}>沒有雷，直接送出</button>
-                    <button class="go" onTap={async (v: Record<string, string>) => { keep(v); await send(this.noteAsk, true); }}>標記後送出</button>
-                  </div>
-                </>
-              ) : (
-                // 一排搞定：左邊勾「可能有雷」，右邊取消、送出。發出去之後不能改（改了別人的推噓就不準了），只能刪掉重發
-                <div class="cmt-row">
-                  <button class={"cmt-spoil" + (spoil ? " on" : "")} aria-pressed={spoil ? "true" : "false"} aria-label="可能有雷：勾了以後預設摺疊，點了才會顯示" onTap={(v: Record<string, string>) => { keep(v); this.noteSpoil = !spoil; }}><i class={"ck" + (spoil ? " on" : "")} />可能有雷</button>
-                  <span class="sp" />
-                  <button onTap={() => { this.noteEdit = false; this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; delete this.noteDrafts[dk]; }}>取消</button>
-                  <button class="go" onTap={submit}>送出</button>
-                </div>
-              )}
-              {mineCount ? <div class="cm-tagnote">這部片你已經發了 {mineCount}／{maxMine} 則。發出去之後不能修改，只能刪掉重發。</div> : null}
-            </div>
           )}
         </Section>
-        <Section title={`短評（${total}）`} hint={`${NOTE_RULES}被噓到 ${NOTE_FOLD_AT} 以下的會自動摺疊。違規的可以從「⋯」檢舉。`}>
-          {tops.length > 1 || hasFollow ? (
-            <div class="cmt-bar">
-              <div class="cmt-filters">
-                <button class={"cm-tag" + (this.noteFilter === "all" ? " on" : "")} onTap={(v: Record<string, string>) => { keep(v); this.noteFilter = "all"; }}>全部</button>
-                {hasFollow ? <button class={"cm-tag" + (this.noteFilter === "follow" ? " on" : "")} onTap={(v: Record<string, string>) => { keep(v); this.noteFilter = "follow"; }}>追蹤中</button> : null}
-                {hasSpoiler ? <button class={"cm-tag" + (this.noteFilter === "clean" ? " on" : "")} onTap={(v: Record<string, string>) => { keep(v); this.noteFilter = "clean"; }}>不看有雷的</button> : null}
-              </div>
-              <select class="sel" name="ns" aria-label="排序" onInput={(v: Record<string, string>) => { keep(v); this.noteSort = v.ns || "hot"; }}>
-                {SORTS.map((o) => <option value={o.id} selected={o.id === this.noteSort}>{esc(o.label)}</option>)}
-              </select>
+        {tops.length > 1 || hasFollow ? (
+          <div class="cmt-bar">
+            <div class="cmt-filters">
+              <button class={"cm-tag" + (this.noteFilter === "all" ? " on" : "")} onTap={(v: Record<string, string>) => { keep(v); this.noteFilter = "all"; }}>全部</button>
+              {hasFollow ? <button class={"cm-tag" + (this.noteFilter === "follow" ? " on" : "")} onTap={(v: Record<string, string>) => { keep(v); this.noteFilter = "follow"; }}>追蹤中</button> : null}
+              {hasSpoiler ? <button class={"cm-tag" + (this.noteFilter === "clean" ? " on" : "")} onTap={(v: Record<string, string>) => { keep(v); this.noteFilter = "clean"; }}>不看有雷的</button> : null}
             </div>
-          ) : null}
-          {quiet.length ? <div class="cmt-quiet">你追蹤的人：{quiet.map((e) => <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `特典 ${e.g} 件` : ""].filter(Boolean).join("、")}`} onTap={(v: Record<string, string>) => { keep(v); this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…"); }}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>🎁 {e.g}</i> : null}</button>)}</div> : null}
-          {failed ? <Note kind="warn" text={failed} /> : null}
-          {shown.length ? <div class="th-list">{shown.map((n) => row(n, 0))}</div> : failed ? null : <Note text={tops.length ? "這個篩選下沒有短評。" : "還沒有人寫短評。"} />}
-        </Section>
+            <select class="sel" name="ns" aria-label="排序" onInput={(v: Record<string, string>) => { keep(v); this.noteSort = v.ns || "hot"; }}>
+              {SORTS.map((o) => <option value={o.id} selected={o.id === this.noteSort}>{esc(o.label)}</option>)}
+            </select>
+          </div>
+        ) : null}
+        {quiet.length ? <div class="group"><div class="cmt-quiet">你追蹤的人：{quiet.map((e) => <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `特典 ${e.g} 件` : ""].filter(Boolean).join("、")}`} onTap={(v: Record<string, string>) => { keep(v); this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…"); }}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>🎁 {e.g}</i> : null}</button>)}</div></div> : null}
+        <div data-busy="1">
+          {failed ? <Section><Note kind="warn" text={failed} /></Section> : null}
+          {cards.length ? <div class="po-list">{cards}</div> : failed ? null : <Section><Note text={tops.length ? "這個篩選下沒有貼文。" : "還沒有人發文，當第一個。"} /></Section>}
+          {cards.length ? <p class="hint">共 {total} 則。{NOTE_RULES}被噓到 {NOTE_FOLD_AT} 以下的會自動摺疊。違規的可以從「⋯」檢舉。</p> : null}
+        </div>
+        {sheet}
       </Page>
     );
   }
-  /** 檢舉一則短評：選原因就送出 */
+  /** 檢舉一則貼文：選原因就送出 */
   reportView(title: string, n: ReviewNote): string {
     return (
-      <Page title="檢舉短評" onBack={() => this.back()}>
-        <Section title="要檢舉的短評">
+      <Page title="檢舉貼文" onBack={() => this.back()}>
+        <Section title="要檢舉的貼文">
           <div class="nt-list"><div class="nt"><div class="nt-text">{esc(n.x)}</div></div></div>
         </Section>
         <Section title="原因" hint="同一則被 2 個人檢舉劇透會自動摺疊，被 3 個人檢舉會自動隱藏。檢舉是匿名的。">
@@ -5190,13 +5171,13 @@ class App {
     }
   }
   /** 送出評分：點了就先把格子亮起來、顯示「儲存中…」，送出在背景做；連點好幾下只以最後一下為準（一次只送一筆，送完再看要不要補送） */
-  /** 短評頁：還沒評分的人在寫短評的位置直接選分數（伺服器規定先評分才能寫）；選好就打開輸入框 */
+  /** 貼文頁：還沒評分的人在發文的位置直接選分數（伺服器規定先評分才能寫）；選好就打開輸入框 */
   noteRateFirst(title: string): string {
     const vs = this.voteSt[communityKey(title)];
     const busy = !!vs && vs.st === "saving";
     return (
       <div class="cm-ed nt-rate">
-        <div class="cm-st"><span>先給這部片一個分數，就能寫短評</span>{busy ? <em>儲存中…</em> : vs && vs.st === "err" ? <em class="bad">未儲存</em> : null}</div>
+        <div class="cm-st"><span>先給這部片一個分數，就能發文</span>{busy ? <em>儲存中…</em> : vs && vs.st === "err" ? <em class="bad">未儲存</em> : null}</div>
         <div class="cm-pick">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (
             <button class={"cm-num" + (vs && vs.s === v ? " on" : "")} aria-label={`${v} 分`} onTap={async () => { this.vote(title, v, 0); this.noteEdit = true; this.noteAutofocus = true; this.noteReplyTo = 0; await this.ui.toast(`評了 ${v} 分，接著寫一句感想吧`); }}>{v}</button>
@@ -5293,11 +5274,11 @@ class App {
       </div>
     );
   }
-  rateJump = 0; // 從短評入口打開評分時，畫面捲到分數那裡
-  noteLoading: Record<string, boolean> = {}; // 評分卡的短評預覽：這部片的短評正在背景讀
-  noteDrafts: Record<string, { x: string; sp: boolean }> = {}; // 寫到一半就離開短評頁的字（片的資料鍵 → 內容），回來接著寫
-  noteAutofocus = false; // 短評頁打開時游標直接放進輸入框（從「寫一句感想…」進來、點了開頭範例）
-  /** 評分卡「詳情」裡的短評：則數、最新一則可以公開看的（沒標有雷、沒被摺疊）預覽，和一個像輸入框的「寫一句感想…」。
+  rateJump = 0; // 從貼文入口打開評分時，畫面捲到分數那裡
+  noteLoading: Record<string, boolean> = {}; // 評分卡的貼文預覽：這部片的貼文正在背景讀
+  noteDrafts: Record<string, { x: string; sp: boolean }> = {}; // 寫到一半就離開貼文頁的字（片的資料鍵 → 內容），回來接著寫
+  noteAutofocus = false; // 貼文頁打開時游標直接放進輸入框（從「寫一句感想…」進來、點了開頭範例）
+  /** 評分卡「詳情」裡的貼文：則數、最新一則可以公開看的（沒標有雷、沒被摺疊）預覽，和一個像輸入框的「寫一句感想…」。
    *  還沒評分的人：入口寫「評分後就能寫一句感想」，點了打開評分（伺服器規定先評分才能寫） */
   noteBlock(title: string, mine: number, c: Community): string {
     const k = communityKey(title), dk = dataKey(title);
@@ -5306,18 +5287,16 @@ class App {
     if (n && !list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => this.redrawSoon()).catch(() => undefined); }
     const pv = list ? list.notes.filter((x) => !x.r && !x.del && !x.hidden && !x.sp && (x.p || 0) > NOTE_FOLD_AT).sort((a, b) => b.at - a.at)[0] : undefined;
     const draft = this.noteDrafts[dk]?.x || "";
-    const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取短評…"); };
+    const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取貼文…"); };
     const write = async () => {
-      if (!mine) { this.rateOpenFor = k; this.rateJump = Date.now(); await this.ui.toast("先選一個分數，就能寫短評"); return; }
-      this.noteReset(); this.noteEdit = true; this.noteAutofocus = true;
-      this.go(() => this.notesView(title), "讀取短評…");
+      await this.openPost(title);
     };
     return (
       <div class="cm-nt">
         {n ? (
-          <button class="cm-tagbar" onTap={() => open()}><span>短評</span><em>{n} 則</em><i>看全部 ›</i></button>
+          <button class="cm-tagbar" onTap={() => open()}><span>貼文</span><em>{n} 則</em><i>看全部 ›</i></button>
         ) : (
-          <div class="cm-tagbar"><span>短評</span><em>還沒有人寫</em></div>
+          <div class="cm-tagbar"><span>貼文</span><em>還沒有人寫</em></div>
         )}
         {pv ? (
           <button class="cm-pv" onTap={() => open(pv)}>
@@ -5332,9 +5311,9 @@ class App {
     );
   }
   /** 片刻評分卡片：一張摘要卡、兩個入口。
-   *  摘要（平常就這樣）：第一列「片刻評分」＋［評分］或［已評 7 分］；第二列平均分、人數＋［詳情］；有個人紀錄時第三列是觀影日期、自己的短評狀態。
+   *  摘要（平常就這樣）：第一列「片刻評分」＋［評分］或［已評 7 分］；第二列平均分、人數＋［詳情］；有個人紀錄時第三列是觀影日期、自己的貼文狀態。
    *  點［評分］：只開分數（1～10 兩列各五格），點了就存、原地顯示「儲存中… → 已儲存 7 分」；第一次評分後問「今天看的嗎？」。
-   *  點［詳情］：觀影紀錄、心得標籤、特典、短評，再來是評分分布、「大家看完覺得」（最多人選的心得標籤和人數）、追蹤的人 */
+   *  點［詳情］：觀影紀錄、心得標籤、特典、貼文，再來是評分分布、「大家看完覺得」（最多人選的心得標籤和人數）、追蹤的人 */
   community(title: string, c: Community | false | undefined): string {
     const k = communityKey(title), dk = dataKey(title);
     if (this.cardKey !== k) { // 換了一部片：收回摘要
@@ -5380,7 +5359,7 @@ class App {
     const mineLine = !detailOpen && !rateOpen
       ? [saveNote,
           /^\d{4}-/.test(seen) ? `觀影 ${Number(seen.slice(5, 7))}/${Number(seen.slice(8, 10))}` : seen === "?" ? "已看過 · 日期不詳" : "",
-          me && (mine || e) ? (e && e.x ? "已寫短評" : this.noteDrafts[dk] ? "短評還沒送出" : "未寫短評") : ""].filter(Boolean).join(" · ")
+          me && (mine || e) ? (e && e.x ? "已發文" : this.noteDrafts[dk] ? "貼文還沒送出" : "未發文") : ""].filter(Boolean).join(" · ")
       : "";
     // 加過行事曆、已經演完的場次：摘要下面問一句「看過 12/5 這場了嗎？」（還沒評分、沒記日期才問；算一次提醒）
     const plan = c && !mine && !seen && !rateOpen ? duePlans(this.settings).find((x) => communityKey(x.t) === k) : undefined;
@@ -5415,7 +5394,7 @@ class App {
           ))}
         </div>
         <div class="cm-ends">1 不推薦 · 10 必看</div>
-        <div class="cm-rule">{mine ? "點分數即儲存；再點一次可取消，短評、標籤會一起移除。其他可稍後到詳情補記。" : "點分數即儲存，再點一次可取消。"}</div>
+        <div class="cm-rule">{mine ? "點分數即儲存；再點一次可取消，貼文、標籤會一起移除。其他可稍後到詳情補記。" : "點分數即儲存，再點一次可取消。"}</div>
         {mine && this.dateAsk === k ? this.dateQuick(title) : null}
       </div>
     ) : null;
@@ -5583,7 +5562,7 @@ class App {
       />
     ) + (opt?.noCommunity ? "" : this.community(title, e.c) + (fav?.fest ? "" : this.related(title, rep?.release)));
   }
-  /** 電影頁按鈕列的短評按鈕：則數＋最近寫的人的頭像（最多 3 個，短評讀好才有）；沒有短評就是「寫第一則短評」 */
+  /** 電影頁按鈕列的貼文按鈕：則數＋最近寫的人的頭像（最多 3 個，貼文讀好才有）；沒有貼文就是「寫第一則貼文」 */
   talkOf(title: string, c: Community | false | undefined): { n: number; faces: string; onTap: () => void } | undefined {
     if (!c) return undefined;
     const k = communityKey(title), n = c.notes || 0;
@@ -5596,8 +5575,7 @@ class App {
     }
     return { n, faces: faces.join(""), onTap: () => {
       this.noteReset();
-      if (!n && c.mine) { this.noteEdit = true; this.noteAutofocus = true; }
-      this.go(() => this.notesView(title), "讀取短評…");
+      this.go(() => this.notesView(title), "讀取貼文…");
     } };
   }
   /** 哪些串流可以看這部片：開 streamap.cc 上這部片的那一頁（認不出是哪一部就說查不到，不用片名猜） */
@@ -7456,7 +7434,7 @@ class App {
       return;
     }
     let title = param("m").trim().slice(0, 120);
-    // 只有 IMDb 編號（?i=tt…，短評圖卡的 QR Code）：找台灣資料裡認定成這個編號的片
+    // 只有 IMDb 編號（?i=tt…，貼文圖卡的 QR Code）：找台灣資料裡認定成這個編號的片
     if (!title && /^tt\d{6,10}$/.test(param("i"))) {
       const tw = await twFilmOfImdb(param("i")).catch(() => null);
       this.tab = "movies";
@@ -7464,7 +7442,7 @@ class App {
       if (!tw) { this.go(() => <Page title="找不到這部片" onBack={() => this.back()}><Note kind="warn" text="這部片目前不在片刻的場次、即將上映或歷年資料裡。" /></Page>); return; }
       await this.openTw(tw);
       title = tw.kind === "now" ? tw.m.title : tw.kind === "soon" ? tw.u.title : tw.x.name;
-      if (param("n") === "1") { useEvent("nlink"); this.go(() => this.notesView(title), "讀取短評…"); }
+      if (param("n") === "1") { useEvent("nlink"); this.go(() => this.notesView(title), "讀取貼文…"); }
       return;
     }
     if (!title) return;
@@ -7478,8 +7456,8 @@ class App {
     this.stack = [() => this.movieListView()];
     if (tw) await this.openTw(tw);
     else if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${title}》…`);
-    // 短評圖卡的 QR Code（&n=1）：電影頁開好後，接著打開這部片的短評
-    if (param("n") === "1") { useEvent("nlink"); this.go(() => this.notesView(title), "讀取短評…"); }
+    // 貼文圖卡的 QR Code（&n=1）：電影頁開好後，接著打開這部片的貼文
+    if (param("n") === "1") { useEvent("nlink"); this.go(() => this.notesView(title), "讀取貼文…"); }
   }
   async share(p: Pick) {
     await ShareSheet.present([shareText({ ...p, address: p.address }, this.start(p), this.runtime ? this.end(p) : undefined, this.seat, this.settings.maps)]);
