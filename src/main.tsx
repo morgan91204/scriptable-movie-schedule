@@ -509,7 +509,7 @@ class App {
     }
     return (
       <Page title="收藏電影" subtitle={favs.length ? `已收藏 ${favs.length} 部` : "還沒有收藏的電影"} onBack={() => this.back()}>
-        <Search value={this.favQuery} placeholder="搜尋全部的電影（含已下檔、影展片）" onInput={(t) => { this.favQuery = t; }} />
+        <Search mag value={this.favQuery} placeholder="搜尋全部的電影（含已下檔、影展片）" onInput={(t) => { this.favQuery = t; }} />
         {body}
       </Page>
     );
@@ -532,7 +532,7 @@ class App {
     const open = (city: string) => this.cinemaFavOpen.indexOf(city) >= 0;
     return (
       <Page title="收藏影城" subtitle={ids.length ? `已收藏 ${ids.length} 間` : `全台 ${this.cinemas.length} 間影城`} onBack={() => this.back()}>
-        <Search mag value={this.cinemaFavQuery} placeholder="搜尋影城，例如：松仁、西門、in89、台南" onInput={(t) => { this.cinemaFavQuery = t; }} />
+        <Search mag value={this.cinemaFavQuery} placeholder="搜尋影城，例如：松仁、in89、台南" onInput={(t) => { this.cinemaFavQuery = t; }} />
         {k ? (
           <Section title={`符合「${this.cinemaFavQuery.trim()}」的 ${hits.length} 間`}>
             {hits.map(row)}
@@ -595,7 +595,7 @@ class App {
     const row = (id: string) => <Item icon="🏢" title={id} subtitle={[count[id] ? `2016 年至今發行 ${count[id]} 部` : "目前的資料裡沒有它發行的片", (recent[id] || []).length ? `近 30 天新片 ${recent[id].length} 部` : ""].filter(Boolean).join("｜")} onTap={() => this.openIssuer(id)} action={{ label: isFav(id) ? "★" : "☆", hint: isFav(id) ? "取消收藏這家發行商" : "收藏這家發行商", onTap: () => toggle(id) }} />;
     return (
       <Page title="收藏發行商" subtitle={favs.length ? `已收藏 ${favs.length} 家` : `共 ${board.issuers.length} 家發行商`} onBack={() => this.back()}>
-        <Search value={this.issuerQuery} placeholder={`搜尋發行商（共 ${board.issuers.length} 家）`} onInput={(t) => { this.issuerQuery = t; }} />
+        <Search mag value={this.issuerQuery} placeholder={`搜尋發行商（共 ${board.issuers.length} 家）`} onInput={(t) => { this.issuerQuery = t; }} />
         {k ? null : (
           <Section title={`已收藏（${favs.length}）`} hint={favs.length ? "點名稱看它歷年發行的片；點 ★ 取消收藏。" : "還沒有收藏。在下面的清單點 ☆ 就可以收藏，收藏的會出現在首頁。"}>
             {favs.map(row)}
@@ -2685,7 +2685,7 @@ class App {
     const act = (body: Record<string, unknown>, done: string) => async () => { try { await sy.adm("users", body); await this.ui.toast(done); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
     return (
       <Page title="帳號管理" subtitle="管理員專區" onBack={() => this.back()}>
-        <Search value={this.adminUserQ} placeholder="用暱稱找帳號" onInput={(t) => { this.adminUserQ = t; }} />
+        <Search mag value={this.adminUserQ} placeholder="用暱稱找帳號" onInput={(t) => { this.adminUserQ = t; }} />
         {q ? null : <Chips tabs><Chip label="有狀況的" muted={this.adminUserAll} onTap={() => { this.adminUserAll = false; }} /><Chip label="全部帳號" muted={!this.adminUserAll} onTap={() => { this.adminUserAll = true; }} /></Chips>}
         {failed ? <Note kind="warn" text={failed} /> : (
           <Section title={q ? `符合「${q}」的帳號（${list.length}）` : this.adminUserAll ? `全部帳號（${users}）${users > list.length ? `，列出最新的 ${list.length} 個` : ""}` : `被檢舉或被停用的帳號（${list.length}）`} hint={q ? "" : `目前共有 ${users} 個帳號設了暱稱。停用：個人頁別人看不到、短評變成匿名，對方的片單不會被刪。`}>
@@ -6072,7 +6072,7 @@ class App {
     return (
       <Page title="依電影找場次" subtitle={`${f.name}｜${festivalStatusLine(f)}`} onBack={() => this.back()}>
         {this.movieModeChips()}
-        <Search value={this.festQuery} placeholder={`搜尋 ${year} 年影展的片名`} onInput={(t) => { this.festQuery = t; }} />
+        <Search mag value={this.festQuery} placeholder={`搜尋 ${year} 年影展的片名`} onInput={(t) => { this.festQuery = t; }} />
         {/* 年份、狀態、影展收合成三行（跟年度排行的篩選同一種樣式），點了才展開；選好就自動收起來 */}
         <Section hint={this.festOpen === "fest" && pick.items.length > 3 ? "可以左右滑動" : ""}>
           {years.length > 1 ? fold("year", "年份", `${year}${year === thisYear ? "（今年）" : ""}`) : null}
@@ -6215,7 +6215,7 @@ class App {
     const noneOpt = isG ? all.find((c) => c.id === GENRE_NONE) : undefined;
     return (
       <Page title={`選${name}`} subtitle={sel.length ? `已選 ${sel.length} 個｜${board.entries.length + board.rest.length} 部` : `全部（${board.everyone} 部）`} onBack={() => this.back()}>
-        <Search value={this.pickQuery} placeholder={`搜尋${name}（共 ${all.length} 個）`} onInput={(t) => { this.pickQuery = t; }} />
+        <Search mag value={this.pickQuery} placeholder={`搜尋${name}（共 ${all.length} 個）`} onInput={(t) => { this.pickQuery = t; }} />
         <Section hint={isC ? BOX_COUNTRY_NOTE : isG ? "類別來自 TMDB，資料還在慢慢補；「無類別」可以挑出還沒有類別的片。" : "發行商來自官方票房資料；聯合發行的片算第一家。"}>
           <Item check={!sel.length} title="全部" subtitle={sel.length ? "點這裡清除已選的" : ""} right={`${board.everyone} 部`} chevron={false} onTap={() => set([])} />
           {/* 「無類別」不是真的類別：固定放在最上面這一區，跟一般類別分開 */}
@@ -6342,7 +6342,7 @@ class App {
         {this.weekBar(board)}
         {sc === "now" && showtimesStaleNote() ? <Note kind="warn" text={showtimesStaleNote()} /> : null}
         {/* 搜尋放最上面；下面一排是排序（兩種範圍各自的排法） */}
-        <Search value={this.movieQuery} placeholder={board.scope === "year" ? `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋` : "在現正上映裡搜尋片名"} onInput={(t) => { this.movieQuery = t; }} />
+        <Search mag value={this.movieQuery} placeholder={board.scope === "year" ? `在 ${selYears.length > 2 ? selYears.length + " 個年份" : selYears.join("、") + " 年"}的電影裡搜尋` : "在現正上映裡搜尋片名"} onInput={(t) => { this.movieQuery = t; }} />
         {/* 排序：前面標「排序」，最右邊一顆按鈕寫出方向（高→低），點一下反過來；再點一次選中的排法也會反向 */}
         {board.orders.length > 1 ? (
           <div class="sortbar">
@@ -6498,7 +6498,7 @@ class App {
     return (
       <Page title="依電影找場次" subtitle={`即將上映 ${board.total} 部｜${board.open} 部可查場次`} onBack={() => this.back()}>
         {this.movieModeChips()}
-        <Search value={this.movieQuery} placeholder="在即將上映裡搜尋片名" onInput={(t) => { this.movieQuery = t; }} />
+        <Search mag value={this.movieQuery} placeholder="在即將上映裡搜尋片名" onInput={(t) => { this.movieQuery = t; }} />
         <Section hint={this.soonOpen === "when" && board.whens.length > 4 ? "可以左右滑動" : ""}>
           {fold("when", "上映時間", board.whenLabel, !!board.when)}
           {this.soonOpen === "when" ? (
@@ -6729,7 +6729,7 @@ class App {
       if (!st) this.late = [this.favPeopleJob(list)];
       return (
         <Page title="收藏影人" subtitle={list.length ? `已收藏 ${list.length} 位` : "還沒有收藏的影人"} onBack={() => this.back()}>
-          <Search value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
+          <Search mag value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
           <Section title={`已收藏（${list.length}）`} hint={list.length ? "點名字看他的作品；點 ♥ 取消收藏。" : "還沒有收藏。在上面搜尋名字，點 ♡ 就可以收藏；電影頁點導演、演員的名字也能進影人頁收藏。"}>
             {list.map((f) => this.favPersonRow(f, (st || {})[f.id], true))}
           </Section>
@@ -6760,7 +6760,7 @@ class App {
     const waiting = !!f && f.far === null;
     return (
       <Page title="收藏影人" subtitle={list.length ? `已收藏 ${list.length} 位` : "還沒有收藏的影人"} onBack={() => this.back()}>
-        <Search value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
+        <Search mag value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
         {short ? <Note text="請輸入兩個字以上。" /> : null}
         {local.length ? <Section title="片刻的片裡有的" hint="點名字看他的作品；點 ♡ 收藏、♥ 取消。">{local.map((p) => this.personRow(p, undefined, true))}</Section> : null}
         {far.length ? <Section title="TMDB 找到的" hint="名字相同不一定是同一個人，請點進去從作品確認。">{far.map((p) => this.personRow(p, undefined, true))}</Section> : null}
@@ -7078,7 +7078,7 @@ class App {
         ) : (
           <div>
             {stepLabel(this.genreFocus === "poster" ? (hasPoster ? "海報不是這部片" : "補海報") : this.genreFocus === "rate" ? "評分、簡介對到別部片" : "從 TMDB 帶入")}
-            <Search value={q} placeholder="輸入片名（中文或英文）搜尋" onInput={(t) => { this.genreQ = t; this.genrePick = 0; }} />
+            <Search mag value={q} placeholder="輸入片名（中文或英文）搜尋" onInput={(t) => { this.genreQ = t; this.genrePick = 0; }} />
             <Section title="正確的是哪一部？（看海報和年份）" hint="資料來自 TMDB。">
               {failed ? <Note kind="warn" text={failed} /> : !q ? <Note text="輸入片名來搜尋。" /> : found.length ? found.map((c) => (
                 <Item
@@ -7646,7 +7646,7 @@ class App {
         {/* 完整的查詢條件放在內文（標題列只有一行，複選多了會被截掉） */}
         <Note text={`${multiDetail(dates, winIds)}\n影城：${scopeLabel}${this.nowFormats.length ? `\n特殊廳：${this.nowFormats.join("、")}` : ""}`} />
         {groups.length ? null : <Empty icon="🍿" text="沒有符合的場次，換個時段或範圍試試。" />}
-        {groups.length > 1 ? <Search value={this.nowQuery} placeholder="在結果裡搜尋片名、影城或廳別" onInput={(t) => { this.nowQuery = t; }} /> : null}
+        {groups.length > 1 ? <Search mag value={this.nowQuery} placeholder="在結果裡搜尋片名、影城或廳別" onInput={(t) => { this.nowQuery = t; }} /> : null}
         {this.nowQuery.trim() ? <Note text={shown.length ? `「${this.nowQuery.trim()}」：${shown.reduce((n, g) => n + g.hits.length, 0)} 場｜${shown.length} 部電影。清空搜尋欄就回到全部結果。` : `結果裡找不到「${this.nowQuery.trim()}」。清空搜尋欄就回到全部結果。`} /> : null}
         {shown.length > 1 ? (
           <Button
