@@ -5250,12 +5250,6 @@ class App {
     const w = planWhen(x);
     await this.openPost(x.t, { seen: w.day, loc: x.c ? "c|" + Array.from(x.c).slice(0, 30).join("") : "" });
   }
-  /** 打開那部片的電影頁，評分直接展開 */
-  async planRate(x: WatchPlan): Promise<void> {
-    const k = communityKey(x.t);
-    this.cardKey = k; this.rateOpenFor = k; this.detailOpenFor = ""; this.planPick = null;
-    await this.openTitle(x.t);
-  }
   planCard(): string {
     if (this.settings.afterOff || !(this.settings.plans || []).length) return "";
     if ((!this.planPick || Date.now() - this.planPick.at > 10 * 60e3) && !this.planBusy) {
@@ -5264,14 +5258,13 @@ class App {
     }
     const x = this.planPick && this.planPick.plan;
     if (!x || x.off) return "";
-    const w = planWhen(x), md = `${Number(w.day.slice(5, 7))}/${Number(w.day.slice(8, 10))}`;
+    const w = planWhen(x);
     return (
       <div class="nb nb-top pl">
         <span class="nb-i" aria-hidden="true">🎬</span>
         <span class="nb-t"><b>看完《{esc(x.t)}》了嗎？</b><br />{esc(w.label)}・{esc(x.c)}</span>
         <div class="pl-btns">
-          <button class="nb-go" onTap={() => this.planRate(x)}>評分</button>
-          {signedIn() ? <button class="pl-b" onTap={() => this.planSeen(x)}>記為 {md} 看的</button> : null}
+          <button class="nb-go" onTap={() => this.planSeen(x)}>記下這一場</button>
           <button class="pl-b dim" onTap={async () => { x.off = 1; saveSettings(this.settings); this.planPick = null; await this.ui.toast("好，這場不再提醒"); }}>沒去看</button>
         </div>
       </div>
