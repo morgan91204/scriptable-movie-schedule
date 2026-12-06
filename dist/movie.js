@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1347
+// @movie-schedule-app 電影行程 v2026.12.06-1408
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -136,8 +136,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .srp.all{background:rgba(255,69,58,.08)}
 .srp .sr-head{align-items:center}
 .srp .sr-head span:last-child{font-size:12.5px}
-.sr-box{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--fg2);opacity:.6}
-.sr-box.on{border-color:#ff453a;background:#ff453a;opacity:1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");background-size:14px;background-position:center;background-repeat:no-repeat}
+.ck.sr-box.on{background:#ff453a;border-color:#ff453a}
 .srp.all .sr-head span:last-child{color:#ff453a;font-weight:600}
 .tm.bad{background:#ff453a;color:#fff}
 .fb-area.sr-area{min-height:72px}
@@ -151,6 +150,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .group .item:last-child{border-bottom:0}
 .item.tap:active{background:var(--line)}
 .item .ico{font-size:20px;width:26px;text-align:center;flex:none}
+.ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
+.ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
+.ck.on::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:5px;margin:-4.5px 0 0 -6px;border-left:2.4px solid #fff;border-bottom:2.4px solid #fff;border-radius:1px;transform:rotate(-45deg)}
+.item>.ck{margin:0 2px}
 .item .rank{flex:none;width:34px;text-align:center;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg2);white-space:nowrap;overflow:hidden}
 .item .rank.d3{font-size:15px}
 .item .rank.d4{font-size:12px;letter-spacing:-.2px}
@@ -730,8 +733,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nt-form .field{background:var(--chip)}
 .nt-form .btn{margin-top:10px}
 .nt-check{display:flex;align-items:center;gap:9px;width:100%;margin-top:10px;padding:4px 0;text-align:left;font-size:15px;color:var(--fg)}
-.nt-check i{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--fg2);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-style:normal;font-size:13px;font-weight:800;line-height:1;color:#fff}
-.nt-check.on i{background:var(--accent);border-color:var(--accent)}
+.nt-check i{font-style:normal}
+
 .nt-check em{flex:1;min-width:0;font-style:normal;font-size:12px;color:var(--fg2)}
 .nt-list{padding:0 var(--inset)}
 .nt{padding:12px 0;border-top:1px solid var(--line)}
@@ -910,9 +913,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cmt-row button.danger{color:#ff3b30}
 .cmt-row button.go{padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600}
 .cmt-spoil{display:inline-flex;align-items:center;gap:7px}
-.cmt-spoil i{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--fg2);font-style:normal;font-size:13px;font-weight:800;line-height:17px;text-align:center;color:#fff}
+.cmt-spoil i{font-style:normal}
 .cmt-spoil.on{color:var(--fg)}
-.cmt-spoil.on i{background:var(--accent);border-color:var(--accent)}
+
 .cmt-bar{display:flex;align-items:center;gap:8px;padding:12px var(--inset) 4px}
 .cmt-filters{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
 .cmt-filters .cm-tag{font-size:13px;padding:5px 11px}
@@ -996,9 +999,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .lb{display:flex;gap:11px;padding:12px 0}
 .lb+.lb{border-top:1px solid var(--line)}
 .lb.off .lb-top,.lb.off .lb-sub,.lb.off .lb-x{opacity:.45}
-.lb-ck{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:26px;height:26px;margin-top:1px;padding:0;border-radius:8px;border:1.5px solid var(--line);color:#fff;line-height:0}
-.lb-ck svg{display:block}
-.lb-ck.on{background:var(--accent);border-color:var(--accent)}
+.lb-ck{flex:none;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin-top:1px;padding:0}
+
+
 .lb-body{flex:1;min-width:0}
 .lb-top{display:flex;align-items:baseline;gap:8px}
 .lb-top b{flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere}
@@ -1749,6 +1752,7 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
       { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以推或噓（顯示推減噓的數字）；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言也能推噓（推噓和留言跟討論區是同一份）" },
+      { kind: "better", text: "可以勾選的清單（票房的年份、類別、國家等篩選，片前預留時間，短評的「可能有雷」等）統一換成圓形的勾選樣式，不再用表情符號的勾勾" },
       { kind: "better", text: "通知設定改成一種通知一個開關，重新分成社群、收藏的電影（上映／場次）、影展、每週新片、片刻；幾天前提醒、特殊廳、快下檔的條件直接接在各自的開關下面" },
       { kind: "better", text: "設定頁重新分類：通知、加入行事曆（行程名稱、片前預留時間、看完後提醒評分）、開啟方式（導航地圖、外部連結）" },
       { kind: "better", text: "社群頁直接就是動態，「搜尋片友」改成右上角的放大鏡" },

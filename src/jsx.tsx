@@ -222,6 +222,7 @@ export function Item(props: {
   /** 右邊的重點欄：目前排序依據的那個數字（評分、日期、影城數、票房），大字顯示；評分依高低變色，樣式跟電影頁的評分徽章同一套 */
   hi?: { kind: string; text: string; tier: string; note?: string };
   /** 右邊畫一顆開關（true 開、false 關）：整列點了就切換 */
+  check?: boolean; // 可以勾選的列（多選或單選清單）：左邊一個圓，勾了是藍底白勾
   sw?: boolean;
   /** 右邊列出幾個可選的值，亮的是目前的；整列點了換下一個 */
   steps?: { list: string[]; now: string };
@@ -233,6 +234,7 @@ export function Item(props: {
   return (
     <div class={cls} onTap={props.onTap} onLongPress={props.onLongPress}>
       {/* 名次：位數越多字越小，欄寬固定，四位數也不會壓到海報 */}
+      {props.check !== undefined ? <span class={"ck" + (props.check ? " on" : "")} role="checkbox" aria-checked={props.check ? "true" : "false"} /> : null}
       {props.rank ? <span class={"rank" + (props.rank <= 3 ? " top" : "") + (props.rank >= 1000 ? " d4" : props.rank >= 100 ? " d3" : "")}>{props.rank}</span> : null}
       {props.thumb ? (
         props.thumb.pending && !props.thumb.src ? (

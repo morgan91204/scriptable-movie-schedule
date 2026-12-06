@@ -1083,7 +1083,7 @@ class App {
         {/* 直接列出每一句的全文，點一句選它（打勾）；下面兩顆按鈕。網址會自動接在後面，寫在說明裡 */}
         <Section title="選一句話" hint={`分享時會附上片刻的網址：${SITE_URL.replace(/^https?:\/\//, "")}`}>
           {OPTIONS.map((o, i) => (
-            <Item title={o.text} icon={i === this.sharePick ? "✓" : " "} accent={i === this.sharePick} chevron={false} onTap={() => { this.sharePick = i; }} />
+            <Item title={o.text} check={i === this.sharePick} accent={i === this.sharePick} chevron={false} onTap={() => { this.sharePick = i; }} />
           ))}
         </Section>
         <Button label="分享" onTap={async () => { useEvent("ashare"); await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} />
@@ -1535,7 +1535,7 @@ class App {
       const long = Array.from(r.note).length > 90;
       return (
         <div class={"lb" + (r.on ? "" : " off")}>
-          <button class={"lb-ck" + (r.on ? " on" : "")} aria-pressed={r.on ? "true" : "false"} aria-label={`匯入《${r.title}》`} onTap={tap(() => { r.on = !r.on; })}>{r.on ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ""}</button>
+          <button class="lb-ck" aria-pressed={r.on ? "true" : "false"} aria-label={`匯入《${r.title}》`} onTap={tap(() => { r.on = !r.on; })}><i class={"ck" + (r.on ? " on" : "")} /></button>
           <div class="lb-body">
             <div class="lb-top"><b>{esc(r.title)}</b>{r.it.s ? <span class={"nt-score " + ratingTier("imdb", r.it.s)}>{r.it.s} 分</span> : <span class="fb-tag">只標看過</span>}</div>
             <div class="lb-sub">{esc([`${r.it.name}${r.it.year ? `（${r.it.year}）` : ""}`, /^\d{4}-/.test(r.it.seen) ? r.it.seen.replace(/-/g, "/") + " 看的" : "", r.plain ? "沒有台灣片名" : ""].filter(Boolean).join("｜"))}</div>
@@ -1844,7 +1844,7 @@ class App {
           <Section title="公開" hint="公開：任何人都看得到你的片單、評分、短評，可以直接追蹤你，你寫的短評旁邊會顯示暱稱。不公開：別人看得到你的暱稱、頭像和自我介紹，但片單和短評要你同意追蹤後才看得到，討論區的短評顯示成匿名。之後在設定的帳號那一區可以隨時切換。">
             <div class="nt-form">
               <button class={"nt-check" + (d.pub ? " on" : "")} aria-pressed={d.pub ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, pub: !d.pub }; }}>
-                <i>{d.pub ? "✓" : ""}</i><span>公開我的個人頁</span>
+                <i class={"ck" + (d.pub ? " on" : "")} /><span>公開我的個人頁</span>
               </button>
               <Button label="儲存" onTap={save} />
               <Button label="稍後再說" kind="secondary" onTap={() => { setProfileSkipped(true); this.profileDraft = null; if (pushed) this.back(); }} />
@@ -4070,7 +4070,7 @@ class App {
       <Page title="片前預留時間" onBack={() => this.back()}>
         <Section hint={`預估散場時間會加上這段時間。${ADS_NOTE}`}>
           {AD_STEPS.map((n) => (
-            <Item title={`${n} 分鐘`} right={n === this.settings.ads ? "✓" : ""} chevron={false} onTap={() => { this.settings.ads = n; saveSettings(this.settings); this.back(); }} />
+            <Item check={n === this.settings.ads} title={`${n} 分鐘`} chevron={false} onTap={() => { this.settings.ads = n; saveSettings(this.settings); this.back(); }} />
           ))}
         </Section>
       </Page>
@@ -4678,7 +4678,7 @@ class App {
               ) : (
                 // 一排搞定：左邊勾「可能有雷」，右邊取消、送出。發出去之後不能改（改了別人的推噓就不準了），只能刪掉重發
                 <div class="cmt-row">
-                  <button class={"cmt-spoil" + (spoil ? " on" : "")} aria-pressed={spoil ? "true" : "false"} aria-label="可能有雷：勾了以後預設摺疊，點了才會顯示" onTap={(v: Record<string, string>) => { keep(v); this.noteSpoil = !spoil; }}><i>{spoil ? "✓" : ""}</i>可能有雷</button>
+                  <button class={"cmt-spoil" + (spoil ? " on" : "")} aria-pressed={spoil ? "true" : "false"} aria-label="可能有雷：勾了以後預設摺疊，點了才會顯示" onTap={(v: Record<string, string>) => { keep(v); this.noteSpoil = !spoil; }}><i class={"ck" + (spoil ? " on" : "")} />可能有雷</button>
                   <span class="sp" />
                   <button onTap={() => { this.noteEdit = false; this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; delete this.noteDrafts[dk]; }}>取消</button>
                   <button class="go" onTap={submit}>送出</button>
@@ -5939,10 +5939,10 @@ class App {
       return (
         <Page title="選年份" subtitle={on.length === ys.length ? `全部（${lo}–${hi}）` : `已選 ${on.length} 年`} onBack={() => this.back()}>
           <Section>
-            <Item icon={on.length === ys.length ? "✅" : "⬜️"} title="全部" subtitle={`${lo} 到 ${hi} 年`} chevron={false} onTap={() => { this.boxYears = on.length === ys.length ? [] : ys.slice(); }} />
+            <Item check={on.length === ys.length} title="全部" subtitle={`${lo} 到 ${hi} 年`} chevron={false} onTap={() => { this.boxYears = on.length === ys.length ? [] : ys.slice(); }} />
           </Section>
           <Section title="可以選好幾年" hint="至少要選一年。選好之後按左上角的返回。">
-            {ys.map((y) => <Item icon={on.indexOf(y) >= 0 ? "✅" : "⬜️"} title={`${y} 年`} chevron={false} onTap={() => { this.boxYears = on.indexOf(y) < 0 ? [...on, y] : on.length > 1 ? on.filter((z) => z !== y) : on; }} />)}
+            {ys.map((y) => <Item check={on.indexOf(y) >= 0} title={`${y} 年`} chevron={false} onTap={() => { this.boxYears = on.indexOf(y) < 0 ? [...on, y] : on.length > 1 ? on.filter((z) => z !== y) : on; }} />)}
           </Section>
         </Page>
       );
@@ -5964,13 +5964,13 @@ class App {
       <Page title={`選${name}`} subtitle={sel.length ? `已選 ${sel.length} 個｜${board.entries.length + board.rest.length} 部` : `全部（${board.everyone} 部）`} onBack={() => this.back()}>
         <Search value={this.pickQuery} placeholder={`搜尋${name}（共 ${all.length} 個）`} onInput={(t) => { this.pickQuery = t; }} />
         <Section hint={isC ? BOX_COUNTRY_NOTE : isG ? "類別來自 TMDB，資料還在慢慢補；「無類別」可以挑出還沒有類別的片。" : "發行商來自官方票房資料；聯合發行的片算第一家。"}>
-          <Item icon={sel.length ? "⬜️" : "✅"} title="全部" subtitle={sel.length ? "點這裡清除已選的" : ""} right={`${board.everyone} 部`} chevron={false} onTap={() => set([])} />
+          <Item check={!sel.length} title="全部" subtitle={sel.length ? "點這裡清除已選的" : ""} right={`${board.everyone} 部`} chevron={false} onTap={() => set([])} />
           {/* 「無類別」不是真的類別：固定放在最上面這一區，跟一般類別分開 */}
-          {isG && noneOpt ? <Item icon={sel.indexOf(GENRE_NONE) >= 0 ? "✅" : "⬜️"} title="無類別" subtitle="還查不到類別的片；點進電影頁可以回報" right={`${noneOpt.count} 部`} accent chevron={false} onTap={() => set(sel.indexOf(GENRE_NONE) < 0 ? [...sel, GENRE_NONE] : sel.filter((z) => z !== GENRE_NONE))} /> : null}
+          {isG && noneOpt ? <Item check={sel.indexOf(GENRE_NONE) >= 0} title="無類別" subtitle="還查不到類別的片；點進電影頁可以回報" right={`${noneOpt.count} 部`} accent chevron={false} onTap={() => set(sel.indexOf(GENRE_NONE) < 0 ? [...sel, GENRE_NONE] : sel.filter((z) => z !== GENRE_NONE))} /> : null}
           {favHere.length ? <Item icon="★" title="只看收藏發行商" subtitle={favHere.join("、")} right={`${favHere.length} 家`} chevron={false} onTap={() => set(favHere)} /> : null}
         </Section>
         <Section title={`可以選好幾個${k ? `｜符合「${this.pickQuery.trim()}」的 ${list.length} 個` : ""}`} hint={isC || isG ? "選好之後按左上角的返回。" : "點右邊的星號可以收藏發行商（★ 已收藏），收藏的會排在前面，首頁也會多一個「收藏發行商」。選好之後按左上角的返回。"}>
-          {list.filter((c) => !(isG && c.id === GENRE_NONE)).map((c) => <Item icon={sel.indexOf(c.id) >= 0 ? "✅" : "⬜️"} title={c.id} right={`${c.count} 部`} chevron={false} onTap={() => set(sel.indexOf(c.id) < 0 ? [...sel, c.id] : sel.filter((z) => z !== c.id))} action={isC || isG ? undefined : { label: isFav(c.id) ? "★" : "☆", hint: isFav(c.id) ? "取消收藏這家發行商" : "收藏這家發行商", onTap: () => toggleFavI(c.id) }} />)}
+          {list.filter((c) => !(isG && c.id === GENRE_NONE)).map((c) => <Item check={sel.indexOf(c.id) >= 0} title={c.id} right={`${c.count} 部`} chevron={false} onTap={() => set(sel.indexOf(c.id) < 0 ? [...sel, c.id] : sel.filter((z) => z !== c.id))} action={isC || isG ? undefined : { label: isFav(c.id) ? "★" : "☆", hint: isFav(c.id) ? "取消收藏這家發行商" : "收藏這家發行商", onTap: () => toggleFavI(c.id) }} />)}
         </Section>
         {list.length ? null : <Empty icon="🔎" text={`找不到相符的${name}`} />}
       </Page>
@@ -6830,7 +6830,8 @@ class App {
               {failed ? <Note kind="warn" text={failed} /> : !q ? <Note text="輸入片名來搜尋。" /> : found.length ? found.map((c) => (
                 <Item
                   thumb={{ src: c.p ? "https://image.tmdb.org/t/p/w154" + c.p : "", url: c.p ? "https://image.tmdb.org/t/p/w154" + c.p : "" }}
-                  title={(this.genrePick === c.id ? "✓ " : "") + esc(c.t || c.o)}
+                  check={this.genrePick === c.id}
+                  title={esc(c.t || c.o)}
                   subtitle={[[c.y ? String(c.y) : "年份不明", c.o && c.o !== c.t ? c.o : ""].filter(Boolean).join("｜"), names(c.g) || "（TMDB 沒有標類別）"].join("\n")}
                   accent={this.genrePick === c.id}
                   chevron={false}
@@ -7128,7 +7129,7 @@ class App {
             return (
               <div class={"cn srp" + (whole ? " all" : "")}>
                 <button class="cn-head sr-head" aria-pressed={whole ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); return flip(wk); }}>
-                  <span class={"sr-box" + (whole ? " on" : "")} aria-hidden="true" />
+                  <span class={"ck sr-box" + (whole ? " on" : "")} aria-hidden="true" />
                   <b>{esc(x.name)}</b>
                   {dates.length > 1 ? <span>{esc(day(x.date))}</span> : null}
                   <span>{whole ? wholeWord : film ? "選整部" : "選整間"}</span>
@@ -7326,7 +7327,7 @@ class App {
       const next = rest.indexOf(id) < 0 ? [...rest, id] : rest.filter((x) => x !== id);
       this.nowScopes = next.length ? next : rest; // 至少留一個
     };
-    const row = (id: string, title: string, note: string, right: string) => <Item icon={sel.indexOf(id) >= 0 ? "✅" : "⬜️"} title={title} subtitle={note} right={right} chevron={false} onTap={() => pick(id)} />;
+    const row = (id: string, title: string, note: string, right: string) => <Item check={sel.indexOf(id) >= 0} title={title} subtitle={note} right={right} chevron={false} onTap={() => pick(id)} />;
     return (
       <Page title="找哪些影城" subtitle={`已選 ${sel.length} 個`} onBack={() => this.back()}>
         <Section hint="可以選好幾個，合在一起找。">
