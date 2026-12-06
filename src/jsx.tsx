@@ -189,10 +189,10 @@ export function Page(props: {
   );
 }
 
-export function Section(props: { title?: string; hint?: string; children?: Children }): string {
+export function Section(props: { title?: string; hint?: string; action?: { label: string; onTap: unknown }; children?: Children }): string {
   return (
     <section class="sec">
-      {props.title ? <h2 class="sec-title">{esc(props.title)}</h2> : null}
+      {props.title && props.action ? <div class="sec-head"><h2 class="sec-title">{esc(props.title)}</h2><button class="sec-act pri" onTap={props.action.onTap}>{esc(props.action.label)}</button></div> : props.title ? <h2 class="sec-title">{esc(props.title)}</h2> : null}
       <div class="group">{props.children}</div>
       {props.hint ? <p class="hint">{esc(props.hint)}</p> : null}
     </section>
