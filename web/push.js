@@ -889,7 +889,7 @@ export class PushHub {
         for (const [k, v] of old) if (v && (v.status === "done" || v.status === "wont")) { await this.state.storage.delete(k); cut++; }
         await this.state.storage.put("fn", n - cut);
       }
-      await this.adminPush({ title: "新的意見回饋：" + ({ bug: "問題回報", data: "資料有誤", idea: "功能建議" }[b.cat] || "其他"), body: Array.from(text).slice(0, 100).join(""), tag: "admin:fb" }).catch(() => 0);
+      await this.adminPush({ title: "新的意見回饋：" + ({ bug: "問題回報", data: "資料有誤", idea: "功能建議" }[b.cat] || "其他"), body: Array.from(text).slice(0, 100).join(""), tag: "admin:fb", url: "/?tab=adminfb&fb=" + id }).catch(() => 0);
     } else if (path !== "/feedback/mine") return json({ error: "not found" }, 404);
     let now = (await this.state.storage.get("fd:" + d)) || [];
     const mine = uid ? (await this.state.storage.get("fu:" + uid)) || [] : null;

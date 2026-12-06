@@ -205,7 +205,7 @@ class App {
     setBackGuard(() => this.stack.length > 1);
     this.go(() => this.homeView(), "讀取影城清單…");
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
-    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
+    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|adminfb|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
     if (startTab) this.openLink(startTab);
     // 管理金鑰登入入口：不放在畫面上（一般使用者不會看到），用網址 ?admin-key 開啟輸入框。
     // 只是「開輸入框」，真正的認證還是靠伺服器的密鑰 ADMIN_KEY，沒設一樣進不去；開完就把參數從網址拿掉
@@ -1671,6 +1671,24 @@ class App {
   openLink(tab: string): void {
     if (tab === "activity") { if (this.sync()) { this.switchTab("activity"); this.socialTab = "act"; } }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
+    else if (tab === "adminfb") {
+      // 從「新的意見回饋」的通知點進來：直接開管理員的回饋清單；網址帶了是哪一則（&fb=…）就再開那一則
+      this.switchTab("settings");
+      const sy = this.sync();
+      if (sy) {
+        this.adminFbTab = "open";
+        this.go(() => this.adminFeedbackView(), "讀取回饋…");
+        const id = (/[?&]fb=([\w-]{6,40})/.exec(String((globalThis as any).location?.search || "")) || [])[1];
+        // 兩頁一次疊好（清單在下、那一則在上）：按返回會回到清單。找不到那一則（被刪了）就顯示清單
+        if (id) this.go(async () => {
+          const r: any = await sy.adm("fb", { op: "list" }).catch(() => null);
+          const f = ((r && r.list) || []).find((x: Feedback) => x.id === id);
+          if (!f) return this.adminFeedbackView();
+          if (this.adminFbFor !== id) { this.adminFbFor = id; this.adminFbStatus = f.status; this.adminFbReply = null; this.adminFbUndo = 0; }
+          return this.adminFeedbackItemView(f);
+        }, "讀取回饋…");
+      }
+    }
     else if (tab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
     else if (tab === "log") this.openLog();
     else if (tab === "now" || tab === "past") { this.movieMode = tab === "now" ? "box" : "year"; this.switchTab("movies"); }
@@ -2924,6 +2942,7 @@ class App {
 
   // ── 管理員專區：意見回饋、管理員名單 ──
   adminFbTab = "open"; // open 還沒處理完的／all 全部
+  adminFbFor = ""; // 從通知直接開的是哪一則（只在第一次畫的時候帶入它現在的狀態，之後不蓋掉管理員正在選的）
   adminFbStatus = ""; // 處理某一則時選的狀態
   adminFbReply: string | null = null; // 處理某一則時打到一半的回覆
   adminFbUndo = 0; // 按了哪一筆紀錄的「收回」（再按一次才真的收回）

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1228
+// @movie-schedule-app 電影行程 v2026.12.06-1237
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -758,6 +758,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .wt-quick{margin-top:8px}
 .fb-area.note{min-height:96px;margin-top:8px}
 .fb-cats{display:flex;flex-wrap:wrap;gap:6px}
+/* 表單最上面的一排分類膠囊：到卡片上緣、到下面輸入框的距離一樣（12px） */
+.nt-form>.fb-cats:first-child{padding-top:8px}
+.nt-form>.fb-cats+.fb-area{margin-top:12px}
 .fb-cats .cm-tag{display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px;line-height:1}
 /* 一排平行選項自己佔一張卡片：上下留一樣多、每顆一樣寬 */
 .fb-st{display:flex;gap:6px;padding:12px var(--inset)}
