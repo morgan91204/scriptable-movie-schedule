@@ -61,6 +61,8 @@ export function socialInit(sql) {
   sql.exec("CREATE INDEX IF NOT EXISTS uploads_m ON uploads (m, share)");
   // h = 圖片內容的指紋：同一個人再傳同一張就直接用上次那個網址，不會在 ImgBB 和後台多一筆
   if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'h'").toArray().length) sql.exec("ALTER TABLE uploads ADD COLUMN h TEXT NOT NULL DEFAULT ''");
+  // rm = ImgBB 上的檔案刪了沒：0 還在、1 刪掉了、2 要刪但自動刪除沒成功（管理員到刪除頁手動刪）
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'rm'").toArray().length) sql.exec("ALTER TABLE uploads ADD COLUMN rm INTEGER NOT NULL DEFAULT 0");
   // 照片被檢舉：一個人對一張只算一次；管理員按「沒問題」或「拿掉」就清掉
   sql.exec("CREATE TABLE IF NOT EXISTS upload_reports (url TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (url, by))");
   // 上傳失敗的紀錄（只留最近 30 筆，給管理員看 ImgBB 回了什麼；不存圖、不存金鑰）
@@ -215,6 +217,25 @@ async function personFind(env, sql, token, q) {
     .map((x) => ({ id: x.id, name: String(x.name).slice(0, 60), ...(x.original_name && x.original_name !== x.name ? { o: String(x.original_name).slice(0, 60) } : {}), p: tmdbImg(x.profile_path), k: String(x.known_for_department || "").slice(0, 20) }));
   put(k, JSON.stringify(list));
   return list;
+}
+/** 把一張上傳的照片從 ImgBB 刪掉（刪除帳號、管理員拿掉照片時）。ImgBB 沒有刪除用的 API，只有上傳時發給我們的「刪除頁」網址：
+ *  這裡做的就是打開那一頁、按下它的刪除鈕（送出頁面上的表單）。回傳 true = ImgBB 回覆刪除成功；其他情況一律 false，由管理員到刪除頁手動刪。
+ *  請求不帶使用者或片刻的任何識別資料 */
+async function imgbbRemove(env, del) {
+  const m = /^https:\/\/ibb\.co\/([A-Za-z0-9]{3,20})\/([A-Za-z0-9]{8,80})$/.exec(String(del || ""));
+  if (!m) return false;
+  const base = env.IBB_BASE || "https://ibb.co";
+  try {
+    const page = await fetch(`${base}/${m[1]}/${m[2]}`, { signal: AbortSignal.timeout(15000) });
+    if (!page.ok) return false;
+    const tok = (/auth_token["']?\s*[=:]\s*["']([0-9a-f]{16,80})["']/.exec(await page.text()) || [])[1];
+    if (!tok) return false;
+    const cookie = (page.headers.getSetCookie ? page.headers.getSetCookie() : []).map((c) => c.split(";")[0]).join("; ");
+    const body = new URLSearchParams({ auth_token: tok, pathname: `/${m[1]}/${m[2]}`, action: "delete", delete: "image", from: "resource", "deleting[id]": m[1], "deleting[hash]": m[2] });
+    const r = await fetch(base + "/json", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8", accept: "application/json", ...(cookie ? { cookie } : {}) }, body: body.toString(), signal: AbortSignal.timeout(15000) });
+    const d = await r.json().catch(() => null);
+    return !!(r.ok && d && (d.status_code === 200 || (d.success && d.success.code === 200)));
+  } catch (_) { return false; }
 }
 async function giftWall(env, sql, token, imdb, fresh) {
   const k = "img4:" + imdb; // img2 = 多記了海報的地區（中文要分得出臺灣版）；img3 = 不再只留前 240 張；img4 = 多了背景圖（橫的，b: 1）
@@ -1009,6 +1030,19 @@ export async function social(hub, path, b) {
     }
     const left = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?", uid).c;
     if (!left) {
+      // 這個帳號上傳過的特典照片：別人選用的改成不配圖，ImgBB 上的檔案一併刪掉（一次 4 張；沒刪成功的標起來給管理員手動刪）。
+      // 處理過的那一筆不再記是誰傳的
+      let failed = 0;
+      for (const u of all(sql, "SELECT id, url, del, rm FROM uploads WHERE uid = ? LIMIT 4", uid)) {
+        sql.exec("UPDATE gifts SET img = '' WHERE img = ?", u.url);
+        sql.exec("DELETE FROM upload_reports WHERE url = ?", u.url);
+        const ok = u.rm === 1 || (await imgbbRemove(hub.env, u.del));
+        if (!ok) failed++;
+        sql.exec("UPDATE uploads SET gone = 1, share = 0, uid = '', rm = ? WHERE id = ?", ok ? 1 : 2, u.id);
+      }
+      if (failed) await hub.adminPush({ title: "有照片要手動刪除", body: "有人刪除了帳號，他上傳的照片沒有自動刪成功。到 管理員專區 → 使用者上傳的照片 處理。", tag: "admin:upload-rm" }).catch(() => 0);
+      const upLeft = one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ?", uid).c;
+      if (upLeft) return json({ ok: true, left: upLeft });
       sql.exec("DELETE FROM follows WHERE a = ? OR b = ?", uid, uid);
       sql.exec("DELETE FROM follow_reqs WHERE a = ? OR b = ?", uid, uid);
       sql.exec('DELETE FROM activity WHERE "to" = ? OR actor = ?', uid.slice(0, 40), uid);
@@ -1092,15 +1126,20 @@ export async function social(hub, path, b) {
     for (const r of all(sql, "SELECT url, share FROM uploads WHERE uid = ? AND m = ? AND gone = 0", uid, m)) own[r.url] = !!r.share;
     return json({ ok: true, list, own });
   }
-  if (op === "upload-list" || op === "upload-drop" || op === "upload-keep") {
-    // 管理員：最近上傳的特典照片（看有沒有不適當的）。拿掉 = 用到這張的特典改成不配圖；ImgBB 上的檔案要用刪除頁手動刪
+  if (op === "upload-list" || op === "upload-drop" || op === "upload-keep" || op === "upload-rm-done") {
+    // 管理員：最近上傳的特典照片（看有沒有不適當的）。拿掉 = 用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉（沒刪成功的標 rm = 2，到刪除頁手動刪）
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     if (op === "upload-drop") {
       const row = one(sql, "SELECT * FROM uploads WHERE id = ?", Number(b.id) || 0);
       if (!row) return json({ error: "not found" }, 404);
       sql.exec("UPDATE gifts SET img = '' WHERE img = ?", row.url);
-      sql.exec("UPDATE uploads SET gone = 1 WHERE id = ?", row.id);
       sql.exec("DELETE FROM upload_reports WHERE url = ?", row.url);
+      const removed = row.rm === 1 || (await imgbbRemove(hub.env, row.del)); // ImgBB 上的檔案也刪掉；沒成功就標成要手動刪
+      sql.exec("UPDATE uploads SET gone = 1, share = 0, rm = ? WHERE id = ?", removed ? 1 : 2, row.id);
+      return json({ ok: true, removed });
+    }
+    if (op === "upload-rm-done") { // 管理員到刪除頁手動刪好了
+      sql.exec("UPDATE uploads SET rm = 1 WHERE id = ? AND gone = 1", Number(b.id) || 0);
       return json({ ok: true });
     }
     if (op === "upload-keep") { // 看過了、沒問題：清掉這張的檢舉
@@ -1109,9 +1148,10 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM upload_reports WHERE url = ?", row.url);
       return json({ ok: true });
     }
-    const reported = one(sql, "SELECT COUNT(DISTINCT r.url) AS c FROM upload_reports r JOIN uploads u ON u.url = r.url AND u.gone = 0").c;
+    // 待處理 = 被檢舉的 + 要刪但 ImgBB 上還沒刪掉的
+    const reported = one(sql, "SELECT COUNT(DISTINCT r.url) AS c FROM upload_reports r JOIN uploads u ON u.url = r.url AND u.gone = 0").c + one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE rm = 2").c;
     if (b.count) return json({ ok: true, reported });
-    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.at, u.share, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used, (SELECT COUNT(*) FROM upload_reports r WHERE r.url = u.url) AS rep FROM uploads u LEFT JOIN users s ON s.uid = u.uid ORDER BY (rep > 0 AND u.gone = 0) DESC, u.id DESC LIMIT 60");
+    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.rm, u.at, u.share, (u.uid = '') AS wiped, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used, (SELECT COUNT(*) FROM upload_reports r WHERE r.url = u.url) AS rep FROM uploads u LEFT JOIN users s ON s.uid = u.uid ORDER BY (u.rm = 2) DESC, (rep > 0 AND u.gone = 0) DESC, u.id DESC LIMIT 60");
     return json({ ok: true, reported, list: rows, fails: all(sql, "SELECT at, st, msg, kb FROM upload_fail ORDER BY id DESC LIMIT 10") });
   }
   if (op === "gift-wall") {

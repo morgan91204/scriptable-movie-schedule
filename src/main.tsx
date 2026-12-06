@@ -895,7 +895,7 @@ class App {
         </Section>
         <Section title="內容">
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
-          <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張被檢舉")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
+          <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張待處理")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
@@ -1755,7 +1755,7 @@ class App {
   wipeConfirmView(): string {
     return (
       <Page title="確定要刪除？" onBack={() => this.back()}>
-        <Note kind="warn" text="片單、特典紀錄、暱稱、追蹤關係，還有你用這個帳號評的分和寫的短評都會刪掉，救不回來。" />
+        <Note kind="warn" text="片單、特典紀錄和你上傳的特典照片、暱稱、追蹤關係，還有你用這個帳號評的分和寫的短評都會刪掉，救不回來。" />
         <Button label="確定刪除" kind="danger" onTap={async () => {
           try { await this.wipeSocial(); await this.ui.toast("已刪除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
           this.back(); this.back();
@@ -3022,24 +3022,25 @@ class App {
       </div>
     );
   }
-  /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖；ImgBB 上的檔案要點「刪除頁」到 ImgBB 手動刪 */
+  /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉；自動刪除沒成功的（rm = 2）到「刪除頁」手動刪 */
   async adminUploadsView(): Promise<string> {
-    const r = await social<{ list: { id: number; url: string; del: string; gone: number; at: number; name: string; used: number; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", {});
+    const r = await social<{ list: { id: number; url: string; del: string; gone: number; rm?: number; wiped?: number; at: number; name: string; used: number; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", {});
     const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section title={`最近 ${r.list.length} 張`} hint="拿掉：用到這張的特典改成不配圖，之後也不能再用。ImgBB 上的檔案沒有刪除的 API，要點「刪除頁」到 ImgBB 確認刪除。">
+        <Section title={`最近 ${r.list.length} 張`} hint="拿掉：用到這張的特典改成不配圖，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。">
           {r.list.length ? r.list.map((x) => (
             <div class="item up-row">
               <img class="up-th" src={x.url} alt="" loading="lazy" />
               <div class="up-tx">
-                <b>{esc(x.name || "（沒有暱稱）")}{x.rep && !x.gone ? <em class="up-rep">被檢舉 {x.rep} 次</em> : null}</b>
-                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : "")}</span>
+                <b>{esc(x.wiped ? "（帳號已刪除）" : x.name || "（沒有暱稱）")}{x.rep && !x.gone ? <em class="up-rep">被檢舉 {x.rep} 次</em> : null}{x.rm === 2 ? <em class="up-rep">要手動刪</em> : null}</b>
+                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" + (x.rm === 1 ? "・ImgBB 上已刪除" : x.rm === 2 ? "・ImgBB 上還在" : "") : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : "")}</span>
                 <span class="up-act">
                   <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button>
-                  {x.del ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
+                  {x.del && x.rm !== 1 ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
+                  {x.rm === 2 ? <button type="button" onTap={async () => { try { await social("upload-rm-done", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成刪好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>刪好了</button> : null}
                   {x.rep && !x.gone ? <button type="button" onTap={async () => { try { await social("upload-keep", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成沒問題"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>沒問題</button> : null}
-                  {x.gone ? null : <button type="button" class="up-drop" onTap={async () => { try { await social("upload-drop", { id: x.id }); await this.ui.toast("已拿掉"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>拿掉</button>}
+                  {x.gone ? null : <button type="button" class="up-drop" onTap={async () => { try { const d = await social<{ removed?: boolean }>("upload-drop", { id: x.id }); this.adminTodo = null; await this.ui.toast(d.removed ? "已拿掉，ImgBB 上也刪了" : "已拿掉；ImgBB 上沒刪成功，請點刪除頁"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>拿掉</button>}
                 </span>
               </div>
             </div>
@@ -3218,8 +3219,8 @@ class App {
         <Item icon="🚪" title="登出" subtitle="這台的收藏會留著，只是不再同步" chevron={false} onTap={async () => { await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); }} />
       </Section>
       <Section title="刪除（救不回來）">
-        {this.hasProfile !== false ? <Item danger full icon="🧹" title="只刪除我的片單和個人檔案" subtitle="片單、特典、暱稱、追蹤關係、用帳號評的分和短評會刪掉，救不回來；不會登出，收藏和設定的同步不受影響" chevron={false} onTap={() => this.go(() => this.wipeConfirmView())} /> : null}
-        <Item danger full icon="🗑" title="刪除帳號裡的資料並登出" subtitle="伺服器上的設定、片單、特典、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出；這台的收藏會留著" chevron={false} onTap={async () => { await this.wipeSocial().catch(() => undefined); await sy.wipe(); this.syncWho = null; this.syncNote = ""; this.pushSync(); await this.ui.toast("已刪除並登出"); }} />
+        {this.hasProfile !== false ? <Item danger full icon="🧹" title="只刪除我的片單和個人檔案" subtitle="片單、特典和上傳的照片、暱稱、追蹤關係、用帳號評的分和短評會刪掉，救不回來；不會登出，收藏和設定的同步不受影響" chevron={false} onTap={() => this.go(() => this.wipeConfirmView())} /> : null}
+        <Item danger full icon="🗑" title="刪除帳號裡的資料並登出" subtitle="伺服器上的設定、片單、特典和上傳的照片、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出；這台的收藏會留著" chevron={false} onTap={async () => { await this.wipeSocial().catch(() => undefined); await sy.wipe(); this.syncWho = null; this.syncNote = ""; this.pushSync(); await this.ui.toast("已刪除並登出"); }} />
       </Section>
       </div>
     );

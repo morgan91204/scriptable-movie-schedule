@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-0905
+// @movie-schedule-app 電影行程 v2026.12.06-0914
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1545,6 +1545,8 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "刪除帳號（或刪除片單和個人檔案）時，你上傳過的特典照片會一併從圖片代管服務移除，不用再另外請站長處理" },
+      { kind: "better", text: "使用者資料的每日備份改成只保留最近 30 天；隱私權政策同步更新" },
       { kind: "better", text: "修正 iPhone 上底部的頁籤列有時浮在畫面中間：選完週次、日期這類選單之後版面沒有歸位" },
       { kind: "better", text: "「關於與資料來源」和「隱私權政策」更新到現在的功能：特典收藏與照片、影人、意見回饋的處理紀錄與通知、站長公告、每日備份、用量統計等" },
       { kind: "new", text: "記錄特典選圖：多了 TMDB 的背景圖（橫的），橫式海報、橫幅可以從這裡挑；語言那一排「全部」移到最前面" },

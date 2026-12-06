@@ -1,4 +1,4 @@
-# 備份使用者資料：片單、特典、收藏、評分、短評、管理員的認定、片庫，每天一份，存到「不公開」的程式庫（這個程式庫是公開的，不能放這裡）。
+# 備份使用者資料：片單、特典、收藏、評分、短評、管理員的認定、片庫，每天一份、只留最近 30 天，存到「不公開」的程式庫（這個程式庫是公開的，不能放這裡）。
 # 這些資料只存在 Cloudflare 上，沒有別的副本；搬移資料、改資料格式之前也靠它還原。
 # 需要兩個 Actions secret：
 #   BACKUP_TOKEN  只能寫入備份程式庫的權杖（Fine-grained token，Contents: Read and write）
@@ -57,7 +57,7 @@ jobs:
           BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
         run: |
           set -e
-          git clone -q --depth 1 "https://x-access-token:${BACKUP_TOKEN}@github.com/${BACKUP_REPO}.git" "$RUNNER_TEMP/repo"
+          git clone -q "https://x-access-token:${BACKUP_TOKEN}@github.com/${BACKUP_REPO}.git" "$RUNNER_TEMP/repo"
           cd "$RUNNER_TEMP/repo"
           # 這次的內容看起來不完整（帳號或片單比上一份少一半以上）就不蓋掉上一份
           node -e '
@@ -70,7 +70,13 @@ jobs:
           rm -rf hub ratings manifest.json
           cp -r "$RUNNER_TEMP/bk/." .
           git add -A
-          if git diff --cached --quiet; then echo "跟上一份一樣，不用存"; exit 0; fi
-          git -c user.name="backup" -c user.email="backup@users.noreply.github.com" commit -q -m "備份 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
-          git push -q origin HEAD
-          echo "已存好"
+          changed=1
+          if git diff --cached --quiet; then changed=0; echo "跟上一份一樣，不用存"; else git -c user.name="backup" -c user.email="backup@users.noreply.github.com" commit -q -m "備份 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"; fi
+          # 只留最近 30 天的版本：更早的從歷史裡拿掉（使用者刪掉的資料不會一直留在舊備份裡）
+          if [ "$(bash "$GITHUB_WORKSPACE/tools/backup-prune.sh" 30)" = rewritten ]; then
+            git push -q --force origin HEAD
+            echo "已存好，並拿掉 30 天以前的版本（現在留 $(git rev-list --count HEAD) 份）"
+          elif [ "$changed" = 1 ]; then
+            git push -q origin HEAD
+            echo "已存好（現在留 $(git rev-list --count HEAD) 份）"
+          fi
