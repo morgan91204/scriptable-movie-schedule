@@ -4700,7 +4700,22 @@ export interface Profile { name: string; color: string; emoji?: string; bio?: st
 /** 觀影方式（可以複選） */
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
-export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */ }
+/** 一次觀影：哪一天、在哪裡、跟誰（只有自己的片單拿得到每一次；最近的排最前面） */
+export interface Viewing { seen: string; loc?: string; w: { name: string; color: string; emoji?: string }[] }
+/** 一筆紀錄的每一次觀影（自己的片單）。沒有分次的資料就當成一次（三欄上的那一次） */
+export function viewingsOf(e?: DiaryEntry | null): Viewing[] {
+  if (!e) return [];
+  if (e.vs && e.vs.length) return e.vs;
+  return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji })) }] : [];
+}
+/** 發文時填的觀影日期要記到哪一次：跟已有的某一次同一天 → 更新那一次；不同天 → 算新的一次；還沒有紀錄 → 第一次 */
+export function viewingFor(e: DiaryEntry | null | undefined, seen: string): number | "new" {
+  const vs = viewingsOf(e);
+  if (!vs.length) return 0;
+  const i = vs.findIndex((v) => v.seen === (seen || "?"));
+  return i >= 0 ? i : /^\d{4}-/.test(seen) ? "new" : 0;
+}
+export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; vn?: number /* 看過幾次（兩次以上才有） */; vs?: Viewing[]; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */ }
 /** 一則貼文最多幾張照片 */
 export const POST_IMGS = 4;
 /** 發文時可以選的串流平台（也可以自己填） */

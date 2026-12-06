@@ -38,6 +38,8 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS entries (uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', sp INTEGER NOT NULL DEFAULT 0, seen TEXT NOT NULL DEFAULT '', priv INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (uid, k))");
   // how = 觀影方式（後來才加的欄位）：cinema 電影院／second 二輪電影院／stream 串流，可以複選，用逗號接
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
+  // more = 同一部片看了不只一次時，較早的那幾次（JSON：[{ seen, loc, wth }]）；seen／loc／wth 這三欄永遠是最近的那一次
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'more'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN more TEXT NOT NULL DEFAULT ''");
   // loc = 在哪裡看的（發文時填的）：c|影城名、s|串流平台、o|其他；wth = 跟誰一起看（帳號，用逗號接；只能標互相追蹤的人，對方可以自己拿掉）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'loc'").toArray().length) { sql.exec("ALTER TABLE entries ADD COLUMN loc TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE entries ADD COLUMN wth TEXT NOT NULL DEFAULT ''"); }
   // ed = 片單上記的那一則貼文改過內容（畫面標「已編輯」）
@@ -502,15 +504,29 @@ async function dropPostImgs(hub, sql, rows) {
 }
 /** 把某個帳號從所有人的「一起看」裡拿掉（刪除帳號時）。取消追蹤不拿掉：名字留著，只是不能點（見 entryFull 的 go） */
 function untagAll(sql, uid, owner) {
-  for (const r of sql.exec("SELECT uid, k, wth FROM entries WHERE instr(wth, ?) > 0" + (owner ? " AND uid = ?" : ""), uid, ...(owner ? [owner] : [])).toArray())
-    sql.exec("UPDATE entries SET wth = ? WHERE uid = ? AND k = ?", String(r.wth).split(",").filter((x) => x && x !== uid).join(","), r.uid, r.k);
+  for (const r of sql.exec("SELECT uid, k, wth, more FROM entries WHERE (instr(wth, ?) > 0 OR instr(more, ?) > 0)" + (owner ? " AND uid = ?" : ""), uid, uid, ...(owner ? [owner] : [])).toArray())
+    sql.exec("UPDATE entries SET wth = ?, more = ? WHERE uid = ? AND k = ?", untagStr(r.wth, uid), moreStr(moreOf(r).map((v) => ({ ...v, wth: untagStr(v.wth, uid) }))), r.uid, r.k);
+}
+const untagStr = (wth, uid) => String(wth || "").split(",").filter((x) => x && x !== uid).join(",");
+/** 觀影紀錄：一部片可以看很多次。最近的一次放在 seen／loc／wth 三欄（其他地方照舊讀這三欄），較早的放在 more */
+const VIEWS_MAX = 20;
+const moreOf = (r) => { try { const a = JSON.parse((r && r.more) || "[]"); return Array.isArray(a) ? a.filter((v) => v && typeof v === "object").map((v) => ({ seen: String(v.seen || "?"), loc: String(v.loc || ""), wth: String(v.wth || "") })) : []; } catch (_) { return []; } };
+const moreStr = (list) => (list.length ? JSON.stringify(list.map((v) => ({ seen: v.seen, ...(v.loc ? { loc: v.loc } : {}), ...(v.wth ? { wth: v.wth } : {}) }))) : "");
+/** 這一筆的每一次觀影，最近的在前（沒記日期的排最後）；第 0 筆就是三欄上的那一次 */
+export const viewsOf = (r) => (r && (r.seen || r.loc || r.wth) ? [{ seen: r.seen || "?", loc: r.loc || "", wth: r.wth || "" }].concat(moreOf(r)) : []);
+/** 排好、去掉空的，拆回「三欄＋more」 */
+export function viewsPut(list) {
+  const vs = list.filter((v) => v && (v.seen || v.loc || v.wth)).map((v) => ({ seen: v.seen || "?", loc: v.loc || "", wth: v.wth || "" }));
+  vs.sort((a, b) => (a.seen === "?" ? 1 : 0) - (b.seen === "?" ? 1 : 0) || (a.seen < b.seen ? 1 : a.seen > b.seen ? -1 : 0)); // 穩定排序：同一天的維持原本順序
+  const top = vs.slice(0, VIEWS_MAX);
+  return { seen: top[0] ? top[0].seen : "", loc: top[0] ? top[0].loc : "", wth: top[0] ? top[0].wth : "", more: moreStr(top.slice(1)) };
 }
 const one = (sql, q, ...a) => sql.exec(q, ...a).toArray()[0] || null;
 const all = (sql, q, ...a) => sql.exec(q, ...a).toArray();
 /** 我們清單上的串流平台 → TMDB 平台名稱（去掉空白符號、＋換成 plus 之後）長什麼樣 */
 const STREAM_RE = [["Netflix", /^netflix$/], ["Disney+", /^disneyplus$/], ["HBO Max", /^(hbo)?max$/], ["Apple TV+", /^appletv(plus)?$/], ["Prime Video", /^amazon(prime)?video$/], ["CATCHPLAY+", /^catchplay/], ["MyVideo", /myvideo/], ["friDay 影音", /friday/], ["Hami Video", /hami/], ["公視+", /公視|^ptsplus/]];
 const HOW = ["cinema", "second", "stream"];
-const entryOut = (r) => ({ ...fidOut(r), k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}), ...(r.loc ? { loc: r.loc } : {}), ...(r.ed && r.x ? { ed: 1 } : {}) });
+const entryOut = (r) => ({ ...fidOut(r), k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}), ...(r.loc ? { loc: r.loc } : {}), ...(r.ed && r.x ? { ed: 1 } : {}), ...(r.more && moreOf(r).length ? { vn: moreOf(r).length + 1 } : {}) });
 /** 在哪裡看：c|影城名、s|串流平台、o|其他，名稱最多 30 字；格式不對回 null，空的回 "" */
 const LOC_MAX = 30, WITH_MAX = 8;
 const cleanLoc = (x) => {
@@ -523,6 +539,11 @@ const cleanLoc = (x) => {
 function entryFull(sql, viewer, r) {
   const out = entryOut(r);
   if (r.x) { const ph = entryImgs(sql, r.uid, r.k); if (ph.length) out.ph = ph; }
+  // 每一次觀影的日期、地點、同行的人：只給本人（別人只看得到「看過幾次」和最近一次）
+  if (viewer && r.uid === viewer) {
+    const vs = viewsOf(r);
+    if (vs.length) out.vs = vs.map((v) => ({ seen: v.seen, ...(v.loc ? { loc: v.loc } : {}), w: v.wth.split(",").filter(Boolean).map((id) => one(sql, "SELECT * FROM users WHERE uid = ? AND hidden = 0", id)).filter(Boolean).map(userOut) }));
+  }
   const ids = String(r.wth || "").split(",").filter(Boolean);
   if (!ids.length) return out;
   const w = []; let wn = 0;
@@ -610,13 +631,14 @@ export const betterFid = (old, next) => (!next ? old : old && !old.startsWith("k
 /** 評分伺服器回的那一筆（分數、貼文）寫進片單；沒有分數、沒有貼文、也沒標看過，就不留 */
 function upsertEntry(sql, uid, k, title, patch) {
   const old = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, k);
-  const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", loc: old ? old.loc || "" : "", wth: old ? old.wth || "" : "", ed: old ? old.ed || 0 : 0, at: old ? old.at : Date.now(), ...patch };
+  const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", loc: old ? old.loc || "" : "", wth: old ? old.wth || "" : "", more: old ? old.more || "" : "", ed: old ? old.ed || 0 : 0, at: old ? old.at : Date.now(), ...patch };
   e.fid = betterFid(old ? old.fid || "" : "", patch.fid || ""); // 電影編號：這次有帶才更新；正式編號不會被暫時編號蓋掉
   if ((e.how || e.loc || e.wth) && !e.seen) e.seen = "?"; // 填了觀影方式、地點或片友就算看過（沒記日期）
+  if (!e.seen && !e.loc && !e.wth) e.more = "";
   if (!e.s && !e.x && !e.seen) { sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, k); sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ?", uid, k); return null; }
   if (patch.at) e.at = patch.at;
   else if (!old || patch.touch) e.at = Date.now();
-  sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, fid, ed, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, loc = excluded.loc, wth = excluded.wth, fid = excluded.fid, ed = excluded.ed, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.loc || "", e.wth || "", e.fid, e.x && e.ed ? 1 : 0, e.at);
+  sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, more, fid, ed, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, loc = excluded.loc, wth = excluded.wth, more = excluded.more, fid = excluded.fid, ed = excluded.ed, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.loc || "", e.wth || "", e.more || "", e.fid, e.x && e.ed ? 1 : 0, e.at);
   return e;
 }
 function quotaOk(sql, uid) {
@@ -1055,9 +1077,11 @@ export async function social(hub, path, b) {
     // 把自己從別人那一筆的「一起看」裡拿掉
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
-    const e = u ? one(sql, "SELECT wth FROM entries WHERE uid = ? AND k = ?", u.uid, m) : null;
+    const e = u ? one(sql, "SELECT wth, more FROM entries WHERE uid = ? AND k = ?", u.uid, m) : null;
     if (!e) return json({ error: "not found" }, 404);
-    sql.exec("UPDATE entries SET wth = ? WHERE uid = ? AND k = ?", String(e.wth || "").split(",").filter((x) => x && x !== uid).join(","), u.uid, m);
+    // 只拿掉一次：最近那一次有標我就拿那一次（別人看得到的就是那一次）；沒有才拿掉較早那幾次裡的
+    if (String(e.wth || "").split(",").indexOf(uid) >= 0) sql.exec("UPDATE entries SET wth = ? WHERE uid = ? AND k = ?", untagStr(e.wth, uid), u.uid, m);
+    else sql.exec("UPDATE entries SET more = ? WHERE uid = ? AND k = ?", moreStr(moreOf(e).map((v) => ({ ...v, wth: untagStr(v.wth, uid) }))), u.uid, m);
     sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'tag\'', uid.slice(0, 40), u.uid, m);
     return json({ ok: true });
   }
@@ -1498,7 +1522,8 @@ export async function social(hub, path, b) {
     if (b.w !== undefined) {
       // 跟誰一起看：只能標互相追蹤的人；這次新標上的人會收到通知
       if (!Array.isArray(b.w) || b.w.length > WITH_MAX) return json({ error: "一次最多標 " + WITH_MAX + " 位片友" }, 400);
-      const old = one(sql, "SELECT wth FROM entries WHERE uid = ? AND k = ?", uid, m), had = String(old ? old.wth || "" : "").split(",").filter(Boolean);
+      const vsNow = viewsOf(one(sql, "SELECT seen, loc, wth, more FROM entries WHERE uid = ? AND k = ?", uid, m)), cur = b.vi === "new" ? null : vsNow[Number(b.vi) || 0];
+      const had = String(cur ? cur.wth : "").split(",").filter(Boolean); // 只跟「這一次」原本標的人比：這一次新加的才通知
       const ids = [];
       for (const name of b.w) {
         const u = one(sql, "SELECT u.uid FROM users u JOIN follows f1 ON f1.a = ? AND f1.b = u.uid JOIN follows f2 ON f2.a = u.uid AND f2.b = ? WHERE u.name = ? AND u.hidden = 0", uid, uid, String(name || ""));
@@ -1509,6 +1534,22 @@ export async function social(hub, path, b) {
       for (const id of ids) if (had.indexOf(id) < 0) tagged.push(id);
     }
     patch.fid = fid;
+    // 改的是哪一次觀影：vi = 第幾次（0 = 最近那次，沒給就是它）、"new" = 再記一次、vdel = 刪掉那一次。改完重新排（最近的在前）
+    if (b.vi !== undefined || b.vdel) {
+      const row = one(sql, "SELECT seen, loc, wth, more FROM entries WHERE uid = ? AND k = ?", uid, m), vs = viewsOf(row);
+      const isNew = b.vi === "new", i = isNew ? vs.length : Number(b.vi) || 0;
+      if (!Number.isInteger(i) || i < 0 || (!isNew && i >= Math.max(1, vs.length))) return json({ error: "找不到那一次觀影紀錄" }, 404);
+      if (isNew && vs.length >= VIEWS_MAX) return json({ error: "一部片最多記 " + VIEWS_MAX + " 次" }, 400);
+      if (b.vdel) { vs.splice(i, 1); if (!vs.length) patch.how = ""; } // 每一次都刪掉了：觀影方式也清掉（這一筆沒有分數、貼文的話就整筆拿掉）
+      else {
+        const v = vs[i] || (vs[i] = { seen: "", loc: "", wth: "" });
+        if (patch.seen !== undefined) v.seen = patch.seen;
+        if (patch.loc !== undefined) v.loc = patch.loc;
+        if (patch.wth !== undefined) v.wth = patch.wth;
+        if (isNew && !v.seen) v.seen = "?";
+      }
+      Object.assign(patch, viewsPut(vs));
+    }
     const e = upsertEntry(sql, uid, m, b.title, patch);
     if (e && e.priv) tagged.length = 0; // 只有自己看得到的紀錄不通知
     for (const to of tagged) notify(sql, to.slice(0, 40), "tag", uid, { k: m, title: b.title });
@@ -1634,8 +1675,11 @@ export function filmMove(sql, from, to, only, dry) {
     // 兩邊都有：留比較新的那一筆；它沒填的（分數、貼文、觀影日期、觀影方式）用另一筆補上
     const keep = t.at >= r.at ? t : r, old = keep === t ? r : t;
     const e = { ...keep, s: keep.s || old.s, x: keep.x || old.x, sp: keep.x ? keep.sp : old.sp, seen: keep.seen || old.seen, how: keep.how || old.how || "", loc: keep.loc || old.loc || "", wth: keep.wth || old.wth || "", fid: betterFid(old.fid || "", keep.fid || "") };
+    // 兩邊的觀影紀錄合在一起（同一天、同一個地方的算同一次）
+    const vsAll = []; for (const v of viewsOf(keep).concat(viewsOf(old))) if (!vsAll.some((o) => o.seen === v.seen && o.loc === v.loc)) vsAll.push(v);
+    Object.assign(e, viewsPut(vsAll));
     sql.exec("DELETE FROM entries WHERE uid = ? AND k IN (?, ?)", r.uid, from, to);
-    sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, fid, ed, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.uid, to, e.title, e.s, e.x, e.sp, e.seen, e.priv, e.how, e.loc || "", e.wth || "", e.fid, e.x && keep.x && keep.ed ? 1 : 0, e.at);
+    sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, more, fid, ed, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.uid, to, e.title, e.s, e.x, e.sp, e.seen, e.priv, e.how, e.loc || "", e.wth || "", e.more || "", e.fid, e.x && keep.x && keep.ed ? 1 : 0, e.at);
   }
   if (!dry) {
     sql.exec("UPDATE gifts SET k = ? WHERE k = ?" + w, to, from, ...a);

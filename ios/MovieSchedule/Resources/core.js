@@ -420,6 +420,8 @@
     useEvent: () => useEvent,
     useFavPing: () => useFavPing,
     versionKey: () => versionKey,
+    viewingFor: () => viewingFor,
+    viewingsOf: () => viewingsOf,
     voteNote: () => voteNote,
     wallLang: () => wallLang,
     weekday: () => weekday,
@@ -5151,6 +5153,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
   var howLabel = (how) => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
+  function viewingsOf(e) {
+    if (!e) return [];
+    if (e.vs && e.vs.length) return e.vs;
+    return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji })) }] : [];
+  }
+  function viewingFor(e, seen) {
+    const vs = viewingsOf(e);
+    if (!vs.length) return 0;
+    const i = vs.findIndex((v) => v.seen === (seen || "?"));
+    return i >= 0 ? i : /^\d{4}-/.test(seen) ? "new" : 0;
+  }
   var POST_IMGS = 4;
   var STREAMS = ["Netflix", "Disney+", "HBO Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
   var STREAM_MARK = {
@@ -6692,7 +6705,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-2019",
+    version: "2026.12.06-2057",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

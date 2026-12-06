@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, placeLabel, locOf, locBody, locText, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -1221,7 +1221,7 @@ class App {
         </button>
         <div class="en-body">
           <div class="en-top" role="button" onTap={onTap}>
-            <span class="en-title">{esc(e.title)}</span>
+            <span class="en-title">{esc(e.title)}{(e.vn || 0) > 1 ? <span class="fb-tag en-vn">看過 {e.vn} 次</span> : null}</span>
             {e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}
             <span class="nt-rep">›</span>
           </div>
@@ -2110,8 +2110,10 @@ class App {
       this.meMem ? Promise.resolve(this.meMem.data) : social<{ user: Profile | null; counts: SocialCounts }>("me").catch(() => null),
     ]);
     const user = meData ? meData.user : null;
-    const dated = list.filter((e) => /^\d{4}-\d{2}/.test(e.seen));
-    const years = Array.from(new Set(dated.map((e) => Number(e.seen.slice(0, 4))))).sort((a, b) => b - a);
+    // 看了不只一次的片：每一次各算在它那一年（同一年看兩次還是算一部，用那一年裡最近的那一次）
+    const datesOf = (e: DiaryEntry) => viewingsOf(e).map((v) => v.seen).filter((d) => /^\d{4}-\d{2}/.test(d));
+    const dated = list.filter((e) => datesOf(e).length);
+    const years = Array.from(new Set(dated.flatMap((e) => datesOf(e).map((d) => Number(d.slice(0, 4)))))).sort((a, b) => b - a);
     const undated = list.length - dated.length;
     if (!years.length)
       return (
@@ -2121,7 +2123,9 @@ class App {
         </Page>
       );
     const year = years.indexOf(this.yearPick) >= 0 ? this.yearPick : years[0];
-    const es = dated.filter((e) => Number(e.seen.slice(0, 4)) === year);
+    const es = dated.map((e) => { const d = datesOf(e).filter((x) => Number(x.slice(0, 4)) === year).sort().pop(); return d ? (d === e.seen ? e : { ...e, seen: d }) : null; }).filter(Boolean) as DiaryEntry[];
+    // 進戲院幾次：這一年每一次在電影院看的都算（同一部看兩次算兩次）
+    const visits = list.reduce((n, e) => n + viewingsOf(e).filter((v, i) => Number(v.seen.slice(0, 4)) === year && (/^c\|/.test(v.loc || "") || (i === 0 && !v.loc && (e.how || []).some((h) => h === "cinema" || h === "second")))).length, 0);
     const months = Array.from({ length: 12 }, (_, i) => es.filter((e) => Number(e.seen.slice(5, 7)) === i + 1).length);
     const rated = es.filter((e) => e.s > 0), inCinema = es.filter((e) => (e.how || []).some((h) => h === "cinema" || h === "second")).length;
     // 今年最愛：分數最高的五部（同分看誰比較晚看）；設成只有自己看得到的不放，免得分享出去
@@ -2147,7 +2151,7 @@ class App {
     const shareable = !!(user && user.pub && !user.hidden);
     const spec = {
       name: user ? user.name : "我", color: profileColor(user ? user.color : "blue"), ink: profileInk(user ? user.color : "blue"), emoji: (user && user.emoji) || "", year, films: es.length,
-      sub: inCinema ? `其中 ${inCinema} 部在電影院看` : `平均每個月 ${(es.length / (year === Number(todayTPE().slice(0, 4)) ? Number(todayTPE().slice(5, 7)) : 12)).toFixed(1)} 部`,
+      sub: inCinema ? (visits > inCinema ? `其中 ${inCinema} 部在電影院看，進戲院 ${visits} 次` : `其中 ${inCinema} 部在電影院看`) : `平均每個月 ${(es.length / (year === Number(todayTPE().slice(0, 4)) ? Number(todayTPE().slice(5, 7)) : 12)).toFixed(1)} 部`,
       top: top.map((e, i) => ({ poster: posters[i], s: e.s, title: e.title })),
       stats: [
         rated.length ? { v: (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1), unit: "分", label: "平均評分" } : { v: "-", label: "平均評分" },
@@ -2509,16 +2513,26 @@ class App {
             <div class="cm-ends">1 不推薦 · 10 必看</div>
           </div>
         </Section>
-        <Section title="觀影紀錄" hint="這三項都可以不填，改了就會存。填了日期才會算進年度回顧。">
-          {this.recSaved(title, e)}
-        </Section>
+        {(() => {
+          const vs = viewingsOf(e);
+          return (
+            <>
+              <Section title={vs.length > 1 ? `觀影紀錄（${vs.length} 次）` : "觀影紀錄"} >
+                {vs.length ? null : <Note text="可以記在哪裡看、哪一天看的、跟誰一起看；看了不只一次可以各記一筆。" />}
+                {vs.map((v, i) => { const t = this.viewLine(v, e, i === 0); return <Item icon="🎟" title={t.title} subtitle={t.sub} onTap={() => { this.viewAt = i; this.viewSure = false; this.go(() => this.viewView(title, i)); }} />; })}
+              </Section>
+              <div class="en-more en-view"><button class="pf-btn" onTap={() => { this.viewNew = null; this.go(() => this.viewView(title, "new")); }}>{vs.length ? "＋ 再記一次" : "＋ 記下觀影紀錄"}</button></div>
+              {vs.length ? <div class="hint en-hint">點一筆可以改日期、地點、同行的人，或刪掉那一次。填了日期才會算進年度回顧。</div> : null}
+            </>
+          );
+        })()}
         <Section title={mineGifts.length ? `拿到的特典（${mineGifts.length}）` : "拿到的特典"}>
           {mineGifts.length ? <div class="gf-grid">{mineGifts.map((g) => this.giftTile(g, false, true))}</div> : null}
           <div class="gf-add"><Button kind="secondary" label={mineGifts.length ? "＋ 新增特典" : "＋ 記錄特典"} onTap={() => this.openGiftForm(title, { seen: e ? e.seen : "" })} /></div>
         </Section>
         {e ? (
           <Section hint="這一筆不會出現在你的個人頁和別人的動態裡，你在這部片的貼文也會顯示成匿名。分數照樣算進這部片的平均。">
-            <Item sw={!!e.priv} icon="🔒" title="只有自己看得到" chevron={false} onTap={() => this.saveWatch(title, { priv: !e.priv }, e.priv ? "這一筆恢復公開" : "這一筆只有你看得到了")} />
+            <Item sw={!!e.priv} icon="🔒" title="只有自己看得到" chevron={false} onTap={async () => { await this.saveWatch(title, { priv: !e.priv }, e.priv ? "這一筆恢復公開" : "這一筆只有你看得到了"); }} />
           </Section>
         ) : null}
       </Page>
@@ -3210,7 +3224,8 @@ class App {
           dropNotesCache(d.title);
         }
         if (acct) {
-          const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, seen: d.seen, ...locBody(d.loc), w: d.w });
+          const cur = (this.diaryMem ? this.diaryMem.list : []).find((e) => e.k === k);
+          const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, seen: d.seen, ...locBody(d.loc), w: d.w, vi: viewingFor(cur, d.seen) });
           const list = (this.diaryMem ? this.diaryMem.list : []).filter((e) => e.k !== k);
           this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
         }
@@ -5119,7 +5134,7 @@ class App {
   }
   rateOpenFor = ""; // 哪一部片的「你的評分」是展開的（預設收起來，省空間）
   /** 存觀影紀錄（日期、方式、要不要只給自己看）。以伺服器回的那一筆為準更新畫面；觀影方式沒有真的存進去就明講 */
-  async saveWatch(title: string, body: Record<string, unknown>, done: string): Promise<void> {
+  async saveWatch(title: string, body: Record<string, unknown>, done: string): Promise<DiaryEntry | null | undefined> {
     await dataReady();
     const k = dataKey(title);
     try {
@@ -5132,6 +5147,7 @@ class App {
       const got = ((r.entry && r.entry.how) || []).slice().sort().join(",");
       if (want !== null && want !== got) { await this.ui.toast("觀影方式沒有存進去，請過一分鐘再試一次"); return; }
       await this.ui.toast(done);
+      return r.entry;
     } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
   }
   placeCur = ""; // 選地點：現在選的是哪一個
@@ -5163,13 +5179,56 @@ class App {
     );
   }
   /** 已經存在片單裡的那一筆：三列改了就直接存（我的紀錄、電影頁評分卡） */
-  recSaved(title: string, e: DiaryEntry | null): string {
-    const w = ((e && e.w) || []).map((u) => u.name);
-    return this.recRows({ loc: locOf(e), locLabel: e ? placeLabel(e) : "", seen: e ? e.seen : "", w }, {
-      loc: (loc) => this.saveWatch(title, locBody(loc), loc ? `已記下：${locText(loc)}` : "已清除地點"),
-      seen: (d) => this.saveWatch(title, { seen: d }, /^\d{4}-/.test(d) ? `已記下：${d.replace(/-/g, "/")} 看的` : d === "?" ? "已記為看過，補上日期就會算進年度回顧" : "已清除日期"),
-      w: (list) => (list.slice().sort().join("\n") === w.slice().sort().join("\n") ? undefined : this.saveWatch(title, { w: list }, list.length ? "已更新一起看的片友" : "已清除一起看的片友")),
+  recSaved(title: string, e: DiaryEntry | null, i = 0, moved?: (e: DiaryEntry | null | undefined, v: { seen: string; loc: string }) => void): string {
+    // i = 第幾次觀影（0 = 最近那次）。改了日期之後順序可能變：moved 告訴呼叫的人這一次現在長什麼樣，好找回它排到第幾
+    const v = viewingsOf(e)[i], first = i === 0;
+    const w = v ? v.w.map((u) => u.name) : [], loc = first ? locOf(e) || (v && v.loc) || "" : (v && v.loc) || "", seen = v ? (first && e ? e.seen : v.seen) : "";
+    const save = async (body: Record<string, unknown>, done: string, next: { seen: string; loc: string }) => { const r = await this.saveWatch(title, { ...body, vi: i }, done); if (moved && r !== undefined) moved(r, next); };
+    return this.recRows({ loc, locLabel: first && e ? placeLabel(e) : "", seen, w }, {
+      loc: (l) => save(locBody(l), l ? `已記下：${locText(l)}` : "已清除地點", { seen, loc: /^h\|/.test(l) ? "" : l }),
+      seen: (d) => save({ seen: d }, /^\d{4}-/.test(d) ? `已記下：${d.replace(/-/g, "/")} 看的` : d === "?" ? "已記為看過，補上日期就會算進年度回顧" : "已清除日期", { seen: d || "?", loc: /^h\|/.test(loc) ? "" : loc }),
+      w: (list) => (list.slice().sort().join("\n") === w.slice().sort().join("\n") ? undefined : save({ w: list }, list.length ? "已更新一起看的片友" : "已清除一起看的片友", { seen, loc: /^h\|/.test(loc) ? "" : loc })),
     });
+  }
+  /** 一次觀影在清單上的兩行字：日期／地點・跟誰 */
+  viewLine(v: Viewing, e: DiaryEntry | null, first: boolean): { title: string; sub: string } {
+    const place = first && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", names = v.w.map((u) => u.name);
+    return { title: /^\d{4}-/.test(v.seen) ? v.seen.replace(/-/g, "/") : "不記得日期", sub: [place, names.length ? `跟 ${names.length > 3 ? `${names.slice(0, 3).join("、")} 等 ${names.length} 位` : names.join("、")}` : ""].filter(Boolean).join("・") };
+  }
+  viewAt = 0; // 觀影紀錄頁：正在看第幾次
+  viewNew: { loc: string; seen: string; w: string[] } | null = null; // 「再記一次」還沒存的那一筆
+  viewSure = false;
+  /** 一次觀影：三列改了就存；可以刪掉這一次。i = "new" 是再記一次（填好按儲存才寫入） */
+  async viewView(title: string, mode: number | "new"): Promise<string> {
+    await dataReady();
+    const k = dataKey(title);
+    const e = (await this.myDiary().catch(() => [] as DiaryEntry[])).find((x) => x.k === k) || null;
+    if (mode === "new") {
+      const d = this.viewNew || (this.viewNew = { loc: "", seen: todayTPE(), w: [] });
+      return (
+        <Page title="再記一次" subtitle={`《${title}》`} onBack={() => this.back()}>
+          <Section hint="這三項都可以不填。">{this.recRows(d, { loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}</Section>
+          <Section><div class="nt-form"><Button label="儲存" onTap={async () => {
+            const r = await this.saveWatch(title, { seen: d.seen || "?", ...locBody(d.loc), w: d.w, vi: viewingsOf(e).length ? "new" : 0 }, "已記下這一次");
+            if (r !== undefined) { this.viewNew = null; this.back(); }
+          }} /></div></Section>
+        </Page>
+      );
+    }
+    const vs = viewingsOf(e), i = Math.min(this.viewAt, Math.max(0, vs.length - 1));
+    if (!vs.length) return <Page title="觀影紀錄" subtitle={`《${title}》`} onBack={() => this.back()}><Section><Note text="這一次已經刪掉了。" /></Section></Page>;
+    const moved = (r: DiaryEntry | null | undefined, v: { seen: string; loc: string }) => { const at = viewingsOf(r).findIndex((x) => x.seen === v.seen && (x.loc || "") === v.loc); this.viewAt = at >= 0 ? at : 0; };
+    return (
+      <Page title="觀影紀錄" subtitle={`《${title}》`} onBack={() => this.back()}>
+        <Section hint="改了就會存。填了日期才會算進年度回顧。">{this.recSaved(title, e, i, moved)}</Section>
+        <Section><div class="nt-form"><Button kind="danger" label={this.viewSure ? "再按一次，確定刪除" : "刪除這一次"} onTap={async () => {
+          if (!this.viewSure) { this.viewSure = true; return; }
+          this.viewSure = false;
+          const r = await this.saveWatch(title, { vi: i, vdel: 1 }, "已刪除這一次");
+          if (r !== undefined) this.back();
+        }} /></div></Section>
+      </Page>
+    );
   }
   friendsMem: Record<string, { at: number; list: DiaryEntry[] }> = {};
   friendsOpenFor = ""; // 哪一部片的「你追蹤的人」是展開的
