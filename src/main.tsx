@@ -4041,7 +4041,12 @@ class App {
         {dates.length ? await this.bonusRow(date) : ""}
         <div data-busy="1">
           {!dates.length ? <Section><Empty icon="🗓" text="目前沒有公布的場次" /></Section> : failed ? <Section><Note kind="warn" text={failed} /></Section> : !r || !r.movies.length ? <Section><Empty icon="🎞" text="這天沒有可讀取的場次" /></Section> : (
-            <Section title={`${dateLabel(date)}・${r.movies.length} 部電影`} hint="點時間直接選那一場；點片名看海報、評分和劇情。">
+            <section class="sec">
+              {this.repHead(`${dateLabel(date)}・${r.movies.length} 部電影`, `回報${c.name}的場次有誤`, () => {
+                this.showRep = { by: "film", title: c.name, scope: "", rows: r!.movies.map((m) => ({ id: m.title, name: m.title, date, url: r!.sourceUrl || c.url, versions: m.versions.map((v) => ({ label: v.label, times: [...v.times].sort(byShowtime) })) })), pick: [], why: "", text: "" };
+                this.go(() => this.showReportView());
+              })}
+              <div class="group">
               {r.movies.map((m) => {
                 const all = ([] as string[]).concat(...m.versions.map((v) => v.times));
                 const left = all.filter(upcoming).length;
@@ -4074,7 +4079,9 @@ class App {
                   </div>
                 );
               })}
-            </Section>
+              </div>
+              <p class="hint">點時間直接選那一場；點片名看海報、評分和劇情。</p>
+            </section>
           )}
         </div>
         <Section>
@@ -5139,8 +5146,13 @@ class App {
           <b>{esc(`${c.name}・${dateLabel(date)}`)}</b>
           {tw ? <button onTap={() => this.go(() => this.movieView(tw, date), `讀取《${tw.title}》的放映影城…`)}>看其他影城 ›</button> : null}
         </div>
-        {m.versions.map((v) => (
-          <Section title={v.label}>
+        {m.versions.map((v, vi) => (
+          <section class="sec">
+            {vi === 0 ? this.repHead(v.label, `回報《${m.title}》在${c.name}的場次有誤`, () => {
+              this.showRep = { by: "film", title: c.name, scope: "", rows: [{ id: m.title, name: m.title, date, url: r.sourceUrl || c.url, versions: m.versions.map((x) => ({ label: x.label, times: [...x.times].sort(byShowtime) })) }], pick: [], why: "", text: "" };
+              this.go(() => this.showReportView());
+            }) : <h2 class="sec-title">{esc(v.label)}</h2>}
+            <div class="group">
             <Chips>
               {[...v.times].sort(byShowtime).map((t) => {
                 const past = isToday && t <= now && !lateIsTonight(c.source, t);
@@ -5162,7 +5174,8 @@ class App {
                 );
               })}
             </Chips>
-          </Section>
+            </div>
+          </section>
         ))}
         {about.text || about.credits ? (
           <Section title="劇情簡介" hint="簡介來自場次通。">
@@ -6750,15 +6763,10 @@ class App {
         <div data-busy="1">{groups.map((g) => (
           <section class="sec">
             {/* 每一區標題右邊：回報這一區的場次有誤（選影城或場次、選問題、送進意見回饋） */}
-            <div class="sec-head">
-              <h2 class="sec-title">{esc(`${g.title}（${new Set(g.list.map((r) => r.cinema.id)).size} 間）`)}</h2>
-              <button class="sec-act" aria-label={`回報${g.title}的場次有誤`} onTap={() => {
-                this.showRep = { title: d.title || m.title, scope: g.title, rows: g.list.map(({ date: dt, cinema: c }) => ({ id: c.id, name: c.name, date: dt, url: toCinema(c).source === "tw" ? `${TW}/cinemas/${c.id}/${dt}/` : toCinema(c).url, versions: c.versions.map((v) => ({ label: v.label, times: [...v.times].sort(byShowtime) })) })), pick: [], why: "", text: "" };
-                this.go(() => this.showReportView());
-              }}>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14V2.5M3.5 3h8l-1.6 2.75L11.5 8.5h-8" /></svg>回報
-              </button>
-            </div>
+            {this.repHead(`${g.title}（${new Set(g.list.map((r) => r.cinema.id)).size} 間）`, `回報${g.title}的場次有誤`, () => {
+              this.showRep = { title: d.title || m.title, scope: g.title, rows: g.list.map(({ date: dt, cinema: c }) => ({ id: c.id, name: c.name, date: dt, url: toCinema(c).source === "tw" ? `${TW}/cinemas/${c.id}/${dt}/` : toCinema(c).url, versions: c.versions.map((v) => ({ label: v.label, times: [...v.times].sort(byShowtime) })) })), pick: [], why: "", text: "" };
+              this.go(() => this.showReportView());
+            })}
             <div class="group">
             {g.list.map(({ day, date: dt, cinema: c }) => {
               const movie: Movie = { title: d.title || m.title, runtime, rating: d.rating || m.rating, versions: c.versions, runtimeFrom: d.runtime ? d.runtimeFrom : m.runtimeFrom };
@@ -6810,7 +6818,19 @@ class App {
 
   // ── 回報場次有誤 ──
   /** 回報頁的內容：哪部片、哪一區、那一區的影城和場次；pick = 選了哪些（「影城|日期|*」是整間、「影城|日期|第幾個版本|時間」是一場） */
-  showRep: { title: string; scope: string; rows: { id: string; name: string; date: string; url: string; versions: { label: string; times: string[] }[] }[]; pick: string[]; why: string; text: string } | null = null;
+  /** 區段標題＋右邊的「回報」小按鈕（電影頁各區、影城頁、影城單片頁共用） */
+  repHead(title: string, aria: string, open: () => void): string {
+    return (
+      <div class="sec-head">
+        <h2 class="sec-title">{esc(title)}</h2>
+        <button class="sec-act" aria-label={aria} onTap={open}>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14V2.5M3.5 3h8l-1.6 2.75L11.5 8.5h-8" /></svg>回報
+        </button>
+      </div>
+    );
+  }
+  /** by = "film"：從影城那邊回報（title 是影城、每一列是一部片）；沒給 = 從電影頁回報（title 是片名、每一列是一間影城） */
+  showRep: { by?: "film"; title: string; scope: string; rows: { id: string; name: string; date: string; url: string; versions: { label: string; times: string[] }[] }[]; pick: string[]; why: string; text: string } | null = null;
   /** 回報場次有誤：選影城或場次（可以好幾個）、選是什麼問題、補充說明，送進意見回饋的「資料有誤」。場次是直接讀來源的，回報不會自動改資料 */
   showReportView(): string {
     const r = this.showRep;
@@ -6826,13 +6846,14 @@ class App {
       r.pick = [...r.pick, k];
     };
     const why = SHOW_REP_WHY.find((w) => w.id === r.why) || null;
+    const film = r.by === "film", wholeWord = film ? "整部片" : "整間", one = r.rows.length === 1;
     // 送出的文字：片名、日期、每間影城選了哪些場次、問題、補充；一則最多 500 字（意見回饋的上限）
     const build = () => {
-      const lines = [`【場次有誤】${r.title}｜${dates.map(day).join("、")}｜${r.scope}`];
+      const lines = [`【場次有誤】${r.title}｜${dates.map(day).join("、")}${r.scope ? `｜${r.scope}` : ""}`];
       for (const x of r.rows) {
         const whole = has(`${x.id}|${x.date}|*`);
         const parts = x.versions.map((v, vi) => { const ts = v.times.filter((t) => has(`${x.id}|${x.date}|${vi}|${t}`)); return ts.length ? `${v.label} ${ts.join("、")}` : ""; }).filter(Boolean);
-        if (whole || parts.length) lines.push(`${x.name}${dates.length > 1 ? `（${day(x.date)}）` : ""}｜${whole ? "整間" : ""}${whole && parts.length ? "；" : ""}${parts.join("；")}`);
+        if (whole || parts.length) lines.push(`${film ? `《${x.name}》` : x.name}${dates.length > 1 ? `（${day(x.date)}）` : ""}｜${whole ? wholeWord : ""}${whole && parts.length ? "；" : ""}${parts.join("；")}`);
       }
       lines.push(`問題：${why ? why.label : ""}`);
       if (r.text.trim()) lines.push(`補充：${r.text.trim()}`);
@@ -6843,7 +6864,7 @@ class App {
     const ready = r.pick.length > 0 && !!why;
     const submit = async (v?: Record<string, string>) => {
       keep(v);
-      if (!r.pick.length) { await this.ui.toast("先點有問題的影城或場次"); return; }
+      if (!r.pick.length) { await this.ui.toast(film ? "先點有問題的電影或場次" : "先點有問題的影城或場次"); return; }
       if (!why) { await this.ui.toast("選一下是什麼問題"); return; }
       if (why.need && Array.from(r.text.trim()).length < 2) { await this.ui.toast(why.need); return; }
       const text = build();
@@ -6856,8 +6877,8 @@ class App {
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
-      <Page title="回報場次有誤" subtitle={`《${r.title}》${dates.length === 1 ? day(dates[0]) + "・" : ""}${r.scope}`} onBack={() => this.back()} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label="送出回報" onTap={submit}>送出</button>}>
-        <Section title={`1. 哪裡有誤${r.pick.length ? `（已選 ${r.pick.length}）` : ""}`} hint="點時間＝那一場有問題；點影城名稱＝整間都有問題。可以選好幾個。">
+      <Page title="回報場次有誤" subtitle={[film ? r.title : `《${r.title}》`, dates.length === 1 ? day(dates[0]) : "", r.scope].filter(Boolean).join("・")} onBack={() => this.back()} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label="送出回報" onTap={submit}>送出</button>}>
+        <Section title={`1. 哪裡有誤${r.pick.length ? `（已選 ${r.pick.length}）` : ""}`} hint={`點時間＝那一場有問題；點${film ? "片名" : "影城名稱"}＝${film ? "這部片的場次" : "整間"}都有問題。可以選好幾個。`}>
           {r.rows.map((x) => {
             const wk = `${x.id}|${x.date}|*`, whole = has(wk);
             return (
@@ -6866,7 +6887,7 @@ class App {
                   <span class={"sr-box" + (whole ? " on" : "")} aria-hidden="true" />
                   <b>{esc(x.name)}</b>
                   {dates.length > 1 ? <span>{esc(day(x.date))}</span> : null}
-                  <span>{whole ? "整間" : "選整間"}</span>
+                  <span>{whole ? wholeWord : film ? "選整部" : "選整間"}</span>
                 </button>
                 {x.versions.map((v, vi) => (
                   <div class="cn-v">
@@ -6881,10 +6902,8 @@ class App {
           })}
         </Section>
         <Section title="2. 是什麼問題">
-          <div class="nt-form">
-            <div class="fb-cats">
+          <div class="fb-cats sr-why">
               {SHOW_REP_WHY.map((w) => <button class={"cm-tag" + (w.id === r.why ? " on" : "")} aria-pressed={w.id === r.why ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); r.why = w.id; }}>{esc(w.label)}</button>)}
-            </div>
           </div>
         </Section>
         <Section title={`3. 補充說明${why && why.need ? "" : "（可以不寫）"}`} hint="場次來自各影城官網與場次通。我們會確認是來源有誤，還是片刻讀錯；處理進度會顯示在設定的「意見回饋」。請不要寫個人資料。">

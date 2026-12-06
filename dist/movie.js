@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1219
+// @movie-schedule-app 電影行程 v2026.12.06-1228
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -135,6 +135,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .srp.all .sr-head span:last-child{color:#ff453a;font-weight:600}
 .tm.bad{background:#ff453a;color:#fff}
 .fb-area.sr-area{min-height:72px}
+/* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
+.sr-why{padding:12px var(--inset)}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:13px;color:var(--fg2)}
@@ -1642,7 +1644,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
-      { kind: "new", text: "電影頁的場次可以回報有誤：每一區（收藏的影城、各縣市）標題右邊的「回報」，點選有問題的影城或場次、選問題類型送出，處理進度在「意見回饋」" },
+      { kind: "new", text: "場次可以回報有誤：電影頁每一區（收藏的影城、各縣市）、影城頁、影城的單片頁，標題右邊都有「回報」，點選有問題的場次、選問題類型送出，處理進度在「意見回饋」" },
       { kind: "better", text: "場次時間排成等寬的格子，一列放得下幾個就放幾個，不會剩一截空白又換行" },
       { kind: "better", text: "票房排行的「週次」那一列跟其他篩選列一樣高，週次改成一行顯示" },
       { kind: "better", text: "「最近的通知」移到設定頁，跟「通知設定」放在一起，不用再點進通知設定裡找" },

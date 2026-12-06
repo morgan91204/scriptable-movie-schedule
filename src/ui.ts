@@ -54,6 +54,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .srp.all .sr-head span:last-child{color:#ff453a;font-weight:600}
 .tm.bad{background:#ff453a;color:#fff}
 .fb-area.sr-area{min-height:72px}
+/* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
+.sr-why{padding:12px var(--inset)}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:13px;color:var(--fg2)}
