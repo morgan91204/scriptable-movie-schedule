@@ -1,4 +1,4 @@
-import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote } from "./social.js";
+import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -430,13 +430,52 @@ export class PushHub {
         //   merge：from 底下全部搬到 to（同一部片有兩個片名）；fid 有給就順便記「這個編號存在 to」
         //   split：from 底下記著 fid 的那幾筆搬到 to（同名的兩部片分開；沒有編號的匿名評分留在原本那一部）
         // 沒帶 go = 只回會搬幾筆（不寫入）。可以重複執行：已經搬過的不會多出一份
-        const x = b.body, kind = x.kind === "split" ? "split" : x.kind === "merge" ? "merge" : "";
+        //   unsplit：復原一次分開——from（片名鍵〔年份〕）底下全部搬回 to，拿掉 fid 的那條例外；nf 有給就把這幾筆的編號改記成 nf
+        //   retag：不搬資料——from 底下記著 fid 的那幾筆改記成 nf（管理員認定「這幾筆其實是另一部」）
+        const x = b.body, kind = ["split", "merge", "unsplit", "retag"].indexOf(x.kind) >= 0 ? x.kind : "";
         const okK = (k) => typeof k === "string" && k.length >= 1 && k.length <= 120;
-        const fid = /^(tt\d{6,10}|tm\d{1,9})$/.test(String(x.fid || "")) ? String(x.fid) : "";
-        if (!kind || !okK(x.from) || !okK(x.to) || x.from === x.to || (kind === "split" && !fid)) return json({ error: "bad request" }, 400);
+        const okF = (f) => (/^(tt\d{6,10}|tm\d{1,9})$/.test(String(f || "")) ? String(f) : "");
+        const fid = okF(x.fid), nf = okF(x.nf);
+        if (kind === "retag" ? !okK(x.from) || !fid || !nf || fid === nf : !kind || !okK(x.from) || !okK(x.to) || x.from === x.to || ((kind === "split" || kind === "unsplit") && !fid) || (nf && nf === fid)) return json({ error: "bad request" }, 400);
         if (!this.env.RATINGS) return json({ error: "評分伺服器沒有連上" }, 502);
         const sql = this.state.storage.sql, dry = x.go !== true, only = kind === "split" ? fid : "";
         const rate = async (body) => { const r = await this.env.RATINGS.admin(body); if (!r || r.error) throw new Error("評分伺服器：" + ((r && r.error) || "沒有回應")); return r; };
+        // 貼文搬過去會換編號：掛在貼文上的照片跟著改掛（要在片名鍵還沒換之前做；先記成負的，免得新舊編號撞在一起）
+        const reImg = (moved) => {
+          const map = (moved && moved.map) || {};
+          for (const o of Object.keys(map)) sql.exec("UPDATE post_imgs SET note = ? WHERE k = ? AND note = ?", -Number(map[o]), x.from, Number(o));
+          sql.exec("UPDATE post_imgs SET note = -note WHERE k = ? AND note < 0", x.from);
+          if (moved) delete moved.map;
+        };
+        /** 收藏清單（每個帳號的同步資料）裡，片名鍵 k、記著 from 編號的改記成 to */
+        const favRetag = async (k, from, to, write) => {
+          let n = 0, start = undefined;
+          for (let page = 0; page < 20; page++) {
+            const got = await this.state.storage.list({ prefix: "u:", limit: 500, ...(start ? { startAfter: start } : {}) });
+            if (!got.size) break;
+            for (const [key, v] of got) {
+              start = key;
+              const list = v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [];
+              const hit = (f) => f && f.key === k && !f.fest && f.fid === from;
+              if (!list.some(hit)) continue;
+              n += list.filter(hit).length;
+              if (write) { v.data.favMovies = list.map((f) => (hit(f) ? { ...f, fid: to } : f)); await this.state.storage.put(key, v); }
+            }
+            if (got.size < 500) break;
+          }
+          return n;
+        };
+        const retagAll = async (k, write) => {
+          const r = fidRetag(sql, k, fid, nf, !write);
+          const far = await rate({ op: "film-retag", m: k, fid, to: nf, ...(write ? { go: true } : {}) });
+          return { entries: r.entries, gifts: r.gifts, favs: await favRetag(k, fid, nf, write), votes: far.votes || 0 };
+        };
+        if (kind === "retag") {
+          try {
+            const r = await retagAll(x.from, !dry);
+            return json({ ok: true, kind, from: x.from, fid, nf, ...r, both: 0, notes: 0, dry });
+          } catch (e) { return json({ error: String((e && e.message) || e) }, 502); }
+        }
         try {
           const plan = filmMove(sql, x.from, x.to, only, true);
           const favOf = (f) => f && f.key === x.from && !f.fest && (!only || f.fid === only);
@@ -463,11 +502,23 @@ export class PushHub {
           const far = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs, fid } : {}) });
           const out = { kind, from: x.from, to: x.to, fid, entries: plan.entries, gifts: plan.gifts, both: plan.both, favs: await favs(false), votes: far.votes || 0, notes: far.notes || 0, dry };
           if (dry) return json({ ok: true, ...out });
+          if (kind === "unsplit") {
+            // 先拿掉例外（之後寫進來的不再放到〔年份〕那邊），再全部搬回去，最後把編號改記
+            await rate({ op: "alias-set", fid, k: "" });
+            aliasDrop(sql, fid, x.from);
+            const back = await rate({ op: "film-move", from: x.from, to: x.to, go: true });
+            reImg(back.moved);
+            filmMove(sql, x.from, x.to, "", false);
+            await favs(true);
+            const tag = nf ? await retagAll(x.to, true) : null;
+            return json({ ok: true, ...out, moved: back.moved || null, retag: tag });
+          }
           // 先把「之後寫進來的放哪裡」記好（兩邊伺服器都記），再搬：搬的期間有人寫入也不會落在舊位置
           if (fid) await rate({ op: "alias-set", fid, k: x.to });
           if (kind === "merge") await rate({ op: "fw-set", k: x.from, to: x.to });
           moveNote(sql, kind, fid, x.from, x.to);
           const moved = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs, fid } : {}), go: true });
+          reImg(moved.moved);
           filmMove(sql, x.from, x.to, only, false);
           await favs(true);
           return json({ ok: true, ...out, moved: moved.moved || null });

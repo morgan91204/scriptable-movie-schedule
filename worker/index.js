@@ -115,6 +115,11 @@ async function adminOp(env, b) {
     await from.moveDrop(d, b.from);
     return { ok: true, ...plan, moved: got };
   }
+  if (op === "film-retag") {
+    // 這部片底下，評分時記著 fid 的那幾筆改記成 to（管理員認定「這幾筆其實是另一部」；不搬資料）。go 不是 true = 只算幾筆
+    if (!okMovie(b.m) || !okFid(b.fid) || !okFid(b.to) || b.fid === b.to) return { error: "bad request" };
+    return env.MOVIE.get(env.MOVIE.idFromName(b.m)).retagFid(b.fid, b.to, b.go === true);
+  }
   if (op === "dump-index") return { dump: await index.dump() }; // 備份用：總表（各片的評分分布、管理員的認定、短評摘要）
   if (!okMovie(b.m)) return { error: "bad movie" };
   const movie = env.MOVIE.get(env.MOVIE.idFromName(b.m));
@@ -193,7 +198,7 @@ export class AccountRpc extends WorkerEntrypoint {
 export class AdminRpc extends WorkerEntrypoint {
   async admin(body) {
     const op = String((body && body.op) || "");
-    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "film-move"].indexOf(op) < 0) return { error: "bad op" };
+    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "film-move", "film-retag"].indexOf(op) < 0) return { error: "bad op" };
     return adminOp(this.env, body);
   }
 }
@@ -508,17 +513,24 @@ export class Movie extends DurableObject {
     // 只搬一部分（同名的兩部片分開）：名單上的人（登入的，網頁伺服器照片單上的編號給的），加上評分時記著這個編號的（沒登入的也算）
     const only = Array.isArray(devs) || fid ? new Set([...(devs || []), ...(fid ? rows.filter((v) => v.fid === fid).map((v) => v.dev) : [])]) : null;
     const votes = rows.filter((v) => !only || only.has(v.dev));
-    const every = all("SELECT id, dev, x, sp, at, hidden, keep, rs, parent, del FROM notes ORDER BY id");
+    const every = all("SELECT id, dev, x, sp, at, hidden, keep, rs, parent, del, ed FROM notes ORDER BY id");
     const take = new Set();
     for (const n of every) if (!only || (only.has(n.dev) && !n.parent) || take.has(n.parent)) take.add(n.id); // 依編號順序：上層先出現，回覆跟著上層走
     const notes = every.filter((n) => take.has(n.id));
     return { votes, notes, note_votes: all("SELECT id, dev, v FROM note_votes").filter((r) => take.has(r.id)), note_reports: all("SELECT id, dev, why, at FROM note_reports").filter((r) => take.has(r.id)) };
+  }
+  retagFid(fid, to, go) {
+    this.ensureFid();
+    const votes = this.sql.exec("SELECT COUNT(*) AS c FROM votes WHERE fid = ?", fid).toArray()[0].c;
+    if (go) this.sql.exec("UPDATE votes SET fid = ? WHERE fid = ?", to, fid);
+    return { ok: true, votes };
   }
   /** 搬進來。同一個人兩邊都評過：留比較新的那一筆。短評全部留（重複搬不會多出一份：同一個人、同樣內容、同樣時間的當成同一則） */
   async moveIn(d, key) {
     let votes = 0, kept = 0, notes = 0;
     this.ensureTags();
     this.ensureFid();
+    const map = {};
     this.ctx.storage.transactionSync(() => {
       for (const v of d.votes || []) {
         const old = this.sql.exec("SELECT at FROM votes WHERE dev = ?", v.dev).toArray()[0];
@@ -526,12 +538,11 @@ export class Movie extends DurableObject {
         this.sql.exec("INSERT INTO votes (dev, score, at, tags, fid) VALUES (?, ?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET score = excluded.score, at = excluded.at, tags = excluded.tags, fid = excluded.fid", v.dev, v.score, v.at, v.tags || "", v.fid || "");
         votes++;
       }
-      const map = {};
       for (const n of d.notes || []) {
         const parent = n.parent ? map[n.parent] || 0 : 0;
         const same = this.sql.exec("SELECT id FROM notes WHERE dev = ? AND x = ? AND at = ? AND parent = ?", n.dev, n.x, n.at, parent).toArray()[0];
         if (same) { map[n.id] = same.id; continue; }
-        this.sql.exec("INSERT INTO notes (dev, x, sp, at, hidden, keep, rs, parent, del) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", n.dev, n.x, n.sp, n.at, n.hidden, n.keep, n.rs, parent, n.del);
+        this.sql.exec("INSERT INTO notes (dev, x, sp, at, hidden, keep, rs, parent, del, ed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", n.dev, n.x, n.sp, n.at, n.hidden, n.keep, n.rs, parent, n.del, n.ed || 0);
         map[n.id] = this.sql.exec("SELECT last_insert_rowid() AS id").toArray()[0].id;
         notes++;
       }
@@ -541,7 +552,7 @@ export class Movie extends DurableObject {
     const out = this.count("");
     await this.sync(key, out.dist, out.tags);
     await this.syncNotes(key, true);
-    return { votes, kept, notes };
+    return { votes, kept, notes, map }; // map：搬過來的每一則，舊編號 → 新編號（網頁伺服器要把貼文照片跟著改掛）
   }
   /** 搬走之後，把原本那一份清掉（只清剛才交出去的那一批） */
   async moveDrop(d, key) {

@@ -2609,7 +2609,7 @@ class App {
   adminUserQ = "";
   adminUserAll = false; // 帳號管理：列全部帳號（不是只列被檢舉、被停用的）
   /** 管理員：盤點有使用者資料的片（片單、收藏、特典）各自有沒有電影編號。只看片名和筆數，不看是誰的 */
-  movePlan: { kind: "merge" | "split"; fid: string; from: string; to: string; label: string; entries: number; gifts: number; both: number; favs: number; votes: number; notes: number } | null = null; // 合併／分開：伺服器算好「會搬幾筆」、等管理員按確定
+  movePlan: { kind: "merge" | "split" | "unsplit" | "retag"; fid: string; nf?: string; from: string; to: string; label: string; entries: number; gifts: number; both: number; favs: number; votes: number; notes: number } | null = null; // 合併／分開：伺服器算好「會搬幾筆」、等管理員按確定
   async adminAuditView(): Promise<string> {
     const sy = this.sync();
     type Row = { k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number /* 只在公開評分總表裡有 */; fids?: Record<string, number> /* 紀錄上記的正式編號 → 筆數 */ };
@@ -2636,7 +2636,7 @@ class App {
     // 合併／分開（管理員逐筆核可）。合併：同一個編號、片名鍵不同 → 資料少的併到資料多的；同名對到多個編號的先不併（要先分開）
     const moves = await auditMoves().catch(() => ({ fw: {} as Record<string, string>, alias: {} as Record<string, string> }));
     const size = (r: Row) => r.diary + r.gifts + r.favs + (r.pub ? 1 : 0);
-    type Move = { kind: "merge" | "split"; fid: string; from: string; to: string; label: string; sub: string };
+    type Move = { kind: "merge" | "split" | "unsplit" | "retag"; fid: string; nf?: string; from: string; to: string; label: string; sub: string };
     const cand: Move[] = [];
     for (const id of merges) {
       const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a));
@@ -2647,14 +2647,30 @@ class App {
     for (const r of multi) for (const fid of got(r).multi || []) {
       const n = (r.fids || {})[fid] || 0, y = (got(r).years || {})[fid] || 0;
       if (!n || !y || moves.alias[fid] !== undefined) continue;
-      cand.push({ kind: "split", fid, from: r.k, to: `${r.k}〔${y}〕`, label: `《${r.title}》${y} 年那一部分出去`, sub: `${fid}｜紀錄上記著這個編號的 ${n} 筆` });
+      cand.push({ kind: "split", fid, from: r.k, to: `${r.k}〔${y}〕`, label: `《${r.title}》${y} 年那一部分出去`, sub: `${fid}｜紀錄上記著這個編號的 ${n} 筆 → 搬到《${r.title}〔${y}〕》` });
+      // 另一種處理：這幾筆其實是同名的另一部（寫入時認錯片）→ 資料留在原處，只把編號改記成那一部
+      for (const other of (got(r).multi || []).filter((f) => f !== fid)) {
+        const oy = (got(r).years || {})[other] || 0;
+        cand.push({ kind: "retag", fid, nf: other, from: r.k, to: r.k, label: `《${r.title}》這 ${n} 筆留在原處，改記成${oy ? ` ${oy} 年` : "另一"}那一部`, sub: `${fid} → ${other}｜不搬資料，只改紀錄上的編號` });
+      }
+    }
+    // 復原分開：已經分出去的（片名鍵〔年份〕）整批搬回原本的片名，拿掉那條例外；認得出同名的另一部時，編號一起改記成那一部
+    const undo: Move[] = [];
+    for (const f of Object.keys(moves.alias)) {
+      const to = moves.alias[f], m = /^(.+)〔(\d{4})〕$/.exec(to);
+      if (!m) continue;
+      const row = list.find((r) => r.k === to), baseTitle0 = row ? row.title.replace(/〔\d{4}〕$/, "") : m[1];
+      const idb = (await auditIdents([baseTitle0]).catch(() => ({} as Awaited<ReturnType<typeof auditIdents>>)))[baseTitle0] || { id: "", src: "" };
+      const others = (idb.multi || (idb.id ? [idb.id] : [])).filter((x) => x !== f && /^(tt\d{6,10}|tm\d{1,9})$/.test(x));
+      const nf = others.length === 1 ? others[0] : "";
+      undo.push({ kind: "unsplit", fid: f, nf, from: to, to: m[1], label: `復原分開：《${to}》全部搬回《${m[1]}》`, sub: nf ? `拿掉例外 ${f}，這幾筆的編號改記成 ${nf}` : `拿掉例外 ${f}；編號不動` });
     }
     // 紀錄上的編號跟現在認定不同（不是同名多部的情況）：可能是認錯片，或片子後來改認了
     const odd = list.filter((r) => got(r).id && !got(r).multi && Object.keys(r.fids || {}).some((f) => f !== got(r).id));
     const ask = async (mv: Move) => {
       try {
-        const d = await sy.adm("users", { op: "film-move", kind: mv.kind, fid: mv.fid, from: mv.from, to: mv.to });
-        this.movePlan = { kind: mv.kind, fid: mv.fid, from: mv.from, to: mv.to, label: mv.label, entries: d.entries || 0, gifts: d.gifts || 0, both: d.both || 0, favs: d.favs || 0, votes: d.votes || 0, notes: d.notes || 0 };
+        const d = await sy.adm("users", { op: "film-move", kind: mv.kind, fid: mv.fid, from: mv.from, to: mv.to, ...(mv.nf ? { nf: mv.nf } : {}) });
+        this.movePlan = { kind: mv.kind, fid: mv.fid, nf: mv.nf, from: mv.from, to: mv.to, label: mv.label, entries: d.entries || 0, gifts: d.gifts || 0, both: d.both || 0, favs: d.favs || 0, votes: d.votes || 0, notes: d.notes || 0 };
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     const mp = this.movePlan;
@@ -2701,12 +2717,14 @@ class App {
         ) : null}
         {/* 第 4 階段：合併／分開。逐筆核可；先看會搬幾筆，確定了才搬。搬過的可以再按一次（把後來才寫到舊位置的也搬過去） */}
         {mp ? (
-          <Section title="確定要搬嗎" hint="搬了不能自動復原；做之前請確認今天的備份已經存好。同一個人兩邊都有紀錄時留比較新的那一筆。">
-            <Note kind="warn" text={`${mp.label}：片單 ${mp.entries} 筆（其中 ${mp.both} 筆兩邊都有）、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆、貼文 ${mp.notes} 則。`} />
+          <Section title={mp.kind === "retag" ? "確定要改記嗎" : "確定要搬嗎"} hint={mp.kind === "retag" ? "不搬資料，只改這幾筆紀錄上的電影編號；做之前請確認今天的備份已經存好。" : "搬了不能自動復原；做之前請確認今天的備份已經存好。同一個人兩邊都有紀錄時留比較新的那一筆。"}>
+            <Note kind="warn" text={mp.kind === "retag"
+              ? `${mp.label}（${mp.fid} → ${mp.nf}）：片單 ${mp.entries} 筆、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆。`
+              : `${mp.label}：片單 ${mp.entries} 筆（其中 ${mp.both} 筆兩邊都有）、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆、貼文 ${mp.notes} 則。${mp.kind === "unsplit" ? (mp.nf ? `搬回去之後，這幾筆的編號改記成 ${mp.nf}。` : "編號不動。") : ""}`} />
             <div class="nt-form">
-              <Button label="確定搬移" onTap={async () => {
+              <Button label={mp.kind === "retag" ? "確定改記" : "確定搬移"} onTap={async () => {
                 this.movePlan = null;
-                try { await sy.adm("users", { op: "film-move", kind: mp.kind, fid: mp.fid, from: mp.from, to: mp.to, go: true }); noteMove(mp.kind, mp.fid, mp.from, mp.to); await this.ui.toast("已搬移"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+                try { await sy.adm("users", { op: "film-move", kind: mp.kind, fid: mp.fid, from: mp.from, to: mp.to, ...(mp.nf ? { nf: mp.nf } : {}), go: true }); noteMove(mp.kind, mp.fid, mp.from, mp.to); this.diaryMem = null; this.feedMem = null; await this.ui.toast(mp.kind === "retag" ? "已改記" : "已搬移"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
               }} />
               <Button label="取消" kind="secondary" onTap={() => { this.movePlan = null; }} />
             </div>
@@ -2715,6 +2733,7 @@ class App {
         {!mp && cand.length ? <Section title={`可以合併／分開（${cand.length}）`} hint="點一筆先看會搬幾筆，不會馬上搬。">{cand.map((mv) => <Item title={mv.label} subtitle={mv.sub} onTap={() => ask(mv)} />)}</Section> : null}
         {!mp && Object.keys(moves.fw).length ? <Section title={`已經合併的（${Object.keys(moves.fw).length}）`} hint="點一筆可以再搬一次：把後來才寫到舊位置的資料也搬過去。">{Object.keys(moves.fw).map((k) => <Item title={`${k} → ${moves.fw[k]}`} onTap={() => ask({ kind: "merge", fid: "", from: k, to: moves.fw[k], label: `${k} 併入 ${moves.fw[k]}（再搬一次）`, sub: "" })} />)}</Section> : null}
         {Object.keys(moves.alias).length ? <Section title={`存放位置的例外（${Object.keys(moves.alias).length}）`}>{Object.keys(moves.alias).map((f) => <Item kv title={f} right={moves.alias[f]} chevron={false} />)}</Section> : null}
+        {!mp && undo.length ? <Section title={`復原分開（${undo.length}）`} hint="分錯了才用：把分出去的那一邊整批搬回原本的片名。點一筆先看會搬幾筆，不會馬上搬。">{undo.map((mv) => <Item title={mv.label} subtitle={mv.sub} onTap={() => ask(mv)} />)}</Section> : null}
         {odd.length ? <Section title={`紀錄上的編號跟現在認定不同（${odd.length}）`}>{odd.map((r) => <Item title={r.title} subtitle={`現在認定 ${got(r).id}｜紀錄上 ${Object.keys(r.fids || {}).map((f) => `${f}×${(r.fids || {})[f]}`).join("、")}`} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
         {stale.length ? <Section title={`暫時編號超過 30 天（${stale.length}）`}>{stale.map((r) => <Item title={r.title} subtitle={use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
         {none.length ? <Section title={`沒有編號（${none.length}）`}>{none.map((r) => <Item title={r.title} subtitle={(r.fest ? "影展片｜" : "") + use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}

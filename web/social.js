@@ -1633,7 +1633,7 @@ export function filmMove(sql, from, to, only, dry) {
     const keep = t.at >= r.at ? t : r, old = keep === t ? r : t;
     const e = { ...keep, s: keep.s || old.s, x: keep.x || old.x, sp: keep.x ? keep.sp : old.sp, seen: keep.seen || old.seen, how: keep.how || old.how || "", loc: keep.loc || old.loc || "", wth: keep.wth || old.wth || "", fid: betterFid(old.fid || "", keep.fid || "") };
     sql.exec("DELETE FROM entries WHERE uid = ? AND k IN (?, ?)", r.uid, from, to);
-    sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.uid, to, e.title, e.s, e.x, e.sp, e.seen, e.priv, e.how, e.loc || "", e.wth || "", e.fid, e.at);
+    sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, fid, ed, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.uid, to, e.title, e.s, e.x, e.sp, e.seen, e.priv, e.how, e.loc || "", e.wth || "", e.fid, e.x && keep.x && keep.ed ? 1 : 0, e.at);
   }
   if (!dry) {
     sql.exec("UPDATE gifts SET k = ? WHERE k = ?" + w, to, from, ...a);
@@ -1642,6 +1642,14 @@ export function filmMove(sql, from, to, only, dry) {
   }
   return { entries: rows.length, gifts, both, devs: rows.map((r) => udev(r.uid)) };
 }
+/** 改記編號（不搬資料）：k 底下記著 fid 的片單、特典改記成 nf。dry = 只算不寫 */
+export function fidRetag(sql, k, fid, nf, dry) {
+  const entries = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE k = ? AND fid = ?", k, fid).c, gifts = one(sql, "SELECT COUNT(*) AS c FROM gifts WHERE k = ? AND fid = ?", k, fid).c;
+  if (!dry) { sql.exec("UPDATE entries SET fid = ? WHERE k = ? AND fid = ?", nf, k, fid); sql.exec("UPDATE gifts SET fid = ? WHERE k = ? AND fid = ?", nf, k, fid); }
+  return { entries, gifts };
+}
+/** 復原一次「分開」之後：把那條例外拿掉 */
+export function aliasDrop(sql, fid, k) { sql.exec("DELETE FROM film_alias WHERE fid = ?", fid); sql.exec("DELETE FROM film_keys WHERE k = ? AND fid = ?", k, fid); }
 /** 記下一條合併／分開（跟評分伺服器那一份一致） */
 export function moveNote(sql, kind, fid, from, to) {
   const now = Date.now();
