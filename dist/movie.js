@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1814
+// @movie-schedule-app 電影行程 v2026.12.06-1817
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1598,7 +1598,16 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   var kept=typing&&renderAround(root,cur,html);
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  stripSync();leadSync();autoMore();fitText();growAreas();landSync();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
+  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
+// 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
+// 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
+function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh');if(!vv||!s)return;
+  var kb=window.innerHeight-vv.height>120||vv.offsetTop>1;
+  if(!kb){if(s.style.top){s.style.top='';s.style.bottom='';s.style.height='';}return;}
+  var h=Math.max(180,Math.round(vv.height)-8);
+  s.style.height=h+'px';s.style.bottom='auto';s.style.top=Math.round(vv.offsetTop+vv.height-h)+'px';}
+(function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
+  document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
 (function(){var vv=window.visualViewport;if(!vv)return;
