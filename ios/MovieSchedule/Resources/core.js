@@ -68,6 +68,8 @@
     SITE_URL: () => SITE_URL,
     SK_AT: () => SK_AT,
     STATUS_LABEL: () => STATUS_LABEL,
+    STREAMS: () => STREAMS,
+    STREAM_MARK: () => STREAM_MARK,
     TMDB_LINKS: () => TMDB_LINKS,
     TW: () => TW,
     TW_FAR_URL: () => TW_FAR_URL,
@@ -326,6 +328,7 @@
     personNameKey: () => personNameKey,
     personPage: () => personPage,
     personPoster: () => personPoster,
+    placeLabel: () => placeLabel,
     planWhen: () => planWhen,
     popcornCount: () => popcornCount,
     popcornLabel: () => popcornLabel,
@@ -409,6 +412,7 @@
     voteNote: () => voteNote,
     wallLang: () => wallLang,
     weekday: () => weekday,
+    withLabel: () => withLabel,
     yearCardYear: () => yearCardYear,
     yearRatingKey: () => yearRatingKey,
     ytScore: () => ytScore
@@ -5026,6 +5030,24 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
   var howLabel = (how) => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
+  var STREAMS = ["Netflix", "Disney+", "Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
+  var STREAM_MARK = {
+    "Netflix": { t: "N", bg: "#000", fg: "#e50914" },
+    "Disney+": { t: "D+", bg: "#0b1a4a", fg: "#fff" },
+    "Max": { t: "max", bg: "#002be7", fg: "#fff" },
+    "Apple TV+": { t: "tv+", bg: "#000", fg: "#fff" },
+    "Prime Video": { t: "prime", bg: "#00a8e1", fg: "#fff" },
+    "CATCHPLAY+": { t: "CP+", bg: "#111", fg: "#ff5f00" },
+    "MyVideo": { t: "My", bg: "#e4002b", fg: "#fff" },
+    "friDay 影音": { t: "fri", bg: "#ff7a00", fg: "#fff" },
+    "Hami Video": { t: "Hami", bg: "#6f2da8", fg: "#fff" },
+    "公視+": { t: "公視", bg: "#d7000f", fg: "#fff" }
+  };
+  var placeLabel = (e) => e.loc ? e.loc.slice(2) : howLabel(e.how);
+  function withLabel(e) {
+    const names = (e.w || []).map((x) => x.name), n = e.wn || 0;
+    return names.length ? `和 ${names.join("、")}${n ? ` 及其他 ${n} 位片友` : ""} 一起看` : n ? `和 ${n} 位片友一起看` : "";
+  }
   function yearCardYear() {
     const t = todayTPE(), m = t.slice(5, 7), y = Number(t.slice(0, 4));
     return m === "12" ? y : m === "01" ? y - 1 : 0;
@@ -6530,7 +6552,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1424",
+    version: "2026.12.06-1447",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

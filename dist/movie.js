@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1424
+// @movie-schedule-app 電影行程 v2026.12.06-1447
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -103,6 +103,23 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .bar-save{padding:6px 2px 6px 12px;font-size:17px;font-weight:600;color:var(--accent)}
 .bar-right{min-width:64px;text-align:right;font-size:13px;color:var(--fg2);white-space:nowrap}
 .bar-right:has(.bell){display:flex;justify-content:flex-end}
+.bar-left{min-width:64px;display:flex;justify-content:flex-start}
+.bar-left .bell{margin:-6px 0 -6px -4px}
+.plus{position:relative;display:block;width:22px;height:22px}
+.plus::before,.plus::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:2.2px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%)}
+.plus::after{transform:translate(-50%,-50%) rotate(90deg)}
+.pw-box{padding:4px var(--inset) 12px}
+.pw-box .pw-ta{margin-top:8px;min-height:96px}
+.pw-date{position:relative}
+.sm{margin-right:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;font-style:normal;font-size:12px;font-weight:800;letter-spacing:-.3px;line-height:1}
+.sm.s{font-size:9.5px}
+@media(prefers-color-scheme:dark){.sm{box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}}
+.pw-date input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.po-with{margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg2)}
+.po-with b{font-weight:600;color:var(--fg)}
+.po-with button{font-size:13px;font-weight:600;color:var(--fg)}
+.po-with button.po-untag{margin-left:10px;font-weight:400;color:var(--accent)}
+.po-vote.off .po-v{color:var(--fg2)}
 .bell{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px -4px -6px 0;padding:0;border-radius:50%;color:var(--fg)}
 .bell:active{background:var(--chip)}
 .bell-n{position:absolute;top:2px;left:21px;display:flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4.5px;box-sizing:border-box;border-radius:9px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bar-bg,var(--bg))}
@@ -1750,6 +1767,8 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "new", text: "社群頁左上角多了「＋」可以發文：選一部片、給分數、寫影評，還能記在哪裡看（影城、串流平台或自己填）、哪一天看的、跟誰一起看（互相追蹤的片友，對方會收到通知、可以自己拿掉）。發出去就是你的評分、短評和片單紀錄，追蹤你的人會在動態看到；自己發的也會出現在自己的動態上" },
+      { kind: "better", text: "首頁和收藏影城的搜尋欄加上放大鏡圖示" },
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
       { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以推或噓（顯示推減噓的數字）；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言也能推噓（推噓和留言跟討論區是同一份）" },
       { kind: "better", text: "可以勾選的清單（票房的年份、類別、國家等篩選，片前預留時間，短評的「可能有雷」等）統一換成圓形的勾選樣式，不再用表情符號的勾勾" },

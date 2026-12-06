@@ -22,6 +22,23 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .bar-save{padding:6px 2px 6px 12px;font-size:17px;font-weight:600;color:var(--accent)}
 .bar-right{min-width:64px;text-align:right;font-size:13px;color:var(--fg2);white-space:nowrap}
 .bar-right:has(.bell){display:flex;justify-content:flex-end}
+.bar-left{min-width:64px;display:flex;justify-content:flex-start}
+.bar-left .bell{margin:-6px 0 -6px -4px}
+.plus{position:relative;display:block;width:22px;height:22px}
+.plus::before,.plus::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:2.2px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%)}
+.plus::after{transform:translate(-50%,-50%) rotate(90deg)}
+.pw-box{padding:4px var(--inset) 12px}
+.pw-box .pw-ta{margin-top:8px;min-height:96px}
+.pw-date{position:relative}
+.sm{margin-right:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;font-style:normal;font-size:12px;font-weight:800;letter-spacing:-.3px;line-height:1}
+.sm.s{font-size:9.5px}
+@media(prefers-color-scheme:dark){.sm{box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}}
+.pw-date input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.po-with{margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg2)}
+.po-with b{font-weight:600;color:var(--fg)}
+.po-with button{font-size:13px;font-weight:600;color:var(--fg)}
+.po-with button.po-untag{margin-left:10px;font-weight:400;color:var(--accent)}
+.po-vote.off .po-v{color:var(--fg2)}
 .bell{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px -4px -6px 0;padding:0;border-radius:50%;color:var(--fg)}
 .bell:active{background:var(--chip)}
 .bell-n{position:absolute;top:2px;left:21px;display:flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4.5px;box-sizing:border-box;border-radius:9px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bar-bg,var(--bg))}

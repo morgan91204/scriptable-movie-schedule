@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, placeLabel, withLabel, STREAMS, STREAM_MARK, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -1199,7 +1199,7 @@ class App {
   entryRow(e: DiaryEntry, onTap: () => void, thumb?: { src: string; url?: string; pending?: boolean }, own = false): string {
     const shown = own || !e.sp || this.noteShown.indexOf(-e.at) >= 0;
     const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
-    const meta = [seenLabel(e.seen), howLabel(e.how)].filter(Boolean).join("｜") || `${noteDate(e.at)}記錄`;
+    const meta = [seenLabel(e.seen), placeLabel(e), withLabel(e)].filter(Boolean).join("｜") || `${noteDate(e.at)}記錄`;
     return (
       <div class="en">
         <button class="en-poster" aria-label={`《${e.title}》`} onTap={onTap}>
@@ -2773,8 +2773,11 @@ class App {
     const shown = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
     // 「11/19 於電影院觀看」；沒填日期的只寫方式，都沒填就不佔一行
     const day = e.seen && e.seen !== "?" ? e.seen.replace(/^\d{4}-/, "").replace(/^0/, "").replace(/-0?/, "/") : "";
-    const how = howLabel(e.how);
-    const meta = how ? `${day ? day + " " : ""}於${how}觀看` : day ? `${day} 觀看` : e.seen === "?" ? "看過" : "";
+    const how = placeLabel(e), wth = withLabel(e), tagged = (e.w || []).some((x) => x.me) && !e.mine;
+    const meta = how ? `${day ? day + " " : ""}於${e.loc ? " " + how + " " : how}觀看` : day ? `${day} 觀看` : e.seen === "?" ? "看過" : "";
+    const untag = async () => {
+      try { await social("entry-untag", { name: by.name, m: e.k }); e.w = (e.w || []).filter((x) => !x.me); await this.ui.toast("已把你從這則貼文拿掉"); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+    };
     const a = agoLabel(e.at), ago = /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a;
     const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
     const who = lk && lk.who ? lk.who.slice(0, 2) : [];
@@ -2796,13 +2799,20 @@ class App {
           <span class="po-fi"><b>{esc(e.title)}</b>{meta ? <em>{esc(meta)}</em> : null}</span>
           {e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}
         </button>
+        {wth ? (
+          <div class="po-with">
+            {(e.w || []).length ? <>和 {(e.w || []).map((u) => (u.go ? <button onTap={() => this.go(() => this.profileView(u.name), "讀取個人頁…")}>{esc(u.name)}</button> : <b>{esc(u.name)}</b>)).join("、")}{e.wn ? ` 及其他 ${e.wn} 位片友` : ""} 一起看</> : esc(wth)}
+            {tagged ? <button class="po-untag" onTap={untag}>拿掉我</button> : null}
+          </div>
+        ) : null}
         {lk ? (
           <div class="po-acts">
+            {e.mine ? <span class="po-vote off" aria-label={`推減噓：${lk.n}`}><span class="po-v u">{ARROW_UP}<b>{lk.n}</b></span></span> : (
             <span class={"po-vote" + (lk.my === 1 ? " up" : lk.my === -1 ? " down" : "")}>
               <button class="po-v u" aria-label="推" aria-pressed={lk.my === 1 ? "true" : "false"} onTap={() => this.feedVote(e, 1)}>{ARROW_UP}<b aria-label={`推減噓：${lk.n}`}>{lk.n}</b></button>
               <i aria-hidden="true" />
               <button class="po-v d" aria-label="噓" aria-pressed={lk.my === -1 ? "true" : "false"} onTap={() => this.feedVote(e, -1)}>{ARROW_DOWN}</button>
-            </span>
+            </span>)}
             {lk.id ? <button class="po-pill" aria-label={`留言，目前 ${lk.c || 0} 則`} onTap={toNotes}>{BUBBLE}{lk.c ? <b>{lk.c}</b> : null}</button> : null}
           </div>
         ) : null}
@@ -2969,7 +2979,7 @@ class App {
         try { const d = await social<{ list: DiaryEntry[]; more?: boolean }>("feed", { before: last.at }); r.list = r.list.concat((d.list || []).filter((e) => e.by)); r.more = !!d.more; } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
       };
       return (
-        <Page title="社群" right={<button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button>}>
+        <Page title="社群" left={<button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>} right={<button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button>}>
           {this.pushNudge()}
           <div data-busy="1">
           {!r ? <Section><Note kind="warn" text="動態暫時讀不到" /></Section> : r.list.length ? (
@@ -2986,6 +2996,160 @@ class App {
         </Page>
       );
     }
+  }
+
+  // ── 發文：社群頁左上角的「＋」。一則貼文就是「評分＋短評＋片單上那一筆」，多了在哪裡看、跟誰一起看 ──
+  postDraft: { title: string; release?: string; s: number; had: number; x: string; sent: string; sp: boolean; loc: string; seen: string; w: string[] } | null = null;
+  postBusy = false;
+  postQ = ""; // 選片的搜尋字
+  placeQ = ""; // 選地點的搜尋字
+  openPost(): void {
+    if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sp: false, loc: "", seen: todayTPE(), w: [] };
+    this.go(() => this.postView(), "讀取中…");
+  }
+  async postView(): Promise<string> {
+    const d = this.postDraft!;
+    const keep = (v?: Record<string, string>) => { if (v && typeof v.px === "string") d.x = v.px; };
+    const max = noteMax();
+    const publish = async (v?: Record<string, string>) => {
+      keep(v);
+      if (this.postBusy) return;
+      const x = d.x.trim();
+      if (!d.title) { await this.ui.toast("先選一部電影"); return; }
+      if (!d.s) { await this.ui.toast("先給這部片一個分數"); return; }
+      if (Array.from(x).length > max) { await this.ui.toast(`影評最多 ${max} 個字`); return; }
+      this.postBusy = true;
+      try {
+        await dataReady();
+        if (d.s !== d.had) { await communityVote(d.title, d.s); d.had = d.s; }
+        if (x && x !== d.sent) { await addNote(d.title, x, d.sp); d.sent = x; } // 送過的那一段不重送（後面那一步沒成功、再按一次發佈時）
+        const k = dataKey(d.title);
+        const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, ...(d.seen ? { seen: d.seen } : {}), loc: d.loc, w: d.w });
+        const list = (this.diaryMem ? this.diaryMem.list : []).filter((e) => e.k !== k);
+        this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
+        this.postDraft = null; this.feedMem = null; this.fcEntry = null;
+        this.back();
+        await this.ui.toast("已發佈");
+      } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+      finally { this.postBusy = false; }
+    };
+    const pickFilm = (v?: Record<string, string>) => { keep(v); this.postQ = ""; this.go(() => this.postFilmView()); };
+    const has = /^\d{4}-/.test(d.seen);
+    const ready = !!d.title && !!d.s;
+    return (
+      <Page title="新貼文" noTabs onBack={(v: Record<string, string>) => { keep(v); this.back(); }} right={<button class={"bar-save" + (ready ? "" : " off")} onTap={publish}>發佈</button>}>
+        <Section title="電影">
+          <Item icon="🎬" title={d.title || "選一部電影"} subtitle={d.title ? (d.had ? `你原本評 ${d.had} 分` : "點這裡換一部") : "看了哪一部？"} accent={!d.title} onTap={pickFilm} />
+          {d.title ? (
+            <div class="pw-box">
+              <div class="cm-pick">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <button class={"cm-num" + (d.s === n ? " on" : "")} aria-label={`${n} 分`} aria-pressed={d.s === n ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); d.s = n; }}>{n}</button>)}
+              </div>
+              <div class="cm-ends">1 不推薦 · 10 必看</div>
+            </div>
+          ) : null}
+        </Section>
+        <Section title="影評" hint={`可以不寫，只發分數。最多 ${max} 個字；會出現在這部片的討論區。`}>
+          <div class="pw-box">
+            <textarea class="fb-area pw-ta" name="px" maxlength={String(max)} placeholder={`${NOTE_PLACEHOLDER}…`}>{esc(d.x)}</textarea>
+          </div>
+          <Item title="可能有雷" subtitle="別人要點一下才看得到內容" sw={d.sp} chevron={false} onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }} />
+        </Section>
+        <Section title="觀影紀錄" hint="這三項都可以不填。填了的話，看得到這則貼文的人也看得到。">
+          <Item icon="📍" title="在哪裡看" right={d.loc ? d.loc.slice(2) : "不記"} onTap={(v: Record<string, string>) => { keep(v); this.placeQ = ""; this.go(() => this.postPlaceView()); }} />
+          <label class="item tap pw-date">
+            <span class="ico">📅</span>
+            <div class="body"><div class="title">哪一天看的</div></div>
+            <span class="right">{has ? d.seen.replace(/-/g, "/") : "不記"}</span>
+            <span class="chev">›</span>
+            <input name="pd" type="date" max={todayTPE()} value={has ? d.seen : ""} aria-label="觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { keep(v); d.seen = String(v.pd || ""); }} />
+          </label>
+          <Item icon="👥" title="跟誰一起看" right={d.w.length ? (d.w.length > 2 ? `${d.w.length} 位片友` : d.w.join("、")) : "不記"} onTap={(v: Record<string, string>) => { keep(v); this.go(() => this.postWithView(), "讀取片友…"); }} />
+        </Section>
+      </Page>
+    );
+  }
+  /** 發文：選是哪一部片（我的片單、上映中、即將上映、歷年） */
+  async postFilmView(): Promise<string> {
+    const d = this.postDraft!;
+    const q = this.postQ.trim();
+    const diary = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const rows: { title: string; sub: string; release?: string }[] = [];
+    const seen: Record<string, 1> = {};
+    const add = (title: string, sub: string, release?: string) => { const k = communityKey(title); if (!title || seen[k]) return; seen[k] = 1; rows.push({ title, sub, release }); };
+    if (!q) diary.slice(0, 20).forEach((e) => add(e.title, e.s ? `在我的片單・${e.s} 分` : "在我的片單"));
+    else {
+      const key = q.toLowerCase().replace(/\s+/g, "");
+      diary.filter((e) => e.title.toLowerCase().replace(/\s+/g, "").indexOf(key) >= 0).forEach((e) => add(e.title, e.s ? `在我的片單・${e.s} 分` : "在我的片單"));
+      const hits = await globalSearch(q, []).catch(() => null);
+      if (hits) {
+        hits.now.forEach((m) => add(m.title, "現正上映", m.release));
+        hits.soon.forEach((x) => add(x.title, "即將上映"));
+        hits.year.forEach((x) => add(x.name, x.release ? `${x.release.slice(0, 4)} 年上映` : "歷年電影", x.release));
+      }
+    }
+    const pick = async (r: { title: string; release?: string }) => {
+      await dataReady();
+      const k = dataKey(r.title);
+      const old = diary.find((e) => e.k === k);
+      d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; d.sent = "";
+      // 這部片之前記過的地點、日期、片友先帶出來（再發一次就是更新成新的）
+      if (old) { d.loc = old.loc || d.loc; if (/^\d{4}-/.test(old.seen)) d.seen = old.seen; }
+      this.back();
+    };
+    return (
+      <Page title="新貼文" subtitle="選是哪一部片" noTabs onBack={() => this.back()}>
+        <Search mag value={this.postQ} placeholder="搜尋片名" autofocus onInput={(t) => { this.postQ = t; }} />
+        <Section title={q ? `找到 ${rows.length} 部` : rows.length ? "我的片單（最近 20 部）" : ""}>
+          {rows.slice(0, 40).map((r) => <Item icon="🎬" title={r.title} subtitle={r.sub} onTap={() => pick(r)} />)}
+          {!rows.length ? <Empty icon="🔎" text={q ? "找不到這部片，換個關鍵字試試" : "輸入片名來找"} /> : null}
+        </Section>
+      </Page>
+    );
+  }
+  /** 發文：在哪裡看（影城、串流平台，或自己填） */
+  async postPlaceView(): Promise<string> {
+    const d = this.postDraft!;
+    if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
+    const q = this.placeQ.trim(), key = q.toLowerCase().replace(/\s+/g, "");
+    const set = (loc: string) => { d.loc = loc; this.back(); };
+    const hit = (name: string) => name.toLowerCase().replace(/\s+/g, "").indexOf(key) >= 0;
+    const favs = this.settings.favorites.map((id) => this.cinemas.find((c) => c.id === id)).filter(Boolean) as Cinema[];
+    const cin = q ? this.cinemas.filter((c) => hit(c.name) || hit(c.city + c.district)).slice(0, 30) : favs;
+    const streams = q ? STREAMS.filter(hit) : STREAMS;
+    const cRow = (c: Cinema) => <Item title={c.name} subtitle={c.city + (c.district || "")} check={d.loc === "c|" + c.name} chevron={false} onTap={() => set("c|" + c.name)} />;
+    const exact = cin.some((c) => c.name === q) || streams.indexOf(q) >= 0;
+    return (
+      <Page title="在哪裡看" noTabs onBack={() => this.back()}>
+        <Search mag value={this.placeQ} placeholder="搜尋影城，或直接輸入地點" onInput={(t) => { this.placeQ = t; }} />
+        {d.loc && !q ? <Section><Item title="不記地點" subtitle={`目前：${d.loc.slice(2)}`} chevron={false} onTap={() => set("")} /></Section> : null}
+        {cin.length ? <Section title={q ? "電影院" : "收藏的影城"}>{cin.map(cRow)}</Section> : !q ? <Section title="電影院"><Note text="輸入影城名稱、品牌或地區來找（例如：信義、秀泰、台南）。" /></Section> : null}
+        {streams.length ? <Section title="串流">{streams.map((n) => <Item icon={(() => { const k = STREAM_MARK[n]; return k ? <i class={"sm" + (k.t.length > 3 ? " s" : "")} style={`background:${k.bg};color:${k.fg}`} aria-hidden="true">{k.t}</i> : ""; })()} title={n} check={d.loc === "s|" + n} chevron={false} onTap={() => set("s|" + n)} />)}</Section> : null}
+        {q && !exact && Array.from(q).length <= 30 ? <Section title="其他"><Item icon="📍" title={`用「${q}」`} subtitle="清單上沒有的地方（影展、朋友家…）" chevron={false} onTap={() => set("o|" + q)} /></Section> : null}
+      </Page>
+    );
+  }
+  /** 發文：跟誰一起看（只能選互相追蹤的片友） */
+  async postWithView(): Promise<string> {
+    const d = this.postDraft!;
+    const r = await social<{ list: { name: string; color: string; emoji?: string }[] }>("mutuals").catch(() => null);
+    const list = r ? r.list : [];
+    const flip = (name: string) => async () => {
+      if (d.w.indexOf(name) >= 0) d.w = d.w.filter((x) => x !== name);
+      else if (d.w.length >= 8) await this.ui.toast("一次最多標 8 位片友");
+      else d.w = [...d.w, name];
+    };
+    return (
+      <Page title="跟誰一起看" subtitle={d.w.length ? `已選 ${d.w.length} 位` : undefined} noTabs onBack={() => this.back()} right={<button class="bar-save" onTap={() => this.back()}>完成</button>}>
+        {!r ? <Section><Note kind="warn" text="片友名單暫時讀不到" /></Section> : list.length ? (
+          <Section hint="只能標互相追蹤的片友。被標的人會收到通知，也可以自己把標記拿掉。">
+            {list.map((u) => <div class="item tap" role="checkbox" aria-checked={d.w.indexOf(u.name) >= 0 ? "true" : "false"} onTap={flip(u.name)}><span class={"ck" + (d.w.indexOf(u.name) >= 0 ? " on" : "")} />{this.avatar(u)}<div class="body"><div class="title">{esc(u.name)}</div></div></div>)}
+          </Section>
+        ) : (
+          <Section><Note text="還沒有互相追蹤的片友。你追蹤對方、對方也追蹤你，才能標記一起看。" /></Section>
+        )}
+      </Page>
+    );
   }
   async peopleView(): Promise<string> {
     {
@@ -3010,6 +3174,7 @@ class App {
       const what = a.kind === "up" ? `推了你在《${a.title}》的短評`
         : a.kind === "down" ? `噓了你在《${a.title}》的短評`
         : a.kind === "like" ? `推了你《${a.title}》的紀錄`
+        : a.kind === "tag" ? `標記你一起看《${a.title}》`
         : a.kind === "reply" ? `在《${a.title}》回覆你`
         : a.kind === "mention" ? `在《${a.title}》提到你`
         : a.kind === "request" ? "想追蹤你"
@@ -3020,12 +3185,12 @@ class App {
       const answer = (ok: boolean) => async () => {
         try { await social("follow-answer", { name: names[0], ok }); this.meMem = null; await this.ui.toast(ok ? `已同意，${names[0]} 開始追蹤你了` : "已拒絕"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
       };
-      const open = a.kind === "follow" || a.kind === "request" || a.kind === "accepted"
+      const open = a.kind === "follow" || a.kind === "request" || a.kind === "accepted" || a.kind === "tag"
         ? (names.length ? () => this.go(() => this.profileView(names[0]), "讀取個人頁…") : undefined)
         : a.kind === "like" ? () => { this.openTitle(a.title || "").catch(() => undefined); }
         : () => { this.noteReset(); if (a.px) this.noteFocus = { x: a.px, at: Date.now(), head: true }; this.go(() => this.notesView(a.title || ""), "讀取短評…"); };
       const first = a.who[0];
-      const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "like" ? "▲" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
+      const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "like" ? "▲" : a.kind === "tag" ? "@" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
       return (
         <div class={"ac" + (fresh ? " fresh" : "") + (a.kind === "request" ? " req" : "")}>
           <button class="ac-main" onTap={open}>

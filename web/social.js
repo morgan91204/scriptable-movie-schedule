@@ -38,6 +38,8 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS entries (uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', sp INTEGER NOT NULL DEFAULT 0, seen TEXT NOT NULL DEFAULT '', priv INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (uid, k))");
   // how = 觀影方式（後來才加的欄位）：cinema 電影院／second 二輪電影院／stream 串流，可以複選，用逗號接
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
+  // loc = 在哪裡看的（發文時填的）：c|影城名、s|串流平台、o|其他；wth = 跟誰一起看（帳號，用逗號接；只能標互相追蹤的人，對方可以自己拿掉）
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'loc'").toArray().length) { sql.exec("ALTER TABLE entries ADD COLUMN loc TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE entries ADD COLUMN wth TEXT NOT NULL DEFAULT ''"); }
   // fid = 電影編號（後來才加的欄位）：tt… IMDb、tm… 只有 TMDB、k:片名鍵|年 = 還沒有編號。App 寫入時帶上來；舊的紀錄是空的
   // 片名鍵 → 電影編號的對照（管理員把舊紀錄補上編號時記下來的；之後伺服器要用編號找片時查這裡）
   sql.exec("CREATE TABLE IF NOT EXISTS film_keys (k TEXT PRIMARY KEY, fid TEXT NOT NULL, at INTEGER NOT NULL)");
@@ -464,6 +466,7 @@ function notify(sql, to, kind, actor, more = {}) {
   if (kind === "up" || kind === "down" || kind === "unvote") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND note = ? AND kind IN (\'up\', \'down\')', to, actor, more.note || 0);
   if (kind === "follow" || kind === "unfollow") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND kind IN (\'follow\', \'request\')', to, actor);
   if (kind === "request" || kind === "accepted") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND kind = ?', to, actor, kind);
+  if (kind === "tag") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'tag\'', to, actor, more.k || "");
   if (kind === "like" || kind === "unlike") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'like\'', to, actor, more.k || "");
   if (kind === "unvote" || kind === "unfollow" || kind === "unlike") return;
   sql.exec('INSERT INTO activity ("to", kind, actor, k, title, note, x, px, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', to, kind, actor, more.k || "", cleanTitle(more.title) || more.k || "", more.note || 0, String(more.x || "").slice(0, 200), String(more.px || "").slice(0, 80), Date.now());
@@ -471,10 +474,39 @@ function notify(sql, to, kind, actor, more = {}) {
   const n = sql.exec('SELECT COUNT(*) AS c FROM activity WHERE "to" = ?', to).toArray()[0].c;
   if (n > ACT_KEEP + 50) sql.exec('DELETE FROM activity WHERE "to" = ? AND id NOT IN (SELECT id FROM activity WHERE "to" = ? ORDER BY at DESC LIMIT ?)', to, to, ACT_KEEP);
 }
+/** 把某個帳號從所有人的「一起看」裡拿掉（刪除帳號時）。取消追蹤不拿掉：名字留著，只是不能點（見 entryFull 的 go） */
+function untagAll(sql, uid, owner) {
+  for (const r of sql.exec("SELECT uid, k, wth FROM entries WHERE instr(wth, ?) > 0" + (owner ? " AND uid = ?" : ""), uid, ...(owner ? [owner] : [])).toArray())
+    sql.exec("UPDATE entries SET wth = ? WHERE uid = ? AND k = ?", String(r.wth).split(",").filter((x) => x && x !== uid).join(","), r.uid, r.k);
+}
 const one = (sql, q, ...a) => sql.exec(q, ...a).toArray()[0] || null;
 const all = (sql, q, ...a) => sql.exec(q, ...a).toArray();
 const HOW = ["cinema", "second", "stream"];
-const entryOut = (r) => ({ ...fidOut(r), k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}) });
+const entryOut = (r) => ({ ...fidOut(r), k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}), ...(r.loc ? { loc: r.loc } : {}) });
+/** 在哪裡看：c|影城名、s|串流平台、o|其他，名稱最多 30 字；格式不對回 null，空的回 "" */
+const LOC_MAX = 30, WITH_MAX = 8;
+const cleanLoc = (x) => {
+  if (x == null || x === "") return "";
+  const m = /^([cso])\|(.+)$/.exec(String(x).normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, " ").replace(/\s+/g, " ").trim());
+  const t = m ? m[2].trim() : "";
+  return !t || Array.from(t).length > LOC_MAX || bioHasContact(t) ? null : m[1] + "|" + t;
+};
+/** 一筆紀錄加上「跟誰一起看」：w = 看得到名字的人（公開帳號、我有追蹤的、我自己），wn = 其餘幾位（不公開的不列名字） */
+function entryFull(sql, viewer, r) {
+  const out = entryOut(r);
+  const ids = String(r.wth || "").split(",").filter(Boolean);
+  if (!ids.length) return out;
+  const w = []; let wn = 0;
+  for (const id of ids) {
+    const u = one(sql, "SELECT * FROM users WHERE uid = ? AND hidden = 0", id);
+    if (!u) continue;
+    if (u.pub || u.uid === viewer || r.uid === viewer || (viewer && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", viewer, u.uid))) w.push({ ...userOut(u), ...(u.uid === viewer ? { me: 1 } : {}), ...(one(sql, "SELECT 1 AS x FROM follows f1 JOIN follows f2 ON f2.a = f1.b AND f2.b = f1.a WHERE f1.a = ? AND f1.b = ?", r.uid, u.uid) ? { go: 1 } : {}) }); // go = 他和發文的人還互相追蹤：名字可以點去個人頁；不再互相追蹤的只留名字
+    else wn++;
+  }
+  if (w.length) out.w = w;
+  if (wn) out.wn = wn;
+  return out;
+}
 const userOut = (u) => ({ name: u.name, color: u.color, ...(u.emoji ? { emoji: u.emoji } : {}) });
 /** 頭像顏色：內建的幾種，或自訂的色號（#rrggbb） */
 const okColor = (c) => typeof c === "string" && (COLORS.indexOf(c) >= 0 || /^#[0-9a-f]{6}$/i.test(c));
@@ -549,13 +581,13 @@ export const betterFid = (old, next) => (!next ? old : old && !old.startsWith("k
 /** 評分伺服器回的那一筆（分數、短評）寫進片單；沒有分數、沒有短評、也沒標看過，就不留 */
 function upsertEntry(sql, uid, k, title, patch) {
   const old = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, k);
-  const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", at: old ? old.at : Date.now(), ...patch };
+  const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", loc: old ? old.loc || "" : "", wth: old ? old.wth || "" : "", at: old ? old.at : Date.now(), ...patch };
   e.fid = betterFid(old ? old.fid || "" : "", patch.fid || ""); // 電影編號：這次有帶才更新；正式編號不會被暫時編號蓋掉
-  if (e.how && !e.seen) e.seen = "?"; // 填了觀影方式就算看過（沒記日期）
+  if ((e.how || e.loc || e.wth) && !e.seen) e.seen = "?"; // 填了觀影方式、地點或片友就算看過（沒記日期）
   if (!e.s && !e.x && !e.seen) { sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, k); sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ?", uid, k); return null; }
   if (patch.at) e.at = patch.at;
   else if (!old || patch.touch) e.at = Date.now();
-  sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, fid = excluded.fid, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.fid, e.at);
+  sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, loc = excluded.loc, wth = excluded.wth, fid = excluded.fid, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.loc || "", e.wth || "", e.fid, e.at);
   return e;
 }
 function quotaOk(sql, uid) {
@@ -804,7 +836,7 @@ export async function social(hub, path, b) {
     if (!canSee(sql, uid, u)) return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u) }, private: true, locked: true, since: u.at, counts: counts(sql, u.uid, true), following: false, requested: !!(uid && one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", uid, u.uid)) });
     const where = self ? "" : " AND priv = 0";
     const offset = Math.max(0, Number(b.offset) || 0);
-    const list = all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT 50 OFFSET ?", u.uid, offset).map(entryOut);
+    const list = all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT 50 OFFSET ?", u.uid, offset).map((r) => entryFull(sql, uid, r));
     const dist = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     for (const r of all(sql, "SELECT s, COUNT(*) AS c FROM entries WHERE uid = ? AND s > 0" + where + " GROUP BY s", u.uid)) if (r.s >= 1 && r.s <= 10) dist[r.s - 1] = r.c;
     // 共同追蹤：我追蹤的人裡面，有誰也在追蹤他（列前三個，其餘只算人數；只算有公開個人頁的）
@@ -834,7 +866,7 @@ export async function social(hub, path, b) {
     const kind = String(b.kind || "");
     if (kind === "films" || kind === "notes") {
       const where = (self ? "" : " AND priv = 0") + (kind === "notes" ? " AND x != ''" : "");
-      return json({ ok: true, kind, user: u ? userOut(u) : null, self, entries: all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT 200", target).map(entryOut), total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + where, target).c });
+      return json({ ok: true, kind, user: u ? userOut(u) : null, self, entries: all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT 200", target).map((r) => entryFull(sql, uid, r)), total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + where, target).c });
     }
     if (kind === "followers" || kind === "following") {
       const [mine, other] = kind === "followers" ? ["b", "a"] : ["a", "b"];
@@ -903,6 +935,8 @@ export async function social(hub, path, b) {
         items.push({ kind: "reply", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "mention") {
         items.push({ kind: "mention", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+      } else if (r.kind === "tag") {
+        items.push({ kind: "tag", k: r.k, title: r.title, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "request" || r.kind === "accepted") {
         items.push({ kind: r.kind, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "follow") {
@@ -917,20 +951,20 @@ export async function social(hub, path, b) {
   }
   if (op === "mine") {
     const offset = Math.max(0, Number(b.offset) || 0);
-    return json({ ok: true, list: all(sql, "SELECT * FROM entries WHERE uid = ? ORDER BY at DESC LIMIT 100 OFFSET ?", uid, offset).map(entryOut), total: counts(sql, uid, false).films });
+    return json({ ok: true, list: all(sql, "SELECT * FROM entries WHERE uid = ? ORDER BY at DESC LIMIT 100 OFFSET ?", uid, offset).map((r) => entryFull(sql, uid, r)), total: counts(sql, uid, false).films });
   }
   if (op === "feed") {
     // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
     // 有短評的 → 那則短評的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則短評；沒短評的 → entry_likes
     const before = Number(b.before) || 0;
-    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 WHERE f.a = ?" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, ...(before ? [before] : []));
+    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND (u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?))" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, uid, ...(before ? [before] : [])); // 自己公開的紀錄也排進來（發了文看得到）
     const more = rows.length > FEED_PAGE;
     if (more) rows.length = FEED_PAGE;
     const notesOf = {};
     if (rate) await Promise.all(Array.from(new Set(rows.filter((r) => r.x).map((r) => r.k))).map(async (k) => { try { const r = await rate.notes(k, udev(uid)); if (r && !r.error) notesOf[k] = r.notes || []; } catch (_) {} }));
     const names = (list) => list.map((u) => u.name);
     const list = rows.map((r) => {
-      const out = { ...entryOut(r), by: userOut(r) };
+      const out = { ...entryFull(sql, uid, r), by: userOut(r), ...(r.uid === uid ? { mine: 1 } : {}) };
       if (r.x) {
         const notes = notesOf[r.k];
         const a = r.uid.slice(0, 40);
@@ -954,6 +988,20 @@ export async function social(hub, path, b) {
     });
     return json({ ok: true, list, more, following: counts(sql, uid, false).following });
   }
+  if (op === "mutuals") {
+    // 互相追蹤的片友（發文時「跟誰一起看」的名單）
+    return json({ ok: true, list: all(sql, "SELECT u.* FROM follows f1 JOIN follows f2 ON f2.a = f1.b AND f2.b = f1.a JOIN users u ON u.uid = f1.b AND u.hidden = 0 WHERE f1.a = ? ORDER BY u.name LIMIT 200", uid).map(userOut) });
+  }
+  if (op === "entry-untag") {
+    // 把自己從別人那一筆的「一起看」裡拿掉
+    if (!okKey(m)) return json({ error: "bad request" }, 400);
+    const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
+    const e = u ? one(sql, "SELECT wth FROM entries WHERE uid = ? AND k = ?", u.uid, m) : null;
+    if (!e) return json({ error: "not found" }, 404);
+    sql.exec("UPDATE entries SET wth = ? WHERE uid = ? AND k = ?", String(e.wth || "").split(",").filter((x) => x && x !== uid).join(","), u.uid, m);
+    sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'tag\'', uid.slice(0, 40), u.uid, m);
+    return json({ ok: true });
+  }
   if (op === "entry-like") {
     // 對動態上一筆「只有分數、沒寫短評」的紀錄推／噓／收回。要看得到那一筆才能按（對方公開或我有追蹤、那一筆不是只有自己看得到）
     if (!okKey(m)) return json({ error: "bad request" }, 400);
@@ -976,7 +1024,7 @@ export async function social(hub, path, b) {
     const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, (SELECT COUNT(*) FROM gifts g WHERE g.uid = e.uid AND g.k = e.k) AS g FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 AND e.k = ? WHERE f.a = ? ORDER BY e.at DESC LIMIT 30", m, uid);
     // 只記了特典、片單裡沒有那一筆的人（片單那筆後來清掉了）：也列出來，只是沒有分數和觀影日期
     const only = all(sql, "SELECT u.uid, u.name, u.color, u.emoji, COUNT(*) AS g, MAX(g.at) AS at, MAX(g.title) AS title FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN gifts g ON g.uid = f.b AND g.k = ? WHERE f.a = ? AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.uid = f.b AND e.k = g.k) GROUP BY u.uid LIMIT 30", m, uid);
-    return json({ ok: true, list: rows.map((r) => ({ ...entryOut(r), ...(r.g ? { g: r.g } : {}), by: userOut(r) })).concat(only.map((r) => ({ k: m, title: r.title, s: 0, x: "", sp: 0, seen: "", at: r.at, g: r.g, by: userOut(r) }))) });
+    return json({ ok: true, list: rows.map((r) => ({ ...entryFull(sql, uid, r), ...(r.g ? { g: r.g } : {}), by: userOut(r) })).concat(only.map((r) => ({ k: m, title: r.title, s: 0, x: "", sp: 0, seen: "", at: r.at, g: r.g, by: userOut(r) }))) });
   }
   if (op === "stats") {
     if (!okKey(m) || !rate) return json({ error: "bad request" }, 400);
@@ -1139,6 +1187,7 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
       sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
       sql.exec("DELETE FROM entry_likes WHERE uid = ? OR by = ?", uid, uid);
+      untagAll(sql, uid);
     }
     return json({ ok: true, left });
   }
@@ -1369,9 +1418,36 @@ export async function social(hub, path, b) {
       patch.how = HOW.filter((x) => b.how.indexOf(x) >= 0).join(",");
       if (!patch.how && b.seen === undefined) { const old = one(sql, "SELECT seen FROM entries WHERE uid = ? AND k = ?", uid, m); if (old && old.seen === "?" ) patch.seen = "?"; }
     }
+    if (b.loc !== undefined) {
+      const loc = cleanLoc(b.loc);
+      if (loc === null) return json({ error: "地點最多 " + LOC_MAX + " 個字，不能放連結或聯絡方式" }, 400);
+      patch.loc = loc;
+      // 觀影方式跟著地點走：電影院 → 電影院（原本記二輪的不動）、串流 → 串流
+      if (loc && loc[0] !== "o" && b.how === undefined) {
+        const old = one(sql, "SELECT how FROM entries WHERE uid = ? AND k = ?", uid, m), cur = String(old ? old.how || "" : "").split(",").filter(Boolean);
+        const add = loc[0] === "s" ? "stream" : cur.indexOf("second") >= 0 ? "second" : "cinema";
+        if (cur.indexOf(add) < 0) patch.how = HOW.filter((x) => x === add || cur.indexOf(x) >= 0).join(",");
+      }
+    }
+    const tagged = [];
+    if (b.w !== undefined) {
+      // 跟誰一起看：只能標互相追蹤的人；這次新標上的人會收到通知
+      if (!Array.isArray(b.w) || b.w.length > WITH_MAX) return json({ error: "一次最多標 " + WITH_MAX + " 位片友" }, 400);
+      const old = one(sql, "SELECT wth FROM entries WHERE uid = ? AND k = ?", uid, m), had = String(old ? old.wth || "" : "").split(",").filter(Boolean);
+      const ids = [];
+      for (const name of b.w) {
+        const u = one(sql, "SELECT u.uid FROM users u JOIN follows f1 ON f1.a = ? AND f1.b = u.uid JOIN follows f2 ON f2.a = u.uid AND f2.b = ? WHERE u.name = ? AND u.hidden = 0", uid, uid, String(name || ""));
+        if (!u) return json({ error: "只能標互相追蹤的片友" }, 400);
+        if (ids.indexOf(u.uid) < 0) ids.push(u.uid);
+      }
+      patch.wth = ids.join(",");
+      for (const id of ids) if (had.indexOf(id) < 0) tagged.push(id);
+    }
     patch.fid = fid;
     const e = upsertEntry(sql, uid, m, b.title, patch);
-    return json({ ok: true, entry: e ? entryOut({ ...e, k: m }) : null });
+    if (e && e.priv) tagged.length = 0; // 只有自己看得到的紀錄不通知
+    for (const to of tagged) notify(sql, to.slice(0, 40), "tag", uid, { k: m, title: b.title });
+    return json({ ok: true, entry: e ? entryFull(sql, uid, { ...e, uid, k: m }) : null });
   }
   if (!rate) return json({ error: "評分伺服器沒有連上" }, 502);
   if (op === "vote") {
@@ -1449,9 +1525,9 @@ export function filmMove(sql, from, to, only, dry) {
     if (!t) { sql.exec("UPDATE entries SET k = ? WHERE uid = ? AND k = ?", to, r.uid, from); continue; }
     // 兩邊都有：留比較新的那一筆；它沒填的（分數、短評、觀影日期、觀影方式）用另一筆補上
     const keep = t.at >= r.at ? t : r, old = keep === t ? r : t;
-    const e = { ...keep, s: keep.s || old.s, x: keep.x || old.x, sp: keep.x ? keep.sp : old.sp, seen: keep.seen || old.seen, how: keep.how || old.how || "", fid: betterFid(old.fid || "", keep.fid || "") };
+    const e = { ...keep, s: keep.s || old.s, x: keep.x || old.x, sp: keep.x ? keep.sp : old.sp, seen: keep.seen || old.seen, how: keep.how || old.how || "", loc: keep.loc || old.loc || "", wth: keep.wth || old.wth || "", fid: betterFid(old.fid || "", keep.fid || "") };
     sql.exec("DELETE FROM entries WHERE uid = ? AND k IN (?, ?)", r.uid, from, to);
-    sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.uid, to, e.title, e.s, e.x, e.sp, e.seen, e.priv, e.how, e.fid, e.at);
+    sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.uid, to, e.title, e.s, e.x, e.sp, e.seen, e.priv, e.how, e.loc || "", e.wth || "", e.fid, e.at);
   }
   if (!dry) {
     sql.exec("UPDATE gifts SET k = ? WHERE k = ?" + w, to, from, ...a);

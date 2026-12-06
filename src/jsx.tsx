@@ -160,6 +160,7 @@ export function Page(props: {
   subtitle?: string;
   onBack?: Handler;
   right?: string;
+  left?: string; // 沒有「返回」時放在左上角的按鈕（社群頁的「＋」）
   noTabs?: boolean; // 輸入頁等不顯示分頁列
   children?: Children;
 }): string {
@@ -171,6 +172,8 @@ export function Page(props: {
           <button class="back" onTap={back}>
             ‹ 返回
           </button>
+        ) : props.left ? (
+          <span class="bar-left">{props.left}</span>
         ) : (
           <span class="back-spacer" />
         )}

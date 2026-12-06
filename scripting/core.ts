@@ -4602,11 +4602,33 @@ export interface Profile { name: string; color: string; emoji?: string; bio?: st
 /** 觀影方式（可以複選） */
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
-export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes }
+export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */ }
+/** 發文時可以選的串流平台（也可以自己填） */
+export const STREAMS = ["Netflix", "Disney+", "Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
+/** 串流平台的識別方塊：品牌色底＋簡寫（自己畫的，不是官方商標圖檔） */
+export const STREAM_MARK: Record<string, { t: string; bg: string; fg: string }> = {
+  "Netflix": { t: "N", bg: "#000", fg: "#e50914" },
+  "Disney+": { t: "D+", bg: "#0b1a4a", fg: "#fff" },
+  "Max": { t: "max", bg: "#002be7", fg: "#fff" },
+  "Apple TV+": { t: "tv+", bg: "#000", fg: "#fff" },
+  "Prime Video": { t: "prime", bg: "#00a8e1", fg: "#fff" },
+  "CATCHPLAY+": { t: "CP+", bg: "#111", fg: "#ff5f00" },
+  "MyVideo": { t: "My", bg: "#e4002b", fg: "#fff" },
+  "friDay 影音": { t: "fri", bg: "#ff7a00", fg: "#fff" },
+  "Hami Video": { t: "Hami", bg: "#6f2da8", fg: "#fff" },
+  "公視+": { t: "公視", bg: "#d7000f", fg: "#fff" },
+};
+/** 在哪裡看的：有填地點用地點，沒有就用觀影方式（電影院／二輪／串流） */
+export const placeLabel = (e: { loc?: string; how?: string[] }): string => (e.loc ? e.loc.slice(2) : howLabel(e.how));
+/** 「和 小安、Leo 一起看」；不公開帳號不列名字，只算人數 */
+export function withLabel(e: { w?: { name: string }[]; wn?: number }): string {
+  const names = (e.w || []).map((x) => x.name), n = e.wn || 0;
+  return names.length ? `和 ${names.join("、")}${n ? ` 及其他 ${n} 位片友` : ""} 一起看` : n ? `和 ${n} 位片友一起看` : "";
+}
 /** 動態上一筆紀錄的讚和留言：n 幾個讚、my 我按過、who 最近按讚的人（公開的）；有短評的另外有 id（那則短評）、c 留言數、c1 第一則留言 */
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
 /** 通知頁的一列：up 有人推我的短評／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
-export interface Activity { kind: "up" | "down" | "like" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
+export interface Activity { kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
 /** 首頁的年度回顧卡片（期間限定）：12 月顯示今年的、1 月顯示去年的；其他月份不顯示（回傳 0） */
 export function yearCardYear(): number {
