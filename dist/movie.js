@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1237
+// @movie-schedule-app 電影行程 v2026.12.06-1240
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1647,6 +1647,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "「最近的通知」點了會開對應的頁面（意見回饋的回覆、社群通知、公告等），不再顯示「這部片已經不在收藏裡了」；回覆被收回的通知會自動從清單拿掉" },
       { kind: "new", text: "場次可以回報有誤：電影頁每一區（收藏的影城、各縣市）、影城頁、影城的單片頁，標題右邊都有「回報」，點選有問題的場次、選問題類型送出，處理進度在「意見回饋」" },
       { kind: "better", text: "場次時間排成等寬的格子，一列放得下幾個就放幾個，不會剩一截空白又換行" },
       { kind: "better", text: "票房排行的「週次」那一列跟其他篩選列一樣高，週次改成一行顯示" },

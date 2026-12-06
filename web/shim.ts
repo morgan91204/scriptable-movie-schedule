@@ -806,6 +806,19 @@ g.__push = {
       return list.sort((a, b) => b.at - a.at);
     } catch (_) { return []; }
   },
+  /** 拿掉其中幾則（用收到的時間認）：通知講的那件事已經不存在了（例如站長收回了那筆回覆） */
+  async dropLog(ats: number[]): Promise<void> {
+    if (!ats.length) return;
+    try {
+      const db = await logDB();
+      await new Promise<void>((ok) => {
+        const tx = db.transaction("log", "readwrite"), cur = tx.objectStore("log").openCursor();
+        cur.onsuccess = () => { const c = cur.result; if (!c) return; if (ats.indexOf(c.value && c.value.at) >= 0) c.delete(); c.continue(); };
+        tx.oncomplete = tx.onerror = () => ok();
+      });
+      db.close();
+    } catch (_) {}
+  },
   async clearLog(): Promise<void> {
     try { const db = await logDB(); await new Promise<void>((ok) => { const tx = db.transaction("log", "readwrite"); tx.objectStore("log").clear(); tx.oncomplete = tx.onerror = () => ok(); }); db.close(); } catch (_) {}
   },

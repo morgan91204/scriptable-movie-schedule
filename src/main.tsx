@@ -1668,7 +1668,7 @@ class App {
   installJust = false; // 這次開啟已經顯示過「接著加到主畫面」了（不要再疊一頁「要先加到主畫面才能開通知」）
   /** 剛在瀏覽器裡登入：接著教一次怎麼加到主畫面（只出現一次，可以跳過）。先放在取暱稱那一頁的下面，取完暱稱就會看到 */
   /** 開某一頁（通知、站長公告帶的 ?tab=…；公告卡片也用這個） */
-  openLink(tab: string): void {
+  openLink(tab: string, from?: string): void {
     if (tab === "activity") { if (this.sync()) { this.switchTab("activity"); this.socialTab = "act"; } }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
     else if (tab === "adminfb") {
@@ -1678,7 +1678,7 @@ class App {
       if (sy) {
         this.adminFbTab = "open";
         this.go(() => this.adminFeedbackView(), "讀取回饋…");
-        const id = (/[?&]fb=([\w-]{6,40})/.exec(String((globalThis as any).location?.search || "")) || [])[1];
+        const id = (/[?&]fb=([\w-]{6,40})/.exec(from !== undefined ? from : String((globalThis as any).location?.search || "")) || [])[1];
         // 兩頁一次疊好（清單在下、那一則在上）：按返回會回到清單。找不到那一則（被刪了）就顯示清單
         if (id) this.go(async () => {
           const r: any = await sy.adm("fb", { op: "list" }).catch(() => null);
@@ -3480,19 +3480,34 @@ class App {
   /** 最近的通知：這台裝置收過的（存在裝置上，最多 50 則、30 天），新的在前；點了開那部片 */
   async notifyLogView(): Promise<string> {
     const p = this.push();
-    const list: { at: number; title: string; body: string; tag: string; url: string }[] = p && p.log ? await p.log().catch(() => []) : [];
+    let list: { at: number; title: string; body: string; tag: string; url: string }[] = p && p.log ? await p.log().catch(() => []) : [];
     const favs = this.settings.favMovies || [];
+    // 意見回饋的通知：那筆回覆後來被收回、或整則回饋被刪了，這則通知講的事就不存在了，從紀錄拿掉（讀不到自己的回饋時先不動）
+    if (list.some((e) => e.tag.startsWith("fb:"))) {
+      const mine = await loadMyFeedback(true).catch(() => null);
+      if (mine) {
+        const gone = list.filter((e) => {
+          if (!e.tag.startsWith("fb:")) return false;
+          const f = mine.find((x) => x.id === e.tag.slice(3));
+          return !f || !feedbackLog(f).some((st) => (st.text ? Array.from(st.text).slice(0, 100).join("") === e.body : !/^你的意見回饋：/.test(e.title) || e.body === "處理狀態更新了，點進來看。"));
+        });
+        if (gone.length) { list = list.filter((e) => gone.indexOf(e) < 0); if (p.dropLog) await p.dropLog(gone.map((e) => e.at)).catch(() => undefined); }
+      }
+    }
     const today = todayTPE();
     const when = (at: number) => {
       const d = new Date(at + 8 * 3600e3), day = d.toISOString().slice(0, 10), hm = d.toISOString().slice(11, 16);
       return day === today ? `今天 ${hm}` : `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} ${hm}`;
     };
-    const open = async (e: { tag: string }) => {
+    // 點一則：照通知本來會開的頁面開。收藏電影的通知開那部片；其他的（回饋、社群、公告、管理員…）照通知帶的連結開
+    const open = async (e: { tag: string; url?: string }) => {
       const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
       if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
       if (kind === "flist") { this.movieMode = "fest"; return this.switchTab("movies"); }
+      const tab = (/[?&]tab=(\w+)/.exec(e.url || "") || [])[1];
+      if (tab) return this.openLink(tab, e.url);
       const fav = favs.find((f) => f.key === key);
-      if (!fav) return void (await this.ui.toast(kind === "test" ? "這是測試通知" : "這部片已經不在收藏裡了"));
+      if (!fav) return void (await this.ui.toast(kind === "test" ? "這是測試通知" : /[?&]fav=/.test(e.url || "") ? "這部片已經不在收藏裡了" : "這則通知沒有對應的頁面"));
       const row = (await favMovieRows(this.settings).catch(() => [] as FavRow[])).find((r) => r.fav.key === key);
       if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${fav.title}》…`);
     };
@@ -3502,7 +3517,7 @@ class App {
           <Section hint="只保留這台裝置最近 30 天收到的通知（最多 50 則），存在裝置上、不會傳到伺服器。">
             {list.map((e) => {
               const fav = favs.find((f) => f.key === e.tag.slice(e.tag.indexOf(":") + 1));
-              return <Item thumb={fav ? { src: fav.poster ? posterSrc(fav.poster) : "", url: fav.poster } : undefined} icon={fav ? undefined : e.tag.startsWith("week") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : "🔔"} title={e.title} subtitle={[e.body, when(e.at)].filter(Boolean).join("\n")} onTap={() => open(e)} />;
+              return <Item thumb={fav ? { src: fav.poster ? posterSrc(fav.poster) : "", url: fav.poster } : undefined} icon={fav ? undefined : e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : e.tag.startsWith("admin:") ? "🛠" : /^(reply|mention|follow|request|accepted|social):/.test(e.tag) ? "👥" : "🔔"} title={e.title} subtitle={[e.body, when(e.at)].filter(Boolean).join("\n")} onTap={() => open(e)} />;
             })}
             <Item icon="🗑" title="清除紀錄" chevron={false} onTap={async () => { await p.clearLog(); await this.ui.toast("已清除"); }} />
           </Section>
