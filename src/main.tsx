@@ -3224,7 +3224,7 @@ class App {
           dropNotesCache(d.title);
         }
         if (acct) {
-          const cur = (this.diaryMem ? this.diaryMem.list : []).find((e) => e.k === k);
+          const cur = (await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === k); // 要先知道已經記了哪幾次，才分得出這是新的一次還是改原本那次
           const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, seen: d.seen, ...locBody(d.loc), w: d.w, vi: viewingFor(cur, d.seen) });
           const list = (this.diaryMem ? this.diaryMem.list : []).filter((e) => e.k !== k);
           this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
