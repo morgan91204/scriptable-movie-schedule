@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1850
+// @movie-schedule-app 電影行程 v2026.12.06-1856
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -783,8 +783,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-watch{margin:0;padding:12px var(--inset) 14px}
 .en-watch .cm-tagrow+.cm-tagrow{margin-top:16px}
 .en-btns{padding-top:10px}
-.rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 10px 50px}
-.rec-in{margin:0 -14px;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep)}
+.item.pw-rq{border-bottom:0;padding-bottom:8px}
+.rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 12px 50px;border-bottom:1px solid var(--line)}
+.rec-in{margin:0 -14px;border-top:1px solid var(--line)}
+.rec-in .item:last-child{border-bottom:1px solid var(--line)}
 .en-posts{margin-bottom:var(--gap-s)}
 .en-more{display:flex;margin-bottom:var(--gap-m)}
 .en-more .pf-btn{flex:1}

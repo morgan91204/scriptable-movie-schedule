@@ -5048,6 +5048,7 @@ class App {
       const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title, ...body });
       const list = (this.diaryMem ? this.diaryMem.list : []).filter((x) => x.k !== k);
       this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
+      dropNotesCache(title); this.feedMem = null; this.postMem = null; // 討論區、動態上那則貼文顯示的觀影紀錄是同一筆：下次打開重讀
       const want = Array.isArray(body.how) ? (body.how as string[]).slice().sort().join(",") : null;
       const got = ((r.entry && r.entry.how) || []).slice().sort().join(",");
       if (want !== null && want !== got) { await this.ui.toast("觀影方式沒有存進去，請過一分鐘再試一次"); return; }
@@ -5066,7 +5067,7 @@ class App {
     return (
       <>
         <Item icon="📍" title="在哪裡看" right={r.locLabel || (r.loc ? locText(r.loc) : "不記")} onTap={(v: Record<string, string>) => { pre(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(r.loc) ? "s" : "c"; this.placeCur = r.loc; this.placeSet = on.loc; this.go(() => this.postPlaceView()); }} />
-        <label class="item tap pw-date">
+        <label class="item tap pw-date pw-rq">
           <span class="ico">📅</span>
           <div class="body"><div class="title">哪一天看的</div></div>
           <span class="right">{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : "不記"}</span>

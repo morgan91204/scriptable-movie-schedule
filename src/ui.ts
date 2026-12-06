@@ -695,8 +695,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-watch{margin:0;padding:12px var(--inset) 14px}
 .en-watch .cm-tagrow+.cm-tagrow{margin-top:16px}
 .en-btns{padding-top:10px}
-.rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 10px 50px}
-.rec-in{margin:0 -14px;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep)}
+.item.pw-rq{border-bottom:0;padding-bottom:8px}
+.rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 12px 50px;border-bottom:1px solid var(--line)}
+.rec-in{margin:0 -14px;border-top:1px solid var(--line)}
+.rec-in .item:last-child{border-bottom:1px solid var(--line)}
 .en-posts{margin-bottom:var(--gap-s)}
 .en-more{display:flex;margin-bottom:var(--gap-m)}
 .en-more .pf-btn{flex:1}
