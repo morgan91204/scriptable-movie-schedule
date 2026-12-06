@@ -954,6 +954,24 @@ class App {
       </>
     );
   }
+  /** 跳出來的小視窗（不是整頁）：標題、幾行說明、確定和取消。點視窗外面等於取消。放在畫面的任何地方都可以（固定在螢幕中間） */
+  dialog(o: { title: string; lines: string[]; ok: string; cancel: string; danger?: boolean; onOk: () => void | Promise<void>; onCancel: () => void }): string {
+    return (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={o.onCancel}></div>
+        <div class="dlg" role="alertdialog" aria-modal="true" aria-label={o.title}>
+          <div class="dlg-tx">
+            <b>{esc(o.title)}</b>
+            {o.lines.length > 1 ? <ul>{o.lines.map((l) => <li>{esc(l)}</li>).join("")}</ul> : <p>{esc(o.lines[0] || "")}</p>}
+          </div>
+          <div class="dlg-act">
+            <button type="button" onTap={o.onCancel}>{esc(o.cancel)}</button>
+            <button type="button" class={o.danger ? "ok danger" : "ok"} onTap={o.onOk}>{esc(o.ok)}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   /** 設定頁帳號卡裡的兩列：公開個人頁的開關（改之前先說清楚會怎樣）、同步與登出 */
   privacyRows(): string {
     const sy = this.sync();
@@ -962,18 +980,19 @@ class App {
     const email = String((sy.email && sy.email()) || "");
     return (
       <>
-        {u && !u.hidden ? (Date.now() - this.pubAsk < 60e3 ? (
-          <div class="nt-form">
-            <Note kind="warn" text={u.pub
-              ? "確定要改成不公開嗎？改了之後：別人還是看得到你的暱稱、頭像、自我介紹和四個數字，但片單、短評、粉絲和追蹤名單只有你同意追蹤的人看得到；想追蹤你的人要先送出要求、等你同意。你寫的短評在討論區會顯示成匿名。現有的粉絲不會被移除。"
-              : "確定要公開個人頁嗎？公開之後：任何人都看得到你的片單（片名、分數、短評、看過的日期）、粉絲和追蹤名單，不用你同意就能追蹤你，你寫的短評旁邊會顯示暱稱。還在等你同意的追蹤要求會全部直接通過。設成只有自己看得到的那幾筆不會公開。"} />
-            <Button label={u.pub ? "確定改成不公開" : "確定公開"} kind={u.pub ? "danger" : "primary"} onTap={async () => {
-              this.pubAsk = 0;
-              try { await social("profile-set", { name: u.name, pub: !u.pub }); this.meMem = null; this.diaryMem = null; await this.ui.toast(u.pub ? "個人頁改成不公開了" : "個人頁公開了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-            }} />
-            <Button label={u.pub ? "不要改，維持公開" : "不要改，維持不公開"} kind="secondary" onTap={() => { this.pubAsk = 0; }} />
-          </div>
-        ) : <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都可以看你的片單、追蹤你；短評旁邊顯示暱稱" : "不公開：片單和短評只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} />) : null}
+        {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都可以看你的片單、追蹤你；短評旁邊顯示暱稱" : "不公開：片單和短評只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
+        {u && !u.hidden && Date.now() - this.pubAsk < 60e3 ? this.dialog({
+          title: u.pub ? "改成不公開？" : "公開個人頁？",
+          lines: u.pub
+            ? ["片單、短評、粉絲和追蹤名單只有你同意追蹤的人看得到", "別人還是看得到你的暱稱、頭像、自我介紹和四個數字", "想追蹤你的人要先送出要求、等你同意", "你寫的短評在討論區會顯示成匿名", "現有的粉絲不會被移除"]
+            : ["任何人都看得到你的片單（片名、分數、短評、看過的日期）、粉絲和追蹤名單", "不用你同意就能追蹤你", "你寫的短評旁邊會顯示暱稱", "還在等你同意的追蹤要求會全部直接通過", "設成只有自己看得到的那幾筆不會公開"],
+          ok: u.pub ? "改成不公開" : "公開", danger: !!u.pub, cancel: "取消",
+          onCancel: () => { this.pubAsk = 0; },
+          onOk: async () => {
+            this.pubAsk = 0;
+            try { await social("profile-set", { name: u.name, pub: !u.pub }); this.meMem = null; this.diaryMem = null; await this.ui.toast(u.pub ? "個人頁改成不公開了" : "個人頁公開了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+          },
+        }) : null}
         <Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} />
       </>
     );

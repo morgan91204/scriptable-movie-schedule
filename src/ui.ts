@@ -174,6 +174,19 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cv.r::before{transform:translateX(-2px) rotate(-135deg)}
 .wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg)}
 .wk-b.off{opacity:.3}
+.dlg-wrap{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;overscroll-behavior:contain;animation:dlg-in .16s ease-out}
+.dlg-bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.dlg{position:relative;width:100%;max-width:320px;max-height:100%;display:flex;flex-direction:column;border-radius:16px;background:var(--card);overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg-tx{padding:20px 20px 16px;overflow-y:auto;text-align:left}
+.dlg-tx b{display:block;font-size:17px;font-weight:600;text-align:center;margin-bottom:10px}
+.dlg-tx p,.dlg-tx ul{margin:0;font-size:14px;line-height:1.5;color:var(--fg2)}
+.dlg-tx ul{padding-left:18px}.dlg-tx li+li{margin-top:4px}
+.dlg-act{flex:none;display:flex;border-top:1px solid var(--line)}
+.dlg-act button{flex:1;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--accent)}
+.dlg-act button+button{border-left:1px solid var(--line)}
+.dlg-act .ok{font-weight:600}.dlg-act .danger{color:var(--red)}
+.dlg-act button:active{background:var(--chip)}
+@keyframes dlg-in{from{opacity:0}to{opacity:1}}
 .gs-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-top:var(--gap-s);padding-left:var(--inset)}
 .gs-n{font-size:13px;font-weight:600;color:var(--fg2)}
 .gs-pill{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:var(--chip);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-0955
+// @movie-schedule-app 電影行程 v2026.12.06-0959
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -255,6 +255,19 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cv.r::before{transform:translateX(-2px) rotate(-135deg)}
 .wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg)}
 .wk-b.off{opacity:.3}
+.dlg-wrap{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;overscroll-behavior:contain;animation:dlg-in .16s ease-out}
+.dlg-bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.dlg{position:relative;width:100%;max-width:320px;max-height:100%;display:flex;flex-direction:column;border-radius:16px;background:var(--card);overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg-tx{padding:20px 20px 16px;overflow-y:auto;text-align:left}
+.dlg-tx b{display:block;font-size:17px;font-weight:600;text-align:center;margin-bottom:10px}
+.dlg-tx p,.dlg-tx ul{margin:0;font-size:14px;line-height:1.5;color:var(--fg2)}
+.dlg-tx ul{padding-left:18px}.dlg-tx li+li{margin-top:4px}
+.dlg-act{flex:none;display:flex;border-top:1px solid var(--line)}
+.dlg-act button{flex:1;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--accent)}
+.dlg-act button+button{border-left:1px solid var(--line)}
+.dlg-act .ok{font-weight:600}.dlg-act .danger{color:var(--red)}
+.dlg-act button:active{background:var(--chip)}
+@keyframes dlg-in{from{opacity:0}to{opacity:1}}
 .gs-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-top:var(--gap-s);padding-left:var(--inset)}
 .gs-n{font-size:13px;font-weight:600;color:var(--fg2)}
 .gs-pill{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:var(--chip);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
@@ -1561,6 +1574,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "切換個人頁公開／不公開時，確認改成跳出來的小視窗" },
       { kind: "better", text: "個人頁的特典收藏改成一排可以左右滑的海報，不再留一大塊空白；最後一格可以看全部" },
       { kind: "new", text: "特典收藏可以排序：右上角的排序鈕可以依收到日期、加入時間或片名排，新到舊、舊到新都可以" },
       { kind: "better", text: "「關於與資料來源」和「隱私權政策」上面多了返回鍵，看完可以直接回到片刻" },
