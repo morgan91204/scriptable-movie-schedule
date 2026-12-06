@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-2215
+// @movie-schedule-app 電影行程 v2026.12.06-2222
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1846,6 +1846,7 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "貼文底下的留言也可以分享和檢舉：分享做成的圖卡會把原本那則貼文和留言串在一起" },
       { kind: "better", text: "首頁的年度回顧卡片只在登入而且片單裡有片時出現；用電腦第一次開啟不再先跳「加到主畫面」那一頁" },
+      { kind: "better", text: "修正片單、個人頁的海報有時候整頁空白（網路慢或一時連不上時）" },
       { kind: "better", text: "自己的貼文也顯示完整的推噓圖示（灰色、不能按），跟別人的貼文排法一致" },
       { kind: "better", text: "首頁：還沒有任何收藏時，四列收藏收成一列「我的收藏」，點開有各自的入口" },
       { kind: "better", text: "電影分頁的「出品國別／發行商／類別」收成一列「篩選」，點了才展開，第一屏可以多看到幾部片" },

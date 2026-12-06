@@ -380,9 +380,24 @@ class App {
   /** 清單的小海報：跟「依電影找場次」的清單同一套做法、同一份海報快取。
    *  手機上記過的立刻有；沒記過的最多等一下（wait 毫秒），其餘讀好後每 8 張在原位補畫一次。
    *  傳進來每一列的鍵和「怎麼找這張海報」，回傳一個用鍵取縮圖的函式 */
+  thumbMemo: { view: unknown; map: Map<string, { gen: number; val?: string }> } = { view: null, map: new Map() }; // 這一頁已經讀到的海報（補畫時直接用，不再重新等一次）
+  thumbGen = 0;
   async listThumbs(items: { key: string; job: () => Promise<string> }[], wait = 600): Promise<(key: string) => { src: string; url?: string; pending?: boolean } | undefined> {
-    const jobs = items.map((x) => { try { return x.job().catch(() => ""); } catch (_) { return Promise.resolve(""); } });
-    const got = await Promise.all(jobs.map((j) => Promise.race([j, sleep(this.rerendering ? 0 : wait).then(() => undefined)])));
+    // 補畫（rerendering）時不等：以前是每張海報再跟「0 秒」比一次快，查海報前還要先問別的資料（片庫）的頁面每次都輸，結果整頁海報一直是空的。
+    // 現在把這一頁讀到的海報記下來，補畫時直接拿；換了一頁就清掉。gen：畫面內容換過（重新篩選、換頁）之後，舊那一輪才讀好的不寫進來
+    const view = this.stack[this.stack.length - 1];
+    if (this.thumbMemo.view !== view) this.thumbMemo = { view, map: new Map() };
+    const memo = this.thumbMemo.map, re = this.rerendering, gen = re ? 0 : ++this.thumbGen;
+    const jobs = items.map((x) => {
+      const had = memo.get(x.key);
+      if (re && had && had.val !== undefined) return Promise.resolve(had.val);
+      const mine = re && had ? had.gen : gen;
+      if (!re) memo.set(x.key, { gen });
+      let j: Promise<string>;
+      try { j = x.job().catch(() => ""); } catch (_) { j = Promise.resolve(""); }
+      return j.then((u) => { const cur = memo.get(x.key); if (cur && cur.gen === mine && this.thumbMemo.map === memo) cur.val = u; return u; });
+    });
+    const got = await Promise.all(jobs.map((j, i) => { const had = re ? memo.get(items[i].key) : undefined; return had && had.val !== undefined ? had.val : Promise.race([j, sleep(re ? 0 : wait).then(() => undefined)]); }));
     const pending = jobs.filter((_, i) => got[i] === undefined);
     const batches: Promise<unknown>[] = [];
     for (let i = 0; i < pending.length; i += 8) batches.push(Promise.all(pending.slice(i, i + 8)));

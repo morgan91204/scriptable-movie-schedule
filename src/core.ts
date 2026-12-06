@@ -5112,12 +5112,13 @@ export function catalogHit(title: string, release?: string): CatalogFilm | null 
   return y && f.y && Math.abs(y - f.y) > 1 ? null : f;
 }
 /** 問伺服器這幾個片名有沒有建過檔（這台不知道、今天也還沒問過的才問）。片單、個人頁、電影頁開之前先呼叫，海報和評分才會照建檔的那一部 */
+let catalogKnowFail = 0;
 export async function catalogKnow(titles: string[]): Promise<void> {
   const st = catalogStore();
   const ask = Array.from(new Set(titles.filter((t) => { const k = communityKey(t); return t && !st.films[k] && !(Date.now() - (st.miss[k] || 0) < 86400e3); }))).slice(0, 60);
-  if (!ask.length) return;
+  if (!ask.length || Date.now() - catalogKnowFail < 60e3) return; // 剛問失敗（連不上、逾時）：一分鐘內不再問，畫面每補畫一次就重問只會拖慢海報
   const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(2500).then(() => null)]);
-  if (!r || r.status !== 200 || !r.data) return;
+  if (!r || r.status !== 200 || !r.data) { catalogKnowFail = Date.now(); return; }
   for (const t of ask) st.miss[communityKey(t)] = Date.now();
   for (const f of (r.data.list || []) as CatalogFilm[]) if (f && f.title && f.tmdb) catalogNote(f);
   catalogSave();
