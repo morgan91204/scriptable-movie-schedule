@@ -998,13 +998,22 @@ export async function social(hub, path, b) {
     const offset = Math.max(0, Number(b.offset) || 0);
     return json({ ok: true, list: all(sql, "SELECT * FROM entries WHERE uid = ? ORDER BY at DESC LIMIT 100 OFFSET ?", uid, offset).map((r) => entryFull(sql, uid, r)), total: counts(sql, uid, false).films });
   }
-  if (op === "feed") {
-    // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
-    // 有短評的 → 那則短評的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則短評；沒短評的 → entry_likes
-    const before = Number(b.before) || 0;
-    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND (u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?))" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, uid, ...(before ? [before] : [])); // 自己公開的紀錄也排進來（發了文看得到）
-    const more = rows.length > FEED_PAGE;
-    if (more) rows.length = FEED_PAGE;
+  if (op === "feed" || op === "post") {
+    // post = 單獨一則貼文（從「標記你一起看」的通知點進來）：要看得到那一筆才給，格式跟動態的一筆相同
+    let rows = [], more = false;
+    if (op === "post") {
+      const u = okKey(m) ? one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || "")) : null;
+      const e = u && !u.hidden && (u.uid === uid || canSee(sql, uid, u)) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?" + (u.uid === uid ? "" : " AND priv = 0"), u.uid, m) : null;
+      if (!e) return json({ error: "not found" }, 404);
+      rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji }];
+    } else {
+      // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
+      // 有短評的 → 那則短評的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則短評；沒短評的 → entry_likes
+      const before = Number(b.before) || 0;
+      rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND (u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?))" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, uid, ...(before ? [before] : [])); // 自己公開的紀錄也排進來（發了文看得到）
+      more = rows.length > FEED_PAGE;
+      if (more) rows.length = FEED_PAGE;
+    }
     const notesOf = {};
     if (rate) await Promise.all(Array.from(new Set(rows.filter((r) => r.x).map((r) => r.k))).map(async (k) => { try { const r = await rate.notes(k, udev(uid)); if (r && !r.error) notesOf[k] = r.notes || []; } catch (_) {} }));
     const names = (list) => list.map((u) => u.name);
@@ -1031,6 +1040,7 @@ export async function social(hub, path, b) {
       }
       return out;
     });
+    if (op === "post") return json({ ok: true, entry: list[0] });
     return json({ ok: true, list, more, following: counts(sql, uid, false).following });
   }
   if (op === "mutuals") {

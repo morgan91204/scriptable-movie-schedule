@@ -2824,6 +2824,21 @@ class App {
       </article>
     );
   }
+  /** 單獨一則貼文（從「標記你一起看」的通知點進來）：跟動態上那一則長得一樣，可以推噓、留言、把自己的標記拿掉 */
+  postMem: { key: string; e: DiaryEntry | null } | null = null;
+  async postPageView(name: string, k: string, title: string): Promise<string> {
+    const key = name + "\n" + k;
+    if (!this.postMem || this.postMem.key !== key) this.postMem = { key, e: await social<{ entry: DiaryEntry }>("post", { name, m: k, title }).then((r) => r.entry || null, () => null) };
+    const e = this.postMem.e;
+    const thumb = e ? await this.diaryThumbs([e]) : null;
+    const sheet = e && this.fcEntry === e ? await this.feedSheet(e) : null;
+    return (
+      <Page title="貼文" onBack={() => { this.fcEntry = null; this.back(); }}>
+        {e ? <div class="po-list">{this.feedRow(e, thumb ? thumb(e.k) : undefined)}</div> : <Section><Note text="這則貼文已經不在了，或是你現在看不到它。" /></Section>}
+        {sheet}
+      </Page>
+    );
+  }
   /** 貼文的照片：1 張整排、2 張並排、3～4 張兩排；點了看大圖（別人的可以檢舉） */
   photoGrid(urls: string[], mine: boolean, small = false): string {
     const list = urls.slice(0, POST_IMGS);
@@ -3271,7 +3286,8 @@ class App {
       const answer = (ok: boolean) => async () => {
         try { await social("follow-answer", { name: names[0], ok }); this.meMem = null; await this.ui.toast(ok ? `已同意，${names[0]} 開始追蹤你了` : "已拒絕"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
       };
-      const open = a.kind === "follow" || a.kind === "request" || a.kind === "accepted" || a.kind === "tag"
+      const open = a.kind === "tag" && names.length && a.k ? () => { this.postMem = null; this.fcEntry = null; this.go(() => this.postPageView(names[0], a.k!, a.title || ""), "讀取貼文…"); }
+        : a.kind === "follow" || a.kind === "request" || a.kind === "accepted" || a.kind === "tag"
         ? (names.length ? () => this.go(() => this.profileView(names[0]), "讀取個人頁…") : undefined)
         : a.kind === "like" ? () => { this.openTitle(a.title || "").catch(() => undefined); }
         : () => { this.noteReset(); if (a.px) this.noteFocus = { x: a.px, at: Date.now(), head: true }; this.go(() => this.notesView(a.title || ""), "讀取短評…"); };
