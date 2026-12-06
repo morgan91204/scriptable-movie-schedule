@@ -2661,7 +2661,7 @@ class App {
       if (rest.some((f) => moves.alias[f] !== undefined)) continue; // 同名的另一部已經分出去了：兩部已經分開，不用再分一次
       // 兩種分法結果都是「兩部分開」，差別在哪一部留在原本的片名底下：標題直接寫誰留下、誰另外放，小字寫會不會搬資料
       const sy0 = rest.length === 1 ? (got(r).years || {})[rest[0]] || 0 : 0;
-      cand.push({ kind: "split", fid, from: r.k, to: `${r.k}〔${y}〕`, label: sy0 ? `《${r.title}》分開：${sy0} 年那部留在原處，${y} 年那部另外放` : `《${r.title}》分開：${y} 年那部另外放`, sub: n ? `會搬資料：${y} 年那部的 ${n} 筆搬到《${r.title}〔${y}〕》｜${fid}` : `不搬資料：${y} 年那部目前 0 筆，以後寫的放在《${r.title}〔${y}〕》｜${fid}` });
+      cand.push({ kind: "split", fid, from: r.k, to: `${r.k}〔${y}〕`, label: sy0 ? `《${r.title}》分成兩個討論區：原本的給 ${sy0} 年那部，${y} 年那部另開《${r.title}〔${y}〕》` : `《${r.title}》分開：${y} 年那部另開《${r.title}〔${y}〕》`, sub: n ? `會搬資料：${y} 年那部現有的 ${n} 筆搬到新開的那一個｜${fid}` : `不搬資料：${y} 年那部目前 0 筆，以後有人寫才放到新開的那一個｜${fid}` });
       if (!n) continue;
       // 另一種處理：這幾筆其實是同名的另一部（寫入時認錯片）→ 資料留在原處，只把編號改記成那一部
       for (const other of (got(r).multi || []).filter((f) => f !== fid)) {
