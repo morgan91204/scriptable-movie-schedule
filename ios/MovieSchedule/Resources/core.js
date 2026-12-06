@@ -236,6 +236,8 @@
     groupByMovie: () => groupByMovie,
     hallOf: () => hallOf,
     howLabel: () => howLabel,
+    imdbById: () => imdbById,
+    imdbSearch: () => imdbSearch,
     isChainSlug: () => isChainSlug,
     isFavMovie: () => isFavMovie,
     isFestStill: () => isFestStill,
@@ -2343,6 +2345,25 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!token) return "";
     const hit = await tmdbFind(title, token).catch(() => null) || (en ? await tmdbFind(en, token).catch(() => null) : null);
     return hit?.p ? "https://image.tmdb.org/t/p/w500" + hit.p : "";
+  }
+  var imdbHitOf = (x) => {
+    const u = String(x?.i?.imageUrl || "");
+    return { id: String(x.id), name: String(x.l || ""), year: Number(x.y) || 0, who: String(x.s || ""), poster: /^https:\/\/m\.media-amazon\.com\//.test(u) ? u.replace(/\._V1_.*?(\.\w+)$/, "._V1_UX500_$1") : "" };
+  };
+  async function imdbSearch(q) {
+    const id = (q.match(/tt\d{6,10}/) || [""])[0];
+    const key = id || q.toLowerCase().replace(/[\\/?#%]/g, " ").trim();
+    if (!key) return [];
+    const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(key)}.json`, { "User-Agent": UA });
+    if (res.status !== 200) throw new Error("IMDb 暫時讀不到，稍後再試");
+    const d = JSON.parse(res.body).d || [];
+    return d.filter((x) => /^tt\d+$/.test(String(x.id || "")) && (id ? x.id === id : true) && (x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video")).slice(0, 8).map(imdbHitOf);
+  }
+  async function imdbById(id) {
+    if (!/^tt\d{6,10}$/.test(id)) return null;
+    const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${id}.json`, { "User-Agent": UA });
+    const hit = (JSON.parse(res.body).d || []).find((x) => x.id === id);
+    return hit ? imdbHitOf(hit) : null;
   }
   async function imdbPoster(title, slug, en, release) {
     const r = await movieRatings(title, en, slug, release);
@@ -6565,7 +6586,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1643",
+    version: "2026.12.06-1707",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

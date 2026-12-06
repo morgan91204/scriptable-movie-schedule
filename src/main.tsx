@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, placeLabel, withLabel, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, placeLabel, withLabel, imdbSearch, ImdbHit, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -6943,7 +6943,7 @@ class App {
   /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
   genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null, hasPoster = true, hasRatings = true, where: "top" | "foot" | "both" = "both"): string {
     const codes = current.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
-    const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genrePoster = null; this.genreRate = null; this.genreStep1 = false; this.genreCur = null; this.genreFocus = "genre"; this.genreWhat = codes.length ? "genre" : "film"; this.genreManual = !!codes.length; this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…"); };
+    const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genrePoster = null; this.genreRate = null; this.genreStep1 = false; this.genreCur = null; this.genreSrc = "tmdb"; this.imdbPick = ""; this.imdbRd = ""; this.imdbG = null; this.genreFocus = "genre"; this.genreWhat = codes.length ? "genre" : "film"; this.genreManual = !!codes.length; this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…"); };
     const key = communityKey(title);
     if (where === "foot" && (!current.length || !hasPoster)) return ""; // 缺類別或海報的片，上面已經有比較醒目的入口了
     if (!current.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
@@ -7000,11 +7000,23 @@ class App {
       if (typeof got === "string") { failed = got; delete this.genreFound[fk]; } else found = got;
       if (this.genreQ === null && this.genreUsedQ[fk]) q = this.genreUsedQ[fk];
     }
+    // 從 IMDb 找（TMDB 沒有這部片時）：同一個搜尋框，也可以直接貼 tt 編號或 IMDb 網址
+    const imdb = this.genreWhat === "film" && this.genreSrc === "imdb";
+    let ifound: ImdbHit[] = [], ifailed = "";
+    if (imdb && q) {
+      if (this.imdbFound[q] === undefined) this.imdbFound[q] = await imdbSearch(q).catch((e) => String((e as Error)?.message || e));
+      const got = this.imdbFound[q];
+      if (typeof got === "string") { ifailed = got; delete this.imdbFound[q]; } else ifound = got;
+    }
+    const ipick = imdb ? ifound.find((c) => c.id === this.imdbPick) || null : null;
+    const srcRd = /^\d{4}-\d\d-\d\d/.test(release) ? release.slice(0, 10) : "";
+    const ird = this.imdbRd || srcRd, irdOk = /^\d{4}-\d\d-\d\d$/.test(ird);
+    const ig = this.imdbG || []; // 目前的類別可能是配錯的那一部的，不預先勾
     const picked = found.find((c) => c.id === this.genrePick) || null;
     const manual = this.genreManual;
     const sel = manual ? this.genreDraft || current : picked ? (picked.g.some((c) => GENRES[c]) ? picked.g.filter((c) => GENRES[c]).slice(0, 5) : current) : []; // TMDB 那一部沒標類別：類別維持原本的
     const toggle = (code: number) => { const d = this.genreDraft || current.slice(); this.genreDraft = d.indexOf(code) < 0 ? [...d, code] : d.filter((c) => c !== code); };
-    const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; this.genreWhat = ""; this.genreFocus = ""; this.genreCur = null; };
+    const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; this.genreWhat = ""; this.genreFocus = ""; this.genreCur = null; this.genreSrc = "tmdb"; this.imdbPick = ""; this.imdbRd = ""; this.imdbG = null; };
     // 管理員：連海報一起換嗎？這部片沒海報就預設要，有海報預設不動（可以自己勾）
     const canPoster = admin && !manual && !!picked && !!picked.p;
     const withPoster = canPoster && (this.genrePoster === null ? true : this.genrePoster); // 預設一起換：選了哪一部，整部的資料就照它；不要的自己關掉
@@ -7013,6 +7025,24 @@ class App {
     const withRate = canRate && (this.genreRate === null ? true : this.genreRate);
     const send = async () => {
       try {
+        if (imdb) {
+          if (!ipick) return;
+          if (admin) {
+            // 認定存在「更正後的上映年」那一筆（同名舊片原本的認定不動）；海報由資料流程照編號向 IMDb 拿
+            const im: IdentOver = { id: ipick.id, name: ipick.name, year: ipick.year, ry: Number(ird.slice(0, 4)), rd: ird, ...(srcRd && srcRd !== ird ? { rd0: srcRd } : {}), nt: 1 };
+            await this.sync().admin({ op: "genre-apply", m: overWriteKey(title, ird), g: ig, im });
+            noteGenreOver(title, ig, undefined, im, ird);
+            await this.ui.toast("已套用。評分、海報、上映日會在下一次資料更新（約一小時內）換過來");
+          } else {
+            await reportGenres(title, ig, `IMDb ${ipick.id}｜${ipick.name}${ipick.year ? `（${ipick.year}）` : ""}`);
+            const key = communityKey(title);
+            this.settings.genreSaid = [key, ...(this.settings.genreSaid || []).filter((k) => k !== key)].slice(0, 300);
+            saveSettings(this.settings);
+            await this.ui.toast("已送出，謝謝！管理員審核後就會更新");
+          }
+          reset(); this.back();
+          return;
+        }
         if (admin) {
           const p = withPoster && picked ? picked.p : undefined;
           const im = withRate && picked ? await this.identOf(picked.id, title, release) : null;
@@ -7031,10 +7061,11 @@ class App {
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     const what = this.genreWhat;
-    const can = what === "genre" ? true : what === "film" ? !!picked : false;
+    const iNeed = !imdb ? "" : !ipick ? "先點選正確的那一部" : admin && !irdOk ? "先填台灣上映日" : !ig.length ? "先勾至少一個類別" : "";
+    const can = what === "genre" ? true : what === "film" ? (imdb ? !iNeed : !!picked) : false;
     const sendLabel = what === "genre"
       ? (sel.length ? `${admin ? "套用" : "送出"}（${names(sel)}）` : admin ? "清掉這部片的類別" : "送出（清空這部片的類別）")
-      : picked ? (admin ? "套用" : "送出") : "先點選正確的那一部";
+      : imdb ? (iNeed || (admin ? "套用" : "送出")) : picked ? (admin ? "套用" : "送出") : "先點選正確的那一部";
     const step1 = this.genreStep1;
     const back = () => { if (what && step1) { this.genreWhat = ""; this.genrePick = 0; this.genreDraft = null; this.genreManual = false; this.genreQ = null; } else { reset(); this.back(); } };
     const goStep = (w: "film" | "genre") => { this.genreWhat = w; this.genreManual = w === "genre"; this.genrePick = 0; this.genreDraft = null; };
@@ -7072,8 +7103,32 @@ class App {
         ) : (
           <div>
             {stepLabel(this.genreFocus === "poster" ? (hasPoster ? "海報不是這部片" : "補海報") : this.genreFocus === "rate" ? "評分、簡介對到別部片" : "從 TMDB 帶入")}
-            <Search mag value={q} placeholder="輸入片名（中文或英文）搜尋" onInput={(t) => { this.genreQ = t; this.genrePick = 0; }} />
-            <Section title="正確的是哪一部？（看海報和年份）" hint="資料來自 TMDB。">
+            <Seg active={this.genreSrc} items={[{ id: "tmdb", label: "TMDB" }, { id: "imdb", label: "IMDb" }]} onPick={(id) => { this.genreSrc = id as "tmdb" | "imdb"; this.genrePick = 0; this.imdbPick = ""; }} />
+            <Search mag value={q} placeholder={imdb ? "英文片名、tt 編號或 IMDb 網址" : "輸入片名（中文或英文）搜尋"} onInput={(t) => { this.genreQ = t; this.genrePick = 0; this.imdbPick = ""; }} />
+            {imdb ? (
+              <div>
+                <Section title="正確的是哪一部？（看海報和年份）" hint="資料來自 IMDb。TMDB 找不到這部片時才用這裡；IMDb 要用英文片名找。">
+                  {ifailed ? <Note kind="warn" text={ifailed} /> : !q ? <Note text="輸入英文片名來搜尋。" /> : ifound.length ? ifound.map((c) => (
+                    <Item thumb={{ src: c.poster, url: c.poster }} check={this.imdbPick === c.id} title={esc(c.name)} subtitle={[c.year ? String(c.year) : "年份不明", c.who].filter(Boolean).join("｜")} accent={this.imdbPick === c.id} chevron={false} onTap={() => { this.imdbPick = this.imdbPick === c.id ? "" : c.id; }} />
+                  )) : <Note text="IMDb 找不到。換成英文片名，或直接貼 IMDb 這部片的網址。" />}
+                </Section>
+                {ipick && admin ? (
+                  <Section title="台灣上映日" hint={srcRd ? `來源給的是 ${srcRd.replace(/-/g, "/")}；不對的話改成正確的日期，同名的舊片不會受影響。` : "來源沒有給上映日，請填正確的日期。"}>
+                    <label class={"wt-pick" + (irdOk ? " on" : "")}>
+                      <span class="wt-text">{irdOk ? ird.replace(/-/g, "/") : "選擇日期"}</span>
+                      <span class="wt-ico" aria-hidden="true">📅</span>
+                      <input name="ird" type="date" value={irdOk ? ird : ""} aria-label="台灣上映日" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { this.imdbRd = String(v.ird || ""); }} />
+                    </label>
+                  </Section>
+                ) : null}
+                {ipick ? (
+                  <Section title="類別（可以複選）" hint={admin ? "IMDb 這邊沒有類別可以帶入，請自己勾。套用後評分照這個編號查，海報用 IMDb 的。" : "IMDb 這邊沒有類別可以帶入，請自己勾。管理員確認後會照這一部更新。"}>
+                    <Chips>{GENRE_LIST.map((g) => <Chip label={g.label} muted={ig.indexOf(g.code) < 0} onTap={() => { this.imdbG = ig.indexOf(g.code) < 0 ? [...ig, g.code] : ig.filter((c) => c !== g.code); }} />)}</Chips>
+                  </Section>
+                ) : null}
+              </div>
+            ) : (<div>
+            <Section title="正確的是哪一部？（看海報和年份）" hint="資料來自 TMDB。找不到的話，上面切到 IMDb 找。">
               {failed ? <Note kind="warn" text={failed} /> : !q ? <Note text="輸入片名來搜尋。" /> : found.length ? found.map((c) => (
                 <Item
                   thumb={{ src: c.p ? "https://image.tmdb.org/t/p/w154" + c.p : "", url: c.p ? "https://image.tmdb.org/t/p/w154" + c.p : "" }}
@@ -7093,16 +7148,22 @@ class App {
                 <Item icon="🏷" kv title="類別" right={esc(pickedG.length ? names(pickedG) : current.length ? `維持 ${names(current)}` : "TMDB 沒有標類別")} chevron={false} />
               </Section>
             ) : null}
+            </div>)}
           </div>
         )}
         {what ? (
           <div class="nt-form">
-            <Button label={sendLabel} onTap={can ? send : async () => { await this.ui.toast("先點選正確的那一部"); }} />
+            <Button label={sendLabel} onTap={can ? send : async () => { await this.ui.toast(iNeed || "先點選正確的那一部"); }} />
           </div>
         ) : null}
       </Page>
     );
   }
+  genreSrc: "tmdb" | "imdb" = "tmdb"; // 修正資料找片那一步：從哪裡找（TMDB 沒有的片改從 IMDb 找）
+  imdbFound: Record<string, ImdbHit[] | string> = {}; // IMDb 的搜尋結果（關鍵字 → 清單；字串 = 沒查成的原因）
+  imdbPick = ""; // 選了 IMDb 的哪一部（tt 編號）
+  imdbRd = ""; // 管理員：台灣上映日（來源給錯時在這裡更正）
+  imdbG: number[] | null = null; // 從 IMDb 找的片沒有類別可以帶：自己勾的（null = 還沒動，用目前的）
   async movieView(m: TwMovie, date: string): Promise<string> {
     filmHint(m.title, m.release);
     if (this.movieFor !== m.slug) {

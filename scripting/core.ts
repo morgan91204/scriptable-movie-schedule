@@ -1596,6 +1596,25 @@ async function findPoster(title: string, slug?: string, en?: string, release?: s
   return hit?.p ? "https://image.tmdb.org/t/p/w500" + hit.p : "";
 }
 
+export interface ImdbHit { id: string; name: string; year: number; poster: string; who: string }
+const imdbHitOf = (x: any): ImdbHit => { const u = String(x?.i?.imageUrl || ""); return { id: String(x.id), name: String(x.l || ""), year: Number(x.y) || 0, who: String(x.s || ""), poster: /^https:\/\/m\.media-amazon\.com\//.test(u) ? u.replace(/\._V1_.*?(\.\w+)$/, "._V1_UX500_$1") : "" }; };
+/** 向 IMDb 的搜尋建議找電影（片名，或直接給 tt 編號／IMDb 網址）。TMDB 沒有的片用這個找（使用者同意的例外，見 CLAUDE.md）；只收電影 */
+export async function imdbSearch(q: string): Promise<ImdbHit[]> {
+  const id = (q.match(/tt\d{6,10}/) || [""])[0];
+  const key = id || q.toLowerCase().replace(/[\\/?#%]/g, " ").trim();
+  if (!key) return [];
+  const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(key)}.json`, { "User-Agent": UA });
+  if (res.status !== 200) throw new Error("IMDb 暫時讀不到，稍後再試");
+  const d = (JSON.parse(res.body).d || []) as any[];
+  return d.filter((x) => /^tt\d+$/.test(String(x.id || "")) && (id ? x.id === id : true) && (x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video")).slice(0, 8).map(imdbHitOf);
+}
+/** 用 IMDb 編號問 IMDb 的搜尋建議：那個編號的片名、年份、海報（查不到回傳 null）。資料流程照管理員認定的編號拿海報用 */
+export async function imdbById(id: string): Promise<ImdbHit | null> {
+  if (!/^tt\d{6,10}$/.test(id)) return null;
+  const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${id}.json`, { "User-Agent": UA });
+  const hit = ((JSON.parse(res.body).d || []) as any[]).find((x) => x.id === id);
+  return hit ? imdbHitOf(hit) : null;
+}
 /** IMDb 的海報（不需要金鑰）：評分查詢已經對到 IMDb 編號，用編號再問一次搜尋建議就有海報圖。
  *  場次通、開眼都沒建檔的片（動畫特別場、演唱會電影）常常只有這裡有 */
 async function imdbPoster(title: string, slug?: string, en?: string, release?: string): Promise<string> {
@@ -5541,7 +5560,7 @@ export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFil
   return f;
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
-export interface IdentOver { id: string; name: string; year: number; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
+export interface IdentOver { id: string; name: string; year: number; rd?: string /* 管理員更正的台灣上映日（來源給錯時） */; rd0?: string /* 更正的是場次來源給的哪個日期：只有上映中的資料流程（tools/meta.mjs）拿它比對，App 不比（同名舊片真正的上映日可能就是這一天） */; nt?: number /* 1 = TMDB 沒有這部片：管理員直接填 IMDb 編號，海報照這個編號向 IMDb 拿 */; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
 type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string>; fw: Record<string, string> };
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};

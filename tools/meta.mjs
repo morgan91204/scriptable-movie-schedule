@@ -144,12 +144,17 @@ async function refresh(m) {
   const recheck = process.env.RECHECK === "1"; // 手動執行時勾選「重新查」：全部重查（比對、挑選規則改過時用）
   // 先確認是哪一部片（TMDB，中文片名完全相同）。確認過就記著不再問（im）；找不到的 14 天再試，試過 3 次就 60 天一次
   // 管理員認定的編號跟目前的不一樣：整組照認定的換（類別、TMDB 海報、評分），之後不再用片名重新確認
+  // 來源把上映日給錯、管理員更正過的片：rd0 留來源給的日期，rd 用更正後的（更正拿掉了就還原）
+  { const src = e.rd0 || e.rd, fix = src ? known.releaseFix(m.title, src) : "";
+    if (fix) { e.rd0 = src; e.rd = fix; } else if (e.rd0) { e.rd = e.rd0; delete e.rd0; } }
   const relY = Number(String(e.rd || core.releaseOf(m.title) || "").slice(0, 4)) || 0;
   const io = adminOf(m.title, relY);
   if (TMDB_TOKEN && io && !(e.im && e.im.id === io.id && e.imo)) {
     try {
       const d = await tmdbGet(`/find/${io.id}?external_source=imdb_id&language=zh-TW`);
       const hit = (d.movie_results || [])[0] || null;
+      // TMDB 沒有這個編號的片：之前照別部片記下的類別、TMDB 海報、片長、演職員都不能留
+      if (!hit) { delete e.g; delete e.gq; delete e.gk; delete e.imp; delete e.pe; delete e.peq; if (e.rf === "TMDB") { delete e.rt; delete e.rf; delete e.rta; } if (/image\.tmdb\.org/.test(e.p || "")) { delete e.p; delete e.xa; } }
       e.im = { id: io.id, name: String(io.name || (hit && hit.title) || ""), year: Number(io.year) || Number(String((hit && hit.release_date) || "").slice(0, 4)) || 0 };
       e.imo = 1; // 這一筆是管理員認定的
       e.ima = now;
@@ -165,6 +170,11 @@ async function refresh(m) {
       stat.byAdmin = (stat.byAdmin || 0) + 1;
     } catch (_) { stat.fail++; }
   }
+  // 管理員標記「TMDB 沒有這部片」的：海報照認定的 IMDb 編號向 IMDb 拿（一天問一次），拿不到才用開眼的
+  if (io && io.nt && (e.ipq !== io.id || !e.ipa2 || now - e.ipa2 > DAY)) {
+    try { const x = await core.imdbById(io.id); e.ipq = io.id; e.ipa2 = now; if (x && x.poster) e.ipp = x.poster; else delete e.ipp; stat.imdbPoster = (stat.imdbPoster || 0) + 1; } catch (_) { stat.fail++; }
+  }
+  if (!(io && io.nt) && e.ipp) { if (e.p === e.ipp) { delete e.p; delete e.xa; } delete e.ipp; delete e.ipq; delete e.ipa2; }
   if (!io && e.imo) { delete e.imo; delete e.ima; delete e.ab; } // 認定被拿掉了：回到自動確認
   // 還沒認定、但別的階段已經知道是哪一部（即將上映時用開眼代號驗證過、或歷年電影那邊認定過）：直接沿用，不用片名搜尋
   if (TMDB_TOKEN && !(e.im && e.im.id) && !e.imk) {
@@ -294,7 +304,7 @@ async function refresh(m) {
   if (m.slug && (!e.rda || now - e.rda > (e.rd ? 7 * DAY : DAY))) {
     try {
       const d = await core.twReleaseDate(m.slug);
-      if (d) e.rd = d;
+      if (d) { const fix = known.releaseFix(m.title, d); if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } }
       e.rda = now;
       stat.release++;
     } catch (_) { stat.fail++; }
@@ -322,6 +332,7 @@ async function refresh(m) {
   // 預告後來被判定對不上片名而拿掉、或換了一支，舊縮圖就是別的影片的畫面（Juice=Juice 演唱會放成別人的直播畫面），要一起拿掉
   const thumbKey = (String(e.p || "").match(/ytimg\.com\/vi\/([\w-]{11})\//) || [])[1];
   if (thumbKey && !(e.tn && String(e.t || "").indexOf(thumbKey) >= 0)) { delete e.p; stat.thumbDropped = (stat.thumbDropped || 0) + 1; }
+  if (e.ipp && io && io.nt) { delete e.imp; e.p = e.ipp; }
   if (e.imp && (!e.p || /ytimg\.com|m\.media-amazon\.com/.test(e.p))) { if (e.p !== e.imp) stat.tmdbPoster = (stat.tmdbPoster || 0) + 1; e.p = e.imp; }
 }
 const queue = todo.slice();

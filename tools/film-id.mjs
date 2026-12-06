@@ -62,7 +62,7 @@ export async function loadKnown(core, skip = []) {
       // 同一個片名、不同上映年各有一筆認定時，另外那幾筆存在「片名鍵|上映年」：這次上映年對得上（差一年以內）就用那一筆
       const sub = year ? Object.keys(idents).filter((k) => k.startsWith(ck + "|") && /^(?:19|20)\d\d$/.test(k.slice(ck.length + 1)) && Math.abs(Number(k.slice(ck.length + 1)) - year) <= 1).sort((p, q) => Math.abs(Number(p.slice(ck.length + 1)) - year) - Math.abs(Number(q.slice(ck.length + 1)) - year))[0] : "";
       const o = idents[sub || ck];
-      if (o && TT.test(o.id || "") && yearOk(Number(o.ry) || 0, year) && notFuture(Number(o.year) || 0, year)) return { id: o.id, name: String(o.name || ""), year: Number(o.year) || 0, src: "admin" };
+      if (o && TT.test(o.id || "") && yearOk(Number(o.ry) || 0, year) && notFuture(Number(o.year) || 0, year)) return { id: o.id, name: String(o.name || ""), year: Number(o.year) || 0, src: "admin", ...(o.nt === 1 ? { nt: 1 } : {}) };
     }
     if (use("meta")) {
       const e = movies[core.normTitle(title)] || movies[ck];
@@ -91,5 +91,16 @@ export async function loadKnown(core, skip = []) {
   for (const [k, r] of Object.entries(ratings)) if (TT.test(r.id || "")) (yearsById[num(r.id)] ||= []).push(k);
   /** { meta: {key, rd}?, upcoming: {title, release}?, years: ["片名鍵|年", …]? } */
   const byImdb = (tt) => ({ meta: metaById[num(tt)] || null, upcoming: upById[num(tt)] || null, years: yearsById[num(tt)] || [] });
-  return { identOf, byImdb, sources };
+  /** 來源把上映日給錯、管理員更正過的片：來源的日期對得上（rd0）就回傳更正後的日期，沒有回傳空字串 */
+  function releaseFix(title, date) {
+    const ck = core.communityKey(title), d = String(date || "").slice(0, 10);
+    if (!d) return "";
+    for (const k of Object.keys(idents)) {
+      if (k !== ck && !(k.startsWith(ck + "|") && /^(?:19|20)\d\d$/.test(k.slice(ck.length + 1)))) continue;
+      const o = idents[k];
+      if (o && o.rd0 === d && /^\d{4}-\d\d-\d\d$/.test(o.rd || "")) return o.rd;
+    }
+    return "";
+  }
+  return { identOf, byImdb, sources, releaseFix };
 }
