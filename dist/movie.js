@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1759
+// @movie-schedule-app 電影行程 v2026.12.06-1810
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -17,6 +17,7 @@ var AT_COVERED = new Set("t02c01 t03510 t02a01 t02a08 t02a09 t02a11 t02a12 t02a1
 var PLAN_AFTER = 30 * 6e4;
 var PLAN_WITHIN = 7 * 864e5;
 var PLAN_KEEP = 14 * 864e5;
+var META_PATCH_KEEP = 3 * 36e5;
 var showtimesAt = Date.now();
 var GENRES = {
   28: "動作",

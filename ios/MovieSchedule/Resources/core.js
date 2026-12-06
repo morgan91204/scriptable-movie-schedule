@@ -278,6 +278,7 @@
     mapsUrl: () => mapsUrl,
     matchBoxOffice: () => matchBoxOffice,
     mergeOfficial: () => mergeOfficial,
+    metaPatchIdent: () => metaPatchIdent,
     money: () => money,
     movieAbout: () => movieAbout,
     movieAboutOver: () => movieAboutOver,
@@ -389,6 +390,7 @@
     social: () => social,
     soonBoard: () => soonBoard,
     soonGroups: () => soonGroups,
+    sourceRelease: () => sourceRelease,
     splitZhEnTitle: () => splitZhEnTitle,
     spoilNote: () => spoilNote,
     streamUrl: () => streamUrl,
@@ -2101,19 +2103,76 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     metaOn = on;
   }
   var metaMem = null;
+  var META_PATCH_KEEP = 3 * 36e5;
+  function readMetaPatch() {
+    try {
+      const d = JSON.parse(cacheGet("meta-patch.json") || "{}");
+      for (const k of Object.keys(d)) if (!d[k] || Date.now() - d[k].at > META_PATCH_KEEP) delete d[k];
+      return d;
+    } catch (_) {
+      return {};
+    }
+  }
+  function applyMetaPatch(m) {
+    const patch = readMetaPatch(), keys = Object.keys(patch);
+    if (!m || !keys.length) return m;
+    const movies = { ...m.movies };
+    let left = keys.length;
+    for (const k of keys) {
+      const e0 = movies[k], p = patch[k];
+      if (e0 && e0.im && e0.im.id === p.id) {
+        delete patch[k];
+        left--;
+        continue;
+      }
+      movies[k] = { ...e0 ? { seen: e0.seen, t: e0.t, tn: e0.tn, xa: e0.xa, rda: e0.rda, rta: e0.rta } : {}, ...p.e };
+    }
+    if (left !== keys.length) {
+      try {
+        cacheSet("meta-patch.json", JSON.stringify(patch));
+      } catch (_) {
+      }
+    }
+    return { ...m, movies };
+  }
+  var metaPatchPending = () => Object.keys(readMetaPatch()).length > 0;
+  async function sourceRelease(title, release) {
+    const d = String(release || "").slice(0, 10);
+    const e = await metaOf(title).catch(() => null);
+    return e && e.rd0 && e.rd === d ? e.rd0 : d;
+  }
+  function metaPatchIdent(title, im, poster = "") {
+    const k = normTitle(title);
+    if (!k || !/^tt\d+$/.test(im.id)) return;
+    const patch = readMetaPatch();
+    patch[k] = { at: Date.now(), id: im.id, e: { im: { id: im.id, name: im.name, year: im.year }, imo: 1, r: {}, ...im.rd ? { rd: im.rd } : {}, ...im.rd0 ? { rd0: im.rd0 } : {}, ...poster ? { p: poster } : {} } };
+    try {
+      cacheSet("meta-patch.json", JSON.stringify(patch));
+    } catch (_) {
+    }
+    metaMem = null;
+    if (im.rd) {
+      for (const m of moviesCache || []) if (normTitle(m.title) === k) m.release = im.rd;
+    }
+    if (im.rd) for (const c of [chainDayCache, movieDayCache, mergedDayCache, twDayCache]) for (const ck of Object.keys(c)) {
+      const d = c[ck];
+      if (d && typeof d === "object" && typeof d.title === "string" && normTitle(d.title) === k) d.release = im.rd;
+    }
+  }
   function loadMeta() {
     if (!metaOn) return Promise.resolve(null);
-    if (metaMem && Date.now() - metaMem.at < 18e5) return metaMem.job;
-    const fresh = (m) => m && m.movies && Date.now() - m.updated < 3 * 864e5 ? m : null;
+    const wait = metaPatchPending();
+    if (metaMem && Date.now() - metaMem.at < (wait ? 3e5 : 18e5)) return metaMem.job;
+    const fresh = (m) => applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 864e5 ? m : null);
     const job = (async () => {
       let disk = null;
       try {
         disk = JSON.parse(cacheGet("meta2.json") || "null");
       } catch (_) {
       }
-      if (disk && Date.now() - disk.at < 36e5) return fresh(disk.data);
+      if (disk && Date.now() - disk.at < (wait ? 3e5 : 36e5)) return fresh(disk.data);
       const net = (async () => {
-        const r = await platform().fetchText(META_URL + "?t=" + Math.floor(Date.now() / 18e5), { accept: "application/json" });
+        const r = await platform().fetchText(META_URL + "?t=" + Math.floor(Date.now() / (wait ? 3e5 : 18e5)), { accept: "application/json" });
         if (r.status !== 200) return null;
         const data = JSON.parse(r.body);
         if (!data || typeof data.movies !== "object") return null;
@@ -4083,6 +4142,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const ck = slug + "|" + (date || "");
     if (chainDayCache[ck]) return chainDayCache[ck];
     const out = await movieDayChain(slug, date);
+    if (out.day.release) {
+      const e = await metaOf(out.day.title).catch(() => null);
+      if (e && e.rd && e.rd0 && e.rd0 === out.day.release.slice(0, 10)) out.day.release = e.rd;
+    }
     if (out.chained) chainDayCache[ck] = out.day;
     return out.day;
   }
@@ -6600,7 +6663,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1759",
+    version: "2026.12.06-1810",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

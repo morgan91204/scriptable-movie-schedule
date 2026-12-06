@@ -1307,7 +1307,8 @@ export interface MetaEntry {
   ab?: { t?: string; d?: string; c?: string; pr?: string; w?: string; i?: number[][] }; // 管理員認定的片：TMDB 的簡介、導演、演員
   pe?: { id?: string; tm?: number; d?: string; c?: string; pr?: string; w?: string; i?: number[][] }; // 演職員和各自的 TMDB 人物編號（i = [導演, 演員, 監製, 編劇]，跟名字一一對應）
   rta?: number;
-  rd?: string; // 上映日期 YYYY-MM-DD（場次通電影頁）
+  rd?: string; // 上映日期 YYYY-MM-DD（場次通電影頁；管理員更正過的話是更正後的）
+  rd0?: string; // 管理員更正過上映日的片：來源原本給的日期
   rda?: number;
   seen?: number; // 最後一次出現在片單上的時間
 }
@@ -1318,19 +1319,60 @@ export function setMetaEnabled(on: boolean): void {
   metaOn = on;
 }
 let metaMem: { at: number; job: Promise<MetaFile | null> } | null = null;
+// 管理員剛在這台套用了「這部片是 IMDb 的哪一部」：資料流程要幾分鐘才跑完，這段時間這台先照新的認定顯示
+//（上映日、海報、編號換成新的，上一部的評分、類別、簡介不留），不然頁面還當它是舊片，接著改類別會改到舊片那一筆。
+// 伺服器的資料跟上了（編號相同）就不用了；最多留 3 小時
+type MetaPatch = { at: number; id: string; e: MetaEntry };
+const META_PATCH_KEEP = 3 * 3600e3;
+function readMetaPatch(): Record<string, MetaPatch> {
+  try { const d = JSON.parse(cacheGet("meta-patch.json") || "{}") as Record<string, MetaPatch>; for (const k of Object.keys(d)) if (!d[k] || Date.now() - d[k].at > META_PATCH_KEEP) delete d[k]; return d; } catch (_) { return {}; }
+}
+function applyMetaPatch(m: MetaFile | null): MetaFile | null {
+  const patch = readMetaPatch(), keys = Object.keys(patch);
+  if (!m || !keys.length) return m;
+  const movies = { ...m.movies };
+  let left = keys.length;
+  for (const k of keys) {
+    const e0 = movies[k], p = patch[k];
+    if (e0 && e0.im && e0.im.id === p.id) { delete patch[k]; left--; continue; } // 伺服器跟上了
+    movies[k] = { ...(e0 ? { seen: e0.seen, t: e0.t, tn: e0.tn, xa: e0.xa, rda: e0.rda, rta: e0.rta } : {}), ...p.e };
+  }
+  if (left !== keys.length) { try { cacheSet("meta-patch.json", JSON.stringify(patch)); } catch (_) {} }
+  return { ...m, movies };
+}
+const metaPatchPending = (): boolean => Object.keys(readMetaPatch()).length > 0;
+/** 場次來源原本給這部片的上映日：管理員更正過的片，頁面上拿到的是更正後的日期，要再更正一次時得用來源原本那個去記（rd0） */
+export async function sourceRelease(title: string, release: string): Promise<string> {
+  const d = String(release || "").slice(0, 10);
+  const e = await metaOf(title).catch(() => null);
+  return e && e.rd0 && e.rd === d ? e.rd0 : d;
+}
+/** 管理員在這台套用了認定（IMDb 編號＋更正的上映日）：這台馬上照新的顯示，並且比平常勤快地重抓伺服器資料，直到伺服器跟上 */
+export function metaPatchIdent(title: string, im: IdentOver, poster = ""): void {
+  const k = normTitle(title);
+  if (!k || !/^tt\d+$/.test(im.id)) return;
+  const patch = readMetaPatch();
+  patch[k] = { at: Date.now(), id: im.id, e: { im: { id: im.id, name: im.name, year: im.year }, imo: 1, r: {}, ...(im.rd ? { rd: im.rd } : {}), ...(im.rd0 ? { rd0: im.rd0 } : {}), ...(poster ? { p: poster } : {}) } };
+  try { cacheSet("meta-patch.json", JSON.stringify(patch)); } catch (_) {}
+  metaMem = null;
+  if (im.rd) for (const m of moviesCache || []) if (normTitle(m.title) === k) m.release = im.rd;
+  // 電影頁記著的那幾份（各來源、合併後的）直接換成新的上映日
+  if (im.rd) for (const c of [chainDayCache, movieDayCache, mergedDayCache, twDayCache] as Record<string, unknown>[]) for (const ck of Object.keys(c)) { const d = c[ck] as { title?: string; release?: string } | null; if (d && typeof d === "object" && typeof d.title === "string" && normTitle(d.title) === k) d.release = im.rd; }
+}
 /** 讀伺服器資料（記憶體 30 分鐘、手機 1 小時；超過 3 天沒更新就不用）。最多等 4 秒，讀不到回傳 null */
 function loadMeta(): Promise<MetaFile | null> {
   if (!metaOn) return Promise.resolve(null);
-  if (metaMem && Date.now() - metaMem.at < 1800e3) return metaMem.job;
-  const fresh = (m: MetaFile | null) => (m && m.movies && Date.now() - m.updated < 3 * 86400e3 ? m : null);
+  const wait = metaPatchPending(); // 有等伺服器跟上的認定：5 分鐘重抓一次（平常記憶體 30 分鐘、手機 1 小時）
+  if (metaMem && Date.now() - metaMem.at < (wait ? 300e3 : 1800e3)) return metaMem.job;
+  const fresh = (m: MetaFile | null) => applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 86400e3 ? m : null);
   const job = (async (): Promise<MetaFile | null> => {
     let disk: { at: number; data: MetaFile } | null = null;
     try {
       disk = JSON.parse(cacheGet("meta2.json") || "null");
     } catch (_) {}
-    if (disk && Date.now() - disk.at < 3600e3) return fresh(disk.data);
+    if (disk && Date.now() - disk.at < (wait ? 300e3 : 3600e3)) return fresh(disk.data);
     const net = (async () => {
-      const r = await platform().fetchText(META_URL + "?t=" + Math.floor(Date.now() / 1800e3), { accept: "application/json" });
+      const r = await platform().fetchText(META_URL + "?t=" + Math.floor(Date.now() / (wait ? 300e3 : 1800e3)), { accept: "application/json" });
       if (r.status !== 200) return null;
       const data = JSON.parse(r.body) as MetaFile;
       if (!data || typeof data.movies !== "object") return null;
@@ -3438,6 +3480,12 @@ export async function movieDay(slug: string, date?: string): Promise<TwMovieDay>
   const ck = slug + "|" + (date || "");
   if (chainDayCache[ck]) return chainDayCache[ck];
   const out = await movieDayChain(slug, date);
+  // 場次來源把上映日給錯、管理員更正過的片（伺服器資料記著來源的日期 rd0 和更正後的 rd）：電影頁照更正後的，
+  // 不然頁面上的日期、照上映年找的類別和認定都還是舊片的
+  if (out.day.release) {
+    const e = await metaOf(out.day.title).catch(() => null);
+    if (e && e.rd && e.rd0 && e.rd0 === out.day.release.slice(0, 10)) out.day.release = e.rd;
+  }
   if (out.chained) chainDayCache[ck] = out.day;
   return out.day;
 }
