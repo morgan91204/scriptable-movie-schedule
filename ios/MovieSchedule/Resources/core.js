@@ -5843,7 +5843,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const have = {};
       for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
       const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: giftImg(srv && srv.p || row && row[3] || hint && hint.img || "", "w185"), imgPath: srv && srv.p || row && row[3] || hint && hint.img || "", tw: twOnce, more: rest, partial: !srv };
+      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: giftImg(srv && srv.p || row && row[3] || hint && hint.img || "", "w185"), imgPath: srv && srv.p || row && row[3] || hint && hint.img || "", tw: twOnce, more: rest, bio: srv && srv.b || "", bioLang: srv && srv.bl || "", born: srv && srv.bd || "", died: srv && srv.dd || "", place: srv && srv.pl || "", partial: !srv };
     })();
     personMem[id] = { at: Date.now(), job };
     job.then((v) => {
@@ -6530,7 +6530,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1007",
+    version: "2026.12.06-1022",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

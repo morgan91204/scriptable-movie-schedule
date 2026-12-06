@@ -5349,7 +5349,7 @@ export async function searchPeople(query: string, max = 3): Promise<PersonHit[]>
 }
 /** 影人頁的一部片：片刻有的（tw）用片刻的片名、海報、狀態；沒有的用 TMDB 的（c，點了走片庫建檔） */
 export interface PersonFilm { title: string; y: number; roles: number; tw: TwFilm | null; c: { id: number; t: string; o: string; y: number; p: string } | null; poster: string }
-export interface PersonPage { id: number; name: string; orig: string; img: string; imgPath: string /* TMDB 照片路徑（收藏時記下來） */; tw: PersonFilm[]; more: PersonFilm[]; partial: boolean /* true = TMDB 的完整作品這次讀不到，只列得出片刻有的 */ }
+export interface PersonPage { id: number; name: string; orig: string; img: string; imgPath: string /* TMDB 照片路徑（收藏時記下來） */; tw: PersonFilm[]; more: PersonFilm[]; bio: string; bioLang: string /* 簡介是哪一種語言：zh-TW、zh-CN、en…；空的 = 不確定 */; born: string; died: string; place: string; partial: boolean /* true = TMDB 的完整作品這次讀不到，只列得出片刻有的 */ }
 const personMem: Record<number, { at: number; job: Promise<PersonPage | null> }> = {};
 /** 片刻的片 ↔ 索引裡的代號、TMDB 電影編號 */
 async function personFilmMaps(): Promise<{ byCode: Map<string, TwFilm>; byTm: Map<number, TwFilm>; tmOf: Map<string, number> }> {
@@ -5393,7 +5393,7 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
   const job = (async (): Promise<PersonPage | null> => {
     const [maps, a, , srv] = await Promise.all([
       personFilmMaps(), peopleFirst(), peopleRest().catch(() => null),
-      socialCall("person", { id }).then((r) => (r.status === 200 && r.data && r.data.person ? (r.data.person as { id: number; name: string; p: string; films: { id: number; t: string; o?: string; y: number; p: string; r: number }[] }) : null), () => null),
+      socialCall("person", { id }).then((r) => (r.status === 200 && r.data && r.data.person ? (r.data.person as { id: number; name: string; p: string; b?: string; bl?: string; bd?: string; dd?: string; pl?: string; films: { id: number; t: string; o?: string; y: number; p: string; r: number }[] }) : null), () => null),
     ]);
     const b = peopleMoreDone && peopleMore ? await peopleMore : null;
     const row = (a && a.byId.get(id)) || (b && b.byId.get(id)) || null;
@@ -5422,7 +5422,7 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
     const have: Record<string, number[]> = {};
     for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
     const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: giftImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", "w185"), imgPath: (srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", tw: twOnce, more: rest, partial: !srv };
+    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: giftImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", "w185"), imgPath: (srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", tw: twOnce, more: rest, bio: (srv && srv.b) || "", bioLang: (srv && srv.bl) || "", born: (srv && srv.bd) || "", died: (srv && srv.dd) || "", place: (srv && srv.pl) || "", partial: !srv };
   })();
   personMem[id] = { at: Date.now(), job };
   job.then((v) => { if (!v || v.partial) delete personMem[id]; }, () => { delete personMem[id]; });

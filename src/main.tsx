@@ -6214,27 +6214,38 @@ class App {
   }
   personRole = 0; // 影人頁只看哪一種身分（0 = 全部）
   personFor = 0;
+  personSt = ""; // 影人頁只看哪一種狀態（"" = 全部）
+  personBioOpen = 0; // 哪一位的簡介展開了
   async personView(id: number, hint?: { name?: string; orig?: string; img?: string }): Promise<string> {
-    if (this.personFor !== id) { this.personFor = id; this.personRole = 0; }
+    if (this.personFor !== id) { this.personFor = id; this.personRole = 0; this.personSt = ""; }
     const pg = await personPage(id, hint).catch(() => null);
     if (!pg) return <Page title={(hint && hint.name) || "影人"} onBack={() => this.back()}><Empty icon="🎬" text="暫時讀不到這位影人的資料，請稍後再試。" /></Page>;
     const favP = this.settings.favPeople || [];
     const isFav = favP.some((x) => x.id === id);
     const toggleFav = () => this.toggleFavPerson({ id, name: pg.name, orig: pg.orig, img: pg.imgPath });
-    const all = [...pg.tw, ...pg.more];
+    // 作品只有一份清單：上映中 → 即將上映 → 其他依年份新到舊。片刻接得上台灣資料的標「上映中／即將上映／已下檔」，接不上的（2016 年以前或沒在台灣上映）不標
+    const st = (f: PersonFilm) => (!f.tw ? "" : f.tw.kind === "now" ? "now" : f.tw.kind === "soon" ? "soon" : "gone");
+    const ord = (f: PersonFilm) => (st(f) === "now" ? 0 : st(f) === "soon" ? 1 : 2);
+    const all = [...pg.tw, ...pg.more].sort((x, y) => ord(x) - ord(y) || y.y - x.y);
     const count = (bit: number) => all.filter((f) => f.roles & bit).length;
     const roles = ROLE_NAMES.filter(([b]) => count(b));
     const role = roles.some(([b]) => b === this.personRole) ? this.personRole : 0;
-    const pick = (l: PersonFilm[]) => (role ? l.filter((f) => f.roles & role) : l);
-    const tw = pick(pg.tw), more = pick(pg.more);
-    const { lim, more: moreBtn } = this.showAllOf(`person|${id}|${role}`, 8);
-    const twShown = tw.slice(0, lim("tw")), moreShown = more.slice(0, lim("more"));
-    const thumb = await this.listThumbs([
-      ...twShown.map((f, i) => ({ key: "tw|" + i, job: () => personPoster(f) })),
-      ...moreShown.map((f, i) => ({ key: "more|" + i, job: () => Promise.resolve(f.poster) })),
-    ]);
-    const sub = (f: PersonFilm) => [f.y ? `${f.y}` : "", roleText(f.roles)].filter(Boolean).join("｜");
-    const tag = (f: PersonFilm) => (f.tw && f.tw.kind === "now" ? { text: "上映中", tone: "now" } : undefined);
+    const byRole = role ? all.filter((f) => f.roles & role) : all;
+    const STS: [string, string][] = [["now", "上映中"], ["soon", "即將上映"], ["gone", "已下檔"]];
+    const sts = STS.filter(([k]) => byRole.some((f) => st(f) === k));
+    const stPick = sts.some(([k]) => k === this.personSt) ? this.personSt : "";
+    const list = stPick ? byRole.filter((f) => st(f) === stPick) : byRole;
+    const { lim, more: moreBtn } = this.showAllOf(`person|${id}|${role}|${stPick}`, 12);
+    const shown = list.slice(0, lim("all"));
+    const thumb = await this.listThumbs(shown.map((f, i) => ({ key: "f|" + i, job: () => personPoster(f) })));
+    const sub = (f: PersonFilm) => [[f.y ? `${f.y}` : "", roleText(f.roles)].filter(Boolean).join("｜"), !f.tw && f.c && f.c.o && f.c.o !== f.title ? f.c.o : ""].filter(Boolean).join("\n");
+    const tag = (f: PersonFilm) => { const k = st(f); return k ? { text: (STS.find((x) => x[0] === k) || ["", ""])[1], tone: k } : undefined; };
+    // 簡介：TMDB 上有什麼語言就顯示什麼（繁中優先）；不是繁中的給一顆「翻譯成繁體中文」（開 Google 翻譯，只帶簡介的文字）
+    const LANG: Record<string, string> = { en: "英文", ja: "日文", ko: "韓文", fr: "法文", de: "德文", es: "西班牙文", it: "義大利文" };
+    const bioLang = pg.bioLang === "zh-TW" || pg.bioLang === "zh-HK" ? "" : pg.bioLang.startsWith("zh") ? "簡體中文" : pg.bioLang ? LANG[pg.bioLang] || "原文" : "";
+    const dmy = (d: string) => `${Number(d.slice(0, 4))}/${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+    const facts = [pg.born ? `${dmy(pg.born)} 出生` : "", pg.died ? `${dmy(pg.died)} 逝世` : "", pg.place].filter(Boolean).join("｜");
+    const bioLong = pg.bio.length > 110, bioOpen = !bioLong || this.personBioOpen === id;
     return (
       <Page title="影人" onBack={() => this.back()}>
         <div class="pp-head">
@@ -6242,21 +6253,29 @@ class App {
           <span class="pp-t"><b>{esc(pg.name)}</b>{pg.orig ? <small>{esc(pg.orig)}</small> : null}</span>
           <button class={"fav" + (isFav ? " on" : "")} aria-label={isFav ? "取消收藏這位影人" : "收藏這位影人"} aria-pressed={isFav ? "true" : "false"} onTap={toggleFav}>{isFav ? "♥" : "♡"}</button>
         </div>
+        {pg.bio || facts ? (
+          <Section title="簡介" hint={pg.bio ? (bioLang ? `簡介來自 TMDB，目前只有${bioLang}。` : "簡介來自 TMDB。") : undefined}>
+            <div class={"pp-bio" + (bioOpen ? "" : " clamp")}>
+              {facts ? <div class="pp-facts">{esc(facts)}</div> : null}
+              {pg.bio ? <div class="pp-bio-t">{esc(pg.bio)}</div> : null}
+            </div>
+            {bioLong || (pg.bio && bioLang) ? (
+              <div class="pp-bio-act">
+                {bioLong ? <button type="button" onTap={() => { this.personBioOpen = bioOpen ? 0 : id; }}>{bioOpen ? "收合" : "展開全文"}</button> : null}
+                {pg.bio && bioLang ? <button type="button" onTap={() => Safari.open("https://translate.google.com/?sl=auto&tl=zh-TW&op=translate&text=" + encodeURIComponent(pg.bio.slice(0, 1800)))}>翻譯成繁體中文</button> : null}
+              </div>
+            ) : null}
+          </Section>
+        ) : null}
         {roles.length > 1 ? <Seg active={String(role)} items={[{ id: "0", label: `全部 ${all.length}` }, ...roles.map(([b, n]) => ({ id: String(b), label: `${n} ${count(b)}` }))]} onPick={(v) => { this.personRole = Number(v) || 0; }} /> : null}
-        {tw.length ? (
-          <Section title={`片刻有的（${tw.length}）`}>
-            {twShown.map((f, i) => <Item thumb={thumb("tw|" + i)} title={f.title} subtitle={[sub(f), f.tw && f.tw.kind === "soon" ? "即將上映" : ""].filter(Boolean).join("｜")} tag={tag(f)} onTap={async () => { await this.openTw(f.tw); }} />)}
-            {moreBtn("tw", tw.length, "部")}
+        {sts.length && byRole.some((f) => !st(f) || sts.length > 1) ? <Seg active={stPick} items={[{ id: "", label: "全部" }, ...sts.map(([k, n]) => ({ id: k, label: `${n} ${byRole.filter((f) => st(f) === k).length}` }))]} onPick={(v) => { this.personSt = v; }} /> : null}
+        {list.length ? (
+          <Section title={`作品（${list.length}）`} hint={pg.partial ? undefined : "沒有標示的是 2016 年以前或沒在台灣上映的片，沒有台灣的場次和票房資料。作品資料來自 TMDB。"}>
+            {shown.map((f, i) => <Item thumb={thumb("f|" + i)} title={f.title} subtitle={sub(f)} tag={tag(f)} onTap={async () => { if (f.tw) await this.openTw(f.tw); else if (f.c) await this.openCatalog({ ...f.c, g: [] }); }} />)}
+            {moreBtn("all", list.length, "部")}
           </Section>
-        ) : null}
-        {more.length ? (
-          <Section title={`其他作品（${more.length}）`} hint="2016 年以前或沒在台灣上映的片，台灣票房無紀錄。作品資料來自 TMDB。">
-            {moreShown.map((f, i) => <Item thumb={thumb("more|" + i)} title={f.title} subtitle={[sub(f), f.c && f.c.o && f.c.o !== f.title ? f.c.o : ""].filter(Boolean).join("\n")} onTap={async () => { if (f.c) await this.openCatalog({ ...f.c, g: [] }); }} />)}
-            {moreBtn("more", more.length, "部")}
-          </Section>
-        ) : null}
-        {!tw.length && !more.length ? <Empty icon="🎬" text="這個身分沒有作品。" /> : null}
-        {pg.partial ? <Note text="完整作品暫時讀不到，先列出片刻有的。" /> : null}
+        ) : <Empty icon="🎬" text="這個身分沒有作品。" />}
+        {pg.partial ? <Note text="完整作品暫時讀不到，先列出在台灣上映過的。" /> : null}
       </Page>
     );
   }

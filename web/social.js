@@ -185,11 +185,24 @@ function personTools(env, sql, token, cap = "#per:") {
 const tmdbImg = (s) => (/^\/[\w.-]+$/.test(String(s || "")) ? String(s) : "");
 async function personFilms(env, sql, token, id) {
   const { put, hit, get, spend } = personTools(env, sql, token);
-  const saved = hit("per:" + id, 7);
+  const saved = hit("per2:" + id, 7);
   if (saved) return JSON.parse(saved);
   spend();
-  const d = await get("/person/" + id + "?language=zh-TW&append_to_response=movie_credits");
-  if (!d || !d.id) { put("per:" + id, "null"); return null; }
+  const d = await get("/person/" + id + "?language=zh-TW&append_to_response=movie_credits,translations");
+  if (!d || !d.id) { put("per2:" + id, "null"); return null; }
+  // 簡介：有繁體中文的用繁中；沒有就依序用其他中文、英文、或 TMDB 上有的任何一種（bl = 是哪一種語言，App 據此決定要不要給「翻譯」鈕）
+  const bioOf = () => {
+    const cut = (t) => String(t || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000);
+    const own = cut(d.biography);
+    const tr = ((d.translations && d.translations.translations) || []).map((x) => ({ l: String(x.iso_639_1 || ""), c: String(x.iso_3166_1 || ""), t: cut(x.data && x.data.biography) })).filter((x) => x.t);
+    const tw = tr.find((x) => x.l === "zh" && x.c === "TW");
+    if (tw) return { b: tw.t, bl: "zh-TW" };
+    const zh = tr.find((x) => x.l === "zh" && x.c === "HK") || tr.find((x) => x.l === "zh"), en = tr.find((x) => x.l === "en"), any = zh || en || tr[0];
+    if (any) return { b: any.t, bl: any.l === "zh" ? "zh-" + any.c : any.l };
+    return own ? { b: own, bl: "" } : {};
+  };
+  const day = (v) => (/^\d{4}-\d\d-\d\d$/.test(String(v || "")) ? String(v) : "");
+  const about = { ...bioOf(), ...(day(d.birthday) ? { bd: day(d.birthday) } : {}), ...(day(d.deathday) ? { dd: day(d.deathday) } : {}), ...(d.place_of_birth ? { pl: String(d.place_of_birth).slice(0, 80) } : {}) };
   const films = new Map();
   const add = (x, bit) => {
     if (!x || !x.id || x.adult) return;
@@ -201,8 +214,8 @@ async function personFilms(env, sql, token, id) {
   for (const x of mc.crew || []) { const bit = x.job === "Director" ? 2 : x.job === "Producer" ? 4 : x.job === "Screenplay" || x.job === "Writer" ? 8 : 0; if (bit) add(x, bit); }
   const list = [...films.values()].filter((f) => f.t && (f.d || f.p)).sort((a, b) => (b.d || "0").localeCompare(a.d || "0")).slice(0, 300)
     .map((f) => ({ id: f.id, t: f.t, ...(f.o && f.o !== f.t ? { o: f.o } : {}), y: Number(f.d.slice(0, 4)) || 0, p: f.p, r: f.r }));
-  const out = { id: d.id, name: String(d.name || "").slice(0, 60), p: tmdbImg(d.profile_path), films: list };
-  put("per:" + id, JSON.stringify(out));
+  const out = { id: d.id, name: String(d.name || "").slice(0, 60), p: tmdbImg(d.profile_path), ...about, films: list };
+  put("per2:" + id, JSON.stringify(out));
   return out;
 }
 /** 找影人（片刻的人名索引裡沒有的人）：TMDB 的人物搜尋，最多 8 位。同一個字查過的存 1 天 */
