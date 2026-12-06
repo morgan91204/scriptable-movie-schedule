@@ -1596,18 +1596,33 @@ async function findPoster(title: string, slug?: string, en?: string, release?: s
   return hit?.p ? "https://image.tmdb.org/t/p/w500" + hit.p : "";
 }
 
-export interface ImdbHit { id: string; name: string; year: number; poster: string; who: string }
-const imdbHitOf = (x: any): ImdbHit => { const u = String(x?.i?.imageUrl || ""); return { id: String(x.id), name: String(x.l || ""), year: Number(x.y) || 0, who: String(x.s || ""), poster: /^https:\/\/m\.media-amazon\.com\//.test(u) ? u.replace(/\._V1_.*?(\.\w+)$/, "._V1_UX500_$1") : "" }; };
-/** 向 IMDb 的搜尋建議找電影（片名，或直接給 tt 編號／IMDb 網址）。TMDB 沒有的片用這個找（使用者同意的例外，見 CLAUDE.md）。
- *  用片名找只收電影；直接給編號的不管 IMDb 怎麼分類都收（在戲院上映的互動電影，IMDb 歸在 video game） */
-export async function imdbSearch(q: string): Promise<ImdbHit[]> {
+export interface ImdbHit { id: string; name: string; year: number; poster: string; who: string; kind: string /* IMDb 歸在哪一類（電影不標）：互動電影、演唱會、特別放映常被歸成遊戲、影片、電視特別節目 */ }
+const IMDB_KIND: Record<string, string> = { movie: "", tvMovie: "電視電影", video: "影片", short: "短片", tvShort: "短片", videoGame: "遊戲／互動", tvSeries: "影集", tvMiniSeries: "迷你影集", tvSpecial: "電視特別節目", tvEpisode: "單集", musicVideo: "音樂錄影帶" };
+const imdbHitOf = (x: any): ImdbHit => { const u = String(x?.i?.imageUrl || ""); return { id: String(x.id), name: String(x.l || ""), year: Number(x.y) || 0, who: String(x.s || ""), kind: IMDB_KIND[String(x.qid || "")] ?? String(x.q || ""), poster: /^https:\/\/m\.media-amazon\.com\//.test(u) ? u.replace(/\._V1_.*?(\.\w+)$/, "._V1_UX500_$1") : "" }; };
+/** 向 IMDb 的搜尋建議找片（片名，或直接給 tt 編號／IMDb 網址）。TMDB 沒有的片用這個找（使用者同意的例外，見 CLAUDE.md）。
+ *  - 不限 IMDb 的分類：在戲院上映的互動電影、演唱會、特別放映，IMDb 常歸在遊戲、影片、電視特別節目（只排掉 podcast）；清單上標出分類讓人自己認
+ *  - 搜尋建議一次只回 8 筆、照熱門程度排，冷門的新片排不進去：同一個片名另外加上年份（years：今年、去年、來源給的上映年）各問一次，合在一起 */
+export async function imdbSearch(q: string, years: number[] = []): Promise<ImdbHit[]> {
   const id = (q.match(/tt\d{6,10}/) || [""])[0];
   const key = id || q.toLowerCase().replace(/[\\/?#%]/g, " ").trim();
   if (!key) return [];
-  const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(key)}.json`, { "User-Agent": UA });
-  if (res.status !== 200) throw new Error("IMDb 暫時讀不到，稍後再試");
-  const d = (JSON.parse(res.body).d || []) as any[];
-  return d.filter((x) => /^tt\d+$/.test(String(x.id || "")) && (id ? x.id === id : x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video")).slice(0, 8).map(imdbHitOf);
+  const ask = async (k: string): Promise<any[]> => {
+    const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(k)}.json`, { "User-Agent": UA });
+    if (res.status !== 200) throw new Error("IMDb 暫時讀不到，稍後再試");
+    return (JSON.parse(res.body).d || []) as any[];
+  };
+  const extra = id || /\b(?:19|20)\d\d\b/.test(key) ? [] : Array.from(new Set(years.filter((y) => y > 1900 && y < 2100))).slice(0, 3);
+  const [main, ...more] = await Promise.all([ask(key), ...extra.map((y) => ask(`${key} ${y}`).catch(() => [] as any[]))]);
+  const seen = new Set<string>(), out: ImdbHit[] = [];
+  for (const x of [...main, ...more.flat()]) {
+    const xid = String(x.id || "");
+    if (!/^tt\d+$/.test(xid) || seen.has(xid) || (id && xid !== id) || /^podcast/.test(String(x.qid || ""))) continue;
+    seen.add(xid); out.push(imdbHitOf(x));
+  }
+  // 片名一字不差的排前面（其餘照 IMDb 的順序）：加年份問回來的冷門片才不會被擠到最下面
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ").trim();
+  const want = norm(key);
+  return out.map((x, i) => ({ x, i, hit: !id && norm(x.name) === want ? 0 : 1 })).sort((p, q) => p.hit - q.hit || p.i - q.i).map((e) => e.x).slice(0, 20);
 }
 /** 用 IMDb 編號問 IMDb 的搜尋建議：那個編號的片名、年份、海報（查不到回傳 null）。資料流程照管理員認定的編號拿海報用 */
 export async function imdbById(id: string): Promise<ImdbHit | null> {

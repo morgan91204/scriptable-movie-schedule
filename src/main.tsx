@@ -7006,7 +7006,7 @@ class App {
     const imdb = this.genreWhat === "film" && this.genreSrc === "imdb";
     let ifound: ImdbHit[] = [], ifailed = "";
     if (imdb && q) {
-      if (this.imdbFound[q] === undefined) this.imdbFound[q] = await imdbSearch(q).catch((e) => String((e as Error)?.message || e));
+      if (this.imdbFound[q] === undefined) this.imdbFound[q] = await imdbSearch(q, [Number(todayTPE().slice(0, 4)), Number(todayTPE().slice(0, 4)) - 1, Number(year) || 0]).catch((e) => String((e as Error)?.message || e));
       const got = this.imdbFound[q];
       if (typeof got === "string") { ifailed = got; delete this.imdbFound[q]; } else ifound = got;
     }
@@ -7109,9 +7109,9 @@ class App {
             <Search mag value={q} placeholder={imdb ? "英文片名、tt 編號或 IMDb 網址" : "輸入片名（中文或英文）搜尋"} onInput={(t) => { this.genreQ = t; this.genrePick = 0; this.imdbPick = ""; }} />
             {imdb ? (
               <div>
-                <Section title="正確的是哪一部？（看海報和年份）" hint="資料來自 IMDb。TMDB 找不到這部片時才用這裡；IMDb 要用英文片名找。">
+                <Section title="正確的是哪一部？（看海報和年份）" hint="資料來自 IMDb。TMDB 找不到這部片時才用這裡；IMDb 要用英文片名找，找不到可以在片名後面加年份，或直接貼 IMDb 網址。">
                   {ifailed ? <Note kind="warn" text={ifailed} /> : !q ? <Note text="輸入英文片名來搜尋。" /> : ifound.length ? ifound.map((c) => (
-                    <Item thumb={{ src: c.poster, url: c.poster }} check={this.imdbPick === c.id} title={esc(c.name)} subtitle={[c.year ? String(c.year) : "年份不明", c.who].filter(Boolean).join("｜")} accent={this.imdbPick === c.id} chevron={false} onTap={() => { this.imdbPick = this.imdbPick === c.id ? "" : c.id; }} />
+                    <Item thumb={{ src: c.poster, url: c.poster }} check={this.imdbPick === c.id} title={esc(c.name)} subtitle={[c.year ? String(c.year) : "年份不明", c.kind, c.who].filter(Boolean).join("｜")} accent={this.imdbPick === c.id} chevron={false} onTap={() => { this.imdbPick = this.imdbPick === c.id ? "" : c.id; }} />
                   )) : <Note text="IMDb 找不到。換成英文片名，或直接貼 IMDb 這部片的網址。" />}
                 </Section>
                 {ipick ? (

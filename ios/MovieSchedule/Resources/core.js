@@ -2346,18 +2346,32 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const hit = await tmdbFind(title, token).catch(() => null) || (en ? await tmdbFind(en, token).catch(() => null) : null);
     return hit?.p ? "https://image.tmdb.org/t/p/w500" + hit.p : "";
   }
+  var IMDB_KIND = { movie: "", tvMovie: "電視電影", video: "影片", short: "短片", tvShort: "短片", videoGame: "遊戲／互動", tvSeries: "影集", tvMiniSeries: "迷你影集", tvSpecial: "電視特別節目", tvEpisode: "單集", musicVideo: "音樂錄影帶" };
   var imdbHitOf = (x) => {
     const u = String(x?.i?.imageUrl || "");
-    return { id: String(x.id), name: String(x.l || ""), year: Number(x.y) || 0, who: String(x.s || ""), poster: /^https:\/\/m\.media-amazon\.com\//.test(u) ? u.replace(/\._V1_.*?(\.\w+)$/, "._V1_UX500_$1") : "" };
+    return { id: String(x.id), name: String(x.l || ""), year: Number(x.y) || 0, who: String(x.s || ""), kind: IMDB_KIND[String(x.qid || "")] ?? String(x.q || ""), poster: /^https:\/\/m\.media-amazon\.com\//.test(u) ? u.replace(/\._V1_.*?(\.\w+)$/, "._V1_UX500_$1") : "" };
   };
-  async function imdbSearch(q) {
+  async function imdbSearch(q, years = []) {
     const id = (q.match(/tt\d{6,10}/) || [""])[0];
     const key = id || q.toLowerCase().replace(/[\\/?#%]/g, " ").trim();
     if (!key) return [];
-    const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(key)}.json`, { "User-Agent": UA });
-    if (res.status !== 200) throw new Error("IMDb 暫時讀不到，稍後再試");
-    const d = JSON.parse(res.body).d || [];
-    return d.filter((x) => /^tt\d+$/.test(String(x.id || "")) && (id ? x.id === id : x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video")).slice(0, 8).map(imdbHitOf);
+    const ask = async (k) => {
+      const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(k)}.json`, { "User-Agent": UA });
+      if (res.status !== 200) throw new Error("IMDb 暫時讀不到，稍後再試");
+      return JSON.parse(res.body).d || [];
+    };
+    const extra2 = id || /\b(?:19|20)\d\d\b/.test(key) ? [] : Array.from(new Set(years.filter((y) => y > 1900 && y < 2100))).slice(0, 3);
+    const [main, ...more] = await Promise.all([ask(key), ...extra2.map((y) => ask(`${key} ${y}`).catch(() => []))]);
+    const seen = /* @__PURE__ */ new Set(), out = [];
+    for (const x of [...main, ...more.flat()]) {
+      const xid = String(x.id || "");
+      if (!/^tt\d+$/.test(xid) || seen.has(xid) || id && xid !== id || /^podcast/.test(String(x.qid || ""))) continue;
+      seen.add(xid);
+      out.push(imdbHitOf(x));
+    }
+    const norm = (t) => t.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ").trim();
+    const want = norm(key);
+    return out.map((x, i) => ({ x, i, hit: !id && norm(x.name) === want ? 0 : 1 })).sort((p, q2) => p.hit - q2.hit || p.i - q2.i).map((e) => e.x).slice(0, 20);
   }
   async function imdbById(id) {
     if (!/^tt\d{6,10}$/.test(id)) return null;
@@ -6586,7 +6600,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1729",
+    version: "2026.12.06-1731",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
