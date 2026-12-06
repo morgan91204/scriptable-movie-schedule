@@ -2576,7 +2576,7 @@ class App {
         {/* 舊紀錄補編號：進頁面時已經先算好（只算不寫）。有得補才出現；只補還沒有正式編號的，片名和其他欄位不動 */}
         {fill ? (
           <Section title={`可以補上編號（${fill.entries + fill.gifts + fill.favs} 筆）`} hint="這些紀錄寫入時還查不到是哪一部，現在認得出來了。只多記一個編號，片名和其他內容不動。">
-            {fill.list.slice().sort((a, b) => b.e + b.g + b.f - (a.e + a.g + a.f)).slice(0, 80).map((x) => <Item kv title={x.title} right={[x.e ? `片單 ${x.e}` : "", x.g ? `特典 ${x.g}` : "", x.f ? `收藏 ${x.f}` : ""].filter(Boolean).join("・")} chevron={false} />).join("")}
+            {fill.list.slice().sort((a, b) => b.e + b.g + b.f - (a.e + a.g + a.f)).slice(0, 80).map((x) => <Item title={x.title} right={[x.e ? `片單 ${x.e}` : "", x.g ? `特典 ${x.g}` : "", x.f ? `收藏 ${x.f}` : ""].filter(Boolean).join("・")} chevron={false} />).join("")}
             <div class="nt-form">
               <Button label="補上編號" onTap={async () => {
                 try { const r = await sy.adm("users", { op: "fid-apply", map: fidMap, go: true }); await this.ui.toast(`已補上：片單 ${r.entries}、特典 ${r.gifts}、收藏 ${r.favs}`); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
