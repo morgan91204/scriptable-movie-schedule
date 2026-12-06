@@ -308,6 +308,15 @@ async function refresh(m) {
       stat.runtime++;
     } catch (_) { stat.fail++; }
   }
+  // 開眼沒有海報的片，海報網址照樣讀得到，但內容是一張空白的小圖（幾百 bytes）：當成海報的話電影頁就是一塊白的。
+  // 開眼的海報各確認一次檔案大小（pok = 確認過是真的圖）；空白的記在 pbl（3 天後再確認一次，開眼可能後來補上），不當海報
+  if (e.p && /atmovies\.com\.tw\//.test(e.p) && e.pok !== e.p && !(e.pbl === e.p && e.pba && now - e.pba < 3 * DAY)) {
+    try {
+      const r = await fetch(e.p, { headers: { "user-agent": "Mozilla/5.0" } });
+      if (r.ok) { const n = (await r.arrayBuffer()).byteLength; if (n < 2000) { e.pbl = e.p; e.pba = now; stat.blankPoster = (stat.blankPoster || 0) + 1; } else { e.pok = e.p; delete e.pbl; delete e.pba; } }
+    } catch (_) { /* 連線出錯：下一輪再確認 */ }
+  }
+  if (e.pbl && e.p === e.pbl) delete e.p;
   // 海報：其他來源都沒有（或只有預告縮圖、或是靠猜的 IMDb 圖）而 TMDB 確認過這部片有海報：用 TMDB 那張，一定是同一部片
   // 用預告縮圖暫代的海報：只有它就是「目前這支預告」的縮圖時才留。
   // 預告後來被判定對不上片名而拿掉、或換了一支，舊縮圖就是別的影片的畫面（Juice=Juice 演唱會放成別人的直播畫面），要一起拿掉
