@@ -80,6 +80,12 @@ function rateLine(r: Ratings | null | undefined): string {
 }
 /** 用量頁的收藏統計：順序跟首頁、設定頁的收藏一樣（影城、電影、影人、發行商） */
 const FAV_STATS: ["cinemas" | "movies" | "people" | "issuers", string, string][] = [["cinemas", "影城", "間"], ["movies", "電影", "部"], ["people", "影人", "位"], ["issuers", "發行商", "家"]];
+/** 特典收藏的排法：結尾的 - 是反過來排。第一個是預設 */
+const GIFT_SORTS: { id: string; label: string }[] = [
+  { id: "got-", label: "收到日期：新到舊" }, { id: "got+", label: "收到日期：舊到新" },
+  { id: "add-", label: "加入時間：新到舊" }, { id: "add+", label: "加入時間：舊到新" },
+  { id: "title+", label: "片名：順序" }, { id: "title-", label: "片名：倒序" },
+];
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -2110,9 +2116,12 @@ class App {
         </Page>
       );
     }
+    // 排序：收到日期（沒填的用加入那一天）、加入時間、片名，各有正反兩個方向；依日期排的照年份分段，依片名排的不分段。選的排法記在這台
+    const sort = GIFT_SORTS.find((o) => o.id === this.settings.giftSort) || GIFT_SORTS[0], dir = sort.id.endsWith("-") ? -1 : 1, by = sort.id.slice(0, -1);
+    const addDay = (g: Gift) => new Date(g.at + 8 * 3600e3).toISOString().slice(0, 10), day = (g: Gift) => (by === "got" && g.d) || addDay(g);
+    const sorted = list.slice().sort((a, b) => dir * (by === "title" ? a.title.localeCompare(b.title, "zh-Hant") || a.at - b.at : by === "got" ? day(a).localeCompare(day(b)) || a.at - b.at : a.at - b.at));
     const years: { y: string; items: Gift[] }[] = [];
-    for (const g of list) { const y = (g.d || new Date(g.at + 8 * 3600e3).toISOString()).slice(0, 4); const grp = years.find((x) => x.y === y); if (grp) grp.items.push(g); else years.push({ y, items: [g] }); }
-    years.sort((a, b) => b.y.localeCompare(a.y));
+    for (const g of sorted) { const y = by === "title" ? "" : day(g).slice(0, 4); const grp = years.find((x) => x.y === y); if (grp) grp.items.push(g); else years.push({ y, items: [g] }); }
     const add = () => { this.giftQ = ""; this.go(() => this.giftPickView()); };
     return (
       <Page title="特典收藏" subtitle={name || undefined} onBack={() => this.back()} right={!name && !failed && list.length ? <button class="bar-save" aria-label="新增特典" onTap={add}>＋ 新增</button> : undefined}>
@@ -2121,11 +2130,25 @@ class App {
             <Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。看電影拿到的海報、小卡，都可以記在這裡。"} />
             {name ? null : <div class="gf-add"><Button label="＋ 記錄第一件特典" onTap={add} /></div>}
           </Section>
-        ) : years.map((grp) => (
-          <Section title={`${grp.y} 年 · ${grp.items.length} 件`}>
+        ) : <>
+          <div class="gs-bar">
+            <span class="gs-n">共 {list.length} 件</span>
+            {list.length > 1 ? (
+              <span class="gs-pill">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13V3M2 5.5 4.5 3 7 5.5M11.5 3v10M9 10.5l2.5 2.5 2.5-2.5" /></svg>
+                {esc(sort.label)}
+                <select class="wk-s" name="gsort" aria-label="排序方式" onInput={(v: Record<string, string>) => { if (GIFT_SORTS.some((o) => o.id === v.gsort)) { this.settings.giftSort = v.gsort; saveSettings(this.settings); } }}>
+                  {GIFT_SORTS.map((o) => <option value={o.id} selected={o.id === sort.id}>{esc(o.label)}</option>)}
+                </select>
+              </span>
+            ) : null}
+          </div>
+          {years.map((grp) => (
+          <Section title={grp.y ? `${grp.y} 年 · ${grp.items.length} 件` : undefined}>
             <div class="gl-list">{grp.items.map((g) => this.giftRow(g, name))}</div>
           </Section>
-        ))}
+          )).join("")}
+        </>}
         {list.length ? <p class="hint">縮圖是電影配圖（來自 TMDB）或自己拍的照片。</p> : null}
       </Page>
     );

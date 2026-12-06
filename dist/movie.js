@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-0937
+// @movie-schedule-app 電影行程 v2026.12.06-0943
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -255,6 +255,11 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cv.r::before{transform:translateX(-2px) rotate(-135deg)}
 .wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg)}
 .wk-b.off{opacity:.3}
+.gs-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-top:var(--gap-s);padding-left:var(--inset)}
+.gs-n{font-size:13px;font-weight:600;color:var(--fg2)}
+.gs-pill{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:var(--chip);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
+.gs-pill svg{flex:none;width:16px;height:16px}
+.gs-pill:active{opacity:.7}
 .wk-s{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;-webkit-appearance:none;appearance:none;cursor:pointer}
 .wk-l{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;min-width:116px;padding:3px 10px;border-radius:12px;background:var(--chip);color:var(--fg)}
 .wk-l b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.wk-l small{font-size:11px;color:var(--fg2)}
@@ -1547,6 +1552,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "new", text: "特典收藏可以排序：右上角的排序鈕可以依收到日期、加入時間或片名排，新到舊、舊到新都可以" },
       { kind: "better", text: "「關於與資料來源」和「隱私權政策」上面多了返回鍵，看完可以直接回到片刻" },
       { kind: "new", text: "第一次打開有演職員的電影頁時，會跳出影人功能的介紹（點名字看作品、收藏影人、首頁搜尋與管理）" },
       { kind: "new", text: "管理員可以把使用者上傳的特典照片換成品質比較好的圖" },
