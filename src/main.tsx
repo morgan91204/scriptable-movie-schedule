@@ -3431,8 +3431,13 @@ class App {
     const prefs = notifyPrefs(this.settings);
     const on = NOTIFY_KINDS.filter((k) => prefs[k.id] && (k.group !== "admin" || !!(this.meMem && this.meMem.data.admin))).map((k) => k.label.replace(/時$/, ""));
     const note = state === "on" ? (on.length ? (on.length > 3 ? `${on.slice(0, 3).join("、")}等 ${on.length} 種` : on.join("、")) : "每一種通知都關著") : state === "needs-install" ? "要先把「片刻」加到主畫面" : state === "unsupported" ? "這個瀏覽器不支援" : state === "denied" ? "系統設定裡沒有允許通知" : p.lost && p.lost() ? "這台的通知失效了，點進來重新開啟" : "開放場次、上映、快下檔、影展開始時通知你";
+    // 這台收過的通知：跟通知設定並排放在設定頁（原本收在通知設定裡面，太深了）
+    const logCount = state === "on" && p.log ? (await p.log().catch(() => [])).length : -1;
     return (
+      <>
+      {logCount >= 0 ? <Item icon="🕘" title="最近的通知" right={logCount ? `${logCount} 則` : "還沒有"} onTap={() => this.go(() => this.notifyLogView())} /> : null}
       <Item icon={state === "on" ? "🔔" : "🔕"} title="通知設定" subtitle={note} right={state === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} />
+      </>
     );
   }
   /** 收藏的一部片：依它現在的狀態開對的頁面（有場次的電影頁、即將上映、影展片、票房資訊） */
@@ -3479,14 +3484,8 @@ class App {
   }
   async notifyView(): Promise<string> {
     const p = this.push();
-    const logCount = p && p.log && p.state() === "on" ? (await p.log().catch(() => [])).length : -1;
     return (
       <Page title="通知" onBack={() => this.back()}>
-        {logCount >= 0 ? (
-          <Section>
-            <Item icon="🕘" title="最近的通知" right={logCount ? `${logCount} 則` : "還沒有"} onTap={() => this.go(() => this.notifyLogView())} />
-          </Section>
-        ) : null}
         {await this.notifySection()}
       </Page>
     );
