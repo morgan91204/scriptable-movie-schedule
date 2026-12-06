@@ -2357,7 +2357,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(key)}.json`, { "User-Agent": UA });
     if (res.status !== 200) throw new Error("IMDb 暫時讀不到，稍後再試");
     const d = JSON.parse(res.body).d || [];
-    return d.filter((x) => /^tt\d+$/.test(String(x.id || "")) && (id ? x.id === id : true) && (x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video")).slice(0, 8).map(imdbHitOf);
+    return d.filter((x) => /^tt\d+$/.test(String(x.id || "")) && (id ? x.id === id : x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video")).slice(0, 8).map(imdbHitOf);
   }
   async function imdbById(id) {
     if (!/^tt\d{6,10}$/.test(id)) return null;
@@ -6586,7 +6586,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1707",
+    version: "2026.12.06-1713",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

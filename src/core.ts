@@ -1598,7 +1598,8 @@ async function findPoster(title: string, slug?: string, en?: string, release?: s
 
 export interface ImdbHit { id: string; name: string; year: number; poster: string; who: string }
 const imdbHitOf = (x: any): ImdbHit => { const u = String(x?.i?.imageUrl || ""); return { id: String(x.id), name: String(x.l || ""), year: Number(x.y) || 0, who: String(x.s || ""), poster: /^https:\/\/m\.media-amazon\.com\//.test(u) ? u.replace(/\._V1_.*?(\.\w+)$/, "._V1_UX500_$1") : "" }; };
-/** 向 IMDb 的搜尋建議找電影（片名，或直接給 tt 編號／IMDb 網址）。TMDB 沒有的片用這個找（使用者同意的例外，見 CLAUDE.md）；只收電影 */
+/** 向 IMDb 的搜尋建議找電影（片名，或直接給 tt 編號／IMDb 網址）。TMDB 沒有的片用這個找（使用者同意的例外，見 CLAUDE.md）。
+ *  用片名找只收電影；直接給編號的不管 IMDb 怎麼分類都收（在戲院上映的互動電影，IMDb 歸在 video game） */
 export async function imdbSearch(q: string): Promise<ImdbHit[]> {
   const id = (q.match(/tt\d{6,10}/) || [""])[0];
   const key = id || q.toLowerCase().replace(/[\\/?#%]/g, " ").trim();
@@ -1606,7 +1607,7 @@ export async function imdbSearch(q: string): Promise<ImdbHit[]> {
   const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(key)}.json`, { "User-Agent": UA });
   if (res.status !== 200) throw new Error("IMDb 暫時讀不到，稍後再試");
   const d = (JSON.parse(res.body).d || []) as any[];
-  return d.filter((x) => /^tt\d+$/.test(String(x.id || "")) && (id ? x.id === id : true) && (x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video")).slice(0, 8).map(imdbHitOf);
+  return d.filter((x) => /^tt\d+$/.test(String(x.id || "")) && (id ? x.id === id : x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video")).slice(0, 8).map(imdbHitOf);
 }
 /** 用 IMDb 編號問 IMDb 的搜尋建議：那個編號的片名、年份、海報（查不到回傳 null）。資料流程照管理員認定的編號拿海報用 */
 export async function imdbById(id: string): Promise<ImdbHit | null> {
