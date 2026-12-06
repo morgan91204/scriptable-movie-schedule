@@ -2769,7 +2769,7 @@ class App {
   feedRow(e: DiaryEntry, thumb?: { src: string; url?: string; pending?: boolean }): string {
     const by = e.by!, lk = e.lk;
     const toUser = () => this.go(() => this.profileView(by.name), "讀取個人頁…");
-    const toNotes = () => { this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取短評…"); };
+    const toNotes = () => { this.fcDraft = ""; this.fcTo = 0; this.fcOpen = []; this.go(() => this.feedCommentsView(e), "讀取留言…"); };
     const shown = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
     // 「11/19 於電影院觀看」；沒填日期的只寫方式，都沒填就不佔一行
     const day = e.seen && e.seen !== "?" ? e.seen.replace(/^\d{4}-/, "").replace(/^0/, "").replace(/-0?/, "/") : "";
@@ -2785,7 +2785,7 @@ class App {
           <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={toUser}>{this.avatar(by)}</button>
           <div class="po-who"><button class="po-name" onTap={toUser}>{esc(by.name)}</button><em>{esc(ago)}</em></div>
         </div>
-        {e.x ? (shown ? <button class={"po-tx" + (e.sp ? " rv" : "")} aria-label={`到《${e.title}》的討論區`} onTap={toNotes}>{esc(e.x)}</button> : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示短評</button>) : null}
+        {e.x ? (shown ? <button class={"po-tx" + (e.sp ? " rv" : "")} aria-label="看留言" onTap={toNotes}>{esc(e.x)}</button> : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示短評</button>) : null}
         <button class="po-film" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>
           <span class="po-poster">
             {thumb && thumb.pending && !thumb.src ? <span class="thumb none" /> : (
@@ -2807,6 +2807,108 @@ class App {
         {lk && lk.c1 ? <button class="po-cm" onTap={toNotes}><b>{esc(lk.c1.name || "有人")}</b>{esc(lk.c1.x)}</button> : null}
         {lk && (lk.c || 0) > (lk.c1 ? 1 : 0) ? <button class="po-all" onTap={toNotes}>查看全部 {lk.c} 則留言</button> : null}
       </article>
+    );
+  }
+  fcDraft = ""; // 留言頁：輸入框打到一半的字
+  fcGen = 0; // 留言頁：送出過幾次（用來把輸入框清空，見下面）
+  fcTo = 0; // 留言頁：正在回覆哪一則（0 = 直接留言給這則貼文）
+  fcOpen: number[] = []; // 留言頁：展開了回覆的那幾則留言
+  /** 動態貼文的留言頁（像 IG 的留言）：上面是那則短評，下面一則一則留言，留言的回覆收在它底下（點了展開），最下面直接打字留言。
+   *  留言就是討論區裡那則短評的回覆、愛心就是推，兩邊是同一份 */
+  async feedCommentsView(e: DiaryEntry): Promise<string> {
+    const lk = e.lk, by = e.by!;
+    let list = notesCached(e.title), failed = "";
+    try { list = await loadNotes(e.title); } catch (err) { if (!list) failed = String((err as Error)?.message || err); }
+    const notes = list ? list.notes : [];
+    const root = lk && lk.id ? notes.find((n) => n.id === lk.id) : undefined;
+    const gone = (n: ReviewNote) => !!n.del || (!!n.hidden && !n.mine);
+    const kidsOf: Record<number, ReviewNote[]> = {};
+    for (const n of notes) if (n.r) (kidsOf[n.r] ||= []).push(n);
+    const byOld = (x: ReviewNote, y: ReviewNote) => x.at - y.at || x.id - y.id;
+    /** 一則留言底下所有的回覆（回覆的回覆也攤平成同一層），照時間由舊到新 */
+    const under = (id: number): ReviewNote[] => (kidsOf[id] || []).reduce((all, k) => all.concat([k], under(k.id)), [] as ReviewNote[]);
+    const tops = root ? (kidsOf[root.id] || []).slice().sort(byOld) : [];
+    const threads = tops.map((n) => ({ n, kids: under(n.id).filter((k) => !gone(k)).sort(byOld) })).filter((t) => !gone(t.n) || t.kids.length);
+    // 動態上那一則的數字跟著更新（讚、留言數、第一則留言）
+    if (root && lk) {
+      const live = threads.reduce((all, t) => all.concat(gone(t.n) ? [] : [t.n], t.kids), [] as ReviewNote[]);
+      const first = live.slice().sort(byOld).find((n) => !n.sp && n.x);
+      lk.n = Math.max(0, root.p || 0); lk.my = root.my === 1 ? 1 : 0; lk.c = live.length;
+      if (first) lk.c1 = { name: first.by ? first.by.name : "", x: Array.from(first.x).slice(0, 60).join("") }; else delete lk.c1;
+    }
+    const keep = (v?: Record<string, string>) => { if (v && typeof v.cx === "string") this.fcDraft = v.cx; };
+    const say = async (job: Promise<unknown>, done: string) => { try { await job; if (done) await this.ui.toast(done); return true; } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); return false; } };
+    const nameOf = (n: ReviewNote) => (n.by ? n.by.name : n.mine ? "我" : "匿名");
+    const to = this.fcTo ? notes.find((n) => n.id === this.fcTo && !gone(n)) : undefined;
+    const send = async (v?: Record<string, string>) => {
+      keep(v);
+      const text = this.fcDraft.replace(/\s+/g, " ").trim();
+      if (!root) return;
+      if (!text) return void (await this.ui.toast("先寫一句再送出"));
+      if (Array.from(text).length > noteMax()) return void (await this.ui.toast(`留言最多 ${noteMax()} 個字`));
+      const top = to ? threads.find((t) => t.n.id === to.id || t.kids.some((k) => k.id === to.id)) : undefined;
+      if (await say(addNote(e.title, text, noteLooksSpoiler(text), to ? to.id : root.id), "")) { this.fcDraft = ""; this.fcTo = 0; this.fcGen++; if (top && this.fcOpen.indexOf(top.n.id) < 0) this.fcOpen = [...this.fcOpen, top.n.id]; await this.askNickname(); }
+    };
+    const ago = (at: number) => { const a = agoLabel(at); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; };
+    const row = (n: ReviewNote, small: boolean): string => {
+      if (gone(n)) return <div class="fc gone"><span class="fc-x dim">{n.del ? "這則留言已經刪除" : "這則留言已被隱藏"}</span></div>;
+      const who = nameOf(n), p = Math.max(0, n.p || 0);
+      const open = !n.sp || this.noteShown.indexOf(n.id) >= 0;
+      const toProfile = n.by ? (v: Record<string, string>) => { keep(v); this.go(() => this.profileView(n.by!.name), "讀取個人頁…"); } : undefined;
+      return (
+        <div class={"fc" + (small ? " kid" : "") + (this.fcTo === n.id ? " to" : "")}>
+          {n.by ? <button class="fc-av" aria-label={`${who} 的個人頁`} onTap={toProfile}>{this.avatar(n.by)}</button> : <span class="fc-av"><span class="av anon" aria-hidden="true">{n.mine ? "我" : "匿"}</span></span>}
+          <div class="fc-b">
+            <div class="fc-h">{toProfile ? <button class="fc-name" onTap={toProfile}>{esc(who)}</button> : <span class="fc-name dim">{esc(who)}</span>}<em>{esc(ago(n.at))}</em></div>
+            {open ? <div class="fc-x">{this.noteBody(n.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, n.id]; }}>可能有雷，點一下顯示</button>}
+            <div class="fc-ops">
+              <button onTap={(v: Record<string, string>) => { keep(v); this.fcTo = n.id; if (n.by && this.fcDraft.indexOf("@" + n.by.name) < 0) this.fcDraft = `@${n.by.name} ` + this.fcDraft; }}>回覆</button>
+              {n.mine ? <button onTap={async (v: Record<string, string>) => { keep(v); if (this.fcTo === n.id) this.fcTo = 0; await say(deleteNote(e.title, n.id), "已刪除"); }}>刪除</button> : null}
+            </div>
+          </div>
+          {n.mine ? <span class="fc-lk off">{HEART}{p ? <span>{p}</span> : null}</span> : <button class={"fc-lk" + (n.my === 1 ? " on" : "")} aria-label={n.my === 1 ? `收回讚，目前 ${p} 個讚` : `按讚，目前 ${p} 個讚`} onTap={async (v: Record<string, string>) => { keep(v); await say(voteNote(e.title, n.id, n.my === 1 ? 0 : 1), ""); }}>{n.my === 1 ? HEART_ON : HEART}{p ? <span>{p}</span> : null}</button>}
+        </div>
+      );
+    };
+    const shownX = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
+    const area = <textarea name="cx" rows="1" maxlength={String(noteMax())} placeholder={to ? `回覆 ${nameOf(to)}…` : `留言給 ${by.name}…`}>{esc(this.fcDraft)}</textarea>;
+    return (
+      <Page title="留言" subtitle={`《${e.title}》`} noTabs onBack={(v: Record<string, string>) => { keep(v); this.fcTo = 0; this.back(); }} right={<button class="bar-save" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取短評…"); }}>討論區</button>}>
+        <div class="group fc-post">
+          <div class="po-hd">
+            <span class="po-av">{this.avatar(by)}</span>
+            <div class="po-who"><span class="po-name">{esc(by.name)}</span><em>{esc(ago(e.at))}{e.s ? `・${e.s} 分` : ""}</em></div>
+          </div>
+          {shownX ? <div class="po-tx">{esc(e.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示短評</button>}
+        </div>
+        <div data-busy="1">
+        {failed ? <Section><Note kind="warn" text={failed} /></Section> : !root ? <Section><Note text="這則短評已經不在了。" /></Section> : (
+          <div class="group fc-list">
+            {threads.length ? threads.map((t) => {
+              const openKids = this.fcOpen.indexOf(t.n.id) >= 0;
+              return (
+                <div class="fc-th">
+                  {row(t.n, false)}
+                  {t.kids.length ? (openKids
+                    ? <div class="fc-kids">{t.kids.map((k) => row(k, true))}<button class="fc-more" onTap={(v: Record<string, string>) => { keep(v); this.fcOpen = this.fcOpen.filter((x) => x !== t.n.id); }}><i aria-hidden="true" />隱藏回覆</button></div>
+                    : <div class="fc-kids"><button class="fc-more" onTap={(v: Record<string, string>) => { keep(v); this.fcOpen = [...this.fcOpen, t.n.id]; }}><i aria-hidden="true" />查看 {t.kids.length} 則回覆</button></div>) : null}
+                </div>
+              );
+            }) : <div class="fc-empty">還沒有留言，當第一個留言的人。</div>}
+          </div>
+        )}
+        </div>
+        {root ? (
+          <div class="fc-bar">
+            {to ? <div class="fc-to">回覆 {esc(nameOf(to))}<button aria-label="取消回覆" onTap={(v: Record<string, string>) => { keep(v); this.fcTo = 0; }}><i class="xi" aria-hidden="true" /></button></div> : null}
+            <div class="fc-in">
+              {/* 送出後要把輸入框清空：畫面更新時「內容沒變的輸入框」會保留使用者打的字，所以每送出一次就換一種外框，讓它整個重畫 */}
+              {this.fcGen % 2 ? <div class="fc-ta">{area}</div> : <span class="fc-ta">{area}</span>}
+              <button class="fc-send" onTap={send}>送出</button>
+            </div>
+          </div>
+        ) : null}
+      </Page>
     );
   }
   feedMem: { list: DiaryEntry[]; more: boolean; following: number } | null = null; // 動態：讀過的先留著（按讚、從別頁返回不用整份重讀；點社群頁籤時重讀）
