@@ -66,7 +66,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .po-sp{flex:1}
 .po-ib{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:var(--fg2)}
 .po-ib.on,.po-ib:active{background:var(--chip)}
-.po .th-menu{margin-top:8px}
+.po-menu{margin-top:var(--gap-s);border-radius:12px;background:var(--chip);overflow:hidden}
+.po-menu>*{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;font-size:15px;color:var(--fg);text-align:left}
+.po-menu>*+*{border-top:1px solid var(--line)}
+.po-menu>span{color:var(--fg2)}
+.po-menu svg{flex:none;width:20px;height:20px;color:var(--fg2)}
+.po-menu .danger,.po-menu .danger svg{color:#ff3b30}
+.po-menu button:active{background:rgba(127,127,127,.2)}
 .po .th-gone{color:var(--fg2);font-size:14px}
 .content>.cmt-bar{margin-top:var(--gap-s);padding:0}
 .group>.cmt-quiet{padding-bottom:10px}

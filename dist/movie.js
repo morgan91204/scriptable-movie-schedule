@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-0152
+// @movie-schedule-app 電影行程 v2026.12.07-0205
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -154,7 +154,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .po-sp{flex:1}
 .po-ib{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:var(--fg2)}
 .po-ib.on,.po-ib:active{background:var(--chip)}
-.po .th-menu{margin-top:8px}
+.po-menu{margin-top:var(--gap-s);border-radius:12px;background:var(--chip);overflow:hidden}
+.po-menu>*{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;font-size:15px;color:var(--fg);text-align:left}
+.po-menu>*+*{border-top:1px solid var(--line)}
+.po-menu>span{color:var(--fg2)}
+.po-menu svg{flex:none;width:20px;height:20px;color:var(--fg2)}
+.po-menu .danger,.po-menu .danger svg{color:#ff3b30}
+.po-menu button:active{background:rgba(127,127,127,.2)}
 .po .th-gone{color:var(--fg2);font-size:14px}
 .content>.cmt-bar{margin-top:var(--gap-s);padding:0}
 .group>.cmt-quiet{padding-bottom:10px}
@@ -1973,7 +1979,8 @@ var CHANGELOG = [
       { kind: "new", text: "留言也可以附一張自己拍的照片（要登入、要有文字）" },
       { kind: "new", text: "寫貼文或留言時打「@」會跳出片友選單：先列你追蹤的人，再打幾個字可以找其他公開的片友；點一下就帶入，對方會收到通知" },
       { kind: "better", text: "貼文和留言的字數上限從 140 拉到 280 個字，可以換行（最多 6 行）；分享成圖卡時字會自動縮小放完" },
-      { kind: "better", text: "「帳號同步」頁重新排過；刪除資料前會先跳出確認視窗，寫清楚會刪掉什麼" }
+      { kind: "better", text: "「帳號同步」頁重新排過；刪除資料前會先跳出確認視窗，寫清楚會刪掉什麼" },
+      { kind: "better", text: "貼文右下角「…」的選單重新排過：一行一個選項、前面有圖示" }
     ]
   },
   {

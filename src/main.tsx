@@ -5397,16 +5397,16 @@ class App {
             <button class={"po-ib" + (menu ? " on" : "")} aria-label="更多" aria-expanded={menu ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = menu ? 0 : n.id; }}>{ICO.more}</button>
           </div>
           {menu ? (
-            <div class="th-menu">
-              {canShare(n) ? <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.noteShareView(title, n), "產生圖卡…"); }}>做成限動圖卡（可選深淺色）</button> : null}
-              {n.mine && signedIn() && !gone(n) ? <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; return this.openPostEdit(title, n); }}>編輯</button> : null}
-              {n.mine ? <button onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await say(spoilNote(title, n.id, !n.sp), n.sp ? "已取消有雷" : "已標成有雷，別人要點開才看得到"); }}>{n.sp ? "取消「有雷」" : "標成有雷"}</button> : null}
-              {n.mine ? <button class="danger" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; if (await say(deleteNote(title, n.id), "已刪除")) this.feedMem = this.postsMem = null; }}>刪除這則</button>
-                : reported ? <span>已經檢舉過了</span>
-                : <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.reportView(title, n)); }}>檢舉這則</button>}
+            <div class="po-menu">
+              {canShare(n) ? <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.noteShareView(title, n), "產生圖卡…"); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5" /><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3" /></svg>做成限動圖卡</button> : null}
+              {n.mine && signedIn() && !gone(n) ? <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; return this.openPostEdit(title, n); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>編輯</button> : null}
+              {n.mine ? <button onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await say(spoilNote(title, n.id, !n.sp), n.sp ? "已取消有雷" : "已標成有雷，別人要點開才看得到"); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.4.7-1.300 1.900-2.600 3.100M6.300 7.800C4.400 9.100 3.100 10.900 2.500 12c1 1.500 4.500 6 9.500 6 1.300 0 2.500-.3 3.600-.800M9.900 9.900a3 3 0 0 0 4.200 4.200" /></svg>{n.sp ? "取消「有雷」" : "標成有雷"}</button> : null}
+              {n.mine ? <button class="danger" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; if (await say(deleteNote(title, n.id), "已刪除")) this.feedMem = this.postsMem = null; }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10 11v5M14 11v5" /></svg>刪除這則</button>
+                : reported ? <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 21V4M5.500 4.500h11l-2 4 2 4h-11" /></svg>已經檢舉過了</span>
+                : <button onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.go(() => this.reportView(title, n)); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 21V4M5.500 4.500h11l-2 4 2 4h-11" /></svg>檢舉這則</button>}
             </div>
           ) : null}
-          {first ? <button class="po-cm" onTap={openSheet(n)}><b>{esc(first.by ? first.by.name : first.mine ? "我" : "匿名")}</b>{esc(Array.from(first.x).slice(0, 60).join(""))}</button> : null}
+          {first ? <button class="po-cm" onTap={openSheet(n)}><b>{esc(first.by ? first.by.name : first.mine ? "我" : "匿名")}</b>{esc(Array.from(notePlain(first.x)).slice(0, 60).join(""))}</button> : null}
           {kids.length > (first ? 1 : 0) ? <button class="po-all" onTap={openSheet(n)}>查看全部 {kids.length} 則留言</button> : null}
         </article>
       );
