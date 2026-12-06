@@ -52,6 +52,7 @@
     OFFICIAL_URL: () => OFFICIAL_URL,
     POSTERS_URL: () => POSTERS_URL,
     POSTER_TINTS: () => POSTER_TINTS,
+    POST_IMGS: () => POST_IMGS,
     PRIVACY_URL: () => PRIVACY_URL,
     PROFILE_COLORS: () => PROFILE_COLORS,
     PROFILE_EMOJI: () => PROFILE_EMOJI,
@@ -157,6 +158,7 @@
     deleteNote: () => deleteNote,
     distanceKm: () => distanceKm,
     dropEventDup: () => dropEventDup,
+    dropNotesCache: () => dropNotesCache,
     dropStaleCaches: () => dropStaleCaches,
     duePlans: () => duePlans,
     enOf: () => enOf,
@@ -5031,6 +5033,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
   var howLabel = (how) => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
+  var POST_IMGS = 4;
   var STREAMS = ["Netflix", "Disney+", "HBO Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
   var STREAM_MARK = {
     "Netflix": { t: "N", bg: "#000", fg: "#e50914" },
@@ -6173,6 +6176,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return data;
   }
+  var dropNotesCache = (title) => {
+    delete notesMem[dataKey(title)];
+  };
   var notesCached = (title) => notesMem[dataKey(title)]?.data || null;
   async function loadNotes(title) {
     await dataReady();
@@ -6559,7 +6565,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1456",
+    version: "2026.12.06-1504",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

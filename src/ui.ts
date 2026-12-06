@@ -30,6 +30,28 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .pw-box{padding:4px var(--inset) 12px}
 .pw-box .pw-ta{margin-top:8px;min-height:96px}
 .pw-date{position:relative}
+.pw-ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pw-th,.pw-add{position:relative;width:68px;height:68px;border-radius:10px;overflow:hidden;flex:none}
+.pw-th img{width:100%;height:100%;object-fit:cover;display:block}
+.pw-th button{position:absolute;top:3px;right:3px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff}
+.pw-th.busy{display:flex;align-items:center;justify-content:center;background:var(--chip);font-size:11px;color:var(--fg2)}
+.pw-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1.5px dashed var(--line);color:var(--accent);font-size:12px;font-weight:600;cursor:pointer}
+.pw-add svg{width:22px;height:22px}
+.pw-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.pw-tip{margin-top:8px;font-size:12px;line-height:1.45;color:var(--fg2)}
+.ph{display:grid;gap:3px;margin-top:10px;border-radius:12px;overflow:hidden}
+.ph.n2,.ph.n3,.ph.n4{grid-template-columns:1fr 1fr}
+.ph button{display:block;padding:0;aspect-ratio:1/1;background:var(--chip);overflow:hidden}
+.ph.n1 button{aspect-ratio:4/3}
+.ph.n3 button:first-child{grid-row:span 2;aspect-ratio:auto}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph.sm-g{display:flex;gap:4px;border-radius:0;margin-top:8px}
+.ph.sm-g button{width:56px;height:56px;aspect-ratio:auto;border-radius:8px;flex:none}
+.ph-big{display:flex;justify-content:center}
+.ph-big img{max-width:100%;max-height:70vh;border-radius:12px;display:block}
+.ph-nav{display:flex;justify-content:center;gap:var(--gap-s);margin-top:var(--gap-note)}
+.ph-nav button{display:flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:20px;background:var(--card);color:var(--accent);font-size:15px}
+.ph-nav button.off{opacity:.35}
 .sm{margin-right:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;font-style:normal;font-size:12px;font-weight:800;letter-spacing:-.3px;line-height:1}
 .sm.s{font-size:9.5px}
 .sm-w{position:relative;display:block;width:32px;height:32px;margin-right:6px}

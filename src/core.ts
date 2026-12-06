@@ -4602,7 +4602,9 @@ export interface Profile { name: string; color: string; emoji?: string; bio?: st
 /** 觀影方式（可以複選） */
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
-export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */ }
+export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */ }
+/** 一則貼文最多幾張照片 */
+export const POST_IMGS = 4;
 /** 發文時可以選的串流平台（也可以自己填） */
 export const STREAMS = ["Netflix", "Disney+", "HBO Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
 /** 串流平台的識別方塊：品牌色底＋簡寫。圖示優先用 TMDB 的平台圖（伺服器查、見 web/social.js 的 streams），沒有才用這個 */
@@ -5693,7 +5695,7 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
 
 // ── 短評：評完分可以寫一句話（最多 60 字）。防雷：輸入框提醒不提劇情、作者可以自己標「可能有雷」（預設摺疊）、
 //    送出前偵測常見的劇透字眼提醒一次、其他人可以檢舉（2 人檢舉劇透自動摺疊，3 人檢舉自動隱藏）。
-export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; f?: number } }
+export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; f?: number }; im?: string[] /* 發文時附的照片 */ }
 /** 短評最多幾個字：有登入帳號的人可以寫長一點 */
 export const noteMax = (): number => (signedIn() ? 140 : NOTE_MAX);
 /** 網頁版一律經過自己的伺服器讀短評（才有作者的暱稱）；Scriptable／Scripting 版直接讀評分伺服器（都是匿名） */
@@ -5735,6 +5737,8 @@ function keepNotes(k: string, data: ReviewNotes): ReviewNotes {
   return data;
 }
 /** 已經讀過的短評（畫面重畫時用） */
+/** 這部片的短評下次重新讀（發文附了照片之後） */
+export const dropNotesCache = (title: string): void => { delete notesMem[dataKey(title)]; };
 export const notesCached = (title: string): ReviewNotes | null => notesMem[dataKey(title)]?.data || null;
 /** 讀一部片的短評（一分鐘內讀過就直接用） */
 export async function loadNotes(title: string): Promise<ReviewNotes> {

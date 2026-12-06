@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, placeLabel, withLabel, STREAMS, STREAM_MARK, STREAM_ICON, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, placeLabel, withLabel, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -1222,6 +1222,7 @@ class App {
               {e.sp ? <em class="nt-sp">有雷</em> : null}{esc(e.x)}
             </button>
           ) : <button class="en-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>有雷的短評，點一下顯示</button>) : null}
+          {e.ph && e.ph.length && shown ? this.photoGrid(e.ph, own, true) : null}
         </div>
       </div>
     );
@@ -2788,6 +2789,7 @@ class App {
           <div class="po-who"><button class="po-name" onTap={toUser}>{esc(by.name)}</button><em>{esc(ago)}</em></div>
         </div>
         {e.x ? (shown ? <button class={"po-tx" + (e.sp ? " rv" : "")} aria-label="看留言" onTap={toNotes}>{esc(e.x)}</button> : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示短評</button>) : null}
+        {e.ph && e.ph.length && shown ? this.photoGrid(e.ph, !!e.mine) : null}
         <button class="po-film" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>
           <span class="po-poster">
             {thumb && thumb.pending && !thumb.src ? <span class="thumb none" /> : (
@@ -2820,6 +2822,33 @@ class App {
         {lk && lk.c1 ? <button class="po-cm" onTap={toNotes}><b>{esc(lk.c1.name || "有人")}</b>{esc(lk.c1.x)}</button> : null}
         {lk && (lk.c || 0) > (lk.c1 ? 1 : 0) ? <button class="po-all" onTap={toNotes}>查看全部 {lk.c} 則留言</button> : null}
       </article>
+    );
+  }
+  /** 貼文的照片：1 張整排、2 張並排、3～4 張兩排；點了看大圖（別人的可以檢舉） */
+  photoGrid(urls: string[], mine: boolean, small = false): string {
+    const list = urls.slice(0, POST_IMGS);
+    return (
+      <div class={"ph n" + list.length + (small ? " sm-g" : "")}>
+        {list.map((u, i) => <button aria-label={`看照片（第 ${i + 1} 張，共 ${list.length} 張）`} onTap={() => this.go(() => this.photoView(list, i, mine))}><img src={u} alt="" loading="lazy" onerror="this.parentNode.remove()" /></button>)}
+      </div>
+    );
+  }
+  photoView(urls: string[], at: number, mine: boolean): string {
+    const u = urls[at];
+    const report = async () => {
+      try { await social("upload-report", { url: u }); await this.ui.toast("已送出檢舉，會有人來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
+    return (
+      <Page title="照片" subtitle={urls.length > 1 ? `${at + 1} / ${urls.length}` : undefined} noTabs onBack={() => this.back()}>
+        <div class="ph-big"><img src={u} alt="" /></div>
+        {urls.length > 1 ? (
+          <div class="ph-nav">
+            <button class={at > 0 ? "" : "off"} onTap={() => { if (at > 0) this.stack[this.stack.length - 1] = () => this.photoView(urls, at - 1, mine); }}>上一張</button>
+            <button class={at < urls.length - 1 ? "" : "off"} onTap={() => { if (at < urls.length - 1) this.stack[this.stack.length - 1] = () => this.photoView(urls, at + 1, mine); }}>下一張</button>
+          </div>
+        ) : null}
+        {mine ? null : <Section><Item title="檢舉這張照片" subtitle="不適當或拍到正片畫面" chevron={false} onTap={report} /></Section>}
+      </Page>
     );
   }
   fcDraft = ""; // 留言頁：輸入框打到一半的字
@@ -2999,13 +3028,14 @@ class App {
   }
 
   // ── 發文：社群頁左上角的「＋」。一則貼文就是「評分＋短評＋片單上那一筆」，多了在哪裡看、跟誰一起看 ──
-  postDraft: { title: string; release?: string; s: number; had: number; x: string; sent: string; sp: boolean; loc: string; seen: string; w: string[] } | null = null;
+  postDraft: { title: string; release?: string; s: number; had: number; x: string; sent: string; sentId: number; sp: boolean; loc: string; seen: string; w: string[]; ph: string[] } | null = null;
+  postUp = 0; // 發文：還有幾張照片在上傳
   postBusy = false;
   postQ = ""; // 選片的搜尋字
   placeQ = ""; // 選地點的搜尋字
   streamIcons: Record<string, string> | null = null; // 串流平台的圖示（TMDB 的平台圖）
   openPost(): void {
-    if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sp: false, loc: "", seen: todayTPE(), w: [] };
+    if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: todayTPE(), w: [], ph: [] };
     this.go(() => this.postView(), "讀取中…");
   }
   async postView(): Promise<string> {
@@ -3019,12 +3049,23 @@ class App {
       if (!d.title) { await this.ui.toast("先選一部電影"); return; }
       if (!d.s) { await this.ui.toast("先給這部片一個分數"); return; }
       if (Array.from(x).length > max) { await this.ui.toast(`影評最多 ${max} 個字`); return; }
+      if (this.postUp) { await this.ui.toast("照片還在上傳，等一下再發佈"); return; }
+      if (d.ph.length && !x) { await this.ui.toast("放照片要寫一點文字"); return; }
       this.postBusy = true;
       try {
         await dataReady();
         if (d.s !== d.had) { await communityVote(d.title, d.s); d.had = d.s; }
-        if (x && x !== d.sent) { await addNote(d.title, x, d.sp); d.sent = x; } // 送過的那一段不重送（後面那一步沒成功、再按一次發佈時）
         const k = dataKey(d.title);
+        if (x && x !== d.sent) { // 送過的那一段不重送（後面那一步沒成功、再按一次發佈時）
+          const r = await addNote(d.title, x, d.sp);
+          const mine = r.notes.filter((n) => n.mine && !n.r && !n.del && n.x === x).sort((p, q) => q.at - p.at)[0];
+          d.sent = x; d.sentId = mine ? mine.id : 0;
+        }
+        if (d.ph.length) {
+          if (!d.sentId) throw new Error("照片沒有附上去，請再按一次發佈");
+          await social("post-imgs", { m: k, title: d.title, id: d.sentId, urls: d.ph });
+          dropNotesCache(d.title);
+        }
         const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, ...(d.seen ? { seen: d.seen } : {}), loc: d.loc, w: d.w });
         const list = (this.diaryMem ? this.diaryMem.list : []).filter((e) => e.k !== k);
         this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
@@ -3035,6 +3076,24 @@ class App {
       finally { this.postBusy = false; }
     };
     const pickFilm = (v?: Record<string, string>) => { keep(v); this.postQ = ""; this.go(() => this.postFilmView()); };
+    const addPhotos = async (v?: Record<string, string>) => {
+      keep(v);
+      const G = globalThis as any, files: { data: ArrayBuffer }[] = (G.__files || []).slice(0, Math.max(0, POST_IMGS - d.ph.length - this.postUp)); G.__files = null;
+      if (!files.length) return;
+      this.postUp += files.length;
+      await this.redrawSoon();
+      for (const f of files) {
+        try {
+          const up = await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false, kind: "post" });
+          if (d.ph.indexOf(up.url) < 0 && d.ph.length < POST_IMGS) d.ph = [...d.ph, up.url];
+        } catch (err) {
+          const m = String((err as Error)?.message || err);
+          await this.ui.toast(/too many uploads/.test(m) ? "今天上傳太多張了（每天 20 張）" : /host|imgbb/.test(m) ? "圖床暫時不能用，請稍後再試" : /too large/.test(m) ? "照片太大" : "照片上傳失敗：" + m).catch(() => undefined);
+        }
+        this.postUp = Math.max(0, this.postUp - 1);
+        await this.redrawSoon();
+      }
+    };
     const has = /^\d{4}-/.test(d.seen);
     const ready = !!d.title && !!d.s;
     return (
@@ -3053,6 +3112,18 @@ class App {
         <Section title="影評" hint={`可以不寫，只發分數。最多 ${max} 個字；會出現在這部片的討論區。`}>
           <div class="pw-box">
             <textarea class="fb-area pw-ta" name="px" maxlength={String(max)} placeholder={`${NOTE_PLACEHOLDER}…`}>{esc(d.x)}</textarea>
+            <div class="pw-ph">
+              {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
+              {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
+              {d.ph.length + this.postUp < POST_IMGS ? (
+                <label class="pw-add">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
+                  照片
+                  <input type="file" accept="image/*" multiple aria-label="加照片" onFile={addPhotos} />
+                </label>
+              ) : null}
+            </div>
+            <div class="pw-tip">最多 {POST_IMGS} 張，要有文字才能放。請放自己拍的照片，不要拍正片畫面；照片會公開給看得到這則貼文的人。</div>
           </div>
           <Item title="可能有雷" subtitle="別人要點一下才看得到內容" sw={d.sp} chevron={false} onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }} />
         </Section>
@@ -3093,7 +3164,7 @@ class App {
       await dataReady();
       const k = dataKey(r.title);
       const old = diary.find((e) => e.k === k);
-      d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; d.sent = "";
+      d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; d.sent = ""; d.sentId = 0;
       // 這部片之前記過的地點、日期、片友先帶出來（再發一次就是更新成新的）
       if (old) { d.loc = old.loc || d.loc; if (/^\d{4}-/.test(old.seen)) d.seen = old.seen; }
       this.back();
@@ -3578,6 +3649,7 @@ class App {
       return c.toDataURL("image/jpeg", 0.85);
     } finally { G.URL.revokeObjectURL(src); }
   }
+  adminUpKind = ""; // 使用者上傳的照片：看哪一類（全部／gift 特典照片／post 貼文圖片）
   /** 管理員專區：特典配圖。列出大家最近記的特典（可以用片名找），點一筆幫它換圖 */
   adminGiftQ = "";
   async adminGiftsView(): Promise<string> {
@@ -3652,18 +3724,19 @@ class App {
   }
   /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉；自動刪除沒成功的（rm = 2）到「刪除頁」手動刪 */
   async adminUploadsView(): Promise<string> {
-    const r = await social<{ list: { id: number; url: string; del: string; gone: number; rm?: number; wiped?: number; at: number; name: string; used: number; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", {});
+    const r = await social<{ list: { id: number; url: string; del: string; gone: number; rm?: number; wiped?: number; at: number; name: string; used: number; posted?: number; kind?: string; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", { kind: this.adminUpKind });
     const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
     const goneN = r.list.filter((x) => x.gone && x.rm !== 2).length;
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section title={`最近 ${r.list.length} 張`} hint="換圖：選一張品質比較好的照片換掉這一張，用到它的特典都會改用新圖，照片還是算原本上傳的人的。拿掉：用到這張的特典改成不配圖，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。已拿掉的可以按「刪除紀錄」從這裡清掉。">
+        <Chips tabs>{[["", "全部"], ["gift", "特典照片"], ["post", "貼文圖片"]].map(([id, label]) => <Chip label={label} muted={this.adminUpKind !== id} onTap={() => { this.adminUpKind = id; }} />)}</Chips>
+        <Section title={`最近 ${r.list.length} 張`} hint="換圖：選一張品質比較好的照片換掉這一張，用到它的特典都會改用新圖，照片還是算原本上傳的人的。拿掉：用到這張的特典改成不配圖、貼文上不再顯示，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。已拿掉的可以按「刪除紀錄」從這裡清掉。">
           {r.list.length ? r.list.map((x) => (
             <div class="item up-row">
               <img class="up-th" src={x.url} alt="" loading="lazy" />
               <div class="up-tx">
                 <b>{esc(x.wiped ? "（帳號已刪除）" : x.name || "（沒有暱稱）")}{x.rep && !x.gone ? <em class="up-rep">被檢舉 {x.rep} 次</em> : null}{x.rm === 2 ? <em class="up-rep">要手動刪</em> : null}</b>
-                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" + (x.rm === 1 ? "・ImgBB 上已刪除" : x.rm === 2 ? "・ImgBB 上還在" : "") : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : "")}</span>
+                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" + (x.rm === 1 ? "・ImgBB 上已刪除" : x.rm === 2 ? "・ImgBB 上還在" : "") : (x.kind === "post" ? (x.posted ? "貼文圖片・貼文在用" : "貼文圖片・沒有貼文在用") + (x.used ? `・${x.used} 筆特典在用` : "") : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : ""))}</span>
                 <span class="up-act">
                   <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button>
                   {x.del && x.rm !== 1 ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
@@ -4761,7 +4834,7 @@ class App {
             {n.s && !n.r ? <span class={"nt-score " + ratingTier("imdb", n.s)}>{n.s} 分</span> : null}
             {n.sp ? <span class="nt-sp">有雷</span> : null}
           </div>
-          {open ? <div class="th-text">{this.noteBody(n.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, n.id]; }}>{sunk && !n.sp ? "被噓到摺疊了，點一下顯示" : "可能有雷，點一下顯示"}</button>}
+          {open ? <><div class="th-text">{this.noteBody(n.x)}</div>{n.im && n.im.length ? this.photoGrid(n.im, !!n.mine, true) : null}</> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, n.id]; }}>{sunk && !n.sp ? "被噓到摺疊了，點一下顯示" : "可能有雷，點一下顯示"}</button>}
           {n.mine && n.hidden ? <div class="th-warn">這則被多人檢舉，目前別人看不到。</div> : null}
           <div class="th-acts">
             <button class={"ib" + (menu ? " on" : "")} aria-label="更多" aria-expanded={menu ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = menu ? 0 : n.id; }}>{ICO.more}</button>

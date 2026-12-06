@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1456
+// @movie-schedule-app 電影行程 v2026.12.06-1504
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -117,6 +117,28 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .pw-box{padding:4px var(--inset) 12px}
 .pw-box .pw-ta{margin-top:8px;min-height:96px}
 .pw-date{position:relative}
+.pw-ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pw-th,.pw-add{position:relative;width:68px;height:68px;border-radius:10px;overflow:hidden;flex:none}
+.pw-th img{width:100%;height:100%;object-fit:cover;display:block}
+.pw-th button{position:absolute;top:3px;right:3px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff}
+.pw-th.busy{display:flex;align-items:center;justify-content:center;background:var(--chip);font-size:11px;color:var(--fg2)}
+.pw-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1.5px dashed var(--line);color:var(--accent);font-size:12px;font-weight:600;cursor:pointer}
+.pw-add svg{width:22px;height:22px}
+.pw-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.pw-tip{margin-top:8px;font-size:12px;line-height:1.45;color:var(--fg2)}
+.ph{display:grid;gap:3px;margin-top:10px;border-radius:12px;overflow:hidden}
+.ph.n2,.ph.n3,.ph.n4{grid-template-columns:1fr 1fr}
+.ph button{display:block;padding:0;aspect-ratio:1/1;background:var(--chip);overflow:hidden}
+.ph.n1 button{aspect-ratio:4/3}
+.ph.n3 button:first-child{grid-row:span 2;aspect-ratio:auto}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph.sm-g{display:flex;gap:4px;border-radius:0;margin-top:8px}
+.ph.sm-g button{width:56px;height:56px;aspect-ratio:auto;border-radius:8px;flex:none}
+.ph-big{display:flex;justify-content:center}
+.ph-big img{max-width:100%;max-height:70vh;border-radius:12px;display:block}
+.ph-nav{display:flex;justify-content:center;gap:var(--gap-s);margin-top:var(--gap-note)}
+.ph-nav button{display:flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:20px;background:var(--card);color:var(--accent);font-size:15px}
+.ph-nav button.off{opacity:.35}
 .sm{margin-right:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;font-style:normal;font-size:12px;font-weight:800;letter-spacing:-.3px;line-height:1}
 .sm.s{font-size:9.5px}
 .sm-w{position:relative;display:block;width:32px;height:32px;margin-right:6px}
@@ -1777,6 +1799,7 @@ var CHANGELOG = [
     date: "2026/12/06",
     items: [
       { kind: "new", text: "社群頁左上角多了「＋」可以發文：選一部片、給分數、寫影評，還能記在哪裡看（影城、串流平台或自己填）、哪一天看的、跟誰一起看（互相追蹤的片友，對方會收到通知、可以自己拿掉）。發出去就是你的評分、短評和片單紀錄，追蹤你的人會在動態看到；自己發的也會出現在自己的動態上" },
+      { kind: "new", text: "發文可以附自己拍的照片（一則最多 4 張，要有文字）：會出現在動態、片單和那部片的討論區，點了看大圖；不適當的照片可以檢舉，會有人審核。照片跟特典照片合計每天最多 20 張" },
       { kind: "better", text: "首頁和收藏影城的搜尋欄加上放大鏡圖示" },
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
       { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以推或噓（顯示推減噓的數字）；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言也能推噓（推噓和留言跟討論區是同一份）" },
