@@ -905,6 +905,13 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cmp{margin-top:8px;border-radius:14px;background:var(--chip)}
 .cmp .cmp-ta{display:block;min-height:96px;margin-top:0;padding:12px 14px 4px;background:none;border-radius:14px 14px 0 0}
 .cmp-ph{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 0}
+.cmp-at{margin:4px 6px 0;max-height:176px;overflow-y:auto;border-radius:12px;background:var(--chip)}
+.cmp-at[hidden]{display:none}
+.cmp-at-i{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;color:var(--fg);font-size:15px;text-align:left}
+.cmp-at-i+.cmp-at-i{border-top:1px solid var(--line)}
+.cmp-at-i:active{background:rgba(127,127,127,.2)}
+.cmp-at-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cmp-at-s{flex:none;color:var(--fg2);font-size:12px}
 .cmp-bar{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px}
 .cmp-main,.cmp-fmt{flex:1;min-width:0;align-items:center;gap:2px}
 .cmp-main{display:flex}

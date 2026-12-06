@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-0139
+// @movie-schedule-app 電影行程 v2026.12.07-0152
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -993,6 +993,13 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cmp{margin-top:8px;border-radius:14px;background:var(--chip)}
 .cmp .cmp-ta{display:block;min-height:96px;margin-top:0;padding:12px 14px 4px;background:none;border-radius:14px 14px 0 0}
 .cmp-ph{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 0}
+.cmp-at{margin:4px 6px 0;max-height:176px;overflow-y:auto;border-radius:12px;background:var(--chip)}
+.cmp-at[hidden]{display:none}
+.cmp-at-i{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;color:var(--fg);font-size:15px;text-align:left}
+.cmp-at-i+.cmp-at-i{border-top:1px solid var(--line)}
+.cmp-at-i:active{background:rgba(127,127,127,.2)}
+.cmp-at-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cmp-at-s{flex:none;color:var(--fg2);font-size:12px}
 .cmp-bar{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px}
 .cmp-main,.cmp-fmt{flex:1;min-width:0;align-items:center;gap:2px}
 .cmp-main{display:flex}
@@ -1964,6 +1971,7 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "貼文和留言可以用文字格式：粗體、斜體、刪除線、引用、清單，還能只把一小段字防雷遮起來；輸入框下面點「Aa」就有按鈕" },
       { kind: "new", text: "留言也可以附一張自己拍的照片（要登入、要有文字）" },
+      { kind: "new", text: "寫貼文或留言時打「@」會跳出片友選單：先列你追蹤的人，再打幾個字可以找其他公開的片友；點一下就帶入，對方會收到通知" },
       { kind: "better", text: "貼文和留言的字數上限從 140 拉到 280 個字，可以換行（最多 6 行）；分享成圖卡時字會自動縮小放完" },
       { kind: "better", text: "「帳號同步」頁重新排過；刪除資料前會先跳出確認視窗，寫清楚會刪掉什麼" }
     ]

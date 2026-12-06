@@ -3188,7 +3188,7 @@ class App {
     const shownX = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
     const close = (v?: Record<string, string>) => { keep(v); this.fcEntry = null; this.fcTo = 0; };
     const anim = this.fcAnim; this.fcAnim = false; // 滑上來的動畫只在剛打開時放一次（之後按讚、展開回覆重畫時不要再滑）
-    const area = <textarea name="cx" rows="1" maxlength={String(noteMax())} placeholder={to ? `回覆 ${nameOf(to)}…` : `留言給 ${by.name}…`}>{esc(this.fcDraft)}</textarea>;
+    const area = <textarea name="cx" rows="1" oninput="window.__at&&__at(this)" maxlength={String(noteMax())} placeholder={to ? `回覆 ${nameOf(to)}…` : `留言給 ${by.name}…`}>{esc(this.fcDraft)}</textarea>;
     return (
       <>
       <div class="sh-bg" role="button" aria-label="關閉留言" onTap={close} />
@@ -3479,7 +3479,7 @@ class App {
         <Section title="貼文" hint={edit ? `最多 ${max} 個字、${NOTE_LINES} 行。改了之後，留言和推噓都會留著，貼文上會標「已編輯」。` : `可以不寫，只發分數。最多 ${max} 個字、${NOTE_LINES} 行；會出現在這部片的討論區。`}>
           <div class="pw-box">
             <div class="cmp">
-              <textarea class="fb-area cmp-ta" name="px" maxlength={String(max)} placeholder={`${NOTE_PLACEHOLDER}…`}>{esc(d.x)}</textarea>
+              <textarea class="fb-area cmp-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder={`${NOTE_PLACEHOLDER}…`}>{esc(d.x)}</textarea>
               {d.ph.length || this.postUp ? (
                 <div class="cmp-ph">
                   {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
@@ -5113,13 +5113,64 @@ class App {
   }
   /** 輸入框底下那一排（發文、留言共用）：左邊「照片」、「Aa」；點 Aa 換成格式鍵（粗體、斜體、刪除線、防雷、引用、清單），再點 ✕ 換回來。
    *  格式鍵直接改輸入框裡選起來的字（加上 ** 這類記號），不經過 App 重畫，鍵盤才不會收起來。要包在 class="cmp" 的框裡、跟輸入框放一起 */
+  atMem: { at: number; list: { name: string; color: string; emoji?: string }[] } | null = null; // 我追蹤的人（@ 選單先列這些；5 分鐘內不重讀）
+  /** 輸入欄打 @ 跳出片友選單：先列追蹤中的人，打了字再找暱稱開頭相同的公開帳號。只動那一小塊畫面，不重畫整頁（輸入中的字和游標不能動） */
+  atInit(): void {
+    const G = globalThis as any;
+    if (G.__at || !IS_WEB) return;
+    type U = { name: string; color: string; emoji?: string; fo?: boolean };
+    const OK = /^[\p{L}\p{N}_]{2,16}$/u; // 跟伺服器認 @暱稱 的規則一樣：有空白、符號的暱稱標不到，不列
+    let seq = 0, timer: any = 0;
+    G.__at = (t: any) => {
+      const c = t.closest(".cmp"), box = c && c.querySelector(".cmp-at");
+      if (!box) return;
+      const my = ++seq; G.clearTimeout(timer);
+      const m = signedIn() ? /(?:^|[^\p{L}\p{N}_@])@([\p{L}\p{N}_]{0,16})$/u.exec(String(t.value).slice(0, t.selectionStart || 0)) : null;
+      if (!m) { box.hidden = true; box.innerHTML = ""; return; }
+      const q = m[1].normalize("NFC").toLowerCase();
+      const show = (list: U[]) => {
+        if (my !== seq) return;
+        const rows = list.filter((u) => OK.test(u.name)).slice(0, 8);
+        box.hidden = !rows.length;
+        box.innerHTML = rows.map((u) => `<button type="button" class="cmp-at-i" data-n="${esc(u.name)}">${this.avatar(u)}<span class="cmp-at-n">${esc(u.name)}</span>${u.fo ? '<span class="cmp-at-s">追蹤中</span>' : ""}</button>`).join("");
+      };
+      const mine = async (): Promise<U[]> => {
+        if (!this.atMem || Date.now() - this.atMem.at > 300e3) {
+          const r = await social<{ people?: U[] }>("list", { name: "", kind: "following" }).catch(() => null);
+          if (r) this.atMem = { at: Date.now(), list: (r.people || []).filter((u: any) => !u.me) };
+        }
+        return (this.atMem ? this.atMem.list : []).filter((u) => u.name.toLowerCase().startsWith(q)).map((u) => ({ ...u, fo: true }));
+      };
+      void mine().then((fo) => {
+        show(fo);
+        if (!q || my !== seq) return;
+        timer = G.setTimeout(async () => {
+          const r = await social<{ list: (U & { priv?: number; following?: boolean })[] }>("people", { q }).catch(() => null);
+          if (!r) return;
+          const has = new Set(fo.map((u) => u.name));
+          show(fo.concat(r.list.filter((u) => !u.priv && !has.has(u.name)).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, fo: !!u.following }))));
+        }, 250);
+      });
+    };
+    G.__atPick = (ev: any) => {
+      const b = ev.target && ev.target.closest && ev.target.closest(".cmp-at-i"), c = b && b.closest(".cmp"), t = c && c.querySelector("textarea");
+      if (!t) return;
+      const at = t.selectionStart || 0, head = String(t.value).slice(0, at).replace(/@[\p{L}\p{N}_]{0,16}$/u, "@" + b.getAttribute("data-n") + " ");
+      t.value = head + String(t.value).slice(at).replace(/^ /, "");
+      t.focus(); try { t.setSelectionRange(head.length, head.length); } catch (_) { /* 舊瀏覽器 */ }
+      t.dispatchEvent(new G.Event("input", { bubbles: true }));
+    };
+  }
   cmpBar(o: { photo?: unknown /* 選了照片 */; send?: string }): string {
+    this.atInit();
     const wrap = (a: string, z: string, line = false) => `(function(b){var c=b.closest('.cmp'),t=c&&c.querySelector('textarea');if(!t)return;var v=t.value,s=t.selectionStart||0,e=t.selectionEnd||0,a=${JSON.stringify(a)},z=${JSON.stringify(z)};` + (line
       ? "var l=v.lastIndexOf('\\n',s-1)+1;if(v.slice(l,l+a.length)===a){t.value=v.slice(0,l)+v.slice(l+a.length);s-=a.length;e-=a.length}else{t.value=v.slice(0,l)+a+v.slice(l);s+=a.length;e+=a.length}"
       : "if(s>=a.length&&v.slice(s-a.length,s)===a&&v.slice(e,e+z.length)===z){t.value=v.slice(0,s-a.length)+v.slice(s,e)+v.slice(e+z.length);s-=a.length;e-=a.length}else{t.value=v.slice(0,s)+a+v.slice(s,e)+z+v.slice(e);s+=a.length;e+=a.length}")
       + "t.focus();try{t.setSelectionRange(Math.max(0,s),Math.max(0,e))}catch(x){}t.dispatchEvent(new Event('input',{bubbles:true}))})(this)";
     const toggle = "(function(b){var c=b.closest('.cmp');if(!c)return;c.classList.toggle('fmt');var t=c.querySelector('textarea');if(t)t.focus()})(this)";
     return (
+      <div class="cmp-at" hidden onmousedown="event.preventDefault()" onclick="window.__atPick&&__atPick(event)" />
+    ) + (
       <div class="cmp-bar">
         <div class="cmp-main">
           {o.photo ? (
