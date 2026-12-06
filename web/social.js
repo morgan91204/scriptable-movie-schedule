@@ -1171,6 +1171,15 @@ export async function social(hub, path, b) {
       // 新的一筆：記錄時間用觀影日期（沒有日期的排到三個月前），免得一次匯入幾百筆把追蹤者的動態洗掉。原本就有的那一筆：時間、看過的日期不動
       const at = seen !== "?" ? Math.min(Date.now(), Date.parse(seen + "T12:00:00+08:00")) : Date.now() - 90 * 864e5;
       upsertEntry(sql, uid, k, title, { ...(s ? { s } : {}), ...(x ? { x, sp } : {}), ...(old && old.seen && old.seen !== "?" ? {} : { seen }), ...(old ? {} : { at }), fid: okFid(it.fid, k) }); // 匯入時也記電影編號（App 帶來的）
+      // 日記上的每一次（重看的）：各記成一次觀影。已經有的日期不重複加；原本只標「看過、沒記日期」的那一次換成有日期的
+      const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+      const dates = (Array.isArray(it.vs) ? it.vs : []).map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today).slice(0, VIEWS_MAX);
+      const row = dates.length ? one(sql, "SELECT seen, loc, wth, more FROM entries WHERE uid = ? AND k = ?", uid, k) : null;
+      if (row) {
+        const vs = viewsOf(row), n0 = vs.length;
+        for (const d of dates) if (!vs.some((v) => v.seen === d)) vs.push({ seen: d, loc: "", wth: "" });
+        if (vs.length !== n0) { const p = viewsPut(vs.filter((v) => v.seen !== "?" || v.loc || v.wth)); sql.exec("UPDATE entries SET seen = ?, loc = ?, wth = ?, more = ? WHERE uid = ? AND k = ?", p.seen, p.loc, p.wth, p.more, uid, k); }
+      }
       out.push(note ? "note:" + note : "ok");
     }
     return json({ ok: true, list: out });

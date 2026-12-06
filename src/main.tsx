@@ -3,7 +3,7 @@
 // 畫面：WebView（HTML/CSS），事件迴圈在 run()。資料層在 core.ts，網頁解析在 parsers.ts。
 
 import { SOCIALS, socialIcon } from "./brand";
-import { readLetterboxd, lbxNote, LBX_NOTE_MAX, letterboxdCsv } from "./lbx";
+import { readLetterboxd, lbxNote, LBX_NOTE_MAX, letterboxdCsv, backupCsv, ExportEntry, ExportPick, ExportPost } from "./lbx";
 import type { LbxItem } from "./lbx";
 import { loadYearRatings, normTitle as lbxNorm } from "./core";
 import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
@@ -1319,18 +1319,21 @@ class App {
         </Section>
         {IS_WEB ? (
           <Section>
-            <Item icon="📥" title="從 Letterboxd 匯入" subtitle="把 Letterboxd 上的評分、觀影日期和影評搬過來" onTap={() => { this.lbx = null; this.go(() => this.lbxView()); }} />
-            <Item icon="📤" title="匯出我的資料" subtitle="下載成表格檔備份，格式可以直接匯進 Letterboxd" onTap={() => { this.exp = null; this.go(() => this.exportView()); }} />
+            <Item icon="📥" title="從 Letterboxd 匯入" subtitle="把 Letterboxd 上的分數、觀影紀錄和影評搬過來（影評會變成貼文）" onTap={() => { this.lbx = null; this.go(() => this.lbxView()); }} />
+            <Item icon="📤" title="匯出我的資料" subtitle="選要帶哪些內容：做成 Letterboxd 的匯入檔，或一份完整備份" onTap={() => { this.exp = null; this.go(() => this.exportView()); }} />
           </Section>
         ) : null}
         {body}
       </Page>
     );
   }
-  // ── 匯出我的資料（只有網頁版）：做成 Letterboxd 匯入用的 CSV ──
-  exp: { csv: string; url: string; name: string; n: number; matched: number } | null = null;
+  // ── 匯出我的資料（只有網頁版）：給 Letterboxd 的匯入檔，或一份完整備份。要帶哪些內容由使用者勾 ──
+  exp: { csv: string; url: string; name: string; n: number; matched: number; kind: "lbx" | "all" } | null = null;
+  expKind: "lbx" | "all" = "lbx";
+  expPick: ExportPick = { s: true, seen: true, loc: true, w: true, x: true, gifts: true };
   /** 把整份片單讀回來（一次 100 筆），對上 IMDb 編號和年份，做成 CSV */
   async exportBuild(): Promise<void> {
+    const kind = this.expKind, pick = { ...this.expPick };
     const all: DiaryEntry[] = [];
     for (let offset = 0; offset < 20000; offset += 100) {
       const r = await social<{ list: DiaryEntry[]; total: number }>("mine", { offset });
@@ -1338,48 +1341,82 @@ class App {
       if (!r.list || r.list.length < 100) break;
     }
     if (!all.length) throw new Error("片單是空的，沒有東西可以匯出。");
-    // 年度總表：片名 → 可能有好幾個年份（同名的重拍、重映）
+    // 年度總表：片名 → 可能有好幾個年份（同名的重拍、重映）；IMDb 編號 → 年份
     const years = await loadYearRatings().catch(() => null);
-    const byName: Record<string, { imdb: string; year: string }[]> = {};
+    const byName: Record<string, { imdb: string; year: string }[]> = {}, yearOf: Record<string, string> = {};
     for (const key of Object.keys((years && years.ratings) || {})) {
       const r = years!.ratings[key], cut = key.lastIndexOf("|"), name = key.slice(0, cut);
-      if (r.id) (byName[name] || (byName[name] = [])).push({ imdb: r.id, year: String(r.y || key.slice(cut + 1)) });
+      if (r.id) { (byName[name] || (byName[name] = [])).push({ imdb: r.id, year: String(r.y || key.slice(cut + 1)) }); yearOf[r.id] = String(r.y || key.slice(cut + 1)); }
     }
-    let matched = 0;
-    const known = (k: string, seen: string) => {
-      const list = byName[k];
+    const hit: Record<string, 1> = {};
+    const known = (e: ExportEntry) => {
+      // 紀錄上已經記著是哪一部（電影編號）就用它；沒有才照片名找：同名的取「看的那一年以前、最新的那一部」
+      if (/^tt\d+$/.test(e.fid || "")) { hit[e.k] = 1; return { imdb: e.fid as string, year: yearOf[e.fid as string] || "" }; }
+      const list = byName[communityKey(e.title)] || byName[e.k];
       if (!list || !list.length) return null;
-      matched++;
-      // 同名的片有好幾部：取「看的那一年以前、最新的那一部」；沒記日期就取最新的
-      const upTo = /^\d{4}/.test(seen) ? seen.slice(0, 4) : "9999";
+      hit[e.k] = 1;
+      const upTo = /^\d{4}/.test(e.seen) ? e.seen.slice(0, 4) : "9999";
       const sorted = list.slice().sort((a, b) => b.year.localeCompare(a.year));
       return sorted.find((x) => x.year <= upTo) || sorted[sorted.length - 1];
     };
-    const csv = letterboxdCsv(all, known, (how) => how.map((x) => howLabel([x])).filter(Boolean).join(", "));
+    const entries: ExportEntry[] = all.map((e) => ({ k: e.k, title: e.title, fid: e.fid, s: e.s, x: e.x, sp: e.sp, seen: e.seen, views: viewingsOf(e).map((v, i) => ({ seen: v.seen, place: (i === 0 ? placeLabel(e) : "") || (v.loc ? locText(v.loc) : ""), w: v.w.map((u) => u.name) })) }));
+    let csv = "";
+    if (kind === "lbx") csv = letterboxdCsv(entries, known, pick);
+    else {
+      // 完整備份：每一則貼文都帶（片單上只記最新一則，其餘的要到那部片的討論區讀；讀不到的那部就只帶最新一則）
+      const posts: Record<string, ExportPost[]> = {};
+      const todo = pick.x ? all.filter((e) => e.x) : [];
+      for (let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(async (e) => {
+        const n = await loadNotes(e.title).catch(() => null);
+        const mine = n ? n.notes.filter((x) => x.mine && !x.r && !x.del).sort((a, b) => b.at - a.at) : [];
+        if (mine.length) posts[e.k] = mine.map((x) => ({ x: x.x, sp: x.sp ? 1 : 0, at: x.at }));
+      }));
+      const gifts = pick.gifts ? await this.myGifts().catch(() => [] as Gift[]) : [];
+      csv = backupCsv(entries, posts, gifts.map((g) => ({ k: g.k, title: g.title, kind: (GIFT_KINDS.find((x) => x.id === g.kind) || { label: g.kind }).label, name: [g.name, g.size || ""].filter(Boolean).join(" "), cinema: g.cinema, d: g.d })), known, pick, (at) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10));
+    }
     const G = globalThis as any;
     let url = "";
-    try { if (this.exp && this.exp.url) G.URL.revokeObjectURL(this.exp.url); url = G.URL.createObjectURL(new G.Blob([csv], { type: "text/csv;charset=utf-8" })); } catch (_) {}
-    this.exp = { csv, url, name: `pianke-letterboxd-${todayTPE()}.csv`, n: all.length, matched };
+    try { if (this.exp && this.exp.url) G.URL.revokeObjectURL(this.exp.url); url = G.URL.createObjectURL(new G.Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" })); } catch (_) {}
+    this.exp = { csv, url, name: `pianke-${kind === "lbx" ? "letterboxd" : "backup"}-${todayTPE()}.csv`, n: all.length, matched: Object.keys(hit).length, kind };
   }
   exportView(): string {
-    const e = this.exp;
+    const kind = this.expKind, pick = this.expPick, e = this.exp && this.exp.kind === kind ? this.exp : null, lbx = kind === "lbx";
+    // 每一項：App 裡叫什麼（跟「我的紀錄」上的欄位同名）、匯到 Letterboxd 之後放在哪一欄、完整備份裡放在哪
+    const FIELDS: { id: keyof ExportPick; icon: string; label: string; to: string; all: string }[] = [
+      { id: "s", icon: "⭐", label: "分數", to: "Rating10 欄：Letterboxd 會換成半顆星到五顆星", all: "「片單」那一列的分數欄" },
+      { id: "seen", icon: "📅", label: "哪一天看的", to: "WatchedDate 欄：每看一次一列，會進 Letterboxd 的日記；第二次以後在 Rewatch 欄標成重看", all: "每看一次一列「觀影」，日期欄" },
+      { id: "loc", icon: "📍", label: "在哪裡看", to: "Tags 欄（標籤）：影城或平台的名稱", all: "「觀影」那一列的在哪裡看欄" },
+      { id: "w", icon: "👥", label: "跟誰一起看", to: "", all: "「觀影」那一列，寫片友的暱稱" },
+      { id: "x", icon: "✏️", label: "貼文", to: "Review 欄（影評）：一部片只帶最新一則，放在最近那一次。「有雷」沒有對應的欄位，匯過去要自己再標", all: "每一則一列「貼文」，有雷的另外標" },
+      { id: "gifts", icon: "🎁", label: "特典", to: "", all: "每一件一列「特典」：種類、名稱、哪一天、哪間影城" },
+    ];
+    const flip = (id: keyof ExportPick) => { pick[id] = !pick[id]; this.exp = null; };
     return (
       <Page title="匯出我的資料" onBack={() => this.back()}>
-        <Section hint="會匯出你片單上的每一筆（含你設成只有自己看得到的）：片名、分數、觀影日期、觀影方式、貼文。檔案是在你的手機上做出來的，不會傳給別人。">
+        <Chips tabs>
+          <Chip label="給 Letterboxd" muted={!lbx} onTap={() => { this.expKind = "lbx"; }} />
+          <Chip label="完整備份" muted={lbx} onTap={() => { this.expKind = "all"; }} />
+        </Chips>
+        <Section title="要匯出的內容" hint={lbx ? "片名、年份和 IMDb 編號一定會帶（imdbID、Title、Year 欄），Letterboxd 靠它們認出是哪一部。" : "一份表格，每一列是片單、觀影、貼文、特典其中一種。只是給你自己留底，不保證別的服務讀得懂。"}>
+          {FIELDS.map((f) => (lbx && !f.to
+            ? <Item full icon={f.icon} title={f.label} subtitle="Letterboxd 沒有這一欄，要帶請用「完整備份」" right="不帶" chevron={false} />
+            : <Item full icon={f.icon} check={pick[f.id]} title={f.label} subtitle={lbx ? f.to : f.all} chevron={false} onTap={() => flip(f.id)} />))}
+        </Section>
+        <Section hint="會匯出你片單上的每一筆（含你設成只有自己看得到的）。檔案是在你的手機上做出來的，不會傳給別人。">
           <div class="nb-ask">
             <div class="nb-ico" aria-hidden="true">📤</div>
-            <b>{e ? `準備好了：${e.n} 部` : "做成 Letterboxd 可以匯入的檔案"}</b>
+            <b>{e ? `準備好了：${e.n} 部` : lbx ? "做成 Letterboxd 可以匯入的檔案" : "做成一份完整備份"}</b>
             <p>{e
-              ? `其中 ${e.matched} 部帶有 IMDb 編號，Letterboxd 可以直接認出來；其餘 ${e.n - e.matched} 部只有中文片名，匯入時可能要自己對一下。`
-              : "一個 CSV 表格檔。可以自己留著備份，也可以到 Letterboxd 的匯入頁（letterboxd.com/import）上傳，把片刻的紀錄搬過去。"}</p>
+              ? `其中 ${e.matched} 部帶有 IMDb 編號${lbx ? "，Letterboxd 可以直接認出來；" : "；"}其餘 ${e.n - e.matched} 部只有中文片名${lbx ? "，匯入時可能要自己對一下" : ""}。`
+              : lbx ? "一個 CSV 表格檔，到 Letterboxd 的匯入頁（letterboxd.com/import）上傳，就能把片刻的紀錄搬過去。" : "一個 CSV 表格檔，可以用試算表打開。貼文比較多的話要等一下。"}</p>
           </div>
           <div class="nt-form">
             {e && e.url ? <a class="btn primary lb-pick" href={e.url} download={e.name}>下載 {esc(e.name)}</a> : null}
             {e ? <Button label="複製檔案內容" kind="secondary" onTap={async () => { Pasteboard.copy(e.csv); await this.ui.toast("已複製，可以貼到備忘錄或試算表"); }} /> : null}
-            <Button label={e ? "重新產生" : "產生匯出檔"} kind={e ? "secondary" : "primary"} onTap={() => this.exportBuild()} />
+            <Button label={e ? "重新產生" : "產生匯出檔"} kind={e ? "secondary" : "primary"} onTap={async () => { try { await this.exportBuild(); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); } }} />
           </div>
         </Section>
-        {e ? (
+        {e && lbx ? (
           <Section title="怎麼匯進 Letterboxd">
             <ol class="lb-steps">
               <li>用瀏覽器打開 letterboxd.com/import 並登入。</li>
@@ -1389,7 +1426,6 @@ class App {
             <div class="nt-form"><Button label="打開 Letterboxd 的匯入頁" kind="secondary" onTap={() => Safari.open("https://letterboxd.com/import/")} /></div>
           </Section>
         ) : null}
-        <p class="hint">分數用 1～10 分（Letterboxd 會換成半顆星到五顆星）；觀影方式放在標籤欄。貼文只帶每部片最新的一則；「有雷」的標記 Letterboxd 的匯入檔沒有對應的欄位，匯過去之後要自己再標。</p>
       </Page>
     );
   }
@@ -1469,7 +1505,7 @@ class App {
           // 電影編號：先照片刻自己的認定；認不出來的用比對 Letterboxd 時 TMDB 給的 IMDb 編號
           const fids = await fidsFor(part.map((p) => p.k)).catch(() => ({} as Record<string, string>));
           const fidOf = (p: { k: string; imdb: string }) => (/^(tt|tm)\d+$/.test(fids[p.k] || "") ? fids[p.k] : p.imdb || fids[p.k] || "");
-          const r = await social<{ list: string[] }>("lbx-import", { items: part.map((p) => ({ m: p.k, fid: fidOf(p), title: p.title, s: p.have && p.keep ? 0 : p.it.s, seen: p.it.seen, ...(p.have ? { over: 1 } : {}), ...(p.noteOn && p.note ? { x: p.note, sp: p.sp ? 1 : 0 } : {}) })) });
+          const r = await social<{ list: string[] }>("lbx-import", { items: part.map((p) => ({ m: p.k, fid: fidOf(p), title: p.title, s: p.have && p.keep ? 0 : p.it.s, seen: p.it.seen, vs: p.it.views, ...(p.have ? { over: 1 } : {}), ...(p.noteOn && p.note ? { x: p.note, sp: p.sp ? 1 : 0 } : {}) })) });
           part.forEach((p, j) => {
             const code = r.list[j] || "fail";
             if (code === "ok") st.result.ok++;

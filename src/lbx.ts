@@ -13,6 +13,7 @@ export interface LbxItem {
   year: string; // 首映年
   s: number; // 換算成 1～10 分（半顆星 = 1 分）；0 = 沒評分
   seen: string; // 觀影日期 YYYY-MM-DD；"?" = 標記看過但沒記日期
+  views: string[]; // 日記上每一次的觀影日期（重看的也算，不重複，新的在前）
   x: string; // 影評（原文，可能很長、有換行）
 }
 
@@ -107,18 +108,18 @@ export async function readLetterboxd(files: { name: string; data: ArrayBuffer }[
   const get = (r: Record<string, string>) => {
     const key = r.name.toLowerCase() + "|" + (r.year || "");
     let it = items.get(key);
-    if (!it) items.set(key, (it = { name: r.name, year: /^\d{4}$/.test(r.year || "") ? r.year : "", s: 0, seen: "", x: "", at: "" }));
+    if (!it) items.set(key, (it = { name: r.name, year: /^\d{4}$/.test(r.year || "") ? r.year : "", s: 0, seen: "", x: "", at: "", views: [] }));
     return it;
   };
   for (const r of table("watched.csv")) { const it = get(r); if (!it.seen) it.seen = "?"; }
   // 日記、影評：照記錄的時間從舊到新讀，後面的蓋掉前面的
   const byDate = (a: Record<string, string>, b: Record<string, string>) => (a["watched date"] || a.date || "").localeCompare(b["watched date"] || b.date || "");
-  for (const r of table("diary.csv").sort(byDate)) { const it = get(r); const d = okDate(r["watched date"]); if (d) it.seen = d; else if (!it.seen) it.seen = "?"; if (toScore(r.rating)) it.s = toScore(r.rating); }
-  for (const r of table("reviews.csv").sort(byDate)) { const it = get(r); const d = okDate(r["watched date"]); if (d) it.seen = d; else if (!it.seen) it.seen = "?"; if (toScore(r.rating)) it.s = toScore(r.rating); if (r.review) it.x = r.review; }
+  for (const r of table("diary.csv").sort(byDate)) { const it = get(r); const d = okDate(r["watched date"]); if (d && it.views.indexOf(d) < 0) it.views.unshift(d); if (d) it.seen = d; else if (!it.seen) it.seen = "?"; if (toScore(r.rating)) it.s = toScore(r.rating); }
+  for (const r of table("reviews.csv").sort(byDate)) { const it = get(r); const d = okDate(r["watched date"]); if (d && it.views.indexOf(d) < 0) it.views.unshift(d); if (d) it.seen = d; else if (!it.seen) it.seen = "?"; if (toScore(r.rating)) it.s = toScore(r.rating); if (r.review) it.x = r.review; }
   for (const r of table("ratings.csv")) { const it = get(r); if (toScore(r.rating)) it.s = toScore(r.rating); if (!it.seen) it.seen = "?"; it.at = r.date || ""; }
   return Array.from(items.values())
     .sort((a, b) => (b.seen === "?" ? "" : b.seen).localeCompare(a.seen === "?" ? "" : a.seen) || a.name.localeCompare(b.name))
-    .map(({ at: _at, ...it }) => it);
+    .map(({ at: _at, ...it }) => ({ ...it, views: it.views.slice().sort().reverse() }));
 }
 
 /** 匯入的影評最多留幾個字（比一般貼文的 140 字寬，伺服器也是這個數字） */
@@ -133,14 +134,39 @@ export function lbxNote(review: string, max: number): { x: string; cut: boolean 
 // ── 匯出：把片刻的片單做成 Letterboxd 匯入用的 CSV（letterboxd.com/import 收的那種）──
 // Letterboxd 匯入檔認得的欄位：Title、Year、imdbID、tmdbID、Rating（0.5～5）、Rating10（1～10）、WatchedDate（YYYY-MM-DD）、Rewatch、Tags、Review。
 // 這裡用 imdbID＋Title＋Year＋Rating10＋WatchedDate＋Tags＋Review：有 IMDb 編號的片 Letterboxd 可以直接認出來，不用靠中文片名去猜。
-export interface ExportEntry { k: string; title: string; s: number; x: string; seen: string; how?: string[] }
+/** 一次觀影：哪一天看的、在哪裡看（顯示用的名稱）、跟誰一起看（暱稱） */
+export interface ExportView { seen: string; place: string; w: string[] }
+export interface ExportEntry { k: string; title: string; fid?: string; s: number; x: string; sp?: number; seen: string; views: ExportView[] }
+/** 要匯出哪些內容（使用者勾的）。名稱跟 App 裡的欄位一致：分數、哪一天看的、在哪裡看、跟誰一起看、貼文、特典 */
+export interface ExportPick { s: boolean; seen: boolean; loc: boolean; w: boolean; x: boolean; gifts: boolean }
+export interface ExportPost { x: string; sp: number; at: number }
+export interface ExportGift { k: string; title: string; kind: string; name: string; cinema: string; d: string }
 const csvCell = (v: string): string => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
-/** known：片名鍵 → { imdb, year }（從年度總表查出來的；查不到的片就只有片名）。tagOf：觀影方式的代號 → 名稱 */
-export function letterboxdCsv(entries: ExportEntry[], known: (k: string, seen: string) => { imdb: string; year: string } | null, tagOf: (how: string[]) => string): string {
-  const rows = [["imdbID", "Title", "Year", "Rating10", "WatchedDate", "Tags", "Review"]];
+const toCsv = (rows: string[][]): string => rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+type Known = (e: ExportEntry) => { imdb: string; year: string } | null;
+/** 給 Letterboxd 的匯入檔：每看一次一列（WatchedDate；第二次以後 Rewatch 標 true），分數每一列都帶，貼文只帶最新一則、放在最近那一次，
+ *  在哪裡看放 Tags。沒勾「哪一天看的」或那部片沒有記日期：一部片一列、不帶日期。known：這部片的 IMDb 編號和年份（查不到就只有片名） */
+export function letterboxdCsv(entries: ExportEntry[], known: Known, pick: ExportPick): string {
+  const rows = [["imdbID", "Title", "Year", "Rating10", "WatchedDate", "Rewatch", "Tags", "Review"]];
   for (const e of entries) {
-    const m = known(e.k, e.seen);
-    rows.push([m ? m.imdb : "", e.title, m ? m.year : "", e.s >= 1 && e.s <= 10 ? String(e.s) : "", /^\d{4}-\d{2}-\d{2}$/.test(e.seen) ? e.seen : "", e.how && e.how.length ? tagOf(e.how) : "", e.x || ""]);
+    const m = known(e), head = [m ? m.imdb : "", e.title, m ? m.year : ""], score = pick.s && e.s >= 1 && e.s <= 10 ? String(e.s) : "", review = pick.x ? e.x || "" : "";
+    const dated = pick.seen ? e.views.filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).sort((a, b) => a.seen.localeCompare(b.seen)) : [];
+    if (!dated.length) { rows.push([...head, score, "", "", pick.loc && e.views[0] ? e.views[0].place : "", review]); continue; }
+    dated.forEach((v, i) => rows.push([...head, score, v.seen, i ? "true" : "", pick.loc ? v.place : "", i === dated.length - 1 ? review : ""]));
   }
-  return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  return toCsv(rows);
+}
+/** 完整備份：一份表格，每一列是一種東西（片單、觀影、貼文、特典）。只是留底用，不保證別的服務讀得懂 */
+export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPost[]>, gifts: ExportGift[], known: Known, pick: ExportPick, day: (at: number) => string): string {
+  const rows = [["類型", "片名", "年份", "IMDb 編號", "分數", "日期", "在哪裡看", "跟誰一起看", "內容", "有雷"]];
+  const idOf: Record<string, string[]> = {};
+  for (const e of entries) {
+    const m = known(e), head = [e.title, m ? m.year : "", m ? m.imdb : ""];
+    idOf[e.k] = head;
+    rows.push(["片單", ...head, pick.s && e.s ? String(e.s) : "", "", "", "", "", ""]);
+    if (pick.seen || pick.loc || pick.w) for (const v of e.views) rows.push(["觀影", ...head, "", pick.seen ? (v.seen === "?" ? "不記得日期" : v.seen) : "", pick.loc ? v.place : "", pick.w ? v.w.join("、") : "", "", ""]);
+    if (pick.x) for (const p of posts[e.k] || (e.x ? [{ x: e.x, sp: e.sp || 0, at: 0 }] : [])) rows.push(["貼文", ...head, "", p.at ? day(p.at) : "", "", "", p.x, p.sp ? "有雷" : ""]);
+  }
+  if (pick.gifts) for (const g of gifts) rows.push(["特典", ...(idOf[g.k] || [g.title, "", ""]), "", g.d || "", g.cinema || "", "", [g.kind, g.name].filter(Boolean).join("｜"), ""]);
+  return toCsv(rows);
 }
