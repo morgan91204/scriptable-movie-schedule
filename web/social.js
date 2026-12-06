@@ -1126,6 +1126,33 @@ export async function social(hub, path, b) {
     for (const r of all(sql, "SELECT url, share FROM uploads WHERE uid = ? AND m = ? AND gone = 0", uid, m)) own[r.url] = !!r.share;
     return json({ ok: true, list, own });
   }
+  if (op === "gift-admin-list" || op === "gift-admin-img") {
+    // 管理員維護特典的配圖：列出大家最近記的特典（可以用片名找），幫任何一筆換圖。
+    // 圖的來源跟使用者自己選的一樣：那部片的 TMDB 圖、這部片有人分享的照片、或管理員剛上傳的照片（上傳的那張改算特典主人的，不分享）；空的 = 不配圖
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    if (op === "gift-admin-list") {
+      const q = String(b.q || "").replace(/\s+/g, " ").trim().slice(0, 60);
+      const rows = all(sql, "SELECT g.*, COALESCE(s.name, '') AS uname FROM gifts g LEFT JOIN users s ON s.uid = g.uid WHERE (? = '' OR g.title LIKE ?) ORDER BY g.id DESC LIMIT 60", q, "%" + q.replace(/[%_]/g, "") + "%");
+      return json({ ok: true, list: rows.map((r) => ({ ...giftOut(r), uname: r.uname })) });
+    }
+    const g = one(sql, "SELECT * FROM gifts WHERE id = ?", Number(b.id) || 0);
+    if (!g) return json({ error: "not found" }, 404);
+    const img = String(b.img || "");
+    if (img && img !== g.img) {
+      if (/^https:\/\/i\.ibb\.co\//.test(img)) {
+        const up = one(sql, "SELECT * FROM uploads WHERE url = ? AND gone = 0 AND (uid = ? OR uid = ? OR (share = 1 AND m = ?))", img, uid, g.uid, g.k);
+        if (!up) return json({ error: "bad request" }, 400);
+        if (up.uid === uid && g.uid !== uid) sql.exec("UPDATE uploads SET uid = ?, m = ?, share = 0 WHERE id = ?", g.uid, g.k, up.id);
+      } else {
+        const hit = /^tt\d{6,10}$/.test(String(b.imdb || "")) ? one(sql, "SELECT v FROM genre_find WHERE k = ?", "img4:" + b.imdb) : null;
+        let wall = [];
+        try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
+        if (wall.indexOf(img) < 0) return json({ error: "bad request" }, 400);
+      }
+    }
+    sql.exec("UPDATE gifts SET img = ? WHERE id = ?", img, g.id);
+    return json({ ok: true });
+  }
   if (op === "upload-list" || op === "upload-drop" || op === "upload-keep" || op === "upload-rm-done" || op === "upload-swap" || op === "upload-forget") {
     // 管理員：最近上傳的特典照片（看有沒有不適當的）。拿掉 = 用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉（沒刪成功的標 rm = 2，到刪除頁手動刪）
     if (!isAdmin) return json({ error: "forbidden" }, 403);

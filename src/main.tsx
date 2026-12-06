@@ -901,6 +901,7 @@ class App {
         </Section>
         <Section title="內容">
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
+          <Item icon="🖼" title="特典配圖" subtitle="幫大家記的特典換圖、補圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
           <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張待處理")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
@@ -3047,6 +3048,76 @@ class App {
       </div>
     );
   }
+  /** 把選的照片縮成長邊 1280 的 JPEG（重新畫一次，拍攝地點等資訊不會帶上去） */
+  async shrinkPhoto(buf: ArrayBuffer): Promise<string> {
+    const G = globalThis as any, src = G.URL.createObjectURL(new G.Blob([buf]));
+    try {
+      const img: any = await new Promise((ok, bad) => { const im = new G.Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error("讀不到這張照片")); im.src = src; });
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = G.document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.85);
+    } finally { G.URL.revokeObjectURL(src); }
+  }
+  /** 管理員專區：特典配圖。列出大家最近記的特典（可以用片名找），點一筆幫它換圖 */
+  adminGiftQ = "";
+  async adminGiftsView(): Promise<string> {
+    const q = this.adminGiftQ.trim();
+    const r = await social<{ list: (Gift & { uname: string })[] }>("gift-admin-list", { q });
+    const kindOf = (g: Gift) => !g.img ? "沒配圖" : /^https:\/\/i\.ibb\.co\//.test(g.img) ? "上傳的照片" : "TMDB 的圖";
+    return (
+      <Page title="特典配圖" subtitle="管理員專區" onBack={() => this.back()}>
+        <Search mag value={this.adminGiftQ} placeholder="用片名找" onInput={(t) => { this.adminGiftQ = t; }} />
+        <Section title={q ? `找到 ${r.list.length} 筆` : `最近 ${r.list.length} 筆`} hint={r.list.length ? "點一筆幫它換圖：可以選那部片在 TMDB 上的圖、上傳照片，或改成不配圖。" : undefined}>
+          {r.list.length ? <div class="gl-list">{r.list.map((g) => {
+            const src = giftImg(g.img, "w185");
+            return (
+              <button class="gl" onTap={() => this.go(() => this.adminGiftImgView(g), "讀取圖片…")} aria-label={`${g.title}，${giftLabel(g)}，${kindOf(g)}`}>
+                {src ? <img src={src} alt="" loading="lazy" /> : <span class="gl-none" aria-hidden="true">{giftKind(g.kind).icon}</span>}
+                <span class="gl-txt"><b>{esc(g.title)}</b><span>{esc(giftLabel(g))}</span><em>{esc([g.uname || "（沒有暱稱）", kindOf(g)].join(" · "))}</em></span>
+                <i aria-hidden="true">›</i>
+              </button>
+            );
+          }).join("")}</div> : <Empty icon="🎁" text={q ? "找不到這部片的特典紀錄" : "還沒有人記錄特典"} />}
+        </Section>
+      </Page>
+    );
+  }
+  /** 管理員幫一筆特典換圖：那部片在 TMDB 上的海報與背景圖、上傳照片、或不配圖。點了就換 */
+  async adminGiftImgView(g: Gift & { uname: string }): Promise<string> {
+    const imdb = await filmImdbId(g.title).catch(() => "");
+    let wall: WallPoster[] = [], err = "";
+    if (imdb) { try { wall = (await giftWallInfo(imdb)).list; } catch (e) { err = String((e as Error)?.message || e); } }
+    const set = async (img: string) => {
+      try { await social("gift-admin-img", { id: g.id, img, imdb }); g.img = img; this.giftMem = null; await this.ui.toast(img ? "已換圖" : "已改成不配圖"); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
+    const cur = giftImg(g.img, "w342");
+    return (
+      <Page title="換圖" subtitle="管理員專區" onBack={() => this.back()}>
+        <Section title="現在的圖">
+          <div class="gl-list"><div class="gl">
+            {cur ? <img src={cur} alt="" /> : <span class="gl-none" aria-hidden="true">{giftKind(g.kind).icon}</span>}
+            <span class="gl-txt"><b>{esc(g.title)}</b><span>{esc(giftLabel(g))}</span><em>{esc([g.uname || "（沒有暱稱）", g.img ? "" : "沒配圖"].filter(Boolean).join(" · "))}</em></span>
+          </div></div>
+        </Section>
+        <Section title="換成" hint={err || (!imdb ? "認不出這部片是資料庫裡的哪一部，沒辦法列出 TMDB 的圖；可以上傳照片。" : !wall.length ? "這部片在 TMDB 上還沒有圖；可以上傳照片。" : "點一張就會換上去。上傳的照片會算在這筆特典主人的名下，不分享給別人。")}>
+          <div class="gw">
+            <label class="gw-up">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
+              上傳照片<small>拍照或從相簿選</small>
+              <input type="file" accept="image/*" aria-label="上傳照片" onFile={async () => {
+                const G = globalThis as any, f: { data: ArrayBuffer } | undefined = (G.__files || [])[0]; G.__files = null;
+                if (!f) return;
+                try { await this.ui.toast("上傳中…"); const up = await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false }); await set(up.url); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              }} />
+            </label>
+            {wall.map((x) => <button class={"gw-i" + (x.b ? " bg" : "") + (x.p === g.img ? " on" : "")} onTap={() => set(x.p)} aria-label={x.b ? "換成這張背景圖" : "換成這張海報"}><img src={giftImg(x.p, x.b ? "w500" : "w342")} alt="" loading="lazy" /></button>).join("")}
+          </div>
+        </Section>
+        {g.img ? <Section><Item danger icon="🚫" title="改成不配圖" chevron={false} onTap={() => set("")} /></Section> : null}
+      </Page>
+    );
+  }
   /** 管理員換圖：選一張照片 → 跟使用者上傳一樣先縮成長邊 1280 的 JPEG（拍攝資訊不會帶上去）→ 上傳 → 把舊的那張換成它。
    *  用到舊圖的特典都改用新圖，照片還是算原本上傳的人的 */
   async adminSwap(id: number): Promise<void> {
@@ -3055,16 +3126,7 @@ class App {
     G.__files = null;
     if (!f) return;
     await this.ui.toast("上傳中…");
-    const src = G.URL.createObjectURL(new G.Blob([f.data]));
-    let data = "";
-    try {
-      const img: any = await new Promise((ok, bad) => { const im = new G.Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error("讀不到這張照片")); im.src = src; });
-      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = G.document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      data = c.toDataURL("image/jpeg", 0.85);
-    } finally { G.URL.revokeObjectURL(src); }
-    const up = await social<{ url: string }>("gift-upload", { img: data, m: "", share: false });
+    const up = await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false });
     const d = await social<{ removed?: boolean }>("upload-swap", { id, url: up.url });
     this.adminTodo = null;
     await this.ui.toast(d.removed ? "已換圖，舊的那張也刪了" : "已換圖；舊的那張在 ImgBB 上沒刪成功，請點刪除頁");
