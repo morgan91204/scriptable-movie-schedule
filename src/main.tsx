@@ -5290,9 +5290,9 @@ class App {
     return (
       <div class="cm-nt">
         {n ? (
-          <button class="cm-tagbar" onTap={() => open()}><span>貼文</span><em>{n} 則</em><i>看全部 ›</i></button>
+          <button class="cm-tagbar" onTap={() => open()}><span>討論區</span><em>{n} 則貼文</em><i>看全部 ›</i></button>
         ) : (
-          <div class="cm-tagbar"><span>貼文</span><em>還沒有人寫</em></div>
+          <div class="cm-tagbar"><span>討論區</span><em>還沒有人發文</em></div>
         )}
         {pv ? (
           <button class="cm-pv" onTap={() => open(pv)}>
