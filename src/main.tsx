@@ -66,6 +66,7 @@ async function currentCalendar(s: Settings): Promise<Calendar> {
 const LINK_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 const BELL = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>';
 const SOCIAL_TAG = /^(reply|mention|follow|request|accepted|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
+const MAG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>';
 const PERSON_ADD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20a7 7 0 0 1 14 0"/><path d="M19 7v6M16 10h6"/></svg>';
 /** 頁面最上面那一行小字放不下太多：排行的說明（「上映中 118 部｜最新上映在前｜車庫娛樂發行」）只留放得下的前幾段，
  *  完整的那一句清單上方的區段標題還會再寫一次 */
@@ -158,7 +159,6 @@ class App {
   }
   switchTab(id: string) {
     this.tab = id;
-    if (id === "activity") this.socialTab = "feed"; // 每次點進社群頁籤：先看動態
     const root: Record<string, [View, string]> = {
       home: [() => this.homeView(), "讀取中…"],
       movies: [() => this.movieListView(), "讀取電影清單…"],
@@ -1295,7 +1295,7 @@ class App {
             {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}><span class="lg">分享個人頁</span><span class="sm">分享</span></button> : null}
             {/* 只要網址（不帶名片圖、不開分享選單）：點一下複製 */}
             {user && user.pub && !user.hidden ? <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={() => this.copyProfileLink(user.name, true, user.code)}>{LINK_ICON}</button> : null}
-            <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => { this.switchTab("activity"); this.socialTab = "people"; }}>{PERSON_ADD}</button>
+            <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => this.openPeople()}>{PERSON_ADD}</button>
           </div>
         </Section>
         <Section>
@@ -2741,7 +2741,7 @@ class App {
     const n = this.unread + this.devUnread;
     try {
       const G = globalThis as any, nav = G.navigator;
-      G.document.querySelectorAll(".bell").forEach((b: any) => { b.setAttribute("aria-label", n ? `通知，${n} 則未讀` : "通知"); const i = b.querySelector(".bell-n"); if (i) { i.textContent = n > 99 ? "99+" : String(n); i.classList.toggle("off", !n); } });
+      G.document.querySelectorAll(".bell").forEach((b: any) => { const i = b.querySelector(".bell-n"); if (!i) return; /* 同樣外型的其他按鈕（社群頁的放大鏡）不動 */ b.setAttribute("aria-label", n ? `通知，${n} 則未讀` : "通知"); i.textContent = n > 99 ? "99+" : String(n); i.classList.toggle("off", !n); });
       if (n > 0 && nav.setAppBadge) nav.setAppBadge(n).catch(() => undefined); else if (!n && nav.clearAppBadge) nav.clearAppBadge().catch(() => undefined);
     } catch (_) {}
   }
@@ -2758,17 +2758,8 @@ class App {
     this.noticeFresh = [];
     this.go(() => this.noticeView(), "讀取通知…");
   }
-  socialTab = "feed"; // 社群頁籤看哪一塊：feed 動態／people 找人
-  /** 社群頁籤上面那一排：動態｜找人 */
-  socialTabs(): string {
-    const seg = this.socialTab;
-    return (
-      <>
-      <Seg active={seg} items={[{ id: "feed", label: "動態" }, { id: "people", label: "搜尋片友" }]} onPick={(id) => { this.socialTab = id; }} />
-      {this.pushNudge()}
-      </>
-    );
-  }
+  /** 搜尋片友：另外開一頁（社群頁右上角的放大鏡、個人頁的加好友鈕） */
+  openPeople(): void { this.go(() => this.peopleView(), "讀取中…"); }
   /** 動態裡的一則：頭像＋「誰 給《片名》幾分／看了《片名》」＋時間，下面是他的短評（點了到討論區） */
   feedRow(e: DiaryEntry): string {
     const by = e.by!;
@@ -2810,20 +2801,19 @@ class App {
           </Section>
         </Page>
       );
-    if (this.socialTab !== "people") this.socialTab = "feed";
     { const p = this.push(); if (this.pushJob) await Promise.race([this.pushJob, sleep(1500)]); this.pushSt = p ? await p.refresh().catch(() => "") : ""; }
-    if (this.socialTab === "feed") {
+    {
       const r = await social<{ list: DiaryEntry[]; following: number }>("feed").catch(() => null);
       return (
-        <Page title="社群">
-          {this.socialTabs()}
+        <Page title="社群" right={<button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button>}>
+          {this.pushNudge()}
           <div data-busy="1">
           {!r ? <Section><Note kind="warn" text="動態暫時讀不到" /></Section> : r.list.length ? (
             <Section><div class="fd-list">{r.list.filter((e) => e.by).map((e) => this.feedRow(e))}</div></Section>
           ) : (
             <Section>
               <Note text={r.following ? "你追蹤的人最近還沒有新的紀錄。" : "還沒有追蹤任何人。追蹤之後，他們評分、寫短評、記錄看過的片會出現在這裡。"} />
-              <Item icon="🔍" title="搜尋片友" subtitle="看看誰公開了片單" onTap={() => { this.socialTab = "people"; }} />
+              <Item icon="🔍" title="搜尋片友" subtitle="看看誰公開了片單" onTap={() => this.openPeople()} />
             </Section>
           )}
           {r && r.list.length ? <p class="hint">只會出現對方公開的紀錄。</p> : null}
@@ -2831,11 +2821,12 @@ class App {
         </Page>
       );
     }
+  }
+  async peopleView(): Promise<string> {
     {
       const r = await social<{ list: { name: string; color: string; films: number; following: boolean }[] }>("people", { q: this.peopleQ.trim() }).catch(() => null);
       return (
-        <Page title="社群">
-          {this.socialTabs()}
+        <Page title="搜尋片友" onBack={() => this.back()}>
           <Search mag value={this.peopleQ} placeholder="輸入暱稱" onInput={(t) => { this.peopleQ = t; }} />
           <div data-busy="1"><Section title={this.peopleQ.trim() ? "符合的帳號" : "最近有新紀錄的人"} hint="只會列出公開個人頁的帳號。">
             {!r ? <Note kind="warn" text="暫時讀不到" /> : r.list.length ? r.list.map((u) => this.userItem(u)) : <Note text={this.peopleQ.trim() ? "找不到這個暱稱（對方可能沒有公開個人頁）。" : "目前還沒有人公開片單。"} />}
