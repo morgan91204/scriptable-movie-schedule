@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-0952
+// @movie-schedule-app 電影行程 v2026.12.06-0955
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -382,6 +382,15 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gw-i.bg{aspect-ratio:16/9}
 .gw-i.land:not(.bg) img{object-fit:contain}
 .gd.land img{width:min(100%,420px);aspect-ratio:auto;height:auto}
+.gf-strip{display:flex;align-items:flex-start;gap:10px;padding:12px var(--inset);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-left:var(--inset);-webkit-overflow-scrolling:touch}
+.gf-strip::-webkit-scrollbar{display:none}
+.gf-strip .gf,.gf-more{flex:none;width:104px;scroll-snap-align:start}
+.gf-strip .gf img,.gf-strip .gf-none,.gf-more{height:156px;aspect-ratio:auto}
+.gf-strip .gf.land{width:218px}
+.gf-strip .gf>span:not(.gf-none){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gf-more{border-radius:8px;background:var(--chip);color:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600}
+.gf-more b{font-size:26px;font-weight:700;line-height:1.1}
+.gf-more:active{opacity:.7}
 .gf{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left}
 .gf img,.gf-none{width:100%;aspect-ratio:2/3;border-radius:8px;object-fit:cover;background:var(--chip)}
 .gf-none{display:flex;align-items:center;justify-content:center;font-size:34px}
@@ -1552,6 +1561,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "個人頁的特典收藏改成一排可以左右滑的海報，不再留一大塊空白；最後一格可以看全部" },
       { kind: "new", text: "特典收藏可以排序：右上角的排序鈕可以依收到日期、加入時間或片名排，新到舊、舊到新都可以" },
       { kind: "better", text: "「關於與資料來源」和「隱私權政策」上面多了返回鍵，看完可以直接回到片刻" },
       { kind: "new", text: "第一次打開有演職員的電影頁時，會跳出影人功能的介紹（點名字看作品、收藏影人、首頁搜尋與管理）" },

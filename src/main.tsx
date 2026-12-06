@@ -1850,8 +1850,11 @@ class App {
         </Section>
         {p.counts && p.counts.gifts && p.gifts && p.gifts.length ? (
           <Section title={`特典收藏（${p.counts.gifts}）`}>
-            <div class="gf-grid">{p.gifts.slice(0, 3).map((g) => this.giftTile(g, true, false))}</div>
-            {p.counts.gifts > 3 ? <div class="gf-add"><Button kind="secondary" label={`看全部 ${p.counts.gifts} 件 ›`} onTap={() => this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…")} /></div> : null}
+            {/* 一排可以左右滑的海報；還有更多的話，最後一格是「看全部」 */}
+            <div class="gf-strip">
+              {p.gifts.map((g) => this.giftTile(g, true, false))}
+              {p.counts.gifts > p.gifts.length ? <button class="gf-more" aria-label={`看全部 ${p.counts.gifts} 件特典`} onTap={() => this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…")}><b>{p.counts.gifts}</b><span>看全部</span></button> : null}
+            </div>
           </Section>
         ) : null}
         {rated ? (
