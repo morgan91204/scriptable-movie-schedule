@@ -35,7 +35,7 @@ export interface Pick {
 
 export interface Settings {
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
-  peopleTipSeen?: number; // 看過「影人功能」的介紹了（每台裝置一次）
+  peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   favorites: string[];
   plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒評分、記觀影日期用）；跟著帳號同步
   afterOff?: boolean; // 關掉「看完後提醒評分」

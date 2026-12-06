@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-0959
+// @movie-schedule-app 電影行程 v2026.12.06-1004
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -268,6 +268,21 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg-act .ok{font-weight:600}.dlg-act .danger{color:var(--red)}
 .dlg-act button:active{background:var(--chip)}
 @keyframes dlg-in{from{opacity:0}to{opacity:1}}
+.tour{position:fixed;inset:0;z-index:95;animation:dlg-in .2s ease-out}
+.tour-hole{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.6);transition:top .35s ease,left .35s ease,width .35s ease,height .35s ease;pointer-events:none}
+.tour-hole::after{content:"";position:absolute;inset:-3px;border-radius:14px;border:2px solid #fff;animation:tour-ring 1.6s ease-out infinite}
+.tour-tap{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(10,132,255,.35);border:2px solid #fff;animation:tour-tap 1.4s ease-in-out infinite}
+.tour-tip{position:absolute;left:50%;width:min(340px,calc(100vw - 32px));transform:translateX(-50%);padding:16px;border-radius:16px;background:var(--card);color:var(--fg);box-shadow:0 12px 40px rgba(0,0,0,.3);transition:top .35s ease}
+.tour-tip b{display:block;font-size:17px;font-weight:600;margin-bottom:4px}
+.tour-tip p{margin:0;font-size:14px;line-height:1.5;color:var(--fg2)}
+.tour-foot{display:flex;align-items:center;gap:12px;margin-top:14px}
+.tour-dots{display:flex;gap:6px;margin-right:auto}
+.tour-dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.tour-dots i.on{background:var(--accent)}
+.tour-foot button{height:36px;padding:0 14px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
+.tour-skip{color:var(--fg2)}.tour-next{background:var(--accent);color:#fff}
+@keyframes tour-ring{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.08)}}
+@keyframes tour-tap{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.7);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.tour-hole,.tour-tip{transition:none}.tour-hole::after,.tour-tap{animation:none}}
 .gs-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-top:var(--gap-s);padding-left:var(--inset)}
 .gs-n{font-size:13px;font-weight:600;color:var(--fg2)}
 .gs-pill{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:var(--chip);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
@@ -1214,6 +1229,27 @@ document.addEventListener('touchstart',function(e){var el=e.target.closest('[dat
 document.addEventListener('touchmove',function(e){if(!lp)return;var t=e.touches[0];if(Math.abs(t.clientX-lx)>8||Math.abs(t.clientY-ly)>8){clearTimeout(lp);lp=null;}},{passive:true});
 document.addEventListener('touchend',function(){if(lp){clearTimeout(lp);lp=null;}});
 document.addEventListener('contextmenu',function(e){if(e.target.closest('[data-long]'))e.preventDefault();});
+// 功能示範：依序把畫面上的幾個地方打亮（周圍變暗、外框閃動），旁邊一張說明卡，按「下一步」往下走。
+// steps = [{sel, title, text, tap, fixed}]；sel 在目前最上面那一頁裡找（fixed 的在整個畫面找）。第一步的目標不在畫面上就不開始（回傳 false）
+window.__tour=function(steps){if(document.querySelector('.tour'))return false;
+  var find=function(s){var pg=document.querySelectorAll('.page'),root=s.fixed?document:(pg[pg.length-1]||document),all=root.querySelectorAll(s.sel);
+    for(var k=0;k<all.length;k++){var r=all[k].getBoundingClientRect();if(r.width>0&&r.height>0)return all[k];}return null;};
+  if(!find(steps[0]))return false;
+  var el=function(c,t){var x=document.createElement(t||'div');x.className=c;return x;};
+  var w=el('tour'),hole=el('tour-hole'),tip=el('tour-tip'),tb=el('','b'),tp=el('','p'),foot=el('tour-foot'),dots=el('tour-dots'),skip=el('tour-skip','button'),next=el('tour-next','button'),tap=el('tour-tap');
+  w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','功能示範');skip.type=next.type='button';skip.textContent='略過';
+  steps.forEach(function(){dots.appendChild(el('','i'));});foot.appendChild(dots);foot.appendChild(skip);foot.appendChild(next);tip.appendChild(tb);tip.appendChild(tp);tip.appendChild(foot);w.appendChild(hole);w.appendChild(tip);
+  var i=0,timer=0,done=function(){clearInterval(timer);w.remove();};
+  var place=function(){var s=steps[i],t=find(s);if(!t){done();return;}var r=t.getBoundingClientRect(),pad=6,vh=window.innerHeight;
+    hole.style.left=(r.left-pad)+'px';hole.style.top=(r.top-pad)+'px';hole.style.width=(r.width+pad*2)+'px';hole.style.height=(r.height+pad*2)+'px';
+    var th=tip.offsetHeight,below=r.bottom+pad+14,above=r.top-pad-14-th;tip.style.top=Math.max(12,(below+th<=vh-12?below:above>=12?above:vh-th-12))+'px';};
+  var show=function(){var s=steps[i],t=find(s);if(!t){done();return;}tb.textContent=s.title;tp.textContent=s.text;next.textContent=i===steps.length-1?'知道了':'下一步';skip.style.display=i===steps.length-1?'none':'';
+    for(var k=0;k<dots.children.length;k++)dots.children[k].className=k===i?'on':'';
+    if(s.tap)hole.appendChild(tap);else tap.remove();
+    if(!s.fixed){var r=t.getBoundingClientRect();if(r.top<80||r.bottom>window.innerHeight-260)t.scrollIntoView({block:'center',behavior:'smooth'});}
+    place();};
+  skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
+  document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
 window.__toast=function(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},1900);};
 document.addEventListener('click',function(e){
   if(lpFired){lpFired=false;e.preventDefault();return;}
@@ -1578,7 +1614,7 @@ var CHANGELOG = [
       { kind: "better", text: "個人頁的特典收藏改成一排可以左右滑的海報，不再留一大塊空白；最後一格可以看全部" },
       { kind: "new", text: "特典收藏可以排序：右上角的排序鈕可以依收到日期、加入時間或片名排，新到舊、舊到新都可以" },
       { kind: "better", text: "「關於與資料來源」和「隱私權政策」上面多了返回鍵，看完可以直接回到片刻" },
-      { kind: "new", text: "第一次打開有演職員的電影頁時，會跳出影人功能的介紹（點名字看作品、收藏影人、首頁搜尋與管理）" },
+      { kind: "new", text: "第一次打開有演職員的電影頁時，會在畫面上示範影人功能：依序把演職員、名字、首頁分頁打亮並說明（點名字看作品、收藏影人、首頁搜尋與管理）" },
       { kind: "new", text: "管理員可以把使用者上傳的特典照片換成品質比較好的圖，已拿掉的照片紀錄也可以刪除；也能幫 TMDB 海報或沒配圖的特典換圖、補圖" },
       { kind: "better", text: "刪除帳號（或刪除片單和個人檔案）時，你上傳過的特典照片會一併從圖片代管服務移除，不用再另外請站長處理" },
       { kind: "better", text: "使用者資料的每日備份改成只保留最近 30 天；隱私權政策同步更新" },

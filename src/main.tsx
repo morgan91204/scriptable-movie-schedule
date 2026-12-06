@@ -80,6 +80,12 @@ function rateLine(r: Ratings | null | undefined): string {
 }
 /** 用量頁的收藏統計：順序跟首頁、設定頁的收藏一樣（影城、電影、影人、發行商） */
 const FAV_STATS: ["cinemas" | "movies" | "people" | "issuers", string, string][] = [["cinemas", "影城", "間"], ["movies", "電影", "部"], ["people", "影人", "位"], ["issuers", "發行商", "家"]];
+/** 影人功能的示範：每一步打亮畫面上的一個地方（sel：目前這一頁裡的選擇器；fixed = 不跟著頁面捲動的元件），tap = 加一個「點這裡」的動畫 */
+const PEOPLE_TOUR = [
+  { sel: ".cr", title: "簡介多了演職員", text: "導演、監製、編劇和演員現在都列在簡介下面。" },
+  { sel: ".cr-n", tap: 1, title: "點名字看作品", text: "點任何一位的名字，看他參與過的其他電影；在他的頁面按 ♥ 就能收藏。" },
+  { sel: ".tabbar button", fixed: 1, title: "在首頁找影人", text: "首頁的搜尋框可以直接搜尋影人；「收藏影人」會列出他們的新片，也能在那裡管理收藏。" },
+];
 /** 特典收藏的排法：結尾的 - 是反過來排。第一個是預設 */
 const GIFT_SORTS: { id: string; label: string }[] = [
   { id: "got-", label: "收到日期：新到舊" }, { id: "got+", label: "收到日期：舊到新" },
@@ -6002,34 +6008,18 @@ class App {
   // ── 影人（演員、導演、監製、編劇）──
   castOpenFor = ""; // 哪一部片的演員名單展開了（預設列 5 位）
   /** 簡介和演職員：名字一個一個可以點（進影人頁）。沒有分開的名字（影展片的文字）就照原本的排法 */
-  /** 第一次看到有演職員的電影頁：跳一頁介紹影人功能（每台裝置只出現一次） */
+  /** 第一次看到有演職員的電影頁：在那一頁上直接示範影人功能（把演職員那一塊、名字、首頁分頁依序打亮，旁邊說明；每台裝置只出現一次）。
+   *  示範由畫面那邊的 __tour 做（ui.ts）；演職員不在畫面上（簡介收起來了）就不開始，下次再說 */
   peopleTip(): void {
-    if (!IS_WEB || this.settings.peopleTipSeen || this.peopleTipDue) return;
+    if (!IS_WEB || this.settings.peopleTourSeen || this.peopleTipDue) return;
     this.peopleTipDue = true;
     const depth = this.stack.length;
     (globalThis as any).setTimeout(() => {
       this.peopleTipDue = false;
-      if (this.settings.peopleTipSeen || this.stack.length !== depth) return; // 已經離開那一頁就下次再說
-      this.settings.peopleTipSeen = Date.now(); saveSettings(this.settings);
-      this.go(() => (
-        <Page title="新功能：影人" onBack={() => this.back()}>
-          <Section>
-            <div class="nb-ask">
-              <div class="nb-ico" aria-hidden="true">🎬</div>
-              <b>簡介多了導演、編劇、演員</b>
-              <p>電影頁的簡介下面現在會列出導演、監製、編劇和演員。</p>
-            </div>
-            <Item icon="👆" title="點名字看作品" subtitle="點任何一位的名字，看他參與過的其他電影" chevron={false} />
-            <Item icon="♥" title="收藏影人" subtitle="在影人頁按愛心收藏，他有新片上映會出現在首頁" chevron={false} />
-            <Item icon="🔍" title="首頁可以直接搜尋" subtitle="首頁的搜尋框輸入名字，就能找到影人" chevron={false} />
-            <Item icon="⚙️" title="在首頁管理收藏" subtitle="首頁「收藏影人」裡可以新增、取消收藏" chevron={false} />
-            <div class="nt-form">
-              <Button label="知道了" onTap={() => this.back()} />
-            </div>
-          </Section>
-        </Page>
-      ));
-      this.ui.refresh().catch(() => false);
+      if (this.settings.peopleTourSeen || this.stack.length !== depth) return; // 已經離開那一頁就下次再說
+      const start = (globalThis as any).__tour;
+      if (typeof start !== "function" || !start(PEOPLE_TOUR)) return;
+      this.settings.peopleTourSeen = Date.now(); saveSettings(this.settings);
     }, 900);
   }
   aboutBody(about: AboutOut, key: string): string {
