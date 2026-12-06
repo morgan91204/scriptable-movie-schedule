@@ -1029,7 +1029,7 @@ class App {
       <>
         <Section>
           <button class="me-row" aria-label="我的個人頁" onTap={open}>
-            {this.avatar({ name: u ? u.name : "?", color: u ? u.color : "gray", emoji: u ? u.emoji : "" })}
+            {this.avatar({ name: u ? u.name : "?", color: u ? u.color : "gray", emoji: u ? u.emoji : "", ph: u ? u.ph : "" })}
             <span class="me-body"><b>{esc(u ? u.name : me ? "還沒取暱稱" : "已登入")}</b><span>{esc(u ? "個人頁、片單與分享" : "取暱稱、記錄看過的片、追蹤別人")}</span></span>
             {me ? <span class={"me-tag " + statusTag.tone}>{esc(statusTag.text)}</span> : null}
             <i aria-hidden="true">›</i>
@@ -1099,7 +1099,7 @@ class App {
   diaryTab = "mine"; // 片單頁看哪一塊：mine 我的片單／feed 動態／people 找人
   peopleQ = ""; // 找人的搜尋字
   diaryMem: { at: number; list: DiaryEntry[] } | null = null; // 自己的片單（一分鐘內不重讀）
-  profileDraft: { name: string; color: string; emoji: string; bio: string; th: string; ig: string; tw: string; pub: boolean } | null = null; // 編輯個人檔案時還沒存的內容
+  profileDraft: { name: string; color: string; emoji: string; ph: string; bio: string; th: string; ig: string; tw: string; pub: boolean } | null = null; // 編輯個人檔案時還沒存的內容
   async myDiary(force = false): Promise<DiaryEntry[]> {
     if (!force && this.diaryMem && Date.now() - this.diaryMem.at < 60e3) return this.diaryMem.list;
     const r = await social<{ list: DiaryEntry[] }>("mine");
@@ -1156,7 +1156,7 @@ class App {
     await this.ui.toast("已複製個人頁連結");
   }
   /** 分享個人頁：跳出系統的分享選單（不支援的瀏覽器改成複製連結） */
-  async shareProfile(name: string, mine: boolean, code = "", card?: { u: { color: string; emoji?: string; bio?: string; th?: string; ig?: string; tw?: string }; counts: SocialCounts | null }): Promise<void> {
+  async shareProfile(name: string, mine: boolean, code = "", card?: { u: { color: string; emoji?: string; ph?: string; bio?: string; th?: string; ig?: string; tw?: string }; counts: SocialCounts | null }): Promise<void> {
     // 有短代號就用短代號（網址乾淨）；沒有才退回用暱稱（中文會變成一長串 %E5…）
     const url = code ? `${SITE_URL}/?p=${code}` : `${SITE_URL}/?u=${encodeURIComponent(name)}`;
     useEvent(mine ? "pshare" : "oshare");
@@ -1167,20 +1167,22 @@ class App {
     if (card && sheet.presentCard) {
       const c = card.counts, u = card.u as Record<string, string | undefined>;
       await sheet.presentCard(items, {
-        name, color: profileColor(card.u.color), ink: profileInk(card.u.color), emoji: card.u.emoji || "", bio: card.u.bio || "",
+        name, color: profileColor(card.u.color), ink: profileInk(card.u.color), emoji: card.u.emoji || "", photo: card.u.ph || "", bio: card.u.bio || "",
         stats: c ? [{ n: c.films, label: "部片" }, { n: c.notes, label: "貼文" }, (c.giftsPub ?? c.gifts) ? { n: (c.giftsPub ?? c.gifts)!, label: "特典" } : null, { n: c.followers, label: "粉絲" }, (c.giftsPub ?? c.gifts) ? null : { n: c.following, label: "追蹤中" }].filter(Boolean) : [], // 名片上放四個數字：有特典就放特典（追蹤中讓位）
         socials: SOCIALS.filter((x) => u[x.id]).map((x) => ({ name: x.name, handle: `@${u[x.id]}` })), link: url, cta: mine ? "來追蹤我" : "看看他的片單",
       });
     } else await ShareSheet.present(items);
   }
   /** 頭像：底色＋表情符號；沒選表情符號就用暱稱的第一個字 */
-  avatar(u: { name: string; color: string; emoji?: string }, big = false): string {
-    return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}</span>;
+  avatar(u: { name: string; color: string; emoji?: string; ph?: string }, big = false): string {
+    // 有大頭貼：照片蓋在底色＋字上面，載不出來（或被拿掉）就把照片移開，露出原本的頭像。只收 ImgBB 的網址
+    const ph = u.ph && /^https:\/\/i\.ibb\.co\//.test(u.ph) || (u.ph && /^(data:image\/|blob:)/.test(u.ph)) ? u.ph : "";
+    return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" loading="lazy" onerror="this.remove()" /> : null}</span>;
   }
   /** 個人頁最上面那一塊：頭像（顏色＋暱稱第一個字）、暱稱、四個數字 */
   /** 個人卡片上的數字點進去：那個人的片單／有發文的／粉絲／追蹤中。name 空的 = 看自己的 */
   async profileListView(name: string, kind: "films" | "notes" | "followers" | "following"): Promise<string> {
-    type R = { user: Profile | null; self: boolean; pub?: number /* 這個人的個人頁是公開的：他的紀錄可以分享 */; entries?: DiaryEntry[]; people?: { name: string; color: string; emoji?: string; films: number; following: boolean; me?: number }[]; total: number; unlisted?: number };
+    type R = { user: Profile | null; self: boolean; pub?: number /* 這個人的個人頁是公開的：他的紀錄可以分享 */; entries?: DiaryEntry[]; people?: { name: string; color: string; emoji?: string; ph?: string; films: number; following: boolean; me?: number }[]; total: number; unlisted?: number };
     const TITLE = { films: "片單", notes: "貼文", followers: "粉絲", following: "追蹤中" };
     if (kind === "notes") return this.postsListView(name);
     let r: R | null = null, failed = "";
@@ -1246,7 +1248,7 @@ class App {
   /** onNum：有給的話，四個數字可以點（點了看清單） */
   /** note = 卡片最下面的一行小字；onNum = 數字可以點；extra = 接在最下面的內容（共同追蹤）；
    *  tag = 暱稱旁邊的小標（公開／不公開…）；sub = 暱稱下面的一行小字（設定頁放登入的 Gmail） */
-  profileCard(u: { name: string; color: string; emoji?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: "films" | "notes" | "followers" | "following" | "gifts") => void, extra = "", tag?: { text: string; tone: string }, sub = ""): string {
+  profileCard(u: { name: string; color: string; emoji?: string; ph?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: "films" | "notes" | "followers" | "following" | "gifts") => void, extra = "", tag?: { text: string; tone: string }, sub = ""): string {
     // 五個數字排成一列，放在頭像那一排的下面、佔整個卡片寬、每格等寬置中（擠在頭像右邊的話每格只有四十幾點寬，數字一大就撞在一起）；
     // 上面大大的數字、下面小字說明；有給 onNum 的話可以點進清單。一萬以上寫成「1.2萬」、十萬以上「12萬」，格子才放得下
     const short = (n: number) => (n >= 1e7 ? `${+(n / 1e8).toFixed(1)}億` : n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}萬` : String(n));
@@ -1294,7 +1296,7 @@ class App {
   }
   /** 片單上的一列：一部片一列。海報、片名、分數／哪天・在哪裡・跟誰／小標記（看過幾次、幾則貼文、幾件特典、只有自己）。
    *  貼文的內容不放在這裡（那是「貼文」清單的事）。share：可不可以分享成圖卡；by = 別人的紀錄是誰的 */
-  filmRow(e: DiaryEntry, onTap: () => void, thumb?: { src: string; url?: string; pending?: boolean }, own = false, share = false, by?: { name: string; color: string; emoji?: string }): string {
+  filmRow(e: DiaryEntry, onTap: () => void, thumb?: { src: string; url?: string; pending?: boolean }, own = false, share = false, by?: { name: string; color: string; emoji?: string; ph?: string }): string {
     const canShare = IS_WEB && share && !e.priv && !e.sp && !!(e.x || e.s);
     const shareNote = { id: 0, x: e.x || "", sp: 0, s: e.s, at: e.at, mine: own ? 1 : 0, by: own ? undefined : by } as ReviewNote;
     const day = this.dayShort(e.seen), withWho = withLabel(e).replace(/ ?一起看$/, "");
@@ -1323,7 +1325,7 @@ class App {
   }
   /** 一張貼文卡：小海報＋片名＋分數／貼文全文（最多四行）／留言數、推數、分享。只有評分沒有貼文的也用這張（沒有文字那一段）。
    *  c、p 有給才顯示數字（個人頁上的沒有另外查）。own = 自己的：點上面到「我的紀錄」，別人的到電影頁 */
-  postCard(p: { k: string; fid?: string; title: string; s: number; x: string; sp?: number; at: number; id?: number; c?: number; p?: number; ed?: number; hidden?: number; priv?: number; ph?: string[] }, thumb: { src: string; url?: string; pending?: boolean } | undefined, own: boolean, share: boolean, by?: { name: string; color: string; emoji?: string }): string {
+  postCard(p: { k: string; fid?: string; title: string; s: number; x: string; sp?: number; at: number; id?: number; c?: number; p?: number; ed?: number; hidden?: number; priv?: number; ph?: string[] }, thumb: { src: string; url?: string; pending?: boolean } | undefined, own: boolean, share: boolean, by?: { name: string; color: string; emoji?: string; ph?: string }): string {
     const canShare = IS_WEB && share && !p.priv && !p.sp && !p.hidden && !!(p.x || p.s);
     const shareNote = { id: p.id || 0, x: p.x || "", sp: 0, s: p.s, at: p.at, mine: own ? 1 : 0, by: own ? undefined : by } as ReviewNote;
     const mark = -(p.id || p.at), shown = own || !p.sp || this.noteShown.indexOf(mark) >= 0;
@@ -1764,7 +1766,7 @@ class App {
     );
   }
   /** 清單裡的一個帳號：點名字看個人頁，右邊追蹤／取消追蹤 */
-  userItem(u: { name: string; color: string; emoji?: string; films?: number; following?: boolean; priv?: number; requested?: number }): string {
+  userItem(u: { name: string; color: string; emoji?: string; ph?: string; films?: number; following?: boolean; priv?: number; requested?: number }): string {
     // 不公開帳號：按的是「要求追蹤」，對方同意前顯示「已要求」（再按一下收回）
     const state = u.following ? "on" : u.requested ? "asked" : "";
     return (
@@ -1941,12 +1943,70 @@ class App {
     );
   }
   /** first = 第一次設定（有歡迎說明和「稍後再說」）；pushed = 是另外開的一頁（存好、跳過都要退回原本那一頁） */
+  pfAvOpen = false; // 編輯個人檔案：頭像的選項有沒有展開
+  pfCrop = ""; // 正在裁切的照片（這台裝置上的暫時網址）
+  pfUp = false; // 大頭貼上傳中
+  /** 裁切大頭貼：照片可以拖、可以縮放（兩指、滑鼠滾輪、下面的拉桿），圓框裡的就是頭像。只動這一塊畫面，不重畫整頁。
+   *  按「使用」時從原圖直接取出那一塊、縮成 320px 的 JPEG（順便去掉拍攝資訊） */
+  cropSheet(src: string, cancel: () => void, use: (img: string) => void | Promise<void>): string {
+    const G = globalThis as any;
+    if (!G.__crop) {
+      const st = { w: 1, h: 1, S: 280, k: 1, z: 1, zmax: 4, x: 0, y: 0, im: null as any };
+      const fit = () => { const m = (st.w * st.k * st.z - st.S) / 2, n = (st.h * st.k * st.z - st.S) / 2; st.x = Math.max(-m, Math.min(m, st.x)); st.y = Math.max(-n, Math.min(n, st.y)); if (st.im) st.im.style.transform = `translate(-50%,-50%) translate(${st.x}px,${st.y}px) scale(${st.z})`; };
+      const zoom = (z: number, slider = true) => { const was = st.z; st.z = Math.max(1, Math.min(st.zmax, z)); st.x *= st.z / was; st.y *= st.z / was; fit(); if (slider && st.im) { const r = st.im.closest(".crp").querySelector("input[type=range]"); if (r) r.value = String(st.z); } };
+      G.__crop = { st, zoom,
+        init(im: any) {
+          const stage = im.parentNode; st.im = im; st.w = im.naturalWidth || 1; st.h = im.naturalHeight || 1; st.S = stage.clientWidth || 280;
+          st.k = st.S / Math.min(st.w, st.h); st.z = 1; st.x = st.y = 0;
+          st.zmax = Math.max(1, Math.min(4, Math.min(st.w, st.h) / 320)); // 放到取出的那一塊不到 320 像素就不再放大（再大會糊）
+          im.style.width = st.w * st.k + "px"; im.style.height = st.h * st.k + "px"; fit(); im.style.opacity = "1";
+          const r = stage.closest(".crp").querySelector("input[type=range]"); if (r) { r.max = String(st.zmax); r.value = "1"; r.disabled = st.zmax <= 1.01; }
+          const pts: Record<string, { x: number; y: number }> = {}; let d0 = 0, z0 = 1;
+          const dist = () => { const p = Object.values(pts); return p.length < 2 ? 0 : Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
+          stage.onpointerdown = (e: any) => { e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch (_) { /* 舊瀏覽器 */ } pts[e.pointerId] = { x: e.clientX, y: e.clientY }; d0 = dist(); z0 = st.z; };
+          stage.onpointermove = (e: any) => {
+            const p = pts[e.pointerId]; if (!p) return;
+            const n = Object.keys(pts).length;
+            if (n === 1) { st.x += e.clientX - p.x; st.y += e.clientY - p.y; }
+            p.x = e.clientX; p.y = e.clientY;
+            if (n >= 2 && d0 > 0) zoom(z0 * dist() / d0); else fit();
+          };
+          stage.onpointerup = stage.onpointercancel = (e: any) => { delete pts[e.pointerId]; d0 = dist(); z0 = st.z; };
+          stage.onwheel = (e: any) => { e.preventDefault(); zoom(st.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); };
+        },
+        out(): string {
+          if (!st.im) return "";
+          const side = st.S / (st.k * st.z), cx = st.w / 2 - st.x / (st.k * st.z), cy = st.h / 2 - st.y / (st.k * st.z), c = G.document.createElement("canvas");
+          c.width = c.height = 320;
+          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 320, 320); g.imageSmoothingQuality = "high";
+          g.drawImage(st.im, cx - side / 2, cy - side / 2, side, side, 0, 0, 320, 320);
+          return c.toDataURL("image/jpeg", 0.88);
+        } };
+    }
+    return (
+      <div class="dlg-wrap crp">
+        <div class="dlg-bg"></div>
+        <div class="dlg" role="dialog" aria-modal="true" aria-label="調整大頭貼">
+          <div class="crp-body">
+            <b>調整大頭貼</b>
+            <div class="crp-stage"><img src={src} alt="" draggable="false" onload="window.__crop&&__crop.init(this)" /><i aria-hidden="true" /></div>
+            <input type="range" min="1" max="4" step="0.01" value="1" aria-label="縮放" oninput="window.__crop&&__crop.zoom(+this.value,false)" />
+            <p>拖曳照片調整位置，兩指或拉桿縮放。</p>
+          </div>
+          <div class="dlg-act">
+            <button type="button" onTap={cancel}>取消</button>
+            <button type="button" class="ok" onTap={async () => { const img = G.__crop.out(); if (img) await use(img); else cancel(); }}>使用</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   profileEditView(user: Profile | null, first = false, pushed = false): string {
     // 第一次設定：預設勾公開（要交朋友得公開；不想公開可以自己取消）
     // 第一次取暱稱：先填上 Google 帳號的名稱（去掉空白和符號、最多 16 個字），使用者可以改
     const sy0 = this.sync();
     const suggest = !user && sy0 && sy0.gname ? Array.from(String(sy0.gname() || "").normalize("NFC").replace(/[^\p{L}\p{N}_]/gu, "")).slice(0, 16).join("") : "";
-    const d = this.profileDraft || { name: user ? user.name : suggest.length >= 2 ? suggest : "", color: user ? user.color : "blue", emoji: (user && user.emoji) || "", bio: (user && user.bio) || "", th: (user && user.th) || "", ig: (user && user.ig) || "", tw: (user && user.tw) || "", pub: user ? !!user.pub : first };
+    const d = this.profileDraft || { name: user ? user.name : suggest.length >= 2 ? suggest : "", color: user ? user.color : "blue", emoji: (user && user.emoji) || "", ph: (user && user.ph) || "", bio: (user && user.bio) || "", th: (user && user.th) || "", ig: (user && user.ig) || "", tw: (user && user.tw) || "", pub: user ? !!user.pub : first };
     /** 每個按鈕都帶著輸入框目前的內容：暱稱、自己打的表情符號、色盤選的顏色（跟目前的不一樣才算有改） */
     const keep = (v?: Record<string, string>) => {
       const picked = v && /^#[0-9a-f]{6}$/i.test(v.c || "") && v.c.toLowerCase() !== profileColor(d.color).toLowerCase() ? v.c.toLowerCase() : d.color;
@@ -1957,52 +2017,60 @@ class App {
     const saved = (this.settings.myEmoji || []).filter((e) => PROFILE_EMOJI.indexOf(e) < 0);
     const mine = [...saved];
     for (const e of [user && user.emoji, d.emoji]) if (e && PROFILE_EMOJI.indexOf(e) < 0 && mine.indexOf(e) < 0) mine.push(e); // 原本用的、現在選的也留在格子裡
+    const pickPhoto = (v: Record<string, string>) => {
+      keep(v);
+      const G = globalThis as any, f = (G.__files || [])[0]; G.__files = null;
+      if (f && f.data) this.pfCrop = G.URL.createObjectURL(new G.Blob([f.data]));
+    };
     const save = async (v: Record<string, string>) => {
               keep(v);
               const p = this.profileDraft!;
-              try { await social("profile-set", { name: p.name.trim(), color: p.color, emoji: p.emoji, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); this.profileDraft = null; this.hasProfile = true; this.meMem = null; setProfileSkipped(false); await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              try { await social("profile-set", { name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; this.meMem = null; this.atMem = null; setProfileSkipped(false); await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
       <Page title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={() => this.back()} right={<button class="bar-save" onTap={save}>儲存</button>}>
         {first ? <Note text={(pushed ? "剛才的動作已經完成了。接下來，" : "歡迎使用「我的片單」。") + "取一個暱稱、公開個人頁，別人才找得到你、能追蹤你，你寫的貼文旁邊也會顯示暱稱。只會問這一次，之後在「設定 → 我的片單」可以改。\n不想公開也沒關係：取消下面的「公開我的個人頁」，或按最下面的「稍後再說」，片單就只有你自己看得到（還是可以追蹤別人）。"} /> : null}
-        <Section title="暱稱" hint={(!user && suggest.length >= 2 ? "已經先幫你填上 Google 帳號的名稱，可以直接改成你想要的；如果那是本名，建議換一個。" : "") + "2～16 個字，只能用中英文、數字和底線；不能跟別人重複。14 天內只能改一次。請不要冒用他人名義。"}>
-          <div class="nt-form">
-            <input class="field" name="n" maxlength="16" autocomplete="off" autocapitalize="off" value={d.name} placeholder="例如：愛看片的小明" />
-          </div>
-        </Section>
-        <Section title="自我介紹" hint="選填，最多 80 個字，會顯示在個人頁的數字下面。不能放連結或聯絡方式。">
-          <div class="nt-form">
-            <input class="field" name="b" maxlength="80" autocomplete="off" value={d.bio} placeholder="例如：恐怖片愛好者｜每週進戲院" />
-            <span class="cm-taghead" style="margin-top:14px">社群帳號（可不填；會變成個人頁右上角的小圖示，公開個人頁時別人點得到）</span>
-            {SOCIALS.map((x) => <label class="pf-handle" aria-label={x.name}>{socialIcon(x.id)}<span>@</span><input name={x.id} maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value={d[x.id]} placeholder={`${x.name} 帳號名稱`} /></label>)}
-          </div>
-        </Section>
-        <Section title="頭像" hint="底色加上一個表情符號；選「字」就用暱稱的第一個字。按 ＋ 可以加自己喜歡的表情符號（不能上傳照片）。">
-          <div class="nt-form">
-            <div class="pf-prev">{this.avatar({ name: d.name || "?", color: d.color, emoji: d.emoji }, true)}</div>
-            <div class="em-grid">
-              <button class={"em" + (!d.emoji ? " on" : "")} aria-label="不用表情符號，用暱稱的第一個字" onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, emoji: "" }; }}>字</button>
-              {[...PROFILE_EMOJI, ...mine].map((e) => <button class={"em" + (e === d.emoji ? " on" : "")} aria-pressed={e === d.emoji ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, emoji: e }; }}>{e}</button>)}
-              <button class="em add" aria-label="加一個自己的表情符號" onTap={async (v: Record<string, string>) => {
-                keep(v);
-                const ask = (globalThis as any).prompt;
-                const raw = typeof ask === "function" ? ask("輸入一個表情符號（用鍵盤的表情符號鍵）", "") : null;
-                const e = String(raw || "").trim();
-                if (!e) return;
-                if (e.length > 32 || !/^(?:[\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}[\p{Extended_Pictographic}\u200D\uFE0F\u{1F3FB}-\u{1F3FF}]*)$/u.test(e)) { await this.ui.toast("只能放一個表情符號"); return; }
-                if (PROFILE_EMOJI.indexOf(e) < 0 && saved.indexOf(e) < 0) { this.settings.myEmoji = [...saved, e].slice(-14); saveSettings(this.settings); }
-                this.profileDraft = { ...this.profileDraft!, emoji: e };
-              }}>＋</button>
+        <div class="pe-top">
+          {this.avatar({ name: d.name || "?", color: d.color, emoji: d.emoji, ph: d.ph }, true)}
+          <button class="pe-change" aria-expanded={this.pfAvOpen ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.pfAvOpen = !this.pfAvOpen; }}>{this.pfAvOpen ? "收起" : "更換頭像"}</button>
+        </div>
+        {this.pfAvOpen ? (
+          <Section hint="照片請放自己拍的、可以公開的；看得到你暱稱的人都看得到。不放照片就是底色加表情符號，選「字」用暱稱的第一個字。">
+            <div class="nt-form pe-av">
+              <div class="pe-ph">
+                <label class="pe-btn">{this.pfUp ? "上傳中…" : d.ph ? "換一張照片" : "上傳照片"}{this.pfUp ? null : <input type="file" accept="image/*" aria-label="上傳照片" onFile={pickPhoto} />}</label>
+                {d.ph ? <button class="pe-btn quiet" onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, ph: "" }; }}>不用照片</button> : null}
+              </div>
+              <div class="em-grid">
+                <button class={"em" + (!d.emoji ? " on" : "")} aria-label="不用表情符號，用暱稱的第一個字" onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, emoji: "" }; }}>字</button>
+                {[...PROFILE_EMOJI, ...mine].map((e) => <button class={"em" + (e === d.emoji ? " on" : "")} aria-pressed={e === d.emoji ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, emoji: e }; }}>{e}</button>)}
+                <button class="em add" aria-label="加一個自己的表情符號" onTap={async (v: Record<string, string>) => {
+                  keep(v);
+                  const ask = (globalThis as any).prompt;
+                  const raw = typeof ask === "function" ? ask("輸入一個表情符號（用鍵盤的表情符號鍵）", "") : null;
+                  const e = String(raw || "").trim();
+                  if (!e) return;
+                  if (e.length > 32 || !/^(?:[\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}[\p{Extended_Pictographic}\u200D\uFE0F\u{1F3FB}-\u{1F3FF}]*)$/u.test(e)) { await this.ui.toast("只能放一個表情符號"); return; }
+                  if (PROFILE_EMOJI.indexOf(e) < 0 && saved.indexOf(e) < 0) { this.settings.myEmoji = [...saved, e].slice(-14); saveSettings(this.settings); }
+                  this.profileDraft = { ...this.profileDraft!, emoji: e };
+                }}>＋</button>
+              </div>
+              {d.emoji && saved.indexOf(d.emoji) >= 0 ? <button class="em-del" onTap={(v: Record<string, string>) => { keep(v); this.settings.myEmoji = saved.filter((x) => x !== d.emoji); saveSettings(this.settings); this.profileDraft = { ...this.profileDraft!, emoji: "" }; }}>從清單移除 {d.emoji}</button> : null}
+              <div class="sw-row">
+                {PROFILE_COLORS.map((c) => <button class={"sw" + (c.id === d.color ? " on" : "")} style={`background:${c.hex}`} aria-label={c.id} aria-pressed={c.id === d.color ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, color: c.id }; }} />)}
+                <label class={"sw pick" + (custom ? " on" : "")} style={custom ? `background:${d.color}` : ""} aria-label="自訂顏色">
+                  <input type="color" name="c" value={profileColor(d.color)} onInput={(v: Record<string, string>) => { keep(v); }} />
+                </label>
+              </div>
             </div>
-            {d.emoji && saved.indexOf(d.emoji) >= 0 ? <button class="em-del" onTap={(v: Record<string, string>) => { keep(v); this.settings.myEmoji = saved.filter((x) => x !== d.emoji); saveSettings(this.settings); this.profileDraft = { ...this.profileDraft!, emoji: "" }; }}>從清單移除 {d.emoji}</button> : null}
-            <div class="sw-row">
-              {PROFILE_COLORS.map((c) => <button class={"sw" + (c.id === d.color ? " on" : "")} style={`background:${c.hex}`} aria-label={c.id} aria-pressed={c.id === d.color ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, color: c.id }; }} />)}
-              <label class={"sw pick" + (custom ? " on" : "")} style={custom ? `background:${d.color}` : ""} aria-label="自訂顏色">
-                <input type="color" name="c" value={profileColor(d.color)} onInput={(v: Record<string, string>) => { keep(v); }} />
-              </label>
-            </div>
-            {custom ? <div class="sw-note">自訂色號 {d.color.toUpperCase()}</div> : null}
-          </div>
+          </Section>
+        ) : null}
+        <Section title="基本資料" hint={(!user && suggest.length >= 2 ? "暱稱先填了 Google 帳號的名稱，是本名的話建議換一個。" : "") + "暱稱 2～16 個字（中英文、數字、底線），不能重複或冒用他人，14 天內只能改一次。自我介紹最多 80 個字，不能放連結。"}>
+          <label class="pe-row"><span>暱稱</span><input name="n" maxlength="16" autocomplete="off" autocapitalize="off" value={d.name} placeholder="例如：愛看片的小明" /></label>
+          <label class="pe-row"><span>自我介紹</span><input name="b" maxlength="80" autocomplete="off" value={d.bio} placeholder="選填" /></label>
+        </Section>
+        <Section title="社群帳號" hint="選填。公開個人頁時，會變成個人頁右上角的小圖示。">
+          {SOCIALS.map((x) => <label class="pe-row" aria-label={x.name}>{socialIcon(x.id)}<i>@</i><input name={x.id} maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value={d[x.id]} placeholder={`${x.name} 帳號名稱`} /></label>)}
         </Section>
         {first ? (
           <Section title="公開" hint="公開：任何人都看得到你的片單、評分、貼文，可以直接追蹤你，你寫的貼文旁邊會顯示暱稱。不公開：別人看得到你的暱稱、頭像和自我介紹，但片單和貼文要你同意追蹤後才看得到，討論區的貼文顯示成匿名。之後在設定的帳號那一區可以隨時切換。">
@@ -2014,7 +2082,14 @@ class App {
               <Button label="稍後再說" kind="secondary" onTap={() => { setProfileSkipped(true); this.profileDraft = null; if (pushed) this.back(); }} />
             </div>
           </Section>
-        ) : <p class="hint">改好按右上角的「儲存」。{user ? "要不要公開個人頁，在設定的帳號那一區切換。" : ""}</p>}
+        ) : null}
+        {this.pfCrop ? this.cropSheet(this.pfCrop, () => { const G = globalThis as any; try { G.URL.revokeObjectURL(this.pfCrop); } catch (_) { /* 沒關係 */ } this.pfCrop = ""; }, async (img) => {
+          const G = globalThis as any; try { G.URL.revokeObjectURL(this.pfCrop); } catch (_) { /* 沒關係 */ }
+          this.pfCrop = ""; this.pfUp = true; await this.redrawSoon();
+          try { const r = await social<{ url: string }>("gift-upload", { img, m: "", share: false, kind: "avatar" }); if (this.profileDraft) this.profileDraft = { ...this.profileDraft, ph: r.url }; }
+          catch (err) { const m = String((err as Error)?.message || err); await this.ui.toast(/host|imgbb|圖床/.test(m) ? "圖床暫時不能用，請稍後再試" : "照片上傳失敗：" + m).catch(() => undefined); }
+          this.pfUp = false;
+        }) : null}
       </Page>
     );
   }
@@ -2027,7 +2102,7 @@ class App {
   }
   /** 某個人的公開個人頁 */
   async profileView(name: string): Promise<string> {
-    type P = { user: Profile; gifts?: Gift[]; self?: boolean; private?: boolean; locked?: boolean; requested?: boolean; counts?: SocialCounts; dist?: number[]; list?: DiaryEntry[]; following?: boolean; since?: number; mutual?: { list: { name: string; color: string; emoji?: string }[]; more: number } };
+    type P = { user: Profile; gifts?: Gift[]; self?: boolean; private?: boolean; locked?: boolean; requested?: boolean; counts?: SocialCounts; dist?: number[]; list?: DiaryEntry[]; following?: boolean; since?: number; mutual?: { list: { name: string; color: string; emoji?: string; ph?: string }[]; more: number } };
     let p: P | null = null, failed = "";
     try { p = await social<P>("profile", { name }); } catch (e) { failed = String((e as Error)?.message || e); }
     if (!p) return <Page title="個人頁" onBack={() => this.back()}><Note kind="warn" text={failed === "找不到這個帳號" ? "找不到這個帳號（可能改了暱稱，或已經刪除）。" : failed} /></Page>;
@@ -2131,7 +2206,7 @@ class App {
     );
   }
   reportUserView(name: string): string {
-    const WHY = [{ id: "name", label: "暱稱不雅或不當" }, { id: "fake", label: "冒用他人名義" }, { id: "abuse", label: "騷擾或其他不當行為" }];
+    const WHY = [{ id: "name", label: "暱稱不雅或不當" }, { id: "fake", label: "冒用他人名義" }, { id: "avatar", label: "頭像不當" }, { id: "abuse", label: "騷擾或其他不當行為" }];
     return (
       <Page title="檢舉帳號" onBack={() => this.back()}>
         <Section title={`檢舉「${name}」的原因`} hint="檢舉是匿名的，站長會複查。個別貼文有問題的話，請到那則貼文按「檢舉」。">
@@ -2291,7 +2366,7 @@ class App {
     const peak = months.indexOf(Math.max(...months));
     const shareable = !!(user && user.pub && !user.hidden);
     const spec = {
-      name: user ? user.name : "我", color: profileColor(user ? user.color : "blue"), ink: profileInk(user ? user.color : "blue"), emoji: (user && user.emoji) || "", year, films: es.length,
+      name: user ? user.name : "我", color: profileColor(user ? user.color : "blue"), ink: profileInk(user ? user.color : "blue"), emoji: (user && user.emoji) || "", photo: (user && user.ph) || "", year, films: es.length,
       sub: inCinema ? (visits > inCinema ? `其中 ${inCinema} 部在電影院看，進戲院 ${visits} 次` : `其中 ${inCinema} 部在電影院看`) : `平均每個月 ${(es.length / (year === Number(todayTPE().slice(0, 4)) ? Number(todayTPE().slice(5, 7)) : 12)).toFixed(1)} 部`,
       top: top.map((e, i) => ({ poster: posters[i], s: e.s, title: e.title })),
       stats: [
@@ -2907,7 +2982,7 @@ class App {
   async adminUsersView(): Promise<string> {
     const sy = this.sync();
     type U = { name: string; color: string; pub: boolean; hidden: boolean; films: number; reports: Record<string, number> };
-    const WHY: Record<string, string> = { name: "暱稱不當", fake: "冒名", abuse: "不當行為" };
+    const WHY: Record<string, string> = { name: "暱稱不當", fake: "冒名", abuse: "不當行為", avatar: "頭像不當" };
     let list: U[] = [], users = 0, failed = "";
     const q = this.adminUserQ.trim();
     try { const r = await sy.adm("users", q ? { op: "find", q } : { op: this.adminUserAll ? "all" : "list" }); list = r.list || []; users = r.users || 0; } catch (e) { failed = String((e as Error)?.message || e); }
@@ -3588,7 +3663,7 @@ class App {
   async postWithView(): Promise<string> {
     const d = this.withSel;
     const done = async () => { await this.withDone(d.w.slice()); this.back(); };
-    const r = await social<{ list: { name: string; color: string; emoji?: string }[] }>("mutuals").catch(() => null);
+    const r = await social<{ list: { name: string; color: string; emoji?: string; ph?: string }[] }>("mutuals").catch(() => null);
     const list = r ? r.list : [];
     const flip = (name: string) => async () => {
       if (d.w.indexOf(name) >= 0) d.w = d.w.filter((x) => x !== name);
@@ -4105,7 +4180,7 @@ class App {
     const goneN = r.list.filter((x) => x.gone && x.rm !== 2).length;
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
-        <Chips tabs>{[["", "全部"], ["gift", "特典照片"], ["post", "貼文圖片"]].map(([id, label]) => <Chip label={label} muted={this.adminUpKind !== id} onTap={() => { this.adminUpKind = id; }} />)}</Chips>
+        <Chips tabs>{[["", "全部"], ["gift", "特典照片"], ["post", "貼文圖片"], ["avatar", "大頭貼"]].map(([id, label]) => <Chip label={label} muted={this.adminUpKind !== id} onTap={() => { this.adminUpKind = id; }} />)}</Chips>
         <Section title={`最近 ${r.list.length} 張`} hint="換圖：選一張品質比較好的照片換掉這一張，用到它的特典都會改用新圖，照片還是算原本上傳的人的。拿掉：用到這張的特典改成不配圖、貼文上不再顯示，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。已拿掉的可以按「刪除紀錄」從這裡清掉。">
           {r.list.length ? r.list.map((x) => (
             <div class="item up-row">
@@ -5113,12 +5188,12 @@ class App {
   }
   /** 輸入框底下那一排（發文、留言共用）：左邊「照片」、「Aa」；點 Aa 換成格式鍵（粗體、斜體、刪除線、防雷、引用、清單），再點 ✕ 換回來。
    *  格式鍵直接改輸入框裡選起來的字（加上 ** 這類記號），不經過 App 重畫，鍵盤才不會收起來。要包在 class="cmp" 的框裡、跟輸入框放一起 */
-  atMem: { at: number; list: { name: string; color: string; emoji?: string }[] } | null = null; // 我追蹤的人（@ 選單先列這些；5 分鐘內不重讀）
+  atMem: { at: number; list: { name: string; color: string; emoji?: string; ph?: string }[] } | null = null; // 我追蹤的人（@ 選單先列這些；5 分鐘內不重讀）
   /** 輸入欄打 @ 跳出片友選單：先列追蹤中的人，打了字再找暱稱開頭相同的公開帳號。只動那一小塊畫面，不重畫整頁（輸入中的字和游標不能動） */
   atInit(): void {
     const G = globalThis as any;
     if (G.__at || !IS_WEB) return;
-    type U = { name: string; color: string; emoji?: string; fo?: boolean };
+    type U = { name: string; color: string; emoji?: string; ph?: string; fo?: boolean };
     const OK = /^[\p{L}\p{N}_]{2,16}$/u; // 跟伺服器認 @暱稱 的規則一樣：有空白、符號的暱稱標不到，不列
     let seq = 0, timer: any = 0;
     G.__at = (t: any) => {
@@ -5148,7 +5223,7 @@ class App {
           const r = await social<{ list: (U & { priv?: number; following?: boolean })[] }>("people", { q }).catch(() => null);
           if (!r) return;
           const has = new Set(fo.map((u) => u.name));
-          show(fo.concat(r.list.filter((u) => !u.priv && !has.has(u.name)).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, fo: !!u.following }))));
+          show(fo.concat(r.list.filter((u) => !u.priv && !has.has(u.name)).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph, fo: !!u.following }))));
         }, 250);
       });
     };
@@ -5235,11 +5310,11 @@ class App {
     const poster = await moviePoster(title).catch(() => "");
     const rel = releaseOf(title), en = enOf(title);
     return {
-      name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬",
+      name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬", photo: by ? by.ph || "" : "",
       s: n.s || 0, text: notePlain(n.x), title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
       link: this.noteLink(title), scan: "掃描看這部片", dark: this.noteCardDark,
       // 分享的是留言：上面帶著它回的那則貼文（像 Threads 的串接），貼文太長只留前幾行
-      ...(up ? { up: { name: up.by ? up.by.name : "片刻觀眾", color: profileColor(up.by ? up.by.color : "gray"), ink: profileInk(up.by ? up.by.color : "gray"), emoji: up.by ? up.by.emoji || "" : "🎬", s: up.s || 0, text: notePlain(up.x) } } : {}),
+      ...(up ? { up: { name: up.by ? up.by.name : "片刻觀眾", color: profileColor(up.by ? up.by.color : "gray"), ink: profileInk(up.by ? up.by.color : "gray"), emoji: up.by ? up.by.emoji || "" : "🎬", photo: up.by ? up.by.ph || "" : "", s: up.s || 0, text: notePlain(up.x) } } : {}),
     };
   }
   /** 點紙飛機：畫好圖卡直接交給系統的分享選單（選 IG 就能發限動）。這台不能分享圖片、或畫太久系統不讓分享了，改開預覽頁 */

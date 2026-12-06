@@ -103,6 +103,7 @@ export function socialInit(sql) {
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'code'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN code TEXT NOT NULL DEFAULT ''");
   sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_code ON users (code) WHERE code != ''");
   // users.bio = 個人頁上的一行自我介紹（後來才加的欄位）
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'photo'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN photo TEXT NOT NULL DEFAULT ''");
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'bio'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
   sql.exec("CREATE INDEX IF NOT EXISTS entries_at ON entries (at)");
   sql.exec("CREATE INDEX IF NOT EXISTS entries_k ON entries (k)");
@@ -140,6 +141,7 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false) {
 const GENRE_FIND_DAY = 3000;
 /** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
 const UPLOAD_DAY = 20; // 特典照片＋貼文圖片：每人每天最多上傳幾張
+const AVATAR_DAY = 5; // 大頭貼：每人每天最多換幾次（自己算，不佔上面的額度）
 const POST_IMGS = 4; // 一則貼文最多幾張照片
 const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "a4", "a5", "b2", "b3", "b4", "b5", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
@@ -255,6 +257,14 @@ async function personFind(env, sql, token, q) {
 /** 把一張上傳的照片從 ImgBB 刪掉（刪除帳號、管理員拿掉照片時）。ImgBB 沒有刪除用的 API，只有上傳時發給我們的「刪除頁」網址：
  *  這裡做的就是打開那一頁、按下它的刪除鈕（送出頁面上的表單）。回傳 true = ImgBB 回覆刪除成功；其他情況一律 false，由管理員到刪除頁手動刪。
  *  請求不帶使用者或片刻的任何識別資料 */
+/** 這個人上傳過、現在沒在用的大頭貼：從 ImgBB 刪掉（沒刪成功的標 rm = 2，由管理員手動刪）。keep = 現在用的那一張 */
+async function dropAvatars(hub, sql, uid, keep) {
+  for (const u of sql.exec("SELECT id, url, del FROM uploads WHERE uid = ? AND kind = 'avatar' AND gone = 0 AND url != ? LIMIT 6", uid, keep || "").toArray()) {
+    sql.exec("DELETE FROM upload_reports WHERE url = ?", u.url);
+    const ok = await imgbbRemove(hub.env, u.del).catch(() => false);
+    sql.exec("UPDATE uploads SET gone = 1, share = 0, rm = ? WHERE id = ?", ok ? 1 : 2, u.id);
+  }
+}
 async function imgbbRemove(env, del) {
   const m = /^https:\/\/ibb\.co\/([A-Za-z0-9]{3,20})\/([A-Za-z0-9]{8,80})$/.exec(String(del || ""));
   if (!m) return false;
@@ -562,7 +572,8 @@ function entryFull(sql, viewer, r) {
   if (wn) out.wn = wn;
   return out;
 }
-const userOut = (u) => ({ name: u.name, color: u.color, ...(u.emoji ? { emoji: u.emoji } : {}) });
+/** ph = 自己上傳的大頭貼（ImgBB 的網址；沒有或被拿掉就照舊顯示底色＋表情符號） */
+const userOut = (u) => ({ name: u.name, color: u.color, ...(u.emoji ? { emoji: u.emoji } : {}), ...(u.photo || u.ph ? { ph: u.photo || u.ph } : {}) });
 /** 頭像顏色：內建的幾種，或自訂的色號（#rrggbb） */
 const okColor = (c) => typeof c === "string" && (COLORS.indexOf(c) >= 0 || /^#[0-9a-f]{6}$/i.test(c));
 /** 頭像的表情符號：只收「一個」表情符號（含膚色、組合的家人／職業、國旗），不收文字 */
@@ -920,7 +931,7 @@ export async function social(hub, path, b) {
     // 共同追蹤：我追蹤的人裡面，有誰也在追蹤他（列前三個，其餘只算人數；只算有公開個人頁的）
     let mutual = null;
     if (uid && !self) {
-      const rows = all(sql, "SELECT x.name, x.color, x.emoji FROM follows mine JOIN follows theirs ON theirs.a = mine.b AND theirs.b = ? JOIN users x ON x.uid = mine.b AND x.pub = 1 AND x.hidden = 0 WHERE mine.a = ? ORDER BY theirs.at DESC LIMIT 50", u.uid, uid);
+      const rows = all(sql, "SELECT x.name, x.color, x.emoji, x.photo FROM follows mine JOIN follows theirs ON theirs.a = mine.b AND theirs.b = ? JOIN users x ON x.uid = mine.b AND x.pub = 1 AND x.hidden = 0 WHERE mine.a = ? ORDER BY theirs.at DESC LIMIT 50", u.uid, uid);
       if (rows.length) mutual = { list: rows.slice(0, 3).map(userOut), more: Math.max(0, rows.length - 3) };
     }
     return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}) });
@@ -993,10 +1004,10 @@ export async function social(hub, path, b) {
   if (op === "report-user") {
     const by = uid || (okDev(b.d) ? "d:" + b.d : "");
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
-    if (!by || !u || ["name", "fake", "abuse"].indexOf(b.why) < 0) return json({ error: "bad request" }, 400);
+    if (!by || !u || ["name", "fake", "abuse", "avatar"].indexOf(b.why) < 0) return json({ error: "bad request" }, 400);
     if (u.uid !== uid) {
       sql.exec("INSERT OR IGNORE INTO user_reports (uid, by, why, at) VALUES (?, ?, ?, ?)", u.uid, by, b.why, Date.now());
-      await hub.adminPush({ title: `有帳號被檢舉：${String(b.name).slice(0, 16)}`, body: ({ name: "暱稱不當", fake: "冒名", abuse: "不當行為" }[b.why] || "") + "。到 管理員專區 → 帳號管理 處理。", tag: "admin:user" }).catch(() => 0);
+      await hub.adminPush({ title: `有帳號被檢舉：${String(b.name).slice(0, 16)}`, body: ({ name: "暱稱不當", fake: "冒名", abuse: "不當行為", avatar: "頭像不當" }[b.why] || "") + "。到 管理員專區 → 帳號管理 處理。", tag: "admin:user" }).catch(() => 0);
     }
     return json({ ok: true });
   }
@@ -1013,7 +1024,7 @@ export async function social(hub, path, b) {
     const who = {};
     const actorOf = (a) => {
       if (a.indexOf("d:") === 0) return null; // 沒登入的人
-      if (!(a in who)) { const u = one(sql, "SELECT name, color, emoji, pub, hidden FROM users WHERE uid = ?", a); who[a] = u && !u.hidden ? { ...userOut(u), pub: u.pub } : null; }
+      if (!(a in who)) { const u = one(sql, "SELECT name, color, emoji, photo, pub, hidden FROM users WHERE uid = ?", a); who[a] = u && !u.hidden ? { ...userOut(u), pub: u.pub } : null; }
       return who[a] && who[a].pub ? userOut(who[a]) : null;
     };
     // 追蹤、追蹤要求：不公開的帳號也顯示名字（個人頁本來就看得到）
@@ -1064,12 +1075,12 @@ export async function social(hub, path, b) {
       const u = okKey(m) ? one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || "")) : null;
       const e = u && !u.hidden && (u.uid === uid || canSee(sql, uid, u)) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?" + (u.uid === uid ? "" : " AND priv = 0"), u.uid, m) : null;
       if (!e) return json({ error: "not found" }, 404);
-      rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji }];
+      rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo }];
     } else {
       // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
       // 有貼文的 → 那則貼文的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則貼文；沒貼文的 → entry_likes
       const before = Number(b.before) || 0;
-      rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND (u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?))" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, uid, ...(before ? [before] : [])); // 自己公開的紀錄也排進來（發了文看得到）
+      rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, u.photo FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND (u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?))" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, uid, ...(before ? [before] : [])); // 自己公開的紀錄也排進來（發了文看得到）
       more = rows.length > FEED_PAGE;
       if (more) rows.length = FEED_PAGE;
     }
@@ -1137,9 +1148,9 @@ export async function social(hub, path, b) {
   if (op === "friends") {
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     // g = 這個人在這部片記了幾張特典（跟著那一筆片單走：設成只有自己看得到的不會出現）
-    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, (SELECT COUNT(*) FROM gifts g WHERE g.uid = e.uid AND g.k = e.k) AS g FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 AND e.k = ? WHERE f.a = ? ORDER BY e.at DESC LIMIT 30", m, uid);
+    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, u.photo, (SELECT COUNT(*) FROM gifts g WHERE g.uid = e.uid AND g.k = e.k) AS g FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 AND e.k = ? WHERE f.a = ? ORDER BY e.at DESC LIMIT 30", m, uid);
     // 只記了特典、片單裡沒有那一筆的人（片單那筆後來清掉了）：也列出來，只是沒有分數和觀影日期
-    const only = all(sql, "SELECT u.uid, u.name, u.color, u.emoji, COUNT(*) AS g, MAX(g.at) AS at, MAX(g.title) AS title FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN gifts g ON g.uid = f.b AND g.k = ? WHERE f.a = ? AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.uid = f.b AND e.k = g.k) GROUP BY u.uid LIMIT 30", m, uid);
+    const only = all(sql, "SELECT u.uid, u.name, u.color, u.emoji, u.photo, COUNT(*) AS g, MAX(g.at) AS at, MAX(g.title) AS title FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN gifts g ON g.uid = f.b AND g.k = ? WHERE f.a = ? AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.uid = f.b AND e.k = g.k) GROUP BY u.uid LIMIT 30", m, uid);
     return json({ ok: true, list: rows.map((r) => ({ ...entryFull(sql, uid, r), ...(r.g ? { g: r.g } : {}), by: userOut(r) })).concat(only.map((r) => ({ k: m, title: r.title, s: 0, x: "", sp: 0, seen: "", at: r.at, g: r.g, by: userOut(r) }))) });
   }
   if (op === "stats") {
@@ -1231,14 +1242,18 @@ export async function social(hub, path, b) {
     if (tw === null || (tw && !/^[A-Za-z0-9_]{1,15}$/.test(tw))) return json({ error: "bad handle" }, 400);
     if (th === null || ig === null) return json({ error: "bad handle" }, 400);
     const pub = b.pub ? 1 : 0;
+    // 大頭貼：只收自己剛用「頭像」上傳、沒被拿掉的那一張；空字串 = 不用照片
+    const photo = b.photo === undefined ? (me ? me.photo || "" : "") : String(b.photo || "");
+    if (photo && !(me && me.photo === photo) && !one(sql, "SELECT 1 AS x FROM uploads WHERE uid = ? AND url = ? AND kind = 'avatar' AND gone = 0", uid, photo)) return json({ error: "bad photo" }, 400);
     if (!NAME_RE.test(name) || RESERVED.test(name)) return json({ error: "bad name" }, 400);
     const taken = one(sql, "SELECT uid FROM users WHERE name = ?", name);
     if (taken && taken.uid !== uid) return json({ error: "name taken" }, 409);
     if (me && me.name !== name && Date.now() - me.named <= RENAME_EVERY) return json({ error: "rename later" }, 429);
     if (me && !me.pub && pub) for (const r of all(sql, "SELECT a FROM follow_reqs WHERE b = ?", uid)) acceptReq(sql, r.a, uid, true); // 從不公開改成公開：還在等的追蹤要求直接算同意
-    if (me) sql.exec("UPDATE users SET name = ?, color = ?, emoji = ?, bio = ?, th = ?, ig = ?, tw = ?, pub = ?, named = ? WHERE uid = ?", name, color, emoji, bio, th, ig, tw, pub, me.name !== name ? Date.now() : me.named, uid);
-    else sql.exec("INSERT INTO users (uid, name, color, emoji, bio, th, ig, tw, pub, at, named) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)", uid, name, color, emoji, bio, th, ig, tw, pub, Date.now());
-    return json({ ok: true, user: { name, color, pub: !!pub, ...(emoji ? { emoji } : {}) } });
+    if (me) sql.exec("UPDATE users SET name = ?, color = ?, emoji = ?, photo = ?, bio = ?, th = ?, ig = ?, tw = ?, pub = ?, named = ? WHERE uid = ?", name, color, emoji, photo, bio, th, ig, tw, pub, me.name !== name ? Date.now() : me.named, uid);
+    else sql.exec("INSERT INTO users (uid, name, color, emoji, photo, bio, th, ig, tw, pub, at, named) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)", uid, name, color, emoji, photo, bio, th, ig, tw, pub, Date.now());
+    await dropAvatars(hub, sql, uid, photo); // 換掉的、傳了沒用的大頭貼：從 ImgBB 刪掉
+    return json({ ok: true, user: { name, color, pub: !!pub, ...(emoji ? { emoji } : {}), ...(photo ? { ph: photo } : {}) } });
   }
   if (op === "follow") {
     const u = one(sql, "SELECT uid, pub, hidden FROM users WHERE name = ?", String(b.name || ""));
@@ -1340,13 +1355,15 @@ export async function social(hub, path, b) {
     const img = String(b.img || "").replace(/^data:image\/[a-z]+;base64,/, "");
     if (!/^[A-Za-z0-9+/]+=*$/.test(img) || img.length < 200) return json({ error: "bad request" }, 400);
     if (img.length > 4 * 1024 * 1024) return json({ error: "too large" }, 413);
-    if (one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ? AND at > ?", uid, Date.now() - 86400e3).c >= UPLOAD_DAY) return json({ error: "too many uploads" }, 429);
+    const isAvatar = b.kind === "avatar"; // 大頭貼：自己算每天 AVATAR_DAY 次，不佔貼文、特典照片的額度；要先有個人檔案以外不另外限制
+    if (isAvatar ? one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ? AND kind = 'avatar' AND at > ?", uid, Date.now() - 86400e3).c >= AVATAR_DAY
+      : one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ? AND kind != 'avatar' AND at > ?", uid, Date.now() - 86400e3).c >= UPLOAD_DAY) return json({ error: isAvatar ? "too many avatars" : "too many uploads" }, 429);
     const fm = typeof m === "string" ? m.slice(0, 200) : "";
-    const isPost = b.kind === "post"; // 發文附的照片：不分享給特典選用，管理員那邊歸在「貼文圖片」
+    const isPost = b.kind === "post" || isAvatar; // 發文附的照片：不分享給特典選用，管理員那邊歸在「貼文圖片」
     // 同一個人傳過一模一樣的照片（上次其實傳成功、只是畫面卡住又重傳）：沿用上次的網址，分享設定照這次的
     const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(img)))).map((x) => x.toString(16).padStart(2, "0")).join("");
     const same = one(sql, "SELECT id, url FROM uploads WHERE uid = ? AND h = ? AND gone = 0 ORDER BY id DESC LIMIT 1", uid, h);
-    if (same) {
+    if (same && !isAvatar) {
       if (fm && !isPost) sql.exec("UPDATE uploads SET m = ?, share = ? WHERE id = ?", fm, b.share ? 1 : 0, same.id);
       return json({ ok: true, url: same.url, again: true });
     }
@@ -1366,9 +1383,9 @@ export async function social(hub, path, b) {
     } catch (e) { const slow = e && (e.name === "TimeoutError" || e.name === "AbortError"); failLog(0, (slow ? "ImgBB 40 秒沒回應：" : "連不到 ImgBB：") + String((e && e.message) || e)); return json({ error: slow ? "host timeout" : "upload failed" }, slow ? 504 : 502); }
     const url = String((d.data && d.data.url) || "");
     if (!/^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(url)) return json({ error: "upload failed" }, 502);
-    sql.exec("INSERT INTO uploads (uid, url, del, at, m, share, h, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now(), fm, fm && b.share && !isPost ? 1 : 0, h, isPost ? "post" : "");
+    sql.exec("INSERT INTO uploads (uid, url, del, at, m, share, h, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now(), fm, fm && b.share && !isPost ? 1 : 0, h, isAvatar ? "avatar" : isPost ? "post" : "");
     // 通知管理員有新照片（同一個標籤：連續好幾張只留一則通知）
-    await hub.adminPush({ title: isPost ? "有人上傳了貼文圖片" : "有人上傳了特典照片", body: "到 管理員專區 → 使用者上傳的照片 看看。", tag: "admin:upload" }).catch(() => 0);
+    await hub.adminPush({ title: isAvatar ? "有人換了大頭貼" : isPost ? "有人上傳了貼文圖片" : "有人上傳了特典照片", body: "到 管理員專區 → 使用者上傳的照片 看看。", tag: "admin:upload" }).catch(() => 0);
     return json({ ok: true, url });
   }
   if (op === "upload-report") {
@@ -1426,6 +1443,7 @@ export async function social(hub, path, b) {
       if (!row) return json({ error: "not found" }, 404);
       sql.exec("UPDATE gifts SET img = '' WHERE img = ?", row.url);
       sql.exec("DELETE FROM post_imgs WHERE url = ?", row.url);
+      sql.exec("UPDATE users SET photo = '' WHERE photo = ?", row.url); // 大頭貼被拿掉：那個人退回底色＋表情符號
       sql.exec("DELETE FROM upload_reports WHERE url = ?", row.url);
       const removed = row.rm === 1 || (await imgbbRemove(hub.env, row.del)); // ImgBB 上的檔案也刪掉；沒成功就標成要手動刪
       sql.exec("UPDATE uploads SET gone = 1, share = 0, rm = ? WHERE id = ?", removed ? 1 : 2, row.id);
@@ -1439,6 +1457,7 @@ export async function social(hub, path, b) {
       if (!old || !neu || old.id === neu.id) return json({ error: "not found" }, 404);
       sql.exec("UPDATE gifts SET img = ? WHERE img = ?", neu.url, old.url);
       sql.exec("UPDATE OR REPLACE post_imgs SET url = ? WHERE url = ?", neu.url, old.url);
+      sql.exec("UPDATE users SET photo = ? WHERE photo = ?", neu.url, old.url);
       sql.exec("UPDATE uploads SET uid = ?, m = ?, share = ?, kind = ? WHERE id = ?", old.uid, old.m, old.share, old.kind || "", neu.id);
       sql.exec("DELETE FROM upload_reports WHERE url = ?", old.url);
       const removed = await imgbbRemove(hub.env, old.del);
@@ -1469,7 +1488,7 @@ export async function social(hub, path, b) {
     // 待處理 = 被檢舉的 + 要刪但 ImgBB 上還沒刪掉的
     const reported = one(sql, "SELECT COUNT(DISTINCT r.url) AS c FROM upload_reports r JOIN uploads u ON u.url = r.url AND u.gone = 0").c + one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE rm = 2").c;
     if (b.count) return json({ ok: true, reported });
-    const kindW = b.kind === "post" ? " WHERE u.kind = 'post'" : b.kind === "gift" ? " WHERE u.kind = ''" : ""; // 分類：貼文圖片／特典照片／全部
+    const kindW = b.kind === "avatar" ? " WHERE u.kind = 'avatar'" : b.kind === "post" ? " WHERE u.kind = 'post'" : b.kind === "gift" ? " WHERE u.kind = ''" : ""; // 分類：貼文圖片／特典照片／全部
     const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.rm, u.at, u.share, u.kind, (u.uid = '') AS wiped, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used, (SELECT COUNT(*) FROM post_imgs p WHERE p.url = u.url) AS posted, (SELECT COUNT(*) FROM upload_reports r WHERE r.url = u.url) AS rep FROM uploads u LEFT JOIN users s ON s.uid = u.uid" + kindW + " ORDER BY (u.rm = 2) DESC, (rep > 0 AND u.gone = 0) DESC, u.id DESC LIMIT 60");
     return json({ ok: true, reported, list: rows, fails: all(sql, "SELECT at, st, msg, kb FROM upload_fail ORDER BY id DESC LIMIT 10") });
   }
@@ -1676,7 +1695,7 @@ function withAuthors(sql, r, uid, m) {
     const withImg = new Set(all(sql, "SELECT DISTINCT note FROM post_imgs WHERE k = ?", m).map((x) => x.note));
     // 帳號代號是識別碼的前 40 個字：用前綴找回是哪個帳號
     for (const a of ids.slice(0, 100)) {
-      const u = one(sql, "SELECT u.uid, u.name, u.color, u.emoji, u.pub, u.hidden, e.priv FROM users u LEFT JOIN entries e ON e.uid = u.uid AND e.k = ? WHERE u.uid >= ? AND u.uid < ? LIMIT 1", m, a, a + "g");
+      const u = one(sql, "SELECT u.uid, u.name, u.color, u.emoji, u.photo, u.pub, u.hidden, e.priv FROM users u LEFT JOIN entries e ON e.uid = u.uid AND e.k = ? WHERE u.uid >= ? AND u.uid < ? LIMIT 1", m, a, a + "g");
       const f = u && uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid);
       if (u && u.pub && !u.hidden && !u.priv) by[a] = { ...userOut(u), ...(f ? { f: 1 } : {}) };
       // 觀影紀錄（哪天、在哪裡、跟誰看）：跟個人頁同一個條件——公開帳號的大家看得到，不公開的只有追蹤者和自己；掛在他最新的一則上

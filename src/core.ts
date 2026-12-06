@@ -4685,7 +4685,7 @@ async function socialCall(op: string, body: Record<string, unknown> = {}): Promi
 }
 const SOCIAL_ERR: Record<string, string> = {
   "not signed in": "登入已經失效，請重新登入", "too many": "操作太頻繁，請稍後再試", "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）", "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線", "name taken": "這個暱稱有人用了，換一個",
-  "rename later": "暱稱 14 天內只能改一次", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
+  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
 };
 /** 帳號功能：做不成就丟出看得懂的錯誤 */
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
@@ -4696,17 +4696,17 @@ export async function social<T = any>(op: string, body: Record<string, unknown> 
 /** 問過要不要取暱稱、使用者按了「稍後再說」：記在這台，之後評分、發文不再跳出來問（設定 → 我的片單 隨時可以設） */
 export const profileSkipped = (): boolean => cacheGet("profile-skip.txt") === "1";
 export const setProfileSkipped = (on: boolean): void => cacheSet("profile-skip.txt", on ? "1" : "");
-export interface Profile { name: string; color: string; emoji?: string; bio?: string; code?: string; th?: string; ig?: string; tw?: string; pub?: boolean; hidden?: boolean; canRename?: boolean }
+export interface Profile { name: string; color: string; emoji?: string; ph?: string; bio?: string; code?: string; th?: string; ig?: string; tw?: string; pub?: boolean; hidden?: boolean; canRename?: boolean }
 /** 觀影方式（可以複選） */
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
 /** 一次觀影：哪一天、在哪裡、跟誰（只有自己的片單拿得到每一次；最近的排最前面） */
-export interface Viewing { seen: string; loc?: string; w: { name: string; color: string; emoji?: string }[] }
+export interface Viewing { seen: string; loc?: string; w: { name: string; color: string; emoji?: string; ph?: string }[] }
 /** 一筆紀錄的每一次觀影（自己的片單）。沒有分次的資料就當成一次（三欄上的那一次） */
 export function viewingsOf(e?: DiaryEntry | null): Viewing[] {
   if (!e) return [];
   if (e.vs && e.vs.length) return e.vs;
-  return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji })) }] : [];
+  return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph })) }] : [];
 }
 /** 發文時填的觀影日期要記到哪一次：跟已有的某一次同一天 → 更新那一次；不同天 → 算新的一次；還沒有紀錄 → 第一次 */
 export function viewingFor(e: DiaryEntry | null | undefined, seen: string): number | "new" {
@@ -4715,7 +4715,7 @@ export function viewingFor(e: DiaryEntry | null | undefined, seen: string): numb
   const i = vs.findIndex((v) => v.seen === (seen || "?"));
   return i >= 0 ? i : /^\d{4}-/.test(seen) ? "new" : 0;
 }
-export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; vn?: number /* 看過幾次（兩次以上才有） */; pn?: number /* 這部片發了幾則貼文 */; gn?: number /* 這部片記了幾件特典 */; vs?: Viewing[]; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */ }
+export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; vn?: number /* 看過幾次（兩次以上才有） */; pn?: number /* 這部片發了幾則貼文 */; gn?: number /* 這部片記了幾件特典 */; vs?: Viewing[]; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string; ph?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */ }
 /** 一則貼文最多幾張照片 */
 export const POST_IMGS = 4;
 /** 發文時可以選的串流平台（也可以自己填） */
@@ -4755,7 +4755,7 @@ export function withLabel(e: { w?: { name: string }[]; wn?: number }): string {
 /** 動態上一筆紀錄的讚和留言：n 幾個讚、my 我按過、who 最近按讚的人（公開的）；有貼文的另外有 id（那則貼文）、c 留言數、c1 第一則留言 */
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
 /** 通知頁的一列：up 有人推我的貼文／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
-export interface Activity { kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
+export interface Activity { kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
 /** 首頁的年度回顧卡片（期間限定）：12 月顯示今年的、1 月顯示去年的；其他月份不顯示（回傳 0） */
 export function yearCardYear(): number {
@@ -5818,7 +5818,7 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
 
 // ── 貼文：評完分可以寫一句話（最多 60 字）。防雷：輸入框提醒不提劇情、作者可以自己標「可能有雷」（預設摺疊）、
 //    送出前偵測常見的劇透字眼提醒一次、其他人可以檢舉（2 人檢舉劇透自動摺疊，3 人檢舉自動隱藏）。
-export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; ed?: number /* 改過內容 */; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; f?: number }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
+export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; ed?: number /* 改過內容 */; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; ph?: string; f?: number }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
 /** 貼文最多幾個字：有登入帳號的人可以寫長一點 */
 export const noteMax = (): number => (signedIn() ? 280 : NOTE_MAX);
 /** 貼文、留言最多幾行（伺服器同一個數字；再多的會併進最後一行） */

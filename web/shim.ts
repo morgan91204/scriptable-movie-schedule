@@ -194,7 +194,7 @@ g.ShareSheet = {
 
 // ── 個人頁名片圖：分享個人頁時附上一張圖（頭像、暱稱、四個數字、自介、社群帳號、片刻的網址）──
 // 在這台裝置上用 canvas 畫，不經過伺服器。畫不出來或系統不能分享圖片時，退回只分享文字
-type CardSpec = { name: string; color: string; ink: string; emoji: string; bio: string; stats: { n: number; label: string }[]; socials: { name: string; handle: string }[]; link: string; cta?: string };
+type CardSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; bio: string; stats: { n: number; label: string }[]; socials: { name: string; handle: string }[]; link: string; cta?: string };
 const FONT = '-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 function wrapText(c: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
   const out: string[] = []; let cur = "";
@@ -209,6 +209,7 @@ function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 async function profileCard(sp: CardSpec): Promise<Blob | null> {
+  const face = await faceImg(sp.photo);
   const W = 1200, P = 64, IN = 56; // 圖寬、外框到卡片、卡片內距
   const cv = document.createElement("canvas"); cv.width = W; cv.height = 1400;
   const m = cv.getContext("2d"); if (!m) return null;
@@ -233,6 +234,7 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
   c.beginPath(); c.arc(ax, ay, avatar / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink;
   c.font = sp.emoji ? `124px ${FONT}` : `700 108px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", ax, ay + (sp.emoji ? 8 : 4));
+  drawFace(c, face, ax, ay, avatar / 2);
   // 暱稱和四個數字
   const tx = X + avatar + 52, tw = W - X - tx;
   c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7";
@@ -259,7 +261,16 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
 (g as any).__profileCard = profileCard; // 測試時直接叫得到
 // ── 年度回顧圖：限時動態（1080×1920）和貼文（1080×1350）兩種尺寸，右下角有連到分享者個人頁的 QR Code ──
 // 一樣在這台裝置上用 canvas 畫，不經過伺服器
-type YearSpec = { name: string; color: string; ink: string; emoji: string; year: number; films: number; sub: string; top: { poster: string; s: number; title: string }[]; stats: { v: string; unit?: string; label: string }[]; months: number[]; link: string; scan: string };
+type YearSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; year: number; films: number; sub: string; top: { poster: string; s: number; title: string }[]; stats: { v: string; unit?: string; label: string }[]; months: number[]; link: string; scan: string };
+/** 大頭貼：畫成圓的蓋在底色＋字上面（照片沒載到就不畫，留原本的頭像） */
+function drawFace(c: CanvasRenderingContext2D, im: HTMLImageElement | null, cx: number, cy: number, r: number): void {
+  if (!im) return;
+  const side = Math.min(im.naturalWidth, im.naturalHeight);
+  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.clip();
+  c.drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, cx - r, cy - r, 2 * r, 2 * r);
+  c.restore();
+}
+const faceImg = (u?: string): Promise<HTMLImageElement | null> => (u && /^https:\/\/i\.ibb\.co\//.test(u) ? loadImg(u, true) : Promise.resolve(null));
 function imgFrom(src: string, cors: boolean): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
     const im = new Image(); if (cors) im.crossOrigin = "anonymous";
@@ -301,6 +312,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   const X = 72, CW = W - X * 2, T = story ? 226 : 60, B = H - (story ? 256 : 56);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d"); if (!c) return null;
+  const face = await faceImg(sp.photo);
   const [logo, ...posters] = await Promise.all([loadImg("/icon-192.png", false), ...sp.top.map((t) => loadImg(withPosters ? t.poster : "", true))]);
   c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
   let glow = c.createRadialGradient(160, T - 60, 0, 160, T - 60, 900); glow.addColorStop(0, sp.color + "70"); glow.addColorStop(1, sp.color + "00"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
@@ -310,6 +322,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   // 頭像、暱稱、年份
   const av = 84; c.beginPath(); c.arc(X + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
+  drawFace(c, face, X + av / 2, y + av / 2, av / 2);
   c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
   rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = "#0a84ff"; c.fillText(String(sp.year), W - X - 26, y + 43);
   c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 38px ${FONT}`; c.fillText(sp.name, X + av + 22, y + 38, CW - av - 22 - yw - 20);
@@ -381,12 +394,12 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
 }
 (g as any).__yearCard = yearCard;
 // ── 短評分享圖（限時動態 1080×1920）：參考 IG／Threads 把留言分享到限動——模糊的海報當背景，中間一張短評卡，下面是片刻標記＋QR Code ──
-type NoteSpec = { name: string; color: string; ink: string; emoji: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; s: number; text: string } };
+type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
 async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   const W = 1080, H = 1920, T = 226, B = H - 256; // 上下留給 IG 的帳號列、回覆列
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d"); if (!c) return null;
-  const [logo, poster] = await Promise.all([loadImg("/icon-192.png", false), loadImg(withPoster ? sp.poster : "", true)]);
+  const [logo, poster, face, upFace] = await Promise.all([loadImg("/icon-192.png", false), loadImg(withPoster ? sp.poster : "", true), faceImg(sp.photo), faceImg(sp.up && sp.up.photo)]);
   // 背景：海報縮成很小再放大＝模糊（Safari 的畫布不支援 filter），再蓋一層暗色
   c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
   if (poster) {
@@ -440,9 +453,10 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   y = top + IN;
   if (up) {
     const cx = TX + uav / 2;
-    const block = (who: { name: string; color: string; ink: string; emoji: string; s: number }, ls: string[], y0: number) => {
+    const block = (who: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number }, ls: string[], y0: number) => {
       c.beginPath(); c.arc(cx, y0 + uav / 2, uav / 2, 0, Math.PI * 2); c.fillStyle = who.color; c.fill();
       c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = who.ink; c.font = who.emoji ? `40px ${FONT}` : `700 34px ${FONT}`; c.fillText(who.emoji || Array.from(who.name)[0] || "?", cx, y0 + uav / 2 + 3);
+      drawFace(c, who === sp ? face : upFace, cx, y0 + uav / 2, uav / 2);
       c.textAlign = "left"; c.fillStyle = fg; c.font = `700 34px ${FONT}`;
       let nm = who.name; const room = UW - (who.s ? 130 : 0);
       if (c.measureText(nm).width > room) { while (nm && c.measureText(nm + "…").width > room) nm = nm.slice(0, -1); nm += "…"; }
@@ -461,6 +475,7 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   // 頭像、暱稱、分數
   c.beginPath(); c.arc(TX + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `44px ${FONT}` : `700 38px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", TX + av / 2, y + av / 2 + 3);
+  drawFace(c, face, TX + av / 2, y + av / 2, av / 2);
   let sw = 0;
   if (sp.s) {
     // 分數：有底色的膠囊（跟 App 裡的分數標籤同一組顏色）。圖卡會傳到 App 外面，寫成「9 / 10」看的人才知道滿分是幾分

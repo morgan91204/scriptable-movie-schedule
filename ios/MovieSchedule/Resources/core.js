@@ -5135,6 +5135,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線",
     "name taken": "這個暱稱有人用了，換一個",
     "rename later": "暱稱 14 天內只能改一次",
+    "too many avatars": "今天換太多次頭像了（每天 5 次）",
+    "bad photo": "這張照片不能用，請重新上傳",
     "private": "對方沒有公開個人頁",
     "not found": "找不到這個帳號",
     "too many follows": "追蹤的人數到上限了",
@@ -5159,7 +5161,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function viewingsOf(e) {
     if (!e) return [];
     if (e.vs && e.vs.length) return e.vs;
-    return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji })) }] : [];
+    return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph })) }] : [];
   }
   function viewingFor(e, seen) {
     const vs = viewingsOf(e);
@@ -6718,7 +6720,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-0205",
+    version: "2026.12.07-0232",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
