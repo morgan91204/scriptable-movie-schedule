@@ -32,6 +32,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .pw-date{position:relative}
 .sm{margin-right:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;font-style:normal;font-size:12px;font-weight:800;letter-spacing:-.3px;line-height:1}
 .sm.s{font-size:9.5px}
+.sm-w{position:relative;display:block;width:32px;height:32px;margin-right:6px}
+.sm-w .sm{margin-right:0}
+.sm-w img{position:absolute;inset:0;width:32px;height:32px;border-radius:8px;object-fit:cover}
 @media(prefers-color-scheme:dark){.sm{box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}}
 .pw-date input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
 .po-with{margin-top:8px;font-size:13px;line-height:1.5;color:var(--fg2)}

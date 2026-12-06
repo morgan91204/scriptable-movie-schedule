@@ -5030,11 +5030,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
   var howLabel = (how) => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
-  var STREAMS = ["Netflix", "Disney+", "Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
+  var STREAMS = ["Netflix", "Disney+", "HBO Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
   var STREAM_MARK = {
     "Netflix": { t: "N", bg: "#000", fg: "#e50914" },
     "Disney+": { t: "D+", bg: "#0b1a4a", fg: "#fff" },
-    "Max": { t: "max", bg: "#002be7", fg: "#fff" },
+    "HBO Max": { t: "max", bg: "#000", fg: "#fff" },
     "Apple TV+": { t: "tv+", bg: "#000", fg: "#fff" },
     "Prime Video": { t: "prime", bg: "#00a8e1", fg: "#fff" },
     "CATCHPLAY+": { t: "CP+", bg: "#111", fg: "#ff5f00" },
@@ -6552,7 +6552,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1447",
+    version: "2026.12.06-1450",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -481,6 +481,8 @@ function untagAll(sql, uid, owner) {
 }
 const one = (sql, q, ...a) => sql.exec(q, ...a).toArray()[0] || null;
 const all = (sql, q, ...a) => sql.exec(q, ...a).toArray();
+/** 我們清單上的串流平台 → TMDB 平台名稱（去掉空白符號、＋換成 plus 之後）長什麼樣 */
+const STREAM_RE = [["Netflix", /^netflix$/], ["Disney+", /^disneyplus$/], ["HBO Max", /^(hbo)?max$/], ["Apple TV+", /^appletv(plus)?$/], ["Prime Video", /^amazon(prime)?video$/], ["CATCHPLAY+", /^catchplay/], ["MyVideo", /^myvideo$/], ["friDay 影音", /^friday/], ["Hami Video", /^hami/], ["公視+", /公視|^ptsplus/]];
 const HOW = ["cinema", "second", "stream"];
 const entryOut = (r) => ({ ...fidOut(r), k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}), ...(r.loc ? { loc: r.loc } : {}) });
 /** 在哪裡看：c|影城名、s|串流平台、o|其他，名稱最多 30 字；格式不對回 null，空的回 "" */
@@ -763,6 +765,26 @@ export async function social(hub, path, b) {
     if (!/^tt\d{6,10}$/.test(String(b.imdb || ""))) return json({ error: "bad request" }, 400);
     try { return json({ ok: true, series: await filmRelated(hub.env, sql, token, b.imdb) }); }
     catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
+  if (op === "streams") {
+    // 串流平台的圖示（發文「在哪裡看」用）：向 TMDB 查台灣有的平台，只留我們清單上那幾個的圖，存 30 天；查不到就回空的（App 改用色塊）
+    const old = one(sql, "SELECT v, at FROM genre_find WHERE k = '#streams'");
+    if (old && Date.now() - old.at < 30 * 86400e3) return json({ ok: true, map: JSON.parse(old.v) });
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    const map = {};
+    try {
+      if (!token) throw new Error("no tmdb");
+      const base = hub.env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
+      const r = await fetch(base + "/watch/providers/movie?watch_region=TW" + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+      if (!r.ok) throw new Error("tmdb " + r.status);
+      const list = ((await r.json()).results || []).slice().sort((x, y) => (x.display_priority || 0) - (y.display_priority || 0));
+      for (const [name, re] of STREAM_RE) {
+        const hit = list.find((x) => re.test(String(x.provider_name || "").toLowerCase().replace(/\+/g, "plus").replace(/[^a-z0-9\u4e00-\u9fff]/g, "")) && /^\/[\w.-]+$/.test(x.logo_path || ""));
+        if (hit) map[name] = hit.logo_path;
+      }
+    } catch (_) { return json({ ok: true, map: old ? JSON.parse(old.v) : {} }); }
+    sql.exec("INSERT INTO genre_find (k, v, at) VALUES ('#streams', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", JSON.stringify(map), Date.now());
+    return json({ ok: true, map });
   }
   if (op === "person" || op === "person-find") {
     const token = String(hub.env.TMDB_TOKEN || "").trim();

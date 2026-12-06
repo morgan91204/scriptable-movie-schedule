@@ -4604,12 +4604,12 @@ export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
 export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */ }
 /** 發文時可以選的串流平台（也可以自己填） */
-export const STREAMS = ["Netflix", "Disney+", "Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
-/** 串流平台的識別方塊：品牌色底＋簡寫（自己畫的，不是官方商標圖檔） */
+export const STREAMS = ["Netflix", "Disney+", "HBO Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
+/** 串流平台的識別方塊：品牌色底＋簡寫。圖示優先用 TMDB 的平台圖（伺服器查、見 web/social.js 的 streams），沒有才用這個 */
 export const STREAM_MARK: Record<string, { t: string; bg: string; fg: string }> = {
   "Netflix": { t: "N", bg: "#000", fg: "#e50914" },
   "Disney+": { t: "D+", bg: "#0b1a4a", fg: "#fff" },
-  "Max": { t: "max", bg: "#002be7", fg: "#fff" },
+  "HBO Max": { t: "max", bg: "#000", fg: "#fff" },
   "Apple TV+": { t: "tv+", bg: "#000", fg: "#fff" },
   "Prime Video": { t: "prime", bg: "#00a8e1", fg: "#fff" },
   "CATCHPLAY+": { t: "CP+", bg: "#111", fg: "#ff5f00" },
