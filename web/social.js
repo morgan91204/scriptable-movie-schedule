@@ -767,9 +767,9 @@ export async function social(hub, path, b) {
     catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
   if (op === "streams") {
-    // 串流平台的圖示（發文「在哪裡看」用）：向 TMDB 查台灣有的平台，只留我們清單上那幾個的圖，存 30 天；查不到就回空的（App 改用色塊）
+    // 串流平台的圖示（發文「在哪裡看」用）：向 TMDB 查台灣有的平台，只留我們清單上那幾個的圖，存 30 天；查不到就回空的（App 改用色塊）。TMDB 的台灣清單沒有 MyVideo、friDay、Hami Video（2026/12 查的），這三家用色塊
     const old = one(sql, "SELECT v, at FROM genre_find WHERE k = '#streams2'");
-    if (!b.names && old && Date.now() - old.at < 30 * 86400e3) return json({ ok: true, map: JSON.parse(old.v) });
+    if (old && Date.now() - old.at < 30 * 86400e3) return json({ ok: true, map: JSON.parse(old.v) });
     const token = String(hub.env.TMDB_TOKEN || "").trim();
     const map = {};
     try {
@@ -778,7 +778,6 @@ export async function social(hub, path, b) {
       const r = await fetch(base + "/watch/providers/movie?watch_region=TW" + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
       if (!r.ok) throw new Error("tmdb " + r.status);
       const list = ((await r.json()).results || []).slice().sort((x, y) => (x.display_priority || 0) - (y.display_priority || 0));
-      if (b.names) return json({ names: list.map((x) => x.provider_name) });
       for (const [name, re] of STREAM_RE) {
         const hit = list.find((x) => re.test(String(x.provider_name || "").toLowerCase().replace(/\+/g, "plus").replace(/[^a-z0-9\u4e00-\u9fff]/g, "")) && /^\/[\w.-]+$/.test(x.logo_path || ""));
         if (hit) map[name] = hit.logo_path;
