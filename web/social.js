@@ -1422,7 +1422,7 @@ export async function social(hub, path, b) {
     const img = String(b.img || "");
     if (img && img !== g.img) {
       if (/^https:\/\/i\.ibb\.co\//.test(img)) {
-        const up = one(sql, "SELECT * FROM uploads WHERE url = ? AND gone = 0 AND (uid = ? OR uid = ? OR (share = 1 AND m = ?))", img, uid, g.uid, g.k);
+        const up = one(sql, "SELECT * FROM uploads WHERE url = ? AND gone = 0 AND kind != 'avatar' AND (uid = ? OR uid = ? OR (share = 1 AND m = ?))", img, uid, g.uid, g.k);
         if (!up) return json({ error: "bad request" }, 400);
         if (up.uid === uid && g.uid !== uid) sql.exec("UPDATE uploads SET uid = ?, m = ?, share = 0 WHERE id = ?", g.uid, g.k, up.id);
       } else {
@@ -1488,8 +1488,8 @@ export async function social(hub, path, b) {
     // 待處理 = 被檢舉的 + 要刪但 ImgBB 上還沒刪掉的
     const reported = one(sql, "SELECT COUNT(DISTINCT r.url) AS c FROM upload_reports r JOIN uploads u ON u.url = r.url AND u.gone = 0").c + one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE rm = 2").c;
     if (b.count) return json({ ok: true, reported });
-    const kindW = b.kind === "avatar" ? " WHERE u.kind = 'avatar'" : b.kind === "post" ? " WHERE u.kind = 'post'" : b.kind === "gift" ? " WHERE u.kind = ''" : ""; // 分類：貼文圖片／特典照片／全部
-    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.rm, u.at, u.share, u.kind, (u.uid = '') AS wiped, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used, (SELECT COUNT(*) FROM post_imgs p WHERE p.url = u.url) AS posted, (SELECT COUNT(*) FROM upload_reports r WHERE r.url = u.url) AS rep FROM uploads u LEFT JOIN users s ON s.uid = u.uid" + kindW + " ORDER BY (u.rm = 2) DESC, (rep > 0 AND u.gone = 0) DESC, u.id DESC LIMIT 60");
+    const kindW = b.kind === "avatar" ? " WHERE u.kind = 'avatar'" : b.kind === "reply" ? " WHERE u.kind = 'reply'" : b.kind === "post" ? " WHERE u.kind = 'post'" : b.kind === "gift" ? " WHERE u.kind = ''" : ""; // 分類：貼文圖片／特典照片／全部
+    const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.rm, u.at, u.share, u.kind, (u.uid = '') AS wiped, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used, (SELECT COUNT(*) FROM post_imgs p WHERE p.url = u.url) AS posted, (SELECT COUNT(*) FROM users f WHERE f.photo = u.url) AS face, (SELECT COUNT(*) FROM upload_reports r WHERE r.url = u.url) AS rep FROM uploads u LEFT JOIN users s ON s.uid = u.uid" + kindW + " ORDER BY (u.rm = 2) DESC, (rep > 0 AND u.gone = 0) DESC, u.id DESC LIMIT 60");
     return json({ ok: true, reported, list: rows, fails: all(sql, "SELECT at, st, msg, kb FROM upload_fail ORDER BY id DESC LIMIT 10") });
   }
   if (op === "gift-wall") {
@@ -1536,7 +1536,7 @@ export async function social(hub, path, b) {
       let wall = [];
       try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
       // 使用者上傳的照片：要是這個帳號自己傳的，或別人分享在這部片的；管理員拿掉的都不收
-      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND gone = 0 AND (uid = ? OR (share = 1 AND m = ?))", x, uid, m);
+      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND gone = 0 AND kind != 'avatar' AND (uid = ? OR (share = 1 AND m = ?))", x, uid, m);
       if (fresh.some((x) => wall.indexOf(x) < 0 && !mine(x))) return json({ error: "bad request" }, 400);
     }
     // 自己上傳的照片：照表單上的開關改成分享／不分享（只改這部片、這次選的那幾張）
@@ -1621,7 +1621,7 @@ export async function social(hub, path, b) {
     // 發文附的照片：掛在自己剛寫的那則貼文上（最多 4 張；只收自己上傳過、還沒被拿掉的）。urls 給空的 = 把那一則的照片都拿掉
     const id = Number(b.id) || 0, urls = Array.isArray(b.urls) ? b.urls.map(String) : null;
     if (!okKey(m) || !id || !urls || urls.length > POST_IMGS || new Set(urls).size !== urls.length) return json({ error: "bad request" }, 400);
-    for (const u of urls) if (!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND uid = ? AND gone = 0", u, uid)) return json({ error: "bad request" }, 400);
+    for (const u of urls) if (!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND uid = ? AND gone = 0 AND kind != 'avatar'", u, uid)) return json({ error: "bad request" }, 400); // 大頭貼不能拿來當貼文照片（兩邊各自管理、各自刪）
     const r = await rate.notes(m, udev(uid));
     if (fail(r)) return fail(r);
     const note = (r.notes || []).find((n) => n.id === id && n.mine && !n.del);
@@ -1631,7 +1631,8 @@ export async function social(hub, path, b) {
     const now = Date.now();
     urls.forEach((u, i) => {
       sql.exec("INSERT INTO post_imgs (url, uid, k, note, pos, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(url) DO UPDATE SET uid = excluded.uid, k = excluded.k, note = excluded.note, pos = excluded.pos, at = excluded.at", u, uid, m, id, i, now);
-      sql.exec("UPDATE uploads SET kind = 'post', m = ?, share = 0 WHERE url = ? AND uid = ? AND kind != 'post'", m, u, uid);
+      // 管理員那邊分開放：貼文附的記成 post、留言（回覆別人的）附的記成 reply
+      sql.exec("UPDATE uploads SET kind = ?, m = ?, share = 0 WHERE url = ? AND uid = ? AND kind != ?", note.r ? "reply" : "post", m, u, uid, note.r ? "reply" : "post");
     });
     return json({ ok: true, ph: urls });
   }

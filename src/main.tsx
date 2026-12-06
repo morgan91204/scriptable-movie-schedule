@@ -2206,7 +2206,7 @@ class App {
     );
   }
   reportUserView(name: string): string {
-    const WHY = [{ id: "name", label: "暱稱不雅或不當" }, { id: "fake", label: "冒用他人名義" }, { id: "avatar", label: "頭像不當" }, { id: "abuse", label: "騷擾或其他不當行為" }];
+    const WHY = [{ id: "name", label: "暱稱不雅或不當" }, { id: "fake", label: "冒用他人名義" }, { id: "avatar", label: "大頭貼或頭像不當" }, { id: "abuse", label: "騷擾或其他不當行為" }];
     return (
       <Page title="檢舉帳號" onBack={() => this.back()}>
         <Section title={`檢舉「${name}」的原因`} hint="檢舉是匿名的，站長會複查。個別貼文有問題的話，請到那則貼文按「檢舉」。">
@@ -4100,7 +4100,7 @@ class App {
       return c.toDataURL("image/jpeg", 0.85);
     } finally { G.URL.revokeObjectURL(src); }
   }
-  adminUpKind = ""; // 使用者上傳的照片：看哪一類（全部／gift 特典照片／post 貼文圖片）
+  adminUpKind = ""; // 使用者上傳的照片：看哪一類（全部／gift 特典照片／post 貼文圖片／reply 留言圖片／avatar 大頭貼）
   /** 管理員專區：特典配圖。列出大家最近記的特典（可以用片名找），點一筆幫它換圖 */
   adminGiftQ = "";
   async adminGiftsView(): Promise<string> {
@@ -4175,19 +4175,19 @@ class App {
   }
   /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉；自動刪除沒成功的（rm = 2）到「刪除頁」手動刪 */
   async adminUploadsView(): Promise<string> {
-    const r = await social<{ list: { id: number; url: string; del: string; gone: number; rm?: number; wiped?: number; at: number; name: string; used: number; posted?: number; kind?: string; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", { kind: this.adminUpKind });
+    const r = await social<{ list: { id: number; url: string; del: string; gone: number; rm?: number; wiped?: number; at: number; name: string; used: number; posted?: number; face?: number; kind?: string; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", { kind: this.adminUpKind });
     const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
     const goneN = r.list.filter((x) => x.gone && x.rm !== 2).length;
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
-        <Chips tabs>{[["", "全部"], ["gift", "特典照片"], ["post", "貼文圖片"], ["avatar", "大頭貼"]].map(([id, label]) => <Chip label={label} muted={this.adminUpKind !== id} onTap={() => { this.adminUpKind = id; }} />)}</Chips>
+        <Chips tabs>{[["", "全部"], ["gift", "特典"], ["post", "貼文"], ["reply", "留言"], ["avatar", "大頭貼"]].map(([id, label]) => <Chip label={label} muted={this.adminUpKind !== id} onTap={() => { this.adminUpKind = id; }} />)}</Chips>
         <Section title={`最近 ${r.list.length} 張`} hint="換圖：選一張品質比較好的照片換掉這一張，用到它的特典都會改用新圖，照片還是算原本上傳的人的。拿掉：用到這張的特典改成不配圖、貼文上不再顯示，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。已拿掉的可以按「刪除紀錄」從這裡清掉。">
           {r.list.length ? r.list.map((x) => (
             <div class="item up-row">
               <img class="up-th" src={x.url} alt="" loading="lazy" />
               <div class="up-tx">
                 <b>{esc(x.wiped ? "（帳號已刪除）" : x.name || "（沒有暱稱）")}{x.rep && !x.gone ? <em class="up-rep">被檢舉 {x.rep} 次</em> : null}{x.rm === 2 ? <em class="up-rep">要手動刪</em> : null}</b>
-                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" + (x.rm === 1 ? "・ImgBB 上已刪除" : x.rm === 2 ? "・ImgBB 上還在" : "") : (x.kind === "post" ? (x.posted ? "貼文圖片・貼文在用" : "貼文圖片・沒有貼文在用") + (x.used ? `・${x.used} 筆特典在用` : "") : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : ""))}</span>
+                <span>{esc(((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(x.at)))}・{x.gone ? "已拿掉" + (x.rm === 1 ? "・ImgBB 上已刪除" : x.rm === 2 ? "・ImgBB 上還在" : "") : (x.kind === "avatar" ? (x.face ? "大頭貼・使用中" : "大頭貼・沒在用（傳了沒儲存）") : x.kind === "reply" ? (x.posted ? "留言圖片・留言在用" : "留言圖片・沒有留言在用") : x.kind === "post" ? (x.posted ? "貼文圖片・貼文在用" : "貼文圖片・沒有貼文在用") + (x.used ? `・${x.used} 筆特典在用` : "") : (x.used ? `${x.used} 筆特典在用` : "沒有特典在用") + (x.share ? "・分享中" : ""))}</span>
                 <span class="up-act">
                   <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button>
                   {x.del && x.rm !== 1 ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
