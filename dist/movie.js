@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1112
+// @movie-schedule-app 電影行程 v2026.12.06-1118
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -255,7 +255,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cv::before{content:"";display:block;width:8px;height:8px;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor}
 .cv.l::before{transform:translateX(2px) rotate(45deg)}
 .cv.r::before{transform:translateX(-2px) rotate(-135deg)}
-.wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg)}
+.item.wk{min-height:46px;padding-top:0;padding-bottom:0}
+.wk-b{flex:none;display:flex;align-items:center;justify-content:center;padding:0;width:32px;height:32px;border-radius:16px;background:var(--chip);color:var(--fg)}
 .wk-b.off{opacity:.3}
 .dlg-wrap{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;overscroll-behavior:contain;animation:dlg-in .16s ease-out}
 .dlg-bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
@@ -291,9 +292,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gs-pill svg{flex:none;width:16px;height:16px}
 .gs-pill:active{opacity:.7}
 .wk-s{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;-webkit-appearance:none;appearance:none;cursor:pointer}
-.wk-l{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;min-width:116px;padding:3px 10px;border-radius:12px;background:var(--chip);color:var(--fg)}
-.wk-l b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.wk-l small{font-size:11px;color:var(--fg2)}
-.wk-l.past{background:rgba(10,132,255,.16)}.wk-l.past b,.wk-l.past small{color:var(--accent)}
+.wk-l{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:7px;height:32px;min-width:128px;padding:0 12px;border-radius:16px;background:var(--chip);color:var(--fg)}
+.wk-l b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.wk-l i{flex:none;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;opacity:.55}
+.wk-l.past{background:rgba(10,132,255,.16);color:var(--accent)}
 .item.kv.on{box-shadow:inset 3px 0 0 var(--accent)}
 .item.kv.on .right .rv{background:rgba(10,132,255,.16);color:var(--accent);font-weight:600}
 .item.kv .right{flex:1 1 auto;max-width:none;min-width:0;white-space:nowrap;overflow:hidden}
@@ -1622,6 +1624,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "票房排行的「週次」那一列跟其他篩選列一樣高，週次改成一行顯示" },
       { kind: "better", text: "「最近的通知」移到設定頁，跟「通知設定」放在一起，不用再點進通知設定裡找" },
       { kind: "new", text: "片單和短評清單右上可以選排序：記錄時間、看過日期、分數、片名，各有正反兩個方向" },
       { kind: "better", text: "首頁的收藏影城、電影、影人、發行商各自一張卡片，展開後不會混在一起" },

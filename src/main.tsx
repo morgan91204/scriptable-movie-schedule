@@ -5787,7 +5787,7 @@ class App {
             <button class={"wk-b cv l" + (older ? "" : " off")} aria-label="上一週" title="上一週（鍵盤 ←）" onTap={older ? () => { this.boxWeek = older.id; } : undefined}></button>
             {/* 中間那格上面疊一個看不見的系統選單：點了直接跳到任何一週（週次多的時候不用一週一週翻），第一個選項就是最新一週 */}
             <span class={"wk-l" + (past ? " past" : "")}>
-              <b>{esc(cur.label)}</b><small>{past ? `${esc(cur.note)} ▾` : "最新一週 ▾"}</small>
+              <b>{esc(cur.label)}</b><i aria-hidden="true" />
               <select class="wk-s" name="wk" aria-label="選擇週次" onInput={(v: Record<string, string>) => { const o = board.weeks.find((x) => x.id === v.wk); if (o) this.boxWeek = o.note === "最新" ? "" : o.id; }}>
                 {board.weeks.map((o) => <option value={o.id} selected={o.id === cur.id}>{esc(`${o.label}（${o.note}）`)}</option>)}
               </select>
