@@ -34,6 +34,7 @@ export interface Pick {
 }
 
 export interface Settings {
+  diarySort?: string; // 片單、短評清單的排法（DIARY_SORTS 的 id）
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   favorites: string[];

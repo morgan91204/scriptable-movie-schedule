@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1102
+// @movie-schedule-app 電影行程 v2026.12.06-1106
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1622,6 +1622,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "new", text: "片單和短評清單右上可以選排序：記錄時間、看過日期、分數、片名，各有正反兩個方向" },
       { kind: "better", text: "首頁的收藏影城、電影、影人、發行商各自一張卡片，展開後不會混在一起" },
       { kind: "new", text: "電影的演員改成收完整名單（原本只收前 10 位）：資料會在接下來幾天陸續補齊，超過 15 位的先列 10 位、點「顯示全部」展開" },
       { kind: "new", text: "影人頁多了簡介（生日、出生地、生平）：TMDB 上有什麼語言就顯示什麼，不是繁體中文的可以按「翻譯成繁體中文」" },

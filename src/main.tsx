@@ -92,6 +92,13 @@ const GIFT_SORTS: { id: string; label: string }[] = [
   { id: "add-", label: "加入時間：新到舊" }, { id: "add+", label: "加入時間：舊到新" },
   { id: "title+", label: "片名：順序" }, { id: "title-", label: "片名：倒序" },
 ];
+/** 片單、短評清單的排法：結尾的 - 是反過來排。第一個是預設（伺服器給的順序：最近記錄的在前） */
+const DIARY_SORTS: { id: string; label: string }[] = [
+  { id: "add-", label: "記錄時間：新到舊" }, { id: "add+", label: "記錄時間：舊到新" },
+  { id: "seen-", label: "看過日期：新到舊" }, { id: "seen+", label: "看過日期：舊到新" },
+  { id: "score-", label: "分數：高到低" }, { id: "score+", label: "分數：低到高" },
+  { id: "title+", label: "片名：順序" }, { id: "title-", label: "片名：倒序" },
+];
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -1104,10 +1111,26 @@ class App {
     try { r = await social<R>("list", { ...(name ? { name } : {}), kind }); } catch (e) { failed = String((e as Error)?.message || e); }
     const who = name || (r && r.user ? r.user.name : "我");
     if (!r) return <Page title={TITLE[kind]} subtitle={who} onBack={() => this.back()}><Section><Note kind="warn" text={failed} /></Section></Page>;
-    const people = r.people || [], entries = r.entries || [];
+    const people = r.people || [];
+    // 排序：記錄時間、看過日期（沒填的用記錄那一天）、分數（沒評分的排最後）、片名，各有正反兩個方向。選的排法記在這台，片單和短評共用
+    const sort = DIARY_SORTS.find((o) => o.id === this.settings.diarySort) || DIARY_SORTS[0], dir = sort.id.endsWith("-") ? -1 : 1, by = sort.id.slice(0, -1);
+    const seenDay = (e: DiaryEntry) => (/^\d{4}-\d{2}-\d{2}/.test(e.seen || "") ? e.seen.slice(0, 10) : new Date(e.at + 8 * 3600e3).toISOString().slice(0, 10));
+    const entries = (r.entries || []).slice().sort((a, b) => (by === "score" ? (!a.s !== !b.s ? (a.s ? -1 : 1) : dir * (a.s - b.s) || b.at - a.at) : dir * (by === "title" ? a.title.localeCompare(b.title, "zh-Hant") || a.at - b.at : by === "seen" ? seenDay(a).localeCompare(seenDay(b)) || a.at - b.at : a.at - b.at)));
     const listThumb = entries.length ? await this.diaryThumbs(entries) : () => undefined;
     return (
       <Page title={`${TITLE[kind]}（${r.total}）`} subtitle={who} onBack={() => this.back()}>
+        {(kind === "films" || kind === "notes") && entries.length > 1 ? (
+          <div class="gs-bar">
+            <span class="gs-n">共 {r.total} {kind === "notes" ? "則" : "部"}</span>
+            <span class="gs-pill">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13V3M2 5.5 4.5 3 7 5.5M11.5 3v10M9 10.5l2.5 2.5 2.5-2.5" /></svg>
+              {esc(sort.label)}
+              <select class="wk-s" name="dsort" aria-label="排序方式" onInput={(v: Record<string, string>) => { if (DIARY_SORTS.some((o) => o.id === v.dsort)) { this.settings.diarySort = v.dsort; saveSettings(this.settings); } }}>
+                {DIARY_SORTS.map((o) => <option value={o.id} selected={o.id === sort.id}>{esc(o.label)}</option>)}
+              </select>
+            </span>
+          </div>
+        ) : null}
         {kind === "films" || kind === "notes" ? (
           <Section hint={r.total > entries.length ? `只列最近 ${entries.length} 筆。` : r.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
             {entries.length ? <div class="en-list">{entries.map((e) => this.entryRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self))}</div> : <Note text={kind === "notes" ? "還沒有寫過短評。" : "片單還是空的。"} />}
