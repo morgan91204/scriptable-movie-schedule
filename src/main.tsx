@@ -4219,7 +4219,7 @@ class App {
     if (sy && !sy.on()) this.syncWho = null;
     const who = this.syncWho;
     return (
-      <Page title="用 Google 帳號同步" onBack={() => this.back()}>
+      <Page title="帳號同步" onBack={() => this.back()}>
         {this.syncSection()}
       </Page>
     );
@@ -4304,23 +4304,52 @@ class App {
           <Item icon="🔄" title="用 Google 登入來同步" subtitle="例如讓主畫面的 App 和 Safari 用同一份收藏" accent onTap={() => sy.login()} />
         </Section>
       );
+    const email = String((sy.email && sy.email()) || "");
+    const syncNow = async () => {
+      const r = await sy.pull();
+      if (r && r.data && r.at > sy.at()) { this.syncMute = true; this.settings = syncApply(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; sy.setAt(r.at); this.pushSync(); await this.ui.toast("已帶入帳號裡比較新的設定"); }
+      else await this.ui.toast((await sy.push(syncPick(this.settings))) ? "已同步" : "同步失敗，請稍後再試");
+    };
+    const logout = async () => { await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); };
+    // 刪除帳號資料：按第一下先問，一分鐘內再按一次才真的刪
+    const sure = Date.now() - this.syncWipeAsk < 60e3;
+    const wipeAll = async () => {
+      if (!sure) { this.syncWipeAsk = Date.now(); return; }
+      this.syncWipeAsk = 0;
+      await this.wipeSocial().catch(() => undefined); await sy.wipe(); this.syncWho = null; this.syncNote = ""; this.pushSync(); await this.ui.toast("已刪除並登出");
+    };
+    const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>';
+    const ERASE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4l.9-12M10 11v5.5M14 11v5.5"/></svg>';
+    const LIST_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h11M4 12h7M4 17.5h6M15 14.5l5 5M20 14.5l-5 5"/></svg>';
     return (
       <div>
-      <Section hint={this.syncNote || "已登入 Google，設定有變動會自動同步。通知要在每台裝置各自開啟。"}>
-        <Item icon="✅" title="已登入，自動同步中" subtitle="點一下立刻同步一次" chevron={false} onTap={async () => {
-          const r = await sy.pull();
-          if (r && r.data && r.at > sy.at()) { this.syncMute = true; this.settings = syncApply(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; sy.setAt(r.at); this.pushSync(); await this.ui.toast("已帶入帳號裡比較新的設定"); }
-          else await this.ui.toast((await sy.push(syncPick(this.settings))) ? "已同步" : "同步失敗，請稍後再試");
-        }} />
-        <Item icon="🚪" title="登出" subtitle="這台的收藏會留著，只是不再同步" chevron={false} onTap={async () => { await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); }} />
+      <Section hint={this.syncNote || "收藏和設定有變動會自動同步。登出後這台的收藏會留著，只是不再同步；通知要在每台裝置各自開啟。"}>
+        <div class="sy-top">
+          <span class="sy-ok">{CHECK}</span>
+          <div class="sy-b"><b>已登入，自動同步中</b>{email ? <span>{esc(email)}</span> : null}</div>
+        </div>
+        <div class="sy-acts">
+          <button class="pf-btn" onTap={syncNow}>立即同步</button>
+          <button class="pf-btn" onTap={logout}>登出</button>
+        </div>
       </Section>
-      <Section title="刪除（救不回來）">
-        {this.hasProfile !== false ? <Item danger full icon="🧹" title="只刪除我的片單和個人檔案" subtitle="片單、特典和上傳的照片、暱稱、追蹤關係、用帳號評的分和貼文會刪掉，救不回來；不會登出，收藏和設定的同步不受影響" chevron={false} onTap={() => this.go(() => this.wipeConfirmView())} /> : null}
-        <Item danger full icon="🗑" title="刪除帳號裡的資料並登出" subtitle="伺服器上的設定、片單、特典和上傳的照片、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出；這台的收藏會留著" chevron={false} onTap={async () => { await this.wipeSocial().catch(() => undefined); await sy.wipe(); this.syncWho = null; this.syncNote = ""; this.pushSync(); await this.ui.toast("已刪除並登出"); }} />
+      <Section title="刪除資料" hint="刪掉之後救不回來。">
+        {this.hasProfile !== false ? (
+          <div class="item tap sy-del" role="button" onTap={() => this.go(() => this.wipeConfirmView())}>
+            <span class="sy-ic">{LIST_X}</span>
+            <div class="body"><div class="title">只刪除片單和個人檔案</div><div class="sy-sub">片單、貼文、用帳號評的分、特典和上傳的照片、暱稱、追蹤關係會刪掉。不會登出，收藏和設定照常同步。</div></div>
+            <span class="chev">›</span>
+          </div>
+        ) : null}
+        <div class="item tap sy-del" role="button" onTap={wipeAll}>
+          <span class="sy-ic">{ERASE}</span>
+          <div class="body"><div class="title">{sure ? "再按一次，確定刪除並登出" : "刪除帳號裡的資料並登出"}</div><div class="sy-sub">伺服器上的設定、片單、特典和上傳的照片、暱稱和你用帳號評的分都會刪掉，所有裝置都會登出。這台的收藏會留著。</div></div>
+        </div>
       </Section>
       </div>
     );
   }
+  syncWipeAsk = 0; // 按了「刪除帳號裡的資料並登出」的時間：一分鐘內再按一次才刪
   pubAsk = 0; // 按了「公開個人頁」的時間：一分鐘內顯示確認（同 notifyOffAsk）
   notifyOffAsk = 0; // 按了「關閉通知」的時間：一分鐘內顯示「確定要關嗎」（過了就當沒按，免得下次進來還停在確認）
   notifyOpen = false; // 設定頁「算哪些影城」的選項有沒有展開
