@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-0902
+// @movie-schedule-app 電影行程 v2026.12.06-0905
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1334,11 +1334,22 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
 (function(){var vv=window.visualViewport;if(!vv)return;
-  function fix(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
-    if(vv.offsetTop>1||Math.abs(vv.height-window.innerHeight)>1&&vv.scale===1){var y=window.scrollY;window.scrollTo(0,y+1);window.scrollTo(0,y);}}
+  // 只有「鍵盤可能開著」才先不動：文字輸入框、多行輸入框。下拉選單、日期欄、勾選框選完之後焦點還留在上面，但沒有鍵盤——
+  // 以前把它們也算成「正在打字」，結果選完週次、日期之後就一直不修正，頁籤列卡在畫面中間
+  function typing(){var a=document.activeElement;if(!a)return false;if(a.tagName==='TEXTAREA'||a.isContentEditable)return true;
+    return a.tagName==='INPUT'&&!/^(checkbox|radio|file|button|submit|reset|date|time|month|week|datetime-local|range|color)$/.test(a.type||'');}
+  function off(){return vv.offsetTop>1||Math.abs(vv.height-window.innerHeight)>1&&vv.scale===1;}
+  function fix(){if(typing()||!off())return;
+    var y=window.scrollY;window.scrollTo(0,y+1);window.scrollTo(0,y);
+    // 頁面短到捲不動時上面那一下沒有效果：把固定在底部的頁籤列重新排一次
+    var tb=document.querySelector('.tabbar');if(tb){tb.style.display='none';void tb.offsetHeight;tb.style.display='';}}
   function soon(){setTimeout(fix,60);setTimeout(fix,400);setTimeout(fix,1000);}
   vv.addEventListener('resize',soon);
+  vv.addEventListener('scroll',soon);
   document.addEventListener('focusout',soon);
+  document.addEventListener('change',function(e){var t=e.target;if(t&&t.tagName==='SELECT')soon();},true);
+  document.addEventListener('touchend',function(){if(off())soon();},{passive:true}); // 還是歪的話，手指一碰就再修一次
+  window.addEventListener('orientationchange',soon);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)soon();});
   window.addEventListener('pageshow',soon);
 })();
@@ -1370,7 +1381,7 @@ window.addEventListener('scroll',function(){var b=document.querySelector('[data-
   var a=document.activeElement;if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))return;
   if(Math.abs(window.scrollY-foldY)>160){foldY=null;b.click();}},{passive:true});
 // 週次的選單選完就放掉焦點（留著的話，之後補資料的重畫會以為還在輸入而不畫）
-document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('wk-s'))t.blur();});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.tagName==='SELECT')t.blur();}); // 下拉選單選完就放掉焦點（iPhone 的選單收起來之後版面才會歸位）
 // 電腦版：週次那一列可以用鍵盤左右鍵換週（沒有在打字的時候）
 document.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;var t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;var b=document.querySelectorAll('.wk .wk-b');if(b.length!==2)return;var x=b[e.key==='ArrowLeft'?0:1];if(x.hasAttribute('data-act')){e.preventDefault();x.click();}});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'){if(isLive(e.target)){e.target.blur();return;}var b=document.querySelector('[data-enter]');if(b)b.click();}}); // 搜尋欄按 Enter：收起鍵盤（結果早就出來了）
@@ -1534,6 +1545,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "修正 iPhone 上底部的頁籤列有時浮在畫面中間：選完週次、日期這類選單之後版面沒有歸位" },
       { kind: "better", text: "「關於與資料來源」和「隱私權政策」更新到現在的功能：特典收藏與照片、影人、意見回饋的處理紀錄與通知、站長公告、每日備份、用量統計等" },
       { kind: "new", text: "記錄特典選圖：多了 TMDB 的背景圖（橫的），橫式海報、橫幅可以從這裡挑；語言那一排「全部」移到最前面" },
       { kind: "better", text: "特典支援橫的照片：收藏牆上佔兩格寬、詳情頁照原本的比例顯示，清單縮圖和選圖時也看得到整張" },
