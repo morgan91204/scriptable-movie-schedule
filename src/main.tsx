@@ -672,6 +672,7 @@ class App {
     if (favJob && !favGot) this.late = [...(this.late || []), favJob];
     const favRows: FavRow[] = favGot || [];
     const openFav = (r: FavRow) => this.openFavRow(r);
+    const favNone = !this.settings.favorites.length && !favMovies.length && !favIssuers.length && !(this.settings.favPeople || []).length;
     // 收藏發行商近 30 天的新片（展開那一組才讀票房資料；讀太久就先不標，讀好再補上）
     const issJob = this.favIssOpen && favIssuers.length ? loadBoxOfficeFull().catch(() => null) : null;
     const issBox = issJob ? await Promise.race([issJob, sleep(this.rerendering ? 0 : 300).then(() => undefined)]) : null;
@@ -835,6 +836,16 @@ class App {
           <Item icon="🎦" title="依縣市找影院" subtitle={srcDown ? "也可以搜尋影城" : `全台 ${this.cinemas.length} 間，也可以搜尋影城`} onTap={() => this.go(() => this.citiesView())} />
         </Section>
         {/* 四種收藏各一張卡片（靠近一點排成一組）：展開後各自的清單不會混在一起。預設收合，點一下在那一列下面展開；還沒有收藏的，展開後是一個直接帶過去的連結 */}
+        {/* 四種收藏都還沒有：收成一列「我的收藏」（四列空的佔掉半個首頁）；點了在下面展開四個「去找…來收藏」的入口。有任何一種收藏就照原本四張卡片 */}
+        {favNone ? (
+          <Section>
+            <Item head icon="★" title="我的收藏（還沒有）" open={this.favAllOpen} chevron={false} onTap={() => { this.favAllOpen = !this.favAllOpen; }} action={{ label: this.favAllOpen ? "▾" : "▸", hint: this.favAllOpen ? "收合我的收藏" : "展開我的收藏", onTap: () => { this.favAllOpen = !this.favAllOpen; } }} />
+            {this.favAllOpen ? <Item icon="🎦" title="去找影城來收藏" subtitle="搜尋或從各縣市的清單裡點星號（☆ 變 ★）" full onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} /> : null}
+            {this.favAllOpen ? <Item icon="🎞️" title="去找電影來收藏" subtitle="上映中、即將上映、已下檔、影展的片，點愛心（♡ 變 ♥）" full onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} /> : null}
+            {this.favAllOpen ? <Item icon="🧑‍🎤" title="去找影人來收藏" subtitle="搜尋名字後點愛心；電影頁點導演、演員的名字也可以" full onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} /> : null}
+            {this.favAllOpen ? <Item icon="🏢" title="去選發行商來收藏" subtitle="搜尋或從清單裡點星號，之後可以看它歷年發行的片" full onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} /> : null}
+          </Section>
+        ) : (
         <div class="fav-stack">
         <Section>
             {/* 預設收合，只留這一列；點一下展開清單 */}
@@ -868,6 +879,7 @@ class App {
             {this.favIssOpen ? <Item icon={favIssuers.length ? "⚙️" : "👉"} title={favIssuers.length ? "管理收藏發行商" : "去選發行商來收藏"} subtitle={favIssuers.length ? "增加、取消收藏，或搜尋其他發行商" : "搜尋或從清單裡點星號（☆ 變 ★）。收藏後可以從這裡看它歷年發行的片。"} accent onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} /> : null}
         </Section>
         </div>
+        )}
         {this.installEntry()}
         {await this.versionNote()}
       </Page>
@@ -7923,6 +7935,7 @@ class App {
   }
 
   favIssOpen = false; // 首頁的收藏發行商清單有沒有展開
+  favAllOpen = false; // 首頁「我的收藏（還沒有）」有沒有展開
   favOpen = false; // 首頁的收藏影城清單有沒有展開（預設收合）
   favMovOpen = IS_WEB && /[?&]fav=1/.test(String((globalThis as any).location?.search || "")); // 首頁的收藏電影清單有沒有展開（預設收合；從通知點進來時直接展開）
   nowFolded: string[] = []; // 「現在有什麼可以看」結果裡收合起來的片（只留片名列）
