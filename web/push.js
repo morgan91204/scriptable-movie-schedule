@@ -1,4 +1,4 @@
-import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop } from "./social.js";
+import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -432,7 +432,8 @@ export class PushHub {
         // 沒帶 go = 只回會搬幾筆（不寫入）。可以重複執行：已經搬過的不會多出一份
         //   unsplit：復原一次分開——from（片名鍵〔年份〕）底下全部搬回 to，拿掉 fid 的那條例外；nf 有給就把這幾筆的編號改記成 nf
         //   retag：不搬資料——from 底下記著 fid 的那幾筆改記成 nf（管理員認定「這幾筆其實是另一部」）
-        const x = b.body, kind = ["split", "merge", "unsplit", "retag"].indexOf(x.kind) >= 0 ? x.kind : "";
+        //   unmerge：復原一次合併——照合併時留的紀錄，把當時從 to（舊片名鍵）搬到 from 的那些搬回去，拿掉轉址。沒有紀錄的（這個功能之前合併的）不能復原
+        const x = b.body, kind = ["split", "merge", "unsplit", "retag", "unmerge"].indexOf(x.kind) >= 0 ? x.kind : "";
         const okK = (k) => typeof k === "string" && k.length >= 1 && k.length <= 120;
         const okF = (f) => (/^(tt\d{6,10}|tm\d{1,9})$/.test(String(f || "")) ? String(f) : "");
         const fid = okF(x.fid), nf = okF(x.nf);
@@ -445,7 +446,7 @@ export class PushHub {
           const map = (moved && moved.map) || {};
           for (const o of Object.keys(map)) sql.exec("UPDATE post_imgs SET note = ? WHERE k = ? AND note = ?", -Number(map[o]), x.from, Number(o));
           sql.exec("UPDATE post_imgs SET note = -note WHERE k = ? AND note < 0", x.from);
-          if (moved) delete moved.map;
+          if (moved) { delete moved.map; delete moved.vd; }
         };
         /** 收藏清單（每個帳號的同步資料）裡，片名鍵 k、記著 from 編號的改記成 to */
         const favRetag = async (k, from, to, write) => {
@@ -470,6 +471,38 @@ export class PushHub {
           const far = await rate({ op: "film-retag", m: k, fid, to: nf, ...(write ? { go: true } : {}) });
           return { entries: r.entries, gifts: r.gifts, favs: await favRetag(k, fid, nf, write), votes: far.votes || 0 };
         };
+        if (kind === "unmerge") {
+          const log = mergeLogOf(sql, x.to, x.from);
+          if (!log) return json({ error: "這次合併沒有留下紀錄，不能自動復原" }, 409);
+          try {
+            const favBack = async (write) => {
+              let n = 0;
+              for (const key of log.favs) {
+                const v = await this.state.storage.get(key);
+                const list = v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [];
+                const hit = (f) => f && f.key === x.from && !f.fest;
+                if (!list.some(hit) || list.some((f) => f && f.key === x.to)) continue;
+                n += list.filter(hit).length;
+                if (write) { v.data.favMovies = list.map((f) => (hit(f) ? { ...f, key: x.to } : f)); await this.state.storage.put(key, v); }
+              }
+              return n;
+            };
+            const some = log.devs.length || log.notes.length;
+            const far = some ? await rate({ op: "film-move", from: x.from, to: x.to, devs: log.devs, notes: log.notes }) : { votes: 0, notes: 0 };
+            const plan = mergeUndo(sql, log, x.to, x.from, true);
+            const out = { kind, from: x.from, to: x.to, fid: log.fid, entries: plan.entries, gifts: plan.gifts, both: log.both, favs: await favBack(false), votes: far.votes || 0, notes: far.notes || 0, dry };
+            if (dry) return json({ ok: true, ...out });
+            // 先拿掉轉址（之後寫到舊片名的不再被帶去合併後那邊），再照紀錄搬回去
+            await rate({ op: "fw-set", k: x.to, to: "" });
+            if (log.fid) await rate({ op: "alias-set", fid: log.fid, k: "" });
+            const back = some ? await rate({ op: "film-move", from: x.from, to: x.to, devs: log.devs, notes: log.notes, go: true }) : { moved: null };
+            reImg(back.moved);
+            mergeUndo(sql, log, x.to, x.from, false);
+            await favBack(true);
+            mergeForget(sql, x.to, x.from, log.fid);
+            return json({ ok: true, ...out, moved: back.moved || null });
+          } catch (e) { return json({ error: String((e && e.message) || e) }, 502); }
+        }
         if (kind === "retag") {
           try {
             const r = await retagAll(x.from, !dry);
@@ -479,6 +512,7 @@ export class PushHub {
         try {
           const plan = filmMove(sql, x.from, x.to, only, true);
           const favOf = (f) => f && f.key === x.from && !f.fest && (!only || f.fid === only);
+          const favKeys = []; // 這次搬了誰的收藏（復原合併用）
           const favs = async (write) => {
             let n = 0, start = undefined;
             for (let page = 0; page < 20; page++) {
@@ -491,6 +525,7 @@ export class PushHub {
                 n += list.filter(favOf).length;
                 if (!write) continue;
                 const has = list.some((f) => f && f.key === x.to); // 兩邊都收藏了：留原本在新位置的那一筆
+                if (!has) favKeys.push(k);
                 v.data.favMovies = list.filter((f) => !(favOf(f) && has)).map((f) => (favOf(f) ? { ...f, key: x.to } : f));
                 await this.state.storage.put(k, v); // 同步時間（at）不動，各台裝置照常合併
               }
@@ -518,9 +553,13 @@ export class PushHub {
           if (kind === "merge") await rate({ op: "fw-set", k: x.from, to: x.to });
           moveNote(sql, kind, fid, x.from, x.to);
           const moved = await rate({ op: "film-move", from: x.from, to: x.to, ...(devs ? { devs, fid } : {}), go: true });
+          // 合併：記下這次搬了哪些，之後才有辦法「復原合併」
+          const mp = kind === "merge" ? mergePlan(sql, x.from, x.to) : null;
+          const got = moved.moved || {}, far2 = { devs: Array.isArray(got.vd) ? got.vd : [], notes: Object.values(got.map || {}).map(Number).filter(Boolean) };
           reImg(moved.moved);
           filmMove(sql, x.from, x.to, only, false);
           await favs(true);
+          if (mp) mergeLogAdd(sql, x.from, x.to, fid, { ...mp, favs: favKeys, ...far2 });
           return json({ ok: true, ...out, moved: moved.moved || null });
         } catch (e) { return json({ error: String((e && e.message) || e) }, 502); }
       }
@@ -542,7 +581,7 @@ export class PushHub {
           }
           if (got.size < 500) break;
         }
-        return json({ ok: true, users, list: Object.values(out) });
+        return json({ ok: true, users, list: Object.values(out), merges: mergeLogList(this.state.storage.sql) });
       }
       if (path === "/sync/users") return socialAdmin(this, b.body || {});
       return path === "/sync/admins" ? this.adminList(b.body || {}, sess.adm) : this.adminFeedback(b.body || {});

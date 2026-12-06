@@ -912,23 +912,32 @@ class App {
   /** 設定頁的一列：點進去才是登入、同步、登出這些選項 */
   /** 管理員專區（設定頁「同步與登出」下面那一列點進來）：只有管理員名單裡的 Google 帳號登入後才看得到那一列；
    *  就算有人硬開這一頁，裡面每個動作伺服器都會再驗一次身分 */
-  adminTodo: { at: number; notes: number; fb: number; users: number; genres: number; uploads: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
+  adminTodo: { at: number; notes: number; fb: number; users: number; genres: number; uploads: number; same?: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
   /** 管理員待處理的數量：被檢舉或被隱藏的貼文、還沒處理的意見回饋、被檢舉的帳號。讀不到的那一項當 0 */
-  async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number; uploads: number }> {
+  async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number; uploads: number; same?: number }> {
     if (!force && this.adminTodo && Date.now() - this.adminTodo.at < 180e3) return this.adminTodo;
     const sy = this.sync();
-    const [n, f, u, g, up] = await Promise.all([
+    const [n, f, u, g, up, same] = await Promise.all([
       sy.admin({ op: "flagged" }).then((r: any) => Object.keys(r.flagged || {}).reduce((a, k) => a + (r.flagged[k] || []).filter((x: any) => !x.keep).length, 0), () => 0), // 按過「沒問題」的不算
       sy.adm("fb", { op: "list" }).then((r: any) => Number(r.open) || 0, () => 0),
       sy.adm("users", { op: "list" }).then((r: any) => (r.list || []).length, () => 0),
       sy.admin({ op: "genres" }).then((r: any) => (r.list || []).length, () => 0),
       social<{ reported: number }>("upload-list", { count: 1 }).then((r) => Number(r.reported) || 0, () => 0), // 被檢舉的特典照片
+      this.sameNameTodo().catch(() => 0), // 有使用者資料、同名對到兩部片、還沒分開的
     ]);
-    this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g, uploads: up };
+    this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g, uploads: up, same };
     return this.adminTodo;
   }
+  /** 有使用者資料的片裡，同一個片名對到兩個以上電影編號、而且還沒分開的有幾部（兩部片共用同一個討論區） */
+  async sameNameTodo(): Promise<number> {
+    const r = await this.sync().adm("users", { op: "film-audit" });
+    const titles: string[] = (r.list || []).filter((x: { k: string }) => !/〔\d{4}〕$/.test(x.k)).map((x: { title: string }) => x.title); // 已經分出去的那一邊不算
+    if (!titles.length) return 0;
+    const [ids, moves] = await Promise.all([auditIdents(titles), auditMoves()]);
+    return titles.filter((t) => { const m = (ids[t] || {}).multi; return !!m && !m.some((f) => moves.alias[f] !== undefined); }).length;
+  }
   async adminHomeView(): Promise<string> {
-    const t = await this.loadAdminTodo(true).catch(() => ({ notes: 0, fb: 0, users: 0, genres: 0, uploads: 0 }));
+    const t = await this.loadAdminTodo(true).catch(() => ({ notes: 0, fb: 0, users: 0, genres: 0, uploads: 0, same: 0 }));
     const due = (n: number, unit: string) => (n ? `● ${n} ${unit}` : "");
     return (
       <Page title="管理員專區" onBack={() => this.back()}>
@@ -942,7 +951,7 @@ class App {
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
           <Item icon="🖼" title="特典配圖" subtitle="幫大家記的特典換圖、補圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
           <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張待處理")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
-          <Item icon="🧾" title="電影編號盤點" onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
+          <Item icon="🧾" title="電影編號盤點" right={due(t.same || 0, "部同名待分開")} onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
         <Section title="系統" hint="只有管理員名單裡的 Google 帳號登入後才看得到這一區。">
@@ -973,7 +982,7 @@ class App {
     const me = this.meMem ? this.meMem.data : null;
     // 管理員：設定頁外面就看得到還有幾件沒處理（背景讀，讀好補畫上去；三分鐘內不重讀）
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
-    const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres + this.adminTodo.uploads : 0;
+    const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres + this.adminTodo.uploads + (this.adminTodo.same || 0) : 0;
     const open = () => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); };
     const u = me && me.user;
     const statusTag = !u ? { text: "還沒取暱稱", tone: "warn" } : u.hidden ? { text: "已被停用", tone: "bad" } : u.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" };
@@ -2609,12 +2618,13 @@ class App {
   adminUserQ = "";
   adminUserAll = false; // 帳號管理：列全部帳號（不是只列被檢舉、被停用的）
   /** 管理員：盤點有使用者資料的片（片單、收藏、特典）各自有沒有電影編號。只看片名和筆數，不看是誰的 */
-  movePlan: { kind: "merge" | "split" | "unsplit" | "retag"; fid: string; nf?: string; from: string; to: string; label: string; entries: number; gifts: number; both: number; favs: number; votes: number; notes: number } | null = null; // 合併／分開：伺服器算好「會搬幾筆」、等管理員按確定
+  movePlan: { kind: "merge" | "split" | "unsplit" | "retag" | "unmerge"; fid: string; nf?: string; from: string; to: string; label: string; entries: number; gifts: number; both: number; favs: number; votes: number; notes: number } | null = null; // 合併／分開：伺服器算好「會搬幾筆」、等管理員按確定
   async adminAuditView(): Promise<string> {
     const sy = this.sync();
     type Row = { k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number /* 只在公開評分總表裡有 */; fids?: Record<string, number> /* 紀錄上記的正式編號 → 筆數 */ };
     let list: Row[] = [], users = 0, failed = "";
-    try { const r = await sy.adm("users", { op: "film-audit" }); list = r.list || []; users = r.users || 0; } catch (e) { failed = String((e as Error)?.message || e); }
+    let merged: { from: string; to: string; fid: string; at: number; both: number }[] = []; // 留有紀錄、可以復原的合併
+    try { const r = await sy.adm("users", { op: "film-audit" }); list = r.list || []; users = r.users || 0; merged = Array.isArray(r.merges) ? r.merges : []; } catch (e) { failed = String((e as Error)?.message || e); }
     // 沒登入的人評過分的片（評分伺服器的公開總表；只有片名鍵）：片單裡沒有的也要算進來
     const rated = await auditRatedKeys().catch(() => [] as string[]);
     for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, pub: 1 });
@@ -2636,7 +2646,7 @@ class App {
     // 合併／分開（管理員逐筆核可）。合併：同一個編號、片名鍵不同 → 資料少的併到資料多的；同名對到多個編號的先不併（要先分開）
     const moves = await auditMoves().catch(() => ({ fw: {} as Record<string, string>, alias: {} as Record<string, string> }));
     const size = (r: Row) => r.diary + r.gifts + r.favs + (r.pub ? 1 : 0);
-    type Move = { kind: "merge" | "split" | "unsplit" | "retag"; fid: string; nf?: string; from: string; to: string; label: string; sub: string };
+    type Move = { kind: "merge" | "split" | "unsplit" | "retag" | "unmerge"; fid: string; nf?: string; from: string; to: string; label: string; sub: string };
     const cand: Move[] = [];
     for (const id of merges) {
       const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a));
@@ -2646,7 +2656,7 @@ class App {
     // 分開：同名對到多個編號，而且紀錄上真的有記著那個編號的 → 那幾筆搬到「片名〔年份〕」底下（沒有編號的留在原本那一部）
     for (const r of multi) for (const fid of got(r).multi || []) {
       const n = (r.fids || {})[fid] || 0, y = (got(r).years || {})[fid] || 0;
-      if (!y || moves.alias[fid] !== undefined) continue;
+      if (!y || moves.alias[fid] !== undefined || /〔\d{4}〕$/.test(r.k)) continue; // 已經是分出去的那一邊（片名鍵〔年份〕）不再分
       const rest = (got(r).multi || []).filter((f) => f !== fid);
       if (rest.some((f) => moves.alias[f] !== undefined)) continue; // 同名的另一部已經分出去了：兩部已經分開，不用再分一次
       // 兩種分法結果都是「兩部分開」，差別在哪一部留在原本的片名底下：標題直接寫誰留下、誰另外放，小字寫會不會搬資料
@@ -2667,9 +2677,13 @@ class App {
       const row = list.find((r) => r.k === to), baseTitle0 = row ? row.title.replace(/〔\d{4}〕$/, "") : m[1];
       const idb = (await auditIdents([baseTitle0]).catch(() => ({} as Awaited<ReturnType<typeof auditIdents>>)))[baseTitle0] || { id: "", src: "" };
       const others = (idb.multi || (idb.id ? [idb.id] : [])).filter((x) => x !== f && /^(tt\d{6,10}|tm\d{1,9})$/.test(x));
-      const nf = others.length === 1 ? others[0] : "";
+      const nested = /〔\d{4}〕$/.test(m[1]); // 分出去的那一邊又被分了一次（不該有）：搬回最原本的片名，編號不動
+      const nf = !nested && others.length === 1 ? others[0] : "";
+      if (nested) m[1] = to.replace(/(〔\d{4}〕)+$/, "");
       undo.push({ kind: "unsplit", fid: f, nf, from: to, to: m[1], label: `復原分開：《${to}》全部搬回《${m[1]}》`, sub: nf ? `拿掉例外 ${f}，這幾筆的編號改記成 ${nf}` : `拿掉例外 ${f}；編號不動` });
     }
+    // 復原合併：只有合併時留了紀錄的才列（照紀錄把當時搬過去的搬回原本的片名；之後才寫在合併後那邊的不動）
+    const unmerge: Move[] = merged.map((g) => ({ kind: "unmerge" as const, fid: g.fid, from: g.to, to: g.from, label: `復原合併：《${g.from}》從《${g.to}》分回來`, sub: `${new Date(g.at).toLocaleDateString("zh-TW")} 合併的${g.both ? `｜有 ${g.both} 筆片單當時兩邊都有，已經併成一筆，分不回去` : ""}` }));
     // 紀錄上的編號跟現在認定不同（不是同名多部的情況）：可能是認錯片，或片子後來改認了
     const odd = list.filter((r) => got(r).id && !got(r).multi && Object.keys(r.fids || {}).some((f) => f !== got(r).id));
     const ask = async (mv: Move) => {
@@ -2725,6 +2739,7 @@ class App {
           <Section title={mp.kind === "retag" ? "確定要改記嗎" : "確定要搬嗎"} hint={mp.kind === "retag" ? "不搬資料，只改這幾筆紀錄上的電影編號；做之前請確認今天的備份已經存好。" : "搬了不能自動復原；做之前請確認今天的備份已經存好。同一個人兩邊都有紀錄時留比較新的那一筆。"}>
             <Note kind="warn" text={mp.kind === "retag"
               ? `${mp.label}（${mp.fid} → ${mp.nf}）：片單 ${mp.entries} 筆、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆。`
+              : mp.kind === "unmerge" ? `${mp.label}：片單 ${mp.entries} 筆、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆、貼文 ${mp.notes} 則搬回去。${mp.both ? `另外 ${mp.both} 筆片單當時兩邊都有、已經併成一筆，留在合併後那邊。` : ""}合併之後才寫的不動。`
               : `${mp.label}：片單 ${mp.entries} 筆（其中 ${mp.both} 筆兩邊都有）、特典 ${mp.gifts} 件、收藏 ${mp.favs} 筆、評分 ${mp.votes} 筆、貼文 ${mp.notes} 則。${mp.kind === "unsplit" ? (mp.nf ? `搬回去之後，這幾筆的編號改記成 ${mp.nf}。` : "編號不動。") : ""}`} />
             <div class="nt-form">
               <Button label={mp.kind === "retag" ? "確定改記" : "確定搬移"} onTap={async () => {
@@ -2739,6 +2754,7 @@ class App {
         {!mp && Object.keys(moves.fw).length ? <Section title={`已經合併的（${Object.keys(moves.fw).length}）`} hint="點一筆可以再搬一次：把後來才寫到舊位置的資料也搬過去。">{Object.keys(moves.fw).map((k) => <Item title={`${k} → ${moves.fw[k]}`} onTap={() => ask({ kind: "merge", fid: "", from: k, to: moves.fw[k], label: `${k} 併入 ${moves.fw[k]}（再搬一次）`, sub: "" })} />)}</Section> : null}
         {Object.keys(moves.alias).length ? <Section title={`存放位置的例外（${Object.keys(moves.alias).length}）`}>{Object.keys(moves.alias).map((f) => <Item kv title={f} right={moves.alias[f]} chevron={false} />)}</Section> : null}
         {!mp && undo.length ? <Section title={`復原分開（${undo.length}）`} hint="分錯了才用：把分出去的那一邊整批搬回原本的片名。點一筆先看會搬幾筆，不會馬上搬。">{undo.map((mv) => <Item title={mv.label} subtitle={mv.sub} onTap={() => ask(mv)} />)}</Section> : null}
+        {!mp && unmerge.length ? <Section title={`復原合併（${unmerge.length}）`} hint="併錯了才用：照合併時的紀錄，把當時搬過去的搬回原本的片名。點一筆先看會搬幾筆，不會馬上搬。">{unmerge.map((mv) => <Item title={mv.label} subtitle={mv.sub} onTap={() => ask(mv)} />)}</Section> : null}
         {odd.length ? <Section title={`紀錄上的編號跟現在認定不同（${odd.length}）`}>{odd.map((r) => <Item title={r.title} subtitle={`現在認定 ${got(r).id}｜紀錄上 ${Object.keys(r.fids || {}).map((f) => `${f}×${(r.fids || {})[f]}`).join("、")}`} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
         {stale.length ? <Section title={`暫時編號超過 30 天（${stale.length}）`}>{stale.map((r) => <Item title={r.title} subtitle={use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}
         {none.length ? <Section title={`沒有編號（${none.length}）`}>{none.map((r) => <Item title={r.title} subtitle={(r.fest ? "影展片｜" : "") + use(r)} onTap={() => this.openTitle(r.title)} />)}</Section> : null}

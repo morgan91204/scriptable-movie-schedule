@@ -108,7 +108,8 @@ async function adminOp(env, b) {
     if (!okMovie(b.from) || !okMovie(b.to) || b.from === b.to) return { error: "bad request" };
     const devs = Array.isArray(b.devs) ? b.devs.filter((d) => typeof d === "string" && d.length <= 80).slice(0, 5000) : null;
     const from = env.MOVIE.get(env.MOVIE.idFromName(b.from)), to = env.MOVIE.get(env.MOVIE.idFromName(b.to));
-    const d = await from.moveOut(devs, okFid(b.fid));
+    const ids = Array.isArray(b.notes) ? b.notes.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 5000) : null; // 復原合併：指定搬哪幾則貼文（回覆跟著上層走）
+    const d = await from.moveOut(devs, okFid(b.fid), ids);
     const plan = { votes: d.votes.length, notes: d.notes.length };
     if (b.go !== true) return { ok: true, dry: true, ...plan };
     const got = await to.moveIn(d, b.to);
@@ -505,7 +506,7 @@ export class Movie extends DurableObject {
   dump() { return dumpTables(this.sql); }
   // ── 搬家（管理員核可的合併／分開）：把這部片的評分、短評搬到另一個片名鍵底下 ──
   /** 要搬的那一批。devs 有給 = 只搬這幾個人的（同名的兩部片分開時）：他們的評分、他們發的短評連同底下整串回覆；沒給 = 全部 */
-  moveOut(devs, fid) {
+  moveOut(devs, fid, ids) {
     this.ensureTags();
     this.ensureFid();
     const all = (q, ...a) => this.sql.exec(q, ...a).toArray();
@@ -515,7 +516,8 @@ export class Movie extends DurableObject {
     const votes = rows.filter((v) => !only || only.has(v.dev));
     const every = all("SELECT id, dev, x, sp, at, hidden, keep, rs, parent, del, ed FROM notes ORDER BY id");
     const take = new Set();
-    for (const n of every) if (!only || (only.has(n.dev) && !n.parent) || take.has(n.parent)) take.add(n.id); // 依編號順序：上層先出現，回覆跟著上層走
+    const pick = ids ? new Set(ids) : null; // 有指定貼文編號：只搬那幾則（和它們的回覆），不看是誰寫的
+    for (const n of every) if ((pick ? pick.has(n.id) : !only || (only.has(n.dev) && !n.parent)) || take.has(n.parent)) take.add(n.id); // 依編號順序：上層先出現，回覆跟著上層走
     const notes = every.filter((n) => take.has(n.id));
     return { votes, notes, note_votes: all("SELECT id, dev, v FROM note_votes").filter((r) => take.has(r.id)), note_reports: all("SELECT id, dev, why, at FROM note_reports").filter((r) => take.has(r.id)) };
   }
@@ -528,6 +530,7 @@ export class Movie extends DurableObject {
   /** 搬進來。同一個人兩邊都評過：留比較新的那一筆。短評全部留（重複搬不會多出一份：同一個人、同樣內容、同樣時間的當成同一則） */
   async moveIn(d, key) {
     let votes = 0, kept = 0, notes = 0;
+    const vd = []; // 評分真的搬過來的那幾個人（復原合併時照這份搬回去）
     this.ensureTags();
     this.ensureFid();
     const map = {};
@@ -536,7 +539,7 @@ export class Movie extends DurableObject {
         const old = this.sql.exec("SELECT at FROM votes WHERE dev = ?", v.dev).toArray()[0];
         if (old && old.at >= v.at) { kept++; continue; }
         this.sql.exec("INSERT INTO votes (dev, score, at, tags, fid) VALUES (?, ?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET score = excluded.score, at = excluded.at, tags = excluded.tags, fid = excluded.fid", v.dev, v.score, v.at, v.tags || "", v.fid || "");
-        votes++;
+        votes++; vd.push(v.dev);
       }
       for (const n of d.notes || []) {
         const parent = n.parent ? map[n.parent] || 0 : 0;
@@ -552,7 +555,7 @@ export class Movie extends DurableObject {
     const out = this.count("");
     await this.sync(key, out.dist, out.tags);
     await this.syncNotes(key, true);
-    return { votes, kept, notes, map }; // map：搬過來的每一則，舊編號 → 新編號（網頁伺服器要把貼文照片跟著改掛）
+    return { votes, kept, notes, map, vd }; // map：搬過來的每一則，舊編號 → 新編號（網頁伺服器要把貼文照片跟著改掛）
   }
   /** 搬走之後，把原本那一份清掉（只清剛才交出去的那一批） */
   async moveDrop(d, key) {

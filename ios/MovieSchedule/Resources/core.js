@@ -5735,7 +5735,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const job = prev.then((o) => {
       const n = { ...o, alias: { ...o.alias }, fw: { ...o.fw } };
       if (kind === "unsplit") delete n.alias[fid];
-      else if (fid && kind !== "retag") n.alias[fid] = to;
+      else if (kind === "unmerge") {
+        delete n.fw[to];
+        if (fid && n.alias[fid] === from) delete n.alias[fid];
+      } else if (fid && kind !== "retag") n.alias[fid] = to;
       if (kind === "merge") {
         n.fw[from] = to;
         for (const k of Object.keys(n.fw)) if (n.fw[k] === from) n.fw[k] = to;
@@ -6689,7 +6692,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-2002",
+    version: "2026.12.06-2010",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

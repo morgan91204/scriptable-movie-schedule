@@ -49,6 +49,8 @@ export function socialInit(sql) {
   //   key_fw：這個片名鍵的資料已經搬到 t 底下（合併）；film_alias：這個電影編號的資料存在 k 底下（同名的片分開）
   sql.exec("CREATE TABLE IF NOT EXISTS key_fw (k TEXT PRIMARY KEY, t TEXT NOT NULL, at INTEGER NOT NULL)");
   sql.exec("CREATE TABLE IF NOT EXISTS film_alias (fid TEXT PRIMARY KEY, k TEXT NOT NULL, at INTEGER NOT NULL)");
+  //   move_log：每次合併搬了哪些（誰的片單、哪幾件特典、誰的收藏、評分伺服器上哪幾個人的評分和哪幾則貼文），復原合併時照這份搬回去；復原之後刪掉
+  sql.exec("CREATE TABLE IF NOT EXISTS move_log (id INTEGER PRIMARY KEY AUTOINCREMENT, k_from TEXT NOT NULL, k_to TEXT NOT NULL, fid TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, at INTEGER NOT NULL)");
   // users.emoji = 頭像用的表情符號（後來才加的欄位）；沒有就用暱稱的第一個字
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'emoji'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN emoji TEXT NOT NULL DEFAULT ''");
   // 從 Letterboxd 匯入時查過的片名對照（英文片名｜年份 → 台灣片名、IMDb 編號），查過的不再問 TMDB
@@ -1710,4 +1712,52 @@ export function socialAdmin(hub, b) {
   if (b.op === "all") return json({ ok: true, list: all(sql, "SELECT * FROM users ORDER BY at DESC LIMIT 200").map(row), users: one(sql, "SELECT COUNT(*) AS c FROM users").c });
   const list = all(sql, "SELECT u.* FROM users u WHERE u.hidden = 1 OR EXISTS (SELECT 1 FROM user_reports r WHERE r.uid = u.uid) ORDER BY u.name LIMIT 100").map(row);
   return json({ ok: true, list, users: one(sql, "SELECT COUNT(*) AS c FROM users").c });
+}
+
+/** 合併之前：記下這次會搬的片單（誰的；兩邊都有的另外記，那種併成一筆之後分不回去）和特典 */
+export function mergePlan(sql, from, to) {
+  const uids = [], both = [];
+  for (const r of all(sql, "SELECT uid FROM entries WHERE k = ?", from)) (one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", r.uid, to) ? both : uids).push(r.uid);
+  return { uids, both: both.length, gifts: all(sql, "SELECT id FROM gifts WHERE k = ?", from).map((g) => g.id) };
+}
+export function mergeLogAdd(sql, from, to, fid, data) {
+  if (!(data.uids.length + data.both + data.gifts.length + data.favs.length + data.devs.length + data.notes.length)) return;
+  sql.exec("INSERT INTO move_log (k_from, k_to, fid, data, at) VALUES (?, ?, ?, ?, ?)", from, to, fid || "", JSON.stringify(data), Date.now());
+}
+/** 某一次合併（from → to）留下的紀錄，幾次的合在一起；沒有紀錄回 null（這個功能上線前合併的） */
+export function mergeLogOf(sql, from, to) {
+  const rows = all(sql, "SELECT fid, data, at FROM move_log WHERE k_from = ? AND k_to = ? ORDER BY id", from, to);
+  if (!rows.length) return null;
+  const out = { fid: "", at: 0, uids: [], both: 0, gifts: [], favs: [], devs: [], notes: [] };
+  for (const r of rows) {
+    let d = {}; try { d = JSON.parse(r.data) || {}; } catch (_) {}
+    out.fid = out.fid || r.fid; out.at = Math.max(out.at, r.at); out.both += Number(d.both) || 0;
+    for (const f of ["uids", "gifts", "favs", "devs", "notes"]) for (const v of Array.isArray(d[f]) ? d[f] : []) if (out[f].indexOf(v) < 0) out[f].push(v);
+  }
+  return out;
+}
+export function mergeLogList(sql) {
+  const seen = {}, out = [];
+  for (const r of all(sql, "SELECT k_from, k_to FROM move_log ORDER BY id")) { const key = r.k_from + "\n" + r.k_to; if (seen[key]) continue; seen[key] = 1; const l = mergeLogOf(sql, r.k_from, r.k_to); out.push({ from: r.k_from, to: r.k_to, fid: l.fid, at: l.at, both: l.both }); }
+  return out;
+}
+/** 復原合併（片單、特典這一半）：照紀錄把當時搬過去的搬回 from。那個人後來在舊位置又寫了一筆的不動。dry = 只算不寫 */
+export function mergeUndo(sql, log, from, to, dry) {
+  let entries = 0, gifts = 0;
+  for (const uid of log.uids) {
+    if (!one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, to) || one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, from)) continue;
+    entries++;
+    if (dry) continue;
+    sql.exec("UPDATE entries SET k = ? WHERE uid = ? AND k = ?", from, uid, to);
+    sql.exec("UPDATE OR REPLACE entry_likes SET k = ? WHERE uid = ? AND k = ?", from, uid, to);
+    sql.exec("UPDATE post_imgs SET k = ? WHERE uid = ? AND k = ?", from, uid, to);
+  }
+  for (const id of log.gifts) { if (!one(sql, "SELECT 1 AS x FROM gifts WHERE id = ? AND k = ?", id, to)) continue; gifts++; if (!dry) sql.exec("UPDATE gifts SET k = ? WHERE id = ?", from, id); }
+  return { entries, gifts };
+}
+/** 復原合併之後：拿掉轉址（和合併時順便記的那條編號例外）、刪掉紀錄 */
+export function mergeForget(sql, from, to, fid) {
+  sql.exec("DELETE FROM key_fw WHERE k = ? AND t = ?", from, to);
+  if (fid) { sql.exec("DELETE FROM film_alias WHERE fid = ? AND k = ?", fid, to); sql.exec("DELETE FROM film_keys WHERE k = ? AND fid = ?", to, fid); }
+  sql.exec("DELETE FROM move_log WHERE k_from = ? AND k_to = ?", from, to);
 }

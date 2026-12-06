@@ -5330,11 +5330,12 @@ export async function auditIdents(titles: string[]): Promise<Record<string, Audi
   return out;
 }
 /** 管理員剛搬完一部片：這台先記下來（不等一小時後才重新讀） */
-export function noteMove(kind: "merge" | "split" | "unsplit" | "retag", fid: string, from: string, to: string): void {
+export function noteMove(kind: "merge" | "split" | "unsplit" | "retag" | "unmerge", fid: string, from: string, to: string): void {
   const prev = genreOverMem ? genreOverMem.job : loadOverAll();
   const job = prev.then((o) => {
     const n: OverAll = { ...o, alias: { ...o.alias }, fw: { ...o.fw } };
     if (kind === "unsplit") delete n.alias[fid];
+    else if (kind === "unmerge") { delete n.fw[to]; if (fid && n.alias[fid] === from) delete n.alias[fid]; } // 復原合併：from 是合併後那一邊、to 是原本的片名鍵
     else if (fid && kind !== "retag") n.alias[fid] = to;
     if (kind === "merge") { n.fw[from] = to; for (const k of Object.keys(n.fw)) if (n.fw[k] === from) n.fw[k] = to; }
     try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n })); } catch (_) {}
