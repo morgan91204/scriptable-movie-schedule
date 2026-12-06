@@ -3620,7 +3620,7 @@ class App {
   async aboutView(): Promise<string> {
     return (
       <Page title="關於" onBack={() => this.back()}>
-        <Section hint="連鎖影城的場次來自場次通（twshowtimes.com），感謝場次通的整理；其他來自開眼電影網，以及誠品、光點、樂聲、內惟戲院官網。實際場次以影城公告為準。">
+        <Section hint="場次來自場次通（twshowtimes.com）、開眼電影網和各影城官網，感謝場次通的整理。電影資料與評分來自 TMDB、IMDb、爛番茄，票房來自國家影視聽中心的開放資料。實際場次以影城公告為準。">
           <Item icon="ℹ️" title="關於與資料來源" accent chevron={false} onTap={() => Safari.open(ABOUT_URL)} />
           <Item icon="🔒" title="隱私權政策" accent chevron={false} onTap={() => Safari.open(PRIVACY_URL)} />
           <Item icon="🙏" title="前往場次通" subtitle="比較各影城場次、看上映場數排行" accent chevron={false} onTap={() => Safari.open("https://twshowtimes.com/")} />
