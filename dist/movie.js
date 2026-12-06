@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-2200
+// @movie-schedule-app 電影行程 v2026.12.06-2207
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -164,6 +164,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .po-with button{font-size:13px;font-weight:600;color:var(--fg)}
 .po-with button.po-untag{margin-left:10px;font-weight:400;color:var(--accent)}
 .po-vote.off .po-v{color:var(--fg2)}
+.po-vote.off .po-v svg{opacity:.45}.po-vote.off .po-v:active{background:none}
 .bell{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px -4px -6px 0;padding:0;border-radius:50%;color:var(--fg)}
 .bell:active{background:var(--chip)}
 .bell-n{position:absolute;top:2px;left:21px;display:flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4.5px;box-sizing:border-box;border-radius:9px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bar-bg,var(--bg))}
@@ -1841,6 +1842,7 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "貼文底下的留言也可以分享和檢舉：分享做成的圖卡會把原本那則貼文和留言串在一起" },
       { kind: "better", text: "首頁的年度回顧卡片只在登入而且片單裡有片時出現；用電腦第一次開啟不再先跳「加到主畫面」那一頁" },
+      { kind: "better", text: "自己的貼文也顯示完整的推噓圖示（灰色、不能按），跟別人的貼文排法一致" },
       { kind: "better", text: "首頁：還沒有任何收藏時，四列收藏收成一列「我的收藏」，點開有各自的入口" },
       { kind: "better", text: "電影分頁的「出品國別／發行商／類別」收成一列「篩選」，點了才展開，第一屏可以多看到幾部片" },
       { kind: "better", text: "電影清單的小字換行只換在「｜」的地方，不再把「82 間戲院」拆成兩行" },

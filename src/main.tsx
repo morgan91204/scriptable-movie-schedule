@@ -2966,7 +2966,7 @@ class App {
         ) : null}
         {lk ? (
           <div class="po-acts">
-            {e.mine ? <span class="po-vote off" aria-label={`推減噓：${lk.n}`}><span class="po-v u">{ARROW_UP}<b>{lk.n}</b></span></span> : (
+            {e.mine ? <span class="po-vote off" aria-label={`推減噓：${lk.n}`}><span class="po-v u">{ARROW_UP}<b>{lk.n}</b></span><i aria-hidden="true" /><span class="po-v d">{ARROW_DOWN}</span></span> : (
             <span class={"po-vote" + (lk.my === 1 ? " up" : lk.my === -1 ? " down" : "")}>
               <button class="po-v u" aria-label="推" aria-pressed={lk.my === 1 ? "true" : "false"} onTap={() => this.feedVote(e, 1)}>{ARROW_UP}<b aria-label={`推減噓：${lk.n}`}>{lk.n}</b></button>
               <i aria-hidden="true" />
@@ -5095,7 +5095,7 @@ class App {
           {meta ? <div class="po-with">{esc(meta)}</div> : null}
           {n.mine && n.hidden ? <div class="th-warn">這則被多人檢舉，目前別人看不到。</div> : null}
           <div class="po-acts">
-            {n.mine ? <span class="po-vote off" aria-label={`推減噓：${p}`}><span class="po-v u">{ARROW_UP}<b>{p}</b></span></span> : (
+            {n.mine ? <span class="po-vote off" aria-label={`推減噓：${p}`}><span class="po-v u">{ARROW_UP}<b>{p}</b></span><i aria-hidden="true" /><span class="po-v d">{ARROW_DOWN}</span></span> : (
               <span class={"po-vote" + (n.my === 1 ? " up" : n.my === -1 ? " down" : "")}>
                 <button class="po-v u" aria-label="推" aria-pressed={n.my === 1 ? "true" : "false"} onTap={vote(1)}>{ARROW_UP}<b aria-label={`推減噓：${p}`}>{p}</b></button>
                 <i aria-hidden="true" />
