@@ -684,7 +684,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-s2t{flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
 .cm-s2t small{font-size:13px;font-weight:400;color:var(--fg2)}
 .cm-s2 i{flex:none;font-style:normal;font-size:13px;color:var(--accent)}
-.cm-avg.sm{font-size:17px;padding:2px 8px;border-radius:8px}
+.cm-avg.cm-avg-sm{font-size:17px;padding:2px 8px;border-radius:8px}
 .cm-s3{display:flex;align-items:baseline;gap:8px;width:100%;margin-top:8px;text-align:left;font-size:13px;color:var(--fg2)}
 .cm-s3 span{flex:1;min-width:0}
 .cm-s3 i{flex:none;font-style:normal;color:var(--accent)}

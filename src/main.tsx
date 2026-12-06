@@ -5735,7 +5735,7 @@ class App {
           {/* 第二列：平均分、人數，右邊是評分分布（1～10 分各幾人）。第三列：自己的狀態，右邊是「詳情」；沒有第三列的內容時「詳情」併到第二列，少一行 */}
           <button class="cm-s2" aria-expanded={detailOpen ? "true" : "false"} aria-label={n ? `平均 ${avg.toFixed(1)} 分，${n} 人評分，${detailOpen ? "收合詳情" : "看詳情"}` : undefined} onTap={toggleDetail}>
             {statLine ? <span class="cm-s2t">{statLine}</span> : (
-              <span class="cm-s2t"><span class={"cm-avg sm " + tier}>{avg.toFixed(1)}</span><small>／10 · {n} 人</small></span>
+              <span class="cm-s2t"><span class={"cm-avg cm-avg-sm " + tier}>{avg.toFixed(1)}</span><small>／10 · {n} 人</small></span>
             )}
             {hist}
             {row3 ? null : <i>{moreLabel}</i>}

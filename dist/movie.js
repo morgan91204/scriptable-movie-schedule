@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-2324
+// @movie-schedule-app 電影行程 v2026.12.06-2327
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -772,7 +772,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-s2t{flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
 .cm-s2t small{font-size:13px;font-weight:400;color:var(--fg2)}
 .cm-s2 i{flex:none;font-style:normal;font-size:13px;color:var(--accent)}
-.cm-avg.sm{font-size:17px;padding:2px 8px;border-radius:8px}
+.cm-avg.cm-avg-sm{font-size:17px;padding:2px 8px;border-radius:8px}
 .cm-s3{display:flex;align-items:baseline;gap:8px;width:100%;margin-top:8px;text-align:left;font-size:13px;color:var(--fg2)}
 .cm-s3 span{flex:1;min-width:0}
 .cm-s3 i{flex:none;font-style:normal;color:var(--accent)}
@@ -1857,6 +1857,7 @@ var CHANGELOG = [
       { kind: "new", text: "貼文底下的留言也可以分享和檢舉：分享做成的圖卡會把原本那則貼文和留言串在一起" },
       { kind: "better", text: "首頁的年度回顧卡片只在登入而且片單裡有片時出現；用電腦第一次開啟不再先跳「加到主畫面」那一頁" },
       { kind: "better", text: "「分享片刻給朋友」的句子換成九種不同的重點（電影頁、評分、討論區、特典收藏、追蹤影人、票房、影展…），不再每句都在講影城數" },
+      { kind: "better", text: "修正電影頁的片刻評分是 10.0 時數字超出框" },
       { kind: "better", text: "修正片單、個人頁的海報有時候整頁空白（網路慢或一時連不上時）" },
       { kind: "better", text: "自己的貼文也顯示完整的推噓圖示（灰色、不能按），跟別人的貼文排法一致" },
       { kind: "better", text: "首頁：還沒有任何收藏時，四列收藏收成一列「我的收藏」，點開有各自的入口" },
