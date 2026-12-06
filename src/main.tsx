@@ -3033,6 +3033,7 @@ class App {
   postBusy = false;
   postQ = ""; // 選片的搜尋字
   placeQ = ""; // 選地點的搜尋字
+  placeTab = "c"; // 選地點：c 影城／s 串流
   streamIcons: Record<string, string> | null = null; // 串流平台的圖示（TMDB 的平台圖）
   openPost(): void {
     if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: todayTPE(), w: [], ph: [] };
@@ -3128,7 +3129,7 @@ class App {
           <Item title="可能有雷" subtitle="別人要點一下才看得到內容" sw={d.sp} chevron={false} onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }} />
         </Section>
         <Section title="觀影紀錄" hint="這三項都可以不填。填了的話，看得到這則貼文的人也看得到。">
-          <Item icon="📍" title="在哪裡看" right={d.loc ? d.loc.slice(2) : "不記"} onTap={(v: Record<string, string>) => { keep(v); this.placeQ = ""; this.go(() => this.postPlaceView()); }} />
+          <Item icon="📍" title="在哪裡看" right={d.loc ? d.loc.slice(2) : "不記"} onTap={(v: Record<string, string>) => { keep(v); this.placeQ = ""; this.placeTab = d.loc.startsWith("s|") ? "s" : "c"; this.go(() => this.postPlaceView()); }} />
           <label class="item tap pw-date">
             <span class="ico">📅</span>
             <div class="body"><div class="title">哪一天看的</div></div>
@@ -3188,9 +3189,8 @@ class App {
     const hit = (name: string) => name.toLowerCase().replace(/\s+/g, "").indexOf(key) >= 0;
     const favs = this.settings.favorites.map((id) => this.cinemas.find((c) => c.id === id)).filter(Boolean) as Cinema[];
     const cin = q ? this.cinemas.filter((c) => hit(c.name) || hit(c.city + c.district)).slice(0, 30) : favs;
-    const streams = q ? STREAMS.filter(hit) : STREAMS;
     const cRow = (c: Cinema) => <Item title={c.name} subtitle={c.city + (c.district || "")} check={d.loc === "c|" + c.name} chevron={false} onTap={() => set("c|" + c.name)} />;
-    const exact = cin.some((c) => c.name === q) || streams.indexOf(q) >= 0;
+    const exact = cin.some((c) => c.name === q);
     // 串流平台的圖示：TMDB 的平台圖（伺服器查好的）；沒有的用色塊
     if (!this.streamIcons) this.streamIcons = await social<{ map: Record<string, string> }>("streams").then((r) => r.map || {}).catch(() => null);
     const icons = this.streamIcons || {};
@@ -3200,13 +3200,18 @@ class App {
       const src = p && /^\/[\w.-]+$/.test(p) ? "https://image.tmdb.org/t/p/w92" + p : STREAM_ICON[n] || "";
       return src ? <span class="sm-w">{tile}<img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /></span> : tile;
     };
+    const tab = this.placeTab;
     return (
       <Page title="在哪裡看" noTabs onBack={() => this.back()}>
-        <Search mag value={this.placeQ} placeholder="搜尋影城，或直接輸入地點" onInput={(t) => { this.placeQ = t; }} />
-        {d.loc && !q ? <Section><Item title="不記地點" subtitle={`目前：${d.loc.slice(2)}`} chevron={false} onTap={() => set("")} /></Section> : null}
-        {cin.length ? <Section title={q ? "電影院" : "收藏的影城"}>{cin.map(cRow)}</Section> : !q ? <Section title="電影院"><Note text="輸入影城名稱、品牌或地區來找（例如：信義、秀泰、台南）。" /></Section> : null}
-        {streams.length ? <Section title="串流">{streams.map((n) => <Item icon={mark(n)} title={n} check={d.loc === "s|" + n} chevron={false} onTap={() => set("s|" + n)} />)}</Section> : null}
-        {q && !exact && Array.from(q).length <= 30 ? <Section title="其他"><Item icon="📍" title={`用「${q}」`} subtitle="清單上沒有的地方（影展、朋友家…）" chevron={false} onTap={() => set("o|" + q)} /></Section> : null}
+        <Seg active={tab} items={[{ id: "c", label: "影城" }, { id: "s", label: "串流" }]} onPick={(id) => { this.placeTab = id; }} />
+        {tab === "c" ? <Search mag value={this.placeQ} placeholder="搜尋影城，或直接輸入地點" onInput={(t) => { this.placeQ = t; }} /> : null}
+        {d.loc && (tab === "s" || !q) ? <Section><Item title="不記地點" subtitle={`目前：${d.loc.slice(2)}`} chevron={false} onTap={() => set("")} /></Section> : null}
+        {tab === "s" ? (
+          <Section>{STREAMS.map((n) => <Item icon={mark(n)} title={n} check={d.loc === "s|" + n} chevron={false} onTap={() => set("s|" + n)} />)}</Section>
+        ) : <>
+          {cin.length ? <Section title={q ? "電影院" : "收藏的影城"}>{cin.map(cRow)}</Section> : !q ? <Section><Note text="輸入影城名稱、品牌或地區來找（例如：信義、秀泰、台南）。" /></Section> : null}
+          {q && !exact && Array.from(q).length <= 30 ? <Section title="其他"><Item icon="📍" title={`用「${q}」`} subtitle="清單上沒有的地方（影展、朋友家…）" chevron={false} onTap={() => set("o|" + q)} /></Section> : null}
+        </>}
       </Page>
     );
   }
