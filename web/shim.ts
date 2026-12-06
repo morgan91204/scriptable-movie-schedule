@@ -454,10 +454,10 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   // 卡片下面：左邊片刻標記，右邊 QR Code
   const fy = top + cardH + G;
   const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
-  const my = fy + qr / 2, LG = 84;
+  const LG = 84, my = fy + qr - LG / 2 + 22 - 8; // 左邊跟右邊對齊底部：標記貼齊 QR Code 的下緣，下面那行字跟「掃描看這部片」同一條基線
   c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `800 66px ${FONT}`;
   if (logo) { c.save(); rr(c, X, my - LG / 2 - 22, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 22, LG, LG); c.restore(); c.fillText("片刻", X + LG + 20, my - 22); } else c.fillText("🎬 片刻", X, my - 22);
-  c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 30px ${FONT}`; c.fillText("全台電影場次・討論區", X, my + LG / 2 + 14);
+  c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 30px ${FONT}`; c.textBaseline = "alphabetic"; c.fillText("全台電影場次・討論區", X, fy + qr + 34);
   if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 25px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
   c.textAlign = "left"; c.textBaseline = "alphabetic";
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
