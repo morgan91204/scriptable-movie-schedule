@@ -707,10 +707,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-more{display:flex;margin-bottom:var(--gap-m)}
 .en-more:has(+.en-hint){margin-bottom:0}
 .en-hint{margin-bottom:var(--gap-m)}
-.en-view{margin-top:var(--gap-s)}
 .en-vn{margin-left:6px;vertical-align:2px;white-space:nowrap}
 .en-more .pf-btn{flex:1}
-.group+.en-more{margin-top:var(--gap-s)}
+.sec+.en-more{margin-top:var(--gap-s)}
 .po-pill.danger{color:#ff3b30}
 .cm-tagrow{margin-top:8px}
 .cm-taghead{display:block;font-size:11.5px;color:var(--fg2);margin-bottom:5px}
