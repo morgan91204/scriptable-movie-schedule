@@ -1386,8 +1386,8 @@ class App {
       { id: "s", icon: "⭐", label: "分數", to: "Rating10 欄：Letterboxd 會換成半顆星到五顆星", all: "「片單」那一列的分數欄" },
       { id: "seen", icon: "📅", label: "哪一天看的", to: "WatchedDate 欄：每看一次一列，會進 Letterboxd 的日記；第二次以後在 Rewatch 欄標成重看", all: "每看一次一列「觀影」，日期欄" },
       { id: "loc", icon: "📍", label: "在哪裡看", to: "Tags 欄（標籤）：影城或平台的名稱", all: "「觀影」那一列的在哪裡看欄" },
-      { id: "w", icon: "👥", label: "跟誰一起看", to: "", all: "「觀影」那一列，寫片友的暱稱" },
       { id: "x", icon: "✏️", label: "貼文", to: "Review 欄（影評）：一部片只帶最新一則，放在最近那一次。「有雷」沒有對應的欄位，匯過去要自己再標", all: "每一則一列「貼文」，有雷的另外標" },
+      { id: "w", icon: "👥", label: "跟誰一起看", to: "", all: "「觀影」那一列，寫片友的暱稱" },
       { id: "gifts", icon: "🎁", label: "特典", to: "", all: "每一件一列「特典」：種類、名稱、哪一天、哪間影城" },
     ];
     const flip = (id: keyof ExportPick) => { pick[id] = !pick[id]; this.exp = null; };
