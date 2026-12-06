@@ -1205,7 +1205,7 @@ class App {
         ) : null}
         {kind === "films" || kind === "notes" ? (
           <Section hint={r.total > entries.length ? `只列最近 ${entries.length} 筆。` : r.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
-            {entries.length ? <div class="en-list">{entries.map((e) => this.entryRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self))}</div> : <Note text={kind === "notes" ? "還沒有發過文。" : "片單還是空的。"} />}
+            {entries.length ? <div class="en-list">{entries.map((e) => this.entryRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self, !!r!.self))}</div> : <Note text={kind === "notes" ? "還沒有發過文。" : "片單還是空的。"} />}
           </Section>
         ) : (
           <Section hint={r.unlisted ? `另外有 ${r.unlisted} 位沒有公開個人頁，不會列出來。` : "只會列出有公開個人頁的帳號。"}>
@@ -1251,7 +1251,11 @@ class App {
   }
   /** 片單上的一筆：左邊海報，右邊 片名＋分數／哪天看的、怎麼看的／貼文（最多兩行）。
    *  own = 自己的片單：有雷的貼文直接顯示（前面標「有雷」）；別人的要點一下才顯示 */
-  entryRow(e: DiaryEntry, onTap: () => void, thumb?: { src: string; url?: string; pending?: boolean }, own = false): string {
+  /** share：這一筆可不可以分享成圖卡（自己的紀錄，或別人公開個人頁上的）；by = 別人的紀錄是誰的 */
+  entryRow(e: DiaryEntry, onTap: () => void, thumb?: { src: string; url?: string; pending?: boolean }, own = false, share = false, by?: { name: string; color: string; emoji?: string }): string {
+    // 分享：有貼文的分享貼文、只有分數的分享評分；有雷的貼文、只有自己看得到的紀錄不分享
+    const canShare = IS_WEB && share && !e.priv && !e.sp && !!(e.x || e.s);
+    const shareNote = { id: 0, x: e.x || "", sp: 0, s: e.s, at: e.at, mine: own ? 1 : 0, by: own ? undefined : by } as ReviewNote;
     const shown = own || !e.sp || this.noteShown.indexOf(-e.at) >= 0;
     const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
     const meta = [seenLabel(e.seen), placeLabel(e), withLabel(e)].filter(Boolean).join("｜") || `${noteDate(e.at)}記錄`;
@@ -1270,7 +1274,7 @@ class App {
             {e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}
             <span class="nt-rep">›</span>
           </div>
-          <div class="en-meta">{esc(meta)}{e.priv ? <span class="fb-tag">只有自己看得到</span> : null}</div>
+          <div class="en-meta">{esc(meta)}{e.priv ? <span class="fb-tag">只有自己看得到</span> : null}{canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.quickShareNote(e.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}</div>
           {/* 點貼文的內容：直接到那部片的討論區（可以回覆、推噓）；點上面的片名或海報則是開這一筆／這部片 */}
           {e.x ? (shown ? (
             <button class="en-note" aria-label={`到《${e.title}》的討論區`} onTap={() => { this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取貼文…"); }}>
@@ -1339,7 +1343,7 @@ class App {
           ) : null}
           {groups.map((g) => (
             <Section title={`${g.label}（${g.rows.length} 部）`}>
-              <div class="en-list">{g.rows.map((e) => this.entryRow(e, () => this.go(() => this.entryView(e.title, e)), thumb(e.k), true))}</div>
+              <div class="en-list">{g.rows.map((e) => this.entryRow(e, () => this.go(() => this.entryView(e.title, e)), thumb(e.k), true, true))}</div>
             </Section>
           ))}
           <p class="hint">在電影頁評分、發文，或標記看過，就會出現在這裡。點海報或片名可以改看過的日期，或設成只有自己看得到；點貼文會到那部片的討論區。</p>
@@ -2051,7 +2055,7 @@ class App {
           </Section>
         ) : null}
         <Section title={`片單（${p.counts ? p.counts.films : list.length}）`} hint={list.length >= 50 ? "只列最近 50 筆。" : ""}>
-          {list.length ? <div class="en-list">{list.map((e) => this.entryRow(e, () => this.openTitle(e.title, e.fid), pThumb(e.k), !!p!.self))}</div> : <Note text="還沒有公開的紀錄。" />}
+          {list.length ? <div class="en-list">{list.map((e) => this.entryRow(e, () => this.openTitle(e.title, e.fid), pThumb(e.k), !!p!.self, !!p!.self || !p!.private, p!.user))}</div> : <Note text="還沒有公開的紀錄。" />}
         </Section>
         {this.visitorCard()}
       </Page>

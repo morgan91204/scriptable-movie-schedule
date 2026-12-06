@@ -887,6 +887,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-top .nt-score{flex:none}
 .en-top .nt-rep{flex:none}
 .en-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:12.5px;color:var(--fg2)}
+/* 這一筆的分享（紙飛機）：靠右，放在日期那一行；用負的外距讓點擊範圍大、又不把那一行撐高 */
+.en-share{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:-8px -7px -8px auto;border-radius:50%;color:var(--fg2)}
+.en-share svg{width:16px;height:16px}
+.en-share:active{background:var(--chip)}
 .en-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;margin-top:7px;padding:0;text-align:left;font-size:14.5px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere}
 .en-note .nt-sp{margin-right:6px;font-style:normal;font-size:11.5px}
 .en-note:active{opacity:.6}

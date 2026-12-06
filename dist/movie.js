@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-2332
+// @movie-schedule-app 電影行程 v2026.12.06-2346
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -975,6 +975,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-top .nt-score{flex:none}
 .en-top .nt-rep{flex:none}
 .en-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:12.5px;color:var(--fg2)}
+/* 這一筆的分享（紙飛機）：靠右，放在日期那一行；用負的外距讓點擊範圍大、又不把那一行撐高 */
+.en-share{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:-8px -7px -8px auto;border-radius:50%;color:var(--fg2)}
+.en-share svg{width:16px;height:16px}
+.en-share:active{background:var(--chip)}
 .en-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;margin-top:7px;padding:0;text-align:left;font-size:14.5px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere}
 .en-note .nt-sp{margin-right:6px;font-style:normal;font-size:11.5px}
 .en-note:active{opacity:.6}
@@ -1854,7 +1858,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
-      { kind: "new", text: "社群動態上只打了分數、沒寫貼文的紀錄也可以分享成圖卡" },
+      { kind: "new", text: "片單、個人頁、社群動態上的每一筆紀錄都可以分享成圖卡（只打了分數、沒寫貼文的也可以）" },
       { kind: "new", text: "貼文底下的留言也可以分享和檢舉：分享做成的圖卡會把原本那則貼文和留言串在一起" },
       { kind: "better", text: "首頁的年度回顧卡片只在登入而且片單裡有片時出現；用電腦第一次開啟不再先跳「加到主畫面」那一頁" },
       { kind: "better", text: "「分享片刻給朋友」的句子換成九種不同的重點（電影頁、評分、討論區、特典收藏、追蹤影人、票房、影展…），不再每句都在講影城數" },
