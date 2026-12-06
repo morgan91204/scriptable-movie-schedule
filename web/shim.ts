@@ -623,7 +623,7 @@ const lsGet = (k: string) => { try { return localStorage.getItem(k) || ""; } cat
 const lsSet = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (_) {} };
 const syncPost = async (path: string, body: Record<string, unknown>): Promise<any> => {
   const r = await fetch("/api/sync/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  if (r.status === 401 && path !== "login") lsSet(SY.token, ""); // 登入憑證失效（在別台按了「刪除並登出」）
+  if (r.status === 401 && path !== "login" && path !== "admin-key") lsSet(SY.token, ""); // 登入憑證失效（在別台按了「刪除並登出」）
   return r.json();
 };
 g.__sync = {

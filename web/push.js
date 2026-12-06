@@ -358,7 +358,7 @@ export class PushHub {
     if (!/^[0-9a-f]{64}$/.test(token)) return json({ error: "not signed in" }, 401);
     const tkey = "t:" + (await sha256hex(token));
     const sess = await this.state.storage.get(tkey);
-    if (!sess) return json({ error: "not signed in" }, 401);
+    if (!sess) { this.bump("sess-gone"); return json({ error: "not signed in" }, 401); } // 記一筆：有幾台裝置拿著已經失效的登入憑證（用量頁看得到，查「是不是很多人被登出」用）
     const ukey = "u:" + sess.uid;
     if (path === "/sync/get") { const u = await this.state.storage.get(ukey); return json({ ok: true, data: u ? u.data : null, at: u ? u.at : 0 }); }
     if (path === "/sync/put") {
@@ -501,8 +501,9 @@ export class PushHub {
       if (!admin || !this.env.RATINGS) return json({ error: "forbidden" }, 403);
       try { return json({ ok: true, result: await this.env.RATINGS.admin(b.body || {}) }); } catch (e) { return json({ error: "評分伺服器沒有回應" }, 502); }
     }
-    if (path === "/sync/logout") { await this.state.storage.delete(tkey); return json({ ok: true }); }
+    if (path === "/sync/logout") { if (!sess.byKey) this.bump("logout"); await this.state.storage.delete(tkey); return json({ ok: true }); }
     if (path === "/sync/wipe") {
+      this.bump("wipe");
       await this.state.storage.delete(ukey);
       await this.state.storage.delete("fu:" + String(sess.uid).slice(0, 40)); // 回饋不再跟這個帳號連在一起
       const all = await this.state.storage.list({ prefix: "t:" });
