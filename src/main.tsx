@@ -1566,6 +1566,7 @@ class App {
   }
   /** 寫了短評、回覆或追蹤別人之後：還沒開通知的話問一次要不要開（只問一次；之後社群頁籤上還是有一條提醒） */
   /** 第一次從主畫面開啟：問完通知之後，邀請用 Google 登入（只問這一次；已經登入的不問） */
+  peopleTipDue = false;
   askLogin(): void {
     const sy = this.sync();
     if (!sy || sy.on()) return;
@@ -3022,13 +3023,35 @@ class App {
       </div>
     );
   }
+  /** 管理員換圖：選一張照片 → 跟使用者上傳一樣先縮成長邊 1280 的 JPEG（拍攝資訊不會帶上去）→ 上傳 → 把舊的那張換成它。
+   *  用到舊圖的特典都改用新圖，照片還是算原本上傳的人的 */
+  async adminSwap(id: number): Promise<void> {
+    const G = globalThis as any;
+    const f: { name: string; data: ArrayBuffer } | undefined = (G.__files || [])[0];
+    G.__files = null;
+    if (!f) return;
+    await this.ui.toast("上傳中…");
+    const src = G.URL.createObjectURL(new G.Blob([f.data]));
+    let data = "";
+    try {
+      const img: any = await new Promise((ok, bad) => { const im = new G.Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error("讀不到這張照片")); im.src = src; });
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = G.document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      data = c.toDataURL("image/jpeg", 0.85);
+    } finally { G.URL.revokeObjectURL(src); }
+    const up = await social<{ url: string }>("gift-upload", { img: data, m: "", share: false });
+    const d = await social<{ removed?: boolean }>("upload-swap", { id, url: up.url });
+    this.adminTodo = null;
+    await this.ui.toast(d.removed ? "已換圖，舊的那張也刪了" : "已換圖；舊的那張在 ImgBB 上沒刪成功，請點刪除頁");
+  }
   /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉；自動刪除沒成功的（rm = 2）到「刪除頁」手動刪 */
   async adminUploadsView(): Promise<string> {
     const r = await social<{ list: { id: number; url: string; del: string; gone: number; rm?: number; wiped?: number; at: number; name: string; used: number; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", {});
     const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section title={`最近 ${r.list.length} 張`} hint="拿掉：用到這張的特典改成不配圖，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。">
+        <Section title={`最近 ${r.list.length} 張`} hint="換圖：選一張品質比較好的照片換掉這一張，用到它的特典都會改用新圖，照片還是算原本上傳的人的。拿掉：用到這張的特典改成不配圖，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。">
           {r.list.length ? r.list.map((x) => (
             <div class="item up-row">
               <img class="up-th" src={x.url} alt="" loading="lazy" />
@@ -3040,6 +3063,7 @@ class App {
                   {x.del && x.rm !== 1 ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
                   {x.rm === 2 ? <button type="button" onTap={async () => { try { await social("upload-rm-done", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成刪好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>刪好了</button> : null}
                   {x.rep && !x.gone ? <button type="button" onTap={async () => { try { await social("upload-keep", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成沒問題"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>沒問題</button> : null}
+                  {x.gone ? null : <label>換圖<input type="file" accept="image/*" aria-label="換成另一張照片" onFile={async () => { try { await this.adminSwap(x.id); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }} /></label>}
                   {x.gone ? null : <button type="button" class="up-drop" onTap={async () => { try { const d = await social<{ removed?: boolean }>("upload-drop", { id: x.id }); this.adminTodo = null; await this.ui.toast(d.removed ? "已拿掉，ImgBB 上也刪了" : "已拿掉；ImgBB 上沒刪成功，請點刪除頁"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>拿掉</button>}
                 </span>
               </div>
@@ -5859,7 +5883,38 @@ class App {
   // ── 影人（演員、導演、監製、編劇）──
   castOpenFor = ""; // 哪一部片的演員名單展開了（預設列 5 位）
   /** 簡介和演職員：名字一個一個可以點（進影人頁）。沒有分開的名字（影展片的文字）就照原本的排法 */
+  /** 第一次看到有演職員的電影頁：跳一頁介紹影人功能（每台裝置只出現一次） */
+  peopleTip(): void {
+    if (!IS_WEB || this.settings.peopleTipSeen || this.peopleTipDue) return;
+    this.peopleTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.peopleTipDue = false;
+      if (this.settings.peopleTipSeen || this.stack.length !== depth) return; // 已經離開那一頁就下次再說
+      this.settings.peopleTipSeen = Date.now(); saveSettings(this.settings);
+      this.go(() => (
+        <Page title="新功能：影人" onBack={() => this.back()}>
+          <Section>
+            <div class="nb-ask">
+              <div class="nb-ico" aria-hidden="true">🎬</div>
+              <b>簡介多了導演、編劇、演員</b>
+              <p>電影頁的簡介下面現在會列出導演、監製、編劇和演員。</p>
+            </div>
+            <Item icon="👆" title="點名字看作品" subtitle="點任何一位的名字，看他參與過的其他電影" chevron={false} />
+            <Item icon="♥" title="收藏影人" subtitle="在影人頁按愛心收藏，他有新片上映會出現在首頁" chevron={false} />
+            <Item icon="🔍" title="首頁可以直接搜尋" subtitle="首頁的搜尋框輸入名字，就能找到影人" chevron={false} />
+            <Item icon="⚙️" title="在首頁管理收藏" subtitle="首頁「收藏影人」裡可以新增、取消收藏" chevron={false} />
+            <div class="nt-form">
+              <Button label="知道了" onTap={() => this.back()} />
+            </div>
+          </Section>
+        </Page>
+      ));
+      this.ui.refresh().catch(() => false);
+    }, 900);
+  }
   aboutBody(about: AboutOut, key: string): string {
+    if (about.lines.some((l) => l.people.some((p) => p.id))) this.peopleTip();
     if (!about.lines.length) return <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />;
     const rows = about.lines.map((l) => {
       const cut = (l.label === "演員" || l.label === "主演") && l.people.length > 6 && this.castOpenFor !== key ? 5 : l.people.length;

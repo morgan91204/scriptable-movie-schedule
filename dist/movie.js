@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-0914
+// @movie-schedule-app 電影行程 v2026.12.06-0937
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -394,7 +394,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .up-tx{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;color:var(--fg2)}
 .up-tx b{font-size:15px;color:var(--fg)}
 .up-act{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}
-.up-act button{color:var(--accent);font-size:14px;padding:4px 0}
+.up-act button,.up-act label{color:var(--accent);font-size:14px;padding:4px 0}
+.up-act label{position:relative;overflow:hidden;cursor:pointer}
+.up-act label input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .up-act .up-drop{color:var(--red,#ff3b30)}
 .gw-share{display:flex;align-items:flex-start;gap:8px;padding:0 var(--inset) 12px;font-size:13px;line-height:1.45;color:var(--fg2)}
 .gw-share input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--accent)}
@@ -1545,6 +1547,9 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "「關於與資料來源」和「隱私權政策」上面多了返回鍵，看完可以直接回到片刻" },
+      { kind: "new", text: "第一次打開有演職員的電影頁時，會跳出影人功能的介紹（點名字看作品、收藏影人、首頁搜尋與管理）" },
+      { kind: "new", text: "管理員可以把使用者上傳的特典照片換成品質比較好的圖" },
       { kind: "better", text: "刪除帳號（或刪除片單和個人檔案）時，你上傳過的特典照片會一併從圖片代管服務移除，不用再另外請站長處理" },
       { kind: "better", text: "使用者資料的每日備份改成只保留最近 30 天；隱私權政策同步更新" },
       { kind: "better", text: "修正 iPhone 上底部的頁籤列有時浮在畫面中間：選完週次、日期這類選單之後版面沒有歸位" },

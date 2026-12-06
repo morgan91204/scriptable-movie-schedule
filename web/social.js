@@ -1126,7 +1126,7 @@ export async function social(hub, path, b) {
     for (const r of all(sql, "SELECT url, share FROM uploads WHERE uid = ? AND m = ? AND gone = 0", uid, m)) own[r.url] = !!r.share;
     return json({ ok: true, list, own });
   }
-  if (op === "upload-list" || op === "upload-drop" || op === "upload-keep" || op === "upload-rm-done") {
+  if (op === "upload-list" || op === "upload-drop" || op === "upload-keep" || op === "upload-rm-done" || op === "upload-swap") {
     // 管理員：最近上傳的特典照片（看有沒有不適當的）。拿掉 = 用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉（沒刪成功的標 rm = 2，到刪除頁手動刪）
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     if (op === "upload-drop") {
@@ -1136,6 +1136,19 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM upload_reports WHERE url = ?", row.url);
       const removed = row.rm === 1 || (await imgbbRemove(hub.env, row.del)); // ImgBB 上的檔案也刪掉；沒成功就標成要手動刪
       sql.exec("UPDATE uploads SET gone = 1, share = 0, rm = ? WHERE id = ?", removed ? 1 : 2, row.id);
+      return json({ ok: true, removed });
+    }
+    if (op === "upload-swap") {
+      // 管理員換圖：把一張照片換成管理員剛上傳的另一張（品質比較好的）。用到舊圖的特典全部改用新圖；
+      // 新圖接手舊圖的上傳者、片名、分享設定（照片還是算原本那個人的），舊圖拿掉並從 ImgBB 刪除
+      const old = one(sql, "SELECT * FROM uploads WHERE id = ? AND gone = 0", Number(b.id) || 0);
+      const neu = one(sql, "SELECT * FROM uploads WHERE url = ? AND uid = ? AND gone = 0", String(b.url || ""), uid);
+      if (!old || !neu || old.id === neu.id) return json({ error: "not found" }, 404);
+      sql.exec("UPDATE gifts SET img = ? WHERE img = ?", neu.url, old.url);
+      sql.exec("UPDATE uploads SET uid = ?, m = ?, share = ? WHERE id = ?", old.uid, old.m, old.share, neu.id);
+      sql.exec("DELETE FROM upload_reports WHERE url = ?", old.url);
+      const removed = await imgbbRemove(hub.env, old.del);
+      sql.exec("UPDATE uploads SET gone = 1, share = 0, rm = ? WHERE id = ?", removed ? 1 : 2, old.id);
       return json({ ok: true, removed });
     }
     if (op === "upload-rm-done") { // 管理員到刪除頁手動刪好了

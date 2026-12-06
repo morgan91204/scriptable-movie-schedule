@@ -28,9 +28,15 @@ li{margin:5px 0}
 .card p{margin:4px 0}
 footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--fg2)}
 footer a{margin-right:14px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar div{max-width:720px;margin:0 auto;padding:0 18px;height:44px;display:flex;align-items:center}
+.back{display:flex;align-items:center;gap:6px;height:44px;padding-right:12px;font-size:17px}
+.back:hover{text-decoration:none}
 </style>
 </head>
 <body>
+<div class="bar"><div><a class="back" href="/" onclick="try{if(window.opener&amp;&amp;history.length<2){window.close();}else if(history.length>1&amp;&amp;document.referrer.indexOf(location.origin)===0){history.back();return false;}}catch(e){}"><svg viewBox="0 0 10 16" width="10" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg>返回</a>
+</div></div>
 <main>
 <nav><a href="/">片刻</a> › 隱私權政策</nav>
 <h1>隱私權政策</h1>
