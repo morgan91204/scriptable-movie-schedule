@@ -2163,11 +2163,25 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (d && typeof d === "object" && typeof d.title === "string" && normTitle(d.title) === k) d.release = im.rd;
     }
   }
+  var metaLast = null;
+  function fixListRelease(m) {
+    if (m) metaLast = m;
+    const movies = metaLast && metaLast.movies;
+    if (!movies || !moviesCache) return;
+    for (const x of moviesCache) {
+      const e = movies[normTitle(x.title)] || movies[normTitle(baseTitle(x.title))];
+      if (e && e.rd && e.rd0 && x.release === e.rd0) x.release = e.rd;
+    }
+  }
   function loadMeta() {
     if (!metaOn) return Promise.resolve(null);
     const wait = metaPatchPending();
     if (metaMem && Date.now() - metaMem.at < (wait ? 3e5 : 18e5)) return metaMem.job;
-    const fresh = (m) => applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 864e5 ? m : null);
+    const fresh = (m) => {
+      const out = applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 864e5 ? m : null);
+      fixListRelease(out);
+      return out;
+    };
     const job = (async () => {
       let disk = null;
       try {
@@ -3157,6 +3171,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999"));
       moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
+      await Promise.race([loadMeta().catch(() => null), delay(1500)]);
+      fixListRelease();
       if (later.length) await Promise.race([Promise.all(later.map((f) => f())), delay(1200)]);
     }
     return moviesCache;
@@ -5563,7 +5579,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       for (const m of movies) {
         const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
         const id = e && e.im && e.im.id || (String(e && e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
-        if (id) now.push({ title: m.title, year: yearOf(m.release || e && e.rd), id });
+        const rel = e && e.rd && e.rd0 && m.release === e.rd0 ? e.rd : m.release || e && e.rd;
+        if (id) now.push({ title: m.title, year: yearOf(rel), id });
       }
       const ys = box && box.years || {};
       for (const y of Object.keys(ys)) for (const x of ys[y]) {
@@ -6671,7 +6688,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1904",
+    version: "2026.12.06-1919",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

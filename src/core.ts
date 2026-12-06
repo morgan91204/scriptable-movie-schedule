@@ -1359,12 +1359,24 @@ export function metaPatchIdent(title: string, im: IdentOver, poster = ""): void 
   // 電影頁記著的那幾份（各來源、合併後的）直接換成新的上映日
   if (im.rd) for (const c of [chainDayCache, movieDayCache, mergedDayCache, twDayCache] as Record<string, unknown>[]) for (const ck of Object.keys(c)) { const d = c[ck] as { title?: string; release?: string } | null; if (d && typeof d === "object" && typeof d.title === "string" && normTitle(d.title) === k) d.release = im.rd; }
 }
+/** 管理員更正過上映日的片（伺服器資料的 rd／rd0）：片單上那一筆還是來源給的舊日期（rd0）的，換成更正後的。
+ *  片單的上映日到處都在用（releaseOf → 管理員的認定照哪一年、海報、類別）：不換的話，會照來源給錯的那一年去找到同名舊片的認定 */
+let metaLast: MetaFile | null = null;
+function fixListRelease(m?: MetaFile | null): void {
+  if (m) metaLast = m;
+  const movies = metaLast && metaLast.movies;
+  if (!movies || !moviesCache) return;
+  for (const x of moviesCache) {
+    const e = movies[normTitle(x.title)] || movies[normTitle(baseTitle(x.title))];
+    if (e && e.rd && e.rd0 && x.release === e.rd0) x.release = e.rd;
+  }
+}
 /** 讀伺服器資料（記憶體 30 分鐘、手機 1 小時；超過 3 天沒更新就不用）。最多等 4 秒，讀不到回傳 null */
 function loadMeta(): Promise<MetaFile | null> {
   if (!metaOn) return Promise.resolve(null);
   const wait = metaPatchPending(); // 有等伺服器跟上的認定：5 分鐘重抓一次（平常記憶體 30 分鐘、手機 1 小時）
   if (metaMem && Date.now() - metaMem.at < (wait ? 300e3 : 1800e3)) return metaMem.job;
-  const fresh = (m: MetaFile | null) => applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 86400e3 ? m : null);
+  const fresh = (m: MetaFile | null) => { const out = applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 86400e3 ? m : null); fixListRelease(out); return out; };
   const job = (async (): Promise<MetaFile | null> => {
     let disk: { at: number; data: MetaFile } | null = null;
     try {
@@ -2431,6 +2443,9 @@ export async function loadMovies(): Promise<TwMovie[]> {
     }
     const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999")); // 快上映的排前面
     moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
+    // 管理員更正過上映日的片：片單上也用更正後的（伺服器資料還沒讀到的話最多等 1.5 秒；之後讀到會再補）
+    await Promise.race([loadMeta().catch(() => null), delay(1500)]);
+    fixListRelease();
     if (later.length) await Promise.race([Promise.all(later.map((f) => f())), delay(1200)]); // 通常幾百毫秒就好；慢的話不等，數好自己會更新
   }
   return moviesCache;
@@ -5180,7 +5195,9 @@ export function loadFilmIndex(): Promise<{ ix: FilmIndex; movies: TwMovie[]; soo
     for (const m of movies) {
       const e = meta && ((meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]) as (MetaEntry & { im?: { id?: string } }) | undefined);
       const id = (e && e.im && e.im.id) || (String((e && e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [])[0] || "";
-      if (id) now.push({ title: m.title, year: yearOf(m.release || (e && e.rd)), id });
+      // 管理員更正過上映日的片（來源給錯年份）：照更正後的那一年，不然會被當成同名舊片、寫入時帶到舊片的編號
+      const rel = e && e.rd && e.rd0 && m.release === e.rd0 ? e.rd : m.release || (e && e.rd);
+      if (id) now.push({ title: m.title, year: yearOf(rel), id });
     }
     const ys = (box && box.years) || {};
     for (const y of Object.keys(ys)) for (const x of ys[y]) {
