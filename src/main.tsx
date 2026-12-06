@@ -2491,7 +2491,6 @@ class App {
     );
   }
   /** 管理員：帳號管理。被檢舉的、被停用的帳號；可以停用個人頁、清掉檢舉、強制改暱稱 */
-  fidPlan: { map: { k: string; fid: string }[]; entries: number; gifts: number; favs: number; list: { k: string; title: string; e: number; g: number; f: number }[] } | null = null; // 補編號：伺服器算好「會改幾筆」、等管理員按確定
   adminUserQ = "";
   adminUserAll = false; // 帳號管理：列全部帳號（不是只列被檢舉、被停用的）
   /** 管理員：盤點有使用者資料的片（片單、收藏、特典）各自有沒有電影編號。只看片名和筆數，不看是誰的 */
@@ -2544,11 +2543,16 @@ class App {
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     const mp = this.movePlan;
+    // 還沒帶正式編號、但現在認得出是哪一部的舊紀錄：進這一頁就先問伺服器會補幾筆（只算不寫），有才顯示「補上」
+    const fidMap = list.filter((r) => got(r).id && !r.pub && !got(r).multi && r.diary + r.gifts + r.favs > (r.idn || 0)).map((r) => ({ k: r.k, fid: got(r).id }));
+    let fill: { entries: number; gifts: number; favs: number; list: { k: string; title: string; e: number; g: number; f: number }[] } | null = null;
+    if (fidMap.length) try { const d = await sy.adm("users", { op: "fid-apply", map: fidMap }); if (d.entries + d.gifts + d.favs) fill = { entries: d.entries, gifts: d.gifts, favs: d.favs, list: Array.isArray(d.list) ? d.list : [] }; } catch {}
+    const bare = Math.max(0, sum((r) => r.diary + r.gifts + r.favs) - idn - tmp);
     const text = [
       `盤點：${list.length} 部片（帳號同步資料 ${users} 份）`,
       `片單 ${sum((r) => r.diary)} 筆、特典 ${sum((r) => r.gifts)} 件、收藏 ${sum((r) => r.favs)} 筆`,
       ["管理員", "上映中", "即將上映", "歷年", "官網戲院", "片庫", "沒有編號"].filter((s) => by[s]).map((s) => `${s} ${by[s]}`).join("、"),
-      `紀錄上已帶編號 ${idn} 筆、暫時編號 ${tmp} 筆`,
+      `紀錄上已帶編號 ${idn} 筆、暫時編號 ${tmp} 筆、還沒有編號 ${bare} 筆`,
       "", `暫時編號超過 30 天（${stale.length}）`, ...stale.map((r) => `- ${r.title}｜${use(r)}`),
       "", `沒有編號（${none.length}）`, ...none.map((r) => `- ${r.title}${r.fest ? "（影展）" : ""}｜${use(r)}`),
       "", `同名對到多個編號（${multi.length}）`, ...multi.map((r) => `- ${r.title}｜${(got(r).multi || []).join("、")}｜${use(r)}`),
@@ -2566,31 +2570,20 @@ class App {
         <Section hint="新的評分、短評、片單、特典、收藏會同時記下電影編號；查不到編號的先記暫時編號，之後查到會換成正式的。">
           <Item kv title="紀錄上已帶編號" right={`${idn} 筆`} chevron={false} />
           <Item kv title="暫時編號" right={`${tmp} 筆`} chevron={false} />
+          {bare ? <Item kv title="還沒有編號" right={`${bare} 筆`} chevron={false} /> : null}
         </Section>
         <Section><div class="nt-form"><Button label="複製盤點結果" kind="secondary" onTap={async () => { Pasteboard.copy(text); await this.ui.toast("已複製"); }} /></div></Section>
-        {/* 第 3 階段：把舊紀錄補上編號。先問伺服器會改幾筆，確認了才寫入；只補還沒有編號的，片名和其他欄位不動 */}
-        <Section title="把舊紀錄補上編號" hint="照上面的對照，替還沒有編號的片單、特典、收藏補上電影編號。只多記一個編號，片名和其他內容不動；做之前請確認今天的備份已經存好。">
-          {this.fidPlan ? <Note kind="warn" text={`會替 ${this.fidPlan.map.length} 部片的片單 ${this.fidPlan.entries} 筆、特典 ${this.fidPlan.gifts} 件、收藏 ${this.fidPlan.favs} 筆補上電影編號。`} /> : null}
-          {this.fidPlan && this.fidPlan.list.length ? this.fidPlan.list.slice().sort((a, b) => b.e + b.g + b.f - (a.e + a.g + a.f)).slice(0, 80).map((x) => <Item kv title={x.title} right={[x.e ? `片單 ${x.e}` : "", x.g ? `特典 ${x.g}` : "", x.f ? `收藏 ${x.f}` : ""].filter(Boolean).join("・")} chevron={false} />).join("") : null}
-          <div class="nt-form">
-            {this.fidPlan ? (
-              <Button label="確定補上" onTap={async () => {
-                const plan = this.fidPlan; this.fidPlan = null;
-                if (!plan) return;
-                try { const r = await sy.adm("users", { op: "fid-apply", map: plan.map, go: true }); await this.ui.toast(`已補上：片單 ${r.entries}、特典 ${r.gifts}、收藏 ${r.favs}`); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+        {/* 舊紀錄補編號：進頁面時已經先算好（只算不寫）。有得補才出現；只補還沒有正式編號的，片名和其他欄位不動 */}
+        {fill ? (
+          <Section title={`可以補上編號（${fill.entries + fill.gifts + fill.favs} 筆）`} hint="這些紀錄寫入時還查不到是哪一部，現在認得出來了。只多記一個編號，片名和其他內容不動。">
+            {fill.list.slice().sort((a, b) => b.e + b.g + b.f - (a.e + a.g + a.f)).slice(0, 80).map((x) => <Item kv title={x.title} right={[x.e ? `片單 ${x.e}` : "", x.g ? `特典 ${x.g}` : "", x.f ? `收藏 ${x.f}` : ""].filter(Boolean).join("・")} chevron={false} />).join("")}
+            <div class="nt-form">
+              <Button label="補上編號" onTap={async () => {
+                try { const r = await sy.adm("users", { op: "fid-apply", map: fidMap, go: true }); await this.ui.toast(`已補上：片單 ${r.entries}、特典 ${r.gifts}、收藏 ${r.favs}`); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
               }} />
-            ) : (
-              <Button label="看看會補幾筆" kind="secondary" onTap={async () => {
-                const map = list.filter((r) => got(r).id && !r.pub && !got(r).multi).map((r) => ({ k: r.k, fid: got(r).id }));
-                try {
-                  const d = await sy.adm("users", { op: "fid-apply", map });
-                  if (!(d.entries + d.gifts + d.favs)) { await this.ui.toast("沒有需要補的紀錄"); return; }
-                  this.fidPlan = { map, entries: d.entries, gifts: d.gifts, favs: d.favs, list: Array.isArray(d.list) ? d.list : [] };
-                } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }} />
-            )}
-          </div>
-        </Section>
+            </div>
+          </Section>
+        ) : null}
         {/* 第 4 階段：合併／分開。逐筆核可；先看會搬幾筆，確定了才搬。搬過的可以再按一次（把後來才寫到舊位置的也搬過去） */}
         {mp ? (
           <Section title="確定要搬嗎" hint="搬了不能自動復原；做之前請確認今天的備份已經存好。同一個人兩邊都有紀錄時留比較新的那一筆。">
@@ -2974,12 +2967,17 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享短評圖卡"], ["plink", "從分享的個人頁連結點進來"], ["ylink", "從年度回顧圖的 QR Code 點進來"], ["nlink", "從短評圖卡的 QR Code 點進來"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享短評圖卡"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "短評圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
-    const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 個帳號）`).join("、");
-    const acts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"], ["act-vote", "評分"], ["act-note", "短評／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
+    const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
+    const accts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"]]);
+    const acts = (d: Day) => pick(d, [["act-vote", "評分"], ["act-note", "短評／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
-    const extra = (d: Day) => [pick(d, [["push-fav", "收藏通知"], ["push-social", "社群通知"], ["push-admin", "管理員通知"]]) && "送出通知：" + pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]), pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]) && "實際對外抓取：" + pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `抓取失敗 ${num(d.n["fetch-fail"])}` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""].filter(Boolean).join("｜");
+    const pushes = (d: Day) => pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]);
+    const outs = (d: Day) => [pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `失敗 ${num(d.n["fetch-fail"])}` : ""].filter(Boolean).join("、");
+    // 每一天的明細：左邊是項目名稱、右邊是數字，一項一列（沒有數字的不列）
+    const kv = (label: string, v: string | string[]) => { const a = (Array.isArray(v) ? v : [v]).filter(Boolean); return a.length ? `<dt>${label}</dt><dd>${a.map((x) => `<div>${esc(x)}</div>`).join("")}</dd>` : ""; };
     // 今天各小時的請求數（資料是 UTC 的鐘點，換成台灣時間；一天從早上 8 點開始）
     const hours = (d: Day) => {
       const hs = Array.from({ length: 24 }, (_, i) => { const utc = i, tpe = (utc + 8) % 24; return { tpe, n: d.n["h" + String(utc).padStart(2, "0")] || 0 }; });
@@ -3003,12 +3001,18 @@ class App {
         <div class="us-day">
           <div class="us-top"><b>{esc(d.day.slice(5).replace("-", "/"))}{d.day === today ? "（今天）" : ""}</b><span>{num(total)} 個請求｜{pct}%</span></div>
           <div class="us-bar"><i style={`width:${Math.min(100, Math.max(1, pct))}%`} class={pct >= 80 ? "bad" : pct >= 50 ? "warn" : ""} /></div>
-          <div class="us-sub2">{d.devices ? `約 ${num(d.devices)} 台裝置，平均每台 ${num(total / d.devices)} 個` : "裝置數還沒有資料"}{d.accounts ? `｜其中登入的帳號 ${num(d.accounts)} 個` : ""}</div>
-          <div class="us-sub2">{esc(parts)}{f ? `｜查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : ""}</div>
-          {acts(d) ? <div class="us-sub2">{esc(acts(d))}</div> : null}
-          {favs(d) ? <div class="us-sub2">有收藏的裝置：{esc(favs(d))}</div> : null}
-          {evs(d) ? <div class="us-sub2">{esc(evs(d))}</div> : d.day === today ? <div class="us-sub2">年度回顧、分享個人頁、分享片刻給朋友：今天還沒有人用</div> : null}
-          {extra(d) ? <div class="us-sub2">{esc(extra(d))}</div> : null}
+          <dl class="us-kv">
+            {kv("裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料")}
+            {kv("登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : "")}
+            {kv("請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""])}
+            {kv("帳號", accts(d))}
+            {kv("互動", acts(d))}
+            {kv("有收藏", favs(d))}
+            {kv("分享", evs(d).length ? evs(d) : d.day === today ? "今天還沒有人用（年度回顧、分享）" : "")}
+            {kv("點進來", ins(d))}
+            {kv("送出通知", pushes(d))}
+            {kv("對外抓取", outs(d))}
+          </dl>
           {d.day === today ? hours(d) : null}
         </div>
       );
