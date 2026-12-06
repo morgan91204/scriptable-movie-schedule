@@ -68,6 +68,7 @@ const BELL = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke
 const SOCIAL_TAG = /^(reply|mention|follow|request|accepted|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
 const ARROW_UP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4.5 12.5H9V20h6v-7.5h4.5z"/></svg>';
 const ARROW_DOWN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 11.5H9V4h6v7.5h4.5z"/></svg>';
+const PLANE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3 3 10.2l7.4 3.1L21.5 3z"/><path d="m21.5 3-6.4 18-4.7-7.7"/></svg>';
 const BUBBLE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.2A8.5 8.5 0 1 1 20.5 11.5z"/></svg>';
 const MAG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>';
 const PERSON_ADD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20a7 7 0 0 1 14 0"/><path d="M19 7v6M16 10h6"/></svg>';
@@ -2862,6 +2863,8 @@ class App {
               <button class="po-v d" aria-label="噓" aria-pressed={lk.my === -1 ? "true" : "false"} onTap={() => this.feedVote(e, -1)}>{ARROW_DOWN}</button>
             </span>)}
             {lk.id ? <button class="po-pill" aria-label={`留言，目前 ${lk.c || 0} 則`} onTap={toNotes}>{BUBBLE}{lk.c ? <b>{lk.c}</b> : null}</button> : null}
+            {/* 紙飛機：跟討論區的一樣——點一下叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
+            {IS_WEB && lk.id && e.x && !e.sp ? <><span class="po-sp" /><button class="po-ib" aria-label="分享（長按複製連結）" onTap={() => this.quickShareNote(e.title, { id: lk.id!, x: e.x, sp: 0, s: e.s, at: e.at, by: e.by } as ReviewNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button></> : null}
           </div>
         ) : null}
         {who.length ? <div class="po-lk">{who.map((n) => <b>{esc(n)}</b>).join("、")} 推了</div> : null}
@@ -4897,7 +4900,7 @@ class App {
     }
     const ICO = {
       more: '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
-      share: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3 3 10.2l7.4 3.1L21.5 3z"/><path d="m21.5 3-6.4 18-4.7-7.7"/></svg>',
+      share: PLANE,
     };
     /** 這一則能不能做成圖卡分享：沒有雷、沒刪沒藏；別人的要有公開個人頁（有暱稱才顯示 by） */
     const canShare = (n: ReviewNote) => IS_WEB && !n.sp && !n.del && !n.hidden && !!(n.mine || n.by);
