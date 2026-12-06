@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1330
+// @movie-schedule-app 電影行程 v2026.12.06-1347
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1109,7 +1109,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ac-mark{position:absolute;right:-4px;bottom:-3px;width:19px;height:19px;border-radius:50%;font-style:normal;font-size:10px;line-height:19px;text-align:center;color:#fff;background:var(--fg2);box-shadow:0 0 0 2px var(--card)}
 .ac-av2+.ac-mark{right:auto;left:-4px}
 .ac-mark.up{background:#ff6a00}
-.ac-mark.like{background:#ff3b30}
+.ac-mark.like{background:#ff6a00}
 .po-list{display:flex;flex-direction:column;gap:var(--gap-note)}
 .po{padding:var(--inset);border-radius:14px;background:var(--card)}
 .po-hd{display:flex;align-items:center;gap:10px}
@@ -1130,13 +1130,19 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .po-fi b{display:block;font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .po-fi em{display:block;margin-top:3px;font-style:normal;font-size:13px;color:var(--fg2)}
 .po-film .nt-score{flex:none;white-space:nowrap}
-.po-acts{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:6px;border-top:1px solid var(--line)}
-.po-a{display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;height:36px;margin-left:-7px;padding:0 7px;border-radius:18px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--fg)}
-.po-a+.po-a{margin-left:0}
-.po-a.on{color:#ff3b30}
-.po-acts:last-child{margin-bottom:-8px}
-.po-a:active{background:var(--chip)}
-.po-lk{margin-top:2px;font-size:13px;line-height:1.4;color:var(--fg2)}
+.po-acts{display:flex;align-items:center;gap:8px;margin-top:12px}
+.po-vote{display:flex;align-items:center;height:36px;border:1px solid var(--line);border-radius:18px}
+.po-vote>i{width:1px;height:18px;background:var(--line)}
+.po-v{display:flex;align-items:center;justify-content:center;gap:6px;min-width:42px;height:34px;padding:0 10px;border-radius:17px;color:var(--fg)}
+.po-v b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.po-v:active{background:var(--chip)}
+.po-vote.up .po-v.u{color:#ff6a00}
+.po-vote.down .po-v.d,.po-vote.down .po-v.u b{color:#5e7bff}
+.po-vote.up .po-v.u svg,.po-vote.down .po-v.d svg{fill:currentColor}
+.po-pill{display:flex;align-items:center;justify-content:center;gap:6px;min-width:46px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;color:var(--fg)}
+.po-pill b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.po-pill:active{background:var(--chip)}
+.po-lk{margin-top:8px;font-size:13px;line-height:1.4;color:var(--fg2)}
 .po-lk b{font-weight:600;color:var(--fg)}
 .po-cm{display:block;width:100%;margin-top:6px;padding:0;text-align:left;font-size:14px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere}
 .po-cm b{margin-right:6px;font-weight:700}
@@ -1172,10 +1178,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fc-x.dim{color:var(--fg2);font-size:14px}
 .fc-ops{display:flex;gap:16px;margin-top:4px}
 .fc-ops button{padding:0;font-size:12.5px;font-weight:600;color:var(--fg2)}
-.fc-lk{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;width:36px;min-height:36px;margin-right:-7px;padding:4px 0 0;font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg2)}
-.fc-lk svg{width:18px;height:18px}
-.fc-lk.on{color:#ff3b30}
-.fc-lk.off{opacity:.35}
+.fc-vote{flex:none;display:flex;flex-direction:column;align-items:center;width:32px;margin-right:-6px;color:var(--fg2)}
+.fc-v{display:flex;align-items:center;justify-content:center;width:32px;height:26px;padding:0;color:inherit}
+.fc-v svg{width:17px;height:17px}
+.fc-vote b{font-size:12.5px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.fc-vote.off .fc-v{opacity:.3}
+.fc-vote.up .fc-v.u,.fc-vote.up b{color:#ff6a00}
+.fc-vote.down .fc-v.d,.fc-vote.down b{color:#5e7bff}
+.fc-vote.up .fc-v.u svg,.fc-vote.down .fc-v.d svg{fill:currentColor}
 .fc-kids{margin-left:44px}
 .fc-more{display:flex;align-items:center;gap:10px;padding:6px 0 10px;font-size:12.5px;font-weight:600;color:var(--fg2)}
 .fc-more i{width:24px;height:1px;background:var(--fg2);opacity:.5}
@@ -1738,7 +1748,7 @@ var CHANGELOG = [
     date: "2026/12/06",
     items: [
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
-      { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以按讚；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言都能按讚（讚就是短評的推、留言就是討論區的回覆，兩邊是同一份）" },
+      { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以推或噓（顯示推減噓的數字）；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言也能推噓（推噓和留言跟討論區是同一份）" },
       { kind: "better", text: "通知設定改成一種通知一個開關，重新分成社群、收藏的電影（上映／場次）、影展、每週新片、片刻；幾天前提醒、特殊廳、快下檔的條件直接接在各自的開關下面" },
       { kind: "better", text: "設定頁重新分類：通知、加入行事曆（行程名稱、片前預留時間、看完後提醒評分）、開啟方式（導航地圖、外部連結）" },
       { kind: "better", text: "社群頁直接就是動態，「搜尋片友」改成右上角的放大鏡" },
@@ -2000,8 +2010,6 @@ var CHANGELOG = [
 var CHANGELOG_LATEST = CHANGELOG.length ? CHANGELOG[0].id + "#" + CHANGELOG[0].items.length : "";
 
 // src/main.tsx
-var HEART = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.1-8.5 11.3-8.5 11.3z"/></svg>';
-var HEART_ON = HEART.replace('fill="none" stroke="currentColor" stroke-width="1.9"', 'fill="currentColor" stroke="currentColor" stroke-width="1.9"');
 setPlatform(globalThis.__webPlatform || scriptablePlatform);
 if (true) {
   const a = new Alert();

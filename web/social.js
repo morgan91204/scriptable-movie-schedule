@@ -103,6 +103,7 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS activity_seen (\"to\" TEXT PRIMARY KEY, at INTEGER NOT NULL)");
   // 動態上對「只有分數、沒寫短評」的紀錄按的讚（有短評的讚就是那則短評的推，存在評分伺服器）。uid = 那筆紀錄是誰的、by = 誰按的
   sql.exec("CREATE TABLE IF NOT EXISTS entry_likes (uid TEXT NOT NULL, k TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k, by))");
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('entry_likes') WHERE name = 'v'").toArray().length) sql.exec("ALTER TABLE entry_likes ADD COLUMN v INTEGER NOT NULL DEFAULT 1"); // v：1 推、-1 噓
   sql.exec("CREATE TABLE IF NOT EXISTS write_quota (uid TEXT PRIMARY KEY, start INTEGER NOT NULL, n INTEGER NOT NULL)");
 }
 
@@ -941,18 +942,20 @@ export async function social(hub, path, b) {
         const first = kids.find((x) => !x.sp && x.x);
         const fb = first ? withAuthors(sql, { notes: [first] }, uid, r.k).notes[0].by : null;
         const who = all(sql, 'SELECT u.name FROM activity a JOIN users u ON u.uid = a.actor AND u.pub = 1 AND u.hidden = 0 WHERE a."to" = ? AND a.kind = \'up\' AND a.k = ? AND a.note = ? ORDER BY a.at DESC LIMIT 2', a, r.k, n.id);
-        out.lk = { id: n.id, n: Math.max(0, n.p || 0), ...(n.my === 1 ? { my: 1 } : {}), who: names(who), c: kids.length, ...(first ? { c1: { name: fb ? fb.name : "", x: Array.from(first.x).slice(0, 60).join("") } } : {}) };
+        out.lk = { id: n.id, n: n.p || 0, ...(n.my ? { my: n.my } : {}), who: names(who), c: kids.length, ...(first ? { c1: { name: fb ? fb.name : "", x: Array.from(first.x).slice(0, 60).join("") } } : {}) };
       } else {
-        const c = one(sql, "SELECT COUNT(*) AS c FROM entry_likes WHERE uid = ? AND k = ?", r.uid, r.k).c;
-        const who = c ? all(sql, "SELECT u.name FROM entry_likes l JOIN users u ON u.uid = l.by AND u.pub = 1 AND u.hidden = 0 WHERE l.uid = ? AND l.k = ? ORDER BY l.at DESC LIMIT 2", r.uid, r.k) : [];
-        out.lk = { n: c, ...(c && one(sql, "SELECT 1 AS x FROM entry_likes WHERE uid = ? AND k = ? AND by = ?", r.uid, r.k, uid) ? { my: 1 } : {}), who: names(who) };
+        const t = one(sql, "SELECT COUNT(*) AS c, COALESCE(SUM(v), 0) AS p FROM entry_likes WHERE uid = ? AND k = ?", r.uid, r.k);
+        // 誰推的：只列推的人（噓只算在數字裡，不說是誰）
+        const who = t.c ? all(sql, "SELECT u.name FROM entry_likes l JOIN users u ON u.uid = l.by AND u.pub = 1 AND u.hidden = 0 WHERE l.uid = ? AND l.k = ? AND l.v = 1 ORDER BY l.at DESC LIMIT 2", r.uid, r.k) : [];
+        const mine = t.c ? one(sql, "SELECT v FROM entry_likes WHERE uid = ? AND k = ? AND by = ?", r.uid, r.k, uid) : null;
+        out.lk = { n: t.p, ...(mine ? { my: mine.v } : {}), who: names(who) };
       }
       return out;
     });
     return json({ ok: true, list, more, following: counts(sql, uid, false).following });
   }
   if (op === "entry-like") {
-    // 對動態上一筆「只有分數、沒寫短評」的紀錄按讚／收回。要看得到那一筆才能按（對方公開或我有追蹤、那一筆不是只有自己看得到）
+    // 對動態上一筆「只有分數、沒寫短評」的紀錄推／噓／收回。要看得到那一筆才能按（對方公開或我有追蹤、那一筆不是只有自己看得到）
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     const u = one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || ""));
     if (!u || u.hidden || u.uid === uid || !canSee(sql, uid, u)) return json({ error: "not found" }, 404);
@@ -960,10 +963,12 @@ export async function social(hub, path, b) {
     if (!e) return json({ error: "not found" }, 404);
     if (e.x) return json({ error: "has note" }, 409); // 後來寫了短評：改按那則短評的推
     if (!quotaOk(sql, uid)) return json({ error: "too many" }, 429);
-    if (b.on) sql.exec("INSERT OR IGNORE INTO entry_likes (uid, k, by, at) VALUES (?, ?, ?, ?)", u.uid, m, uid, Date.now());
+    // v：1 推、-1 噓、0 收回（舊版 App 送的是 on）
+    const v = b.v === undefined ? (b.on ? 1 : 0) : Number(b.v) === 1 ? 1 : Number(b.v) === -1 ? -1 : 0;
+    if (v) sql.exec("INSERT INTO entry_likes (uid, k, by, at, v) VALUES (?, ?, ?, ?, ?) ON CONFLICT(uid, k, by) DO UPDATE SET v = excluded.v, at = excluded.at", u.uid, m, uid, Date.now(), v);
     else sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ? AND by = ?", u.uid, m, uid);
-    notify(sql, u.uid.slice(0, 40), b.on ? "like" : "unlike", uid, { k: m, title: e.title });
-    return json({ ok: true, n: one(sql, "SELECT COUNT(*) AS c FROM entry_likes WHERE uid = ? AND k = ?", u.uid, m).c, my: b.on ? 1 : 0 });
+    notify(sql, u.uid.slice(0, 40), v === 1 ? "like" : "unlike", uid, { k: m, title: e.title }); // 噓不通知
+    return json({ ok: true, n: one(sql, "SELECT COALESCE(SUM(v), 0) AS p FROM entry_likes WHERE uid = ? AND k = ?", u.uid, m).p, my: v });
   }
   if (op === "friends") {
     if (!okKey(m)) return json({ error: "bad request" }, 400);

@@ -66,8 +66,8 @@ async function currentCalendar(s: Settings): Promise<Calendar> {
 const LINK_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 const BELL = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>';
 const SOCIAL_TAG = /^(reply|mention|follow|request|accepted|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
-const HEART = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.1-8.5 11.3-8.5 11.3z"/></svg>';
-const HEART_ON = HEART.replace('fill="none" stroke="currentColor" stroke-width="1.9"', 'fill="currentColor" stroke="currentColor" stroke-width="1.9"');
+const ARROW_UP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4.5 12.5H9V20h6v-7.5h4.5z"/></svg>';
+const ARROW_DOWN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 11.5H9V4h6v7.5h4.5z"/></svg>';
 const BUBBLE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.2A8.5 8.5 0 1 1 20.5 11.5z"/></svg>';
 const MAG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>';
 const PERSON_ADD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20a7 7 0 0 1 14 0"/><path d="M19 7v6M16 10h6"/></svg>';
@@ -2777,8 +2777,7 @@ class App {
     const meta = how ? `${day ? day + " " : ""}於${how}觀看` : day ? `${day} 觀看` : e.seen === "?" ? "看過" : "";
     const a = agoLabel(e.at), ago = /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a;
     const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
-    const who = lk && lk.n > 0 && lk.who ? lk.who.slice(0, Math.min(2, lk.n)) : [];
-    const rest = lk ? lk.n - who.length : 0;
+    const who = lk && lk.who ? lk.who.slice(0, 2) : [];
     return (
       <article class="po">
         <div class="po-hd">
@@ -2799,11 +2798,15 @@ class App {
         </button>
         {lk ? (
           <div class="po-acts">
-            <button class={"po-a" + (lk.my ? " on" : "")} aria-label={lk.my ? `收回讚，目前 ${lk.n} 個讚` : `按讚，目前 ${lk.n} 個讚`} onTap={() => this.feedLike(e)}>{lk.my ? HEART_ON : HEART}{lk.n > 0 ? <span>{lk.n}</span> : null}</button>
-            {lk.id ? <button class="po-a" aria-label={`留言，目前 ${lk.c || 0} 則`} onTap={toNotes}>{BUBBLE}{lk.c ? <span>{lk.c}</span> : null}</button> : null}
+            <span class={"po-vote" + (lk.my === 1 ? " up" : lk.my === -1 ? " down" : "")}>
+              <button class="po-v u" aria-label="推" aria-pressed={lk.my === 1 ? "true" : "false"} onTap={() => this.feedVote(e, 1)}>{ARROW_UP}<b aria-label={`推減噓：${lk.n}`}>{lk.n}</b></button>
+              <i aria-hidden="true" />
+              <button class="po-v d" aria-label="噓" aria-pressed={lk.my === -1 ? "true" : "false"} onTap={() => this.feedVote(e, -1)}>{ARROW_DOWN}</button>
+            </span>
+            {lk.id ? <button class="po-pill" aria-label={`留言，目前 ${lk.c || 0} 則`} onTap={toNotes}>{BUBBLE}{lk.c ? <b>{lk.c}</b> : null}</button> : null}
           </div>
         ) : null}
-        {who.length ? <div class="po-lk">{who.map((n) => <b>{esc(n)}</b>).join("、")}{rest > 0 ? ` 和其他 ${rest} 人` : ""}說讚</div> : null}
+        {who.length ? <div class="po-lk">{who.map((n) => <b>{esc(n)}</b>).join("、")} 推了</div> : null}
         {lk && lk.c1 ? <button class="po-cm" onTap={toNotes}><b>{esc(lk.c1.name || "有人")}</b>{esc(lk.c1.x)}</button> : null}
         {lk && (lk.c || 0) > (lk.c1 ? 1 : 0) ? <button class="po-all" onTap={toNotes}>查看全部 {lk.c} 則留言</button> : null}
       </article>
@@ -2835,7 +2838,7 @@ class App {
     if (root && lk) {
       const live = threads.reduce((all, t) => all.concat(gone(t.n) ? [] : [t.n], t.kids), [] as ReviewNote[]);
       const first = live.slice().sort(byOld).find((n) => !n.sp && n.x);
-      lk.n = Math.max(0, root.p || 0); lk.my = root.my === 1 ? 1 : 0; lk.c = live.length;
+      lk.n = root.p || 0; lk.my = root.my || 0; lk.c = live.length;
       if (first) lk.c1 = { name: first.by ? first.by.name : "", x: Array.from(first.x).slice(0, 60).join("") }; else delete lk.c1;
     }
     const keep = (v?: Record<string, string>) => { if (v && typeof v.cx === "string") this.fcDraft = v.cx; };
@@ -2854,7 +2857,8 @@ class App {
     const ago = (at: number) => { const a = agoLabel(at); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; };
     const row = (n: ReviewNote, small: boolean): string => {
       if (gone(n)) return <div class="fc gone"><span class="fc-x dim">{n.del ? "這則留言已經刪除" : "這則留言已被隱藏"}</span></div>;
-      const who = nameOf(n), p = Math.max(0, n.p || 0);
+      const who = nameOf(n), p = n.p || 0;
+      const vote = (dir: number) => async (v: Record<string, string>) => { keep(v); await say(voteNote(e.title, n.id, n.my === dir ? 0 : dir), ""); };
       const open = !n.sp || this.noteShown.indexOf(n.id) >= 0;
       const toProfile = n.by ? (v: Record<string, string>) => { keep(v); this.go(() => this.profileView(n.by!.name), "讀取個人頁…"); } : undefined;
       return (
@@ -2868,7 +2872,11 @@ class App {
               {n.mine ? <button onTap={async (v: Record<string, string>) => { keep(v); if (this.fcTo === n.id) this.fcTo = 0; await say(deleteNote(e.title, n.id), "已刪除"); }}>刪除</button> : null}
             </div>
           </div>
-          {n.mine ? <span class="fc-lk off">{HEART}{p ? <span>{p}</span> : null}</span> : <button class={"fc-lk" + (n.my === 1 ? " on" : "")} aria-label={n.my === 1 ? `收回讚，目前 ${p} 個讚` : `按讚，目前 ${p} 個讚`} onTap={async (v: Record<string, string>) => { keep(v); await say(voteNote(e.title, n.id, n.my === 1 ? 0 : 1), ""); }}>{n.my === 1 ? HEART_ON : HEART}{p ? <span>{p}</span> : null}</button>}
+          <span class={"fc-vote" + (n.mine ? " off" : n.my === 1 ? " up" : n.my === -1 ? " down" : "")}>
+            {n.mine ? <span class="fc-v">{ARROW_UP}</span> : <button class="fc-v u" aria-label="推" aria-pressed={n.my === 1 ? "true" : "false"} onTap={vote(1)}>{ARROW_UP}</button>}
+            <b aria-label={`推減噓：${p}`}>{p}</b>
+            {n.mine ? <span class="fc-v">{ARROW_DOWN}</span> : <button class="fc-v d" aria-label="噓" aria-pressed={n.my === -1 ? "true" : "false"} onTap={vote(-1)}>{ARROW_DOWN}</button>}
+          </span>
         </div>
       );
     };
@@ -2923,18 +2931,18 @@ class App {
     );
   }
   feedMem: { list: DiaryEntry[]; more: boolean; following: number } | null = null; // 動態：讀過的先留著（按讚、從別頁返回不用整份重讀；點社群頁籤時重讀）
-  /** 按讚／收回。有短評的 = 推那則短評（跟討論區同一個數字）；只有分數的 = 這筆紀錄的讚 */
-  async feedLike(e: DiaryEntry): Promise<void> {
+  /** 推（1）／噓（-1），再點一次同一個就收回。有短評的 = 推噓那則短評（跟討論區同一個數字）；只有分數的 = 這筆紀錄自己的推噓 */
+  async feedVote(e: DiaryEntry, dir: number): Promise<void> {
     const lk = e.lk;
     if (!lk || !e.by) return;
-    const on = !lk.my;
+    const v = lk.my === dir ? 0 : dir;
     try {
-      if (lk.id) { const r = await social<{ notes?: { id: number; p?: number }[] }>("note-vote", { m: e.k, title: e.title, id: lk.id, v: on ? 1 : 0 }); const n = (r.notes || []).find((x) => x.id === lk.id); lk.n = Math.max(0, n ? n.p || 0 : lk.n + (on ? 1 : -1)); }
-      else lk.n = (await social<{ n: number }>("entry-like", { name: e.by.name, m: e.k, on })).n;
-      lk.my = on ? 1 : 0;
-      // 「誰說讚」那一行：自己有公開個人頁的話，跟著加上／拿掉
+      if (lk.id) { const r = await social<{ notes?: { id: number; p?: number }[] }>("note-vote", { m: e.k, title: e.title, id: lk.id, v }); const n = (r.notes || []).find((x) => x.id === lk.id); lk.n = n ? n.p || 0 : lk.n + v - (lk.my || 0); }
+      else lk.n = (await social<{ n: number }>("entry-like", { name: e.by.name, m: e.k, v })).n;
+      lk.my = v;
+      // 「誰推了」那一行：自己有公開個人頁的話，跟著加上／拿掉
       const me = this.meMem && this.meMem.data.user;
-      if (me && me.name) { const rest = (lk.who || []).filter((n) => n !== me.name); lk.who = on && me.pub ? [me.name, ...rest].slice(0, 2) : rest; }
+      if (me && me.name) { const rest = (lk.who || []).filter((n) => n !== me.name); lk.who = v === 1 && me.pub ? [me.name, ...rest].slice(0, 2) : rest; }
     } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
   }
   /** 社群頁籤：動態（追蹤對象最近看了什麼）、找人 */
@@ -3001,7 +3009,7 @@ class App {
       // 第一行：誰做了什麼；第二行：那則短評／回覆的內容（次要顏色）
       const what = a.kind === "up" ? `推了你在《${a.title}》的短評`
         : a.kind === "down" ? `噓了你在《${a.title}》的短評`
-        : a.kind === "like" ? `說你《${a.title}》的紀錄讚`
+        : a.kind === "like" ? `推了你《${a.title}》的紀錄`
         : a.kind === "reply" ? `在《${a.title}》回覆你`
         : a.kind === "mention" ? `在《${a.title}》提到你`
         : a.kind === "request" ? "想追蹤你"
@@ -3017,7 +3025,7 @@ class App {
         : a.kind === "like" ? () => { this.openTitle(a.title || "").catch(() => undefined); }
         : () => { this.noteReset(); if (a.px) this.noteFocus = { x: a.px, at: Date.now(), head: true }; this.go(() => this.notesView(a.title || ""), "讀取短評…"); };
       const first = a.who[0];
-      const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "like" ? "♥" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
+      const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "like" ? "▲" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
       return (
         <div class={"ac" + (fresh ? " fresh" : "") + (a.kind === "request" ? " req" : "")}>
           <button class="ac-main" onTap={open}>
