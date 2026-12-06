@@ -1180,6 +1180,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fc-v{display:flex;align-items:center;justify-content:center;width:32px;height:26px;padding:0;color:inherit}
 .fc-v svg{width:17px;height:17px}
 .fc-vote b{font-size:12.5px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+/* 數字照本身的上下緣放在兩個箭頭正中間（照整行高放會偏上，離上面的箭頭比較近）；裁掉的行高用上下外距補回來，整組高度不變 */
+@supports (text-box:trim-both cap alphabetic){.fc-vote b{text-box:trim-both cap alphabetic;margin:3px 0}}
 .fc-vote.off .fc-v{opacity:.3}
 .fc-vote.up .fc-v.u,.fc-vote.up b{color:#ff6a00}
 .fc-vote.down .fc-v.d,.fc-vote.down b{color:#5e7bff}
