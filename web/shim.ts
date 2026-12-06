@@ -408,7 +408,7 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   c.font = `600 ${fs}px ${FONT}`; const lines = wrapText(c, sp.text, TW, 9);
   c.font = `800 54px ${FONT}`; const tl = wrapText(c, sp.title, W - X * 2, 2);
   const av = 80, G = 44;
-  const cardH = up ? IN + blockH(ul.length) + GAP + blockH(rl.length) + IN - 6 : IN + av + 34 + lines.length * lh + IN - 8;
+  const cardH = up ? IN + blockH(ul.length) + GAP + blockH(rl.length) + IN - 6 : IN + av + (lines.length ? 34 + lines.length * lh - 8 : 0) + IN;
   const titleH = tl.length * 66 + (sp.sub ? 46 : 0);
   const qr = 170, footH = qr + 38;
   const room = B - T - cardH - titleH - footH - G * 3 + 10;

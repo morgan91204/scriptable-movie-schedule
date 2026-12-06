@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-2327
+// @movie-schedule-app 電影行程 v2026.12.06-2332
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1854,6 +1854,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "new", text: "社群動態上只打了分數、沒寫貼文的紀錄也可以分享成圖卡" },
       { kind: "new", text: "貼文底下的留言也可以分享和檢舉：分享做成的圖卡會把原本那則貼文和留言串在一起" },
       { kind: "better", text: "首頁的年度回顧卡片只在登入而且片單裡有片時出現；用電腦第一次開啟不再先跳「加到主畫面」那一頁" },
       { kind: "better", text: "「分享片刻給朋友」的句子換成九種不同的重點（電影頁、評分、討論區、特典收藏、追蹤影人、票房、影展…），不再每句都在講影城數" },

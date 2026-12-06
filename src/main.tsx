@@ -2999,7 +2999,8 @@ class App {
             </span>)}
             {lk.id ? <button class="po-pill" aria-label={`留言，目前 ${lk.c || 0} 則`} onTap={toNotes}>{BUBBLE}{lk.c ? <b>{lk.c}</b> : null}</button> : null}
             {/* 紙飛機：跟討論區的一樣——點一下叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
-            {IS_WEB && lk.id && e.x && !e.sp ? <><span class="po-sp" /><button class="po-ib" aria-label="分享（長按複製連結）" onTap={() => this.quickShareNote(e.title, { id: lk.id!, x: e.x, sp: 0, s: e.s, at: e.at, by: e.by } as ReviewNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button></> : null}
+            {/* 有貼文的分享貼文；只打了分數、沒寫貼文的也可以分享（圖卡上是海報、片名、誰打了幾分） */}
+            {IS_WEB && !e.sp && ((lk.id && e.x) || (!e.x && e.s)) ? <><span class="po-sp" /><button class="po-ib" aria-label="分享（長按複製連結）" onTap={() => this.quickShareNote(e.title, { id: lk.id || 0, x: e.x || "", sp: 0, s: e.s, at: e.at, by: e.by, mine: e.mine } as ReviewNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button></> : null}
           </div>
         ) : null}
         {who.length ? <div class="po-lk">{who.map((n) => <b>{esc(n)}</b>).join("、")} 推了</div> : null}
@@ -4985,7 +4986,7 @@ class App {
     if (!IS_WEB || !sheet.noteImage || !(sheet.canSendImage && sheet.canSendImage())) { this.go(() => this.noteShareView(title, n, up), "產生圖卡…"); return; }
     const spec = await this.noteCardSpec(title, n, up);
     const url: string = await sheet.noteImage(spec).catch(() => "");
-    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", `《${title}》${up ? "留言" : "貼文"}：「${n.x}」\n${spec.link}`) : "fail";
+    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${n.x}」` : `《${title}》${n.s} / 10`) + `\n${spec.link}`) : "fail";
     if (r === "shared") useEvent("nshare");
     else if (r === "fail") this.go(() => this.noteShareView(title, n, up), "產生圖卡…");
   }
@@ -5001,7 +5002,7 @@ class App {
       if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
     };
     return (
-      <Page title={up ? "分享留言" : "分享貼文"} subtitle={`《${title}》`} onBack={() => this.back()}>
+      <Page title={up ? "分享留言" : n.x ? "分享貼文" : "分享評分"} subtitle={`《${title}》`} onBack={() => this.back()}>
         <Seg active={this.noteCardDark ? "dark" : "light"} items={[{ id: "light", label: "淺色卡片" }, { id: "dark", label: "深色卡片" }]} onPick={(v) => { this.noteCardDark = v === "dark"; }} />
         <Section hint="QR Code 會連到這部片的貼文。海報來自 TMDB。">
           {url ? <div class="yr-pv story"><img src={url} alt="貼文圖卡" /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
