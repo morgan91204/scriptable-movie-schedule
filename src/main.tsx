@@ -6625,9 +6625,21 @@ class App {
               </Chips>
             ) : null}
             {/* 出品國別、發行商選項很多：點了進一頁清單（可搜尋、可複選），不用橫向滑 */}
-            {countries.length > 1 ? <Item kv tone={board.selCountries.length ? "on" : undefined} title="出品國別" right={board.countrySummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("country")); }} /> : null}
-            {board.issuers.length > 1 ? <Item kv tone={board.selIssuers.length ? "on" : undefined} title="發行商" right={board.issuerSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("issuer")); }} /> : null}
-            {board.genres.length ? <Item kv tone={board.selGenres.length ? "on" : undefined} title="類別" right={board.genreSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("genre")); }} /> : null}
+            {/* 出品國別、發行商、類別預設收成一列「篩選」（省三列，第一部片才不會被擠到畫面下半）；點了展開，有選條件時這一列寫選了哪幾項 */}
+            {(() => {
+              const three = [countries.length > 1, board.issuers.length > 1, board.genres.length > 0].filter(Boolean).length;
+              const on = [board.selCountries.length ? "出品國別" : "", board.selIssuers.length ? "發行商" : "", board.selGenres.length ? "類別" : ""].filter(Boolean);
+              const rowsHtml = (
+                <>
+                  {countries.length > 1 ? <Item kv tone={board.selCountries.length ? "on" : undefined} title="出品國別" right={board.countrySummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("country")); }} /> : null}
+                  {board.issuers.length > 1 ? <Item kv tone={board.selIssuers.length ? "on" : undefined} title="發行商" right={board.issuerSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("issuer")); }} /> : null}
+                  {board.genres.length ? <Item kv tone={board.selGenres.length ? "on" : undefined} title="類別" right={board.genreSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("genre")); }} /> : null}
+                </>
+              );
+              if (three < 2) return rowsHtml;
+              const all = [countries.length > 1 ? "出品國別" : "", board.issuers.length > 1 ? "發行商" : "", board.genres.length ? "類別" : ""].filter(Boolean);
+              return fold("filt", "篩選", on.length ? `已選 ${on.join("、")}` : all.join("・"), on.length ? "on" : undefined) + (this.boxOpen === "filt" ? rowsHtml : "");
+            })()}
             {/* 有篩選（國別、發行商、類別、狀態）時多一列，一次全部解掉；年份、週次各自在自己那一列改 */}
             {filterN ? <Item title={`✕ 清除篩選（${filterN} 項）`} accent chevron={false} onTap={() => { this.boxCountry = []; this.boxIssuer = []; this.boxGenre = []; this.boxStatus = ""; }} /> : null}
           </Section>

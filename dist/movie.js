@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-2148
+// @movie-schedule-app 電影行程 v2026.12.06-2158
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1841,6 +1841,7 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "貼文底下的留言也可以分享和檢舉：分享做成的圖卡會把原本那則貼文和留言串在一起" },
       { kind: "better", text: "首頁的年度回顧卡片只在登入而且片單裡有片時出現；用電腦第一次開啟不再先跳「加到主畫面」那一頁" },
+      { kind: "better", text: "電影分頁的「出品國別／發行商／類別」收成一列「篩選」，點了才展開，第一屏可以多看到幾部片" },
       { kind: "better", text: "電影清單的小字換行只換在「｜」的地方，不再把「82 間戲院」拆成兩行" },
       { kind: "better", text: "「匯出我的資料」可以勾要帶哪些內容（分數、哪一天看的、在哪裡看、跟誰一起看、貼文、特典），每一項都寫明匯到 Letterboxd 後放在哪一欄；看了不只一次的片會一次一列。另外多了「完整備份」：每一次觀影、每一則貼文、特典都列出來，給自己留底" },
       { kind: "better", text: "從 Letterboxd 匯入時，重看過的片每一次都會記成一次觀影（原本只留最新的一次）" },
