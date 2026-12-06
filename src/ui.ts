@@ -339,6 +339,11 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chips.tabs .chip{flex:1 1 0;min-width:0;padding:9px 2px}
 .chips.tabs .chip .l{font-size:15px;white-space:nowrap}
 .btn{display:block;width:100%;padding:14px;border-radius:14px;text-align:center;font-size:17px;font-weight:600;margin-top:16px}
+/* 固定在畫面下方的按鈕列（底部分頁列的上面）：頁面很長、按鈕又要隨時按得到的頁面用；頁面內容最後放 .fixbar-sp 留出同樣的高度 */
+.fixbar{position:fixed;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom) - 12px,12px) + 70px);z-index:9;display:flex;gap:var(--gap-s);max-width:720px;margin:0 auto;padding:var(--gap-note) var(--gut) var(--gap-s);background:linear-gradient(to top,var(--bg) 78%,transparent)}
+.fixbar .btn{flex:1;margin-top:0;display:flex;align-items:center;justify-content:center}
+.fixbar .btn.secondary{box-shadow:inset 0 0 0 1px var(--line)}
+.fixbar-sp{height:64px}
 .btn.primary{background:var(--accent);color:#fff}
 .btn.secondary{background:var(--card);color:var(--accent)}
 .btn.danger{background:var(--card);color:var(--red)}

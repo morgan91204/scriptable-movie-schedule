@@ -1137,8 +1137,12 @@ class App {
             <Item title={o.text} check={i === this.sharePick} accent={i === this.sharePick} chevron={false} onTap={() => { this.sharePick = i; }} />
           ))}
         </Section>
-        <Button label="分享" onTap={async () => { useEvent("ashare"); await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} />
-        <Button label="只複製連結" kind="secondary" onTap={async () => { useEvent("ashare"); Pasteboard.copy(SITE_URL + "/"); await this.ui.toast("已複製連結"); }} />
+        {/* 句子多、頁面長：兩顆按鈕固定在畫面下方（底部分頁列的上面），不用捲到底才按得到；下面留一塊空白，最後一句才不會被按鈕蓋住 */}
+        <div class="fixbar-sp" />
+        <div class="fixbar">
+          <Button label="分享" onTap={async () => { useEvent("ashare"); await (ShareSheet as any).present([pick.text, SITE_URL + "/"], "已複製分享文字"); }} />
+          <Button label="只複製連結" kind="secondary" onTap={async () => { useEvent("ashare"); Pasteboard.copy(SITE_URL + "/"); await this.ui.toast("已複製連結"); }} />
+        </div>
       </Page>
     );
   }
