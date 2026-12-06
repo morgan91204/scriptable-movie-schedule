@@ -2988,7 +2988,7 @@ class App {
         <>
           <div class="us-hours" aria-hidden="true">{hs.map((x) => <i style={`height:${Math.max(4, Math.round((x.n / max) * 100))}%`} class={x.n === peak.n && x.n ? "peak" : ""} />)}</div>
           <div class="us-hax"><span>8 點</span><span>14 點</span><span>20 點</span><span>2 點</span><span>7 點</span></div>
-          <div class="us-sub2">各小時的請求數（台灣時間）。最多的是 {peak.tpe} 點，{num(peak.n)} 個。</div>
+          <div class="us-sub2">各小時的請求數，最多的是 {peak.tpe} 點（{num(peak.n)} 個）</div>
         </>
       );
     };
@@ -3013,7 +3013,7 @@ class App {
             {kv("送出通知", pushes(d))}
             {kv("對外抓取", outs(d))}
           </dl>
-          {d.day === today ? hours(d) : null}
+          {hours(d)}
         </div>
       );
     };
