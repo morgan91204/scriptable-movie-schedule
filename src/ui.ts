@@ -37,6 +37,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .tab-dot{position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bg)}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
+.fav-stack .sec+.sec{margin-top:var(--gap-s)}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:13px;color:var(--fg2)}

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1051
+// @movie-schedule-app 電影行程 v2026.12.06-1102
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -118,6 +118,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .tab-dot{position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bg)}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
+.fav-stack .sec+.sec{margin-top:var(--gap-s)}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:13px;color:var(--fg2)}
@@ -1621,6 +1622,7 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "better", text: "首頁的收藏影城、電影、影人、發行商各自一張卡片，展開後不會混在一起" },
       { kind: "new", text: "電影的演員改成收完整名單（原本只收前 10 位）：資料會在接下來幾天陸續補齊，超過 15 位的先列 10 位、點「顯示全部」展開" },
       { kind: "new", text: "影人頁多了簡介（生日、出生地、生平）：TMDB 上有什麼語言就顯示什麼，不是繁體中文的可以按「翻譯成繁體中文」" },
       { kind: "better", text: "影人頁的作品合成一份清單，直接標「上映中、即將上映、已下檔」，可以依狀態篩選；沒有標示的是沒有台灣資料的片" },
