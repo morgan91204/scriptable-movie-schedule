@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-2319
+// @movie-schedule-app 電影行程 v2026.12.06-2324
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -240,6 +240,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .sub{font-size:13px;color:var(--fg2);margin-top:2px;white-space:pre-line;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* 用換行分開的幾行說明：每行各自一段，放不下就換行（不截成「…」） */
 .item .sub .sgm{display:inline-block;max-width:100%}
+/* 幾段短資訊排成一串：整段換行，不截字。段和段之間的小圓點畫在每一段的左邊；外層裁掉左邊多出來的那一格，所以每一行開頭不會有圓點，行尾也不會留分隔符號 */
+.item .sub.segs{display:block;overflow:hidden;white-space:normal;-webkit-line-clamp:unset;text-overflow:clip}
+.item .sub.segs>div{display:flex;flex-wrap:wrap;margin-left:-13px;row-gap:1px}
+.item .sub.segs span{position:relative;padding-left:13px;max-width:100%;min-width:0}
+.item .sub.segs span::before{content:"";position:absolute;left:5px;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:currentColor;opacity:.55}
 .item .sub.one{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset}
 .item .sub.full{display:block;overflow:visible;-webkit-line-clamp:unset}
 .item.danger .title{color:var(--red)}
@@ -1856,7 +1861,7 @@ var CHANGELOG = [
       { kind: "better", text: "自己的貼文也顯示完整的推噓圖示（灰色、不能按），跟別人的貼文排法一致" },
       { kind: "better", text: "首頁：還沒有任何收藏時，四列收藏收成一列「我的收藏」，點開有各自的入口" },
       { kind: "better", text: "電影分頁的「出品國別／發行商／類別」收成一列「篩選」，點了才展開，第一屏可以多看到幾部片" },
-      { kind: "better", text: "電影清單的小字換行只換在「｜」的地方，不再把「82 間戲院」拆成兩行" },
+      { kind: "better", text: "現正上映、歷年電影的清單：片名下面的國別、上映日、戲院數、票房改成一段一段排，不會截字，行尾也不再留分隔線；今年上映的日期不寫年份" },
       { kind: "better", text: "「匯出我的資料」可以勾要帶哪些內容（分數、哪一天看的、在哪裡看、跟誰一起看、貼文、特典），每一項都寫明匯到 Letterboxd 後放在哪一欄；看了不只一次的片會一次一列。另外多了「完整備份」：每一次觀影、每一則貼文、特典都列出來，給自己留底" },
       { kind: "better", text: "從 Letterboxd 匯入時，重看過的片每一次都會記成一次觀影（原本只留最新的一次）" },
       { kind: "new", text: "同一部片看了不只一次，可以每一次各記一筆：在「我的紀錄」的觀影紀錄按「＋ 再記一次」，各自記日期、地點、跟誰一起看；片單上會標「看過幾次」。別人只看得到次數和最近的那一次。發文時填的日期跟之前不同天，會自動算成新的一次；年度回顧也會照每一次的年份算" },

@@ -152,6 +152,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .sub{font-size:13px;color:var(--fg2);margin-top:2px;white-space:pre-line;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* 用換行分開的幾行說明：每行各自一段，放不下就換行（不截成「…」） */
 .item .sub .sgm{display:inline-block;max-width:100%}
+/* 幾段短資訊排成一串：整段換行，不截字。段和段之間的小圓點畫在每一段的左邊；外層裁掉左邊多出來的那一格，所以每一行開頭不會有圓點，行尾也不會留分隔符號 */
+.item .sub.segs{display:block;overflow:hidden;white-space:normal;-webkit-line-clamp:unset;text-overflow:clip}
+.item .sub.segs>div{display:flex;flex-wrap:wrap;margin-left:-13px;row-gap:1px}
+.item .sub.segs span{position:relative;padding-left:13px;max-width:100%;min-width:0}
+.item .sub.segs span::before{content:"";position:absolute;left:5px;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:currentColor;opacity:.55}
 .item .sub.one{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset}
 .item .sub.full{display:block;overflow:visible;-webkit-line-clamp:unset}
 .item.danger .title{color:var(--red)}

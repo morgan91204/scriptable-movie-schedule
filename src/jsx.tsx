@@ -207,6 +207,8 @@ function segs(text: string): string {
 export function Item(props: {
   title: string;
   subtitle?: string;
+  /** 幾段短資訊（國別、上映日、戲院數…）：一段一段排，放不下就整段換到下一行，段和段之間畫一個小圓點；不截字 */
+  segs?: string[];
   icon?: string;
   right?: string;
   badge?: string;
@@ -257,7 +259,8 @@ export function Item(props: {
       <div class="body">
         <div class={props.tag && !props.kv ? "title tagged" : "title"}>{esc(props.title)}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
         {/* 多行說明（用換行分開）：每行各自一行、太長就截斷，第二行起淡一階 */}
-        {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{segs(props.subtitle)}</div>) : null}
+        {props.segs && props.segs.length ? <div class="sub segs"><div>{props.segs.map((t) => `<span>${esc(t)}</span>`).join("")}</div></div> : null}
+        {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}</div>) : null}
       </div>
       {props.badge ? <span class="badge">{esc(props.badge)}</span> : null}
       {props.right ? <span class="right">{props.tone ? <span class="rv">{esc(props.right)}</span> : esc(props.right)}</span> : null}

@@ -6604,6 +6604,14 @@ class App {
     const fold = (id: string, title: string, summary: string, tone?: "pick" | "on") => (
       <Item kv tone={tone} title={title} right={`${summary} ${this.boxOpen === id ? "▾" : "▸"}`} chevron={false} onTap={() => { this.boxOpen = this.boxOpen === id ? "" : id; }} />
     );
+    // 片名下面的小字：國別、上映日、戲院數、累計票房一段一段排（整段換行、不截字）。今年上映的日期不寫年份，省一點寬度；累計、票房這種數字排最後
+    const yNow = todayTPE().slice(0, 4);
+    const infoSegs = (lines: string[]): string[] => {
+      const all = lines.filter(Boolean).join("｜").split("｜").map((t) => t.trim()).filter(Boolean)
+        .map((t) => t.replace(/^(\d{4})\/(\d\d)\/(\d\d) 上映$/, (w, y, mo, d) => (y === yNow ? `${Number(mo)}/${Number(d)} 上映` : w)));
+      const money2 = (t: string) => /^(累計|票房) /.test(t);
+      return [...all.filter((t) => !money2(t)), ...all.filter(money2)];
+    };
     const item = (e: MovieEntry, i: number) => {
       const m = e.m, x = e.x;
       return (
@@ -6611,7 +6619,7 @@ class App {
           rank={e.rank === null ? undefined : e.rank}
           thumb={thumb(posters[i] as string | undefined)}
           title={e.name}
-          subtitle={e.lines.filter(Boolean).join("\n")}
+          segs={infoSegs(e.lines)}
           hi={e.hi}
           tag={e.status ? { text: STATUS_LABEL[e.status], tone: e.status } : undefined}
           chevron={!e.hi}
