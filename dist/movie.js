@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1453
+// @movie-schedule-app 電影行程 v2026.12.06-1456
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -73,6 +73,12 @@ var REVIEW_TAGS = [
 ];
 var TAG_LABEL = {};
 for (const g of REVIEW_TAGS) for (const t of g.tags) TAG_LABEL[t.id] = t.label;
+var APP_ICON = "https://is1-ssl.mzstatic.com/image/thumb/";
+var STREAM_ICON = {
+  "MyVideo": APP_ICON + "Purple211/v4/1c/42/a8/1c42a853-9031-6420-6242-840400320c7d/AppIcon-0-0-1x_U007emarketing-0-11-0-0-85-220.png/100x100bb.jpg",
+  "friDay 影音": APP_ICON + "Purple221/v4/7e/29/24/7e292447-bcbe-0b21-7d6e-7fbd3eba39cb/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/100x100bb.jpg",
+  "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg"
+};
 var DATA_FLOWS = [
   { id: "meta", label: "場次與電影資料", what: "各影城場次、三大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
   { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },

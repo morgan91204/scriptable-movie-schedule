@@ -4618,6 +4618,13 @@ export const STREAM_MARK: Record<string, { t: string; bg: string; fg: string }> 
   "Hami Video": { t: "Hami", bg: "#6f2da8", fg: "#fff" },
   "公視+": { t: "公視", bg: "#d7000f", fg: "#fff" },
 };
+/** TMDB 的台灣平台清單沒有的三家：用各家官方 App 在 App Store 的圖示（網址是 iTunes Search API 回的；載不到就退回色塊） */
+const APP_ICON = "https://is1-ssl.mzstatic.com/image/thumb/";
+export const STREAM_ICON: Record<string, string> = {
+  "MyVideo": APP_ICON + "Purple211/v4/1c/42/a8/1c42a853-9031-6420-6242-840400320c7d/AppIcon-0-0-1x_U007emarketing-0-11-0-0-85-220.png/100x100bb.jpg",
+  "friDay 影音": APP_ICON + "Purple221/v4/7e/29/24/7e292447-bcbe-0b21-7d6e-7fbd3eba39cb/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/100x100bb.jpg",
+  "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg",
+};
 /** 在哪裡看的：有填地點用地點，沒有就用觀影方式（電影院／二輪／串流） */
 export const placeLabel = (e: { loc?: string; how?: string[] }): string => (e.loc ? e.loc.slice(2) : howLabel(e.how));
 /** 「和 小安、Leo 一起看」；不公開帳號不列名字，只算人數 */
