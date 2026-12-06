@@ -9,7 +9,7 @@ import { loadYearRatings, normTitle as lbxNorm } from "./core";
 import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
 import type { RatingBadge } from "./jsx";
 import { UI } from "./ui";
-import { setPlatform } from "./platform";
+import { setPlatform, platform } from "./platform";
 import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
@@ -3092,7 +3092,7 @@ class App {
   }
 
   // ── 發文：社群頁左上角的「＋」。一則貼文就是「評分＋貼文＋片單上那一筆」，多了在哪裡看、跟誰一起看 ──
-  postDraft: { title: string; release?: string; s: number; had: number; x: string; sent: string; sentId: number; sp: boolean; loc: string; seen: string; w: string[]; ph: string[]; editId?: number /* 編輯既有的一則：它的編號 */; x0?: string; sp0?: boolean; ph0?: string[] } | null = null;
+  postDraft: { title: string; release?: string; s: number; had: number; x: string; sent: string; sentId: number; sp: boolean; loc: string; seen: string; w: string[]; ph: string[]; editId?: number /* 編輯既有的一則：它的編號 */; saved?: boolean /* 使用者選了「儲存草稿」：下次發文接著寫 */; base?: string /* 打開這一頁時的內容：拿來看有沒有動過 */; x0?: string; sp0?: boolean; ph0?: string[] } | null = null;
   postUp = 0; // 發文：還有幾張照片在上傳
   postBusy = false;
   postQ = ""; // 選片的搜尋字
@@ -3101,7 +3101,9 @@ class App {
   streamIcons: Record<string, string> | null = null; // 串流平台的圖示（TMDB 的平台圖）
   /** title = 從某部片的討論區、電影頁進來：片名先帶好（之前給過的分數、記過的地點和日期也帶出來） */
   async openPost(title?: string, preset?: { seen?: string; loc?: string }): Promise<void> {
-    if (this.postDraft && this.postDraft.editId) this.postDraft = null; // 上次編輯到一半離開的不留
+    // 只有選了「儲存草稿」的才留到下一次；其餘（含編輯到一半離開的）每次都從空白開始
+    if (this.postDraft && (this.postDraft.editId || !this.postDraft.saved)) this.postDraft = null;
+    if (!this.postDraft) try { const d = JSON.parse(platform().cacheGet("post-draft.json") || "null"); if (d && typeof d.title === "string" && typeof d.x === "string" && Array.isArray(d.w) && Array.isArray(d.ph)) this.postDraft = { ...d, saved: true, sent: "", sentId: 0 }; } catch (_) {}
     if (title && (!this.postDraft || this.postDraft.title !== title)) {
       await dataReady();
       const k = dataKey(title), c = communityCached(title);
@@ -3112,9 +3114,14 @@ class App {
     if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: todayTPE(), w: [], ph: [] };
     // 從首頁「看完了嗎」的提醒進來：帶入那一場的日期和影城（已經在草稿裡填過別的也照這一場）
     if (preset) { if (preset.seen && /^\d{4}-\d\d-\d\d$/.test(preset.seen)) this.postDraft.seen = preset.seen; if (preset.loc) this.postDraft.loc = preset.loc; }
-    this.postSpoilAsk = "";
+    this.postSpoilAsk = ""; this.postLeaveAsk = false;
+    this.postDraft.base = this.postSig(this.postDraft);
     this.go(() => this.postView(), "讀取中…");
   }
+  postLeaveAsk = false; // 發文頁按返回：正在問「儲存草稿／捨棄／繼續編輯」
+  /** 發文頁現在的內容（比對有沒有動過用） */
+  postSig(d: NonNullable<App["postDraft"]>): string { return JSON.stringify([d.title, d.s, d.x.trim(), d.sp, d.loc, d.seen, d.w, d.ph]); }
+  postDraftDrop(): void { this.postDraft = null; try { platform().cacheSet("post-draft.json", ""); } catch (_) {} }
   /** 編輯自己的一則貼文：開發文頁，帶入原本的文字、有沒有雷、照片；存的時候改在原本那一則上（留言、推噓都留著） */
   async openPostEdit(title: string, n: { id: number; x: string; sp?: number; im?: string[] }): Promise<void> {
     await dataReady();
@@ -3122,7 +3129,8 @@ class App {
     const old = (await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === k) || null;
     const had = old && old.s ? old.s : c ? c.mine || 0 : 0, ph = (n.im || []).slice();
     this.postDraft = { title, s: had, had, x: n.x, sent: "", sentId: 0, sp: !!n.sp, loc: locOf(old), seen: old ? old.seen : "", w: ((old && old.w) || []).map((u) => u.name), ph, editId: n.id, x0: n.x, sp0: !!n.sp, ph0: ph.slice() };
-    this.postSpoilAsk = "";
+    this.postDraft.base = this.postSig(this.postDraft);
+    this.postSpoilAsk = ""; this.postLeaveAsk = false;
     this.go(() => this.postView(), "讀取中…");
   }
   postSpoilAsk = ""; // 發文：已經提醒過「可能有雷」的那段字（再按一次發佈就照送）
@@ -3168,7 +3176,7 @@ class App {
         }
         const edited = !!d.editId;
         if (x && !d.sp && IS_WEB && !edited) this.noteJustSent = { k, x }; // 到討論區時問一次要不要做成圖卡
-        this.postDraft = null; this.feedMem = null; this.fcEntry = null; this.postMem = null;
+        this.postDraftDrop(); this.feedMem = null; this.fcEntry = null; this.postMem = null;
         this.back();
         await this.ui.toast(edited ? "已儲存" : "已發佈");
         await this.askNickname().catch(() => undefined);
@@ -3196,8 +3204,35 @@ class App {
     };
     const ready = !!d.title && !!d.s;
     const edit = !!d.editId;
+    // 按返回：有動過就先問（儲存草稿／捨棄／繼續編輯）；沒動過直接走
+    const leave = (v?: Record<string, string>) => {
+      keep(v);
+      if (this.postUp || this.postSig(d) !== d.base) { this.postLeaveAsk = true; return; }
+      if (!d.saved) this.postDraft = null;
+      this.back();
+    };
+    const saveDraft = async () => {
+      this.postLeaveAsk = false; d.saved = true; d.base = this.postSig(d);
+      try { platform().cacheSet("post-draft.json", JSON.stringify({ ...d, base: undefined, sent: "", sentId: 0 })); } catch (_) {}
+      this.back();
+      await this.ui.toast("已存成草稿，下次發文會接著寫");
+    };
+    const discard = () => { this.postLeaveAsk = false; this.postDraftDrop(); this.back(); };
+    const ask = this.postLeaveAsk ? (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={() => { this.postLeaveAsk = false; }}></div>
+        <div class="dlg" role="alertdialog" aria-modal="true" aria-label={edit ? "要捨棄修改嗎？" : "將這則貼文儲存為草稿？"}>
+          <div class="dlg-tx"><b>{edit ? "要捨棄修改嗎？" : "將這則貼文儲存為草稿？"}</b><p>{edit ? "現在離開的話，這次改的內容不會存。" : "如果現在捨棄，就不會留下這則貼文。"}</p></div>
+          <div class="dlg-col">
+            {edit ? null : <button type="button" class="ok" onTap={saveDraft}>儲存草稿</button>}
+            <button type="button" class="danger" onTap={discard}>{edit ? "捨棄修改" : "捨棄貼文"}</button>
+            <button type="button" onTap={() => { this.postLeaveAsk = false; }}>繼續編輯</button>
+          </div>
+        </div>
+      </div>
+    ) : null;
     return (
-      <Page title={edit ? "編輯貼文" : "新貼文"} noTabs onBack={(v: Record<string, string>) => { keep(v); if (edit) this.postDraft = null; this.back(); }} right={<button class={"bar-save" + (ready ? "" : " off")} onTap={publish}>{edit ? "儲存" : "發佈"}</button>}>
+      <Page title={edit ? "編輯貼文" : "新貼文"} noTabs onBack={leave} right={<button class={"bar-save" + (ready ? "" : " off")} onTap={publish}>{edit ? "儲存" : "發佈"}</button>}>
         <Section title="電影">
           {edit ? <Item icon="🎬" title={d.title} subtitle={d.had ? `你原本評 ${d.had} 分` : undefined} chevron={false} /> : <Item icon="🎬" title={d.title || "選一部電影"} subtitle={d.title ? (d.had ? `你原本評 ${d.had} 分` : "點這裡換一部") : "看了哪一部？"} accent={!d.title} onTap={pickFilm} />}
           {d.title ? (
@@ -3231,6 +3266,7 @@ class App {
         {acct ? <Section title="觀影紀錄" hint="這三項都可以不填。填了的話，看得到這則貼文的人也看得到。">
           {this.recRows(d, { pre: keep, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}
         </Section> : null}
+        {ask}
       </Page>
     );
   }

@@ -269,6 +269,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg-act{flex:none;display:flex;border-top:1px solid var(--line)}
 .dlg-act button{flex:1;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--accent)}
 .dlg-act button+button{border-left:1px solid var(--line)}
+.dlg-col{flex:none;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.dlg-col button{height:48px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--accent)}
+.dlg-col button+button{border-top:1px solid var(--line)}
+.dlg-col .ok{font-weight:600}.dlg-col .danger{color:var(--red)}.dlg-col button:active{background:var(--chip)}
 .dlg-act .ok{font-weight:600}.dlg-act .danger{color:var(--red)}
 .dlg-act button:active{background:var(--chip)}
 @keyframes dlg-in{from{opacity:0}to{opacity:1}}

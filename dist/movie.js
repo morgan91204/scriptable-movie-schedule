@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1919
+// @movie-schedule-app 電影行程 v2026.12.06-1930
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -357,6 +357,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg-act{flex:none;display:flex;border-top:1px solid var(--line)}
 .dlg-act button{flex:1;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--accent)}
 .dlg-act button+button{border-left:1px solid var(--line)}
+.dlg-col{flex:none;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.dlg-col button{height:48px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--accent)}
+.dlg-col button+button{border-top:1px solid var(--line)}
+.dlg-col .ok{font-weight:600}.dlg-col .danger{color:var(--red)}.dlg-col button:active{background:var(--chip)}
 .dlg-act .ok{font-weight:600}.dlg-act .danger{color:var(--red)}
 .dlg-act button:active{background:var(--chip)}
 @keyframes dlg-in{from{opacity:0}to{opacity:1}}
@@ -1839,6 +1843,7 @@ var CHANGELOG = [
       { kind: "better", text: "我的片單點進去的「我的紀錄」改成跟發文頁同一組欄位：上面是你在這部片的貼文（可以編輯、刪除），下面是分數、在哪裡看、哪一天看的、跟誰一起看，改了就存。原本的「觀影方式」併進「在哪裡看」，不想指定哪一間也可以只選電影院、二輪電影院或串流；電影頁評分卡的「觀影紀錄」也是同一組" },
       { kind: "better", text: "同一部片再發一則貼文時，之前記的「跟誰一起看」不會被清掉了" },
       { kind: "better", text: "社群動態的貼文右下角也有紙飛機了：點一下分享圖卡和連結，長按複製連結，跟討論區的一樣" },
+      { kind: "better", text: "發文頁寫到一半按返回，會問你要「儲存草稿」「捨棄貼文」還是「繼續編輯」；只有存成草稿的下次才會接著寫，其餘每次都從空白開始" },
       { kind: "better", text: "所有搜尋欄都加上放大鏡圖示" },
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
       { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以推或噓（顯示推減噓的數字）；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言也能推噓（推噓和留言跟討論區是同一份）" },
