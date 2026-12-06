@@ -5365,8 +5365,7 @@ class App {
       <div class="dq pl-ask">
         <span class="dq-q">看過 {planMd} 這場了嗎？</span>
         <div class="dq-btns">
-          <button class="cm-tag" onTap={() => { this.rateOpenFor = k; }}>評分</button>
-          {me ? <button class="cm-tag" onTap={() => this.planSeen(plan)}>記為 {planMd} 看的</button> : null}
+          <button class="cm-tag" onTap={() => this.planSeen(plan)}>記下這一場</button>
           <button class="cm-tag dim" onTap={() => { plan.off = 1; saveSettings(this.settings); this.planPick = null; }}>沒去看</button>
         </div>
       </div>
