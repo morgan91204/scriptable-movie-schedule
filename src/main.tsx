@@ -92,6 +92,15 @@ const GIFT_SORTS: { id: string; label: string }[] = [
   { id: "add-", label: "加入時間：新到舊" }, { id: "add+", label: "加入時間：舊到新" },
   { id: "title+", label: "片名：順序" }, { id: "title-", label: "片名：倒序" },
 ];
+/** 回報場次有誤：是什麼問題。need = 這一種一定要寫補充說明（沒寫時的提示）；hint = 補充說明那一格的提示字 */
+const SHOW_REP_WHY: { id: string; label: string; hint: string; need?: string }[] = [
+  { id: "gone", label: "場次不存在／已取消", hint: "例如：官網今天沒有這一場" },
+  { id: "time", label: "時間不對", hint: "正確的時間是？", need: "請在補充說明寫正確的時間" },
+  { id: "ver", label: "廳別或版本不對", hint: "正確的廳別或版本是？（例如 IMAX、日文版）" },
+  { id: "miss", label: "少了場次", hint: "少了哪一場？（廳別和時間）", need: "請在補充說明寫少了哪一場" },
+  { id: "none", label: "這間影城沒有上映", hint: "例如：官網沒有這部片" },
+  { id: "other", label: "其他", hint: "請描述問題", need: "請在補充說明描述問題" },
+];
 /** 片單、短評清單的排法：結尾的 - 是反過來排。第一個是預設（伺服器給的順序：最近記錄的在前） */
 const DIARY_SORTS: { id: string; label: string }[] = [
   { id: "add-", label: "記錄時間：新到舊" }, { id: "add+", label: "記錄時間：舊到新" },
@@ -6739,7 +6748,18 @@ class App {
           </button>
         ) : null}
         <div data-busy="1">{groups.map((g) => (
-          <Section title={`${g.title}（${new Set(g.list.map((r) => r.cinema.id)).size} 間）`}>
+          <section class="sec">
+            {/* 每一區標題右邊：回報這一區的場次有誤（選影城或場次、選問題、送進意見回饋） */}
+            <div class="sec-head">
+              <h2 class="sec-title">{esc(`${g.title}（${new Set(g.list.map((r) => r.cinema.id)).size} 間）`)}</h2>
+              <button class="sec-act" aria-label={`回報${g.title}的場次有誤`} onTap={() => {
+                this.showRep = { title: d.title || m.title, scope: g.title, rows: g.list.map(({ date: dt, cinema: c }) => ({ id: c.id, name: c.name, date: dt, url: toCinema(c).source === "tw" ? `${TW}/cinemas/${c.id}/${dt}/` : toCinema(c).url, versions: c.versions.map((v) => ({ label: v.label, times: [...v.times].sort(byShowtime) })) })), pick: [], why: "", text: "" };
+                this.go(() => this.showReportView());
+              }}>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14V2.5M3.5 3h8l-1.6 2.75L11.5 8.5h-8" /></svg>回報
+              </button>
+            </div>
+            <div class="group">
             {g.list.map(({ day, date: dt, cinema: c }) => {
               const movie: Movie = { title: d.title || m.title, runtime, rating: d.rating || m.rating, versions: c.versions, runtimeFrom: d.runtime ? d.runtimeFrom : m.runtimeFrom };
               const cin = toCinema(c);
@@ -6780,9 +6800,99 @@ class App {
                 </div>
               );
             })}
-          </Section>
+            </div>
+          </section>
         ))}</div>
         {rows.length ? null : <Empty icon="🎞" text={this.movieFavOnly && !this.settings.favorites.length ? "還沒有收藏的影城，先到影城頁加入。" : "沒有符合條件的影城，換個日期或條件試試。"} />}
+      </Page>
+    );
+  }
+
+  // ── 回報場次有誤 ──
+  /** 回報頁的內容：哪部片、哪一區、那一區的影城和場次；pick = 選了哪些（「影城|日期|*」是整間、「影城|日期|第幾個版本|時間」是一場） */
+  showRep: { title: string; scope: string; rows: { id: string; name: string; date: string; url: string; versions: { label: string; times: string[] }[] }[]; pick: string[]; why: string; text: string } | null = null;
+  /** 回報場次有誤：選影城或場次（可以好幾個）、選是什麼問題、補充說明，送進意見回饋的「資料有誤」。場次是直接讀來源的，回報不會自動改資料 */
+  showReportView(): string {
+    const r = this.showRep;
+    if (!r) return <Page title="回報場次有誤" onBack={() => this.back()}><Section><Note text="沒有可以回報的場次。" /></Section></Page>;
+    const MAX = 20;
+    const dates = Array.from(new Set(r.rows.map((x) => x.date)));
+    const day = (dt: string) => dateLabel(dt).replace(/ .*$/, "");
+    const keep = (v?: Record<string, string>) => { if (v && typeof v.t === "string") r.text = v.t; };
+    const has = (k: string) => r.pick.indexOf(k) >= 0;
+    const flip = async (k: string) => {
+      if (has(k)) { r.pick = r.pick.filter((x) => x !== k); return; }
+      if (r.pick.length >= MAX) { await this.ui.toast(`一次最多選 ${MAX} 個，其餘的請分次回報`); return; }
+      r.pick = [...r.pick, k];
+    };
+    const why = SHOW_REP_WHY.find((w) => w.id === r.why) || null;
+    // 送出的文字：片名、日期、每間影城選了哪些場次、問題、補充；一則最多 500 字（意見回饋的上限）
+    const build = () => {
+      const lines = [`【場次有誤】${r.title}｜${dates.map(day).join("、")}｜${r.scope}`];
+      for (const x of r.rows) {
+        const whole = has(`${x.id}|${x.date}|*`);
+        const parts = x.versions.map((v, vi) => { const ts = v.times.filter((t) => has(`${x.id}|${x.date}|${vi}|${t}`)); return ts.length ? `${v.label} ${ts.join("、")}` : ""; }).filter(Boolean);
+        if (whole || parts.length) lines.push(`${x.name}${dates.length > 1 ? `（${day(x.date)}）` : ""}｜${whole ? "整間" : ""}${whole && parts.length ? "；" : ""}${parts.join("；")}`);
+      }
+      lines.push(`問題：${why ? why.label : ""}`);
+      if (r.text.trim()) lines.push(`補充：${r.text.trim()}`);
+      const first = r.rows.find((x) => r.pick.some((k) => k.startsWith(`${x.id}|${x.date}|`)));
+      const body = lines.join("\n");
+      return first && Array.from(body).length + first.url.length + 4 <= FEEDBACK_MAX ? `${body}\n來源：${first.url}` : body;
+    };
+    const ready = r.pick.length > 0 && !!why;
+    const submit = async (v?: Record<string, string>) => {
+      keep(v);
+      if (!r.pick.length) { await this.ui.toast("先點有問題的影城或場次"); return; }
+      if (!why) { await this.ui.toast("選一下是什麼問題"); return; }
+      if (why.need && Array.from(r.text.trim()).length < 2) { await this.ui.toast(why.need); return; }
+      const text = build();
+      if (Array.from(text).length > FEEDBACK_MAX) { await this.ui.toast("內容太長了：少選幾個，或把補充說明寫短一點，其餘的分次回報"); return; }
+      try {
+        await sendFeedback("data", text, this.isStandalone() ? "web-app" : "web", APP_VERSION);
+        this.showRep = null; this.fbForce = true;
+        await this.ui.toast("已送出，謝謝你的回報。處理進度在設定的「意見回饋」");
+        this.back();
+      } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
+    return (
+      <Page title="回報場次有誤" subtitle={`《${r.title}》${dates.length === 1 ? day(dates[0]) + "・" : ""}${r.scope}`} onBack={() => this.back()} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label="送出回報" onTap={submit}>送出</button>}>
+        <Section title={`1. 哪裡有誤${r.pick.length ? `（已選 ${r.pick.length}）` : ""}`} hint="點時間＝那一場有問題；點影城名稱＝整間都有問題。可以選好幾個。">
+          {r.rows.map((x) => {
+            const wk = `${x.id}|${x.date}|*`, whole = has(wk);
+            return (
+              <div class={"cn srp" + (whole ? " all" : "")}>
+                <button class="cn-head sr-head" aria-pressed={whole ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); return flip(wk); }}>
+                  <span class={"sr-box" + (whole ? " on" : "")} aria-hidden="true" />
+                  <b>{esc(x.name)}</b>
+                  {dates.length > 1 ? <span>{esc(day(x.date))}</span> : null}
+                  <span>{whole ? "整間" : "選整間"}</span>
+                </button>
+                {x.versions.map((v, vi) => (
+                  <div class="cn-v">
+                    <span class="cn-label">{esc(v.label)}</span>
+                    <div class="cn-times">
+                      {v.times.map((t) => { const k = `${x.id}|${x.date}|${vi}|${t}`; return <button class={"tm" + (has(k) ? " bad" : "")} aria-pressed={has(k) ? "true" : "false"} aria-label={`${t}${has(k) ? "（已選）" : ""}`} onTap={(v2: Record<string, string>) => { keep(v2); return flip(k); }}>{t}</button>; })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </Section>
+        <Section title="2. 是什麼問題">
+          <div class="nt-form">
+            <div class="fb-cats">
+              {SHOW_REP_WHY.map((w) => <button class={"cm-tag" + (w.id === r.why ? " on" : "")} aria-pressed={w.id === r.why ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); r.why = w.id; }}>{esc(w.label)}</button>)}
+            </div>
+          </div>
+        </Section>
+        <Section title={`3. 補充說明${why && why.need ? "" : "（可以不寫）"}`} hint="場次來自各影城官網與場次通。我們會確認是來源有誤，還是片刻讀錯；處理進度會顯示在設定的「意見回饋」。請不要寫個人資料。">
+          <div class="nt-form">
+            <textarea class="fb-area sr-area" name="t" maxlength="200" placeholder={why ? why.hint : "例如：官網今天沒有這一場"}>{esc(r.text)}</textarea>
+            <Button label="送出回報" onTap={submit} />
+          </div>
+        </Section>
       </Page>
     );
   }

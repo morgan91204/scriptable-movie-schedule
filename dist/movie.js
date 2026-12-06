@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1121
+// @movie-schedule-app 電影行程 v2026.12.06-1219
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -119,6 +119,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
 .fav-stack .sec+.sec{margin-top:var(--gap-s)}
+/* 區段標題右邊的小按鈕（回報）：標題靠左、按鈕靠右，共用卡片的左右對齊線 */
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 var(--inset) var(--gap-s)}
+.sec-head .sec-title{margin:0;min-width:0}
+.sec-act{flex:none;display:flex;align-items:center;justify-content:center;gap:4px;height:24px;margin:-4px 0;padding:0 9px;border-radius:12px;background:var(--chip);color:var(--fg2);font-size:12.5px;font-weight:600}
+.sec-act svg{flex:none;width:12px;height:12px}
+.sec-act:active{opacity:.6}
+.bar-save.off{opacity:.35}
+/* 回報場次有誤：選到的場次變紅、選整間的影城整塊淡紅 */
+.srp.all{background:rgba(255,69,58,.08)}
+.srp .sr-head{align-items:center}
+.srp .sr-head span:last-child{font-size:12.5px}
+.sr-box{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--fg2);opacity:.6}
+.sr-box.on{border-color:#ff453a;background:#ff453a;opacity:1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");background-size:14px;background-position:center;background-repeat:no-repeat}
+.srp.all .sr-head span:last-child{color:#ff453a;font-weight:600}
+.tm.bad{background:#ff453a;color:#fff}
+.fb-area.sr-area{min-height:72px}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:13px;color:var(--fg2)}
@@ -542,8 +558,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tv-head b{flex:1;min-width:0;font-size:15.5px;font-weight:700}
 .tv-head button{flex:none;padding:4px 0;font-size:14.5px;font-weight:600;color:var(--accent);white-space:nowrap}
 .cn-label{display:block;font-size:12.5px;color:var(--fg2);margin-bottom:5px}
-.cn-times{display:flex;flex-wrap:wrap;gap:6px}
-.tm{min-width:58px;padding:7px 9px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
+/* 場次時間排成等寬的格子：一列能放幾顆就放幾顆（390 寬放 5 顆、320 寬放 4 顆），不會剩一截空白又換行 */
+.cn-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px}
+.tm{display:flex;align-items:center;justify-content:center;min-width:0;height:34px;padding:0 2px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
 .tm:active{opacity:.6}
 .tm.past{opacity:.38;font-weight:500}
 .tm.late{outline:1.5px solid var(--orange)}
@@ -739,6 +756,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .wt-quick{margin-top:8px}
 .fb-area.note{min-height:96px;margin-top:8px}
 .fb-cats{display:flex;flex-wrap:wrap;gap:6px}
+.fb-cats .cm-tag{display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px;line-height:1}
 /* 一排平行選項自己佔一張卡片：上下留一樣多、每顆一樣寬 */
 .fb-st{display:flex;gap:6px;padding:12px var(--inset)}
 .fb-st .cm-tag{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;padding:8px 2px;white-space:nowrap}
@@ -1624,6 +1642,8 @@ var CHANGELOG = [
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
+      { kind: "new", text: "電影頁的場次可以回報有誤：每一區（收藏的影城、各縣市）標題右邊的「回報」，點選有問題的影城或場次、選問題類型送出，處理進度在「意見回饋」" },
+      { kind: "better", text: "場次時間排成等寬的格子，一列放得下幾個就放幾個，不會剩一截空白又換行" },
       { kind: "better", text: "票房排行的「週次」那一列跟其他篩選列一樣高，週次改成一行顯示" },
       { kind: "better", text: "「最近的通知」移到設定頁，跟「通知設定」放在一起，不用再點進通知設定裡找" },
       { kind: "new", text: "片單和短評清單右上可以選排序：記錄時間、看過日期、分數、片名，各有正反兩個方向" },
