@@ -4685,7 +4685,7 @@ export interface Profile { name: string; color: string; emoji?: string; bio?: st
 /** 觀影方式（可以複選） */
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
-export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */ }
+export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */ }
 /** 一則貼文最多幾張照片 */
 export const POST_IMGS = 4;
 /** 發文時可以選的串流平台（也可以自己填） */
@@ -4711,6 +4711,11 @@ export const STREAM_ICON: Record<string, string> = {
   "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg",
 };
 /** 在哪裡看的：有填地點用地點，沒有就用觀影方式（電影院／二輪／串流） */
+/** 「在哪裡看」在 App 裡的一個值：c|影城名、s|串流平台、o|其他，或不指定哪一間的 h|cinema、h|second、h|stream。
+ *  伺服器上分兩欄存（loc、how）：locOf 從一筆紀錄讀成一個值，locBody 換回要送的兩欄，locText 是顯示的字 */
+export const locOf = (e?: { loc?: string; how?: string[] } | null): string => (!e ? "" : e.loc ? e.loc : (e.how || []).length ? "h|" + (WATCH_HOW.find((w) => e.how!.indexOf(w.id) >= 0) || WATCH_HOW[0]).id : "");
+export const locBody = (loc: string): { loc: string; how: string[] } => (loc.startsWith("h|") ? { loc: "", how: [loc.slice(2)] } : { loc, how: loc.startsWith("c|") ? ["cinema"] : loc.startsWith("s|") ? ["stream"] : [] });
+export const locText = (loc: string): string => (loc.startsWith("h|") ? howLabel([loc.slice(2)]) : loc.slice(2));
 export const placeLabel = (e: { loc?: string; how?: string[] }): string => (e.loc ? e.loc.slice(2) : howLabel(e.how));
 /** 「和 小安、Leo 一起看」；不公開帳號不列名字，只算人數 */
 export function withLabel(e: { w?: { name: string }[]; wn?: number }): string {
@@ -5778,7 +5783,7 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
 
 // ── 貼文：評完分可以寫一句話（最多 60 字）。防雷：輸入框提醒不提劇情、作者可以自己標「可能有雷」（預設摺疊）、
 //    送出前偵測常見的劇透字眼提醒一次、其他人可以檢舉（2 人檢舉劇透自動摺疊，3 人檢舉自動隱藏）。
-export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; f?: number }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
+export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; ed?: number /* 改過內容 */; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; f?: number }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
 /** 貼文最多幾個字：有登入帳號的人可以寫長一點 */
 export const noteMax = (): number => (signedIn() ? 140 : NOTE_MAX);
 /** 網頁版一律經過自己的伺服器讀貼文（才有作者的暱稱）；Scriptable／Scripting 版直接讀評分伺服器（都是匿名） */
@@ -5845,7 +5850,7 @@ async function notePost(path: string, title: string, body: Record<string, unknow
     : await platform().fetchText(`${COMMUNITY_API}/v2/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), ...body }) });
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
   if (r.status === 409) throw new Error("要先評分才能發文");
-  if (r.status === 422) throw new Error(/too long/.test(r.body) ? `貼文最多 ${noteMax()} 個字` : /too many notes/.test(r.body) ? "同一部片最多發 5 則貼文，先刪掉一則再發" : /too many replies/.test(r.body) ? "這部片你回覆得太多了，先刪掉幾則再回" : /parent gone/.test(r.body) ? "你要回覆的那一則已經不在了" : /duplicate/.test(r.body) ? "這句你已經發過了" : "請移除連結或聯絡方式");
+  if (r.status === 422) throw new Error(/too long/.test(r.body) ? `貼文最多 ${noteMax()} 個字` : /too many notes/.test(r.body) ? "同一部片最多發 5 則貼文，先刪掉一則再發" : /too many replies/.test(r.body) ? "這部片你回覆得太多了，先刪掉幾則再回" : /parent gone/.test(r.body) ? "你要回覆的那一則已經不在了" : /"gone"/.test(r.body) ? "這則貼文已經不在了" : /duplicate/.test(r.body) ? "這句你已經發過了" : "請移除連結或聯絡方式");
   if (r.status !== 200) throw new Error(fail);
   return keepNotes(k, JSON.parse(r.body) as ReviewNotes);
 }
@@ -5856,6 +5861,8 @@ export const addNote = (title: string, text: string, spoiler: boolean, replyTo =
 /** 刪掉自己的某一則貼文 */
 /** 自己的貼文事後補標或取消「有雷」 */
 export const spoilNote = (title: string, id: number, sp: boolean): Promise<ReviewNotes> => notePost("note-spoil", title, { id, sp: sp ? 1 : 0 }, "沒有改成功，請稍後再試");
+/** 改自己某一則貼文的內容和有沒有雷（留言、推噓、照片都留著）；要登入 */
+export const editNote = (title: string, id: number, text: string, spoiler: boolean): Promise<ReviewNotes> => notePost("note-edit", title, { id, x: String(text || "").trim(), sp: spoiler ? 1 : 0 }, "沒有改成功，請稍後再試");
 export const deleteNote = (title: string, id: number): Promise<ReviewNotes> => notePost("note-del", title, { id }, "沒有刪掉，請稍後再試");
 /** 推（1）、噓（-1）或收回（0）一則貼文 */
 export const voteNote = (title: string, id: number, v: number): Promise<ReviewNotes> => notePost("note-vote", title, { id, v }, "沒有送出，請稍後再試");

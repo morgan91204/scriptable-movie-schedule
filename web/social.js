@@ -40,6 +40,8 @@ export function socialInit(sql) {
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
   // loc = 在哪裡看的（發文時填的）：c|影城名、s|串流平台、o|其他；wth = 跟誰一起看（帳號，用逗號接；只能標互相追蹤的人，對方可以自己拿掉）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'loc'").toArray().length) { sql.exec("ALTER TABLE entries ADD COLUMN loc TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE entries ADD COLUMN wth TEXT NOT NULL DEFAULT ''"); }
+  // ed = 片單上記的那一則貼文改過內容（畫面標「已編輯」）
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'ed'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN ed INTEGER NOT NULL DEFAULT 0");
   // fid = 電影編號（後來才加的欄位）：tt… IMDb、tm… 只有 TMDB、k:片名鍵|年 = 還沒有編號。App 寫入時帶上來；舊的紀錄是空的
   // 片名鍵 → 電影編號的對照（管理員把舊紀錄補上編號時記下來的；之後伺服器要用編號找片時查這裡）
   sql.exec("CREATE TABLE IF NOT EXISTS film_keys (k TEXT PRIMARY KEY, fid TEXT NOT NULL, at INTEGER NOT NULL)");
@@ -506,7 +508,7 @@ const all = (sql, q, ...a) => sql.exec(q, ...a).toArray();
 /** 我們清單上的串流平台 → TMDB 平台名稱（去掉空白符號、＋換成 plus 之後）長什麼樣 */
 const STREAM_RE = [["Netflix", /^netflix$/], ["Disney+", /^disneyplus$/], ["HBO Max", /^(hbo)?max$/], ["Apple TV+", /^appletv(plus)?$/], ["Prime Video", /^amazon(prime)?video$/], ["CATCHPLAY+", /^catchplay/], ["MyVideo", /myvideo/], ["friDay 影音", /friday/], ["Hami Video", /hami/], ["公視+", /公視|^ptsplus/]];
 const HOW = ["cinema", "second", "stream"];
-const entryOut = (r) => ({ ...fidOut(r), k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}), ...(r.loc ? { loc: r.loc } : {}) });
+const entryOut = (r) => ({ ...fidOut(r), k: r.k, title: r.title, s: r.s, x: r.x, sp: r.sp ? 1 : 0, seen: r.seen, at: r.at, ...(r.priv ? { priv: 1 } : {}), ...(r.how ? { how: String(r.how).split(",").filter(Boolean) } : {}), ...(r.loc ? { loc: r.loc } : {}), ...(r.ed && r.x ? { ed: 1 } : {}) });
 /** 在哪裡看：c|影城名、s|串流平台、o|其他，名稱最多 30 字；格式不對回 null，空的回 "" */
 const LOC_MAX = 30, WITH_MAX = 8;
 const cleanLoc = (x) => {
@@ -606,13 +608,13 @@ export const betterFid = (old, next) => (!next ? old : old && !old.startsWith("k
 /** 評分伺服器回的那一筆（分數、貼文）寫進片單；沒有分數、沒有貼文、也沒標看過，就不留 */
 function upsertEntry(sql, uid, k, title, patch) {
   const old = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, k);
-  const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", loc: old ? old.loc || "" : "", wth: old ? old.wth || "" : "", at: old ? old.at : Date.now(), ...patch };
+  const e = { title: cleanTitle(title) || (old ? old.title : k), s: old ? old.s : 0, x: old ? old.x : "", sp: old ? old.sp : 0, seen: old ? old.seen : "", priv: old ? old.priv : 0, how: old ? old.how || "" : "", loc: old ? old.loc || "" : "", wth: old ? old.wth || "" : "", ed: old ? old.ed || 0 : 0, at: old ? old.at : Date.now(), ...patch };
   e.fid = betterFid(old ? old.fid || "" : "", patch.fid || ""); // 電影編號：這次有帶才更新；正式編號不會被暫時編號蓋掉
   if ((e.how || e.loc || e.wth) && !e.seen) e.seen = "?"; // 填了觀影方式、地點或片友就算看過（沒記日期）
   if (!e.s && !e.x && !e.seen) { sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, k); sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ?", uid, k); return null; }
   if (patch.at) e.at = patch.at;
   else if (!old || patch.touch) e.at = Date.now();
-  sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, fid, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, loc = excluded.loc, wth = excluded.wth, fid = excluded.fid, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.loc || "", e.wth || "", e.fid, e.at);
+  sql.exec("INSERT INTO entries (uid, k, title, s, x, sp, seen, priv, how, loc, wth, fid, ed, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid, k) DO UPDATE SET title = excluded.title, s = excluded.s, x = excluded.x, sp = excluded.sp, seen = excluded.seen, priv = excluded.priv, how = excluded.how, loc = excluded.loc, wth = excluded.wth, fid = excluded.fid, ed = excluded.ed, at = excluded.at", uid, k, e.title, e.s, e.x, e.sp ? 1 : 0, e.seen, e.priv ? 1 : 0, e.how || "", e.loc || "", e.wth || "", e.fid, e.x && e.ed ? 1 : 0, e.at);
   return e;
 }
 function quotaOk(sql, uid) {
@@ -667,7 +669,7 @@ export async function social(hub, path, b) {
   const me = uid ? one(sql, "SELECT * FROM users WHERE uid = ?", uid) : null;
   const need = () => (uid ? null : json({ error: "not signed in" }, 401));
   const m = typeof b.m === "string" && b.m ? keyNow(sql, b.m, b.fid) : b.m; // 管理員合併／分開過的片：換成現在存放的那個鍵
-  const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate"].indexOf(r.error) >= 0 ? 422 : 400) : null);
+  const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate", "gone"].indexOf(r.error) >= 0 ? 422 : 400) : null);
 
   // ── 不用登入也能做的 ──
   if (op === "bonus") {
@@ -1551,7 +1553,19 @@ export async function social(hub, path, b) {
     if (op === "note-add") await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, []);
     if (op === "note-del") await dropPostImgs(hub, sql, all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ? AND note = ?", uid, m, Number(b.id) || 0));
     const mine = (r.notes || []).filter((n) => n.mine && !n.r).sort((x, y) => y.at - x.at)[0];
-    upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), touch: op === "note-add" && !b.r, fid });
+    upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), ed: mine && mine.ed ? 1 : 0, touch: op === "note-add" && !b.r, fid });
+    return json(withAuthors(sql, r, uid, m));
+  }
+  if (op === "note-edit") {
+    // 改自己的一則貼文：留言、推噓、照片都留著。只通知這次新提到的人
+    const r = await rate.noteEdit(m, udev(uid), Number(b.id), b.x, b.sp);
+    const bad = fail(r);
+    if (bad) return bad;
+    const was = r.o || "";
+    delete r.o;
+    await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, mentioned(sql, cleanTitle(was), uid));
+    const mine = (r.notes || []).filter((n) => n.mine && !n.r).sort((x, y) => y.at - x.at)[0];
+    upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), ed: mine && mine.ed ? 1 : 0, fid });
     return json(withAuthors(sql, r, uid, m));
   }
   if (op === "note") {

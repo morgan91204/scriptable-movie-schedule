@@ -165,6 +165,14 @@ export class AccountRpc extends WorkerEntrypoint {
     return (await this.movie(m).addNote(by, x, sp ? 1 : 0, m, true, parent)) || { error: "vote first" };
   }
   async noteSpoil(m, dev, id, sp) { return this.ok(m, dev) && Number.isInteger(id) ? this.movie(m).spoilNote(dev, id, sp ? 1 : 0, m, true) : { error: "bad request" }; }
+  async noteEdit(m, dev, id, text, sp) {
+    if (!this.ok(m, dev) || !Number.isInteger(id) || typeof text !== "string" || text.length > 2400) return { error: "bad request" };
+    const x = cleanNote(text);
+    if (!x) return { error: "bad request" };
+    if (Array.from(x).length > NOTE_MAX_ACCOUNT) return { error: "too long" };
+    if (noteHasContact(x)) return { error: "no links" };
+    return this.movie(m).editNote(dev, id, x, sp ? 1 : 0, m, true);
+  }
   async noteDel(m, dev, id) { return this.ok(m, dev) && Number.isInteger(id) ? this.movie(m).delNote(dev, id, m, true) : { error: "bad request" }; }
   async noteVote(m, by, id, v) {
     if (!okMovie(m) || !(okAccountDev(by) || okDevice(by)) || !Number.isInteger(id) || [1, 0, -1].indexOf(v) < 0) return { error: "bad request" };
@@ -441,6 +449,8 @@ export class Movie extends DurableObject {
         this.sql.exec("INSERT INTO meta (k, v) VALUES ('notes_reply', '1')");
       });
     }
+    // 事後編輯：ed = 最後一次改內容的時間（0 = 沒改過）；畫面上標「已編輯」
+    if (!this.sql.exec("SELECT 1 FROM pragma_table_info('notes') WHERE name = 'ed'").toArray().length) this.sql.exec("ALTER TABLE notes ADD COLUMN ed INTEGER NOT NULL DEFAULT 0");
     // 推和噓：一個人對一則只有一筆，v = 1 推、-1 噓
     this.sql.exec("CREATE TABLE IF NOT EXISTS note_votes (id INTEGER NOT NULL, dev TEXT NOT NULL, v INTEGER NOT NULL, PRIMARY KEY (id, dev))");
     // 類別回報：一台裝置一部片一筆（g = 逗號隔開的 TMDB 類別代號，排序過）。管理員核可的覆蓋放在 meta 的 og
@@ -594,11 +604,11 @@ export class Movie extends DurableObject {
     if (dev) for (const r of this.sql.exec("SELECT id, v FROM note_votes WHERE dev = ?", dev)) mineVotes[r.id] = r.v;
     // r = 回的是哪一則（沒有就不是回覆）；del = 已刪除的空殼（底下還有回覆）。被隱藏的：作者自己看得到原文；
     // 別人只有在它底下還有回覆時才看到一個「已隱藏」的空殼（不含內容）
-    for (const r of this.sql.exec("SELECT n.id, n.x, n.sp, n.at, n.hidden, n.dev, n.parent, n.del, COALESCE(v.score, n.rs, 0) AS s, (SELECT COALESCE(SUM(nv.v), 0) FROM note_votes nv WHERE nv.id = n.id) AS p, EXISTS (SELECT 1 FROM notes c WHERE c.parent = n.id) AS kids FROM notes n LEFT JOIN votes v ON v.dev = n.dev ORDER BY n.at DESC, n.id DESC LIMIT 400")) {
+    for (const r of this.sql.exec("SELECT n.id, n.x, n.sp, n.at, n.hidden, n.dev, n.parent, n.del, n.ed, COALESCE(v.score, n.rs, 0) AS s, (SELECT COALESCE(SUM(nv.v), 0) FROM note_votes nv WHERE nv.id = n.id) AS p, EXISTS (SELECT 1 FROM notes c WHERE c.parent = n.id) AS kids FROM notes n LEFT JOIN votes v ON v.dev = n.dev ORDER BY n.at DESC, n.id DESC LIMIT 400")) {
       const mine = !!dev && r.dev === dev && !r.del;
       if (r.hidden && !mine && !r.kids) continue;
       const shell = r.del || (r.hidden && !mine);
-      notes.push({ id: r.id, x: shell ? "" : r.x, sp: shell ? 0 : r.sp ? 1 : 0, s: shell ? 0 : r.s, at: r.at, p: shell ? 0 : r.p, ...(r.parent ? { r: r.parent } : {}), ...(r.del ? { del: 1 } : {}), ...(mineVotes[r.id] && !shell ? { my: mineVotes[r.id] } : {}), ...(mine ? { mine: 1 } : {}), ...(r.hidden ? { hidden: 1 } : {}), ...(withAuthor && !shell && isAccountDev(r.dev) ? { a: r.dev.slice(2) } : {}) });
+      notes.push({ id: r.id, x: shell ? "" : r.x, sp: shell ? 0 : r.sp ? 1 : 0, s: shell ? 0 : r.s, at: r.at, p: shell ? 0 : r.p, ...(r.parent ? { r: r.parent } : {}), ...(r.del ? { del: 1 } : {}), ...(r.ed && !shell ? { ed: 1 } : {}), ...(mineVotes[r.id] && !shell ? { my: mineVotes[r.id] } : {}), ...(mine ? { mine: 1 } : {}), ...(r.hidden ? { hidden: 1 } : {}), ...(withAuthor && !shell && isAccountDev(r.dev) ? { a: r.dev.slice(2) } : {}) });
     }
     const reported = dev ? this.sql.exec("SELECT id FROM note_reports WHERE dev = ?", dev).toArray().map((r) => r.id) : [];
     return { notes, reported, max: NOTES_PER_FILM };
@@ -645,6 +655,17 @@ export class Movie extends DurableObject {
   async spoilNote(dev, id, sp, key, withAuthor = false) {
     if (this.sql.exec("SELECT 1 FROM notes WHERE id = ? AND dev = ? AND del = 0", id, dev).toArray().length) { this.sql.exec("UPDATE notes SET sp = ? WHERE id = ?", sp ? 1 : 0, id); await this.syncNotes(key); }
     return this.listNotes(dev, withAuthor);
+  }
+  /** 改自己某一則的內容（和有沒有雷）：留言、推噓、照片都留著，時間不變，標上「已編輯」。
+   *  跟自己另一則一模一樣的不收。o = 改之前的內容（只有走服務綁定進來的才帶：網頁版伺服器拿來比對新提到了誰，不傳給 App） */
+  async editNote(dev, id, x, sp, key, withAuthor = false) {
+    const old = this.sql.exec("SELECT x, parent FROM notes WHERE id = ? AND dev = ? AND del = 0", id, dev).toArray()[0];
+    if (!old) return { error: "gone" };
+    if (this.sql.exec("SELECT 1 FROM notes WHERE dev = ? AND del = 0 AND id != ? AND x = ? AND parent = ?", dev, id, x, old.parent || 0).toArray().length) return { error: "duplicate" };
+    if (old.x !== x) this.sql.exec("UPDATE notes SET x = ?, sp = ?, ed = ? WHERE id = ?", x, sp ? 1 : 0, Date.now(), id);
+    else this.sql.exec("UPDATE notes SET sp = ? WHERE id = ?", sp ? 1 : 0, id);
+    await this.syncNotes(key);
+    return { ...this.listNotes(dev, withAuthor), ...(withAuthor ? { o: old.x } : {}) };
   }
   /** 推或噓一則短評：v = 1 推、-1 噓、0 收回。一個人對一則只算一次，不能推噓自己的 */
   async voteNote(dev, id, v, key, withAuthor = false) {

@@ -161,6 +161,7 @@
     dropNotesCache: () => dropNotesCache,
     dropStaleCaches: () => dropStaleCaches,
     duePlans: () => duePlans,
+    editNote: () => editNote,
     enOf: () => enOf,
     expireShowtimes: () => expireShowtimes,
     extractTmdbKey: () => extractTmdbKey,
@@ -273,6 +274,9 @@
     loadSoonBoard: () => loadSoonBoard,
     loadUpcoming: () => loadUpcoming,
     loadYearRatings: () => loadYearRatings,
+    locBody: () => locBody,
+    locOf: () => locOf,
+    locText: () => locText,
     looseSameFilm: () => looseSameFilm,
     looseTitle: () => looseTitle,
     mapsUrl: () => mapsUrl,
@@ -5151,6 +5155,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "friDay 影音": APP_ICON + "Purple221/v4/7e/29/24/7e292447-bcbe-0b21-7d6e-7fbd3eba39cb/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/100x100bb.jpg",
     "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg"
   };
+  var locOf = (e) => !e ? "" : e.loc ? e.loc : (e.how || []).length ? "h|" + (WATCH_HOW.find((w) => e.how.indexOf(w.id) >= 0) || WATCH_HOW[0]).id : "";
+  var locBody = (loc) => loc.startsWith("h|") ? { loc: "", how: [loc.slice(2)] } : { loc, how: loc.startsWith("c|") ? ["cinema"] : loc.startsWith("s|") ? ["stream"] : [] };
+  var locText = (loc) => loc.startsWith("h|") ? howLabel([loc.slice(2)]) : loc.slice(2);
   var placeLabel = (e) => e.loc ? e.loc.slice(2) : howLabel(e.how);
   function withLabel(e) {
     const names = (e.w || []).map((x) => x.name), n = e.wn || 0;
@@ -6294,13 +6301,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const r = viaSite ? await socialCall(path, { m: k, title: baseTitle(title), ...body }).then((x) => ({ status: x.status, body: JSON.stringify(x.data) })) : await platform().fetchText(`${COMMUNITY_API}/v2/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), ...body }) });
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
     if (r.status === 409) throw new Error("要先評分才能發文");
-    if (r.status === 422) throw new Error(/too long/.test(r.body) ? `貼文最多 ${noteMax()} 個字` : /too many notes/.test(r.body) ? "同一部片最多發 5 則貼文，先刪掉一則再發" : /too many replies/.test(r.body) ? "這部片你回覆得太多了，先刪掉幾則再回" : /parent gone/.test(r.body) ? "你要回覆的那一則已經不在了" : /duplicate/.test(r.body) ? "這句你已經發過了" : "請移除連結或聯絡方式");
+    if (r.status === 422) throw new Error(/too long/.test(r.body) ? `貼文最多 ${noteMax()} 個字` : /too many notes/.test(r.body) ? "同一部片最多發 5 則貼文，先刪掉一則再發" : /too many replies/.test(r.body) ? "這部片你回覆得太多了，先刪掉幾則再回" : /parent gone/.test(r.body) ? "你要回覆的那一則已經不在了" : /"gone"/.test(r.body) ? "這則貼文已經不在了" : /duplicate/.test(r.body) ? "這句你已經發過了" : "請移除連結或聯絡方式");
     if (r.status !== 200) throw new Error(fail);
     return keepNotes(k, JSON.parse(r.body));
   }
   var saveNote = (title, text, spoiler) => notePost("note", title, { x: String(text || "").trim(), sp: spoiler ? 1 : 0 }, "貼文沒有送出，請稍後再試");
   var addNote = (title, text, spoiler, replyTo = 0) => notePost(replyTo && (notesViaSite || signedIn()) ? "note-reply" : "note-add", title, { x: String(text || "").trim(), sp: spoiler ? 1 : 0, ...replyTo ? { r: replyTo } : {} }, "沒有送出，請稍後再試");
   var spoilNote = (title, id, sp) => notePost("note-spoil", title, { id, sp: sp ? 1 : 0 }, "沒有改成功，請稍後再試");
+  var editNote = (title, id, text, spoiler) => notePost("note-edit", title, { id, x: String(text || "").trim(), sp: spoiler ? 1 : 0 }, "沒有改成功，請稍後再試");
   var deleteNote = (title, id) => notePost("note-del", title, { id }, "沒有刪掉，請稍後再試");
   var voteNote = (title, id, v) => notePost("note-vote", title, { id, v }, "沒有送出，請稍後再試");
   var reportNote = (title, id, why) => notePost("report", title, { id, why }, "檢舉沒有送出，請稍後再試");
@@ -6663,7 +6671,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.06-1817",
+    version: "2026.12.06-1850",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

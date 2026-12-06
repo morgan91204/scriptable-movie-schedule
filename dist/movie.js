@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1817
+// @movie-schedule-app 電影行程 v2026.12.06-1850
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -783,6 +783,13 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-watch{margin:0;padding:12px var(--inset) 14px}
 .en-watch .cm-tagrow+.cm-tagrow{margin-top:16px}
 .en-btns{padding-top:10px}
+.rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 10px 50px}
+.rec-in{margin:0 -14px;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep)}
+.en-posts{margin-bottom:var(--gap-s)}
+.en-more{display:flex;margin-bottom:var(--gap-m)}
+.en-more .pf-btn{flex:1}
+.group+.en-more{margin-top:var(--gap-s)}
+.po-pill.danger{color:#ff3b30}
 .cm-tagrow{margin-top:8px}
 .cm-taghead{display:block;font-size:11.5px;color:var(--fg2);margin-bottom:5px}
 .cm-tagset{display:flex;flex-wrap:wrap;gap:6px}
@@ -1826,6 +1833,9 @@ var CHANGELOG = [
       { kind: "new", text: "發文可以附自己拍的照片（一則最多 4 張，要有文字）：會出現在動態、片單和那部片的討論區，點了看大圖；不適當的照片可以檢舉，會有人審核。照片跟特典照片合計每天最多 20 張" },
       { kind: "new", text: "每部片的討論區換成跟動態一樣的貼文樣式（原本的「短評」現在都叫「貼文」）：一則一張卡片，有分數、照片、在哪裡看，可以推噓、分享；點留言從下面滑出留言面板。在討論區按「發文」會開同一個發文頁；沒登入也能發（只有分數和文字）" },
       { kind: "better", text: "首頁「看完了嗎」的提醒簡化成兩顆按鈕：「記下這一場」會打開發文頁，片名、日期和影城已經幫你填好，在裡面給分、寫字一次完成；「沒去看」就不再提醒" },
+      { kind: "new", text: "貼文可以編輯了：自己的貼文按「⋯」→「編輯」，會打開發文頁帶出原本的文字和照片；改完之後留言和推噓都留著，貼文上會標「已編輯」" },
+      { kind: "better", text: "我的片單點進去的「我的紀錄」改成跟發文頁同一組欄位：上面是你在這部片的貼文（可以編輯、刪除），下面是分數、在哪裡看、哪一天看的、跟誰一起看，改了就存。原本的「觀影方式」併進「在哪裡看」，不想指定哪一間也可以只選電影院、二輪電影院或串流；電影頁評分卡的「觀影紀錄」也是同一組" },
+      { kind: "better", text: "同一部片再發一則貼文時，之前記的「跟誰一起看」不會被清掉了" },
       { kind: "better", text: "所有搜尋欄都加上放大鏡圖示" },
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
       { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以推或噓（顯示推減噓的數字）；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言也能推噓（推噓和留言跟討論區是同一份）" },

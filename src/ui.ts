@@ -695,6 +695,13 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-watch{margin:0;padding:12px var(--inset) 14px}
 .en-watch .cm-tagrow+.cm-tagrow{margin-top:16px}
 .en-btns{padding-top:10px}
+.rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 10px 50px}
+.rec-in{margin:0 -14px;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep)}
+.en-posts{margin-bottom:var(--gap-s)}
+.en-more{display:flex;margin-bottom:var(--gap-m)}
+.en-more .pf-btn{flex:1}
+.group+.en-more{margin-top:var(--gap-s)}
+.po-pill.danger{color:#ff3b30}
 .cm-tagrow{margin-top:8px}
 .cm-taghead{display:block;font-size:11.5px;color:var(--fg2);margin-bottom:5px}
 .cm-tagset{display:flex;flex-wrap:wrap;gap:6px}
