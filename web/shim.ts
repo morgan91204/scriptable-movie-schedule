@@ -437,14 +437,14 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `44px ${FONT}` : `700 38px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", TX + av / 2, y + av / 2 + 3);
   let sw = 0;
   if (sp.s) {
-    // 分數：有底色的膠囊（跟 App 裡的分數標籤同一組顏色）
+    // 分數：有底色的膠囊（跟 App 裡的分數標籤同一組顏色）。圖卡會傳到 App 外面，寫成「9 / 10」看的人才知道滿分是幾分
     const col = sp.s >= 7 ? "#30b04f" : sp.s >= 4 ? "#e0a100" : "#e5484d";
-    c.font = `800 46px ${FONT}`; const nw = c.measureText(String(sp.s)).width; c.font = `600 28px ${FONT}`; const uw = c.measureText(" 分").width;
+    c.font = `800 46px ${FONT}`; const nw = c.measureText(String(sp.s)).width; c.font = `600 28px ${FONT}`; const uw = c.measureText(" / 10").width;
     sw = nw + uw + 52; const bx = TX + TW - sw, bh = 68, by = y + (av - bh) / 2;
     c.save(); c.globalAlpha = dark ? 0.24 : 0.14; rr(c, bx, by, sw, bh, bh / 2); c.fillStyle = col; c.fill(); c.restore();
     c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = col;
     c.font = `800 46px ${FONT}`; c.fillText(String(sp.s), bx + 26, by + bh / 2 + 2);
-    c.font = `600 28px ${FONT}`; c.fillText(" 分", bx + 26 + nw, by + bh / 2 + 4);
+    c.font = `600 28px ${FONT}`; c.fillText(" / 10", bx + 26 + nw, by + bh / 2 + 4);
   }
   c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = fg; c.font = `700 38px ${FONT}`; c.fillText(sp.name, TX + av + 22, y + av / 2, TW - av - 22 - sw - 20);
   y += av + 34;
