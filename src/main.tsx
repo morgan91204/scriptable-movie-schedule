@@ -532,7 +532,7 @@ class App {
     const open = (city: string) => this.cinemaFavOpen.indexOf(city) >= 0;
     return (
       <Page title="收藏影城" subtitle={ids.length ? `已收藏 ${ids.length} 間` : `全台 ${this.cinemas.length} 間影城`} onBack={() => this.back()}>
-        <Search value={this.cinemaFavQuery} placeholder="搜尋影城，例如：松仁、西門、in89、台南" onInput={(t) => { this.cinemaFavQuery = t; }} />
+        <Search mag value={this.cinemaFavQuery} placeholder="搜尋影城，例如：松仁、西門、in89、台南" onInput={(t) => { this.cinemaFavQuery = t; }} />
         {k ? (
           <Section title={`符合「${this.cinemaFavQuery.trim()}」的 ${hits.length} 間`}>
             {hits.map(row)}
@@ -732,7 +732,7 @@ class App {
       const { lim, more, head } = tools; // 每一組先列 5 筆，點「顯示全部」在原地展開
       return (
         <Page title="🎬 片刻" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
-          <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
+          <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
           {pendingGs ? null : peopleSec}
           {pendingGs ? null : firmSec}
           {pendingGs ? null : this.searchTop(hits, q, tools)}
@@ -819,7 +819,7 @@ class App {
             <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.yearCardOff = yearCardYear(); saveSettings(this.settings); }}>✕</button>
           </div>
         ) : null}
-        <Search value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
+        <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
         <Section>
           <Item icon="🕘" title="現在有什麼可以看" subtitle="依時段找收藏、附近或各縣市的場次" onTap={() => this.go(() => this.nowView())} />
           <Item icon="🎞️" title="依電影找場次" subtitle="先選電影，再看哪些影城有放映" onTap={() => this.go(() => this.movieListView(), "讀取電影清單…")} />
