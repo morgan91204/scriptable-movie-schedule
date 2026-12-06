@@ -31,7 +31,9 @@ function add(code, e) {
   let idx = -1;
   e.i.forEach((ids, g) => {
     if (!Array.isArray(ids)) return;
-    ids.forEach((raw, n) => {
+    // 演員只收每部片的前 10 位：資料裡現在是完整的演員名單，全收的話索引會大好幾倍、手機搜尋時載不動。
+    // 排在後面的人在 App 裡照樣點得開、收藏得了（影人頁的作品是向 TMDB 查的），首頁搜尋找不到時也會改問 TMDB
+    (g === 1 ? ids.slice(0, 10) : ids).forEach((raw, n) => {
       const id = Number(raw);
       if (!Number.isInteger(id) || id <= 0) return;
       if (idx < 0) { idx = films.length; films.push(code); }

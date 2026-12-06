@@ -159,7 +159,7 @@ async function refresh(m) {
       if (/^\/[\w.-]+$/.test(img)) e.imp = "https://image.tmdb.org/t/p/w500" + img;
       // 簡介、導演、演員也照認定的那一部（平常上映中的片用場次通的文案；管理員認定過的要整組出自同一部）
       const ab = { t: cleanIntro(hit ? hit.overview : "") };
-      if (hit && hit.id) { try { const cr = creditsOf(await tmdbGet(`/movie/${hit.id}/credits?language=zh-TW`)); notePeople(fs, cr); Object.assign(ab, creditFields(cr)); e.pe = { id: io.id, tm: Number(hit.id), ...creditFields(cr) }; } catch (_) {} }
+      if (hit && hit.id) { try { const cr = creditsOf(await tmdbGet(`/movie/${hit.id}/credits?language=zh-TW`)); notePeople(fs, cr); Object.assign(ab, creditFields(cr)); e.pe = { id: io.id, tm: Number(hit.id), ...creditFields(cr) }; e.pev = 2; } catch (_) {} }
       if (ab.t || ab.d || ab.c) e.ab = ab; else delete e.ab;
       delete e.ra; // 評分馬上照新的編號重查
       stat.byAdmin = (stat.byAdmin || 0) + 1;
@@ -270,7 +270,7 @@ async function refresh(m) {
   }
   // TMDB 評分：認定過是哪一部（有 IMDb 編號）的片，照編號問 TMDB，一天一次。跟三大評分用同一個認定，不用片名猜
   // 演職員還沒問過（peq 記著問的是哪個編號）的片也進來，不用等到明天那一次
-  if (TMDB_TOKEN && e.im && e.im.id && e.r && (!e.tma || recheck || now - e.tma > DAY || e.peq !== e.im.id)) {
+  if (TMDB_TOKEN && e.im && e.im.id && e.r && (!e.tma || recheck || now - e.tma > DAY || e.peq !== e.im.id || e.pev !== 2)) {
     try {
       const hit = ((await tmdbGet(`/find/${e.im.id}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0];
       if (hit && hit.id && Number(hit.vote_count) > 0 && Number(hit.vote_average) > 0) e.r.tmdb = { score: Math.round(Number(hit.vote_average) * 10) / 10, votes: Number(hit.vote_count), url: `https://www.themoviedb.org/movie/${hit.id}` };
@@ -280,12 +280,14 @@ async function refresh(m) {
       // 演職員（導演、演員、監製、編劇和各自的 TMDB 人物編號）：跟著同一個認定，一部片問一次；認定換了（編號不同）就重問
       e.peq = e.im.id;
       if (!hit || !hit.id) delete e.pe; // TMDB 上找不到這個編號的電影：不留別部片的演職員
-      if (hit && hit.id && !(e.pe && e.pe.id === e.im.id)) {
+      // pev = 2：演員整份都收之後問的（之前只收 10 位的要再問一次）
+      if (hit && hit.id && !(e.pe && e.pe.id === e.im.id && e.pev === 2)) {
         const cr = creditsOf(await tmdbGet(`/movie/${hit.id}/credits?language=zh-TW`));
         notePeople(fs, cr);
         e.pe = { id: e.im.id, tm: Number(hit.id), ...creditFields(cr) };
         stat.people = (stat.people || 0) + 1;
       }
+      e.pev = 2;
     } catch (_) { /* 連線出錯：下一輪再查 */ }
   }
   // 上映日期：電影頁要顯示；場次通的「即將上映」混著已經上映、只是今天沒場次的片，App 也靠這個分開

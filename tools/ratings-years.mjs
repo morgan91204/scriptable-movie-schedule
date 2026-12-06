@@ -234,7 +234,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
         // 導演、演員：電影才有（TMDB 上被歸成影集的不查）
         const isMovie = hit && (d.movie_results || [])[0] === hit;
         const cr = isMovie && hit.id ? creditsOf(await tmdb(`/movie/${hit.id}/credits?language=zh-TW`)) : { director: "", cast: "" };
-        notePeople(fs, cr); rec.pq = 1;
+        notePeople(fs, cr); rec.pq = 2;
         const entry = { ...(text ? { t: text } : {}), ...creditFields(cr), ...(orig ? { o: orig } : {}) };
         if (orig) origs++;
         if (Object.keys(entry).length) { introOf(year)[k] = entry; if (text) texts++; if (cr.director || cr.cast) people++; } else delete introOf(year)[k];
@@ -243,9 +243,9 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
     } catch (_) { /* 連線出錯：下一輪再補 */ }
     await new Promise((r) => setTimeout(r, 40));
   }
-  // 演職員的人物編號、監製、編劇、演員補到 10 位（pq = 1 表示問過了）：這是後來才加的，知道 TMDB 編號（tm）的片各問一次，一輪最多 10 分鐘
+  // 演職員的人物編號、監製、編劇、完整的演員名單（pq = 2 表示問過了；pq = 1 是只收 10 位演員那時候問的，要再問一次）：這是後來才加的，知道 TMDB 編號（tm）的片各問一次，一輪最多 10 分鐘
   if (INTRO_DIR) {
-    const want = Object.keys(ratings).filter((k) => ratings[k].tm && !ratings[k].pq && ratings[k].o === 3);
+    const want = Object.keys(ratings).filter((k) => ratings[k].tm && ratings[k].pq !== 2 && ratings[k].o === 3);
     const stop = Math.min(Date.now() + 10 * 60e3, now + 46 * 60e3); // 整個工作 55 分鐘就會被中止：前面查評分用掉很多時間的那一輪就少補一點
     let got = 0, tried = 0;
     for (const k of want) {
@@ -259,7 +259,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
         const { d: _d, c: _c, pr: _p, w: _w, i: _i, ...rest } = old;
         const e = { ...rest, ...creditFields(cr) };
         if (Object.keys(e).length) introOf(year)[k] = e;
-        rec.pq = 1; if (cr.ids.some((l) => l.length)) got++;
+        rec.pq = 2; if (cr.ids.some((l) => l.length)) got++;
       } catch (_) { /* 連線出錯：下一輪再補 */ }
       await new Promise((r) => setTimeout(r, 40));
     }

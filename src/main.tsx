@@ -1599,6 +1599,7 @@ class App {
   /** 寫了短評、回覆或追蹤別人之後：還沒開通知的話問一次要不要開（只問一次；之後社群頁籤上還是有一條提醒） */
   /** 第一次從主畫面開啟：問完通知之後，邀請用 Google 登入（只問這一次；已經登入的不問） */
   peopleTipDue = false;
+  castOpenFor = ""; // 哪一部片的演員名單展開了（超過 15 位時先列 10 位）
   upForgetAsk = 0;
   askLogin(): void {
     const sy = this.sync();
@@ -6025,11 +6026,14 @@ class App {
     if (about.lines.some((l) => l.people.some((p) => p.id))) this.peopleTip();
     if (!about.lines.length) return <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />;
     const rows = about.lines.map((l) => {
+      // 演員現在是完整的名單（大片常有上百位）：超過 15 位先列 10 位，點了才全部列出來
+      const cut = (l.label === "演員" || l.label === "主演") && l.people.length > 15 && this.castOpenFor !== key ? 10 : l.people.length;
       return (
         <div class="cr-row">
           <span class="cr-l">{l.label}</span>
           <span class="cr-v">
-            {l.people.map((p, i) => <>{i ? "、" : ""}{p.id || !p.ask || p.ask.length ? <button class="cr-n" onTap={() => this.openPerson(p)}>{esc(p.name)}</button> : esc(p.name)}</>)}
+            {l.people.slice(0, cut).map((p, i) => <>{i ? "、" : ""}{p.id || !p.ask || p.ask.length ? <button class="cr-n" onTap={() => this.openPerson(p)}>{esc(p.name)}</button> : esc(p.name)}</>)}
+            {cut < l.people.length ? <>…<button class="cr-more" onTap={() => { this.castOpenFor = key; }}>顯示全部 {l.people.length} 位</button></> : null}
           </span>
         </div>
       );

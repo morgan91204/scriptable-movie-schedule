@@ -25,7 +25,7 @@ export function creditsOf(credits) {
   };
   const crew = credits && Array.isArray(credits.crew) ? credits.crew : [];
   const d = pick(crew.filter((c) => c && c.job === "Director"), 3);
-  const c = pick((credits && Array.isArray(credits.cast) ? credits.cast : []).slice().sort((a, b) => (a.order ?? 99) - (b.order ?? 99)), 10);
+  const c = pick((credits && Array.isArray(credits.cast) ? credits.cast : []).slice().sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999)), Infinity); // 演員整份都收（不設上限），照 TMDB 的排序
   const pr = pick(crew.filter((x) => x && x.job === "Producer"), 3);
   const w = pick(crew.filter((x) => x && (x.job === "Screenplay" || x.job === "Writer")), 3);
   const names = (l) => l.map((x) => x.name).join("、"), idsOf = (l) => l.map((x) => x.id);

@@ -119,7 +119,8 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
       // 導演、演員（d、c）也是後來才加的：沒有 d 這一欄的重查一次
       // v = 2：加了驗證之後查的；舊的紀錄（沒驗證過編號是不是這部片）重查一次
       // v = 3：加了監製、編劇、人物編號（i）和 TMDB 電影編號（tm）之後查的
-      if (!num || (old && old.v === 3 && old.o !== undefined && old.d !== undefined && (old.p || now - old.at < 7 * DAY))) continue;
+      // v = 4：演員整份都收（不再只收 10 位）之後查的
+      if (!num || (old && old.v === 4 && old.o !== undefined && old.d !== undefined && (old.p || now - old.at < 7 * DAY))) continue;
       try {
         asked++;
         // 兩個可能的編號都問，要「片名一樣」或「上映年差一年以內」才算是這部片；都對不上就當作沒有（寧可沒有，不要拿到別部片的海報和簡介）
@@ -140,7 +141,7 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
           const c = await fetch(`https://api.themoviedb.org/3/movie/${hit.id}/credits?language=zh-TW`, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(20000) });
           if (c.ok) { cr = creditsOf(await c.json()); notePeople(fs, cr); }
         }
-        tmdb[f.id] = { p, en: hit ? String(hit.original_title || "").slice(0, 120) : "", o: cleanIntro(hit ? hit.overview : ""), d: cr.director, c: cr.cast, ...(cr.producer ? { pr: cr.producer } : {}), ...(cr.writer ? { w: cr.writer } : {}), ...(cr.ids ? { i: cr.ids } : {}), ...(hit && hit.id ? { tm: Number(hit.id) } : {}), at: now, v: 3, ...(tt ? { tt } : {}) }; // tt = 驗證過的 IMDb 編號（上映後其他資料流程直接沿用）
+        tmdb[f.id] = { p, en: hit ? String(hit.original_title || "").slice(0, 120) : "", o: cleanIntro(hit ? hit.overview : ""), d: cr.director, c: cr.cast, ...(cr.producer ? { pr: cr.producer } : {}), ...(cr.writer ? { w: cr.writer } : {}), ...(cr.ids ? { i: cr.ids } : {}), ...(hit && hit.id ? { tm: Number(hit.id) } : {}), at: now, v: 4, ...(tt ? { tt } : {}) }; // tt = 驗證過的 IMDb 編號（上映後其他資料流程直接沿用）
       } catch (_) { /* 連線出錯：下次再查 */ }
       await new Promise((r) => setTimeout(r, 60));
     }
