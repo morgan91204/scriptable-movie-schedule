@@ -248,7 +248,7 @@ class App {
         // 第一次從主畫面的圖示開啟：問要不要開通知（只問這一次；之後發文、追蹤別人時還會再問）
         // 問完通知（不管開不開）接著問要不要用 Google 登入；這台已經開了通知或不支援通知的，直接問登入
         if (!this.settings.firstRunAsked) { this.settings.firstRunAsked = true; saveSettings(this.settings); if (!(await this.askNotify(true).catch(() => false))) this.askLogin(); }
-      } else if (!this.settings.installSeen) {
+      } else if (!this.settings.installSeen && this.isPhone()) {
         // 第一次用瀏覽器打開：先告訴他可以加到主畫面（可以跳過，之後首頁最上面還有一條提醒）
         this.settings.installSeen = Date.now(); saveSettings(this.settings);
         this.go(() => this.installView(true));
@@ -776,6 +776,13 @@ class App {
         </Page>
       );
     }
+    // 年度回顧的卡片只給登入而且片單裡有片的人（沒登入、沒紀錄的點進去是空的）：片數背景讀，讀到再補畫
+    const yearOn = IS_WEB && !!yearCardYear() && this.settings.yearCardOff !== yearCardYear() && signedIn();
+    if (yearOn && (!this.meMem || Date.now() - this.meMem.at > 60e3) && !this.meJob) {
+      this.meJob = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; }, () => undefined).then(() => { this.meJob = null; });
+      this.late = [...(this.late || []), this.meJob];
+    }
+    const yearCard = yearOn && !!this.meMem && (this.meMem.data.counts?.films || 0) > 0;
     // 站長公告的卡片：這台已經會收到推播的不重複顯示；按掉的那一則不再出現
     const pushNews = this.pushSt === "on" && notifyPrefs(this.settings).news !== false;
     const nt = this.notice;
@@ -812,7 +819,7 @@ class App {
           </div>
         ) : null}
         {this.planCard()}
-        {IS_WEB && yearCardYear() && this.settings.yearCardOff !== yearCardYear() && !(homeNotice && /tab=year/.test(homeNotice.url)) ? (
+        {yearCard && !(homeNotice && /tab=year/.test(homeNotice.url)) ? (
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">✨</span>
             <span class="nb-t">{`你的 ${yearCardYear()} 年度回顧出來了`}</span>
@@ -962,6 +969,7 @@ class App {
       </Page>
     );
   }
+  meJob: Promise<void> | null = null; // 首頁在背景讀帳號資訊（年度回顧卡片要看片單有沒有片）
   meMem: { at: number; data: { user: Profile | null; counts: SocialCounts; admin?: boolean } } | null = null; // 設定頁最上面的帳號資訊（一分鐘內不重讀）
   /** 設定頁最上面：沒登入 = 用 Google 登入；登入了 = 帳號資訊（暱稱、Gmail、片單和追蹤的數字），以及片單、同步的入口 */
   async accountSection(): Promise<string> {
@@ -3048,6 +3056,8 @@ class App {
       if (await say(addNote(e.title, text, noteLooksSpoiler(text), to ? to.id : root.id), "")) { this.fcDraft = ""; this.fcTo = 0; this.fcGen++; if (top && this.fcOpen.indexOf(top.n.id) < 0) this.fcOpen = [...this.fcOpen, top.n.id]; await this.askNickname(); }
     };
     const ago = (at: number) => { const a = agoLabel(at); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; };
+    // 留言可以做成圖卡分享（上面帶著那則貼文）：留言和貼文都沒標有雷、沒被隱藏，留言的人有公開的暱稱或是自己
+    const canShare = (n: ReviewNote) => IS_WEB && !!root && !root.sp && !gone(root) && !n.sp && !!n.x && !!(n.mine || n.by);
     const row = (n: ReviewNote, small: boolean): string => {
       if (gone(n)) return <div class="fc gone"><span class="fc-x dim">{n.del ? "這則留言已經刪除" : "這則留言已被隱藏"}</span></div>;
       const who = nameOf(n), p = n.p || 0;
@@ -3062,7 +3072,9 @@ class App {
             {open ? <div class="fc-x">{this.noteBody(n.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, n.id]; }}>可能有雷，點一下顯示</button>}
             <div class="fc-ops">
               <button onTap={(v: Record<string, string>) => { keep(v); this.fcTo = n.id; if (n.by && this.fcDraft.indexOf("@" + n.by.name) < 0) this.fcDraft = `@${n.by.name} ` + this.fcDraft; }}>回覆</button>
-              {n.mine ? <button onTap={async (v: Record<string, string>) => { keep(v); if (this.fcTo === n.id) this.fcTo = 0; await say(deleteNote(e.title, n.id), "已刪除"); }}>刪除</button> : null}
+              {canShare(n) ? <button onTap={async (v: Record<string, string>) => { keep(v); await this.quickShareNote(e.title, n, root); }}>分享</button> : null}
+              {n.mine ? <button onTap={async (v: Record<string, string>) => { keep(v); if (this.fcTo === n.id) this.fcTo = 0; await say(deleteNote(e.title, n.id), "已刪除"); }}>刪除</button>
+                : <button onTap={(v: Record<string, string>) => { keep(v); this.go(() => this.reportView(e.title, n, true)); }}>檢舉</button>}
             </div>
           </div>
           <span class={"fc-vote" + (n.mine ? " off" : n.my === 1 ? " up" : n.my === -1 ? " down" : "")}>
@@ -4917,7 +4929,7 @@ class App {
     return id ? `${SITE_URL}/?i=${id}&n=1` : `${SITE_URL}/?m=${encodeURIComponent(title)}&n=1`;
   }
   /** 畫圖卡要的資料（頭像、分數、貼文、片名、海報、連結） */
-  async noteCardSpec(title: string, n: ReviewNote) {
+  async noteCardSpec(title: string, n: ReviewNote, up?: ReviewNote) {
     const me = n.by ? null : await social<{ user: Profile | null }>("me").then((r) => r.user).catch(() => null);
     const by = n.by || (me && me.pub ? me : null);
     const poster = await moviePoster(title).catch(() => "");
@@ -4926,22 +4938,24 @@ class App {
       name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬",
       s: n.s || 0, text: n.x, title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
       link: this.noteLink(title), scan: "掃描看這部片", dark: this.noteCardDark,
+      // 分享的是留言：上面帶著它回的那則貼文（像 Threads 的串接），貼文太長只留前幾行
+      ...(up ? { up: { name: up.by ? up.by.name : "片刻觀眾", color: profileColor(up.by ? up.by.color : "gray"), ink: profileInk(up.by ? up.by.color : "gray"), emoji: up.by ? up.by.emoji || "" : "🎬", s: up.s || 0, text: up.x } } : {}),
     };
   }
   /** 點紙飛機：畫好圖卡直接交給系統的分享選單（選 IG 就能發限動）。這台不能分享圖片、或畫太久系統不讓分享了，改開預覽頁 */
-  async quickShareNote(title: string, n: ReviewNote): Promise<void> {
+  async quickShareNote(title: string, n: ReviewNote, up?: ReviewNote): Promise<void> {
     const sheet = ShareSheet as any;
-    if (!IS_WEB || !sheet.noteImage || !(sheet.canSendImage && sheet.canSendImage())) { this.go(() => this.noteShareView(title, n), "產生圖卡…"); return; }
-    const spec = await this.noteCardSpec(title, n);
+    if (!IS_WEB || !sheet.noteImage || !(sheet.canSendImage && sheet.canSendImage())) { this.go(() => this.noteShareView(title, n, up), "產生圖卡…"); return; }
+    const spec = await this.noteCardSpec(title, n, up);
     const url: string = await sheet.noteImage(spec).catch(() => "");
-    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", `《${title}》貼文：「${n.x}」\n${spec.link}`) : "fail";
+    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", `《${title}》${up ? "留言" : "貼文"}：「${n.x}」\n${spec.link}`) : "fail";
     if (r === "shared") useEvent("nshare");
-    else if (r === "fail") this.go(() => this.noteShareView(title, n), "產生圖卡…");
+    else if (r === "fail") this.go(() => this.noteShareView(title, n, up), "產生圖卡…");
   }
-  async noteShareView(title: string, n: ReviewNote): Promise<string> {
+  async noteShareView(title: string, n: ReviewNote, up?: ReviewNote): Promise<string> {
     const sheet = ShareSheet as any;
     if (!IS_WEB || !sheet.noteImage) return <Page title="分享貼文" onBack={() => this.back()}><Section><Note text="貼文圖卡目前只有網頁版有。" /></Section></Page>;
-    const spec = await this.noteCardSpec(title, n);
+    const spec = await this.noteCardSpec(title, n, up);
     const url: string = await sheet.noteImage(spec).catch(() => "");
     const file = `pianke-note.png`, canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
@@ -4950,7 +4964,7 @@ class App {
       if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
     };
     return (
-      <Page title="分享貼文" subtitle={`《${title}》`} onBack={() => this.back()}>
+      <Page title={up ? "分享留言" : "分享貼文"} subtitle={`《${title}》`} onBack={() => this.back()}>
         <Seg active={this.noteCardDark ? "dark" : "light"} items={[{ id: "light", label: "淺色卡片" }, { id: "dark", label: "深色卡片" }]} onPick={(v) => { this.noteCardDark = v === "dark"; }} />
         <Section hint="QR Code 會連到這部片的貼文。海報來自 TMDB。">
           {url ? <div class="yr-pv story"><img src={url} alt="貼文圖卡" /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
@@ -5151,10 +5165,10 @@ class App {
     );
   }
   /** 檢舉一則貼文：選原因就送出 */
-  reportView(title: string, n: ReviewNote): string {
+  reportView(title: string, n: ReviewNote, reply = false): string {
     return (
-      <Page title="檢舉貼文" onBack={() => this.back()}>
-        <Section title="要檢舉的貼文">
+      <Page title={reply ? "檢舉留言" : "檢舉貼文"} onBack={() => this.back()}>
+        <Section title={reply ? "要檢舉的留言" : "要檢舉的貼文"}>
           <div class="nt-list"><div class="nt"><div class="nt-text">{esc(n.x)}</div></div></div>
         </Section>
         <Section title="原因" hint="同一則被 2 個人檢舉劇透會自動摺疊，被 3 個人檢舉會自動隱藏。檢舉是匿名的。">
@@ -5963,6 +5977,11 @@ class App {
 
   // ── 網頁版：加到主畫面 ──
   /** 已經是從主畫面開啟的（獨立視窗，沒有瀏覽器的網址列） */
+  /** 手機或平板（桌面瀏覽器不主動跳「加到主畫面」那一頁；首頁那一條提醒照舊） */
+  isPhone(): boolean {
+    const w = globalThis as any, ua = String(w.navigator?.userAgent || "");
+    return /iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && (w.navigator?.maxTouchPoints || 0) > 1);
+  }
   isStandalone(): boolean {
     if (!IS_WEB) return false;
     const w = globalThis as any;

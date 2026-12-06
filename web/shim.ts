@@ -381,7 +381,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
 }
 (g as any).__yearCard = yearCard;
 // ── 短評分享圖（限時動態 1080×1920）：參考 IG／Threads 把留言分享到限動——模糊的海報當背景，中間一張短評卡，下面是片刻標記＋QR Code ──
-type NoteSpec = { name: string; color: string; ink: string; emoji: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean };
+type NoteSpec = { name: string; color: string; ink: string; emoji: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; s: number; text: string } };
 async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   const W = 1080, H = 1920, T = 226, B = H - 256; // 上下留給 IG 的帳號列、回覆列
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -400,10 +400,15 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   const dark = !!sp.dark, X = 84, CW = W - X * 2, IN = 52, TX = X + IN, TW = CW - IN * 2;
   const fg = dark ? "#f2f2f7" : "#1c1c1e";
   const n = Array.from(sp.text).length, fs = n <= 18 ? 62 : n <= 40 ? 52 : n <= 80 ? 44 : 39, lh = Math.round(fs * 1.45);
+  // 分享留言：上面是它回的那則貼文（最多三行），一條線接到下面的留言，像 Threads 的串接。兩則的頭像、字的大小、排法都一樣
+  const up = sp.up, uav = 72, UX = TX + uav + 24, UW = TW - uav - 24, GAP = 40;
+  const ufs = n <= 18 ? 46 : n <= 60 ? 42 : 38, ulh = Math.round(ufs * 1.45);
+  c.font = `600 ${ufs}px ${FONT}`; const ul = up ? wrapText(c, up.text, UW, 3) : [], rl = up ? wrapText(c, sp.text, UW, 7) : [];
+  const blockH = (k: number) => Math.max(uav, 50 + k * ulh);
   c.font = `600 ${fs}px ${FONT}`; const lines = wrapText(c, sp.text, TW, 9);
   c.font = `800 54px ${FONT}`; const tl = wrapText(c, sp.title, W - X * 2, 2);
   const av = 80, G = 44;
-  const cardH = IN + av + 34 + lines.length * lh + IN - 8;
+  const cardH = up ? IN + blockH(ul.length) + GAP + blockH(rl.length) + IN - 6 : IN + av + 34 + lines.length * lh + IN - 8;
   const titleH = tl.length * 66 + (sp.sub ? 46 : 0);
   const qr = 170, footH = qr + 38;
   const room = B - T - cardH - titleH - footH - G * 3 + 10;
@@ -432,6 +437,26 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 60; c.shadowOffsetY = 20;
   rr(c, X, top, CW, cardH, 44); c.fillStyle = dark ? "rgba(28,28,30,.94)" : "rgba(255,255,255,.96)"; c.fill(); c.restore();
   y = top + IN;
+  if (up) {
+    const cx = TX + uav / 2;
+    const block = (who: { name: string; color: string; ink: string; emoji: string; s: number }, ls: string[], y0: number) => {
+      c.beginPath(); c.arc(cx, y0 + uav / 2, uav / 2, 0, Math.PI * 2); c.fillStyle = who.color; c.fill();
+      c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = who.ink; c.font = who.emoji ? `40px ${FONT}` : `700 34px ${FONT}`; c.fillText(who.emoji || Array.from(who.name)[0] || "?", cx, y0 + uav / 2 + 3);
+      c.textAlign = "left"; c.fillStyle = fg; c.font = `700 34px ${FONT}`;
+      let nm = who.name; const room = UW - (who.s ? 130 : 0);
+      if (c.measureText(nm).width > room) { while (nm && c.measureText(nm + "…").width > room) nm = nm.slice(0, -1); nm += "…"; }
+      c.fillText(nm, UX, y0 + 20);
+      if (who.s) { const col = who.s >= 7 ? "#30b04f" : who.s >= 4 ? "#e0a100" : "#e5484d"; const w0 = c.measureText(nm).width; c.fillStyle = col; c.font = `700 30px ${FONT}`; c.fillText(`${who.s} / 10`, UX + w0 + 18, y0 + 21); }
+      c.textBaseline = "alphabetic"; c.fillStyle = fg; c.font = `600 ${ufs}px ${FONT}`;
+      ls.forEach((l, i) => c.fillText(l, UX, y0 + 50 + ufs + i * ulh - 2));
+    };
+    const h1 = blockH(ul.length);
+    block(up, ul, y);
+    // 串接線：從貼文的頭像下面接到留言的頭像上面
+    c.strokeStyle = dark ? "rgba(255,255,255,.2)" : "rgba(0,0,0,.16)"; c.lineWidth = 4; c.lineCap = "round";
+    c.beginPath(); c.moveTo(cx, y + uav + 12); c.lineTo(cx, y + h1 + GAP - 12); c.stroke();
+    block(sp, rl, y + h1 + GAP);
+  } else {
   // 頭像、暱稱、分數
   c.beginPath(); c.arc(TX + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `44px ${FONT}` : `700 38px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", TX + av / 2, y + av / 2 + 3);
@@ -451,6 +476,7 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   // 貼文內容
   c.textBaseline = "alphabetic"; c.fillStyle = fg; c.font = `600 ${fs}px ${FONT}`;
   lines.forEach((l, i) => c.fillText(l, TX, y + fs + i * lh - (lh - fs) / 2));
+  }
   // 卡片下面：左邊片刻標記，右邊 QR Code
   const fy = top + cardH + G;
   const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);

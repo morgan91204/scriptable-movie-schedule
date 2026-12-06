@@ -150,6 +150,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .title{font-size:16px;overflow-wrap:anywhere}
 .item .sub{font-size:13px;color:var(--fg2);margin-top:2px;white-space:pre-line;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* 用換行分開的幾行說明：每行各自一段，放不下就換行（不截成「…」） */
+.item .sub .sgm{display:inline-block;max-width:100%}
 .item .sub.one{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset}
 .item .sub.full{display:block;overflow:visible;-webkit-line-clamp:unset}
 .item.danger .title{color:var(--red)}

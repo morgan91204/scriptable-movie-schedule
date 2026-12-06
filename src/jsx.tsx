@@ -199,6 +199,11 @@ export function Section(props: { title?: string; hint?: string; children?: Child
   );
 }
 
+/** 說明文字用「｜」分成幾段的：換行只換在段跟段之間（不把「82 間戲院」拆成兩行）；一段比整行還長時照常換行 */
+function segs(text: string): string {
+  if (text.indexOf("｜") < 0) return esc(text);
+  return text.split("｜").map((t, j, all) => `<span class="sgm">${esc(t + (j < all.length - 1 ? "｜" : ""))}</span>`).join("");
+}
 export function Item(props: {
   title: string;
   subtitle?: string;
@@ -252,7 +257,7 @@ export function Item(props: {
       <div class="body">
         <div class={props.tag && !props.kv ? "title tagged" : "title"}>{esc(props.title)}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
         {/* 多行說明（用換行分開）：每行各自一行、太長就截斷，第二行起淡一階 */}
-        {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{esc(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}</div>) : null}
+        {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{segs(props.subtitle)}</div>) : null}
       </div>
       {props.badge ? <span class="badge">{esc(props.badge)}</span> : null}
       {props.right ? <span class="right">{props.tone ? <span class="rv">{esc(props.right)}</span> : esc(props.right)}</span> : null}
