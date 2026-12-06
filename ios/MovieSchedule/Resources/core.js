@@ -43,6 +43,7 @@
     MAPS_LABEL: () => MAPS_LABEL,
     META_URL: () => META_URL,
     NOTE_FOLD_AT: () => NOTE_FOLD_AT,
+    NOTE_LINES: () => NOTE_LINES,
     NOTE_MAX: () => NOTE_MAX,
     NOTE_PLACEHOLDER: () => NOTE_PLACEHOLDER,
     NOTE_RULES: () => NOTE_RULES,
@@ -313,6 +314,8 @@
     noteLooksSpoiler: () => noteLooksSpoiler,
     noteMax: () => noteMax,
     noteMove: () => noteMove,
+    notePlain: () => notePlain,
+    noteTidy: () => noteTidy,
     notesCached: () => notesCached,
     notifyEndPick: () => notifyEndPick,
     notifyEndScope: () => notifyEndScope,
@@ -6277,7 +6280,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     saveMyVote(k, c, true);
     return c;
   }
-  var noteMax = () => signedIn() ? 140 : NOTE_MAX;
+  var noteMax = () => signedIn() ? 280 : NOTE_MAX;
+  var NOTE_LINES = 6;
+  var notePlain = (x) => String(x == null ? "" : x).replace(/>!.+?!</g, "（防雷）").replace(/\*\*(.+?)\*\*/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*(.+?)\*/g, "$1").replace(/^[ \t]*(?:>|-)[ \t]?/gm, "").replace(/\s*\n\s*/g, " ").trim();
+  var noteTidy = (x) => {
+    const lines = String(x || "").replace(/\r\n?/g, "\n").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    return lines.length > NOTE_LINES ? lines.slice(0, NOTE_LINES - 1).concat(lines.slice(NOTE_LINES - 1).join(" ")).join("\n") : lines.join("\n");
+  };
   var notesViaSite = false;
   function setNotesViaSite(on) {
     notesViaSite = on;
@@ -6709,7 +6718,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-0124",
+    version: "2026.12.07-0139",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -5820,7 +5820,17 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
 //    送出前偵測常見的劇透字眼提醒一次、其他人可以檢舉（2 人檢舉劇透自動摺疊，3 人檢舉自動隱藏）。
 export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; ed?: number /* 改過內容 */; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; f?: number }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
 /** 貼文最多幾個字：有登入帳號的人可以寫長一點 */
-export const noteMax = (): number => (signedIn() ? 140 : NOTE_MAX);
+export const noteMax = (): number => (signedIn() ? 280 : NOTE_MAX);
+/** 貼文、留言最多幾行（伺服器同一個數字；再多的會併進最後一行） */
+export const NOTE_LINES = 6;
+/** 貼文、留言的文字拿掉格式記號（**粗體**、*斜體*、~~刪除線~~、行首的 > 和 -），併成一行；>!防雷!< 的那一段不露出來。
+ *  清單上的摘要、分享圖卡、劇透偵測用；要照格式顯示的用 App 的 noteBody */
+export const notePlain = (x: string): string => String(x == null ? "" : x).replace(/>!.+?!</g, "（防雷）").replace(/\*\*(.+?)\*\*/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*(.+?)\*/g, "$1").replace(/^[ \t]*(?:>|-)[ \t]?/gm, "").replace(/\s*\n\s*/g, " ").trim();
+/** 送出前整理貼文、留言的文字：每一行裡連續的空白併成一個、空行拿掉（換行留著） */
+export const noteTidy = (x: string): string => {
+  const lines = String(x || "").replace(/\r\n?/g, "\n").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  return lines.length > NOTE_LINES ? lines.slice(0, NOTE_LINES - 1).concat(lines.slice(NOTE_LINES - 1).join(" ")).join("\n") : lines.join("\n");
+};
 /** 網頁版一律經過自己的伺服器讀貼文（才有作者的暱稱）；Scriptable／Scripting 版直接讀評分伺服器（都是匿名） */
 let notesViaSite = false;
 export function setNotesViaSite(on: boolean): void { notesViaSite = on; }

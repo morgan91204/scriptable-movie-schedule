@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-0124
+// @movie-schedule-app 電影行程 v2026.12.07-0139
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -980,6 +980,42 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-share svg{width:16px;height:16px}
 .en-share:active{background:var(--chip)}
 .sec-act.pri{color:var(--accent)}
+.md-i{font-style:italic}
+.md-sp{border-radius:4px;background:var(--fg2);color:transparent;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.md-sp *{color:transparent!important;text-decoration-color:transparent}
+.md-sp.on{background:rgba(127,127,127,.18);color:inherit;cursor:auto}
+.md-sp.on *{color:inherit!important;text-decoration-color:currentColor}
+.md-sp.on .at{color:var(--accent)!important}
+.md-q{display:block;margin:4px 0;padding:1px 0 1px 10px;border-left:3px solid var(--line);color:var(--fg2)}
+.md-ul{margin:4px 0;padding-left:20px}
+.md-ul li{margin:1px 0}
+.po-tx .md-q,.po-tx .md-ul{white-space:normal}
+.cmp{margin-top:8px;border-radius:14px;background:var(--chip)}
+.cmp .cmp-ta{display:block;min-height:96px;margin-top:0;padding:12px 14px 4px;background:none;border-radius:14px 14px 0 0}
+.cmp-ph{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 0}
+.cmp-bar{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px}
+.cmp-main,.cmp-fmt{flex:1;min-width:0;align-items:center;gap:2px}
+.cmp-main{display:flex}
+.cmp-fmt{display:none;overflow-x:auto;scrollbar-width:none}
+.cmp-fmt::-webkit-scrollbar{display:none}
+.cmp.fmt .cmp-main{display:none}
+.cmp.fmt .cmp-fmt{display:flex}
+.cmp-k{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 4px;border-radius:10px;color:var(--fg2);font-size:16px;cursor:pointer;overflow:hidden}
+.cmp-k svg{width:22px;height:22px}
+.cmp-k:active{background:rgba(127,127,127,.2)}
+.cmp-k b,.cmp-k s,.cmp-k .md-i{font-size:17px;color:var(--fg)}
+.cmp-k .md-i{font-family:Georgia,"Times New Roman",serif}
+.cmp-k.cmp-aa{font-size:17px;font-weight:600;color:var(--fg)}
+.cmp-k.cmp-w{padding:0 8px;font-size:14px;font-weight:600;color:var(--fg)}
+.cmp-k input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.cmp-sep{flex:none;width:1px;height:20px;margin:0 2px;background:var(--line)}
+.fc-cmp{margin-top:0;border-radius:20px}
+.fc-cmp .fc-ta{display:flex}
+.fc-cmp textarea{flex:1;min-width:0;box-sizing:border-box;min-height:40px;max-height:120px;padding:10px 14px 2px;border:0;background:none;color:var(--fg);font:inherit;font-size:16px;line-height:1.4;outline:none;resize:none;-webkit-appearance:none;appearance:none}
+.fc-cmp .cmp-bar{min-height:42px}
+.fc-cmp .fc-send{flex:none;width:34px;height:34px;padding:0;border-radius:50%;background:var(--accent);color:#fff}
+.fc-cmp .fc-send svg{width:17px;height:17px;transform:translateX(-1px)}
+.fc .ph{margin-top:6px;max-width:160px}
 .sy-top{display:flex;align-items:center;gap:12px;padding:16px var(--inset) 14px}
 .sy-ok{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:rgba(48,209,88,.16);color:var(--green)}
 .sy-ok svg{width:22px;height:22px}
@@ -1922,6 +1958,16 @@ var scriptablePlatform = {
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-07",
+    date: "2026/12/07",
+    items: [
+      { kind: "new", text: "貼文和留言可以用文字格式：粗體、斜體、刪除線、引用、清單，還能只把一小段字防雷遮起來；輸入框下面點「Aa」就有按鈕" },
+      { kind: "new", text: "留言也可以附一張自己拍的照片（要登入、要有文字）" },
+      { kind: "better", text: "貼文和留言的字數上限從 140 拉到 280 個字，可以換行（最多 6 行）；分享成圖卡時字會自動縮小放完" },
+      { kind: "better", text: "「帳號同步」頁重新排過；刪除資料前會先跳出確認視窗，寫清楚會刪掉什麼" }
+    ]
+  },
   {
     id: "2026-12-06",
     date: "2026/12/06",

@@ -16,7 +16,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc } from "./jsx";
@@ -1339,7 +1339,7 @@ class App {
           </div>
           {p.s ? <span class={"nt-score " + ratingTier("imdb", p.s)}>{p.s} 分</span> : null}
         </div>
-        {p.x ? (shown ? <button class="pc-x" aria-label={`到《${p.title}》的討論區`} onTap={talk}>{p.sp ? <em class="nt-sp">有雷</em> : null}{esc(p.x)}</button> : <button class="en-cover" onTap={() => { this.noteShown = [...this.noteShown, mark]; }}>有雷的貼文，點一下顯示</button>) : null}
+        {p.x ? (shown ? <button class="pc-x" aria-label={`到《${p.title}》的討論區`} onTap={talk}>{p.sp ? <em class="nt-sp">有雷</em> : null}{esc(notePlain(p.x))}</button> : <button class="en-cover" onTap={() => { this.noteShown = [...this.noteShown, mark]; }}>有雷的貼文，點一下顯示</button>) : null}
         {p.ph && p.ph.length && shown ? this.photoGrid(p.ph, own, true) : null}
         {p.hidden ? <div class="th-warn">這則被多人檢舉，目前別人看不到。</div> : null}
         {p.x || canShare ? (
@@ -3017,7 +3017,7 @@ class App {
           <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={toUser}>{this.avatar(by)}</button>
           <div class="po-who"><button class="po-name" onTap={toUser}>{esc(by.name)}</button><em>{esc(ago)}{e.ed && e.x ? "・已編輯" : ""}</em></div>
         </div>
-        {e.x ? (shown ? <button class={"po-tx" + (e.sp ? " rv" : "")} aria-label="看留言" onTap={toNotes}>{esc(e.x)}</button> : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示貼文</button>) : null}
+        {e.x ? (shown ? <button class={"po-tx" + (e.sp ? " rv" : "")} aria-label="看留言" onTap={toNotes}>{esc(notePlain(e.x))}</button> : <button class="nt-cover" onTap={() => { this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示貼文</button>) : null}
         {e.ph && e.ph.length && shown ? this.photoGrid(e.ph, !!e.mine) : null}
         <button class="po-film" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>
           <span class="po-poster">
@@ -3099,6 +3099,8 @@ class App {
     );
   }
   fcDraft = ""; // 留言頁：輸入框打到一半的字
+  fcPh: string[] = []; // 留言頁：要附的照片（最多 1 張）
+  fcUp = 0; // 留言頁：還在上傳的照片數
   fcGen = 0; // 留言頁：送出過幾次（用來把輸入框清空，見下面）
   fcTo = 0; // 留言頁：正在回覆哪一則（0 = 直接留言給這則貼文）
   fcOpen: number[] = []; // 留言頁：展開了回覆的那幾則留言
@@ -3125,7 +3127,7 @@ class App {
       const live = threads.reduce((all, t) => all.concat(gone(t.n) ? [] : [t.n], t.kids), [] as ReviewNote[]);
       const first = live.slice().sort(byOld).find((n) => !n.sp && n.x);
       lk.n = root.p || 0; lk.my = root.my || 0; lk.c = live.length;
-      if (first) lk.c1 = { name: first.by ? first.by.name : "", x: Array.from(first.x).slice(0, 60).join("") }; else delete lk.c1;
+      if (first) lk.c1 = { name: first.by ? first.by.name : "", x: Array.from(notePlain(first.x)).slice(0, 60).join("") }; else delete lk.c1;
     }
     const keep = (v?: Record<string, string>) => { if (v && typeof v.cx === "string") this.fcDraft = v.cx; };
     const say = async (job: Promise<unknown>, done: string) => { try { await job; if (done) await this.ui.toast(done); return true; } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); return false; } };
@@ -3133,12 +3135,25 @@ class App {
     const to = this.fcTo ? notes.find((n) => n.id === this.fcTo && !gone(n)) : undefined;
     const send = async (v?: Record<string, string>) => {
       keep(v);
-      const text = this.fcDraft.replace(/\s+/g, " ").trim();
+      const text = noteTidy(this.fcDraft);
       if (!root) return;
-      if (!text) return void (await this.ui.toast("先寫一句再送出"));
+      if (this.fcUp) return void (await this.ui.toast("照片還在上傳，等一下再送出"));
+      if (!text) return void (await this.ui.toast(this.fcPh.length ? "放照片要寫一點文字" : "先寫一句再送出"));
       if (Array.from(text).length > noteMax()) return void (await this.ui.toast(`留言最多 ${noteMax()} 個字`));
       const top = to ? threads.find((t) => t.n.id === to.id || t.kids.some((k) => k.id === to.id)) : undefined;
-      if (await say(addNote(e.title, text, noteLooksSpoiler(text), to ? to.id : root.id), "")) { this.fcDraft = ""; this.fcTo = 0; this.fcGen++; if (top && this.fcOpen.indexOf(top.n.id) < 0) this.fcOpen = [...this.fcOpen, top.n.id]; await this.askNickname(); }
+      const parent = to ? to.id : root.id, ph = this.fcPh.slice();
+      let sent: { notes: ReviewNote[] } | null = null;
+      if (await say(addNote(e.title, text, noteLooksSpoiler(notePlain(text)), parent).then((r) => { sent = r; }), "")) {
+        // 留言附的照片：掛到剛送出的那一則上（用內容和回覆的對象找回它的編號）
+        const mine = ph.length && sent ? (sent as { notes: ReviewNote[] }).notes.filter((n) => n.mine && n.r === parent && !n.del && n.x === text).sort((p, q) => q.at - p.at || q.id - p.id)[0] : null;
+        if (ph.length) { if (mine) { await dataReady(); await say(social("post-imgs", { m: dataKey(e.title), title: e.title, id: mine.id, urls: ph }).then(() => { mine.im = ph; const c = notesCached(e.title), hit = c ? c.notes.find((n) => n.id === mine.id) : null; if (hit) hit.im = ph; }), ""); } else await this.ui.toast("留言送出了，但照片沒有附上去"); }
+        this.fcPh = [];
+        this.fcDraft = ""; this.fcTo = 0; this.fcGen++; if (top && this.fcOpen.indexOf(top.n.id) < 0) this.fcOpen = [...this.fcOpen, top.n.id]; await this.askNickname();
+      }
+    };
+    const addPhoto = async (v?: Record<string, string>) => {
+      keep(v);
+      await this.uploadPostPhotos(1 - this.fcPh.length - this.fcUp, (url) => { if (!this.fcPh.length) this.fcPh = [url]; }, (n) => { this.fcUp = Math.max(0, this.fcUp + n); });
     };
     const ago = (at: number) => { const a = agoLabel(at); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; };
     // 留言可以做成圖卡分享（上面帶著那則貼文）：留言和貼文都沒標有雷、沒被隱藏，留言的人有公開的暱稱或是自己
@@ -3154,7 +3169,7 @@ class App {
           {n.by ? <button class="fc-av" aria-label={`${who} 的個人頁`} onTap={toProfile}>{this.avatar(n.by)}</button> : <span class="fc-av"><span class="av anon" aria-hidden="true">{n.mine ? "我" : "匿"}</span></span>}
           <div class="fc-b">
             <div class="fc-h">{toProfile ? <button class="fc-name" onTap={toProfile}>{esc(who)}</button> : <span class="fc-name dim">{esc(who)}</span>}<em>{esc(ago(n.at))}{n.ed ? "・已編輯" : ""}</em></div>
-            {open ? <div class="fc-x">{this.noteBody(n.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, n.id]; }}>可能有雷，點一下顯示</button>}
+            {open ? <><div class="fc-x">{this.noteBody(n.x)}</div>{n.im && n.im.length ? this.photoGrid(n.im, !!n.mine, true) : null}</> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, n.id]; }}>可能有雷，點一下顯示</button>}
             <div class="fc-ops">
               <button onTap={(v: Record<string, string>) => { keep(v); this.fcTo = n.id; if (n.by && this.fcDraft.indexOf("@" + n.by.name) < 0) this.fcDraft = `@${n.by.name} ` + this.fcDraft; }}>回覆</button>
               {canShare(n) ? <button onTap={async (v: Record<string, string>) => { keep(v); await this.quickShareNote(e.title, n, root); }}>分享</button> : null}
@@ -3186,7 +3201,7 @@ class App {
             <span class="po-av">{(e as DiaryEntry & { anon?: boolean }).anon ? <span class="av anon" aria-hidden="true">{by.name === "我" ? "我" : "匿"}</span> : this.avatar(by)}</span>
             <div class="po-who"><span class="po-name">{esc(by.name)}</span><em>{esc(ago(e.at))}{e.ed && e.x ? "・已編輯" : ""}{e.s ? `・${e.s} 分` : ""}</em></div>
           </div>
-          {shownX ? <div class="po-tx">{esc(e.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示貼文</button>}
+          {shownX ? <div class="po-tx">{this.noteBody(e.x)}</div> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, -e.at]; }}>可能有雷・顯示貼文</button>}
         </div>
         <div data-busy="1">
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !root ? <Section><Note text="這則貼文已經不在了。" /></Section> : (
@@ -3209,10 +3224,16 @@ class App {
         {root ? (
           <div class="fc-bar">
             {to ? <div class="fc-to">回覆 {esc(nameOf(to))}<button aria-label="取消回覆" onTap={(v: Record<string, string>) => { keep(v); this.fcTo = 0; }}><i class="xi" aria-hidden="true" /></button></div> : null}
-            <div class="fc-in">
-              {/* 送出後要把輸入框清空：畫面更新時「內容沒變的輸入框」會保留使用者打的字，所以每送出一次就換一種外框，讓它整個重畫 */}
+            {/* 送出後要把輸入框清空：畫面更新時「內容沒變的輸入框」會保留使用者打的字，所以每送出一次就換一種外框，讓它整個重畫 */}
+            <div class="cmp fc-cmp">
               {this.fcGen % 2 ? <div class="fc-ta">{area}</div> : <span class="fc-ta">{area}</span>}
-              <button class="fc-send" onTap={send}>送出</button>
+              {this.fcPh.length || this.fcUp ? (
+                <div class="cmp-ph">
+                  {this.fcPh.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); this.fcPh = []; }}><i class="xi" aria-hidden="true" /></button></span>)}
+                  {this.fcUp ? <span class="pw-th busy">上傳中…</span> : null}
+                </div>
+              ) : null}
+              {this.cmpBar({ photo: signedIn() && !this.fcPh.length && !this.fcUp ? addPhoto : undefined, send: <button class="fc-send" aria-label="送出" onTap={send}>{PLANE}</button> })}
             </div>
           </div>
         ) : null}
@@ -3330,7 +3351,7 @@ class App {
     const publish = async (v?: Record<string, string>) => {
       keep(v);
       if (this.postBusy) return;
-      const x = d.x.replace(/\s+/g, " ").trim();
+      const x = noteTidy(d.x);
       if (!d.title) { await this.ui.toast("先選一部電影"); return; }
       if (!d.s) { await this.ui.toast("先給這部片一個分數"); return; }
       if (Array.from(x).length > max) { await this.ui.toast(`影評最多 ${max} 個字`); return; }
@@ -3376,21 +3397,7 @@ class App {
     const pickFilm = (v?: Record<string, string>) => { keep(v); this.postQ = ""; this.go(() => this.postFilmView()); };
     const addPhotos = async (v?: Record<string, string>) => {
       keep(v);
-      const G = globalThis as any, files: { data: ArrayBuffer }[] = (G.__files || []).slice(0, Math.max(0, POST_IMGS - d.ph.length - this.postUp)); G.__files = null;
-      if (!files.length) return;
-      this.postUp += files.length;
-      await this.redrawSoon();
-      for (const f of files) {
-        try {
-          const up = await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false, kind: "post" });
-          if (d.ph.indexOf(up.url) < 0 && d.ph.length < POST_IMGS) d.ph = [...d.ph, up.url];
-        } catch (err) {
-          const m = String((err as Error)?.message || err);
-          await this.ui.toast(/too many uploads/.test(m) ? "今天上傳太多張了（每天 20 張）" : /host|imgbb/.test(m) ? "圖床暫時不能用，請稍後再試" : /too large/.test(m) ? "照片太大" : "照片上傳失敗：" + m).catch(() => undefined);
-        }
-        this.postUp = Math.max(0, this.postUp - 1);
-        await this.redrawSoon();
-      }
+      await this.uploadPostPhotos(POST_IMGS - d.ph.length - this.postUp, (url) => { if (d.ph.indexOf(url) < 0 && d.ph.length < POST_IMGS) d.ph = [...d.ph, url]; }, (n) => { this.postUp = Math.max(0, this.postUp + n); });
     };
     const ready = !!d.title && !!d.s;
     const edit = !!d.editId;
@@ -3469,21 +3476,19 @@ class App {
             </div>
           ) : null}
         </Section>
-        <Section title="貼文" hint={edit ? `最多 ${max} 個字。改了之後，留言和推噓都會留著，貼文上會標「已編輯」。` : `可以不寫，只發分數。最多 ${max} 個字；會出現在這部片的討論區。`}>
+        <Section title="貼文" hint={edit ? `最多 ${max} 個字、${NOTE_LINES} 行。改了之後，留言和推噓都會留著，貼文上會標「已編輯」。` : `可以不寫，只發分數。最多 ${max} 個字、${NOTE_LINES} 行；會出現在這部片的討論區。`}>
           <div class="pw-box">
-            <textarea class="fb-area pw-ta" name="px" maxlength={String(max)} placeholder={`${NOTE_PLACEHOLDER}…`}>{esc(d.x)}</textarea>
-            {acct ? <><div class="pw-ph">
-              {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
-              {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
-              {d.ph.length + this.postUp < POST_IMGS ? (
-                <label class="pw-add">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
-                  照片
-                  <input type="file" accept="image/*" multiple aria-label="加照片" onFile={addPhotos} />
-                </label>
+            <div class="cmp">
+              <textarea class="fb-area cmp-ta" name="px" maxlength={String(max)} placeholder={`${NOTE_PLACEHOLDER}…`}>{esc(d.x)}</textarea>
+              {d.ph.length || this.postUp ? (
+                <div class="cmp-ph">
+                  {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
+                  {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
+                </div>
               ) : null}
+              {this.cmpBar({ photo: acct && d.ph.length + this.postUp < POST_IMGS ? addPhotos : undefined })}
             </div>
-            <div class="pw-tip">最多 {POST_IMGS} 張，要有文字才能放。請放自己拍的照片，不要拍正片畫面；照片會公開給看得到這則貼文的人。</div></> : null}
+            {acct ? <div class="pw-tip">照片最多 {POST_IMGS} 張，要有文字才能放。請放自己拍的，不要拍正片畫面；看得到這則貼文的人都看得到。</div> : null}
           </div>
           <Item title="可能有雷" subtitle="別人要點一下才看得到內容" sw={d.sp} chevron={false} onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }} />
         </Section>
@@ -5079,8 +5084,81 @@ class App {
   noteFilter = "all"; // 貼文清單的篩選：all 全部／follow 追蹤中／clean 不看有雷的
   noteSort = "hot"; // 排序：hot 熱門／new 最新／top 最多推／high 評分高到低／low 評分低到高
   /** 貼文內文：@暱稱 變成可以點的連結（點了開那個人的個人頁） */
+  /** 貼文、留言的內容照格式顯示：**粗體**、*斜體*、~~刪除線~~、>!防雷!<（點了才顯示）、@暱稱；行首 > 是引用、- 是清單。
+   *  其他都當一般文字（不認連結、圖片、標題）。只要一行摘要的地方用 notePlain */
   noteBody(x: string): string {
-    return String(x || "").split(/(@[\p{L}\p{N}_]{2,16})/u).map((part, i) => (i % 2 ? <button class="at" onTap={() => this.go(() => this.profileView(part.slice(1)), "讀取個人頁…")}>{esc(part)}</button> : esc(part))).join("");
+    const inline = (t: string): string => {
+      const m = />!(.+?)!<|\*\*(.+?)\*\*|~~(.+?)~~|\*(.+?)\*|(@[\p{L}\p{N}_]{2,16})/u.exec(t);
+      if (!m) return esc(t);
+      const before = esc(t.slice(0, m.index)), after = inline(t.slice(m.index + m[0].length));
+      const mid = m[1] != null ? `<span class="md-sp" role="button" tabindex="0" aria-label="防雷的內容，點一下顯示" onclick="this.classList.add('on');this.removeAttribute('aria-label');event.stopPropagation()">${inline(m[1])}</span>`
+        : m[2] != null ? `<b>${inline(m[2])}</b>` : m[3] != null ? `<s>${inline(m[3])}</s>` : m[4] != null ? `<i class="md-i">${inline(m[4])}</i>`
+        : <button class="at" onTap={() => this.go(() => this.profileView(m[5].slice(1)), "讀取個人頁…")}>{esc(m[5])}</button>;
+      return before + mid + after;
+    };
+    const out: string[] = []; let list: string[] = [], quote: string[] = [], text: string[] = [];
+    const flush = () => {
+      if (list.length) { out.push(`<ul class="md-ul">${list.map((l) => `<li>${l}</li>`).join("")}</ul>`); list = []; }
+      if (quote.length) { out.push(`<blockquote class="md-q">${quote.join("<br>")}</blockquote>`); quote = []; }
+      if (text.length) { out.push(`<span class="md-p">${text.join("<br>")}</span>`); text = []; }
+    };
+    for (const line of String(x || "").split("\n")) {
+      const li = /^-\s+(.*)$/.exec(line), q = /^>(?!!)\s?(.*)$/.exec(line);
+      if (li) { if (quote.length || text.length) flush(); list.push(inline(li[1])); }
+      else if (q) { if (list.length || text.length) flush(); quote.push(inline(q[1])); }
+      else { if (list.length || quote.length) flush(); text.push(inline(line)); }
+    }
+    flush();
+    return out.join("");
+  }
+  /** 輸入框底下那一排（發文、留言共用）：左邊「照片」、「Aa」；點 Aa 換成格式鍵（粗體、斜體、刪除線、防雷、引用、清單），再點 ✕ 換回來。
+   *  格式鍵直接改輸入框裡選起來的字（加上 ** 這類記號），不經過 App 重畫，鍵盤才不會收起來。要包在 class="cmp" 的框裡、跟輸入框放一起 */
+  cmpBar(o: { photo?: unknown /* 選了照片 */; send?: string }): string {
+    const wrap = (a: string, z: string, line = false) => `(function(b){var c=b.closest('.cmp'),t=c&&c.querySelector('textarea');if(!t)return;var v=t.value,s=t.selectionStart||0,e=t.selectionEnd||0,a=${JSON.stringify(a)},z=${JSON.stringify(z)};` + (line
+      ? "var l=v.lastIndexOf('\\n',s-1)+1;if(v.slice(l,l+a.length)===a){t.value=v.slice(0,l)+v.slice(l+a.length);s-=a.length;e-=a.length}else{t.value=v.slice(0,l)+a+v.slice(l);s+=a.length;e+=a.length}"
+      : "if(s>=a.length&&v.slice(s-a.length,s)===a&&v.slice(e,e+z.length)===z){t.value=v.slice(0,s-a.length)+v.slice(s,e)+v.slice(e+z.length);s-=a.length;e-=a.length}else{t.value=v.slice(0,s)+a+v.slice(s,e)+z+v.slice(e);s+=a.length;e+=a.length}")
+      + "t.focus();try{t.setSelectionRange(Math.max(0,s),Math.max(0,e))}catch(x){}t.dispatchEvent(new Event('input',{bubbles:true}))})(this)";
+    const toggle = "(function(b){var c=b.closest('.cmp');if(!c)return;c.classList.toggle('fmt');var t=c.querySelector('textarea');if(t)t.focus()})(this)";
+    return (
+      <div class="cmp-bar">
+        <div class="cmp-main">
+          {o.photo ? (
+            <label class="cmp-k" aria-label="加照片">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="m5 17.5 4.5-4.5 3.5 3.5 2.5-2.5 3.5 3.5" /></svg>
+              <input type="file" accept="image/*" multiple aria-label="加照片" onFile={o.photo} />
+            </label>
+          ) : null}
+          <button type="button" class="cmp-k cmp-aa" aria-label="文字格式" onclick={toggle}>Aa</button>
+        </div>
+        <div class="cmp-fmt">
+          <button type="button" class="cmp-k" aria-label="關閉文字格式" onclick={toggle}><i class="xi" aria-hidden="true" /></button>
+          <span class="cmp-sep" />
+          <button type="button" class="cmp-k" aria-label="粗體" onclick={wrap("**", "**")}><b>B</b></button>
+          <button type="button" class="cmp-k" aria-label="斜體" onclick={wrap("*", "*")}><i class="md-i">i</i></button>
+          <button type="button" class="cmp-k" aria-label="刪除線" onclick={wrap("~~", "~~")}><s>S</s></button>
+          <button type="button" class="cmp-k cmp-w" aria-label="防雷：把選起來的字遮住" onclick={wrap(">!", "!<")}>防雷</button>
+          <button type="button" class="cmp-k cmp-w" aria-label="引用" onclick={wrap("> ", "", true)}>引用</button>
+          <button type="button" class="cmp-k cmp-w" aria-label="清單" onclick={wrap("- ", "", true)}>清單</button>
+        </div>
+        {o.send || ""}
+      </div>
+    );
+  }
+  /** 把選的照片縮小、上傳（貼文、留言共用；跟特典照片共用每天 20 張）。一張傳好就呼叫一次 got */
+  async uploadPostPhotos(max: number, got: (url: string) => void, busy: (n: number) => void): Promise<void> {
+    const G = globalThis as any, files: { data: ArrayBuffer }[] = (G.__files || []).slice(0, Math.max(0, max)); G.__files = null;
+    if (!files.length) return;
+    busy(files.length);
+    await this.redrawSoon();
+    for (const f of files) {
+      try { got((await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false, kind: "post" })).url); }
+      catch (err) {
+        const m = String((err as Error)?.message || err);
+        await this.ui.toast(/too many uploads/.test(m) ? "今天上傳太多張了（每天 20 張）" : /host|imgbb/.test(m) ? "圖床暫時不能用，請稍後再試" : /too large/.test(m) ? "照片太大" : /need|login|auth/i.test(m) ? "登入後才能放照片" : "照片上傳失敗：" + m).catch(() => undefined);
+      }
+      busy(-1);
+      await this.redrawSoon();
+    }
   }
   noteReset() { this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; this.noteShown = []; this.noteEdit = false; this.noteReplyTo = 0; this.noteReplyDraft = ""; this.noteMenu = 0; this.noteFocus = null; }
   /** 貼文頁：上面寫（或改）自己的一句話，下面是大家的。另開一頁，不擠在電影頁。
@@ -5107,10 +5185,10 @@ class App {
     const rel = releaseOf(title), en = enOf(title);
     return {
       name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬",
-      s: n.s || 0, text: n.x, title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
+      s: n.s || 0, text: notePlain(n.x), title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
       link: this.noteLink(title), scan: "掃描看這部片", dark: this.noteCardDark,
       // 分享的是留言：上面帶著它回的那則貼文（像 Threads 的串接），貼文太長只留前幾行
-      ...(up ? { up: { name: up.by ? up.by.name : "片刻觀眾", color: profileColor(up.by ? up.by.color : "gray"), ink: profileInk(up.by ? up.by.color : "gray"), emoji: up.by ? up.by.emoji || "" : "🎬", s: up.s || 0, text: up.x } } : {}),
+      ...(up ? { up: { name: up.by ? up.by.name : "片刻觀眾", color: profileColor(up.by ? up.by.color : "gray"), ink: profileInk(up.by ? up.by.color : "gray"), emoji: up.by ? up.by.emoji || "" : "🎬", s: up.s || 0, text: notePlain(up.x) } } : {}),
     };
   }
   /** 點紙飛機：畫好圖卡直接交給系統的分享選單（選 IG 就能發限動）。這台不能分享圖片、或畫太久系統不讓分享了，改開預覽頁 */
@@ -5119,7 +5197,7 @@ class App {
     if (!IS_WEB || !sheet.noteImage || !(sheet.canSendImage && sheet.canSendImage())) { this.go(() => this.noteShareView(title, n, up), "產生圖卡…"); return; }
     const spec = await this.noteCardSpec(title, n, up);
     const url: string = await sheet.noteImage(spec).catch(() => "");
-    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${n.x}」` : `《${title}》${n.s} / 10`) + `\n${spec.link}`) : "fail";
+    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} / 10`) + `\n${spec.link}`) : "fail";
     if (r === "shared") useEvent("nshare");
     else if (r === "fail") this.go(() => this.noteShareView(title, n, up), "產生圖卡…");
   }

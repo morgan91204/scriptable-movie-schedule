@@ -589,9 +589,11 @@ function mentioned(sql, text, uid, skip = []) {
   }
   return out;
 }
+/** 貼文、留言的文字拿掉格式記號（**粗體**、*斜體*、~~刪除線~~、行首的 > 和 -），併成一行；>!防雷!< 的那一段不露出來。通知、摘要用 */
+const plainNote = (x) => String(x == null ? "" : x).replace(/>!.+?!</g, "（防雷）").replace(/\*\*(.+?)\*\*/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*(.+?)\*/g, "$1").replace(/^[ \t]*(?:>|-)[ \t]?/gm, "").replace(/\s*\n\s*/g, " ").trim();
 async function notifyMentions(hub, sql, text, uid, more, skip) {
   if (!uid) return; // 沒登入的人不能 @（免得被拿來洗別人的通知）
-  const x = cleanTitle(text);
+  const x = cleanTitle(plainNote(text));
   for (const to of mentioned(sql, x, uid, skip)) {
     notify(sql, to, "mention", uid, { ...more, x: x.slice(0, 140), px: Array.from(x).slice(0, 40).join("") });
     await pushTo(hub, sql, to, "reply", uid, (who) => ({ title: `${who}在《${cleanTitle(more.title) || more.k}》的貼文提到你`, body: more.sp ? "（有雷，點進去看）" : x.slice(0, 100), tag: "mention:" + more.k }));
@@ -895,9 +897,9 @@ export async function social(hub, path, b) {
     if (bad) return bad;
     if (r.t) {
       if (r.t.a && r.t.a !== (uid || "").slice(0, 40)) {
-        notify(sql, r.t.a, "reply", uid || "d:" + by, { k: m, title: b.title, note: r.t.id, x: cleanTitle(b.x).slice(0, 140), px: r.t.x });
+        notify(sql, r.t.a, "reply", uid || "d:" + by, { k: m, title: b.title, note: r.t.id, x: cleanTitle(plainNote(b.x)).slice(0, 140), px: r.t.x });
         const film = cleanTitle(b.title);
-        await pushTo(hub, sql, r.t.a, "reply", uid, (who) => ({ title: `${who}回覆了你${film ? `在《${film}》` : ""}的貼文`, body: b.sp ? "（有雷，點進去看）" : cleanTitle(b.x).slice(0, 100), tag: "reply:" + m }));
+        await pushTo(hub, sql, r.t.a, "reply", uid, (who) => ({ title: `${who}回覆了你${film ? `在《${film}》` : ""}的貼文`, body: b.sp ? "（有雷，點進去看）" : cleanTitle(plainNote(b.x)).slice(0, 100), tag: "reply:" + m }));
       }
       await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, r.t.a ? [r.t.a] : []);
       delete r.t;
@@ -1087,7 +1089,7 @@ export async function social(hub, path, b) {
         const first = kids.find((x) => !x.sp && x.x);
         const fb = first ? withAuthors(sql, { notes: [first] }, uid, r.k).notes[0].by : null;
         const who = all(sql, 'SELECT u.name FROM activity a JOIN users u ON u.uid = a.actor AND u.pub = 1 AND u.hidden = 0 WHERE a."to" = ? AND a.kind = \'up\' AND a.k = ? AND a.note = ? ORDER BY a.at DESC LIMIT 2', a, r.k, n.id);
-        out.lk = { id: n.id, n: n.p || 0, ...(n.my ? { my: n.my } : {}), who: names(who), c: kids.length, ...(first ? { c1: { name: fb ? fb.name : "", x: Array.from(first.x).slice(0, 60).join("") } } : {}) };
+        out.lk = { id: n.id, n: n.p || 0, ...(n.my ? { my: n.my } : {}), who: names(who), c: kids.length, ...(first ? { c1: { name: fb ? fb.name : "", x: Array.from(plainNote(first.x)).slice(0, 60).join("") } } : {}) };
       } else {
         const t = one(sql, "SELECT COUNT(*) AS c, COALESCE(SUM(v), 0) AS p FROM entry_likes WHERE uid = ? AND k = ?", r.uid, r.k);
         // 誰推的：只列推的人（噓只算在數字裡，不說是誰）
@@ -1603,7 +1605,9 @@ export async function social(hub, path, b) {
     for (const u of urls) if (!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND uid = ? AND gone = 0", u, uid)) return json({ error: "bad request" }, 400);
     const r = await rate.notes(m, udev(uid));
     if (fail(r)) return fail(r);
-    if (!(r.notes || []).some((n) => n.id === id && n.mine && !n.r && !n.del)) return json({ error: "not found" }, 404);
+    const note = (r.notes || []).find((n) => n.id === id && n.mine && !n.del);
+    if (!note) return json({ error: "not found" }, 404);
+    if (note.r && urls.length > 1) return json({ error: "bad request" }, 400); // 留言（回覆別人的）最多附 1 張
     await dropPostImgs(hub, sql, all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ? AND note = ?", uid, m, id).filter((x) => urls.indexOf(x.url) < 0));
     const now = Date.now();
     urls.forEach((u, i) => {

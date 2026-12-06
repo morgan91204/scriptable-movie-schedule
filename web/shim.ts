@@ -399,13 +399,14 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   // 先量貼文卡的高度，剩下的空間都給海報（字少海報就大；字多也至少留一張看得清楚的）
   const dark = !!sp.dark, X = 84, CW = W - X * 2, IN = 52, TX = X + IN, TW = CW - IN * 2;
   const fg = dark ? "#f2f2f7" : "#1c1c1e";
-  const n = Array.from(sp.text).length, fs = n <= 18 ? 62 : n <= 40 ? 52 : n <= 80 ? 44 : 39, lh = Math.round(fs * 1.45);
+  const n = Array.from(sp.text).length, fs = n <= 18 ? 62 : n <= 40 ? 52 : n <= 80 ? 44 : n <= 140 ? 39 : n <= 200 ? 34 : 30, lh = Math.round(fs * 1.45);
   // 分享留言：上面是它回的那則貼文（最多三行），一條線接到下面的留言，像 Threads 的串接。兩則的頭像、字的大小、排法都一樣
   const up = sp.up, uav = 72, UX = TX + uav + 24, UW = TW - uav - 24, GAP = 40;
-  const ufs = n <= 18 ? 46 : n <= 60 ? 42 : 38, ulh = Math.round(ufs * 1.45);
-  c.font = `600 ${ufs}px ${FONT}`; const ul = up ? wrapText(c, up.text, UW, 3) : [], rl = up ? wrapText(c, sp.text, UW, 7) : [];
+  const ufs = n <= 18 ? 46 : n <= 60 ? 42 : n <= 140 ? 38 : 30, // 長的（最多 280 字）字縮小、行數放寬，才放得完
+     ulh = Math.round(ufs * 1.45);
+  c.font = `600 ${ufs}px ${FONT}`; const ul = up ? wrapText(c, up.text, UW, 3) : [], rl = up ? wrapText(c, sp.text, UW, n > 140 ? 12 : 7) : [];
   const blockH = (k: number) => Math.max(uav, 50 + k * ulh);
-  c.font = `600 ${fs}px ${FONT}`; const lines = wrapText(c, sp.text, TW, 9);
+  c.font = `600 ${fs}px ${FONT}`; const lines = wrapText(c, sp.text, TW, n > 140 ? 13 : 9);
   c.font = `800 54px ${FONT}`; const tl = wrapText(c, sp.title, W - X * 2, 2);
   const av = 80, G = 44;
   const cardH = up ? IN + blockH(ul.length) + GAP + blockH(rl.length) + IN - 6 : IN + av + (lines.length ? 34 + lines.length * lh - 8 : 0) + IN;

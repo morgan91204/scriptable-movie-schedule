@@ -39,7 +39,7 @@ const okDevice = (d) => typeof d === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(d
 // 透過服務綁定（AccountRpc）才能用；外面的網路直接打 /v2/* 帶這種代號一律不收，所以沒辦法冒用別人的帳號評分
 const isAccountDev = (d) => typeof d === "string" && d.indexOf("u_") === 0;
 const okAccountDev = (d) => typeof d === "string" && /^u_[0-9a-f]{40}$/.test(d);
-const NOTE_MAX_ACCOUNT = 140; // 有帳號的人短評可以寫長一點
+const NOTE_MAX_ACCOUNT = 280; // 有帳號的人短評可以寫長一點
 const NOTE_MAX_IMPORT = 500; // 從 Letterboxd 匯入的影評可以再長一點（原本就寫好的，不硬截成 140 字）
 const NOTES_PER_FILM = 5; // 同一部片一個人最多發幾則短評
 const REPLIES_PER_FILM = 30; // 同一部片一個人最多回覆幾則
@@ -51,7 +51,14 @@ const REPORT_WHY = ["spoiler", "abuse", "spam"];
 const REPORT_SPOILER = 2; // 幾台裝置檢舉劇透就自動標成可能有雷
 const REPORT_HIDE = 3; // 幾台裝置檢舉就自動隱藏
 /** 整理短評文字：去掉控制字元、看不見的字元，換行和連續空白併成一個空白 */
-const cleanNote = (x) => String(x == null ? "" : x).normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+/** 貼文、留言的文字拿掉格式記號（**粗體**、*斜體*、~~刪除線~~、行首的 > 和 -），併成一行；>!防雷!< 的那一段不露出來。通知、摘要用 */
+const plainNote = (x) => String(x == null ? "" : x).replace(/>!.+?!</g, "（防雷）").replace(/\*\*(.+?)\*\*/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*(.+?)\*/g, "$1").replace(/^[ \t]*(?:>|-)[ \t]?/gm, "").replace(/\s*\n\s*/g, " ").trim();
+/** 貼文、留言的文字：可以換行（引用、清單要用），最多 6 行，再多的併進最後一行；每一行裡連續的空白併成一個 */
+const NOTE_LINES = 6;
+const cleanNote = (x) => {
+  const lines = String(x == null ? "" : x).normalize("NFC").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]/g, " ").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  return lines.length > NOTE_LINES ? lines.slice(0, NOTE_LINES - 1).concat(lines.slice(NOTE_LINES - 1).join(" ")).join("\n") : lines.join("\n");
+};
 /** 不收連結和聯絡方式（擋廣告）：網址、常見網域、8 位以上的連續數字、LINE／IG 帳號 */
 const noteHasContact = (x) => /https?:|www\.|[a-z0-9-]+\.(com|net|org|tw|cc|io|me|ly|gg|xyz|shop|top)\b|\d{8,}|(?:line|ig|telegram|tg|賴)\s*(?:id)?\s*[:：@]/i.test(x);
 const okTags = (t) => Array.isArray(t) && t.length <= TAGS_MAX && t.every((x) => typeof x === "string" && /^[a-z]{2,10}$/.test(x)) && new Set(t).size === t.length;
@@ -647,7 +654,7 @@ export class Movie extends DurableObject {
     if (parent) {
       const p = this.sql.exec("SELECT id, parent, dev, x FROM notes WHERE id = ? AND hidden = 0 AND del = 0", parent).toArray()[0];
       if (!p) return { error: "parent gone" };
-      if (p.dev !== dev) target = { a: isAccountDev(p.dev) ? p.dev.slice(2) : "", x: Array.from(p.x).slice(0, 40).join(""), id: p.id };
+      if (p.dev !== dev) target = { a: isAccountDev(p.dev) ? p.dev.slice(2) : "", x: Array.from(plainNote(p.x)).slice(0, 40).join(""), id: p.id };
       // 討論串最多三層回覆（短評底下三層）：回第三層的，接在同一層後面。level = 被回的那一則在第幾層（短評本身是 0）
       let level = 0, up = p.parent;
       while (up && level < 9) { level++; up = (this.sql.exec("SELECT parent FROM notes WHERE id = ?", up).toArray()[0] || {}).parent || 0; }
@@ -690,7 +697,7 @@ export class Movie extends DurableObject {
       await this.syncNotes(key);
     }
     // t = 被推噓的那一則是誰的（帳號才有 a）、內容開頭：只有走服務綁定進來的才會帶，網頁版伺服器拿來發通知，不會傳給 App
-    return { ...this.listNotes(dev, withAuthor), ...(withAuthor && note && note.dev !== dev ? { t: { a: isAccountDev(note.dev) ? note.dev.slice(2) : "", x: Array.from(note.x).slice(0, 40).join(""), id } } : {}) };
+    return { ...this.listNotes(dev, withAuthor), ...(withAuthor && note && note.dev !== dev ? { t: { a: isAccountDev(note.dev) ? note.dev.slice(2) : "", x: Array.from(plainNote(note.x)).slice(0, 40).join(""), id } } : {}) };
   }
   /** 把匿名裝置在這部片的紀錄併進帳號。回傳帳號現在的 { s 分數, t 標籤, x 最新一則短評, sp, at }（沒有評分就是 s = 0） */
   async adopt(from, to, key) {

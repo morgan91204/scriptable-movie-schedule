@@ -4,6 +4,16 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-07",
+    date: "2026/12/07",
+    items: [
+      { kind: "new", text: "貼文和留言可以用文字格式：粗體、斜體、刪除線、引用、清單，還能只把一小段字防雷遮起來；輸入框下面點「Aa」就有按鈕" },
+      { kind: "new", text: "留言也可以附一張自己拍的照片（要登入、要有文字）" },
+      { kind: "better", text: "貼文和留言的字數上限從 140 拉到 280 個字，可以換行（最多 6 行）；分享成圖卡時字會自動縮小放完" },
+      { kind: "better", text: "「帳號同步」頁重新排過；刪除資料前會先跳出確認視窗，寫清楚會刪掉什麼" },
+    ],
+  },
+  {
     id: "2026-12-06",
     date: "2026/12/06",
     items: [
