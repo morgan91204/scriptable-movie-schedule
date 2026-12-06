@@ -1126,7 +1126,7 @@ export async function social(hub, path, b) {
     for (const r of all(sql, "SELECT url, share FROM uploads WHERE uid = ? AND m = ? AND gone = 0", uid, m)) own[r.url] = !!r.share;
     return json({ ok: true, list, own });
   }
-  if (op === "upload-list" || op === "upload-drop" || op === "upload-keep" || op === "upload-rm-done" || op === "upload-swap") {
+  if (op === "upload-list" || op === "upload-drop" || op === "upload-keep" || op === "upload-rm-done" || op === "upload-swap" || op === "upload-forget") {
     // 管理員：最近上傳的特典照片（看有沒有不適當的）。拿掉 = 用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉（沒刪成功的標 rm = 2，到刪除頁手動刪）
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     if (op === "upload-drop") {
@@ -1150,6 +1150,17 @@ export async function social(hub, path, b) {
       const removed = await imgbbRemove(hub.env, old.del);
       sql.exec("UPDATE uploads SET gone = 1, share = 0, rm = ? WHERE id = ?", removed ? 1 : 2, old.id);
       return json({ ok: true, removed });
+    }
+    if (op === "upload-forget") {
+      // 把「已拿掉」的照片從紀錄裡刪掉（只刪已經拿掉的；還在用的要先拿掉）。ImgBB 上還沒刪過的先試著刪一次，不管成不成功紀錄都刪。
+      // 給 id = 刪那一筆；all = 全部已拿掉的（「要手動刪」的留著，處理完再刪），一次 4 筆，回傳還剩幾筆
+      const rows = b.all ? all(sql, "SELECT id, del, rm FROM uploads WHERE gone = 1 AND rm != 2 LIMIT 4") : all(sql, "SELECT id, del, rm FROM uploads WHERE gone = 1 AND id = ?", Number(b.id) || 0);
+      if (!b.all && !rows.length) return json({ error: "not found" }, 404);
+      for (const r of rows) {
+        if (r.rm !== 1) await imgbbRemove(hub.env, r.del);
+        sql.exec("DELETE FROM uploads WHERE id = ?", r.id);
+      }
+      return json({ ok: true, n: rows.length, left: b.all ? one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE gone = 1 AND rm != 2").c : 0 });
     }
     if (op === "upload-rm-done") { // 管理員到刪除頁手動刪好了
       sql.exec("UPDATE uploads SET rm = 1 WHERE id = ? AND gone = 1", Number(b.id) || 0);

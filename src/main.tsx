@@ -1573,6 +1573,7 @@ class App {
   /** 寫了短評、回覆或追蹤別人之後：還沒開通知的話問一次要不要開（只問一次；之後社群頁籤上還是有一條提醒） */
   /** 第一次從主畫面開啟：問完通知之後，邀請用 Google 登入（只問這一次；已經登入的不問） */
   peopleTipDue = false;
+  upForgetAsk = 0;
   askLogin(): void {
     const sy = this.sync();
     if (!sy || sy.on()) return;
@@ -3072,9 +3073,10 @@ class App {
   async adminUploadsView(): Promise<string> {
     const r = await social<{ list: { id: number; url: string; del: string; gone: number; rm?: number; wiped?: number; at: number; name: string; used: number; share?: number; rep?: number }[]; fails?: { at: number; st: number; msg: string; kb: number }[] }>("upload-list", {});
     const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
+    const goneN = r.list.filter((x) => x.gone && x.rm !== 2).length;
     return (
       <Page title="使用者上傳的照片" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section title={`最近 ${r.list.length} 張`} hint="換圖：選一張品質比較好的照片換掉這一張，用到它的特典都會改用新圖，照片還是算原本上傳的人的。拿掉：用到這張的特典改成不配圖，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。">
+        <Section title={`最近 ${r.list.length} 張`} hint="換圖：選一張品質比較好的照片換掉這一張，用到它的特典都會改用新圖，照片還是算原本上傳的人的。拿掉：用到這張的特典改成不配圖，之後也不能再用，ImgBB 上的檔案會一併刪掉。使用者刪除帳號時，他上傳的照片也會自動這樣處理。自動刪除沒成功的會排在最上面標「要手動刪」：點「刪除頁」到 ImgBB 確認刪除，再按「刪好了」。已拿掉的可以按「刪除紀錄」從這裡清掉。">
           {r.list.length ? r.list.map((x) => (
             <div class="item up-row">
               <img class="up-th" src={x.url} alt="" loading="lazy" />
@@ -3086,6 +3088,7 @@ class App {
                   {x.del && x.rm !== 1 ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
                   {x.rm === 2 ? <button type="button" onTap={async () => { try { await social("upload-rm-done", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成刪好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>刪好了</button> : null}
                   {x.rep && !x.gone ? <button type="button" onTap={async () => { try { await social("upload-keep", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成沒問題"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>沒問題</button> : null}
+                  {x.gone ? <button type="button" class="up-drop" onTap={async () => { try { await social("upload-forget", { id: x.id }); this.adminTodo = null; await this.ui.toast("已刪除這筆紀錄"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>刪除紀錄</button> : null}
                   {x.gone ? null : <label>換圖<input type="file" accept="image/*" aria-label="換成另一張照片" onFile={async () => { try { await this.adminSwap(x.id); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }} /></label>}
                   {x.gone ? null : <button type="button" class="up-drop" onTap={async () => { try { const d = await social<{ removed?: boolean }>("upload-drop", { id: x.id }); this.adminTodo = null; await this.ui.toast(d.removed ? "已拿掉，ImgBB 上也刪了" : "已拿掉；ImgBB 上沒刪成功，請點刪除頁"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>拿掉</button>}
                 </span>
@@ -3093,6 +3096,15 @@ class App {
             </div>
           )).join("") : <Note text="還沒有人上傳照片。" />}
         </Section>
+        {goneN ? (
+          <Section hint="只刪紀錄，不影響還在用的照片；標「要手動刪」的會留著，處理完再刪。">
+            <Item danger full icon="🧹" title={Date.now() - this.upForgetAsk < 8000 ? `確定清掉 ${goneN} 筆` : `清掉已拿掉的紀錄（${goneN} 筆）`} chevron={false} onTap={async () => {
+              if (Date.now() - this.upForgetAsk >= 8000) { this.upForgetAsk = Date.now(); return; }
+              this.upForgetAsk = 0;
+              try { for (let i = 0; i < 40; i++) { const d = await social<{ n: number; left: number }>("upload-forget", { all: 1 }); if (!d.left || !d.n) break; } this.adminTodo = null; await this.ui.toast("已清掉"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+            }} />
+          </Section>
+        ) : null}
         {r.fails && r.fails.length ? (
           <Section title="最近上傳失敗" hint="ImgBB 回的原因（原文），用來查為什麼傳不上去。">
             {r.fails.map((f) => <div class="item up-row"><div class="up-tx"><b>{esc(`${ago(f.at)}・${f.st || "連線失敗"}・${f.kb}KB`)}</b><span>{esc(f.msg)}</span></div></div>).join("")}
