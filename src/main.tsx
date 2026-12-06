@@ -162,7 +162,7 @@ class App {
   }
   switchTab(id: string) {
     this.tab = id;
-    if (id === "activity") this.feedMem = null; // 點進社群頁籤：動態重讀
+    if (id === "activity") { this.feedMem = null; this.fcEntry = null; } // 點進社群頁籤：動態重讀
     const root: Record<string, [View, string]> = {
       home: [() => this.homeView(), "讀取中…"],
       movies: [() => this.movieListView(), "讀取電影清單…"],
@@ -2769,7 +2769,7 @@ class App {
   feedRow(e: DiaryEntry, thumb?: { src: string; url?: string; pending?: boolean }): string {
     const by = e.by!, lk = e.lk;
     const toUser = () => this.go(() => this.profileView(by.name), "讀取個人頁…");
-    const toNotes = () => { this.fcDraft = ""; this.fcTo = 0; this.fcOpen = []; this.go(() => this.feedCommentsView(e), "讀取留言…"); };
+    const toNotes = () => { this.fcDraft = ""; this.fcTo = 0; this.fcOpen = []; this.fcEntry = e; this.fcAnim = true; };
     const shown = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
     // 「11/19 於電影院觀看」；沒填日期的只寫方式，都沒填就不佔一行
     const day = e.seen && e.seen !== "?" ? e.seen.replace(/^\d{4}-/, "").replace(/^0/, "").replace(/-0?/, "/") : "";
@@ -2813,9 +2813,11 @@ class App {
   fcGen = 0; // 留言頁：送出過幾次（用來把輸入框清空，見下面）
   fcTo = 0; // 留言頁：正在回覆哪一則（0 = 直接留言給這則貼文）
   fcOpen: number[] = []; // 留言頁：展開了回覆的那幾則留言
-  /** 動態貼文的留言頁（像 IG 的留言）：上面是那則短評，下面一則一則留言，留言的回覆收在它底下（點了展開），最下面直接打字留言。
+  fcEntry: DiaryEntry | null = null; // 留言面板開著的是哪一則貼文（null = 沒開）
+  fcAnim = false; // 留言面板剛打開（這一次畫要放滑上來的動畫）
+  /** 動態貼文的留言面板（像 IG 的留言，從下面滑上來的半頁，蓋在動態上面；不是另外一頁）：上面是那則短評，下面一則一則留言，留言的回覆收在它底下（點了展開），最下面直接打字留言。
    *  留言就是討論區裡那則短評的回覆、愛心就是推，兩邊是同一份 */
-  async feedCommentsView(e: DiaryEntry): Promise<string> {
+  async feedSheet(e: DiaryEntry): Promise<string> {
     const lk = e.lk, by = e.by!;
     let list = notesCached(e.title), failed = "";
     try { list = await loadNotes(e.title); } catch (err) { if (!list) failed = String((err as Error)?.message || err); }
@@ -2871,10 +2873,17 @@ class App {
       );
     };
     const shownX = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
+    const close = (v?: Record<string, string>) => { keep(v); this.fcEntry = null; this.fcTo = 0; };
+    const anim = this.fcAnim; this.fcAnim = false; // 滑上來的動畫只在剛打開時放一次（之後按讚、展開回覆重畫時不要再滑）
     const area = <textarea name="cx" rows="1" maxlength={String(noteMax())} placeholder={to ? `回覆 ${nameOf(to)}…` : `留言給 ${by.name}…`}>{esc(this.fcDraft)}</textarea>;
     return (
-      <Page title="留言" subtitle={`《${e.title}》`} noTabs onBack={(v: Record<string, string>) => { keep(v); this.fcTo = 0; this.back(); }} right={<button class="bar-save" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取短評…"); }}>討論區</button>}>
-        <div class="group fc-post">
+      <>
+      <div class="sh-bg" role="button" aria-label="關閉留言" onTap={close} />
+      <div class={"sh" + (anim ? " in" : "")} role="dialog" aria-label="留言">
+        <button class="sh-grab" aria-label="關閉留言" onTap={close}><i aria-hidden="true" /></button>
+        <div class="sh-hd"><b>留言</b><button class="sh-r" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取短評…"); }}>討論區</button></div>
+        <div class="sh-body">
+        <div class="fc-post">
           <div class="po-hd">
             <span class="po-av">{this.avatar(by)}</span>
             <div class="po-who"><span class="po-name">{esc(by.name)}</span><em>{esc(ago(e.at))}{e.s ? `・${e.s} 分` : ""}</em></div>
@@ -2883,7 +2892,7 @@ class App {
         </div>
         <div data-busy="1">
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !root ? <Section><Note text="這則短評已經不在了。" /></Section> : (
-          <div class="group fc-list">
+          <div class="fc-list">
             {threads.length ? threads.map((t) => {
               const openKids = this.fcOpen.indexOf(t.n.id) >= 0;
               return (
@@ -2898,6 +2907,7 @@ class App {
           </div>
         )}
         </div>
+        </div>
         {root ? (
           <div class="fc-bar">
             {to ? <div class="fc-to">回覆 {esc(nameOf(to))}<button aria-label="取消回覆" onTap={(v: Record<string, string>) => { keep(v); this.fcTo = 0; }}><i class="xi" aria-hidden="true" /></button></div> : null}
@@ -2908,7 +2918,8 @@ class App {
             </div>
           </div>
         ) : null}
-      </Page>
+      </div>
+      </>
     );
   }
   feedMem: { list: DiaryEntry[]; more: boolean; following: number } | null = null; // 動態：讀過的先留著（按讚、從別頁返回不用整份重讀；點社群頁籤時重讀）
@@ -2942,6 +2953,8 @@ class App {
       if (!this.feedMem) { const d = await social<{ list: DiaryEntry[]; more?: boolean; following: number }>("feed").catch(() => null); if (d) this.feedMem = { list: (d.list || []).filter((e) => e.by), more: !!d.more, following: d.following }; }
       const r = this.feedMem;
       const thumb = r && r.list.length ? await this.diaryThumbs(r.list) : null;
+      if (this.fcEntry && !(r && r.list.indexOf(this.fcEntry) >= 0)) this.fcEntry = null; // 動態重讀過：那則貼文不是同一筆了，面板收起來
+      const sheet = this.fcEntry ? await this.feedSheet(this.fcEntry) : null;
       const more = async () => {
         const last = r && r.list[r.list.length - 1];
         if (!r || !last) return;
@@ -2961,6 +2974,7 @@ class App {
           )}
           {r && r.list.length ? <p class="hint">只會出現對方公開的紀錄。</p> : null}
           </div>
+          {sheet}
         </Page>
       );
     }

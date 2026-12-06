@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.06-1323
+// @movie-schedule-app 電影行程 v2026.12.06-1330
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1141,8 +1141,20 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .po-cm{display:block;width:100%;margin-top:6px;padding:0;text-align:left;font-size:14px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere}
 .po-cm b{margin-right:6px;font-weight:700}
 .po-all{display:block;margin-top:6px;padding:0;font-size:13px;color:var(--fg2)}
-.fc-post{padding:var(--inset)}
-.fc-list{margin-top:var(--gap-s);padding:6px var(--inset)}
+.sh-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4)}
+.sh{position:fixed;left:0;right:0;bottom:0;z-index:61;display:flex;flex-direction:column;height:78vh;height:78dvh;max-width:720px;margin:0 auto;border-radius:18px 18px 0 0;background:var(--card);box-shadow:0 -4px 24px rgba(0,0,0,.18);overflow:hidden}
+.sh.in{animation:shup .26s cubic-bezier(.2,.8,.2,1)}
+.sh-bg:has(+.sh.in){animation:fadein .2s ease-out}
+@keyframes shup{from{transform:translateY(100%)}to{transform:none}}
+.sh-grab{flex:none;display:flex;align-items:center;justify-content:center;width:100%;height:22px;padding:0}
+.sh-grab i{width:38px;height:4px;border-radius:2px;background:var(--fg2);opacity:.45}
+.sh-hd{flex:none;position:relative;display:flex;align-items:center;justify-content:center;height:36px;padding:0 var(--gut);border-bottom:1px solid var(--line)}
+.sh-hd b{font-size:16px;font-weight:700}
+.sh-r{position:absolute;right:var(--gut);top:0;display:flex;align-items:center;height:36px;padding:0;font-size:14px;color:var(--accent)}
+.sh-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 var(--gut)}
+.fc-post{padding:var(--inset) 0;border-bottom:1px solid var(--line)}
+.fc-post .po-tx{margin-top:8px}
+.fc-list{padding:4px 0 8px}
 .fc{display:flex;align-items:flex-start;gap:10px;padding:10px 0}
 .fc.to{margin:0 -8px;padding:10px 8px;border-radius:12px;background:rgba(10,132,255,.1)}
 .fc-av{flex:none;padding:0;width:34px;height:34px}
@@ -1168,7 +1180,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fc-more{display:flex;align-items:center;gap:10px;padding:6px 0 10px;font-size:12.5px;font-weight:600;color:var(--fg2)}
 .fc-more i{width:24px;height:1px;background:var(--fg2);opacity:.5}
 .fc-empty{padding:18px 0;text-align:center;font-size:14px;color:var(--fg2)}
-.fc-bar{position:sticky;bottom:0;z-index:4;margin:var(--gap-m) calc(var(--gut) * -1) 0;padding:8px var(--gut) calc(env(safe-area-inset-bottom) + 8px);background:var(--bar);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-top:1px solid var(--line)}
+.fc-bar{flex:none;padding:8px var(--gut) calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid var(--line);background:var(--card)}
 .fc-to{display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px;font-size:12.5px;color:var(--fg2)}
 .fc-to button{display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px 0;padding:0;color:var(--fg2)}
 .xi{position:relative;display:block;width:12px;height:12px}
@@ -1726,7 +1738,7 @@ var CHANGELOG = [
     date: "2026/12/06",
     items: [
       { kind: "new", text: "首頁右上角多了鈴鐺：社群的通知（推、回覆、追蹤）和這台收過的推播（收藏的電影、影展、公告、回饋的回覆）合成同一頁，沒看過的有幾則，鈴鐺上就寫幾則；原本社群裡的「通知」和設定裡的「最近的通知」都搬到這裡" },
-      { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以按讚；有短評的還能留言：點留言會開留言頁，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言都能按讚（讚就是短評的推、留言就是討論區的回覆，兩邊是同一份）" },
+      { kind: "new", text: "社群的動態改成一則一則的貼文：有海報、分數和短評，可以按讚；有短評的還能留言：點留言會從下面滑上來一個留言面板，最下面直接打字，留言的回覆收在那則留言底下、點了展開，每則留言都能按讚（讚就是短評的推、留言就是討論區的回覆，兩邊是同一份）" },
       { kind: "better", text: "通知設定改成一種通知一個開關，重新分成社群、收藏的電影（上映／場次）、影展、每週新片、片刻；幾天前提醒、特殊廳、快下檔的條件直接接在各自的開關下面" },
       { kind: "better", text: "設定頁重新分類：通知、加入行事曆（行程名稱、片前預留時間、看完後提醒評分）、開啟方式（導航地圖、外部連結）" },
       { kind: "better", text: "社群頁直接就是動態，「搜尋片友」改成右上角的放大鏡" },
