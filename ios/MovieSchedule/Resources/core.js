@@ -329,6 +329,7 @@
     nowGroupLine: () => nowGroupLine,
     nowHM: () => nowHM,
     officialAbout: () => officialAbout,
+    officialAboutFor: () => officialAboutFor,
     officialCinemasFor: () => officialCinemasFor,
     okFavPeople: () => okFavPeople,
     overApplies: () => overApplies,
@@ -3491,7 +3492,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (b && b.mode === "week") sortsAll.push({ id: "total", label: "累計票房" });
     sortsAll.push({ id: "rating", label: "評分" }, { id: "date", label: "上映日期" });
     if (b) sortsAll.push({ id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" });
-    const sort = scope === "year" ? yearSorts.some((x) => x.id === opt.sort) ? opt.sort : "total" : sortsAll.some((x) => x.id === opt.sort) ? opt.sort : sortsAll[1].id;
+    const sort = scope === "year" ? yearSorts.some((x) => x.id === opt.sort) ? opt.sort : "total" : sortsAll.some((x) => x.id === opt.sort) ? opt.sort : sortsAll[0].id;
     const k = (opt.query || "").trim().toLowerCase();
     const hit = (name, en) => !k || `${name} ${en || ""}`.toLowerCase().includes(k);
     const match = boxMatcher(movies);
@@ -4379,6 +4380,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const oi = officialIdents[communityKey(title)];
     return oi && (oi.o || oi.dr || oi.ca) ? { intro: oi.o || "", director: oi.dr || "", cast: oi.ca || "" } : null;
   }
+  async function officialAboutFor(title, release) {
+    const oi = officialIdents[communityKey(title)];
+    if (!oi) return null;
+    const adm = await identOver(title, release).catch(() => null);
+    return adm && adm.id && oi.id !== adm.id ? null : officialAbout(title);
+  }
   async function movieAboutOver(title, release) {
     const me = await metaOf(title, release);
     const ab = me && me.imo && me.ab ? me.ab : null;
@@ -4988,7 +4995,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
     const rec = yr && release && /\d{4}/.test(release) ? yr.ratings[yearRatingKey(title, release)] : null;
-    return rec && rec.m && rec.tm && (!mine || !rec.id || mine === rec.id) ? { ...r, tmdb: { score: rec.m, votes: rec.mn || 0, url: `https://www.themoviedb.org/movie/${rec.tm}` } } : r;
+    if (rec && rec.m && rec.tm && (!mine || !rec.id || mine === rec.id)) return { ...r, tmdb: { score: rec.m, votes: rec.mn || 0, url: `https://www.themoviedb.org/movie/${rec.tm}` } };
+    const oi = officialIdents[communityKey(title)];
+    return oi && oi.m && oi.tm && mine && oi.id === mine ? { ...r, tmdb: { score: oi.m, votes: oi.mn || 0, url: `https://www.themoviedb.org/movie/${oi.tm}` } } : r;
   }
   function movieRatings(title, en, slug, release) {
     if (!release) release = releaseOf(title) || void 0;
@@ -6731,7 +6740,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1343",
+    version: "2026.12.07-1345",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

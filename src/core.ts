@@ -586,7 +586,7 @@ interface TwData { updated: number; days: Record<string, Record<string, TwServed
 export const OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/official.json";
 export const SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
 /** 伺服器認出官網來源的片是哪一部（tools/tw.mjs）：t = App 裡用的片名、rel = 上映日、id = IMDb 編號、n = 英文片名、y = 推出年份、p = TMDB 海報 */
-interface OfficialIdent { t?: string; rel?: string; id?: string; n?: string; y?: number; p?: string; g?: number[]; o?: string; dr?: string; ca?: string; d?: string /* 片名後面的活動字樣：QA、大師講堂、搶先場… */ }
+interface OfficialIdent { t?: string; rel?: string; id?: string; n?: string; y?: number; p?: string; g?: number[]; o?: string; dr?: string; ca?: string; tm?: number /* TMDB 的電影編號 */; m?: number /* TMDB 評分 */; mn?: number /* 幾人評 */; d?: string /* 片名後面的活動字樣：QA、大師講堂、搶先場… */ }
 interface OfficialData { updated: number; cinemas: Record<string, MultiDay>; ident?: Record<string, OfficialIdent> }
 // 官網來源的片、伺服器已經認出 IMDb 編號的：片名鍵 → 認定。這部片在上映中、歷年資料裡都查不到時（還沒上映、只有這間戲院在演），評分和海報照這個編號來，不用片名猜
 const officialIdents: Record<string, OfficialIdent> = {};
@@ -2834,7 +2834,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   if (b && b.mode === "week") sortsAll.push({ id: "total", label: "累計票房" });
   sortsAll.push({ id: "rating", label: "評分" }, { id: "date", label: "上映日期" });
   if (b) sortsAll.push({ id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" });
-  const sort: MovieSort = scope === "year" ? (yearSorts.some((x) => x.id === opt.sort) ? (opt.sort as MovieSort) : "total") : sortsAll.some((x) => x.id === opt.sort) ? (opt.sort as MovieSort) : sortsAll[1].id; // 預設照舊（有票房是本週票房，沒有是評分）；最前面的「所有電影」要自己點
+  const sort: MovieSort = scope === "year" ? (yearSorts.some((x) => x.id === opt.sort) ? (opt.sort as MovieSort) : "total") : sortsAll.some((x) => x.id === opt.sort) ? (opt.sort as MovieSort) : sortsAll[0].id; // 預設「所有電影」（使用者定的）；原註：（有票房是本週票房，沒有是評分）；最前面的「所有電影」要自己點
   const k = (opt.query || "").trim().toLowerCase();
   const hit = (name: string, en?: string) => !k || `${name} ${en || ""}`.toLowerCase().includes(k);
   const match = boxMatcher(movies);
@@ -3732,6 +3732,13 @@ export function officialAbout(title: string): { intro: string; director: string;
   const oi = officialIdents[communityKey(title)];
   return oi && (oi.o || oi.dr || oi.ca) ? { intro: oi.o || "", director: oi.dr || "", cast: oi.ca || "" } : null;
 }
+/** 同上，但管理員另外認定成別部片時不用（寧可沒有簡介，也不要放別部片的） */
+export async function officialAboutFor(title: string, release?: string): Promise<{ intro: string; director: string; cast: string } | null> {
+  const oi = officialIdents[communityKey(title)];
+  if (!oi) return null;
+  const adm = await identOver(title, release).catch(() => null);
+  return adm && adm.id && oi.id !== adm.id ? null : officialAbout(title);
+}
 /** 管理員認定過的上映中片：簡介、導演、演員照認定的那一部（伺服器向 TMDB 查的），蓋過場次通的文案。沒有認定就回傳 null（照舊用場次通的） */
 export async function movieAboutOver(title: string, release?: string): Promise<AboutIn | null> {
   const me = await metaOf(title, release);
@@ -4516,7 +4523,9 @@ async function withTmdb(r: Ratings, title: string, release?: string): Promise<Ra
   if (me && me.r && me.r.tmdb) { const id = (me.im && me.im.id) || tt(me.r); return !mine || !id || mine === id ? { ...r, tmdb: me.r.tmdb } : r; }
   const yr = yearRatingsLatest || (await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]));
   const rec = yr && release && /\d{4}/.test(release) ? yr.ratings[yearRatingKey(title, release)] : null;
-  return rec && rec.m && rec.tm && (!mine || !rec.id || mine === rec.id) ? { ...r, tmdb: { score: rec.m, votes: rec.mn || 0, url: `https://www.themoviedb.org/movie/${rec.tm}` } } : r;
+  if (rec && rec.m && rec.tm && (!mine || !rec.id || mine === rec.id)) return { ...r, tmdb: { score: rec.m, votes: rec.mn || 0, url: `https://www.themoviedb.org/movie/${rec.tm}` } };
+  const oi = officialIdents[communityKey(title)]; // 只有官網來源的戲院在演的片：伺服器認出那一部時一起查的
+  return oi && oi.m && oi.tm && mine && oi.id === mine ? { ...r, tmdb: { score: oi.m, votes: oi.mn || 0, url: `https://www.themoviedb.org/movie/${oi.tm}` } } : r;
 }
 export function movieRatings(title: string, en?: string, slug?: string, release?: string): Promise<Ratings> {
   if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的：用票房資料裡的上映日，跟其他地方（海報、電影頁）用同一個年份
