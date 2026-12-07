@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-1619
+// @movie-schedule-app 電影行程 v2026.12.07-1620
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2071,6 +2071,8 @@ var CHANGELOG = [
       { kind: "better", text: "電影的狀態只分「上映中」和「已下檔」：查不到場次的一律算已下檔，不再另外標「少數戲院」；票房排行裡已經下檔的片也會標出來" },
       { kind: "new", text: "電影類別多了「互動式電影」：有標的片會排在類別的第一個，也可以用類別篩選找；電影頁「回報」裡補類別、改類別時可以勾" },
       { kind: "better", text: "只有少數戲院（光點、內惟等）在演的片，電影頁補上劇情簡介、導演和演員；TMDB 評分之後也會有" },
+      { kind: "better", text: "發文選電影可以找到所有電影了（沒有票房紀錄的舊片也行），選好後片名下面會帶出年份、類別、片長，跟電影頁同一份" },
+      { kind: "better", text: "同一部片被不同戲院寫成不同片名的，確認是同一部之後清單會併成一列，場次也列在同一頁" },
       { kind: "better", text: "即將上映、影展的清單跟現正上映、歷年電影用同一種排法：片名下面的資訊一段一段分開，比較好讀" },
       { kind: "better", text: "貼文清單補回排序：發文時間、分數、片名；一部片發了好幾則的，會照每一則自己的發文時間排" },
       { kind: "new", text: "頭像可以換成自己上傳的照片：上傳後可以拖曳、縮放，選要留哪一塊；不放照片的話一樣是底色加表情符號。各處的小頭像也放大了一點" },
