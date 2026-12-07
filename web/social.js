@@ -588,6 +588,40 @@ const cleanHandle = (x) => {
   return v === "" ? "" : /^[A-Za-z0-9._]{1,30}$/.test(v) ? v : null;
 };
 const linksOut = (u) => ({ ...(u.th ? { th: u.th } : {}), ...(u.ig ? { ig: u.ig } : {}), ...(u.tw ? { tw: u.tw } : {}) });
+/** 貼文清單（精確版）：向評分伺服器要「這個人發過哪些貼文」的索引（照每一則自己的發文時間排、篩），再一部一部拿內容。
+ *  索引還不能用（評分伺服器是舊版、舊貼文還沒補登完）回傳 null，由呼叫的人照舊的做法。回傳的 exact: 1 讓 App 知道數字是「幾則」、可以篩有雷 */
+async function postsExact(hub, sql, rate, b, uid, target, self) {
+  if (!rate || typeof rate.postsBy !== "function") return null;
+  const dev = udev(target), offset = Math.max(0, Number(b.offset) || 0), byTitle = b.sort === "title+";
+  const not = self ? [] : all(sql, "SELECT k FROM entries WHERE uid = ? AND priv = 1", target).map((r) => r.k); // 設成只有自己看得到的那幾部：別人看不到
+  const only = b.ph ? all(sql, "SELECT DISTINCT k, note FROM post_imgs WHERE uid = ?", target).map((r) => [r.k, r.note]) : null;
+  let got = null;
+  try { got = await rate.postsBy(dev, { sort: byTitle ? "add-" : String(b.sort || ""), sc: String(b.sc || ""), yr: String(b.yr || ""), ...(b.spf === 1 || b.spf === 0 ? { sp: b.spf } : {}), hid: self, not, ...(only ? { only } : {}), offset: byTitle ? 0 : offset, limit: byTitle ? 5000 : FEED_PAGE }); } catch (_) { return null; }
+  if (!got || got.error || !got.ready) return null;
+  const titles = {};
+  let idx = got.rows;
+  if (byTitle) { // 片名排序：索引裡沒有片名，整份拿回來照片單上的片名排，再切這一批
+    for (const r of all(sql, "SELECT k, title FROM entries WHERE uid = ?", target)) titles[r.k] = r.title;
+    idx = idx.slice().sort((x, y) => String(titles[x.k] || x.k).localeCompare(String(titles[y.k] || y.k), "zh-Hant") || y.at - x.at).slice(offset, offset + FEED_PAGE);
+  }
+  const viewer = uid ? udev(uid) : "", a = target.slice(0, 40), byFilm = {};
+  await Promise.all([...new Set(idx.map((r) => r.k))].map(async (k) => {
+    try { const r = await rate.notes(k, viewer); if (r && !r.error) byFilm[k] = r.notes || []; } catch (_) {}
+  }));
+  const posts = [];
+  for (const r of idx) {
+    const notes = byFilm[r.k], n = notes && notes.find((x) => x.id === r.id && x.a === a && !x.r && !x.del);
+    if (!n || (!self && n.hidden)) continue; // 索引比實際慢一步（剛刪掉、剛被隱藏）：跳過
+    const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", target, r.k) || { k: r.k, title: r.k, s: 0, priv: 0 };
+    if (!self && e.priv) continue;
+    const imgs = all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ? AND note = ? ORDER BY pos", target, r.k, r.id).map((x) => x.url);
+    const under = new Set([n.id]); let c = 0; // 底下的留言數（留言的留言也算；刪掉、被隱藏的不算）
+    for (const x of notes.slice().sort((p, q) => p.at - q.at)) if (x.r && under.has(x.r)) { under.add(x.id); if (!x.del && !x.hidden) c++; }
+    posts.push({ ...fidOut(e), k: r.k, title: e.title, id: n.id, x: n.x, sp: n.sp ? 1 : 0, s: n.s || e.s, at: n.at, p: n.p || 0, c, ...(n.ed ? { ed: 1 } : {}), ...(n.hidden ? { hidden: 1 } : {}), ...(e.priv ? { priv: 1 } : {}), ...(imgs.length && !n.hidden ? { ph: imgs } : {}) });
+  }
+  const end = offset + idx.length;
+  return { posts, more: end < got.total, next: end, total: got.total, all: got.all, years: got.years, exact: 1 };
+}
 /** 貼文或回覆裡的 @暱稱：通知被提到的人（最多 3 個；只有公開個人頁的人收得到，自己和 skip 裡的人不算）。回傳被通知的帳號 */
 function mentioned(sql, text, uid, skip = []) {
   const out = [];
@@ -955,6 +989,9 @@ export async function social(hub, path, b) {
     const kind = String(b.kind || "");
     if (kind === "notes" && b.posts) {
       // 貼文清單：一則貼文一筆（一部片發了兩則就列兩則）。一次 20 部片（每部片要向評分伺服器問一次），offset 接著往下
+      const exact = await postsExact(hub, sql, rate, b, uid, target, self);
+      if (exact) return json({ ok: true, kind, user: u ? userOut(u) : null, self, ...(u && u.pub && !u.hidden ? { pub: 1 } : {}), ...exact });
+      // 下面是舊的做法（評分伺服器還沒有每一則貼文的索引、或舊貼文還沒補登完時用）：
       // 排序、篩選都照「那部片的那一筆紀錄」做（分數、最後更新的時間、片名、有沒有掛照片），才能一批一批讀
       const base = (self ? "" : " AND priv = 0") + " AND x != ''";
       const yr = /^20\d\d$/.test(String(b.yr || "")) ? Number(b.yr) : 0, y0 = yr ? Date.UTC(yr, 0, 1) - 8 * 3600e3 : 0, y1 = yr ? Date.UTC(yr + 1, 0, 1) - 8 * 3600e3 : 0; // 年份照台灣時間

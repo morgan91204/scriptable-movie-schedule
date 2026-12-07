@@ -87,6 +87,17 @@ function dumpTables(sql) {
 async function adminOp(env, b) {
   const op = String((b && b.op) || "");
   const index = env.INDEX.get(env.INDEX.idFromName("all"));
+  if (op === "posts-reindex") {
+    // 補登舊貼文：讓有短評的片一部一部重新同步（一次 25 部，回傳接下來從哪裡開始；after 給空的 = 從頭）。全部跑完才標成「可以用了」。只看狀況：b.peek
+    if (b.peek) return { ok: true, ...(await index.postsCount()) };
+    const keys = await index.noteKeys(typeof b.after === "string" ? b.after : "", 25);
+    if (!b.after) await index.postsReady(false);
+    let failed = 0;
+    for (const k of keys) { try { await env.MOVIE.get(env.MOVIE.idFromName(k)).syncNotes(k, true); } catch (_) { failed++; } }
+    const done = keys.length < 25;
+    if (done && !failed) await index.postsReady(true);
+    return { ok: true, n: keys.length, failed, done, next: keys.length ? keys[keys.length - 1] : "", ...(await index.postsCount()) };
+  }
   if (op === "flagged") return { flagged: await index.flagged() };
   if (op === "stats") return { stats: await index.stats() };
   if (op === "genres") {
@@ -193,6 +204,8 @@ export class AccountRpc extends WorkerEntrypoint {
   }
   /** 這部片的短評。viewer = 看的人的代號（帳號或裝置；用來標「我的」「已檢舉」）。帳號寫的短評會帶 a = 作者的帳號代號，給網頁版伺服器換成暱稱 */
   async notes(m, viewer) { return okMovie(m) ? this.movie(m).listNotes(typeof viewer === "string" ? viewer : "", true) : { error: "bad request" }; }
+  /** 某個帳號發過的貼文（只有編號和排序、篩選用的欄位），見 Index.postsBy */
+  async postsBy(dev, o) { return okAccountDev(dev) ? this.env.INDEX.get(this.env.INDEX.idFromName("all")).postsBy(dev, o && typeof o === "object" ? o : {}) : { error: "bad request" }; }
   async report(m, by, id, why) {
     if (!okMovie(m) || !(okAccountDev(by) || okDevice(by)) || !Number.isInteger(id) || REPORT_WHY.indexOf(why) < 0) return { error: "bad request" };
     return this.movie(m).report(by, id, why, m, true);
@@ -206,7 +219,7 @@ export class AccountRpc extends WorkerEntrypoint {
 export class AdminRpc extends WorkerEntrypoint {
   async admin(body) {
     const op = String((body && body.op) || "");
-    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "film-move", "film-retag"].indexOf(op) < 0) return { error: "bad op" };
+    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "film-move", "film-retag", "posts-reindex"].indexOf(op) < 0) return { error: "bad op" };
     return adminOp(this.env, body);
   }
 }
@@ -588,7 +601,8 @@ export class Movie extends DurableObject {
     else this.sql.exec("INSERT INTO votes (dev, score, at, fid) VALUES (?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET score = excluded.score, at = excluded.at, fid = CASE WHEN excluded.fid != '' THEN excluded.fid ELSE votes.fid END", dev, score, Date.now(), fid || "");
     const out = this.count(dev);
     await this.sync(key, out.dist, out.tags);
-    if (score === 0) await this.syncNotes(key);
+    // 取消評分（短評一起刪了）或這個人在這部片有貼文（總表上記的分數要跟著改）：重新同步
+    if (score === 0 || this.sql.exec("SELECT 1 FROM notes WHERE dev = ? AND del = 0 LIMIT 1", dev).toArray().length) await this.syncNotes(key);
     return out;
   }
 
@@ -771,8 +785,11 @@ export class Movie extends DurableObject {
       for (const w of this.sql.exec("SELECT why, COUNT(*) AS c FROM note_reports WHERE id = ? GROUP BY why", r.id)) why[w.why] = w.c;
       if (r.hidden || Object.keys(why).length) flagged.push({ id: r.id, x: r.x, sp: r.sp ? 1 : 0, hidden: r.hidden ? 1 : 0, keep: r.keep ? 1 : 0, why, p: r.p, at: r.at });
     }
+    // 帳號發的貼文（不含留言）：總表另外記「誰在哪部片發了哪一則」，個人的貼文清單才能照每一則的時間排、篩選
+    const posts = this.sql.exec("SELECT n.id, n.dev, n.sp, n.at, n.hidden, COALESCE(v.score, n.rs, 0) AS s FROM notes n LEFT JOIN votes v ON v.dev = n.dev WHERE n.del = 0 AND COALESCE(n.parent, 0) = 0 AND substr(n.dev, 1, 2) = 'u_' ORDER BY n.id DESC LIMIT 500").toArray()
+      .map((r) => ({ id: r.id, dev: r.dev, sp: r.sp ? 1 : 0, at: r.at, hidden: r.hidden ? 1 : 0, s: r.s || 0 }));
     try {
-      await this.env.INDEX.get(this.env.INDEX.idFromName("all")).putNotes(key, visible, flagged);
+      await this.env.INDEX.get(this.env.INDEX.idFromName("all")).putNotes(key, visible, flagged, posts);
     } catch (e) {
       if (must) throw e;
     }
@@ -888,6 +905,9 @@ export class Index extends DurableObject {
       });
     }
     this.sql.exec("CREATE TABLE IF NOT EXISTS notes (k TEXT PRIMARY KEY, v TEXT NOT NULL, f TEXT NOT NULL)");
+    // 帳號發的貼文（不含留言）：誰（dev）在哪部片（k）發了哪一則（id）、發文時間、有沒有雷、那時的分數、有沒有被隱藏。內容不放這裡
+    this.sql.exec("CREATE TABLE IF NOT EXISTS posts (k TEXT NOT NULL, id INTEGER NOT NULL, dev TEXT NOT NULL, at INTEGER NOT NULL, sp INTEGER NOT NULL DEFAULT 0, s INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (k, id))");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS posts_dev ON posts (dev, at)");
     // 心得標籤的欄位（後來才加的）
     if (!this.sql.exec("SELECT v FROM meta WHERE k = 'tags'").toArray().length) {
       ctx.storage.transactionSync(() => {
@@ -901,10 +921,38 @@ export class Index extends DurableObject {
     else this.sql.exec("INSERT INTO summary (k, d, t) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET d = excluded.d, t = excluded.t", key, dist.join(","), Object.keys(tags).length ? JSON.stringify(tags) : "");
   }
   /** 一部片的短評：v = 看得到的（匯出、備份用），f = 被檢舉過或被隱藏的（站長管理用） */
-  putNotes(key, visible, flagged) {
+  putNotes(key, visible, flagged, posts) {
     if (!visible.length && !flagged.length) this.sql.exec("DELETE FROM notes WHERE k = ?", key);
     else this.sql.exec("INSERT INTO notes (k, v, f) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, f = excluded.f", key, JSON.stringify(visible), JSON.stringify(flagged));
+    if (Array.isArray(posts)) this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM posts WHERE k = ?", key);
+      for (const p of posts) this.sql.exec("INSERT INTO posts (k, id, dev, at, sp, s, hidden) VALUES (?, ?, ?, ?, ?, ?, ?)", key, p.id, p.dev, p.at, p.sp ? 1 : 0, p.s || 0, p.hidden ? 1 : 0);
+    });
   }
+  /** 某個帳號的貼文（一則一筆，只有編號和排序、篩選要用的欄位，內容還是向那部片拿）。
+   *  o：sort（add-／add+／score-／score+）、sc（hi／mid／lo）、yr（台灣時間的年份）、sp（1 只要有雷、0 只要沒雷）、hid（含被隱藏的：本人才給）、
+   *  not（不要的片名鍵：設成只有自己看得到的）、only（[片名鍵, 編號] 的清單：只要這幾則）、offset、limit。
+   *  ready = 舊貼文補登完了沒（還沒的話清單不完整，網頁伺服器照舊的做法） */
+  postsBy(dev, o = {}) {
+    const ready = this.sql.exec("SELECT 1 FROM meta WHERE k = 'posts_ready'").toArray().length > 0;
+    const not = new Set(Array.isArray(o.not) ? o.not.map(String) : []), only = Array.isArray(o.only) ? new Set(o.only.map((x) => x[0] + "\n" + x[1])) : null;
+    const yearOf = (at) => new Date(at + 8 * 3600e3).getUTCFullYear();
+    // 一個人的貼文頂多幾千則：整份拿出來在這裡篩、排（條件裡有片名鍵的清單，寫成 SQL 反而麻煩）
+    const mine = this.sql.exec("SELECT k, id, at, sp, s, hidden FROM posts WHERE dev = ? ORDER BY at DESC, id DESC LIMIT 5000", dev).toArray().filter((r) => (o.hid || !r.hidden) && !not.has(r.k));
+    const years = [...new Set(mine.map((r) => yearOf(r.at)))].sort((a, b) => b - a).map(String);
+    const yr = /^20\d\d$/.test(String(o.yr || "")) ? Number(o.yr) : 0;
+    const rows = mine.filter((r) => (o.sc === "hi" ? r.s >= 8 : o.sc === "mid" ? r.s >= 5 && r.s <= 7 : o.sc === "lo" ? r.s >= 1 && r.s <= 4 : true)
+      && (!yr || yearOf(r.at) === yr) && (o.sp === 1 ? !!r.sp : o.sp === 0 ? !r.sp : true) && (!only || only.has(r.k + "\n" + r.id)));
+    if (o.sort === "add+") rows.reverse();
+    else if (o.sort === "score-") rows.sort((a, b) => b.s - a.s || b.at - a.at || b.id - a.id);
+    else if (o.sort === "score+") rows.sort((a, b) => a.s - b.s || b.at - a.at || b.id - a.id);
+    const offset = Math.max(0, Number(o.offset) || 0), limit = Math.max(1, Math.min(5000, Number(o.limit) || 20));
+    return { ready, total: rows.length, all: mine.length, years, rows: rows.slice(offset, offset + limit).map((r) => ({ k: r.k, id: r.id, at: r.at, sp: r.sp, s: r.s, ...(r.hidden ? { hidden: 1 } : {}) })) };
+  }
+  /** 補登舊貼文用：有短評的片名鍵，從 after 之後拿 n 個（照字母順序，可以分批、可以重跑） */
+  noteKeys(after, n) { return this.sql.exec("SELECT k FROM notes WHERE k > ? ORDER BY k LIMIT ?", String(after || ""), n).toArray().map((r) => r.k); }
+  postsReady(on) { if (on) this.sql.exec("INSERT OR REPLACE INTO meta (k, v) VALUES ('posts_ready', ?)", String(Date.now())); else this.sql.exec("DELETE FROM meta WHERE k = 'posts_ready'"); }
+  postsCount() { return { posts: this.sql.exec("SELECT COUNT(*) AS c FROM posts").one().c, films: this.sql.exec("SELECT COUNT(DISTINCT k) AS c FROM posts").one().c, ready: this.sql.exec("SELECT 1 FROM meta WHERE k = 'posts_ready'").toArray().length > 0 }; }
   allNotes() {
     const out = {};
     for (const r of this.sql.exec("SELECT k, v FROM notes WHERE v != '[]' ORDER BY k")) { try { out[r.k] = JSON.parse(r.v); } catch (_) {} }

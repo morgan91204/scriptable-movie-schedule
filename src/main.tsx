@@ -995,6 +995,7 @@ class App {
           <Item icon="🖼" title="特典配圖" subtitle="幫大家記的特典換圖、補圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
           <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張待處理")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" right={due(t.same || 0, "部同名待分開")} onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
+          <Item icon="🗂" title="貼文索引" subtitle="個人貼文清單的排序、篩選用" onTap={() => this.go(() => this.adminPostsView(), "讀取中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
         <Section title="系統" hint="只有管理員名單裡的 Google 帳號登入後才看得到這一區。">
@@ -1286,16 +1287,16 @@ class App {
   }
   /** 某個人的貼文：一則貼文一張卡（一部片發了兩則就列兩則），新的在前；一次讀 20 部片，按「更多」接著讀。name 空的 = 自己的 */
   async postsListView(name: string): Promise<string> {
-    type R = { user: Profile | null; self: boolean; pub?: number; posts: PostRow[]; more: boolean; next: number; total: number; all?: number; years?: string[] };
+    type R = { user: Profile | null; self: boolean; pub?: number; posts: PostRow[]; more: boolean; next: number; total: number; all?: number; years?: string[]; exact?: number /* 照每一則貼文算的（數字是幾則、可以篩有雷） */ };
     let failed = "";
     const f = this.listFOf("posts:" + name), filtering = !!(f.sc || f.yr || f.x);
     const sortId = (POST_SORTS.find((o) => o.id === this.settings.diarySort) || POST_SORTS[0]).id; // 片單用的排法貼文沒有的（看過日期…）：照發文時間
     const q = [sortId, f.sc, f.yr, f.x].join("|");
     const load = async (offset: number) => {
-      const r = await social<R>("list", { ...(name ? { name } : {}), kind: "notes", posts: 1, offset, sort: sortId, sc: f.sc, yr: f.yr, ph: f.x === "photo" ? 1 : 0 });
+      const r = await social<R>("list", { ...(name ? { name } : {}), kind: "notes", posts: 1, offset, sort: sortId, sc: f.sc, yr: f.yr, ph: f.x === "photo" ? 1 : 0, ...(f.x === "spoil" ? { spf: 1 } : f.x === "nospoil" ? { spf: 0 } : {}) });
       const old = offset && this.postsMem && this.postsMem.name === name && this.postsMem.q === q ? this.postsMem.posts : [];
       const seen = new Set(old.map((x) => x.k + ":" + x.id));
-      this.postsMem = { name, posts: [...old, ...(r.posts || []).filter((x) => !seen.has(x.k + ":" + x.id))], next: r.next, more: !!r.more, total: r.total, all: r.all || r.total, years: r.years || [], q, self: !!r.self, pub: !!r.pub, user: r.user, at: Date.now() };
+      this.postsMem = { name, posts: [...old, ...(r.posts || []).filter((x) => !seen.has(x.k + ":" + x.id))], next: r.next, more: !!r.more, total: r.total, all: r.all || r.total, years: r.years || [], exact: !!r.exact, q, self: !!r.self, pub: !!r.pub, user: r.user, at: Date.now() };
     };
     if (!this.postsMem || this.postsMem.name !== name || this.postsMem.q !== q || Date.now() - this.postsMem.at > 5 * 60e3) { this.postsMem = null; try { await load(0); } catch (e) { failed = String((e as Error)?.message || e); } }
     const m = this.postsMem as App["postsMem"];
@@ -1305,7 +1306,7 @@ class App {
     const thumb = m.posts.length ? await this.diaryThumbs(m.posts.filter((x, i, all) => all.findIndex((y) => y.k === x.k) === i) as unknown as DiaryEntry[]) : () => undefined;
     return (
       <Page title="貼文" subtitle={who} onBack={leave}>
-        {m.all > 1 || filtering ? this.listBar(filtering ? `符合 ${m.total} 部` : `共 ${m.total} 部`, f, POST_SORTS, sortId, (id) => { this.settings.diarySort = id; saveSettings(this.settings); }) : null}
+        {m.all > 1 || filtering ? this.listBar(`${filtering ? "符合" : "共"} ${m.total} ${m.exact ? "則" : "部"}`, f, POST_SORTS, sortId, (id) => { this.settings.diarySort = id; saveSettings(this.settings); }) : null}
         <Section hint={m.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
           {m.posts.length ? m.posts.map((x) => this.postCard(x, thumb(x.k), m.self, m.self || m.pub, m.user || undefined)) : <Note text={filtering ? "沒有符合的貼文。" : "還沒有發過文。"} />}
         </Section>
@@ -1313,7 +1314,7 @@ class App {
         {this.listSheet([
           { id: "sc", title: "分數", opts: [{ id: "hi", label: "8–10 分" }, { id: "mid", label: "5–7 分" }, { id: "lo", label: "1–4 分" }] },
           { id: "yr", title: "發文的年份", opts: m.years.map((y) => ({ id: y, label: y })) },
-          { id: "x", title: "其他", opts: [{ id: "photo", label: "有照片" }] },
+          { id: "x", title: "其他", opts: [{ id: "photo", label: "有照片" }, ...(m.exact ? [{ id: "spoil", label: "有雷" }, { id: "nospoil", label: "沒有雷" }] : [])] },
         ], () => undefined)}
       </Page>
     );
@@ -1428,7 +1429,7 @@ class App {
       </div>
     );
   }
-  postsMem: { name: string; posts: PostRow[]; next: number; more: boolean; total: number; all: number; years: string[]; q: string; self: boolean; pub: boolean; user: Profile | null; at: number } | null = null; // 貼文清單讀到哪裡（按「更多」接著讀）
+  postsMem: { name: string; posts: PostRow[]; next: number; more: boolean; total: number; all: number; years: string[]; exact: boolean; q: string; self: boolean; pub: boolean; user: Profile | null; at: number } | null = null; // 貼文清單讀到哪裡（按「更多」接著讀）
   /** 一份片單依月份分組（有觀影日期的照那一天，沒有的照記錄的時間）；新的月份在前 */
   diaryGroups(list: DiaryEntry[]): { label: string; rows: DiaryEntry[] }[] {
     const when = (e: DiaryEntry): string => (/^\d{4}-\d{2}-\d{2}$/.test(e.seen) ? e.seen : new Date(e.at + 8 * 3600e3).toISOString().slice(0, 10));
@@ -4172,6 +4173,36 @@ class App {
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       return c.toDataURL("image/jpeg", 0.85);
     } finally { G.URL.revokeObjectURL(src); }
+  }
+  reidx: { n: number; failed: number } | null = null; // 貼文索引補登中：跑了幾部片
+  /** 管理員專區：貼文索引。評分伺服器的總表記「誰在哪部片發了哪一則貼文」，個人的貼文清單靠它照每一則的時間排、篩。
+   *  新貼文會自動登記；這個功能上線前的舊貼文要在這裡補登一次（一次 25 部片，可以重跑） */
+  async adminPostsView(): Promise<string> {
+    const sy = this.sync();
+    const st: any = sy && sy.admin ? await sy.admin({ op: "posts-reindex", peek: true }).catch(() => null) : null;
+    const run = async () => {
+      if (this.reidx || !sy || !sy.admin) return;
+      this.reidx = { n: 0, failed: 0 };
+      try {
+        for (let after = "", i = 0; i < 400; i++) {
+          const r: any = await sy.admin({ op: "posts-reindex", after });
+          this.reidx = { n: this.reidx.n + (r.n || 0), failed: this.reidx.failed + (r.failed || 0) };
+          await this.redrawSoon();
+          if (r.done || !r.next) break;
+          after = r.next;
+        }
+        await this.ui.toast(this.reidx.failed ? `有 ${this.reidx.failed} 部沒補成功，再跑一次` : "補登完成");
+      } catch (e) { await this.ui.toast("補登中斷：" + String((e as Error)?.message || e)); }
+      this.reidx = null;
+    };
+    return (
+      <Page title="貼文索引" subtitle="管理員專區" onBack={() => this.back()}>
+        <Section hint="新貼文會自動登記。補登是讓每一部有貼文的片重新回報一次，不會改動任何評分或貼文，可以重跑；補登期間貼文清單先照舊的做法（照片單排）。">
+          <Note kind={st && st.ready ? undefined : "warn"} text={st ? `已登記 ${st.posts} 則貼文（${st.films} 部片）。` + (st.ready ? "補登完成，貼文清單照每一則的發文時間排。" : "還沒補登完，貼文清單先照舊的做法。") : "讀不到狀況（評分伺服器可能還是舊版）。"} />
+          <div class="nt-form"><Button label={this.reidx ? `補登中…已處理 ${this.reidx.n} 部片` : st && st.ready ? "重新補登全部" : "開始補登"} onTap={run} /></div>
+        </Section>
+      </Page>
+    );
   }
   adminUpKind = ""; // 使用者上傳的照片：看哪一類（全部／gift 特典照片／post 貼文圖片／reply 留言圖片／avatar 大頭貼）
   /** 管理員專區：特典配圖。列出大家最近記的特典（可以用片名找），點一筆幫它換圖 */
