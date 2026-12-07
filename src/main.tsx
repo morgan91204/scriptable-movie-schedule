@@ -1193,7 +1193,7 @@ class App {
   avatar(u: { name: string; color: string; emoji?: string; ph?: string }, big = false): string {
     // 有大頭貼：照片蓋在底色＋字上面；載入前先顯示素色的圓（.ph 把底下的字藏起來，不然會先閃一下表情符號），載不出來（或被拿掉）才把照片移開、露出原本的頭像。只收 ImgBB 的網址
     const ph = u.ph && /^https:\/\/i\.ibb\.co\//.test(u.ph) || (u.ph && /^(data:image\/|blob:)/.test(u.ph)) ? u.ph : "";
-    return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "") + (ph ? " ph" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" onerror="this.parentNode.classList.remove('ph');this.remove()" /> : null}</span>;
+    return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "") + (ph ? " hasph" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" onerror="this.parentNode.classList.remove('hasph');this.remove()" /> : null}</span>;
   }
   // 片單、貼文清單的篩選：只在這一頁有效，離開就清掉（不記在設定裡，免得下次進來以為片子不見了）。key = 哪一份清單
   listF: { key: string; sc: string; yr: string; x: string } | null = null;

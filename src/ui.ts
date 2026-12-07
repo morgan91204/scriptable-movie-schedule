@@ -234,7 +234,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item .sub.dim{font-size:12px;opacity:.75;margin-top:1px}
 /* 窄螢幕（320）：一列能放的字少，說明多留一行才不會被截 */
 @media (max-width:359px){.item .sub{-webkit-line-clamp:3}}
-.item .right{font-size:14px;color:var(--fg2);flex:none;max-width:40%;text-align:right}
+.item .right{font-size:14px;color:var(--fg2);flex:0 1 auto;max-width:62%;text-align:right}
+/* 左邊只有一行標題、右邊是值的列（在哪裡看｜影城名稱）：標題照自己的寬度、不被右邊擠到換行，剩下的寬度都給右邊的值 */
+.item .body:has(>.title:only-child):has(~.right){flex:0 0 auto;max-width:55%}
+.item .body:has(>.title:only-child)~.right{flex:1 1 auto;min-width:0;max-width:none}
 .item .hi{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;max-width:38%;text-align:right;color:var(--fg)}
 .item .hi .hv{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .item .hi b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
@@ -863,8 +866,11 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 @media(prefers-color-scheme:dark){.fb-step.doing .fb-sh b{color:#ffb340}.fb-step.done .fb-sh b{color:#30d158}}
 .fb-say{margin-top:4px;padding:9px 12px;border-radius:10px;background:var(--chip);font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .fb-undo{margin-left:auto;display:flex;align-items:center;justify-content:center;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--chip);color:var(--danger,#ff453a)}
-.av{flex:none;display:inline-flex;align-items:center;justify-content:center;position:relative;width:32px;height:32px;border-radius:50%;color:#fff;font-size:15px;font-weight:700;line-height:1}
-.av.ph{background:var(--chip)!important;font-size:0!important}
+/* 頭像放在哪裡都要一樣高：有大頭貼的頭像用自己專屬的 class（hasph），不可以跟別的元件共用名稱——原本叫 ph，撞到貼文照片格的 .ph（上面多 10px 外距），有照片的頭像就比別人低一截。
+   另外頭像不靠文字基準線對齊（裡面沒有字時基準線在最下面）：自己貼齊上緣，包著它的按鈕用 flex 置中 */
+.av{flex:none;display:inline-flex;align-items:center;justify-content:center;position:relative;width:32px;height:32px;border-radius:50%;color:#fff;font-size:15px;font-weight:700;line-height:1;vertical-align:top}
+.po-av,.fd-av,.cmt-av,.ac-av{display:flex;align-items:center;justify-content:center}
+.av.hasph{background:var(--chip)!important;font-size:0!important}
 .av>img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .av.emo{font-size:18px;font-weight:400}
 .nt-by.inline .av.emo{font-size:11px}
