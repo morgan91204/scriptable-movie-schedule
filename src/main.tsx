@@ -6884,7 +6884,7 @@ class App {
               <Item
                 thumb={fThumb(film.id + "|" + film.title)}
                 title={film.title}
-                subtitle={festivalSearchLines(hf, film, sessions).filter(Boolean).join("\n")}
+                segs={festivalSearchLines(hf, film, sessions).filter(Boolean).join("｜").split("｜").map((t) => t.trim()).filter(Boolean)}
                 onTap={() => this.go(() => this.festivalFilmView(hf, film))}
               />
             ))}
@@ -6905,7 +6905,7 @@ class App {
               <Item
                 thumb={fThumb(film.id + "|" + film.title)}
                 title={film.title}
-                subtitle={festivalLines(film, sessions).filter(Boolean).join("\n")}
+                segs={[...festivalLines(film, sessions)[0].split("｜"), ...sessions.map((x) => `${x.time} ${festivalPlace(x)}`)].map((t) => t.trim()).filter(Boolean)}
                 onTap={() => this.go(() => this.festivalFilmView(f, film))}
               />
             ))}
@@ -7294,7 +7294,7 @@ class App {
         <Item
           thumb={thumbOf.get(e)}
           title={e.title}
-          subtitle={e.lines.filter(Boolean).join("\n")}
+          segs={e.lines.filter(Boolean).join("｜").split("｜").map((t) => t.trim()).filter(Boolean)}
           onTap={m ? () => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`) : u ? () => this.go(() => this.soonMovieView(u), `讀取《${u.title}》…`) : undefined}
         />
       );
