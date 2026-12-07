@@ -5351,8 +5351,8 @@ export async function filmIdOf(title: string, release?: string): Promise<FilmIde
 }
 /** 盤點用：這些片名各自是哪個編號、是哪一層認的；沒有編號的 id 是空的 */
 export type AuditIdent = { id: string; src: string; multi?: string[]; years?: Record<string, number> /* 同名對到好幾個編號時：各編號最近一次的上映年 */ };
-export async function auditIdents(titles: string[]): Promise<Record<string, AuditIdent>> {
-  for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => undefined);
+export async function auditIdents(titles: string[], know = true): Promise<Record<string, AuditIdent>> {
+  if (know) for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => undefined);
   filmIxMem = null;
   const { ix } = await loadFilmIndex();
   const out: Record<string, AuditIdent> = {};

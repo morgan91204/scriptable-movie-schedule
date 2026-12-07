@@ -5755,8 +5755,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return r;
   }
-  async function auditIdents(titles) {
-    for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
+  async function auditIdents(titles, know = true) {
+    if (know) for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
     filmIxMem = null;
     const { ix } = await loadFilmIndex();
     const out = {};
@@ -6740,7 +6740,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1348",
+    version: "2026.12.07-1454",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

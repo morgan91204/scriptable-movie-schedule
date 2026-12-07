@@ -2920,8 +2920,13 @@ class App {
     const rated = await auditRatedKeys().catch(() => [] as string[]);
     for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, pub: 1 });
     const ids = list.length ? await auditIdents(list.map((r) => r.title)).catch(() => ({} as Awaited<ReturnType<typeof auditIdents>>)) : {};
+    // 上映中、還沒有人留下資料的片名（「神隱少女_25周年紀念」這種）：只拿來找「同一個編號、片名不同」的合併候選，不算進上面的統計。
+    // 先合併好，之後寫在這個片名底下的評分、貼文、片單就會直接放到同一個討論區
+    const have = new Set(list.map((r) => communityKey(r.title)).concat(list.map((r) => r.k)));
+    const idle: Row[] = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title))).map((m) => ({ k: communityKey(m.title), title: m.title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0 }));
+    if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
     const got = (r: Row) => ids[r.title] || { id: "", src: "" };
-    const use = (r: Row) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `貼文 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : "", r.pub ? "只有匿名評分" : ""].filter(Boolean).join("｜");
+    const use = (r: Row) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `貼文 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : "", r.pub ? "只有匿名評分" : ""].filter(Boolean).join("｜") || "還沒有資料";
     const none = list.filter((r) => !got(r).id).sort((a, b) => (b.diary + b.gifts + b.favs) - (a.diary + a.gifts + a.favs));
     const multi = list.filter((r) => got(r).multi);
     const by: Record<string, number> = {};
@@ -2932,7 +2937,7 @@ class App {
     const stale = list.filter((r) => r.tmp && r.tmpAt && Date.now() - r.tmpAt > 30 * 864e5 && !got(r).id);
     // 每個片名認定成哪個編號；不同片名對到同一個編號的 = 可以合併的候選
     const groups: Record<string, Row[]> = {};
-    for (const r of list) if (got(r).id) (groups[got(r).id] ||= []).push(r);
+    for (const r of [...list, ...idle]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
     const merges = Object.keys(groups).filter((id) => new Set(groups[id].map((r) => communityKey(r.title))).size > 1); // 片名鍵不同、編號相同才算合併
     // 合併／分開（管理員逐筆核可）。合併：同一個編號、片名鍵不同 → 資料少的併到資料多的；同名對到多個編號的先不併（要先分開）
     const moves = await auditMoves().catch(() => ({ fw: {} as Record<string, string>, alias: {} as Record<string, string> }));
@@ -2940,7 +2945,7 @@ class App {
     type Move = { kind: "merge" | "split" | "unsplit" | "retag" | "unmerge"; fid: string; nf?: string; from: string; to: string; label: string; sub: string };
     const cand: Move[] = [];
     for (const id of merges) {
-      const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a));
+      const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a) || a.title.length - b.title.length); // 資料一樣多（都沒有）：片名短的那個當主要的
       const official = /^(tt\d{6,10}|tm\d{1,9})$/.test(id) ? id : "";
       for (const r of rows.slice(1)) if (r.k !== rows[0].k) cand.push({ kind: "merge", fid: official, from: r.k, to: rows[0].k, label: `《${r.title}》併入《${rows[0].title}》`, sub: `${id}｜${use(r)}` });
     }
