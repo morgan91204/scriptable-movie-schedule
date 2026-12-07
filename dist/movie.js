@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-0905
+// @movie-schedule-app 電影行程 v2026.12.07-1003
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -426,8 +426,11 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-score b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .nw-score small{font-size:12px;font-weight:600;margin-top:6px}
 .nw-score.none{background:var(--chip);color:var(--accent);font-size:14px;font-weight:600}
-.nw-chips{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:var(--gap-note)}
-.nw-chip{display:flex;align-items:center;justify-content:center;max-width:100%;height:32px;padding:0 12px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nw-chips{display:flex;gap:var(--gap-s);margin-top:var(--gap-note)}
+.nw-chip{flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);font-size:14px}
+.nw-chip span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nw-chip.nw-fix{flex:none}
+.nw-chip.nw-loc{flex-shrink:50;min-width:76px}
 .nw-chip.on{box-shadow:none;background:var(--chip);color:var(--fg);font-weight:600}
 .nw-chip.nw-spo.on{background:var(--accent);color:#fff}
 .cmp .cmp-ta.nw-ta{min-height:120px;margin-top:var(--gap-note);padding:0;border-radius:0;background:none}

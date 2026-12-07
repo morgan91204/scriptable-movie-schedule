@@ -3637,9 +3637,9 @@ class App {
     ) : this.postSheet === "rec" && acct && !edit ? (
       <>
         <div class="sh-bg" role="button" aria-label="關閉" onTap={closeSheet} />
-        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="觀影紀錄">
+        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="哪一天看的">
           <button class="sh-grab" aria-label="關閉" onTap={closeSheet}><i aria-hidden="true" /></button>
-          <div class="sh-hd"><b>觀影紀錄</b><button class="sh-r" onTap={closeSheet}>完成</button></div>
+          <div class="sh-hd"><b>哪一天看的</b><button class="sh-r" onTap={closeSheet}>完成</button></div>
           <div class="sh-body nw-rec">
             {last ? (
               <div class="rc-which">
@@ -3647,8 +3647,8 @@ class App {
                 <button class={"cm-tag" + (d.again ? " on" : "")} aria-pressed={d.again ? "true" : "false"} onTap={which(true)}>這是另一次</button>
               </div>
             ) : null}
-            {this.recRows(d, { pre: keep, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}
-            <p class="nw-tip">{last ? (d.again ? "會再記一筆觀影紀錄，原本的幾次都留著。" : "這部片你記過觀影紀錄：改這三項會更新最近那一次。") : "這三項都可以不填。填了的話，看得到這則貼文的人也看得到。"}</p>
+            {this.recRows(d, { only: "seen", pre: keep, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}
+            <p class="nw-tip">{last ? (d.again ? "會再記一筆觀影紀錄，原本的幾次都留著；地點和片友從頭填。" : "這部片你記過觀影紀錄：改日期、地點、片友會更新最近那一次。") : "日期、地點、片友都可以不填。填了的話，看得到這則貼文的人也看得到。"}</p>
           </div>
         </div>
       </>
@@ -3665,7 +3665,7 @@ class App {
         </div>
       </div>
     ) : null;
-    const chip = (label: string, on: boolean, tap: (v?: Record<string, string>) => void, aria?: string) => <button class={"nw-chip" + (on ? " on" : "")} aria-label={aria} onTap={tap}>{esc(label)}</button>;
+    const chip = (label: string, on: boolean, tap: (v?: Record<string, string>) => void, aria?: string, fix?: boolean) => <button class={"nw-chip" + (fix ? " nw-fix" : "") + (aria === "在哪裡看" ? " nw-loc" : "") + (on ? " on" : "")} aria-label={aria} onTap={tap}><span>{esc(label)}</span></button>;
     return (
       <div class="page nw">
         <header class="nw-top">
@@ -3690,12 +3690,12 @@ class App {
             <div class="nw-chips">
               {acct && !edit ? (
                 <>
-                  {chip(hasDay ? this.dayShort(d.seen) || d.seen : d.seen === "?" ? "不記得日期" : "哪一天看的", hasDay || d.seen === "?", openRec, "哪一天看的")}
-                  {chip(d.loc ? locText(d.loc) : "在哪裡看", !!d.loc, openRec, "在哪裡看")}
-                  {chip(d.w.length ? (d.w.length > 1 ? `${d.w.length} 位片友` : d.w[0]) : "跟誰一起看", !!d.w.length, openRec, "跟誰一起看")}
+                  {chip(hasDay ? this.dayShort(d.seen) || d.seen : d.seen === "?" ? "不記得日期" : "哪一天看的", hasDay || d.seen === "?", openRec, "哪一天看的", true)}
+                  {chip(d.loc ? locText(d.loc) : "在哪裡看", !!d.loc, (v) => { keep(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(d.loc) ? "s" : "c"; this.placeCur = d.loc; this.placeSet = (loc: string) => { d.loc = loc; }; this.go(() => this.postPlaceView()); }, "在哪裡看")}
+                  {chip(d.w.length ? (d.w.length > 1 ? `跟 ${d.w.length} 位片友一起看` : `跟${d.w[0]}一起看`) : "跟誰一起看", !!d.w.length, (v) => { keep(v); this.withSel = { w: d.w.slice() }; this.withDone = (w: string[]) => { d.w = w; }; this.go(() => this.postWithView(), "讀取片友…"); }, "跟誰一起看")}
                 </>
               ) : null}
-              <button class={"nw-chip nw-spo" + (d.sp ? " on" : "")} aria-pressed={d.sp ? "true" : "false"} aria-label="有雷：別人要點一下才看得到內容" onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }}>有雷</button>
+              <button class={"nw-chip nw-fix nw-spo" + (d.sp ? " on" : "")} aria-pressed={d.sp ? "true" : "false"} aria-label="有雷：別人要點一下才看得到內容" onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }}>有雷</button>
             </div>
             <textarea class="fb-area cmp-ta nw-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="影評討論（選填）">{esc(d.x)}</textarea>
             {d.ph.length || this.postUp ? (
@@ -5744,12 +5744,12 @@ class App {
   withDone: (w: string[]) => unknown = () => undefined;
   /** 觀影紀錄三列：在哪裡看、哪一天看的、跟誰一起看。發文頁、我的紀錄、電影頁評分卡共用同一組；
    *  r = 現在的值（loc 是 locOf 的那種值），on = 改了之後要做什麼（發文頁改草稿、其他地方直接存）。pre = 離開這一頁前先把打到一半的字記下來 */
-  recRows(r: { loc: string; locLabel?: string; seen: string; w: string[] }, on: { pre?: (v?: Record<string, string>) => void; loc: (loc: string) => unknown; seen: (seen: string) => unknown; w: (w: string[]) => unknown }): string {
+  recRows(r: { loc: string; locLabel?: string; seen: string; w: string[] }, on: { pre?: (v?: Record<string, string>) => void; loc: (loc: string) => unknown; seen: (seen: string) => unknown; w: (w: string[]) => unknown; only?: "seen" /* 只要日期那一列（發文頁：地點、片友各有自己的膠囊） */ }): string {
     const pre = on.pre || (() => undefined);
     const has = /^\d{4}-/.test(r.seen), today = todayTPE();
     return (
       <>
-        <Item icon="📍" title="在哪裡看" right={r.locLabel || (r.loc ? locText(r.loc) : "不記")} onTap={(v: Record<string, string>) => { pre(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(r.loc) ? "s" : "c"; this.placeCur = r.loc; this.placeSet = on.loc; this.go(() => this.postPlaceView()); }} />
+        {on.only ? null : <Item icon="📍" title="在哪裡看" right={r.locLabel || (r.loc ? locText(r.loc) : "不記")} onTap={(v: Record<string, string>) => { pre(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(r.loc) ? "s" : "c"; this.placeCur = r.loc; this.placeSet = on.loc; this.go(() => this.postPlaceView()); }} />}
         <label class="item tap pw-date pw-rq">
           <span class="ico">📅</span>
           <div class="body"><div class="title">哪一天看的</div></div>
@@ -5762,7 +5762,7 @@ class App {
           <button class={"cm-tag" + (r.seen === "?" ? " on" : "")} aria-pressed={r.seen === "?" ? "true" : "false"} onTap={(v: Record<string, string>) => { pre(v); return on.seen(r.seen === "?" ? "" : "?"); }}>不記得日期</button>
           {has ? <button class="cm-tag" onTap={(v: Record<string, string>) => { pre(v); return on.seen(""); }}>清除日期</button> : null}
         </div>
-        <Item icon="👥" title="跟誰一起看" right={r.w.length ? (r.w.length > 2 ? `${r.w.length} 位片友` : r.w.join("、")) : "不記"} onTap={(v: Record<string, string>) => { pre(v); this.withSel = { w: r.w.slice() }; this.withDone = on.w; this.go(() => this.postWithView(), "讀取片友…"); }} />
+        {on.only ? null : <Item icon="👥" title="跟誰一起看" right={r.w.length ? (r.w.length > 2 ? `${r.w.length} 位片友` : r.w.join("、")) : "不記"} onTap={(v: Record<string, string>) => { pre(v); this.withSel = { w: r.w.slice() }; this.withDone = on.w; this.go(() => this.postWithView(), "讀取片友…"); }} />}
       </>
     );
   }
