@@ -3484,12 +3484,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (yearOptions.length) scopes.push({ id: "year", label: "年度", sub: "含已下檔" });
     const scope = (opt.scope === "year" || opt.sort === "year") && yearOptions.length ? "year" : "now";
     const yearSorts = [{ id: "total", label: "票房" }, { id: "rating", label: "評分" }, { id: "cinemas", label: "累計院數" }, { id: "date", label: "上映日期" }, { id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" }];
-    const sortsAll = [];
+    const sortsAll = [{ id: "cinemas", label: "所有電影" }];
     if (b) sortsAll.push({ id: "week", label: b.mode === "week" ? "本週票房" : "近期票房" });
     if (b && b.mode === "week") sortsAll.push({ id: "total", label: "累計票房" });
-    sortsAll.push({ id: "rating", label: "評分" }, { id: "cinemas", label: "影城數" }, { id: "date", label: "上映日期" });
+    sortsAll.push({ id: "rating", label: "評分" }, { id: "date", label: "上映日期" });
     if (b) sortsAll.push({ id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" });
-    const sort = scope === "year" ? yearSorts.some((x) => x.id === opt.sort) ? opt.sort : "total" : sortsAll.some((x) => x.id === opt.sort) ? opt.sort : sortsAll[0].id;
+    const sort = scope === "year" ? yearSorts.some((x) => x.id === opt.sort) ? opt.sort : "total" : sortsAll.some((x) => x.id === opt.sort) ? opt.sort : sortsAll[1].id;
     const k = (opt.query || "").trim().toLowerCase();
     const hit = (name, en) => !k || `${name} ${en || ""}`.toLowerCase().includes(k);
     const match = boxMatcher(movies);
@@ -3551,7 +3551,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const hi = by === "week" ? weekly ? { kind: "money", text: money(x.week), tier: "none", note: past ? "當週" : "本週" } : { kind: "money", text: money(x.total), tier: "none", note: past ? "上映至當時" : "上映至今" } : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
       const other = by === "week" ? weekly ? `累計 ${money(x.total)}` : "" : by === "total" && weekly ? `本週 ${money(x.week)}` : "";
       void moneyLine;
-      return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi };
+      const st = past ? "now" : boxStatus(x, m);
+      return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi, ...st !== "now" ? { status: st } : {} };
     };
     if (b && scope === "year") {
       const everyone = boxOfficeBy(b, "year", selYears, wk.id);
@@ -3671,10 +3672,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }).filter((e) => hit(e.name, e.m?.en));
       if (asc) entries2.reverse();
       let rest = [];
-      if (by !== "year" && !past && !land2.length && !firm2.length && !genSel2.length) {
+      let restNew = 0;
+      if (by !== "year" && !past && !land2.length && !firm2.length) {
         const ranked = {};
         for (const x of b.list) ranked[communityKey(x.name)] = true;
-        rest = movies.filter((m) => !m.comingSoon && !ranked[communityKey(m.title)] && hit(m.title, m.en)).map((m) => ({ key: m.slug, rank: null, name: m.title, x: null, m, lines: movieLines(m), light: false }));
+        const left = movies.filter((m) => !m.comingSoon && !ranked[communityKey(m.title)] && hit(m.title, m.en) && (!genSel2.length || gHit(gOf(m.title, m.release || ""), genSel2)));
+        restNew = left.filter((m) => (m.release || "").slice(0, 10) > b.end).length;
+        rest = left.map((m) => ({ key: m.slug, rank: null, name: m.title, x: null, m, lines: movieLines(m), light: false }));
       }
       return {
         ...base,
@@ -3695,8 +3699,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         genreSummary: landText(genSel2, afterG.length),
         title: (extra2 ? `上映中｜${sort === "tickets" ? "累計票數" : "平均票價"}（截至 ${mdOf(b.end)}）` : boxOfficeTitle(b, by, selYears, wk.id)) + dirTag + boxCountryTag(land2) + issuerTag(firm2),
         footer: extra2 ? `只排上映中的電影：這一週有賣出票的共 ${b.list.length} 部。${sort === "tickets" ? "累計票數是上映以來賣出的票數。" : "平均票價是累計票房 ÷ 累計票數；特殊廳、演唱會轉播的票價較高。"}這是全台灣戲院的票房。資料來源：${b.source}。官方每週更新一次。` : boxOfficeFooter(b, by, selYears, wk.id),
-        restTitle: rest.length ? `其他上映中｜未進榜（${rest.length}）` : "",
-        restFooter: "有場次、但這一週的票房資料裡還沒有的片：剛上映還沒統計到，或只在少數戲院放映。依今天放映的影城數排序。",
+        restTitle: rest.length ? `其他上映中｜沒有票房資料（${rest.length}）` : "",
+        restFooter: "有場次、但這一週的票房資料裡還沒有的片：剛上映還沒統計到（官方票房通常慢一到兩週），或只在少數戲院放映。依今天放映的影城數排序。",
+        restAll: rest.length,
+        restNew,
         paged: by === "year"
       };
     }
@@ -6720,7 +6726,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1148",
+    version: "2026.12.07-1225",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

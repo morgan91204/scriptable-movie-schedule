@@ -2811,6 +2811,8 @@ export interface MovieBoard {
   genres: { id: string; count: number }[]; selGenres: string[]; genreSummary: string; // 類別篩選（可以複選；資料來自 TMDB，還在慢慢補）
   entries: MovieEntry[]; rest: MovieEntry[]; // rest = 上映中但沒進榜的（只有依票房排、沒篩國別、看最新一週時才有）
   title: string; footer: string; restTitle: string; restFooter: string;
+  /** 票房排行以外還有幾部上映中的片（restAll）、其中幾部是票房那一週之後才上映的（restNew）：排行上面那一列「另有 N 部」用 */
+  restAll?: number; restNew?: number;
   paged: boolean; // 年度：列數很多，畫面要分批顯示
 }
 /** 這個範圍、排法要讀哪一份票房資料（年度的其他年份、過去的週次各是另一個檔，用到才下載） */
@@ -2826,12 +2828,13 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const scope: MovieScope = (opt.scope === "year" || opt.sort === "year") && yearOptions.length ? "year" : "now"; // 舊版畫面把「年度排行」放在排序裡：sort 是 year 也算範圍是年度
   // 範圍是年度（那幾年上映的片，含已下檔）時的排法：票房只有累計；影城數是官方資料的「上映院數」
   const yearSorts: MovieBoard["sorts"] = [{ id: "total", label: "票房" }, { id: "rating", label: "評分" }, { id: "cinemas", label: "累計院數" }, { id: "date", label: "上映日期" }, { id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" }];
-  const sortsAll: MovieBoard["sorts"] = [];
+  // 「所有電影」放最前面：今天有場次的片全部列出來（依放映影城數排）。票房排行只有官方那一週有紀錄的片，新上映的還不在裡面
+  const sortsAll: MovieBoard["sorts"] = [{ id: "cinemas", label: "所有電影" }];
   if (b) sortsAll.push({ id: "week", label: b.mode === "week" ? "本週票房" : "近期票房" });
   if (b && b.mode === "week") sortsAll.push({ id: "total", label: "累計票房" });
-  sortsAll.push({ id: "rating", label: "評分" }, { id: "cinemas", label: "影城數" }, { id: "date", label: "上映日期" });
+  sortsAll.push({ id: "rating", label: "評分" }, { id: "date", label: "上映日期" });
   if (b) sortsAll.push({ id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" });
-  const sort: MovieSort = scope === "year" ? (yearSorts.some((x) => x.id === opt.sort) ? (opt.sort as MovieSort) : "total") : sortsAll.some((x) => x.id === opt.sort) ? (opt.sort as MovieSort) : sortsAll[0].id;
+  const sort: MovieSort = scope === "year" ? (yearSorts.some((x) => x.id === opt.sort) ? (opt.sort as MovieSort) : "total") : sortsAll.some((x) => x.id === opt.sort) ? (opt.sort as MovieSort) : sortsAll[1].id; // 預設照舊（有票房是本週票房，沒有是評分）；最前面的「所有電影」要自己點
   const k = (opt.query || "").trim().toLowerCase();
   const hit = (name: string, en?: string) => !k || `${name} ${en || ""}`.toLowerCase().includes(k);
   const match = boxMatcher(movies);
@@ -2890,7 +2893,9 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
       : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
     const other = by === "week" ? (weekly ? `累計 ${money(x.total)}` : "") : by === "total" && weekly ? `本週 ${money(x.week as number)}` : "";
     void moneyLine;
-    return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi };
+    // 今天已經查不到場次的片標出來（跟歷年電影同一套判斷：票房那一週還有賣票的算「少數戲院」，沒有的算「已下檔」）；看過去的週次不標
+    const st = past ? "now" : boxStatus(x, m);
+    return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi, ...(st !== "now" ? { status: st } : {}) };
   };
   if (b && scope === "year") {
     // 年度：那幾年上映、有票房紀錄的片（含已下檔）。可以依累計票房、上映日期、評分、上映院數排
@@ -2991,11 +2996,14 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
     if (asc) entries.reverse(); // 低到高：最後一名在最上面，名次數字照原本的
     // 上映中但沒進榜：場次通有場次、這一週的票房資料裡沒有的片（剛上映還沒統計到，或只在少數戲院放映）
     let rest: MovieEntry[] = [];
-    if (by !== "year" && !past && !land.length && !firm.length && !genSel.length) {
+    // 類別照樣篩（類別資料跟票房無關）；國別、發行商只有票房資料才有，選了這兩種就列不出來
+    let restNew = 0;
+    if (by !== "year" && !past && !land.length && !firm.length) {
       const ranked: Record<string, boolean> = {};
       for (const x of b.list) ranked[communityKey(x.name)] = true;
-      rest = movies.filter((m) => !m.comingSoon && !ranked[communityKey(m.title)] && hit(m.title, m.en))
-        .map((m) => ({ key: m.slug, rank: null, name: m.title, x: null, m, lines: movieLines(m), light: false }));
+      const left = movies.filter((m) => !m.comingSoon && !ranked[communityKey(m.title)] && hit(m.title, m.en) && (!genSel.length || gHit(gOf(m.title, m.release || ""), genSel)));
+      restNew = left.filter((m) => (m.release || "").slice(0, 10) > b.end).length; // 上映日在票房那一週之後：新上映、官方還沒統計到
+      rest = left.map((m) => ({ key: m.slug, rank: null, name: m.title, x: null, m, lines: movieLines(m), light: false }));
     }
     return {
       ...base, sorts: scope === "year" ? [] : sortsAll, weeks: by === "week" ? boxWeekOptions(b) : [],
@@ -3005,7 +3013,8 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
       genres, selGenres: genSel, genreSummary: landText(genSel, afterG.length),
       title: (extra ? `上映中｜${sort === "tickets" ? "累計票數" : "平均票價"}（截至 ${mdOf(b.end)}）` : boxOfficeTitle(b, by, selYears, wk.id)) + dirTag + boxCountryTag(land) + issuerTag(firm),
       footer: extra ? `只排上映中的電影：這一週有賣出票的共 ${b.list.length} 部。${sort === "tickets" ? "累計票數是上映以來賣出的票數。" : "平均票價是累計票房 ÷ 累計票數；特殊廳、演唱會轉播的票價較高。"}這是全台灣戲院的票房。資料來源：${b.source}。官方每週更新一次。` : boxOfficeFooter(b, by, selYears, wk.id),
-      restTitle: rest.length ? `其他上映中｜未進榜（${rest.length}）` : "", restFooter: "有場次、但這一週的票房資料裡還沒有的片：剛上映還沒統計到，或只在少數戲院放映。依今天放映的影城數排序。",
+      restTitle: rest.length ? `其他上映中｜沒有票房資料（${rest.length}）` : "", restFooter: "有場次、但這一週的票房資料裡還沒有的片：剛上映還沒統計到（官方票房通常慢一到兩週），或只在少數戲院放映。依今天放映的影城數排序。",
+      restAll: rest.length, restNew,
       paged: by === "year",
     };
   }
