@@ -1559,7 +1559,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return d && typeof d.updated === "number" ? d.updated : 0;
   }
   var SOURCE_WARN = [
-    { re: /^skcinemas-/, text: "新光影城的場次來源目前有誤（各分店的片混在一起）。片刻已對照開眼電影網，先把不在這一間上映的片拿掉；出發前請再以新光影城官網或 App 確認。", short: "場次來源有誤，已對照開眼修正，請再以官網確認" }
+    // 2026-12-07：新光那一行提醒照使用者的意思拿掉了（對照開眼的修正 SK_AT 還留著；核對用管理員專區「新光場次核對」）
   ];
   function cinemaSourceWarn(id, short = false) {
     const w = SOURCE_WARN.find((x) => x.re.test(id));
@@ -6802,7 +6802,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-2017",
+    version: "2026.12.07-2022",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

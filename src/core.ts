@@ -632,7 +632,7 @@ export function showtimesUpdated(): number {
 /** 上游的場次資料目前有問題的影城：在影城頁、選場次頁、電影頁的那一間旁邊提醒。恢復正常後把這裡清空就好。
  *  2026-12-04：場次通把新光影城各分店的場次混在一起（天母出現青埔才有的場次），五間都受影響 */
 const SOURCE_WARN: { re: RegExp; text: string; short: string }[] = [
-  { re: /^skcinemas-/, text: "新光影城的場次來源目前有誤（各分店的片混在一起）。片刻已對照開眼電影網，先把不在這一間上映的片拿掉；出發前請再以新光影城官網或 App 確認。", short: "場次來源有誤，已對照開眼修正，請再以官網確認" },
+  // 2026-12-07：新光那一行提醒照使用者的意思拿掉了（對照開眼的修正 SK_AT 還留著；核對用管理員專區「新光場次核對」）
 ];
 export function cinemaSourceWarn(id: string, short = false): string {
   const w = SOURCE_WARN.find((x) => x.re.test(id));
@@ -673,7 +673,7 @@ async function twDay(c: Cinema, date?: string): Promise<TwDay> {
 // ── 新光影城：場次通把各分店的片混在一起時的暫時修正 ──
 // 2026-12-04 起，場次通在新光每一間都列出五間加起來的 22 部片（不在那一間上映的片，時刻是別間的；例：天母列出只有青埔才演的《袒裎相見》）。
 // 對照開眼電影網：開眼有列的片，場次通的時刻幾乎都跟開眼一樣，錯的是「多出來的片」。所以只把開眼這一間沒有的片拿掉，時刻不改。
-// 開眼那一天沒有資料（還沒抓到、讀不到）就不動，照場次通顯示（上面還有提醒）。來源恢復後把 SK_AT 清空即可（SOURCE_WARN 一起拿掉）
+// 開眼那一天沒有資料（還沒抓到、讀不到）就不動，照場次通顯示。來源恢復後把 SK_AT 清空即可（SOURCE_WARN 一起拿掉）
 export const SK_AT: Record<string, [string, string]> = {
   "skcinemas-lionforest": ["t02b05", "a02"], "skcinemas-tianmu": ["t02d04", "a02"], "skcinemas-taoyuan": ["t03315", "a03"],
   "skcinemas-taichung": ["t04401", "a04"], "skcinemas-tainan": ["t06607", "a06"],
