@@ -3551,7 +3551,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const hi = by === "week" ? weekly ? { kind: "money", text: money(x.week), tier: "none", note: "當週" } : { kind: "money", text: money(x.total), tier: "none", note: past ? "上映至當時" : "上映至今" } : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
       const other = by === "week" ? weekly ? `累計 ${money(x.total)}` : "" : by === "total" && weekly ? `當週 ${money(x.week)}` : "";
       void moneyLine;
-      const st = past ? "now" : boxStatus(x, m);
+      const st = past || m && !m.comingSoon ? "now" : "off";
       return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi, ...st !== "now" ? { status: st } : {} };
     };
     if (b && scope === "year") {
@@ -6726,7 +6726,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1226",
+    version: "2026.12.07-1239",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

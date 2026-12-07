@@ -2893,8 +2893,8 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
       : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
     const other = by === "week" ? (weekly ? `累計 ${money(x.total)}` : "") : by === "total" && weekly ? `當週 ${money(x.week as number)}` : "";
     void moneyLine;
-    // 今天已經查不到場次的片標出來（跟歷年電影同一套判斷：票房那一週還有賣票的算「少數戲院」，沒有的算「已下檔」）；看過去的週次不標
-    const st = past ? "now" : boxStatus(x, m);
+    // 今天已經查不到場次的片標「已下檔」（使用者定的：票房慢一到兩週，那一週有賣票、今天沒場次的多半已經下檔；歷年電影頁照舊分「少數戲院」）；看過去的週次不標
+    const st = past || (m && !m.comingSoon) ? "now" : "off";
     return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi, ...(st !== "now" ? { status: st } : {}) };
   };
   if (b && scope === "year") {
