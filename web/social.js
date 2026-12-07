@@ -955,9 +955,14 @@ export async function social(hub, path, b) {
     const kind = String(b.kind || "");
     if (kind === "notes" && b.posts) {
       // 貼文清單：一則貼文一筆（一部片發了兩則就列兩則）。一次 20 部片（每部片要向評分伺服器問一次），offset 接著往下
-      const where = (self ? "" : " AND priv = 0") + " AND x != ''";
+      // 排序、篩選都照「那部片的那一筆紀錄」做（分數、最後更新的時間、片名、有沒有掛照片），才能一批一批讀
+      const base = (self ? "" : " AND priv = 0") + " AND x != ''";
+      const yr = /^20\d\d$/.test(String(b.yr || "")) ? Number(b.yr) : 0, y0 = yr ? Date.UTC(yr, 0, 1) - 8 * 3600e3 : 0, y1 = yr ? Date.UTC(yr + 1, 0, 1) - 8 * 3600e3 : 0; // 年份照台灣時間
+      const where = base + (b.sc === "hi" ? " AND s >= 8" : b.sc === "mid" ? " AND s BETWEEN 5 AND 7" : b.sc === "lo" ? " AND s BETWEEN 1 AND 4" : "")
+        + (yr ? ` AND at >= ${y0} AND at < ${y1}` : "") + (b.ph ? " AND EXISTS (SELECT 1 FROM post_imgs p WHERE p.uid = entries.uid AND p.k = entries.k)" : "");
+      const order = { "add+": "at ASC", "score-": "s DESC, at DESC", "score+": "s ASC, at DESC", "title+": "title COLLATE NOCASE ASC, at DESC" }[String(b.sort || "")] || "at DESC";
       const offset = Math.max(0, Number(b.offset) || 0);
-      const rows = all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT " + (FEED_PAGE + 1) + " OFFSET ?", target, offset);
+      const rows = all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY " + order + " LIMIT " + (FEED_PAGE + 1) + " OFFSET ?", target, offset);
       const more = rows.length > FEED_PAGE;
       if (more) rows.length = FEED_PAGE;
       const viewer = uid ? udev(uid) : "", a = target.slice(0, 40), posts = [];
@@ -973,11 +978,16 @@ export async function social(hub, path, b) {
           // 底下的留言數（留言的留言也算；刪掉、被隱藏的不算）
           const under = new Set([n.id]); let c = 0;
           for (const x of notes.slice().sort((p, q) => p.at - q.at)) if (x.r && under.has(x.r)) { under.add(x.id); if (!x.del && !x.hidden) c++; }
+          if (b.ph && !(imgs[n.id] && !n.hidden)) continue; // 只看有照片的
           posts.push({ ...fidOut(r), k: r.k, title: r.title, id: n.id, x: n.x, sp: n.sp ? 1 : 0, s: n.s || r.s, at: n.at, p: n.p || 0, c, ...(n.ed ? { ed: 1 } : {}), ...(n.hidden ? { hidden: 1 } : {}), ...(r.priv ? { priv: 1 } : {}), ...(imgs[n.id] && !n.hidden ? { ph: imgs[n.id] } : {}) });
         }
       }));
-      posts.sort((x, y) => y.at - x.at || y.id - x.id);
-      return json({ ok: true, kind, user: u ? userOut(u) : null, self, ...(u && u.pub && !u.hidden ? { pub: 1 } : {}), posts, more, next: offset + rows.length, total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + where, target).c });
+      // 這一批裡面：照片的順序排（跟上面讀的順序一致），同一部片的幾則新的在前（「舊到新」就舊的在前）
+      const pos = new Map(rows.map((r, i) => [r.k, i])), old = b.sort === "add+";
+      posts.sort((x, y) => pos.get(x.k) - pos.get(y.k) || (old ? x.at - y.at || x.id - y.id : y.at - x.at || y.id - x.id));
+      if (!b.sort || b.sort === "add-") posts.sort((x, y) => y.at - x.at || y.id - x.id);
+      const years = all(sql, "SELECT DISTINCT strftime('%Y', at / 1000 + 28800, 'unixepoch') AS y FROM entries WHERE uid = ?" + base + " ORDER BY y DESC", target).map((x) => x.y);
+      return json({ ok: true, kind, user: u ? userOut(u) : null, self, ...(u && u.pub && !u.hidden ? { pub: 1 } : {}), posts, more, next: offset + rows.length, total: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + where, target).c, all: one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?" + base, target).c, years });
     }
     if (kind === "films" || kind === "notes") {
       const where = (self ? "" : " AND priv = 0") + (kind === "notes" ? " AND x != ''" : "");

@@ -118,6 +118,12 @@ const DIARY_SORTS: { id: string; label: string }[] = [
   { id: "score-", label: "分數：高到低" }, { id: "score+", label: "分數：低到高" },
   { id: "title+", label: "片名：順序" }, { id: "title-", label: "片名：倒序" },
 ];
+/** 貼文清單的排法（跟片單共用同一個設定；片單才有的那幾種在貼文這邊當成發文時間） */
+const POST_SORTS: { id: string; label: string }[] = [
+  { id: "add-", label: "發文時間：新到舊" }, { id: "add+", label: "發文時間：舊到新" },
+  { id: "score-", label: "分數：高到低" }, { id: "score+", label: "分數：低到高" },
+  { id: "title+", label: "片名：順序" },
+];
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -1179,6 +1185,61 @@ class App {
     const ph = u.ph && /^https:\/\/i\.ibb\.co\//.test(u.ph) || (u.ph && /^(data:image\/|blob:)/.test(u.ph)) ? u.ph : "";
     return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "") + (ph ? " ph" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" onerror="this.parentNode.classList.remove('ph');this.remove()" /> : null}</span>;
   }
+  // 片單、貼文清單的篩選：只在這一頁有效，離開就清掉（不記在設定裡，免得下次進來以為片子不見了）。key = 哪一份清單
+  listF: { key: string; sc: string; yr: string; x: string } | null = null;
+  listFDraft: { sc: string; yr: string; x: string } | null = null; // 篩選面板開著時還沒套用的選擇（null = 面板關著）
+  listFAnim = false;
+  listFOf(key: string): { key: string; sc: string; yr: string; x: string } {
+    if (!this.listF || this.listF.key !== key) { this.listF = { key, sc: "", yr: "", x: "" }; this.listFDraft = null; }
+    return this.listF;
+  }
+  /** 清單最上面那一列：左邊幾筆、右邊「篩選」「排序」兩顆。排序是系統的選單（蓋在膠囊上的 select），窄螢幕只寫排的是哪一項＋方向箭頭 */
+  listBar(count: string, f: { sc: string; yr: string; x: string }, sorts: { id: string; label: string }[], sortId: string, onSort: (id: string) => void): string {
+    const n = (f.sc ? 1 : 0) + (f.yr ? 1 : 0) + (f.x ? 1 : 0), sort = sorts.find((o) => o.id === sortId) || sorts[0], down = /[新高].*到|倒序/.test(sort.label);
+    return (
+      <div class="gs-bar">
+        <span class="gs-n">{esc(count)}</span>
+        <span class="gs-acts">
+          <button class={"gs-pill" + (n ? " on" : "")} aria-label={n ? `篩選（已選 ${n} 項）` : "篩選"} onTap={() => { this.listFDraft = { sc: f.sc, yr: f.yr, x: f.x }; this.listFAnim = true; }}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" /></svg>
+            篩選{n ? <b>{n}</b> : null}
+          </button>
+          <span class="gs-pill">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13V3M2 5.5 4.5 3 7 5.5M11.5 3v10M9 10.5l2.5 2.5 2.5-2.5" /></svg>
+            <span class="gs-l">{esc(sort.label)}</span><span class="gs-s">{esc(sort.label.split("：")[0])}{down ? "↓" : "↑"}</span>
+            <select class="wk-s" name="dsort" aria-label="排序方式" onInput={(v: Record<string, string>) => { if (sorts.some((o) => o.id === v.dsort)) onSort(v.dsort); }}>
+              {sorts.map((o) => <option value={o.id} selected={o.id === sort.id}>{esc(o.label)}</option>)}
+            </select>
+          </span>
+        </span>
+      </div>
+    );
+  }
+  /** 篩選面板：從下面滑上來，一組一排膠囊（同一組只能選一個，再點一次取消），按「套用」才生效 */
+  listSheet(groups: { id: "sc" | "yr" | "x"; title: string; opts: { id: string; label: string }[] }[], apply: () => void): string {
+    const d = this.listFDraft;
+    if (!d) return "";
+    const anim = this.listFAnim; this.listFAnim = false;
+    const close = () => { this.listFDraft = null; };
+    return (
+      <>
+        <div class="sh-bg" role="button" aria-label="關閉篩選" onTap={close} />
+        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="篩選">
+          <button class="sh-grab" aria-label="關閉篩選" onTap={close}><i aria-hidden="true" /></button>
+          <div class="sh-hd"><b>篩選</b>{d.sc || d.yr || d.x ? <button class="sh-r" onTap={() => { this.listFDraft = { sc: "", yr: "", x: "" }; }}>清除</button> : null}</div>
+          <div class="sh-body fl-body">
+            {groups.filter((g) => g.opts.length).map((g) => (
+              <div class="fl-g">
+                <span class="fl-t">{esc(g.title)}</span>
+                <div class="fl-row">{g.opts.map((o) => <button class={"fl-c" + (d[g.id] === o.id ? " on" : "")} aria-pressed={d[g.id] === o.id ? "true" : "false"} onTap={() => { this.listFDraft = { ...d, [g.id]: d[g.id] === o.id ? "" : o.id }; }}>{esc(o.label)}</button>)}</div>
+              </div>
+            ))}
+          </div>
+          <div class="fl-act"><Button label="套用" onTap={() => { if (this.listF) this.listF = { ...this.listF, sc: d.sc, yr: d.yr, x: d.x }; this.listFDraft = null; apply(); }} /></div>
+        </div>
+      </>
+    );
+  }
   /** 個人頁最上面那一塊：頭像（顏色＋暱稱第一個字）、暱稱、四個數字 */
   /** 個人卡片上的數字點進去：那個人的片單／有發文的／粉絲／追蹤中。name 空的 = 看自己的 */
   async profileListView(name: string, kind: "films" | "notes" | "followers" | "following"): Promise<string> {
@@ -1193,55 +1254,67 @@ class App {
     // 排序：記錄時間、看過日期（沒填的用記錄那一天）、分數（沒評分的排最後）、片名，各有正反兩個方向。選的排法記在這台，片單和貼文共用
     const sort = DIARY_SORTS.find((o) => o.id === this.settings.diarySort) || DIARY_SORTS[0], dir = sort.id.endsWith("-") ? -1 : 1, by = sort.id.slice(0, -1);
     const seenDay = (e: DiaryEntry) => (/^\d{4}-\d{2}-\d{2}/.test(e.seen || "") ? e.seen.slice(0, 10) : new Date(e.at + 8 * 3600e3).toISOString().slice(0, 10));
-    const entries = (r.entries || []).slice().sort((a, b) => (by === "score" ? (!a.s !== !b.s ? (a.s ? -1 : 1) : dir * (a.s - b.s) || b.at - a.at) : dir * (by === "title" ? a.title.localeCompare(b.title, "zh-Hant") || a.at - b.at : by === "seen" ? seenDay(a).localeCompare(seenDay(b)) || a.at - b.at : a.at - b.at)));
+    const f = this.listFOf("films:" + name);
+    const yearOf = (e: DiaryEntry) => (/^\d{4}-/.test(e.seen || "") ? e.seen.slice(0, 4) : "");
+    const inCinema = (e: DiaryEntry) => /^c\|/.test(e.loc || "") || e.loc === "h|cinema" || (e.how || []).some((h) => h === "cinema" || h === "second");
+    const years = [...new Set((r.entries || []).map(yearOf).filter(Boolean))].sort().reverse();
+    const pass = (e: DiaryEntry) => (!f.sc || (f.sc === "hi" ? e.s >= 8 : f.sc === "mid" ? e.s >= 5 && e.s <= 7 : f.sc === "lo" ? e.s >= 1 && e.s <= 4 : !e.s))
+      && (!f.yr || yearOf(e) === f.yr)
+      && (!f.x || (f.x === "post" ? !!e.x : f.x === "gift" ? (e.gn || 0) > 0 : f.x === "cinema" ? inCinema(e) : !/^\d{4}-/.test(e.seen || "")));
+    const filtering = !!(f.sc || f.yr || f.x);
+    const entries = (r.entries || []).filter(pass).sort((a, b) => (by === "score" ? (!a.s !== !b.s ? (a.s ? -1 : 1) : dir * (a.s - b.s) || b.at - a.at) : dir * (by === "title" ? a.title.localeCompare(b.title, "zh-Hant") || a.at - b.at : by === "seen" ? seenDay(a).localeCompare(seenDay(b)) || a.at - b.at : a.at - b.at)));
     const listThumb = entries.length ? await this.diaryThumbs(entries) : () => undefined;
     return (
-      <Page title={`${TITLE[kind]}（${r.total}）`} subtitle={who} onBack={() => this.back()}>
-        {kind === "films" && entries.length > 1 ? (
-          <div class="gs-bar">
-            <span class="gs-n">共 {r.total} 部</span>
-            <span class="gs-pill">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13V3M2 5.5 4.5 3 7 5.5M11.5 3v10M9 10.5l2.5 2.5 2.5-2.5" /></svg>
-              {esc(sort.label)}
-              <select class="wk-s" name="dsort" aria-label="排序方式" onInput={(v: Record<string, string>) => { if (DIARY_SORTS.some((o) => o.id === v.dsort)) { this.settings.diarySort = v.dsort; saveSettings(this.settings); } }}>
-                {DIARY_SORTS.map((o) => <option value={o.id} selected={o.id === sort.id}>{esc(o.label)}</option>)}
-              </select>
-            </span>
-          </div>
-        ) : null}
+      <Page title={`${TITLE[kind]}（${r.total}）`} subtitle={who} onBack={() => { this.listF = this.listFDraft = null; this.back(); }}>
+        {kind === "films" && (r.entries || []).length > 1 ? this.listBar(filtering ? `符合 ${entries.length} 部` : `共 ${r.total} 部`, f, DIARY_SORTS, sort.id, (id) => { this.settings.diarySort = id; saveSettings(this.settings); }) : null}
         {kind === "films" ? (
-          <Section hint={r.total > entries.length ? `只列最近 ${entries.length} 筆。` : r.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
-            {entries.length ? <div class="en-list">{entries.map((e) => this.filmRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self, !!r!.self || !!r!.pub, r!.user || undefined))}</div> : <Note text="片單還是空的。" />}
+          <Section hint={r.total > (r.entries || []).length ? `只${filtering ? "在" : "列"}最近 ${(r.entries || []).length} 筆${filtering ? "裡找" : ""}。` : r.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
+            {filtering && !entries.length ? <Note text="沒有符合的片。" /> : entries.length ? <div class="en-list">{entries.map((e) => this.filmRow(e, () => (r!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), listThumb(e.k), !!r!.self, !!r!.self || !!r!.pub, r!.user || undefined))}</div> : <Note text="片單還是空的。" />}
           </Section>
         ) : (
           <Section hint={r.unlisted ? `另外有 ${r.unlisted} 位沒有公開個人頁，不會列出來。` : "只會列出有公開個人頁的帳號。"}>
             {people.length ? people.map((u) => (u.me ? <div class="item"><span class="us-main">{this.avatar(u)}<span class="us-name">{esc(u.name)}</span><span class="us-sub">你自己</span></span></div> : this.userItem(u))) : <Note text={r.total ? "他們都沒有公開個人頁。" : kind === "followers" ? "還沒有粉絲。" : "還沒有追蹤任何人。"} />}
           </Section>
         )}
+        {kind === "films" ? this.listSheet([
+          { id: "sc", title: "分數", opts: [{ id: "hi", label: "8–10 分" }, { id: "mid", label: "5–7 分" }, { id: "lo", label: "1–4 分" }, { id: "none", label: "沒評分" }] },
+          { id: "yr", title: "看過的年份", opts: years.map((y) => ({ id: y, label: y })) },
+          { id: "x", title: "其他", opts: [{ id: "post", label: "有貼文" }, { id: "gift", label: "有特典" }, { id: "cinema", label: "在電影院看" }, { id: "nodate", label: "沒填日期" }] },
+        ], () => undefined) : null}
       </Page>
     );
   }
   /** 某個人的貼文：一則貼文一張卡（一部片發了兩則就列兩則），新的在前；一次讀 20 部片，按「更多」接著讀。name 空的 = 自己的 */
   async postsListView(name: string): Promise<string> {
-    type R = { user: Profile | null; self: boolean; pub?: number; posts: PostRow[]; more: boolean; next: number; total: number };
+    type R = { user: Profile | null; self: boolean; pub?: number; posts: PostRow[]; more: boolean; next: number; total: number; all?: number; years?: string[] };
     let failed = "";
+    const f = this.listFOf("posts:" + name), filtering = !!(f.sc || f.yr || f.x);
+    const sortId = (POST_SORTS.find((o) => o.id === this.settings.diarySort) || POST_SORTS[0]).id; // 片單用的排法貼文沒有的（看過日期…）：照發文時間
+    const q = [sortId, f.sc, f.yr, f.x].join("|");
     const load = async (offset: number) => {
-      const r = await social<R>("list", { ...(name ? { name } : {}), kind: "notes", posts: 1, offset });
-      const old = offset && this.postsMem && this.postsMem.name === name ? this.postsMem.posts : [];
+      const r = await social<R>("list", { ...(name ? { name } : {}), kind: "notes", posts: 1, offset, sort: sortId, sc: f.sc, yr: f.yr, ph: f.x === "photo" ? 1 : 0 });
+      const old = offset && this.postsMem && this.postsMem.name === name && this.postsMem.q === q ? this.postsMem.posts : [];
       const seen = new Set(old.map((x) => x.k + ":" + x.id));
-      this.postsMem = { name, posts: [...old, ...(r.posts || []).filter((x) => !seen.has(x.k + ":" + x.id))], next: r.next, more: !!r.more, total: r.total, self: !!r.self, pub: !!r.pub, user: r.user, at: Date.now() };
+      this.postsMem = { name, posts: [...old, ...(r.posts || []).filter((x) => !seen.has(x.k + ":" + x.id))], next: r.next, more: !!r.more, total: r.total, all: r.all || r.total, years: r.years || [], q, self: !!r.self, pub: !!r.pub, user: r.user, at: Date.now() };
     };
-    if (!this.postsMem || this.postsMem.name !== name || Date.now() - this.postsMem.at > 5 * 60e3) { this.postsMem = null; try { await load(0); } catch (e) { failed = String((e as Error)?.message || e); } }
+    if (!this.postsMem || this.postsMem.name !== name || this.postsMem.q !== q || Date.now() - this.postsMem.at > 5 * 60e3) { this.postsMem = null; try { await load(0); } catch (e) { failed = String((e as Error)?.message || e); } }
     const m = this.postsMem as App["postsMem"];
     const who = name || (m && m.user ? m.user.name : "我");
-    if (!m) return <Page title="貼文" subtitle={who} onBack={() => this.back()}><Section><Note kind="warn" text={failed} /></Section></Page>;
+    const leave = () => { this.listF = this.listFDraft = null; this.back(); };
+    if (!m) return <Page title="貼文" subtitle={who} onBack={leave}><Section><Note kind="warn" text={failed} /></Section></Page>;
     const thumb = m.posts.length ? await this.diaryThumbs(m.posts.filter((x, i, all) => all.findIndex((y) => y.k === x.k) === i) as unknown as DiaryEntry[]) : () => undefined;
     return (
-      <Page title="貼文" subtitle={who} onBack={() => this.back()}>
+      <Page title="貼文" subtitle={who} onBack={leave}>
+        {m.all > 1 || filtering ? this.listBar(filtering ? `符合 ${m.total} 部` : `共 ${m.total} 部`, f, POST_SORTS, sortId, (id) => { this.settings.diarySort = id; saveSettings(this.settings); }) : null}
         <Section hint={m.self ? "含你設成只有自己看得到的那幾筆。" : ""}>
-          {m.posts.length ? m.posts.map((x) => this.postCard(x, thumb(x.k), m.self, m.self || m.pub, m.user || undefined)) : <Note text="還沒有發過文。" />}
+          {m.posts.length ? m.posts.map((x) => this.postCard(x, thumb(x.k), m.self, m.self || m.pub, m.user || undefined)) : <Note text={filtering ? "沒有符合的貼文。" : "還沒有發過文。"} />}
         </Section>
         {m.more ? <div class="pc-more"><button class="pf-btn" onTap={async () => { try { await load(m.next); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>更多</button></div> : null}
+        {this.listSheet([
+          { id: "sc", title: "分數", opts: [{ id: "hi", label: "8–10 分" }, { id: "mid", label: "5–7 分" }, { id: "lo", label: "1–4 分" }] },
+          { id: "yr", title: "發文的年份", opts: m.years.map((y) => ({ id: y, label: y })) },
+          { id: "x", title: "其他", opts: [{ id: "photo", label: "有照片" }] },
+        ], () => undefined)}
       </Page>
     );
   }
@@ -1355,7 +1428,7 @@ class App {
       </div>
     );
   }
-  postsMem: { name: string; posts: PostRow[]; next: number; more: boolean; total: number; self: boolean; pub: boolean; user: Profile | null; at: number } | null = null; // 貼文清單讀到哪裡（按「更多」接著讀）
+  postsMem: { name: string; posts: PostRow[]; next: number; more: boolean; total: number; all: number; years: string[]; q: string; self: boolean; pub: boolean; user: Profile | null; at: number } | null = null; // 貼文清單讀到哪裡（按「更多」接著讀）
   /** 一份片單依月份分組（有觀影日期的照那一天，沒有的照記錄的時間）；新的月份在前 */
   diaryGroups(list: DiaryEntry[]): { label: string; rows: DiaryEntry[] }[] {
     const when = (e: DiaryEntry): string => (/^\d{4}-\d{2}-\d{2}$/.test(e.seen) ? e.seen : new Date(e.at + 8 * 3600e3).toISOString().slice(0, 10));
