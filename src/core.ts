@@ -2446,6 +2446,9 @@ export async function loadMovies(): Promise<TwMovie[]> {
     // 場次通片單上自己寫的間數會多算（今天場次已經演完的、新光／in89 以官網為準拿掉的也算在內：高寮大劫片單 65、電影頁 64），不再拿來取大的。
     // 伺服器資料不完整（讀不到、影城太少）時才退回舊算法；分成好幾頁的片不加「場次通以外的那幾間」（各頁互相重複），下面照電影頁那一份重數
     if (counts) for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = countsHadNear ? counts[m.slug].all : Math.max(counts[m.slug].all, twCount(m) + ((altSlugs[m.slug] || []).length ? 0 : counts[m.slug].extra));
+    // 「今天無場次」原本只看場次通；場次通今天沒排、但官網來源或開眼的戲院今天有演的（奧德賽：景美佳佳、全球影城）不算無場次，
+    // 照今天數到的間數排進去
+    if (counts) for (const m of merged) if (m.noShowToday && !m.comingSoon && counts[m.slug] && counts[m.slug].all > 0) m.noShowToday = false;
     // 分成好幾頁的片（神隱少女：一般版、紀念版…）：各頁的影城有的重複、有的不重複，片單上的數字算不準（清單 72 間、電影頁 77 間）。
     // 這種片不多：在背景把電影頁今天那一份讀來數（跟電影頁同一份資料），數好就更新，不讓清單等
     const later: (() => Promise<unknown>)[] = []; // 等片單記好再開始（電影頁那一份會回頭查片單）

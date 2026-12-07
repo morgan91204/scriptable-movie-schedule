@@ -3179,6 +3179,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (counts) {
         for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = countsHadNear ? counts[m.slug].all : Math.max(counts[m.slug].all, twCount(m) + ((altSlugs[m.slug] || []).length ? 0 : counts[m.slug].extra));
       }
+      if (counts) {
+        for (const m of merged) if (m.noShowToday && !m.comingSoon && counts[m.slug] && counts[m.slug].all > 0) m.noShowToday = false;
+      }
       const later = [];
       if (counts) {
         for (const m of merged) if (!m.comingSoon && (altSlugs[m.slug] || []).length) {
@@ -6755,7 +6758,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1706",
+    version: "2026.12.07-1712",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
