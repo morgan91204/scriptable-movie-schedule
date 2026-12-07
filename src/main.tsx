@@ -7013,7 +7013,7 @@ class App {
       </Page>
     );
   }
-  boxStatus = ""; // 歷年電影只看上映中（now）／少數戲院（few）／已下檔（off）；空 = 全部
+  boxStatus = ""; // 歷年電影只看上映中（now）／已下檔（off）；空 = 全部
   boxIssuer: string[] = []; // 只看哪幾家發行商（可以複選；空 = 全部）
   boxFewLast = true; // 依 IMDb 排時，評分人數少的片排在後面（關掉就照分數一起排）
   boxOpen = ""; // 目前展開哪一組篩選（週次／年份／出品國別；空 = 都收合）
@@ -7258,7 +7258,7 @@ class App {
           {this.infoRows(x, info)}
         </Section>
         {this.runsSection(x)}
-        <Note text={boxStatus(x) === "few" ? "官方票房資料顯示這部片最近一週還有賣出票，但場次通目前查不到場次：可能只剩少數戲院（二輪、獨立戲院）在放，或這幾天剛下檔。" : "這部片已經下檔，場次通目前沒有它的場次。"} />
+        <Note text="這部片已經下檔，場次通目前沒有它的場次。" />
       </Page>
     );
   }

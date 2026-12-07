@@ -2609,9 +2609,9 @@ export function ticketsText(n: number): string {
 /** 這部片在票房資料裡的狀態：now = 上映中（這一週還有賣出票），off = 已下檔 */
 /** 一部片現在的狀態，以「查不查得到場次」為主：
  *  now 上映中 = 場次通查得到場次（m 是它在場次通的那一筆）；
- *  few 少數戲院 = 查不到場次，但官方票房顯示上一個統計週還有賣出票（剛下檔，或只剩我們沒有收錄的二輪、獨立戲院在放）；
- *  off 已下檔 = 兩邊都沒有。沒有傳 m 就是「查不到場次」的情況 */
-export const boxStatus = (x: BoxOfficeItem, m?: TwMovie | null): "now" | "few" | "off" => (m && !m.comingSoon ? "now" : x.showing || x.week !== null ? "few" : "off");
+ *  off 已下檔 = 查不到場次。沒有傳 m 就是「查不到場次」的情況。
+ *  以前還分一種「少數戲院」（查不到場次、但官方上一個統計週還有賣票）；使用者決定拿掉：官方票房慢一到兩週，那些片多半已經下檔 */
+export const boxStatus = (x: BoxOfficeItem, m?: TwMovie | null): "now" | "few" | "off" => (m && !m.comingSoon ? "now" : (void x, "off"));
 export const STATUS_LABEL: Record<string, string> = { now: "上映中", few: "少數戲院", off: "已下檔", soon: "即將上映" };
 export const BOXOFFICE_INFO_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/dist/boxoffice-info-";
 export interface BoxInfo { issue: string; produce: string; tickets: number }
@@ -2893,8 +2893,8 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
       : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
     const other = by === "week" ? (weekly ? `累計 ${money(x.total)}` : "") : by === "total" && weekly ? `當週 ${money(x.week as number)}` : "";
     void moneyLine;
-    // 今天已經查不到場次的片標「已下檔」（使用者定的：票房慢一到兩週，那一週有賣票、今天沒場次的多半已經下檔；歷年電影頁照舊分「少數戲院」）；看過去的週次不標
-    const st = past || (m && !m.comingSoon) ? "now" : "off";
+    // 今天已經查不到場次的片標「已下檔」（使用者定的：票房慢一到兩週，那一週有賣票、今天沒場次的多半已經下檔；歷年電影頁同一套）；看過去的週次不標
+    const st = past ? "now" : boxStatus(x, m);
     return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi, ...(st !== "now" ? { status: st } : {}) };
   };
   if (b && scope === "year") {
@@ -2945,7 +2945,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
     };
     const keyedAll = pool.map((x) => { const m = match(x.name) || null; return { x, m, k: keyOf(x, m), rank: sort === "total" ? x.rank : (null as number | null) }; }).filter((e) => hit(e.x.name, e.m?.en));
     // 狀態篩選：只看上映中／已下檔。各選項的部數是照其他條件篩過之後的數字
-    const st = opt.status === "now" || opt.status === "few" || opt.status === "off" ? opt.status : "";
+    const st = opt.status === "now" || opt.status === "off" ? opt.status : "";
     const stOf = (s: string) => keyedAll.filter((e) => boxStatus(e.x, e.m) === s);
     const stCount = { now: stOf("now").length, few: stOf("few").length, off: stOf("off").length };
     const keyed = st ? stOf(st) : keyedAll;
@@ -2965,7 +2965,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
       countries, selCountries: land, everyone: everyone.length, countrySummary: landText(land, everyone.length), entries, rest: [],
       issuers, selIssuers: firm, issuerSummary: landText(firm, everyone.length),
       genres, selGenres: genSel, genreSummary: landText(genSel, pool.length),
-      statusSel: st, statusPicks: [{ id: "", label: "全部", count: keyedAll.length }, { id: "now", label: "上映中", count: stCount.now }, { id: "few", label: "少數戲院", count: stCount.few }, { id: "off", label: "已下檔", count: stCount.off }],
+      statusSel: st, statusPicks: [{ id: "", label: "全部", count: keyedAll.length }, { id: "now", label: "上映中", count: stCount.now }, { id: "off", label: "已下檔", count: stCount.off }],
       title: (st ? STATUS_LABEL[st] + "｜" : "") + (sort === "total" ? `${yt} 年票房排行（截至 ${md(b.end)}）${dirTag}` : `${yt} 年上映 ${entries.length} 部｜${sort === "date" ? (asc ? "最早上映在前" : "最新上映在前") : sort === "rating" ? `${rateName}${asc ? "低到高" : "高到低"}` : sort === "tickets" ? `累計票數${asc ? "少到多" : "多到少"}` : sort === "price" ? `平均票價${asc ? "低到高" : "高到低"}` : `累計院數${asc ? "少到多" : "多到少"}`}`) + boxCountryTag(land) + issuerTag(firm),
       footer: sort === "total" ? boxOfficeFooter(b, "year", selYears, wk.id)
         : `${yt} 年上映、有票房紀錄的電影（已經下檔的也在裡面）${sort === "date" ? "依上映日期排序" : sort === "tickets" ? "依累計票數排序（上映以來賣出的票數）" : sort === "price" ? "依平均票價排序（累計票房 ÷ 累計票數；特殊廳、演唱會轉播的票價較高）" : sort === "rating" ? `依${rateName}排序。${rate === "community" ? (fewLast ? `未滿 ${COMMUNITY_MIN} 人的排在中間。` : `未滿 ${COMMUNITY_MIN} 人的也照分數一起排。`) : cov}` : `依累計院數排序：上映以來放映過的戲院數（官方票房資料，算到 ${md(b.end)}）。還在上映的片，今天有場次的影城如果比官方的數字多，就用今天的數字，所以上映中和已下檔的片算法相同`}。${src}`.replace("。。", "。"),

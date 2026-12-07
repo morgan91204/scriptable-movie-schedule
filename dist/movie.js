@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-1239
+// @movie-schedule-app 電影行程 v2026.12.07-1245
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2066,6 +2066,7 @@ var CHANGELOG = [
       { kind: "new", text: "片單和貼文清單多了「篩選」：可以只看某個分數區間、某一年，片單還能篩有貼文、有特典、在電影院看、沒填日期的，貼文能篩有照片、有雷的。離開那一頁就會清掉" },
       { kind: "better", text: "發文頁換新版面：上面選電影和評分，中間直接寫，工具列貼在鍵盤上方；觀影紀錄（哪一天、在哪裡、跟誰看）和「有雷」改成電影下面的小按鈕" },
       { kind: "new", text: "現正上映多了「所有電影」：今天有場次的片全部列出來。票房排行只有官方那一週有紀錄的片，新上映的還不在裡面；排行上面會提醒另有幾部" },
+      { kind: "better", text: "電影的狀態只分「上映中」和「已下檔」：查不到場次的一律算已下檔，不再另外標「少數戲院」；票房排行裡已經下檔的片也會標出來" },
       { kind: "better", text: "即將上映、影展的清單跟現正上映、歷年電影用同一種排法：片名下面的資訊一段一段分開，比較好讀" },
       { kind: "better", text: "貼文清單補回排序：發文時間、分數、片名；一部片發了好幾則的，會照每一則自己的發文時間排" },
       { kind: "new", text: "頭像可以換成自己上傳的照片：上傳後可以拖曳、縮放，選要留哪一塊；不放照片的話一樣是底色加表情符號。各處的小頭像也放大了一點" },
