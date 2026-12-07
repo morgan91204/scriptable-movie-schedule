@@ -318,6 +318,21 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:379px){.gs-pill .gs-l{display:none}.gs-pill .gs-s{display:inline}}
 .gs-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cv.d::before{transform:translateY(-2px) rotate(-45deg)}
+.cv.u::before{transform:translateY(2px) rotate(135deg)}
+/* 年度前十的調整名單：名次、海報、片名、右邊一排操作鈕 */
+.tp-row{display:flex;align-items:center;gap:12px;padding:10px var(--inset)}
+.tp-row+.tp-row{border-top:1px solid var(--line)}
+.tp-n{flex:none;display:flex;align-items:center;justify-content:center;width:22px;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg2)}
+.tp-row:first-child .tp-n{color:#e0a100}
+.tp-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tp-t{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.tp-b small{font-size:12px;line-height:1.35;color:var(--fg2)}
+.tp-row.bad small{color:#d63a31}
+.tp-acts{display:flex;align-items:center;gap:var(--gap-s);margin-top:6px}
+.tp-acts button{display:flex;align-items:center;justify-content:center;width:40px;height:30px;padding:0;border-radius:9px;background:var(--chip);color:var(--fg);font-size:13px;font-weight:600}
+.tp-acts button[aria-disabled=true]{opacity:.3;pointer-events:none}
+.tp-acts .cv::before{width:7px;height:7px;border-width:2px}
+.tp-save{display:flex;flex-direction:column;gap:var(--gap-s)}
 .page.nw{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;min-height:0;background:var(--bg);z-index:4}
 .nw-top{flex:none;display:flex;align-items:center;gap:var(--gap-s);padding:calc(env(safe-area-inset-top) + 8px) var(--gut) 8px}
 .nw-x,.nw-sel,.nw-go{flex:none;display:flex;align-items:center;justify-content:center;height:40px;border-radius:20px;background:var(--chip);color:var(--fg)}

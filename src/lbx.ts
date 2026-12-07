@@ -138,7 +138,7 @@ export function lbxNote(review: string, max: number): { x: string; cut: boolean 
 export interface ExportView { seen: string; place: string; w: string[] }
 export interface ExportEntry { k: string; title: string; fid?: string; s: number; x: string; sp?: number; seen: string; views: ExportView[] }
 /** 要匯出哪些內容（使用者勾的）。名稱跟 App 裡的欄位一致：分數、哪一天看的、在哪裡看、跟誰一起看、貼文、特典 */
-export interface ExportPick { s: boolean; seen: boolean; loc: boolean; w: boolean; x: boolean; gifts: boolean }
+export interface ExportPick { s: boolean; seen: boolean; loc: boolean; w: boolean; x: boolean; gifts: boolean; tops: boolean }
 export interface ExportPost { x: string; sp: number; at: number }
 export interface ExportGift { k: string; title: string; kind: string; name: string; cinema: string; d: string }
 const csvCell = (v: string): string => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
@@ -157,7 +157,7 @@ export function letterboxdCsv(entries: ExportEntry[], known: Known, pick: Export
   return toCsv(rows);
 }
 /** 完整備份：一份表格，每一列是一種東西（片單、觀影、貼文、特典）。只是留底用，不保證別的服務讀得懂 */
-export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPost[]>, gifts: ExportGift[], known: Known, pick: ExportPick, day: (at: number) => string): string {
+export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPost[]>, gifts: ExportGift[], known: Known, pick: ExportPick, day: (at: number) => string, tops: Record<string, string[]> = {}): string {
   const rows = [["類型", "片名", "年份", "IMDb 編號", "分數", "日期", "在哪裡看", "跟誰一起看", "內容", "有雷"]];
   const idOf: Record<string, string[]> = {};
   for (const e of entries) {
@@ -168,5 +168,7 @@ export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPo
     if (pick.x) for (const p of posts[e.k] || (e.x ? [{ x: e.x, sp: e.sp || 0, at: 0 }] : [])) rows.push(["貼文", ...head, "", p.at ? day(p.at) : "", "", "", p.x, p.sp ? "有雷" : ""]);
   }
   if (pick.gifts) for (const g of gifts) rows.push(["特典", ...(idOf[g.k] || [g.title, "", ""]), "", g.d || "", g.cinema || "", "", [g.kind, g.name].filter(Boolean).join("｜"), ""]);
+  // 年度前十（自己排過的名單）：每一名一列，日期欄寫哪一年、內容欄寫第幾名
+  if (pick.tops) for (const y of Object.keys(tops).sort()) tops[y].forEach((k, i) => { const e = entries.find((x) => x.k === k); rows.push(["年度前十", ...(idOf[k] || [e ? e.title : k, "", ""]), "", y, "", "", `第 ${i + 1} 名`, ""]); });
   return toCsv(rows);
 }

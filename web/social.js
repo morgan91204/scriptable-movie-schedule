@@ -107,6 +107,8 @@ export function socialInit(sql) {
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'bio'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
   sql.exec("CREATE INDEX IF NOT EXISTS entries_at ON entries (at)");
   sql.exec("CREATE INDEX IF NOT EXISTS entries_k ON entries (k)");
+  // 年度前十：使用者自己排過的名單（哪一年、哪幾部片的鍵、順序）。沒排過就沒有這一列，App 照分數自動排
+  sql.exec("CREATE TABLE IF NOT EXISTS year_tops (uid TEXT NOT NULL, y INTEGER NOT NULL, list TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
   sql.exec("CREATE TABLE IF NOT EXISTS follows (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
   // 追蹤要求：a 想追蹤 b（b 是不公開帳號，要 b 同意才會變成 follows 裡的一筆）
   sql.exec("CREATE TABLE IF NOT EXISTS follow_reqs (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
@@ -1342,6 +1344,22 @@ export async function social(hub, path, b) {
     if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方的片單和貼文了。", tag: "accepted:" + uid.slice(0, 12) }), true);
     return json({ ok: true, followers: counts(sql, uid, false).followers });
   }
+  // 年度前十：讀／存／清掉自己排的名單。只收自己片單裡有的片、最多 10 部；片名鍵之後被合併的，讀的時候換成現在的鍵
+  if (op === "year-top") {
+    const topOut = (r) => { let l = []; try { l = JSON.parse(r.list); } catch (_) {} const out = []; for (const k of Array.isArray(l) ? l : []) { const n = keyNow(sql, String(k)); if (out.indexOf(n) < 0) out.push(n); } return { list: out, at: r.at }; };
+    if (b.all) { const tops = {}; for (const r of all(sql, "SELECT y, list, at FROM year_tops WHERE uid = ? ORDER BY y DESC", uid)) tops[r.y] = topOut(r).list; return json({ ok: true, tops }); }
+    const y = Number(b.year) | 0;
+    if (y < 1900 || y > 2200) return json({ error: "bad year" }, 400);
+    if (b.clear) sql.exec("DELETE FROM year_tops WHERE uid = ? AND y = ?", uid, y);
+    else if (Array.isArray(b.list)) {
+      const list = [];
+      for (const k0 of b.list.slice(0, 40)) { const k = keyNow(sql, String(k0 || "").slice(0, 200)); if (k && list.indexOf(k) < 0 && one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, k)) list.push(k); if (list.length >= 10) break; }
+      if (!list.length) return json({ error: "名單是空的" }, 400);
+      sql.exec("INSERT INTO year_tops (uid, y, list, at) VALUES (?, ?, ?, ?) ON CONFLICT(uid, y) DO UPDATE SET list = excluded.list, at = excluded.at", uid, y, JSON.stringify(list), Date.now());
+    }
+    const r = one(sql, "SELECT list, at FROM year_tops WHERE uid = ? AND y = ?", uid, y);
+    return json({ ok: true, ...(r ? topOut(r) : { list: null, at: 0 }) });
+  }
   if (op === "wipe") {
     // 一次處理 20 部：評分伺服器那邊的票和貼文拿掉，這邊的片單刪掉；全部清完才刪個人檔案和追蹤關係
     const rows = all(sql, "SELECT k, s FROM entries WHERE uid = ? LIMIT 20", uid);
@@ -1374,6 +1392,7 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
       sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
+      sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);
       sql.exec("DELETE FROM entry_likes WHERE uid = ? OR by = ?", uid, uid);
       sql.exec("DELETE FROM post_imgs WHERE uid = ?", uid);
       untagAll(sql, uid);

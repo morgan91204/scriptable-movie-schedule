@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-2022
+// @movie-schedule-app 電影行程 v2026.12.08-0235
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -408,6 +408,21 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:379px){.gs-pill .gs-l{display:none}.gs-pill .gs-s{display:inline}}
 .gs-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cv.d::before{transform:translateY(-2px) rotate(-45deg)}
+.cv.u::before{transform:translateY(2px) rotate(135deg)}
+/* 年度前十的調整名單：名次、海報、片名、右邊一排操作鈕 */
+.tp-row{display:flex;align-items:center;gap:12px;padding:10px var(--inset)}
+.tp-row+.tp-row{border-top:1px solid var(--line)}
+.tp-n{flex:none;display:flex;align-items:center;justify-content:center;width:22px;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg2)}
+.tp-row:first-child .tp-n{color:#e0a100}
+.tp-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tp-t{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.tp-b small{font-size:12px;line-height:1.35;color:var(--fg2)}
+.tp-row.bad small{color:#d63a31}
+.tp-acts{display:flex;align-items:center;gap:var(--gap-s);margin-top:6px}
+.tp-acts button{display:flex;align-items:center;justify-content:center;width:40px;height:30px;padding:0;border-radius:9px;background:var(--chip);color:var(--fg);font-size:13px;font-weight:600}
+.tp-acts button[aria-disabled=true]{opacity:.3;pointer-events:none}
+.tp-acts .cv::before{width:7px;height:7px;border-width:2px}
+.tp-save{display:flex;flex-direction:column;gap:var(--gap-s)}
 .page.nw{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;min-height:0;background:var(--bg);z-index:4}
 .nw-top{flex:none;display:flex;align-items:center;gap:var(--gap-s);padding:calc(env(safe-area-inset-top) + 8px) var(--gut) 8px}
 .nw-x,.nw-sel,.nw-go{flex:none;display:flex;align-items:center;justify-content:center;height:40px;border-radius:20px;background:var(--chip);color:var(--fg)}
@@ -2072,6 +2087,7 @@ var CHANGELOG = [
     id: "2026-12-07",
     date: "2026/12/07",
     items: [
+      { kind: "new", text: "年度回顧多了「年度前十」：把這一年看的片排成一張海報牆分享。一開始照你的分數自動排，也可以自己調名次、換片（沒評分的也能選），存起來之後換手機也在" },
       { kind: "new", text: "貼文和留言可以用文字格式：粗體、斜體、刪除線、引用、清單，還能只把一小段字防雷遮起來；輸入框下面點「Aa」就有按鈕" },
       { kind: "new", text: "留言也可以附一張自己拍的照片（要登入、要有文字）" },
       { kind: "new", text: "片單和貼文清單多了「篩選」：可以只看某個分數區間、某一年，片單還能篩有貼文、有特典、在電影院看、沒填日期的，貼文能篩有照片、有雷的。離開那一頁就會清掉" },

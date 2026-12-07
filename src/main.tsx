@@ -1533,7 +1533,7 @@ class App {
   // ── 匯出我的資料（只有網頁版）：給 Letterboxd 的匯入檔，或一份完整備份。要帶哪些內容由使用者勾 ──
   exp: { csv: string; url: string; name: string; n: number; matched: number; kind: "lbx" | "all" } | null = null;
   expKind: "lbx" | "all" = "lbx";
-  expPick: ExportPick = { s: true, seen: true, loc: true, w: true, x: true, gifts: true };
+  expPick: ExportPick = { s: true, seen: true, loc: true, w: true, x: true, gifts: true, tops: true };
   /** 把整份片單讀回來（一次 100 筆），對上 IMDb 編號和年份，做成 CSV */
   async exportBuild(): Promise<void> {
     const kind = this.expKind, pick = { ...this.expPick };
@@ -1575,7 +1575,8 @@ class App {
         if (mine.length) posts[e.k] = mine.map((x) => ({ x: x.x, sp: x.sp ? 1 : 0, at: x.at }));
       }));
       const gifts = pick.gifts ? await this.myGifts().catch(() => [] as Gift[]) : [];
-      csv = backupCsv(entries, posts, gifts.map((g) => ({ k: g.k, title: g.title, kind: (GIFT_KINDS.find((x) => x.id === g.kind) || { label: g.kind }).label, name: [g.name, g.size || ""].filter(Boolean).join(" "), cinema: g.cinema, d: g.d })), known, pick, (at) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10));
+      const tops = pick.tops ? await social<{ tops: Record<string, string[]> }>("year-top", { all: 1 }).then((r) => r.tops || {}, () => ({} as Record<string, string[]>)) : {};
+      csv = backupCsv(entries, posts, gifts.map((g) => ({ k: g.k, title: g.title, kind: (GIFT_KINDS.find((x) => x.id === g.kind) || { label: g.kind }).label, name: [g.name, g.size || ""].filter(Boolean).join(" "), cinema: g.cinema, d: g.d })), known, pick, (at) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10), tops);
     }
     const G = globalThis as any;
     let url = "";
@@ -1592,6 +1593,7 @@ class App {
       { id: "x", icon: "✏️", label: "貼文", to: "Review 欄（影評）：一部片只帶最新一則，放在最近那一次。「有雷」沒有對應的欄位，匯過去要自己再標", all: "每一則一列「貼文」，有雷的另外標" },
       { id: "w", icon: "👥", label: "跟誰一起看", to: "", all: "「觀影」那一列，寫片友的暱稱" },
       { id: "gifts", icon: "🎁", label: "特典", to: "", all: "每一件一列「特典」：種類、名稱、哪一天、哪間影城" },
+      { id: "tops", icon: "🏆", label: "年度前十", to: "", all: "自己排過的名單，每一名一列「年度前十」：哪一年、第幾名" },
     ];
     const flip = (id: keyof ExportPick) => { pick[id] = !pick[id]; this.exp = null; };
     return (
@@ -2400,6 +2402,184 @@ class App {
   yearPick = 0; // 年度回顧看哪一年（0 = 還沒選，用最近有紀錄的那一年）
   yearKind: "story" | "post" = "story";
   yearText: Record<number, string> = {}; // 年度回顧的貼文文字：使用者改過的（照年份記；沒改過就用自動產生的）
+  // ── 年度前十：這一年看的片排出前十名，做成一張海報牆的圖 ──
+  yearMode: "review" | "top" = "review";
+  topMem: Record<number, { list: string[] | null; at: number }> = {}; // 自己排過的名單（照年份；list = null 是沒排過，照分數自動排）
+  topDraft: { year: number; keys: string[] } | null = null; // 「調整名單」頁正在排的那一份（按儲存才寫入）
+  topSure = false;
+  yearModeSeg(): string {
+    return <Seg active={this.yearMode} items={[{ id: "review", label: "年度回顧" }, { id: "top", label: "年度前十" }]} onPick={(id) => { this.yearMode = id === "top" ? "top" : "review"; }} />;
+  }
+  async topSaved(year: number): Promise<{ list: string[] | null; at: number }> {
+    if (!this.topMem[year]) this.topMem[year] = await social<{ list: string[] | null; at: number }>("year-top", { year }).then((r) => ({ list: r.list || null, at: r.at || 0 }), () => ({ list: null, at: 0 }));
+    return this.topMem[year];
+  }
+  /** 這一年看的片（一部片一筆，seen 是那一年裡最近的那一次）：跟年度回顧同一個算法 */
+  yearEntries(list: DiaryEntry[], year: number): DiaryEntry[] {
+    const datesOf = (e: DiaryEntry) => viewingsOf(e).map((v) => v.seen).filter((d) => /^\d{4}-\d{2}/.test(d));
+    return list.map((e) => { const d = datesOf(e).filter((x) => Number(x.slice(0, 4)) === year).sort().pop(); return d ? (d === e.seen ? e : { ...e, seen: d }) : null; }).filter(Boolean) as DiaryEntry[];
+  }
+  /** 系統推薦的順序：分數高的在前，同分的比較晚看的在前，再相同就照片名鍵（固定的規則，換裝置順序才不會跳）。只排有分數、沒設成只有自己看得到的 */
+  topRank(es: DiaryEntry[]): DiaryEntry[] {
+    return es.filter((e) => e.s > 0 && !e.priv).sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen) || a.k.localeCompare(b.k));
+  }
+  /** 要畫進圖裡的海報：只有 TMDB 的圖瀏覽器才允許（跟年度回顧同一條路） */
+  async topPoster(e: DiaryEntry): Promise<string> {
+    const p0 = await posterLight(e.title).catch(() => "");
+    if (/^https:\/\/image\.tmdb\.org\//.test(p0)) return p0;
+    const imdb = await filmImdbId(e.title, releaseOf(e.title) || undefined).catch(() => "");
+    const wall = imdb ? await giftWall(imdb).catch(() => [] as WallPoster[]) : [];
+    return wall.length ? giftImg(wall[0].p, "w342") : "";
+  }
+  /** 年度前十的那一頁：進來就有圖可以分享；沒排過的照分數自動排，排過的照自己排的（海報上的分數永遠是最新的） */
+  async yearTopBody(year: number, years: number[], es: DiaryEntry[], user: Profile | null, undated: number): Promise<string> {
+    const sheet = ShareSheet as any;
+    const saved = await this.topSaved(year);
+    const byK: Record<string, DiaryEntry> = {};
+    for (const e of es) byK[e.k] = e;
+    const auto = this.topRank(es).slice(0, 10);
+    const keys = saved.list || auto.map((e) => e.k);
+    const bad = saved.list ? saved.list.filter((k) => !byK[k]) : []; // 排進去之後觀影日期被刪掉、改到別年的
+    const items = keys.map((k) => byK[k]).filter(Boolean);
+    // 排過之後才看的片、才改分數擠進推薦前十的片：提醒一下，要不要放進來由使用者決定
+    const fresh = saved.list ? auto.filter((e) => saved.list!.indexOf(e.k) < 0 && e.at > saved.at) : [];
+    const edit = () => { this.topDraft = { year, keys: keys.slice() }; this.topSure = false; this.go(() => this.yearTopEditView(year), "讀取中…"); };
+    const head = (
+      <>
+        {years.length > 1 ? <Chips scroll>{years.map((y) => <Chip label={`${y}`} muted={y !== year} onTap={() => { this.yearPick = y; }} />)}</Chips> : null}
+        {this.yearModeSeg()}
+      </>
+    );
+    if (items.length < 3)
+      return (
+        <Page title="年度回顧" subtitle={`${year} 年・${es.length} 部`} onBack={() => this.back()}>
+          {head}
+          {undated ? this.undatedBar(undated) : null}
+          <Section>
+            <Empty icon="🏆" text={es.length < 3 ? `${year} 年有填觀影日期的片還不到 3 部，排不出名單。多記幾部再來。` : `${year} 年有評分的片不到 3 部，系統排不出推薦名單。可以自己從看過的片裡挑。`} />
+            {es.length >= 3 ? <div class="gf-add"><Button label="自己挑" onTap={edit} /></div> : null}
+          </Section>
+        </Page>
+      );
+    const quick = <T,>(job: Promise<T>, ms: number, fb: T) => Promise.race([job.catch(() => fb), sleep(ms).then(() => fb)]);
+    const posters = await Promise.all(items.map((e) => quick(this.topPoster(e), 15000, "")));
+    const shareable = !!(user && user.pub && !user.hidden);
+    const title = items.length >= 10 ? `${year} 年度前十` : `${year} 年度前 ${items.length}`;
+    const spec = {
+      name: user ? user.name : "我", color: profileColor(user ? user.color : "blue"), ink: profileInk(user ? user.color : "blue"), emoji: (user && user.emoji) || "", photo: (user && user.ph) || "", year, head: title,
+      items: items.map((e, i) => ({ poster: posters[i], s: e.s, title: e.title })),
+      link: shareable ? (user!.code ? `${SITE_URL}/?p=${user!.code}&y=1` : `${SITE_URL}/?u=${encodeURIComponent(user!.name)}&y=1`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
+    };
+    useEvent("year");
+    const kind = this.yearKind, url: string = sheet.topImage ? await sheet.topImage(spec, kind).catch(() => "") : "";
+    const file = `pianke-${year}-top-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const text = `我的${title} 🎬\n` + items.map((e, i) => `${i + 1}. 《${e.title}》`).join("\n") + `\n\n${shareable ? "完整片單" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度前十`;
+    const send = (save: boolean) => async () => {
+      if (!save) Pasteboard.copy(text);
+      const r = await sheet.sendImage(url, file, save, save ? "" : text);
+      if (r !== "fail") useEvent("yshare");
+      if (r === "saved") await this.ui.toast(save ? "已存成圖片檔" : "已存成圖片檔，貼文文字已複製"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+      else if (r === "shared") await this.ui.toast("貼文文字已複製，沒帶進去的話貼上就好");
+    };
+    const noPoster = posters.filter((p) => !p).length;
+    return (
+      <Page title="年度回顧" subtitle={`${year} 年・${es.length} 部`} onBack={() => this.back()}>
+        {head}
+        {bad.length ? <Note kind="warn" text={`名單裡有 ${bad.length} 部片現在不算在 ${year} 年（觀影日期被清掉或改到別年了），這張圖先不放。到「調整名單」補日期或換一部。`} /> : null}
+        {fresh.length ? <button class="yr-undated" onTap={edit}><span>有 {fresh.length} 部新片可以考慮放進來：{esc(fresh.slice(0, 2).map((e) => `《${e.title}》`).join("") + (fresh.length > 2 ? "…" : ""))}</span><b>調整名單 ›</b></button> : null}
+        <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} />
+        <Section hint={[saved.list ? "這是你自己排的名單：海報上的分數會跟著更新，入選的片和名次不會自己變。" : "還沒調整過：名單照你的分數自動排（同分的比較晚看的在前），不放設成只有自己看得到的片。", noPoster ? `有 ${noPoster} 部片在 TMDB 沒有海報，那一格只寫片名。` : "海報來自 TMDB。"].join("")}>
+          {url ? <div class={"yr-pv " + kind}><img src={url} alt={`${title}的圖`} /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再進來試一次。" />}
+          <div class="yr-btns">
+            {url && canShare ? <Button label="分享" onTap={send(false)} /> : null}
+            {url ? <Button kind="secondary" label="儲存圖片" onTap={send(true)} /> : null}
+            <Button kind="secondary" label="調整名單" onTap={edit} />
+          </div>
+        </Section>
+      </Page>
+    );
+  }
+  /** 調整年度前十：上移、下移、換一部、拿掉、加一部；按「儲存排名」才寫入。儲存之後入選的片和名次就照這一份，不再自動變 */
+  async yearTopEditView(year: number): Promise<string> {
+    const d = this.topDraft && this.topDraft.year === year ? this.topDraft : (this.topDraft = { year, keys: [] });
+    const all = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const es = this.yearEntries(all, year), byK: Record<string, DiaryEntry> = {}, anyK: Record<string, DiaryEntry> = {};
+    for (const e of es) byK[e.k] = e;
+    for (const e of all) anyK[e.k] = e;
+    const saved = await this.topSaved(year);
+    const thumb = await this.diaryThumbs(d.keys.map((k) => byK[k] || anyK[k]).filter(Boolean));
+    const move = (i: number, to: number) => () => { if (to < 0 || to >= d.keys.length) return; const k = d.keys.splice(i, 1)[0]; d.keys.splice(to, 0, k); };
+    const pick = (slot: number) => () => { this.go(() => this.yearTopPickView(year, slot), "讀取中…"); };
+    const valid = d.keys.filter((k) => byK[k]);
+    const undated = all.filter((e) => !viewingsOf(e).some((v) => /^\d{4}-\d{2}/.test(v.seen))).length;
+    const save = async () => {
+      if (!valid.length) { await this.ui.toast("名單是空的，先加幾部片"); return; }
+      if (valid.length < d.keys.length) { await this.ui.toast("有片子不算在這一年了：先補日期、換一部或拿掉"); return; }
+      try {
+        const r = await social<{ list: string[] | null; at: number }>("year-top", { year, list: d.keys });
+        this.topMem[year] = { list: r.list || null, at: r.at || Date.now() };
+        this.topDraft = null; this.back(); await this.ui.toast("已儲存排名");
+      } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+    };
+    const resort = () => { const rank = (k: string) => { const e = byK[k]; return e ? (e.s > 0 ? 0 : 1) : 2; }; d.keys.sort((a, b) => rank(a) - rank(b) || (byK[b] ? byK[b].s : 0) - (byK[a] ? byK[a].s : 0) || (byK[b] ? byK[b].seen : "").localeCompare(byK[a] ? byK[a].seen : "") || a.localeCompare(b)); };
+    const reset = async () => {
+      if (!this.topSure) { this.topSure = true; return; }
+      this.topSure = false;
+      try {
+        if (saved.list) await social("year-top", { year, clear: 1 });
+        this.topMem[year] = { list: null, at: 0 }; this.topDraft = null; this.back(); await this.ui.toast("已換回推薦名單，之後會照分數自動更新");
+      } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+    };
+    return (
+      <Page title="調整名單" subtitle={`${year} 年度前十`} onBack={() => { this.topDraft = null; this.back(); }}>
+        <Section hint="第 1 名在最上面。名次由你決定，不必照分數；看過但沒評分的片也可以選（圖上不寫分數）。">
+          {d.keys.length ? d.keys.map((k, i) => {
+            const e = byK[k], gone = e ? null : anyK[k];
+            const sub = e ? [e.s ? `${e.s} 分` : "未評分", this.dayShort(e.seen) ? `${this.dayShort(e.seen)} 看的` : "", e.priv ? "只有自己看得到・會出現在圖上" : ""].filter(Boolean).join("・") : "不算在這一年了：補觀影日期，或換一部";
+            return (
+              <div class={"tp-row" + (e ? "" : " bad")}>
+                <b class="tp-n">{i + 1}</b>
+                <span class="en-poster p44">{this.posterBox(e ? e.title : gone ? gone.title : k, thumb(k))}</span>
+                <span class="tp-b"><span class="tp-t">{esc(e ? e.title : gone ? gone.title : k)}</span><small>{esc(sub)}</small>
+                <span class="tp-acts">
+                  <button aria-label="上移" aria-disabled={i ? undefined : "true"} onTap={move(i, i - 1)}><i class="cv u" aria-hidden="true" /></button>
+                  <button aria-label="下移" aria-disabled={i < d.keys.length - 1 ? undefined : "true"} onTap={move(i, i + 1)}><i class="cv d" aria-hidden="true" /></button>
+                  <button class="tx" aria-label={`把第 ${i + 1} 名換成另一部`} onTap={pick(i)}>換</button>
+                  <button aria-label="拿掉" onTap={() => { d.keys.splice(i, 1); }}><i class="xi" aria-hidden="true" /></button>
+                </span></span>
+              </div>
+            );
+          }) : <div class="rc-empty">名單是空的，加幾部片進來。</div>}
+          {d.keys.length < 10 ? <div class="gf-add"><button class="btn secondary" onTap={pick(-1)}>＋ 加一部（還可以放 {10 - d.keys.length} 部）</button></div> : null}
+        </Section>
+        {undated ? this.undatedBar(undated) : null}
+        <Section hint="「重新依評分排序」只重排上面這幾部。「重新產生推薦名單」會丟掉你挑的片和順序，換回系統照分數挑的十部，之後也會跟著分數自動更新。">
+          <div class="nt-form tp-save">
+            <Button label="儲存排名" onTap={save} />
+            <Button kind="secondary" label="重新依評分排序" onTap={resort} />
+            <Button kind="danger" label={this.topSure ? "再按一次，確定換回推薦名單" : "重新產生推薦名單"} onTap={reset} />
+          </div>
+        </Section>
+      </Page>
+    );
+  }
+  /** 年度前十：挑一部放進名單（slot = 換掉第幾名；-1 = 加在最後）。列的是這一年看過、還不在名單裡的片，有分數的照分數排前面 */
+  async yearTopPickView(year: number, slot: number): Promise<string> {
+    const d = this.topDraft;
+    if (!d) return <Page title="選一部" onBack={() => this.back()}><Section><Note text="回上一頁再試一次。" /></Section></Page>;
+    const es = this.yearEntries(await this.myDiary().catch(() => [] as DiaryEntry[]), year).filter((e) => d.keys.indexOf(e.k) < 0);
+    const rows = es.slice().sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen) || a.k.localeCompare(b.k));
+    const thumb = rows.length ? await this.diaryThumbs(rows) : () => undefined;
+    return (
+      <Page title={slot >= 0 ? `換掉第 ${slot + 1} 名` : "加一部"} subtitle={`${year} 年看過的片`} onBack={() => this.back()}>
+        <Section hint="找不到？沒填觀影日期的片不知道是哪一年看的，先到片單補上日期。">
+          {rows.length ? rows.map((e) => (
+            <Item title={e.title} thumb={thumb(e.k)} subtitle={[this.dayShort(e.seen) ? `${this.dayShort(e.seen)} 看的` : "", e.priv ? "只有自己看得到・選了會出現在圖上" : ""].filter(Boolean).join("・")} right={e.s ? `${e.s} 分` : "未評分"} chevron={false} onTap={() => { if (slot >= 0 && slot < d.keys.length) d.keys[slot] = e.k; else if (d.keys.length < 10) d.keys.push(e.k); this.back(); }} />
+          )) : <div class="rc-empty">這一年看過的片都已經在名單裡了。</div>}
+        </Section>
+      </Page>
+    );
+  }
   /** 年度回顧：這一年看了幾部、最愛的幾部、幾個數字，畫成一張圖（限時動態／貼文兩種尺寸），可以分享或存檔。
    *  只算有填觀影日期的片；圖在這台裝置上畫，不經過伺服器 */
   async yearView(): Promise<string> {
@@ -2424,6 +2604,7 @@ class App {
       );
     const year = years.indexOf(this.yearPick) >= 0 ? this.yearPick : years[0];
     const es = dated.map((e) => { const d = datesOf(e).filter((x) => Number(x.slice(0, 4)) === year).sort().pop(); return d ? (d === e.seen ? e : { ...e, seen: d }) : null; }).filter(Boolean) as DiaryEntry[];
+    if (this.yearMode === "top") return this.yearTopBody(year, years, es, user, undated);
     // 進戲院幾次：這一年每一次在電影院看的都算（同一部看兩次算兩次）
     const visits = list.reduce((n, e) => n + viewingsOf(e).filter((v, i) => Number(v.seen.slice(0, 4)) === year && (/^c\|/.test(v.loc || "") || (i === 0 && !v.loc && (e.how || []).some((h) => h === "cinema" || h === "second")))).length, 0);
     const months = Array.from({ length: 12 }, (_, i) => es.filter((e) => Number(e.seen.slice(5, 7)) === i + 1).length);
@@ -2489,6 +2670,7 @@ class App {
     return (
       <Page title="年度回顧" subtitle={`${year} 年・${es.length} 部`} onBack={() => this.back()}>
         {years.length > 1 ? <Chips scroll>{years.map((y) => <Chip label={`${y}`} muted={y !== year} onTap={() => { this.yearPick = y; }} />)}</Chips> : null}
+        {this.yearModeSeg()}
         {undated ? this.undatedBar(undated) : null}
         <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} />
         <Section hint={[shareable ? "右下角的 QR Code 會連到你的個人頁。" : "個人頁沒有公開，QR Code 只會連到片刻首頁；到設定公開個人頁，別人掃了才看得到你的片單。", "「今年最愛」不會放你設成只有自己看得到的片。海報來自 TMDB。"].filter(Boolean).join("")}>
