@@ -314,6 +314,45 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gs-pill .gs-s{display:none}
 @media (max-width:379px){.gs-pill .gs-l{display:none}.gs-pill .gs-s{display:inline}}
 .gs-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv.d::before{transform:translateY(-2px) rotate(-45deg)}
+.page.nw{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;min-height:0;background:var(--bg);z-index:4}
+.nw-top{flex:none;display:flex;align-items:center;gap:var(--gap-s);padding:calc(env(safe-area-inset-top) + 8px) var(--gut) 8px}
+.nw-x,.nw-sel,.nw-go{flex:none;display:flex;align-items:center;justify-content:center;height:40px;border-radius:20px;background:var(--chip);color:var(--fg)}
+.nw-x{width:40px;padding:0}
+.nw-sel{flex:0 1 auto;min-width:0;gap:6px;padding:0 14px;font-size:15px;font-weight:600}
+.nw-sel-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nw-sel-s{flex:none;margin-left:-6px;white-space:nowrap}
+.nw-sel .cv{flex:none}.nw-sel .cv::before{width:6px;height:6px;border-width:2px}
+.nw-sp{flex:1;min-width:0}
+.nw-go{padding:0 18px;font-size:15px;font-weight:700;color:var(--fg2)}
+.nw-go.on{background:var(--accent);color:#fff}
+.nw-dots{display:block;width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:-7px 0 0 currentColor,7px 0 0 currentColor}
+.cmp.nw-cmp{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;border-radius:0;background:none}
+.content.nw-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:var(--gap-s) var(--gut) var(--gap-m)}
+.nw-ph{display:block;width:100%;padding:6px 0;text-align:left;font-size:24px;font-weight:700;color:var(--fg2);opacity:.7}
+.nw-film{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--card)}
+.nw-film-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.nw-film-b b{font-size:17px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.nw-film-b small{font-size:13px;color:var(--fg2)}
+.nw-score{flex:none;display:flex;align-items:baseline;justify-content:center;gap:2px;min-width:52px;height:52px;padding:0 8px;align-items:center;border-radius:14px;background:var(--accent);color:#fff}
+.nw-score b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.nw-score small{font-size:12px;font-weight:600;margin-top:6px}
+.nw-score.none{background:var(--chip);color:var(--accent);font-size:14px;font-weight:600}
+.nw-chips{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:var(--gap-note)}
+.nw-chip{display:flex;align-items:center;justify-content:center;max-width:100%;height:32px;padding:0 12px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nw-chip.on{box-shadow:none;background:var(--chip);color:var(--fg);font-weight:600}
+.nw-chip.nw-spo.on{background:var(--accent);color:#fff}
+.cmp .cmp-ta.nw-ta{min-height:120px;margin-top:var(--gap-note);padding:0;border-radius:0;background:none}
+.nw-cmp .cmp-ph{padding:var(--gap-s) 0 0}
+.nw-tip{margin:var(--gap-note) 0 0;font-size:12px;line-height:1.5;color:var(--fg2)}
+.nw-foot{flex:none;padding:0 var(--gut) calc(8px + env(safe-area-inset-bottom))}
+.nw.kb .nw-foot{padding-bottom:8px}
+.nw-foot .cmp-at{margin:0 0 6px}
+.nw-foot .cmp-bar{border-radius:22px;background:var(--chip);padding:0 8px}
+.nw-sf{display:flex;align-items:center;gap:12px;margin-bottom:var(--gap-s)}
+.sh-body.nw-rec{padding:0 0 calc(var(--gap-m) + env(safe-area-inset-bottom))}
+.nw-rec .nw-tip{padding:0 var(--inset)}
+@media (min-width:760px){.page.nw{max-width:720px;margin:0 auto}}
 .sh.fl{height:auto;max-height:78vh;max-height:78dvh}
 .sh.fl .fl-body{padding-top:var(--gap-m);padding-bottom:var(--gap-s)}
 .fl-g+.fl-g{margin-top:var(--gap-m)}
@@ -1701,7 +1740,7 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   var kept=typing&&renderAround(root,cur,html);
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
+  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();nwFit();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh');if(!vv||!s)return;
@@ -1711,6 +1750,13 @@ function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh')
   s.style.height=h+'px';s.style.bottom='auto';s.style.top=Math.round(vv.offsetTop+vv.height-h)+'px';}
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
+// 發文頁（.page.nw）：整頁固定在「實際看得到的範圍」裡，鍵盤一開就縮成鍵盤上方那一塊，工具列才會貼在鍵盤上面
+function nwFit(){var vv=window.visualViewport,p=document.querySelector('.page.nw');if(!vv||!p)return;
+  var kb=window.innerHeight-vv.height>120||vv.offsetTop>1;p.classList.toggle('kb',kb);
+  if(!kb){if(p.style.top){p.style.top='';p.style.height='';}return;}
+  p.style.top=Math.round(vv.offsetTop)+'px';p.style.height=Math.round(vv.height)+'px';}
+(function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',nwFit);vv.addEventListener('scroll',nwFit);
+  document.addEventListener('focusin',function(){setTimeout(nwFit,60);setTimeout(nwFit,350);});document.addEventListener('focusout',function(){setTimeout(nwFit,120);setTimeout(nwFit,450);});})();
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
 // 結果上面的標題列跑到螢幕外、底部的頁籤列浮在畫面中間。發現有這個落差、又沒有在打字時，輕輕捲一下逼它重新對齊
 (function(){var vv=window.visualViewport;if(!vv)return;

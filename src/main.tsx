@@ -3471,7 +3471,7 @@ class App {
     if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: todayTPE(), w: [], ph: [] };
     // 從首頁「看完了嗎」的提醒進來：帶入那一場的日期和影城（已經在草稿裡填過別的也照這一場）
     if (preset) { if (preset.seen && /^\d{4}-\d\d-\d\d$/.test(preset.seen)) this.postDraft.seen = preset.seen; if (preset.loc) this.postDraft.loc = preset.loc; }
-    this.postSpoilAsk = ""; this.postLeaveAsk = false;
+    this.postSpoilAsk = ""; this.postLeaveAsk = false; this.postSheet = ""; this.postDelSure = false;
     this.postDraft.base = this.postSig(this.postDraft);
     this.go(() => this.postView(), "讀取中…");
   }
@@ -3487,10 +3487,12 @@ class App {
     const had = old && old.s ? old.s : c ? c.mine || 0 : 0, ph = (n.im || []).slice();
     this.postDraft = { title, s: had, had, x: n.x, sent: "", sentId: 0, sp: !!n.sp, loc: locOf(old), seen: old ? old.seen : "", w: ((old && old.w) || []).map((u) => u.name), ph, editId: n.id, x0: n.x, sp0: !!n.sp, ph0: ph.slice() };
     this.postDraft.base = this.postSig(this.postDraft);
-    this.postSpoilAsk = ""; this.postLeaveAsk = false; this.postDelSure = false;
+    this.postSpoilAsk = ""; this.postLeaveAsk = false; this.postDelSure = false; this.postSheet = "";
     this.go(() => this.postView(), "讀取中…");
   }
-  postDelSure = false; // 編輯貼文：已經按過一次「刪除這則貼文」
+  postDelSure = false; // 編輯貼文：正在問「刪除這則貼文？」
+  postSheet = ""; // 發文頁下面的面板：pick 電影與評分／rec 觀影紀錄
+  postSheetAnim = false;
   postSpoilAsk = ""; // 發文：已經提醒過「可能有雷」的那段字（再按一次發佈就照送）
   async postView(): Promise<string> {
     const d = this.postDraft!;
@@ -3503,12 +3505,12 @@ class App {
       const x = noteTidy(d.x);
       if (!d.title) { await this.ui.toast("先選一部電影"); return; }
       if (!d.s) { await this.ui.toast("先給這部片一個分數"); return; }
-      if (Array.from(x).length > max) { await this.ui.toast(`影評最多 ${max} 個字`); return; }
+      if (Array.from(x).length > max) { await this.ui.toast(`貼文最多 ${max} 個字`); return; }
       if (this.postUp) { await this.ui.toast("照片還在上傳，等一下再發佈"); return; }
       if (d.ph.length && !x) { await this.ui.toast("放照片要寫一點文字"); return; }
       if (d.editId && !x) { await this.ui.toast("貼文不能是空的；不要這一則的話，用最下面的「刪除這則貼文」"); return; }
       // 看起來有劇透：先提醒一次，再按發佈就照送
-      if (x && !d.sp && noteLooksSpoiler(x) && this.postSpoilAsk !== x) { this.postSpoilAsk = x; await this.ui.toast("這段看起來可能有雷：要標記就打開「可能有雷」，不用的話再按一次發佈"); return; }
+      if (x && !d.sp && noteLooksSpoiler(x) && this.postSpoilAsk !== x) { this.postSpoilAsk = x; await this.ui.toast("這段看起來可能有雷：要標記就點「有雷」，不用的話再按一次發佈"); return; }
       this.postBusy = true;
       try {
         await dataReady();
@@ -3593,7 +3595,6 @@ class App {
       else if (cur) { d.loc = locOf(cur); d.seen = /^\d{4}-/.test(cur.seen) ? cur.seen : todayTPE(); d.w = (cur.w || []).map((u) => u.name); }
     };
     const delPost = async () => {
-      if (!this.postDelSure) { this.postDelSure = true; return; }
       if (this.postBusy) return;
       this.postBusy = true;
       try {
@@ -3605,55 +3606,112 @@ class App {
       } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
       finally { this.postBusy = false; }
     };
-    return (
-      <Page title={edit ? "編輯貼文" : "新貼文"} noTabs onBack={leave} right={<button class={"bar-save" + (ready ? "" : " off")} onTap={publish}>{edit ? "儲存" : "發佈"}</button>}>
-        {/* 順序跟「我的紀錄」一樣：電影＋分數 → 貼文 → 觀影紀錄 */}
-        <Section>
-          {d.title ? (
-            <div class="rc-film" role={edit ? undefined : "button"} aria-label={edit ? undefined : `《${d.title}》，換一部`} onTap={edit ? undefined : pickFilm}>
+    // 版面：上面 ✕／選電影與評分／發佈，中間電影小貼紙＋觀影紀錄的小膠囊＋輸入區，下面是跟留言同一排的工具列（貼在鍵盤上方）
+    const rel = d.title ? d.release || releaseOf(d.title) || "" : "";
+    const genres = d.title ? await Promise.race([movieGenres(d.title, rel || undefined).catch(() => [] as string[]), sleep(1500).then(() => [] as string[])]) : [];
+    const meta = [/^\d{4}/.test(rel) ? rel.slice(0, 4) : "", genres.slice(0, 2).join("、")].filter(Boolean).join("・");
+    const openPick = (v?: Record<string, string>) => { keep(v); if (!d.title) return pickFilm(); this.postSheet = "pick"; this.postSheetAnim = true; };
+    const openRec = (v?: Record<string, string>) => { keep(v); this.postSheet = "rec"; this.postSheetAnim = true; };
+    const closeSheet = () => { this.postSheet = ""; };
+    const anim = this.postSheetAnim; this.postSheetAnim = false;
+    const hasDay = /^\d{4}-/.test(d.seen);
+    const sheet = this.postSheet === "pick" && d.title ? (
+      <>
+        <div class="sh-bg" role="button" aria-label="關閉" onTap={closeSheet} />
+        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="電影與評分">
+          <button class="sh-grab" aria-label="關閉" onTap={closeSheet}><i aria-hidden="true" /></button>
+          <div class="sh-hd"><b>{edit ? "評分" : "電影與評分"}</b>{d.s ? <button class="sh-r" onTap={closeSheet}>完成</button> : null}</div>
+          <div class="sh-body fl-body">
+            <div class="nw-sf" role={edit ? undefined : "button"} aria-label={edit ? undefined : `《${d.title}》，換一部`} onTap={edit ? undefined : () => { this.postSheet = ""; pickFilm(); }}>
               <span class="en-poster p44">{this.posterBox(d.title, thumb(fk))}</span>
               <span class="rc-film-b">{esc(d.title)}</span>
               {edit ? null : <span class="rc-film-go">換一部<i class="cv r" aria-hidden="true" /></span>}
             </div>
-          ) : <Item icon="🎬" title="選一部電影" subtitle="看了哪一部？" accent onTap={pickFilm} />}
-          {d.title ? (
-            <div class="rc-pick">
-              <div class="cm-pick">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <button class={"cm-num" + (d.s === n ? " on" : "")} aria-label={`${n} 分`} aria-pressed={d.s === n ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); d.s = n; }}>{n}</button>)}
-              </div>
-              <div class="cm-ends">1 不推薦 · 10 必看</div>
+            <div class="cm-pick">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <button class={"cm-num" + (d.s === n ? " on" : "")} aria-label={`${n} 分`} aria-pressed={d.s === n ? "true" : "false"} onTap={() => { d.s = n; this.postSheet = ""; }}>{n}</button>)}
             </div>
-          ) : null}
-        </Section>
-        <Section title="貼文" hint={edit ? `最多 ${max} 個字、${NOTE_LINES} 行。改了之後，留言和推噓都會留著，貼文上會標「已編輯」。` : `可以不寫，只發分數。最多 ${max} 個字、${NOTE_LINES} 行；會出現在這部片的討論區。`}>
-          <div class="pw-box">
-            <div class="cmp">
-              <textarea class="fb-area cmp-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder={`${NOTE_PLACEHOLDER}…`}>{esc(d.x)}</textarea>
-              {d.ph.length || this.postUp ? (
-                <div class="cmp-ph">
-                  {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
-                  {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
-                </div>
-              ) : null}
-              {this.cmpBar({ photo: acct && d.ph.length + this.postUp < POST_IMGS ? addPhotos : undefined })}
-            </div>
-            {acct ? <div class="pw-tip">照片最多 {POST_IMGS} 張，要有文字才能放。請放自己拍的，不要拍正片畫面；看得到這則貼文的人都看得到。</div> : null}
+            <div class="cm-ends">1 不推薦 · 10 必看</div>
           </div>
-          <Item title="可能有雷" subtitle="別人要點一下才看得到內容" sw={d.sp} chevron={false} onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }} />
-        </Section>
-        {!acct ? <Section><Note text="登入後還可以記在哪裡看、哪一天看的、跟誰一起看，也能放照片。" /></Section> : null}
-        {acct && !edit ? <Section title="觀影紀錄" hint={last ? (d.again ? "會再記一筆觀影紀錄，原本的幾次都留著。" : "這部片你記過觀影紀錄：改這三項會更新最近那一次。") : "這三項都可以不填。填了的話，看得到這則貼文的人也看得到。"}>
-          {last ? (
-            <div class="rc-which">
-              <button class={"cm-tag" + (d.again ? "" : " on")} aria-pressed={d.again ? "false" : "true"} onTap={which(false)}>最近那一次{this.dayShort(last.seen) ? `（${this.dayShort(last.seen)}）` : ""}</button>
-              <button class={"cm-tag" + (d.again ? " on" : "")} aria-pressed={d.again ? "true" : "false"} onTap={which(true)}>這是另一次</button>
+        </div>
+      </>
+    ) : this.postSheet === "rec" && acct && !edit ? (
+      <>
+        <div class="sh-bg" role="button" aria-label="關閉" onTap={closeSheet} />
+        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="觀影紀錄">
+          <button class="sh-grab" aria-label="關閉" onTap={closeSheet}><i aria-hidden="true" /></button>
+          <div class="sh-hd"><b>觀影紀錄</b><button class="sh-r" onTap={closeSheet}>完成</button></div>
+          <div class="sh-body nw-rec">
+            {last ? (
+              <div class="rc-which">
+                <button class={"cm-tag" + (d.again ? "" : " on")} aria-pressed={d.again ? "false" : "true"} onTap={which(false)}>最近那一次{this.dayShort(last.seen) ? `（${this.dayShort(last.seen)}）` : ""}</button>
+                <button class={"cm-tag" + (d.again ? " on" : "")} aria-pressed={d.again ? "true" : "false"} onTap={which(true)}>這是另一次</button>
+              </div>
+            ) : null}
+            {this.recRows(d, { pre: keep, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}
+            <p class="nw-tip">{last ? (d.again ? "會再記一筆觀影紀錄，原本的幾次都留著。" : "這部片你記過觀影紀錄：改這三項會更新最近那一次。") : "這三項都可以不填。填了的話，看得到這則貼文的人也看得到。"}</p>
+          </div>
+        </div>
+      </>
+    ) : null;
+    const delAsk = this.postDelSure ? (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={() => { this.postDelSure = false; }}></div>
+        <div class="dlg" role="alertdialog" aria-modal="true" aria-label="刪除這則貼文？">
+          <div class="dlg-tx"><b>刪除這則貼文？</b><p>刪掉之後救不回來。</p></div>
+          <div class="dlg-col">
+            <button type="button" class="danger" onTap={delPost}>刪除</button>
+            <button type="button" onTap={() => { this.postDelSure = false; }}>取消</button>
+          </div>
+        </div>
+      </div>
+    ) : null;
+    const chip = (label: string, on: boolean, tap: (v?: Record<string, string>) => void, aria?: string) => <button class={"nw-chip" + (on ? " on" : "")} aria-label={aria} onTap={tap}>{esc(label)}</button>;
+    return (
+      <div class="page nw">
+        <header class="nw-top">
+          <button class="nw-x" aria-label="關閉" onTap={leave}><i class="xi" aria-hidden="true" /></button>
+          <button class="nw-sel" aria-label={d.title ? `《${d.title}》${d.s ? `，${d.s} 分` : "，還沒評分"}，重選` : "選取電影與評分"} onTap={openPick}>
+            {d.title ? <><span class="nw-sel-t">{esc(d.title)}</span><span class="nw-sel-s">{d.s ? `・${d.s} 分` : "・評分"}</span></> : <span class="nw-sel-t">選取電影與評分</span>}
+            <i class="cv d" aria-hidden="true" />
+          </button>
+          <span class="nw-sp" />
+          {edit ? <button class="nw-x" aria-label="更多" onTap={(v?: Record<string, string>) => { keep(v); this.postDelSure = true; }}><i class="nw-dots" aria-hidden="true" /></button> : null}
+          <button class={"nw-go" + (ready ? " on" : "")} aria-disabled={ready ? undefined : "true"} onTap={publish}>{edit ? "儲存" : "發佈"}</button>
+        </header>
+        <div class="cmp nw-cmp">
+          <main class="content nw-body">
+            {d.title ? (
+              <div class="nw-film" role="button" aria-label={`《${d.title}》，改電影或評分`} onTap={openPick}>
+                <span class="en-poster">{this.posterBox(d.title, thumb(fk))}</span>
+                <span class="nw-film-b"><b>{esc(d.title)}</b>{meta ? <small>{esc(meta)}</small> : null}</span>
+                <span class={"nw-score" + (d.s ? "" : " none")}>{d.s ? <><b>{d.s}</b><small>分</small></> : "評分"}</span>
+              </div>
+            ) : <button class="nw-ph" onTap={openPick}>選一部電影</button>}
+            <div class="nw-chips">
+              {acct && !edit ? (
+                <>
+                  {chip(hasDay ? this.dayShort(d.seen) || d.seen : d.seen === "?" ? "不記得日期" : "哪一天看的", hasDay || d.seen === "?", openRec, "哪一天看的")}
+                  {chip(d.loc ? locText(d.loc) : "在哪裡看", !!d.loc, openRec, "在哪裡看")}
+                  {chip(d.w.length ? (d.w.length > 1 ? `${d.w.length} 位片友` : d.w[0]) : "跟誰一起看", !!d.w.length, openRec, "跟誰一起看")}
+                </>
+              ) : null}
+              <button class={"nw-chip nw-spo" + (d.sp ? " on" : "")} aria-pressed={d.sp ? "true" : "false"} aria-label="有雷：別人要點一下才看得到內容" onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }}>有雷</button>
             </div>
-          ) : null}
-          {this.recRows(d, { pre: keep, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}
-        </Section> : null}
-        {edit ? <Section><button class="rc-del" onTap={delPost}>{this.postDelSure ? "再按一次，確定刪除" : "刪除這則貼文"}</button></Section> : null}
+            <textarea class="fb-area cmp-ta nw-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="影評討論（選填）">{esc(d.x)}</textarea>
+            {d.ph.length || this.postUp ? (
+              <div class="cmp-ph">
+                {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
+                {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
+              </div>
+            ) : null}
+            <p class="nw-tip">{edit ? `最多 ${max} 個字、${NOTE_LINES} 行。改了之後留言和推噓都會留著，貼文上會標「已編輯」。` : `最多 ${max} 個字、${NOTE_LINES} 行，會出現在這部片的討論區。標了「有雷」，別人要點一下才看得到。`}{acct ? `照片最多 ${POST_IMGS} 張，要有文字才能放；請放自己拍的，不要拍正片畫面。` : "登入後還可以記在哪裡看、哪一天看的、跟誰一起看，也能放照片。"}</p>
+          </main>
+          <div class="nw-foot">{this.cmpBar({ photo: acct && d.ph.length + this.postUp < POST_IMGS ? addPhotos : undefined })}</div>
+        </div>
+        {sheet}
+        {delAsk}
         {ask}
-      </Page>
+      </div>
     );
   }
   /** 發文：選是哪一部片（我的片單、上映中、即將上映、歷年） */
@@ -3682,6 +3740,7 @@ class App {
       d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; d.sent = ""; d.sentId = 0; d.again = undefined;
       // 這部片之前記過的地點、日期、片友先帶出來（再發一次就是更新成新的）
       if (old) { d.loc = locOf(old) || d.loc; if (/^\d{4}-/.test(old.seen)) d.seen = old.seen; if (old.w && old.w.length) d.w = old.w.map((u) => u.name); }
+      if (!d.s) { this.postSheet = "pick"; this.postSheetAnim = true; } // 接著選分數
       this.back();
     };
     return (
