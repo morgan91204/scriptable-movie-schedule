@@ -3079,7 +3079,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
   const entries = keyed.map(({ p: { m, x, d }, k, rank }): MovieEntry => {
     // 說明行：重點欄已經顯示的那一項（評分、日期、影城數）不再重複
-    const first = [m.noShowToday && sort !== "cinemas" ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
     return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k.hi };
   });
   const rateName = rates.find((r) => r.id === rate)!.label;
