@@ -692,6 +692,50 @@ async function skFix(id: string, d: TwDay): Promise<TwDay> {
   return keys ? { ...d, movies: d.movies.filter((m) => skKeeps(keys, m.title)) } : d;
 }
 
+// ── 新光場次核對（管理員）：片刻顯示的、開眼的、場次通原始的，一部一部對照 ──
+export interface SkAuditRow { title: string; shown: string[]; at: string[]; raw: string[]; state: "same" | "diff" | "dropped" | "missing" | "noat" }
+export interface SkAuditCinema { id: string; name: string; site: string; atOk: boolean; rows: SkAuditRow[]; shows: number; diffs: number }
+export interface SkAudit { date: string; dates: string[]; mixed: boolean; cinemas: SkAuditCinema[] }
+/** date 那一天，新光五間各自的對照。片刻顯示的 = 場次通的片單拿掉開眼這一間沒有的片（跟 skFix 同一條規則）；
+ *  開眼沒有那一天的資料就沒得對照（state = noat，片刻照場次通顯示）。mixed = 場次通五間的片單一模一樣（來源還是混在一起） */
+export async function skAudit(date?: string): Promise<SkAudit> {
+  const today = todayTPE(), day = date || today;
+  const [at, all] = await Promise.all([loadAtData().catch(() => null), loadCinemas().catch(() => [] as Cinema[])]);
+  const times = (m: Movie): string[] => Array.from(new Set(m.versions.flatMap((v) => v.times))).sort();
+  const hit = (a: string, k: string) => a === k || (a.length >= 2 && k.length >= 2 && (a.indexOf(k) >= 0 || k.indexOf(a) >= 0));
+  const dates: Record<string, 1> = { [today]: 1 };
+  const off = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400e3);
+  const served = off >= 0 && off <= 6 ? await loadTwData(off >= 2).catch(() => null) : null;
+  const cinemas = await Promise.all(Object.keys(SK_AT).map(async (id): Promise<SkAuditCinema & { sig: string }> => {
+    const c = all.find((x) => x.id === id), code = SK_AT[id][0];
+    for (const d of Object.keys((at && at.days[code]) || {})) if (d >= today) dates[d] = 1;
+    const sv = served?.days[id]?.[day];
+    // 場次通原始的那一份（還沒拿掉任何片）：伺服器抓好的，沒有才自己讀；不經過 twDay（那個會套修正、也會記住修正後的結果）
+    const raw: Movie[] = sv && sv.date === day ? sv.movies : await getText(`${TW}/cinemas/${id}/${day === today ? "" : day + "/"}`).then((t) => parse<TwDay>("parseTwDay", t)).then((d) => (d.date === day ? d.movies : []), () => [] as Movie[]);
+    const ad = at ? at.days[code]?.[day] : null, atMovies = ad && ad.movies && ad.movies.length ? ad.movies : null;
+    const used: Record<number, 1> = {};
+    const rows: SkAuditRow[] = raw.map((m) => {
+      const r = times(m);
+      if (!atMovies) return { title: m.title, shown: r, at: [], raw: r, state: "noat" as const };
+      const k = skKey(m.title), i = atMovies.findIndex((x, j) => !used[j] && hit(skKey(x.title), k)), j = i >= 0 ? i : atMovies.findIndex((x) => hit(skKey(x.title), k));
+      if (j < 0) return { title: m.title, shown: [], at: [], raw: r, state: "dropped" as const };
+      used[j] = 1;
+      const a = times(atMovies[j]);
+      return { title: m.title, shown: r, at: a, raw: r, state: a.join() === r.join() ? "same" as const : "diff" as const };
+    });
+    if (atMovies) atMovies.forEach((x, j) => { if (!used[j] && !NOT_A_FILM.test(x.title.trim())) rows.push({ title: x.title, shown: [], at: times(x), raw: [], state: "missing" }); });
+    const rank = { diff: 0, missing: 1, dropped: 2, noat: 3, same: 4 };
+    rows.sort((x, y) => rank[x.state] - rank[y.state] || x.title.localeCompare(y.title, "zh-Hant"));
+    return {
+      id, name: c ? c.name : id, site: (ad && /^https?:\/\//.test(ad.site || "") ? ad.site : "") || "https://www.skcinemas.com/", atOk: !!atMovies, rows,
+      shows: rows.reduce((n, r) => n + r.shown.length, 0), diffs: rows.filter((r) => r.state === "diff" || r.state === "missing").length,
+      sig: raw.map((m) => skKey(m.title)).sort().join("|"),
+    };
+  }));
+  const sigs = cinemas.map((c) => c.sig).filter(Boolean);
+  return { date: day, dates: Object.keys(dates).sort().slice(0, 4), mixed: sigs.length > 1 && sigs.every((x) => x === sigs[0]), cinemas: cinemas.map(({ sig: _sig, ...c }) => c) };
+}
+
 /** 國賓影城也在同一個檔裡，但只有「場次通還沒列的預售日期」（6 小時整理一次）。
  *  秀泰影城：官網的完整場次（伺服器每小時整理一次）。場次通只列最近 6、7 天、有時漏掉特別場，
  *  官網那份有全部已經開賣的日期（含預售、特別場），拿來補場次通沒有的日期和場次。不是秀泰、或讀不到就是 null（照舊只用場次通） */

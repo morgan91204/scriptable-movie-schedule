@@ -397,6 +397,7 @@
     showtimesStaleNote: () => showtimesStaleNote,
     showtimesUpdated: () => showtimesUpdated,
     signedIn: () => signedIn,
+    skAudit: () => skAudit,
     social: () => social,
     soonBoard: () => soonBoard,
     soonGroups: () => soonGroups,
@@ -1612,6 +1613,49 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!SK_AT[id] || !d.date) return d;
     const keys = skFilmsIn(await loadAtData().catch(() => null), id, d.date);
     return keys ? { ...d, movies: d.movies.filter((m) => skKeeps(keys, m.title)) } : d;
+  }
+  async function skAudit(date) {
+    const today = todayTPE(), day = date || today;
+    const [at, all] = await Promise.all([loadAtData().catch(() => null), loadCinemas().catch(() => [])]);
+    const times = (m) => Array.from(new Set(m.versions.flatMap((v) => v.times))).sort();
+    const hit = (a, k) => a === k || a.length >= 2 && k.length >= 2 && (a.indexOf(k) >= 0 || k.indexOf(a) >= 0);
+    const dates = { [today]: 1 };
+    const off = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 864e5);
+    const served = off >= 0 && off <= 6 ? await loadTwData(off >= 2).catch(() => null) : null;
+    const cinemas = await Promise.all(Object.keys(SK_AT).map(async (id) => {
+      const c = all.find((x) => x.id === id), code = SK_AT[id][0];
+      for (const d of Object.keys(at && at.days[code] || {})) if (d >= today) dates[d] = 1;
+      const sv = served?.days[id]?.[day];
+      const raw = sv && sv.date === day ? sv.movies : await getText(`${TW}/cinemas/${id}/${day === today ? "" : day + "/"}`).then((t) => parse("parseTwDay", t)).then((d) => d.date === day ? d.movies : [], () => []);
+      const ad = at ? at.days[code]?.[day] : null, atMovies = ad && ad.movies && ad.movies.length ? ad.movies : null;
+      const used = {};
+      const rows = raw.map((m) => {
+        const r = times(m);
+        if (!atMovies) return { title: m.title, shown: r, at: [], raw: r, state: "noat" };
+        const k = skKey(m.title), i = atMovies.findIndex((x, j2) => !used[j2] && hit(skKey(x.title), k)), j = i >= 0 ? i : atMovies.findIndex((x) => hit(skKey(x.title), k));
+        if (j < 0) return { title: m.title, shown: [], at: [], raw: r, state: "dropped" };
+        used[j] = 1;
+        const a = times(atMovies[j]);
+        return { title: m.title, shown: r, at: a, raw: r, state: a.join() === r.join() ? "same" : "diff" };
+      });
+      if (atMovies) atMovies.forEach((x, j) => {
+        if (!used[j] && !NOT_A_FILM.test(x.title.trim())) rows.push({ title: x.title, shown: [], at: times(x), raw: [], state: "missing" });
+      });
+      const rank = { diff: 0, missing: 1, dropped: 2, noat: 3, same: 4 };
+      rows.sort((x, y) => rank[x.state] - rank[y.state] || x.title.localeCompare(y.title, "zh-Hant"));
+      return {
+        id,
+        name: c ? c.name : id,
+        site: (ad && /^https?:\/\//.test(ad.site || "") ? ad.site : "") || "https://www.skcinemas.com/",
+        atOk: !!atMovies,
+        rows,
+        shows: rows.reduce((n, r) => n + r.shown.length, 0),
+        diffs: rows.filter((r) => r.state === "diff" || r.state === "missing").length,
+        sig: raw.map((m) => skKey(m.title)).sort().join("|")
+      };
+    }));
+    const sigs = cinemas.map((c) => c.sig).filter(Boolean);
+    return { date: day, dates: Object.keys(dates).sort().slice(0, 4), mixed: sigs.length > 1 && sigs.every((x) => x === sigs[0]), cinemas: cinemas.map(({ sig: _sig, ...c }) => c) };
   }
   async function chainDays(c) {
     if (!/^(showtimes|ambassador|in89)-/.test(c.id)) return null;
@@ -6758,7 +6802,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1850",
+    version: "2026.12.07-2017",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
