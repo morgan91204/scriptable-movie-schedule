@@ -342,7 +342,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-chip{flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);font-size:14px}
 .nw-chip span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nw-chip.nw-fix{flex:none}
-.nw-chip.nw-loc{flex-shrink:50;min-width:76px}
+.nw-chip.nw-loc{flex-shrink:9999;min-width:76px}
 .nw-chip.on{box-shadow:none;background:var(--chip);color:var(--fg);font-weight:600}
 .nw-chip.nw-spo.on{background:var(--accent);color:#fff}
 .cmp .cmp-ta.nw-ta{min-height:120px;margin-top:var(--gap-note);padding:0;border-radius:0;background:none}
