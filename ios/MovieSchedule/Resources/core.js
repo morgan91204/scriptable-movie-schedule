@@ -33,6 +33,7 @@
     FESTIVAL_URL: () => FESTIVAL_URL,
     FORMATS: () => FORMATS,
     GENRES: () => GENRES,
+    GENRE_INTERACTIVE: () => GENRE_INTERACTIVE,
     GENRE_LIST: () => GENRE_LIST,
     GENRE_NONE: () => GENRE_NONE,
     GIFT_HALLS: () => GIFT_HALLS,
@@ -226,6 +227,7 @@
     foregroundTask: () => foregroundTask,
     forgetMyVotes: () => forgetMyVotes,
     formatsOf: () => formatsOf,
+    genreFirst: () => genreFirst,
     genreNames: () => genreNames,
     giftImg: () => giftImg,
     giftKind: () => giftKind,
@@ -3955,7 +3957,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/ratings-years.json";
   var GENRE_NONE = "無類別";
+  var GENRE_INTERACTIVE = 1;
   var GENRES = {
+    [GENRE_INTERACTIVE]: "互動式電影",
     28: "動作",
     12: "冒險",
     16: "動畫",
@@ -3977,7 +3981,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     37: "西部"
   };
   var GENRE_LIST = Object.keys(GENRES).map((c) => ({ code: Number(c), label: GENRES[Number(c)] }));
-  var genreNames = (g) => Array.isArray(g) ? g.map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : [];
+  var genreFirst = (g) => g.indexOf(GENRE_INTERACTIVE) > 0 ? [GENRE_INTERACTIVE, ...g.filter((n) => n !== GENRE_INTERACTIVE)] : g;
+  var genreNames = (g) => Array.isArray(g) ? genreFirst(g).map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : [];
   async function movieGenres(title, release) {
     const ov = (await loadGenreOver().catch(() => ({})))[overKeyOf(title, release)];
     if (ov && ov.length) return genreNames(ov);
@@ -6726,7 +6731,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1245",
+    version: "2026.12.07-1343",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

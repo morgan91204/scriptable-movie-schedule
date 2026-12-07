@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.07-1245
+// @movie-schedule-app 電影行程 v2026.12.07-1343
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -19,7 +19,9 @@ var PLAN_WITHIN = 7 * 864e5;
 var PLAN_KEEP = 14 * 864e5;
 var META_PATCH_KEEP = 3 * 36e5;
 var showtimesAt = Date.now();
+var GENRE_INTERACTIVE = 1;
 var GENRES = {
+  [GENRE_INTERACTIVE]: "互動式電影",
   28: "動作",
   12: "冒險",
   16: "動畫",
@@ -2067,6 +2069,7 @@ var CHANGELOG = [
       { kind: "better", text: "發文頁換新版面：上面選電影和評分，中間直接寫，工具列貼在鍵盤上方；觀影紀錄（哪一天、在哪裡、跟誰看）和「有雷」改成電影下面的小按鈕" },
       { kind: "new", text: "現正上映多了「所有電影」：今天有場次的片全部列出來。票房排行只有官方那一週有紀錄的片，新上映的還不在裡面；排行上面會提醒另有幾部" },
       { kind: "better", text: "電影的狀態只分「上映中」和「已下檔」：查不到場次的一律算已下檔，不再另外標「少數戲院」；票房排行裡已經下檔的片也會標出來" },
+      { kind: "new", text: "電影類別多了「互動式電影」：有標的片會排在類別的第一個，也可以用類別篩選找；電影頁「回報」裡補類別、改類別時可以勾" },
       { kind: "better", text: "即將上映、影展的清單跟現正上映、歷年電影用同一種排法：片名下面的資訊一段一段分開，比較好讀" },
       { kind: "better", text: "貼文清單補回排序：發文時間、分數、片名；一部片發了好幾則的，會照每一則自己的發文時間排" },
       { kind: "new", text: "頭像可以換成自己上傳的照片：上傳後可以拖曳、縮放，選要留哪一塊；不放照片的話一樣是底色加表情符號。各處的小頭像也放大了一點" },
