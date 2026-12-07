@@ -3203,7 +3203,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return (boxData?.list.find((x) => communityKey(x.name) === ck)?.release || "").slice(0, 10);
   }
   function boxOfficeLines(x, by = "week", past = false) {
-    const week = x.week !== null && !x.since ? `${past ? "當週" : "本週"} ${money(x.week)}` : "";
+    const week = x.week !== null && !x.since ? `當週 ${money(x.week)}` : "";
     const total = `累計 ${money(x.total)}`;
     return [
       // 排的是哪一種，就把那個數字放前面
@@ -3213,7 +3213,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     ];
   }
   function boxSorts(b) {
-    const out = [{ id: "week", label: b.mode === "week" ? "本週" : "近期" }];
+    const out = [{ id: "week", label: b.mode === "week" ? "週次" : "近期" }];
     if (b.mode === "week") out.push({ id: "total", label: "累計" });
     if (boxYears(b).length) out.push({ id: "year", label: "年度" });
     return out;
@@ -3438,7 +3438,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       else if (rec && rec.y) rows.push(["上映類型", "首映"]);
     }
     if (x.theaters) rows.push(["上映戲院", `${x.theaters} 間`]);
-    if (x.week !== null && !x.since) rows.push(["本週票房", money(x.week)]);
+    if (x.week !== null && !x.since) rows.push(["當週票房", money(x.week)]);
     const first = boxFirstRun(x), orig = boxOrigYear(x), rerun = !!first || rerunByName(x.name) || !!orig;
     rows.push([rerun ? "這次重映累計" : "累計票房", `${money(x.total)}（${num(x.total)} 元）`]);
     if (first) {
@@ -3485,7 +3485,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const scope = (opt.scope === "year" || opt.sort === "year") && yearOptions.length ? "year" : "now";
     const yearSorts = [{ id: "total", label: "票房" }, { id: "rating", label: "評分" }, { id: "cinemas", label: "累計院數" }, { id: "date", label: "上映日期" }, { id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" }];
     const sortsAll = [{ id: "cinemas", label: "所有電影" }];
-    if (b) sortsAll.push({ id: "week", label: b.mode === "week" ? "本週票房" : "近期票房" });
+    if (b) sortsAll.push({ id: "week", label: b.mode === "week" ? "週次票房" : "近期票房" });
     if (b && b.mode === "week") sortsAll.push({ id: "total", label: "累計票房" });
     sortsAll.push({ id: "rating", label: "評分" }, { id: "date", label: "上映日期" });
     if (b) sortsAll.push({ id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" });
@@ -3548,8 +3548,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const m = match(x.name) || null;
       const [moneyLine, info] = boxOfficeLines(x, by, past);
       const weekly = x.week !== null && !x.since;
-      const hi = by === "week" ? weekly ? { kind: "money", text: money(x.week), tier: "none", note: past ? "當週" : "本週" } : { kind: "money", text: money(x.total), tier: "none", note: past ? "上映至當時" : "上映至今" } : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
-      const other = by === "week" ? weekly ? `累計 ${money(x.total)}` : "" : by === "total" && weekly ? `本週 ${money(x.week)}` : "";
+      const hi = by === "week" ? weekly ? { kind: "money", text: money(x.week), tier: "none", note: "當週" } : { kind: "money", text: money(x.total), tier: "none", note: past ? "上映至當時" : "上映至今" } : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
+      const other = by === "week" ? weekly ? `累計 ${money(x.total)}` : "" : by === "total" && weekly ? `當週 ${money(x.week)}` : "";
       void moneyLine;
       const st = past ? "now" : boxStatus(x, m);
       return { key: `${x.name}|${x.release}`, rank: x.rank, name: x.name, x, m, lines: other ? [other, info] : [info, ""], light: old && !m, hi, ...st !== "now" ? { status: st } : {} };
@@ -6726,7 +6726,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1225",
+    version: "2026.12.07-1226",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

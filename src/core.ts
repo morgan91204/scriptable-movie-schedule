@@ -2477,7 +2477,7 @@ export function releaseOf(title: string): string {
 /** 票房排行每一列的兩行說明：第一行金額，第二行上映日期與戲院數 */
 /** past = 看的是過去某一週的排行：金額是「當週」，累計是到那一週為止 */
 export function boxOfficeLines(x: BoxOfficeItem, by: BoxSort = "week", past = false): [string, string] {
-  const week = x.week !== null && !x.since ? `${past ? "當週" : "本週"} ${money(x.week)}` : "";
+  const week = x.week !== null && !x.since ? `當週 ${money(x.week)}` : "";
   const total = `累計 ${money(x.total)}`;
   return [
     // 排的是哪一種，就把那個數字放前面
@@ -2491,7 +2491,7 @@ export function boxOfficeLines(x: BoxOfficeItem, by: BoxSort = "week", past = fa
 export type BoxSort = "week" | "total" | "year";
 /** 這份資料可以用的排法與按鈕上的字（還沒有週票房、或舊資料沒有年度排行時，選項會少） */
 export function boxSorts(b: BoxOffice): { id: BoxSort; label: string }[] {
-  const out: { id: BoxSort; label: string }[] = [{ id: "week", label: b.mode === "week" ? "本週" : "近期" }];
+  const out: { id: BoxSort; label: string }[] = [{ id: "week", label: b.mode === "week" ? "週次" : "近期" }];
   if (b.mode === "week") out.push({ id: "total", label: "累計" });
   if (boxYears(b).length) out.push({ id: "year", label: "年度" });
   return out;
@@ -2739,7 +2739,7 @@ export function boxInfoRows(x: BoxOfficeItem, info: BoxInfo | null): [string, st
     else if (rec && rec.y) rows.push(["上映類型", "首映"]);
   }
   if (x.theaters) rows.push(["上映戲院", `${x.theaters} 間`]);
-  if (x.week !== null && !x.since) rows.push(["本週票房", money(x.week)]);
+  if (x.week !== null && !x.since) rows.push(["當週票房", money(x.week)]);
   // 重映的片：官方的累計只算這一次重映，寫清楚，並把首輪的票房列在下面（資料從 2016 年開始，更早的首輪沒有數字）
   const first = boxFirstRun(x), orig = boxOrigYear(x), rerun = !!first || rerunByName(x.name) || !!orig;
   rows.push([rerun ? "這次重映累計" : "累計票房", `${money(x.total)}（${num(x.total)} 元）`]);
@@ -2830,7 +2830,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const yearSorts: MovieBoard["sorts"] = [{ id: "total", label: "票房" }, { id: "rating", label: "評分" }, { id: "cinemas", label: "累計院數" }, { id: "date", label: "上映日期" }, { id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" }];
   // 「所有電影」放最前面：今天有場次的片全部列出來（依放映影城數排）。票房排行只有官方那一週有紀錄的片，新上映的還不在裡面
   const sortsAll: MovieBoard["sorts"] = [{ id: "cinemas", label: "所有電影" }];
-  if (b) sortsAll.push({ id: "week", label: b.mode === "week" ? "本週票房" : "近期票房" });
+  if (b) sortsAll.push({ id: "week", label: b.mode === "week" ? "週次票房" : "近期票房" });
   if (b && b.mode === "week") sortsAll.push({ id: "total", label: "累計票房" });
   sortsAll.push({ id: "rating", label: "評分" }, { id: "date", label: "上映日期" });
   if (b) sortsAll.push({ id: "tickets", label: "累計票數" }, { id: "price", label: "平均票價" });
@@ -2889,9 +2889,9 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
     // 重點欄放排序依據的那個金額；說明行只留另一個金額（沒有就把第二行往上移）
     const weekly = x.week !== null && !x.since;
     const hi: EntryHi = by === "week"
-      ? (weekly ? { kind: "money", text: money(x.week as number), tier: "none", note: past ? "當週" : "本週" } : { kind: "money", text: money(x.total), tier: "none", note: past ? "上映至當時" : "上映至今" })
+      ? (weekly ? { kind: "money", text: money(x.week as number), tier: "none", note: "當週" } : { kind: "money", text: money(x.total), tier: "none", note: past ? "上映至當時" : "上映至今" })
       : { kind: "money", text: money(x.total), tier: "none", note: "累計" };
-    const other = by === "week" ? (weekly ? `累計 ${money(x.total)}` : "") : by === "total" && weekly ? `本週 ${money(x.week as number)}` : "";
+    const other = by === "week" ? (weekly ? `累計 ${money(x.total)}` : "") : by === "total" && weekly ? `當週 ${money(x.week as number)}` : "";
     void moneyLine;
     // 今天已經查不到場次的片標出來（跟歷年電影同一套判斷：票房那一週還有賣票的算「少數戲院」，沒有的算「已下檔」）；看過去的週次不標
     const st = past ? "now" : boxStatus(x, m);
