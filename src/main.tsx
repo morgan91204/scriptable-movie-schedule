@@ -2912,7 +2912,7 @@ class App {
   movePlan: { kind: "merge" | "split" | "unsplit" | "retag" | "unmerge"; fid: string; nf?: string; from: string; to: string; label: string; entries: number; gifts: number; both: number; favs: number; votes: number; notes: number } | null = null; // 合併／分開：伺服器算好「會搬幾筆」、等管理員按確定
   async adminAuditView(): Promise<string> {
     const sy = this.sync();
-    type Row = { k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number /* 只在公開評分總表裡有 */; fids?: Record<string, number> /* 紀錄上記的正式編號 → 筆數 */ };
+    type Row = { cc?: number /* 今天幾間影城在演（只有還沒有資料的上映中片名會帶） */; k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number /* 只在公開評分總表裡有 */; fids?: Record<string, number> /* 紀錄上記的正式編號 → 筆數 */ };
     let list: Row[] = [], users = 0, failed = "";
     let merged: { from: string; to: string; fid: string; at: number; both: number }[] = []; // 留有紀錄、可以復原的合併
     try { const r = await sy.adm("users", { op: "film-audit" }); list = r.list || []; users = r.users || 0; merged = Array.isArray(r.merges) ? r.merges : []; } catch (e) { failed = String((e as Error)?.message || e); }
@@ -2923,7 +2923,7 @@ class App {
     // 上映中、還沒有人留下資料的片名（「神隱少女_25周年紀念」這種）：只拿來找「同一個編號、片名不同」的合併候選，不算進上面的統計。
     // 先合併好，之後寫在這個片名底下的評分、貼文、片單就會直接放到同一個討論區
     const have = new Set(list.map((r) => communityKey(r.title)).concat(list.map((r) => r.k)));
-    const idle: Row[] = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title))).map((m) => ({ k: communityKey(m.title), title: m.title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0 }));
+    const idle: Row[] = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title))).map((m) => ({ k: communityKey(m.title), title: m.title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, cc: m.cinemaCount || 0 }));
     if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
     const got = (r: Row) => ids[r.title] || { id: "", src: "" };
     const use = (r: Row) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `貼文 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : "", r.pub ? "只有匿名評分" : ""].filter(Boolean).join("｜") || "還沒有資料";
@@ -2945,7 +2945,7 @@ class App {
     type Move = { kind: "merge" | "split" | "unsplit" | "retag" | "unmerge"; fid: string; nf?: string; from: string; to: string; label: string; sub: string };
     const cand: Move[] = [];
     for (const id of merges) {
-      const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a) || a.title.length - b.title.length); // 資料一樣多（都沒有）：片名短的那個當主要的
+      const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length); // 資料一樣多（都沒有）：放映影城多的當主要的，再來才是片名短的
       const official = /^(tt\d{6,10}|tm\d{1,9})$/.test(id) ? id : "";
       for (const r of rows.slice(1)) if (r.k !== rows[0].k) cand.push({ kind: "merge", fid: official, from: r.k, to: rows[0].k, label: `《${r.title}》併入《${rows[0].title}》`, sub: `${id}｜${use(r)}` });
     }
