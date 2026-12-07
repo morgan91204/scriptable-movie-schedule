@@ -2322,6 +2322,7 @@ function mergeSameMovies(list: TwMovie[]): TwMovie[] {
  *  清單上寫的間數才會跟點進電影頁看到的一樣。原本清單用的是場次通片單上的數字：只算場次通自己的影城，
  *  而且半夜場次通還停在前一天時，數的是前一天剩下的場次（黑球：清單 11 間、電影頁 27 間）。
  *  全部用伺服器抓好的資料（手機上通常已經有了），最多等 2.5 秒；讀不到就回傳 null、清單照舊用場次通的數字 */
+let countsHadNear = false;
 async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay> | null): Promise<Record<string, { all: number; extra: number; off: number }> | null> {
   const today = todayTPE();
   const [near, off, at] = await Promise.race([
@@ -2335,6 +2336,7 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
   // 過了保鮮期（伺服器好幾個小時沒更新）：手機上存的那一份只要還有今天的場次就照樣拿來數
   const nearD = near || servedStale<TwData>("tw-near"), offD = off || servedStale<OfficialData>("official"), atD = at || servedStale<AtData>("at-data");
   if (!nearD && !offD && !atD) return null;
+  countsHadNear = !!nearD && Object.keys(nearD.days || {}).length >= 60; // 伺服器抓好的場次通資料夠完整（全部影城都在）：用它數出來的就跟電影頁一樣
   const bySlug: Record<string, string> = {};
   for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...(m.alts || [])]) { bySlug[normTitle(t)] = m.slug; bySlug[communityKey(t)] = m.slug; bySlug[plainTitle(t)] = m.slug; }
   const sets: Record<string, Record<string, 1>> = {};
@@ -2440,13 +2442,23 @@ export async function loadMovies(): Promise<TwMovie[]> {
     const counts = await todayCinemaCounts(merged, chain).catch(() => null);
     // 同一部片在場次通分成好幾頁的：各頁的間數會重複算到同一間影城，用最多的那一頁當底
     const twCount = (m: TwMovie): number => { const alts = altSlugs[m.slug] || []; return alts.length ? Math.max(0, ...[m.slug, ...alts].map((sl) => (list.find((x) => x.slug === sl) || { cinemaCount: 0 }).cinemaCount || 0)) : m.cinemaCount || 0; };
-    if (counts) for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = Math.max(counts[m.slug].all, twCount(m) + counts[m.slug].extra);
+    // 伺服器那份場次通資料現在涵蓋全部影城：照它一間一間數出來的（all）就是電影頁會列的影城，直接用。
+    // 場次通片單上自己寫的間數會多算（今天場次已經演完的、新光／in89 以官網為準拿掉的也算在內：高寮大劫片單 65、電影頁 64），不再拿來取大的。
+    // 伺服器資料不完整（讀不到、影城太少）時才退回舊算法；分成好幾頁的片不加「場次通以外的那幾間」（各頁互相重複），下面照電影頁那一份重數
+    if (counts) for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = countsHadNear ? counts[m.slug].all : Math.max(counts[m.slug].all, twCount(m) + ((altSlugs[m.slug] || []).length ? 0 : counts[m.slug].extra));
     // 分成好幾頁的片（神隱少女：一般版、紀念版…）：各頁的影城有的重複、有的不重複，片單上的數字算不準（清單 72 間、電影頁 77 間）。
     // 這種片不多：在背景把電影頁今天那一份讀來數（跟電影頁同一份資料），數好就更新，不讓清單等
     const later: (() => Promise<unknown>)[] = []; // 等片單記好再開始（電影頁那一份會回頭查片單）
     if (counts) for (const m of merged) if (!m.comingSoon && (altSlugs[m.slug] || []).length) {
-      const c = counts[m.slug] || { all: 0, extra: 0, off: 0 };
-      later.push(() => movieDay(m.slug, undefined).then((d) => { if (d.date === today && moviesCache && moviesCache.indexOf(m) >= 0) m.cinemaCount = Math.max(m.cinemaCount || 0, new Set(d.cinemas.map((x) => x.id)).size + c.off); }).catch(() => undefined));
+      // 跟電影頁同一個算法：電影頁今天那一份的影城，加上官網來源、只有開眼有的戲院裡還沒算到的（那一份多半已經含這些戲院，
+      // 原本再加一次 off 會重複算：神隱少女清單 98 間、電影頁 78 間）。數好就直接用這個數字，不取大的
+      later.push(() => movieDay(m.slug, undefined).then(async (d) => {
+        if (d.date !== today) return;
+        const ids = new Set(d.cinemas.map((x) => x.id));
+        const off = await officialCinemasFor(d.title || m.title, [today]).catch(() => ({} as Record<string, TwMovieCinema[]>));
+        for (const x of off[today] || []) ids.add(x.id);
+        if (moviesCache && moviesCache.indexOf(m) >= 0 && ids.size) m.cinemaCount = ids.size;
+      }).catch(() => undefined));
     }
     const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999")); // 快上映的排前面
     moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];

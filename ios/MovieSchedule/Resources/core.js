@@ -3046,6 +3046,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       };
     });
   }
+  var countsHadNear = false;
   async function todayCinemaCounts(list, chain) {
     const today = todayTPE();
     const [near, off, at] = await Promise.race([
@@ -3058,6 +3059,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     ]);
     const nearD = near || servedStale("tw-near"), offD = off || servedStale("official"), atD = at || servedStale("at-data");
     if (!nearD && !offD && !atD) return null;
+    countsHadNear = !!nearD && Object.keys(nearD.days || {}).length >= 60;
     const bySlug = {};
     for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...m.alts || []]) {
       bySlug[normTitle(t)] = m.slug;
@@ -3175,14 +3177,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         return alts.length ? Math.max(0, ...[m.slug, ...alts].map((sl) => (list.find((x) => x.slug === sl) || { cinemaCount: 0 }).cinemaCount || 0)) : m.cinemaCount || 0;
       };
       if (counts) {
-        for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = Math.max(counts[m.slug].all, twCount(m) + counts[m.slug].extra);
+        for (const m of merged) if (!m.comingSoon && counts[m.slug]) m.cinemaCount = countsHadNear ? counts[m.slug].all : Math.max(counts[m.slug].all, twCount(m) + ((altSlugs[m.slug] || []).length ? 0 : counts[m.slug].extra));
       }
       const later = [];
       if (counts) {
         for (const m of merged) if (!m.comingSoon && (altSlugs[m.slug] || []).length) {
-          const c = counts[m.slug] || { all: 0, extra: 0, off: 0 };
-          later.push(() => movieDay(m.slug, void 0).then((d) => {
-            if (d.date === today && moviesCache && moviesCache.indexOf(m) >= 0) m.cinemaCount = Math.max(m.cinemaCount || 0, new Set(d.cinemas.map((x) => x.id)).size + c.off);
+          later.push(() => movieDay(m.slug, void 0).then(async (d) => {
+            if (d.date !== today) return;
+            const ids = new Set(d.cinemas.map((x) => x.id));
+            const off = await officialCinemasFor(d.title || m.title, [today]).catch(() => ({}));
+            for (const x of off[today] || []) ids.add(x.id);
+            if (moviesCache && moviesCache.indexOf(m) >= 0 && ids.size) m.cinemaCount = ids.size;
           }).catch(() => void 0));
         }
       }
@@ -6750,7 +6755,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1620",
+    version: "2026.12.07-1630",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
