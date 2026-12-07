@@ -652,27 +652,36 @@ class App {
     else this.go(() => this.boxMovieView(tw.x), `讀取《${tw.x.name}》…`);
     return true;
   }
-  async openCatalog(c: CatalogCandidate): Promise<void> {
+  /** TMDB 搜尋結果的一筆是哪一部（不開頁面）：台灣資料裡認定成同一個 IMDb 編號的片（tw）→ 片名相同、年份對得上的那一部（same = 片名）→ 都沒有才建檔（film）。
+   *  電影頁（openCatalog）和發文頁選片共用，兩邊才會認成同一部 */
+  async catalogResolve(c: CatalogCandidate): Promise<{ tw: Awaited<ReturnType<typeof twFilmOfImdb>>; same: string; film: CatalogFilm | null }> {
     const name = c.t || c.o;
-    try {
-      const pk = await catalogPeek(c.id);
-      if (await this.openTw(await twFilmOfImdb(pk.id).catch(() => null))) return;
-      let dis = false;
-      if (!pk.film) {
-        const hits = await globalSearch(name, []).catch(() => null);
-        const same = (t: string) => communityKey(t) === communityKey(name);
-        const ys: number[] = [];
-        const thisYear = Number(todayTPE().slice(0, 4));
-        if (hits) {
-          for (const m of hits.now) if (same(m.title)) ys.push(Number((m.release || "").slice(0, 4)) || thisYear);
-          for (const e of hits.soon) if (same(e.title)) ys.push(Number(((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4)) || thisYear);
-          for (const x of hits.year) if (same(x.name)) ys.push(Number(String(x.release || "").slice(0, 4)) || 0);
-        }
-        // TMDB 記的台灣上映年（ty）對得上的也算同一部（重映）
-        if (ys.some((y) => y && ((c.y && Math.abs(y - c.y) <= 1) || (c.ty && Math.abs(y - c.ty) <= 1)))) { await this.openTitle(name); return; }
-        dis = ys.length > 0;
+    const pk = await catalogPeek(c.id);
+    const tw = await twFilmOfImdb(pk.id).catch(() => null);
+    if (tw) return { tw, same: "", film: null };
+    let dis = false;
+    if (!pk.film) {
+      const hits = await globalSearch(name, []).catch(() => null);
+      const same = (t: string) => communityKey(t) === communityKey(name);
+      const ys: number[] = [];
+      const thisYear = Number(todayTPE().slice(0, 4));
+      if (hits) {
+        for (const m of hits.now) if (same(m.title)) ys.push(Number((m.release || "").slice(0, 4)) || thisYear);
+        for (const e of hits.soon) if (same(e.title)) ys.push(Number(((e.m ? e.m.release : e.u ? e.u.release : "") || "").slice(0, 4)) || thisYear);
+        for (const x of hits.year) if (same(x.name)) ys.push(Number(String(x.release || "").slice(0, 4)) || 0);
       }
-      const f = await catalogOpen(c.id, dis);
+      // TMDB 記的台灣上映年（ty）對得上的也算同一部（重映）
+      if (ys.some((y) => y && ((c.y && Math.abs(y - c.y) <= 1) || (c.ty && Math.abs(y - c.ty) <= 1)))) return { tw: null, same: name, film: null };
+      dis = ys.length > 0;
+    }
+    return { tw: null, same: "", film: await catalogOpen(c.id, dis) };
+  }
+  async openCatalog(c: CatalogCandidate): Promise<void> {
+    try {
+      const r = await this.catalogResolve(c);
+      if (r.tw) { await this.openTw(r.tw); return; }
+      if (r.same) { await this.openTitle(r.same); return; }
+      const f = r.film!;
       this.go(() => this.favMovieView({ key: communityKey(f.title), title: f.title, en: f.o && f.o !== f.title ? f.o : undefined, at: 0 }), `讀取《${f.title}》…`);
     } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
   }
@@ -2559,9 +2568,10 @@ class App {
   async giftPickView(): Promise<string> {
     const q = this.giftQ.trim();
     const diary = await this.myDiary().catch(() => [] as DiaryEntry[]);
-    const rows: { title: string; sub: string; release?: string }[] = [];
+    const rows: { title: string; sub: string; release?: string; cat?: CatalogCandidate }[] = [];
     const seen: Record<string, 1> = {};
     const add = (title: string, sub: string, release?: string) => { const k = communityKey(title); if (!title || seen[k]) return; seen[k] = 1; rows.push({ title, sub, release }); };
+    let catWait = false; // 所有電影（TMDB）那一份還在查
     if (!q) diary.slice(0, 20).forEach((e) => add(e.title, "在我的片單"));
     else {
       const key = q.toLowerCase().replace(/\s+/g, "");
@@ -2572,14 +2582,34 @@ class App {
         hits.soon.forEach((x) => add(x.title, "即將上映"));
         hits.year.forEach((x) => add(x.name, x.release ? `${x.release.slice(0, 4)} 年上映` : "歷年電影", x.release));
       }
+      // 所有電影（TMDB）：場次、票房資料裡沒有的片也找得到，跟首頁的搜尋同一份。停手 0.7 秒才去查（省查詢額度），查好再補上
+      if (Array.from(q).length >= 2) {
+        if (!this.postCatJob || this.postCatJob.q !== q) this.postCatJob = { q, job: sleep(700).then(() => (this.postQ.trim() === q ? catalogFind(q) : [])).catch(() => [] as CatalogCandidate[]) };
+        const job = this.postCatJob.job;
+        const got = await Promise.race([job, sleep(0).then(() => null)]);
+        if (!got) { this.late = [job]; catWait = true; }
+        // 台灣資料裡已經列出來的同一部（片名相同、年份對得上）不重複列；同名但年份差很多的是另一部片，照列（副標有年份）
+        const twY: Record<string, number[]> = {};
+        const thisYear = Number(todayTPE().slice(0, 4));
+        if (hits) {
+          for (const m of hits.now) (twY[communityKey(m.title)] ||= []).push(Number((m.release || "").slice(0, 4)) || thisYear);
+          for (const e of hits.soon) (twY[communityKey(e.title)] ||= []).push(thisYear);
+          for (const x of hits.year) (twY[communityKey(x.name)] ||= []).push(Number(String(x.release || "").slice(0, 4)) || 0);
+        }
+        for (const c of got || []) {
+          const name = c.t || c.o;
+          if (!name || (twY[communityKey(name)] || []).some((y) => y && ((c.y && Math.abs(y - c.y) <= 1) || (c.ty && Math.abs(y - c.ty) <= 1)))) continue;
+          rows.push({ title: name, sub: [c.y ? `${c.y} 年` : "", c.o && c.o !== c.t ? c.o : ""].filter(Boolean).join("｜") || "所有電影", cat: c });
+        }
+      }
     }
     return (
       <Page title="記錄特典" subtitle="先選是哪一部片" onBack={() => this.back()}>
         {/* 搜尋框直接放在頁面上（跟其他頁一樣）：包在卡片裡，選取時的藍框會被卡片裁掉，只剩上面一條線 */}
         <Search mag value={this.giftQ} placeholder="搜尋片名" autofocus onInput={(t) => { this.giftQ = t; }} />
-        <Section title={q ? `找到 ${rows.length} 部` : rows.length ? "我的片單（最近 20 部）" : ""}>
+        <Section title={q ? (catWait && !rows.length ? "" : `找到 ${rows.length} 部`) : rows.length ? "我的片單（最近 20 部）" : ""}>
           {rows.slice(0, 40).map((r) => <Item icon="🎬" title={r.title} subtitle={r.sub} onTap={() => this.openGiftForm(r.title, { release: r.release })} />)}
-          {!rows.length ? <Empty icon="🔎" text={q ? "找不到這部片，換個關鍵字試試" : "輸入片名來找"} /> : null}
+          {!rows.length ? <Empty icon="🔎" text={q ? (catWait ? "搜尋中…" : "找不到這部片，換個關鍵字試試") : "輸入片名來找"} /> : null}
         </Section>
       </Page>
     );
@@ -3612,9 +3642,12 @@ class App {
       finally { this.postBusy = false; }
     };
     // 版面：上面 ✕／選電影與評分／發佈，中間電影小貼紙＋觀影紀錄的小膠囊＋輸入區，下面是跟留言同一排的工具列（貼在鍵盤上方）
-    const rel = d.title ? d.release || releaseOf(d.title) || "" : "";
-    const genres = d.title ? await Promise.race([movieGenres(d.title, rel || undefined).catch(() => [] as string[]), sleep(1500).then(() => [] as string[])]) : [];
-    const meta = [/^\d{4}/.test(rel) ? rel.slice(0, 4) : "", genres.slice(0, 2).join("、")].filter(Boolean).join("・");
+    // 小貼紙第二行：年份・類別・片長。先認定是哪一部（跟點片名開電影頁同一套找法），資料都跟著那個認定走，才會跟電影頁一樣。
+    // 選片的時候已經先查好了（pick）；從草稿、既有貼文進來的第一次要等一下
+    const info = d.title ? await Promise.race([this.postFilmInfo(d.title, d.release).catch(() => null), sleep(4000).then(() => null)]) : null;
+    const rel = info ? info.release : d.title ? d.release || "" : "";
+    const genres = info ? info.genres : [], mins = info ? info.runtime : 0;
+    const meta = [/^\d{4}/.test(rel) ? rel.slice(0, 4) : "", genres.slice(0, 2).join("、"), mins ? `${mins} 分鐘` : ""].filter(Boolean).join("・");
     const openPick = (v?: Record<string, string>) => { keep(v); if (!d.title) return pickFilm(); this.postSheet = "pick"; this.postSheetAnim = true; };
     const openRec = (v?: Record<string, string>) => { keep(v); this.postSheet = "rec"; this.postSheetAnim = true; };
     const closeSheet = () => { this.postSheet = ""; };
@@ -3720,13 +3753,52 @@ class App {
     );
   }
   /** 發文：選是哪一部片（我的片單、上映中、即將上映、歷年） */
+  postCatJob: { q: string; job: Promise<CatalogCandidate[]> } | null = null; // 發文選片：同一個字在所有電影（TMDB）裡找到的
+  postInfoMem: Record<string, Promise<{ release: string; runtime: number; genres: string[] }>> = {};
+  /** 發文頁選的這部片是哪一部：跟 openTitle 同一套找法（片單上記的電影編號 → 現在認定成那個編號的片；沒有編號才用片名找），
+   *  回傳那一部的上映日、片長、類別。都照這個認定去查，結果就跟點進電影頁看到的一樣 */
+  postFilmInfo(title: string, release?: string): Promise<{ release: string; runtime: number; genres: string[] }> {
+    return (this.postInfoMem[title + "|" + (release || "")] ||= (async () => {
+      const day = (v: unknown) => String(v || "").slice(0, 10);
+      const yr = (v: unknown) => Number(String(v || "").slice(0, 4)) || 0;
+      await dataReady();
+      const k = dataKey(title, release);
+      const fid = ((await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === k) || { fid: "" }).fid || "";
+      const tw = /^tt\d+$/.test(fid) ? await twFilmOfImdb(fid).catch(() => null) : null;
+      let rel = "", rt = 0, name = title;
+      if (tw) { name = tw.kind === "now" ? tw.m.title : tw.kind === "soon" ? tw.u.title : tw.x.name; rel = day(tw.kind === "now" ? tw.m.release : tw.kind === "soon" ? tw.u.release : tw.x.release); rt = tw.kind === "now" ? tw.m.runtime || 0 : 0; }
+      else {
+        const row = (await favMovieRows({ ...this.settings, favMovies: [{ key: communityKey(title), title, at: 0 }] }).catch(() => [] as FavRow[]))[0];
+        const t = row ? row.target : null;
+        if (t && t.kind === "movie") { rel = day(t.m.release); rt = t.m.runtime || 0; }
+        else if (t && t.kind === "soon") rel = day(t.u.release);
+        else if (t && t.kind === "box") rel = day(t.x.release);
+        else if (t && t.kind === "fest") rt = t.film.mins || 0;
+        else {
+          // 目前哪裡都沒有場次：跟 favMovieView 同一個順序——片庫建過檔的那一部，再來是歷年票房裡的那一部
+          await catalogKnow([title]).catch(() => undefined);
+          const cf = catalogHit(title);
+          if (cf) { rel = cf.y ? String(cf.y) : ""; rt = cf.rt || 0; }
+          else { const x = await favMovieBox({ key: communityKey(title), title, at: 0, ...(fid ? { fid } : {}) }).catch(() => null); if (x) { name = x.name; rel = day(x.release); } }
+        }
+        // 從搜尋結果挑的那一筆自己帶著上映日：找到的不是那一年的（同名的另一部）就照挑的那一筆
+        if (release && (!rel || Math.abs(yr(rel) - yr(release)) > 1)) { rel = day(release); rt = 0; }
+      }
+      const [genres, mins] = await Promise.all([
+        movieGenres(name, rel || undefined).catch(() => [] as string[]),
+        rt ? Promise.resolve(rt) : Promise.race([filmRuntime(name, rel || undefined).catch(() => 0), sleep(4000).then(() => 0)]),
+      ]);
+      return { release: rel, runtime: mins, genres };
+    })());
+  }
   async postFilmView(): Promise<string> {
     const d = this.postDraft!;
     const q = this.postQ.trim();
     const diary = await this.myDiary().catch(() => [] as DiaryEntry[]);
-    const rows: { title: string; sub: string; release?: string }[] = [];
+    const rows: { title: string; sub: string; release?: string; cat?: CatalogCandidate }[] = [];
     const seen: Record<string, 1> = {};
     const add = (title: string, sub: string, release?: string) => { const k = communityKey(title); if (!title || seen[k]) return; seen[k] = 1; rows.push({ title, sub, release }); };
+    let catWait = false; // 所有電影（TMDB）那一份還在查
     if (!q) diary.slice(0, 20).forEach((e) => add(e.title, e.s ? `在我的片單・${e.s} 分` : "在我的片單"));
     else {
       const key = q.toLowerCase().replace(/\s+/g, "");
@@ -3737,23 +3809,54 @@ class App {
         hits.soon.forEach((x) => add(x.title, "即將上映"));
         hits.year.forEach((x) => add(x.name, x.release ? `${x.release.slice(0, 4)} 年上映` : "歷年電影", x.release));
       }
+      // 所有電影（TMDB）：場次、票房資料裡沒有的片也找得到，跟首頁的搜尋同一份。停手 0.7 秒才去查（省查詢額度），查好再補上
+      if (Array.from(q).length >= 2) {
+        if (!this.postCatJob || this.postCatJob.q !== q) this.postCatJob = { q, job: sleep(700).then(() => (this.postQ.trim() === q ? catalogFind(q) : [])).catch(() => [] as CatalogCandidate[]) };
+        const job = this.postCatJob.job;
+        const got = await Promise.race([job, sleep(0).then(() => null)]);
+        if (!got) { this.late = [job]; catWait = true; }
+        // 台灣資料裡已經列出來的同一部（片名相同、年份對得上）不重複列；同名但年份差很多的是另一部片，照列（副標有年份）
+        const twY: Record<string, number[]> = {};
+        const thisYear = Number(todayTPE().slice(0, 4));
+        if (hits) {
+          for (const m of hits.now) (twY[communityKey(m.title)] ||= []).push(Number((m.release || "").slice(0, 4)) || thisYear);
+          for (const e of hits.soon) (twY[communityKey(e.title)] ||= []).push(thisYear);
+          for (const x of hits.year) (twY[communityKey(x.name)] ||= []).push(Number(String(x.release || "").slice(0, 4)) || 0);
+        }
+        for (const c of got || []) {
+          const name = c.t || c.o;
+          if (!name || (twY[communityKey(name)] || []).some((y) => y && ((c.y && Math.abs(y - c.y) <= 1) || (c.ty && Math.abs(y - c.ty) <= 1)))) continue;
+          rows.push({ title: name, sub: [c.y ? `${c.y} 年` : "", c.o && c.o !== c.t ? c.o : ""].filter(Boolean).join("｜") || "所有電影", cat: c });
+        }
+      }
     }
-    const pick = async (r: { title: string; release?: string }) => {
+    const pick = async (r0: { title: string; release?: string; cat?: CatalogCandidate }) => {
+      let r: { title: string; release?: string } = r0;
+      if (r0.cat) {
+        // TMDB 的那一筆：先認定是哪一部（台灣資料裡有同一部就用那一部的片名、上映日；沒有才建檔），跟從首頁點開同一套
+        try {
+          const got = await this.catalogResolve(r0.cat);
+          const day = (v: unknown) => String(v || "").slice(0, 10) || undefined;
+          r = got.tw ? (got.tw.kind === "now" ? { title: got.tw.m.title, release: day(got.tw.m.release) } : got.tw.kind === "soon" ? { title: got.tw.u.title, release: day(got.tw.u.release) } : { title: got.tw.x.name, release: day(got.tw.x.release) })
+            : got.same ? { title: got.same } : { title: got.film!.title };
+        } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
+      }
       await dataReady();
       const k = dataKey(r.title);
       const old = diary.find((e) => e.k === k);
       d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; d.sent = ""; d.sentId = 0; d.again = undefined;
       // 這部片之前記過的地點、日期、片友先帶出來（再發一次就是更新成新的）
       if (old) { d.loc = locOf(old) || d.loc; if (/^\d{4}-/.test(old.seen)) d.seen = old.seen; if (old.w && old.w.length) d.w = old.w.map((u) => u.name); }
+      await Promise.race([this.postFilmInfo(d.title, d.release).catch(() => null), sleep(6000)]); // 小貼紙上的年份、類別、片長先查好，回去就直接有
       if (!d.s) { this.postSheet = "pick"; this.postSheetAnim = true; } // 接著選分數
       this.back();
     };
     return (
       <Page title="新貼文" subtitle="選是哪一部片" noTabs onBack={() => this.back()}>
         <Search mag value={this.postQ} placeholder="搜尋片名" autofocus onInput={(t) => { this.postQ = t; }} />
-        <Section title={q ? `找到 ${rows.length} 部` : rows.length ? "我的片單（最近 20 部）" : ""}>
+        <Section title={q ? (catWait && !rows.length ? "" : `找到 ${rows.length} 部`) : rows.length ? "我的片單（最近 20 部）" : ""}>
           {rows.slice(0, 40).map((r) => <Item icon="🎬" title={r.title} subtitle={r.sub} onTap={() => pick(r)} />)}
-          {!rows.length ? <Empty icon="🔎" text={q ? "找不到這部片，換個關鍵字試試" : "輸入片名來找"} /> : null}
+          {!rows.length ? <Empty icon="🔎" text={q ? (catWait ? "搜尋中…" : "找不到這部片，換個關鍵字試試") : "輸入片名來找"} /> : null}
         </Section>
       </Page>
     );

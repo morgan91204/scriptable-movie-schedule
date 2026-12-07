@@ -3004,9 +3004,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function mergeSameMovies(list) {
     const groups = [];
     const byKey = {};
+    aliasSeed();
+    const byCk = {};
+    for (const m of list) byCk[communityKey(m.title)] ||= m;
+    const fwTo = (m) => {
+      const t = fwNow[communityKey(m.title)];
+      return t && byCk[t] && byCk[t] !== m && !fwNow[t] && byCk[t] || null;
+    };
     for (const m of list) {
-      const k = sameMovieKey(m.title);
-      const g = (byKey[k] ||= []).find((x) => x.every((o) => !o.runtime || !m.runtime || Math.abs(o.runtime - m.runtime) <= 5));
+      const to = fwTo(m);
+      const k = sameMovieKey((to || m).title);
+      const g = (byKey[k] ||= []).find((x) => to ? x.indexOf(to) >= 0 : x.every((o) => !!fwTo(o) || !o.runtime || !m.runtime || Math.abs(o.runtime - m.runtime) <= 5));
       if (g) g.push(m);
       else {
         const fresh = [m];
@@ -3017,7 +3025,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return groups.map((g) => {
       if (g.length === 1) return g[0];
       const plain = (m) => normTitle(m.title) === normTitle(baseTitle(m.title)) ? 0 : 1;
-      const main = g.slice().sort((a, b) => plain(a) - plain(b) || b.cinemaCount - a.cinemaCount)[0];
+      const main = g.slice().sort((a, b) => (fwTo(a) ? 1 : 0) - (fwTo(b) ? 1 : 0) || plain(a) - plain(b) || b.cinemaCount - a.cinemaCount)[0];
       const others = g.filter((m) => m !== main);
       const pick = (key) => main[key] || (others.find((o) => o[key]) || main)[key];
       const now = g.filter((m) => !m.comingSoon);
@@ -3112,6 +3120,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function loadMovies() {
     expireShowtimes();
     if (!moviesCache) {
+      await Promise.race([loadOverAll().catch(() => null), delay(1500)]);
       const list = await fillRuntimes(await parse("parseTwMovies", await getText(TW + "/movies/")));
       const meta = await loadMeta().catch(() => null);
       const today = todayTPE();
@@ -5791,6 +5800,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       aliasNow = n.alias;
       fwNow = n.fw;
+      moviesCache = null;
       return n;
     });
     genreOverMem = { at: Date.now(), job };
@@ -6740,7 +6750,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.07-1514",
+    version: "2026.12.07-1619",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

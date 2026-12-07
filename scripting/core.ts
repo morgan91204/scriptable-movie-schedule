@@ -2286,9 +2286,15 @@ const sameMovieKey = (title: string) => normTitle(baseTitle(title)).replace(/祕
 function mergeSameMovies(list: TwMovie[]): TwMovie[] {
   const groups: TwMovie[][] = [];
   const byKey: Record<string, TwMovie[][]> = {};
+  // 管理員合併過的片名（轉址表 fw：舊片名鍵 → 新片名鍵）：新片名也在片單上的話，兩筆併成同一列，不看片長（管理員已經認定是同一部）
+  aliasSeed();
+  const byCk: Record<string, TwMovie> = {};
+  for (const m of list) byCk[communityKey(m.title)] ||= m;
+  const fwTo = (m: TwMovie): TwMovie | null => { const t = fwNow[communityKey(m.title)]; return (t && byCk[t] && byCk[t] !== m && !fwNow[t] && byCk[t]) || null; };
   for (const m of list) {
-    const k = sameMovieKey(m.title);
-    const g = (byKey[k] ||= []).find((x) => x.every((o) => !o.runtime || !m.runtime || Math.abs(o.runtime - m.runtime) <= 5));
+    const to = fwTo(m);
+    const k = sameMovieKey((to || m).title);
+    const g = (byKey[k] ||= []).find((x) => (to ? x.indexOf(to) >= 0 : x.every((o) => !!fwTo(o) || !o.runtime || !m.runtime || Math.abs(o.runtime - m.runtime) <= 5)));
     if (g) g.push(m);
     else {
       const fresh = [m];
@@ -2300,7 +2306,7 @@ function mergeSameMovies(list: TwMovie[]): TwMovie[] {
     if (g.length === 1) return g[0];
     // 代表：片名最單純的（跟去掉裝飾字後一樣的優先），再來是影城最多的
     const plain = (m: TwMovie) => (normTitle(m.title) === normTitle(baseTitle(m.title)) ? 0 : 1);
-    const main = g.slice().sort((a, b) => plain(a) - plain(b) || b.cinemaCount - a.cinemaCount)[0];
+    const main = g.slice().sort((a, b) => (fwTo(a) ? 1 : 0) - (fwTo(b) ? 1 : 0) || plain(a) - plain(b) || b.cinemaCount - a.cinemaCount)[0]; // 被合併掉的片名不當代表
     const others = g.filter((m) => m !== main);
     const pick = <K extends keyof TwMovie>(key: K): TwMovie[K] => (main[key] || (others.find((o) => o[key]) || main)[key]) as TwMovie[K];
     const now = g.filter((m) => !m.comingSoon);
@@ -2383,6 +2389,7 @@ export function noteCinemaCount(slug: string, n: number): void {
 export async function loadMovies(): Promise<TwMovie[]> {
   expireShowtimes();
   if (!moviesCache) {
+    await Promise.race([loadOverAll().catch(() => null), delay(1500)]); // 管理員合併過的片名要併成一列：先等轉址表（手機上通常已經有了）
     const list = await fillRuntimes(await parse<TwMovie[]>("parseTwMovies", await getText(TW + "/movies/")));
     // 場次通的「即將上映」其實是「今天沒有場次、之後幾天才有」：已經上映過的片（只是今天剛好沒排）也在裡面。
     // 用伺服器查好的上映日期分開：上映日已過的歸回上映中（標「今天沒有場次」），其餘才是真的即將上映
@@ -5379,6 +5386,7 @@ export function noteMove(kind: "merge" | "split" | "unsplit" | "retag" | "unmerg
     if (kind === "merge") { n.fw[from] = to; for (const k of Object.keys(n.fw)) if (n.fw[k] === from) n.fw[k] = to; }
     try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n })); } catch (_) {}
     aliasNow = n.alias; fwNow = n.fw;
+    moviesCache = null; // 合併／復原後片單要重新併一次
     return n;
   });
   genreOverMem = { at: Date.now(), job };
