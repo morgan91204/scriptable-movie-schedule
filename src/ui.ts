@@ -284,7 +284,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .item.kv .body{flex:0 0 auto}
 .item.kv .right .rv{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--fg)}
 /* 電腦版（有滑鼠）：能點的地方游標變手指、滑過去有回饋；用鍵盤 Tab 走到的按鈕有外框 */
-@media(hover:hover) and (pointer:fine){[data-act]{cursor:pointer}.item.tap:hover{background:rgba(127,127,127,.09)}.wk-b:not(.off):hover,.wk-l:hover,.fav:hover,.item .act:hover{filter:brightness(.9)}.pp[data-act]:hover,.pp-go:hover{background:rgba(127,127,127,.09)}}
+@media(hover:hover) and (pointer:fine){[data-act]{cursor:pointer}.item.tap:hover{background:rgba(127,127,127,.09)}.wk-b:not(.off):hover,.wk-l:hover,.fav:hover,.item .act:hover{filter:brightness(.9)}.pp[data-act]:hover,.pp:has(>.pp-go:hover){background:rgba(127,127,127,.09)}.pp-act:hover{background:var(--line)}}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wk-nav{margin-left:auto;display:flex;align-items:center;gap:6px}
 /* 框裡的箭頭用畫的（兩條邊轉 45 度），不用字型裡的 ‹ ›：字型的符號在不同裝置上高低不一樣，對不準框的正中間 */
