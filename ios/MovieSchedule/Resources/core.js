@@ -143,6 +143,7 @@
     checkLatest: () => checkLatest,
     cinemaAddress: () => cinemaAddress,
     cinemaApp: () => cinemaApp,
+    cinemaNowId: () => cinemaNowId,
     cinemaPos: () => cinemaPos,
     cinemaSourceWarn: () => cinemaSourceWarn,
     clockLabel: () => clockLabel,
@@ -1465,6 +1466,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return main.concat(others);
   }
   var cinemaAlias = null;
+  function cinemaNowId(id) {
+    const moved = CINEMA_MOVED[id] || id;
+    return cinemaAlias && cinemaAlias[moved] || moved;
+  }
   var cinemaNameKey = (name) => String(name || "").replace(/臺/g, "台").replace(/影城|電影院|大戲院|戲院|影院|數位|[\s_（）()・·\-－—,，.]/g, "").replace(/[店館]$/, "").toLowerCase();
   function sameCinema(c, list) {
     const k = cinemaNameKey(c.name);
@@ -6992,7 +6997,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.09-0003",
+    version: "2026.12.09-0005",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

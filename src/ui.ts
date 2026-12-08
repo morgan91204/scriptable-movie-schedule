@@ -23,6 +23,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .bar-save{padding:6px 2px 6px 12px;font-size:17px;font-weight:600;color:var(--accent)}
 .bar-right{min-width:64px;text-align:right;font-size:13px;color:var(--fg2);white-space:nowrap}
 .bar-right:has(.bell),.bar-right:has(.fav){display:flex;justify-content:flex-end}
+.bar-acts{display:flex;align-items:center;gap:var(--gap-s)}.bar:has(.bar-acts .share) .back{min-width:76px}
 .bar-left{min-width:64px;display:flex;justify-content:flex-start}
 .bar-left .bell{margin:-6px 0 -6px -4px}
 .plus{position:relative;display:block;width:22px;height:22px}

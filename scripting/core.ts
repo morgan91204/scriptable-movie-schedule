@@ -481,6 +481,11 @@ export async function loadCinemas(): Promise<Cinema[]> {
 }
 /** 被併掉的戲院代碼 → 留下來的那一筆（收藏影城用） */
 let cinemaAlias: Record<string, string> | null = null;
+/** 影城代號現在對應的那一筆（分享連結用）：搬過來源的、被併掉的換成留下來的那一筆；要先讀過影城清單 */
+export function cinemaNowId(id: string): string {
+  const moved = CINEMA_MOVED[id] || id;
+  return (cinemaAlias && cinemaAlias[moved]) || moved;
+}
 /** 戲院名稱比對用：去掉「影城、電影院、店」這些通稱和空白符號 */
 const cinemaNameKey = (name: string) => String(name || "").replace(/臺/g, "台").replace(/影城|電影院|大戲院|戲院|影院|數位|[\s_（）()・·\-－—,，.]/g, "").replace(/[店館]$/, "").toLowerCase();
 /** list 裡有沒有跟 c 同一間的戲院：名稱（去掉通稱後）完全一樣；或同一個縣市、名稱有七成五以上相同 */

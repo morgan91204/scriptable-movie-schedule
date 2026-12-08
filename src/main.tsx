@@ -21,6 +21,7 @@ import {
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON } from "./jsx";
+import { cinemaNowId } from "./core";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
 // 日期欄：真正的日期輸入框透明地蓋在整列上。手機點下去就會開日曆；電腦版的瀏覽器只有點到小圖示才會開，所以點擊、按 Enter／空白鍵時自己叫它打開
 const DATE_OPEN = "try{this.showPicker()}catch(e){}";
@@ -5727,7 +5728,7 @@ class App {
     const now = nowHM();
     const upcoming = (t: string) => !isToday || t > now || lateIsTonight(c.source, t);
     return (
-      <Page title={cinemaLabel(c.name)} subtitle={`${c.city} ${c.district}`} onBack={() => this.back()} right={<button class={"fav" + (fav ? " on" : "")} aria-label={fav ? "取消收藏這間影城" : "收藏這間影城"} aria-pressed={fav ? "true" : "false"} onTap={() => this.toggleFav(c)}>{lucide(fav ? "heart!" : "heart", 18)}</button>}>
+      <Page title={cinemaLabel(c.name)} subtitle={`${c.city} ${c.district}`} onBack={() => this.back()} right={<span class="bar-acts"><button class={"fav" + (fav ? " on" : "")} aria-label={fav ? "取消收藏這間影城" : "收藏這間影城"} aria-pressed={fav ? "true" : "false"} onTap={() => this.toggleFav(c)}>{lucide(fav ? "heart!" : "heart", 18)}</button>{IS_WEB ? <button class="fav share" aria-label="分享這間影城的場次" onTap={() => this.shareCinema(c, date)}>{SHARE_ICON}</button> : null}</span>}>
         {cinemaSourceWarn(c.id) ? <Note kind="warn" text={cinemaSourceWarn(c.id)} /> : null}
         {address ? <Section>{this.addressItem(c.name, address)}</Section> : null}
         {dates.length ? (
@@ -9064,6 +9065,11 @@ class App {
     const url = `${SITE_URL}/?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}`;
     await ShareSheet.present([`《${title}》${fest ? `｜${fest.name}` : ""}\n場次、評分、預告都在「片刻」：\n${url}`]);
   }
+  /** 分享影城的場次：連結帶影城代號和正在看的日期（?c=代號&d=日期），朋友點了直接開到這間影城那一天的場次（網頁版） */
+  async shareCinema(c: Cinema, date: string) {
+    const day = date ? dateLabel(date).replace(/ .*$/, "") : "";
+    await ShareSheet.present([`${cinemaLabel(c.name)}${day ? `｜${day}` : ""}的場次\n在「片刻」看場次、加入行事曆：\n${SITE_URL}/?c=${encodeURIComponent(c.id)}${date ? `&d=${date}` : ""}`]);
+  }
   /** 分享影人頁：連結帶 TMDB 人物編號（?pe=編號），朋友點了直接開到這位影人的頁面（網頁版） */
   async sharePerson(id: number, name: string) {
     await ShareSheet.present([`${name}\n作品、上映中的電影都在「片刻」：\n${SITE_URL}/?pe=${id}`]);
@@ -9084,6 +9090,19 @@ class App {
       this.switchTab("settings");
       if (r && r.user) this.go(() => this.profileView(r.user.name), "讀取個人頁…");
       else this.go(() => <Page title="個人頁" onBack={() => this.back()}><Note kind="warn" text="找不到這個帳號（可能已經刪除）。" /></Page>);
+      return;
+    }
+    // 影城場次的分享連結（?c=影城代號&d=日期）：代號被併掉、搬過來源的，換成現在那一筆
+    const cid = param("c").trim().slice(0, 40);
+    if (cid) {
+      if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
+      const now = cinemaNowId(cid);
+      const c = this.cinemas.find((x) => x.id === now);
+      this.switchTab("cinemas");
+      if (!c) { this.go(() => <Page title="找不到這間影城" onBack={() => this.back()}><Note kind="warn" text="這間影城目前不在片刻的影城清單裡。" /></Page>); return; }
+      const d = param("d");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) this.cinemaDay[c.id] = d; // 已經過了或沒有這天的場次：影城頁自己會退回今天
+      this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`);
       return;
     }
     // 影人頁的分享連結（?pe=TMDB 人物編號）
