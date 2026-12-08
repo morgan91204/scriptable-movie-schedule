@@ -771,7 +771,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pp-bio.clamp .pp-bio-t{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .pp-bio-act{display:flex;gap:20px;padding:4px var(--inset) 8px}
 .pp-bio-act button{height:36px;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--accent)}
-.pp-head{display:flex;align-items:center;gap:14px;padding:4px var(--inset) 0}.pp-head .pp-t b{font-size:21px}
+.pp-head{display:flex;align-items:center;gap:14px;padding:4px var(--inset) 0}.pp-acts{flex:none;display:flex;align-items:center;gap:var(--gap-s)}.pp-head .pp-t b{font-size:21px}
 .about-more{display:block;width:100%;padding:0 14px 12px;font-size:13.5px;color:var(--accent);text-align:left}
 .foot-link{display:block;margin:14px auto 0;padding:8px 10px;font-size:12.5px;color:var(--fg2);text-align:center}
 .hero .poster{width:112px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--chip);box-shadow:0 4px 14px rgba(0,0,0,.25);flex:none}

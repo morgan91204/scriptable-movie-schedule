@@ -20,7 +20,7 @@ import {
   hallOf, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, skAudit, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
-import { setTabBar, setBackGuard, esc, GUIDE_ICONS } from "./jsx";
+import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON } from "./jsx";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
 // 日期欄：真正的日期輸入框透明地蓋在整列上。手機點下去就會開日曆；電腦版的瀏覽器只有點到小圖示才會開，所以點擊、按 Enter／空白鍵時自己叫它打開
 const DATE_OPEN = "try{this.showPicker()}catch(e){}";
@@ -8228,7 +8228,10 @@ class App {
         <div class="pp-head">
           <span class="pp-av big" aria-hidden="true">{esc(Array.from(pg.name)[0] || "")}{pg.img ? <img src={pg.img} alt="" onerror="this.style.display='none'" /> : null}</span>
           <span class="pp-t"><b>{esc(pg.name)}</b>{pg.orig ? <small>{esc(pg.orig)}</small> : null}</span>
-          <button class={"fav" + (isFav ? " on" : "")} aria-label={isFav ? "取消收藏這位影人" : "收藏這位影人"} aria-pressed={isFav ? "true" : "false"} onTap={toggleFav}>{lucide(isFav ? "heart!" : "heart", 18)}</button>
+          <span class="pp-acts">
+            <button class={"fav" + (isFav ? " on" : "")} aria-label={isFav ? "取消收藏這位影人" : "收藏這位影人"} aria-pressed={isFav ? "true" : "false"} onTap={toggleFav}>{lucide(isFav ? "heart!" : "heart", 18)}</button>
+            {IS_WEB ? <button class="fav share" aria-label="分享這位影人" onTap={() => this.sharePerson(id, pg.name)}>{SHARE_ICON}</button> : null}
+          </span>
         </div>
         {pg.bio || facts ? (
           <Section title="簡介" hint={pg.bio ? (bioLang ? `簡介來自 TMDB，目前只有${bioLang}。` : "簡介來自 TMDB。") : undefined}>
@@ -9061,6 +9064,10 @@ class App {
     const url = `${SITE_URL}/?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}`;
     await ShareSheet.present([`《${title}》${fest ? `｜${fest.name}` : ""}\n場次、評分、預告都在「片刻」：\n${url}`]);
   }
+  /** 分享影人頁：連結帶 TMDB 人物編號（?pe=編號），朋友點了直接開到這位影人的頁面（網頁版） */
+  async sharePerson(id: number, name: string) {
+    await ShareSheet.present([`${name}\n作品、上映中的電影都在「片刻」：\n${SITE_URL}/?pe=${id}`]);
+  }
   /** 從分享連結進來（?m=片名）：找出這部片現在對應的頁面（有場次的電影頁、即將上映、影展片、票房資訊）直接打開 */
   async openShared(): Promise<void> {
     if (!IS_WEB) return;
@@ -9077,6 +9084,14 @@ class App {
       this.switchTab("settings");
       if (r && r.user) this.go(() => this.profileView(r.user.name), "讀取個人頁…");
       else this.go(() => <Page title="個人頁" onBack={() => this.back()}><Note kind="warn" text="找不到這個帳號（可能已經刪除）。" /></Page>);
+      return;
+    }
+    // 影人頁的分享連結（?pe=TMDB 人物編號）
+    const pe = Number(param("pe"));
+    if (Number.isInteger(pe) && pe > 0 && pe < 1e9) {
+      this.tab = "movies";
+      this.stack = [() => this.movieListView()];
+      this.go(() => this.personView(pe), "讀取影人…");
       return;
     }
     let title = param("m").trim().slice(0, 120);

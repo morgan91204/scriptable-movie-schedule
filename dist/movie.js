@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-2229
+// @movie-schedule-app 電影行程 v2026.12.09-0003
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -959,7 +959,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pp-bio.clamp .pp-bio-t{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .pp-bio-act{display:flex;gap:20px;padding:4px var(--inset) 8px}
 .pp-bio-act button{height:36px;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--accent)}
-.pp-head{display:flex;align-items:center;gap:14px;padding:4px var(--inset) 0}.pp-head .pp-t b{font-size:21px}
+.pp-head{display:flex;align-items:center;gap:14px;padding:4px var(--inset) 0}.pp-acts{flex:none;display:flex;align-items:center;gap:var(--gap-s)}.pp-head .pp-t b{font-size:21px}
 .about-more{display:block;width:100%;padding:0 14px 12px;font-size:13.5px;color:var(--accent);text-align:left}
 .foot-link{display:block;margin:14px auto 0;padding:8px 10px;font-size:12.5px;color:var(--fg2);text-align:center}
 .hero .poster{width:112px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--chip);box-shadow:0 4px 14px rgba(0,0,0,.25);flex:none}
@@ -2279,6 +2279,7 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "府中15 的場次改從官網讀，今天起一個多月的場次都看得到，也會出現在各部片的影城清單裡；場次旁標售票、報名或索票，一組短片合輯算一場。國家電影及視聽文化中心的官網不開放其他網站讀取場次，影城頁改成說明並附官網連結" },
       { kind: "better", text: "加入行事曆：iPhone 的按鈕改叫「加入 Apple 行事曆」，按了直接打開這一場的行程、按「加入行事曆」就存進去，不會再只閃一下沒反應；另外多一顆「加入 Google 日曆」，打開已填好片名、時間、影城的新增畫面，可以先改再儲存" },
+      { kind: "new", text: "影人頁可以分享了：名字右邊多一顆分享鍵（跟電影頁同一個圖示），朋友點連結直接開到這位影人的頁面" },
       { kind: "better", text: "iPhone 上把頁面滑到最底時，畫面不會再抖一下" },
       { kind: "better", text: "收藏一律改成愛心：影城、發行商也跟電影、影人一樣點 ♡ 變 ♥；影城頁的收藏改成右上角的愛心按鈕。設定頁「我的收藏」各列和底下的分頁列改用同一套圖示，影城、電影在哪裡看起來都一樣" },
       { kind: "better", text: "首頁的收藏改成一張「我的收藏」：上面切換影城／電影／影人／發行商，一次只列一種（先列 5 筆，按「顯示全部」在原地展開），不會再混在一起；會記得上次看的是哪一種" },
