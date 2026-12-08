@@ -1,6 +1,7 @@
 // WebView 外殼：載入一次 HTML（含 CSS），之後每次只換 <body> 內容，
 // 並用 evaluateJavaScript(..., true) 等待使用者點擊，回傳被點的 data-act。
 import { getHandler, resetHandlers, Handler } from "./jsx";
+import { drawArrows } from "./icons";
 
 export const CSS = `
 :root{color-scheme:light dark;
@@ -131,6 +132,23 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .group .item:last-child{border-bottom:0}
 .item.tap:active{background:var(--line)}
 .item .ico{font-size:20px;width:26px;text-align:center;flex:none}
+/* 線條圖示（Lucide）：列表直接畫線條；面板、選單裡的列放在灰色圓底裡 */
+.lu{display:block;flex:none}
+.lu.lead{display:inline-block;vertical-align:-.18em;margin-right:5px}
+.item .ico.lu-i{display:flex;align-items:center;justify-content:center;color:var(--fg)}
+.item.danger .ico.lu-i{color:var(--red,#ff3b30)}
+.sh .item .ico.lu-i,.dlg .item .ico.lu-i{width:34px;height:34px;border-radius:50%;background:var(--chip)}
+.sh .item .ico.lu-i .lu,.dlg .item .ico.lu-i .lu{width:19px;height:19px}
+.empty .big .lu{margin:0 auto;color:var(--fg2)}
+.item .act .lu{margin:0 auto}
+.cv.ar{display:inline-flex;align-items:center;justify-content:center;width:10px;height:10px;margin-left:4px;vertical-align:middle;flex:none}
+.cv.ar::before{width:6px;height:6px;border-width:1.8px}
+.cv.ar.r::before{transform:translateX(-1.5px) rotate(-135deg)}
+.cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
+.cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
+.item .act .cv.ar{margin:0}
+.item .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.on::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:5px;margin:-4.5px 0 0 -6px;border-left:2.4px solid #fff;border-bottom:2.4px solid #fff;border-radius:1px;transform:rotate(-45deg)}
@@ -407,7 +425,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .item.kv.on .right .rv{background:rgba(10,132,255,.16);color:var(--accent);font-weight:600}
 .item.kv .right{flex:1 1 auto;max-width:none;min-width:0;white-space:nowrap;overflow:hidden}
 .item .badge{flex:none;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--chip-fg)}
-.item .chev{color:var(--fg2);opacity:.55;font-size:22px;line-height:1;flex:none}
+
 .item .title.tagged{display:block;overflow:visible;-webkit-line-clamp:unset;text-overflow:clip}
 .item .sel{flex:none;font:inherit;font-size:16px;color:var(--accent);background:var(--bg);border:0;border-radius:10px;padding:7px 10px;-webkit-appearance:menulist-button;appearance:auto}
 .item.muted .title,.item.muted .sub{color:var(--fg2)}
@@ -468,7 +486,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .item .act{flex:none;width:40px;height:40px;margin:-4px -6px -4px 0;border-radius:20px;font-size:17px;color:var(--fg2);background:transparent}
 .item .act:active{background:var(--line)}
 .item.head.open{background:var(--chip)}
-.item.head .title{font-weight:600}
+.item.head .act{width:30px;margin-right:-9px;display:flex;align-items:center;justify-content:center;color:var(--fg2)}
+.item.head .act .cv.ar{width:12px;height:14px;opacity:.55}.item.head .act .cv.ar::before{width:8px;height:8px;border-width:2px}.item.head .act .cv.ar.r::before{transform:translateX(-2px) rotate(-135deg)}.item.head .act .cv.ar.d::before{transform:translateY(-2px) rotate(-45deg)}
 .auto-more{display:block;width:100%;padding:18px 14px 26px;text-align:center;font-size:13px;color:var(--fg2);background:transparent}
 .para{padding:12px 14px;font-size:15px;line-height:1.6;white-space:pre-line}
 .para .dim{margin-top:8px;font-size:13px;color:var(--fg2)}
@@ -1903,7 +1922,7 @@ export class UI {
   async render(html: string, scrollTo = 0): Promise<void> {
     await this.ready;
     // 結尾回傳 true：Scriptable 只接受字串／數字／布林等回傳值，不能回傳 undefined 或函式
-    await this.wv.evaluateJavaScript(`window.__render(${JSON.stringify(html)},${Math.round(scrollTo)});true`, false);
+    await this.wv.evaluateJavaScript(`window.__render(${JSON.stringify(drawArrows(html))},${Math.round(scrollTo)});true`, false);
     if (!this.presented) {
       this.presented = this.wv.present(true).then(() => {
         this.closed = true;

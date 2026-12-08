@@ -2,6 +2,7 @@
 // 點擊事件用 data-act 標記，由 ui.tsx 的事件迴圈接收後呼叫對應的 handler。
 
 import { posterTint } from "./core";
+import { emojiIcon, iconLead, lucide, toggleIcon } from "./icons";
 
 export type Handler = (vals: Record<string, string>) => void | Promise<void>;
 
@@ -178,7 +179,7 @@ export function Page(props: {
           <span class="back-spacer" />
         )}
         <div class="bar-title">
-          <div class="t">{esc(props.title)}</div>
+          <div class="t">{iconLead(esc(props.title), 20)}</div>
           {props.subtitle ? <div class="s">{esc(props.subtitle)}</div> : null}
         </div>
         {props.right ? <span class="bar-right">{props.right}</span> : <span class="back-spacer" />}
@@ -265,7 +266,7 @@ export function Item(props: {
           </GenPoster>
         )
       ) : null}
-      {props.icon ? <span class="ico">{props.icon}</span> : null}
+      {props.icon ? ((svg) => (svg ? <span class="ico lu-i">{svg}</span> : <span class="ico">{props.icon}</span>))(emojiIcon(props.icon)) : null}
       <div class="body">
         <div class={props.tag && !props.kv ? "title tagged" : "title"}>{esc(props.title)}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
         {/* 多行說明（用換行分開）：每行各自一行、太長就截斷，第二行起淡一階 */}
@@ -273,21 +274,21 @@ export function Item(props: {
         {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}</div>) : null}
       </div>
       {props.badge ? <span class="badge">{esc(props.badge)}</span> : null}
-      {props.right ? <span class="right">{props.tone ? <span class="rv">{esc(props.right)}</span> : esc(props.right)}</span> : null}
+      {props.right ? <span class="right">{props.tone ? <span class="rv">{iconLead(esc(props.right), 15)}</span> : iconLead(esc(props.right), 15)}</span> : null}
       {props.steps ? <span class="steps" aria-label={"目前 " + props.steps.now + "，點一下換下一個"}>{props.steps.list.map((v) => <i class={v === props.steps!.now ? "on" : ""}>{esc(v)}</i>)}</span> : null}
       {props.sw !== undefined ? <span class={"tg" + (props.sw ? " on" : "")} role="switch" aria-checked={props.sw ? "true" : "false"}><i /></span> : null}
       {props.tag && props.kv ? <span class="right"><span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span></span> : null}
       {props.hi ? (
         <span class={`hi ${props.hi.kind} ${props.hi.tier}`}>
           <span class="hv">
-            {props.hi.kind === "tmdb" ? <i class="tmdb">TMDB</i> : props.hi.kind === "imdb" ? <i class="imdb">IMDb</i> : props.hi.kind === "tomato" || props.hi.kind === "popcorn" ? <i class="emo">{rateIcon(props.hi.kind, props.hi.tier)}</i> : props.hi.kind === "community" ? <i class="emo star">★</i> : null}
+            {props.hi.kind === "tmdb" ? <i class="tmdb">TMDB</i> : props.hi.kind === "imdb" ? <i class="imdb">IMDb</i> : props.hi.kind === "tomato" || props.hi.kind === "popcorn" ? <i class="emo">{rateIcon(props.hi.kind, props.hi.tier)}</i> : props.hi.kind === "community" ? <i class="emo star">{lucide("star!", 13)}</i> : null}
             <b>{esc(props.hi.text)}</b>
           </span>
           {props.hi.note ? <small>{esc(props.hi.note)}</small> : null}
         </span>
       ) : null}
-      {props.onTap && props.chevron !== false && !props.action ? <span class="chev">›</span> : null}
-      {props.action ? <button class="act" aria-label={props.action.hint || props.action.label} onTap={props.action.onTap}>{esc(props.action.label)}</button> : null}
+      {props.onTap && props.chevron !== false && !props.action ? <i class="cv r chev" aria-hidden="true" /> : null}
+      {props.action ? <button class="act" aria-label={props.action.hint || props.action.label} onTap={props.action.onTap}>{toggleIcon(props.action.label) || esc(props.action.label)}</button> : null}
     </div>
   );
 }
@@ -343,7 +344,7 @@ export function PickRow(props: { title: string; name: string; value: string; opt
 export function Button(props: { label: string; onTap?: Handler; kind?: "primary" | "secondary" | "danger"; enter?: boolean }): string {
   return (
     <button class={"btn " + (props.kind || "primary")} onTap={props.onTap} data-enter={props.enter ? "" : undefined}>
-      {esc(props.label)}
+      {iconLead(esc(props.label))}
     </button>
   );
 }
@@ -453,12 +454,12 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
         <div class={"hero-acts" + (props.primary ? " sub" : "")}>
           {props.onTrailer ? (
             <button class="trailer" onTap={props.onTrailer}>
-              ▶︎ <span class="lg">{esc(props.trailerLabel || "觀看預告")}</span><span class="sm">預告</span>
+              {lucide("play!", 13, "lead")}<span class="lg">{esc(props.trailerLabel || "觀看預告")}</span><span class="sm">預告</span>
             </button>
           ) : null}
           {props.fav ? (
             <button class={"fav" + (props.fav.on ? " on" : "")} aria-label={props.fav.on ? "取消收藏" : "收藏這部電影"} aria-pressed={props.fav.on ? "true" : "false"} onTap={props.fav.onTap}>
-              {props.fav.on ? "♥" : "♡"}
+              {lucide(props.fav.on ? "heart!" : "heart", 18)}
             </button>
           ) : null}
           {props.onShare ? (
@@ -477,7 +478,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
       ) : null}
       {props.onStream || props.onReport ? (
         <div class="hero-sub">
-          {props.onStream ? <button class="hero-stream" onTap={props.onStream}>📺 哪裡可以線上看 ›</button> : null}
+          {props.onStream ? <button class="hero-stream" onTap={props.onStream}>{lucide("tv", 16, "lead")}哪裡可以線上看 ›</button> : null}
           {props.onReport ? (
             <button class="hero-report" aria-label="海報、類別或評分不對？修正資料" onTap={props.onReport}>
               {'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-1.5 4L16 12H5"/></svg>'}
@@ -501,7 +502,7 @@ export function Para(props: { text: string; dim?: string }): string {
 }
 
 export function Note(props: { text: string; kind?: "info" | "warn" | "error" }): string {
-  return <p class={"note " + (props.kind || "info")}>{esc(props.text)}</p>;
+  return <p class={"note " + (props.kind || "info")}>{iconLead(esc(props.text), 16)}</p>;
 }
 
 export function Loading(props: { text?: string }): string {
@@ -528,7 +529,7 @@ export function Loading(props: { text?: string }): string {
 export function Empty(props: { icon?: string; text: string }): string {
   return (
     <div class="empty">
-      <div class="big">{props.icon || "🎬"}</div>
+      <div class="big">{emojiIcon(props.icon || "🎬", 44, "big-i") || esc(props.icon || "")}</div>
       <div>{esc(props.text)}</div>
     </div>
   );

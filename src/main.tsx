@@ -7,6 +7,7 @@ import { readLetterboxd, lbxNote, LBX_NOTE_MAX, letterboxdCsv, backupCsv, Export
 import type { LbxItem } from "./lbx";
 import { loadYearRatings, normTitle as lbxNorm } from "./core";
 import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
+import { lucide, emojiIcon } from "./icons";
 import type { RatingBadge, HeroLine, HeroSeg } from "./jsx";
 import { UI } from "./ui";
 import { setPlatform, platform } from "./platform";
@@ -828,38 +829,38 @@ class App {
     return (
       <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} right={this.bell()}>
         {this.logBar()}
-        {srcDown ? <div class="warnbar"><span>⚠️ 場次資料暫時讀不到，稍後再試。收藏、片單和社群不受影響。</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
+        {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}場次資料暫時讀不到，稍後再試。收藏、片單和社群不受影響。</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
         {IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed ? (
           <div class="nb nb-top">
-            <span class="nb-i" aria-hidden="true">📲</span>
+            <span class="nb-i" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</span>
             <span class="nb-t">把片刻加到主畫面：像 App 一樣開啟，還能收到通知。</span>
             <button class="nb-go" onTap={() => this.go(() => this.installView())}>怎麼加</button>
-            <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.installOff = true; saveSettings(this.settings); }}>✕</button>
+            <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.installOff = true; saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
           </div>
         ) : null}
         {homeNotice ? (
           <div class="nb nb-top">
-            <span class="nb-i" aria-hidden="true">📣</span>
+            <span class="nb-i" aria-hidden="true">{emojiIcon("📣", 20) || "📣"}</span>
             <span class="nb-t"><b>{esc(homeNotice.title)}</b><br />{esc(homeNotice.body)}</span>
             <button class="nb-go" onTap={() => { const t = (/[?&]tab=(\w+)/.exec(homeNotice.url) || [])[1]; if (t) this.openLink(t); }}>看看</button>
-            <button class="nb-x" aria-label="不再顯示" onTap={() => { this.settings.noticeOff = homeNotice.id; saveSettings(this.settings); }}>✕</button>
+            <button class="nb-x" aria-label="不再顯示" onTap={() => { this.settings.noticeOff = homeNotice.id; saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
           </div>
         ) : null}
         {homeAskNotify ? (
           <div class="nb nb-top">
-            <span class="nb-i" aria-hidden="true">🔔</span>
+            <span class="nb-i" aria-hidden="true">{emojiIcon("🔔", 20) || "🔔"}</span>
             <span class="nb-t">開通知：收藏的電影開放場次、上映、快下檔時告訴你。</span>
             <button class="nb-go" onTap={() => this.go(() => this.notifyView())}>去開啟</button>
-            <button class="nb-x" aria-label="先不要" onTap={() => { this.settings.notifyCardOff = Date.now(); saveSettings(this.settings); }}>✕</button>
+            <button class="nb-x" aria-label="先不要" onTap={() => { this.settings.notifyCardOff = Date.now(); saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
           </div>
         ) : null}
         {this.planCard()}
         {yearCard && !(homeNotice && /tab=year/.test(homeNotice.url)) ? (
           <div class="nb nb-top">
-            <span class="nb-i" aria-hidden="true">✨</span>
+            <span class="nb-i" aria-hidden="true">{emojiIcon("✨", 20) || "✨"}</span>
             <span class="nb-t">{`你的 ${yearCardYear()} 年度回顧出來了`}</span>
             <button class="nb-go" onTap={() => { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); }}>看回顧</button>
-            <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.yearCardOff = yearCardYear(); saveSettings(this.settings); }}>✕</button>
+            <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.yearCardOff = yearCardYear(); saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
           </div>
         ) : null}
         <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
@@ -889,8 +890,6 @@ class App {
             ))}
             {this.favOpen ? <Item icon={favs.length ? "⚙️" : "👉"} title={favs.length ? "管理收藏影城" : "去找影城來收藏"} subtitle={favs.length ? "增加、取消收藏，或搜尋其他影城" : "搜尋或從各縣市的清單裡點星號（☆ 變 ★）。收藏後可以從這裡直接進那間影城。"} accent onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} /> : null}
             {/* 預設收合，只留這一列；點一下展開清單 */}
-        </Section>
-        <Section>
             <Item head icon="♥" title={favMovies.length ? `收藏電影（${favMovies.length} 部）` : "收藏電影（還沒有）"} open={this.favMovOpen} chevron={false} onTap={() => { this.favMovOpen = !this.favMovOpen; }} action={{ label: this.favMovOpen ? "▾" : "▸", hint: this.favMovOpen ? "收合收藏電影" : "展開收藏電影", onTap: () => { this.favMovOpen = !this.favMovOpen; } }} />
             {favRows.map((r) => (
               <Item thumb={favThumb(r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => openFav(r)} />
@@ -899,13 +898,9 @@ class App {
               ? favMovies.map((f) => { const sn = favSnap.find((x) => x.key === f.key); const u = (sn && sn.poster) || f.poster || ""; return <Item thumb={{ src: u ? posterSrc(u) : "", url: u || undefined }} title={f.title} subtitle={sn ? sn.line : "讀取中…"} onTap={() => openSnap(f.key)} />; })
               : favMovies.map((f) => <Item thumb={{ src: f.poster ? posterSrc(f.poster) : "", url: f.poster, pending: !f.poster }} title={f.title} subtitle="讀取中…" onTap={() => openSnap(f.key)} />)) : null}
             {this.favMovOpen ? <Item icon={favMovies.length ? "⚙️" : "👉"} title={favMovies.length ? "管理收藏電影" : "去找電影來收藏"} subtitle={favMovies.length ? "搜尋其他電影來收藏，或取消收藏" : "上映中、即將上映、已下檔、影展的片都找得到，點愛心（♡ 變 ♥）就收藏。"} accent onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} /> : null}
-        </Section>
-        <Section>
             <Item head icon="♥" title={favPeople.length ? `收藏影人（${favPeople.length} 位）` : "收藏影人（還沒有）"} open={this.favPplOpen} chevron={false} onTap={() => { this.favPplOpen = !this.favPplOpen; }} action={{ label: this.favPplOpen ? "▾" : "▸", hint: this.favPplOpen ? "收合收藏影人" : "展開收藏影人", onTap: () => { this.favPplOpen = !this.favPplOpen; } }} />
             {this.favPplOpen ? favPeople.map((f) => this.favPersonRow(f, (pplSt || {})[f.id])) : null}
             {this.favPplOpen ? <Item icon={favPeople.length ? "⚙️" : "👉"} title={favPeople.length ? "管理收藏影人" : "去找影人來收藏"} subtitle={favPeople.length ? "搜尋其他影人來收藏，或取消收藏" : "搜尋名字後點愛心（♡ 變 ♥）就收藏；電影頁點導演、演員的名字也能進影人頁收藏。"} accent onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} /> : null}
-        </Section>
-        <Section>
             <Item head icon="★" title={favIssuers.length ? `收藏發行商（${favIssuers.length} 家）` : "收藏發行商（還沒有）"} open={this.favIssOpen} chevron={false} onTap={() => { this.favIssOpen = !this.favIssOpen; }} action={{ label: this.favIssOpen ? "▾" : "▸", hint: this.favIssOpen ? "收合收藏發行商" : "展開收藏發行商", onTap: () => { this.favIssOpen = !this.favIssOpen; } }} />
             {this.favIssOpen ? favIssuers.map((id) => (
               <Item icon="🏢" title={id} subtitle={(issRecent[id] || []).length ? `近 30 天上映：${issRecent[id].slice(0, 2).map((x) => x.name).join("、")}${issRecent[id].length > 2 ? `等 ${issRecent[id].length} 部` : ""}` : ""} right={(issRecent[id] || []).length ? `新片 ${issRecent[id].length}` : ""} onTap={() => this.openIssuer(id)} />
@@ -1610,7 +1605,7 @@ class App {
         </Section>
         <Section hint="會匯出你片單上的每一筆（含你設成只有自己看得到的）。檔案是在你的手機上做出來的，不會傳給別人。">
           <div class="nb-ask">
-            <div class="nb-ico" aria-hidden="true">📤</div>
+            <div class="nb-ico" aria-hidden="true">{emojiIcon("📤", 20) || "📤"}</div>
             <b>{e ? `準備好了：${e.n} 部` : lbx ? "做成 Letterboxd 可以匯入的檔案" : "做成一份完整備份"}</b>
             <p>{e
               ? `其中 ${e.matched} 部帶有 IMDb 編號${lbx ? "，Letterboxd 可以直接認出來；" : "；"}其餘 ${e.n - e.matched} 部只有中文片名${lbx ? "，匯入時可能要自己對一下" : ""}。`
@@ -1820,7 +1815,7 @@ class App {
                   <div class="lb-opts">
                     <button class={"cm-tag" + (r.noteOn ? " on" : "")} aria-pressed={r.noteOn ? "true" : "false"} onTap={tap(() => { r.noteOn = !r.noteOn; })}>{r.noteOn ? "匯入影評 ✓" : "匯入影評"}</button>
                     {r.noteOn ? <button class={"cm-tag" + (r.sp ? " on" : "")} aria-pressed={r.sp ? "true" : "false"} onTap={tap(() => { r.sp = !r.sp; })}>{r.sp ? "有雷 ✓" : "有雷？"}</button> : null}
-                    {r.noteOn ? <button class="cm-tag" onTap={tap(() => { st.edit = r.k; })}>✎ 修改</button> : null}
+                    {r.noteOn ? <button class="cm-tag" onTap={tap(() => { st.edit = r.k; })}>{lucide("pencil", 14, "lead")}修改</button> : null}
                   </div>
                 ) : null}
                 {r.cut && r.on ? <div class="lb-sub" style="margin-top:6px">原文超過 {LBX_NOTE_MAX} 字，後面截掉了；可以按「修改」自己調整。</div> : null}
@@ -1860,7 +1855,7 @@ class App {
       <div class="item">
         <button class="us-main" onTap={() => this.go(() => this.profileView(u.name), "讀取個人頁…")}>
           {this.avatar(u)}
-          <span class="us-name">{esc(u.name)}{u.priv ? <i class="us-lock" aria-label="不公開帳號">🔒</i> : null}</span>
+          <span class="us-name">{esc(u.name)}{u.priv ? <i class="us-lock" aria-label="不公開帳號">{lucide("lock", 13)}</i> : null}</span>
           {u.films !== undefined ? <span class="us-sub">已記錄 {u.films} 部</span> : null}
         </button>
         {signedIn() ? <button class={"us-follow" + (state ? " on" : "")} onTap={async () => {
@@ -1909,7 +1904,7 @@ class App {
       <Page title="歡迎使用片刻" onBack={() => this.back()}>
         <Section>
           <div class="nb-ask">
-            <div class="nb-ico" aria-hidden="true">👤</div>
+            <div class="nb-ico" aria-hidden="true">{emojiIcon("👤", 20) || "👤"}</div>
             <b>用 Google 帳號登入</b>
             <p>不登入也能查場次。登入之後多這些：</p>
           </div>
@@ -1991,7 +1986,7 @@ class App {
       <Page title={first ? "歡迎使用片刻" : "要開通知嗎？"} onBack={() => this.back()}>
         <Section>
           <div class="nb-ask">
-            <div class="nb-ico" aria-hidden="true">🔔</div>
+            <div class="nb-ico" aria-hidden="true">{emojiIcon("🔔", 20) || "🔔"}</div>
             <b>{first ? "要開啟通知嗎？" : "有人回覆你的時候，馬上知道"}</b>
             <p>{first
               ? "開了通知，你收藏的電影開放場次、上映、快下檔時會通知你；登入之後，有人回覆、提到或追蹤你也會通知。每一種都可以各別關掉。"
@@ -2022,10 +2017,10 @@ class App {
       : "還沒開通知：有人回覆、提到或追蹤你時，你不會馬上知道。";
     return (
       <div class="nb">
-        <span class="nb-i" aria-hidden="true">🔔</span>
+        <span class="nb-i" aria-hidden="true">{emojiIcon("🔔", 20) || "🔔"}</span>
         <span class="nb-t">{text}</span>
         {st === "off" ? this.notifyButton(lost ? "重新開啟" : "開啟", "nb-go") : st === "needs-install" ? <button class="nb-go" onTap={() => this.go(() => this.notifyView(), "讀取中…")}>怎麼做</button> : null}
-        {!force && !lost ? <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.notifyNudgeOff = true; saveSettings(this.settings); }}>✕</button> : null}
+        {!force && !lost ? <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.notifyNudgeOff = true; saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button> : null}
       </div>
     );
   }
@@ -2211,11 +2206,11 @@ class App {
               ) : (
                 <button class="pf-btn go" onTap={() => ask(true)}>要求追蹤</button>
               )}
-              <button class="pf-btn icon" aria-label="檢舉這個帳號" onTap={() => this.go(() => this.reportUserView(u.name))}>⚑</button>
+              <button class="pf-btn icon" aria-label="檢舉這個帳號" onTap={() => this.go(() => this.reportUserView(u.name))}>{lucide("flag", 17)}</button>
             </div>
           </Section>
           <Section>
-            <div class="pf-lock"><div aria-hidden="true">🔒</div><b>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到片單、貼文、粉絲和追蹤名單。</p></div>
+            <div class="pf-lock"><div aria-hidden="true">{lucide("lock", 36)}</div><b>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到片單、貼文、粉絲和追蹤名單。</p></div>
           </Section>
           {this.visitorCard()}
         </Page>
@@ -2252,7 +2247,7 @@ class App {
             )}
             <button class="pf-btn" onTap={() => this.shareProfile(u.name, !!p!.self, u.code, { u, counts: p!.counts || null })}>分享</button>
             <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={() => this.copyProfileLink(u.name, !!p!.self, u.code)}>{LINK_ICON}</button>
-            {p.self ? null : <button class="pf-btn icon" aria-label="檢舉這個帳號" onTap={() => this.go(() => this.reportUserView(u.name))}>⚑</button>}
+            {p.self ? null : <button class="pf-btn icon" aria-label="檢舉這個帳號" onTap={() => this.go(() => this.reportUserView(u.name))}>{lucide("flag", 17)}</button>}
           </div>
         </Section>
         {p.counts && p.counts.gifts && p.gifts && p.gifts.length ? (
@@ -2326,7 +2321,7 @@ class App {
     return (
       <label class={"wt-pick" + (has ? " on" : "")}>
         <span class="wt-text">{has ? value.replace(/-/g, "/") : "選擇日期"}</span>
-        <span class="wt-ico" aria-hidden="true">📅</span>
+        <span class="wt-ico" aria-hidden="true">{emojiIcon("📅", 20) || "📅"}</span>
         <input name={name} type="date" max={todayTPE()} value={has ? value : ""} aria-label={aria} onclick={DATE_OPEN} onkeydown={DATE_KEY}
           oninput="var l=this.parentNode;l.querySelector('.wt-text').textContent=this.value?this.value.replace(/-/g,'/'):'選擇日期';l.classList.toggle('on',!!this.value)" />
       </label>
@@ -2384,7 +2379,7 @@ class App {
       <Page title="特典" subtitle={name || undefined} onBack={() => this.back()} right={name ? undefined : <button class="bar-save" onTap={() => this.openGiftForm(g.title, { edit: g, detail: true })}>編輯</button>}>
         <Section>
           <div class="gd">
-            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? <>片友上傳的照片{name && signedIn() ? <button type="button" class="gd-rep" onTap={async () => { try { await social("upload-report", { url: g.img }); await this.ui.toast("已檢舉，管理員會來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>⚑ 檢舉</button> : null}</> : "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
+            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? <>片友上傳的照片{name && signedIn() ? <button type="button" class="gd-rep" onTap={async () => { try { await social("upload-report", { url: g.img }); await this.ui.toast("已檢舉，管理員會來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>{lucide("flag", 13, "lead")}檢舉</button> : null}</> : "電影配圖 · 圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
               : <figure><span class="gd-none" aria-hidden="true">{kind.icon}</span><figcaption>沒有配圖</figcaption></figure>}
           </div>
         </Section>
@@ -2930,7 +2925,7 @@ class App {
                 <input type="file" accept="image/*" multiple onchange="__gwUp(this)" aria-label="上傳自己拍的照片" />
               </label>
               {mine.map((p) => <button class="gw-i mine on" data-p={p} data-g="mine" onclick={pick} aria-label="使用者上傳的照片"><img src={p} alt="" loading="lazy" /><span class="gw-mine">{esc(sharedBy(p))}</span></button>)}
-              {others.map((x) => <button class="gw-i mine" data-p={x.url} data-g="mine" onclick={pick} aria-label={`${x.name || "片友"} 拍的照片`}><img src={x.url} alt="" loading="lazy" /><span class="gw-mine">{esc(`${x.name || "片友"} 拍的`)}</span><span class="gw-flag" role="button" aria-label="檢舉這張照片" onclick="event.stopPropagation();__gwRep(this.parentNode)">⚑</span></button>)}
+              {others.map((x) => <button class="gw-i mine" data-p={x.url} data-g="mine" onclick={pick} aria-label={`${x.name || "片友"} 拍的照片`}><img src={x.url} alt="" loading="lazy" /><span class="gw-mine">{esc(`${x.name || "片友"} 拍的`)}</span><span class="gw-flag" role="button" aria-label="檢舉這張照片" onclick="event.stopPropagation();__gwRep(this.parentNode)">{lucide("flag", 14)}</span></button>)}
               {tiles.map((x) => <button class={"gw-i" + (x.b ? " bg" : "") + (x.on ? " on" : "")} data-p={x.p} data-g={x.g} style={x.show ? undefined : "display:none"} onclick={pick} aria-label={x.b ? "選這張背景圖" : "選這張海報"}><img src={giftImg(x.p, x.b ? "w500" : "w342")} alt="" loading="lazy" /></button>)}
             </div>
             <label class="gw-share">
@@ -4407,7 +4402,7 @@ class App {
       return (
         <div class={"ac" + (fresh ? " fresh" : "")}>
           <button class="ac-main" onTap={() => open(e)}>
-            <span class="ac-av">{fav && fav.poster ? <img class="ac-po" src={posterSrc(fav.poster)} alt="" loading="lazy" /> : <span class="av anon" aria-hidden="true">{icon}</span>}</span>
+            <span class="ac-av">{fav && fav.poster ? <img class="ac-po" src={posterSrc(fav.poster)} alt="" loading="lazy" /> : <span class="av anon" aria-hidden="true">{emojiIcon(icon, 20) || icon}</span>}</span>
             <span class="ac-text"><b>{esc(e.title)}</b><em>・{esc(agoLabel(e.at))}</em>{e.body ? <span class="ac-quote">{esc(e.body)}</span> : null}</span>
           </button>
         </div>
@@ -4739,7 +4734,7 @@ class App {
       <div class="bn">
         <div class="bn-top">
           <button class="bn-new" aria-label={`前往第 ${w} 週海報特典文章${p.v ? `最新版（第 ${p.v} 版）` : ""}（Threads）`} onTap={() => Safari.open(p.url)}>
-            🔗 第 {w} 週<span class="lg">海報</span>特典{p.v ? <em><span class="lg">最新・</span>第 {p.v} 版</em> : null} ›
+            {lucide("link", 15, "lead")}第 {w} 週<span class="lg">海報</span>特典{p.v ? <em><span class="lg">最新・</span>第 {p.v} 版</em> : null} ›
           </button>
           {old.length ? <button class="bn-more" aria-expanded={this.bonusOlder ? "true" : "false"} onTap={() => { this.bonusOlder = !this.bonusOlder; }}>{this.bonusOlder ? "收合 ▴" : `舊版 ${old.length} ▸`}</button> : null}
         </div>
@@ -5341,7 +5336,7 @@ class App {
           <b>{n ? `片刻更新了 ${n} 項` : "片刻有更新"}</b>
           <span>{esc(this.logFreshText() || "")}</span>
         </button>
-        <button class="newbar-x" aria-label="知道了，不用看" onTap={() => this.logMarkSeen()}>✕</button>
+        <button class="newbar-x" aria-label="知道了，不用看" onTap={() => this.logMarkSeen()}><i class="xi" aria-hidden="true" /></button>
       </div>
     );
   }
@@ -6221,7 +6216,7 @@ class App {
             </select>
           </div>
         ) : null}
-        {quiet.length ? <div class="group"><div class="cmt-quiet">你追蹤的人：{quiet.map((e) => <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `特典 ${e.g} 件` : ""].filter(Boolean).join("、")}`} onTap={(v: Record<string, string>) => { keep(v); this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…"); }}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>🎁 特典 {e.g} 件</i> : null}</button>)}</div></div> : null}
+        {quiet.length ? <div class="group"><div class="cmt-quiet">你追蹤的人：{quiet.map((e) => <button aria-label={`${e.by!.name}：${[e.s ? `${e.s} 分` : "看過", e.g ? `特典 ${e.g} 件` : ""].filter(Boolean).join("、")}`} onTap={(v: Record<string, string>) => { keep(v); this.go(() => (e.g ? this.giftsView(e.by!.name) : this.profileView(e.by!.name)), e.g ? "讀取特典…" : "讀取個人頁…"); }}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span><b>{e.s ? `${e.s} 分` : "看過"}</b>{e.g ? <i>{lucide("gift", 13, "lead")}特典 {e.g} 件</i> : null}</button>)}</div></div> : null}
         <div data-busy="1">
           {failed ? <Section><Note kind="warn" text={failed} /></Section> : null}
           {cards.length ? <div class="po-list">{cards}</div> : failed ? null : <Section><Note text={tops.length ? "這個篩選下沒有貼文。" : "還沒有人發文，當第一個。"} /></Section>}
@@ -6280,7 +6275,7 @@ class App {
       <>
         {on.only ? null : <Item icon="📍" title="在哪裡看" right={r.locLabel || (r.loc ? locText(r.loc) : "不記")} onTap={(v: Record<string, string>) => { pre(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(r.loc) ? "s" : "c"; this.placeCur = r.loc; this.placeSet = on.loc; this.go(() => this.postPlaceView()); }} />}
         <label class="item tap pw-date pw-rq">
-          <span class="ico">📅</span>
+          <span class="ico lu-i">{lucide("calendar")}</span>
           <div class="body"><div class="title">哪一天看的</div></div>
           <span class="right">{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : on.only || on.must ? "還沒選" : "不記"}</span>
           <span class="chev">›</span>
@@ -6584,7 +6579,7 @@ class App {
     const w = planWhen(x);
     return (
       <div class="nb nb-top pl">
-        <span class="nb-i" aria-hidden="true">🎬</span>
+        <span class="nb-i" aria-hidden="true">{emojiIcon("🎬", 20) || "🎬"}</span>
         <span class="nb-t"><b>看完《{esc(x.t)}》了嗎？</b><br />{esc(w.label)}・{esc(x.c)}</span>
         <div class="pl-btns">
           <button class="nb-go" onTap={() => this.planSeen(x)}>記下這一場</button>
@@ -7155,7 +7150,7 @@ class App {
         {welcome === "login" && !done ? (
           <Section>
             <div class="nb-ask">
-              <div class="nb-ico" aria-hidden="true">📲</div>
+              <div class="nb-ico" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</div>
               <b>接著把片刻加到主畫面</b>
               <p>從主畫面的圖示開啟就像一般的 App，而且才能開啟通知（收藏的電影開賣、有人回覆或追蹤你）。{ios ? "主畫面的片刻是另一份：第一次打開要再用 Google 登入一次，收藏、片單和設定會自動帶回來。" : ""}</p>
             </div>
@@ -7163,7 +7158,7 @@ class App {
         ) : welcome && !done ? (
           <Section>
             <div class="nb-ask">
-              <div class="nb-ico" aria-hidden="true">📲</div>
+              <div class="nb-ico" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</div>
               <b>建議先把片刻加到主畫面</b>
               <p>加了之後，從主畫面的圖示開啟就像一般的 App：沒有網址列、開得比較快，而且才能開啟通知（收藏的電影開賣、有人回覆你）。{ios ? "iPhone 規定要這樣才能收通知。" : ""}</p>
             </div>
@@ -7183,7 +7178,7 @@ class App {
     const ok = !!(r && r.isLatest);
     return (
       <p class="note version" onTap={async () => { Pasteboard.copy(`版本 ${APP_VERSION}`); await this.ui.toast("已複製版本號"); }}>
-        {`版本 ${APP_VERSION}`}{ok ? "・✅ 已是最新版" : ""}（點一下複製）
+        {`版本 ${APP_VERSION}`}{ok ? "・已是最新版" : ""}（點一下複製）
       </p>
     ) + (ok ? "" : await this.versionNote());
   }
@@ -7335,7 +7330,7 @@ class App {
         {/* 場次摘要和接下來的動作放同一張卡：不用大圖示撐高，一打開就看得到按鈕 */}
         <Section hint={IS_WEB ? "打開剛下載的 .ics 檔就能加入手機或電腦的行事曆；行程已附開演前 30 分鐘提醒。" : "Scriptable 無法直接設定提醒，打開行程後可在「提示」加上開演前 30 分鐘。"}>
           <div class="done-hd">
-            <div class="done-ok">✓ {IS_WEB ? "行事曆檔已下載" : `已加入「${esc(cal.title)}」`}</div>
+            <div class="done-ok">{lucide("circle-check", 18, "lead")}{IS_WEB ? "行事曆檔已下載" : `已加入「${esc(cal.title)}」`}</div>
             <div class="done-t">{esc(p.movie.title)}</div>
             <div class="done-l">{esc(`${fmt(ev.startDate)} → ${fmt(ev.endDate).slice(-5)}`)}</div>
             <div class="done-l">{esc(`${cinemaLabel(p.cinema.name)}${this.seat ? "｜" + this.seat : ""}`)}</div>
@@ -7587,7 +7582,7 @@ class App {
           <b>新一週的票房排行出爐</b>
           <span>{esc(board.boxRange)} 全台票房，點一下看排行</span>
         </button>
-        <button class="newbar-x" aria-label="知道了，不用看" onTap={mark}>✕</button>
+        <button class="newbar-x" aria-label="知道了，不用看" onTap={mark}><i class="xi" aria-hidden="true" /></button>
       </div>
     );
   }
@@ -7979,7 +7974,7 @@ class App {
             <span class="pp-av" aria-hidden="true">{esc(Array.from(who.name)[0] || "")}{img ? <img src={img} alt="" loading="lazy" onerror="this.style.display='none'" /> : null}</span>
             <span class="pp-t"><b>{esc(who.name)}</b>{sub ? <small>{esc(sub)}</small> : null}</span>
           </button>
-          <button class={"fav" + (on ? " on" : "")} aria-label={on ? `取消收藏${who.name}` : `收藏${who.name}`} onTap={() => this.toggleFavPerson(who)}>{on ? "♥" : "♡"}</button>
+          <button class={"fav" + (on ? " on" : "")} aria-label={on ? `取消收藏${who.name}` : `收藏${who.name}`} onTap={() => this.toggleFavPerson(who)}>{lucide(on ? "heart!" : "heart", 18)}</button>
         </div>
       );
     }
@@ -8162,7 +8157,7 @@ class App {
         <div class="pp-head">
           <span class="pp-av big" aria-hidden="true">{esc(Array.from(pg.name)[0] || "")}{pg.img ? <img src={pg.img} alt="" onerror="this.style.display='none'" /> : null}</span>
           <span class="pp-t"><b>{esc(pg.name)}</b>{pg.orig ? <small>{esc(pg.orig)}</small> : null}</span>
-          <button class={"fav" + (isFav ? " on" : "")} aria-label={isFav ? "取消收藏這位影人" : "收藏這位影人"} aria-pressed={isFav ? "true" : "false"} onTap={toggleFav}>{isFav ? "♥" : "♡"}</button>
+          <button class={"fav" + (isFav ? " on" : "")} aria-label={isFav ? "取消收藏這位影人" : "收藏這位影人"} aria-pressed={isFav ? "true" : "false"} onTap={toggleFav}>{lucide(isFav ? "heart!" : "heart", 18)}</button>
         </div>
         {pg.bio || facts ? (
           <Section title="簡介" hint={pg.bio ? (bioLang ? `簡介來自 TMDB，目前只有${bioLang}。` : "簡介來自 TMDB。") : undefined}>
@@ -8329,7 +8324,7 @@ class App {
       };
       return (
         <div class="gr-ask">
-          <span class="gr-q">🏷 類別是不是<b>{esc(genreNames(g).join("・"))}</b>？</span>
+          <span class="gr-q">{lucide("tag", 15, "lead")}類別是不是<b>{esc(genreNames(g).join("・"))}</b>？</span>
           <button class="gr-apply" onTap={yes}>是</button>
           <button class="gr-no" onTap={open}>不是</button>
         </div>
@@ -8625,7 +8620,7 @@ class App {
               <Section title="台灣上映日" hint={srcRd ? `來源給的是 ${srcRd.replace(/-/g, "/")}；不對的話改成正確的日期，同名的舊片不會受影響。` : "來源沒有給上映日，請填正確的日期。"}>
                 <label class={"wt-pick" + (irdOk ? " on" : "")}>
                   <span class="wt-text">{irdOk ? ird.replace(/-/g, "/") : "選擇日期"}</span>
-                  <span class="wt-ico" aria-hidden="true">📅</span>
+                  <span class="wt-ico" aria-hidden="true">{emojiIcon("📅", 20) || "📅"}</span>
                   <input name="ird" type="date" value={irdOk ? ird : ""} aria-label="台灣上映日" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { this.imdbRd = String(v.ird || ""); }} />
                 </label>
               </Section>
@@ -8803,7 +8798,7 @@ class App {
               ) : null}
               {/* 收藏的數字是「照目前的日期、縣市、特殊廳，有場次的收藏影城」幾間：點進去看到的就是這個數 */}
               <button class={"tsel-pill" + (this.movieFavOnly ? " on" : "")} aria-pressed={this.movieFavOnly ? "true" : "false"} onTap={() => { this.movieFavOnly = !this.movieFavOnly; }}>
-                {this.movieFavOnly ? "★" : "☆"} 只看收藏{favCount ? `（${favCount}）` : ""}
+                {lucide(this.movieFavOnly ? "star!" : "star", 15, "lead")}只看收藏{favCount ? `（${favCount}）` : ""}
               </button>
             </div>
             {this.movieFold === "city" ? (
@@ -8854,11 +8849,11 @@ class App {
               return (
                 <div class="cn">
                   <button class="cn-head" onTap={openCinema}>
-                    <b>{this.settings.favorites.indexOf(c.id) >= 0 ? "★ " : ""}{esc(c.name)}</b>
+                    <b>{this.settings.favorites.indexOf(c.id) >= 0 ? lucide("star!", 14, "lead") : ""}{esc(c.name)}</b>
                     {many ? <span>{esc(dateLabel(dt).replace(/ .*$/, ""))}</span> : null}
                     <i aria-hidden="true">›</i>
                   </button>
-                  {cinemaSourceWarn(c.id) ? <div class="cn-warn">⚠ {esc(cinemaSourceWarn(c.id, true))}</div> : null}
+                  {cinemaSourceWarn(c.id) ? <div class="cn-warn">{lucide("triangle-alert", 14, "lead")}{esc(cinemaSourceWarn(c.id, true))}</div> : null}
                   {/* 每個版本（數位、IMAX、幾廳…）一組，時間是一顆一顆的按鈕：點了直接到那一場的確認頁（可以加入行事曆） */}
                   {c.versions.map((v) => (
                     <div class="cn-v">
@@ -8896,7 +8891,7 @@ class App {
       <div class="sec-head">
         <h2 class="sec-title">{esc(title)}</h2>
         <button class="sec-act" aria-label={aria} onTap={open}>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14V2.5M3.5 3h8l-1.6 2.75L11.5 8.5h-8" /></svg>回報
+          {lucide("flag", 13, "lead")}回報
         </button>
       </div>
     );
