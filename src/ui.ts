@@ -135,6 +135,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 /* 線條圖示（Lucide）：列表直接畫線條；面板、選單裡的列放在灰色圓底裡 */
 .lu{display:block;flex:none}
 .lu.lead{display:inline-block;vertical-align:-.18em;margin-right:5px}
+.fav-g{white-space:nowrap}
+.lu.fav-mk{display:inline-block;vertical-align:-.1em;margin-left:6px;color:var(--orange)}
 .item .ico.lu-i{display:flex;align-items:center;justify-content:center;color:var(--fg)}
 .item.danger .ico.lu-i{color:var(--red,#ff3b30)}
 .sh .item .ico.lu-i,.dlg .item .ico.lu-i{width:34px;height:34px;border-radius:50%;background:var(--chip)}

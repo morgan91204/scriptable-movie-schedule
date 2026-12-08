@@ -5626,7 +5626,7 @@ class App {
   cinemaItem(c: Cinema, where: "full" | "city" | "district" = "full"): string {
     return (
       <Item
-        icon={this.settings.favorites.indexOf(c.id) >= 0 ? "★" : undefined}
+        fav={this.settings.favorites.indexOf(c.id) >= 0}
         title={cinemaLabel(c.name)}
         subtitle={where === "full" ? `${c.city} ${c.district}` : undefined}
         right={where === "city" ? `${c.city.replace(/[市縣]$/, "")} ${c.district}`.trim() : where === "district" ? c.district : undefined}
@@ -9085,7 +9085,7 @@ class App {
         <Section>
           {list.map(({ cinema: c, km }) => (
             <Item
-              icon={this.settings.favorites.indexOf(c.id) >= 0 ? "★" : undefined}
+              fav={this.settings.favorites.indexOf(c.id) >= 0}
               title={c.name}
               subtitle={`${c.city} ${c.district}`}
               right={kmLabel(km) || "距離未知"}
