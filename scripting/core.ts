@@ -5262,12 +5262,13 @@ export function catalogHit(title: string, release?: string): CatalogFilm | null 
 }
 /** 問伺服器這幾個片名有沒有建過檔（這台不知道、今天也還沒問過的才問）。片單、個人頁、電影頁開之前先呼叫，海報和評分才會照建檔的那一部 */
 let catalogKnowFail = 0;
-export async function catalogKnow(titles: string[]): Promise<void> {
+export async function catalogKnow(titles: string[], wait = false): Promise<void> {
   const st = catalogStore();
-  const ask = Array.from(new Set(titles.filter((t) => { const k = communityKey(t); return t && !st.films[k] && !(Date.now() - (st.miss[k] || 0) < 86400e3); }))).slice(0, 60);
-  if (!ask.length || Date.now() - catalogKnowFail < 60e3) return; // 剛問失敗（連不上、逾時）：一分鐘內不再問，畫面每補畫一次就重問只會拖慢海報
-  const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(2500).then(() => null)]);
-  if (!r || r.status !== 200 || !r.data) { catalogKnowFail = Date.now(); return; }
+  // wait = 盤點用：一定要問到（不看一天內問過沒有、不設 2.5 秒上限、前一批失敗也照問），不然片庫裡有的片會被當成「沒有編號」
+  const ask = Array.from(new Set(titles.filter((t) => { const k = communityKey(t); return t && !st.films[k] && (wait || !(Date.now() - (st.miss[k] || 0) < 86400e3)); }))).slice(0, 60);
+  if (!ask.length || (!wait && Date.now() - catalogKnowFail < 60e3)) return; // 剛問失敗（連不上、逾時）：一分鐘內不再問，畫面每補畫一次就重問只會拖慢海報
+  const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(wait ? 30000 : 2500).then(() => null)]);
+  if (!r || r.status !== 200 || !r.data) { if (wait) throw new Error("片庫暫時查不到"); catalogKnowFail = Date.now(); return; }
   for (const t of ask) st.miss[communityKey(t)] = Date.now();
   for (const f of (r.data.list || []) as CatalogFilm[]) if (f && f.title && f.tmdb) catalogNote(f);
   catalogSave();
@@ -5478,7 +5479,8 @@ export async function filmIdOf(title: string, release?: string): Promise<FilmIde
 /** 盤點用：這些片名各自是哪個編號、是哪一層認的；沒有編號的 id 是空的 */
 export type AuditIdent = { id: string; src: string; multi?: string[]; years?: Record<string, number> /* 同名對到好幾個編號時：各編號最近一次的上映年 */ };
 export async function auditIdents(titles: string[], know = true): Promise<Record<string, AuditIdent>> {
-  if (know) for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => undefined);
+  // 片庫：每批都要問到（一批失敗再試一次），片庫裡有的片才不會被列成「沒有編號」
+  if (know) for (let i = 0; i < titles.length; i += 60) { const part = titles.slice(i, i + 60); await catalogKnow(part, true).catch(() => catalogKnow(part, true)).catch(() => undefined); }
   filmIxMem = null;
   const { ix } = await loadFilmIndex();
   const out: Record<string, AuditIdent> = {};

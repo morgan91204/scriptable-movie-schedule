@@ -799,9 +799,12 @@ export async function social(hub, path, b) {
     const ts = (Array.isArray(b.ts) ? b.ts : []).filter((t) => typeof t === "string" && t.length >= 1 && t.length <= 120).slice(0, 60);
     const rows = ts.length ? sql.exec("SELECT * FROM films WHERE title IN (" + ts.map(() => "?").join(",") + ")", ...ts).toArray() : [];
     // 還是舊的 10 位演員的：順手換成完整名單（一次最多 2 部，其餘下次）
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
     let fixed = 0;
-    for (const r of rows) { if (r.cv !== 2 && fixed < 2) { fixed++; await filmCastFull(hub.env, sql, token, r); } }
-    return json({ ok: true, list: rows.map(filmOut) });
+    for (const r of rows) { if (token && r.cv !== 2 && fixed < 2) { fixed++; await filmCastFull(hub.env, sql, token, r).catch(() => r); } }
+    const list = [];
+    for (const r of rows) { try { list.push(filmOut(r)); } catch (_) {} } // 一筆有問題不拖累整批
+    return json({ ok: true, list });
   }
   if (op === "film-tmid") {
     // 這個 IMDb 編號在 TMDB 是哪一部（給「哪些串流可以看」的連結用）：用到才查、查了才存，跟片長共用同一份對照（tmid:…）
