@@ -7797,7 +7797,10 @@ class App {
               );
               if (three < 2) return rowsHtml;
               const all = [countries.length > 1 ? "出品國別" : "", board.issuers.length > 1 ? "發行商" : "", board.genres.length ? "類別" : ""].filter(Boolean);
-              return fold("filt", "篩選", on.length ? `已選 ${on.join("、")}` : all.join("・"), on.length ? "on" : undefined) + (this.boxOpen === "filt" ? rowsHtml : "");
+              // 還沒選：可以篩哪幾種直接寫在標題（靠左一句話，右邊只留箭頭，不會一長串字擠在右邊）；選了才在右邊寫選了哪幾種
+              const head = on.length ? fold("filt", "篩選", `已選 ${on.join("、")}`, "on")
+                : <Item title={`依${all.join("、")}篩選`} right={this.boxOpen === "filt" ? "▾" : "▸"} chevron={false} onTap={() => { this.boxOpen = this.boxOpen === "filt" ? "" : "filt"; }} />;
+              return head + (this.boxOpen === "filt" ? rowsHtml : "");
             })()}
             {/* 有篩選（國別、發行商、類別、狀態）時多一列，一次全部解掉；年份、週次各自在自己那一列改 */}
             {filterN ? <Item title={`✕ 清除篩選（${filterN} 項）`} accent chevron={false} onTap={() => { this.boxCountry = []; this.boxIssuer = []; this.boxGenre = []; this.boxStatus = ""; }} /> : null}

@@ -272,6 +272,8 @@ a.item,a.btn{text-decoration:none;color:inherit;-webkit-touch-callout:none}
 /* 左邊只有一行標題、右邊是值的列（在哪裡看｜影城名稱）：標題照自己的寬度、不被右邊擠到換行，剩下的寬度都給右邊的值 */
 .item .body:has(>.title:only-child):has(~.right){flex:0 0 auto;max-width:55%}
 .item .body:has(>.title:only-child)~.right{flex:1 1 auto;min-width:0;max-width:none}
+/* 右邊只有一個展開箭頭（沒有字）：標題不用讓位，整行給標題 */
+.item .body:has(>.title:only-child):has(~.right>.cv:only-child){flex:1 1 auto;max-width:none}.item .body:has(>.title:only-child)~.right:has(>.cv:only-child){flex:none}
 .item .hi{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;max-width:38%;text-align:right;color:var(--fg)}
 .item .hi .hv{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .item .hi b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
