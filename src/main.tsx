@@ -3767,9 +3767,9 @@ class App {
       const k = dataKey(title), c = communityCached(title);
       const old = signedIn() ? ((await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === k) || null) : null;
       const had = old && old.s ? old.s : c ? c.mine || 0 : 0;
-      this.postDraft = { title, s: had, had, x: "", sent: "", sentId: 0, sp: false, loc: locOf(old), seen: old && /^\d{4}-/.test(old.seen) ? old.seen : todayTPE(), w: ((old && old.w) || []).map((u) => u.name), ph: [] };
+      this.postDraft = { title, s: had, had, x: "", sent: "", sentId: 0, sp: false, loc: locOf(old), seen: old && (/^\d{4}-/.test(old.seen) || old.seen === "?") ? old.seen : "", w: ((old && old.w) || []).map((u) => u.name), ph: [] };
     }
-    if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: todayTPE(), w: [], ph: [] };
+    if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: "", w: [], ph: [] }; // 哪一天看的不預設今天：一定要自己選（補寫以前看的片才不會被記成今天）
     // 從首頁「看完了嗎」的提醒進來：帶入那一場的日期和影城（已經在草稿裡填過別的也照這一場）
     if (preset) { if (preset.seen && /^\d{4}-\d\d-\d\d$/.test(preset.seen)) this.postDraft.seen = preset.seen; if (preset.loc) this.postDraft.loc = preset.loc; }
     this.postSpoilAsk = ""; this.postLeaveAsk = false; this.postSheet = ""; this.postDelSure = false;
@@ -3806,6 +3806,7 @@ class App {
       const x = noteTidy(d.x);
       if (!d.title) { await this.ui.toast("先選一部電影"); return; }
       if (!d.s) { await this.ui.toast("先給這部片一個分數"); return; }
+      if (acct && !d.editId && !(/^\d{4}-/.test(d.seen) || d.seen === "?")) { this.postSheet = "rec"; this.postSheetAnim = true; await this.ui.toast("先選哪一天看的（不記得可以選「不記得日期」）"); return; }
       if (Array.from(x).length > max) { await this.ui.toast(`貼文最多 ${max} 個字`); return; }
       if (this.postUp) { await this.ui.toast("照片還在上傳，等一下再發佈"); return; }
       if (d.ph.length && !x) { await this.ui.toast("放照片要寫一點文字"); return; }
@@ -3851,8 +3852,9 @@ class App {
       keep(v);
       await this.uploadPostPhotos(POST_IMGS - d.ph.length - this.postUp, (url) => { if (d.ph.indexOf(url) < 0 && d.ph.length < POST_IMGS) d.ph = [...d.ph, url]; }, (n) => { this.postUp = Math.max(0, this.postUp + n); });
     };
-    const ready = !!d.title && !!d.s;
     const edit = !!d.editId;
+    const needDay = acct && !edit && !(/^\d{4}-/.test(d.seen) || d.seen === "?"); // 登入後發新貼文：哪一天看的要自己選（可以選「不記得日期」）
+    const ready = !!d.title && !!d.s && !needDay;
     // 按返回：有動過就先問（儲存草稿／捨棄／繼續編輯）；沒動過直接走
     const leave = (v?: Record<string, string>) => {
       keep(v);
@@ -3892,8 +3894,8 @@ class App {
       keep(v);
       if (!!d.again === again) return;
       d.again = again;
-      if (again) { d.loc = ""; d.seen = todayTPE(); d.w = []; }
-      else if (cur) { d.loc = locOf(cur); d.seen = /^\d{4}-/.test(cur.seen) ? cur.seen : todayTPE(); d.w = (cur.w || []).map((u) => u.name); }
+      if (again) { d.loc = ""; d.seen = ""; d.w = []; }
+      else if (cur) { d.loc = locOf(cur); d.seen = /^\d{4}-/.test(cur.seen) || cur.seen === "?" ? cur.seen : ""; d.w = (cur.w || []).map((u) => u.name); }
     };
     const delPost = async () => {
       if (this.postBusy) return;
@@ -3954,7 +3956,7 @@ class App {
               </div>
             ) : null}
             {this.recRows(d, { only: "seen", pre: keep, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}
-            <p class="nw-tip">{last ? (d.again ? "會再記一筆觀影紀錄，原本的幾次都留著；地點和片友從頭填。" : "這部片你記過觀影紀錄：改日期、地點、片友會更新最近那一次。") : "日期、地點、片友都可以不填。填了的話，看得到這則貼文的人也看得到。"}</p>
+            <p class="nw-tip">{last ? (d.again ? "會再記一筆觀影紀錄，原本的幾次都留著；日期、地點和片友從頭填。" : "這部片你記過觀影紀錄：改日期、地點、片友會更新最近那一次。") : "日期要選（不記得可以選「不記得日期」），地點、片友可以不填。填了的話，看得到這則貼文的人也看得到。"}</p>
           </div>
         </div>
       </>
@@ -6183,7 +6185,7 @@ class App {
         <label class="item tap pw-date pw-rq">
           <span class="ico">📅</span>
           <div class="body"><div class="title">哪一天看的</div></div>
-          <span class="right">{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : "不記"}</span>
+          <span class="right">{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : on.only ? "還沒選" : "不記"}</span>
           <span class="chev">›</span>
           <input name="pd" type="date" max={today} value={has ? r.seen : ""} aria-label="觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { pre(v); const d = String(v.pd || ""); if (d !== r.seen && (d || has)) return on.seen(d); }} />
         </label>
