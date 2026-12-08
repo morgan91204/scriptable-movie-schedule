@@ -29,11 +29,36 @@
 <style>
   html,body{margin:0;background:#f2f2f7;font:16px -apple-system,"PingFang TC",system-ui,sans-serif;color:#6e6e73}
   @media(prefers-color-scheme:dark){html,body{background:#000;color:#98989d}}
-  .boot{text-align:center;padding:30vh 20px}
+  /* 開機畫面：跟 App 裡的「讀取中」同一個場記板（src/jsx.tsx 的 Loading、src/ui.ts 的 .clap），位置也對齊，App 接手時不會跳一下 */
+  :root{--card:#fff;--bg:#f2f2f7;--fg2:#6e6e73;--accent:#0a84ff}
+  @media(prefers-color-scheme:dark){:root{--card:#1c1c1e;--bg:#000;--fg2:#98989d}}
+  .boot{text-align:center;padding:calc(env(safe-area-inset-top) + 118px) 20px 20px}
+  .clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
+  .clap-body{fill:var(--card)}
+  .clap-stripe{stroke:var(--bg)}
+  .clap-arm{transform-box:view-box;transform-origin:6px 15px;animation:clap .6s ease-out 1}
+  .clap-shine{fill:var(--accent);opacity:.9;transform:translateX(0) skewX(-28deg);animation:clapshine 1.5s linear .7s infinite}
+  @keyframes clap{0%{transform:rotate(0)}32%{transform:rotate(-24deg)}62%{transform:rotate(0)}72%{transform:rotate(-5deg)}84%,100%{transform:rotate(0)}}
+  @keyframes clapshine{0%{transform:translateX(0) skewX(-28deg)}50%,100%{transform:translateX(76px) skewX(-28deg)}}
+  @media(prefers-reduced-motion:reduce){.clap-arm,.clap-shine{animation:none}.clap-shine{display:none}}
 </style>
 </head>
 <body>
-<div class="boot" id="boot">🎬<br>讀取中…</div>
+<div class="boot" id="boot">
+  <svg class="clap" viewBox="0 0 48 44" aria-hidden="true">
+    <defs><clipPath id="bootc"><rect x="4" y="6" width="40" height="9" rx="2.5"/></clipPath></defs>
+    <g class="clap-arm">
+      <rect x="4" y="6" width="40" height="9" rx="2.5" fill="currentColor"/>
+      <g clip-path="url(#bootc)">
+        <path class="clap-stripe" d="M11 5l-6 11M21 5l-6 11M31 5l-6 11M41 5l-6 11" stroke-width="4" fill="none"/>
+        <rect class="clap-shine" x="-16" y="4" width="11" height="13"/>
+      </g>
+    </g>
+    <rect class="clap-body" x="4.75" y="17.75" width="38.5" height="22.5" rx="4" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M11 25.5h26M11 32.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5" fill="none"/>
+  </svg>
+  <div>讀取中…</div>
+</div>
 <noscript><div class="boot">請開啟 JavaScript</div></noscript>
 <script type="module" src="app.js"></script>
 <!-- Cloudflare 網站分析：只統計造訪次數、瀏覽器、裝置類型等，不用 Cookie、不辨認個人（見隱私權政策） -->
