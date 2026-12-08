@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-1758
+// @movie-schedule-app 電影行程 v2026.12.08-1843
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2158,7 +2158,7 @@ var CHANGELOG = [
     id: "2026-12-08",
     date: "2026/12/08",
     items: [
-      { kind: "better", text: "影城清單、附近的影城：收藏的影城改在名字後面標一顆實心小星，名字不再跟著往右縮、整排對齊" },
+      { kind: "better", text: "影城清單、附近的影城：收藏的影城排在最前面，改在名字後面標一顆實心小星，名字不再跟著往右縮、整排對齊" },
       { kind: "better", text: "簡介下方「簡介來自場次通／TMDB」可以點，直接開那部片在場次通或 TMDB 的頁面；「哪些串流可以看」改叫「哪裡可以線上看」" },
       { kind: "better", text: "「資料有誤」回報頁改版：上面看得到走到第幾步，選好電影清單就收起來；原本的類別、上映日、片長都先帶好，送出前列出「原本 → 改成」；送出鈕一直在最下面，還沒填好會直接寫還缺什麼；選了還沒送就按返回會先問要不要送出" },
       { kind: "better", text: "回報時從 IMDb 找到的片，如果 TMDB 也有同一部，可以選簡介、演員要照 TMDB 還是只用 IMDb；也可以順便回報正確的片長（例如互動式電影的長度範圍）" },

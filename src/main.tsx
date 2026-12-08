@@ -5635,8 +5635,14 @@ class App {
     );
   }
 
+  /** 收藏的影城排最前面，其餘照原本的順序（距離、名單順序都不動） */
+  favFirst<T>(list: T[], id: (x: T) => string): T[] {
+    const fav = this.settings.favorites;
+    return [...list.filter((x) => fav.indexOf(id(x)) >= 0), ...list.filter((x) => fav.indexOf(id(x)) < 0)];
+  }
+
   cityView(city: string): string {
-    const list = this.cinemas.filter((c) => c.city === city);
+    const list = this.favFirst(this.cinemas.filter((c) => c.city === city), (c) => c.id);
     return (
       <Page title={city} subtitle={`${list.length} 間`} onBack={() => this.back()}>
         <Section>{list.map((c) => this.cinemaItem(c, "district"))}</Section>
@@ -9079,7 +9085,7 @@ class App {
 
   async nearbyView(): Promise<string> {
     const me = await this.locate();
-    const list = nearest(this.cinemas, me, 25);
+    const list = this.favFirst(nearest(this.cinemas, me, 25), (x) => x.cinema.id);
     return (
       <Page title="附近的影城" subtitle="直線距離" onBack={() => this.back()}>
         <Section>
