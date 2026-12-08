@@ -42,38 +42,6 @@ const FILES = {
   "/og.png": [OG_IMAGE, "image/png", "public, max-age=86400"], // 連結貼到 Threads、LINE 時的預覽圖
 };
 
-// ── 加入行事曆（iPhone）：把這一場轉成行事曆檔回傳，Safari 打開會直接跳出系統的「加入行事曆」畫面。什麼都不存 ──
-const icsCut = (v, n) => String(v || "").slice(0, n);
-const icsEsc = (v) => v.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/[,;]/g, (m) => "\\" + m);
-const icsAt = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-function icsFold(line) {
-  const out = [];
-  let cur = "", bytes = 0;
-  for (const ch of line) {
-    const b = new TextEncoder().encode(ch).length;
-    if (bytes + b > 73) { out.push(cur); cur = " "; bytes = 1; }
-    cur += ch; bytes += b;
-  }
-  out.push(cur);
-  return out.join("\r\n");
-}
-function icsFile(url) {
-  const q = url.searchParams;
-  const s = Number(q.get("s")), e = Number(q.get("e"));
-  const t = icsCut(q.get("t"), 200).trim();
-  if (!t || !(s > 1e12) || !(e >= s) || e - s > 864e5) return new Response("bad request", { status: 400 });
-  const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//movie-schedule//web//ZH", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
-    `UID:${icsAt(s)}-${crypto.randomUUID()}@movie-schedule`, `DTSTAMP:${icsAt(Date.now())}`, `DTSTART:${icsAt(s)}`, `DTEND:${icsAt(e)}`,
-    `SUMMARY:${icsEsc(t)}`, `LOCATION:${icsEsc(icsCut(q.get("l"), 300))}`, `DESCRIPTION:${icsEsc(icsCut(q.get("n"), 2000))}`,
-    "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc(t)}`, "END:VALARM",
-    "END:VEVENT", "END:VCALENDAR",
-  ];
-  return new Response(lines.map(icsFold).join("\r\n") + "\r\n", {
-    headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `inline; filename="movie.ics"; filename*=UTF-8''${encodeURIComponent(t)}.ics`, "cache-control": "no-store", "x-robots-tag": "noindex" },
-  });
-}
-
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -87,7 +55,6 @@ export default {
       return new Response(JSON.stringify({ error: "too many requests", status: 429, body: "" }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "60", "cache-control": "no-store" } });
     }
     if (url.pathname === "/api/fetch" && req.method === "POST") return proxy(req, ctx);
-    if (url.pathname === "/api/ics" && req.method === "GET") return icsFile(url);
     if (url.pathname === "/api/data-status") return dataStatus(req, env, ctx);
     if (url.pathname.startsWith("/api/push/")) return handlePush(req, env, url.pathname);
     if (url.pathname.startsWith("/api/sync/")) return handleSync(req, env, url.pathname);
