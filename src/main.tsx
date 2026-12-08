@@ -47,7 +47,8 @@ type View = () => string | Promise<string>;
 
 /** 電影頁頂端要用的資料：預告／海報（x）、三大評分（r）、海報網址（p）、片刻評分（c：undefined 讀取中、false 讀不到） */
 type Extras = { x: MovieExtras | null; r: Ratings | null; p: string; px: Promise<MovieExtras | null>; loading: boolean; c: Community | false | undefined; genres: string[] };
-const POST_DRAFTS = 20; // 貼文草稿最多存幾篇（只存在這台裝置）
+const POST_DRAFTS = 20;
+const NOTES_PER_FILM = 5; // 一部片一個人最多發幾則貼文（評分伺服器 worker/index.js 的 NOTES_PER_FILM） // 貼文草稿最多存幾篇（只存在這台裝置）
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
 /** 影城名稱顯示用：來源名字裡的底線換成空格（澎湖昇恆昌_in89豪華影城）；資料比對照舊用原本的名字 */
 const cinemaLabel = (n: string): string => String(n || "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
@@ -3797,7 +3798,7 @@ class App {
     } catch (_) {}
     return list;
   }
-  postDraftsSet(list: NonNullable<App["postDraft"]>[]): void { try { platform().cacheSet("post-drafts.json", JSON.stringify(list.map((d) => ({ ...d, base: undefined, sent: "", sentId: 0 })))); } catch (_) {} }
+  postDraftsSet(list: NonNullable<App["postDraft"]>[]): void { try { platform().cacheSet("post-drafts.json", JSON.stringify(list.map((d) => ({ ...d, base: undefined })))); } catch (_) {} } // sent／sentId 留著：已經發出去的那段字，接著寫時不會再發一次
   /** 發佈、刪除之後：這一篇如果是從草稿接著寫的，草稿一起拿掉 */
   postDraftDrop(): void { const did = this.postDraft && this.postDraft.did; this.postDraft = null; if (did) this.postDraftsSet(this.postDrafts().filter((x) => x.did !== did)); }
   /** 把這一篇存成草稿（從草稿接著寫的更新那一篇，其餘存成新的、放最前面）；回傳是不是滿了、拿掉了最舊的 */
@@ -3811,7 +3812,7 @@ class App {
   postDraftLoad(x: NonNullable<App["postDraft"]>, pops: number): void {
     const now = this.postDraft;
     if (now && !now.editId && now.did !== x.did && this.postSig(now) !== now.base) this.postDraftStash(now);
-    this.postDraft = { ...x, sent: "", sentId: 0 };
+    this.postDraft = { ...x, sent: x.sent || "", sentId: x.sentId || 0 };
     this.postDraft.base = this.postSig(this.postDraft);
     this.postSpoilAsk = ""; this.postLeaveAsk = false; this.postSheet = ""; this.postDelSure = false;
     for (let i = 0; i < pops; i++) this.back();
@@ -3862,12 +3863,16 @@ class App {
       if (this.postUp) { await this.ui.toast("照片還在上傳，等一下再發佈"); return; }
       if (d.ph.length && !x) { await this.ui.toast("放照片要寫一點文字"); return; }
       if (d.editId && !x) { await this.ui.toast("貼文不能是空的；不要這一則的話，用最下面的「刪除這則貼文」"); return; }
+      if (d.mode === "note" && !x && d.s === d.had) { await this.ui.toast("選了「只發心得」：寫一點字再發佈"); return; }
+      if (full && x && x !== d.sent) { await this.ui.toast(`這部片你已經發了 ${NOTES_PER_FILM} 則貼文（上限），先刪掉或改一則舊的`); return; }
       // 看起來有劇透：先提醒一次，再按發佈就照送
       if (x && !d.sp && noteLooksSpoiler(x) && this.postSpoilAsk !== x) { this.postSpoilAsk = x; await this.ui.toast("這段看起來可能有雷：要標記就點「有雷」，不用的話再按一次發佈"); return; }
       this.postBusy = true;
       try {
         await dataReady();
-        if (d.s !== d.had) { await communityVote(d.title, d.s); d.had = d.s; }
+        // 已經評過分的：先發文再改分數（發文被擋下來時分數不會先被改掉）；第一次評分的要先評分才能發文
+        const reScore = d.s !== d.had && d.had > 0;
+        if (d.s !== d.had && !reScore) { await communityVote(d.title, d.s); d.had = d.s; }
         const k = dataKey(d.title);
         if (d.editId) {
           if (x !== d.x0 || d.sp !== d.sp0) { await editNote(d.title, d.editId, x, d.sp); d.x0 = x; d.sp0 = d.sp; }
@@ -3877,6 +3882,7 @@ class App {
           const mine = r.notes.filter((n) => n.mine && !n.r && !n.del && n.x === x).sort((p, q) => q.at - p.at)[0];
           d.sent = x; d.sentId = mine ? mine.id : 0;
         }
+        if (reScore && d.s !== d.had) { await communityVote(d.title, d.s); d.had = d.s; }
         if (d.ph.length && !d.editId) {
           if (!d.sentId) throw new Error("照片沒有附上去，請再按一次發佈");
           await social("post-imgs", { m: k, title: d.title, id: d.sentId, urls: d.ph });
@@ -3956,6 +3962,7 @@ class App {
     // 自己在這部片發過的貼文（改舊的那幾則要用編輯）、草稿
     const mine = acct && d.title ? ((await Promise.race([loadNotes(d.title).catch(() => null), sleep(3000).then(() => null)])) || notesCached(d.title) || { notes: [] as ReviewNote[] }).notes.filter((n) => n.mine && !n.r && !n.del).sort((p, q) => q.at - p.at) : [];
     const others = mine.filter((n) => n.id !== d.editId);
+    const full = !edit && mine.length >= NOTES_PER_FILM; // 一部片一個人最多幾則（伺服器的上限）
     const filmDrafts = !edit && !d.did && d.title && this.postSig(d) === d.base ? this.postDrafts().filter((x) => x.title === d.title) : [];
     // 改舊貼文：這一篇動過就先存成草稿，免得不見
     const editOld = (n: ReviewNote) => async (v?: Record<string, string>) => {
@@ -4085,6 +4092,7 @@ class App {
                 <div class="nw-mode-r">
                   {([["new", "又看了一次"], ["last", `補充上次${this.dayShort(last.seen) ? `（${this.dayShort(last.seen)}）` : ""}`], ["note", "只發心得"]] as ["new" | "last" | "note", string][]).map(([m, label]) => <button class={"cm-tag" + (d.mode === m ? " on" : "")} aria-pressed={d.mode === m ? "true" : "false"} onTap={which(m)}>{label}</button>)}
                 </div>
+                {full ? <p class="nw-tip nw-warn">這部片你已經發了 {NOTES_PER_FILM} 則貼文（上限）：要再發，先刪掉一則或改舊的。只改分數、觀影紀錄可以不寫字直接發佈。</p> : null}
                 <p class="nw-tip">{d.mode === "new" ? "會多記一次觀影，之前的紀錄都留著；日期、地點、片友自己填。" : d.mode === "last" ? "日期、地點、片友是上一次填的，改了會更新上一次的紀錄。" : d.mode === "note" ? "只多一則貼文，觀影紀錄不動。" : "選好才能發佈。不管選哪一個，都是多一則新貼文；之前的貼文不會被改掉。"}</p>
                 {others.length ? <button class="nw-old" onTap={(v: Record<string, string>) => { keep(v); this.postSheet = "old"; this.postSheetAnim = true; }}><span>想改之前的貼文？</span><b>改舊貼文（{others.length}）<i class="cv r" aria-hidden="true" /></b></button> : null}
               </div>
@@ -4218,7 +4226,8 @@ class App {
       await dataReady();
       const k = dataKey(r.title);
       const old = diary.find((e) => e.k === k);
-      d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; d.sent = ""; d.sentId = 0; d.mode = undefined;
+      d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; if (d.title !== r.title && d.mode === "last") { d.loc = ""; d.seen = ""; d.w = []; } // 「補充上次」帶出來的是上一部片的紀錄：換片就清掉
+      d.sent = ""; d.sentId = 0; d.mode = undefined;
       // 記過觀影的片不先帶上次的地點、日期、片友：發文頁會先問這次是又看了一次、補充上次，還是只發心得
       await Promise.race([this.postFilmInfo(d.title, d.release).catch(() => null), sleep(6000)]); // 小貼紙上的年份、類別、片長先查好，回去就直接有
       if (!d.s) { this.postSheet = "pick"; this.postSheetAnim = true; } // 接著選分數
@@ -6278,7 +6287,7 @@ class App {
           <span class="ico lu-i">{lucide("calendar")}</span>
           <div class="body"><div class="title">哪一天看的</div></div>
           <span class="right">{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : on.only || on.must ? "還沒選" : "不記"}</span>
-          <span class="chev">›</span>
+          <i class="cv r chev" aria-hidden="true" />
           <input name="pd" type="date" max={today} value={has ? r.seen : ""} aria-label="觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { pre(v); const d = String(v.pd || ""); if (d !== r.seen && (d || has)) return on.seen(d); }} />
         </label>
         <div class="rec-quick">
@@ -6590,7 +6599,7 @@ class App {
   }
   rateJump = 0; // 從貼文入口打開評分時，畫面捲到分數那裡
   noteLoading: Record<string, boolean> = {}; // 評分卡的貼文預覽：這部片的貼文正在背景讀
-  noteDrafts: Record<string, { x: string; sp: boolean }> = {}; // 寫到一半就離開貼文頁的字（片的資料鍵 → 內容），回來接著寫
+  unrateAsk = ""; // 評分卡：正在問「取消評分會一起刪掉貼文」的那部片
   noteAutofocus = false; // 貼文頁打開時游標直接放進輸入框（從「寫一句感想…」進來、點了開頭範例）
   /** 評分卡「詳情」裡的貼文：則數、最新一則可以公開看的（沒標有雷、沒被摺疊）預覽，和一個像輸入框的「寫一句感想…」。
    *  還沒評分的人：入口寫「評分後就能寫一句感想」，點了打開評分（伺服器規定先評分才能寫） */
@@ -6600,7 +6609,7 @@ class App {
     const list = notesCached(title);
     if (n && !list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => this.redrawSoon()).catch(() => undefined); }
     const pv = list ? list.notes.filter((x) => !x.r && !x.del && !x.hidden && !x.sp && (x.p || 0) > NOTE_FOLD_AT).sort((a, b) => b.at - a.at)[0] : undefined;
-    const draft = this.noteDrafts[dk]?.x || "";
+    const draft = (this.postDrafts().find((x) => x.title === title && x.x.trim()) || { x: "" }).x; // 這部片存過的貼文草稿（點了發文頁會提示接著寫）
     const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取貼文…"); };
     const write = async () => {
       await this.openPost(title);
@@ -6619,7 +6628,7 @@ class App {
           </button>
         ) : null}
         <button class="cm-write" onTap={write}>
-          <span class={"cmt-new-box" + (draft ? " draft" : "")}>{draft ? `還沒送出：${esc(draft)}` : mine ? "寫一句感想…" : "評分後就能寫一句感想"}</span>
+          <span class={"cmt-new-box" + (draft ? " draft" : "")}>{draft ? `草稿：${esc(notePlain(draft))}` : mine ? "寫一句感想…" : "評分後就能寫一句感想"}</span>
         </button>
       </div>
     );
@@ -6673,7 +6682,7 @@ class App {
     const mineLine = !detailOpen && !rateOpen
       ? [saveNote,
           /^\d{4}-/.test(seen) ? `觀影 ${Number(seen.slice(5, 7))}/${Number(seen.slice(8, 10))}` : seen === "?" ? "已看過 · 日期不詳" : "",
-          me && (mine || e) ? (e && e.x ? "已發文" : this.noteDrafts[dk] ? "貼文還沒送出" : "未發文") : ""].filter(Boolean).join(" · ")
+          me && (mine || e) ? (e && e.x ? "已發文" : this.postDrafts().some((x) => x.title === title) ? "有貼文草稿" : "未發文") : ""].filter(Boolean).join(" · ")
       : "";
     // 加過行事曆、已經演完的場次：摘要下面問一句「看過 12/5 這場了嗎？」（還沒評分、沒記日期才問；算一次提醒）
     const plan = c && !mine && !seen && !rateOpen ? duePlans(this.settings).find((x) => communityKey(x.t) === k) : undefined;
@@ -6685,6 +6694,20 @@ class App {
         <div class="dq-btns">
           <button class="cm-tag" onTap={() => this.planSeen(plan)}>記下這一場</button>
           <button class="cm-tag dim" onTap={() => { plan.off = 1; saveSettings(this.settings); this.planPick = null; }}>沒去看</button>
+        </div>
+      </div>
+    ) : null;
+    // 取消評分會連貼文一起刪（伺服器規定先評分才能發文）：有貼文的先問一次，免得手滑再點一次同一個分數就全沒了
+    const myPosts = e ? e.pn || (e.x ? 1 : 0) : (notesCached(title)?.notes || []).filter((x) => x.mine && !x.r && !x.del).length;
+    const unrate = this.unrateAsk === k ? (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={() => { this.unrateAsk = ""; }}></div>
+        <div class="dlg" role="alertdialog" aria-modal="true" aria-label="取消評分？">
+          <div class="dlg-tx"><b>取消評分？</b><p>你在這部片的 {myPosts} 則貼文（連同照片、留言）會一起刪掉，救不回來。只想改分數的話，直接點另一個分數就好。</p></div>
+          <div class="dlg-col">
+            <button type="button" class="danger" onTap={() => { this.unrateAsk = ""; this.vote(title, 0, mine); }}>取消評分並刪除貼文</button>
+            <button type="button" onTap={() => { this.unrateAsk = ""; }}>保留</button>
+          </div>
         </div>
       </div>
     ) : null;
@@ -6701,7 +6724,7 @@ class App {
         </div>
         <div class="cm-pick">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (
-            <button class={"cm-num" + (v === shown ? " on" : "")} aria-label={`${v} 分`} aria-pressed={v === shown ? "true" : "false"} onTap={() => this.vote(title, v === shown ? 0 : v, mine)}>
+            <button class={"cm-num" + (v === shown ? " on" : "")} aria-label={`${v} 分`} aria-pressed={v === shown ? "true" : "false"} onTap={() => { if (v === shown && myPosts) { this.unrateAsk = k; return; } this.vote(title, v === shown ? 0 : v, mine); }}>
               {v}
             </button>
           ))}
@@ -6709,6 +6732,7 @@ class App {
         <div class="cm-ends">1 不推薦 · 10 必看</div>
         <div class="cm-rule">{mine ? "點分數即儲存；再點一次可取消，貼文、標籤會一起移除。其他可稍後到詳情補記。" : "點分數即儲存，再點一次可取消。"}</div>
         {mine && this.dateAsk === k ? this.dateQuick(title) : null}
+        {unrate}
       </div>
     ) : null;
     // ── 詳情（點［詳情］才開）──
