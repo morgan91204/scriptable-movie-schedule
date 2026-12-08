@@ -222,6 +222,8 @@ export function Item(props: {
   right?: string;
   badge?: string;
   onTap?: Handler;
+  /** 整列是一個真正的連結（網頁版）：點的當下瀏覽器自己開，不會被 iPhone 當成不是使用者點的而擋掉（例如行事曆檔、另開分頁）；onTap 照樣會執行 */
+  link?: Link;
   onLongPress?: Handler; // 長按（例如複製地址）
   muted?: boolean;
   accent?: boolean;
@@ -250,8 +252,9 @@ export function Item(props: {
 }): string {
   const cls = ["item", props.danger ? "danger" : "", props.head ? "head" : "", props.head && props.open ? "open" : "", props.kv ? "kv" : "", props.tone || "", props.onTap ? "tap" : "", props.muted ? "muted" : "", props.accent ? "accent" : "", props.onLongPress ? "long" : ""].join(" ");
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
+  const Tag = props.link ? "a" : "div";
   return (
-    <div class={cls} onTap={props.onTap} onLongPress={props.onLongPress}>
+    <Tag class={cls} onTap={props.onTap} onLongPress={props.onLongPress} {...linkAttrs(props.link)}>
       {/* 名次：位數越多字越小，欄寬固定，四位數也不會壓到海報 */}
       {props.check !== undefined ? <span class={"ck" + (props.check ? " on" : "")} role="checkbox" aria-checked={props.check ? "true" : "false"} /> : null}
       {props.rank ? <span class={"rank" + (props.rank <= 3 ? " top" : "") + (props.rank >= 1000 ? " d4" : props.rank >= 100 ? " d3" : "")}>{props.rank}</span> : null}
@@ -287,7 +290,7 @@ export function Item(props: {
       ) : null}
       {props.onTap && props.chevron !== false && !props.action ? <i class="cv r chev" aria-hidden="true" /> : null}
       {props.action ? <button class="act" aria-label={props.action.hint || props.action.label} onTap={props.action.onTap}>{toggleIcon(props.action.label) || esc(props.action.label)}</button> : null}
-    </div>
+    </Tag>
   );
 }
 
@@ -339,11 +342,16 @@ export function PickRow(props: { title: string; name: string; value: string; opt
   );
 }
 
-export function Button(props: { label: string; onTap?: Handler; kind?: "primary" | "secondary" | "danger"; enter?: boolean }): string {
+/** 真正的連結：href 網址；blank 另開（分頁或蓋在上面的瀏覽器）；download 存成檔案時的檔名 */
+export interface Link { href: string; blank?: boolean; download?: string }
+const linkAttrs = (l?: Link) => (l ? { href: l.href, target: l.blank ? "_blank" : undefined, rel: l.blank ? "noopener" : undefined, download: l.download } : {});
+
+export function Button(props: { label: string; onTap?: Handler; kind?: "primary" | "secondary" | "danger"; enter?: boolean; link?: Link }): string {
+  const Tag = props.link ? "a" : "button";
   return (
-    <button class={"btn " + (props.kind || "primary")} onTap={props.onTap} data-enter={props.enter ? "" : undefined}>
+    <Tag class={"btn " + (props.kind || "primary")} onTap={props.onTap} data-enter={props.enter ? "" : undefined} {...linkAttrs(props.link)}>
       {iconLead(esc(props.label))}
-    </button>
+    </Tag>
   );
 }
 

@@ -8,7 +8,7 @@ import type { LbxItem } from "./lbx";
 import { loadYearRatings, normTitle as lbxNorm } from "./core";
 import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
 import { lucide, emojiIcon, toggleIcon } from "./icons";
-import type { RatingBadge, HeroLine, HeroSeg } from "./jsx";
+import type { RatingBadge, HeroLine, HeroSeg, Link } from "./jsx";
 import { UI } from "./ui";
 import { setPlatform, platform } from "./platform";
 import { scriptablePlatform } from "./platform-scriptable";
@@ -70,6 +70,20 @@ function webIOS(): boolean {
   const n = (globalThis as any).navigator, ua = String(n?.userAgent || "");
   return IS_WEB && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (n?.maxTouchPoints || 0) > 1));
 }
+
+/** 網頁版是不是從主畫面開的（加到主畫面的 App） */
+function webApp(): boolean {
+  const w = globalThis as any;
+  try { return IS_WEB && !!(w.navigator?.standalone || w.matchMedia?.("(display-mode: standalone)").matches); } catch (_) { return false; }
+}
+/** 網頁版加入行事曆的連結（要是真正的連結，iPhone 才不會把它當成不是使用者點的而擋掉）：
+ *  伺服器把這一場轉成行事曆檔。iPhone 的 Safari 直接跳出加入畫面；主畫面 App 另開蓋在上面的瀏覽器畫面；其他裝置下載檔案 */
+function icsLink(ev: CalendarEvent): Link {
+  const q = [["t", ev.title], ["s", String(ev.startDate.getTime())], ["e", String(ev.endDate.getTime())], ["l", ev.location], ["n", ev.notes.slice(0, 2000)]];
+  const ios = webIOS();
+  return { href: "/api/ics?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&"), blank: ios && webApp(), download: ios ? undefined : `${ev.title || "電影"}.ics` };
+}
+const googleLink = (ev: CalendarEvent): Link => ({ href: googleCalUrl(ev), blank: true });
 
 async function currentCalendar(s: Settings): Promise<Calendar> {
   if (s.calendar) {
@@ -7074,9 +7088,11 @@ class App {
           <Item icon="💺" title="影廳／座位" subtitle={[this.seat || "未填（選填）", tipLine].filter(Boolean).join("\n")} right="修改" onTap={() => { this.seatAll = false; this.go(() => this.seatView(p)); }} />
           {IS_WEB ? null : <Item icon="📅" title="行事曆" subtitle={this.calendarName} right="更換" onTap={() => this.go(() => this.calendarView())} />}
         </Section>
-        <Button label={webIOS() ? "✓ 加入 Apple 行事曆" : "✓ 加入行事曆"} onTap={() => this.save(p)} />
-        {IS_WEB ? <Button label="加入 Google 日曆" kind="secondary" onTap={() => this.save(p, true)} /> : null}
-        {IS_WEB ? <p class="hint">會產生行事曆檔（.ics），開啟後即可匯入行程；Google 日曆可以先改內容再儲存。</p> : null}
+        {((ev) => <Fragment>
+          <Button label={webIOS() ? "✓ 加入 Apple 行事曆" : "✓ 加入行事曆"} link={ev ? icsLink(ev) : undefined} onTap={() => this.save(p)} />
+          {ev ? <Button label="加入 Google 日曆" kind="secondary" link={googleLink(ev)} onTap={() => this.save(p, true)} /> : null}
+          {ev ? <p class="hint">{webIOS() ? "Apple 行事曆會打開這一場的行程，按「加入」就存進去" : "會下載行事曆檔（.ics），打開就能匯入"}；Google 日曆可以先改內容再儲存。</p> : null}
+        </Fragment>)(IS_WEB ? this.calEvent(p, this.start(p), this.end(p)) : null)}
         {this.bookingButtons(p)}
         <Button label="分享這場給朋友" kind="secondary" onTap={() => this.share(p)} />
       </Page>
@@ -7307,7 +7323,7 @@ class App {
   }
 
   async save(p: Pick, google = false) {
-    if (!this.runtime) return this.go(() => this.runtimeView());
+    if (!this.runtime && !IS_WEB) return this.go(() => this.runtimeView()); // 網頁版按的是連結，行事曆檔已經開了（沒填片長以 120 分鐘計，確認頁有寫）
     const cal = await currentCalendar(this.settings);
     const start = this.start(p);
     const end = this.end(p);
@@ -7327,20 +7343,20 @@ class App {
   }
 
   /** google：網頁版改開 Google 日曆的新增活動頁，不產生行事曆檔 */
-  write(p: Pick, cal: Calendar, start: Date, end: Date, google = false) {
+  /** 這一場要寫進行事曆的內容（網頁版確認頁先做好連結，加入時用同一份） */
+  calEvent(p: Pick, start: Date, end: Date): CalendarEvent {
     const maps = mapsUrl(p.cinema.name, p.address, this.settings.maps, true);
     const ev = new CalendarEvent();
     ev.title = calEventTitle(p.movie.title, this.settings);
     ev.startDate = start;
     ev.endDate = end;
     ev.location = [cinemaLabel(p.cinema.name), p.address].filter(Boolean).join(" ");
-    ev.calendar = cal;
     ev.notes = [
       `影城：${cinemaLabel(p.cinema.name)}`,
       p.address ? `地址：${p.address}` : "",
       `版本：${p.version.label}`,
       `影廳／座位：${this.seat || "未填"}`,
-      `正片：${this.runtime} 分鐘；廣告預告：${this.settings.ads} 分鐘`,
+      `正片：${this.runtime ? this.runtime + " 分鐘" : "未填（以 120 分鐘計）"}；廣告預告：${this.settings.ads} 分鐘`,
       `預計散場：${fmt(end)}`,
       `導航：${maps}`,
       p.booking ? `訂票／官方：${p.booking}` : "",
@@ -7348,20 +7364,27 @@ class App {
     ]
       .filter(Boolean)
       .join("\n");
-    if (google) Safari.open(googleCalUrl(ev));
-    else ev.save();
+    return ev;
+  }
+
+  /** google：網頁版用的是 Google 日曆（連結已經由按鈕打開，這裡只記錄、換到完成頁） */
+  write(p: Pick, cal: Calendar, start: Date, end: Date, google = false) {
+    const ev = this.calEvent(p, start, end);
+    ev.calendar = cal;
+    if (!IS_WEB) ev.save(); // 網頁版：按鈕本身就是行事曆檔／Google 日曆的連結
     addWatchPlan(this.settings, { t: p.movie.title, s: start.getTime(), e: end.getTime(), c: p.cinema.name }); // 散場後提醒評分、記日期
     saveSettings(this.settings);
     this.go(() => this.doneView(p, ev, cal, google));
   }
 
   doneView(p: Pick, ev: CalendarEvent, cal: Calendar, google = false): string {
-    // 網頁版兩種：Google 日曆（開新增活動頁）、行事曆檔（產生 .ics，iPhone 也一樣；按鈕在 iPhone 上叫「加入 Apple 行事曆」）
+    // 網頁版三種：Google 日曆（開新增活動頁）、iPhone（打開行事曆檔，跳出加入畫面）、其他（下載 .ics 檔）；按鈕都是真正的連結
     const ios = webIOS();
     const web = !IS_WEB ? null : google
-      ? { title: "已開啟 Google 日曆", ok: "已開啟 Google 日曆的新增畫面", hint: "在 Google 日曆按「儲存」才會加入；沒有跳出來的話按「再開一次」。", again: "再開一次 Google 日曆", alt: ios ? "改加到 Apple 行事曆" : "改下載行事曆檔（.ics）" }
-      : { title: "已產生行事曆檔", ok: "行事曆檔已下載", hint: "打開剛下載的 .ics 檔就能加入手機或電腦的行事曆；行程已附開演前 30 分鐘提醒。", again: "再下載一次行事曆檔", alt: "改加到 Google 日曆" };
-    const openG = () => Safari.open(googleCalUrl(ev));
+      ? { title: "已開啟 Google 日曆", ok: "已開啟 Google 日曆的新增畫面", hint: "在 Google 日曆按「儲存」才會加入；沒有出現的話按「再開一次」。", again: "再開一次 Google 日曆", alt: ios ? "改加到 Apple 行事曆" : "改下載行事曆檔（.ics）" }
+      : ios
+        ? { title: "加入 Apple 行事曆", ok: "已打開這一場的行程", hint: "在跳出的畫面按「加入」才會存進行事曆；沒有出現的話按「再打開一次」。行程已附開演前 30 分鐘提醒。", again: "再打開一次", alt: "改加到 Google 日曆" }
+        : { title: "已產生行事曆檔", ok: "行事曆檔已下載", hint: "打開剛下載的 .ics 檔就能加入手機或電腦的行事曆；行程已附開演前 30 分鐘提醒。", again: "再下載一次行事曆檔", alt: "改加到 Google 日曆" };
     return (
       <Page title={web ? web.title : "已加入行事曆"} subtitle={web ? "" : cal.title}>
         {/* 場次摘要和接下來的動作放同一張卡：不用大圖示撐高，一打開就看得到按鈕 */}
@@ -7372,8 +7395,8 @@ class App {
             <div class="done-l">{esc(`${fmt(ev.startDate)} → ${fmt(ev.endDate).slice(-5)}`)}</div>
             <div class="done-l">{esc(`${cinemaLabel(p.cinema.name)}${this.seat ? "｜" + this.seat : ""}`)}</div>
           </div>
-          <Item icon={web ? "📅" : "🔔"} title={web ? web.again : "打開行程，加提醒"} accent onTap={async () => { if (google) await openG(); else await ev.presentEdit(); }} />
-          {web ? <Item icon="🔁" title={web.alt} accent onTap={async () => { if (google) await ev.presentEdit(); else await openG(); }} /> : null}
+          {web ? <Item icon="📅" title={web.again} accent link={google ? googleLink(ev) : icsLink(ev)} onTap={() => {}} /> : <Item icon="🔔" title="打開行程，加提醒" accent onTap={async () => { await ev.presentEdit(); }} />}
+          {web ? <Item icon="🔁" title={web.alt} accent link={google ? icsLink(ev) : googleLink(ev)} onTap={() => {}} /> : null}
           <Item icon="📤" title="分享這場給朋友" accent onTap={() => this.share(p)} />
         </Section>
         {this.bookingButtons(p)}
