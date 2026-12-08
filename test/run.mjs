@@ -10,7 +10,7 @@ const driver = (async () => {
     await dump("信義威秀：日期");
     await tap(/今天/);
     await dump("片單");
-    await tap(/\d+ 分｜/);
+    await tap(/\d+ 分鐘｜/);
     await dump("場次");
     await tap(/^\d\d:\d\d→/);
     await dump("確認頁");
@@ -82,7 +82,7 @@ const driver = (async () => {
     await tap(/^台北市/);
     await tap(/台北信義威秀影城/);
     await tap(/今天/);
-    await tap(/\d+ 分｜/);
+    await tap(/\d+ 分鐘｜/);
     await tap(/^\d\d:\d\d/);
     await tap(/^片長/);
     await tap(/^確定$/, { v: "abc" });

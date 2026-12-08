@@ -3140,7 +3140,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
   const entries = keyed.map(({ p: { m, x, d }, k, rank }): MovieEntry => {
     // 說明行：重點欄已經顯示的那一項（評分、日期、影城數）不再重複
-    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
     return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k.hi };
   });
   const rateName = rates.find((r) => r.id === rate)!.label;
@@ -3238,7 +3238,7 @@ export function soonBoard(movies: TwMovie[], upcoming: UpcomingFilm[], query?: s
   }
   for (const u of upcoming) {
     if (known[communityKey(u.title)] || u.release <= today || !hit(u.title, u.en)) continue;
-    rows.push({ key: "u|" + u.title + "|" + u.release, title: u.title, m: null, u, lines: [[`${mdOf(u.release)} ${u.approx ? "當週" : ""}上映`, u.rating, u.runtime ? `${u.runtime} 分` : "", "尚未開放場次"].filter(Boolean).join("｜"), u.en || ""], release: u.release });
+    rows.push({ key: "u|" + u.title + "|" + u.release, title: u.title, m: null, u, lines: [[`${mdOf(u.release)} ${u.approx ? "當週" : ""}上映`, u.runtime ? `${u.runtime} 分鐘` : "", ratingShort(u.rating), "尚未開放場次"].filter(Boolean).join("｜"), u.en || ""], release: u.release });
   }
   rows.sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999")); // 穩定排序：同一天有場次的在前
   // 篩選：上映時間（兩週內／某個月）和場次狀態。各選項後面的部數是「照另一個條件篩過之後」的數字
@@ -3575,7 +3575,7 @@ export function soonGroups<T extends { release?: string }>(list: T[]): { title: 
 export function movieLines(m: TwMovie): [string, string] {
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   const head = m.noShowToday ? (m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次") : m.comingSoon ? (m.release ? `${md(m.release)} 上映` : "") : "";
-  return [[head, m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
+  return [[head, m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
 }
 
 const movieDayCache: Record<string, TwMovieDay> = {};
@@ -3989,7 +3989,7 @@ export function festivalFilmSessions(f: Festival, filmId: string): FestivalSessi
 /** 清單上每一列的兩行說明：分級｜片長｜這天幾場；時間與影廳 */
 export function festivalLines(film: FestivalFilm, sessions: FestivalSession[]): [string, string] {
   return [
-    [film.rating, film.mins ? `${film.mins} 分` : "", `這天 ${sessions.length} 場`].filter(Boolean).join("｜"),
+    [film.mins ? `${film.mins} 分鐘` : "", ratingShort(film.rating), `這天 ${sessions.length} 場`].filter(Boolean).join("｜"),
     sessions.map((x) => `${x.time} ${festivalPlace(x)}`).join("、"),
   ];
 }
@@ -4005,7 +4005,7 @@ export function festivalSearch(list: Festival[], query: string): { f: Festival; 
 export function festivalSearchLines(f: Festival, film: FestivalFilm, sessions: FestivalSession[]): [string, string] {
   const days = Array.from(new Set(sessions.map((x) => `${Number(x.date.slice(5, 7))}/${Number(x.date.slice(8, 10))}`)));
   return [
-    [film.rating, film.mins ? `${film.mins} 分` : "", `共 ${sessions.length} 場`].filter(Boolean).join("｜"),
+    [film.mins ? `${film.mins} 分鐘` : "", ratingShort(film.rating), `共 ${sessions.length} 場`].filter(Boolean).join("｜"),
     [f.name, days.slice(0, 4).join("、") + (days.length > 4 ? " 等" : "")].filter(Boolean).join("｜"),
   ];
 }
@@ -4386,7 +4386,7 @@ export function nowFilter<T extends { title: string; hits: Hit[]; movie?: TwMovi
 }
 /** 「現在有什麼可以看」每部片標題列的說明：幾場｜片長｜分級 */
 export const nowGroupLine = (g: { hits: unknown[]; runtime?: number; rating?: string }): string =>
-  [`${g.hits.length} 場`, g.runtime ? `${g.runtime} 分鐘` : "", g.rating || ""].filter(Boolean).join("｜");
+  [`${g.hits.length} 場`, g.runtime ? `${g.runtime} 分鐘` : "", ratingShort(g.rating)].filter(Boolean).join("｜");
 
 // ───────────────────────── 評分：IMDb、爛番茄、爆米花 ─────────────────────────
 // 不需要 TMDB 金鑰：IMDb 的搜尋建議可以直接用中文片名找到 tt 編號；有金鑰時改用 TMDB 對應的 IMDb 編號，比較準。
@@ -5823,6 +5823,17 @@ export function runtimeOver(title: string, release?: string): { rt: number; rt2:
   if (!io || io.nt !== 1) return null;
   const rt = Number(io.rt) || 0, rt2 = Number(io.rt2) || 0;
   return { rt, rt2: rt && rt2 > rt ? rt2 : 0, note: String(io.rn || "") };
+}
+/** 分級的簡稱（普、護、輔12、輔15、限）：電影頁和清單共用同一種寫法。來源的寫法很多（普遍級、輔12級、輔導十五歲級、保護級、限制級、普…），認不出來的照原樣 */
+export function ratingShort(rating?: string | null): string {
+  const r = String(rating || "").trim();
+  if (!r) return "";
+  if (/限/.test(r)) return "限";
+  if (/15|十五/.test(r)) return "輔15";
+  if (/12|十二|輔/.test(r)) return "輔12";
+  if (/護/.test(r)) return "護";
+  if (/普/.test(r)) return "普";
+  return r;
 }
 /** 片長要顯示的字：「90 分鐘」；管理員填了範圍的是「90–100 分鐘」；沒有片長回傳空字串 */
 export function runtimeLabel(title: string, release: string | undefined, mins: number): string {

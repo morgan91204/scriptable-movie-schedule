@@ -360,6 +360,7 @@
     profileColor: () => profileColor,
     profileInk: () => profileInk,
     profileSkipped: () => profileSkipped,
+    ratingShort: () => ratingShort,
     ratingTier: () => ratingTier,
     ratingsOfIdent: () => ratingsOfIdent,
     releaseLabel: () => releaseLabel,
@@ -3821,7 +3822,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
     keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
     const entries = keyed.map(({ p: { m, x, d }, k: k2, rank }) => {
-      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
       return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k2.hi };
     });
     const rateName = rates.find((r) => r.id === rate).label;
@@ -3916,7 +3917,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     for (const u of upcoming) {
       if (known[communityKey(u.title)] || u.release <= today || !hit(u.title, u.en)) continue;
-      rows.push({ key: "u|" + u.title + "|" + u.release, title: u.title, m: null, u, lines: [[`${mdOf(u.release)} ${u.approx ? "當週" : ""}上映`, u.rating, u.runtime ? `${u.runtime} 分` : "", "尚未開放場次"].filter(Boolean).join("｜"), u.en || ""], release: u.release });
+      rows.push({ key: "u|" + u.title + "|" + u.release, title: u.title, m: null, u, lines: [[`${mdOf(u.release)} ${u.approx ? "當週" : ""}上映`, u.runtime ? `${u.runtime} 分鐘` : "", ratingShort(u.rating), "尚未開放場次"].filter(Boolean).join("｜"), u.en || ""], release: u.release });
     }
     rows.sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999"));
     const in2w = addDays(today, 14), thisYear = today.slice(0, 4);
@@ -4245,7 +4246,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function movieLines(m) {
     const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
     const head = m.noShowToday ? m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次" : m.comingSoon ? m.release ? `${md(m.release)} 上映` : "" : "";
-    return [[head, m.only || "", m.rating, m.runtime ? `${m.runtime} 分` : "", m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
+    return [[head, m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
   }
   var movieDayCache = {};
   var mergedDayCache = {};
@@ -4585,7 +4586,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   function festivalLines(film, sessions) {
     return [
-      [film.rating, film.mins ? `${film.mins} 分` : "", `這天 ${sessions.length} 場`].filter(Boolean).join("｜"),
+      [film.mins ? `${film.mins} 分鐘` : "", ratingShort(film.rating), `這天 ${sessions.length} 場`].filter(Boolean).join("｜"),
       sessions.map((x) => `${x.time} ${festivalPlace(x)}`).join("、")
     ];
   }
@@ -4599,7 +4600,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function festivalSearchLines(f, film, sessions) {
     const days = Array.from(new Set(sessions.map((x) => `${Number(x.date.slice(5, 7))}/${Number(x.date.slice(8, 10))}`)));
     return [
-      [film.rating, film.mins ? `${film.mins} 分` : "", `共 ${sessions.length} 場`].filter(Boolean).join("｜"),
+      [film.mins ? `${film.mins} 分鐘` : "", ratingShort(film.rating), `共 ${sessions.length} 場`].filter(Boolean).join("｜"),
       [f.name, days.slice(0, 4).join("、") + (days.length > 4 ? " 等" : "")].filter(Boolean).join("｜")
     ];
   }
@@ -4894,7 +4895,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return out;
   }
-  var nowGroupLine = (g) => [`${g.hits.length} 場`, g.runtime ? `${g.runtime} 分鐘` : "", g.rating || ""].filter(Boolean).join("｜");
+  var nowGroupLine = (g) => [`${g.hits.length} 場`, g.runtime ? `${g.runtime} 分鐘` : "", ratingShort(g.rating)].filter(Boolean).join("｜");
   var errText = (e) => {
     const m = String(e?.message || e || "");
     if (/JSON|Unexpected|Unrecognized|token|SyntaxError|<|\{/i.test(m)) return "回傳的內容不是預期格式";
@@ -6269,6 +6270,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const rt = Number(io.rt) || 0, rt2 = Number(io.rt2) || 0;
     return { rt, rt2: rt && rt2 > rt ? rt2 : 0, note: String(io.rn || "") };
   }
+  function ratingShort(rating) {
+    const r = String(rating || "").trim();
+    if (!r) return "";
+    if (/限/.test(r)) return "限";
+    if (/15|十五/.test(r)) return "輔15";
+    if (/12|十二|輔/.test(r)) return "輔12";
+    if (/護/.test(r)) return "護";
+    if (/普/.test(r)) return "普";
+    return r;
+  }
   function runtimeLabel(title, release, mins) {
     const ro = runtimeOver(title, release);
     if (ro) return ro.rt ? `${ro.rt}${ro.rt2 ? "–" + ro.rt2 : ""} 分鐘` : "";
@@ -6837,7 +6848,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.08-0830",
+    version: "2026.12.08-0852",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -4,6 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-08",
+    date: "2026/12/08",
+    items: [
+      { kind: "better", text: "電影頁海報旁的資訊整理成固定的順序：原文片名、類別、片長和分級、上映資訊；每一種電影頁都一樣，分級改成清楚的小標籤，清單上的片長、分級寫法也統一了" },
+    ],
+  },
+  {
     id: "2026-12-07",
     date: "2026/12/07",
     items: [

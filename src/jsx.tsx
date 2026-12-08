@@ -395,7 +395,11 @@ export function GenPoster(props: { cls: string; title: string; children?: Childr
   );
 }
 
-export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: string[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
+/** 電影頁海報旁資訊欄的一行：一個字串，或一組用「｜」隔開的資訊（放不下時整段換到下一行，換行處不留分隔線）。
+ *  nw = 這一段不可以從中間斷開（片長、日期）；tag = 畫成有外框的小標籤（分級只有一兩個字，要看得清楚） */
+export type HeroSeg = string | { t: string; nw?: boolean; tag?: boolean };
+export type HeroLine = string | HeroSeg[];
+export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -419,7 +423,11 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
       <div class="hero-info">
         {/* 片名放在海報右邊、跟海報頂端對齊（長片名可以換行）；頂欄的片名等這一行捲出畫面才出現，不重複 */}
         {props.title ? <h2 class="hero-title">{esc(props.title)}</h2> : null}
-        {props.lines.filter(Boolean).map((l) => <div class="hero-line">{esc(l)}</div>)}
+        {props.lines.map((l) => {
+          if (typeof l === "string") return l ? <div class="hero-line">{esc(l)}</div> : null;
+          const segs = l.map((x) => (typeof x === "string" ? { t: x } : x)).filter((x) => x.t) as { t: string; nw?: boolean; tag?: boolean }[];
+          return segs.length ? <div class="hero-line segs"><span class="hl">{segs.map((x) => <span class={x.nw || x.tag ? "nw" : undefined}>{x.tag ? <b class="rt-tag">{esc(x.t)}</b> : esc(x.t)}</span>)}</span></div> : null;
+        })}
       </div>
     </div>
       {/* 評分徽章獨立一列，每個下面寫清楚是誰的分數（IMDb／影評／觀眾），不用靠圖示猜 */}

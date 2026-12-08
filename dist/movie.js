@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-0830
+// @movie-schedule-app 電影行程 v2026.12.08-0852
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -800,6 +800,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero .poster.pending{opacity:.5}
 .hero-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .hero-line{font-size:14px;color:var(--fg2)}
+/* 一行裡用「｜」隔開的幾段：放不下時整段換到下一行；每一行開頭那條分隔線被裁掉（外層 overflow:hidden＋內層往左挪一格） */
+.hero-line{line-height:1.4;overflow-wrap:anywhere}
+.hero-line.segs{overflow:hidden}
+.hl{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;margin-left:-1.1em}
+.hl>span{position:relative;min-width:0;padding-left:1.1em}
+.hl>span::before{content:"";position:absolute;left:.55em;top:.25em;bottom:.25em;border-left:1px solid currentColor;opacity:.45}
+.hl>.nw{white-space:nowrap}
+/* 分級的小標籤：只有一兩個字，加外框、用內文的顏色，比旁邊的灰字清楚 */
+.about-lead{margin:0;padding:12px var(--inset) 0;font-size:15px;font-weight:600;line-height:1.5}
+.rt-tag{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.55em;padding:0 .35em;border:1px solid currentColor;border-radius:5px;font-size:12px;font-weight:600;line-height:1;color:var(--fg);vertical-align:middle}
 .ratings{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;overflow:visible}
 .rate{display:flex;align-items:center;gap:3px;padding:4px 6px;border-radius:8px;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;line-height:1.2}
 .rate.good{background:rgba(48,209,88,.18);color:#1f9d45}
@@ -2083,6 +2093,13 @@ var scriptablePlatform = {
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-08",
+    date: "2026/12/08",
+    items: [
+      { kind: "better", text: "電影頁海報旁的資訊整理成固定的順序：原文片名、類別、片長和分級、上映資訊；每一種電影頁都一樣，分級改成清楚的小標籤，清單上的片長、分級寫法也統一了" }
+    ]
+  },
   {
     id: "2026-12-07",
     date: "2026/12/07",
