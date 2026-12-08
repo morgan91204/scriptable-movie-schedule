@@ -1001,7 +1001,6 @@ class App {
           <Item icon="🖼" title="特典配圖" subtitle="幫大家記的特典換圖、補圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
           <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張待處理")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" right={due(t.same || 0, "部同名待分開")} onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
-          <Item icon="🗂" title="貼文索引" subtitle="個人貼文清單的排序、篩選用" onTap={() => this.go(() => this.adminPostsView(), "讀取中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
         <Section title="系統" hint="只有管理員名單裡的 Google 帳號登入後才看得到這一區。">
@@ -4765,36 +4764,6 @@ class App {
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       return c.toDataURL("image/jpeg", 0.85);
     } finally { G.URL.revokeObjectURL(src); }
-  }
-  reidx: { n: number; failed: number } | null = null; // 貼文索引補登中：跑了幾部片
-  /** 管理員專區：貼文索引。評分伺服器的總表記「誰在哪部片發了哪一則貼文」，個人的貼文清單靠它照每一則的時間排、篩。
-   *  新貼文會自動登記；這個功能上線前的舊貼文要在這裡補登一次（一次 25 部片，可以重跑） */
-  async adminPostsView(): Promise<string> {
-    const sy = this.sync();
-    const st: any = sy && sy.admin ? await sy.admin({ op: "posts-reindex", peek: true }).catch(() => null) : null;
-    const run = async () => {
-      if (this.reidx || !sy || !sy.admin) return;
-      this.reidx = { n: 0, failed: 0 };
-      try {
-        for (let after = "", i = 0; i < 400; i++) {
-          const r: any = await sy.admin({ op: "posts-reindex", after });
-          this.reidx = { n: this.reidx.n + (r.n || 0), failed: this.reidx.failed + (r.failed || 0) };
-          await this.redrawSoon();
-          if (r.done || !r.next) break;
-          after = r.next;
-        }
-        await this.ui.toast(this.reidx.failed ? `有 ${this.reidx.failed} 部沒補成功，再跑一次` : "補登完成");
-      } catch (e) { await this.ui.toast("補登中斷：" + String((e as Error)?.message || e)); }
-      this.reidx = null;
-    };
-    return (
-      <Page title="貼文索引" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section hint="新貼文會自動登記。補登是讓每一部有貼文的片重新回報一次，不會改動任何評分或貼文，可以重跑；補登期間貼文清單先照舊的做法（照片單排）。">
-          <Note kind={st && st.ready ? undefined : "warn"} text={st ? `已登記 ${st.posts} 則貼文（${st.films} 部片）。` + (st.ready ? "補登完成，貼文清單照每一則的發文時間排。" : "還沒補登完，貼文清單先照舊的做法。") : "讀不到狀況（評分伺服器可能還是舊版）。"} />
-          <div class="nt-form"><Button label={this.reidx ? `補登中…已處理 ${this.reidx.n} 部片` : st && st.ready ? "重新補登全部" : "開始補登"} onTap={run} /></div>
-        </Section>
-      </Page>
-    );
   }
   adminUpKind = ""; // 使用者上傳的照片：看哪一類（全部／gift 特典照片／post 貼文圖片／reply 留言圖片／avatar 大頭貼）
   /** 管理員專區：特典配圖。列出大家最近記的特典（可以用片名找），點一筆幫它換圖 */
