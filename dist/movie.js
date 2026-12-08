@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.09-0005
+// @movie-schedule-app 電影行程 v2026.12.09-0008
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -417,6 +417,7 @@ a.item,a.btn{text-decoration:none;color:inherit;-webkit-touch-callout:none}
 .yr-undated{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;width:100%;padding:11px var(--inset);border-radius:12px;background:var(--card);font-size:14px;color:var(--fg);text-align:left}
 .yr-undated b{color:var(--accent);font-weight:600;white-space:nowrap}
 .seg+.yr-undated{margin-top:10px}
+.diary-seg{margin-top:var(--gap-m)}.diary-seg .seg{margin:0} /* 我的片單：切換列跟上下的區段各隔一個區段間距 */
 .wt-hint{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:14.5px;font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
@@ -2281,6 +2282,7 @@ var CHANGELOG = [
       { kind: "new", text: "府中15 的場次改從官網讀，今天起一個多月的場次都看得到，也會出現在各部片的影城清單裡；場次旁標售票、報名或索票，一組短片合輯算一場。國家電影及視聽文化中心的官網不開放其他網站讀取場次，影城頁改成說明並附官網連結" },
       { kind: "better", text: "加入行事曆：iPhone 的按鈕改叫「加入 Apple 行事曆」，按了直接打開這一場的行程、按「加入行事曆」就存進去，不會再只閃一下沒反應；另外多一顆「加入 Google 日曆」，打開已填好片名、時間、影城的新增畫面，可以先改再儲存" },
       { kind: "new", text: "影人頁、影城頁可以分享了：右上角多一顆分享鍵（跟電影頁同一個圖示）。朋友點連結直接開到那位影人，或那間影城你正在看的那一天的場次" },
+      { kind: "better", text: "我的片單的「全部／未填日期」改成跟其他頁一樣的切換列，跟上下的卡片對齊、間距一致" },
       { kind: "better", text: "iPhone 上把頁面滑到最底時，畫面不會再抖一下" },
       { kind: "better", text: "收藏一律改成愛心：影城、發行商也跟電影、影人一樣點 ♡ 變 ♥；影城頁的收藏改成右上角的愛心按鈕。設定頁「我的收藏」各列和底下的分頁列改用同一套圖示，影城、電影在哪裡看起來都一樣" },
       { kind: "better", text: "首頁的收藏改成一張「我的收藏」：上面切換影城／電影／影人／發行商，一次只列一種（先列 5 筆，按「顯示全部」在原地展開），不會再混在一起；會記得上次看的是哪一種" },

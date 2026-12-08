@@ -1539,10 +1539,7 @@ class App {
       body = !list ? <Note kind="warn" text="片單暫時讀不到" /> : list.length ? (
         <>
           {undated.length ? (
-            <Chips scroll>
-              <Chip label="全部" muted={this.diaryUndated} onTap={() => { this.diaryUndated = false; }} />
-              <Chip label={`未填日期（${undated.length}）`} muted={!this.diaryUndated} onTap={() => { this.diaryUndated = true; }} />
-            </Chips>
+            <div class="diary-seg"><Seg active={this.diaryUndated ? "u" : ""} items={[{ id: "", label: `全部 ${list.length}` }, { id: "u", label: `未填日期 ${undated.length}` }]} onPick={(v) => { this.diaryUndated = v === "u"; }} /></div>
           ) : null}
           {groups.map((g) => (
             <Section title={`${g.label}（${g.rows.length} 部）`}>
