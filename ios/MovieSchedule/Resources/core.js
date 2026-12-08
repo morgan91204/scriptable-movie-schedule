@@ -2289,7 +2289,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     })()).then(async (r) => {
       const nk = normTitle(title);
       const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
-      const serverSure = yy ? (await yearPosters())[nk + "|" + yy] : "";
+      const serverSure = await yearPosterOf(title, yy);
       const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : yy ? "" : yearPosterSeen[nk];
       const fin = posterFinalGet(title, release);
       return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" } : r;
@@ -2657,6 +2657,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var seatRowLabel = (r) => r ? `${r.replace(/\s*[~～]\s*/g, "–")} 排` : "—";
   var POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/posters.json";
   var yearPostersMem = null;
+  async function yearPosterOf(title, yy) {
+    if (!yy) return "";
+    await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
+    const io = identOverNow[overKeyOf(title, yy)];
+    if (io && io.nt === 1) return "";
+    return (await yearPosters())[normTitle(title) + "|" + yy] || "";
+  }
   function yearPosters() {
     return yearPostersMem ||= (async () => {
       let disk = null;
@@ -2724,7 +2731,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const ov = await posterOver(title, release);
       if (ov) return ov === "-" ? "" : ov;
       const nk = normTitle(title);
-      const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
+      const sure = await yearPosterOf(title, (release || "").slice(0, 4));
       if (sure && /^\/[\w.-]+$/.test(sure)) return yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure;
       const yyL = (release || "").slice(0, 4);
       const me = await metaOf(title, release);
@@ -2780,7 +2787,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (ov) return ov === "-" ? "" : ov;
       const nk = normTitle(title);
       if (yy) {
-        const sv = (await yearPosters())[nk + "|" + yy];
+        const sv = await yearPosterOf(title, yy);
         if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv;
       }
       const isThumb = (u) => /ytimg\.com/.test(u);
@@ -6802,7 +6809,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.08-0235",
+    version: "2026.12.08-0816",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

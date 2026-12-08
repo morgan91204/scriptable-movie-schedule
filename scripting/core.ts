@@ -1496,7 +1496,7 @@ export async function movieExtras(title: string, slug?: string, release?: string
     // 帶了上映年就用「片名|年」精準對，避免同名的別部片把海報蓋掉
     const nk = normTitle(title);
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
-    const serverSure = yy ? (await yearPosters())[nk + "|" + yy] : "";
+    const serverSure = await yearPosterOf(title, yy);
     const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : (yy ? "" : yearPosterSeen[nk]);
     const fin = posterFinalGet(title, release); // 清單或電影頁已經決定用哪一張：預告這一路查到的海報也換成同一張
     return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" as const } : r;
@@ -1890,6 +1890,15 @@ export const POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/script
 /** 年度票房排行的海報對照表（伺服器用 TMDB 的中文片名確認過的，見 tools/posters.mjs）：片名鍵|上映年 → TMDB 海報路徑。
  *  手機上記 24 小時；讀不到就是空的（清單改用自己查的） */
 let yearPostersMem: Promise<Record<string, string>> | null = null;
+/** 伺服器海報對照表裡這部片（片名|年）的那一張。管理員認定成 TMDB 沒有的片（從 IMDb 認定，nt）不查：
+ *  對照表只有 TMDB 的圖，表裡那個片名、那一年的只會是用片名猜到的同名別部片（《逃》2026 配到 2020 的 Run） */
+async function yearPosterOf(title: string, yy: string): Promise<string> {
+  if (!yy) return "";
+  await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
+  const io = identOverNow[overKeyOf(title, yy)];
+  if (io && io.nt === 1) return "";
+  return (await yearPosters())[normTitle(title) + "|" + yy] || "";
+}
 function yearPosters(): Promise<Record<string, string>> {
   return (yearPostersMem ||= (async () => {
     let disk: { at: number; posters: Record<string, string> } | null = null;
@@ -1958,7 +1967,7 @@ export function posterLight(title: string, release?: string): Promise<string> {
     if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
     // 伺服器確認過的最優先：比手機自己上網猜的準，也不用再發請求
-    const sure = (await yearPosters())[nk + "|" + (release || "").slice(0, 4)];
+    const sure = await yearPosterOf(title, (release || "").slice(0, 4));
     if (sure && /^\/[\w.-]+$/.test(sure)) return (yearPosterSeen[nk] = "https://image.tmdb.org/t/p/w342" + sure);
     // 順序跟電影頁（moviePoster）一樣：伺服器的片單資料 → 手機上記過的（電影頁查到的、清單查到的）→ 才上網找
     const yyL = (release || "").slice(0, 4);
@@ -2021,7 +2030,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
     // 伺服器海報對照表有這部片（片名|年）確認過的海報：最準，不用再上網猜，也不會對到同名的別部片
-    if (yy) { const sv = (await yearPosters())[nk + "|" + yy]; if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv; }
+    if (yy) { const sv = await yearPosterOf(title, yy); if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv; }
     const isThumb = (u: string) => /ytimg\.com/.test(u); // 預告縮圖只是暫代：一天後再找一次真的海報
     // 伺服器有海報就用伺服器的；伺服器查的時間比手機記的新，手機記的就不算數
     //（伺服器修正過配錯的海報時，各版本下次讀資料就會換掉，不會一直顯示手機上記著的那張舊的）

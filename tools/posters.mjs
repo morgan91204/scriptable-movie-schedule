@@ -44,6 +44,9 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     // 查過沒有的 30 天後再試；比對規則放寬（RULES_AT）以前記下的不算數，用新規則重查一次
     const py = Number(String(x.release || "").slice(0, 4)) || 0;
     const adm = adminOf(x.name, py);
+    // 管理員認定成 TMDB 沒有的片（從 IMDb 認定，nt）：這張表只放 TMDB 的海報，所以這部片不該有；
+    // 以前用片名猜到的那張是同名的別部片（《逃》2026 配到 2020 的 Run），拿掉，也不再用片名去猜
+    if (adm && adm.nt) { delete posters[k]; delete miss[k]; continue; }
     if (adm && identDone[k] !== adm.id) { todo.unshift({ k, name: x.name, year: py, io: adm.id }); continue; } // 管理員認定的片：照認定的編號重拿一次海報
     if (posters[k] || (miss[k] && miss[k] >= RULES_AT && now - miss[k] < 30 * DAY)) continue;
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0 });
@@ -75,6 +78,8 @@ async function find(name, year) {
     asked++;
     const r = await fetch(`https://api.themoviedb.org/3/find/${io.id}?external_source=imdb_id&language=zh-TW`, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(25000) });
     if (r.ok) { const p = (((await r.json()).movie_results || [])[0] || {}).poster_path || ""; if (/^\/[\w.-]+$/.test(p)) return p; }
+    // 管理員認定的片：TMDB 上那一部沒有海報（或查不到）就是沒有，不退回用片名猜——猜到的會是同名的別部片
+    if (io.src === "admin") { if (!r.ok) throw new Error("TMDB " + r.status); return ""; }
   }
   const tries = core.searchTitles(name);
   const want = Array.from(new Set([same(name), ...tries.map(same)].filter(Boolean)));
@@ -108,8 +113,9 @@ await Promise.all(Array.from({ length: 6 }, async () => {
   for (let m = queue.shift(); m; m = queue.shift()) {
     try {
       const p = await find(m.name, m.year);
-      if (m.io) identDone[m.k] = m.io; // 照認定的編號問過了（拿不到海報就維持原樣，不記成「查過沒有」）
+      if (m.io) identDone[m.k] = m.io; // 照認定的編號問過了（拿不到海報不記成「查過沒有」）
       if (p) { posters[m.k] = p; delete miss[m.k]; found++; }
+      else if (m.io) delete posters[m.k]; // 照認定的編號拿不到：原本那張是用片名猜的，不算數
       else if (!m.io) { miss[m.k] = now; none++; }
     } catch (_) { failed++; }
   }
