@@ -717,8 +717,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hl>span{position:relative;min-width:0;padding-left:1.1em}
 .hl>span::before{content:"";position:absolute;left:.55em;top:.25em;bottom:.25em;border-left:1px solid currentColor;opacity:.45}
 .hl>.nw{white-space:nowrap}
-/* 分級標籤那一段：框比字高，用 flex 跟同一行的字一起置中（vertical-align 是照西文字母的高度，中文、數字會偏下） */
-.hl>.tg{display:flex;align-items:center}
+/* 分級標籤那一段：框比字高，用 flex 跟同一行的字一起置中（vertical-align 是照西文字母的高度，中文、數字會偏下）。class 不可以叫 .tg（那是設定頁的開關，會套到膠囊底色） */
+.hl>.hl-tag{display:flex;align-items:center}
 /* 分級的小標籤：只有一兩個字，加外框、用內文的顏色，比旁邊的灰字清楚 */
 .about-lead{margin:0;padding:12px var(--inset) 0;font-size:15px;font-weight:600;line-height:1.5}
 .rt-tag{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.55em;padding:0 .35em;border:1px solid currentColor;border-radius:5px;font-size:12px;font-weight:600;line-height:1;color:var(--fg)}

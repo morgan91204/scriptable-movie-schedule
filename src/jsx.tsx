@@ -426,7 +426,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
         {props.lines.map((l) => {
           if (typeof l === "string") return l ? <div class="hero-line">{esc(l)}</div> : null;
           const segs = l.map((x) => (typeof x === "string" ? { t: x } : x)).filter((x) => x.t) as { t: string; nw?: boolean; tag?: boolean }[];
-          return segs.length ? <div class="hero-line segs"><span class="hl">{segs.map((x) => <span class={x.tag ? "nw tg" : x.nw ? "nw" : undefined}>{x.tag ? <b class="rt-tag">{esc(x.t)}</b> : esc(x.t)}</span>)}</span></div> : null;
+          return segs.length ? <div class="hero-line segs"><span class="hl">{segs.map((x) => <span class={x.tag ? "nw hl-tag" : x.nw ? "nw" : undefined}>{x.tag ? <b class="rt-tag">{esc(x.t)}</b> : esc(x.t)}</span>)}</span></div> : null;
         })}
       </div>
     </div>
