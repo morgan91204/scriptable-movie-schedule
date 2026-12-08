@@ -5669,15 +5669,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return y && f.y && Math.abs(y - f.y) > 1 ? null : f;
   }
   var catalogKnowFail = 0;
-  async function catalogKnow(titles) {
+  async function catalogKnow(titles, wait = false) {
     const st = catalogStore();
     const ask = Array.from(new Set(titles.filter((t) => {
       const k = communityKey(t);
-      return t && !st.films[k] && !(Date.now() - (st.miss[k] || 0) < 864e5);
+      return t && !st.films[k] && (wait || !(Date.now() - (st.miss[k] || 0) < 864e5));
     }))).slice(0, 60);
-    if (!ask.length || Date.now() - catalogKnowFail < 6e4) return;
-    const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(2500).then(() => null)]);
+    if (!ask.length || !wait && Date.now() - catalogKnowFail < 6e4) return;
+    const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(wait ? 3e4 : 2500).then(() => null)]);
     if (!r || r.status !== 200 || !r.data) {
+      if (wait) throw new Error("片庫暫時查不到");
       catalogKnowFail = Date.now();
       return;
     }
@@ -5887,7 +5888,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return r;
   }
   async function auditIdents(titles, know = true) {
-    if (know) for (let i = 0; i < titles.length; i += 60) await catalogKnow(titles.slice(i, i + 60)).catch(() => void 0);
+    if (know) for (let i = 0; i < titles.length; i += 60) {
+      const part = titles.slice(i, i + 60);
+      await catalogKnow(part, true).catch(() => catalogKnow(part, true)).catch(() => void 0);
+    }
     filmIxMem = null;
     const { ix } = await loadFilmIndex();
     const out = {};
@@ -6908,7 +6912,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.08-1722",
+    version: "2026.12.08-1745",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
