@@ -71,6 +71,12 @@ function webIOS(): boolean {
   return IS_WEB && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (n?.maxTouchPoints || 0) > 1));
 }
 
+/** 網頁版是不是從主畫面開的（加到主畫面的 App） */
+function webApp(): boolean {
+  const w = globalThis as any;
+  try { return IS_WEB && !!(w.navigator?.standalone || w.matchMedia?.("(display-mode: standalone)").matches); } catch (_) { return false; }
+}
+
 async function currentCalendar(s: Settings): Promise<Calendar> {
   if (s.calendar) {
     try {
@@ -7076,7 +7082,7 @@ class App {
         </Section>
         <Button label={webIOS() ? "✓ 加入 Apple 行事曆" : "✓ 加入行事曆"} onTap={() => this.save(p)} />
         {IS_WEB ? <Button label="加入 Google 日曆" kind="secondary" onTap={() => this.save(p, true)} /> : null}
-        {IS_WEB ? <p class="hint">{webIOS() ? "Apple 行事曆會跳出加入畫面；Google 日曆可以先改內容再儲存。" : "會下載行事曆檔（.ics），打開就能匯入；Google 日曆可以先改內容再儲存。"}</p> : null}
+        {IS_WEB ? <p class="hint">{webIOS() ? (webApp() ? "Apple 行事曆會切到 Safari 跳出加入畫面" : "Apple 行事曆會跳出加入畫面") + "；Google 日曆可以先改內容再儲存。" : "會下載行事曆檔（.ics），打開就能匯入；Google 日曆可以先改內容再儲存。"}</p> : null}
         {this.bookingButtons(p)}
         <Button label="分享這場給朋友" kind="secondary" onTap={() => this.share(p)} />
       </Page>
@@ -7361,7 +7367,7 @@ class App {
     const web = !IS_WEB ? null : google
       ? { title: "已開啟 Google 日曆", ok: "已開啟 Google 日曆的新增畫面", hint: "在 Google 日曆按「儲存」才會加入；沒有跳出來的話按「再開一次」。", again: "再開一次 Google 日曆", alt: ios ? "改加到 Apple 行事曆" : "改下載行事曆檔（.ics）" }
       : ios
-        ? { title: "加入 Apple 行事曆", ok: "已跳出 Apple 行事曆的加入畫面", hint: "在跳出的畫面按「加入」才會存進行事曆；行程已附開演前 30 分鐘提醒。", again: "再跳出一次加入畫面", alt: "改加到 Google 日曆" }
+        ? { title: "加入 Apple 行事曆", ok: "已跳出 Apple 行事曆的加入畫面", hint: (webApp() ? "會切到 Safari 跳出加入畫面，按「加入」後再切回片刻；" : "在跳出的畫面按「加入」才會存進行事曆；") + "行程已附開演前 30 分鐘提醒。", again: "再跳出一次加入畫面", alt: "改加到 Google 日曆" }
         : { title: "已產生行事曆檔", ok: "行事曆檔已下載", hint: "打開剛下載的 .ics 檔就能加入手機或電腦的行事曆；行程已附開演前 30 分鐘提醒。", again: "再下載一次行事曆檔", alt: "改加到 Google 日曆" };
     const openG = () => Safari.open(googleCalUrl(ev));
     return (
