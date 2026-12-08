@@ -241,7 +241,10 @@ const GENRE_CODES = new Set([1, 28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 1
 const cleanSrc = (t) => String(t || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 100); // 回報時附的「照 TMDB 哪一部」說明
 // 管理員確認「這部片就是 IMDb 的這一部」：之後三大評分照這個編號抓。只收 tt 編號、英文片名、年份
 const okDay = (d) => typeof d === "string" && /^(?:19|20)\d\d-\d\d-\d\d$/.test(d); // rd = 管理員更正的台灣上映日、rd0 = 來源給錯的那個日期、nt = TMDB 沒有這部片
-const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0, ...(Number.isInteger(o.ry) && o.ry > 1880 && o.ry < 2100 ? { ry: o.ry } : {}), ...(okDay(o.rd) ? { rd: o.rd } : {}), ...(okDay(o.rd) && okDay(o.rd0) && o.rd0 !== o.rd ? { rd0: o.rd0 } : {}), ...(o.nt === 1 ? { nt: 1 } : {}) } : undefined); // ry = 認定的是哪一年在台灣上映的那一部
+// rt／rt2 = 管理員填的片長（分鐘；rt2 是「90–100 分鐘」這種範圍的上限）、rn = 片長旁邊的一行補充（互動式電影的結局數之類）。只收在 TMDB 沒有的片（nt）上
+const okMin = (n) => Number.isInteger(n) && n > 0 && n < 1000;
+const okRt = (o) => (o.nt === 1 ? { ...(okMin(o.rt) ? { rt: o.rt } : {}), ...(okMin(o.rt) && okMin(o.rt2) && o.rt2 > o.rt ? { rt2: o.rt2 } : {}), ...(cleanSrc(o.rn) ? { rn: cleanSrc(o.rn).slice(0, 60) } : {}) } : {});
+const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0, ...(Number.isInteger(o.ry) && o.ry > 1880 && o.ry < 2100 ? { ry: o.ry } : {}), ...(okDay(o.rd) ? { rd: o.rd } : {}), ...(okDay(o.rd) && okDay(o.rd0) && o.rd0 !== o.rd ? { rd0: o.rd0 } : {}), ...(o.nt === 1 ? { nt: 1 } : {}), ...okRt(o) } : undefined); // ry = 認定的是哪一年在台灣上映的那一部
 const okPoster = (p) => (typeof p === "string" && /^\/[\w.-]{1,60}$/.test(p) ? p : undefined); // 只收 TMDB 的海報路徑（/xxxx.jpg），不收任意網址
 const cleanGenres = (a) => Array.from(new Set((Array.isArray(a) ? a : []).map(Number).filter((n) => GENRE_CODES.has(n)))).slice(0, 5).sort((x, y) => x - y);
 

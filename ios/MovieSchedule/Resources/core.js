@@ -374,6 +374,8 @@
     reviewTagsToggle: () => reviewTagsToggle,
     roleText: () => roleText,
     rtScores: () => rtScores,
+    runtimeLabel: () => runtimeLabel,
+    runtimeOver: () => runtimeOver,
     saveNote: () => saveNote,
     saveSettings: () => saveSettings,
     searchCinemas: () => searchCinemas,
@@ -2224,6 +2226,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const e = movies[normTitle(x.title)] || movies[normTitle(baseTitle(x.title))];
       if (e && e.rd && e.rd0 && x.release === e.rd0) x.release = e.rd;
     }
+    fixListRuntime();
   }
   function loadMeta() {
     if (!metaOn) return Promise.resolve(null);
@@ -2385,6 +2388,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function filmRuntime(title, release) {
     const key = communityKey(title) + "|" + String(release || "").slice(0, 4);
     return runtimeIdMem[key] ||= (async () => {
+      const ro = runtimeOver(title, release);
+      if (ro) return ro.rt;
       const cf = catalogHit(title, release);
       if (cf && cf.rt) return cf.rt;
       const id = await filmIdOf(title, release).catch(() => null);
@@ -2424,6 +2429,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           return {};
         }
       };
+      const ro = runtimeOver(title);
+      if (ro) return ro.rt ? { runtime: ro.rt, from: "片刻" } : null;
       const hit = read()["at|" + k];
       if (hit && Date.now() - hit.at < (hit.r ? 30 : 1) * 864e5) return hit.r ? { runtime: hit.r, from: hit.from } : null;
       const me = await metaOf(title);
@@ -4251,6 +4258,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const e = await metaOf(out.day.title).catch(() => null);
       if (e && e.rd && e.rd0 && e.rd0 === out.day.release.slice(0, 10)) out.day.release = e.rd;
     }
+    await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
+    const ro = runtimeOver(out.day.title, out.day.release);
+    if (ro) out.day.runtime = ro.rt;
     if (out.chained) chainDayCache[ck] = out.day;
     return out.day;
   }
@@ -6225,6 +6235,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       aliasNow = all.alias;
       fwNow = all.fw;
       overLoaded = true;
+      fixListRuntime();
       return all;
     });
     genreOverMem = { at: Date.now(), job };
@@ -6252,6 +6263,23 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const near = y ? overSubs(k).filter((s) => Math.abs(s - y) <= 1).sort((p, q) => Math.abs(p - y) - Math.abs(q - y))[0] : 0;
     return near ? `${k}|${near}` : "";
   };
+  function runtimeOver(title, release) {
+    const io = identOverNow[overKeyOf(title, release)];
+    if (!io || io.nt !== 1) return null;
+    const rt = Number(io.rt) || 0, rt2 = Number(io.rt2) || 0;
+    return { rt, rt2: rt && rt2 > rt ? rt2 : 0, note: String(io.rn || "") };
+  }
+  function runtimeLabel(title, release, mins) {
+    const ro = runtimeOver(title, release);
+    if (ro) return ro.rt ? `${ro.rt}${ro.rt2 ? "–" + ro.rt2 : ""} 分鐘` : "";
+    return mins ? `${mins} 分鐘` : "";
+  }
+  function fixListRuntime() {
+    for (const x of moviesCache || []) {
+      const ro = runtimeOver(x.title, x.release);
+      if (ro) x.runtime = ro.rt;
+    }
+  }
   function overKeyOf(title, release) {
     const k = communityKey(title), o = identOverNow[k];
     let y = overYear(release);
@@ -6809,7 +6837,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.08-0816",
+    version: "2026.12.08-0830",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

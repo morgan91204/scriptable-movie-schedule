@@ -1414,6 +1414,7 @@ function fixListRelease(m?: MetaFile | null): void {
     const e = movies[normTitle(x.title)] || movies[normTitle(baseTitle(x.title))];
     if (e && e.rd && e.rd0 && x.release === e.rd0) x.release = e.rd;
   }
+  fixListRuntime(); // 上映日換對了，才找得到那一年的認定
 }
 /** 讀伺服器資料（記憶體 30 分鐘、手機 1 小時；超過 3 天沒更新就不用）。最多等 4 秒，讀不到回傳 null */
 function loadMeta(): Promise<MetaFile | null> {
@@ -1610,6 +1611,8 @@ const runtimeIdMem: Record<string, Promise<number>> = {};
 export function filmRuntime(title: string, release?: string): Promise<number> {
   const key = communityKey(title) + "|" + String(release || "").slice(0, 4);
   return (runtimeIdMem[key] ||= (async () => {
+    const ro = runtimeOver(title, release);
+    if (ro) return ro.rt;
     const cf = catalogHit(title, release);
     if (cf && cf.rt) return cf.rt;
     const id = await filmIdOf(title, release).catch(() => null);
@@ -1641,6 +1644,8 @@ export function movieRuntime(title: string, slug?: string, en?: string): Promise
         return {};
       }
     };
+    const ro = runtimeOver(title);
+    if (ro) return ro.rt ? { runtime: ro.rt, from: "片刻" } : null;
     const hit = read()["at|" + k];
     if (hit && Date.now() - hit.at < (hit.r ? 30 : 1) * 86400e3) return hit.r ? { runtime: hit.r, from: hit.from } : null;
     const me = await metaOf(title);
@@ -3590,6 +3595,9 @@ export async function movieDay(slug: string, date?: string): Promise<TwMovieDay>
     const e = await metaOf(out.day.title).catch(() => null);
     if (e && e.rd && e.rd0 && e.rd0 === out.day.release.slice(0, 10)) out.day.release = e.rd;
   }
+  await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
+  const ro = runtimeOver(out.day.title, out.day.release); // 從 IMDb 認定的片：片長只認管理員填的
+  if (ro) out.day.runtime = ro.rt;
   if (out.chained) chainDayCache[ck] = out.day;
   return out.day;
 }
@@ -5763,7 +5771,7 @@ export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFil
   return f;
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
-export interface IdentOver { id: string; name: string; year: number; rd?: string /* 管理員更正的台灣上映日（來源給錯時） */; rd0?: string /* 更正的是場次來源給的哪個日期：只有上映中的資料流程（tools/meta.mjs）拿它比對，App 不比（同名舊片真正的上映日可能就是這一天） */; nt?: number /* 1 = TMDB 沒有這部片：管理員直接填 IMDb 編號，海報照這個編號向 IMDb 拿 */; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
+export interface IdentOver { id: string; name: string; year: number; rt?: number /* 管理員填的片長（分鐘），只用在 nt 的片 */; rt2?: number /* 片長是一個範圍時的上限 */; rn?: string /* 片長旁邊的一行補充（互動式電影有幾種結局之類） */; rd?: string /* 管理員更正的台灣上映日（來源給錯時） */; rd0?: string /* 更正的是場次來源給的哪個日期：只有上映中的資料流程（tools/meta.mjs）拿它比對，App 不比（同名舊片真正的上映日可能就是這一天） */; nt?: number /* 1 = TMDB 沒有這部片：管理員直接填 IMDb 編號，海報照這個編號向 IMDb 拿 */; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
 type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string>; fw: Record<string, string> };
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};
@@ -5780,7 +5788,7 @@ function loadOverAll(): Promise<OverAll> {
       if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
     return shape(disk);
-  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; overNow = all.over; aliasNow = all.alias; fwNow = all.fw; overLoaded = true; return all; });
+  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; overNow = all.over; aliasNow = all.alias; fwNow = all.fw; overLoaded = true; fixListRuntime(); return all; });
   genreOverMem = { at: Date.now(), job };
   return job;
 }
@@ -5808,6 +5816,23 @@ function overSubs(k: string): number[] {
 }
 const overYear = (release?: string): number => (release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
 const overSubNear = (k: string, y: number): string => { const near = y ? overSubs(k).filter((s) => Math.abs(s - y) <= 1).sort((p, q) => Math.abs(p - y) - Math.abs(q - y))[0] : 0; return near ? `${k}|${near}` : ""; };
+/** 管理員從 IMDb 認定的片（TMDB 沒有，nt）的片長：場次來源那一筆常是同名的別部片（《逃》2026 的來源資料是 2020 的 Run），
+ *  所以這種片的片長只認管理員填的（rt；沒填 = 不顯示），不用來源的、也不另外去查。不是這種片回傳 null（照原本的來） */
+export function runtimeOver(title: string, release?: string): { rt: number; rt2: number; note: string } | null {
+  const io = identOverNow[overKeyOf(title, release)];
+  if (!io || io.nt !== 1) return null;
+  const rt = Number(io.rt) || 0, rt2 = Number(io.rt2) || 0;
+  return { rt, rt2: rt && rt2 > rt ? rt2 : 0, note: String(io.rn || "") };
+}
+/** 片長要顯示的字：「90 分鐘」；管理員填了範圍的是「90–100 分鐘」；沒有片長回傳空字串 */
+export function runtimeLabel(title: string, release: string | undefined, mins: number): string {
+  const ro = runtimeOver(title, release);
+  if (ro) return ro.rt ? `${ro.rt}${ro.rt2 ? "–" + ro.rt2 : ""} 分鐘` : "";
+  return mins ? `${mins} 分鐘` : "";
+}
+function fixListRuntime(): void {
+  for (const x of moviesCache || []) { const ro = runtimeOver(x.title, x.release); if (ro) x.runtime = ro.rt; }
+}
 /** 這部片（片名＋上映年）的管理員認定存在哪個鍵："" = 沒有適用的（同名但上映年差超過一年的是另一部片，不套用） */
 export function overKeyOf(title: string, release?: string): string {
   const k = communityKey(title), o = identOverNow[k];
