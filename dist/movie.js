@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-1940
+// @movie-schedule-app 電影行程 v2026.12.08-1946
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -581,6 +581,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pp-act{flex:none;width:40px;height:40px;margin:-4px -6px -4px 0;border-radius:20px;color:var(--fg2);background:transparent;display:flex;align-items:center;justify-content:center}
 .pp-act:active{background:var(--line)}
 .item.head.open{background:var(--chip)}
+/* 首頁收藏展開的清單：底色退一階、往右縮一格，跟各組的標題列分得出來 */
+.fav-sub:empty{display:none}
+.fav-sub{background:color-mix(in srgb,var(--card) 45%,var(--bg));border-bottom:1px solid var(--line)}
+.group>.fav-sub:last-child{border-bottom:0}
+.group>.item:has(+.fav-sub:empty:last-child){border-bottom:0}
+.fav-sub>.item,.fav-sub>.pp{padding-left:calc(var(--inset) + 16px)}
+.fav-sub>.pp:last-child{border-bottom:0}
 .item.head .act{width:30px;margin-right:-9px;display:flex;align-items:center;justify-content:center;color:var(--fg2)}
 .item.head .act .cv.ar{width:12px;height:14px;opacity:.55}.item.head .act .cv.ar::before{width:8px;height:8px;border-width:2px}.item.head .act .cv.ar.r::before{transform:translateX(-2px) rotate(-135deg)}.item.head .act .cv.ar.d::before{transform:translateY(-2px) rotate(-45deg)}
 .auto-more{display:block;width:100%;padding:18px 14px 26px;text-align:center;font-size:13px;color:var(--fg2);background:transparent}
@@ -2159,6 +2166,7 @@ var CHANGELOG = [
     id: "2026-12-08",
     date: "2026/12/08",
     items: [
+      { kind: "better", text: "首頁的收藏展開後，裡面的清單往右縮一格、底色退一階，跟「收藏影城／電影／影人／發行商」各組的標題分得清楚" },
       { kind: "better", text: "影城清單、附近的影城：收藏的影城排在最前面，改在名字後面標一顆實心小星（只有一間影城的縣市也標在影城名字後面），名字不再跟著往右縮、整排對齊" },
       { kind: "better", text: "簡介下方「簡介來自場次通／TMDB」可以點，直接開那部片在場次通或 TMDB 的頁面；「哪些串流可以看」改叫「哪裡可以線上看」" },
       { kind: "better", text: "「資料有誤」回報頁改版：上面看得到走到第幾步，選好電影清單就收起來；原本的類別、上映日、片長都先帶好，送出前列出「原本 → 改成」；送出鈕一直在最下面，還沒填好會直接寫還缺什麼；選了還沒送就按返回會先問要不要送出" },

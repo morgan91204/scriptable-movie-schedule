@@ -492,6 +492,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pp-act{flex:none;width:40px;height:40px;margin:-4px -6px -4px 0;border-radius:20px;color:var(--fg2);background:transparent;display:flex;align-items:center;justify-content:center}
 .pp-act:active{background:var(--line)}
 .item.head.open{background:var(--chip)}
+/* 首頁收藏展開的清單：底色退一階、往右縮一格，跟各組的標題列分得出來 */
+.fav-sub:empty{display:none}
+.fav-sub{background:color-mix(in srgb,var(--card) 45%,var(--bg));border-bottom:1px solid var(--line)}
+.group>.fav-sub:last-child{border-bottom:0}
+.group>.item:has(+.fav-sub:empty:last-child){border-bottom:0}
+.fav-sub>.item,.fav-sub>.pp{padding-left:calc(var(--inset) + 16px)}
+.fav-sub>.pp:last-child{border-bottom:0}
 .item.head .act{width:30px;margin-right:-9px;display:flex;align-items:center;justify-content:center;color:var(--fg2)}
 .item.head .act .cv.ar{width:12px;height:14px;opacity:.55}.item.head .act .cv.ar::before{width:8px;height:8px;border-width:2px}.item.head .act .cv.ar.r::before{transform:translateX(-2px) rotate(-135deg)}.item.head .act .cv.ar.d::before{transform:translateY(-2px) rotate(-45deg)}
 .auto-more{display:block;width:100%;padding:18px 14px 26px;text-align:center;font-size:13px;color:var(--fg2);background:transparent}
