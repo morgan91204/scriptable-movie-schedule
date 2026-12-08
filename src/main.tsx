@@ -8175,7 +8175,7 @@ class App {
   /** 電影頁類別那一區的回報入口：有類別就「回報」；沒類別、猜得出來就問「類別是不是…？」（是 = 送出回報，管理員則直接套用），猜不出來就提示幫忙補 */
   genreReportEntry(title: string, current: string[], en = "", release = "", guess: GenreCandidate | null = null, hasPoster = true, hasRatings = true, where: "top" | "foot" | "both" = "both"): string {
     const codes = current.map((nm) => (GENRE_LIST.find((g) => g.label === nm) || { code: 0 }).code).filter(Boolean);
-    const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genrePoster = null; this.genreRate = null; this.genreStep1 = false; this.genreCur = null; this.genreSrc = "tmdb"; this.imdbPick = ""; this.imdbRd = ""; this.imdbG = null; this.imdbRt = null; this.imdbRn = null; this.genreFocus = "genre"; this.genreWhat = codes.length ? "genre" : "film"; this.genreManual = !!codes.length; this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…"); };
+    const open = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genrePoster = null; this.genreRate = null; this.genreStep1 = false; this.genreCur = null; this.genreSrc = "tmdb"; this.imdbPick = ""; this.imdbRd = ""; this.imdbG = null; this.imdbRt = null; this.imdbRt2 = null; this.imdbRn = null; this.genreFocus = "genre"; this.genreWhat = codes.length ? "genre" : "film"; this.genreManual = !!codes.length; this.go(() => this.genreReportView(title, codes, en, release, hasPoster, hasRatings), "尋找這部片…"); };
     const key = communityKey(title);
     if (where === "foot" && (!current.length || !hasPoster)) return ""; // 缺類別或海報的片，上面已經有比較醒目的入口了
     if (!current.length && (this.settings.genreSaid || []).indexOf(key) >= 0)
@@ -8246,15 +8246,18 @@ class App {
     const ird = this.imdbRd || shownRd, irdOk = /^\d{4}-\d\d-\d\d$/.test(ird);
     // 片長、補充：已經認定過的先帶出原本填的
     const rt0 = imdb ? runtimeOver(title, ird) : null;
-    const irt = this.imdbRt === null ? (rt0 && rt0.rt ? `${rt0.rt}${rt0.rt2 ? "-" + rt0.rt2 : ""}` : "") : this.imdbRt;
+    // 片長分成兩格數字（手機的數字鍵盤打不出「-」）：只填第一格是單一片長，兩格都填是範圍
+    const irt = this.imdbRt === null ? (rt0 && rt0.rt ? String(rt0.rt) : "") : this.imdbRt;
+    const irt2 = this.imdbRt2 === null ? (rt0 && rt0.rt2 ? String(rt0.rt2) : "") : this.imdbRt2;
     const irn = this.imdbRn === null ? (rt0 ? rt0.note : "") : this.imdbRn;
-    const rtm = irt.trim().match(/^(\d{1,3})(?:\s*[-–~～]\s*(\d{1,3}))?$/), rtOk = !irt.trim() || (!!rtm && Number(rtm[1]) > 0 && (!rtm[2] || Number(rtm[2]) > Number(rtm[1])));
+    const rtA = Number(irt.trim()) || 0, rtB = Number(irt2.trim()) || 0;
+    const rtOk = (!irt.trim() || (/^\d{1,3}$/.test(irt.trim()) && rtA > 0)) && (!irt2.trim() || (/^\d{1,3}$/.test(irt2.trim()) && rtA > 0 && rtB > rtA));
     const ig = this.imdbG || []; // 目前的類別可能是配錯的那一部的，不預先勾
     const picked = found.find((c) => c.id === this.genrePick) || null;
     const manual = this.genreManual;
     const sel = manual ? this.genreDraft || current : picked ? (picked.g.some((c) => GENRES[c]) ? [...(current.indexOf(GENRE_INTERACTIVE) >= 0 ? [GENRE_INTERACTIVE] : []), ...picked.g.filter((c) => GENRES[c])].slice(0, 5) : current) : []; // TMDB 那一部沒標類別：類別維持原本的
     const toggle = (code: number) => { const d = this.genreDraft || current.slice(); this.genreDraft = d.indexOf(code) < 0 ? [...d, code] : d.filter((c) => c !== code); };
-    const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; this.genreWhat = ""; this.genreFocus = ""; this.genreCur = null; this.genreSrc = "tmdb"; this.imdbPick = ""; this.imdbRd = ""; this.imdbG = null; this.imdbRt = null; this.imdbRn = null; };
+    const reset = () => { this.genreDraft = null; this.genreQ = null; this.genrePick = 0; this.genreManual = false; this.genrePoster = null; this.genreRate = null; this.genreWhat = ""; this.genreFocus = ""; this.genreCur = null; this.genreSrc = "tmdb"; this.imdbPick = ""; this.imdbRd = ""; this.imdbG = null; this.imdbRt = null; this.imdbRt2 = null; this.imdbRn = null; };
     // 管理員：連海報一起換嗎？這部片沒海報就預設要，有海報預設不動（可以自己勾）
     const canPoster = admin && !manual && !!picked && !!picked.p;
     const withPoster = canPoster && (this.genrePoster === null ? true : this.genrePoster); // 預設一起換：選了哪一部，整部的資料就照它；不要的自己關掉
@@ -8265,10 +8268,10 @@ class App {
       try {
         if (imdb) {
           if (!ipick) return;
-          if (admin && !rtOk) { await this.ui.toast("片長請填分鐘數，例如 95 或 90-100"); return; }
+          if (admin && !rtOk) { await this.ui.toast("片長請填分鐘數；第二格（最長）要比第一格大"); return; }
           if (admin) {
             // 認定存在「更正後的上映年」那一筆（同名舊片原本的認定不動）；海報由資料流程照編號向 IMDb 拿
-            const im: IdentOver = { id: ipick.id, name: ipick.name, year: ipick.year, ry: Number(ird.slice(0, 4)), rd: ird, ...(srcRd && srcRd !== ird ? { rd0: srcRd } : {}), nt: 1, ...(rtm ? { rt: Number(rtm[1]), ...(rtm[2] ? { rt2: Number(rtm[2]) } : {}) } : {}), ...(irn.trim() ? { rn: irn.trim().slice(0, 60) } : {}) };
+            const im: IdentOver = { id: ipick.id, name: ipick.name, year: ipick.year, ry: Number(ird.slice(0, 4)), rd: ird, ...(srcRd && srcRd !== ird ? { rd0: srcRd } : {}), nt: 1, ...(rtA ? { rt: rtA, ...(rtB > rtA ? { rt2: rtB } : {}) } : {}), ...(irn.trim() ? { rn: irn.trim().slice(0, 60) } : {}) };
             await this.sync().admin({ op: "genre-apply", m: overWriteKey(title, ird), g: ig, im });
             noteGenreOver(title, ig, undefined, im, ird);
             metaPatchIdent(title, im, ipick.poster); // 資料流程跑完之前，這台先照新的認定顯示（上映日、海報），接著改類別才會改到對的那一筆
@@ -8368,8 +8371,9 @@ class App {
                   </Section>
                 ) : null}
                 {ipick && admin ? (
-                  <Section title="片長" hint="來源那一筆常是同名的別部片，所以這種片的片長只用這裡填的；留空就不顯示片長。補充會放在電影頁片長的下一行（例如互動式電影有幾種結局），最多 60 個字。">
-                    <label class="pe-row"><span>片長</span><input name="irt" maxlength="9" inputmode="numeric" autocomplete="off" value={irt} placeholder="分鐘，例如 95 或 90-100" onInput={(v: Record<string, string>) => { this.imdbRt = String(v.irt || ""); }} /></label>
+                  <Section title="片長" hint="來源那一筆常是同名的別部片，所以這種片的片長只用這裡填的；留空就不顯示片長。片長不固定（互動式電影）再填「最長」，會顯示成「90–100 分鐘」。補充會放在電影頁片長的下一行（例如互動式電影有幾種結局），最多 60 個字。">
+                    <label class="pe-row"><span>片長</span><input name="irt" maxlength="3" inputmode="numeric" autocomplete="off" value={irt} placeholder="分鐘，例如 95" onInput={(v: Record<string, string>) => { this.imdbRt = String(v.irt || ""); }} /></label>
+                    <label class="pe-row"><span>最長</span><input name="irt2" maxlength="3" inputmode="numeric" autocomplete="off" value={irt2} placeholder="選填：片長不固定時，例如 100" onInput={(v: Record<string, string>) => { this.imdbRt2 = String(v.irt2 || ""); }} /></label>
                     <label class="pe-row"><span>補充</span><input name="irn" maxlength="60" autocomplete="off" value={irn} placeholder="選填" onInput={(v: Record<string, string>) => { this.imdbRn = String(v.irn || ""); }} /></label>
                   </Section>
                 ) : null}
@@ -8415,6 +8419,7 @@ class App {
   imdbFound: Record<string, ImdbHit[] | string> = {}; // IMDb 的搜尋結果（關鍵字 → 清單；字串 = 沒查成的原因）
   imdbPick = ""; // 選了 IMDb 的哪一部（tt 編號）
   imdbRt: string | null = null; // 管理員：片長（null = 還沒動過，帶出原本填的）
+  imdbRt2: string | null = null; // 管理員：片長不固定時的上限
   imdbRn: string | null = null; // 管理員：片長旁邊的一行補充
   imdbRd = ""; // 管理員：台灣上映日（來源給錯時在這裡更正）
   imdbG: number[] | null = null; // 從 IMDb 找的片沒有類別可以帶：自己勾的（null = 還沒動，用目前的）
