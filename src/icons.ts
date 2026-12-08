@@ -122,5 +122,5 @@ export function drawArrows(html: string): string {
 /** 開關型的小按鈕（收藏）：★／♥ = 已收藏（實心）、☆／♡ = 還沒（空心） */
 export function toggleIcon(label: string, size = 20): string {
   const on: Record<string, string> = { "★": "star!", "♥": "heart!", "☆": "star", "♡": "heart" };
-  return on[label] ? lucide(on[label], size) : emojiIcon(label, size);
+  return on[label] ? lucide(on[label], size, label === "♥" ? "hv-on" : "") : emojiIcon(label, size);
 }

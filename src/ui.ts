@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .bar-title .s{font-size:12px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
 .bar-save{padding:6px 2px 6px 12px;font-size:17px;font-weight:600;color:var(--accent)}
 .bar-right{min-width:64px;text-align:right;font-size:13px;color:var(--fg2);white-space:nowrap}
-.bar-right:has(.bell){display:flex;justify-content:flex-end}
+.bar-right:has(.bell),.bar-right:has(.fav){display:flex;justify-content:flex-end}
 .bar-left{min-width:64px;display:flex;justify-content:flex-start}
 .bar-left .bell{margin:-6px 0 -6px -4px}
 .plus{position:relative;display:block;width:22px;height:22px}
@@ -139,7 +139,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .lu{display:block;flex:none}
 .lu.lead{display:inline-block;vertical-align:-.18em;margin-right:5px}
 .fav-g{white-space:nowrap}
-.lu.fav-mk{display:inline-block;vertical-align:-.1em;margin-left:6px;color:var(--orange)}
+.lu.fav-mk{display:inline-block;vertical-align:-.1em;margin-left:6px;color:#ff2d55}
+.lu.hv-on{color:#ff2d55}
 .item .ico.lu-i{display:flex;align-items:center;justify-content:center;color:var(--fg)}
 .item.danger .ico.lu-i{color:var(--red,#ff3b30)}
 .sh .item .ico.lu-i,.dlg .item .ico.lu-i{width:34px;height:34px;border-radius:50%;background:var(--chip)}

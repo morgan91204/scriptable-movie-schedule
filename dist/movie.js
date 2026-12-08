@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-2005
+// @movie-schedule-app 電影行程 v2026.12.08-2013
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -111,7 +111,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .bar-title .s{font-size:12px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
 .bar-save{padding:6px 2px 6px 12px;font-size:17px;font-weight:600;color:var(--accent)}
 .bar-right{min-width:64px;text-align:right;font-size:13px;color:var(--fg2);white-space:nowrap}
-.bar-right:has(.bell){display:flex;justify-content:flex-end}
+.bar-right:has(.bell),.bar-right:has(.fav){display:flex;justify-content:flex-end}
 .bar-left{min-width:64px;display:flex;justify-content:flex-start}
 .bar-left .bell{margin:-6px 0 -6px -4px}
 .plus{position:relative;display:block;width:22px;height:22px}
@@ -228,7 +228,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .lu{display:block;flex:none}
 .lu.lead{display:inline-block;vertical-align:-.18em;margin-right:5px}
 .fav-g{white-space:nowrap}
-.lu.fav-mk{display:inline-block;vertical-align:-.1em;margin-left:6px;color:var(--orange)}
+.lu.fav-mk{display:inline-block;vertical-align:-.1em;margin-left:6px;color:#ff2d55}
+.lu.hv-on{color:#ff2d55}
 .item .ico.lu-i{display:flex;align-items:center;justify-content:center;color:var(--fg)}
 .item.danger .ico.lu-i{color:var(--red,#ff3b30)}
 .sh .item .ico.lu-i,.dlg .item .ico.lu-i{width:34px;height:34px;border-radius:50%;background:var(--chip)}
@@ -2169,8 +2170,9 @@ var CHANGELOG = [
     id: "2026-12-08",
     date: "2026/12/08",
     items: [
+      { kind: "better", text: "收藏一律改成愛心：影城、發行商也跟電影、影人一樣點 ♡ 變 ♥；影城頁的收藏改成右上角的愛心按鈕。設定頁「我的收藏」各列改用代表影城、電影、影人的圖示" },
       { kind: "better", text: "首頁的收藏改成一張「我的收藏」：上面切換影城／電影／影人／發行商，一次只列一種（最多 5 筆，其餘在「看全部」），不會再混在一起；會記得上次看的是哪一種" },
-      { kind: "better", text: "影城清單、附近的影城：收藏的影城排在最前面，改在名字後面標一顆實心小星（只有一間影城的縣市也標在影城名字後面），名字不再跟著往右縮、整排對齊" },
+      { kind: "better", text: "影城清單、附近的影城：收藏的影城排在最前面，改在名字後面標一顆實心小愛心（只有一間影城的縣市也標在影城名字後面），名字不再跟著往右縮、整排對齊" },
       { kind: "better", text: "簡介下方「簡介來自場次通／TMDB」可以點，直接開那部片在場次通或 TMDB 的頁面；「哪些串流可以看」改叫「哪裡可以線上看」" },
       { kind: "better", text: "「資料有誤」回報頁改版：上面看得到走到第幾步，選好電影清單就收起來；原本的類別、上映日、片長都先帶好，送出前列出「原本 → 改成」；送出鈕一直在最下面，還沒填好會直接寫還缺什麼；選了還沒送就按返回會先問要不要送出" },
       { kind: "better", text: "回報時從 IMDb 找到的片，如果 TMDB 也有同一部，可以選簡介、演員要照 TMDB 還是只用 IMDb；也可以順便回報正確的片長（例如互動式電影的長度範圍）" },
