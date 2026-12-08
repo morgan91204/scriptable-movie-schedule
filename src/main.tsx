@@ -6226,7 +6226,7 @@ class App {
     const k = dataKey(title);
     const e = (await this.myDiary().catch(() => [] as DiaryEntry[])).find((x) => x.k === k) || null;
     if (mode === "new") {
-      const d = this.viewNew || (this.viewNew = { loc: "", seen: todayTPE(), w: [] });
+      const d = this.viewNew || (this.viewNew = { loc: "", seen: "", w: [] }); // 日期不預設今天：補記以前看的才不會被記成今天（沒選就存成不記得日期）
       return (
         <Page title="再記一次" subtitle={`《${title}》`} onBack={() => this.back()}>
           <Section hint="這三項都可以不填。">{this.recRows(d, { loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}</Section>
