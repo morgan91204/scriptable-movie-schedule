@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-2151
+// @movie-schedule-app 電影行程 v2026.12.08-2158
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2278,7 +2278,7 @@ var CHANGELOG = [
     date: "2026/12/08",
     items: [
       { kind: "new", text: "府中15 的場次改從官網讀，今天起一個多月的場次都看得到，也會出現在各部片的影城清單裡；場次旁標售票、報名或索票，一組短片合輯算一場。國家電影及視聽文化中心的官網不開放其他網站讀取場次，影城頁改成說明並附官網連結" },
-      { kind: "better", text: "加入行事曆：iPhone 的按鈕改叫「加入 Apple 行事曆」，按了直接打開這一場的行程、按「加入」就存進去，不會再只閃一下沒反應；另外多一顆「加入 Google 日曆」，打開已填好片名、時間、影城的新增畫面，可以先改再儲存" },
+      { kind: "better", text: "加入行事曆：iPhone 的按鈕改叫「加入 Apple 行事曆」，按了直接打開這一場的行程、按「加入行事曆」就存進去，不會再只閃一下沒反應；另外多一顆「加入 Google 日曆」，打開已填好片名、時間、影城的新增畫面，可以先改再儲存" },
       { kind: "better", text: "iPhone 上把頁面滑到最底時，畫面不會再抖一下" },
       { kind: "better", text: "收藏一律改成愛心：影城、發行商也跟電影、影人一樣點 ♡ 變 ♥；影城頁的收藏改成右上角的愛心按鈕。設定頁「我的收藏」各列和底下的分頁列改用同一套圖示，影城、電影在哪裡看起來都一樣" },
       { kind: "better", text: "首頁的收藏改成一張「我的收藏」：上面切換影城／電影／影人／發行商，一次只列一種（先列 5 筆，按「顯示全部」在原地展開），不會再混在一起；會記得上次看的是哪一種" },

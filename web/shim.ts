@@ -697,26 +697,37 @@ class CalendarEvent {
     this.download();
   }
   private download() {
-    const uid = `${icsDate(this.startDate)}-${Math.random().toString(36).slice(2)}@movie-schedule`;
-    const lines = [
-      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//movie-schedule//web//ZH", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
-      `UID:${uid}`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(this.startDate)}`, `DTEND:${icsDate(this.endDate)}`,
-      `SUMMARY:${icsText(this.title)}`, `LOCATION:${icsText(this.location)}`, `DESCRIPTION:${icsText(this.notes)}`,
-      "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${icsText(this.title)}`, "END:VALARM",
-      "END:VEVENT", "END:VCALENDAR",
-    ];
-    const blob = new Blob([lines.map(fold).join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
+    a.href = icsBlobUrl(this);
     a.download = `${this.title || "電影"}.ics`;
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => {
-      URL.revokeObjectURL(a.href);
-      a.remove();
-    }, 60000);
+    setTimeout(() => a.remove(), 60000);
   }
 }
+/** 行事曆檔的內容（.ics） */
+function icsBody(ev: CalendarEvent): string {
+  const uid = `${icsDate(ev.startDate)}-${Math.random().toString(36).slice(2)}@movie-schedule`;
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//movie-schedule//web//ZH", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:${uid}`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(ev.startDate)}`, `DTEND:${icsDate(ev.endDate)}`,
+    `SUMMARY:${icsText(ev.title)}`, `LOCATION:${icsText(ev.location)}`, `DESCRIPTION:${icsText(ev.notes)}`,
+    "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${icsText(ev.title)}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR",
+  ];
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+// 同一份內容只做一個網址（確認頁每畫一次都會要一次）；換了內容就把舊的收掉
+let icsLast = { key: "", url: "" };
+function icsBlobUrl(ev: CalendarEvent): string {
+  const key = [ev.title, ev.startDate.getTime(), ev.endDate.getTime(), ev.location, ev.notes].join("\u0001");
+  if (icsLast.key === key) return icsLast.url;
+  if (icsLast.url) { const old = icsLast.url; setTimeout(() => URL.revokeObjectURL(old), 120000); }
+  icsLast = { key, url: URL.createObjectURL(new Blob([icsBody(ev)], { type: "text/calendar;charset=utf-8" })) };
+  return icsLast.url;
+}
+/** 給 App 的連結用：這一場的行事曆檔網址（在這台裝置上產生） */
+g.__icsUrl = (ev: CalendarEvent) => icsBlobUrl(ev);
 g.CalendarEvent = CalendarEvent;
 
 // ── 自動更新：網站上線了新版，就自動重新載入換成新版（不用使用者自己重新整理）。

@@ -77,11 +77,14 @@ function webApp(): boolean {
   try { return IS_WEB && !!(w.navigator?.standalone || w.matchMedia?.("(display-mode: standalone)").matches); } catch (_) { return false; }
 }
 /** 網頁版加入行事曆的連結（要是真正的連結，iPhone 才不會把它當成不是使用者點的而擋掉）：
- *  伺服器把這一場轉成行事曆檔。iPhone 的 Safari 直接跳出加入畫面；主畫面 App 另開蓋在上面的瀏覽器畫面；其他裝置下載檔案 */
+ *  主畫面 App（iPhone）：這台裝置上產生的行事曆檔＋下載，系統會跳出行事曆檔的預覽，按「加入行事曆」就存進去（另開瀏覽器畫面只會一片白）；
+ *  iPhone 的 Safari：伺服器把這一場轉成行事曆檔，Safari 直接跳出加入畫面；其他裝置下載檔案 */
 function icsLink(ev: CalendarEvent): Link {
+  const ios = webIOS(), name = `${ev.title || "電影"}.ics`;
+  const local = (globalThis as any).__icsUrl as ((e: CalendarEvent) => string) | undefined;
+  if (ios && webApp() && local) return { href: local(ev), download: name };
   const q = [["t", ev.title], ["s", String(ev.startDate.getTime())], ["e", String(ev.endDate.getTime())], ["l", ev.location], ["n", ev.notes.slice(0, 2000)]];
-  const ios = webIOS();
-  return { href: "/api/ics?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&"), blank: ios && webApp(), download: ios ? undefined : `${ev.title || "電影"}.ics` };
+  return { href: "/api/ics?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&"), download: ios ? undefined : name };
 }
 const googleLink = (ev: CalendarEvent): Link => ({ href: googleCalUrl(ev), blank: true });
 
@@ -7091,7 +7094,7 @@ class App {
         {((ev) => <Fragment>
           <Button label={webIOS() ? "✓ 加入 Apple 行事曆" : "✓ 加入行事曆"} link={ev ? icsLink(ev) : undefined} onTap={() => this.save(p)} />
           {ev ? <Button label="加入 Google 日曆" kind="secondary" link={googleLink(ev)} onTap={() => this.save(p, true)} /> : null}
-          {ev ? <p class="hint">{webIOS() ? "Apple 行事曆會打開這一場的行程，按「加入」就存進去" : "會下載行事曆檔（.ics），打開就能匯入"}；Google 日曆可以先改內容再儲存。</p> : null}
+          {ev ? <p class="hint">{webIOS() ? "Apple 行事曆會打開這一場的行程，按「加入行事曆」就存進去" : "會下載行事曆檔（.ics），打開就能匯入"}；Google 日曆可以先改內容再儲存。</p> : null}
         </Fragment>)(IS_WEB ? this.calEvent(p, this.start(p), this.end(p)) : null)}
         {this.bookingButtons(p)}
         <Button label="分享這場給朋友" kind="secondary" onTap={() => this.share(p)} />
@@ -7383,7 +7386,7 @@ class App {
     const web = !IS_WEB ? null : google
       ? { title: "已開啟 Google 日曆", ok: "已開啟 Google 日曆的新增畫面", hint: "在 Google 日曆按「儲存」才會加入；沒有出現的話按「再開一次」。", again: "再開一次 Google 日曆", alt: ios ? "改加到 Apple 行事曆" : "改下載行事曆檔（.ics）" }
       : ios
-        ? { title: "加入 Apple 行事曆", ok: "已打開這一場的行程", hint: "在跳出的畫面按「加入」才會存進行事曆；沒有出現的話按「再打開一次」。行程已附開演前 30 分鐘提醒。", again: "再打開一次", alt: "改加到 Google 日曆" }
+        ? { title: "加入 Apple 行事曆", ok: "已打開這一場的行程", hint: "在跳出的畫面按「加入行事曆」才會存進去；沒有出現的話按「再打開一次」。行程已附開演前 30 分鐘提醒。", again: "再打開一次", alt: "改加到 Google 日曆" }
         : { title: "已產生行事曆檔", ok: "行事曆檔已下載", hint: "打開剛下載的 .ics 檔就能加入手機或電腦的行事曆；行程已附開演前 30 分鐘提醒。", again: "再下載一次行事曆檔", alt: "改加到 Google 日曆" };
     return (
       <Page title={web ? web.title : "已加入行事曆"} subtitle={web ? "" : cal.title}>
