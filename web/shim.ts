@@ -697,6 +697,14 @@ class CalendarEvent {
     this.download();
   }
   private download() {
+    // iPhone／iPad：開伺服器回的行事曆網址，Safari 會直接跳出系統的「加入行事曆」畫面（下載 blob 在 iPhone 上常變成存檔、加到主畫面時甚至沒反應）
+    if (isIOS()) {
+      const q = new URLSearchParams({ t: this.title, s: String(this.startDate.getTime()), e: String(this.endDate.getTime()), l: this.location, n: this.notes.slice(0, 2000) });
+      const href = `/api/ics?${q.toString()}`;
+      if (standalone()) openHere(href); // 主畫面 App：另開蓋在上面的瀏覽器畫面，被擋才換頁
+      else location.href = href; // 行事曆檔不會換掉頁面，只跳出加入畫面
+      return;
+    }
     const uid = `${icsDate(this.startDate)}-${Math.random().toString(36).slice(2)}@movie-schedule`;
     const lines = [
       "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//movie-schedule//web//ZH", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
