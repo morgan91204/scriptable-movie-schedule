@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-1453
+// @movie-schedule-app 電影行程 v2026.12.08-1506
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -574,6 +574,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .note.version:active{opacity:.5}
 .item .act{flex:none;width:40px;height:40px;margin:-4px -6px -4px 0;border-radius:20px;font-size:17px;color:var(--fg2);background:transparent}
 .item .act:active{background:var(--line)}
+/* 收藏影人清單的愛心：跟收藏電影清單（.item .act）同一種 */
+.pp-act{flex:none;width:40px;height:40px;margin:-4px -6px -4px 0;border-radius:20px;color:var(--fg2);background:transparent;display:flex;align-items:center;justify-content:center}
+.pp-act:active{background:var(--line)}
 .item.head.open{background:var(--chip)}
 .item.head .act{width:30px;margin-right:-9px;display:flex;align-items:center;justify-content:center;color:var(--fg2)}
 .item.head .act .cv.ar{width:12px;height:14px;opacity:.55}.item.head .act .cv.ar::before{width:8px;height:8px;border-width:2px}.item.head .act .cv.ar.r::before{transform:translateX(-2px) rotate(-135deg)}.item.head .act .cv.ar.d::before{transform:translateY(-2px) rotate(-45deg)}

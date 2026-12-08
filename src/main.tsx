@@ -7,7 +7,7 @@ import { readLetterboxd, lbxNote, LBX_NOTE_MAX, letterboxdCsv, backupCsv, Export
 import type { LbxItem } from "./lbx";
 import { loadYearRatings, normTitle as lbxNorm } from "./core";
 import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
-import { lucide, emojiIcon } from "./icons";
+import { lucide, emojiIcon, toggleIcon } from "./icons";
 import type { RatingBadge, HeroLine, HeroSeg } from "./jsx";
 import { UI } from "./ui";
 import { setPlatform, platform } from "./platform";
@@ -7974,7 +7974,7 @@ class App {
             <span class="pp-av" aria-hidden="true">{esc(Array.from(who.name)[0] || "")}{img ? <img src={img} alt="" loading="lazy" onerror="this.style.display='none'" /> : null}</span>
             <span class="pp-t"><b>{esc(who.name)}</b>{sub ? <small>{esc(sub)}</small> : null}</span>
           </button>
-          <button class={"fav" + (on ? " on" : "")} aria-label={on ? `取消收藏${who.name}` : `收藏${who.name}`} onTap={() => this.toggleFavPerson(who)}>{lucide(on ? "heart!" : "heart", 18)}</button>
+          <button class="pp-act" aria-label={on ? `取消收藏${who.name}` : `收藏${who.name}`} aria-pressed={on ? "true" : "false"} onTap={() => this.toggleFavPerson(who)}>{toggleIcon(on ? "♥" : "♡")}</button>
         </div>
       );
     }
