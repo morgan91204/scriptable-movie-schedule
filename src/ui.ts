@@ -1406,6 +1406,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ac-mark.up{background:#ff6a00}
 .ac-mark.like{background:#ff6a00}
 .po-list{display:flex;flex-direction:column;gap:var(--gap-note)}
+.content>.sec+[data-busy]>.po-list{margin-top:var(--gap-s)} /* 討論區沒有篩選列時：發文框跟第一則貼文之間也要有間距 */
 .content>.cmt-bar+[data-busy],.content>.group+[data-busy]{margin-top:var(--gap-s)}
 .po{padding:var(--inset);border-radius:14px;background:var(--card)}
 .po-hd{display:flex;align-items:center;gap:10px}

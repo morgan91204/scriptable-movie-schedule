@@ -6205,14 +6205,15 @@ class App {
             </div>
           );
         })()}
-        <Section>
+        {/* 這部片存過的貼文草稿：發文框直接顯示，點了到發文頁（那裡會提示接著寫） */}
+        {((myDraft) => <Section>
           {mineCount >= maxMine ? <Note text={`這部片你已經發了 ${maxMine} 則貼文，先刪掉一則才能再發（留言不受這個限制）。`} /> : (
             <button class="cmt-new" onTap={() => this.openPost(title)}>
-              <span class={"cmt-new-box" + (this.postDraft && this.postDraft.title === title && this.postDraft.x.trim() ? " draft" : "")}>{this.postDraft && this.postDraft.title === title && this.postDraft.x.trim() ? esc(this.postDraft.x) : "說說你對這部片的看法…"}</span>
-              <i>{this.postDraft && this.postDraft.title === title && this.postDraft.x.trim() ? "還沒發佈，繼續寫" : "發文"}</i>
+              <span class={"cmt-new-box" + (myDraft ? " draft" : "")}>{myDraft ? `草稿：${esc(notePlain(myDraft))}` : "說說你對這部片的看法…"}</span>
+              <i>{myDraft ? "接著寫" : "發文"}</i>
             </button>
           )}
-        </Section>
+        </Section>)((this.postDrafts().find((x) => x.title === title && x.x.trim()) || { x: "" }).x)}
         {tops.length > 1 || hasFollow ? (
           <div class="cmt-bar">
             <div class="cmt-filters">
