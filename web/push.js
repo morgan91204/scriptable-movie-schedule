@@ -364,8 +364,14 @@ export class PushHub {
     if (path === "/sync/put") {
       const text = JSON.stringify(b.data || {});
       if (text.length > 100000) return json({ error: "too large" }, 413);
-      const at = Date.now();
-      await this.state.storage.put(ukey, { data: JSON.parse(text), at });
+      const at = Date.now(), data = JSON.parse(text);
+      // 管理員「電影編號盤點」補上的編號（fid-apply）只寫在伺服器這一份；裝置上那一份沒有，同步上來時不可以蓋掉：
+      // 同一個片名鍵、裝置那筆沒有正式編號（沒有或暫時的 k:）的，沿用伺服器上已經有的正式編號
+      const old = await this.state.storage.get(ukey);
+      const had = {};
+      for (const f of (old && old.data && Array.isArray(old.data.favMovies) ? old.data.favMovies : [])) if (f && !f.fest && typeof f.key === "string" && /^(tt\d{6,10}|tm\d{1,9})$/.test(String(f.fid || ""))) had[f.key] = f.fid;
+      if (Array.isArray(data.favMovies)) for (const f of data.favMovies) if (f && !f.fest && typeof f.key === "string" && had[f.key] && (!f.fid || String(f.fid).startsWith("k:"))) f.fid = had[f.key];
+      await this.state.storage.put(ukey, { data, at });
       return json({ ok: true, at });
     }
     // 是不是管理員：這張登入憑證登入時的 email 在管理員名單裡，而且現在還在名單裡（被移除就立刻失效）
