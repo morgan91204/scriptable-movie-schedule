@@ -21,6 +21,7 @@
     BOX_COUNTRY_NOTE: () => BOX_COUNTRY_NOTE,
     BOX_PAGE: () => BOX_PAGE,
     CINEMA_APPS: () => CINEMA_APPS,
+    CINEMA_MOVED: () => CINEMA_MOVED,
     CITY_ORDER: () => CITY_ORDER,
     COMMUNITY_API: () => COMMUNITY_API,
     COMMUNITY_MIN: () => COMMUNITY_MIN,
@@ -682,6 +683,28 @@ function parseNwac(doc) {
   }
   return out;
 }
+function parseFz15(doc) {
+  const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim();
+  const out = [];
+  for (const tr of Array.from(doc.querySelectorAll("tr"))) {
+    const cell = tr.querySelector("td.film_title");
+    if (!cell) continue;
+    const cats = Array.from(tr.querySelectorAll("td.cat")).map((td) => clean(td.textContent));
+    const md = ((cats[0] || "").match(/^(\\d{1,2})\\/(\\d{1,2})/) || []).slice(1).map((x) => x.padStart(2, "0")).join("-");
+    const time = ((cats[1] || "").match(/^(\\d{1,2}):(\\d{2})$/) || []).slice(1).map((x, i) => i ? x : x.padStart(2, "0")).join(":");
+    const a = cell.querySelector("a");
+    const title = clean(a?.getAttribute("title") || a?.textContent);
+    const sid = ((a?.getAttribute("href") || "").match(/[?&]sid=([0-9A-Za-z]+)/) || [])[1] || "";
+    const k = cell.querySelector(".ticketing_method");
+    const kind = /\\bsell\\b/.test(k?.getAttribute("class") || "") ? "sell" : /\\bapply\\b/.test(k?.getAttribute("class") || "") ? "apply" : /\\brequest\\b/.test(k?.getAttribute("class") || "") ? "request" : clean(k?.textContent);
+    const rest = cats.slice(2);
+    const runtime = Number((rest.join(" ").match(/(\\d{1,3})\\s*min/i) || [])[1] || 0);
+    const rating = rest.find((x) => /級$/.test(x)) || "";
+    if (!md || !time || !title) continue;
+    out.push({ md, time, title, sid, kind, runtime, rating });
+  }
+  return out;
+}
 function parseNwacFilm(doc) {
   const text = String(doc.querySelector(".specification")?.textContent || doc.body.textContent || "").replace(/\\s+/g, " ");
   const rt = text.match(/片長[：:]\\s*(\\d{1,3})\\s*(?:min|分)/i);
@@ -859,6 +882,7 @@ function parseTwMovieDay(doc) {
   parseAtDay,
   parseAtRegion,
   parseEslite,
+  parseFz15,
   parseLux,
   parseLuxFilm,
   parseNwac,
@@ -900,7 +924,6 @@ function parseTwMovieDay(doc) {
     "at-t02d06": [25.08487, 121.54948],
     "at-t02e03": [25.02324, 121.42467],
     "at-t02e04": [25.06254, 121.4989],
-    "at-t02e08": [25.00956, 121.45605],
     "at-t02e22": [25.05648, 121.44681],
     "at-t02f05": [24.98926, 121.53847],
     "at-t03301": [25.05105, 121.28944],
@@ -944,6 +967,8 @@ function parseTwMovieDay(doc) {
     "in89-talee": [22.62154, 120.29834],
     "in89-taoyuan": [25.02592, 121.29401],
     "lux": [25.04468, 121.50706],
+    "fz15": [25.00956, 121.45605],
+    // 府中15（以前是開眼的 at-t02e08）
     "nwac": [22.6611, 120.2816],
     // 內惟藝術中心（馬卡道路，美術館園區西北側；大約位置）
     "miramar-dazhi": [25.08465, 121.5563],
@@ -1002,7 +1027,6 @@ function parseTwMovieDay(doc) {
     ["t02d06", "a02", "美麗新大直皇家影城", "台北市中山區北安路780號B2"],
     ["t02e03", "a02", "新莊鴻金寶麻吉影城", "新北市新莊區民安路188巷5號"],
     ["t02e04", "a02", "三重天台戲院", "新北市三重區重新路二段78號4樓"],
-    ["t02e08", "a02", "府中15", "新北市板橋區府中路15號B1"],
     ["t02e22", "a02", "國家電影及視聽文化中心", "新北市新莊區文藝路2號"],
     ["t02f05", "a02", "景美佳佳戲院", "台北市文山區羅斯福路六段403號"],
     ["t03301", "a03", "美麗新台茂影城", "桃園市蘆竹區南崁路一段112號7樓"],
@@ -1033,7 +1057,7 @@ function parseTwMovieDay(doc) {
     ["t03804", "a38", "花蓮鐵道電影院", "花蓮縣花蓮市中山路71號"]
   ];
   var AT_COVERED = new Set("t02c01 t03510 t02a01 t02a08 t02a09 t02a11 t02a12 t02a13 t02b01 t02b03 t02b05 t02b06 t02b07 t02b08 t02b14 t02b16 t02d02 t02d03 t02d04 t02d05 t02d20 t02e07 t02e10 t02e11 t02e12 t02e13 t02e15 t02e17 t02e18 t02e20 t02e21 t02g04 t03304 t03307 t03308 t03315 t03317 t03505 t03508 t03701 t03801 t03803 t04401 t04402 t04407 t04409 t04410 t04411 t04412 t04413 t04504 t05504 t05505 t06607 t06609 t06610 t06611 t06628 t06902 t07702 t07703 t07705 t07707 t07708 t07728 t07729 t07730 t08701 t08703 t08902".split(" "));
-  var AT_SKIP = /* @__PURE__ */ new Set(["t07727", "t07731"]);
+  var AT_SKIP = /* @__PURE__ */ new Set(["t07727", "t07731", "t02e08"]);
   var AT_REGIONS = {
     a01: "基隆市",
     a02: "台北市",
@@ -1109,6 +1133,7 @@ function parseTwMovieDay(doc) {
   }
   var TW = "https://twshowtimes.com";
   var UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+  var FZ15_URL = "https://www.fuzhong15.ntpc.gov.tw/xcmovie?xsmsid=0M361641875264878260";
   var EXTRA = [
     {
       id: "eslite",
@@ -1159,6 +1184,16 @@ function parseTwMovieDay(doc) {
       url: "https://www.nwac.org.tw/tw/movie-showings",
       address: "高雄市鼓山區馬卡道路329號",
       aliases: "內惟 內惟藝術中心 藝術中心 高美館 美術館 nwac"
+    },
+    {
+      id: "fz15",
+      name: "府中15",
+      city: "新北市",
+      district: "板橋區",
+      source: "fz15",
+      url: FZ15_URL,
+      address: "新北市板橋區府中路15號B1",
+      aliases: "府中 府中15 紀錄片放映院 新北市電影館 板橋"
     }
   ];
   var REGIONS = [
@@ -1272,6 +1307,7 @@ function parseTwMovieDay(doc) {
     return `${d.replace(/-/g, "/")}（${weekday(d)}）${s.slice(11, 16)}`;
   }
   var settingsStored = false;
+  var CINEMA_MOVED = { "at-t02e08": "fz15" };
   async function loadSettings() {
     const def = { favorites: ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"], ads: 10 };
     try {
@@ -1286,6 +1322,7 @@ function parseTwMovieDay(doc) {
           alias = {};
         }
       }
+      alias = { ...CINEMA_MOVED, ...alias || {} };
       if (alias && s.favorites.some((id) => alias[id])) s.favorites = s.favorites.map((id) => alias[id] || id).filter((id, i, all) => all.indexOf(id) === i);
       if (s.favIssuers && s.favIssuers.length) s.favIssuers = issuersNow(s.favIssuers);
       return s;
@@ -1814,6 +1851,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (c.source === "spot-hs") return parse("parseSpotHs", await getText(c.url));
     if (c.source === "lux") return luxCinema().catch(() => luxFromAt());
     if (c.source === "nwac") return nwacCinema();
+    if (c.source === "fz15") return fz15Cinema();
     return spotTaipei();
   }
   async function multiDay(c) {
@@ -1852,6 +1890,44 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     for (const list of Object.values(schedules)) for (const m of list) for (const v of m.versions) v.times.sort();
     return { schedules, notice: "週一休館。影展、特別放映的售票方式請看官網。" };
+  }
+  var FZ15_KIND = { sell: "售票", apply: "報名", request: "索票" };
+  async function fz15Cinema() {
+    const today = todayTPE();
+    const rows = await parse("parseFz15", await getText(`${FZ15_URL}&bdate=${today}&edate=${addDays(today, 45)}`));
+    const y0 = Number(today.slice(0, 4));
+    const dateOf = (md) => {
+      const d = `${y0}-${md}`;
+      return d < addDays(today, -60) ? `${y0 + 1}-${md}` : d;
+    };
+    const unitOf = (t) => {
+      const m = t.match(/^【\s*([^】]+?)\s*】\s*(.*)$/);
+      return m ? { unit: m[1], rest: m[2].trim() } : { unit: "", rest: t };
+    };
+    const groups = {};
+    for (const r of rows) {
+      const date = dateOf(r.md);
+      if (date < today) continue;
+      const u = unitOf(r.title);
+      (groups[`${date}|${r.time}|${u.unit || "\0" + r.title}`] ||= []).push({ ...r, date, unit: u.unit, rest: u.rest });
+    }
+    const schedules = {};
+    for (const g of Object.values(groups)) {
+      const r = g[0];
+      const pack = g.length > 1 && !!r.unit;
+      const series = r.unit.split(/[：:]/)[0].trim();
+      const title = pack ? r.unit.split(/[：:]/).slice(1).join("：").trim() || r.unit : r.rest || r.title;
+      const runtime = pack ? g.reduce((a, x) => a + (x.runtime || 0), 0) : r.runtime;
+      const label = [series, pack ? `${g.length} 部短片` : "", FZ15_KIND[r.kind] || r.kind].filter(Boolean).join("・") || "一般場";
+      const list = schedules[r.date] || (schedules[r.date] = []);
+      let m = list.find((x) => x.title === title);
+      if (!m) list.push(m = { title, runtime, rating: r.rating, versions: [] });
+      let v = m.versions.find((x) => x.label === label);
+      if (!v) m.versions.push(v = { label, times: [] });
+      if (v.times.indexOf(r.time) < 0) v.times.push(r.time);
+    }
+    for (const list of Object.values(schedules)) for (const m of list) for (const v of m.versions) v.times.sort();
+    return { schedules, notice: "標「報名」「索票」的場次不用買票，報名、索票的方式請看官網的票務資訊。" };
   }
   var LUX_HALL = { XL: "XL 巨幕廳（800 席）", L: "L 大廳（218 席）" };
   var LUX_AT = ["t02b03", "a02"];
@@ -1930,17 +2006,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return { schedules, notice: "" };
   }
+  var AT_OWN_SITE = {
+    "at-t02e22": { site: "https://www.tfai.org.tw/", notice: "國家電影及視聽文化中心的官網不開放其他網站讀取場次，片刻抓不到。場次和購票請點下方「影城官網」查看。" }
+  };
   async function datesOf(c) {
     const today = todayTPE();
     if (c.source === "at") {
       const days = await Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null)]);
       const dates2 = days.filter((d) => !!d && !!d.date && d.movies.length > 0 && d.date >= today).map((d) => d.date);
       const addr = days[0]?.address || c.address || "";
+      const own = AT_OWN_SITE[c.id];
       return {
         dates: Array.from(new Set(dates2)).sort(),
         address: addr,
-        site: days[0]?.site || "",
-        notice: "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。"
+        site: days[0]?.site || (own ? own.site : ""),
+        notice: own && !dates2.length ? own.notice : "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。"
       };
     }
     if (c.source === "tw") {
@@ -6912,7 +6992,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.08-2022",
+    version: "2026.12.08-2050",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

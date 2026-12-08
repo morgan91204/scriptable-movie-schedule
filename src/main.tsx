@@ -9277,6 +9277,7 @@ class App {
     else if (/spot\.org\.tw/.test(url)) c = EXTRA.find((x) => x.id === "spot-taipei");
     else if (/luxcinema\.com\.tw/.test(url)) c = EXTRA.find((x) => x.id === "lux");
     else if (/nwac\.org\.tw/.test(url)) c = EXTRA.find((x) => x.id === "nwac");
+    else if (/fuzhong15\.ntpc\.gov\.tw/.test(url)) c = EXTRA.find((x) => x.id === "fz15");
     else {
       const at = url.match(/atmovies\.com\.tw\/showtime\/(t\w+)\//);
       if (at) c = this.cinemas.find((x) => x.id === "at-" + at[1]);

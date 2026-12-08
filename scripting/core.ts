@@ -3,13 +3,13 @@ import { PARSERS_JS } from "./parsers.gen";
 import { platform } from "./platform";
 import { GEO } from "./geo";
 import { AT_BUILTIN, AT_COVERED, AT_SKIP, AT_REGIONS } from "./at-list";
-import type { Movie, Version, TwCinema, TwDay, MultiDay, SpotMovie, LuxFilm, NwacEvent, AtTheater, AtDay, TwMovie, TwMovieDay, TwMovieCinema } from "./parsers";
+import type { Movie, Version, TwCinema, TwDay, MultiDay, SpotMovie, LuxFilm, NwacEvent, Fz15Row, AtTheater, AtDay, TwMovie, TwMovieDay, TwMovieCinema } from "./parsers";
 export type { TwMovie, TwMovieDay, TwMovieCinema } from "./parsers";
 export type { Movie, Version } from "./parsers";
 
 // ───────────────────────── 資料模型 ─────────────────────────
 
-export type Source = "tw" | "eslite" | "spot-hs" | "spot-taipei" | "lux" | "nwac" | "at";
+export type Source = "tw" | "eslite" | "spot-hs" | "spot-taipei" | "lux" | "nwac" | "fz15" | "at";
 
 export interface Cinema {
   id: string;
@@ -155,6 +155,8 @@ export function mapsUrl(name: string, address?: string, app: MapsApp = "apple", 
 export const TW = "https://twshowtimes.com";
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 
+/** 府中15 紀錄片放映院的「放映場次表」（以前從開眼讀 t02e08，開眼沒有它的場次） */
+const FZ15_URL = "https://www.fuzhong15.ntpc.gov.tw/xcmovie?xsmsid=0M361641875264878260";
 export const EXTRA: Cinema[] = [
   {
     id: "eslite",
@@ -205,6 +207,16 @@ export const EXTRA: Cinema[] = [
     url: "https://www.nwac.org.tw/tw/movie-showings",
     address: "高雄市鼓山區馬卡道路329號",
     aliases: "內惟 內惟藝術中心 藝術中心 高美館 美術館 nwac",
+  },
+  {
+    id: "fz15",
+    name: "府中15",
+    city: "新北市",
+    district: "板橋區",
+    source: "fz15",
+    url: FZ15_URL,
+    address: "新北市板橋區府中路15號B1",
+    aliases: "府中 府中15 紀錄片放映院 新北市電影館 板橋",
   },
 ];
 
@@ -287,6 +299,8 @@ export function fmt(dt: Date): string {
 
 /** 這台裝置之前有沒有存過設定（沒有 = 第一次使用） */
 export let settingsStored = false;
+/** 影城換了資料來源、代號跟著換的：收藏裡的舊代號換成新的（府中15 以前從開眼讀） */
+export const CINEMA_MOVED: Record<string, string> = { "at-t02e08": "fz15" };
 export async function loadSettings(): Promise<Settings> {
   const def: Settings = { favorites: ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"], ads: 10 };
   try {
@@ -296,6 +310,7 @@ export async function loadSettings(): Promise<Settings> {
     // 收藏影城裡被併掉的重複戲院，換成留下來的那一筆
     let alias = cinemaAlias;
     if (!alias) { try { alias = JSON.parse(platform().cacheGet("cinema-alias.json") || "{}") || {}; } catch (_) { alias = {}; } }
+    alias = { ...CINEMA_MOVED, ...(alias || {}) };
     if (alias && s.favorites.some((id) => alias![id])) s.favorites = s.favorites.map((id) => alias![id] || id).filter((id, i, all) => all.indexOf(id) === i);
     if (s.favIssuers && s.favIssuers.length) s.favIssuers = issuersNow(s.favIssuers);
     return s;
@@ -905,6 +920,7 @@ export async function multiDayLive(c: Cinema): Promise<MultiDay> {
   if (c.source === "spot-hs") return parse<MultiDay>("parseSpotHs", await getText(c.url));
   if (c.source === "lux") return luxCinema().catch(() => luxFromAt()); // 官網只接受台灣的連線（伺服器在國外、讀不到）：改用開眼電影網上樂聲的場次
   if (c.source === "nwac") return nwacCinema();
+  if (c.source === "fz15") return fz15Cinema();
   return spotTaipei();
 }
 async function multiDay(c: Cinema): Promise<MultiDay> {
@@ -947,6 +963,44 @@ async function nwacCinema(): Promise<MultiDay> {
   }
   for (const list of Object.values(schedules)) for (const m of list) for (const v of m.versions) v.times.sort();
   return { schedules, notice: "週一休館。影展、特別放映的售票方式請看官網。" };
+}
+
+// 府中15 紀錄片放映院：「放映場次表」可以帶日期區間（bdate／edate），一頁就是今天起一個多月的場次（下個月還沒排的就沒有）。
+// 片名前面的【樂齡族電影院】這種是放映單元：拿掉才對得上其他戲院的同一部片，單元名寫在場次的標籤上。
+// 同一個時間、同一個單元的好幾列是一場短片合輯（長短腳電影院一場 7 部動畫短片）：算成一場，用單元名當片名、片長加總，
+// 不然一場會被算成 7 部片、7 場
+const FZ15_KIND: Record<string, string> = { sell: "售票", apply: "報名", request: "索票" };
+async function fz15Cinema(): Promise<MultiDay> {
+  const today = todayTPE();
+  const rows = await parse<Fz15Row[]>("parseFz15", await getText(`${FZ15_URL}&bdate=${today}&edate=${addDays(today, 45)}`));
+  const y0 = Number(today.slice(0, 4));
+  const dateOf = (md: string) => { const d = `${y0}-${md}`; return d < addDays(today, -60) ? `${y0 + 1}-${md}` : d; }; // 年底查到一月的場次
+  const unitOf = (t: string) => { const m = t.match(/^【\s*([^】]+?)\s*】\s*(.*)$/); return m ? { unit: m[1], rest: m[2].trim() } : { unit: "", rest: t }; };
+  // 先照「日期＋時間＋單元」分組：同一組不只一列、而且有單元名的，是一場短片合輯
+  const groups: Record<string, (Fz15Row & { date: string; unit: string; rest: string })[]> = {};
+  for (const r of rows) {
+    const date = dateOf(r.md);
+    if (date < today) continue;
+    const u = unitOf(r.title);
+    (groups[`${date}|${r.time}|${u.unit || "\u0000" + r.title}`] ||= []).push({ ...r, date, unit: u.unit, rest: u.rest });
+  }
+  const schedules: Record<string, Movie[]> = {};
+  for (const g of Object.values(groups)) {
+    const r = g[0];
+    const pack = g.length > 1 && !!r.unit;
+    const series = r.unit.split(/[：:]/)[0].trim(); // 「長短腳電影院：蹦蹦奇遇森友會」→ 單元「長短腳電影院」
+    const title = pack ? (r.unit.split(/[：:]/).slice(1).join("：").trim() || r.unit) : r.rest || r.title;
+    const runtime = pack ? g.reduce((a, x) => a + (x.runtime || 0), 0) : r.runtime;
+    const label = [series, pack ? `${g.length} 部短片` : "", FZ15_KIND[r.kind] || r.kind].filter(Boolean).join("・") || "一般場";
+    const list = schedules[r.date] || (schedules[r.date] = []);
+    let m = list.find((x) => x.title === title);
+    if (!m) list.push((m = { title, runtime, rating: r.rating, versions: [] }));
+    let v = m.versions.find((x) => x.label === label);
+    if (!v) m.versions.push((v = { label, times: [] }));
+    if (v.times.indexOf(r.time) < 0) v.times.push(r.time);
+  }
+  for (const list of Object.values(schedules)) for (const m of list) for (const v of m.versions) v.times.sort();
+  return { schedules, notice: "標「報名」「索票」的場次不用買票，報名、索票的方式請看官網的票務資訊。" };
 }
 
 // 光點台北：首頁時刻表是圖片，改讀最近幾個月每部片的介紹頁（網址有規則，不用手動更新）
@@ -1041,6 +1095,10 @@ async function spotTaipei(): Promise<MultiDay> {
   return { schedules, notice: "" };
 }
 
+/** 開眼上沒有場次、官網又不開放其他網站讀取的戲院：影城頁說明一下，給官網連結 */
+const AT_OWN_SITE: Record<string, { site: string; notice: string }> = {
+  "at-t02e22": { site: "https://www.tfai.org.tw/", notice: "國家電影及視聽文化中心的官網不開放其他網站讀取場次，片刻抓不到。場次和購票請點下方「影城官網」查看。" },
+};
 export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: string; notice: string; site?: string }> {
   const today = todayTPE();
   if (c.source === "at") {
@@ -1048,11 +1106,12 @@ export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: st
     const days = await Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null)]);
     const dates = days.filter((d): d is AtDay => !!d && !!d.date && d.movies.length > 0 && d.date >= today).map((d) => d.date);
     const addr = days[0]?.address || c.address || "";
+    const own = AT_OWN_SITE[c.id];
     return {
       dates: Array.from(new Set(dates)).sort(),
       address: addr,
-      site: days[0]?.site || "",
-      notice: "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。",
+      site: days[0]?.site || (own ? own.site : ""),
+      notice: own && !dates.length ? own.notice : "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。",
     };
   }
   if (c.source === "tw") {

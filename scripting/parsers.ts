@@ -302,6 +302,31 @@ export function parseNwac(doc: Document): NwacEvent[] {
   }
   return out;
 }
+export interface Fz15Row { md: string; time: string; title: string; sid: string; kind: string; runtime: number; rating: string }
+/** 府中15 紀錄片放映院的「放映場次表」：一場一列（月/日(星期)、時間、片名＋售／報／索、片長、分級）。
+ *  年份不在表上，由呼叫的人照查詢的日期區間補 */
+export function parseFz15(doc: Document): Fz15Row[] {
+  const clean = (s: unknown) => String(s || "").replace(/\s+/g, " ").trim();
+  const out: Fz15Row[] = [];
+  for (const tr of Array.from(doc.querySelectorAll("tr"))) {
+    const cell = tr.querySelector("td.film_title");
+    if (!cell) continue;
+    const cats = Array.from(tr.querySelectorAll("td.cat")).map((td) => clean(td.textContent));
+    const md = ((cats[0] || "").match(/^(\d{1,2})\/(\d{1,2})/) || []).slice(1).map((x) => x.padStart(2, "0")).join("-");
+    const time = ((cats[1] || "").match(/^(\d{1,2}):(\d{2})$/) || []).slice(1).map((x, i) => (i ? x : x.padStart(2, "0"))).join(":");
+    const a = cell.querySelector("a");
+    const title = clean(a?.getAttribute("title") || a?.textContent);
+    const sid = ((a?.getAttribute("href") || "").match(/[?&]sid=([0-9A-Za-z]+)/) || [])[1] || "";
+    const k = cell.querySelector(".ticketing_method");
+    const kind = /\bsell\b/.test(k?.getAttribute("class") || "") ? "sell" : /\bapply\b/.test(k?.getAttribute("class") || "") ? "apply" : /\brequest\b/.test(k?.getAttribute("class") || "") ? "request" : clean(k?.textContent);
+    const rest = cats.slice(2);
+    const runtime = Number((rest.join(" ").match(/(\d{1,3})\s*min/i) || [])[1] || 0);
+    const rating = rest.find((x) => /級$/.test(x)) || "";
+    if (!md || !time || !title) continue;
+    out.push({ md, time, title, sid, kind, runtime, rating });
+  }
+  return out;
+}
 /** 內惟戲院單片介紹頁：「片長：90min」「級別：保護級6」 */
 export function parseNwacFilm(doc: Document): { runtime: number; rating: string } {
   const text = String(doc.querySelector(".specification")?.textContent || doc.body.textContent || "").replace(/\s+/g, " ");
