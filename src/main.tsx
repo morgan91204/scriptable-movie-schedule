@@ -65,6 +65,12 @@ function googleCalUrl(ev: CalendarEvent): string {
   return "https://calendar.google.com/calendar/render?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 }
 
+/** 網頁版在 iPhone／iPad 上（iPadOS 會自稱 Mac）：加入行事曆會跳出 Apple 行事曆的加入畫面 */
+function webIOS(): boolean {
+  const n = (globalThis as any).navigator, ua = String(n?.userAgent || "");
+  return IS_WEB && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (n?.maxTouchPoints || 0) > 1));
+}
+
 async function currentCalendar(s: Settings): Promise<Calendar> {
   if (s.calendar) {
     try {
@@ -7068,9 +7074,9 @@ class App {
           <Item icon="💺" title="影廳／座位" subtitle={[this.seat || "未填（選填）", tipLine].filter(Boolean).join("\n")} right="修改" onTap={() => { this.seatAll = false; this.go(() => this.seatView(p)); }} />
           {IS_WEB ? null : <Item icon="📅" title="行事曆" subtitle={this.calendarName} right="更換" onTap={() => this.go(() => this.calendarView())} />}
         </Section>
-        <Button label="✓ 加入行事曆" onTap={() => this.save(p)} />
+        <Button label={webIOS() ? "✓ 加入 Apple 行事曆" : "✓ 加入行事曆"} onTap={() => this.save(p)} />
         {IS_WEB ? <Button label="加入 Google 日曆" kind="secondary" onTap={() => this.save(p, true)} /> : null}
-        {IS_WEB ? <p class="hint">iPhone 會跳出「加入行事曆」畫面，電腦會下載行事曆檔（.ics）；Google 日曆可以先改內容再儲存。</p> : null}
+        {IS_WEB ? <p class="hint">{webIOS() ? "Apple 行事曆會跳出加入畫面；Google 日曆可以先改內容再儲存。" : "會下載行事曆檔（.ics），打開就能匯入；Google 日曆可以先改內容再儲存。"}</p> : null}
         {this.bookingButtons(p)}
         <Button label="分享這場給朋友" kind="secondary" onTap={() => this.share(p)} />
       </Page>
@@ -7351,12 +7357,11 @@ class App {
 
   doneView(p: Pick, ev: CalendarEvent, cal: Calendar, google = false): string {
     // 網頁版三種：Google 日曆（開新增活動頁）、iPhone（跳出系統的加入畫面）、其他（下載 .ics 檔）
-    const ua = String((globalThis as any).navigator?.userAgent || "");
-    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && ((globalThis as any).navigator?.maxTouchPoints || 0) > 1);
+    const ios = webIOS();
     const web = !IS_WEB ? null : google
-      ? { title: "已開啟 Google 日曆", ok: "已開啟 Google 日曆的新增畫面", hint: "在 Google 日曆按「儲存」才會加入；沒有跳出來的話按「再開一次」。", again: "再開一次 Google 日曆", alt: ios ? "改加到 iPhone 行事曆" : "改下載行事曆檔（.ics）" }
+      ? { title: "已開啟 Google 日曆", ok: "已開啟 Google 日曆的新增畫面", hint: "在 Google 日曆按「儲存」才會加入；沒有跳出來的話按「再開一次」。", again: "再開一次 Google 日曆", alt: ios ? "改加到 Apple 行事曆" : "改下載行事曆檔（.ics）" }
       : ios
-        ? { title: "加入行事曆", ok: "已跳出加入行事曆的畫面", hint: "在跳出的畫面按「加入」才會存進行事曆；行程已附開演前 30 分鐘提醒。", again: "再跳出一次加入畫面", alt: "改加到 Google 日曆" }
+        ? { title: "加入 Apple 行事曆", ok: "已跳出 Apple 行事曆的加入畫面", hint: "在跳出的畫面按「加入」才會存進行事曆；行程已附開演前 30 分鐘提醒。", again: "再跳出一次加入畫面", alt: "改加到 Google 日曆" }
         : { title: "已產生行事曆檔", ok: "行事曆檔已下載", hint: "打開剛下載的 .ics 檔就能加入手機或電腦的行事曆；行程已附開演前 30 分鐘提醒。", again: "再下載一次行事曆檔", alt: "改加到 Google 日曆" };
     const openG = () => Safari.open(googleCalUrl(ev));
     return (
