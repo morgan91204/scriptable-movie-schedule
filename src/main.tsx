@@ -14,7 +14,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
-  runtimeOver, runtimeLabel, ratingShort, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
+  runtimeOver, runtimeLabel, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
   hallOf, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, skAudit, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
@@ -6687,7 +6687,7 @@ class App {
       return (
         <Page title={cf.title} subtitle={cf.o && cf.o !== cf.title ? cf.o : cf.y ? `${cf.y} 年` : ""} onBack={() => this.back()}>
           {this.hero(e, cf.title, this.infoLines({ title: cf.title, orig: cf.o, genres, runtime: cf.rt ? `${cf.rt} 分鐘` : "", show: [cf.y ? `${cf.y} 年` : ""] }), { en: cf.o, poster: fav.poster, fest: fav.fest }, { genres, en: cf.o, release: cf.y ? String(cf.y) : "" })}
-          {this.aboutSection(cf.title, movieAbout({ intro: cf.intro, director: cf.director, cast: cf.cast }), "資料來自 TMDB。")}
+          {this.aboutSection(cf.title, movieAbout({ intro: cf.intro, director: cf.director, cast: cf.cast }), "資料來自 TMDB。", "", { TMDB: cf.tmdb ? `https://www.themoviedb.org/movie/${cf.tmdb}?language=zh-TW` : "" })}
           <Note text="目前沒有這部片的場次，也沒有台灣的票房資料。" />
         </Page>
       );
@@ -6795,12 +6795,12 @@ class App {
   }
   aboutShutFor = ""; // 哪一部片的劇情簡介被收合了（預設展開）
   /** 劇情簡介：預設全部顯示（全文和導演、演員、監製、編劇，名字可以點）；長的可以點「收合簡介」只留三行 */
-  aboutSection(title: string, about: AboutOut, hint: string, lead = ""): string {
+  aboutSection(title: string, about: AboutOut, hint: string, lead = "", links?: Record<string, string>): string {
     if (!about.text && !about.credits && !lead) return "";
     const long = about.text.length > 90 || (!!about.text && !!about.credits);
     const open = !long || this.aboutShutFor !== communityKey(title);
     return (
-      <Section title={about.text ? "劇情簡介" : lead ? "關於這部片" : "導演與演員"} hint={open ? hint : undefined}>
+      <Section title={about.text ? "劇情簡介" : lead ? "關於這部片" : "導演與演員"} hint={open ? hint : undefined} hintLinks={links}>
         {/* 管理員補的一行說明（互動式電影有幾種結局之類）：放在簡介最前面，不跟著收合 */}
         {lead ? <p class="about-lead">{esc(lead)}</p> : null}
         <div class={"about" + (open ? "" : " clamp")}>
@@ -6826,6 +6826,7 @@ class App {
     const yrIntro = day || !m.release ? null : await loadIntro(m.title, m.release).catch(() => null);
     const bonus = await this.bonusRow(date);
     const about = movieAbout(aboutWith(day || (yrIntro && (yrIntro.intro || yrIntro.director || yrIntro.cast) ? yrIntro : null) || officialAbout(m.title), day ? await moviePeople(m.title, m.release || undefined) : null));
+    const aboutTmdb = !day && (about.text || about.credits) ? await Promise.race([tmdbMovieUrl(m.title, m.release || undefined).catch(() => ""), sleep(1500).then(() => "")]) : "";
     return (
       <Page title={m.title} subtitle={`${c.name}｜${dateLabel(date)}`} onBack={() => this.back()}>
         {cinemaSourceWarn(c.id) ? <Note kind="warn" text={cinemaSourceWarn(c.id)} /> : null}
@@ -6873,7 +6874,7 @@ class App {
           </section>
         ))}
         {about.text || about.credits ? (
-          <Section title="劇情簡介" hint="簡介來自場次通。">
+          <Section title="劇情簡介" hint={day ? "簡介來自場次通。" : "簡介來自 TMDB。"} hintLinks={day && tw ? { 場次通: twMovieUrl(tw.slug) } : { TMDB: aboutTmdb }}>
             {this.aboutBody(about, communityKey(m.title))}
           </Section>
         ) : null}
@@ -7363,7 +7364,7 @@ class App {
         <Hero title={film.title} poster={fPoster} posterUrl={fUrl || undefined} still={fStill} talk={this.talkOf(film.title, rated)} onStream={() => this.openStream(film.title)} onReport={() => this.openReport(film.title, { genres: fGenres }, !!fPoster, !r || !!(r.imdb || r.tomato || r.popcorn), { poster: fPoster || "", rate: rateLine(r) })} lines={this.infoLines({ title: film.title, genres: fGenres, runtime: runtimeLabel(film.title, undefined, film.mins), rating: film.rating, show: [`${f.name}（${festivalStateLabel(f)}）`] })} notes={r === undefined ? ["評分讀取中…"] : []} badges={this.ratingBadges(r)} fav={this.favOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} trailerLabel={festivalTrailer(film).label} onTrailer={() => Safari.open(festivalTrailer(film).url)} />
         {this.community(film.title, rated)}
         {film.intro || film.credits ? (
-          <Section title="介紹" hint={`介紹來自${f.source}。`}>
+          <Section title="介紹" hint={`介紹來自${f.source}。`} hintLinks={{ [f.source]: film.url }}>
             {this.aboutBody({ text: film.intro || "", credits: film.credits || "", lines: festCreditLines(film.credits) }, "fest|" + film.id)}
           </Section>
         ) : null}
@@ -7661,6 +7662,7 @@ class App {
     if (introGot === undefined) waiting.push(introJob);
     if (rr && !rrDone) waiting.push(rr);
     if (waiting.length) this.late = waiting;
+    const boxTmdb = await Promise.race([tmdbMovieUrl(x.name, x.release).catch(() => ""), sleep(1500).then(() => "")]);
     const about = movieAbout(introGot || null); // 簡介本文，加上導演、演員各一行（跟有場次的電影頁同一種排法）
     const date = x.release.replace(/-/g, "/");
     const orig = introGot && introGot.orig && introGot.orig !== x.name ? introGot.orig : ""; // 原文片名（伺服器向 TMDB 查的；跟簡介同一份）
@@ -7668,7 +7670,7 @@ class App {
       <Page title={x.name} subtitle={orig || `票房第 ${x.rank} 名`} onBack={() => this.back()}>
         {this.hero(e, x.name, this.infoLines({ title: x.name, orig, genres: bGenres, country: boxCountryText(x.country), runtime: runtimeLabel(x.name, x.release, boxRt), show: [{ t: x.release ? `${date} 上映` : STATUS_LABEL[boxStatus(x)], nw: true }] }), undefined, { genres: bGenres, release: x.release }, { noCommunity: true })}
         {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "top")}
-        {this.aboutSection(x.name, about, "資料來自 TMDB。")}
+        {this.aboutSection(x.name, about, "資料來自 TMDB。", "", { TMDB: boxTmdb })}
         {this.community(x.name, e.c)}
         {this.related(x.name, String(x.release || ""))}
         {/* 個別資訊：跟官方網站列的欄位一樣（國別、發行、出品、上映日期、院數、票數、金額） */}
@@ -7769,7 +7771,7 @@ class App {
       <Page title={u.title} subtitle={u.en && u.en !== u.title ? u.en : `${date} 上映`} onBack={() => this.back()}>
         {this.hero(e, u.title, this.infoLines({ title: u.title, orig: u.en, genres: soonGenres, runtime: runtimeLabel(u.title, u.release, soonRt), rating: u.rating, show: [{ t: date ? `${date} ${u.approx ? "當週" : ""}上映` : "即將上映", nw: true }] }), { en: u.en, poster: u.poster }, { genres: soonGenres, en: u.en, release: u.release })}
         {soonAbout.text || soonAbout.credits ? (
-          <Section title={soonAbout.text ? "劇情簡介" : "導演與演員"} hint="資料來自 TMDB。">
+          <Section title={soonAbout.text ? "劇情簡介" : "導演與演員"} hint="資料來自 TMDB。" hintLinks={{ TMDB: u.tm ? `https://www.themoviedb.org/movie/${u.tm}?language=zh-TW` : "" }}>
             {this.aboutBody(soonAbout, communityKey(u.title))}
           </Section>
         ) : null}
@@ -8500,6 +8502,7 @@ class App {
     // 只有官網來源的戲院在演的片（場次通沒有這一頁）：用伺服器認出那一部的簡介、導演、演員
     const offAb = !abOver && !d.intro && !d.director && !d.cast ? await officialAboutFor(m.title, d.release || m.release || releaseOf(m.title)) : null;
     const about = movieAbout(aboutWith(abOver ? { intro: abOver.intro || d.intro, director: abOver.director || d.director, cast: abOver.cast || d.cast } : offAb || d, pe));
+    const aboutTmdb = abOver || offAb ? await Promise.race([tmdbMovieUrl(m.title, d.release || m.release || releaseOf(m.title)).catch(() => ""), sleep(1500).then(() => "")]) : "";
     const og = x.c && typeof x.c === "object" ? x.c.og : undefined;
     const genreList = og && og.length && overApplies(m.title, d.release || m.release || releaseOf(m.title)) ? genreNames(og) : x.genres; // 核可的類別是針對某一年那一部：同名不同年的不套用
     const gGuess = await this.genreGuess(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title));
@@ -8517,7 +8520,7 @@ class App {
         {/* 頂欄：捲動後出現中文片名，下面一行是英文片名（副標題）。順序：電影資料（片名、評分）→ 查場次的主按鈕 → 劇情簡介 → 片刻評分 → 票房、場次 */}
         {this.hero(x, m.title, this.infoLines({ title: m.title, orig: m.en, genres: genreList, runtime: runtimeLabel(m.title, d.release || m.release, runtime), rating: m.rating || d.rating, show: [status === "soon" && relText ? "" : STATUS_LABEL[status], { t: relText, nw: true }] }), undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true })}
         {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top")}
-        {this.aboutSection(m.title, about, abOver ? "簡介來自 TMDB。" : "簡介來自場次通。", rtOver ? rtOver.note : "")}
+        {this.aboutSection(m.title, about, abOver || offAb ? "簡介來自 TMDB。" : "簡介來自場次通。", rtOver ? rtOver.note : "", abOver || offAb ? { TMDB: aboutTmdb } : { 場次通: twMovieUrl(m.slug) })}
         {this.community(m.title, x.c)}
         {/* 狀態寫在海報旁邊了；票房有資料才列一行，預設收合（這一頁主要是找場次） */}
         {box ? (

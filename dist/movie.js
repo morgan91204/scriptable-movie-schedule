@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-0923
+// @movie-schedule-app 電影行程 v2026.12.08-1031
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -215,6 +215,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:13px;color:var(--fg2)}
+.hint a{color:var(--accent);text-decoration:none}
 .hlink{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 .item{display:flex;align-items:center;gap:10px;padding:11px var(--inset);border-bottom:1px solid var(--line);min-height:46px}
 .group .item:last-child{border-bottom:0}
@@ -2099,6 +2100,7 @@ var CHANGELOG = [
     id: "2026-12-08",
     date: "2026/12/08",
     items: [
+      { kind: "better", text: "簡介下方「簡介來自場次通／TMDB」可以點，直接開那部片在場次通或 TMDB 的頁面；「哪些串流可以看」改叫「哪裡可以線上看」" },
       { kind: "better", text: "電影頁海報旁的資訊整理成固定的順序：原文片名、類別、片長和分級、上映資訊；每一種電影頁都一樣，分級改成清楚的小標籤，清單上的片長、分級寫法也統一了" }
     ]
   },

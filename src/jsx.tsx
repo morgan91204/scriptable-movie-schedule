@@ -189,12 +189,22 @@ export function Page(props: {
   );
 }
 
-export function Section(props: { title?: string; hint?: string; action?: { label: string; onTap: unknown }; children?: Children }): string {
+/** 說明文字裡的某幾個字改成連結（例如「簡介來自場次通」的「場次通」）：其餘照樣跳脫，只換第一個出現的地方；網址是空的就不換 */
+export function hintWithLinks(hint: string, links?: Record<string, string>): string {
+  let out = esc(hint);
+  for (const [word, url] of Object.entries(links || {})) {
+    if (!url || !/^https:\/\//.test(url)) continue;
+    const w = esc(word), i = out.indexOf(w);
+    if (i >= 0) out = out.slice(0, i) + `<a href="${esc(url)}" target="_blank" rel="noopener">${w}</a>` + out.slice(i + w.length);
+  }
+  return out;
+}
+export function Section(props: { title?: string; hint?: string; hintLinks?: Record<string, string> /* 說明裡要變成連結的字 → 網址 */; action?: { label: string; onTap: unknown }; children?: Children }): string {
   return (
     <section class="sec">
       {props.title && props.action ? <div class="sec-head"><h2 class="sec-title">{esc(props.title)}</h2><button class="sec-act pri" onTap={props.action.onTap}>{esc(props.action.label)}</button></div> : props.title ? <h2 class="sec-title">{esc(props.title)}</h2> : null}
       <div class="group">{props.children}</div>
-      {props.hint ? <p class="hint">{esc(props.hint)}</p> : null}
+      {props.hint ? <p class="hint">{hintWithLinks(props.hint, props.hintLinks)}</p> : null}
     </section>
   );
 }
@@ -467,7 +477,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
       ) : null}
       {props.onStream || props.onReport ? (
         <div class="hero-sub">
-          {props.onStream ? <button class="hero-stream" onTap={props.onStream}>📺 哪些串流可以看 ›</button> : null}
+          {props.onStream ? <button class="hero-stream" onTap={props.onStream}>📺 哪裡可以線上看 ›</button> : null}
           {props.onReport ? (
             <button class="hero-report" aria-label="海報、類別或評分不對？修正資料" onTap={props.onReport}>
               {'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-1.5 4L16 12H5"/></svg>'}

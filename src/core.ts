@@ -3810,6 +3810,23 @@ export async function movieDays(slug: string, dates: string[]): Promise<TwMovieD
 // 這一類只讀伺服器整理好的檔，手機不會自己去讀影展官網。
 export const FESTIVAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/festival.json";
 export interface FestivalFilm { id: string; title: string; mins: number; rating: string; url: string; poster?: string; trailer?: string; intro?: string; credits?: string }
+/** 「簡介來自場次通」那個連結：這部片在場次通的電影頁（只在影城官網有場次的片沒有這一頁，回傳空字串） */
+export function twMovieUrl(slug?: string): string {
+  return slug && !isChainSlug(slug) ? `${TW}/movies/${encodeURIComponent(slug).replace(/%3A/gi, ":")}/` : "";
+}
+/** 「簡介來自 TMDB」那個連結：這部片在 TMDB 的電影頁。編號跟簡介出自同一個認定（上映中的伺服器資料、歷年總表、官網來源認出的那一部），
+ *  找不到編號回傳空字串（字照樣顯示，只是不能點）——不用片名去 TMDB 搜尋 */
+export async function tmdbMovieUrl(title: string, release?: string, id?: number): Promise<string> {
+  let tm = Number(id) || 0;
+  if (!tm) { const me = await metaOf(title, release).catch(() => null); tm = (me && me.pe && Number(me.pe.tm)) || 0; }
+  if (!tm && release && /\d{4}/.test(release)) {
+    const yr = yearRatingsLatest || (await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]));
+    const rec = yr ? yr.ratings[yearRatingKey(title, release)] : null;
+    tm = (rec && Number(rec.tm)) || 0;
+  }
+  if (!tm) { const oi = officialIdents[communityKey(title)]; tm = (oi && Number(oi.tm)) || 0; }
+  return tm ? `https://www.themoviedb.org/movie/${tm}?language=zh-TW` : "";
+}
 /** 官網來源的片、伺服器認出是哪一部：TMDB 的簡介、導演、演員（上映中、歷年都沒有這部片的資料時用）。沒有回傳 null */
 export function officialAbout(title: string): { intro: string; director: string; cast: string } | null {
   const oi = officialIdents[communityKey(title)];

@@ -414,6 +414,7 @@
     ticketsText: () => ticketsText,
     titleStem: () => titleStem,
     tmdbFew: () => tmdbFew,
+    tmdbMovieUrl: () => tmdbMovieUrl,
     tmdbPosterPage: () => tmdbPosterPage,
     tmdbRuntime: () => tmdbRuntime,
     tmdbTest: () => tmdbTest,
@@ -426,6 +427,7 @@
     tpeDate: () => tpeDate,
     twDayLive: () => twDayLive,
     twFilmOfImdb: () => twFilmOfImdb,
+    twMovieUrl: () => twMovieUrl,
     twReleaseDate: () => twReleaseDate,
     useEvent: () => useEvent,
     useFavPing: () => useFavPing,
@@ -4455,6 +4457,26 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return got.filter((d) => !!d);
   }
   var FESTIVAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/festival.json";
+  function twMovieUrl(slug) {
+    return slug && !isChainSlug(slug) ? `${TW}/movies/${encodeURIComponent(slug).replace(/%3A/gi, ":")}/` : "";
+  }
+  async function tmdbMovieUrl(title, release, id) {
+    let tm = Number(id) || 0;
+    if (!tm) {
+      const me = await metaOf(title, release).catch(() => null);
+      tm = me && me.pe && Number(me.pe.tm) || 0;
+    }
+    if (!tm && release && /\d{4}/.test(release)) {
+      const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
+      const rec = yr ? yr.ratings[yearRatingKey(title, release)] : null;
+      tm = rec && Number(rec.tm) || 0;
+    }
+    if (!tm) {
+      const oi = officialIdents[communityKey(title)];
+      tm = oi && Number(oi.tm) || 0;
+    }
+    return tm ? `https://www.themoviedb.org/movie/${tm}?language=zh-TW` : "";
+  }
   function officialAbout(title) {
     const oi = officialIdents[communityKey(title)];
     return oi && (oi.o || oi.dr || oi.ca) ? { intro: oi.o || "", director: oi.dr || "", cast: oi.ca || "" } : null;
@@ -6848,7 +6870,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.08-0923",
+    version: "2026.12.08-1031",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
