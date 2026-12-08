@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-2016
+// @movie-schedule-app 電影行程 v2026.12.08-2022
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2063,16 +2063,23 @@ function nwFit(){var vv=window.visualViewport,p=document.querySelector('.page.nw
   function typing(){var a=document.activeElement;if(!a)return false;if(a.tagName==='TEXTAREA'||a.isContentEditable)return true;
     return a.tagName==='INPUT'&&!/^(checkbox|radio|file|button|submit|reset|date|time|month|week|datetime-local|range|color)$/.test(a.type||'');}
   function off(){return vv.offsetTop>1||Math.abs(vv.height-window.innerHeight)>1&&vv.scale===1;}
+  // 手指還在螢幕上、或剛捲動過（含滑到底的回彈）：先不動。以前回彈時 Safari 的工具列收放讓 off() 短暫成立，
+  // 這裡就硬捲一下、把頁籤列拿掉再放回來，滑到最底就會抖一下；等捲動停了還歪著再修
   function fix(){if(typing()||!off())return;
+    if(touching||Date.now()-lastScroll<700){clearTimeout(later);later=setTimeout(fix,700);return;}
     var y=window.scrollY;window.scrollTo(0,y+1);window.scrollTo(0,y);
     // 頁面短到捲不動時上面那一下沒有效果：把固定在底部的頁籤列重新排一次
     var tb=document.querySelector('.tabbar');if(tb){tb.style.display='none';void tb.offsetHeight;tb.style.display='';}}
+  var touching=false,lastScroll=0,later=0;
+  window.addEventListener('scroll',function(){lastScroll=Date.now();},{passive:true});
+  document.addEventListener('touchstart',function(){touching=true;},{passive:true});
+  document.addEventListener('touchcancel',function(){touching=false;},{passive:true});
   function soon(){setTimeout(fix,60);setTimeout(fix,400);setTimeout(fix,1000);}
   vv.addEventListener('resize',soon);
   vv.addEventListener('scroll',soon);
   document.addEventListener('focusout',soon);
   document.addEventListener('change',function(e){var t=e.target;if(t&&t.tagName==='SELECT')soon();},true);
-  document.addEventListener('touchend',function(){if(off())soon();},{passive:true}); // 還是歪的話，手指一碰就再修一次
+  document.addEventListener('touchend',function(e){if(!e.touches||!e.touches.length)touching=false;if(off())soon();},{passive:true}); // 還是歪的話，手指一碰就再修一次
   window.addEventListener('orientationchange',soon);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)soon();});
   window.addEventListener('pageshow',soon);
@@ -2269,8 +2276,9 @@ var CHANGELOG = [
     id: "2026-12-08",
     date: "2026/12/08",
     items: [
+      { kind: "better", text: "iPhone 上把頁面滑到最底時，畫面不會再抖一下" },
       { kind: "better", text: "收藏一律改成愛心：影城、發行商也跟電影、影人一樣點 ♡ 變 ♥；影城頁的收藏改成右上角的愛心按鈕。設定頁「我的收藏」各列和底下的分頁列改用同一套圖示，影城、電影在哪裡看起來都一樣" },
-      { kind: "better", text: "首頁的收藏改成一張「我的收藏」：上面切換影城／電影／影人／發行商，一次只列一種（最多 5 筆，其餘在「看全部」），不會再混在一起；會記得上次看的是哪一種" },
+      { kind: "better", text: "首頁的收藏改成一張「我的收藏」：上面切換影城／電影／影人／發行商，一次只列一種（先列 5 筆，按「顯示全部」在原地展開），不會再混在一起；會記得上次看的是哪一種" },
       { kind: "better", text: "影城清單、附近的影城：收藏的影城排在最前面，改在名字後面標一顆實心小愛心（只有一間影城的縣市也標在影城名字後面），名字不再跟著往右縮、整排對齊" },
       { kind: "better", text: "簡介下方「簡介來自場次通／TMDB」可以點，直接開那部片在場次通或 TMDB 的頁面；「哪些串流可以看」改叫「哪裡可以線上看」" },
       { kind: "better", text: "「資料有誤」回報頁改版：上面看得到走到第幾步，選好電影清單就收起來；原本的類別、上映日、片長都先帶好，送出前列出「原本 → 改成」；送出鈕一直在最下面，還沒填好會直接寫還缺什麼；選了還沒送就按返回會先問要不要送出" },

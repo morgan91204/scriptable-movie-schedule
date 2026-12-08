@@ -1876,16 +1876,23 @@ function nwFit(){var vv=window.visualViewport,p=document.querySelector('.page.nw
   function typing(){var a=document.activeElement;if(!a)return false;if(a.tagName==='TEXTAREA'||a.isContentEditable)return true;
     return a.tagName==='INPUT'&&!/^(checkbox|radio|file|button|submit|reset|date|time|month|week|datetime-local|range|color)$/.test(a.type||'');}
   function off(){return vv.offsetTop>1||Math.abs(vv.height-window.innerHeight)>1&&vv.scale===1;}
+  // 手指還在螢幕上、或剛捲動過（含滑到底的回彈）：先不動。以前回彈時 Safari 的工具列收放讓 off() 短暫成立，
+  // 這裡就硬捲一下、把頁籤列拿掉再放回來，滑到最底就會抖一下；等捲動停了還歪著再修
   function fix(){if(typing()||!off())return;
+    if(touching||Date.now()-lastScroll<700){clearTimeout(later);later=setTimeout(fix,700);return;}
     var y=window.scrollY;window.scrollTo(0,y+1);window.scrollTo(0,y);
     // 頁面短到捲不動時上面那一下沒有效果：把固定在底部的頁籤列重新排一次
     var tb=document.querySelector('.tabbar');if(tb){tb.style.display='none';void tb.offsetHeight;tb.style.display='';}}
+  var touching=false,lastScroll=0,later=0;
+  window.addEventListener('scroll',function(){lastScroll=Date.now();},{passive:true});
+  document.addEventListener('touchstart',function(){touching=true;},{passive:true});
+  document.addEventListener('touchcancel',function(){touching=false;},{passive:true});
   function soon(){setTimeout(fix,60);setTimeout(fix,400);setTimeout(fix,1000);}
   vv.addEventListener('resize',soon);
   vv.addEventListener('scroll',soon);
   document.addEventListener('focusout',soon);
   document.addEventListener('change',function(e){var t=e.target;if(t&&t.tagName==='SELECT')soon();},true);
-  document.addEventListener('touchend',function(){if(off())soon();},{passive:true}); // 還是歪的話，手指一碰就再修一次
+  document.addEventListener('touchend',function(e){if(!e.touches||!e.touches.length)touching=false;if(off())soon();},{passive:true}); // 還是歪的話，手指一碰就再修一次
   window.addEventListener('orientationchange',soon);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)soon();});
   window.addEventListener('pageshow',soon);

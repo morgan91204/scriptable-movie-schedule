@@ -49,6 +49,7 @@ export interface Settings {
   maps?: MapsApp; // 導航用哪個地圖（預設 Apple 地圖）
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
+  favFull?: string[]; // 首頁「我的收藏」哪幾種按了「顯示全部」（c／m／p／i；只存在這台裝置）
   favTab?: "c" | "m" | "p" | "i"; // 首頁「我的收藏」上次看的是哪一種（影城／電影／影人／發行商；只存在這台裝置）
   favPeople?: FavPerson[]; // 收藏影人（TMDB 人物編號；名字、照片路徑是收藏當下的，顯示用）
   noticeOff?: number; // 首頁的站長公告卡片：按掉的是哪一則
