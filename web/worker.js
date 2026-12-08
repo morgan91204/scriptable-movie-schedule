@@ -139,6 +139,7 @@ const useAdd = (k) => { USE.n[k] = (USE.n[k] || 0) + 1; };
 function tally(req, url, env, ctx) {
   const p = url.pathname;
   const cat = p === "/api/fetch" ? "fetch" : p.startsWith("/api/social/") ? "social" : p.startsWith("/api/sync/") ? "sync" : p.startsWith("/api/push/") ? "push" : p.startsWith("/api/feedback/") ? "feedback"
+    : p === "/api/ics" ? "ics" // 行事曆網址被開了幾次（管理員專區「用量」）
     : p === "/api/version" || p === "/version.json" ? "version" : p.startsWith("/api/") ? "api" : "page";
   useAdd(cat);
   useAdd("h" + String(new Date().getUTCHours()).padStart(2, "0")); // 每個小時幾個請求（UTC 的鐘點，畫面上換成台灣時間）

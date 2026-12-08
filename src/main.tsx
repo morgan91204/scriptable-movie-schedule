@@ -4687,7 +4687,7 @@ class App {
     if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; } else failed = String((uResult.reason as Error)?.message || uResult.reason);
     if (rResult.status === "fulfilled" && rResult.value && rResult.value.stats) rstats = rResult.value.stats;
     const LIMIT = 100000;
-    const NAMES: [string, string][] = [["fetch", "查場次"], ["social", "社群／貼文"], ["sync", "同步／登入"], ["push", "通知"], ["version", "檢查更新"], ["page", "頁面"], ["feedback", "回饋"], ["api", "其他"]];
+    const NAMES: [string, string][] = [["fetch", "查場次"], ["social", "社群／貼文"], ["sync", "同步／登入"], ["push", "通知"], ["version", "檢查更新"], ["page", "頁面"], ["feedback", "回饋"], ["ics", "行事曆網址"], ["api", "其他"]];
     const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ",");
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
