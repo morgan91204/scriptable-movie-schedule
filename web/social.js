@@ -826,6 +826,35 @@ export async function social(hub, path, b) {
       return json({ ok: true, tmdb: id });
     } catch (_) { return json({ error: "tmdb failed" }, 502); }
   }
+  if (op === "genre-tt") {
+    // 修正資料：從 IMDb 找到的那一部，TMDB 上是不是也有（同一個 IMDb 編號）。有的話讓人選「照 TMDB」或「只用 IMDb」。
+    // 不用登入；只回片名、年份、海報、類別、片長。用到才查、查了才存（跟 film-rt 共用編號對照）
+    const tt = String(b.tt || "");
+    if (!/^tt\d{6,10}$/.test(tt)) return json({ error: "bad request" }, 400);
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    try {
+      const mk = one(sql, "SELECT v, at FROM genre_find WHERE k = ?", "tmid:" + tt);
+      let id = mk ? Number(mk.v) || 0 : 0;
+      if (!mk || (!id && Date.now() - mk.at > 7 * 864e5)) {
+        const day = new Date().toISOString().slice(0, 10), used = one(sql, "SELECT v FROM genre_find WHERE k = ?", "#" + day), n = used ? Number(used.v) || 0 : 0;
+        if (n >= GENRE_FIND_DAY) throw new Error("busy");
+        sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "#" + day, String(n + 1), Date.now());
+        const base = hub.env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
+        const r = await fetch(base + "/find/" + tt + "?external_source=imdb_id" + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+        if (!r.ok) throw new Error("tmdb " + r.status);
+        const mv = ((await r.json()).movie_results || [])[0];
+        id = mv && Number.isInteger(mv.id) ? mv.id : 0;
+        sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "tmid:" + tt, String(id), Date.now()); // 0 = TMDB 沒有（7 天後再問）
+      }
+      const d = id ? await filmDetail(hub.env, sql, token, id) : null;
+      if (!d || d.imdb_id !== tt) return json({ ok: true, hit: null });
+      const hit = { id, t: String(d.title || "").slice(0, 80), o: String(d.original_title || "").slice(0, 80), y: Number(String(d.release_date || "").slice(0, 4)) || 0,
+        p: /^\/[\w.-]+$/.test(d.poster_path || "") ? d.poster_path : "", g: (d.genres || []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8),
+        rt: Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0 };
+      return json({ ok: true, hit });
+    } catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
   if (op === "film-rt") {
     // 片長：照 IMDb 編號向 TMDB 查（用到才查、查了才存；有查到記 90 天，沒有的 7 天後再問）。跟著編號走，不用片名猜
     const imdb = String(b.imdb || "");

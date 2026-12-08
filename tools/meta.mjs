@@ -175,6 +175,23 @@ async function refresh(m) {
   if (io && io.nt && (e.ipq !== io.id || !e.ipa2 || now - e.ipa2 > DAY)) {
     try { const x = await core.imdbById(io.id); e.ipq = io.id; e.ipa2 = now; if (x && x.poster) e.ipp = x.poster; else delete e.ipp; stat.imdbPoster = (stat.imdbPoster || 0) + 1; } catch (_) { stat.fail++; }
   }
+  // 管理員認定的那一部的片長（irt；App 的順序：管理員填的 → 選「照 TMDB」的用 TMDB 的、只用 IMDb 的用 IMDb 的 → 不顯示）。
+  // 照認定的編號查，不用片名猜；認定換了就重查，查到的 30 天、沒查到的 1 天後再問
+  if (io && (io.nt || io.tr) && (e.irq !== io.id || !e.ira || now - e.ira > (e.irt ? 30 : 1) * DAY)) {
+    try {
+      let n = 0;
+      if (io.nt) n = await core.imdbRuntime(io.id);
+      else if (TMDB_TOKEN) {
+        const hit = ((await tmdbGet(`/find/${io.id}?external_source=imdb_id`)).movie_results || [])[0];
+        const d = hit && hit.id ? await tmdbGet(`/movie/${hit.id}`) : null;
+        n = d && d.imdb_id === io.id && Number.isInteger(d.runtime) && d.runtime > 0 && d.runtime <= 600 ? d.runtime : 0;
+      }
+      e.irq = io.id; e.ira = now;
+      if (n) e.irt = n; else delete e.irt;
+      stat.identRuntime = (stat.identRuntime || 0) + (n ? 1 : 0);
+    } catch (_) { stat.fail++; }
+  }
+  if (!(io && (io.nt || io.tr)) && (e.irt || e.irq)) { delete e.irt; delete e.irq; delete e.ira; }
   // 這種片的類別由管理員自己勾、片長用場次來源的：之前照別部片（或片名猜的）記下的不留
   if (io && io.nt) { delete e.g; e.gq = 1; if (e.rf === "TMDB") { delete e.rt; delete e.rf; delete e.rta; } }
   if (!(io && io.nt) && e.ipp) { if (e.p === e.ipp) { delete e.p; delete e.xa; } delete e.ipp; delete e.ipq; delete e.ipa2; }

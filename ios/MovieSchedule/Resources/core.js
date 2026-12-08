@@ -240,7 +240,9 @@
     groupByMovie: () => groupByMovie,
     hallOf: () => hallOf,
     howLabel: () => howLabel,
+    identOverOf: () => identOverOf,
     imdbById: () => imdbById,
+    imdbRuntime: () => imdbRuntime,
     imdbSearch: () => imdbSearch,
     isChainSlug: () => isChainSlug,
     isFavMovie: () => isFavMovie,
@@ -415,6 +417,7 @@
     titleStem: () => titleStem,
     tmdbFew: () => tmdbFew,
     tmdbMovieUrl: () => tmdbMovieUrl,
+    tmdbOfImdb: () => tmdbOfImdb,
     tmdbPosterPage: () => tmdbPosterPage,
     tmdbRuntime: () => tmdbRuntime,
     tmdbTest: () => tmdbTest,
@@ -2517,6 +2520,32 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${id}.json`, { "User-Agent": UA });
     const hit = (JSON.parse(res.body).d || []).find((x) => x.id === id);
     return hit ? imdbHitOf(hit) : null;
+  }
+  async function imdbRuntime(id) {
+    if (!/^tt\d{6,10}$/.test(id)) return 0;
+    const ok = (n) => n >= 1 && n <= 600 ? Math.round(n) : 0;
+    try {
+      const q = `{ title(id:"${id}"){ runtime{seconds} } }`;
+      const r = await platform().fetchText(`${IMDB_GQL}?query=${encodeURIComponent(q)}`, { "User-Agent": UA, "content-type": "application/json", "x-imdb-client-name": "imdb-web-next-localized", Referer: "https://www.imdb.com/" });
+      if (r.status >= 200 && r.status < 300) {
+        const s = Number(JSON.parse(r.body)?.data?.title?.runtime?.seconds) || 0;
+        if (s) return ok(s / 60);
+      }
+    } catch (_) {
+    }
+    try {
+      const r = await platform().fetchText(`https://www.imdb.com/title/${id}/`, { "User-Agent": UA, "accept-language": "en-US" });
+      const d = r.status === 200 ? r.body.match(/"duration"\s*:\s*"PT(?:(\d+)H)?(?:(\d+)M)?"/) || null : null;
+      if (d) return ok((Number(d[1]) || 0) * 60 + (Number(d[2]) || 0));
+    } catch (_) {
+    }
+    return 0;
+  }
+  async function tmdbOfImdb(tt) {
+    const r = await socialCall("genre-tt", { tt });
+    if (r.status === 429) throw new Error("今天查詢的次數到上限了");
+    if (r.status !== 200 || !r.data) throw new Error("TMDB 暫時查不到");
+    return r.data.hit || null;
   }
   async function imdbPoster(title, slug, en, release) {
     const r = await movieRatings(title, en, slug, release);
@@ -5597,6 +5626,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const x = t.replace(/\s+/g, " ").trim();
       if (x.length >= 2 && tries.indexOf(x) < 0) tries.push(x);
     }
+    if (!tries.length && base.trim()) tries.push(base.trim());
     let first = true;
     for (const q of tries.slice(0, 4)) {
       const list = await findGenreCandidates(q, first ? en : "", year);
@@ -6286,11 +6316,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const near = y ? overSubs(k).filter((s) => Math.abs(s - y) <= 1).sort((p, q) => Math.abs(p - y) - Math.abs(q - y))[0] : 0;
     return near ? `${k}|${near}` : "";
   };
+  function identOverOf(title, release) {
+    return identOverNow[overKeyOf(title, release)] || null;
+  }
   function runtimeOver(title, release) {
     const io = identOverNow[overKeyOf(title, release)];
-    if (!io || io.nt !== 1) return null;
-    const rt = Number(io.rt) || 0, rt2 = Number(io.rt2) || 0;
-    return { rt, rt2: rt && rt2 > rt ? rt2 : 0, note: String(io.rn || "") };
+    if (!io) return null;
+    const rt = Number(io.rt) || 0, rt2 = Number(io.rt2) || 0, note = String(io.rn || "");
+    if (rt) return { rt, rt2: rt2 > rt ? rt2 : 0, note };
+    if (io.nt !== 1 && io.tr !== 1) return null;
+    const e = metaLast && (metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))]);
+    const got = e && e.irq === io.id && Number(e.irt) > 0 ? Number(e.irt) : 0;
+    if (!got && io.tr === 1) return null;
+    return { rt: got, rt2: 0, note };
   }
   function ratingShort(rating) {
     const r = String(rating || "").trim();
@@ -6391,9 +6429,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     delete communityMem[k];
   }
-  async function reportGenres(title, codes, src = "", pick) {
+  async function reportGenres(title, codes, src = "", pick, more) {
     const k = communityKey(title);
-    const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "" }) });
+    const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "", ...more || {} }) });
     if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
     if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
     return JSON.parse(r.body).mine || [];
@@ -6870,7 +6908,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.08-1031",
+    version: "2026.12.08-1144",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

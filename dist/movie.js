@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-1031
+// @movie-schedule-app 電影行程 v2026.12.08-1144
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -746,6 +746,26 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-go{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16.5px;font-weight:700;text-align:center}
 .hero-go:active{opacity:.75}
 .fx-step{padding:0 var(--inset);margin-bottom:var(--gap-s);font-size:12.5px;color:var(--fg2)}
+/* 修正資料頁：上面的步驟、固定在最下面的送出鈕、送出後的完成畫面 */
+.rp-steps{display:flex;gap:4px;list-style:none;margin:4px 0 var(--gap-m);padding:0}
+.rp-steps li{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--fg2);text-align:center}
+.rp-steps li+li::before{content:"";position:absolute;top:11px;left:calc(-50% + 16px);right:calc(50% + 16px);height:1px;background:var(--line)}
+.rp-n{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:600}
+.rp-n svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.rp-steps li.on{color:var(--fg);font-weight:600}
+.rp-steps li.on .rp-n{background:var(--accent);border-color:var(--accent);color:#fff}
+.rp-steps li.done .rp-n{border-color:var(--accent);color:var(--accent)}
+.rp-t{line-height:1.3}
+.rp-foot{position:sticky;bottom:0;z-index:4;margin:var(--gap-m) calc(-1 * var(--gut)) 0;padding:8px var(--gut) calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.rp-foot .btn{margin-top:0;display:flex;align-items:center;justify-content:center}
+.rp-foot.off .btn{background:var(--chip);color:var(--fg2)}
+.rp-done{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px var(--inset) 24px;text-align:center}
+.rp-done-ico{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff}
+.rp-done-ico svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.rp-done b{font-size:20px}
+.rp-done p{margin:0;font-size:15px;line-height:1.5;color:var(--fg2)}
+.rp-done .btn{margin-top:var(--gap-m);display:flex;align-items:center;justify-content:center}
+.dlg-act.col{flex-direction:column}.dlg-act.col button{flex:none}.dlg-act.col button+button{border-left:0;border-top:1px solid var(--line)}
 .hero-sub{display:flex;align-items:center;gap:var(--gap-s);margin-top:var(--gap-s)}
 .hero-report{margin-left:auto;flex:none;display:flex;align-items:center;gap:4px;padding:0;background:none;color:var(--fg2);font-size:13px;white-space:nowrap}
 .hero-talk{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 10px;border-radius:17px;background:rgba(10,132,255,.16);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
@@ -1788,10 +1808,13 @@ function fitText(){fitTitles();barHints();var a=document.querySelectorAll('.item
   if(el.scrollWidth>el.clientWidth+1){el.style.whiteSpace='normal';el.style.overflow='visible';}}}
 setTimeout(autoMore,300);setTimeout(fitText,50);window.addEventListener('resize',fitText);
 // 搜尋欄（data-live）：打字停 0.3 秒就送出，結果跟著變，不用按搜尋。輸入法還在選字（注音、拼音）時不送
-var liveT=null,composing=false,held=null;
-function liveGo(el){clearTimeout(liveT);var go=function(){if(composing||!document.contains(el))return;var id=el.getAttribute('data-live');if(!id)return;
-  if(!window.__pending){liveT=setTimeout(go,150);return;} // 上一次的結果還在畫：等一下再送
-  send(id);};liveT=setTimeout(go,300);}
+var liveT=null,liveEl=null,composing=false,held=null;
+function liveFire(el){if(composing||!document.contains(el))return;var id=el.getAttribute('data-live');if(!id)return;
+  if(!window.__pending){setTimeout(function(){liveFire(el);},150);return;} // 上一次的結果還在畫：等一下再送
+  send(id);}
+// 打字停 0.3 秒才通知 App；還沒通知就換到另一格打字時，上一格打的先送出（不然那一格打的字會被下一次重畫蓋回去）
+function liveGo(el){if(liveT&&liveEl&&liveEl!==el){clearTimeout(liveT);liveT=null;liveFire(liveEl);}
+  clearTimeout(liveT);liveEl=el;liveT=setTimeout(function(){liveT=null;liveFire(el);},300);}
 function isLive(el){return !!(el&&el.getAttribute&&el.getAttribute('data-live'));}
 document.addEventListener('compositionstart',function(){composing=true;});
 document.addEventListener('compositionend',function(e){composing=false;if(held){var x=held;held=null;window.__render(x[0],x[1]);}if(isLive(e.target))liveGo(e.target);});
@@ -2101,6 +2124,9 @@ var CHANGELOG = [
     date: "2026/12/08",
     items: [
       { kind: "better", text: "簡介下方「簡介來自場次通／TMDB」可以點，直接開那部片在場次通或 TMDB 的頁面；「哪些串流可以看」改叫「哪裡可以線上看」" },
+      { kind: "better", text: "「資料有誤」回報頁改版：上面看得到走到第幾步，選好電影清單就收起來；原本的類別、上映日、片長都先帶好，送出前列出「原本 → 改成」；送出鈕一直在最下面，還沒填好會直接寫還缺什麼；選了還沒送就按返回會先問要不要送出" },
+      { kind: "better", text: "回報時從 IMDb 找到的片，如果 TMDB 也有同一部，可以選簡介、演員要照 TMDB 還是只用 IMDb；也可以順便回報正確的片長（例如互動式電影的長度範圍）" },
+      { kind: "better", text: "填表時打完一格馬上點下一格，前一格打的字不會再不見" },
       { kind: "better", text: "電影頁海報旁的資訊整理成固定的順序：原文片名、類別、片長和分級、上映資訊；每一種電影頁都一樣，分級改成清楚的小標籤，清單上的片長、分級寫法也統一了" }
     ]
   },

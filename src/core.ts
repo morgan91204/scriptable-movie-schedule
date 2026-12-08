@@ -1354,6 +1354,8 @@ export interface MetaEntry {
   rd?: string; // 上映日期 YYYY-MM-DD（場次通電影頁；管理員更正過的話是更正後的）
   rd0?: string; // 管理員更正過上映日的片：來源原本給的日期
   rda?: number;
+  irt?: number; // 管理員認定的那一部的片長（分鐘）：從 IMDb 認定的片照編號向 IMDb 拿；選「照 TMDB」的用 TMDB 的
+  irq?: string; // irt 是哪一個 IMDb 編號的（認定換了就不用）
   seen?: number; // 最後一次出現在片單上的時間
 }
 export interface MetaFile { updated: number; movies: Record<string, MetaEntry> }
@@ -1733,6 +1735,29 @@ export async function imdbById(id: string): Promise<ImdbHit | null> {
   const res = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${id}.json`, { "User-Agent": UA });
   const hit = ((JSON.parse(res.body).d || []) as any[]).find((x) => x.id === id);
   return hit ? imdbHitOf(hit) : null;
+}
+/** 用 IMDb 編號問 IMDb 這部片的片長（分鐘；查不到回傳 0）。資料流程給「只用 IMDb」認定的片用：先問 GraphQL，不行再看那一頁寫的片長 */
+export async function imdbRuntime(id: string): Promise<number> {
+  if (!/^tt\d{6,10}$/.test(id)) return 0;
+  const ok = (n: number) => (n >= 1 && n <= 600 ? Math.round(n) : 0);
+  try {
+    const q = `{ title(id:"${id}"){ runtime{seconds} } }`;
+    const r = await platform().fetchText(`${IMDB_GQL}?query=${encodeURIComponent(q)}`, { "User-Agent": UA, "content-type": "application/json", "x-imdb-client-name": "imdb-web-next-localized", Referer: "https://www.imdb.com/" });
+    if (r.status >= 200 && r.status < 300) { const s = Number(JSON.parse(r.body)?.data?.title?.runtime?.seconds) || 0; if (s) return ok(s / 60); }
+  } catch (_) {}
+  try {
+    const r = await platform().fetchText(`https://www.imdb.com/title/${id}/`, { "User-Agent": UA, "accept-language": "en-US" });
+    const d = r.status === 200 ? (r.body.match(/"duration"\s*:\s*"PT(?:(\d+)H)?(?:(\d+)M)?"/) || null) : null;
+    if (d) return ok((Number(d[1]) || 0) * 60 + (Number(d[2]) || 0));
+  } catch (_) {}
+  return 0;
+}
+/** 從 IMDb 找到的片，TMDB 上是不是也有（同一個 IMDb 編號）：有就回傳那一部（片名、年份、海報、類別、片長），沒有是 null */
+export async function tmdbOfImdb(tt: string): Promise<(GenreCandidate & { rt: number }) | null> {
+  const r = await socialCall("genre-tt", { tt });
+  if (r.status === 429) throw new Error("今天查詢的次數到上限了");
+  if (r.status !== 200 || !r.data) throw new Error("TMDB 暫時查不到");
+  return (r.data.hit || null) as (GenreCandidate & { rt: number }) | null;
 }
 /** IMDb 的海報（不需要金鑰）：評分查詢已經對到 IMDb 編號，用編號再問一次搜尋建議就有海報圖。
  *  場次通、開眼都沒建檔的片（動畫特別場、演唱會電影）常常只有這裡有 */
@@ -5197,6 +5222,7 @@ export async function findGenreCandidatesFor(title: string, en = "", year = ""):
   const head = base.split(/[【〈《\[]|\s[-－–]\s?|[-－–]{1}(?=[^\d])/)[0] || "";
   const tries: string[] = [];
   for (const t of [...searchTitles(title), head, head.replace(/劇場版|電影版/g, " ")]) { const x = t.replace(/\s+/g, " ").trim(); if (x.length >= 2 && tries.indexOf(x) < 0) tries.push(x); }
+  if (!tries.length && base.trim()) tries.push(base.trim()); // 一個字的片名（《逃》）：照整個片名找
   let first = true;
   for (const q of tries.slice(0, 4)) {
     const list = await findGenreCandidates(q, first ? en : "", year);
@@ -5788,7 +5814,7 @@ export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFil
   return f;
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
-export interface IdentOver { id: string; name: string; year: number; rt?: number /* 管理員填的片長（分鐘），只用在 nt 的片 */; rt2?: number /* 片長是一個範圍時的上限 */; rn?: string /* 片長旁邊的一行補充（互動式電影有幾種結局之類） */; rd?: string /* 管理員更正的台灣上映日（來源給錯時） */; rd0?: string /* 更正的是場次來源給的哪個日期：只有上映中的資料流程（tools/meta.mjs）拿它比對，App 不比（同名舊片真正的上映日可能就是這一天） */; nt?: number /* 1 = TMDB 沒有這部片：管理員直接填 IMDb 編號，海報照這個編號向 IMDb 拿 */; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
+export interface IdentOver { id: string; name: string; year: number; rt?: number /* 管理員填的片長（分鐘）：填了就以這個為準 */; rt2?: number /* 片長是一個範圍時的上限 */; rn?: string /* 片長旁邊的一行補充（互動式電影有幾種結局之類） */; rd?: string /* 管理員更正的台灣上映日（來源給錯時） */; rd0?: string /* 更正的是場次來源給的哪個日期：只有上映中的資料流程（tools/meta.mjs）拿它比對，App 不比（同名舊片真正的上映日可能就是這一天） */; nt?: number /* 1 = 只用 IMDb（TMDB 沒有這部片，或選了「只用 IMDb」）：管理員直接填 IMDb 編號，海報照這個編號向 IMDb 拿 */; tr?: number /* 1 = 從 IMDb 認定、選了「照 TMDB」：片長用 TMDB 那一部的 */; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
 type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string>; fw: Record<string, string> };
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};
@@ -5833,13 +5859,24 @@ function overSubs(k: string): number[] {
 }
 const overYear = (release?: string): number => (release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
 const overSubNear = (k: string, y: number): string => { const near = y ? overSubs(k).filter((s) => Math.abs(s - y) <= 1).sort((p, q) => Math.abs(p - y) - Math.abs(q - y))[0] : 0; return near ? `${k}|${near}` : ""; };
-/** 管理員從 IMDb 認定的片（TMDB 沒有，nt）的片長：場次來源那一筆常是同名的別部片（《逃》2026 的來源資料是 2020 的 Run），
- *  所以這種片的片長只認管理員填的（rt；沒填 = 不顯示），不用來源的、也不另外去查。不是這種片回傳 null（照原本的來） */
+/** 這部片（片名＋上映年）目前的管理員認定（修正資料頁帶出原本的內容用）；沒有是 null */
+export function identOverOf(title: string, release?: string): IdentOver | null {
+  return identOverNow[overKeyOf(title, release)] || null;
+}
+/** 管理員認定的片長。順序（使用者定的）：管理員填的（rt，可以是範圍）→ 選「照 TMDB」的用 TMDB 的、只用 IMDb 的用 IMDb 的
+ *  （資料流程照認定的編號查，存在 meta.json 的 irt）→ 都沒有就不顯示。
+ *  只用 IMDb 的片（nt）不用場次來源的片長：來源那一筆常是同名的別部片（《逃》2026 的來源資料是 2020 的 Run）。
+ *  其他認定沒填片長、也沒選「照 TMDB」的回傳 null（照原本的來） */
 export function runtimeOver(title: string, release?: string): { rt: number; rt2: number; note: string } | null {
   const io = identOverNow[overKeyOf(title, release)];
-  if (!io || io.nt !== 1) return null;
-  const rt = Number(io.rt) || 0, rt2 = Number(io.rt2) || 0;
-  return { rt, rt2: rt && rt2 > rt ? rt2 : 0, note: String(io.rn || "") };
+  if (!io) return null;
+  const rt = Number(io.rt) || 0, rt2 = Number(io.rt2) || 0, note = String(io.rn || "");
+  if (rt) return { rt, rt2: rt2 > rt ? rt2 : 0, note };
+  if (io.nt !== 1 && io.tr !== 1) return null;
+  const e = metaLast && (metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))]);
+  const got = e && e.irq === io.id && Number(e.irt) > 0 ? Number(e.irt) : 0;
+  if (!got && io.tr === 1) return null; // 照 TMDB 但資料流程還沒查到：先照原本的
+  return { rt: got, rt2: 0, note };
 }
 /** 分級的簡稱（普、護、輔12、輔15、限）：電影頁和清單共用同一種寫法。來源的寫法很多（普遍級、輔12級、輔導十五歲級、保護級、限制級、普…），認不出來的照原樣 */
 export function ratingShort(rating?: string | null): string {
@@ -5920,9 +5957,11 @@ export function noteGenreOver(title: string, codes: number[] | null, poster?: st
   delete communityMem[k];
 }
 /** 回報這部片的類別（勾選正確的類別組；審核制，送出後等管理員核可才生效）。回傳伺服器記下的這台的回報 */
-export async function reportGenres(title: string, codes: number[], src = "", pick?: { id: number; p: string }): Promise<number[]> {
+/** 回報時一起建議的其他修改（管理員審核時看得到、可以照著套用） */
+export interface ReportMore { tt?: string /* 從 IMDb 找的那一部 */; via?: "t" | "i" /* 那一部 TMDB 也有時：照 TMDB／只用 IMDb */; rd?: string; rd0?: string; rt?: number; rt2?: number; rn?: string }
+export async function reportGenres(title: string, codes: number[], src = "", pick?: { id: number; p: string }, more?: ReportMore): Promise<number[]> {
   const k = communityKey(title);
-  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "" }) });
+  const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ m: k, d: deviceId(), g: codes, src, title: baseTitle(title).slice(0, 80), tid: pick ? pick.id : 0, tp: pick ? pick.p : "", ...(more || {}) }) });
   if (r.status === 429) throw new Error("操作太頻繁，請稍後再試");
   if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
   return (JSON.parse(r.body).mine || []) as number[];

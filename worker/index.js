@@ -243,8 +243,8 @@ const cleanSrc = (t) => String(t || "").replace(/[\u0000-\u001f<>]/g, "").trim()
 const okDay = (d) => typeof d === "string" && /^(?:19|20)\d\d-\d\d-\d\d$/.test(d); // rd = 管理員更正的台灣上映日、rd0 = 來源給錯的那個日期、nt = TMDB 沒有這部片
 // rt／rt2 = 管理員填的片長（分鐘；rt2 是「90–100 分鐘」這種範圍的上限）、rn = 片長旁邊的一行補充（互動式電影的結局數之類）。只收在 TMDB 沒有的片（nt）上
 const okMin = (n) => Number.isInteger(n) && n > 0 && n < 1000;
-const okRt = (o) => (o.nt === 1 ? { ...(okMin(o.rt) ? { rt: o.rt } : {}), ...(okMin(o.rt) && okMin(o.rt2) && o.rt2 > o.rt ? { rt2: o.rt2 } : {}), ...(cleanSrc(o.rn) ? { rn: cleanSrc(o.rn).slice(0, 60) } : {}) } : {});
-const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0, ...(Number.isInteger(o.ry) && o.ry > 1880 && o.ry < 2100 ? { ry: o.ry } : {}), ...(okDay(o.rd) ? { rd: o.rd } : {}), ...(okDay(o.rd) && okDay(o.rd0) && o.rd0 !== o.rd ? { rd0: o.rd0 } : {}), ...(o.nt === 1 ? { nt: 1 } : {}), ...okRt(o) } : undefined); // ry = 認定的是哪一年在台灣上映的那一部
+const okRt = (o) => ({ ...(okMin(o.rt) ? { rt: o.rt } : {}), ...(okMin(o.rt) && okMin(o.rt2) && o.rt2 > o.rt ? { rt2: o.rt2 } : {}), ...(cleanSrc(o.rn) ? { rn: cleanSrc(o.rn).slice(0, 60) } : {}) }); // 管理員填的片長（可以是範圍）和一行補充
+const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0, ...(Number.isInteger(o.ry) && o.ry > 1880 && o.ry < 2100 ? { ry: o.ry } : {}), ...(okDay(o.rd) ? { rd: o.rd } : {}), ...(okDay(o.rd) && okDay(o.rd0) && o.rd0 !== o.rd ? { rd0: o.rd0 } : {}), ...(o.nt === 1 ? { nt: 1 } : o.tr === 1 ? { tr: 1 } : {}), ...okRt(o) } : undefined); // ry = 認定的是哪一年在台灣上映的那一部
 const okPoster = (p) => (typeof p === "string" && /^\/[\w.-]{1,60}$/.test(p) ? p : undefined); // 只收 TMDB 的海報路徑（/xxxx.jpg），不收任意網址
 const cleanGenres = (a) => Array.from(new Set((Array.isArray(a) ? a : []).map(Number).filter((n) => GENRE_CODES.has(n)))).slice(0, 5).sort((x, y) => x - y);
 
@@ -328,6 +328,8 @@ export default {
           title: cleanSrc(b.title).slice(0, 80), // 片名原本的寫法（審核頁顯示用；鍵是去掉標點的）
           tid: Number.isInteger(b.tid) && b.tid > 0 && b.tid < 1e9 ? b.tid : 0, // 使用者選的是 TMDB 的哪一部
           tp: typeof b.tp === "string" && /^\/[\w.-]{1,60}$/.test(b.tp) ? b.tp : "", // 那一部的海報
+          // 一起建議的其他修改：從 IMDb 找的那一部（tt）、照 TMDB 還是只用 IMDb（via）、上映日、片長
+          more: { ...(/^tt\d{6,10}$/.test(String(b.tt || "")) ? { tt: String(b.tt) } : {}), ...(b.via === "t" || b.via === "i" ? { via: b.via } : {}), ...(okDay(b.rd) ? { rd: b.rd } : {}), ...(okDay(b.rd0) ? { rd0: b.rd0 } : {}), ...okRt(b) },
         }));
       }
 
@@ -808,7 +810,8 @@ export class Movie extends DurableObject {
     const g = cleanGenres(codes);
     const x = extra || {};
     if (x.title) this.sql.exec("INSERT INTO meta (k, v) VALUES ('gt', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", x.title);
-    if (src && (x.tid || x.tp)) src = JSON.stringify({ s: src, id: x.tid || 0, p: x.tp || "" }); // 連 TMDB 編號、海報一起記，審核時看得到是哪一部
+    const more = x.more && Object.keys(x.more).length ? x.more : null;
+    if (src && (x.tid || x.tp || more)) src = JSON.stringify({ s: src, id: x.tid || 0, p: x.tp || "", ...(more ? { x: more } : {}) }); // 連 TMDB 編號、海報、其他建議的修改一起記，審核時看得到是哪一部
     if (g.length) this.sql.exec("INSERT INTO genre_reports (dev, g, at, src) VALUES (?, ?, ?, ?) ON CONFLICT(dev) DO UPDATE SET g = excluded.g, at = excluded.at, src = excluded.src", dev, g.join(","), Date.now(), src || "");
     else this.sql.exec("DELETE FROM genre_reports WHERE dev = ?", dev);
     const n = this.sql.exec("SELECT COUNT(*) AS c FROM genre_reports").toArray()[0].c;
@@ -818,9 +821,10 @@ export class Movie extends DurableObject {
   /** 管理員：這部片的待審回報（把相同的勾選組聚在一起、數人頭）和目前的覆蓋 */
   genreReport() {
     const groups = {}, srcs = {};
-    for (const r of this.sql.exec("SELECT g, src FROM genre_reports")) { groups[r.g] = (groups[r.g] || 0) + 1; if (r.src && !srcs[r.g]) srcs[r.g] = r.src; }
-    const src = (t) => { if (t && t[0] === "{") { try { const o = JSON.parse(t); return { src: String(o.s || ""), tid: Number(o.id) || 0, tp: String(o.p || "") }; } catch (_) {} } return { src: t || "", tid: 0, tp: "" }; };
-    const reports = Object.keys(groups).map((g) => ({ g: g.split(",").map(Number), n: groups[g], ...src(srcs[g]) })).sort((a, c) => c.n - a.n);
+    // 同一組類別、照同一部（連其他建議的修改都一樣）的聚在一起數人頭；選的是不同部的分開列
+    for (const r of this.sql.exec("SELECT g, src FROM genre_reports")) { const k = r.g + "\n" + (r.src || ""); groups[k] = (groups[k] || 0) + 1; srcs[k] = r.src || ""; }
+    const src = (t) => { if (t && t[0] === "{") { try { const o = JSON.parse(t); return { src: String(o.s || ""), tid: Number(o.id) || 0, tp: String(o.p || ""), ...(o.x && typeof o.x === "object" ? { more: o.x } : {}) }; } catch (_) {} } return { src: t || "", tid: 0, tp: "" }; };
+    const reports = Object.keys(groups).map((k) => ({ g: k.split("\n")[0].split(",").map(Number), n: groups[k], ...src(srcs[k]) })).sort((a, c) => c.n - a.n);
     const t = this.sql.exec("SELECT v FROM meta WHERE k = 'gt'").toArray()[0];
     return { override: this.genreOverride(), reports, title: (t && t.v) || "" };
   }
