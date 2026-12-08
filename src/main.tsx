@@ -6176,7 +6176,7 @@ class App {
   withDone: (w: string[]) => unknown = () => undefined;
   /** 觀影紀錄三列：在哪裡看、哪一天看的、跟誰一起看。發文頁、我的紀錄、電影頁評分卡共用同一組；
    *  r = 現在的值（loc 是 locOf 的那種值），on = 改了之後要做什麼（發文頁改草稿、其他地方直接存）。pre = 離開這一頁前先把打到一半的字記下來 */
-  recRows(r: { loc: string; locLabel?: string; seen: string; w: string[] }, on: { pre?: (v?: Record<string, string>) => void; loc: (loc: string) => unknown; seen: (seen: string) => unknown; w: (w: string[]) => unknown; only?: "seen" /* 只要日期那一列（發文頁：地點、片友各有自己的膠囊） */ }): string {
+  recRows(r: { loc: string; locLabel?: string; seen: string; w: string[] }, on: { pre?: (v?: Record<string, string>) => void; loc: (loc: string) => unknown; seen: (seen: string) => unknown; w: (w: string[]) => unknown; must?: boolean /* 日期一定要選（沒選時寫「還沒選」） */; only?: "seen" /* 只要日期那一列（發文頁：地點、片友各有自己的膠囊） */ }): string {
     const pre = on.pre || (() => undefined);
     const has = /^\d{4}-/.test(r.seen), today = todayTPE();
     return (
@@ -6185,7 +6185,7 @@ class App {
         <label class="item tap pw-date pw-rq">
           <span class="ico">📅</span>
           <div class="body"><div class="title">哪一天看的</div></div>
-          <span class="right">{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : on.only ? "還沒選" : "不記"}</span>
+          <span class="right">{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : on.only || on.must ? "還沒選" : "不記"}</span>
           <span class="chev">›</span>
           <input name="pd" type="date" max={today} value={has ? r.seen : ""} aria-label="觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { pre(v); const d = String(v.pd || ""); if (d !== r.seen && (d || has)) return on.seen(d); }} />
         </label>
@@ -6226,12 +6226,14 @@ class App {
     const k = dataKey(title);
     const e = (await this.myDiary().catch(() => [] as DiaryEntry[])).find((x) => x.k === k) || null;
     if (mode === "new") {
-      const d = this.viewNew || (this.viewNew = { loc: "", seen: "", w: [] }); // 日期不預設今天：補記以前看的才不會被記成今天（沒選就存成不記得日期）
+      const d = this.viewNew || (this.viewNew = { loc: "", seen: "", w: [] }); // 日期不預設今天、沒選不能存（可以選「不記得日期」）：補記以前看的才不會被記成今天
       return (
         <Page title="再記一次" subtitle={`《${title}》`} onBack={() => this.back()}>
-          <Section hint="這三項都可以不填。">{this.recRows(d, { loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}</Section>
-          <Section><div class="nt-form"><Button label="儲存" onTap={async () => {
-            const r = await this.saveWatch(title, { seen: d.seen || "?", ...locBody(d.loc), w: d.w, vi: viewingsOf(e).length ? "new" : 0 }, "已記下這一次");
+          <Section hint="日期要選（不記得可以選「不記得日期」），地點、片友可以不填。">{this.recRows(d, { must: true, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}</Section>
+          <Section><div class="nt-form"><Button label="儲存" onTap={async (v?: Record<string, string>) => {
+            if (v && /^\d{4}-\d\d-\d\d$/.test(v.pd || "")) d.seen = v.pd; // 剛選完日期馬上按儲存：用畫面上的值
+            if (!(/^\d{4}-/.test(d.seen) || d.seen === "?")) { await this.ui.toast("先選哪一天看的（不記得可以選「不記得日期」）"); return; }
+            const r = await this.saveWatch(title, { seen: d.seen, ...locBody(d.loc), w: d.w, vi: viewingsOf(e).length ? "new" : 0 }, "已記下這一次");
             if (r !== undefined) { this.viewNew = null; this.back(); }
           }} /></div></Section>
         </Page>
