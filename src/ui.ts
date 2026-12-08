@@ -222,6 +222,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .dq-link{font-size:14px;color:var(--accent);font-weight:600;padding:2px 0}
 .yr-undated{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;width:100%;padding:11px var(--inset);border-radius:12px;background:var(--card);font-size:14px;color:var(--fg);text-align:left}
 .yr-undated b{color:var(--accent);font-weight:600;white-space:nowrap}
+.seg+.yr-undated{margin-top:10px}
 .wt-hint{margin-top:6px;font-size:12.5px;line-height:1.45;color:var(--fg2)}
 .cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:14.5px;font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
