@@ -79,12 +79,18 @@ function webApp(): boolean {
 /** 網頁版加入行事曆的連結（要是真正的連結，iPhone 才不會把它當成不是使用者點的而擋掉）：
  *  主畫面 App（iPhone）：這台裝置上產生的行事曆檔＋下載，系統會跳出行事曆檔的預覽，按「加入行事曆」就存進去（另開瀏覽器畫面只會一片白）；
  *  iPhone 的 Safari：伺服器把這一場轉成行事曆檔，Safari 直接跳出加入畫面；其他裝置下載檔案 */
-function icsLink(ev: CalendarEvent): Link {
+function icsLink(ev: CalendarEvent, server = false): Link {
   const ios = webIOS(), name = `${ev.title || "電影"}.ics`;
   const local = (globalThis as any).__icsUrl as ((e: CalendarEvent) => string) | undefined;
-  if (ios && webApp() && local) return { href: local(ev), download: name };
+  if (!server && ios && webApp() && local) return { href: local(ev), download: name };
   const q = [["t", ev.title], ["s", String(ev.startDate.getTime())], ["e", String(ev.endDate.getTime())], ["l", ev.location], ["n", ev.notes.slice(0, 2000)]];
   return { href: "/api/ics?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&"), download: ios ? undefined : name };
+}
+/** 主畫面 App（iPhone）的備案：切到 Safari 打開伺服器產生的行事曆檔（Safari 一定會跳出加入畫面）；x-safari-https:// 是 iOS 17 起切到 Safari 的寫法 */
+function icsSafariLink(ev: CalendarEvent): Link | null {
+  if (!webIOS() || !webApp()) return null;
+  const loc = (globalThis as any).location;
+  return { href: "x-safari-" + String(loc?.origin || "https://app.twmovietime.workers.dev") + icsLink(ev, true).href };
 }
 const googleLink = (ev: CalendarEvent): Link => ({ href: googleCalUrl(ev), blank: true });
 
@@ -7399,6 +7405,7 @@ class App {
             <div class="done-l">{esc(`${cinemaLabel(p.cinema.name)}${this.seat ? "｜" + this.seat : ""}`)}</div>
           </div>
           {web ? <Item icon="📅" title={web.again} accent link={google ? googleLink(ev) : icsLink(ev)} onTap={() => {}} /> : <Item icon="🔔" title="打開行程，加提醒" accent onTap={async () => { await ev.presentEdit(); }} />}
+          {web && !google ? ((l) => (l ? <Item icon="🧭" title="沒跳出來？用 Safari 打開" accent link={l} onTap={() => {}} /> : null))(icsSafariLink(ev)) : null}
           {web ? <Item icon="🔁" title={web.alt} accent link={google ? icsLink(ev) : googleLink(ev)} onTap={() => {}} /> : null}
           <Item icon="📤" title="分享這場給朋友" accent onTap={() => this.share(p)} />
         </Section>
