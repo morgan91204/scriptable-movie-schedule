@@ -46,6 +46,7 @@ type View = () => string | Promise<string>;
 
 /** 電影頁頂端要用的資料：預告／海報（x）、三大評分（r）、海報網址（p）、片刻評分（c：undefined 讀取中、false 讀不到） */
 type Extras = { x: MovieExtras | null; r: Ratings | null; p: string; px: Promise<MovieExtras | null>; loading: boolean; c: Community | false | undefined; genres: string[] };
+const POST_DRAFTS = 20; // 貼文草稿最多存幾篇（只存在這台裝置）
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
 /** 影城名稱顯示用：來源名字裡的底線換成空格（澎湖昇恆昌_in89豪華影城）；資料比對照舊用原本的名字 */
 const cinemaLabel = (n: string): string => String(n || "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
@@ -3750,7 +3751,7 @@ class App {
   }
 
   // ── 發文：社群頁左上角的「＋」。一則貼文就是「評分＋貼文＋片單上那一筆」，多了在哪裡看、跟誰一起看 ──
-  postDraft: { title: string; release?: string; s: number; had: number; x: string; sent: string; sentId: number; sp: boolean; loc: string; seen: string; w: string[]; ph: string[]; priv?: boolean /* 只有自己看得到：有動過才有值，沒動過照片單上原本的 */; again?: boolean /* 已經記過觀影的片：這次是另一次（不是更新最近那一次） */; editId?: number /* 編輯既有的一則：它的編號 */; saved?: boolean /* 使用者選了「儲存草稿」：下次發文接著寫 */; base?: string /* 打開這一頁時的內容：拿來看有沒有動過 */; x0?: string; sp0?: boolean; ph0?: string[] } | null = null;
+  postDraft: { title: string; release?: string; s: number; had: number; x: string; sent: string; sentId: number; sp: boolean; loc: string; seen: string; w: string[]; ph: string[]; priv?: boolean /* 只有自己看得到：有動過才有值，沒動過照片單上原本的 */; mode?: "new" | "last" | "note" /* 已經記過觀影的片：這次是又看了一次／補充最近那一次／只發心得（不動觀影紀錄）；沒選不能發 */; editId?: number /* 編輯既有的一則：它的編號 */; did?: string /* 從草稿接著寫：那一篇草稿的編號 */; at?: number /* 草稿存的時間 */; base?: string /* 打開這一頁時的內容：拿來看有沒有動過 */; x0?: string; sp0?: boolean; ph0?: string[] } | null = null;
   postUp = 0; // 發文：還有幾張照片在上傳
   postBusy = false;
   postQ = ""; // 選片的搜尋字
@@ -3759,15 +3760,21 @@ class App {
   streamIcons: Record<string, string> | null = null; // 串流平台的圖示（TMDB 的平台圖）
   /** title = 從某部片的討論區、電影頁進來：片名先帶好（之前給過的分數、記過的地點和日期也帶出來） */
   async openPost(title?: string, preset?: { seen?: string; loc?: string }): Promise<void> {
-    // 只有選了「儲存草稿」的才留到下一次；其餘（含編輯到一半離開的）每次都從空白開始
-    if (this.postDraft && (this.postDraft.editId || !this.postDraft.saved)) this.postDraft = null;
-    if (!this.postDraft) try { const d = JSON.parse(platform().cacheGet("post-draft.json") || "null"); if (d && typeof d.title === "string" && typeof d.x === "string" && Array.isArray(d.w) && Array.isArray(d.ph)) this.postDraft = { ...d, saved: true, sent: "", sentId: 0 }; } catch (_) {}
-    if (title && (!this.postDraft || this.postDraft.title !== title)) {
+    // 每次都從空白開始；存過的草稿在選片頁最上面的「草稿」、或這部片的提示裡接著寫
+    this.postDraft = null;
+    if (title) {
       await dataReady();
       const k = dataKey(title), c = communityCached(title);
       const old = signedIn() ? ((await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === k) || null) : null;
       const had = old && old.s ? old.s : c ? c.mine || 0 : 0;
-      this.postDraft = { title, s: had, had, x: "", sent: "", sentId: 0, sp: false, loc: locOf(old), seen: old && (/^\d{4}-/.test(old.seen) || old.seen === "?") ? old.seen : "", w: ((old && old.w) || []).map((u) => u.name), ph: [] };
+      // 記過觀影的片：日期、地點、片友不先帶（要先選這次是又看了一次、補充上次，還是只發心得）
+      this.postDraft = { title, s: had, had, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: "", w: [], ph: [] };
+      // 從首頁「看完了嗎」的提醒進來：帶入那一場；跟記過的哪一次同一天就是補充那一次，否則是又看了一次
+      if (old && viewingsOf(old).length && preset && preset.seen) {
+        const vi = viewingFor(old, preset.seen);
+        this.postDraft.mode = vi === 0 ? "last" : "new";
+        if (vi === 0) { this.postDraft.loc = locOf(old); this.postDraft.w = (old.w || []).map((u) => u.name); }
+      }
     }
     if (!this.postDraft) this.postDraft = { title: "", s: 0, had: 0, x: "", sent: "", sentId: 0, sp: false, loc: "", seen: "", w: [], ph: [] }; // 哪一天看的不預設今天：一定要自己選（補寫以前看的片才不會被記成今天）
     // 從首頁「看完了嗎」的提醒進來：帶入那一場的日期和影城（已經在草稿裡填過別的也照這一場）
@@ -3778,8 +3785,56 @@ class App {
   }
   postLeaveAsk = false; // 發文頁按返回：正在問「儲存草稿／捨棄／繼續編輯」
   /** 發文頁現在的內容（比對有沒有動過用） */
-  postSig(d: NonNullable<App["postDraft"]>): string { return JSON.stringify([d.title, d.s, d.x.trim(), d.sp, d.loc, d.seen, d.w, d.ph, !!d.again, d.priv]); }
-  postDraftDrop(): void { this.postDraft = null; try { platform().cacheSet("post-draft.json", ""); } catch (_) {} }
+  postSig(d: NonNullable<App["postDraft"]>): string { return JSON.stringify([d.title, d.s, d.x.trim(), d.sp, d.loc, d.seen, d.w, d.ph, d.mode || "", d.priv]); }
+  /** 存起來的貼文草稿（只存在這台裝置，最新的在前面，最多 POST_DRAFTS 篇）；舊版只存一篇（post-draft.json），第一次讀的時候搬進來 */
+  postDrafts(): NonNullable<App["postDraft"]>[] {
+    const ok = (d: any) => d && typeof d.title === "string" && typeof d.x === "string" && Array.isArray(d.w) && Array.isArray(d.ph);
+    let list: NonNullable<App["postDraft"]>[] = [];
+    try { const a = JSON.parse(platform().cacheGet("post-drafts.json") || "[]"); if (Array.isArray(a)) list = a.filter(ok); } catch (_) {}
+    try {
+      const o = JSON.parse(platform().cacheGet("post-draft.json") || "null");
+      if (ok(o)) {
+        const { again, saved, ...rest } = o;
+        list = [{ ...rest, mode: again ? "new" : undefined, did: "d" + Date.now().toString(36), at: Date.now() }, ...list].slice(0, POST_DRAFTS);
+        this.postDraftsSet(list);
+      }
+      if (o !== null) platform().cacheSet("post-draft.json", "");
+    } catch (_) {}
+    return list;
+  }
+  postDraftsSet(list: NonNullable<App["postDraft"]>[]): void { try { platform().cacheSet("post-drafts.json", JSON.stringify(list.map((d) => ({ ...d, base: undefined, sent: "", sentId: 0 })))); } catch (_) {} }
+  /** 發佈、刪除之後：這一篇如果是從草稿接著寫的，草稿一起拿掉 */
+  postDraftDrop(): void { const did = this.postDraft && this.postDraft.did; this.postDraft = null; if (did) this.postDraftsSet(this.postDrafts().filter((x) => x.did !== did)); }
+  /** 把這一篇存成草稿（從草稿接著寫的更新那一篇，其餘存成新的、放最前面）；回傳是不是滿了、拿掉了最舊的 */
+  postDraftStash(d: NonNullable<App["postDraft"]>): boolean {
+    const all = this.postDrafts().filter((x) => x.did !== d.did);
+    const full = all.length >= POST_DRAFTS;
+    this.postDraftsSet([{ ...d, did: d.did || "d" + Date.now().toString(36), at: Date.now() }, ...all].slice(0, POST_DRAFTS));
+    return full;
+  }
+  /** 接著寫一篇草稿：pops = 回到發文頁要退幾頁；正在寫的那一篇動過就先存起來 */
+  postDraftLoad(x: NonNullable<App["postDraft"]>, pops: number): void {
+    const now = this.postDraft;
+    if (now && !now.editId && now.did !== x.did && this.postSig(now) !== now.base) this.postDraftStash(now);
+    this.postDraft = { ...x, sent: "", sentId: 0 };
+    this.postDraft.base = this.postSig(this.postDraft);
+    this.postSpoilAsk = ""; this.postLeaveAsk = false; this.postSheet = ""; this.postDelSure = false;
+    for (let i = 0; i < pops; i++) this.back();
+  }
+  /** 草稿清單：title = 只列這部片的 */
+  async postDraftsView(pops: number, title?: string): Promise<string> {
+    const all = this.postDrafts(), list = title ? all.filter((x) => x.title === title) : all;
+    const when = (t?: number) => { if (!t) return ""; const d = new Date(t + 8 * 3600e3).toISOString(); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} ${d.slice(11, 16)} 存的`; };
+    return (
+      <Page title="草稿" subtitle={`${list.length} 篇・只存在這台裝置`} noTabs onBack={() => this.back()}>
+        <Section>
+          {list.map((x) => <Item title={x.title ? `《${x.title}》${x.s ? `・${x.s} 分` : ""}` : "還沒選電影"} subtitle={`${notePlain(x.x).slice(0, 40) || "（還沒有文字）"}\n${when(x.at)}`} onTap={() => this.postDraftLoad(x, pops)} action={{ label: "刪除", hint: "刪除這篇草稿", onTap: () => { this.postDraftsSet(this.postDrafts().filter((y) => y.did !== x.did)); if (this.postDraft && this.postDraft.did === x.did) this.postDraft.did = undefined; } }} />)}
+          {!list.length ? <Empty icon="📝" text="沒有草稿" /> : null}
+        </Section>
+        <p class="hint">最多存 {POST_DRAFTS} 篇；再存新的，最舊的那篇會被拿掉。</p>
+      </Page>
+    );
+  }
   /** 編輯自己的一則貼文：開發文頁，帶入原本的文字、有沒有雷、照片；存的時候改在原本那一則上（留言、推噓都留著） */
   async openPostEdit(title: string, n: { id: number; x: string; sp?: number; im?: string[] }): Promise<void> {
     await dataReady();
@@ -3806,7 +3861,8 @@ class App {
       const x = noteTidy(d.x);
       if (!d.title) { await this.ui.toast("先選一部電影"); return; }
       if (!d.s) { await this.ui.toast("先給這部片一個分數"); return; }
-      if (acct && !d.editId && !(/^\d{4}-/.test(d.seen) || d.seen === "?")) { this.postSheet = "rec"; this.postSheetAnim = true; await this.ui.toast("先選哪一天看的（不記得可以選「不記得日期」）"); return; }
+      if (askMode) { await this.ui.toast("先選這次是「又看了一次」「補充上次」還是「只發心得」"); return; }
+      if (needDay) { this.postSheet = "rec"; this.postSheetAnim = true; await this.ui.toast("先選哪一天看的（不記得可以選「不記得日期」）"); return; }
       if (Array.from(x).length > max) { await this.ui.toast(`貼文最多 ${max} 個字`); return; }
       if (this.postUp) { await this.ui.toast("照片還在上傳，等一下再發佈"); return; }
       if (d.ph.length && !x) { await this.ui.toast("放照片要寫一點文字"); return; }
@@ -3831,10 +3887,10 @@ class App {
           await social("post-imgs", { m: k, title: d.title, id: d.sentId, urls: d.ph });
           dropNotesCache(d.title);
         }
-        if (acct && !d.editId) { // 編輯貼文不動觀影紀錄（那個在「我的紀錄」改）
+        if (acct && !d.editId && d.mode !== "note") { // 編輯貼文、只發心得不動觀影紀錄（那個在「我的紀錄」改）
           const cur = (await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === k); // 要先知道已經記了哪幾次，才分得出這是新的一次還是改原本那次
           // 已經記過觀影的片：照使用者選的（更新最近那一次／另一次）；沒選過的照日期判斷
-          const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, seen: d.seen, ...locBody(d.loc), w: d.w, ...(d.priv === undefined ? {} : { priv: d.priv }), vi: d.again ? "new" : viewingsOf(cur).length ? ((i) => (i === "new" ? 0 : i))(viewingFor(cur, d.seen)) : viewingFor(cur, d.seen) });
+          const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title: d.title, seen: d.seen, ...locBody(d.loc), w: d.w, ...(d.priv === undefined ? {} : { priv: d.priv }), vi: d.mode === "new" ? "new" : d.mode === "last" ? 0 : viewingFor(cur, d.seen) });
           const list = (this.diaryMem ? this.diaryMem.list : []).filter((e) => e.k !== k);
           this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
         }
@@ -3853,49 +3909,67 @@ class App {
       await this.uploadPostPhotos(POST_IMGS - d.ph.length - this.postUp, (url) => { if (d.ph.indexOf(url) < 0 && d.ph.length < POST_IMGS) d.ph = [...d.ph, url]; }, (n) => { this.postUp = Math.max(0, this.postUp + n); });
     };
     const edit = !!d.editId;
-    const needDay = acct && !edit && !(/^\d{4}-/.test(d.seen) || d.seen === "?"); // 登入後發新貼文：哪一天看的要自己選（可以選「不記得日期」）
-    const ready = !!d.title && !!d.s && !needDay;
+    // 已經記過觀影的片：要先選這次是又看了一次、補充上次，還是只發心得（不先替使用者決定，免得蓋掉上一次的紀錄）
+    if (d.title) await dataReady();
+    const fk = d.title ? dataKey(d.title) : "";
+    const cur = acct && d.title && !edit ? (await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === fk) || null : null;
+    const views = viewingsOf(cur), last = views[0];
+    const askMode = !!last && !d.mode;
+    const needDay = acct && !edit && !askMode && d.mode !== "note" && !(/^\d{4}-/.test(d.seen) || d.seen === "?"); // 登入後發新貼文：哪一天看的要自己選（可以選「不記得日期」）
+    const ready = !!d.title && !!d.s && !needDay && !askMode;
     // 按返回：有動過就先問（儲存草稿／捨棄／繼續編輯）；沒動過直接走
     const leave = (v?: Record<string, string>) => {
       keep(v);
       if (this.postUp || this.postSig(d) !== d.base) { this.postLeaveAsk = true; return; }
-      if (!d.saved) this.postDraft = null;
+      this.postDraft = null;
       this.back();
     };
+    // 存成草稿：從草稿接著寫的更新那一篇，其餘存成新的一篇（最新的放最前面，超過上限拿掉最舊的）
+    const stash = (): boolean => this.postDraftStash(d);
     const saveDraft = async () => {
-      this.postLeaveAsk = false; d.saved = true; d.base = this.postSig(d);
-      try { platform().cacheSet("post-draft.json", JSON.stringify({ ...d, base: undefined, sent: "", sentId: 0 })); } catch (_) {}
+      this.postLeaveAsk = false;
+      const full = stash(), again = !!d.did;
+      this.postDraft = null;
       this.back();
-      await this.ui.toast("已存成草稿，下次發文會接著寫");
+      await this.ui.toast(again ? "草稿已更新" : full ? `已存成草稿；草稿最多 ${POST_DRAFTS} 篇，最舊的那篇拿掉了` : "已存成草稿，下次按「＋」可以接著寫");
     };
-    const discard = () => { this.postLeaveAsk = false; this.postDraftDrop(); this.back(); };
+    // 不存：從草稿接著寫的，草稿留著原本的樣子
+    const discard = () => { this.postLeaveAsk = false; this.postDraft = null; this.back(); };
     const ask = this.postLeaveAsk ? (
       <div class="dlg-wrap">
         <div class="dlg-bg" onTap={() => { this.postLeaveAsk = false; }}></div>
-        <div class="dlg" role="alertdialog" aria-modal="true" aria-label={edit ? "要捨棄修改嗎？" : "將這則貼文儲存為草稿？"}>
-          <div class="dlg-tx"><b>{edit ? "要捨棄修改嗎？" : "將這則貼文儲存為草稿？"}</b><p>{edit ? "現在離開的話，這次改的內容不會存。" : "如果現在捨棄，就不會留下這則貼文。"}</p></div>
+        <div class="dlg" role="alertdialog" aria-modal="true" aria-label={edit ? "要捨棄修改嗎？" : d.did ? "要更新這篇草稿嗎？" : "將這則貼文儲存為草稿？"}>
+          <div class="dlg-tx"><b>{edit ? "要捨棄修改嗎？" : d.did ? "要更新這篇草稿嗎？" : "將這則貼文儲存為草稿？"}</b><p>{edit ? "現在離開的話，這次改的內容不會存。" : d.did ? "不更新的話，草稿維持上次存的樣子。" : "如果現在捨棄，就不會留下這則貼文。"}</p></div>
           <div class="dlg-col">
-            {edit ? null : <button type="button" class="ok" onTap={saveDraft}>儲存草稿</button>}
-            <button type="button" class="danger" onTap={discard}>{edit ? "捨棄修改" : "捨棄貼文"}</button>
+            {edit ? null : <button type="button" class="ok" onTap={saveDraft}>{d.did ? "更新草稿" : "儲存草稿"}</button>}
+            <button type="button" class="danger" onTap={discard}>{edit ? "捨棄修改" : d.did ? "不更新" : "捨棄貼文"}</button>
             <button type="button" onTap={() => { this.postLeaveAsk = false; }}>繼續編輯</button>
           </div>
         </div>
       </div>
     ) : null;
-    if (d.title) await dataReady();
-    const fk = d.title ? dataKey(d.title) : "";
     const thumb = d.title ? await this.diaryThumbs([{ k: fk, title: d.title } as DiaryEntry]) : () => undefined;
-    // 已經記過觀影的片：下面三列預設是最近那一次（改了就更新它），也可以選「這是另一次」再記一筆
-    const cur = acct && d.title && !edit ? (await this.myDiary().catch(() => [] as DiaryEntry[])).find((e) => e.k === fk) || null : null;
-    const last = viewingsOf(cur)[0];
-    // 帶進來的日期跟記過的每一次都不同（例如從「看完了嗎」的提醒進來）：預設當成另一次
-    if (last && d.again === undefined) { const same = this.postSig(d) === d.base; d.again = viewingFor(cur, d.seen) === "new"; if (same) d.base = this.postSig(d); }
-    const which = (again: boolean) => (v?: Record<string, string>) => {
+    // 這次是哪一種：補充上次 → 帶出上次填的；從補充上次換成又看了一次 → 清空重填；只發心得 → 不碰觀影紀錄
+    const which = (mode: "new" | "last" | "note") => (v?: Record<string, string>) => {
       keep(v);
-      if (!!d.again === again) return;
-      d.again = again;
-      if (again) { d.loc = ""; d.seen = ""; d.w = []; }
-      else if (cur) { d.loc = locOf(cur); d.seen = /^\d{4}-/.test(cur.seen) || cur.seen === "?" ? cur.seen : ""; d.w = (cur.w || []).map((u) => u.name); }
+      if (d.mode === mode) return;
+      const was = d.mode;
+      d.mode = mode;
+      if (mode === "last" && cur) { d.loc = locOf(cur); d.seen = /^\d{4}-/.test(cur.seen) || cur.seen === "?" ? cur.seen : ""; d.w = (cur.w || []).map((u) => u.name); }
+      else if (mode === "new" && was === "last") { d.loc = ""; d.seen = ""; d.w = []; }
+    };
+    // 自己在這部片發過的貼文（改舊的那幾則要用編輯）、草稿
+    const mine = acct && d.title ? ((await Promise.race([loadNotes(d.title).catch(() => null), sleep(3000).then(() => null)])) || notesCached(d.title) || { notes: [] as ReviewNote[] }).notes.filter((n) => n.mine && !n.r && !n.del).sort((p, q) => q.at - p.at) : [];
+    const others = mine.filter((n) => n.id !== d.editId);
+    const filmDrafts = !edit && !d.did && d.title && this.postSig(d) === d.base ? this.postDrafts().filter((x) => x.title === d.title) : [];
+    // 改舊貼文：這一篇動過就先存成草稿，免得不見
+    const editOld = (n: ReviewNote) => async (v?: Record<string, string>) => {
+      keep(v); this.postSheet = "";
+      const dirty = !edit && this.postSig(d) !== d.base;
+      if (dirty) stash();
+      this.postDraft = null; this.back();
+      await this.openPostEdit(d.title, n);
+      if (dirty) await this.ui.toast("剛剛寫的先存成草稿了");
     };
     const delPost = async () => {
       if (this.postBusy) return;
@@ -3942,6 +4016,18 @@ class App {
           </div>
         </div>
       </>
+    ) : this.postSheet === "old" && others.length ? (
+      <>
+        <div class="sh-bg" role="button" aria-label="關閉" onTap={closeSheet} />
+        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="改舊貼文">
+          <button class="sh-grab" aria-label="關閉" onTap={closeSheet}><i aria-hidden="true" /></button>
+          <div class="sh-hd"><b>改舊貼文</b><button class="sh-r" onTap={closeSheet}>取消</button></div>
+          <div class="sh-body nw-rec">
+            <div class="list">{others.map((n) => <Item title={notePlain(n.x).slice(0, 40) || "（只有分數）"} subtitle={`${noteDate(n.at)}${n.sp ? "・有雷" : ""}${n.im && n.im.length ? `・${n.im.length} 張照片` : ""}`} onTap={editOld(n)} />)}</div>
+            <p class="nw-tip">改的是那一則本身（留言、推噓都留著）。{this.postSig(d) !== d.base ? "這篇還沒發的會先存成草稿。" : ""}</p>
+          </div>
+        </div>
+      </>
     ) : this.postSheet === "rec" && acct && !edit ? (
       <>
         <div class="sh-bg" role="button" aria-label="關閉" onTap={closeSheet} />
@@ -3949,14 +4035,8 @@ class App {
           <button class="sh-grab" aria-label="關閉" onTap={closeSheet}><i aria-hidden="true" /></button>
           <div class="sh-hd"><b>哪一天看的</b><button class="sh-r" onTap={closeSheet}>完成</button></div>
           <div class="sh-body nw-rec">
-            {last ? (
-              <div class="rc-which">
-                <button class={"cm-tag" + (d.again ? "" : " on")} aria-pressed={d.again ? "false" : "true"} onTap={which(false)}>最近那一次{this.dayShort(last.seen) ? `（${this.dayShort(last.seen)}）` : ""}</button>
-                <button class={"cm-tag" + (d.again ? " on" : "")} aria-pressed={d.again ? "true" : "false"} onTap={which(true)}>這是另一次</button>
-              </div>
-            ) : null}
             {this.recRows(d, { only: "seen", pre: keep, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}
-            <p class="nw-tip">{last ? (d.again ? "會再記一筆觀影紀錄，原本的幾次都留著；日期、地點和片友從頭填。" : "這部片你記過觀影紀錄：改日期、地點、片友會更新最近那一次。") : "日期要選（不記得可以選「不記得日期」），地點、片友可以不填。填了的話，看得到這則貼文的人也看得到。"}</p>
+            <p class="nw-tip">{d.mode === "new" ? "會再記一次觀影，原本的幾次都留著。" : d.mode === "last" ? "改日期、地點、片友會更新上一次的紀錄。" : "日期要選（不記得可以選「不記得日期」），地點、片友可以不填。填了的話，看得到這則貼文的人也看得到。"}</p>
           </div>
         </div>
       </>
@@ -3998,8 +4078,24 @@ class App {
                 <span class={"nw-score" + (d.s ? "" : " none")}>{d.s ? <><b>{d.s}</b><small>分</small></> : "評分"}</span>
               </div>
             ) : <button class="nw-ph" onTap={openPick}>選一部電影</button>}
+            {filmDrafts.length ? (
+              <button class="nw-note" onTap={(v: Record<string, string>) => { keep(v); if (filmDrafts.length === 1) this.postDraftLoad(filmDrafts[0], 0); else this.go(() => this.postDraftsView(1, d.title)); }}>
+                <span>這部片有 {filmDrafts.length} 篇草稿</span><b>接著寫<i class="cv r" aria-hidden="true" /></b>
+              </button>
+            ) : null}
+            {d.had && d.s !== d.had && others.length ? <p class="nw-tip nw-warn">分數從 {d.had} 分改成 {d.s} 分：一部片只有一個分數，你之前在這部片的 {others.length} 則貼文也會顯示 {d.s} 分。</p> : null}
+            {last ? (
+              <div class="nw-mode" role="group" aria-label="這次是">
+                <div class="nw-mode-h">你記過這部片：看過 {views.length} 次{mine.length ? `、發過 ${mine.length} 則貼文` : ""}。這次是…</div>
+                <div class="nw-mode-r">
+                  {([["new", "又看了一次"], ["last", `補充上次${this.dayShort(last.seen) ? `（${this.dayShort(last.seen)}）` : ""}`], ["note", "只發心得"]] as ["new" | "last" | "note", string][]).map(([m, label]) => <button class={"cm-tag" + (d.mode === m ? " on" : "")} aria-pressed={d.mode === m ? "true" : "false"} onTap={which(m)}>{label}</button>)}
+                </div>
+                <p class="nw-tip">{d.mode === "new" ? "會多記一次觀影，之前的紀錄都留著；日期、地點、片友自己填。" : d.mode === "last" ? "日期、地點、片友是上一次填的，改了會更新上一次的紀錄。" : d.mode === "note" ? "只多一則貼文，觀影紀錄不動。" : "選好才能發佈。不管選哪一個，都是多一則新貼文；之前的貼文不會被改掉。"}</p>
+                {others.length ? <button class="nw-old" onTap={(v: Record<string, string>) => { keep(v); this.postSheet = "old"; this.postSheetAnim = true; }}><span>想改之前的貼文？</span><b>改舊貼文（{others.length}）<i class="cv r" aria-hidden="true" /></b></button> : null}
+              </div>
+            ) : null}
             <div class="nw-chips">
-              {acct && !edit ? (
+              {acct && !edit && !askMode && d.mode !== "note" ? (
                 <>
                   {chip(hasDay ? this.dayShort(d.seen) || d.seen : d.seen === "?" ? "不記得日期" : "哪一天看的", hasDay || d.seen === "?", openRec, "哪一天看的", true)}
                   {chip(d.loc ? locText(d.loc) : "在哪裡看", !!d.loc, (v) => { keep(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(d.loc) ? "s" : "c"; this.placeCur = d.loc; this.placeSet = (loc: string) => { d.loc = loc; }; this.go(() => this.postPlaceView()); }, "在哪裡看")}
@@ -4013,7 +4109,7 @@ class App {
               <div class="nw-chips">
                 {spoChip}
                 {chip(giftN ? `特典 ${giftN} 件` : "記錄特典", !!giftN, (v) => { keep(v); return this.openGiftForm(d.title, { seen: hasDay ? d.seen : "" }); }, "記錄特典", true)}
-                <button class={"nw-chip nw-fix" + (priv ? " on" : "")} aria-pressed={priv ? "true" : "false"} aria-label="只有自己看得到" onTap={(v: Record<string, string>) => { keep(v); d.priv = !priv; }}>只有自己看得到</button>
+                {d.mode === "note" ? null : <button class={"nw-chip nw-fix" + (priv ? " on" : "")} aria-pressed={priv ? "true" : "false"} aria-label="只有自己看得到" onTap={(v: Record<string, string>) => { keep(v); d.priv = !priv; }}>只有自己看得到</button>}
               </div>
             ) : null}
             <textarea class="fb-area cmp-ta nw-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="影評討論（選填）">{esc(d.x)}</textarea>
@@ -4077,6 +4173,7 @@ class App {
     const d = this.postDraft!;
     const q = this.postQ.trim();
     const diary = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const drafts = this.postDrafts();
     const rows: { title: string; sub: string; release?: string; cat?: CatalogCandidate }[] = [];
     const seen: Record<string, 1> = {};
     const add = (title: string, sub: string, release?: string) => { const k = communityKey(title); if (!title || seen[k]) return; seen[k] = 1; rows.push({ title, sub, release }); };
@@ -4126,9 +4223,8 @@ class App {
       await dataReady();
       const k = dataKey(r.title);
       const old = diary.find((e) => e.k === k);
-      d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; d.sent = ""; d.sentId = 0; d.again = undefined;
-      // 這部片之前記過的地點、日期、片友先帶出來（再發一次就是更新成新的）
-      if (old) { d.loc = locOf(old) || d.loc; if (/^\d{4}-/.test(old.seen)) d.seen = old.seen; if (old.w && old.w.length) d.w = old.w.map((u) => u.name); }
+      d.title = r.title; d.release = r.release; d.had = old ? old.s : 0; d.s = d.had; d.sent = ""; d.sentId = 0; d.mode = undefined;
+      // 記過觀影的片不先帶上次的地點、日期、片友：發文頁會先問這次是又看了一次、補充上次，還是只發心得
       await Promise.race([this.postFilmInfo(d.title, d.release).catch(() => null), sleep(6000)]); // 小貼紙上的年份、類別、片長先查好，回去就直接有
       if (!d.s) { this.postSheet = "pick"; this.postSheetAnim = true; } // 接著選分數
       this.back();
@@ -4136,6 +4232,7 @@ class App {
     return (
       <Page title="新貼文" subtitle="選是哪一部片" noTabs onBack={() => this.back()}>
         <Search mag value={this.postQ} placeholder="搜尋片名" autofocus onInput={(t) => { this.postQ = t; }} />
+        {!q && drafts.length && !d.did ? <Section><Item icon="📝" title={`草稿（${drafts.length}）`} subtitle="接著寫存起來的貼文" onTap={() => this.go(() => this.postDraftsView(2))} /></Section> : null}
         <Section title={q ? (catWait && !rows.length ? "" : `找到 ${rows.length} 部`) : rows.length ? "我的片單（最近 20 部）" : ""}>
           {rows.slice(0, 40).map((r) => <Item icon="🎬" title={r.title} subtitle={r.sub} onTap={() => pick(r)} />)}
           {!rows.length ? <Empty icon="🔎" text={q ? (catWait ? "搜尋中…" : "找不到這部片，換個關鍵字試試") : "輸入片名來找"} /> : null}

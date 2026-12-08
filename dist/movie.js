@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-1354
+// @movie-schedule-app 電影行程 v2026.12.08-1420
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -448,6 +448,17 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-score small{font-size:12px;font-weight:600;margin-top:6px}
 .nw-score.none{background:var(--chip);color:var(--accent);font-size:14px;font-weight:600}
 .nw-chips{display:flex;gap:var(--gap-s);margin-top:var(--gap-note)}
+.nw-note,.nw-old{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-s);width:100%;text-align:left;font-size:14px;color:var(--fg)}
+.nw-note{margin-top:var(--gap-s);padding:10px 12px;border-radius:12px;background:var(--chip)}
+.nw-note b,.nw-old b{flex:none;display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:600}
+.nw-tip.nw-warn{color:var(--fg)}
+.nw-mode{margin-top:var(--gap-s);padding:12px;border-radius:14px;background:var(--card)}
+.nw-mode-h{font-size:14px;font-weight:600;line-height:1.4}
+.nw-mode-r{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:var(--gap-s)}
+.nw-mode-r .cm-tag{display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px}
+.nw-mode-r .cm-tag.on{background:var(--accent);color:#fff;font-weight:600}
+.nw-mode .nw-tip{margin-top:var(--gap-s)}
+.nw-old{margin-top:var(--gap-s);padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--fg2)}
 .nw-chips+.nw-chips{margin-top:var(--gap-s)}
 .rc-write{width:100%;justify-content:flex-start;padding:0 16px!important;font-size:15px;color:var(--fg2)}
 .rc-stk-f{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left}
@@ -2129,7 +2140,9 @@ var CHANGELOG = [
       { kind: "better", text: "填表時打完一格馬上點下一格，前一格打的字不會再不見" },
       { kind: "better", text: "剛打開片刻時的讀取畫面換成跟 App 裡一樣的場記板動畫" },
       { kind: "better", text: "發文時「哪一天看的」不再預設成今天，要自己選（有「今天」可以一鍵選，也可以選「不記得日期」），補寫以前看的片才不會被記成今天；觀影紀錄的「記一次」也一樣要自己選日期" },
-      { kind: "better", text: "電影頁海報旁的資訊整理成固定的順序：原文片名、類別、片長和分級、上映資訊；每一種電影頁都一樣，分級改成清楚的小標籤，清單上的片長、分級寫法也統一了" }
+      { kind: "better", text: "電影頁海報旁的資訊整理成固定的順序：原文片名、類別、片長和分級、上映資訊；每一種電影頁都一樣，分級改成清楚的小標籤，清單上的片長、分級寫法也統一了" },
+      { kind: "new", text: "貼文草稿可以存很多篇：按「＋」選片的地方最上面有「草稿」，可以挑一篇接著寫或刪掉；從某部片發文時，那部片有草稿也會提醒你（草稿只存在這台裝置）" },
+      { kind: "better", text: "發文選到記過的片，會先問這次是「又看了一次」「補充上次」還是「只發心得」，不會再直接改到上一次的觀影紀錄；也可以從這裡改之前的貼文。改了分數會提醒：一部片只有一個分數，之前的貼文也會顯示新的分數" }
     ]
   },
   {
