@@ -107,9 +107,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
 /* 首頁「我的收藏」：切換鈕放在卡片裡，下面接那一種的清單 */
-.fav-card{background:var(--card);border-radius:14px;overflow:hidden}
-.fav-card>.seg{margin:var(--gap-s) var(--gap-s) 4px}
-.fav-card>.group{border-radius:0}
+/* 首頁「我的收藏」：四種各一列，一次只展開一種。展開的那一列標題變色、箭頭朝下，
+   清單放在標題下方內縮一圈的深色框裡，跟其他三列分得開，不會看成同一層 */
+.fav-acc .item.head.open{background:transparent;border-bottom:0}
+.fav-acc .item.head.open .title{color:var(--accent);font-weight:600}
+.fav-acc .item.head .right{font-size:15px}
+.fav-panel{margin:0 var(--gap-s) var(--gap-s);border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
+.fav-panel>.item:last-child,.fav-panel>.pp:last-child{border-bottom:0}
+.fav-acc .fav-panel+.item{border-top:1px solid var(--line)}
 /* 區段標題右邊的小按鈕（回報）：標題靠左、按鈕靠右，共用卡片的左右對齊線 */
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 var(--inset) var(--gap-s)}
 .sec-head .sec-title{margin:0;min-width:0}

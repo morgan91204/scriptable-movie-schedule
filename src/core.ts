@@ -50,7 +50,7 @@ export interface Settings {
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
   favFull?: string[]; // 首頁「我的收藏」哪幾種按了「顯示全部」（c／m／p／i；只存在這台裝置）
-  favTab?: "c" | "m" | "p" | "i"; // 首頁「我的收藏」上次看的是哪一種（影城／電影／影人／發行商；只存在這台裝置）
+  favTab?: "c" | "m" | "p" | "i" | "-"; // 首頁「我的收藏」展開的是哪一種（影城／電影／影人／發行商；"-" 都收合；只存在這台裝置）
   favPeople?: FavPerson[]; // 收藏影人（TMDB 人物編號；名字、照片路徑是收藏當下的，顯示用）
   noticeOff?: number; // 首頁的站長公告卡片：按掉的是哪一則
   notifyCardOff?: number; // 首頁「開通知」的提醒：什麼時候按掉的（30 天內不再出現）

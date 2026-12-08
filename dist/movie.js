@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.09-0008
+// @movie-schedule-app 電影行程 v2026.12.09-0031
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -295,9 +295,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
 /* 首頁「我的收藏」：切換鈕放在卡片裡，下面接那一種的清單 */
-.fav-card{background:var(--card);border-radius:14px;overflow:hidden}
-.fav-card>.seg{margin:var(--gap-s) var(--gap-s) 4px}
-.fav-card>.group{border-radius:0}
+/* 首頁「我的收藏」：四種各一列，一次只展開一種。展開的那一列標題變色、箭頭朝下，
+   清單放在標題下方內縮一圈的深色框裡，跟其他三列分得開，不會看成同一層 */
+.fav-acc .item.head.open{background:transparent;border-bottom:0}
+.fav-acc .item.head.open .title{color:var(--accent);font-weight:600}
+.fav-acc .item.head .right{font-size:15px}
+.fav-panel{margin:0 var(--gap-s) var(--gap-s);border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
+.fav-panel>.item:last-child,.fav-panel>.pp:last-child{border-bottom:0}
+.fav-acc .fav-panel+.item{border-top:1px solid var(--line)}
 /* 區段標題右邊的小按鈕（回報）：標題靠左、按鈕靠右，共用卡片的左右對齊線 */
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 var(--inset) var(--gap-s)}
 .sec-head .sec-title{margin:0;min-width:0}
@@ -2285,7 +2290,7 @@ var CHANGELOG = [
       { kind: "better", text: "我的片單的「全部／未填日期」改成跟其他頁一樣的切換列，跟上下的卡片對齊、間距一致" },
       { kind: "better", text: "iPhone 上把頁面滑到最底時，畫面不會再抖一下" },
       { kind: "better", text: "收藏一律改成愛心：影城、發行商也跟電影、影人一樣點 ♡ 變 ♥；影城頁的收藏改成右上角的愛心按鈕。設定頁「我的收藏」各列和底下的分頁列改用同一套圖示，影城、電影在哪裡看起來都一樣" },
-      { kind: "better", text: "首頁的收藏改成一張「我的收藏」：上面切換影城／電影／影人／發行商，一次只列一種（先列 5 筆，按「顯示全部」在原地展開），不會再混在一起；會記得上次看的是哪一種" },
+      { kind: "better", text: "首頁的收藏整理成一張「我的收藏」：影城、電影、影人、發行商各一列，一次只展開一種，展開的清單放在下方的框裡、標題變色，不會跟其他幾列混在一起；超過 5 筆可以按「顯示全部」，會記得上次展開哪一種" },
       { kind: "better", text: "影城清單、附近的影城：收藏的影城排在最前面，改在名字後面標一顆實心小愛心（只有一間影城的縣市也標在影城名字後面），名字不再跟著往右縮、整排對齊" },
       { kind: "better", text: "簡介下方「簡介來自場次通／TMDB」可以點，直接開那部片在場次通或 TMDB 的頁面；「哪些串流可以看」改叫「哪裡可以線上看」" },
       { kind: "better", text: "「資料有誤」回報頁改版：上面看得到走到第幾步，選好電影清單就收起來；原本的類別、上映日、片長都先帶好，送出前列出「原本 → 改成」；送出鈕一直在最下面，還沒填好會直接寫還缺什麼；選了還沒送就按返回會先問要不要送出" },
