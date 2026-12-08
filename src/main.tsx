@@ -49,6 +49,7 @@ type View = () => string | Promise<string>;
 type Extras = { x: MovieExtras | null; r: Ratings | null; p: string; px: Promise<MovieExtras | null>; loading: boolean; c: Community | false | undefined; genres: string[] };
 const POST_DRAFTS = 20;
 const NOTES_PER_FILM = 5; // 一部片一個人最多發幾則貼文（評分伺服器 worker/index.js 的 NOTES_PER_FILM） // 貼文草稿最多存幾篇（只存在這台裝置）
+const FAV_HOME = 5; // 首頁「我的收藏」一種最多列幾筆，其餘在「看全部」
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
 /** 影城名稱顯示用：來源名字裡的底線換成空格（澎湖昇恆昌_in89豪華影城）；資料比對照舊用原本的名字 */
 const cinemaLabel = (n: string): string => String(n || "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
@@ -700,6 +701,12 @@ class App {
     // 收藏電影：收合時只顯示有幾部（不用讀資料）；展開才查每部片現在的狀態
     const favMovies = this.settings.favMovies || [];
     const favIssuers = this.settings.favIssuers || [];
+    // 首頁「我的收藏」一次只看一種（切換鈕）：上次看的那一種；沒記過就挑第一種有收藏的。只讀看的那一種的資料
+    const favN = { c: favs.length || (srcDown ? this.settings.favorites.length : 0), m: favMovies.length, p: (this.settings.favPeople || []).length, i: favIssuers.length };
+    if (/[?&]fav=1/.test(String((globalThis as any).location?.search || "")) && !this.favTabSeen) this.settings.favTab = "m";
+    this.favTabSeen = true;
+    const favTab: "c" | "m" | "p" | "i" = this.settings.favTab || ((["c", "m", "p", "i"] as const).find((k) => favN[k]) || "c");
+    this.favOpen = favTab === "c"; this.favMovOpen = favTab === "m"; this.favPplOpen = favTab === "p"; this.favIssOpen = favTab === "i";
     // 展開時：每部片現在的狀態要查好幾份資料。這次執行查過（5 分鐘內）就直接用；
     // 還沒查好就先畫上一次記在手機上的那一份（狀態、說明、海報），查好最新的再在原位換上
     const favJob = this.favMovOpen && favMovies.length ? this.favRowsJob() : null;
@@ -884,41 +891,32 @@ class App {
             </div>
           </Section>
         ) : (
-        <div class="fav-stack">
-        <Section>
-            {/* 預設收合，只留這一列；點一下展開清單 */}
-            <Item head icon="★" title={favs.length ? `收藏影城（${favs.length} 間）` : srcDown && this.settings.favorites.length ? `收藏影城（${this.settings.favorites.length} 間）` : "收藏影城（還沒有）"} open={this.favOpen} chevron={false} onTap={() => { this.favOpen = !this.favOpen; }} action={{ label: this.favOpen ? "▾" : "▸", hint: this.favOpen ? "收合收藏影城" : "展開收藏影城", onTap: () => { this.favOpen = !this.favOpen; } }} />
-            {/* 預設收合，只留這一列；點一下展開清單 */}
-            <div class="fav-sub">
-            {(this.favOpen ? favs : []).map((c) => (
-              <Item icon="★" title={c.name} subtitle={`${c.city} ${c.district}`} onTap={() => this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`)} />
-            ))}
-            {this.favOpen ? <Item icon={favs.length ? "⚙️" : "👉"} title={favs.length ? "管理收藏影城" : "去找影城來收藏"} subtitle={favs.length ? "增加、取消收藏，或搜尋其他影城" : "搜尋或從各縣市的清單裡點星號（☆ 變 ★）。收藏後可以從這裡直接進那間影城。"} accent onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} /> : null}
+        <section class="sec fav-tabs">
+          <h2 class="sec-title">我的收藏</h2>
+          <div class="fav-card">
+            <Seg active={favTab} items={[{ id: "c", label: `影城 ${favN.c}` }, { id: "m", label: `電影 ${favN.m}` }, { id: "p", label: `影人 ${favN.p}` }, { id: "i", label: `發行商 ${favN.i}` }]} onPick={(id) => { this.settings.favTab = id as "c" | "m" | "p" | "i"; saveSettings(this.settings); }} />
+            <div class="group">
+            {favTab === "c" ? (favs.length ? [
+              ...favs.slice(0, FAV_HOME).map((c) => <Item title={cinemaLabel(c.name)} right={favs.some((x) => x.city !== c.city) ? `${c.city.replace(/[市縣]$/, "")} ${c.district}`.trim() : c.district} onTap={() => this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`)} />),
+              <Item title={favs.length > FAV_HOME ? `看全部 ${favs.length} 間・管理收藏` : "管理收藏影城"} accent onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />,
+            ].join("") : <Item icon="👉" title="去找影城來收藏" subtitle={srcDown && this.settings.favorites.length ? "影城清單暫時讀不到，等一下再試" : "搜尋或從各縣市的清單裡點星號（☆ 變 ★）。收藏後可以從這裡直接進那間影城。"} accent full onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />) : null}
+            {favTab === "m" ? (favMovies.length ? [
+              ...(favGot ? favRows.slice(0, FAV_HOME).map((r) => <Item thumb={favThumb(r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => openFav(r)} />)
+                : favSnap ? favMovies.slice(0, FAV_HOME).map((f) => { const sn = favSnap.find((x) => x.key === f.key); const u = (sn && sn.poster) || f.poster || ""; return <Item thumb={{ src: u ? posterSrc(u) : "", url: u || undefined }} title={f.title} subtitle={sn ? sn.line : "讀取中…"} onTap={() => openSnap(f.key)} />; })
+                : favMovies.slice(0, FAV_HOME).map((f) => <Item thumb={{ src: f.poster ? posterSrc(f.poster) : "", url: f.poster, pending: !f.poster }} title={f.title} subtitle="讀取中…" onTap={() => openSnap(f.key)} />)),
+              <Item title={favMovies.length > FAV_HOME ? `看全部 ${favMovies.length} 部・管理收藏` : "管理收藏電影"} accent onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />,
+            ].join("") : <Item icon="👉" title="去找電影來收藏" subtitle="上映中、即將上映、已下檔、影展的片都找得到，點愛心（♡ 變 ♥）就收藏。" accent full onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />) : null}
+            {favTab === "p" ? (favPeople.length ? [
+              ...favPeople.slice(0, FAV_HOME).map((f) => this.favPersonRow(f, (pplSt || {})[f.id])),
+              <Item title={favPeople.length > FAV_HOME ? `看全部 ${favPeople.length} 位・管理收藏` : "管理收藏影人"} accent onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />,
+            ].join("") : <Item icon="👉" title="去找影人來收藏" subtitle="搜尋名字後點愛心（♡ 變 ♥）就收藏；電影頁點導演、演員的名字也能進影人頁收藏。" accent full onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />) : null}
+            {favTab === "i" ? (favIssuers.length ? [
+              ...favIssuers.slice(0, FAV_HOME).map((id) => <Item title={id} subtitle={(issRecent[id] || []).length ? `近 30 天上映：${issRecent[id].slice(0, 2).map((x) => x.name).join("、")}${issRecent[id].length > 2 ? `等 ${issRecent[id].length} 部` : ""}` : ""} right={(issRecent[id] || []).length ? `新片 ${issRecent[id].length}` : ""} onTap={() => this.openIssuer(id)} />),
+              <Item title={favIssuers.length > FAV_HOME ? `看全部 ${favIssuers.length} 家・管理收藏` : "管理收藏發行商"} accent onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />,
+            ].join("") : <Item icon="👉" title="去選發行商來收藏" subtitle="搜尋或從清單裡點星號（☆ 變 ★）。收藏後可以從這裡看它歷年發行的片。" accent full onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />) : null}
             </div>
-            <Item head icon="♥" title={favMovies.length ? `收藏電影（${favMovies.length} 部）` : "收藏電影（還沒有）"} open={this.favMovOpen} chevron={false} onTap={() => { this.favMovOpen = !this.favMovOpen; }} action={{ label: this.favMovOpen ? "▾" : "▸", hint: this.favMovOpen ? "收合收藏電影" : "展開收藏電影", onTap: () => { this.favMovOpen = !this.favMovOpen; } }} />
-            <div class="fav-sub">
-            {favRows.map((r) => (
-              <Item thumb={favThumb(r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => openFav(r)} />
-            ))}
-            {this.favMovOpen && !favGot && favJob ? (favSnap
-              ? favMovies.map((f) => { const sn = favSnap.find((x) => x.key === f.key); const u = (sn && sn.poster) || f.poster || ""; return <Item thumb={{ src: u ? posterSrc(u) : "", url: u || undefined }} title={f.title} subtitle={sn ? sn.line : "讀取中…"} onTap={() => openSnap(f.key)} />; })
-              : favMovies.map((f) => <Item thumb={{ src: f.poster ? posterSrc(f.poster) : "", url: f.poster, pending: !f.poster }} title={f.title} subtitle="讀取中…" onTap={() => openSnap(f.key)} />)) : null}
-            {this.favMovOpen ? <Item icon={favMovies.length ? "⚙️" : "👉"} title={favMovies.length ? "管理收藏電影" : "去找電影來收藏"} subtitle={favMovies.length ? "搜尋其他電影來收藏，或取消收藏" : "上映中、即將上映、已下檔、影展的片都找得到，點愛心（♡ 變 ♥）就收藏。"} accent onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} /> : null}
-            </div>
-            <Item head icon="♥" title={favPeople.length ? `收藏影人（${favPeople.length} 位）` : "收藏影人（還沒有）"} open={this.favPplOpen} chevron={false} onTap={() => { this.favPplOpen = !this.favPplOpen; }} action={{ label: this.favPplOpen ? "▾" : "▸", hint: this.favPplOpen ? "收合收藏影人" : "展開收藏影人", onTap: () => { this.favPplOpen = !this.favPplOpen; } }} />
-            <div class="fav-sub">
-            {this.favPplOpen ? favPeople.map((f) => this.favPersonRow(f, (pplSt || {})[f.id])) : null}
-            {this.favPplOpen ? <Item icon={favPeople.length ? "⚙️" : "👉"} title={favPeople.length ? "管理收藏影人" : "去找影人來收藏"} subtitle={favPeople.length ? "搜尋其他影人來收藏，或取消收藏" : "搜尋名字後點愛心（♡ 變 ♥）就收藏；電影頁點導演、演員的名字也能進影人頁收藏。"} accent onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} /> : null}
-            </div>
-            <Item head icon="🏢" title={favIssuers.length ? `收藏發行商（${favIssuers.length} 家）` : "收藏發行商（還沒有）"} open={this.favIssOpen} chevron={false} onTap={() => { this.favIssOpen = !this.favIssOpen; }} action={{ label: this.favIssOpen ? "▾" : "▸", hint: this.favIssOpen ? "收合收藏發行商" : "展開收藏發行商", onTap: () => { this.favIssOpen = !this.favIssOpen; } }} />
-            <div class="fav-sub">
-            {this.favIssOpen ? favIssuers.map((id) => (
-              <Item icon="🏢" title={id} subtitle={(issRecent[id] || []).length ? `近 30 天上映：${issRecent[id].slice(0, 2).map((x) => x.name).join("、")}${issRecent[id].length > 2 ? `等 ${issRecent[id].length} 部` : ""}` : ""} right={(issRecent[id] || []).length ? `新片 ${issRecent[id].length}` : ""} onTap={() => this.openIssuer(id)} />
-            )) : null}
-            {this.favIssOpen ? <Item icon={favIssuers.length ? "⚙️" : "👉"} title={favIssuers.length ? "管理收藏發行商" : "去選發行商來收藏"} subtitle={favIssuers.length ? "增加、取消收藏，或搜尋其他發行商" : "搜尋或從清單裡點星號（☆ 變 ★）。收藏後可以從這裡看它歷年發行的片。"} accent onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} /> : null}
-            </div>
-        </Section>
-        </div>
+          </div>
+        </section>
         )}
         {this.installEntry()}
         {await this.versionNote()}
@@ -9177,6 +9175,7 @@ class App {
   favIssOpen = false; // 首頁的收藏發行商清單有沒有展開
   favAllOpen = false; // 首頁「我的收藏（還沒有）」有沒有展開
   favOpen = false; // 首頁的收藏影城清單有沒有展開（預設收合）
+  favTabSeen = false; // 網址帶 ?fav=1 進來：第一次畫首頁時切到「電影」
   favMovOpen = IS_WEB && /[?&]fav=1/.test(String((globalThis as any).location?.search || "")); // 首頁的收藏電影清單有沒有展開（預設收合；從通知點進來時直接展開）
   nowFolded: string[] = []; // 「現在有什麼可以看」結果裡收合起來的片（只留片名列）
   nowFoldFor = ""; // 上面那份收合狀態是哪一次查詢的

@@ -105,7 +105,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .tab-dot{position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bg)}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
-.fav-stack .sec+.sec{margin-top:var(--gap-s)}
+/* 首頁「我的收藏」：切換鈕放在卡片裡，下面接那一種的清單 */
+.fav-card{background:var(--card);border-radius:14px;overflow:hidden}
+.fav-card>.seg{margin:var(--gap-s) var(--gap-s) 4px}
+.fav-card>.group{border-radius:0}
 /* 區段標題右邊的小按鈕（回報）：標題靠左、按鈕靠右，共用卡片的左右對齊線 */
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 var(--inset) var(--gap-s)}
 .sec-head .sec-title{margin:0;min-width:0}

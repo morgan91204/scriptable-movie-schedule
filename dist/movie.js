@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.08-1946
+// @movie-schedule-app 電影行程 v2026.12.08-2005
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -194,7 +194,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .tab-dot{position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bg)}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
-.fav-stack .sec+.sec{margin-top:var(--gap-s)}
+/* 首頁「我的收藏」：切換鈕放在卡片裡，下面接那一種的清單 */
+.fav-card{background:var(--card);border-radius:14px;overflow:hidden}
+.fav-card>.seg{margin:var(--gap-s) var(--gap-s) 4px}
+.fav-card>.group{border-radius:0}
 /* 區段標題右邊的小按鈕（回報）：標題靠左、按鈕靠右，共用卡片的左右對齊線 */
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 var(--inset) var(--gap-s)}
 .sec-head .sec-title{margin:0;min-width:0}
@@ -2166,7 +2169,7 @@ var CHANGELOG = [
     id: "2026-12-08",
     date: "2026/12/08",
     items: [
-      { kind: "better", text: "首頁的收藏展開後，裡面的清單往右縮一格、底色退一階，跟「收藏影城／電影／影人／發行商」各組的標題分得清楚" },
+      { kind: "better", text: "首頁的收藏改成一張「我的收藏」：上面切換影城／電影／影人／發行商，一次只列一種（最多 5 筆，其餘在「看全部」），不會再混在一起；會記得上次看的是哪一種" },
       { kind: "better", text: "影城清單、附近的影城：收藏的影城排在最前面，改在名字後面標一顆實心小星（只有一間影城的縣市也標在影城名字後面），名字不再跟著往右縮、整排對齊" },
       { kind: "better", text: "簡介下方「簡介來自場次通／TMDB」可以點，直接開那部片在場次通或 TMDB 的頁面；「哪些串流可以看」改叫「哪裡可以線上看」" },
       { kind: "better", text: "「資料有誤」回報頁改版：上面看得到走到第幾步，選好電影清單就收起來；原本的類別、上映日、片長都先帶好，送出前列出「原本 → 改成」；送出鈕一直在最下面，還沒填好會直接寫還缺什麼；選了還沒送就按返回會先問要不要送出" },
