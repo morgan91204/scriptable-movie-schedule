@@ -5580,7 +5580,7 @@ class App {
                 {g[1].map((x) => {
                   const list = this.cinemas.filter((c) => c.city === x);
                   return list.length === 1
-                    ? <Item title={x} subtitle={cinemaLabel(list[0].name)} badge="1 間" onTap={() => this.go(() => this.cinemaView(list[0]), `讀取 ${list[0].name} 的場次…`)} />
+                    ? <Item title={x} subtitle={cinemaLabel(list[0].name)} subFav={this.settings.favorites.indexOf(list[0].id) >= 0} badge="1 間" onTap={() => this.go(() => this.cinemaView(list[0]), `讀取 ${list[0].name} 的場次…`)} />
                     : <Item title={x} badge={`${list.length} 間`} onTap={() => this.go(() => this.cityView(x))} />;
                 })}
               </Section>

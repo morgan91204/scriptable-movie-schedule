@@ -223,6 +223,8 @@ export function Item(props: {
   icon?: string;
   /** 收藏的（影城…）：片名後面一顆實心小星，不佔左邊的圖示位，名字才會對齊 */
   fav?: boolean;
+  /** 副標寫的那一間是收藏的（只有一間影城的縣市）：副標後面一樣標實心小星 */
+  subFav?: boolean;
   right?: string;
   badge?: string;
   onTap?: Handler;
@@ -273,7 +275,7 @@ export function Item(props: {
         <div class={props.tag && !props.kv ? "title tagged" : "title"}>{props.fav ? ((cs) => esc(cs.slice(0, -1).join("")) + `<span class="fav-g">${esc(cs.slice(-1).join(""))}${lucide("star!", 14, "fav-mk")}</span>`)(Array.from(props.title)) : esc(props.title)}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
         {/* 多行說明（用換行分開）：每行各自一行、太長就截斷，第二行起淡一階 */}
         {props.segs && props.segs.length ? <div class="sub segs"><div>{props.segs.map((t) => `<span>${esc(t)}</span>`).join("")}</div></div> : null}
-        {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}</div>) : null}
+        {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}{props.subFav ? lucide("star!", 12, "fav-mk") : null}</div>) : null}
       </div>
       {props.badge ? <span class="badge">{esc(props.badge)}</span> : null}
       {props.right ? <span class="right">{props.tone ? <span class="rv">{iconLead(esc(props.right), 15)}</span> : iconLead(esc(props.right), 15)}</span> : null}
