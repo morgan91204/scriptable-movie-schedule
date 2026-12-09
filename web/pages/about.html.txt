@@ -56,7 +56,7 @@ footer a{margin-right:14px}
 <li><strong>影展</strong>：各影展的片單與場次。</li>
 <li><strong>收藏與通知</strong>：收藏影城、電影、影人、發行商；收藏的片開放場次、上映、快下檔時通知你。</li>
 <li><strong>片刻評分與貼文</strong>：1～10 分、心得標籤、貼文討論區。</li>
-<li><strong>我的片單與社群</strong>（要登入）：觀影紀錄、特典收藏、個人頁、追蹤片友、年度回顧；可以從 Letterboxd 匯入，也可以把自己的資料匯出。</li>
+<li><strong>我的片單與社群</strong>（要登入）：觀影紀錄、特典、個人頁、追蹤片友、年度回顧；可以從 Letterboxd 匯入，也可以把自己的資料匯出。</li>
 </ul>
 
 <h2>感謝場次通</h2>
@@ -81,7 +81,7 @@ footer a{margin-right:14px}
 <li><strong>每週海報特典</strong>：只放 Threads 上特典整理文章的連結，點了前往原文；不複製作者的內容或圖片。</li>
 <li><strong>影廳座位建議</strong>（試用）：Wei Lee〈電影院座位個人喜好〉，依 CC BY-SA 4.0 使用。</li>
 <li><strong>哪些串流看得到</strong>：只提供前往 Streamap 上那部片頁面的連結。</li>
-<li><strong>特典收藏的配圖</strong>：TMDB 上那部片的海報與背景圖，或使用者自己拍的照片（只當那筆特典的圖，不會變成電影海報）。</li>
+<li><strong>特典的配圖</strong>：TMDB 上那部片的海報與背景圖，或使用者自己拍的照片（只當那筆特典的圖，不會變成電影海報）。</li>
 </ul>
 
 <h2>資料多久更新</h2>

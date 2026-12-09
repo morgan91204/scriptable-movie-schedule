@@ -1354,7 +1354,7 @@ class App {
       { label: "電影頁", text: "片刻的電影頁一頁看完：簡介、海報、預告、四大評分、導演編劇演員、票房，還有全台的場次。" },
       { label: "四大評分", text: "想知道一部片值不值得看，我都先開片刻：IMDb、爛番茄、爆米花、TMDB 四個評分一次看。" },
       { label: "寫影評", text: "片刻可以幫每部看過的電影打分數、寫心得，討論區還能看別人的想法，也能跟朋友互相追蹤、看對方最近看了哪幾部。" },
-      { label: "特典收藏", text: "看電影拿到的海報、小卡，片刻可以拍照記成特典收藏，也查得到每部片有發哪些特典。" },
+      { label: "我的特典", text: "看電影拿到的海報、小卡，片刻可以拍照記下來，也查得到每部片有發哪些特典。" },
       { label: "影人作品", text: "片刻查得到導演、編劇、演員的介紹和所有作品，喜歡的影人還能收藏起來。" },
       { label: "看票房", text: "片刻看得到每週和歷年的台灣票房，可以照國別、發行商、類別篩選，再照票房或評分排。" },
       { label: "影展", text: "影展的片單、時刻表和簡介，片刻都整理好了，排片方便很多。" },
@@ -1674,23 +1674,26 @@ class App {
     );
   }
   /** 設定 → 我的片單：自己看過、評過的片（追蹤對象的動態、找人在底部的「社群」頁籤） */
-  async diaryView(): Promise<string> {
+  /** 我的片單（自己的個人頁）。embed：放進社群頁的「我」分頁，只回內容、不包 Page */
+  async diaryView(embed = false): Promise<string> {
     const sy = this.sync();
+    const wrap = (inner: string) => (embed ? inner : <Page title="我的片單" onBack={() => this.back()}>{inner}</Page>);
     if (!sy || !sy.on())
-      return (
-        <Page title="我的片單" onBack={() => this.back()}>
+      return wrap(
           <Section hint="登入後，你評過分、發過文的片會集中在這裡，換裝置也在；還可以標記看過的日期。想要的話可以取一個暱稱、公開個人頁，讓別人追蹤你，也去追蹤別人。不登入也能照常匿名評分。">
             <Item icon="🎞" title="用 Google 登入，開始記錄" subtitle="伺服器只存帳號的識別碼（經過雜湊）；email 只留在這台裝置上顯示用" accent onTap={() => sy && sy.login()} />
           </Section>
-        </Page>
       );
     let me: { user: Profile | null; counts: SocialCounts } | null = null, failed = "";
     try { me = await social("me"); } catch (e) { failed = String((e as Error)?.message || e); }
-    if (!me) return <Page title="我的片單" onBack={() => this.back()}><Note kind="warn" text={failed} /></Page>;
+    if (!me) return wrap(<Section><Note kind="warn" text={failed} /></Section>);
     const user = me.user;
     // 還沒取暱稱：先帶去設定（可以按「稍後再說」跳過，只用不公開的片單）
     this.hasProfile = !!user;
-    if (!user && !profileSkipped()) return this.profileEditView(null, true);
+    if (!user && !profileSkipped()) {
+      if (!embed) return this.profileEditView(null, true);
+      return <Section hint="取一個暱稱、公開個人頁，別人才找得到你、能追蹤你；也可以先不取，只用自己看得到的片單。"><Item icon="👤" title="先取一個暱稱" accent onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(null, true)); }} /></Section>;
+    }
     let body = "";
     {
       const list = await this.myDiary().catch(() => null);
@@ -1713,8 +1716,8 @@ class App {
         </>
       ) : <Section><Note text="片單還是空的。到任何一部電影的頁面評分或標記看過，就會記在這裡。" /></Section>;
     }
-    return (
-      <Page title="我的片單" onBack={() => this.back()}>
+    return wrap(
+      <>
         <Section>
           {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(""), "讀取特典…") : this.go(() => this.profileListView("", kind), "讀取中…")), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，貼文也是匿名。你還是可以追蹤別人。" />}
           <div class="pf-btns">
@@ -1725,19 +1728,30 @@ class App {
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => this.openPeople()}>{PERSON_ADD}</button>
           </div>
         </Section>
-        <Section>
-          {IS_WEB ? <Item icon="✨" title="年度回顧" subtitle="這一年看了什麼，做成一張圖分享" onTap={() => { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); }} /> : null}
-          <Item icon="🔖" title="待看清單" subtitle={(this.settings.watch || []).length ? "" : "有興趣、還沒看的片先記下來"} right={(this.settings.watch || []).length ? `${(this.settings.watch || []).length} 部` : ""} onTap={() => this.openWatch()} />
-          <Item icon="🎁" title="特典收藏" subtitle={me.counts && me.counts.gifts ? "" : "看電影拿到的海報、小卡，記在這裡"} right={me.counts && me.counts.gifts ? `${me.counts.gifts} 件` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
-        </Section>
-        {IS_WEB ? (
-          <Section>
-            <Item icon="📥" title="從 Letterboxd 匯入" subtitle="把 Letterboxd 上的分數、觀影紀錄和影評搬過來（影評會變成貼文）" onTap={() => { this.lbx = null; this.go(() => this.lbxView()); }} />
-            <Item icon="📤" title="匯出我的資料" subtitle="選要帶哪些內容：做成 Letterboxd 的匯入檔，或一份完整備份" onTap={() => { this.exp = null; this.go(() => this.exportView()); }} />
-          </Section>
-        ) : null}
+        {this.meShortcuts(me.counts && me.counts.gifts ? me.counts.gifts : 0)}
         {body}
-      </Page>
+      </>
+    );
+  }
+  meStyle: "grid" | "list" = "grid"; // 「我」頁的捷徑：四格／一列一列（給使用者選的兩個版本）
+  /** 「我」頁：待看清單、我的特典、年度回顧三個捷徑（看過的片就在下面的片單） */
+  meShortcuts(gifts: number): string {
+    const watchN = (this.settings.watch || []).length;
+    const year = () => { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); };
+    const gift = () => this.go(() => this.giftsView(""), "讀取特典…");
+    if (this.meStyle === "grid") return (
+      <div class="me-tiles">
+        <button class="me-tile" onTap={() => this.openWatch()}><span class="mt-i" aria-hidden="true">{emojiIcon("🔖", 22) || "🔖"}</span><b>{watchN ? `${watchN}` : "－"}</b><span>待看清單</span></button>
+        <button class="me-tile" onTap={gift}><span class="mt-i" aria-hidden="true">{emojiIcon("🎁", 22) || "🎁"}</span><b>{gifts ? `${gifts}` : "－"}</b><span>我的特典</span></button>
+        {IS_WEB ? <button class="me-tile" onTap={year}><span class="mt-i" aria-hidden="true">{emojiIcon("✨", 22) || "✨"}</span><b>{`${new Date().getFullYear()}`}</b><span>年度回顧</span></button> : null}
+      </div>
+    );
+    return (
+      <Section>
+        {IS_WEB ? <Item icon="✨" title="年度回顧" subtitle="這一年看了什麼，做成一張圖分享" onTap={year} /> : null}
+        <Item icon="🔖" title="待看清單" subtitle={watchN ? "" : "有興趣、還沒看的片先記下來"} right={watchN ? `${watchN} 部` : ""} onTap={() => this.openWatch()} />
+        <Item icon="🎁" title="我的特典" subtitle={gifts ? "" : "看電影拿到的海報、小卡，記在這裡"} right={gifts ? `${gifts} 件` : ""} onTap={gift} />
+      </Section>
     );
   }
   // ── 匯出我的資料（只有網頁版）：給 Letterboxd 的匯入檔，或一份完整備份。要帶哪些內容由使用者勾 ──
@@ -2194,7 +2208,7 @@ class App {
     else if (tab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
     else if (tab === "log") this.openLog();
     else if (tab === "now" || tab === "past") { this.movieMode = tab === "now" ? "box" : "year"; this.switchTab("movies"); }
-    else if (tab === "diary") { this.switchTab("settings"); if (signedIn()) { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); } }
+    else if (tab === "diary") { this.feedTab = "me"; this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.switchTab("activity"); } // 舊的「我的片單」連結：開社群的「我」
     else if (tab === "notify") { this.switchTab("settings"); this.go(() => this.notifyView()); }
     else if (tab === "feedback") { this.switchTab("settings"); this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); } // 從「你的意見回饋有新進度」的通知點進來
     else if (tab === "soon" || tab === "fest") { this.movieMode = tab; this.switchTab("movies"); }
@@ -2659,7 +2673,7 @@ class App {
           </div>
         </Section>
         {p.counts && p.counts.gifts && p.gifts && p.gifts.length ? (
-          <Section title={`特典收藏（${p.counts.gifts}）`}>
+          <Section title={`特典（${p.counts.gifts}）`}>
             {/* 一排可以左右滑的海報；還有更多的話，最後一格是「看全部」 */}
             <div class="gf-strip">
               {p.gifts.map((g) => this.giftTile(g, true, false))}
@@ -3226,7 +3240,7 @@ class App {
       stats: [
         rated.length ? { v: (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1), unit: "分", label: "平均評分" } : { v: "-", label: "平均評分" },
         { v: genre || "-", label: "最常看的類型" },
-        { v: String(giftN), unit: "件", label: "特典收藏" },
+        { v: String(giftN), unit: "件", label: "特典" },
         { v: String(rated.filter((e) => e.s >= 9).length), unit: "部", label: "給了 9 分以上" },
         { v: String(es.filter((e) => e.x).length), unit: "則", label: "貼文" },
         { v: String(peak + 1), unit: "月", label: "看最多的月份" },
@@ -3308,7 +3322,7 @@ class App {
     for (const g of sorted) { const y = by === "title" ? "" : day(g).slice(0, 4); const grp = years.find((x) => x.y === y); if (grp) grp.items.push(g); else years.push({ y, items: [g] }); }
     const add = () => { this.giftQ = ""; this.go(() => this.giftPickView()); };
     return (
-      <Page title="特典收藏" subtitle={name || undefined} onBack={() => this.back()} right={!name && !failed && list.length ? <button class="bar-save" aria-label="新增特典" onTap={add}>＋ 新增</button> : undefined}>
+      <Page title={name ? "特典" : "我的特典"} subtitle={name || undefined} onBack={() => this.back()} right={!name && !failed && list.length ? <button class="bar-save" aria-label="新增特典" onTap={add}>＋ 新增</button> : undefined}>
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
           <Section>
             <Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。看電影拿到的海報、小卡，都可以記在這裡。"} />
@@ -4410,7 +4424,7 @@ class App {
     );
   }
   feedMem: { list: DiaryEntry[]; more: boolean; following: number; tab: "rec" | "fol"; rest?: FeedRef[]; sug?: FeedSug[] } | null = null; // 動態：讀過的先留著（按讚、從別頁返回不用整份重讀；點社群頁籤時重讀）
-  feedTab: "rec" | "fol" = "rec"; // 社群：為你推薦（照分數排）／追蹤中（照時間排）
+  feedTab: "rec" | "fol" | "me" = "rec"; // 社群：為你推薦（照分數排）／追蹤中（照時間排）／我（自己的個人頁和片單，跟「我的片單」同一份）
   feedOpen: string[] = []; // 合併起來的卡片（同一部片多人、同一個人一天評了幾部）：哪幾張展開了
   sugDone: Record<string, string> = {}; // 你可能想追蹤：按過追蹤的（following／requested）
   /** 推（1）／噓（-1），再點一次同一個就收回。有貼文的 = 推噓那則貼文（跟討論區同一個數字）；只有分數的 = 這筆紀錄自己的推噓 */
@@ -4439,6 +4453,15 @@ class App {
         </Page>
       );
     { const p = this.push(); if (this.pushJob) await Promise.race([this.pushJob, sleep(1500)]); this.pushSt = p ? await p.refresh().catch(() => "") : ""; }
+    const seg = <div class="feed-seg"><Seg active={this.feedTab} items={[{ id: "rec", label: "為你推薦" }, { id: "fol", label: "追蹤中" }, { id: "me", label: "我" }]} onPick={(id: string) => { this.feedTab = id === "fol" ? "fol" : id === "me" ? "me" : "rec"; this.feedOpen = []; this.fcEntry = null; if (id === "me") { this.diaryMem = null; this.diaryUndated = false; } }} /></div>;
+    const head = { left: <button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>, right: <button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button> };
+    if (this.feedTab === "me")
+      return (
+        <Page title="社群" left={head.left} right={head.right}>
+          {this.pushNudge()}
+          <div data-busy="1">{seg}{await this.diaryView(true)}</div>
+        </Page>
+      );
     {
       if (this.feedMem && this.feedMem.tab !== this.feedTab) this.feedMem = null;
       if (!this.feedMem) {
@@ -4462,10 +4485,10 @@ class App {
         } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
       };
       return (
-        <Page title="社群" left={<button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>} right={<button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button>}>
+        <Page title="社群" left={head.left} right={head.right}>
           {this.pushNudge()}
           <div data-busy="1">
-          <div class="feed-seg"><Seg active={this.feedTab} items={[{ id: "rec", label: "為你推薦" }, { id: "fol", label: "追蹤中" }]} onPick={(id: string) => { this.feedTab = id === "fol" ? "fol" : "rec"; this.feedOpen = []; this.fcEntry = null; }} /></div>
+          {seg}
           {!r ? <Section><Note kind="warn" text="動態暫時讀不到" /></Section> : r.list.length ? (
             <div class="po-list">{this.feedCards(r, thumb)}{r.more ? <button class="po-more" onTap={more}>載入更多</button> : null}</div>
           ) : (
@@ -6292,17 +6315,11 @@ class App {
     // 送過回饋的人：看看有沒有還沒看過的回覆（最多等 0.6 秒，不拖慢設定頁；沒送過的不問伺服器）
     const fbList = feedbackSent() ? await Promise.race([loadMyFeedback().catch(() => null), sleep(600).then(() => null)]) : null;
     const fbNew = fbList ? feedbackUnread(fbList) : 0;
-    // 特典張數：還沒讀過就等一下（最多 0.6 秒），讀不到就先不顯示數字
-    if (signedIn() && !this.giftMem) await Promise.race([this.myGifts().catch(() => []), sleep(600)]);
     this.calendarName = (await currentCalendar(this.settings)).title;
     return (
       <Page title="設定">
         {await this.accountSection()}
-        <Section title="我的收藏">
-          {/* 我的片單從最上面的頭像那一列進（同一頁）；特典收藏：登入的人直接進收藏牆，沒登入的點了先帶去登入 */}
-          {signedIn()
-            ? <Item icon="🎁" title="特典收藏" subtitle={this.giftMem && !this.giftMem.length ? "看電影拿到的海報、小卡，記在這裡" : ""} right={this.giftMem && this.giftMem.length ? `${this.giftMem.length} 件` : ""} onTap={() => this.go(() => this.giftsView(""), "讀取特典…")} />
-            : <Item icon="🎁" title="特典收藏" subtitle="登入後可以記下看電影拿到的海報、小卡" onTap={() => this.go(() => this.diaryView(), "讀取中…")} />}
+        <Section title="收藏" hint="收藏的會出現在首頁；有新場次、上映要不要通知你，在下面的「通知設定」選。">
           <Item icon="🎦" title="收藏影城" right={this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有"} onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />
           <Item icon="🎞" title="收藏電影" right={(this.settings.favMovies || []).length ? `${(this.settings.favMovies || []).length} 部` : "還沒有"} onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />
           <Item icon="👤" title="收藏影人" right={(this.settings.favPeople || []).length ? `${(this.settings.favPeople || []).length} 位` : "還沒有"} onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />
@@ -6311,6 +6328,12 @@ class App {
         <Section title="通知">
           {await this.notifyLink()}
         </Section>
+        {IS_WEB ? (
+          <Section title="資料">
+            <Item icon="📥" title="從 Letterboxd 匯入" subtitle="把 Letterboxd 上的分數、觀影紀錄和影評搬過來" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.lbx = null; this.go(() => this.lbxView()); }} />
+            <Item icon="📤" title="匯出我的資料" subtitle="做成 Letterboxd 的匯入檔，或一份完整備份" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.exp = null; this.go(() => this.exportView()); }} />
+          </Section>
+        ) : null}
         <Section title="加入行事曆">
           {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
           {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}

@@ -1078,6 +1078,12 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pf-faces .av:first-child{margin-left:0}
 .pf-faces .av.emo{font-size:15px}
 .pf-btns{display:flex;gap:8px;padding:0 var(--inset) 16px}
+/* 「我」頁的捷徑：一排三格（待看、特典、年度回顧），跟卡片同寬、同圓角 */
+.me-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-s);margin-top:var(--gap-m)}
+.me-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:96px;padding:12px 6px;border-radius:14px;background:var(--card);color:var(--fg)}
+.me-tile .mt-i{display:flex;align-items:center;justify-content:center;height:24px;color:var(--accent)}
+.me-tile b{font-size:var(--t-h3);font-weight:700;line-height:1.2}
+.me-tile>span:last-child{font-size:var(--t-foot);color:var(--fg2)}
 .pf-btn{text-align:center;flex:1 1 0;min-width:0;height:36px;padding:0 10px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:var(--t-sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 窄螢幕（320）：數字和按鈕字縮一點才放得下 */
 @media (max-width:359px){.pf-top{gap:10px}.pf-top .av.big{width:64px;height:64px;font-size:30px}.pf-top .av.big.emo{font-size:36px}.pf-sos{gap:4px}.pf-so{width:26px;height:26px;border-radius:7px}.pf-stat b{font-size:var(--t-call)}.pf-btn{font-size:var(--t-sub2);padding-left:6px;padding-right:6px}}
