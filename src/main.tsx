@@ -4718,33 +4718,58 @@ class App {
         </>
       );
     };
-    const row = (d: Day) => {
-      const total = NAMES.reduce((a, [k]) => a + (d.n[k] || 0), 0);
+    const totalOf = (d: Day) => NAMES.reduce((a, [k]) => a + (d.n[k] || 0), 0);
+    // 每一天的明細（畫面和「複製全部」共用同一份）
+    const facts = (d: Day): [string, string | string[]][] => {
+      const total = totalOf(d);
       const hit = d.n["fetch-hit"] || 0, f = d.n.fetch || 0;
       const parts = NAMES.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
+      return [
+        ["裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料"],
+        ["登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : ""],
+        ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""]],
+        ["帳號", accts(d)],
+        ["互動", acts(d)],
+        ["有收藏", favs(d)],
+        ["分享", evs(d).length ? evs(d) : d.day === today ? "今天還沒有人用（年度回顧、分享）" : ""],
+        ["點進來", ins(d)],
+        ["送出通知", pushes(d)],
+        ["對外抓取", outs(d)],
+      ];
+    };
+    // 複製全部：純文字，直接貼給別人看（各小時照台灣時間 8 點起排）
+    const copyAll = async () => {
+      const out: string[] = [`片刻用量（最近 ${days.length} 天，複製於 ${new Date().toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false })}）`];
+      if (totals) out.push("", "【帳號總數】", `登入過 Google 的帳號 ${num(totals.accounts)} 個`, `目前登入中的裝置 ${num(totals.sessions)} 台`, `取了暱稱 ${num(totals.named)} 個（公開 ${num(totals.pub)}）`, `有片單 ${num(totals.diary)} 個`, `開了通知的裝置 ${num(totals.subs)} 台（有登入 ${num(totals.linked)}）`);
+      if (totals && totals.fav) { out.push("", `【收藏】（同步過設定的 ${num(totals.fav.synced)} 個帳號）`); for (const [k, label, unit] of FAV_STATS) { const g = totals.fav[k]; out.push(`收藏${label} ${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`); } }
+      if (totals && totals.size) { const z = totals.size; out.push("", "【資料量】", `儲存空間 ${z.bytes} bytes（${(z.bytes / 5368709120 * 100).toFixed(3)}% of 5 GB）`, `片單紀錄 ${num(z.entries)} 筆（有貼文 ${num(z.notes)}）`, `追蹤關係 ${num(z.follows)} 筆（等待同意 ${num(z.reqs)}）`, `通知紀錄 ${num(z.activity)} 筆`, `意見回饋 ${num(z.feedback)} 則`); }
+      if (rstats) out.push("", "【評分伺服器】", `有評分的片 ${num(rstats.movies)} 部`, `評分總人次 ${num(rstats.votes)} 次`, `有貼文的片 ${num(rstats.noteMovies)} 部`, `貼文總數 ${num(rstats.notes)} 則`);
+      out.push("", `【每天】（日期是世界標準時間，百分比對每日上限 ${num(LIMIT)} 個請求）`);
+      for (const d of days) {
+        const total = totalOf(d);
+        out.push("", `${d.day}${d.day === today ? "（今天，還沒過完）" : ""}：${num(total)} 個請求｜${Math.round((total / LIMIT) * 1000) / 10}%`);
+        for (const [k, v] of facts(d)) { const a = (Array.isArray(v) ? v : [v]).filter(Boolean); if (a.length) out.push(`${k}：${a.join("；")}`); }
+        const hs = Array.from({ length: 24 }, (_, i) => d.n["h" + String(i).padStart(2, "0")] || 0); // 第 i 格是 UTC i 點＝台灣 i+8 點
+        if (hs.some(Boolean)) out.push(`各小時（台灣 8 點起）：${hs.join(",")}`);
+      }
+      Pasteboard.copy(out.join("\n"));
+      await this.ui.toast("已複製全部用量數據");
+    };
+    const row = (d: Day) => {
+      const total = totalOf(d);
       const pct = Math.round((total / LIMIT) * 1000) / 10;
       return (
         <div class="us-day">
           <div class="us-top"><b>{esc(d.day.slice(5).replace("-", "/"))}{d.day === today ? "（今天）" : ""}</b><span>{num(total)} 個請求｜{pct}%</span></div>
           <div class="us-bar"><i style={`width:${Math.min(100, Math.max(1, pct))}%`} class={pct >= 80 ? "bad" : pct >= 50 ? "warn" : ""} /></div>
-          <dl class="us-kv">
-            {kv("裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料")}
-            {kv("登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : "")}
-            {kv("請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""])}
-            {kv("帳號", accts(d))}
-            {kv("互動", acts(d))}
-            {kv("有收藏", favs(d))}
-            {kv("分享", evs(d).length ? evs(d) : d.day === today ? "今天還沒有人用（年度回顧、分享）" : "")}
-            {kv("點進來", ins(d))}
-            {kv("送出通知", pushes(d))}
-            {kv("對外抓取", outs(d))}
-          </dl>
+          <dl class="us-kv">{facts(d).map(([k, v]) => kv(k, v)).join("")}</dl>
           {hours(d)}
         </div>
       );
     };
     return (
       <Page title="用量" subtitle="最近 14 天" onBack={() => this.back()}>
+        {days.length || totals ? <Section><Button label="複製全部用量數據" kind="secondary" onTap={copyAll} /></Section> : null}
         {totals ? (
           <Section title="帳號總數" hint="登入過的帳號：目前登入中、同步過設定、取過暱稱或有片單的帳號合起來算（登出後又沒留任何資料的不算）。「每天有幾個登入的帳號打開」列在下面每一天裡，從這一版上線開始數。">
             <Item kv title="登入過 Google 的帳號" right={`${num(totals.accounts)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("accounts"), "讀取中…")} />
