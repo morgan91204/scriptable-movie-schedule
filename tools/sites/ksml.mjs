@@ -4,7 +4,7 @@
 // 所以照日期先後問，最多 LIMIT 個；只收「那一天每部片都讀到了」的日期（只讀到一半的那天不收，免得片單缺片）。
 // 版本：「五廳 數位英語」→「數位 英語」（場次通這間只寫「數位」、不寫廳，跟著不寫廳）
 const BASE = "https://ksml.centuryasia.com.tw";
-const LIMIT = 30;
+const LIMIT = 150; // 6 小時一次，約 6 天份
 const LANG = { 國語: "華語", 中文: "華語", 華語: "華語", 菲語: "菲律賓語" };
 const ver = (s) => {
   const v = String(s || "").trim().replace(/^\S*廳\s*/, ""); // 拿掉廳
