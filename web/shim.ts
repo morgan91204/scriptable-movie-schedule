@@ -229,8 +229,8 @@ async function cardFont(text: string): Promise<void> {
 }
 /** 圖卡上的標語（品牌標記下面那一行），各種圖卡共用；跟宣傳圖、網頁介紹同一句 */
 const TAGLINE = "影迷的每一個片刻";
-/** 圖卡上的品牌色：跟 App 圖示的橘色播放鍵同一色系（App 介面本身維持藍色） */
-const BRAND = "#ff9f0a";
+/** 圖卡上的強調色：跟 App 深色模式的藍色一樣，宣傳圖也是藍字（使用者選的） */
+const BRAND = "#0a84ff";
 /** 圖卡上分數的顏色（7 分以上綠、4 分以上黃、其他紅）：圖卡是深色底，跟 App 深色模式的評分顏色一樣 */
 const SCORE_COL = ["#30d158", "#ffb340", "#ff6961"];
 function wrapText(c: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
@@ -360,7 +360,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   const [logo, ...posters] = await Promise.all([loadImg("/icon-192.png", false), ...sp.top.map((t) => loadImg(withPosters ? t.poster : "", true))]);
   c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
   let glow = c.createRadialGradient(160, T - 60, 0, 160, T - 60, 900); glow.addColorStop(0, sp.color + "70"); glow.addColorStop(1, sp.color + "00"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
-  glow = c.createRadialGradient(W, H, 0, W, H, 800); glow.addColorStop(0, "rgba(255,159,10,.2)"); glow.addColorStop(1, "rgba(255,159,10,0)"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  glow = c.createRadialGradient(W, H, 0, W, H, 800); glow.addColorStop(0, "rgba(10,132,255,.2)"); glow.addColorStop(1, "rgba(10,132,255,0)"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
   const gap = story ? 34 : 30;
   let y = T;
   // 頭像、暱稱、年份
@@ -368,7 +368,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
   drawFace(c, face, X + av / 2, y + av / 2, av / 2);
   c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
-  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(255,159,10,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + 43);
+  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + 43);
   c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 38px ${FONT}`; c.fillText(sp.name, X + av + 22, y + 38, CW - av - 22 - yw - 20);
   c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText("我的電影年度回顧", X + av + 22, y + 76);
   y += av + gap;
@@ -418,7 +418,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
     const bx0 = X + 26, bwid = (CW - 52 - 11 * 12) / 12, top = y + 24, base = y + hh - 46, peak = sp.months.indexOf(mx);
     sp.months.forEach((v, i) => {
       const h2 = v ? Math.max(8, (v / mx) * (base - top)) : 6;
-      c.fillStyle = !v ? "rgba(255,159,10,.2)" : i === peak ? BRAND : "rgba(255,159,10,.55)"; // 看最多的那個月最亮 rr(c, bx0 + i * (bwid + 12), base - h2, bwid, h2, 5); c.fill();
+      c.fillStyle = !v ? "rgba(10,132,255,.2)" : i === peak ? BRAND : "rgba(10,132,255,.55)"; // 看最多的那個月最亮 rr(c, bx0 + i * (bwid + 12), base - h2, bwid, h2, 5); c.fill();
       c.fillStyle = "#98989d"; c.font = `22px ${FONT}`; c.textAlign = "center"; c.fillText(String(i + 1), bx0 + i * (bwid + 12) + bwid / 2, base + 28);
     });
     c.textAlign = "left";
@@ -449,14 +449,14 @@ async function topCard(sp: TopSpec, kind: "story" | "post", withPosters = true):
   const [logo, ...posters] = await Promise.all([loadImg("/icon-192.png", false), ...sp.items.map((t) => loadImg(withPosters ? t.poster : "", true))]);
   c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
   let glow = c.createRadialGradient(160, T - 60, 0, 160, T - 60, 900); glow.addColorStop(0, sp.color + "70"); glow.addColorStop(1, sp.color + "00"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
-  glow = c.createRadialGradient(W, H, 0, W, H, 800); glow.addColorStop(0, "rgba(255,159,10,.2)"); glow.addColorStop(1, "rgba(255,159,10,0)"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  glow = c.createRadialGradient(W, H, 0, W, H, 800); glow.addColorStop(0, "rgba(10,132,255,.2)"); glow.addColorStop(1, "rgba(10,132,255,0)"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
   // 頭像、暱稱、年份（跟年度回顧同一個頁首）
   let y = T;
   const av = 84; c.beginPath(); c.arc(X + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
   drawFace(c, face, X + av / 2, y + av / 2, av / 2);
   c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
-  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(255,159,10,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + 43);
+  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + 43);
   c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 38px ${FONT}`; c.fillText(sp.name, X + av + 22, y + 38, CW - av - 22 - yw - 20);
   c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText("我排的名次・我的評分", X + av + 22, y + 76);
   y += av + (story ? 40 : 28);
