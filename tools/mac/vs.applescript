@@ -13,7 +13,7 @@ on run argv
 			my closeWin(wid)
 			return "威秀：被擋了"
 		end if
-		set s to my js(wid, "[...new Set([...document.querySelectorAll('a[href*=\"theater/detail.aspx?id=\"]')].map(a=>(a.href.match(/id=(\\d+)/)||[])[1]).filter(Boolean))].join(',')")
+		set s to my js(wid, "[...new Set([...document.querySelectorAll('a[href]')].map(a=>a.href).filter(h=>/theater\\/detail\\.aspx\\?id=\\d+/i.test(h)).map(h=>h.match(/id=(\\d+)/)[1]))].join(',')")
 		set AppleScript's text item delimiters to ","
 		repeat with i in (text items of s)
 			if (i as text) is not "" and (ids does not contain (i as text)) then set end of ids to (i as text)
