@@ -28,7 +28,8 @@ const SITES = {
   "at-t03311": "tyac", "at-t04426": "times", "at-t04901": "nantou", "at-t04902": "shanming",
   "at-t06602": "ntmovie", "at-t06623": "cmmovie", "at-t07726": "kfa", "at-t03804": "hccc",
   "century-kaohsiung": "ksml", "at-t02a06": "halar", "at-t03302": "sbc",
-  "at-t03902": "ilan2", "at-t03904": "ilan3", "at-t04404": "srm", "at-t04405": "ccmovie",
+  "at-t03904": "ilan3", "at-t04404": "srm", "at-t04405": "ccmovie",
+  // 宜蘭日新（ilan2）先不用：2026-12-10 官網 6 場、開眼 14 場，時間也對不上（官網 13:25、開眼 13:30），併起來會兩邊混在一起
 };
 const ids = [...Object.keys(VISTA), ...Object.keys(CMPC), ...Object.keys(TIXI), ...Object.keys(PAGE), ...Object.keys(SITES)].filter((id) => !process.env.CHAINS_ONLY || process.env.CHAINS_ONLY.split(",").includes(id)); // CHAINS_ONLY：測試時只讀這幾間
 

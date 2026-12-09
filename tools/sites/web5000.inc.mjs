@@ -17,7 +17,7 @@ export async function web5000(ctx, url) {
   for (const b of html.split('<div class="showtime-item"').slice(1)) {
     const title = tidy(text((/class="m_title">([^<]*)/.exec(b) || [])[1]));
     if (!title) continue;
-    const runtime = Number((/片長：\s*<div>\s*(\d+)/.exec(b) || [])[1]) || 0;
+    const runtime = Number((/片長：(?:\s|<\/?\w+>)*(\d+)/.exec(b) || [])[1]) || 0;
     for (const pane of b.split(/<div id="jump\d+_/).slice(1)) {
       const day = (/^(\d{4}-\d\d-\d\d)/.exec(pane) || [])[1];
       if (!day || day < today) continue;
