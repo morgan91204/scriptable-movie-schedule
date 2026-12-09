@@ -34,7 +34,13 @@ on run argv
 			my openUrl(wid, "https://www.vscinemas.com.tw/theater/detail.aspx?id=" & i)
 		end if
 		if my blocked(wid) then exit repeat
-		set h to my js(wid, "(()=>{const c=document.documentElement.cloneNode(true);c.querySelectorAll('script,style,noscript,svg,link,meta,iframe,img,select,header,footer').forEach(e=>e.remove());return '<!-- '+location.href+' -->'+c.outerHTML})()")
+		-- 場次表有時比頁面晚出來（MUVIE 台中）：最多再等 15 秒
+		repeat 15 times
+			if my js(wid, "document.querySelector('.theaterTime article, .bookList') ? 'y' : ''") is "y" then exit repeat
+			delay 1
+		end repeat
+		-- 開頭記下網址和頁面裡的 iframe（場次表如果放在 iframe 裡，看得出要改讀哪裡）
+		set h to my js(wid, "(()=>{const f=[...document.querySelectorAll('iframe')].map(e=>e.src).filter(Boolean).join(' ');const c=document.documentElement.cloneNode(true);c.querySelectorAll('script,style,noscript,svg,link,meta,iframe,img,select,header,footer').forEach(e=>e.remove());return '<!-- '+location.href+' -->'+(f?'<!-- iframe: '+f.replace(/--/g,'')+' -->':'')+c.outerHTML})()")
 		if length of h > 5000 then
 			my writeFile(outDir & "/vs-" & i & ".html", h)
 			set got to got + 1
