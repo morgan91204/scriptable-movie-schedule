@@ -87,7 +87,7 @@
 ## 其他固定做法
 
 - 分享連結一律用 `${SITE_URL}/s?…`（參數跟 `/?…` 一樣，App 照舊讀網址參數）：只有 `/s` 經過網頁伺服器，由 `web/og.js` 把那部片、影人、影城、影展片、個人頁的標題、說明、預覽圖寫進首頁開頭；平常開 App 還是直接拿靜態檔，不增加請求量。舊的 `/?…` 連結照常能用，預覽維持共用的 `og.png`。
-  - 預覽圖由資料流程畫（`tools/og.mjs`，在 `meta.yml` 最後一步，用 Actions 內建的 Chrome＋`playwright-core`，字型用思源黑體），發佈到 `og` 分支（`tools/publish-og.sh`，只留一個提交），網頁伺服器的 `/og/…` 轉送。海報、類別、片長、評分問 App 同一套資料層（`serverPoster`、`movieGenres`、`runtimeLabel`、`serverMeta`），資料沒變不重畫；下檔的片再留 30 天。影人只畫上映中、即將上映電影的導演和演員表前 3 位，照片照人物編號向 TMDB 問一次、記在 `og.json`。
+  - 預覽圖由資料流程畫（`tools/og.mjs`，在 `meta.yml` 最後一步，用 Actions 內建的 Chrome＋`playwright-core`，字型用思源黑體），發佈到 `og` 分支（`tools/publish-og.sh`，只留一個提交），網頁伺服器的 `/og/…` 轉送。海報、類別、片長、評分問 App 同一套資料層（`serverPoster`、`movieGenres`、`runtimeLabel`、`serverMeta`），資料沒變不重畫；下檔的片再留 30 天。影人只畫上映中、即將上映電影的導演和演員表前 3 位，照片照人物編號向 TMDB 問一次、記在 `og.json`；其他影人由 `web/og.js` 照影人頁同一份資料（`person`）寫名字和作品，圖用 TMDB 人物照的小圖。
   - 個人頁的預覽（使用者定的）：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶數字和內容。貼文的連結只寫「片友的心得」，不放心得內容。
 - 排程：資料流程（場次與電影資料、票房、歷年評分、備份）由網頁伺服器在整點啟動（`web/worker.js` 的 `scheduled`）；GitHub 自己的排程實際上常整天不跑，只當備援。各排程的狀況看 `/api/data-status`（設定頁「資料更新狀況」、管理員專區「排程狀況」），新增排程時把它加進 `STATUS_FLOWS` 和 `DATA_FLOWS`。
 

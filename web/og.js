@@ -55,10 +55,21 @@ async function previewOf(q, env, origin) {
     return { t, d: [bio, nums].filter(Boolean).join("｜") || `${u.name} 在片刻記錄看過的電影。`, ...(/^https:\/\/i\.ibb\.co\//.test(u.ph || "") ? { img: u.ph, small: 1 } : {}) };
   }
   const og = await ogData(env);
-  if (!og) return null;
-  // 影人（?pe=TMDB 人物編號）
+  // 影人（?pe=TMDB 人物編號）：資料流程畫過的（上映中、即將上映電影的導演和主要演員）用畫好的那張；
+  // 其他人照影人頁同一份資料（網頁伺服器查過、存著的；分享的人剛看過，通常已經有了）寫名字和作品，圖用 TMDB 的人物照（小圖）
   const pe = p("pe");
-  if (/^\d{1,9}$/.test(pe)) { const e = (og.pe || {})[pe]; return e ? { t: e.t, d: e.d, img: imgOf(e) } : null; }
+  if (/^\d{1,9}$/.test(pe)) {
+    const e = og && (og.pe || {})[pe];
+    if (e) return { t: e.t, d: e.d, img: imgOf(e) };
+    const req = new Request(origin + "/api/social/person", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", id: Number(pe) }) });
+    const r = await handleSocial(req, env, "/api/social/person").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const per = r && r.person;
+    if (!per || !per.name) return null;
+    const films = (per.films || []).filter((f) => f && f.t);
+    const top = films.slice(0, 2).map((f) => `《${f.t}》`).join("");
+    return { t: `${per.name}｜片刻`, d: (top ? `作品${top}${films.length > 2 ? `等 ${films.length} 部` : ""}。` : "") + "作品、上映中的電影都在片刻。", ...(/^\/[\w.-]+$/.test(per.p || "") ? { img: "https://image.tmdb.org/t/p/w500" + per.p, small: 1 } : {}) };
+  }
+  if (!og) return null;
   // 影城（?c=影城代號）
   const c = p("c");
   if (c) { const e = (og.c || {})[c]; return e ? { t: e.t, d: e.d, img: imgOf(e) } : null; }
