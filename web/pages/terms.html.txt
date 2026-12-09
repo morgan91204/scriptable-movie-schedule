@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>服務條款｜片刻</title>
+<meta name="description" content="片刻的服務條款：服務內容、使用規範、內容管理與免責聲明。">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--fg2:#6e6e73;--line:rgba(60,60,67,.14);--accent:#0066cc}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--line:rgba(84,84,88,.5);--accent:#0a84ff}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:20px 18px 56px}
+nav{font-size:14px;color:var(--fg2);margin-bottom:8px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:28px;line-height:1.3;margin:6px 0 4px}
+h2{font-size:19px;margin:30px 0 8px}
+p,li{color:var(--fg);overflow-wrap:anywhere}
+p{margin:8px 0}
+ul{margin:8px 0;padding-left:22px}
+li{margin:5px 0}
+.meta{color:var(--fg2);font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:14px 0;border:1px solid var(--line)}
+.card p{margin:4px 0}
+footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--fg2)}
+footer a{margin-right:14px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar div{max-width:720px;margin:0 auto;padding:0 18px;height:44px;display:flex;align-items:center}
+.back{display:flex;align-items:center;gap:6px;height:44px;padding-right:12px;font-size:17px}
+.back:hover{text-decoration:none}
+</style>
+</head>
+<body>
+<div class="bar"><div><a class="back" href="/" onclick="try{if(window.opener&amp;&amp;history.length<2){window.close();}else if(history.length>1&amp;&amp;document.referrer.indexOf(location.origin)===0){history.back();return false;}}catch(e){}"><svg viewBox="0 0 10 16" width="10" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg>返回</a>
+</div></div>
+<main>
+<h1>服務條款</h1>
+<p class="meta">最後更新：2026 年 12 月 9 日</p>
+<p>使用「片刻」（以下稱本服務）之前，請先看過這份條款；開始使用即表示你同意這些內容。怎麼處理你的資料，請看<a href="/privacy/">隱私權政策</a>。</p>
+
+<h2>1. 服務內容</h2>
+<p>本服務免費提供電影場次、票房、影展與評分查詢，以及片單、貼文、特典等紀錄功能。目前沒有廣告；未來如果加入廣告或其他收費、贊助方式，會先更新本條款與隱私權政策，並在 App 內公告。功能可能調整、暫停或結束，會盡量事先在 App 內公告。</p>
+
+<h2>2. 資料正確性</h2>
+<p>場次、票價、評分等資料來自場次通、開眼電影網、各影城官網、TMDB、IMDb、爛番茄與國家電影及視聽文化中心等公開來源，可能有延遲或錯誤；購票前請以影城公告為準。本服務不對因此造成的損失負責。</p>
+
+<h2>3. 帳號</h2>
+<p>登入使用 Google 帳號。請不要冒用他人身分或暱稱，帳號由你自己保管；你可以隨時在「設定」裡刪除帳號和所有紀錄。</p>
+
+<h2>4. 你發表的內容</h2>
+<p>貼文、留言、特典照片、大頭貼等內容的權利屬於你。你同意本服務在服務內顯示、備份這些內容，以及做成你自己發起的分享圖卡；不會拿去做其他用途或賣給別人。</p>
+
+<h2>5. 使用規範</h2>
+<p>請不要發表下列內容或做下列行為：</p>
+<ul>
+<li>沒有標「有雷」的劇透</li>
+<li>人身攻擊、歧視、騷擾</li>
+<li>廣告、連結、聯絡方式</li>
+<li>侵害他人著作權或隱私的內容（照片請放自己拍的）</li>
+<li>違法內容</li>
+<li>用程式大量操作，或干擾服務正常運作</li>
+</ul>
+
+<h2>6. 內容管理</h2>
+<p>被多人檢舉的內容會自動摺疊或隱藏；違反使用規範的內容，本服務可以不經通知隱藏或刪除。情節嚴重的帳號，個人頁可能被停用。對處理結果有疑問，可以從 App 裡的「設定 → 意見回饋」反映。</p>
+
+<h2>7. 免責聲明</h2>
+<p>本服務依現狀提供，不保證不中斷或沒有錯誤。本服務不為使用者發表的內容負責；連到其他網站（影城、串流平台、Threads 等）的內容由該網站負責。</p>
+
+<h2>8. 條款變更</h2>
+<p>條款修改時會更新本頁並調整上方的「最後更新」日期；重大變更會在 App 內告知。修改後繼續使用，即表示你同意修改後的條款。</p>
+
+<h2>9. 準據法與管轄</h2>
+<p>本條款依中華民國法律解釋；如有爭議，以臺灣臺北地方法院為第一審管轄法院。</p>
+
+<footer><a href="/">回到「片刻」</a><a href="/about/">關於</a><a href="/privacy/">隱私權政策</a><a href="/terms/">服務條款</a></footer>
+</main>
+<!-- Cloudflare 網站分析：只統計造訪次數、瀏覽器、裝置類型等，不用 Cookie、不辨認個人（見隱私權政策） -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6efde3a32b2943d88fa91d132ff752f7"}'></script>
+</body>
+</html>

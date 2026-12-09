@@ -4853,6 +4853,7 @@ export function ratingTier(kind: "imdb" | "pct", v: number): "good" | "mid" | "b
 export const SITE_URL = "https://app.twmovietime.workers.dev";
 export const ABOUT_URL = SITE_URL + "/about/";
 export const PRIVACY_URL = SITE_URL + "/privacy/";
+export const TERMS_URL = SITE_URL + "/terms/";
 export const COMMUNITY_API = "https://movie-ratings.twmovietime.workers.dev";
 export interface Community {
   n: number; // 評分人數
