@@ -45,6 +45,13 @@ jobs:
         env:
           MAC_KEY: ${{ secrets.MAC_KEY }}
         run: node tools/mac.mjs fetch "$RUNNER_TEMP/mac" || echo "Mac Mini 的資料這次略過"
+      - name: 中山73 的每月節目圖（有新的一則才請 Claude 讀圖；讀出來不合理就沿用上一份，見 tools/zs73.mjs）
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/zs73.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-zs73.json" || echo "還沒有中山73的檔"
+          if [ -n "$ANTHROPIC_API_KEY" ]; then npm i --no-save --no-audit --no-fund @anthropic-ai/sdk@1.19.0 >/dev/null; fi
+          node tools/zs73.mjs "$RUNNER_TEMP/prev-zs73.json" "$RUNNER_TEMP/zs73.json" || echo "中山73這次略過"
       - name: 抓場次通與官網來源的場次（「現在有什麼可以看」用）
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 官網來源的片（誠品…）用英文片名＋片長認出是哪一部
@@ -53,6 +60,7 @@ jobs:
       - name: 讀秀泰、國賓、in89、威秀、新光、喜樂、百老匯、中影官網的場次（補場次通沒有的日期、場次和片）
         env:
           MAC_KEY: ${{ secrets.MAC_KEY }} # 站長的 Mac Mini 讀的官網內容（秀泰、新光、威秀擋雲端機房；見 tools/mac.mjs）
+          ZS73_JSON: ${{ runner.temp }}/zs73.json # 中山73 的場次（上一步讀圖的結果）
         run: |
           NEAR="$RUNNER_TEMP/tw-near.json"; [ -f "$NEAR" ] || NEAR="$RUNNER_TEMP/prev-tw-near.json"
           node tools/showtimes.mjs "$NEAR" "$RUNNER_TEMP/showtimes.json" || echo "秀泰官網場次這次略過"
@@ -116,6 +124,8 @@ jobs:
         run: |
           git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/at.json" at.json "更新資料"
+          git checkout -q -f "$GITHUB_SHA"
+          tools/publish-data.sh "$RUNNER_TEMP/zs73.json" zs73.json "更新資料"
       - name: 發佈場次通場次到 data 分支
         run: |
           git checkout -q -f "$GITHUB_SHA"

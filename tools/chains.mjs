@@ -30,6 +30,7 @@ const SITES = {
   "at-t06602": "ntmovie", "at-t06623": "cmmovie", "at-t07726": "kfa", "at-t03804": "hccc",
   "at-t02a06": "halar", "at-t03302": "sbc",
   "at-t03904": "ilan3", "at-t04404": "srm", "at-t04405": "ccmovie",
+  "at-t04427": "zs73", // 中山73：官網只有每月一張節目圖，由 tools/zs73.mjs 讀成 JSON
   "century-kaohsiung": "ksml", // 一部片一天問一次（約 120 個請求），放最後：用完上限也不會害到別間
   // 宜蘭日新（ilan2）先不用：2026-12-10 官網 6 場、開眼 14 場，時間也對不上（官網 13:25、開眼 13:30），併起來會兩邊混在一起
 };

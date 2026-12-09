@@ -75,6 +75,7 @@
     STREAMS: () => STREAMS,
     STREAM_ICON: () => STREAM_ICON,
     STREAM_MARK: () => STREAM_MARK,
+    TERMS_URL: () => TERMS_URL,
     TMDB_LINKS: () => TMDB_LINKS,
     TW: () => TW,
     TW_FAR_URL: () => TW_FAR_URL,
@@ -82,6 +83,7 @@
     UPCOMING_URL: () => UPCOMING_URL,
     WALL_LANGS: () => WALL_LANGS,
     WATCH_HOW: () => WATCH_HOW,
+    WATCH_MAX: () => WATCH_MAX,
     WEEK: () => WEEK,
     WINDOWS: () => WINDOWS,
     YEAR_RATINGS_URL: () => YEAR_RATINGS_URL,
@@ -253,11 +255,14 @@
     isLate: () => isLate,
     isLocalSrc: () => isLocalSrc,
     isReissue: () => isReissue,
+    isWatch: () => isWatch,
     isoWeek: () => isoWeek,
     issuerRecent: () => issuerRecent,
     issuerTag: () => issuerTag,
     issuersNow: () => issuersNow,
     kmLabel: () => kmLabel,
+    labelWords: () => labelWords,
+    langOf: () => langOf,
     lateIsTonight: () => lateIsTonight,
     lateOnOwnDate: () => lateOnOwnDate,
     linkMovies: () => linkMovies,
@@ -337,6 +342,7 @@
     officialAboutFor: () => officialAboutFor,
     officialCinemasFor: () => officialCinemasFor,
     okFavPeople: () => okFavPeople,
+    onEntryWrite: () => onEntryWrite,
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
@@ -420,6 +426,7 @@
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
     ticketsText: () => ticketsText,
+    tidyLabel: () => tidyLabel,
     titleStem: () => titleStem,
     tmdbFew: () => tmdbFew,
     tmdbMovieUrl: () => tmdbMovieUrl,
@@ -430,6 +437,7 @@
     tmdbTier: () => tmdbTier,
     todayTPE: () => todayTPE,
     toggleFavMovie: () => toggleFavMovie,
+    toggleWatch: () => toggleWatch,
     tomatoLabel: () => tomatoLabel,
     tomatoTier: () => tomatoTier,
     topReviewTags: () => topReviewTags,
@@ -440,16 +448,19 @@
     twReleaseDate: () => twReleaseDate,
     useEvent: () => useEvent,
     useFavPing: () => useFavPing,
+    useOpenPing: () => useOpenPing,
     versionKey: () => versionKey,
     viewingFor: () => viewingFor,
     viewingsOf: () => viewingsOf,
     voteNote: () => voteNote,
     wallLang: () => wallLang,
+    watchSlim: () => watchSlim,
     weekday: () => weekday,
     withLabel: () => withLabel,
     yearCardYear: () => yearCardYear,
     yearRatingKey: () => yearRatingKey,
-    ytScore: () => ytScore
+    ytScore: () => ytScore,
+    zhLabel: () => zhLabel
   });
 
   // src/parsers.gen.ts
@@ -972,6 +983,8 @@ function parseTwMovieDay(doc) {
     "in89-talee": [22.62154, 120.29834],
     "in89-taoyuan": [25.02592, 121.29401],
     "lux": [25.04468, 121.50706],
+    "broadway-gongguan": [25.01211, 121.53653],
+    // 百老匯影城公館店（羅斯福路四段200號）
     "fz15": [25.00956, 121.45605],
     // 府中15（以前是開眼的 at-t02e08）
     "nwac": [22.6611, 120.2816],
@@ -1128,7 +1141,11 @@ function parseTwMovieDay(doc) {
   var NOTIFY_PRE_STEPS = [1, 3, 7];
   var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ...s.notify || {} });
   var notifyQuiet = (p) => ({ on: false, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
-  var notifyFavs = (s) => (s.favMovies || []).map((f) => ({ key: f.key, title: f.title, ...f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {} }));
+  var notifyFavs = (s) => {
+    const list = [...s.favMovies || [], ...notifyPrefs(s).watch !== false ? s.watch || [] : []];
+    const seen = {};
+    return list.filter((f) => seen[f.key] ? false : seen[f.key] = true).slice(0, 400).map((f) => ({ key: f.key, title: f.title, ...f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {} }));
+  };
   var MAPS_LABEL = { apple: "Apple 地圖", google: "Google 地圖" };
   function mapsUrl(name, address, app = "apple", short = false) {
     if (short) return `https://${app === "google" ? "maps.google.com" : "maps.apple.com"}/?q=${encodeURIComponent(name)}`;
@@ -1199,6 +1216,17 @@ function parseTwMovieDay(doc) {
       url: FZ15_URL,
       address: "新北市板橋區府中路15號B1",
       aliases: "府中 府中15 紀錄片放映院 新北市電影館 板橋"
+    },
+    {
+      // 場次通沒收（只有竹北店）、開眼也沒有場次：讀官網的公開資料（影城 → 片單 → 日期 → 場次）
+      id: "broadway-gongguan",
+      name: "百老匯影城公館店",
+      city: "台北市",
+      district: "中正區",
+      source: "broadway",
+      url: "https://www.broadway-cineplex.com.tw/",
+      address: "台北市中正區羅斯福路四段200號4樓",
+      aliases: "百老匯 broadway 公館 台大"
     }
   ];
   var REGIONS = [
@@ -1350,7 +1378,7 @@ function parseTwMovieDay(doc) {
   }
   var DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
   function syncPick(s) {
-    return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, ...s.plans && s.plans.length ? { plans: s.plans } : {}, afterOff: !!s.afterOff, calPlain: !!s.calPlain };
+    return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: s.favPub || {}, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...s.maps ? { maps: s.maps } : {}, ...s.notify ? { notify: s.notify } : {}, ...s.plans && s.plans.length ? { plans: s.plans } : {}, afterOff: !!s.afterOff, calPlain: !!s.calPlain };
   }
   var PLAN_AFTER = 30 * 6e4;
   var PLAN_WITHIN = 7 * 864e5;
@@ -1395,6 +1423,12 @@ function parseTwMovieDay(doc) {
     const out = { ...s };
     if (Array.isArray(r.favorites)) out.favorites = r.favorites.filter((x) => typeof x === "string");
     if (Array.isArray(r.favMovies)) out.favMovies = r.favMovies.filter((f) => f && typeof f.key === "string" && typeof f.title === "string");
+    if (Array.isArray(r.watch)) {
+      const had = {};
+      for (const f of s.watch || []) had[f.key] = f;
+      out.watch = r.watch.filter((f) => f && typeof f.key === "string" && typeof f.title === "string").slice(0, WATCH_MAX).map((f) => had[f.key] ? { ...had[f.key], ...f, poster: had[f.key].poster, en: had[f.key].en } : f);
+    }
+    if (r.favPub && typeof r.favPub === "object") out.favPub = { m: !!r.favPub.m, c: !!r.favPub.c, i: !!r.favPub.i, p: !!r.favPub.p };
     if (Array.isArray(r.favIssuers)) out.favIssuers = issuersNow(r.favIssuers.filter((x) => typeof x === "string"));
     if (Array.isArray(r.favPeople)) out.favPeople = okFavPeople(r.favPeople);
     if (typeof r.ads === "number") out.ads = r.ads;
@@ -1413,6 +1447,7 @@ function parseTwMovieDay(doc) {
       ...remote,
       favorites: Array.isArray(r.favorites) ? uniq([...remote.favorites, ...untouched ? [] : local.favorites], (x) => x) : local.favorites,
       favMovies: uniq([...remote.favMovies || [], ...local.favMovies || []], (x) => x.key),
+      watch: uniq([...remote.watch || [], ...local.watch || []], (x) => x.key).slice(0, WATCH_MAX),
       favIssuers: issuersNow([...remote.favIssuers || [], ...local.favIssuers || []]),
       favPeople: uniq([...remote.favPeople || [], ...local.favPeople || []], (x) => String(x.id))
     };
@@ -1716,10 +1751,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { date: day, dates: Object.keys(dates).sort().slice(0, 4), mixed: sigs.length > 1 && sigs.every((x) => x === sigs[0]), cinemas: cinemas.map(({ sig: _sig, ...c }) => c) };
   }
   async function chainDays(c) {
-    if (!/^(showtimes|ambassador|in89)-/.test(c.id)) return null;
+    if (!/^(showtimes|ambassador|in89|vscinemas|skcinemas|century|broadway|cmpc|miramar)-/.test(c.id)) return null;
     return (await chainAll())?.[c.id]?.schedules || null;
   }
-  var OFFICIAL_FIRST = /^in89-/;
+  var OFFICIAL_FIRST = /^(in89|showtimes|skcinemas)-/;
   var CHAIN_SLUG = "st:";
   var isChainSlug = (slug) => String(slug || "").indexOf(CHAIN_SLUG) === 0;
   var plainTitle = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -1750,7 +1785,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       extraSchedules().catch(() => ({}))
     ]);
     if (!data?.cinemas) return Object.keys(extra2).length ? extra2 : null;
-    return { ...data.cinemas, ...extra2 };
+    const all = { ...data.cinemas, ...extra2 };
+    for (const id of Object.keys(data.cinemas)) {
+      if (id.indexOf("at-") !== 0 || !extra2[id]) continue;
+      const off = data.cinemas[id].schedules || {}, at = extra2[id].schedules || {};
+      const schedules = {};
+      for (const d of Array.from(/* @__PURE__ */ new Set([...Object.keys(off), ...Object.keys(at)]))) schedules[d] = off[d] && off[d].length ? mergeChain(at[d] || [], off[d]) : at[d] || [];
+      all[id] = { ...extra2[id], schedules };
+    }
+    return all;
+  }
+  async function atChainDays(c) {
+    const data = await loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
+    if (!data?.cinemas?.[c.id]) return null;
+    return (await chainAll())?.[c.id]?.schedules || null;
   }
   var extraSchedMem = null;
   function extraSchedules() {
@@ -1799,7 +1847,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var HALL_RE = /^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))/;
   function versionKey(label) {
-    return String(label || "").normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
+    return labelWords(String(label || "")).normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|/／\-]/g, "").toLowerCase();
   }
   function addVersion(list, v) {
     const exact = list.find((x) => x.label === v.label);
@@ -1833,7 +1881,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const known = new Set(out.flatMap((x) => x.times));
     for (const v of tw) {
       const k = versionKey(v.label);
-      const same = out.filter((x) => versionKey(x.label) === k);
+      let same = out.filter((x) => versionKey(x.label) === k);
+      if (!same.length && k) {
+        const pre = out.filter((x) => versionKey(x.label).indexOf(k) === 0);
+        if (pre.length === 1) same = pre;
+      }
       const fresh = v.times.filter((t) => !known.has(t));
       const into = same.find((x) => x.times.some((t) => v.times.indexOf(t) >= 0)) || same[0];
       if (into) {
@@ -1853,7 +1905,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         continue;
       }
       if (!m.runtime && em.runtime) m.runtime = em.runtime;
-      if (!m.rating && em.rating) m.rating = em.rating;
+      if (em.rating) m.rating = em.rating;
       m.versions = mergeOfficial(m.versions, em.versions);
     }
     return out;
@@ -1865,6 +1917,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (c.source === "lux") return luxCinema().catch(() => luxFromAt());
     if (c.source === "nwac") return nwacCinema();
     if (c.source === "fz15") return fz15Cinema();
+    if (c.source === "broadway") return broadwayCinema("Taipei");
     return spotTaipei();
   }
   async function multiDay(c) {
@@ -1941,6 +1994,40 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     for (const list of Object.values(schedules)) for (const m of list) for (const v of m.versions) v.times.sort();
     return { schedules, notice: "標「報名」「索票」的場次不用買票，報名、索票的方式請看官網的票務資訊。" };
+  }
+  var BROADWAY = "https://www.broadway-cineplex.com.tw/Movie/";
+  var BROADWAY_RATING = { yn: "普遍級", yp: "保護級", y12: "輔12級", y15: "輔15級", R: "限制級" };
+  async function broadwayCinema(theater) {
+    const get2 = async (path) => {
+      const j = JSON.parse(await getText(BROADWAY + path));
+      return j && j.status ? j.Data : null;
+    };
+    const today = todayTPE(), last = addDays(today, 7);
+    const films = (await get2(`GetMovieNow/${theater}`) || []).filter((f) => f.item_value).slice(0, 40);
+    if (!films.length) throw new Error("百老匯官網沒有片單");
+    const schedules = {};
+    await Promise.all(films.map(async (f) => {
+      const info = await get2(`GetMovieInfo/${f.item_value}`).catch(() => null);
+      const runtime = Number(info && info.ShowTimes) || 0;
+      const rating = BROADWAY_RATING[String(info && info.filmlevel || "").trim().split(/\s+/).pop() || ""] || "";
+      const dates = (await get2(`GetMovieDate/${theater}/${f.item_value}`).catch(() => null) || []).map((d) => d.item_value).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d) && d >= today && d <= last);
+      for (const d of dates) {
+        const rows = await get2(`GetMovieTime/${theater}/${f.item_value}/${d}`).catch(() => null) || [];
+        for (const r of rows) {
+          const t = String(r.ShowTime || "").trim();
+          if (!/^\d\d:\d\d$/.test(t)) continue;
+          const label = ((String(r.showname || "").match(/\(([^()]+)\)\s*$/) || [])[1] || "").split("/").map((x) => x.trim()).filter(Boolean).map((x) => x === "2D" ? "數位" : { 英文: "英語", 中文: "華語", 國語: "華語" }[x] || x).join(" ") || "一般場";
+          const list = schedules[d] || (schedules[d] = []);
+          let m = list.find((x) => x.title === f.item_name.trim());
+          if (!m) list.push(m = { title: f.item_name.trim(), runtime, rating, versions: [] });
+          let v = m.versions.find((x) => x.label === label);
+          if (!v) m.versions.push(v = { label, times: [] });
+          if (v.times.indexOf(t) < 0) v.times.push(t);
+        }
+      }
+    }));
+    for (const list of Object.values(schedules)) for (const m of list) for (const v of m.versions) v.times.sort();
+    return { schedules, notice: "" };
   }
   var LUX_HALL = { XL: "XL 巨幕廳（800 席）", L: "L 大廳（218 席）" };
   var LUX_AT = ["t02b03", "a02"];
@@ -2025,15 +2112,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function datesOf(c) {
     const today = todayTPE();
     if (c.source === "at") {
-      const days = await Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null)]);
+      const [days, chain] = await Promise.all([Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null)]), atChainDays(c).catch(() => null)]);
       const dates2 = days.filter((d) => !!d && !!d.date && d.movies.length > 0 && d.date >= today).map((d) => d.date);
+      for (const d of Object.keys(chain || {})) if (d >= today && chain[d].length) dates2.push(d);
       const addr = days[0]?.address || c.address || "";
       const own = AT_OWN_SITE[c.id];
       return {
         dates: Array.from(new Set(dates2)).sort(),
         address: addr,
         site: days[0]?.site || (own ? own.site : ""),
-        notice: own && !dates2.length ? own.notice : "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。"
+        notice: chain ? "" : own && !dates2.length ? own.notice : "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。"
       };
     }
     if (c.source === "tw") {
@@ -2090,9 +2178,51 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
     return out;
   }
+  var LANG_ONE = { 華: "華語", 國: "華語", 中: "華語", 英: "英語", 日: "日語", 韓: "韓語", 台: "台語", 粵: "粵語", 法: "法語", 德: "德語", 泰: "泰語", 俄: "俄語", 義: "義大利語", 西: "西班牙語" };
+  var LANG_MULTI = "中文|華語|國語|西班牙|義大利|葡萄牙|印度|印尼|越南|菲律賓|波蘭|阿拉伯|希伯來|土耳其|荷蘭|瑞典|丹麥|挪威|芬蘭|捷克|希臘|匈牙利|冰島|波斯|馬來|烏克蘭|羅馬尼亞|蒙古|客家|閩南|其他|多元";
+  var LANG_L = "(^|[\\s/／‧・·｜|\\-、(（]|[A-Za-z0-9+])";
+  var LANG_R = "(?=$|[\\s/／‧・·｜|\\-、)）(（])";
+  var LANG_RE = new RegExp(`${LANG_L}(${LANG_MULTI}|[${Object.keys(LANG_ONE).join("")}])(語|文)?版?(?:\\((?:CHI|ENG|JPN|KOR|TWN)\\))?${LANG_R}`, "g");
+  var LANG_COMBO = new RegExp(`(^|[\\s/／‧・·｜|\\-])((?:[${Object.keys(LANG_ONE).join("")}]、?){2,})語${LANG_R}`, "g");
+  var PREMIUM = /^(IMAX|MX4D|4DX|SCREENX|DOLBY|ATMOS|LUXE|TITAN|ULTRA|DVA|REMMI|巨幕|寬巨)/i;
+  function langOf(name, suffix) {
+    if (LANG_ONE[name]) return LANG_ONE[name];
+    if (name === "中文" || name === "華語" || name === "國語") return "華語";
+    if (name === "其他") return "其他語言";
+    if (name === "多元") return "多語";
+    return name + "語";
+  }
+  function labelWords(label) {
+    let s = String(label || "");
+    s = s.replace(LANG_COMBO, (_m, l, cs) => l + cs.replace(/、/g, "").split("").map((c) => LANG_ONE[c]).join(" "));
+    s = s.replace(LANG_RE, (m, l, name, suf) => name.length === 1 && !suf && /[A-Za-z0-9]$/.test(l) ? m : l + (/[A-Za-z0-9]$/.test(l) ? " " : "") + langOf(name, suf));
+    return s.replace(/(^|[\s/／‧・·｜|\-])(?:2D ?數位|2D|數位版)(?=$|[\s/／‧・·｜|\-]|[^\x00-\x7f])/gi, "$1數位 ");
+  }
+  function tidyLabel(label) {
+    const s = labelWords(label).replace(/[‧・·/／]/g, " ").replace(/-(?=\s*(?:\dD|數位|[\u3400-\u9fff]+語(?:$|\s)))/g, " ");
+    const toks = s.split(/\s+/).filter(Boolean);
+    const out = [];
+    for (let k = 0; k < toks.length; k++) {
+      const t = toks[k];
+      if (t === "數位" && /2D/i.test(label) && toks.some((x) => PREMIUM.test(x))) continue;
+      if (/語(言)?$|^數位$/.test(t) && toks.indexOf(t, k + 1) > k) continue;
+      out.push(t);
+    }
+    return out.join(" ");
+  }
+  var zhLabel = tidyLabel;
+  var zhMovies = (movies) => movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
   async function moviesOf(c, date) {
+    const r = await moviesOfRaw(c, date);
+    return { ...r, movies: zhMovies(r.movies) };
+  }
+  async function moviesOfRaw(c, date) {
     if (c.source === "at") {
       let d = await atDay(c);
+      const chain = (await atChainDays(c).catch(() => null) || {})[date];
+      if (chain && chain.length) {
+        return { movies: await fillRuntimes(chain), booking: d.site, sourceUrl: `${c.url}${date.replace(/-/g, "")}/`, address: d.address || c.address || "" };
+      }
       if (d.date !== date) d = await atDay(c, date);
       return { movies: await fillRuntimes(d.movies), booking: d.site, sourceUrl: `${c.url}${date.replace(/-/g, "")}/`, address: d.address || c.address || "" };
     }
@@ -2103,7 +2233,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (d.date !== date) d = await twDay(c, date);
       if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
       const movies = extra2 ? OFFICIAL_FIRST.test(c.id) ? extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) })) : mergeChain(d.movies, extra2) : d.movies;
-      return { movies: await fillRuntimes(await supplementHalls(c, date, movies)), booking: d.booking, sourceUrl: `${TW}/cinemas/${c.id}/${date}/`, address: d.address };
+      return { movies: await fillRuntimes(extra2 ? movies : await supplementHalls(c, date, movies)), booking: d.booking, sourceUrl: `${TW}/cinemas/${c.id}/${date}/`, address: d.address };
     }
     const m = await multiDay(c);
     return { movies: await fillRuntimes(m.schedules[date] || []), booking: c.url, sourceUrl: c.url, address: c.address || "" };
@@ -4298,6 +4428,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     s.favMovies = [{ key, title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, ...fid ? { fid } : {}, at: Date.now() }, ...list].slice(0, 200);
     return true;
   }
+  var WATCH_MAX = 300;
+  var watchSlim = (f) => ({ key: f.key, title: f.title, ...f.fest ? { fest: f.fest } : {}, ...f.fid ? { fid: f.fid } : {}, at: f.at });
+  var isWatch = (s, title) => {
+    const k = dataKey(title);
+    return (s.watch || []).some((f) => f.key === k);
+  };
+  function toggleWatch(s, m) {
+    const key = dataKey(m.title), list = s.watch || [];
+    if (list.some((f) => f.key === key)) {
+      s.watch = list.filter((f) => f.key !== key);
+      return false;
+    }
+    const fid = m.fest ? "" : dataFid[key] || fidNow(communityKey(m.title));
+    s.watch = [{ key, title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, ...fid ? { fid } : {}, at: Date.now() }, ...list].slice(0, WATCH_MAX);
+    return true;
+  }
   async function favMovieRows(s) {
     await dataReady();
     favFix(s);
@@ -4401,6 +4547,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
     const ro = runtimeOver(out.day.title, out.day.release);
     if (ro) out.day.runtime = ro.rt;
+    out.day = { ...out.day, cinemas: out.day.cinemas.map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) })) };
     if (out.chained) chainDayCache[ck] = out.day;
     return out.day;
   }
@@ -5303,6 +5450,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var SITE_URL = "https://app.twmovietime.workers.dev";
   var ABOUT_URL = SITE_URL + "/about/";
   var PRIVACY_URL = SITE_URL + "/privacy/";
+  var TERMS_URL = SITE_URL + "/terms/";
   var COMMUNITY_API = "https://movie-ratings.twmovietime.workers.dev";
   var REVIEW_TAGS = [
     { group: "推薦程度", single: true, tags: [{ id: "stream", label: "等串流就好" }, { id: "cinema", label: "值得進戲院" }, { id: "again", label: "想二刷" }] },
@@ -5395,6 +5543,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "name taken": "這個暱稱有人用了，換一個",
     "rename later": "暱稱 14 天內只能改一次",
     "too many avatars": "今天換太多次頭像了（每天 5 次）",
+    "in use": "現在用的這張不能移除，先換一張再移除",
+    "avatar gone": "這張照片已經不在了",
     "bad photo": "這張照片不能用，請重新上傳",
     "private": "對方沒有公開個人頁",
     "not found": "找不到這個帳號",
@@ -5411,8 +5561,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function social(op, body = {}) {
     const r = await socialCall(op, body);
     if (r.status !== 200 || !r.data) throw new Error(SOCIAL_ERR[r.data && r.data.error || ""] || "暫時連不上，請稍後再試");
+    if (entryHook && typeof body.m === "string" && body.m && (op === "entry" && r.data.entry || op === "vote" && Number(body.s) > 0 || op === "note-add")) {
+      try {
+        entryHook(body.m, String(body.title || ""));
+      } catch (_) {
+      }
+    }
     return r.data;
   }
+  var entryHook = null;
+  var onEntryWrite = (f) => {
+    entryHook = f;
+  };
   var profileSkipped = () => cacheGet("profile-skip.txt") === "1";
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
@@ -5465,8 +5625,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
     { id: "community", label: "片刻評分", what: "清單上的片刻評分和貼文數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
     { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的四大評分，分批補齊", every: "每 6 小時", lateH: 14 },
-    { id: "backup-user", label: "使用者資料備份", what: "片單、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
-    { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true }
+    { id: "backup-user", label: "使用者資料備份", what: "看過的片、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
+    { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
+    { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀官網（從站長的 Mac Mini 讀，測試中）", every: "每 2 小時", lateH: 5, admin: true }
   ];
   var noticeMem = null;
   var useSent = {};
@@ -5489,6 +5650,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     })().catch(() => null);
     noticeMem = { at: Date.now(), job };
     return job;
+  }
+  function useOpenPing(app, plat) {
+    try {
+      const e = `o${plat}-${app ? "app" : "web"}`, mark = todayTPE() + "|" + e;
+      if (cacheGet("open-ping.txt") === mark) return;
+      cacheSet("open-ping.txt", mark);
+      platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ es: [e] }) }).catch(() => null);
+    } catch (_) {
+    }
   }
   function useFavPing(s) {
     try {
@@ -6570,6 +6740,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     communityMem[k] = { ...c, at: Date.now() };
     if (!score) delete notesMem[k];
     saveMyVote(k, c, true, baseTitle(title));
+    if (score > 0 && entryHook) {
+      try {
+        entryHook(k, baseTitle(title));
+      } catch (_) {
+      }
+    }
     return c;
   }
   async function communityTags(title, tags) {
@@ -7026,7 +7202,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.09-1213",
+    version: "2026.12.10-0356",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
