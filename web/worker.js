@@ -50,6 +50,16 @@ function icsFile(url) {
   });
 }
 
+// 404 頁：跟關於頁同一套顏色（淺色、深色），一個回首頁的按鈕
+const NOT_FOUND_HTML = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>找不到這個頁面｜片刻</title><link rel="icon" href="/icon-192.png"><style>
+:root{--bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--fg2:#6e6e73;--accent:#0066cc}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--accent:#0a84ff}}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{box-sizing:border-box;width:calc(100% - 32px);max-width:420px;padding:32px 20px;border-radius:16px;background:var(--card);text-align:center}
+img{width:72px;height:72px;border-radius:16px}h1{margin:16px 0 8px;font-size:20px;font-weight:700}p{margin:0 0 24px;color:var(--fg2);font-size:15px}
+a{display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none}
+</style></head><body><main><img src="/icon-192.png" alt="片刻"><h1>找不到這個頁面</h1><p>網址可能打錯了，或這個頁面已經不在了。</p><a href="/">回片刻首頁</a></main></body></html>`;
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -75,7 +85,9 @@ export default {
     // 分享連結（/s?…）：首頁換上那部片、那位影人、那間影城、那個人的預覽標題和圖（web/og.js）；預覽圖本身在 /og/…
     if (url.pathname === "/s" && req.method === "GET") return sharePage(req, env, url);
     if (url.pathname.startsWith("/og/") && req.method === "GET") return ogImage(url, env);
-    return new Response("找不到這個頁面", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+    // 找不到：API 回純文字；一般網址給一頁片刻樣式的 404，能回首頁
+    if (url.pathname.startsWith("/api/")) return new Response("找不到這個頁面", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+    return new Response(NOT_FOUND_HTML, { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-robots-tag": "noindex" } });
   },
   // 排程（見 wrangler.toml 的 crons）：
   //   每小時一次：檢查收藏電影有沒有新動態，有就推通知（見 push.js）；順便叫 GitHub 更新電影資料

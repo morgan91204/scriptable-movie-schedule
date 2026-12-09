@@ -58,7 +58,7 @@ printf 'export const DEPLOYED = "%s";\n' "$VERSION" > web/version.js
 # 靜態檔另外整理一份到 web/site/：部署時當成 Cloudflare 的靜態資源上傳，由 Cloudflare 直接送出，
 # 不經過 Worker、不算每天的請求額度（使用者再多，首頁、程式本體、圖示都不會吃到額度）。這個資料夾每次重建，不進版本庫
 rm -rf web/site && mkdir -p web/site/about web/site/privacy
-cp web/public/index.html web/public/app.js web/public/manifest.webmanifest web/public/icon-180.png web/public/icon-192.png web/public/icon-512.png web/public/og.png web/site/
+cp web/public/index.html web/public/app.js web/public/manifest.webmanifest web/public/icon-180.png web/public/icon-192.png web/public/icon-512.png web/public/og.png web/public/og.jpg web/site/
 cp web/public/sw.js.txt web/site/sw.js
 # 分享圖卡用的字型：思源黑體（Noto Sans TC，SIL Open Font License，可商用）。照 Unicode 範圍切成很多小檔，
 # 畫圖卡時只下載用到的那幾塊；只放 400／600／700 三種粗細（500、800 會自動對到最接近的）。授權書一起放
@@ -69,5 +69,11 @@ cat $NST/400.css $NST/600.css $NST/700.css | sed 's#url(./files/#url(/fonts/nst/
 cp $NST/LICENSE web/site/fonts/OFL.txt
 cp web/pages/about.html.txt web/site/about/index.html
 cp web/pages/privacy.html.txt web/site/privacy/index.html
+# 搜尋引擎用：公開的頁面清單（新增公開頁面要加進來）和 robots.txt
+SITE=https://app.twmovietime.workers.dev
+printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' > web/site/sitemap.xml
+for u in / /about/ /privacy/; do printf '  <url><loc>%s%s</loc></url>\n' "$SITE" "$u" >> web/site/sitemap.xml; done
+printf '</urlset>\n' >> web/site/sitemap.xml
+printf 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: %s/sitemap.xml\n' "$SITE" > web/site/robots.txt
 printf '{"version":"%s"}\n' "$VERSION" > web/site/version.json  # 網頁版用來判斷「現在上線的是哪一版」
 echo "web/public/app.js ready"
