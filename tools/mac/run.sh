@@ -1,5 +1,5 @@
 #!/bin/zsh
-# 片刻：從這台 Mac（住家網路）讀秀泰、新光、威秀，和雲端讀不到的十幾間影城官網（環球中華、嘉年華、新月、美麗新、喜樂今日、高雄環球、威尼斯、國家影視聽中心、全球、中壢光影、王牌、三重天台）的公開場次頁，原樣（gzip）傳到片刻的伺服器，由資料流程解析（tools/mac.mjs）。
+# 片刻：從這台 Mac（住家網路）讀秀泰、新光、威秀、樂聲，和雲端讀不到的十幾間影城官網（環球中華、嘉年華、新月、美麗新、喜樂今日、高雄環球、威尼斯、國家影視聽中心、全球、中壢光影、王牌、三重天台）的公開場次頁，原樣（gzip）傳到片刻的伺服器，由資料流程解析（tools/mac.mjs）。
 # 由 launchd 叫：登入後馬上一次、之後每 2 小時一次（~/Library/LaunchAgents/tw.pianke.mac.plist），半夜也讀。
 # 只讀公開的場次頁，不登入、不碰訂票；秀泰、新光用 curl，威秀和其他幾間用一般的 Safari（vs.applescript）。
 # 不用人顧：每次各自獨立（這次失敗下次照跑）、請求失敗自動重試、Safari 卡住 20 分鐘就強制結束、不會兩次疊在一起跑、
@@ -55,6 +55,16 @@ for c in 1001 1002 1003 1004 1005; do
     out+=("新光$c:$(up "sk-$c" "$D/sk-$c.html")")
   else out+=("新光$c:讀不到"); fi
 done
+
+# 樂聲：官網只接受台灣的連線。場次頁一頁，加上每部片的介紹頁（片長、分級），最多 30 部
+if get "https://www.luxcinema.com.tw/web/2020.php?type=ShowTimes" -o "$D/lux-0.html" && [ "$(size "$D/lux-0.html")" -gt 3000 ] && ! grep -q "僅限台灣地區" "$D/lux-0.html"; then
+  r=$(up lux-0 "$D/lux-0.html"); k=0
+  for id in $(grep -o 'film_id=[0-9]*' "$D/lux-0.html" | cut -d= -f2 | sort -u | head -30); do
+    sleep 2
+    get "https://www.luxcinema.com.tw/web/2020-movie_item.php?film_id=$id" -o "$D/lux-$id.html" && [ "$(up "lux-$id" "$D/lux-$id.html")" = "200" ] && k=$((k+1))
+  done
+  out+=("樂聲:$r,${k}部")
+else out+=("樂聲:讀不到"); fi
 
 # 威秀和其他幾間：curl 會被擋，用 Safari 開。20 分鐘還沒結束就當作卡住：結束這次、把 Safari 關掉（下次重開）
 osascript "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1 &
