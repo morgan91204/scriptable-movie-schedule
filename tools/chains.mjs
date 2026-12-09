@@ -25,7 +25,8 @@ const PAGE = { "miramar-dazhi": "https://www.miramarcinemas.tw/Timetable/Index",
 // 其他各間各一支解析（tools/sites/<名稱>.mjs：export default async (ctx) => schedules；ctx 見下面 siteCtx）。
 // 開眼的戲院（at-）凌晨場照開眼放在前一個營業日；場次通的影城放在實際日期
 const SITES = {
-  "at-t03311": "tyac", "at-t04426": "times", "at-t04901": "nantou", "at-t04902": "shanming",
+  "at-t03311": "tyac", "at-t04426": "times", "at-t04902": "shanming",
+  // 南投戲院（nantou）先不用：2026-12-10 片單一樣但時間幾乎都跟開眼不同（高寮大劫官網 14:40、16:50，開眼 14:35），併起來會兩邊混在一起
   "at-t06602": "ntmovie", "at-t06623": "cmmovie", "at-t07726": "kfa", "at-t03804": "hccc",
   "century-kaohsiung": "ksml", "at-t02a06": "halar", "at-t03302": "sbc",
   "at-t03904": "ilan3", "at-t04404": "srm", "at-t04405": "ccmovie",
