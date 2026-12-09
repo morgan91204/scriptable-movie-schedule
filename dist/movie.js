@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.09-0901
+// @movie-schedule-app 電影行程 v2026.12.09-0919
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1837,6 +1837,13 @@ body:has(.tabbar) .toast{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px
 .clap-stripe{stroke:var(--bg)}
 .clap-arm{transform-box:view-box;transform-origin:6px 15px;animation:clap .6s ease-out 1}
 .clap-shine{fill:var(--accent);opacity:.9;transform:translateX(0) skewX(-28deg);animation:clapshine 1.5s linear .7s infinite}
+/* 往下拉重新整理：場記板跟著拉的距離出現、板蓋越拉越開；放手後扣一下、藍光掃過，然後重新整理 */
+.ptr{position:fixed;left:50%;z-index:15;pointer-events:none;opacity:0;transform-origin:50% 0;color:var(--fg2)}
+.ptr .clap{margin:0;color:inherit}
+.ptr-arm{transform-box:view-box;transform-origin:6px 15px}
+.ptr .clap-shine{animation:none}
+.ptr.go .ptr-arm{animation:clap .6s ease-out 1}
+.ptr.go .clap-shine{animation:clapshine 1.5s linear .2s infinite}
 @keyframes clap{0%{transform:rotate(0)}32%{transform:rotate(-24deg)}62%{transform:rotate(0)}72%{transform:rotate(-5deg)}84%,100%{transform:rotate(0)}}
 @keyframes clapshine{0%{transform:translateX(0) skewX(-28deg)}50%,100%{transform:translateX(76px) skewX(-28deg)}}
 .content.fade-in{animation:fadein .18s ease-out}
@@ -1952,6 +1959,34 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
     place();};
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
+// 往下拉重新整理（只有加到主畫面的 App：瀏覽器自己就有這個功能）。在分頁的第一頁、捲到最上面時往下拉，
+// 上面露出場記板（跟讀取中同一個，拉得越多板蓋掀得越開），拉過門檻放手就整個重新整理、回到同一個分頁（跟連點兩下分頁一樣）
+(function(){
+  var sa=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  if(!sa||!('ontouchstart' in window))return;
+  var TH=72,MAX=120,y0=-1,pull=0,el=null,busy=false;
+  function root(){return !document.querySelector('.bar .back')&&!document.querySelector('.sh-bg,.dlg-bg,.sheet,.cmp')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));}
+  function ind(){if(el)return el;el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');
+    el.innerHTML='<svg class="clap" viewBox="0 0 48 44"><defs><clipPath id="ptrc"><rect x="4" y="6" width="40" height="9" rx="2.5"/></clipPath></defs><g class="ptr-arm"><rect x="4" y="6" width="40" height="9" rx="2.5" fill="currentColor"/><g clip-path="url(#ptrc)"><path class="clap-stripe" d="M11 5l-6 11M21 5l-6 11M31 5l-6 11M41 5l-6 11" stroke-width="4" fill="none"/><rect class="clap-shine" x="-16" y="4" width="11" height="13"/></g></g><rect class="clap-body" x="4.75" y="17.75" width="38.5" height="22.5" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="M11 25.5h26M11 32.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5" fill="none"/></svg>';
+    document.body.appendChild(el);return el;}
+  function top(){var b=document.querySelector('.bar');return b?Math.max(0,b.getBoundingClientRect().bottom):0;}
+  function content(){return document.querySelector('#root .content');}
+  function show(p){var e=ind(),c=content(),k=Math.min(1,p/TH);e.style.top=top()+'px';e.style.opacity=String(Math.min(1,p/30));
+    e.style.transform='translate(-50%,'+(p/2-22)+'px) scale('+(0.7+0.3*k)+')';
+    var a=e.querySelector('.ptr-arm');if(a)a.style.transform='rotate('+(-24*k)+'deg)';
+    e.classList.toggle('ready',p>=TH);if(c)c.style.transform=p?'translateY('+p+'px)':'';}
+  function reset(){var c=content();if(c){c.style.transition='transform .2s ease';c.style.transform='';setTimeout(function(){c.style.transition='';},220);}
+    if(el){el.style.transition='opacity .2s,transform .2s';el.style.opacity='0';setTimeout(function(){if(el){el.remove();el=null;}},220);}}
+  document.addEventListener('touchstart',function(e){if(busy||e.touches.length!==1||window.scrollY>0||!root()){y0=-1;return;}y0=e.touches[0].clientY;pull=0;},{passive:true});
+  document.addEventListener('touchmove',function(e){if(y0<0||busy)return;var dy=e.touches[0].clientY-y0;
+    if(dy<=0||window.scrollY>0){if(pull){pull=0;show(0);}return;}
+    pull=Math.min(MAX,dy*0.5);if(e.cancelable)e.preventDefault();show(pull);},{passive:false});
+  document.addEventListener('touchend',function(){if(y0<0)return;y0=-1;
+    if(pull>=TH){busy=true;show(TH);var e=ind();e.classList.add('go');
+      var t=document.querySelector('.tabbar .tab.on');try{sessionStorage.setItem('ms:reload-tab',t?t.getAttribute('data-tab')||'home':'home');}catch(_){}
+      setTimeout(function(){location.reload();},650);}
+    else if(pull){reset();}pull=0;},{passive:true});
+})();
 window.__toast=function(t){var d=document.createElement('div'),ms=String(t).length>20?4500:1800;d.className='toast';d.textContent=t;d.style.animationDuration=ms+'ms';document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
 document.addEventListener('click',function(e){
   if(lpFired){lpFired=false;e.preventDefault();return;}
@@ -2338,6 +2373,7 @@ var CHANGELOG = [
     id: "2026-12-09",
     date: "2026/12/09",
     items: [
+      { kind: "new", text: "加到主畫面的片刻：在首頁、電影、影城、社群、設定的第一頁捲到最上面時往下拉，會出現場記板，放手就重新整理" },
       { kind: "new", text: "社群頁分成「為你推薦」和「追蹤中」：為你推薦會把你常互動的片友、你看過或收藏的片、有心得和照片的貼文排前面，也會推薦公開帳號寫的心得（標「推薦」和原因）；看完新的會有一條「你已經看完新動態了」。追蹤中照時間排，跟以前一樣" },
       { kind: "better", text: "社群動態整理得更清爽：只評分、沒寫心得的紀錄縮成一列；同一個人一天評了好幾部、好幾個人看了同一部片，會合成一張卡片，點「分開看」再展開推噓" },
       { kind: "new", text: "為你推薦裡多一排「你可能想追蹤」，挑看過同樣片子的公開片友；不想看可以按 ×，設定頁的帳號裡可以再打開" },

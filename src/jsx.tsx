@@ -140,7 +140,7 @@ function TabBarView(): string {
   return (
     <nav class="tabbar" aria-label="分頁">
       {t.items.map((it) => (
-        <button class={"tab" + (it.id === t.active ? " on" : "")} onTap={() => t.onTap(it.id)} aria-label={it.label}>
+        <button class={"tab" + (it.id === t.active ? " on" : "")} data-tab={it.id} onTap={() => t.onTap(it.id)} aria-label={it.label}>
           {TAB_ICONS[it.icon] || ""}
           {it.dot ? <i class="tab-dot" aria-label="有新內容" /> : null}
           <span>{esc(it.label)}</span>
