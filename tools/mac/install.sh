@@ -1,5 +1,5 @@
 #!/bin/zsh
-# 片刻：在站長的 Mac Mini 安裝「每 2 小時讀一次秀泰、新光、威秀官網場次」。重跑一次＝重新安裝（金鑰不會換）。
+# 片刻：在站長的 Mac Mini 安裝「每 2 小時讀一次秀泰、新光、威秀（和環球中華、高雄環球、威尼斯）官網場次」。重跑一次＝重新安裝（金鑰不會換）。
 # 用法（終端機）：curl -fsSL https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/tools/mac/install.sh | zsh
 # 移除：launchctl bootout gui/$(id -u)/tw.pianke.mac; rm -rf ~/pianke-mac ~/Library/LaunchAgents/tw.pianke.mac.plist
 set -e
@@ -38,7 +38,7 @@ echo "接下來設定「不睡眠、停電後自動開機」，請輸入這台 M
 sudo pmset -a sleep 0 disksleep 0 autorestart 1 womp 1 || echo "（略過了電源設定）"
 
 echo ""
-echo "✅ 裝好了：登入後馬上讀一次、之後每 2 小時一次（凌晨 2～7 點不讀），紀錄在 ~/pianke-mac/log.txt"
+echo "✅ 裝好了：登入後馬上讀一次、之後每 2 小時一次（半夜也讀），紀錄在 ~/pianke-mac/log.txt"
 if [ -n "$NEW" ]; then
   echo ""
   echo "🔑 這台 Mac 的上傳金鑰（只顯示這一次）："

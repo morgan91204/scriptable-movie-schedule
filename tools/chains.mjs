@@ -8,7 +8,7 @@ import fs from "node:fs";
 
 const [nearPath, outPath, prevPath = "", atPath = ""] = process.argv.slice(2);
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
-const EVERY = 6 * 3600e3, MAX_REQ = 500, GAP = 500;
+const EVERY = 6 * 3600e3, MAX_REQ = 700, GAP = 500;
 // 場次通的影城代碼 → 官網（喜樂時代、百老匯是同一套售票系統）
 const VISTA = {
   "century-nangang": ["https://www.centuryasia.com.tw/Movie/", "Nangang"],
@@ -22,7 +22,18 @@ const TIXI = { "at-t02a03": "https://breezecinemas.tixi.com.tw", "at-t02a05": "h
 // 一頁就有全部日期的：美麗華（場次通也有，官網為主）、台鋁（開眼的戲院）
 // 斗六環球中華（www.uch-movies.tw）不用：官網對雲端回應 403，不繞過
 const PAGE = { "miramar-dazhi": "https://www.miramarcinemas.tw/Timetable/Index", "at-t07712": "https://mldcinema.com.tw/TimeList.php" };
-const ids = [...Object.keys(VISTA), ...Object.keys(CMPC), ...Object.keys(TIXI), ...Object.keys(PAGE)].filter((id) => !process.env.CHAINS_ONLY || process.env.CHAINS_ONLY.split(",").includes(id)); // CHAINS_ONLY：測試時只讀這幾間
+// 其他各間各一支解析（tools/sites/<名稱>.mjs：export default async (ctx) => schedules；ctx 見下面 siteCtx）。
+// 開眼的戲院（at-）凌晨場照開眼放在前一個營業日；場次通的影城放在實際日期
+const SITES = {
+  "at-t03311": "tyac", "at-t04426": "times", "at-t04902": "shanming",
+  // 南投戲院（nantou）先不用：2026-12-10 片單一樣但時間幾乎都跟開眼不同（高寮大劫官網 14:40、16:50，開眼 14:35），併起來會兩邊混在一起
+  "at-t06602": "ntmovie", "at-t06623": "cmmovie", "at-t07726": "kfa", "at-t03804": "hccc",
+  "at-t02a06": "halar", "at-t03302": "sbc",
+  "at-t03904": "ilan3", "at-t04404": "srm", "at-t04405": "ccmovie",
+  "century-kaohsiung": "ksml", // 一部片一天問一次（約 120 個請求），放最後：用完上限也不會害到別間
+  // 宜蘭日新（ilan2）先不用：2026-12-10 官網 6 場、開眼 14 場，時間也對不上（官網 13:25、開眼 13:30），併起來會兩邊混在一起
+};
+const ids = [...Object.keys(VISTA), ...Object.keys(CMPC), ...Object.keys(TIXI), ...Object.keys(PAGE), ...Object.keys(SITES)].filter((id) => !process.env.CHAINS_ONLY || process.env.CHAINS_ONLY.split(",").includes(id)); // CHAINS_ONLY：測試時只讀這幾間
 
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -246,10 +257,13 @@ function alignTitles(id, schedules) {
   }
 }
 
+/** 給 tools/sites/*.mjs 用的工具：get(網址, {body, jar, headers})、add(schedules, 日期, 片名, 片長, 分級, 版本, 時間)、
+ *  tidy（片名）、text（拿掉標籤）、today、label（「2D/英語」→「數位 英語」）、ratingOf（「保護級(6+)」→「保護級」）、nextDay、lang（中→華語…）、late（凌晨場放實際日期？） */
+const siteCtx = (id) => ({ id, get, add, tidy, text, today, label, ratingOf, nextDay, lang: TIXI_LANG, late: !id.startsWith("at-") });
 const got = [], failed = [];
 for (const id of ids) {
   let s = null;
-  try { s = VISTA[id] ? await vista(...VISTA[id]) : CMPC[id] ? await cmpc(CMPC[id]) : TIXI[id] ? await tixi(TIXI[id]) : id.startsWith("miramar") ? await miramar(PAGE[id]) : await mld(PAGE[id]); } catch (_) { s = null; }
+  try { s = VISTA[id] ? await vista(...VISTA[id]) : CMPC[id] ? await cmpc(CMPC[id]) : TIXI[id] ? await tixi(TIXI[id]) : PAGE[id] ? (id.startsWith("miramar") ? await miramar(PAGE[id]) : await mld(PAGE[id])) : await (await import(`./sites/${SITES[id]}.mjs`)).default(siteCtx(id)); } catch (_) { s = null; }
   const n = s ? Object.values(s).flat().reduce((a, m) => a + m.versions.reduce((b, v) => b + v.times.length, 0), 0) : 0;
   if (!n) { failed.push(id); continue; }
   alignTitles(id, s);

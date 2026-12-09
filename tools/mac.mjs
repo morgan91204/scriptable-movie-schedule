@@ -161,7 +161,7 @@ if (cmd === "parse") {
   } catch (e) { console.log(`Mac Mini：讀不到伺服器（${e.message}），略過`); process.exit(0); }
   const got = [], old = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt)-\d+)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；先收下來看格式，還沒解析）
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux)-\d+)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；先收下來看格式，還沒解析）
     if (Date.now() - (Number(v.at) || 0) > FRESH) { old.push(src); continue; }
     try {
       const r = await fetch(`${API}/get/${src}`, { headers: H, signal: AbortSignal.timeout(60000) });
@@ -180,7 +180,7 @@ if (cmd === "parse") {
   const at = Number(d.stAt || d.updated) || 0;
   const ids = Object.keys(d.cinemas).filter((id) =>
     (/^showtimes-/.test(id) && Date.now() - at > ST_STALE) ||
-    (/^(vscinemas|skcinemas|century|broadway|cmpc|miramar|at)-/.test(id) && Date.now() - (Number(d.cinemas[id].at) || 0) > ST_STALE));
+    (/^(ambassador|vscinemas|skcinemas|century|broadway|cmpc|miramar|at)-/.test(id) && Date.now() - (Number(d.cinemas[id].at) || 0) > ST_STALE));
   if (!ids.length) process.exit(0);
   for (const id of ids) delete d.cinemas[id];
   fs.writeFileSync(a1, JSON.stringify(d) + "\n");

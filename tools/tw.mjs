@@ -29,6 +29,9 @@ const core = await import("data:text/javascript;base64," + Buffer.from(built.out
 core.setPlatform({
   // 有些官網（誠品、樂聲）擋 Node 內建的連線方式、用 curl 就讀得到：這幾個網域先照平常的方式，失敗再改用 curl
   fetchText: process.env.USE_CURL ? viaCurl : async (url, headers) => {
+    // 樂聲官網只接受台灣的連線：站長的 Mac Mini 讀好傳上來的（MAC_DIR/lux-0.html 場次頁、lux-<片的編號>.html 介紹頁）先用
+    const lux = /luxcinema\.com\.tw\/web\/2020(?:\.php\?type=ShowTimes|-movie_item\.php\?film_id=(\d+))/.exec(url);
+    if (lux && process.env.MAC_DIR) { try { return { status: 200, body: fs.readFileSync(`${process.env.MAC_DIR}/lux-${lux[1] || 0}.html`, "utf8") }; } catch (_) {} }
     if (!/eslite\.com|luxcinema\.com\.tw/.test(url)) return viaFetch(url, headers);
     try { const r = await viaFetch(url, headers); if (r.status === 200) return r; } catch (_) {}
     return viaCurl(url, { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", "Accept-Language": "zh-TW,zh;q=0.9", ...(headers || {}) });
