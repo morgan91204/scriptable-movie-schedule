@@ -114,6 +114,8 @@ export function socialInit(sql) {
   sql.exec("CREATE INDEX IF NOT EXISTS entries_k ON entries (k)");
   // 年度前十：使用者自己排過的名單（哪一年、哪幾部片的鍵、順序）。沒排過就沒有這一列，App 照分數自動排
   sql.exec("CREATE TABLE IF NOT EXISTS year_tops (uid TEXT NOT NULL, y INTEGER NOT NULL, list TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
+  // 年度 16 格：16 個題目各填一部片（cells = [{ t: 題目, k: 片名鍵或空字串 }]，固定 16 格）
+  sql.exec("CREATE TABLE IF NOT EXISTS year_grids (uid TEXT NOT NULL, y INTEGER NOT NULL, cells TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
   sql.exec("CREATE TABLE IF NOT EXISTS follows (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
   // 追蹤要求：a 想追蹤 b（b 是不公開帳號，要 b 同意才會變成 follows 裡的一筆）
   sql.exec("CREATE TABLE IF NOT EXISTS follow_reqs (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
@@ -148,6 +150,8 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false, nid = 0) {
 /** 回報類別用：拿片名去 TMDB 搜尋，回傳候選（片名、原文片名、年份、海報、類別代號）。有給英文片名時兩種都搜、合在一起；跟這部片同一年的排前面。
  *  金鑰是伺服器的加密設定，不會給 App；查過的記 7 天；全站一天最多新查 GENRE_FIND_DAY 次（擋程式亂打） */
 const GENRE_FIND_DAY = 3000;
+const GRID_N = 16, GRID_TOPIC_MAX = 8; // 年度 16 格：幾格、題目最多幾個字
+const LINKY = /https?:|www\.|\.(com|net|org|tw|cc|io|me|ly)\b|@\w/i; // 看起來像連結、網域、帳號的字
 /** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
 const UPLOAD_DAY = 20; // 特典照片＋貼文圖片：每人每天最多上傳幾張
 const AVATAR_DAY = 5; // 大頭貼：每人每天最多換幾次（自己算，不佔上面的額度）
@@ -1519,6 +1523,27 @@ export async function social(hub, path, b) {
     const r = one(sql, "SELECT list, at FROM year_tops WHERE uid = ? AND y = ?", uid, y);
     return json({ ok: true, ...(r ? topOut(r) : { list: null, at: 0 }) });
   }
+  // 年度 16 格：讀／存／清掉。題目最多 8 個字、不能放連結；片要是自己片單裡有的（同一部可以填好幾格、可以留空）；片名鍵之後被合併的，讀的時候換成現在的鍵
+  if (op === "year-grid") {
+    const gridOut = (r) => { let l = []; try { l = JSON.parse(r.cells); } catch (_) {} return { cells: (Array.isArray(l) ? l : []).slice(0, GRID_N).map((x) => ({ t: String((x && x.t) || ""), k: x && x.k ? keyNow(sql, String(x.k)) : "" })), at: r.at }; };
+    if (b.all) { const grids = {}; for (const r of all(sql, "SELECT y, cells, at FROM year_grids WHERE uid = ? ORDER BY y DESC", uid)) grids[r.y] = gridOut(r).cells; return json({ ok: true, grids }); }
+    const y = Number(b.year) | 0;
+    if (y < 1900 || y > 2200) return json({ error: "bad year" }, 400);
+    if (b.clear) sql.exec("DELETE FROM year_grids WHERE uid = ? AND y = ?", uid, y);
+    else if (Array.isArray(b.cells)) {
+      if (b.cells.length !== GRID_N) return json({ error: "bad request" }, 400);
+      const cells = [];
+      for (const x of b.cells) {
+        const t = Array.from(String((x && x.t) || "").replace(/[\s<>]+/g, " ").trim()).slice(0, GRID_TOPIC_MAX).join("").trim();
+        if (!t || LINKY.test(t)) return json({ error: "題目不能是空的，也不能放連結" }, 400);
+        const k0 = String((x && x.k) || "").slice(0, 200), k = k0 ? keyNow(sql, k0) : "";
+        cells.push({ t, k: k && one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, k) ? k : "" });
+      }
+      sql.exec("INSERT INTO year_grids (uid, y, cells, at) VALUES (?, ?, ?, ?) ON CONFLICT(uid, y) DO UPDATE SET cells = excluded.cells, at = excluded.at", uid, y, JSON.stringify(cells), Date.now());
+    }
+    const r = one(sql, "SELECT cells, at FROM year_grids WHERE uid = ? AND y = ?", uid, y);
+    return json({ ok: true, ...(r ? gridOut(r) : { cells: null, at: 0 }) });
+  }
   if (op === "wipe") {
     // 一次處理 20 部：評分伺服器那邊的票和貼文拿掉，這邊的片單刪掉；全部清完才刪個人檔案和追蹤關係
     const rows = all(sql, "SELECT k, s FROM entries WHERE uid = ? LIMIT 20", uid);
@@ -1553,6 +1578,7 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
       sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
       sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);
+      sql.exec("DELETE FROM year_grids WHERE uid = ?", uid);
       sql.exec("DELETE FROM entry_likes WHERE uid = ? OR by = ?", uid, uid);
       sql.exec("DELETE FROM post_imgs WHERE uid = ?", uid);
       untagAll(sql, uid);

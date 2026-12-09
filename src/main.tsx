@@ -106,6 +106,11 @@ async function currentCalendar(s: Settings): Promise<Calendar> {
 
 const LINK_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 const BELL = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>';
+// 年度 16 格：預設的 16 個題目（順序就是圖上的順序）、可以換的其他題目、題目最多幾個字
+type GridCell = { t: string; k: string };
+const GRID_N = 16, GRID_TOPIC_MAX = 8, GRID_LAST = "年度最後一部";
+const GRID_TOPICS = ["年度最佳", "最失望", "哭最慘", "笑最多", "看到睡著", "最被高估", "最被低估", "最想推坑", "戲院體驗最好", "最想重看", "配樂最好", "畫面最美", "看完最想討論", "最意外的驚喜", "最可怕", GRID_LAST];
+const GRID_MORE = ["年度第一部", "最感動", "最燒腦", "最療癒", "演技最好", "最佳反派", "最佳動畫", "最佳國片", "最佳紀錄片", "最佳續集", "最好的影展片", "最想帶爸媽看", "適合一個人看", "最想進去住", "結局最好", "最想看續集"];
 const SOCIAL_TAG = /^(reply|mention|follow|request|accepted|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
 const ARROW_UP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4.5 12.5H9V20h6v-7.5h4.5z"/></svg>';
 const ARROW_DOWN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 11.5H9V4h6v7.5h4.5z"/></svg>';
@@ -1620,7 +1625,7 @@ class App {
   // ── 匯出我的資料（只有網頁版）：給 Letterboxd 的匯入檔，或一份完整備份。要帶哪些內容由使用者勾 ──
   exp: { csv: string; url: string; name: string; n: number; matched: number; kind: "lbx" | "all" } | null = null;
   expKind: "lbx" | "all" = "lbx";
-  expPick: ExportPick = { s: true, seen: true, loc: true, w: true, x: true, gifts: true, tops: true };
+  expPick: ExportPick = { s: true, seen: true, loc: true, w: true, x: true, gifts: true, tops: true, grids: true };
   /** 把整份片單讀回來（一次 100 筆），對上 IMDb 編號和年份，做成 CSV */
   async exportBuild(): Promise<void> {
     const kind = this.expKind, pick = { ...this.expPick };
@@ -1663,7 +1668,8 @@ class App {
       }));
       const gifts = pick.gifts ? await this.myGifts().catch(() => [] as Gift[]) : [];
       const tops = pick.tops ? await social<{ tops: Record<string, string[]> }>("year-top", { all: 1 }).then((r) => r.tops || {}, () => ({} as Record<string, string[]>)) : {};
-      csv = backupCsv(entries, posts, gifts.map((g) => ({ k: g.k, title: g.title, kind: (GIFT_KINDS.find((x) => x.id === g.kind) || { label: g.kind }).label, name: [g.name, g.size || ""].filter(Boolean).join(" "), cinema: g.cinema, d: g.d })), known, pick, (at) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10), tops);
+      const grids = pick.grids ? await social<{ grids: Record<string, GridCell[]> }>("year-grid", { all: 1 }).then((r) => r.grids || {}, () => ({} as Record<string, GridCell[]>)) : {};
+      csv = backupCsv(entries, posts, gifts.map((g) => ({ k: g.k, title: g.title, kind: (GIFT_KINDS.find((x) => x.id === g.kind) || { label: g.kind }).label, name: [g.name, g.size || ""].filter(Boolean).join(" "), cinema: g.cinema, d: g.d })), known, pick, (at) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10), tops, grids);
     }
     const G = globalThis as any;
     let url = "";
@@ -1681,6 +1687,7 @@ class App {
       { id: "w", icon: "👥", label: "跟誰一起看", to: "", all: "「觀影」那一列，寫片友的暱稱" },
       { id: "gifts", icon: "🎁", label: "特典", to: "", all: "每一件一列「特典」：種類、名稱、哪一天、哪間影城" },
       { id: "tops", icon: "🏆", label: "年度前十", to: "", all: "自己排過的名單，每一名一列「年度前十」：哪一年、第幾名" },
+      { id: "grids", icon: "🎞", label: "年度 16 格", to: "", all: "填了片的每一格一列「年度 16 格」：哪一年、題目" },
     ];
     const flip = (id: keyof ExportPick) => { pick[id] = !pick[id]; this.exp = null; };
     return (
@@ -2582,12 +2589,12 @@ class App {
   yearKind: "story" | "post" = "story";
   yearText: Record<number, string> = {}; // 年度回顧的貼文文字：使用者改過的（照年份記；沒改過就用自動產生的）
   // ── 年度前十：這一年看的片排出前十名，做成一張海報牆的圖 ──
-  yearMode: "review" | "top" = "review";
+  yearMode: "review" | "top" | "grid" = "review";
   topMem: Record<number, { list: string[] | null; at: number }> = {}; // 自己排過的名單（照年份；list = null 是沒排過，照分數自動排）
   topDraft: { year: number; keys: string[]; base?: string } | null = null; // 「調整名單」頁正在排的那一份（按儲存才寫入）
   topSure = false;
   yearModeSeg(): string {
-    return <Seg active={this.yearMode} items={[{ id: "review", label: "年度回顧" }, { id: "top", label: "年度前十" }]} onPick={(id) => { this.yearMode = id === "top" ? "top" : "review"; }} />;
+    return <Seg active={this.yearMode} items={[{ id: "review", label: "年度回顧" }, { id: "top", label: "年度前十" }, { id: "grid", label: "16 格" }]} onPick={(id) => { this.yearMode = id === "top" || id === "grid" ? id : "review"; }} />;
   }
   async topSaved(year: number): Promise<{ list: string[] | null; at: number }> {
     if (!this.topMem[year]) this.topMem[year] = await social<{ list: string[] | null; at: number }>("year-top", { year }).then((r) => ({ list: r.list || null, at: r.at || 0 }), () => ({ list: null, at: 0 }));
@@ -2762,6 +2769,185 @@ class App {
       </Page>
     );
   }
+  // ── 年度 16 格：16 個題目（年度最佳、哭最慘…）各填一部這一年看過的片，做成一張 4×4 的海報圖 ──
+  gridMem: Record<number, { cells: GridCell[] | null; at: number }> = {}; // 自己存過的（照年份；cells = null 是還沒填過）
+  gridDraft: { year: number; cells: GridCell[]; base: string } | null = null; // 「填格子」頁正在改的那一份（按儲存才寫入）
+  gridSure = false;
+  async gridSaved(year: number): Promise<{ cells: GridCell[] | null; at: number }> {
+    if (!this.gridMem[year]) this.gridMem[year] = await social<{ cells: GridCell[] | null; at: number }>("year-grid", { year }).then((r) => ({ cells: r.cells && r.cells.length === GRID_N ? r.cells : null, at: r.at || 0 }), () => ({ cells: null, at: 0 }));
+    return this.gridMem[year];
+  }
+  /** 這一年的 16 格：填過的照填的；沒填過的是預設題目，只有「年度最後一部」先帶這一年最後看的那部 */
+  gridCells(saved: GridCell[] | null, es: DiaryEntry[]): GridCell[] {
+    if (saved) return saved.map((x) => ({ ...x }));
+    const last = es.slice().sort((a, b) => b.seen.localeCompare(a.seen) || (b.at || 0) - (a.at || 0))[0];
+    return GRID_TOPICS.map((t) => ({ t, k: t === GRID_LAST && last ? last.k : "" }));
+  }
+  async yearGridBody(year: number, years: number[], es: DiaryEntry[], user: Profile | null, undated: number): Promise<string> {
+    const sheet = ShareSheet as any;
+    const saved = await this.gridSaved(year);
+    const byK: Record<string, DiaryEntry> = {};
+    for (const e of es) byK[e.k] = e;
+    const cells = this.gridCells(saved.cells, es);
+    const bad = cells.filter((x) => x.k && !byK[x.k]).length; // 填進去之後觀影日期被刪掉、改到別年的：圖上先空著
+    const filled = cells.filter((x) => x.k && byK[x.k]);
+    const edit = () => { this.gridDraft = { year, cells: cells.map((x) => ({ ...x })), base: JSON.stringify(cells) }; this.gridSure = false; this.go(() => this.yearGridEditView(year), "讀取中…"); };
+    const head = (
+      <>
+        {years.length > 1 ? <Chips scroll>{years.map((y) => <Chip label={`${y}`} muted={y !== year} onTap={() => { this.yearPick = y; }} />)}</Chips> : null}
+        {this.yearModeSeg()}
+      </>
+    );
+    if (!es.length)
+      return (
+        <Page title="年度回顧" subtitle={`${year} 年・0 部`} onBack={() => this.back()}>
+          {head}
+          {undated ? this.undatedBar(undated) : null}
+          <Section><Empty icon="🎞" text={`${year} 年還沒有填觀影日期的片，16 格沒有片可以填。`} /></Section>
+        </Page>
+      );
+    const quick = <T,>(job: Promise<T>, ms: number, fb: T) => Promise.race([job.catch(() => fb), sleep(ms).then(() => fb)]);
+    const posters = await Promise.all(cells.map((x) => (x.k && byK[x.k] ? quick(this.topPoster(byK[x.k]), 15000, "") : Promise.resolve(""))));
+    const shareable = !!(user && user.pub && !user.hidden);
+    const title = `我的 ${year} 電影 16 格`;
+    const spec = {
+      name: user ? user.name : "我", color: profileColor(user ? user.color : "blue"), ink: profileInk(user ? user.color : "blue"), emoji: (user && user.emoji) || "", photo: (user && user.ph) || "", year, head: title,
+      cells: cells.map((x, i) => ({ t: x.t, title: x.k && byK[x.k] ? byK[x.k].title : "", poster: posters[i] })),
+      link: shareable ? (user!.code ? `${SITE_URL}/s?p=${user!.code}&y=1` : `${SITE_URL}/s?u=${encodeURIComponent(user!.name)}&y=1`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
+    };
+    useEvent("year");
+    const kind = this.yearKind, url: string = filled.length && sheet.gridImage ? await sheet.gridImage(spec, kind).catch(() => "") : "";
+    const file = `pianke-${year}-16-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const text = `${title} 🎬\n` + cells.filter((x) => x.k && byK[x.k]).map((x) => `${x.t}：《${byK[x.k].title}》`).join("\n") + `\n\n${shareable ? "完整片單" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}電影16格`;
+    const send = (save: boolean) => async () => {
+      if (!save) Pasteboard.copy(text);
+      const r = await sheet.sendImage(url, file, save, save ? "" : text);
+      if (r !== "fail") useEvent("yshare");
+      if (r === "saved") await this.ui.toast(save ? "已存成圖片檔" : "已存成圖片檔，貼文文字已複製"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+      else if (r === "shared") await this.ui.toast("貼文文字已複製，沒帶進去的話貼上就好");
+    };
+    return (
+      <Page title="年度回顧" subtitle={`${year} 年・${es.length} 部`} onBack={() => this.back()}>
+        {head}
+        {bad ? <Note kind="warn" text={`有 ${bad} 格填的片現在不算在 ${year} 年（觀影日期被清掉或改到別年了），圖上先空著。到「填格子」補日期或換一部。`} /> : null}
+        {undated ? this.undatedBar(undated) : null}
+        {filled.length ? <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} /> : null}
+        <Section hint={filled.length ? `填了 ${filled.length} 格${filled.length < GRID_N ? "，沒填的格子會畫成空的" : ""}。題目可以換，也可以自己寫。` : "16 個題目，每一格從這一年看過的片挑一部，同一部可以填好幾格。題目可以換，也可以自己寫。"}>
+          {url ? <div class={"yr-pv " + kind}><img src={url} alt={title} /></div> : filled.length ? <Note kind="warn" text="圖片沒有產生成功，回上一頁再進來試一次。" /> : null}
+          <div class="yr-btns">
+            {url && canShare ? <Button label="分享" onTap={send(false)} /> : null}
+            {url ? <Button kind="secondary" label="儲存圖片" onTap={send(true)} /> : null}
+            <Button kind={url ? "secondary" : undefined} label={filled.length ? "填格子" : "開始填"} onTap={edit} />
+          </div>
+        </Section>
+      </Page>
+    );
+  }
+  /** 填 16 格：每一格點片＝換一部、點題目＝換題目、× 清掉；按「儲存」才寫入 */
+  async yearGridEditView(year: number): Promise<string> {
+    const d = this.gridDraft && this.gridDraft.year === year ? this.gridDraft : null;
+    if (!d) return <Page title="填格子" onBack={() => this.back()}><Section><Note text="回上一頁再試一次。" /></Section></Page>;
+    const all = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const es = this.yearEntries(all, year), byK: Record<string, DiaryEntry> = {}, anyK: Record<string, DiaryEntry> = {};
+    for (const e of es) byK[e.k] = e;
+    for (const e of all) anyK[e.k] = e;
+    const thumb = await this.diaryThumbs(d.cells.map((x) => (x.k ? byK[x.k] || anyK[x.k] : null)).filter(Boolean) as DiaryEntry[]);
+    const save = async () => {
+      if (d.cells.some((x) => x.k && !byK[x.k])) { await this.ui.toast("有片子不算在這一年了：先補日期、換一部或清掉"); return; }
+      try {
+        const r = await social<{ cells: GridCell[] | null; at: number }>("year-grid", { year, cells: d.cells });
+        this.gridMem[year] = { cells: r.cells || null, at: r.at || Date.now() };
+        this.gridDraft = null; this.back(); await this.ui.toast("已儲存 16 格");
+      } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+    };
+    const reset = async () => {
+      if (!this.gridSure) { this.gridSure = true; return; }
+      this.gridSure = false;
+      try {
+        await social("year-grid", { year, clear: 1 });
+        this.gridMem[year] = { cells: null, at: 0 }; this.gridDraft = null; this.back(); await this.ui.toast("已清空，換回預設題目");
+      } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+    };
+    const discard = () => { this.gridDraft = null; this.back(); };
+    const leave = () => { if (JSON.stringify(d.cells) !== d.base) { this.leaveAsk = "grid"; return; } discard(); };
+    const n = d.cells.filter((x) => x.k).length;
+    return (
+      <Page title="填格子" subtitle={`${year} 電影 16 格・已填 ${n} 格`} onBack={leave} right={<button class="bar-save" onTap={save}>儲存</button>}>
+        {this.leaveDlg("grid", { title: "要儲存 16 格嗎？", text: "現在離開的話，這次填的片和改的題目不會存。", ok: "儲存", onOk: save, no: "捨棄修改", onNo: discard, stay: "繼續填" })}
+        <Section hint="點片名換一部、點題目換題目。同一部片可以填好幾格，沒填的格子圖上會空著。">
+          {d.cells.map((x, i) => {
+            const e = x.k ? byK[x.k] : null, gone = x.k && !e ? anyK[x.k] : null;
+            const sub = !x.k ? "還沒填" : e ? [e.s ? `${e.s} 分` : "", this.dayShort(e.seen) ? `${this.dayShort(e.seen)} 看的` : "", e.priv ? "只有自己看得到・會出現在圖上" : ""].filter(Boolean).join("・") || "未評分" : "不算在這一年了：補觀影日期，或換一部";
+            return (
+              <div class={"gd-row" + (x.k && !e ? " bad" : "")}>
+                <div class="gd-top">
+                  <button class="gd-topic" aria-label={`第 ${i + 1} 格的題目「${x.t}」，換題目`} onTap={() => this.go(() => this.yearGridTopicView(year, i), "讀取中…")}><span>{esc(x.t)}</span><i class="cv d" aria-hidden="true" /></button>
+                  {x.k ? <button class="gd-clr" aria-label={`清掉「${x.t}」這一格`} onTap={() => { d.cells[i] = { ...x, k: "" }; }}>清掉</button> : null}
+                </div>
+                <button class="gd-pick" aria-label={`${x.t}：${e ? `《${e.title}》，換一部` : "選一部"}`} onTap={() => this.go(() => this.yearGridPickView(year, i), "讀取中…")}>
+                  <span class="en-poster p44">{x.k ? this.posterBox(e ? e.title : gone ? gone.title : x.k, thumb(x.k)) : <span class="gd-empty" aria-hidden="true">＋</span>}</span>
+                  <span class="tp-b"><span class="tp-t">{esc(x.k ? (e ? e.title : gone ? gone.title : x.k) : "選一部")}</span><small>{esc(sub)}</small></span>
+                  <i class="cv r" aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+        </Section>
+        <Section hint="「全部清空」會清掉填好的片，題目換回預設的 16 個。">
+          <div class="nt-form tp-save">
+            <Button label="儲存" onTap={save} />
+            <Button kind="danger" label={this.gridSure ? "再按一次，確定全部清空" : "全部清空"} onTap={reset} />
+          </div>
+        </Section>
+      </Page>
+    );
+  }
+  /** 16 格：挑一部放進第 slot 格。列的是這一年看過的片（已經填在別格的也可以再選），有分數的照分數排前面 */
+  async yearGridPickView(year: number, slot: number): Promise<string> {
+    const d = this.gridDraft;
+    if (!d || !d.cells[slot]) return <Page title="選一部" onBack={() => this.back()}><Section><Note text="回上一頁再試一次。" /></Section></Page>;
+    const es = this.yearEntries(await this.myDiary().catch(() => [] as DiaryEntry[]), year);
+    const rows = es.slice().sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen) || a.k.localeCompare(b.k));
+    const thumb = rows.length ? await this.diaryThumbs(rows) : () => undefined;
+    const cur = d.cells[slot].k;
+    return (
+      <Page title={d.cells[slot].t} subtitle={`${year} 年看過的片`} onBack={() => this.back()}>
+        <Section hint="找不到？沒填觀影日期的片不知道是哪一年看的，先到片單補上日期。">
+          {rows.length ? rows.map((e) => {
+            const used = d.cells.map((x, i) => (x.k === e.k && i !== slot ? x.t : "")).filter(Boolean);
+            return <Item title={e.title} thumb={thumb(e.k)} subtitle={[e.k === cur ? "現在填的" : "", used.length ? `也填在「${used.join("、")}」` : "", this.dayShort(e.seen) ? `${this.dayShort(e.seen)} 看的` : "", e.priv ? "只有自己看得到・選了會出現在圖上" : ""].filter(Boolean).join("・")} right={e.s ? `${e.s} 分` : "未評分"} onTap={() => { d.cells[slot] = { ...d.cells[slot], k: e.k }; this.back(); }} />;
+          }) : <div class="rc-empty">這一年還沒有填觀影日期的片。</div>}
+        </Section>
+      </Page>
+    );
+  }
+  gridTopicText = ""; // 換題目頁：自己寫的題目（打到一半換頁也留著）
+  /** 16 格：換第 slot 格的題目。從清單選一個，或自己寫（最多 8 個字） */
+  async yearGridTopicView(year: number, slot: number): Promise<string> {
+    const d = this.gridDraft;
+    if (!d || !d.cells[slot]) return <Page title="換題目" onBack={() => this.back()}><Section><Note text="回上一頁再試一次。" /></Section></Page>;
+    const cur = d.cells[slot].t;
+    const set = (t: string) => { d.cells[slot] = { ...d.cells[slot], t }; this.gridTopicText = ""; this.back(); };
+    const mine = async (v?: Record<string, string>) => {
+      const t = Array.from(String((v && v.gt) || "").replace(/\s+/g, " ").trim()).join("");
+      if (!t) { await this.ui.toast("先寫題目"); return; }
+      if (Array.from(t).length > GRID_TOPIC_MAX) { await this.ui.toast(`題目最多 ${GRID_TOPIC_MAX} 個字`); return; }
+      set(t);
+    };
+    const row = (t: string) => <Item title={t} right={t === cur ? "現在的題目" : undefined} chevron={false} onTap={() => set(t)} />;
+    return (
+      <Page title="換題目" subtitle={`第 ${slot + 1} 格・現在是「${cur}」`} onBack={() => { this.gridTopicText = ""; this.back(); }}>
+        <Section title="自己寫" hint={`最多 ${GRID_TOPIC_MAX} 個字，不能放連結。`}>
+          <div class="nt-form gd-own">
+            <input class="field" name="gt" maxlength={String(GRID_TOPIC_MAX)} autocomplete="off" placeholder="例：最想帶爸媽看" value={this.gridTopicText} />
+            <Button label="用這個" onTap={mine} />
+          </div>
+        </Section>
+        <Section title="預設的題目">{GRID_TOPICS.map(row)}</Section>
+        <Section title="更多題目">{GRID_MORE.map(row)}</Section>
+      </Page>
+    );
+  }
   /** 年度回顧：這一年看了幾部、最愛的幾部、幾個數字，畫成一張圖（限時動態／貼文兩種尺寸），可以分享或存檔。
    *  只算有填觀影日期的片；圖在這台裝置上畫，不經過伺服器 */
   async yearView(): Promise<string> {
@@ -2787,6 +2973,7 @@ class App {
     const year = years.indexOf(this.yearPick) >= 0 ? this.yearPick : years[0];
     const es = dated.map((e) => { const d = datesOf(e).filter((x) => Number(x.slice(0, 4)) === year).sort().pop(); return d ? (d === e.seen ? e : { ...e, seen: d }) : null; }).filter(Boolean) as DiaryEntry[];
     if (this.yearMode === "top") return this.yearTopBody(year, years, es, user, undated);
+    if (this.yearMode === "grid") return this.yearGridBody(year, years, es, user, undated);
     // 進影城幾次：這一年每一次在電影院看的都算（同一部看兩次算兩次）
     const visits = list.reduce((n, e) => n + viewingsOf(e).filter((v, i) => Number(v.seen.slice(0, 4)) === year && (/^c\|/.test(v.loc || "") || (i === 0 && !v.loc && (e.how || []).some((h) => h === "cinema" || h === "second")))).length, 0);
     const months = Array.from({ length: 12 }, (_, i) => es.filter((e) => Number(e.seen.slice(5, 7)) === i + 1).length);

@@ -511,6 +511,62 @@ async function topCard(sp: TopSpec, kind: "story" | "post", withPosters = true):
   catch (_) { return withPosters ? topCard(sp, kind, false) : null; }
 }
 
+// ── 年度 16 格：4×4 的海報，每格下面寫題目（沒填的格子畫淡色底、題目照寫；有片沒海報的寫片名）──
+type GridSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; year: number; head: string; cells: { t: string; title: string; poster: string }[]; link: string; scan: string };
+async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true): Promise<Blob | null> {
+  await cardFont(JSON.stringify(sp));
+  const story = kind === "story", W = 1080, H = story ? 1920 : 1350;
+  const X = 72, CW = W - X * 2, T = story ? 226 : 56, B = H - (story ? 256 : 52);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"); if (!c) return null;
+  const face = await faceImg(sp.photo);
+  const [logo, ...posters] = await Promise.all([loadImg("/icon-192.png", false), ...sp.cells.map((t) => loadImg(withPosters && t.title ? t.poster : "", true))]);
+  c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
+  let glow = c.createRadialGradient(160, T - 60, 0, 160, T - 60, 900); glow.addColorStop(0, sp.color + "70"); glow.addColorStop(1, sp.color + "00"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  glow = c.createRadialGradient(W, H, 0, W, H, 800); glow.addColorStop(0, "rgba(10,132,255,.2)"); glow.addColorStop(1, "rgba(10,132,255,0)"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  // 頁首：頭像、暱稱、年份（跟年度前十同一個），下面是大標題
+  let y = T;
+  const av = story ? 84 : 72; c.beginPath(); c.arc(X + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `${story ? 46 : 40}px ${FONT}` : `700 ${story ? 40 : 34}px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
+  drawFace(c, face, X + av / 2, y + av / 2, av / 2);
+  c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
+  rr(c, W - X - yw, y + (av - 52) / 2, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + av / 2 + 2);
+  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `700 ${story ? 38 : 34}px ${FONT}`; c.fillText(sp.name, X + av + 22, y + av / 2, CW - av - 22 - yw - 20);
+  c.textBaseline = "alphabetic";
+  y += av + (story ? 40 : 22);
+  const HF = story ? 76 : 60;
+  c.fillStyle = "#f2f2f7"; c.font = `800 ${HF}px ${FONT}`; c.fillText(sp.head, X - 3, y + HF * 0.86, CW);
+  y += HF + (story ? 40 : 24);
+  const qr = story ? 190 : 150, cap = 40, fy = B - qr - cap;
+  // 格子：4 欄 4 列，海報裁成跟格子一樣的比例（偏上方，人臉、片名通常在上半部），題目寫在格子下面
+  const gx = 16, gy = story ? 18 : 12, LF = story ? 28 : 24, LH = LF + 14;
+  const pw = (CW - gx * 3) / 4, ph = Math.min(pw * 1.2, (fy - 40 - y - gy * 3) / 4 - LH);
+  for (let i = 0; i < 16; i++) {
+    const t = sp.cells[i] || { t: "", title: "", poster: "" }, im = posters[i];
+    const px = X + (i % 4) * (pw + gx), py = y + Math.floor(i / 4) * (ph + LH + gy);
+    c.save(); rr(c, px, py, pw, ph, 14); c.clip();
+    if (im) { const sc = Math.max(pw / im.width, ph / im.height), dw = im.width * sc, dh = im.height * sc; c.drawImage(im, px + (pw - dw) / 2, py + (ph - dh) * 0.3, dw, dh); }
+    else if (t.title) {
+      c.fillStyle = "#2c2c2e"; c.fillRect(px, py, pw, ph);
+      const f = story ? 26 : 22; c.fillStyle = "#e5e5ea"; c.font = `600 ${f}px ${FONT}`; c.textAlign = "center";
+      const ls = wrapText(c, t.title, pw - 24, 3), lh = f + 8, top = py + (ph - ls.length * lh) / 2 + f * 0.85;
+      ls.forEach((l, k) => c.fillText(l, px + pw / 2, top + k * lh)); c.textAlign = "left";
+    } else { c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(px, py, pw, ph); }
+    c.restore();
+    c.textAlign = "center"; c.fillStyle = t.title ? "#f2f2f7" : "#8e8e93"; c.font = `700 ${LF}px ${FONT}`; c.fillText(t.t, px + pw / 2, py + ph + LF + 6, pw); c.textAlign = "left";
+  }
+  c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(X, fy - 26, CW, 2);
+  const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
+  const my = fy + (qr + cap) / 2, LG = story ? 104 : 84, NF = story ? 84 : 68;
+  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `800 ${NF}px ${FONT}`;
+  if (logo) { c.save(); rr(c, X, my - LG / 2 - 30, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 30, LG, LG); c.restore(); c.fillText("片刻", X + LG + 24, my - 26); } else c.fillText("片刻", X, my - 26);
+  c.fillStyle = "#c7c7cc"; c.font = `500 ${story ? 36 : 30}px ${FONT}`; c.fillText(TAGLINE, X, my + LG / 2 + 18);
+  if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 ${story ? 27 : 22}px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
+  c.textAlign = "left"; c.textBaseline = "alphabetic";
+  try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
+  catch (_) { return withPosters ? gridCard(sp, kind, false) : null; }
+}
+
 // ── 短評分享圖（限時動態 1080×1920）：參考 IG／Threads 把留言分享到限動——模糊的海報當背景，中間一張短評卡，下面是片刻標記＋QR Code ──
 type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
 async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
@@ -646,6 +702,13 @@ g.ShareSheet.topImage = async (spec: TopSpec, kind: "story" | "post"): Promise<s
   const key = "top" + kind + JSON.stringify(spec);
   if (yearUrls[key]) return yearUrls[key];
   const blob = await topCard(spec, kind).catch(() => null);
+  return blob ? (yearUrls[key] = URL.createObjectURL(blob)) : "";
+};
+/** 畫年度 16 格的圖 */
+g.ShareSheet.gridImage = async (spec: GridSpec, kind: "story" | "post"): Promise<string> => {
+  const key = "grid" + kind + JSON.stringify(spec);
+  if (yearUrls[key]) return yearUrls[key];
+  const blob = await gridCard(spec, kind).catch(() => null);
   return blob ? (yearUrls[key] = URL.createObjectURL(blob)) : "";
 };
 function saveBlob(blob: Blob, name: string) {
