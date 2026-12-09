@@ -6048,7 +6048,12 @@ class App {
         <Section title="收藏的電影：上映">
           {kind("open")}
           {kind("pre")}
-          {prefs.pre ? <Item kv title="幾天前提醒" right={`${preDays} 天前 ⇄`} chevron={false} onTap={() => set({ preDays: NOTIFY_PRE_STEPS[(NOTIFY_PRE_STEPS.indexOf(preDays) + 1) % NOTIFY_PRE_STEPS.length] })} /> : null}
+          {prefs.pre ? (
+            <div class="item pre-row">
+              <div class="body"><div class="title">幾天前提醒</div></div>
+              <Seg active={String(preDays)} items={NOTIFY_PRE_STEPS.map((n) => ({ id: String(n), label: `${n} 天`, aria: `上映前 ${n} 天提醒` }))} onPick={(id) => set({ preDays: Number(id) })} />
+            </div>
+          ) : null}
           {kind("rel")}
           {kind("rate")}
         </Section>
