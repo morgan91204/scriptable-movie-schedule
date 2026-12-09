@@ -4429,6 +4429,22 @@ class App {
                 {others.length ? <button class="nw-old" onTap={(v: Record<string, string>) => { keep(v); this.postSheet = "old"; this.postSheetAnim = true; }}><span>想改之前的貼文？</span><b>改舊貼文（{others.length}）<i class="cv r" aria-hidden="true" /></b></button> : null}
               </div>
             ) : null}
+            {/* 心得：有底色的框（一眼看得出要在這裡打字）。沒在打字時底部工具列收起來，「加照片」放在框的右下角 */}
+            <div class="nw-box">
+              <textarea class="fb-area cmp-ta nw-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="寫下你的心得…（選填）" aria-label="心得">{esc(d.x)}</textarea>
+              {d.ph.length || this.postUp ? (
+                <div class="cmp-ph">
+                  {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
+                  {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
+                </div>
+              ) : null}
+              {acct && d.ph.length + this.postUp < POST_IMGS ? (
+                <label class="nw-addph" aria-label="加照片">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="m5 17.5 4.5-4.5 3.5 3.5 2.5-2.5 3.5 3.5" /></svg>
+                  <input type="file" accept="image/*" multiple aria-label="加照片" onFile={addPhotos} />
+                </label>
+              ) : null}
+            </div>
             <div class="nw-chips">
               {acct && !edit && !askMode && d.mode !== "note" ? (
                 <>
@@ -4445,13 +4461,6 @@ class App {
                 {spoChip}
                 {chip(giftN ? `特典 ${giftN} 件` : "記錄特典", !!giftN, (v) => { keep(v); return this.openGiftForm(d.title, { seen: hasDay ? d.seen : "" }); }, "記錄特典", true)}
                 {d.mode === "note" ? null : <button class={"nw-chip nw-fix" + (priv ? " on" : "")} aria-pressed={priv ? "true" : "false"} aria-label="只有自己看得到" onTap={(v: Record<string, string>) => { keep(v); d.priv = !priv; }}>只有自己看得到</button>}
-              </div>
-            ) : null}
-            <textarea class="fb-area cmp-ta nw-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="影評討論（選填）">{esc(d.x)}</textarea>
-            {d.ph.length || this.postUp ? (
-              <div class="cmp-ph">
-                {d.ph.map((u) => <span class="pw-th"><img src={u} alt="" /><button aria-label="拿掉這張照片" onTap={(v: Record<string, string>) => { keep(v); d.ph = d.ph.filter((z) => z !== u); }}><i class="xi" aria-hidden="true" /></button></span>)}
-                {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
               </div>
             ) : null}
             <p class="nw-tip">{edit ? `最多 ${max} 個字、${NOTE_LINES} 行。改了之後留言和推噓都會留著，貼文上會標「已編輯」。` : `最多 ${max} 個字、${NOTE_LINES} 行，會出現在這部片的討論區。標了「有雷」，別人要點一下才看得到。`}{priv && !edit ? "選了「只有自己看得到」：這一筆不會出現在個人頁和動態，貼文會顯示成匿名。" : ""}{acct ? `照片最多 ${POST_IMGS} 張，要有文字才能放；請放自己拍的，不要拍正片畫面。` : "登入後還可以記在哪裡看、哪一天看的、跟誰一起看，也能放照片。"}</p>

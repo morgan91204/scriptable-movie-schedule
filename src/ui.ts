@@ -418,7 +418,17 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-chip.nw-loc{flex-shrink:9999;min-width:76px}
 .nw-chip.on{box-shadow:none;background:var(--chip);color:var(--fg);font-weight:600}
 .nw-chip.nw-spo.on{background:var(--accent);color:#fff}
-.cmp .cmp-ta.nw-ta{min-height:120px;margin-top:var(--gap-note);padding:0;border-radius:0;background:none}
+.cmp .cmp-ta.nw-ta{min-height:120px;margin:0;padding:0;border-radius:0;background:none;font-size:var(--t-body);line-height:24px}
+.nw-ta::placeholder{color:var(--fg2);opacity:1}
+.nw-box{margin-top:var(--gap-s);padding:12px 14px;border-radius:14px;background:var(--card)}
+.nw-box+.nw-chips{margin-top:var(--gap-note)}
+.nw-addph{position:relative;display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:4px -8px -8px auto;border-radius:10px;color:var(--fg2);cursor:pointer;overflow:hidden}
+.nw-addph svg{width:22px;height:22px}
+.nw-addph:active{background:rgba(127,127,127,.2)}
+.nw-addph input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.page.nw.typing .nw-addph{display:none}
+.page.nw:not(.typing) .nw-foot{display:none}
+.page.nw:not(.typing) .content.nw-body{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
 .nw-cmp .cmp-ph{padding:var(--gap-s) 0 0}
 .nw-tip{margin:var(--gap-note) 0 0;font-size:var(--t-cap);line-height:1.5;color:var(--fg2)}
 .nw-foot{flex:none;padding:0 var(--gut) calc(8px + env(safe-area-inset-bottom))}
@@ -1985,10 +1995,25 @@ function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh')
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
 // 發文頁（.page.nw）：整頁固定在「實際看得到的範圍」裡，鍵盤一開就縮成鍵盤上方那一塊，工具列才會貼在鍵盤上面
-function nwFit(){var vv=window.visualViewport,p=document.querySelector('.page.nw');if(!vv||!p)return;
+// 正在寫心得（typing）：底部工具列才出現、框裡的「加照片」收起來；鍵盤剛打開時把心得框捲到最上面，打的字才不會被工具列和鍵盤蓋住
+function nwTyping(p){var a=document.activeElement;return !!(a&&a.tagName==='TEXTAREA'&&p.contains(a));}
+var nwKb=false,nwOff=0;
+function nwFit(){var p=document.querySelector('.page.nw');if(!p){nwKb=false;return;}
+  if(nwTyping(p)){clearTimeout(nwOff);p.classList.add('typing');}
+  var vv=window.visualViewport;if(!vv)return;
   var kb=window.innerHeight-vv.height>120||vv.offsetTop>1;p.classList.toggle('kb',kb);
-  if(!kb){if(p.style.top){p.style.top='';p.style.height='';}return;}
-  p.style.top=Math.round(vv.offsetTop)+'px';p.style.height=Math.round(vv.height)+'px';}
+  if(!kb){nwKb=false;if(p.style.top){p.style.top='';p.style.height='';}return;}
+  p.style.top=Math.round(vv.offsetTop)+'px';p.style.height=Math.round(vv.height)+'px';
+  if(!nwKb&&nwTyping(p)){nwKb=true;nwShow(p);}}
+function nwShow(p){var b=p.querySelector('.nw-body'),x=p.querySelector('.nw-box');if(!b||!x)return;
+  var top=x.getBoundingClientRect().top-b.getBoundingClientRect().top;
+  // 心得比看得到的範圍還高：改成讓框的底部（通常是游標的位置）露出來
+  var over=x.offsetHeight-b.clientHeight+8;b.scrollTop+=top-8+(over>0?over:0);}
+document.addEventListener('focusin',function(e){var p=document.querySelector('.page.nw');if(!p||!nwTyping(p))return;clearTimeout(nwOff);p.classList.add('typing');
+  // 沒有鍵盤的裝置（電腦）也一樣捲到心得框
+  setTimeout(function(){if(!p.classList.contains('kb')&&nwTyping(p))x0();},60);function x0(){var b=p.querySelector('.nw-body'),x=p.querySelector('.nw-box');if(b&&x){var r=x.getBoundingClientRect(),q=b.getBoundingClientRect();if(r.bottom>q.bottom-8||r.top<q.top)nwShow(p);}}});
+// 離開心得框：等一下再收工具列（點工具列上的格式按鈕會先離開、再回到框裡）
+document.addEventListener('focusout',function(){var p=document.querySelector('.page.nw');if(!p)return;clearTimeout(nwOff);nwOff=setTimeout(function(){var q=document.querySelector('.page.nw');if(q&&!nwTyping(q))q.classList.remove('typing');},400);});
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',nwFit);vv.addEventListener('scroll',nwFit);
   document.addEventListener('focusin',function(){setTimeout(nwFit,60);setTimeout(nwFit,350);});document.addEventListener('focusout',function(){setTimeout(nwFit,120);setTimeout(nwFit,450);});})();
 // iPhone 的毛病：鍵盤收起來（或從別的 App 切回來）之後，畫面有時沒有歸位，整個版面比看得到的範圍高出一截，
