@@ -161,7 +161,7 @@ if (cmd === "parse") {
   } catch (e) { console.log(`Mac Mini：讀不到伺服器（${e.message}），略過`); process.exit(0); }
   const got = [], old = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|um|vn)-\d+)$/.test(src)) continue; // uch、um、vn：環球中華、高雄環球、威尼斯（先收下來看格式，還沒解析）
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt)-\d+)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；先收下來看格式，還沒解析）
     if (Date.now() - (Number(v.at) || 0) > FRESH) { old.push(src); continue; }
     try {
       const r = await fetch(`${API}/get/${src}`, { headers: H, signal: AbortSignal.timeout(60000) });
