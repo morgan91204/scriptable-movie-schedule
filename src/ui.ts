@@ -326,6 +326,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg-tx b{display:block;font-size:var(--t-body);font-weight:600;text-align:center;margin-bottom:10px}
 .dlg-tx p,.dlg-tx ul{margin:0;font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
 .dlg-tx ul{padding-left:18px}.dlg-tx li+li{margin-top:4px}
+.dlg-tx .dlg-in{margin-top:var(--gap-m);background:var(--chip);text-align:center;font-size:var(--t-h3);font-weight:600;-moz-appearance:textfield;appearance:textfield}.dlg-in::-webkit-inner-spin-button,.dlg-in::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .dlg-act{flex:none;display:flex;border-top:1px solid var(--line)}
 .dlg-act button{flex:1;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;font-size:var(--t-body);color:var(--accent)}
 .dlg-act button+button{border-left:1px solid var(--line)}

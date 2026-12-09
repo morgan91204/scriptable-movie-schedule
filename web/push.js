@@ -107,6 +107,9 @@ function optConfig(raw) {
     cinemas: (Array.isArray(raw.cinemas) ? raw.cinemas : []).slice(0, 80).map((c) => String(c).slice(0, 60)).filter(Boolean),
   };
 }
+/** 夜間不發的時段：23:00–08:00（台灣時間，使用者定的）；每週新片星期四幾點以後發 */
+const NIGHT_FROM = 23, NIGHT_TO = 8, DIGEST_HOUR = 9;
+const isNight = (h) => h >= NIGHT_FROM || h < NIGHT_TO;
 const inQuiet = (q, h) => q.on && q.from !== q.to && (q.from > q.to ? h >= q.from || h < q.to : h >= q.from && h < q.to);
 const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 /** 這部片今天在「使用者選的範圍」裡有幾間影城放映；資料不夠判斷（片單上沒有、或沒有各影城的明細）回傳 null */
@@ -862,6 +865,8 @@ export class PushHub {
     const job = await this.state.storage.get("bc:job");
     if (!job) return;
     const h = hourTPE();
+    // 夜間不發（使用者定的規範）：晚上發的公告先排著，早上 8 點（UTC 0 點）過兩分鐘接著送
+    if (!this.env.PUSH_ANY_HOUR && isNight(h)) { const t = new Date(); await this.state.storage.setAlarm(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1, 0, 2)); return; }
     let quota = 40, done = false;
     while (quota > 0 && !done) {
       const got = await this.state.storage.list({ prefix: "s:", limit: 50, ...(job.after ? { startAfter: job.after } : {}) });
@@ -1078,6 +1083,9 @@ export class PushHub {
   async run(chained = false) {
     const flushed = await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
     const h = hourTPE(), today = todayTPE();
+    // 夜間不發（使用者定的規範）：晚上 11 點到早上 8 點（台灣時間），收藏、影展、每週新片這些先不判斷，條件留著，8 點以後那一輪照常送；
+    // 有人回覆、追蹤（上面的 flushSocial、social.js 的即時通知）不受影響。PUSH_ANY_HOUR 只有測試時設
+    if (!this.env.PUSH_ANY_HOUR && isNight(h)) return { skipped: "night", flushed };
     const data = await this.notifyData();
     if (!data || !data.movies || Date.now() - (data.updated || 0) > 6 * 3600e3) return { skipped: "stale data" }; // 資料太舊（排程停了）就不判斷，免得誤報
     const subs = await this.state.storage.list({ prefix: "s:" });
@@ -1142,7 +1150,7 @@ export class PushHub {
         for (const k of Object.keys(bc.fl)) if (!(data.fests || {})[k]) { delete bc.fl[k]; changed = true; }
         // 每週新片：星期四發一次，列出這一週（週一到週日）上映的片
         const wk = weekId();
-        const wd = new Date(Date.now() + 8 * 3600e3).getUTCDay(), digestDay = wd === 4 || wd === 5; // 星期四發；人多、一個小時送不完的，到星期五都還會補送
+        const wd = new Date(Date.now() + 8 * 3600e3).getUTCDay(), digestDay = (wd === 4 && h >= DIGEST_HOUR) || wd === 5; // 星期四早上 9 點以後發；人多、一個小時送不完的，到星期五都還會補送
         // 收藏影城每週新片：同樣星期四發一次，只列「你收藏的影城」這一週新上、而且已經排了場次的片
         if (budget >= 0 && bc.cweek !== wk && digestDay) {
           const mine = cinemaWeekFilms(data, opt.cinemas);

@@ -5967,10 +5967,11 @@ class App {
     else if (t.kind === "box") this.go(() => this.boxMovieView(t.x), `讀取《${t.x.name}》…`);
     else this.go(() => this.favMovieView(r.fav), `讀取《${r.fav.title}》…`);
   }
+  endAsk = false; // 通知設定：正在填「剩下幾間以下」
   async notifyView(): Promise<string> {
     const p = this.push();
     return (
-      <Page title="通知" onBack={() => this.back()}>
+      <Page title="通知設定" onBack={() => { this.endAsk = false; this.back(); }}>
         {await this.notifySection()}
       </Page>
     );
@@ -6057,15 +6058,26 @@ class App {
           ) : null}
           {kind("end")}
           {prefs.end ? <>
-            <Item kv title="剩下幾間以下" right={`${max} 間以下 ✎`} chevron={false} onTap={async () => {
-              // 通知只有網頁版有：直接用瀏覽器的輸入框填數字
-              const ask = (globalThis as any).prompt;
-              const raw = typeof ask === "function" ? ask("放映的影城剩下幾間以下時通知？（1 到 30）", String(max)) : null;
-              if (raw === null || raw === undefined) return;
-              const n = Math.round(Number(String(raw).replace(/[０-９]/g, (c) => String(c.charCodeAt(0) - 0xff10)).trim()));
-              if (!(n >= 1 && n <= 30)) return void (await this.ui.toast("請輸入 1 到 30 的數字"));
-              set({ endMax: n });
-            }} />
+            <Item kv title="剩下幾間以下" right={`${max} 間以下 ✎`} chevron={false} onTap={() => { this.endAsk = true; }} />
+            {this.endAsk ? (
+              // 填數字的視窗：跟其他確認視窗同一個樣式（不用瀏覽器內建的輸入框）
+              <div class="dlg-wrap">
+                <div class="dlg-bg" onTap={() => { this.endAsk = false; }}></div>
+                <div class="dlg" role="dialog" aria-modal="true" aria-label="剩下幾間以下時通知">
+                  <div class="dlg-tx"><b>剩下幾間以下時通知？</b><p>放映的影城從比較多變成剩下這個數字以下時通知你，可以填 1 到 30。</p>
+                    <input class="field dlg-in" name="em" type="number" inputmode="numeric" min="1" max="30" value={String(max)} aria-label="剩下幾間以下" />
+                  </div>
+                  <div class="dlg-act">
+                    <button type="button" onTap={() => { this.endAsk = false; }}>取消</button>
+                    <button type="button" class="ok" onTap={async (v: Record<string, string>) => {
+                      const n = Math.round(Number(String((v && v.em) || "").replace(/[０-９]/g, (c) => String(c.charCodeAt(0) - 0xff10)).trim()));
+                      if (!(n >= 1 && n <= 30)) return void (await this.ui.toast("請填 1 到 30 的數字"));
+                      this.endAsk = false; set({ endMax: n });
+                    }}>儲存</button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
             <Item kv title="算哪些影城" right={`${notifyEndScope(prefs)} ${this.notifyOpen ? "▾" : "▸"}`} chevron={false} onTap={() => { this.notifyOpen = !this.notifyOpen; }} />
             {this.notifyOpen ? (
               <Chips scroll>
@@ -6080,7 +6092,7 @@ class App {
           {kind("fest")}
           {kind("flist")}
         </Section>
-        <Section title="每週新片" hint="每週四早上一則，不用收藏電影也會發。">
+        <Section title="每週新片" hint="每週四早上 9 點以後一則，不用收藏電影也會發。">
           {kind("week")}
           {kind("cweek")}
         </Section>
@@ -6088,7 +6100,7 @@ class App {
           {kind("news")}
           {this.meMem && this.meMem.data.admin ? kind("admin") : null}
         </Section>
-        <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。你收藏的片名存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
+        <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。晚上 11 點到早上 8 點不發通知，留到早上 8 點以後再送（有人回覆、追蹤你除外）。你收藏的片名存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
           <Item icon="📨" title="傳一則測試通知" subtitle="確認這台裝置收得到" chevron={false} onTap={async () => { await this.ui.toast((await p.test()) ? "已送出，幾秒內應該會收到" : "送不出去，請關閉通知後重新開啟"); }} />
           {Date.now() - this.notifyOffAsk < 60e3 ? (
             <div class="nt-form">
