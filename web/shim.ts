@@ -66,15 +66,27 @@ const dayTag = (): string => {
     return id;
   } catch (_) { return ""; }
 };
+// 伺服器忙不過來（例如當天的請求額度用完，Cloudflare 直接回錯誤頁、不是我們的 JSON）：
+// 換成一份看得懂的錯誤（{"error":"busy"}），提醒一次；接下來 1 分鐘內不再送，免得每個畫面都要等到逾時。
+// 場次、電影資料大多是從 GitHub 讀的，不受影響
+const BUSY_MSG = "伺服器暫時忙不過來，登入、社群等功能稍後再試；場次照常可以看";
+let busyAt = 0, busyTold = 0;
+const busyRes = () => new Response(JSON.stringify({ error: "busy", status: 503, body: "" }), { status: 503, headers: { "content-type": "application/json; charset=utf-8" } });
 {
   const raw = window.fetch.bind(window);
-  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const u = typeof input === "string" ? input : "";
-    if (u.indexOf("/api/") === 0 || u.indexOf(location.origin + "/api/") === 0) {
-      const tag = dayTag();
-      if (tag) { const h = new Headers((init && init.headers) || undefined); h.set("x-day", tag); init = { ...(init || {}), headers: h }; }
+    if (!(u.indexOf("/api/") === 0 || u.indexOf(location.origin + "/api/") === 0)) return raw(input as any, init);
+    if (Date.now() - busyAt < 60e3) return busyRes();
+    const tag = dayTag();
+    if (tag) { const h = new Headers((init && init.headers) || undefined); h.set("x-day", tag); init = { ...(init || {}), headers: h }; }
+    const r = await raw(input as any, init);
+    if ((r.status === 429 || r.status >= 500) && !/json/.test(r.headers.get("content-type") || "")) {
+      busyAt = Date.now();
+      if (Date.now() - busyTold > 10 * 60e3) { busyTold = Date.now(); try { (window as any).__toast?.(BUSY_MSG); } catch (_) {} }
+      return busyRes();
     }
-    return raw(input as any, init);
+    return r;
   }) as typeof fetch;
 }
 
@@ -85,11 +97,16 @@ export const webPlatform: Platform = {
       const r = await fetch(url, { method, body: opts?.body, headers: method === "GET" ? undefined : { "content-type": "application/json" } });
       return { status: r.status, body: await r.text() };
     }
-    const r = await fetch("/api/fetch", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url, headers }),
-    });
+    // 沒帶金鑰的用 GET：同一個網址在 5 分鐘內重看，瀏覽器直接用自己存的，不用再問伺服器（省每天的請求額度）。
+    // 只帶伺服器會轉過去的那幾個標頭，而且排好順序，同一份內容的網址才會一樣
+    const keep = ["accept", "accept-language", "content-type", "referer", "x-requested-with"];
+    const hs: Record<string, string> = {};
+    let auth = false;
+    for (const [k, v] of Object.entries(headers || {})) { const lk = k.toLowerCase(); if (lk === "authorization") auth = true; else if (keep.indexOf(lk) >= 0 && typeof v === "string") hs[lk] = v; }
+    const h = JSON.stringify(Object.fromEntries(Object.keys(hs).sort().map((k) => [k, hs[k]])));
+    const r = auth
+      ? await fetch("/api/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, headers }) })
+      : await fetch("/api/fetch?" + new URLSearchParams({ u: url, ...(h === "{}" ? {} : { h }) }).toString());
     if (!r.ok) return { status: r.status, body: "" };
     return await r.json();
   },

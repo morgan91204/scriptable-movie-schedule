@@ -4,6 +4,15 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-09",
+    date: "2026/12/09",
+    items: [
+      { kind: "better", text: "5 分鐘內再看同一間影城、同一部片的場次，直接用手機上剛讀過的，開得更快" },
+      { kind: "better", text: "伺服器忙不過來時，會提醒一次「登入、社群等功能稍後再試」，不會每個畫面都卡著等；場次照常可以看" },
+      { kind: "better", text: "「已複製」這類提示改浮在下方分頁列上方，不會跟分頁列疊在一起；比較長的提示會停久一點" },
+    ],
+  },
+  {
     id: "2026-12-08",
     date: "2026/12/08",
     items: [

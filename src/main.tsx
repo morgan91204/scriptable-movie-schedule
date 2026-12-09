@@ -4701,6 +4701,8 @@ class App {
     const acts = (d: Day) => pick(d, [["act-vote", "評分"], ["act-note", "貼文／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
     const pushes = (d: Day) => pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]);
+    // 轉發的請求都在查什麼（含用暫存的；手機自己暫存、沒送到伺服器的不算）
+    const kinds = (d: Day) => pick(d, [["fk-tw-c", "場次通影城"], ["fk-tw-m", "場次通電影"], ["fk-tw-o", "場次通其他"], ["fk-atm", "開眼"], ["fk-site", "影城官網"], ["fk-tmdb", "TMDB"], ["fk-imdb", "IMDb"], ["fk-rt", "爛番茄"], ["fk-other", "其他"]]);
     const outs = (d: Day) => [pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `失敗 ${num(d.n["fetch-fail"])}` : ""].filter(Boolean).join("、");
     // 每一天的明細：左邊是項目名稱、右邊是數字，一項一列（沒有數字的不列）
     const kv = (label: string, v: string | string[]) => { const a = (Array.isArray(v) ? v : [v]).filter(Boolean); return a.length ? `<dt>${label}</dt><dd>${a.map((x) => `<div>${esc(x)}</div>`).join("")}</dd>` : ""; };
@@ -4734,6 +4736,7 @@ class App {
         ["分享", evs(d).length ? evs(d) : d.day === today ? "今天還沒有人用（年度回顧、分享）" : ""],
         ["點進來", ins(d)],
         ["送出通知", pushes(d)],
+        ["查場次種類", kinds(d)],
         ["對外抓取", outs(d)],
       ];
     };

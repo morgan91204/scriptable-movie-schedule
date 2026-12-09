@@ -1583,6 +1583,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
  padding:10px 18px;border-radius:22px;font-size:15px;pointer-events:none;animation:toast 1.8s ease forwards;
  /* 寬度照文字長度，最多到螢幕寬扣兩邊外緣：不設的話，left:50% 會讓它最寬只有半個螢幕，短短一句也被折成兩行 */
  width:max-content;max-width:calc(100vw - var(--gut) * 2);box-sizing:border-box;text-align:center}
+/* 網頁版底部有分頁列：提示浮在分頁列上方，不要疊在上面 */
+body:has(.tabbar) .toast{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 76px)}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .loading,.empty{text-align:center;color:var(--fg2);padding:72px 20px;white-space:pre-line}
 /* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */
@@ -1713,7 +1715,7 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
     place();};
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
-window.__toast=function(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},1900);};
+window.__toast=function(t){var d=document.createElement('div'),ms=String(t).length>20?4500:1800;d.className='toast';d.textContent=t;d.style.animationDuration=ms+'ms';document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
 document.addEventListener('click',function(e){
   if(lpFired){lpFired=false;e.preventDefault();return;}
   var el=e.target.closest('[data-act]');if(!el)return;

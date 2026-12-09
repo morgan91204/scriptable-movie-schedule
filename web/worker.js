@@ -60,7 +60,7 @@ export default {
       useAdd("blocked"); // 同一個來源打太快被擋下的次數
       return new Response(JSON.stringify({ error: "too many requests", status: 429, body: "" }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "60", "cache-control": "no-store" } });
     }
-    if (url.pathname === "/api/fetch" && req.method === "POST") return proxy(req, ctx);
+    if (url.pathname === "/api/fetch" && (req.method === "POST" || req.method === "GET")) return proxy(req, ctx);
     if (url.pathname === "/api/ics" && req.method === "GET") return icsFile(url);
     if (url.pathname === "/api/data-status") return dataStatus(req, env, ctx);
     if (url.pathname.startsWith("/api/push/")) return handlePush(req, env, url.pathname);
@@ -175,12 +175,32 @@ async function dataStatus(req, env, ctx) {
   return res;
 }
 
+// 轉發的請求是哪一種（給用量頁看「查場次」都在查什麼；只記種類，不記網址）
+function fetchKind(t) {
+  const h = t.hostname, p = t.pathname;
+  if (/twshowtimes/.test(h)) return /^\/cinemas\//.test(p) ? "tw-c" : /^\/movies\//.test(p) ? "tw-m" : "tw-o";
+  if (/atmovies/.test(h)) return "atm";
+  if (/themoviedb|tmdb/.test(h)) return "tmdb";
+  if (/imdb/.test(h)) return "imdb";
+  if (/rottentomatoes/.test(h)) return "rt";
+  if (h.endsWith(".tw")) return "site";
+  return "other";
+}
+const FETCH_TTL = 300; // 抓回來的內容可以用幾秒（伺服器、手機都照這個；手機在這段時間內重看不會再送請求）
+// 兩種送法：GET /api/fetch?u=網址&h=標頭（手機的瀏覽器可以自己暫存，重看不用再問伺服器）；POST（帶金鑰的請求，不能暫存）
 async function proxy(req, ctx) {
   let b;
-  try {
-    b = await req.json();
-  } catch (_) {
-    return json({ error: "bad json" }, 400);
+  if (req.method === "GET") {
+    const q = new URL(req.url).searchParams;
+    let h = {};
+    try { h = JSON.parse(q.get("h") || "{}") || {}; } catch (_) { return json({ error: "bad json" }, 400); }
+    b = { url: q.get("u") || "", headers: h };
+  } else {
+    try {
+      b = await req.json();
+    } catch (_) {
+      return json({ error: "bad json" }, 400);
+    }
   }
   let target;
   try {
@@ -199,9 +219,16 @@ async function proxy(req, ctx) {
   const cacheable = !headers.has("authorization");
   const cache = caches.default;
   const key = new Request("https://cache.local/" + encodeURIComponent(target.href));
+  const kind = fetchKind(target);
+  useAdd("fk-" + kind);
+  const keep = (sec) => (req.method === "GET" && cacheable ? `private, max-age=${Math.max(0, Math.floor(sec))}` : "no-store");
   if (cacheable) {
     const hit = await cache.match(key);
-    if (hit) { useAdd("fetch-hit"); return hit; } // 快取裡有：不用再去對方網站抓
+    if (hit) { // 快取裡有：不用再去對方網站抓。手機那邊只能再存「剩下的時間」，不會比伺服器的那份還舊
+      useAdd("fetch-hit");
+      const at = Number(hit.headers.get("x-at")) || 0;
+      return new Response(hit.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": keep(FETCH_TTL - (Date.now() - at) / 1000) } });
+    }
   }
   let status = 502, body = "";
   try {
@@ -209,11 +236,10 @@ async function proxy(req, ctx) {
     status = r.status;
     body = await r.text();
   } catch (_) {}
-  const res = new Response(JSON.stringify({ status, body }), {
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" },
-  });
+  const text = JSON.stringify({ status, body });
   if (status !== 200) useAdd("fetch-fail"); // 對方網站沒有正常回應
-  useAdd("fh-" + (/twshowtimes/.test(target.hostname) ? "tw" : /atmovies/.test(target.hostname) ? "atm" : /themoviedb|tmdb/.test(target.hostname) ? "tmdb" : /imdb|rottentomatoes/.test(target.hostname) ? "rate" : "other")); // 實際去哪個網站抓（不含用暫存的）
-  if (cacheable && status === 200) ctx.waitUntil(cache.put(key, res.clone()));
-  return res;
+  useAdd("fh-" + (/^tw-/.test(kind) ? "tw" : kind === "imdb" || kind === "rt" ? "rate" : kind === "site" ? "other" : kind)); // 實際去哪個網站抓（不含用暫存的）
+  // 只有成功的才暫存（伺服器、手機都是）：失敗的下次重看要能重抓
+  if (cacheable && status === 200) ctx.waitUntil(cache.put(key, new Response(text, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${FETCH_TTL}`, "x-at": String(Date.now()) } })));
+  return new Response(text, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": status === 200 ? keep(FETCH_TTL) : "no-store" } });
 }

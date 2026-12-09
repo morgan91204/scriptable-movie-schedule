@@ -5365,6 +5365,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var SOCIAL_ERR = {
     "not signed in": "登入已經失效，請重新登入",
+    busy: "伺服器暫時忙不過來，請稍後再試",
     "too many": "操作太頻繁，請稍後再試",
     "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）",
     "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線",
@@ -6997,7 +6998,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.09-0809",
+    version: "2026.12.09-0818",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

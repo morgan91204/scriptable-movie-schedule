@@ -623,7 +623,7 @@ export class PushHub {
   /** 用量統計：worker.js 每隔一陣子把累積的次數和新出現的匿名代號交過來（日期用 UTC，跟 Cloudflare 的每日額度同一個算法） */
   usageAdd(b) {
     const sql = this.state.storage.sql, day = new Date().toISOString().slice(0, 10);
-    for (const [cat, n] of Object.entries(b.n || {}).slice(0, 20)) {
+    for (const [cat, n] of Object.entries(b.n || {}).slice(0, 100)) { // 以前只收前 20 項，種類一多會漏記；一次最多 100 項（每項一列寫入）
       if (!/^[a-z0-9-]{2,16}$/.test(cat) || cat === "devices" || cat === "accounts" || !(Number(n) > 0)) continue;
       sql.exec("INSERT INTO usage (day, cat, n) VALUES (?, ?, ?) ON CONFLICT(day, cat) DO UPDATE SET n = n + excluded.n", day, cat, Math.min(1e6, Math.round(Number(n))));
     }
