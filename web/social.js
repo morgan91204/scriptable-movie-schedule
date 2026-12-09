@@ -583,7 +583,13 @@ const okColor = (c) => typeof c === "string" && (COLORS.indexOf(c) >= 0 || /^#[0
 const EMOJI_RE = /^(?:[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Extended_Pictographic}(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}])?)(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}])?){0,6})$/u;
 const BIO_MAX = 80;
 /** 自我介紹：去掉控制字元、換行併成空白；不收連結和聯絡方式（跟貼文同一套規則） */
-const cleanBio = (x) => String(x == null ? "" : x).normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+const BIO_LINES = 4;
+/** 自我介紹：可以換行（最多 BIO_LINES 行，再多的併進最後一行）；每一行裡的控制字元、連續空白併成一個空格，空行拿掉 */
+const cleanBio = (x) => {
+  const lines = String(x == null ? "" : x).normalize("NFC").replace(/\r\n?/g, "\n").split("\n")
+    .map((l) => l.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  return (lines.length > BIO_LINES ? lines.slice(0, BIO_LINES - 1).concat(lines.slice(BIO_LINES - 1).join(" ")) : lines).join("\n");
+};
 const bioHasContact = (x) => /https?:|www\.|[a-z0-9-]+\.(com|net|org|tw|cc|io|me|ly|gg|xyz|shop|top)\b|\d{8,}|(?:line|telegram|tg|賴)\s*(?:id)?\s*[:：@]/i.test(x);
 /** 社群帳號：只收帳號名稱（貼整個網址或前面有 @ 會自動去掉）；格式不對回 null */
 const cleanHandle = (x) => {

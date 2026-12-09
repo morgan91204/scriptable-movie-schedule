@@ -233,9 +233,12 @@ const TAGLINE = "影迷的每一個片刻";
 const BRAND = "#0a84ff";
 /** 圖卡上分數的顏色（7 分以上綠、4 分以上黃、其他紅）：圖卡是深色底，跟 App 深色模式的評分顏色一樣 */
 const SCORE_COL = ["#30d158", "#ffb340", "#ff6961"];
-function wrapText(c: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
+/** breaks = 照原本的換行分行（自我介紹）；不帶就把換行當空白 */
+function wrapText(c: CanvasRenderingContext2D, text: string, max: number, lines: number, breaks = false): string[] {
   const out: string[] = []; let cur = "";
-  for (const ch of Array.from(String(text || "").replace(/\s+/g, " ").trim())) {
+  const src = breaks ? String(text || "").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n") : String(text || "").replace(/\s+/g, " ").trim();
+  for (const ch of Array.from(src)) {
+    if (ch === "\n") { out.push(cur); cur = ""; if (out.length === lines) { cur = "…"; break; } continue; }
     if (c.measureText(cur + ch).width > max && cur) { out.push(cur); cur = ch; if (out.length === lines) break; } else cur += ch;
   }
   if (out.length < lines && cur) out.push(cur);
@@ -253,7 +256,7 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
   const m = cv.getContext("2d"); if (!m) return null;
   const X = P + IN, CW = W - 2 * X;
   // 先量高度：頭像區 → 自介 → 社群帳號 → 底下的片刻標記
-  m.font = `40px ${FONT}`; const bio = wrapText(m, sp.bio, CW, 3);
+  m.font = `40px ${FONT}`; const bio = wrapText(m, sp.bio, CW, 3, true);
   m.font = `600 32px ${FONT}`;
   const pills: { x: number; y: number; w: number; t: string }[] = []; let px = 0, py = 0;
   for (const so of sp.socials) { const t = `${so.name}  ${so.handle}`; const w = Math.min(CW, m.measureText(t).width + 56); if (px && px + w > CW) { px = 0; py += 84; } pills.push({ x: px, y: py, w, t }); px += w + 18; }

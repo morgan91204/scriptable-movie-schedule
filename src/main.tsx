@@ -2244,9 +2244,9 @@ class App {
             </div>
           </Section>
         ) : null}
-        <Section title="基本資料" hint={(!user && suggest.length >= 2 ? "暱稱先填了 Google 帳號的名稱，是本名的話建議換一個。" : "") + "暱稱 2～16 個字（中英文、數字、底線），不能重複或冒用他人，14 天內只能改一次。自我介紹最多 80 個字，不能放連結。"}>
+        <Section title="基本資料" hint={(!user && suggest.length >= 2 ? "暱稱先填了 Google 帳號的名稱，是本名的話建議換一個。" : "") + "暱稱 2～16 個字（中英文、數字、底線），不能重複或冒用他人，14 天內只能改一次。自我介紹最多 80 個字、4 行，不能放連結。"}>
           <label class="pe-row"><span>暱稱</span><input name="n" maxlength="16" autocomplete="off" autocapitalize="off" value={d.name} placeholder="例如：愛看片的小明" /></label>
-          <label class="pe-row"><span>自我介紹</span><input name="b" maxlength="80" autocomplete="off" value={d.bio} placeholder="選填" /></label>
+          <label class="pe-row ml"><span>自我介紹</span><textarea name="b" rows="3" maxlength="80" autocomplete="off" placeholder="選填，可以換行">{esc(d.bio)}</textarea></label>
         </Section>
         <Section title="社群帳號" hint="選填。公開個人頁時，會變成個人頁右上角的小圖示。">
           {SOCIALS.map((x) => <label class="pe-row" aria-label={x.name}>{socialIcon(x.id)}<i>@</i><input name={x.id} maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value={d[x.id]} placeholder={`${x.name} 帳號名稱`} /></label>)}
