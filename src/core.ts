@@ -905,7 +905,7 @@ function extraSchedules(): Promise<Record<string, MultiDay>> {
  *  只差前面的影廳和中間那個點的寫法。比的時候拿掉影廳、各種間隔點和空白；不拿掉的話同一場會被列成兩個版本 */
 const HALL_RE = /^(第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))/; // 最後一種是有名字的廳（「鉅院廳 數位‧中文版」）；用點接著版本的（「金鑽貴賓廳‧數位」）是另一種票，不算
 export function versionKey(label: string): string {
-  return String(label || "").normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|]/g, "").toLowerCase();
+  return labelWords(String(label || "")).normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|/／\-]/g, "").toLowerCase();
 }
 /** 把另一個來源的版本併進來：同一種版本的場次合在一起（標籤留有寫影廳的那個），不同的才加一種 */
 function addVersion(list: Version[], v: Version): void {
@@ -1271,11 +1271,44 @@ async function supplementHalls(c: Cinema, date: string, movies: Movie[]): Promis
   return out;
 }
 
-/** 版本的語言一律寫「華語」（使用者定的）：各來源寫國語、中文、國，顯示前統一。
- *  「國語版 數位 國語」→「華語版 數位 華語」、「數位‧中文版」→「數位‧華語版」、「數位 國」→「數位 華」、「國台語」→「華台語」；中文字幕不動 */
-export function zhLabel(label: string): string {
-  return String(label || "").replace(/國語/g, "華語").replace(/國台/g, "華台").replace(/中文(?!字幕)/g, "華語").replace(/(^|[\s(（/／‧・])國(?=$|[\s)）/／‧・])/g, "$1華");
+/** 場次版本的寫法統一（使用者定的）：語言一律「X語」（華、國、國語、中文、中文版、華語版 → 華語；英、英文、英文版、英語版 → 英語…），
+ *  2D、2D數位、數位版 → 數位（跟 IMAX、4DX 這類特殊廳寫在一起的 2D 拿掉：「2D IMAX 日語」→「IMAX 日語」）。
+ *  同一種語言、「數位」重複寫的只留最後一個（「國語版 數位 國語」→「數位 華語」）；中文字幕、影廳名稱不動 */
+const LANG_ONE: Record<string, string> = { 華: "華語", 國: "華語", 中: "華語", 英: "英語", 日: "日語", 韓: "韓語", 台: "台語", 粵: "粵語", 法: "法語", 德: "德語", 泰: "泰語", 俄: "俄語", 義: "義大利語", 西: "西班牙語" };
+const LANG_MULTI = "中文|華語|國語|西班牙|義大利|葡萄牙|印度|印尼|越南|菲律賓|波蘭|阿拉伯|希伯來|土耳其|荷蘭|瑞典|丹麥|挪威|芬蘭|捷克|希臘|匈牙利|冰島|波斯|馬來|烏克蘭|羅馬尼亞|蒙古|客家|閩南|其他|多元";
+const LANG_L = "(^|[\\s/／‧・·｜|\\-、(（]|[A-Za-z0-9+])", LANG_R = "(?=$|[\\s/／‧・·｜|\\-、)）(（])";
+const LANG_RE = new RegExp(`${LANG_L}(${LANG_MULTI}|[${Object.keys(LANG_ONE).join("")}])(語|文)?版?(?:\\((?:CHI|ENG|JPN|KOR|TWN)\\))?${LANG_R}`, "g");
+const LANG_COMBO = new RegExp(`(^|[\\s/／‧・·｜|\\-])((?:[${Object.keys(LANG_ONE).join("")}]、?){2,})語${LANG_R}`, "g");
+const PREMIUM = /^(IMAX|MX4D|4DX|SCREENX|DOLBY|ATMOS|LUXE|TITAN|ULTRA|DVA|REMMI|巨幕|寬巨)/i;
+export function langOf(name: string, suffix?: string): string {
+  if (LANG_ONE[name]) return LANG_ONE[name];
+  if (name === "中文" || name === "華語" || name === "國語") return "華語";
+  if (name === "其他") return "其他語言";
+  if (name === "多元") return "多語";
+  return name + "語";
 }
+/** 只換語言和 2D 的寫法（比對版本用：versionKey） */
+export function labelWords(label: string): string {
+  let s = String(label || "");
+  s = s.replace(LANG_COMBO, (_m, l: string, cs: string) => l + cs.replace(/、/g, "").split("").map((c) => LANG_ONE[c]).join(" "));
+  s = s.replace(LANG_RE, (m, l: string, name: string, suf: string) => (name.length === 1 && !suf && /[A-Za-z0-9]$/.test(l) ? m : l + (/[A-Za-z0-9]$/.test(l) ? " " : "") + langOf(name, suf)));
+  return s.replace(/(^|[\s/／‧・·｜|\-])(?:2D ?數位|2D|數位版)(?=$|[\s/／‧・·｜|\-]|[^\x00-\x7f])/gi, "$1數位 ");
+}
+/** 顯示用：語言、數位的寫法統一，間隔一律空白（「數位‧中文版」「2D/國語」「LUXE國語版」→「數位 華語」「數位 華語」「LUXE 華語」） */
+export function tidyLabel(label: string): string {
+  const s = labelWords(label).replace(/[‧・·/／]/g, " ").replace(/-(?=\s*(?:\dD|數位|[\u3400-\u9fff]+語(?:$|\s)))/g, " ");
+  const toks = s.split(/\s+/).filter(Boolean);
+  const out: string[] = [];
+  for (let k = 0; k < toks.length; k++) {
+    const t = toks[k];
+    if (t === "數位" && /2D/i.test(label) && toks.some((x) => PREMIUM.test(x))) continue; // 2D 跟特殊廳寫在一起：數位拿掉
+    if (/語(言)?$|^數位$/.test(t) && toks.indexOf(t, k + 1) > k) continue; // 後面還有一樣的：留後面那個
+    out.push(t);
+  }
+  return out.join(" ");
+}
+/** 舊名字：之前只換華語 */
+export const zhLabel = tidyLabel;
 const zhMovies = (movies: Movie[]): Movie[] => movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
 export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie[]; booking: string; sourceUrl: string; address: string }> {
   const r = await moviesOfRaw(c, date);
