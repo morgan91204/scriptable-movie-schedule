@@ -18,9 +18,12 @@ rm -f "$DIR/first"
 
 # 不要兩次疊在一起跑；上一次留下的鎖超過 30 分鐘（當機、斷電）就當作沒有
 if ! mkdir "$LOCK" 2>/dev/null; then
-  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || exit 0; else exit 0; fi
+  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || exit 0
+  else log "上一輪還在跑，這次跳過"; exit 0; fi
 fi
+# 被中途停掉（launchctl kickstart -k、關機）也要把鎖拿掉
 trap 'rm -rf "$LOCK"' EXIT
+trap 'rm -rf "$LOCK"; exit 1' INT TERM HUP
 
 # 每天更新一次程式（只換掉下載完整、開頭對得上的檔案）
 STAMP="$DIR/updated"
