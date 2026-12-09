@@ -226,6 +226,7 @@
     findShowtimes: () => findShowtimes,
     findShowtimesMulti: () => findShowtimesMulti,
     fmt: () => fmt,
+    forceServed: () => forceServed,
     foregroundTask: () => foregroundTask,
     forgetMyVotes: () => forgetMyVotes,
     formatsOf: () => formatsOf,
@@ -364,6 +365,7 @@
     profileColor: () => profileColor,
     profileInk: () => profileInk,
     profileSkipped: () => profileSkipped,
+    pullRefresh: () => pullRefresh,
     ratingShort: () => ratingShort,
     ratingTier: () => ratingTier,
     ratingsOfIdent: () => ratingsOfIdent,
@@ -1537,7 +1539,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("at-data.json") || "null");
       } catch (_) {
       }
-      if (disk && Date.now() - disk.at < 30 * 6e4) return fresh(disk.data);
+      if (disk && Date.now() - disk.at < 30 * 6e4 && Date.now() - servedForce > 15e3) return fresh(disk.data);
       const net = (async () => {
         const r = await platform().fetchText(AT_DATA_URL + "?t=" + Math.floor(Date.now() / (20 * 6e4)), { accept: "application/json" });
         if (r.status !== 200) return null;
@@ -1570,6 +1572,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
   var officialIdents = {};
   var servedMem = {};
+  var servedForce = 0;
+  function forceServed() {
+    servedForce = Date.now();
+  }
   function loadServed(name, url, maxHours, ok) {
     if (!metaOn) return Promise.resolve(null);
     const hit = servedMem[name];
@@ -1581,7 +1587,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet(name + ".json") || "null");
       } catch (_) {
       }
-      if (disk && Date.now() - disk.at < 30 * 6e4) return fresh(disk.data);
+      if (disk && Date.now() - disk.at < 30 * 6e4 && Date.now() - servedForce > 15e3) return fresh(disk.data);
       const net = (async () => {
         const r = await platform().fetchText(url + "?t=" + Math.floor(Date.now() / (20 * 6e4)), { accept: "application/json" });
         if (r.status !== 200) return null;
@@ -6220,6 +6226,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return { byCode, byTm, tmOf };
   }
+  function pullRefresh() {
+    expireShowtimes(0);
+    forceServed();
+    for (const k of Object.keys(personMem)) delete personMem[Number(k)];
+  }
   function personPage(id, hint) {
     const mem = personMem[id];
     if (mem && Date.now() - mem.at < 6e5) return mem.job;
@@ -6998,7 +7009,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.09-1026",
+    version: "2026.12.09-1052",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

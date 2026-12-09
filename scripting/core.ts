@@ -566,7 +566,7 @@ function loadAtData(): Promise<AtData | null> {
     try {
       disk = JSON.parse(cacheGet("at-data.json") || "null");
     } catch (_) {}
-    if (disk && Date.now() - disk.at < 30 * 60e3) return fresh(disk.data);
+    if (disk && Date.now() - disk.at < 30 * 60e3 && Date.now() - servedForce > 15e3) return fresh(disk.data);
     const net = (async () => {
       const r = await platform().fetchText(AT_DATA_URL + "?t=" + Math.floor(Date.now() / (20 * 60e3)), { accept: "application/json" });
       if (r.status !== 200) return null;
@@ -616,6 +616,9 @@ const officialIdents: Record<string, OfficialIdent> = {};
 // GitHub 的免費排程常常隔好幾個小時才跑一次（寫每小時也一樣），所以過期時間抓寬：
 // 今明兩天與官網來源 12 小時、後天起 24 小時。場次公布後很少更動；超過這個時間就改由手機自己讀
 const servedMem: Record<string, { at: number; job: Promise<any> }> = {};
+let servedForce = 0;
+/** 使用者往下拉重新整理：接下來這一下不用手機上 30 分鐘內存的那一份，重問一次伺服器（網址照舊每 20 分鐘換一次，不會每拉一次就多一筆請求） */
+export function forceServed(): void { servedForce = Date.now(); }
 function loadServed<T extends { updated: number }>(name: string, url: string, maxHours: number, ok: (d: T) => boolean): Promise<T | null> {
   if (!metaOn) return Promise.resolve(null);
   const hit = servedMem[name];
@@ -626,7 +629,7 @@ function loadServed<T extends { updated: number }>(name: string, url: string, ma
     try {
       disk = JSON.parse(cacheGet(name + ".json") || "null");
     } catch (_) {}
-    if (disk && Date.now() - disk.at < 30 * 60e3) return fresh(disk.data);
+    if (disk && Date.now() - disk.at < 30 * 60e3 && Date.now() - servedForce > 15e3) return fresh(disk.data);
     const net = (async () => {
       const r = await platform().fetchText(url + "?t=" + Math.floor(Date.now() / (20 * 60e3)), { accept: "application/json" });
       if (r.status !== 200) return null;
@@ -5768,6 +5771,11 @@ async function personFilmMaps(): Promise<{ byCode: Map<string, TwFilm>; byTm: Ma
 }
 /** 影人頁：這個人在片刻裡有的片（人名索引＋TMDB 作品用電影編號接回來的）和其他作品（TMDB，伺服器查、存 7 天）。
  *  hint = 從搜尋結果或電影頁帶過來的名字（索引和 TMDB 都還沒回來時先顯示）。兩邊都沒有這個人回傳 null */
+/** 往下拉重新整理（電影頁、影城頁、影人頁）：清掉手機上記著的場次和影人資料，重畫時重讀 */
+export function pullRefresh(): void {
+  expireShowtimes(0); forceServed();
+  for (const k of Object.keys(personMem)) delete personMem[Number(k)];
+}
 export function personPage(id: number, hint?: { name?: string; orig?: string; img?: string }): Promise<PersonPage | null> {
   const mem = personMem[id];
   if (mem && Date.now() - mem.at < 600e3) return mem.job;

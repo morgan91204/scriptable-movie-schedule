@@ -42,8 +42,12 @@ export function resetHandlers() {
   handlers = {};
   seq = 0;
 }
+let ptrHook: () => void = () => undefined;
+/** 電影頁、影城頁、影人頁往下拉重新整理時要先做的事（清掉記在手機上的場次，重畫時就會重讀） */
+export function onPullRefresh(f: () => void) { ptrHook = f; }
 export function getHandler(id: string): Handler | undefined {
   if (id === "__refresh") return () => undefined; // 不做事、只讓目前這一頁重畫一次（資料過期後從背景切回來時用）
+  if (id === "__ptr") return () => { ptrHook(); }; // 往下拉重新整理（有 ptr 的頁）：清掉場次再重畫這一頁
   return handlers[id];
 }
 function register(fn?: Handler): string {
@@ -157,11 +161,12 @@ export function Page(props: {
   right?: string;
   left?: string; // 沒有「返回」時放在左上角的按鈕（社群頁的「＋」）
   noTabs?: boolean; // 輸入頁等不顯示分頁列
+  ptr?: boolean; // 有「返回」的頁也能往下拉重新整理（只重讀這一頁，不整個重新載入）：電影頁、影城頁、影人頁
   children?: Children;
 }): string {
   const back = props.onBack && canGoBack() ? props.onBack : undefined;
   return (
-    <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "")}>
+    <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "")} data-ptr={props.ptr ? "1" : undefined}>
       <header class="bar">
         {back ? (
           <button class="back" onTap={back}>

@@ -1778,12 +1778,16 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
 // 往下拉重新整理（只有加到主畫面的 App：瀏覽器自己就有這個功能）。在分頁的第一頁、捲到最上面時往下拉，
-// 上面露出場記板（跟讀取中同一個，拉得越多板蓋掀得越開），拉過門檻放手就整個重新整理、回到同一個分頁（跟連點兩下分頁一樣）
+// 上面露出場記板（跟讀取中同一個，拉得越多板蓋掀得越開），拉過門檻放手就整個重新整理、回到同一個分頁（跟連點兩下分頁一樣）。
+// 電影頁、影城頁、影人頁（data-ptr）也能拉：只重讀那一頁，停在原本那一頁
 (function(){
   var sa=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
   if(!sa||!('ontouchstart' in window))return;
   var TH=72,MAX=120,y0=-1,pull=0,el=null,busy=false;
-  function root(){return !document.querySelector('.bar .back')&&!document.querySelector('.sh-bg,.dlg-bg,.sheet,.cmp')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));}
+  // 分頁的第一頁：整個重新整理；有「返回」的頁只有標了 data-ptr 的（電影頁、影城頁、影人頁）可以拉，只重讀那一頁
+  function topPage(){var pg=document.querySelectorAll('#root .page');return pg[pg.length-1]||null;}
+  function inner(){var p=topPage();return !!(p&&p.getAttribute('data-ptr')&&p.querySelector('.bar .back'));}
+  function root(){return (!document.querySelector('.bar .back')||inner())&&!document.querySelector('.sh-bg,.dlg-bg,.sheet,.cmp')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));}
   function ind(){if(el)return el;el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');
     el.innerHTML='<svg class="clap" viewBox="0 0 48 44"><defs><clipPath id="ptrc"><rect x="4" y="6" width="40" height="9" rx="2.5"/></clipPath></defs><g class="ptr-arm"><rect x="4" y="6" width="40" height="9" rx="2.5" fill="currentColor"/><g clip-path="url(#ptrc)"><path class="clap-stripe" d="M11 5l-6 11M21 5l-6 11M31 5l-6 11M41 5l-6 11" stroke-width="4" fill="none"/><rect class="clap-shine" x="-16" y="4" width="11" height="13"/></g></g><rect class="clap-body" x="4.75" y="17.75" width="38.5" height="22.5" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="M11 25.5h26M11 32.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5" fill="none"/></svg>';
     document.body.appendChild(el);return el;}
@@ -1800,6 +1804,13 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
     if(dy<=0||window.scrollY>0){if(pull){pull=0;show(0);}return;}
     pull=Math.min(MAX,dy*0.5);if(e.cancelable)e.preventDefault();show(pull);},{passive:false});
   document.addEventListener('touchend',function(){if(y0<0)return;y0=-1;
+    if(pull>=TH&&inner()){busy=true;show(TH);ind().classList.add('go');
+      // 只重讀這一頁：請 App 清掉場次再重畫（跟點了一個按鈕一樣）；新畫面出來、而且場記板至少扣完一下，才收起來
+      var t0=Date.now(),done=false;
+      var fin=function(){if(done)return;done=true;window.__ptrDone=null;setTimeout(function(){reset();busy=false;},Math.max(0,650-(Date.now()-t0)));};
+      window.__ptrDone=fin;setTimeout(fin,12000);
+      if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__ptr',vals:{},y:0}));}else fin();
+      pull=0;return;}
     if(pull>=TH){busy=true;show(TH);var e=ind();e.classList.add('go');
       var t=document.querySelector('.tabbar .tab.on');try{sessionStorage.setItem('ms:reload-tab',t?t.getAttribute('data-tab')||'home':'home');}catch(_){}
       setTimeout(function(){location.reload();},650);}
@@ -1953,7 +1964,7 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   var kept=typing&&renderAround(root,cur,html);
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();nwFit();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();};
+  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();nwFit();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh');if(!vv||!s)return;
