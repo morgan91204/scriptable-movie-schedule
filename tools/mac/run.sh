@@ -1,8 +1,8 @@
 #!/bin/zsh
-# 片刻：從這台 Mac（住家網路）讀秀泰、新光、威秀，和雲端讀不到的環球中華、高雄環球、威尼斯官網的公開場次頁，原樣（gzip）傳到片刻的伺服器，由資料流程解析（tools/mac.mjs）。
+# 片刻：從這台 Mac（住家網路）讀秀泰、新光、威秀，和雲端讀不到的十幾間影城官網（環球中華、嘉年華、新月、美麗新、喜樂今日、高雄環球、威尼斯、國家影視聽中心、全球、中壢光影、王牌、三重天台）的公開場次頁，原樣（gzip）傳到片刻的伺服器，由資料流程解析（tools/mac.mjs）。
 # 由 launchd 叫：登入後馬上一次、之後每 2 小時一次（~/Library/LaunchAgents/tw.pianke.mac.plist），半夜也讀。
 # 只讀公開的場次頁，不登入、不碰訂票；秀泰、新光用 curl，威秀和其他幾間用一般的 Safari（vs.applescript）。
-# 不用人顧：每次各自獨立（這次失敗下次照跑）、請求失敗自動重試、Safari 卡住 15 分鐘就強制結束、不會兩次疊在一起跑、
+# 不用人顧：每次各自獨立（這次失敗下次照跑）、請求失敗自動重試、Safari 卡住 20 分鐘就強制結束、不會兩次疊在一起跑、
 # 每天從程式庫更新一次這兩支程式（下載不完整就留舊的）。
 set -u
 DIR="$HOME/pianke-mac"; D="$DIR/out"; LOG="$DIR/log.txt"; LOCK="$DIR/lock"
@@ -56,10 +56,10 @@ for c in 1001 1002 1003 1004 1005; do
   else out+=("新光$c:讀不到"); fi
 done
 
-# 威秀（和環球中華、高雄環球、威尼斯）：curl 會被擋，用 Safari 開。15 分鐘還沒結束就當作卡住：結束這次、把 Safari 關掉（下次重開）
+# 威秀和其他幾間：curl 會被擋，用 Safari 開。20 分鐘還沒結束就當作卡住：結束這次、把 Safari 關掉（下次重開）
 osascript "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1 &
 P=$!
-for i in {1..${PIANKE_VS_WAIT:-900}}; do kill -0 $P 2>/dev/null || break; sleep 1; done
+for i in {1..${PIANKE_VS_WAIT:-1200}}; do kill -0 $P 2>/dev/null || break; sleep 1; done
 if kill -0 $P 2>/dev/null; then
   kill $P 2>/dev/null; sleep 2; kill -9 $P 2>/dev/null
   osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 & sleep 15
@@ -71,7 +71,7 @@ n=0; m=0; bad=0
 for f in "$D"/vs-*.html(N); do
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then n=$((n+1)); else bad=$((bad+1)); fi
 done
-for f in "$D"/(uch|um|vn)-*.html(N); do
+for f in "$D"/(uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt)-*.html(N); do
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then m=$((m+1)); else bad=$((bad+1)); fi
 done
 out+=("威秀:${n}間" "其他影城:${m}頁")
