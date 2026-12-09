@@ -119,6 +119,7 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, \"to\" TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT NOT NULL, k TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', note INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', px TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS activity_to ON activity (\"to\", at)");
   sql.exec("CREATE TABLE IF NOT EXISTS activity_seen (\"to\" TEXT PRIMARY KEY, at INTEGER NOT NULL)");
+  sql.exec("CREATE TABLE IF NOT EXISTS feed_seen (uid TEXT PRIMARY KEY, at INTEGER NOT NULL, prev INTEGER NOT NULL DEFAULT 0)"); // 社群「為你推薦」：這次、上次打開的時間（分出新內容和看過的）
   // 動態上對「只有分數、沒發文」的紀錄按的讚（有貼文的讚就是那則貼文的推，存在評分伺服器）。uid = 那筆紀錄是誰的、by = 誰按的
   sql.exec("CREATE TABLE IF NOT EXISTS entry_likes (uid TEXT NOT NULL, k TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k, by))");
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entry_likes') WHERE name = 'v'").toArray().length) sql.exec("ALTER TABLE entry_likes ADD COLUMN v INTEGER NOT NULL DEFAULT 1"); // v：1 推、-1 噓
@@ -704,6 +705,94 @@ function quotaOk(sql, uid) {
   return true;
 }
 
+// ── 社群「為你推薦」的排序（參考 Meta 的動態：收集候選 → 打分數 → 多樣性規則）。只用這台伺服器現有的資料，不另外向評分伺服器問 ──
+// 候選：追蹤的人和自己最近 14 天的公開紀錄；加上沒追蹤、但公開個人頁的人最近 14 天寫的心得（推薦）。
+// 分數 =（內容份量＋熟悉度＋互動熱度＋跟你有關）× 新舊折扣（一天打對折）。上次打開「為你推薦」之後的新內容照分數排在前面，
+// 之前就有的放在「你已經看完新動態了」下面、照時間排。同一個人最多連續 2 則；推薦的最多三分之一；自己 2 小時內發的固定在最上面
+const FEED_DAYS = 14, FEED_MAX = 400;
+function rankFeed(sql, uid, b) {
+  const now = Date.now(), since = now - FEED_DAYS * 864e5;
+  const page = (list) => ({ rows: list.slice(0, FEED_PAGE), rest: list.slice(FEED_PAGE) });
+  // 往下捲：照第一頁給的順序拿下一批（名字＋片名鍵；名字本來就看得到，不給帳號編號）
+  if (Array.isArray(b.ids)) {
+    const ids = b.ids.slice(0, FEED_MAX), rows = [], why = [], old = [];
+    let used = 0;
+    for (const it of ids) {
+      used++;
+      if (!it || typeof it.n !== "string" || typeof it.k !== "string") continue;
+      const u = one(sql, "SELECT * FROM users WHERE name = ? AND hidden = 0", it.n);
+      if (!u || !(u.uid === uid || u.pub || one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid))) continue; // 後來改成不公開、被停用的：跳過
+      const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ? AND priv = 0", u.uid, it.k);
+      if (!e) continue;
+      rows.push({ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo }); why.push(typeof it.r === "string" ? it.r.slice(0, 20) : ""); old.push(it.o ? 1 : 0);
+      if (rows.length >= FEED_PAGE) break;
+    }
+    const rest = ids.slice(used);
+    return { rows, rest, extra: { why, old, rest } };
+  }
+  const fol = new Set(all(sql, "SELECT b FROM follows WHERE a = ?", uid).map((r) => r.b));
+  const fan = new Set(all(sql, "SELECT a FROM follows WHERE b = ?", uid).map((r) => r.a));
+  const sel = "SELECT e.*, u.name, u.color, u.emoji, u.photo, u.pub FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND e.at > ? AND ";
+  const mineAndFol = all(sql, sel + "(u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?)) ORDER BY e.at DESC LIMIT " + FEED_MAX, since, uid, uid);
+  const recs = all(sql, sel + "u.pub = 1 AND u.uid != ? AND u.uid NOT IN (SELECT b FROM follows WHERE a = ?) AND e.x != '' ORDER BY e.at DESC LIMIT 150", since, uid, uid);
+  // 跟你有關：自己記過的片、這台收藏的片（App 帶來的片名鍵，只拿來比對、不存）、有標你一起看的
+  const myK = new Set(all(sql, "SELECT k FROM entries WHERE uid = ?", uid).map((r) => r.k));
+  const favK = new Set((Array.isArray(b.fav) ? b.fav : []).slice(0, 200).filter((x) => typeof x === "string").map((x) => x.slice(0, 200)));
+  // 熟悉度：最近 60 天我對這個人推、留言、按讚、標記的次數（通知紀錄裡 actor = 我、to = 對方）
+  const aff = {};
+  for (const r of all(sql, "SELECT \"to\" AS t, COUNT(*) AS c FROM activity WHERE actor = ? AND at > ? AND kind IN ('up','like','reply','mention','tag') GROUP BY \"to\"", uid, now - 60 * 864e5)) aff[r.t] = r.c;
+  // 互動熱度：這一則最近 2 天被推、按讚、留言的次數
+  const heat = {};
+  for (const r of all(sql, "SELECT \"to\" AS t, k, COUNT(*) AS c FROM activity WHERE at > ? AND kind IN ('up','like','reply') GROUP BY \"to\", k", now - 2 * 864e5)) heat[r.t + "\n" + r.k] = r.c;
+  const pics = new Set(all(sql, "SELECT DISTINCT uid, k FROM post_imgs WHERE at > ?", since).map((r) => r.uid + "\n" + r.k));
+  const fs = one(sql, "SELECT at, prev FROM feed_seen WHERE uid = ?", uid);
+  // 「上次看到哪裡」：離上次打開超過 10 分鐘才往前推（同一次使用裡重新整理，新內容不會馬上變成看過的）
+  const seenAt = fs ? (now - fs.at > 10 * 60e3 ? fs.at : fs.prev) : 0;
+  if (!fs || now - fs.at > 10 * 60e3) sql.exec("INSERT INTO feed_seen (uid, at, prev) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET prev = excluded.prev, at = excluded.at", uid, now, seenAt);
+  const score = (r, rec) => {
+    const me = r.uid === uid, key = r.uid + "\n" + r.k;
+    let v = r.x ? 3 : r.s ? 1 : 0.5;
+    if (pics.has(key)) v += 1;
+    if (!rec && !me) v += (fan.has(r.uid) ? 1.5 : 1) + Math.min(2, 0.4 * (aff[r.uid.slice(0, 40)] || 0));
+    v += Math.min(3, 0.5 * (heat[r.uid.slice(0, 40) + "\n" + r.k] || 0));
+    if (myK.has(r.k)) v += 1.2;
+    if (favK.has(r.k)) v += 1;
+    if (String(r.wth || "").split(",").indexOf(uid) >= 0) v += 3;
+    if (me) v *= 0.5;
+    return v * Math.pow(0.5, Math.max(0, now - r.at) / 864e5);
+  };
+  const why = (r) => (myK.has(r.k) ? "你也看過這部" : favK.has(r.k) ? "你收藏的片" : (heat[r.uid.slice(0, 40) + "\n" + r.k] || 0) >= 2 ? "熱烈討論中" : "公開的心得");
+  const cand = [...mineAndFol.map((r) => ({ r, rec: false })), ...recs.map((r) => ({ r, rec: true }))].map((c) => ({ ...c, v: score(c.r, c.rec) }));
+  const pinned = cand.filter((c) => c.r.uid === uid && now - c.r.at < 2 * 3600e3).sort((a, b2) => b2.r.at - a.r.at);
+  const rest0 = cand.filter((c) => pinned.indexOf(c) < 0);
+  const fresh = rest0.filter((c) => c.r.at > seenAt).sort((a, b2) => b2.v - a.v);
+  const stale = rest0.filter((c) => c.r.at <= seenAt).sort((a, b2) => b2.r.at - a.r.at);
+  // 多樣性：同一個人最多連續 2 則；推薦的最多三分之一（多出來的往後挪）
+  const diverse = (list) => {
+    const out = [], wait = list.slice();
+    while (wait.length) {
+      const recN = out.filter((c) => c.rec).length;
+      const i = wait.findIndex((c) => !(out.length >= 2 && out[out.length - 1].r.uid === c.r.uid && out[out.length - 2].r.uid === c.r.uid) && !(c.rec && (recN + 1) * 3 > out.length + 1 + 2));
+      out.push(wait.splice(i < 0 ? 0 : i, 1)[0]);
+    }
+    return out;
+  };
+  const ordered = [...pinned, ...diverse(fresh), ...diverse(stale).map((c) => ({ ...c, old: 1 }))];
+  const p = page(ordered);
+  // 你可能想追蹤：公開、有紀錄、還沒追蹤的人，跟你看過同樣的片越多越前面（最多 8 位）
+  let sug = null;
+  if (!b.nosug) {
+    const cands = all(sql, "SELECT u.*, (SELECT COUNT(*) FROM entries e WHERE e.uid = u.uid AND e.priv = 0) AS n, (SELECT MAX(at) FROM entries e WHERE e.uid = u.uid AND e.priv = 0) AS last FROM users u WHERE u.pub = 1 AND u.hidden = 0 AND u.uid != ? AND u.uid NOT IN (SELECT b FROM follows WHERE a = ?) AND u.uid NOT IN (SELECT b FROM follow_reqs WHERE a = ?) LIMIT 300", uid, uid, uid).filter((u) => u.n > 0);
+    sug = cands.map((u) => {
+      const same = myK.size ? one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ? AND priv = 0 AND k IN (SELECT k FROM entries WHERE uid = ?)", u.uid, uid).c : 0;
+      return { u, same, v: same * 2 + Math.min(3, u.n / 5) + (now - (u.last || 0) < 7 * 864e5 ? 1 : 0) };
+    }).sort((a, b2) => b2.v - a.v).slice(0, 8).map((x) => ({ ...userOut(x.u), n: x.u.n, ...(x.same ? { same: x.same } : {}) }));
+    if (!sug.length) sug = null;
+  }
+  const tag = (c) => ({ n: c.r.name, k: c.r.k, ...(c.rec ? { r: why(c.r) } : {}), ...(c.old ? { o: 1 } : {}) });
+  return { rows: p.rows.map((c) => c.r), rest: p.rest, extra: { why: p.rows.map((c) => (c.rec ? why(c.r) : "")), old: p.rows.map((c) => c.old || 0), rest: p.rest.map(tag), sug } };
+}
+
 /** hub = PushHub（要用它的儲存空間和 env）。path 例如 /social/vote */
 /** Threads 短連結 → 文章網址（https://www.threads.com/@帳號/post/代號）。只看轉址的 Location，最多跟三次、只跟 Threads 自己的網域；找不到回空字串 */
 export async function expandThreads(url, fetcher) {
@@ -1151,12 +1240,16 @@ export async function social(hub, path, b) {
   }
   if (op === "feed" || op === "post") {
     // post = 單獨一則貼文（從「標記你一起看」的通知點進來）：要看得到那一筆才給，格式跟動態的一筆相同
-    let rows = [], more = false;
+    let rows = [], more = false, extra = null;
     if (op === "post") {
       const u = okKey(m) ? one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || "")) : null;
       const e = u && !u.hidden && (u.uid === uid || canSee(sql, uid, u)) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?" + (u.uid === uid ? "" : " AND priv = 0"), u.uid, m) : null;
       if (!e) return json({ error: "not found" }, 404);
       rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo }];
+    } else if (b.tab === "rec") {
+      // 為你推薦：照分數排（見 rankFeed）。第一次給前 20 筆＋其餘的順序（rest），往下捲就照這份順序拿，不重排
+      const r = rankFeed(sql, uid, b);
+      rows = r.rows; more = r.rest.length > 0; extra = r.extra;
     } else {
       // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
       // 有貼文的 → 那則貼文的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則貼文；沒貼文的 → entry_likes
@@ -1192,7 +1285,8 @@ export async function social(hub, path, b) {
       return out;
     });
     if (op === "post") return json({ ok: true, entry: list[0] });
-    return json({ ok: true, list, more, following: counts(sql, uid, false).following });
+    if (extra) list.forEach((e, i) => { const w = extra.why[i]; if (w) e.why = w; if (extra.old[i]) e.old = 1; });
+    return json({ ok: true, list, more, following: counts(sql, uid, false).following, ...(extra ? { rest: extra.rest, ...(extra.sug ? { sug: extra.sug } : {}) } : {}) });
   }
   if (op === "mutuals") {
     // 互相追蹤的片友（發文時「跟誰一起看」的名單）
@@ -1420,6 +1514,7 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM follow_reqs WHERE a = ? OR b = ?", uid, uid);
       sql.exec('DELETE FROM activity WHERE "to" = ? OR actor = ?', uid.slice(0, 40), uid);
       sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
+      sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
       sql.exec("DELETE FROM user_reports WHERE uid = ? OR by = ?", uid, uid);
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);

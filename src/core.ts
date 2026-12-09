@@ -50,6 +50,7 @@ export interface Settings {
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
   favFull?: string[]; // 首頁「我的收藏」哪幾種按了「顯示全部」（c／m／p／i；只存在這台裝置）
+  feedSugOff?: boolean; // 社群「為你推薦」不顯示「你可能想追蹤」（只存在這台裝置）
   favTab?: "c" | "m" | "p" | "i" | "-"; // 首頁「我的收藏」展開的是哪一種（影城／電影／影人／發行商；"-" 都收合；只存在這台裝置）
   favPeople?: FavPerson[]; // 收藏影人（TMDB 人物編號；名字、照片路徑是收藏當下的，顯示用）
   noticeOff?: number; // 首頁的站長公告卡片：按掉的是哪一則
@@ -4929,7 +4930,7 @@ export function viewingFor(e: DiaryEntry | null | undefined, seen: string): numb
   const i = vs.findIndex((v) => v.seen === (seen || "?"));
   return i >= 0 ? i : /^\d{4}-/.test(seen) ? "new" : 0;
 }
-export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; vn?: number /* 看過幾次（兩次以上才有） */; pn?: number /* 這部片發了幾則貼文 */; gn?: number /* 這部片記了幾件特典 */; vs?: Viewing[]; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string; ph?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */ }
+export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; vn?: number /* 看過幾次（兩次以上才有） */; pn?: number /* 這部片發了幾則貼文 */; gn?: number /* 這部片記了幾件特典 */; vs?: Viewing[]; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string; ph?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */; why?: string /* 為你推薦：沒追蹤的人的貼文，為什麼出現 */; old?: number /* 為你推薦：上次打開之前就有的 */ }
 /** 一則貼文最多幾張照片 */
 export const POST_IMGS = 4;
 /** 發文時可以選的串流平台（也可以自己填） */
@@ -4967,6 +4968,10 @@ export function withLabel(e: { w?: { name: string }[]; wn?: number }): string {
   return names.length ? `和 ${names.join("、")}${n ? ` 及其他 ${n} 位片友` : ""} 一起看` : n ? `和 ${n} 位片友一起看` : "";
 }
 /** 動態上一筆紀錄的讚和留言：n 幾個讚、my 我按過、who 最近按讚的人（公開的）；有貼文的另外有 id（那則貼文）、c 留言數、c1 第一則留言 */
+/** 社群「為你推薦」往下捲要拿的下一批：名字＋片名鍵（r = 推薦的理由、o = 上次打開之前就有的） */
+export interface FeedRef { n: string; k: string; r?: string; o?: number }
+/** 你可能想追蹤：n = 記了幾部、same = 跟你看過同樣的片幾部 */
+export interface FeedSug { name: string; color: string; emoji?: string; ph?: string; n: number; same?: number }
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
 /** 通知頁的一列：up 有人推我的貼文／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
 export interface Activity { kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }

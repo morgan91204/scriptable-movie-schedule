@@ -19,7 +19,7 @@ import {
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
   hallOf, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, skAudit, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
-import type { WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
+import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON } from "./jsx";
 import { cinemaNowId } from "./core";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
@@ -1152,6 +1152,7 @@ class App {
     const email = String((sy.email && sy.email()) || "");
     return (
       <>
+        {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="推薦片友" subtitle="社群「為你推薦」裡顯示「你可能想追蹤」" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
         {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都可以看你的片單、追蹤你；貼文旁邊顯示暱稱" : "不公開：片單和貼文只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
         {u && !u.hidden && Date.now() - this.pubAsk < 60e3 ? this.dialog({
           title: u.pub ? "改成不公開？" : "公開個人頁？",
@@ -3512,6 +3513,126 @@ class App {
   openPeople(): void { this.go(() => this.peopleView(), "讀取中…"); }
   /** 動態裡的一則貼文：頭像、暱稱、多久前 → 貼文 → 電影小卡（海報、片名、哪天怎麼看的、分數）→ 讚、留言。
    *  有貼文的：讚就是那則貼文的推、留言就是它底下的回覆（跟討論區同一份）；只有分數的：只能按讚 */
+  /** 動態的卡片：只評分的紀錄合併（多人看同一部片 → 一張；同一個人同一天評了幾部 → 一張），其餘照原本的卡片；
+   *  為你推薦：「你已經看完新動態了」分隔線、第 5 張後面插一排「你可能想追蹤」 */
+  feedCards(r: NonNullable<App["feedMem"]>, thumb: ((k: string) => { src: string; url?: string; pending?: boolean } | undefined) | null): string {
+    type Card = { key: string; es: DiaryEntry[]; kind: "one" | "film" | "user"; old: boolean };
+    const mini = (e: DiaryEntry) => !e.x && !(e.ph && e.ph.length) && !(e.w || []).some((x) => x.me);
+    const day = (at: number) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10);
+    const cards: Card[] = [];
+    const sections = r.tab === "rec" ? [r.list.filter((e) => !e.old), r.list.filter((e) => e.old)] : [r.list];
+    sections.forEach((list, si) => {
+      // 先合併「多人看同一部片」（比較有社群感），剩下的再合併「同一個人同一天評了幾部」；合併的卡片放在第一筆原本的位置
+      const groupOf = new Map<DiaryEntry, Card>();
+      for (const e of list) {
+        if (groupOf.has(e) || !mini(e) || e.mine) continue;
+        const es = list.filter((x) => !groupOf.has(x) && mini(x) && !x.mine && x.k === e.k).filter((x, i, a) => a.findIndex((y) => y.by!.name === x.by!.name) === i);
+        if (es.length < 2) continue;
+        const c: Card = { key: "f:" + e.k, es, kind: "film", old: si > 0 };
+        es.forEach((x) => groupOf.set(x, c));
+      }
+      for (const e of list) {
+        if (groupOf.has(e) || !mini(e)) continue;
+        const es = list.filter((x) => !groupOf.has(x) && mini(x) && x.by!.name === e.by!.name && day(x.at) === day(e.at));
+        if (es.length < 2) continue;
+        const c: Card = { key: "u:" + e.by!.name + ":" + day(e.at), es, kind: "user", old: si > 0 };
+        es.forEach((x) => groupOf.set(x, c));
+      }
+      const done = new Set<Card>();
+      for (const e of list) {
+        const g = groupOf.get(e);
+        if (g) { if (!done.has(g)) { done.add(g); cards.push(g); } continue; }
+        cards.push({ key: "e:" + e.by!.name + ":" + e.k, es: [e], kind: "one", old: si > 0 });
+      }
+    });
+    const th = (k: string) => (thumb ? thumb(k) : undefined);
+    const html: string[] = [];
+    const firstOld = cards.findIndex((c) => c.old);
+    cards.forEach((c, i) => {
+      if (i === firstOld) html.push(<div class="feed-div"><span>{firstOld === 0 ? "沒有新的動態，以下是之前的" : "你已經看完新動態了"}</span></div>);
+      const open = this.feedOpen.indexOf(c.key) >= 0;
+      if (c.kind === "one") html.push(mini(c.es[0]) ? this.feedMini(c.es[0]) : this.feedRow(c.es[0], th(c.es[0].k)));
+      else if (open) html.push(<div class="feed-grp-open">{c.es.map((e) => this.feedRow(e, th(e.k))).join("")}<button class="po-more" onTap={() => { this.feedOpen = this.feedOpen.filter((x) => x !== c.key); }}>收合</button></div>);
+      else html.push(this.feedGroup(c.kind as "film" | "user", c.es, th, () => { this.feedOpen = [...this.feedOpen, c.key]; }));
+      if (r.tab === "rec" && i === Math.min(4, cards.length - 1)) html.push(this.feedSug(r));
+    });
+    return html.join("");
+  }
+  /** 只評分的一筆（沒寫心得、沒附照片）：縮成一列 */
+  feedMini(e: DiaryEntry): string {
+    const by = e.by!, lk = e.lk;
+    const a = agoLabel(e.at), ago = /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a;
+    return (
+      <article class="po po-mini">
+        {e.why ? <div class="po-why">推薦・{esc(e.why)}</div> : null}
+        <div class="pm-row">
+          <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={() => this.go(() => this.profileView(by.name), "讀取個人頁…")}>{this.avatar(by)}</button>
+          <button class="pm-body" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>
+            <span class="pm-l1"><b>{esc(by.name)}</b>{e.s ? " 評了" : " 看了"}<em>・{esc(ago)}</em></span>
+            <span class="pm-l2">{esc(e.title)}</span>
+          </button>
+          {e.s ? <span class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</span> : null}
+          {lk && !e.mine ? (
+            <span class={"po-vote pm-vote" + (lk.my === 1 ? " up" : "")}>
+              <button class="po-v u" aria-label="推" aria-pressed={lk.my === 1 ? "true" : "false"} onTap={() => this.feedVote(e, 1)}>{ARROW_UP}<b aria-label={`推減噓：${lk.n}`}>{lk.n}</b></button>
+            </span>
+          ) : null}
+        </div>
+      </article>
+    );
+  }
+  /** 合併的卡片：film = 好幾個人看了同一部片；user = 同一個人同一天評了幾部 */
+  feedGroup(kind: "film" | "user", es: DiaryEntry[], th: (k: string) => { src: string; url?: string; pending?: boolean } | undefined, expand: () => void): string {
+    const e0 = es[0], latest = Math.max(...es.map((e) => e.at));
+    const a = agoLabel(latest), ago = /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a;
+    const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
+    const poster = (e: DiaryEntry) => { const t = th(e.k); return <span class="po-poster">{t && t.pending && !t.src ? <span class="thumb none" /> : <GenPoster cls="thumb" title={e.title}>{t && t.src ? <img src={t.src} data-url={t.url && t.url !== t.src ? t.url : undefined} alt="" loading="lazy" onerror={fallback} /> : null}</GenPoster>}</span>; };
+    if (kind === "film") {
+      const names = es.map((e) => e.by!.name);
+      const head = names.length > 2 ? `${names.slice(0, 2).join("、")} 等 ${names.length} 人看了` : `${names.join("、")} 看了`;
+      return (
+        <article class="po po-grp">
+          <div class="po-hd"><span class="pg-faces">{es.slice(0, 3).map((e) => this.avatar(e.by!)).join("")}</span><div class="po-who"><b class="pg-head">{esc(head)}</b><em>{esc(ago)}</em></div></div>
+          <button class="po-film" aria-label={`《${e0.title}》`} onTap={() => this.openTitle(e0.title, e0.fid)}>{poster(e0)}<span class="po-fi"><b>{esc(e0.title)}</b></span></button>
+          <div class="pg-list">{es.map((e) => <button class="pg-it" onTap={() => this.go(() => this.profileView(e.by!.name), "讀取個人頁…")}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span>{e.s ? <b class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</b> : <em>看過</em>}</button>).join("")}</div>
+          <button class="pg-more" onTap={expand}>分開看・推噓</button>
+        </article>
+      );
+    }
+    const by = e0.by!;
+    return (
+      <article class="po po-grp">
+        <div class="po-hd">
+          <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={() => this.go(() => this.profileView(by.name), "讀取個人頁…")}>{this.avatar(by)}</button>
+          <div class="po-who"><b class="pg-head">{esc(by.name)} 評了 {es.length} 部</b><em>{esc(ago)}</em></div>
+        </div>
+        <div class="pg-films">{es.map((e) => <button class="pg-film" aria-label={`《${e.title}》`} onTap={() => this.openTitle(e.title, e.fid)}>{poster(e)}<span class="pg-t">{esc(e.title)}</span>{e.s ? <b class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</b> : <em>看過</em>}</button>).join("")}</div>
+        <button class="pg-more" onTap={expand}>分開看・推噓</button>
+      </article>
+    );
+  }
+  /** 你可能想追蹤：一排可以左右滑的片友（可以關掉，記在設定裡） */
+  feedSug(r: NonNullable<App["feedMem"]>): string {
+    const list = (r.sug || []).filter((u) => this.sugDone[u.name] !== "hide");
+    if (!list.length || this.settings.feedSugOff) return "";
+    const follow = async (u: FeedSug) => {
+      try { const x = await social<{ requested: boolean }>("follow", { name: u.name, on: true }); this.sugDone = { ...this.sugDone, [u.name]: x.requested ? "requested" : "following" }; this.meMem = null; await this.askNickname(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
+    return (
+      <section class="fsug" aria-label="你可能想追蹤">
+        <div class="fsug-hd"><b>你可能想追蹤</b><button class="nb-x" aria-label="不要再顯示" onTap={async () => { this.settings.feedSugOff = true; saveSettings(this.settings); await this.ui.toast("不再顯示，可以在設定頁的帳號打開"); }}><i class="xi" aria-hidden="true" /></button></div>
+        <div class="fsug-row">{list.map((u) => {
+          const st = this.sugDone[u.name];
+          return (
+            <div class="fsug-card">
+              <button class="fsug-who" onTap={() => this.go(() => this.profileView(u.name), "讀取個人頁…")}>{this.avatar(u, true)}<b>{esc(u.name)}</b><em>{u.same ? `看過 ${u.same} 部同樣的片` : `記了 ${u.n} 部片`}</em></button>
+              <button class={"fsug-go" + (st ? " done" : "")} onTap={st ? () => {} : () => follow(u)}>{st === "requested" ? "已送出要求" : st ? "追蹤中" : "追蹤"}</button>
+            </div>
+          );
+        }).join("")}</div>
+      </section>
+    );
+  }
   feedRow(e: DiaryEntry, thumb?: { src: string; url?: string; pending?: boolean }): string {
     const by = e.by!, lk = e.lk;
     const toUser = () => this.go(() => this.profileView(by.name), "讀取個人頁…");
@@ -3529,6 +3650,7 @@ class App {
     const who = lk && lk.who ? lk.who.slice(0, 2) : [];
     return (
       <article class="po">
+        {e.why ? <div class="po-why">推薦・{esc(e.why)}</div> : null}
         <div class="po-hd">
           <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={toUser}>{this.avatar(by)}</button>
           <div class="po-who"><button class="po-name" onTap={toUser}>{esc(by.name)}</button><em>{esc(ago)}{e.ed && e.x ? "・已編輯" : ""}</em></div>
@@ -3757,7 +3879,10 @@ class App {
       </>
     );
   }
-  feedMem: { list: DiaryEntry[]; more: boolean; following: number } | null = null; // 動態：讀過的先留著（按讚、從別頁返回不用整份重讀；點社群頁籤時重讀）
+  feedMem: { list: DiaryEntry[]; more: boolean; following: number; tab: "rec" | "fol"; rest?: FeedRef[]; sug?: FeedSug[] } | null = null; // 動態：讀過的先留著（按讚、從別頁返回不用整份重讀；點社群頁籤時重讀）
+  feedTab: "rec" | "fol" = "rec"; // 社群：為你推薦（照分數排）／追蹤中（照時間排）
+  feedOpen: string[] = []; // 合併起來的卡片（同一部片多人、同一個人一天評了幾部）：哪幾張展開了
+  sugDone: Record<string, string> = {}; // 你可能想追蹤：按過追蹤的（following／requested）
   /** 推（1）／噓（-1），再點一次同一個就收回。有貼文的 = 推噓那則貼文（跟討論區同一個數字）；只有分數的 = 這筆紀錄自己的推噓 */
   async feedVote(e: DiaryEntry, dir: number): Promise<void> {
     const lk = e.lk;
@@ -3785,7 +3910,15 @@ class App {
       );
     { const p = this.push(); if (this.pushJob) await Promise.race([this.pushJob, sleep(1500)]); this.pushSt = p ? await p.refresh().catch(() => "") : ""; }
     {
-      if (!this.feedMem) { const d = await social<{ list: DiaryEntry[]; more?: boolean; following: number }>("feed").catch(() => null); if (d) this.feedMem = { list: (d.list || []).filter((e) => e.by), more: !!d.more, following: d.following }; }
+      if (this.feedMem && this.feedMem.tab !== this.feedTab) this.feedMem = null;
+      if (!this.feedMem) {
+        const tab = this.feedTab;
+        if (tab === "rec") await dataReady();
+        // 為你推薦：帶上這台收藏的片（片名鍵），伺服器拿來判斷「跟你有關」，不存
+        const body = tab === "rec" ? { tab, fav: (this.settings.favMovies || []).map((f) => dataKey(f.title)).slice(0, 200), ...(this.settings.feedSugOff ? { nosug: 1 } : {}) } : {};
+        const d = await social<{ list: DiaryEntry[]; more?: boolean; following: number; rest?: FeedRef[]; sug?: FeedSug[] }>("feed", body).catch(() => null);
+        if (d) this.feedMem = { tab, list: (d.list || []).filter((e) => e.by), more: !!d.more, following: d.following, rest: d.rest, sug: d.sug };
+      }
       const r = this.feedMem;
       const thumb = r && r.list.length ? await this.diaryThumbs(r.list) : null;
       if (this.fcEntry && !(r && r.list.indexOf(this.fcEntry) >= 0)) this.fcEntry = null; // 動態重讀過：那則貼文不是同一筆了，面板收起來
@@ -3793,21 +3926,28 @@ class App {
       const more = async () => {
         const last = r && r.list[r.list.length - 1];
         if (!r || !last) return;
-        try { const d = await social<{ list: DiaryEntry[]; more?: boolean }>("feed", { before: last.at }); r.list = r.list.concat((d.list || []).filter((e) => e.by)); r.more = !!d.more; } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+        try {
+          if (r.tab === "rec") { const d = await social<{ list: DiaryEntry[]; more?: boolean; rest?: FeedRef[] }>("feed", { tab: "rec", ids: r.rest || [] }); r.list = r.list.concat((d.list || []).filter((e) => e.by)); r.rest = d.rest || []; r.more = r.rest.length > 0; }
+          else { const d = await social<{ list: DiaryEntry[]; more?: boolean }>("feed", { before: last.at }); r.list = r.list.concat((d.list || []).filter((e) => e.by)); r.more = !!d.more; }
+        } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
       };
       return (
         <Page title="社群" left={<button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>} right={<button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button>}>
           {this.pushNudge()}
           <div data-busy="1">
+          <div class="feed-seg"><Seg active={this.feedTab} items={[{ id: "rec", label: "為你推薦" }, { id: "fol", label: "追蹤中" }]} onPick={(id: string) => { this.feedTab = id === "fol" ? "fol" : "rec"; this.feedOpen = []; this.fcEntry = null; }} /></div>
           {!r ? <Section><Note kind="warn" text="動態暫時讀不到" /></Section> : r.list.length ? (
-            <div class="po-list">{r.list.map((e) => this.feedRow(e, thumb ? thumb(e.k) : undefined))}{r.more ? <button class="po-more" onTap={more}>載入更多</button> : null}</div>
+            <div class="po-list">{this.feedCards(r, thumb)}{r.more ? <button class="po-more" onTap={more}>載入更多</button> : null}</div>
           ) : (
-            <Section>
-              <Note text={r.following ? "你追蹤的人最近還沒有新的紀錄。" : "還沒有追蹤任何人。追蹤之後，他們評分、發文、記錄看過的片會出現在這裡。"} />
-              <Item icon="🔍" title="搜尋片友" subtitle="看看誰公開了片單" onTap={() => this.openPeople()} />
-            </Section>
+            <>
+              <Section>
+                <Note text={r.tab === "rec" ? (r.following ? "最近還沒有新的紀錄和心得。" : "最近還沒有公開的心得。追蹤片友之後，他們的紀錄也會出現在這裡。") : r.following ? "你追蹤的人最近還沒有新的紀錄。" : "還沒有追蹤任何人。追蹤之後，他們評分、發文、記錄看過的片會出現在這裡。"} />
+                <Item icon="🔍" title="搜尋片友" subtitle="看看誰公開了片單" onTap={() => this.openPeople()} />
+              </Section>
+              {r.tab === "rec" ? this.feedSug(r) : null}
+            </>
           )}
-          {r && r.list.length ? <p class="hint">只會出現對方公開的紀錄。</p> : null}
+          {r && r.list.length ? <p class="hint">{r.tab === "rec" ? "依你追蹤的人、看過和收藏的片排序；也會推薦公開帳號的心得。只會出現對方公開的紀錄。" : "依時間排序。只會出現對方公開的紀錄。"}</p> : null}
           </div>
           {sheet}
         </Page>

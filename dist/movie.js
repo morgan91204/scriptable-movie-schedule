@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.09-0846
+// @movie-schedule-app 電影行程 v2026.12.09-0901
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1714,6 +1714,55 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fc-ta{flex:1;min-width:0;display:flex}
 .fc-in textarea{flex:1;min-width:0;box-sizing:border-box;min-height:40px;max-height:120px;padding:9px 14px;border:0;border-radius:20px;background:var(--chip);color:var(--fg);font:inherit;font-size:16px;line-height:1.4;outline:none;resize:none;-webkit-appearance:none;appearance:none}
 .fc-send{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0 6px;font-size:16px;font-weight:600;color:var(--accent)}
+/* 社群：為你推薦／追蹤中 */
+.feed-seg .seg{margin:var(--gap-s) 0 0}
+.feed-seg+.po-list{margin-top:var(--gap-m)}
+.po-why{margin:-2px 0 10px;font-size:12.5px;line-height:1.3;color:var(--fg2)}
+/* 只評分的一筆：縮成一列 */
+.po-mini{padding-top:10px;padding-bottom:10px}
+.pm-row{display:flex;align-items:center;gap:10px}
+.pm-body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:0;text-align:left;color:var(--fg)}
+.pm-l1{max-width:100%;font-size:13px;line-height:1.35;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-l1 b{font-weight:700;color:var(--fg)}.pm-l1 em{font-style:normal}
+.pm-l2{max-width:100%;font-size:15px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-row>.nt-score{flex:none;white-space:nowrap}
+.pm-vote{flex:none}
+/* 合併的卡片 */
+.pg-head{display:block;max-width:100%;font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-faces{flex:none;display:flex;align-items:center}
+.pg-faces>.av{width:30px;height:30px;font-size:14px;box-shadow:0 0 0 2px var(--card)}
+.pg-faces>.av+.av{margin-left:-8px}
+.pg-list{display:flex;flex-direction:column;margin-top:var(--gap-s)}
+.pg-it{display:flex;align-items:center;gap:10px;min-height:40px;padding:0;color:var(--fg);font-size:15px;text-align:left}
+.pg-it>.av{flex:none;width:28px;height:28px;font-size:13px}
+.pg-it>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-it>b,.pg-film>b{flex:none;white-space:nowrap}
+.pg-it>em,.pg-film>em{flex:none;font-style:normal;font-size:13px;color:var(--fg2)}
+.pg-films{display:flex;flex-direction:column;gap:var(--gap-s);margin-top:12px}
+.pg-film{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:12px;background:var(--bg);text-align:left;color:var(--fg)}
+.pg-film .po-poster,.pg-film .po-poster .thumb{width:36px;height:54px}
+.pg-t{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.pg-more{display:flex;align-items:center;justify-content:center;width:100%;height:36px;margin-top:var(--gap-s);border-radius:10px;font-size:14px;color:var(--accent)}
+.pg-more:active{background:var(--chip)}
+.feed-grp-open{display:flex;flex-direction:column;gap:var(--gap-note)}
+/* 你已經看完新動態了 */
+.feed-div{display:flex;align-items:center;gap:10px;margin:var(--gap-s) var(--inset);font-size:13px;color:var(--fg2)}
+.feed-div::before,.feed-div::after{content:"";flex:1;height:1px;background:var(--line)}
+/* 你可能想追蹤 */
+.fsug{padding:var(--inset) 0;border-radius:14px;background:var(--card)}
+.fsug-hd{display:flex;align-items:center;justify-content:space-between;padding:0 var(--inset);min-height:28px}
+.fsug-hd b{font-size:15px}
+.fsug-hd .nb-x{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:var(--fg2)}
+.fsug-row{display:flex;gap:var(--gap-s);overflow-x:auto;padding:var(--gap-s) var(--inset) 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.fsug-row::-webkit-scrollbar{display:none}
+.fsug-card{flex:none;width:128px;display:flex;flex-direction:column;align-items:center;padding:12px 10px;border-radius:12px;background:var(--bg);scroll-snap-align:start}
+.fsug-who{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:0;color:var(--fg)}
+.fsug-who>.av{width:56px;height:56px;font-size:24px}
+.fsug-who>.av.emo{font-size:30px}
+.fsug-who>b{max-width:100%;margin-top:4px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsug-who>em{max-width:100%;font-style:normal;font-size:12px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsug-go{display:flex;align-items:center;justify-content:center;width:100%;height:32px;margin-top:10px;border-radius:16px;background:var(--accent);color:#fff;font-size:14px;font-weight:600}
+.fsug-go.done{background:var(--chip);color:var(--fg2)}
 .po-more{display:flex;align-items:center;justify-content:center;height:44px;border-radius:14px;background:var(--card);color:var(--accent);font-size:15px}
 .ac-mark.down{background:#5e7bff}
 .ac-mark.reply{background:var(--accent)}
@@ -2289,6 +2338,9 @@ var CHANGELOG = [
     id: "2026-12-09",
     date: "2026/12/09",
     items: [
+      { kind: "new", text: "社群頁分成「為你推薦」和「追蹤中」：為你推薦會把你常互動的片友、你看過或收藏的片、有心得和照片的貼文排前面，也會推薦公開帳號寫的心得（標「推薦」和原因）；看完新的會有一條「你已經看完新動態了」。追蹤中照時間排，跟以前一樣" },
+      { kind: "better", text: "社群動態整理得更清爽：只評分、沒寫心得的紀錄縮成一列；同一個人一天評了好幾部、好幾個人看了同一部片，會合成一張卡片，點「分開看」再展開推噓" },
+      { kind: "new", text: "為你推薦裡多一排「你可能想追蹤」，挑看過同樣片子的公開片友；不想看可以按 ×，設定頁的帳號裡可以再打開" },
       { kind: "better", text: "5 分鐘內再看同一間影城、同一部片的場次，直接用手機上剛讀過的，開得更快" },
       { kind: "better", text: "伺服器忙不過來時，會提醒一次「登入、社群等功能稍後再試」，不會每個畫面都卡著等；場次照常可以看" },
       { kind: "better", text: "設定頁的頭像和暱稱一打開就出現，不用等讀取；自己換了頭像或暱稱，會直接顯示新的" },
