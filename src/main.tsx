@@ -50,6 +50,14 @@ type View = () => string | Promise<string>;
 type Extras = { x: MovieExtras | null; r: Ratings | null; p: string; px: Promise<MovieExtras | null>; loading: boolean; c: Community | false | undefined; genres: string[] };
 const POST_DRAFTS = 20;
 const NOTES_PER_FILM = 5; // 一部片一個人最多發幾則貼文（評分伺服器 worker/index.js 的 NOTES_PER_FILM） // 貼文草稿最多存幾篇（只存在這台裝置）
+/** 個人頁顯示收藏：哪四種（編輯個人檔案的開關、個人頁的「收藏」區塊照這個順序） */
+type FavPubKind = "m" | "c" | "i" | "p";
+type FavPubOn = Partial<Record<FavPubKind, boolean>>;
+/** 伺服器回的別人（或自己）開放的收藏 */
+type FavPubData = { m?: { k: string; t: string; p?: string }[]; c?: { id: string; n: string }[]; i?: string[]; p?: { id: number; n: string; img?: string }[] };
+const FAV_PUB_KINDS: { id: FavPubKind; label: string; unit: string; icon: string }[] = [
+  { id: "m", label: "電影", unit: "部", icon: "🎞" }, { id: "c", label: "影城", unit: "間", icon: "🎦" }, { id: "i", label: "發行商", unit: "家", icon: "🏢" }, { id: "p", label: "影人", unit: "位", icon: "👤" },
+];
 const FAV_HOME = 5; // 首頁「我的收藏」一種先列幾筆，其餘按「顯示全部」在原地展開
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
 /** 影城名稱顯示用：來源名字裡的底線換成空格（澎湖昇恆昌_in89豪華影城）；資料比對照舊用原本的名字 */
@@ -1107,7 +1115,7 @@ class App {
       if (this.syncMute || !sy.on()) return;
       const G = globalThis as any;
       G.clearTimeout(this.syncTimer);
-      this.syncTimer = G.setTimeout(() => { sy.push(syncPick(this.settings)).catch(() => false); }, 1200);
+      this.syncTimer = G.setTimeout(() => { sy.push(syncPick(this.settings)).catch(() => false); this.favPubSync().catch(() => undefined); }, 1200);
     });
     const applyLocal = (next: Settings) => { this.syncMute = true; this.settings = next; saveSettings(next); this.syncMute = false; };
     const fin: string = await sy.finish();
@@ -1304,7 +1312,7 @@ class App {
   diaryTab = "mine"; // 片單頁看哪一塊：mine 我的片單／feed 動態／people 找人
   peopleQ = ""; // 找人的搜尋字
   diaryMem: { at: number; list: DiaryEntry[] } | null = null; // 自己的片單（一分鐘內不重讀）
-  profileDraft: { name: string; color: string; emoji: string; ph: string; bio: string; th: string; ig: string; tw: string; pub: boolean } | null = null; // 編輯個人檔案時還沒存的內容
+  profileDraft: { name: string; color: string; emoji: string; ph: string; bio: string; th: string; ig: string; tw: string; pub: boolean; fp?: FavPubOn } | null = null; // 編輯個人檔案時還沒存的內容
   async myDiary(force = false): Promise<DiaryEntry[]> {
     if (!force && this.diaryMem && Date.now() - this.diaryMem.at < 60e3) return this.diaryMem.list;
     const r = await social<{ list: DiaryEntry[] }>("mine");
@@ -2331,7 +2339,7 @@ class App {
     // 第一次取暱稱：先填上 Google 帳號的名稱（去掉空白和符號、最多 16 個字），使用者可以改
     const sy0 = this.sync();
     const suggest = !user && sy0 && sy0.gname ? Array.from(String(sy0.gname() || "").normalize("NFC").replace(/[^\p{L}\p{N}_]/gu, "")).slice(0, 16).join("") : "";
-    const d = this.profileDraft || { name: user ? user.name : suggest.length >= 2 ? suggest : "", color: user ? user.color : "blue", emoji: (user && user.emoji) || "", ph: (user && user.ph) || "", bio: (user && user.bio) || "", th: (user && user.th) || "", ig: (user && user.ig) || "", tw: (user && user.tw) || "", pub: user ? !!user.pub : first };
+    const d = this.profileDraft || { name: user ? user.name : suggest.length >= 2 ? suggest : "", color: user ? user.color : "blue", emoji: (user && user.emoji) || "", ph: (user && user.ph) || "", bio: (user && user.bio) || "", th: (user && user.th) || "", ig: (user && user.ig) || "", tw: (user && user.tw) || "", pub: user ? !!user.pub : first, fp: { ...(this.settings.favPub || {}) } };
     /** 每個按鈕都帶著輸入框目前的內容：暱稱、自己打的表情符號、色盤選的顏色（跟目前的不一樣才算有改） */
     const keep = (v?: Record<string, string>) => {
       const picked = v && /^#[0-9a-f]{6}$/i.test(v.c || "") && v.c.toLowerCase() !== profileColor(d.color).toLowerCase() ? v.c.toLowerCase() : d.color;
@@ -2350,7 +2358,7 @@ class App {
     const save = async (v: Record<string, string>) => {
               keep(v);
               const p = this.profileDraft!;
-              try { await social("profile-set", { name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; { const was = this.meNow(); this.meKeep({ ...((was && was.user) || {}), name: p.name.trim(), color: p.color, emoji: p.emoji, ph: p.ph, pub: p.pub } as Profile, !!(was && was.admin)); } this.meMem = null; this.atMem = null; setProfileSkipped(false); await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              try { await social("profile-set", { name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); if (p.fp && user) await this.favPubSet(p.fp); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; { const was = this.meNow(); this.meKeep({ ...((was && was.user) || {}), name: p.name.trim(), color: p.color, emoji: p.emoji, ph: p.ph, pub: p.pub } as Profile, !!(was && was.admin)); } this.meMem = null; this.atMem = null; setProfileSkipped(false); await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     // 用過的大頭貼：展開「更換頭像」才讀一次
     if (user && this.pfAvOpen && this.pfHist === null) this.pfHist = await social<{ list: string[] }>("avatar-list").then((r) => r.list || [], () => []);
@@ -2372,8 +2380,9 @@ class App {
       </div>
     ) : null;
     // 按返回：改過任何一欄就先問（儲存／捨棄修改／繼續編輯，跟發文頁同一種），沒改直接走。第一次取暱稱的不問（有「稍後再說」）
-    const sig = (x: typeof d) => JSON.stringify([x.name.trim(), x.color, x.emoji, x.ph, x.bio.trim(), x.th.trim(), x.ig.trim(), x.tw.trim(), !!x.pub]);
-    const base = user ? sig({ name: user.name, color: user.color, emoji: user.emoji || "", ph: user.ph || "", bio: user.bio || "", th: user.th || "", ig: user.ig || "", tw: user.tw || "", pub: !!user.pub }) : "";
+    const fpSig = (fp?: FavPubOn) => FAV_PUB_KINDS.map((k) => (fp && fp[k.id] ? 1 : 0)).join("");
+    const sig = (x: typeof d) => JSON.stringify([x.name.trim(), x.color, x.emoji, x.ph, x.bio.trim(), x.th.trim(), x.ig.trim(), x.tw.trim(), !!x.pub, fpSig(x.fp)]);
+    const base = user ? sig({ name: user.name, color: user.color, emoji: user.emoji || "", ph: user.ph || "", bio: user.bio || "", th: user.th || "", ig: user.ig || "", tw: user.tw || "", pub: !!user.pub, fp: this.settings.favPub }) : "";
     const leave = (v?: Record<string, string>) => {
       keep(v);
       if (user && !this.pfUp && sig(this.profileDraft!) !== base) { this.pfLeaveAsk = true; return; }
@@ -2449,6 +2458,11 @@ class App {
         <Section title="社群帳號" hint="選填。公開個人頁時，會變成個人頁右上角的小圖示。">
           {SOCIALS.map((x) => <label class="pe-row" aria-label={x.name}>{socialIcon(x.id)}<i>@</i><input name={x.id} maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value={d[x.id]} placeholder={`${x.name} 帳號名稱`} /></label>)}
         </Section>
+        {user ? (
+          <Section title="個人頁顯示收藏" hint={(d.pub ? "打開的那一種會列在你的個人頁上，任何人都看得到。" : "你是不公開帳號：只有你同意追蹤的人看得到。") + "收藏有增減會自動跟著更新；關掉就從個人頁拿掉。待看清單不會公開。"}>
+            {FAV_PUB_KINDS.map((k) => { const on = !!(d.fp && d.fp[k.id]), n = this.favPubCount(k.id); return <Item sw={on} title={k.label} subtitle={n ? `收藏了 ${n} ${k.unit}` : "還沒有收藏"} chevron={false} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, fp: { ...(this.profileDraft!.fp || {}), [k.id]: !on } }; }} />; })}
+          </Section>
+        ) : null}
         {first ? (
           <Section title="公開" hint="公開：任何人都看得到你的片單、評分、貼文，可以直接追蹤你，你寫的貼文旁邊會顯示暱稱。不公開：別人看得到你的暱稱、頭像和自我介紹，但片單和貼文要你同意追蹤後才看得到，討論區的貼文顯示成匿名。之後在設定的帳號那一區可以隨時切換。">
             <div class="nt-form">
@@ -2479,9 +2493,89 @@ class App {
     this.diaryMem = null; this.meMem = null; this.meKeep(null); this.feedMem = this.postsMem = null; // 設定頁的帳號卡、動態也要重讀，不然還顯示刪掉前的暱稱
     this.hasProfile = false;
   }
+  /** 個人頁顯示的收藏：這一種現在要送給伺服器的清單（只有顯示要用的欄位） */
+  favPubList(kind: FavPubKind): unknown[] {
+    const s = this.settings;
+    if (kind === "m") return (s.favMovies || []).map((f) => ({ k: f.key, t: f.title, ...(f.poster && /^https:\/\/image\.tmdb\.org\//.test(f.poster) ? { p: f.poster } : {}) }));
+    if (kind === "c") return s.favorites.map((id) => { const c = this.cinemas.find((x) => x.id === id); return c ? { id, n: c.name } : null; }).filter(Boolean);
+    if (kind === "i") return (s.favIssuers || []).slice();
+    return (s.favPeople || []).map((f) => ({ id: f.id, n: f.name, ...(f.img ? { img: f.img } : {}) }));
+  }
+  favPubCount(kind: FavPubKind): number { const s = this.settings; return kind === "m" ? (s.favMovies || []).length : kind === "c" ? s.favorites.length : kind === "i" ? (s.favIssuers || []).length : (s.favPeople || []).length; }
+  favPubSent: Partial<Record<FavPubKind, string>> = {}; // 這次開 App 送過的清單（一樣就不再送）
+  /** 開著的那幾種：收藏有變就把新的清單送過去（設定存檔後、同步時一起做） */
+  async favPubSync(): Promise<void> {
+    const on = this.settings.favPub || {};
+    if (!signedIn() || !FAV_PUB_KINDS.some((k) => on[k.id])) return;
+    if (on.c && !this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
+    for (const k of FAV_PUB_KINDS) {
+      if (!on[k.id]) continue;
+      const list = this.favPubList(k.id), sig = JSON.stringify(list);
+      if (this.favPubSent[k.id] === sig) continue;
+      this.favPubSent[k.id] = sig;
+      await social("fav-pub", { kind: k.id, list }).catch(() => { this.favPubSent[k.id] = ""; });
+    }
+  }
+  /** 編輯個人檔案按儲存：開了的送清單、關了的請伺服器刪掉 */
+  async favPubSet(fp: FavPubOn): Promise<void> {
+    const was = this.settings.favPub || {};
+    if (fp.c && !this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
+    for (const k of FAV_PUB_KINDS) {
+      if (!!fp[k.id] === !!was[k.id]) continue;
+      if (fp[k.id]) { const list = this.favPubList(k.id); await social("fav-pub", { kind: k.id, list }); this.favPubSent[k.id] = JSON.stringify(list); }
+      else { await social("fav-pub", { kind: k.id, off: 1 }); delete this.favPubSent[k.id]; }
+    }
+    this.settings.favPub = { ...fp };
+    saveSettings(this.settings);
+  }
+  /** 個人頁的「收藏」區塊（本人在編輯個人檔案打開的那幾種）：電影是一排海報，影城、發行商、影人各一列（幾個＋前幾個名字），點了看全部 */
+  async profileFavs(name: string, f: FavPubData): Promise<string> {
+    const m = f.m || [], c = f.c || [], i = f.i || [], pp = f.p || [];
+    if (!m.length && !c.length && !i.length && !pp.length) return "";
+    const STRIP = 12;
+    const thumb = m.length ? await this.listThumbs(m.slice(0, STRIP).map((x) => ({ key: "pf|" + x.k, job: () => (x.p ? posterGiven(x.t, x.p) : posterLight(x.t)) })), 300) : () => undefined;
+    const names = (l: string[]) => l.slice(0, 3).join("、") + (l.length > 3 ? "…" : "");
+    const open = (kind: FavPubKind) => this.go(() => this.profileFavView(name, kind, f), "讀取中…");
+    return (
+      <Section title="收藏">
+        {m.length ? <>
+          <Item head icon="🎞" title="電影" right={`${m.length} 部`} onTap={() => open("m")} />
+          <div class="gf-strip pf-fav">
+            {m.slice(0, STRIP).map((x) => { const t = thumb("pf|" + x.k); return <button class="gf" onTap={() => this.openTitle(x.t)} aria-label={x.t}>{t && t.src ? <img src={t.src} alt="" loading="lazy" /> : <span class="gf-none" aria-hidden="true">{emojiIcon("🎞", 24) || "🎞"}</span>}<b>{esc(x.t)}</b></button>; })}
+            {m.length > STRIP ? <button class="gf-more" aria-label={`看全部 ${m.length} 部電影`} onTap={() => open("m")}><b>{m.length}</b><span>看全部</span></button> : null}
+          </div>
+        </> : null}
+        {c.length ? <Item icon="🎦" title="影城" subtitle={names(c.map((x) => cinemaLabel(x.n)))} right={`${c.length} 間`} onTap={() => open("c")} /> : null}
+        {i.length ? <Item icon="🏢" title="發行商" subtitle={names(i)} right={`${i.length} 家`} onTap={() => open("i")} /> : null}
+        {pp.length ? <Item icon="👤" title="影人" subtitle={names(pp.map((x) => x.n))} right={`${pp.length} 位`} onTap={() => open("p")} /> : null}
+      </Section>
+    );
+  }
+  /** 個人頁收藏的全部清單（一種） */
+  async profileFavView(name: string, kind: FavPubKind, f: FavPubData): Promise<string> {
+    const k = FAV_PUB_KINDS.find((x) => x.id === kind)!;
+    let body = "";
+    if (kind === "m") {
+      const m = f.m || [];
+      const thumb = await this.listThumbs(m.map((x) => ({ key: "pf|" + x.k, job: () => (x.p ? posterGiven(x.t, x.p) : posterLight(x.t)) })), 300);
+      body = m.map((x) => <Item thumb={thumb("pf|" + x.k)} title={x.t} onTap={() => this.openTitle(x.t)} />).join("");
+    } else if (kind === "c") {
+      if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
+      body = (f.c || []).map((x) => { const cm = this.cinemas.find((y) => y.id === x.id); return <Item icon="🎦" title={cinemaLabel(cm ? cm.name : x.n)} subtitle={cm ? `${cm.city} ${cm.district}` : "影城清單上已經沒有這一間"} muted={!cm} onTap={cm ? () => this.go(() => this.cinemaView(cm), `讀取 ${cm.name} 的場次…`) : undefined} />; }).join("");
+    } else if (kind === "i") {
+      body = (f.i || []).map((x) => <Item icon="🏢" title={x} onTap={() => this.openIssuer(x)} />).join("");
+    } else {
+      body = (f.p || []).map((x) => this.personRow({ id: x.id, name: x.n, orig: "", img: x.img || "", n: 0, roles: 0 }, "")).join("");
+    }
+    return (
+      <Page title={`收藏的${k.label}`} subtitle={`${name}・${(f[kind] || []).length} ${k.unit}`} onBack={() => this.back()}>
+        <Section>{body}</Section>
+      </Page>
+    );
+  }
   /** 某個人的公開個人頁 */
   async profileView(name: string): Promise<string> {
-    type P = { user: Profile; gifts?: Gift[]; self?: boolean; private?: boolean; locked?: boolean; requested?: boolean; counts?: SocialCounts; dist?: number[]; list?: DiaryEntry[]; following?: boolean; since?: number; mutual?: { list: { name: string; color: string; emoji?: string; ph?: string }[]; more: number } };
+    type P = { user: Profile; gifts?: Gift[]; self?: boolean; private?: boolean; locked?: boolean; requested?: boolean; counts?: SocialCounts; dist?: number[]; list?: DiaryEntry[]; following?: boolean; since?: number; mutual?: { list: { name: string; color: string; emoji?: string; ph?: string }[]; more: number }; favs?: FavPubData };
     let p: P | null = null, failed = "";
     try { p = await social<P>("profile", { name }); } catch (e) { failed = String((e as Error)?.message || e); }
     if (!p) return <Page title="個人頁" onBack={() => this.back()}><Note kind="warn" text={failed === "找不到這個帳號" ? "找不到這個帳號（可能改了暱稱，或已經刪除）。" : failed} /></Page>;
@@ -2524,6 +2618,7 @@ class App {
     ) : "";
     const list = p.list || [];
     const pThumb = list.length ? await this.diaryThumbs(list) : () => undefined;
+    const favSec = await this.profileFavs(u.name, p.favs || {});
     return (
       <Page title={u.name} subtitle="個人頁" onBack={() => this.back()}>
         <Section>
@@ -2556,6 +2651,7 @@ class App {
             </div>
           </Section>
         ) : null}
+        {favSec}
         {rated ? (
           <Section title={`評分分布（${rated} 部）`}>
             <div class="cm"><div class="cm-hist wide" aria-hidden="true">

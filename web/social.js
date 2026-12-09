@@ -116,6 +116,8 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS year_tops (uid TEXT NOT NULL, y INTEGER NOT NULL, list TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
   // 年度 16 格：16 個題目各填一部片（cells = [{ t: 題目, k: 片名鍵或空字串 }]，固定 16 格）
   sql.exec("CREATE TABLE IF NOT EXISTS year_grids (uid TEXT NOT NULL, y INTEGER NOT NULL, cells TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
+  // 個人頁顯示的收藏（本人在編輯個人檔案打開才有；關掉就刪）：kind = m 電影／c 影城／i 發行商／p 影人，data = 那一種的清單（JSON）
+  sql.exec("CREATE TABLE IF NOT EXISTS fav_pub (uid TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, kind))");
   sql.exec("CREATE TABLE IF NOT EXISTS follows (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
   // 追蹤要求：a 想追蹤 b（b 是不公開帳號，要 b 同意才會變成 follows 裡的一筆）
   sql.exec("CREATE TABLE IF NOT EXISTS follow_reqs (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
@@ -152,6 +154,31 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false, nid = 0) {
 const GENRE_FIND_DAY = 3000;
 const GRID_N = 16, GRID_TOPIC_MAX = 8; // 年度 16 格：幾格、題目最多幾個字
 const LINKY = /https?:|www\.|\.(com|net|org|tw|cc|io|me|ly)\b|@\w/i; // 看起來像連結、網域、帳號的字
+// 個人頁顯示的收藏：每一種最多幾筆
+const FAV_PUB = { m: 200, c: 80, i: 100, p: 200 };
+const favTxt = (v, n) => Array.from(String(v || "").replace(/[\s<>]+/g, " ").trim()).slice(0, n).join("");
+/** App 送來的收藏清單：只留顯示要用的欄位；海報只收 TMDB 的圖、影人照片只收 TMDB 的路徑 */
+function favPubClean(kind, list) {
+  const out = [], seen = {};
+  for (const x of Array.isArray(list) ? list : []) {
+    let o = null;
+    if (kind === "m") { const k = favTxt(x && x.k, 200), t = favTxt(x && x.t, 120); const p = String((x && x.p) || ""); if (k && t) o = { k, t, ...(/^https:\/\/image\.tmdb\.org\/t\/p\/\w+\/[\w-]+\.(jpg|png)$/.test(p) ? { p } : {}) }; }
+    else if (kind === "c") { const id = favTxt(x && x.id, 60), n = favTxt(x && x.n, 60); if (id && n) o = { id, n }; }
+    else if (kind === "i") { const n = favTxt(x, 60); if (n) o = n; }
+    else if (kind === "p") { const id = Number(x && x.id) | 0, n = favTxt(x && x.n, 60), img = String((x && x.img) || ""); if (id > 0 && n) o = { id, n, ...(/^\/[\w-]+\.(jpg|png)$/.test(img) ? { img } : {}) }; }
+    const key = o && JSON.stringify(kind === "m" ? o.k : kind === "i" ? o : o.id);
+    if (!o || seen[key] || LINKY.test(JSON.stringify(kind === "m" ? o.t : kind === "i" ? o : o.n))) continue;
+    seen[key] = 1; out.push(o);
+    if (out.length >= FAV_PUB[kind]) break;
+  }
+  return out;
+}
+/** 某個人開放在個人頁的收藏：{ m: [...], c: [...] }（沒開的那一種不會有） */
+function favPubOf(sql, uid) {
+  const out = {};
+  for (const r of all(sql, "SELECT kind, data FROM fav_pub WHERE uid = ?", uid)) { try { out[r.kind] = JSON.parse(r.data); } catch (_) {} }
+  return out;
+}
 /** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
 const UPLOAD_DAY = 20; // 特典照片＋貼文圖片：每人每天最多上傳幾張
 const AVATAR_DAY = 5; // 大頭貼：每人每天最多換幾次（自己算，不佔上面的額度）
@@ -1117,7 +1144,7 @@ export async function social(hub, path, b) {
       const rows = all(sql, "SELECT x.name, x.color, x.emoji, x.photo FROM follows mine JOIN follows theirs ON theirs.a = mine.b AND theirs.b = ? JOIN users x ON x.uid = mine.b AND x.pub = 1 AND x.hidden = 0 WHERE mine.a = ? ORDER BY theirs.at DESC LIMIT 50", u.uid, uid);
       if (rows.length) mutual = { list: rows.slice(0, 3).map(userOut), more: Math.max(0, rows.length - 3) };
     }
-    return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}) });
+    return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), favs: favPubOf(sql, u.uid) });
   }
   if (op === "gifts") {
     // 特典收藏牆：不給暱稱 = 自己的；別人的要看得到他的個人頁才行，而且設成「只有自己看得到」的那幾部片不列
@@ -1524,6 +1551,19 @@ export async function social(hub, path, b) {
     return json({ ok: true, ...(r ? topOut(r) : { list: null, at: 0 }) });
   }
   // 年度 16 格：讀／存／清掉。題目最多 8 個字、不能放連結；片要是自己片單裡有的（同一部可以填好幾格、可以留空）；片名鍵之後被合併的，讀的時候換成現在的鍵
+  if (op === "fav-pub") {
+    // 個人頁顯示收藏：一次一種。list = 現在的清單（開著時，收藏有變就再送一次）；off = 關掉（刪掉伺服器上的那一份）；get = 現在開了哪幾種
+    if (!uid) return need();
+    if (!me) return json({ error: "no profile" }, 400);
+    if (!b.get) {
+      const kind = String(b.kind || "");
+      if (!FAV_PUB[kind]) return json({ error: "bad request" }, 400);
+      if (b.off) sql.exec("DELETE FROM fav_pub WHERE uid = ? AND kind = ?", uid, kind);
+      else if (Array.isArray(b.list)) sql.exec("INSERT INTO fav_pub (uid, kind, data, at) VALUES (?, ?, ?, ?) ON CONFLICT(uid, kind) DO UPDATE SET data = excluded.data, at = excluded.at", uid, kind, JSON.stringify(favPubClean(kind, b.list)), Date.now());
+      else return json({ error: "bad request" }, 400);
+    }
+    return json({ ok: true, on: all(sql, "SELECT kind FROM fav_pub WHERE uid = ?", uid).map((r) => r.kind) });
+  }
   if (op === "year-grid") {
     const gridOut = (r) => { let l = []; try { l = JSON.parse(r.cells); } catch (_) {} return { cells: (Array.isArray(l) ? l : []).slice(0, GRID_N).map((x) => ({ t: String((x && x.t) || ""), k: x && x.k ? keyNow(sql, String(x.k)) : "" })), at: r.at }; };
     if (b.all) { const grids = {}; for (const r of all(sql, "SELECT y, cells, at FROM year_grids WHERE uid = ? ORDER BY y DESC", uid)) grids[r.y] = gridOut(r).cells; return json({ ok: true, grids }); }
@@ -1579,6 +1619,7 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
       sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);
       sql.exec("DELETE FROM year_grids WHERE uid = ?", uid);
+      sql.exec("DELETE FROM fav_pub WHERE uid = ?", uid);
       sql.exec("DELETE FROM entry_likes WHERE uid = ? OR by = ?", uid, uid);
       sql.exec("DELETE FROM post_imgs WHERE uid = ?", uid);
       untagAll(sql, uid);

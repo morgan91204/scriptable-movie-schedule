@@ -49,7 +49,8 @@ export interface Settings {
   maps?: MapsApp; // 導航用哪個地圖（預設 Apple 地圖）
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   watch?: FavMovie[]; // 待看清單（有興趣、之後想看的片；跟收藏分開，格式一樣）。看過了（片單有這部）就自動拿掉
-  watchFromFav?: boolean; // 待看頁上「從收藏挑幾部加進來」的提示：看過、關掉了
+  watchFromFav?: boolean;
+  favPub?: { m?: boolean; c?: boolean; i?: boolean; p?: boolean }; // 個人頁顯示收藏：開了哪幾種（伺服器上有一份清單） // 待看頁上「從收藏挑幾部加進來」的提示：看過、關掉了
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
   favFull?: string[]; // 首頁「我的收藏」哪幾種按了「顯示全部」（c／m／p／i；只存在這台裝置）
   feedSugOff?: boolean; // 社群「為你推薦」不顯示「你可能想追蹤」（只存在這台裝置）
@@ -337,9 +338,9 @@ export function saveSettings(s: Settings): void {
 // ── 用 Google 登入同步設定（網頁版）──
 const DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
 /** 會同步的設定：三種收藏、廣告時間、地圖、通知的選項。行事曆名稱是每台裝置各自的，不同步 */
-export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; watch?: FavMovie[]; favIssuers?: string[]; favPeople?: FavPerson[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean }
+export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; watch?: FavMovie[]; favPub?: Settings["favPub"]; favIssuers?: string[]; favPeople?: FavPerson[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean }
 export function syncPick(s: Settings): SyncData {
-  return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
+  return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: s.favPub || {}, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
 }
 // ── 看完後提醒：加入行事曆的場次散場後，提醒評分、記觀影日期（只在 App 裡提醒，不推播）──
 /** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
@@ -397,6 +398,7 @@ export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
   if (Array.isArray(r.watch)) { const had: Record<string, FavMovie> = {}; for (const f of s.watch || []) had[f.key] = f;
     // 同步的那一份不帶海報、英文片名（設定的大小有上限）：這台本來就有的那一部照舊留著
     out.watch = r.watch.filter((f) => f && typeof f.key === "string" && typeof f.title === "string").slice(0, WATCH_MAX).map((f) => (had[f.key] ? { ...had[f.key], ...f, poster: had[f.key].poster, en: had[f.key].en } : f)); }
+  if (r.favPub && typeof r.favPub === "object") out.favPub = { m: !!r.favPub.m, c: !!r.favPub.c, i: !!r.favPub.i, p: !!r.favPub.p };
   if (Array.isArray(r.favIssuers)) out.favIssuers = issuersNow(r.favIssuers.filter((x) => typeof x === "string"));
   if (Array.isArray(r.favPeople)) out.favPeople = okFavPeople(r.favPeople);
   if (typeof r.ads === "number") out.ads = r.ads;
