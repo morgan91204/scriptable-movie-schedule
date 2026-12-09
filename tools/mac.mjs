@@ -4,7 +4,7 @@
 //                                                 讀到的時間寫在 <來源>.at；沒有金鑰或伺服器讀不到就什麼都不做
 //   node tools/mac.mjs parse <資料夾> <輸出檔>      把新光（sk-*.html）、威秀（vs-*.html）的場次頁整理成跟 showtimes.json 一樣的格式（片名、版本統一寫法）
 //   node tools/mac.mjs merge <資料夾> <showtimes.json> [上一份 showtimes.json]  同上，直接併進 showtimes.json（影城代碼照場次通）
-//   node tools/mac.mjs stale <showtimes.json>     秀泰、威秀、新光、喜樂、百老匯、中影官網資料超過 26 小時沒更新：把那幾間拿掉（App 照舊只用場次通），不要讓舊場次一直留著
+//   node tools/mac.mjs stale <showtimes.json>     秀泰、威秀、新光、喜樂、百老匯、中影、票捷官網資料超過 26 小時沒更新：把那幾間拿掉（App 照舊只用場次通），不要讓舊場次一直留著
 import fs from "node:fs";
 import zlib from "node:zlib";
 
@@ -180,7 +180,7 @@ if (cmd === "parse") {
   const at = Number(d.stAt || d.updated) || 0;
   const ids = Object.keys(d.cinemas).filter((id) =>
     (/^showtimes-/.test(id) && Date.now() - at > ST_STALE) ||
-    (/^(vscinemas|skcinemas|century|broadway|cmpc)-/.test(id) && Date.now() - (Number(d.cinemas[id].at) || 0) > ST_STALE));
+    (/^(vscinemas|skcinemas|century|broadway|cmpc|at)-/.test(id) && Date.now() - (Number(d.cinemas[id].at) || 0) > ST_STALE));
   if (!ids.length) process.exit(0);
   for (const id of ids) delete d.cinemas[id];
   fs.writeFileSync(a1, JSON.stringify(d) + "\n");

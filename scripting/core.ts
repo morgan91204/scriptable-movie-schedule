@@ -833,7 +833,23 @@ async function chainAll(): Promise<Record<string, MultiDay> | null> {
     extraSchedules().catch(() => ({} as Record<string, MultiDay>)),
   ]);
   if (!data?.cinemas) return Object.keys(extra).length ? extra : null;
-  return { ...data.cinemas, ...extra };
+  const all: Record<string, MultiDay> = { ...data.cinemas, ...extra };
+  // 開眼的戲院也有官網場次的（票捷售票系統的微風、總督、麻吉：tools/chains.mjs）：官網為主、開眼補官網沒有的場次，日期取兩邊的聯集。
+  // 兩邊都把凌晨場放在前一個營業日
+  for (const id of Object.keys(data.cinemas)) {
+    if (id.indexOf("at-") !== 0 || !extra[id]) continue;
+    const off = data.cinemas[id].schedules || {}, at = extra[id].schedules || {};
+    const schedules: Record<string, Movie[]> = {};
+    for (const d of Array.from(new Set([...Object.keys(off), ...Object.keys(at)]))) schedules[d] = off[d] && off[d].length ? mergeChain(at[d] || [], off[d]) : at[d] || [];
+    all[id] = { ...extra[id], schedules };
+  }
+  return all;
+}
+/** 開眼的戲院有官網場次時，合併後的場次（chainAll）；沒有官網場次就是 null（照舊只用開眼） */
+async function atChainDays(c: Cinema): Promise<Record<string, Movie[]> | null> {
+  const data = await loadServed<OfficialData>("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
+  if (!data?.cinemas?.[c.id]) return null;
+  return (await chainAll())?.[c.id]?.schedules || null;
 }
 /** 場次通沒有的戲院（官網來源的誠品、光點、樂聲、內惟，和只有開眼有的三十幾間）排了哪些片，整理成跟秀泰官網那份一樣的形狀，
  *  一起併進去：這樣只在這些戲院演的片也會出現在片單上（可以搜尋、有自己的電影頁），其他片的電影頁也列得到這幾間。
@@ -1180,15 +1196,17 @@ export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: st
   const today = todayTPE();
   if (c.source === "at") {
     // 開眼通常只有今天的場次，晚一點才會有明天；兩天都試
-    const days = await Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null)]);
+    const [days, chain] = await Promise.all([Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null)]), atChainDays(c).catch(() => null)]);
     const dates = days.filter((d): d is AtDay => !!d && !!d.date && d.movies.length > 0 && d.date >= today).map((d) => d.date);
+    // 有官網場次的：官網已經開賣的日期也列出來
+    for (const d of Object.keys(chain || {})) if (d >= today && (chain as Record<string, Movie[]>)[d].length) dates.push(d);
     const addr = days[0]?.address || c.address || "";
     const own = AT_OWN_SITE[c.id];
     return {
       dates: Array.from(new Set(dates)).sort(),
       address: addr,
       site: days[0]?.site || (own ? own.site : ""),
-      notice: own && !dates.length ? own.notice : "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。",
+      notice: chain ? "" : own && !dates.length ? own.notice : "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。",
     };
   }
   if (c.source === "tw") {
@@ -1266,6 +1284,11 @@ export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie
 async function moviesOfRaw(c: Cinema, date: string): Promise<{ movies: Movie[]; booking: string; sourceUrl: string; address: string }> {
   if (c.source === "at") {
     let d = await atDay(c);
+    const chain = ((await atChainDays(c).catch(() => null)) || {})[date];
+    if (chain && chain.length) {
+      // 官網那一天有場次：官網為主、開眼那一天有的話補進來（chainAll 已經併好）
+      return { movies: await fillRuntimes(chain), booking: d.site, sourceUrl: `${c.url}${date.replace(/-/g, "")}/`, address: d.address || c.address || "" };
+    }
     if (d.date !== date) d = await atDay(c, date);
     return { movies: await fillRuntimes(d.movies), booking: d.site, sourceUrl: `${c.url}${date.replace(/-/g, "")}/`, address: d.address || c.address || "" };
   }
