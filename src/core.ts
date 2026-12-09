@@ -1253,7 +1253,17 @@ async function supplementHalls(c: Cinema, date: string, movies: Movie[]): Promis
   return out;
 }
 
+/** 版本的語言一律寫「華語」（使用者定的）：各來源寫國語、中文、國，顯示前統一。
+ *  「國語版 數位 國語」→「華語版 數位 華語」、「數位‧中文版」→「數位‧華語版」、「數位 國」→「數位 華」、「國台語」→「華台語」；中文字幕不動 */
+export function zhLabel(label: string): string {
+  return String(label || "").replace(/國語/g, "華語").replace(/國台/g, "華台").replace(/中文(?!字幕)/g, "華語").replace(/(^|[\s(（/／‧・])國(?=$|[\s)）/／‧・])/g, "$1華");
+}
+const zhMovies = (movies: Movie[]): Movie[] => movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
 export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie[]; booking: string; sourceUrl: string; address: string }> {
+  const r = await moviesOfRaw(c, date);
+  return { ...r, movies: zhMovies(r.movies) };
+}
+async function moviesOfRaw(c: Cinema, date: string): Promise<{ movies: Movie[]; booking: string; sourceUrl: string; address: string }> {
   if (c.source === "at") {
     let d = await atDay(c);
     if (d.date !== date) d = await atDay(c, date);
@@ -3791,6 +3801,7 @@ export async function movieDay(slug: string, date?: string): Promise<TwMovieDay>
   await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
   const ro = runtimeOver(out.day.title, out.day.release); // 從 IMDb 認定的片：片長只認管理員填的
   if (ro) out.day.runtime = ro.rt;
+  out.day = { ...out.day, cinemas: out.day.cinemas.map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) })) };
   if (out.chained) chainDayCache[ck] = out.day;
   return out.day;
 }
