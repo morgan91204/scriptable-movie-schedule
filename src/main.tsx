@@ -2208,7 +2208,7 @@ class App {
     else if (tab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
     else if (tab === "log") this.openLog();
     else if (tab === "now" || tab === "past") { this.movieMode = tab === "now" ? "box" : "year"; this.switchTab("movies"); }
-    else if (tab === "diary") { this.feedTab = "me"; this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.switchTab("activity"); } // 舊的「我的片單」連結：開社群的「我」
+    else if (tab === "diary") { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; if (this.meEntry === "seg") { this.feedTab = "me"; this.switchTab("activity"); } else { this.switchTab("activity"); if (signedIn()) this.go(() => this.diaryView(), "讀取片單…"); } } // 舊的「我的片單」連結：開社群的「我」
     else if (tab === "notify") { this.switchTab("settings"); this.go(() => this.notifyView()); }
     else if (tab === "feedback") { this.switchTab("settings"); this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); } // 從「你的意見回饋有新進度」的通知點進來
     else if (tab === "soon" || tab === "fest") { this.movieMode = tab; this.switchTab("movies"); }
@@ -4424,6 +4424,7 @@ class App {
     );
   }
   feedMem: { list: DiaryEntry[]; more: boolean; following: number; tab: "rec" | "fol"; rest?: FeedRef[]; sug?: FeedSug[] } | null = null; // 動態：讀過的先留著（按讚、從別頁返回不用整份重讀；點社群頁籤時重讀）
+  meEntry: "seg" | "av" = "av"; // 社群頁進自己片單的入口：右上角頭像（av）／切換的「我」（seg）
   feedTab: "rec" | "fol" | "me" = "rec"; // 社群：為你推薦（照分數排）／追蹤中（照時間排）／我（自己的個人頁和片單，跟「我的片單」同一份）
   feedOpen: string[] = []; // 合併起來的卡片（同一部片多人、同一個人一天評了幾部）：哪幾張展開了
   sugDone: Record<string, string> = {}; // 你可能想追蹤：按過追蹤的（following／requested）
@@ -4453,8 +4454,17 @@ class App {
         </Page>
       );
     { const p = this.push(); if (this.pushJob) await Promise.race([this.pushJob, sleep(1500)]); this.pushSt = p ? await p.refresh().catch(() => "") : ""; }
-    const seg = <div class="feed-seg"><Seg active={this.feedTab} items={[{ id: "rec", label: "為你推薦" }, { id: "fol", label: "追蹤中" }, { id: "me", label: "我" }]} onPick={(id: string) => { this.feedTab = id === "fol" ? "fol" : id === "me" ? "me" : "rec"; this.feedOpen = []; this.fcEntry = null; if (id === "me") { this.diaryMem = null; this.diaryUndated = false; } }} /></div>;
-    const head = { left: <button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>, right: <button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button> };
+    const segMe = this.meEntry === "seg";
+    if (!segMe && this.feedTab === "me") this.feedTab = "rec";
+    const seg = <div class="feed-seg"><Seg active={this.feedTab} items={[{ id: "rec", label: "為你推薦" }, { id: "fol", label: "追蹤中" }, ...(segMe ? [{ id: "me", label: "我" }] : [])]} onPick={(id: string) => { this.feedTab = id === "fol" ? "fol" : id === "me" ? "me" : "rec"; this.feedOpen = []; this.fcEntry = null; if (id === "me") { this.diaryMem = null; this.diaryUndated = false; } }} /></div>;
+    // 右上角：搜尋片友＋自己的頭像（點了進我的片單）。還沒讀過自己的資料就讀一次（最多等 0.9 秒，讀好再補畫）
+    if (!segMe && !this.meNow()) {
+      const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); }, () => undefined);
+      await Promise.race([job, sleep(900)]); this.late.push(job);
+    }
+    const meU = this.meNow() && this.meNow()!.user;
+    const meBtn = segMe ? null : <button class="bell me-av" aria-label="我的片單" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取片單…"); }}>{this.avatar({ name: meU ? meU.name : "我", color: meU ? meU.color : "gray", emoji: meU ? meU.emoji : "", ph: meU ? meU.ph : "" })}</button>;
+    const head = { left: <button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>, right: <><button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button>{meBtn}</> };
     if (this.feedTab === "me")
       return (
         <Page title="社群" left={head.left} right={head.right}>
