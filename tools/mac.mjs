@@ -11,6 +11,7 @@ import zlib from "node:zlib";
 const API = process.env.MAC_API || "https://app.twmovietime.workers.dev/api/mac";
 const FRESH = 6 * 3600e3, ST_STALE = 26 * 3600e3;
 const [cmd, a1, a2, a3] = process.argv.slice(2);
+import { MAC_SITES } from "./mac-sites.mjs";
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
 
 
@@ -131,6 +132,21 @@ function parseDir(dir) {
     cinemas[id] = { schedules, at: Number(fs.readFileSync(`${a1}/${m[1]}.at`, "utf8")) || 0 };
     at = Math.max(at, cinemas[id].at);
   }
+  // 其他擋雲端的影城（tools/mac-sites.mjs）：同一間的幾頁一起解析
+  const files = fs.existsSync(a1) ? fs.readdirSync(a1) : [];
+  for (const [pre, [id, parse]] of Object.entries(MAC_SITES)) {
+    const names = files.filter((f) => new RegExp(`^${pre}-\\d+\\.html$`).test(f)).sort((x, y) => parseInt(x.slice(pre.length + 1)) - parseInt(y.slice(pre.length + 1)));
+    if (!names.length) continue;
+    let schedules = {};
+    try { schedules = parse(names.map((f) => ({ n: f, html: fs.readFileSync(`${a1}/${f}`, "utf8") })), today); } catch (e) { log.push(`${pre} 解析失敗`); continue; }
+    for (const d of Object.keys(schedules)) if (d < today) delete schedules[d];
+    for (const list of Object.values(schedules)) for (const x of list) for (const v of x.versions) v.times.sort();
+    const n = Object.values(schedules).flat().reduce((a, x) => a + x.versions.reduce((b, v) => b + v.times.length, 0), 0);
+    if (!n) { log.push(`${pre} 0 場`); continue; }
+    const t = Math.max(0, ...names.map((f) => Number((fs.existsSync(`${a1}/${f.replace(/\.html$/, ".at")}`) && fs.readFileSync(`${a1}/${f.replace(/\.html$/, ".at")}`, "utf8")) || 0)));
+    cinemas[id] = { schedules, at: t };
+    log.push(`${pre} ${Object.keys(schedules).length} 天 ${n} 場`);
+  }
   return { cinemas, at, note: `${miss.length ? `；對不到場次通的影城 ${miss.join("、")}` : ""}${log.length ? `；${log.join("、")}` : ""}` };
 }
 if (cmd === "parse") {
@@ -144,10 +160,10 @@ if (cmd === "parse") {
   out.cinemas = out.cinemas || {};
   const prev = read(a3);
   let kept = 0;
-  for (const [id, c] of Object.entries(prev?.cinemas || {})) if (/^(vscinemas|skcinemas)-/.test(id) && !cinemas[id] && !out.cinemas[id] && Date.now() - (Number(c.at) || 0) <= ST_STALE) { out.cinemas[id] = c; kept++; }
+  for (const [id, c] of Object.entries(prev?.cinemas || {})) if ((/^(vscinemas|skcinemas)-/.test(id) || Object.values(MAC_SITES).some(([x]) => x === id)) && !cinemas[id] && !out.cinemas[id] && Date.now() - (Number(c.at) || 0) <= ST_STALE) { out.cinemas[id] = c; kept++; }
   Object.assign(out.cinemas, cinemas);
   fs.writeFileSync(a2, JSON.stringify(out) + "\n");
-  console.log(`Mac Mini 威秀、新光：這次整理出 ${Object.keys(cinemas).length} 間、沿用上一份 ${kept} 間${note}`);
+  console.log(`Mac Mini 威秀、新光和其他影城：這次整理出 ${Object.keys(cinemas).length} 間、沿用上一份 ${kept} 間${note}`);
 } else if (cmd === "fetch") {
   const key = process.env.MAC_KEY || "";
   if (!key) { console.log("Mac Mini：沒有金鑰（MAC_KEY），略過"); process.exit(0); }
@@ -161,7 +177,7 @@ if (cmd === "parse") {
   } catch (e) { console.log(`Mac Mini：讀不到伺服器（${e.message}），略過`); process.exit(0); }
   const got = [], old = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux)-\d+)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；先收下來看格式，還沒解析）
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux)-\d+)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
     if (Date.now() - (Number(v.at) || 0) > FRESH) { old.push(src); continue; }
     try {
       const r = await fetch(`${API}/get/${src}`, { headers: H, signal: AbortSignal.timeout(60000) });

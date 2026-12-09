@@ -53,11 +53,11 @@ on run argv
 	-- 選日期才顯示那一天的（dates）、要翻頁的（pages）、一頁加上頁面裡的場次表連結（linked）
 	repeat with x in {{"環球中華", "dates", "uch", "https://www.uch-movies.tw/time.aspx"}, ¬
 		{"嘉年華", "dates", "jn", "https://www.3d-movies.tw/time.aspx"}, ¬
-		{"新月豪華", "dates", "luna", "https://www.lunacinemax.com.tw/time_schedule.aspx"}, ¬
-		{"美麗新", "dates", "mn", "https://www.miranewcinemas.com/Booking/Timetable"}, ¬
+		{"新月豪華", "one", "luna", "https://www.lunacinemax.com.tw/time_schedule.aspx"}, ¬
+		{"美麗新", "mn", "mn", "https://www.miranewcinemas.com/Booking/Timetable"}, ¬
 		{"喜樂今日", "pages", "ximen", "https://ximen.centuryasia.com.tw/ticket_online.aspx"}, ¬
-		{"高雄環球", "linked", "um", "https://www.u-movie.com.tw/cinema/page.php?page_type=now&portal=cinema&ver=tw"}, ¬
-		{"威尼斯", "linked", "vn", "https://www.venice-cinemas.com.tw/"}, ¬
+		{"高雄環球", "byday", "um", "https://www.u-movie.com.tw/cinema/page.php?page_type=now&portal=cinema&ver=tw&today={d}"}, ¬
+		{"威尼斯", "vn", "vn", "https://www.venice-cinemas.com.tw/showtime.php"}, ¬
 		{"國家影視聽中心", "linked", "tfai", "https://www.tfai.org.tw/program/calendar"}, ¬
 		{"全球", "linked", "ucc", "https://www.ucc-cinema.com.tw/product.html"}, ¬
 		{"中壢光影", "linked", "zl", "https://www.taoyuan.arts-cinema.com/"}, ¬
@@ -66,6 +66,14 @@ on run argv
 		set {nm, how, code, u} to contents of x
 		if how is "dates" then
 			set r to my dated(wid, outDir, code, u)
+		else if how is "one" then
+			set r to my onePage(wid, outDir, code, u)
+		else if how is "byday" then
+			set r to my byDay(wid, outDir, code, u)
+		else if how is "mn" then
+			set r to my miranew(wid, outDir, code, u)
+		else if how is "vn" then
+			set r to my venice(wid, outDir, code, u)
 		else if how is "pages" then
 			set r to my paged(wid, outDir, code, u)
 		else
@@ -89,17 +97,18 @@ on savePage(wid, outDir, nm)
 	return false
 end savePage
 
--- 選日期才會顯示那一天場次的頁：先存今天，再依序選後面的日期（最多 6 天），每選一次存一頁
+-- 選日期才會顯示那一天場次的頁：先存今天，再依序選後面的日期（最多 10 天），每選一次存一頁
+-- （環球中華、嘉年華的選單第一項是「請選擇觀看日期」、日期寫成 2026.12.10，選了之後整頁重新載入）
 on dated(wid, outDir, code, u)
 	delay 3
 	my openUrl(wid, u)
 	if my blocked(wid) then return "被擋了"
 	set n to 0
 	if my savePage(wid, outDir, code & "-0") then set n to n + 1
-	repeat with k from 1 to 6
+	repeat with k from 1 to 10
 		delay 3
 		-- 日期選單（選項像 12/10、12月10日、2026-12-10），沒有選單就找寫著日期的連結、按鈕
-		set r to my js(wid, "(()=>{const re=/\\d{1,2}\\s*[\\/月-]\\s*\\d{1,2}/;const s=[...document.querySelectorAll('select')].find(x=>x.options.length>1&&[...x.options].some(o=>re.test(o.text)));if(s){if(s.options.length<=" & k & ")return '';s.selectedIndex=" & k & ";s.dispatchEvent(new Event('change',{bubbles:true}));return 'select'}const b=[...document.querySelectorAll('a,button,li,span')].filter(e=>re.test(e.textContent.trim())&&e.textContent.trim().length<16);if(b.length>" & k & "){b[" & k & "].click();return 'click'}return ''})()")
+		set r to my js(wid, "(()=>{const re=/\\d{1,2}\\s*[\\/月.-]\\s*\\d{1,2}/;const s=[...document.querySelectorAll('select')].find(x=>x.options.length>1&&[...x.options].some(o=>re.test(o.text)));if(s){if(s.options.length<=" & k & ")return '';s.selectedIndex=" & k & ";s.dispatchEvent(new Event('change',{bubbles:true}));return 'select'}const b=[...document.querySelectorAll('a,button,li,span')].filter(e=>re.test(e.textContent.trim())&&e.textContent.trim().length<16);if(b.length>" & k & "){b[" & k & "].click();return 'click'}return ''})()")
 		if r is "" then exit repeat
 		delay 2
 		repeat 30 times
@@ -133,6 +142,76 @@ on paged(wid, outDir, code, u)
 	end repeat
 	return n & " 頁"
 end paged
+
+-- 一頁就有每一天的（新月豪華：各廳播映場次）
+on onePage(wid, outDir, code, u)
+	delay 3
+	my openUrl(wid, u)
+	if my blocked(wid) then return "被擋了"
+	if my savePage(wid, outDir, code & "-0") then return "1 頁"
+	return "0 頁"
+end onePage
+
+-- 網址帶日期的（高雄環球：&today=2026-12-10）：網址裡的 {d} 換成今天起每一天，最多 11 天；那一天沒有場次（頁面沒有時間）就停
+on byDay(wid, outDir, code, u)
+	set n to 0
+	repeat with k from 0 to 10
+		set d to do shell script "date -v+" & k & "d +%Y-%m-%d"
+		set AppleScript's text item delimiters to "{d}"
+		set parts to text items of u
+		set AppleScript's text item delimiters to d
+		set v to parts as text
+		set AppleScript's text item delimiters to ""
+		delay 3
+		my openUrl(wid, v)
+		if my blocked(wid) then exit repeat
+		if k > 0 and my js(wid, "/\\b\\d{1,2}:\\d\\d\\b/.test(document.body.innerText)?'y':''") is not "y" then exit repeat
+		if my savePage(wid, outDir, code & "-" & k) then set n to n + 1
+	end repeat
+	return n & " 頁"
+end byDay
+
+-- 美麗新：場次資訊頁先選影城（1004 台茂、1005 大直皇家），場次表載出來（#movie_list_outer 有時間）才存，存成 mn-1004、mn-1005
+on miranew(wid, outDir, code, u)
+	set n to 0
+	repeat with c in {"1004", "1005"}
+		delay 3
+		my openUrl(wid, u)
+		if my blocked(wid) then return "被擋了"
+		my js(wid, "(()=>{const s=document.querySelector('#sel_cinema');if(!s)return '';s.value='" & c & "';s.dispatchEvent(new Event('change',{bubbles:true}));const b=document.querySelector('#sel_cinema_btn');if(b)b.click();return 'y'})()")
+		repeat 20 times
+			delay 1
+			if my js(wid, "(()=>{const o=document.querySelector('#movie_list_outer');return o&&/\\d{1,2}:\\d\\d/.test(o.innerText)?'y':''})()") is "y" then exit repeat
+		end repeat
+		if my savePage(wid, outDir, code & "-" & c) then set n to n + 1
+	end repeat
+	return n & " 頁"
+end miranew
+
+-- 威尼斯：時刻表一頁 8 部片、要翻頁，日期用網址帶（showtime.php?movie_date=<選單的值>&page=N）；最多 7 天、每天最多 8 頁，存成 vn-<序號>
+on venice(wid, outDir, code, u)
+	delay 3
+	my openUrl(wid, u)
+	if my blocked(wid) then return "被擋了"
+	set s to my js(wid, "[...document.querySelectorAll('#search_movie_date option')].map(o=>o.value).filter(Boolean).slice(0,7).map(encodeURIComponent).join(' ')")
+	set AppleScript's text item delimiters to " "
+	set ds to text items of s
+	set AppleScript's text item delimiters to ""
+	set n to 0
+	repeat with d in ds
+		if (d as text) is not "" then
+			repeat with p from 1 to 8
+				delay 3
+				my openUrl(wid, u & "?movie_date=" & (d as text) & "&page=" & p)
+				if my blocked(wid) then return n & " 頁（被擋了）"
+				if my js(wid, "document.querySelector('.show-time-list')?'y':''") is not "y" then exit repeat
+				if my savePage(wid, outDir, code & "-" & n) then set n to n + 1
+				if my js(wid, "[...document.querySelectorAll('a[href*=\"page=\"]')].some(a=>/page=" & (p + 1) & "\\b/.test(a.getAttribute('href')))?'y':''") is not "y" then exit repeat
+			end repeat
+		end if
+	end repeat
+	return n & " 頁"
+end venice
 
 -- 先存首頁（<代號>-0），再開首頁上看起來是場次表的連結（同一個網站、網址或文字有 time、session、場次、時刻），最多 3 頁
 on linked(wid, outDir, nm, u)
