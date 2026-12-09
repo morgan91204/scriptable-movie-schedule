@@ -1471,7 +1471,7 @@ class App {
           {marks.length || canShare ? (
             <div class="dy-marks">
               {marks.map((m) => <i>{m.startsWith("<svg") ? m : esc(m)}</i>)}
-              {canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.quickShareNote(e.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}
+              {canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(e.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}{this.shareNoteDlg(e.title, shareNote)}
             </div>
           ) : null}
         </div>
@@ -1504,7 +1504,7 @@ class App {
             {p.x ? <button aria-label={p.c != null ? `${p.c} 則留言，到討論區看` : "到討論區看留言"} onTap={talk}>{BUBBLE}{p.c != null ? <b>{p.c}</b> : null}</button> : null}
             {p.x && p.p != null ? <span aria-label={`推噓合計 ${p.p}`}>{UP_ARROW}<b>{p.p}</b></span> : null}
             <span class="sp" />
-            {canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.quickShareNote(p.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(p.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}
+            {canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(p.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(p.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}{this.shareNoteDlg(p.title, shareNote)}
           </div>
         ) : null}
       </div>
@@ -3686,7 +3686,7 @@ class App {
             {lk.id ? <button class="po-pill" aria-label={`留言，目前 ${lk.c || 0} 則`} onTap={toNotes}>{BUBBLE}{lk.c ? <b>{lk.c}</b> : null}</button> : null}
             {/* 紙飛機：跟討論區的一樣——點一下叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
             {/* 有貼文的分享貼文；只打了分數、沒寫貼文的也可以分享（圖卡上是海報、片名、誰打了幾分） */}
-            {IS_WEB && !e.sp && ((lk.id && e.x) || (!e.x && e.s)) ? <><span class="po-sp" /><button class="po-ib" aria-label="分享（長按複製連結）" onTap={() => this.quickShareNote(e.title, { id: lk.id || 0, x: e.x || "", sp: 0, s: e.s, at: e.at, by: e.by, mine: e.mine } as ReviewNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button></> : null}
+            {IS_WEB && !e.sp && ((lk.id && e.x) || (!e.x && e.s)) ? <><span class="po-sp" /><button class="po-ib" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(e.title, { id: lk.id || 0, x: e.x || "", sp: 0, s: e.s, at: e.at, by: e.by, mine: e.mine } as ReviewNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button>{this.shareNoteDlg(e.title, { id: lk.id || 0, at: e.at, by: e.by, mine: e.mine } as ReviewNote)}</> : null}
           </div>
         ) : null}
         {who.length ? <div class="po-lk">{who.map((n) => <b>{esc(n)}</b>).join("、")} 推了</div> : null}
@@ -6227,6 +6227,38 @@ class App {
     };
   }
   /** 點紙飛機：畫好圖卡直接交給系統的分享選單（選 IG 就能發限動）。這台不能分享圖片、或畫太久系統不讓分享了，改開預覽頁 */
+  /** 貼文的小飛機先問要傳什麼：聊天 App 收到「圖片＋文字」時常把文字和連結丟掉，所以分成兩種（使用者定的） */
+  noteShareAsk: { k: string; title: string; n: ReviewNote; up?: ReviewNote } | null = null;
+  noteShareKey(title: string, n: ReviewNote): string { return [communityKey(title), n.id || 0, n.at || 0, n.mine ? "me" : (n.by && (n.by as any).name) || ""].join("|"); }
+  shareNoteAsk(title: string, n: ReviewNote, up?: ReviewNote): void {
+    if (!IS_WEB) { this.quickShareNote(title, n, up); return; }
+    this.noteShareAsk = { k: this.noteShareKey(title, n), title, n, up };
+  }
+  /** 只傳文字和連結（連結會帶出這部片的預覽圖） */
+  async shareNoteText(title: string, n: ReviewNote, up?: ReviewNote): Promise<void> {
+    const text = (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} / 10`) + `\n${this.noteLink(title)}`;
+    await (ShareSheet as any).present([text], "已複製文字和連結，可以貼給片友"); // 開不了分享選單的裝置改成複製
+    useEvent("nshare");
+  }
+  /** 小飛機的選單（固定在畫面上的小視窗，放在按鈕旁邊；只有被點的那一則會顯示） */
+  shareNoteDlg(title: string, n: ReviewNote): string | null {
+    const a = this.noteShareAsk;
+    if (!a || a.k !== this.noteShareKey(title, n)) return null;
+    const close = () => { this.noteShareAsk = null; };
+    return (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={close}></div>
+        <div class="dlg" role="dialog" aria-modal="true" aria-label={a.up ? "分享這則留言" : "分享這則貼文"}>
+          <div class="dlg-tx"><b>{a.up ? "分享這則留言" : "分享這則貼文"}</b><p>傳給片友用文字和連結；發限時動態用圖卡。</p></div>
+          <div class="dlg-act col">
+            <button type="button" class="ok" onTap={async () => { close(); await this.shareNoteText(a.title, a.n, a.up); }}>傳文字和連結</button>
+            <button type="button" onTap={async () => { close(); await this.quickShareNote(a.title, a.n, a.up); }}>分享圖卡</button>
+            <button type="button" onTap={close}>取消</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   async quickShareNote(title: string, n: ReviewNote, up?: ReviewNote): Promise<void> {
     const sheet = ShareSheet as any;
     if (!IS_WEB || !sheet.noteImage || !(sheet.canSendImage && sheet.canSendImage())) { this.go(() => this.noteShareView(title, n, up), "產生圖卡…"); return; }
@@ -6377,7 +6409,7 @@ class App {
             <button class="po-pill" aria-label={`留言，目前 ${kids.length} 則`} onTap={openSheet(n)}>{BUBBLE}{kids.length ? <b>{kids.length}</b> : null}</button>
             <span class="po-sp" />
             {/* 紙飛機：點一下直接叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
-            {canShare(n) ? <button class="po-ib" aria-label="分享（長按複製連結）" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; await this.quickShareNote(title, n); }} onLongPress={async () => { Pasteboard.copy(this.noteLink(title)); await this.ui.toast("已複製連結"); }}>{ICO.share}</button> : null}
+            {canShare(n) ? <button class="po-ib" aria-label="分享（長按複製連結）" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.shareNoteAsk(title, n); }} onLongPress={async () => { Pasteboard.copy(this.noteLink(title)); await this.ui.toast("已複製連結"); }}>{ICO.share}</button> : null}{this.shareNoteDlg(title, n)}
             <button class={"po-ib" + (menu ? " on" : "")} aria-label="更多" aria-expanded={menu ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = menu ? 0 : n.id; }}>{ICO.more}</button>
           </div>
           {menu ? (
