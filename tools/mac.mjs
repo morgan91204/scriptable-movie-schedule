@@ -2,14 +2,15 @@
 // Mac 每 2 小時把原始內容傳到網頁伺服器（web/push.js 的 handleMac），這裡用金鑰 MAC_KEY 拿回來：
 //   node tools/mac.mjs fetch <資料夾>            下載各來源（6 小時內的才算數）：st.json（秀泰）、sk-<影城>.html（新光）、vs-<影城>.html（威秀），
 //                                                 讀到的時間寫在 <來源>.at；沒有金鑰或伺服器讀不到就什麼都不做
-//   node tools/mac.mjs parse <資料夾> <輸出檔>      把新光（sk-*.html）、威秀（vs-*.html）的場次頁整理成跟 showtimes.json 一樣的格式（官網原本的寫法，還沒對齊場次通）
-//   node tools/mac.mjs stale <showtimes.json>     秀泰官網資料超過 26 小時沒更新：把秀泰的影城拿掉（App 照舊只用場次通），不要讓舊場次一直留著
+//   node tools/mac.mjs parse <資料夾> <輸出檔>      把新光（sk-*.html）、威秀（vs-*.html）的場次頁整理成跟 showtimes.json 一樣的格式（片名、版本統一寫法）
+//   node tools/mac.mjs merge <資料夾> <showtimes.json> [上一份 showtimes.json]  同上，直接併進 showtimes.json（影城代碼照場次通）
+//   node tools/mac.mjs stale <showtimes.json>     秀泰、威秀、新光官網資料超過 26 小時沒更新：把那幾間拿掉（App 照舊只用場次通），不要讓舊場次一直留著
 import fs from "node:fs";
 import zlib from "node:zlib";
 
 const API = process.env.MAC_API || "https://app.twmovietime.workers.dev/api/mac";
 const FRESH = 6 * 3600e3, ST_STALE = 26 * 3600e3;
-const [cmd, a1, a2] = process.argv.slice(2);
+const [cmd, a1, a2, a3] = process.argv.slice(2);
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
 
 
@@ -112,7 +113,8 @@ export function parseSk(html, today) {
   return schedules;
 }
 
-if (cmd === "parse") {
+/** 資料夾裡的威秀、新光場次頁整理成 { 場次通的影城代碼: { schedules, at } } */
+function parseDir(dir) {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const cinemas = {}, miss = [], log = [];
   let at = 0;
@@ -129,9 +131,23 @@ if (cmd === "parse") {
     cinemas[id] = { schedules, at: Number(fs.readFileSync(`${a1}/${m[1]}.at`, "utf8")) || 0 };
     at = Math.max(at, cinemas[id].at);
   }
+  return { cinemas, at, note: `${miss.length ? `；對不到場次通的影城 ${miss.join("、")}` : ""}${log.length ? `；${log.join("、")}` : ""}` };
+}
+if (cmd === "parse") {
+  const { cinemas, at, note } = parseDir(a1);
   fs.writeFileSync(a2, JSON.stringify({ updated: at || Date.now(), cinemas }) + "\n");
-  const n = Object.keys(cinemas).length;
-  console.log(`Mac Mini 威秀、新光：整理出 ${n} 間${miss.length ? `；對不到場次通的影城 ${miss.join("、")}` : ""}${log.length ? `；${log.join("、")}` : ""}`);
+  console.log(`Mac Mini 威秀、新光：整理出 ${Object.keys(cinemas).length} 間${note}`);
+} else if (cmd === "merge") {
+  // 併進 showtimes.json（App 端威秀以官網為主、場次通補；新光整天照官網）。這次沒傳的影城沿用上一份（at 是官網讀到的時間，太舊的由 stale 拿掉）
+  const { cinemas, note } = parseDir(a1);
+  const out = read(a2) || { updated: Date.now(), cinemas: {} };
+  out.cinemas = out.cinemas || {};
+  const prev = read(a3);
+  let kept = 0;
+  for (const [id, c] of Object.entries(prev?.cinemas || {})) if (/^(vscinemas|skcinemas)-/.test(id) && !cinemas[id] && !out.cinemas[id] && Date.now() - (Number(c.at) || 0) <= ST_STALE) { out.cinemas[id] = c; kept++; }
+  Object.assign(out.cinemas, cinemas);
+  fs.writeFileSync(a2, JSON.stringify(out) + "\n");
+  console.log(`Mac Mini 威秀、新光：這次整理出 ${Object.keys(cinemas).length} 間、沿用上一份 ${kept} 間${note}`);
 } else if (cmd === "fetch") {
   const key = process.env.MAC_KEY || "";
   if (!key) { console.log("Mac Mini：沒有金鑰（MAC_KEY），略過"); process.exit(0); }
@@ -162,12 +178,14 @@ if (cmd === "parse") {
   const d = read(a1);
   if (!d || typeof d.cinemas !== "object") process.exit(0);
   const at = Number(d.stAt || d.updated) || 0;
-  if (Date.now() - at <= ST_STALE) process.exit(0);
-  const ids = Object.keys(d.cinemas).filter((id) => /^showtimes-/.test(id));
+  const ids = Object.keys(d.cinemas).filter((id) =>
+    (/^showtimes-/.test(id) && Date.now() - at > ST_STALE) ||
+    (/^(vscinemas|skcinemas)-/.test(id) && Date.now() - (Number(d.cinemas[id].at) || 0) > ST_STALE));
+  if (!ids.length) process.exit(0);
   for (const id of ids) delete d.cinemas[id];
   fs.writeFileSync(a1, JSON.stringify(d) + "\n");
-  console.log(`秀泰官網場次已經 ${Math.round((Date.now() - at) / 3600e3)} 小時沒更新：拿掉 ${ids.length} 間，App 照舊用場次通`);
+  console.log(`官網場次超過 ${ST_STALE / 3600e3} 小時沒更新：拿掉 ${ids.join("、")}，App 照舊用場次通`);
 } else if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop())) {
-  console.log("用法：node tools/mac.mjs fetch <資料夾> | parse <資料夾> <輸出檔> | stale <showtimes.json>");
+  console.log("用法：node tools/mac.mjs fetch <資料夾> | parse <資料夾> <輸出檔> | merge <資料夾> <showtimes.json> [上一份] | stale <showtimes.json>");
   process.exit(1);
 }

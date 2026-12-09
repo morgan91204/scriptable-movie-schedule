@@ -8,6 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
     date: "2026/12/10",
     items: [
       { kind: "new", text: "新增百老匯影城公館店的場次（台北市中正區羅斯福路四段）" },
+      { kind: "better", text: "威秀、新光、秀泰的場次改以影城官網為準：新的一週開賣當天就看得到（最遠到一個月後），威秀多了 Gold Class、MUCROWN 廳的場次，版本都標出語言（數位 英語、IMAX 日語）；新光各分店不會再混到別間的片" },
     ],
   },
   {

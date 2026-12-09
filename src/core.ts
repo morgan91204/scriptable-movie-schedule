@@ -790,12 +790,14 @@ export async function skAudit(date?: string): Promise<SkAudit> {
  *  秀泰影城：官網的完整場次（伺服器每小時整理一次）。場次通只列最近 6、7 天、有時漏掉特別場，
  *  官網那份有全部已經開賣的日期（含預售、特別場），拿來補場次通沒有的日期和場次。不是秀泰、或讀不到就是 null（照舊只用場次通） */
 async function chainDays(c: Cinema): Promise<Record<string, Movie[]> | null> {
-  if (!/^(showtimes|ambassador|in89)-/.test(c.id)) return null;
+  if (!/^(showtimes|ambassador|in89|vscinemas|skcinemas)-/.test(c.id)) return null;
   return (await chainAll())?.[c.id]?.schedules || null;
 }
-/** 以官網為準的影城（in89）：官網那一天有資料，就整天照官網（場次通少列新片、時刻也比較舊；tools/in89.mjs）。
- *  其他（秀泰、國賓）是場次通為主、官網補沒有的日期和場次 */
-export const OFFICIAL_FIRST = /^in89-/;
+/** 以官網為準的影城：官網那一天有資料，就整天照官網。
+ *  in89（場次通少列新片、時刻也比較舊；tools/in89.mjs）、秀泰（2026-12-10 對過一天，15 間有 14 間一模一樣）、
+ *  新光（場次通從 2026-12-04 起把五間的片混在一起；官網跟開眼對得上）。秀泰、新光的官網由站長的 Mac Mini 讀（tools/mac.mjs）。
+ *  其他（威秀、國賓）是官網為主、場次通補官網沒有的場次（mergeChain）；威秀官網有場次通沒收的 Gold Class、MUCROWN */
+export const OFFICIAL_FIRST = /^(in89|showtimes|skcinemas)-/;
 /** 只有秀泰官網有、場次通還沒有頁面的片（多半是預售中的大片、演唱會轉播）：片單裡給它一個自己的代號，場次全部來自官網 */
 const CHAIN_SLUG = "st:";
 export const isChainSlug = (slug: string): boolean => String(slug || "").indexOf(CHAIN_SLUG) === 0;
@@ -922,7 +924,9 @@ export function mergeOfficial(tw: Version[], off: Version[]): Version[] {
   const known = new Set(out.flatMap((x) => x.times));
   for (const v of tw) {
     const k = versionKey(v.label);
-    const same = out.filter((x) => versionKey(x.label) === k);
+    let same = out.filter((x) => versionKey(x.label) === k);
+    // 場次通把威秀的語言拿掉（「4DX」），官網寫「4DX 日語」：只有一種對得上時當成同一種
+    if (!same.length && k) { const pre = out.filter((x) => versionKey(x.label).indexOf(k) === 0); if (pre.length === 1) same = pre; }
     const fresh = v.times.filter((t) => !known.has(t));
     const into = same.find((x) => x.times.some((t) => v.times.indexOf(t) >= 0)) || same[0];
     if (into) {
@@ -940,7 +944,7 @@ function mergeChain(movies: Movie[], extra: Movie[]): Movie[] {
     let m = out.find((x) => normTitle(x.title) === normTitle(em.title));
     if (!m) { out.push({ ...em, versions: dropEventDup(em.versions) }); continue; }
     if (!m.runtime && em.runtime) m.runtime = em.runtime;
-    if (!m.rating && em.rating) m.rating = em.rating;
+    if (em.rating) m.rating = em.rating; // 分級以官網為準（場次通偶爾寫錯：2026-12《哥吉拉-0.0》寫成輔12級，威秀、秀泰、新光官網都是保護級）
     m.versions = mergeOfficial(m.versions, em.versions);
   }
   return out;
@@ -1262,7 +1266,8 @@ export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie
     if (d.date !== date) d = await twDay(c, date);
     if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
     const movies = extra ? (OFFICIAL_FIRST.test(c.id) ? extra.map((m) => ({ ...m, versions: dropEventDup(m.versions) })) : mergeChain(d.movies, extra)) : d.movies;
-    return { movies: await fillRuntimes(await supplementHalls(c, date, movies)), booking: d.booking, sourceUrl: `${TW}/cinemas/${c.id}/${date}/`, address: d.address };
+    // 威秀官網那一天有資料就不用再向開眼補頂級影廳（官網本來就有，補了會重複）
+    return { movies: await fillRuntimes(extra ? movies : await supplementHalls(c, date, movies)), booking: d.booking, sourceUrl: `${TW}/cinemas/${c.id}/${date}/`, address: d.address };
   }
   const m = await multiDay(c);
   return { movies: await fillRuntimes(m.schedules[date] || []), booking: c.url, sourceUrl: c.url, address: c.address || "" };
