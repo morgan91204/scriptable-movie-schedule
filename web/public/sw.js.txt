@@ -41,14 +41,27 @@ self.addEventListener("push", (e) => {
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin).href;
+  const d = e.notification.data || {}, tag = e.notification.tag || "";
+  // 網址後面加上這則通知的種類（&nt=…）：片刻打開後照它開對應的頁（跟在通知頁點那一則一樣）
+  const u = new URL(d.url || "/", self.location.origin);
+  if (tag && !u.searchParams.has("nt")) u.searchParams.set("nt", tag);
+  const url = u.href;
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const c of all) {
-      if (new URL(c.url).origin === self.location.origin) {
-        try { await c.navigate(url); } catch (_) {}
-        return c.focus();
-      }
+      if (new URL(c.url).origin !== self.location.origin) continue;
+      // 片刻已經開著（停在別的頁）：先叫它自己換頁，不用重新載入；1.5 秒內沒回應（舊版、還在開機）才整頁換成通知的網址
+      const ok = await new Promise((done) => {
+        try {
+          const ch = new MessageChannel();
+          const t = setTimeout(() => done(false), 1500);
+          ch.port1.onmessage = () => { clearTimeout(t); done(true); };
+          c.postMessage({ type: "open-push", url, tag }, [ch.port2]);
+        } catch (_) { done(false); }
+      });
+      try { await c.focus(); } catch (_) {}
+      if (!ok) { try { await c.navigate(url); } catch (_) { return self.clients.openWindow(url); } }
+      return;
     }
     return self.clients.openWindow(url);
   })());

@@ -265,7 +265,9 @@ class App {
     this.go(() => this.homeView(), "讀取影城清單…");
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
     const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|social|adminfb|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
-    if (startTab) this.openLink(startTab);
+    // 點推播打開的（背景程式在網址後面加了 &nt=通知的種類）：跟在通知頁點那一則一樣，下面的 startTab／分享連結就不再處理
+    const pushTag = IS_WEB ? (() => { const m = /[?&]nt=([^&]*)/.exec(String((globalThis as any).location?.search || "")); try { return m ? decodeURIComponent(m[1]) : ""; } catch (_) { return ""; } })() : "";
+    if (startTab && !pushTag) this.openLink(startTab);
     // 管理金鑰登入入口：不放在畫面上（一般使用者不會看到），用網址 ?admin-key 開啟輸入框。
     // 只是「開輸入框」，真正的認證還是靠伺服器的密鑰 ADMIN_KEY，沒設一樣進不去；開完就把參數從網址拿掉
     if (IS_WEB && /[?&]admin-key\b/.test(String((globalThis as any).location?.search || ""))) {
@@ -285,7 +287,22 @@ class App {
     // 從背景切回來：再看一次有沒有新通知（頁籤紅點、主畫面圖示上的數字），最多半分鐘一次
     onPullRefresh(pullRefresh); // 電影頁、影城頁、影人頁往下拉：清掉手機上記的場次、影人資料，重畫時重讀
     if (IS_WEB) { try { let last = Date.now(); const D = (globalThis as any).document; D.addEventListener("visibilitychange", () => { if (D.visibilityState !== "visible") return; if (expireShowtimes()) this.ui.refresh().catch(() => false); /* 放了一陣子再切回來：場次資料重讀，這一頁重畫 */ if (Date.now() - last > 30e3) { last = Date.now(); peek(); } }); } catch (_) {} }
-    await this.openShared().catch(() => undefined);
+    if (pushTag) await this.openPush(String((globalThis as any).location?.search || ""), pushTag).catch(() => undefined);
+    else await this.openShared().catch(() => undefined);
+    // App 開著的時候點推播：背景程式把通知轉過來（不重新載入整頁），這裡換到那一頁。回一聲「收到」，背景程式就不用再叫整頁重新載入
+    if (IS_WEB) {
+      try {
+        const sw = (globalThis as any).navigator?.serviceWorker;
+        if (sw) sw.addEventListener("message", (ev: any) => {
+          const d = ev && ev.data;
+          if (!d || d.type !== "open-push") return;
+          try { if (ev.ports && ev.ports[0]) ev.ports[0].postMessage("ok"); } catch (_) {}
+          this.openPush(String(d.url || "/"), String(d.tag || "")).catch(() => undefined).then(async () => {
+            for (let i = 0; i < 20; i++) { if (await this.ui.refresh(true).catch(() => false)) return; await sleep(250); } // 正在讀上一頁：等它畫完再換
+          });
+        });
+      } catch (_) {}
+    }
     if (this.followedAfterLogin) {
       // 為了追蹤某個人才登入的：回到他的個人頁，再帶去取暱稱（設過或按過稍後再說就不問）
       const who = this.followedAfterLogin;
@@ -1999,7 +2016,23 @@ class App {
   /** 剛在瀏覽器裡登入：接著教一次怎麼加到主畫面（只出現一次，可以跳過）。先放在取暱稱那一頁的下面，取完暱稱就會看到 */
   /** 開某一頁（通知、站長公告帶的 ?tab=…；公告卡片也用這個） */
   openLink(tab: string, from?: string): void {
-    if (tab === "activity") { this.switchTab("home"); this.openNotice(); } // 社群通知的推播（舊的連結也是這個）：開通知頁
+    if (tab === "activity") {
+      // 社群通知的推播（舊的連結也是這個）：開通知頁；帶了是哪一則（&nid=…）就再開那一則（追蹤要求留在通知頁按接受）
+      this.switchTab("home"); this.openNotice();
+      const nid = Number((/[?&]nid=(\d+)/.exec(from !== undefined ? from : String((globalThis as any).location?.search || "")) || [])[1] || 0);
+      if (nid && signedIn()) {
+        const step: View = async () => {
+          const acts = (await social<{ list: Activity[] }>("activity").catch(() => null))?.list || [];
+          const a = acts.find((x) => x.id === nid);
+          const i = this.stack.indexOf(step);
+          if (i >= 0) this.stack.splice(i, 1);
+          const f = a && a.kind !== "request" ? this.actOpen(a) : undefined;
+          if (f) f();
+          return this.stack[this.stack.length - 1]();
+        };
+        this.go(step, "讀取通知…");
+      }
+    }
     else if (tab === "social") { if (this.sync()) this.switchTab("activity"); }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
     else if (tab === "adminfb") {
@@ -4618,6 +4651,41 @@ class App {
       );
     }
   }
+  /** 點一則社群通知要開哪一頁（通知頁點那一則、點推播都用這個） */
+  actOpen(a: Activity): (() => void) | undefined {
+    const names = a.who.map((w) => w.name);
+    if (a.kind === "tag" && names.length && a.k) return () => { this.postMem = null; this.fcEntry = null; this.go(() => this.postPageView(names[0], a.k!, a.title || ""), "讀取貼文…"); };
+    if (a.kind === "follow" || a.kind === "request" || a.kind === "accepted" || a.kind === "tag") return names.length ? () => this.go(() => this.profileView(names[0]), "讀取個人頁…") : undefined;
+    if (a.kind === "like") return () => { this.openTitle(a.title || "").catch(() => undefined); };
+    return () => { this.noteReset(); this.fcEntry = null; if (a.px) this.noteFocus = { x: a.px, at: Date.now(), head: true, sheet: a.kind === "reply" || a.kind === "mention" }; this.go(() => this.notesView(a.title || ""), "讀取貼文…"); };
+  }
+  /** 點一則這台收過的推播（通知頁點那一則、直接點推播都用這個）：照通知本來會開的頁面開。
+   *  收藏電影的通知開那部片；其他的（回饋、公告…）照通知帶的連結開 */
+  async openDevNote(e: { tag: string; url: string }): Promise<void> {
+    const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
+    if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
+    if (kind === "flist") { this.movieMode = "fest"; return this.switchTab("movies"); }
+    if (kind === "cweek") return this.switchTab("cinemas"); // 收藏影城本週新片：開影城分頁（收藏的影城在最上面）
+    const tab = (/[?&]tab=(\w+)/.exec(e.url || "") || [])[1];
+    if (tab === "activity" && !signedIn()) return void (await this.ui.toast("登入後才看得到這則通知的內容"));
+    if (tab) return this.openLink(tab, e.url);
+    const q = String(e.url || "").replace(/^[^?]*/, "");
+    if (/[?&](m|i|u|p|c|f|pe)=/.test(q)) return this.openShared(q); // 公告帶的連結（某部片、某個人…）
+    const favs = this.settings.favMovies || [];
+    const fav = favs.find((f) => f.key === key);
+    if (!fav) return void (await this.ui.toast(kind === "test" ? "這是測試通知" : /[?&]fav=/.test(e.url || "") ? "這部片已經不在收藏裡了" : "這則通知沒有對應的頁面"));
+    const row = (await favMovieRows(this.settings).catch(() => [] as FavRow[])).find((r) => r.fav.key === key);
+    if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${fav.title}》…`);
+  }
+  /** 點推播通知（App 開著時由背景程式轉過來；沒開時從網址進來）：跟在通知頁點那一則一樣 */
+  async openPush(url: string, tag: string): Promise<void> {
+    const q = String(url || "").replace(/^[^?]*/, "").replace(/#.*$/, "");
+    if (tag && !SOCIAL_TAG.test(tag) && !/[?&]tab=/.test(q)) return this.openDevNote({ tag, url: q });
+    const tab = (/[?&]tab=(\w+)/.exec(q) || [])[1];
+    if (tab) return this.openLink(tab, q);
+    if (/[?&](m|i|u|p|c|f|pe)=/.test(q)) return this.openShared(q);
+    if (/[?&]fav=1/.test(q)) { this.favMovOpen = true; this.switchTab("home"); }
+  }
   /** 通知頁的一則社群通知：誰做了什麼（fresh = 還沒看過，底色不同） */
   actRow(a: Activity, fresh: boolean): string {
       const names = a.who.map((w) => w.name);
@@ -4639,11 +4707,7 @@ class App {
       const answer = (ok: boolean) => async () => {
         try { await social("follow-answer", { name: names[0], ok }); this.meMem = null; await this.ui.toast(ok ? `已同意，${names[0]} 開始追蹤你了` : "已拒絕"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
       };
-      const open = a.kind === "tag" && names.length && a.k ? () => { this.postMem = null; this.fcEntry = null; this.go(() => this.postPageView(names[0], a.k!, a.title || ""), "讀取貼文…"); }
-        : a.kind === "follow" || a.kind === "request" || a.kind === "accepted" || a.kind === "tag"
-        ? (names.length ? () => this.go(() => this.profileView(names[0]), "讀取個人頁…") : undefined)
-        : a.kind === "like" ? () => { this.openTitle(a.title || "").catch(() => undefined); }
-        : () => { this.noteReset(); this.fcEntry = null; if (a.px) this.noteFocus = { x: a.px, at: Date.now(), head: true, sheet: a.kind === "reply" || a.kind === "mention" }; this.go(() => this.notesView(a.title || ""), "讀取貼文…"); };
+      const open = this.actOpen(a);
       const first = a.who[0];
       const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "like" ? "▲" : a.kind === "tag" ? "@" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
       return (
@@ -4691,19 +4755,7 @@ class App {
     if (this.devUnread || (log[0] && log[0].at > (this.settings.noticeSeen || 0))) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); }
     this.devUnread = 0; this.paintBell();
     const favs = this.settings.favMovies || [];
-    // 點一則推播：照通知本來會開的頁面開。收藏電影的通知開那部片；其他的（回饋、公告…）照通知帶的連結開
-    const open = async (e: Log) => {
-      const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
-      if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
-      if (kind === "flist") { this.movieMode = "fest"; return this.switchTab("movies"); }
-      const tab = (/[?&]tab=(\w+)/.exec(e.url || "") || [])[1];
-      if (tab === "activity") return void (await this.ui.toast("登入後才看得到這則通知的內容"));
-      if (tab) return this.openLink(tab, e.url);
-      const fav = favs.find((f) => f.key === key);
-      if (!fav) return void (await this.ui.toast(kind === "test" ? "這是測試通知" : /[?&]fav=/.test(e.url || "") ? "這部片已經不在收藏裡了" : "這則通知沒有對應的頁面"));
-      const row = (await favMovieRows(this.settings).catch(() => [] as FavRow[])).find((r) => r.fav.key === key);
-      if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${fav.title}》…`);
-    };
+    const open = (e: Log) => this.openDevNote(e);
     const devRow = (e: Log, fresh: boolean) => {
       const fav = favs.find((f) => f.key === e.tag.slice(e.tag.indexOf(":") + 1));
       const icon = e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : e.tag.startsWith("admin:") ? "🛠" : SOCIAL_TAG.test(e.tag) ? "👥" : "🔔";
@@ -9454,9 +9506,9 @@ class App {
     const tn = name ? `《${name}》` : "這部片";
     this.sharedHint = { at: `c|${c.id}|${date}`, text: why ? `${why}；${date === today ? "今天" : shown}也沒有${tn}的場次。` : `這天沒有${tn}的場次。` };
   }
-  async openShared(): Promise<void> {
+  async openShared(from?: string): Promise<void> {
     if (!IS_WEB) return;
-    const search = String((globalThis as any).location?.search || "");
+    const search = from !== undefined ? from : String((globalThis as any).location?.search || "");
     const param = (name: string) => { const m = new RegExp(`[?&]${name}=([^&]*)`).exec(search); try { return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : ""; } catch (_) { return ""; } };
     const who = param("u").trim().slice(0, 16);
     // 從分享出去的個人頁連結點進來：記一筆（y=1 是年度回顧圖上的 QR Code）

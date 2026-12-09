@@ -2090,9 +2090,11 @@ export class UI {
   }
 
   /** 讓目前這一頁重畫一次（像使用者點了一個不做事的按鈕）。正在打字、或文字框裡有還沒送出的內容就不動，免得把寫到一半的東西清掉 */
-  async refresh(): Promise<boolean> {
+  async refresh(force = false): Promise<boolean> {
     await this.ready;
     if (!this.presented) return false;
+    // force = 一定要換頁（點了推播通知）：不管有沒有打到一半的字
+    if (force) return (await this.wv.evaluateJavaScript(`(function(){if(!window.__pending)return false;var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__refresh',vals:{},y:0}));return true;})()`, false)) === true;
     return (await this.wv.evaluateJavaScript(`(function(){var a=document.activeElement;if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))return false;var t=document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].value)return false;if(!window.__pending)return false;var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__refresh',vals:{},y:window.scrollY}));return true;})()`, false)) === true;
   }
 

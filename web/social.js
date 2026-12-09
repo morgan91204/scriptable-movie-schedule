@@ -133,7 +133,7 @@ export function socialInit(sql) {
 
 /** 主動推一則（只有回覆、追蹤會推；推噓只記在通知頁）。對方沒開通知、沒登入裝置就什麼都不會發；推不出去不影響原本的操作。
  *  名字只有公開個人頁的人才帶，其他一律「有人」 */
-async function pushTo(hub, sql, to, kind, actor, make, named = false) {
+async function pushTo(hub, sql, to, kind, actor, make, named = false, nid = 0) {
   try {
     const a = actor ? sql.exec("SELECT name, pub, hidden FROM users WHERE uid = ?", actor).toArray()[0] : null;
     // named = 追蹤、追蹤要求這類：不公開的帳號也帶名字（暱稱和個人頁本來就看得到）；貼文相關的只有公開的人才帶
@@ -141,7 +141,8 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false) {
     // badge = 對方還沒看的通知數（顯示在主畫面圖示上）
     const seen = (sql.exec('SELECT at FROM activity_seen WHERE "to" = ?', to).toArray()[0] || { at: 0 }).at;
     const badge = sql.exec('SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', to, seen).toArray()[0].c;
-    await hub.socialPush(to, kind, { url: "/?tab=activity", badge, ...make(who) });
+    // nid = 通知清單裡的那一則：點推播直接開它（追蹤的開對方個人頁、回覆的開那則貼文），跟在通知頁點那一則一樣
+    await hub.socialPush(to, kind, { url: "/?tab=activity" + (nid ? "&nid=" + nid : ""), badge, ...make(who) });
   } catch (_) {}
 }
 /** 回報類別用：拿片名去 TMDB 搜尋，回傳候選（片名、原文片名、年份、海報、類別代號）。有給英文片名時兩種都搜、合在一起；跟這部片同一年的排前面。
@@ -495,23 +496,26 @@ function acceptReq(sql, from, me, ok) {
   if (!ok) return;
   sql.exec("INSERT OR IGNORE INTO follows (a, b, at) VALUES (?, ?, ?)", from, me, Date.now());
   notify(sql, me.slice(0, 40), "follow", from);
-  notify(sql, from.slice(0, 40), "accepted", me);
+  return notify(sql, from.slice(0, 40), "accepted", me); // 給推播用：點通知直接開這一則
 }
 const FEED_PAGE = 20; // 動態一次給幾筆（每一筆有貼文的片要向評分伺服器問一次讚和回覆）
 const ACT_KEEP = 300; // 一個人最多留幾筆通知
-/** 記一筆通知。自己對自己的不記；同一個人對同一則的推噓只留最新的一筆（改來改去不會洗版） */
+/** 記一筆通知。自己對自己的不記；同一個人對同一則的推噓只留最新的一筆（改來改去不會洗版）。
+ *  回傳這一筆的編號（推播帶著它，點通知就開這一則；沒記就是 0） */
 function notify(sql, to, kind, actor, more = {}) {
-  if (!to || !actor || actor.slice(0, 40) === to) return;
+  if (!to || !actor || actor.slice(0, 40) === to) return 0;
   if (kind === "up" || kind === "down" || kind === "unvote") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND note = ? AND kind IN (\'up\', \'down\')', to, actor, more.note || 0);
   if (kind === "follow" || kind === "unfollow") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND kind IN (\'follow\', \'request\')', to, actor);
   if (kind === "request" || kind === "accepted") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND kind = ?', to, actor, kind);
   if (kind === "tag") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'tag\'', to, actor, more.k || "");
   if (kind === "like" || kind === "unlike") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'like\'', to, actor, more.k || "");
-  if (kind === "unvote" || kind === "unfollow" || kind === "unlike") return;
+  if (kind === "unvote" || kind === "unfollow" || kind === "unlike") return 0;
   sql.exec('INSERT INTO activity ("to", kind, actor, k, title, note, x, px, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', to, kind, actor, more.k || "", cleanTitle(more.title) || more.k || "", more.note || 0, String(more.x || "").slice(0, 200), String(more.px || "").slice(0, 80), Date.now());
+  const id = sql.exec("SELECT last_insert_rowid() AS id").toArray()[0].id;
   // 太多了就把最舊的清掉
   const n = sql.exec('SELECT COUNT(*) AS c FROM activity WHERE "to" = ?', to).toArray()[0].c;
   if (n > ACT_KEEP + 50) sql.exec('DELETE FROM activity WHERE "to" = ? AND id NOT IN (SELECT id FROM activity WHERE "to" = ? ORDER BY at DESC LIMIT ?)', to, to, ACT_KEEP);
+  return id;
 }
 /** 這個人在這部片最新一則有照片的貼文的照片（片單、動態上那一筆顯示的） */
 function entryImgs(sql, uid, k) {
@@ -661,8 +665,8 @@ async function notifyMentions(hub, sql, text, uid, more, skip) {
   if (!uid) return; // 沒登入的人不能 @（免得被拿來洗別人的通知）
   const x = cleanTitle(plainNote(text));
   for (const to of mentioned(sql, x, uid, skip)) {
-    notify(sql, to, "mention", uid, { ...more, x: x.slice(0, 140), px: Array.from(x).slice(0, 40).join("") });
-    await pushTo(hub, sql, to, "reply", uid, (who) => ({ title: `${who}在《${cleanTitle(more.title) || more.k}》的貼文提到你`, body: more.sp ? "（有雷，點進去看）" : x.slice(0, 100), tag: "mention:" + more.k }));
+    const nid = notify(sql, to, "mention", uid, { ...more, x: x.slice(0, 140), px: Array.from(x).slice(0, 40).join("") });
+    await pushTo(hub, sql, to, "reply", uid, (who) => ({ title: `${who}在《${cleanTitle(more.title) || more.k}》的貼文提到你`, body: more.sp ? "（有雷，點進去看）" : x.slice(0, 100), tag: "mention:" + more.k }), false, nid);
   }
 }
 const okEmoji = (e) => e === "" || (typeof e === "string" && e.length <= 32 && EMOJI_RE.test(e));
@@ -1083,9 +1087,9 @@ export async function social(hub, path, b) {
     if (bad) return bad;
     if (r.t) {
       if (r.t.a && r.t.a !== (uid || "").slice(0, 40)) {
-        notify(sql, r.t.a, "reply", uid || "d:" + by, { k: m, title: b.title, note: r.t.id, x: cleanTitle(plainNote(b.x)).slice(0, 140), px: r.t.x });
+        const nid = notify(sql, r.t.a, "reply", uid || "d:" + by, { k: m, title: b.title, note: r.t.id, x: cleanTitle(plainNote(b.x)).slice(0, 140), px: r.t.x });
         const film = cleanTitle(b.title);
-        await pushTo(hub, sql, r.t.a, "reply", uid, (who) => ({ title: `${who}回覆了你${film ? `在《${film}》` : ""}的貼文`, body: b.sp ? "（有雷，點進去看）" : cleanTitle(plainNote(b.x)).slice(0, 100), tag: "reply:" + m }));
+        await pushTo(hub, sql, r.t.a, "reply", uid, (who) => ({ title: `${who}回覆了你${film ? `在《${film}》` : ""}的貼文`, body: b.sp ? "（有雷，點進去看）" : cleanTitle(plainNote(b.x)).slice(0, 100), tag: "reply:" + m }), false, nid);
       }
       await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, r.t.a ? [r.t.a] : []);
       delete r.t;
@@ -1235,18 +1239,18 @@ export async function social(hub, path, b) {
         it.n++;
         const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a);
       } else if (r.kind === "reply") {
-        items.push({ kind: "reply", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: "reply", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "mention") {
-        items.push({ kind: "mention", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: "mention", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "tag") {
-        items.push({ kind: "tag", k: r.k, title: r.title, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: "tag", k: r.k, title: r.title, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "request" || r.kind === "accepted") {
-        items.push({ kind: r.kind, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: r.kind, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "follow") {
         const a = personOf(r.actor);
         // back = 我也有追蹤他；先追蹤他、他才追蹤我的話就是「回追」
         const mine = one(sql, "SELECT at FROM follows WHERE a = ? AND b = ?", uid, r.actor);
-        items.push({ kind: "follow", at: r.at, who: [a].filter(Boolean), n: 1, ...(iFollow.has(r.actor) ? { back: 1 } : {}), ...(mine && mine.at < r.at ? { returned: 1 } : {}), ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: "follow", at: r.at, who: [a].filter(Boolean), n: 1, ...(iFollow.has(r.actor) ? { back: 1 } : {}), ...(mine && mine.at < r.at ? { returned: 1 } : {}), ...(r.at > seen ? { fresh: 1 } : {}) });
       }
     }
     sql.exec('INSERT INTO activity_seen ("to", at) VALUES (?, ?) ON CONFLICT("to") DO UPDATE SET at = excluded.at', to, Date.now());
@@ -1474,14 +1478,14 @@ export async function social(hub, path, b) {
         sql.exec("INSERT OR IGNORE INTO follow_reqs (a, b, at) VALUES (?, ?, ?)", uid, u.uid, Date.now());
         requested = true;
         if (fresh) {
-          notify(sql, to, "request", uid);
-          await pushTo(hub, sql, to, "follow", uid, (who) => ({ title: `${who}想追蹤你`, body: "點這裡決定要不要同意。", tag: "request:" + uid.slice(0, 12) }), true);
+          const nid = notify(sql, to, "request", uid);
+          await pushTo(hub, sql, to, "follow", uid, (who) => ({ title: `${who}想追蹤你`, body: "點這裡決定要不要同意。", tag: "request:" + uid.slice(0, 12) }), true, nid);
         }
       } else if (!has) {
         sql.exec("INSERT OR IGNORE INTO follows (a, b, at) VALUES (?, ?, ?)", uid, u.uid, Date.now());
-        notify(sql, to, "follow", uid);
+        const nid = notify(sql, to, "follow", uid);
         const back = !!one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", u.uid, uid);
-        await pushTo(hub, sql, to, "follow", uid, (who) => ({ title: back ? `${who}也回追你了` : `${who}開始追蹤你`, body: back ? "你們現在互相追蹤。" : "點這裡看看對方的片單。", tag: "follow:" + uid.slice(0, 12) }), true);
+        await pushTo(hub, sql, to, "follow", uid, (who) => ({ title: back ? `${who}也回追你了` : `${who}開始追蹤你`, body: back ? "你們現在互相追蹤。" : "點這裡看看對方的片單。", tag: "follow:" + uid.slice(0, 12) }), true, nid);
       }
     } else {
       // 取消追蹤，或收回還沒被同意的追蹤要求
@@ -1495,8 +1499,8 @@ export async function social(hub, path, b) {
     // 同意或拒絕別人的追蹤要求。同意：對方開始追蹤我，並通知他「接受了你的追蹤要求」；拒絕：要求刪掉，不通知對方
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
     if (!u || !one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", u.uid, uid)) return json({ error: "not found" }, 404);
-    acceptReq(sql, u.uid, uid, !!b.ok);
-    if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方的片單和貼文了。", tag: "accepted:" + uid.slice(0, 12) }), true);
+    const nid = acceptReq(sql, u.uid, uid, !!b.ok);
+    if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方的片單和貼文了。", tag: "accepted:" + uid.slice(0, 12) }), true, nid);
     return json({ ok: true, followers: counts(sql, uid, false).followers });
   }
   // 年度前十：讀／存／清掉自己排的名單。只收自己片單裡有的片、最多 10 部；片名鍵之後被合併的，讀的時候換成現在的鍵
