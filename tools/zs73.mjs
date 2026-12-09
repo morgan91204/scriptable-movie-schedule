@@ -106,6 +106,22 @@ for (const m of list.matchAll(/news_show\.php\?id=(\d+)"[\s\S]{0,800}?中山73[^
   posts.push({ id: m[1], ym: `${m[2]}-${m[3].padStart(2, "0")}` });
 }
 const now = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7);
+// ZS73_TEST=1：拿最新一則重讀一次、跟現有那份逐場比對，只印結果不存（確認金鑰和讀圖準不準）
+if (process.env.ZS73_TEST === "1" && posts[0]) {
+  const p = posts[0], had = data.months[p.ym];
+  const page = await get(`${SITE}news_show.php?id=${p.id}`);
+  const url = (had && had.image) || SITE + (/archive\/images\/editor\/news\/[\w.-]+\.(?:jpe?g|png)/i.exec(page) || [""])[0];
+  const raw = await readImage(await get(url, true), p.ym), got = check(raw, p.ym);
+  console.log(`測試讀圖 ${p.ym}：${got ? `通過檢查，${got.shows.length} 場、${Object.keys(got.films).length} 部片` : "沒通過檢查"}`);
+  if (!got) console.log(JSON.stringify(raw).slice(0, 3000));
+  if (got && had) {
+    const key = (s) => s.slice(0, 3).join(" ");
+    const a = new Set(had.shows.map(key)), b = new Set(got.shows.map(key));
+    console.log(`跟現有那份比：相同 ${[...a].filter((k) => b.has(k)).length} 場；只在現有的：${[...a].filter((k) => !b.has(k)).join("、") || "無"}；只在這次讀的：${[...b].filter((k) => !a.has(k)).join("、") || "無"}`);
+    for (const [t, v] of Object.entries(got.films)) if (JSON.stringify(had.films[t]) !== JSON.stringify(v)) console.log(`片單不同：${t} ${JSON.stringify(had.films[t])} → ${JSON.stringify(v)}`);
+  }
+  process.exit(0);
+}
 for (const p of posts) {
   if (p.ym < now) continue;
   const had = data.months[p.ym];

@@ -9,6 +9,10 @@ on:
         description: 缺海報或預告的片立刻重查（改了比對規則時用）
         type: boolean
         default: false
+      zs73_test:
+        description: 中山73 讀圖測試（重讀最新一則、跟現有那份比對，只印結果不存）
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -51,6 +55,7 @@ jobs:
         run: |
           curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/zs73.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-zs73.json" || echo "還沒有中山73的檔"
           if [ -n "$ANTHROPIC_API_KEY" ]; then npm i --no-save --no-audit --no-fund @anthropic-ai/sdk@1.19.0 >/dev/null; fi
+          if [ "${{ inputs.zs73_test }}" = "true" ]; then ZS73_TEST=1 node tools/zs73.mjs "$RUNNER_TEMP/prev-zs73.json" /dev/null || echo "中山73讀圖測試失敗"; fi
           node tools/zs73.mjs "$RUNNER_TEMP/prev-zs73.json" "$RUNNER_TEMP/zs73.json" || echo "中山73這次略過"
       - name: 抓場次通與官網來源的場次（「現在有什麼可以看」用）
         env:
