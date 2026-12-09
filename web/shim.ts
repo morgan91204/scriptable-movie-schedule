@@ -537,7 +537,7 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
   const HF = story ? 68 : 52;
   c.fillStyle = "#f2f2f7"; c.font = `800 ${HF}px ${FONT}`; c.fillText(sp.head, X - 3, y + HF * 0.86, CW);
   y += HF + (story ? 30 : 18);
-  const lay: string = (sp as any).lay || "a", ov = lay !== "a"; // 預覽用：a 題目在海報下面／b 題目壓在海報上、整張不裁／c 題目壓在海報上、裁成 3:4
+  const lay: string = (sp as any).lay || "b", ov = lay !== "a"; // 預設 b：題目壓在海報下緣（漸層黑底）、海報整張不裁（使用者選的）；a 題目寫在海報下面、c 裁成 3:4 留著比較用
   const qr = ov ? (story ? 150 : 110) : story ? 170 : 120, cap = ov ? (story ? 32 : 26) : story ? 38 : 30, fy = B - qr - cap;
   // 格子：4 欄 4 列，格子照海報的 2:3 畫、整張海報放得下（不裁），題目寫在格子下面；高度不夠就整組縮小、置中
   const gy = story ? 14 : 10, LF = story ? 24 : 20, LH = ov ? 0 : LF + 10, gx = story ? 22 : 18, PR = lay === "c" ? 4 / 3 : 1.5;
@@ -554,10 +554,10 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
       const ls = wrapText(c, t.title, pw - 24, 3), lh = f + 8, top = py + (ph - ls.length * lh) / 2 + f * 0.85;
       ls.forEach((l, k) => c.fillText(l, px + pw / 2, top + k * lh)); c.textAlign = "left";
     } else { c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(px, py, pw, ph); }
-    if (ov && (im || t.title)) { const gh = LF * 2.8, gd = c.createLinearGradient(0, py + ph - gh, 0, py + ph); gd.addColorStop(0, "rgba(0,0,0,0)"); gd.addColorStop(1, "rgba(0,0,0,.82)"); c.fillStyle = gd; c.fillRect(px, py + ph - gh, pw, gh); }
+    if (ov && (im || t.title)) { const gh = LF * 3, gd = c.createLinearGradient(0, py + ph - gh, 0, py + ph); gd.addColorStop(0, "rgba(0,0,0,0)"); gd.addColorStop(0.45, "rgba(0,0,0,.62)"); gd.addColorStop(1, "rgba(0,0,0,.88)"); c.fillStyle = gd; c.fillRect(px, py + ph - gh, pw, gh); }
     c.restore();
     c.textAlign = "center"; c.fillStyle = t.title ? "#ffffff" : "#8e8e93"; c.font = `700 ${LF}px ${FONT}`;
-    if (ov) c.fillText(t.t, px + pw / 2, t.title ? py + ph - LF * 0.55 : py + ph / 2 + LF * 0.35, pw - 10); else c.fillText(t.t, px + pw / 2, py + ph + LF + 4, pw + gx - 4);
+    if (ov) { if (t.title) { c.shadowColor = "rgba(0,0,0,.9)"; c.shadowBlur = 6; } c.fillText(t.t, px + pw / 2, t.title ? py + ph - LF * 0.55 : py + ph / 2 + LF * 0.35, pw - 10); c.shadowColor = "transparent"; c.shadowBlur = 0; } else c.fillText(t.t, px + pw / 2, py + ph + LF + 4, pw + gx - 4);
     c.textAlign = "left";
   }
   c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(X, fy - (story ? 20 : 14), CW, 2);
