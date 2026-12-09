@@ -179,7 +179,7 @@ class App {
   loadingText = "讀取中…";
 
   go(view: View, loading = "讀取中…") {
-    this.loadingText = loading;
+    this.loadingText = loading; this.leaveAsk = "";
     this.stack.push(view);
   }
   // ── 底部分頁：首頁／電影／影城／設定，各自是一個根畫面；點目前的分頁會回到該分頁的根
@@ -212,7 +212,7 @@ class App {
     this.switchTab(id);
   }
   switchTab(id: string) {
-    this.tab = id;
+    this.tab = id; this.leaveAsk = "";
     if (id === "activity") { this.feedMem = this.postsMem = null; this.fcEntry = null; } // 點進社群頁籤：動態重讀
     const root: Record<string, [View, string]> = {
       home: [() => this.homeView(), "讀取中…"],
@@ -226,6 +226,7 @@ class App {
     this.stack = [view];
   }
   back() {
+    this.leaveAsk = "";
     if (this.stack.length > 1) this.stack.pop();
   }
   home() {
@@ -2100,6 +2101,25 @@ class App {
   /** first = 第一次設定（有歡迎說明和「稍後再說」）；pushed = 是另外開的一頁（存好、跳過都要退回原本那一頁） */
   pfAvOpen = false; // 編輯個人檔案：頭像的選項有沒有展開
   pfLeaveAsk = false; // 編輯個人檔案按返回：正在問「儲存／捨棄修改／繼續編輯」
+  leaveAsk = ""; // 其他表單按返回：正在問要不要存／送出（值是哪一頁，換頁就不算）
+  // 返回確認的對話框（特典、再記一次、意見回饋、回報場次、調整名單共用；樣式跟編輯個人檔案、發文頁一樣）
+  leaveDlg(id: string, o: { title: string; text: string; ok: string; onOk: (v: Record<string, string>) => unknown; no: string; onNo: () => void; stay: string }): string | null {
+    if (this.leaveAsk !== id) return null;
+    const close = () => { this.leaveAsk = ""; };
+    return (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={close}></div>
+        <div class="dlg" role="alertdialog" aria-modal="true" aria-label={o.title}>
+          <div class="dlg-tx"><b>{esc(o.title)}</b><p>{esc(o.text)}</p></div>
+          <div class="dlg-col">
+            <button type="button" class="ok" onTap={async (v: Record<string, string>) => { close(); await o.onOk(v); }}>{esc(o.ok)}</button>
+            <button type="button" class="danger" onTap={() => { close(); o.onNo(); }}>{esc(o.no)}</button>
+            <button type="button" onTap={close}>{esc(o.stay)}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   pfHist: string[] | null = null; // 用過的大頭貼（展開「更換頭像」時才讀；null = 還沒讀）
   pfDrop = ""; // 正在問要不要移除的那張用過的照片
   pfCrop = ""; // 正在裁切的照片（這台裝置上的暫時網址）
@@ -2531,7 +2551,7 @@ class App {
   // ── 年度前十：這一年看的片排出前十名，做成一張海報牆的圖 ──
   yearMode: "review" | "top" = "review";
   topMem: Record<number, { list: string[] | null; at: number }> = {}; // 自己排過的名單（照年份；list = null 是沒排過，照分數自動排）
-  topDraft: { year: number; keys: string[] } | null = null; // 「調整名單」頁正在排的那一份（按儲存才寫入）
+  topDraft: { year: number; keys: string[]; base?: string } | null = null; // 「調整名單」頁正在排的那一份（按儲存才寫入）
   topSure = false;
   yearModeSeg(): string {
     return <Seg active={this.yearMode} items={[{ id: "review", label: "年度回顧" }, { id: "top", label: "年度前十" }]} onPick={(id) => { this.yearMode = id === "top" ? "top" : "review"; }} />;
@@ -2569,7 +2589,7 @@ class App {
     const items = keys.map((k) => byK[k]).filter(Boolean);
     // 排過之後才看的片、才改分數擠進推薦前十的片：提醒一下，要不要放進來由使用者決定
     const fresh = saved.list ? auto.filter((e) => saved.list!.indexOf(e.k) < 0 && e.at > saved.at) : [];
-    const edit = () => { this.topDraft = { year, keys: keys.slice() }; this.topSure = false; this.go(() => this.yearTopEditView(year), "讀取中…"); };
+    const edit = () => { this.topDraft = { year, keys: keys.slice(), base: keys.join("\n") }; this.topSure = false; this.go(() => this.yearTopEditView(year), "讀取中…"); };
     const head = (
       <>
         {years.length > 1 ? <Chips scroll>{years.map((y) => <Chip label={`${y}`} muted={y !== year} onTap={() => { this.yearPick = y; }} />)}</Chips> : null}
@@ -2656,8 +2676,11 @@ class App {
         this.topMem[year] = { list: null, at: 0 }; this.topDraft = null; this.back(); await this.ui.toast("已換回推薦名單，之後會照分數自動更新");
       } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
     };
+    const discard = () => { this.topDraft = null; this.back(); };
+    const leave = () => { if (d.base !== undefined && d.keys.join("\n") !== d.base) { this.leaveAsk = "top"; return; } discard(); };
     return (
-      <Page title="調整名單" subtitle={`${year} 年度前十`} onBack={() => { this.topDraft = null; this.back(); }}>
+      <Page title="調整名單" subtitle={`${year} 年度前十`} onBack={leave}>
+        {this.leaveDlg("top", { title: "要儲存排名嗎？", text: "現在離開的話，這次調整的名單和順序不會存。", ok: "儲存", onOk: save, no: "捨棄修改", onNo: discard, stay: "繼續調整" })}
         <Section hint="第 1 名在最上面。名次由你決定，不必照分數；看過但沒評分的片也可以選（圖上不寫分數）。">
           {d.keys.length ? d.keys.map((k, i) => {
             const e = byK[k], gone = e ? null : anyK[k];
@@ -2948,6 +2971,11 @@ class App {
     const v0 = kp ? { kind: kp.kind || "poster", size: kp.size || "a3", hall: kp.hall || "", name: kp.name || "", cinema: kp.cinema || "", d: kp.d || "", img: kp.img || "" }
       : g ? { kind: g.kind, size: g.size || "a3", hall: g.hall || "", name: g.name, cinema: g.cinema, d: g.d, img: g.img }
       : { kind: "poster", size: "a3", hall: "", name: "", cinema: from ? from.cinema : "", d: /^\d{4}-/.test(seen) ? seen : from ? todayTPE() : "", img: "" };
+    // 按返回時比對有沒有改過：跟打開這頁時的內容（修改＝原本那筆；新增＝預先帶好的值）比
+    const base = g ? { kind: g.kind, size: g.size || "a3", hall: g.hall || "", name: g.name, cinema: g.cinema, d: g.d, img: g.img }
+      : { kind: "poster", size: "a3", hall: "", name: "", cinema: from ? from.cinema : "", d: /^\d{4}-/.test(seen) ? seen : from ? todayTPE() : "", img: "" };
+    const sig = (x: Record<string, string>, size: string) => [x.kind || "", x.kind === "poster" ? size : "", x.hall || "", String(x.name || "").trim(), String(x.cinema || "").trim(), x.d || "", x.img || ""].join("|");
+    const changed = (v: Record<string, string>) => String(v.busy || "0") !== "0" || sig(v, v.size === "other" ? GIFT_SIZE_CUSTOM + String(v.sizeText || "").trim() : String(v.size || "")) !== sig(base, base.size);
     // 尺寸：清單裡有的直接選；自己填的（x:文字）選「其他」並把字放回輸入框
     const sizeId = v0.size.startsWith(GIFT_SIZE_CUSTOM) ? "other" : v0.size;
     const sizeText = kp ? kp.sizeText || "" : v0.size.startsWith(GIFT_SIZE_CUSTOM) ? v0.size.slice(GIFT_SIZE_CUSTOM.length) : "";
@@ -2988,6 +3016,8 @@ class App {
         this.back();
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
+    const discard = () => { this.giftDraft = null; this.back(); };
+    const leave = (v?: Record<string, string>) => { if (v && changed(v)) { d.keep = v; this.leaveAsk = "gift"; return; } d.keep = null; this.back(); };
     // TMDB 上真的沒有那一張：海報是大家在 TMDB 上傳的。連到那部片的海報頁（停在上面選的語言），登入 TMDB 後自己補；補完回來按重新整理就選得到
     const tmRow = d.imdb && !d.err ? (
       <div class="gw-tm">
@@ -3001,7 +3031,8 @@ class App {
       </div>
     ) : null;
     return (
-      <Page title={g ? "修改特典" : "記錄特典"} subtitle={`《${title}》`} onBack={() => this.back()} right={<button class="bar-save" onTap={save}>儲存</button>}>
+      <Page title={g ? "修改特典" : "記錄特典"} subtitle={`《${title}》`} onBack={leave} right={<button class="bar-save" onTap={save}>儲存</button>}>
+        {this.leaveDlg("gift", { title: g ? "要儲存修改嗎？" : "要儲存這張特典嗎？", text: "現在離開的話，這次填的內容不會存。", ok: "儲存", onOk: save, no: g ? "捨棄修改" : "不存了", onNo: discard, stay: "繼續編輯" })}
         <Section title="這張特典">
           <div class="nt-form gw-form">
             {/* 類型、尺寸、影廳版本：一排可以直接點的選項（不用下拉選單）；點了只改畫面和隱藏欄位，不重畫整頁 */}
@@ -4720,28 +4751,33 @@ class App {
     if (list.some((f) => feedbackLog(f).length)) feedbackMarkSeen(); // 看過了：設定頁的「新回覆」記號拿掉
     const cat = FEEDBACK_CATS.find((c) => c.id === this.fbCat) || null;
     const keep = (v?: Record<string, string>) => { if (v && typeof v.t === "string") this.fbDraft = v.t; };
-    const submit = async (v?: Record<string, string>) => {
+    const submit = async (v?: Record<string, string>): Promise<boolean> => {
       keep(v);
       const text = this.fbDraft.trim();
-      if (!cat) { await this.ui.toast("先選一個分類"); return; }
-      if (Array.from(text).length < 5) { await this.ui.toast("內容再多寫一點（至少 5 個字）"); return; }
-    try {
+      if (!cat) { await this.ui.toast("先選一個分類"); return false; }
+      if (Array.from(text).length < 5) { await this.ui.toast("內容再多寫一點（至少 5 個字）"); return false; }
+      try {
         await sendFeedback(cat.id, text, IS_WEB ? (this.isStandalone() ? "web-app" : "web") : "scriptable", APP_VERSION);
         this.fbDraft = ""; this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
+        return true;
       } catch (e) {
         await this.ui.toast(String((e as Error)?.message || e));
+        return false;
       }
     };
+    // 按返回：寫了字還沒送，先問要不要送出
+    const leave = (v?: Record<string, string>) => { keep(v); if (this.fbDraft.trim()) { this.leaveAsk = "fb"; return; } this.back(); };
     return (
-      <Page title="意見回饋" onBack={() => this.back()}>
+      <Page title="意見回饋" onBack={leave}>
+        {this.leaveDlg("fb", { title: "要送出這則回饋嗎？", text: "現在離開的話，寫好的內容不會留著。", ok: "送出", onOk: async (v) => { if (await submit(v)) this.back(); }, no: "不送了", onNo: () => { this.fbDraft = ""; this.fbCat = ""; this.back(); }, stay: "繼續寫" })}
         <Section title="寫給站長" hint={`不用留聯絡方式：處理進度和站長的回覆會一筆一筆顯示在這一頁下面（${signedIn() ? "登入同一個帳號的裝置都看得到" : "這台裝置才看得到；登入後換裝置也看得到"}）。${signedIn() ? "站長會看到你的暱稱。" : ""}請不要寫個人資料。`}>
           <div class="nt-form">
             <div class="fb-cats">
               {FEEDBACK_CATS.map((c) => <button class={"cm-tag" + (c.id === this.fbCat ? " on" : "")} aria-pressed={c.id === this.fbCat ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.fbCat = c.id; }}>{esc(c.label)}</button>)}
             </div>
             <textarea class="fb-area" name="t" maxlength={String(FEEDBACK_MAX)} placeholder={cat ? cat.hint : "先選上面的分類，再寫內容"}>{esc(this.fbDraft)}</textarea>
-            <Button label="送出" onTap={submit} />
+            <Button label="送出" onTap={async (v?: Record<string, string>) => { await submit(v); }} />
           </div>
         </Section>
         <Section title={`我的回饋（${list.length}）`}>
@@ -6643,15 +6679,23 @@ class App {
     const e = (await this.myDiary().catch(() => [] as DiaryEntry[])).find((x) => x.k === k) || null;
     if (mode === "new") {
       const d = this.viewNew || (this.viewNew = { loc: "", seen: "", w: [] }); // 日期不預設今天、沒選不能存（可以選「不記得日期」）：補記以前看的才不會被記成今天
+      const save = async (v?: Record<string, string>) => {
+        if (v && /^\d{4}-\d\d-\d\d$/.test(v.pd || "")) d.seen = v.pd; // 剛選完日期馬上按儲存：用畫面上的值
+        if (!(/^\d{4}-/.test(d.seen) || d.seen === "?")) { await this.ui.toast("先選哪一天看的（不記得可以選「不記得日期」）"); return; }
+        const r = await this.saveWatch(title, { seen: d.seen, ...locBody(d.loc), w: d.w, vi: viewingsOf(e).length ? "new" : 0 }, "已記下這一次");
+        if (r !== undefined) { this.viewNew = null; this.back(); }
+      };
+      // 按返回：選了日期、地點或片友還沒存，先問要不要存
+      const leave = (v?: Record<string, string>) => {
+        if (v && /^\d{4}-\d\d-\d\d$/.test(v.pd || "")) d.seen = v.pd;
+        if (d.seen || d.loc || d.w.length) { this.leaveAsk = "view"; return; }
+        this.viewNew = null; this.back();
+      };
       return (
-        <Page title="再記一次" subtitle={`《${title}》`} onBack={() => this.back()}>
+        <Page title="再記一次" subtitle={`《${title}》`} onBack={leave}>
+          {this.leaveDlg("view", { title: "要儲存這一次嗎？", text: "現在離開的話，這次填的日期、地點和片友不會存。", ok: "儲存", onOk: save, no: "捨棄", onNo: () => { this.viewNew = null; this.back(); }, stay: "繼續編輯" })}
           <Section hint="日期要選（不記得可以選「不記得日期」），地點、片友可以不填。">{this.recRows(d, { must: true, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x; }, w: (w) => { d.w = w; } })}</Section>
-          <Section><div class="nt-form"><Button label="儲存" onTap={async (v?: Record<string, string>) => {
-            if (v && /^\d{4}-\d\d-\d\d$/.test(v.pd || "")) d.seen = v.pd; // 剛選完日期馬上按儲存：用畫面上的值
-            if (!(/^\d{4}-/.test(d.seen) || d.seen === "?")) { await this.ui.toast("先選哪一天看的（不記得可以選「不記得日期」）"); return; }
-            const r = await this.saveWatch(title, { seen: d.seen, ...locBody(d.loc), w: d.w, vi: viewingsOf(e).length ? "new" : 0 }, "已記下這一次");
-            if (r !== undefined) { this.viewNew = null; this.back(); }
-          }} /></div></Section>
+          <Section><div class="nt-form"><Button label="儲存" onTap={save} /></div></Section>
         </Page>
       );
     }
@@ -9310,8 +9354,11 @@ class App {
         this.back();
       } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
+    // 按返回：選了場次、問題或寫了補充還沒送，先問要不要送出
+    const leave = (v?: Record<string, string>) => { keep(v); if (r.pick.length || r.why || r.text.trim()) { this.leaveAsk = "srep"; return; } this.showRep = null; this.back(); };
     return (
-      <Page title="回報場次有誤" subtitle={[film ? r.title : `《${r.title}》`, dates.length === 1 ? day(dates[0]) : "", r.scope].filter(Boolean).join("・")} onBack={() => this.back()} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label="送出回報" onTap={submit}>送出</button>}>
+      <Page title="回報場次有誤" onBack={leave} subtitle={[film ? r.title : `《${r.title}》`, dates.length === 1 ? day(dates[0]) : "", r.scope].filter(Boolean).join("・")} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label="送出回報" onTap={submit}>送出</button>}>
+        {this.leaveDlg("srep", { title: "要送出這則回報嗎？", text: "現在離開的話，選好的場次和說明不會留著。", ok: "送出", onOk: submit, no: "不送了", onNo: () => { this.showRep = null; this.back(); }, stay: "繼續修改" })}
         <Section title={`1. 哪裡有誤${r.pick.length ? `（已選 ${r.pick.length}）` : ""}`} hint={`點時間＝那一場有問題；點${film ? "片名" : "影城名稱"}＝${film ? "這部片的場次" : "整間"}都有問題。可以選好幾個。`}>
           {r.rows.map((x) => {
             const wk = `${x.id}|${x.date}|*`, whole = has(wk);
