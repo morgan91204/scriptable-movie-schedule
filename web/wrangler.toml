@@ -10,16 +10,8 @@ workers_dev = true
 [assets]
 directory = "./site"
 
-# 同樣的檔案也打包進 Worker 當備援（見 worker.js）：靜態資源那邊找不到時才會用到
-[[rules]]
-type = "Text"
-globs = ["**/*.js.txt", "**/*.html.txt", "**/*.html", "**/*.webmanifest"]
-fallthrough = true
-
-[[rules]]
-type = "Data"
-globs = ["**/*.png"]
-fallthrough = true
+# 這些檔案不再另外打包進 Worker（以前當備援，會讓 Worker 越來越大、碰到免費方案 3 MB 的上限）。
+# 部署完 GitHub Actions 會檢查線上拿得到這些檔案（.github/workflows/deploy-web.yml）
 
 # 收藏電影的通知：訂閱資料存在一個 Durable Object 裡；每小時檢查一次有沒有要通知的事
 [[durable_objects.bindings]]

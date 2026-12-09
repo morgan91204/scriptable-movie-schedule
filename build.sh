@@ -53,7 +53,8 @@ echo "ios core.js ready"
 # ── 網頁版：同一份 App（src/main.tsx）加上瀏覽器版的 Scriptable 全域物件（web/shim.ts）→ web/public/app.js
 npx esbuild web/entry.ts --bundle --format=esm --target=safari16 --jsx-factory=h --jsx-fragment=Fragment --charset=utf8 --legal-comments=none --log-level=warning \
   --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=true --define:RETIRED=false --minify --outfile=web/public/app.js
-cp web/public/app.js web/public/app.js.txt  # Worker 把這份當文字打包進去（見 web/worker.js）
+# Worker 只需要知道上線的是哪一版（/api/version）：寫成一個小檔給它，App 本體不再打包進 Worker（太大，會撐爆 Worker 的 3 MB 上限）
+printf 'export const DEPLOYED = "%s";\n' "$VERSION" > web/version.js
 # 靜態檔另外整理一份到 web/site/：部署時當成 Cloudflare 的靜態資源上傳，由 Cloudflare 直接送出，
 # 不經過 Worker、不算每天的請求額度（使用者再多，首頁、程式本體、圖示都不會吃到額度）。這個資料夾每次重建，不進版本庫
 rm -rf web/site && mkdir -p web/site/about web/site/privacy

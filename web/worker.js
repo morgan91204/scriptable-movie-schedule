@@ -1,4 +1,4 @@
-// 片刻網頁版：靜態網頁（public/、pages/，全部打包在這支 Worker 裡）＋ 抓時刻表用的轉發
+// 片刻網頁版的伺服器：API（同步、社群、通知、行事曆檔…）＋ 抓時刻表用的轉發（靜態網頁在 web/site/，由 Cloudflare 直接送出）
 // 瀏覽器不能直接讀其他網站（跨網域限制），所以由這裡代抓，只允許電影相關網站、只允許 GET。
 const ALLOW = [
   "twshowtimes.com", "atmovies.com.tw", "eslite.com", "spot.org.tw", "spot-hs.org.tw", "luxcinema.com.tw",
@@ -10,37 +10,12 @@ const PASS_HEADERS = ["accept", "accept-language", "authorization", "content-typ
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 
-// App 本體（public/app.js）打包在 Worker 裡，不走靜態檔上傳：每次發佈只要上傳這支 Worker 就會更新
-import APP_JS from "./public/app.js.txt";
-// 「關於」與「隱私權政策」兩個靜態頁也一樣打包進來（原始檔在 pages/）
-import ABOUT_HTML from "./pages/about.html.txt";
-import PRIVACY_HTML from "./pages/privacy.html.txt";
-const PAGES = { "/about": ABOUT_HTML, "/privacy": PRIVACY_HTML };
-// 首頁、圖示、manifest 也打包進來，整個網站就是這一支 Worker
-import INDEX_HTML from "./public/index.html";
-import MANIFEST from "./public/manifest.webmanifest";
-import ICON_180 from "./public/icon-180.png";
-import ICON_192 from "./public/icon-192.png";
-import ICON_512 from "./public/icon-512.png";
-import OG_IMAGE from "./public/og.png";
-// 收藏電影通知：背景接收程式（sw.js）與推送（push.js）
-import SW_JS from "./public/sw.js.txt";
+// 首頁、App 本體（app.js）、圖示、關於頁、sw.js、version.json 都是靜態檔（web/site/，見 wrangler.toml），
+// 由 Cloudflare 直接送出、不進這支 Worker。這裡只留伺服器要做的事，Worker 才不會隨著 App 越長越大
 import { handlePush, runPush, PushHub, handleSync, handleFeedback, handleSocial } from "./push.js";
 export { PushHub };
-// 目前上線的版本號（從打包進來的 App 本體裡取）：網頁版用它判斷「重新整理後會不會拿到更新的版本」
-const DEPLOYED = (APP_JS.match(/"(\d{4}\.\d{2}\.\d{2}-\d{4})"/) || [])[1] || "";
-const VERSIONED_APP = `/app.${DEPLOYED || "0"}.js`;
-// 首頁裡載入程式的那一行，換成帶版本號的網址
-const INDEX_LIVE = INDEX_HTML.replace('src="app.js"', `src="${VERSIONED_APP}"`);
-const FILES = {
-  "/": [INDEX_LIVE, "text/html; charset=utf-8", "no-cache"],
-  "/index.html": [INDEX_LIVE, "text/html; charset=utf-8", "no-cache"],
-  "/manifest.webmanifest": [MANIFEST, "application/manifest+json; charset=utf-8", "public, max-age=3600"],
-  "/icon-180.png": [ICON_180, "image/png", "public, max-age=86400"],
-  "/icon-192.png": [ICON_192, "image/png", "public, max-age=86400"],
-  "/icon-512.png": [ICON_512, "image/png", "public, max-age=86400"],
-  "/og.png": [OG_IMAGE, "image/png", "public, max-age=86400"], // 連結貼到 Threads、LINE 時的預覽圖
-};
+// 目前上線的版本號（build.sh 寫進 version.js）：舊版 App 查不到 /version.json 時會問 /api/version
+import { DEPLOYED } from "./version.js";
 
 // ── 加入行事曆：把這一場轉成行事曆檔（.ics）回傳。App 的按鈕是真正的連結，iPhone 點了直接跳出加入畫面、其他裝置下載檔案。什麼都不存 ──
 const icsCut = (v, n) => String(v || "").slice(0, n);
@@ -79,7 +54,6 @@ export default {
     const url = new URL(req.url);
     if (url.pathname.indexOf("__") >= 0) return new Response("not found", { status: 404 }); // 內部用的路徑（用量統計），外面不能打
     tally(req, url, env, ctx);
-    if (url.pathname === "/version.json") return new Response(JSON.stringify({ version: DEPLOYED }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname === "/api/version") return new Response(JSON.stringify({ version: DEPLOYED }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     // 防灌爆：同一個來源一分鐘內打太多次就先擋掉（正常使用碰不到），免得一天的請求額度被幾分鐘用完
     if (url.pathname.startsWith("/api/") && url.pathname !== "/api/version" && tooMany(req, url.pathname === "/api/fetch" ? "f" : "a", url.pathname === "/api/fetch" ? RATE_FETCH : RATE_API)) {
@@ -95,17 +69,8 @@ export default {
     if (url.pathname.startsWith("/api/social/")) return handleSocial(req, env, url.pathname);
     // Google 登入完會回到這裡，身分憑證放在網址的 # 後面（不會送到伺服器）：原封不動帶回首頁，由網頁自己處理
     if (url.pathname === "/api/auth/google") return new Response('<!doctype html><meta charset="utf-8"><title>片刻</title><script>location.replace("/"+location.hash)</script>', { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    if (url.pathname === "/sw.js") return new Response(SW_JS, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache", "service-worker-allowed": "/" } });
-    // 程式本體：首頁指到帶版本號的網址（/app.<版本>.js），瀏覽器可以長期快取，同一版只下載一次，之後開啟不用再跟伺服器要。
-    // 換了新版，首頁會指到新的網址，自然就拿到新的。不帶版本號的 /app.js 留給還開著的舊頁面，每次都重新確認
-    if (url.pathname === "/app.js" || /^\/app\.[\w.-]+\.js$/.test(url.pathname)) {
-      const current = url.pathname === VERSIONED_APP;
-      return new Response(APP_JS, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": current ? "public, max-age=31536000, immutable" : "no-cache" } });
-    }
-    const page = PAGES[url.pathname.replace(/\/+$/, "")];
-    if (page && req.method === "GET") return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600" } });
-    const f = FILES[url.pathname];
-    if (f) return new Response(f[0], { headers: { "content-type": f[1], "cache-control": f[2] } });
+    // 以前首頁指到帶版本號的 /app.<版本>.js；現在首頁是靜態檔、指到 /app.js。還留著舊網址的頁面轉過去
+    if (/^\/app\.[\w.-]+\.js$/.test(url.pathname)) return Response.redirect(new URL("/app.js", url).href, 302);
     return new Response("找不到這個頁面", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   },
   // 排程（見 wrangler.toml 的 crons）：

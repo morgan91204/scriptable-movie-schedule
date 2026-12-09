@@ -40,3 +40,21 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 817e94b26f15cb4cedfde46021b6f0fe
+      # 靜態檔沒有備援了（不打包進 Worker）：部署完確認線上真的拿得到，而且是剛部署的這一版；拿不到就讓這次部署顯示失敗
+      - name: 確認線上的靜態檔
+        run: |
+          V=$(sed -n 's/.*"\(.*\)".*/\1/p' web/version.js)
+          for i in 1 2 3 4 5 6; do
+            live=$(curl -fsS "https://app.twmovietime.workers.dev/version.json?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p') || live=""
+            [ "$live" = "$V" ] && break
+            sleep 10
+          done
+          [ "$live" = "$V" ] || { echo "線上 version.json 是 '$live'，應該是 '$V'"; exit 1; }
+          api=$(curl -fsS "https://app.twmovietime.workers.dev/api/version?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
+          [ "$api" = "$V" ] || { echo "/api/version 是 '$api'，應該是 '$V'"; exit 1; }
+          for p in / /app.js /sw.js /manifest.webmanifest /og.png /icon-180.png /icon-192.png /icon-512.png /about/ /privacy/; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://app.twmovietime.workers.dev$p")
+            echo "$p $code"
+            [ "$code" = "200" ] || exit 1
+          done
+          curl -fsS https://app.twmovietime.workers.dev/app.js | grep -q "$V" || { echo "線上 app.js 不是這一版"; exit 1; }
