@@ -1289,6 +1289,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pf-sub{margin-top:2px;font-size:13px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th.focus{margin:8px -8px 0;padding:10px 8px 6px;border-radius:12px;background:rgba(10,132,255,.12);box-shadow:0 0 0 1.5px var(--accent) inset}
 .us-days{padding:4px var(--inset) 10px}
+.us-copy .btn{margin:0}
 .us-day{padding:12px 0}
 .us-day+.us-day{border-top:1px solid var(--line)}
 .us-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}

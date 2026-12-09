@@ -4772,7 +4772,7 @@ class App {
     };
     return (
       <Page title="用量" subtitle="最近 14 天" onBack={() => this.back()}>
-        {days.length || totals ? <Section><Button label="複製全部用量數據" kind="secondary" onTap={copyAll} /></Section> : null}
+        {days.length || totals ? <div class="us-copy"><Button label="複製全部用量數據" kind="secondary" onTap={copyAll} /></div> : null}
         {totals ? (
           <Section title="帳號總數" hint="登入過的帳號：目前登入中、同步過設定、取過暱稱或有片單的帳號合起來算（登出後又沒留任何資料的不算）。「每天有幾個登入的帳號打開」列在下面每一天裡，從這一版上線開始數。">
             <Item kv title="登入過 Google 的帳號" right={`${num(totals.accounts)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("accounts"), "讀取中…")} />
