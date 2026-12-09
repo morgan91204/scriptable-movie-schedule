@@ -790,13 +790,13 @@ export async function skAudit(date?: string): Promise<SkAudit> {
  *  秀泰影城：官網的完整場次（伺服器每小時整理一次）。場次通只列最近 6、7 天、有時漏掉特別場，
  *  官網那份有全部已經開賣的日期（含預售、特別場），拿來補場次通沒有的日期和場次。不是秀泰、或讀不到就是 null（照舊只用場次通） */
 async function chainDays(c: Cinema): Promise<Record<string, Movie[]> | null> {
-  if (!/^(showtimes|ambassador|in89|vscinemas|skcinemas)-/.test(c.id)) return null;
+  if (!/^(showtimes|ambassador|in89|vscinemas|skcinemas|century|broadway|cmpc)-/.test(c.id)) return null;
   return (await chainAll())?.[c.id]?.schedules || null;
 }
 /** 以官網為準的影城：官網那一天有資料，就整天照官網。
  *  in89（場次通少列新片、時刻也比較舊；tools/in89.mjs）、秀泰（2026-12-10 對過一天，15 間有 14 間一模一樣）、
  *  新光（場次通從 2026-12-04 起把五間的片混在一起；官網跟開眼對得上）。秀泰、新光的官網由站長的 Mac Mini 讀（tools/mac.mjs）。
- *  其他（威秀、國賓）是官網為主、場次通補官網沒有的場次（mergeChain）；威秀官網有場次通沒收的 Gold Class、MUCROWN */
+ *  其他（威秀、國賓、喜樂時代、百老匯竹北、中影：tools/chains.mjs）是官網為主、場次通補官網沒有的場次（mergeChain）；威秀官網有場次通沒收的 Gold Class、MUCROWN */
 export const OFFICIAL_FIRST = /^(in89|showtimes|skcinemas)-/;
 /** 只有秀泰官網有、場次通還沒有頁面的片（多半是預售中的大片、演唱會轉播）：片單裡給它一個自己的代號，場次全部來自官網 */
 const CHAIN_SLUG = "st:";
@@ -1065,7 +1065,8 @@ async function broadwayCinema(theater: string): Promise<MultiDay> {
       for (const r of rows) {
         const t = String(r.ShowTime || "").trim();
         if (!/^\d\d:\d\d$/.test(t)) continue;
-        const label = ((String(r.showname || "").match(/\(([^()]+)\)\s*$/) || [])[1] || "").replace(/\//g, " ").replace(/\s+/g, " ").trim() || "一般場";
+        // 「13:00(數位/英文)」→「數位 英語」（跟其他官網一樣的「形式 語言」；tools/chains.mjs 同一套寫法）
+        const label = ((String(r.showname || "").match(/\(([^()]+)\)\s*$/) || [])[1] || "").split("/").map((x) => x.trim()).filter(Boolean).map((x) => (x === "2D" ? "數位" : ({ 英文: "英語", 中文: "國語", 華語: "國語" } as Record<string, string>)[x] || x)).join(" ") || "一般場";
         const list = schedules[d] || (schedules[d] = []);
         let m = list.find((x) => x.title === f.item_name.trim());
         if (!m) list.push((m = { title: f.item_name.trim(), runtime, rating, versions: [] }));

@@ -1,0 +1,164 @@
+// 喜樂時代（南港、永和）、百老匯竹北、中影（真善美、屏東）官網的場次：讀公開的片單、場次資料（不碰訂票、會員），
+// 整理成跟秀泰官網那份一樣的格式併進 showtimes.json；App 端官網為主、場次通補官網沒有的場次（src/core.ts 的 chainDays）。
+//   6 小時才重讀一次（中間沿用上一份）、每個請求間隔 0.5 秒、一次最多 400 個請求；讀不到的影城沿用上一份。
+//   喜樂時代高雄、今日店官網查不到場次（「查無資料」），照舊用場次通。
+// 用法：node tools/chains.mjs <這次的 tw-near.json> <這次的 showtimes.json（會直接改寫）> [上一次發佈的 showtimes.json]
+import fs from "node:fs";
+
+const [nearPath, outPath, prevPath = ""] = process.argv.slice(2);
+const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const EVERY = 6 * 3600e3, MAX_REQ = 400, GAP = 500;
+// 場次通的影城代碼 → 官網（喜樂時代、百老匯是同一套售票系統）
+const VISTA = {
+  "century-nangang": ["https://www.centuryasia.com.tw/Movie/", "Nangang"],
+  "century-yonghe": ["https://www.centuryasia.com.tw/Movie/", "Beyond"],
+  "broadway-zhubei": ["https://www.broadway-cineplex.com.tw/Movie/", "Zhubei"],
+};
+const CMPC = { "cmpc-wonderful": "https://wonderful.movie.com.tw", "cmpc-ptcinema": "https://ptcinema.movie.com.tw" };
+const ids = [...Object.keys(VISTA), ...Object.keys(CMPC)].filter((id) => !process.env.CHAINS_ONLY || process.env.CHAINS_ONLY.split(",").includes(id)); // CHAINS_ONLY：測試時只讀這幾間
+
+const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const near = read(nearPath), prev = read(prevPath);
+const out = read(outPath) || (prev ? { ...prev } : null);
+if (!out || typeof out.cinemas !== "object") { console.log("喜樂、百老匯、中影官網場次：沒有可以併入的檔，這次略過"); process.exit(0); }
+const keepPrev = (only) => { let n = 0; for (const id of only || ids) if (!out.cinemas[id] && prev?.cinemas?.[id]) { out.cinemas[id] = prev.cinemas[id]; n++; } return n; };
+const save = () => fs.writeFileSync(outPath, JSON.stringify(out) + "\n");
+
+if (process.env.FORCE !== "1" && prev?.chainsAt && Date.now() - prev.chainsAt < EVERY) {
+  keepPrev(); out.chainsAt = prev.chainsAt; save();
+  console.log(`喜樂、百老匯、中影官網場次：上一份還新（${Math.round((Date.now() - prev.chainsAt) / 60000)} 分鐘前），沿用`);
+  process.exit(0);
+}
+
+let reqs = 0;
+async function get(url) {
+  if (reqs++ >= MAX_REQ) return "";
+  if (reqs > 1) await sleep(GAP);
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9" }, signal: AbortSignal.timeout(30000) });
+    return r.status === 200 ? await r.text() : "";
+  } catch (_) { return ""; }
+}
+const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const text = (h) => String(h || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/[\s\u3000]+/g, " ").trim();
+// 片名寫法跟場次通對齊（半形標點）
+const tidy = (s) => String(s || "").normalize("NFKC").replace(/\s*:\s*/g, ":").replace(/，/g, ",").replace(/[\s\u3000]+/g, " ").trim();
+const RATING = { yn: "普遍級", yp: "保護級", y12: "輔12級", y15: "輔15級", R: "限制級" };
+const LANG = { 英文: "英語", 中文: "國語", 華語: "國語" };
+/** 「2D/英語」「數位/英文」「巨幕/日語」→「數位 英語」「巨幕 日語」（跟秀泰官網一樣的「形式 語言」） */
+const label = (s) => String(s || "").split("/").map((x) => x.trim()).filter(Boolean).map((x) => (x === "2D" ? "數位" : LANG[x] || x)).join(" ") || "一般場";
+const add = (schedules, day, title, runtime, rating, lab, time) => {
+  const list = schedules[day] || (schedules[day] = []);
+  let m = list.find((x) => x.title === title);
+  if (!m) list.push((m = { title, runtime, rating, versions: [] }));
+  let v = m.versions.find((x) => x.label === lab);
+  if (!v) m.versions.push((v = { label: lab, times: [] }));
+  if (v.times.indexOf(time) < 0) v.times.push(time);
+};
+/** 官網的 datedata、timedata 是 Python 寫法的字串（單引號、True/False） */
+const pyJson = (s) => { try { return typeof s === "string" ? JSON.parse(s.replace(/'/g, '"').replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false").replace(/\bNone\b/g, "null")) : s || []; } catch (_) { return []; } };
+
+/** 喜樂時代、百老匯：片單一次給齊（含第一天的場次），其他日期一天一個請求；某天查無資料，後面的日期也還沒開賣，就不再讀 */
+async function vista(base, theater) {
+  const j = JSON.parse((await get(`${base}GetMovieList/${theater}`)) || "null");
+  if (!j || !j.status || !Array.isArray(j.Data) || !j.Data.length) return null;
+  const schedules = {};
+  for (const f of j.Data) {
+    const title = tidy(f.cname), runtime = Number(f.ShowTimes) || 0;
+    const rating = RATING[String(f.filmlevel || "").trim().split(/\s+/).pop()] || "";
+    const put = (td) => { for (const g of td || []) for (const t of g.subtimedata || []) if (t.showdate >= today && /^\d\d:\d\d$/.test(t["時間"] || "")) add(schedules, t.showdate, title, runtime, rating, label(t.SubName2 || g.SubName2), t["時間"]); };
+    const first = pyJson(f.timedata);
+    put(first);
+    const done = new Set(first.flatMap((g) => (g.subtimedata || []).map((t) => t.showdate)));
+    for (const d of pyJson(f.datedata).map((x) => x.date).filter((d) => d >= today && !done.has(d)).sort()) {
+      const r = JSON.parse((await get(`${base}GetMovieAlltime/${theater}/${f.programid}/${d}`)) || "null");
+      if (!r || !r.status || !Array.isArray(r.Data) || !r.Data.length) break;
+      put(r.Data);
+    }
+  }
+  return schedules;
+}
+
+const CMPC_RATING = [[/普遍/, "普遍級"], [/保護/, "保護級"], [/12/, "輔12級"], [/15/, "輔15級"], [/限制/, "限制級"]];
+/** 中影：時刻查詢頁列出每部片（lightbox/index?id=N），那一頁有全部日期和時間（有包場圖示的跳過）；片名、片長、分級在影片介紹頁 */
+async function cmpc(host) {
+  const list = await get(`${host}/time`);
+  const films = [...new Set([...list.matchAll(/lightbox\/index\?id=(\d+)/g)].map((m) => m[1]))].slice(0, 40);
+  if (!films.length) return null;
+  const schedules = {};
+  for (const id of films) {
+    const lb = await get(`${host}/lightbox/index?id=${id}`);
+    const inner = /\/movie\/inner\?id=(\d+)/.exec(lb);
+    const page = inner ? await get(`${host}/movie/inner?id=${inner[1]}`) : "";
+    const h2 = /<h2 class="page-title-1[^"]*">([\s\S]*?)<\/h2>/.exec(page);
+    let title = tidy(text(h2 ? h2[1] : ""));
+    // 屏東把語言寫在片名前面（中文版-戴帽子的貓）：移到版本
+    const lang = /^(中文|英文|國語|日語|日文)版\s*[-－]\s*/.exec(title);
+    if (lang) title = title.slice(lang[0].length);
+    if (!title) continue;
+    const lab = lang ? ({ 中文: "國語", 國語: "國語", 英文: "英語", 日語: "日語", 日文: "日語" })[lang[1]] : "一般場";
+    const rt = /片\s*長：[\s\S]*?<span>\s*(?:(\d+)\s*時)?\s*(\d+)\s*分/.exec(page);
+    const runtime = rt ? Number(rt[1] || 0) * 60 + Number(rt[2]) : 0;
+    const lv = /級\s*別：[\s\S]*?<span>([^<]*)<\/span>/.exec(page);
+    const rating = (lv && (CMPC_RATING.find(([re]) => re.test(lv[1])) || [])[1]) || "";
+    for (const ul of lb.split(/<ul class="time_list/).slice(1)) {
+      const d = /(\d{1,2})\s*\/\s*(\d{1,2})/.exec(ul);
+      if (!d) continue;
+      const y = Number(today.slice(0, 4)), mm = Number(d[1]);
+      const yy = mm < Number(today.slice(5, 7)) - 6 ? y + 1 : y; // 12 月讀到 1 月是明年
+      const day = `${yy}-${String(mm).padStart(2, "0")}-${String(d[2]).padStart(2, "0")}`;
+      if (day < today) continue;
+      for (const li of ul.split(/<li/).slice(2)) {
+        if (/calendar-check/.test(li)) continue; // 已包場
+        const t = /(\d{1,2}:\d\d)/.exec(text(li));
+        if (t) add(schedules, day, title, runtime, rating, lab, t[1].padStart(5, "0"));
+      }
+    }
+  }
+  return schedules;
+}
+
+// 片名改成場次通那一間的寫法（中影寫「南國再見，南國 4K數位修復」、場次通寫「南國再見,南國」）：
+// 只留文字和數字、拿掉重映字樣後一樣，或其中一個是另一個的開頭（官網片名太長被截掉）才算同一部
+const plain = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/4k|數位修復|修復|重映|數位|紀念版|版$/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+function alignTitles(id, schedules) {
+  const tw = new Set();
+  for (const d of Object.values(near?.days?.[id] || {})) for (const m of d?.movies || []) tw.add(m.title);
+  const names = [...tw];
+  const map = {};
+  for (const list of Object.values(schedules)) for (const m of list) {
+    if (map[m.title] === undefined) {
+      const p = plain(m.title);
+      const hit = names.filter((n) => { const q = plain(n); return q && p && (q === p || (Math.min(q.length, p.length) >= 4 && (q.startsWith(p) || p.startsWith(q)))); });
+      map[m.title] = hit.length === 1 ? hit[0] : m.title;
+    }
+    m.title = map[m.title];
+  }
+  // 改名後同一天可能有兩筆同名：併成一筆
+  for (const [d, list] of Object.entries(schedules)) {
+    const merged = [];
+    for (const m of list) {
+      const same = merged.find((x) => x.title === m.title);
+      if (!same) { merged.push(m); continue; }
+      for (const v of m.versions) { const sv = same.versions.find((x) => x.label === v.label); if (sv) sv.times = [...new Set([...sv.times, ...v.times])]; else same.versions.push(v); }
+    }
+    for (const m of merged) for (const v of m.versions) v.times.sort();
+    schedules[d] = merged;
+  }
+}
+
+const got = [], failed = [];
+for (const id of ids) {
+  let s = null;
+  try { s = VISTA[id] ? await vista(...VISTA[id]) : await cmpc(CMPC[id]); } catch (_) { s = null; }
+  const n = s ? Object.values(s).flat().reduce((a, m) => a + m.versions.reduce((b, v) => b + v.times.length, 0), 0) : 0;
+  if (!n) { failed.push(id); continue; }
+  alignTitles(id, s);
+  out.cinemas[id] = { schedules: s, at: Date.now() };
+  got.push(`${id} ${Object.keys(s).length} 天 ${n} 場`);
+}
+const kept = keepPrev(failed);
+if (got.length) out.chainsAt = Date.now(); else if (prev?.chainsAt) out.chainsAt = prev.chainsAt;
+save();
+console.log(`喜樂、百老匯、中影官網場次：${got.join("、") || "都沒讀到"}${failed.length ? `；讀不到 ${failed.join("、")}（沿用上一份 ${kept} 間）` : ""}；請求 ${reqs} 個`);
