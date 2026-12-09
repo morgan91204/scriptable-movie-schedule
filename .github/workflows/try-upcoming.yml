@@ -1,0 +1,26 @@
+# 暫時的：試跑即將上映的比對（不發佈），看完就刪
+name: 試跑即將上映比對
+on:
+  push:
+    branches: [wip/upcoming-try]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: 試跑（全部重查，不發佈）
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/upcoming.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev.json"
+          node -e 'const f=process.argv[1],fs=require("fs"),j=JSON.parse(fs.readFileSync(f));j.at=0;fs.writeFileSync(f,JSON.stringify(j))' "$RUNNER_TEMP/prev.json"
+          RECHECK=1 node tools/upcoming.mjs "$RUNNER_TEMP/prev.json" "$RUNNER_TEMP/upcoming.json"
+          node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1]));const n=j.films.filter(f=>!f.intro&&!f.director);console.log("沒有簡介也沒有導演的：",n.length);for(const f of n)console.log("  "+f.title+" "+f.release);for(const f of j.films)console.log("全部："+f.title+"｜"+f.release+"｜"+(f.en||"-")+"｜tm "+(f.tm||"-"))' "$RUNNER_TEMP/upcoming.json"
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
