@@ -72,7 +72,8 @@ for (const [corp, data] of Object.entries(payload.eventsForCorporations)) {
     const day = at.day;
     if (day < today) continue;
     const { title, tag } = split(p);
-    const label = [tag, tidy(e.meta?.format)].filter(Boolean).join(" ") || "一般場";
+    // 語言「國語」一律寫「華語」（使用者定的；其他官網也是）
+    const label = [tag, tidy(e.meta?.format)].filter(Boolean).join(" ").replace(/國語/g, "華語") || "一般場";
     const list = schedules[day] || (schedules[day] = []);
     let m = list.find((x) => x.title === title);
     if (!m) list.push((m = { title, runtime: Math.round((Number(p.duration) || 0) / 60), rating: RATING[p.rating] || "", versions: [] }));

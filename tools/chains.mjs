@@ -45,8 +45,8 @@ const text = (h) => String(h || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "
 // 片名寫法跟場次通對齊（半形標點）
 const tidy = (s) => String(s || "").normalize("NFKC").replace(/\s*:\s*/g, ":").replace(/，/g, ",").replace(/[\s\u3000]+/g, " ").trim();
 const RATING = { yn: "普遍級", yp: "保護級", y12: "輔12級", y15: "輔15級", R: "限制級" };
-const LANG = { 英文: "英語", 中文: "國語", 華語: "國語" };
-/** 「2D/英語」「數位/英文」「巨幕/日語」→「數位 英語」「巨幕 日語」（跟秀泰官網一樣的「形式 語言」） */
+const LANG = { 英文: "英語", 中文: "華語", 國語: "華語" }; // 中文、國語一律寫「華語」（使用者定的）
+/** 「2D/英語」「數位/中文」「巨幕/日語」→「數位 英語」「數位 華語」「巨幕 日語」（跟秀泰官網一樣的「形式 語言」） */
 const label = (s) => String(s || "").split("/").map((x) => x.trim()).filter(Boolean).map((x) => (x === "2D" ? "數位" : LANG[x] || x)).join(" ") || "一般場";
 const add = (schedules, day, title, runtime, rating, lab, time) => {
   const list = schedules[day] || (schedules[day] = []);
@@ -97,7 +97,7 @@ async function cmpc(host) {
     const lang = /^(中文|英文|國語|日語|日文)版\s*[-－]\s*/.exec(title);
     if (lang) title = title.slice(lang[0].length);
     if (!title) continue;
-    const lab = lang ? ({ 中文: "國語", 國語: "國語", 英文: "英語", 日語: "日語", 日文: "日語" })[lang[1]] : "一般場";
+    const lab = lang ? ({ 中文: "華語", 國語: "華語", 英文: "英語", 日語: "日語", 日文: "日語" })[lang[1]] : "一般場";
     const rt = /片\s*長：[\s\S]*?<span>\s*(?:(\d+)\s*時)?\s*(\d+)\s*分/.exec(page);
     const runtime = rt ? Number(rt[1] || 0) * 60 + Number(rt[2]) : 0;
     const lv = /級\s*別：[\s\S]*?<span>([^<]*)<\/span>/.exec(page);

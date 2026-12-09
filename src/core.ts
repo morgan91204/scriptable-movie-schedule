@@ -1066,7 +1066,7 @@ async function broadwayCinema(theater: string): Promise<MultiDay> {
         const t = String(r.ShowTime || "").trim();
         if (!/^\d\d:\d\d$/.test(t)) continue;
         // 「13:00(數位/英文)」→「數位 英語」（跟其他官網一樣的「形式 語言」；tools/chains.mjs 同一套寫法）
-        const label = ((String(r.showname || "").match(/\(([^()]+)\)\s*$/) || [])[1] || "").split("/").map((x) => x.trim()).filter(Boolean).map((x) => (x === "2D" ? "數位" : ({ 英文: "英語", 中文: "國語", 華語: "國語" } as Record<string, string>)[x] || x)).join(" ") || "一般場";
+        const label = ((String(r.showname || "").match(/\(([^()]+)\)\s*$/) || [])[1] || "").split("/").map((x) => x.trim()).filter(Boolean).map((x) => (x === "2D" ? "數位" : ({ 英文: "英語", 中文: "華語", 國語: "華語" } as Record<string, string>)[x] || x)).join(" ") || "一般場";
         const list = schedules[d] || (schedules[d] = []);
         let m = list.find((x) => x.title === f.item_name.trim());
         if (!m) list.push((m = { title: f.item_name.trim(), runtime, rating, versions: [] }));

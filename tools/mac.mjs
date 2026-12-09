@@ -38,14 +38,14 @@ const dayOf = (mm, dd, today) => {
 const addDay = (day, n = 1) => new Date(Date.parse(day + "T00:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
 // ── 統一寫法：片名跟場次通對齊（半形標點），版本照秀泰官網的「形式 語言」（數位 英語、IMAX 日語）──
 // 場次通把威秀的語言拿掉（同一部片只有一種語言時「數位(英)」只寫「數位」），這裡留著，資訊比較完整
-const LANG = { 國: "國語", 英: "英語", 日: "日語", 韓: "韓語", 法: "法語", 粵: "粵語", 泰: "泰語", 西班牙: "西班牙語", 多元語: "多元語", 台: "台語", 德: "德語", 義: "義大利語" };
+const LANG = { 國: "華語", 華: "華語", 英: "英語", 日: "日語", 韓: "韓語", 法: "法語", 粵: "粵語", 泰: "泰語", 西班牙: "西班牙語", 多元語: "多元語", 台: "台語", 德: "德語", 義: "義大利語" };
 export const tidyTitle = (s) => String(s || "").normalize("NFKC").replace(/_/g, " ").replace(/\s*:\s*/g, ":").replace(/，/g, ",").replace(/[\s\u3000]+/g, " ").trim();
 /** 威秀：「IMAX 夜貓場(英)」→「IMAX 夜貓場 英語」；沒寫語言的照原樣 */
 export function vsLabel(s) {
   const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(String(s || "").trim());
   return m ? [m[1].trim(), LANG[m[2]] || m[2]].filter(Boolean).join(" ") : String(s || "").trim() || "一般場";
 }
-/** 新光：「日語版」→「數位 日語」、「DolbyVisionAtmos日語版」→「DolbyVisionAtmos 日語」、「LUXE｜INFINITY VISION」→「LUXE INFINITY VISION」、「B．O．X」→「B.O.X」 */
+/** 新光：「日語版」→「數位 日語」、「國語版」→「數位 華語」、「DolbyVisionAtmos日語版」→「DolbyVisionAtmos 日語」、「LUXE｜INFINITY VISION」→「LUXE INFINITY VISION」、「B．O．X」→「B.O.X」 */
 export function skLabel(s) {
   let t = String(s || "").normalize("NFKC").replace(/[｜|]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
   t = t.replace(/^特別場(?=\S)/, "特別場 ");
@@ -54,7 +54,7 @@ export function skLabel(s) {
   if (/黑白版$/.test(t)) t = ("黑白版 " + t.slice(0, -3).trim()).trim();
   t = t.replace(/^數位版$/, "數位");
   if (!t || t === "黑白版") t = [t, "數位"].filter(Boolean).join(" ");
-  return [t, lang ? lang[1] : ""].filter(Boolean).join(" ");
+  return [t, lang ? lang[1].replace("國語", "華語") : ""].filter(Boolean).join(" ");
 }
 const add = (schedules, day, title, rating, label, time) => {
   const list = schedules[day] || (schedules[day] = []);
