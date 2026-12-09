@@ -204,7 +204,8 @@ class App {
       { id: "movies", label: "電影", icon: "film" },
       { id: "cinemas", label: "影城", icon: "building" },
       ...(this.sync() ? [{ id: "activity", label: "社群", icon: "people" }] : []),
-      { id: "settings", label: "設定", icon: "gear" },
+      // 網頁版：最右邊是自己的大頭貼＝我的個人頁（設定從個人頁右上角的齒輪進去，使用者定的）
+      this.sync() ? { id: "me", label: "我的個人頁", icon: "avatar" } : { id: "settings", label: "設定", icon: "gear" },
     ];
   }
   unread = 0; // 還沒看過的社群通知有幾筆
@@ -225,6 +226,9 @@ class App {
     this.switchTab(id);
   }
   switchTab(id: string) {
+    // 網頁版沒有「設定」頁籤：設定在「我的個人頁」右上角，要開設定就疊在個人頁上面（按返回回到個人頁）
+    if (id === "settings" && this.sync()) { this.tab = "me"; this.leaveAsk = ""; this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.loadingText = "讀取中…"; this.stack = [() => this.diaryView(false, true), () => this.settingsView()]; return; }
+    if (id === "me") { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; }
     this.tab = id; this.leaveAsk = "";
     if (id === "activity") { this.feedMem = this.postsMem = null; this.fcEntry = null; } // 點進社群頁籤：動態重讀
     const root: Record<string, [View, string]> = {
@@ -233,6 +237,7 @@ class App {
       cinemas: [() => this.citiesView(), "讀取中…"],
       settings: [() => this.settingsView(), "讀取中…"],
       activity: [() => this.activityView(), "讀取中…"],
+      me: [() => this.diaryView(false, true), "讀取個人頁…"],
     };
     const [view, loading] = root[id] || root.home;
     this.loadingText = loading;
@@ -273,7 +278,7 @@ class App {
     await this.syncStart().catch(() => undefined);
     // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過，不亮紅點
     if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
-    setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => ((t.id === "settings" && this.logUnread()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
+    setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && this.logUnread()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
     onEntryWrite((k, title) => this.watchDone(k, title));
     this.go(() => this.homeView(), "讀取影城清單…");
@@ -290,12 +295,12 @@ class App {
       if (!signedIn()) (globalThis as any).setTimeout(() => this.adminKeyLogin().catch(() => undefined), 300);
     }
     // 連點頁籤重新整理之後：回到剛才那個頁籤
-    if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); if (/^(movies|cinemas|settings|activity)$/.test(t)) this.switchTab(t); } } catch (_) {} }
+    if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); if (/^(movies|cinemas|settings|activity|me)$/.test(t)) this.switchTab(t); } } catch (_) {} }
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
     if (IS_WEB) useFavPing(this.settings); // 用量統計：這台有收藏哪幾種（只有「有沒有」）
     if (this.settings.noticeSeen === undefined) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); } // 第一次有鈴鐺：之前收過的都當看過
-    const peek = () => { if (signedIn()) social<{ unread?: number }>("me").then((d) => this.setUnread(d.unread || 0), () => undefined); else this.setUnread(0); this.peekLog().catch(() => undefined); };
+    const peek = () => { if (signedIn()) social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); }, () => undefined); else this.setUnread(0); this.peekLog().catch(() => undefined); };
     peek();
     if (IS_WEB) this.homeExtras().catch(() => undefined);
     // 從背景切回來：再看一次有沒有新通知（頁籤紅點、主畫面圖示上的數字），最多半分鐘一次
@@ -1016,7 +1021,7 @@ class App {
     const installCard = IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed;
     const homeAskNotify = IS_WEB && this.pushSt === "off" && !installCard && !(Date.now() - (this.settings.notifyCardOff || 0) < 30 * 864e5);
     return (
-      <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} right={this.bell()}>
+      <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} left={this.sync() ? <button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
         {this.logBar()}
         {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、看過的片、社群照常可用。連點兩下下方「首頁」可重新整理。" : "場次資料暫時讀不到，稍後再試。收藏、看過的片和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
         {IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed ? (
@@ -1408,6 +1413,11 @@ class App {
     const ph = u.ph && /^https:\/\/i\.ibb\.co\//.test(u.ph) || (u.ph && /^(data:image\/|blob:)/.test(u.ph)) ? u.ph : "";
     return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "") + (ph ? " hasph" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" onerror="this.parentNode.classList.remove('hasph');this.remove()" /> : null}</span>;
   }
+  /** 底部頁籤的大頭貼：有自己的資料就畫頭像，還沒登入或還沒讀到就是灰色的人形 */
+  tabAvatar(): string {
+    const m = this.meNow(), u = m && m.user;
+    return u ? <span class="tab-av">{this.avatar({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph })}</span> : <span class="tab-av none">{lucide("user", 18)}</span>;
+  }
   // 片單、貼文清單的篩選：只在這一頁有效，離開就清掉（不記在設定裡，免得下次進來以為片子不見了）。key = 哪一份清單
   listF: { key: string; sc: string; yr: string; x: string } | null = null;
   listFDraft: { sc: string; yr: string; x: string } | null = null; // 篩選面板開著時還沒套用的選擇（null = 面板關著）
@@ -1675,9 +1685,12 @@ class App {
   }
   /** 設定 → 我的片單：自己看過、評過的片（追蹤對象的動態、找人在底部的「社群」頁籤） */
   /** 我的片單（自己的個人頁）。embed：放進社群頁的「我」分頁，只回內容、不包 Page */
-  async diaryView(embed = false): Promise<string> {
+  /** root：底部「我的個人頁」頁籤的根畫面：左上角「＋」發文、右上角齒輪進設定 */
+  async diaryView(embed = false, root = false): Promise<string> {
     const sy = this.sync();
-    const wrap = (inner: string, name = "") => (embed ? inner : <Page title={name || "我的個人頁"} subtitle={name ? "我的個人頁" : undefined} onBack={() => this.back()}>{inner}</Page>);
+    const gear = root ? <button class={"bell" + (this.logUnread() ? " dot" : "")} aria-label="設定" onTap={() => this.go(() => this.settingsView())}>{lucide("settings", 22)}</button> : undefined;
+    const plus = root ? <button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button> : undefined;
+    const wrap = (inner: string, name = "") => (embed ? inner : <Page title={name || "我的個人頁"} subtitle={name ? "我的個人頁" : undefined} onBack={root ? undefined : () => this.back()} left={plus} right={gear}>{inner}</Page>);
     if (!sy || !sy.on())
       return wrap(
           <Section hint="登入後，你評過分、發過文的片會集中在這裡，換裝置也在；還可以標記看過的日期。想要的話可以取一個暱稱、公開個人頁，讓別人追蹤你，也去追蹤別人。不登入也能照常匿名評分。">
@@ -1691,8 +1704,8 @@ class App {
     // 還沒取暱稱：先帶去設定（可以按「稍後再說」跳過，只用不公開的片單）
     this.hasProfile = !!user;
     if (!user && !profileSkipped()) {
-      if (!embed) return this.profileEditView(null, true);
-      return <Section hint="取一個暱稱、公開個人頁，別人才找得到你、能追蹤你；也可以先不取，看過的片只有自己看得到。"><Item icon="👤" title="先取一個暱稱" accent onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(null, true)); }} /></Section>;
+      if (!embed && !root) return this.profileEditView(null, true);
+      return wrap(<Section hint="取一個暱稱、公開個人頁，別人才找得到你、能追蹤你；也可以先不取，看過的片只有自己看得到。"><Item icon="👤" title="先取一個暱稱" accent onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(null, true)); }} /></Section>);
     }
     let body = "";
     {
@@ -2208,7 +2221,7 @@ class App {
     else if (tab === "year") { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); } // 從站長公告點進來
     else if (tab === "log") this.openLog();
     else if (tab === "now" || tab === "past") { this.movieMode = tab === "now" ? "box" : "year"; this.switchTab("movies"); }
-    else if (tab === "diary") { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; if (this.meEntry === "seg") { this.feedTab = "me"; this.switchTab("activity"); } else { this.switchTab("activity"); if (signedIn()) this.go(() => this.diaryView(), "讀取個人頁…"); } } // 舊的「我的片單」連結：開社群的「我」
+    else if (tab === "diary") { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; if (this.meEntry === "seg") { this.feedTab = "me"; this.switchTab("activity"); } else if (this.sync()) { this.switchTab("me"); } else { this.switchTab("activity"); if (signedIn()) this.go(() => this.diaryView(), "讀取個人頁…"); } } // 舊的「我的片單」連結：開社群的「我」
     else if (tab === "notify") { this.switchTab("settings"); this.go(() => this.notifyView()); }
     else if (tab === "feedback") { this.switchTab("settings"); this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); } // 從「你的意見回饋有新進度」的通知點進來
     else if (tab === "soon" || tab === "fest") { this.movieMode = tab; this.switchTab("movies"); }
@@ -4468,7 +4481,7 @@ class App {
     }
     const meU = this.meNow() && this.meNow()!.user;
     const meBtn = segMe ? null : <button class="bell me-av" aria-label="我的個人頁" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取個人頁…"); }}>{this.avatar({ name: meU ? meU.name : "我", color: meU ? meU.color : "gray", emoji: meU ? meU.emoji : "", ph: meU ? meU.ph : "" })}</button>;
-    const head = { left: <button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>, right: <><button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button>{meBtn}</> };
+    const head = { left: <button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>, right: <><button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button></> };
     if (this.feedTab === "me")
       return (
         <Page title="社群" left={head.left} right={head.right}>
@@ -6348,7 +6361,7 @@ class App {
     const fbNew = fbList ? feedbackUnread(fbList) : 0;
     this.calendarName = (await currentCalendar(this.settings)).title;
     return (
-      <Page title="設定">
+      <Page title="設定" onBack={() => this.back()}>
         {await this.accountSection()}
         <Section title="收藏" hint="收藏的會出現在首頁；有新場次、上映要不要通知你，在下面的「通知設定」選。">
           <Item icon="🎦" title="收藏影城" right={this.settings.favorites.length ? `${this.settings.favorites.length} 間` : "還沒有"} onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />

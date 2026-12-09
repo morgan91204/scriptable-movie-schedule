@@ -111,6 +111,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 @media(prefers-color-scheme:dark){.tab.on{background:rgba(10,132,255,.22)}}
 .tab:active{opacity:.6}
 .tab{position:relative}
+.tab span{white-space:nowrap}@media(max-width:360px){.tab{padding-left:1px;padding-right:1px}}
+.tab-av{display:flex;align-items:center;justify-content:center;width:24px;height:24px}.tab-av .av{width:24px;height:24px;font-size:var(--t-mini)}
+.tab.on .tab-av .av{box-shadow:0 0 0 2px var(--accent)}.tab-av.none svg{width:22px;height:22px}
+.bell.dot::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bar-bg,var(--bg))}
 .tab-dot{position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bg)}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
