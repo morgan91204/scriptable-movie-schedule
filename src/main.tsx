@@ -1254,21 +1254,14 @@ class App {
     // 管理員：設定頁外面就看得到還有幾件沒處理（背景讀，讀好補畫上去；三分鐘內不重讀）
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
     const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres + this.adminTodo.uploads + (this.adminTodo.same || 0) : 0;
-    const open = () => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取個人頁…"); };
-    const u = me && me.user;
-    const statusTag = !u ? { text: "還沒取暱稱", tone: "warn" } : u.hidden ? { text: "已被停用", tone: "bad" } : u.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" };
-    // 個人檔案縮成一列（頭像、暱稱、公開狀態）：自介、社群連結、數字、編輯和分享都在點進去的個人頁
+    // 個人檔案的那一列拿掉了：設定是從個人頁右上角進來的，不用再點回個人頁（使用者定的）。這裡只留帳號的開關和同步
+    // 上面「帳號」只放登入的 Google 帳號（同步與登出）；下面「隱私」放公開個人頁、推薦片友兩個開關
+    const rows = this.privacyRows();
+    const email = String((sy.email && sy.email()) || "");
     return (
       <>
-        <Section>
-          <button class="me-row" aria-label="我的個人頁" onTap={open}>
-            {this.avatar({ name: u ? u.name : "?", color: u ? u.color : "gray", emoji: u ? u.emoji : "", ph: u ? u.ph : "" })}
-            <span class="me-body"><b>{esc(u ? u.name : me ? "還沒取暱稱" : "已登入")}</b><span>{esc(u ? "看過的片、待看、特典與分享" : "取暱稱、記錄看過的片、追蹤別人")}</span></span>
-            {me ? <span class={"me-tag " + statusTag.tone}>{esc(statusTag.text)}</span> : null}
-            <i aria-hidden="true">›</i>
-          </button>
-          {this.privacyRows()}
-        </Section>
+        <Section title="帳號"><Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} /></Section>
+        {rows ? <Section title="隱私">{rows}</Section> : null}
         {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" subtitle="處理回饋、貼文與帳號" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
       </>
     );
@@ -1296,11 +1289,10 @@ class App {
     const sy = this.sync();
     if (!sy || !sy.on()) return "";
     const me = this.meNow(), u = me && me.user;
-    const email = String((sy.email && sy.email()) || "");
     return (
       <>
-        {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="推薦片友" subtitle="社群「為你推薦」裡顯示「你可能想追蹤」" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
-        {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都可以看你的個人頁、追蹤你；貼文旁邊顯示暱稱" : "不公開：看過的片和貼文只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
+        {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都能看你的個人頁、追蹤你" : "只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
+        {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="推薦片友" subtitle="在「為你推薦」看到可能想追蹤的片友" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
         {u && !u.hidden && Date.now() - this.pubAsk < 60e3 ? this.dialog({
           title: u.pub ? "改成不公開？" : "公開個人頁？",
           lines: u.pub
@@ -1313,7 +1305,6 @@ class App {
             try { await social("profile-set", { name: u.name, pub: !u.pub }); this.meKeep({ ...u, pub: !u.pub }, !!(me && me.admin)); this.meMem = null; this.diaryMem = null; await this.ui.toast(u.pub ? "個人頁改成不公開了" : "個人頁公開了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
           },
         }) : null}
-        <Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} />
       </>
     );
   }
