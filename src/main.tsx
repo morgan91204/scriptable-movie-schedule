@@ -4479,8 +4479,6 @@ class App {
       const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); }, () => undefined);
       await Promise.race([job, sleep(900)]); this.late.push(job);
     }
-    const meU = this.meNow() && this.meNow()!.user;
-    const meBtn = segMe ? null : <button class="bell me-av" aria-label="我的個人頁" onTap={() => { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.go(() => this.diaryView(), "讀取個人頁…"); }}>{this.avatar({ name: meU ? meU.name : "我", color: meU ? meU.color : "gray", emoji: meU ? meU.emoji : "", ph: meU ? meU.ph : "" })}</button>;
     const head = { left: <button class="bell" aria-label="新貼文" onTap={() => this.openPost()}><i class="plus" aria-hidden="true" /></button>, right: <><button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button></> };
     if (this.feedTab === "me")
       return (

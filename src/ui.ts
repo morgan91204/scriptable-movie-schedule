@@ -92,9 +92,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .po-vote.off .po-v svg{opacity:.45}.po-vote.off .po-v:active{background:none}
 .bell{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px -4px -6px 0;padding:0;border-radius:50%;color:var(--fg)}
 .bell:active{background:var(--chip)}
-.bell.me-av{margin-left:4px}
-.bar:has(.me-av) .bar-left,.bar:has(.me-av) .bar-right{min-width:84px}
-.bell.me-av .av{width:30px;height:30px;font-size:var(--t-foot)}
 .bell-n{position:absolute;top:2px;left:21px;display:flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4.5px;box-sizing:border-box;border-radius:9px;background:#ff3b30;color:#fff;font-size:var(--t-cap2);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bar-bg,var(--bg))}
 .bell-n.off{display:none}
 .ac-po{width:44px;height:44px;border-radius:8px;object-fit:cover;display:block}
