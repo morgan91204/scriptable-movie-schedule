@@ -37,6 +37,13 @@ export async function ogImage(url, env) {
 }
 
 /** 這個分享連結要顯示的預覽：{ t 標題, d 說明, img 圖（站內路徑或完整網址）, small 小圖（大頭貼）}；認不出來回傳 null（用網站共用的那一份） */
+/** 2026-12-09 → 12/9（三）；格式不對回傳空字串 */
+function dayLabel(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || "");
+  if (!m) return "";
+  const w = "日一二三四五六"[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+  return `${+m[2]}/${+m[3]}（${w}）`;
+}
 async function previewOf(q, env, origin) {
   const p = (k) => (q.get(k) || "").trim();
   const imgOf = (e) => `/og/${e.i}?v=${e.h}`;
@@ -72,13 +79,26 @@ async function previewOf(q, env, origin) {
   if (!og) return null;
   // 影城（?c=影城代號）
   const c = p("c");
-  if (c) { const e = (og.c || {})[c]; return e ? { t: e.t, d: e.d, img: imgOf(e) } : null; }
+  const tt = /^tt\d{6,10}$/.test(p("i")) ? p("i") : "";
+  const film = () => (og.m || {})[tt] || (og.m || {})[(og.x || {})[nt(p("m"))]];
+  if (c) {
+    const e = (og.c || {})[c];
+    // 影城單片頁（&i=…／&m=…）：圖用那部片的，標題寫影城和日期；不寫幾點有場次（伺服器這邊不另外抓場次）
+    const m = (tt || p("m")) ? film() : null;
+    if (m) {
+      const title = (/^《(.+)》｜片刻$/.exec(m.t) || [])[1] || p("m");
+      const where = e ? ((/^(.+)的場次｜片刻$/.exec(e.t) || [])[1] || "") : "";
+      const day = dayLabel(p("d"));
+      const at = [where, day].filter(Boolean).join("・");
+      return { t: `《${title}》${at ? `｜${at}` : ""}｜片刻`, d: `在片刻看《${title}》${where ? `在${where}` : ""}的場次、加入行事曆。`, img: imgOf(m) };
+    }
+    return e ? { t: e.t, d: e.d, img: imgOf(e) } : null;
+  }
   // 影展片（?f=影展&ff=片的代號）
   const f = p("f"), ff = p("ff");
   if (f && ff) { const e = (og.f || {})[`${f}/${ff}`]; if (e) return { t: e.t, d: e.d, img: imgOf(e) }; }
   // 電影（?m=片名&i=IMDb 編號；貼文的 QR Code 只有 ?i=…&n=1）
-  const tt = /^tt\d{6,10}$/.test(p("i")) ? p("i") : "";
-  const m = (og.m || {})[tt] || (og.m || {})[(og.x || {})[nt(p("m"))]];
+  const m = film();
   if (!m) return null;
   const title = (/^《(.+)》｜片刻$/.exec(m.t) || [])[1] || p("m");
   if (p("n") === "1") return { t: `片友的心得｜《${title}》｜片刻`, d: `看片友怎麼說《${title}》。場次、評分、預告都在片刻。`, img: imgOf(m) };

@@ -5916,6 +5916,7 @@ class App {
     return (
       <Page title={cinemaLabel(c.name)} subtitle={`${c.city} ${c.district}`} ptr onBack={() => this.back()} right={<span class="bar-acts"><button class={"fav" + (fav ? " on" : "")} aria-label={fav ? "取消收藏這間影城" : "收藏這間影城"} aria-pressed={fav ? "true" : "false"} onTap={() => this.toggleFav(c)}>{lucide(fav ? "heart!" : "heart", 18)}</button>{IS_WEB ? <button class="fav share" aria-label="分享這間影城的場次" onTap={() => this.shareCinema(c, date)}>{SHARE_ICON}</button> : null}</span>}>
         {cinemaSourceWarn(c.id) ? <Note kind="warn" text={cinemaSourceWarn(c.id)} /> : null}
+        {this.sharedHint && this.sharedHint.at === `c|${c.id}|${date}` ? <Note text={this.sharedHint.text} /> : null}
         {address ? <Section>{this.addressItem(c.name, address)}</Section> : null}
         {dates.length ? (
           <div class="tsel">
@@ -7101,7 +7102,7 @@ class App {
     }
     return badges;
   }
-  hero(e: Extras, title: string, lines: HeroLine[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }, opt?: { primary?: { label: string; target: string }; noCommunity?: boolean }): string {
+  hero(e: Extras, title: string, lines: HeroLine[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }, opt?: { share?: () => void; primary?: { label: string; target: string }; noCommunity?: boolean }): string {
     const { x, r } = e;
     let notes: string[] = []; // 評分徽章下面的小字補充（不擠在片名那一欄）
     // 海報以「只查海報」那一路為準（清單的小海報也是它）；它還在讀的時候不先放預告那一路查到的圖，免得讀好後換一張
@@ -7137,7 +7138,7 @@ class App {
         notes={notes}
         primary={opt?.primary}
         fav={this.favOf({ title, en: fav?.en, poster: fav?.poster || posterUrl, fest: fav?.fest })}
-        onShare={() => this.shareMovie(title, fav?.fest)}
+        onShare={opt?.share || (() => this.shareMovie(title, fav?.fest))}
         onStream={() => this.openStream(title, rep?.release)}
         // 還在讀的時候先顯示「觀看預告」，點下去會等讀好再開，不會誤開成搜尋頁
         trailerLabel={!x || x.trailerName ? "觀看預告" : "搜尋預告"}
@@ -7204,6 +7205,7 @@ class App {
 
   // ── 場次 ──
   async timesView(c: Cinema, date: string, m: Movie, r: { booking: string; sourceUrl: string; address: string }): Promise<string> {
+    const hint = this.sharedHint && this.sharedHint.at === `t|${c.id}|${date}|${communityKey(m.title)}` ? this.sharedHint.text : "";
     const isToday = date === todayTPE();
     const now = nowHM();
     this.giftFrom = { k: dataKey(m.title, m.release), cinema: c.name };
@@ -7226,7 +7228,8 @@ class App {
           title: m.title, orig: tw ? tw.en : "", genres: x.genres,
           runtime: runtimeLabel(m.title, m.release || (tw ? tw.release : "") || undefined, m.runtime), rating: m.rating || (tw ? tw.rating : "") || "",
           show: [{ t: tw ? releaseLabel(m.release || tw.release || releaseOf(m.title)) : m.release ? releaseLabel(m.release) : "", nw: true }],
-        }), undefined, { genres: x.genres, en: tw ? tw.en : "", release: m.release || (tw ? tw.release : "") || releaseOf(m.title) })}
+        }), undefined, { genres: x.genres, en: tw ? tw.en : "", release: m.release || (tw ? tw.release : "") || releaseOf(m.title) }, { share: () => this.shareTimes(c, date, m.title) })}
+        {hint ? <Note text={hint} /> : null}
         {/* 這一頁只有這間影城、這一天的場次：標題寫清楚是哪間、哪天；這部片在其他影城也有演的話，旁邊一個小入口去看全部 */}
         {bonus}
         <div class="tv-head">
@@ -9292,10 +9295,45 @@ class App {
     await ShareSheet.present([`${cinemaLabel(c.name)}${day ? `｜${day}` : ""}的場次\n在「片刻」看場次、加入行事曆：\n${SITE_URL}/s?c=${encodeURIComponent(c.id)}${date ? `&d=${date}` : ""}`]);
   }
   /** 分享影人頁：連結帶 TMDB 人物編號（?pe=編號），朋友點了直接開到這位影人的頁面（網頁版） */
+  /** 影城單片頁（某間影城、某一天的一部片）：連結帶影城、日期和這部片（有 IMDb 編號就只放編號，連結短一點），打開時回到同一頁 */
+  async shareTimes(c: Cinema, date: string, title: string) {
+    const id = fidKnown(title);
+    const day = date ? dateLabel(date).replace(/ .*$/, "") : "";
+    await ShareSheet.present([`《${title}》｜${cinemaLabel(c.name)}${day ? `・${day}` : ""}的場次\n在「片刻」看場次、加入行事曆：\n${SITE_URL}/s?c=${encodeURIComponent(c.id)}${date ? `&d=${date}` : ""}${id ? `&i=${id}` : `&m=${encodeURIComponent(title)}`}`]);
+  }
   async sharePerson(id: number, name: string) {
     await ShareSheet.present([`${name}\n作品、上映中的電影都在「片刻」：\n${SITE_URL}/s?pe=${id}`]);
   }
   /** 從分享連結進來（?m=片名）：找出這部片現在對應的頁面（有場次的電影頁、即將上映、影展片、票房資訊）直接打開 */
+  /** 分享連結打開後的一行說明（影城頁 c|影城|日期、影城單片頁 t|影城|日期|片名鍵）：只在那一頁那一天顯示 */
+  sharedHint: { at: string; text: string } | null = null;
+  /** 影城單片頁的分享連結（?c=影城&d=日期&i=IMDb 編號 或 &m=片名）：先開影城頁，再開那部片在那天的場次（按返回回到影城頁）。
+   *  那天已經過了或查不到：改開今天（沒有今天就最近有場次的那天），上面說一聲；那天沒有這部片：停在影城頁說一聲 */
+  async openSharedTimes(c: Cinema, d: string, mt: string, mi: string): Promise<void> {
+    const tw = mi ? await twFilmOfImdb(mi).catch(() => null) : null; // 順便讀好片名對照，下面的 fidKnown 才查得到
+    const twTitle = tw ? (tw.kind === "now" ? tw.m.title : tw.kind === "soon" ? tw.u.title : tw.x.name) : "";
+    const keys = [mt, twTitle].map(communityKey).filter(Boolean);
+    const { dates } = await datesOf(c);
+    const today = todayTPE();
+    const date = dates.indexOf(d) >= 0 ? d : dates.indexOf(today) >= 0 ? today : dates[0] || "";
+    this.cinemaDay[c.id] = date;
+    const r = date ? await moviesOf(c, date).catch(() => null) : null;
+    // 同名不同部的片：有編號就以編號為準
+    const hit = r ? (mi ? r.movies.find((x) => fidKnown(x.title) === mi) : null) || r.movies.find((x) => keys.indexOf(communityKey(x.title)) >= 0 && (!mi || !fidKnown(x.title) || fidKnown(x.title) === mi)) : null;
+    const name = twTitle || mt;
+    const moved = !!d && date !== d;
+    const was = /^\d{4}-\d{2}-\d{2}$/.test(d) ? dateLabel(d).replace(/ .*$/, "") : "";
+    const why = moved && was ? (d < today ? `分享的是 ${was}的場次，那天已經過了` : `分享的是 ${was}的場次，那天的場次查不到`) : "";
+    const shown = date ? dateLabel(date).replace(/ .*$/, "") : "";
+    this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`);
+    if (hit && r) {
+      if (why) this.sharedHint = { at: `t|${c.id}|${date}|${communityKey(hit.title)}`, text: `${why}，這是${date === today ? "今天" : shown}的場次。` };
+      this.go(() => this.timesView(c, date, hit, r), `讀取《${hit.title}》的場次…`);
+      return;
+    }
+    const tn = name ? `《${name}》` : "這部片";
+    this.sharedHint = { at: `c|${c.id}|${date}`, text: why ? `${why}；${date === today ? "今天" : shown}也沒有${tn}的場次。` : `這天沒有${tn}的場次。` };
+  }
   async openShared(): Promise<void> {
     if (!IS_WEB) return;
     const search = String((globalThis as any).location?.search || "");
@@ -9323,7 +9361,9 @@ class App {
       if (!c) { this.go(() => <Page title="找不到這間影城" onBack={() => this.back()}><Note kind="warn" text="這間影城目前不在片刻的影城清單裡。" /></Page>); return; }
       const d = param("d");
       if (/^\d{4}-\d{2}-\d{2}$/.test(d)) this.cinemaDay[c.id] = d; // 已經過了或沒有這天的場次：影城頁自己會退回今天
-      this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`);
+      const mt = param("m").trim().slice(0, 120), mi = /^tt\d{6,10}$/.test(param("i")) ? param("i") : "";
+      if (mt || mi) await this.openSharedTimes(c, d, mt, mi).catch(() => this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`));
+      else this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`);
       return;
     }
     // 影人頁的分享連結（?pe=TMDB 人物編號）
