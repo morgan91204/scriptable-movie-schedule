@@ -549,7 +549,7 @@ class App {
       <div class="nb">
         <span class="nb-i" aria-hidden="true">{emojiIcon("♥", 20) || "♥"}</span>
         <span class="nb-t">{`收藏的 ${favN} 部裡，有想看還沒看的，可以挑進待看。`}</span>
-        <button class="nb-go" onTap={() => this.go(() => this.watchFromFavView())}>挑選</button>
+        <button class="nb-go" onTap={() => { this.watchPick = null; this.go(() => this.watchFromFavView()); }}>挑選</button>
         <button class="nb-x" aria-label="不用了" onTap={() => { this.settings.watchFromFav = true; saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
       </div>
     ) : "";
@@ -589,14 +589,30 @@ class App {
     this.settings.watchFromFav = true; saveSettings(this.settings);
     const favs = this.settings.favMovies || [];
     const thumb = await this.listThumbs(favs.map((f) => ({ key: "ff|" + f.key, job: () => (f.poster ? posterGiven(f.title, f.poster) : posterLight(f.title)) })), 200);
+    // 先勾、按右上角「加入」才寫進待看清單（勾的是草稿，返回時有改過先問）
+    if (!this.watchPick) this.watchPick = new Set(favs.filter((f) => isWatch(this.settings, f.title)).map((f) => f.title));
+    const pick = this.watchPick;
+    const add = favs.filter((f) => pick.has(f.title) && !isWatch(this.settings, f.title)), drop = favs.filter((f) => !pick.has(f.title) && isWatch(this.settings, f.title));
+    const dirty = add.length + drop.length > 0;
+    const done = () => { this.watchPick = null; this.back(); };
+    const save = async () => {
+      if (!dirty) { done(); return; }
+      for (const f of [...add, ...drop]) toggleWatch(this.settings, f);
+      saveSettings(this.settings); this.pushSync(); done();
+      await this.ui.toast("待看清單：" + [add.length ? `加入 ${add.length} 部` : "", drop.length ? `拿掉 ${drop.length} 部` : ""].filter(Boolean).join("・"));
+    };
+    const leave = () => { if (dirty) { this.leaveAsk = "watchfav"; return; } done(); };
+    const label = add.length && !drop.length ? `加入${add.length > 1 ? ` ${add.length} 部` : ""}` : "完成";
     return (
-      <Page title="從收藏挑" subtitle={`收藏電影 ${favs.length} 部`} onBack={() => this.back()}>
-        <Section hint="勾起來的片會加進待看清單；收藏不會動。">
-          {favs.map((f) => <Item check={isWatch(this.settings, f.title)} thumb={thumb("ff|" + f.key)} title={f.title} onTap={() => { toggleWatch(this.settings, f); saveSettings(this.settings); this.pushSync(); }} />)}
+      <Page title="從收藏挑" subtitle={`收藏電影 ${favs.length} 部${dirty ? `・加入 ${add.length}・拿掉 ${drop.length}` : ""}`} onBack={leave} right={<button class={"bar-save" + (dirty ? "" : " off")} onTap={save}>{label}</button>}>
+        {this.leaveDlg("watchfav", { title: "要更新待看清單嗎？", text: "現在離開的話，這次勾的片不會加進待看清單。", ok: "更新", onOk: save, no: "不用了", onNo: done, stay: "繼續挑" })}
+        <Section hint="勾好按右上角的按鈕，勾起來的片會加進待看清單；收藏不會動。">
+          {favs.map((f) => <Item check={pick.has(f.title)} chevron={false} thumb={thumb("ff|" + f.key)} title={f.title} subtitle={isWatch(this.settings, f.title) ? "已經在待看清單" : undefined} onTap={() => { if (pick.has(f.title)) pick.delete(f.title); else pick.add(f.title); }} />)}
         </Section>
       </Page>
     );
   }
+  watchPick: Set<string> | null = null; // 「從收藏挑」正在勾的（按「加入」才寫入）
   openWatch(): void { this.favQuery = ""; this.go(() => this.favManageView("watch"), "讀取待看清單…"); }
   favQuery = ""; // 收藏電影頁的搜尋字
   favJob: { q: string; job: Promise<GlobalHits> } | null = null;
