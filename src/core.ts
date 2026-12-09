@@ -5070,6 +5070,15 @@ export function loadNotice(): Promise<SiteNotice | null> {
 }
 /** 一天回報一次「這台裝置有收藏哪幾種」（影城、電影、影人、發行商）：只有「有沒有」，不帶收藏的內容，給管理員的用量頁算有幾台、幾個帳號在用收藏。
  *  當天回報過、而且種類沒變就不再送 */
+/** 用量統計：這台今天從主畫面（加到主畫面的 App）還是瀏覽器打開、是 iPhone／Android／電腦。一天回報一次，只帶這個事件名稱 */
+export function useOpenPing(app: boolean, plat: "i" | "a" | "p"): void {
+  try {
+    const e = `o${plat}-${app ? "app" : "web"}`, mark = todayTPE() + "|" + e;
+    if (cacheGet("open-ping.txt") === mark) return;
+    cacheSet("open-ping.txt", mark);
+    platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ es: [e] }) }).catch(() => null);
+  } catch (_) {}
+}
 export function useFavPing(s: Settings): void {
   try {
     const es = [s.favorites.length ? "favc" : "", (s.favMovies || []).length ? "favm" : "", (s.favPeople || []).length ? "favp" : "", (s.favIssuers || []).length ? "favi" : ""].filter(Boolean);
