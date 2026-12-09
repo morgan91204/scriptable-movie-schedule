@@ -9,7 +9,7 @@ export type { Movie, Version } from "./parsers";
 
 // ───────────────────────── 資料模型 ─────────────────────────
 
-export type Source = "tw" | "eslite" | "spot-hs" | "spot-taipei" | "lux" | "nwac" | "fz15" | "at";
+export type Source = "tw" | "eslite" | "spot-hs" | "spot-taipei" | "lux" | "nwac" | "fz15" | "broadway" | "at";
 
 export interface Cinema {
   id: string;
@@ -226,6 +226,17 @@ export const EXTRA: Cinema[] = [
     url: FZ15_URL,
     address: "新北市板橋區府中路15號B1",
     aliases: "府中 府中15 紀錄片放映院 新北市電影館 板橋",
+  },
+  {
+    // 場次通沒收（只有竹北店）、開眼也沒有場次：讀官網的公開資料（影城 → 片單 → 日期 → 場次）
+    id: "broadway-gongguan",
+    name: "百老匯影城公館店",
+    city: "台北市",
+    district: "中正區",
+    source: "broadway",
+    url: "https://www.broadway-cineplex.com.tw/",
+    address: "台北市中正區羅斯福路四段200號4樓",
+    aliases: "百老匯 broadway 公館 台大",
   },
 ];
 
@@ -943,6 +954,7 @@ export async function multiDayLive(c: Cinema): Promise<MultiDay> {
   if (c.source === "lux") return luxCinema().catch(() => luxFromAt()); // 官網只接受台灣的連線（伺服器在國外、讀不到）：改用開眼電影網上樂聲的場次
   if (c.source === "nwac") return nwacCinema();
   if (c.source === "fz15") return fz15Cinema();
+  if (c.source === "broadway") return broadwayCinema("Taipei");
   return spotTaipei();
 }
 async function multiDay(c: Cinema): Promise<MultiDay> {
@@ -1023,6 +1035,44 @@ async function fz15Cinema(): Promise<MultiDay> {
   }
   for (const list of Object.values(schedules)) for (const m of list) for (const v of m.versions) v.times.sort();
   return { schedules, notice: "標「報名」「索票」的場次不用買票，報名、索票的方式請看官網的票務資訊。" };
+}
+
+// 百老匯影城（公館店）：官網的公開資料，影城 → 片單（GetMovieNow）→ 每部片的日期（GetMovieDate）→ 那天的場次（GetMovieTime）；
+// 片長、分級在 GetMovieInfo。場次名稱寫成「13:00(數位/法語)」，括號裡的當版本。只讀公開的查詢，不碰訂票
+const BROADWAY = "https://www.broadway-cineplex.com.tw/Movie/";
+const BROADWAY_RATING: Record<string, string> = { yn: "普遍級", yp: "保護級", y12: "輔12級", y15: "輔15級", R: "限制級" }; // 官網分級圖示的 class（yn 綠、yp 藍）
+async function broadwayCinema(theater: string): Promise<MultiDay> {
+  const get = async <T>(path: string): Promise<T[] | T | null> => {
+    const j = JSON.parse(await getText(BROADWAY + path));
+    return j && j.status ? j.Data : null;
+  };
+  const today = todayTPE(), last = addDays(today, 7);
+  const films = (((await get<{ item_value: string; item_name: string }>(`GetMovieNow/${theater}`)) || []) as { item_value: string; item_name: string }[]).filter((f) => f.item_value).slice(0, 40);
+  if (!films.length) throw new Error("百老匯官網沒有片單");
+  const schedules: Record<string, Movie[]> = {};
+  await Promise.all(films.map(async (f) => {
+    const info = (await get<Record<string, string>>(`GetMovieInfo/${f.item_value}`).catch(() => null)) as Record<string, string> | null;
+    const runtime = Number(info && info.ShowTimes) || 0;
+    const rating = BROADWAY_RATING[String((info && info.filmlevel) || "").trim().split(/\s+/).pop() || ""] || "";
+    const dates = (((await get<{ item_value: string }>(`GetMovieDate/${theater}/${f.item_value}`).catch(() => null)) || []) as { item_value: string }[])
+      .map((d) => d.item_value).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d) && d >= today && d <= last);
+    for (const d of dates) {
+      const rows = ((await get<{ ShowTime: string; showname: string }>(`GetMovieTime/${theater}/${f.item_value}/${d}`).catch(() => null)) || []) as { ShowTime: string; showname: string }[];
+      for (const r of rows) {
+        const t = String(r.ShowTime || "").trim();
+        if (!/^\d\d:\d\d$/.test(t)) continue;
+        const label = ((String(r.showname || "").match(/\(([^()]+)\)\s*$/) || [])[1] || "").replace(/\//g, " ").replace(/\s+/g, " ").trim() || "一般場";
+        const list = schedules[d] || (schedules[d] = []);
+        let m = list.find((x) => x.title === f.item_name.trim());
+        if (!m) list.push((m = { title: f.item_name.trim(), runtime, rating, versions: [] }));
+        let v = m.versions.find((x) => x.label === label);
+        if (!v) m.versions.push((v = { label, times: [] }));
+        if (v.times.indexOf(t) < 0) v.times.push(t);
+      }
+    }
+  }));
+  for (const list of Object.values(schedules)) for (const m of list) for (const v of m.versions) v.times.sort();
+  return { schedules, notice: "" };
 }
 
 // 光點台北：首頁時刻表是圖片，改讀最近幾個月每部片的介紹頁（網址有規則，不用手動更新）

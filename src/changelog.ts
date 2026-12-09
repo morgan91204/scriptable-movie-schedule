@@ -4,6 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-10",
+    date: "2026/12/10",
+    items: [
+      { kind: "new", text: "新增百老匯影城公館店的場次（台北市中正區羅斯福路四段）" },
+    ],
+  },
+  {
     id: "2026-12-09",
     date: "2026/12/09",
     items: [
