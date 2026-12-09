@@ -526,42 +526,43 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
   glow = c.createRadialGradient(W, H, 0, W, H, 800); glow.addColorStop(0, "rgba(10,132,255,.2)"); glow.addColorStop(1, "rgba(10,132,255,0)"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
   // 頁首：頭像、暱稱、年份（跟年度前十同一個），下面是大標題
   let y = T;
-  const av = story ? 84 : 72; c.beginPath(); c.arc(X + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
-  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `${story ? 46 : 40}px ${FONT}` : `700 ${story ? 40 : 34}px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
+  const av = story ? 76 : 60; c.beginPath(); c.arc(X + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `${story ? 42 : 34}px ${FONT}` : `700 ${story ? 36 : 30}px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
   drawFace(c, face, X + av / 2, y + av / 2, av / 2);
-  c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
-  rr(c, W - X - yw, y + (av - 52) / 2, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + av / 2 + 2);
-  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `700 ${story ? 38 : 34}px ${FONT}`; c.fillText(sp.name, X + av + 22, y + av / 2, CW - av - 22 - yw - 20);
+  c.textAlign = "right"; c.font = `700 ${story ? 30 : 26}px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 48, yh = story ? 52 : 46;
+  rr(c, W - X - yw, y + (av - yh) / 2, yw, yh, yh / 2); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + av / 2 + 2);
+  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `700 ${story ? 36 : 30}px ${FONT}`; c.fillText(sp.name, X + av + 22, y + av / 2, CW - av - 22 - yw - 20);
   c.textBaseline = "alphabetic";
-  y += av + (story ? 40 : 22);
-  const HF = story ? 76 : 60;
+  y += av + (story ? 28 : 16);
+  const HF = story ? 68 : 52;
   c.fillStyle = "#f2f2f7"; c.font = `800 ${HF}px ${FONT}`; c.fillText(sp.head, X - 3, y + HF * 0.86, CW);
-  y += HF + (story ? 40 : 24);
-  const qr = story ? 190 : 150, cap = 40, fy = B - qr - cap;
-  // 格子：4 欄 4 列，海報裁成跟格子一樣的比例（偏上方，人臉、片名通常在上半部），題目寫在格子下面
-  const gx = 16, gy = story ? 18 : 12, LF = story ? 28 : 24, LH = LF + 14;
-  const pw = (CW - gx * 3) / 4, ph = Math.min(pw * 1.2, (fy - 40 - y - gy * 3) / 4 - LH);
+  y += HF + (story ? 30 : 18);
+  const qr = story ? 170 : 120, cap = story ? 38 : 30, fy = B - qr - cap;
+  // 格子：4 欄 4 列，格子照海報的 2:3 畫、整張海報放得下（不裁），題目寫在格子下面；高度不夠就整組縮小、置中
+  const gy = story ? 14 : 10, LF = story ? 24 : 20, LH = LF + 10, gx = story ? 22 : 18;
+  const ph = Math.floor(Math.min(((CW - gx * 3) / 4) * 1.5, (fy - (story ? 34 : 24) - y - gy * 3) / 4 - LH)), pw = Math.floor(ph / 1.5);
+  const GX = Math.round((W - (pw * 4 + gx * 3)) / 2);
   for (let i = 0; i < 16; i++) {
     const t = sp.cells[i] || { t: "", title: "", poster: "" }, im = posters[i];
-    const px = X + (i % 4) * (pw + gx), py = y + Math.floor(i / 4) * (ph + LH + gy);
-    c.save(); rr(c, px, py, pw, ph, 14); c.clip();
-    if (im) { const sc = Math.max(pw / im.width, ph / im.height), dw = im.width * sc, dh = im.height * sc; c.drawImage(im, px + (pw - dw) / 2, py + (ph - dh) * 0.3, dw, dh); }
+    const px = GX + (i % 4) * (pw + gx), py = y + Math.floor(i / 4) * (ph + LH + gy);
+    c.save(); rr(c, px, py, pw, ph, 10); c.clip();
+    if (im) { c.fillStyle = "#1c1c1e"; c.fillRect(px, py, pw, ph); const sc = Math.min(pw / im.width, ph / im.height), dw = im.width * sc, dh = im.height * sc; c.drawImage(im, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh); }
     else if (t.title) {
       c.fillStyle = "#2c2c2e"; c.fillRect(px, py, pw, ph);
-      const f = story ? 26 : 22; c.fillStyle = "#e5e5ea"; c.font = `600 ${f}px ${FONT}`; c.textAlign = "center";
+      const f = story ? 22 : 18; c.fillStyle = "#e5e5ea"; c.font = `600 ${f}px ${FONT}`; c.textAlign = "center";
       const ls = wrapText(c, t.title, pw - 24, 3), lh = f + 8, top = py + (ph - ls.length * lh) / 2 + f * 0.85;
       ls.forEach((l, k) => c.fillText(l, px + pw / 2, top + k * lh)); c.textAlign = "left";
     } else { c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(px, py, pw, ph); }
     c.restore();
-    c.textAlign = "center"; c.fillStyle = t.title ? "#f2f2f7" : "#8e8e93"; c.font = `700 ${LF}px ${FONT}`; c.fillText(t.t, px + pw / 2, py + ph + LF + 6, pw); c.textAlign = "left";
+    c.textAlign = "center"; c.fillStyle = t.title ? "#f2f2f7" : "#8e8e93"; c.font = `700 ${LF}px ${FONT}`; c.fillText(t.t, px + pw / 2, py + ph + LF + 4, pw + gx - 4); c.textAlign = "left";
   }
-  c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(X, fy - 26, CW, 2);
+  c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(X, fy - (story ? 20 : 14), CW, 2);
   const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
-  const my = fy + (qr + cap) / 2, LG = story ? 104 : 84, NF = story ? 84 : 68;
+  const my = fy + (qr + cap) / 2, LG = story ? 96 : 64, NF = story ? 76 : 52;
   c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `800 ${NF}px ${FONT}`;
-  if (logo) { c.save(); rr(c, X, my - LG / 2 - 30, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 30, LG, LG); c.restore(); c.fillText("片刻", X + LG + 24, my - 26); } else c.fillText("片刻", X, my - 26);
-  c.fillStyle = "#c7c7cc"; c.font = `500 ${story ? 36 : 30}px ${FONT}`; c.fillText(TAGLINE, X, my + LG / 2 + 18);
-  if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 ${story ? 27 : 22}px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
+  if (logo) { c.save(); rr(c, X, my - LG / 2 - (story ? 30 : 22), LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - (story ? 30 : 22), LG, LG); c.restore(); c.fillText("片刻", X + LG + (story ? 24 : 18), my - (story ? 26 : 20)); } else c.fillText("片刻", X, my - 26);
+  c.fillStyle = "#c7c7cc"; c.font = `500 ${story ? 34 : 26}px ${FONT}`; c.fillText(TAGLINE, X, my + LG / 2 + (story ? 18 : 12));
+  if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 ${story ? 26 : 20}px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + (story ? 32 : 26), qr + 20); }
   c.textAlign = "left"; c.textBaseline = "alphabetic";
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
   catch (_) { return withPosters ? gridCard(sp, kind, false) : null; }

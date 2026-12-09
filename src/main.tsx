@@ -3137,7 +3137,8 @@ class App {
       if (Array.from(t).length > GRID_TOPIC_MAX) { await this.ui.toast(`題目最多 ${GRID_TOPIC_MAX} 個字`); return; }
       set(t);
     };
-    const row = (t: string) => <Item title={t} right={t === cur ? "現在的題目" : undefined} chevron={false} onTap={() => set(t)} />;
+    const used = (t: string) => d.cells.map((x, i) => (x.t === t && i !== slot ? i + 1 : 0)).filter(Boolean);
+    const row = (t: string) => { const u = used(t); return <Item title={t} right={t === cur ? "現在的題目" : u.length ? `用在第 ${u.join("、")} 格` : undefined} chevron={false} onTap={() => set(t)} />; };
     return (
       <Page title="換題目" subtitle={`第 ${slot + 1} 格・現在是「${cur}」`} onBack={() => { this.gridTopicText = ""; this.back(); }}>
         <Section title="自己寫" hint={`最多 ${GRID_TOPIC_MAX} 個字，不能放連結。`}>

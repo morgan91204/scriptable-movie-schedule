@@ -385,9 +385,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gd-pick>.cv{flex:none;color:var(--fg2)}
 .gd-row.bad small{color:var(--red-t)}
 .gd-empty{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border:1.5px dashed var(--line);border-radius:6px;color:var(--fg2);font-size:var(--t-h3)}
-.gd-own{display:flex;align-items:center;gap:var(--gap-s)}
-.gd-own .field{flex:1;min-width:0;margin:0}
-.gd-own .btn{flex:none;width:auto;margin:0;padding:0 16px}
+/* 自己寫題目：輸入框和按鈕一樣高、在卡片裡上下置中（蓋掉 .nt-form 的上 4 下 14 和按鈕的 margin-top） */
+.nt-form.gd-own{display:flex;align-items:stretch;gap:var(--gap-s);padding:var(--inset)}
+.nt-form.gd-own .field{flex:1;min-width:0;margin:0}
+.nt-form.gd-own .btn{flex:none;width:auto;margin:0;padding:0 16px;display:flex;align-items:center;justify-content:center}
 .page.nw{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;min-height:0;background:var(--bg);z-index:4}
 .nw-top{flex:none;display:flex;align-items:center;gap:var(--gap-s);padding:calc(env(safe-area-inset-top) + 8px) var(--gut) 8px}
 .nw-x,.nw-sel,.nw-go{flex:none;display:flex;align-items:center;justify-content:center;height:40px;border-radius:20px;background:var(--chip);color:var(--fg)}
