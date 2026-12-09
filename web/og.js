@@ -102,6 +102,9 @@ async function previewOf(q, env, origin) {
   if (!m) return null;
   const title = (/^《(.+)》｜片刻$/.exec(m.t) || [])[1] || p("m");
   if (p("n") === "1") return { t: `片友的心得｜《${title}》｜片刻`, d: `看片友怎麼說《${title}》。場次、評分、預告都在片刻。`, img: imgOf(m) };
+  // 電影頁選了某一天（&d=）：標題寫那一天
+  const day = dayLabel(p("d"));
+  if (day) return { t: `《${title}》｜${day}的場次｜片刻`, d: m.d, img: imgOf(m) };
   return { t: m.t, d: m.d, img: imgOf(m) };
 }
 

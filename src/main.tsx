@@ -687,9 +687,10 @@ class App {
   catJob: { q: string; job: Promise<CatalogCandidate[]> } | null = null; // 首頁搜尋：同一個字在所有電影（TMDB）裡找到的
   /** 點開一筆 TMDB 的搜尋結果。先問它是 IMDb 的哪一部：場次、票房資料裡有同一部（管理員或資料流程認定的 IMDb 編號相同）就開那一頁，不另外建檔。
    *  沒有才建檔。片名跟台灣資料裡的片相同時：年份差一年以內當同一部；差更多是同名的別部片，建檔時片名加上年份分開 */
-  async openTw(tw: Awaited<ReturnType<typeof twFilmOfImdb>>): Promise<boolean> {
+  async openTw(tw: Awaited<ReturnType<typeof twFilmOfImdb>>, date = ""): Promise<boolean> {
     if (!tw) return false;
-    if (tw.kind === "now") this.go(() => this.movieView(tw.m, ""), `讀取《${tw.m.title}》的放映影城…`);
+    if (date) this.movieFor = ""; // 分享連結帶了日期：停在那一天（已經過了的，電影頁自己會換回預設的日子）
+    if (tw.kind === "now") this.go(() => this.movieView(tw.m, date), `讀取《${tw.m.title}》的放映影城…`);
     else if (tw.kind === "soon") this.go(() => this.soonMovieView(tw.u), `讀取《${tw.u.title}》…`);
     else this.go(() => this.boxMovieView(tw.x), `讀取《${tw.x.name}》…`);
     return true;
@@ -1471,7 +1472,7 @@ class App {
           {marks.length || canShare ? (
             <div class="dy-marks">
               {marks.map((m) => <i>{m.startsWith("<svg") ? m : esc(m)}</i>)}
-              {canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(e.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}{this.shareNoteDlg(e.title, shareNote)}
+              {canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(e.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title, shareNote)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}{this.shareNoteDlg(e.title, shareNote)}
             </div>
           ) : null}
         </div>
@@ -1504,7 +1505,7 @@ class App {
             {p.x ? <button aria-label={p.c != null ? `${p.c} 則留言，到討論區看` : "到討論區看留言"} onTap={talk}>{BUBBLE}{p.c != null ? <b>{p.c}</b> : null}</button> : null}
             {p.x && p.p != null ? <span aria-label={`推噓合計 ${p.p}`}>{UP_ARROW}<b>{p.p}</b></span> : null}
             <span class="sp" />
-            {canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(p.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(p.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}{this.shareNoteDlg(p.title, shareNote)}
+            {canShare ? <button class="en-share" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(p.title, shareNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(p.title, shareNote)); await this.ui.toast("已複製連結"); }}>{PLANE}</button> : null}{this.shareNoteDlg(p.title, shareNote)}
           </div>
         ) : null}
       </div>
@@ -3686,7 +3687,7 @@ class App {
             {lk.id ? <button class="po-pill" aria-label={`留言，目前 ${lk.c || 0} 則`} onTap={toNotes}>{BUBBLE}{lk.c ? <b>{lk.c}</b> : null}</button> : null}
             {/* 紙飛機：跟討論區的一樣——點一下叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
             {/* 有貼文的分享貼文；只打了分數、沒寫貼文的也可以分享（圖卡上是海報、片名、誰打了幾分） */}
-            {IS_WEB && !e.sp && ((lk.id && e.x) || (!e.x && e.s)) ? <><span class="po-sp" /><button class="po-ib" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(e.title, { id: lk.id || 0, x: e.x || "", sp: 0, s: e.s, at: e.at, by: e.by, mine: e.mine } as ReviewNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title)); await this.ui.toast("已複製連結"); }}>{PLANE}</button>{this.shareNoteDlg(e.title, { id: lk.id || 0, at: e.at, by: e.by, mine: e.mine } as ReviewNote)}</> : null}
+            {IS_WEB && !e.sp && ((lk.id && e.x) || (!e.x && e.s)) ? <><span class="po-sp" /><button class="po-ib" aria-label="分享（長按複製連結）" onTap={() => this.shareNoteAsk(e.title, { id: lk.id || 0, x: e.x || "", sp: 0, s: e.s, at: e.at, by: e.by, mine: e.mine } as ReviewNote)} onLongPress={async () => { Pasteboard.copy(this.noteLink(e.title, { by: e.by, mine: e.mine } as ReviewNote)); await this.ui.toast("已複製連結"); }}>{PLANE}</button>{this.shareNoteDlg(e.title, { id: lk.id || 0, at: e.at, by: e.by, mine: e.mine } as ReviewNote)}</> : null}
           </div>
         ) : null}
         {who.length ? <div class="po-lk">{who.map((n) => <b>{esc(n)}</b>).join("、")} 推了</div> : null}
@@ -5363,9 +5364,10 @@ class App {
     );
   }
   /** 收藏的一部片：依它現在的狀態開對的頁面（有場次的電影頁、即將上映、影展片、票房資訊） */
-  openFavRow(r: FavRow) {
+  openFavRow(r: FavRow, date = "") {
     const t = r.target;
-    if (t.kind === "movie") this.go(() => this.movieView(t.m, ""), `讀取《${t.m.title}》的放映影城…`);
+    if (date) this.movieFor = "";
+    if (t.kind === "movie") this.go(() => this.movieView(t.m, date), `讀取《${t.m.title}》的放映影城…`);
     else if (t.kind === "soon") this.go(() => this.soonMovieView(t.u), `讀取《${t.u.title}》…`);
     else if (t.kind === "fest") this.go(() => this.festivalFilmView(t.f, t.film));
     else if (t.kind === "box") this.go(() => this.boxMovieView(t.x), `讀取《${t.x.name}》…`);
@@ -6209,9 +6211,17 @@ class App {
   /** 貼文做成限時動態圖卡（參考 IG／Threads 把留言分享到限動）：預覽、切換淺色深色、分享或存圖。
    *  QR Code 連到這部片的貼文（?m=片名&n=1）；海報跟電影頁同一張（moviePoster） */
   /** 這部片貼文的連結：盡量用 IMDb 編號（短、看得出是哪一部、QR Code 也比較簡單）；不知道編號的片才用片名 */
-  noteLink(title: string): string {
+  /** 帶了是哪一則（n；分享留言時帶它回的那則 up）就多帶發文的人：打開直接是那位片友這部片的貼文，不用在全部貼文裡找。
+   *  自己的用短代號（pc），別人的只知道暱稱（pu）；不知道是誰的（沒登入時發的）就只開這部片的貼文 */
+  noteLink(title: string, n?: ReviewNote, up?: ReviewNote): string {
     const id = fidKnown(title);
-    return id ? `${SITE_URL}/s?i=${id}&n=1` : `${SITE_URL}/s?m=${encodeURIComponent(title)}&n=1`;
+    const base = id ? `${SITE_URL}/s?i=${id}&n=1` : `${SITE_URL}/s?m=${encodeURIComponent(title)}&n=1`;
+    const post = up || n;
+    if (!post) return base;
+    const me = post.mine ? (this.meNow() || { user: null }).user : null;
+    if (me && me.code) return `${base}&pc=${me.code}`;
+    const name = me ? me.name : post.by ? post.by.name : "";
+    return name ? `${base}&pu=${encodeURIComponent(name)}` : base;
   }
   /** 畫圖卡要的資料（頭像、分數、貼文、片名、海報、連結） */
   async noteCardSpec(title: string, n: ReviewNote, up?: ReviewNote) {
@@ -6219,10 +6229,11 @@ class App {
     const by = n.by || (me && me.pub ? me : null);
     const poster = await moviePoster(title).catch(() => "");
     const rel = releaseOf(title), en = enOf(title);
+    const link = this.noteLink(title, n, up);
     return {
       name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬", photo: by ? by.ph || "" : "",
       s: n.s || 0, text: notePlain(n.x), title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
-      link: this.noteLink(title), scan: "掃描看這部片", dark: this.noteCardDark,
+      link, scan: /&p[cu]=/.test(link) ? "掃描看這則貼文" : "掃描看這部片", dark: this.noteCardDark,
       // 分享的是留言：上面帶著它回的那則貼文（像 Threads 的串接），貼文太長只留前幾行
       ...(up ? { up: { name: up.by ? up.by.name : "片刻觀眾", color: profileColor(up.by ? up.by.color : "gray"), ink: profileInk(up.by ? up.by.color : "gray"), emoji: up.by ? up.by.emoji || "" : "🎬", photo: up.by ? up.by.ph || "" : "", s: up.s || 0, text: notePlain(up.x) } } : {}),
     };
@@ -6237,7 +6248,7 @@ class App {
   }
   /** 只傳文字和連結（連結會帶出這部片的預覽圖） */
   async shareNoteText(title: string, n: ReviewNote, up?: ReviewNote): Promise<void> {
-    const text = (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} / 10`) + `\n${this.noteLink(title)}`;
+    const text = (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} / 10`) + `\n${this.noteLink(title, n, up)}`;
     await (ShareSheet as any).present([text], "已複製文字和連結，可以貼給片友"); // 開不了分享選單的裝置改成複製
     useEvent("nshare");
   }
@@ -6410,7 +6421,7 @@ class App {
             <button class="po-pill" aria-label={`留言，目前 ${kids.length} 則`} onTap={openSheet(n)}>{BUBBLE}{kids.length ? <b>{kids.length}</b> : null}</button>
             <span class="po-sp" />
             {/* 紙飛機：點一下直接叫出系統的分享選單（圖卡＋連結），長按複製連結 */}
-            {canShare(n) ? <button class="po-ib" aria-label="分享（長按複製連結）" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.shareNoteAsk(title, n); }} onLongPress={async () => { Pasteboard.copy(this.noteLink(title)); await this.ui.toast("已複製連結"); }}>{ICO.share}</button> : null}{this.shareNoteDlg(title, n)}
+            {canShare(n) ? <button class="po-ib" aria-label="分享（長按複製連結）" onTap={async (v: Record<string, string>) => { keep(v); this.noteMenu = 0; this.shareNoteAsk(title, n); }} onLongPress={async () => { Pasteboard.copy(this.noteLink(title, n)); await this.ui.toast("已複製連結"); }}>{ICO.share}</button> : null}{this.shareNoteDlg(title, n)}
             <button class={"po-ib" + (menu ? " on" : "")} aria-label="更多" aria-expanded={menu ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.noteMenu = menu ? 0 : n.id; }}>{ICO.more}</button>
           </div>
           {menu ? (
@@ -9063,7 +9074,7 @@ class App {
     return (
       <Page title={m.title} subtitle={m.en && m.en !== m.title ? m.en : undefined} ptr onBack={() => this.back()}>
         {/* 頂欄：捲動後出現中文片名，下面一行是英文片名（副標題）。順序：電影資料（片名、評分）→ 查場次的主按鈕 → 劇情簡介 → 片刻評分 → 票房、場次 */}
-        {this.hero(x, m.title, this.infoLines({ title: m.title, orig: m.en, genres: genreList, runtime: runtimeLabel(m.title, d.release || m.release, runtime), rating: m.rating || d.rating, show: [status === "soon" && relText ? "" : STATUS_LABEL[status], { t: relText, nw: true }] }), undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true })}
+        {this.hero(x, m.title, this.infoLines({ title: m.title, orig: m.en, genres: genreList, runtime: runtimeLabel(m.title, d.release || m.release, runtime), rating: m.rating || d.rating, show: [status === "soon" && relText ? "" : STATUS_LABEL[status], { t: relText, nw: true }] }), undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true, share: () => this.shareMovie(m.title, undefined, selDates.length === 1 && selDates[0] !== todayTPE() ? selDates[0] : "") })}
         {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top")}
         {this.aboutSection(m.title, about, abOver || offAb ? "簡介來自 TMDB。" : "簡介來自場次通。", rtOver ? rtOver.note : "", abOver || offAb ? { TMDB: aboutTmdb } : { 場次通: twMovieUrl(m.slug) })}
         {this.community(m.title, x.c)}
@@ -9284,10 +9295,12 @@ class App {
 
   // ── 分享 ──
   /** 分享這部電影：一段文字加連結，朋友點了會直接開到這部片的頁面（網頁版） */
-  async shareMovie(title: string, fest?: FavMovie["fest"]) {
+  /** date：電影頁只選了一天（不是今天）時帶著，對方打開就停在那天 */
+  async shareMovie(title: string, fest?: FavMovie["fest"], date = "") {
     const id = fest ? "" : fidKnown(title); // 連結帶上電影編號：對方開到的一定是同一部（同名的別部片不會開錯）；舊連結沒有這一段，照舊用片名
-    const url = `${SITE_URL}/s?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}`;
-    await ShareSheet.present([`《${title}》${fest ? `｜${fest.name}` : ""}\n場次、評分、預告都在「片刻」：\n${url}`]);
+    const url = `${SITE_URL}/s?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}${date ? `&d=${date}` : ""}`;
+    const day = date ? dateLabel(date).replace(/ .*$/, "") : "";
+    await ShareSheet.present([`《${title}》${fest ? `｜${fest.name}` : ""}${day ? `｜${day}的場次` : ""}\n場次、評分、預告都在「片刻」：\n${url}`]);
   }
   /** 分享影城的場次：連結帶影城代號和正在看的日期（?c=代號&d=日期），朋友點了直接開到這間影城那一天的場次（網頁版） */
   async shareCinema(c: Cinema, date: string) {
@@ -9296,10 +9309,13 @@ class App {
   }
   /** 分享影人頁：連結帶 TMDB 人物編號（?pe=編號），朋友點了直接開到這位影人的頁面（網頁版） */
   /** 影城單片頁（某間影城、某一天的一部片）：連結帶影城、日期和這部片（有 IMDb 編號就只放編號，連結短一點），打開時回到同一頁 */
-  async shareTimes(c: Cinema, date: string, title: string) {
+  timesLink(c: Cinema, date: string, title: string): string {
     const id = fidKnown(title);
+    return `${SITE_URL}/s?c=${encodeURIComponent(c.id)}${date ? `&d=${date}` : ""}${id ? `&i=${id}` : `&m=${encodeURIComponent(title)}`}`;
+  }
+  async shareTimes(c: Cinema, date: string, title: string) {
     const day = date ? dateLabel(date).replace(/ .*$/, "") : "";
-    await ShareSheet.present([`《${title}》｜${cinemaLabel(c.name)}${day ? `・${day}` : ""}的場次\n在「片刻」看場次、加入行事曆：\n${SITE_URL}/s?c=${encodeURIComponent(c.id)}${date ? `&d=${date}` : ""}${id ? `&i=${id}` : `&m=${encodeURIComponent(title)}`}`]);
+    await ShareSheet.present([`《${title}》｜${cinemaLabel(c.name)}${day ? `・${day}` : ""}的場次\n在「片刻」看場次、加入行事曆：\n${this.timesLink(c, date, title)}`]);
   }
   async sharePerson(id: number, name: string) {
     await ShareSheet.present([`${name}\n作品、上映中的電影都在「片刻」：\n${SITE_URL}/s?pe=${id}`]);
@@ -9383,7 +9399,7 @@ class App {
       if (!tw) { this.go(() => <Page title="找不到這部片" onBack={() => this.back()}><Note kind="warn" text="這部片目前不在片刻的場次、即將上映或歷年資料裡。" /></Page>); return; }
       await this.openTw(tw);
       title = tw.kind === "now" ? tw.m.title : tw.kind === "soon" ? tw.u.title : tw.x.name;
-      if (param("n") === "1") { useEvent("nlink"); this.go(() => this.notesView(title), "讀取貼文…"); }
+      if (param("n") === "1") await this.openSharedNote(title, param("pc"), param("pu"));
       return;
     }
     if (!title) return;
@@ -9395,13 +9411,24 @@ class App {
     const row = tw ? null : (await favMovieRows({ ...this.settings, favMovies: [fav] }).catch(() => [] as FavRow[]))[0];
     this.tab = "movies";
     this.stack = [() => this.movieListView()];
-    if (tw) await this.openTw(tw);
-    else if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${title}》…`);
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(param("d")) ? param("d") : "";
+    if (tw) await this.openTw(tw, day);
+    else if (row) this.openFavRow(row, day); else this.go(() => this.favMovieView(fav), `讀取《${title}》…`);
     // 貼文圖卡的 QR Code（&n=1）：電影頁開好後，接著打開這部片的貼文
-    if (param("n") === "1") { useEvent("nlink"); this.go(() => this.notesView(title), "讀取貼文…"); }
+    if (param("n") === "1") await this.openSharedNote(title, param("pc"), param("pu"));
+  }
+  /** 貼文的分享連結（&n=1）：電影頁開好後，帶了發文的人（pc 短代號／pu 暱稱）就開那位片友這部片的貼文，沒帶就開這部片的全部貼文 */
+  async openSharedNote(title: string, pc: string, pu: string): Promise<void> {
+    useEvent("nlink");
+    let name = pu.trim().slice(0, 16);
+    const code = pc.trim().toLowerCase();
+    if (/^[a-z0-9]{7}$/.test(code)) name = await social<{ user: Profile }>("profile", { code }).then((r) => (r && r.user ? r.user.name : ""), () => "");
+    if (!name) { this.go(() => this.notesView(title), "讀取貼文…"); return; }
+    this.postMem = null; this.fcEntry = null;
+    this.go(() => this.postPageView(name, dataKey(title), title), "讀取貼文…");
   }
   async share(p: Pick) {
-    await ShareSheet.present([shareText({ ...p, address: p.address }, this.start(p), this.runtime ? this.end(p) : undefined, this.seat, this.settings.maps)]);
+    await ShareSheet.present([shareText({ ...p, address: p.address }, this.start(p), this.runtime ? this.end(p) : undefined, this.seat, this.settings.maps) + (IS_WEB ? `\n🔗 ${this.timesLink(p.cinema, p.date, p.movie.title)}` : "")]);
   }
 
   // ── 位置 ──

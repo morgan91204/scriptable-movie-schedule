@@ -1182,8 +1182,8 @@ export async function social(hub, path, b) {
     return json({ ok: true });
   }
 
-  // ── 以下都要登入 ──
-  const no = need();
+  // ── 以下都要登入 ──（單獨一則貼文 post 例外：分享出去的貼文連結，沒登入的人也看得到公開帳號公開的那一筆，跟公開的個人頁一樣）
+  const no = op === "post" ? null : need();
   if (no) return no;
   if (op === "me") return json({ ok: true, unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY } : null, counts: counts(sql, uid, false) });
   if (op === "activity") {
@@ -1259,7 +1259,7 @@ export async function social(hub, path, b) {
       if (more) rows.length = FEED_PAGE;
     }
     const notesOf = {};
-    if (rate) await Promise.all(Array.from(new Set(rows.filter((r) => r.x).map((r) => r.k))).map(async (k) => { try { const r = await rate.notes(k, udev(uid)); if (r && !r.error) notesOf[k] = r.notes || []; } catch (_) {} }));
+    if (rate) await Promise.all(Array.from(new Set(rows.filter((r) => r.x).map((r) => r.k))).map(async (k) => { try { const r = await rate.notes(k, uid ? udev(uid) : ""); if (r && !r.error) notesOf[k] = r.notes || []; } catch (_) {} }));
     const names = (list) => list.map((u) => u.name);
     const list = rows.map((r) => {
       const out = { ...entryFull(sql, uid, r), by: userOut(r), ...(r.uid === uid ? { mine: 1 } : {}) };
