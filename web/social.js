@@ -1516,7 +1516,7 @@ export async function social(hub, path, b) {
         sql.exec("INSERT OR IGNORE INTO follows (a, b, at) VALUES (?, ?, ?)", uid, u.uid, Date.now());
         const nid = notify(sql, to, "follow", uid);
         const back = !!one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", u.uid, uid);
-        await pushTo(hub, sql, to, "follow", uid, (who) => ({ title: back ? `${who}也回追你了` : `${who}開始追蹤你`, body: back ? "你們現在互相追蹤。" : "點這裡看看對方的片單。", tag: "follow:" + uid.slice(0, 12) }), true, nid);
+        await pushTo(hub, sql, to, "follow", uid, (who) => ({ title: back ? `${who}也回追你了` : `${who}開始追蹤你`, body: back ? "你們現在互相追蹤。" : "點這裡看看對方的個人頁。", tag: "follow:" + uid.slice(0, 12) }), true, nid);
       }
     } else {
       // 取消追蹤，或收回還沒被同意的追蹤要求
@@ -1531,7 +1531,7 @@ export async function social(hub, path, b) {
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
     if (!u || !one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", u.uid, uid)) return json({ error: "not found" }, 404);
     const nid = acceptReq(sql, u.uid, uid, !!b.ok);
-    if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方的片單和貼文了。", tag: "accepted:" + uid.slice(0, 12) }), true, nid);
+    if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方看過的片和貼文了。", tag: "accepted:" + uid.slice(0, 12) }), true, nid);
     return json({ ok: true, followers: counts(sql, uid, false).followers });
   }
   // 年度前十：讀／存／清掉自己排的名單。只收自己片單裡有的片、最多 10 部；片名鍵之後被合併的，讀的時候換成現在的鍵

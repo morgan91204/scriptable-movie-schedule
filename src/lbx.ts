@@ -169,7 +169,7 @@ export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPo
   for (const e of entries) {
     const m = known(e), head = [e.title, m ? m.year : "", m ? m.imdb : ""];
     idOf[e.k] = head;
-    rows.push(["片單", ...head, pick.s && e.s ? String(e.s) : "", "", "", "", "", ""]);
+    rows.push(["看過", ...head, pick.s && e.s ? String(e.s) : "", "", "", "", "", ""]);
     if (pick.seen || pick.loc || pick.w) for (const v of e.views) rows.push(["觀影", ...head, "", pick.seen ? (v.seen === "?" ? "不記得日期" : v.seen) : "", pick.loc ? v.place : "", pick.w ? v.w.join("、") : "", "", ""]);
     if (pick.x) for (const p of posts[e.k] || (e.x ? [{ x: e.x, sp: e.sp || 0, at: 0 }] : [])) rows.push(["貼文", ...head, "", p.at ? day(p.at) : "", "", "", p.x, p.sp ? "有雷" : ""]);
   }

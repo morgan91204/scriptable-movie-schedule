@@ -54,10 +54,10 @@ async function previewOf(q, env, origin) {
     const r = await handleSocial(req, env, "/api/social/profile").then((x) => (x.ok ? x.json() : null)).catch(() => null);
     const u = r && r.user;
     if (!u || !u.name) return null;
-    const t = `${u.name}${q.get("y") === "1" ? "的年度回顧" : "的片單"}｜片刻`;
+    const t = `${u.name}${q.get("y") === "1" ? "的年度回顧" : "的個人頁"}｜片刻`;
     if (r.private || r.locked) return { t, d: `${u.name} 在片刻記錄看過的電影。` };
     const c = r.counts || {};
-    const nums = [c.films ? `片單 ${c.films} 部` : "", c.notes ? `貼文 ${c.notes} 則` : "", c.followers ? `粉絲 ${c.followers}` : ""].filter(Boolean).join("・");
+    const nums = [c.films ? `看過 ${c.films} 部` : "", c.notes ? `貼文 ${c.notes} 則` : "", c.followers ? `粉絲 ${c.followers}` : ""].filter(Boolean).join("・");
     const bio = String(u.bio || "").replace(/\s+/g, " ").trim().slice(0, 80);
     return { t, d: [bio, nums].filter(Boolean).join("｜") || `${u.name} 在片刻記錄看過的電影。`, ...(/^https:\/\/i\.ibb\.co\//.test(u.ph || "") ? { img: u.ph, small: 1 } : {}) };
   }
