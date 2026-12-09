@@ -2099,6 +2099,7 @@ class App {
   }
   /** first = 第一次設定（有歡迎說明和「稍後再說」）；pushed = 是另外開的一頁（存好、跳過都要退回原本那一頁） */
   pfAvOpen = false; // 編輯個人檔案：頭像的選項有沒有展開
+  pfLeaveAsk = false; // 編輯個人檔案按返回：正在問「儲存／捨棄修改／繼續編輯」
   pfCrop = ""; // 正在裁切的照片（這台裝置上的暫時網址）
   pfUp = false; // 大頭貼上傳中
   /** 裁切大頭貼：照片可以拖、可以縮放（兩指、滑鼠滾輪、下面的拉桿），圓框裡的就是頭像。只動這一塊畫面，不重畫整頁。
@@ -2182,8 +2183,31 @@ class App {
               const p = this.profileDraft!;
               try { await social("profile-set", { name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; { const was = this.meNow(); this.meKeep({ ...((was && was.user) || {}), name: p.name.trim(), color: p.color, emoji: p.emoji, ph: p.ph, pub: p.pub } as Profile, !!(was && was.admin)); } this.meMem = null; this.atMem = null; setProfileSkipped(false); await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
+    // 按返回：改過任何一欄就先問（儲存／捨棄修改／繼續編輯，跟發文頁同一種），沒改直接走。第一次取暱稱的不問（有「稍後再說」）
+    const sig = (x: typeof d) => JSON.stringify([x.name.trim(), x.color, x.emoji, x.ph, x.bio.trim(), x.th.trim(), x.ig.trim(), x.tw.trim(), !!x.pub]);
+    const base = user ? sig({ name: user.name, color: user.color, emoji: user.emoji || "", ph: user.ph || "", bio: user.bio || "", th: user.th || "", ig: user.ig || "", tw: user.tw || "", pub: !!user.pub }) : "";
+    const leave = (v?: Record<string, string>) => {
+      keep(v);
+      if (user && !this.pfUp && sig(this.profileDraft!) !== base) { this.pfLeaveAsk = true; return; }
+      this.profileDraft = null; this.pfAvOpen = false;
+      this.back();
+    };
+    const discard = () => { this.pfLeaveAsk = false; this.profileDraft = null; this.pfAvOpen = false; this.back(); };
+    const ask = this.pfLeaveAsk ? (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={() => { this.pfLeaveAsk = false; }}></div>
+        <div class="dlg" role="alertdialog" aria-modal="true" aria-label="要儲存修改嗎？">
+          <div class="dlg-tx"><b>要儲存修改嗎？</b><p>現在離開的話，這次改的內容不會存。</p></div>
+          <div class="dlg-col">
+            <button type="button" class="ok" onTap={async (v: Record<string, string>) => { this.pfLeaveAsk = false; await save(v); }}>儲存</button>
+            <button type="button" class="danger" onTap={discard}>捨棄修改</button>
+            <button type="button" onTap={() => { this.pfLeaveAsk = false; }}>繼續編輯</button>
+          </div>
+        </div>
+      </div>
+    ) : null;
     return (
-      <Page title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={() => this.back()} right={<button class="bar-save" onTap={save}>儲存</button>}>
+      <Page title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={leave} right={<button class="bar-save" onTap={save}>儲存</button>}>
         {first ? <Note text={(pushed ? "剛才的動作已經完成了。接下來，" : "歡迎使用「我的片單」。") + "取一個暱稱、公開個人頁，別人才找得到你、能追蹤你，你寫的貼文旁邊也會顯示暱稱。只會問這一次，之後在「設定 → 我的片單」可以改。\n不想公開也沒關係：取消下面的「公開我的個人頁」，或按最下面的「稍後再說」，片單就只有你自己看得到（還是可以追蹤別人）。"} /> : null}
         <div class="pe-top">
           {this.avatar({ name: d.name || "?", color: d.color, emoji: d.emoji, ph: d.ph }, true)}
@@ -2245,6 +2269,7 @@ class App {
           catch (err) { const m = String((err as Error)?.message || err); await this.ui.toast(/host|imgbb|圖床/.test(m) ? "圖床暫時不能用，請稍後再試" : "照片上傳失敗：" + m).catch(() => undefined); }
           this.pfUp = false;
         }) : null}
+        {ask}
       </Page>
     );
   }
