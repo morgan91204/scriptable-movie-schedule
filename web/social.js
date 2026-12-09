@@ -78,6 +78,11 @@ export function socialInit(sql) {
   if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'h'").toArray().length) sql.exec("ALTER TABLE uploads ADD COLUMN h TEXT NOT NULL DEFAULT ''");
   // rm = ImgBB 上的檔案刪了沒：0 還在、1 刪掉了、2 要刪但自動刪除沒成功（管理員到刪除頁手動刪）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'rm'").toArray().length) sql.exec("ALTER TABLE uploads ADD COLUMN rm INTEGER NOT NULL DEFAULT 0");
+  // used = 大頭貼最後一次真的用上（存進個人檔案）的時間：0 = 傳了沒用。用過的留最近 AVATAR_KEEP 張讓本人選回來；加這欄時，大家現在用的那張先算用過
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('uploads') WHERE name = 'used'").toArray().length) {
+    sql.exec("ALTER TABLE uploads ADD COLUMN used INTEGER NOT NULL DEFAULT 0");
+    if (sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'photo'").toArray().length) sql.exec("UPDATE uploads SET used = at WHERE kind = 'avatar' AND gone = 0 AND url IN (SELECT photo FROM users WHERE photo != '')");
+  }
   // 照片被檢舉：一個人對一張只算一次；管理員按「沒問題」或「拿掉」就清掉
   sql.exec("CREATE TABLE IF NOT EXISTS upload_reports (url TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (url, by))");
   // 上傳失敗的紀錄（只留最近 30 筆，給管理員看 ImgBB 回了什麼；不存圖、不存金鑰）
@@ -145,6 +150,7 @@ const GENRE_FIND_DAY = 3000;
 /** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
 const UPLOAD_DAY = 20; // 特典照片＋貼文圖片：每人每天最多上傳幾張
 const AVATAR_DAY = 5; // 大頭貼：每人每天最多換幾次（自己算，不佔上面的額度）
+const AVATAR_KEEP = 6; // 大頭貼：用過的照片留最近幾張（含現在用的）讓本人選回來，更舊的從 ImgBB 刪掉
 const POST_IMGS = 4; // 一則貼文最多幾張照片
 const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "a4", "a5", "b2", "b3", "b4", "b5", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
@@ -261,8 +267,14 @@ async function personFind(env, sql, token, q) {
  *  這裡做的就是打開那一頁、按下它的刪除鈕（送出頁面上的表單）。回傳 true = ImgBB 回覆刪除成功；其他情況一律 false，由管理員到刪除頁手動刪。
  *  請求不帶使用者或片刻的任何識別資料 */
 /** 這個人上傳過、現在沒在用的大頭貼：從 ImgBB 刪掉（沒刪成功的標 rm = 2，由管理員手動刪）。keep = 現在用的那一張 */
+/** 大頭貼從 ImgBB 刪掉：傳了沒用的（used = 0），和用過的照片裡比最近 AVATAR_KEEP 張還舊的；現在用的那張（keep）不動 */
 async function dropAvatars(hub, sql, uid, keep) {
-  for (const u of sql.exec("SELECT id, url, del FROM uploads WHERE uid = ? AND kind = 'avatar' AND gone = 0 AND url != ? LIMIT 6", uid, keep || "").toArray()) {
+  const keepUsed = all(sql, "SELECT id FROM uploads WHERE uid = ? AND kind = 'avatar' AND gone = 0 AND used > 0 ORDER BY used DESC LIMIT ?", uid, AVATAR_KEEP).map((r) => r.id);
+  const drop = sql.exec("SELECT id, url, del FROM uploads WHERE uid = ? AND kind = 'avatar' AND gone = 0 AND url != ?", uid, keep || "").toArray().filter((u) => keepUsed.indexOf(u.id) < 0).slice(0, 12);
+  await dropUploads(hub, sql, drop);
+}
+async function dropUploads(hub, sql, list) {
+  for (const u of list) {
     sql.exec("DELETE FROM upload_reports WHERE url = ?", u.url);
     const ok = await imgbbRemove(hub.env, u.del).catch(() => false);
     sql.exec("UPDATE uploads SET gone = 1, share = 0, rm = ? WHERE id = ?", ok ? 1 : 2, u.id);
@@ -1409,8 +1421,18 @@ export async function social(hub, path, b) {
     }
     return json({ ok: true, list: out });
   }
+  // 用過的大頭貼（最近 AVATAR_KEEP 張，含現在用的）：編輯個人檔案時可以點來換回，不用重新上傳
+  if (op === "avatar-list") return json({ ok: true, list: all(sql, "SELECT url FROM uploads WHERE uid = ? AND kind = 'avatar' AND gone = 0 AND used > 0 ORDER BY used DESC LIMIT ?", uid, AVATAR_KEEP).map((r) => r.url) });
   // 會寫入的動作：先看有沒有超過次數
   if (!quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+  // 從用過的照片裡移除一張（從 ImgBB 刪掉）；現在用的那張不能移除（先換掉或改回不用照片）
+  if (op === "avatar-drop") {
+    const u = one(sql, "SELECT id, url, del FROM uploads WHERE uid = ? AND url = ? AND kind = 'avatar' AND gone = 0", uid, String(b.url || ""));
+    if (!u) return json({ error: "avatar gone" }, 422);
+    if (me && me.photo === u.url) return json({ error: "in use" }, 409);
+    await dropUploads(hub, sql, [u]);
+    return json({ ok: true });
+  }
   if (op === "profile-set") {
     const name = String(b.name || "").trim().normalize("NFC");
     const color = okColor(b.color) ? String(b.color).toLowerCase() : me ? me.color : "blue";
@@ -1433,7 +1455,8 @@ export async function social(hub, path, b) {
     if (me && !me.pub && pub) for (const r of all(sql, "SELECT a FROM follow_reqs WHERE b = ?", uid)) acceptReq(sql, r.a, uid, true); // 從不公開改成公開：還在等的追蹤要求直接算同意
     if (me) sql.exec("UPDATE users SET name = ?, color = ?, emoji = ?, photo = ?, bio = ?, th = ?, ig = ?, tw = ?, pub = ?, named = ? WHERE uid = ?", name, color, emoji, photo, bio, th, ig, tw, pub, me.name !== name ? Date.now() : me.named, uid);
     else sql.exec("INSERT INTO users (uid, name, color, emoji, photo, bio, th, ig, tw, pub, at, named) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)", uid, name, color, emoji, photo, bio, th, ig, tw, pub, Date.now());
-    await dropAvatars(hub, sql, uid, photo); // 換掉的、傳了沒用的大頭貼：從 ImgBB 刪掉
+    if (photo) sql.exec("UPDATE uploads SET used = ? WHERE uid = ? AND url = ? AND kind = 'avatar' AND gone = 0", Date.now(), uid, photo);
+    await dropAvatars(hub, sql, uid, photo); // 傳了沒用的、用過但比最近 AVATAR_KEEP 張還舊的大頭貼：從 ImgBB 刪掉
     return json({ ok: true, user: { name, color, pub: !!pub, ...(emoji ? { emoji } : {}), ...(photo ? { ph: photo } : {}) } });
   }
   if (op === "follow") {

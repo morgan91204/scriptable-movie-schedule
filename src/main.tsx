@@ -1578,7 +1578,7 @@ class App {
         <Section>
           {user ? this.profileCard(user, me.counts, user.hidden ? "個人頁目前被站長停用，別人看不到。" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(""), "讀取特典…") : this.go(() => this.profileListView("", kind), "讀取中…")), "", user.hidden ? { text: "已被停用", tone: "bad" } : user.pub ? { text: "公開", tone: "good" } : { text: "不公開", tone: "" }) : <Note kind="warn" text="還沒有設定暱稱：別人找不到你、不能追蹤你，貼文也是匿名。你還是可以追蹤別人。" />}
           <div class="pf-btns">
-            <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(user || null)); }}>{user ? <><span class="lg">編輯個人檔案</span><span class="sm">編輯檔案</span></> : "設定暱稱"}</button>
+            <button class="pf-btn" onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(user || null)); }}>{user ? <><span class="lg">編輯個人檔案</span><span class="sm">編輯檔案</span></> : "設定暱稱"}</button>
             {user && user.pub && !user.hidden ? <button class="pf-btn" onTap={() => this.shareProfile(user.name, true, user.code, { u: user, counts: me.counts })}><span class="lg">分享個人頁</span><span class="sm">分享</span></button> : null}
             {/* 只要網址（不帶名片圖、不開分享選單）：點一下複製 */}
             {user && user.pub && !user.hidden ? <button class="pf-btn icon" aria-label="複製個人頁連結" title="複製個人頁連結" onTap={() => this.copyProfileLink(user.name, true, user.code)}>{LINK_ICON}</button> : null}
@@ -1949,7 +1949,7 @@ class App {
       if (!me) return;
       this.hasProfile = !!me.user;
     }
-    if (!this.hasProfile) { this.profileDraft = null; this.go(() => this.profileEditView(null, true, true)); return; }
+    if (!this.hasProfile) { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(null, true, true)); return; }
     await this.askNotify();
   }
   pushSt = ""; // 這台裝置的通知狀態（on／off／needs-install／denied／unsupported），社群頁籤上的提醒用
@@ -2100,6 +2100,8 @@ class App {
   /** first = 第一次設定（有歡迎說明和「稍後再說」）；pushed = 是另外開的一頁（存好、跳過都要退回原本那一頁） */
   pfAvOpen = false; // 編輯個人檔案：頭像的選項有沒有展開
   pfLeaveAsk = false; // 編輯個人檔案按返回：正在問「儲存／捨棄修改／繼續編輯」
+  pfHist: string[] | null = null; // 用過的大頭貼（展開「更換頭像」時才讀；null = 還沒讀）
+  pfDrop = ""; // 正在問要不要移除的那張用過的照片
   pfCrop = ""; // 正在裁切的照片（這台裝置上的暫時網址）
   pfUp = false; // 大頭貼上傳中
   /** 裁切大頭貼：照片可以拖、可以縮放（兩指、滑鼠滾輪、下面的拉桿），圓框裡的就是頭像。只動這一塊畫面，不重畫整頁。
@@ -2157,7 +2159,7 @@ class App {
       </div>
     );
   }
-  profileEditView(user: Profile | null, first = false, pushed = false): string {
+  async profileEditView(user: Profile | null, first = false, pushed = false): Promise<string> {
     // 第一次設定：預設勾公開（要交朋友得公開；不想公開可以自己取消）
     // 第一次取暱稱：先填上 Google 帳號的名稱（去掉空白和符號、最多 16 個字），使用者可以改
     const sy0 = this.sync();
@@ -2183,6 +2185,25 @@ class App {
               const p = this.profileDraft!;
               try { await social("profile-set", { name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; { const was = this.meNow(); this.meKeep({ ...((was && was.user) || {}), name: p.name.trim(), color: p.color, emoji: p.emoji, ph: p.ph, pub: p.pub } as Profile, !!(was && was.admin)); } this.meMem = null; this.atMem = null; setProfileSkipped(false); await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
+    // 用過的大頭貼：展開「更換頭像」才讀一次
+    if (user && this.pfAvOpen && this.pfHist === null) this.pfHist = await social<{ list: string[] }>("avatar-list").then((r) => r.list || [], () => []);
+    const hist = (this.pfHist || []).slice(0, 6);
+    const dropAsk = this.pfDrop ? (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={() => { this.pfDrop = ""; }}></div>
+        <div class="dlg" role="alertdialog" aria-modal="true" aria-label="要移除這張照片嗎？">
+          <div class="dlg-tx"><b>要移除這張照片嗎？</b><p>移除後就不能再選回來，要用得重新上傳。</p></div>
+          <div class="dlg-col">
+            <button type="button" class="danger" onTap={async (v: Record<string, string>) => {
+              keep(v);
+              const url = this.pfDrop; this.pfDrop = "";
+              try { await social("avatar-drop", { url }); this.pfHist = (this.pfHist || []).filter((x) => x !== url); await this.ui.toast("已移除"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+            }}>移除</button>
+            <button type="button" onTap={() => { this.pfDrop = ""; }}>取消</button>
+          </div>
+        </div>
+      </div>
+    ) : null;
     // 按返回：改過任何一欄就先問（儲存／捨棄修改／繼續編輯，跟發文頁同一種），沒改直接走。第一次取暱稱的不問（有「稍後再說」）
     const sig = (x: typeof d) => JSON.stringify([x.name.trim(), x.color, x.emoji, x.ph, x.bio.trim(), x.th.trim(), x.ig.trim(), x.tw.trim(), !!x.pub]);
     const base = user ? sig({ name: user.name, color: user.color, emoji: user.emoji || "", ph: user.ph || "", bio: user.bio || "", th: user.th || "", ig: user.ig || "", tw: user.tw || "", pub: !!user.pub }) : "";
@@ -2214,12 +2235,22 @@ class App {
           <button class="pe-change" aria-expanded={this.pfAvOpen ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.pfAvOpen = !this.pfAvOpen; }}>{this.pfAvOpen ? "收起" : "更換頭像"}</button>
         </div>
         {this.pfAvOpen ? (
-          <Section hint="照片請放自己拍的、可以公開的；看得到你暱稱的人都看得到。不放照片就是底色加表情符號，選「字」用暱稱的第一個字。">
+          <Section hint="照片請放自己拍的、可以公開的；看得到你暱稱的人都看得到。用過的照片會留最近 6 張，點一下就能換回。不放照片就是底色加表情符號，選「字」用暱稱的第一個字。">
             <div class="nt-form pe-av">
               <div class="pe-ph">
                 <label class="pe-btn">{this.pfUp ? "上傳中…" : d.ph ? "換一張照片" : "上傳照片"}{this.pfUp ? null : <input type="file" accept="image/*" aria-label="上傳照片" onFile={pickPhoto} />}</label>
                 {d.ph ? <button class="pe-btn quiet" onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, ph: "" }; }}>不用照片</button> : null}
               </div>
+              {hist.length ? (
+                <div class="pe-hist" role="group" aria-label="用過的照片">
+                  {hist.map((u) => (
+                    <span class="ph-h">
+                      <button class={"ph-hb" + (u === d.ph ? " on" : "")} aria-label="換回這張照片" aria-pressed={u === d.ph ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, ph: u }; }}><img src={u} alt="" loading="lazy" /></button>
+                      {u !== (user ? user.ph || "" : "") && u !== d.ph ? <button class="ph-hx" aria-label="從用過的照片移除" onTap={(v: Record<string, string>) => { keep(v); this.pfDrop = u; }}><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" /></svg></button> : null}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
               <div class="em-grid">
                 <button class={"em" + (!d.emoji ? " on" : "")} aria-label="不用表情符號，用暱稱的第一個字" onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, emoji: "" }; }}>字</button>
                 {[...PROFILE_EMOJI, ...mine].map((e) => <button class={"em" + (e === d.emoji ? " on" : "")} aria-pressed={e === d.emoji ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.profileDraft = { ...this.profileDraft!, emoji: e }; }}>{e}</button>)}
@@ -2270,6 +2301,7 @@ class App {
           this.pfUp = false;
         }) : null}
         {ask}
+        {dropAsk}
       </Page>
     );
   }
@@ -2331,7 +2363,7 @@ class App {
           {this.profileCard(u, p.counts || null, p.self ? "這是你的個人頁（別人看到的不含你設成只有自己看得到的那幾筆）" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…") : this.go(() => this.profileListView(u.name, kind), "讀取中…")), mutualLine)}
           <div class="pf-btns">
             {p.self ? (
-              <button class="pf-btn" onTap={() => { this.profileDraft = null; this.go(() => this.profileEditView(u)); }}>編輯個人檔案</button>
+              <button class="pf-btn" onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(u)); }}>編輯個人檔案</button>
             ) : signedIn() ? (
               <button class={"pf-btn" + (p.following ? "" : " go")} onTap={async () => {
                 try { await social("follow", { name: u.name, on: !p!.following }); this.meMem = null; await this.ui.toast(p!.following ? "已取消追蹤" : `已追蹤 ${u.name}`); if (!p!.following) await this.askNickname(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
