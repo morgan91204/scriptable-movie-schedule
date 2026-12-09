@@ -44,11 +44,16 @@ if (!out || typeof out.cinemas !== "object") { console.log("喜樂、百老匯�
 const keepPrev = (only) => { let n = 0; for (const id of only || ids) if (!out.cinemas[id] && prev?.cinemas?.[id]) { out.cinemas[id] = prev.cinemas[id]; n++; } return n; };
 const save = () => fs.writeFileSync(outPath, JSON.stringify(out) + "\n");
 
-if (process.env.FORCE !== "1" && prev?.chainsAt && Date.now() - prev.chainsAt < EVERY) {
+// 上一份還新（6 小時內）就沿用；只有新加進來、上一份還沒有的影城先讀（讀不到的 6 小時內不再試）
+const fresh = process.env.FORCE !== "1" && prev?.chainsAt && Date.now() - prev.chainsAt < EVERY;
+const miss = fresh ? ids.filter((id) => !prev.cinemas?.[id] && !(Date.now() - (prev.chainsMiss?.[id] || 0) < EVERY)) : ids;
+out.chainsMiss = { ...(prev?.chainsMiss || {}) };
+if (fresh && !miss.length) {
   keepPrev(); out.chainsAt = prev.chainsAt; save();
   console.log(`喜樂、百老匯、中影、票捷官網場次：上一份還新（${Math.round((Date.now() - prev.chainsAt) / 60000)} 分鐘前），沿用`);
   process.exit(0);
 }
+if (fresh) keepPrev();
 
 let reqs = 0;
 async function get(url, opt = {}) {
@@ -262,7 +267,7 @@ function alignTitles(id, schedules) {
  *  tidy（片名）、text（拿掉標籤）、today、label（「2D/英語」→「數位 英語」）、ratingOf（「保護級(6+)」→「保護級」）、nextDay、lang（中→華語…）、late（凌晨場放實際日期？） */
 const siteCtx = (id) => ({ id, get, add, tidy, text, today, label, ratingOf, nextDay, lang: TIXI_LANG, late: !id.startsWith("at-") });
 const got = [], failed = [];
-for (const id of ids) {
+for (const id of miss) {
   let s = null;
   try { s = VISTA[id] ? await vista(...VISTA[id]) : CMPC[id] ? await cmpc(CMPC[id]) : TIXI[id] ? await tixi(TIXI[id]) : PAGE[id] ? (id.startsWith("miramar") ? await miramar(PAGE[id]) : await mld(PAGE[id])) : await (await import(`./sites/${SITES[id]}.mjs`)).default(siteCtx(id)); } catch (_) { s = null; }
   const n = s ? Object.values(s).flat().reduce((a, m) => a + m.versions.reduce((b, v) => b + v.times.length, 0), 0) : 0;
@@ -272,6 +277,8 @@ for (const id of ids) {
   got.push(`${id} ${Object.keys(s).length} 天 ${n} 場`);
 }
 const kept = keepPrev(failed);
-if (got.length) out.chainsAt = Date.now(); else if (prev?.chainsAt) out.chainsAt = prev.chainsAt;
+for (const id of failed) out.chainsMiss[id] = Date.now();
+for (const id of Object.keys(out.chainsMiss)) if (out.cinemas[id] || !ids.includes(id)) delete out.chainsMiss[id];
+if (got.length && !fresh) out.chainsAt = Date.now(); else if (prev?.chainsAt) out.chainsAt = prev.chainsAt;
 save();
 console.log(`喜樂、百老匯、中影、票捷官網場次：${got.join("、") || "都沒讀到"}${failed.length ? `；讀不到 ${failed.join("、")}（沿用上一份 ${kept} 間）` : ""}；請求 ${reqs} 個`);
