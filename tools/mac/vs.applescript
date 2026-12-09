@@ -13,17 +13,26 @@ on run argv
 			my closeWin(wid)
 			return "威秀：被擋了"
 		end if
-		set s to my js(wid, "[...new Set([...document.querySelectorAll('a[href]')].map(a=>a.href).filter(h=>/theater\\/detail\\.aspx\\?id=\\d+/i.test(h)).map(h=>h.match(/id=(\\d+)/)[1]))].join(',')")
+		-- 威秀影城是 detail.aspx?id=N，MUVIE CINEMAS 是 detail2.aspx?id=N（記成 mN）
+		set s to my js(wid, "[...new Set([...document.querySelectorAll('a[href]')].map(a=>a.href).map(h=>h.match(/theater\\/detail(2?)\\.aspx\\?id=(\\d+)/i)).filter(Boolean).map(m=>(m[1]?'m':'')+m[2]))].join(',')")
 		set AppleScript's text item delimiters to ","
 		repeat with i in (text items of s)
 			if (i as text) is not "" and (ids does not contain (i as text)) then set end of ids to (i as text)
 		end repeat
 		set AppleScript's text item delimiters to ""
 	end repeat
+	-- MUVIE CINEMAS 台北松仁、台中 TIGER CITY：清單頁上不一定有連結，固定補上
+	repeat with i in {"m23", "m12"}
+		if ids does not contain (i as text) then set end of ids to (i as text)
+	end repeat
 	set got to 0
 	repeat with i in ids
 		delay 3
-		my openUrl(wid, "https://www.vscinemas.com.tw/theater/detail.aspx?id=" & i)
+		if (i as text) starts with "m" then
+			my openUrl(wid, "https://www.vscinemas.com.tw/theater/detail2.aspx?id=" & text 2 thru -1 of (i as text))
+		else
+			my openUrl(wid, "https://www.vscinemas.com.tw/theater/detail.aspx?id=" & i)
+		end if
 		if my blocked(wid) then exit repeat
 		set h to my js(wid, "(()=>{const c=document.documentElement.cloneNode(true);c.querySelectorAll('script,style,noscript,svg,link,meta,iframe,img,select,header,footer').forEach(e=>e.remove());return '<!-- '+location.href+' -->'+c.outerHTML})()")
 		if length of h > 5000 then
