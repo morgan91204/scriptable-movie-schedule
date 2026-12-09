@@ -205,7 +205,7 @@ class App {
       { id: "cinemas", label: "影城", icon: "building" },
       ...(this.sync() ? [{ id: "activity", label: "社群", icon: "people" }] : []),
       // 網頁版：最右邊是自己的大頭貼＝我的個人頁（設定從個人頁右上角的齒輪進去，使用者定的）
-      this.sync() ? { id: "me", label: "我的個人頁", icon: "avatar" } : { id: "settings", label: "設定", icon: "gear" },
+      this.sync() ? { id: "me", label: "個人頁", icon: "avatar" } : { id: "settings", label: "設定", icon: "gear" },
     ];
   }
   unread = 0; // 還沒看過的社群通知有幾筆
