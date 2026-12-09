@@ -213,8 +213,10 @@ g.ShareSheet = {
 // 在這台裝置上用 canvas 畫，不經過伺服器。畫不出來或系統不能分享圖片時，退回只分享文字
 type CardSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; bio: string; stats: { n: number; label: string }[]; socials: { name: string; handle: string }[]; link: string; cta?: string };
 const FONT = '-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
-/** 圖卡上的標語（品牌標記下面那一行），各種圖卡共用 */
-const TAGLINE = "全台電影場次・我的片單";
+/** 圖卡上的標語（品牌標記下面那一行），各種圖卡共用；跟宣傳圖、網頁介紹同一句 */
+const TAGLINE = "影迷的每一個片刻";
+/** 圖卡上的品牌色：跟 App 圖示的橘色播放鍵同一色系（App 介面本身維持藍色） */
+const BRAND = "#ff9f0a";
 /** 圖卡上分數的顏色（7 分以上綠、4 分以上黃、其他紅）：圖卡是深色底，跟 App 深色模式的評分顏色一樣 */
 const SCORE_COL = ["#30d158", "#ffb340", "#ff6961"];
 function wrapText(c: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
@@ -279,8 +281,8 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
   c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 40px ${FONT}`; c.fillText("片刻", lx, footY + 66);
   c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText(TAGLINE, lx, footY + 114); const tagEnd = lx + c.measureText(TAGLINE).width;
   // 右邊的「來追蹤我」後面的箭頭用畫的（字型的 › 在不同裝置上高低不一樣）
-  c.textAlign = "right"; c.fillStyle = "#0a84ff"; c.font = `600 34px ${FONT}`; c.fillText(sp.cta || "來追蹤我", W - X - 30, footY + 66);
-  c.strokeStyle = "#0a84ff"; c.lineWidth = 4.5; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(W - X - 14, footY + 42); c.lineTo(W - X - 3, footY + 54); c.lineTo(W - X - 14, footY + 66); c.stroke();
+  c.textAlign = "right"; c.fillStyle = BRAND; c.font = `600 34px ${FONT}`; c.fillText(sp.cta || "來追蹤我", W - X - 30, footY + 66);
+  c.strokeStyle = BRAND; c.lineWidth = 4.5; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(W - X - 14, footY + 42); c.lineTo(W - X - 3, footY + 54); c.lineTo(W - X - 14, footY + 66); c.stroke();
   c.fillStyle = "#98989d"; c.font = `30px ${FONT}`; c.fillText(sp.link.replace(/^https?:\/\//, ""), W - X, footY + 114, Math.min(CW * 0.6, W - X - tagEnd - 28)); // 不壓到左邊的標語
   return new Promise((res) => cv.toBlob((b) => res(b), "image/png"));
 }
@@ -350,7 +352,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
   drawFace(c, face, X + av / 2, y + av / 2, av / 2);
   c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
-  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = "#0a84ff"; c.fillText(String(sp.year), W - X - 26, y + 43);
+  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(255,159,10,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + 43);
   c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 38px ${FONT}`; c.fillText(sp.name, X + av + 22, y + 38, CW - av - 22 - yw - 20);
   c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText("我的電影年度回顧", X + av + 22, y + 76);
   y += av + gap;
@@ -400,7 +402,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
     const bx0 = X + 26, bwid = (CW - 52 - 11 * 12) / 12, top = y + 24, base = y + hh - 46, peak = sp.months.indexOf(mx);
     sp.months.forEach((v, i) => {
       const h2 = v ? Math.max(8, (v / mx) * (base - top)) : 6;
-      c.fillStyle = !v ? "rgba(10,132,255,.22)" : i === peak ? "#ff9f0a" : "#0a84ff"; rr(c, bx0 + i * (bwid + 12), base - h2, bwid, h2, 5); c.fill();
+      c.fillStyle = !v ? "rgba(255,159,10,.2)" : i === peak ? BRAND : "rgba(255,159,10,.55)"; // 看最多的那個月最亮 rr(c, bx0 + i * (bwid + 12), base - h2, bwid, h2, 5); c.fill();
       c.fillStyle = "#98989d"; c.font = `22px ${FONT}`; c.textAlign = "center"; c.fillText(String(i + 1), bx0 + i * (bwid + 12) + bwid / 2, base + 28);
     });
     c.textAlign = "left";
@@ -437,7 +439,7 @@ async function topCard(sp: TopSpec, kind: "story" | "post", withPosters = true):
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
   drawFace(c, face, X + av / 2, y + av / 2, av / 2);
   c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
-  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = "#0a84ff"; c.fillText(String(sp.year), W - X - 26, y + 43);
+  rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(255,159,10,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + 43);
   c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 38px ${FONT}`; c.fillText(sp.name, X + av + 22, y + 38, CW - av - 22 - yw - 20);
   c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText("我排的名次・我的評分", X + av + 22, y + 76);
   y += av + (story ? 40 : 28);
@@ -595,7 +597,7 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   const LG = 84, my = fy + qr - LG / 2 + 22 - 8; // 左邊跟右邊對齊底部：標記貼齊 QR Code 的下緣，下面那行字跟「掃描看這部片」同一條基線
   c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `800 66px ${FONT}`;
   if (logo) { c.save(); rr(c, X, my - LG / 2 - 22, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 22, LG, LG); c.restore(); c.fillText("片刻", X + LG + 20, my - 22); } else c.fillText("片刻", X, my - 22);
-  c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 30px ${FONT}`; c.textBaseline = "alphabetic"; c.fillText("全台電影場次・討論區", X, fy + qr + 34);
+  c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 30px ${FONT}`; c.textBaseline = "alphabetic"; c.fillText(TAGLINE, X, fy + qr + 34);
   if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 25px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
   c.textAlign = "left"; c.textBaseline = "alphabetic";
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }

@@ -1,7 +1,7 @@
 {
   "name": "片刻",
   "short_name": "片刻",
-  "description": "影迷的每一個片刻：查場次、記片單、寫短評、收特典",
+  "description": "影迷的每一個片刻：查場次、記片單、寫心得、收特典",
   "lang": "zh-Hant",
   "start_url": "/",
   "scope": "/",
