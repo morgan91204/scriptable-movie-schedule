@@ -8,7 +8,7 @@ import fs from "node:fs";
 
 const [nearPath, outPath, prevPath = "", atPath = ""] = process.argv.slice(2);
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
-const EVERY = 6 * 3600e3, MAX_REQ = 500, GAP = 500;
+const EVERY = 6 * 3600e3, MAX_REQ = 700, GAP = 500;
 // 場次通的影城代碼 → 官網（喜樂時代、百老匯是同一套售票系統）
 const VISTA = {
   "century-nangang": ["https://www.centuryasia.com.tw/Movie/", "Nangang"],
@@ -28,8 +28,9 @@ const SITES = {
   "at-t03311": "tyac", "at-t04426": "times", "at-t04902": "shanming",
   // 南投戲院（nantou）先不用：2026-12-10 片單一樣但時間幾乎都跟開眼不同（高寮大劫官網 14:40、16:50，開眼 14:35），併起來會兩邊混在一起
   "at-t06602": "ntmovie", "at-t06623": "cmmovie", "at-t07726": "kfa", "at-t03804": "hccc",
-  "century-kaohsiung": "ksml", "at-t02a06": "halar", "at-t03302": "sbc",
+  "at-t02a06": "halar", "at-t03302": "sbc",
   "at-t03904": "ilan3", "at-t04404": "srm", "at-t04405": "ccmovie",
+  "century-kaohsiung": "ksml", // 一部片一天問一次（約 120 個請求），放最後：用完上限也不會害到別間
   // 宜蘭日新（ilan2）先不用：2026-12-10 官網 6 場、開眼 14 場，時間也對不上（官網 13:25、開眼 13:30），併起來會兩邊混在一起
 };
 const ids = [...Object.keys(VISTA), ...Object.keys(CMPC), ...Object.keys(TIXI), ...Object.keys(PAGE), ...Object.keys(SITES)].filter((id) => !process.env.CHAINS_ONLY || process.env.CHAINS_ONLY.split(",").includes(id)); // CHAINS_ONLY：測試時只讀這幾間
