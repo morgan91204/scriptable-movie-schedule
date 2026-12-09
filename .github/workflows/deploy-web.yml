@@ -57,4 +57,10 @@ jobs:
             echo "$p $code"
             [ "$code" = "200" ] || exit 1
           done
-          curl -fsS https://app.twmovietime.workers.dev/app.js | grep -q "$V" || { echo "線上 app.js 不是這一版"; exit 1; }
+          # app.js 在 Cloudflare 邊緣可能還留著舊的幾秒：帶不同的參數重試，最多等 1 分鐘
+          ok=""
+          for i in 1 2 3 4 5 6; do
+            curl -fsS "https://app.twmovietime.workers.dev/app.js?t=$(date +%s)" | grep -q "$V" && { ok=1; break; }
+            sleep 10
+          done
+          [ -n "$ok" ] || { echo "線上 app.js 不是這一版"; exit 1; }
