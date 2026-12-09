@@ -7,6 +7,7 @@
     "test": "node test/run.mjs vs"
   },
   "devDependencies": {
+    "@fontsource/noto-sans-tc": "5.3.2",
     "@types/scriptable-ios": "^1.7.9",
     "esbuild": "^0.28.2",
     "linkedom": "^0.18.15",

@@ -212,7 +212,21 @@ g.ShareSheet = {
 // ── 個人頁名片圖：分享個人頁時附上一張圖（頭像、暱稱、四個數字、自介、社群帳號、片刻的網址）──
 // 在這台裝置上用 canvas 畫，不經過伺服器。畫不出來或系統不能分享圖片時，退回只分享文字
 type CardSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; bio: string; stats: { n: number; label: string }[]; socials: { name: string; handle: string }[]; link: string; cta?: string };
-const FONT = '-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+// 分享圖卡用思源黑體（Noto Sans TC，可商用）：每台手機畫出來的圖都一樣，不會用到只限 Apple 裝置的蘋方。
+// 字型檔放在靜態檔（/fonts/nst.css，照 Unicode 範圍切塊），畫之前只下載這張圖用到的字；讀不到就退回系統字
+const FONT = '"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+let cardCss: Promise<void> | null = null;
+/** 圖卡程式裡寫死的字（標題、單位、說明）：改了圖卡上的字要一起補 */
+const CARD_CHARS = "…・一事今來分刻名回年度影愛我排曆最檔次片的萬行評蹤追這部電顧（）";
+/** 畫圖卡前先把這張圖會用到的字載好（最多等 5 秒，超過就用系統字畫） */
+async function cardFont(text: string): Promise<void> {
+  try {
+    if (!cardCss) cardCss = new Promise<void>((res) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/fonts/nst.css"; l.onload = () => res(); l.onerror = () => res(); document.head.appendChild(l); });
+    const chars = Array.from(new Set(Array.from(text + TAGLINE + CARD_CHARS + "0123456789 "))).join("");
+    const load = cardCss.then(() => Promise.all(["400", "600", "700"].map((w) => document.fonts.load(`${w} 32px "Noto Sans TC"`, chars)))).then(() => undefined);
+    await Promise.race([load, new Promise<void>((res) => setTimeout(res, 5000))]);
+  } catch (_) { /* 用系統字 */ }
+}
 /** 圖卡上的標語（品牌標記下面那一行），各種圖卡共用；跟宣傳圖、網頁介紹同一句 */
 const TAGLINE = "影迷的每一個片刻";
 /** 圖卡上的品牌色：跟 App 圖示的橘色播放鍵同一色系（App 介面本身維持藍色） */
@@ -232,6 +246,7 @@ function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 async function profileCard(sp: CardSpec): Promise<Blob | null> {
+  await cardFont(JSON.stringify(sp));
   const [face, logo] = await Promise.all([faceImg(sp.photo), loadImg("/icon-192.png", false)]);
   const W = 1200, P = 64, IN = 56; // 圖寬、外框到卡片、卡片內距
   const cv = document.createElement("canvas"); cv.width = W; cv.height = 1400;
@@ -335,6 +350,7 @@ function drawQr(c: CanvasRenderingContext2D, text: string, x: number, y: number,
   return true;
 }
 async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true): Promise<Blob | null> {
+  await cardFont(JSON.stringify(sp));
   const story = kind === "story", W = 1080, H = story ? 1920 : 1350;
   // 限時動態上下會被 IG 的帳號列、回覆列蓋住，內容收在中間
   const X = 72, CW = W - X * 2, T = story ? 226 : 60, B = H - (story ? 256 : 56);
@@ -424,6 +440,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
 // ── 年度前十分享圖：海報牆，每張標名次、片名、我的分數 ──
 type TopSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; year: number; head: string; items: { poster: string; s: number; title: string }[]; link: string; scan: string };
 async function topCard(sp: TopSpec, kind: "story" | "post", withPosters = true): Promise<Blob | null> {
+  await cardFont(JSON.stringify(sp));
   const story = kind === "story", W = 1080, H = story ? 1920 : 1350;
   const X = 72, CW = W - X * 2, T = story ? 226 : 60, B = H - (story ? 256 : 56);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -494,6 +511,7 @@ async function topCard(sp: TopSpec, kind: "story" | "post", withPosters = true):
 // ── 短評分享圖（限時動態 1080×1920）：參考 IG／Threads 把留言分享到限動——模糊的海報當背景，中間一張短評卡，下面是片刻標記＋QR Code ──
 type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
 async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
+  await cardFont(JSON.stringify(sp));
   const W = 1080, H = 1920, T = 226, B = H - 256; // 上下留給 IG 的帳號列、回覆列
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d"); if (!c) return null;

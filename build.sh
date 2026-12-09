@@ -60,6 +60,13 @@ printf 'export const DEPLOYED = "%s";\n' "$VERSION" > web/version.js
 rm -rf web/site && mkdir -p web/site/about web/site/privacy
 cp web/public/index.html web/public/app.js web/public/manifest.webmanifest web/public/icon-180.png web/public/icon-192.png web/public/icon-512.png web/public/og.png web/site/
 cp web/public/sw.js.txt web/site/sw.js
+# 分享圖卡用的字型：思源黑體（Noto Sans TC，SIL Open Font License，可商用）。照 Unicode 範圍切成很多小檔，
+# 畫圖卡時只下載用到的那幾塊；只放 400／600／700 三種粗細（500、800 會自動對到最接近的）。授權書一起放
+mkdir -p web/site/fonts/nst
+NST=node_modules/@fontsource/noto-sans-tc
+for w in 400 600 700; do cp $NST/files/noto-sans-tc-*-$w-normal.woff2 web/site/fonts/nst/; done
+cat $NST/400.css $NST/600.css $NST/700.css | sed 's#url(./files/#url(/fonts/nst/#g; s#, url([^)]*\.woff)[^;]*##g' > web/site/fonts/nst.css
+cp $NST/LICENSE web/site/fonts/OFL.txt
 cp web/pages/about.html.txt web/site/about/index.html
 cp web/pages/privacy.html.txt web/site/privacy/index.html
 printf '{"version":"%s"}\n' "$VERSION" > web/site/version.json  # 網頁版用來判斷「現在上線的是哪一版」

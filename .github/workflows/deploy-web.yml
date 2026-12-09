@@ -52,7 +52,7 @@ jobs:
           [ "$live" = "$V" ] || { echo "線上 version.json 是 '$live'，應該是 '$V'"; exit 1; }
           api=$(curl -fsS "https://app.twmovietime.workers.dev/api/version?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
           [ "$api" = "$V" ] || { echo "/api/version 是 '$api'，應該是 '$V'"; exit 1; }
-          for p in / /app.js /sw.js /manifest.webmanifest /og.png /icon-180.png /icon-192.png /icon-512.png /about/ /privacy/; do
+          for p in / /app.js /sw.js /manifest.webmanifest /fonts/nst.css /og.png /icon-180.png /icon-192.png /icon-512.png /about/ /privacy/; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "https://app.twmovietime.workers.dev$p")
             echo "$p $code"
             [ "$code" = "200" ] || exit 1
