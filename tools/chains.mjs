@@ -19,7 +19,10 @@ const CMPC = { "cmpc-wonderful": "https://wonderful.movie.com.tw", "cmpc-ptcinem
 // 票捷 Tixi：首頁選日期送出（公開的時刻查詢表單，不用登入），一次讀 7 天
 const TIXI = { "at-t02a03": "https://breezecinemas.tixi.com.tw", "at-t02a05": "https://governor.tixi.com.tw", "at-t02e03": "https://fmmfilmmate.tixi.com.tw" };
 // 威尼斯（venice.tixi.com.tw）不用：「水影威尼斯」廳不開放網路訂票，官網不列那一廳的場次（2026-12-10 少了一半），照舊用開眼
-const ids = [...Object.keys(VISTA), ...Object.keys(CMPC), ...Object.keys(TIXI)].filter((id) => !process.env.CHAINS_ONLY || process.env.CHAINS_ONLY.split(",").includes(id)); // CHAINS_ONLY：測試時只讀這幾間
+// 一頁就有全部日期的：美麗華（場次通也有，官網為主）、台鋁（開眼的戲院）
+// 斗六環球中華（www.uch-movies.tw）不用：官網對雲端回應 403，不繞過
+const PAGE = { "miramar-dazhi": "https://www.miramarcinemas.tw/Timetable/Index", "at-t07712": "https://mldcinema.com.tw/TimeList.php" };
+const ids = [...Object.keys(VISTA), ...Object.keys(CMPC), ...Object.keys(TIXI), ...Object.keys(PAGE)].filter((id) => !process.env.CHAINS_ONLY || process.env.CHAINS_ONLY.split(",").includes(id)); // CHAINS_ONLY：測試時只讀這幾間
 
 const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -163,6 +166,55 @@ async function tixi(host) {
   return schedules;
 }
 
+const PAGE_RATING = [[/普遍/, "普遍級"], [/保護/, "保護級"], [/12/, "輔12級"], [/15/, "輔15級"], [/限制/, "限制級"]];
+const ratingOf = (t) => (PAGE_RATING.find(([re]) => re.test(t || "")) || [])[1] || "";
+const nextDay = (d) => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+/** 美麗華：一部片一塊，每天每個廳一組（「中文(CHI)」「IMAX」「Dolby Cinema」，跟場次通的寫法一樣）。
+ *  凌晨場排在前一天那一組的最後：場次通的影城凌晨場放在實際日期（lateOnOwnDate），這裡跟著移到隔天 */
+async function miramar(url) {
+  const html = await get(url);
+  const schedules = {};
+  const year = Number(today.slice(0, 4)), month = Number(today.slice(5, 7));
+  for (const blk of html.split('<div class="timetable_list row">').slice(1)) {
+    const title = tidy(text((/<div class="title">([\s\S]*?)<\/div>/.exec(blk) || [])[1]));
+    if (!title) continue;
+    const runtime = Number((/片長:\s*(\d+)/.exec(blk) || [])[1]) || 0;
+    const rating = ratingOf((/badge_movie_level[^"]*">([^<]*)</.exec(blk) || [])[1]);
+    for (const g of blk.matchAll(/<div class="block [0-9a-f-]{36}\s+(\d+)月(\d+)日">[\s\S]*?<div class="room">(?:<i[^>]*>[^<]*<\/i>)?([^<]*)<\/div>\s*<div class="time_area">([\s\S]*?)<\/div>/g)) {
+      const mo = Number(g[1]), y = mo < month - 6 ? year + 1 : year;
+      const day = `${y}-${String(mo).padStart(2, "0")}-${String(Number(g[2])).padStart(2, "0")}`;
+      const lab = tidy(g[3]) || "一般場";
+      for (const t of g[4].matchAll(/booking_time">(\d\d:\d\d)/g)) {
+        const d = t[1] < "05:00" ? nextDay(day) : day;
+        if (d >= today) add(schedules, d, title, runtime, rating, lab, t[1]);
+      }
+    }
+  }
+  return schedules;
+}
+/** 台鋁（MLD）：一部片一塊，「看其他日期」裡每天一組時間；版本寫在 MovieVer（目前都空白）。開眼的戲院：凌晨場照開眼放在前一個營業日 */
+async function mld(url) {
+  const html = await get(url);
+  const schedules = {};
+  for (const blk of html.split('<div class="showingBox">').slice(1)) {
+    let title = tidy(text((/<div class="title">([\s\S]*?)<\/div>/.exec(blk) || [])[1]));
+    // 片名前面的「(中)」「(英)」「(ATMOS)」是版本：移到版本
+    const pre = [];
+    for (let m; (m = /^\(([^)]{1,8})\)\s*/.exec(title)); title = title.slice(m[0].length)) pre.push(TIXI_LANG[m[1]] || m[1]);
+    if (!title) continue;
+    const runtime = Number((/片長：<span>(\d+)/.exec(blk) || [])[1]) || 0;
+    const rating = ratingOf((/級別：<span>([^<]*)/.exec(blk) || [])[1]);
+    const ver = text((/class="MovieVer">([^<]*)/.exec(blk) || [])[1]);
+    const lab = [...pre, ver ? label(ver.replace(/\s+/g, "/")) : ""].filter(Boolean).join(" ") || "一般場";
+    for (const it of blk.split('<div class="item">').slice(1)) {
+      const day = (/<dt>(\d{4}-\d\d-\d\d)/.exec(it) || [])[1];
+      if (!day || day < today) continue;
+      for (const t of it.matchAll(/computerid=\d+"[^>]*>\s*(\d\d:\d\d)/g)) add(schedules, day, title, runtime, rating, lab, t[1]);
+    }
+  }
+  return schedules;
+}
+
 // 片名改成場次通那一間的寫法（中影寫「南國再見，南國 4K數位修復」、場次通寫「南國再見,南國」）：
 // 只留文字和數字、拿掉重映字樣後一樣，或其中一個是另一個的開頭（官網片名太長被截掉）才算同一部
 const plain = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/4k|數位修復|修復|重映|數位|紀念版|版$/g, "").replace(/[^\p{L}\p{N}]/gu, "");
@@ -197,7 +249,7 @@ function alignTitles(id, schedules) {
 const got = [], failed = [];
 for (const id of ids) {
   let s = null;
-  try { s = VISTA[id] ? await vista(...VISTA[id]) : CMPC[id] ? await cmpc(CMPC[id]) : await tixi(TIXI[id]); } catch (_) { s = null; }
+  try { s = VISTA[id] ? await vista(...VISTA[id]) : CMPC[id] ? await cmpc(CMPC[id]) : TIXI[id] ? await tixi(TIXI[id]) : id.startsWith("miramar") ? await miramar(PAGE[id]) : await mld(PAGE[id]); } catch (_) { s = null; }
   const n = s ? Object.values(s).flat().reduce((a, m) => a + m.versions.reduce((b, v) => b + v.times.length, 0), 0) : 0;
   if (!n) { failed.push(id); continue; }
   alignTitles(id, s);

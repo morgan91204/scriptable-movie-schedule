@@ -180,7 +180,7 @@ if (cmd === "parse") {
   const at = Number(d.stAt || d.updated) || 0;
   const ids = Object.keys(d.cinemas).filter((id) =>
     (/^showtimes-/.test(id) && Date.now() - at > ST_STALE) ||
-    (/^(vscinemas|skcinemas|century|broadway|cmpc|at)-/.test(id) && Date.now() - (Number(d.cinemas[id].at) || 0) > ST_STALE));
+    (/^(vscinemas|skcinemas|century|broadway|cmpc|miramar|at)-/.test(id) && Date.now() - (Number(d.cinemas[id].at) || 0) > ST_STALE));
   if (!ids.length) process.exit(0);
   for (const id of ids) delete d.cinemas[id];
   fs.writeFileSync(a1, JSON.stringify(d) + "\n");
