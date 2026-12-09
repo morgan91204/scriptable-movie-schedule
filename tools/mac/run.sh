@@ -1,8 +1,8 @@
 #!/bin/zsh
-# 片刻：從這台 Mac（住家網路）讀秀泰、新光、威秀官網的公開場次頁，原樣（gzip）傳到片刻的伺服器，由資料流程解析（tools/mac.mjs）。
-# 由 launchd 叫：登入後馬上一次、之後每 2 小時一次（~/Library/LaunchAgents/tw.pianke.mac.plist）；台灣時間凌晨 2～7 點不讀。
-# 只讀公開的場次頁，不登入、不碰訂票；秀泰、新光用 curl，威秀用一般的 Safari（vs.applescript）。
-# 不用人顧：每次各自獨立（這次失敗下次照跑）、請求失敗自動重試、Safari 卡住 10 分鐘就強制結束、不會兩次疊在一起跑、
+# 片刻：從這台 Mac（住家網路）讀秀泰、新光、威秀，和雲端讀不到的環球中華、高雄環球、威尼斯官網的公開場次頁，原樣（gzip）傳到片刻的伺服器，由資料流程解析（tools/mac.mjs）。
+# 由 launchd 叫：登入後馬上一次、之後每 2 小時一次（~/Library/LaunchAgents/tw.pianke.mac.plist），半夜也讀。
+# 只讀公開的場次頁，不登入、不碰訂票；秀泰、新光用 curl，威秀和其他幾間用一般的 Safari（vs.applescript）。
+# 不用人顧：每次各自獨立（這次失敗下次照跑）、請求失敗自動重試、Safari 卡住 15 分鐘就強制結束、不會兩次疊在一起跑、
 # 每天從程式庫更新一次這兩支程式（下載不完整就留舊的）。
 set -u
 DIR="$HOME/pianke-mac"; D="$DIR/out"; LOG="$DIR/log.txt"; LOCK="$DIR/lock"
@@ -11,9 +11,7 @@ API="${PIANKE_API:-https://app.twmovietime.workers.dev/api/mac}"
 UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 log() { echo "$(date '+%m/%d %H:%M') $*" >> "$LOG"; }
 mkdir -p "$D"
-H=$(TZ=Asia/Taipei date +%H)
-# 剛安裝完的第一次（first）不管幾點都跑
-if [ "${1:-}" != "now" ] && [ ! -f "$DIR/first" ] && [ "$H" -ge 2 ] && [ "$H" -lt 7 ]; then exit 0; fi
+# 整天都讀（2026-12 起半夜也讀，使用者同意的）
 rm -f "$DIR/first"
 
 # 不要兩次疊在一起跑；上一次留下的鎖超過 30 分鐘（當機、斷電）就當作沒有
@@ -58,10 +56,10 @@ for c in 1001 1002 1003 1004 1005; do
   else out+=("新光$c:讀不到"); fi
 done
 
-# 威秀：curl 會被擋，用 Safari 開各影城的介紹頁。10 分鐘還沒結束就當作卡住：結束這次、把 Safari 關掉（下次重開）
+# 威秀（和環球中華、高雄環球、威尼斯）：curl 會被擋，用 Safari 開。15 分鐘還沒結束就當作卡住：結束這次、把 Safari 關掉（下次重開）
 osascript "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1 &
 P=$!
-for i in {1..${PIANKE_VS_WAIT:-600}}; do kill -0 $P 2>/dev/null || break; sleep 1; done
+for i in {1..${PIANKE_VS_WAIT:-900}}; do kill -0 $P 2>/dev/null || break; sleep 1; done
 if kill -0 $P 2>/dev/null; then
   kill $P 2>/dev/null; sleep 2; kill -9 $P 2>/dev/null
   osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 & sleep 15
@@ -69,11 +67,14 @@ if kill -0 $P 2>/dev/null; then
   out+=("威秀:卡住，已重開Safari")
 fi
 wait $P 2>/dev/null
-n=0; bad=0
+n=0; m=0; bad=0
 for f in "$D"/vs-*.html(N); do
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then n=$((n+1)); else bad=$((bad+1)); fi
 done
-out+=("威秀:${n}間")
+for f in "$D"/(uch|um|vn)-*.html(N); do
+  r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then m=$((m+1)); else bad=$((bad+1)); fi
+done
+out+=("威秀:${n}間" "其他影城:${m}頁")
 [ $bad -gt 0 ] && out+=("上傳失敗:${bad}")
 log "${out[*]}"
 tail -n 300 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
