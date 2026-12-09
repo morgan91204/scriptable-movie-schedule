@@ -5234,11 +5234,11 @@ export function giftSizeLabel(size?: string): string {
 /** 影廳版本（選填）：確定是一般版才選「一般版」 */
 export const GIFT_HALLS: { id: string; label: string }[] = [{ id: "", label: "不指定" }, { id: "std", label: "一般版" }, { id: "imax", label: "IMAX" }, { id: "4dx", label: "4DX" }, { id: "dolby", label: "Dolby" }, { id: "screenx", label: "ScreenX" }, { id: "other", label: "其他" }];
 export const giftKind = (id: string) => GIFT_KINDS.find((x) => x.id === id) || GIFT_KINDS[GIFT_KINDS.length - 1];
-/** 特典的顯示名稱，照實際填的內容組：「A3 海報」「A3 海報 · IMAX 版」「海報 · 一般版」；有自己填名稱就用名稱當前半段 */
+/** 特典的顯示名稱，照實際填的內容組：「A3 海報」「A3 海報・IMAX 版」「海報・一般版」；有自己填名稱就用名稱當前半段 */
 export function giftLabel(g: { kind: string; size?: string; hall?: string; name: string }): string {
   const base = g.kind === "poster" ? (giftSizeLabel(g.size) ? `${giftSizeLabel(g.size)} 海報` : "海報") : g.kind === "card" ? "小卡／票卡" : "特典";
   const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
-  return [g.name || base, hall ? (hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版`) : ""].filter(Boolean).join(" · ");
+  return [g.name || base, hall ? (hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版`) : ""].filter(Boolean).join("・");
 }
 /** 自己上傳（存在 ImgBB）的特典照片：只當那一筆特典的圖，不會變成電影海報 */
 export const giftMine = (path: string): boolean => /^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(path || "");

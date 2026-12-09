@@ -213,6 +213,10 @@ g.ShareSheet = {
 // 在這台裝置上用 canvas 畫，不經過伺服器。畫不出來或系統不能分享圖片時，退回只分享文字
 type CardSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; bio: string; stats: { n: number; label: string }[]; socials: { name: string; handle: string }[]; link: string; cta?: string };
 const FONT = '-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+/** 圖卡上的標語（品牌標記下面那一行），各種圖卡共用 */
+const TAGLINE = "全台電影場次・我的片單";
+/** 圖卡上分數的顏色（7 分以上綠、4 分以上黃、其他紅）：圖卡是深色底，跟 App 深色模式的評分顏色一樣 */
+const SCORE_COL = ["#30d158", "#ffb340", "#ff6961"];
 function wrapText(c: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
   const out: string[] = []; let cur = "";
   for (const ch of Array.from(String(text || "").replace(/\s+/g, " ").trim())) {
@@ -226,7 +230,7 @@ function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 async function profileCard(sp: CardSpec): Promise<Blob | null> {
-  const face = await faceImg(sp.photo);
+  const [face, logo] = await Promise.all([faceImg(sp.photo), loadImg("/icon-192.png", false)]);
   const W = 1200, P = 64, IN = 56; // 圖寬、外框到卡片、卡片內距
   const cv = document.createElement("canvas"); cv.width = W; cv.height = 1400;
   const m = cv.getContext("2d"); if (!m) return null;
@@ -269,10 +273,15 @@ async function profileCard(sp: CardSpec): Promise<Blob | null> {
   for (const pl of pills) { rr(c, X + pl.x, pillY + pl.y, pl.w, 68, 34); c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = "#c7c7cc"; c.fillText(pl.t, X + pl.x + 28, pillY + pl.y + 35, pl.w - 56); }
   // 底下：片刻的標記和個人頁的網址
   c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(X, footY, CW, 2);
-  c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 40px ${FONT}`; c.fillText("🎬 片刻", X, footY + 66);
-  c.fillStyle = "#98989d"; c.font = `32px ${FONT}`; c.fillText("全台電影場次・我的片單", X, footY + 114);
-  c.textAlign = "right"; c.fillStyle = "#0a84ff"; c.font = `600 34px ${FONT}`; c.fillText(`${sp.cta || "來追蹤我"} ›`, W - X, footY + 66);
-  c.fillStyle = "#98989d"; c.font = `30px ${FONT}`; c.fillText(sp.link.replace(/^https?:\/\//, ""), W - X, footY + 114, CW * 0.6);
+  // 跟年度回顧、排行、貼文圖卡同一個標記：App 圖示＋「片刻」（圖示沒載到才只寫字）
+  const LG = 64, lx = logo ? X + LG + 18 : X;
+  if (logo) { c.save(); rr(c, X, footY + 24, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, footY + 24, LG, LG); c.restore(); }
+  c.textBaseline = "alphabetic"; c.fillStyle = "#f2f2f7"; c.font = `700 40px ${FONT}`; c.fillText("片刻", lx, footY + 66);
+  c.fillStyle = "#98989d"; c.font = `28px ${FONT}`; c.fillText(TAGLINE, lx, footY + 114); const tagEnd = lx + c.measureText(TAGLINE).width;
+  // 右邊的「來追蹤我」後面的箭頭用畫的（字型的 › 在不同裝置上高低不一樣）
+  c.textAlign = "right"; c.fillStyle = "#0a84ff"; c.font = `600 34px ${FONT}`; c.fillText(sp.cta || "來追蹤我", W - X - 30, footY + 66);
+  c.strokeStyle = "#0a84ff"; c.lineWidth = 4.5; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(W - X - 14, footY + 42); c.lineTo(W - X - 3, footY + 54); c.lineTo(W - X - 14, footY + 66); c.stroke();
+  c.fillStyle = "#98989d"; c.font = `30px ${FONT}`; c.fillText(sp.link.replace(/^https?:\/\//, ""), W - X, footY + 114, Math.min(CW * 0.6, W - X - tagEnd - 28)); // 不壓到左邊的標語
   return new Promise((res) => cv.toBlob((b) => res(b), "image/png"));
 }
 (g as any).__profileCard = profileCard; // 測試時直接叫得到
@@ -401,8 +410,8 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   // 左邊：片刻的圖示、名字、標語。跟右邊「QR Code＋下面那行字」整塊一樣高度置中，圖示和字放大到左右看起來一樣重
   const my = fy + (qr + cap) / 2, LG = story ? 104 : 96, NF = story ? 84 : 78;
   c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `800 ${NF}px ${FONT}`;
-  if (logo) { c.save(); rr(c, X, my - LG / 2 - 30, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 30, LG, LG); c.restore(); c.fillText("片刻", X + LG + 24, my - 26); } else c.fillText("🎬 片刻", X, my - 26);
-  c.fillStyle = "#c7c7cc"; c.font = `500 36px ${FONT}`; c.fillText("全台電影場次・我的片單", X, my + LG / 2 + 18);
+  if (logo) { c.save(); rr(c, X, my - LG / 2 - 30, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 30, LG, LG); c.restore(); c.fillText("片刻", X + LG + 24, my - 26); } else c.fillText("片刻", X, my - 26);
+  c.fillStyle = "#c7c7cc"; c.font = `500 36px ${FONT}`; c.fillText(TAGLINE, X, my + LG / 2 + 18);
   // 右邊：QR Code 正下方一行字，說明掃了會看到什麼（白字、粗一點，深色底上才看得清楚）
   if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 ${story ? 27 : 24}px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); } // 不超過 QR Code 的寬度，右緣才會對齊
   c.textAlign = "left"; c.textBaseline = "alphabetic";
@@ -472,8 +481,8 @@ async function topCard(sp: TopSpec, kind: "story" | "post", withPosters = true):
   const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
   const my = fy + (qr + cap) / 2, LG = story ? 104 : 96, NF = story ? 84 : 78;
   c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `800 ${NF}px ${FONT}`;
-  if (logo) { c.save(); rr(c, X, my - LG / 2 - 30, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 30, LG, LG); c.restore(); c.fillText("片刻", X + LG + 24, my - 26); } else c.fillText("🎬 片刻", X, my - 26);
-  c.fillStyle = "#c7c7cc"; c.font = `500 36px ${FONT}`; c.fillText("全台電影場次・我的片單", X, my + LG / 2 + 18);
+  if (logo) { c.save(); rr(c, X, my - LG / 2 - 30, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 30, LG, LG); c.restore(); c.fillText("片刻", X + LG + 24, my - 26); } else c.fillText("片刻", X, my - 26);
+  c.fillStyle = "#c7c7cc"; c.font = `500 36px ${FONT}`; c.fillText(TAGLINE, X, my + LG / 2 + 18);
   if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 ${story ? 27 : 24}px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
   c.textAlign = "left"; c.textBaseline = "alphabetic";
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
@@ -548,7 +557,7 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
       let nm = who.name; const room = UW - (who.s ? 130 : 0);
       if (c.measureText(nm).width > room) { while (nm && c.measureText(nm + "…").width > room) nm = nm.slice(0, -1); nm += "…"; }
       c.fillText(nm, UX, y0 + 20);
-      if (who.s) { const col = who.s >= 7 ? "#30b04f" : who.s >= 4 ? "#e0a100" : "#e5484d"; const w0 = c.measureText(nm).width; c.fillStyle = col; c.font = `700 30px ${FONT}`; c.fillText(`${who.s} / 10`, UX + w0 + 18, y0 + 21); }
+      if (who.s) { const col = who.s >= 7 ? SCORE_COL[0] : who.s >= 4 ? SCORE_COL[1] : SCORE_COL[2]; const w0 = c.measureText(nm).width; c.fillStyle = col; c.font = `700 30px ${FONT}`; c.fillText(`${who.s} / 10`, UX + w0 + 18, y0 + 21); }
       c.textBaseline = "alphabetic"; c.fillStyle = fg; c.font = `600 ${ufs}px ${FONT}`;
       ls.forEach((l, i) => c.fillText(l, UX, y0 + 50 + ufs + i * ulh - 2));
     };
@@ -566,7 +575,7 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   let sw = 0;
   if (sp.s) {
     // 分數：有底色的膠囊（跟 App 裡的分數標籤同一組顏色）。圖卡會傳到 App 外面，寫成「9 / 10」看的人才知道滿分是幾分
-    const col = sp.s >= 7 ? "#30b04f" : sp.s >= 4 ? "#e0a100" : "#e5484d";
+    const col = sp.s >= 7 ? SCORE_COL[0] : sp.s >= 4 ? SCORE_COL[1] : SCORE_COL[2];
     c.font = `800 46px ${FONT}`; const nw = c.measureText(String(sp.s)).width; c.font = `600 28px ${FONT}`; const uw = c.measureText(" / 10").width;
     sw = nw + uw + 52; const bx = TX + TW - sw, bh = 68, by = y + (av - bh) / 2;
     c.save(); c.globalAlpha = dark ? 0.24 : 0.14; rr(c, bx, by, sw, bh, bh / 2); c.fillStyle = col; c.fill(); c.restore();
@@ -585,7 +594,7 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
   const LG = 84, my = fy + qr - LG / 2 + 22 - 8; // 左邊跟右邊對齊底部：標記貼齊 QR Code 的下緣，下面那行字跟「掃描看這部片」同一條基線
   c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `800 66px ${FONT}`;
-  if (logo) { c.save(); rr(c, X, my - LG / 2 - 22, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 22, LG, LG); c.restore(); c.fillText("片刻", X + LG + 20, my - 22); } else c.fillText("🎬 片刻", X, my - 22);
+  if (logo) { c.save(); rr(c, X, my - LG / 2 - 22, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 22, LG, LG); c.restore(); c.fillText("片刻", X + LG + 20, my - 22); } else c.fillText("片刻", X, my - 22);
   c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 30px ${FONT}`; c.textBaseline = "alphabetic"; c.fillText("全台電影場次・討論區", X, fy + qr + 34);
   if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 25px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
   c.textAlign = "left"; c.textBaseline = "alphabetic";

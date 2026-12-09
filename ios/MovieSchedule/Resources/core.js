@@ -5664,7 +5664,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function giftLabel(g) {
     const base = g.kind === "poster" ? giftSizeLabel(g.size) ? `${giftSizeLabel(g.size)} 海報` : "海報" : g.kind === "card" ? "小卡／票卡" : "特典";
     const hall = GIFT_HALLS.find((x) => x.id && x.id === g.hall);
-    return [g.name || base, hall ? hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版` : ""].filter(Boolean).join(" · ");
+    return [g.name || base, hall ? hall.id === "std" ? "一般版" : hall.id === "other" ? "其他版本" : `${hall.label} 版` : ""].filter(Boolean).join("・");
   }
   var giftMine = (path) => /^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(path || "");
   var giftImg = (path, size = "w342") => giftMine(path) ? path : TMDB_PATH.test(path) ? `https://image.tmdb.org/t/p/${size}${path}` : "";
@@ -6998,7 +6998,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.09-0919",
+    version: "2026.12.09-1016",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

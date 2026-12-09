@@ -2,7 +2,7 @@
 import { tap, dump, log, closeUI, waitFor } from "./mock.mjs";
 const driver = (async () => {
   for (const [city, name] of [["台北市", "大巨蛋秀泰影城"], ["台北市", "誠品電影院"], ["台北市", "美麗華大直影城"]]) {
-    await tap(/依縣市找影院/); await tap(new RegExp("^" + city)); await tap(new RegExp(name));
+    await tap(/依縣市找影城/); await tap(new RegExp("^" + city)); await tap(new RegExp(name));
     await tap(/明天/); await tap(/分｜|片長未提供/); await tap(/^\d\d:\d\d/);
     await waitFor(/以瀏覽器訂票/); await dump(name + "：確認頁");
     await tap(/以瀏覽器訂票/);

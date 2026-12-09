@@ -165,7 +165,7 @@ export function Page(props: {
       <header class="bar">
         {back ? (
           <button class="back" onTap={back}>
-            ‹ 返回
+            <i class="cv l bk" aria-hidden="true"></i>返回
           </button>
         ) : props.left ? (
           <span class="bar-left">{props.left}</span>
