@@ -1240,13 +1240,13 @@ class App {
   /** 只複製個人頁連結（不帶名片圖、不開分享選單）；網址寫法跟分享個人頁一樣 */
   async copyProfileLink(name: string, mine: boolean, code = ""): Promise<void> {
     useEvent(mine ? "pshare" : "oshare");
-    Pasteboard.copy(code ? `${SITE_URL}/?p=${code}` : `${SITE_URL}/?u=${encodeURIComponent(name)}`);
+    Pasteboard.copy(code ? `${SITE_URL}/s?p=${code}` : `${SITE_URL}/s?u=${encodeURIComponent(name)}`);
     await this.ui.toast("已複製個人頁連結");
   }
   /** 分享個人頁：跳出系統的分享選單（不支援的瀏覽器改成複製連結） */
   async shareProfile(name: string, mine: boolean, code = "", card?: { u: { color: string; emoji?: string; ph?: string; bio?: string; th?: string; ig?: string; tw?: string }; counts: SocialCounts | null }): Promise<void> {
     // 有短代號就用短代號（網址乾淨）；沒有才退回用暱稱（中文會變成一長串 %E5…）
-    const url = code ? `${SITE_URL}/?p=${code}` : `${SITE_URL}/?u=${encodeURIComponent(name)}`;
+    const url = code ? `${SITE_URL}/s?p=${code}` : `${SITE_URL}/s?u=${encodeURIComponent(name)}`;
     useEvent(mine ? "pshare" : "oshare");
     if (!IS_WEB) { Pasteboard.copy(url); await this.ui.toast("已複製個人頁連結"); return; }
     const items = [mine ? `我在片刻記錄看過的電影，來追蹤我：${name}` : `${name} 在片刻的片單`, url];
@@ -2536,7 +2536,7 @@ class App {
     const spec = {
       name: user ? user.name : "我", color: profileColor(user ? user.color : "blue"), ink: profileInk(user ? user.color : "blue"), emoji: (user && user.emoji) || "", photo: (user && user.ph) || "", year, head: title,
       items: items.map((e, i) => ({ poster: posters[i], s: e.s, title: e.title })),
-      link: shareable ? (user!.code ? `${SITE_URL}/?p=${user!.code}&y=1` : `${SITE_URL}/?u=${encodeURIComponent(user!.name)}&y=1`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
+      link: shareable ? (user!.code ? `${SITE_URL}/s?p=${user!.code}&y=1` : `${SITE_URL}/s?u=${encodeURIComponent(user!.name)}&y=1`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
     };
     useEvent("year");
     const kind = this.yearKind, url: string = sheet.topImage ? await sheet.topImage(spec, kind).catch(() => "") : "";
@@ -2710,7 +2710,7 @@ class App {
         { v: String(es.filter((e) => e.x).length), unit: "則", label: "貼文" },
         { v: String(peak + 1), unit: "月", label: "看最多的月份" },
       ],
-      months, link: shareable ? (user!.code ? `${SITE_URL}/?p=${user!.code}&y=1` : `${SITE_URL}/?u=${encodeURIComponent(user!.name)}&y=1`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
+      months, link: shareable ? (user!.code ? `${SITE_URL}/s?p=${user!.code}&y=1` : `${SITE_URL}/s?u=${encodeURIComponent(user!.name)}&y=1`) : SITE_URL, scan: shareable ? "掃描看我的片單" : "掃描打開片刻",
     };
     useEvent("year");
     const kind = this.yearKind, url: string = await sheet.yearImage(spec, kind).catch(() => "");
@@ -6210,7 +6210,7 @@ class App {
   /** 這部片貼文的連結：盡量用 IMDb 編號（短、看得出是哪一部、QR Code 也比較簡單）；不知道編號的片才用片名 */
   noteLink(title: string): string {
     const id = fidKnown(title);
-    return id ? `${SITE_URL}/?i=${id}&n=1` : `${SITE_URL}/?m=${encodeURIComponent(title)}&n=1`;
+    return id ? `${SITE_URL}/s?i=${id}&n=1` : `${SITE_URL}/s?m=${encodeURIComponent(title)}&n=1`;
   }
   /** 畫圖卡要的資料（頭像、分數、貼文、片名、海報、連結） */
   async noteCardSpec(title: string, n: ReviewNote, up?: ReviewNote) {
@@ -9251,17 +9251,17 @@ class App {
   /** 分享這部電影：一段文字加連結，朋友點了會直接開到這部片的頁面（網頁版） */
   async shareMovie(title: string, fest?: FavMovie["fest"]) {
     const id = fest ? "" : fidKnown(title); // 連結帶上電影編號：對方開到的一定是同一部（同名的別部片不會開錯）；舊連結沒有這一段，照舊用片名
-    const url = `${SITE_URL}/?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}`;
+    const url = `${SITE_URL}/s?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}`;
     await ShareSheet.present([`《${title}》${fest ? `｜${fest.name}` : ""}\n場次、評分、預告都在「片刻」：\n${url}`]);
   }
   /** 分享影城的場次：連結帶影城代號和正在看的日期（?c=代號&d=日期），朋友點了直接開到這間影城那一天的場次（網頁版） */
   async shareCinema(c: Cinema, date: string) {
     const day = date ? dateLabel(date).replace(/ .*$/, "") : "";
-    await ShareSheet.present([`${cinemaLabel(c.name)}${day ? `｜${day}` : ""}的場次\n在「片刻」看場次、加入行事曆：\n${SITE_URL}/?c=${encodeURIComponent(c.id)}${date ? `&d=${date}` : ""}`]);
+    await ShareSheet.present([`${cinemaLabel(c.name)}${day ? `｜${day}` : ""}的場次\n在「片刻」看場次、加入行事曆：\n${SITE_URL}/s?c=${encodeURIComponent(c.id)}${date ? `&d=${date}` : ""}`]);
   }
   /** 分享影人頁：連結帶 TMDB 人物編號（?pe=編號），朋友點了直接開到這位影人的頁面（網頁版） */
   async sharePerson(id: number, name: string) {
-    await ShareSheet.present([`${name}\n作品、上映中的電影都在「片刻」：\n${SITE_URL}/?pe=${id}`]);
+    await ShareSheet.present([`${name}\n作品、上映中的電影都在「片刻」：\n${SITE_URL}/s?pe=${id}`]);
   }
   /** 從分享連結進來（?m=片名）：找出這部片現在對應的頁面（有場次的電影頁、即將上映、影展片、票房資訊）直接打開 */
   async openShared(): Promise<void> {

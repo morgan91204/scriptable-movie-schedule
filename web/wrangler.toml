@@ -9,6 +9,8 @@ workers_dev = true
 # 部署由 GitHub Actions 做（.github/workflows/deploy-web.yml）：靜態資源的上傳在開發用的雲端環境裡會被擋（401），不要在那裡手動 deploy
 [assets]
 directory = "./site"
+# 分享連結（/s?…）要拿首頁的靜態檔來改預覽資料（web/og.js）
+binding = "ASSETS"
 
 # 這些檔案不再另外打包進 Worker（以前當備援，會讓 Worker 越來越大、碰到免費方案 3 MB 的上限）。
 # 部署完 GitHub Actions 會檢查線上拿得到這些檔案（.github/workflows/deploy-web.yml）

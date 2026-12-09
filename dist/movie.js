@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.09-1052
+// @movie-schedule-app 電影行程 v2026.12.09-1142
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2399,7 +2399,8 @@ var CHANGELOG = [
       { kind: "better", text: "設定頁的頭像和暱稱一打開就出現，不用等讀取；自己換了頭像或暱稱，會直接顯示新的" },
       { kind: "better", text: "讀取出問題時，畫面會提示可以連點兩下下方的分頁，整個重新整理" },
       { kind: "better", text: "「已複製」這類提示改浮在下方分頁列上方，不會跟分頁列疊在一起；比較長的提示會停久一點" },
-      { kind: "better", text: "整理全站的字級和用詞：字的大小統一成固定幾級，左上角的「返回」箭頭在各種手機上都對齊；分享出去的圖卡統一換上片刻的圖示、橘色、思源黑體和標語「影迷的每一個片刻」，每台手機畫出來都一樣，分數顏色跟 App 裡一樣" }
+      { kind: "better", text: "整理全站的字級和用詞：字的大小統一成固定幾級，左上角的「返回」箭頭在各種手機上都對齊；分享出去的圖卡統一換上片刻的圖示、藍色、思源黑體和標語「影迷的每一個片刻」，每台手機畫出來都一樣，分數顏色跟 App 裡一樣" },
+      { kind: "better", text: "分享電影、影人、影城、影展片的連結，貼到 LINE、Threads 等地方時，預覽會顯示那部片的海報、評分（影人的照片、影城今天放的片）；分享個人頁會顯示暱稱和自我介紹（不公開帳號只顯示暱稱）" }
     ]
   },
   {

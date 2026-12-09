@@ -13,6 +13,7 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 // 首頁、App 本體（app.js）、圖示、關於頁、sw.js、version.json 都是靜態檔（web/site/，見 wrangler.toml），
 // 由 Cloudflare 直接送出、不進這支 Worker。這裡只留伺服器要做的事，Worker 才不會隨著 App 越長越大
 import { handlePush, runPush, PushHub, handleSync, handleFeedback, handleSocial } from "./push.js";
+import { sharePage, ogImage } from "./og.js";
 export { PushHub };
 // 目前上線的版本號（build.sh 寫進 version.js）：舊版 App 查不到 /version.json 時會問 /api/version
 import { DEPLOYED } from "./version.js";
@@ -71,6 +72,9 @@ export default {
     if (url.pathname === "/api/auth/google") return new Response('<!doctype html><meta charset="utf-8"><title>片刻</title><script>location.replace("/"+location.hash)</script>', { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     // 以前首頁指到帶版本號的 /app.<版本>.js；現在首頁是靜態檔、指到 /app.js。還留著舊網址的頁面轉過去
     if (/^\/app\.[\w.-]+\.js$/.test(url.pathname)) return Response.redirect(new URL("/app.js", url).href, 302);
+    // 分享連結（/s?…）：首頁換上那部片、那位影人、那間影城、那個人的預覽標題和圖（web/og.js）；預覽圖本身在 /og/…
+    if (url.pathname === "/s" && req.method === "GET") return sharePage(req, env, url);
+    if (url.pathname.startsWith("/og/") && req.method === "GET") return ogImage(url, env);
     return new Response("找不到這個頁面", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   },
   // 排程（見 wrangler.toml 的 crons）：

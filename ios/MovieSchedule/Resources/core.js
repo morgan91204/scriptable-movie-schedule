@@ -393,6 +393,8 @@
     seatTips: () => seatTips,
     seenLabel: () => seenLabel,
     sendFeedback: () => sendFeedback,
+    serverMeta: () => serverMeta,
+    serverPoster: () => serverPoster,
     setAccount: () => setAccount,
     setMetaEnabled: () => setMetaEnabled,
     setNotesViaSite: () => setNotesViaSite,
@@ -2940,6 +2942,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return poster;
     })().then((u) => posterDone[k] = posterFinalSet(title, release, u));
   }
+  async function serverPoster(title, release) {
+    const ov = await posterOver(title, release);
+    if (ov) return ov === "-" ? "" : ov;
+    const yy = (release || "").slice(0, 4);
+    if (/^\d{4}$/.test(yy)) {
+      const sv = await yearPosterOf(title, yy);
+      if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv;
+    }
+    const me = await metaOf(title, release);
+    if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
+    const oi = officialIdents[communityKey(title)];
+    if (oi && oi.p && TMDB_PATH.test(oi.p)) return "https://image.tmdb.org/t/p/w342" + oi.p;
+    return await festStill(title) || (me && me.p ? normImageUrl(me.p) : "");
+  }
+  var serverMeta = (title, release) => metaOf(title, release);
   function posterTint(title) {
     let h = 0;
     for (const ch of normTitle(title)) h = (h * 31 + (ch.codePointAt(0) || 0)) % 9973;
@@ -7009,7 +7026,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.09-1052",
+    version: "2026.12.09-1142",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

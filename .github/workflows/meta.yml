@@ -138,3 +138,17 @@ jobs:
             git checkout -q -f "$GITHUB_SHA"
             tools/publish-data.sh "$F" "$(basename "$F")" "更新資料"
           done
+      - name: 分享連結的預覽圖（電影、影展片、影城、影人；資料有變的才重畫，發佈到 og 分支）
+        run: |
+          git checkout -q -f "$GITHUB_SHA"
+          npm i --no-save --no-audit --no-fund playwright-core@1.63.0 >/dev/null
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/og/og.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-og.json" || echo "還沒有預覽圖的對照表"
+          if node tools/og.mjs "$RUNNER_TEMP/prev-og.json" "$RUNNER_TEMP/og"; then
+            tools/publish-og.sh "$RUNNER_TEMP/og"
+          else
+            echo "預覽圖這次略過"
+          fi
+        env:
+          OG_DATA_DIR: ${{ runner.temp }}
+          CHROME: /usr/bin/google-chrome
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 影人的照片（照人物編號問一次，記在對照表裡，30 天再確認一次）

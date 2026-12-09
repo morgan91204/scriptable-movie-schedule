@@ -2157,6 +2157,22 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
   })().then((u) => (posterDone[k] = posterFinalSet(title, release, u))));
 }
 
+/** 資料流程畫連結預覽圖（tools/og.mjs）用的海報：順序跟 posterLight／moviePoster 一樣（管理員 → 伺服器確認的海報 → 伺服器的片單資料 → 官網來源認出的那一部 → 影展劇照），
+ *  只看伺服器上的資料，不上網用片名猜。電影頁看到哪一張，預覽圖就是哪一張 */
+export async function serverPoster(title: string, release?: string): Promise<string> {
+  const ov = await posterOver(title, release);
+  if (ov) return ov === "-" ? "" : ov;
+  const yy = (release || "").slice(0, 4);
+  if (/^\d{4}$/.test(yy)) { const sv = await yearPosterOf(title, yy); if (sv && /^\/[\w.-]+$/.test(sv)) return "https://image.tmdb.org/t/p/w342" + sv; }
+  const me = await metaOf(title, release);
+  if (me && me.p && !/ytimg\.com/.test(me.p)) return normImageUrl(me.p);
+  const oi = officialIdents[communityKey(title)];
+  if (oi && oi.p && TMDB_PATH.test(oi.p)) return "https://image.tmdb.org/t/p/w342" + oi.p;
+  return (await festStill(title)) || (me && me.p ? normImageUrl(me.p) : "");
+}
+/** 資料流程用：這部片在伺服器片單資料（meta.json）裡的那一筆（評分、類別、演職員） */
+export const serverMeta = (title: string, release?: string): Promise<MetaEntry | null> => metaOf(title, release);
+
 /** 沒有任何圖可用時畫的預設海報：依片名固定挑一種底色（0–5），同一部片每次、每個版本都一樣 */
 export function posterTint(title: string): number {
   let h = 0;

@@ -1,0 +1,96 @@
+// 分享連結的預覽（LINE、Threads、Facebook 貼連結時跳出來的標題、說明、圖）。
+// App 分享出去的連結是 /s?…（參數跟以前的 /?… 一樣，App 開起來照舊讀網址上的參數）：只有這種網址會經過這裡，
+// 平常打開 App 還是直接拿靜態檔（不經過 Worker、不算請求額度）。舊的 /?… 連結照常能用，只是預覽維持網站共用的那一張。
+//
+// 電影、影展片、影城、影人的標題、說明和圖由資料流程畫好（tools/og.mjs），放在 og 分支的 og.json 和圖檔；
+// 個人頁照伺服器現在的資料寫：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶任何數字和內容。
+// 貼文的連結（&n=1）用那部片的圖，只寫「片友的心得」，不放心得的內容（可能有雷，也可能是不公開帳號的）。
+import { handleSocial } from "./push.js";
+
+const OG_RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/og/"; // 本機測試可以用 OG_BASE 換成別的地方
+const SITE_OG = "/og.png?v=7"; // 網站共用的預覽圖（web/public/index.html 裡的那張）
+let ogMem = null; // { at, data }：og.json 在這台伺服器的記憶體裡留 10 分鐘
+
+/** 片名的寬鬆寫法（跟 tools/og.mjs 的 nt 一樣） */
+const nt = (s) => String(s || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+
+async function ogData(env) {
+  if (ogMem && Date.now() - ogMem.at < 600e3) return ogMem.data;
+  try {
+    const r = await fetch((env.OG_BASE || OG_RAW) + "og.json", { cf: { cacheTtl: 600, cacheEverything: true } });
+    if (r.ok) { ogMem = { at: Date.now(), data: await r.json() }; return ogMem.data; }
+  } catch (_) {}
+  return (ogMem && ogMem.data) || null;
+}
+
+/** 預覽圖：/og/<種類>/<檔名>.jpg → og 分支上的那張（Cloudflare 存一天） */
+export async function ogImage(url, env) {
+  const m = /^\/og\/((?:m|f|c|pe)\/[\w-]{1,64}\.jpg)$/.exec(url.pathname);
+  if (!m) return new Response("not found", { status: 404 });
+  try {
+    const r = await fetch((env.OG_BASE || OG_RAW) + m[1], { cf: { cacheTtl: 86400, cacheEverything: true } });
+    if (!r.ok) return new Response("not found", { status: 404 });
+    return new Response(r.body, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } });
+  } catch (_) {
+    return new Response("not found", { status: 404 });
+  }
+}
+
+/** 這個分享連結要顯示的預覽：{ t 標題, d 說明, img 圖（站內路徑或完整網址）, small 小圖（大頭貼）}；認不出來回傳 null（用網站共用的那一份） */
+async function previewOf(q, env, origin) {
+  const p = (k) => (q.get(k) || "").trim();
+  const imgOf = (e) => `/og/${e.i}?v=${e.h}`;
+  // 個人頁（?p=短代號／?u=暱稱；y=1 是年度回顧）
+  const code = p("p").toLowerCase(), name = p("u").slice(0, 16);
+  if (/^[a-z0-9]{7}$/.test(code) || name) {
+    const req = new Request(origin + "/api/social/profile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", ...(code ? { code } : { name }) }) });
+    const r = await handleSocial(req, env, "/api/social/profile").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const u = r && r.user;
+    if (!u || !u.name) return null;
+    const t = `${u.name}${q.get("y") === "1" ? "的年度回顧" : "的片單"}｜片刻`;
+    if (r.private || r.locked) return { t, d: `${u.name} 在片刻記錄看過的電影。` };
+    const c = r.counts || {};
+    const nums = [c.films ? `片單 ${c.films} 部` : "", c.notes ? `貼文 ${c.notes} 則` : "", c.followers ? `粉絲 ${c.followers}` : ""].filter(Boolean).join("・");
+    const bio = String(u.bio || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    return { t, d: [bio, nums].filter(Boolean).join("｜") || `${u.name} 在片刻記錄看過的電影。`, ...(/^https:\/\/i\.ibb\.co\//.test(u.ph || "") ? { img: u.ph, small: 1 } : {}) };
+  }
+  const og = await ogData(env);
+  if (!og) return null;
+  // 影人（?pe=TMDB 人物編號）
+  const pe = p("pe");
+  if (/^\d{1,9}$/.test(pe)) { const e = (og.pe || {})[pe]; return e ? { t: e.t, d: e.d, img: imgOf(e) } : null; }
+  // 影城（?c=影城代號）
+  const c = p("c");
+  if (c) { const e = (og.c || {})[c]; return e ? { t: e.t, d: e.d, img: imgOf(e) } : null; }
+  // 影展片（?f=影展&ff=片的代號）
+  const f = p("f"), ff = p("ff");
+  if (f && ff) { const e = (og.f || {})[`${f}/${ff}`]; if (e) return { t: e.t, d: e.d, img: imgOf(e) }; }
+  // 電影（?m=片名&i=IMDb 編號；貼文的 QR Code 只有 ?i=…&n=1）
+  const tt = /^tt\d{6,10}$/.test(p("i")) ? p("i") : "";
+  const m = (og.m || {})[tt] || (og.m || {})[(og.x || {})[nt(p("m"))]];
+  if (!m) return null;
+  const title = (/^《(.+)》｜片刻$/.exec(m.t) || [])[1] || p("m");
+  if (p("n") === "1") return { t: `片友的心得｜《${title}》｜片刻`, d: `看片友怎麼說《${title}》。場次、評分、預告都在片刻。`, img: imgOf(m) };
+  return { t: m.t, d: m.d, img: imgOf(m) };
+}
+
+/** /s?…：首頁（靜態檔）換上這個連結的預覽資料 */
+export async function sharePage(req, env, url) {
+  const home = await env.ASSETS.fetch(new Request(new URL("/", url))); // 不帶瀏覽器的快取條件：一定要拿到完整的首頁才能改
+  const pv = await previewOf(url.searchParams, env, url.origin).catch(() => null);
+  if (!pv || !home.ok) return new Response(home.body, { status: home.status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+  const img = pv.img ? (pv.img.startsWith("/") ? url.origin + pv.img : pv.img) : url.origin + SITE_OG;
+  const set = (v) => ({ element(el) { el.setAttribute("content", v); } });
+  let rw = new HTMLRewriter()
+    .on("title", { element(el) { el.setInnerContent(pv.t); } })
+    .on('meta[name="description"]', set(pv.d))
+    .on('meta[property="og:title"]', set(pv.t))
+    .on('meta[property="og:description"]', set(pv.d))
+    .on('meta[property="og:url"]', set(url.href))
+    .on('meta[property="og:image"]', set(img))
+    .on('meta[name="twitter:image"]', set(img))
+    .on('meta[property="og:image:alt"]', set(pv.t));
+  if (pv.small) rw = rw.on('meta[property="og:image:width"]', { element(el) { el.remove(); } }).on('meta[property="og:image:height"]', { element(el) { el.remove(); } }).on('meta[name="twitter:card"]', set("summary"));
+  const out = rw.transform(home);
+  return new Response(out.body, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
+}
