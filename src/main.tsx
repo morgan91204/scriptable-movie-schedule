@@ -377,7 +377,7 @@ class App {
     const root = this.stack.length <= 1; // 已經在這個頁籤的第一頁：「回上一頁」沒有地方可回，不顯示
     return (
       <Page title="出了點問題" onBack={root ? undefined : () => this.back()}>
-        <Empty icon="⚠️" text={msg + "，請稍後再試。"} />
+        <Empty icon="⚠️" text={msg + "，請稍後再試。" + (IS_WEB ? `\n還是不行的話，連點兩下下方的「${(this.TABS.find((t) => t.id === this.tab) || { label: "首頁" }).label}」，整個重新整理。` : "")} />
         <Button label="重試" onTap={() => {}} />
         {root ? null : <Button label="回上一頁" kind="secondary" onTap={() => this.back()} />}
       </Page>
@@ -880,7 +880,7 @@ class App {
     return (
       <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} right={this.bell()}>
         {this.logBar()}
-        {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}場次資料暫時讀不到，稍後再試。收藏、片單和社群不受影響。</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
+        {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、片單、社群照常可用。連點兩下下方「首頁」可重新整理。" : "場次資料暫時讀不到，稍後再試。收藏、片單和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
         {IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed ? (
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</span>
@@ -1070,6 +1070,23 @@ class App {
   }
   meJob: Promise<void> | null = null; // 首頁在背景讀帳號資訊（年度回顧卡片要看片單有沒有片）
   meMem: { at: number; data: { user: Profile | null; counts: SocialCounts; admin?: boolean } } | null = null; // 設定頁最上面的帳號資訊（一分鐘內不重讀）
+  /** 上一次讀到的自己（暱稱、頭像、公開與否）：存在這台裝置，設定頁一打開就先畫這份，不用等伺服器；讀到新的再換掉。
+   *  自己改了頭像、暱稱時當場換成新的，不會先閃一下舊圖。只認同一個登入（換帳號、登出就不用） */
+  meLast: { acct: string; user: Profile | null; admin?: boolean } | null | undefined = undefined;
+  meAcct(): string { const sy = this.sync(); const t = sy && sy.on() ? String(sy.token() || "") : ""; return t ? t.slice(-16) : ""; }
+  meLastNow(): { user: Profile | null; admin?: boolean } | null {
+    if (this.meLast === undefined) { try { this.meLast = JSON.parse((globalThis as any).localStorage.getItem("ms:me-last") || "null"); } catch (_) { this.meLast = null; } }
+    const a = this.meAcct();
+    return this.meLast && a && this.meLast.acct === a ? this.meLast : null;
+  }
+  meKeep(user: Profile | null, admin?: boolean): void {
+    const a = this.meAcct();
+    const lite = user ? { name: user.name, color: user.color, emoji: user.emoji || "", ph: user.ph || "", pub: !!user.pub, hidden: !!user.hidden } : null;
+    this.meLast = a ? { acct: a, user: lite, admin: !!admin } : null;
+    try { const ls = (globalThis as any).localStorage; if (this.meLast) ls.setItem("ms:me-last", JSON.stringify(this.meLast)); else ls.removeItem("ms:me-last"); } catch (_) {}
+  }
+  /** 現在要畫的自己：剛讀到的優先，沒有就用上一次存的 */
+  meNow(): { user: Profile | null; admin?: boolean } | null { return this.meMem ? this.meMem.data : this.meLastNow(); }
   /** 設定頁最上面：沒登入 = 用 Google 登入；登入了 = 帳號資訊（暱稱、Gmail、片單和追蹤的數字），以及片單、同步的入口 */
   async accountSection(): Promise<string> {
     const sy = this.sync();
@@ -1082,11 +1099,11 @@ class App {
       );
     if (!this.meMem || Date.now() - this.meMem.at > 60e3) {
       // 最多等 0.9 秒，不拖慢設定頁；等不到先顯示「讀取中」，下次重畫就有了
-      const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.setUnread(d.unread || 0); return d.admin ? this.loadAdminTodo().then(() => undefined, () => undefined) : undefined; }, () => undefined); // 管理員：順便讀還有幾件沒處理
-      await Promise.race([job, sleep(900)]);
+      const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); return d.admin ? this.loadAdminTodo().then(() => undefined, () => undefined) : undefined; }, () => undefined); // 管理員：順便讀還有幾件沒處理
+      await Promise.race([job, sleep(this.meLastNow() ? 0 : 900)]); // 有上一次存的就先畫那份，不等
       this.late.push(job); // 還沒讀完的話，讀好之後補畫一次
     }
-    const me = this.meMem ? this.meMem.data : null;
+    const me = this.meNow();
     // 管理員：設定頁外面就看得到還有幾件沒處理（背景讀，讀好補畫上去；三分鐘內不重讀）
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
     const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres + this.adminTodo.uploads + (this.adminTodo.same || 0) : 0;
@@ -1131,7 +1148,7 @@ class App {
   privacyRows(): string {
     const sy = this.sync();
     if (!sy || !sy.on()) return "";
-    const u = this.meMem && this.meMem.data.user;
+    const me = this.meNow(), u = me && me.user;
     const email = String((sy.email && sy.email()) || "");
     return (
       <>
@@ -1145,7 +1162,7 @@ class App {
           onCancel: () => { this.pubAsk = 0; },
           onOk: async () => {
             this.pubAsk = 0;
-            try { await social("profile-set", { name: u.name, pub: !u.pub }); this.meMem = null; this.diaryMem = null; await this.ui.toast(u.pub ? "個人頁改成不公開了" : "個人頁公開了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+            try { await social("profile-set", { name: u.name, pub: !u.pub }); this.meKeep({ ...u, pub: !u.pub }, !!(me && me.admin)); this.meMem = null; this.diaryMem = null; await this.ui.toast(u.pub ? "個人頁改成不公開了" : "個人頁公開了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
           },
         }) : null}
         <Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} />
@@ -2160,7 +2177,7 @@ class App {
     const save = async (v: Record<string, string>) => {
               keep(v);
               const p = this.profileDraft!;
-              try { await social("profile-set", { name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; this.meMem = null; this.atMem = null; setProfileSkipped(false); await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              try { await social("profile-set", { name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; { const was = this.meNow(); this.meKeep({ ...((was && was.user) || {}), name: p.name.trim(), color: p.color, emoji: p.emoji, ph: p.ph, pub: p.pub } as Profile, !!(was && was.admin)); } this.meMem = null; this.atMem = null; setProfileSkipped(false); await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
       <Page title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={() => this.back()} right={<button class="bar-save" onTap={save}>儲存</button>}>
@@ -2232,7 +2249,7 @@ class App {
   async wipeSocial(): Promise<void> {
     for (let i = 0; i < 200; i++) { const r = await social<{ left: number }>("wipe"); if (!r.left) break; }
     forgetMyVotes();
-    this.diaryMem = null; this.meMem = null; this.feedMem = this.postsMem = null; // 設定頁的帳號卡、動態也要重讀，不然還顯示刪掉前的暱稱
+    this.diaryMem = null; this.meMem = null; this.meKeep(null); this.feedMem = this.postsMem = null; // 設定頁的帳號卡、動態也要重讀，不然還顯示刪掉前的暱稱
     this.hasProfile = false;
   }
   /** 某個人的公開個人頁 */
@@ -5124,7 +5141,7 @@ class App {
       if (r && r.data && r.at > sy.at()) { this.syncMute = true; this.settings = syncApply(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; sy.setAt(r.at); this.pushSync(); await this.ui.toast("已帶入帳號裡比較新的設定"); }
       else await this.ui.toast((await sy.push(syncPick(this.settings))) ? "已同步" : "同步失敗，請稍後再試");
     };
-    const logout = async () => { await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); };
+    const logout = async () => { this.meKeep(null); await sy.logout(); forgetMyVotes(); this.syncWho = null; this.diaryMem = null; this.meMem = null; this.hasProfile = null; this.syncNote = ""; this.setUnread(0); this.pushSync(); await this.ui.toast("已登出"); };
     // 兩種刪除都先跳確認視窗（一分鐘沒按就當沒問過）
     const ask = Date.now() - this.syncAsk.at < 60e3 ? this.syncAsk.what : "";
     const close = () => { this.syncAsk = { what: "", at: 0 }; };

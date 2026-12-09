@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.09-0830
+// @movie-schedule-app 電影行程 v2026.12.09-0846
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2291,6 +2291,8 @@ var CHANGELOG = [
     items: [
       { kind: "better", text: "5 分鐘內再看同一間影城、同一部片的場次，直接用手機上剛讀過的，開得更快" },
       { kind: "better", text: "伺服器忙不過來時，會提醒一次「登入、社群等功能稍後再試」，不會每個畫面都卡著等；場次照常可以看" },
+      { kind: "better", text: "設定頁的頭像和暱稱一打開就出現，不用等讀取；自己換了頭像或暱稱，會直接顯示新的" },
+      { kind: "better", text: "讀取出問題時，畫面會提示可以連點兩下下方的分頁，整個重新整理" },
       { kind: "better", text: "「已複製」這類提示改浮在下方分頁列上方，不會跟分頁列疊在一起；比較長的提示會停久一點" }
     ]
   },
