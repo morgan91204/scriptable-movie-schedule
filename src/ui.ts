@@ -1200,6 +1200,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .sy-ic{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin-top:1px;border-radius:9px;background:rgba(255,69,58,.14);color:var(--red-t)}
 .sy-ic svg{width:18px;height:18px}
 .sy-del .title{color:var(--red-t)}
+.gw-del{align-items:center}.gw-del .sy-ic{margin-top:0}
 .sy-sub{margin-top:3px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
 .en-poster.p44,.en-poster.p44 .thumb{width:44px;height:66px;border-radius:6px}
 .en-poster.p32,.en-poster.p32 .thumb{width:32px;height:48px;border-radius:5px}

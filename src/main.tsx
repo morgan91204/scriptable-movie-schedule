@@ -3558,14 +3558,20 @@ class App {
         </Section>
         {g ? (
           <Section>
-            <div class="nt-form gw-save">
-              <Button kind="danger" label={d.sure ? "再按一次，確定刪除" : "刪除這筆紀錄"} onTap={async () => {
-                if (!d.sure) { d.sure = true; return; }
-                try { await social("gift-del", { id: g.id }); this.giftMem = null; this.meMem = null; this.giftDraft = null; await this.myGifts(true).catch(() => []); await this.ui.toast("已刪除"); this.back(); if (opts.detail) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }} />
+            <div class="item tap sy-del gw-del" role="button" onTap={(v?: Record<string, string>) => { if (v) d.keep = v; d.sure = true; }}>
+              <span class="sy-ic">{lucide("trash-2", 18)}</span>
+              <div class="body"><div class="title">刪除這筆紀錄</div></div>
             </div>
           </Section>
         ) : null}
+        {g && d.sure ? this.dialog({
+          title: "刪除這筆特典紀錄？", lines: ["刪掉之後救不回來。"], ok: "刪除", danger: true, cancel: "取消",
+          onCancel: () => { d.sure = false; },
+          onOk: async () => {
+            d.sure = false;
+            try { await social("gift-del", { id: g.id }); this.giftMem = null; this.meMem = null; this.giftDraft = null; await this.myGifts(true).catch(() => []); await this.ui.toast("已刪除"); this.back(); if (opts.detail) this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+          },
+        }) : null}
       </Page>
     );
   }
