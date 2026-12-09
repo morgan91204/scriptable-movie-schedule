@@ -251,6 +251,7 @@ export class PushHub {
   async fetch(req) {
     const path = new URL(req.url).pathname;
     if (path === "/run") return json(await this.run());
+    if (path.startsWith("/mac/")) return this.mac(path, req);
     let b;
     try { b = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
     if (path === "/__usage") return json(this.usageAdd(b || {})); // 只有 worker.js 自己會打（外面帶 __ 的路徑一律擋掉）
@@ -322,6 +323,32 @@ export class PushHub {
     }
     await this.state.storage.put(id, { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, prefs, endCfg, opt, favs, sent, bc, ...(u ? { u } : {}), ...(dev ? { d: dev } : {}), at: Date.now() });
     return json({ ok: true, count: favs.length });
+  }
+  /** Mac Mini 傳上來的官網原始內容（見 handleMac）：每個來源只留最新一份；index 記每份的時間、大小。
+   *  status 給「資料更新狀況」用（只有時間，不用金鑰，由 worker.js 自己呼叫） */
+  async mac(path, req) {
+    const idx = (await this.state.storage.get("mac:idx")) || {};
+    if (path === "/mac/index") return json(idx);
+    if (path === "/mac/status") {
+      const at = Object.values(idx).reduce((a, x) => Math.max(a, Number(x && x.at) || 0), 0);
+      return json({ at, n: Object.keys(idx).length });
+    }
+    const m = /^\/mac\/(put|get)\/([a-z0-9-]{1,30})$/.exec(path);
+    if (!m) return json({ error: "not found" }, 404);
+    if (m[1] === "get") {
+      const v = await this.state.storage.get("mac:" + m[2]);
+      if (!v || !v.buf) return json({ error: "not found" }, 404);
+      return new Response(v.buf, { headers: { "content-type": "application/octet-stream", "x-at": String(v.at), "cache-control": "no-store" } });
+    }
+    const buf = await req.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > MAC_MAX) return json({ error: "size" }, 413);
+    const at = Date.now();
+    await this.state.storage.put("mac:" + m[2], { at, buf });
+    idx[m[2]] = { at, n: buf.byteLength };
+    // 太久沒更新的來源（影城關了、改代號）一週後從清單拿掉
+    for (const k of Object.keys(idx)) if (at - (Number(idx[k] && idx[k].at) || 0) > 7 * 86400e3) { delete idx[k]; await this.state.storage.delete("mac:" + k); }
+    await this.state.storage.put("mac:idx", idx);
+    return json({ ok: true, n: buf.byteLength });
   }
   /** 同步設定：login 用 Google 的身分憑證換一張登入憑證；get／put 讀寫設定；logout 登出這台；wipe 刪掉伺服器上的設定並登出所有裝置 */
   async sync(path, b) {
@@ -1195,6 +1222,26 @@ export async function handlePush(req, env, path) {
   if (Number(req.headers.get("content-length") || 0) > 60000) return json({ error: "too large" }, 413);
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
   return hub.fetch(new Request("https://hub" + path.replace("/api/push", ""), { method: "POST", body: await req.text(), headers: { "content-type": "application/json", "x-day": req.headers.get("x-day") || "" } }));
+}
+// ── Mac Mini 讀的官網場次 ──
+// 秀泰、新光、威秀擋雲端機房的連線，由站長自己的 Mac Mini（住家網路、一般的 Safari，每 2 小時一次）讀公開的場次頁，
+// 把原始內容（gzip）傳到這裡；資料流程（tools/mac.mjs）再拿去解析。上傳、讀取都要帶金鑰 MAC_KEY（Cloudflare 的加密設定，
+// 用 set-mac-key.yml 設定；沒設＝這條路不存在）。只存各來源最新的一份，不含任何使用者資料
+const MAC_MAX = 1900000;
+export async function handleMac(req, env, path) {
+  const want = String(env.MAC_KEY || "");
+  if (want.length < 16) return json({ error: "not available" }, 404);
+  const got = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!timingSafeEqual(got, want)) return json({ error: "bad key" }, 401);
+  const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
+  const sub = path.replace("/api/mac", "/mac");
+  if (/^\/mac\/put\//.test(sub)) {
+    if (req.method !== "PUT" && req.method !== "POST") return json({ error: "method" }, 405);
+    if (Number(req.headers.get("content-length") || 0) > MAC_MAX) return json({ error: "too large" }, 413);
+    return hub.fetch(new Request("https://hub" + sub, { method: "POST", body: await req.arrayBuffer() }));
+  }
+  if (req.method !== "GET" || !/^\/mac\/(get\/[a-z0-9-]{1,30}|index)$/.test(sub)) return json({ error: "not found" }, 404);
+  return hub.fetch(new Request("https://hub" + sub));
 }
 /** worker.js 把 /api/social/* 交給這裡（片單、個人頁、追蹤） */
 export async function handleSocial(req, env, path) {

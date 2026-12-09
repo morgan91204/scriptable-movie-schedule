@@ -1,0 +1,77 @@
+#!/bin/zsh
+# 片刻：從這台 Mac（住家網路）讀秀泰、新光、威秀官網的公開場次頁，原樣（gzip）傳到片刻的伺服器，由資料流程解析（tools/mac.mjs）。
+# 由 launchd 叫：登入後馬上一次、之後每 2 小時一次（~/Library/LaunchAgents/tw.pianke.mac.plist）；台灣時間凌晨 2～7 點不讀。
+# 只讀公開的場次頁，不登入、不碰訂票；秀泰、新光用 curl，威秀用一般的 Safari（vs.applescript）。
+# 不用人顧：每次各自獨立（這次失敗下次照跑）、請求失敗自動重試、Safari 卡住 10 分鐘就強制結束、不會兩次疊在一起跑、
+# 每天從程式庫更新一次這兩支程式（下載不完整就留舊的）。
+set -u
+DIR="$HOME/pianke-mac"; D="$DIR/out"; LOG="$DIR/log.txt"; LOCK="$DIR/lock"
+SRC="${PIANKE_SRC:-https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/tools/mac}"
+API="${PIANKE_API:-https://app.twmovietime.workers.dev/api/mac}"
+UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+log() { echo "$(date '+%m/%d %H:%M') $*" >> "$LOG"; }
+mkdir -p "$D"
+H=$(TZ=Asia/Taipei date +%H)
+# 剛安裝完的第一次（first）不管幾點都跑
+if [ "${1:-}" != "now" ] && [ ! -f "$DIR/first" ] && [ "$H" -ge 2 ] && [ "$H" -lt 7 ]; then exit 0; fi
+rm -f "$DIR/first"
+
+# 不要兩次疊在一起跑；上一次留下的鎖超過 30 分鐘（當機、斷電）就當作沒有
+if ! mkdir "$LOCK" 2>/dev/null; then
+  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || exit 0; else exit 0; fi
+fi
+trap 'rm -rf "$LOCK"' EXIT
+
+# 每天更新一次程式（只換掉下載完整、開頭對得上的檔案）
+STAMP="$DIR/updated"
+if [ -z "$(find "$STAMP" -mtime -1 2>/dev/null)" ]; then
+  for f in run.sh vs.applescript; do
+    if curl -fsSL --retry 3 --retry-delay 5 -m 60 "$SRC/$f" -o "$DIR/$f.new" && grep -q "片刻" "$DIR/$f.new" && [ "$(wc -c < "$DIR/$f.new")" -gt 500 ]; then
+      if ! cmp -s "$DIR/$f.new" "$DIR/$f"; then mv "$DIR/$f.new" "$DIR/$f"; chmod +x "$DIR/run.sh"; log "更新了 $f"; fi
+    fi
+    rm -f "$DIR/$f.new"
+  done
+  touch "$STAMP"
+fi
+
+KEY=$(cat "$DIR/key" 2>/dev/null)
+[ -n "$KEY" ] || { log "找不到金鑰檔 ~/pianke-mac/key"; exit 1; }
+rm -f "$D"/*(N)
+up() { gzip -c "$2" | curl -s --retry 3 --retry-delay 10 --retry-all-errors -m 120 -X PUT -H "authorization: Bearer $KEY" -H "content-type: application/octet-stream" --data-binary @- "$API/put/$1" -o /dev/null -w "%{http_code}"; }
+get() { curl -sf --retry 3 --retry-delay 10 --retry-all-errors -m 90 -A "$UA" -H "Accept-Language: zh-TW,zh;q=0.9" "$@"; }
+size() { wc -c < "$1" | tr -d ' '; }
+out=()
+
+# 秀泰：官網開站時讀的那一份公開資料（一個請求就有全部影城、所有日期）
+if get -H "Accept: application/json" "https://capi.showtimes.com.tw/4/app/bootstrap" -o "$D/st.json" && [ "$(size "$D/st.json")" -gt 100000 ]; then
+  out+=("秀泰:$(up st "$D/st.json")")
+else out+=("秀泰:讀不到"); fi
+
+# 新光：一間影城一頁
+for c in 1001 1002 1003 1004 1005; do
+  sleep 3
+  if get "https://www.skcinemas.com/Sessions/Sessions?cinemaId=$c" -o "$D/sk-$c.html" && [ "$(size "$D/sk-$c.html")" -gt 20000 ]; then
+    out+=("新光$c:$(up "sk-$c" "$D/sk-$c.html")")
+  else out+=("新光$c:讀不到"); fi
+done
+
+# 威秀：curl 會被擋，用 Safari 開各影城的介紹頁。10 分鐘還沒結束就當作卡住：結束這次、把 Safari 關掉（下次重開）
+osascript "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1 &
+P=$!
+for i in {1..${PIANKE_VS_WAIT:-600}}; do kill -0 $P 2>/dev/null || break; sleep 1; done
+if kill -0 $P 2>/dev/null; then
+  kill $P 2>/dev/null; sleep 2; kill -9 $P 2>/dev/null
+  osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 & sleep 15
+  pgrep -x Safari >/dev/null && pkill -9 -x Safari
+  out+=("威秀:卡住，已重開Safari")
+fi
+wait $P 2>/dev/null
+n=0; bad=0
+for f in "$D"/vs-*.html(N); do
+  r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then n=$((n+1)); else bad=$((bad+1)); fi
+done
+out+=("威秀:${n}間")
+[ $bad -gt 0 ] && out+=("上傳失敗:${bad}")
+log "${out[*]}"
+tail -n 300 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+exit 0

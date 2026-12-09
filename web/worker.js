@@ -12,7 +12,7 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 
 // 首頁、App 本體（app.js）、圖示、關於頁、sw.js、version.json 都是靜態檔（web/site/，見 wrangler.toml），
 // 由 Cloudflare 直接送出、不進這支 Worker。這裡只留伺服器要做的事，Worker 才不會隨著 App 越長越大
-import { handlePush, runPush, PushHub, handleSync, handleFeedback, handleSocial } from "./push.js";
+import { handlePush, runPush, PushHub, handleSync, handleFeedback, handleSocial, handleMac } from "./push.js";
 import { sharePage, ogImage } from "./og.js";
 export { PushHub };
 // 目前上線的版本號（build.sh 寫進 version.js）：舊版 App 查不到 /version.json 時會問 /api/version
@@ -75,6 +75,7 @@ export default {
     if (url.pathname === "/api/ics" && req.method === "GET") return icsFile(url);
     if (url.pathname === "/api/data-status") return dataStatus(req, env, ctx);
     if (url.pathname.startsWith("/api/push/")) return handlePush(req, env, url.pathname);
+    if (url.pathname.startsWith("/api/mac/")) return handleMac(req, env, url.pathname);
     if (url.pathname.startsWith("/api/sync/")) return handleSync(req, env, url.pathname);
     if (url.pathname.startsWith("/api/feedback/")) return handleFeedback(req, env, url.pathname);
     if (url.pathname.startsWith("/api/social/")) return handleSocial(req, env, url.pathname);
@@ -184,7 +185,15 @@ async function dataStatus(req, env, ctx) {
       return { id, last: runs[0] || null, ok: ok ? ok.end : 0, fails: runs.slice(0, ok ? runs.indexOf(ok) : runs.length).filter((x) => x.state === "failure" || x.state === "timed_out" || x.state === "startup_failure").length };
     } catch (_) { return { id, error: 0 }; }
   };
-  const flows = await Promise.all(STATUS_FLOWS.map(one));
+  // Mac Mini 讀的官網場次（tools/mac.mjs）：不是 GitHub 的排程，時間是 Mac 最後一次傳上來的時候
+  const mac = async () => {
+    try {
+      const r = await env.PUSH.get(env.PUSH.idFromName("hub")).fetch(new Request("https://hub/mac/status"));
+      const at = Number((await r.json()).at) || 0;
+      return at ? { id: "mac", last: { at, end: at, state: "success" }, ok: at, fails: 0 } : { id: "mac", error: 0 };
+    } catch (_) { return { id: "mac", error: 0 }; }
+  };
+  const flows = await Promise.all([...STATUS_FLOWS.map(one), mac()]);
   const good = flows.some((f) => !f.error);
   const res = new Response(JSON.stringify({ at: Date.now(), flows }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": good ? "public, max-age=300" : "no-store" } });
   if (good) ctx.waitUntil(caches.default.put(key, res.clone()));

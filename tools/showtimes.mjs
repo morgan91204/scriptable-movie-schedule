@@ -1,7 +1,8 @@
 // 秀泰影城官網的完整場次：場次通只列最近 6、7 天，而且有時漏掉特別場；
 // 秀泰官網開站時讀的那一份公開資料（一個請求）裡有全部 15 間影城、所有已經開賣的日期（含預售、特別場）。
 // 每小時讀一次，整理成跟場次通一樣的格式，App 打開秀泰的影城時拿來補「場次通沒有的日期和場次」。
-// 用法：node tools/showtimes.mjs <這次的 tw-near.json> <輸出檔> [測試用：已經存好的官網資料檔]
+// 用法：node tools/showtimes.mjs <這次的 tw-near.json> <輸出檔> [已經存好的官網資料檔]
+//   官網從 2026-12-05 起擋 GitHub Actions（403）：讀不到時改用站長的 Mac Mini 讀的那份（tools/mac.mjs fetch 下載的 st.json，ST_AT＝讀到的時間）
 //   影城對照：場次通每間秀泰的訂票網址帶有官網的影城代號（…#corp=91），直接拿來對，不用手動維護名單。
 //   只讀公開的場次資料，不碰訂票、會員那些路徑；讀不到或格式變了就不輸出（App 照舊用場次通）。
 import fs from "node:fs";
@@ -83,6 +84,8 @@ for (const [corp, data] of Object.entries(payload.eventsForCorporations)) {
   if (Object.keys(schedules).length) cinemas[id] = { schedules };
 }
 if (!Object.keys(cinemas).length || total < 50) bail(`只整理出 ${total} 場，太少了`);
-fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), cinemas }) + "\n");
+// 時間記官網資料實際讀到的時候（Mac Mini 讀的那份：ST_AT），過太久沒更新的由 tools/mac.mjs stale 拿掉
+const stAt = Number(process.env.ST_AT) || Date.now();
+fs.writeFileSync(outPath, JSON.stringify({ updated: stAt, stAt, cinemas }) + "\n");
 const days = new Set(Object.values(cinemas).flatMap((c) => Object.keys(c.schedules)));
 console.log(`秀泰官網場次：${Object.keys(cinemas).length} 間、${days.size} 個日期（到 ${[...days].sort().pop()}）、${total} 場；檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);
