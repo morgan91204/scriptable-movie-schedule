@@ -156,7 +156,7 @@ function message(kind, fav, c, cfg) {
   if (kind === "fmt") return { title: `${t}有 ${c.fmtNew.join("、")} 場次了`, body: "點這裡看哪些影城有放。" };
   if (kind === "pre") { const d = Math.round((Date.parse(c.r) - Date.parse(todayTPE())) / 864e5); return { title: `${t}${d <= 1 ? "明天" : `再 ${d} 天`}上映`, body: `${Number(c.r.slice(5, 7))}/${Number(c.r.slice(8, 10))} 上映${c.m ? "，已經可以查場次。" : "，戲院還沒排場次。"}` }; }
   if (kind === "rate") { const g = c.m.g; return { title: `${t}有評分了`, body: [g.i ? `IMDb ${g.i}` : "", typeof g.t === "number" ? `番茄 ${g.t}%` : "", typeof g.p === "number" ? `爆米花 ${g.p}%` : ""].filter(Boolean).join("｜") }; }
-  return { title: `${(c.f && c.f.name) || (fav.fest && fav.fest.name) || "影展"}開始了`, body: `你收藏的${t}在這個影展放映，點這裡看場次。` };
+  return { title: `${(c.f && c.f.name) || (fav.fest && fav.fest.name) || "影展"}開始了`, body: `${t}在這個影展放映，點這裡看場次。` };
 }
 
 const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
@@ -275,7 +275,7 @@ export class PushHub {
     const prefs = {};
     for (const k of KINDS) prefs[k] = !!(b.prefs && b.prefs[k]);
     if (!(b.prefs && typeof b.prefs.news === "boolean")) prefs.news = true; // 站長公告：App 沒說要關（舊版 App 不會帶這一項）就是開著
-    const favs = (Array.isArray(b.favs) ? b.favs : []).slice(0, 200).map((f) => ({
+    const favs = (Array.isArray(b.favs) ? b.favs : []).slice(0, 400).map((f) => ({ // 收藏＋待看清單（App 已經去掉重複的）
       key: String((f && f.key) || "").slice(0, 120),
       title: String((f && f.title) || "").slice(0, 120),
       ...(f && f.fest && f.fest.id ? { fest: { id: String(f.fest.id).slice(0, 40), name: String(f.fest.name || "").slice(0, 60) } } : {}),

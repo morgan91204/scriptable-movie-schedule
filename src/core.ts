@@ -48,6 +48,8 @@ export interface Settings {
   tmdbToken?: string; // TMDB API Read Access Token：有填才會幫沒有片長的電影補片長
   maps?: MapsApp; // 導航用哪個地圖（預設 Apple 地圖）
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
+  watch?: FavMovie[]; // 待看清單（有興趣、之後想看的片；跟收藏分開，格式一樣）。看過了（片單有這部）就自動拿掉
+  watchFromFav?: boolean; // 待看頁上「從收藏挑幾部加進來」的提示：看過、關掉了
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
   favFull?: string[]; // 首頁「我的收藏」哪幾種按了「顯示全部」（c／m／p／i；只存在這台裝置）
   feedSugOff?: boolean; // 社群「為你推薦」不顯示「你可能想追蹤」（只存在這台裝置）
@@ -73,6 +75,7 @@ export interface Settings {
 /** 收藏電影通知種類：open 開放場次了、rel 上映了、end 快下檔了、fest 影展開始了 */
 export interface NotifyPrefs {
   open: boolean; rel: boolean; end: boolean; fest: boolean;
+  watch?: boolean; // 待看清單的片也照收藏電影的通知發（預設開；兩邊都有的片只發一次）
   favc?: boolean; fmt?: boolean; pre?: boolean; rate?: boolean; week?: boolean; flist?: boolean; cweek?: boolean; reply?: boolean; follow?: boolean; admin?: boolean; news?: boolean;
   fmts?: string[]; // 特殊廳有場次時：要哪幾種廳（IMAX、杜比…）
   preDays?: number; // 上映前幾天提醒（預設 3）
@@ -133,8 +136,12 @@ export const notifyPrefs = (s: Settings): NotifyPrefs => ({ open: true, rel: tru
 /** 勿擾時段：這個功能拿掉了（站長決定），一律送「關」；以前開著的人也不再有勿擾時段 */
 export const notifyQuiet = (p: NotifyPrefs): { on: boolean; from: number; to: number } => ({ on: false, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
 /** 交給通知伺服器的收藏清單：只有片名鍵、片名、影展代碼（海報、收藏時間這些不傳） */
-export const notifyFavs = (s: Settings): { key: string; title: string; fest?: { id: string; name: string } }[] =>
-  (s.favMovies || []).map((f) => ({ key: f.key, title: f.title, ...(f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {}) }));
+export const notifyFavs = (s: Settings): { key: string; title: string; fest?: { id: string; name: string } }[] => {
+  // 待看清單的片接在收藏後面一起傳（同一部只傳一次，所以兩邊都有的片只會通知一次）；通知設定關了「待看的片」就只傳收藏
+  const list = [...(s.favMovies || []), ...(notifyPrefs(s).watch !== false ? s.watch || [] : [])];
+  const seen: Record<string, boolean> = {};
+  return list.filter((f) => (seen[f.key] ? false : (seen[f.key] = true))).slice(0, 400).map((f) => ({ key: f.key, title: f.title, ...(f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {}) }));
+};
 /** 收藏的一部電影：key = 去掉裝飾字的片名（跟片刻評分同一把鍵，所以片名帶「重映」「特別場」也算同一部）。
  *  記下片名、英文片名、海報，下檔後清單上還是看得到；fest = 從哪個影展收藏的（影展結束後也連得回去） */
 /** 收藏的影人：id = TMDB 人物編號（認人只看它），name／orig／img 是收藏當下的名字、原文名、TMDB 照片路徑 */
@@ -330,9 +337,9 @@ export function saveSettings(s: Settings): void {
 // ── 用 Google 登入同步設定（網頁版）──
 const DEFAULT_FAVORITES = ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"];
 /** 會同步的設定：三種收藏、廣告時間、地圖、通知的選項。行事曆名稱是每台裝置各自的，不同步 */
-export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; favIssuers?: string[]; favPeople?: FavPerson[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean }
+export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; watch?: FavMovie[]; favIssuers?: string[]; favPeople?: FavPerson[]; ads: number; maps?: MapsApp; notify?: NotifyPrefs; plans?: WatchPlan[]; afterOff?: boolean; calPlain?: boolean }
 export function syncPick(s: Settings): SyncData {
-  return { favorites: s.favorites, favMovies: s.favMovies || [], favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
+  return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
 }
 // ── 看完後提醒：加入行事曆的場次散場後，提醒評分、記觀影日期（只在 App 裡提醒，不推播）──
 /** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
@@ -387,6 +394,9 @@ export function syncApply(s: Settings, r: Partial<SyncData>): Settings {
   const out: Settings = { ...s };
   if (Array.isArray(r.favorites)) out.favorites = r.favorites.filter((x) => typeof x === "string");
   if (Array.isArray(r.favMovies)) out.favMovies = r.favMovies.filter((f) => f && typeof f.key === "string" && typeof f.title === "string");
+  if (Array.isArray(r.watch)) { const had: Record<string, FavMovie> = {}; for (const f of s.watch || []) had[f.key] = f;
+    // 同步的那一份不帶海報、英文片名（設定的大小有上限）：這台本來就有的那一部照舊留著
+    out.watch = r.watch.filter((f) => f && typeof f.key === "string" && typeof f.title === "string").slice(0, WATCH_MAX).map((f) => (had[f.key] ? { ...had[f.key], ...f, poster: had[f.key].poster, en: had[f.key].en } : f)); }
   if (Array.isArray(r.favIssuers)) out.favIssuers = issuersNow(r.favIssuers.filter((x) => typeof x === "string"));
   if (Array.isArray(r.favPeople)) out.favPeople = okFavPeople(r.favPeople);
   if (typeof r.ads === "number") out.ads = r.ads;
@@ -406,6 +416,7 @@ export function syncMerge(local: Settings, r: Partial<SyncData>): Settings {
     ...remote,
     favorites: Array.isArray(r.favorites) ? uniq([...remote.favorites, ...(untouched ? [] : local.favorites)], (x) => x) : local.favorites,
     favMovies: uniq([...(remote.favMovies || []), ...(local.favMovies || [])], (x) => x.key),
+    watch: uniq([...(remote.watch || []), ...(local.watch || [])], (x) => x.key).slice(0, WATCH_MAX),
     favIssuers: issuersNow([...(remote.favIssuers || []), ...(local.favIssuers || [])]),
     favPeople: uniq([...(remote.favPeople || []), ...(local.favPeople || [])], (x) => String(x.id)),
   };
@@ -3591,6 +3602,19 @@ export function toggleFavMovie(s: Settings, m: { title: string; en?: string; pos
   s.favMovies = [{ key, title: m.title, ...(m.en ? { en: m.en } : {}), ...(m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}), ...(m.fest ? { fest: m.fest } : {}), ...(fid ? { fid } : {}), at: Date.now() }, ...list].slice(0, 200);
   return true;
 }
+// ───────────────────────── 待看清單 ─────────────────────────
+export const WATCH_MAX = 300;
+/** 同步到帳號的那一份：只留片名鍵、片名、影展、電影編號、加入時間（設定整包有大小上限，海報另外找得回來） */
+export const watchSlim = (f: FavMovie): FavMovie => ({ key: f.key, title: f.title, ...(f.fest ? { fest: f.fest } : {}), ...(f.fid ? { fid: f.fid } : {}), at: f.at });
+export const isWatch = (s: Settings, title: string): boolean => { const k = dataKey(title); return (s.watch || []).some((f) => f.key === k); };
+/** 加進待看／拿掉（直接改 s，呼叫的人負責存檔）；回傳現在是不是在待看裡 */
+export function toggleWatch(s: Settings, m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): boolean {
+  const key = dataKey(m.title), list = s.watch || [];
+  if (list.some((f) => f.key === key)) { s.watch = list.filter((f) => f.key !== key); return false; }
+  const fid = m.fest ? "" : dataFid[key] || fidNow(communityKey(m.title));
+  s.watch = [{ key, title: m.title, ...(m.en ? { en: m.en } : {}), ...(m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}), ...(m.fest ? { fest: m.fest } : {}), ...(fid ? { fid } : {}), at: Date.now() }, ...list].slice(0, WATCH_MAX);
+  return true;
+}
 /** 收藏的片現在該連到哪裡：有場次的電影頁（movie）、還沒有場次的即將上映（soon）、影展片（fest）、已下檔但票房排行上有（box）、都沒有（none） */
 export type FavTarget =
   | { kind: "movie"; m: TwMovie }
@@ -4925,8 +4949,12 @@ const SOCIAL_ERR: Record<string, string> = {
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
   const r = await socialCall(op, body);
   if (r.status !== 200 || !r.data) throw new Error(SOCIAL_ERR[(r.data && r.data.error) || ""] || "暫時連不上，請稍後再試");
+  // 片單多了（或改了）一筆：評分、記觀影、發文。待看清單靠這個知道「看過了」
+  if (entryHook && typeof body.m === "string" && body.m && ((op === "entry" && (r.data as any).entry) || (op === "vote" && Number(body.s) > 0) || op === "note-add")) { try { entryHook(body.m, String(body.title || "")); } catch (_) {} }
   return r.data as T;
 }
+let entryHook: ((k: string, title: string) => void) | null = null;
+export const onEntryWrite = (f: (k: string, title: string) => void): void => { entryHook = f; };
 /** 問過要不要取暱稱、使用者按了「稍後再說」：記在這台，之後評分、發文不再跳出來問（設定 → 我的片單 隨時可以設） */
 export const profileSkipped = (): boolean => cacheGet("profile-skip.txt") === "1";
 export const setProfileSkipped = (on: boolean): void => cacheSet("profile-skip.txt", on ? "1" : "");
@@ -6081,6 +6109,7 @@ export async function communityVote(title: string, score: number): Promise<Commu
   communityMem[k] = { ...c, at: Date.now() };
   if (!score) delete notesMem[k];
   saveMyVote(k, c, true, baseTitle(title));
+  if (score > 0 && entryHook) { try { entryHook(k, baseTitle(title)); } catch (_) {} } // 評分了＝看過了（沒登入也算，待看清單用）
   return c;
 }
 

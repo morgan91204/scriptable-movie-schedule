@@ -1,6 +1,6 @@
 // WebView 外殼：載入一次 HTML（含 CSS），之後每次只換 <body> 內容，
 // 並用 evaluateJavaScript(..., true) 等待使用者點擊，回傳被點的 data-act。
-import { getHandler, resetHandlers, Handler } from "./jsx";
+import { getHandler, resetHandlers, Handler, onUndo } from "./jsx";
 import { drawArrows } from "./icons";
 
 export const CSS = `
@@ -849,6 +849,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-acts{display:flex;align-items:center;gap:8px;margin-top:8px}
 .fav{flex:none;width:34px;height:34px;border-radius:17px;background:var(--chip);color:var(--fg2);font-size:var(--t-body);line-height:1;display:flex;align-items:center;justify-content:center}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
+.watch-lucky{display:flex;margin-top:var(--gap-s)}
+.watch-lucky .pf-btn{display:flex;align-items:center;justify-content:center}
+.bm-on{color:var(--accent)}
+.fav.watch.on{color:var(--accent);background:var(--accent-bg, rgba(10,132,255,.14))}
 .fav:active{opacity:.6}
 .trailer{padding:7px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .trailer:active{opacity:.7}
@@ -1672,8 +1676,11 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
  padding:10px 18px;border-radius:22px;font-size:var(--t-sub);pointer-events:none;animation:toast 1.8s ease forwards;
  /* 寬度照文字長度，最多到螢幕寬扣兩邊外緣：不設的話，left:50% 會讓它最寬只有半個螢幕，短短一句也被折成兩行 */
  width:max-content;max-width:calc(100vw - var(--gut) * 2);box-sizing:border-box;text-align:center}
+.toast.act{bottom:calc(env(safe-area-inset-bottom) + 84px);display:flex;align-items:center;gap:14px;padding:0 6px 0 18px;min-height:44px;pointer-events:auto}
+.toast.act button{display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:16px;color:#64a8ff;font-size:var(--t-sub);font-weight:700}
 /* 網頁版底部有分頁列：提示浮在分頁列上方，不要疊在上面 */
 body:has(.tabbar) .toast{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 76px)}
+body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 132px)}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .loading,.empty{text-align:center;color:var(--fg2);padding:72px 20px;white-space:pre-line}
 /* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */
@@ -1850,6 +1857,9 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
       setTimeout(function(){location.reload();},650);}
     else if(pull){reset();}pull=0;},{passive:true});
 })();
+// 帶一顆按鈕的提示條（「已從待看拿掉・復原」）：停久一點，按了就當成點了一個 __undo 的按鈕
+window.__toastAct=function(t,b){var o=document.querySelector('.toast.act');if(o)o.remove();var d=document.createElement('div'),ms=5000;d.className='toast act';d.style.animationDuration=ms+'ms';var s=document.createElement('span');s.textContent=t;var k=document.createElement('button');k.type='button';k.textContent=b;
+  k.onclick=function(e){e.stopPropagation();d.remove();if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__undo',vals:{},y:window.scrollY}));}};d.appendChild(s);d.appendChild(k);document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
 window.__toast=function(t){var d=document.createElement('div'),ms=String(t).length>20?4500:1800;d.className='toast';d.textContent=t;d.style.animationDuration=ms+'ms';document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
 document.addEventListener('click',function(e){
   if(lpFired){lpFired=false;e.preventDefault();return;}
@@ -2145,6 +2155,12 @@ export class UI {
   }
 
   /** 畫面下方短暫顯示一行提示（例如「已複製地址」） */
+  /** 帶一顆按鈕的提示條：按了就做 f（然後照常重畫這一頁） */
+  async toastAct(text: string, label: string, f: () => void): Promise<void> {
+    await this.ready;
+    onUndo(f);
+    await this.wv.evaluateJavaScript(`window.__toastAct(${JSON.stringify(text)},${JSON.stringify(label)});true`, false);
+  }
   async toast(text: string): Promise<void> {
     await this.ready;
     await this.wv.evaluateJavaScript(`window.__toast(${JSON.stringify(text)});true`, false);

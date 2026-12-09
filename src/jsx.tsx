@@ -43,11 +43,15 @@ export function resetHandlers() {
   seq = 0;
 }
 let ptrHook: () => void = () => undefined;
+let undoHook: () => void = () => undefined;
+/** 提示條上的「復原」按了要做的事（見 ui.ts 的 toastAct） */
+export function onUndo(f: () => void) { undoHook = f; }
 /** 電影頁、影城頁、影人頁往下拉重新整理時要先做的事（清掉記在手機上的場次，重畫時就會重讀） */
 export function onPullRefresh(f: () => void) { ptrHook = f; }
 export function getHandler(id: string): Handler | undefined {
   if (id === "__refresh") return () => undefined; // 不做事、只讓目前這一頁重畫一次（資料過期後從背景切回來時用）
-  if (id === "__ptr") return () => { ptrHook(); }; // 往下拉重新整理（有 ptr 的頁）：清掉場次再重畫這一頁
+  if (id === "__ptr") return () => { ptrHook(); };
+  if (id === "__undo") return () => { const f = undoHook; undoHook = () => undefined; f(); }; // 提示條上的「復原」 // 往下拉重新整理（有 ptr 的頁）：清掉場次再重畫這一頁
   return handlers[id];
 }
 function register(fn?: Handler): string {
@@ -424,7 +428,7 @@ export type HeroLine = string | HeroSeg[];
 /** 分享鍵的圖示：電影頁、影人頁共用同一個 */
 export const SHARE_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
 
-export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
+export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -474,6 +478,11 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
           {props.fav ? (
             <button class={"fav" + (props.fav.on ? " on" : "")} aria-label={props.fav.on ? "取消收藏" : "收藏這部電影"} aria-pressed={props.fav.on ? "true" : "false"} onTap={props.fav.onTap}>
               {lucide(props.fav.on ? "heart!" : "heart", 18)}
+            </button>
+          ) : null}
+          {props.watch ? (
+            <button class={"fav watch" + (props.watch.on ? " on" : "")} aria-label={props.watch.on ? "已在待看，按一下拿掉" : "加入待看"} aria-pressed={props.watch.on ? "true" : "false"} onTap={props.watch.onTap}>
+              {lucide(props.watch.on ? "bookmark!" : "bookmark", 18)}
             </button>
           ) : null}
           {props.onShare ? (
