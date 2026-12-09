@@ -537,28 +537,32 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
   const HF = story ? 68 : 52;
   c.fillStyle = "#f2f2f7"; c.font = `800 ${HF}px ${FONT}`; c.fillText(sp.head, X - 3, y + HF * 0.86, CW);
   y += HF + (story ? 30 : 18);
-  const qr = story ? 170 : 120, cap = story ? 38 : 30, fy = B - qr - cap;
+  const lay: string = (sp as any).lay || "a", ov = lay !== "a"; // 預覽用：a 題目在海報下面／b 題目壓在海報上、整張不裁／c 題目壓在海報上、裁成 3:4
+  const qr = ov ? (story ? 150 : 110) : story ? 170 : 120, cap = ov ? (story ? 32 : 26) : story ? 38 : 30, fy = B - qr - cap;
   // 格子：4 欄 4 列，格子照海報的 2:3 畫、整張海報放得下（不裁），題目寫在格子下面；高度不夠就整組縮小、置中
-  const gy = story ? 14 : 10, LF = story ? 24 : 20, LH = LF + 10, gx = story ? 22 : 18;
-  const ph = Math.floor(Math.min(((CW - gx * 3) / 4) * 1.5, (fy - (story ? 34 : 24) - y - gy * 3) / 4 - LH)), pw = Math.floor(ph / 1.5);
+  const gy = story ? 14 : 10, LF = story ? 24 : 20, LH = ov ? 0 : LF + 10, gx = story ? 22 : 18, PR = lay === "c" ? 4 / 3 : 1.5;
+  const ph = Math.floor(Math.min(((CW - gx * 3) / 4) * PR, (fy - (story ? 34 : 24) - y - gy * 3) / 4 - LH)), pw = Math.floor(ph / PR);
   const GX = Math.round((W - (pw * 4 + gx * 3)) / 2);
   for (let i = 0; i < 16; i++) {
     const t = sp.cells[i] || { t: "", title: "", poster: "" }, im = posters[i];
     const px = GX + (i % 4) * (pw + gx), py = y + Math.floor(i / 4) * (ph + LH + gy);
     c.save(); rr(c, px, py, pw, ph, 10); c.clip();
-    if (im) { c.fillStyle = "#1c1c1e"; c.fillRect(px, py, pw, ph); const sc = Math.min(pw / im.width, ph / im.height), dw = im.width * sc, dh = im.height * sc; c.drawImage(im, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh); }
+    if (im) { c.fillStyle = "#1c1c1e"; c.fillRect(px, py, pw, ph); const sc = (lay === "c" ? Math.max : Math.min)(pw / im.width, ph / im.height), dw = im.width * sc, dh = im.height * sc; c.drawImage(im, px + (pw - dw) / 2, py + (ph - dh) * (lay === "c" ? 0.3 : 0.5), dw, dh); }
     else if (t.title) {
       c.fillStyle = "#2c2c2e"; c.fillRect(px, py, pw, ph);
       const f = story ? 22 : 18; c.fillStyle = "#e5e5ea"; c.font = `600 ${f}px ${FONT}`; c.textAlign = "center";
       const ls = wrapText(c, t.title, pw - 24, 3), lh = f + 8, top = py + (ph - ls.length * lh) / 2 + f * 0.85;
       ls.forEach((l, k) => c.fillText(l, px + pw / 2, top + k * lh)); c.textAlign = "left";
     } else { c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(px, py, pw, ph); }
+    if (ov && (im || t.title)) { const gh = LF * 2.8, gd = c.createLinearGradient(0, py + ph - gh, 0, py + ph); gd.addColorStop(0, "rgba(0,0,0,0)"); gd.addColorStop(1, "rgba(0,0,0,.82)"); c.fillStyle = gd; c.fillRect(px, py + ph - gh, pw, gh); }
     c.restore();
-    c.textAlign = "center"; c.fillStyle = t.title ? "#f2f2f7" : "#8e8e93"; c.font = `700 ${LF}px ${FONT}`; c.fillText(t.t, px + pw / 2, py + ph + LF + 4, pw + gx - 4); c.textAlign = "left";
+    c.textAlign = "center"; c.fillStyle = t.title ? "#ffffff" : "#8e8e93"; c.font = `700 ${LF}px ${FONT}`;
+    if (ov) c.fillText(t.t, px + pw / 2, t.title ? py + ph - LF * 0.55 : py + ph / 2 + LF * 0.35, pw - 10); else c.fillText(t.t, px + pw / 2, py + ph + LF + 4, pw + gx - 4);
+    c.textAlign = "left";
   }
   c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(X, fy - (story ? 20 : 14), CW, 2);
   const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
-  const my = fy + (qr + cap) / 2, LG = story ? 96 : 64, NF = story ? 76 : 52;
+  const my = fy + (qr + cap) / 2, LG = ov ? (story ? 80 : 56) : story ? 96 : 64, NF = ov ? (story ? 64 : 46) : story ? 76 : 52;
   c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#f2f2f7"; c.font = `800 ${NF}px ${FONT}`;
   if (logo) { c.save(); rr(c, X, my - LG / 2 - (story ? 30 : 22), LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - (story ? 30 : 22), LG, LG); c.restore(); c.fillText("片刻", X + LG + (story ? 24 : 18), my - (story ? 26 : 20)); } else c.fillText("片刻", X, my - 26);
   c.fillStyle = "#c7c7cc"; c.font = `500 ${story ? 34 : 26}px ${FONT}`; c.fillText(TAGLINE, X, my + LG / 2 + (story ? 18 : 12));
