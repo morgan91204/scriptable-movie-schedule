@@ -3439,7 +3439,8 @@ class App {
     const orig = g ? g.img : "";
     const orphan = !!orig && !giftMine(orig) && !d.wall.some((x) => x.p === orig); // 原本那張已經不在清單裡（TMDB 換過圖）：照樣留著給他看
     const wall: (WallPoster & { g: string })[] = (orphan ? [{ p: orig, l: "", r: "" } as WallPoster, ...d.wall] : d.wall).map((x) => ({ ...x, g: wallLang(x) }));
-    const langs = WALL_LANGS.map((x) => ({ ...x, n: wall.filter((w) => w.g === x.id).length })).filter((x) => x.n);
+    const langs = WALL_LANGS.map((x) => ({ ...x, n: wall.filter((w) => w.g === x.id).length })).filter((x) => x.n)
+      .sort((a, b) => (b.id === "bg" ? 1 : 0) - (a.id === "bg" ? 1 : 0)); // 背景圖（橫的）排在「全部」後面第一個（使用者定的）
     const cur = wall.find((x) => x.p === sel0[0]);
     const lang0 = kp && kp.lang && (kp.lang === "all" || langs.some((x) => x.id === kp.lang)) ? kp.lang : cur ? cur.g : langs.some((x) => x.id === "zh-TW") ? "zh-TW" : langs.some((x) => x.id === "zh") ? "zh" : "all";
     let shownN = 0;
@@ -3513,7 +3514,7 @@ class App {
             <input type="hidden" id="gw-lang-v" name="lang" value={lang0} />
           </div>
         </Section>
-        <Section title="選擇配圖（選填，可多選）" hint={(g ? "選好幾張的話，第一張換成這筆的圖，其他各記一筆新的。" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + (wall.length ? "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。不公開帳號分享的照片寫「片友」。"}>
+        <Section title="選擇配圖（選填，可多選）" hint={(g ? "選好幾張的話，第一張換成這筆的圖，其他各記一筆新的。" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + (wall.length ? "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。不公開帳號分享的照片寫「片友」。" + (g || entry ? "" : "按右上角「儲存」後，這部片也會記成看過。")}>
           <div id="gw-wrap" data-k={kind0}>
             {d.err ? <Note kind="warn" text={d.err} /> : wall.length ? (
               <div class="gw-tmdb">
@@ -3525,6 +3526,8 @@ class App {
                       <button type="button" role="radio" class={"gw-l" + (x.id === lang0 ? " on" : "")} aria-checked={x.id === lang0 ? "true" : "false"} data-g={x.id} onclick="__gw(this.getAttribute('data-g'))">{esc(x.t)}<i>{x.n}</i></button>
                     ))}
                   </div>
+                  {/* 選中的語言在窄螢幕可能被擠到右邊看不到：畫好後把那一排捲到它 */}
+                  <img class="gw-scr" alt="" aria-hidden="true" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onload="var l=document.getElementById('gw-langs'),o=l&&l.querySelector('.on');if(o){var a=l.getBoundingClientRect(),r=o.getBoundingClientRect();if(r.right>a.right)l.scrollLeft+=r.left-a.left-(a.width-r.width)/2;}this.remove()" />
                 </div>
                 <div class="gw-tip">找不到那一張？換個語言找找，{langs.some((x) => x.id === "bg") ? "橫的看「背景圖」，" : ""}或自己拍一張上傳。</div>
                 {tmRow}
@@ -3549,11 +3552,6 @@ class App {
               <span>我上傳的照片，別人記錄這部片時也能選用（會顯示暱稱）</span>
             </label>
             {wall.length ? <div class="gf-add" id="gw-more" style={total0 > FOLD ? undefined : "display:none"}><button class="btn secondary" onclick="__gw(null,1)">查看更多（共 {total0} 張）</button></div> : null}
-          </div>
-        </Section>
-        <Section hint={g || entry ? "" : "儲存後，這部片也會記成看過。"}>
-          <div class="nt-form gw-save">
-            <Button label={g ? "儲存修改" : "儲存"} onTap={save} />
           </div>
         </Section>
         {g ? (
