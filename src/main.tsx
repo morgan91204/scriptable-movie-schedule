@@ -6308,7 +6308,7 @@ class App {
     const shared = (rows: MacRow[]) => (rows.length > 1 && rows[0].mac && rows.every((r) => r.mac === rows[0].mac) ? rows[0].mac || "" : "");
     const row = (r: MacRow, skip = "") => {
       const cmp = r.cmp ? `\n今天官網 ${r.cmp.mine} 場、開眼 ${r.cmp.at} 場，相同 ${r.cmp.same} 場` : "";
-      const note = (r.note ? `\n${r.note}` : "") + (r.mac && r.mac !== skip ? `\nMac 那一輪：${r.mac}` : "");
+      const note = (r.note ? `\n${r.note}` : "") + (r.mac && r.mac !== skip ? `\nMac 那一輪：${r.mac}` : "") + (r.diag ? `\n診斷：${r.diag}` : "");
       return <Item title={nameOf(r)} subtitle={`${MAC_STATE[r.state] || r.state}｜最後存到 ${r.at ? `${clockLabel(r.at)}（${ago(r.at)}）` : "沒有紀錄"}｜${r.pages} 頁｜今天 ${r.today} 場${cmp}${note}`} chevron={false} />;
     };
     const fbs = Object.entries(d.fb || {});

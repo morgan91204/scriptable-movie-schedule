@@ -194,7 +194,7 @@ if (cmd === "parse") {
   fs.writeFileSync(`${a1}/idx.json`, JSON.stringify(idx || {})); // 每份最後傳上來的時間（狀況頁看哪一間多久沒存到：report）
   const got = [], old = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl)-\d+|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl)-(?:\d+|diag)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
     if (Date.now() - (Number(v.at) || 0) > FRESH) { old.push(src); continue; }
     try {
       const r = await fetch(`${API}/get/${src}`, { headers: H, signal: AbortSignal.timeout(60000) });
@@ -234,6 +234,9 @@ if (cmd === "parse") {
     else if (!n) r.state = "miss";
     else if (id && wrong.includes(id)) { r.state = "wrong"; r.note = "存到的不是這一間的頁面，不用"; }
     how(r);
+    // Mac 一頁都沒存到時留的診斷（vs.applescript 的 diag）：標題和頁面開頭幾句
+    const dg = fs.existsSync(`${dir}/${code}-diag.html`) ? (() => { try { return JSON.parse((/<pre id=diag>([\s\S]*?)<\/pre>/.exec(fs.readFileSync(`${dir}/${code}-diag.html`, "utf8")) || [])[1] || "null"); } catch (_) { return null; } })() : null;
+    if (dg) r.diag = `「${String(dg.title || "").slice(0, 40)}」${dg.href && dg.href !== "about:blank" ? ` ${String(dg.href).slice(0, 80)}` : ""}；圖 ${dg.imgs || 0} 張（大圖 ${(dg.big || []).length}）；開頭：${String(dg.text || "").slice(0, 160)}`;
     rows.push(r);
   };
   const used = (getSch, atOf) => (r) => {

@@ -87,6 +87,9 @@ on run argv
 		else
 			set r to my linked(wid, outDir, code, u)
 		end if
+		-- 一頁都沒存到（或粉絲專頁沒有圖）：留一份診斷（網址、標題、頁面開頭的文字、圖片大小），查得出卡在哪
+		set rt to r as text
+		if rt starts with "0 " or rt is "沒有圖" then my diag(wid, outDir, code)
 		set msg to msg & "；" & nm & "：" & r
 	end repeat
 	delay 5
@@ -274,6 +277,12 @@ on tfaiCal(wid, outDir, code, u)
 	end repeat
 	return n & " 頁"
 end tfaiCal
+
+-- 診斷：存成 <名稱>-diag.html。只記公開頁面上本來就看得到的東西（網址、標題、開頭 2500 字、連結數、iframe、圖片大小）
+on diag(wid, outDir, code)
+	set h to my js(wid, "(()=>{const b=document.body;const t=((b&&b.innerText)||'').replace(/\\s+/g,' ').slice(0,2500);const im=[...document.images].map(i=>[i.naturalWidth,i.naturalHeight,(i.src||'').split('?')[0].slice(0,100)]);const o={href:location.href,title:document.title,ready:document.readyState,text:t,links:document.links.length,iframes:[...document.querySelectorAll('iframe')].map(f=>f.src).filter(Boolean).slice(0,5),imgs:im.length,big:im.filter(x=>x[0]>=400).slice(0,8)};const lt=String.fromCharCode(60);return lt+'!-- '+location.href+' --'+'>'+lt+'pre id=diag>'+JSON.stringify(o).split(lt).join(String.fromCharCode(92)+'u003c')+lt+'/pre>'})()")
+	if length of h > 50 then my writeFile(outDir & "/" & code & "-diag.html", h)
+end diag
 
 on linked(wid, outDir, nm, u)
 	delay 3
