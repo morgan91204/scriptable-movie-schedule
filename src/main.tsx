@@ -10261,12 +10261,12 @@ class App {
         </div>
         <div class="nq-lab">找哪裡、找什麼</div>
         <button class="nq-card" onTap={() => this.go(() => this.nowScopeView())}>
-          <span class="nq-ic" aria-hidden="true">🎦</span>
+          <span class="nq-ic" aria-hidden="true">{lucide("building-2", 22)}</span>
           <span class="body"><span class="t">{esc(scopeNow.label)}</span><span class={"s" + (scopeNow.count ? "" : " bad")}>{esc(scopeNow.count ? `會找 ${scopeNow.count} 間影城` : scopeNow.zero || "還沒有要找的影城")}</span></span>
           <span class="go">更改<i class="cv ar r" aria-hidden="true" /></span>
         </button>
         <button class="nq-card" onTap={() => this.go(() => this.nowFilmView(), "讀取電影清單…")}>
-          {posters.length ? <span class="nq-posters" aria-hidden="true">{posters.map((p) => <img src={p!.src} alt="" />)}</span> : <span class="nq-ic" aria-hidden="true">🎬</span>}
+          {posters.length ? <span class="nq-posters" aria-hidden="true">{posters.map((p) => <img src={p!.src} alt="" />)}</span> : <span class="nq-ic" aria-hidden="true">{lucide("film", 22)}</span>}
           <span class="body"><span class="t">{films.length ? `${films.length} 部電影` : "所有電影"}</span><span class="s">{esc(films.length ? films.map((f) => f.t).join("、") : "影城有放的都找")}</span></span>
           <span class="go">{films.length ? "更改" : "挑電影"}<i class="cv ar r" aria-hidden="true" /></span>
         </button>
@@ -10277,7 +10277,7 @@ class App {
         </div>
         <div class="nq-go">
           {scopeNow.count ? (
-            <button class="nq-gobtn" onTap={go}>🔍 找場次<small>{esc(goSum)}</small></button>
+            <button class="nq-gobtn" onTap={go}>{lucide("search", 20)}找場次<small>{esc(goSum)}</small></button>
           ) : (
             <button class="nq-gobtn off" onTap={() => this.go(() => this.nowScopeView())}>還沒有要找的影城，先選影城</button>
           )}

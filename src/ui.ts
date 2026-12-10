@@ -478,7 +478,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nq-pill.on{background:var(--accent);color:#fff;box-shadow:none;font-weight:600}
 .nq-card{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px var(--inset);border:0;background:var(--card);border-radius:14px;min-height:64px;box-sizing:border-box;cursor:pointer;font:inherit;color:var(--fg);text-align:left}
 .nq-card+.nq-card{margin-top:var(--gap-s)}
-.nq-ic{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--chip);font-size:20px}
+.nq-ic{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--chip);color:var(--accent)}
 .nq-posters{flex:none;width:40px;height:40px;position:relative}
 .nq-posters img{position:absolute;top:0;left:0;width:27px;height:40px;object-fit:cover;border-radius:5px;box-shadow:0 0 0 2px var(--card);background:var(--chip)}
 .nq-posters img:nth-child(2){left:13px}
@@ -491,6 +491,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nq-go{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));margin-top:var(--gap-m);z-index:5}
 .page.with-tabs .nq-go{bottom:calc(max(env(safe-area-inset-bottom) - 12px,12px) + 80px)}
 .nq-gobtn{width:100%;box-sizing:border-box;height:52px;margin:0;padding:0 var(--inset);border:0;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:var(--t-body);font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.22);cursor:pointer}
+.nq-gobtn .lu{margin-right:-2px}
 .nq-gobtn small{font-weight:400;font-size:var(--t-sub)}
 .nq-gobtn.off{background:var(--chip);color:var(--fg);box-shadow:none}
 .sh.fl .fl-body{padding-top:var(--gap-m);padding-bottom:var(--gap-s)}
