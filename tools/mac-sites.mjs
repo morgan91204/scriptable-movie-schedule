@@ -258,7 +258,12 @@ export function ximen(pages) {
     const list = (out[day] ||= []);
     let m = list.find((x) => x.title === f.title);
     if (!m) list.push((m = { title: f.title, runtime: f.runtime, rating: f.rating, versions: [] }));
-    m.versions.push({ label: label || "一般場", times });
+    // 官網寫「2廳 4樓 數位英語」「6廳 6樓 數位國 台 英語」：廳和樓層拿掉（跟喜樂南港、永和一樣只寫版本），「數位」跟語言隔開，
+    // 同一個版本在不同廳的時間併成一組；語言的寫法（英語、國 台 → 華語 台語）由 App 的 tidyLabel 統一
+    const lb = String(label || "").replace(/^\S*廳\s*(\S*樓\s*)?/, "").replace(/^數位(?=\S)/, "數位 ").trim() || "一般場";
+    const v = m.versions.find((x) => x.label === lb);
+    if (v) v.times = [...new Set([...v.times, ...times])].sort();
+    else m.versions.push({ label: lb, times: [...times].sort() });
   };
   for (const { html } of pages) {
     for (const sec of html.split(/<section class="tickets_movie_time_box"/).slice(1)) {
