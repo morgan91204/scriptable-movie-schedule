@@ -14,9 +14,9 @@ mkdir -p "$D"
 # 整天都讀（2026-12 起半夜也讀，使用者同意的）
 rm -f "$DIR/first"
 
-# 不要兩次疊在一起跑；上一次留下的鎖超過 30 分鐘（當機、斷電）就當作沒有
+# 不要兩次疊在一起跑；上一次留下的鎖超過 70 分鐘（當機、斷電）就當作沒有
 if ! mkdir "$LOCK" 2>/dev/null; then
-  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || exit 0
+  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +70 2>/dev/null)" ]; then rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || exit 0
   else log "上一輪還在跑，這次跳過"; exit 0; fi
 fi
 # 被中途停掉（launchctl kickstart -k、關機）也要把鎖拿掉
@@ -68,8 +68,25 @@ else out+=("樂聲:讀不到"); fi
 
 # 喜樂今日、中壢光影：官網的 HTTPS 憑證有問題（Safari 跳「此連線並非私人連線」、無人看管時點不過去）。
 # 站長同意（2026-12）這兩間不檢查憑證（curl -k）讀公開的場次頁：只讀、不登入、不送任何資料。開頭記下網址（跟 Safari 存的一樣）
-kget() { local u="$1" f="$2"; { echo "<!-- $u -->"; get -k "$u"; } > "$f" && [ "$(size "$f")" -gt 2000 ]; }
-if kget "https://ximen.centuryasia.com.tw/ticket_online.aspx" "$D/ximen-0.html"; then out+=("喜樂今日:$(up ximen-0 "$D/ximen-0.html")"); else rm -f "$D/ximen-0.html"; out+=("喜樂今日:讀不到"); fi
+# 連不上就放棄（等 30 秒、只重試一次），下一輪再試；讀不到時記下 curl 的錯誤代碼（KE）
+KE=""
+kget() { local u="$1" f="$2" e; { echo "<!-- $u -->"; curl -skf --retry 1 --retry-delay 5 -m 30 -A "$UA" -H "Accept-Language: zh-TW,zh;q=0.9" "$u"; } > "$f"; e=$?
+  KE="$e"; [ "$e" = 0 ] && [ "$(size "$f")" -gt "${3:-2000}" ]; }
+XM="https://ximen.centuryasia.com.tw"
+if kget "$XM/ticket_online.aspx" "$D/ximen-0.html"; then
+  r=$(up ximen-0 "$D/ximen-0.html"); k=0; j=0
+  # 場次表分好幾頁（?page=1、?page=2…，網址寫在頁面上），最多 4 頁
+  for p in $(grep -oE 'ticket_online\.aspx\?page=[0-9]+' "$D/ximen-0.html" | cut -d= -f2 | sort -un | grep -v '^0$' | head -4); do
+    sleep 3
+    if kget "$XM/ticket_online.aspx?page=$p" "$D/ximen-$p.html"; then up "ximen-$p" "$D/ximen-$p.html" >/dev/null; k=$((k+1)); else rm -f "$D/ximen-$p.html"; fi
+  done
+  # 每部片只附第一個放映日的時間，其他日期是網頁上點了才載入：把同一個網站的程式檔（.js，最多 4 個）也存下來，看那幾天的時間從哪裡拿
+  for s in $(grep -oiE '<script[^>]*src="[^"]+\.js[^"]*"' "$D/ximen-0.html" | sed -E 's/.*src="//; s/"$//' | grep -viE '^(https?:)?//|jquery|bootstrap|swiper|slick|owl|aos|wow|modernizr' | sed -E 's#^\./##; s#^/##' | sort -u | head -4); do
+    sleep 2
+    if kget "$XM/$s" "$D/ximen-js$j.html" 100; then up "ximen-js$j" "$D/ximen-js$j.html" >/dev/null; j=$((j+1)); else rm -f "$D/ximen-js$j.html"; fi
+  done
+  out+=("喜樂今日:$r,${k}頁,程式${j}個")
+else rm -f "$D/ximen-0.html"; out+=("喜樂今日:讀不到(curl $KE)"); fi
 sleep 3
 if kget "https://www.taoyuan.arts-cinema.com/" "$D/zl-0.html"; then
   r=$(up zl-0 "$D/zl-0.html"); k=0
@@ -79,12 +96,12 @@ if kget "https://www.taoyuan.arts-cinema.com/" "$D/zl-0.html"; then
     if kget "$l" "$D/zl-$k.html"; then up "zl-$k" "$D/zl-$k.html" >/dev/null; else rm -f "$D/zl-$k.html"; fi
   done
   out+=("中壢光影:$r,${k}頁")
-else rm -f "$D/zl-0.html"; out+=("中壢光影:讀不到"); fi
+else rm -f "$D/zl-0.html"; out+=("中壢光影:讀不到(curl $KE)"); fi
 
-# 威秀和其他幾間：curl 會被擋，用 Safari 開。20 分鐘還沒結束就當作卡住：結束這次、把 Safari 關掉（下次重開）
+# 威秀和其他幾間：curl 會被擋，用 Safari 開。40 分鐘還沒結束就當作卡住（美麗新要一部一部點日期、威尼斯幾十頁，平常就要將近 20 分鐘）：結束這次、把 Safari 關掉（下次重開）
 osascript "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1 &
 P=$!
-for i in {1..${PIANKE_VS_WAIT:-1200}}; do kill -0 $P 2>/dev/null || break; sleep 1; done
+for i in {1..${PIANKE_VS_WAIT:-2400}}; do kill -0 $P 2>/dev/null || break; sleep 1; done
 if kill -0 $P 2>/dev/null; then
   kill $P 2>/dev/null; sleep 2; kill -9 $P 2>/dev/null
   osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 & sleep 15
