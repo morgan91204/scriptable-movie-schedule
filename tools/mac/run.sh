@@ -126,6 +126,40 @@ if kill -0 $P 2>/dev/null; then
   out+=("威秀:卡住，已重開Safari")
 fi
 wait $P 2>/dev/null
+# 只在 Facebook 粉絲專頁貼場次圖的戲院（員林影城）：讀 FetchRSS 做好的 feed（站長同意的，2026-12-10），不開 Facebook、不登入。
+# feed 網址是站長帳號的，不放進公開的程式：寫在 ~/pianke-mac/fbfeeds，一行一間「代號 網址」。
+# 記下最新幾則貼文的大圖網址和文字，存成跟以前一樣的 <代號>-0.html（<pre id="fb">JSON</pre>），資料流程（tools/fbsched.mjs）照舊讀圖。
+if [ -s "$DIR/fbfeeds" ]; then
+  while read -r code url; do
+    [ -z "$code" ] || [ "${code[1]}" = "#" ] && continue
+    if curl -sfL --max-redirs 3 -m 30 -A "$UA" "$url" -o "$D/$code-feed.xml" && [ "$(size "$D/$code-feed.xml")" -gt 200 ]; then
+      k=$(/usr/bin/python3 - "$D/$code-feed.xml" "$D/$code-0.html" "$url" <<'PY'
+import sys, re, json, html
+src, out, url = sys.argv[1:4]
+x = open(src, encoding="utf-8", errors="replace").read()
+blocks = re.findall(r"<(?:item|entry)\b[\s\S]*?</(?:item|entry)>", x)
+imgs = []
+for b in blocks[:8]:
+    t = re.sub(r"<!\[CDATA\[|\]\]>", "", b)
+    t = html.unescape(t)
+    txt = re.sub(r"<[^>]+>", " ", re.sub(r"<(title|link|guid|pubDate|updated|id)[^>]*>[\s\S]*?</\1>", " ", t))
+    txt = re.sub(r"\s+", " ", txt).strip()[:300]
+    urls = re.findall(r"<img[^>]+src=[\"']([^\"']+)", t) + re.findall(r"<(?:media:content|enclosure)[^>]+url=[\"']([^\"']+)", t)
+    for u in urls:
+        u = html.unescape(u)
+        if u.startswith("http") and u not in [i["src"] for i in imgs]:
+            imgs.append({"src": u, "alt": txt})
+imgs = imgs[:8]
+open(out, "w", encoding="utf-8").write("<!-- " + url.split("/feed/")[0] + "/feed/… -->" + '<pre id="fb">' + json.dumps(imgs, ensure_ascii=False).replace("<", "\\u003c") + "</pre>")
+print(len(imgs))
+PY
+)
+      [ "${k:-0}" -gt 0 ] || rm -f "$D/$code-0.html"
+      out+=("FB:$code,${k:-0}張")
+    else out+=("FB:$code,讀不到feed"); fi
+    rm -f "$D/$code-feed.xml"
+  done < "$DIR/fbfeeds"
+fi
 n=0; m=0; bad=0
 for f in "$D"/vs-*.html(N); do
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then n=$((n+1)); else bad=$((bad+1)); fi

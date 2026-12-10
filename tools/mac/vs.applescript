@@ -63,8 +63,8 @@ on run argv
 		{"國家影視聽中心", "tfai", "tfai", "https://www.tfai.org.tw/program/calendar"}, ¬
 		{"全球", "linked", "ucc", "https://www.ucc-cinema.com.tw/product.html"}, ¬
 		{"王牌", "linked", "ace", "https://www.acecinema.com.tw/"}, ¬
-		{"三重天台", "linked", "tt", "https://www.t-movies.com.tw/"}, ¬
-		{"員林影城", "fb", "yl", "https://www.facebook.com/YuanlinCinema"}}
+		{"三重天台", "linked", "tt", "https://www.t-movies.com.tw/"}}
+		-- 員林影城（只在 Facebook 貼場次圖）：不開 Facebook 了，改由 run.sh 讀 FetchRSS 的 feed（fbPage 留著備用）
 		set {nm, how, code, u} to contents of x
 		if how is "dates" then
 			set r to my dated(wid, outDir, code, u)
