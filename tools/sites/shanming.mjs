@@ -3,7 +3,7 @@
 const LANG = { 中文: "華語", 國語: "華語", 英文: "英語", 日文: "日語", 韓文: "韓語", 台語: "台語", 粵語: "粵語", 中: "華語", 英: "英語", 日: "日語" };
 const RATING = [[/普遍/, "普遍級"], [/保護/, "保護級"], [/12/, "輔12級"], [/15/, "輔15級"], [/限制/, "限制級"]];
 export default async function (ctx) {
-  const { get, add, tidy, text, today } = ctx;
+  const { get, add, tidy, text, today, withHall } = ctx;
   const base = "https://www.shanmingcinema.com.tw/";
   const schedules = {};
   const list = await get(`${base}showtimes.php`);
@@ -41,7 +41,8 @@ export default async function (ctx) {
         const t = /(\d{1,2}:\d\d)/.exec(c);
         if (!t) continue;
         const l = (/(中文|國語|英文|日文|韓文)/.exec(c) || [])[1];
-        const lab = [fmt, (l && LANG[l]) || lang].filter(Boolean).join(" ") || "一般場";
+        const hall = (/[(（]\s*([A-Za-z0-9]{1,3}|[^()（）\s]{1,4})\s*廳\s*[)）]/.exec(c) || [])[1];
+        const lab = withHall(hall ? hall + "廳" : "", [fmt, (l && LANG[l]) || lang].filter(Boolean).join(" ") || "一般場");
         for (const d of days) add(schedules, d, title, runtime, rating, lab, t[1].padStart(5, "0"));
       }
     }

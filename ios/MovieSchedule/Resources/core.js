@@ -1814,7 +1814,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     extraSchedMem = { at: Date.now(), job };
     return job;
   }
-  var HALL_RE = /^((?:第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))(?: ?[B0-9]{1,2} ?樓(?=[\s｜|]))?)/;
+  var HALL_RE = /^((?:第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[A-Za-z0-9]+-[Hh]all(?=$|[\s｜|])|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))(?: ?[B0-9]{1,2} ?樓(?=[\s｜|]))?)/;
   function versionKey(label) {
     return labelWords(String(label || "")).normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|/／\-]/g, "").toLowerCase();
   }
@@ -2878,7 +2878,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     let hit = [];
     if (hm) {
       const k = seatHallKey(hm[0]);
-      hit = halls.filter((h) => seatHallKey(h.h) === k);
+      hit = halls.filter((h) => seatHallKey(h.h) === k).sort((a, b) => +!a.r - +!b.r);
       if (hit.length > 1 && spec) hit = hit.filter((h) => seatSpec(h.f) === spec);
       else if (hit.length > 1) hit = hit.filter((h) => !seatSpec(h.f)).concat(hit.filter((h) => seatSpec(h.f))).slice(0, 1);
     } else if (spec) hit = halls.filter((h) => seatSpec(h.f) === spec || seatSpec(h.h) === spec);
@@ -7176,7 +7176,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.10-1804",
+    version: "2026.12.10-1858",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

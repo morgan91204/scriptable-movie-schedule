@@ -1,6 +1,6 @@
 // 哈拉影城（at-t02a06）：Vista 網頁售票系統的影城頁 https://halarcity.com.tw/browsing/Cinemas/Details/0000000001
 // 一頁就有所有已開賣的日期（「顯示未來日期」只是收起來）。星橋（sbc.mjs）是同一套系統，共用 vistaWeb。
-// 片名前面的「(中)」「(英)」「(親子中)」是版本；廳的圖示（跨腳廳、V-hall…）每一場不同，不放進版本（開眼也不寫）。
+// 片名前面的「(中)」「(英)」「(親子中)」是版本；每一場的廳圖示（跨腳廳、V-hall）放在版本最前面（廳留著，使用者要的）。
 // 開眼的戲院：凌晨場放在前一個營業日（Vista 的 datetime 是實際日期，往前一天）
 const RATING = { 普遍級: "普遍級", 保護級: "保護級", 輔12: "輔12級", 輔15: "輔15級", 限制級: "限制級", G: "普遍級", P: "保護級", PG12: "輔12級", PG15: "輔15級", R: "限制級" };
 const LANG = { 中: "華語", 中文: "華語", 國語: "華語", 華語: "華語", 英: "英語", 英文: "英語", 英語: "英語", 日: "日語", 日語: "日語", 韓: "韓語", 韓語: "韓語", 台: "台語", 台語: "台語", 粵語: "粵語", 法語: "法語", 印地語: "印地語", 西班牙語: "西班牙語" };
@@ -37,9 +37,13 @@ export async function vistaWeb(ctx, url, opt) {
     let rk = (/RatingIconGraphic\/([^?"]*)/.exec(item) || [])[1] || "";
     try { rk = decodeURIComponent(rk); } catch (_) {}
     const rating = RATING[rk] || "";
-    for (const tm of item.matchAll(/<time datetime="(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/g)) {
+    // 一場一個 <a class="session-time">：裡面的圖示 alt 是廳（「跨腳廳」「V-hall」；「親子」這種不是廳的不算）
+    for (const a of item.split(/<a\b[^>]*class="session-time/).slice(1)) {
+      const tm = /<time datetime="(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/.exec(a.split("</a>")[0]);
+      if (!tm) continue;
+      const hall = [...a.split("</a>")[0].matchAll(/alt="([^"]*)"/g)].map((m) => m[1].trim()).find((x) => /(廳|hall)$/i.test(x)) || "";
       const day = tm[2] < "05:00" ? prevDay(tm[1]) : tm[1];
-      if (day >= today) add(schedules, day, title, 0, rating, ver || "一般場", tm[2]);
+      if (day >= today) add(schedules, day, title, 0, rating, ctx.withHall ? ctx.withHall(hall, ver || "一般場") : ver || "一般場", tm[2]);
     }
   }
   return schedules;

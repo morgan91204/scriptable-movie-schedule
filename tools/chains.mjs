@@ -73,6 +73,11 @@ const RATING = { yn: "普遍級", yp: "保護級", y12: "輔12級", y15: "輔15�
 const LANG = { 英文: "英語", 中文: "華語", 國語: "華語" }; // 中文、國語一律寫「華語」（使用者定的）
 /** 「2D/英語」「數位/中文」「巨幕/日語」→「數位 英語」「數位 華語」「巨幕 日語」（跟秀泰官網一樣的「形式 語言」） */
 const label = (s) => String(s || "").split("/").map((x) => x.trim()).filter(Boolean).map((x) => (x === "2D" ? "數位" : LANG[x] || x)).join(" ") || "一般場";
+/** 廳名放在版本最前面（「7廳 數位 法語」，使用者要的：座位建議靠它對廳）；App 比對版本時 versionKey 會把廳拿掉 */
+const withHall = (hall, lab) => {
+  const h = tidy(hall).replace(/^第\s*(\d+)\s*廳$/, "$1廳");
+  return h && lab.indexOf(h) < 0 ? `${h} ${lab}` : lab; // 只有廳名的寫「7廳 一般場」：比對版本時才對得上場次通的「一般場」
+};
 const add = (schedules, day, title, runtime, rating, lab, time) => {
   const list = schedules[day] || (schedules[day] = []);
   let m = list.find((x) => x.title === title);
@@ -92,7 +97,7 @@ async function vista(base, theater) {
   for (const f of j.Data) {
     const title = tidy(f.cname), runtime = Number(f.ShowTimes) || 0;
     const rating = RATING[String(f.filmlevel || "").trim().split(/\s+/).pop()] || "";
-    const put = (td) => { for (const g of td || []) for (const t of g.subtimedata || []) if (t.showdate >= today && /^\d\d:\d\d$/.test(t["時間"] || "")) add(schedules, t.showdate, title, runtime, rating, label(t.SubName2 || g.SubName2), t["時間"]); };
+    const put = (td) => { for (const g of td || []) for (const t of g.subtimedata || []) if (t.showdate >= today && /^\d\d:\d\d$/.test(t["時間"] || "")) add(schedules, t.showdate, title, runtime, rating, withHall(t.hallname || g.hallname, label(t.SubName2 || g.SubName2)), t["時間"]); };
     const first = pyJson(f.timedata);
     put(first);
     const done = new Set(first.flatMap((g) => (g.subtimedata || []).map((t) => t.showdate)));
@@ -170,11 +175,12 @@ async function tixi(host) {
       const lv = /class="movie_level[^"]*">([^<]*)</.exec(card);
       const rating = (lv && (TIXI_RATING.find(([re]) => re.test(lv[1])) || [])[1]) || "";
       for (const room of card.split(/<div class="room">/).slice(1)) {
-        // 「(數位)戴帽子的貓-中」→ 版本「數位 華語」
+        // 「B廳 (數位)戴帽子的貓-中」→ 版本「B廳 數位 華語」
         const sp = text((/<span class="font_blue">([\s\S]*?)<\/span>/.exec(room) || [])[1]);
         const fmt = (/^\(([^)]+)\)/.exec(sp) || [])[1] || "";
         const lang = TIXI_LANG[(/-(中|英|日|韓|台)[文語]?\s*$/.exec(sp) || [])[1]] || "";
-        const lab = [fmt === "2D" ? "數位" : fmt || (pre ? "數位" : ""), lang || (pre ? TIXI_LANG[pre[2]] : "")].filter(Boolean).join(" ") || "一般場";
+        const hall = (/^\s*([^<]{1,10}廳)/.exec(text(room.split("<span")[0])) || [])[1] || "";
+        const lab = withHall(hall, [fmt === "2D" ? "數位" : fmt || (pre ? "數位" : ""), lang || (pre ? TIXI_LANG[pre[2]] : "")].filter(Boolean).join(" ") || "一般場");
         // 凌晨場（隔天 00:50）跟開眼一樣放在前一個營業日（這一頁的日期），App 對開眼的戲院照這個規則顯示（lateOnOwnDate）
         for (const t of room.matchAll(/SetCorp\('\d{4}\/\d\d\/\d\d (\d\d:\d\d)/g)) add(schedules, d, title, runtime, rating, lab, t[1]);
       }
@@ -265,7 +271,7 @@ function alignTitles(id, schedules) {
 
 /** 給 tools/sites/*.mjs 用的工具：get(網址, {body, jar, headers})、add(schedules, 日期, 片名, 片長, 分級, 版本, 時間)、
  *  tidy（片名）、text（拿掉標籤）、today、label（「2D/英語」→「數位 英語」）、ratingOf（「保護級(6+)」→「保護級」）、nextDay、lang（中→華語…）、late（凌晨場放實際日期？） */
-const siteCtx = (id) => ({ id, get, add, tidy, text, today, label, ratingOf, nextDay, lang: TIXI_LANG, late: !id.startsWith("at-") });
+const siteCtx = (id) => ({ id, get, add, tidy, text, today, label, ratingOf, nextDay, withHall, lang: TIXI_LANG, late: !id.startsWith("at-") });
 const got = [], failed = [];
 for (const id of miss) {
   let s = null;

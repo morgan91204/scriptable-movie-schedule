@@ -870,7 +870,7 @@ function extraSchedules(): Promise<Record<string, MultiDay>> {
 /** 把官網有、場次通沒有的場次補進片單（同一部片、同一種版本的時間合在一起；不改到快取裡的片單） */
 /** 兩個來源的版本是不是同一種：場次通寫「6廳 數位·西班牙語版」、國賓／秀泰官網寫「數位‧西班牙語版」，
  *  只差前面的影廳和中間那個點的寫法。比的時候拿掉影廳、各種間隔點和空白；不拿掉的話同一場會被列成兩個版本 */
-const HALL_RE = /^((?:第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))(?: ?[B0-9]{1,2} ?樓(?=[\s｜|]))?)/; // 最後一種是有名字的廳（「鉅院廳 數位‧中文版」）；用點接著版本的（「金鑽貴賓廳‧數位」）是另一種票，不算。後面寫樓層的（喜樂「2廳 4樓 數位 英語」）連樓層算進影廳
+const HALL_RE = /^((?:第 ?\d+ ?廳|[A-Za-z0-9]+ ?(?:巨幕廳|大廳|廳)|[A-Za-z0-9]+-[Hh]all(?=$|[\s｜|])|[^\s‧·・•｜|]{1,6}廳(?=[\s｜|]))(?: ?[B0-9]{1,2} ?樓(?=[\s｜|]))?)/; // 最後一種是有名字的廳（「鉅院廳 數位‧中文版」）；用點接著版本的（「金鑽貴賓廳‧數位」）是另一種票，不算。後面寫樓層的（喜樂「2廳 4樓 數位 英語」）連樓層算進影廳
 export function versionKey(label: string): string {
   return labelWords(String(label || "")).normalize("NFKC").replace(HALL_RE, "").replace(/^[｜|\s]+/, "").replace(/[·‧・•．.\s｜|/／\-]/g, "").toLowerCase();
 }
@@ -2080,7 +2080,8 @@ export function seatTips(d: SeatData | null, c: { id: string; name: string }, se
   let hit: SeatHall[] = [];
   if (hm) {
     const k = seatHallKey(hm[0]);
-    hit = halls.filter((h) => seatHallKey(h.h) === k);
+    // 同一廳原文有兩筆（同一間的兩個名字）：先用有寫建議排的
+    hit = halls.filter((h) => seatHallKey(h.h) === k).sort((a, b) => +!a.r - +!b.r);
     if (hit.length > 1 && spec) hit = hit.filter((h) => seatSpec(h.f) === spec);
     else if (hit.length > 1) hit = hit.filter((h) => !seatSpec(h.f)).concat(hit.filter((h) => seatSpec(h.f))).slice(0, 1);
   } else if (spec) hit = halls.filter((h) => seatSpec(h.f) === spec || seatSpec(h.h) === spec);

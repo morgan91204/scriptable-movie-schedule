@@ -31,5 +31,15 @@ for (const f of fs.existsSync(src) ? fs.readdirSync(src) : []) {
   if (fs.existsSync(at)) fs.copyFileSync(at, path.join(out, path.basename(at)));
   n++; before += h.length; after += s.length;
 }
+// 廳別探測（2026-12-10）：威秀、新光的頁面有沒有寫廳名。各挑兩間，只留含「廳」字的片段（去掉標籤，前後幾個字），不放整頁
+const HALL = /^(vs-(?:\d+|m\d+)|sk-\d+)\.html$/;
+const hallFiles = (fs.existsSync(src) ? fs.readdirSync(src) : []).filter((f) => HALL.test(f)).sort();
+const pick = [...hallFiles.filter((f) => f.startsWith("vs-")).slice(0, 2), ...hallFiles.filter((f) => f.startsWith("sk-")).slice(0, 2)];
+for (const f of pick) {
+  const h = fs.readFileSync(path.join(src, f), "utf8").replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, " ");
+  const snip = [...new Set([...h.matchAll(/[^\n]{0,160}廳[^\n]{0,80}/g)].map((m) => m[0].replace(/\s+/g, " ").trim()))].slice(0, 60);
+  const raw = [...new Set([...h.matchAll(/class="[^"]*(?:hall|room|screen|theater|auditorium)[^"]*"[^>]*>[^<]{0,40}/gi)].map((m) => m[0]))].slice(0, 30);
+  fs.writeFileSync(path.join(out, "hall-" + f.replace(/\.html$/, ".txt")), [...snip, "----", ...raw].join("\n").replace(/</g, "&lt;"));
+}
 if (fs.existsSync(path.join(src, "log.txt"))) fs.copyFileSync(path.join(src, "log.txt"), path.join(out, "mac-log.txt")); // Mac 那一輪的 log
 console.log(`還沒寫解析的影城頁面：${n} 頁（${Math.round(before / 1024)}KB → ${Math.round(after / 1024)}KB）`);

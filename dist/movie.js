@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.10-1804
+// @movie-schedule-app 電影行程 v2026.12.10-1858
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2467,6 +2467,7 @@ var CHANGELOG = [
       { kind: "better", text: "國賓影城的場次改以官網為準，已經開賣的每一天都看得到" },
       { kind: "better", text: "美麗新台茂、美麗新大直皇家的場次改以官網為準，已經開賣的每一天都看得到" },
       { kind: "better", text: "喜樂時代影城今日店的場次改以官網為準，已經開賣的每一天都看得到" },
+      { kind: "better", text: "喜樂時代、百老匯竹北、微風、總督、山明、哈拉的場次會標出是哪一廳，確認行程時也會帶入那一廳的座位建議" },
       { kind: "better", text: "場次版本的寫法統一：語言一律寫「華語」「英語」「日語」這種（原本各影城寫國語、中文版、英文版、英…），2D、2D數位、數位版一律寫「數位」" },
       { kind: "better", text: "通知裡收藏電影的小圖改成跟電影頁同一張海報（之前是收藏當時記下的那張，電影頁換了海報也不會跟著換）" }
     ]
