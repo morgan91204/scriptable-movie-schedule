@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   runtimeOver, runtimeLabel, identOverOf, tmdbOfImdb, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, tidyLabel, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, useOpenPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, skAudit, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
+  hallOf, tidyLabel, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, searchPeople, useFavPing, useOpenPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData,
 } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
@@ -26,7 +26,7 @@ import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
 // 日期欄：真正的日期輸入框透明地蓋在整列上。手機點下去就會開日曆；電腦版的瀏覽器只有點到小圖示才會開，所以點擊、按 Enter／空白鍵時自己叫它打開
 const DATE_OPEN = "try{this.showPicker()}catch(e){}";
 const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault();try{this.showPicker()}catch(e){}}";
-import type { TwMovie, TwMovieCinema, Format, LatLng, Hit, SkAudit } from "./core";
+import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
 interface Pick {
   cinema: Cinema;
@@ -1214,7 +1214,6 @@ class App {
         </Section>
         <Section title="系統" hint="只有管理員名單裡的 Google 帳號登入後才看得到這一區。">
           <Item icon="🔄" title="排程狀況" onTap={() => this.go(() => this.dataStatusView(true), "讀取中…")} />
-          <Item icon="🎫" title="新光場次核對" subtitle="片刻顯示的場次跟開眼對照" onTap={() => { this.skDay = ""; this.skAt = ""; this.skOpen = ""; this.skAll = false; this.go(() => this.adminSkView(), "對照中…"); }} />
           <Item icon="📈" title="用量" onTap={() => this.go(() => this.adminUsageView(), "讀取用量…")} />
           <Item icon="👥" title="管理員名單" onTap={() => this.go(() => this.adminListView(), "讀取名單…")} />
         </Section>
@@ -5403,48 +5402,6 @@ class App {
     );
   }
   /** 管理員：用量。最近 14 天每天幾台裝置、各類請求幾次（伺服器自己數的約略值；日期是 UTC，跟 Cloudflare 每日額度同一個算法） */
-  skDay = ""; // 新光場次核對：看哪一天（空的 = 今天）
-  skAt = ""; // 看哪一間（空的 = 第一間有差異的，都沒有就第一間）
-  skOpen = ""; // 哪一列展開看場次通原始的場次
-  skAll = false; // 一致的那些也列出來
-  /** 管理員：新光影城五間，片刻顯示的場次跟開眼一部一部對照；有差異的排前面，每間一顆按鈕開官網核對。
-   *  新光官網有防爬，片刻不去抓——跟官網比的那一步是管理員自己開官網看 */
-  async adminSkView(): Promise<string> {
-    let d: SkAudit | null = null, failed = "";
-    try { d = await skAudit(this.skDay || undefined); } catch (e) { failed = String((e as Error)?.message || e); }
-    const mdOf = (x: string) => `${Number(x.slice(5, 7))}/${Number(x.slice(8, 10))}`;
-    if (!d) return <Page title="新光場次核對" subtitle="管理員專區" onBack={() => this.back()}><Note kind="warn" text={failed || "讀不到資料"} /></Page>;
-    const cur = d.cinemas.find((c) => c.id === this.skAt) || d.cinemas.find((c) => c.diffs > 0) || d.cinemas[0];
-    const short = (n: string) => n.replace(/^新光影城\s*/, "").replace(/[（(].*$/, "").replace(/^(台北|桃園|台中|台南)(?=.)/, "") || n;
-    const shows = d.cinemas.reduce((n, c) => n + c.shows, 0), diffs = d.cinemas.reduce((n, c) => n + c.diffs, 0), noAt = d.cinemas.filter((c) => !c.atOk).length;
-    const label = { same: "一致", diff: "場次不同", dropped: "已拿掉", missing: "片刻沒有", noat: "沒得對照" };
-    const tone = { same: "", diff: " bad", dropped: "", missing: " bad", noat: "" };
-    const tm = (t: string[], other: string[]) => (t.length ? t.map((x) => (other.indexOf(x) < 0 ? <b>{esc(x)}</b> : esc(x))).join("、") : "沒有");
-    const rows = cur ? cur.rows.filter((r) => this.skAll || r.state !== "same") : [];
-    const sameN = cur ? cur.rows.filter((r) => r.state === "same").length : 0;
-    return (
-      <Page title="新光場次核對" subtitle="管理員專區" onBack={() => this.back()}>
-        <Note kind={diffs || d.mixed || noAt ? "warn" : undefined} text={`${mdOf(d.date)} 五間共 ${shows} 場，${diffs ? `${diffs} 部片跟開眼不同` : "跟開眼都一致"}${noAt ? `；${noAt} 間開眼沒有這一天的資料，沒得對照` : ""}。${d.mixed ? "場次通五間的片單還是一模一樣（來源仍然混在一起），暫時修正要留著。" : "場次通五間的片單已經各不相同：來源看起來恢復了，可以考慮拿掉暫時修正。"}`} />
-        <Chips>{d.dates.map((x) => <Chip label={x === todayTPE() ? `今天 ${mdOf(x)}` : mdOf(x)} muted={x !== d!.date} onTap={() => { this.skDay = x; this.skOpen = ""; }} />)}</Chips>
-        <Chips>{d.cinemas.map((c) => <Chip label={short(c.name) + (c.diffs ? `（${c.diffs}）` : "")} muted={!cur || c.id !== cur.id} onTap={() => { this.skAt = c.id; this.skOpen = ""; }} />)}</Chips>
-        {cur ? (
-          <Section title={cur.name} hint="粗體是另一邊沒有的場次。「已拿掉」是場次通多列、開眼這一間沒有的片；點一列看場次通原始的場次。官網的場次片刻不會自動抓，請開官網對照有差異的那幾列。">
-            <div class="gf-add"><a class="btn secondary" href={cur.site} target="_blank" rel="noopener">開官網核對 ↗</a></div>
-            {!cur.atOk ? <Note kind="warn" text="開眼沒有這一間這一天的資料：片刻照場次通顯示，沒得對照。" /> : null}
-            {rows.length ? <div class="nt-list">{rows.map((r) => (
-              <div class="nt" role="button" onTap={() => { this.skOpen = this.skOpen === r.title ? "" : r.title; }}>
-                <div class="nt-head"><span class="en-title">{esc(r.title)}</span><span class={"nt-score" + tone[r.state]}>{label[r.state]}</span></div>
-                <div class="nt-meta"><span>片刻：{r.state === "dropped" ? "不顯示（已拿掉）" : tm(r.shown, r.state === "noat" ? r.shown : r.at)}</span></div>
-                {r.state === "noat" ? null : <div class="nt-meta"><span>開眼：{tm(r.at, r.state === "dropped" ? r.at : r.shown)}</span></div>}
-                {this.skOpen === r.title ? <div class="nt-meta"><span>場次通原始：{r.raw.length ? esc(r.raw.join("、")) : "沒有這部片"}</span></div> : null}
-              </div>
-            ))}</div> : <div class="rc-empty">{sameN ? "這一間沒有差異。" : "這一間這一天沒有場次資料。"}</div>}
-            {sameN ? <div class="gf-add"><button class="btn secondary" onTap={() => { this.skAll = !this.skAll; }}>{this.skAll ? "收起一致的" : `一致的 ${sameN} 部也列出來`}</button></div> : null}
-          </Section>
-        ) : null}
-      </Page>
-    );
-  }
   async adminUsageView(): Promise<string> {
     const sy = this.sync();
     type Day = { day: string; devices: number; accounts?: number; n: Record<string, number> };
