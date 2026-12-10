@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.10-0414
+// @movie-schedule-app 電影行程 v2026.12.10-0845
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2464,7 +2464,8 @@ var CHANGELOG = [
       { kind: "better", text: "美麗華大直、喜樂時代高雄、哈拉、星橋、微風、總督、新莊鴻金寶麻吉、桃園光影、清水時代、埔里山明、台中日日新、台中親親、南台、台鋁、高雄市電影館、花蓮鐵道電影院、高雄環球、台中王牌、台中全球、三重天台也讀影城官網：已經開賣的日期都看得到（原本多半只有今天、明天）" },
       { kind: "better", text: "台中中山73 影視藝文空間的場次也看得到了：照基金會每月公布的節目表（原本沒有場次）" },
       { kind: "better", text: "國賓影城的場次改以官網為準，已經開賣的每一天都看得到" },
-      { kind: "better", text: "場次版本的寫法統一：語言一律寫「華語」「英語」「日語」這種（原本各影城寫國語、中文版、英文版、英…），2D、2D數位、數位版一律寫「數位」" }
+      { kind: "better", text: "場次版本的寫法統一：語言一律寫「華語」「英語」「日語」這種（原本各影城寫國語、中文版、英文版、英…），2D、2D數位、數位版一律寫「數位」" },
+      { kind: "better", text: "通知裡收藏電影的小圖改成跟電影頁同一張海報（之前是收藏當時記下的那張，電影頁換了海報也不會跟著換）" }
     ]
   },
   {

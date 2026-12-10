@@ -520,6 +520,8 @@ class App {
       return moviePoster(r.fav.title).then((u) => u || r.fav.poster || ""); // 查得到現在的海報就用現在的（跟電影頁同一張）；查不到才用收藏時記下的
     },
   };
+  /** 只有收藏那一筆、沒有整理成 FavRow 的地方（通知、從收藏挑）：一樣先用電影頁現在那一張，查不到才用收藏時記下的 */
+  favPosterJob = (f: FavMovie) => () => (f.fest ? festPoster(f.title, f.poster || "") : moviePoster(f.title).then((u) => u || f.poster || ""));
   favRowsMemo: { sig: string; at: number; job: Promise<FavRow[]> } | null = null;
   /** 收藏了哪些片（片名鍵＋影展）：清單有增減，這串字就不一樣 */
   favSig(): string { return (this.settings.favMovies || []).map((f) => f.key + (f.fest ? "@" + f.fest.id : "")).join(","); }
@@ -597,7 +599,7 @@ class App {
   async watchFromFavView(): Promise<string> {
     this.settings.watchFromFav = true; saveSettings(this.settings);
     const favs = this.settings.favMovies || [];
-    const thumb = await this.listThumbs(favs.map((f) => ({ key: "ff|" + f.key, job: () => (f.poster ? posterGiven(f.title, f.poster) : posterLight(f.title)) })), 200);
+    const thumb = await this.listThumbs(favs.map((f) => ({ key: "ff|" + f.key, job: this.favPosterJob(f) })), 200);
     // 先勾、按右上角「加入」才寫進待看清單（勾的是草稿，返回時有改過先問）
     if (!this.watchPick) this.watchPick = new Set(favs.filter((f) => isWatch(this.settings, f.title)).map((f) => f.title));
     const pick = this.watchPick;
@@ -5215,13 +5217,16 @@ class App {
     this.devUnread = 0; this.paintBell();
     const favs = this.settings.favMovies || [];
     const open = (e: Log) => this.openDevNote(e);
+    const favOf = (e: Log) => favs.find((f) => f.key === e.tag.slice(e.tag.indexOf(":") + 1));
+    // 縮圖跟收藏清單、電影頁同一張（以前直接用收藏當下記的那張：之後電影頁換了海報，通知還是舊的）
+    const thumb = await this.listThumbs([...new Set(log.map(favOf).filter((f): f is FavMovie => !!f))].map((f) => ({ key: "nf|" + f.key, job: this.favPosterJob(f) })), 200);
     const devRow = (e: Log, fresh: boolean) => {
-      const fav = favs.find((f) => f.key === e.tag.slice(e.tag.indexOf(":") + 1));
+      const fav = favOf(e), po = fav ? thumb("nf|" + fav.key) : undefined;
       const icon = e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : e.tag.startsWith("admin:") ? "🛠" : SOCIAL_TAG.test(e.tag) ? "👥" : "🔔";
       return (
         <div class={"ac" + (fresh ? " fresh" : "")}>
           <button class="ac-main" onTap={() => open(e)}>
-            <span class="ac-av">{fav && fav.poster ? <img class="ac-po" src={posterSrc(fav.poster)} alt="" loading="lazy" /> : <span class="av anon" aria-hidden="true">{emojiIcon(icon, 20) || icon}</span>}</span>
+            <span class="ac-av">{po && po.src ? <img class="ac-po" src={po.src} alt="" loading="lazy" /> : <span class="av anon" aria-hidden="true">{emojiIcon(icon, 20) || icon}</span>}</span>
             <span class="ac-text"><b>{esc(e.title)}</b><em>・{esc(agoLabel(e.at))}</em>{e.body ? <span class="ac-quote">{esc(e.body)}</span> : null}</span>
           </button>
         </div>
