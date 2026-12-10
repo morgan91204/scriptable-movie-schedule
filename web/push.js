@@ -1224,7 +1224,7 @@ export async function handlePush(req, env, path) {
   return hub.fetch(new Request("https://hub" + path.replace("/api/push", ""), { method: "POST", body: await req.text(), headers: { "content-type": "application/json", "x-day": req.headers.get("x-day") || "" } }));
 }
 // ── Mac Mini 讀的官網場次 ──
-// 秀泰、新光、威秀擋雲端機房的連線，由站長自己的 Mac Mini（住家網路、一般的 Safari，每 2 小時一次）讀公開的場次頁，
+// 秀泰、新光、威秀擋雲端機房的連線，由站長自己的 Mac Mini（住家網路、一般的 Safari，每小時一次）讀公開的場次頁，
 // 把原始內容（gzip）傳到這裡；資料流程（tools/mac.mjs）再拿去解析。上傳、讀取都要帶金鑰 MAC_KEY（Cloudflare 的加密設定，
 // 用 set-mac-key.yml 設定；沒設＝這條路不存在）。只存各來源最新的一份，不含任何使用者資料
 const MAC_MAX = 1900000;

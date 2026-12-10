@@ -5599,7 +5599,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的四大評分，分批補齊", every: "每 6 小時", lateH: 14 },
     { id: "backup-user", label: "使用者資料備份", what: "看過的片、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
     { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
-    { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每 2 小時", lateH: 5, admin: true }
+    { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每小時", lateH: 3, admin: true }
   ];
   var noticeMem = null;
   var useSent = {};
@@ -7180,7 +7180,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.10-1144",
+    version: "2026.12.10-1451",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

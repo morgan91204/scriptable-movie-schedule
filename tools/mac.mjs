@@ -1,5 +1,5 @@
 // 站長的 Mac Mini 讀的官網場次（秀泰、新光、威秀擋雲端機房，住家網路的一般 Safari 讀得到；Mac 端程式在 tools/mac/）。
-// Mac 每 2 小時把原始內容傳到網頁伺服器（web/push.js 的 handleMac），這裡用金鑰 MAC_KEY 拿回來：
+// Mac 每小時把原始內容傳到網頁伺服器（web/push.js 的 handleMac），這裡用金鑰 MAC_KEY 拿回來：
 //   node tools/mac.mjs fetch <資料夾>            下載各來源（6 小時內的才算數）：st.json（秀泰）、sk-<影城>.html（新光）、vs-<影城>.html（威秀），
 //                                                 讀到的時間寫在 <來源>.at；沒有金鑰或伺服器讀不到就什麼都不做
 //   node tools/mac.mjs parse <資料夾> <輸出檔>      把新光（sk-*.html）、威秀（vs-*.html）的場次頁整理成跟 showtimes.json 一樣的格式（片名、版本統一寫法）

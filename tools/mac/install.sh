@@ -1,5 +1,5 @@
 #!/bin/zsh
-# 片刻：在站長的 Mac Mini 安裝「每 2 小時讀一次秀泰、新光、威秀（和環球中華、高雄環球、威尼斯）官網場次」。重跑一次＝重新安裝（金鑰不會換）。
+# 片刻：在站長的 Mac Mini 安裝「每小時讀一次秀泰、新光、威秀（和環球中華、高雄環球、威尼斯）官網場次」。重跑一次＝重新安裝（金鑰不會換）。
 # 用法（終端機）：curl -fsSL https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/tools/mac/install.sh | zsh
 # 移除：launchctl bootout gui/$(id -u)/tw.pianke.mac; rm -rf ~/pianke-mac ~/Library/LaunchAgents/tw.pianke.mac.plist
 set -e
@@ -15,7 +15,7 @@ NEW=""
 if [ ! -s "$DIR/key" ]; then NEW=$(openssl rand -hex 24); printf '%s' "$NEW" > "$DIR/key"; fi
 chmod 600 "$DIR/key"
 
-# 排程：登入後馬上跑一次（重開機、停電恢復後也一樣），之後每 2 小時一次
+# 排程：登入後馬上跑一次（重開機、停電恢復後也一樣），之後每小時一次
 cat > "$PL" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -23,7 +23,7 @@ cat > "$PL" <<PLIST
   <key>Label</key><string>tw.pianke.mac</string>
   <key>ProgramArguments</key><array><string>/bin/zsh</string><string>$DIR/run.sh</string></array>
   <key>RunAtLoad</key><true/>
-  <key>StartInterval</key><integer>7200</integer>
+  <key>StartInterval</key><integer>3600</integer>
   <key>ProcessType</key><string>Background</string>
   <key>StandardErrorPath</key><string>$DIR/err.txt</string>
 </dict></plist>
@@ -38,7 +38,7 @@ echo "接下來設定「不睡眠、停電後自動開機」，請輸入這台 M
 sudo pmset -a sleep 0 disksleep 0 autorestart 1 womp 1 || echo "（略過了電源設定）"
 
 echo ""
-echo "✅ 裝好了：登入後馬上讀一次、之後每 2 小時一次（半夜也讀），紀錄在 ~/pianke-mac/log.txt"
+echo "✅ 裝好了：登入後馬上讀一次、之後每小時一次（半夜也讀），紀錄在 ~/pianke-mac/log.txt"
 if [ -n "$NEW" ]; then
   echo ""
   echo "🔑 這台 Mac 的上傳金鑰（只顯示這一次）："
