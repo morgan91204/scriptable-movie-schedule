@@ -128,6 +128,10 @@ function parseDir(dir) {
     if (!id) { miss.push(m[1]); continue; }
     const html = fs.readFileSync(`${a1}/${f}`, "utf8");
     const title = text((/<title>([\s\S]*?)<\/title>/i.exec(html) || [])[1]);
+    // 頁面開頭記著實際的網址（vs.applescript）：id 要跟檔名對得上
+    const href = (/^<!-- (\S+) -->/.exec(html) || [])[1] || "";
+    const wantId = m[1].replace(/^vs-m?/, "");
+    if (m[2] === "vs" && href && !new RegExp(`detail${m[1].startsWith("vs-m") ? "2" : ""}\\.aspx\\?id=${wantId}$`, "i").test(href)) { wrong.push(id); log.push(`${m[1]} 存到的是 ${href}，不用`); continue; }
     if (PAGE_NAME[m[1]] && !PAGE_NAME[m[1]].test(title)) { wrong.push(id); log.push(`${m[1]} 頁面是「${title}」，不是這一間，不用`); continue; }
     const schedules = m[2] === "vs" ? parseVs(html, today) : parseSk(html, today);
     for (const list of Object.values(schedules)) for (const x of list) for (const v of x.versions) v.times.sort();

@@ -43,7 +43,10 @@ on run argv
 		end repeat
 		-- 開頭記下網址和頁面裡的 iframe（場次表如果放在 iframe 裡，看得出要改讀哪裡）
 		set h to my js(wid, "(()=>{const f=[...document.querySelectorAll('iframe')].map(e=>e.src).filter(Boolean).join(' ');const c=document.documentElement.cloneNode(true);c.querySelectorAll('script,style,noscript,svg,link,meta,iframe,img,select,header,footer').forEach(e=>e.remove());return '<!-- '+location.href+' -->'+(f?'<!-- iframe: '+f.replace(/--/g,'')+' -->':'')+c.outerHTML})()")
-		if length of h > 5000 then
+		-- 存之前再確認一次是這一間的頁面（網址的 id 對得上）
+		set want to "id=" & (i as text)
+		if (i as text) starts with "m" then set want to "detail2.aspx?id=" & text 2 thru -1 of (i as text)
+		if length of h > 5000 and (my js(wid, "location.href")) ends with want then
 			my writeFile(outDir & "/vs-" & i & ".html", h)
 			set got to got + 1
 		end if
@@ -240,6 +243,11 @@ end linked
 on openUrl(wid, u)
 	tell application "Safari" to set URL of current tab of window id wid to u
 	delay 2
+	-- 先等網址真的換成這一頁（上一頁本來就是 complete：只看 readyState 會把上一頁當成這一頁存下來，2026-12-10 MUVIE 台中存成台北松仁）
+	repeat 30 times
+		if my js(wid, "location.href") is u then exit repeat
+		delay 1
+	end repeat
 	repeat 30 times
 		if my js(wid, "document.readyState") is "complete" then exit repeat
 		delay 1
