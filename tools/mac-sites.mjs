@@ -250,19 +250,19 @@ export function vn(pages, today) {
 /** 存下來的檔名開頭 → [開眼影城代碼, 解析]；還沒有可用的解析、或時間跟開眼對不上的先不列（見各行註解） */
 /** 喜樂今日（ximen.centuryasia.com.tw/ticket_online.aspx，Mac 用 curl -k 存 ximen-0、ximen-1…，一頁一頁）：
  *  每部片只附「第一個放映日」那一天的時間（其他日期網頁上點了才載入），所以今天的場次是完整的（今天有放的片，第一個放映日就是今天），
- *  之後幾天只有剛好從那天開始放的片。2026-12-10 今天 27 場跟場次通（century-ximen）完全一樣 */
+ *  之後幾天只有剛好從那天開始放的片。原始頁面的時間 <li> 帶 onclick（訂票連結）、預覽頁拿掉了，比對要容許屬性。2026-12-10 今天 27 場跟場次通（century-ximen）完全一樣 */
 export function ximen(pages) {
   const out = {};
   for (const { html } of pages) {
     for (const sec of html.split(/<section class="tickets_movie_time_box"/).slice(1)) {
-      const title = ((/class="times_title">([^<]*)</.exec(sec) || [])[1] || "").trim();
-      const d = /<li class="tickets_date_ing"><span class="tdd_d" value="(\d{4})\/(\d\d)\/(\d\d)"/.exec(sec);
+      const title = ((/class="times_title"[^>]*>([^<]*)</.exec(sec) || [])[1] || "").trim();
+      const d = /class="tickets_date_ing"[^>]*>\s*<span class="tdd_d"[^>]*\bvalue="(\d{4})\/(\d\d)\/(\d\d)"/.exec(sec);
       if (!title || !d) continue;
-      const day = `${d[1]}-${d[2]}-${d[3]}`, rt = /class="movie_rating_system">(\d+)H(\d+)M</.exec(sec);
-      const rating = ((/class="running_time">([^<]*)</.exec(sec) || [])[1] || "").trim();
-      for (const b of sec.split(/class="tickets_date_cs">/).slice(1)) {
+      const day = `${d[1]}-${d[2]}-${d[3]}`, rt = /class="movie_rating_system"[^>]*>\s*(\d+)H(\d+)M/.exec(sec);
+      const rating = ((/class="running_time"[^>]*>([^<]*)</.exec(sec) || [])[1] || "").trim();
+      for (const b of sec.split(/class="tickets_date_cs"[^>]*>/).slice(1)) {
         const label = b.slice(0, b.indexOf("<")).trim(), ul = b.slice(0, Math.max(0, b.indexOf("</ul>")));
-        const times = [...ul.matchAll(/<li>(\d{1,2}:\d\d)<\/li>/g)].map((m) => m[1].padStart(5, "0"));
+        const times = [...ul.matchAll(/<li\b[^>]*>\s*(\d{1,2}:\d\d)\s*<\/li>/g)].map((m) => m[1].padStart(5, "0"));
         if (!times.length) continue;
         const list = (out[day] ||= []);
         let m = list.find((x) => x.title === title);

@@ -68,10 +68,11 @@ else out+=("樂聲:讀不到"); fi
 
 # 喜樂今日、中壢光影：官網的 HTTPS 憑證有問題（Safari 跳「此連線並非私人連線」、無人看管時點不過去）。
 # 站長同意（2026-12）這兩間不檢查憑證（curl -k）讀公開的場次頁：只讀、不登入、不送任何資料。開頭記下網址（跟 Safari 存的一樣）
-# 連不上就放棄（等 30 秒、只重試一次），下一輪再試；讀不到時記下 curl 的錯誤代碼（KE）
+# 連不上就放棄（等 30 秒、只重試一次），下一輪再試；跟著轉址走（中壢光影的首頁是轉址頁）；讀不到時記下 curl 的錯誤代碼（KE），連上了但內容太短記「太短:大小」
 KE=""
-kget() { local u="$1" f="$2" e; { echo "<!-- $u -->"; curl -skf --retry 1 --retry-delay 5 -m 30 -A "$UA" -H "Accept-Language: zh-TW,zh;q=0.9" "$u"; } > "$f"; e=$?
-  KE="$e"; [ "$e" = 0 ] && [ "$(size "$f")" -gt "${3:-2000}" ]; }
+kget() { local u="$1" f="$2" e; { echo "<!-- $u -->"; curl -skfL --max-redirs 3 --retry 1 --retry-delay 5 -m 30 -A "$UA" -H "Accept-Language: zh-TW,zh;q=0.9" "$u"; } > "$f"; e=$?
+  KE="$e"; [ "$e" = 0 ] || return 1
+  [ "$(size "$f")" -gt "${3:-2000}" ] || { KE="0,太短:$(size "$f")B,$(grep -oiE '(location|refresh|href)[^>]{0,80}' "$f" | head -1 | tr -d ' "'"'"'<>' | cut -c1-80)"; return 1; }; }
 XM="https://ximen.centuryasia.com.tw"
 if kget "$XM/ticket_online.aspx" "$D/ximen-0.html"; then
   r=$(up ximen-0 "$D/ximen-0.html"); k=0; j=0
@@ -88,10 +89,12 @@ if kget "$XM/ticket_online.aspx" "$D/ximen-0.html"; then
   out+=("喜樂今日:$r,${k}頁,程式${j}個")
 else rm -f "$D/ximen-0.html"; out+=("喜樂今日:讀不到(curl $KE)"); fi
 sleep 3
-if kget "https://www.taoyuan.arts-cinema.com/" "$D/zl-0.html"; then
+ZL="https://www.taoyuan.arts-cinema.com"
+# 首頁（/）只是一行「轉到 index.html」，直接讀 index.html
+if kget "$ZL/index.html" "$D/zl-0.html"; then
   r=$(up zl-0 "$D/zl-0.html"); k=0
-  # 首頁裡同一個網站、看起來是場次表的連結，最多 5 頁
-  for l in $(grep -oiE 'href="[^"#]*(time|session|show|schedule|movie|film)[^"#]*"' "$D/zl-0.html" | sed -E 's/^href="//; s/"$//; s/&amp;/\&/g' | sed -E 's#^/#https://www.taoyuan.arts-cinema.com/#' | grep -E '^https://www\.taoyuan\.arts-cinema\.com/' | sort -u | head -5); do
+  # 首頁裡同一個網站、看起來是場次表的連結（姊妹館桃園光影的場次表叫 Event_table），最多 5 頁；相對網址補成完整的
+  for l in $(grep -oiE 'href="[^"#]*(time|session|show|schedule|movie|film|event|program|calendar|table)[^"#]*"' "$D/zl-0.html" | sed -E 's/^href="//; s/"$//; s/&amp;/\&/g' | sed -E "s#^/#$ZL/#; s#^\./#$ZL/#" | sed -E "/^https?:/! s#^#$ZL/#" | grep -E '^https://www\.taoyuan\.arts-cinema\.com/' | sort -u | head -5); do
     sleep 3; k=$((k+1))
     if kget "$l" "$D/zl-$k.html"; then up "zl-$k" "$D/zl-$k.html" >/dev/null; else rm -f "$D/zl-$k.html"; fi
   done
