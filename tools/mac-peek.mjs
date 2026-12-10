@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const PEEK = /^(uch|jn|mn|vn|ximen|zl|tfai)-[\w-]+\.html$/;
+const PEEK = /^(uch|jn|mn|vn|ximen|zl|tfai|yl)-[\w-]+\.html$/;
 const [src, out] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const slim = (h) => h

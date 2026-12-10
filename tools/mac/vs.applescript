@@ -65,7 +65,8 @@ on run argv
 		{"全球", "linked", "ucc", "https://www.ucc-cinema.com.tw/product.html"}, ¬
 		{"中壢光影", "linked", "zl", "https://www.taoyuan.arts-cinema.com/"}, ¬
 		{"王牌", "linked", "ace", "https://www.acecinema.com.tw/"}, ¬
-		{"三重天台", "linked", "tt", "https://www.t-movies.com.tw/"}}
+		{"三重天台", "linked", "tt", "https://www.t-movies.com.tw/"}, ¬
+		{"員林影城", "fb", "yl", "https://www.facebook.com/YuanlinCinema"}}
 		set {nm, how, code, u} to contents of x
 		if how is "dates" then
 			set r to my dated(wid, outDir, code, u)
@@ -79,6 +80,8 @@ on run argv
 			set r to my venice(wid, outDir, code, u)
 		else if how is "pages" then
 			set r to my paged(wid, outDir, code, u)
+		else if how is "fb" then
+			set r to my fbPage(wid, outDir, code, u)
 		else
 			set r to my linked(wid, outDir, code, u)
 		end if
@@ -154,6 +157,27 @@ on onePage(wid, outDir, code, u)
 	if my savePage(wid, outDir, code & "-0") then return "1 頁"
 	return "0 頁"
 end onePage
+
+-- Facebook 粉絲專頁（員林影城只在這裡貼場次圖；2026-12 使用者同意試）：不登入、只開一次、往下捲兩次，
+-- 記下貼文裡的大圖網址和說明文字，存成 <代號>-0.html（裡面是 JSON）。Safari 登入了 Facebook、或跳到登入頁就不讀。
+on fbPage(wid, outDir, code, u)
+	delay 3
+	my openUrl(wid, u)
+	if my blocked(wid) then return "被擋了"
+	if my js(wid, "/\\/(login|checkpoint)/.test(location.pathname)?'y':''") is "y" then return "要登入，不讀"
+	-- 沒登入的頁面會有登入欄位或登入連結；沒有就是 Safari 登入了 Facebook：不用登入的身分讀
+	if my js(wid, "document.querySelector('input[name=email], a[href*=\"/login\"]')?'y':''") is not "y" then return "Safari 登入了 Facebook，不讀"
+	repeat 2 times
+		my js(wid, "window.scrollBy(0, 1800)")
+		delay 4
+	end repeat
+	set h to my js(wid, "(()=>{const a=[...document.images].filter(i=>i.naturalWidth>=400&&/fbcdn|scontent/.test(i.src)).slice(0,8).map(i=>({src:i.src,alt:i.alt||''}));return '<!-- '+location.href+' --><pre id=\"fb\">'+JSON.stringify(a).replace(/</g,'\\u003c')+'</pre>'})()")
+	if h contains "fbcdn" or h contains "scontent" then
+		my writeFile(outDir & "/" & code & "-0.html", h)
+		return "1 頁"
+	end if
+	return "沒有圖"
+end fbPage
 
 -- 網址帶日期的（高雄環球：&today=2026-12-10）：網址裡的 {d} 換成今天起每一天，最多 11 天；那一天沒有場次（頁面沒有時間）就停
 on byDay(wid, outDir, code, u)

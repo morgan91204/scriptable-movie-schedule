@@ -84,6 +84,12 @@ jobs:
           node tools/mac.mjs merge "$RUNNER_TEMP/mac" "$RUNNER_TEMP/showtimes.json" "$RUNNER_TEMP/prev-showtimes.json" || echo "威秀、新光官網場次這次略過"
           # 官網超過一天沒讀到（GitHub 被擋、Mac Mini 也沒傳）：拿掉那幾間的舊場次，App 照舊只用場次通
           node tools/mac.mjs stale "$RUNNER_TEMP/showtimes.json" || true
+      - name: 只在 Facebook 貼場次圖的戲院（先試員林影城；Mac Mini 記下的貼文圖交給 Claude 讀，跟開眼比對，還不放進 App；見 tools/fbsched.mjs）
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/fbsched.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-fbsched.json" || echo "還沒有 fbsched.json"
+          node tools/fbsched.mjs "$RUNNER_TEMP/mac" "$RUNNER_TEMP/prev-fbsched.json" "$RUNNER_TEMP/at.json" "$RUNNER_TEMP/fbsched.json" || echo "Facebook 場次圖這次略過"
       - name: Mac Mini 傳上來的原始內容（核對解析用，留 2 天）
         uses: actions/upload-artifact@v4
         with:
@@ -138,6 +144,8 @@ jobs:
           tools/publish-data.sh "$RUNNER_TEMP/at.json" at.json "更新資料"
           git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/zs73.json" zs73.json "更新資料"
+          git checkout -q -f "$GITHUB_SHA"
+          tools/publish-data.sh "$RUNNER_TEMP/fbsched.json" fbsched.json "更新資料"
       - name: 發佈場次通場次到 data 分支
         run: |
           git checkout -q -f "$GITHUB_SHA"
