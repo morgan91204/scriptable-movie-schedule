@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.10-2240
+// @movie-schedule-app 電影行程 v2026.12.10-2301
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -658,6 +658,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-rec .nw-tip{padding:0 var(--inset)}
 @media (min-width:760px){.page.nw{max-width:720px;margin:0 auto}}
 .sh.fl{height:auto;max-height:78vh;max-height:78dvh}
+.sh-share{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
 .sh.fl .fl-body{padding-top:var(--gap-m);padding-bottom:var(--gap-s)}
 .fl-g+.fl-g{margin-top:var(--gap-m)}
 .fl-t{display:block;margin-bottom:var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
@@ -2454,6 +2455,42 @@ var scriptablePlatform = {
   }
 };
 
+// src/nowlink.ts
+var CITY = {
+  基隆市: "kl",
+  台北市: "tp",
+  新北市: "ntp",
+  桃園市: "ty",
+  新竹市: "hc",
+  新竹縣: "hcc",
+  苗栗縣: "ml",
+  台中市: "tc",
+  彰化縣: "ch",
+  南投縣: "nt",
+  雲林縣: "yl",
+  嘉義市: "cy",
+  嘉義縣: "cyc",
+  台南市: "tn",
+  高雄市: "ks",
+  屏東縣: "pt",
+  宜蘭縣: "il",
+  花蓮縣: "hl",
+  台東縣: "tt",
+  澎湖縣: "ph",
+  金門縣: "km",
+  連江縣: "lj"
+};
+var CHAIN = { 威秀: "vs", 秀泰: "st", 國賓: "ab", in89: "in", 新光: "sk", 喜樂時代: "ct", 百老匯: "bw", 美麗新: "mn", 光點: "sp", 獨立影城: "ind" };
+var FMT = { IMAX: "imax", 杜比: "dolby", "4DX": "4dx", MX4D: "mx4d", ScreenX: "screenx", 巨幕: "giant", LED: "led", 頂級廳: "premium", "3D": "3d" };
+var back = (m) => {
+  const o = {};
+  for (const k of Object.keys(m)) o[m[k]] = k;
+  return o;
+};
+var CITY_OF = back(CITY);
+var CHAIN_OF = back(CHAIN);
+var FMT_OF = back(FMT);
+
 // src/changelog.ts
 var CHANGELOG = [
   {
@@ -2470,6 +2507,7 @@ var CHANGELOG = [
       { kind: "better", text: "喜樂時代影城今日店的場次改以官網為準，已經開賣的每一天都看得到" },
       { kind: "better", text: "喜樂時代、百老匯竹北、微風、總督、山明、哈拉的場次會標出是哪一廳，確認行程時也會帶入那一廳的座位建議" },
       { kind: "new", text: "「現在有什麼可以看」可以照連鎖（威秀、秀泰、國賓…或獨立影城）找，也可以一間一間指定影城；連鎖跟縣市一起選就是那個縣市的那家，例如台中的威秀。選的範圍會記住，下次打開還是一樣" },
+      { kind: "new", text: "「現在有什麼可以看」找到的場次可以分享：分享連結，朋友打開會用最新的場次再查一次；或整理成場次文字，直接貼進 LINE" },
       { kind: "better", text: "App 更新後，存在這台裝置的發文草稿不會再被清掉；影城清單上百老匯公館店不會再出現兩次" },
       { kind: "better", text: "場次版本的寫法統一：語言一律寫「華語」「英語」「日語」這種（原本各影城寫國語、中文版、英文版、英…），2D、2D數位、數位版一律寫「數位」" },
       { kind: "better", text: "通知裡收藏電影的小圖改成跟電影頁同一張海報（之前是收藏當時記下的那張，電影頁換了海報也不會跟著換）" }

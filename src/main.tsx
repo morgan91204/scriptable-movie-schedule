@@ -22,6 +22,7 @@ import {
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
+import { nowLinkQuery, nowLinkRead, nowLinkTitle, type NowLink } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
 // 日期欄：真正的日期輸入框透明地蓋在整列上。手機點下去就會開日曆；電腦版的瀏覽器只有點到小圖示才會開，所以點擊、按 Enter／空白鍵時自己叫它打開
 const DATE_OPEN = "try{this.showPicker()}catch(e){}";
@@ -5418,7 +5419,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
@@ -10034,6 +10035,24 @@ class App {
       else this.go(() => <Page title="個人頁" onBack={() => this.back()}><Note kind="warn" text="找不到這個帳號（可能已經刪除）。" /></Page>);
       return;
     }
+    // 找場次結果的分享連結（?nw=1&…，src/nowlink.ts）：照連結的條件用最新場次再查一次，不改到自己存的範圍
+    const nq = nowLinkRead(param, todayTPE());
+    if (nq) {
+      useEvent("nowlink");
+      if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
+      const today = todayTPE(), last = addDays(today, 6);
+      const days = nq.dates.filter((d) => d >= today && d <= last);
+      const note = nq.dates.length && !days.length ? "分享的日期已經過了，改看今天。" : days.length < nq.dates.length ? "分享的日期有幾天已經過了，只看還沒過的。" : "";
+      const ids = nq.picks.map((id) => cinemaNowId(id)).filter((id) => this.cinemas.some((c) => c.id === id));
+      this.nowShared = { sc: { fav: false, picks: Array.from(new Set(ids)), area: nq.area, cities: nq.cities, chains: nq.chains }, note };
+      this.nowDates = days.length ? days : [today];
+      const wins = nq.wins.filter((id) => WINDOWS.some((w) => w.id === id && (!w.todayOnly || this.nowDates.indexOf(today) >= 0))); // 「接下來 3 小時」只找今天
+      this.nowWins = wins.length ? wins : ["all"];
+      this.nowFormats = nq.formats.filter((f) => (FORMATS as readonly string[]).indexOf(f) >= 0);
+      this.switchTab("home");
+      this.go(() => this.nowResultsView(this.nowDates, this.nowWins), "正在查詢各影城的場次…");
+      return;
+    }
     // 影城場次的分享連結（?c=影城代號&d=日期）：代號被併掉、搬過來源的，換成現在那一筆
     const cid = param("c").trim().slice(0, 40);
     if (cid) {
@@ -10155,15 +10174,14 @@ class App {
     try { platform().cacheSet("now-scope.json", JSON.stringify(this.nowScRaw)); } catch (_) {}
   }
   /** 指定的影城（換過代號、被併掉的換成現在那一筆；清單上已經沒有的不算） */
-  nowPicked(): Cinema[] {
+  nowPicked(sc: NonNullable<App["nowScRaw"]> = this.nowSc): Cinema[] {
     const out: Cinema[] = [];
-    for (const id of this.nowSc.picks) { const c = this.cinemas.find((x) => x.id === cinemaNowId(id)); if (c && out.indexOf(c) < 0) out.push(c); }
+    for (const id of sc.picks) { const c = this.cinemas.find((x) => x.id === cinemaNowId(id)); if (c && out.indexOf(c) < 0) out.push(c); }
     return out;
   }
   /** 照目前選的範圍算出要找的影城。me = 目前位置（選了「附近」才要；沒給就只算間數）。
    *  count = 會找幾間；region = 地區∩連鎖那一段的間數；label = 短摘要（查詢頁、結果頁）；detail = 長摘要（含間數）；zero = 0 間時的說明 */
-  nowScopeOf(me: LatLng | null) {
-    const sc = this.nowSc;
+  nowScopeOf(me: LatLng | null, sc: NonNullable<App["nowScRaw"]> = this.nowSc) {
     const byId = new Map<string, { cinema: Cinema; km: number | null }>();
     const add = (list: { cinema: Cinema; km: number | null }[]) => list.forEach((x) => { const old = byId.get(x.cinema.id); if (!old || (old.km === null && x.km !== null)) byId.set(x.cinema.id, x); });
     const regional = !!(sc.area || sc.cities.length || sc.chains.length);
@@ -10180,7 +10198,7 @@ class App {
     }
     const nearUnknown = sc.area === "near" && !me ? region : 0; // 還不知道位置：附近那幾間先算間數
     const favs = sc.fav ? (this.settings.favorites.map((id) => this.cinemas.find((c) => c.id === id)).filter(Boolean) as Cinema[]) : [];
-    const picks = this.nowPicked();
+    const picks = this.nowPicked(sc);
     add(favs.map((c) => ({ cinema: c, km: null })));
     add(picks.map((c) => ({ cinema: c, km: null })));
     const few = (l: string[]) => (l.length > 3 ? `${l.slice(0, 2).join("、")}等 ${l.length} 個縣市` : l.join("、"));
@@ -10199,6 +10217,7 @@ class App {
   }
   nowFormats: string[] = []; // 空 = 不限
   nowView(): string {
+    this.nowShared = null; // 從分享連結進來後再自己查：回到自己選的範圍
     const today = todayTPE();
     const dates = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i));
     const picked = this.nowDates.filter((d) => dates.indexOf(d) >= 0);
@@ -10294,6 +10313,10 @@ class App {
     );
   }
   nowPickQuery = ""; // 「指定影城」頁的搜尋字
+  /** 從分享連結打開的找場次：照連結的範圍查（不改到自己存的選擇）；note = 日期過了改看今天之類的說明 */
+  nowShared: { sc: NonNullable<App["nowScRaw"]>; note: string } | null = null;
+  nowShareOpen = false; // 結果頁的「分享找到的場次」面板
+  nowShareAnim = false;
   /** 指定影城：一間一間勾（篩選面板：勾了馬上生效）；已挑的排最上面，其他照縣市分組 */
   nowPickView(): string {
     const picks = this.nowPicked();
@@ -10332,12 +10355,12 @@ class App {
   nowQuery = ""; // 在結果裡再搜尋的字
   async nowResultsView(dates: string[], winIds: string[]): Promise<string> {
     // 範圍複選：各範圍的影城合在一起，同一間只查一次（有距離的保留距離）
-    const sc = this.nowSc;
-    const scopeNow = this.nowScopeOf(sc.area === "near" ? await this.locate() : null);
+    const shared = this.nowShared;
+    const sc = shared ? shared.sc : this.nowSc;
+    const scopeNow = this.nowScopeOf(sc.area === "near" ? await this.locate() : null, sc);
     const scope = scopeNow.list;
-    if (!scope.length) throw new Error("沒有可以查的影城。勾收藏或指定影城，或選連鎖、地區。");
-    if (sc.chains.length) useEvent("nowchain");
-    if (sc.picks.length) useEvent("nowpick");
+    if (!scope.length) throw new Error(shared ? "分享的連結裡沒有片刻認得的影城。" : "沒有可以查的影城。勾收藏或指定影城，或選連鎖、地區。");
+    if (!shared && !this.rerendering) { if (sc.chains.length) useEvent("nowchain"); if (sc.picks.length) useEvent("nowpick"); }
     const { hits, failed, noData } = await findShowtimesMulti(scope, dates, winIds, this.nowFormats as Format[]);
     const groups = await linkMovies(groupByMovie(hits)); // 每部片對到電影清單上的那一部，片名才能連到電影頁
     prefetchPosters(groups); // 背景先抓海報，進電影頁就不用等
@@ -10367,7 +10390,13 @@ class App {
       this.go(() => this.confirmView({ cinema: hit.cinema, address: hit.ctx.address || hit.cinema.address || "", booking: hit.ctx.booking, sourceUrl: hit.ctx.sourceUrl, date: hit.date, movie: hit.movie, version: hit.version, time: hit.time }));
     };
     return (
-      <Page title={multiLabel(dates, winIds)} subtitle={`${hits.length} 場｜${groups.length} 部電影`} onBack={() => this.back()}>
+      <Page title={multiLabel(dates, winIds)} subtitle={`${hits.length} 場｜${groups.length} 部電影`} onBack={() => this.back()}
+        right={IS_WEB ? <span class="bar-acts"><button class="fav share" aria-label="分享找到的場次" onTap={() => { this.nowShareOpen = true; this.nowShareAnim = true; }}>{SHARE_ICON}</button></span> : undefined}>
+        {shared ? (
+          <Section>
+            <Item icon="🔗" title="片友分享的找場次結果" subtitle={`條件照分享的查最新場次，不會改到你自己選的影城。${shared.note ? "\n" + shared.note : ""}`} chevron={false} />
+          </Section>
+        ) : null}
         {/* 完整的查詢條件放在內文（標題列只有一行，複選多了會被截掉） */}
         <Note text={`${multiDetail(dates, winIds)}\n影城：${scopeLabel}${this.nowFormats.length ? `\n特殊廳：${this.nowFormats.join("、")}` : ""}`} />
         {groups.length ? null : <Empty icon="🍿" text="沒有符合的場次，換個時段或範圍試試。" />}
@@ -10402,7 +10431,60 @@ class App {
         ))}
         {failed.length ? <Note kind="warn" text={`有 ${failed.length} 間讀取失敗：${failed.join("、")}`} /> : null}
         {noData.length ? <Note text={`這幾間目前沒有所選日期的場次資料（來源還沒更新），請到影城官網查詢：${noData.join("、")}`} /> : null}
+        {this.nowShareOpen ? this.nowShareSheet(dates, winIds, sc, scopeNow.list, groups) : null}
       </Page>
+    );
+  }
+  /** 結果頁的「分享找到的場次」：連結（打開的人用最新場次再查一次）或場次文字（直接貼進 LINE）。
+   *  收藏影城、附近換成那幾間影城本身（打開的人看到的影城才一樣）；縣市、連鎖、特殊廳照原樣 */
+  nowShareSheet(dates: string[], winIds: string[], sc: NonNullable<App["nowScRaw"]>, list: { cinema: Cinema; km: number | null }[], groups: ReturnType<typeof groupByMovie>): string {
+    const anim = this.nowShareAnim; this.nowShareAnim = false;
+    const close = () => { this.nowShareOpen = false; };
+    const near = sc.area === "near";
+    const favIds = sc.fav ? this.settings.favorites.filter((id) => list.some((x) => x.cinema.id === id)) : [];
+    const own = near ? list.map((x) => x.cinema.id) : favIds.concat(this.nowPicked(sc).map((c) => c.id));
+    const q: NowLink = {
+      dates, wins: winIds, formats: this.nowFormats.slice(),
+      area: sc.area === "all" ? "all" : "", cities: near ? [] : sc.cities.slice(), chains: near ? [] : sc.chains.slice(),
+      picks: Array.from(new Set(own)),
+    };
+    const url = `${SITE_URL}/s?${nowLinkQuery(q)}`;
+    const title = nowLinkTitle(q);
+    const tell = near ? `連結和文字會帶著你附近的那 ${own.length} 間影城（朋友看到的影城才會跟你一樣）。` : favIds.length ? `連結和文字會帶著你收藏的那 ${favIds.length} 間影城（朋友看到的影城才會跟你一樣）。` : "";
+    const many = dates.length > 1;
+    const text = () => {
+      const lines = [`片刻找場次｜${title}`, ""];
+      const FILMS = 3, SHOWS = 4;
+      for (const g of groups.slice(0, FILMS)) {
+        lines.push(`《${g.title}》`);
+        for (const h of g.hits.slice(0, SHOWS)) lines.push(`・${many && h.day ? dateLabel(h.day).replace(/ .*$/, "") + " " : ""}${h.time}${isLate(h.time) ? "（凌晨）" : ""} ${h.cinema.name}${h.version.label ? `（${h.version.label}）` : ""}`);
+        if (g.hits.length > SHOWS) lines.push(`…還有 ${g.hits.length - SHOWS} 場`);
+        lines.push("");
+      }
+      if (groups.length > FILMS) lines.push(`還有 ${groups.length - FILMS} 部電影`);
+      if (!groups.length) lines.push("目前沒有符合的場次", "");
+      lines.push("完整場次、最新時間：", url);
+      return lines.join("\n");
+    };
+    const send = async (kind: "link" | "text") => {
+      this.nowShareOpen = false;
+      useEvent("nowshare");
+      await ShareSheet.present([kind === "text" ? text() : `${title}\n在「片刻」看最新場次、加入行事曆：\n${url}`]);
+    };
+    return (
+      <>
+        <div class="sh-bg" role="button" aria-label="關閉" onTap={close} />
+        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="分享找到的場次">
+          <button class="sh-grab" aria-label="關閉" onTap={close}><i aria-hidden="true" /></button>
+          <div class="sh-hd"><b>分享找到的場次</b></div>
+          <div class="sh-body sh-share">
+            <Section hint={tell || undefined}>
+              <Item title="分享連結" subtitle="朋友打開會用最新的場次再查一次" onTap={() => send("link")} />
+              <Item title="分享場次文字" subtitle="整理成文字，直接貼進 LINE、訊息" onTap={() => send("text")} />
+            </Section>
+          </div>
+        </div>
+      </>
     );
   }
 

@@ -461,6 +461,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-rec .nw-tip{padding:0 var(--inset)}
 @media (min-width:760px){.page.nw{max-width:720px;margin:0 auto}}
 .sh.fl{height:auto;max-height:78vh;max-height:78dvh}
+.sh-share{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
 .sh.fl .fl-body{padding-top:var(--gap-m);padding-bottom:var(--gap-s)}
 .fl-g+.fl-g{margin-top:var(--gap-m)}
 .fl-t{display:block;margin-bottom:var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}

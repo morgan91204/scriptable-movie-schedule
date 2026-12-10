@@ -6,6 +6,7 @@
 // 個人頁照伺服器現在的資料寫：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶任何數字和內容。
 // 貼文的連結（&n=1）用那部片的圖，只寫「片友的心得」，不放心得的內容（可能有雷，也可能是不公開帳號的）。
 import { handleSocial } from "./push.js";
+import { nowLinkRead, nowLinkTitle } from "../src/nowlink.ts";
 
 const OG_RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/og/"; // 本機測試可以用 OG_BASE 換成別的地方
 const SITE_OG = "/og.jpg?v=9"; // 網站共用的預覽圖（web/public/index.html 裡的那張）
@@ -61,6 +62,10 @@ async function previewOf(q, env, origin) {
     const bio = String(u.bio || "").replace(/\s+/g, " ").trim().slice(0, 80);
     return { t, d: [bio, nums].filter(Boolean).join("｜") || `${u.name} 在片刻記錄看過的電影。`, ...(/^https:\/\/i\.ibb\.co\//.test(u.ph || "") ? { img: u.ph, small: 1 } : {}) };
   }
+  // 找場次結果（?nw=1&…，src/nowlink.ts）：只寫條件，不寫場次（伺服器這邊不另外抓場次），圖用共用的那張
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const nq = nowLinkRead((k) => q.get(k) || "", today);
+  if (nq) return { t: `${nowLinkTitle(nq)}｜片刻`, d: "片友用「片刻」找到的場次，打開看最新時間、加入行事曆。" };
   const og = await ogData(env);
   // 影人（?pe=TMDB 人物編號）：資料流程畫過的（上映中、即將上映電影的導演和主要演員）用畫好的那張；
   // 其他人照影人頁同一份資料（網頁伺服器查過、存著的；分享的人剛看過，通常已經有了）寫名字和作品，圖用 TMDB 的人物照（小圖）
