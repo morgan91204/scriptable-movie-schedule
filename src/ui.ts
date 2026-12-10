@@ -491,7 +491,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nq-go{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));margin-top:var(--gap-m);z-index:5}
 .page.with-tabs .nq-go{bottom:calc(max(env(safe-area-inset-bottom) - 12px,12px) + 80px)}
 .nq-gobtn{width:100%;box-sizing:border-box;height:52px;margin:0;padding:0 var(--inset);border:0;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:var(--t-body);font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.22);cursor:pointer}
-.nq-gobtn .lu{margin-right:-2px}
+.nq-gobtn .lu{margin-right:-2px;transform:translateY(-2px)}
 .nq-gobtn small{font-weight:400;font-size:var(--t-sub)}
 .nq-gobtn.off{background:var(--chip);color:var(--fg);box-shadow:none}
 .sh.fl .fl-body{padding-top:var(--gap-m);padding-bottom:var(--gap-s)}
