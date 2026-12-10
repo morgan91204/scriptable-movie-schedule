@@ -28,7 +28,7 @@ export const MAC_CINEMA = {
 };
 // Mac 用 Safari 讀的其他影城（tools/mac/vs.applescript 的清單）：[檔名開頭, 名稱, 開眼影城代碼（比對用，沒有就留空）]
 const MAC_OTHERS = [
-  ["uch", "環球中華", "t04501"], ["jn", "嘉年華", "t05502"], ["luna", "新月豪華", "t03905"], ["mn-1004", "美麗新台茂", "t03301", "美麗新"], ["mn-1005", "美麗新大直皇家", "t02d06", "美麗新"], ["ximen", "喜樂今日", ""] /* 開眼的 t02b06 由場次通（century-ximen）負責、at.json 沒有，不比；2026-12-10 手動比過場次通今天完全一樣 */,
+  ["uch", "環球中華", "t04501"], ["jn", "嘉年華", "t05502"], ["luna", "新月豪華", "t03905"], ["mn-1004", "美麗新台茂", "t03301", "美麗新"], ["mn-1005", "美麗新大直皇家", "t02d06", "美麗新"], ["ximen", "喜樂今日", ""] /* 照官網放進 App（century-ximen，見 tools/mac-sites.mjs 的 MAC_SITES） */,
   ["um", "高雄環球", "t07704"], ["vn", "威尼斯", "t03303"], ["tfai", "國家影視聽中心", ""], ["ucc", "全球", "t04424"], ["zl", "中壢光影", "t03312"],
   ["ace", "王牌", "t04428"], ["tt", "三重天台", "t02e04"], ["yl", "員林影城", "t04703"],
 ];
@@ -149,7 +149,8 @@ function parseDir(dir) {
   // 其他擋雲端的影城（tools/mac-sites.mjs）：同一間的幾頁一起解析
   const files = fs.existsSync(a1) ? fs.readdirSync(a1) : [];
   for (const [pre, [id, parse]] of Object.entries(MAC_SITES)) {
-    const names = files.filter((f) => new RegExp(`^${pre}(-\\d+)?\\.html$`).test(f)) // 美麗新一間一頁：mn-1004.html.sort((x, y) => parseInt(x.slice(pre.length + 1)) - parseInt(y.slice(pre.length + 1)));
+    // 美麗新一間一頁：mn-1004.html
+    const names = files.filter((f) => new RegExp(`^${pre}(-\\d+)?\\.html$`).test(f)).sort((x, y) => parseInt(x.slice(pre.length + 1)) - parseInt(y.slice(pre.length + 1)));
     if (!names.length) continue;
     let schedules = {};
     try { schedules = parse(names.map((f) => ({ n: f, html: fs.readFileSync(`${a1}/${f}`, "utf8") })), today); } catch (e) { log.push(`${pre} 解析失敗`); continue; }

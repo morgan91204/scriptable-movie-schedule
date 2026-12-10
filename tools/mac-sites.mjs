@@ -295,6 +295,8 @@ export function ximen(pages) {
 }
 
 export const MAC_SITES = {
+  // 喜樂今日：2026-12-10 照官網（場次表＋其他日期向官網要的 ximen-9）跟場次通逐天比，12/10–12/15 每一場都一樣（只有一場片名多寫「(特別場)」），官網還多了已開賣的 12/16 以後，使用者同意放進 App
+  ximen: ["century-ximen", ximen],
   // 新月豪華（luna）先不用：2026-12-10 官網 53 場、開眼 54 場只有 39 場一樣（高寮大劫、神隱少女、袒裎相見的時間整組不同），併起來會兩邊混在一起
   um: ["at-t07704", um],
   ace: ["at-t04428", ace],
@@ -310,4 +312,4 @@ export const MAC_SITES = {
 };
 
 /** 已經有解析、但還在試用（時間跟開眼還沒對過）的：狀況頁（tools/mac.mjs report）解析一次、今天跟開眼比，不放進 App */
-export const MAC_TRIAL = { luna, vn, uch, jn, ximen };
+export const MAC_TRIAL = { luna, vn, uch, jn };
