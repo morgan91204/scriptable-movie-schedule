@@ -195,7 +195,7 @@ if (cmd === "parse") {
   fs.writeFileSync(`${a1}/idx.json`, JSON.stringify(idx || {})); // 每份最後傳上來的時間（狀況頁看哪一間多久沒存到：report）
   const got = [], old = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl)-(?:\d+|diag)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl)-(?:\d+|diag|acc)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
     if (Date.now() - (Number(v.at) || 0) > FRESH) { old.push(src); continue; }
     try {
       const r = await fetch(`${API}/get/${src}`, { headers: H, signal: AbortSignal.timeout(60000) });
@@ -280,6 +280,8 @@ if (cmd === "parse") {
       r.today = mine.size;
       r.cmp = atId ? { mine: mine.size, at: theirs.size, same: [...mine].filter((t) => theirs.has(t)).length } : null;
       r.note = `解析出 ${Object.keys(sch).length} 天`;
+      // 半夜到清晨開眼還沒有今天的場次（頁面是空的）：這時不算比對，免得看起來全部對不上
+      if (r.cmp && !r.cmp.at) { r.cmp = null; r.note += "・開眼還沒有今天的場次，先不比"; }
     });
   }
   const up = Math.max(0, ...Object.values(idx).map((v) => Number(v.at) || 0));

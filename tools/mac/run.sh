@@ -138,10 +138,11 @@ wait $P 2>/dev/null
 if [ -s "$DIR/fbfeeds" ]; then
   while read -r code url; do
     [ -z "$code" ] || [ "${code[1]}" = "#" ] && continue
+    rm -f "$D/$code-diag.html"
     if curl -sfL --max-redirs 3 -m 30 -A "$UA" "$url" -o "$D/$code-feed.xml" && [ "$(size "$D/$code-feed.xml")" -gt 200 ]; then
-      k=$(/usr/bin/python3 - "$D/$code-feed.xml" "$D/$code-0.html" "$url" <<'PY'
+      k=$(/usr/bin/python3 - "$D/$code-feed.xml" "$D/$code-0.html" "$url" "$D/$code-diag.html" <<'PY'
 import sys, re, json, html
-src, out, url = sys.argv[1:4]
+src, out, url, diag = sys.argv[1:5]
 x = open(src, encoding="utf-8", errors="replace").read()
 blocks = re.findall(r"<(?:item|entry)\b[\s\S]*?</(?:item|entry)>", x)
 imgs = []
@@ -156,7 +157,15 @@ for b in blocks[:8]:
         if u.startswith("http") and u not in [i["src"] for i in imgs]:
             imgs.append({"src": u, "alt": txt})
 imgs = imgs[:8]
-open(out, "w", encoding="utf-8").write("<!-- " + url.split("/feed/")[0] + "/feed/… -->" + '<pre id="fb">' + json.dumps(imgs, ensure_ascii=False).replace("<", "\\u003c") + "</pre>")
+if not imgs:
+    # 一張圖都沒有：留一份看得出格式的開頭（拿掉 feed 自己的網址），傳上去給資料流程和 mac-peek 看
+    y = x.replace(url, "[feed]")
+    y = re.sub(r"https?://(?:www\.)?fetchrss\.com\S*?(?=[\"'<\s])", "[fetchrss]", y)
+    tags = {}
+    for t in re.findall(r"<([a-zA-Z][\w:]*)", y): tags[t] = tags.get(t, 0) + 1
+    o = {"title": f"FetchRSS feed：{len(blocks)} 則", "href": "", "imgs": 0, "big": [], "text": f"標籤 {json.dumps(tags, ensure_ascii=False)} ｜ " + y[:2500]}
+    open(diag, "w", encoding="utf-8").write("<!-- FetchRSS feed 診斷 --><pre id=diag>" + json.dumps(o, ensure_ascii=False).replace("<", "\\u003c") + "</pre>")
+open(out, "w", encoding="utf-8").write("<!-- FetchRSS feed（網址不公開） -->" + '<pre id="fb">' + json.dumps(imgs, ensure_ascii=False).replace("<", "\\u003c") + "</pre>")
 print(len(imgs))
 PY
 )
