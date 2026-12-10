@@ -88,4 +88,6 @@ out+=("威秀:${n}間" "其他影城:${m}頁")
 [ $bad -gt 0 ] && out+=("上傳失敗:${bad}")
 log "${out[*]}"
 tail -n 300 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+# log 最後 80 行也傳上去（資料流程印出來，不用站長貼終端機就能查哪一間沒讀到）
+tail -n 80 "$LOG" > "$D/log.txt" && up log "$D/log.txt" >/dev/null
 exit 0

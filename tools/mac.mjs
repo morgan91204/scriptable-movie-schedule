@@ -177,18 +177,20 @@ if (cmd === "parse") {
   } catch (e) { console.log(`Mac Mini：讀不到伺服器（${e.message}），略過`); process.exit(0); }
   const got = [], old = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux)-\d+)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux)-\d+|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
     if (Date.now() - (Number(v.at) || 0) > FRESH) { old.push(src); continue; }
     try {
       const r = await fetch(`${API}/get/${src}`, { headers: H, signal: AbortSignal.timeout(60000) });
       if (r.status !== 200) continue;
       const body = zlib.gunzipSync(Buffer.from(await r.arrayBuffer()));
-      fs.writeFileSync(`${a1}/${src}${src === "st" ? ".json" : ".html"}`, body);
+      fs.writeFileSync(`${a1}/${src}${src === "st" ? ".json" : src === "log" ? ".txt" : ".html"}`, body);
       fs.writeFileSync(`${a1}/${src}.at`, String(Number(r.headers.get("x-at")) || v.at));
       got.push(src);
     } catch (_) {}
   }
   const at = Math.max(0, ...Object.values(idx || {}).map((v) => Number(v.at) || 0));
+  // Mac 那一輪的 log 最後幾行（哪一間被擋、存了幾頁）
+  if (fs.existsSync(`${a1}/log.txt`)) console.log(`Mac Mini 的 log（最後 25 行）：\n${fs.readFileSync(`${a1}/log.txt`, "utf8").trim().split("\n").slice(-25).join("\n")}`);
   console.log(`Mac Mini：最後一次上傳 ${at ? new Date(at + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ") : "沒有"}；拿到 ${got.length} 份（${got.join("、")}）${old.length ? `；太舊不用 ${old.length} 份` : ""}`);
 } else if (cmd === "stale") {
   const d = read(a1);

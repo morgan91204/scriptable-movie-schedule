@@ -25,4 +25,5 @@ for (const f of fs.existsSync(src) ? fs.readdirSync(src) : []) {
   if (fs.existsSync(at)) fs.copyFileSync(at, path.join(out, path.basename(at)));
   n++; before += h.length; after += s.length;
 }
+if (fs.existsSync(path.join(src, "log.txt"))) fs.copyFileSync(path.join(src, "log.txt"), path.join(out, "mac-log.txt")); // Mac 那一輪的 log
 console.log(`還沒寫解析的影城頁面：${n} 頁（${Math.round(before / 1024)}KB → ${Math.round(after / 1024)}KB）`);
