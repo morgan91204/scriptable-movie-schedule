@@ -26,6 +26,8 @@ export const MAC_CINEMA = {
   "vs-m12": "vscinemas-muvie-taichung", "vs-m23": "vscinemas-muvie-taipei",
   "sk-1001": "skcinemas-lionforest", "sk-1002": "skcinemas-tainan", "sk-1003": "skcinemas-taichung", "sk-1004": "skcinemas-taoyuan", "sk-1005": "skcinemas-tianmu",
 };
+// 頁面標題要對得上才採用（MUVIE 台中的 detail2.aspx?id=12 會回台北松仁的頁面，2026-12-10 發現；台中的代號還要找）
+const PAGE_NAME = { "vs-m12": /台中|TIGER/i, "vs-m23": /松仁/ };
 const VS_RATING = { general: "普遍級", childview: "保護級", bigchild: "輔12級", teenager: "輔15級", adult: "限制級" };
 const SK_RATING = { 0: "普遍級", 6: "保護級", 12: "輔12級", 15: "輔15級", 18: "限制級" };
 const ent = (s) => String(s || "").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
@@ -117,7 +119,7 @@ export function parseSk(html, today) {
 /** 資料夾裡的威秀、新光場次頁整理成 { 場次通的影城代碼: { schedules, at } } */
 function parseDir(dir) {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-  const cinemas = {}, miss = [], log = [];
+  const cinemas = {}, miss = [], log = [], wrong = [];
   let at = 0;
   for (const f of fs.existsSync(a1) ? fs.readdirSync(a1).sort() : []) {
     const m = /^((vs|sk)-m?\d+)\.html$/.exec(f);
@@ -125,6 +127,8 @@ function parseDir(dir) {
     const id = MAC_CINEMA[m[1]];
     if (!id) { miss.push(m[1]); continue; }
     const html = fs.readFileSync(`${a1}/${f}`, "utf8");
+    const title = text((/<title>([\s\S]*?)<\/title>/i.exec(html) || [])[1]);
+    if (PAGE_NAME[m[1]] && !PAGE_NAME[m[1]].test(title)) { wrong.push(id); log.push(`${m[1]} 頁面是「${title}」，不是這一間，不用`); continue; }
     const schedules = m[2] === "vs" ? parseVs(html, today) : parseSk(html, today);
     for (const list of Object.values(schedules)) for (const x of list) for (const v of x.versions) v.times.sort();
     const n = Object.values(schedules).flat().reduce((a, x) => a + x.versions.reduce((b, v) => b + v.times.length, 0), 0);
@@ -147,7 +151,7 @@ function parseDir(dir) {
     cinemas[id] = { schedules, at: t };
     log.push(`${pre} ${Object.keys(schedules).length} 天 ${n} 場`);
   }
-  return { cinemas, at, note: `${miss.length ? `；對不到場次通的影城 ${miss.join("、")}` : ""}${log.length ? `；${log.join("、")}` : ""}` };
+  return { cinemas, at, wrong, note: `${miss.length ? `；對不到場次通的影城 ${miss.join("、")}` : ""}${log.length ? `；${log.join("、")}` : ""}` };
 }
 if (cmd === "parse") {
   const { cinemas, at, note } = parseDir(a1);
@@ -155,13 +159,14 @@ if (cmd === "parse") {
   console.log(`Mac Mini 威秀、新光：整理出 ${Object.keys(cinemas).length} 間${note}`);
 } else if (cmd === "merge") {
   // 併進 showtimes.json（App 端威秀以官網為主、場次通補；新光整天照官網）。這次沒傳的影城沿用上一份（at 是官網讀到的時間，太舊的由 stale 拿掉）
-  const { cinemas, note } = parseDir(a1);
+  const { cinemas, wrong, note } = parseDir(a1);
   const out = read(a2) || { updated: Date.now(), cinemas: {} };
   out.cinemas = out.cinemas || {};
   const prev = read(a3);
   let kept = 0;
   for (const [id, c] of Object.entries(prev?.cinemas || {})) if ((/^(vscinemas|skcinemas)-/.test(id) || Object.values(MAC_SITES).some(([x]) => x === id)) && !cinemas[id] && !out.cinemas[id] && Date.now() - (Number(c.at) || 0) <= ST_STALE) { out.cinemas[id] = c; kept++; }
   Object.assign(out.cinemas, cinemas);
+  for (const id of wrong) if (!cinemas[id]) delete out.cinemas[id]; // 頁面不是這一間：連上一份一起拿掉（App 改用場次通）
   fs.writeFileSync(a2, JSON.stringify(out) + "\n");
   console.log(`Mac Mini 威秀、新光和其他影城：這次整理出 ${Object.keys(cinemas).length} 間、沿用上一份 ${kept} 間${note}`);
 } else if (cmd === "fetch") {
