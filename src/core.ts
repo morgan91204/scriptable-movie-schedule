@@ -504,7 +504,10 @@ export async function loadCinemas(): Promise<Cinema[]> {
   const tw: Cinema[] = list.map((c) => ({ ...c, source: "tw" as Source, url: `${TW}/cinemas/${c.id}/` }));
   // 同一間戲院只留一筆：場次通後來才收的連鎖（百老匯）、有專屬解析的戲院，開眼那邊也有 → 拿掉開眼那一筆。
   // 以後場次通再收新的戲院，也會自動去重，不用等人發現
-  const main = tw.concat(EXTRA);
+  // 場次通後來也收了自己讀官網的那一間（例如百老匯公館店，代號一樣）：留自己的那一筆，不然清單上會出現兩間
+  const own: Record<string, boolean> = {};
+  EXTRA.forEach((c) => { own[c.id] = true; });
+  const main = tw.filter((c) => !own[c.id]).concat(EXTRA);
   const alias: Record<string, string> = {};
   const others = (await loadAtTheaters()).filter((c) => {
     const twin = sameCinema(c, main);
@@ -521,6 +524,23 @@ let cinemaAlias: Record<string, string> | null = null;
 export function cinemaNowId(id: string): string {
   const moved = CINEMA_MOVED[id] || id;
   return (cinemaAlias && cinemaAlias[moved]) || moved;
+}
+/** 「找哪些影城」的連鎖分組：看名稱認（以後新增的影城自動歸類）；都不是的算「獨立影城」。順序就是畫面上的順序 */
+export const CHAINS: { name: string; re: RegExp; note?: string }[] = [
+  { name: "威秀", re: /威秀|MUVIE/i, note: "含 MUVIE CINEMAS" },
+  { name: "秀泰", re: /秀泰/ },
+  { name: "國賓", re: /國賓/ },
+  { name: "in89", re: /in89/i },
+  { name: "新光", re: /新光影城/ },
+  { name: "喜樂時代", re: /喜樂時代/ },
+  { name: "百老匯", re: /百老匯/ },
+  { name: "美麗新", re: /美麗新/ },
+  { name: "光點", re: /光點/ },
+];
+export const INDIE = "獨立影城";
+export function chainOf(c: { name: string }): string {
+  const hit = CHAINS.find((x) => x.re.test(c.name || ""));
+  return hit ? hit.name : INDIE;
 }
 /** 戲院名稱比對用：去掉「影城、電影院、店」這些通稱和空白符號 */
 const cinemaNameKey = (name: string) => String(name || "").replace(/臺/g, "台").replace(/影城|電影院|大戲院|戲院|影院|數位|[\s_（）()・·\-－—,，.]/g, "").replace(/[店館]$/, "").toLowerCase();
@@ -5141,7 +5161,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink"): void {
+export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

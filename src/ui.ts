@@ -173,6 +173,7 @@ a.item,a.btn{text-decoration:none;color:inherit;-webkit-touch-callout:none}
 .item .cv.chev::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
+.ck.pad{visibility:hidden}
 .ck.on::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:5px;margin:-4.5px 0 0 -6px;border-left:2.4px solid #fff;border-bottom:2.4px solid #fff;border-radius:1px;transform:rotate(-45deg)}
 .item>.ck{margin:0 2px}
 .item .rank{flex:none;width:34px;text-align:center;font-size:var(--t-body);font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg2);white-space:nowrap;overflow:hidden}

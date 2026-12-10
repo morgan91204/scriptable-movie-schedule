@@ -253,6 +253,7 @@ export function Item(props: {
   hi?: { kind: string; text: string; tier: string; note?: string };
   /** 右邊畫一顆開關（true 開、false 關）：整列點了就切換 */
   check?: boolean; // 可以勾選的列（多選或單選清單）：左邊一個圓，勾了是藍底白勾
+  checkPad?: boolean; // 跟可以勾選的列放在同一張卡片、但自己不能勾（例如進下一頁的那一列）：左邊留一個勾選圈的空位，標題才對齊
   sw?: boolean;
   /** 右邊列出幾個可選的值，亮的是目前的；整列點了換下一個 */
   steps?: { list: string[]; now: string };
@@ -265,7 +266,7 @@ export function Item(props: {
   return (
     <Tag class={cls} onTap={props.onTap} onLongPress={props.onLongPress} {...linkAttrs(props.link)}>
       {/* 名次：位數越多字越小，欄寬固定，四位數也不會壓到海報 */}
-      {props.check !== undefined ? <span class={"ck" + (props.check ? " on" : "")} role="checkbox" aria-checked={props.check ? "true" : "false"} /> : null}
+      {props.check !== undefined ? <span class={"ck" + (props.check ? " on" : "")} role="checkbox" aria-checked={props.check ? "true" : "false"} /> : props.checkPad ? <span class="ck pad" aria-hidden="true" /> : null}
       {props.rank ? <span class={"rank" + (props.rank <= 3 ? " top" : "") + (props.rank >= 1000 ? " d4" : props.rank >= 100 ? " d3" : "")}>{props.rank}</span> : null}
       {props.thumb ? (
         props.thumb.pending && !props.thumb.src ? (

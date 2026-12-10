@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.10-2029
+// @movie-schedule-app 電影行程 v2026.12.10-2240
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -370,6 +370,7 @@ a.item,a.btn{text-decoration:none;color:inherit;-webkit-touch-callout:none}
 .item .cv.chev::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
+.ck.pad{visibility:hidden}
 .ck.on::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:5px;margin:-4.5px 0 0 -6px;border-left:2.4px solid #fff;border-bottom:2.4px solid #fff;border-radius:1px;transform:rotate(-45deg)}
 .item>.ck{margin:0 2px}
 .item .rank{flex:none;width:34px;text-align:center;font-size:var(--t-body);font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg2);white-space:nowrap;overflow:hidden}
@@ -2468,6 +2469,8 @@ var CHANGELOG = [
       { kind: "better", text: "美麗新台茂、美麗新大直皇家的場次改以官網為準，已經開賣的每一天都看得到" },
       { kind: "better", text: "喜樂時代影城今日店的場次改以官網為準，已經開賣的每一天都看得到" },
       { kind: "better", text: "喜樂時代、百老匯竹北、微風、總督、山明、哈拉的場次會標出是哪一廳，確認行程時也會帶入那一廳的座位建議" },
+      { kind: "new", text: "「現在有什麼可以看」可以照連鎖（威秀、秀泰、國賓…或獨立影城）找，也可以一間一間指定影城；連鎖跟縣市一起選就是那個縣市的那家，例如台中的威秀。選的範圍會記住，下次打開還是一樣" },
+      { kind: "better", text: "App 更新後，存在這台裝置的發文草稿不會再被清掉；影城清單上百老匯公館店不會再出現兩次" },
       { kind: "better", text: "場次版本的寫法統一：語言一律寫「華語」「英語」「日語」這種（原本各影城寫國語、中文版、英文版、英…），2D、2D數位、數位版一律寫「數位」" },
       { kind: "better", text: "通知裡收藏電影的小圖改成跟電影頁同一張海報（之前是收藏當時記下的那張，電影頁換了海報也不會跟著換）" }
     ]

@@ -21,7 +21,7 @@ import {
 } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
-import { cinemaNowId } from "./core";
+import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
 // 日期欄：真正的日期輸入框透明地蓋在整列上。手機點下去就會開日曆；電腦版的瀏覽器只有點到小圖示才會開，所以點擊、按 Enter／空白鍵時自己叫它打開
 const DATE_OPEN = "try{this.showPicker()}catch(e){}";
@@ -5418,7 +5418,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
@@ -10136,7 +10136,67 @@ class App {
   // 四個條件都可以複選（點一下選、再點一下取消）
   nowDates: string[] = []; // 空 = 今天
   nowWins: string[] = ["soon"]; // 空 = 整天
-  nowScopes: string[] = ["fav"]; // fav / near / 縣市名稱
+  /** 找哪些影城：會找的影城 =（地區 ∩ 連鎖）＋收藏影城＋指定影城。area：all 全台／near 附近／空字串（照 cities；cities 也空、只選連鎖 = 全台）。
+   *  存在這台裝置（now-scope.json），下次打開還是上次選的 */
+  nowScRaw: { fav: boolean; picks: string[]; area: "" | "all" | "near"; cities: string[]; chains: string[] } | null = null;
+  get nowSc(): NonNullable<App["nowScRaw"]> {
+    if (!this.nowScRaw) {
+      let o: any = null;
+      try { o = JSON.parse(platform().cacheGet("now-scope.json") || "null"); } catch (_) {}
+      const arr = (x: unknown) => (Array.isArray(x) ? x.filter((v) => typeof v === "string").slice(0, 200) : []);
+      this.nowScRaw = o && typeof o === "object"
+        ? { fav: o.fav !== false, picks: arr(o.picks), area: o.area === "all" || o.area === "near" ? o.area : "", cities: arr(o.cities), chains: arr(o.chains) }
+        : { fav: true, picks: [], area: "", cities: [], chains: [] };
+    }
+    return this.nowScRaw;
+  }
+  setNowSc(p: Partial<NonNullable<App["nowScRaw"]>>): void {
+    this.nowScRaw = { ...this.nowSc, ...p };
+    try { platform().cacheSet("now-scope.json", JSON.stringify(this.nowScRaw)); } catch (_) {}
+  }
+  /** 指定的影城（換過代號、被併掉的換成現在那一筆；清單上已經沒有的不算） */
+  nowPicked(): Cinema[] {
+    const out: Cinema[] = [];
+    for (const id of this.nowSc.picks) { const c = this.cinemas.find((x) => x.id === cinemaNowId(id)); if (c && out.indexOf(c) < 0) out.push(c); }
+    return out;
+  }
+  /** 照目前選的範圍算出要找的影城。me = 目前位置（選了「附近」才要；沒給就只算間數）。
+   *  count = 會找幾間；region = 地區∩連鎖那一段的間數；label = 短摘要（查詢頁、結果頁）；detail = 長摘要（含間數）；zero = 0 間時的說明 */
+  nowScopeOf(me: LatLng | null) {
+    const sc = this.nowSc;
+    const byId = new Map<string, { cinema: Cinema; km: number | null }>();
+    const add = (list: { cinema: Cinema; km: number | null }[]) => list.forEach((x) => { const old = byId.get(x.cinema.id); if (!old || (old.km === null && x.km !== null)) byId.set(x.cinema.id, x); });
+    const regional = !!(sc.area || sc.cities.length || sc.chains.length);
+    const pool = this.cinemas.filter((c) => !sc.chains.length || sc.chains.indexOf(chainOf(c)) >= 0);
+    let region = 0;
+    if (regional) {
+      if (sc.area === "near") {
+        if (me) add(nearest(pool, me, 10));
+        region = me ? byId.size : Math.min(10, pool.length);
+      } else {
+        add(pool.filter((c) => !sc.cities.length || sc.cities.indexOf(c.city) >= 0).map((c) => ({ cinema: c, km: null })));
+        region = byId.size;
+      }
+    }
+    const nearUnknown = sc.area === "near" && !me ? region : 0; // 還不知道位置：附近那幾間先算間數
+    const favs = sc.fav ? (this.settings.favorites.map((id) => this.cinemas.find((c) => c.id === id)).filter(Boolean) as Cinema[]) : [];
+    const picks = this.nowPicked();
+    add(favs.map((c) => ({ cinema: c, km: null })));
+    add(picks.map((c) => ({ cinema: c, km: null })));
+    const few = (l: string[]) => (l.length > 3 ? `${l.slice(0, 2).join("、")}等 ${l.length} 個縣市` : l.join("、"));
+    const where = sc.area === "all" ? "全台" : sc.area === "near" ? "附近" : sc.cities.length ? few(sc.cities) : "全台";
+    const chains = sc.chains.join("、");
+    const head = !regional ? "" : sc.chains.length ? `${where}・${chains}` : sc.area === "near" ? "附近 10 間" : where;
+    const label = [head, sc.fav ? "收藏影城" : "", picks.length ? `指定 ${picks.length} 間` : ""].filter(Boolean).join("＋") || "還沒選";
+    const detail = [
+      !regional ? "" : sc.chains.length ? `${where === "附近" ? "附近" : where}的${chains}（${region} 間）` : `${head}${sc.area === "near" ? "" : `（${region} 間）`}`,
+      sc.fav ? `收藏影城（${favs.length} 間）` : "",
+      picks.length ? `指定影城（${picks.length} 間）` : "",
+    ].filter(Boolean).join("＋");
+    const count = byId.size + nearUnknown;
+    const zero = count ? "" : regional && sc.chains.length ? `${where}沒有${chains}，換個地區或連鎖` : regional ? `${where}沒有影城，換個地區` : "還沒選影城：勾收藏、指定影城，或選連鎖、地區";
+    return { list: Array.from(byId.values()), count, region, label, detail: detail || "還沒選", zero };
+  }
   nowFormats: string[] = []; // 空 = 不限
   nowView(): string {
     const today = todayTPE();
@@ -10160,8 +10220,8 @@ class App {
     const few = (list: string[], unit: string) => (list.length > 3 ? `${list.slice(0, 2).join("、")}等 ${list.length} ${unit}` : list.join("、"));
     const dateSum = few(selDates.slice().sort().map(dayName), "天");
     const winSum = selWins.length ? few(selWins.map((id) => wins.find((w) => w.id === id)!.label), "個時段") : "整天";
-    const scopeName = (id: string) => (id === "all" ? "全台" : id === "fav" ? "收藏影城" : id === "near" ? "附近 10 間" : id);
-    const scopeSum = few(this.nowScopes.map(scopeName), "個範圍");
+    const scopeNow = this.nowScopeOf(null);
+    const scopeSum = scopeNow.label;
     const fmtSum = this.nowFormats.length ? few(this.nowFormats, "種") : "不限";
     const fold = (id: string, title: string, summary: string) => (
       <Item kv title={title} right={`${summary} ${this.nowOpen === id ? "▾" : "▸"}`} chevron={false} onTap={() => { this.nowOpen = this.nowOpen === id ? "" : id; }} />
@@ -10194,32 +10254,70 @@ class App {
             </Chips>
           ) : null}
         </Section>
-        <Button label="🔍 找場次" onTap={() => this.go(() => this.nowResultsView(selDates, selWins), "正在查詢各影城的場次…")} />
+        {scopeNow.count ? (
+          <Button label="🔍 找場次" onTap={() => this.go(() => this.nowResultsView(selDates, selWins), "正在查詢各影城的場次…")} />
+        ) : (
+          <Button label="🔍 找場次（還沒有要找的影城）" kind="secondary" onTap={() => this.go(() => this.nowScopeView())} />
+        )}
       </Page>
     );
   }
   nowOpen = ""; // 目前展開哪一列的選項（日期／時段／特殊廳）
-  /** 「現在有什麼可以看」要找哪些影城：一列一個、可複選（全台跟其他的不能同時選） */
+  /** 「現在有什麼可以看」要找哪些影城：我的影城（收藏、指定）＋連鎖＋地區（全台／附近／縣市三選一）。篩選面板：勾了馬上生效、不用送出 */
   nowScopeView(): string {
     const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99));
-    const sel = this.nowScopes;
-    const pick = (id: string) => {
-      if (id === "all") return void (this.nowScopes = ["all"]);
-      const rest = sel.filter((x) => x !== "all");
-      const next = rest.indexOf(id) < 0 ? [...rest, id] : rest.filter((x) => x !== id);
-      this.nowScopes = next.length ? next : rest; // 至少留一個
-    };
-    const row = (id: string, title: string, note: string, right: string) => <Item check={sel.indexOf(id) >= 0} title={title} subtitle={note} right={right} chevron={false} onTap={() => pick(id)} />;
+    const sc = this.nowSc;
+    const now = this.nowScopeOf(null);
+    const flip = (list: string[], v: string) => (list.indexOf(v) < 0 ? [...list, v] : list.filter((x) => x !== v));
+    const n = (k: number) => `${k} 間`;
+    const chainN = (name: string) => this.cinemas.filter((c) => chainOf(c) === name).length;
+    const picks = this.nowPicked();
     return (
-      <Page title="找哪些影城" subtitle={`已選 ${sel.length} 個`} onBack={() => this.back()}>
-        <Section hint="可以選好幾個，合在一起找。">
-          {row("fav", "收藏影城", "", `${this.settings.favorites.length} 間`)}
-          {row("near", "附近 10 間", "依目前位置", "")}
-          {row("all", "全台", "要讀每一間影城，最久", `${this.cinemas.length} 間`)}
+      <Page title="找哪些影城" subtitle={`目前會找 ${now.count} 間`} onBack={() => this.back()}>
+        <Section>
+          <Item title={now.count ? `目前會找 ${now.count} 間` : "目前會找 0 間"} subtitle={now.count ? now.detail : now.zero} head danger={!now.count} chevron={false} />
         </Section>
-        <Section title="縣市" hint="縣市的影城較多、選的天數越多，會花比較久時間。開眼來源的影城通常只有今天的場次。選好之後按左上角的返回。">
-          {cities.map((c) => row(c, c, "", `${this.cinemas.filter((x) => x.city === c).length} 間`))}
+        <Section title="我的影城" hint="收藏和指定的影城一定會找，不受下面的條件限制。">
+          <Item check={sc.fav} title="收藏影城" right={n(this.settings.favorites.length)} chevron={false} onTap={() => this.setNowSc({ fav: !sc.fav })} />
+          <Item checkPad title="指定影城" subtitle="一間一間挑" right={picks.length ? `已挑 ${picks.length} 間` : "還沒挑"} onTap={() => this.go(() => this.nowPickView())} />
         </Section>
+        <Section title="連鎖" hint="都不勾就是不限連鎖；勾了會跟地區一起篩，例如「台中市＋威秀」只找台中的威秀。">
+          {CHAINS.map((c) => <Item check={sc.chains.indexOf(c.name) >= 0} title={c.name} subtitle={c.note} right={n(chainN(c.name))} chevron={false} onTap={() => this.setNowSc({ chains: flip(sc.chains, c.name) })} />)}
+          <Item check={sc.chains.indexOf(INDIE) >= 0} title={INDIE} subtitle="藝術、二輪、單館戲院" right={n(chainN(INDIE))} chevron={false} onTap={() => this.setNowSc({ chains: flip(sc.chains, INDIE) })} />
+        </Section>
+        <Section title="地區" hint="全台、附近、縣市選一種；縣市可以選好幾個。影城越多、天數越多，會花比較久時間。開眼來源的影城通常只有今天的場次。">
+          <Item check={sc.area === "all"} title="全台" right={n(this.cinemas.length)} chevron={false} onTap={() => this.setNowSc({ area: sc.area === "all" ? "" : "all", cities: [] })} />
+          <Item check={sc.area === "near"} title="附近 10 間" subtitle="依目前位置" chevron={false} onTap={() => this.setNowSc({ area: sc.area === "near" ? "" : "near", cities: [] })} />
+          {cities.map((c) => <Item check={!sc.area && sc.cities.indexOf(c) >= 0} title={c} right={n(this.cinemas.filter((x) => x.city === c).length)} chevron={false} onTap={() => this.setNowSc({ area: "", cities: flip(sc.area ? [] : sc.cities, c) })} />)}
+        </Section>
+      </Page>
+    );
+  }
+  nowPickQuery = ""; // 「指定影城」頁的搜尋字
+  /** 指定影城：一間一間勾（篩選面板：勾了馬上生效）；已挑的排最上面，其他照縣市分組 */
+  nowPickView(): string {
+    const picks = this.nowPicked();
+    const ids = picks.map((c) => c.id);
+    const flip = (c: Cinema) => this.setNowSc({ picks: ids.indexOf(c.id) < 0 ? [...ids, c.id] : ids.filter((x) => x !== c.id) });
+    const row = (c: Cinema, sub?: string) => <Item check={ids.indexOf(c.id) >= 0} title={c.name} subtitle={sub} chevron={false} onTap={() => flip(c)} />;
+    const k = this.nowPickQuery.trim().toLowerCase().replace(/臺/g, "台");
+    const hits = k ? this.cinemas.filter((c) => `${c.name} ${c.city} ${c.district} ${c.id} ${c.aliases || ""} ${chainOf(c)}`.toLowerCase().replace(/臺/g, "台").includes(k)) : [];
+    const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99));
+    const groups = cities.map((city) => [city, this.cinemas.filter((c) => c.city === city && ids.indexOf(c.id) < 0)] as [string, Cinema[]]).filter(([, l]) => l.length);
+    return (
+      <Page title="指定影城" subtitle={picks.length ? `已挑 ${picks.length} 間` : "還沒挑"} onBack={() => this.back()}>
+        <Search mag value={this.nowPickQuery} placeholder="搜尋影城或地區，例如：巨蛋" onInput={(t) => { this.nowPickQuery = t; }} />
+        {k ? (
+          <Section title={`符合「${this.nowPickQuery.trim()}」的 ${hits.length} 間`}>
+            {hits.map((c) => row(c, [c.city, c.district].filter(Boolean).join("・")))}
+            {hits.length ? null : <Note text="找不到相符的影城，換個關鍵字試試。" />}
+          </Section>
+        ) : (
+          <>
+            {picks.length ? <Section title={`已挑 ${picks.length} 間`}>{picks.map((c) => row(c, c.city))}</Section> : null}
+            {groups.map(([city, list], i) => <Section title={city} hint={i === groups.length - 1 ? "勾了馬上生效，選好之後按左上角的返回。" : undefined}>{list.map((c) => row(c))}</Section>)}
+          </>
+        )}
       </Page>
     );
   }
@@ -10234,16 +10332,12 @@ class App {
   nowQuery = ""; // 在結果裡再搜尋的字
   async nowResultsView(dates: string[], winIds: string[]): Promise<string> {
     // 範圍複選：各範圍的影城合在一起，同一間只查一次（有距離的保留距離）
-    const byId = new Map<string, { cinema: Cinema; km: number | null }>();
-    const add = (list: { cinema: Cinema; km: number | null }[]) => list.forEach((x) => { const old = byId.get(x.cinema.id); if (!old || (old.km === null && x.km !== null)) byId.set(x.cinema.id, x); });
-    for (const sc of this.nowScopes) {
-      if (sc === "all") add(this.cinemas.map((c) => ({ cinema: c, km: null })));
-      else if (sc === "near") add(nearest(this.cinemas, await this.locate(), 10));
-      else if (sc === "fav") add(this.settings.favorites.map((id) => this.cinemas.find((c) => c.id === id)).filter(Boolean).map((c) => ({ cinema: c as Cinema, km: null })));
-      else add(this.cinemas.filter((c) => c.city === sc).map((c) => ({ cinema: c, km: null })));
-    }
-    const scope = Array.from(byId.values());
-    if (!scope.length) throw new Error("沒有可以查的影城。先到影城頁收藏影城，或改選附近／縣市。");
+    const sc = this.nowSc;
+    const scopeNow = this.nowScopeOf(sc.area === "near" ? await this.locate() : null);
+    const scope = scopeNow.list;
+    if (!scope.length) throw new Error("沒有可以查的影城。勾收藏或指定影城，或選連鎖、地區。");
+    if (sc.chains.length) useEvent("nowchain");
+    if (sc.picks.length) useEvent("nowpick");
     const { hits, failed, noData } = await findShowtimesMulti(scope, dates, winIds, this.nowFormats as Format[]);
     const groups = await linkMovies(groupByMovie(hits)); // 每部片對到電影清單上的那一部，片名才能連到電影頁
     prefetchPosters(groups); // 背景先抓海報，進電影頁就不用等
@@ -10259,10 +10353,10 @@ class App {
       if (src && src === u) cachePoster(u);
       return { src, url: u };
     };
-    const scopeLabel = this.nowScopes.map((sc) => (sc === "all" ? "全台影城" : sc === "fav" ? "收藏影城" : sc === "near" ? "附近 10 間" : sc)).join("、");
+    const scopeLabel = scopeNow.label;
     const many = dates.length > 1; // 複選多天：每一場前面標日期
     // 收合：換了查詢條件就全部重新展開
-    const foldKey = [dates.join(","), winIds.join(","), this.nowScopes.join(","), this.nowFormats.join(",")].join("|");
+    const foldKey = [dates.join(","), winIds.join(","), JSON.stringify(sc), this.nowFormats.join(",")].join("|");
     if (this.nowFoldFor !== foldKey) { this.nowFoldFor = foldKey; this.nowFolded = []; this.nowQuery = ""; }
     const shown = nowFilter(groups, this.nowQuery); // 在結果裡再搜尋（片名、影城、廳別）
     const folded = (t: string) => this.nowFolded.indexOf(t) >= 0;

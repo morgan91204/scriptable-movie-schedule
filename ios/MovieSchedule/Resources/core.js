@@ -20,6 +20,7 @@
     BOXOFFICE_YEARS_URL: () => BOXOFFICE_YEARS_URL,
     BOX_COUNTRY_NOTE: () => BOX_COUNTRY_NOTE,
     BOX_PAGE: () => BOX_PAGE,
+    CHAINS: () => CHAINS,
     CINEMA_APPS: () => CINEMA_APPS,
     CINEMA_MOVED: () => CINEMA_MOVED,
     CITY_ORDER: () => CITY_ORDER,
@@ -41,6 +42,7 @@
     GIFT_KINDS: () => GIFT_KINDS,
     GIFT_SIZES: () => GIFT_SIZES,
     GIFT_SIZE_CUSTOM: () => GIFT_SIZE_CUSTOM,
+    INDIE: () => INDIE,
     LUX_AT: () => LUX_AT,
     MAC_STATE: () => MAC_STATE,
     MAPS_LABEL: () => MAPS_LABEL,
@@ -143,6 +145,7 @@
     catalogKnow: () => catalogKnow,
     catalogOpen: () => catalogOpen,
     catalogPeek: () => catalogPeek,
+    chainOf: () => chainOf,
     checkLatest: () => checkLatest,
     cinemaAddress: () => cinemaAddress,
     cinemaApp: () => cinemaApp,
@@ -1505,7 +1508,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       list = JSON.parse(c);
     }
     const tw = list.map((c) => ({ ...c, source: "tw", url: `${TW}/cinemas/${c.id}/` }));
-    const main = tw.concat(EXTRA);
+    const own = {};
+    EXTRA.forEach((c) => {
+      own[c.id] = true;
+    });
+    const main = tw.filter((c) => !own[c.id]).concat(EXTRA);
     const alias = {};
     const others = (await loadAtTheaters()).filter((c) => {
       const twin = sameCinema(c, main);
@@ -1520,6 +1527,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function cinemaNowId(id) {
     const moved = CINEMA_MOVED[id] || id;
     return cinemaAlias && cinemaAlias[moved] || moved;
+  }
+  var CHAINS = [
+    { name: "威秀", re: /威秀|MUVIE/i, note: "含 MUVIE CINEMAS" },
+    { name: "秀泰", re: /秀泰/ },
+    { name: "國賓", re: /國賓/ },
+    { name: "in89", re: /in89/i },
+    { name: "新光", re: /新光影城/ },
+    { name: "喜樂時代", re: /喜樂時代/ },
+    { name: "百老匯", re: /百老匯/ },
+    { name: "美麗新", re: /美麗新/ },
+    { name: "光點", re: /光點/ }
+  ];
+  var INDIE = "獨立影城";
+  function chainOf(c) {
+    const hit = CHAINS.find((x) => x.re.test(c.name || ""));
+    return hit ? hit.name : INDIE;
   }
   var cinemaNameKey = (name) => String(name || "").replace(/臺/g, "台").replace(/影城|電影院|大戲院|戲院|影院|數位|[\s_（）()・·\-－—,，.]/g, "").replace(/[店館]$/, "").toLowerCase();
   function sameCinema(c, list) {
@@ -7176,7 +7199,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.10-2029",
+    version: "2026.12.10-2240",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

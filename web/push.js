@@ -180,7 +180,7 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["year", "yshare", "pshare", "oshare", "ashare", "plink", "ylink", "nshare", "nlink", "favc", "favm", "favp", "favi", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）
+const USE_EVENTS = ["year", "yshare", "pshare", "oshare", "ashare", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "favc", "favm", "favp", "favi", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 let googleKeys = null, googleKeysAt = 0;
 /** 驗證 Google 給的身分憑證（ID token）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳帳號識別碼（sub） */
