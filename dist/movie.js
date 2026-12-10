@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-0006
+// @movie-schedule-app 電影行程 v2026.12.11-0056
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2534,7 +2534,7 @@ var CHANGELOG = [
     date: "2026/12/11",
     items: [
       { kind: "new", text: "「現在有什麼可以看」找到的場次可以勾幾場分享：朋友打開只會看到你挑的那幾場，改了時間或取消的也會標出來" },
-      { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），不再只列前幾場" }
+      { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），照日期分段、更好讀，連結也改成短短一串" }
     ]
   },
   {

@@ -133,6 +133,8 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS entry_likes (uid TEXT NOT NULL, k TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k, by))");
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entry_likes') WHERE name = 'v'").toArray().length) sql.exec("ALTER TABLE entry_likes ADD COLUMN v INTEGER NOT NULL DEFAULT 1"); // v：1 推、-1 噓
   sql.exec("CREATE TABLE IF NOT EXISTS write_quota (uid TEXT PRIMARY KEY, start INTEGER NOT NULL, n INTEGER NOT NULL)");
+  // 找場次的短連結（/s/代號）：只存查詢條件和勾的場次（nowlink 的參數），不存是誰分享的；同一份條件只給一個代號
+  sql.exec("CREATE TABLE IF NOT EXISTS now_links (id TEXT PRIMARY KEY, q TEXT NOT NULL UNIQUE, at INTEGER NOT NULL)");
 }
 
 /** 主動推一則（只有回覆、追蹤會推；推噓只記在通知頁）。對方沒開通知、沒登入裝置就什麼都不會發；推不出去不影響原本的操作。
@@ -869,6 +871,7 @@ export async function expandThreads(url, fetcher) {
   }
   return "";
 }
+const NOW_LINK_DAY = 3000; // 找場次短連結：全站一天最多新開幾個（防灌爆；正常用量遠低於這個數）
 export async function social(hub, path, b) {
   const sql = hub.state.storage.sql;
   const rate = hub.env.RATE;
@@ -892,6 +895,31 @@ export async function social(hub, path, b) {
   const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate", "gone"].indexOf(r.error) >= 0 ? 422 : 400) : null);
 
   // ── 不用登入也能做的 ──
+  if (op === "nowlink-put") {
+    // 找場次的短連結：App 把連結的參數（src/nowlink.ts 的 nowLinkQuery）送來，換一個 6 個字的代號。不用登入、不記是誰；
+    // 只收 nw=1 開頭、照 nowLinkQuery 寫法的參數；一天最多新開 NOW_LINK_DAY 個（同一份條件重用舊代號，不算）
+    const q = String(b.q || "");
+    if (q.length > 2400 || !/^nw=1(&[a-z]{2,3}=[\w%.,|~!'()*-]*)*$/.test(q)) return json({ error: "bad request" }, 400);
+    const had = one(sql, "SELECT id FROM now_links WHERE q = ?", q);
+    if (had) return json({ ok: true, id: had.id });
+    const day0 = Date.now() - 86400e3;
+    if ((one(sql, "SELECT COUNT(*) AS n FROM now_links WHERE at > ?", day0) || { n: 0 }).n >= NOW_LINK_DAY) return json({ error: "too many" }, 429);
+    const ABC = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 拿掉容易看錯的 0 O o 1 l I
+    for (let i = 0; i < 6; i++) {
+      const r = crypto.getRandomValues(new Uint8Array(6));
+      const id = Array.from(r, (x) => ABC[x % ABC.length]).join("");
+      if (one(sql, "SELECT 1 AS x FROM now_links WHERE id = ?", id)) continue;
+      sql.exec("INSERT INTO now_links (id, q, at) VALUES (?, ?, ?)", id, q, Date.now());
+      return json({ ok: true, id });
+    }
+    return json({ error: "busy" }, 503);
+  }
+  if (op === "nowlink-get") {
+    const id = String(b.id || "");
+    if (!/^[A-Za-z0-9]{6}$/.test(id)) return json({ error: "bad request" }, 400);
+    const row = one(sql, "SELECT q FROM now_links WHERE id = ?", id);
+    return row ? json({ ok: true, q: row.q }) : json({ error: "not found" }, 404);
+  }
   if (op === "bonus") {
     // 海報特典文章的連結（最近 30 週；不用登入）
     return json({ ok: true, list: all(sql, "SELECT y, w, v, url FROM bonus_posts ORDER BY y DESC, w DESC, v DESC LIMIT 200") });

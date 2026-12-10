@@ -113,10 +113,18 @@ async function previewOf(q, env, origin) {
   return { t: m.t, d: m.d, img: imgOf(m) };
 }
 
-/** /s?…：首頁（靜態檔）換上這個連結的預覽資料 */
-export async function sharePage(req, env, url) {
+/** /s/代號：找場次的短連結。查回當初的參數，照 /s?… 一樣給預覽；打開後網址換成 /?參數（App 照舊讀網址上的參數） */
+export async function shortPage(req, env, url) {
+  const id = url.pathname.slice(3);
+  if (!/^[A-Za-z0-9]{6}$/.test(id)) return null;
+  const r = await handleSocial(new Request(url.origin + "/api/social/nowlink-get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) }), env, "/api/social/nowlink-get").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  if (!r || typeof r.q !== "string") return null;
+  return sharePage(req, env, url, r.q);
+}
+/** /s?…：首頁（靜態檔）換上這個連結的預覽資料。q = 短連結查回來的參數（網址本身沒有參數） */
+export async function sharePage(req, env, url, q) {
   const home = await env.ASSETS.fetch(new Request(new URL("/", url))); // 不帶瀏覽器的快取條件：一定要拿到完整的首頁才能改
-  const pv = await previewOf(url.searchParams, env, url.origin).catch(() => null);
+  const pv = await previewOf(q ? new URLSearchParams(q) : url.searchParams, env, url.origin).catch(() => null);
   if (!pv || !home.ok) return new Response(home.body, { status: home.status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
   const img = pv.img ? (pv.img.startsWith("/") ? url.origin + pv.img : pv.img) : url.origin + SITE_OG;
   const set = (v) => ({ element(el) { el.setAttribute("content", v); } });
@@ -130,6 +138,8 @@ export async function sharePage(req, env, url) {
     .on('meta[name="twitter:image"]', set(img))
     .on('meta[property="og:image:alt"]', set(pv.t));
   if (pv.small) rw = rw.on('meta[property="og:image:width"]', { element(el) { el.remove(); } }).on('meta[property="og:image:height"]', { element(el) { el.remove(); } }).on('meta[name="twitter:card"]', set("summary"));
+  // 短連結：首頁的圖示、程式是相對路徑，先把網址換回 /?參數 再載入（App 照舊讀網址上的參數；q 只會是 nowlink 的寫法，伺服器存的時候驗過）
+  if (q) rw = rw.on("head", { element(el) { el.prepend(`<script>history.replaceState(null,"","/?"+${JSON.stringify(q).replace(/</g, "\\u003c")})</script>`, { html: true }); } });
   const out = rw.transform(home);
   return new Response(out.body, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
 }

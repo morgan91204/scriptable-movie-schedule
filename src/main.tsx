@@ -10506,22 +10506,9 @@ class App {
       if (!pickedHits.length) return;
       const shows: NowShow[] = pickedHits.map(({ g, h }) => ({ c: h.cinema.id, d: h.day || h.date, t: h.time, f: g.title }));
       const q: NowLink = { dates, wins: winIds, formats: this.nowFormats.slice(), area: sc.area === "all" ? "all" : "", cities: sc.area === "near" ? [] : sc.cities.slice(), chains: sc.area === "near" ? [] : sc.chains.slice(), picks: [], films: films.map((f) => f.t), shows };
-      const url = `${SITE_URL}/s?${nowLinkQuery(q)}`;
-      // 文字：電影 → 日期 → 場次，同一天的日期只寫一次
-      const lines = [`片刻・我挑了這 ${shows.length} 場`, ""];
-      for (const g of groups) {
-        const mine = pickedHits.filter((x) => x.g === g).map((x) => x.h);
-        if (!mine.length) continue;
-        lines.push(`《${g.title}》`);
-        let day = "";
-        for (const h of mine) {
-          const d = h.day || h.date;
-          if (d !== day) { day = d; lines.push(dayOf(d)); }
-          lines.push(`・${h.time}${isLate(h.time) ? "（凌晨）" : ""} ${h.cinema.name}${h.version.label ? `（${h.version.label}）` : ""}`);
-        }
-        lines.push("");
-      }
-      lines.push("打開看最新時間、加入行事曆：", url);
+      const url = await this.nowShortUrl(nowLinkQuery(q));
+      const blocks = groups.map((g) => ({ title: g.title, hits: pickedHits.filter((x) => x.g === g).map((x) => x.h) })).filter((x) => x.hits.length);
+      const lines = [...this.nowShowText(blocks), `我在「片刻」挑了這 ${shows.length} 場，打開看最新時間、訂票：`, url];
       useEvent("nowpickshare");
       stopPick();
       await ShareSheet.present([lines.join("\n")]);
@@ -10601,6 +10588,46 @@ class App {
   }
   /** 結果頁的「分享找到的場次」：連結（打開的人用最新場次再查一次）或場次文字（直接貼進 LINE）。
    *  收藏影城、附近換成那幾間影城本身（打開的人看到的影城才一樣）；縣市、連鎖、特殊廳照原樣 */
+  nowShortMemo = new Map<string, Promise<string>>(); // 找場次的短連結：同一份條件只問一次伺服器
+  /** 找場次的短連結（/s/6 個字）：伺服器換代號；換不到（離線、伺服器忙）或 wait 毫秒內沒回來就用長連結（分享選單要在點了之後很快打開，iPhone 才肯開） */
+  nowShortUrl(q: string, wait = 900): Promise<string> {
+    const long = `${SITE_URL}/s?${q}`;
+    let job = this.nowShortMemo.get(q);
+    if (!job) {
+      job = social<{ id?: string }>("nowlink-put", { q }).then((r) => (r && r.id && /^[A-Za-z0-9]{6}$/.test(r.id) ? `${SITE_URL}/s/${r.id}` : long)).catch(() => long);
+      this.nowShortMemo.set(q, job);
+      job.then((u) => { if (u === long) this.nowShortMemo.delete(q); }); // 沒換到：下次再試
+    }
+    return Promise.race([job, sleep(wait).then(() => long)]);
+  }
+  /** 分享出去的場次文字：電影 →（大家一樣的版本寫在片名後面）→ 日期 → 「時間 影城」，日期之間空一行。cap = 最多列幾場（超過的寫「還有 N 場」） */
+  nowShowText(blocks: { title: string; hits: Hit[] }[], cap = Infinity): string[] {
+    const ver = (v: string) => v.replace(/\s+(\S*語)$/, "・$1");
+    const place = (c: Cinema) => c.name.replace(/影城$/, "");
+    const lines: string[] = [];
+    let budget = cap, films = 0;
+    for (const b of blocks) {
+      if (budget <= 0) break;
+      films++;
+      // 版本拆成「IMAX 特別場」「日語」這幾段，每一場都有的那幾段寫在片名旁，其他的寫在那一場後面
+      const parts = (h: Hit) => (h.version.label ? ver(h.version.label).split("・") : []);
+      const common = parts(b.hits[0]).filter((x) => b.hits.every((h) => parts(h).includes(x)));
+      const list = b.hits.slice(0, budget);
+      budget -= list.length;
+      lines.push(`《${b.title}》${common.join("・")}`, "");
+      let day = "";
+      for (const h of list) {
+        const d = h.day || h.date;
+        if (d !== day) { if (day) lines.push(""); day = d; lines.push(dateLabel(d).replace(/ .*$/, "")); }
+        const rest = parts(h).filter((x) => !common.includes(x)).join("・");
+        lines.push(`${h.time}${isLate(h.time) ? "（凌晨）" : ""} ${place(h.cinema)}${rest ? `（${rest}）` : ""}`);
+      }
+      if (b.hits.length > list.length) lines.push(`…還有 ${b.hits.length - list.length} 場`);
+      lines.push("");
+    }
+    if (blocks.length > films) lines.push(`還有 ${blocks.length - films} 部電影`, "");
+    return lines;
+  }
   nowShareSheet(dates: string[], winIds: string[], sc: NonNullable<App["nowScRaw"]>, list: { cinema: Cinema; km: number | null }[], groups: ReturnType<typeof groupByMovie>): string {
     const anim = this.nowShareAnim; this.nowShareAnim = false;
     const close = () => { this.nowShareOpen = false; };
@@ -10614,34 +10641,17 @@ class App {
       films: this.nowFilms.map((f) => f.t),
       shows: [],
     };
-    const url = `${SITE_URL}/s?${nowLinkQuery(q)}`;
+    const qs = nowLinkQuery(q);
+    this.nowShortUrl(qs); // 面板一打開就先換短連結：點了分享時通常已經拿到
     const title = nowLinkTitle(q);
     const tell = near ? `連結和文字會帶著你附近的那 ${own.length} 間影城（朋友看到的影城才會跟你一樣）。` : favIds.length ? `連結和文字會帶著你收藏的那 ${favIds.length} 間影城（朋友看到的影城才會跟你一樣）。` : "";
-    const many = dates.length > 1;
-    const text = () => {
-      const lines = [`片刻找場次｜${title}`, ""];
-      // 場次全部列出來（使用者定的），太多才截：最多 80 場，超過的寫「還有 N 場」，完整的看連結
-      const CAP = 80;
-      let budget = CAP;
-      const shown = groups.filter((g, i) => i === 0 || budget - groups.slice(0, i).reduce((n, x) => n + x.hits.length, 0) > 0);
-      const FILMS = shown.length;
-      for (const g of shown) {
-        const SHOWS = Math.max(0, Math.min(g.hits.length, budget));
-        budget -= SHOWS;
-        lines.push(`《${g.title}》`);
-        for (const h of g.hits.slice(0, SHOWS)) lines.push(`・${many && h.day ? dateLabel(h.day).replace(/ .*$/, "") + " " : ""}${h.time}${isLate(h.time) ? "（凌晨）" : ""} ${h.cinema.name}${h.version.label ? `（${h.version.label}）` : ""}`);
-        if (g.hits.length > SHOWS) lines.push(`…還有 ${g.hits.length - SHOWS} 場`);
-        lines.push("");
-      }
-      if (groups.length > FILMS) lines.push(`還有 ${groups.length - FILMS} 部電影`);
-      if (!groups.length) lines.push("目前沒有符合的場次", "");
-      lines.push("完整場次、最新時間：", url);
-      return lines.join("\n");
-    };
+    // 場次全部列出來（使用者定的），太多才截：最多 80 場，完整的看連結
+    const text = (url: string) => [title, "", ...(groups.length ? this.nowShowText(groups, 80) : ["目前沒有符合的場次", ""]), "在「片刻」看最新時間、訂票：", url].join("\n");
     const send = async (kind: "link" | "text") => {
       this.nowShareOpen = false;
       useEvent("nowshare");
-      await ShareSheet.present([kind === "text" ? text() : `${title}\n在「片刻」看最新場次、加入行事曆：\n${url}`]);
+      const url = await this.nowShortUrl(qs);
+      await ShareSheet.present([kind === "text" ? text(url) : `${title}\n在「片刻」看最新場次、加入行事曆：\n${url}`]);
     };
     return (
       <>
