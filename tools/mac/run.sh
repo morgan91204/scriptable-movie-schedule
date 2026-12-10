@@ -114,6 +114,12 @@ elif [ "${KE#0,太短}" != "$KE" ] && [ -s "$D/zl-0.html" ]; then
   # 讀得到但太短（2026-12-10 是一頁「維護中」的公告）：照樣傳上去，mac-peek 才看得到公告寫什麼
   up zl-0 "$D/zl-0.html" >/dev/null; out+=("中壢光影:讀不到(curl $KE),已存短頁")
 else rm -f "$D/zl-0.html"; out+=("中壢光影:讀不到(curl $KE)"); fi
+# 中壢光影官網停用（2026-12 公告：資安疑慮，重新架站），每月片單改公告在 Facebook 和 ACCUPASS 活動通：讀活動通上它的主辦單位頁（公開、一般 curl、會檢查憑證）
+sleep 3
+ACC="https://www.accupass.com/organizer/detail/2003141229327628354620"
+if { echo "<!-- $ACC -->"; curl -sfL --max-redirs 3 -m 30 -A "$UA" -H "Accept-Language: zh-TW,zh;q=0.9" "$ACC"; } > "$D/zl-acc.html" && [ "$(size "$D/zl-acc.html")" -gt 2000 ]; then
+  out+=("中壢光影活動通:$(up zl-acc "$D/zl-acc.html")")
+else out+=("中壢光影活動通:讀不到($(size "$D/zl-acc.html")B)"); rm -f "$D/zl-acc.html"; fi
 
 # 威秀和其他幾間：curl 會被擋，用 Safari 開。40 分鐘還沒結束就當作卡住（美麗新要一部一部點日期、威尼斯幾十頁，平常就要將近 20 分鐘）：結束這次、把 Safari 關掉（下次重開）
 osascript "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1 &
