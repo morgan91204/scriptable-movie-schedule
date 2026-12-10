@@ -10277,7 +10277,7 @@ class App {
         </div>
         <div class="nq-go">
           {scopeNow.count ? (
-            <button class="nq-gobtn" onTap={go}>{lucide("search", 20)}找場次<small>{esc(goSum)}</small></button>
+            <button class="nq-gobtn" onTap={go}>{lucide("search", 20)}<span>找場次</span><small>{esc(goSum)}</small></button>
           ) : (
             <button class="nq-gobtn off" onTap={() => this.go(() => this.nowScopeView())}>還沒有要找的影城，先選影城</button>
           )}
