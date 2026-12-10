@@ -941,7 +941,6 @@ function parseTwMovieDay(doc) {
     "at-t02d06": [25.08487, 121.54948],
     "at-t02e03": [25.02324, 121.42467],
     "at-t02e04": [25.06254, 121.4989],
-    "at-t02e22": [25.05648, 121.44681],
     "at-t02f05": [24.98926, 121.53847],
     "at-t03301": [25.05105, 121.28944],
     "at-t03302": [24.99589, 121.23243],
@@ -988,8 +987,8 @@ function parseTwMovieDay(doc) {
     // 百老匯影城公館店（羅斯福路四段200號）
     "fz15": [25.00956, 121.45605],
     // 府中15（以前是開眼的 at-t02e08）
-    "tfai": [25.0612, 121.4597],
-    // 國家影視聽中心（新莊副都心，行政院新莊聯合辦公大樓旁；約略位置）
+    "tfai": [25.05648, 121.44681],
+    // 國家影視聽中心（新莊區文藝路2號；以前是開眼的 at-t02e22，沿用那一筆的位置）
     "nwac": [22.6611, 120.2816],
     // 內惟藝術中心（馬卡道路，美術館園區西北側；大約位置）
     "miramar-dazhi": [25.08465, 121.5563],
@@ -1048,7 +1047,6 @@ function parseTwMovieDay(doc) {
     ["t02d06", "a02", "美麗新大直皇家影城", "台北市中山區北安路780號B2"],
     ["t02e03", "a02", "新莊鴻金寶麻吉影城", "新北市新莊區民安路188巷5號"],
     ["t02e04", "a02", "三重天台戲院", "新北市三重區重新路二段78號4樓"],
-    ["t02e22", "a02", "國家電影及視聽文化中心", "新北市新莊區文藝路2號"],
     ["t02f05", "a02", "景美佳佳戲院", "台北市文山區羅斯福路六段403號"],
     ["t03301", "a03", "美麗新台茂影城", "桃園市蘆竹區南崁路一段112號7樓"],
     ["t03302", "a03", "星橋國際影城", "桃園市中壢區中園路二段501號5樓"],
@@ -1078,7 +1076,7 @@ function parseTwMovieDay(doc) {
     ["t03804", "a38", "花蓮鐵道電影院", "花蓮縣花蓮市中山路71號"]
   ];
   var AT_COVERED = new Set("t02c01 t03510 t02a01 t02a08 t02a09 t02a11 t02a12 t02a13 t02b01 t02b03 t02b05 t02b06 t02b07 t02b08 t02b14 t02b16 t02d02 t02d03 t02d04 t02d05 t02d20 t02e07 t02e10 t02e11 t02e12 t02e13 t02e15 t02e17 t02e18 t02e20 t02e21 t02g04 t03304 t03307 t03308 t03315 t03317 t03505 t03508 t03701 t03801 t03803 t04401 t04402 t04407 t04409 t04410 t04411 t04412 t04413 t04504 t05504 t05505 t06607 t06609 t06610 t06611 t06628 t06902 t07702 t07703 t07705 t07707 t07708 t07728 t07729 t07730 t08701 t08703 t08902".split(" "));
-  var AT_SKIP = /* @__PURE__ */ new Set(["t07727", "t07731", "t02e08"]);
+  var AT_SKIP = /* @__PURE__ */ new Set(["t07727", "t07731", "t02e08", "t02e22"]);
   var AT_REGIONS = {
     a01: "基隆市",
     a02: "台北市",
@@ -1354,7 +1352,7 @@ function parseTwMovieDay(doc) {
     return `${d.replace(/-/g, "/")}（${weekday(d)}）${s.slice(11, 16)}`;
   }
   var settingsStored = false;
-  var CINEMA_MOVED = { "at-t02e08": "fz15" };
+  var CINEMA_MOVED = { "at-t02e08": "fz15", "at-t02e22": "tfai" };
   async function loadSettings() {
     const def = { favorites: ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"], ads: 10 };
     try {
@@ -2078,9 +2076,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return { schedules, notice: "" };
   }
-  var AT_OWN_SITE = {
-    "at-t02e22": { site: "https://www.tfai.org.tw/", notice: "國家電影及視聽文化中心的官網不開放其他網站讀取場次，片刻抓不到。場次和購票請點下方「影城官網」查看。" }
-  };
+  var AT_OWN_SITE = {};
   async function datesOf(c) {
     const today = todayTPE();
     if (c.source === "at") {
@@ -7180,7 +7176,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.10-1451",
+    version: "2026.12.10-1501",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

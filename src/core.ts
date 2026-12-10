@@ -331,7 +331,7 @@ export function fmt(dt: Date): string {
 /** 這台裝置之前有沒有存過設定（沒有 = 第一次使用） */
 export let settingsStored = false;
 /** 影城換了資料來源、代號跟著換的：收藏裡的舊代號換成新的（府中15 以前從開眼讀） */
-export const CINEMA_MOVED: Record<string, string> = { "at-t02e08": "fz15" };
+export const CINEMA_MOVED: Record<string, string> = { "at-t02e08": "fz15", "at-t02e22": "tfai" };
 export async function loadSettings(): Promise<Settings> {
   const def: Settings = { favorites: ["vscinemas-xinyi", "eslite", "spot-hs", "spot-taipei"], ads: 10 };
   try {
@@ -1158,7 +1158,6 @@ async function spotTaipei(): Promise<MultiDay> {
 
 /** 開眼上沒有場次、官網又不開放其他網站讀取的戲院：影城頁說明一下，給官網連結 */
 const AT_OWN_SITE: Record<string, { site: string; notice: string }> = {
-  "at-t02e22": { site: "https://www.tfai.org.tw/", notice: "國家電影及視聽文化中心的官網不開放其他網站讀取場次，片刻抓不到。場次和購票請點下方「影城官網」查看。" },
 };
 export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: string; notice: string; site?: string }> {
   const today = todayTPE();
