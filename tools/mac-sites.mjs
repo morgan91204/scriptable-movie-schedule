@@ -193,23 +193,35 @@ export const uch = uchLike, jn = uchLike;
  *  頁面上每部片只帶日期列選中的那一天（通常是最近有場次的那天），其他天要再點日期，所以這裡只拿得到每部片最近的那一天 */
 export function mn(pages, today) {
   const s = {}, seen = new Set();
+  const dayOf = (mm, dd) => { const y = Number(today.slice(0, 4)); return `${mm < Number(today.slice(5, 7)) - 6 ? y + 1 : y}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; };
+  const rows = (day, title, runtime, html) => {
+    for (const row of html.split(/<div class="movie_time row"[^>]*>/).slice(1)) {
+      const hall = text((/class="MovieHallCht"[^>]*>([\s\S]*?)<\/div>/.exec(row) || [])[1]).replace(/首日場|首映場/g, "").replace(/廳/g, "").replace(/^標準$/, "").trim();
+      for (const t of row.matchAll(/class="a_st"[^>]*>\s*(\d{1,2}:\d\d)\s*</g)) {
+        const k = `${day}|${title}|${hall}|${t[1]}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        add(s, day, title, runtime, "", lab(hall), pad(t[1]));
+      }
+    }
+  };
   for (const { html } of pages) {
-    for (const box of html.split('<div class="movie_box').slice(1)) {
+    // vs.applescript 把每部片每個日期點開抄在最後（#pk-mn，一天一個 .pk-d：片名 data-t、日期 data-d）；先切開，不然會算進最後一部片
+    const cut = html.indexOf('<div id="pk-mn"');
+    const main = cut < 0 ? html : html.slice(0, cut), more = cut < 0 ? "" : html.slice(cut);
+    const runtimes = {};
+    for (const box of main.split('<div class="movie_box').slice(1)) {
       const title = tidy(text((/class="MovieCName"[^>]*>([\s\S]*?)<\/div>/.exec(box) || [])[1]));
       const md = /class="movie_date selected[^"]*"[^>]*>[\s\S]*?<div[^>]*>\s*(\d{1,2})\/(\d{1,2})\s*<\/div>/.exec(box);
-      if (!title || !md) continue;
-      const y = Number(today.slice(0, 4)), mm = Number(md[1]), dd = Number(md[2]);
-      const day = `${mm < Number(today.slice(5, 7)) - 6 ? y + 1 : y}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
-      const runtime = Number((/class="Duration"[^>]*>\s*(\d+)/.exec(box) || [])[1]) || 0;
-      for (const row of box.split(/<div class="movie_time row"[^>]*>/).slice(1)) {
-        const hall = text((/class="MovieHallCht"[^>]*>([\s\S]*?)<\/div>/.exec(row) || [])[1]).replace(/首日場|首映場/g, "").replace(/廳/g, "").replace(/^標準$/, "").trim();
-        for (const t of row.matchAll(/class="a_st"[^>]*>\s*(\d{1,2}:\d\d)\s*</g)) {
-          const k = `${day}|${title}|${hall}|${t[1]}`;
-          if (seen.has(k)) continue;
-          seen.add(k);
-          add(s, day, title, runtime, "", lab(hall), pad(t[1]));
-        }
-      }
+      if (!title) continue;
+      const runtime = (runtimes[title] = Number((/class="Duration"[^>]*>\s*(\d+)/.exec(box) || [])[1]) || 0);
+      if (md) rows(dayOf(Number(md[1]), Number(md[2])), title, runtime, box);
+    }
+    for (const c of more.split('class="pk-d"').slice(1)) {
+      const t = /data-t="([^"]*)"/.exec(c.slice(0, 400)), d = /data-d="(\d{1,2})\/(\d{1,2})"/.exec(c.slice(0, 400));
+      if (!t || !d) continue;
+      const title = tidy(ent(t[1]));
+      rows(dayOf(Number(d[1]), Number(d[2])), title, runtimes[title] || 0, c);
     }
   }
   return s;

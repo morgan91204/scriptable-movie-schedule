@@ -215,6 +215,12 @@ on miranew(wid, outDir, code, u)
 			delay 1
 			if my js(wid, "(()=>{const o=document.querySelector('#movie_list_outer');return o&&/\\d{1,2}:\\d\\d/.test(o.innerText)?'y':''})()") is "y" then exit repeat
 		end repeat
+		-- 每部片只帶最近那一天：一部一部點開其他日期，等場次換掉（日期變成選中、時間表內容變了，最多 3 秒），把那一天的時間表抄到 #pk-mn 再存
+		my js(wid, "window.__pk='run';(async()=>{const out=document.createElement('div');out.id='pk-mn';out.hidden=true;document.body.appendChild(out);const sleep=ms=>new Promise(r=>setTimeout(r,ms));for(const box of document.querySelectorAll('.movie_box')){const t=((box.querySelector('.MovieCName')||{}).textContent||'').trim();for(const d of [...box.querySelectorAll('.movie_date')]){const st=box.querySelector('.ShowTimeList');const before=st?st.innerHTML:'';if(!d.classList.contains('selected')){d.click();for(let i=0;i<30;i++){await sleep(100);const s2=box.querySelector('.ShowTimeList');if(d.classList.contains('selected')&&s2&&s2.innerHTML!==before)break;}await sleep(300);if(!d.classList.contains('selected'))continue;}const s3=box.querySelector('.ShowTimeList');const md=((d.innerText||'').match(/\\d{1,2}\\/\\d{1,2}/)||[''])[0];if(!md||!s3)continue;const c=document.createElement('div');c.className='pk-d';c.dataset.t=t;c.dataset.d=md;c.innerHTML=s3.innerHTML;out.appendChild(c);}}window.__pk='done';})();'started'")
+		repeat 150 times
+			delay 2
+			if my js(wid, "window.__pk||''") is not "run" then exit repeat
+		end repeat
 		if my savePage(wid, outDir, code & "-" & c) then set n to n + 1
 	end repeat
 	return n & " 頁"
