@@ -110,6 +110,9 @@ if kget "$ZL/index.html" "$D/zl-0.html"; then
     if kget "$l" "$D/zl-$k.html"; then up "zl-$k" "$D/zl-$k.html" >/dev/null; else rm -f "$D/zl-$k.html"; fi
   done
   out+=("中壢光影:$r,${k}頁")
+elif [ "${KE#0,太短}" != "$KE" ] && [ -s "$D/zl-0.html" ]; then
+  # 讀得到但太短（2026-12-10 是一頁「維護中」的公告）：照樣傳上去，mac-peek 才看得到公告寫什麼
+  up zl-0 "$D/zl-0.html" >/dev/null; out+=("中壢光影:讀不到(curl $KE),已存短頁")
 else rm -f "$D/zl-0.html"; out+=("中壢光影:讀不到(curl $KE)"); fi
 
 # 威秀和其他幾間：curl 會被擋，用 Safari 開。40 分鐘還沒結束就當作卡住（美麗新要一部一部點日期、威尼斯幾十頁，平常就要將近 20 分鐘）：結束這次、把 Safari 關掉（下次重開）
