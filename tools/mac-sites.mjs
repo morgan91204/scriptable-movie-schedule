@@ -250,12 +250,21 @@ export function vn(pages, today) {
 /** 存下來的檔名開頭 → [開眼影城代碼, 解析]；還沒有可用的解析、或時間跟開眼對不上的先不列（見各行註解） */
 /** 喜樂今日（ximen.centuryasia.com.tw/ticket_online.aspx，Mac 用 curl -k 存 ximen-0、ximen-1…，一頁一頁）：
  *  每部片只附「第一個放映日」那一天的時間（其他日期網頁上點了才載入），所以今天的場次是完整的（今天有放的片，第一個放映日就是今天），
- *  之後幾天只有剛好從那天開始放的片。原始頁面的時間 <li> 帶 onclick（訂票連結）、預覽頁拿掉了，比對要容許屬性。2026-12-10 今天 27 場跟場次通（century-ximen）完全一樣 */
+ *  其他日期由 Mac 照網頁點日期的方式向官網要（ximen-9）。原始頁面的時間 <li> 帶 onclick（訂票連結）、預覽頁拿掉了，比對要容許屬性。2026-12-10 今天 27 場跟場次通（century-ximen）完全一樣 */
 export function ximen(pages) {
-  const out = {};
+  const out = {}, film = {};
+  const put = (day, f, label, times) => {
+    if (!times.length) return;
+    const list = (out[day] ||= []);
+    let m = list.find((x) => x.title === f.title);
+    if (!m) list.push((m = { title: f.title, runtime: f.runtime, rating: f.rating, versions: [] }));
+    m.versions.push({ label: label || "一般場", times });
+  };
   for (const { html } of pages) {
     for (const sec of html.split(/<section class="tickets_movie_time_box"/).slice(1)) {
+      const pid = (/^[^>]*\bid="(\d+)"/.exec(sec) || [])[1];
       const title = ((/class="times_title"[^>]*>([^<]*)</.exec(sec) || [])[1] || "").trim();
+      if (pid && title) { const rt0 = /class="movie_rating_system"[^>]*>\s*(\d+)H(\d+)M/.exec(sec); film[pid] = { title, runtime: rt0 ? Number(rt0[1]) * 60 + Number(rt0[2]) : 0, rating: ((/class="running_time"[^>]*>([^<]*)</.exec(sec) || [])[1] || "").trim() }; }
       const d = /class="tickets_date_ing"[^>]*>\s*<span class="tdd_d"[^>]*\bvalue="(\d{4})\/(\d\d)\/(\d\d)"/.exec(sec);
       if (!title || !d) continue;
       const day = `${d[1]}-${d[2]}-${d[3]}`, rt = /class="movie_rating_system"[^>]*>\s*(\d+)H(\d+)M/.exec(sec);
@@ -263,11 +272,22 @@ export function ximen(pages) {
       for (const b of sec.split(/class="tickets_date_cs"[^>]*>/).slice(1)) {
         const label = b.slice(0, b.indexOf("<")).trim(), ul = b.slice(0, Math.max(0, b.indexOf("</ul>")));
         const times = [...ul.matchAll(/<li\b[^>]*>\s*(\d{1,2}:\d\d)\s*<\/li>/g)].map((m) => m[1].padStart(5, "0"));
-        if (!times.length) continue;
-        const list = (out[day] ||= []);
-        let m = list.find((x) => x.title === title);
-        if (!m) list.push((m = { title, runtime: rt ? Number(rt[1]) * 60 + Number(rt[2]) : 0, rating, versions: [] }));
-        m.versions.push({ label: label || "一般場", times });
+        put(day, { title, runtime: rt ? Number(rt[1]) * 60 + Number(rt[2]) : 0, rating }, label, times);
+      }
+    }
+  }
+  // 其他日期：Mac 照網頁點日期的方式向官網要的（ximen-9，一段 <pre class="pk-x" data-pid data-d> 一個日期，內容是官網回的 JSON）
+  for (const { html } of pages) {
+    for (const x of html.matchAll(/<pre class="pk-x" data-pid="(\d+)" data-d="(\d{4})\/(\d\d)\/(\d\d)">([\s\S]*?)<\/pre>/g)) {
+      const f = film[x[1]];
+      if (!f) continue;
+      let rooms = [];
+      try { rooms = JSON.parse(x[5].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&")); } catch (_) { continue; }
+      const day = `${x[2]}-${x[3]}-${x[4]}`;
+      if ((out[day] || []).some((m) => m.title === f.title)) continue; // 頁面上已經有那一天（第一個放映日）
+      for (const r of Array.isArray(rooms) ? rooms : []) {
+        const times = (r.TimeList || []).map((t) => String(t.Time || "").trim()).filter((t) => /^\d{1,2}:\d\d$/.test(t)).map((t) => t.padStart(5, "0"));
+        put(day, f, String(r.RoomName_CodeName || "").trim(), times);
       }
     }
   }

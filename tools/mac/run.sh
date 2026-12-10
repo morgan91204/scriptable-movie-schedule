@@ -81,12 +81,23 @@ if kget "$XM/ticket_online.aspx" "$D/ximen-0.html"; then
     sleep 3
     if kget "$XM/ticket_online.aspx?page=$p" "$D/ximen-$p.html"; then up "ximen-$p" "$D/ximen-$p.html" >/dev/null; k=$((k+1)); else rm -f "$D/ximen-$p.html"; fi
   done
-  # 每部片只附第一個放映日的時間，其他日期是網頁上點了才載入：把同一個網站的程式檔（.js，最多 4 個）也存下來，看那幾天的時間從哪裡拿
-  for s in $(grep -oiE '<script[^>]*src="[^"]+\.js[^"]*"' "$D/ximen-0.html" | sed -E 's/.*src="//; s/"$//; s#^(https?:)?//ximen\.centuryasia\.com\.tw/##' | grep -viE '^(https?:)?//|jquery|bootstrap|swiper|slick|owl|aos|wow|modernizr' | sed -E 's#^\./##; s#^/##' | sort -u | head -4); do
-    sleep 2
-    if kget "$XM/$s" "$D/ximen-js$j.html" 100; then up "ximen-js$j" "$D/ximen-js$j.html" >/dev/null; j=$((j+1)); else rm -f "$D/ximen-js$j.html"; fi
+  # 每部片只附第一個放映日的時間，其他日期是網頁上點日期才向官網要（Ajax/ProgramMovieTime.ashx，送日期和片的代號，拿回那天的時間）。
+  # 站長同意（2026-12-10）照網頁點日期時一樣的方式要：一次一個、間隔 1 秒，一輪最多 150 個；全部寫進 ximen-9（一段 <pre> 一個日期），資料流程再解析
+  f9="$D/ximen-9.html"; : > "$f9"; pid=""; first=0
+  for l in $(cat "$D"/ximen-[0-4].html(N) | grep -oE '<ul id="UserSelectDate[0-9]+" pid="[0-9]+"|class="tdd_d"[^>]*value="[0-9]{4}/[0-9]{2}/[0-9]{2}"' | sed -E 's/.*pid="([0-9]+)".*/P\1/; s/.*value="([0-9/]+)".*/D\1/'); do
+    case "$l" in
+      P*) pid="${l#P}"; first=1 ;;
+      D*) if [ "$first" = 1 ]; then first=0; continue; fi # 第一個日期頁面上已經有
+          [ -n "$pid" ] && [ "$j" -lt 150 ] || continue
+          sleep 1; j=$((j+1))
+          js=$(curl -sk -m 20 -A "$UA" -H "Accept-Language: zh-TW,zh;q=0.9" -H "X-Requested-With: XMLHttpRequest" -e "$XM/ticket_online.aspx" \
+            --data-urlencode "Date=${l#D}" --data-urlencode "ProgramID=$pid" "$XM/Ajax/ProgramMovieTime.ashx")
+          case "$js" in \[*) print -r -- "<pre class=\"pk-x\" data-pid=\"$pid\" data-d=\"${l#D}\">${js//</&lt;}</pre>" >> "$f9" ;; esac ;;
+    esac
   done
-  out+=("喜樂今日:$r,${k}頁,程式${j}個")
+  n9=$(grep -c 'class="pk-x"' "$f9")
+  if [ "$n9" -gt 0 ]; then up ximen-9 "$f9" >/dev/null; else rm -f "$f9"; fi
+  out+=("喜樂今日:$r,${k}頁,其他日期${n9}/${j}")
 else rm -f "$D/ximen-0.html"; out+=("喜樂今日:讀不到(curl $KE)"); fi
 sleep 3
 ZL="https://www.taoyuan.arts-cinema.com"
