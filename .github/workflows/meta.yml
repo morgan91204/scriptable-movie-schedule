@@ -91,6 +91,13 @@ jobs:
           path: ${{ runner.temp }}/mac
           retention-days: 2
           if-no-files-found: ignore
+      - name: 還沒寫解析的影城頁面（瘦身後）放到 mac-peek 分支，寫解析時看格式用（見 tools/mac-peek.mjs）
+        run: |
+          node tools/mac-peek.mjs "$RUNNER_TEMP/mac" "$RUNNER_TEMP/mac-peek" || true
+          if [ -n "$(ls -A "$RUNNER_TEMP/mac-peek" 2>/dev/null)" ]; then
+            tools/publish-peek.sh "$RUNNER_TEMP/mac-peek" || echo "mac-peek 這次沒發佈"
+            git checkout -q -f "$GITHUB_SHA"
+          fi
       - name: 讀影展場次（各影展官網；今年已經結束的也留著）
         run: |
           curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/festival.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-festival.json" || echo "還沒有影展檔"
