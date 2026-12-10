@@ -8,7 +8,7 @@
 import { handleSocial } from "./push.js";
 
 const OG_RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/og/"; // 本機測試可以用 OG_BASE 換成別的地方
-const SITE_OG = "/og.jpg?v=8"; // 網站共用的預覽圖（web/public/index.html 裡的那張）
+const SITE_OG = "/og.jpg?v=9"; // 網站共用的預覽圖（web/public/index.html 裡的那張）
 let ogMem = null; // { at, data }：og.json 在這台伺服器的記憶體裡留 10 分鐘
 
 /** 片名的寬鬆寫法（跟 tools/og.mjs 的 nt 一樣） */
