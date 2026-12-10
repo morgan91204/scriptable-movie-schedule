@@ -10519,12 +10519,13 @@ class App {
     const many = dates.length > 1;
     const text = () => {
       const lines = [`片刻找場次｜${title}`, ""];
-      // 挑了電影：那幾部的場次全部列出來（太多才截，最多 80 場）；沒挑：只列前 3 部、每部 4 場當預告，完整的看連結
-      const picked = this.nowFilms.length > 0;
-      const FILMS = picked ? groups.length : 3, CAP = 80;
-      let budget = picked ? CAP : Infinity;
-      for (const g of groups.slice(0, FILMS)) {
-        const SHOWS = picked ? Math.max(0, Math.min(g.hits.length, budget)) : 4;
+      // 場次全部列出來（使用者定的），太多才截：最多 80 場，超過的寫「還有 N 場」，完整的看連結
+      const CAP = 80;
+      let budget = CAP;
+      const shown = groups.filter((g, i) => i === 0 || budget - groups.slice(0, i).reduce((n, x) => n + x.hits.length, 0) > 0);
+      const FILMS = shown.length;
+      for (const g of shown) {
+        const SHOWS = Math.max(0, Math.min(g.hits.length, budget));
         budget -= SHOWS;
         lines.push(`《${g.title}》`);
         for (const h of g.hits.slice(0, SHOWS)) lines.push(`・${many && h.day ? dateLabel(h.day).replace(/ .*$/, "") + " " : ""}${h.time}${isLate(h.time) ? "（凌晨）" : ""} ${h.cinema.name}${h.version.label ? `（${h.version.label}）` : ""}`);
