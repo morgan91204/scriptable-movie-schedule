@@ -58,12 +58,10 @@ on run argv
 		{"嘉年華", "dates", "jn", "https://www.3d-movies.tw/time.aspx"}, ¬
 		{"新月豪華", "one", "luna", "https://www.lunacinemax.com.tw/time_schedule.aspx"}, ¬
 		{"美麗新", "mn", "mn", "https://www.miranewcinemas.com/Booking/Timetable"}, ¬
-		{"喜樂今日", "pages", "ximen", "https://ximen.centuryasia.com.tw/ticket_online.aspx"}, ¬
 		{"高雄環球", "byday", "um", "https://www.u-movie.com.tw/cinema/page.php?page_type=now&portal=cinema&ver=tw&today={d}"}, ¬
 		{"威尼斯", "vn", "vn", "https://www.venice-cinemas.com.tw/showtime.php"}, ¬
 		{"國家影視聽中心", "tfai", "tfai", "https://www.tfai.org.tw/program/calendar"}, ¬
 		{"全球", "linked", "ucc", "https://www.ucc-cinema.com.tw/product.html"}, ¬
-		{"中壢光影", "linked", "zl", "https://www.taoyuan.arts-cinema.com/"}, ¬
 		{"王牌", "linked", "ace", "https://www.acecinema.com.tw/"}, ¬
 		{"三重天台", "linked", "tt", "https://www.t-movies.com.tw/"}, ¬
 		{"員林影城", "fb", "yl", "https://www.facebook.com/YuanlinCinema"}}
@@ -172,17 +170,36 @@ on fbPage(wid, outDir, code, u)
 	if my js(wid, "/\\/(login|checkpoint)/.test(location.pathname)?'y':''") is "y" then return "要登入，不讀"
 	-- 沒登入的頁面會有登入欄位或登入連結；沒有就是 Safari 登入了 Facebook：不用登入的身分讀
 	if my js(wid, "document.querySelector('input[name=email], a[href*=\"/login\"]')?'y':''") is not "y" then return "Safari 登入了 Facebook，不讀"
-	repeat 2 times
-		my js(wid, "window.scrollBy(0, 1800)")
-		delay 4
-	end repeat
-	set h to my js(wid, "(()=>{const a=[...document.images].filter(i=>i.naturalWidth>=400&&/fbcdn|scontent/.test(i.src)).slice(0,8).map(i=>({src:i.src,alt:i.alt||''}));return '<!-- '+location.href+' --><pre id=\"fb\">'+JSON.stringify(a).replace(/</g,'\\u003c')+'</pre>'})()")
+	set h to my fbImgs(wid, 400)
 	if h contains "fbcdn" or h contains "scontent" then
 		my writeFile(outDir & "/" & code & "-0.html", h)
 		return "1 頁"
 	end if
+	-- 沒登入看不到專頁（員林：「目前無法查看此內容」）：改開 Facebook 給網站嵌入用的粉絲專頁外掛（公開、不用登入的時間軸）
+	delay 3
+	my openUrl(wid, "https://www.facebook.com/plugins/page.php?href=" & my enc(wid, u) & "&tabs=timeline&width=500&height=3000&small_header=true&hide_cover=true")
+	if my blocked(wid) then return "被擋了"
+	if my js(wid, "/\\/(login|checkpoint)/.test(location.pathname)?'y':''") is "y" then return "外掛要登入，不讀"
+	set h to my fbImgs(wid, 200)
+	if h contains "fbcdn" or h contains "scontent" then
+		my writeFile(outDir & "/" & code & "-0.html", h)
+		return "1 頁（外掛）"
+	end if
 	return "沒有圖"
 end fbPage
+
+-- 往下捲兩次，記下貼文大圖的網址和說明（外掛裡的圖比較小：最小寬度另外給）
+on fbImgs(wid, minW)
+	repeat 2 times
+		my js(wid, "window.scrollBy(0, 1800)")
+		delay 4
+	end repeat
+	return my js(wid, "(()=>{const a=[...document.images].filter(i=>i.naturalWidth>=" & minW & "&&/fbcdn|scontent/.test(i.src)).slice(0,8).map(i=>({src:i.src,alt:i.alt||''}));return '<!-- '+location.href+' --><pre id=\"fb\">'+JSON.stringify(a).replace(/</g,'\\u003c')+'</pre>'})()")
+end fbImgs
+
+on enc(wid, u)
+	return my js(wid, "encodeURIComponent('" & u & "')")
+end enc
 
 -- 網址帶日期的（高雄環球：&today=2026-12-10）：網址裡的 {d} 換成今天起每一天，最多 11 天；那一天沒有場次（頁面沒有時間）就停
 on byDay(wid, outDir, code, u)

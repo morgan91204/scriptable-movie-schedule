@@ -190,7 +190,7 @@ export function uchLike(pages) {
 export const uch = uchLike, jn = uchLike;
 
 /** 美麗新（台茂 mn-1004、大直皇家 mn-1005）：一部片一塊（MovieCName、片長、分級、日期列、廳別＋時間）。
- *  頁面上每部片只帶日期列選中的那一天（通常是最近有場次的那天），其他天要再點日期，所以這裡只拿得到每部片最近的那一天 */
+ *  頁面上每部片只帶日期列選中的那一天；其他天由 vs.applescript 一個一個點開，抄在 #pk-mn（一天一個 .pk-d），這裡一起讀 */
 export function mn(pages, today) {
   const s = {}, seen = new Set();
   const dayOf = (mm, dd) => { const y = Number(today.slice(0, 4)); return `${mm < Number(today.slice(5, 7)) - 6 ? y + 1 : y}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; };
@@ -254,12 +254,14 @@ export const MAC_SITES = {
   ace: ["at-t04428", ace],
   tt: ["at-t02e04", tt],
   ucc: ["at-t04424", ucc],
-  // 國家影視聽中心（tfai）先不用：節目日曆一天最多列 4 筆，多的藏在「+2」裡；vs.applescript 已改成一個一個點開抄下來（#pk-more），等新的一輪核對過開眼再開
+  // 美麗新：Mac 每部片點開每個日期抄下來（vs.applescript 的 miranew）；2026-12-10 台茂 38/38、大直 39/39 場跟開眼一樣（開眼多的 7 場是 Mac 讀的時候已經開演、官網不列的早場）
+  "mn-1004": ["at-t03301", mn],
+  "mn-1005": ["at-t02d06", mn],
+  // 國家影視聽中心（tfai）：開眼沒有，不在這裡；資料流程放進官網來源那一份（tools/tw.mjs 的 tfaiMac，App 端 core.EXTRA）
   // 威尼斯（vn）先不用：2026-12-10 那一輪只存到今天的第 1 頁（共 5 頁），只有開眼的 1/4；vs.applescript 已改成翻頁、帶日期，等新的一輪核對過再開
   // 環球中華（uch）、嘉年華（jn）：2026-12-10 那一輪只存到「請選擇觀看日期」那一頁（日期寫成 2026.12.10，沒認出是日期選單）；vs.applescript 已改，等有場次的頁面再寫解析
-  // 美麗新（mn）：要先選影城，那一輪只存到外框；vs.applescript 已改成選 1004 台茂、1005 大直皇家，等頁面再寫解析
-  // 喜樂今日（ximen）、中壢光影（zl）：2026-12-10 那一輪沒有存到頁面
+  // 喜樂今日（ximen）、中壢光影（zl）：官網憑證有問題，Safari 打不開；改由 run.sh 用 curl -k 讀（站長同意的），等頁面再寫解析
 };
 
 /** 已經有解析、但還在試用（時間跟開眼還沒對過）的：狀況頁（tools/mac.mjs report）解析一次、今天跟開眼比，不放進 App */
-export const MAC_TRIAL = { luna, tfai, vn, uch, jn, "mn-1004": mn, "mn-1005": mn };
+export const MAC_TRIAL = { luna, vn, uch, jn };

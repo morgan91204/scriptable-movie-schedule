@@ -988,6 +988,8 @@ function parseTwMovieDay(doc) {
     // 百老匯影城公館店（羅斯福路四段200號）
     "fz15": [25.00956, 121.45605],
     // 府中15（以前是開眼的 at-t02e08）
+    "tfai": [25.0612, 121.4597],
+    // 國家影視聽中心（新莊副都心，行政院新莊聯合辦公大樓旁；約略位置）
     "nwac": [22.6611, 120.2816],
     // 內惟藝術中心（馬卡道路，美術館園區西北側；大約位置）
     "miramar-dazhi": [25.08465, 121.5563],
@@ -1228,6 +1230,17 @@ function parseTwMovieDay(doc) {
       url: "https://www.broadway-cineplex.com.tw/",
       address: "台北市中正區羅斯福路四段200號4樓",
       aliases: "百老匯 broadway 公館 台大"
+    },
+    {
+      // 開眼、場次通都沒有：節目日曆只接受台灣的連線，由站長的 Mac Mini 讀（tools/mac/vs.applescript 的 tfaiCal，解析 tools/mac-sites.mjs 的 tfai），資料流程放進 official.json
+      id: "tfai",
+      name: "國家影視聽中心",
+      city: "新北市",
+      district: "新莊區",
+      source: "tfai",
+      url: "https://www.tfai.org.tw/zh/program/calendar",
+      address: "新北市新莊區文藝路2號",
+      aliases: "國家影視聽中心 國家電影及視聽文化中心 影視聽中心 電影中心 tfai 新莊 副都心"
     }
   ];
   var REGIONS = [
@@ -1876,6 +1889,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (c.source === "nwac") return nwacCinema();
     if (c.source === "fz15") return fz15Cinema();
     if (c.source === "broadway") return broadwayCinema("Taipei");
+    if (c.source === "tfai") throw new Error("國家影視聽中心的官網只接受台灣的連線（由伺服器的資料提供）");
     return spotTaipei();
   }
   async function multiDay(c) {
@@ -7166,7 +7180,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.10-0922",
+    version: "2026.12.10-1144",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -10,6 +10,7 @@ import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { loadKnown } from "./film-id.mjs";
 import { cleanIntro, creditsOf } from "./intro-text.mjs";
+import { tfai as parseTfai } from "./mac-sites.mjs";
 
 const [prevNearPath, prevFarPath, nearOut = "tw-near.json", farOut = "tw-far.json", prevOfficialPath = "", officialOut = "official.json"] = process.argv.slice(2);
 const viaCurl = (url, headers) =>
@@ -99,12 +100,22 @@ else {
 }
 
 // 官網來源的影城：讀得到的更新，讀不到的沿用上一份（裡面還有今天以後的場次才留）
+// 國家影視聽中心：官網只接受台灣的連線，用站長的 Mac Mini 存的節目日曆（MAC_DIR/tfai-0.html 這個月、tfai-1.html 下個月；超過 6 小時的不會被拿下來）
+function tfaiMac() {
+  const dir = process.env.MAC_DIR || "";
+  const names = dir && fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^tfai-\d+\.html$/.test(f)).sort() : [];
+  if (!names.length) throw new Error("Mac Mini 這次沒有傳");
+  const schedules = parseTfai(names.map((f) => ({ n: f, html: fs.readFileSync(`${dir}/${f}`, "utf8") })));
+  for (const d of Object.keys(schedules)) if (d < today) delete schedules[d];
+  for (const list of Object.values(schedules)) for (const x of list) for (const v of x.versions) v.times.sort();
+  return { schedules, notice: "" };
+}
 const prevOfficial = read(prevOfficialPath);
 const official = {};
 let got = 0;
 for (const c of core.EXTRA) {
   try {
-    const d = await core.multiDayLive(c);
+    const d = c.source === "tfai" ? tfaiMac() : await core.multiDayLive(c);
     if (d && d.schedules && Object.keys(d.schedules).some((x) => x >= today)) { official[c.id] = d; got++; continue; }
   } catch (e) { console.log(`官網來源讀不到：${c.name}（${(e && e.message) || e}）`); }
   const old = prevOfficial?.cinemas?.[c.id];

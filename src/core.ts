@@ -9,7 +9,7 @@ export type { Movie, Version } from "./parsers";
 
 // ───────────────────────── 資料模型 ─────────────────────────
 
-export type Source = "tw" | "eslite" | "spot-hs" | "spot-taipei" | "lux" | "nwac" | "fz15" | "broadway" | "at";
+export type Source = "tw" | "eslite" | "spot-hs" | "spot-taipei" | "lux" | "nwac" | "fz15" | "broadway" | "tfai" | "at";
 
 export interface Cinema {
   id: string;
@@ -237,6 +237,17 @@ export const EXTRA: Cinema[] = [
     url: "https://www.broadway-cineplex.com.tw/",
     address: "台北市中正區羅斯福路四段200號4樓",
     aliases: "百老匯 broadway 公館 台大",
+  },
+  {
+    // 開眼、場次通都沒有：節目日曆只接受台灣的連線，由站長的 Mac Mini 讀（tools/mac/vs.applescript 的 tfaiCal，解析 tools/mac-sites.mjs 的 tfai），資料流程放進 official.json
+    id: "tfai",
+    name: "國家影視聽中心",
+    city: "新北市",
+    district: "新莊區",
+    source: "tfai",
+    url: "https://www.tfai.org.tw/zh/program/calendar",
+    address: "新北市新莊區文藝路2號",
+    aliases: "國家影視聽中心 國家電影及視聽文化中心 影視聽中心 電影中心 tfai 新莊 副都心",
   },
 ];
 
@@ -931,6 +942,7 @@ export async function multiDayLive(c: Cinema): Promise<MultiDay> {
   if (c.source === "nwac") return nwacCinema();
   if (c.source === "fz15") return fz15Cinema();
   if (c.source === "broadway") return broadwayCinema("Taipei");
+  if (c.source === "tfai") throw new Error("國家影視聽中心的官網只接受台灣的連線（由伺服器的資料提供）");
   return spotTaipei();
 }
 async function multiDay(c: Cinema): Promise<MultiDay> {

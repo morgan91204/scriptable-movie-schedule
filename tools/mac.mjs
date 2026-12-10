@@ -149,7 +149,7 @@ function parseDir(dir) {
   // 其他擋雲端的影城（tools/mac-sites.mjs）：同一間的幾頁一起解析
   const files = fs.existsSync(a1) ? fs.readdirSync(a1) : [];
   for (const [pre, [id, parse]] of Object.entries(MAC_SITES)) {
-    const names = files.filter((f) => new RegExp(`^${pre}-\\d+\\.html$`).test(f)).sort((x, y) => parseInt(x.slice(pre.length + 1)) - parseInt(y.slice(pre.length + 1)));
+    const names = files.filter((f) => new RegExp(`^${pre}(-\\d+)?\\.html$`).test(f)) // 美麗新一間一頁：mn-1004.html.sort((x, y) => parseInt(x.slice(pre.length + 1)) - parseInt(y.slice(pre.length + 1)));
     if (!names.length) continue;
     let schedules = {};
     try { schedules = parse(names.map((f) => ({ n: f, html: fs.readFileSync(`${a1}/${f}`, "utf8") })), today); } catch (e) { log.push(`${pre} 解析失敗`); continue; }
@@ -222,7 +222,7 @@ if (cmd === "parse") {
   const lastSafari = [...logLines].reverse().find((l) => /威秀：\d+\/\d+ 間/.test(l)) || "";
   for (const part of lastSafari.replace(/^.*?(?=威秀：)/, "").split("；")) { const i = part.indexOf("："); if (i > 0) said[part.slice(0, i).trim()] = part.slice(i + 1).trim(); }
   const lastCurl = [...logLines].reverse().find((l) => /秀泰:/.test(l)) || "";
-  for (const tok of lastCurl.split(/\s+/)) { const m = /^(秀泰|新光\d+|樂聲):(.+)$/.exec(tok); if (m) said[m[1]] = m[2] === "200" ? "存好了" : m[2].replace(/^200,/, "存好了，介紹頁 "); }
+  for (const tok of lastCurl.split(/\s+/)) { const m = /^(秀泰|新光\d+|樂聲|喜樂今日|中壢光影):(.+)$/.exec(tok); if (m) said[m[1]] = m[2] === "200" ? "存好了" : m[2].replace(/^200,/, m[1] === "樂聲" ? "存好了，介紹頁 " : "存好了，另外 "); }
   const timesOn = (sch, day) => (sch?.[day] || []).reduce((a, x) => a + x.versions.reduce((b, v) => b + v.times.length, 0), 0);
   const pagesOf = (code) => Object.entries(idx).filter(([k]) => k === code || k.startsWith(code + "-"));
   const fresh = (t) => Date.now() - t <= FRESH;
@@ -262,7 +262,9 @@ if (cmd === "parse") {
   for (const [code, name, atId, logName] of MAC_OTHERS) {
     if (logName && said[logName] && !said[name]) said[name] = said[logName]; // Mac 的紀錄只寫一個名字（美麗新）
     const site = MAC_SITES[code];
-    push("其他", code, name, site ? site[0] : "", (r) => {
+    push("其他", code, name, site ? site[0] : code === "tfai" ? "tfai" : "", (r) => {
+      // 國家影視聽中心：開眼沒有，放在官網來源那一份（official.json，tools/tw.mjs 的 tfaiMac）
+      if (code === "tfai") return used(() => off.cinemas?.tfai?.schedules, () => (off.cinemas?.tfai ? Number(off.updated) || Date.now() : 0))(r);
       if (site) return used(() => st.cinemas?.[site[0]]?.schedules, () => Number(st.cinemas?.[site[0]]?.at) || 0)(r);
       if (r.state) return;
       r.state = "trial";

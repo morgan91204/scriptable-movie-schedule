@@ -66,6 +66,21 @@ if get "https://www.luxcinema.com.tw/web/2020.php?type=ShowTimes" -o "$D/lux-0.h
   out+=("樂聲:$r,${k}部")
 else out+=("樂聲:讀不到"); fi
 
+# 喜樂今日、中壢光影：官網的 HTTPS 憑證有問題（Safari 跳「此連線並非私人連線」、無人看管時點不過去）。
+# 站長同意（2026-12）這兩間不檢查憑證（curl -k）讀公開的場次頁：只讀、不登入、不送任何資料。開頭記下網址（跟 Safari 存的一樣）
+kget() { local u="$1" f="$2"; { echo "<!-- $u -->"; get -k "$u"; } > "$f" && [ "$(size "$f")" -gt 2000 ]; }
+if kget "https://ximen.centuryasia.com.tw/ticket_online.aspx" "$D/ximen-0.html"; then out+=("喜樂今日:$(up ximen-0 "$D/ximen-0.html")"); else rm -f "$D/ximen-0.html"; out+=("喜樂今日:讀不到"); fi
+sleep 3
+if kget "https://www.taoyuan.arts-cinema.com/" "$D/zl-0.html"; then
+  r=$(up zl-0 "$D/zl-0.html"); k=0
+  # 首頁裡同一個網站、看起來是場次表的連結，最多 5 頁
+  for l in $(grep -oiE 'href="[^"#]*(time|session|show|schedule|movie|film)[^"#]*"' "$D/zl-0.html" | sed -E 's/^href="//; s/"$//; s/&amp;/\&/g' | sed -E 's#^/#https://www.taoyuan.arts-cinema.com/#' | grep -E '^https://www\.taoyuan\.arts-cinema\.com/' | sort -u | head -5); do
+    sleep 3; k=$((k+1))
+    if kget "$l" "$D/zl-$k.html"; then up "zl-$k" "$D/zl-$k.html" >/dev/null; else rm -f "$D/zl-$k.html"; fi
+  done
+  out+=("中壢光影:$r,${k}頁")
+else rm -f "$D/zl-0.html"; out+=("中壢光影:讀不到"); fi
+
 # 威秀和其他幾間：curl 會被擋，用 Safari 開。20 分鐘還沒結束就當作卡住：結束這次、把 Safari 關掉（下次重開）
 osascript "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1 &
 P=$!
@@ -81,7 +96,7 @@ n=0; m=0; bad=0
 for f in "$D"/vs-*.html(N); do
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then n=$((n+1)); else bad=$((bad+1)); fi
 done
-for f in "$D"/(uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|yl)-*.html(N); do
+for f in "$D"/(uch|jn|luna|mn|um|vn|tfai|ucc|ace|tt|yl)-*.html(N); do # 喜樂今日、中壢光影上面已經傳了
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then m=$((m+1)); else bad=$((bad+1)); fi
 done
 out+=("威秀:${n}間" "其他影城:${m}頁")
