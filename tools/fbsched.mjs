@@ -62,8 +62,12 @@ function check(r) {
 
 for (const [code, pg] of Object.entries(PAGES)) {
   const d = (data[code] ||= { seen: {}, days: {} });
+  d.name = pg.name;
+  const note = (r) => { (d.hist ||= []).push({ at: Date.now(), r }); d.hist = d.hist.slice(-12); }; // 狀況頁（tools/mac.mjs report）看最近幾張讀了什麼
   const f = `${macDir}/${code}-0.html`;
   const list = fs.existsSync(f) ? JSON.parse(((/<pre id="fb">([\s\S]*?)<\/pre>/.exec(fs.readFileSync(f, "utf8")) || [])[1] || "[]").replace(/&quot;/g, '"').replace(/&amp;/g, "&")) : [];
+  d.imgs = list.length;
+  if (list.length) d.got = Date.now();
   let tried = 0;
   for (const im of list) {
     const key = (() => { try { return new URL(im.src).pathname.split("/").pop(); } catch (_) { return ""; } })();
@@ -73,22 +77,25 @@ for (const [code, pg] of Object.entries(PAGES)) {
     d.seen[key] = Date.now();
     try {
       const r = await fetch(im.src, { signal: AbortSignal.timeout(30000) });
-      if (!r.ok) { console.log(`${pg.name}：圖下載不到（${r.status}）`); continue; }
+      if (!r.ok) { console.log(`${pg.name}：圖下載不到（${r.status}）`); note(`圖下載不到（${r.status}）`); continue; }
       const got = check(await readImage(Buffer.from(await r.arrayBuffer()), pg.name, im.alt));
-      if (!got) { console.log(`${pg.name}：${key} 不是場次表或讀出來不合理，不用`); continue; }
+      if (!got) { console.log(`${pg.name}：${key} 不是場次表或讀出來不合理，不用`); note("不是場次表，或讀出來不合理，不用"); continue; }
       for (const [day, l] of Object.entries(got)) d.days[day] = l.sort((a, b) => a[0].localeCompare(b[0]));
       console.log(`${pg.name}：${key} 讀到 ${Object.keys(got).join("、")}`);
-    } catch (e) { console.log(`${pg.name}：讀圖失敗（${e.message}）`); }
+      note(`讀到 ${Object.keys(got).sort().map((x) => x.slice(5).replace("-", "/")).join("、")}，${Object.values(got).reduce((a, l) => a + l.length, 0)} 場`);
+    } catch (e) { console.log(`${pg.name}：讀圖失敗（${e.message}）`); note("讀圖失敗"); }
   }
   for (const day of Object.keys(d.days)) if (day < today) delete d.days[day];
   for (const k of Object.keys(d.seen)) if (Date.now() - d.seen[k] > 60 * 864e5) delete d.seen[k];
   // 跟開眼同一天比對（試用期看準不準）
   const atDays = at[pg.at] || {};
+  d.cmp = [];
   for (const day of Object.keys(d.days).sort().slice(0, 3)) {
     const mine = new Set(d.days[day].map((x) => x[0]));
     const theirs = new Set((atDays[day]?.movies || []).flatMap((m) => m.versions.flatMap((v) => v.times)));
-    if (!theirs.size) { console.log(`${pg.name} ${day}：Facebook ${mine.size} 個時間，開眼沒有這一天`); continue; }
+    if (!theirs.size) { console.log(`${pg.name} ${day}：Facebook ${mine.size} 個時間，開眼沒有這一天`); d.cmp.push({ day, fb: mine.size, at: 0, same: 0 }); continue; }
     const same = [...mine].filter((t) => theirs.has(t)).length;
+    d.cmp.push({ day, fb: mine.size, at: theirs.size, same, onlyFb: [...mine].filter((t) => !theirs.has(t)), onlyAt: [...theirs].filter((t) => !mine.has(t)) });
     console.log(`${pg.name} ${day}：Facebook ${mine.size} 個時間、開眼 ${theirs.size} 個，相同 ${same} 個；只在 Facebook：${[...mine].filter((t) => !theirs.has(t)).join(" ") || "無"}；只在開眼：${[...theirs].filter((t) => !mine.has(t)).join(" ") || "無"}`);
   }
   if (!list.length) console.log(`${pg.name}：這次 Mac 沒有存到粉絲專頁的圖`);

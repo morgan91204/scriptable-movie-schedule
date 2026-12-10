@@ -42,6 +42,7 @@
     GIFT_SIZES: () => GIFT_SIZES,
     GIFT_SIZE_CUSTOM: () => GIFT_SIZE_CUSTOM,
     LUX_AT: () => LUX_AT,
+    MAC_STATE: () => MAC_STATE,
     MAPS_LABEL: () => MAPS_LABEL,
     META_URL: () => META_URL,
     NOTE_FOLD_AT: () => NOTE_FOLD_AT,
@@ -277,6 +278,7 @@
     loadFilmIndex: () => loadFilmIndex,
     loadGenreOver: () => loadGenreOver,
     loadIntro: () => loadIntro,
+    loadMacStatus: () => loadMacStatus,
     loadMovieBoard: () => loadMovieBoard,
     loadMovies: () => loadMovies,
     loadMyFeedback: () => loadMyFeedback,
@@ -5583,7 +5585,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的四大評分，分批補齊", every: "每 6 小時", lateH: 14 },
     { id: "backup-user", label: "使用者資料備份", what: "看過的片、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
     { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
-    { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀官網（從站長的 Mac Mini 讀，測試中）", every: "每 2 小時", lateH: 5, admin: true }
+    { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每 2 小時", lateH: 5, admin: true }
   ];
   var noticeMem = null;
   var useSent = {};
@@ -5634,6 +5636,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const flows = {};
     for (const f of Array.isArray(d.flows) ? d.flows : []) if (f && typeof f.id === "string") flows[f.id] = f;
     return { at: Number(d.at) || Date.now(), flows };
+  }
+  var MAC_STATE = { use: "使用中", trial: "試用中", miss: "沒存到", block: "被擋了", wrong: "存錯頁", old: "太久沒更新" };
+  async function loadMacStatus() {
+    const d = JSON.parse(await getText(SHOWTIMES_URL.replace(/showtimes\.json$/, `mac-status.json?t=${Date.now()}`)));
+    if (!d || !Array.isArray(d.rows)) throw new Error("還沒有抓取狀況（資料流程跑過一次才會有）");
+    return d;
   }
   function clockLabel(at) {
     if (!at) return "還沒有紀錄";
@@ -7158,7 +7166,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.10-0852",
+    version: "2026.12.10-0906",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

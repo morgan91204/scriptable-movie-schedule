@@ -198,3 +198,6 @@ export const MAC_SITES = {
   // 美麗新（mn）：要先選影城，那一輪只存到外框；vs.applescript 已改成選 1004 台茂、1005 大直皇家，等頁面再寫解析
   // 喜樂今日（ximen）、中壢光影（zl）：2026-12-10 那一輪沒有存到頁面
 };
+
+/** 已經有解析、但還在試用（時間跟開眼還沒對過）的：狀況頁（tools/mac.mjs report）解析一次、今天跟開眼比，不放進 App */
+export const MAC_TRIAL = { luna, tfai, vn };

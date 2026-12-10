@@ -5120,7 +5120,7 @@ export const DATA_FLOWS: DataFlow[] = [
   { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的四大評分，分批補齊", every: "每 6 小時", lateH: 14 },
   { id: "backup-user", label: "使用者資料備份", what: "看過的片、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
   { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
-  { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀官網（從站長的 Mac Mini 讀，測試中）", every: "每 2 小時", lateH: 5, admin: true },
+  { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每 2 小時", lateH: 5, admin: true },
 ];
 export interface DataFlowState { id: string; error?: number; last?: { at: number; end: number; state: string } | null; ok?: number; fails?: number }
 /** App 裡的站長公告（沒開通知的人打開 App 時看的卡片）：問伺服器現在有沒有要給這個人看的；半小時內不重問，問不到當作沒有 */
@@ -5176,6 +5176,16 @@ export async function loadDataStatus(): Promise<{ at: number; flows: Record<stri
   const flows: Record<string, DataFlowState> = {};
   for (const f of Array.isArray(d.flows) ? d.flows : []) if (f && typeof f.id === "string") flows[f.id] = f;
   return { at: Number(d.at) || Date.now(), flows };
+}
+// ── Mac Mini 抓取狀況（管理員）：資料流程整理好的一份（tools/mac.mjs report → data/mac-status.json）──
+export interface MacRow { g: string; code: string; name: string; id: string; at: number; pages: number; today: number; state: "use" | "trial" | "miss" | "block" | "wrong" | "old"; note: string; mac?: string /* Mac 那一輪自己寫的結果 */; cmp?: { mine: number; at: number; same: number } | null }
+export interface MacFb { name: string; imgs: number; got: number; hist: { at: number; r: string }[]; cmp: { day: string; fb: number; at: number; same: number; onlyFb?: string[]; onlyAt?: string[] }[]; days: number }
+export interface MacStatus { updated: number; up: number; rows: MacRow[]; fb: Record<string, MacFb>; log: string[] }
+export const MAC_STATE: Record<MacRow["state"], string> = { use: "使用中", trial: "試用中", miss: "沒存到", block: "被擋了", wrong: "存錯頁", old: "太久沒更新" };
+export async function loadMacStatus(): Promise<MacStatus> {
+  const d = JSON.parse(await getText(SHOWTIMES_URL.replace(/showtimes\.json$/, `mac-status.json?t=${Date.now()}`))) as MacStatus;
+  if (!d || !Array.isArray(d.rows)) throw new Error("還沒有抓取狀況（資料流程跑過一次才會有）");
+  return d;
 }
 /** 幾點更新的：今天只寫時間，其他寫日期＋時間（台灣時間） */
 export function clockLabel(at: number): string {
