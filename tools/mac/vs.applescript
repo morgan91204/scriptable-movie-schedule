@@ -61,7 +61,7 @@ on run argv
 		{"喜樂今日", "pages", "ximen", "https://ximen.centuryasia.com.tw/ticket_online.aspx"}, ¬
 		{"高雄環球", "byday", "um", "https://www.u-movie.com.tw/cinema/page.php?page_type=now&portal=cinema&ver=tw&today={d}"}, ¬
 		{"威尼斯", "vn", "vn", "https://www.venice-cinemas.com.tw/showtime.php"}, ¬
-		{"國家影視聽中心", "linked", "tfai", "https://www.tfai.org.tw/program/calendar"}, ¬
+		{"國家影視聽中心", "tfai", "tfai", "https://www.tfai.org.tw/program/calendar"}, ¬
 		{"全球", "linked", "ucc", "https://www.ucc-cinema.com.tw/product.html"}, ¬
 		{"中壢光影", "linked", "zl", "https://www.taoyuan.arts-cinema.com/"}, ¬
 		{"王牌", "linked", "ace", "https://www.acecinema.com.tw/"}, ¬
@@ -80,6 +80,8 @@ on run argv
 			set r to my venice(wid, outDir, code, u)
 		else if how is "pages" then
 			set r to my paged(wid, outDir, code, u)
+		else if how is "tfai" then
+			set r to my tfaiCal(wid, outDir, code, u)
 		else if how is "fb" then
 			set r to my fbPage(wid, outDir, code, u)
 		else
@@ -241,6 +243,38 @@ on venice(wid, outDir, code, u)
 end venice
 
 -- 先存首頁（<代號>-0），再開首頁上看起來是場次表的連結（同一個網站、網址或文字有 time、session、場次、時刻），最多 3 頁
+-- 國家影視聽中心：節目日曆一天最多列 4 筆，多的藏在「+2」裡；一個一個點開，把跳出來的那一格抄到頁面最後（#pk-more，一天一個 .pk-day）再存
+-- 這個月、下個月各存一頁（tfai-0、tfai-1）
+on tfaiCal(wid, outDir, code, u)
+	set n to 0
+	set nx to do shell script "date -v1d -v+1m +%Y-%m"
+	set k to 0
+	repeat with v in {u, "https://www.tfai.org.tw/zh/program/calendar?month=" & nx}
+		delay 3
+		my openUrl(wid, v as text)
+		if my blocked(wid) then exit repeat
+		repeat 15 times
+			if my js(wid, "document.querySelector('.fc-daygrid-day')?'y':''") is "y" then exit repeat
+			delay 1
+		end repeat
+		set m to 0
+		try
+			set m to (my js(wid, "String(document.querySelectorAll('.fc-more-link').length)")) as integer
+		end try
+		repeat with i from 0 to m - 1
+			set d to my js(wid, "(()=>{const a=document.querySelectorAll('.fc-more-link')[" & i & "];if(!a)return '';const d=(a.closest('[data-date]')||{}).dataset;a.click();return d?d.date:''})()")
+			if d is not "" then
+				delay 1
+				my js(wid, "(()=>{const p=document.querySelector('.fc-popover');if(!p)return '';let b=document.getElementById('pk-more');if(!b){b=document.createElement('div');b.id='pk-more';document.body.appendChild(b)}const c=document.createElement('div');c.className='pk-day';c.dataset.date='" & d & "';c.innerHTML=p.innerHTML;b.appendChild(c);const x=p.querySelector('.fc-popover-close');if(x)x.click();return 'y'})()")
+				delay 1
+			end if
+		end repeat
+		if my savePage(wid, outDir, code & "-" & k) then set n to n + 1
+		set k to k + 1
+	end repeat
+	return n & " 頁"
+end tfaiCal
+
 on linked(wid, outDir, nm, u)
 	delay 3
 	my openUrl(wid, u)

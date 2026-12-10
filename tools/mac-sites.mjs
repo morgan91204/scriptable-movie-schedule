@@ -137,20 +137,30 @@ export function ucc(pages, today) {
 
 /** 國家影視聽中心：節目日曆（一個月一頁），只收「電影放映」、不收講座和 VR */
 export function tfai(pages) {
-  const s = {};
+  const s = {}, seen = new Set();
+  const one = (day, ev) => {
+    if (!/prog-type Movie/.test(ev)) return;
+    const title = tidy(text((/class="title">([\s\S]*?)<\/div>/.exec(ev) || [])[1]));
+    const loc = text((/class="locat">([\s\S]*?)<\/div>/.exec(ev) || [])[1]);
+    const t = /^(\d{1,2}:\d\d)-(\d{1,2}:\d\d)\s*(.*)$/.exec(loc);
+    if (!title || !t || /^【|^VR/.test(title)) return;
+    const k = `${day}|${pad(t[1])}|${title}`;
+    if (seen.has(k)) return; // 「+2」點開的那一格會重複列出日曆上本來就有的
+    seen.add(k);
+    const [h1, m1] = t[1].split(":").map(Number), [h2, m2] = t[2].split(":").map(Number);
+    add(s, day, title, (h2 * 60 + m2 - h1 * 60 - m1 + 1440) % 1440, "", lab(t[3] && t[3] !== "其他" ? t[3] : ""), pad(t[1]));
+  };
   for (const { html } of pages) {
-    for (const cell of html.split(/<td role="gridcell"/).slice(1)) {
-      const day = (/data-date="(\d{4}-\d\d-\d\d)"/.exec(cell) || [])[1];
-      if (!day) continue;
-      for (const ev of cell.split('class="fc-daygrid-event-harness"').slice(1)) {
-        if (!/prog-type Movie/.test(ev)) continue;
-        const title = tidy(text((/class="title">([\s\S]*?)<\/div>/.exec(ev) || [])[1]));
-        const loc = text((/class="locat">([\s\S]*?)<\/div>/.exec(ev) || [])[1]);
-        const t = /^(\d{1,2}:\d\d)-(\d{1,2}:\d\d)\s*(.*)$/.exec(loc);
-        if (!title || !t || /^【|^VR/.test(title)) continue;
-        const [h1, m1] = t[1].split(":").map(Number), [h2, m2] = t[2].split(":").map(Number);
-        add(s, day, title, (h2 * 60 + m2 - h1 * 60 - m1 + 1440) % 1440, "", lab(t[3] && t[3] !== "其他" ? t[3] : ""), pad(t[1]));
-      }
+    // vs.applescript 把每個「+2」點開的內容抄在最後（#pk-more，一天一個 .pk-day），先切開，不然會算到月曆最後一格
+    const cut = html.indexOf('<div id="pk-more"');
+    const cal = cut < 0 ? html : html.slice(0, cut), more = cut < 0 ? "" : html.slice(cut);
+    for (const cell of cal.split(/<td\b/).slice(1)) {
+      const day = (/^[^>]*data-date="(\d{4}-\d\d-\d\d)"/.exec(cell) || [])[1];
+      if (day) for (const ev of cell.split('class="fc-daygrid-event-harness').slice(1)) one(day, ev);
+    }
+    for (const box of more.split('class="pk-day"').slice(1)) {
+      const day = (/^[^>]*data-date="(\d{4}-\d\d-\d\d)"/.exec(box) || [])[1];
+      if (day) for (const ev of box.split('class="fc-daygrid-event-harness').slice(1)) one(day, ev);
     }
   }
   return s;
@@ -182,7 +192,7 @@ export const MAC_SITES = {
   ace: ["at-t04428", ace],
   tt: ["at-t02e04", tt],
   ucc: ["at-t04424", ucc],
-  // 國家影視聽中心（tfai）先不用：節目日曆一天最多列 4 筆，週末多的藏在「+2」裡（2026-12 的 13、20 日少列），整理成場次會缺；要改讀別的頁或讓 Safari 先展開
+  // 國家影視聽中心（tfai）先不用：節目日曆一天最多列 4 筆，多的藏在「+2」裡；vs.applescript 已改成一個一個點開抄下來（#pk-more），等新的一輪核對過開眼再開
   // 威尼斯（vn）先不用：2026-12-10 那一輪只存到今天的第 1 頁（共 5 頁），只有開眼的 1/4；vs.applescript 已改成翻頁、帶日期，等新的一輪核對過再開
   // 環球中華（uch）、嘉年華（jn）：2026-12-10 那一輪只存到「請選擇觀看日期」那一頁（日期寫成 2026.12.10，沒認出是日期選單）；vs.applescript 已改，等有場次的頁面再寫解析
   // 美麗新（mn）：要先選影城，那一輪只存到外框；vs.applescript 已改成選 1004 台茂、1005 大直皇家，等頁面再寫解析
