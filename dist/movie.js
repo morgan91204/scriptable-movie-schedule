@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.10-2301
+// @movie-schedule-app 電影行程 v2026.12.10-2333
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -659,6 +659,37 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (min-width:760px){.page.nw{max-width:720px;margin:0 auto}}
 .sh.fl{height:auto;max-height:78vh;max-height:78dvh}
 .sh-share{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
+/* 「現在有什麼可以看」：日期卡、時段膠囊、範圍卡、固定在下面的找場次鈕 */
+.nq-lab{display:flex;align-items:baseline;justify-content:space-between;gap:var(--gap-s);margin:var(--gap-m) var(--inset) var(--gap-s);font-size:var(--t-cap);font-weight:600;color:var(--fg2)}
+.nq-lab:first-child{margin-top:var(--gap-s)}
+.nq-lab em{font-style:normal;font-weight:400}
+.nq-days{display:flex;gap:var(--gap-s);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gut));padding:0 var(--gut)}
+.nq-days::-webkit-scrollbar{display:none}
+.nq-day{flex:none;width:62px;height:64px;margin:0;padding:0;border:0;font:inherit;border-radius:14px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;color:var(--fg)}
+.nq-day b{font-size:var(--t-body);font-weight:700}
+.nq-day span{font-size:var(--t-cap2);color:var(--fg2)}
+.nq-day.on{background:var(--accent);box-shadow:none;color:#fff}
+.nq-day.on span{color:#fff}
+.nq-pills{display:flex;flex-wrap:wrap;gap:var(--gap-s)}
+.nq-pill{height:34px;margin:0;padding:0 14px;border:0;font:inherit;border-radius:17px;display:flex;align-items:center;justify-content:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:var(--t-sub);cursor:pointer;color:var(--fg)}
+.nq-pill.on{background:var(--accent);color:#fff;box-shadow:none;font-weight:600}
+.nq-card{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px var(--inset);border:0;background:var(--card);border-radius:14px;min-height:64px;box-sizing:border-box;cursor:pointer;font:inherit;color:var(--fg);text-align:left}
+.nq-card+.nq-card{margin-top:var(--gap-s)}
+.nq-ic{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--chip);font-size:20px}
+.nq-posters{flex:none;width:40px;height:40px;position:relative}
+.nq-posters img{position:absolute;top:0;left:0;width:27px;height:40px;object-fit:cover;border-radius:5px;box-shadow:0 0 0 2px var(--card);background:var(--chip)}
+.nq-posters img:nth-child(2){left:13px}
+.nq-card .body{flex:1;min-width:0;display:block}
+.nq-card .t,.nq-card .s{display:block}
+.nq-card .t{font-size:var(--t-body);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nq-card .s{font-size:var(--t-cap);color:var(--fg2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nq-card .s.bad{color:var(--red-t)}
+.nq-card .go{flex:none;display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:var(--t-sub);color:var(--accent)}
+.nq-go{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));margin-top:var(--gap-m);z-index:5}
+.page.with-tabs .nq-go{bottom:calc(max(env(safe-area-inset-bottom) - 12px,12px) + 80px)}
+.nq-gobtn{width:100%;box-sizing:border-box;height:52px;margin:0;padding:0 var(--inset);border:0;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:var(--t-body);font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.22);cursor:pointer}
+.nq-gobtn small{font-weight:400;font-size:var(--t-sub)}
+.nq-gobtn.off{background:var(--chip);color:var(--fg);box-shadow:none}
 .sh.fl .fl-body{padding-top:var(--gap-m);padding-bottom:var(--gap-s)}
 .fl-g+.fl-g{margin-top:var(--gap-m)}
 .fl-t{display:block;margin-bottom:var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
@@ -2508,6 +2539,8 @@ var CHANGELOG = [
       { kind: "better", text: "喜樂時代、百老匯竹北、微風、總督、山明、哈拉的場次會標出是哪一廳，確認行程時也會帶入那一廳的座位建議" },
       { kind: "new", text: "「現在有什麼可以看」可以照連鎖（威秀、秀泰、國賓…或獨立影城）找，也可以一間一間指定影城；連鎖跟縣市一起選就是那個縣市的那家，例如台中的威秀。選的範圍會記住，下次打開還是一樣" },
       { kind: "new", text: "「現在有什麼可以看」找到的場次可以分享：分享連結，朋友打開會用最新的場次再查一次；或整理成場次文字，直接貼進 LINE" },
+      { kind: "new", text: "「現在有什麼可以看」可以只找想看的電影（上映中、即將上映都能挑），分享時也只分享這幾部" },
+      { kind: "better", text: "「現在有什麼可以看」改版：日期、時段、影城、電影、特殊廳都在同一頁，點一下就選好" },
       { kind: "better", text: "App 更新後，存在這台裝置的發文草稿不會再被清掉；影城清單上百老匯公館店不會再出現兩次" },
       { kind: "better", text: "場次版本的寫法統一：語言一律寫「華語」「英語」「日語」這種（原本各影城寫國語、中文版、英文版、英…），2D、2D數位、數位版一律寫「數位」" },
       { kind: "better", text: "通知裡收藏電影的小圖改成跟電影頁同一張海報（之前是收藏當時記下的那張，電影頁換了海報也不會跟著換）" }

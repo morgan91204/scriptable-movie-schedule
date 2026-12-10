@@ -11,6 +11,7 @@ export interface NowLink {
   chains: string[]; // 連鎖名稱（CHAINS 的 name，或「獨立影城」）
   picks: string[]; // 影城代號
   formats: string[]; // FORMATS
+  films: string[]; // 只找這幾部（片名）；空 = 影城有放的都找
 }
 
 const CITY: Record<string, string> = {
@@ -32,6 +33,8 @@ export function nowLinkQuery(q: NowLink): string {
   if (q.chains.length) parts.push(`nc=${enc(q.chains.map((c) => CHAIN[c] || c))}`);
   if (q.picks.length) parts.push(`np=${enc(q.picks)}`);
   if (q.formats.length) parts.push(`nf=${enc(q.formats.map((f) => FMT[f] || f))}`);
+  // 片名裡可能有半形逗號：片名之間用「|」隔開（片名本身的「|」拿掉）
+  if (q.films.length) parts.push(`nm=${q.films.map((t) => encodeURIComponent(t.replace(/\|/g, " "))).join("|")}`);
   return parts.join("&");
 }
 
@@ -53,6 +56,7 @@ export function nowLinkRead(get: (k: string) => string, today: string): NowLink 
     chains: list("nc", 12).map((c) => CHAIN_OF[c] || c).filter((c) => c.length <= 12),
     picks: list("np", 120).filter((x) => /^[\w-]{1,40}$/.test(x)),
     formats: list("nf", 9).map((f) => FMT_OF[f] || f).filter((f) => f.length <= 12),
+    films: Array.from(new Set(String(get("nm") || "").split("|").map((t) => t.trim()).filter((t) => t && t.length <= 80))).slice(0, 30),
   };
 }
 
@@ -80,5 +84,11 @@ export function nowLinkWhere(q: NowLink): string {
 }
 /** 分享預覽、分享文字的標題：「台北市、新北市的威秀・IMAX 場次｜12/11（五）」 */
 export function nowLinkTitle(q: NowLink): string {
-  return `${nowLinkWhere(q)}${q.formats.length ? `・${q.formats.join("、")} ` : ""}場次｜${nowLinkDays(q.dates)}`;
+  return `${nowLinkWhere(q)}${nowLinkFilms(q)}${q.formats.length ? `・${q.formats.join("、")} ` : q.films.length ? "的" : ""}場次｜${nowLinkDays(q.dates)}`;
+}
+/** 選了哪幾部片：「《哥吉拉-0.0》」「《哥吉拉-0.0》等 3 部」；沒選 = 空字串 */
+export function nowLinkFilms(q: { films: string[] }): string {
+  const f = q.films;
+  if (!f.length) return "";
+  return `・《${f[0]}》${f.length > 1 ? `等 ${f.length} 部` : ""}`;
 }

@@ -462,6 +462,37 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (min-width:760px){.page.nw{max-width:720px;margin:0 auto}}
 .sh.fl{height:auto;max-height:78vh;max-height:78dvh}
 .sh-share{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
+/* 「現在有什麼可以看」：日期卡、時段膠囊、範圍卡、固定在下面的找場次鈕 */
+.nq-lab{display:flex;align-items:baseline;justify-content:space-between;gap:var(--gap-s);margin:var(--gap-m) var(--inset) var(--gap-s);font-size:var(--t-cap);font-weight:600;color:var(--fg2)}
+.nq-lab:first-child{margin-top:var(--gap-s)}
+.nq-lab em{font-style:normal;font-weight:400}
+.nq-days{display:flex;gap:var(--gap-s);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gut));padding:0 var(--gut)}
+.nq-days::-webkit-scrollbar{display:none}
+.nq-day{flex:none;width:62px;height:64px;margin:0;padding:0;border:0;font:inherit;border-radius:14px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;color:var(--fg)}
+.nq-day b{font-size:var(--t-body);font-weight:700}
+.nq-day span{font-size:var(--t-cap2);color:var(--fg2)}
+.nq-day.on{background:var(--accent);box-shadow:none;color:#fff}
+.nq-day.on span{color:#fff}
+.nq-pills{display:flex;flex-wrap:wrap;gap:var(--gap-s)}
+.nq-pill{height:34px;margin:0;padding:0 14px;border:0;font:inherit;border-radius:17px;display:flex;align-items:center;justify-content:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:var(--t-sub);cursor:pointer;color:var(--fg)}
+.nq-pill.on{background:var(--accent);color:#fff;box-shadow:none;font-weight:600}
+.nq-card{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px var(--inset);border:0;background:var(--card);border-radius:14px;min-height:64px;box-sizing:border-box;cursor:pointer;font:inherit;color:var(--fg);text-align:left}
+.nq-card+.nq-card{margin-top:var(--gap-s)}
+.nq-ic{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--chip);font-size:20px}
+.nq-posters{flex:none;width:40px;height:40px;position:relative}
+.nq-posters img{position:absolute;top:0;left:0;width:27px;height:40px;object-fit:cover;border-radius:5px;box-shadow:0 0 0 2px var(--card);background:var(--chip)}
+.nq-posters img:nth-child(2){left:13px}
+.nq-card .body{flex:1;min-width:0;display:block}
+.nq-card .t,.nq-card .s{display:block}
+.nq-card .t{font-size:var(--t-body);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nq-card .s{font-size:var(--t-cap);color:var(--fg2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nq-card .s.bad{color:var(--red-t)}
+.nq-card .go{flex:none;display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:var(--t-sub);color:var(--accent)}
+.nq-go{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));margin-top:var(--gap-m);z-index:5}
+.page.with-tabs .nq-go{bottom:calc(max(env(safe-area-inset-bottom) - 12px,12px) + 80px)}
+.nq-gobtn{width:100%;box-sizing:border-box;height:52px;margin:0;padding:0 var(--inset);border:0;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:var(--t-body);font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.22);cursor:pointer}
+.nq-gobtn small{font-weight:400;font-size:var(--t-sub)}
+.nq-gobtn.off{background:var(--chip);color:var(--fg);box-shadow:none}
 .sh.fl .fl-body{padding-top:var(--gap-m);padding-bottom:var(--gap-s)}
 .fl-g+.fl-g{margin-top:var(--gap-m)}
 .fl-t{display:block;margin-bottom:var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
