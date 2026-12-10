@@ -258,9 +258,9 @@ export function ximen(pages) {
     const list = (out[day] ||= []);
     let m = list.find((x) => x.title === f.title);
     if (!m) list.push((m = { title: f.title, runtime: f.runtime, rating: f.rating, versions: [] }));
-    // 官網寫「2廳 4樓 數位英語」「6廳 6樓 數位國 台 英語」：廳和樓層拿掉（跟喜樂南港、永和一樣只寫版本），「數位」跟語言隔開，
-    // 同一個版本在不同廳的時間併成一組；語言的寫法（英語、國 台 → 華語 台語）由 App 的 tidyLabel 統一
-    const lb = String(label || "").replace(/^\S*廳\s*(\S*樓\s*)?/, "").replace(/^數位(?=\S)/, "數位 ").trim() || "一般場";
+    // 官網寫「2廳 4樓 數位英語」「6廳 6樓 數位國 台 英語」：廳和樓層留著（使用者要的），「數位」跟語言隔開（「2廳 4樓 數位 英語」）；
+    // 語言的寫法（英語、國 台 → 華語 台語）由 App 的 tidyLabel 統一，比對版本時 versionKey 把「2廳 4樓」當影廳拿掉
+    const lb = String(label || "").replace(/\s+/g, " ").replace(/(^|\s)數位(?=[^\s\x00-\x7f])/, "$1數位 ").trim() || "一般場";
     const v = m.versions.find((x) => x.label === lb);
     if (v) v.times = [...new Set([...v.times, ...times])].sort();
     else m.versions.push({ label: lb, times: [...times].sort() });
