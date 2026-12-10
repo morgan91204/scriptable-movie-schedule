@@ -22,7 +22,7 @@ import {
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
-import { nowLinkQuery, nowLinkRead, nowLinkTitle, type NowLink } from "./nowlink";
+import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
 // 日期欄：真正的日期輸入框透明地蓋在整列上。手機點下去就會開日曆；電腦版的瀏覽器只有點到小圖示才會開，所以點擊、按 Enter／空白鍵時自己叫它打開
 const DATE_OPEN = "try{this.showPicker()}catch(e){}";
@@ -5419,7 +5419,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
@@ -10040,16 +10040,7 @@ class App {
     if (nq) {
       useEvent("nowlink");
       if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
-      const today = todayTPE(), last = addDays(today, 6);
-      const days = nq.dates.filter((d) => d >= today && d <= last);
-      const note = nq.dates.length && !days.length ? "分享的日期已經過了，改看今天。" : days.length < nq.dates.length ? "分享的日期有幾天已經過了，只看還沒過的。" : "";
-      const ids = nq.picks.map((id) => cinemaNowId(id)).filter((id) => this.cinemas.some((c) => c.id === id));
-      this.nowShared = { sc: { fav: false, picks: Array.from(new Set(ids)), area: nq.area, cities: nq.cities, chains: nq.chains }, note };
-      this.nowDates = days.length ? days : [today];
-      const wins = nq.wins.filter((id) => WINDOWS.some((w) => w.id === id && (!w.todayOnly || this.nowDates.indexOf(today) >= 0))); // 「接下來 3 小時」只找今天
-      this.nowWins = wins.length ? wins : ["all"];
-      this.nowFormats = nq.formats.filter((f) => (FORMATS as readonly string[]).indexOf(f) >= 0);
-      this.nowFilms = nq.films.map((t) => ({ t, k: lbxNorm(t) })).filter((f) => f.k);
+      this.nowApplyLink(nq);
       this.switchTab("home");
       this.go(() => this.nowResultsView(this.nowDates, this.nowWins), "正在查詢各影城的場次…");
       return;
@@ -10221,6 +10212,7 @@ class App {
   /** 「現在有什麼可以看」的查詢頁：日期卡、時段膠囊、找哪裡／找什麼兩張卡、特殊廳膠囊，下面固定一顆「找場次」。全部攤開在一頁，點了馬上生效 */
   async nowView(): Promise<string> {
     this.nowShared = null; // 從分享連結進來後再自己查：回到自己選的範圍
+    this.nowPicking = false; this.nowPickSet = new Set();
     const today = todayTPE();
     const dates = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i));
     const picked = this.nowDates.filter((d) => dates.indexOf(d) >= 0);
@@ -10372,7 +10364,34 @@ class App {
   }
   nowPickQuery = ""; // 「指定影城」頁的搜尋字
   /** 從分享連結打開的找場次：照連結的範圍查（不改到自己存的選擇）；note = 日期過了改看今天之類的說明 */
-  nowShared: { sc: NonNullable<App["nowScRaw"]>; note: string } | null = null;
+  /** 從分享連結打開：sc = 連結的範圍；shows = 分享的人勾的那幾場（挑場次分享）；full = 整個連結（「看這段時間的全部場次」用） */
+  nowShared: { sc: NonNullable<App["nowScRaw"]>; note: string; shows?: NowShow[]; full?: NowLink } | null = null;
+  nowPicking = false; // 結果頁正在勾要分享的場次
+  nowPickSet: Set<string> = new Set(); // 勾了哪幾場（nowShowKey）；不記住
+  /** 一場的代號：影城＋營業日＋開演時間＋片名鍵（分享的人和打開的人用同一種寫法比對） */
+  nowShowKey(c: string, d: string, t: string, f: string): string { return `${c}|${d}|${t}|${lbxNorm(f)}`; }
+  /** 套用分享連結的條件。挑場次的連結：只查勾的那幾間、那幾天，整天、不限特殊廳和電影（結果再只留勾的場次）；all = 改看這段時間的全部場次 */
+  nowApplyLink(nq: NowLink, all = false): void {
+    const today = todayTPE(), last = addDays(today, 6);
+    this.nowPicking = false; this.nowPickSet = new Set();
+    if (nq.shows.length && !all) {
+      const shows = nq.shows.map((x) => ({ ...x, c: cinemaNowId(x.c) })).filter((x) => this.cinemas.some((c) => c.id === x.c));
+      const days = Array.from(new Set(shows.map((x) => x.d))).filter((d) => d >= today && d <= last).sort();
+      this.nowShared = { sc: { fav: false, picks: Array.from(new Set(shows.map((x) => x.c))), area: "", cities: [], chains: [] }, note: "", shows, full: nq };
+      this.nowDates = days.length ? days : [today];
+      this.nowWins = ["all"]; this.nowFormats = []; this.nowFilms = [];
+      return;
+    }
+    const days = nq.dates.filter((d) => d >= today && d <= last);
+    const note = nq.dates.length && !days.length ? "分享的日期已經過了，改看今天。" : days.length < nq.dates.length ? "分享的日期有幾天已經過了，只看還沒過的。" : "";
+    const ids = nq.picks.map((id) => cinemaNowId(id)).filter((id) => this.cinemas.some((c) => c.id === id));
+    this.nowShared = { sc: { fav: false, picks: Array.from(new Set(ids)), area: nq.area, cities: nq.cities, chains: nq.chains }, note };
+    this.nowDates = days.length ? days : [today];
+    const wins = nq.wins.filter((id) => WINDOWS.some((w) => w.id === id && (!w.todayOnly || this.nowDates.indexOf(today) >= 0))); // 「接下來 3 小時」只找今天
+    this.nowWins = wins.length ? wins : ["all"];
+    this.nowFormats = nq.formats.filter((f) => (FORMATS as readonly string[]).indexOf(f) >= 0);
+    this.nowFilms = nq.films.map((t) => ({ t, k: lbxNorm(t) })).filter((f) => f.k);
+  }
   nowShareOpen = false; // 結果頁的「分享找到的場次」面板
   nowShareAnim = false;
   /** 指定影城：一間一間勾（篩選面板：勾了馬上生效）；已挑的排最上面，其他照縣市分組 */
@@ -10424,8 +10443,21 @@ class App {
     // 只找選的那幾部：片名鍵對得上（場次的片名或對到的電影清單片名都算）
     const films = this.nowFilms;
     const fk = new Set(films.map((f) => f.k));
-    const groups = fk.size ? linked.filter((g) => fk.has(lbxNorm(g.title)) || (g.movie && fk.has(lbxNorm(g.movie.title)))) : linked;
-    const showN = groups.reduce((n, g) => n + g.hits.length, 0);
+    // 片友挑的場次（挑場次分享的連結）：只留勾的那幾場；找不到的（改時間、取消、已經過了）另外列出來、標清楚
+    const picks = shared && shared.shows ? shared.shows : null;
+    const pickKeys = new Set((picks || []).map((x) => this.nowShowKey(x.c, x.d, x.t, x.f)));
+    const hitKey = (h: Hit) => this.nowShowKey(h.cinema.id, h.day || h.date, h.time, h.movie.title);
+    const byFilm = picks
+      ? linked.map((g) => ({ ...g, hits: g.hits.filter((h) => pickKeys.has(hitKey(h)) || (g.movie ? pickKeys.has(this.nowShowKey(h.cinema.id, h.day || h.date, h.time, g.movie.title)) : false)) })).filter((g) => g.hits.length)
+      : fk.size ? linked.filter((g) => fk.has(lbxNorm(g.title)) || (g.movie && fk.has(lbxNorm(g.movie.title)))) : linked;
+    const foundKeys = new Set<string>();
+    if (picks) for (const g of byFilm) for (const h of g.hits) { foundKeys.add(hitKey(h)); if (g.movie) foundKeys.add(this.nowShowKey(h.cinema.id, h.day || h.date, h.time, g.movie.title)); }
+    const lost = (picks || []).filter((x) => !foundKeys.has(this.nowShowKey(x.c, x.d, x.t, x.f)));
+    // 只剩找不到的那部片：也給它一個片名列
+    const lostOnly = Array.from(new Set(lost.map((x) => x.f))).filter((f) => !byFilm.some((g) => lbxNorm(g.title) === lbxNorm(f) || (g.movie && lbxNorm(g.movie.title) === lbxNorm(f))));
+    const groups = byFilm.concat(lostOnly.map((f) => ({ title: f, runtime: 0, hits: [] as Hit[] })) as typeof byFilm);
+    const lostOf = (g: (typeof groups)[number]) => lost.filter((x) => lbxNorm(x.f) === lbxNorm(g.title) || (g.movie && lbxNorm(x.f) === lbxNorm(g.movie.title)));
+    const showN = groups.reduce((n, g) => n + g.hits.length, 0) + lost.length;
     prefetchPosters(groups); // 背景先抓海報，進電影頁就不用等
     // 每部片標題列的小海報：最多等 0.6 秒，其餘讀好後在原位補畫
     const jobs = groups.map((g) => moviePoster(g.title, g.movie?.slug, g.movie?.en, g.movie?.release || undefined).catch(() => ""));
@@ -10440,33 +10472,93 @@ class App {
       return { src, url: u };
     };
     const scopeLabel = scopeNow.label;
-    const many = dates.length > 1; // 複選多天：每一場前面標日期
+    const many = dates.length > 1 || !!picks; // 複選多天、片友挑的場次：每一場前面標日期
+    const dayOf = (d: string) => dateLabel(d).replace(/ .*$/, "");
     // 收合：換了查詢條件就全部重新展開
-    const foldKey = [dates.join(","), winIds.join(","), JSON.stringify(sc), this.nowFormats.join(","), films.map((f) => f.k).join(",")].join("|");
-    if (this.nowFoldFor !== foldKey) { this.nowFoldFor = foldKey; this.nowFolded = []; this.nowQuery = ""; }
+    const foldKey = [dates.join(","), winIds.join(","), JSON.stringify(sc), this.nowFormats.join(","), films.map((f) => f.k).join(","), picks ? "picks" : ""].join("|");
+    if (this.nowFoldFor !== foldKey) { this.nowFoldFor = foldKey; this.nowFolded = []; this.nowQuery = ""; this.nowPicking = false; this.nowPickSet = new Set(); }
     const shown = nowFilter(groups, this.nowQuery); // 在結果裡再搜尋（片名、影城、廳別）
-    const folded = (t: string) => this.nowFolded.indexOf(t) >= 0;
+    // 勾要分享的場次（挑場次分享）：點一場就勾、再點取消；片名列是「全選這部」
+    const picking = this.nowPicking && !picks;
+    const pickSet = this.nowPickSet;
+    const folded = (t: string) => !picking && this.nowFolded.indexOf(t) >= 0;
     const allFolded = shown.length > 0 && shown.every((g) => folded(g.title));
     const open = (hit: Hit) => {
       this.runtime = hit.movie.runtime;
       this.seat = hallOf(hit.version.label);
       this.go(() => this.confirmView({ cinema: hit.cinema, address: hit.ctx.address || hit.cinema.address || "", booking: hit.ctx.booking, sourceUrl: hit.ctx.sourceUrl, date: hit.date, movie: hit.movie, version: hit.version, time: hit.time }));
     };
+    const full = () => { this.ui.toast(`最多勾 ${NOW_SHOWS_MAX} 場`); };
+    const flip = (h: Hit) => {
+      const k = hitKey(h);
+      if (pickSet.has(k)) pickSet.delete(k);
+      else if (pickSet.size >= NOW_SHOWS_MAX) { full(); return; }
+      else pickSet.add(k);
+    };
+    const allOn = (g: (typeof groups)[number]) => g.hits.length > 0 && g.hits.every((h) => pickSet.has(hitKey(h)));
+    const flipAll = (g: (typeof groups)[number]) => {
+      if (allOn(g)) { g.hits.forEach((h) => pickSet.delete(hitKey(h))); return; }
+      for (const h of g.hits) { if (pickSet.has(hitKey(h))) continue; if (pickSet.size >= NOW_SHOWS_MAX) { full(); break; } pickSet.add(hitKey(h)); }
+    };
+    const pickedHits = groups.flatMap((g) => g.hits.filter((h) => pickSet.has(hitKey(h))).map((h) => ({ g, h })));
+    const stopPick = () => { this.nowPicking = false; this.nowPickSet = new Set(); };
+    const sharePicks = async () => {
+      if (!pickedHits.length) return;
+      const shows: NowShow[] = pickedHits.map(({ g, h }) => ({ c: h.cinema.id, d: h.day || h.date, t: h.time, f: g.title }));
+      const q: NowLink = { dates, wins: winIds, formats: this.nowFormats.slice(), area: sc.area === "all" ? "all" : "", cities: sc.area === "near" ? [] : sc.cities.slice(), chains: sc.area === "near" ? [] : sc.chains.slice(), picks: [], films: films.map((f) => f.t), shows };
+      const url = `${SITE_URL}/s?${nowLinkQuery(q)}`;
+      // 文字：電影 → 日期 → 場次，同一天的日期只寫一次
+      const lines = [`片刻・我挑了這 ${shows.length} 場`, ""];
+      for (const g of groups) {
+        const mine = pickedHits.filter((x) => x.g === g).map((x) => x.h);
+        if (!mine.length) continue;
+        lines.push(`《${g.title}》`);
+        let day = "";
+        for (const h of mine) {
+          const d = h.day || h.date;
+          if (d !== day) { day = d; lines.push(dayOf(d)); }
+          lines.push(`・${h.time}${isLate(h.time) ? "（凌晨）" : ""} ${h.cinema.name}${h.version.label ? `（${h.version.label}）` : ""}`);
+        }
+        lines.push("");
+      }
+      lines.push("打開看最新時間、加入行事曆：", url);
+      useEvent("nowpickshare");
+      stopPick();
+      await ShareSheet.present([lines.join("\n")]);
+    };
+    const leavePick = () => { if (pickSet.size) { this.leaveAsk = "nowpick"; return; } stopPick(); };
+    const pickN = pickSet.size;
+    const shareBtn = picking
+      ? <button class={"bar-save" + (pickN ? "" : " off")} onTap={sharePicks}>分享</button>
+      : IS_WEB && !picks ? <span class="bar-acts"><button class="fav share" aria-label="分享找到的場次" onTap={() => { this.nowShareOpen = true; this.nowShareAnim = true; }}>{SHARE_ICON}</button></span> : undefined;
+    const fullView = () => { if (shared && shared.full) { this.nowApplyLink(shared.full, true); this.go(() => this.nowResultsView(this.nowDates, this.nowWins), "正在查詢各影城的場次…"); } };
+    const lostRow = (x: NowShow) => {
+      const c = this.cinemas.find((y) => y.id === x.c);
+      return <Item muted title={`${dayOf(x.d)} ${x.t}${isLate(x.t) ? "（凌晨）" : ""}　${c ? c.name : x.c}`} subtitle={x.d < todayTPE() ? "這一場已經過了" : "這一場已經找不到（可能改時間或取消）"} chevron={false} />;
+    };
     return (
-      <Page title={multiLabel(dates, winIds)} subtitle={`${showN} 場｜${groups.length} 部電影`} onBack={() => this.back()}
-        right={IS_WEB ? <span class="bar-acts"><button class="fav share" aria-label="分享找到的場次" onTap={() => { this.nowShareOpen = true; this.nowShareAnim = true; }}>{SHARE_ICON}</button></span> : undefined}>
-        {shared ? (
+      <Page title={picking ? "挑要分享的場次" : picks ? "片友挑的場次" : multiLabel(dates, winIds)} subtitle={picking ? (pickN ? `已選 ${pickN} 場` : "還沒選") : `${showN} 場｜${groups.length} 部電影`} onBack={picking ? leavePick : () => this.back()}
+        backLabel={picking ? "取消" : undefined}
+        right={shareBtn}>
+        {picking ? this.leaveDlg("nowpick", { title: "要分享勾的場次嗎？", text: "現在離開的話，這次勾的場次不會分享出去。", ok: "分享", onOk: sharePicks, no: "不分享了", onNo: stopPick, stay: "繼續挑" }) : null}
+        {picks ? (
+          <Section>
+            <Item icon="🔗" title={`片友挑了這 ${picks.length} 場給你`} subtitle="這是分享的人自己勾的幾場，不是這段時間的全部場次。時間照最新資料核對。" chevron={false} />
+            {shared && shared.full ? <Item checkPad title="看這段時間的全部場次" onTap={fullView} /> : null}
+          </Section>
+        ) : shared ? (
           <Section>
             <Item icon="🔗" title="片友分享的找場次結果" subtitle={`條件照分享的查最新場次，不會改到你自己選的影城。${shared.note ? "\n" + shared.note : ""}`} chevron={false} />
           </Section>
         ) : null}
+        {picking ? <Note text={`勾想分享的場次，最多 ${NOW_SHOWS_MAX} 場。朋友打開只會看到你勾的這幾場。`} /> : null}
         {/* 完整的查詢條件放在內文（標題列只有一行，複選多了會被截掉） */}
-        <Note text={`${multiDetail(dates, winIds)}\n影城：${scopeLabel}${films.length ? `\n電影：${films.map((f) => f.t).join("、")}` : ""}${this.nowFormats.length ? `\n特殊廳：${this.nowFormats.join("、")}` : ""}`} />
+        {picks || picking ? null : <Note text={`${multiDetail(dates, winIds)}\n影城：${scopeLabel}${films.length ? `\n電影：${films.map((f) => f.t).join("、")}` : ""}${this.nowFormats.length ? `\n特殊廳：${this.nowFormats.join("、")}` : ""}`} />}
         {groups.length ? null : <Empty icon="🍿" text={films.length ? (linked.length ? `選的${films.length > 1 ? "這幾部" : "這部"}電影沒有符合的場次（其他電影有 ${linked.length} 部）。` : "選的電影沒有符合的場次，換個時段或範圍試試。") : "沒有符合的場次，換個時段或範圍試試。"} />}
-        {films.length && linked.length > groups.length ? <Button label={`看所有電影的場次（${linked.length} 部）`} kind="secondary" onTap={() => { this.nowFilms = []; }} /> : null}
-        {groups.length > 1 ? <Search mag value={this.nowQuery} placeholder="在結果裡搜尋片名、影城或廳別" onInput={(t) => { this.nowQuery = t; }} /> : null}
+        {!picks && !picking && films.length && linked.length > groups.length ? <Button label={`看所有電影的場次（${linked.length} 部）`} kind="secondary" onTap={() => { this.nowFilms = []; }} /> : null}
+        {!picks && groups.length > 1 ? <Search mag value={this.nowQuery} placeholder="在結果裡搜尋片名、影城或廳別" onInput={(t) => { this.nowQuery = t; }} /> : null}
         {this.nowQuery.trim() ? <Note text={shown.length ? `「${this.nowQuery.trim()}」：${shown.reduce((n, g) => n + g.hits.length, 0)} 場｜${shown.length} 部電影。清空搜尋欄就回到全部結果。` : `結果裡找不到「${this.nowQuery.trim()}」。清空搜尋欄就回到全部結果。`} /> : null}
-        {shown.length > 1 ? (
+        {!picks && !picking && shown.length > 1 ? (
           <Button
             label={allFolded ? "▸ 全部展開場次" : "▾ 全部收合，只看片名"}
             kind="secondary"
@@ -10480,19 +10572,27 @@ class App {
               head
               thumb={thumbOf(g.title)}
               title={g.title}
-              subtitle={nowGroupLine(g) + (g.movie ? "\n點片名看電影介紹與所有場次" : "")}
-              onTap={g.movie ? () => this.go(() => this.movieView(g.movie as TwMovie, ""), `讀取《${g.title}》…`) : undefined}
-              action={{ label: folded(g.title) ? "▸" : "▾", hint: folded(g.title) ? "展開這部片的場次" : "收合這部片的場次", onTap: () => { this.nowFolded = folded(g.title) ? this.nowFolded.filter((t) => t !== g.title) : [...this.nowFolded, g.title]; } }}
+              subtitle={picks ? `${g.hits.length + lostOf(g).length} 場${g.runtime ? `｜${g.runtime} 分鐘` : ""}` : nowGroupLine(g) + (g.movie && !picking ? "\n點片名看電影介紹與所有場次" : "")}
+              onTap={g.movie && !picking ? () => this.go(() => this.movieView(g.movie as TwMovie, ""), `讀取《${g.title}》…`) : undefined}
+              action={picks ? undefined : picking ? { label: allOn(g) ? "取消全選" : "全選這部", hint: allOn(g) ? "取消勾這部片的場次" : "勾這部片的全部場次", onTap: () => flipAll(g) } : { label: folded(g.title) ? "▸" : "▾", hint: folded(g.title) ? "展開這部片的場次" : "收合這部片的場次", onTap: () => { this.nowFolded = folded(g.title) ? this.nowFolded.filter((t) => t !== g.title) : [...this.nowFolded, g.title]; } }}
             />
             {(folded(g.title) ? [] : g.hits).map((hit) => (
               <Item
-                title={`${many && hit.day ? dateLabel(hit.day).replace(/ .*$/, "") + " " : ""}${hit.time}${isLate(hit.time) ? "（凌晨）" : ""}　${hit.cinema.name}`}
+                check={picking ? pickSet.has(hitKey(hit)) : undefined}
+                chevron={picking ? false : undefined}
+                title={`${many && (hit.day || hit.date) ? dayOf(hit.day || hit.date) + " " : ""}${hit.time}${isLate(hit.time) ? "（凌晨）" : ""}　${hit.cinema.name}`}
                 subtitle={[hit.version.label, kmLabel(hit.km)].filter(Boolean).join("｜")}
-                onTap={() => open(hit)}
+                onTap={() => (picking ? flip(hit) : open(hit))}
               />
             ))}
+            {picks ? lostOf(g).map(lostRow) : null}
           </Section>
         ))}
+        {picking ? (
+          <div class="nq-go">
+            <button class={"nq-gobtn" + (pickN ? "" : " off")} onTap={sharePicks}>{pickN ? <span>{`分享 ${pickN} 場`}</span> : <span>先勾要分享的場次</span>}{pickN ? <small>文字＋連結</small> : ""}</button>
+          </div>
+        ) : null}
         {failed.length ? <Note kind="warn" text={`有 ${failed.length} 間讀取失敗：${failed.join("、")}`} /> : null}
         {noData.length ? <Note text={`這幾間目前沒有所選日期的場次資料（來源還沒更新），請到影城官網查詢：${noData.join("、")}`} /> : null}
         {this.nowShareOpen ? this.nowShareSheet(dates, winIds, sc, scopeNow.list, groups) : null}
@@ -10512,6 +10612,7 @@ class App {
       area: sc.area === "all" ? "all" : "", cities: near ? [] : sc.cities.slice(), chains: near ? [] : sc.chains.slice(),
       picks: Array.from(new Set(own)),
       films: this.nowFilms.map((f) => f.t),
+      shows: [],
     };
     const url = `${SITE_URL}/s?${nowLinkQuery(q)}`;
     const title = nowLinkTitle(q);
@@ -10552,6 +10653,7 @@ class App {
             <Section hint={tell || undefined}>
               <Item title="分享連結" subtitle="朋友打開會用最新的場次再查一次" onTap={() => send("link")} />
               <Item title="分享場次文字" subtitle="整理成文字，直接貼進 LINE、訊息" onTap={() => send("text")} />
+              {groups.length ? <Item title="挑場次分享" subtitle="勾幾場想一起看的，只分享這幾場" onTap={() => { this.nowShareOpen = false; this.nowPicking = true; this.nowPickSet = new Set(); }} /> : null}
             </Section>
           </div>
         </div>

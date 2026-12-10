@@ -65,7 +65,7 @@ async function previewOf(q, env, origin) {
   // 找場次結果（?nw=1&…，src/nowlink.ts）：只寫條件，不寫場次（伺服器這邊不另外抓場次），圖用共用的那張
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const nq = nowLinkRead((k) => q.get(k) || "", today);
-  if (nq) return { t: `${nowLinkTitle(nq)}｜片刻`, d: "片友用「片刻」找到的場次，打開看最新時間、加入行事曆。" };
+  if (nq) return { t: `${nowLinkTitle(nq)}｜片刻`, d: nq.shows.length ? "片友在「片刻」挑了這幾場想一起看，打開看最新時間、加入行事曆。" : "片友用「片刻」找到的場次，打開看最新時間、加入行事曆。" };
   const og = await ogData(env);
   // 影人（?pe=TMDB 人物編號）：資料流程畫過的（上映中、即將上映電影的導演和主要演員）用畫好的那張；
   // 其他人照影人頁同一份資料（網頁伺服器查過、存著的；分享的人剛看過，通常已經有了）寫名字和作品，圖用 TMDB 的人物照（小圖）

@@ -162,6 +162,7 @@ export function Page(props: {
   title: string;
   subtitle?: string;
   onBack?: Handler;
+  backLabel?: string; // 左上角不是「返回」（例如勾選模式的「取消」）：只有字、沒有箭頭
   right?: string;
   left?: string; // 沒有「返回」時放在左上角的按鈕（社群頁的「＋」）
   noTabs?: boolean; // 輸入頁等不顯示分頁列
@@ -173,9 +174,13 @@ export function Page(props: {
     <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "")} data-ptr={props.ptr ? "1" : undefined}>
       <header class="bar">
         {back ? (
-          <button class="back" onTap={back}>
-            <i class="cv l bk" aria-hidden="true"></i>返回
-          </button>
+          props.backLabel ? (
+            <button class="back" onTap={back}>{esc(props.backLabel)}</button>
+          ) : (
+            <button class="back" onTap={back}>
+              <i class="cv l bk" aria-hidden="true"></i>返回
+            </button>
+          )
         ) : props.left ? (
           <span class="bar-left">{props.left}</span>
         ) : (

@@ -4,6 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-11",
+    date: "2026/12/11",
+    items: [
+      { kind: "new", text: "「現在有什麼可以看」找到的場次可以勾幾場分享：朋友打開只會看到你挑的那幾場，改了時間或取消的也會標出來" },
+      { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），不再只列前幾場" },
+    ],
+  },
+  {
     id: "2026-12-10",
     date: "2026/12/10",
     items: [

@@ -12,7 +12,11 @@ export interface NowLink {
   picks: string[]; // 影城代號
   formats: string[]; // FORMATS
   films: string[]; // 只找這幾部（片名）；空 = 影城有放的都找
+  shows: NowShow[]; // 分享的人勾的那幾場（挑場次分享）；空 = 分享整個查詢結果
 }
+/** 一場：影城代號、日期（YYYY-MM-DD，凌晨場算前一個營業日）、開演時間（HH:MM）、片名 */
+export interface NowShow { c: string; d: string; t: string; f: string }
+export const NOW_SHOWS_MAX = 30;
 
 const CITY: Record<string, string> = {
   基隆市: "kl", 台北市: "tp", 新北市: "ntp", 桃園市: "ty", 新竹市: "hc", 新竹縣: "hcc", 苗栗縣: "ml", 台中市: "tc", 彰化縣: "ch", 南投縣: "nt", 雲林縣: "yl",
@@ -35,6 +39,12 @@ export function nowLinkQuery(q: NowLink): string {
   if (q.formats.length) parts.push(`nf=${enc(q.formats.map((f) => FMT[f] || f))}`);
   // 片名裡可能有半形逗號：片名之間用「|」隔開（片名本身的「|」拿掉）
   if (q.films.length) parts.push(`nm=${q.films.map((t) => encodeURIComponent(t.replace(/\|/g, " "))).join("|")}`);
+  // 勾的場次：影城.月日.時分.第幾部片（片名另外放在 nsm，同一部只寫一次）
+  if (q.shows.length) {
+    const titles = Array.from(new Set(q.shows.map((x) => x.f)));
+    parts.push(`nsm=${titles.map((t) => encodeURIComponent(t.replace(/\|/g, " "))).join("|")}`);
+    parts.push(`ns=${q.shows.slice(0, NOW_SHOWS_MAX).map((x) => `${x.c}.${x.d.slice(5, 7)}${x.d.slice(8, 10)}.${x.t.replace(":", "")}.${titles.indexOf(x.f)}`).join(",")}`);
+  }
   return parts.join("&");
 }
 
@@ -48,6 +58,20 @@ export function nowLinkRead(get: (k: string) => string, today: string): NowLink 
     return Date.parse(d) < Date.parse(today) - 60 * 864e5 ? `${y + 1}-${md.slice(0, 2)}-${md.slice(2)}` : d;
   }).filter((d) => !isNaN(Date.parse(d)));
   const nr = list("nr", 30);
+  const fullDate = (md: string) => {
+    const d = `${y}-${md.slice(0, 2)}-${md.slice(2)}`;
+    return Date.parse(d) < Date.parse(today) - 60 * 864e5 ? `${y + 1}-${md.slice(0, 2)}-${md.slice(2)}` : d;
+  };
+  const showTitles = String(get("nsm") || "").split("|").map((t) => t.trim()).slice(0, NOW_SHOWS_MAX);
+  const shows: NowShow[] = [];
+  for (const x of list("ns", NOW_SHOWS_MAX)) {
+    const m = /^([\w-]{1,40})\.(\d{4})\.(\d{4})\.(\d{1,2})$/.exec(x);
+    const f = m ? showTitles[Number(m[4])] : "";
+    if (!m || !f || f.length > 80) continue;
+    const d = fullDate(m[2]);
+    if (isNaN(Date.parse(d))) continue;
+    shows.push({ c: m[1], d, t: `${m[3].slice(0, 2)}:${m[3].slice(2)}`, f });
+  }
   return {
     dates: Array.from(new Set(dates)).sort(),
     wins: list("nt", 6).filter((x) => /^[a-z]{2,12}$/.test(x)),
@@ -57,6 +81,7 @@ export function nowLinkRead(get: (k: string) => string, today: string): NowLink 
     picks: list("np", 120).filter((x) => /^[\w-]{1,40}$/.test(x)),
     formats: list("nf", 9).map((f) => FMT_OF[f] || f).filter((f) => f.length <= 12),
     films: Array.from(new Set(String(get("nm") || "").split("|").map((t) => t.trim()).filter((t) => t && t.length <= 80))).slice(0, 30),
+    shows,
   };
 }
 
@@ -84,6 +109,10 @@ export function nowLinkWhere(q: NowLink): string {
 }
 /** 分享預覽、分享文字的標題：「台北市、新北市的威秀・IMAX 場次｜12/11（五）」 */
 export function nowLinkTitle(q: NowLink): string {
+  if (q.shows.length) {
+    const films = Array.from(new Set(q.shows.map((x) => x.f)));
+    return `片友挑的 ${q.shows.length} 場《${films[0]}》${films.length > 1 ? `等 ${films.length} 部` : ""}｜${nowLinkDays(Array.from(new Set(q.shows.map((x) => x.d))))}`;
+  }
   return `${nowLinkWhere(q)}${nowLinkFilms(q)}${q.formats.length ? `・${q.formats.join("、")} ` : q.films.length ? "的" : ""}場次｜${nowLinkDays(q.dates)}`;
 }
 /** 選了哪幾部片：「《哥吉拉-0.0》」「《哥吉拉-0.0》等 3 部」；沒選 = 空字串 */
