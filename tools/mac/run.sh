@@ -81,7 +81,7 @@ if kget "$XM/ticket_online.aspx" "$D/ximen-0.html"; then
     if kget "$XM/ticket_online.aspx?page=$p" "$D/ximen-$p.html"; then up "ximen-$p" "$D/ximen-$p.html" >/dev/null; k=$((k+1)); else rm -f "$D/ximen-$p.html"; fi
   done
   # 每部片只附第一個放映日的時間，其他日期是網頁上點了才載入：把同一個網站的程式檔（.js，最多 4 個）也存下來，看那幾天的時間從哪裡拿
-  for s in $(grep -oiE '<script[^>]*src="[^"]+\.js[^"]*"' "$D/ximen-0.html" | sed -E 's/.*src="//; s/"$//' | grep -viE '^(https?:)?//|jquery|bootstrap|swiper|slick|owl|aos|wow|modernizr' | sed -E 's#^\./##; s#^/##' | sort -u | head -4); do
+  for s in $(grep -oiE '<script[^>]*src="[^"]+\.js[^"]*"' "$D/ximen-0.html" | sed -E 's/.*src="//; s/"$//; s#^(https?:)?//ximen\.centuryasia\.com\.tw/##' | grep -viE '^(https?:)?//|jquery|bootstrap|swiper|slick|owl|aos|wow|modernizr' | sed -E 's#^\./##; s#^/##' | sort -u | head -4); do
     sleep 2
     if kget "$XM/$s" "$D/ximen-js$j.html" 100; then up "ximen-js$j" "$D/ximen-js$j.html" >/dev/null; j=$((j+1)); else rm -f "$D/ximen-js$j.html"; fi
   done
