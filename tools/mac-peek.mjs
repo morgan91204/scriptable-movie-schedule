@@ -9,7 +9,7 @@ const PEEK = /^(uch|jn|mn|vn|ximen|zl|tfai|yl)-[\w-]+\.html$/;
 const [src, out] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const slim = (h) => h
-  .replace(/<!--[\s\S]*?-->/g, "")
+  .replace(/<!--[\s\S]*?-->/g, (m, i) => (i === 0 ? m : "")) // 開頭那一個是存檔時的網址（哪一天、哪一間），留著
   .replace(/<head[\s\S]*?<\/head>/i, "")
   .replace(/<(style|svg|noscript|iframe|header|footer|nav)\b[\s\S]*?<\/\1>/gi, "")
   .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (m, js) => (/\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}|\b\d{1,2}:\d\d\b/.test(js) ? m : ""))

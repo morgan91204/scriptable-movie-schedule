@@ -23,7 +23,7 @@ const add = (schedules, day, title, runtime, rating, lab, time) => {
 /** 「歡迎光臨魔法秘境(中文版)」→ ["歡迎光臨魔法秘境", "華語"]；「(國語版)戴帽子的貓」也一樣 */
 function splitLang(raw) {
   let title = tidy(raw), lang = "";
-  const re = /\((中文|國語|英語|英文|日語|日文|韓語|粵語|台語)版?\)/;
+  const re = /\s*\((中文|國語|英語|英文|日語|日文|韓語|粵語|台語)(?:版|發音[^)]*)?\)/; // 「(中文發音中文字幕)」也算
   const m = re.exec(title);
   if (m) { lang = LANG[m[1]]; title = title.replace(m[0], "").trim(); }
   return [title, lang];
@@ -166,20 +166,70 @@ export function tfai(pages) {
   return s;
 }
 
+/** 環球中華（員林）、嘉年華（嘉義）：同一套網站（time.aspx），選一天整頁重新載入；那一天是日期選單選中的那一項。
+ *  一部片一個 time_box：片名、片長「2 時 04 分」、廳、時間 */
+export function uchLike(pages) {
+  const s = {}, seen = new Set();
+  for (const { html } of pages) {
+    const day = (/<option selected="selected" value="(\d{4}-\d\d-\d\d)"/.exec(html) || [])[1];
+    if (!day) continue; // 還沒選日期的那一頁
+    for (const box of html.split('<div class="time_box').slice(1)) {
+      const [title, lang] = splitLang(text((/class="movie_title[^"]*">([\s\S]*?)<\/div>/.exec(box) || [])[1]));
+      const runtime = runtimeOf(text((/影片片長[:：]([^<]*)/.exec(box) || [])[1]));
+      const ul = (/<ul class="time_item">([\s\S]*?)<\/ul>/.exec(box) || [])[1] || "";
+      for (const t of ul.matchAll(/<li>\s*(\d{1,2}[:：]\d\d)\s*<\/li>/g)) {
+        const time = pad(t[1]), k = `${day}|${title}|${lang}|${time}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        add(s, day, title, runtime, "", lab(lang), time);
+      }
+    }
+  }
+  return s;
+}
+export const uch = uchLike, jn = uchLike;
+
+/** 美麗新（台茂 mn-1004、大直皇家 mn-1005）：一部片一塊（MovieCName、片長、分級、日期列、廳別＋時間）。
+ *  頁面上每部片只帶日期列選中的那一天（通常是最近有場次的那天），其他天要再點日期，所以這裡只拿得到每部片最近的那一天 */
+export function mn(pages, today) {
+  const s = {}, seen = new Set();
+  for (const { html } of pages) {
+    for (const box of html.split('<div class="movie_box').slice(1)) {
+      const title = tidy(text((/class="MovieCName">([\s\S]*?)<\/div>/.exec(box) || [])[1]));
+      const md = /class="movie_date selected[^"]*">[\s\S]*?<div>(\d{1,2})\/(\d{1,2})<\/div>/.exec(box);
+      if (!title || !md) continue;
+      const y = Number(today.slice(0, 4)), mm = Number(md[1]), dd = Number(md[2]);
+      const day = `${mm < Number(today.slice(5, 7)) - 6 ? y + 1 : y}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+      const runtime = Number((/class="Duration">(\d+)</.exec(box) || [])[1]) || 0;
+      for (const row of box.split('<div class="movie_time row">').slice(1)) {
+        const hall = text((/class="MovieHallCht">([\s\S]*?)<\/div>/.exec(row) || [])[1]).replace(/首日場|首映場/g, "").replace(/廳/g, "").replace(/^標準$/, "").trim();
+        for (const t of row.matchAll(/class="a_st">(\d{1,2}:\d\d)</g)) {
+          const k = `${day}|${title}|${hall}|${t[1]}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          add(s, day, title, runtime, "", lab(hall), pad(t[1]));
+        }
+      }
+    }
+  }
+  return s;
+}
+
 /** 威尼斯（中壢）：時刻表一天一頁、一頁 8 部片（vs.applescript 用網址帶日期、翻頁），時間不帶日期；00:xx～02:xx 跟著同一個營業日 */
 export function vn(pages, today) {
-  const s = {};
+  const s = {}, seen = new Set(); // 翻到最後一頁之後再按「下一頁」會一直停在最後一頁：同一場只算一次
   for (const { html } of pages) {
     if (!/class="show-time-list"/.test(html)) continue;
     // 哪一天：存檔時網址寫在第一行（showtime.php?movie_date=2026-12-11%20(…)），沒帶日期的是今天
-    const md = /^<!-- [^>]*movie_date=(\d{4}-\d\d-\d\d)/.exec(html);
+    // 沒有網址那一行時（瘦身過的頁面），看分頁連結帶的日期（?movie_date=2026-12-11 (星期五)&page=2）
+    const md = /^<!-- [^>]*movie_date=(\d{4}-\d\d-\d\d)/.exec(html) || /\?movie_date=(\d{4}-\d\d-\d\d)[^"]*?&amp;page=\d/.exec(html);
     const day = md ? md[1] : today;
     for (const blk of html.split('<div class="show-time-list">').slice(1)) {
       const raw = text((/<h2>([\s\S]*?)<\/h2>/.exec(blk) || [])[1]);
       const m = /^(.*?)\((\d)D(?:\s*([中英日韓])文?)?(?:\s*-\s*(Atmos|水影威尼斯|水影))?\)$/.exec(tidy(raw));
       if (!m) continue;
       const info = text((/<ul class="entry-meta[\s\S]*?<\/ul>/.exec(blk) || [""])[0]);
-      for (const t of blk.matchAll(/<label>(\d\d:\d\d)<\/label>/g)) add(s, day, tidy(m[1]), runtimeOf(info), ratingOf(info), lab(m[2] === "3D" ? "3D" : "數位", m[4] === "Atmos" ? "ATMOS" : m[4] ? "水影威尼斯" : "", LANG[m[3]] || ""), t[1]);
+      for (const t of blk.matchAll(/<label>(\d\d:\d\d)<\/label>/g)) if (!seen.has(`${day}|${raw}|${t[1]}`) && seen.add(`${day}|${raw}|${t[1]}`)) add(s, day, tidy(m[1]), runtimeOf(info), ratingOf(info), lab(m[2] === "3D" ? "3D" : "數位", m[4] === "Atmos" ? "ATMOS" : m[4] ? "水影威尼斯" : "", LANG[m[3]] || ""), t[1]);
     }
   }
   return s;
@@ -200,4 +250,4 @@ export const MAC_SITES = {
 };
 
 /** 已經有解析、但還在試用（時間跟開眼還沒對過）的：狀況頁（tools/mac.mjs report）解析一次、今天跟開眼比，不放進 App */
-export const MAC_TRIAL = { luna, tfai, vn };
+export const MAC_TRIAL = { luna, tfai, vn, uch, jn, "mn-1004": mn, "mn-1005": mn };

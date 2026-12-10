@@ -28,7 +28,7 @@ export const MAC_CINEMA = {
 };
 // Mac 用 Safari 讀的其他影城（tools/mac/vs.applescript 的清單）：[檔名開頭, 名稱, 開眼影城代碼（比對用，沒有就留空）]
 const MAC_OTHERS = [
-  ["uch", "環球中華", "t04501"], ["jn", "嘉年華", "t05502"], ["luna", "新月豪華", "t03905"], ["mn", "美麗新", ""], ["ximen", "喜樂今日", "t02b06"],
+  ["uch", "環球中華", "t04501"], ["jn", "嘉年華", "t05502"], ["luna", "新月豪華", "t03905"], ["mn-1004", "美麗新台茂", "t03301", "美麗新"], ["mn-1005", "美麗新大直皇家", "t02d06", "美麗新"], ["ximen", "喜樂今日", "t02b06"],
   ["um", "高雄環球", "t07704"], ["vn", "威尼斯", "t03303"], ["tfai", "國家影視聽中心", ""], ["ucc", "全球", "t04424"], ["zl", "中壢光影", "t03312"],
   ["ace", "王牌", "t04428"], ["tt", "三重天台", "t02e04"], ["yl", "員林影城", "t04703"],
 ];
@@ -256,7 +256,8 @@ if (cmd === "parse") {
     if (!sk) rows[rows.length - 1].mac = said["威秀"] ? `威秀 ${said["威秀"]}` : "";
   }
   push("其他", "lux", "樂聲", "lux", used(() => off.cinemas?.lux?.schedules, () => (off.cinemas?.lux ? Number(off.updated) || Date.now() : 0)));
-  for (const [code, name, atId] of MAC_OTHERS) {
+  for (const [code, name, atId, logName] of MAC_OTHERS) {
+    if (logName && said[logName] && !said[name]) said[name] = said[logName]; // Mac 的紀錄只寫一個名字（美麗新）
     const site = MAC_SITES[code];
     push("其他", code, name, site ? site[0] : "", (r) => {
       if (site) return used(() => st.cinemas?.[site[0]]?.schedules, () => Number(st.cinemas?.[site[0]]?.at) || 0)(r);
@@ -265,7 +266,7 @@ if (cmd === "parse") {
       const parse = MAC_TRIAL[code];
       if (!parse) { r.note = code === "yl" ? "Facebook 讀圖（見下面）" : "還沒寫解析"; return; }
       // 試用中、已經有解析的：解析一次，今天跟開眼比
-      const names = fs.readdirSync(dir).filter((f) => new RegExp(`^${code}-\\d+\\.html$`).test(f));
+      const names = fs.readdirSync(dir).filter((f) => new RegExp(`^${code}(-\\d+)?\\.html$`).test(f));
       let sch = {};
       try { sch = parse(names.map((f) => ({ n: f, html: fs.readFileSync(`${dir}/${f}`, "utf8") })), today); } catch (_) { r.note = "解析失敗"; return; }
       const mine = new Set((sch[today] || []).flatMap((x) => x.versions.flatMap((v) => v.times)));
