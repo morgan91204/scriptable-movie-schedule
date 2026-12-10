@@ -10166,7 +10166,7 @@ class App {
       const arr = (x: unknown) => (Array.isArray(x) ? x.filter((v) => typeof v === "string").slice(0, 200) : []);
       this.nowScRaw = o && typeof o === "object"
         ? { fav: o.fav !== false, picks: arr(o.picks), area: o.area === "all" || o.area === "near" ? o.area : "", cities: arr(o.cities), chains: arr(o.chains) }
-        : { fav: true, picks: [], area: "", cities: [], chains: [] };
+        : { fav: false, picks: [], area: "", cities: [], chains: [] };
     }
     return this.nowScRaw;
   }
@@ -10214,7 +10214,8 @@ class App {
     ].filter(Boolean).join("＋");
     const count = byId.size + nearUnknown;
     const zero = count ? "" : regional && sc.chains.length ? `${where}沒有${chains}，換個地區或連鎖` : regional ? `${where}沒有影城，換個地區` : "還沒選影城：勾收藏、指定影城，或選連鎖、地區";
-    return { list: Array.from(byId.values()), count, region, label, detail: detail || "還沒選", zero };
+    const empty = !regional && !sc.fav && !picks.length; // 什麼都還沒選（第一次打開的樣子）：不當成錯誤
+    return { list: Array.from(byId.values()), count, region, label, detail: detail || "還沒選", zero, empty };
   }
   nowFormats: string[] = []; // 空 = 不限
   /** 「現在有什麼可以看」的查詢頁：日期卡、時段膠囊、找哪裡／找什麼兩張卡、特殊廳膠囊，下面固定一顆「找場次」。全部攤開在一頁，點了馬上生效 */
@@ -10262,8 +10263,8 @@ class App {
         <div class="nq-lab">找哪裡、找什麼</div>
         <button class="nq-card" onTap={() => this.go(() => this.nowScopeView())}>
           <span class="nq-ic" aria-hidden="true">{lucide("building-2", 22)}</span>
-          <span class="body"><span class="t">{esc(scopeNow.label)}</span><span class={"s" + (scopeNow.count ? "" : " bad")}>{esc(scopeNow.count ? `會找 ${scopeNow.count} 間影城` : scopeNow.zero || "還沒有要找的影城")}</span></span>
-          <span class="go">更改<i class="cv ar r" aria-hidden="true" /></span>
+          <span class="body"><span class="t">{esc(scopeNow.empty ? "選影城" : scopeNow.label)}</span><span class={"s" + (scopeNow.count || scopeNow.empty ? "" : " bad")}>{esc(scopeNow.empty ? "還沒選要找哪些影城" : scopeNow.count ? `會找 ${scopeNow.count} 間影城` : scopeNow.zero || "還沒有要找的影城")}</span></span>
+          <span class="go">{scopeNow.empty ? "選影城" : "更改"}<i class="cv ar r" aria-hidden="true" /></span>
         </button>
         <button class="nq-card" onTap={() => this.go(() => this.nowFilmView(), "讀取電影清單…")}>
           {posters.length ? <span class="nq-posters" aria-hidden="true">{posters.map((p) => <img src={p!.src} alt="" />)}</span> : <span class="nq-ic" aria-hidden="true">{lucide("film", 22)}</span>}
@@ -10279,7 +10280,7 @@ class App {
           {scopeNow.count ? (
             <button class="nq-gobtn" onTap={go}>{lucide("search", 20)}<span>找場次</span><small>{esc(goSum)}</small></button>
           ) : (
-            <button class="nq-gobtn off" onTap={() => this.go(() => this.nowScopeView())}>還沒有要找的影城，先選影城</button>
+            <button class="nq-gobtn off" onTap={() => this.go(() => this.nowScopeView())}>{scopeNow.empty ? "先選要找哪些影城" : "還沒有要找的影城，先選影城"}</button>
           )}
         </div>
       </Page>
@@ -10349,9 +10350,9 @@ class App {
     const chainN = (name: string) => this.cinemas.filter((c) => chainOf(c) === name).length;
     const picks = this.nowPicked();
     return (
-      <Page title="找哪些影城" subtitle={`目前會找 ${now.count} 間`} onBack={() => this.back()}>
+      <Page title="找哪些影城" subtitle={now.empty ? "還沒選" : `目前會找 ${now.count} 間`} onBack={() => this.back()}>
         <Section>
-          <Item title={now.count ? `目前會找 ${now.count} 間` : "目前會找 0 間"} subtitle={now.count ? now.detail : now.zero} head danger={!now.count} chevron={false} />
+          <Item title={now.count ? `目前會找 ${now.count} 間` : now.empty ? "還沒選影城" : "目前會找 0 間"} subtitle={now.count ? now.detail : now.empty ? "勾收藏、指定影城，或選連鎖、地區" : now.zero} head danger={!now.count && !now.empty} chevron={false} />
         </Section>
         <Section title="我的影城" hint="收藏和指定的影城一定會找，不受下面的條件限制。">
           <Item check={sc.fav} title="收藏影城" right={n(this.settings.favorites.length)} chevron={false} onTap={() => this.setNowSc({ fav: !sc.fav })} />
