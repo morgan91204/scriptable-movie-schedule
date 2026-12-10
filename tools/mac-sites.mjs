@@ -195,15 +195,15 @@ export function mn(pages, today) {
   const s = {}, seen = new Set();
   for (const { html } of pages) {
     for (const box of html.split('<div class="movie_box').slice(1)) {
-      const title = tidy(text((/class="MovieCName">([\s\S]*?)<\/div>/.exec(box) || [])[1]));
-      const md = /class="movie_date selected[^"]*">[\s\S]*?<div>(\d{1,2})\/(\d{1,2})<\/div>/.exec(box);
+      const title = tidy(text((/class="MovieCName"[^>]*>([\s\S]*?)<\/div>/.exec(box) || [])[1]));
+      const md = /class="movie_date selected[^"]*"[^>]*>[\s\S]*?<div[^>]*>\s*(\d{1,2})\/(\d{1,2})\s*<\/div>/.exec(box);
       if (!title || !md) continue;
       const y = Number(today.slice(0, 4)), mm = Number(md[1]), dd = Number(md[2]);
       const day = `${mm < Number(today.slice(5, 7)) - 6 ? y + 1 : y}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
-      const runtime = Number((/class="Duration">(\d+)</.exec(box) || [])[1]) || 0;
-      for (const row of box.split('<div class="movie_time row">').slice(1)) {
-        const hall = text((/class="MovieHallCht">([\s\S]*?)<\/div>/.exec(row) || [])[1]).replace(/首日場|首映場/g, "").replace(/廳/g, "").replace(/^標準$/, "").trim();
-        for (const t of row.matchAll(/class="a_st">(\d{1,2}:\d\d)</g)) {
+      const runtime = Number((/class="Duration"[^>]*>\s*(\d+)/.exec(box) || [])[1]) || 0;
+      for (const row of box.split(/<div class="movie_time row"[^>]*>/).slice(1)) {
+        const hall = text((/class="MovieHallCht"[^>]*>([\s\S]*?)<\/div>/.exec(row) || [])[1]).replace(/首日場|首映場/g, "").replace(/廳/g, "").replace(/^標準$/, "").trim();
+        for (const t of row.matchAll(/class="a_st"[^>]*>\s*(\d{1,2}:\d\d)\s*</g)) {
           const k = `${day}|${title}|${hall}|${t[1]}`;
           if (seen.has(k)) continue;
           seen.add(k);
