@@ -135,12 +135,16 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS write_quota (uid TEXT PRIMARY KEY, start INTEGER NOT NULL, n INTEGER NOT NULL)");
   // 找場次的短連結（/s/代號）：只存查詢條件和勾的場次（nowlink 的參數），不存是誰分享的；同一份條件只給一個代號
   sql.exec("CREATE TABLE IF NOT EXISTS now_links (id TEXT PRIMARY KEY, q TEXT NOT NULL UNIQUE, at INTEGER NOT NULL)");
+  // 封鎖：a 封鎖了 b（完整識別碼）。封鎖的人看不到對方的貼文（留言收成一行）；兩邊不能互相追蹤、標記、推、通知；被封鎖的人看不到 a 的個人頁
+  sql.exec("CREATE TABLE IF NOT EXISTS blocks (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
+  sql.exec("CREATE INDEX IF NOT EXISTS blocks_b ON blocks (b)");
 }
 
 /** 主動推一則（只有回覆、追蹤會推；推噓只記在通知頁）。對方沒開通知、沒登入裝置就什麼都不會發；推不出去不影響原本的操作。
  *  名字只有公開個人頁的人才帶，其他一律「有人」 */
 async function pushTo(hub, sql, to, kind, actor, make, named = false, nid = 0) {
   try {
+    if (actor && blockedEither(sql, to, actor)) return; // 封鎖的兩個人之間不推播
     const a = actor ? sql.exec("SELECT name, pub, hidden FROM users WHERE uid = ?", actor).toArray()[0] : null;
     // named = 追蹤、追蹤要求這類：不公開的帳號也帶名字（暱稱和個人頁本來就看得到）；貼文相關的只有公開的人才帶
     const who = a && (a.pub || named) && !a.hidden && a.name ? a.name + " " : "有人";
@@ -535,6 +539,31 @@ const FEED_PAGE = 20; // 動態一次給幾筆（每一筆有貼文的片要向�
 const ACT_KEEP = 300; // 一個人最多留幾筆通知
 /** 記一筆通知。自己對自己的不記；同一個人對同一則的推噓只留最新的一筆（改來改去不會洗版）。
  *  回傳這一筆的編號（推播帶著它，點通知就開這一則；沒記就是 0） */
+/** 封鎖（使用者定的規則，2026-12-11）：x、y 之間有沒有任何一邊封鎖了另一邊。可以傳完整識別碼或前 40 字（通知、貼文用的是前 40 字）；沒登入的（d:…）一律不算 */
+const BLOCK_MAX = 1000;
+function blockedEither(sql, x, y) {
+  if (!x || !y || String(x).startsWith("d:") || String(y).startsWith("d:")) return false;
+  const p = String(x).slice(0, 40), q = String(y).slice(0, 40);
+  return !!one(sql, "SELECT 1 AS x FROM blocks WHERE (substr(a, 1, 40) = ? AND substr(b, 1, 40) = ?) OR (substr(a, 1, 40) = ? AND substr(b, 1, 40) = ?) LIMIT 1", p, q, q, p);
+}
+/** owner 封鎖了 viewer 嗎（被封鎖的人看不到 owner 的個人頁） */
+const blockedBy = (sql, owner, viewer) => !!(owner && viewer && one(sql, "SELECT 1 AS x FROM blocks WHERE a = ? AND b = ?", owner, viewer));
+/** 我封鎖的人（前 40 字）；both = 連封鎖我的人也算 */
+function blockSet(sql, uid, both = false) {
+  if (!uid) return new Set();
+  const rows = all(sql, "SELECT substr(b, 1, 40) AS p FROM blocks WHERE a = ?", uid);
+  if (both) rows.push(...all(sql, "SELECT substr(a, 1, 40) AS p FROM blocks WHERE b = ?", uid));
+  return new Set(rows.map((r) => r.p));
+}
+/** 封鎖時兩邊斷乾淨：追蹤、追蹤要求、互相標記的「一起看」、對只有分數的紀錄按的推、兩邊之間的通知 */
+function blockCut(sql, a, b) {
+  sql.exec("DELETE FROM follows WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", a, b, b, a);
+  sql.exec("DELETE FROM follow_reqs WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", a, b, b, a);
+  untagAll(sql, b, a);
+  untagAll(sql, a, b);
+  sql.exec("DELETE FROM entry_likes WHERE (uid = ? AND by = ?) OR (uid = ? AND by = ?)", a, b, b, a);
+  sql.exec('DELETE FROM activity WHERE ("to" = ? AND actor = ?) OR ("to" = ? AND actor = ?)', a.slice(0, 40), b, b.slice(0, 40), a);
+}
 function notify(sql, to, kind, actor, more = {}) {
   if (!to || !actor || actor.slice(0, 40) === to) return 0;
   if (kind === "up" || kind === "down" || kind === "unvote") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND note = ? AND kind IN (\'up\', \'down\')', to, actor, more.note || 0);
@@ -543,6 +572,7 @@ function notify(sql, to, kind, actor, more = {}) {
   if (kind === "tag") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'tag\'', to, actor, more.k || "");
   if (kind === "like" || kind === "unlike") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'like\'', to, actor, more.k || "");
   if (kind === "unvote" || kind === "unfollow" || kind === "unlike") return 0;
+  if (blockedEither(sql, to, actor)) return 0; // 封鎖的兩個人之間不通知
   sql.exec('INSERT INTO activity ("to", kind, actor, k, title, note, x, px, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', to, kind, actor, more.k || "", cleanTitle(more.title) || more.k || "", more.note || 0, String(more.x || "").slice(0, 200), String(more.px || "").slice(0, 80), Date.now());
   const id = sql.exec("SELECT last_insert_rowid() AS id").toArray()[0].id;
   // 太多了就把最舊的清掉
@@ -777,6 +807,7 @@ function rankFeed(sql, uid, b) {
       if (!it || typeof it.n !== "string" || typeof it.k !== "string") continue;
       const u = one(sql, "SELECT * FROM users WHERE name = ? AND hidden = 0", it.n);
       if (!u || !(u.uid === uid || u.pub || one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid))) continue; // 後來改成不公開、被停用的：跳過
+      if (blockedEither(sql, uid, u.uid)) continue; // 後來封鎖的
       const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ? AND priv = 0", u.uid, it.k);
       if (!e) continue;
       rows.push({ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo }); why.push(typeof it.r === "string" ? it.r.slice(0, 20) : ""); old.push(it.o ? 1 : 0);
@@ -789,7 +820,8 @@ function rankFeed(sql, uid, b) {
   const fan = new Set(all(sql, "SELECT a FROM follows WHERE b = ?", uid).map((r) => r.a));
   const sel = "SELECT e.*, u.name, u.color, u.emoji, u.photo, u.pub FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND e.at > ? AND ";
   const mineAndFol = all(sql, sel + "(u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?)) ORDER BY e.at DESC LIMIT " + FEED_MAX, since, uid, uid);
-  const recs = all(sql, sel + "u.pub = 1 AND u.uid != ? AND u.uid NOT IN (SELECT b FROM follows WHERE a = ?) AND e.x != '' ORDER BY e.at DESC LIMIT 150", since, uid, uid);
+  const bs = blockSet(sql, uid, true); // 封鎖的兩邊（我封鎖的、封鎖我的）不推薦
+  const recs = all(sql, sel + "u.pub = 1 AND u.uid != ? AND u.uid NOT IN (SELECT b FROM follows WHERE a = ?) AND e.x != '' ORDER BY e.at DESC LIMIT 150", since, uid, uid).filter((r) => !bs.has(r.uid.slice(0, 40)));
   // 跟你有關：自己記過的片、這台收藏的片（App 帶來的片名鍵，只拿來比對、不存）、有標你一起看的
   const myK = new Set(all(sql, "SELECT k FROM entries WHERE uid = ?", uid).map((r) => r.k));
   const favK = new Set((Array.isArray(b.fav) ? b.fav : []).slice(0, 200).filter((x) => typeof x === "string").map((x) => x.slice(0, 200)));
@@ -1157,10 +1189,11 @@ export async function social(hub, path, b) {
   }
   if (op === "profile") {
     const u = /^[a-z0-9]{7}$/.test(String(b.code || "")) ? one(sql, "SELECT * FROM users WHERE code = ?", String(b.code)) : one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || ""));
-    if (!u || (u.hidden && u.uid !== uid)) return json({ error: "not found" }, 404);
+    if (!u || (u.hidden && u.uid !== uid) || blockedBy(sql, u.uid, uid)) return json({ error: "not found" }, 404); // 被他封鎖的人：跟找不到一樣
     const self = u.uid === uid;
+    const iBlocked = !self && blockedBy(sql, uid, u.uid); // 我封鎖了他：個人頁照樣給，App 上面標「你封鎖了…」
     // 不公開帳號：個人頁看得到（暱稱、頭像、自我介紹、四個數字），但片單、貼文、粉絲和追蹤名單要他同意追蹤後才看得到
-    if (!canSee(sql, uid, u)) return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u) }, private: true, locked: true, since: u.at, counts: counts(sql, u.uid, true), following: false, requested: !!(uid && one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", uid, u.uid)) });
+    if (!canSee(sql, uid, u)) return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u) }, private: true, locked: true, since: u.at, counts: counts(sql, u.uid, true), following: false, requested: !!(uid && one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", uid, u.uid)), ...(iBlocked ? { blocked: 1 } : {}) });
     const where = self ? "" : " AND priv = 0";
     const offset = Math.max(0, Number(b.offset) || 0);
     const list = all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT 50 OFFSET ?", u.uid, offset).map((r) => entryFull(sql, uid, r));
@@ -1172,12 +1205,12 @@ export async function social(hub, path, b) {
       const rows = all(sql, "SELECT x.name, x.color, x.emoji, x.photo FROM follows mine JOIN follows theirs ON theirs.a = mine.b AND theirs.b = ? JOIN users x ON x.uid = mine.b AND x.pub = 1 AND x.hidden = 0 WHERE mine.a = ? ORDER BY theirs.at DESC LIMIT 50", u.uid, uid);
       if (rows.length) mutual = { list: rows.slice(0, 3).map(userOut), more: Math.max(0, rows.length - 3) };
     }
-    return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), favs: favPubOf(sql, u.uid) });
+    return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), ...(iBlocked ? { blocked: 1 } : {}), favs: favPubOf(sql, u.uid) });
   }
   if (op === "gifts") {
     // 特典收藏牆：不給暱稱 = 自己的；別人的要看得到他的個人頁才行，而且設成「只有自己看得到」的那幾部片不列
     let u = me;
-    if (b.name) { u = one(sql, "SELECT * FROM users WHERE name = ?", String(b.name)); if (!u || u.hidden) return json({ error: "not found" }, 404); if (!canSee(sql, uid, u)) return json({ error: "private" }, 403); }
+    if (b.name) { u = one(sql, "SELECT * FROM users WHERE name = ?", String(b.name)); if (!u || u.hidden || blockedBy(sql, u.uid, uid)) return json({ error: "not found" }, 404); if (!canSee(sql, uid, u)) return json({ error: "private" }, 403); }
     else if (!uid) return need();
     const who = u ? u.uid : uid, self = who === uid;
     return json({ ok: true, list: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT " + GIFT_MAX, ...(self ? [who] : [who, who])).map(giftOut) });
@@ -1187,7 +1220,7 @@ export async function social(hub, path, b) {
     // 不給暱稱 = 看自己的（要登入）。別人的要對方公開個人頁才看得到；粉絲、追蹤中只列出「有公開個人頁」的帳號，其餘只算人數
     const u = b.name ? one(sql, "SELECT * FROM users WHERE name = ?", String(b.name)) : null;
     const target = u ? u.uid : b.name ? "" : uid;
-    if (!target || (u && u.hidden && u.uid !== uid)) return json({ error: "not found" }, 404);
+    if (!target || (u && u.hidden && u.uid !== uid) || (u && blockedBy(sql, u.uid, uid))) return json({ error: "not found" }, 404);
     const self = target === uid;
     if (!self && !(u && canSee(sql, uid, u))) return json({ error: "private" }, 403);
     const kind = String(b.kind || "");
@@ -1249,8 +1282,9 @@ export async function social(hub, path, b) {
       ? all(sql, "SELECT u.*, (SELECT COUNT(*) FROM entries e WHERE e.uid = u.uid AND e.priv = 0) AS films FROM users u WHERE u.hidden = 0 AND u.name LIKE ? ESCAPE '\\' ORDER BY films DESC LIMIT 30", q.replace(/[\\%_]/g, "\\$&") + "%")
       : all(sql, "SELECT u.*, COUNT(e.k) AS films, MAX(e.at) AS last FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.pub = 1 AND u.hidden = 0 GROUP BY u.uid ORDER BY last DESC LIMIT 30");
     const mine = uid ? new Set(all(sql, "SELECT b FROM follows WHERE a = ?", uid).map((r) => r.b)) : new Set();
+    const bs = blockSet(sql, uid, true); // 封鎖的兩邊互相搜不到
     const asked = uid ? new Set(all(sql, "SELECT b FROM follow_reqs WHERE a = ?", uid).map((r) => r.b)) : new Set();
-    return json({ ok: true, list: rows.filter((u) => u.uid !== uid).map((u) => ({ ...userOut(u), ...(u.pub || mine.has(u.uid) ? { films: u.films } : {}), following: mine.has(u.uid), ...(u.pub ? {} : { priv: 1 }), ...(asked.has(u.uid) ? { requested: 1 } : {}) })) });
+    return json({ ok: true, list: rows.filter((u) => u.uid !== uid && !bs.has(u.uid.slice(0, 40))).map((u) => ({ ...userOut(u), ...(u.pub || mine.has(u.uid) ? { films: u.films } : {}), following: mine.has(u.uid), ...(u.pub ? {} : { priv: 1 }), ...(asked.has(u.uid) ? { requested: 1 } : {}) })) });
   }
   if (op === "report-user") {
     const by = uid || (okDev(b.d) ? "d:" + b.d : "");
@@ -1324,7 +1358,7 @@ export async function social(hub, path, b) {
     let rows = [], more = false, extra = null;
     if (op === "post") {
       const u = okKey(m) ? one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || "")) : null;
-      const e = u && !u.hidden && (u.uid === uid || canSee(sql, uid, u)) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?" + (u.uid === uid ? "" : " AND priv = 0"), u.uid, m) : null;
+      const e = u && !u.hidden && !blockedBy(sql, u.uid, uid) && (u.uid === uid || canSee(sql, uid, u)) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?" + (u.uid === uid ? "" : " AND priv = 0"), u.uid, m) : null;
       if (!e) return json({ error: "not found" }, 404);
       rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo }];
     } else if (b.tab === "rec") {
@@ -1342,6 +1376,7 @@ export async function social(hub, path, b) {
     const notesOf = {};
     if (rate) await Promise.all(Array.from(new Set(rows.filter((r) => r.x).map((r) => r.k))).map(async (k) => { try { const r = await rate.notes(k, uid ? udev(uid) : ""); if (r && !r.error) notesOf[k] = r.notes || []; } catch (_) {} }));
     const names = (list) => list.map((u) => u.name);
+    const myBk = blockSet(sql, uid);
     const list = rows.map((r) => {
       const out = { ...entryFull(sql, uid, r), by: userOut(r), ...(r.uid === uid ? { mine: 1 } : {}) };
       if (r.x) {
@@ -1352,7 +1387,7 @@ export async function social(hub, path, b) {
         // 底下的回覆（回覆的回覆也算），不算已刪除、被隱藏的空殼
         const under = new Set([n.id]), kids = [];
         for (const x of notes.slice().sort((p, q) => p.at - q.at)) if (x.r && under.has(x.r)) { under.add(x.id); if (!x.del && !x.hidden) kids.push(x); }
-        const first = kids.find((x) => !x.sp && x.x);
+        const first = kids.find((x) => !x.sp && x.x && !myBk.has(x.a)); // 動態上露出的第一則留言：不挑我封鎖的人
         const fb = first ? withAuthors(sql, { notes: [first] }, uid, r.k).notes[0].by : null;
         const who = all(sql, 'SELECT u.name FROM activity a JOIN users u ON u.uid = a.actor AND u.pub = 1 AND u.hidden = 0 WHERE a."to" = ? AND a.kind = \'up\' AND a.k = ? AND a.note = ? ORDER BY a.at DESC LIMIT 2', a, r.k, n.id);
         out.lk = { id: n.id, n: n.p || 0, ...(n.my ? { my: n.my } : {}), who: names(who), c: kids.length, ...(first ? { c1: { name: fb ? fb.name : "", x: Array.from(plainNote(first.x)).slice(0, 60).join("") } } : {}) };
@@ -1368,6 +1403,25 @@ export async function social(hub, path, b) {
     if (op === "post") return json({ ok: true, entry: list[0] });
     if (extra) list.forEach((e, i) => { const w = extra.why[i]; if (w) e.why = w; if (extra.old[i]) e.old = 1; });
     return json({ ok: true, list, more, following: counts(sql, uid, false).following, ...(extra ? { rest: extra.rest, ...(extra.sug ? { sug: extra.sug } : {}) } : {}) });
+  }
+  if (op === "block") {
+    // 封鎖／解除封鎖（要登入；使用者定的：沒登入不能封鎖）。on = true 封鎖：兩邊的追蹤、要求、標記、推、通知一起拿掉；對方不會收到通知。
+    // 解除封鎖不會恢復追蹤
+    const u = one(sql, "SELECT uid, name FROM users WHERE name = ?", String(b.name || ""));
+    if (!u || u.uid === uid) return json({ error: "not found" }, 404);
+    if (!quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+    if (b.on) {
+      if (!one(sql, "SELECT 1 AS x FROM blocks WHERE a = ? AND b = ?", uid, u.uid)) {
+        if (one(sql, "SELECT COUNT(*) AS c FROM blocks WHERE a = ?", uid).c >= BLOCK_MAX) return json({ error: "too many blocks" }, 400);
+        sql.exec("INSERT INTO blocks (a, b, at) VALUES (?, ?, ?)", uid, u.uid, Date.now());
+      }
+      blockCut(sql, uid, u.uid);
+    } else sql.exec("DELETE FROM blocks WHERE a = ? AND b = ?", uid, u.uid);
+    return json({ ok: true, blocked: !!b.on });
+  }
+  if (op === "blocks") {
+    // 我的封鎖名單（只有自己看得到）：被管理員藏起來的帳號也列，才解除得了
+    return json({ ok: true, list: all(sql, "SELECT u.*, k.at AS bat FROM blocks k JOIN users u ON u.uid = k.b WHERE k.a = ? ORDER BY k.at DESC LIMIT " + BLOCK_MAX, uid).map((r) => ({ ...userOut(r), at: r.bat })) });
   }
   if (op === "mutuals") {
     // 互相追蹤的片友（發文時「跟誰一起看」的名單）
@@ -1389,7 +1443,7 @@ export async function social(hub, path, b) {
     // 對動態上一筆「只有分數、沒發文」的紀錄推／噓／收回。要看得到那一筆才能按（對方公開或我有追蹤、那一筆不是只有自己看得到）
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     const u = one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || ""));
-    if (!u || u.hidden || u.uid === uid || !canSee(sql, uid, u)) return json({ error: "not found" }, 404);
+    if (!u || u.hidden || u.uid === uid || !canSee(sql, uid, u) || blockedEither(sql, uid, u.uid)) return json({ error: "not found" }, 404);
     const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ? AND priv = 0", u.uid, m);
     if (!e) return json({ error: "not found" }, 404);
     if (e.x) return json({ error: "has note" }, 409); // 後來寫了貼文：改按那則貼文的推
@@ -1529,6 +1583,7 @@ export async function social(hub, path, b) {
     let requested = false;
     if (b.on) {
       if (u.hidden) return json({ error: "private" }, 403);
+      if (blockedEither(sql, uid, u.uid)) return json({ error: "blocked" }, 403); // 封鎖的兩邊不能互相追蹤
       const has = !!one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid);
       if (!has && one(sql, "SELECT (SELECT COUNT(*) FROM follows WHERE a = ?) + (SELECT COUNT(*) FROM follow_reqs WHERE a = ?) AS c", uid, uid).c >= 500) return json({ error: "too many follows" }, 400);
       if (!has && !u.pub) {
@@ -1558,6 +1613,7 @@ export async function social(hub, path, b) {
     // 同意或拒絕別人的追蹤要求。同意：對方開始追蹤我，並通知他「接受了你的追蹤要求」；拒絕：要求刪掉，不通知對方
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
     if (!u || !one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", u.uid, uid)) return json({ error: "not found" }, 404);
+    if (b.ok && blockedEither(sql, uid, u.uid)) return json({ error: "blocked" }, 403);
     const nid = acceptReq(sql, u.uid, uid, !!b.ok);
     if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方看過的片和貼文了。", tag: "accepted:" + uid.slice(0, 12) }), true, nid);
     return json({ ok: true, followers: counts(sql, uid, false).followers });
@@ -1638,6 +1694,7 @@ export async function social(hub, path, b) {
       if (upLeft) return json({ ok: true, left: upLeft });
       sql.exec("DELETE FROM follows WHERE a = ? OR b = ?", uid, uid);
       sql.exec("DELETE FROM follow_reqs WHERE a = ? OR b = ?", uid, uid);
+      sql.exec("DELETE FROM blocks WHERE a = ? OR b = ?", uid, uid);
       sql.exec('DELETE FROM activity WHERE "to" = ? OR actor = ?', uid.slice(0, 40), uid);
       sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
       sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
@@ -2032,7 +2089,8 @@ function withAuthors(sql, r, uid, m) {
         for (const x of all(sql, "SELECT note, url FROM post_imgs WHERE uid = ? AND k = ? ORDER BY note, pos", u.uid, m)) (im[a + ":" + x.note] ||= []).push(x.url);
     }
   }
-  return { ...r, notes: (r.notes || []).map((n) => { const { a, ...rest } = n; const ph = a && !n.del && !n.hidden ? im[a + ":" + n.id] : null; return { ...rest, ...(a && by[a] ? { by: by[a] } : {}), ...(ph ? { im: ph } : {}), ...(a && en[a + ":" + n.id] ? { en: en[a + ":" + n.id] } : {}) }; }) };
+  const bk = blockSet(sql, uid); // 我封鎖的人：貼文、留言標 bk（App 收成一行）
+  return { ...r, notes: (r.notes || []).map((n) => { const { a, ...rest } = n; if (a && bk.has(a)) rest.bk = 1; const ph = a && !n.del && !n.hidden ? im[a + ":" + n.id] : null; return { ...rest, ...(a && by[a] ? { by: by[a] } : {}), ...(ph ? { im: ph } : {}), ...(a && en[a + ":" + n.id] ? { en: en[a + ":" + n.id] } : {}) }; }) };
 }
 
 /** 管理員：帳號管理。list 被檢舉的和被藏起來的／all 全部帳號／find 用暱稱找（暱稱裡有出現就算）／hide 把個人頁藏起來或恢復／rename 強制改暱稱（暱稱不雅、冒名時用） */
