@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 跟網頁版的底色一樣（src/ui.ts 的 --bg）：淺色 #f2f2f7、深色 #000 -->
+    <!-- 跟網頁版的底色一樣（src/ui.ts 的 bg 變數）：淺色 #f2f2f7、深色 #000 -->
     <color name="bar">#F2F2F7</color>
     <color name="bar_dark">#000000</color>
     <color name="splash_bg">#FEFEFE</color>
