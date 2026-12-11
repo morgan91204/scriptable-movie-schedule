@@ -313,9 +313,9 @@ class App {
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
     if (IS_WEB) useFavPing(this.settings); // 用量統計：這台有收藏哪幾種（只有「有沒有」）
-    if (IS_WEB) { // 用量統計：今天從主畫面還是瀏覽器打開、哪一種裝置（iPad 新版會說自己是 Mac，用觸控點數認）
+    if (IS_WEB) { // 用量統計：今天從主畫面還是瀏覽器打開、哪一種裝置（iPad 新版會說自己是 Mac，用觸控點數認；g = Google Play 的 Android App）
       const nv = (globalThis as any).navigator || {}, ua = String(nv.userAgent || "");
-      useOpenPing(webApp(), /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nv.maxTouchPoints) > 1) ? "i" : /Android/.test(ua) ? "a" : "p");
+      useOpenPing(webApp(), (globalThis as any).__twa ? "g" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nv.maxTouchPoints) > 1) ? "i" : /Android/.test(ua) ? "a" : "p");
     }
     if (this.settings.noticeSeen === undefined) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); } // 第一次有鈴鐺：之前收過的都當看過
     const peek = () => { if (signedIn()) social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); }, () => undefined); else this.setUnread(0); this.peekLog().catch(() => undefined); };
@@ -5400,7 +5400,7 @@ class App {
       if (!cat) { await this.ui.toast("先選一個分類"); return false; }
       if (Array.from(text).length < 5) { await this.ui.toast("內容再多寫一點（至少 5 個字）"); return false; }
       try {
-        await sendFeedback(cat.id, text, IS_WEB ? (this.isStandalone() ? "web-app" : "web") : "scriptable", APP_VERSION);
+        await sendFeedback(cat.id, text, IS_WEB ? this.feedbackPlat() : "scriptable", APP_VERSION);
         this.fbDraft = ""; this.fbCat = "";
         await this.ui.toast("已送出，謝謝你的回饋");
         return true;
@@ -5551,7 +5551,7 @@ class App {
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
     // 從哪裡打開：那一天打開片刻的裝置，主畫面（加到主畫面的 App）和瀏覽器各幾台，分 iPhone／Android／電腦
-    const opens = (d: Day) => (["app", "web"] as const).map((m) => { const ps = ([["i", "iPhone"], ["a", "Android"], ["p", "電腦"]] as [string, string][]).map(([k, label]) => [label, d.n[`ev-o${k}-${m}-d`] || 0] as [string, number]); const all = ps.reduce((x, [, n]) => x + n, 0); return all ? `${m === "app" ? "主畫面" : "瀏覽器"} ${num(all)} 台（${ps.filter(([, n]) => n).map(([l, n]) => `${l} ${num(n)}`).join("・")}）` : ""; }).filter(Boolean);
+    const opens = (d: Day) => (["app", "web"] as const).map((m) => { const ps = ([["g", "Android App"], ["i", "iPhone"], ["a", "Android"], ["p", "電腦"]] as [string, string][]).map(([k, label]) => [label, d.n[`ev-o${k}-${m}-d`] || 0] as [string, number]); const all = ps.reduce((x, [, n]) => x + n, 0); return all ? `${m === "app" ? "主畫面" : "瀏覽器"} ${num(all)} 台（${ps.filter(([, n]) => n).map(([l, n]) => `${l} ${num(n)}`).join("・")}）` : ""; }).filter(Boolean);
     const accts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"]]);
     const acts = (d: Day) => pick(d, [["act-vote", "評分"], ["act-note", "貼文／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
@@ -8157,6 +8157,8 @@ class App {
   }
 
   // ── 網頁版：加到主畫面 ──
+  /** 意見回饋記哪一種：Google Play 的 Android App／從主畫面開的網頁版／瀏覽器 */
+  feedbackPlat(): string { return (globalThis as any).__twa ? "android-app" : this.isStandalone() ? "web-app" : "web"; }
   /** 已經是從主畫面開啟的（獨立視窗，沒有瀏覽器的網址列） */
   /** 手機或平板（桌面瀏覽器不主動跳「加到主畫面」那一頁；首頁那一條提醒照舊） */
   isPhone(): boolean {
@@ -10065,7 +10067,7 @@ class App {
       const text = build();
       if (Array.from(text).length > FEEDBACK_MAX) { await this.ui.toast("內容太長了：少選幾個，或把補充說明寫短一點，其餘的分次回報"); return; }
       try {
-        await sendFeedback("data", text, this.isStandalone() ? "web-app" : "web", APP_VERSION);
+        await sendFeedback("data", text, this.feedbackPlat(), APP_VERSION);
         this.showRep = null; this.fbForce = true;
         await this.ui.toast("已送出，謝謝你的回報。處理進度在設定的「意見回饋」");
         this.back();
