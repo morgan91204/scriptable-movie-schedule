@@ -195,13 +195,16 @@ if (cmd === "parse") {
   fs.writeFileSync(`${a1}/idx.json`, JSON.stringify(idx || {})); // 每份最後傳上來的時間（狀況頁看哪一間多久沒存到：report）
   const got = [], old = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl)-(?:\d+|diag|acc)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
-    if (Date.now() - (Number(v.at) || 0) > FRESH) { old.push(src); continue; }
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl)-(?:\d+|diag|acc|s\d)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
+    // 站長用捷徑從 Facebook 分享上傳的場次圖（<代號>-s1…s4，一週一次）：三天內的都拿，資料流程停過幾小時也不會漏
+    const shot = /-s\d$/.test(src);
+    if (Date.now() - (Number(v.at) || 0) > (shot ? 3 * 864e5 : FRESH)) { old.push(src); continue; }
     try {
       const r = await fetch(`${API}/get/${src}`, { headers: H, signal: AbortSignal.timeout(60000) });
       if (r.status !== 200) continue;
-      const body = zlib.gunzipSync(Buffer.from(await r.arrayBuffer()));
-      fs.writeFileSync(`${a1}/${src}${src === "st" ? ".json" : src === "log" ? ".txt" : ".html"}`, body);
+      const raw = Buffer.from(await r.arrayBuffer());
+      const body = raw[0] === 0x1f && raw[1] === 0x8b ? zlib.gunzipSync(raw) : raw; // Mac 傳的是 gzip；捷徑傳的圖片是原檔
+      fs.writeFileSync(`${a1}/${src}${src === "st" ? ".json" : src === "log" ? ".txt" : shot ? ".jpg" : ".html"}`, body);
       fs.writeFileSync(`${a1}/${src}.at`, String(Number(r.headers.get("x-at")) || v.at));
       got.push(src);
     } catch (_) {}

@@ -1,8 +1,10 @@
 // 只在 Facebook 粉絲專頁貼場次圖的戲院（2026-12 先試員林影城）：Mac Mini 不登入開專頁、記下貼文大圖（tools/mac/vs.applescript 的 fbPage），
 // 這裡把沒看過的圖交給 Claude 讀（ANTHROPIC_API_KEY；一張圖只讀一次），讀出來檢查過才收，跟開眼同一天比對，結果印在紀錄裡。
+// 另一條路：站長在手機上看到新貼文時，用 iPhone 捷徑把場次圖分享上傳（<代號>-s1…s4，Mac 的同一個入口；tools/mac.mjs 下載成 .jpg），一樣交給 Claude 讀。
 // 試用期間只發佈成 data/fbsched.json、不放進 App；比對一兩週都對得上再接進場次。
 // 用法：node tools/fbsched.mjs <Mac 的資料夾> <上一份 fbsched.json> <開眼 at.json> <輸出>
 import fs from "node:fs";
+import crypto from "node:crypto";
 import sharp from "sharp";
 
 const PAGES = { yl: { name: "員林影城", at: "t04703" } };
@@ -65,24 +67,31 @@ for (const [code, pg] of Object.entries(PAGES)) {
   d.name = pg.name;
   const note = (r) => { (d.hist ||= []).push({ at: Date.now(), r }); d.hist = d.hist.slice(-12); }; // 狀況頁（tools/mac.mjs report）看最近幾張讀了什麼
   const f = `${macDir}/${code}-0.html`;
-  const list = fs.existsSync(f) ? JSON.parse(((/<pre id="fb">([\s\S]*?)<\/pre>/.exec(fs.readFileSync(f, "utf8")) || [])[1] || "[]").replace(/&quot;/g, '"').replace(/&amp;/g, "&")) : [];
+  const feed = fs.existsSync(f) ? JSON.parse(((/<pre id="fb">([\s\S]*?)<\/pre>/.exec(fs.readFileSync(f, "utf8")) || [])[1] || "[]").replace(/&quot;/g, '"').replace(/&amp;/g, "&")) : [];
+  // 捷徑上傳的圖排前面（站長挑過的，一定是新的場次圖）；同一張圖用內容算代號，重傳不會再讀一次
+  const shots = fs.existsSync(macDir) ? fs.readdirSync(macDir).filter((n) => new RegExp(`^${code}-s\\d\\.jpg$`).test(n)).sort() : [];
+  const list = [
+    ...shots.map((n) => { const buf = fs.readFileSync(`${macDir}/${n}`); return { key: "s-" + crypto.createHash("sha1").update(buf).digest("hex").slice(0, 20), alt: "", get: async () => buf, from: "捷徑" }; }),
+    ...feed.map((im) => ({ key: (() => { try { return new URL(im.src).pathname.split("/").pop(); } catch (_) { return ""; } })(), alt: im.alt, from: "feed",
+      get: async () => { const r = await fetch(im.src, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`圖下載不到（${r.status}）`); return Buffer.from(await r.arrayBuffer()); } })),
+  ];
   d.imgs = list.length;
   if (list.length) d.got = Date.now();
   let tried = 0;
   for (const im of list) {
-    const key = (() => { try { return new URL(im.src).pathname.split("/").pop(); } catch (_) { return ""; } })();
+    const key = im.key;
     if (!key || d.seen[key]) continue;
     if (!process.env.ANTHROPIC_API_KEY) { console.log(`${pg.name}：有新的圖，沒有 ANTHROPIC_API_KEY，先不讀`); break; }
     if (tried++ >= 4) break; // 一輪最多讀 4 張
     d.seen[key] = Date.now();
     try {
-      const r = await fetch(im.src, { signal: AbortSignal.timeout(30000) });
-      if (!r.ok) { console.log(`${pg.name}：圖下載不到（${r.status}）`); note(`圖下載不到（${r.status}）`); continue; }
-      const got = check(await readImage(Buffer.from(await r.arrayBuffer()), pg.name, im.alt));
+      let buf;
+      try { buf = await im.get(); } catch (e) { console.log(`${pg.name}：${e.message}`); note(e.message); continue; }
+      const got = check(await readImage(buf, pg.name, im.alt));
       if (!got) { console.log(`${pg.name}：${key} 不是場次表或讀出來不合理，不用`); note("不是場次表，或讀出來不合理，不用"); continue; }
       for (const [day, l] of Object.entries(got)) d.days[day] = l.sort((a, b) => a[0].localeCompare(b[0]));
       console.log(`${pg.name}：${key} 讀到 ${Object.keys(got).join("、")}`);
-      note(`讀到 ${Object.keys(got).sort().map((x) => x.slice(5).replace("-", "/")).join("、")}，${Object.values(got).reduce((a, l) => a + l.length, 0)} 場`);
+      note(`${im.from === "捷徑" ? "（捷徑）" : ""}讀到 ${Object.keys(got).sort().map((x) => x.slice(5).replace("-", "/")).join("、")}，${Object.values(got).reduce((a, l) => a + l.length, 0)} 場`);
     } catch (e) { console.log(`${pg.name}：讀圖失敗（${e.message}）`); note("讀圖失敗"); }
   }
   for (const day of Object.keys(d.days)) if (day < today) delete d.days[day];
@@ -98,6 +107,6 @@ for (const [code, pg] of Object.entries(PAGES)) {
     d.cmp.push({ day, fb: mine.size, at: theirs.size, same, onlyFb: [...mine].filter((t) => !theirs.has(t)), onlyAt: [...theirs].filter((t) => !mine.has(t)) });
     console.log(`${pg.name} ${day}：Facebook ${mine.size} 個時間、開眼 ${theirs.size} 個，相同 ${same} 個；只在 Facebook：${[...mine].filter((t) => !theirs.has(t)).join(" ") || "無"}；只在開眼：${[...theirs].filter((t) => !mine.has(t)).join(" ") || "無"}`);
   }
-  if (!list.length) console.log(`${pg.name}：這次 Mac 沒有存到粉絲專頁的圖`);
+  if (!list.length) console.log(`${pg.name}：這次沒有粉絲專頁的圖（feed、捷徑都沒有）`);
 }
 fs.writeFileSync(outPath, JSON.stringify(data));

@@ -1,0 +1,34 @@
+# 把 iPhone 捷徑上傳 Facebook 場次圖用的金鑰交給網頁版伺服器（只能手動執行；換新的金鑰時再跑一次）。
+# 用途：站長在手機上看到只在 Facebook 貼場次的戲院（員林影城）有新貼文時，用捷徑把場次圖分享上傳（web/push.js 的 handleMac）；
+#       這把金鑰只能上傳「<戲院代號>-s1～s4」這幾格圖片，讀不到也改不到 Mac Mini 的其他內容，每天最多 40 張。
+# 做法：自己產生一串至少 16 個字的亂碼（例如 Mac 終端機打 openssl rand -hex 24），貼到 GitHub 這個程式庫的
+#       Settings → Secrets and variables → Actions，建一個叫 SHOT_KEY 的 secret，再跑這個流程；同一串也貼進捷徑。
+# 想關掉（例如手機掉了）：到 Cloudflare 把 SHOT_KEY 這個 Worker 密鑰刪掉，或換一串新的再跑一次。
+name: 把 iPhone 捷徑的金鑰交給網頁版伺服器
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 先確認金鑰夠長
+        env:
+          KEY: ${{ secrets.SHOT_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "還沒有 SHOT_KEY 這個 secret"; exit 1; fi
+          if [ "${#KEY}" -lt 16 ]; then echo "金鑰太短（至少 16 個字）"; exit 1; fi
+          echo "長度沒問題"
+      - name: 存成 Cloudflare 的加密設定
+        working-directory: web
+        env:
+          KEY: ${{ secrets.SHOT_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 817e94b26f15cb4cedfde46021b6f0fe
+        run: printf '%s' "$KEY" | npx wrangler@4 secret put SHOT_KEY > /dev/null && echo "已存好"

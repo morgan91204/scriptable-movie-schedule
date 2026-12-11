@@ -342,6 +342,16 @@ export class PushHub {
     }
     const buf = await req.arrayBuffer();
     if (!buf.byteLength || buf.byteLength > MAC_MAX) return json({ error: "size" }, 413);
+    // 捷徑上傳的場次圖（<代號>-s1～s4）：只收 JPEG、PNG（捷徑先轉成 JPEG），全部加起來每天最多 40 張
+    if (/-s\d$/.test(m[2])) {
+      const b = new Uint8Array(buf.slice(0, 12));
+      const img = (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50);
+      if (!img) return json({ error: "not an image" }, 415);
+      const dk = "macshot:" + new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+      const n = (Number(await this.state.storage.get(dk)) || 0) + 1;
+      if (n > 40) return json({ error: "今天上傳太多次了" }, 429);
+      await this.state.storage.put(dk, n);
+    }
     const at = Date.now();
     await this.state.storage.put("mac:" + m[2], { at, buf });
     idx[m[2]] = { at, n: buf.byteLength };
@@ -1230,11 +1240,20 @@ export async function handlePush(req, env, path) {
 const MAC_MAX = 1900000;
 export async function handleMac(req, env, path) {
   const want = String(env.MAC_KEY || "");
-  if (want.length < 16) return json({ error: "not available" }, 404);
   const got = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!timingSafeEqual(got, want)) return json({ error: "bad key" }, 401);
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
   const sub = path.replace("/api/mac", "/mac");
+  // 站長手機的 iPhone 捷徑（從 Facebook 分享場次圖）用另一把金鑰 SHOT_KEY：只能上傳「<戲院代號>-s1～s4」這幾格，讀不到、也改不到 Mac 的其他內容；
+  // 手機掉了換這把就好，不用動 Mac。沒設 SHOT_KEY 這條路就不存在。每天上傳次數另有上限（hub 的 mac()）。
+  const shotKey = String(env.SHOT_KEY || "");
+  if (shotKey.length >= 16 && timingSafeEqual(got, shotKey)) {
+    if (!/^\/mac\/put\/[a-z]{2,6}-s[1-4]$/.test(sub)) return json({ error: "not allowed" }, 403);
+    if (req.method !== "PUT" && req.method !== "POST") return json({ error: "method" }, 405);
+    if (Number(req.headers.get("content-length") || 0) > MAC_MAX) return json({ error: "too large" }, 413);
+    return hub.fetch(new Request("https://hub" + sub, { method: "POST", body: await req.arrayBuffer() }));
+  }
+  if (want.length < 16) return json({ error: "not available" }, 404);
+  if (!timingSafeEqual(got, want)) return json({ error: "bad key" }, 401);
   if (/^\/mac\/put\//.test(sub)) {
     if (req.method !== "PUT" && req.method !== "POST") return json({ error: "method" }, 405);
     if (Number(req.headers.get("content-length") || 0) > MAC_MAX) return json({ error: "too large" }, 413);
