@@ -9,6 +9,16 @@
 3. App 名稱用「**片刻**」，App Store 上的名稱和副標題補上用途（見下）。
 4. **先只做 iPhone**（iPad 用相容模式，但送審前要在 iPad 上看過不跑版）。
 5. 第一版**不做**主畫面小工具。
+6. **Android 也上架**（2026-12-11 加的）：用 TWA（Google 官方把網站包成 App 的做法，推播、登入、分享照網頁版），先開始，讓 Google Play 個人帳號規定的「12 位測試者連續 14 天封閉測試」跟 iOS 開發同時跑。
+7. iOS 在 **GitHub Actions 的 Mac 機器**編譯、上傳 TestFlight，不動站長的 Mac Mini。
+
+## 已完成（第 1 階段）
+
+- 伺服器網址改成一個設定：殼的首頁先設 `window.__API_BASE`（正式站網址），`web/shim.ts` 把 `/api/`、`/img/`、`/og/`、`/version.json`、`/s` 改打那裡；網頁版不設，照舊打自己。
+- 伺服器只對 App 的來源（`capacitor://localhost`、`https://localhost`）開放跨網域（`web/worker.js` 的 `corsOf`）。
+- 評分來源可以單獨不顯示：殼設 `window.__HIDE_RATINGS`（`core.rateShown`），網頁版不受影響。
+- 封鎖使用者、關於頁 TMDB 標誌、服務條款的零容忍與 24 小時內處理檢舉。
+- 還沒做：用 Apple 登入（要先有 Apple 開發者帳號）；Google 登入在 App 裡要改成系統登入視窗（第 2 階段）。
 
 ## App Store 上的名稱
 
