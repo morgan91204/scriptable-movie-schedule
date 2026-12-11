@@ -378,6 +378,7 @@
     profileInk: () => profileInk,
     profileSkipped: () => profileSkipped,
     pullRefresh: () => pullRefresh,
+    rateShown: () => rateShown,
     ratingShort: () => ratingShort,
     ratingTier: () => ratingTier,
     ratingsOfIdent: () => ratingsOfIdent,
@@ -3812,6 +3813,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const scope = `只排上映中的電影：這一週有賣出票的共 ${b.list.length} 部，已經下檔的不在裡面（看「年度」）。`;
     return by === "total" ? `${scope}${src}` : `${scope}${boxOfficeNote(b)}${src}`;
   }
+  var RATE_HIDDEN = (() => {
+    try {
+      const a = globalThis.__HIDE_RATINGS;
+      return new Set(Array.isArray(a) ? a.filter((x) => /^(imdb|tmdb|tomato|popcorn)$/.test(String(x))).map(String) : []);
+    } catch (_) {
+      return /* @__PURE__ */ new Set();
+    }
+  })();
+  var rateShown = (kind) => !RATE_HIDDEN.has(kind);
   var RATE_SOURCES = [{ id: "imdb", label: "IMDb" }, { id: "tmdb", label: "TMDB" }, { id: "tomato", label: "番茄指數（影評）" }, { id: "popcorn", label: "爆米花指數（觀眾）" }, { id: "community", label: "片刻評分（本 App）" }];
   var COMMUNITY_MIN = 3;
   function loadBoxFor(scope, sort, week) {
@@ -3841,8 +3851,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const order = sort;
     const dirs = order === "date" ? [{ id: "desc", label: "新到舊" }, { id: "asc", label: "舊到新" }] : order === "cinemas" || order === "tickets" ? [{ id: "desc", label: "多到少" }, { id: "asc", label: "少到多" }] : [{ id: "desc", label: "高到低" }, { id: "asc", label: "低到高" }];
     const dirTag = asc ? `｜${dirs[1].label}` : "";
-    const rates = RATE_SOURCES;
-    const rate = rates.some((r) => r.id === opt.rate) ? opt.rate : "imdb";
+    const rates = RATE_SOURCES.filter((r) => rateShown(r.id));
+    const rate = rates.some((r) => r.id === opt.rate) ? opt.rate : rates[0].id;
     const fewLast = opt.fewLast !== false;
     const rangeSummary = scope === "year" ? `${yearSummary} 年上映` : "上映中";
     const mdW = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
@@ -7203,7 +7213,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.11-1330",
+    version: "2026.12.11-1332",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

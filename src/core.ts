@@ -3096,6 +3096,10 @@ export function boxOfficeFooter(b: BoxOffice, by: BoxSort, years?: string[], wee
 // 範圍選「上映中」（預設）或「年度」（含已下檔）；上映中可以依本週票房、累計票房、上映日期、評分、影城數排。
 // 依票房排的時候，還在上映但沒進榜的片接在榜單後面（rest），所以上映中的片不會漏。
 /** 依評分排時可以選的評分來源 */
+// App 版（原生殼）萬一審核要求，可以不顯示某幾種評分：殼的首頁先設 window.__HIDE_RATINGS = ["imdb", "tomato", "popcorn", "tmdb"] 其中幾個。
+// 網頁版沒設，全部照常顯示。電影頁的徽章、補充說明、清單的「評分來源」都問 rateShown
+const RATE_HIDDEN: Set<string> = (() => { try { const a = (globalThis as any).__HIDE_RATINGS; return new Set(Array.isArray(a) ? a.filter((x: unknown) => /^(imdb|tmdb|tomato|popcorn)$/.test(String(x))).map(String) : []); } catch (_) { return new Set<string>(); } })();
+export const rateShown = (kind: string): boolean => !RATE_HIDDEN.has(kind);
 export const RATE_SOURCES = [{ id: "imdb", label: "IMDb" }, { id: "tmdb", label: "TMDB" }, { id: "tomato", label: "番茄指數（影評）" }, { id: "popcorn", label: "爆米花指數（觀眾）" }, { id: "community", label: "片刻評分（本 App）" }];
 /** 片刻評分至少要幾個人評過才列入排序（還擋得住「一個人打 10 分就衝第一」；人變多後可以再往上調） */
 export const COMMUNITY_MIN = 3;
@@ -3160,8 +3164,8 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const order: string = sort;
   const dirs = order === "date" ? [{ id: "desc", label: "新到舊" }, { id: "asc", label: "舊到新" }] : order === "cinemas" || order === "tickets" ? [{ id: "desc", label: "多到少" }, { id: "asc", label: "少到多" }] : [{ id: "desc", label: "高到低" }, { id: "asc", label: "低到高" }];
   const dirTag = asc ? `｜${dirs[1].label}` : ""; // 標題後面：反過來排時才標
-  const rates = RATE_SOURCES;
-  const rate = rates.some((r) => r.id === opt.rate) ? (opt.rate as string) : "imdb";
+  const rates = RATE_SOURCES.filter((r) => rateShown(r.id));
+  const rate = rates.some((r) => r.id === opt.rate) ? (opt.rate as string) : rates[0].id;
   const fewLast = opt.fewLast !== false;
   const rangeSummary = scope === "year" ? `${yearSummary} 年上映` : "上映中";
   const mdW = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-1330
+// @movie-schedule-app 電影行程 v2026.12.11-1332
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -25,6 +25,14 @@ var LANG_RE = new RegExp(`${LANG_L}(${LANG_MULTI}|[${Object.keys(LANG_ONE).join(
 var LANG_COMBO = new RegExp(`(^|[\\s/／‧・·｜|\\-])((?:[${Object.keys(LANG_ONE).join("")}]、?){2,})語${LANG_R}`, "g");
 var META_PATCH_KEEP = 3 * 36e5;
 var showtimesAt = Date.now();
+var RATE_HIDDEN = (() => {
+  try {
+    const a = globalThis.__HIDE_RATINGS;
+    return new Set(Array.isArray(a) ? a.filter((x) => /^(imdb|tmdb|tomato|popcorn)$/.test(String(x))).map(String) : []);
+  } catch (_) {
+    return /* @__PURE__ */ new Set();
+  }
+})();
 var GENRE_INTERACTIVE = 1;
 var GENRES = {
   [GENRE_INTERACTIVE]: "互動式電影",
