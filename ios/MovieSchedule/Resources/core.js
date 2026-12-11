@@ -5449,7 +5449,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const x = kind === "imdb" ? v * 10 : v;
     return x >= 75 ? "good" : x >= 60 ? "mid" : "bad";
   }
-  var SITE_URL = "https://app.twmovietime.workers.dev";
+  var SITE_URL = "https://movietimetw.com";
   var ABOUT_URL = SITE_URL + "/about/";
   var PRIVACY_URL = SITE_URL + "/privacy/";
   var TERMS_URL = SITE_URL + "/terms/";
@@ -7213,7 +7213,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.11-1605",
+    version: "2026.12.11-1743",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

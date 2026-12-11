@@ -10,7 +10,7 @@ import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNot
 // 推送本身照 Web Push 標準：內容用對方瀏覽器的公鑰加密（RFC 8291 aes128gcm），用我們的 VAPID 金鑰簽名（RFC 8292）。
 
 export const VAPID_PUBLIC = "BDfhQ0EgMXZddvvO-aD_W2j2HfsITHXglfhaXNOJH0Xw8BYnKnhUSHwM5NUj1M1lISXr-d6V6WPFNKDfMVVddNk";
-const SUBJECT = "https://app.twmovietime.workers.dev/about/"; // 推送服務出問題時可以找到我們的地方
+const SUBJECT = "https://movietimetw.com/about/"; // 推送服務出問題時可以找到我們的地方
 const NOTIFY_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/notify.json";
 // 只接受各家瀏覽器的推送服務，其他網址一律不送（不讓這個端點被拿去打別的網站）
 const PUSH_HOSTS = [/\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^android\.googleapis\.com$/];

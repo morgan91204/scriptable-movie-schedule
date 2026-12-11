@@ -2,9 +2,9 @@
 
 「影迷的每一個片刻」：免費的台灣電影工具。查場次、加入行事曆，看電影資料、票房與評分，記錄自己的片單與特典。
 
-**網址：<https://app.twmovietime.workers.dev>**
+**網址：<https://movietimetw.com>**
 
-[關於與資料來源](https://app.twmovietime.workers.dev/about/)｜[隱私權政策](https://app.twmovietime.workers.dev/privacy/)
+[關於與資料來源](https://movietimetw.com/about/)｜[隱私權政策](https://movietimetw.com/privacy/)
 
 用任何瀏覽器打開就能用，Android、電腦也可以。iPhone 用 Safari 打開後按「分享 → 加入主畫面」，就會像 App 一樣全螢幕開啟，也才收得到通知。
 
@@ -37,7 +37,7 @@
 | 類別、簡介、演職員、影人、海報 | [TMDB](https://www.themoviedb.org)（用到才查、查了才存） |
 | 影展 | 各影展官網公開的場次表 |
 
-完整的來源、授權與注意事項見[關於與資料來源](https://app.twmovietime.workers.dev/about/)。實際場次以影城公告為準；凌晨場（00:00–04:59）在影城片單上屬於前一天，請再核對電影票。
+完整的來源、授權與注意事項見[關於與資料來源](https://movietimetw.com/about/)。實際場次以影城公告為準；凌晨場（00:00–04:59）在影城片單上屬於前一天，請再核對電影票。
 
 「片刻」不販售電影票，與各影城、上述網站都沒有合作或隸屬關係。
 

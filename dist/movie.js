@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-1605
+// @movie-schedule-app 電影行程 v2026.12.11-1743
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -65,7 +65,7 @@ var WINDOWS = [
   { id: "night", label: "深夜 21 點後", from: 21 * 60, to: 29 * 60 },
   { id: "all", label: "整天", from: 0, to: 29 * 60 }
 ];
-var SITE_URL = "https://app.twmovietime.workers.dev";
+var SITE_URL = "https://movietimetw.com";
 var ABOUT_URL = SITE_URL + "/about/";
 var PRIVACY_URL = SITE_URL + "/privacy/";
 var TERMS_URL = SITE_URL + "/terms/";
@@ -2579,6 +2579,7 @@ var CHANGELOG = [
       { kind: "better", text: "影城頁：那天每部片都是同一種場次（例如官方場次）時，只在日期那一行寫一次，不再每部片重複" },
       { kind: "better", text: "已下檔的電影頁，「已經下檔」的提醒移到海報下面，一進來就看得到" },
       { kind: "better", text: "首頁更精簡：「我的收藏」只列有收藏的種類，其他收成一行說明；最上面有「加到主畫面」提醒時，下面不再重複一次" },
+      { kind: "new", text: "片刻有了好記的新網址：movietimetw.com，分享出去的連結也改用新網址。舊網址照常能用，已經加到主畫面的不用重裝" },
       { kind: "better", text: "還沒登入時，「我的個人頁」會列出登入後可以做什麼：記錄看過的片、年度回顧、追蹤片友、換手機也在" },
       { kind: "better", text: "中壢光影電影館的場次回來了：官網維護期間改照他們在活動通公告的片單" },
       { kind: "better", text: "網站換新版時會停在原本那一頁（捲到哪、打到一半的字都留著），正在打字或還沒送出時會等你離開那一頁才換；換新版後也不用整批重新下載資料" },

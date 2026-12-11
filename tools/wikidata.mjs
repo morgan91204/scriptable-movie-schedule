@@ -1,7 +1,7 @@
 // 維基數據（Wikidata）的公開對照表：IMDb 編號 → 爛番茄的電影頁。用編號查，不靠片名猜。
 // 只有伺服器的資料流程（GitHub Actions）會用，App 不會直接連維基數據。
 // 維基媒體規定請求要附聯絡方式，所以這裡的用戶端名稱帶了網站網址——這是「對外請求不帶識別資料」的唯一例外（見 CLAUDE.md），不要拿掉、也不要用在別的服務。
-const UA = "twmovietime-data/1.0 (https://app.twmovietime.workers.dev)";
+const UA = "twmovietime-data/1.0 (https://movietimetw.com)";
 const API = "https://query.wikidata.org/sparql";
 /** 一批 IMDb 編號（最多 200 個）→ { 編號: [爛番茄電影頁的代稱…] }；維基數據沒有的編號是空陣列。
  *  被限速或出錯回 null（呼叫的人這一輪就停，不重試；下一輪再查） */

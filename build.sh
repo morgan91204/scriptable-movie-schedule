@@ -71,7 +71,7 @@ cp web/pages/about.html.txt web/site/about/index.html
 cp web/pages/privacy.html.txt web/site/privacy/index.html
 cp web/pages/terms.html.txt web/site/terms/index.html
 # 搜尋引擎用：公開的頁面清單（新增公開頁面要加進來）和 robots.txt
-SITE=https://app.twmovietime.workers.dev
+SITE=https://movietimetw.com
 printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' > web/site/sitemap.xml
 for u in / /about/ /privacy/ /terms/; do printf '  <url><loc>%s%s</loc></url>\n' "$SITE" "$u" >> web/site/sitemap.xml; done
 printf '</urlset>\n' >> web/site/sitemap.xml
