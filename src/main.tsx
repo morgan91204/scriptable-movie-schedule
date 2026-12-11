@@ -6428,6 +6428,12 @@ class App {
           <Item icon="📃" title="服務條款" accent chevron={false} onTap={() => Safari.open(TERMS_URL)} />
           <Item icon="🙏" title="前往場次通" subtitle="比較各影城場次、看上映場數排行" accent chevron={false} onTap={() => Safari.open("https://twshowtimes.com/")} />
         </Section>
+        {/* TMDB 的使用規定：用到它的資料就要放它的標誌和這句聲明（標誌不可以比片刻自己的顯眼） */}
+        <div class="tmdb-cr">
+          <a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src={`${SITE_URL}/tmdb.svg`} alt="TMDB（The Movie Database）" width="98" height="13" /></a>
+          <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+          <p>本產品使用 TMDB 的 API，但並未經 TMDB 認可或認證。</p>
+        </div>
       </Page>
     );
   }
