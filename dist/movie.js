@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-1333
+// @movie-schedule-app 電影行程 v2026.12.11-1417
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2562,6 +2562,7 @@ var CHANGELOG = [
       { kind: "better", text: "別人個人頁的分享、複製連結、檢舉收進右上角的「⋯」；分享個人頁圖卡時會顯示進度" },
       { kind: "better", text: "大頭貼和片友上傳的照片載入更穩：照片服務暫時連不上時也看得到" },
       { kind: "new", text: "追蹤中的片友個人頁右上角多了鈴鐺：打開後，對方發新貼文時會通知你" },
+      { kind: "better", text: "中壢光影電影館的場次回來了：官網維護期間改照他們在活動通公告的片單" },
       { kind: "better", text: "網站換新版時會停在原本那一頁（捲到哪、打到一半的字都留著），正在打字或還沒送出時會等你離開那一頁才換；換新版後也不用整批重新下載資料" },
       { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），照日期分段、更好讀，連結也改成短短一串" }
     ]

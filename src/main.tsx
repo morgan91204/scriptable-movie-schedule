@@ -6414,6 +6414,11 @@ class App {
         <Note kind={bad.length ? "warn" : "info"} text={`Mac 最後上傳 ${d.up ? `${clockLabel(d.up)}（${ago(d.up)}）` : "沒有紀錄"}，資料流程整理於 ${clockLabel(d.updated)}。${bad.length ? `有問題 ${bad.length} 間：${bad.map(nameOf).join("、")}。` : "沒有出問題的影城。"}`} />
         {bad.length ? <Section title="有問題" hint="沒存到：這 6 小時內 Mac 沒有傳這一間；太久沒更新：超過 26 小時，App 已經改用場次通或開眼。">{bad.map((r) => row(r))}</Section> : null}
         {trial.length ? <Section title="試用中" hint="Mac 有在讀，但還沒放進 App；有解析的會拿今天的時間跟開眼比。">{trial.map((r) => row(r))}</Section> : null}
+        {trial.filter((r) => d!.daily?.[r.code]).map((r) => (
+          <Section title={`${nameOf(r)}・每天的比對`} hint="每天記第一次比得到的那一輪；列出時間不同的片（片名兩邊寫法不同的會各列一次）。">
+            {Object.entries(d!.daily![r.code]).sort(([a], [b]) => (a < b ? 1 : -1)).map(([day, x]) => <Item kv title={md(day)} right={`相同 ${x.same}／官網 ${x.mine}・開眼 ${x.at}`} subtitle={x.diff.length ? x.diff.map((f) => `${f.t}：${f.m.length ? `只在官網 ${f.m.join(" ")}` : ""}${f.m.length && f.a.length ? "；" : ""}${f.a.length ? `只在開眼 ${f.a.join(" ")}` : ""}`).join("\n") : "全部一樣"} chevron={false} />)}
+          </Section>
+        ))}
         {fbs.map(([, f]) => (
           <Section title={`${f.name}・Facebook 讀圖`} hint="Mac 不登入開粉絲專頁，記下貼文的大圖，資料流程交給 Claude 讀；試用期間只跟開眼比，不放進 App。">
             <Item kv title="這一輪存到的圖" right={`${f.imgs} 張`} subtitle={f.got ? `上次有圖：${clockLabel(f.got)}（${ago(f.got)}）` : "還沒有存到過"} chevron={false} />

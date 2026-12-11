@@ -299,6 +299,30 @@ export function ximen(pages) {
   return out;
 }
 
+/** 中壢光影：官網停用（2026-12 維護公告），片單改公告在 ACCUPASS 活動通。Mac 用 curl 讀主辦單位頁（zl-acc），
+ *  頁面裡的資料有每一場活動：「【銀色冬季】12/11 片名 English + 映後座談」、開始時間（UTC）。工作坊、導讀課這類不是放映的不收 */
+export function zl(pages) {
+  const s = {};
+  const html = (pages.find((p) => /accupass\.com/.test(p.html.slice(0, 300))) || {}).html || "";
+  let data = "";
+  for (const m of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) { try { data += JSON.parse(m[1]); } catch (_) {} }
+  for (const m of data.matchAll(/"name":"((?:[^"\\]|\\.)*)","startDateTime":"(\d{4}-\d\d-\d\dT\d\d:\d\d):\d\d","endDateTime":"[^"]*","timeZone":8/g)) {
+    let name = tidy(JSON.parse(`"${m[1]}"`));
+    const tag = /^【([^】]*)】/.exec(name);
+    if (!tag || /教育|推廣|工作坊|講座|課|導讀|研習|營/.test(tag[1])) continue;
+    name = name.slice(tag[0].length).replace(/^\s*\d{1,2}\/\d{1,2}\s*/, "");
+    const talk = /\+\s*映後(座談|QA|Q&A)/i.test(name);
+    name = name.replace(/\s*\+\s*映後.*$/i, "").trim();
+    // 中文片名後面接英文片名（英文裡也可能有全形冒號）：只留中文那段
+    const zh = /^(.*?[\u3000-\u9fff\uff00-\uffef])\s+(?=[A-Za-z0-9])/.exec(name);
+    const title = (zh ? zh[1] : name).trim();
+    // 片長不填：活動時間含映後座談，不是片長（App 照電影資料的片長）
+    const at = new Date(Date.parse(m[2] + ":00Z") + 8 * 3600e3).toISOString();
+    add(s, at.slice(0, 10), title, 0, "", lab(talk ? "映後座談" : ""), at.slice(11, 16));
+  }
+  return s;
+}
+
 export const MAC_SITES = {
   // 喜樂今日：2026-12-10 照官網（場次表＋其他日期向官網要的 ximen-9）跟場次通逐天比，12/10–12/15 每一場都一樣（只有一場片名多寫「(特別場)」），官網還多了已開賣的 12/16 以後，使用者同意放進 App
   ximen: ["century-ximen", ximen],
@@ -313,6 +337,8 @@ export const MAC_SITES = {
   // 國家影視聽中心（tfai）：開眼沒有，不在這裡；資料流程放進官網來源那一份（tools/tw.mjs 的 tfaiMac，App 端 core.EXTRA）
   // 威尼斯（vn）先不用：2026-12-10 那一輪只存到今天的第 1 頁（共 5 頁），只有開眼的 1/4；vs.applescript 已改成翻頁、帶日期，等新的一輪核對過再開
   // 環球中華（uch）、嘉年華（jn）：2026-12-10 那一輪只存到「請選擇觀看日期」那一頁（日期寫成 2026.12.10，沒認出是日期選單）；vs.applescript 已改，等有場次的頁面再寫解析
+  // 中壢光影：官網停用，照 ACCUPASS 活動通的片單（開眼沒有這間的場次；2026-12-11 起）
+  zl: ["at-t03312", zl],
   // 喜樂今日（ximen）、中壢光影（zl）：官網憑證有問題，Safari 打不開；改由 run.sh 用 curl -k 讀（站長同意的），等頁面再寫解析
 };
 

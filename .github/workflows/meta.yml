@@ -91,7 +91,9 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/fbsched.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-fbsched.json" || echo "還沒有 fbsched.json"
           node tools/fbsched.mjs "$RUNNER_TEMP/mac" "$RUNNER_TEMP/prev-fbsched.json" "$RUNNER_TEMP/at.json" "$RUNNER_TEMP/fbsched.json" || echo "Facebook 場次圖這次略過"
           # 管理員專區「Mac Mini 抓取狀況」：每一間存到幾頁、App 用到幾場、Mac 那一輪怎麼說（見 tools/mac.mjs report）
-          node tools/mac.mjs report "$RUNNER_TEMP/mac" "$RUNNER_TEMP/showtimes.json" "$RUNNER_TEMP/official.json" "$RUNNER_TEMP/at.json" "$RUNNER_TEMP/fbsched.json" "$RUNNER_TEMP/mac-status.json" || echo "Mac Mini 抓取狀況這次略過"
+          # 上一份留著每天的比對紀錄（試用中的影城，留 14 天）
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/mac-status.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-mac-status.json" || echo "還沒有 mac-status.json"
+          node tools/mac.mjs report "$RUNNER_TEMP/mac" "$RUNNER_TEMP/showtimes.json" "$RUNNER_TEMP/official.json" "$RUNNER_TEMP/at.json" "$RUNNER_TEMP/fbsched.json" "$RUNNER_TEMP/mac-status.json" "$RUNNER_TEMP/prev-mac-status.json" || echo "Mac Mini 抓取狀況這次略過"
       - name: Mac Mini 傳上來的原始內容（核對解析用，留 2 天）
         uses: actions/upload-artifact@v4
         with:

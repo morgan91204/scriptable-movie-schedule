@@ -150,7 +150,7 @@ function parseDir(dir) {
   const files = fs.existsSync(a1) ? fs.readdirSync(a1) : [];
   for (const [pre, [id, parse]] of Object.entries(MAC_SITES)) {
     // 美麗新一間一頁：mn-1004.html
-    const names = files.filter((f) => new RegExp(`^${pre}(-\\d+)?\\.html$`).test(f)).sort((x, y) => parseInt(x.slice(pre.length + 1)) - parseInt(y.slice(pre.length + 1)));
+    const names = files.filter((f) => new RegExp(`^${pre}(-(\\d+|acc))?\\.html$`).test(f)).sort((x, y) => parseInt(x.slice(pre.length + 1)) - parseInt(y.slice(pre.length + 1)));
     if (!names.length) continue;
     let schedules = {};
     try { schedules = parse(names.map((f) => ({ n: f, html: fs.readFileSync(`${a1}/${f}`, "utf8") })), today); } catch (e) { log.push(`${pre} 解析失敗`); continue; }
@@ -215,8 +215,12 @@ if (cmd === "parse") {
   console.log(`Mac Mini：最後一次上傳 ${at ? new Date(at + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ") : "沒有"}；拿到 ${got.length} 份（${got.join("、")}）${old.length ? `；太舊不用 ${old.length} 份` : ""}`);
 } else if (cmd === "report") {
   // 管理員專區「Mac Mini 抓取狀況」：一間一行（最後存到、頁數、App 用到的今天場次、狀態、Mac 那一輪怎麼說），加上 Facebook 讀圖和 Mac 的 log
-  // node tools/mac.mjs report <Mac 資料夾> <showtimes.json> <official.json> <開眼 at.json> <fbsched.json> <輸出>
-  const [, dir, stPath, offPath, atPath, fbPath, outPath] = process.argv.slice(2);
+  // node tools/mac.mjs report <Mac 資料夾> <showtimes.json> <official.json> <開眼 at.json> <fbsched.json> <輸出> [上一份輸出]
+  const [, dir, stPath, offPath, atPath, fbPath, outPath, prevPath] = process.argv.slice(2);
+  // 試用中的影城每天記一筆比對（官網幾場、開眼幾場、相同幾場、哪幾部片時間不同），留 14 天：
+  // 一天只記第一次比得到的那一輪（白天越晚，官網越常把已開演的場次拿掉，比較不準）
+  const prevDaily = (read(prevPath || "") || {}).daily || {};
+  const daily = {};
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const idx = read(`${dir}/idx.json`) || {}, st = read(stPath) || {}, off = read(offPath) || {}, atd = read(atPath)?.days || {}, fb = read(fbPath) || {};
   const wrong = read(`${dir}/wrong.json`) || [];
@@ -279,18 +283,34 @@ if (cmd === "parse") {
       let sch = {};
       try { sch = parse(names.map((f) => ({ n: f, html: fs.readFileSync(`${dir}/${f}`, "utf8") })), today); } catch (_) { r.note = "解析失敗"; return; }
       const mine = new Set((sch[today] || []).flatMap((x) => x.versions.flatMap((v) => v.times)));
-      const theirs = new Set((atId ? atd[atId]?.[today]?.movies || [] : []).flatMap((x) => x.versions.flatMap((v) => v.times)));
+      const atToday = atId ? atd[atId]?.[today]?.movies || [] : [];
+      const theirs = new Set(atToday.flatMap((x) => x.versions.flatMap((v) => v.times)));
       r.today = mine.size;
       r.cmp = atId ? { mine: mine.size, at: theirs.size, same: [...mine].filter((t) => theirs.has(t)).length } : null;
       r.note = `解析出 ${Object.keys(sch).length} 天`;
       // 半夜到清晨開眼還沒有今天的場次（頁面是空的）：這時不算比對，免得看起來全部對不上
       if (r.cmp && !r.cmp.at) { r.cmp = null; r.note += "・開眼還沒有今天的場次，先不比"; }
+      // 每天的比對紀錄：照片名比時間（片名兩邊寫法不同的，會兩邊各列一次）
+      const hist = { ...(prevDaily[code] || {}) };
+      if (r.cmp && !hist[today]) {
+        const key = (t) => String(t || "").normalize("NFKC").replace(/[\s:：·・\-－!！?？,，.。'"「」『』()（）]/g, "").toLowerCase();
+        const byTitle = (list) => { const o = {}; for (const x of list) { const k = key(x.title); (o[k] = o[k] || { t: x.title, s: new Set() }); for (const v of x.versions) for (const t of v.times) o[k].s.add(t); } return o; };
+        const a = byTitle(sch[today] || []), b = byTitle(atToday), diff = [];
+        for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+          const x = a[k]?.s || new Set(), y = b[k]?.s || new Set();
+          const onlyMine = [...x].filter((t) => !y.has(t)).sort(), onlyAt = [...y].filter((t) => !x.has(t)).sort();
+          if (onlyMine.length || onlyAt.length) diff.push({ t: (a[k] || b[k]).t, m: onlyMine, a: onlyAt });
+        }
+        hist[today] = { t: Date.now(), mine: r.cmp.mine, at: r.cmp.at, same: r.cmp.same, diff: diff.slice(0, 20) }; // t：哪一輪比的；at：開眼幾場
+      }
+      const keep = Object.keys(hist).sort().slice(-14);
+      if (keep.length) daily[code] = Object.fromEntries(keep.map((d) => [d, hist[d]]));
     });
   }
   const up = Math.max(0, ...Object.values(idx).map((v) => Number(v.at) || 0));
   const fbOut = {};
   for (const [code, d] of Object.entries(fb)) fbOut[code] = { name: d.name || code, imgs: d.imgs || 0, got: d.got || 0, hist: (d.hist || []).slice(-8), cmp: d.cmp || [], days: Object.keys(d.days || {}).length };
-  fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), up, rows, fb: fbOut, log: logLines.slice(-30) }));
+  fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), up, rows, fb: fbOut, log: logLines.slice(-30), daily }));
   console.log(`Mac Mini 抓取狀況：${rows.length} 列，${rows.filter((r) => r.state === "use").length} 間使用中`);
 } else if (cmd === "stale") {
   const d = read(a1);

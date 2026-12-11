@@ -5216,7 +5216,9 @@ export async function loadDataStatus(): Promise<{ at: number; flows: Record<stri
 // ── Mac Mini 抓取狀況（管理員）：資料流程整理好的一份（tools/mac.mjs report → data/mac-status.json）──
 export interface MacRow { g: string; code: string; name: string; id: string; at: number; pages: number; today: number; state: "use" | "trial" | "miss" | "block" | "wrong" | "old"; note: string; mac?: string /* Mac 那一輪自己寫的結果 */; diag?: string /* 一頁都沒存到時 Mac 留的診斷 */; cmp?: { mine: number; at: number; same: number } | null }
 export interface MacFb { name: string; imgs: number; got: number; hist: { at: number; r: string }[]; cmp: { day: string; fb: number; at: number; same: number; onlyFb?: string[]; onlyAt?: string[] }[]; days: number }
-export interface MacStatus { updated: number; up: number; rows: MacRow[]; fb: Record<string, MacFb>; log: string[] }
+/** 試用中影城某一天的比對：t 哪一輪比的、mine 官網幾場、at 開眼幾場、same 相同幾場、diff 時間不同的片（m 只在官網、a 只在開眼） */
+export interface MacDay { t: number; mine: number; at: number; same: number; diff: { t: string; m: string[]; a: string[] }[] }
+export interface MacStatus { updated: number; up: number; rows: MacRow[]; fb: Record<string, MacFb>; log: string[]; daily?: Record<string, Record<string, MacDay>> }
 export const MAC_STATE: Record<MacRow["state"], string> = { use: "使用中", trial: "試用中", miss: "沒存到", block: "被擋了", wrong: "存錯頁", old: "太久沒更新" };
 export async function loadMacStatus(): Promise<MacStatus> {
   const d = JSON.parse(await getText(SHOWTIMES_URL.replace(/showtimes\.json$/, `mac-status.json?t=${Date.now()}`))) as MacStatus;
