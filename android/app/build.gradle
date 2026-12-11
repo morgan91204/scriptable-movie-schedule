@@ -5,6 +5,9 @@ plugins {
 // 網站網址與 App 代號：改網址時這裡、AndroidManifest 的 intent-filter、網頁伺服器的 /.well-known/assetlinks.json 要一起改
 def host = "movietimetw.com"
 
+// 產出的檔名：movietimetw-release.apk／.aab
+base { archivesName = "movietimetw" }
+
 android {
     namespace "com.movietimetw.app"
     compileSdk 36
