@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-1453
+// @movie-schedule-app 電影行程 v2026.12.11-1605
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1171,6 +1171,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rec-quick .cm-tag{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;line-height:1;cursor:pointer}
 .rec-quick .cm-tag svg{width:14px;height:14px;flex:none}
 .rec-need{color:var(--orange-t)}
+.me-intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:var(--gap-s) 0 var(--gap-m)}
+.me-art{line-height:0;margin-bottom:var(--gap-s)}
+.me-intro b{font-size:var(--t-h3);font-weight:700}
+.me-intro span{font-size:var(--t-sub2);color:var(--fg2)}
+.me-perk{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.me-perk-i{flex:none;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--chip);color:var(--accent)}
+.me-perk>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.me-perk b{font-size:var(--t-call);font-weight:600}
+.me-perk span{font-size:var(--t-foot);color:var(--fg2)}
+.me-login .btn{margin-top:var(--gap-m);display:flex;align-items:center;justify-content:center}
 .rec-in{margin:0 -14px;border-top:1px solid var(--line)}
 .rec-in .item:last-child{border-bottom:1px solid var(--line)}
 .en-posts{margin-bottom:var(--gap-s)}
@@ -2566,6 +2576,10 @@ var CHANGELOG = [
       { kind: "better", text: "大頭貼和片友上傳的照片載入更穩：照片服務暫時連不上時也看得到" },
       { kind: "new", text: "追蹤中的片友個人頁右上角多了鈴鐺：打開後，對方發新貼文時會通知你" },
       { kind: "better", text: "選「哪一天看的」更清楚：今天、昨天、其他日期、不記得日期四個選項一排，選中的會亮起來" },
+      { kind: "better", text: "影城頁：那天每部片都是同一種場次（例如官方場次）時，只在日期那一行寫一次，不再每部片重複" },
+      { kind: "better", text: "已下檔的電影頁，「已經下檔」的提醒移到海報下面，一進來就看得到" },
+      { kind: "better", text: "首頁更精簡：「我的收藏」只列有收藏的種類，其他收成一行說明；最上面有「加到主畫面」提醒時，下面不再重複一次" },
+      { kind: "better", text: "還沒登入時，「我的個人頁」會列出登入後可以做什麼：記錄看過的片、年度回顧、追蹤片友、換手機也在" },
       { kind: "better", text: "中壢光影電影館的場次回來了：官網維護期間改照他們在活動通公告的片單" },
       { kind: "better", text: "網站換新版時會停在原本那一頁（捲到哪、打到一半的字都留著），正在打字或還沒送出時會等你離開那一頁才換；換新版後也不用整批重新下載資料" },
       { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），照日期分段、更好讀，連結也改成短短一串" }

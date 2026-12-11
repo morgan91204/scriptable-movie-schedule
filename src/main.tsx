@@ -56,6 +56,15 @@ type FavPubKind = "m" | "c" | "i" | "p";
 type FavPubOn = Partial<Record<FavPubKind, boolean>>;
 /** 伺服器回的別人（或自己）開放的收藏 */
 type FavPubData = { m?: { k: string; t: string; p?: string }[]; c?: { id: string; n: string }[]; i?: string[]; p?: { id: number; n: string; img?: string }[] };
+/** 沒登入的個人頁：登入後能做的事（圖示、標題、一句說明） */
+const ME_PERKS: [string, string, string][] = [
+  ["notebook-pen", "記錄看過的片", "分數、心得、哪天在哪看、跟誰一起看"],
+  ["chart-column", "年度回顧", "一年看了幾部、最喜歡哪幾部，做成圖卡分享"],
+  ["users", "追蹤片友", "看看大家最近在看什麼、給幾分"],
+  ["smartphone", "換手機也在", "收藏、待看清單和設定跟著帳號走"],
+];
+/** 沒登入的個人頁上面的小插圖：三張散開的海報＋一顆星（顏色跟著主題色，深淺色都看得清楚） */
+const ME_ART = '<svg viewBox="0 0 160 100" width="160" height="100"><g stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"><rect x="22" y="22" width="44" height="62" rx="6" transform="rotate(-12 44 53)" fill="var(--card)"/><rect x="94" y="22" width="44" height="62" rx="6" transform="rotate(12 116 53)" fill="var(--card)"/><rect x="56" y="12" width="48" height="68" rx="6" fill="var(--accent)" fill-opacity=".14"/></g><path d="M80 30l5.3 10.8 11.9 1.7-8.6 8.4 2 11.8L80 57.1l-10.6 5.6 2-11.8-8.6-8.4 11.9-1.7z" fill="#ffcc00" stroke="#e0a800" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 const FAV_PUB_KINDS: { id: FavPubKind; label: string; unit: string; icon: string }[] = [
   { id: "m", label: "電影", unit: "部", icon: "🎞" }, { id: "c", label: "影城", unit: "間", icon: "🎦" }, { id: "i", label: "發行商", unit: "家", icon: "🏢" }, { id: "p", label: "影人", unit: "位", icon: "👤" },
 ];
@@ -915,6 +924,7 @@ class App {
     if (favJob && !favGot) this.late = [...(this.late || []), favJob];
     const favRows: FavRow[] = favGot || [];
     const openFav = (r: FavRow) => this.openFavRow(r);
+    const favEmpty = ([["c", "影城"], ["m", "電影"], ["p", "影人"], ["i", "發行商"]] as const).filter(([k]) => !favN[k]).map(([, n]) => n);
     const favNone = !this.settings.favorites.length && !favMovies.length && !favIssuers.length && !(this.settings.favPeople || []).length;
     // 收藏發行商近 30 天的新片（展開那一組才讀票房資料；讀太久就先不標，讀好再補上）
     const issJob = this.favIssOpen && favIssuers.length ? loadBoxOfficeFull().catch(() => null) : null;
@@ -1094,12 +1104,15 @@ class App {
         <section class="sec fav-acc">
           <h2 class="sec-title">我的收藏</h2>
           <div class="group">
+            {favN.c ? <>
             <Item head icon="🎦" title="影城" right={favN.c ? `${favN.c} 間` : "還沒有"} open={favTab === "c"} chevron={false} onTap={() => favPick("c")} action={{ label: favTab === "c" ? "▾" : "▸", hint: favTab === "c" ? "收合收藏的影城" : "展開收藏的影城", onTap: () => favPick("c") }} />
             {favTab === "c" ? <div class="fav-panel">{favs.length ? [
               ...favs.slice(0, favLim("c")).map((c) => <Item title={cinemaLabel(c.name)} right={favs.some((x) => x.city !== c.city) ? `${c.city.replace(/[市縣]$/, "")} ${c.district}`.trim() : c.district} onTap={() => this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`)} />),
               favMore("c", favs.length, "間"),
               <Item title="管理收藏影城" accent onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />,
             ].join("") : <Item icon="👉" title="去找影城來收藏" subtitle={srcDown && this.settings.favorites.length ? "影城清單暫時讀不到，等一下再試" : "搜尋或從各縣市的清單裡點愛心（♡ 變 ♥）。收藏後可以從這裡直接進那間影城。"} accent full onTap={() => { this.cinemaFavQuery = ""; this.go(() => this.cinemaManageView()); }} />}</div> : null}
+            </> : null}
+            {favN.m ? <>
             <Item head icon="🎞" title="電影" right={favN.m ? `${favN.m} 部` : "還沒有"} open={favTab === "m"} chevron={false} onTap={() => favPick("m")} action={{ label: favTab === "m" ? "▾" : "▸", hint: favTab === "m" ? "收合收藏的電影" : "展開收藏的電影", onTap: () => favPick("m") }} />
             {favTab === "m" ? <div class="fav-panel">{favMovies.length ? [
               ...(favGot ? favRows.slice(0, favLim("m")).map((r) => <Item thumb={favThumb(r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => openFav(r)} />)
@@ -1108,26 +1121,34 @@ class App {
               favMore("m", favMovies.length, "部"),
               <Item title="管理收藏電影" accent onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />,
             ].join("") : <Item icon="👉" title="去找電影來收藏" subtitle="上映中、即將上映、已下檔、影展的片都找得到，點愛心（♡ 變 ♥）就收藏" accent full onTap={() => { this.favQuery = ""; this.go(() => this.favManageView(), "讀取電影…"); }} />}</div> : null}
+            </> : null}
+            {favN.p ? <>
             <Item head icon="👤" title="影人" right={favN.p ? `${favN.p} 位` : "還沒有"} open={favTab === "p"} chevron={false} onTap={() => favPick("p")} action={{ label: favTab === "p" ? "▾" : "▸", hint: favTab === "p" ? "收合收藏的影人" : "展開收藏的影人", onTap: () => favPick("p") }} />
             {favTab === "p" ? <div class="fav-panel">{favPeople.length ? [
               ...favPeople.slice(0, favLim("p")).map((f) => this.favPersonRow(f, (pplSt || {})[f.id])),
               favMore("p", favPeople.length, "位"),
               <Item title="管理收藏影人" accent onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />,
             ].join("") : <Item icon="👉" title="去找影人來收藏" subtitle="搜尋名字後點愛心（♡ 變 ♥）就收藏；電影頁點導演、演員的名字也能進影人頁收藏" accent full onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />}</div> : null}
+            </> : null}
+            {favN.i ? <>
             <Item head icon="🏢" title="發行商" right={favN.i ? `${favN.i} 家` : "還沒有"} open={favTab === "i"} chevron={false} onTap={() => favPick("i")} action={{ label: favTab === "i" ? "▾" : "▸", hint: favTab === "i" ? "收合收藏的發行商" : "展開收藏的發行商", onTap: () => favPick("i") }} />
             {favTab === "i" ? <div class="fav-panel">{favIssuers.length ? [
               ...favIssuers.slice(0, favLim("i")).map((id) => <Item title={id} subtitle={(issRecent[id] || []).length ? `近 30 天上映：${issRecent[id].slice(0, 2).map((x) => x.name).join("、")}${issRecent[id].length > 2 ? `等 ${issRecent[id].length} 部` : ""}` : ""} right={(issRecent[id] || []).length ? `新片 ${issRecent[id].length}` : ""} onTap={() => this.openIssuer(id)} />),
               favMore("i", favIssuers.length, "家"),
               <Item title="管理收藏發行商" accent onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />,
             ].join("") : <Item icon="👉" title="去選發行商來收藏" subtitle="搜尋或從清單裡點愛心（♡ 變 ♥）。收藏後可以從這裡看它歷年發行的片" accent full onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />}</div> : null}
+            </> : null}
           </div>
+          {/* 還沒有收藏的種類不各佔一列：收成一行說明（使用者要的） */}
+          {favEmpty.length ? <p class="hint">{esc(`在${favEmpty.join("、")}頁按 ♡，就會出現在這裡。`)}</p> : null}
         </section>
         )}
         {/* 待看清單：跟收藏分開（有興趣、還沒看的片） */}
         <Section>
           <Item icon="🔖" title="待看清單" subtitle={(this.settings.watch || []).length ? "" : "有興趣、還沒看的片先記下來"} right={(this.settings.watch || []).length ? `${(this.settings.watch || []).length} 部` : ""} onTap={() => this.openWatch()} />
         </Section>
-        {this.installEntry()}
+        {/* 最上面那一條「加到主畫面」還在的時候，下面不再放一次 */}
+        {installCard ? null : this.installEntry()}
         {await this.versionNote()}
       </Page>
     );
@@ -1698,9 +1719,19 @@ class App {
     const wrap = (inner: string, name = "") => (embed ? inner : <Page title={name || "我的個人頁"} subtitle={name ? "我的個人頁" : undefined} onBack={root ? undefined : () => this.back()} left={plus} right={gear}>{inner}</Page>);
     if (!sy || !sy.on())
       return wrap(
-          <Section hint="登入後，你評過分、發過文的片會集中在這裡，換裝置也在；還可以標記看過的日期。想要的話可以取一個暱稱、公開個人頁，讓別人追蹤你，也去追蹤別人。不登入也能照常匿名評分。">
-            <Item icon="🎞" title="用 Google 登入，開始記錄" subtitle="伺服器只存帳號的識別碼（經過雜湊）；email 只留在這台裝置上顯示用" accent onTap={() => sy && sy.login()} />
-          </Section>
+          <>
+            {/* 沒登入：用白話列出登入後能做什麼（使用者要的），再給一顆登入鈕。隱私的細節在隱私權政策，這裡不講技術名詞 */}
+            <div class="me-intro">
+              <div class="me-art" aria-hidden="true">{ME_ART}</div>
+              <b>把看過的電影都記下來</b>
+              <span>登入後，這裡就是你的個人頁</span>
+            </div>
+            <Section>
+              {ME_PERKS.map(([ic, t, d]) => <div class="item me-perk"><span class="me-perk-i" aria-hidden="true">{lucide(ic, 20)}</span><div><b>{t}</b><span>{d}</span></div></div>)}
+            </Section>
+            <div class="me-login"><Button label="用 Google 登入" onTap={() => sy && sy.login()} /></div>
+            <p class="hint">不登入也能查場次、收藏和匿名評分。登入即表示同意服務條款（設定 → 關於片刻）。</p>
+          </>
       );
     let me: { user: Profile | null; counts: SocialCounts } | null = null, failed = "";
     try { me = await social("me"); } catch (e) { failed = String((e as Error)?.message || e); }
@@ -6654,6 +6685,9 @@ class App {
     const isToday = date === today;
     const now = nowHM();
     const upcoming = (t: string) => !isToday || t > now || lateIsTonight(c.source, t);
+    // 這天每部片都只有同一種版本（例如全部是「官方場次」）：寫在日期那一行一次就好，不要每部片重複
+    const labels = r ? r.movies.reduce((a, m) => a.concat(m.versions.map((v) => v.label)), [] as string[]) : [];
+    const oneLabel = labels.length && labels.every((l) => l === labels[0]) && tidyLabel(labels[0]) ? labels[0] : "";
     return (
       <Page title={cinemaLabel(c.name)} subtitle={`${c.city} ${c.district}`} ptr onBack={() => this.back()} right={<span class="bar-acts"><button class={"fav" + (fav ? " on" : "")} aria-label={fav ? "取消收藏這間影城" : "收藏這間影城"} aria-pressed={fav ? "true" : "false"} onTap={() => this.toggleFav(c)}>{lucide(fav ? "heart!" : "heart", 18)}</button>{IS_WEB ? <button class="fav share" aria-label="分享這間影城的場次" onTap={() => this.shareCinema(c, date)}>{SHARE_ICON}</button> : null}</span>}>
         {cinemaSourceWarn(c.id) ? <Note kind="warn" text={cinemaSourceWarn(c.id)} /> : null}
@@ -6679,7 +6713,7 @@ class App {
         <div data-busy="1">
           {!dates.length ? <Section><Empty icon="🗓" text="目前沒有公布的場次" /></Section> : failed ? <Section><Note kind="warn" text={failed} /></Section> : !r || !r.movies.length ? <Section><Empty icon="🎞" text="這天沒有可讀取的場次" /></Section> : (
             <section class="sec">
-              {this.repHead(`${dateLabel(date)}・${r.movies.length} 部電影`, `回報${c.name}的場次有誤`, () => {
+              {this.repHead(`${dateLabel(date)}・${r.movies.length} 部電影${oneLabel ? `・${tidyLabel(oneLabel)}` : ""}`, `回報${c.name}的場次有誤`, () => {
                 this.showRep = { by: "film", title: c.name, scope: "", rows: r!.movies.map((m) => ({ id: m.title, name: m.title, date, url: r!.sourceUrl || c.url, versions: m.versions.map((v) => ({ label: v.label, times: [...v.times].sort(byShowtime) })) })), pick: [], why: "", text: "" };
                 this.go(() => this.showReportView());
               })}
@@ -6700,7 +6734,7 @@ class App {
                       const times = [...v.times].sort(byShowtime).filter(upcoming);
                       return times.length ? (
                         <div class="cn-v">
-                          <span class="cn-label">{esc(tidyLabel(v.label))}</span>
+                          {oneLabel ? null : <span class="cn-label">{esc(tidyLabel(v.label))}</span>}
                           <div class="cn-times">
                             {times.map((t) => (
                               <button class={"tm" + (isLate(t) ? " late" : "")} onTap={() => {
@@ -8879,6 +8913,8 @@ class App {
       <Page title={x.name} subtitle={orig || `票房第 ${x.rank} 名`} onBack={() => this.back()}>
         {this.hero(e, x.name, this.infoLines({ title: x.name, orig, genres: bGenres, country: boxCountryText(x.country), runtime: runtimeLabel(x.name, x.release, boxRt), show: [{ t: x.release ? `${date} 上映` : STATUS_LABEL[boxStatus(x)], nw: true }] }), undefined, { genres: bGenres, release: x.release }, { noCommunity: true })}
         {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "top")}
+        {/* 先說清楚沒有場次，免得往下找半天（使用者要的：放在海報、按鈕下面） */}
+        <Note text="這部片已經下檔，場次通目前沒有它的場次。" />
         {this.aboutSection(x.name, about, "資料來自 TMDB。", "", { TMDB: boxTmdb })}
         {this.community(x.name, e.c)}
         {this.related(x.name, String(x.release || ""))}
@@ -8889,7 +8925,6 @@ class App {
           {this.infoRows(x, info)}
         </Section>
         {this.runsSection(x)}
-        <Note text="這部片已經下檔，場次通目前沒有它的場次。" />
       </Page>
     );
   }

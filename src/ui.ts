@@ -969,6 +969,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rec-quick .cm-tag{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;line-height:1;cursor:pointer}
 .rec-quick .cm-tag svg{width:14px;height:14px;flex:none}
 .rec-need{color:var(--orange-t)}
+.me-intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:var(--gap-s) 0 var(--gap-m)}
+.me-art{line-height:0;margin-bottom:var(--gap-s)}
+.me-intro b{font-size:var(--t-h3);font-weight:700}
+.me-intro span{font-size:var(--t-sub2);color:var(--fg2)}
+.me-perk{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.me-perk-i{flex:none;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--chip);color:var(--accent)}
+.me-perk>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.me-perk b{font-size:var(--t-call);font-weight:600}
+.me-perk span{font-size:var(--t-foot);color:var(--fg2)}
+.me-login .btn{margin-top:var(--gap-m);display:flex;align-items:center;justify-content:center}
 .rec-in{margin:0 -14px;border-top:1px solid var(--line)}
 .rec-in .item:last-child{border-bottom:1px solid var(--line)}
 .en-posts{margin-bottom:var(--gap-s)}
