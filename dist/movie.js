@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-0056
+// @movie-schedule-app 電影行程 v2026.12.11-1114
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1355,6 +1355,17 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .us-sub{flex:none;font-size:var(--t-foot);color:var(--fg2)}
 .us-follow{flex:none;margin-left:10px;padding:6px 14px;border-radius:999px;background:var(--accent);color:#fff;font-size:var(--t-sub2);font-weight:600}
 .us-follow.on{background:var(--chip);color:var(--fg2)}
+.us-two{display:flex;flex-direction:column;min-width:0}
+.pf-head{position:relative}
+.pf-head .bell.on{background:var(--chip)}
+.pf-menu-bg{position:fixed;inset:0;z-index:1}
+.pf-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:2;min-width:200px;margin-top:0;white-space:nowrap;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.pf-blk{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-s);padding:0 var(--inset) 16px;font-size:var(--t-sub);color:var(--fg2)}
+.pf-blk .us-follow{margin-left:0}
+.cb-bar{position:relative;height:4px;margin-top:14px;border-radius:2px;background:var(--chip);overflow:hidden}
+.cb-bar i{position:absolute;top:0;bottom:0;left:-40%;width:40%;border-radius:2px;background:var(--accent);animation:cb-run 1.1s ease-in-out infinite}
+@keyframes cb-run{to{left:100%}}
+@media (prefers-reduced-motion:reduce){.cb-bar i{animation-duration:2.4s}}
 .sw{flex:none;width:32px;height:32px;padding:0;border-radius:50%;border:3px solid transparent}
 .sw.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--card) inset}
 .nt-by{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:var(--t-sub2);font-weight:600;color:var(--fg)}
@@ -2534,6 +2545,8 @@ var CHANGELOG = [
     date: "2026/12/11",
     items: [
       { kind: "new", text: "「現在有什麼可以看」找到的場次可以勾幾場分享：朋友打開只會看到你挑的那幾場，改了時間或取消的也會標出來" },
+      { kind: "new", text: "可以封鎖片友：在對方個人頁右上角的「⋯」或貼文的「⋯」封鎖，之後看不到對方的貼文、對方也不能追蹤你；在「設定 → 隱私 → 封鎖名單」可以解除" },
+      { kind: "new", text: "追蹤中的片友個人頁右上角多了鈴鐺：打開後，對方發新貼文時會通知你" },
       { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），照日期分段、更好讀，連結也改成短短一串" }
     ]
   },

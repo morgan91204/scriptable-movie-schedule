@@ -745,14 +745,38 @@ g.ShareSheet.shareImageOnly = async (url: string, name: string, text = ""): Prom
 g.ShareSheet.canSendImage = (): boolean => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(["x"], { type: "image/png" })], "a.png", { type: "image/png" })] })); } catch (_) { return false; } };
 
 /** 分享個人頁：圖片＋文字＋連結；系統不能分享圖片就只分享文字 */
+/** 做圖卡要幾秒（先載字型、頭像）：蓋一層進度條，免得以為當機。做好後瀏覽器不讓直接分享（按下去太久了），就換成「分享」按鈕讓人再按一次 */
+function cardBusy(): { done: (go: () => Promise<void>) => Promise<void>; close: () => void } {
+  const el = document.createElement("div");
+  el.className = "dlg-wrap card-busy";
+  el.innerHTML = '<div class="dlg-bg"></div><div class="dlg" role="status" aria-live="polite"><div class="dlg-tx"><b>正在做個人頁圖卡…</b><p>大約幾秒鐘，做好會跳出分享選單。</p><div class="cb-bar"><i></i></div></div></div>';
+  document.body.appendChild(el);
+  const close = () => el.remove();
+  return {
+    close,
+    done: (go) => new Promise((resolve) => {
+      el.querySelector(".dlg")!.innerHTML = '<div class="dlg-tx"><b>圖卡做好了</b><p>按「分享」選要傳到哪裡。</p></div><div class="dlg-act"><button type="button" class="cb-x">取消</button><button type="button" class="ok cb-go">分享</button></div>';
+      el.querySelector(".cb-x")!.addEventListener("click", () => { close(); resolve(); });
+      el.querySelector(".cb-go")!.addEventListener("click", () => { close(); go().finally(resolve); });
+    }),
+  };
+}
 g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
+  const busy = cardBusy();
   try {
     const blob = await profileCard(spec);
     const file = blob ? new File([blob], "pianke-profile.png", { type: "image/png" }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: items.join("\n") }); return; } catch (e) { if ((e as any)?.name === "AbortError") return; }
+      const share = () => navigator.share({ files: [file], text: items.join("\n") });
+      busy.close();
+      try { await share(); return; } catch (e) {
+        const n = (e as any)?.name;
+        if (n === "AbortError") return;
+        if (n === "NotAllowedError") { await busy.done(() => share().catch(() => undefined)); return; } // 等太久、瀏覽器不讓直接開：讓人再按一次
+      }
     }
   } catch (_) {}
+  busy.close();
   await g.ShareSheet.present(items);
 };
 

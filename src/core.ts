@@ -127,7 +127,7 @@ export const NOTIFY_KINDS: { id: NotifyKind; label: string; note: string; group:
   { id: "week", label: "全台每週新片", note: "這一週全台上映哪些片", group: "all" },
   { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
   { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
-  { id: "reply", label: "有人回覆或提到我時", note: "回覆你的貼文，或在貼文裡 @你；推、噓、讚不跳通知", group: "social" },
+  { id: "reply", label: "有人回覆、提到我時", note: "回覆你的貼文、在貼文裡 @你，或開了鈴鐺的片友發新貼文（夜間 11 點到早上 8 點先不送）；推、噓、讚不跳通知", group: "social" },
   { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：貼文被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
   { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求", group: "social" },
 ];
@@ -5135,7 +5135,7 @@ export interface FeedRef { n: string; k: string; r?: string; o?: number }
 export interface FeedSug { name: string; color: string; emoji?: string; ph?: string; n: number; same?: number }
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
 /** 通知頁的一列：up 有人推我的貼文／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
-export interface Activity { id?: number; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
+export interface Activity { id?: number; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "post" | "follow" | "request" | "accepted"; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
 /** 首頁的年度回顧卡片（期間限定）：12 月顯示今年的、1 月顯示去年的；其他月份不顯示（回傳 0） */
 export function yearCardYear(): number {
@@ -5161,7 +5161,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare"): void {
+export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
@@ -6269,7 +6269,7 @@ export async function communityTags(title: string, tags: string[]): Promise<Comm
 
 // ── 貼文：評完分可以寫一句話（最多 60 字）。防雷：輸入框提醒不提劇情、作者可以自己標「可能有雷」（預設摺疊）、
 //    送出前偵測常見的劇透字眼提醒一次、其他人可以檢舉（2 人檢舉劇透自動摺疊，3 人檢舉自動隱藏）。
-export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; ed?: number /* 改過內容 */; mine?: number; hidden?: number; by?: { name: string; color: string; emoji?: string; ph?: string; f?: number }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
+export interface ReviewNote { id: number; x: string; sp: number; s: number; at: number; p?: number; my?: number; r?: number; del?: number; ed?: number /* 改過內容 */; mine?: number; hidden?: number; bk?: number /* 我封鎖的片友寫的：貼文不列，留言收成一行 */; by?: { name: string; color: string; emoji?: string; ph?: string; f?: number }; im?: string[] /* 發文時附的照片 */; en?: { seen: string; how?: string[]; loc?: string; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number }[]; wn?: number } /* 這個人這部片的觀影紀錄（掛在他最新的一則上） */ }
 /** 貼文最多幾個字：有登入帳號的人可以寫長一點 */
 export const noteMax = (): number => (signedIn() ? 280 : NOTE_MAX);
 /** 貼文、留言最多幾行（伺服器同一個數字；再多的會併進最後一行） */
@@ -6323,6 +6323,8 @@ function keepNotes(k: string, data: ReviewNotes): ReviewNotes {
 /** 已經讀過的貼文（畫面重畫時用） */
 /** 這部片的貼文下次重新讀（發文附了照片之後） */
 export const dropNotesCache = (title: string): void => { delete notesMem[dataKey(title)]; };
+/** 封鎖、解除封鎖之後：每部片的貼文都要重讀（誰被封鎖是伺服器標的） */
+export const forgetNotes = (): void => { for (const k of Object.keys(notesMem)) delete notesMem[k]; };
 export const notesCached = (title: string): ReviewNotes | null => notesMem[dataKey(title)]?.data || null;
 /** 讀一部片的貼文（一分鐘內讀過就直接用） */
 export async function loadNotes(title: string): Promise<ReviewNotes> {

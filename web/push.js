@@ -180,7 +180,7 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["year", "yshare", "pshare", "oshare", "ashare", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "favc", "favm", "favp", "favi", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）
+const USE_EVENTS = ["year", "yshare", "pshare", "oshare", "ashare", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "block", "bell", "favc", "favm", "favp", "favi", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 let googleKeys = null, googleKeysAt = 0;
 /** 驗證 Google 給的身分憑證（ID token）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳帳號識別碼（sub） */
@@ -943,8 +943,14 @@ export class PushHub {
     for (const id of ids) {
       const sub = await this.state.storage.get(id);
       if (!sub || sub.u !== to) continue;
-      if (!sub.prefs || !sub.prefs[kind]) continue;
+      if (!sub.prefs || !sub.prefs[kind === "post" ? "reply" : kind]) continue; // post = 開了鈴鐺的片友發新貼文：跟「有人回覆或提到我」同一個開關
       const opt = optConfig(sub.opt);
+      if (kind === "post" && !this.env.PUSH_ANY_HOUR && isNight(h)) {
+        // 不是有人直接找你：跟收藏、每週這類通知一樣，夜間（NIGHT_FROM～NIGHT_TO）先記著，早上再送
+        const q = (await this.state.storage.get("pn:" + id)) || [];
+        await this.state.storage.put("pn:" + id, [...q, note].slice(-20));
+        continue;
+      }
       if (!this.env.PUSH_ANY_HOUR && inQuiet(opt.quiet, h)) {
         const q = (await this.state.storage.get("pq:" + id)) || [];
         await this.state.storage.put("pq:" + id, [...q, note].slice(-20));
@@ -958,7 +964,8 @@ export class PushHub {
   /** 每小時：把勿擾時段裡先記著的社交通知送出去（一台最多一則；累積好幾則就合成「你有 N 則新通知」） */
   async flushSocial() {
     const h = hourTPE();
-    const waiting = await this.state.storage.list({ prefix: "pq:", limit: FLUSH_MAX });
+    const waiting = [...(await this.state.storage.list({ prefix: "pq:", limit: FLUSH_MAX }))];
+    if (this.env.PUSH_ANY_HOUR || !isNight(h)) waiting.push(...(await this.state.storage.list({ prefix: "pn:", limit: FLUSH_MAX }))); // 夜間先記著的鈴鐺通知：早上才送
     let sent = 0;
     for (const [k, list] of waiting) {
       const id = k.slice(3);

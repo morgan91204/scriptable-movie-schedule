@@ -138,6 +138,9 @@ export function socialInit(sql) {
   // 封鎖：a 封鎖了 b（完整識別碼）。封鎖的人看不到對方的貼文（留言收成一行）；兩邊不能互相追蹤、標記、推、通知；被封鎖的人看不到 a 的個人頁
   sql.exec("CREATE TABLE IF NOT EXISTS blocks (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
   sql.exec("CREATE INDEX IF NOT EXISTS blocks_b ON blocks (b)");
+  // 鈴鐺：a 想在 b 發新貼文時收到通知（要先追蹤 b；取消追蹤、封鎖時一起拿掉）
+  sql.exec("CREATE TABLE IF NOT EXISTS bells (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
+  sql.exec("CREATE INDEX IF NOT EXISTS bells_b ON bells (b)");
 }
 
 /** 主動推一則（只有回覆、追蹤會推；推噓只記在通知頁）。對方沒開通知、沒登入裝置就什麼都不會發；推不出去不影響原本的操作。
@@ -559,10 +562,27 @@ function blockSet(sql, uid, both = false) {
 function blockCut(sql, a, b) {
   sql.exec("DELETE FROM follows WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", a, b, b, a);
   sql.exec("DELETE FROM follow_reqs WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", a, b, b, a);
+  sql.exec("DELETE FROM bells WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", a, b, b, a);
   untagAll(sql, b, a);
   untagAll(sql, a, b);
   sql.exec("DELETE FROM entry_likes WHERE (uid = ? AND by = ?) OR (uid = ? AND by = ?)", a, b, b, a);
   sql.exec('DELETE FROM activity WHERE ("to" = ? AND actor = ?) OR ("to" = ? AND actor = ?)', a.slice(0, 40), b, b.slice(0, 40), a);
+}
+const BELL_MAX = 200, BELL_DAY = 3; // 最多開幾個人的鈴鐺；同一個人一天最多通知幾則新貼文
+/** uid 發了一則新貼文（不是回覆）：開了鈴鐺、還在追蹤他的人收到通知（只有自己看得到的紀錄、封鎖的不通知；同一個人一天最多 BELL_DAY 則） */
+async function bellRing(hub, sql, uid, m, title, id, x, sp) {
+  const e = one(sql, "SELECT priv FROM entries WHERE uid = ? AND k = ?", uid, m);
+  if (e && e.priv) return;
+  const me = one(sql, "SELECT hidden FROM users WHERE uid = ?", uid);
+  if (!me || me.hidden) return;
+  const day = Date.now() - 864e5, px = cleanTitle(plainNote(x));
+  for (const r of all(sql, "SELECT l.a FROM bells l JOIN follows f ON f.a = l.a AND f.b = l.b WHERE l.b = ? LIMIT 2000", uid)) {
+    const to = r.a.slice(0, 40);
+    if (blockedEither(sql, to, uid)) continue;
+    if (one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND actor = ? AND kind = \'post\' AND at > ?', to, uid, day).c >= BELL_DAY) continue;
+    const nid = notify(sql, to, "post", uid, { k: m, title, note: id, x: px.slice(0, 140), px: Array.from(px).slice(0, 40).join("") });
+    if (nid) await pushTo(hub, sql, to, "post", uid, (who) => ({ title: `${who}發了《${cleanTitle(title) || m}》的貼文`, body: sp ? "（有雷，點進去看）" : px.slice(0, 100), tag: "post:" + m }), true, nid);
+  }
 }
 function notify(sql, to, kind, actor, more = {}) {
   if (!to || !actor || actor.slice(0, 40) === to) return 0;
@@ -1205,7 +1225,7 @@ export async function social(hub, path, b) {
       const rows = all(sql, "SELECT x.name, x.color, x.emoji, x.photo FROM follows mine JOIN follows theirs ON theirs.a = mine.b AND theirs.b = ? JOIN users x ON x.uid = mine.b AND x.pub = 1 AND x.hidden = 0 WHERE mine.a = ? ORDER BY theirs.at DESC LIMIT 50", u.uid, uid);
       if (rows.length) mutual = { list: rows.slice(0, 3).map(userOut), more: Math.max(0, rows.length - 3) };
     }
-    return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), ...(iBlocked ? { blocked: 1 } : {}), favs: favPubOf(sql, u.uid) });
+    return json({ ok: true, user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), ...(iBlocked ? { blocked: 1 } : {}), ...(uid && !self && one(sql, "SELECT 1 AS x FROM bells WHERE a = ? AND b = ?", uid, u.uid) ? { bell: 1 } : {}), favs: favPubOf(sql, u.uid) });
   }
   if (op === "gifts") {
     // 特典收藏牆：不給暱稱 = 自己的；別人的要看得到他的個人頁才行，而且設成「只有自己看得到」的那幾部片不列
@@ -1333,8 +1353,8 @@ export async function social(hub, path, b) {
         const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a);
       } else if (r.kind === "reply") {
         items.push({ id: r.id, kind: "reply", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
-      } else if (r.kind === "mention") {
-        items.push({ id: r.id, kind: "mention", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+      } else if (r.kind === "mention" || r.kind === "post") {
+        items.push({ id: r.id, kind: r.kind, k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [(r.kind === "post" ? personOf : actorOf)(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "tag") {
         items.push({ id: r.id, kind: "tag", k: r.k, title: r.title, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "request" || r.kind === "accepted") {
@@ -1422,6 +1442,18 @@ export async function social(hub, path, b) {
   if (op === "blocks") {
     // 我的封鎖名單（只有自己看得到）：被管理員藏起來的帳號也列，才解除得了
     return json({ ok: true, list: all(sql, "SELECT u.*, k.at AS bat FROM blocks k JOIN users u ON u.uid = k.b WHERE k.a = ? ORDER BY k.at DESC LIMIT " + BLOCK_MAX, uid).map((r) => ({ ...userOut(r), at: r.bat })) });
+  }
+  if (op === "bell") {
+    // 鈴鐺：追蹤中的人發新貼文時通知我（要先追蹤；被封鎖、對方藏起來的不行）
+    const u = one(sql, "SELECT uid, hidden FROM users WHERE name = ?", String(b.name || ""));
+    if (!u || u.uid === uid || u.hidden) return json({ error: "not found" }, 404);
+    if (!quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+    if (b.on) {
+      if (blockedEither(sql, uid, u.uid) || !one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)) return json({ error: "要先追蹤這位片友" }, 403);
+      if (one(sql, "SELECT COUNT(*) AS c FROM bells WHERE a = ?", uid).c >= BELL_MAX) return json({ error: "最多開 " + BELL_MAX + " 位片友的通知" }, 400);
+      sql.exec("INSERT OR IGNORE INTO bells (a, b, at) VALUES (?, ?, ?)", uid, u.uid, Date.now());
+    } else sql.exec("DELETE FROM bells WHERE a = ? AND b = ?", uid, u.uid);
+    return json({ ok: true, bell: !!b.on });
   }
   if (op === "mutuals") {
     // 互相追蹤的片友（發文時「跟誰一起看」的名單）
@@ -1583,7 +1615,7 @@ export async function social(hub, path, b) {
     let requested = false;
     if (b.on) {
       if (u.hidden) return json({ error: "private" }, 403);
-      if (blockedEither(sql, uid, u.uid)) return json({ error: "blocked" }, 403); // 封鎖的兩邊不能互相追蹤
+      if (blockedEither(sql, uid, u.uid)) return json({ error: "沒辦法追蹤這位片友" }, 403); // 封鎖的兩邊不能互相追蹤
       const has = !!one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid);
       if (!has && one(sql, "SELECT (SELECT COUNT(*) FROM follows WHERE a = ?) + (SELECT COUNT(*) FROM follow_reqs WHERE a = ?) AS c", uid, uid).c >= 500) return json({ error: "too many follows" }, 400);
       if (!has && !u.pub) {
@@ -1605,6 +1637,7 @@ export async function social(hub, path, b) {
       // 取消追蹤，或收回還沒被同意的追蹤要求
       sql.exec("DELETE FROM follows WHERE a = ? AND b = ?", uid, u.uid);
       sql.exec("DELETE FROM follow_reqs WHERE a = ? AND b = ?", uid, u.uid);
+      sql.exec("DELETE FROM bells WHERE a = ? AND b = ?", uid, u.uid);
       notify(sql, to, "unfollow", uid);
     }
     return json({ ok: true, following: !!b.on && !requested, requested, followers: counts(sql, u.uid, true).followers });
@@ -1613,7 +1646,7 @@ export async function social(hub, path, b) {
     // 同意或拒絕別人的追蹤要求。同意：對方開始追蹤我，並通知他「接受了你的追蹤要求」；拒絕：要求刪掉，不通知對方
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
     if (!u || !one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", u.uid, uid)) return json({ error: "not found" }, 404);
-    if (b.ok && blockedEither(sql, uid, u.uid)) return json({ error: "blocked" }, 403);
+    if (b.ok && blockedEither(sql, uid, u.uid)) return json({ error: "沒辦法同意這位片友的要求" }, 403);
     const nid = acceptReq(sql, u.uid, uid, !!b.ok);
     if (b.ok) await pushTo(hub, sql, u.uid.slice(0, 40), "follow", uid, (who) => ({ title: `${who}接受了你的追蹤要求`, body: "現在可以看對方看過的片和貼文了。", tag: "accepted:" + uid.slice(0, 12) }), true, nid);
     return json({ ok: true, followers: counts(sql, uid, false).followers });
@@ -1695,6 +1728,7 @@ export async function social(hub, path, b) {
       sql.exec("DELETE FROM follows WHERE a = ? OR b = ?", uid, uid);
       sql.exec("DELETE FROM follow_reqs WHERE a = ? OR b = ?", uid, uid);
       sql.exec("DELETE FROM blocks WHERE a = ? OR b = ?", uid, uid);
+      sql.exec("DELETE FROM bells WHERE a = ? OR b = ?", uid, uid);
       sql.exec('DELETE FROM activity WHERE "to" = ? OR actor = ?', uid.slice(0, 40), uid);
       sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
       sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
@@ -2036,10 +2070,12 @@ export async function social(hub, path, b) {
     // 片單上記的是自己最新的一則「貼文」（回覆別人的不算）
     if (r.t) delete r.t; // 發通知用的資料不傳給 App
     if (op === "note-add") await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, []);
+    const fresh = op === "note-add" && !(Number(b.r) || 0) ? (r.notes || []).filter((n) => n.mine && !n.r && !n.del).sort((x, y) => y.at - x.at || y.id - x.id)[0] : null;
     if (op === "note-del") await dropPostImgs(hub, sql, all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ? AND note = ?", uid, m, Number(b.id) || 0));
     const mine = (r.notes || []).filter((n) => n.mine && !n.r).sort((x, y) => y.at - x.at)[0];
     upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), ed: mine && mine.ed ? 1 : 0, touch: op === "note-add" && !b.r, fid });
     sql.exec("UPDATE entries SET pn = ? WHERE uid = ? AND k = ?", (r.notes || []).filter((n) => n.mine && !n.r && !n.del).length, uid, m);
+    if (fresh) await bellRing(hub, sql, uid, m, b.title, fresh.id, fresh.x, fresh.sp); // 放在片單更新之後：只有自己看得到的那一筆才擋得到
     return json(withAuthors(sql, r, uid, m));
   }
   if (op === "note-edit") {

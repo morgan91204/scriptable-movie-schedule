@@ -235,6 +235,7 @@
     forceServed: () => forceServed,
     foregroundTask: () => foregroundTask,
     forgetMyVotes: () => forgetMyVotes,
+    forgetNotes: () => forgetNotes,
     formatsOf: () => formatsOf,
     genreFirst: () => genreFirst,
     genreNames: () => genreNames,
@@ -1138,7 +1139,7 @@ function parseTwMovieDay(doc) {
     { id: "week", label: "全台每週新片", note: "這一週全台上映哪些片", group: "all" },
     { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
     { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
-    { id: "reply", label: "有人回覆或提到我時", note: "回覆你的貼文，或在貼文裡 @你；推、噓、讚不跳通知", group: "social" },
+    { id: "reply", label: "有人回覆、提到我時", note: "回覆你的貼文、在貼文裡 @你，或開了鈴鐺的片友發新貼文（夜間 11 點到早上 8 點先不送）；推、噓、讚不跳通知", group: "social" },
     { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：貼文被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
     { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求", group: "social" }
   ];
@@ -6812,6 +6813,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var dropNotesCache = (title) => {
     delete notesMem[dataKey(title)];
   };
+  var forgetNotes = () => {
+    for (const k of Object.keys(notesMem)) delete notesMem[k];
+  };
   var notesCached = (title) => notesMem[dataKey(title)]?.data || null;
   async function loadNotes(title) {
     await dataReady();
@@ -7199,7 +7203,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.11-0056",
+    version: "2026.12.11-1114",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
