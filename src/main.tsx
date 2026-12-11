@@ -94,7 +94,7 @@ function icsLink(ev: CalendarEvent, server = false): Link {
   const local = (globalThis as any).__icsUrl as ((e: CalendarEvent) => string) | undefined;
   if (!server && ios && webApp() && local) return { href: local(ev), download: name };
   const q = [["t", ev.title], ["s", String(ev.startDate.getTime())], ["e", String(ev.endDate.getTime())], ["l", ev.location], ["n", ev.notes.slice(0, 2000)]];
-  return { href: "/api/ics?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&"), download: ios ? undefined : name };
+  return { href: String((globalThis as any).__api || "") + "/api/ics?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&"), download: ios ? undefined : name };
 }
 /** 主畫面 App（iPhone）的備案：切到 Safari 打開伺服器產生的行事曆檔（Safari 一定會跳出加入畫面）；x-safari-https:// 是 iOS 17 起切到 Safari 的寫法 */
 function icsSafariLink(ev: CalendarEvent): Link | null {
@@ -1143,7 +1143,7 @@ class App {
   async syncStart(): Promise<void> {
     const sy = this.sync();
     if (!sy) return;
-    setSiteBase(String((globalThis as any).location?.origin || ""));
+    setSiteBase(String((globalThis as any).__api || (globalThis as any).location?.origin || "")); // App 版：打正式站（web/shim.ts 的 API_BASE）
     setAccount(() => sy.token()); // 登入的人：評分、貼文改用帳號身分
     setNotesViaSite(true); // 貼文經過自己的伺服器讀（才有作者的暱稱）
     setSettingsSavedHook(() => {

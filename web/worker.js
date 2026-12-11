@@ -92,38 +92,57 @@ async function userImg(url, ctx) {
   return new Response(null, { status: 302, headers: { location: "https://i.ibb.co" + url.pathname.slice(4), "cache-control": "no-store", "x-img": "pass " + why } });
 }
 
+/** 所有網址的分流（App 版的跨網域處理在外面的 fetch） */
+async function route(req, env, ctx) {
+  const url = new URL(req.url);
+  if (url.pathname.indexOf("__") >= 0) return new Response("not found", { status: 404 }); // 內部用的路徑（用量統計），外面不能打
+  tally(req, url, env, ctx);
+  if (url.pathname === "/api/version") return new Response(JSON.stringify({ version: DEPLOYED }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  // 防灌爆：同一個來源一分鐘內打太多次就先擋掉（正常使用碰不到），免得一天的請求額度被幾分鐘用完
+  if (url.pathname.startsWith("/api/") && url.pathname !== "/api/version" && tooMany(req, url.pathname === "/api/fetch" ? "f" : "a", url.pathname === "/api/fetch" ? RATE_FETCH : RATE_API)) {
+    useAdd("blocked"); // 同一個來源打太快被擋下的次數
+    return new Response(JSON.stringify({ error: "too many requests", status: 429, body: "" }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "60", "cache-control": "no-store" } });
+  }
+  if (url.pathname.startsWith("/img/") && req.method === "GET") return userImg(url, ctx);
+  if (url.pathname === "/api/fetch" && (req.method === "POST" || req.method === "GET")) return proxy(req, ctx);
+  if (url.pathname === "/api/ics" && req.method === "GET") return icsFile(url);
+  if (url.pathname === "/api/data-status") return dataStatus(req, env, ctx);
+  if (url.pathname.startsWith("/api/push/")) return handlePush(req, env, url.pathname);
+  if (url.pathname.startsWith("/api/mac/")) return handleMac(req, env, url.pathname);
+  if (url.pathname.startsWith("/api/sync/")) return handleSync(req, env, url.pathname);
+  if (url.pathname.startsWith("/api/feedback/")) return handleFeedback(req, env, url.pathname);
+  if (url.pathname.startsWith("/api/social/")) return handleSocial(req, env, url.pathname);
+  // Google 登入完會回到這裡，身分憑證放在網址的 # 後面（不會送到伺服器）：原封不動帶回首頁，由網頁自己處理
+  if (url.pathname === "/api/auth/google") return new Response('<!doctype html><meta charset="utf-8"><title>片刻</title><script>location.replace("/"+location.hash)</script>', { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  // 以前首頁指到帶版本號的 /app.<版本>.js；現在首頁是靜態檔、指到 /app.js。還留著舊網址的頁面轉過去
+  if (/^\/app\.[\w.-]+\.js$/.test(url.pathname)) return Response.redirect(new URL("/app.js", url).href, 302);
+  // 分享連結（/s?…）：首頁換上那部片、那位影人、那間影城、那個人的預覽標題和圖（web/og.js）；預覽圖本身在 /og/…
+  if (url.pathname === "/s" && req.method === "GET") return sharePage(req, env, url);
+  // 找場次的短連結（/s/6 個字）：查不到就給 404 頁
+  if (url.pathname.startsWith("/s/") && req.method === "GET") { const r = await shortPage(req, env, url).catch(() => null); if (r) return r; }
+  if (url.pathname.startsWith("/og/") && req.method === "GET") return ogImage(url, env);
+  // 找不到：API 回純文字；一般網址給一頁片刻樣式的 404，能回首頁
+  if (url.pathname.startsWith("/api/")) return new Response("找不到這個頁面", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  return new Response(NOT_FOUND_HTML, { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-robots-tag": "noindex" } });
+}
+
+// App 版（之後的 iOS 原生殼）的網頁從 App 自己的來源載入，打這個伺服器要跨網域：只認這幾個來源，其他網站照舊不行。
+// 登入憑證放在請求內容裡、不用 cookie，所以不開 credentials
+const APP_ORIGINS = new Set(["capacitor://localhost", "https://localhost"]);
+const corsOf = (req) => {
+  const o = req.headers.get("origin") || "";
+  return APP_ORIGINS.has(o) ? { "access-control-allow-origin": o, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, x-day", vary: "origin" } : null;
+};
+
 export default {
   async fetch(req, env, ctx) {
-    const url = new URL(req.url);
-    if (url.pathname.indexOf("__") >= 0) return new Response("not found", { status: 404 }); // 內部用的路徑（用量統計），外面不能打
-    tally(req, url, env, ctx);
-    if (url.pathname === "/api/version") return new Response(JSON.stringify({ version: DEPLOYED }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
-    // 防灌爆：同一個來源一分鐘內打太多次就先擋掉（正常使用碰不到），免得一天的請求額度被幾分鐘用完
-    if (url.pathname.startsWith("/api/") && url.pathname !== "/api/version" && tooMany(req, url.pathname === "/api/fetch" ? "f" : "a", url.pathname === "/api/fetch" ? RATE_FETCH : RATE_API)) {
-      useAdd("blocked"); // 同一個來源打太快被擋下的次數
-      return new Response(JSON.stringify({ error: "too many requests", status: 429, body: "" }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "60", "cache-control": "no-store" } });
-    }
-    if (url.pathname.startsWith("/img/") && req.method === "GET") return userImg(url, ctx);
-    if (url.pathname === "/api/fetch" && (req.method === "POST" || req.method === "GET")) return proxy(req, ctx);
-    if (url.pathname === "/api/ics" && req.method === "GET") return icsFile(url);
-    if (url.pathname === "/api/data-status") return dataStatus(req, env, ctx);
-    if (url.pathname.startsWith("/api/push/")) return handlePush(req, env, url.pathname);
-    if (url.pathname.startsWith("/api/mac/")) return handleMac(req, env, url.pathname);
-    if (url.pathname.startsWith("/api/sync/")) return handleSync(req, env, url.pathname);
-    if (url.pathname.startsWith("/api/feedback/")) return handleFeedback(req, env, url.pathname);
-    if (url.pathname.startsWith("/api/social/")) return handleSocial(req, env, url.pathname);
-    // Google 登入完會回到這裡，身分憑證放在網址的 # 後面（不會送到伺服器）：原封不動帶回首頁，由網頁自己處理
-    if (url.pathname === "/api/auth/google") return new Response('<!doctype html><meta charset="utf-8"><title>片刻</title><script>location.replace("/"+location.hash)</script>', { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    // 以前首頁指到帶版本號的 /app.<版本>.js；現在首頁是靜態檔、指到 /app.js。還留著舊網址的頁面轉過去
-    if (/^\/app\.[\w.-]+\.js$/.test(url.pathname)) return Response.redirect(new URL("/app.js", url).href, 302);
-    // 分享連結（/s?…）：首頁換上那部片、那位影人、那間影城、那個人的預覽標題和圖（web/og.js）；預覽圖本身在 /og/…
-    if (url.pathname === "/s" && req.method === "GET") return sharePage(req, env, url);
-    // 找場次的短連結（/s/6 個字）：查不到就給 404 頁
-    if (url.pathname.startsWith("/s/") && req.method === "GET") { const r = await shortPage(req, env, url).catch(() => null); if (r) return r; }
-    if (url.pathname.startsWith("/og/") && req.method === "GET") return ogImage(url, env);
-    // 找不到：API 回純文字；一般網址給一頁片刻樣式的 404，能回首頁
-    if (url.pathname.startsWith("/api/")) return new Response("找不到這個頁面", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
-    return new Response(NOT_FOUND_HTML, { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-robots-tag": "noindex" } });
+    const cors = corsOf(req);
+    if (!cors) return route(req, env, ctx);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "access-control-max-age": "86400" } });
+    const r = await route(req, env, ctx);
+    const h = new Headers(r.headers);
+    for (const [k, v] of Object.entries(cors)) h.set(k, v);
+    return new Response(r.status === 101 ? null : r.body, { status: r.status, statusText: r.statusText, headers: h });
   },
   // 排程（見 wrangler.toml 的 crons）：
   //   每小時一次：檢查收藏電影有沒有新動態，有就推通知（見 push.js）；順便叫 GitHub 更新電影資料

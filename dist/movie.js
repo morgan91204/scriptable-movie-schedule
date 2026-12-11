@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-1324
+// @movie-schedule-app 電影行程 v2026.12.11-1330
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -200,7 +200,7 @@ var tabSvg = (n) => `<svg viewBox="0 0 24 24">${LUCIDE[n] || ""}</svg>`;
 var TAB_ICONS = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), gear: tabSvg("settings") };
 
 // src/ui.ts
-var ON_WEB = typeof globalThis.document !== "undefined" && /^https?:$/.test(String(globalThis.location?.protocol || ""));
+var ON_WEB = typeof globalThis.document !== "undefined" && /^(https?|capacitor):$/.test(String(globalThis.location?.protocol || ""));
 var CSS = `
 :root{color-scheme:light dark;
  --bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--fg2:#6e6e73;--line:rgba(60,60,67,.12);
@@ -2015,7 +2015,7 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
       var k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);var data=c.toDataURL('image/jpeg',0.8);
       var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}
-      var x=new XMLHttpRequest();xr=x;x.open('POST','/api/social/gift-upload');x.setRequestHeader('content-type','application/json');
+      var x=new XMLHttpRequest();xr=x;x.open('POST',(window.__api||'')+'/api/social/gift-upload');x.setRequestHeader('content-type','application/json');
       x.upload.onprogress=function(e){if(e.lengthComputable)ov.textContent=e.loaded>=e.total?'處理中…':'上傳中 '+Math.round(e.loaded/e.total*100)+'%';};
       x.onerror=function(){fail('網路不穩，上傳失敗');};
       x.onload=function(){if(over)return;var d=null;try{d=JSON.parse(x.responseText);}catch(e){}
@@ -2027,7 +2027,7 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
   run();};
 // 記錄特典：檢舉別人分享的照片（先問一次）。送出後這一格就收起來，不會再選到
 window.__gwRep=function(t){if(!t||!confirm('檢舉這張照片？管理員會來看。'))return;var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}
-  fetch('/api/social/upload-report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok,url:t.getAttribute('data-p')})}).then(function(r){if(r.ok){t.remove();__gwSync();}else alert('檢舉沒有送出，請再試一次');},function(){alert('檢舉沒有送出，請再試一次');});};
+  fetch((window.__api||'')+'/api/social/upload-report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok,url:t.getAttribute('data-p')})}).then(function(r){if(r.ok){t.remove();__gwSync();}else alert('檢舉沒有送出，請再試一次');},function(){alert('檢舉沒有送出，請再試一次');});};
 // 影城建議清單（記錄特典的「領取影城」）：輸入框的 data-list 放 [名稱, 縣市＋區, 別名]，打字就在下面列出符合的（最多 8 間），點了填進去
 window.__cinSug=function(inp){var box=document.getElementById('gw-sug');if(!box)return;
   var norm=function(t){return String(t||'').toLowerCase().split('臺').join('台').split(' ').join('').split('_').join('');};

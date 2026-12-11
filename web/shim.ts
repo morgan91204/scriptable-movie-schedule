@@ -74,11 +74,17 @@ const dayTag = (): string => {
 const BUSY_MSG = "伺服器暫時忙不過來，登入、社群等功能稍後再試；場次照常可以看";
 let busyAt = 0, busyTold = 0;
 const busyRes = () => new Response(JSON.stringify({ error: "busy", status: 503, body: "" }), { status: 503, headers: { "content-type": "application/json; charset=utf-8" } });
+// 伺服器在哪裡：網頁版就是自己這個網站（空字串＝同網域）；App 版（原生殼）的網頁從 App 自己載入，
+// 由殼的首頁先設好 window.__API_BASE（正式站網址），打 /api/、/img/、/og/、/version.json、/s 都改打那裡
+const API_BASE = (() => { const b = String((window as unknown as { __API_BASE?: string }).__API_BASE || ""); return /^https:\/\/[\w.-]+$/.test(b) ? b : ""; })();
+(window as unknown as { __api: string }).__api = API_BASE;
+const ON_SERVER = /^\/(api\/|img\/|og\/|version\.json|s[/?]|s$)/;
 {
   const raw = window.fetch.bind(window);
   window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const u = typeof input === "string" ? input : "";
-    if (!(u.indexOf("/api/") === 0 || u.indexOf(location.origin + "/api/") === 0)) return raw(input as any, init);
+    let u = typeof input === "string" ? input : "";
+    if (API_BASE && ON_SERVER.test(u)) { u = API_BASE + u; input = u; }
+    if (!(u.indexOf("/api/") === 0 || u.indexOf(location.origin + "/api/") === 0 || (API_BASE && u.indexOf(API_BASE + "/api/") === 0))) return raw(input as any, init);
     if (Date.now() - busyAt < 60e3) return busyRes();
     const tag = dayTag();
     if (tag) { const h = new Headers((init && init.headers) || undefined); h.set("x-day", tag); init = { ...(init || {}), headers: h }; }
@@ -318,7 +324,7 @@ function drawFace(c: CanvasRenderingContext2D, im: HTMLImageElement | null, cx: 
   c.drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, cx - r, cy - r, 2 * r, 2 * r);
   c.restore();
 }
-const faceImg = (u?: string): Promise<HTMLImageElement | null> => (u && /^https:\/\/i\.ibb\.co\//.test(u) ? loadImg(u.replace(/^https:\/\/i\.ibb\.co\//, "/img/"), true) : Promise.resolve(null)); // 經過自己網站的快取（見 worker.js 的 userImg）
+const faceImg = (u?: string): Promise<HTMLImageElement | null> => (u && /^https:\/\/i\.ibb\.co\//.test(u) ? loadImg(u.replace(/^https:\/\/i\.ibb\.co\//, API_BASE + "/img/"), true) : Promise.resolve(null)); // 經過自己網站的快取（見 worker.js 的 userImg）
 function imgFrom(src: string, cors: boolean): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
     const im = new Image(); if (cors) im.crossOrigin = "anonymous";

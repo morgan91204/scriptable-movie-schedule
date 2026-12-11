@@ -4,8 +4,8 @@ import { getHandler, resetHandlers, Handler, onUndo } from "./jsx";
 import { drawArrows } from "./icons";
 /** 網頁版：使用者上傳的照片（ImgBB）改走自己網站的 /img/，由伺服器放在 Cloudflare 的快取裡（ImgBB 偶爾掛掉時照樣看得到）。
  *  只換畫面上的 src，data-* 裡記的原本網址不動（送回伺服器的還是 ImgBB 的網址） */
-const ON_WEB = typeof (globalThis as any).document !== "undefined" && /^https?:$/.test(String((globalThis as any).location?.protocol || ""));
-const viaSite = (html: string): string => (ON_WEB ? html.replace(/src="https:\/\/i\.ibb\.co\//g, 'src="/img/') : html);
+const ON_WEB = typeof (globalThis as any).document !== "undefined" && /^(https?|capacitor):$/.test(String((globalThis as any).location?.protocol || ""));
+const viaSite = (html: string): string => (ON_WEB ? html.replace(/src="https:\/\/i\.ibb\.co\//g, `src="${String((globalThis as any).__api || "")}/img/`) : html); // App 版：打正式站（web/shim.ts 的 API_BASE）
 
 export const CSS = `
 :root{color-scheme:light dark;
@@ -1822,7 +1822,7 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
       var k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);var data=c.toDataURL('image/jpeg',0.8);
       var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}
-      var x=new XMLHttpRequest();xr=x;x.open('POST','/api/social/gift-upload');x.setRequestHeader('content-type','application/json');
+      var x=new XMLHttpRequest();xr=x;x.open('POST',(window.__api||'')+'/api/social/gift-upload');x.setRequestHeader('content-type','application/json');
       x.upload.onprogress=function(e){if(e.lengthComputable)ov.textContent=e.loaded>=e.total?'處理中…':'上傳中 '+Math.round(e.loaded/e.total*100)+'%';};
       x.onerror=function(){fail('網路不穩，上傳失敗');};
       x.onload=function(){if(over)return;var d=null;try{d=JSON.parse(x.responseText);}catch(e){}
@@ -1834,7 +1834,7 @@ window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('
   run();};
 // 記錄特典：檢舉別人分享的照片（先問一次）。送出後這一格就收起來，不會再選到
 window.__gwRep=function(t){if(!t||!confirm('檢舉這張照片？管理員會來看。'))return;var tok='';try{tok=localStorage.getItem('ms:sync-token')||'';}catch(e){}
-  fetch('/api/social/upload-report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok,url:t.getAttribute('data-p')})}).then(function(r){if(r.ok){t.remove();__gwSync();}else alert('檢舉沒有送出，請再試一次');},function(){alert('檢舉沒有送出，請再試一次');});};
+  fetch((window.__api||'')+'/api/social/upload-report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok,url:t.getAttribute('data-p')})}).then(function(r){if(r.ok){t.remove();__gwSync();}else alert('檢舉沒有送出，請再試一次');},function(){alert('檢舉沒有送出，請再試一次');});};
 // 影城建議清單（記錄特典的「領取影城」）：輸入框的 data-list 放 [名稱, 縣市＋區, 別名]，打字就在下面列出符合的（最多 8 間），點了填進去
 window.__cinSug=function(inp){var box=document.getElementById('gw-sug');if(!box)return;
   var norm=function(t){return String(t||'').toLowerCase().split('臺').join('台').split(' ').join('').split('_').join('');};
