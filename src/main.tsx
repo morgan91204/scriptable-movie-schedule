@@ -7280,20 +7280,23 @@ class App {
   recRows(r: { loc: string; locLabel?: string; seen: string; w: string[] }, on: { pre?: (v?: Record<string, string>) => void; loc: (loc: string) => unknown; seen: (seen: string) => unknown; w: (w: string[]) => unknown; must?: boolean /* 日期一定要選（沒選時寫「還沒選」） */; only?: "seen" /* 只要日期那一列（發文頁：地點、片友各有自己的膠囊） */ }): string {
     const pre = on.pre || (() => undefined);
     const has = /^\d{4}-/.test(r.seen), today = todayTPE();
+    const yday = new Date(Date.parse(today + "T00:00:00Z") - 86400e3).toISOString().slice(0, 10), other = has && r.seen !== today && r.seen !== yday;
     return (
       <>
         {on.only ? null : <Item icon="📍" title="在哪裡看" right={r.locLabel || (r.loc ? locText(r.loc) : "不記")} onTap={(v: Record<string, string>) => { pre(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(r.loc) ? "s" : "c"; this.placeCur = r.loc; this.placeSet = on.loc; this.go(() => this.postPlaceView()); }} />}
-        <label class="item tap pw-date pw-rq">
+        {/* 日期：四個選項一眼看完（今天／昨天／選其他日期／不記得日期），選中的那一個亮起來；再點一次亮著的就取消 */}
+        <div class="item pw-rq">
           <span class="ico lu-i">{lucide("calendar")}</span>
           <div class="body"><div class="title">哪一天看的</div></div>
-          <span class="right">{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : on.only || on.must ? "還沒選" : "不記"}</span>
-          <i class="cv r chev" aria-hidden="true" />
-          <input name="pd" type="date" max={today} value={has ? r.seen : ""} aria-label="觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { pre(v); const d = String(v.pd || ""); if (d !== r.seen && (d || has)) return on.seen(d); }} />
-        </label>
-        <div class="rec-quick">
-          {r.seen !== today ? <button class="cm-tag" onTap={(v: Record<string, string>) => { pre(v); return on.seen(today); }}>今天</button> : null}
+          <span class={"right" + (!has && r.seen !== "?" && (on.only || on.must) ? " rec-need" : "")}>{has ? r.seen.replace(/-/g, "/") : r.seen === "?" ? "不記得日期" : on.only || on.must ? "還沒選" : "不記"}</span>
+        </div>
+        <div class="rec-quick" role="group" aria-label="哪一天看的">
+          {[[today, "今天"], [yday, "昨天"]].map(([d, label]) => <button class={"cm-tag" + (r.seen === d ? " on" : "")} aria-pressed={r.seen === d ? "true" : "false"} onTap={(v: Record<string, string>) => { pre(v); return on.seen(r.seen === d ? "" : d); }}>{label}</button>)}
+          <label class={"cm-tag pw-date" + (other ? " on" : "")}>
+            {lucide("calendar")}{other ? `${Number(r.seen.slice(5, 7))}/${Number(r.seen.slice(8, 10))}${r.seen.slice(0, 4) !== today.slice(0, 4) ? `/${r.seen.slice(0, 4)}` : ""}` : "其他日期"}
+            <input name="pd" type="date" max={today} value={has ? r.seen : ""} aria-label="選觀影日期" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { pre(v); const d = String(v.pd || ""); if (d !== r.seen && (d || has)) return on.seen(d); }} />
+          </label>
           <button class={"cm-tag" + (r.seen === "?" ? " on" : "")} aria-pressed={r.seen === "?" ? "true" : "false"} onTap={(v: Record<string, string>) => { pre(v); return on.seen(r.seen === "?" ? "" : "?"); }}>不記得日期</button>
-          {has ? <button class="cm-tag" onTap={(v: Record<string, string>) => { pre(v); return on.seen(""); }}>清除日期</button> : null}
         </div>
         {on.only ? null : <Item icon="👥" title="跟誰一起看" right={r.w.length ? (r.w.length > 2 ? `${r.w.length} 位片友` : r.w.join("、")) : "不記"} onTap={(v: Record<string, string>) => { pre(v); this.withSel = { w: r.w.slice() }; this.withDone = on.w; this.go(() => this.postWithView(), "讀取片友…"); }} />}
       </>

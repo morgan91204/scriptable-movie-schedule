@@ -966,6 +966,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-btns{padding-top:10px}
 .item.pw-rq{border-bottom:0;padding-bottom:8px}
 .rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 12px 50px;border-bottom:1px solid var(--line)}
+.rec-quick .cm-tag{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;line-height:1;cursor:pointer}
+.rec-quick .cm-tag svg{width:14px;height:14px;flex:none}
+.rec-need{color:var(--orange-t)}
 .rec-in{margin:0 -14px;border-top:1px solid var(--line)}
 .rec-in .item:last-child{border-bottom:1px solid var(--line)}
 .en-posts{margin-bottom:var(--gap-s)}
