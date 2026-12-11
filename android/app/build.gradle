@@ -1,0 +1,55 @@
+plugins {
+    id "com.android.application"
+}
+
+// 網站網址與 App 代號：改網址時這裡、AndroidManifest 的 intent-filter、網頁伺服器的 /.well-known/assetlinks.json 要一起改
+def host = "movietimetw.com"
+
+android {
+    namespace "com.movietimetw.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.movietimetw.app"
+        minSdk 23
+        targetSdk 36
+        // 每次上傳 Google Play 都要比上一次大：由 GitHub Actions 帶入（執行編號），本機建置用 1
+        versionCode((System.getenv("VERSION_CODE") ?: "1") as int)
+        versionName(System.getenv("VERSION_NAME") ?: "1.0")
+        manifestPlaceholders = [
+            hostName: host,
+            defaultUrl: "https://" + host + "/",
+        ]
+        resValue "string", "app_name", "片刻"
+        // 數位資產連結：告訴 Android 這個 App 和網站是同一家，網址列才會藏起來（網站那一頭在 web/worker.js 的 assetlinks）
+        resValue "string", "asset_statements", "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://" + host + "\\\" } }]"
+    }
+
+    // 上傳金鑰：放在 GitHub Actions 的 secret（ANDROID_KEYSTORE_B64、ANDROID_KEY_PASS），建置時解開成檔案。
+    // Google Play 會再用它自己的金鑰簽一次（Play 應用程式簽署），上傳金鑰遺失可以向 Google 申請換一把
+    signingConfigs {
+        release {
+            def ks = System.getenv("ANDROID_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("ANDROID_KEY_PASS")
+                keyAlias "upload"
+                keyPassword System.getenv("ANDROID_KEY_PASS")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("ANDROID_KEYSTORE")) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}

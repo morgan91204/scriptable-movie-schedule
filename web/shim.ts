@@ -16,6 +16,14 @@ window.addEventListener("appinstalled", () => {
   g.__installPrompt = null;
   g.__installed = true;
 });
+// 從 Android 版（Trusted Web Activity，android/）打開的：第一次載入時 referrer 是 android-app://com.movietimetw.app，
+// 記在這個分頁裡（重新載入、換新版後 referrer 就不見了）。App 裡不用再提醒「加到主畫面」
+g.__twa = (() => {
+  try {
+    if (/^android-app:\/\/com\.movietimetw\.app/.test(document.referrer || "")) sessionStorage.setItem("ms:twa", "1");
+    return sessionStorage.getItem("ms:twa") === "1";
+  } catch (_) { return false; }
+})();
 const LS = "movie-schedule:";
 
 function store(key: string): string | null {

@@ -1,0 +1,11 @@
+// 片刻 Android 版：用 Google 的 Trusted Web Activity（TWA）把 https://movietimetw.com 包成 App。
+// 畫面、登入、推播、分享都是網頁版那一份；這裡只有啟動畫面、圖示和「哪個網址開在 App 裡」的設定。
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "pianke"
+include ":app"

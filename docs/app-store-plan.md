@@ -64,3 +64,13 @@
 - 只改網頁程式的，App 下次打開自動更新；動到原生（新權限、新外掛）才重新送審。
 - 當機與效能只看 Apple 自己的報告，不接第三方追蹤。
 - 舊的 `ios/` SwiftUI 版不再延續，留著參考。
+
+## Android 版（2026-12-11 開始）
+
+- 做法：`android/` 是一個很小的 Android 專案，用 Google 的 androidbrowserhelper（Trusted Web Activity）開 `https://movietimetw.com/`。畫面、登入、推播、分享都是網頁版那一份，網站更新 App 就跟著更新，不用重新上架。
+- App 代號：`com.movietimetw.app`。圖示、啟動畫面從 `web/public/icon-512.png` 產生。
+- 建置：GitHub Actions「Android 版」（`.github/workflows/android.yml`），推到 `main` 或 `wip/**` 且動到 `android/` 才跑；產出 `.aab`（上傳 Google Play）和 `.apk`（直接裝到手機試），在那次執行的 Artifacts 下載。
+- 簽名：上傳金鑰在 Actions secret（`ANDROID_KEYSTORE_B64`、`ANDROID_KEY_PASS`）；Google Play 會再用自己的金鑰簽一次（Play 應用程式簽署），上傳金鑰遺失可以向 Google 申請重設。
+- 網站那一頭：`/.well-known/assetlinks.json`（`web/worker.js` 的 `ANDROID_CERTS`）。上架後要把 Play Console「應用程式完整性」裡的「應用程式簽署金鑰 SHA-256」補進 `ANDROID_CERTS`，不然從 Play 裝的 App 上面會出現網址列。
+- 網頁端用 `document.referrer`（`android-app://com.movietimetw.app`）認出是 App 裡開的（`web/shim.ts` 的 `__twa`），App 裡不提醒「加到主畫面」。
+- 還要做：Play Console 的商店資訊（簡介、截圖、宣傳圖 1024×500）、內容分級問卷、資料安全表單、帳號刪除網址；12 位測試者連續 14 天的封閉測試。

@@ -93,7 +93,7 @@ function webIOS(): boolean {
 /** 網頁版是不是從主畫面開的（加到主畫面的 App） */
 function webApp(): boolean {
   const w = globalThis as any;
-  try { return IS_WEB && !!(w.navigator?.standalone || w.matchMedia?.("(display-mode: standalone)").matches); } catch (_) { return false; }
+  try { return IS_WEB && !!(w.__twa || w.navigator?.standalone || w.matchMedia?.("(display-mode: standalone)").matches); } catch (_) { return false; }
 }
 /** 網頁版加入行事曆的連結（要是真正的連結，iPhone 才不會把它當成不是使用者點的而擋掉）：
  *  主畫面 App（iPhone）：這台裝置上產生的行事曆檔＋下載，系統會跳出行事曆檔的預覽，按「加入行事曆」就存進去（另開瀏覽器畫面只會一片白）；
@@ -8166,6 +8166,7 @@ class App {
   isStandalone(): boolean {
     if (!IS_WEB) return false;
     const w = globalThis as any;
+    if (w.__twa) return true; // Android 版（App 本身就是裝好的）
     try {
       return !!(w.navigator?.standalone || w.matchMedia?.("(display-mode: standalone)").matches);
     } catch (_) {
