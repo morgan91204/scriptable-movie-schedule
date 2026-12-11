@@ -844,7 +844,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pp{display:flex;align-items:center;gap:12px;width:100%;padding:10px var(--inset);text-align:left;border-bottom:1px solid var(--line)}
 .pp:last-child{border-bottom:0}
 .pp-av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:var(--chip);color:var(--fg2);display:flex;align-items:center;justify-content:center;font-size:var(--t-body);font-weight:600}
-.pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%} /* TMDB 的人物照是直的 2:3、臉通常在上半部：圓形縮圖靠上裁（跟分享預覽圖一樣），頭頂不會被切掉 */
 .pp-av.big{width:64px;height:64px;font-size:24px}
 .pp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pp-t b{font-size:var(--t-call);font-weight:600}.pp-t small{font-size:var(--t-foot);color:var(--fg2);line-height:1.4;white-space:pre-line}
 .pp-go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left}
