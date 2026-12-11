@@ -60,6 +60,34 @@ img{width:72px;height:72px;border-radius:16px}h1{margin:16px 0 8px;font-size:20p
 a{display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none}
 </style></head><body><main><img src="/icon-192.png" alt="片刻"><h1>找不到這個頁面</h1><p>網址可能打錯了，或這個頁面已經不在了。</p><a href="/">回片刻首頁</a></main></body></html>`;
 
+/** 使用者上傳的照片（大頭貼、貼文、留言、特典；存在 ImgBB）經過這裡再給 App：放在 Cloudflare 的快取裡，ImgBB 偶爾掛掉時照樣看得到。
+ *  只轉 ImgBB 的圖（不是任意網址）；一天內直接給快取裡的，超過一天先向 ImgBB 拿新的，拿不到（或拿到的不是圖片）就用舊的，最多 IMG_KEEP 天 */
+const IMG_FRESH = 864e5, IMG_KEEP = 7;
+async function userImg(url, ctx) {
+  if (!/^\/img\/[A-Za-z0-9]{4,24}\/[\w.-]{1,100}\.(jpe?g|png|webp|gif)$/i.test(url.pathname)) return new Response("not found", { status: 404 });
+  const key = new Request("https://img.local" + url.pathname);
+  const out = (r, state) => {
+    const h = new Headers({ "content-type": r.headers.get("content-type") || "image/jpeg", "cache-control": "public, max-age=86400", "access-control-allow-origin": "*", "x-img": state, "x-content-type-options": "nosniff" });
+    return new Response(r.body, { status: 200, headers: h });
+  };
+  const hit = await caches.default.match(key).catch(() => null);
+  if (hit && Date.now() - Number(hit.headers.get("x-at") || 0) < IMG_FRESH) return out(hit, "hit");
+  let body = null, type = "";
+  try {
+    const r = await fetch("https://i.ibb.co" + url.pathname.slice(4), { headers: { "user-agent": UA }, cf: { cacheTtl: 0 } });
+    type = r.headers.get("content-type") || "";
+    // ImgBB 掛掉時會轉到一張「service unavailable」的圖（也是圖片）：被轉址的、或格式跟快取裡原本那份不一樣的都不收
+    const odd = r.redirected || (hit && (hit.headers.get("content-type") || "") !== type);
+    if (r.ok && /^image\//.test(type) && !odd) body = await r.arrayBuffer();
+  } catch (_) {}
+  if (body && body.byteLength > 0 && body.byteLength < 8e6) {
+    ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "content-type": type, "x-at": String(Date.now()), "cache-control": "public, max-age=" + IMG_KEEP * 86400 } })).catch(() => undefined));
+    return out(new Response(body, { headers: { "content-type": type } }), "miss");
+  }
+  if (hit) return out(hit, "stale"); // ImgBB 拿不到：用快取裡舊的那份
+  return new Response("not found", { status: 502, headers: { "cache-control": "no-store" } });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -71,6 +99,7 @@ export default {
       useAdd("blocked"); // 同一個來源打太快被擋下的次數
       return new Response(JSON.stringify({ error: "too many requests", status: 429, body: "" }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "60", "cache-control": "no-store" } });
     }
+    if (url.pathname.startsWith("/img/") && req.method === "GET") return userImg(url, ctx);
     if (url.pathname === "/api/fetch" && (req.method === "POST" || req.method === "GET")) return proxy(req, ctx);
     if (url.pathname === "/api/ics" && req.method === "GET") return icsFile(url);
     if (url.pathname === "/api/data-status") return dataStatus(req, env, ctx);

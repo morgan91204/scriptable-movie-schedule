@@ -316,7 +316,7 @@ function drawFace(c: CanvasRenderingContext2D, im: HTMLImageElement | null, cx: 
   c.drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, cx - r, cy - r, 2 * r, 2 * r);
   c.restore();
 }
-const faceImg = (u?: string): Promise<HTMLImageElement | null> => (u && /^https:\/\/i\.ibb\.co\//.test(u) ? loadImg(u, true) : Promise.resolve(null));
+const faceImg = (u?: string): Promise<HTMLImageElement | null> => (u && /^https:\/\/i\.ibb\.co\//.test(u) ? loadImg(u.replace(/^https:\/\/i\.ibb\.co\//, "/img/"), true) : Promise.resolve(null)); // 經過自己網站的快取（見 worker.js 的 userImg）
 function imgFrom(src: string, cors: boolean): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
     const im = new Image(); if (cors) im.crossOrigin = "anonymous";

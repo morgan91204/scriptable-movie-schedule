@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-1114
+// @movie-schedule-app 電影行程 v2026.12.11-1133
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -200,6 +200,7 @@ var tabSvg = (n) => `<svg viewBox="0 0 24 24">${LUCIDE[n] || ""}</svg>`;
 var TAB_ICONS = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), gear: tabSvg("settings") };
 
 // src/ui.ts
+var ON_WEB = typeof globalThis.document !== "undefined" && /^https?:$/.test(String(globalThis.location?.protocol || ""));
 var CSS = `
 :root{color-scheme:light dark;
  --bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--fg2:#6e6e73;--line:rgba(60,60,67,.12);
@@ -2546,6 +2547,8 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "「現在有什麼可以看」找到的場次可以勾幾場分享：朋友打開只會看到你挑的那幾場，改了時間或取消的也會標出來" },
       { kind: "new", text: "可以封鎖片友：在對方個人頁右上角的「⋯」或貼文的「⋯」封鎖，之後看不到對方的貼文、對方也不能追蹤你；在「設定 → 隱私 → 封鎖名單」可以解除" },
+      { kind: "better", text: "別人個人頁的分享、複製連結、檢舉收進右上角的「⋯」；分享個人頁圖卡時會顯示進度" },
+      { kind: "better", text: "大頭貼和片友上傳的照片載入更穩：照片服務暫時連不上時也看得到" },
       { kind: "new", text: "追蹤中的片友個人頁右上角多了鈴鐺：打開後，對方發新貼文時會通知你" },
       { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），照日期分段、更好讀，連結也改成短短一串" }
     ]

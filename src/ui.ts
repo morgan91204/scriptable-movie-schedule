@@ -2,6 +2,10 @@
 // 並用 evaluateJavaScript(..., true) 等待使用者點擊，回傳被點的 data-act。
 import { getHandler, resetHandlers, Handler, onUndo } from "./jsx";
 import { drawArrows } from "./icons";
+/** 網頁版：使用者上傳的照片（ImgBB）改走自己網站的 /img/，由伺服器放在 Cloudflare 的快取裡（ImgBB 偶爾掛掉時照樣看得到）。
+ *  只換畫面上的 src，data-* 裡記的原本網址不動（送回伺服器的還是 ImgBB 的網址） */
+const ON_WEB = typeof (globalThis as any).document !== "undefined" && /^https?:$/.test(String((globalThis as any).location?.protocol || ""));
+const viaSite = (html: string): string => (ON_WEB ? html.replace(/src="https:\/\/i\.ibb\.co\//g, 'src="/img/') : html);
 
 export const CSS = `
 :root{color-scheme:light dark;
@@ -2170,7 +2174,7 @@ export class UI {
   async render(html: string, scrollTo = 0): Promise<void> {
     await this.ready;
     // 結尾回傳 true：Scriptable 只接受字串／數字／布林等回傳值，不能回傳 undefined 或函式
-    await this.wv.evaluateJavaScript(`window.__render(${JSON.stringify(drawArrows(html))},${Math.round(scrollTo)});true`, false);
+    await this.wv.evaluateJavaScript(`window.__render(${JSON.stringify(viaSite(drawArrows(html)))},${Math.round(scrollTo)});true`, false);
     if (!this.presented) {
       this.presented = this.wv.present(true).then(() => {
         this.closed = true;
