@@ -86,7 +86,9 @@ async function userImg(url, ctx) {
     return out(new Response(body, { headers: { "content-type": type } }), "miss");
   }
   if (hit) return out(hit, "stale"); // ImgBB 拿不到：用快取裡舊的那份
-  // 快取裡也沒有：讓瀏覽器直接去 ImgBB 拿（跟以前一樣），至少不會比原本差
+  // ImgBB 明確回錯誤（例如掛掉時 503 加一張「service unavailable」的圖）：回錯誤，App 那邊照片載不出來就退回底色＋表情符號的頭像
+  if (why && why !== "error") return new Response("unavailable", { status: 502, headers: { "cache-control": "no-store", "x-img": "fail " + why } });
+  // 連不上（可能是 ImgBB 擋 Cloudflare）：讓瀏覽器直接去 ImgBB 拿，跟以前一樣
   return new Response(null, { status: 302, headers: { location: "https://i.ibb.co" + url.pathname.slice(4), "cache-control": "no-store", "x-img": "pass " + why } });
 }
 
