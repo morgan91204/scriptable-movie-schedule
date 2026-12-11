@@ -1913,7 +1913,7 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
       pull=0;return;}
     if(pull>=TH){busy=true;show(TH);var e=ind();e.classList.add('go');
       var t=document.querySelector('.tabbar .tab.on');try{sessionStorage.setItem('ms:reload-tab',t?t.getAttribute('data-tab')||'home':'home');}catch(_){}
-      setTimeout(function(){location.reload();},650);}
+      setTimeout(function(){if(window.__reloadKeep)window.__reloadKeep();else location.reload();},650);}
     else if(pull){reset();}pull=0;},{passive:true});
 })();
 // 帶一顆按鈕的提示條（「已從待看拿掉・復原」）：停久一點，按了就當成點了一個 __undo 的按鈕
@@ -2175,10 +2175,12 @@ export class UI {
 
   /** 顯示畫面（不等待點擊），用於讀取中。 */
   /** scrollTo：畫完後捲到哪裡。-1 = 停在原位（同一頁重繪，例如切換廣告時間）；0 = 頂端；其他 = 返回時還原的位置 */
+  route = "~"; // 現在畫的是哪一頁（App 在畫之前設好；"~" = 讀取中這類暫時的畫面）
   async render(html: string, scrollTo = 0): Promise<void> {
     await this.ready;
     // 結尾回傳 true：Scriptable 只接受字串／數字／布林等回傳值，不能回傳 undefined 或函式
-    await this.wv.evaluateJavaScript(`window.__render(${JSON.stringify(viaSite(drawArrows(html)))},${Math.round(scrollTo)});true`, false);
+    // __route = 這是哪一頁（頁籤｜跟分享連結一樣的參數）；__afterRender：網頁版換新版後還原捲動位置和打到一半的字、找時機換新版（web/shim.ts）
+    await this.wv.evaluateJavaScript(`window.__route=${JSON.stringify(this.route)};window.__render(${JSON.stringify(viaSite(drawArrows(html)))},${Math.round(scrollTo)});window.__afterRender&&window.__afterRender();true`, false);
     if (!this.presented) {
       this.presented = this.wv.present(true).then(() => {
         this.closed = true;

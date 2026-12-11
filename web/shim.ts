@@ -37,17 +37,19 @@ function storeSet(key: string, value: string) {
   }
 }
 
-// 換了新版（程式更新過）：手機上存的資料快取整批丟掉，重新跟伺服器拿。
-// 新版常常會多欄位、換格式，舊的快取留著會變成「新畫面配舊資料」。使用者自己的東西（設定、評分用的裝置代號、投過的票）不動。
+// 快取的資料格式換了（CACHE_FORMAT 改了）：手機上存的資料快取整批丟掉，重新跟伺服器拿。
+// 平常的更新不清（重新整理後馬上有畫面）；改了快取裡資料的格式（多欄位、換欄位意思）時，要把 CACHE_FORMAT 改成當天日期。
+// 使用者自己的東西（設定、評分用的裝置代號、投過的票）不動。
 declare const APP_VERSION: string;
+const CACHE_FORMAT = "2026-12-11";
 try {
   const verKey = LS + "cache-version";
-  if (localStorage.getItem(verKey) !== APP_VERSION) {
+  if (localStorage.getItem(verKey) !== CACHE_FORMAT) {
     // 不丟的：使用者自己的（評分的裝置代號、投過的票、發文草稿、「找哪些影城」選的範圍），以及「一部片一部片查出來」的結果（預告、海報、評分、片長）：
     // 這些要重新查很花時間（每部片好幾個請求），而且各自有自己的有效期限和版本檢查，不需要跟著整批清
     const keep = /cache:(device-id\.txt|feedback-|profile-|my-votes|extras\.json|ratings\.json|posters\.json|runtimes\.json|fav-rows\.json|post-drafts?\.json|now-scope\.json)/;
     for (const k of Object.keys(localStorage)) if (k.startsWith(LS + "cache:") && !keep.test(k)) localStorage.removeItem(k);
-    localStorage.setItem(verKey, APP_VERSION);
+    localStorage.setItem(verKey, CACHE_FORMAT);
   }
 } catch (_) {}
 
@@ -885,10 +887,63 @@ async function autoUpdate() {
     const num = (v: string) => Number(v.replace(/\D/g, "")) || 0;
     if (!latest || num(latest) <= num(APP_VERSION)) return;
     if (sessionStorage.getItem("auto-reloaded") === latest) return;
-    sessionStorage.setItem("auto-reloaded", latest);
-    location.reload();
+    pendingVer = latest;
+    updateWhenFree();
   } catch (_) {}
 }
+
+// 換新版挑時機：正在打字、有還沒送出的字、跳出確認框或正在做圖卡時先不換，等離開那一頁（下一次畫面更新）再換。
+// 換的時候記下現在在哪一頁（__route，App 每次畫面都會給）、捲到哪、打了哪些字，重新載入後回到同一頁、把字填回去（10 分鐘內有效）。
+let pendingVer = "";
+const FIELDS = "#root input[type=text],#root input[type=search],#root input:not([type]),#root textarea";
+const fieldsOf = () => Array.from(document.querySelectorAll(FIELDS)) as (HTMLInputElement | HTMLTextAreaElement)[];
+const routeNow = () => String((window as unknown as { __route?: string }).__route || "");
+function pageBusy(): boolean {
+  if (document.querySelector(".dlg-wrap,.card-busy")) return true;
+  const a = document.activeElement as HTMLElement | null;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  return fieldsOf().some((f) => f.value.trim() !== "");
+}
+function updateWhenFree() {
+  if (!pendingVer || pageBusy() || !routeNow() || routeNow() === "~") return;
+  sessionStorage.setItem("auto-reloaded", pendingVer);
+  reloadKeep();
+}
+function reloadKeep() {
+  try {
+    sessionStorage.setItem("ms:restore", JSON.stringify({ at: Date.now(), route: routeNow(), y: Math.round(window.scrollY), fields: fieldsOf().map((f) => f.value) }));
+  } catch (_) {}
+  location.reload();
+}
+(window as unknown as { __reloadKeep: () => void }).__reloadKeep = reloadKeep;
+const loadedAt = Date.now();
+let restoreJob: { at: number; route: string; y: number; fields: string[] } | null = null;
+try {
+  const j = JSON.parse(sessionStorage.getItem("ms:restore") || "null");
+  sessionStorage.removeItem("ms:restore");
+  if (j && typeof j.route === "string" && Date.now() - Number(j.at) < 10 * 60e3) restoreJob = j;
+} catch (_) {}
+(window as unknown as { __restoreJob: unknown }).__restoreJob = restoreJob; // App 開機時看這個決定開回哪一頁
+(window as unknown as { __afterRender: () => void }).__afterRender = () => {
+  const job = restoreJob;
+  const r = routeNow();
+  if (job && r && r !== "~") {
+    // 回不去的頁（「?層數」）就停在那個分頁的第一頁，捲動和字不還原
+    const same = r === job.route;
+    const tabOnly = /\|\?\d+$/.test(job.route) && r === job.route.replace(/\?\d+$/, "");
+    if (same || tabOnly || Date.now() - loadedAt > 20e3) restoreJob = null; // 開到一半的畫面不算；20 秒還沒回到那頁就放棄
+    if (same) {
+      const fs = fieldsOf();
+      if (job.fields.length && fs.length === job.fields.length) fs.forEach((f, i) => {
+        if (!job.fields[i] || f.value) return;
+        f.value = job.fields[i];
+        f.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      for (const t of [0, 300, 900]) setTimeout(() => { if (routeNow() === r) window.scrollTo(0, job.y); }, t);
+    }
+  }
+  if (pendingVer) setTimeout(updateWhenFree, 0);
+};
 // 剛載入時不用查：首頁每次都是跟伺服器重新拿的，載入的一定是最新版（少一次請求）
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoUpdate(); });
 window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) autoUpdate(); });

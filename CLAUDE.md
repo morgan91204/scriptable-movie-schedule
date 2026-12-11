@@ -114,6 +114,7 @@
 - 推播夜間不發（使用者定的規範）：台灣時間 23:00–08:00 不送收藏、每週、影展、站長公告這類通知，留到早上 8 點以後再送；有人回覆、追蹤這類社群通知照常即時送。時段寫在 `web/push.js` 的 `NIGHT_FROM`／`NIGHT_TO`（`run()`、`broadcastStep()` 都要問 `isNight`），每週新片星期四 `DIGEST_HOUR`（9 點）以後才發；新增通知種類也照這個規則。只寄給自己的測試通知不受限。
 - 排程：資料流程（場次與電影資料、票房、歷年評分、備份）由網頁伺服器在整點啟動（`web/worker.js` 的 `scheduled`）；GitHub 自己的排程實際上常整天不跑，只當備援。各排程的狀況看 `/api/data-status`（設定頁「資料更新狀況」、管理員專區「排程狀況」），新增排程時把它加進 `STATUS_FLOWS` 和 `DATA_FLOWS`。
 
+- 換新版（使用者定的）：不在打字、有沒送出的字、跳出確認框時重新載入，等離開那一頁再換；換的時候記下頁籤＋頁面（每種頁面在畫面裡設 `pageRoute`，格式跟分享連結參數一樣，由 `openBack` 用 `openShared` 開回去）、捲動位置、輸入框的字，重新載入後還原（`web/shim.ts` 的 `reloadKeep`／`__afterRender`，10 分鐘內有效）。新增可以從連結打開的頁面時一起設 `pageRoute`；設不了的頁面重新載入後回到那個頁籤的第一頁。手機上的資料快取只有 `CACHE_FORMAT`（`web/shim.ts`）改了才整批清：改了快取資料的格式（欄位、意思）時，把它改成當天日期。
 - 發佈：推到 `main` 由 GitHub Actions 自動部署；不要在本機執行 `wrangler deploy`。未測試或有風險的修改先放 `wip/...` 分支，測過再合併。
 - 使用者資料的備份（`backup-user.yml`）只留最近 30 天：`tools/backup-prune.sh` 把更早的版本從備份程式庫的歷史拿掉，隱私權政策寫的就是這個天數，要改一起改。
 - 金鑰（TMDB、Cloudflare、VAPID、ADMIN_KEY…）不可印出、貼上或提交；`web/.dev.vars` 不可提交。

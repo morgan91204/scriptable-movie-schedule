@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-1200
+// @movie-schedule-app 電影行程 v2026.12.11-1324
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2106,7 +2106,7 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
       pull=0;return;}
     if(pull>=TH){busy=true;show(TH);var e=ind();e.classList.add('go');
       var t=document.querySelector('.tabbar .tab.on');try{sessionStorage.setItem('ms:reload-tab',t?t.getAttribute('data-tab')||'home':'home');}catch(_){}
-      setTimeout(function(){location.reload();},650);}
+      setTimeout(function(){if(window.__reloadKeep)window.__reloadKeep();else location.reload();},650);}
     else if(pull){reset();}pull=0;},{passive:true});
 })();
 // 帶一顆按鈕的提示條（「已從待看拿掉・復原」）：停久一點，按了就當成點了一個 __undo 的按鈕
@@ -2554,6 +2554,7 @@ var CHANGELOG = [
       { kind: "better", text: "別人個人頁的分享、複製連結、檢舉收進右上角的「⋯」；分享個人頁圖卡時會顯示進度" },
       { kind: "better", text: "大頭貼和片友上傳的照片載入更穩：照片服務暫時連不上時也看得到" },
       { kind: "new", text: "追蹤中的片友個人頁右上角多了鈴鐺：打開後，對方發新貼文時會通知你" },
+      { kind: "better", text: "網站換新版時會停在原本那一頁（捲到哪、打到一半的字都留著），正在打字或還沒送出時會等你離開那一頁才換；換新版後也不用整批重新下載資料" },
       { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），照日期分段、更好讀，連結也改成短短一串" }
     ]
   },

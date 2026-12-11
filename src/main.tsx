@@ -198,6 +198,8 @@ class App {
   }
   // ── 底部分頁：首頁／電影／影城／設定，各自是一個根畫面；點目前的分頁會回到該分頁的根
   tab = "home";
+  pageRoute = ""; // 最上面那一頁怎麼開回來（跟分享連結一樣的參數；空的 = 開不回來）
+  restoring = false; // 換新版後正在開回原本那一頁（分享連結的計次、提示都不算）
   /** 網頁版多一個「社群」（追蹤對象的動態、通知、找人）；其他版本沒有帳號，不顯示 */
   get TABS(): { id: string; label: string; icon: string }[] {
     return [
@@ -221,7 +223,7 @@ class App {
       const G = globalThis as any;
       try { G.sessionStorage.setItem("ms:reload-tab", id); } catch (_) {}
       this.ui.toast("重新整理中…").catch(() => undefined);
-      G.setTimeout(() => G.location.reload(), 150);
+      G.setTimeout(() => (G.__reloadKeep ? G.__reloadKeep() : G.location.reload()), 150);
       return;
     }
     this.switchTab(id);
@@ -283,10 +285,12 @@ class App {
     setBackGuard(() => this.stack.length > 1);
     onEntryWrite((k, title) => this.watchDone(k, title));
     this.go(() => this.homeView(), "讀取影城清單…");
+    // 換新版自動重新整理之前記下的「在哪一頁」（web/shim.ts 的 __reloadKeep）：開回那個頁籤、那一頁，網址上的參數不再處理
+    const back = IS_WEB ? ((globalThis as any).__restoreJob as { route: string } | null) || null : null;
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
-    const startTab = IS_WEB ? (/[?&]tab=(soon|fest|activity|social|adminfb|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
+    const startTab = IS_WEB && !back ? (/[?&]tab=(soon|fest|activity|social|adminfb|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
     // 點推播打開的（背景程式在網址後面加了 &nt=通知的種類）：跟在通知頁點那一則一樣，下面的 startTab／分享連結就不再處理
-    const pushTag = IS_WEB ? (() => { const m = /[?&]nt=([^&]*)/.exec(String((globalThis as any).location?.search || "")); try { return m ? decodeURIComponent(m[1]) : ""; } catch (_) { return ""; } })() : "";
+    const pushTag = IS_WEB && !back ? (() => { const m = /[?&]nt=([^&]*)/.exec(String((globalThis as any).location?.search || "")); try { return m ? decodeURIComponent(m[1]) : ""; } catch (_) { return ""; } })() : "";
     if (startTab && !pushTag) this.openLink(startTab);
     // 管理金鑰登入入口：不放在畫面上（一般使用者不會看到），用網址 ?admin-key 開啟輸入框。
     // 只是「開輸入框」，真正的認證還是靠伺服器的密鑰 ADMIN_KEY，沒設一樣進不去；開完就把參數從網址拿掉
@@ -311,7 +315,8 @@ class App {
     // 從背景切回來：再看一次有沒有新通知（頁籤紅點、主畫面圖示上的數字），最多半分鐘一次
     onPullRefresh(pullRefresh); // 電影頁、影城頁、影人頁往下拉：清掉手機上記的場次、影人資料，重畫時重讀
     if (IS_WEB) { try { let last = Date.now(); const D = (globalThis as any).document; D.addEventListener("visibilitychange", () => { if (D.visibilityState !== "visible") return; if (expireShowtimes()) this.ui.refresh().catch(() => false); /* 放了一陣子再切回來：場次資料重讀，這一頁重畫 */ if (Date.now() - last > 30e3) { last = Date.now(); peek(); } }); } catch (_) {} }
-    if (pushTag) await this.openPush(String((globalThis as any).location?.search || ""), pushTag).catch(() => undefined);
+    if (back) await this.openBack(back.route).catch(() => undefined);
+    else if (pushTag) await this.openPush(String((globalThis as any).location?.search || ""), pushTag).catch(() => undefined);
     else await this.openShared().catch(() => undefined);
     // App 開著的時候點推播：背景程式把通知轉過來（不重新載入整頁），這裡換到那一頁。回一聲「收到」，背景程式就不用再叫整頁重新載入
     if (IS_WEB) {
@@ -360,12 +365,13 @@ class App {
       const same = view === lastView; // 同一頁重繪（例如切換廣告時間）：不顯示讀取中、不捲回頂端
       const back = !same && depth < lastDepth;
       this.ui.begin();
+      this.pageRoute = ""; // 這一頁畫的時候自己填（能開回來的頁：跟分享連結一樣的參數）
       const job = foregroundTask(Promise.resolve().then(() => view())); // 使用者在等：背景預抓暫停
       job.catch(() => {});
       // 超過 0.2 秒還沒好才顯示「讀取中」，避免快速操作時畫面閃一下
       const quick = await Promise.race([job.then(() => true, () => true), sleep(200).then(() => false)]);
       // 同一頁重新讀（換日期、換篩選、換分頁）：頁面留著，只把會變的那一塊換成骨架；換到別頁才顯示整頁的場記板
-      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>);
+      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>); }
       this.loadingText = "讀取中…";
       let html: string;
     try {
@@ -401,6 +407,7 @@ class App {
         painting = null;
       };
       for (const p of late) p.then(repaint, repaint);
+      this.ui.route = `${this.tab}|${depth > 1 ? this.pageRoute || "?" + depth : ""}`; // "?n" = 開不回來的頁（換新版後退回這個頁籤的第一頁）
       const hit = await this.ui.show(html, scrollTo);
       clicked = true;
       if (!hit) break;
@@ -2623,7 +2630,7 @@ class App {
     this.pfReuse = "";
     if (reuse) p = reuse;
     else try { p = await social<P>("profile", { name }); } catch (e) { failed = String((e as Error)?.message || e); }
-    if (p) this.pfLast = { name, at: Date.now(), p };
+    if (p) { this.pfLast = { name, at: Date.now(), p }; this.pageRoute = `u=${encodeURIComponent(name)}`; }
     else if (this.pfMenu === name) this.pfMenu = "";
     if (!p) return <Page title="個人頁" onBack={() => this.back()}><Note kind="warn" text={failed === "找不到這個帳號" ? "找不到這個帳號（可能改了暱稱，或已經刪除）。" : failed} /></Page>;
     const u = p.user;
@@ -6635,6 +6642,7 @@ class App {
     if (rec[0] !== c.id) { this.settings.recentCinemas = [c.id, ...rec.filter((id) => id !== c.id)].slice(0, 6); saveSettings(this.settings); }
     const today = todayTPE();
     const date = dates.indexOf(this.cinemaDay[c.id]) >= 0 ? this.cinemaDay[c.id] : dates.indexOf(today) >= 0 ? today : dates[0] || "";
+    this.pageRoute = `c=${encodeURIComponent(c.id)}${date && date !== today ? `&d=${date}` : ""}`;
     let failed = "";
     const r = date ? await moviesOf(c, date).catch((e) => { failed = String((e as Error)?.message || e); return null; }) : null;
     if (r) prefetchPosters(r.movies); // 背景先抓海報，進電影頁就不用等
@@ -7877,6 +7885,7 @@ class App {
   }
   hero(e: Extras, title: string, lines: HeroLine[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }, opt?: { share?: () => void; primary?: { label: string; target: string }; noCommunity?: boolean }): string {
     const { x, r } = e;
+    if (!this.pageRoute) { const id = fav?.fest ? "" : fidKnown(title); this.pageRoute = `m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fav?.fest ? `&f=${encodeURIComponent(fav.fest.id)}&ff=${encodeURIComponent(fav.fest.film)}` : ""}`; } // 電影頁（各種）：換新版後開回這部片
     let notes: string[] = []; // 評分徽章下面的小字補充（不擠在片名那一欄）
     // 海報以「只查海報」那一路為準（清單的小海報也是它）；它還在讀的時候不先放預告那一路查到的圖，免得讀好後換一張
     const posterUrl = e.p || (e.loading ? "" : x?.poster) || "";
@@ -7979,6 +7988,7 @@ class App {
 
   // ── 場次 ──
   async timesView(c: Cinema, date: string, m: Movie, r: { booking: string; sourceUrl: string; address: string }): Promise<string> {
+    this.pageRoute = this.timesLink(c, date, m.title).replace(/^.*?\/s\?/, "");
     const hint = this.sharedHint && this.sharedHint.at === `t|${c.id}|${date}|${communityKey(m.title)}` ? this.sharedHint.text : "";
     const isToday = date === todayTPE();
     const now = nowHM();
@@ -8246,7 +8256,7 @@ class App {
       return (
         <>
           <Note kind="warn" text={`🆕 有新版 ${r.latest}（你現在開的是 ${APP_VERSION}）`} />
-          <Button label="重新整理以更新" kind="secondary" onTap={() => { (globalThis as any).location.reload(); }} />
+          <Button label="重新整理以更新" kind="secondary" onTap={() => { const G = globalThis as any; if (G.__reloadKeep) G.__reloadKeep(); else G.location.reload(); }} />
         </>
       );
     }
@@ -9193,6 +9203,7 @@ class App {
   personSt = ""; // 影人頁只看哪一種狀態（"" = 全部）
   personBioOpen = 0; // 哪一位的簡介展開了
   async personView(id: number, hint?: { name?: string; orig?: string; img?: string }): Promise<string> {
+    this.pageRoute = `pe=${id}`;
     if (this.personFor !== id) { this.personFor = id; this.personRole = 0; this.personSt = ""; }
     const pg = await personPage(id, hint).catch(() => null);
     if (!pg) return <Page title={(hint && hint.name) || "影人"} ptr onBack={() => this.back()}><Empty icon="🎬" text="暫時讀不到這位影人的資料，請稍後再試。" /></Page>;
@@ -10116,13 +10127,27 @@ class App {
     const tn = name ? `《${name}》` : "這部片";
     this.sharedHint = { at: `c|${c.id}|${date}`, text: why ? `${why}；${date === today ? "今天" : shown}也沒有${tn}的場次。` : `這天沒有${tn}的場次。` };
   }
+  /** 換新版後開回原本那一頁：route = 「頁籤｜參數」。先回到那個頁籤，再用開分享連結的方法開那一頁（只留最上面那一頁，返回回到頁籤的第一頁） */
+  async openBack(route: string): Promise<void> {
+    const [tab, q] = [route.split("|")[0], route.split("|").slice(1).join("|")];
+    const okTab = /^(home|movies|cinemas|settings|activity|me)$/.test(tab) ? tab : "home";
+    this.switchTab(okTab);
+    if (!q || q.startsWith("?")) return;
+    this.restoring = true;
+    try { await this.openShared("?" + q); } finally { this.restoring = false; }
+    this.sharedHint = null;
+    const top = this.stack[this.stack.length - 1];
+    const root = this.stack[0];
+    this.switchTab(okTab); // 分享連結會換到它自己的頁籤：換回原本那一個
+    if (top !== root) this.stack.push(top);
+  }
   async openShared(from?: string): Promise<void> {
     if (!IS_WEB) return;
     const search = from !== undefined ? from : String((globalThis as any).location?.search || "");
     const param = (name: string) => { const m = new RegExp(`[?&]${name}=([^&]*)`).exec(search); try { return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : ""; } catch (_) { return ""; } };
     const who = param("u").trim().slice(0, 16);
     // 從分享出去的個人頁連結點進來：記一筆（y=1 是年度回顧圖上的 QR Code）
-    if (who || param("p")) useEvent(param("y") === "1" ? "ylink" : "plink");
+    if ((who || param("p")) && !this.restoring) useEvent(param("y") === "1" ? "ylink" : "plink");
     if (who) { this.switchTab("settings"); this.go(() => this.profileView(who), "讀取個人頁…"); return; }
     // 短代號的個人頁連結（?p=…）：先問伺服器這是誰，再開他的個人頁
     const code = param("p").trim().toLowerCase();
@@ -10136,7 +10161,7 @@ class App {
     // 找場次結果的分享連結（?nw=1&…，src/nowlink.ts）：照連結的條件用最新場次再查一次，不改到自己存的範圍
     const nq = nowLinkRead(param, todayTPE());
     if (nq) {
-      useEvent("nowlink");
+      if (!this.restoring) useEvent("nowlink");
       if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
       this.nowApplyLink(nq);
       this.switchTab("home");
