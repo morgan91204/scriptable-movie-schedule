@@ -72,20 +72,22 @@ async function userImg(url, ctx) {
   };
   const hit = await caches.default.match(key).catch(() => null);
   if (hit && Date.now() - Number(hit.headers.get("x-at") || 0) < IMG_FRESH) return out(hit, "hit");
-  let body = null, type = "";
+  let body = null, type = "", why = "";
   try {
     const r = await fetch("https://i.ibb.co" + url.pathname.slice(4), { headers: { "user-agent": UA }, cf: { cacheTtl: 0 } });
     type = r.headers.get("content-type") || "";
     // ImgBB 掛掉時會轉到一張「service unavailable」的圖（也是圖片）：被轉址的、或格式跟快取裡原本那份不一樣的都不收
     const odd = r.redirected || (hit && (hit.headers.get("content-type") || "") !== type);
     if (r.ok && /^image\//.test(type) && !odd) body = await r.arrayBuffer();
-  } catch (_) {}
+    else why = `${r.status} ${type.slice(0, 30)}${r.redirected ? " redirected" : ""}`;
+  } catch (e) { why = "error"; }
   if (body && body.byteLength > 0 && body.byteLength < 8e6) {
     ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "content-type": type, "x-at": String(Date.now()), "cache-control": "public, max-age=" + IMG_KEEP * 86400 } })).catch(() => undefined));
     return out(new Response(body, { headers: { "content-type": type } }), "miss");
   }
   if (hit) return out(hit, "stale"); // ImgBB 拿不到：用快取裡舊的那份
-  return new Response("not found", { status: 502, headers: { "cache-control": "no-store" } });
+  // 快取裡也沒有：讓瀏覽器直接去 ImgBB 拿（跟以前一樣），至少不會比原本差
+  return new Response(null, { status: 302, headers: { location: "https://i.ibb.co" + url.pathname.slice(4), "cache-control": "no-store", "x-img": "pass " + why } });
 }
 
 export default {
