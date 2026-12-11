@@ -1253,7 +1253,7 @@ class App {
     if (!sy) return "";
     if (!sy.on())
       return (
-        <Section title="帳號" hint="登入後：收藏和設定會跟著帳號走；評過的片會記在你的個人頁；可以取暱稱、公開個人頁、追蹤別人。不登入也能照常使用。">
+        <Section title="帳號" hint="登入後：收藏和設定會跟著帳號走；評過的片會記在你的個人頁；可以取暱稱、公開個人頁、追蹤別人。不登入也能照常使用。登入即表示同意服務條款（設定 → 關於片刻）。">
           <Item icon="👤" title="用 Google 登入" subtitle="同步收藏、記錄看過的片、追蹤片友" accent onTap={() => sy.login()} />
         </Section>
       );
