@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.11-1830
+// @movie-schedule-app 電影行程 v2026.12.11-1942
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1019,6 +1019,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-talk b{min-width:18px;padding:1px 6px;border-radius:9px;background:var(--accent);color:#fff;font-size:var(--t-cap2);font-weight:700;line-height:16px}
 .hero-talk svg{flex:none}
 .hero-talk .bub.alt{display:none}
+.hero-talk .tk-s{display:none}
+@media(max-width:389px){.hero-talk.zero .tk-l{display:none}.hero-talk.zero .tk-s{display:inline}}
 .hero-faces{display:flex;flex:none}
 .hero-faces .av{width:22px;height:22px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px var(--bg)}
 .hero-faces .av:first-child{margin-left:0}
@@ -2583,7 +2585,8 @@ var CHANGELOG = [
       { kind: "better", text: "還沒登入時，「我的個人頁」會列出登入後可以做什麼：記錄看過的片、年度回顧、追蹤片友、換手機也在" },
       { kind: "better", text: "中壢光影電影館的場次回來了：官網維護期間改照他們在活動通公告的片單" },
       { kind: "better", text: "網站換新版時會停在原本那一頁（捲到哪、打到一半的字都留著），正在打字或還沒送出時會等你離開那一頁才換；換新版後也不用整批重新下載資料" },
-      { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），照日期分段、更好讀，連結也改成短短一串" }
+      { kind: "better", text: "分享找場次的文字會列出全部場次（最多 80 場），照日期分段、更好讀，連結也改成短短一串" },
+      { kind: "better", text: "電影頁在較窄的手機上，「到討論區發文」不再壓到分享鈕" }
     ]
   },
   {

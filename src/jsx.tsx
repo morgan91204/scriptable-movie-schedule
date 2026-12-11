@@ -500,7 +500,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
             <button class={"hero-talk" + (props.talk.n ? "" : " zero")} aria-label={props.talk.n ? `到這部片的討論區（${props.talk.n} 則貼文）` : "到這部片的討論區發第一則貼文"} onTap={props.talk.onTap}>
               {props.talk.n
                 ? (props.talk.faces ? <span class="hero-faces">{props.talk.faces}</span> : "") + '<svg class="bub' + (props.talk.faces ? " alt" : "") + '" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>' + "<span>討論區</span><b>" + props.talk.n + "</b>"
-                : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>到討論區發文</span>'}
+                : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="tk-l">到討論區發文</span><span class="tk-s">發文</span>'}
             </button>
           ) : null}
         </div>

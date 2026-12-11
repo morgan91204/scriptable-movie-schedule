@@ -817,6 +817,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-talk b{min-width:18px;padding:1px 6px;border-radius:9px;background:var(--accent);color:#fff;font-size:var(--t-cap2);font-weight:700;line-height:16px}
 .hero-talk svg{flex:none}
 .hero-talk .bub.alt{display:none}
+.hero-talk .tk-s{display:none}
+@media(max-width:389px){.hero-talk.zero .tk-l{display:none}.hero-talk.zero .tk-s{display:inline}}
 .hero-faces{display:flex;flex:none}
 .hero-faces .av{width:22px;height:22px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px var(--bg)}
 .hero-faces .av:first-child{margin-left:0}
