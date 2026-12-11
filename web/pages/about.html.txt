@@ -110,7 +110,7 @@ footer a{margin-right:14px}
 </ul>
 
 <h2>製作與原始碼</h2>
-<p>「片刻」是個人製作的開放原始碼專案，程式碼在 <a href="https://github.com/morgan91204/scriptable-movie-schedule">GitHub</a>。發現資料有誤或有建議，最快的方式是 App 裡的「設定 → 意見回饋」，處理進度和回覆會顯示在同一頁；也可以到 GitHub 提出。</p>
+<p>「片刻」是個人製作的開放原始碼專案，程式碼在 <a href="https://github.com/morgan91204/scriptable-movie-schedule">GitHub</a>。發現資料有誤或有建議，最快的方式是 App 裡的「設定 → 意見回饋」，處理進度和回覆會顯示在同一頁；也可以寫信到 <a href="mailto:support@movietimetw.com">support@movietimetw.com</a>，或到 GitHub 提出。</p>
 <p>我們如何處理資料，請見<a href="/privacy/">隱私權政策</a>。</p>
 <footer><a href="/">回到「片刻」</a><a href="/about/">關於</a><a href="/privacy/">隱私權政策</a><a href="/terms/">服務條款</a></footer>
 </main>
