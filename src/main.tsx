@@ -401,7 +401,7 @@ class App {
       const late = this.late;
       this.late = [];
       let clicked = false;
-      let painting: Promise<void> | null = null;
+      let painting: Promise<void> | null = null, rounds = 0;
       const repaint = async (): Promise<void> => {
         if (clicked || this.ui.closed || this.stack[this.stack.length - 1] !== view) return;
         if (painting) return painting.then(repaint); // 一次畫一張，連續兩項讀好就排隊
@@ -409,7 +409,11 @@ class App {
           this.rerendering = true;
           const again = await Promise.resolve(view()).catch(() => "");
           this.rerendering = false;
+          // 補畫時又多了要等的（例如清單等資料讀好才畫得出來、畫出來之後才開始查海報）：讀好再補畫一次。
+          // 以前這些直接丟掉，第一次打開的清單海報要重新進來才看得到；最多再補 30 輪，免得哪一頁一直有新的要等、停不下來
+          const more = this.late;
           this.late = [];
+          if (more.length && rounds++ < 30) for (const p of more) p.then(repaint, repaint);
           if (again && !clicked && this.stack[this.stack.length - 1] === view) await this.ui.render(again, -1).catch(() => {});
         })();
         await painting;
@@ -501,7 +505,8 @@ class App {
       const had = memo.get(x.key);
       if (re && had && had.val !== undefined) return Promise.resolve(had.val);
       const mine = re && had ? had.gen : gen;
-      if (!re) memo.set(x.key, { gen });
+      // 補畫時才第一次要這張（例如清單本身要等資料、第一次畫只有「讀取中…」）：也要記下來，不然讀好了沒地方放，之後每次補畫都重查、永遠是空的
+      if (!re || !had) memo.set(x.key, { gen: mine });
       let j: Promise<string>;
       try { j = x.job().catch(() => ""); } catch (_) { j = Promise.resolve(""); }
       return j.then((u) => { const cur = memo.get(x.key); if (cur && cur.gen === mine && this.thumbMemo.map === memo) cur.val = u; return u; });
