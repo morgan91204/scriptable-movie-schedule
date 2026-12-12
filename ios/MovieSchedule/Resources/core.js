@@ -5642,11 +5642,42 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     } catch (_) {
     }
   }
+  var useQueue = [];
+  var useTimer = null;
+  function queueUse(es) {
+    for (const e of es) if (useQueue.indexOf(e) < 0) useQueue.push(e);
+    if (useTimer || !useQueue.length) return;
+    try {
+      useTimer = globalThis.setTimeout(flushUse, 4e3);
+    } catch (_) {
+      flushUse();
+    }
+  }
+  function takeUse() {
+    if (useTimer) {
+      try {
+        globalThis.clearTimeout(useTimer);
+      } catch (_) {
+      }
+      useTimer = null;
+    }
+    return useQueue.splice(0, useQueue.length).slice(0, 6);
+  }
+  function flushUse() {
+    const es = takeUse();
+    if (!es.length) return;
+    try {
+      const token = accountToken ? accountToken() : "";
+      platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { es, token } : { es }) }).catch(() => null);
+    } catch (_) {
+    }
+  }
   function loadNotice() {
     if (noticeMem && Date.now() - noticeMem.at < 30 * 6e4) return noticeMem.job;
     const job = (async () => {
       const token = accountToken ? accountToken() : "";
-      const r = await platform().fetchText(`${siteApi()}/api/push/notice`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token } : {}) });
+      const es = takeUse();
+      const r = await platform().fetchText(`${siteApi()}/api/push/notice`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ ...token ? { token } : {}, ...es.length ? { es } : {} }) });
       const n = r.status === 200 ? JSON.parse(r.body).notice : null;
       return n && n.id && n.title ? { id: Number(n.id), title: String(n.title), body: String(n.body || ""), url: String(n.url || "/"), ...n.fav ? { fav: 1 } : {} } : null;
     })().catch(() => null);
@@ -5658,7 +5689,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const e = `o${plat}-${app ? "app" : "web"}`, mark = todayTPE() + "|" + e;
       if (cacheGet("open-ping.txt") === mark) return;
       cacheSet("open-ping.txt", mark);
-      platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ es: [e] }) }).catch(() => null);
+      queueUse([e]);
     } catch (_) {
     }
   }
@@ -5668,8 +5699,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const mark = todayTPE() + "|" + es.join(",");
       if (!es.length || cacheGet("fav-ping.txt") === mark) return;
       cacheSet("fav-ping.txt", mark);
-      const token = accountToken ? accountToken() : "";
-      platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { es, token } : { es }) }).catch(() => null);
+      queueUse(es);
     } catch (_) {
     }
   }
@@ -7213,7 +7243,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-0837",
+    version: "2026.12.12-0838",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

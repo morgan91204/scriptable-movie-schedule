@@ -277,7 +277,7 @@ export class PushHub {
     let b;
     try { b = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
     if (path === "/__usage") return json(this.usageAdd(b || {})); // 只有 worker.js 自己會打（外面帶 __ 的路徑一律擋掉）
-    if (path === "/notice") return this.notice(b || {});
+    if (path === "/notice") { if (b && Array.isArray(b.es) && b.es.length) await this.useEvent(b, req.headers.get("x-day") || ""); return this.notice(b || {}); } // 開機時的用量回報跟著問公告一起來（見 core.ts 的 queueUse）
     if (path === "/use") return json(await this.useEvent(b || {}, req.headers.get("x-day") || ""));
     if (path.startsWith("/sync/")) return this.sync(path, b || {});
     if (path.startsWith("/feedback/")) return this.feedback(path, b || {});

@@ -5173,11 +5173,33 @@ export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" |
     platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { e, token } : { e }) }).catch(() => null);
   } catch (_) {}
 }
+/** 開機時的用量回報（今天從哪裡打開、有收藏哪幾種）先排著：首頁問站長公告時一起帶過去，一個請求送完（省每天的請求額度）；
+ *  4 秒內沒人問公告（例如從分享連結直接開到別頁），就自己送一次 */
+const useQueue: string[] = [];
+let useTimer: any = null;
+function queueUse(es: string[]): void {
+  for (const e of es) if (useQueue.indexOf(e) < 0) useQueue.push(e);
+  if (useTimer || !useQueue.length) return;
+  try { useTimer = (globalThis as any).setTimeout(flushUse, 4000); } catch (_) { flushUse(); }
+}
+function takeUse(): string[] {
+  if (useTimer) { try { (globalThis as any).clearTimeout(useTimer); } catch (_) {} useTimer = null; }
+  return useQueue.splice(0, useQueue.length).slice(0, 6);
+}
+function flushUse(): void {
+  const es = takeUse();
+  if (!es.length) return;
+  try {
+    const token = accountToken ? accountToken() : "";
+    platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { es, token } : { es }) }).catch(() => null);
+  } catch (_) {}
+}
 export function loadNotice(): Promise<SiteNotice | null> {
   if (noticeMem && Date.now() - noticeMem.at < 30 * 60e3) return noticeMem.job;
   const job = (async (): Promise<SiteNotice | null> => {
     const token = accountToken ? accountToken() : "";
-    const r = await platform().fetchText(`${siteApi()}/api/push/notice`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { token } : {}) });
+    const es = takeUse();
+    const r = await platform().fetchText(`${siteApi()}/api/push/notice`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ ...(token ? { token } : {}), ...(es.length ? { es } : {}) }) });
     const n = r.status === 200 ? JSON.parse(r.body).notice : null;
     return n && n.id && n.title ? { id: Number(n.id), title: String(n.title), body: String(n.body || ""), url: String(n.url || "/"), ...(n.fav ? { fav: 1 } : {}) } : null;
   })().catch(() => null);
@@ -5192,7 +5214,7 @@ export function useOpenPing(app: boolean, plat: "g" | "i" | "a" | "p"): void {
     const e = `o${plat}-${app ? "app" : "web"}`, mark = todayTPE() + "|" + e;
     if (cacheGet("open-ping.txt") === mark) return;
     cacheSet("open-ping.txt", mark);
-    platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ es: [e] }) }).catch(() => null);
+    queueUse([e]);
   } catch (_) {}
 }
 export function useFavPing(s: Settings): void {
@@ -5201,8 +5223,7 @@ export function useFavPing(s: Settings): void {
     const mark = todayTPE() + "|" + es.join(",");
     if (!es.length || cacheGet("fav-ping.txt") === mark) return;
     cacheSet("fav-ping.txt", mark);
-    const token = accountToken ? accountToken() : "";
-    platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify(token ? { es, token } : { es }) }).catch(() => null);
+    queueUse(es);
   } catch (_) {}
 }
 export async function loadDataStatus(): Promise<{ at: number; flows: Record<string, DataFlowState> }> {

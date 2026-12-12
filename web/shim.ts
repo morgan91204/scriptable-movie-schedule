@@ -965,6 +965,7 @@ window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).pers
 // ── 用 Google 登入同步設定 ──
 // 登入：整頁跳到 Google，回來時身分憑證在網址的 # 後面（不經過伺服器的網址紀錄）；拿它跟我們的伺服器換一張登入憑證存在這台。
 const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
+const PUSH_SENT = "ms:push-sent"; // 上次送給通知伺服器的內容（雜湊）和時間
 const SY = { token: "ms:sync-token", at: "ms:sync-at", nonce: "ms:sync-nonce", email: "ms:sync-email", name: "ms:sync-name" };
 /** 從 Google 的身分憑證裡讀出 email（只留在這台裝置上，給設定頁顯示「現在登入的是哪個帳號」；伺服器不存） */
 const claimsOf = (idToken: string): any => {
@@ -1137,7 +1138,14 @@ g.__push = {
     if (pushState !== "on") return;
     const sub = await currentSub();
     if (!sub) return;
-    const r = await post("/api/push/subscribe", { ...payload, token: lsGet(SY.token) || "", subscription: sub.toJSON() }).catch(() => null);
+    // 跟上次送成功的內容一模一樣、而且不到 12 小時：不用再送（每次打開 App 都送一次太浪費每天的請求額度）。
+    // 設定、收藏、登入的帳號、推送位址任何一個變了就照送；超過 12 小時也送一次，讓伺服器有機會回報「這個位址失效了」
+    const body = { ...payload, token: lsGet(SY.token) || "", subscription: sub.toJSON() };
+    const sig = String(Array.from(JSON.stringify(body)).reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7));
+    const last = lsGet(PUSH_SENT).split("|");
+    if (last[0] === sig && Date.now() - Number(last[1] || 0) < 12 * 3600e3) return;
+    const r = await post("/api/push/subscribe", body).catch(() => null);
+    if (r && r.ok && !r.gone) lsSet(PUSH_SENT, sig + "|" + Date.now());
     // 伺服器之前送的時候發現這個位址失效了：換一個新的；換不成就標成失效，畫面上會提醒
     if (r && r.gone) {
       if (await resubscribe(payload, true)) { pushState = "on"; pushLost = false; }
@@ -1151,7 +1159,7 @@ g.__push = {
       await post("/api/push/unsubscribe", { endpoint: sub.endpoint }).catch(() => null); // 伺服器上的資料一起刪掉
       await sub.unsubscribe().catch(() => false);
     }
-    lsSet(PUSH_FLAG, ""); pushLost = false; // 自己關掉的：不算失效，不提醒
+    lsSet(PUSH_FLAG, ""); lsSet(PUSH_SENT, ""); pushLost = false; // 自己關掉的：不算失效，不提醒
     return (pushState = "off");
   },
   /** 這台裝置收過的通知（背景程式 sw.js 收到時記下來的），新的在前 */
