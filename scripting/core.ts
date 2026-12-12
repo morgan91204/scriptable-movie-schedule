@@ -5320,6 +5320,15 @@ export function useOpenPing(app: boolean, plat: "g" | "i" | "a" | "p"): void {
     queueUse([e]);
   } catch (_) {}
 }
+/** 用量統計：這台的瀏覽器暫存曾經存不下（空間滿了、整批清掉重存）。一天最多回報一次，只帶事件名稱 */
+export function useFullPing(plat: "g" | "i" | "a" | "p"): void {
+  try {
+    const e = `lsfull-${plat}`, mark = todayTPE() + "|" + e;
+    if (cacheGet("full-ping.txt") === mark) return;
+    cacheSet("full-ping.txt", mark);
+    queueUse([e]);
+  } catch (_) {}
+}
 export function useFavPing(s: Settings): void {
   try {
     const es = [s.favorites.length ? "favc" : "", (s.favMovies || []).length ? "favm" : "", (s.favPeople || []).length ? "favp" : "", (s.favIssuers || []).length ? "favi" : ""].filter(Boolean);

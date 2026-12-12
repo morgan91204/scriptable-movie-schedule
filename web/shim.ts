@@ -37,7 +37,8 @@ function storeSet(key: string, value: string) {
   try {
     localStorage.setItem(LS + key, value);
   } catch (_) {
-    // 空間滿了：清掉快取（設定保留）再試一次
+    // 空間滿了：清掉快取（設定保留）再試一次。記下「今天存不下過」，開機時跟用量回報一起送（只有有沒有，不帶內容），看各種手機多常發生
+    try { localStorage.setItem("ms:lsfull", "1"); } catch (_) {}
     try {
       for (const k of Object.keys(localStorage)) if (k.startsWith(LS + "cache:")) localStorage.removeItem(k);
       localStorage.setItem(LS + key, value);

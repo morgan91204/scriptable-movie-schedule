@@ -458,6 +458,7 @@
     twReleaseDate: () => twReleaseDate,
     useEvent: () => useEvent,
     useFavPing: () => useFavPing,
+    useFullPing: () => useFullPing,
     useOpenPing: () => useOpenPing,
     versionKey: () => versionKey,
     viewingFor: () => viewingFor,
@@ -5820,6 +5821,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     } catch (_) {
     }
   }
+  function useFullPing(plat) {
+    try {
+      const e = `lsfull-${plat}`, mark = todayTPE() + "|" + e;
+      if (cacheGet("full-ping.txt") === mark) return;
+      cacheSet("full-ping.txt", mark);
+      queueUse([e]);
+    } catch (_) {
+    }
+  }
   function useFavPing(s) {
     try {
       const es = [s.favorites.length ? "favc" : "", (s.favMovies || []).length ? "favm" : "", (s.favPeople || []).length ? "favp" : "", (s.favIssuers || []).length ? "favi" : ""].filter(Boolean);
@@ -7370,7 +7380,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1222",
+    version: "2026.12.12-1325",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
