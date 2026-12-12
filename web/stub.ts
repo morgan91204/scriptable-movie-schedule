@@ -253,7 +253,7 @@ const wide: Draw = (c, sp) => {
 };
 
 /** 百老匯、光點華山、秀泰、喜樂時代、高雄環球：直式紙卡、上半色塊放大影廳和時間、片名第二大、下面一段副券 */
-const CARD_COL: Record<string, string> = { cut: "#d4472a", wm: "#2d3a4f", joy: "#aa3333" };
+const CARD_COL: Record<string, string> = { cut: "#551D88", wm: "#2d3a4f", joy: "#aa3333" };
 const card: Draw = (c, sp) => {
   const W = 340, X = 24, IW = W - X * 2, A = sp.color && sp.color !== "#9CCBE6" ? sp.color : CARD_COL[sp.opt || ""] || sp.color || "#3b5b8c";
   const dark = sp.color === "#9CCBE6" ? "#1d4a66" : "#fff";
