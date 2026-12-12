@@ -347,7 +347,7 @@ async function refresh(m) {
     }
   }
   // 上映日期：電影頁要顯示；場次通的「即將上映」混著已經上映、只是今天沒場次的片，App 也靠這個分開
-  if (m.slug && (!e.rda || now - e.rda > (e.rd ? 7 * DAY : DAY))) {
+  if (m.slug && !core.isChainSlug(m.slug) && (!e.rda || now - e.rda > (e.rd ? 7 * DAY : DAY))) { // 只在官網場次的片（chain:…）場次通沒有這一頁：不去問
     try {
       const d = await core.twReleaseDate(m.slug);
       if (d) { const fix = known.releaseFix(m.title, d); if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } }
