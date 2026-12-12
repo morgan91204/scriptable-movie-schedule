@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
-import { cleanIntro, creditsOf, creditFields, notePeople } from "./intro-text.mjs";
+import { cleanIntro, cleanForeignIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { rtSlugs } from "./wikidata.mjs";
 import { loadKnown } from "./film-id.mjs";
 
@@ -230,6 +230,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
           rec.o = 3;
           continue;
         }
+        delete rec.oq; // 重查了：沒有中文簡介的話，下面再問一次其他語言
         const text = cleanIntro(hit ? hit.overview : ""); // 太短、不是中文、簡體字寫的都不收（見 tools/intro-text.mjs）
         // 導演、演員：電影才有（TMDB 上被歸成影集的不查）
         const isMovie = hit && (d.movie_results || [])[0] === hit;
@@ -265,6 +266,25 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
     }
     if (want.length) console.log(`補演職員編號：還缺 ${want.length} 部，這一輪問了 ${tried} 部，補上 ${got} 部`);
   }
+  // 沒有繁中簡介的片（oq = 1：問過了）：照同一個 TMDB 編號問港繁、英文（見 tools/intro-text.mjs 的 introAny）；英文的 App 附翻譯。一輪最多 5 分鐘
+  if (INTRO_DIR) {
+    const hasText = (v) => !!v && (typeof v === "string" || !!v.t);
+    const want = Object.keys(ratings).filter((k) => ratings[k].tm && ratings[k].o === 3 && !ratings[k].oq && !hasText(introOf(k.split("|").pop())[k]));
+    const stop = Math.min(Date.now() + 5 * 60e3, now + 48 * 60e3);
+    let zh = 0, fx = 0, tried = 0;
+    for (const k of want) {
+      if (Date.now() > stop) break;
+      const rec = ratings[k], year = k.split("|").pop();
+      try {
+        tried++;
+        const io = await introAny(tmdb, rec.tm, "");
+        if (io.t) { const v = introOf(year)[k], old = typeof v === "string" ? {} : v || {}; introOf(year)[k] = { ...old, t: io.t, ...(io.l ? { l: io.l } : {}) }; if (io.l) fx++; else zh++; }
+        rec.oq = 1;
+      } catch (_) { /* 連線出錯：下一輪再補 */ }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    if (want.length) console.log(`補其他語言的簡介：還缺 ${want.length} 部，這一輪問了 ${tried} 部，補上港繁 ${zh}、外文 ${fx}`);
+  }
   if (need.length) console.log(`補首映年與簡介：還缺 ${need.length} 部，這一輪問了 ${asked} 部；補上年份 ${years}、簡介 ${texts}、導演演員 ${people}、類別 ${kinds}、原文片名 ${origs}、TMDB 評分 ${tms}`);
   if (INTRO_DIR) {
     fs.mkdirSync(INTRO_DIR, { recursive: true });
@@ -273,8 +293,8 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
       // 已經存著的也重新把關一次（規則改嚴之後，舊的不合格的要拿掉）
       for (const k of Object.keys(intros[year])) {
         const v = intros[year][k], old = typeof v === "string" ? { t: v } : v || {}; // 舊格式（只有簡介的字串）換成新格式
-        const t = seen.has(k) ? cleanIntro(old.t) : "";
-        const e = seen.has(k) ? { ...(t ? { t } : {}), ...(old.d ? { d: String(old.d).slice(0, 120) } : {}), ...(old.c ? { c: String(old.c).slice(0, 420) } : {}), ...(old.pr ? { pr: String(old.pr).slice(0, 120) } : {}), ...(old.w ? { w: String(old.w).slice(0, 120) } : {}), ...(Array.isArray(old.i) ? { i: old.i } : {}), ...(old.o ? { o: String(old.o).slice(0, 120) } : {}) } : {};
+        const t = seen.has(k) ? (old.l ? cleanForeignIntro(old.t) : cleanIntro(old.t)) : ""; // 外文的（l）照外文的規則
+        const e = seen.has(k) ? { ...(t ? { t } : {}), ...(t && old.l ? { l: String(old.l).slice(0, 8) } : {}), ...(old.d ? { d: String(old.d).slice(0, 120) } : {}), ...(old.c ? { c: String(old.c).slice(0, 420) } : {}), ...(old.pr ? { pr: String(old.pr).slice(0, 120) } : {}), ...(old.w ? { w: String(old.w).slice(0, 120) } : {}), ...(Array.isArray(old.i) ? { i: old.i } : {}), ...(old.o ? { o: String(old.o).slice(0, 120) } : {}) } : {};
         if (Object.keys(e).length) intros[year][k] = e; else delete intros[year][k];
       }
       fs.writeFileSync(`${INTRO_DIR}/intro-${year}.json`, JSON.stringify(sorted(intros[year])) + "\n");

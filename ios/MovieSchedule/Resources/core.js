@@ -4518,7 +4518,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return job.then((m) => {
       const v = m[yearRatingKey(name, release)];
       if (!v) return none;
-      return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || ""), producer: String(v.pr || ""), writer: String(v.w || ""), ...Array.isArray(v.i) ? { ids: v.i } : {}, ...v.o ? { orig: String(v.o) } : {} };
+      return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), ...v.t && v.l ? { lang: String(v.l) } : {}, director: String(v.d || ""), cast: String(v.c || ""), producer: String(v.pr || ""), writer: String(v.w || ""), ...Array.isArray(v.i) ? { ids: v.i } : {}, ...v.o ? { orig: String(v.o) } : {} };
     });
   }
   var isFavMovie = (s, title) => {
@@ -7424,7 +7424,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1351",
+    version: "2026.12.12-1352",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

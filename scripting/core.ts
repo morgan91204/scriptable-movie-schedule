@@ -3752,10 +3752,10 @@ export function loadYearRatings(): Promise<YearRatings | null> {
 }
 
 // ── 已下檔的片的劇情簡介（伺服器向 TMDB 查的中文簡介，每個上映年一個檔；進到那部片的頁面才讀那一年的）──
-type IntroEntry = string | { t?: string; d?: string; c?: string; pr?: string /* 監製 */; w?: string /* 編劇 */; i?: number[][] /* 演職員的 TMDB 人物編號 */; o?: string /* 原文片名 */ }; // 舊格式是只有簡介的字串
+type IntroEntry = string | { t?: string; d?: string; c?: string; pr?: string /* 監製 */; w?: string /* 編劇 */; i?: number[][] /* 演職員的 TMDB 人物編號 */; o?: string /* 原文片名 */; l?: string /* 簡介不是中文：語言代號 */ }; // 舊格式是只有簡介的字串
 const introMem: Record<string, Promise<Record<string, IntroEntry>>> = {};
 /** 這部片的簡介、導演、演員（伺服器向 TMDB 查的）；沒有的那一項是空字串 */
-export function loadIntro(name: string, release: string): Promise<{ intro: string; director: string; cast: string; producer?: string; writer?: string; ids?: number[][]; orig?: string }> {
+export function loadIntro(name: string, release: string): Promise<{ intro: string; lang?: string; director: string; cast: string; producer?: string; writer?: string; ids?: number[][]; orig?: string }> {
   const none = { intro: "", director: "", cast: "" };
   const year = String(release || "").slice(0, 4);
   if (!/^20\d{2}$/.test(year)) return Promise.resolve(none);
@@ -3774,7 +3774,7 @@ export function loadIntro(name: string, release: string): Promise<{ intro: strin
   return job.then((m) => {
     const v = m[yearRatingKey(name, release)];
     if (!v) return none;
-    return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), director: String(v.d || ""), cast: String(v.c || ""), producer: String(v.pr || ""), writer: String(v.w || ""), ...(Array.isArray(v.i) ? { ids: v.i } : {}), ...(v.o ? { orig: String(v.o) } : {}) };
+    return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), ...(v.t && v.l ? { lang: String(v.l) } : {}), director: String(v.d || ""), cast: String(v.c || ""), producer: String(v.pr || ""), writer: String(v.w || ""), ...(Array.isArray(v.i) ? { ids: v.i } : {}), ...(v.o ? { orig: String(v.o) } : {}) };
   });
 }
 
