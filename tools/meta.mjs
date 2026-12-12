@@ -55,8 +55,18 @@ try {
 const movies = prev.movies && typeof prev.movies === "object" ? prev.movies : {};
 const now = Date.now();
 
-// 片單：場次通上映中＋即將上映，加上票房榜上場次通沒有的片
+// 只在官網場次出現的片（秀泰、誠品、光點、開眼的戲院…）也要列進來，評分、海報、預告由這裡查好，手機就不用各自去查。
+// 這幾份是上一輪發佈到 data 分支的（GitHub 直接給，不經過網頁伺服器）；讀不到就跟以前一樣只列場次通的片
+for (const [name, url] of [["showtimes", core.SHOWTIMES_URL], ["official", core.OFFICIAL_URL], ["at", core.AT_DATA_URL]]) {
+  try {
+    const r = await fetch(url + "?t=" + Date.now(), { signal: AbortSignal.timeout(30000) });
+    if (r.ok) core.setServedLocal(name, await r.json());
+  } catch (e) { console.log(`${name}.json 讀不到，只列場次通的片：`, String(e.message || e)); }
+}
+
+// 片單：場次通上映中＋即將上映（加上只在官網場次出現的片），加上票房榜上場次通沒有的片
 const list = await core.loadMovies();
+console.log(`片單：場次通 ${list.filter((m) => !core.isChainSlug(m.slug)).length} 部、只在官網場次的 ${list.filter((m) => core.isChainSlug(m.slug)).length} 部`);
 const todo = list.map((m) => ({ title: m.title, slug: m.slug, en: m.en, runtime: m.runtime, soon: m.comingSoon }));
 try {
   for (const x of (await core.loadBoxOffice()).list) if (!core.matchBoxOffice(x.name, list)) todo.push({ title: x.name, runtime: 0 });

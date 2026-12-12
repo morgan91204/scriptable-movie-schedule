@@ -623,7 +623,7 @@ export interface AtData {
 }
 let atDataMem: { at: number; job: Promise<AtData | null> } | null = null;
 function loadAtData(): Promise<AtData | null> {
-  if (!metaOn) return Promise.resolve(null);
+  if (!metaOn) return Promise.resolve((servedLocal.at as AtData | undefined) || null);
   if (atDataMem && Date.now() - atDataMem.at < 20 * 60e3) return atDataMem.job;
   const fresh = (d: AtData | null) => (d && d.days && Date.now() - d.updated < 12 * 3600e3 ? d : null); // 排程常隔好幾小時才跑，抓寬一點
   const job = (async (): Promise<AtData | null> => {
@@ -690,8 +690,11 @@ const servedMem: Record<string, { at: number; job: Promise<any> }> = {};
 let servedForce = 0;
 /** 使用者往下拉重新整理：接下來這一下不用手機上 30 分鐘內存的那一份，重問一次伺服器（網址照舊每 20 分鐘換一次，不會每拉一次就多一筆請求） */
 export function forceServed(): void { servedForce = Date.now(); }
+/** 資料流程用：不讀伺服器資料（setMetaEnabled(false)）時，指定某幾份照這裡給的用（例：meta.mjs 要官網場次才列得出只在官網有的片） */
+const servedLocal: Record<string, unknown> = {};
+export function setServedLocal(name: string, data: unknown): void { servedLocal[name] = data; }
 function loadServed<T extends { updated: number }>(name: string, url: string, maxHours: number, ok: (d: T) => boolean): Promise<T | null> {
-  if (!metaOn) return Promise.resolve(null);
+  if (!metaOn) { const d = servedLocal[name] as T | undefined; return Promise.resolve(d && ok(d) ? d : null); }
   const hit = servedMem[name];
   if (hit && Date.now() - hit.at < 20 * 60e3) return hit.job;
   const fresh = (d: T | null) => (d && ok(d) && Date.now() - d.updated < maxHours * 3600e3 ? d : null);
@@ -2018,7 +2021,9 @@ type PosterRec = MovieExtras & { at: number; v?: number; pv?: number };
 function posterCached(nk: string, yy: string, newerThan: number): { url: string; thumb: string; freshP: boolean; freshL: boolean } {
   const all = readExtras() as Record<string, PosterRec | undefined>;
   const key = nk + (yy ? "|" + yy : "");
-  const ok = (r: PosterRec | undefined) => !!r && r.pv === POSTER_V && !(newerThan && newerThan > r.at); // 伺服器查得比手機新：手機記的不算數
+  // 伺服器查得比手機新：手機記的那張不算數（可能是伺服器已經修正掉的錯圖）。
+  // 手機記的是「找過、沒有」就照舊算數：伺服器也沒有海報才會走到這裡，不然每次伺服器重查一次，每支手機都要再上網找一輪
+  const ok = (r: PosterRec | undefined) => !!r && r.pv === POSTER_V && !(newerThan && newerThan > r.at && r.poster);
   const isThumb = (u: string) => /ytimg\.com/.test(u);
   const p = all["p|" + key], l = all["l|" + key];
   const age = (r: PosterRec) => Date.now() - r.at;
@@ -4994,6 +4999,10 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
     const io = await identOver(title, release);
     if (io) {
       if (hit && hit.v === RATINGS_V && hit.ident === io.id && Date.now() - hit.at < 86400e3) return hit;
+      // 伺服器已經照同一個編號查好了（資料流程也讀管理員的認定）：直接用，不用每支手機各自再查一次
+      const sm = await metaOf(title, release);
+      const smId = sm && sm.r && sm.ra ? (String((sm.r.imdb && sm.r.imdb.url) || "").match(/tt\d+/) || [""])[0] || (sm.im && sm.im.id) || "" : "";
+      if (sm && sm.r && smId === io.id) return sm.r;
       const r = await findRatings("", undefined, undefined, { id: io.id, name: io.name, year: io.year });
       if (!r.err || has(r)) {
         const all = read();

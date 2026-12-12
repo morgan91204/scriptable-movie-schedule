@@ -413,6 +413,7 @@
     setMetaEnabled: () => setMetaEnabled,
     setNotesViaSite: () => setNotesViaSite,
     setProfileSkipped: () => setProfileSkipped,
+    setServedLocal: () => setServedLocal,
     setSettingsSavedHook: () => setSettingsSavedHook,
     setSiteBase: () => setSiteBase,
     settingsStored: () => settingsStored,
@@ -1627,7 +1628,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var AT_DATA_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/at.json";
   var atDataMem = null;
   function loadAtData() {
-    if (!metaOn) return Promise.resolve(null);
+    if (!metaOn) return Promise.resolve(servedLocal.at || null);
     if (atDataMem && Date.now() - atDataMem.at < 20 * 6e4) return atDataMem.job;
     const fresh = (d) => d && d.days && Date.now() - d.updated < 12 * 36e5 ? d : null;
     const job = (async () => {
@@ -1674,8 +1675,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function forceServed() {
     servedForce = Date.now();
   }
+  var servedLocal = {};
+  function setServedLocal(name, data) {
+    servedLocal[name] = data;
+  }
   function loadServed(name, url, maxHours, ok) {
-    if (!metaOn) return Promise.resolve(null);
+    if (!metaOn) {
+      const d = servedLocal[name];
+      return Promise.resolve(d && ok(d) ? d : null);
+    }
     const hit = servedMem[name];
     if (hit && Date.now() - hit.at < 20 * 6e4) return hit.job;
     const fresh = (d) => d && ok(d) && Date.now() - d.updated < maxHours * 36e5 ? d : null;
@@ -2839,7 +2847,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function posterCached(nk, yy, newerThan) {
     const all = readExtras();
     const key = nk + (yy ? "|" + yy : "");
-    const ok = (r) => !!r && r.pv === POSTER_V && !(newerThan && newerThan > r.at);
+    const ok = (r) => !!r && r.pv === POSTER_V && !(newerThan && newerThan > r.at && r.poster);
     const isThumb = (u) => /ytimg\.com/.test(u);
     const p = all["p|" + key], l = all["l|" + key];
     const age = (r) => Date.now() - r.at;
@@ -5520,6 +5528,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const io = await identOver(title, release);
       if (io) {
         if (hit && hit.v === RATINGS_V && hit.ident === io.id && Date.now() - hit.at < 864e5) return hit;
+        const sm = await metaOf(title, release);
+        const smId = sm && sm.r && sm.ra ? (String(sm.r.imdb && sm.r.imdb.url || "").match(/tt\d+/) || [""])[0] || sm.im && sm.im.id || "" : "";
+        if (sm && sm.r && smId === io.id) return sm.r;
         const r2 = await findRatings("", void 0, void 0, { id: io.id, name: io.name, year: io.year });
         if (!r2.err || has(r2)) {
           const all = read();
@@ -7359,7 +7370,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1141",
+    version: "2026.12.12-1222",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
