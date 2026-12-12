@@ -76,6 +76,28 @@ const BC_EACH = 2; // 同一台裝置一天最多收到幾則站長公告（跟�
 const BC_NOTICE_DAYS = 7; // App 裡的公告卡片顯示幾天
 const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=social", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=notify", "/?tab=log"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
 const BC_AUDS = ["all", "in", "out", "diary", "empty", "year", "new", "fav"]; // 發給誰
+// Cloudflare 官方的請求數（管理員專區「用量」）：伺服器自己數的會漏（計數先放記憶體，程式被回收時還沒寫進去的就不見了），
+// 帳單照的是 Cloudflare 這份。金鑰 CF_STATS_TOKEN 只有「讀帳號統計」的權限（set-cf-stats-key.yml 設定），沒設就不顯示。讀到的記 10 分鐘
+const CF_ACCOUNT = "817e94b26f15cb4cedfde46021b6f0fe";
+let cfStatsMem = { at: 0, data: null };
+async function cfStats(env) {
+  if (!env || !env.CF_STATS_TOKEN) return null;
+  if (cfStatsMem.data && Date.now() - cfStatsMem.at < 10 * 60e3) return cfStatsMem.data;
+  const from = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10), to = new Date().toISOString().slice(0, 10);
+  const q = `{viewer{accounts(filter:{accountTag:"${CF_ACCOUNT}"}){w:workersInvocationsAdaptive(limit:200,filter:{date_geq:"${from}",date_leq:"${to}"}){sum{requests} dimensions{date scriptName}} d:durableObjectsInvocationsAdaptiveGroups(limit:200,filter:{date_geq:"${from}",date_leq:"${to}"}){sum{requests} dimensions{date}}}}}`;
+  try {
+    const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { authorization: "Bearer " + env.CF_STATS_TOKEN, "content-type": "application/json" }, body: JSON.stringify({ query: q }) });
+    const j = await r.json();
+    const a = j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0];
+    if (!a) return cfStatsMem.data;
+    const out = {}; // 日期 → { app, ratings, other, dobj }
+    const day = (d) => out[d] || (out[d] = { app: 0, ratings: 0, other: 0, dobj: 0 });
+    for (const x of a.w || []) { const o = day(x.dimensions.date), n = Number(x.sum.requests) || 0; if (x.dimensions.scriptName === "app") o.app += n; else if (x.dimensions.scriptName === "movie-ratings") o.ratings += n; else o.other += n; }
+    for (const x of a.d || []) day(x.dimensions.date).dobj += Number(x.sum.requests) || 0;
+    cfStatsMem = { at: Date.now(), data: out };
+    return out;
+  } catch (_) { return cfStatsMem.data; }
+}
 const FLUSH_MAX = 20; // 一輪最多補送幾則勿擾時段裡先記著的社交通知
 /** 固定時間比對兩個字串（避免用回應快慢猜金鑰）：長度不同直接不相等，相同長度時每個字元都比完才回 */
 function timingSafeEqual(a, b) {
@@ -780,7 +802,7 @@ export class PushHub {
     if (days[today] || live.c || live.a) { const d = days[today] || (days[today] = { day: today, devices: 0, accounts: 0, n: {} }); d.devices = live.c; d.accounts = live.a; }
     const evNow = this.useEventCounts("day = ?", today)[today];
     if (evNow && days[today]) Object.assign(days[today].n, evNow);
-    return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)), totals: await this.usageTotals() };
+    return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)), totals: await this.usageTotals(), cf: await cfStats(this.env) };
   }
   /** 有人回覆、追蹤某個帳號：對那個帳號登入的每一台裝置推一則（那台有開這種通知才推）。
    *  在對方的勿擾時段就先記著（pq:…），等每小時的排程在勿擾時段過後一起送 */

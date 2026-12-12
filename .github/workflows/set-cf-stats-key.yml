@@ -1,0 +1,35 @@
+# 把「讀 Cloudflare 用量統計」的金鑰交給網頁版伺服器（只能手動執行；換新的金鑰時再跑一次）。
+# 用途：管理員專區「用量」顯示 Cloudflare 官方的每日請求數（帳單照這份；伺服器自己數的會少算）。見 web/push.js 的 cfStats。
+# 這把金鑰只有「帳號 → 帳號分析 → 讀取」的權限：不能部署、不能改設定、看不到任何使用者資料。
+# 做法：把這個程式庫的 Actions secret（CF_STATS_TOKEN）轉存成 Cloudflare Worker「app」的加密設定。金鑰全程不會顯示在畫面或紀錄裡。
+name: 把 Cloudflare 用量統計金鑰交給網頁版伺服器
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 先確認金鑰讀得到用量
+        env:
+          TOKEN: ${{ secrets.CF_STATS_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "還沒有 CF_STATS_TOKEN 這個 secret"; exit 1; fi
+          d=$(date -u +%F)
+          q="{\"query\":\"{viewer{accounts(filter:{accountTag:\\\"817e94b26f15cb4cedfde46021b6f0fe\\\"}){workersInvocationsAdaptive(limit:5,filter:{date_geq:\\\"$d\\\"}){sum{requests} dimensions{scriptName}}}}}\"}"
+          curl -s https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" -d "$q" > /tmp/r.json
+          # 只印讀到幾筆和錯誤訊息，不印金鑰
+          node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/r.json","utf8"));if(d.errors&&d.errors.length){console.log("Cloudflare 說："+d.errors.map(e=>e.message).join("；"));process.exit(1)}const w=d.data.viewer.accounts[0].workersInvocationsAdaptive;console.log("讀得到用量：今天 "+w.map(x=>x.dimensions.scriptName+" "+x.sum.requests).join("、"))'
+      - name: 存成 Cloudflare 的加密設定
+        working-directory: web
+        env:
+          TOKEN: ${{ secrets.CF_STATS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 817e94b26f15cb4cedfde46021b6f0fe
+        run: printf '%s' "$TOKEN" | npx wrangler@4 secret put CF_STATS_TOKEN > /dev/null && echo "已存好"

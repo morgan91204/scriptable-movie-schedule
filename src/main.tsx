@@ -5534,11 +5534,12 @@ class App {
     const sy = this.sync();
     type Day = { day: string; devices: number; accounts?: number; n: Record<string, number> };
     type Totals = { accounts: number; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; fav?: { synced: number } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
-    let days: Day[] = [], today = "", failed = "", totals: Totals | null = null;
+    type CfDay = { app: number; ratings: number; other: number; dobj: number };
+    let days: Day[] = [], today = "", failed = "", totals: Totals | null = null, cf: Record<string, CfDay> | null = null;
     type RStats = { movies: number; votes: number; noteMovies: number; notes: number };
     let rstats: RStats | null = null;
     const [uResult, rResult] = await Promise.allSettled([sy.adm("usage", {}), sy.admin({ op: "stats" })]);
-    if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; } else failed = String((uResult.reason as Error)?.message || uResult.reason);
+    if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; cf = r.cf || null; } else failed = String((uResult.reason as Error)?.message || uResult.reason);
     if (rResult.status === "fulfilled" && rResult.value && rResult.value.stats) rstats = rResult.value.stats;
     const LIMIT = 100000;
     const NAMES: [string, string][] = [["fetch", "查場次"], ["social", "社群／貼文"], ["sync", "同步／登入"], ["push", "通知"], ["version", "檢查更新"], ["page", "頁面"], ["feedback", "回饋"], ["ics", "行事曆網址"], ["api", "其他"]];
@@ -5575,13 +5576,17 @@ class App {
         </>
       );
     };
-    const totalOf = (d: Day) => NAMES.reduce((a, [k]) => a + (d.n[k] || 0), 0);
+    const selfOf = (d: Day) => NAMES.reduce((a, [k]) => a + (d.n[k] || 0), 0); // 伺服器自己數的（會漏，只當分類的比例看）
+    // Cloudflare 官方的（帳單照這份；兩支伺服器合起來算每天的上限）。沒設金鑰時退回自己數的
+    const cfOf = (d: Day) => (cf && cf[d.day] ? cf[d.day] : null);
+    const totalOf = (d: Day) => { const c = cfOf(d); return c ? c.app + c.ratings + c.other : selfOf(d); };
     // 每一天的明細（畫面和「複製全部」共用同一份）
     const facts = (d: Day): [string, string | string[]][] => {
       const total = totalOf(d);
       const hit = d.n["fetch-hit"] || 0, f = d.n.fetch || 0;
       const parts = NAMES.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
       return [
+        ["官方統計", cfOf(d) ? [`App 伺服器 ${num(cfOf(d)!.app)}、評分伺服器 ${num(cfOf(d)!.ratings)}${cfOf(d)!.other ? `、其他 ${num(cfOf(d)!.other)}` : ""}`, `下面的分類是伺服器自己數的 ${num(selfOf(d))} 個，約佔 ${total ? Math.round((selfOf(d) / total) * 100) : 0}%，只當比例看`] : ""],
         ["裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料"],
         ["登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : ""],
         ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""]],
@@ -5661,7 +5666,7 @@ class App {
           </Section>
         ) : null}
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !days.length ? <Section><Note text="還沒有資料。這個統計從上線那一刻開始數，過幾分鐘再來看。" /></Section> : (
-          <Section hint="百分比是跟 Cloudflare 免費方案的每日 100,000 個請求比（只算網頁版這一支，評分伺服器另外算，量很小）。日期用世界標準時間：每天台灣時間早上 8 點換日，額度也是那時候重算。數字是約略值，會比 Cloudflare 後台略少。裝置數靠每天隨機更換的匿名代號估算，不含還沒更新到新版的人。">
+          <Section hint={cf ? "請求數和百分比是 Cloudflare 官方的數字（帳單照這份），兩支伺服器（網頁版、評分伺服器）合起來跟免費方案的每日 100,000 個請求比。日期用世界標準時間：每天台灣時間早上 8 點換日，額度也是那時候重算。分類、各小時是伺服器自己數的，會少算，只當比例看。裝置數靠每天隨機更換的匿名代號估算。" : "百分比是跟 Cloudflare 免費方案的每日 100,000 個請求比（只算網頁版這一支，評分伺服器另外算，量很小）。日期用世界標準時間：每天台灣時間早上 8 點換日，額度也是那時候重算。數字是約略值，會比 Cloudflare 後台略少。裝置數靠每天隨機更換的匿名代號估算，不含還沒更新到新版的人。"}>
             <div class="us-days">{days.map(row)}</div>
           </Section>
         )}
