@@ -455,7 +455,7 @@ export function dropStaleCaches(version: string): void {
   try {
     if (!version || cacheGet("cache-version.txt") === version) return;
     const thisYear = Number(todayTPE().slice(0, 4));
-    const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json"];
+    const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
     for (let y = 2016; y <= thisYear; y++) names.push(`intro-${y}.json`, `festival-${y}.json`);
     for (const n of names) if (cacheGet(n)) cacheSet(n, ""); // 空字串 = 沒有：讀的地方都會當成還沒抓過
     cacheSet("cache-version.txt", version);
@@ -670,6 +670,12 @@ export const TW_NEAR_URL = "https://raw.githubusercontent.com/morgan91204/script
 export const TW_FAR_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/tw-far.json";
 interface TwServed { date: string; dates: string[]; address: string; booking: string; movies: Movie[] }
 interface TwData { updated: number; days: Record<string, Record<string, TwServed>> } // 影城代碼 → 日期 → 片單
+/** 場次通的片單和每部片電影頁的開頭（片名、分級、片長、簡介、演職員、可選的日期；不含場次）：資料流程每小時抓好（tools/tw.mjs）。
+ *  手機看「電影」頁籤、電影頁時先用這份，場次照各影城的資料（tw-near／tw-far，影城頁同一份）組出來，不用每支手機各自經過伺服器去讀場次通。
+ *  超過 3 小時沒更新、或要看的日期不在影城資料裡（7 天以後），才照舊即時讀場次通 */
+export const TW_MOVIES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/tw-movies.json";
+type TwMovieHead = Omit<TwMovieDay, "cinemas">;
+interface TwMoviesServed { updated: number; list: TwMovie[]; heads: Record<string, TwMovieHead> }
 /** 官網來源的影城（誠品、光點、真善美）：伺服器抓好的整份時刻表。光點華山要一部片讀一頁，手機自己讀要幾十個請求 */
 export const OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/official.json";
 export const SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
@@ -2720,7 +2726,9 @@ export async function loadMovies(): Promise<TwMovie[]> {
   expireShowtimes();
   if (!moviesCache) {
     await Promise.race([loadOverAll().catch(() => null), delay(1500)]); // 管理員合併過的片名要併成一列：先等轉址表（手機上通常已經有了）
-    const list = await fillRuntimes(await parse<TwMovie[]>("parseTwMovies", await getText(TW + "/movies/")));
+    const served = await loadTwMovies().catch(() => null);
+    const raw = served && served.list.length ? (JSON.parse(JSON.stringify(served.list)) as TwMovie[]) : await twMoviesRaw();
+    const list = await fillRuntimes(raw);
     // 場次通的「即將上映」其實是「今天沒有場次、之後幾天才有」：已經上映過的片（只是今天剛好沒排）也在裡面。
     // 用伺服器查好的上映日期分開：上映日已過的歸回上映中（標「今天沒有場次」），其餘才是真的即將上映
     const meta = await loadMeta().catch(() => null);
@@ -3979,11 +3987,53 @@ async function movieDayTw(slug: string, date?: string): Promise<TwMovieDay> {
   const out: TwMovieDay = { ...head, en: first("en"), rating: first("rating"), runtime: first("runtime"), image: first("image"), release: all.map((d) => d.release || "").filter(Boolean).sort()[0] || head.release, intro: first("intro"), director: first("director"), cast: first("cast"), date: want, dates, cinemas };
   return (mergedDayCache[ck] = out);
 }
+/** 場次通的片單頁（照原樣解析，還沒補片長、沒併同一部片的其他頁）。資料流程存檔、手機讀不到存檔時用 */
+export async function twMoviesRaw(): Promise<TwMovie[]> {
+  return parse<TwMovie[]>("parseTwMovies", await getText(TW + "/movies/"));
+}
+/** 場次通一部片的電影頁開頭（預設那一天；不含場次）。資料流程存檔用 */
+export async function twMovieHeadRaw(slug: string): Promise<TwMovieHead> {
+  const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
+  const { cinemas: _c, ...head } = await parse<TwMovieDay>("parseTwMovieDay", await getText(`${TW}/movies/${path}/`));
+  return head;
+}
+const loadTwMovies = () => loadServed<TwMoviesServed>("tw-movies", TW_MOVIES_URL, 3, (d) => Array.isArray(d.list) && !!d.heads && typeof d.heads === "object");
+/** 一部片某一天的電影頁，不讀場次通：開頭用資料流程存的那份，場次從各影城的資料（影城頁同一份）挑出這部片。
+ *  資料不夠新、沒有這部片、日期不在影城資料裡、或那一天有一成以上的影城沒資料：回傳 null，照舊即時讀場次通 */
+async function movieDayServed(slug: string, date?: string): Promise<TwMovieDay | null> {
+  if (!metaOn) return null;
+  const s = await loadTwMovies();
+  const head = s && s.heads[slug];
+  if (!head || !head.date) return null;
+  const day = date || head.date, today = todayTPE();
+  const off = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400e3);
+  // 場次通的電影頁有時預設還停在昨天（過了半夜還沒換）：那一天已經過了，手機也不會拿它的場次來用
+  if (off < 0) return { ...head, date: day, cinemas: [] };
+  if (off > 6) return null;
+  if (date && date !== head.date && head.dates.length && head.dates.indexOf(date) < 0) return null; // 場次通沒列的日期：照舊問場次通（它怎麼回就怎麼用）
+  const data = await loadTwData(off >= 2);
+  if (!data) return null;
+  const tw = (await loadCinemas()).filter((c) => c.source === "tw");
+  let have = 0;
+  const names = [head.title, slug].map((t) => normTitle(t)).filter(Boolean);
+  const cinemas: TwMovieCinema[] = [];
+  for (const c of tw) {
+    const hit = data.days[c.id]?.[day];
+    if (!hit || hit.date !== day) continue;
+    if (!OFFICIAL_FIRST.test(c.id)) have++;
+    const ms = (hit.movies || []).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
+    const versions = ms.flatMap((m) => m.versions).filter((v) => v.times.length).map((v) => ({ ...v, times: v.times.slice() }));
+    if (versions.length) cinemas.push({ id: c.id, name: c.name, city: c.city, district: c.district, address: hit.address || c.address || "", versions });
+  }
+  const need = tw.filter((c) => !OFFICIAL_FIRST.test(c.id)).length; // 國賓、秀泰、新光照官網，場次通那天沒有也不影響
+  if (!need || have < need * 0.9) return null;
+  return { ...head, date: day, dates: head.dates.slice(), cinemas };
+}
 async function movieDayOne(slug: string, date?: string): Promise<TwMovieDay> {
   const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
   const url = `${TW}/movies/${path}/${date ? date + "/" : ""}`;
   if (!movieDayCache[url]) {
-    const d = await parse<TwMovieDay>("parseTwMovieDay", await getText(url));
+    const d = (await movieDayServed(slug, date).catch(() => null)) || (await parse<TwMovieDay>("parseTwMovieDay", await getText(url)));
     await fillRuntimes([d]);
     // 新光影城：開眼這一間這一天沒有這部片的，從電影頁拿掉（見 SK_AT）
     if (d.cinemas.some((c) => SK_AT[c.id])) { const at = await loadAtData().catch(() => null); d.cinemas = d.cinemas.filter((c) => { const keys = skFilmsIn(at, c.id, d.date); return !keys || skKeeps(keys, d.title); }); }

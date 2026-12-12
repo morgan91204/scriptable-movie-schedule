@@ -12,7 +12,7 @@ import { loadKnown } from "./film-id.mjs";
 import { cleanIntro, creditsOf } from "./intro-text.mjs";
 import { tfai as parseTfai } from "./mac-sites.mjs";
 
-const [prevNearPath, prevFarPath, nearOut = "tw-near.json", farOut = "tw-far.json", prevOfficialPath = "", officialOut = "official.json"] = process.argv.slice(2);
+const [prevNearPath, prevFarPath, nearOut = "tw-near.json", farOut = "tw-far.json", prevOfficialPath = "", officialOut = "official.json", moviesOut = ""] = process.argv.slice(2);
 const viaCurl = (url, headers) =>
   new Promise((res, rej) =>
     execFile("curl", ["-sS", "-m", "30", "--retry", "1", ...Object.entries(headers || {}).flatMap(([k, v]) => ["-H", `${k}: ${v}`]), "-w", "\n__CODE__%{http_code}", url], { maxBuffer: 30e6 }, (e, out) => {
@@ -252,4 +252,26 @@ if (got) {
   fs.writeFileSync(officialOut, JSON.stringify({ updated: Date.now(), cinemas: official, ident: identOut }) + "\n");
   console.log(`官網來源：${core.EXTRA.length} 間，這次讀到 ${got}、沿用舊的 ${Object.keys(official).length - got}；檔案 ${Math.round(fs.statSync(officialOut).size / 1024)}KB`);
 } else console.log("官網來源：這次一間都讀不到，不更新");
+
+// 片單＋每部片的抬頭（片名、簡介、導演、演員、可選日期）存成一份，App 的清單和電影頁先讀這份，
+// 就不用每個人各自去場次通讀一次（每讀一次都算網頁伺服器的一次請求）。
+if (moviesOut) {
+  try {
+    const list = await core.twMoviesRaw();
+    const heads = {};
+    const slugs = [...new Set(list.map((m) => m.slug).filter(Boolean))];
+    let i = 0;
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      while (i < slugs.length) {
+        const slug = slugs[i++];
+        try { heads[slug] = await core.twMovieHeadRaw(slug); } catch (e) { console.log(`片頭讀不到：${slug}：${e.message || e}`); }
+      }
+    }));
+    const n = Object.keys(heads).length;
+    if (list.length >= 30 && n >= slugs.length * 0.8) {
+      fs.writeFileSync(moviesOut, JSON.stringify({ updated: Date.now(), list, heads }) + "\n");
+      console.log(`片單：${list.length} 部、抬頭 ${n}/${slugs.length}；檔案 ${Math.round(fs.statSync(moviesOut).size / 1024)}KB`);
+    } else console.log(`片單：${list.length} 部、抬頭 ${n}/${slugs.length}，太少不更新`);
+  } catch (e) { console.log(`片單：讀不到（${e.message || e}），不更新`); }
+}
 process.exit(0);

@@ -82,6 +82,7 @@
     TMDB_LINKS: () => TMDB_LINKS,
     TW: () => TW,
     TW_FAR_URL: () => TW_FAR_URL,
+    TW_MOVIES_URL: () => TW_MOVIES_URL,
     TW_NEAR_URL: () => TW_NEAR_URL,
     UPCOMING_URL: () => UPCOMING_URL,
     WALL_LANGS: () => WALL_LANGS,
@@ -450,7 +451,9 @@
     tpeDate: () => tpeDate,
     twDayLive: () => twDayLive,
     twFilmOfImdb: () => twFilmOfImdb,
+    twMovieHeadRaw: () => twMovieHeadRaw,
     twMovieUrl: () => twMovieUrl,
+    twMoviesRaw: () => twMoviesRaw,
     twReleaseDate: () => twReleaseDate,
     useEvent: () => useEvent,
     useFavPing: () => useFavPing,
@@ -1475,7 +1478,7 @@ function parseTwMovieDay(doc) {
     try {
       if (!version || cacheGet("cache-version.txt") === version) return;
       const thisYear = Number(todayTPE().slice(0, 4));
-      const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json"];
+      const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
       for (let y = 2016; y <= thisYear; y++) names.push(`intro-${y}.json`, `festival-${y}.json`);
       for (const n of names) if (cacheGet(n)) cacheSet(n, "");
       cacheSet("cache-version.txt", version);
@@ -1662,6 +1665,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var TW_NEAR_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/tw-near.json";
   var TW_FAR_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/tw-far.json";
+  var TW_MOVIES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/tw-movies.json";
   var OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/official.json";
   var SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
   var officialIdents = {};
@@ -3507,7 +3511,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     expireShowtimes();
     if (!moviesCache) {
       await Promise.race([loadOverAll().catch(() => null), delay(1500)]);
-      const list = await fillRuntimes(await parse("parseTwMovies", await getText(TW + "/movies/")));
+      const served = await loadTwMovies().catch(() => null);
+      const raw = served && served.list.length ? JSON.parse(JSON.stringify(served.list)) : await twMoviesRaw();
+      const list = await fillRuntimes(raw);
       const meta = await loadMeta().catch(() => null);
       const today = todayTPE();
       for (const m of list) {
@@ -4711,11 +4717,48 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const out = { ...head, en: first("en"), rating: first("rating"), runtime: first("runtime"), image: first("image"), release: all.map((d) => d.release || "").filter(Boolean).sort()[0] || head.release, intro: first("intro"), director: first("director"), cast: first("cast"), date: want, dates, cinemas };
     return mergedDayCache[ck] = out;
   }
+  async function twMoviesRaw() {
+    return parse("parseTwMovies", await getText(TW + "/movies/"));
+  }
+  async function twMovieHeadRaw(slug) {
+    const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
+    const { cinemas: _c, ...head } = await parse("parseTwMovieDay", await getText(`${TW}/movies/${path}/`));
+    return head;
+  }
+  var loadTwMovies = () => loadServed("tw-movies", TW_MOVIES_URL, 3, (d) => Array.isArray(d.list) && !!d.heads && typeof d.heads === "object");
+  async function movieDayServed(slug, date) {
+    if (!metaOn) return null;
+    const s = await loadTwMovies();
+    const head = s && s.heads[slug];
+    if (!head || !head.date) return null;
+    const day = date || head.date, today = todayTPE();
+    const off = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 864e5);
+    if (off < 0) return { ...head, date: day, cinemas: [] };
+    if (off > 6) return null;
+    if (date && date !== head.date && head.dates.length && head.dates.indexOf(date) < 0) return null;
+    const data = await loadTwData(off >= 2);
+    if (!data) return null;
+    const tw = (await loadCinemas()).filter((c) => c.source === "tw");
+    let have = 0;
+    const names = [head.title, slug].map((t) => normTitle(t)).filter(Boolean);
+    const cinemas = [];
+    for (const c of tw) {
+      const hit = data.days[c.id]?.[day];
+      if (!hit || hit.date !== day) continue;
+      if (!OFFICIAL_FIRST.test(c.id)) have++;
+      const ms = (hit.movies || []).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
+      const versions = ms.flatMap((m) => m.versions).filter((v) => v.times.length).map((v) => ({ ...v, times: v.times.slice() }));
+      if (versions.length) cinemas.push({ id: c.id, name: c.name, city: c.city, district: c.district, address: hit.address || c.address || "", versions });
+    }
+    const need = tw.filter((c) => !OFFICIAL_FIRST.test(c.id)).length;
+    if (!need || have < need * 0.9) return null;
+    return { ...head, date: day, dates: head.dates.slice(), cinemas };
+  }
   async function movieDayOne(slug, date) {
     const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
     const url = `${TW}/movies/${path}/${date ? date + "/" : ""}`;
     if (!movieDayCache[url]) {
-      const d = await parse("parseTwMovieDay", await getText(url));
+      const d = await movieDayServed(slug, date).catch(() => null) || await parse("parseTwMovieDay", await getText(url));
       await fillRuntimes([d]);
       if (d.cinemas.some((c) => SK_AT[c.id])) {
         const at = await loadAtData().catch(() => null);
@@ -7306,7 +7349,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1100",
+    version: "2026.12.12-1133",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
