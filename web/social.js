@@ -17,7 +17,7 @@
 //   friends       這部片我追蹤的人怎麼評
 //   report-user   檢舉帳號（暱稱不雅、冒名）
 //   wipe          刪掉帳號的片單和社交資料（一次處理 20 筆，回傳還剩幾筆，App 送到 0 為止）
-import { cleanIntro, creditsOf } from "../tools/intro-text.mjs";
+import { cleanIntro, creditsOf, introAny } from "../tools/intro-text.mjs";
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -100,6 +100,8 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS films (tmdb INTEGER PRIMARY KEY, title TEXT NOT NULL UNIQUE, imdb TEXT NOT NULL DEFAULT '', o TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, p TEXT NOT NULL DEFAULT '', g TEXT NOT NULL DEFAULT '[]', intro TEXT NOT NULL DEFAULT '', dir TEXT NOT NULL DEFAULT '', cast TEXT NOT NULL DEFAULT '', rt INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // cv = 2：演員是完整的名單（之前建檔的只收了 10 位，打開時重查一次）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('films') WHERE name = 'cv'").toArray().length) sql.exec("ALTER TABLE films ADD COLUMN cv INTEGER NOT NULL DEFAULT 0");
+  // il = 簡介的語言（TMDB 沒有中文簡介時用港繁、英文、原文；中文不寫）；iq = 1：其他語言問過了
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('films') WHERE name = 'il'").toArray().length) { sql.exec("ALTER TABLE films ADD COLUMN il TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE films ADD COLUMN iq INTEGER NOT NULL DEFAULT 0"); }
   sql.exec("UPDATE films SET title = substr(title, 1, length(title) - 6) || '〔' || substr(title, -5, 4) || '〕' WHERE title LIKE '%（____）'"); // 剛上線那一版用（年份）分開同名片，片名鍵其實分不開：改成〔年份〕
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
@@ -377,11 +379,11 @@ async function giftWall(env, sql, token, imdb, fresh) {
 /** 給 App 的電影編號：只給正式的（tt… IMDb、tm… TMDB）；暫時編號和空的不給，App 就照舊用片名找 */
 const fidOut = (r) => (/^(tt|tm)\d+$/.test(r.fid || "") ? { fid: r.fid } : {});
 const giftOut = (r) => ({ ...fidOut(r), id: r.id, k: r.k, title: r.title, kind: r.kind, size: r.size || "", hall: r.hall || "", name: r.name, cinema: r.cinema, d: r.d, img: r.img, at: r.at });
-const filmOut = (r) => ({ tmdb: r.tmdb, title: r.title, id: r.imdb, o: r.o, y: r.y, p: r.p, g: (() => { try { return JSON.parse(r.g) || []; } catch (_) { return []; } })(), intro: r.intro, director: r.dir, cast: r.cast, rt: r.rt });
+const filmOut = (r) => ({ tmdb: r.tmdb, title: r.title, id: r.imdb, o: r.o, y: r.y, p: r.p, g: (() => { try { return JSON.parse(r.g) || []; } catch (_) { return []; } })(), intro: r.intro, ...(r.il ? { il: r.il } : {}), director: r.dir, cast: r.cast, rt: r.rt });
 /** 片庫建檔：TMDB 的這一部還沒建過就向 TMDB 查一次、存下來；建過的直接回傳（片名、對應從此固定）。
  *  dis = App 發現片名跟場次／票房資料裡另一部不同年的片相同：片名後面加上〔年份〕分開。片庫裡已經有同名的別部片時也會加 */
 async function filmDetail(env, sql, token, id) {
-  const ck = "fd2:" + id; // fd2：演員整份都收之後查的
+  const ck = "fd3:" + id; // fd3：沒有中文簡介時多問其他語言（fd2：演員整份都收）
   const c = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", ck).toArray()[0];
   if (c && Date.now() - c.at < 7 * 864e5) return JSON.parse(c.v);
   const day = new Date().toISOString().slice(0, 10);
@@ -399,17 +401,34 @@ async function filmDetail(env, sql, token, id) {
   if (!d || d.id !== id || d.adult) return null;
   const cr = creditsOf(d.credits);
   // 只留建檔要用的欄位（整包演職員表很大）
-  const keep = { id, title: d.title, original_title: d.original_title, release_date: d.release_date, imdb_id: d.imdb_id, poster_path: d.poster_path, genres: (Array.isArray(d.genres) ? d.genres : []).map((x) => ({ id: x && x.id })), overview: d.overview, runtime: d.runtime, dir: cr.director, cast: cr.cast };
+  // 沒有繁中簡介：照資料流程同一個順序問港繁 → 英文 → 原文（introAny；簡體不收），外文的記語言代號。問不到就留空，不擋建檔
+  let io = { t: cleanIntro(d.overview) };
+  if (!io.t) {
+    const tget = async (p2) => { const r2 = await fetch(base + p2 + (v3 ? (p2.includes("?") ? "&" : "?") + "api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } }); if (!r2.ok) throw new Error("tmdb " + r2.status); return r2.json(); };
+    io = await introAny(tget, id, "", String(d.original_language || "")).catch(() => ({}));
+  }
+  const keep = { id, title: d.title, original_title: d.original_title, release_date: d.release_date, imdb_id: d.imdb_id, poster_path: d.poster_path, genres: (Array.isArray(d.genres) ? d.genres : []).map((x) => ({ id: x && x.id })), overview: io.t || "", ...(io.t && io.l ? { il: String(io.l).slice(0, 5) } : {}), runtime: d.runtime, dir: cr.director, cast: cr.cast };
   sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", ck, JSON.stringify(keep), Date.now());
   return keep;
 }
+/** filmDetail 存的簡介：外文的建檔時已經整理過（cleanForeignIntro），不能再過一次中文用的 cleanIntro */
+const introText = (d) => (d.il ? String(d.overview || "").slice(0, 1300) : cleanIntro(d.overview));
 /** 之前建檔的片只存了 10 位演員：用到的時候重查一次，換成完整的名單（片名、對應不動）。查不到、今天額度用完就先維持原樣，下次再試 */
 async function filmCastFull(env, sql, token, row) {
-  if (!row || row.cv === 2) return row;
-  try {
-    const d = await filmDetail(env, sql, token, row.tmdb);
-    if (d) { row.dir = d.dir || row.dir; row.cast = d.cast || row.cast; sql.exec("UPDATE films SET dir = ?, cast = ?, cv = 2 WHERE tmdb = ?", row.dir, row.cast, row.tmdb); row.cv = 2; }
-  } catch (_) {}
+  if (!row) return row;
+  if (row.cv !== 2) {
+    try {
+      const d = await filmDetail(env, sql, token, row.tmdb);
+      if (d) { row.dir = d.dir || row.dir; row.cast = d.cast || row.cast; sql.exec("UPDATE films SET dir = ?, cast = ?, cv = 2 WHERE tmdb = ?", row.dir, row.cast, row.tmdb); row.cv = 2; }
+    } catch (_) {}
+  }
+  // 之前建檔時沒有中文簡介的：用到的時候問一次其他語言（iq = 1 問過了；查不到、額度用完下次再試）
+  if (!row.intro && !row.iq) {
+    try {
+      const d = await filmDetail(env, sql, token, row.tmdb);
+      if (d) { row.intro = introText(d); row.il = row.intro ? d.il || "" : ""; row.iq = 1; sql.exec("UPDATE films SET intro = ?, il = ?, iq = 1 WHERE tmdb = ?", row.intro, row.il, row.tmdb); }
+    } catch (_) {}
+  }
   return row;
 }
 /** 先看一眼這一部是 IMDb 的哪一部（還不建檔）：App 要先比對場次、票房資料裡有沒有同一部，有就開那一頁、不另外建檔 */
@@ -436,9 +455,9 @@ async function filmOpen(env, sql, token, id, dis) {
   const row = {
     tmdb: id, title, imdb: /^tt\d+$/.test(String(d.imdb_id || "")) ? d.imdb_id : "", o: String(d.original_title || "").slice(0, 100), y,
     p: /^\/[\w.-]+$/.test(d.poster_path || "") ? d.poster_path : "", g: JSON.stringify((Array.isArray(d.genres) ? d.genres : []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8)),
-    intro: cleanIntro(d.overview), dir: cr.director, cast: cr.cast, rt: Number.isInteger(d.runtime) && d.runtime > 0 && d.runtime < 1000 ? d.runtime : 0,
+    intro: introText(d), il: introText(d) ? d.il || "" : "", dir: cr.director, cast: cr.cast, rt: Number.isInteger(d.runtime) && d.runtime > 0 && d.runtime < 1000 ? d.runtime : 0,
   };
-  sql.exec("INSERT INTO films (tmdb, title, imdb, o, y, p, g, intro, dir, cast, rt, cv, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2, ?)", row.tmdb, row.title, row.imdb, row.o, row.y, row.p, row.g, row.intro, row.dir, row.cast, row.rt, Date.now());
+  sql.exec("INSERT INTO films (tmdb, title, imdb, o, y, p, g, intro, il, iq, dir, cast, rt, cv, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 2, ?)", row.tmdb, row.title, row.imdb, row.o, row.y, row.p, row.g, row.intro, row.il, row.dir, row.cast, row.rt, Date.now());
   return filmOut(row);
 }
 /** 在所有電影裡找：年份用原本的首映年（y）；TMDB 另外記的台灣上映年不一樣時放在 ty（重映片對台灣的場次、票房資料時用）。查過的記 7 天 */
@@ -1023,7 +1042,7 @@ export async function social(hub, path, b) {
     // 還是舊的 10 位演員的：順手換成完整名單（一次最多 2 部，其餘下次）
     const token = String(hub.env.TMDB_TOKEN || "").trim();
     let fixed = 0;
-    for (const r of rows) { if (token && r.cv !== 2 && fixed < 2) { fixed++; await filmCastFull(hub.env, sql, token, r).catch(() => r); } }
+    for (const r of rows) { if (token && (r.cv !== 2 || (!r.intro && !r.iq)) && fixed < 2) { fixed++; await filmCastFull(hub.env, sql, token, r).catch(() => r); } }
     const list = [];
     for (const r of rows) { try { list.push(filmOut(r)); } catch (_) {} } // 一筆有問題不拖累整批
     return json({ ok: true, list });

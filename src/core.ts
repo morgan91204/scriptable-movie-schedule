@@ -5674,7 +5674,7 @@ export async function findGenreCandidatesFor(title: string, en = "", year = ""):
 }
 // ── 片庫：場次、票房資料裡沒有的片，使用者從 TMDB 搜尋結果點開時才建檔（存在網頁版伺服器），建了就固定。
 //    之後這個片名的海報、類別、評分、簡介都照建檔的那一部走，不再用片名猜。優先順序排在管理員認定和資料流程之後。
-export interface CatalogFilm { tmdb: number; title: string; id: string /* IMDb 編號；TMDB 沒記就是空的 */; o: string; y: number; p: string; g: number[]; intro: string; director: string; cast: string; rt: number }
+export interface CatalogFilm { tmdb: number; title: string; id: string /* IMDb 編號；TMDB 沒記就是空的 */; o: string; y: number; p: string; g: number[]; intro: string; il?: string /* 簡介的語言（TMDB 沒有中文簡介時才有） */; director: string; cast: string; rt: number }
 let catalogMem: { films: Record<string, CatalogFilm>; miss: Record<string, number> } | null = null;
 function catalogStore(): { films: Record<string, CatalogFilm>; miss: Record<string, number> } {
   if (catalogMem) return catalogMem;

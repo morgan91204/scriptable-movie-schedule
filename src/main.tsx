@@ -7969,7 +7969,7 @@ class App {
       return (
         <Page title={cf.title} subtitle={cf.o && cf.o !== cf.title ? cf.o : cf.y ? `${cf.y} 年` : ""} ptr onBack={() => this.back()}>
           {this.hero(e, cf.title, this.infoLines({ title: cf.title, orig: cf.o, genres, runtime: cf.rt ? `${cf.rt} 分鐘` : "", show: [cf.y ? `${cf.y} 年` : ""] }), { en: cf.o, poster: fav.poster, fest: fav.fest }, { genres, en: cf.o, release: cf.y ? String(cf.y) : "" })}
-          {this.aboutSection(cf.title, movieAbout({ intro: cf.intro, director: cf.director, cast: cf.cast }), "資料來自 TMDB。", "", { TMDB: cf.tmdb ? `https://www.themoviedb.org/movie/${cf.tmdb}?language=zh-TW` : "" })}
+          {this.aboutSection(cf.title, movieAbout({ intro: cf.intro, lang: cf.il, director: cf.director, cast: cf.cast }), "資料來自 TMDB。", "", { TMDB: cf.tmdb ? `https://www.themoviedb.org/movie/${cf.tmdb}?language=zh-TW` : "" })}
           <Note text="目前沒有這部片的場次，也沒有台灣的票房資料。" />
         </Page>
       );
