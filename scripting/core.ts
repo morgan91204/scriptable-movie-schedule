@@ -1826,7 +1826,7 @@ async function atPoster(title: string): Promise<string> {
 }
 
 /** 開眼電影頁上的上映年份（用來確認 IMDb／TMDB 對到的是同一部片；重映、修復版不適用，回傳 0）。最多等 3.5 秒 */
-async function atYearHint(title: string, slug?: string, en?: string): Promise<number> {
+export async function atYearHint(title: string, slug?: string, en?: string): Promise<number> {
   if (isReissue(title)) return 0; // 重映片：開眼頁的日期是重映日，不能拿來比
   // 開眼查不到年份就不比年份（回傳 0）。不能拿票房排行的上映日期來比：舊片重映的上映日期是今年，會把原片擋掉。
   // 同名不同片的問題（《冠軍之路》2026 台灣紀錄片曾被配到 2023 的美國片 Champions）由伺服器用 TMDB 的中文片名確認，見 tools/meta.mjs
@@ -2026,7 +2026,7 @@ async function posterLane<T>(job: () => Promise<T>): Promise<T> {
 const posterOnly: Record<string, Promise<string>> = {};
 // 手機上記著的海報（extras.json）：電影頁完整查到的記在 p|、清單快查到的記在 l|，鍵是「片名|上映年」（同名不同年的片分開記）。
 // POSTER_V：找法或比對規則改了就加一，舊版記下的一律不算數、重新找一次（以前猜錯的圖才不會一直留在手機上，最長本來會留 30 天）
-const POSTER_V = 2;
+const POSTER_V = 3;
 type PosterRec = MovieExtras & { at: number; v?: number; pv?: number };
 /** 手機上記過的海報，清單和電影頁用同一個順序看：電影頁查到的（p|）→ 清單查到的（l|）。
  *  url = 可以用的海報；thumb = 只有預告縮圖；fresh = 這一路（p 或 l）最近才查過、確定沒有（先不用再上網找） */
@@ -2270,6 +2270,7 @@ export function posterLight(title: string, release?: string): Promise<string> {
     const rerun = /修復|重映|重製|再映|經典|紀念|週年|[48]K/i.test(title);
     const year = rerun ? 0 : Number((release || "").slice(0, 4)) || 0;
     const quick = await posterLane(async () => {
+      if (!year) return ""; // 不知道上映年、或是重映（年份不能比）：沒有東西可以核對，不用片名猜（跟評分的 identify 同一個規則）
       // 片名的幾種寫法依序試（帶引號、連映、附帶內容的長片名，原樣搜尋找不到），找到就停
       for (const t of searchTitles(title)) {
         try {
@@ -4822,10 +4823,11 @@ const IMDB_GQL = "https://api.graphql.imdb.com/";
 export interface Ident { id: string; name: string; year: number }
 
 /** 找 IMDb 編號（同時拿到英文片名與年份，給爛番茄用）：有金鑰走 TMDB，否則用 IMDb 搜尋建議 */
-async function identify(title: string, en: string | undefined, errs: string[], yearHint = 0): Promise<Ident | null> {
+export async function identify(title: string, en: string | undefined, errs: string[], yearHint = 0): Promise<Ident | null> {
   const token = ((await loadSettings()).tmdbToken || "").trim();
   // 有開眼的上映年份時，只接受年份相差 1 年內的結果，避免同名的舊片、紀錄片被當成這部（對不到就顯示「-」）
   const okYear = (y: number) => !yearHint || !y || Math.abs(y - yearHint) <= 1;
+  const blind = !yearHint; // 重映、修復版也一樣：年份不能比，中文片名的搜尋結果又核對不了（《一一：25周年4K經典修復版》被配到 2024 的動畫）
   // IMDb 搜尋建議：一次請求、很小，手機上最快
   const viaImdb = (async (): Promise<Ident | null> => {
     for (const q of [en, ...searchTitles(title)].filter(Boolean) as string[]) {
@@ -4835,7 +4837,11 @@ async function identify(title: string, en: string | undefined, errs: string[], y
         const d = (JSON.parse(r.body).d || []) as any[];
         // 年份對不上、但英文片名一字不差的也算（沒標「重映」字樣的舊片重映：《超人再起》2006 年的片 2026 年重映）
         const sameName = (x: any) => !!en && q === en && normEn(String(x.l || "")) === normEn(en);
-        const hit = d.find((x) => /^tt/.test(x.id) && (x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video") && (okYear(Number(x.y) || 0) || sameName(x)));
+        const pool = d.filter((x) => /^tt/.test(x.id) && (x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video"));
+        // 不知道上映年（只在官網場次出現的老片、影展片、重映片常這樣）：沒有東西可以核對，搜尋建議的第一筆常是片名相近的別部片
+        //（《女真珠王》1956 被配到 2003 的《戴珍珠耳環的少女》）。這種只接受英文片名一字不差、而且只有一部的；其餘寧可顯示「-」
+        const exact = pool.filter((x) => sameName(x) || (normEn(q).length >= 6 && normEn(String(x.l || "")) === normEn(q))); // 片名本身就是英文的（演唱會電影）也算
+        const hit = blind ? (exact.length === 1 ? exact[0] : undefined) : pool.find((x) => okYear(Number(x.y) || 0) || sameName(x));
         if (hit) return { id: hit.id, name: String(hit.l || en || ""), year: Number(hit.y) || 0 };
       } catch (e) {
         errs.push("IMDb 搜尋暫時讀不到");
@@ -5085,7 +5091,7 @@ export function movieRatings(title: string, en?: string, slug?: string, release?
   })().then((r) => withTmdb(r, title, release)));
 }
 /** ratings.json 紀錄的版本：比對規則改了就加 1，讓舊紀錄重查 */
-const RATINGS_V = 5; // 加了「片名|年」區分同名片：舊的快取重查
+const RATINGS_V = 6; // 加了「片名|年」區分同名片：舊的快取重查
 
 /** 評分顏色等級：good（綠）／mid（黃）／bad（紅） */
 /** 番茄指數照爛番茄自己的三級：認證新鮮（爛番茄給的標章，綠）／新鮮（60% 以上，黃）／腐爛（低於 60%，紅） */

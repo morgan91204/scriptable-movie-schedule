@@ -306,6 +306,12 @@ async function refresh(m) {
           if (/m\.media-amazon\.com/.test(e.p || "")) { delete e.p; delete e.xa; }
           stat.unmatched = (stat.unmatched || 0) + 1;
           console.log(`配錯片的評分與海報已換掉：${m.title}（${oldId[0]} → ${e.im.id}）`);
+        } else if (!sure && oldId && r.err === "IMDb 上找不到這部片") {
+          // 沒有認定、以前用片名猜到一部、照現在的規則確定對不到（不是連線問題）：以前那筆核對不了，連同從 IMDb 拿的海報一起拿掉
+          e.r = {}; delete e.tma;
+          if (/m\.media-amazon\.com/.test(e.p || "")) { delete e.p; delete e.xa; }
+          stat.unmatched = (stat.unmatched || 0) + 1;
+          console.log(`核對不了的評分與海報已拿掉：${m.title}（${oldId[0]}）`);
         } else if (has(keep) || !has(e.r)) e.r = keep; // 這次查不到分數時，不蓋掉以前查到的
         e.ra = now;
         stat.ratings++;

@@ -99,6 +99,7 @@
     adoptRatings: () => adoptRatings,
     agoLabel: () => agoLabel,
     atDayLive: () => atDayLive,
+    atYearHint: () => atYearHint,
     auditIdents: () => auditIdents,
     auditMoves: () => auditMoves,
     auditRatedKeys: () => auditRatedKeys,
@@ -253,6 +254,7 @@
     hallOf: () => hallOf,
     howLabel: () => howLabel,
     identOverOf: () => identOverOf,
+    identify: () => identify,
     imdbById: () => imdbById,
     imdbRuntime: () => imdbRuntime,
     imdbSearch: () => imdbSearch,
@@ -2861,7 +2863,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
   }
   var posterOnly = {};
-  var POSTER_V = 2;
+  var POSTER_V = 3;
   function posterCached(nk, yy, newerThan) {
     const all = readExtras();
     const key = nk + (yy ? "|" + yy : "");
@@ -3090,6 +3092,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const rerun = /修復|重映|重製|再映|經典|紀念|週年|[48]K/i.test(title);
       const year = rerun ? 0 : Number((release || "").slice(0, 4)) || 0;
       const quick = await posterLane(async () => {
+        if (!year) return "";
         for (const t of searchTitles(title)) {
           try {
             const q = t.toLowerCase().replace(/[\\/?#%]/g, " ").trim();
@@ -5383,6 +5386,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function identify(title, en, errs, yearHint = 0) {
     const token = ((await loadSettings()).tmdbToken || "").trim();
     const okYear = (y) => !yearHint || !y || Math.abs(y - yearHint) <= 1;
+    const blind = !yearHint;
     const viaImdb = (async () => {
       for (const q of [en, ...searchTitles(title)].filter(Boolean)) {
         const key = q.toLowerCase().replace(/[\\/?#%]/g, " ").trim();
@@ -5390,7 +5394,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           const r = await platform().fetchText(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(key)}.json`, { "User-Agent": UA });
           const d = JSON.parse(r.body).d || [];
           const sameName = (x) => !!en && q === en && normEn(String(x.l || "")) === normEn(en);
-          const hit = d.find((x) => /^tt/.test(x.id) && (x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video") && (okYear(Number(x.y) || 0) || sameName(x)));
+          const pool = d.filter((x) => /^tt/.test(x.id) && (x.qid === "movie" || x.qid === "tvMovie" || x.qid === "video"));
+          const exact = pool.filter((x) => sameName(x) || normEn(q).length >= 6 && normEn(String(x.l || "")) === normEn(q));
+          const hit = blind ? exact.length === 1 ? exact[0] : void 0 : pool.find((x) => okYear(Number(x.y) || 0) || sameName(x));
           if (hit) return { id: hit.id, name: String(hit.l || en || ""), year: Number(hit.y) || 0 };
         } catch (e) {
           errs.push("IMDb 搜尋暫時讀不到");
@@ -5606,7 +5612,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return r;
     })().then((r) => withTmdb(r, title, release));
   }
-  var RATINGS_V = 5;
+  var RATINGS_V = 6;
   function tomatoTier(score, certified) {
     return score < 60 ? "bad" : certified ? "good" : "mid";
   }
@@ -7424,7 +7430,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1352",
+    version: "2026.12.12-1558",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
