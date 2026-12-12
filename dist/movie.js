@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.12-1333
+// @movie-schedule-app 電影行程 v2026.12.12-1351
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -829,6 +829,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .auto-more{display:block;width:100%;padding:18px 14px 26px;text-align:center;font-size:var(--t-foot);color:var(--fg2);background:transparent}
 .para{padding:12px 14px;font-size:var(--t-sub);line-height:1.6;white-space:pre-line}
 .para .dim{margin-top:8px;font-size:var(--t-foot);color:var(--fg2)}
+.about-tr{display:flex;align-items:center;gap:12px;margin-top:4px;white-space:normal;font-size:var(--t-foot);color:var(--fg2)}
+.about-tr button{height:36px;display:flex;align-items:center;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
 .note.warn{color:var(--orange-t)}
 .note.error{color:var(--red-t)}
 .field{display:block;width:100%;padding:12px var(--inset);border:0;border-radius:12px;background:var(--card);color:var(--fg);font-size:var(--t-body);margin-top:var(--gap-s);outline:none;-webkit-appearance:none;appearance:none}
@@ -2606,7 +2608,10 @@ var CHANGELOG = [
     items: [
       { kind: "new", text: "從 Letterboxd 匯入時，也可以把 Letterboxd 的待看清單（Watchlist）搬進片刻的待看清單，一部一部勾選" },
       { kind: "better", text: "匯出給 Letterboxd 的檔案多帶 TMDB 編號，沒有 IMDb 編號的片 Letterboxd 也認得出來" },
-      { kind: "better", text: "匯出給 Letterboxd 時，匯得過去的項目（含待看清單）排在一起，Letterboxd 沒有的放在後面" }
+      { kind: "better", text: "匯出給 Letterboxd 時，匯得過去的項目（含待看清單）排在一起，Letterboxd 沒有的放在後面" },
+      { kind: "better", text: "更多電影有劇情簡介：場次通沒寫簡介、或只在部分影城官網上映的片，改用 TMDB 的簡介；即將上映的片 TMDB 沒有中文簡介時，改用開眼電影網的介紹" },
+      { kind: "new", text: "簡介只有英文（或原文）的片，下面多了「翻譯成繁體中文」" },
+      { kind: "better", text: "打開 App、切換到「電影」時卡住的時間縮短了大約一半" }
     ]
   },
   {

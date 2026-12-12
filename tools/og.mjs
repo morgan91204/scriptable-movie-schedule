@@ -114,7 +114,7 @@ for (const m of movies) {
 }
 for (const u of await core.loadUpcoming().catch(() => [])) {
   if (!u.release || u.release < today) continue;
-  await filmJob({ title: u.title, release: u.release, en: u.en, rating: u.rating, runtime: u.runtime, status: "即將上映", sub: md(u.release) ? `${md(u.release)}${u.approx ? " 那週" : ""}上映` : "", intro: u.intro, tt: u.tt, credits: { director: u.director, cast: u.cast, pi: u.pi } });
+  await filmJob({ title: u.title, release: u.release, en: u.en, rating: u.rating, runtime: u.runtime, status: "即將上映", sub: md(u.release) ? `${md(u.release)}${u.approx ? " 那週" : ""}上映` : "", intro: u.il ? "" : u.intro, tt: u.tt, credits: { director: u.director, cast: u.cast, pi: u.pi } });
 }
 console.log(`電影 ${Object.keys(films).length} 部`);
 

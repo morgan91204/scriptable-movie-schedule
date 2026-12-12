@@ -57,3 +57,29 @@ export function cleanIntro(raw, max = 600) {
   }
   return t;
 }
+/** 外文簡介（TMDB 沒有中文時）：整理空白、太長的在句點截斷。太短（不到 40 字）的不收 */
+export function cleanForeignIntro(raw, max = 1200) {
+  let t = String(raw || "").replace(/\s+/g, " ").trim();
+  if (t.length < 40) return "";
+  if (t.length > max) {
+    const cut = t.slice(0, max);
+    const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "), cut.lastIndexOf("。"));
+    t = end >= max * 0.5 ? cut.slice(0, end + 1) : cut.replace(/[,;:\s]+$/, "") + "…";
+  }
+  return t;
+}
+/** 照 TMDB 電影編號拿一段簡介（同一部片，不用片名找）：繁中（台灣）→ 繁中（香港）→ 英文 → 這部片的原文。
+ *  origLang：這部片的原文語言（TMDB 的 original_language）。zhOverview：已經拿到的 zh-TW 簡介（/find?language=zh-TW 的 overview），有合格的就不用再問。
+ *  回傳 { t, l }：中文的沒有 l；外文的 l 是語言代號（App 附「翻譯成繁體中文」）；都沒有回傳 {} */
+export async function introAny(tmdbGet, tmId, zhOverview, origLang = "") {
+  const zh = cleanIntro(zhOverview || "");
+  if (zh) return { t: zh };
+  const d = await tmdbGet(`/movie/${tmId}/translations`);
+  const tr = Array.isArray(d && d.translations) ? d.translations : [];
+  const ov = (x) => String((x && x.data && x.data.overview) || "");
+  const of = (l, c) => tr.filter((x) => x && x.iso_639_1 === l && (!c || x.iso_3166_1 === c));
+  for (const c of ["TW", "HK"]) for (const x of of("zh", c)) { const t = cleanIntro(ov(x)); if (t) return { t }; }
+  for (const x of [...of("en", "US"), ...of("en")]) { const t = cleanForeignIntro(ov(x)); if (t) return { t, l: "en" }; }
+  for (const x of tr) { if (x.iso_639_1 === "zh" || x.iso_639_1 !== origLang) continue; const t = cleanForeignIntro(ov(x)); if (t) return { t, l: String(x.iso_639_1 || "") }; }
+  return {};
+}

@@ -3489,7 +3489,7 @@ export async function loadMovieBoard(opt: { scope?: string; sort?: string; years
 // ───────────────────────── 即將上映：場次通（已經排了場次）＋開眼的近期上映（還沒有場次） ─────────────────────────
 export const UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
 /** 還沒有場次的即將上映片（伺服器每六小時從開眼電影網的「近期上映」整理，海報用 TMDB 查好；見 tools/upcoming.mjs） */
-export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; tt?: string /* 伺服器向 TMDB 驗證過的 IMDb 編號 */; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介，沒有就沒有這一欄） */; director?: string; cast?: string; producer?: string; writer?: string; pi?: number[][] /* 演職員的 TMDB 人物編號 */; tm?: number /* TMDB 電影編號 */ /* 導演、演員（TMDB，用頓號接） */ }
+export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; tt?: string /* 伺服器向 TMDB 驗證過的 IMDb 編號 */; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介 → 開眼的中文文案 → TMDB 外文，沒有就沒有這一欄） */; is?: string /* "at" = 簡介來自開眼 */; il?: string /* 簡介不是中文：語言代號 */; director?: string; cast?: string; producer?: string; writer?: string; pi?: number[][] /* 演職員的 TMDB 人物編號 */; tm?: number /* TMDB 電影編號 */ /* 導演、演員（TMDB，用頓號接） */ }
 let upcomingMem: { at: number; job: Promise<UpcomingFilm[]> } | null = null;
 /** 讀即將上映的片單（記憶體 30 分鐘、手機 6 小時）；讀不到回傳空的（清單就只剩場次通有場次的片） */
 export function loadUpcoming(): Promise<UpcomingFilm[]> {
@@ -4228,14 +4228,32 @@ export async function moviePeople(title: string, release?: string): Promise<Abou
   const pe = me && me.pe && Array.isArray(me.pe.i) && (me.pe.d || me.pe.c) ? me.pe : null;
   return pe ? { director: String(pe.d || ""), cast: String(pe.c || ""), producer: String(pe.pr || ""), writer: String(pe.w || ""), ids: pe.i } : null;
 }
+/** 上映中的片的劇情簡介（資料流程照同一個認定向 TMDB 拿的，tools/meta.mjs 的 intro-now.json）：場次通沒有簡介、只在官網場次的片用。
+ *  中文（繁中，沒有就港繁）沒有 lang；外文的 lang 是語言代號（電影頁附「翻譯成繁體中文」）。手上的 IMDb 編號跟伺服器認定的不同就不用 */
+export const INTRO_NOW_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/intro-now.json";
+interface IntroNowFile { updated: number; f: Record<string, { id: string; t?: string; l?: string }> }
+export async function introNow(title: string, release?: string): Promise<{ intro: string; lang?: string } | null> {
+  const me = await metaOf(title, release).catch(() => null);
+  const id = me && me.im && me.im.id;
+  if (!id) return null;
+  const d = await loadServed<IntroNowFile>("intro-now", INTRO_NOW_URL, 24 * 7, (x) => !!x.f && typeof x.f === "object").catch(() => null);
+  const v = d && (d.f[normTitle(title)] || d.f[normTitle(baseTitle(title))]);
+  return v && v.id === id && v.t ? { intro: v.t, ...(v.l ? { lang: v.l } : {}) } : null;
+}
+/** 外文簡介的語言名稱（「目前只有英文」）；中文回傳空字串 */
+export function introLangName(l?: string): string {
+  if (!l || /^zh-(TW|HK)$|^zh$/.test(l)) return "";
+  const N: Record<string, string> = { en: "英文", ja: "日文", ko: "韓文", fr: "法文", de: "德文", es: "西班牙文", it: "義大利文", th: "泰文", "zh-CN": "簡體中文" };
+  return N[l] || "原文";
+}
 /** 簡介用原本的，演職員換成有編號的那一份（沒有就照原本的） */
-export const aboutWith = (base: AboutIn | null | undefined, pe: AboutIn | null | undefined): AboutIn => (pe ? { intro: (base && base.intro) || "", ...pe } : base || {});
-export interface AboutIn { intro?: string; director?: string; cast?: string; producer?: string; writer?: string; ids?: number[][] /* [導演, 演員, 監製, 編劇] 的 TMDB 人物編號 */ }
-export interface AboutOut { text: string; credits: string; lines: { label: string; people: CreditPerson[] }[] }
+export const aboutWith = (base: AboutIn | null | undefined, pe: AboutIn | null | undefined): AboutIn => (pe ? { intro: (base && base.intro) || "", ...(base && base.lang ? { lang: base.lang } : {}), ...pe } : base || {});
+export interface AboutIn { lang?: string /* 簡介不是中文：語言代號 */; intro?: string; director?: string; cast?: string; producer?: string; writer?: string; ids?: number[][] /* [導演, 演員, 監製, 編劇] 的 TMDB 人物編號 */ }
+export interface AboutOut { lang?: string; text: string; credits: string; lines: { label: string; people: CreditPerson[] }[] }
 /** 電影頁的「劇情簡介」：簡介本文，加上導演、演員、監製、編劇（各一行）；都沒有就是空的。lines = 一個一個的名字（有編號的可以點進影人頁） */
 export function movieAbout(d: AboutIn | null | undefined): AboutOut {
   const lines = creditLines(d ? { d: d.director || "", c: d.cast || "", pr: d.producer || "", w: d.writer || "", i: d.ids } : null);
-  return { text: (d && d.intro) || "", credits: lines.map((l) => `${l.label}：${l.people.map((p) => p.name).join("、")}`).join("\n"), lines };
+  return { text: (d && d.intro) || "", ...(d && d.intro && d.lang ? { lang: d.lang } : {}), credits: lines.map((l) => `${l.label}：${l.people.map((p) => p.name).join("、")}`).join("\n"), lines };
 }
 /** 影展片的預告：官網有放預告就直接開那一支；沒有就開 YouTube 的搜尋結果（寧可搜尋也不要猜錯） */
 export function festivalTrailer(film: FestivalFilm): { url: string; label: string } {

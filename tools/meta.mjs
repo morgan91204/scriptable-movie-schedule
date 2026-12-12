@@ -1,16 +1,16 @@
 // 電影資料總表：把上映中與票房榜電影的海報、預告、三大評分、片長查好，存成 meta.json，
 // App 一個請求就拿到全部，不用每部片各打十幾個請求。直接重用 App 的資料層（src/core.ts）。
-// 用法：node tools/meta.mjs <上一次的 meta.json（可以不存在）> <輸出檔>
+// 用法：node tools/meta.mjs <上一次的 meta.json（可以不存在）> <輸出檔> [上一次的 intro-now.json] [簡介的輸出檔]
 //   GitHub Actions 每小時跑一次；每筆資料有自己的查詢時間，還新的不重查，所以平常每次只查少數幾部。
 //   USE_CURL=1：改用 curl 連線（本機測試、需要走代理時用）
 import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { loadKnown, atCodeOf, atCodeCandidates } from "./film-id.mjs";
-import { cleanIntro, creditsOf, creditFields, notePeople } from "./intro-text.mjs";
+import { cleanIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { DOMParser } from "linkedom";
 
-const [prevPath, outPath = "meta.json"] = process.argv.slice(2);
+const [prevPath, outPath = "meta.json", prevIntroPath = "", introOutPath = ""] = process.argv.slice(2);
 const HOUR = 3600e3, DAY = 86400e3;
 
 const viaCurl = (url, headers, opts) =>
@@ -53,6 +53,10 @@ try {
   prev = JSON.parse(fs.readFileSync(prevPath, "utf8"));
 } catch (_) {}
 const movies = prev.movies && typeof prev.movies === "object" ? prev.movies : {};
+// 劇情簡介（intro-now.json，另外一個檔：只有電影頁要用、而且要用時才讀，不加重打開 App 時讀的 meta.json）：
+// 片名鍵 → { id 照哪個 IMDb 編號拿的, a 查的時間, t 簡介, l 語言（中文不寫） }
+let intros = {};
+try { const d = JSON.parse(fs.readFileSync(prevIntroPath, "utf8")); if (d && d.f && typeof d.f === "object") intros = d.f; } catch (_) {}
 const now = Date.now();
 
 // 只在官網場次出現的片（秀泰、誠品、光點、開眼的戲院…）也要列進來，評分、海報、預告由這裡查好，手機就不用各自去查。
@@ -330,6 +334,18 @@ async function refresh(m) {
       e.pev = 2;
     } catch (_) { /* 連線出錯：下一輪再查 */ }
   }
+  // 劇情簡介：場次通沒有簡介的片、只在官網場次的片（場次通沒有這一頁）用。跟評分、演職員同一個認定（IMDb 編號），不用片名找。
+  // 繁中 → 港繁 → 英文 → 原文（見 tools/intro-text.mjs 的 introAny）；中文的 30 天、外文或沒有的 7 天再問一次（TMDB 之後可能補上中文）
+  if (TMDB_TOKEN && introOutPath && e.im && e.im.id) {
+    const ov = intros[k];
+    if (!ov || ov.id !== e.im.id || recheck || now - (ov.a || 0) > (ov.t && !ov.l ? 30 : 7) * DAY) {
+      try {
+        const hit = ((await tmdbGet(`/find/${e.im.id}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0];
+        intros[k] = { id: e.im.id, a: now, ...(hit && hit.id ? await introAny(tmdbGet, hit.id, hit.overview, hit.original_language) : {}) };
+        stat.intro = (stat.intro || 0) + 1;
+      } catch (_) { stat.fail++; }
+    }
+  }
   // 上映日期：電影頁要顯示；場次通的「即將上映」混著已經上映、只是今天沒場次的片，App 也靠這個分開
   if (m.slug && (!e.rda || now - e.rda > (e.rd ? 7 * DAY : DAY))) {
     try {
@@ -390,6 +406,15 @@ for (const [k, e] of Object.entries(movies)) if (!e.seen || now - e.seen > 14 * 
 const sorted = Object.fromEntries(Object.keys(movies).sort().map((k) => [k, movies[k]]));
 fs.writeFileSync(outPath, JSON.stringify({ updated: now, movies: sorted }) + "\n");
 const all = Object.values(sorted);
+if (introOutPath) {
+  for (const k of Object.keys(intros)) { const e = sorted[k]; if (!e || !e.im || e.im.id !== intros[k].id) delete intros[k]; } // 下檔清掉的、認定換掉的不留
+  const f = Object.fromEntries(Object.keys(intros).sort().map((k) => [k, intros[k]]));
+  fs.writeFileSync(introOutPath, JSON.stringify({ updated: now, f }) + "\n");
+  const v = Object.values(f);
+  console.log(`簡介：這次問了 ${stat.intro || 0} 部；共 ${v.length} 部，中文 ${v.filter((x) => x.t && !x.l).length}、外文 ${v.filter((x) => x.l).length}、TMDB 上沒有 ${v.filter((x) => !x.t).length}；檔案 ${Math.round(fs.statSync(introOutPath).size / 1024)}KB`);
+  const noZh = Object.keys(f).filter((k) => !f[k].t || f[k].l);
+  if (noZh.length) console.log("沒有中文簡介的：" + noZh.slice(0, 40).join("、"));
+}
 console.log(`片單 ${todo.length} 部；這次查了 海報／預告 ${stat.extras}、評分 ${stat.ratings}、片長 ${stat.runtime}（TMDB 問了 ${stat.tmdbAsked || 0} 部、補到片長 ${stat.tmdb || 0}、海報 ${stat.tmdbPoster || 0}${TMDB_TOKEN ? "" : "，沒有金鑰"}）、上映日期 ${stat.release}、手動指定預告 ${stat.pins || 0}，失敗 ${stat.fail}`);
 console.log(`總表 ${all.length} 部：有海報 ${all.filter((e) => e.p).length}、有預告 ${all.filter((e) => e.tn).length}、有評分 ${all.filter((e) => has(e.r)).length}；檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);
 if (noTrailer.length) console.log("找不到預告的例子：\n" + noTrailer.join("\n"));

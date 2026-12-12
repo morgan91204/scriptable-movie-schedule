@@ -595,6 +595,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .auto-more{display:block;width:100%;padding:18px 14px 26px;text-align:center;font-size:var(--t-foot);color:var(--fg2);background:transparent}
 .para{padding:12px 14px;font-size:var(--t-sub);line-height:1.6;white-space:pre-line}
 .para .dim{margin-top:8px;font-size:var(--t-foot);color:var(--fg2)}
+.about-tr{display:flex;align-items:center;gap:12px;margin-top:4px;white-space:normal;font-size:var(--t-foot);color:var(--fg2)}
+.about-tr button{height:36px;display:flex;align-items:center;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
 .note.warn{color:var(--orange-t)}
 .note.error{color:var(--red-t)}
 .field{display:block;width:100%;padding:12px var(--inset);border:0;border-radius:12px;background:var(--card);color:var(--fg);font-size:var(--t-body);margin-top:var(--gap-s);outline:none;-webkit-appearance:none;appearance:none}

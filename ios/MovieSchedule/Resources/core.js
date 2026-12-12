@@ -43,6 +43,7 @@
     GIFT_SIZES: () => GIFT_SIZES,
     GIFT_SIZE_CUSTOM: () => GIFT_SIZE_CUSTOM,
     INDIE: () => INDIE,
+    INTRO_NOW_URL: () => INTRO_NOW_URL,
     LUX_AT: () => LUX_AT,
     MAC_STATE: () => MAC_STATE,
     MAPS_LABEL: () => MAPS_LABEL,
@@ -255,6 +256,8 @@
     imdbById: () => imdbById,
     imdbRuntime: () => imdbRuntime,
     imdbSearch: () => imdbSearch,
+    introLangName: () => introLangName,
+    introNow: () => introNow,
     isChainSlug: () => isChainSlug,
     isFavMovie: () => isFavMovie,
     isFestStill: () => isFestStill,
@@ -4935,10 +4938,24 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const pe = me && me.pe && Array.isArray(me.pe.i) && (me.pe.d || me.pe.c) ? me.pe : null;
     return pe ? { director: String(pe.d || ""), cast: String(pe.c || ""), producer: String(pe.pr || ""), writer: String(pe.w || ""), ids: pe.i } : null;
   }
-  var aboutWith = (base, pe) => pe ? { intro: base && base.intro || "", ...pe } : base || {};
+  var INTRO_NOW_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/intro-now.json";
+  async function introNow(title, release) {
+    const me = await metaOf(title, release).catch(() => null);
+    const id = me && me.im && me.im.id;
+    if (!id) return null;
+    const d = await loadServed("intro-now", INTRO_NOW_URL, 24 * 7, (x) => !!x.f && typeof x.f === "object").catch(() => null);
+    const v = d && (d.f[normTitle(title)] || d.f[normTitle(baseTitle(title))]);
+    return v && v.id === id && v.t ? { intro: v.t, ...v.l ? { lang: v.l } : {} } : null;
+  }
+  function introLangName(l) {
+    if (!l || /^zh-(TW|HK)$|^zh$/.test(l)) return "";
+    const N = { en: "英文", ja: "日文", ko: "韓文", fr: "法文", de: "德文", es: "西班牙文", it: "義大利文", th: "泰文", "zh-CN": "簡體中文" };
+    return N[l] || "原文";
+  }
+  var aboutWith = (base, pe) => pe ? { intro: base && base.intro || "", ...base && base.lang ? { lang: base.lang } : {}, ...pe } : base || {};
   function movieAbout(d) {
     const lines = creditLines(d ? { d: d.director || "", c: d.cast || "", pr: d.producer || "", w: d.writer || "", i: d.ids } : null);
-    return { text: d && d.intro || "", credits: lines.map((l) => `${l.label}：${l.people.map((p) => p.name).join("、")}`).join("\n"), lines };
+    return { text: d && d.intro || "", ...d && d.intro && d.lang ? { lang: d.lang } : {}, credits: lines.map((l) => `${l.label}：${l.people.map((p) => p.name).join("、")}`).join("\n"), lines };
   }
   function festivalTrailer(film) {
     return /^https:\/\//.test(film.trailer || "") ? { url: film.trailer, label: "觀看預告" } : { url: `https://www.youtube.com/results?search_query=${encodeURIComponent(film.title + " 預告")}`, label: "搜尋預告" };
@@ -7407,7 +7424,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1333",
+    version: "2026.12.12-1351",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

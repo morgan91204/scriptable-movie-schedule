@@ -30,9 +30,11 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: 取上一次的總表
-        run: curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/meta.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev.json" || echo "還沒有總表，從頭查"
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/meta.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev.json" || echo "還沒有總表，從頭查"
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/intro-now.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-intro.json" || echo "還沒有簡介，從頭查"
       - name: 查資料
-        run: node tools/meta.mjs "$RUNNER_TEMP/prev.json" "$RUNNER_TEMP/meta.json"
+        run: node tools/meta.mjs "$RUNNER_TEMP/prev.json" "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/prev-intro.json" "$RUNNER_TEMP/intro-now.json"
         env:
           RECHECK: ${{ inputs.recheck && '1' || '' }}
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 只用來補片長；沒設定就跳過這一步
@@ -141,7 +143,10 @@ jobs:
           tools/publish-images.sh "$RUNNER_TEMP/fest-img"
           git checkout -q -f "$GITHUB_SHA"
       - name: 發佈到 data 分支
-        run: tools/publish-data.sh "$RUNNER_TEMP/meta.json" meta.json "更新資料"
+        run: |
+          tools/publish-data.sh "$RUNNER_TEMP/meta.json" meta.json "更新資料"
+          git checkout -q -f "$GITHUB_SHA"
+          if [ -s "$RUNNER_TEMP/intro-now.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/intro-now.json" intro-now.json "更新資料"; fi
       - name: 發佈開眼場次到 data 分支
         run: |
           git checkout -q -f "$GITHUB_SHA"

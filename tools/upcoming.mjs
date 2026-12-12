@@ -5,7 +5,7 @@
 // 一天只抓四次（六小時內抓過就沿用上一份）。
 // 用法：TMDB_TOKEN=… node tools/upcoming.mjs <上一份 upcoming.json> <輸出 upcoming.json>
 import fs from "node:fs";
-import { cleanIntro, creditsOf, creditFields, notePeople } from "./intro-text.mjs";
+import { cleanIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { atCodeCandidates, loadKnown } from "./film-id.mjs";
 import { buildSync } from "esbuild";
 
@@ -47,6 +47,16 @@ export function parseFeatured(html) {
     out.push({ id: li[1], title: text(li[2]), release: iso(d[1]), rating: CERT[cert] || "", runtime: mins, approx: false });
   }
   return out;
+}
+
+/** 開眼電影頁的「劇情簡介」（片商提供的文案）：只取簡介那一段的文字，連結、圖片拿掉；不適合顯示就回傳空字串（見 cleanIntro） */
+export function parseAtIntro(html) {
+  const m = String(html || "").match(/<!--\s*Story info start\s*-->([\s\S]*?)<!--\s*Story info end\s*-->/);
+  if (!m) return "";
+  const t = m[1].replace(/<!--[\s\S]*?-->/g, " ").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/^\s*劇情簡介/, "").replace(/\s*《\s*/g, "《").replace(/\s*》\s*/g, "》")
+    .replace(/\s+([、，。！？：；）」』])/g, "$1").replace(/([（「『、，。！？：；])\s+/g, "$1"); // 中文標點兩邊多出來的空白（連結拿掉後留下的）
+  return cleanIntro(t);
 }
 
 async function page(path) {
@@ -176,16 +186,40 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
           const c = await fetch(`https://api.themoviedb.org/3/movie/${hit.id}/credits?language=zh-TW`, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(20000) });
           if (c.ok) { cr = creditsOf(await c.json()); notePeople(fs, cr); }
         }
-        tmdb[f.id] = { p, en: hit ? String(hit.original_title || "").slice(0, 120) : "", o: cleanIntro(hit ? hit.overview : ""), d: cr.director, c: cr.cast, ...(cr.producer ? { pr: cr.producer } : {}), ...(cr.writer ? { w: cr.writer } : {}), ...(cr.ids ? { i: cr.ids } : {}), ...(hit && hit.id ? { tm: Number(hit.id) } : {}), at: now, v: 5, ...(tt ? { tt } : {}) }; // tt = 驗證過的 IMDb 編號（上映後其他資料流程直接沿用）
+        const io = hit && hit.id ? await introAny(tmdbGet, hit.id, hit.overview, hit.original_language).catch(() => ({})) : {};
+        tmdb[f.id] = { p, en: hit ? String(hit.original_title || "").slice(0, 120) : "", o: io.t && !io.l ? io.t : "", ...(io.l ? { fo: io.t, fl: io.l } : {}), oq: 1, d: cr.director, c: cr.cast, ...(cr.producer ? { pr: cr.producer } : {}), ...(cr.writer ? { w: cr.writer } : {}), ...(cr.ids ? { i: cr.ids } : {}), ...(hit && hit.id ? { tm: Number(hit.id) } : {}), at: now, v: 5, ...(tt ? { tt } : {}) }; // tt = 驗證過的 IMDb 編號（上映後其他資料流程直接沿用）
       } catch (_) { /* 連線出錯：下次再查 */ }
       await new Promise((r) => setTimeout(r, 60));
     }
   }
+  // 簡介的備用來源（oq = 1：問過了）：TMDB 沒有繁中簡介時，先問港繁、英文（舊紀錄只問簡介，不整筆重查）
+  if (TOKEN) for (const f of list) {
+    const rec = tmdb[f.id];
+    if (!rec || rec.o || rec.oq || !rec.tm) continue;
+    try { const io = await introAny(tmdbGet, rec.tm, ""); if (io.t && !io.l) rec.o = io.t; else if (io.t) { rec.fo = io.t; rec.fl = io.l; } rec.oq = 1; } catch (_) { /* 下次再問 */ }
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  // 開眼電影頁的簡介（片商的中文文案）：TMDB 沒有中文簡介的片才讀。這一頁就是這部片自己的介紹頁（即將上映的片單從開眼來），不會配錯片。
+  // 讀到的 30 天、沒有的 3 天再讀一次；一次最多 30 頁、每頁隔 1.2 秒
+  const atIntro = prev.atIntro || {};
+  let atRead = 0;
+  for (const f of list) {
+    const rec = tmdb[f.id], ai = atIntro[f.id];
+    if (rec && rec.o) continue;
+    if (ai && now - ai.at < (ai.t ? 30 : 3) * DAY) continue;
+    if (atRead >= 30) break;
+    atRead++;
+    await new Promise((r) => setTimeout(r, 1200));
+    try { atIntro[f.id] = { t: parseAtIntro(await page(`/movie/${f.id}/`)), at: now }; } catch (_) { /* 這次讀不到：下次再讀 */ }
+  }
+  for (const k of Object.keys(atIntro)) if (!byId.has(k) && now - atIntro[k].at > 30 * DAY) delete atIntro[k];
+  /** 簡介的順序：TMDB 繁中（港繁）→ 開眼的中文文案 → TMDB 英文（或原文，App 附翻譯）。is = 來源（App 寫「簡介來自…」） */
+  const introOf = (id) => { const r = tmdb[id] || {}, a = atIntro[id]; return r.o ? { intro: r.o } : a && a.t ? { intro: a.t, is: "at" } : r.fo ? { intro: r.fo, il: r.fl } : {}; };
   for (const k of Object.keys(tmdb)) if (!byId.has(k) && now - tmdb[k].at > 30 * DAY) delete tmdb[k];
   const films = list
-    .map((f) => ({ title: f.title, release: f.release, rating: f.rating || "", runtime: f.runtime || 0, approx: !!f.approx, en: enOf(tmdb[f.id]), poster: tmdb[f.id] && tmdb[f.id].p ? "https://image.tmdb.org/t/p/w342" + tmdb[f.id].p : "", ...(tmdb[f.id] && tmdb[f.id].o ? { intro: tmdb[f.id].o } : {}), ...(tmdb[f.id] && tmdb[f.id].d ? { director: tmdb[f.id].d } : {}), ...(tmdb[f.id] && tmdb[f.id].c ? { cast: tmdb[f.id].c } : {}), ...(tmdb[f.id] && tmdb[f.id].pr ? { producer: tmdb[f.id].pr } : {}), ...(tmdb[f.id] && tmdb[f.id].w ? { writer: tmdb[f.id].w } : {}), ...(tmdb[f.id] && tmdb[f.id].i ? { pi: tmdb[f.id].i } : {}), ...(tmdb[f.id] && tmdb[f.id].tm ? { tm: tmdb[f.id].tm } : {}), url: `${AT}/movie/${f.id}/` }))
+    .map((f) => ({ title: f.title, release: f.release, rating: f.rating || "", runtime: f.runtime || 0, approx: !!f.approx, en: enOf(tmdb[f.id]), poster: tmdb[f.id] && tmdb[f.id].p ? "https://image.tmdb.org/t/p/w342" + tmdb[f.id].p : "", ...introOf(f.id), ...(tmdb[f.id] && tmdb[f.id].d ? { director: tmdb[f.id].d } : {}), ...(tmdb[f.id] && tmdb[f.id].c ? { cast: tmdb[f.id].c } : {}), ...(tmdb[f.id] && tmdb[f.id].pr ? { producer: tmdb[f.id].pr } : {}), ...(tmdb[f.id] && tmdb[f.id].w ? { writer: tmdb[f.id].w } : {}), ...(tmdb[f.id] && tmdb[f.id].i ? { pi: tmdb[f.id].i } : {}), ...(tmdb[f.id] && tmdb[f.id].tm ? { tm: tmdb[f.id].tm } : {}), url: `${AT}/movie/${f.id}/` }))
     .sort((a, b) => a.release.localeCompare(b.release) || a.title.localeCompare(b.title, "zh-Hant"));
-  fs.writeFileSync(outPath, JSON.stringify({ at: now, source: "開眼電影網", films, tmdb, dates }) + "\n");
-  console.log(`即將上映 ${films.length} 部（未來八週 ${weeks.length}、重點片 ${featured.length}），到 ${films.length ? films[films.length - 1].release : "-"}；有海報 ${films.filter((f) => f.poster).length}；驗證過編號 ${verified}、編號對不上 ${unverified}；這次問了 TMDB ${asked} 次、查了 ${looked} 部的電影頁；只知道哪一週的還有 ${films.filter((f) => f.approx).length} 部`);
+  fs.writeFileSync(outPath, JSON.stringify({ at: now, source: "開眼電影網", films, tmdb, dates, atIntro }) + "\n");
+  console.log(`即將上映 ${films.length} 部（未來八週 ${weeks.length}、重點片 ${featured.length}），到 ${films.length ? films[films.length - 1].release : "-"}；有海報 ${films.filter((f) => f.poster).length}；驗證過編號 ${verified}、編號對不上 ${unverified}；這次問了 TMDB ${asked} 次、查了 ${looked} 部的電影頁；簡介：TMDB 中文 ${films.filter((f) => f.intro && !f.is && !f.il).length}、開眼 ${films.filter((f) => f.is === "at").length}（這次讀了 ${atRead} 頁）、外文 ${films.filter((f) => f.il).length}、沒有 ${films.filter((f) => !f.intro).length}；只知道哪一週的還有 ${films.filter((f) => f.approx).length} 部`);
   if (matchLog.length) console.log("不是靠開眼代號對到的：\n" + matchLog.join("\n"));
 }

@@ -10,6 +10,9 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "new", text: "從 Letterboxd 匯入時，也可以把 Letterboxd 的待看清單（Watchlist）搬進片刻的待看清單，一部一部勾選" },
       { kind: "better", text: "匯出給 Letterboxd 的檔案多帶 TMDB 編號，沒有 IMDb 編號的片 Letterboxd 也認得出來" },
       { kind: "better", text: "匯出給 Letterboxd 時，匯得過去的項目（含待看清單）排在一起，Letterboxd 沒有的放在後面" },
+      { kind: "better", text: "更多電影有劇情簡介：場次通沒寫簡介、或只在部分影城官網上映的片，改用 TMDB 的簡介；即將上映的片 TMDB 沒有中文簡介時，改用開眼電影網的介紹" },
+      { kind: "new", text: "簡介只有英文（或原文）的片，下面多了「翻譯成繁體中文」" },
+      { kind: "better", text: "打開 App、切換到「電影」時卡住的時間縮短了大約一半" },
     ],
   },
   {
