@@ -57,6 +57,44 @@ function mix(a: string, b: string, p: number): string {
   return "#" + x.map((v, i) => Math.round(v * p + y[i] * (1 - p)).toString(16).padStart(2, "0")).join("");
 }
 const DASH = [5, 4];
+/** 自動換行：最多 n 行，放不下就先縮字（到八成），再放不下最後一行加「…」。回傳 [各行, 字級] */
+function wrap(c: C, s: string, size: number, o: TO, maxW: number, n = 2): [string[], number] {
+  const split = (sz: number) => {
+    const out: string[] = []; let cur = "";
+    // 英文、數字一個字一組，不從中間斷開；中文一個字一組
+    for (const ch of s.match(/[A-Za-z0-9'’.:,!?&\-]+\s*|\s+|./gu) || []) { if (cur && widthOf(c, cur + ch, sz, o) > maxW) { out.push(cur.trimEnd()); cur = ch.trimStart(); } else cur += ch; }
+    if (cur) out.push(cur);
+    return out;
+  };
+  let sz = size, ls = split(sz);
+  if (ls.length > n) { sz = size * 0.8; ls = split(sz); }
+  if (ls.length > n) { ls = ls.slice(0, n); let a = Array.from(ls[n - 1]); while (a.length > 1 && widthOf(c, a.join("") + "…", sz, o) > maxW) a.pop(); ls[n - 1] = a.join("") + "…"; }
+  return [ls, sz];
+}
+/** 畫換行的字（y 是第一行基線），回傳最後一行的基線 */
+function para(c: C, s: string, x: number, y: number, size: number, o: TO, maxW: number, n = 2, lh = 1.3): number {
+  const [ls, sz] = wrap(c, s, size, o, maxW, n);
+  ls.forEach((l, i) => tx(c, l, x, y + i * sz * lh, sz, o));
+  return y + (ls.length - 1) * sz * lh;
+}
+/** 熱感紙：很淡的橫紋 */
+function thermal(c: C, w: number, h: number) {
+  c.fillStyle = "rgba(0,0,0,.022)";
+  for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
+}
+/** 紙卡：很淡的纖維點 */
+function fiber(c: C, w: number, h: number, a = 0.05) {
+  let r = 7;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < (w * h) / 40; i++) { c.fillStyle = `rgba(0,0,0,${(rnd() * a).toFixed(3)})`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd(), 0.6); }
+}
+/** 撕線：兩端留給缺口 */
+const perf = (c: C, w: number, y: number, col = "rgba(0,0,0,.35)") => line(c, 14, y, w - 14, y, col, 1.5, [6, 5]);
+/** 小標籤＋大字（標籤在上） */
+function cell(c: C, x: number, y: number, lab: string, val: [string, number, TO?][], labCol = "#777"): void {
+  tx(c, lab, x, y, 11, { col: labCol, ls: 1 });
+  run(c, x, y + 8 + Math.max(...val.map((v) => v[1])) * 0.92, val);
+}
 /** 模擬字樣：兩行置中（上面一條虛線）。回傳用掉的高度 */
 function note2(c: C, cx: number, y: number, w: number, o: { col?: string; rule?: string; size?: number } = {}): number {
   const size = o.size || 11.5;
@@ -89,26 +127,40 @@ function row(c: C, x: number, y: number, lab: string, val: [string, number, TO?]
 }
 
 // ── 各款：畫在 (0,0) 起、回傳 [寬, 高] ──
-type Draw = (c: C, sp: StubSpec) => [number, number];
+type Cut = { y?: number; x?: number };
+type Draw = (c: C, sp: StubSpec) => [number, number, Cut?];
 
-/** 通用款：熱感紙 */
+/** 通用款：熱感紙、片刻藍色帶、片名最大、下面一段副券 */
 const plain: Draw = (c, sp) => {
-  const W = 340, X = 22, IW = W - X * 2;
-  box(c, 0, 0, W, 600, "#fafaf7");
-  tx(c, "片刻・觀影紀念票", W / 2, 38, 15, { w: 700, al: "center", ls: 3 });
-  line(c, X, 54, W - X, 54, "#0006", 1.5, DASH);
-  tx(c, sp.title, X, 90, 23, { w: 700, max: IW });
-  let y = 90;
-  if (sp.en) { y += 20; tx(c, sp.en, X, y, 12, { col: "#555", ls: 0.5, max: IW }); }
-  y += 36;
-  const L = { labO: { col: "#666" }, labSize: 13, lh: 30, max: IW };
-  y = row(c, X, y, "日期", [[`${sp.date}（${sp.wd}）`, 17]], L);
-  y = row(c, X, y, "時間", [[sp.time, 21, { w: 700 }]], L);
-  y = row(c, X, y, "地點", [[sp.place, 16]], L);
-  if (sp.hall || sp.no) y = row(c, X, y, "座位", [[[sp.hall, seatText(sp)].filter(Boolean).join("　"), 19, { w: 700 }]], L);
-  if (verRate(sp)) y = row(c, X, y, "版本", [[verRate(sp), 15]], L);
-  y += note2(c, W / 2, y - 8, IW);
-  return [W, y];
+  const W = 340, X = 24, IW = W - X * 2, A = "#1f4fd8";
+  box(c, 0, 0, W, 700, "#fbfaf6"); thermal(c, W, 700);
+  box(c, 0, 0, W, 44, A);
+  tx(c, "片刻", X, 29, 18, { w: 700, ls: 4, col: "#fff" });
+  tx(c, "觀影紀念票", W - X, 28, 12, { ls: 3, col: "#fff", al: "right" });
+  let y = para(c, sp.title, X, 92, 28, { w: 700 }, IW, 2, 1.25);
+  if (sp.en) { y += 22; tx(c, sp.en, X, y, 12, { col: "#666", ls: 0.5, max: IW }); }
+  y += 26; line(c, X, y, W - X, y, "rgba(0,0,0,.15)", 1);
+  y += 24;
+  const half = X + IW / 2 + 6;
+  cell(c, X, y, "日期", [[sp.date.slice(5), 22, { w: 700 }], [`（${sp.wd}）`, 13, { w: 700 }]]);
+  cell(c, half, y, "時間", [[sp.time, 30, { w: 700, col: A }]]);
+  y += 52;
+  if (sp.hall || sp.no) {
+    if (sp.hall) cell(c, X, y, "影廳", [[sp.hall, 20, { w: 700, max: IW / 2 - 10 }]]);
+    if (sp.no) cell(c, sp.hall ? half : X, y, "座位", [[seatText(sp, " "), 20, { w: 700 }]]);
+    y += 48;
+  }
+  cell(c, X, y, "觀影地點", [[sp.place, 16, { max: IW }]]);
+  y += 46;
+  if (verRate(sp)) { tx(c, verRate(sp), X, y, 13, { col: "#555" }); y += 10; }
+  y += 14;
+  const cut = y; perf(c, W, y);
+  y += 30;
+  tx(c, `${sp.date}　${sp.time}`, X, y, 13, { w: 700, col: "#333" });
+  tx(c, [sp.hall, seatText(sp)].filter(Boolean).join(" "), W - X, y, 13, { w: 700, col: "#333", al: "right" });
+  y += 12;
+  y += note2(c, W / 2, y, IW, { rule: "", size: 11 }) + 4;
+  return [W, y, { y: cut }];
 };
 
 /** 誠品：上緣米白、淺藍票面、廳／排／號三個虛線格 */
@@ -200,25 +252,43 @@ const wide: Draw = (c, sp) => {
   return [W, y];
 };
 
-/** 百老匯（浮水印）、光點華山、秀泰（副券）、喜樂時代（紅色抬頭）、高雄環球（水藍底）：直式紙卡、置中抬頭 */
+/** 百老匯、光點華山、秀泰、喜樂時代、高雄環球：直式紙卡、上半色塊放大影廳和時間、片名第二大、下面一段副券 */
+const CARD_COL: Record<string, string> = { cut: "#d4472a", wm: "#2d3a4f", joy: "#aa3333" };
 const card: Draw = (c, sp) => {
-  const joy = sp.opt === "joy", W = joy ? 340 : 360, X = joy ? 20 : 24, IW = W - X * 2;
-  box(c, 0, 0, W, 700, sp.color || (joy ? "#fafaf7" : "#fbfbf9"));
-  tx(c, "片刻", W / 2, 44, joy ? 20 : 24, { w: 700, al: "center", ls: 4, col: joy ? "#aa3333" : INK });
-  tx(c, "觀 影 紀 念 票", W / 2, 63, 12, { al: "center", ls: 2, col: sp.color ? "#223344" : "#555" });
-  let y = 76;
-  if (sp.hall) { tx(c, sp.hall.replace(/^(\w+)廳$/, "$1 廳"), W / 2, 104, 24, { al: "center", max: IW }); y = 116; }
-  const L = { max: IW };
-  if (sp.en) { y += 22; tx(c, sp.en.toUpperCase(), X + widthOf(c, "片名：", 14) + 8, y, 13, { max: IW - 58 }); y += 6; } else y += 10;
-  y = row(c, X, y + 20, "片名：", [[joy && sp.rating ? `(${sp.rating})${sp.title}` : titleRate(sp), 20]], L);
-  y = row(c, X, y, "時間：", [[`${sp.date} ${sp.time}（${sp.wd}）`, 20, { w: 700 }]], L);
-  if (sp.no) y = row(c, X, y, "座位：", [[seatText(sp, " "), 20, { w: 700 }]], L);
-  y = row(c, X, y, "地點：", [[sp.place, 16]], L);
-  y -= 12;
-  if (sp.opt === "cut") { line(c, 0, y, W, y, "#999", 2, [7, 5]); tx(c, `放映：${sp.date} ${sp.time}（${sp.wd}）　${sp.title}`, X, y + 26, 13, { col: "#444", max: IW }); y += 40; }
-  const h = y + note2(c, W / 2, y, IW) + 6;
-  if (sp.opt === "wm") { c.save(); c.beginPath(); c.rect(0, 0, W, h); c.clip(); tx(c, "刻", W - 200, h - 50, 230, { w: 700, col: "rgba(0,0,0,.05)" }); c.restore(); }
-  return [W, h];
+  const W = 340, X = 24, IW = W - X * 2, A = sp.color && sp.color !== "#9CCBE6" ? sp.color : CARD_COL[sp.opt || ""] || sp.color || "#3b5b8c";
+  const dark = sp.color === "#9CCBE6" ? "#1d4a66" : "#fff";
+  box(c, 0, 0, W, 700, "#fbfbf8"); fiber(c, W, 700);
+  const BH = 168;
+  box(c, 0, 0, W, BH, sp.color === "#9CCBE6" ? sp.color : A);
+  tx(c, "片刻・觀影紀念票", X, 34, 13, { w: 700, ls: 3, col: dark });
+  if (sp.hall) {
+    const w2 = widthOf(c, "廳", 22, { w: 700 });
+    tx(c, hallNo(sp), W - X - w2 - 4, BH - 26, 96, { w: 700, col: dark, al: "right", max: IW * 0.62 });
+    tx(c, "廳", W - X, BH - 30, 22, { w: 700, col: dark, al: "right" });
+    tx(c, `${sp.date.slice(5)}（${sp.wd}）`, X, BH - 66, 18, { w: 700, col: dark });
+    tx(c, sp.time, X, BH - 26, 38, { w: 700, col: dark });
+  } else {
+    // 沒有影廳：時間放大到右邊
+    tx(c, sp.time, W - X, BH - 26, 72, { w: 700, col: dark, al: "right" });
+    tx(c, sp.date.slice(5), X, BH - 50, 22, { w: 700, col: dark });
+    tx(c, `星期${sp.wd}`, X, BH - 26, 15, { w: 700, col: dark });
+  }
+  let y = para(c, sp.title, X, BH + 44, 26, { w: 700 }, IW, 2, 1.25);
+  if (sp.en) { y += 21; tx(c, sp.en.toUpperCase(), X, y, 11.5, { col: "#666", ls: 1, max: IW }); }
+  y += 32;
+  if (sp.no) { cell(c, X, y, "座位", [[seatText(sp, " "), 22, { w: 700 }]]); }
+  if (verRate(sp)) cell(c, sp.no ? X + IW / 2 + 6 : X, y, "版本・分級", [[verRate(sp), 16, { w: 700 }]]);
+  if (sp.no || verRate(sp)) y += 52;
+  cell(c, X, y, "觀影地點", [[sp.place, 16, { max: IW }]]);
+  y += 40;
+  const cut = y; perf(c, W, y);
+  y += 28;
+  tx(c, `${sp.date} ${sp.time}`, X, y, 13, { w: 700, col: "#333" });
+  tx(c, [sp.hall, seatText(sp)].filter(Boolean).join(" "), W - X, y, 13, { w: 700, col: "#333", al: "right" });
+  y += 12;
+  const h = y + note2(c, W / 2, y, IW, { rule: "", size: 11 }) + 4;
+  if (sp.opt === "wm") { c.save(); c.beginPath(); c.rect(0, BH, W, cut - BH); c.clip(); tx(c, "刻", W - 170, cut - 10, 200, { w: 700, col: "rgba(0,0,0,.04)" }); c.restore(); }
+  return [W, h, { y: cut }];
 };
 
 /** 台中日日新：黃底、紅橘細框和四角裝飾 */
@@ -291,28 +361,43 @@ const hualien: Draw = (c, sp) => {
   return [W, H];
 };
 
-/** 威秀：熱感紙、資訊密集、廳／排／號一整行大字 */
+/** 威秀：熱感紙、深藍色帶、廳／排／號三格特大字、片名第二大、下面一段副券 */
 const vieshow: Draw = (c, sp) => {
-  const W = 340, X = 20, IW = W - X * 2;
-  box(c, 0, 0, W, 600, "#fafaf7");
-  tx(c, (sp.ver ? `（${sp.ver}）` : "") + sp.title, X, 44, 19, { w: 700, max: IW });
-  const L = { lh: 30, max: IW };
-  let y = row(c, X, 78, "觀影地點", [[sp.place, 15]], L);
-  const x2 = run(c, X, y, [["放映時間", 14], [" " + sp.time, 20, { w: 700 }]]);
-  if (sp.rating) run(c, x2 + 16, y, [["級數 ", 14], [rateLong(sp), 15]]);
-  y += 30;
-  run(c, X, y, [["放映日期", 14], [" " + sp.date.replace(/\//g, "-"), 20, { w: 700 }], [` 星期${sp.wd}`, 15]]); y += 40;
-  if (sp.hall || sp.no) {
-    const parts: [string, string][] = [[hallNo(sp), "廳"], [sp.row, "排"], [sp.no, "號"]].filter((p) => p[0]) as [string, string][];
-    const ws = parts.map(([v, l]) => runW(c, [[v, 30, { w: 700 }], [l, 14]]));
-    const gap = parts.length > 1 ? Math.min(60, (IW - ws.reduce((a, b) => a + b, 0)) / (parts.length - 1)) : 0;
-    let x = X;
-    parts.forEach(([v, l], i) => { run(c, x, y, [[v, 30, { w: 700, max: 120 }], [l, 14]]); x += ws[i] + gap; });
-    y += 34;
+  const W = 340, X = 22, IW = W - X * 2, A = "#1d2c5e";
+  box(c, 0, 0, W, 700, "#fbfaf6"); thermal(c, W, 700);
+  box(c, 0, 0, W, 40, A);
+  tx(c, "片刻・觀影紀念票", X, 26, 13, { w: 700, ls: 3, col: "#fff" });
+  tx(c, `${sp.date}（${sp.wd}）`, W - X, 26, 13, { w: 700, col: "#fff", al: "right" });
+  let y = para(c, sp.title, X, 82, 24, { w: 700 }, IW, 2, 1.25);
+  const tags = [sp.ver, sp.rating && rateLong(sp)].filter(Boolean) as string[];
+  if (tags.length) {
+    y += 16; let x = X;
+    for (const t of tags) { const tw = widthOf(c, t, 12, { w: 700 }) + 14; box(c, x, y, tw, 22, undefined, A, 1.3); tx(c, t, x + tw / 2, y + 15.5, 12, { w: 700, al: "center", col: A }); x += tw + 8; }
+    y += 22;
   }
-  y = row(c, X, y - 4, "票券", [["片刻・觀影紀念票", 15]], L);
-  y += note2(c, W / 2, y - 12, IW) - 6;
-  return [W, y];
+  y += 18;
+  const parts = [[hallNo(sp), "廳"], [sp.row, "排"], [sp.no, "號"]] as [string, string][];
+  if (sp.hall || sp.no) {
+    const cw = IW / 3;
+    box(c, X, y, IW, 92, undefined, A, 2);
+    parts.forEach(([v, l], i) => {
+      const x = X + cw * i;
+      if (i) line(c, x, y, x, y + 92, A, 1.2);
+      tx(c, dash(v), x + cw / 2, y + 58, 46, { w: 700, al: "center", max: cw - 12 });
+      tx(c, l, x + cw / 2, y + 80, 12, { w: 700, al: "center", col: A });
+    });
+    y += 92 + 30;
+  } else y += 10;
+  cell(c, X, y, "放映時間", [[sp.time, 28, { w: 700 }]]);
+  cell(c, X + IW / 2 + 6, y, "觀影地點", [[sp.place, 15, { w: 700, max: IW / 2 - 6 }]]);
+  y += 58;
+  const cut = y; perf(c, W, y);
+  y += 28;
+  tx(c, `${sp.date} ${sp.time}`, X, y, 13, { w: 700, col: "#333" });
+  tx(c, [sp.hall, seatText(sp)].filter(Boolean).join(" "), W - X, y, 13, { w: 700, col: "#333", al: "right" });
+  y += 12;
+  y += note2(c, W / 2, y, IW, { rule: "", size: 11 }) + 4;
+  return [W, y, { y: cut }];
 };
 
 /** 樂聲：熱感紙、藍色欄位名、廳排號大字、底下撕線副券 */
@@ -479,11 +564,19 @@ export async function stubCard(sp: StubSpec, font: (text: string) => Promise<voi
   const tmp = document.createElement("canvas"); tmp.width = 660 * S; tmp.height = 760 * S;
   const c = tmp.getContext("2d"); if (!c) return null;
   c.scale(S, S);
-  const [w, h] = (DRAW[sp.kind] || plain)(c, sp);
-  const cv = document.createElement("canvas"); cv.width = Math.round((w + PAD * 2) * S); cv.height = Math.round((h + PAD * 2) * S);
+  const [w, h, cut] = (DRAW[sp.kind] || plain)(c, sp);
+  // 票的外形：圓角、撕線兩端的半圓缺口（陰影跟著外形走）
+  const W = Math.round(w * S), H = Math.round(h * S), r = 7 * S, n = 9 * S;
+  const sh = document.createElement("canvas"); sh.width = W; sh.height = H;
+  const k = sh.getContext("2d"); if (!k) return null;
+  rrect(k, 0, 0, W, H, r); k.save(); k.clip(); k.drawImage(tmp, 0, 0, W, H, 0, 0, W, H); k.restore();
+  k.globalCompositeOperation = "destination-out";
+  const hole = (x: number, y: number) => { k.beginPath(); k.arc(x, y, n, 0, Math.PI * 2); k.fill(); };
+  if (cut?.y != null) { hole(0, cut.y * S); hole(W, cut.y * S); }
+  if (cut?.x != null) { hole(cut.x * S, 0); hole(cut.x * S, H); }
+  const cv = document.createElement("canvas"); cv.width = W + PAD * 2 * S; cv.height = H + PAD * 2 * S;
   const o = cv.getContext("2d"); if (!o) return null;
   o.fillStyle = "#e9e9ee"; o.fillRect(0, 0, cv.width, cv.height);
-  o.save(); o.shadowColor = "rgba(0,0,0,.22)"; o.shadowBlur = 12 * S; o.shadowOffsetY = 2 * S; o.fillStyle = "#fff"; o.fillRect(PAD * S, PAD * S, Math.round(w * S), Math.round(h * S)); o.restore();
-  o.drawImage(tmp, 0, 0, Math.round(w * S), Math.round(h * S), PAD * S, PAD * S, Math.round(w * S), Math.round(h * S));
+  o.save(); o.shadowColor = "rgba(0,0,0,.22)"; o.shadowBlur = 12 * S; o.shadowOffsetY = 2 * S; o.drawImage(sh, PAD * S, PAD * S); o.restore();
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); } catch (_) { return null; }
 }
