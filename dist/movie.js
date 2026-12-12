@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.12-1325
+// @movie-schedule-app 電影行程 v2026.12.12-1333
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -24,6 +24,36 @@ var LANG_L = "(^|[\\s/／‧・·｜|\\-、(（]|[A-Za-z0-9+])";
 var LANG_R = "(?=$|[\\s/／‧・·｜|\\-、)）(（])";
 var LANG_RE = new RegExp(`${LANG_L}(${LANG_MULTI}|[${Object.keys(LANG_ONE).join("")}])(語|文)?版?(?:\\((?:CHI|ENG|JPN|KOR|TWN)\\))?${LANG_R}`, "g");
 var LANG_COMBO = new RegExp(`(^|[\\s/／‧・·｜|\\-])((?:[${Object.keys(LANG_ONE).join("")}]、?){2,})語${LANG_R}`, "g");
+var VARIANTS = { 祕: "秘", 臺: "台", 裏: "裡", 艶: "艷", 羣: "群", 峯: "峰", 砲: "炮" };
+var memoStr = (fn) => {
+  const m = /* @__PURE__ */ new Map();
+  return (t) => {
+    const k = String(t || "");
+    let v = m.get(k);
+    if (v === void 0) {
+      if (m.size > 2e4) m.clear();
+      v = fn(k);
+      m.set(k, v);
+    }
+    return v;
+  };
+};
+var normTitle = memoStr((t) => t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
+var REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
+var DECOR_LEAD = /^\s*(?:[（(\[【][^）)\]】]{1,12}[）)\]】]|[A-Z]\d?-|(?:法文|中文|英文|日文|韓文|台語|國語|粵語)版[-－:：]?)\s*/;
+var DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|黑白版|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
+var baseTitle = memoStr(baseTitleRaw);
+function baseTitleRaw(t) {
+  let s = String(t || "").replace(/[《》]/g, "").trim();
+  for (let i = 0; i < 4; i++) {
+    const before = s;
+    s = s.replace(DECOR_LEAD, "").replace(DECOR_TAIL, "");
+    s = s.replace(new RegExp(`\\s*[（(\\[【][^）)\\]】]*(?:${REISSUE_WORDS})[^）)\\]】]*[）)\\]】]\\s*$`, "i"), "");
+    s = s.replace(new RegExp(`[\\s:：\\-–—_＿]*(?:${REISSUE_WORDS})+(?:版本?)?\\s*$`, "i"), "");
+    if (s === before) break;
+  }
+  return s.trim() || String(t || "").trim();
+}
 var META_PATCH_KEEP = 3 * 36e5;
 var TWP_KEEP = 7 * 864e5;
 var showtimesAt = Date.now();

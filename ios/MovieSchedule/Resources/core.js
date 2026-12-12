@@ -2265,7 +2265,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { movies: await fillRuntimes(m.schedules[date] || []), booking: c.url, sourceUrl: c.url, address: c.address || "" };
   }
   var VARIANTS = { 祕: "秘", 臺: "台", 裏: "裡", 艶: "艷", 羣: "群", 峯: "峰", 砲: "炮" };
-  var normTitle = (t) => String(t || "").toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c);
+  var memoStr = (fn) => {
+    const m = /* @__PURE__ */ new Map();
+    return (t) => {
+      const k = String(t || "");
+      let v = m.get(k);
+      if (v === void 0) {
+        if (m.size > 2e4) m.clear();
+        v = fn(k);
+        m.set(k, v);
+      }
+      return v;
+    };
+  };
+  var normTitle = memoStr((t) => t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
   var looseTitle = (t) => normTitle(baseTitle(t)).replace(/^(?:劇場版|電影版|動畫電影)/, "") || normTitle(t);
   function searchTitles(title) {
     const out = [];
@@ -2322,7 +2335,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var isReissue = (t) => new RegExp(REISSUE_WORDS, "i").test(String(t || ""));
   var DECOR_LEAD = /^\s*(?:[（(\[【][^）)\]】]{1,12}[）)\]】]|[A-Z]\d?-|(?:法文|中文|英文|日文|韓文|台語|國語|粵語)版[-－:：]?)\s*/;
   var DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|黑白版|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
-  function baseTitle(t) {
+  var baseTitle = memoStr(baseTitleRaw);
+  function baseTitleRaw(t) {
     let s = String(t || "").replace(/[《》]/g, "").trim();
     for (let i = 0; i < 4; i++) {
       const before = s;
@@ -3030,9 +3044,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     await Promise.race([Promise.all([loadMovies().catch(() => null), loadBoxOffice().catch(() => null)]), delay(2e3)]);
     r = releaseOf(title);
     if (r) return r;
-    const pre = normTitle(title) + "|";
-    const ys = Object.keys(await yearPosters().catch(() => ({}))).filter((x) => x.indexOf(pre) === 0).map((x) => x.slice(pre.length)).filter((y) => /^\d{4}$/.test(y)).sort();
-    return ys.length ? ys[ys.length - 1] : "";
+    return latestPosterYear(await yearPosters().catch(() => ({})), normTitle(title));
+  }
+  var posterYearIdx = /* @__PURE__ */ new WeakMap();
+  function latestPosterYear(yp, nt) {
+    let idx = posterYearIdx.get(yp);
+    if (!idx) {
+      idx = /* @__PURE__ */ new Map();
+      for (const x of Object.keys(yp)) {
+        const i = x.lastIndexOf("|"), y = x.slice(i + 1);
+        if (i < 0 || !/^\d{4}$/.test(y)) continue;
+        const n = x.slice(0, i), old = idx.get(n);
+        if (!old || y > old) idx.set(n, y);
+      }
+      posterYearIdx.set(yp, idx);
+    }
+    return idx.get(nt) || "";
   }
   function posterLight(title, release) {
     if (!release) release = releaseOf(title) || void 0;
@@ -7380,7 +7407,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1325",
+    version: "2026.12.12-1333",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

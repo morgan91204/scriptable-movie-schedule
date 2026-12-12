@@ -1352,11 +1352,22 @@ async function moviesOfRaw(c: Cinema, date: string): Promise<{ movies: Movie[]; 
 
 // 異體字：兩個來源同一部片用字不同（神祕／神秘、臺／台）
 const VARIANTS: Record<string, string> = { 祕: "秘", 臺: "台", 裏: "裡", 艶: "艷", 羣: "群", 峯: "峰", 砲: "炮" };
-export const normTitle = (t: string) =>
-  String(t || "")
+// 片名正規化會被同一批片名反覆呼叫（清單每一部片都要跟整份片單比一次，幾萬次）：結果記起來，同一個片名只算一次。
+// 純粹的字串轉換、不看任何資料，所以記住不會改變結果；記太多就整批清掉重來
+const memoStr = (fn: (t: string) => string) => {
+  const m = new Map<string, string>();
+  return (t: string): string => {
+    const k = String(t || "");
+    let v = m.get(k);
+    if (v === undefined) { if (m.size > 20000) m.clear(); v = fn(k); m.set(k, v); }
+    return v;
+  };
+};
+export const normTitle = memoStr((t: string) =>
+  t
     .toLowerCase()
     .replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "")
-    .replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c);
+    .replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
 /** 更寬鬆的比對用：再去掉開頭的「劇場版」「電影版」（場次通寫「劇場版《XXX》」、開眼只寫「XXX」） */
 export const looseTitle = (t: string) => normTitle(baseTitle(t)).replace(/^(?:劇場版|電影版|動畫電影)/, "") || normTitle(t);
 /** 拿片名去別的網站搜尋時要試的幾種寫法（最像原樣的排前面）。票房排行和戲院常把片名寫得很長：
@@ -1427,7 +1438,8 @@ export const isReissue = (t: string) => new RegExp(REISSUE_WORDS, "i").test(Stri
 // 片名前後的裝飾字：(全台聯合首映)哥吉拉-0.0、驀然回首 (真人版)、高年級實習生(2026)、A-Stray Kids…、法文版-XXX、XXX-海報特別場
 const DECOR_LEAD = /^\s*(?:[（(\[【][^）)\]】]{1,12}[）)\]】]|[A-Z]\d?-|(?:法文|中文|英文|日文|韓文|台語|國語|粵語)版[-－:：]?)\s*/;
 const DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|黑白版|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
-export function baseTitle(t: string): string {
+export const baseTitle = memoStr(baseTitleRaw);
+function baseTitleRaw(t: string): string {
   let s = String(t || "").replace(/[《》]/g, "").trim();
   for (let i = 0; i < 4; i++) {
     const before = s;
@@ -2209,9 +2221,23 @@ async function releaseGuess(title: string): Promise<string> {
   await Promise.race([Promise.all([loadMovies().catch(() => null), loadBoxOffice().catch(() => null)]), delay(2000)]);
   r = releaseOf(title);
   if (r) return r;
-  const pre = normTitle(title) + "|";
-  const ys = Object.keys(await yearPosters().catch(() => ({} as Record<string, string>))).filter((x) => x.indexOf(pre) === 0).map((x) => x.slice(pre.length)).filter((y) => /^\d{4}$/.test(y)).sort();
-  return ys.length ? ys[ys.length - 1] : "";
+  return latestPosterYear(await yearPosters().catch(() => ({} as Record<string, string>)), normTitle(title));
+}
+// 海報對照表（鍵是「片名鍵|年」）裡每個片名最新的那一年：整份片單每一部都要查一次，先整理成索引，不用每部片都把幾萬個鍵掃一遍
+const posterYearIdx = new WeakMap<object, Map<string, string>>();
+function latestPosterYear(yp: Record<string, string>, nt: string): string {
+  let idx = posterYearIdx.get(yp);
+  if (!idx) {
+    idx = new Map();
+    for (const x of Object.keys(yp)) {
+      const i = x.lastIndexOf("|"), y = x.slice(i + 1);
+      if (i < 0 || !/^\d{4}$/.test(y)) continue;
+      const n = x.slice(0, i), old = idx.get(n);
+      if (!old || y > old) idx.set(n, y);
+    }
+    posterYearIdx.set(yp, idx);
+  }
+  return idx.get(nt) || "";
 }
 export function posterLight(title: string, release?: string): Promise<string> {
   if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的（片單、收藏…）：跟電影頁用同一個年份找
