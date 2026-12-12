@@ -4,7 +4,7 @@
 
 import { SOCIALS, socialIcon } from "./brand";
 import { readLetterboxd, lbxNote, LBX_NOTE_MAX, letterboxdCsv, letterboxdWatchCsv, type ExportWatch, backupCsv, ExportEntry, ExportPick, ExportPost } from "./lbx";
-import type { LbxItem } from "./lbx";
+import type { LbxItem, LbxWant } from "./lbx";
 import { loadYearRatings, normTitle as lbxNorm } from "./core";
 import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
 import { lucide, emojiIcon, toggleIcon } from "./icons";
@@ -1820,15 +1820,17 @@ class App {
     if (!all.length && !watchList.length) throw new Error("還沒有看過的片，沒有東西可以匯出。");
     // 年度總表：片名 → 可能有好幾個年份（同名的重拍、重映）；IMDb 編號 → 年份
     const years = await loadYearRatings().catch(() => null);
-    const byName: Record<string, { imdb: string; year: string }[]> = {}, yearOf: Record<string, string> = {};
+    // 也記 TMDB 的電影編號（tm）：匯給 Letterboxd 時一起帶（tmdbID 欄），沒有 IMDb 編號的片也認得出來
+    const byName: Record<string, { imdb: string; year: string; tm?: number }[]> = {}, yearOf: Record<string, string> = {}, tmOf: Record<string, number> = {};
     for (const key of Object.keys((years && years.ratings) || {})) {
-      const r = years!.ratings[key], cut = key.lastIndexOf("|"), name = key.slice(0, cut);
-      if (r.id) { (byName[name] || (byName[name] = [])).push({ imdb: r.id, year: String(r.y || key.slice(cut + 1)) }); yearOf[r.id] = String(r.y || key.slice(cut + 1)); }
+      const r = years!.ratings[key], cut = key.lastIndexOf("|"), name = key.slice(0, cut), tm = Number(r.tm) > 0 ? Number(r.tm) : 0;
+      if (r.id || tm) (byName[name] || (byName[name] = [])).push({ imdb: r.id || "", year: String(r.y || key.slice(cut + 1)), ...(tm ? { tm } : {}) });
+      if (r.id) { yearOf[r.id] = String(r.y || key.slice(cut + 1)); if (tm) tmOf[r.id] = tm; }
     }
     const hit: Record<string, 1> = {};
     const known = (e: ExportEntry) => {
       // 紀錄上已經記著是哪一部（電影編號）就用它；沒有才照片名找：同名的取「看的那一年以前、最新的那一部」
-      if (/^tt\d+$/.test(e.fid || "")) { hit[e.k] = 1; return { imdb: e.fid as string, year: yearOf[e.fid as string] || "" }; }
+      if (/^tt\d+$/.test(e.fid || "")) { hit[e.k] = 1; const tm = tmOf[e.fid as string]; return { imdb: e.fid as string, year: yearOf[e.fid as string] || "", ...(tm ? { tm } : {}) }; }
       const list = byName[communityKey(e.title)] || byName[e.k];
       if (!list || !list.length) return null;
       hit[e.k] = 1;
@@ -1842,7 +1844,7 @@ class App {
     const matched = () => Object.keys(hit).length;
     let nMatched = 0;
     // 待看清單：跟片單一樣照電影編號、片名找 IMDb 編號和年份（不算進「帶有 IMDb 編號」的部數）
-    const watchRows = (): ExportWatch[] => watchList.map((f) => { const m = known({ k: f.key, title: f.title, fid: f.fid, s: 0, x: "", seen: "", views: [] }); return { title: f.title, imdb: m ? m.imdb : "", year: m ? m.year : "", d: day(f.at) }; });
+    const watchRows = (): ExportWatch[] => watchList.map((f) => { const m = known({ k: f.key, title: f.title, fid: f.fid, s: 0, x: "", seen: "", views: [] }); return { title: f.title, imdb: m ? m.imdb : "", year: m ? m.year : "", d: day(f.at), ...(m && m.tm ? { tm: m.tm } : {}) }; });
     if (kind === "lbx") { csv = all.length ? letterboxdCsv(entries, known, pick) : ""; nMatched = matched(); }
     else {
       // 完整備份：每一則貼文都帶（片單上只記最新一則，其餘的要到那部片的討論區讀；讀不到的那部就只帶最新一則）
@@ -1880,7 +1882,7 @@ class App {
       { id: "gifts", icon: "🎁", label: "特典", to: "", all: "每一件一列「特典」：種類、名稱、哪一天、哪間影城" },
       { id: "tops", icon: "🏆", label: "年度前十", to: "", all: "自己排過的名單，每一名一列「年度前十」：哪一年、第幾名" },
       { id: "grids", icon: "🎞", label: "年度 16 格", to: "", all: "填了片的每一格一列「年度 16 格」：哪一年、題目" },
-      { id: "watch", icon: "🔖", label: "待看清單", to: "另外一個檔（imdbID、Title、Year 欄）：在 Letterboxd 新增片單或 Watchlist 頁用「Import」上傳", all: "每部一列「待看」，日期欄寫加進來的那一天" },
+      { id: "watch", icon: "🔖", label: "待看清單", to: "另外一個檔（imdbID、tmdbID、Title、Year 欄）：在 Letterboxd 新增片單或 Watchlist 頁用「Import」上傳", all: "每部一列「待看」，日期欄寫加進來的那一天" },
     ];
     // 給 Letterboxd 時：匯得過去的排在一起（照上面的順序），Letterboxd 沒有的接在後面。之後新增項目照這個規則自動排
     const shown = lbx ? [...FIELDS.filter((f) => f.to), ...FIELDS.filter((f) => !f.to)] : FIELDS;
@@ -1891,7 +1893,7 @@ class App {
           <Chip label="給 Letterboxd" muted={!lbx} onTap={() => { this.expKind = "lbx"; }} />
           <Chip label="完整備份" muted={lbx} onTap={() => { this.expKind = "all"; }} />
         </Chips>
-        <Section title="要匯出的內容" hint={lbx ? "片名、年份和 IMDb 編號一定會帶（imdbID、Title、Year 欄），Letterboxd 靠它們認出是哪一部。" : "一份表格，每一列是看過、觀影、貼文、特典其中一種。只是給你自己留底，不保證別的服務讀得懂。"}>
+        <Section title="要匯出的內容" hint={lbx ? "片名、年份和 IMDb、TMDB 編號一定會帶（imdbID、tmdbID、Title、Year 欄），Letterboxd 靠它們認出是哪一部。" : "一份表格，每一列是看過、觀影、貼文、特典其中一種。只是給你自己留底，不保證別的服務讀得懂。"}>
           {shown.map((f) => (lbx && !f.to
             ? <Item full icon={f.icon} title={f.label} subtitle="Letterboxd 沒有這一欄，要帶請用「完整備份」" right="不帶" chevron={false} />
             : <Item full icon={f.icon} check={pick[f.id]} title={f.label} subtitle={lbx ? f.to : f.all} chevron={false} onTap={() => flip(f.id)} />))}
@@ -1901,7 +1903,7 @@ class App {
             <div class="nb-ico" aria-hidden="true">{emojiIcon("📤", 20) || "📤"}</div>
             <b>{e ? `準備好了：看過 ${e.n} 部${e.w ? `・待看 ${e.w.n} 部` : ""}` : lbx ? "做成 Letterboxd 可以匯入的檔案" : "做成一份完整備份"}</b>
             <p>{e
-              ? `其中 ${e.matched} 部帶有 IMDb 編號${lbx ? "，Letterboxd 可以直接認出來；" : "；"}其餘 ${e.n - e.matched} 部只有中文片名${lbx ? "，匯入時可能要自己對一下" : ""}。`
+              ? `其中 ${e.matched} 部帶有 IMDb 或 TMDB 編號${lbx ? "，Letterboxd 可以直接認出來；" : "；"}其餘 ${e.n - e.matched} 部只有中文片名${lbx ? "，匯入時可能要自己對一下" : ""}。`
               : lbx ? "一個 CSV 表格檔，到 Letterboxd 的匯入頁（letterboxd.com/import）上傳，就能把片刻的紀錄搬過去。" : "一個 CSV 表格檔，可以用試算表打開。貼文比較多的話要等一下。"}</p>
           </div>
           <div class="nt-form">
@@ -1931,8 +1933,10 @@ class App {
     rows: { it: LbxItem; title: string; k: string; imdb: string; note: string; cut: boolean; on: boolean; noteOn: boolean; sp: boolean; have: number; haveX: string; keep: boolean; open: boolean; plain: boolean }[];
     edit: string; // 正在修改哪一筆的影評（片名鍵）
     miss: LbxItem[];
+    /** Letterboxd 的待看清單：對到台灣片名、還沒在片刻待看清單裡也還沒看過的（on = 要不要加）；had = 已經在待看或看過、略過的部數；wmiss = 對不到片名的 */
+    want: { it: LbxWant; title: string; k: string; imdb: string; on: boolean }[]; had: number; wmiss: LbxWant[];
     done: number; total: number; ticks: Promise<void>[]; bump: () => void;
-    result: { ok: number; have: number; noNote: number; fail: number; why: string[] };
+    result: { ok: number; have: number; noNote: number; fail: number; why: string[]; want: number; full: number };
     err: string; all: boolean;
   } | null = null;
   /** 選好檔案：讀檔 → 一批一批問伺服器台灣片名（畫面上顯示進度）→ 列出清單讓使用者勾選 */
@@ -1940,14 +1944,16 @@ class App {
     const G = globalThis as any;
     const files: { name: string; data: ArrayBuffer }[] = G.__files || [];
     G.__files = null;
-    const items = await readLetterboxd(files);
-    if (!items.length) throw new Error("檔案裡沒有任何紀錄。");
-    const BATCH = 12, steps = Math.ceil(items.length / BATCH) + 1;
+    const { items, want } = await readLetterboxd(files);
+    if (!items.length && !want.length) throw new Error("檔案裡沒有任何紀錄。");
+    // 看過的和待看清單一起對照片名（同一個伺服器查法），前面是看過的、後面是待看
+    const queue: ({ it: LbxItem; w?: undefined } | { w: LbxWant; it?: undefined })[] = [...items.map((it) => ({ it })), ...want.map((w) => ({ w }))];
+    const BATCH = 12, steps = Math.ceil(queue.length / BATCH) + 1;
     // 每做完一批就讓畫面重畫一次：先準備好「每一批一個」的通知，畫面第一次畫的時候全部掛上去
     const fire: (() => void)[] = [];
     const ticks = Array.from({ length: steps }, () => new Promise<void>((ok) => fire.push(ok)));
     let at = 0;
-    const st = (this.lbx = { stage: "match" as const, rows: [], miss: [], done: 0, total: items.length, ticks, bump: () => { const f = fire[at++]; if (f) f(); }, result: { ok: 0, have: 0, noNote: 0, fail: 0, why: [] }, err: "", all: false, edit: "" }) as NonNullable<App["lbx"]>;
+    const st = (this.lbx = { stage: "match" as const, rows: [], miss: [], want: [], had: 0, wmiss: [], done: 0, total: queue.length, ticks, bump: () => { const f = fire[at++]; if (f) f(); }, result: { ok: 0, have: 0, noNote: 0, fail: 0, why: [], want: 0, full: 0 }, err: "", all: false, edit: "" }) as NonNullable<App["lbx"]>;
     void (async () => {
       try {
         const [years, mine] = await Promise.all([loadYearRatings().catch(() => null), this.myDiary().catch(() => [] as DiaryEntry[])]);
@@ -1955,12 +1961,24 @@ class App {
         const byImdb: Record<string, string> = {};
         for (const key of Object.keys((years && years.ratings) || {})) { const id = years!.ratings[key].id, name = key.split("|")[0]; if (id && (!byImdb[id] || name.length < byImdb[id].length)) byImdb[id] = name; }
         const max = LBX_NOTE_MAX;
-        for (let i = 0; i < items.length; i += BATCH) {
+        const inWatch = new Set((this.settings.watch || []).map((f) => f.key));
+        for (let i = 0; i < queue.length; i += BATCH) {
           if (this.lbx !== st) return; // 使用者重來或離開了
-          const part = items.slice(i, i + BATCH);
-          const r = await social<{ list: ({ zh: string; imdb: string; y: number } | null)[] }>("lbx-match", { items: part.map((p) => ({ n: p.name, y: p.year })) });
-          part.forEach((it, j) => {
+          const part = queue.slice(i, i + BATCH);
+          const r = await social<{ list: ({ zh: string; imdb: string; y: number } | null)[] }>("lbx-match", { items: part.map((p) => (p.it ? { n: p.it.name, y: p.it.year } : { n: p.w!.name, y: p.w!.year })) });
+          part.forEach((p, j) => {
             const m = r.list[j];
+            if (p.w) {
+              // 待看清單：跟看過的同一套認片名；已經在片刻待看清單、或已經看過的（片刻或這次要匯入的）略過
+              if (!m || !m.zh) { st.wmiss.push(p.w); return; }
+              const kn = m.imdb ? byImdb[m.imdb] : "";
+              const wt = kn && kn !== lbxNorm(m.zh) ? kn : m.zh, wk = dataKey(wt);
+              if (st.want.some((x) => x.k === wk)) return;
+              if (inWatch.has(wk) || mine.some((e) => e.k === wk) || st.rows.some((x) => x.k === wk)) { st.had++; return; }
+              st.want.push({ it: p.w, title: wt, k: wk, imdb: /^tt\d{6,10}$/.test(m.imdb || "") ? m.imdb : "", on: true });
+              return;
+            }
+            const it = p.it!;
             if (!m || !m.zh) { st.miss.push(it); return; }
             // 這部片在片刻已經有固定的片名（年度總表裡有）就用那個，評分才會算在同一部片上
             const known = m.imdb ? byImdb[m.imdb] : "";
@@ -1973,7 +1991,7 @@ class App {
             // 片刻已經有的那幾筆：預設不匯，由使用者一筆一筆決定；影評跟片刻的一模一樣就不用再匯
             st.rows.push({ it, title, k, imdb: /^tt\d{6,10}$/.test(m.imdb || "") ? m.imdb : "", note: n.x, cut: n.cut, on: !have, noteOn: !!n.x && !n.cut && n.x !== haveX && (it.s > 0 || have > 0), sp: false, have, haveX, keep: true, open: false, plain: !/[\u3400-\u9fff]/.test(title) });
           });
-          st.done = Math.min(items.length, i + BATCH);
+          st.done = Math.min(queue.length, i + BATCH);
           st.bump();
         }
         st.stage = "review";
@@ -1986,6 +2004,19 @@ class App {
     const st = this.lbx;
     if (!st) return;
     const todo = st.rows.filter((r) => r.on);
+    // 待看清單：存在這台裝置的設定裡（跟自己按「加入待看」一樣），同步到帳號。接在原本的後面，照 Letterboxd 加進去的日期新的在前；超過上限的不加
+    const wants = st.want.filter((w) => w.on);
+    if (wants.length) {
+      const now = this.settings.watch || [], have = new Set(now.map((f) => f.key));
+      const add: FavMovie[] = wants.filter((w) => !have.has(w.k)).map((w) => {
+        const t = w.it.at ? Date.parse(w.it.at + "T12:00:00+08:00") : NaN;
+        return { key: w.k, title: w.title, ...(w.imdb ? { fid: w.imdb } : {}), at: Number.isFinite(t) ? Math.min(Date.now(), t) : Date.now() };
+      });
+      const room = Math.max(0, WATCH_MAX - now.length);
+      this.settings.watch = [...now, ...add.slice(0, room)];
+      st.result.want = Math.min(add.length, room); st.result.full = add.length - st.result.want;
+      saveSettings(this.settings); this.pushSync();
+    }
     const BATCH = 15, fire: (() => void)[] = [];
     st.ticks = Array.from({ length: Math.ceil(todo.length / BATCH) + 1 }, () => new Promise<void>((ok) => fire.push(ok)));
     let at = 0;
@@ -2036,7 +2067,7 @@ class App {
               <label class="btn primary lb-pick">選擇 Letterboxd 匯出的 zip 檔<input type="file" accept=".zip,.csv,application/zip,text/csv" multiple onFile={() => this.lbxStart()} /></label>
             </div>
           </Section>
-          <p class="hint">會匯入：評分（半顆星換成 1 分，五顆星 = 10 分，會算進片刻的平均）、觀影日期、影評（變成貼文，最多留 {LBX_NOTE_MAX} 字，可以逐筆決定要不要匯、有沒有雷）。片刻裡已經評過分的片不會被蓋掉。</p>
+          <p class="hint">會匯入：評分（半顆星換成 1 分，五顆星 = 10 分，會算進片刻的平均）、觀影日期、影評（變成貼文，最多留 {LBX_NOTE_MAX} 字，可以逐筆決定要不要匯、有沒有雷）、待看清單（Watchlist）。片刻裡已經評過分的片不會被蓋掉。</p>
         </Page>
       );
     }
@@ -2058,14 +2089,16 @@ class App {
             {r.have ? <Item kv title="片刻已經評過，略過" right={`${r.have} 部`} chevron={false} /> : null}
             {r.fail ? <Item kv title="沒有成功" right={`${r.fail} 部`} chevron={false} /> : null}
             {r.noNote ? <Item kv title="評分有匯入，但影評沒有" right={`${r.noNote} 則`} chevron={false} /> : null}
+            {r.want ? <Item kv title="加進待看清單" right={`${r.want} 部`} chevron={false} /> : null}
+            {r.full ? <Item kv title={`待看清單滿了（最多 ${WATCH_MAX} 部），沒加進去`} right={`${r.full} 部`} chevron={false} /> : null}
           </Section>
           {r.why.length ? <Section title="沒匯入的影評"><div class="lb-list">{r.why.slice(0, 30).map((w) => <div class="lb-sub" style="padding:6px 0">{esc(w)}</div>)}</div></Section> : null}
-          <Section><div class="nt-form"><Button label="看我的個人頁" onTap={() => { this.lbx = null; this.back(); }} /></div></Section>
+          <Section><div class="nt-form"><Button label="看我的個人頁" onTap={() => { this.lbx = null; this.back(); }} />{r.want ? <Button label="看待看清單" kind="secondary" onTap={() => { this.lbx = null; this.back(); this.openWatch(); }} /> : null}</div></Section>
         </Page>
       );
     }
     // 確認清單：分成「新的」和「片刻已經有的」兩段；每一筆各自決定，沒有一次全部套用的選項
-    const picked = st.rows.filter((r) => r.on), notes = picked.filter((r) => r.noteOn && r.note).length;
+    const picked = st.rows.filter((r) => r.on), notes = picked.filter((r) => r.noteOn && r.note).length, wanted = st.want.filter((w) => w.on).length;
     const fresh = st.rows.filter((r) => !r.have), dup = st.rows.filter((r) => r.have);
     const LIMIT = 120;
     const keepEdit = (v?: Record<string, string>) => { const r = st.rows.find((x) => x.k === st.edit); if (r && v && typeof v.lbx === "string") { const n = lbxNote(v.lbx, LBX_NOTE_MAX); r.note = n.x; r.cut = false; if (!n.x) r.noteOn = false; } };
@@ -2120,9 +2153,10 @@ class App {
       );
     };
     const list = (rows: typeof st.rows) => { const shown = st.all ? rows : rows.slice(0, LIMIT); return <><div class="lb-list">{shown.map(row)}</div>{rows.length > shown.length ? <Item title={`顯示全部 ${rows.length} 部`} accent chevron={false} onTap={tap(() => { st.all = true; })} /> : null}</>; };
-    const go = (v: Record<string, string>) => { keepEdit(v); st.edit = ""; if (picked.length) this.lbxSend(); };
+    const go = (v: Record<string, string>) => { keepEdit(v); st.edit = ""; if (picked.length || wanted) this.lbxSend(); };
+    const any = picked.length + wanted;
     return (
-      <Page title="確認要匯入的" subtitle={`已選 ${picked.length} 部、影評 ${notes} 則`} onBack={back} right={picked.length ? <button class="bar-save" onTap={go}>匯入</button> : undefined}>
+      <Page title="確認要匯入的" subtitle={[`已選 ${picked.length} 部`, notes ? `影評 ${notes} 則` : "", st.want.length ? `待看 ${wanted} 部` : ""].filter(Boolean).join("、")} onBack={back} right={any ? <button class="bar-save" onTap={go}>匯入</button> : undefined}>
         {st.err ? <Section><Note kind="warn" text={st.err === "no tmdb" || /503/.test(st.err) ? "片名對照的服務還沒設定好，暫時不能匯入。" : `對照片名時停下來了：${st.err}。下面是已經對到的。`} /></Section> : null}
         {fresh.length ? (
           <Section title={`新的（${fresh.length} 部）`} hint="勾掉不想匯入的。影評會變成公開的貼文：有提到劇情的請點「有雷？」，別人要點開才看得到；想改寫可以按「修改」。">
@@ -2135,9 +2169,24 @@ class App {
             {list(dup)}
           </Section>
         ) : null}
-        {!st.rows.length && !st.err ? <Section><Note text="沒有對到任何一部片。" /></Section> : null}
-        {st.rows.length ? <Section><div class="nt-form"><Button label={picked.length ? `匯入這 ${picked.length} 部` : "先勾選要匯入的"} onTap={go} /></div></Section> : null}
-        {st.miss.length ? <Section title={`對不到台灣片名（${st.miss.length} 部，不會匯入）`}><div class="lb-list">{st.miss.slice(0, 60).map((m) => <div class="lb-sub" style="padding:5px 0">{esc(m.name)}{m.year ? `（${m.year}）` : ""}</div>)}</div></Section> : null}
+        {st.want.length ? (
+          <Section title={`待看清單（${st.want.length} 部）`} hint={`會加進片刻的待看清單，不算看過、不評分。${st.had ? `另外 ${st.had} 部已經在待看清單或看過了，略過。` : ""}`}>
+            <div class="lb-bar"><button class="cm-tag" onTap={tap(() => { const on = st.want.some((w) => !w.on); for (const w of st.want) w.on = on; })}>{st.want.some((w) => !w.on) ? "全部勾選" : "全部取消"}</button></div>
+            <div class="lb-list">{(st.all ? st.want : st.want.slice(0, LIMIT)).map((w) => (
+              <div class={"lb" + (w.on ? "" : " off")}>
+                <button class="lb-ck" aria-pressed={w.on ? "true" : "false"} aria-label={`把《${w.title}》加進待看清單`} onTap={tap(() => { w.on = !w.on; })}><i class={"ck" + (w.on ? " on" : "")} /></button>
+                <div class="lb-body">
+                  <div class="lb-top"><b>{esc(w.title)}</b></div>
+                  <div class="lb-sub">{esc([`${w.it.name}${w.it.year ? `（${w.it.year}）` : ""}`, w.it.at ? w.it.at.replace(/-/g, "/") + " 加的" : ""].filter(Boolean).join("｜"))}</div>
+                </div>
+              </div>
+            ))}</div>
+            {st.want.length > LIMIT && !st.all ? <Item title={`顯示全部 ${st.want.length} 部`} accent chevron={false} onTap={tap(() => { st.all = true; })} /> : null}
+          </Section>
+        ) : st.had ? <Section><Note text={`Letterboxd 待看清單裡的 ${st.had} 部已經在片刻的待看清單或看過了，不用再加。`} /></Section> : null}
+        {!st.rows.length && !st.want.length && !st.err ? <Section><Note text="沒有對到任何一部片。" /></Section> : null}
+        {st.rows.length || st.want.length ? <Section><div class="nt-form"><Button label={any ? `匯入這 ${any} 部` : "先勾選要匯入的"} onTap={go} /></div></Section> : null}
+        {st.miss.length || st.wmiss.length ? <Section title={`對不到台灣片名（${st.miss.length + st.wmiss.length} 部，不會匯入）`}><div class="lb-list">{[...st.miss, ...st.wmiss].slice(0, 60).map((m) => <div class="lb-sub" style="padding:5px 0">{esc(m.name)}{m.year ? `（${m.year}）` : ""}</div>)}</div></Section> : null}
       </Page>
     );
   }
@@ -6518,7 +6567,7 @@ class App {
         </Section>
         {IS_WEB ? (
           <Section title="資料">
-            <Item icon="📥" title="從 Letterboxd 匯入" subtitle="把 Letterboxd 上的分數、觀影紀錄和影評搬過來" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.lbx = null; this.go(() => this.lbxView()); }} />
+            <Item icon="📥" title="從 Letterboxd 匯入" subtitle="把 Letterboxd 上的分數、觀影紀錄、影評和待看清單搬過來" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.lbx = null; this.go(() => this.lbxView()); }} />
             <Item icon="📤" title="匯出我的資料" subtitle="做成 Letterboxd 的匯入檔，或一份完整備份" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.exp = null; this.go(() => this.exportView()); }} />
           </Section>
         ) : null}

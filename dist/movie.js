@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.12-1045
+// @movie-schedule-app 電影行程 v2026.12.12-1052
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2574,6 +2574,8 @@ var CHANGELOG = [
     id: "2026-12-12",
     date: "2026/12/12",
     items: [
+      { kind: "new", text: "從 Letterboxd 匯入時，也可以把 Letterboxd 的待看清單（Watchlist）搬進片刻的待看清單，一部一部勾選" },
+      { kind: "better", text: "匯出給 Letterboxd 的檔案多帶 TMDB 編號，沒有 IMDb 編號的片 Letterboxd 也認得出來" },
       { kind: "better", text: "匯出給 Letterboxd 時，匯得過去的項目（含待看清單）排在一起，Letterboxd 沒有的放在後面" }
     ]
   },

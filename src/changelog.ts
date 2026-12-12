@@ -7,6 +7,8 @@ export const CHANGELOG: ChangeEntry[] = [
     id: "2026-12-12",
     date: "2026/12/12",
     items: [
+      { kind: "new", text: "從 Letterboxd 匯入時，也可以把 Letterboxd 的待看清單（Watchlist）搬進片刻的待看清單，一部一部勾選" },
+      { kind: "better", text: "匯出給 Letterboxd 的檔案多帶 TMDB 編號，沒有 IMDb 編號的片 Letterboxd 也認得出來" },
       { kind: "better", text: "匯出給 Letterboxd 時，匯得過去的項目（含待看清單）排在一起，Letterboxd 沒有的放在後面" },
     ],
   },

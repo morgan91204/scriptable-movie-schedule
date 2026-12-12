@@ -5,6 +5,7 @@
 //   diary.csv    Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date
 //   reviews.csv  Date,Name,Year,Letterboxd URI,Rating,Rewatch,Review,Tags,Watched Date
 //   watched.csv  Date,Name,Year,Letterboxd URI
+//   watchlist.csv Date,Name,Year,Letterboxd URI                                    （待看清單；Date 是加進去的那一天）
 // 同一部片在不同檔案裡的網址不一樣（一個是片、一個是那一筆日記），所以用「片名＋年份」併在一起。
 // 壓縮檔裡還有 likes/、deleted/、orphaned/ 這些資料夾，裡面有同名的檔案（按過愛心的、刪掉的），那些不讀。
 
@@ -16,6 +17,9 @@ export interface LbxItem {
   views: string[]; // 日記上每一次的觀影日期（重看的也算，不重複，新的在前）
   x: string; // 影評（原文，可能很長、有換行）
 }
+
+/** Letterboxd 待看清單的一部：片名、首映年、加進去的日期（YYYY-MM-DD，沒有就空白） */
+export interface LbxWant { name: string; year: string; at: string }
 
 /** 讀 CSV：欄位可以用雙引號包起來，裡面可以有逗號、換行，"" 代表一個引號 */
 export function parseCsv(text: string): string[][] {
@@ -72,7 +76,7 @@ export async function unzip(buf: ArrayBuffer, want: (path: string) => boolean): 
   return out;
 }
 
-const WANT = ["ratings.csv", "diary.csv", "reviews.csv", "watched.csv"];
+const WANT = ["ratings.csv", "diary.csv", "reviews.csv", "watched.csv", "watchlist.csv"];
 /** 這個路徑是不是要讀的那四個檔案之一（在 likes/、deleted/、orphaned/、lists/ 或 Mac 壓縮時多出來的 __MACOSX 裡的不算） */
 const wanted = (path: string): string => {
   const parts = path.split("/"), file = parts[parts.length - 1].toLowerCase();
@@ -87,7 +91,7 @@ const okDate = (d: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "");
 
 /** 把使用者選的檔案（一個 .zip，或幾個 .csv）整理成一部片一筆。同一部片有好幾筆日記的話：分數用 ratings.csv 的（那是目前的評分），
  *  觀影日期和影評用最新的那一筆 */
-export async function readLetterboxd(files: { name: string; data: ArrayBuffer }[]): Promise<LbxItem[]> {
+export async function readLetterboxd(files: { name: string; data: ArrayBuffer }[]): Promise<{ items: LbxItem[]; want: LbxWant[] }> {
   const texts: Record<string, string> = {};
   const dec = new (globalThis as any).TextDecoder();
   for (const f of files) {
@@ -97,7 +101,7 @@ export async function readLetterboxd(files: { name: string; data: ArrayBuffer }[
       for (const path of Object.keys(got).sort((a, b) => a.length - b.length)) { const k = wanted(path); if (k && !(k in texts)) texts[k] = dec.decode(got[path]); }
     } else { const k = wanted(f.name); if (k) texts[k] = dec.decode(new Uint8Array(f.data)); }
   }
-  if (!Object.keys(texts).length) throw new Error("裡面找不到 Letterboxd 的資料（ratings.csv、diary.csv、reviews.csv、watched.csv）。請選 Letterboxd 匯出的那個 zip 檔。");
+  if (!Object.keys(texts).length) throw new Error("裡面找不到 Letterboxd 的資料（ratings.csv、diary.csv、reviews.csv、watched.csv、watchlist.csv）。請選 Letterboxd 匯出的那個 zip 檔。");
   const table = (file: string): Record<string, string>[] => {
     const rows = parseCsv(texts[file] || "");
     if (rows.length < 2) return [];
@@ -117,9 +121,19 @@ export async function readLetterboxd(files: { name: string; data: ArrayBuffer }[
   for (const r of table("diary.csv").sort(byDate)) { const it = get(r); const d = okDate(r["watched date"]); if (d && it.views.indexOf(d) < 0) it.views.unshift(d); if (d) it.seen = d; else if (!it.seen) it.seen = "?"; if (toScore(r.rating)) it.s = toScore(r.rating); }
   for (const r of table("reviews.csv").sort(byDate)) { const it = get(r); const d = okDate(r["watched date"]); if (d && it.views.indexOf(d) < 0) it.views.unshift(d); if (d) it.seen = d; else if (!it.seen) it.seen = "?"; if (toScore(r.rating)) it.s = toScore(r.rating); if (r.review) it.x = r.review; }
   for (const r of table("ratings.csv")) { const it = get(r); if (toScore(r.rating)) it.s = toScore(r.rating); if (!it.seen) it.seen = "?"; it.at = r.date || ""; }
-  return Array.from(items.values())
+  // 待看清單：已經在上面（看過、評過）的片不算；同一部只留一筆。照加進去的日期新的在前
+  const want: LbxWant[] = [], wseen = new Set<string>();
+  for (const r of table("watchlist.csv")) {
+    const key = r.name.toLowerCase() + "|" + (r.year || "");
+    if (items.has(key) || wseen.has(key)) continue;
+    wseen.add(key);
+    want.push({ name: r.name, year: /^\d{4}$/.test(r.year || "") ? r.year : "", at: okDate(r.date || "") });
+  }
+  want.sort((a, b) => b.at.localeCompare(a.at));
+  const list = Array.from(items.values())
     .sort((a, b) => (b.seen === "?" ? "" : b.seen).localeCompare(a.seen === "?" ? "" : a.seen) || a.name.localeCompare(b.name))
     .map(({ at: _at, ...it }) => ({ ...it, views: it.views.slice().sort().reverse() }));
+  return { items: list, want };
 }
 
 /** 匯入的影評最多留幾個字（比一般貼文的 140 字寬，伺服器也是這個數字） */
@@ -133,7 +147,7 @@ export function lbxNote(review: string, max: number): { x: string; cut: boolean 
 
 // ── 匯出：把片刻的片單做成 Letterboxd 匯入用的 CSV（letterboxd.com/import 收的那種）──
 // Letterboxd 匯入檔認得的欄位：Title、Year、imdbID、tmdbID、Rating（0.5～5）、Rating10（1～10）、WatchedDate（YYYY-MM-DD）、Rewatch、Tags、Review。
-// 這裡用 imdbID＋Title＋Year＋Rating10＋WatchedDate＋Tags＋Review：有 IMDb 編號的片 Letterboxd 可以直接認出來，不用靠中文片名去猜。
+// 這裡用 imdbID＋tmdbID＋Title＋Year＋Rating10＋WatchedDate＋Tags＋Review：有 IMDb 或 TMDB 編號的片 Letterboxd 可以直接認出來，不用靠中文片名去猜。
 /** 一次觀影：哪一天看的、在哪裡看（顯示用的名稱）、跟誰一起看（暱稱） */
 export interface ExportView { seen: string; place: string; w: string[] }
 export interface ExportEntry { k: string; title: string; fid?: string; s: number; x: string; sp?: number; seen: string; views: ExportView[] }
@@ -143,13 +157,13 @@ export interface ExportPost { x: string; sp: number; at: number }
 export interface ExportGift { k: string; title: string; kind: string; name: string; cinema: string; d: string }
 const csvCell = (v: string): string => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
 const toCsv = (rows: string[][]): string => rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
-type Known = (e: ExportEntry) => { imdb: string; year: string } | null;
+type Known = (e: ExportEntry) => { imdb: string; year: string; tm?: number } | null;
 /** 給 Letterboxd 的匯入檔：每看一次一列（WatchedDate；第二次以後 Rewatch 標 true），分數每一列都帶，貼文只帶最新一則、放在最近那一次，
  *  在哪裡看放 Tags。沒勾「哪一天看的」或那部片沒有記日期：一部片一列、不帶日期。known：這部片的 IMDb 編號和年份（查不到就只有片名） */
 export function letterboxdCsv(entries: ExportEntry[], known: Known, pick: ExportPick): string {
-  const rows = [["imdbID", "Title", "Year", "Rating10", "WatchedDate", "Rewatch", "Tags", "Review"]];
+  const rows = [["imdbID", "tmdbID", "Title", "Year", "Rating10", "WatchedDate", "Rewatch", "Tags", "Review"]];
   for (const e of entries) {
-    const m = known(e), head = [m ? m.imdb : "", e.title, m ? m.year : ""], score = pick.s && e.s >= 1 && e.s <= 10 ? String(e.s) : "", review = pick.x ? e.x || "" : "";
+    const m = known(e), head = [m ? m.imdb : "", m && m.tm ? String(m.tm) : "", e.title, m ? m.year : ""], score = pick.s && e.s >= 1 && e.s <= 10 ? String(e.s) : "", review = pick.x ? e.x || "" : "";
     const dated = pick.seen ? e.views.filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).sort((a, b) => a.seen.localeCompare(b.seen)) : [];
     if (!dated.length) { rows.push([...head, score, "", "", pick.loc && e.views[0] ? e.views[0].place : "", review]); continue; }
     dated.forEach((v, i) => rows.push([...head, score, v.seen, i ? "true" : "", pick.loc ? v.place : "", i === dated.length - 1 ? review : ""]));
@@ -157,10 +171,10 @@ export function letterboxdCsv(entries: ExportEntry[], known: Known, pick: Export
   return toCsv(rows);
 }
 /** 待看清單一部：片名、IMDb 編號和年份（查得到才有）、加進來的日期 */
-export interface ExportWatch { title: string; imdb: string; year: string; d: string }
-/** 給 Letterboxd 的待看清單檔（另外一個檔）：只有 imdbID、Title、Year，Letterboxd 匯入片單時認得這三欄 */
+export interface ExportWatch { title: string; imdb: string; year: string; d: string; tm?: number }
+/** 給 Letterboxd 的待看清單檔（另外一個檔）：imdbID、tmdbID、Title、Year，Letterboxd 匯入片單時認得這幾欄 */
 export function letterboxdWatchCsv(list: ExportWatch[]): string {
-  return toCsv([["imdbID", "Title", "Year"], ...list.map((w) => [w.imdb, w.title, w.year])]);
+  return toCsv([["imdbID", "tmdbID", "Title", "Year"], ...list.map((w) => [w.imdb, w.tm ? String(w.tm) : "", w.title, w.year])]);
 }
 /** 完整備份：一份表格，每一列是一種東西（片單、觀影、貼文、特典）。只是留底用，不保證別的服務讀得懂 */
 export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPost[]>, gifts: ExportGift[], known: Known, pick: ExportPick, day: (at: number) => string, tops: Record<string, string[]> = {}, grids: Record<string, { t: string; k: string }[]> = {}, watch: ExportWatch[] = []): string {
