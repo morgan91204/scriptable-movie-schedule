@@ -1035,7 +1035,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .wt-pick:not(.on) .wt-text{color:var(--accent)}
 .wt-pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .wt-pick input{cursor:pointer}
-.stub-f{display:flex;flex-direction:column;gap:var(--gap-s)}
+.nt-form.stub-f{display:flex;flex-direction:column;gap:var(--gap-s);padding:var(--inset)}
 .stub-f button.wt-pick{width:100%;border:0;font:inherit;text-align:left;cursor:pointer;margin:0}
 .wt-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--t-call);-webkit-appearance:none;appearance:none}
 .wt-quick{margin-top:8px}
