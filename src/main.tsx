@@ -8425,7 +8425,7 @@ class App {
     );
   }
 
-  seatView(p?: Pick): string {
+  seatView(p?: Pick, o?: { value: string; done: (s: string) => void; note: string }): string {
     const tip = p ? seatTips(this.seatData, p.cinema, this.seat, p.version.label) : { halls: [], hit: [] };
     const d = this.seatData;
     // 這一場對得上的廳排最前面；點一廳把影廳帶進輸入框（座位再自己補）
@@ -8434,13 +8434,14 @@ class App {
     const halls = this.seatAll || !tip.hit.length ? tip.hit.concat(this.seatAll ? rest : []) : tip.hit;
     return (
       <Page title="影廳／座位" onBack={() => this.back()}>
-        <Note text="選填，會寫進行程備註。例如：7 廳 H排7-8號（會拆成 H排7號、H排8號）。" />
-        <input class="field" name="v" value={this.seat} placeholder="影廳與座位" autofocus />
+        <Note text={o ? o.note : "選填，會寫進行程備註。例如：7 廳 H排7-8號（會拆成 H排7號、H排8號）。"} />
+        <input class="field" name="v" value={o ? o.value : this.seat} placeholder="影廳與座位" autofocus />
         <Button
           label="確定"
           enter
           onTap={(v) => {
-            this.seat = seatTidy(String(v.v || ""));
+            const s = seatTidy(String(v.v || ""));
+            if (o) o.done(s); else this.seat = s;
             this.back();
           }}
         />
@@ -8586,16 +8587,26 @@ class App {
       <Page title="觀影紀念票" subtitle={x.title} onBack={() => this.back()}>
         {own ? <Chips tabs><Chip label="影城款" muted={this.stubPlain} onTap={() => { this.stubPlain = false; }} /><Chip label="通用款" muted={!this.stubPlain} onTap={() => { this.stubPlain = true; }} /></Chips> : null}
         {many ? <Chips>{specs.map((sp, i) => <Chip label={seatName(sp)} muted={i !== at} onTap={() => { this.stubAt = i; }} />)}</Chips> : null}
+        {url ? <div class="stub-pv"><img src={url} alt={`《${x.title}》的觀影紀念票（模擬票根）${many ? "，" + seatName(specs[at]) : ""}`} /></div> : <Note kind="warn" text="這台裝置沒辦法產生圖片，請換個瀏覽器再試。" />}
         {x.edit ? (
           <Section title="票面上的場次" hint="選填，只用來畫這張票，不會存進觀影紀錄。">
-            <div class="nt-form">
-              <input class="field" name="st" type="time" value={x.time} aria-label="場次時間" />
-              <input class="field" name="ss" value={x.seat} placeholder="影廳與座位（例：7廳 H7、H8）" aria-label="影廳與座位" />
-              <Button label="更新票面" kind="secondary" onTap={(v: Record<string, string>) => { x.time = /^\d{1,2}:\d{2}$/.test(v.st || "") ? v.st.padStart(5, "0") : ""; x.seat = seatTidy(String(v.ss || "")); this.stubAt = 0; }} />
+            <div class="nt-form stub-f">
+              <div class="gw-r"><span>場次時間</span><div class="gw-rv">
+                <label class={"wt-pick" + (x.time ? " on" : "")}>
+                  <span class="wt-text">{x.time || "選擇時間"}</span>
+                  <span class="wt-ico" aria-hidden="true">{emojiIcon("🕒", 20) || "🕒"}</span>
+                  <input name="st" type="time" value={x.time} aria-label="場次時間" onclick={DATE_OPEN} onkeydown={DATE_KEY} onInput={(v: Record<string, string>) => { const t = String(v.st || ""); x.time = /^\d{1,2}:\d{2}$/.test(t) ? t.padStart(5, "0") : ""; }} />
+                </label>
+              </div></div>
+              <div class="gw-r"><span>影廳座位</span><div class="gw-rv">
+                <button class={"wt-pick" + (x.seat ? " on" : "")} aria-label="填寫影廳和座位" onTap={() => this.go(() => this.seatView(undefined, { value: x.seat, note: "選填，只用來畫紀念票，不會存。例如：7 廳 H排7-8號（會拆成 H排7號、H排8號）。", done: (v) => { x.seat = v; this.stubAt = 0; } }))}>
+                  <span class="wt-text">{x.seat || "填寫影廳、座位"}</span>
+                  <span class="wt-ico" aria-hidden="true">{emojiIcon("💺", 20) || "💺"}</span>
+                </button>
+              </div></div>
             </div>
           </Section>
         ) : null}
-        {url ? <div class="stub-pv"><img src={url} alt={`《${x.title}》的觀影紀念票（模擬票根）${many ? "，" + seatName(specs[at]) : ""}`} /></div> : <Note kind="warn" text="這台裝置沒辦法產生圖片，請換個瀏覽器再試。" />}
         <p class="hint">模擬票根，僅供收藏：不能代替正式票券，也不能用於入場、兌換或作為購票證明。圖片在這台裝置上產生，不會上傳。</p>
         {url ? <Button label={canShare ? (many ? "儲存或分享這一張" : "儲存或分享") : (many ? "下載這一張" : "下載圖片")} onTap={() => send(false)} /> : null}
         {url && many ? <Button label={`全部 ${specs.length} 張一起${canShare ? "儲存或分享" : "下載"}`} kind="secondary" onTap={() => send(true)} /> : null}
