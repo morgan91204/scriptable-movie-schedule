@@ -1484,7 +1484,7 @@ function parseTwMovieDay(doc) {
   }
   async function get(url) {
     const r = await platform().fetchText(url, { "User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9" });
-    return { ok: r.status >= 200 && r.status < 300, body: r.body };
+    return { ok: r.status >= 200 && r.status < 300, body: r.body, status: r.status };
   }
   async function getText(url) {
     const r = await get(url);
@@ -1499,16 +1499,36 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return r.v;
   }
   var parse = async (name, html) => (await parseMany(name, [html]))[0];
+  var CINEMAS_TTL = 6 * 36e5;
+  var twIndexMem = null;
+  function twIndex() {
+    return twIndexMem ||= (async () => {
+      const at = Number(cacheGet("cinemas-at.txt") || 0), c = cacheGet("cinemas.json");
+      if (c && Date.now() - at < CINEMAS_TTL) {
+        try {
+          const l = JSON.parse(c);
+          if (l.length) return l;
+        } catch (_) {
+        }
+      }
+      try {
+        const list = await parse("parseTwIndex", await getText(TW + "/cinemas/"));
+        if (list.length) {
+          cacheSet("cinemas.json", JSON.stringify(list));
+          cacheSet("cinemas-at.txt", String(Date.now()));
+        }
+        return list;
+      } catch (e) {
+        if (!c) {
+          twIndexMem = null;
+          throw e;
+        }
+        return JSON.parse(c);
+      }
+    })();
+  }
   async function loadCinemas() {
-    let list = [];
-    try {
-      list = await parse("parseTwIndex", await getText(TW + "/cinemas/"));
-      if (list.length) cacheSet("cinemas.json", JSON.stringify(list));
-    } catch (e) {
-      const c = cacheGet("cinemas.json");
-      if (!c) throw e;
-      list = JSON.parse(c);
-    }
+    const list = await twIndex();
     const tw = list.map((c) => ({ ...c, source: "tw", url: `${TW}/cinemas/${c.id}/` }));
     const own = {};
     EXTRA.forEach((c) => {
@@ -2530,16 +2550,41 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return s;
   }
   var posterMem = {};
+  var TWP_KEEP = 7 * 864e5;
+  var TWP_MISS = 864e5;
+  function twPosterSaved() {
+    try {
+      return JSON.parse(cacheGet("twposter.json") || "{}") || {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function twPosterSave(slug, u, gone) {
+    const all = twPosterSaved(), now = Date.now();
+    for (const [k, v] of Object.entries(all)) if (now - v.at > TWP_KEEP) delete all[k];
+    all[slug] = { u, at: now, ...gone ? { x: 1 } : {} };
+    cacheSet("twposter.json", JSON.stringify(all));
+  }
   function twPoster(slug) {
     return posterMem[slug] ||= (async () => {
       if (isChainSlug(slug)) throw new Error("no page");
       const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
       const url = `${TW}/movies/${path}/`;
       if (movieDayCache[url]?.image) return movieDayCache[url].image;
+      const saved = twPosterSaved()[slug];
+      if (saved && Date.now() - saved.at < (saved.u ? TWP_KEEP : TWP_MISS)) {
+        if (saved.x) throw new Error("no page");
+        return saved.u;
+      }
       const r = await get(url);
-      if (!r.ok) throw new Error("no page");
+      if (!r.ok) {
+        if (r.status === 404) twPosterSave(slug, "", true);
+        throw new Error("no page");
+      }
       const img = normImageUrl((r.body.match(/property="og:image"\s+content="([^"]+)"/) || r.body.match(/"image":"([^"]+)"/) || [])[1] || "");
-      return /og-default/.test(img) ? "" : img;
+      const out = /og-default/.test(img) ? "" : img;
+      twPosterSave(slug, out, false);
+      return out;
     })();
   }
   var atIndexMem = null;
@@ -7243,7 +7288,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-0838",
+    version: "2026.12.12-0846",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

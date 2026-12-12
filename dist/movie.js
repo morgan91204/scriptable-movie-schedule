@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.12-0838
+// @movie-schedule-app 電影行程 v2026.12.12-0846
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -17,6 +17,7 @@ var AT_COVERED = new Set("t02c01 t03510 t02a01 t02a08 t02a09 t02a11 t02a12 t02a1
 var PLAN_AFTER = 30 * 6e4;
 var PLAN_WITHIN = 7 * 864e5;
 var PLAN_KEEP = 14 * 864e5;
+var CINEMAS_TTL = 6 * 36e5;
 var LANG_ONE = { 華: "華語", 國: "華語", 中: "華語", 英: "英語", 日: "日語", 韓: "韓語", 台: "台語", 粵: "粵語", 法: "法語", 德: "德語", 泰: "泰語", 俄: "俄語", 義: "義大利語", 西: "西班牙語" };
 var LANG_MULTI = "中文|華語|國語|西班牙|義大利|葡萄牙|印度|印尼|越南|菲律賓|波蘭|阿拉伯|希伯來|土耳其|荷蘭|瑞典|丹麥|挪威|芬蘭|捷克|希臘|匈牙利|冰島|波斯|馬來|烏克蘭|羅馬尼亞|蒙古|客家|閩南|其他|多元";
 var LANG_L = "(^|[\\s/／‧・·｜|\\-、(（]|[A-Za-z0-9+])";
@@ -24,6 +25,7 @@ var LANG_R = "(?=$|[\\s/／‧・·｜|\\-、)）(（])";
 var LANG_RE = new RegExp(`${LANG_L}(${LANG_MULTI}|[${Object.keys(LANG_ONE).join("")}])(語|文)?版?(?:\\((?:CHI|ENG|JPN|KOR|TWN)\\))?${LANG_R}`, "g");
 var LANG_COMBO = new RegExp(`(^|[\\s/／‧・·｜|\\-])((?:[${Object.keys(LANG_ONE).join("")}]、?){2,})語${LANG_R}`, "g");
 var META_PATCH_KEEP = 3 * 36e5;
+var TWP_KEEP = 7 * 864e5;
 var showtimesAt = Date.now();
 var RATE_HIDDEN = (() => {
   try {

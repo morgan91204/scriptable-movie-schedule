@@ -464,9 +464,9 @@ export function dropStaleCaches(version: string): void {
 
 // ───────────────────────── 網路與解析 ─────────────────────────
 
-async function get(url: string): Promise<{ ok: boolean; body: string }> {
+async function get(url: string): Promise<{ ok: boolean; body: string; status: number }> {
   const r = await platform().fetchText(url, { "User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9" });
-  return { ok: r.status >= 200 && r.status < 300, body: r.body };
+  return { ok: r.status >= 200 && r.status < 300, body: r.body, status: r.status };
 }
 
 async function getText(url: string): Promise<string> {
@@ -491,16 +491,26 @@ const parse = async <T,>(name: ParserName, html: string) => (await parseMany<T>(
 
 // ───────────────────────── 資料來源 ─────────────────────────
 
+/** 場次通的影城名單：很少變（偶爾多一間），手機上存 6 小時；同一次執行裡大家共用同一份（之前每個畫面各抓一次，打開一次 App 就抓十幾次）。
+ *  伺服器的資料流程每次都從空的暫存開始，照樣抓最新的 */
+const CINEMAS_TTL = 6 * 3600e3;
+let twIndexMem: Promise<TwCinema[]> | null = null;
+function twIndex(): Promise<TwCinema[]> {
+  return (twIndexMem ||= (async () => {
+    const at = Number(cacheGet("cinemas-at.txt") || 0), c = cacheGet("cinemas.json");
+    if (c && Date.now() - at < CINEMAS_TTL) { try { const l = JSON.parse(c) as TwCinema[]; if (l.length) return l; } catch (_) {} }
+    try {
+      const list = await parse<TwCinema[]>("parseTwIndex", await getText(TW + "/cinemas/"));
+      if (list.length) { cacheSet("cinemas.json", JSON.stringify(list)); cacheSet("cinemas-at.txt", String(Date.now())); }
+      return list;
+    } catch (e) {
+      if (!c) { twIndexMem = null; throw e; }
+      return JSON.parse(c) as TwCinema[];
+    }
+  })());
+}
 export async function loadCinemas(): Promise<Cinema[]> {
-  let list: TwCinema[] = [];
-  try {
-    list = await parse<TwCinema[]>("parseTwIndex", await getText(TW + "/cinemas/"));
-    if (list.length) cacheSet("cinemas.json", JSON.stringify(list));
-  } catch (e) {
-    const c = cacheGet("cinemas.json");
-    if (!c) throw e;
-    list = JSON.parse(c);
-  }
+  const list: TwCinema[] = await twIndex();
   const tw: Cinema[] = list.map((c) => ({ ...c, source: "tw" as Source, url: `${TW}/cinemas/${c.id}/` }));
   // 同一間戲院只留一筆：場次通後來才收的連鎖（百老匯）、有專屬解析的戲院，開眼那邊也有 → 拿掉開眼那一筆。
   // 以後場次通再收新的戲院，也會自動去重，不用等人發現
@@ -1713,16 +1723,29 @@ export function normImageUrl(u: string): string {
 
 /** 場次通電影頁的海報網址：有快取就直接用，沒有就只抓 og:image（不經過 WebView 解析，比較快） */
 const posterMem: Record<string, Promise<string>> = {};
+// 查過的也記在手機上（twposter.json）：有海報記 7 天、沒海報記 1 天、沒有這一頁記 1 天（海報很少換，之前只記在記憶體裡，每次打開 App 都重抓一輪）
+const TWP_KEEP = 7 * 864e5, TWP_MISS = 864e5;
+function twPosterSaved(): Record<string, { u: string; at: number; x?: 1 }> { try { return JSON.parse(cacheGet("twposter.json") || "{}") || {}; } catch (_) { return {}; } }
+function twPosterSave(slug: string, u: string, gone: boolean): void {
+  const all = twPosterSaved(), now = Date.now();
+  for (const [k, v] of Object.entries(all)) if (now - v.at > TWP_KEEP) delete all[k];
+  all[slug] = { u, at: now, ...(gone ? { x: 1 as const } : {}) };
+  cacheSet("twposter.json", JSON.stringify(all));
+}
 function twPoster(slug: string): Promise<string> {
   return (posterMem[slug] ||= (async () => {
     if (isChainSlug(slug)) throw new Error("no page"); // 只有秀泰官網有的片：場次通沒有這部片的頁
     const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
     const url = `${TW}/movies/${path}/`;
     if (movieDayCache[url]?.image) return movieDayCache[url].image!;
+    const saved = twPosterSaved()[slug];
+    if (saved && Date.now() - saved.at < (saved.u ? TWP_KEEP : TWP_MISS)) { if (saved.x) throw new Error("no page"); return saved.u; }
     const r = await get(url);
-    if (!r.ok) throw new Error("no page");
+    if (!r.ok) { if (r.status === 404) twPosterSave(slug, "", true); throw new Error("no page"); }
     const img = normImageUrl((r.body.match(/property="og:image"\s+content="([^"]+)"/) || r.body.match(/"image":"([^"]+)"/) || [])[1] || "");
-    return /og-default/.test(img) ? "" : img; // 場次通沒有海報時會放預設圖，不算
+    const out = /og-default/.test(img) ? "" : img; // 場次通沒有海報時會放預設圖，不算
+    twPosterSave(slug, out, false);
+    return out;
   })());
 }
 
