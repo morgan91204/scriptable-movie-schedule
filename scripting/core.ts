@@ -2154,6 +2154,47 @@ export function seatTips(d: SeatData | null, c: { id: string; name: string }, se
   return { halls, hit };
 }
 /** 建議排的寫法：「E~F」→「E–F 排」；原文沒寫的 →「—」 */
+// ── 影廳／座位：使用者打的一行字拆成「哪一廳」和「一個一個座位」──
+//    一次買兩張常寫「H排7-8號」「H7、H8」：那是兩個座位（H排7號、H排8號），不是一個叫「7-8」的座位。
+//    行程備註、分享文字照整理過的寫法；要一張一張列的地方（票根）用 seatList。看不懂的部分原樣留著，不丟字。
+export interface SeatParsed { hall: string; seats: { row: string; no: string }[]; rest: string }
+const SEAT_HALL = /(第?\s*[A-Za-z0-9]+|[\u4e00-\u9fff]{1,4})\s*廳/;
+const SEAT_ONE = /(?<![A-Za-z0-9])(?:([A-Za-z]{1,2}|\d{1,2})\s*排\s*)?([A-Za-z]{1,2})?(\d{1,3})(?:\s*[-~～–—至到]\s*([A-Za-z]{1,2})?(\d{1,3}))?(?![A-Za-z0-9樓廳排])\s*(號)?/g;
+export function seatParse(text: string): SeatParsed {
+  let t = String(text || "").replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\s+/g, " ").trim().slice(0, 60); // 全形英數先轉半形
+  const hm = t.match(SEAT_HALL);
+  const hall = hm ? hm[0].replace(/\s+/g, "") : "";
+  if (hm) t = (t.slice(0, hm.index) + " " + t.slice(hm.index! + hm[0].length)).trim();
+  const seats: { row: string; no: string }[] = [];
+  let row = "";
+  const add = (r: string, n: number) => { const no = String(n); if (n > 0 && seats.length < 20 && !seats.some((x) => x.row === r && x.no === no)) seats.push({ row: r, no }); };
+  const rest = t.replace(SEAT_ONE, (all, r1, r2, n1, r3, n2, hao) => {
+    const r = String(r1 || r2 || "").toUpperCase();
+    if (!r && !row && !hao && !n2) return all; // 單獨一個數字、前面沒有排：看不出是不是座位，原樣留著
+    if (r3 && r && String(r3).toUpperCase() !== r) { add(r, Number(n1)); add(String(r3).toUpperCase(), Number(n2)); row = String(r3).toUpperCase(); return ""; } // H7-J7：不同排，當成兩個位子
+    if (r) row = r;
+    const a = Number(n1), b = n2 ? Number(n2) : a;
+    if (b >= a && b - a <= 11) for (let i = a; i <= b; i++) add(row, i);
+    else { add(row, a); add(row, b); }
+    return "";
+  }).replace(/^[\s、,，;；\/／和及與&+]+|[\s、,，;；\/／和及與&+]+$/g, "").replace(/\s*[、,，;；\/／和及與&+]\s*(?=[、,，;；\/／和及與&+]|$)/g, "").replace(/\s+/g, " ").trim();
+  return { hall, seats, rest: /^[、,，;；\/／和及與&+\s號]*$/.test(rest) ? "" : rest };
+}
+/** 一個一個座位的寫法（票根一張一個）：["H排7號", "H排8號"] */
+export const seatList = (text: string): string[] => seatParse(text).seats.map((x) => (x.row ? x.row + "排" : "") + x.no + "號");
+/** 整理成固定寫法：「7廳 H排7、8號」（同一排的併在一起；拆不出座位就維持原本打的） */
+export function seatTidy(text: string): string {
+  const p = seatParse(text);
+  const rows: string[] = [];
+  for (const x of p.seats) if (rows.indexOf(x.row) < 0) rows.push(x.row);
+  const seats = rows.map((r) => (r ? r + "排" : "") + p.seats.filter((x) => x.row === r).map((x) => x.no).join("、") + "號").join(" ");
+  return [p.hall, p.rest, seats].filter(Boolean).join(" ");
+}
+/** 換一廳（點座位建議的那一廳）：座位留著，只換影廳 */
+export function seatWithHall(text: string, hall: string): string {
+  const p = seatParse(text);
+  return seatTidy([hall, p.hall ? String(text).replace(SEAT_HALL, " ") : text].join(" "));
+}
 export const seatRowLabel = (r: string): string => (r ? `${r.replace(/\s*[~～]\s*/g, "–")} 排` : "—");
 export const POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/posters.json";
 /** 年度票房排行的海報對照表（伺服器用 TMDB 的中文片名確認過的，見 tools/posters.mjs）：片名鍵|上映年 → TMDB 海報路徑。
@@ -5674,7 +5715,7 @@ export async function findGenreCandidatesFor(title: string, en = "", year = ""):
 }
 // ── 片庫：場次、票房資料裡沒有的片，使用者從 TMDB 搜尋結果點開時才建檔（存在網頁版伺服器），建了就固定。
 //    之後這個片名的海報、類別、評分、簡介都照建檔的那一部走，不再用片名猜。優先順序排在管理員認定和資料流程之後。
-export interface CatalogFilm { tmdb: number; title: string; id: string /* IMDb 編號；TMDB 沒記就是空的 */; o: string; y: number; p: string; g: number[]; intro: string; director: string; cast: string; rt: number }
+export interface CatalogFilm { tmdb: number; title: string; id: string /* IMDb 編號；TMDB 沒記就是空的 */; o: string; y: number; p: string; g: number[]; intro: string; il?: string /* 簡介的語言（TMDB 沒有中文簡介時才有） */; director: string; cast: string; rt: number }
 let catalogMem: { films: Record<string, CatalogFilm>; miss: Record<string, number> } | null = null;
 function catalogStore(): { films: Record<string, CatalogFilm>; miss: Record<string, number> } {
   if (catalogMem) return catalogMem;

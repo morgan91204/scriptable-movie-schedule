@@ -408,8 +408,12 @@
     searchPeople: () => searchPeople,
     searchTitles: () => searchTitles,
     seatHallKey: () => seatHallKey,
+    seatList: () => seatList,
+    seatParse: () => seatParse,
     seatRowLabel: () => seatRowLabel,
+    seatTidy: () => seatTidy,
     seatTips: () => seatTips,
+    seatWithHall: () => seatWithHall,
     seenLabel: () => seenLabel,
     sendFeedback: () => sendFeedback,
     serverMeta: () => serverMeta,
@@ -2985,6 +2989,51 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       else if (hit.length > 1) hit = hit.filter((h) => !seatSpec(h.f)).concat(hit.filter((h) => seatSpec(h.f))).slice(0, 1);
     } else if (spec) hit = halls.filter((h) => seatSpec(h.f) === spec || seatSpec(h.h) === spec);
     return { halls, hit };
+  }
+  var SEAT_HALL = /(第?\s*[A-Za-z0-9]+|[\u4e00-\u9fff]{1,4})\s*廳/;
+  var SEAT_ONE = new RegExp("(?<![A-Za-z0-9])(?:([A-Za-z]{1,2}|\\d{1,2})\\s*排\\s*)?([A-Za-z]{1,2})?(\\d{1,3})(?:\\s*[-~～–—至到]\\s*([A-Za-z]{1,2})?(\\d{1,3}))?(?![A-Za-z0-9樓廳排])\\s*(號)?", "g");
+  function seatParse(text) {
+    let t = String(text || "").replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\s+/g, " ").trim().slice(0, 60);
+    const hm = t.match(SEAT_HALL);
+    const hall = hm ? hm[0].replace(/\s+/g, "") : "";
+    if (hm) t = (t.slice(0, hm.index) + " " + t.slice(hm.index + hm[0].length)).trim();
+    const seats = [];
+    let row = "";
+    const add = (r, n) => {
+      const no = String(n);
+      if (n > 0 && seats.length < 20 && !seats.some((x) => x.row === r && x.no === no)) seats.push({ row: r, no });
+    };
+    const rest = t.replace(SEAT_ONE, (all, r1, r2, n1, r3, n2, hao) => {
+      const r = String(r1 || r2 || "").toUpperCase();
+      if (!r && !row && !hao && !n2) return all;
+      if (r3 && r && String(r3).toUpperCase() !== r) {
+        add(r, Number(n1));
+        add(String(r3).toUpperCase(), Number(n2));
+        row = String(r3).toUpperCase();
+        return "";
+      }
+      if (r) row = r;
+      const a = Number(n1), b = n2 ? Number(n2) : a;
+      if (b >= a && b - a <= 11) for (let i = a; i <= b; i++) add(row, i);
+      else {
+        add(row, a);
+        add(row, b);
+      }
+      return "";
+    }).replace(/^[\s、,，;；\/／和及與&+]+|[\s、,，;；\/／和及與&+]+$/g, "").replace(/\s*[、,，;；\/／和及與&+]\s*(?=[、,，;；\/／和及與&+]|$)/g, "").replace(/\s+/g, " ").trim();
+    return { hall, seats, rest: /^[、,，;；\/／和及與&+\s號]*$/.test(rest) ? "" : rest };
+  }
+  var seatList = (text) => seatParse(text).seats.map((x) => (x.row ? x.row + "排" : "") + x.no + "號");
+  function seatTidy(text) {
+    const p = seatParse(text);
+    const rows = [];
+    for (const x of p.seats) if (rows.indexOf(x.row) < 0) rows.push(x.row);
+    const seats = rows.map((r) => (r ? r + "排" : "") + p.seats.filter((x) => x.row === r).map((x) => x.no).join("、") + "號").join(" ");
+    return [p.hall, p.rest, seats].filter(Boolean).join(" ");
+  }
+  function seatWithHall(text, hall) {
+    const p = seatParse(text);
+    return seatTidy([hall, p.hall ? String(text).replace(SEAT_HALL, " ") : text].join(" "));
   }
   var seatRowLabel = (r) => r ? `${r.replace(/\s*[~～]\s*/g, "–")} 排` : "—";
   var POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/posters.json";
@@ -7430,7 +7479,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1558",
+    version: "2026.12.12-1606",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

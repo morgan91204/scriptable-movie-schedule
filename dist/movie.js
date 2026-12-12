@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.12-1558
+// @movie-schedule-app 電影行程 v2026.12.12-1606
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2611,7 +2611,10 @@ var CHANGELOG = [
       { kind: "better", text: "匯出給 Letterboxd 時，匯得過去的項目（含待看清單）排在一起，Letterboxd 沒有的放在後面" },
       { kind: "better", text: "更多電影有劇情簡介：場次通沒寫簡介、或只在部分影城官網上映的片，改用 TMDB 的簡介；即將上映的片 TMDB 沒有中文簡介時，改用開眼電影網的介紹" },
       { kind: "new", text: "簡介只有英文（或原文）的片，下面多了「翻譯成繁體中文」" },
-      { kind: "better", text: "打開 App、切換到「電影」時卡住的時間縮短了大約一半" }
+      { kind: "better", text: "打開 App、切換到「電影」時卡住的時間縮短了大約一半" },
+      { kind: "better", text: "老片、影展片的評分和海報不再配到片名相近的別部片：沒辦法確認是哪一部的，先顯示「-」，可以用「修正資料」指定" },
+      { kind: "better", text: "從搜尋點開的片，TMDB 沒有中文簡介時改顯示英文（或原文）簡介" },
+      { kind: "better", text: "加入行程時的「影廳／座位」：寫「H排7-8號」會拆成 H排7號、H排8號兩個座位；點座位建議換影廳時，填好的座位會留著" }
     ]
   },
   {
