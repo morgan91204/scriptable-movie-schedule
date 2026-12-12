@@ -1882,6 +1882,8 @@ class App {
       { id: "grids", icon: "🎞", label: "年度 16 格", to: "", all: "填了片的每一格一列「年度 16 格」：哪一年、題目" },
       { id: "watch", icon: "🔖", label: "待看清單", to: "另外一個檔（imdbID、Title、Year 欄）：在 Letterboxd 新增片單或 Watchlist 頁用「Import」上傳", all: "每部一列「待看」，日期欄寫加進來的那一天" },
     ];
+    // 給 Letterboxd 時：匯得過去的排在一起（照上面的順序），Letterboxd 沒有的接在後面。之後新增項目照這個規則自動排
+    const shown = lbx ? [...FIELDS.filter((f) => f.to), ...FIELDS.filter((f) => !f.to)] : FIELDS;
     const flip = (id: keyof ExportPick) => { pick[id] = !pick[id]; this.exp = null; };
     return (
       <Page title="匯出我的資料" onBack={() => this.back()}>
@@ -1890,7 +1892,7 @@ class App {
           <Chip label="完整備份" muted={lbx} onTap={() => { this.expKind = "all"; }} />
         </Chips>
         <Section title="要匯出的內容" hint={lbx ? "片名、年份和 IMDb 編號一定會帶（imdbID、Title、Year 欄），Letterboxd 靠它們認出是哪一部。" : "一份表格，每一列是看過、觀影、貼文、特典其中一種。只是給你自己留底，不保證別的服務讀得懂。"}>
-          {FIELDS.map((f) => (lbx && !f.to
+          {shown.map((f) => (lbx && !f.to
             ? <Item full icon={f.icon} title={f.label} subtitle="Letterboxd 沒有這一欄，要帶請用「完整備份」" right="不帶" chevron={false} />
             : <Item full icon={f.icon} check={pick[f.id]} title={f.label} subtitle={lbx ? f.to : f.all} chevron={false} onTap={() => flip(f.id)} />))}
         </Section>
