@@ -6,7 +6,7 @@ export const STUB_NOTE = "模擬票根｜僅供紀念，不能用於入場、兌
 export const STUB_NOTE_2 = ["模擬票根｜僅供紀念", "不能用於入場、兌換或作為購票證明"];
 
 export type StubKind = "plain" | "eslite" | "amb" | "wide" | "card" | "rixin" | "qin" | "hualien" | "vieshow" | "lux" | "skm" | "mld" | "in89" | "miramar" | "halar";
-export interface StubStyle { kind: StubKind; /** 主色（國賓各分店、高雄環球） */ color?: string; /** card 的變化：wm 浮水印、cut 副券、joy 紅色抬頭 */ opt?: string }
+export interface StubStyle { kind: StubKind; /** 主色（國賓各分店、高雄環球） */ color?: string; /** card 的變化：cut 秀泰、wm 百老匯、film 光點華山、joy 喜樂時代、kh 高雄環球 */ opt?: string }
 /** 畫一張紀念票要的資料（一個座位一張） */
 export interface StubSpec extends StubStyle {
   title: string; en: string; ver: string; rating: string;
@@ -28,10 +28,10 @@ export function stubStyleOf(cinema: string): StubStyle {
   if (/微風/.test(n)) return { kind: "amb", color: "#C95577" };
   if (/真善美/.test(n)) return { kind: "wide" };
   if (/百老匯/.test(n)) return { kind: "card", opt: "wm" };
-  if (/光點華山/.test(n)) return { kind: "card" };
+  if (/光點華山/.test(n)) return { kind: "card", opt: "film" };
   if (/秀泰/.test(n)) return { kind: "card", opt: "cut" };
   if (/喜樂時代/.test(n)) return { kind: "card", opt: "joy" };
-  if (/高雄環球/.test(n)) return { kind: "card", color: "#9CCBE6" };
+  if (/高雄環球/.test(n)) return { kind: "card", opt: "kh", color: "#9CCBE6" };
   if (/威秀|MUVIE/i.test(n)) return { kind: "vieshow" };
   if (/樂聲/.test(n)) return { kind: "lux" };
   if (/新光影城/.test(n)) return { kind: "skm" };
