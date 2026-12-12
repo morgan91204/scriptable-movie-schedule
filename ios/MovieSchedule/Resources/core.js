@@ -2729,7 +2729,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return out;
     })();
   }
-  async function findPoster(title, slug, en, release) {
+  async function findPoster(title, slug, en, release, quick = false) {
     let p = await twPoster(slug || title).catch(() => "");
     if (p) return p;
     const list = await loadMovies();
@@ -2741,7 +2741,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (p) return p;
     }
     p = await atPoster(title).catch(() => "");
-    if (p) return p;
+    if (p || quick) return p;
     p = await imdbPoster(title, slug, en, release).catch(() => "");
     if (p) return p;
     const token = ((await loadSettings()).tmdbToken || "").trim();
@@ -3070,7 +3070,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return posterDone[k] = u;
     });
   }
-  function moviePoster(title, slug, en, release) {
+  function moviePoster(title, slug, en, release, quick = false) {
     if (!release) release = releaseOf(title) || void 0;
     const fin = posterFinalGet(title, release);
     if (fin) return Promise.resolve(fin);
@@ -3078,10 +3078,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (sure && !slug && !release && !posterOverNow[communityKey(title)]) return Promise.resolve(sure);
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
     const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
-    return posterOnly[k] ||= (async () => {
+    if (quick && k in posterOnly) return posterOnly[k];
+    const mk = (quick ? "q:" : "") + k;
+    let soft = false;
+    return posterOnly[mk] ||= (async () => {
       if (!release) {
         const g = await releaseGuess(title);
-        if (g) return moviePoster(title, slug, en, g);
+        if (g) {
+          soft = quick;
+          return moviePoster(title, slug, en, g, quick);
+        }
       }
       const ov = await posterOver(title, release);
       if (ov) return ov === "-" ? "" : ov;
@@ -3101,6 +3107,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (cached.url) return cached.url;
       if (me && me.p) return normImageUrl(me.p);
       if (cached.freshP) return cached.thumb;
+      if (quick) {
+        const found = await posterLane(async () => normImageUrl(await findPoster(title, slug, en, release, true).catch(() => "")));
+        if (found) posterRemember("p", nk, yy, found);
+        else {
+          soft = true;
+          delete posterOnly[mk];
+        }
+        return found || cached.thumb || "";
+      }
       const poster = await posterLane(async () => {
         const found = normImageUrl(await findPoster(title, slug, en, release).catch(() => ""));
         if (found) return found;
@@ -3108,7 +3123,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       });
       posterRemember("p", nk, yy, poster);
       return poster;
-    })().then((u) => posterDone[k] = posterFinalSet(title, release, u));
+    })().then((u) => {
+      if (soft) return u;
+      return posterDone[k] = posterFinalSet(title, release, u);
+    });
   }
   async function serverPoster(title, release) {
     const ov = await posterOver(title, release);
@@ -7288,7 +7306,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-0852",
+    version: "2026.12.12-0858",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -1895,7 +1895,7 @@ export function movieRuntime(title: string, slug?: string, en?: string): Promise
 }
 
 /** 海報網址：場次通電影頁 → 同片名的其他場次通頁（重映、修復版）→ 開眼電影網 →（有填金鑰才）TMDB */
-async function findPoster(title: string, slug?: string, en?: string, release?: string): Promise<string> {
+async function findPoster(title: string, slug?: string, en?: string, release?: string, quick = false): Promise<string> {
   let p = await twPoster(slug || title).catch(() => ""); // 場次通的網址就是片名：先直接試，不用先下載整份電影清單
   if (p) return p;
   const list = await loadMovies();
@@ -1907,7 +1907,7 @@ async function findPoster(title: string, slug?: string, en?: string, release?: s
     if (p) return p;
   }
   p = await atPoster(title).catch(() => "");
-  if (p) return p;
+  if (p || quick) return p;
   p = await imdbPoster(title, slug, en, release).catch(() => "");
   if (p) return p;
   const token = ((await loadSettings()).tmdbToken || "").trim();
@@ -2260,7 +2260,10 @@ export function posterLight(title: string, release?: string): Promise<string> {
     return (posterDone[k] = u);
   }));
 }
-export function moviePoster(title: string, slug?: string, en?: string, release?: string): Promise<string> {
+/** quick = 清單用：伺服器、管理員、手機記過的都照常看；要上網找時只問場次通、開眼（便宜的兩個來源），
+ *  不走 IMDb（會連評分一起查）和預告縮圖（會搜 YouTube）那兩段。找不到先回預告縮圖或空白，也不記成「查過沒有」：
+ *  點進電影頁時照樣完整查，查到的記住（posterFinal），回到清單就是同一張 */
+export function moviePoster(title: string, slug?: string, en?: string, release?: string, quick = false): Promise<string> {
   // 沒帶上映日期來問的（首頁、搜尋、收藏…）：用票房資料裡這部片的上映日，跟電影頁用同一個年份找，才會是同一張
   if (!release) release = releaseOf(title) || undefined;
   const fin = posterFinalGet(title, release); // 清單（或電影頁）已經決定用哪一張：用同一張
@@ -2270,8 +2273,11 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
   // 帶了上映年：同名片用「片名|年」區分，快取也分開（不然兩部同名片會共用一張）
   const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
   const k = (slug || "") + "|" + title + (yy ? "|" + yy : "");
-  return (posterOnly[k] ||= (async () => {
-    if (!release) { const g = await releaseGuess(title); if (g) return moviePoster(title, slug, en, g); }
+  if (quick && k in posterOnly) return posterOnly[k]; // 完整查過（或正在查）：用那一份
+  const mk = (quick ? "q:" : "") + k;
+  let soft = false; // quick 沒找到、先用預告縮圖或空白：不記成這部片的定案
+  return (posterOnly[mk] ||= (async () => {
+    if (!release) { const g = await releaseGuess(title); if (g) { soft = quick; return moviePoster(title, slug, en, g, quick); } }
     const ov = await posterOver(title, release); // 管理員確認過的海報最優先（"-" = 確認過沒有對的海報）
     if (ov) return ov === "-" ? "" : ov;
     const nk = normTitle(title);
@@ -2292,6 +2298,12 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     if (me && me.p) return normImageUrl(me.p); // 伺服器只有預告縮圖：先用著
     if (cached.freshP) return cached.thumb; // 最近才完整查過、確定沒有海報：先不用再找
     // 要上網找的同時最多 4 部：整份清單一起要海報時不會一次打出上百個請求
+    if (quick) {
+      const found = await posterLane(async () => normImageUrl(await findPoster(title, slug, en, release, true).catch(() => "")));
+      if (found) posterRemember("p", nk, yy, found);
+      else { soft = true; delete posterOnly[mk]; } // 沒找到：這次不記，之後（例如電影頁完整查到之後）再問會重新看
+      return found || cached.thumb || "";
+    }
     const poster = await posterLane(async () => {
       const found = normImageUrl(await findPoster(title, slug, en, release).catch(() => ""));
       if (found) return found;
@@ -2300,7 +2312,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     });
     posterRemember("p", nk, yy, poster);
     return poster;
-  })().then((u) => (posterDone[k] = posterFinalSet(title, release, u))));
+  })().then((u) => { if (soft) return u; return (posterDone[k] = posterFinalSet(title, release, u)); }));
 }
 
 /** 資料流程畫連結預覽圖（tools/og.mjs）用的海報：順序跟 posterLight／moviePoster 一樣（管理員 → 伺服器確認的海報 → 伺服器的片單資料 → 官網來源認出的那一部 → 影展劇照），

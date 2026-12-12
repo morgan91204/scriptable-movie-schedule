@@ -524,8 +524,8 @@ class App {
   }
   /** 各種片怎麼找海報：有場次的片、即將上映、已下檔（票房資料）、影展片、收藏的片 */
   posterJobOf = {
-    movie: (m: TwMovie) => () => moviePoster(m.title, m.slug, m.en, m.release || undefined),
-    soon: (e: SoonEntry) => () => (e.m ? moviePoster(e.m.title, e.m.slug, e.m.en, e.m.release || undefined) : e.u && e.u.poster ? posterGiven(e.title, e.u.poster) : moviePoster(e.title)),
+    movie: (m: TwMovie) => () => moviePoster(m.title, m.slug, m.en, m.release || undefined, true),
+    soon: (e: SoonEntry) => () => (e.m ? moviePoster(e.m.title, e.m.slug, e.m.en, e.m.release || undefined, true) : e.u && e.u.poster ? posterGiven(e.title, e.u.poster) : moviePoster(e.title, undefined, undefined, undefined, true)),
     box: (x: BoxOfficeItem) => () => posterLight(x.name, x.release),
     fest: (film: FestivalFilm) => () => festPoster(film.title, film.poster),
     fav: (r: FavRow) => () => {
@@ -8732,7 +8732,7 @@ class App {
     const every = [...rows, ...board.rest];
     // 海報：手機上記過的立刻有；沒記過的最多等 0.6 秒，其餘讀好後自動補畫。
     // 已下檔的舊片（年度排行、過去的週次）用輕量查法（一部片一個小請求），而且只查畫面上這一批
-    const jobs = every.map((e) => (e.light ? posterLight(e.name, e.x ? e.x.release : "") : moviePoster(e.m ? e.m.title : e.name, e.m?.slug, e.m?.en, (e.x && e.x.release) || e.m?.release || undefined)).catch(() => ""));
+    const jobs = every.map((e) => (e.light ? posterLight(e.name, e.x ? e.x.release : "") : moviePoster(e.m ? e.m.title : e.name, e.m?.slug, e.m?.en, (e.x && e.x.release) || e.m?.release || undefined, true)).catch(() => ""));
     const wait = this.rerendering ? 0 : paged ? 150 : 600;
     const posters = await Promise.all(jobs.map((p) => Promise.race([p, sleep(wait).then(() => undefined)])));
     const late = jobs.filter((_, i) => posters[i] === undefined);
@@ -8949,7 +8949,7 @@ class App {
     const list = board.groups.flatMap((g) => g.items);
     prefetchPosters(list.filter((e) => e.m).map((e) => e.m as TwMovie)); // 背景先抓海報，進電影頁就不用等
     // 每一列的小海報：手機上記過、伺服器查好的立刻有；要上網找的最多等 0.6 秒，其餘每好一批就在原位補畫
-    const jobs = list.map((e) => (e.m ? moviePoster(e.m.title, e.m.slug, e.m.en, e.m.release || undefined) : moviePoster(e.title)).catch(() => ""));
+    const jobs = list.map((e) => (e.m ? moviePoster(e.m.title, e.m.slug, e.m.en, e.m.release || undefined, true) : moviePoster(e.title, undefined, undefined, undefined, true)).catch(() => ""));
     const got = await Promise.all(jobs.map((p) => Promise.race([p, sleep(this.rerendering ? 0 : 600).then(() => undefined)])));
     const pending = jobs.filter((_, i) => got[i] === undefined);
     const late: Promise<unknown>[] = [];
@@ -10634,7 +10634,7 @@ class App {
     const showN = groups.reduce((n, g) => n + g.hits.length, 0) + lost.length;
     prefetchPosters(groups); // 背景先抓海報，進電影頁就不用等
     // 每部片標題列的小海報：最多等 0.6 秒，其餘讀好後在原位補畫
-    const jobs = groups.map((g) => moviePoster(g.title, g.movie?.slug, g.movie?.en, g.movie?.release || undefined).catch(() => ""));
+    const jobs = groups.map((g) => moviePoster(g.title, g.movie?.slug, g.movie?.en, g.movie?.release || undefined, true).catch(() => ""));
     const got = await Promise.all(jobs.map((p) => Promise.race([p, sleep(this.rerendering ? 0 : 600).then(() => undefined)])));
     const pending = jobs.filter((_, i) => got[i] === undefined);
     if (pending.length) this.late = [Promise.all(pending)];
