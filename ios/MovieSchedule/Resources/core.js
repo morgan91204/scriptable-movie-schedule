@@ -4722,8 +4722,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   async function twMovieHeadRaw(slug) {
     const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
-    const { cinemas: _c, ...head } = await parse("parseTwMovieDay", await getText(`${TW}/movies/${path}/`));
-    return head;
+    const { cinemas, ...head } = await parse("parseTwMovieDay", await getText(`${TW}/movies/${path}/`));
+    return { ...head, cids: cinemas.map((c) => c.id) };
   }
   var loadTwMovies = () => loadServed("tw-movies", TW_MOVIES_URL, 3, (d) => Array.isArray(d.list) && !!d.heads && typeof d.heads === "object");
   async function movieDayServed(slug, date) {
@@ -4733,7 +4733,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!head || !head.date) return null;
     const day = date || head.date, today = todayTPE();
     const off = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 864e5);
-    if (off < 0) return { ...head, date: day, cinemas: [] };
+    if (off < 0) {
+      const { cids: _ids2, ...rest2 } = head;
+      return { ...rest2, date: day, dates: head.dates.slice(), cinemas: [] };
+    }
     if (off > 6) return null;
     if (date && date !== head.date && head.dates.length && head.dates.indexOf(date) < 0) return null;
     const data = await loadTwData(off >= 2);
@@ -4752,7 +4755,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     const need = tw.filter((c) => !OFFICIAL_FIRST.test(c.id)).length;
     if (!need || have < need * 0.9) return null;
-    return { ...head, date: day, dates: head.dates.slice(), cinemas };
+    if (!cinemas.length && head.dates.indexOf(day) >= 0) return null;
+    if (day === head.date && head.cids) for (const id of head.cids) {
+      if (OFFICIAL_FIRST.test(id) || cinemas.some((c) => c.id === id)) continue;
+      const hit = data.days[id]?.[day];
+      if (hit && hit.date === day) return null;
+    }
+    const { cids: _ids, ...rest } = head;
+    return { ...rest, date: day, dates: head.dates.slice(), cinemas };
   }
   async function movieDayOne(slug, date) {
     const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
@@ -7349,7 +7359,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1133",
+    version: "2026.12.12-1141",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

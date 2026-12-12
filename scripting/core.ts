@@ -674,7 +674,7 @@ interface TwData { updated: number; days: Record<string, Record<string, TwServed
  *  手機看「電影」頁籤、電影頁時先用這份，場次照各影城的資料（tw-near／tw-far，影城頁同一份）組出來，不用每支手機各自經過伺服器去讀場次通。
  *  超過 3 小時沒更新、或要看的日期不在影城資料裡（7 天以後），才照舊即時讀場次通 */
 export const TW_MOVIES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/tw-movies.json";
-type TwMovieHead = Omit<TwMovieDay, "cinemas">;
+type TwMovieHead = Omit<TwMovieDay, "cinemas"> & { cids?: string[] }; // cids：預設那一天場次通電影頁列的影城（拿來檢查片名有沒有對上）
 interface TwMoviesServed { updated: number; list: TwMovie[]; heads: Record<string, TwMovieHead> }
 /** 官網來源的影城（誠品、光點、真善美）：伺服器抓好的整份時刻表。光點華山要一部片讀一頁，手機自己讀要幾十個請求 */
 export const OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/official.json";
@@ -3994,8 +3994,8 @@ export async function twMoviesRaw(): Promise<TwMovie[]> {
 /** 場次通一部片的電影頁開頭（預設那一天；不含場次）。資料流程存檔用 */
 export async function twMovieHeadRaw(slug: string): Promise<TwMovieHead> {
   const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
-  const { cinemas: _c, ...head } = await parse<TwMovieDay>("parseTwMovieDay", await getText(`${TW}/movies/${path}/`));
-  return head;
+  const { cinemas, ...head } = await parse<TwMovieDay>("parseTwMovieDay", await getText(`${TW}/movies/${path}/`));
+  return { ...head, cids: cinemas.map((c) => c.id) };
 }
 const loadTwMovies = () => loadServed<TwMoviesServed>("tw-movies", TW_MOVIES_URL, 3, (d) => Array.isArray(d.list) && !!d.heads && typeof d.heads === "object");
 /** 一部片某一天的電影頁，不讀場次通：開頭用資料流程存的那份，場次從各影城的資料（影城頁同一份）挑出這部片。
@@ -4008,7 +4008,7 @@ async function movieDayServed(slug: string, date?: string): Promise<TwMovieDay |
   const day = date || head.date, today = todayTPE();
   const off = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400e3);
   // 場次通的電影頁有時預設還停在昨天（過了半夜還沒換）：那一天已經過了，手機也不會拿它的場次來用
-  if (off < 0) return { ...head, date: day, cinemas: [] };
+  if (off < 0) { const { cids: _ids, ...rest } = head; return { ...rest, date: day, dates: head.dates.slice(), cinemas: [] }; }
   if (off > 6) return null;
   if (date && date !== head.date && head.dates.length && head.dates.indexOf(date) < 0) return null; // 場次通沒列的日期：照舊問場次通（它怎麼回就怎麼用）
   const data = await loadTwData(off >= 2);
@@ -4027,7 +4027,15 @@ async function movieDayServed(slug: string, date?: string): Promise<TwMovieDay |
   }
   const need = tw.filter((c) => !OFFICIAL_FIRST.test(c.id)).length; // 國賓、秀泰、新光照官網，場次通那天沒有也不影響
   if (!need || have < need * 0.9) return null;
-  return { ...head, date: day, dates: head.dates.slice(), cinemas };
+  // 片名對不上（影城頁和電影頁寫法不同）就會漏影城：場次通說這天有場次卻一間都沒找到，或預設那天電影頁列的影城（快照裡有那間那天的資料）這裡沒找到，都照舊問場次通
+  if (!cinemas.length && head.dates.indexOf(day) >= 0) return null;
+  if (day === head.date && head.cids) for (const id of head.cids) {
+    if (OFFICIAL_FIRST.test(id) || cinemas.some((c) => c.id === id)) continue;
+    const hit = data.days[id]?.[day];
+    if (hit && hit.date === day) return null;
+  }
+  const { cids: _ids, ...rest } = head;
+  return { ...rest, date: day, dates: head.dates.slice(), cinemas };
 }
 async function movieDayOne(slug: string, date?: string): Promise<TwMovieDay> {
   const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
