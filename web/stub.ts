@@ -110,6 +110,7 @@ function paraC(c: C, s: string, cx: number, y: number, size: number, o: TO, maxW
 }
 /** 小標籤＋大字（標籤在上） */
 function cell(c: C, x: number, y: number, lab: string, val: [string, number, TO?][], labCol = "#777"): void {
+  if (!String(val[0] && val[0][0] || "").trim()) return; // 沒有內容（例如「看過」沒填場次時間）：整格不畫
   tx(c, lab, x, y, 11, { col: labCol, ls: 1 });
   run(c, x, y + 8 + Math.max(...val.map((v) => v[1])) * 0.92, val);
 }
@@ -277,7 +278,7 @@ const wide: Draw = (c, sp) => {
   tx(c, "片刻", cx, 40, 14, { w: 700, ls: 4, al: "center", col: G });
   if (sp.hall) { tx(c, "影廳", cx, 84, 11, { al: "center", col: "#777" }); tx(c, sp.hall, cx, 112, 22, { w: 700, al: "center", max: W - SX - 20 }); }
   if (sp.no) { tx(c, "座位", cx, 152, 11, { al: "center", col: "#777" }); tx(c, (sp.row || "") + sp.no, cx, 196, 40, { w: 700, al: "center", max: W - SX - 20 }); }
-  if (!sp.hall && !sp.no) tx(c, sp.time, cx, 150, 28, { w: 700, al: "center" });
+  if (!sp.hall && !sp.no) tx(c, sp.time || sp.date.slice(5), cx, 150, 28, { w: 700, al: "center" });
   tx(c, sp.date, cx, H - 40, 12, { w: 700, al: "center", col: "#444" });
   tx(c, sp.time, cx, H - 22, 12, { w: 700, al: "center", col: "#444" });
   return [W, H, { x: SX }];
@@ -301,8 +302,8 @@ const broad: Draw = (c, sp) => {
   box(c, SX, 0, W - SX, H, A);
   line(c, SX, 14, SX, H - 14, "rgba(255,255,255,.6)", 1.5, [6, 5]);
   const cx = SX + (W - SX) / 2;
-  tx(c, sp.hall ? "影廳" : "時間", cx, 60, 12, { al: "center", col: "#fffc", ls: 2 });
-  const bv = sp.hall ? hallNo(sp) : sp.time;
+  tx(c, sp.hall ? "影廳" : sp.time ? "時間" : `星期${sp.wd}`, cx, 60, 12, { al: "center", col: "#fffc", ls: 2 });
+  const bv = sp.hall ? hallNo(sp) : sp.time || sp.date.slice(5);
   tx(c, bv, cx, sp.hall ? 150 : 120, fit(c, bv, sp.hall ? 88 : 34, { w: 700 }, W - SX - 20), { w: 700, al: "center", col: "#fff" });
   tx(c, sp.date, cx, H - 40, 12, { w: 700, al: "center", col: "#fff" });
   tx(c, sp.time, cx, H - 22, 12, { w: 700, al: "center", col: "#fff" });
@@ -346,8 +347,8 @@ const joy: Draw = (c, sp) => {
   box(c, 0, 0, W, 800, "#fbfaf6"); fiber(c, W, 800);
   box(c, 0, 0, W, 44, R);
   tx(c, "片刻・觀影紀念票", W / 2, 28, 14, { w: 700, ls: 4, al: "center", col: "#fff" });
-  tx(c, `${sp.date}　星期${sp.wd}`, W / 2, 84, 15, { w: 700, al: "center", col: "#555" });
-  tx(c, sp.time, W / 2, 156, 66, { w: 700, al: "center", col: R });
+  tx(c, sp.time ? `${sp.date}　星期${sp.wd}` : `${sp.date.slice(0, 4)}　星期${sp.wd}`, W / 2, 84, 15, { w: 700, al: "center", col: "#555" });
+  tx(c, sp.time || sp.date.slice(5), W / 2, 156, 66, { w: 700, al: "center", col: R });
   let y = 184; line(c, X + 60, y, W - X - 60, y, R, 1.5);
   y = paraC(c, sp.title, W / 2, y + 44, 24, { w: 700 }, IW, 2, 1.25);
   if (sp.en) { y += 21; tx(c, sp.en.toUpperCase(), W / 2, y, 11.5, { col: "#666", ls: 1, al: "center", max: IW }); }
@@ -408,12 +409,12 @@ const card: Draw = (c, sp) => {
     const w2 = widthOf(c, "廳", 22, { w: 700 });
     tx(c, hallNo(sp), W - X - w2 - 4, BH - 26, fit(c, hallNo(sp), 96, { w: 700 }, IW * 0.5), { w: 700, col: dark, al: "right" });
     tx(c, "廳", W - X, BH - 30, 22, { w: 700, col: dark, al: "right" });
-    tx(c, `${sp.date.slice(5)}（${sp.wd}）`, X, BH - 66, 18, { w: 700, col: dark });
-    tx(c, sp.time, X, BH - 26, 38, { w: 700, col: dark });
+    if (sp.time) { tx(c, `${sp.date.slice(5)}（${sp.wd}）`, X, BH - 66, 18, { w: 700, col: dark }); tx(c, sp.time, X, BH - 26, 38, { w: 700, col: dark }); }
+    else { tx(c, sp.date.slice(5), X, BH - 50, 34, { w: 700, col: dark }); tx(c, `星期${sp.wd}`, X, BH - 26, 15, { w: 700, col: dark }); }
   } else {
     // 沒有影廳：時間放大到右邊
-    tx(c, sp.time, W - X, BH - 26, 72, { w: 700, col: dark, al: "right" });
-    tx(c, sp.date.slice(5), X, BH - 50, 22, { w: 700, col: dark });
+    tx(c, sp.time || sp.date.slice(5), W - X, BH - 26, 72, { w: 700, col: dark, al: "right" });
+    tx(c, sp.time ? sp.date.slice(5) : sp.date.slice(0, 4), X, BH - 50, 22, { w: 700, col: dark });
     tx(c, `星期${sp.wd}`, X, BH - 26, 15, { w: 700, col: dark });
   }
   let y = para(c, sp.title, X, BH + 44, 26, { w: 700 }, IW, 2, 1.25);
@@ -454,7 +455,8 @@ const rixin: Draw = (c, sp) => {
   const md = sp.date.slice(5);
   run(c, X, y, [["日期 ", 14], [md, 20, { w: 700 }]]);
   const tw = runW(c, [["時間 ", 14], [sp.time, 20, { w: 700 }]]);
-  run(c, W - X - tw, y, [["時間 ", 14], [sp.time, 20, { w: 700 }]]); y += 32;
+  if (sp.time) run(c, W - X - tw, y, [["時間 ", 14], [sp.time, 20, { w: 700 }]]);
+  y += 32;
   if (sp.hall) { run(c, X, y, [["廳別 ", 14], [sp.hall, 17]]); y += 32; }
   if (sp.no) { run(c, X, y, [["座位 ", 14], ...(sp.row ? [[sp.row, 24, { w: 700 }], ["排", 16]] as [string, number, TO?][] : []), [sp.no, 24, { w: 700 }], ["號", 16]]); y += 32; }
   run(c, X, y, [["地點 ", 14], [sp.place, 16]]); y += 14;
@@ -497,7 +499,7 @@ const hualien: Draw = (c, sp) => {
     for (let i = 0; i < chars.length && lines.length < 4; i += per) lines.push(chars.slice(i, i + per).join(""));
   }
   const spaced = !latin && chars.length <= 16, lh = fs * (spaced ? 1.38 : 1.25);
-  const H = 122 + lines.length * lh + 56 + (sp.no ? 28 : 0) + 62;
+  const H = 122 + lines.length * lh + (sp.time ? 56 : 26) + (sp.no ? 28 : 0) + 62;
   box(c, 0, 0, W, H, "#ead3ad");
   for (let x = 0; x < W; x += 22) box(c, x, 0, 2, H, "rgba(255,255,255,.33)");
   for (let y = 0; y < H; y += 22) box(c, 0, y, W, 2, "rgba(255,255,255,.33)");
@@ -506,7 +508,7 @@ const hualien: Draw = (c, sp) => {
   tx(c, sp.place, W / 2, 92, 15, { al: "center", max: IW });
   let y = 108;
   for (const l of lines) { y += lh; tx(c, l, W / 2, y, fs, { w: 700, al: "center", ls: spaced ? (per <= 3 ? 14 : 8) : 0 }); }
-  y += 44; tx(c, sp.time, W / 2, y, 26, { w: 700, al: "center", ls: 6, col: B });
+  y += 44; if (sp.time) tx(c, sp.time, W / 2, y, 26, { w: 700, al: "center", ls: 6, col: B }); else y -= 30;
   if (sp.no) { y += 30; tx(c, [sp.hall, seatText(sp)].filter(Boolean).join("　"), W / 2, y, 16, { al: "center" }); }
   y += 18; line(c, 14, y, W - 14, y, "rgba(0,0,0,.35)", 1.5, [6, 5]); note2(c, W / 2, y, IW, { rule: "" });
   return [W, H, { y }];
@@ -540,7 +542,8 @@ const vieshow: Draw = (c, sp) => {
     y += 92 + 30;
   } else y += 10;
   cell(c, X, y, "放映時間", [[sp.time, 28, { w: 700 }]]);
-  cell(c, X + IW / 2 + 6, y, "觀影地點", [[sp.place, 15, { w: 700, max: IW / 2 - 6 }]]);
+  if (sp.time) cell(c, X + IW / 2 + 6, y, "觀影地點", [[sp.place, 15, { w: 700, max: IW / 2 - 6 }]]);
+  else cell(c, X, y, "觀影地點", [[sp.place, 17, { w: 700, max: IW }]]);
   y += 58;
   const cut = y; perf(c, W, y);
   y += 28;
@@ -560,7 +563,8 @@ const lux: Draw = (c, sp) => {
   tx(c, `${sp.date}（${sp.wd}）`, W - X, 26, 13, { w: 700, col: "#fff", al: "right" });
   let y = para(c, sp.title, X, 82, 24, { w: 700 }, IW, 2, 1.25);
   y += 40;
-  run(c, X, y, [["放映時間 ", 13, LB], [sp.time, 24, { w: 700 }]]); y += 20;
+  if (sp.time) run(c, X, y, [["放映時間 ", 13, LB], [sp.time, 24, { w: 700 }]]); else y -= 24;
+  y += 20;
   if (sp.hall || sp.no) {
     y += 52;
     const p: [string, number, TO?][] = [];
@@ -663,7 +667,7 @@ const miramar: Draw = (c, sp) => {
   const R = (lab: string, val: string, o: TO = {}) => { y += 40; tx(c, lab, X, y, 17, { w: 700, col: B }); tx(c, val, X + LW, y, 19, { w: 700, max: RW - LW, ...o }); };
   R("放映日期", sp.date);
   if (sp.rating) { const x = X + LW + widthOf(c, sp.date, 19, { w: 700 }) + 36; tx(c, "級數", x, y, 17, { w: 700, col: B }); tx(c, rateLong(sp), x + 52, y, 19, { w: 700 }); }
-  R("放映時間", sp.time);
+  if (sp.time) R("放映時間", sp.time);
   if (sp.hall || sp.no) {
     y += 56;
     const parts = [[hallNo(sp), "影廳"], [sp.row, "排"], [sp.no, "座位"]].filter((p) => p[0]);

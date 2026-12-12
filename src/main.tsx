@@ -7461,6 +7461,11 @@ class App {
     return (
       <Page title="觀影紀錄" subtitle={`《${title}》`} onBack={() => this.back()}>
         <Section hint="改了就會存。填了日期才會算進年度回顧。">{this.recSaved(title, e, i, moved)}</Section>
+        {((r) => (IS_WEB && /^c\|/.test(r.loc) ? (
+          <Section hint={/^\d{4}-/.test(r.seen) ? undefined : "補上哪一天看的，就能做這一次的紀念票。"}>
+            <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent={/^\d{4}-/.test(r.seen)} chevron={/^\d{4}-/.test(r.seen)} onTap={() => { if (/^\d{4}-/.test(r.seen)) this.openStub({ title, cinema: locText(r.loc), day: r.seen, time: "", ver: "", rating: "", seat: "", edit: true }); }} />
+          </Section>
+        ) : null))(this.recSavedOn(title, e, i).r)}
         <Section><div class="nt-form"><Button kind="danger" label={this.viewSure ? "再按一次，確定刪除" : "刪除這一次"} onTap={async () => {
           if (!this.viewSure) { this.viewSure = true; return; }
           this.viewSure = false;
@@ -8532,7 +8537,7 @@ class App {
           {web && !google ? ((l) => (l ? <Item icon="🧭" title="沒跳出來？用 Safari 打開" accent link={l} onTap={() => {}} /> : null))(icsSafariLink(ev)) : null}
           {web ? <Item icon="🔁" title={web.alt} accent link={google ? icsLink(ev) : googleLink(ev)} onTap={() => {}} /> : null}
           <Item icon="📤" title="分享這場給朋友" accent onTap={() => this.share(p)} />
-          {IS_WEB ? <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent onTap={() => { this.stubPlain = false; this.stubAt = 0; this.go(() => this.stubView(p), "產生紀念票…"); }} /> : null}
+          {IS_WEB ? <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent onTap={() => this.openStub(this.stubOfPick(p))} /> : null}
         </Section>
         {this.bookingButtons(p)}
         <Button label="再新增一部" onTap={() => this.home()} />
@@ -8543,19 +8548,27 @@ class App {
   // ── 觀影紀念票（片刻自己畫的模擬票根；款式對照在 src/stub.ts）──
   stubPlain = false; // 有專屬款的影城改看通用款
   stubAt = 0; // 好幾個座位時看第幾張
-  /** 這一場的紀念票：一個座位一張，沒填座位就一張不印座位的 */
-  stubSpecs(p: Pick): StubSpec[] {
-    const sd = seatParse(this.seat), day = showDay(p.cinema.source, p.date, p.time);
-    const base = {
-      ...(this.stubPlain ? STUB_PLAIN : stubStyleOf(p.cinema.name)),
-      title: p.movie.title, en: enOf(p.movie.title), ver: tidyLabel(p.version.label).replace(/\s*\S*廳\S*/g, "").trim(), rating: ratingShort((p.movie as any).rating),
-      date: day.replace(/-/g, "/"), wd: "日一二三四五六"[new Date(day + "T00:00:00Z").getUTCDay()] || "", time: p.time, place: cinemaLabel(p.cinema.name), hall: sd.hall,
-    };
-    return (sd.seats.length ? sd.seats : [{ row: "", no: "" }]).map((x) => ({ ...base, row: x.row, no: x.no }));
+  /** 紀念票要畫的這一場（edit：「看過」來的，場次時間、影廳座位可以在紀念票頁補填，只用來畫票、不會存） */
+  stubSrc: { title: string; cinema: string; day: string; time: string; ver: string; rating: string; seat: string; edit?: boolean } | null = null;
+  stubOfPick(p: Pick): NonNullable<App["stubSrc"]> {
+    return { title: p.movie.title, cinema: p.cinema.name, day: showDay(p.cinema.source, p.date, p.time), time: p.time, ver: tidyLabel(p.version.label).replace(/\s*\S*廳\S*/g, "").trim(), rating: ratingShort((p.movie as any).rating), seat: this.seat };
   }
-  async stubView(p: Pick): Promise<string> {
-    const sheet = ShareSheet as any, own = stubHasOwn(p.cinema.name);
-    const specs = this.stubSpecs(p), at = Math.min(this.stubAt, specs.length - 1);
+  openStub(src: NonNullable<App["stubSrc"]>): void { this.stubSrc = src; this.stubPlain = false; this.stubAt = 0; this.go(() => this.stubView(), "產生紀念票…"); }
+  /** 這一場的紀念票：一個座位一張，沒填座位就一張不印座位的 */
+  stubSpecs(x: NonNullable<App["stubSrc"]>): StubSpec[] {
+    const sd = seatParse(x.seat);
+    const base = {
+      ...(this.stubPlain ? STUB_PLAIN : stubStyleOf(x.cinema)),
+      title: x.title, en: enOf(x.title), ver: x.ver, rating: x.rating,
+      date: x.day.replace(/-/g, "/"), wd: "日一二三四五六"[new Date(x.day + "T00:00:00Z").getUTCDay()] || "", time: x.time, place: cinemaLabel(x.cinema), hall: sd.hall,
+    };
+    return (sd.seats.length ? sd.seats : [{ row: "", no: "" }]).map((r) => ({ ...base, row: r.row, no: r.no }));
+  }
+  async stubView(): Promise<string> {
+    const x = this.stubSrc;
+    if (!x) return <Page title="觀影紀念票" onBack={() => this.back()}><Section><Note text="沒有可以做紀念票的場次。" /></Section></Page>;
+    const sheet = ShareSheet as any, own = stubHasOwn(x.cinema);
+    const specs = this.stubSpecs(x), at = Math.min(this.stubAt, specs.length - 1);
     // 每一張都先畫好：按下去才畫的話，瀏覽器會覺得已經不是點擊當下，不讓跳分享選單
     const urls: string[] = sheet.stubImage ? await Promise.all(specs.map((sp) => sheet.stubImage(sp).catch(() => ""))) : [];
     const url = urls[at] || "", many = specs.length > 1;
@@ -8570,15 +8583,24 @@ class App {
     };
     const seatName = (sp: StubSpec) => (sp.row ? `${sp.row}排` : "") + `${sp.no}號`;
     return (
-      <Page title="觀影紀念票" subtitle={p.movie.title} onBack={() => this.back()}>
+      <Page title="觀影紀念票" subtitle={x.title} onBack={() => this.back()}>
         {own ? <Chips tabs><Chip label="影城款" muted={this.stubPlain} onTap={() => { this.stubPlain = false; }} /><Chip label="通用款" muted={!this.stubPlain} onTap={() => { this.stubPlain = true; }} /></Chips> : null}
         {many ? <Chips>{specs.map((sp, i) => <Chip label={seatName(sp)} muted={i !== at} onTap={() => { this.stubAt = i; }} />)}</Chips> : null}
-        {url ? <div class="stub-pv"><img src={url} alt={`《${p.movie.title}》的觀影紀念票（模擬票根）${many ? "，" + seatName(specs[at]) : ""}`} /></div> : <Note kind="warn" text="這台裝置沒辦法產生圖片，請換個瀏覽器再試。" />}
+        {x.edit ? (
+          <Section title="票面上的場次" hint="選填，只用來畫這張票，不會存進觀影紀錄。">
+            <div class="nt-form">
+              <input class="field" name="st" type="time" value={x.time} aria-label="場次時間" />
+              <input class="field" name="ss" value={x.seat} placeholder="影廳與座位（例：7廳 H7、H8）" aria-label="影廳與座位" />
+              <Button label="更新票面" kind="secondary" onTap={(v: Record<string, string>) => { x.time = /^\d{1,2}:\d{2}$/.test(v.st || "") ? v.st.padStart(5, "0") : ""; x.seat = seatTidy(String(v.ss || "")); this.stubAt = 0; }} />
+            </div>
+          </Section>
+        ) : null}
+        {url ? <div class="stub-pv"><img src={url} alt={`《${x.title}》的觀影紀念票（模擬票根）${many ? "，" + seatName(specs[at]) : ""}`} /></div> : <Note kind="warn" text="這台裝置沒辦法產生圖片，請換個瀏覽器再試。" />}
         <p class="hint">模擬票根，僅供收藏：不能代替正式票券，也不能用於入場、兌換或作為購票證明。圖片在這台裝置上產生，不會上傳。</p>
         {url ? <Button label={canShare ? (many ? "儲存或分享這一張" : "儲存或分享") : (many ? "下載這一張" : "下載圖片")} onTap={() => send(false)} /> : null}
         {url && many ? <Button label={`全部 ${specs.length} 張一起${canShare ? "儲存或分享" : "下載"}`} kind="secondary" onTap={() => send(true)} /> : null}
         <Section>
-          <Item icon="🚩" title="這間影城的票不是長這樣？" subtitle="回報票根樣式，之後補上這間的款式" onTap={() => { this.stubRep = { cinema: cinemaLabel(p.cinema.name), paper: "", dir: "", color: "", year: "", note: "", img: "", picked: "", busy: false, done: false }; this.go(() => this.stubReportView()); }} />
+          <Item icon="🚩" title="這間影城的票不是長這樣？" subtitle="回報票根樣式，之後補上這間的款式" onTap={() => { this.stubRep = { cinema: cinemaLabel(x.cinema), paper: "", dir: "", color: "", year: "", note: "", img: "", picked: "", busy: false, done: false }; this.go(() => this.stubReportView()); }} />
         </Section>
       </Page>
     );
