@@ -5255,7 +5255,7 @@ async function socialCall(op: string, body: Record<string, unknown> = {}): Promi
 }
 const SOCIAL_ERR: Record<string, string> = {
   "not signed in": "登入已經失效，請重新登入", busy: "伺服器暫時忙不過來，請稍後再試", "too many": "操作太頻繁，請稍後再試", "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）", "bad name": "暱稱要 2～16 個字，只能用中英文、數字和底線", "name taken": "這個暱稱有人用了，換一個",
-  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "in use": "現在用的這張不能移除，先換一張再移除", "avatar gone": "這張照片已經不在了", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
+  "rename later": "暱稱 14 天內只能改一次", "too many avatars": "今天換太多次頭像了（每天 5 次）", "too many stubs": "今天回報太多次了，明天再回報", "in use": "現在用的這張不能移除，先換一張再移除", "avatar gone": "這張照片已經不在了", "bad photo": "這張照片不能用，請重新上傳", "private": "對方沒有公開個人頁", "not found": "找不到這個帳號", "too many follows": "追蹤的人數到上限了", "bad date": "日期不對（不能是未來的日期）", "bad emoji": "頭像只能放一個表情符號", "too many gifts": "特典記錄到上限了（一部片 20 張、總共 500 張）", "no links": "名稱和影城不能放網址或帳號", "bad url": "請貼 Threads 文章的連結（在文章按分享 → 複製連結）", "bad week": "年份、週次或版本不對", "forbidden": "只有管理員可以操作", "bad bio": "自我介紹最多 80 個字，不能放連結或聯絡方式",
 };
 /** 帳號功能：做不成就丟出看得懂的錯誤 */
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
@@ -5359,7 +5359,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell"): void {
+export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "stubrep"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

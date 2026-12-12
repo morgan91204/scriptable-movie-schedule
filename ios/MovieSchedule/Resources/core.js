@@ -5772,6 +5772,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "name taken": "這個暱稱有人用了，換一個",
     "rename later": "暱稱 14 天內只能改一次",
     "too many avatars": "今天換太多次頭像了（每天 5 次）",
+    "too many stubs": "今天回報太多次了，明天再回報",
     "in use": "現在用的這張不能移除，先換一張再移除",
     "avatar gone": "這張照片已經不在了",
     "bad photo": "這張照片不能用，請重新上傳",
@@ -7479,7 +7480,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-1606",
+    version: "2026.12.12-1811",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.12-1606
+// @movie-schedule-app 電影行程 v2026.12.12-1811
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1995,6 +1995,20 @@ body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 
 /* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */
 .empty-near .empty{padding:36px 20px}
 .empty .big{font-size:44px;margin-bottom:8px}
+/* 觀影紀念票：預覽圖置中，不超過螢幕六成高；回報頁的色票小圓點、要附的照片縮圖 */
+.stub-pv{display:flex;justify-content:center;margin:var(--gap-s) 0}
+.stub-pv img{display:block;max-width:100%;max-height:60vh;border-radius:10px}
+.stub-dot{flex:none;width:14px;height:14px;border-radius:50%;border:1px solid var(--line);margin-right:6px}
+.nt-form.stub-up{display:flex;align-items:center;gap:var(--gap-s);padding:var(--inset)}
+/* 回報頁：要附的照片（點一下抓顏色）、抓到的位置、抓到的顏色 */
+.stub-pk{padding:var(--inset) var(--inset) 0}
+.stub-ph{position:relative;display:flex;justify-content:center;width:fit-content;max-width:100%;margin:0 auto;cursor:crosshair}
+.stub-ph img{display:block;max-width:100%;max-height:300px;border-radius:8px}
+.stub-mk{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #000;pointer-events:none}
+.stub-got{display:flex;align-items:center;gap:6px;margin:var(--gap-s) 0 0;font-size:var(--t-foot);color:var(--fg2)}
+.stub-got[hidden],.stub-mk[hidden]{display:none}
+.stub-got i{flex:none;width:16px;height:16px;border-radius:50%;border:1px solid var(--line)}
+.stub-got b{color:var(--fg);font-weight:600}
 .done-hd{padding:14px var(--inset);border-bottom:1px solid var(--line)}
 .done-ok{color:var(--green,#34c759);font-size:var(--t-foot);font-weight:600;margin-bottom:4px}
 .done-t{font-size:var(--t-h3);font-weight:700;line-height:1.3;margin-bottom:4px}
@@ -2614,6 +2628,8 @@ var CHANGELOG = [
       { kind: "better", text: "打開 App、切換到「電影」時卡住的時間縮短了大約一半" },
       { kind: "better", text: "老片、影展片的評分和海報不再配到片名相近的別部片：沒辦法確認是哪一部的，先顯示「-」，可以用「修正資料」指定" },
       { kind: "better", text: "從搜尋點開的片，TMDB 沒有中文簡介時改顯示英文（或原文）簡介" },
+      { kind: "new", text: "加入行程後可以下載「觀影紀念票」：有些影城有專屬款式，其他用通用款；一個座位一張。這是模擬票根，僅供收藏，不能代替正式票券" },
+      { kind: "new", text: "紀念票的款式跟實體票差很多時，可以回報那間影城的票根樣式（可以附照片、點照片抓顏色），回報後會有人審核" },
       { kind: "better", text: "加入行程時的「影廳／座位」：寫「H排7-8號」會拆成 H排7號、H排8號兩個座位；點座位建議換影廳時，填好的座位會留著" }
     ]
   },

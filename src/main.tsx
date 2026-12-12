@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   runtimeOver, runtimeLabel, identOverOf, tmdbOfImdb, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, seatTidy, seatList, seatWithHall, tidyLabel, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
@@ -29,6 +29,7 @@ const DATE_OPEN = "try{this.showPicker()}catch(e){}";
 const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault();try{this.showPicker()}catch(e){}}";
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
+import { stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
 interface Pick {
   cinema: Cinema;
   address: string;
@@ -1207,20 +1208,21 @@ class App {
   /** 設定頁的一列：點進去才是登入、同步、登出這些選項 */
   /** 管理員專區（設定頁「同步與登出」下面那一列點進來）：只有管理員名單裡的 Google 帳號登入後才看得到那一列；
    *  就算有人硬開這一頁，裡面每個動作伺服器都會再驗一次身分 */
-  adminTodo: { at: number; notes: number; fb: number; users: number; genres: number; uploads: number; same?: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
+  adminTodo: { at: number; notes: number; fb: number; users: number; genres: number; uploads: number; same?: number; stubs?: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
   /** 管理員待處理的數量：被檢舉或被隱藏的貼文、還沒處理的意見回饋、被檢舉的帳號。讀不到的那一項當 0 */
-  async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number; uploads: number; same?: number }> {
+  async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number; uploads: number; same?: number; stubs?: number }> {
     if (!force && this.adminTodo && Date.now() - this.adminTodo.at < 180e3) return this.adminTodo;
     const sy = this.sync();
-    const [n, f, u, g, up, same] = await Promise.all([
+    const [n, f, u, g, up, same, stubs] = await Promise.all([
       sy.admin({ op: "flagged" }).then((r: any) => Object.keys(r.flagged || {}).reduce((a, k) => a + (r.flagged[k] || []).filter((x: any) => !x.keep).length, 0), () => 0), // 按過「沒問題」的不算
       sy.adm("fb", { op: "list" }).then((r: any) => Number(r.open) || 0, () => 0),
       sy.adm("users", { op: "list" }).then((r: any) => (r.list || []).length, () => 0),
       sy.admin({ op: "genres" }).then((r: any) => (r.list || []).length, () => 0),
       social<{ reported: number }>("upload-list", { count: 1 }).then((r) => Number(r.reported) || 0, () => 0), // 被檢舉的特典照片
       this.sameNameTodo().catch(() => 0), // 有使用者資料、同名對到兩部片、還沒分開的
+      social<{ open: number }>("stub-list", { count: 1 }).then((r) => Number(r.open) || 0, () => 0), // 還沒處理的票根樣式回報
     ]);
-    this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g, uploads: up, same };
+    this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g, uploads: up, same, stubs };
     return this.adminTodo;
   }
   /** 有使用者資料的片裡，同一個片名對到兩個以上電影編號、而且還沒分開的有幾部（兩部片共用同一個討論區） */
@@ -1232,7 +1234,7 @@ class App {
     return titles.filter((t) => { const m = (ids[t] || {}).multi; return !!m && !m.some((f) => moves.alias[f] !== undefined); }).length;
   }
   async adminHomeView(): Promise<string> {
-    const t = await this.loadAdminTodo(true).catch(() => ({ notes: 0, fb: 0, users: 0, genres: 0, uploads: 0, same: 0 }));
+    const t = await this.loadAdminTodo(true).catch(() => ({ notes: 0, fb: 0, users: 0, genres: 0, uploads: 0, same: 0, stubs: 0 }));
     const due = (n: number, unit: string) => (n ? `● ${n} ${unit}` : "");
     return (
       <Page title="管理員專區" onBack={() => this.back()}>
@@ -1246,6 +1248,7 @@ class App {
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
           <Item icon="🖼" title="特典配圖" subtitle="幫大家記的特典換圖、補圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
           <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張待處理")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
+          <Item icon="🎟" title="票根樣式回報" right={due(t.stubs || 0, "則待處理")} onTap={() => this.go(() => this.adminStubView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" right={due(t.same || 0, "部同名待分開")} onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
@@ -1295,7 +1298,7 @@ class App {
     const me = this.meNow();
     // 管理員：設定頁外面就看得到還有幾件沒處理（背景讀，讀好補畫上去；三分鐘內不重讀）
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
-    const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres + this.adminTodo.uploads + (this.adminTodo.same || 0) : 0;
+    const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres + this.adminTodo.uploads + (this.adminTodo.same || 0) + (this.adminTodo.stubs || 0) : 0;
     // 個人檔案的那一列拿掉了：設定是從個人頁右上角進來的，不用再點回個人頁（使用者定的）。這裡只留帳號的開關和同步
     // 上面「帳號」只放登入的 Google 帳號（同步與登出）；下面「隱私」放公開個人頁、推薦片友兩個開關
     const rows = this.privacyRows();
@@ -8529,9 +8532,177 @@ class App {
           {web && !google ? ((l) => (l ? <Item icon="🧭" title="沒跳出來？用 Safari 打開" accent link={l} onTap={() => {}} /> : null))(icsSafariLink(ev)) : null}
           {web ? <Item icon="🔁" title={web.alt} accent link={google ? icsLink(ev) : googleLink(ev)} onTap={() => {}} /> : null}
           <Item icon="📤" title="分享這場給朋友" accent onTap={() => this.share(p)} />
+          {IS_WEB ? <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent onTap={() => { this.stubPlain = false; this.stubAt = 0; this.go(() => this.stubView(p), "產生紀念票…"); }} /> : null}
         </Section>
         {this.bookingButtons(p)}
         <Button label="再新增一部" onTap={() => this.home()} />
+      </Page>
+    );
+  }
+
+  // ── 觀影紀念票（片刻自己畫的模擬票根；款式對照在 src/stub.ts）──
+  stubPlain = false; // 有專屬款的影城改看通用款
+  stubAt = 0; // 好幾個座位時看第幾張
+  /** 這一場的紀念票：一個座位一張，沒填座位就一張不印座位的 */
+  stubSpecs(p: Pick): StubSpec[] {
+    const sd = seatParse(this.seat), day = showDay(p.cinema.source, p.date, p.time);
+    const base = {
+      ...(this.stubPlain ? STUB_PLAIN : stubStyleOf(p.cinema.name)),
+      title: p.movie.title, en: enOf(p.movie.title), ver: tidyLabel(p.version.label).replace(/\s*\S*廳\S*/g, "").trim(), rating: ratingShort((p.movie as any).rating),
+      date: day.replace(/-/g, "/"), wd: "日一二三四五六"[new Date(day + "T00:00:00Z").getUTCDay()] || "", time: p.time, place: cinemaLabel(p.cinema.name), hall: sd.hall,
+    };
+    return (sd.seats.length ? sd.seats : [{ row: "", no: "" }]).map((x) => ({ ...base, row: x.row, no: x.no }));
+  }
+  async stubView(p: Pick): Promise<string> {
+    const sheet = ShareSheet as any, own = stubHasOwn(p.cinema.name);
+    const specs = this.stubSpecs(p), at = Math.min(this.stubAt, specs.length - 1);
+    // 每一張都先畫好：按下去才畫的話，瀏覽器會覺得已經不是點擊當下，不讓跳分享選單
+    const urls: string[] = sheet.stubImage ? await Promise.all(specs.map((sp) => sheet.stubImage(sp).catch(() => ""))) : [];
+    const url = urls[at] || "", many = specs.length > 1;
+    const file = (i: number) => `pianke-ticket${many ? "-" + (i + 1) : ""}.png`;
+    const canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const send = async (all: boolean) => {
+      const us = (all ? urls : [url]).filter(Boolean);
+      const r = us.length ? await sheet.sendImages(us, all ? us.map((_, i) => file(i)) : [file(at)], !canShare) : "fail";
+      if (r === "saved") await this.ui.toast(us.length > 1 ? `已下載 ${us.length} 張` : "已下載");
+      else if (r === "fail") await this.ui.toast("沒辦法產生圖片，請再試一次");
+      if (r === "saved" || r === "shared") useEvent("stub");
+    };
+    const seatName = (sp: StubSpec) => (sp.row ? `${sp.row}排` : "") + `${sp.no}號`;
+    return (
+      <Page title="觀影紀念票" subtitle={p.movie.title} onBack={() => this.back()}>
+        {own ? <Chips tabs><Chip label="影城款" muted={this.stubPlain} onTap={() => { this.stubPlain = false; }} /><Chip label="通用款" muted={!this.stubPlain} onTap={() => { this.stubPlain = true; }} /></Chips> : null}
+        {many ? <Chips>{specs.map((sp, i) => <Chip label={seatName(sp)} muted={i !== at} onTap={() => { this.stubAt = i; }} />)}</Chips> : null}
+        {url ? <div class="stub-pv"><img src={url} alt={`《${p.movie.title}》的觀影紀念票（模擬票根）${many ? "，" + seatName(specs[at]) : ""}`} /></div> : <Note kind="warn" text="這台裝置沒辦法產生圖片，請換個瀏覽器再試。" />}
+        <p class="hint">模擬票根，僅供收藏：不能代替正式票券，也不能用於入場、兌換或作為購票證明。圖片在這台裝置上產生，不會上傳。</p>
+        {url ? <Button label={canShare ? (many ? "儲存或分享這一張" : "儲存或分享") : (many ? "下載這一張" : "下載圖片")} onTap={() => send(false)} /> : null}
+        {url && many ? <Button label={`全部 ${specs.length} 張一起${canShare ? "儲存或分享" : "下載"}`} kind="secondary" onTap={() => send(true)} /> : null}
+        <Section>
+          <Item icon="🚩" title="這間影城的票不是長這樣？" subtitle="回報票根樣式，之後補上這間的款式" onTap={() => { this.stubRep = { cinema: cinemaLabel(p.cinema.name), paper: "", dir: "", color: "", year: "", note: "", img: "", picked: "", busy: false, done: false }; this.go(() => this.stubReportView()); }} />
+        </Section>
+      </Page>
+    );
+  }
+  // ── 回報票根樣式 ──
+  stubRep: { cinema: string; paper: string; dir: string; color: string; year: string; note: string; img: string; picked: string; busy: boolean; done: boolean } | null = null;
+  /** 回報這間影城的實體票長什麼樣：選紙張、方向、主色，可以填年份、補充、附一張照片。照片送出時才上傳，只有管理員看得到 */
+  stubReportView(): string {
+    const r = this.stubRep, sy = this.sync();
+    if (!r) return <Page title="回報票根樣式" onBack={() => this.back()}><Section><Note text="沒有可以回報的影城。" /></Section></Page>;
+    if (r.done) return (
+      <Page title="回報票根樣式" subtitle={r.cinema} onBack={() => { this.stubRep = null; this.back(); }}>
+        <Empty icon="✅" text={"已送出，謝謝你的回報\n會有人看過之後補上這間的款式"} />
+        <Button label="回到紀念票" onTap={() => { this.stubRep = null; this.back(); }} />
+      </Page>
+    );
+    if (!sy || !sy.on()) return (
+      <Page title="回報票根樣式" subtitle={r.cinema} onBack={() => { this.stubRep = null; this.back(); }}>
+        <Section hint="回報要先登入，避免有人大量亂填。"><Item icon="👤" title="用 Google 登入" accent onTap={() => sy && sy.login()} /></Section>
+      </Page>
+    );
+    const G = globalThis as any;
+    // 滴管：點照片上的一個位置，取那一小塊（9×9）的平均色。只動畫面上的小圓點和隱藏欄位，下一次重畫時由 keep 收進草稿
+    if (!G.__stubPick) G.__stubPick = (e: any, im: any) => {
+      try {
+        const b = im.getBoundingClientRect(), k = Math.min(1, 600 / Math.max(im.naturalWidth, im.naturalHeight)), c = G.document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const x2 = c.getContext("2d"); x2.drawImage(im, 0, 0, c.width, c.height);
+        const px = Math.round(((e.clientX - b.left) / b.width) * c.width), py = Math.round(((e.clientY - b.top) / b.height) * c.height);
+        const d = x2.getImageData(Math.max(0, Math.min(c.width - 9, px - 4)), Math.max(0, Math.min(c.height - 9, py - 4)), 9, 9).data;
+        let R = 0, Gr = 0, B = 0; for (let i = 0; i < d.length; i += 4) { R += d[i]; Gr += d[i + 1]; B += d[i + 2]; }
+        const n = d.length / 4, hex = "#" + [R, Gr, B].map((t) => Math.round(t / n).toString(16).padStart(2, "0")).join("").toUpperCase();
+        const box = im.closest(".stub-pk"), inp = box.querySelector("input[name=c]"), out = box.querySelector(".stub-got");
+        inp.value = hex; out.hidden = false; out.querySelector("i").style.background = hex; out.querySelector("b").textContent = hex;
+        const mk = box.querySelector(".stub-mk"); mk.hidden = false; mk.style.left = e.clientX - b.left + "px"; mk.style.top = e.clientY - b.top + "px";
+        if (box.getAttribute("data-rest")) { const sv = G.document.querySelector(".bar-save"), go = G.document.querySelector(".stub-go .btn"); if (sv) sv.classList.remove("off"); if (go) go.textContent = "送出回報"; } // 其他都選好了：送出鈕馬上亮起來
+        G.document.querySelectorAll(".stub-pal .cm-tag.on").forEach((t: any) => { t.classList.remove("on"); t.setAttribute("aria-pressed", "false"); });
+      } catch (_) { /* 取不到就照色票選 */ }
+    };
+    const keep = (v?: Record<string, string>) => {
+      if (v && typeof v.y === "string") r.year = v.y; if (v && typeof v.n === "string") r.note = v.n;
+      if (v && /^#[0-9A-F]{6}$/.test(v.c || "") && v.c !== r.picked) { r.picked = v.c; r.color = v.c; } // 剛用滴管抓了新的顏色
+    };
+    const own = !!r.color && !STUB_COLORS.some((x) => x[0] === r.color); // 現在的主色是從照片抓的
+    const lackOf = () => (!r.paper ? "選紙張" : !r.dir ? "選方向" : !r.color ? "選主色" : "");
+    const lack = lackOf();
+    const dirty = !!(r.paper || r.dir || r.color || r.year.trim() || r.note.trim() || r.img);
+    const submit = async (v?: Record<string, string>) => {
+      keep(v);
+      if (r.busy) return;
+      if (lackOf()) { await this.ui.toast(`還沒${lackOf()}`); return; } // 剛用滴管抓的顏色是 keep 才收進來的，這裡要重新看一次
+      const year = r.year.trim() ? Math.round(Number(r.year)) : 0;
+      if (r.year.trim() && !(year >= 1950 && year <= new Date().getFullYear() + 1)) { await this.ui.toast("年份請填西元年，例如 2024"); return; }
+      r.busy = true;
+      try {
+        await this.ui.toast(r.img ? "上傳中…" : "送出中…");
+        const url = r.img ? (await social<{ url: string }>("gift-upload", { img: r.img, m: "", share: false, kind: "stub" })).url : "";
+        await social("stub-report", { cinema: r.cinema, paper: r.paper, dir: r.dir, color: r.color, year, note: r.note.trim(), url });
+        r.done = true; useEvent("stubrep");
+      } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+      r.busy = false;
+    };
+    const leave = (v?: Record<string, string>) => { keep(v); if (dirty) { this.leaveAsk = "stubrep"; return; } this.stubRep = null; this.back(); };
+    const pick = (list: [string, string][], cur: string, set: (id: string) => void, dot = false) => (
+      <div class={"fb-cats sr-why" + (dot ? " stub-pal" : "")}>
+        {list.map(([id, label]) => <button class={"cm-tag" + (id === cur ? " on" : "")} aria-pressed={id === cur ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); set(id); }}>{dot ? <i class="stub-dot" style={`background:${id}`} aria-hidden="true"></i> : null}{esc(label)}</button>)}
+      </div>
+    );
+    return (
+      <Page title="回報票根樣式" subtitle={r.cinema} onBack={leave} right={<button class={"bar-save" + (lack ? " off" : "")} aria-label="送出回報" onTap={submit}>送出</button>}>
+        {this.leaveDlg("stubrep", { title: "要送出這則回報嗎？", text: "現在離開的話，選好的內容和照片不會留著。", ok: "送出", onOk: submit, no: "不送了", onNo: () => { this.stubRep = null; this.back(); }, stay: "繼續修改" })}
+        <Section title="1. 紙張">{pick(STUB_PAPER, r.paper, (id) => { r.paper = id; })}</Section>
+        <Section title="2. 方向">{pick(STUB_DIR, r.dir, (id) => { r.dir = id; })}</Section>
+        <Section title="3. 票根照片（可以不附）" hint="請先遮住或裁掉條碼、QR Code、訂單編號和會員資料。照片只有管理員看得到，用來畫這間的款式；畫好或滿 30 天就刪除。跟其他照片共用每天 20 張。">
+          {r.img ? (
+            <div class="stub-pk" data-rest={r.paper && r.dir ? "1" : undefined}>
+              <div class="stub-ph"><img src={r.img} alt="要附的票根照片，點一下可以抓那個位置的顏色" onclick="window.__stubPick&&__stubPick(event,this)" /><i class="stub-mk" hidden aria-hidden="true"></i></div>
+              <input type="hidden" name="c" value={r.picked} />
+              <p class="stub-got" hidden={!own}><i style={own ? `background:${r.color}` : ""} aria-hidden="true"></i>主色抓到 <b>{own ? r.color : ""}</b></p>
+            </div>
+          ) : null}
+          <div class="nt-form stub-up">
+            <label class="pe-btn quiet">{r.img ? "換一張照片" : "附一張照片"}<input type="file" accept="image/*" aria-label="附一張票根照片" onFile={async (v: Record<string, string>) => {
+              keep(v);
+              const f: { data: ArrayBuffer } | undefined = (G.__files || [])[0]; G.__files = null;
+              if (!f) return;
+              try { r.img = await this.shrinkPhoto(f.data); if (own) r.color = ""; r.picked = ""; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+            }} /></label>
+            {r.img ? <button type="button" class="pe-btn quiet" onTap={(v: Record<string, string>) => { keep(v); r.img = ""; r.picked = ""; if (!STUB_COLORS.some((x) => x[0] === r.color)) r.color = ""; }}>不附了</button> : null}
+          </div>
+        </Section>
+        <Section title="4. 主色" hint={r.img ? "點上面照片裡票面的底色就會抓那個顏色；也可以直接選最接近的一個。" : "選最接近票面底色的一個；附了照片可以直接點照片抓顏色。"}>{pick(STUB_COLORS, r.color, (id) => { r.color = id; }, true)}</Section>
+        <Section title="5. 補充（可以不填）" hint="請不要寫個人資料。">
+          <div class="nt-form">
+            <input class="field" name="y" type="number" inputmode="numeric" value={r.year} placeholder="哪一年的票，例如 2024" aria-label="哪一年的票（西元年）" />
+            <input class="field" name="n" maxlength={String(STUB_NOTE_MAX)} value={r.note} placeholder="其他特徵，例如：右邊有一條副券" aria-label="其他特徵" />
+          </div>
+        </Section>
+        <div class="nt-form stub-go"><Button label={lack ? `還沒${lack}` : "送出回報"} onTap={submit} /></div>
+      </Page>
+    );
+  }
+  /** 管理員專區：票根樣式回報。照片只在這裡看得到；「處理好了」會把照片從 ImgBB 刪掉 */
+  async adminStubView(): Promise<string> {
+    const r = await social<{ list: { id: number; cinema: string; paper: string; dir: string; color: string; year: number; note: string; url: string; at: number; done: number; name: string }[] }>("stub-list", {});
+    const nameOf = (list: [string, string][], id: string) => (list.find((x) => x[0] === id) || ["", id])[1];
+    return (
+      <Page title="票根樣式回報" subtitle="管理員專區" onBack={() => this.back()}>
+        <Section title={`最近 ${r.list.length} 則`} hint="照片只有管理員看得到。處理好了：標成已處理，附的照片從 ImgBB 刪掉；沒處理的照片滿 30 天也會自動刪。新款式要另外畫（src/stub.ts、web/stub.ts）。">
+          {r.list.length ? r.list.map((x) => (
+            <div class="item up-row">
+              {x.url ? <img class="up-th" src={x.url} alt="" loading="lazy" /> : null}
+              <div class="up-tx">
+                <b>{esc(x.cinema)}{x.done ? null : <em class="up-rep">待處理</em>}</b>
+                <span><i class="stub-dot" style={`display:inline-block;vertical-align:-2px;background:${/^#[0-9A-Fa-f]{6}$/.test(x.color) ? x.color : "transparent"}`} aria-hidden="true"></i>{esc([nameOf(STUB_PAPER, x.paper), nameOf(STUB_DIR, x.dir), nameOf(STUB_COLORS, x.color), x.year ? `${x.year} 年` : "", x.note].filter(Boolean).join("・"))}</span>
+                <span>{esc(`${x.name || "（沒有暱稱）"}・${agoLabel(x.at)}${x.done ? "・已處理" : ""}`)}</span>
+                <span class="up-act">
+                  {x.url ? <button type="button" onTap={() => Safari.open(x.url)}>看大圖</button> : null}
+                  {x.done ? null : <button type="button" onTap={async () => { try { await social("stub-done", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成處理好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>處理好了</button>}
+                </span>
+              </div>
+            </div>
+          )).join("") : <Note text="還沒有人回報。" />}
+        </Section>
       </Page>
     );
   }

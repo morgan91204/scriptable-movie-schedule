@@ -1,6 +1,8 @@
 // 網頁版：用瀏覽器 API 模擬 Scriptable 的全域物件，讓 src/main.tsx 不用改就能在瀏覽器跑。
 // 行事曆改成下載 .ics 檔；網路經過同網域的 /api/fetch（web/worker.js）轉發，避開跨網域限制。
 import type { Platform } from "../src/platform";
+import { stubCard } from "./stub";
+import type { StubSpec } from "../src/stub";
 import { qrMatrix } from "./qr";
 
 const g = globalThis as any;
@@ -711,6 +713,26 @@ g.ShareSheet.noteImage = async (spec: NoteSpec): Promise<string> => {
   if (noteUrls[key]) return noteUrls[key];
   const blob = await noteCard(spec).catch(() => null);
   return blob ? (noteUrls[key] = URL.createObjectURL(blob)) : "";
+};
+/** 畫觀影紀念票（一個座位一張），回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
+const stubUrls: Record<string, string> = {};
+g.ShareSheet.stubImage = async (spec: StubSpec): Promise<string> => {
+  const key = JSON.stringify(spec);
+  if (stubUrls[key]) return stubUrls[key];
+  const blob = await stubCard(spec, cardFont).catch(() => null);
+  return blob ? (stubUrls[key] = URL.createObjectURL(blob)) : "";
+};
+/** 一次把好幾張圖交給分享選單；這台不能分享圖片就一張一張存成檔案 */
+g.ShareSheet.sendImages = async (urls: string[], names: string[], save = false): Promise<"shared" | "saved" | "cancel" | "fail"> => {
+  try {
+    const blobs = await Promise.all(urls.map(async (u) => (await fetch(u)).blob()));
+    const files = blobs.map((b, i) => new File([b], names[i], { type: "image/png" }));
+    if (!save && navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
+    }
+    for (let i = 0; i < blobs.length; i++) { saveBlob(blobs[i], names[i]); if (i < blobs.length - 1) await new Promise((r) => setTimeout(r, 400)); }
+    return "saved";
+  } catch (_) { return "fail"; }
 };
 /** 畫年度回顧圖，回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
 g.ShareSheet.yearImage = async (spec: YearSpec, kind: "story" | "post"): Promise<string> => {

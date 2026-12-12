@@ -85,6 +85,8 @@ export function socialInit(sql) {
   }
   // 照片被檢舉：一個人對一張只算一次；管理員按「沒問題」或「拿掉」就清掉
   sql.exec("CREATE TABLE IF NOT EXISTS upload_reports (url TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (url, by))");
+  // 紀念票：回報「這間影城的票不是長這樣」。url = 附的那張票根照片（uploads 的 kind = 'stub'，只有管理員看得到；處理完或滿 30 天就從 ImgBB 刪掉）
+  sql.exec("CREATE TABLE IF NOT EXISTS stub_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, cinema TEXT NOT NULL, paper TEXT NOT NULL, dir TEXT NOT NULL, color TEXT NOT NULL, year INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)");
   // 上傳失敗的紀錄（只留最近 30 筆，給管理員看 ImgBB 回了什麼；不存圖、不存金鑰）
   sql.exec("CREATE TABLE IF NOT EXISTS upload_fail (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, st INTEGER NOT NULL, msg TEXT NOT NULL, kb INTEGER NOT NULL)");
   // 後來把「是什麼（海報／小卡）」和「哪種影廳的版本（IMAX、4DX…）」拆成兩欄：size = 海報尺寸，hall = 影廳版本。
@@ -192,6 +194,10 @@ function favPubOf(sql, uid) {
 }
 /** 特典的類型（固定清單）；想寫更細的（「威秀限定第二彈」）填在名稱 */
 const UPLOAD_DAY = 20; // 特典照片＋貼文圖片：每人每天最多上傳幾張
+// 紀念票的票根樣式回報（選項跟 src/stub.ts 的 STUB_PAPER／STUB_DIR／STUB_COLORS 一樣）：每人每天最多幾則、照片留幾天
+const STUB_DAY = 5, STUB_KEEP = 30 * 864e5;
+const STUB_PAPER = ["card", "thermal", "other"], STUB_DIR = ["v", "h"];
+const STUB_COLORS = ["#FAFAF7", "#F3DE8A", "#E7B479", "#D58EA1", "#C8372D", "#998EB4", "#71BBE5", "#2F2F7A", "#A3C9A4", "#B9A3B8", "#9A9A9A", "#1C1C1E"];
 const AVATAR_DAY = 5; // 大頭貼：每人每天最多換幾次（自己算，不佔上面的額度）
 const AVATAR_KEEP = 6; // 大頭貼：用過的照片留最近幾張（含現在用的）讓本人選回來，更舊的從 ImgBB 刪掉
 const POST_IMGS = 4; // 一則貼文最多幾張照片
@@ -315,6 +321,13 @@ async function dropAvatars(hub, sql, uid, keep) {
   const keepUsed = all(sql, "SELECT id FROM uploads WHERE uid = ? AND kind = 'avatar' AND gone = 0 AND used > 0 ORDER BY used DESC LIMIT ?", uid, AVATAR_KEEP).map((r) => r.id);
   const drop = sql.exec("SELECT id, url, del FROM uploads WHERE uid = ? AND kind = 'avatar' AND gone = 0 AND url != ?", uid, keep || "").toArray().filter((u) => keepUsed.indexOf(u.id) < 0).slice(0, 12);
   await dropUploads(hub, sql, drop);
+}
+/** 票根回報的照片：處理完的、滿 30 天的，和傳了沒送出回報的（超過一天），從 ImgBB 刪掉（一次最多 4 張） */
+async function stubSweep(hub, sql) {
+  const now = Date.now();
+  const rows = all(sql, "SELECT u.id, u.url, u.del FROM uploads u LEFT JOIN stub_reports r ON r.url = u.url WHERE u.kind = 'stub' AND u.gone = 0 AND (r.done = 1 OR u.at < ? OR (r.id IS NULL AND u.at < ?)) LIMIT 4", now - STUB_KEEP, now - 864e5);
+  for (const u of rows) sql.exec("UPDATE stub_reports SET url = '' WHERE url = ?", u.url);
+  await dropUploads(hub, sql, rows);
 }
 async function dropUploads(hub, sql, list) {
   for (const u of list) {
@@ -1744,6 +1757,7 @@ export async function social(hub, path, b) {
       if (failed) await hub.adminPush({ title: "有照片要手動刪除", body: "有人刪除了帳號，他上傳的照片沒有自動刪成功。到 管理員專區 → 使用者上傳的照片 處理。", tag: "admin:upload-rm" }).catch(() => 0);
       const upLeft = one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ?", uid).c;
       if (upLeft) return json({ ok: true, left: upLeft });
+      sql.exec("DELETE FROM stub_reports WHERE uid = ?", uid);
       sql.exec("DELETE FROM follows WHERE a = ? OR b = ?", uid, uid);
       sql.exec("DELETE FROM follow_reqs WHERE a = ? OR b = ?", uid, uid);
       sql.exec("DELETE FROM blocks WHERE a = ? OR b = ?", uid, uid);
@@ -1790,11 +1804,12 @@ export async function social(hub, path, b) {
     if (isAvatar ? one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ? AND kind = 'avatar' AND at > ?", uid, Date.now() - 86400e3).c >= AVATAR_DAY
       : one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE uid = ? AND kind != 'avatar' AND at > ?", uid, Date.now() - 86400e3).c >= UPLOAD_DAY) return json({ error: isAvatar ? "too many avatars" : "too many uploads" }, 429);
     const fm = typeof m === "string" ? m.slice(0, 200) : "";
-    const isPost = b.kind === "post" || isAvatar; // 發文附的照片：不分享給特典選用，管理員那邊歸在「貼文圖片」
+    const isStub = b.kind === "stub"; // 票根樣式回報附的照片：只有管理員看得到，不能拿去當特典、貼文的圖
+    const isPost = b.kind === "post" || isAvatar || isStub; // 發文附的照片：不分享給特典選用，管理員那邊歸在「貼文圖片」
     // 同一個人傳過一模一樣的照片（上次其實傳成功、只是畫面卡住又重傳）：沿用上次的網址，分享設定照這次的
     const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(img)))).map((x) => x.toString(16).padStart(2, "0")).join("");
-    const same = one(sql, "SELECT id, url FROM uploads WHERE uid = ? AND h = ? AND gone = 0 ORDER BY id DESC LIMIT 1", uid, h);
-    if (same && !isAvatar) {
+    const same = one(sql, "SELECT id, url FROM uploads WHERE uid = ? AND h = ? AND gone = 0 AND kind != 'stub' ORDER BY id DESC LIMIT 1", uid, h);
+    if (same && !isAvatar && !isStub) {
       if (fm && !isPost) sql.exec("UPDATE uploads SET m = ?, share = ? WHERE id = ?", fm, b.share ? 1 : 0, same.id);
       return json({ ok: true, url: same.url, again: true });
     }
@@ -1814,9 +1829,9 @@ export async function social(hub, path, b) {
     } catch (e) { const slow = e && (e.name === "TimeoutError" || e.name === "AbortError"); failLog(0, (slow ? "ImgBB 40 秒沒回應：" : "連不到 ImgBB：") + String((e && e.message) || e)); return json({ error: slow ? "host timeout" : "upload failed" }, slow ? 504 : 502); }
     const url = String((d.data && d.data.url) || "");
     if (!/^https:\/\/i\.ibb\.co\/[\w./-]+$/.test(url)) return json({ error: "upload failed" }, 502);
-    sql.exec("INSERT INTO uploads (uid, url, del, at, m, share, h, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now(), fm, fm && b.share && !isPost ? 1 : 0, h, isAvatar ? "avatar" : isPost ? "post" : "");
-    // 通知管理員有新照片（同一個標籤：連續好幾張只留一則通知）
-    await hub.adminPush({ title: isAvatar ? "有人換了大頭貼" : isPost ? "有人上傳了貼文圖片" : "有人上傳了特典照片", body: "到 管理員專區 → 使用者上傳的照片 看看。", tag: "admin:upload" }).catch(() => 0);
+    sql.exec("INSERT INTO uploads (uid, url, del, at, m, share, h, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", uid, url, String((d.data && d.data.delete_url) || "").slice(0, 300), Date.now(), fm, fm && b.share && !isPost ? 1 : 0, h, isAvatar ? "avatar" : isStub ? "stub" : isPost ? "post" : "");
+    // 通知管理員有新照片（同一個標籤：連續好幾張只留一則通知）；票根回報的照片等回報送出時才通知
+    if (!isStub) await hub.adminPush({ title: isAvatar ? "有人換了大頭貼" : isPost ? "有人上傳了貼文圖片" : "有人上傳了特典照片", body: "到 管理員專區 → 使用者上傳的照片 看看。", tag: "admin:upload" }).catch(() => 0);
     return json({ ok: true, url });
   }
   if (op === "upload-report") {
@@ -1829,6 +1844,35 @@ export async function social(hub, path, b) {
       await hub.adminPush({ title: "有特典照片被檢舉", body: "到 管理員專區 → 使用者上傳的照片 複查。", tag: "admin:upload-report" }).catch(() => 0);
     }
     return json({ ok: true });
+  }
+  if (op === "stub-report") {
+    // 紀念票：回報這間影城的票根長什麼樣（要登入，每人每天 STUB_DAY 則）。選項都是固定的；補充最多 60 字，不收網址和聯絡方式。
+    // 照片可以不附；附的要是自己剛用「票根」上傳的那一張，只有管理員看得到
+    if (!uid) return need();
+    const clean = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
+    const cinema = clean(b.cinema, 30), note = clean(b.note, 60), year = Number(b.year) || 0, url = String(b.url || "");
+    if (!cinema || STUB_PAPER.indexOf(b.paper) < 0 || STUB_DIR.indexOf(b.dir) < 0 || !(STUB_COLORS.indexOf(b.color) >= 0 || /^#[0-9A-F]{6}$/.test(String(b.color)))) return json({ error: "bad request" }, 400);
+    if (year && !(Number.isInteger(year) && year >= 1950 && year <= new Date().getFullYear() + 1)) return json({ error: "bad request" }, 400);
+    if (/[<>]|https?:|www\.|[\w-]+\.(com|net|tw|me|io)\b|@|\d{8,}/i.test(cinema + " " + note)) return json({ error: "no links" }, 422);
+    if (url && (!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND uid = ? AND kind = 'stub' AND gone = 0", url, uid) || one(sql, "SELECT 1 AS x FROM stub_reports WHERE url = ?", url))) return json({ error: "bad request" }, 400);
+    if (one(sql, "SELECT COUNT(*) AS c FROM stub_reports WHERE uid = ? AND at > ?", uid, Date.now() - 864e5).c >= STUB_DAY) return json({ error: "too many stubs" }, 429);
+    sql.exec("INSERT INTO stub_reports (uid, cinema, paper, dir, color, year, note, url, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", uid, cinema, b.paper, b.dir, b.color, year, note, url, Date.now());
+    await stubSweep(hub, sql).catch(() => 0);
+    await hub.adminPush({ title: "有人回報票根樣式", body: cinema + "。到 管理員專區 → 票根樣式回報 看看。", tag: "admin:stub" }).catch(() => 0);
+    return json({ ok: true });
+  }
+  if (op === "stub-list" || op === "stub-done") {
+    // 管理員：票根樣式回報。「處理好了」= 標成已處理，附的照片從 ImgBB 刪掉
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    if (op === "stub-done") {
+      sql.exec("UPDATE stub_reports SET done = 1 WHERE id = ?", Number(b.id) || 0);
+      await stubSweep(hub, sql).catch(() => 0);
+      return json({ ok: true });
+    }
+    const open = one(sql, "SELECT COUNT(*) AS c FROM stub_reports WHERE done = 0").c;
+    if (b.count) return json({ ok: true, open });
+    await stubSweep(hub, sql).catch(() => 0);
+    return json({ ok: true, open, list: all(sql, "SELECT r.id, r.cinema, r.paper, r.dir, r.color, r.year, r.note, r.url, r.at, r.done, COALESCE(s.name, '') AS name FROM stub_reports r LEFT JOIN users s ON s.uid = r.uid ORDER BY r.done, r.id DESC LIMIT 60") });
   }
   if (op === "gift-shared") {
     // 記錄特典：這部片大家分享的照片（新的在前，最多 12 張），顯示上傳的人的暱稱（不公開帳號寫「片友」）；own = 自己上傳過的這部片照片有沒有分享
@@ -1853,7 +1897,7 @@ export async function social(hub, path, b) {
     const img = String(b.img || "");
     if (img && img !== g.img) {
       if (/^https:\/\/i\.ibb\.co\//.test(img)) {
-        const up = one(sql, "SELECT * FROM uploads WHERE url = ? AND gone = 0 AND kind != 'avatar' AND (uid = ? OR uid = ? OR (share = 1 AND m = ?))", img, uid, g.uid, g.k);
+        const up = one(sql, "SELECT * FROM uploads WHERE url = ? AND gone = 0 AND kind NOT IN ('avatar', 'stub') AND (uid = ? OR uid = ? OR (share = 1 AND m = ?))", img, uid, g.uid, g.k);
         if (!up) return json({ error: "bad request" }, 400);
         if (up.uid === uid && g.uid !== uid) sql.exec("UPDATE uploads SET uid = ?, m = ?, share = 0 WHERE id = ?", g.uid, g.k, up.id);
       } else {
@@ -1919,7 +1963,7 @@ export async function social(hub, path, b) {
     // 待處理 = 被檢舉的 + 要刪但 ImgBB 上還沒刪掉的
     const reported = one(sql, "SELECT COUNT(DISTINCT r.url) AS c FROM upload_reports r JOIN uploads u ON u.url = r.url AND u.gone = 0").c + one(sql, "SELECT COUNT(*) AS c FROM uploads WHERE rm = 2").c;
     if (b.count) return json({ ok: true, reported });
-    const kindW = b.kind === "avatar" ? " WHERE u.kind = 'avatar'" : b.kind === "reply" ? " WHERE u.kind = 'reply'" : b.kind === "post" ? " WHERE u.kind = 'post'" : b.kind === "gift" ? " WHERE u.kind = ''" : ""; // 分類：貼文圖片／特典照片／全部
+    const kindW = b.kind === "avatar" ? " WHERE u.kind = 'avatar'" : b.kind === "reply" ? " WHERE u.kind = 'reply'" : b.kind === "post" ? " WHERE u.kind = 'post'" : b.kind === "gift" ? " WHERE u.kind = ''" : " WHERE u.kind != 'stub'"; // 票根回報的照片在「票根樣式回報」那一頁 // 分類：貼文圖片／特典照片／全部
     const rows = all(sql, "SELECT u.id, u.url, u.del, u.gone, u.rm, u.at, u.share, u.kind, (u.uid = '') AS wiped, COALESCE(s.name, '') AS name, (SELECT COUNT(*) FROM gifts g WHERE g.img = u.url) AS used, (SELECT COUNT(*) FROM post_imgs p WHERE p.url = u.url) AS posted, (SELECT COUNT(*) FROM users f WHERE f.photo = u.url) AS face, (SELECT COUNT(*) FROM upload_reports r WHERE r.url = u.url) AS rep FROM uploads u LEFT JOIN users s ON s.uid = u.uid" + kindW + " ORDER BY (u.rm = 2) DESC, (rep > 0 AND u.gone = 0) DESC, u.id DESC LIMIT 60");
     return json({ ok: true, reported, list: rows, fails: all(sql, "SELECT at, st, msg, kb FROM upload_fail ORDER BY id DESC LIMIT 10") });
   }
@@ -1967,7 +2011,7 @@ export async function social(hub, path, b) {
       let wall = [];
       try { wall = hit ? JSON.parse(hit.v).map((x) => x.p) : []; } catch (_) {}
       // 使用者上傳的照片：要是這個帳號自己傳的，或別人分享在這部片的；管理員拿掉的都不收
-      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND gone = 0 AND kind != 'avatar' AND (uid = ? OR (share = 1 AND m = ?))", x, uid, m);
+      const mine = (x) => /^https:\/\/i\.ibb\.co\//.test(x) && !!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND gone = 0 AND kind NOT IN ('avatar', 'stub') AND (uid = ? OR (share = 1 AND m = ?))", x, uid, m);
       if (fresh.some((x) => wall.indexOf(x) < 0 && !mine(x))) return json({ error: "bad request" }, 400);
     }
     // 自己上傳的照片：照表單上的開關改成分享／不分享（只改這部片、這次選的那幾張）
@@ -2052,7 +2096,7 @@ export async function social(hub, path, b) {
     // 發文附的照片：掛在自己剛寫的那則貼文上（最多 4 張；只收自己上傳過、還沒被拿掉的）。urls 給空的 = 把那一則的照片都拿掉
     const id = Number(b.id) || 0, urls = Array.isArray(b.urls) ? b.urls.map(String) : null;
     if (!okKey(m) || !id || !urls || urls.length > POST_IMGS || new Set(urls).size !== urls.length) return json({ error: "bad request" }, 400);
-    for (const u of urls) if (!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND uid = ? AND gone = 0 AND kind != 'avatar'", u, uid)) return json({ error: "bad request" }, 400); // 大頭貼不能拿來當貼文照片（兩邊各自管理、各自刪）
+    for (const u of urls) if (!one(sql, "SELECT 1 AS x FROM uploads WHERE url = ? AND uid = ? AND gone = 0 AND kind NOT IN ('avatar', 'stub')", u, uid)) return json({ error: "bad request" }, 400); // 大頭貼不能拿來當貼文照片（兩邊各自管理、各自刪）
     const r = await rate.notes(m, udev(uid));
     if (fail(r)) return fail(r);
     const note = (r.notes || []).find((n) => n.id === id && n.mine && !n.del);
