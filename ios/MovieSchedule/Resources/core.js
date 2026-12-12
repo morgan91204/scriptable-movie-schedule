@@ -3061,7 +3061,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         }
         return "";
       });
-      const poster = quick || await moviePoster(title, void 0, void 0, release).catch(() => "");
+      const poster = quick;
       posterRemember("l", nk, /^\d{4}$/.test(yyL) ? yyL : "", poster);
       return poster || thumb;
     })().then((u) => {
@@ -3157,7 +3157,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
   }
   var prefetched = /* @__PURE__ */ new Set();
-  function prefetchPosters(items, max = 200, trailers = 10, ratings = 12) {
+  function prefetchPosters(items, max = 200, trailers = 0, ratings = 0) {
     const queue = [];
     items.slice(0, max).forEach((m, i) => {
       const k = (m.slug || "") + "|" + m.title;
@@ -3169,7 +3169,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       for (let m = queue.shift(); m; m = queue.shift()) {
         try {
           await waitIdle();
-          const u = await moviePoster(m.title, m.slug, m.en);
+          const u = await posterLight(m.title);
           if (u) await platform().cacheImage(u);
           if (m.trailer) {
             await waitIdle();
@@ -7288,7 +7288,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.12-0846",
+    version: "2026.12.12-0852",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

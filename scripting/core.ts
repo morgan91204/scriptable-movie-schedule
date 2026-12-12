@@ -2248,9 +2248,9 @@ export function posterLight(title: string, release?: string): Promise<string> {
       }
       return "";
     });
-    // 快查找不到（大約四分之一的舊片）：改用跟電影頁一樣的完整查法，清單不用點進去也會有海報。
-    // 比較慢、請求也多，所以只在快查失敗時才做，而且同時最多 4 部（moviePoster 自己會排隊）；查過的記在手機上
-    const poster = quick || (await moviePoster(title, undefined, undefined, release).catch(() => ""));
+    // 快查找不到的：清單不再自己走完整查法（那一路會連評分、預告一起上網查，一部片十幾個請求，是每天請求量最大的來源）。
+    // 先用預告縮圖或空白；點進電影頁時 moviePoster 照樣完整查，查到的會記住（posterFinal），回到清單就是同一張
+    const poster = quick;
     posterRemember("l", nk, /^\d{4}$/.test(yyL) ? yyL : "", poster);
     return poster || thumb;
   })().then((u) => {
@@ -2356,9 +2356,10 @@ export function cachePoster(url: string): void {
   } catch (_) {}
 }
 const prefetched = new Set<string>();
-/** 列表出現時在背景預抓（一次 2 個，使用者正在等的查詢進行中時暫停）：
- *  整份清單（最多 max 部）的海報網址與海報圖；前 ratings 部連三大評分、前 trailers 部連預告也先查，之後進電影頁就不用等 */
-export function prefetchPosters(items: { title: string; slug?: string; en?: string }[], max = 200, trailers = 10, ratings = 12): void {
+/** 列表出現時在背景預抓（一次 2 個，使用者正在等的查詢進行中時暫停）：整份清單（最多 max 部）的海報（跟清單同一套找法 posterLight）。
+ *  評分、預告預設不先查（trailers、ratings 是 0）：伺服器有的點進電影頁馬上就有，伺服器沒有的才在點進去時上網查。
+ *  以前每份清單都替前十幾部先查評分、預告，大部分人根本沒點進去，卻是每天請求量最大的來源 */
+export function prefetchPosters(items: { title: string; slug?: string; en?: string }[], max = 200, trailers = 0, ratings = 0): void {
   const queue: { title: string; slug?: string; en?: string; trailer: boolean; ratings: boolean }[] = [];
   items.slice(0, max).forEach((m, i) => {
     const k = (m.slug || "") + "|" + m.title;
@@ -2370,7 +2371,7 @@ export function prefetchPosters(items: { title: string; slug?: string; en?: stri
     for (let m = queue.shift(); m; m = queue.shift()) {
       try {
         await waitIdle();
-        const u = await moviePoster(m.title, m.slug, m.en);
+        const u = await posterLight(m.title);
         if (u) await platform().cacheImage(u);
         if (m.trailer) {
           await waitIdle();
