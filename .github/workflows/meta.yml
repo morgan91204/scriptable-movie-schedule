@@ -171,6 +171,9 @@ jobs:
           tools/publish-data.sh "$RUNNER_TEMP/showtimes.json" showtimes.json "更新資料"
           git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/festival.json" festival.json "更新資料"
+          # 影展摘要（App 打開時只讀這一份）
+          git checkout -q -f "$GITHUB_SHA"
+          if [ -s "$RUNNER_TEMP/festival-index.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/festival-index.json" festival-index.json "更新資料"; fi
           # 年度票房排行的海報對照表（和「查過沒有」的紀錄）
           git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/posters.json" posters.json "更新資料"

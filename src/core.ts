@@ -455,7 +455,7 @@ export function dropStaleCaches(version: string): void {
   try {
     if (!version || cacheGet("cache-version.txt") === version) return;
     const thisYear = Number(todayTPE().slice(0, 4));
-    const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
+    const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "festival-index.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
     for (let y = 2016; y <= thisYear; y++) names.push(`intro-${y}.json`, `festival-${y}.json`);
     for (const n of names) if (cacheGet(n)) cacheSet(n, ""); // 空字串 = 沒有：讀的地方都會當成還沒抓過
     cacheSet("cache-version.txt", version);
@@ -2235,6 +2235,7 @@ const festStillGiven: Record<string, string> = {}; // 畫面上經手過的影�
 async function festStill(title: string): Promise<string> {
   const k = communityKey(title);
   if (festStillGiven[k]) return festStillGiven[k];
+  if (!(await festivalMaybe(k))) return ""; // 摘要裡沒有這個片名：不是今年的影展片，不用讀完整的影展檔
   const list = festivalsNow.length ? festivalsNow : await Promise.race([loadFestivals().catch(() => [] as Festival[]), delay(1500).then(() => [] as Festival[])]);
   let best = "", at = "";
   for (const f of list) { const film = f.films.find((x) => x.poster && communityKey(x.title) === k); if (film && f.start > at) { best = normImageUrl(film.poster || ""); at = f.start; } }
@@ -3878,7 +3879,9 @@ export async function favMovieRows(s: Settings): Promise<FavRow[]> {
     return list.find((x) => { const r = filmIdIn(ix, title(x), release(x)); return !!r.src && r.fid === fav.fid; });
   };
   // 沒記是哪個影展的（從片單、動態、個人頁點進來的片）：用片名在今年的影展片裡找，才不會落到「查不到場次」那一頁
-  const festNow = favs.some((f) => !f.fest) ? await loadFestivals().catch(() => [] as Festival[]) : [];
+  let festHit = false; // 收藏裡有沒有可能是今年影展片的（照摘要的片名看）：都沒有就不讀完整的影展檔
+  for (const f of favs) if (!f.fest && !festHit && (await festivalMaybe(f.key))) festHit = true;
+  const festNow = festHit ? await loadFestivals().catch(() => [] as Festival[]) : [];
   const festByKey = (fav: FavMovie): { f: Festival; film: FestivalFilm } | null => {
     if (fav.fest) return null;
     let best: { f: Festival; film: FestivalFilm } | null = null;
@@ -4344,7 +4347,37 @@ export async function loadFestivals(year?: number): Promise<Festival[]> {
   const old = await loadServed<FestivalFile>(`festival-${want}`, FESTIVAL_URL.replace(/\.json$/, `-${want}.json`), 24 * 30, (d) => Array.isArray(d.festivals)).catch(() => null);
   return festivalSort(old ? old.festivals : []);
 }
-/** 有影展資料的年份，新的在前（要先 loadFestivals 過） */
+// ── 影展摘要（festival-index.json，幾 KB）：打開 App 時只讀這一份，知道「有沒有影展、有哪幾年、今年影展片有哪些片名」就夠了；
+// 完整的 festival.json（幾百 KB：場次、介紹、劇照）等真的用到（開影展分類、搜尋、收藏或清單裡有影展片）才讀。
+// 摘要讀不到（資料流程還沒產生、連不上）就照舊讀完整的那一份
+export const FESTIVAL_INDEX_URL = FESTIVAL_URL.replace(/festival\.json$/, "festival-index.json");
+type FestivalIndexFile = { updated: number; years: number[]; n: number; titles: string[] };
+let festivalKeys: Set<string> | null = null; // 今年影展片的片名鍵（摘要讀到才有）
+let festivalPeekJob: Promise<void> | null = null, festivalPeekAt = 0;
+export function festivalsPeek(): Promise<void> {
+  if (festivalsNow.length) return Promise.resolve();
+  if (festivalPeekJob && Date.now() - festivalPeekAt < 20 * 60e3) return festivalPeekJob; // 跟伺服器資料一樣，20 分鐘後可以再問一次
+  festivalPeekAt = Date.now();
+  const job = (async () => {
+    const d = await loadServed<FestivalIndexFile>("festival-index", FESTIVAL_INDEX_URL, 24 * 14, (x) => Array.isArray(x.titles) && Array.isArray(x.years)).catch(() => null);
+    if (!d) { await loadFestivals().catch(() => []); return; }
+    if (festivalsNow.length) return; // 等的時候完整的那一份已經讀到了：以它為準
+    const thisYear = Number(todayTPE().slice(0, 4));
+    const years = new Set<number>(d.years.filter((y) => y >= 2000 && y <= thisYear && (y !== thisYear || d.n > 0)));
+    if (d.n > 0) years.add(thisYear);
+    festivalYearsNow = Array.from(years).sort((a, b) => b - a);
+    festivalKeys = new Set(d.titles.map((t) => communityKey(t)));
+  })();
+  festivalPeekJob = job;
+  return job;
+}
+/** 這個片名鍵可能是今年的影展片嗎：摘要說沒有就不用為它去讀完整的影展檔（沒有摘要就當成可能） */
+async function festivalMaybe(key: string): Promise<boolean> {
+  if (festivalsNow.length) return true;
+  await Promise.race([festivalsPeek(), delay(1500)]);
+  return festivalsNow.length > 0 || !festivalKeys || festivalKeys.has(key);
+}
+/** 有影展資料的年份，新的在前（要先 loadFestivals 或 festivalsPeek 過） */
 export const festivalYears = (): number[] => festivalYearsNow;
 /** 「影展」分類要不要出現：今年有影展，或有往年的可以回顧 */
 export const festivalsAny = (): boolean => festivalsNow.length > 0 || festivalYearsNow.length > 0;

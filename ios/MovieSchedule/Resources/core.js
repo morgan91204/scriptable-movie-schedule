@@ -32,6 +32,7 @@
     FEEDBACK_CATS: () => FEEDBACK_CATS,
     FEEDBACK_MAX: () => FEEDBACK_MAX,
     FEEDBACK_STATUS: () => FEEDBACK_STATUS,
+    FESTIVAL_INDEX_URL: () => FESTIVAL_INDEX_URL,
     FESTIVAL_URL: () => FESTIVAL_URL,
     FORMATS: () => FORMATS,
     GENRES: () => GENRES,
@@ -214,6 +215,7 @@
     festivalTrailer: () => festivalTrailer,
     festivalYears: () => festivalYears,
     festivalsAny: () => festivalsAny,
+    festivalsPeek: () => festivalsPeek,
     festivalsReady: () => festivalsReady,
     fidKnown: () => fidKnown,
     fidPick: () => fidPick,
@@ -1489,7 +1491,7 @@ function parseTwMovieDay(doc) {
     try {
       if (!version || cacheGet("cache-version.txt") === version) return;
       const thisYear = Number(todayTPE().slice(0, 4));
-      const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
+      const names = ["meta2.json", "ratings-years3.json", "boxoffice-years3.json", "boxoffice5.json", "boxoffice-weeks.json", "upcoming.json", "festival.json", "festival-index.json", "official.json", "showtimes.json", "tw-near.json", "tw-far.json", "tw-movies.json"];
       for (let y = 2016; y <= thisYear; y++) names.push(`intro-${y}.json`, `festival-${y}.json`);
       for (const n of names) if (cacheGet(n)) cacheSet(n, "");
       cacheSet("cache-version.txt", version);
@@ -3070,6 +3072,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function festStill(title) {
     const k = communityKey(title);
     if (festStillGiven[k]) return festStillGiven[k];
+    if (!await festivalMaybe(k)) return "";
     const list = festivalsNow.length ? festivalsNow : await Promise.race([loadFestivals().catch(() => []), delay(1500).then(() => [])]);
     let best = "", at = "";
     for (const f of list) {
@@ -4627,7 +4630,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         return !!r.src && r.fid === fav.fid;
       });
     };
-    const festNow = favs.some((f) => !f.fest) ? await loadFestivals().catch(() => []) : [];
+    let festHit = false;
+    for (const f of favs) if (!f.fest && !festHit && await festivalMaybe(f.key)) festHit = true;
+    const festNow = festHit ? await loadFestivals().catch(() => []) : [];
     const festByKey = (fav) => {
       if (fav.fest) return null;
       let best = null;
@@ -5033,6 +5038,35 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (want === thisYear) return festivalsNow;
     const old = await loadServed(`festival-${want}`, FESTIVAL_URL.replace(/\.json$/, `-${want}.json`), 24 * 30, (d) => Array.isArray(d.festivals)).catch(() => null);
     return festivalSort(old ? old.festivals : []);
+  }
+  var FESTIVAL_INDEX_URL = FESTIVAL_URL.replace(/festival\.json$/, "festival-index.json");
+  var festivalKeys = null;
+  var festivalPeekJob = null;
+  var festivalPeekAt = 0;
+  function festivalsPeek() {
+    if (festivalsNow.length) return Promise.resolve();
+    if (festivalPeekJob && Date.now() - festivalPeekAt < 20 * 6e4) return festivalPeekJob;
+    festivalPeekAt = Date.now();
+    const job = (async () => {
+      const d = await loadServed("festival-index", FESTIVAL_INDEX_URL, 24 * 14, (x) => Array.isArray(x.titles) && Array.isArray(x.years)).catch(() => null);
+      if (!d) {
+        await loadFestivals().catch(() => []);
+        return;
+      }
+      if (festivalsNow.length) return;
+      const thisYear = Number(todayTPE().slice(0, 4));
+      const years = new Set(d.years.filter((y) => y >= 2e3 && y <= thisYear && (y !== thisYear || d.n > 0)));
+      if (d.n > 0) years.add(thisYear);
+      festivalYearsNow = Array.from(years).sort((a, b) => b - a);
+      festivalKeys = new Set(d.titles.map((t) => communityKey(t)));
+    })();
+    festivalPeekJob = job;
+    return job;
+  }
+  async function festivalMaybe(key) {
+    if (festivalsNow.length) return true;
+    await Promise.race([festivalsPeek(), delay(1500)]);
+    return festivalsNow.length > 0 || !festivalKeys || festivalKeys.has(key);
   }
   var festivalYears = () => festivalYearsNow;
   var festivalsAny = () => festivalsNow.length > 0 || festivalYearsNow.length > 0;
@@ -7480,7 +7514,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1108",
+    version: "2026.12.13-1134",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

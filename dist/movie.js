@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.13-1108
+// @movie-schedule-app 電影行程 v2026.12.13-1134
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -89,6 +89,8 @@ var GENRES = {
   37: "西部"
 };
 var GENRE_LIST = Object.keys(GENRES).map((c) => ({ code: Number(c), label: GENRES[Number(c)] }));
+var FESTIVAL_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/festival.json";
+var FESTIVAL_INDEX_URL = FESTIVAL_URL.replace(/festival\.json$/, "festival-index.json");
 var WINDOWS = [
   { id: "soon", label: "接下來 3 小時", from: -1, to: -1, todayOnly: true },
   { id: "morning", label: "中午前", from: 0, to: 12 * 60 },
@@ -2667,6 +2669,7 @@ var CHANGELOG = [
     items: [
       { kind: "better", text: "電影頁籤的篩選改版：搜尋框下面一排按鈕，選了什麼直接寫在按鈕上；月份、影展改成從底部升起的選單，一眼看完，不用左右滑" },
       { kind: "better", text: "左右滑動的選項列（排序、日期）滑到一半不會再自己跳回去" },
+      { kind: "better", text: "打開 App 少下載三分之一的資料；現正上映的清單先顯示前 40 部，往下滑自動接著顯示，切到電影頁籤比較順" },
       { kind: "better", text: "紀念票頁重新排過：票在最上面，場次時間和座位選了馬上更新" }
     ]
   },

@@ -812,6 +812,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const years = Array.from(new Set([...prevYears, ...archYears, ...(festivals.length ? [Number(year)] : [])])).sort((a, b) => b - a);
   fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), years, festivals, tmdbPosters }) + "\n");
   if (festivals.length) fs.writeFileSync(outPath.replace(/\.json$/, `-${year}.json`), JSON.stringify({ updated: Date.now(), festivals }) + "\n");
+  // 摘要 festival-index.json（幾 KB）：App 打開時只讀這一份——有沒有影展（n）、有哪幾年、今年影展片的片名；完整的主檔用到才讀
+  const live = festivals.filter((f) => Array.isArray(f.sessions) && f.sessions.length > 0);
+  const titles = Array.from(new Set(live.flatMap((f) => (f.films || []).map((x) => String(x.title || ""))).filter(Boolean))).sort();
+  fs.writeFileSync(outPath.replace(/festival\.json$/, "festival-index.json"), JSON.stringify({ updated: Date.now(), years, n: live.length, titles }) + "\n");
   // 讀取狀態：result = ok（讀到場次）／empty（官網讀得到但沒有場次，或被擋）／error（連不上）；
   // lastOk = 最近一次讀到場次的時間、since = 目前這個結果從什麼時候開始（連續失敗多久就看這個）
   let oldStatus = {};
