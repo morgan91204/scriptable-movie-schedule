@@ -4,6 +4,15 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-13",
+    date: "2026/12/13",
+    items: [
+      { kind: "better", text: "電影頁籤的篩選改版：搜尋框下面一排按鈕，選了什麼直接寫在按鈕上；月份、影展改成從底部升起的選單，一眼看完，不用左右滑" },
+      { kind: "better", text: "左右滑動的選項列（排序、日期）滑到一半不會再自己跳回去" },
+      { kind: "better", text: "紀念票頁重新排過：票在最上面，場次時間和座位選了馬上更新" },
+    ],
+  },
+  {
     id: "2026-12-12",
     date: "2026/12/12",
     items: [

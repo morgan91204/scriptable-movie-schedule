@@ -1,1 +1,1 @@
-export const DEPLOYED = "2026.12.12-2025";
+export const DEPLOYED = "2026.12.13-1044";

@@ -535,6 +535,42 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chips.scroll::-webkit-scrollbar{display:none}
 .chips.scroll .chip{flex:0 0 auto;min-width:72px}
 .chips.scroll .chip .l{white-space:nowrap}
+/* 篩選列：搜尋框下面一排膠囊（現正上映、即將上映、歷年電影、影展共用）。選項少的在膠囊下面彈出小選單（.fp-m），多的開底部面板（.sh.fl＋.fs-*） */
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-s);margin-top:var(--gap-s)}
+.fp-w{position:relative;display:flex;min-width:0;max-width:100%}
+.fp{display:flex;align-items:center;justify-content:center;gap:2px;height:36px;max-width:100%;padding:0 12px 0 14px;border-radius:18px;background:var(--card);color:var(--fg);font-size:var(--t-sub)}
+.fp:active,.fp-x:active,.fp-o:active,.fs-c:active,.fs-row:active{opacity:.6}
+.fp-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp .cv.ar{color:var(--fg2)}
+.fp.on{background:#0066cc;color:#fff;font-weight:600} /* 深色模式也用深一點的藍：白字在亮藍上對比不到 4.5 */
+.fp.on .cv.ar{color:#fff}
+.fp-x{display:flex;align-items:center;justify-content:center;height:36px;padding:0 6px;color:var(--accent);font-size:var(--t-sub)}
+.fp-bg{position:fixed;inset:0;z-index:58}
+.fp-m{position:absolute;z-index:59;top:calc(100% + 6px);left:0;min-width:200px;max-width:calc(100vw - 2 * var(--gut));border-radius:14px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.22),0 0 0 1px var(--line);overflow:hidden;animation:fadein .12s ease-out}
+.fp-o{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-m);width:100%;min-height:46px;padding:0 var(--inset);color:var(--fg);font-size:var(--t-body);text-align:left;white-space:nowrap}
+.fp-o+.fp-o{border-top:1px solid var(--line)}
+.fp-o small{color:var(--fg2);font-size:var(--t-foot);font-weight:400}
+.fp-o.on{color:var(--accent);font-weight:600}
+.fp-n{margin:0;padding:10px var(--inset);border-top:1px solid var(--line);color:var(--fg2);font-size:var(--t-foot);line-height:1.5;white-space:normal;width:260px;max-width:100%}
+.sh.fl .fs-body{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
+.fs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap-s)}
+.fs-c{display:flex;flex-direction:column;align-items:center;justify-content:center;height:56px;border-radius:12px;background:var(--chip);color:var(--fg)}
+.fs-c b{font-size:var(--t-body);font-weight:600}
+.fs-c small{margin-top:2px;font-size:var(--t-cap2);color:var(--fg2)}
+.fs-c.on{background:#0066cc;color:#fff}
+.fs-c.on small{color:#fff}
+.fs-seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--chip);margin-bottom:var(--gap-s)}
+.fs-seg button{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;height:34px;border-radius:9px;color:var(--fg);font-size:var(--t-sub);white-space:nowrap}
+.fs-seg .on{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fs-row{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-m);width:100%;min-height:56px;padding:8px 0;color:var(--fg);text-align:left}
+.fs-row+.fs-row{border-top:1px solid var(--line)}
+.fs-b{min-width:0;display:flex;flex-direction:column;gap:2px}
+.fs-b b{font-size:var(--t-body);font-weight:600}
+.fs-b small{color:var(--fg2);font-size:var(--t-foot)}
+.fs-row.on .fs-b b{color:var(--accent)}
+.fs-r{flex:none;display:flex;align-items:center;max-width:60%;color:var(--fg2);font-size:var(--t-sub)}
+.fs-row.on .fs-r{color:var(--accent)}
+.fs-ck{flex:none;width:8px;height:15px;margin-right:6px;border:solid var(--accent);border-width:0 2.4px 2.4px 0;transform:translateY(-2px) rotate(45deg)}
 .sortbar{display:flex;align-items:center;gap:6px;padding:0;margin-top:6px}
 .sortbar .lbl{flex:none;font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
 .sortbar .chips{flex:1;min-width:0;padding:6px 0}
@@ -1968,11 +2004,13 @@ var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}v
 // 可左右滑的選項列：第一次出現時把選中的那一顆捲到中間；之後記住使用者滑到哪裡（用這一列的內容當記號），
 // 重畫時留在原本的位置——不然滑到右邊點了一個日期，中間經過「讀取中」再畫回來，整列又跳回最左邊。
 // 只有選中的全都不在畫面上（例如按了「回到最新」）才捲過去
-var stripPos={};function stripKey(el){return (el.textContent||'').replace(/\s+/g,'').slice(0,300)}
+var stripPos={},stripSel={};function stripKey(el){return (el.textContent||'').replace(/\s+/g,'').slice(0,300)}
 document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft},true);
 function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
   var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
-  if(stripPos[k]!==undefined){el.scrollLeft=stripPos[k];var seen=false;for(var j=0;j<ons.length;j++){var l=ons[j].offsetLeft-el.offsetLeft-el.scrollLeft;if(l+ons[j].offsetWidth>0&&l<el.clientWidth){seen=true;break}}if(!seen)center()}
+  var sk=[].map.call(ons,function(x){return x.textContent}).join('|'),same=stripSel[k]===sk;stripSel[k]=sk;
+  if(stripPos[k]!==undefined&&same){el.scrollLeft=stripPos[k];} // 選的沒換：留在使用者滑到的地方（之前選中的不在畫面上就會被拉回去，補畫海報時一直跳）
+  else if(stripPos[k]!==undefined){el.scrollLeft=stripPos[k];var seen=false;for(var j=0;j<ons.length;j++){var l=ons[j].offsetLeft-el.offsetLeft-el.scrollLeft;if(l+ons[j].offsetWidth>0&&l<el.clientWidth){seen=true;break}}if(!seen)center()}
   else center();}}
 // 用滑鼠的裝置（電腦）：可左右滑的那幾排（日期、年份、排序）沒辦法用手指滑——
 // 滑鼠移上去時在左右兩邊浮出「‹ ›」可以點，也可以直接按住拖著滑。只在有滑鼠的裝置啟用，手機、平板的畫面完全不變
@@ -2100,9 +2138,10 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   var kept=typing&&renderAround(root,cur,html);
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();nwFit();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
+  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();menuFit();nwFit();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
+function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}
 function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh');if(!vv||!s)return;
   var kb=window.innerHeight-vv.height>120||vv.offsetTop>1;
   if(!kb){if(s.style.top){s.style.top='';s.style.bottom='';s.style.height='';}return;}

@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
   runtimeOver, runtimeLabel, identOverOf, tmdbOfImdb, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
@@ -47,6 +47,8 @@ declare const IS_WEB: boolean;
 declare const RETIRED: boolean; // 這一份是不是已停止服務的 Scriptable 版（只顯示說明、帶到網頁版）
 
 type View = () => string | Promise<string>;
+/** 篩選列上的一顆膠囊：有 menu 的在下面彈出小選單，有 onTap 的自己處理（開一頁清單），都沒有的開同一個 id 的底部面板 */
+type FiltPill = { id: string; text: string; on?: boolean; note?: string; onTap?: () => void; menu?: { label: string; sub?: string; on: boolean; onTap: () => void }[] };
 
 /** 電影頁頂端要用的資料：預告／海報（x）、三大評分（r）、海報網址（p）、片刻評分（c：undefined 讀取中、false 讀不到） */
 type Extras = { x: MovieExtras | null; r: Ratings | null; p: string; px: Promise<MovieExtras | null>; loading: boolean; c: Community | false | undefined; genres: string[] };
@@ -8744,19 +8746,72 @@ class App {
   movieQuery = "";
   soonWhen = ""; // 即將上映的篩選：上映時間（"" 全部、"2w" 兩週內、"2026-12" 某個月）
   soonState = ""; // 場次狀態（"" 全部、"open" 可查場次、"wait" 尚未開放）
-  soonOpen = ""; // 目前展開哪一組篩選
   soonShut: string[] = []; // 收合起來的月份
   /** 電影分頁上方的切換：上映中／票房排行 */
   movieMode: "box" | "soon" | "year" | "fest" = "box"; // box = 現正上映（含票房排行）；year = 歷年電影（某幾年上映的片，含已下檔）
   movieModeChips(): string {
     return (
       <Chips tabs>
-        <Chip label="現正上映" muted={this.movieMode !== "box"} onTap={() => { this.movieMode = "box"; this.boxOpen = ""; }} />
-        <Chip label="即將上映" muted={this.movieMode !== "soon"} onTap={() => { this.movieMode = "soon"; }} />
-        <Chip label="歷年電影" muted={this.movieMode !== "year"} onTap={() => { this.movieMode = "year"; this.boxOpen = ""; }} />
+        <Chip label="現正上映" muted={this.movieMode !== "box"} onTap={() => { this.movieMode = "box"; this.filt = ""; }} />
+        <Chip label="即將上映" muted={this.movieMode !== "soon"} onTap={() => { this.movieMode = "soon"; this.filt = ""; }} />
+        <Chip label="歷年電影" muted={this.movieMode !== "year"} onTap={() => { this.movieMode = "year"; this.filt = ""; }} />
         {/* 有進行中或即將開始的影展才會出現 */}
-        {festivalsAny() ? <Chip label="影展" muted={this.movieMode !== "fest"} onTap={() => { this.movieMode = "fest"; }} /> : null}
+        {festivalsAny() ? <Chip label="影展" muted={this.movieMode !== "fest"} onTap={() => { this.movieMode = "fest"; this.filt = ""; }} /> : null}
       </Chips>
+    );
+  }
+
+  // ── 篩選列（現正上映、即將上映、歷年電影、影展共用）──
+  // 搜尋框下面一排膠囊，一個篩選一顆：選項少的在膠囊下面彈出小選單，選項多的從底部升起面板；有選條件的那顆變藍、直接寫選了什麼。
+  // 都是點了馬上生效（篩選用的面板，不用送出鈕）
+  filt = ""; // 目前打開哪一個選單／面板（"soon.when" 這種；空 = 都關著）
+  filtAnim = false; // 面板剛打開的那一次才播升起的動畫（之後原地補畫不重播）
+  filtToggle(id: string): void { this.filtAnim = this.filt !== id; this.filt = this.filt === id ? "" : id; }
+  filtBar(pills: (FiltPill | null | false)[], clear?: () => void): string {
+    const close = () => { this.filt = ""; };
+    return (
+      <div class="fbar">
+        {(pills.filter(Boolean) as FiltPill[]).map((p) => {
+          const open = this.filt === p.id && !!p.menu;
+          return (
+            <span class="fp-w">
+              <button class={"fp" + (p.on ? " on" : "")} aria-haspopup="true" aria-expanded={this.filt === p.id ? "true" : "false"} onTap={p.onTap || (() => this.filtToggle(p.id))}>
+                <span class="fp-t">{esc(p.text)}</span><i class="cv ar d" aria-hidden="true" />
+              </button>
+              {open ? (
+                <>
+                  <div class="fp-bg" role="button" aria-label="關閉選單" onTap={close} />
+                  <div class="fp-m" role="menu">
+                    {p.menu!.map((o) => (
+                      <button class={"fp-o" + (o.on ? " on" : "")} role="menuitemradio" aria-checked={o.on ? "true" : "false"} onTap={() => { this.filt = ""; o.onTap(); }}>
+                        <span>{esc(o.label)}</span>{o.sub ? <small>{esc(o.sub)}</small> : null}
+                      </button>
+                    ))}
+                    {p.note ? <p class="fp-n">{esc(p.note)}</p> : null}
+                  </div>
+                </>
+              ) : null}
+            </span>
+          );
+        })}
+        {clear ? <button class="fp-x" onTap={() => { this.filt = ""; clear(); }}>清除</button> : null}
+      </div>
+    );
+  }
+  /** 從底部升起的篩選面板（id 跟膠囊的一樣）：沒打開就不畫 */
+  filtSheet(id: string, title: string, body: string): string {
+    if (this.filt !== id) return "";
+    const anim = this.filtAnim; this.filtAnim = false;
+    const close = () => { this.filt = ""; };
+    return (
+      <>
+        <div class="sh-bg" role="button" aria-label="關閉" onTap={close} />
+        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label={title}>
+          <button class="sh-grab" aria-label="關閉" onTap={close}><i aria-hidden="true" /></button>
+          <div class="sh-hd"><b>{esc(title)}</b><button class="sh-r" onTap={close}>完成</button></div>
+          <div class="sh-body fl-body fs-body">{body}</div>
+        </div>
+      </>
     );
   }
 
@@ -8765,7 +8820,6 @@ class App {
   festDate = ""; // 看哪一天（空 = 今天或影展第一天）
   festQuery = ""; // 影展裡搜尋片名（搜這一年的所有影展）
   festTab = ""; // 看「進行中・即將開始」(live) 還是「已結束」(past)；空的 = 自動
-  festOpen = ""; // 目前展開哪一組篩選（年份／狀態／影展；空 = 都收合）
   festYear = 0; // 看哪一年（0 = 今年；今年還沒有就是最近有資料的那一年）
   async festivalListView(): Promise<string> {
     const list = await loadFestivals(this.festYear || undefined);
@@ -8786,35 +8840,34 @@ class App {
     const fThumb = await this.listThumbs((hits ? hits.map((x) => x.film) : day.map((x) => x.film)).map((film) => ({ key: film.id + "|" + film.title, job: () => festPoster(film.title, film.poster) })), 300);
     const thisYear = Number(todayTPE().slice(0, 4));
     const tabNow = pick.tabs.find((t) => t.id === pick.tab);
-    // 收合的篩選：一行「名稱　目前選的 ▸」，點了展開（一次只展開一個）；只有一個選項的不能展開
-    const fold = (id: string, title: string, summary: string, can = true) => (
-      <Item kv tone={can ? "pick" : undefined} title={title} right={can ? `${summary} ${this.festOpen === id ? "▾" : "▸"}` : summary} chevron={false} onTap={can ? () => { this.festOpen = this.festOpen === id ? "" : id; } : undefined} />
-    );
+    // 篩選列：年份（選項少，小選單）、影展（底部面板：上面切「進行中・即將開始／已結束」，下面一列一個影展）
+    const festBar = this.filtBar([
+      years.length > 1 && { id: "fest.year", text: `${year}${year === thisYear ? "（今年）" : ""}`, menu: years.map((y) => ({ label: `${y}`, sub: y === thisYear ? "今年" : "", on: y === year, onTap: () => { this.festYear = y; this.festTab = ""; this.festId = ""; this.festDate = ""; } })) },
+      (pick.items.length > 1 || pick.tabs.length > 1) ? { id: "fest.pick", text: f.name, on: true } : null,
+    ]);
+    const festSheet = this.filtSheet("fest.pick", "影展", (
+      <>
+        {pick.tabs.length > 1 ? (
+          <div class="fs-seg" role="tablist">
+            {pick.tabs.map((t) => <button class={t.id === pick.tab ? "on" : ""} role="tab" aria-selected={t.id === pick.tab ? "true" : "false"} onTap={() => { this.festTab = t.id; this.festId = ""; this.festDate = ""; }}>{esc(`${t.label} ${t.count}`)}</button>)}
+          </div>
+        ) : null}
+        <div class="fs-list">
+          {pick.items.map((x) => (
+            <button class={"fs-row" + (x.id === f.id ? " on" : "")} aria-pressed={x.id === f.id ? "true" : "false"} onTap={() => { this.festId = x.id; this.festDate = ""; this.filt = ""; }}>
+              <span class="fs-b"><b>{esc(x.name)}</b><small>{esc(`${festivalPeriod(x)}・${festivalStateLabel(x)}`)}</small></span>
+              {x.id === f.id ? <i class="fs-ck" aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </div>
+      </>
+    ));
     return (
       <Page title="依電影找場次" subtitle={`${f.name}｜${festivalStatusLine(f)}`} onBack={() => this.back()}>
         {this.movieModeChips()}
         <Search mag value={this.festQuery} placeholder={`搜尋 ${year} 年影展的片名`} onInput={(t) => { this.festQuery = t; }} />
-        {/* 年份、狀態、影展收合成三行（跟年度排行的篩選同一種樣式），點了才展開；選好就自動收起來 */}
-        <Section hint={this.festOpen === "fest" && pick.items.length > 3 ? "可以左右滑動" : ""}>
-          {years.length > 1 ? fold("year", "年份", `${year}${year === thisYear ? "（今年）" : ""}`) : null}
-          {years.length > 1 && this.festOpen === "year" ? (
-            <Chips scroll>
-              {years.map((y) => <Chip label={`${y}`} sub={y === thisYear ? "今年" : ""} muted={y !== year} onTap={() => { this.festYear = y; this.festTab = ""; this.festId = ""; this.festDate = ""; this.festOpen = ""; }} />)}
-            </Chips>
-          ) : null}
-          {pick.tabs.length > 1 ? fold("tab", "狀態", `${tabNow ? tabNow.label : ""}（${tabNow ? tabNow.count : 0} 個）`) : null}
-          {pick.tabs.length > 1 && this.festOpen === "tab" ? (
-            <Chips>
-              {pick.tabs.map((t) => <Chip label={t.label} sub={`${t.count} 個影展`} muted={t.id !== pick.tab} onTap={() => { this.festTab = t.id; this.festId = ""; this.festDate = ""; this.festOpen = pick.tabs.find((x) => x.id === t.id)!.count > 1 ? "fest" : ""; }} />)}
-            </Chips>
-          ) : null}
-          {fold("fest", "影展", pick.items.length > 1 ? `${f.name}（${festivalChipNote(f)}）` : `${f.name}（${festivalChipNote(f)}）`, pick.items.length > 1)}
-          {pick.items.length > 1 && this.festOpen === "fest" ? (
-            <Chips scroll>
-              {pick.items.map((x) => <Chip label={x.name} sub={festivalChipNote(x)} muted={x.id !== f.id} onTap={() => { this.festId = x.id; this.festDate = ""; this.festOpen = ""; }} />)}
-            </Chips>
-          ) : null}
-        </Section>
+        {festBar}
+        {festSheet}
         {hits ? (
           <Section title={`「${this.festQuery.trim()}」｜${hits.length} 部`} hint="搜尋這一年所有影展的片名，不分日期。清空搜尋欄就回到每天的片單。">
             {hits.map(({ f: hf, film, sessions }) => (
@@ -8953,7 +9006,6 @@ class App {
   boxStatus = ""; // 歷年電影只看上映中（now）／已下檔（off）；空 = 全部
   boxIssuer: string[] = []; // 只看哪幾家發行商（可以複選；空 = 全部）
   boxFewLast = true; // 依 IMDb 排時，評分人數少的片排在後面（關掉就照分數一起排）
-  boxOpen = ""; // 目前展開哪一組篩選（週次／年份／出品國別；空 = 都收合）
   // 排法與方向：「現正上映」和「歷年電影」兩個頁籤各記各的（空 = 第一種；asc = 反過來排）
   sortBy: Record<string, string> = { now: "", year: "" };
   ascBy: Record<string, boolean> = { now: false, year: false };
@@ -8974,7 +9026,7 @@ class App {
     if (seen >= end) return "";
     return (
       <div class="newbar">
-        <button class="newbar-main" onTap={() => { mark(); this.movieMode = "box"; this.sortBy.now = "week"; this.ascBy.now = false; this.boxWeek = ""; this.boxOpen = ""; }}>
+        <button class="newbar-main" onTap={() => { mark(); this.movieMode = "box"; this.sortBy.now = "week"; this.ascBy.now = false; this.boxWeek = ""; }}>
           <b>新一週的票房排行出爐</b>
           <span>{esc(board.boxRange)} 全台票房，點一下看排行</span>
         </button>
@@ -9038,10 +9090,6 @@ class App {
       );
     };
     const filterN = [board.selCountries.length, board.selIssuers.length, board.selGenres.length, board.statusSel ? 1 : 0].filter(Boolean).length;
-    // tone：pick = 平行選項（一定選著其中一個，框起來表示可以換）；on = 正在篩選（不是全部）
-    const fold = (id: string, title: string, summary: string, tone?: "pick" | "on") => (
-      <Item kv tone={tone} title={title} right={`${summary} ${this.boxOpen === id ? "▾" : "▸"}`} chevron={false} onTap={() => { this.boxOpen = this.boxOpen === id ? "" : id; }} />
-    );
     // 片名下面的小字：國別、上映日、戲院數、累計票房一段一段排（整段換行、不截字）。今年上映的日期不寫年份，省一點寬度；累計、票房這種數字排最後
     const yNow = todayTPE().slice(0, 4);
     const infoSegs = (lines: string[]): string[] => {
@@ -9086,48 +9134,42 @@ class App {
             <span class="more-hint" aria-hidden="true">›</span>
           </div>
         ) : null}
-        {/* 評分來源、週次、出品國別預設收合成一行，點了才展開 */}
-        {board.weeks.length > 1 || countries.length > 1 || board.rates.length > 1 || board.issuers.length > 1 ? (
-          <Section hint={this.boxOpen === "rate" ? "番茄指數是影評的分數、爆米花指數是觀眾的分數（都來自爛番茄）；片刻評分是這個 App 的使用者打的。" : ""}>
-            {/* 年份、出品國別、發行商都是點了進一頁清單（可複選） */}
-            {board.scope === "year" && years.length > 1 ? <Item kv tone={selYears.length === years.length ? undefined : "on"} title="年份" right={selYears.length === years.length ? `全部（${years[years.length - 1]}–${years[0]}）` : selYears.length > 4 ? `已選 ${selYears.length} 年` : selYears.join("、")} onTap={() => this.go(() => this.boxPickView("year"))} /> : null}
-            {board.rates.length > 1 ? fold("rate", "評分來源", board.rateSummary, "pick") : null}
-            {board.rates.length > 1 && this.boxOpen === "rate" ? (
-              <Chips scroll>
-                {board.rates.map((r) => <Chip label={r.label} muted={board.rate !== r.id} onTap={() => { this.boxRate = r.id; }} />)}
-              </Chips>
-            ) : null}
-            {/* 評分人數少的片（分數不太準）要不要排在後面：點一下切換，不用展開 */}
+        {/* 篩選列：年份、評分來源、狀態各一顆；出品國別、發行商、類別放得下就各一顆，放不下收進「更多篩選」 */}
+        {(() => {
+          const pick = (kind: "year" | "country" | "issuer" | "genre") => () => { this.filt = ""; this.pickQuery = ""; this.go(() => this.boxPickView(kind)); };
+          const allYears = selYears.length === years.length;
+          const base: (FiltPill | null | false)[] = [
+            board.scope === "year" && years.length > 1 && { id: "box.year", text: allYears ? `${years[years.length - 1]}–${years[0]}` : selYears.length > 2 ? `已選 ${selYears.length} 年` : selYears.join("、"), onTap: pick("year") },
+            board.rates.length > 1 && { id: "box.rate", text: (board.rates.find((x) => x.id === board.rate) || board.rates[0]).label, note: "番茄指數是影評的分數、爆米花指數是觀眾的分數（都來自爛番茄）；片刻評分是片友打的。", menu: board.rates.map((x) => ({ label: x.label, on: x.id === board.rate, onTap: () => { this.boxRate = x.id; } })) },
+            board.statusPicks ? { id: "box.status", text: board.statusSel ? board.statusPicks.find((x) => x.id === board.statusSel)!.label : "狀態", on: !!board.statusSel, menu: board.statusPicks.map((x) => ({ label: x.label, sub: `${x.count} 部`, on: x.id === (board.statusSel || ""), onTap: () => { this.boxStatus = x.id; } })) } : null,
+          ];
+          const three = [
+            countries.length > 1 ? { kind: "country" as const, name: "出品國別", n: board.selCountries.length, sum: board.countrySummary } : null,
+            board.issuers.length > 1 ? { kind: "issuer" as const, name: "發行商", n: board.selIssuers.length, sum: board.issuerSummary } : null,
+            board.genres.length ? { kind: "genre" as const, name: "類別", n: board.selGenres.length, sum: board.genreSummary } : null,
+          ].filter(Boolean) as { kind: "country" | "issuer" | "genre"; name: string; n: number; sum: string }[];
+          const fold = three.length > 1 && base.filter(Boolean).length + three.length > 4; // 一排放不下：三種收成一顆
+          const onN = three.filter((x) => x.n).length;
+          const pills = fold ? [...base, { id: "box.more", text: onN ? `更多篩選・${onN}` : "更多篩選", on: onN > 0 }]
+            : [...base, ...three.map((x) => ({ id: "box." + x.kind, text: x.n ? x.sum : x.name, on: x.n > 0, onTap: pick(x.kind) }))];
+          const clear = filterN ? () => { this.boxCountry = []; this.boxIssuer = []; this.boxGenre = []; this.boxStatus = ""; } : undefined;
+          return this.filtBar(pills, clear) + (fold ? this.filtSheet("box.more", "更多篩選", (
+            <div class="fs-list">
+              {three.map((x) => (
+                <button class={"fs-row" + (x.n ? " on" : "")} onTap={pick(x.kind)}>
+                  <span class="fs-b"><b>{esc(x.name)}</b></span><span class="fs-r">{esc(x.sum)}<i class="cv ar r" aria-hidden="true" /></span>
+                </button>
+              ))}
+            </div>
+          )) : "");
+        })()}
+        {/* 週次、評分人數少的片：各一列，直接在列上切換 */}
+        {board.weeks.length > 1 || board.fewOption ? (
+          <Section>
+            {/* 評分人數少的片（分數不太準）要不要排在後面：點一下切換 */}
             {board.fewOption ? <Item kv tone="pick" title={board.rate === "community" ? "未滿人數的片" : "評分人數少的片"} right={board.fewLast ? (board.rate === "community" ? "排在中間 ⇄" : "排在後面 ⇄") : "照分數一起排 ⇄"} chevron={false} onTap={() => { this.boxFewLast = !this.boxFewLast; }} /> : null}
             {/* 週次：一列就能前後換（‹ 上一週、› 下一週）；點中間那格開系統選單直接跳到某一週。正在看過去的週次時中間那格變藍色 */}
             {board.weeks.length > 1 ? weekRow() : null}
-            {board.statusPicks ? fold("status", "狀態", board.statusPicks.find((x) => x.id === (board.statusSel || ""))!.label + (board.statusSel ? `（${board.entries.length} 部）` : ""), board.statusSel ? "on" : undefined) : null}
-            {board.statusPicks && this.boxOpen === "status" ? (
-              <Chips scroll>
-                {board.statusPicks.map((x) => <Chip label={x.label} sub={`${x.count} 部`} muted={x.id !== (board.statusSel || "")} onTap={() => { this.boxStatus = x.id; this.boxOpen = ""; }} />)}
-              </Chips>
-            ) : null}
-            {/* 出品國別、發行商選項很多：點了進一頁清單（可搜尋、可複選），不用橫向滑 */}
-            {/* 出品國別、發行商、類別預設收成一列「篩選」（省三列，第一部片才不會被擠到畫面下半）；點了展開，有選條件時這一列寫選了哪幾項 */}
-            {(() => {
-              const three = [countries.length > 1, board.issuers.length > 1, board.genres.length > 0].filter(Boolean).length;
-              const on = [board.selCountries.length ? "出品國別" : "", board.selIssuers.length ? "發行商" : "", board.selGenres.length ? "類別" : ""].filter(Boolean);
-              const rowsHtml = (
-                <>
-                  {countries.length > 1 ? <Item kv tone={board.selCountries.length ? "on" : undefined} title="出品國別" right={board.countrySummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("country")); }} /> : null}
-                  {board.issuers.length > 1 ? <Item kv tone={board.selIssuers.length ? "on" : undefined} title="發行商" right={board.issuerSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("issuer")); }} /> : null}
-                  {board.genres.length ? <Item kv tone={board.selGenres.length ? "on" : undefined} title="類別" right={board.genreSummary} onTap={() => { this.pickQuery = ""; this.go(() => this.boxPickView("genre")); }} /> : null}
-                </>
-              );
-              if (three < 2) return rowsHtml;
-              const all = [countries.length > 1 ? "出品國別" : "", board.issuers.length > 1 ? "發行商" : "", board.genres.length ? "類別" : ""].filter(Boolean);
-              // 還沒選：可以篩哪幾種直接寫在標題（靠左一句話，右邊只留箭頭，不會一長串字擠在右邊）；選了才在右邊寫選了哪幾種
-              const head = on.length ? fold("filt", "篩選", `已選 ${on.join("、")}`, "on")
-                : <Item title={`依${all.join("、")}篩選`} right={this.boxOpen === "filt" ? "▾" : "▸"} chevron={false} onTap={() => { this.boxOpen = this.boxOpen === "filt" ? "" : "filt"; }} />;
-              return head + (this.boxOpen === "filt" ? rowsHtml : "");
-            })()}
-            {/* 有篩選（國別、發行商、類別、狀態）時多一列，一次全部解掉；年份、週次各自在自己那一列改 */}
-            {filterN ? <Item title={`✕ 清除篩選（${filterN} 項）`} accent chevron={false} onTap={() => { this.boxCountry = []; this.boxIssuer = []; this.boxGenre = []; this.boxStatus = ""; }} /> : null}
           </Section>
         ) : null}
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
@@ -9211,10 +9253,6 @@ class App {
     if (this.movieMode === "box" || this.movieMode === "year") return this.boxOfficeView();
     // 即將上映：場次通已經有場次的片＋還沒有場次的片（伺服器整理的近期上映片單），依上映月份分段
     const board = await loadSoonBoard(this.movieQuery, { when: this.soonWhen, state: this.soonState });
-    // 兩個篩選收合成兩行（跟影展、歷年電影同一種樣式），點了才展開；選好就自動收起來
-    const fold = (id: string, title: string, summary: string, on: boolean) => (
-      <Item kv tone={on ? "on" : undefined} title={title} right={`${summary} ${this.soonOpen === id ? "▾" : "▸"}`} chevron={false} onTap={() => { this.soonOpen = this.soonOpen === id ? "" : id; }} />
-    );
     const list = board.groups.flatMap((g) => g.items);
     prefetchPosters(list.filter((e) => e.m).map((e) => e.m as TwMovie)); // 背景先抓海報，進電影頁就不用等
     // 每一列的小海報：手機上記過、伺服器查好的立刻有；要上網找的最多等 0.6 秒，其餘每好一批就在原位補畫
@@ -9248,20 +9286,26 @@ class App {
       <Page title="依電影找場次" subtitle={`即將上映 ${board.total} 部｜${board.open} 部可查場次`} onBack={() => this.back()}>
         {this.movieModeChips()}
         <Search mag value={this.movieQuery} placeholder="在即將上映裡搜尋片名" onInput={(t) => { this.movieQuery = t; }} />
-        <Section hint={this.soonOpen === "when" && board.whens.length > 4 ? "可以左右滑動" : ""}>
-          {fold("when", "上映時間", board.whenLabel, !!board.when)}
-          {this.soonOpen === "when" ? (
-            <Chips scroll>
-              {board.whens.map((w) => <Chip label={w.label} sub={`${w.count} 部`} muted={w.id !== board.when} onTap={() => { this.soonWhen = w.id; this.soonOpen = ""; }} />)}
-            </Chips>
-          ) : null}
-          {fold("state", "場次", board.stateLabel, !!board.state)}
-          {this.soonOpen === "state" ? (
-            <Chips scroll>
-              {board.states.map((s) => <Chip label={s.label} sub={`${s.count} 部`} muted={s.id !== board.state} onTap={() => { this.soonState = s.id; this.soonOpen = ""; }} />)}
-            </Chips>
-          ) : null}
-        </Section>
+        {/* 篩選列：上映時間（月份多，底部面板排成格子、照年份分組）、場次（三個選項，小選單） */}
+        {this.filtBar([
+          { id: "soon.when", text: board.when ? board.whenLabel : "上映時間", on: !!board.when },
+          { id: "soon.state", text: board.state ? board.stateLabel : "場次", on: !!board.state, menu: board.states.map((x) => ({ label: x.label, sub: `${x.count} 部`, on: x.id === board.state, onTap: () => { this.soonState = x.id; } })) },
+        ], board.when || board.state ? () => { this.soonWhen = ""; this.soonState = ""; } : undefined)}
+        {this.filtSheet("soon.when", "上映時間", (() => {
+          const cell = (w: { id: string; count: number }, label: string) => (
+            <button class={"fs-c" + (w.id === board.when ? " on" : "")} aria-pressed={w.id === board.when ? "true" : "false"} onTap={() => { this.soonWhen = w.id; this.filt = ""; }}><b>{esc(label)}</b><small>{w.count} 部</small></button>
+          );
+          const isMonth = (id: string) => /^\d{4}-\d\d$/.test(id);
+          const yearsOf = Array.from(new Set(board.whens.filter((w) => isMonth(w.id)).map((w) => w.id.slice(0, 4))));
+          return (
+            <>
+              <div class="fl-g"><div class="fs-grid">{board.whens.filter((w) => !isMonth(w.id)).map((w) => cell(w, w.label))}</div></div>
+              {yearsOf.map((y) => (
+                <div class="fl-g"><span class="fl-t">{y} 年</span><div class="fs-grid">{board.whens.filter((w) => w.id.slice(0, 4) === y && isMonth(w.id)).map((w) => cell(w, `${Number(w.id.slice(5, 7))} 月`))}</div></div>
+              ))}
+            </>
+          );
+        })())}
         {/* 每個月份一段，點月份那一列可以收合 */}
         {board.groups.map((g, i) => {
           const shut = this.soonShut.indexOf(monthKey(g.title)) >= 0;
