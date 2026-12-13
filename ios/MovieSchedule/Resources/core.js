@@ -450,6 +450,7 @@
     splitZhEnTitle: () => splitZhEnTitle,
     spoilNote: () => spoilNote,
     streamUrl: () => streamUrl,
+    stripEventWords: () => stripEventWords,
     syncApply: () => syncApply,
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
@@ -2313,6 +2314,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     add(plain(first));
     add(plain(first).replace(/劇場版/g, " "));
     add(plain(first).replace(/[\s:：\-–—_＿]*[\d一二三四五六七八九十百]*[週周]年\s*$/, ""));
+    const ev = stripEventWords(String(title || ""));
+    if (ev !== title) {
+      add(baseTitle(ev));
+      add(plain(baseTitle(ev)));
+    }
     return out;
   }
   function looseSameFilm(a, b) {
@@ -3504,9 +3510,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var moviesCache = null;
   var altSlugs = {};
   var chainAlts = {};
-  var sameMovieKey = (title) => normTitle(baseTitle(title).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
-  function mergeSameMovies(list) {
+  var EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+  var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_WORD + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
+  var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_WORD + "\\s*$");
+  var stripEventWords = (title) => {
+    const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").trim();
+    return Array.from(t).length >= 2 ? t : String(title || "");
+  };
+  var sameMovieKey = (title) => normTitle(baseTitle(stripEventWords(title)).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
+  function mergeSameMovies(list, idOf) {
     const groups = [];
+    const byId = {};
     const byKey = {};
     aliasSeed();
     const byCk = {};
@@ -3518,13 +3532,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const m of list) {
       const to = fwTo(m);
       const k = sameMovieKey((to || m).title);
-      const g = (byKey[k] ||= []).find((x) => to ? x.indexOf(to) >= 0 : x.every((o) => !!fwTo(o) || !o.runtime || !m.runtime || Math.abs(o.runtime - m.runtime) <= 5));
+      const id = idOf ? idOf(m) : "";
+      const g = !to && id && byId[id] || (byKey[k] ||= []).find((x) => to ? x.indexOf(to) >= 0 : x.every((o) => !!fwTo(o) || !o.runtime || !m.runtime || Math.abs(o.runtime - m.runtime) <= 5));
       if (g) g.push(m);
       else {
         const fresh = [m];
-        byKey[k].push(fresh);
+        (byKey[k] ||= []).push(fresh);
         groups.push(fresh);
       }
+      if (id && !byId[id]) byId[id] = g || groups[groups.length - 1];
     }
     return groups.map((g) => {
       if (g.length === 1) return g[0];
@@ -3659,7 +3675,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           m.noShowToday = true;
         }
       }
-      const merged = mergeSameMovies(list);
+      const merged = mergeSameMovies(list, (m) => {
+        const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
+        return !comboIs(m.title) && e && e.im && e.im.id || "";
+      });
       const chain = await Promise.race([chainAll(), delay(1500).then(() => null)]).catch(() => null);
       if (chain) {
         const known = {};
@@ -7632,7 +7651,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1326",
+    version: "2026.12.13-1351",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

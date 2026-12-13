@@ -274,7 +274,8 @@ async function refresh(m) {
       }
     }
   }
-  if (TMDB_TOKEN && !(io && e.imo) && !(e.imk && e.im && e.im.id) && (recheck || !(e.im && e.im.id)) && (!e.ima || recheck || now - e.ima > ((e.imn || 0) >= 3 ? 60 : 14) * DAY)) {
+  if (TMDB_TOKEN && !(io && e.imo) && !(e.imk && e.im && e.im.id) && (recheck || !(e.im && e.im.id)) && (!e.ima || recheck || now - e.ima > ((e.imn || 0) >= 3 ? 60 : 14) * DAY || (!(e.im && e.im.id) && e.imv !== 2 && core.stripEventWords(m.title) !== m.title))) { // imv 2：片名前後有「特別場」的，找片規則改過後再問一次
+    e.imv = 2;
     try {
       const who = await tmdbIdentify(m.title, m.en, Number(core.releaseOf(m.title).slice(0, 4)) || 0);
       e.ima = now;

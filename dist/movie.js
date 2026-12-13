@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.13-1326
+// @movie-schedule-app 電影行程 v2026.12.13-1351
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -56,6 +56,9 @@ function baseTitleRaw(t) {
 }
 var META_PATCH_KEEP = 3 * 36e5;
 var TWP_KEEP = 7 * 864e5;
+var EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_WORD + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
+var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_WORD + "\\s*$");
 var showtimesAt = Date.now();
 var RATE_HIDDEN = (() => {
   try {
@@ -2688,7 +2691,7 @@ var CHANGELOG = [
     id: "2026-12-13",
     date: "2026/12/13",
     items: [
-      { kind: "better", text: "同一部片分成 2D、3D 兩頁的不再拆成好幾列；戲院官網用不同片名寫的同一部片（例如「復仇者聯盟5」）會併進同一部，場次也在同一頁" },
+      { kind: "better", text: "同一部片不再拆成好幾列：分成 2D、3D 兩頁的、片名前面加了「特別場」的、戲院自己取了不同片名的（例如「復仇者聯盟5」），認得出是同一部就併在一起，場次也在同一頁" },
       { kind: "better", text: "只演到昨天的特別場不會再留在現正上映的清單裡（點進去沒有場次）" },
       { kind: "new", text: "連映場看得出是哪幾部了：片名寫成「沙丘＋沙丘：第二部」、海報疊在一起，頁面列出每一部的片長和評分，點了看那部片；各片自己的頁面也會提醒另外有連映場" },
       { kind: "better", text: "電影頁籤的篩選改版：搜尋框下面一排按鈕，選了什麼直接寫在按鈕上；月份、影展改成從底部升起的選單，一眼看完，不用左右滑" },

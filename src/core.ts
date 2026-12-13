@@ -1383,6 +1383,9 @@ export function searchTitles(title: string): string[] {
   add(plain(first).replace(/劇場版/g, " "));
   // 「一一：25周年」（重映字樣只認「週年」，「周年」留在片名上）：再試一次去掉結尾「N周年」的寫法，排在最後、前面的寫法都找不到才用
   add(plain(first).replace(/[\s:：\-–—_＿]*[\d一二三四五六七八九十百]*[週周]年\s*$/, ""));
+  // 「特別場-燕尾蝶 4K全新修復版」：前後標的場次種類不是片名，去掉再找一次（一樣排在最後）
+  const ev = stripEventWords(String(title || ""));
+  if (ev !== title) { add(baseTitle(ev)); add(plain(baseTitle(ev))); }
   return out;
 }
 /** 兩個片名是不是「幾乎確定是同一部片」（寬鬆比對，給伺服器找 TMDB 用；呼叫的地方還要另外確認上映年差一年以內）。
@@ -2702,12 +2705,22 @@ const altSlugs: Record<string, string[]> = {};
 const chainAlts: Record<string, string[]> = {};
 /** 比對「是不是同一部片」用的鍵：去掉重映、修復、特別場之類的裝飾字，異體字當成同一個字 */
 // 結尾的 2D／3D／IMAX／4DX（場次通把同一部片的不同放映格式分成好幾頁：「復仇者聯盟:末日崛起2D」）也去掉；只用在清單併列，不改片名鍵
-const sameMovieKey = (title: string) => normTitle(baseTitle(title).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
+/** 片名前後「特別場」這類場次種類的字（「特別場-燕尾蝶」「神隱少女25週年-第三週特別場」）：不是片名的一部分。只用在清單併列和找片，不改片名鍵 */
+const EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+const EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_WORD + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
+const EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_WORD + "\\s*$");
+export const stripEventWords = (title: string): string => {
+  const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").trim();
+  return Array.from(t).length >= 2 ? t : String(title || "");
+};
+const sameMovieKey = (title: string) => normTitle(baseTitle(stripEventWords(title)).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
 /** 場次通把各家戲院取的不同片名當成不同的片（沙丘／沙丘(重映版)／沙丘_經典重映、來自深淵的「神祕／神秘」）：
  *  去掉裝飾字後片名相同、片長也差不多（差 5 分鐘以內，或有一邊不知道）的併成一筆。
  *  留下片名最單純的那一筆當代表，其他的記在 alts；影城數相加，只要有一筆在上映就算上映中 */
-function mergeSameMovies(list: TwMovie[]): TwMovie[] {
+function mergeSameMovies(list: TwMovie[], idOf?: (m: TwMovie) => string): TwMovie[] {
   const groups: TwMovie[][] = [];
+  // 資料流程認定成同一個電影編號的（片名寫法差很多也一樣：戲院自己取的片名、前面加了場次種類）併成同一列，不看片名和片長
+  const byId: Record<string, TwMovie[]> = {};
   const byKey: Record<string, TwMovie[][]> = {};
   // 管理員合併過的片名（轉址表 fw：舊片名鍵 → 新片名鍵）：新片名也在片單上的話，兩筆併成同一列，不看片長（管理員已經認定是同一部）
   aliasSeed();
@@ -2717,13 +2730,15 @@ function mergeSameMovies(list: TwMovie[]): TwMovie[] {
   for (const m of list) {
     const to = fwTo(m);
     const k = sameMovieKey((to || m).title);
-    const g = (byKey[k] ||= []).find((x) => (to ? x.indexOf(to) >= 0 : x.every((o) => !!fwTo(o) || !o.runtime || !m.runtime || Math.abs(o.runtime - m.runtime) <= 5)));
+    const id = idOf ? idOf(m) : "";
+    const g = (!to && id && byId[id]) || (byKey[k] ||= []).find((x) => (to ? x.indexOf(to) >= 0 : x.every((o) => !!fwTo(o) || !o.runtime || !m.runtime || Math.abs(o.runtime - m.runtime) <= 5)));
     if (g) g.push(m);
     else {
       const fresh = [m];
-      byKey[k].push(fresh);
+      (byKey[k] ||= []).push(fresh);
       groups.push(fresh);
     }
+    if (id && !byId[id]) byId[id] = g || groups[groups.length - 1];
   }
   return groups.map((g) => {
     if (g.length === 1) return g[0];
@@ -2841,7 +2856,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
         m.noShowToday = true;
       }
     }
-    const merged = mergeSameMovies(list);
+    const merged = mergeSameMovies(list, (m) => { const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]); return (!comboIs(m.title) && e && e.im && e.im.id) || ""; });
     // 秀泰官網已經開賣、場次通還沒有頁面的片也放進來（最多等 1.5 秒，等不到這次就先不放）
     const chain = await Promise.race([chainAll(), delay(1500).then(() => null)]).catch(() => null);
     if (chain) {
