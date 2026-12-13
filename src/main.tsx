@@ -195,7 +195,7 @@ const POST_SORTS: { id: string; label: string }[] = [
 /** 版本標籤：特別場這類場次種類畫成有底色的小標籤，其餘照原本的字（tidyLabel） */
 function verLabel(label: string): string {
   const [ev, rest] = labelEvent(tidyLabel(label));
-  return ev ? <span class="ev-wrap"><span class="ev-tag">{esc(ev)}</span>{rest ? <span>{esc(rest)}</span> : null}</span> : esc(tidyLabel(label));
+  return ev ? <span class="ev-wrap">{rest ? <span>{esc(rest)}</span> : null}<span class="ev-tag">{esc(ev)}</span></span> : esc(tidyLabel(label));
 }
 
 class App {
