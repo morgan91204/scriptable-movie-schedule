@@ -1581,9 +1581,10 @@ export interface MetaEntry {
   rda?: number;
   irt?: number; // 管理員認定的那一部的片長（分鐘）：從 IMDb 認定的片照編號向 IMDb 拿；選「照 TMDB」的用 TMDB 的
   irq?: string; // irt 是哪一個 IMDb 編號的（認定換了就不用）
+  cb?: ComboPart[]; // 連映場：這一場排的是哪幾部片（資料流程從片名拆出來、或照管理員指定的補上片長和評分）
   seen?: number; // 最後一次出現在片單上的時間
 }
-export interface MetaFile { updated: number; movies: Record<string, MetaEntry> }
+export interface MetaFile { updated: number; movies: Record<string, MetaEntry>; cbTodo?: string[] /* 看起來是連映場、還沒認定是哪幾部的片名（等管理員指定） */ }
 let metaOn = true;
 /** 伺服器端產生資料時要關掉，不然會讀到自己上一次的結果 */
 export function setMetaEnabled(on: boolean): void {
@@ -2288,7 +2289,10 @@ function latestPosterYear(yp: Record<string, string>, nt: string): string {
   }
   return idx.get(nt) || "";
 }
+/** 連映場只能放一張海報的地方：用第一部的（TMDB 的圖）；還沒認定是哪幾部就不放，不用整串片名去猜 */
+const comboPoster = (title: string): string => { const c = comboOf(title); return c && c[0].p ? "https://image.tmdb.org/t/p/w500" + c[0].p : ""; };
 export function posterLight(title: string, release?: string): Promise<string> {
+  if (comboIs(title)) return Promise.resolve(comboPoster(title));
   if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的（片單、收藏…）：跟電影頁用同一個年份找
   const k = "|" + title;
   const fin = posterFinalGet(title, release); // 電影頁（或別的清單）已經決定用哪一張：用同一張
@@ -2351,6 +2355,7 @@ export function posterLight(title: string, release?: string): Promise<string> {
  *  不走 IMDb（會連評分一起查）和預告縮圖（會搜 YouTube）那兩段。找不到先回預告縮圖或空白，也不記成「查過沒有」：
  *  點進電影頁時照樣完整查，查到的記住（posterFinal），回到清單就是同一張 */
 export function moviePoster(title: string, slug?: string, en?: string, release?: string, quick = false): Promise<string> {
+  if (comboIs(title)) return Promise.resolve(comboPoster(title));
   // 沒帶上映日期來問的（首頁、搜尋、收藏…）：用票房資料裡這部片的上映日，跟電影頁用同一個年份找，才會是同一張
   if (!release) release = releaseOf(title) || undefined;
   const fin = posterFinalGet(title, release); // 清單（或電影頁）已經決定用哪一張：用同一張
@@ -5110,6 +5115,7 @@ async function withTmdb(r: Ratings, title: string, release?: string): Promise<Ra
   return oi && oi.m && oi.tm && mine && oi.id === mine ? { ...r, tmdb: { score: oi.m, votes: oi.mn || 0, url: `https://www.themoviedb.org/movie/${oi.tm}` } } : r;
 }
 export function movieRatings(title: string, en?: string, slug?: string, release?: string): Promise<Ratings> {
+  if (comboIs(title)) return Promise.resolve({}); // 連映場不是一部片：不用整串片名去猜評分（評分在各片的頁面）
   if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的：用票房資料裡的上映日，跟其他地方（海報、電影頁）用同一個年份
   const k = normTitle(title);
   // 同名、不同年的其實是不同電影（例如《驀然回首》2024 的 Look Back 和 2026 的另一部）。
@@ -6040,6 +6046,38 @@ export async function auditMoves(): Promise<{ fw: Record<string, string>; alias:
   const all = await loadOverAll();
   return { fw: all.fw, alias: all.alias };
 }
+/** 資料流程用（tools/todo.mjs）：「電影編號盤點」頁上等管理員處理的項目，一項一個代號——
+ *  none|片名鍵（有使用者資料、還沒有編號）、split|片名鍵|編號（同名對到多個編號，可以分開）、merge|舊鍵|新鍵（同一個編號、片名不同，可以合併）。
+ *  條件照 App 的盤點頁（src/main.tsx 的 adminAuditView）；那一頁的規則改了這裡要一起改。list = 網頁伺服器盤點出來有使用者資料的片 */
+export async function auditTodo(list: { k: string; title: string; diary?: number; gifts?: number; favs?: number; pub?: number }[]): Promise<string[]> {
+  list = list.slice();
+  const rated = await auditRatedKeys().catch(() => [] as string[]);
+  for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, pub: 1 });
+  const ids = list.length ? await auditIdents(list.map((r) => r.title)) : {};
+  const have = new Set(list.map((r) => communityKey(r.title)).concat(list.map((r) => r.k)));
+  const idle = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title)).map((m) => ({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 })); // 連映場不是單一部片：不列成合併候選
+  if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
+  type R = { k: string; title: string; diary?: number; gifts?: number; favs?: number; pub?: number; cc?: number };
+  const got = (r: R) => ids[r.title] || { id: "", src: "" } as AuditIdent;
+  const moves = await auditMoves();
+  const out: string[] = [];
+  for (const r of list) if (!got(r).id) out.push(`none|${r.k}`);
+  const groups: Record<string, R[]> = {};
+  for (const r of [...list, ...idle] as R[]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
+  const size = (r: R) => (r.diary || 0) + (r.gifts || 0) + (r.favs || 0) + (r.pub ? 1 : 0);
+  for (const id of Object.keys(groups)) {
+    if (new Set(groups[id].map((r) => communityKey(r.title))).size < 2) continue;
+    const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === undefined).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length);
+    for (const r of rows.slice(1)) if (r.k !== rows[0].k) out.push(`merge|${r.k}|${rows[0].k}`);
+  }
+  for (const r of list) for (const fid of got(r).multi || []) {
+    const y = (got(r).years || {})[fid] || 0;
+    if (!y || moves.alias[fid] !== undefined || /〔\d{4}〕$/.test(r.k)) continue;
+    if ((got(r).multi || []).some((f) => f !== fid && moves.alias[f] !== undefined)) continue;
+    out.push(`split|${r.k}|${fid}`);
+  }
+  return Array.from(new Set(out));
+}
 /** 盤點用：評分伺服器公開總表裡有評分的片名鍵 */
 export async function auditRatedKeys(): Promise<string[]> {
   const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 600e3)}`, { accept: "application/json" });
@@ -6344,7 +6382,54 @@ export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFil
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */
 export interface IdentOver { id: string; name: string; year: number; rt?: number /* 管理員填的片長（分鐘）：填了就以這個為準 */; rt2?: number /* 片長是一個範圍時的上限 */; rn?: string /* 片長旁邊的一行補充（互動式電影有幾種結局之類） */; rd?: string /* 管理員更正的台灣上映日（來源給錯時） */; rd0?: string /* 更正的是場次來源給的哪個日期：只有上映中的資料流程（tools/meta.mjs）拿它比對，App 不比（同名舊片真正的上映日可能就是這一天） */; nt?: number /* 1 = 只用 IMDb（TMDB 沒有這部片，或選了「只用 IMDb」）：管理員直接填 IMDb 編號，海報照這個編號向 IMDb 拿 */; tr?: number /* 1 = 從 IMDb 認定、選了「照 TMDB」：片長用 TMDB 那一部的 */; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
-type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string>; fw: Record<string, string> };
+/** 連映場的其中一部：IMDb 編號、原文片名、年份、中文片名（t）、TMDB 海報路徑（p）、TMDB 編號（tm）；片長（rt）和 IMDb 分數（s）由資料流程補 */
+export interface ComboPart { id: string; name: string; year: number; t: string; p?: string; tm?: number; rt?: number; s?: number }
+type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string>; fw: Record<string, string>; cb: Record<string, ComboPart[]> };
+let comboNow: Record<string, ComboPart[]> = {};
+const okCombos = (d: unknown): Record<string, ComboPart[]> => {
+  const out: Record<string, ComboPart[]> = {};
+  if (d && typeof d === "object") for (const [k, v] of Object.entries(d as Record<string, unknown>)) if (Array.isArray(v) && v.length >= 2 && v.every((x) => x && /^tt\d+$/.test(String((x as ComboPart).id || "")))) out[k] = v as ComboPart[];
+  return out;
+};
+/** 片名看起來是連映場（兩部以上排在同一場）：有「連映」兩個字，或把兩部片名都用《》寫出來 */
+export const comboLike = (title: string): boolean => /連映|馬拉松場/.test(String(title || "")) || (String(title || "").match(/《[^》]+》/g) || []).length >= 2;
+/** 是連映場（片名看得出來，或管理員指定過） */
+export const comboIs = (title: string): boolean => comboLike(title) || !!comboNow[communityKey(title)];
+/** 這個片名是不是連映場、排的是哪幾部：管理員指定的 → 資料流程從片名拆出來的（meta.json 的 cb）。不是、或還沒認定是 null。
+ *  資料流程補的片長、分數（同一個編號才用）會併進管理員指定的那一份 */
+export function comboOf(title: string): ComboPart[] | null {
+  const e = metaLast && (metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))]);
+  const auto = e && Array.isArray(e.cb) && e.cb.length >= 2 ? e.cb : null;
+  const adm = comboNow[communityKey(title)];
+  if (!adm) return auto;
+  return adm.map((x) => { const m = auto ? auto.find((y) => y.id === x.id) : null; return m ? { ...m, ...x, rt: m.rt, s: m.s } : x; });
+}
+/** 上映中、看起來是連映場但還沒認定是哪幾部的片名（管理員盤點頁用）：資料流程列的，扣掉這台剛指定過的 */
+export const comboTodo = (): string[] => ((metaLast && metaLast.cbTodo) || []).filter((t) => !comboNow[communityKey(t)]);
+/** 連映場顯示用的片名：「沙丘＋沙丘：第二部」；四部以上只寫前兩部「A＋B 等 10 部」（全部寫出來太長，完整的在連映內容裡） */
+export const comboTitle = (parts: ComboPart[]): string => (parts.length > 3 ? `${parts.slice(0, 2).map((x) => x.t || x.name).join("＋")} 等 ${parts.length} 部` : parts.map((x) => x.t || x.name).join("＋"));
+/** 清單的一列要怎麼畫連映場：片名換成「A＋B」、小海報換成疊放的幾張（TMDB 的圖）。不是連映場是 null；還沒認定只有 is */
+export function comboRow(title: string): { t: string; deck: string[] } | null {
+  if (!title || !comboIs(title)) return null;
+  const cb = comboOf(title);
+  if (!cb) return { t: title, deck: [] };
+  return { t: comboTitle(cb), deck: cb.filter((x) => x.p).map((x) => "https://image.tmdb.org/t/p/w154" + x.p) };
+}
+/** 管理員剛指定（或拿掉）連映內容：這台先記下來 */
+export function noteCombo(title: string, cb: ComboPart[] | null): void {
+  const k = communityKey(title);
+  const prev = genreOverMem ? genreOverMem.job : loadOverAll();
+  const job = prev.then((o) => {
+    const n: OverAll = { ...o, cb: { ...o.cb } };
+    if (cb) n.cb[k] = cb; else delete n.cb[k];
+    try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n })); } catch (_) {}
+    comboNow = n.cb;
+    return n;
+  });
+  genreOverMem = { at: Date.now(), job };
+}
+/** 管理員指定的連映內容（全部；盤點頁用） */
+export const combosAdmin = (): Promise<Record<string, ComboPart[]>> => loadOverAll().then((a) => a.cb);
 let genreOverMem: { at: number; job: Promise<OverAll> } | null = null;
 let identOverNow: Record<string, IdentOver> = {};
 let posterOverNow: Record<string, string> = {}; // 最近一次讀到的海報覆蓋（給不能等的地方同步查）
@@ -6353,14 +6438,14 @@ function loadOverAll(): Promise<OverAll> {
   const job = (async (): Promise<OverAll> => {
     let disk: ({ at: number } & Partial<OverAll>) | null = null;
     try { disk = JSON.parse(cacheGet("genre-over.json") || "null"); } catch (_) {}
-    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw) });
+    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb) });
     if (disk && Date.now() - disk.at < 3600e3) return shape(disk);
     try {
       const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
       if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
     return shape(disk);
-  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; overNow = all.over; aliasNow = all.alias; fwNow = all.fw; overLoaded = true; fixListRuntime(); return all; });
+  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; overNow = all.over; aliasNow = all.alias; fwNow = all.fw; comboNow = all.cb; overLoaded = true; fixListRuntime(); return all; });
   genreOverMem = { at: Date.now(), job };
   return job;
 }
@@ -6472,7 +6557,7 @@ export function noteGenreOver(title: string, codes: number[] | null, poster?: st
   const k = overWriteKey(title, release);
   const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} } as OverAll);
   const job = prev.then((o) => {
-    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw };
+    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb };
     if (ident !== undefined) { if (ident) n.idents[k] = ident; else delete n.idents[k]; }
     if (codes) { if (codes.length) n.over[k] = codes; else delete n.over[k]; }
     if (poster !== undefined) { if (poster) n.posters[k] = poster; else delete n.posters[k]; }

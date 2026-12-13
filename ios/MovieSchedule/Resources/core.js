@@ -104,6 +104,7 @@
     auditIdents: () => auditIdents,
     auditMoves: () => auditMoves,
     auditRatedKeys: () => auditRatedKeys,
+    auditTodo: () => auditTodo,
     baseTitle: () => baseTitle,
     bonusFor: () => bonusFor,
     bonusPosts: () => bonusPosts,
@@ -157,6 +158,13 @@
     cinemaPos: () => cinemaPos,
     cinemaSourceWarn: () => cinemaSourceWarn,
     clockLabel: () => clockLabel,
+    comboIs: () => comboIs,
+    comboLike: () => comboLike,
+    comboOf: () => comboOf,
+    comboRow: () => comboRow,
+    comboTitle: () => comboTitle,
+    comboTodo: () => comboTodo,
+    combosAdmin: () => combosAdmin,
     communityCached: () => communityCached,
     communityKey: () => communityKey,
     communityStats: () => communityStats,
@@ -334,6 +342,7 @@
     normImageUrl: () => normImageUrl,
     normTitle: () => normTitle,
     noteCinemaCount: () => noteCinemaCount,
+    noteCombo: () => noteCombo,
     noteDate: () => noteDate,
     noteGenreOver: () => noteGenreOver,
     noteHot: () => noteHot,
@@ -3124,7 +3133,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return idx.get(nt) || "";
   }
+  var comboPoster = (title) => {
+    const c = comboOf(title);
+    return c && c[0].p ? "https://image.tmdb.org/t/p/w500" + c[0].p : "";
+  };
   function posterLight(title, release) {
+    if (comboIs(title)) return Promise.resolve(comboPoster(title));
     if (!release) release = releaseOf(title) || void 0;
     const k = "|" + title;
     const fin = posterFinalGet(title, release);
@@ -3175,6 +3189,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
   }
   function moviePoster(title, slug, en, release, quick = false) {
+    if (comboIs(title)) return Promise.resolve(comboPoster(title));
     if (!release) release = releaseOf(title) || void 0;
     const fin = posterFinalGet(title, release);
     if (fin) return Promise.resolve(fin);
@@ -5651,6 +5666,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return oi && oi.m && oi.tm && mine && oi.id === mine ? { ...r, tmdb: { score: oi.m, votes: oi.mn || 0, url: `https://www.themoviedb.org/movie/${oi.tm}` } } : r;
   }
   function movieRatings(title, en, slug, release) {
+    if (comboIs(title)) return Promise.resolve({});
     if (!release) release = releaseOf(title) || void 0;
     const k = normTitle(title);
     const yy = release && /\d{4}/.test(release) ? release.slice(0, 4) : "";
@@ -6530,6 +6546,34 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const all = await loadOverAll();
     return { fw: all.fw, alias: all.alias };
   }
+  async function auditTodo(list) {
+    list = list.slice();
+    const rated = await auditRatedKeys().catch(() => []);
+    for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, pub: 1 });
+    const ids = list.length ? await auditIdents(list.map((r) => r.title)) : {};
+    const have = new Set(list.map((r) => communityKey(r.title)).concat(list.map((r) => r.k)));
+    const idle = (await loadMovies().catch(() => [])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title)).map((m) => ({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 }));
+    if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
+    const got = (r) => ids[r.title] || { id: "", src: "" };
+    const moves = await auditMoves();
+    const out = [];
+    for (const r of list) if (!got(r).id) out.push(`none|${r.k}`);
+    const groups = {};
+    for (const r of [...list, ...idle]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
+    const size = (r) => (r.diary || 0) + (r.gifts || 0) + (r.favs || 0) + (r.pub ? 1 : 0);
+    for (const id of Object.keys(groups)) {
+      if (new Set(groups[id].map((r) => communityKey(r.title))).size < 2) continue;
+      const rows = groups[id].filter((r) => !got(r).multi && moves.fw[r.k] === void 0).sort((a, b) => size(b) - size(a) || (b.cc || 0) - (a.cc || 0) || a.title.length - b.title.length);
+      for (const r of rows.slice(1)) if (r.k !== rows[0].k) out.push(`merge|${r.k}|${rows[0].k}`);
+    }
+    for (const r of list) for (const fid of got(r).multi || []) {
+      const y = (got(r).years || {})[fid] || 0;
+      if (!y || moves.alias[fid] !== void 0 || /〔\d{4}〕$/.test(r.k)) continue;
+      if ((got(r).multi || []).some((f) => f !== fid && moves.alias[f] !== void 0)) continue;
+      out.push(`split|${r.k}|${fid}`);
+    }
+    return Array.from(new Set(out));
+  }
   async function auditRatedKeys() {
     const r = await platform().fetchText(`${COMMUNITY_SUMMARY_URL}?t=${Math.floor(Date.now() / 6e5)}`, { accept: "application/json" });
     const d = r.status === 200 ? JSON.parse(r.body) : null;
@@ -6861,6 +6905,51 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const key of Object.keys(ratingsMem)) if (key.indexOf(normTitle(f.title)) === 0) delete ratingsMem[key];
     return f;
   }
+  var comboNow = {};
+  var okCombos = (d) => {
+    const out = {};
+    if (d && typeof d === "object") {
+      for (const [k, v] of Object.entries(d)) if (Array.isArray(v) && v.length >= 2 && v.every((x) => x && /^tt\d+$/.test(String(x.id || "")))) out[k] = v;
+    }
+    return out;
+  };
+  var comboLike = (title) => /連映|馬拉松場/.test(String(title || "")) || (String(title || "").match(/《[^》]+》/g) || []).length >= 2;
+  var comboIs = (title) => comboLike(title) || !!comboNow[communityKey(title)];
+  function comboOf(title) {
+    const e = metaLast && (metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))]);
+    const auto = e && Array.isArray(e.cb) && e.cb.length >= 2 ? e.cb : null;
+    const adm = comboNow[communityKey(title)];
+    if (!adm) return auto;
+    return adm.map((x) => {
+      const m = auto ? auto.find((y) => y.id === x.id) : null;
+      return m ? { ...m, ...x, rt: m.rt, s: m.s } : x;
+    });
+  }
+  var comboTodo = () => (metaLast && metaLast.cbTodo || []).filter((t) => !comboNow[communityKey(t)]);
+  var comboTitle = (parts) => parts.length > 3 ? `${parts.slice(0, 2).map((x) => x.t || x.name).join("＋")} 等 ${parts.length} 部` : parts.map((x) => x.t || x.name).join("＋");
+  function comboRow(title) {
+    if (!title || !comboIs(title)) return null;
+    const cb = comboOf(title);
+    if (!cb) return { t: title, deck: [] };
+    return { t: comboTitle(cb), deck: cb.filter((x) => x.p).map((x) => "https://image.tmdb.org/t/p/w154" + x.p) };
+  }
+  function noteCombo(title, cb) {
+    const k = communityKey(title);
+    const prev = genreOverMem ? genreOverMem.job : loadOverAll();
+    const job = prev.then((o) => {
+      const n = { ...o, cb: { ...o.cb } };
+      if (cb) n.cb[k] = cb;
+      else delete n.cb[k];
+      try {
+        cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n }));
+      } catch (_) {
+      }
+      comboNow = n.cb;
+      return n;
+    });
+    genreOverMem = { at: Date.now(), job };
+  }
+  var combosAdmin = () => loadOverAll().then((a) => a.cb);
   var genreOverMem = null;
   var identOverNow = {};
   var posterOverNow = {};
@@ -6872,7 +6961,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("genre-over.json") || "null");
       } catch (_) {
       }
-      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw) });
+      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb) });
       if (disk && Date.now() - disk.at < 36e5) return shape(disk);
       try {
         const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
@@ -6890,6 +6979,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       overNow = all.over;
       aliasNow = all.alias;
       fwNow = all.fw;
+      comboNow = all.cb;
       overLoaded = true;
       fixListRuntime();
       return all;
@@ -6994,7 +7084,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = overWriteKey(title, release);
     const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} });
     const job = prev.then((o) => {
-      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw };
+      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb };
       if (ident !== void 0) {
         if (ident) n.idents[k] = ident;
         else delete n.idents[k];
@@ -7520,7 +7610,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1147",
+    version: "2026.12.13-1237",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

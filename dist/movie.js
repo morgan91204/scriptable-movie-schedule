@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.13-1147
+// @movie-schedule-app 電影行程 v2026.12.13-1237
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1137,6 +1137,27 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .foot-link{display:block;margin:14px auto 0;padding:8px 10px;font-size:var(--t-foot);color:var(--fg2);text-align:center}
 .hero .poster{width:112px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--chip);box-shadow:0 4px 14px rgba(0,0,0,.25);flex:none}
 .hero .poster.none{box-shadow:none}
+/* 連映場：幾部片的海報疊放（第一部在最前面、左下），清單小圖、電影頁共用；「連映」標籤、連映內容的列 */
+.deck{position:relative;display:block!important;background:none!important;box-shadow:none!important;overflow:visible!important;border-radius:0!important}
+.deck img{position:absolute;width:76%;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.35);background:var(--chip)}
+.item .deck img{border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.deck .dk0{left:0;bottom:0}.deck.n2 .dk1{right:0;top:0}
+.deck.n3 img{width:68%}.deck.n3 .dk1{left:16%;top:8%}.deck.n3 .dk2{right:0;top:0}
+.cb-tag{display:inline-flex;align-items:center;justify-content:center;height:1.55em;padding:0 .45em;margin-left:6px;border:1px solid var(--accent);border-radius:5px;color:var(--accent);font-size:var(--t-cap);font-weight:600;line-height:1;vertical-align:.12em;white-space:nowrap}
+.cb-sec{margin-top:var(--gap-m)}
+.cb-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px var(--inset);border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.cb-row+.cb-row{border-top:1px solid var(--line)}
+.cb-n{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--chip);color:var(--fg2);font-size:var(--t-foot);font-weight:600}
+.cb-row img,.cb-row .cb-np{flex:none;width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:var(--chip)}
+.cb-b{flex:1;min-width:0}.cb-b b{display:block;font-size:var(--t-body);font-weight:600;line-height:1.3}.cb-b small{display:block;margin-top:2px;color:var(--fg2);font-size:var(--t-foot)}
+.cb-s{flex:none;display:flex;align-items:center;gap:5px;font-size:var(--t-sub);font-weight:700;color:var(--gold-t)}
+.cb-s em{font-style:normal;font-size:var(--t-cap2);font-weight:800;line-height:1;padding:3px 4px;border-radius:3px;background:#f5c518;color:#000}
+.cb-also{display:flex;align-items:center;gap:10px;width:100%;margin-top:var(--gap-m);padding:12px var(--inset);border:0;border-radius:14px;background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.cb-also .cb-tag{margin-left:0;flex:none}
+.cb-also .cb-b b{font-size:var(--t-sub)}
+.cb-ops{flex:none;display:flex;align-items:center;gap:8px}
+.cb-ops button{display:flex;align-items:center;justify-content:center;min-width:36px;height:32px;padding:0 10px;border:0;border-radius:16px;background:var(--chip);color:var(--fg);font:inherit;font-size:var(--t-foot)}
+.cb-ops .x{color:var(--red-t)}
 .hero .poster.pending{opacity:.5}
 .hero-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .hero-line{font-size:var(--t-sub2);color:var(--fg2)}
@@ -2667,6 +2688,7 @@ var CHANGELOG = [
     id: "2026-12-13",
     date: "2026/12/13",
     items: [
+      { kind: "new", text: "連映場看得出是哪幾部了：片名寫成「沙丘＋沙丘：第二部」、海報疊在一起，頁面列出每一部的片長和評分，點了看那部片；各片自己的頁面也會提醒另外有連映場" },
       { kind: "better", text: "電影頁籤的篩選改版：搜尋框下面一排按鈕，選了什麼直接寫在按鈕上；月份、影展改成從底部升起的選單，一眼看完，不用左右滑" },
       { kind: "better", text: "左右滑動的選項列（排序、日期）滑到一半不會再自己跳回去" },
       { kind: "better", text: "打開 App 少下載三分之一的資料；現正上映的清單先顯示前 40 部，往下滑自動接著顯示，切到電影頁籤比較順" },

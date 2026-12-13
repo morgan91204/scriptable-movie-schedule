@@ -109,6 +109,7 @@ async function tmdbIdentify(title, en, releaseYear) {
     id: /^tt\d+$/.test((d.external_ids || {}).imdb_id || "") ? d.external_ids.imdb_id : "",
     name: String(d.title || d.original_title || en || ""),
     year: yearOf(d) || yearOf(hit),
+    tm: Number(hit.id) || 0,
     runtime: rt >= 20 && rt <= 400 ? rt : 0,
     poster: /^\/[\w.-]+$/.test(img) ? "https://image.tmdb.org/t/p/w500" + img : "",
     g: (Array.isArray(d.genres) ? d.genres.map((x) => Number(x && x.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6), // 類別代號
@@ -150,11 +151,46 @@ const adminOf = (title, year) => known.identOf(title, year, ["admin"]);
 const noTrailer = [];
 const stat = { extras: 0, ratings: 0, runtime: 0, release: 0, fail: 0 };
 const has = (r) => !!(r && (r.imdb || r.tomato || r.popcorn));
+// 連映場（兩部以上排在同一場）：不是一部片，不用整串片名去猜評分、海報（會配到別部片）。只記「排的是哪幾部」（cb）：
+// 管理員指定的照指定的；沒有指定、片名把每一部都用《》寫出來的自動拆——每一部都要在 TMDB 找到片名一字不差的才算，有一部找不到就整筆不拆，等管理員指定。
+// 每一部的片長、IMDb 分數 7 天更新一次
+const combosAdmin = await core.combosAdmin().catch(() => ({}));
+const comboTodo = []; // 看起來是連映、還沒認定的片名（通知管理員用）
+async function refreshCombo(m, e) {
+  for (const key of Object.keys(e)) if (["seen", "cb", "cba", "cbq"].indexOf(key) < 0) delete e[key];
+  const adm = combosAdmin[core.communityKey(m.title)];
+  const sig = adm ? "a:" + adm.map((x) => x.id).join(",") : "t:" + m.title;
+  if (e.cbq === sig && e.cba && now - e.cba < (e.cb ? 7 : 1) * DAY) { if (!e.cb) comboTodo.push(m.title); return; }
+  let parts = null;
+  try {
+    if (adm) parts = adm.map((x) => ({ ...x }));
+    else if (TMDB_TOKEN) {
+      const names = [...String(m.title).matchAll(/《([^》]+)》/g)].map((x) => core.tidyTitle ? core.tidyTitle(x[1]) : x[1].trim()).filter(Boolean);
+      if (names.length >= 2 && names.length <= 12 && new Set(names).size === names.length) {
+        const got = [];
+        for (const name of names) {
+          const who = await tmdbIdentify(name, "", 0); // 不知道年份：只接受片名一字不差的（同名多部挑最多人評分的）
+          if (!who || !who.id || got.some((x) => x.id === who.id)) { got.length = 0; break; }
+          got.push({ id: who.id, name: who.name, year: who.year, t: name, ...(/image\.tmdb\.org\/t\/p\/w500(\/[\w.-]+)$/.test(who.poster) ? { p: RegExp.$1 } : {}), ...(who.tm ? { tm: who.tm } : {}), ...(who.runtime ? { rt: who.runtime } : {}) });
+        }
+        if (got.length === names.length) parts = got;
+      }
+    }
+    if (parts) for (const x of parts) {
+      if (!x.rt && x.tm && TMDB_TOKEN) { try { const d = await tmdbGet(`/movie/${x.tm}?language=zh-TW`); const rt = Number(d.runtime) || 0; if (rt >= 20 && rt <= 400) x.rt = rt; } catch (_) {} }
+      try { const r = await core.ratingsOfIdent({ id: x.id, name: x.name, year: x.year }); if (r && r.imdb && r.imdb.score) x.s = r.imdb.score; } catch (_) {}
+    }
+  } catch (_) { stat.fail++; return; }
+  e.cbq = sig; e.cba = now;
+  if (parts) { e.cb = parts; stat.combos = (stat.combos || 0) + 1; } else { delete e.cb; comboTodo.push(m.title); }
+}
 async function refresh(m) {
   const k = core.normTitle(m.title);
   if (!k) return;
   const e = (movies[k] ||= {});
   e.seen = now;
+  if (combosAdmin[core.communityKey(m.title)] || core.comboLike(m.title)) return refreshCombo(m, e);
+  if (e.cb || e.cbq) { delete e.cb; delete e.cba; delete e.cbq; }
   const recheck = process.env.RECHECK === "1"; // 手動執行時勾選「重新查」：全部重查（比對、挑選規則改過時用）
   // 先確認是哪一部片（TMDB，中文片名完全相同）。確認過就記著不再問（im）；找不到的 14 天再試，試過 3 次就 60 天一次
   // 管理員認定的編號跟目前的不一樣：整組照認定的換（類別、TMDB 海報、評分），之後不再用片名重新確認
@@ -411,7 +447,8 @@ try {
 // 下檔超過 14 天的清掉
 for (const [k, e] of Object.entries(movies)) if (!e.seen || now - e.seen > 14 * DAY) delete movies[k];
 const sorted = Object.fromEntries(Object.keys(movies).sort().map((k) => [k, movies[k]]));
-fs.writeFileSync(outPath, JSON.stringify({ updated: now, movies: sorted }) + "\n");
+fs.writeFileSync(outPath, JSON.stringify({ updated: now, ...(comboTodo.length ? { cbTodo: Array.from(new Set(comboTodo)).slice(0, 50) } : {}), movies: sorted }) + "\n");
+if (stat.combos || comboTodo.length) console.log(`連映場：這次認定 ${stat.combos || 0} 部；等管理員指定 ${comboTodo.length} 部${comboTodo.length ? "（" + comboTodo.join("、") + "）" : ""}`);
 const all = Object.values(sorted);
 if (introOutPath) {
   for (const k of Object.keys(intros)) { const e = sorted[k]; if (!e || !e.im || e.im.id !== intros[k].id) delete intros[k]; } // 下檔清掉的、認定換掉的不留

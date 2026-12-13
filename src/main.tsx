@@ -15,7 +15,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
-  runtimeOver, runtimeLabel, identOverOf, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
+  runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
   hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
@@ -2302,6 +2302,7 @@ class App {
     }
     else if (tab === "social") { if (this.sync()) this.switchTab("activity"); }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
+    else if (tab === "adminaudit") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminAuditView(), "盤點中…"); } } // 從「有新的待處理項目」的通知點進來：直接開電影編號盤點
     else if (tab === "adminfb") {
       // 從「新的意見回饋」的通知點進來：直接開管理員的回饋清單；網址帶了是哪一則（&fb=…）就再開那一則
       this.switchTab("settings");
@@ -4035,7 +4036,7 @@ class App {
     // 上映中、還沒有人留下資料的片名（「神隱少女_25周年紀念」這種）：只拿來找「同一個編號、片名不同」的合併候選，不算進上面的統計。
     // 先合併好，之後寫在這個片名底下的評分、貼文、片單就會直接放到同一個討論區
     const have = new Set(list.map((r) => communityKey(r.title)).concat(list.map((r) => r.k)));
-    const idle: Row[] = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title))).map((m) => ({ k: communityKey(m.title), title: m.title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, cc: m.cinemaCount || 0 }));
+    const idle: Row[] = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title)).map((m) => ({ k: communityKey(m.title), title: m.title, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, cc: m.cinemaCount || 0 }));
     if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
     const got = (r: Row) => ids[r.title] || { id: "", src: "" };
     const use = (r: Row) => [r.diary ? `片單 ${r.diary}` : "", r.rated ? `評分 ${r.rated}` : "", r.notes ? `貼文 ${r.notes}` : "", r.gifts ? `特典 ${r.gifts}` : "", r.favs ? `收藏 ${r.favs}` : "", r.pub ? "只有匿名評分" : ""].filter(Boolean).join("｜") || "還沒有資料";
@@ -4117,6 +4118,10 @@ class App {
       "", `同一個編號、片名不同（${merges.length} 組）`, ...merges.map((id) => `- ${id}：${groups[id].map((r) => `${r.title}（${use(r)}）`).join(" ＋ ")}`),
       "", `每個片名認定的編號（${list.length - none.length}）`, ...list.filter((r) => got(r).id).sort((a, b) => a.title.localeCompare(b.title, "zh-Hant")).map((r) => `- ${r.title} → ${got(r).id}（${got(r).src}）｜${use(r)}`),
     ].join("\n");
+    // 連映場：待指定（資料流程列的）＋管理員指定過、現在還在演的
+    const cbTodo = comboTodo();
+    const cbAdm = await combosAdmin().catch(() => ({} as Record<string, ComboPart[]>));
+    const cbSet = (await loadMovies().catch(() => [] as TwMovie[])).filter((m) => cbAdm[communityKey(m.title)]).map((m) => ({ t: m.title, cb: cbAdm[communityKey(m.title)] }));
     return (
       <Page title="電影編號盤點" subtitle="管理員專區" onBack={() => this.back()}>
         {failed ? <Note kind="warn" text={failed} /> : null}
@@ -4131,6 +4136,13 @@ class App {
           {bare ? <Item kv title="還沒有編號" right={`${bare} 筆`} chevron={false} /> : null}
         </Section>
         <Section><div class="nt-form"><Button label="複製盤點結果" kind="secondary" onTap={async () => { Pasteboard.copy(text); await this.ui.toast("已複製"); }} /></div></Section>
+        {/* 連映場：片名看起來是連映、但還認不出排的是哪幾部的（等管理員指定），和已經指定過的 */}
+        {cbTodo.length || cbSet.length ? (
+          <Section title={`連映場${cbTodo.length ? `（${cbTodo.length} 個待指定）` : ""}`} hint="片名把每一部都寫出來、TMDB 也找得到的會自動認定；其餘在這裡指定排的是哪幾部（照放映順序）。">
+            {cbTodo.map((t) => <Item title={t} right="待指定" onTap={() => this.openComboSet(t)} />)}
+            {cbSet.map((x) => <Item title={x.t} subtitle={comboTitle(x.cb)} onTap={() => this.openComboSet(x.t)} />)}
+          </Section>
+        ) : null}
         {/* 舊紀錄補編號：進頁面時已經先算好（只算不寫）。有得補才出現；只補還沒有正式編號的，片名和其他欄位不動 */}
         {fill ? (
           <Section title={`可以補上編號（${fill.entries + fill.gifts + fill.favs} 筆）`} hint="這些紀錄寫入時還查不到是哪一部，現在認得出來了。只多記一個編號，片名和其他內容不動。">
@@ -8005,6 +8017,7 @@ class App {
     return badges.filter((b) => rateShown(b.kind)); // App 版可以不顯示某幾種（core 的 rateShown）
   }
   hero(e: Extras, title: string, lines: HeroLine[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }, opt?: { share?: () => void; primary?: { label: string; target: string }; noCommunity?: boolean }): string {
+    if (!fav?.fest && comboIs(title)) return this.comboHero(e, title, lines, rep, opt);
     const { x, r } = e;
     if (!this.pageRoute) { const id = fav?.fest ? "" : fidKnown(title); this.pageRoute = `m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fav?.fest ? `&f=${encodeURIComponent(fav.fest.id)}&ff=${encodeURIComponent(fav.fest.film)}` : ""}`; } // 電影頁（各種）：換新版後開回這部片
     let notes: string[] = []; // 評分徽章下面的小字補充（不擠在片名那一欄）
@@ -8049,6 +8062,143 @@ class App {
         onTrailer={async () => Safari.open((x || (await e.px))?.trailer || search)}
       />
     ) + (opt?.noCommunity ? "" : this.community(title, e.c) + (fav?.fest ? "" : this.related(title, rep?.release)));
+  }
+  /** 連映場（兩部以上排在同一場）的電影頁頂端：海報疊放、資訊欄寫幾部和總片長，評分徽章的位置換成「連映內容」（一部一列，點了開那一部的頁面）。
+   *  連映場不是一部片：不放評分、貼文、相關電影，這些都在各片的頁面。還沒認定是哪幾部的，只顯示片名和場次 */
+  comboHero(e: Extras, title: string, lines: HeroLine[], rep?: { genres: string[]; en?: string; release?: string }, opt?: { share?: () => void; primary?: { label: string; target: string } }): string {
+    if (!this.pageRoute) this.pageRoute = `m=${encodeURIComponent(title)}`;
+    const cb = comboOf(title);
+    const name = cb ? comboTitle(cb) : title;
+    const img = (x: ComboPart, w: number) => (x.p ? `https://image.tmdb.org/t/p/w${w}${x.p}` : "");
+    const rtLine = ((Array.isArray(lines[2]) ? lines[2] : []) as HeroSeg[]).map((x, i) => { const o = typeof x === "string" ? { t: x } : x; return i === 0 && o.t ? { ...o, t: "共 " + o.t } : o; });
+    // 總片長：每一部都查得到片長就照各片加總（跟「連映內容」列的數字對得起來），不然才用來源寫的
+    const sum = cb && cb.every((x) => x.rt) ? cb.reduce((n, x) => n + (x.rt || 0), 0) : 0;
+    if (sum) { const rest = rtLine.filter((o) => !/分鐘$/.test(o.t)); rtLine.length = 0; rtLine.push({ t: `共 ${sum} 分鐘`, nw: true }, ...rest); }
+    const admin = !!(this.meMem && this.meMem.data.admin);
+    const mid = cb ? (
+      <section class="sec cb-sec">
+        <h2 class="sec-title">連映內容</h2>
+        <div class="group">
+          {cb.map((x, i) => (
+            <button class="cb-row" onTap={() => this.openTitle(x.t || x.name, x.id)}>
+              <span class="cb-n">{String(i + 1)}</span>
+              {x.p ? <img src={img(x, 185)} alt="" onerror="this.style.visibility='hidden'" /> : <span class="cb-np" />}
+              <span class="cb-b"><b>{esc(x.t || x.name)}</b><small>{esc([x.year ? String(x.year) : "", x.rt ? `${x.rt} 分鐘` : ""].filter(Boolean).join("｜"))}</small></span>
+              {x.s && rateShown("imdb") ? <span class="cb-s"><em>IMDb</em>{x.s.toFixed(1)}</span> : null}
+              <i class="cv r ar" />
+            </button>
+          ))}
+        </div>
+        <div class="hint">評分、簡介、演員在各片的頁面。</div>
+      </section>
+    ) : (
+      <div class="hero-notes"><div>這是連映場，還沒整理出排的是哪幾部片。</div></div>
+    );
+    return (
+      <Hero
+        title={name}
+        deck={cb ? cb.map((x) => img(x, 342)).filter(Boolean) : undefined}
+        poster={cb && cb[0].p ? img(cb[0], 342) : ""}
+        lines={[cb ? `連映・${cb.length} 部` : "連映場", rtLine, lines[3] || []]}
+        mid={mid}
+        primary={opt?.primary}
+        fav={this.favOf({ title, poster: cb && cb[0].p ? img(cb[0], 500) : "" })}
+        onShare={opt?.share || (() => this.shareMovie(title))}
+        onReport={admin || rep ? () => { if (this.meMem && this.meMem.data.admin) this.openComboSet(title); else if (rep) this.openReport(title, rep, true, true, { poster: "", rate: "" }); } : undefined}
+      />
+    );
+  }
+  /** 一般的電影頁：這部片另外有連映場在演（照電影編號找，不靠片名）→ 一張小卡，點了開連映場那一頁 */
+  async comboAlso(title: string): Promise<string> {
+    const id = fidKnown(title);
+    if (!id) return "";
+    const list = await loadMovies().catch(() => [] as TwMovie[]);
+    const hits = list.filter((t) => !t.comingSoon && comboIs(t.title)).map((t) => ({ t, cb: comboOf(t.title) })).filter((x) => x.cb && x.cb.some((p) => p.id === id));
+    return hits.map(({ t, cb }) => {
+      const mins = cb!.every((p) => p.rt) ? cb!.reduce((n, p) => n + (p.rt || 0), 0) : 0;
+      const sub = [t.cinemaCount ? `${t.cinemaCount} 間影城` : "", mins ? `共 ${mins} 分鐘` : ""].filter(Boolean).join("・");
+      return (
+        <button class="cb-also" onTap={() => this.go(() => this.movieView(t, ""), "讀取連映場的放映影城…")}>
+          <span class="cb-tag">連映</span>
+          <span class="cb-b"><b>{esc(`另有連映場：${comboTitle(cb!)}`)}</b>{sub ? <small>{esc(sub)}</small> : null}</span>
+          <i class="cv r ar" />
+        </button>
+      );
+    }).join("");
+  }
+  /** 管理員：指定這個片名是連映場、排的是哪幾部（照放映順序）。先當草稿，右上角「儲存」才寫入；全部拿掉再儲存 = 不當連映場 */
+  comboDraft: { title: string; parts: ComboPart[]; base: string; q: string } | null = null;
+  comboFound: Record<string, GenreCandidate[] | string> = {};
+  openComboSet(title: string) {
+    const cur = comboOf(title) || [];
+    const parts = cur.map((x) => ({ id: x.id, name: x.name, year: x.year, t: x.t, ...(x.p ? { p: x.p } : {}), ...(x.tm ? { tm: x.tm } : {}) }));
+    this.comboDraft = { title, parts, base: parts.map((x) => x.id).join(","), q: "" };
+    this.go(() => this.comboSetView(), "讀取中…");
+  }
+  async comboSetView(): Promise<string> {
+    const d = this.comboDraft;
+    if (!d) return this.errorView(new Error("沒有要指定的片"));
+    const sig = d.parts.map((x) => x.id).join(","), dirty = sig !== d.base;
+    const q = d.q.trim();
+    let found: GenreCandidate[] = [], failed = "";
+    if (q.length >= 2) {
+      if (this.comboFound[q] === undefined) this.comboFound[q] = await findGenreCandidates(q).catch((e) => String((e as Error)?.message || e));
+      const got = this.comboFound[q];
+      if (typeof got === "string") { failed = got; delete this.comboFound[q]; } else found = got;
+    }
+    const add = (c: GenreCandidate) => async () => {
+      if (d.parts.length >= 12) { await this.ui.toast("最多 12 部"); return; }
+      const im = await this.identOf(c.id);
+      if (!im) { await this.ui.toast("這一部在 IMDb 沒有對應的編號，不能加"); return; }
+      if (d.parts.some((x) => x.id === im.id)) { await this.ui.toast("這一部已經在裡面了"); return; }
+      d.parts.push({ id: im.id, name: im.name, year: im.year || c.y, t: c.t || c.o, ...(c.p ? { p: c.p } : {}), tm: c.id });
+      d.q = "";
+    };
+    const done = () => { this.comboDraft = null; this.adminTodo = null; this.back(); };
+    const need = d.parts.length === 1 ? "至少要 2 部" : !dirty ? "還沒有修改" : "";
+    const save = async () => {
+      if (need) { await this.ui.toast(need); return; }
+      try {
+        const cb = d.parts.length ? d.parts : null;
+        const r = await this.sync().admin({ op: "combo-set", m: communityKey(d.title), cb });
+        if (r && r.error) throw new Error(String(r.error));
+        noteCombo(d.title, cb);
+        done();
+        await this.ui.toast(cb ? "已儲存。片長、評分大約一小時內補上" : "已拿掉連映內容");
+      } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
+    const leave = () => { if (dirty) { this.leaveAsk = "combo"; return; } done(); };
+    const move = (i: number, to: number) => () => { if (to < 0 || to >= d.parts.length) return; const x = d.parts.splice(i, 1)[0]; d.parts.splice(to, 0, x); };
+    const th = (pp?: string) => (pp ? <img class="thumb" src={"https://image.tmdb.org/t/p/w92" + pp} alt="" loading="lazy" /> : <span class="thumb none" />);
+    return (
+      <Page title="連映內容" subtitle={esc(d.title)} onBack={leave} noTabs right={<button class={"bar-save" + (need ? " off" : "")} onTap={save}>儲存</button>}>
+        {this.leaveDlg("combo", { title: "要儲存連映內容嗎？", text: "現在離開的話，這次選的片不會存。", ok: "儲存", onOk: save, no: "不存了", onNo: done, stay: "繼續修改" })}
+        <Section title={`這一場排的片（${d.parts.length} 部，照放映順序）`} hint="全部拿掉再儲存，就是不把這個片名當連映場。">
+          {d.parts.length ? d.parts.map((x, i) => (
+            <div class="item cb-edit">
+              {th(x.p)}
+              <div class="body"><div class="title">{esc(`${i + 1}. ${x.t || x.name}`)}</div><div class="sub">{esc([x.year ? String(x.year) : "", x.name !== x.t ? x.name : "", x.id].filter(Boolean).join("｜"))}</div></div>
+              <span class="cb-ops">
+                {i > 0 ? <button type="button" aria-label="往前移" onTap={move(i, i - 1)}>↑</button> : null}
+                <button type="button" class="x" aria-label="拿掉" onTap={() => { d.parts.splice(i, 1); }}>拿掉</button>
+              </span>
+            </div>
+          )) : <Item title="還沒有選" subtitle="在下面搜尋，照放映順序一部一部加" chevron={false} />}
+        </Section>
+        <Section title="加一部" hint="資料來自 TMDB。看海報和年份確認是哪一部。">
+          <Search mag value={d.q} placeholder="片名，例如：沙丘" onInput={(t) => { d.q = t; }} />
+          {failed ? <Item title={esc(failed)} chevron={false} /> : null}
+          {found.map((c) => (
+            <div class="item tap" onTap={add(c)}>
+              {th(c.p)}
+              <div class="body"><div class="title">{esc(c.t || c.o)}</div><div class="sub">{esc([c.y ? String(c.y) : "", c.o && c.o !== c.t ? c.o : ""].filter(Boolean).join("｜"))}</div></div>
+              <span class="right">加入</span>
+            </div>
+          ))}
+          {q.length >= 2 && !failed && !found.length ? <Item title="找不到" subtitle="換個寫法再找" chevron={false} /> : null}
+        </Section>
+      </Page>
+    );
   }
   /** 電影頁海報旁的資訊欄：每一種電影頁都用這個排，順序固定——原文片名 → 類別｜國家 → 片長｜分級 → 放映資訊（上映中｜日期、影展名稱…）。
    *  沒資料的那一組整行不出現。別的資訊（票房名次、影展提醒、補充說明、獨家放映）不放這裡，放到頁面上對應的區塊 */
@@ -8175,7 +8325,7 @@ class App {
             </div>
           </section>
         ))}
-        {about.text || about.credits ? (
+        {(about.text || about.credits) && !comboIs(m.title) ? (
           <Section title="劇情簡介" hint={day && !introAlt ? "簡介來自場次通。" : "簡介來自 TMDB。"} hintLinks={day && tw && !introAlt ? { 場次通: twMovieUrl(tw.slug) } : { TMDB: aboutTmdb }}>
             {this.aboutBody(about, communityKey(m.title))}
           </Section>
@@ -10234,22 +10384,26 @@ class App {
     if (box && this.infoOpen) { const rr = rerunDataReady(); if (rr) this.late = [...(this.late || []), rr]; }
     const status = m.comingSoon ? "soon" : "now";
     const relText = releaseLabel(d.release || m.release || releaseOf(m.title));
+    // 連映場：評分、簡介、片刻評分、票房都在各片自己的頁面，這一頁只有連映內容和場次；一般的片則提醒另外有連映場
+    const cbIs = comboIs(m.title), cbRow = cbIs ? comboRow(m.title) : null;
+    const cbAlso = cbIs ? "" : await this.comboAlso(m.title);
     return (
-      <Page title={m.title} subtitle={m.en && m.en !== m.title ? m.en : undefined} ptr onBack={() => this.back()}>
+      <Page title={cbRow ? cbRow.t : m.title} subtitle={cbIs ? undefined : m.en && m.en !== m.title ? m.en : undefined} ptr onBack={() => this.back()}>
         {/* 頂欄：捲動後出現中文片名，下面一行是英文片名（副標題）。順序：電影資料（片名、評分）→ 查場次的主按鈕 → 劇情簡介 → 片刻評分 → 票房、場次 */}
         {this.hero(x, m.title, this.infoLines({ title: m.title, orig: m.en, genres: genreList, runtime: runtimeLabel(m.title, d.release || m.release, runtime), rating: m.rating || d.rating, show: [status === "soon" && relText ? "" : STATUS_LABEL[status], { t: relText, nw: true }] }), undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true, share: () => this.shareMovie(m.title, undefined, selDates.length === 1 && selDates[0] !== todayTPE() ? selDates[0] : "") })}
-        {this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top")}
-        {this.aboutSection(m.title, about, `簡介來自 ${introSrc}。`, rtOver ? rtOver.note : "", introSrc === "TMDB" ? { TMDB: aboutTmdb } : { 場次通: twMovieUrl(m.slug) })}
-        {this.community(m.title, x.c)}
+        {cbIs ? null : this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top")}
+        {cbIs ? null : this.aboutSection(m.title, about, `簡介來自 ${introSrc}。`, rtOver ? rtOver.note : "", introSrc === "TMDB" ? { TMDB: aboutTmdb } : { 場次通: twMovieUrl(m.slug) })}
+        {cbIs ? null : this.community(m.title, x.c)}
         {/* 狀態寫在海報旁邊了；票房有資料才列一行，預設收合（這一頁主要是找場次） */}
-        {box ? (
+        {box && !cbIs ? (
           <Section hint={this.infoOpen ? `資料來源：國家電影及視聽文化中心「全國電影票房統計」，官方每週更新一次。` : undefined}>
             <Item kv title="票房資訊" right={`${money(box.x.total)}｜${this.infoOpen ? "收合 ▾" : "展開 ▸"}`} chevron={false} onTap={() => { this.infoOpen = !this.infoOpen; }} />
             {this.infoOpen ? this.infoRows(box.x, box.info) : null}
           </Section>
         ) : null}
-        {box && this.infoOpen ? this.runsSection(box.x) : null}
-        {this.related(m.title, d.release || m.release || releaseOf(m.title))}
+        {box && this.infoOpen && !cbIs ? this.runsSection(box.x) : null}
+        {cbIs ? null : this.related(m.title, d.release || m.release || releaseOf(m.title))}
+        {cbAlso}
         {/* ── 場次：篩選壓成兩列（日期一排可左右滑；縣市、特殊廳點了才展開；收藏是開關），按「查場次」跳到這裡時同一個畫面就看得到第一間影城 ── */}
         {m.only ? <Note text={`${m.only}放映。`} /> : null}
         <div id="times" />

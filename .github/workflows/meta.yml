@@ -222,3 +222,10 @@ jobs:
           OG_DATA_DIR: ${{ runner.temp }}
           CHROME: /usr/bin/google-chrome
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 影人的照片（照人物編號問一次，記在對照表裡，30 天再確認一次）
+      - name: 待處理通知（電影編號盤點有新的項目、連映場待指定：請網頁伺服器通知管理員；只算不改資料，見 tools/todo.mjs）
+        if: always()
+        env:
+          MAC_KEY: ${{ secrets.MAC_KEY }}
+        run: |
+          git checkout -q -f "$GITHUB_SHA"
+          node tools/todo.mjs "$RUNNER_TEMP/meta.json" || echo "待處理通知這次略過"

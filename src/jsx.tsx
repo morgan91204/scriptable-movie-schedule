@@ -1,7 +1,7 @@
 // 迷你 JSX runtime：把 TSX 轉成 HTML 字串，交給 Scriptable 的 WebView 顯示。
 // 點擊事件用 data-act 標記，由 ui.tsx 的事件迴圈接收後呼叫對應的 handler。
 
-import { posterTint } from "./core";
+import { comboRow, posterTint } from "./core";
 import { emojiIcon, iconLead, lucide, LUCIDE, toggleIcon } from "./icons";
 
 export type Handler = (vals: Record<string, string>) => void | Promise<void>;
@@ -244,6 +244,7 @@ export function Item(props: {
   chevron?: boolean;
   /** 小海報：src 是顯示來源（本機或網址），url 是載入失敗時改用的網址；空字串 = 沒有海報（灰色預設圖） */
   thumb?: { src: string; url?: string; pending?: boolean };
+  deck?: string[]; // 連映場：小海報的位置改成幾部片的海報疊放（兩張以上才用）
   rank?: number; // 排行名次（前三名橘色）
   head?: boolean; // 一組資料的標題列（首頁的四種收藏）：字粗一點；展開時（open）有底色，跟底下的列分得開
   open?: boolean;
@@ -268,12 +269,15 @@ export function Item(props: {
   const cls = ["item", props.danger ? "danger" : "", props.head ? "head" : "", props.head && props.open ? "open" : "", props.kv ? "kv" : "", props.tone || "", props.onTap ? "tap" : "", props.muted ? "muted" : "", props.accent ? "accent" : "", props.onLongPress ? "long" : ""].join(" ");
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   const Tag = props.link ? "a" : "div";
+  // 連映場：有小海報的列一律照同一種畫法（片名「A＋B」、海報疊放、「連映」標籤），各個清單不用自己判斷
+  const cbr = props.thumb && !props.deck && !props.kv ? comboRow(props.title) : null;
+  if (cbr) props = { ...props, title: cbr.t, deck: cbr.deck };
   return (
     <Tag class={cls} onTap={props.onTap} onLongPress={props.onLongPress} {...linkAttrs(props.link)}>
       {/* 名次：位數越多字越小，欄寬固定，四位數也不會壓到海報 */}
       {props.check !== undefined ? <span class={"ck" + (props.check ? " on" : "")} role="checkbox" aria-checked={props.check ? "true" : "false"} /> : props.checkPad ? <span class="ck pad" aria-hidden="true" /> : null}
       {props.rank ? <span class={"rank" + (props.rank <= 3 ? " top" : "") + (props.rank >= 1000 ? " d4" : props.rank >= 100 ? " d3" : "")}>{props.rank}</span> : null}
-      {props.thumb ? (
+      {props.deck && props.deck.length > 1 ? <Deck cls="thumb" urls={props.deck} /> : props.thumb ? (
         props.thumb.pending && !props.thumb.src ? (
           <span class="thumb none" />
         ) : (
@@ -284,7 +288,7 @@ export function Item(props: {
       ) : null}
       {props.icon ? ((svg) => (svg ? <span class="ico lu-i">{svg}</span> : <span class="ico">{props.icon}</span>))(emojiIcon(props.icon)) : null}
       <div class="body">
-        <div class={props.tag && !props.kv ? "title tagged" : "title"}>{props.fav ? ((cs) => esc(cs.slice(0, -1).join("")) + `<span class="fav-g">${esc(cs.slice(-1).join(""))}${lucide("heart!", 14, "fav-mk")}</span>`)(Array.from(props.title)) : esc(props.title)}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
+        <div class={(props.tag && !props.kv) || cbr ? "title tagged" : "title"}>{props.fav ? ((cs) => esc(cs.slice(0, -1).join("")) + `<span class="fav-g">${esc(cs.slice(-1).join(""))}${lucide("heart!", 14, "fav-mk")}</span>`)(Array.from(props.title)) : esc(props.title)}{cbr ? <span class="cb-tag">連映</span> : null}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
         {/* 多行說明（用換行分開）：每行各自一行、太長就截斷，第二行起淡一階 */}
         {props.segs && props.segs.length ? <div class="sub segs"><div>{props.segs.map((t) => `<span>${esc(t)}</span>`).join("")}</div></div> : null}
         {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}{props.subFav ? lucide("heart!", 12, "fav-mk") : null}</div>) : null}
@@ -427,6 +431,15 @@ export function GenPoster(props: { cls: string; title: string; children?: Childr
   );
 }
 
+/** 連映場的海報：幾部片的海報疊放，第一部在最前面（左下），後面的往右上錯開。最多畫 3 張；圖讀不到的那一張拿掉 */
+export function Deck(props: { cls: string; urls: string[] }): string {
+  const u = props.urls.slice(0, 3);
+  return (
+    <span class={`${props.cls} deck n${u.length}`}>
+      {u.map((x, i) => <img class={"dk" + i} src={x} alt="" onerror="this.remove()" />).reverse()}
+    </span>
+  );
+}
 /** 電影頁海報旁資訊欄的一行：一個字串，或一組用「｜」隔開的資訊（放不下時整段換到下一行，換行處不留分隔線）。
  *  nw = 這一段不可以從中間斷開（片長、日期）；tag = 畫成有外框的小標籤（分級只有一兩個字，要看得清楚） */
 export type HeroSeg = string | { t: string; nw?: boolean; tag?: boolean };
@@ -434,13 +447,15 @@ export type HeroLine = string | HeroSeg[];
 /** 分享鍵的圖示：電影頁、影人頁共用同一個 */
 export const SHARE_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
 
-export function Hero(props: { title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
+export function Hero(props: { deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
     <div class="hero-wrap">
     <div class="hero">
-      {props.posterPending && !props.poster ? (
+      {props.deck && props.deck.length > 1 ? (
+        <Deck cls="poster" urls={props.deck} />
+      ) : props.posterPending && !props.poster ? (
         <div class="poster none pending" />
       ) : (
         !props.poster && props.onPoster ? (
@@ -467,6 +482,7 @@ export function Hero(props: { title?: string; poster?: string; posterUrl?: strin
     </div>
       {/* 評分徽章獨立一列，每個下面寫清楚是誰的分數（IMDb／影評／觀眾），不用靠圖示猜 */}
       {props.badges ? <Badges items={props.badges} cap /> : null}
+      {props.mid || null}
       {props.notes && props.notes.filter(Boolean).length ? <div class="hero-notes">{props.notes.filter(Boolean).map((n) => <div>{esc(n)}</div>)}</div> : null}
       {/* 主按鈕：查場次（捲到這一頁的場次區）。預告是次要按鈕，旁邊是收藏、分享 */}
       {props.primary ? (

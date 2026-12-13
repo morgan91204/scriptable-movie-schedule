@@ -117,6 +117,13 @@ async function adminOp(env, b) {
     if (!/^(tt\d{6,10}|tm\d{1,9})$/.test(String(b.fid || "")) || !(b.k === "" || okMovie(b.k))) return { error: "bad request" };
     return index.setAlias(b.fid, b.k);
   }
+  if (op === "combo-set") {
+    // 連映場（兩部以上的片排在同一場）：這個片名鍵是哪幾部片。cb 是空的 = 拿掉
+    if (!okMovie(b.m)) return { error: "bad movie" };
+    const cb = b.cb == null ? null : okCombo(b.cb);
+    if (cb === undefined) return { error: "bad request" };
+    return index.setCombo(b.m, cb);
+  }
   if (op === "fw-set") {
     if (!okMovie(b.k) || !(b.to === "" || okMovie(b.to)) || b.k === b.to) return { error: "bad request" };
     return index.setFw(b.k, b.to);
@@ -219,7 +226,7 @@ export class AccountRpc extends WorkerEntrypoint {
 export class AdminRpc extends WorkerEntrypoint {
   async admin(body) {
     const op = String((body && body.op) || "");
-    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "film-move", "film-retag", "posts-reindex"].indexOf(op) < 0) return { error: "bad op" };
+    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "combo-set", "film-move", "film-retag", "posts-reindex"].indexOf(op) < 0) return { error: "bad op" };
     return adminOp(this.env, body);
   }
 }
@@ -242,6 +249,17 @@ const cleanSrc = (t) => String(t || "").replace(/[\u0000-\u001f<>]/g, "").trim()
 // 管理員確認「這部片就是 IMDb 的這一部」：之後三大評分照這個編號抓。只收 tt 編號、英文片名、年份
 const okDay = (d) => typeof d === "string" && /^(?:19|20)\d\d-\d\d-\d\d$/.test(d); // rd = 管理員更正的台灣上映日、rd0 = 來源給錯的那個日期、nt = TMDB 沒有這部片
 // rt／rt2 = 管理員填的片長（分鐘；rt2 是「90–100 分鐘」這種範圍的上限）、rn = 片長旁邊的一行補充（互動式電影的結局數之類）。只收在 TMDB 沒有的片（nt）上
+// 連映場的每一部：IMDb 編號、原文片名、年份，加上顯示用的中文片名（t）、TMDB 海報路徑（p）、TMDB 編號（tm）。2～12 部，不能重複
+const okCombo = (list) => {
+  if (!Array.isArray(list) || list.length < 2 || list.length > 12) return undefined;
+  const out = [];
+  for (const o of list) {
+    if (!o || typeof o !== "object" || !/^tt\d{6,10}$/.test(String(o.id || "")) || out.some((x) => x.id === o.id)) return undefined;
+    out.push({ id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0, t: cleanSrc(o.t).slice(0, 80),
+      ...(okPoster(o.p) ? { p: okPoster(o.p) } : {}), ...(Number.isInteger(o.tm) && o.tm > 0 && o.tm < 1e9 ? { tm: o.tm } : {}) });
+  }
+  return out;
+};
 const okMin = (n) => Number.isInteger(n) && n > 0 && n < 1000;
 const okRt = (o) => ({ ...(okMin(o.rt) ? { rt: o.rt } : {}), ...(okMin(o.rt) && okMin(o.rt2) && o.rt2 > o.rt ? { rt2: o.rt2 } : {}), ...(cleanSrc(o.rn) ? { rn: cleanSrc(o.rn).slice(0, 60) } : {}) }); // 管理員填的片長（可以是範圍）和一行補充
 const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0, ...(Number.isInteger(o.ry) && o.ry > 1880 && o.ry < 2100 ? { ry: o.ry } : {}), ...(okDay(o.rd) ? { rd: o.rd } : {}), ...(okDay(o.rd) && okDay(o.rd0) && o.rd0 !== o.rd ? { rd0: o.rd0 } : {}), ...(o.nt === 1 ? { nt: 1 } : o.tr === 1 ? { tr: 1 } : {}), ...okRt(o) } : undefined); // ry = 認定的是哪一年在台灣上映的那一部
@@ -901,6 +919,7 @@ export class Index extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS genre_pending (k TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)"); // 哪幾部片有待審的類別回報
     // 例外表：這個電影編號的評分、短評、片單存在哪個片名鍵底下（管理員核可的合併／分開才會有；平常是空的，各片照自己的片名存）
     this.sql.exec("CREATE TABLE IF NOT EXISTS film_alias (fid TEXT PRIMARY KEY, k TEXT NOT NULL, at INTEGER NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS combos (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 連映場：片名鍵 → 哪幾部片（JSON）
     // 合併後的轉址：這個片名鍵的資料已經搬到另一個鍵底下（App 讀寫時直接換過去，不用先認出編號）
     this.sql.exec("CREATE TABLE IF NOT EXISTS key_fw (k TEXT PRIMARY KEY, t TEXT NOT NULL, at INTEGER NOT NULL)");
     // 改制時把總表清空一次（舊評分全部不算）；之後有人投票，那部片會再同步進來
@@ -1004,7 +1023,9 @@ export class Index extends DurableObject {
     for (const r of this.sql.exec("SELECT fid, k FROM film_alias LIMIT 5000")) alias[r.fid] = r.k;
     const fw = {};
     for (const r of this.sql.exec("SELECT k, t FROM key_fw LIMIT 5000")) fw[r.k] = r.t;
-    return { over, posters, idents, alias, fw };
+    const cb = {};
+    for (const r of this.sql.exec("SELECT k, v FROM combos LIMIT 2000")) { try { cb[r.k] = JSON.parse(r.v); } catch (_) {} }
+    return { over, posters, idents, alias, fw, cb };
   }
   /** 管理員：片名鍵 k 的資料已經搬到 to 底下；to 是空的 = 拿掉這條轉址。不留一路轉下去的（to 自己又被轉走的話直接指到終點） */
   async setFw(k, to) {
@@ -1018,6 +1039,11 @@ export class Index extends DurableObject {
     return { ok: true, k, to: to || "" };
   }
   /** 管理員：這個電影編號的資料改存在 k 底下；k 是空的 = 拿掉這條例外 */
+  async setCombo(k, cb) {
+    if (cb) this.sql.exec("INSERT INTO combos (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, JSON.stringify(cb), Date.now());
+    else this.sql.exec("DELETE FROM combos WHERE k = ?", k);
+    return { ok: true, k, cb: cb || null };
+  }
   async setAlias(fid, k) {
     if (k) this.sql.exec("INSERT INTO film_alias (fid, k, at) VALUES (?, ?, ?) ON CONFLICT(fid) DO UPDATE SET k = excluded.k, at = excluded.at", fid, k, Date.now());
     else this.sql.exec("DELETE FROM film_alias WHERE fid = ?", fid);

@@ -346,11 +346,58 @@ export class PushHub {
     await this.state.storage.put(id, { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, prefs, endCfg, opt, favs, sent, bc, ...(u ? { u } : {}), ...(dev ? { d: dev } : {}), at: Date.now() });
     return json({ ok: true, count: favs.length });
   }
+  /** 盤點有使用者資料的片（片單、特典＋每個帳號同步資料裡的收藏電影）：只有片名和筆數。管理員的盤點頁和資料流程的待處理通知（/mac/audit）共用 */
+  async auditRows() {
+    const out = filmAudit(this.state.storage.sql);
+    let users = 0, start = undefined;
+    for (let page = 0; page < 20; page++) {
+      const got = await this.state.storage.list({ prefix: "u:", limit: 500, ...(start ? { startAfter: start } : {}) });
+      if (!got.size) break;
+      for (const [k, v] of got) {
+        start = k; users++;
+        for (const f of (v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [])) {
+          if (!f || typeof f.key !== "string" || typeof f.title !== "string" || f.key.length > 120) continue;
+          const o = (out[f.key] ||= { k: f.key, title: f.title.slice(0, 120), diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, idn: 0, tmp: 0, tmpAt: 0 });
+          o.favs++; if (f.fest) o.fest = 1;
+          if (typeof f.fid === "string" && f.fid) { if (f.fid.startsWith("k:")) { o.tmp++; const t = Number(f.at) || 0; if (t && (!o.tmpAt || t < o.tmpAt)) o.tmpAt = t; } else { o.idn++; (o.fids ||= {})[f.fid] = (o.fids[f.fid] || 0) + 1; } }
+        }
+      }
+      if (got.size < 500) break;
+    }
+    return { out, users };
+  }
+  /** 資料流程每小時算一次「電影編號盤點」頁上等管理員處理的項目（tools/todo.mjs），這裡只管通知：
+   *  沒看過的項目才通知；一天最多一則、夜間不發（留到早上跟後來的併成一則）；第一次只記下來不通知。項目不在了 30 天後忘掉 */
+  async todo(items) {
+    const now = Date.now(), DAY = 86400e3;
+    const st = (await this.state.storage.get("todo")) || null;
+    const seen = st ? st.seen || {} : {}, wait = st ? st.wait || [] : [];
+    const fresh = [];
+    for (const it of items) { if (!seen[it]) fresh.push(it); seen[it] = now; }
+    for (const k of Object.keys(seen)) if (now - seen[k] > 30 * DAY) delete seen[k];
+    let queue = st ? Array.from(new Set([...wait, ...fresh])).filter((it) => items.indexOf(it) >= 0).slice(0, 500) : []; // 等通知的；已經處理掉的不用再提
+    const tw = new Date(now + 8 * 3600e3), day = tw.toISOString().slice(0, 10);
+    let sent = 0;
+    if (queue.length && !isNight(tw.getUTCHours()) && (!st || st.day !== day)) {
+      const n = (re) => queue.filter((x) => re.test(x)).length;
+      const parts = [[n(/^combo\|/), "個連映場待指定"], [n(/^merge\|/), "部可以合併"], [n(/^split\|/), "部可以分開"], [n(/^none\|/), "部還沒有編號"]].filter((x) => x[0]).map((x) => x[0] + " " + x[1]);
+      await this.adminPush({ title: "電影編號盤點有新的待處理項目", body: parts.join("、"), url: "/?tab=adminaudit", tag: "admin-todo" });
+      sent = queue.length; queue = [];
+      await this.state.storage.put("todo", { seen, wait: queue, day });
+    } else await this.state.storage.put("todo", { seen, wait: queue, day: st ? st.day || "" : "" });
+    return json({ ok: true, fresh: fresh.length, wait: queue.length, sent, first: !st });
+  }
   /** Mac Mini 傳上來的官網原始內容（見 handleMac）：每個來源只留最新一份；index 記每份的時間、大小。
    *  status 給「資料更新狀況」用（只有時間，不用金鑰，由 worker.js 自己呼叫） */
   async mac(path, req) {
     const idx = (await this.state.storage.get("mac:idx")) || {};
     if (path === "/mac/index") return json(idx);
+    if (path === "/mac/audit") { const { out } = await this.auditRows(); return json({ ok: true, list: Object.values(out).map((r) => ({ k: r.k, title: r.title, diary: r.diary, gifts: r.gifts, favs: r.favs })) }); }
+    if (path === "/mac/todo") {
+      let b = null; try { b = await req.json(); } catch (_) {}
+      if (!b || !Array.isArray(b.items) || b.items.length > 2000) return json({ error: "bad" }, 400);
+      return this.todo(Array.from(new Set(b.items.filter((x) => typeof x === "string" && x.length > 5 && x.length <= 300 && /^(combo|merge|split|none)\|/.test(x)))));
+    }
     if (path === "/mac/status") {
       const at = Object.values(idx).reduce((a, x) => Math.max(a, Number(x && x.at) || 0), 0);
       return json({ at, n: Object.keys(idx).length });
@@ -633,22 +680,7 @@ export class PushHub {
       }
       if (path === "/sync/users" && b.body && b.body.op === "film-audit") {
         // 盤點有使用者資料的片：片單、特典（社群資料表）加上每個帳號同步資料裡的收藏電影。只回片名和筆數
-        const out = filmAudit(this.state.storage.sql);
-        let users = 0, start = undefined;
-        for (let page = 0; page < 20; page++) {
-          const got = await this.state.storage.list({ prefix: "u:", limit: 500, ...(start ? { startAfter: start } : {}) });
-          if (!got.size) break;
-          for (const [k, v] of got) {
-            start = k; users++;
-            for (const f of (v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [])) {
-              if (!f || typeof f.key !== "string" || typeof f.title !== "string" || f.key.length > 120) continue;
-              const o = (out[f.key] ||= { k: f.key, title: f.title.slice(0, 120), diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, idn: 0, tmp: 0, tmpAt: 0 });
-              o.favs++; if (f.fest) o.fest = 1;
-              if (typeof f.fid === "string" && f.fid) { if (f.fid.startsWith("k:")) { o.tmp++; const t = Number(f.at) || 0; if (t && (!o.tmpAt || t < o.tmpAt)) o.tmpAt = t; } else { o.idn++; (o.fids ||= {})[f.fid] = (o.fids[f.fid] || 0) + 1; } }
-            }
-          }
-          if (got.size < 500) break;
-        }
+        const { out, users } = await this.auditRows();
         return json({ ok: true, users, list: Object.values(out), merges: mergeLogList(this.state.storage.sql) });
       }
       if (path === "/sync/users") return socialAdmin(this, b.body || {});
@@ -1288,7 +1320,13 @@ export async function handleMac(req, env, path) {
     if (Number(req.headers.get("content-length") || 0) > MAC_MAX) return json({ error: "too large" }, 413);
     return hub.fetch(new Request("https://hub" + sub, { method: "POST", body: await req.arrayBuffer() }));
   }
-  if (req.method !== "GET" || !/^\/mac\/(get\/[a-z0-9-]{1,30}|index)$/.test(sub)) return json({ error: "not found" }, 404);
+  // 待處理通知（tools/todo.mjs）：資料流程來拿盤點用的片名清單、回報算出來的待處理項目
+  if (sub === "/mac/todo") {
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    if (Number(req.headers.get("content-length") || 0) > 300000) return json({ error: "too large" }, 413);
+    return hub.fetch(new Request("https://hub/mac/todo", { method: "POST", body: await req.text() }));
+  }
+  if (req.method !== "GET" || !/^\/mac\/(get\/[a-z0-9-]{1,30}|index|audit)$/.test(sub)) return json({ error: "not found" }, 404);
   return hub.fetch(new Request("https://hub" + sub));
 }
 /** worker.js 把 /api/social/* 交給這裡（片單、個人頁、追蹤） */
