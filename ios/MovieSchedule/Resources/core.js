@@ -2303,6 +2303,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const first = baseTitle(String(title || "").split(/\s*[+＋]\s*/)[0]);
     add(plain(first));
     add(plain(first).replace(/劇場版/g, " "));
+    add(plain(first).replace(/[\s:：\-–—_＿]*[\d一二三四五六七八九十百]*[週周]年\s*$/, ""));
     return out;
   }
   function looseSameFilm(a, b) {
@@ -7519,7 +7520,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1144",
+    version: "2026.12.13-1147",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

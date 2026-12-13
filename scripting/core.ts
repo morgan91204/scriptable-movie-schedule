@@ -1381,6 +1381,8 @@ export function searchTitles(title: string): string[] {
   const first = baseTitle(String(title || "").split(/\s*[+＋]\s*/)[0]);
   add(plain(first));
   add(plain(first).replace(/劇場版/g, " "));
+  // 「一一：25周年」（重映字樣只認「週年」，「周年」留在片名上）：再試一次去掉結尾「N周年」的寫法，排在最後、前面的寫法都找不到才用
+  add(plain(first).replace(/[\s:：\-–—_＿]*[\d一二三四五六七八九十百]*[週周]年\s*$/, ""));
   return out;
 }
 /** 兩個片名是不是「幾乎確定是同一部片」（寬鬆比對，給伺服器找 TMDB 用；呼叫的地方還要另外確認上映年差一年以內）。
