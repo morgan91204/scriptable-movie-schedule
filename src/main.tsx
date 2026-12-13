@@ -1339,8 +1339,8 @@ class App {
     return (
       <>
         {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都能看你的個人頁、追蹤你" : "只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
-        {u ? <Item icon="🚫" title="封鎖名單" subtitle="封鎖的片友看不到你的個人頁、不能追蹤你" onTap={() => { this.blocksMem = null; this.go(() => this.blocksView(), "讀取中…"); }} /> : null}
         {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="推薦片友" subtitle="在「為你推薦」看到可能想追蹤的片友" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
+        {u ? <Item icon="🚫" title="封鎖名單" subtitle="封鎖的片友看不到你的個人頁、不能追蹤你" onTap={() => { this.blocksMem = null; this.go(() => this.blocksView(), "讀取中…"); }} /> : null}
         {u && !u.hidden && Date.now() - this.pubAsk < 60e3 ? this.dialog({
           title: u.pub ? "改成不公開？" : "公開個人頁？",
           lines: u.pub
