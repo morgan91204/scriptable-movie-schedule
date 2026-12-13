@@ -58,11 +58,13 @@ export function um(pages, today) {
       const rating = ratingOf(chips.find((c) => /級/.test(c)));
       const runtime = runtimeOf(chips.find((c) => /片長/.test(c)));
       const bw = /黑白版/.test(title) ? "黑白版" : "";
-      const name = title.replace(/^\(黑白版\)/, "").trim();
+      // 「高寮大劫(適用文化幣)」是同一部片的文化幣場：併回原本那一部，場次標「適用文化幣」
+      const cp = /\s*\(適用文化幣\)/.test(title) ? "適用文化幣" : "";
+      const name = title.replace(/^\(黑白版\)/, "").replace(/\s*\(適用文化幣\)/, "").trim();
       for (const t of card.matchAll(/ticket\.aspx\?[^"]*?date=(\d{4}-\d\d-\d\d)[^"]*"[\s\S]*?um-ticket__time">(\d{1,2}:\d\d)</g)) {
         // 凌晨場（05:00 前）如果訂票連結寫的是隔天，放回前一個營業日（跟開眼一樣）
         const day = Number(t[2].split(":")[0]) < 5 && page && t[1] > page ? page : t[1];
-        add(s, day, name, runtime, rating, lab(bw, lang), pad(t[2]));
+        add(s, day, name, runtime, rating, lab(bw, lang, cp), pad(t[2]));
       }
     }
   }
