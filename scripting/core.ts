@@ -2698,8 +2698,11 @@ let moviesCache: TwMovie[] | null = null;
 /** 場次通的電影清單（上映中＋即將上映） */
 /** 同一部片的其他頁（主要那一頁的代稱 → 其他幾頁的代稱）：讀電影頁時要把這幾頁的場次合在一起 */
 const altSlugs: Record<string, string[]> = {};
+/** 只在官網來源出現、片名不同但認定是同一部的（總督的「復仇者聯盟5」= 場次通的「復仇者聯盟:末日崛起」）：電影頁照這些片名也去官網場次裡找 */
+const chainAlts: Record<string, string[]> = {};
 /** 比對「是不是同一部片」用的鍵：去掉重映、修復、特別場之類的裝飾字，異體字當成同一個字 */
-const sameMovieKey = (title: string) => normTitle(baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
+// 結尾的 2D／3D／IMAX／4DX（場次通把同一部片的不同放映格式分成好幾頁：「復仇者聯盟:末日崛起2D」）也去掉；只用在清單併列，不改片名鍵
+const sameMovieKey = (title: string) => normTitle(baseTitle(title).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
 /** 場次通把各家戲院取的不同片名當成不同的片（沙丘／沙丘(重映版)／沙丘_經典重映、來自深淵的「神祕／神秘」）：
  *  去掉裝飾字後片名相同、片長也差不多（差 5 分鐘以內，或有一邊不知道）的併成一筆。
  *  留下片名最單純的那一筆當代表，其他的記在 alts；影城數相加，只要有一筆在上映就算上映中 */
@@ -2849,16 +2852,22 @@ export async function loadMovies(): Promise<TwMovie[]> {
       for (const c of await loadCinemas().catch(() => [] as Cinema[])) names[c.id] = c.name;
       const extraIds: Record<string, boolean> = {};
       for (const id of Object.keys(await extraSchedules().catch(() => ({} as Record<string, MultiDay>)))) extraIds[id] = true;
+      // 片名不同、但認定是同一部的（資料流程認出同一個 IMDb 編號，或管理員合併過）：不另外列一筆，場次併進那一部的電影頁
+      const metaOf = (t: string) => meta && (meta.movies[normTitle(t)] || meta.movies[normTitle(baseTitle(t))]);
+      const byId: Record<string, TwMovie> = {}, byCk: Record<string, TwMovie> = {};
+      for (const x of merged) { const id = metaOf(x.title)?.im?.id; if (id && !byId[id]) byId[id] = x; byCk[communityKey(x.title)] ||= x; }
       for (const m of chainOnlyMovies(chain, known, today)) {
-        const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
+        const e = metaOf(m.title);
+        const same = (e?.im?.id && byId[e.im.id]) || byCk[fwNow[communityKey(m.title)] || ""];
+        if (same) { (chainAlts[same.slug] ||= []).push(m.title); continue; }
         if (e?.rd && !m.release) m.release = e.rd;
         const at = m.onlyAt || [];
         // 只標「全部都在官網來源／開眼戲院」的片。秀泰、國賓官網先開賣的（預售的大片、演唱會）照原本的方式當即將上映，不標
         if (at.length && at.every((id) => extraIds[id])) {
           m.only = at.length === 1 && names[at[0]] ? `僅${names[at[0]].replace(/（.*）$/, "")}` : `僅 ${at.length} 間戲院`;
           // 這種片不是「還沒上映」，是排在特定幾天放映：歸在上映中，今天沒排就標下一場的日期
-          m.noShowToday = !!m.comingSoon;
-          m.comingSoon = false;
+          // 但還沒到上映日的（資料流程查到上映日在之後）照樣是即將上映
+          if (!(m.release && m.release > today)) { m.noShowToday = !!m.comingSoon; m.comingSoon = false; }
         }
         merged.push(m);
       }
@@ -4021,7 +4030,7 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
   }
   if (!base) return { day: await movieDayTw(slug, date), chained: false };
   // 這部片在官網那份裡的寫法：片名本身，加上場次通其他頁的片名（沙丘／沙丘(重映版)）
-  const names = [base.title, slug, ...(altSlugs[slug] || [])].map((t) => normTitle(t)).filter(Boolean);
+  const names = [base.title, slug, ...(altSlugs[slug] || []), ...(chainAlts[slug] || [])].map((t) => normTitle(t)).filter(Boolean);
   const hitOf = (list: Movie[] | undefined) => (list || []).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
   const want = base.date;
   const more: Record<string, boolean> = {};
@@ -4035,7 +4044,7 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
   const dates = Array.from(new Set([...(base.dates.length ? base.dates : pure ? [] : [base.date]), ...Object.keys(more)])).sort();
   // 以官網為準的影城：官網這一天有資料、卻沒有這部片的，從這部片的影城裡拿掉
   // （寧可多留：片名只留文字和數字也對不上才拿掉）
-  const plains = [base.title, slug, ...(altSlugs[slug] || [])].map((t) => plainTitle(t)).filter(Boolean);
+  const plains = [base.title, slug, ...(altSlugs[slug] || []), ...(chainAlts[slug] || [])].map((t) => plainTitle(t)).filter(Boolean);
   const offDrop = (id: string) => { const day = (chain[id]?.schedules || {})[want]; return OFFICIAL_FIRST.test(id) && !!day?.length && !day.some((m) => plains.indexOf(plainTitle(m.title)) >= 0); };
   if (!add.length && dates.length === base.dates.length && !base.cinemas.some((c) => offDrop(c.id))) return { day: base, chained: true };
   const all = add.length ? await loadCinemas().catch(() => [] as Cinema[]) : [];

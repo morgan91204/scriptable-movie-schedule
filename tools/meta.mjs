@@ -252,18 +252,21 @@ async function refresh(m) {
     if (kn) { e.im = { id: kn.id, name: kn.name, year: kn.year }; e.imk = kn.src; e.ima = now; delete e.ra; stat.byKnown = (stat.byKnown || 0) + 1; }
   }
   // 還是沒認定、海報來自開眼：開眼的電影代號可能就是 IMDb 編號。拿可能的編號問 TMDB，片名幾乎一樣或年份對得上才採用（一部片只試一次）
-  if (TMDB_TOKEN && !(e.im && e.im.id) && !e.atq) {
+  // 片名對不上、但這個編號已經是別的片名確認過的那一部、年份也對得上（官網把《復仇者聯盟：末日崛起》寫成「復仇者聯盟5」，開眼海報的代號一樣）：
+  // 兩個來源各自指向同一部才採用。atq 2 = 加了這條規則之後試過
+  if (TMDB_TOKEN && !(e.im && e.im.id) && e.atq !== 2) {
     const code = atCodeOf(e.p);
     if (code) {
-      e.atq = 1;
+      e.atq = 2;
       for (const tt of atCodeCandidates(code)) {
         try {
           const hit = ((await tmdbGet(`/find/${tt}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0];
           if (!hit) continue;
           const y = Number(String(hit.release_date || "").slice(0, 4)) || 0;
           const alike = core.looseSameFilm(m.title, hit.title) > 0 || core.looseSameFilm(m.title, hit.original_title) > 0 || (m.en && core.looseSameFilm(m.en, hit.original_title) > 0);
-          if (!alike) continue; // 片名對不上：多半是開眼自己編的號碼剛好撞到別部片
-          void y;
+          const yy = relY || new Date(now + 8 * HOUR).getUTCFullYear();
+          const twin = !alike && y && Math.abs(y - yy) <= 1 && Object.keys(movies).some((k) => movies[k] !== e && movies[k].im && movies[k].im.id === tt && movies[k].seen && now - movies[k].seen < 2 * DAY);
+          if (!alike && !twin) continue; // 片名對不上：多半是開眼自己編的號碼剛好撞到別部片
           e.im = { id: tt, name: String(hit.original_title || hit.title || ""), year: y }; e.imk = "at"; e.ima = now; delete e.ra;
           stat.byAtCode = (stat.byAtCode || 0) + 1;
           break;
