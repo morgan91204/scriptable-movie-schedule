@@ -283,6 +283,7 @@
     issuerTag: () => issuerTag,
     issuersNow: () => issuersNow,
     kmLabel: () => kmLabel,
+    labelEvent: () => labelEvent,
     labelWords: () => labelWords,
     langOf: () => langOf,
     lateIsTonight: () => lateIsTonight,
@@ -3522,6 +3523,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const t = String(title || "");
     if (stripEventWords(t) === t) return "";
     return (t.match(new RegExp(EVENT_WORD)) || [""])[0];
+  };
+  var labelEvent = (label) => {
+    const m = String(label || "").match(new RegExp("[【\\[(（]?(" + EVENT_WORD + ")[】\\])）]?"));
+    if (!m) return ["", label];
+    return [m[1], (label.slice(0, m.index) + " " + label.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim()];
   };
   var eventLabels = (title, versions) => {
     const w = eventWordOf(title);
@@ -7666,7 +7672,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1403",
+    version: "2026.12.13-1406",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -814,6 +814,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tv-head b{flex:1;min-width:0;font-size:var(--t-call);font-weight:700}
 .tv-head button{flex:none;padding:4px 0;font-size:var(--t-sub);font-weight:600;color:var(--accent);white-space:nowrap}
 .cn-label{display:block;font-size:var(--t-foot);color:var(--fg2);margin-bottom:5px}
+.ev-wrap{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;max-width:100%}
+.ev-tag{display:inline-flex;align-items:center;justify-content:center;flex:none;height:20px;padding:0 7px;border-radius:6px;background:rgba(255,159,10,.16);color:var(--orange-t);font-size:var(--t-cap2);font-weight:600;line-height:1}
 /* 場次時間排成等寬的格子：一列能放幾顆就放幾顆（390 寬放 5 顆、320 寬放 4 顆），不會剩一截空白又換行 */
 .cn-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px}
 .tm{display:flex;align-items:center;justify-content:center;min-width:0;height:34px;padding:0 2px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:var(--t-call);font-weight:600;font-variant-numeric:tabular-nums;text-align:center}

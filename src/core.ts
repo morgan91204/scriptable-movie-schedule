@@ -2719,6 +2719,12 @@ export const eventWordOf = (title: string): string => {
   if (stripEventWords(t) === t) return "";
   return (t.match(new RegExp(EVENT_WORD)) || [""])[0];
 };
+/** 版本標籤拆成「場次種類」和其餘（「特別場 9廳 數位」→ ["特別場", "9廳 數位"]）；電影頁把種類畫成有底色的小標籤 */
+export const labelEvent = (label: string): [string, string] => {
+  const m = String(label || "").match(new RegExp("[【\\[(（]?(" + EVENT_WORD + ")[】\\])）]?"));
+  if (!m) return ["", label];
+  return [m[1], (label.slice(0, m.index) + " " + label.slice(m.index! + m[0].length)).replace(/\s+/g, " ").trim()];
+};
 /** 版本標籤前面加上場次種類（「9廳 數位」→「特別場 9廳 數位」）；本來就寫了、或沒有種類的不動 */
 const eventLabels = (title: string, versions: Version[]): Version[] => {
   const w = eventWordOf(title);
