@@ -23,11 +23,16 @@ export default async function (ctx) {
       for (const p of cell.split('<div class="programme">').slice(1)) {
         // 「34街的奇蹟 Miracle on 34th Street」：拿掉後面的英文片名
         const raw = tidy(text((/programme__info__title">([\s\S]*?)<\/div>/.exec(p) || [])[1]));
-        const title = raw.replace(/\s+[A-Za-z][^㐀-鿿]*$/, "").trim() || raw;
+        let title = raw.replace(/\s+[A-Za-z][^㐀-鿿]*$/, "").trim() || raw;
+        // 「12月｜長短腳電影院—蘿拉的魔法鋼琴」：前面的月份和單元名稱不是片名（帶著就找不到海報、評分），單元名稱改放在場次的標籤
+        let label = "一般場";
+        const pre = /^(?:(\d{1,2})月\s*[｜|]\s*)?([^—｜|]{2,12})\s*—\s*(\S.*)$/.exec(title);
+        if (pre && (pre[1] || /電影院$/.test(pre[2]))) { title = pre[3].trim(); label = pre[2].trim(); }
+        else title = title.replace(/^\d{1,2}月\s*[｜|]\s*/, "").trim() || title;
         const t = /en__smalltitle">\s*(\d{1,2}:\d\d)/.exec(p);
         if (!title || !t) continue;
         const g = /film-grading[^"]*\bplus(\d+)/.exec(p);
-        add(schedules, d, title, 0, (g && GRADE[g[1]]) || "", "一般場", t[1].padStart(5, "0"));
+        add(schedules, d, title, 0, (g && GRADE[g[1]]) || "", label, t[1].padStart(5, "0"));
       }
     }
   }
