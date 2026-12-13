@@ -2814,6 +2814,11 @@ export async function loadMovies(): Promise<TwMovie[]> {
     await Promise.race([loadOverAll().catch(() => null), delay(1500)]); // 管理員合併過的片名要併成一列：先等轉址表（手機上通常已經有了）
     const served = await loadTwMovies().catch(() => null);
     const raw = served && served.list.length ? (JSON.parse(JSON.stringify(served.list)) as TwMovie[]) : await twMoviesRaw();
+    // 場次通的片單有時還留著只演到昨天的片（特別場、親子場這種只排一天的）：可選日期全部過了的不列，免得點進去沒有場次
+    if (served && served.heads) {
+      const day0 = todayTPE();
+      for (let i = raw.length - 1; i >= 0; i--) { const h = served.heads[raw[i].slug]; if (h && Array.isArray(h.dates) && h.dates.length && h.dates.every((x) => x < day0)) raw.splice(i, 1); }
+    }
     const list = await fillRuntimes(raw);
     // 場次通的「即將上映」其實是「今天沒有場次、之後幾天才有」：已經上映過的片（只是今天剛好沒排）也在裡面。
     // 用伺服器查好的上映日期分開：上映日已過的歸回上映中（標「今天沒有場次」），其餘才是真的即將上映

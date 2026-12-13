@@ -3628,6 +3628,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       await Promise.race([loadOverAll().catch(() => null), delay(1500)]);
       const served = await loadTwMovies().catch(() => null);
       const raw = served && served.list.length ? JSON.parse(JSON.stringify(served.list)) : await twMoviesRaw();
+      if (served && served.heads) {
+        const day0 = todayTPE();
+        for (let i = raw.length - 1; i >= 0; i--) {
+          const h = served.heads[raw[i].slug];
+          if (h && Array.isArray(h.dates) && h.dates.length && h.dates.every((x) => x < day0)) raw.splice(i, 1);
+        }
+      }
       const list = await fillRuntimes(raw);
       const meta = await loadMeta().catch(() => null);
       const today = todayTPE();
@@ -7610,7 +7617,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1237",
+    version: "2026.12.13-1245",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
