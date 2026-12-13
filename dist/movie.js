@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.13-1104
+// @movie-schedule-app 電影行程 v2026.12.13-1108
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2201,8 +2201,12 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
     e.classList.toggle('ready',p>=TH);if(c)c.style.transform=p?'translateY('+p+'px)':'';}
   function reset(){var c=content();if(c){c.style.transition='transform .2s ease';c.style.transform='';setTimeout(function(){c.style.transition='';},220);}
     if(el){el.style.transition='opacity .2s,transform .2s';el.style.opacity='0';setTimeout(function(){if(el){el.remove();el=null;}},220);}}
-  document.addEventListener('touchstart',function(e){if(busy||e.touches.length!==1||window.scrollY>0||!root()){y0=-1;return;}y0=e.touches[0].clientY;pull=0;},{passive:true});
-  document.addEventListener('touchmove',function(e){if(y0<0||busy)return;var dy=e.touches[0].clientY-y0;
+  // 可以左右滑的列（日期、排序、片單橫排…）上開始的不算下拉：之前手指只要往下偏 1px 就被當成下拉、把左右滑整個取消，那幾列很難滑
+  var HS='.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
+  document.addEventListener('touchstart',function(e){var t=e.target;if(busy||e.touches.length!==1||window.scrollY>0||!root()||(t&&t.closest&&t.closest(HS))){y0=-1;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0;dir=0;},{passive:true});
+  document.addEventListener('touchmove',function(e){if(y0<0||busy)return;var dy=e.touches[0].clientY-y0,dx=Math.abs(e.touches[0].clientX-x0);
+    if(dir<0)return;
+    if(!dir){if(dx>10&&dx>dy){dir=-1;return;}if(dy<10||dy<dx*1.5)return;dir=1;y0+=10;dy-=10;} // 明顯往下（超過 10px、直的比橫的多）才開始算下拉
     if(dy<=0||window.scrollY>0){if(pull){pull=0;show(0);}return;}
     pull=Math.min(MAX,dy*0.5);if(e.cancelable)e.preventDefault();show(pull);},{passive:false});
   document.addEventListener('touchend',function(){if(y0<0)return;y0=-1;
