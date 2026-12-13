@@ -647,7 +647,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tsel .chip:not(.muted) .s{color:rgba(255,255,255,.85)}
 .tsel .chips.scroll{padding-bottom:8px}
 .tsel .chips.scroll .chip{min-width:66px;padding:7px 10px}
-.tsel-row{display:flex;gap:8px;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
+.tsel-row{display:flex;flex-wrap:wrap;gap:8px;padding:2px 14px 12px}
 .tsel-row::-webkit-scrollbar{display:none}
 .sx-arrow{position:fixed;z-index:60;display:none;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:50%;color:var(--fg);background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.28);border:1px solid var(--line);cursor:pointer}
 .sx-arrow:hover{background:var(--chip)}
@@ -655,6 +655,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tsel-pill.on{background:var(--accent);color:#fff}
 .tsel-pill:active{opacity:.7}
 .tsum{position:sticky;top:calc(env(safe-area-inset-top) + 49px);z-index:4;display:flex;align-items:center;gap:8px;width:calc(100% + 8px);margin:8px -4px 0;padding:9px 16px;background:var(--bg);font-size:var(--t-sub2);font-weight:600;color:var(--fg);text-align:left;border-bottom:1px solid var(--line)}
+.tsum{word-break:keep-all}
 .tsum i{margin-left:auto;font-style:normal;font-weight:400;color:var(--fg2);white-space:nowrap}
 .cn{padding:11px 14px 12px}.cn+.cn{border-top:1px solid var(--line)}
 .cn-head{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left}
@@ -814,6 +815,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tv-head b{flex:1;min-width:0;font-size:var(--t-call);font-weight:700}
 .tv-head button{flex:none;padding:4px 0;font-size:var(--t-sub);font-weight:600;color:var(--accent);white-space:nowrap}
 .cn-label{display:block;font-size:var(--t-foot);color:var(--fg2);margin-bottom:5px}
+.chip.dotted{position:relative}
+.chip-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--orange)}
 .ev-wrap{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;max-width:100%}
 .ev-tag{display:inline-flex;align-items:center;justify-content:center;flex:none;height:20px;padding:0 7px;border-radius:6px;background:rgba(255,159,10,.16);color:var(--orange-t);font-size:var(--t-cap2);font-weight:600;line-height:1}
 /* 場次時間排成等寬的格子：一列能放幾顆就放幾顆（390 寬放 5 顆、320 寬放 4 顆），不會剩一截空白又換行 */

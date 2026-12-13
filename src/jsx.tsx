@@ -319,11 +319,13 @@ export function Chips(props: { children?: Children; tabs?: boolean; scroll?: boo
   return <div class={props.tabs ? "chips tabs" : props.scroll ? "chips scroll" : "chips"}>{props.children}</div>; // tabs：分類列，平分寬度排成一行不換行
 }
 
-export function Chip(props: { label: string; sub?: string; onTap?: Handler; muted?: boolean; warn?: boolean }): string {
+export function Chip(props: { label: string; sub?: string; onTap?: Handler; muted?: boolean; warn?: boolean; dot?: string }): string {
+  // dot：右上角一顆橘點（例如那一天有特別場），文字給讀螢幕的人
   return (
-    <button class={["chip", props.muted ? "muted" : "", props.warn ? "warn" : ""].join(" ")} onTap={props.onTap}>
+    <button class={["chip", props.muted ? "muted" : "", props.warn ? "warn" : "", props.dot ? "dotted" : ""].join(" ")} onTap={props.onTap}>
       <span class="l">{esc(props.label)}</span>
       {props.sub ? <span class="s">{esc(props.sub)}</span> : null}
+      {props.dot ? <><i class="chip-dot" aria-hidden="true" /><span class="sr">{esc("，" + props.dot)}</span></> : null}
     </button>
   );
 }

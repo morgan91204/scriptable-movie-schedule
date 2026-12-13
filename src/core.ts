@@ -2725,6 +2725,8 @@ export const labelEvent = (label: string): [string, string] => {
   if (!m) return ["", label];
   return [m[1], (label.slice(0, m.index) + " " + label.slice(m.index! + m[0].length)).replace(/\s+/g, " ").trim()];
 };
+/** 這一天有沒有特別場這類場次（電影頁的「特別場」篩選、日期上的橘點） */
+export const dayHasEvent = (day: TwMovieDay): boolean => day.cinemas.some((c) => c.versions.some((v) => !!labelEvent(v.label)[0]));
 /** 版本標籤前面加上場次種類（「9廳 數位」→「特別場 9廳 數位」）；本來就寫了、或沒有種類的不動 */
 const eventLabels = (title: string, versions: Version[]): Version[] => {
   const w = eventWordOf(title);
@@ -4269,14 +4271,14 @@ export function filterVersionsAny(versions: Version[], formats: Format[]): Versi
 export interface MovieRow { day: TwMovieDay; date: string; cinema: TwMovieCinema }
 /** 把幾天的資料攤平成一列一列，照條件篩選：縣市、特殊廳都可以複選（空的 = 不限），favIds 有給就只留收藏影城。
  *  排序：縣市（北到南）→ 影城 → 日期 */
-export function movieRows(days: TwMovieDay[], opt: { cities: string[]; formats: Format[]; favIds?: string[] | null }): MovieRow[] {
+export function movieRows(days: TwMovieDay[], opt: { cities: string[]; formats: Format[]; favIds?: string[] | null; event?: boolean }): MovieRow[] {
   const rows: MovieRow[] = [];
   const order: string[] = []; // 影城第一次出現的順序
   for (const day of days.slice().sort((a, b) => a.date.localeCompare(b.date)))
     for (const c of day.cinemas) {
       if (opt.cities.length && opt.cities.indexOf(c.city) < 0) continue;
       if (opt.favIds && opt.favIds.indexOf(c.id) < 0) continue;
-      const versions = filterVersionsAny(c.versions, opt.formats);
+      const versions = filterVersionsAny(c.versions, opt.formats).filter((v) => !opt.event || labelEvent(v.label)[0]);
       if (!versions.length) continue;
       if (order.indexOf(c.id) < 0) order.push(c.id);
       rows.push({ day, date: day.date, cinema: { ...c, versions } });

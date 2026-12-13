@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.13-1433
+// @movie-schedule-app 電影行程 v2026.12.13-1452
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -886,7 +886,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tsel .chip:not(.muted) .s{color:rgba(255,255,255,.85)}
 .tsel .chips.scroll{padding-bottom:8px}
 .tsel .chips.scroll .chip{min-width:66px;padding:7px 10px}
-.tsel-row{display:flex;gap:8px;padding:2px 14px 12px;overflow-x:auto;scrollbar-width:none}
+.tsel-row{display:flex;flex-wrap:wrap;gap:8px;padding:2px 14px 12px}
 .tsel-row::-webkit-scrollbar{display:none}
 .sx-arrow{position:fixed;z-index:60;display:none;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:50%;color:var(--fg);background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.28);border:1px solid var(--line);cursor:pointer}
 .sx-arrow:hover{background:var(--chip)}
@@ -894,6 +894,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tsel-pill.on{background:var(--accent);color:#fff}
 .tsel-pill:active{opacity:.7}
 .tsum{position:sticky;top:calc(env(safe-area-inset-top) + 49px);z-index:4;display:flex;align-items:center;gap:8px;width:calc(100% + 8px);margin:8px -4px 0;padding:9px 16px;background:var(--bg);font-size:var(--t-sub2);font-weight:600;color:var(--fg);text-align:left;border-bottom:1px solid var(--line)}
+.tsum{word-break:keep-all}
 .tsum i{margin-left:auto;font-style:normal;font-weight:400;color:var(--fg2);white-space:nowrap}
 .cn{padding:11px 14px 12px}.cn+.cn{border-top:1px solid var(--line)}
 .cn-head{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left}
@@ -1053,6 +1054,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tv-head b{flex:1;min-width:0;font-size:var(--t-call);font-weight:700}
 .tv-head button{flex:none;padding:4px 0;font-size:var(--t-sub);font-weight:600;color:var(--accent);white-space:nowrap}
 .cn-label{display:block;font-size:var(--t-foot);color:var(--fg2);margin-bottom:5px}
+.chip.dotted{position:relative}
+.chip-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--orange)}
 .ev-wrap{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;max-width:100%}
 .ev-tag{display:inline-flex;align-items:center;justify-content:center;flex:none;height:20px;padding:0 7px;border-radius:6px;background:rgba(255,159,10,.16);color:var(--orange-t);font-size:var(--t-cap2);font-weight:600;line-height:1}
 /* 場次時間排成等寬的格子：一列能放幾顆就放幾顆（390 寬放 5 顆、320 寬放 4 顆），不會剩一截空白又換行 */
@@ -2693,6 +2696,7 @@ var CHANGELOG = [
     id: "2026-12-13",
     date: "2026/12/13",
     items: [
+      { kind: "new", text: "電影頁可以只看特別場：這部片有特別場時，篩選列多一顆「特別場」，有特別場的日期右上角有橘點；另有連映場的片，結果最上面也會提醒" },
       { kind: "better", text: "同一部片不再拆成好幾列：分成 2D、3D 兩頁的、片名前面加了「特別場」的、戲院自己取了不同片名的（例如「復仇者聯盟5」），認得出是同一部就併在一起，場次也在同一頁；特別場的場次後面多一個橘色的「特別場」小標籤" },
       { kind: "better", text: "只演到昨天的特別場不會再留在現正上映的清單裡（點進去沒有場次）" },
       { kind: "new", text: "連映場看得出是哪幾部了：片名寫成「沙丘＋沙丘：第二部」、海報疊在一起，頁面列出每一部的片長和評分，點了看那部片；各片自己的頁面也會提醒另外有連映場" },

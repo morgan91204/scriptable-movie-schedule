@@ -177,6 +177,7 @@
     dataReady: () => dataReady,
     dateLabel: () => dateLabel,
     datesOf: () => datesOf,
+    dayHasEvent: () => dayHasEvent,
     deleteNote: () => deleteNote,
     distanceKm: () => distanceKm,
     dropEventDup: () => dropEventDup,
@@ -3529,6 +3530,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!m) return ["", label];
     return [m[1], (label.slice(0, m.index) + " " + label.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim()];
   };
+  var dayHasEvent = (day) => day.cinemas.some((c) => c.versions.some((v) => !!labelEvent(v.label)[0]));
   var eventLabels = (title, versions) => {
     const w = eventWordOf(title);
     return w ? versions.map((v) => ({ ...v, label: !v.label || v.label === "一般場" ? w : v.label.indexOf(w) >= 0 ? v.label : `${w} ${v.label}` })) : versions;
@@ -5025,7 +5027,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       for (const c of day.cinemas) {
         if (opt.cities.length && opt.cities.indexOf(c.city) < 0) continue;
         if (opt.favIds && opt.favIds.indexOf(c.id) < 0) continue;
-        const versions = filterVersionsAny(c.versions, opt.formats);
+        const versions = filterVersionsAny(c.versions, opt.formats).filter((v) => !opt.event || labelEvent(v.label)[0]);
         if (!versions.length) continue;
         if (order.indexOf(c.id) < 0) order.push(c.id);
         rows.push({ day, date: day.date, cinema: { ...c, versions } });
@@ -7672,7 +7674,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1433",
+    version: "2026.12.13-1452",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
