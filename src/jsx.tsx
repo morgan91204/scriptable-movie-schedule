@@ -270,8 +270,9 @@ export function Item(props: {
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   const Tag = props.link ? "a" : "div";
   // 連映場：有小海報的列一律照同一種畫法（片名「A＋B」、海報疊放、「連映」標籤），各個清單不用自己判斷
-  const cbr = props.thumb && !props.deck && !props.kv ? comboRow(props.title) : null;
-  if (cbr) props = { ...props, title: cbr.t, deck: cbr.deck };
+  // （沒有小海報的搜尋結果只換片名、加標籤）
+  const cbr = (props.thumb || props.tag) && !props.deck && !props.kv ? comboRow(props.title) : null;
+  if (cbr) props = { ...props, title: cbr.t, deck: props.thumb ? cbr.deck : undefined };
   return (
     <Tag class={cls} onTap={props.onTap} onLongPress={props.onLongPress} {...linkAttrs(props.link)}>
       {/* 名次：位數越多字越小，欄寬固定，四位數也不會壓到海報 */}

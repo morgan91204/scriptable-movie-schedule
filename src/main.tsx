@@ -9387,12 +9387,13 @@ class App {
     return (
       <Page title={x.name} subtitle={orig || `票房第 ${x.rank} 名`} onBack={() => this.back()}>
         {this.hero(e, x.name, this.infoLines({ title: x.name, orig, genres: bGenres, country: boxCountryText(x.country), runtime: runtimeLabel(x.name, x.release, boxRt), show: [{ t: x.release ? `${date} 上映` : STATUS_LABEL[boxStatus(x)], nw: true }] }), undefined, { genres: bGenres, release: x.release }, { noCommunity: true })}
-        {this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "top")}
+        {comboIs(x.name) ? null : this.genreReportEntry(x.name, bGenres, "", x.release, bGuess, !!(e.x?.poster || e.p) || e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), "top")}
         {/* 先說清楚沒有場次，免得往下找半天（使用者要的：放在海報、按鈕下面） */}
         <Note text="這部片已經下檔，場次通目前沒有它的場次。" />
-        {this.aboutSection(x.name, about, "資料來自 TMDB。", "", { TMDB: boxTmdb })}
-        {this.community(x.name, e.c)}
-        {this.related(x.name, String(x.release || ""))}
+        {/* 歷年的連映場也一樣：簡介、片刻評分在各片自己的頁面，這一頁只留連映內容和票房 */}
+        {comboIs(x.name) ? null : this.aboutSection(x.name, about, "資料來自 TMDB。", "", { TMDB: boxTmdb })}
+        {comboIs(x.name) ? null : this.community(x.name, e.c)}
+        {comboIs(x.name) ? null : this.related(x.name, String(x.release || ""))}
         {/* 個別資訊：跟官方網站列的欄位一樣（國別、發行、出品、上映日期、院數、票數、金額） */}
         <Section title="票房資訊" hint="資料來源：國家電影及視聽文化中心「全國電影票房統計」。">
           <Item kv title="狀態" tag={{ text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }} />
