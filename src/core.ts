@@ -1995,6 +1995,11 @@ export async function tmdbOfImdb(tt: string): Promise<(GenreCandidate & { rt: nu
   if (r.status !== 200 || !r.data) throw new Error("TMDB 暫時查不到");
   return (r.data.hit || null) as (GenreCandidate & { rt: number }) | null;
 }
+/** 修正資料：選的那一部（TMDB 編號）的片長，帶進表單用；查不到就是 0 */
+export async function tmdbRuntimeOf(tid: number): Promise<number> {
+  const r = await socialCall("genre-rt", { tid }).catch(() => null);
+  return r && r.status === 200 && r.data ? Number(r.data.rt) || 0 : 0;
+}
 /** IMDb 的海報（不需要金鑰）：評分查詢已經對到 IMDb 編號，用編號再問一次搜尋建議就有海報圖。
  *  場次通、開眼都沒建檔的片（動畫特別場、演唱會電影）常常只有這裡有 */
 async function imdbPoster(title: string, slug?: string, en?: string, release?: string): Promise<string> {

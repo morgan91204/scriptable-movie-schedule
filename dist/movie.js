@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.13-1134
+// @movie-schedule-app 電影行程 v2026.12.13-1143
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2670,7 +2670,8 @@ var CHANGELOG = [
       { kind: "better", text: "電影頁籤的篩選改版：搜尋框下面一排按鈕，選了什麼直接寫在按鈕上；月份、影展改成從底部升起的選單，一眼看完，不用左右滑" },
       { kind: "better", text: "左右滑動的選項列（排序、日期）滑到一半不會再自己跳回去" },
       { kind: "better", text: "打開 App 少下載三分之一的資料；現正上映的清單先顯示前 40 部，往下滑自動接著顯示，切到電影頁籤比較順" },
-      { kind: "better", text: "紀念票頁重新排過：票在最上面，場次時間和座位選了馬上更新" }
+      { kind: "better", text: "紀念票頁重新排過：票在最上面，場次時間和座位選了馬上更新" },
+      { kind: "better", text: "回報資料有誤時，片長會先帶入查到的分鐘數，不對再改；送出後的完成畫面不會再被標題列蓋住" }
     ]
   },
   {

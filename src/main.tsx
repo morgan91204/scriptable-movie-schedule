@@ -15,7 +15,7 @@ import { scriptablePlatform } from "./platform-scriptable";
 import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime,
-  runtimeOver, runtimeLabel, identOverOf, tmdbOfImdb, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
+  runtimeOver, runtimeLabel, identOverOf, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
   hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
@@ -401,7 +401,8 @@ class App {
         html = this.errorView(e);
       }
       // 同一頁、很快就畫好：停在原位；同一頁但重新讀取過、或按返回回到上一頁：還原離開時的位置；其他：頂端
-      const scrollTo = same && quick ? -1 : same || back ? savedY.get(view) ?? 0 : 0;
+      const scrollTo = this.toTop ? 0 : same && quick ? -1 : same || back ? savedY.get(view) ?? 0 : 0;
+      this.toTop = false;
       lastView = view;
       lastDepth = depth;
       // 海報、評分、預告等慢慢讀的資料：每一項讀好就在原位補畫一次（使用者還沒點別的才畫），不用等全部都好
@@ -9871,14 +9872,19 @@ class App {
     ]).then(([mins, tm]) => ({ mins, tm })));
     const curRtLabel = runtimeLabel(title, release || undefined, base0.mins);
     const curTm = base0.tm;
-    // 片長：管理員填過的先帶出來；沒填的留空（自動用 TMDB／IMDb 的，見 runtimeOver）
+    // 片長：管理員填過的先帶出來；沒填過的帶入抓到的（選了 TMDB 的那一部、或照 TMDB 的，用 TMDB 那一部的，查不到才用目前顯示的；只用 IMDb 的不帶——來源那一筆常是同名的別部片）。
+    // 帶入的沒改就不算修改、也不存成管理員填的（之後照舊跟著資料走）
+    if (picked && this.rtFound[picked.id] === undefined) this.rtFound[picked.id] = await Promise.race([tmdbRuntimeOf(picked.id), sleep(2500).then(() => 0)]);
+    const pickRt = picked ? this.rtFound[picked.id] || 0 : 0;
+    const rtPre = io0 && io0.rt ? "" : viaTmdb ? (twin!.rt ? String(twin!.rt) : "") : ipick ? "" : pickRt ? String(pickRt) : base0.mins ? String(base0.mins) : "";
     const rt0 = io0 && io0.rt ? { rt: String(io0.rt), rt2: io0.rt2 ? String(io0.rt2) : "", rn: String(io0.rn || "") } : { rt: "", rt2: "", rn: String((io0 && io0.rn) || "") };
-    const irt = this.imdbRt === null ? rt0.rt : this.imdbRt;
+    const irt = this.imdbRt === null ? rt0.rt || rtPre : this.imdbRt;
     const irt2 = this.imdbRt2 === null ? rt0.rt2 : this.imdbRt2;
     const irn = this.imdbRn === null ? rt0.rn : this.imdbRn;
-    const rtA = Number(irt.trim()) || 0, rtB = Number(irt2.trim()) || 0;
-    const rtOk = (!irt.trim() || (/^\d{1,3}$/.test(irt.trim()) && rtA > 0)) && (!irt2.trim() || (/^\d{1,3}$/.test(irt2.trim()) && rtA > 0 && rtB > rtA));
-    const rtChanged = irt.trim() !== rt0.rt || irt2.trim() !== rt0.rt2 || irn.trim() !== rt0.rn;
+    const rtEff = rtPre && irt.trim() === rtPre && !irt2.trim() ? "" : irt.trim(); // 帶入的原樣沒動 = 沒填
+    const rtA = Number(rtEff) || 0, rtB = Number(irt2.trim()) || 0;
+    const rtOk = (!rtEff || (/^\d{1,3}$/.test(rtEff) && rtA > 0)) && (!irt2.trim() || (/^\d{1,3}$/.test(irt2.trim()) && rtA > 0 && rtB > rtA));
+    const rtChanged = rtEff !== rt0.rt || irt2.trim() !== rt0.rt2 || irn.trim() !== rt0.rn;
     const rtFields = { ...(rtA ? { rt: rtA, ...(rtB > rtA ? { rt2: rtB } : {}) } : {}), ...(irn.trim() ? { rn: irn.trim().slice(0, 60) } : {}) };
     // 類別：帶入選的那一部的（沒標類別就維持原本的）；自己勾過就照勾的
     const keepI = current.indexOf(GENRE_INTERACTIVE) >= 0 ? [GENRE_INTERACTIVE] : [];
@@ -9929,7 +9935,7 @@ class App {
       : showRt && !rtOk ? (rtB && rtB <= rtA ? "最長要比片長大" : "片長請填分鐘數")
       : !changed ? "還沒有修改任何地方" : "";
     const sendLabel = need || (admin ? "套用" : "送出，等管理員審核");
-    const sayDone = (m: string) => { this.genreDone = m; this.genreLeave = false; };
+    const sayDone = (m: string) => { this.genreDone = m; this.genreLeave = false; this.toTop = true; };
     const markSaid = (keep: boolean) => {
       const key = communityKey(title);
       this.settings.genreSaid = keep ? [key, ...(this.settings.genreSaid || []).filter((k) => k !== key)].slice(0, 300) : (this.settings.genreSaid || []).filter((k) => k !== key);
@@ -9981,7 +9987,7 @@ class App {
     // 每次點擊都帶著畫面上所有輸入框現在的內容：先記下來（打字後 0.3 秒內就點，打的字還沒傳過來）
     const takeVals = (v?: Record<string, string>) => {
       if (!v) return;
-      if (typeof v.irt === "string") this.imdbRt = v.irt;
+      if (typeof v.irt === "string") this.imdbRt = rtPre && v.irt.trim() === rtPre ? null : v.irt;
       if (typeof v.irt2 === "string") this.imdbRt2 = v.irt2;
       if (typeof v.irn === "string") this.imdbRn = v.irn;
       if (typeof v.ird === "string" && v.ird) this.imdbRd = v.ird;
@@ -10008,8 +10014,8 @@ class App {
       <Chips>{GENRE_LIST.map((g) => <Chip label={g.label} muted={sel.indexOf(g.code) < 0} onTap={() => toggle(g.code)} />)}</Chips>
     );
     const rtSection = showRt ? (
-      <Section title="片長" hint={`${rt0.rt ? "這是之前填的片長；清空就改用" : "不用改就留空，會用"}${/^[A-Z]/.test(autoRt) ? " " : ""}${autoRt}${!rt0.rt && curRtLabel ? `（目前顯示 ${curRtLabel}）` : ""}。片長不固定（互動式電影）再填「最長」，顯示成「90–100 分鐘」；補充放在片長下一行（例如有幾種結局），最多 60 字。`}>
-        <label class="pe-row"><span>片長</span><input name="irt" maxlength="3" inputmode="numeric" autocomplete="off" value={irt} placeholder="分鐘，例如 95" onInput={(v: Record<string, string>) => { this.imdbRt = String(v.irt || ""); }} /></label>
+      <Section title="片長" hint={`${rtPre ? `已帶入${viaTmdb || pickRt ? " TMDB 的片長" : "目前顯示的片長"}，不對再改` : `${rt0.rt ? "這是之前填的片長；清空就改用" : "不用改就留空，會用"}${/^[A-Z]/.test(autoRt) ? " " : ""}${autoRt}${!rt0.rt && curRtLabel ? `（目前顯示 ${curRtLabel}）` : ""}`}。片長不固定（互動式電影）再填「最長」，顯示成「90–100 分鐘」；補充放在片長下一行（例如有幾種結局），最多 60 字。`}>
+        <label class="pe-row"><span>片長</span><input name="irt" maxlength="3" inputmode="numeric" autocomplete="off" value={irt} placeholder="分鐘，例如 95" onInput={(v: Record<string, string>) => { const x = String(v.irt || ""); this.imdbRt = rtPre && x.trim() === rtPre ? null : x; }} /></label>
         <label class="pe-row"><span>最長</span><input name="irt2" maxlength="3" inputmode="numeric" autocomplete="off" value={irt2} placeholder="選填：片長不固定時" onInput={(v: Record<string, string>) => { this.imdbRt2 = String(v.irt2 || ""); }} /></label>
         <label class="pe-row"><span>補充</span><input name="irn" maxlength="60" autocomplete="off" value={irn} placeholder="選填" onInput={(v: Record<string, string>) => { this.imdbRn = String(v.irn || ""); }} /></label>
       </Section>
@@ -10128,6 +10134,8 @@ class App {
   genreSrc: "tmdb" | "imdb" = "tmdb"; // 修正資料找片那一步：從哪裡找（TMDB 沒有的片改從 IMDb 找）
   imdbFound: Record<string, ImdbHit[] | string> = {}; // IMDb 的搜尋結果（關鍵字 → 清單；字串 = 沒查成的原因）
   imdbPick = ""; // 選了 IMDb 的哪一部（tt 編號）
+  rtFound: Record<number, number> = {}; // 修正資料：選的那一部在 TMDB 的片長（帶進表單）
+  toTop = false; // 下一次畫面從頂端開始（同一頁換成完成畫面時，不停在原本捲到的位置）
   imdbRt: string | null = null; // 片長（null = 還沒動過，帶出管理員之前填的）
   imdbRt2: string | null = null; // 片長不固定時的上限
   imdbRn: string | null = null; // 片長旁邊的一行補充

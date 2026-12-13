@@ -452,6 +452,7 @@
     tmdbOfImdb: () => tmdbOfImdb,
     tmdbPosterPage: () => tmdbPosterPage,
     tmdbRuntime: () => tmdbRuntime,
+    tmdbRuntimeOf: () => tmdbRuntimeOf,
     tmdbTest: () => tmdbTest,
     tmdbTier: () => tmdbTier,
     todayTPE: () => todayTPE,
@@ -2845,6 +2846,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (r.status === 429) throw new Error("今天查詢的次數到上限了");
     if (r.status !== 200 || !r.data) throw new Error("TMDB 暫時查不到");
     return r.data.hit || null;
+  }
+  async function tmdbRuntimeOf(tid) {
+    const r = await socialCall("genre-rt", { tid }).catch(() => null);
+    return r && r.status === 200 && r.data ? Number(r.data.rt) || 0 : 0;
   }
   async function imdbPoster(title, slug, en, release) {
     const r = await movieRatings(title, en, slug, release);
@@ -7514,7 +7519,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1134",
+    version: "2026.12.13-1143",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

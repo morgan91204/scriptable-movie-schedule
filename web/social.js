@@ -1112,6 +1112,17 @@ export async function social(hub, path, b) {
       return json({ ok: true, hit });
     } catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
   }
+  if (op === "genre-rt") {
+    // 修正資料：選的那一部（TMDB 編號）的片長，先帶進表單讓人確認。不用登入；只回片長。用到才查、查了才存（filmDetail，跟其他查詢共用每日上限）
+    const tid = Number(b.tid);
+    if (!Number.isInteger(tid) || tid <= 0 || tid > 1e9) return json({ error: "bad request" }, 400);
+    const token = String(hub.env.TMDB_TOKEN || "").trim();
+    if (!token) return json({ error: "no tmdb" }, 503);
+    try {
+      const d = await filmDetail(hub.env, sql, token, tid);
+      return json({ ok: true, rt: d && Number.isInteger(d.runtime) && d.runtime >= 1 && d.runtime <= 600 ? d.runtime : 0 });
+    } catch (e) { return json({ error: String((e && e.message) || e) === "busy" ? "too many" : "tmdb failed" }, String((e && e.message) || e) === "busy" ? 429 : 502); }
+  }
   if (op === "film-rt") {
     // 片長：照 IMDb 編號向 TMDB 查（用到才查、查了才存；有查到記 90 天，沒有的 7 天後再問）。跟著編號走，不用片名猜
     const imdb = String(b.imdb || "");
