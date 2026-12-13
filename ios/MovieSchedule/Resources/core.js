@@ -185,6 +185,7 @@
     duePlans: () => duePlans,
     editNote: () => editNote,
     enOf: () => enOf,
+    eventWordOf: () => eventWordOf,
     expireShowtimes: () => expireShowtimes,
     extractTmdbKey: () => extractTmdbKey,
     favFix: () => favFix,
@@ -3517,6 +3518,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").trim();
     return Array.from(t).length >= 2 ? t : String(title || "");
   };
+  var eventWordOf = (title) => {
+    const t = String(title || "");
+    if (stripEventWords(t) === t) return "";
+    return (t.match(new RegExp(EVENT_WORD)) || [""])[0];
+  };
+  var eventLabels = (title, versions) => {
+    const w = eventWordOf(title);
+    return w ? versions.map((v) => ({ ...v, label: !v.label || v.label === "一般場" ? w : v.label.indexOf(w) >= 0 ? v.label : `${w} ${v.label}` })) : versions;
+  };
   var sameMovieKey = (title) => normTitle(baseTitle(stripEventWords(title)).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
   function mergeSameMovies(list, idOf) {
     const groups = [];
@@ -4822,7 +4832,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const id of Object.keys(chain)) {
       const sch = chain[id].schedules || {};
       for (const d of Object.keys(sch)) if (d >= today && hitOf(sch[d]).length) more[d] = true;
-      const vs = hitOf(sch[want]).flatMap((m) => m.versions);
+      const vs = hitOf(sch[want]).flatMap((m) => normTitle(m.title) === normTitle(base.title) ? m.versions : eventLabels(m.title, m.versions));
       if (vs.length) add.push({ id, versions: vs });
     }
     const dates = Array.from(/* @__PURE__ */ new Set([...base.dates.length ? base.dates : pure ? [] : [base.date], ...Object.keys(more)])).sort();
@@ -4855,7 +4865,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!firsts.length) return movieDayOne(slug, date);
     const dates = Array.from(new Set(firsts.flatMap((x) => x.d.dates.length ? x.d.dates : [x.d.date]))).sort();
     const want = date || firsts.map((x) => x.d.date).sort()[0];
-    const days = (await Promise.all(firsts.map((x) => x.d.date === want ? Promise.resolve(x.d) : x.d.dates.indexOf(want) >= 0 ? movieDayOne(x.s, want).catch(() => null) : Promise.resolve(null)))).filter((d) => !!d);
+    const mark = (d, s) => {
+      const w = d && s !== slug ? eventWordOf(s) : "";
+      if (!d || !w) return d;
+      return { ...d, cinemas: d.cinemas.map((c) => ({ ...c, versions: eventLabels(s, c.versions) })) };
+    };
+    const days = (await Promise.all(firsts.map((x) => x.d.date === want ? Promise.resolve(mark(x.d, x.s)) : x.d.dates.indexOf(want) >= 0 ? movieDayOne(x.s, want).then((d) => mark(d, x.s)).catch(() => null) : Promise.resolve(null)))).filter((d) => !!d);
     const head = firsts[0].s === slug ? firsts[0].d : firsts[0].d;
     const all = firsts.map((x) => x.d);
     const first = (key) => head[key] || (all.find((d) => d[key]) || head)[key];
@@ -7651,7 +7666,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1351",
+    version: "2026.12.13-1403",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

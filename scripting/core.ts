@@ -2713,6 +2713,17 @@ export const stripEventWords = (title: string): string => {
   const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").trim();
   return Array.from(t).length >= 2 ? t : String(title || "");
 };
+/** 片名前後標的場次種類（「特別場-燕尾蝶」→「特別場」）；沒有是空字串。電影頁拿來標在那一頁的場次上 */
+export const eventWordOf = (title: string): string => {
+  const t = String(title || "");
+  if (stripEventWords(t) === t) return "";
+  return (t.match(new RegExp(EVENT_WORD)) || [""])[0];
+};
+/** 版本標籤前面加上場次種類（「9廳 數位」→「特別場 9廳 數位」）；本來就寫了、或沒有種類的不動 */
+const eventLabels = (title: string, versions: Version[]): Version[] => {
+  const w = eventWordOf(title);
+  return w ? versions.map((v) => ({ ...v, label: !v.label || v.label === "一般場" ? w : v.label.indexOf(w) >= 0 ? v.label : `${w} ${v.label}` })) : versions;
+};
 const sameMovieKey = (title: string) => normTitle(baseTitle(stripEventWords(title)).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
 /** 場次通把各家戲院取的不同片名當成不同的片（沙丘／沙丘(重映版)／沙丘_經典重映、來自深淵的「神祕／神秘」）：
  *  去掉裝飾字後片名相同、片長也差不多（差 5 分鐘以內，或有一邊不知道）的併成一筆。
@@ -4053,7 +4064,7 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
   for (const id of Object.keys(chain)) {
     const sch = chain[id].schedules || {};
     for (const d of Object.keys(sch)) if (d >= today && hitOf(sch[d]).length) more[d] = true;
-    const vs = hitOf(sch[want]).flatMap((m) => m.versions);
+    const vs = hitOf(sch[want]).flatMap((m) => (normTitle(m.title) === normTitle(base!.title) ? m.versions : eventLabels(m.title, m.versions))); // 官網也把特別場另列一個片名：標出來
     if (vs.length) add.push({ id, versions: vs });
   }
   const dates = Array.from(new Set([...(base.dates.length ? base.dates : pure ? [] : [base.date]), ...Object.keys(more)])).sort();
@@ -4086,7 +4097,13 @@ async function movieDayTw(slug: string, date?: string): Promise<TwMovieDay> {
   if (!firsts.length) return movieDayOne(slug, date);
   const dates = Array.from(new Set(firsts.flatMap((x) => x.d.dates.length ? x.d.dates : [x.d.date]))).sort();
   const want = date || firsts.map((x) => x.d.date).sort()[0];
-  const days = (await Promise.all(firsts.map((x) => (x.d.date === want ? Promise.resolve(x.d) : x.d.dates.indexOf(want) >= 0 ? movieDayOne(x.s, want).catch(() => null) : Promise.resolve(null))))).filter((d): d is TwMovieDay => !!d);
+  // 片名前後標了「特別場」的那一頁：場次的版本也標上特別場（併成一部之後，電影頁才看得出哪幾場是特別場）
+  const mark = (d: TwMovieDay | null, s: string): TwMovieDay | null => {
+    const w = d && s !== slug ? eventWordOf(s) : "";
+    if (!d || !w) return d;
+    return { ...d, cinemas: d.cinemas.map((c) => ({ ...c, versions: eventLabels(s, c.versions) })) };
+  };
+  const days = (await Promise.all(firsts.map((x) => (x.d.date === want ? Promise.resolve(mark(x.d, x.s)) : x.d.dates.indexOf(want) >= 0 ? movieDayOne(x.s, want).then((d) => mark(d, x.s)).catch(() => null) : Promise.resolve(null))))).filter((d): d is TwMovieDay => !!d);
   const head = firsts[0].s === slug ? firsts[0].d : firsts[0].d;
   const all = firsts.map((x) => x.d);
   const first = <K extends keyof TwMovieDay>(key: K): TwMovieDay[K] => (head[key] || (all.find((d) => d[key]) || head)[key]) as TwMovieDay[K];
