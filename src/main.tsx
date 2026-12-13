@@ -8185,8 +8185,13 @@ class App {
             </div>
           )) : <Item title="還沒有選" subtitle="在下面搜尋，照放映順序一部一部加" chevron={false} />}
         </Section>
-        <Section title="加一部" hint="資料來自 TMDB。看海報和年份確認是哪一部。">
+        {/* 搜尋框跟其他頁一樣自己一層（不包進卡片：卡片會多一圈框、還會切掉聚焦時的藍框），結果才放卡片 */}
+        <section class="sec">
+          <h2 class="sec-title">加一部</h2>
           <Search mag value={d.q} placeholder="片名，例如：沙丘" onInput={(t) => { d.q = t; }} />
+          {q.length >= 2 ? null : <p class="hint">資料來自 TMDB。看海報和年份確認是哪一部。</p>}
+        </section>
+        {q.length >= 2 ? <Section hint="資料來自 TMDB。看海報和年份確認是哪一部。">
           {failed ? <Item title={esc(failed)} chevron={false} /> : null}
           {found.map((c) => (
             <div class="item tap" onTap={add(c)}>
@@ -8195,8 +8200,8 @@ class App {
               <span class="right">加入</span>
             </div>
           ))}
-          {q.length >= 2 && !failed && !found.length ? <Item title="找不到" subtitle="換個寫法再找" chevron={false} /> : null}
-        </Section>
+          {!failed && !found.length ? <Item title="找不到" subtitle="換個寫法再找" chevron={false} /> : null}
+        </Section> : null}
       </Page>
     );
   }
