@@ -691,9 +691,9 @@ export class PushHub {
       if (!admin || !this.env.RATINGS) return json({ error: "forbidden" }, 403);
       try {
         const result = await this.env.RATINGS.admin(b.body || {});
-        // 管理員改了「這部片是哪一部」（IMDb 認定）：馬上請資料流程重跑一次，評分、海報幾分鐘內就換過來，不用等下一個整點
+        // 管理員改了「這部片是哪一部」（IMDb 認定）或指定了連映內容：馬上請資料流程重跑一次，評分、海報幾分鐘內就換過來，不用等下一個整點
         const bd = b.body || {};
-        if (result && !result.error && (bd.op === "genre-apply" || bd.op === "ident-set") && bd.im && this.env.GH_DISPATCH_TOKEN) {
+        if (result && !result.error && (((bd.op === "genre-apply" || bd.op === "ident-set") && bd.im) || (bd.op === "combo-set" && Array.isArray(bd.cb))) && this.env.GH_DISPATCH_TOKEN) {
           await fetch("https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/meta.yml/dispatches", {
             method: "POST",
             headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pianke-scheduler", "content-type": "application/json" },
