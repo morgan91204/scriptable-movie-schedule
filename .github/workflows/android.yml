@@ -10,7 +10,7 @@ on:
       - ".github/workflows/android.yml"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # 最新一版的 .aab／.apk 放到 android-build 分支（手機上不用登入 GitHub 也能下載）
 concurrency:
   group: android
   cancel-in-progress: true
@@ -54,3 +54,18 @@ jobs:
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/release/*.apk
           retention-days: 30
+      # 最新一版另外放到 android-build 分支（只留一個提交），手機上點連結就能下載：
+      # https://github.com/morgan91204/scriptable-movie-schedule/raw/android-build/movietimetw-release.aab（.apk 同理）
+      # 只有簽好名的（有上傳金鑰）才放；從 main 建置的才放，wip 分支的不蓋掉
+      - name: 放到 android-build 分支
+        if: env.ANDROID_KEYSTORE != '' && github.ref == 'refs/heads/main'
+        run: |
+          D="$RUNNER_TEMP/out"; mkdir -p "$D"
+          cp android/app/build/outputs/bundle/release/*.aab android/app/build/outputs/apk/release/*.apk "$D/"
+          printf '版本 1.0.%s（%s）\n' "${{ github.run_number }}" "$(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" > "$D/VERSION.txt"
+          cd "$D"
+          git init -q && git checkout -q -b android-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Android 版 1.0.${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:android-build
