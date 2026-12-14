@@ -440,7 +440,8 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
     const bx0 = X + 26, bwid = (CW - 52 - 11 * 12) / 12, top = y + 24, base = y + hh - 46, peak = sp.months.indexOf(mx);
     sp.months.forEach((v, i) => {
       const h2 = v ? Math.max(8, (v / mx) * (base - top)) : 6;
-      c.fillStyle = !v ? "rgba(10,132,255,.2)" : i === peak ? BRAND : "rgba(10,132,255,.55)"; // 看最多的那個月最亮 rr(c, bx0 + i * (bwid + 12), base - h2, bwid, h2, 5); c.fill();
+      c.fillStyle = !v ? "rgba(10,132,255,.2)" : i === peak ? BRAND : "rgba(10,132,255,.55)"; // 看最多的那個月最亮
+      rr(c, bx0 + i * (bwid + 12), base - h2, bwid, h2, 5); c.fill();
       c.fillStyle = "#98989d"; c.font = `22px ${FONT}`; c.textAlign = "center"; c.fillText(String(i + 1), bx0 + i * (bwid + 12) + bwid / 2, base + 28);
     });
     c.textAlign = "left";
