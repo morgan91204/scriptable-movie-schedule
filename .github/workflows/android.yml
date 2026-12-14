@@ -69,6 +69,6 @@ jobs:
           packageName: com.movietimetw.app
           releaseFiles: android/app/build/outputs/bundle/release/movietimetw-release.aab
           mappingFile: android/app/build/outputs/mapping/release/mapping.txt
-          track: internal
+          tracks: internal
           status: completed
           releaseName: 1.0.${{ github.run_number }}
