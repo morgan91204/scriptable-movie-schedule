@@ -4,6 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-14",
+    date: "2026/12/14",
+    items: [
+      { kind: "better", text: "新光影城的官網暫時讀不到，先改用開眼電影網的場次（開眼通常只列今天、明天），官網恢復後自動換回來" },
+    ],
+  },
+  {
     id: "2026-12-13",
     date: "2026/12/13",
     items: [

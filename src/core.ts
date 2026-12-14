@@ -849,6 +849,15 @@ async function chainAll(): Promise<Record<string, MultiDay> | null> {
     for (const d of Array.from(new Set([...Object.keys(off), ...Object.keys(at)]))) schedules[d] = off[d] && off[d].length ? mergeChain(at[d] || [], off[d]) : at[d] || [];
     all[id] = { ...extra[id], schedules };
   }
+  // 新光：Mac 讀不到官網（超過 26 小時沒更新，資料流程已經拿掉）時，改照開眼那一間的場次（整天照開眼，跟官網一樣 OFFICIAL_FIRST）。
+  // 開眼通常只有今天、明天；開眼沒有的日期照舊用場次通（用開眼的片單過濾，見 skFix）。官網恢復後自動換回官網
+  const at = Object.keys(SK_AT).some((id) => !all[id]) ? await loadAtData().catch(() => null) : null;
+  for (const [id, [code]] of Object.entries(SK_AT)) {
+    if (all[id] || !at) continue;
+    const schedules: Record<string, Movie[]> = {};
+    for (const [d, day] of Object.entries(at.days[code] || {})) if (day && day.movies && day.movies.length) schedules[d] = day.movies;
+    if (Object.keys(schedules).length) all[id] = { schedules, notice: "" };
+  }
   return all;
 }
 /** 開眼的戲院有官網場次時，合併後的場次（chainAll）；沒有官網場次就是 null（照舊只用開眼） */

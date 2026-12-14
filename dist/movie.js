@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.13-1452
+// @movie-schedule-app 電影行程 v2026.12.14-1250
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2692,6 +2692,13 @@ var FMT_OF = back(FMT);
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-14",
+    date: "2026/12/14",
+    items: [
+      { kind: "better", text: "新光影城的官網暫時讀不到，先改用開眼電影網的場次（開眼通常只列今天、明天），官網恢復後自動換回來" }
+    ]
+  },
   {
     id: "2026-12-13",
     date: "2026/12/13",

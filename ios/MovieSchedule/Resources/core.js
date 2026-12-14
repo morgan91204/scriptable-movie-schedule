@@ -1840,10 +1840,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const all = { ...data.cinemas, ...extra2 };
     for (const id of Object.keys(data.cinemas)) {
       if (id.indexOf("at-") !== 0 || !extra2[id]) continue;
-      const off = data.cinemas[id].schedules || {}, at = extra2[id].schedules || {};
+      const off = data.cinemas[id].schedules || {}, at2 = extra2[id].schedules || {};
       const schedules = {};
-      for (const d of Array.from(/* @__PURE__ */ new Set([...Object.keys(off), ...Object.keys(at)]))) schedules[d] = off[d] && off[d].length ? mergeChain(at[d] || [], off[d]) : at[d] || [];
+      for (const d of Array.from(/* @__PURE__ */ new Set([...Object.keys(off), ...Object.keys(at2)]))) schedules[d] = off[d] && off[d].length ? mergeChain(at2[d] || [], off[d]) : at2[d] || [];
       all[id] = { ...extra2[id], schedules };
+    }
+    const at = Object.keys(SK_AT).some((id) => !all[id]) ? await loadAtData().catch(() => null) : null;
+    for (const [id, [code]] of Object.entries(SK_AT)) {
+      if (all[id] || !at) continue;
+      const schedules = {};
+      for (const [d, day] of Object.entries(at.days[code] || {})) if (day && day.movies && day.movies.length) schedules[d] = day.movies;
+      if (Object.keys(schedules).length) all[id] = { schedules, notice: "" };
     }
     return all;
   }
@@ -7674,7 +7681,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.13-1452",
+    version: "2026.12.14-1250",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
