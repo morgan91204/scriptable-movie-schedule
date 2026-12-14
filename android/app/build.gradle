@@ -43,7 +43,9 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
+            // R8 精簡程式碼（Play 的「DEX 程式碼最佳化」建議）；片刻沒有自己的程式碼，用到的類別都在 AndroidManifest 裡，會自動保留
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
             if (System.getenv("ANDROID_KEYSTORE")) signingConfig signingConfigs.release
         }
     }
