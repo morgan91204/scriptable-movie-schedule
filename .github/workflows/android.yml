@@ -1,6 +1,8 @@
 # 建置 Android 版（android/：Trusted Web Activity，把 https://movietimetw.com 包成 App）。
 # 產出兩個檔：.aab 上傳 Google Play，.apk 可以直接裝到手機上試。
 # 上傳金鑰放在 Actions secret（ANDROID_KEYSTORE_B64：金鑰檔的 base64、ANDROID_KEY_PASS：密碼），沒設就只建置不簽名。
+# 自動上傳：設了 PLAY_SERVICE_ACCOUNT_JSON（Play 服務帳戶的金鑰，只給測試群組權限）就在 main 建置成功後送到內部測試；
+# wip 分支只建置不上傳。封閉測試要審核，一律手動。設定步驟見 docs/play-store/auto-upload.md。
 name: Android 版
 on:
   push:
@@ -55,3 +57,18 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/mapping/release/mapping.txt
           retention-days: 30
+      - name: 有沒有設定 Play 服務帳戶
+        env:
+          J: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: if [ -n "$J" ]; then echo "HAS_PLAY=1" >> "$GITHUB_ENV"; fi
+      - name: 送到 Google Play 內部測試
+        if: env.HAS_PLAY == '1' && env.ANDROID_KEYSTORE != '' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.movietimetw.app
+          releaseFiles: android/app/build/outputs/bundle/release/movietimetw-release.aab
+          mappingFile: android/app/build/outputs/mapping/release/mapping.txt
+          track: internal
+          status: completed
+          releaseName: 1.0.${{ github.run_number }}
