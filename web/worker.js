@@ -98,6 +98,7 @@ const ANDROID_CERTS = [
   "E8:8D:A1:0B:11:04:25:38:D9:A4:65:10:1D:9B:86:3F:0D:14:31:20:1D:06:A6:9D:CC:E4:B9:AB:86:4B:37:84", // 上傳金鑰（直接裝 GitHub 建置的 .apk 用）
   "A9:A8:F1:1C:4D:B8:1D:1E:B1:05:BC:55:27:62:70:39:8B:C0:9C:D4:78:72:CB:46:77:07:9D:1C:F7:D8:FF:CE", // Play 應用程式簽署金鑰（從 Play 商店安裝的版本用）
   "DD:2C:EE:51:E3:B0:71:27:43:8A:53:51:02:FD:C2:C6:80:AE:10:69:2E:FE:DC:3E:01:33:14:B8:AB:7E:E7:67", // Play 後量子簽署金鑰（目前手機不拿它驗證，先放著備用）
+  "C5:D8:27:58:D8:EE:BD:9D:E6:CA:C0:AE:73:BF:E9:17:13:A6:49:55:BD:38:6A:0D:8F:31:A6:8E:35:A2:7A:78", // Play 實際發給手機的簽章（從 Play 下載的已簽署 APK 讀出來的，跟 Console 顯示的不同）
 ];
 async function route(req, env, ctx) {
   const url = new URL(req.url);
