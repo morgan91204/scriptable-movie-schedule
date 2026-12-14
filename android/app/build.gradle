@@ -57,4 +57,6 @@ android {
 
 dependencies {
     implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+    // 位置轉交：網頁要位置時改用 Android 內建的權限詢問（附近的影城），自帶位置權限的宣告
+    implementation "com.google.androidbrowserhelper:locationdelegation:1.1.2"
 }

@@ -44,9 +44,13 @@
             </intent-filter>
         </activity>
 
-        <!-- 通知交給 App 顯示（圖示、名稱是片刻，不是 Chrome） -->
+        <!-- 網頁要通知權限時，用 Android 內建的詢問（Android 13 以上）；點通知時回到已經開著的片刻 -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
+
+        <!-- 通知交給 App 顯示（圖示、名稱是片刻，不是 Chrome）；位置也交給 App 用 Android 內建的詢問（見 DelegationService.java） -->
         <service
-            android:name="com.google.androidbrowserhelper.trusted.DelegationService"
+            android:name=".DelegationService"
             android:enabled="true"
             android:exported="true">
             <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notify" />
