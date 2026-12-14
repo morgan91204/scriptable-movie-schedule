@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId "com.movietimetw.app"
-        minSdk 23
+        minSdk 24 // Google Play 的「自動防護」要 24 以上（Android 7.0）
         targetSdk 36
         // 每次上傳 Google Play 都要比上一次大：由 GitHub Actions 帶入（執行編號），本機建置用 1
         versionCode((System.getenv("VERSION_CODE") ?: "1") as int)
