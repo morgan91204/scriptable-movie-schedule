@@ -43,7 +43,7 @@
   >
   > 免費、沒有廣告、不賣資料。
   > 網站：https://movietimetw.com
-  > 聯絡：support@movietimetw.com
+  > 聯絡信箱 support@movietimetw.com
 
   上架前確認：「106 間」照當天的影城數寫（2026-12-14 重拍截圖時是 106 間）。
 
