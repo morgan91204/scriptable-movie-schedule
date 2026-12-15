@@ -349,6 +349,7 @@ class App {
           for (let i = 0; i < 20; i++) { if (await this.ui.refresh(true).catch(() => false)) return; await sleep(250); }
         });
       };
+      { const pend = (globalThis as any).__pushPending; if (pend) { (globalThis as any).__pushPending = null; (globalThis as any).__openPush(pend.url, pend.tag); } }
       try {
         const sw = (globalThis as any).navigator?.serviceWorker;
         if (sw) sw.addEventListener("message", (ev: any) => {

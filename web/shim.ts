@@ -1301,13 +1301,16 @@ if (nativePushPlugin()) {
   const subOf = (t: string) => ({ endpoint: APNS_AT + t, keys: { apns: "1" } });
   const okToken = (t: unknown): t is string => typeof t === "string" && /^[0-9a-f]{64,200}$/.test(t);
   /** 記進這台的通知紀錄（跟網頁版背景程式記的是同一個資料庫）；同一則（Apple 給的編號）只記一次 */
-  const seen: Record<string, 1> = {};
+  const seen: Record<string, number> = {};
   const logPut = async (n: any): Promise<void> => {
     try {
       const id = String((n && n.id) || ""), d = (n && n.data) || {};
-      if (id) { if (seen[id]) return; seen[id] = 1; }
       const title = String((n && n.title) || (d.aps && d.aps.alert && d.aps.alert.title) || ""), body = String((n && n.body) || (d.aps && d.aps.alert && d.aps.alert.body) || "");
       if (!title && !body) return;
+      // 同一則會來兩次（收到時記一次、點了或補記時又一次）：一分鐘內內容一樣的只記一次。不能只看編號——同一種通知的編號相同，新的一則會蓋掉舊的
+      const k = id + "|" + title + "|" + body;
+      if (seen[k] && Date.now() - seen[k] < 60e3) return;
+      seen[k] = Date.now();
       const db = await logDB();
       await new Promise<void>((ok) => {
         const tx = db.transaction("log", "readwrite"), st = tx.objectStore("log");
@@ -1329,15 +1332,16 @@ if (nativePushPlugin()) {
     } catch (_) {}
   };
   try {
-    cap.addListener("registration", (t: any) => { const v = String((t && t.value) || "").toLowerCase(); if (!okToken(v)) return; lsSet(APNS_TOKEN, v); const w = waiters; waiters = []; w.forEach((f) => f(v)); });
+    cap.addListener("registration", (t: any) => { const v = String((t && t.value) || "").toLowerCase(); if (!okToken(v)) return; lsSet(APNS_TOKEN, v); const w = waiters; waiters = []; w.forEach((f) => f(v)); if (pushState === "on") sweep(); });
     cap.addListener("registrationError", () => { const w = waiters; waiters = []; w.forEach((f) => f("")); });
     cap.addListener("pushNotificationReceived", (n: any) => { logPut(n); });
     // 點通知：照通知帶的網址開那一頁（跟網頁版點通知一樣，見 src/main.tsx 的 __openPush）
     cap.addListener("pushNotificationActionPerformed", (a: any) => {
       const n = (a && a.notification) || {}, d = n.data || {};
       logPut(n);
-      const go = () => { const f = (window as any).__openPush; if (typeof f !== "function") return false; f(String(d.url || "/"), String(d.tag || "")); return true; };
-      if (!go()) { let i = 0; const t = setInterval(() => { if (go() || ++i > 40) clearInterval(t); }, 250); } // App 剛被通知叫起來、還沒開好：等一下
+      // App 剛被通知叫起來、還沒開好：先記著，開好後由 src/main.tsx 接手（__pushPending）
+      const f = (window as any).__openPush;
+      if (typeof f === "function") f(String(d.url || "/"), String(d.tag || "")); else (window as any).__pushPending = { url: String(d.url || "/"), tag: String(d.tag || "") };
     });
   } catch (_) {}
   /** 向系統要裝置代號（已經有權限才會成功）；10 秒內沒拿到就算失敗 */
@@ -1357,7 +1361,8 @@ if (nativePushPlugin()) {
       const perm = await granted();
       if (perm === "denied") return (pushState = "denied");
       pushState = perm === "granted" && lsGet(PUSH_FLAG) && okToken(lsGet(APNS_TOKEN)) ? "on" : "off";
-      if (pushState === "on") { pushLost = false; sweep(); }
+      // 補記通知中心裡還沒看的：外掛要等系統回了裝置代號才肯列出來，所以先要一次代號，拿到後由 registration 那邊補記
+      if (pushState === "on") { pushLost = false; token().catch(() => ""); }
       return pushState;
     },
     async enable(payload: Record<string, unknown>): Promise<string> {

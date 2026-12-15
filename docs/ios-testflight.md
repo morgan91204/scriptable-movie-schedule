@@ -13,7 +13,7 @@
 
 - Description：`Pianke`（只能用英數）
 - Bundle ID：選 Explicit，填 `com.movietimetw.app`
-- Capabilities 勾 **Push Notifications**（通知要用；「用 Apple 登入」之後做的時候再開）
+- Capabilities 勾 **Push Notifications**（通知要用；「用 Apple 登入」之後做的時候再開）。已經登記過、當時沒勾的：在 Identifiers 點開它，勾起來按 Save。
 
 ### 2. 在 App Store Connect 建立 App
 [App Store Connect → App](https://appstoreconnect.apple.com/apps) → ＋ → 新增 App：
@@ -58,9 +58,11 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 | `APNS_KEY_P8` | 這把 `.p8` 檔的全文 |
 | `APNS_KEY_ID` | 這把金鑰的 Key ID |
 
-3. Actions →「把 Apple 推播金鑰交給網頁版伺服器」→ Run workflow。它會先向 Apple 試一次這把金鑰收不收，再存到伺服器；金鑰不會顯示在紀錄裡。
+3. Actions →「把 Apple 推播金鑰交給網頁版伺服器」→ Run workflow（這支流程合併到 `main` 之後才會出現）。它會先向 Apple 試一次這把金鑰收不收，再存到伺服器；金鑰不會顯示在紀錄裡。
 
 沒做這一步，App 裡可以按「開啟通知」，但伺服器送不出去（測試通知會失敗）。
+
+伺服器只送 Apple 的正式推播環境：TestFlight 和 App Store 裝的 App 收得到；從 Xcode 直接裝到手機的開發版用的是另一個環境，收不到。
 
 ### 6. 上傳、安裝
 1. Actions → iOS App → Run workflow → 勾「上傳到 TestFlight」→ Run。

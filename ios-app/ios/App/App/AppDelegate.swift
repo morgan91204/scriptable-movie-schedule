@@ -1,5 +1,4 @@
 import UIKit
-import UserNotifications
 import Capacitor
 
 @UIApplicationMain
@@ -27,12 +26,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        // 打開 App 就把圖示上的未讀數字清掉（數字是通知帶來的；App 裡自己會顯示還有幾則沒看）
-        if #available(iOS 17.0, *) {
-            UNUserNotificationCenter.current().setBadgeCount(0)
-        } else {
-            application.applicationIconBadgeNumber = 0
-        }
+        // 這個 App 用 scene，系統不會呼叫這裡；圖示數字在 SceneDelegate 的 sceneDidBecomeActive 清
     }
 
     // Apple 推播：系統給的裝置代號（或失敗）轉交給 Capacitor 的推播外掛，網頁那一端才收得到（web/shim.ts 的 registration）

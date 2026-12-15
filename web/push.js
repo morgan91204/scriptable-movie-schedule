@@ -63,17 +63,22 @@ const APNS_TOPIC = "com.movietimetw.app";
 const APNS_RE = /^https:\/\/api\.push\.apple\.com\/3\/device\/[0-9a-f]{64,200}$/;
 const isApns = (endpoint) => APNS_RE.test(String(endpoint || ""));
 let apnsJwt = { t: "", at: 0, kid: "" };
+let apnsStore = null; // PushHub 的儲存空間：簽名也存一份在那裡，伺服器重新啟動後接著用（Apple 規定 20 分鐘內不能換簽名）
+const apnsReady = (env) => !!(env && env.APNS_KEY_P8 && env.APNS_KEY_ID && env.APNS_TEAM_ID);
 /** Apple 要的簽名（ES256）；同一把至少用 20 分鐘才能換（Apple 的規定），這裡 40 分鐘換一次 */
 async function apnsToken(env) {
   const kid = String(env.APNS_KEY_ID || ""), iss = String(env.APNS_TEAM_ID || ""), pem = String(env.APNS_KEY_P8 || "");
   if (!kid || !iss || !pem) return "";
-  if (apnsJwt.t && apnsJwt.kid === kid && Date.now() - apnsJwt.at < 40 * 60e3) return apnsJwt.t;
+  const fresh = (j) => j && j.t && j.kid === kid && Date.now() - j.at < 40 * 60e3;
+  if (fresh(apnsJwt)) return apnsJwt.t;
+  if (apnsStore) { const kept = await apnsStore.get("apns:jwt").catch(() => null); if (fresh(kept)) { apnsJwt = kept; return kept.t; } }
   const der = Uint8Array.from(atob(pem.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const part = (o) => b64u(enc.encode(JSON.stringify(o)));
   const unsigned = part({ alg: "ES256", kid }) + "." + part({ iss, iat: Math.floor(Date.now() / 1000) });
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(unsigned));
   apnsJwt = { t: `${unsigned}.${b64u(sig)}`, at: Date.now(), kid };
+  if (apnsStore) await apnsStore.put("apns:jwt", apnsJwt).catch(() => null);
   return apnsJwt.t;
 }
 /** 通知內容轉成 Apple 的格式：網址、種類放在自訂欄位，App 點通知時照它開頁（web/shim.ts） */
@@ -92,10 +97,11 @@ async function apnsSend(sub, note, env) {
   if (tag && enc.encode(tag).length <= 64) headers["apns-collapse-id"] = tag; // 同一種通知的新一則蓋掉舊的（跟網頁推播的 tag 一樣）
   const r = await fetch(sub.endpoint, { method: "POST", headers, body: JSON.stringify(apnsBody(note)) });
   if (r.status === 400 || r.status === 403) {
-    // 裝置代號不對（重灌、換成開發版）當成失效；簽名被拒就丟掉重簽，下次再送
+    // 裝置代號不對（重灌、換成開發版）當成失效；簽名過期就丟掉重簽，下次再送。
+    // 金鑰或 App 代號設錯（InvalidProviderToken、DeviceTokenNotForTopic）是我們這邊的問題：不算裝置失效、也不重簽
     const why = await r.json().then((j) => String((j && j.reason) || ""), () => "");
-    if (why === "BadDeviceToken" || why === "DeviceTokenNotForTopic") return 410;
-    if (/ProviderToken/.test(why)) apnsJwt = { t: "", at: 0, kid: "" };
+    if (why === "BadDeviceToken") return 410;
+    if (why === "ExpiredProviderToken") { apnsJwt = { t: "", at: 0, kid: "" }; if (apnsStore) await apnsStore.delete("apns:jwt").catch(() => null); }
   }
   return r.status;
 }
@@ -301,6 +307,7 @@ function cinemaWeekFilms(data, cinemas) {
 export class PushHub {
   constructor(state, env) {
     this.state = state; this.env = env; this.data = null; this.dataAt = 0;
+    apnsStore = state.storage;
     socialInit(state.storage.sql); // 片單、個人頁、追蹤用的資料表（見 social.js）
     // 用量統計：每天各類請求幾次（usage）、當天出現過的匿名代號（usage_ids，過了當天只留人數、代號刪掉）
     state.storage.sql.exec("CREATE TABLE IF NOT EXISTS usage (day TEXT NOT NULL, cat TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, cat))");
@@ -331,7 +338,9 @@ export class PushHub {
     const id = "s:" + (await idOf(endpoint));
     if (path === "/unsubscribe") { await this.state.storage.delete(id); await this.state.storage.delete("x:" + id.slice(2)); return json({ ok: true }); }
     // 這個推送位址之前送的時候已經被推送服務回報失效：不再收下（收了也送不到）。手機端看到 gone 會換一個新的位址再來
-    if (path === "/subscribe") { const dead = await this.state.storage.get("x:" + id.slice(2)); if (dead && Date.now() - dead < GONE_KEEP) return json({ ok: false, gone: true }); }
+    // iOS App 例外：裝置代號是 Apple 給的，App 換不了；App 剛向系統拿到的代號就是有效的，把失效記號拿掉、照常收下
+    if (path === "/subscribe" && isApns(endpoint)) await this.state.storage.delete("x:" + id.slice(2));
+    else if (path === "/subscribe") { const dead = await this.state.storage.get("x:" + id.slice(2)); if (dead && Date.now() - dead < GONE_KEEP) return json({ ok: false, gone: true }); }
     if (path === "/test") {
       const sub = await this.state.storage.get(id);
       if (!sub) return json({ error: "not subscribed" }, 404);
@@ -1237,7 +1246,7 @@ export class PushHub {
     // 到上限就先停，沒送的不記成送過；最後面會設計時器，一秒後接著跑下一輪（每一輪都是新的一次執行，各有自己的 50 次）。
     // 付費方案可以在環境變數 PUSH_MAX 把一輪的量調高
     let quota = Math.max(1, (Number(this.env.PUSH_MAX) || 44) - flushed);
-    const push = async (sub, payload) => { if (quota <= 0) { held++; return -1; } quota--; const st = await send(sub, payload, this.env).catch(() => 0); if (st >= 200 && st < 300) this.bump("push-fav"); return st; };
+    const push = async (sub, payload) => { if (isApns(sub.endpoint) && !apnsReady(this.env)) return 0; /* Apple 推播的金鑰還沒設定：送不出去，不佔這一輪的額度 */ if (quota <= 0) { held++; return -1; } quota--; const st = await send(sub, payload, this.env).catch(() => 0); if (st >= 200 && st < 300) this.bump("push-fav"); return st; };
     // 每一輪從不同的人開始（照小時輪流），到上限時才不會永遠是排前面的人先收到
     const all = Array.from(subs);
     const start = all.length ? Math.floor(Date.now() / 3600e3) % all.length : 0;
