@@ -21,7 +21,8 @@ android {
         versionName(System.getenv("VERSION_NAME") ?: "1.0")
         manifestPlaceholders = [
             hostName: host,
-            defaultUrl: "https://" + host + "/",
+            // 帶上 App 的版本號，設定頁最下面會顯示「Android 1.0.N」（web/shim.ts 的 __twaVer，讀完就從網址拿掉）
+            defaultUrl: "https://" + host + "/?av=" + (System.getenv("VERSION_NAME") ?: "1.0"),
         ]
         resValue "string", "app_name", "片刻"
         // 數位資產連結：告訴 Android 這個 App 和網站是同一家，網址列才會藏起來（網站那一頭在 web/worker.js 的 assetlinks）

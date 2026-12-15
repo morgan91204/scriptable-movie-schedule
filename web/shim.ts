@@ -26,6 +26,20 @@ g.__twa = (() => {
     return sessionStorage.getItem("ms:twa") === "1";
   } catch (_) { return false; }
 })();
+// Android 版的版本號：App 開首頁時網址帶 ?av=1.0.N（android/app/build.gradle 的 defaultUrl），記在這台裝置上
+// （從分享連結開 App 不帶，沿用上次記的），讀完就從網址拿掉。設定頁的版本那一行會多寫一段
+g.__twaVer = (() => {
+  try {
+    const q = new URLSearchParams(location.search), av = q.get("av") || "";
+    if (q.has("av")) {
+      q.delete("av");
+      const rest = q.toString();
+      history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+    }
+    if (/^\d[\d.]{0,11}$/.test(av) && g.__twa) localStorage.setItem("ms:twa-av", av);
+    return g.__twa ? localStorage.getItem("ms:twa-av") || "" : "";
+  } catch (_) { return ""; }
+})();
 const LS = "movie-schedule:";
 
 function store(key: string): string | null {

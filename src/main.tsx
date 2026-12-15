@@ -8524,9 +8524,10 @@ class App {
     if (IS_WEB && Date.now() - this.latestAt > 60e3) { this.latest = this.checkVersion(); this.latestAt = Date.now(); }
     const r = await Promise.race([this.latest, sleep(1500).then(() => undefined)]);
     const ok = !!(r && r.isLatest);
+    const av = String((globalThis as any).__twaVer || ""); // Android 版才有：App 自己的版本號（跟網頁的版本分開算）
     return (
-      <p class="note version" onTap={async () => { Pasteboard.copy(`版本 ${APP_VERSION}`); await this.ui.toast("已複製版本號"); }}>
-        {`版本 ${APP_VERSION}`}{ok ? "・已是最新版" : ""}（點一下複製）
+      <p class="note version" onTap={async () => { Pasteboard.copy(`版本 ${APP_VERSION}${av ? `・Android ${av}` : ""}`); await this.ui.toast("已複製版本號"); }}>
+        {`版本 ${APP_VERSION}`}{av ? `・Android ${av}` : ""}{ok ? "・已是最新版" : ""}（點一下複製）
       </p>
     ) + (ok ? "" : await this.versionNote());
   }
