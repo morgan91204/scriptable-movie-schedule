@@ -46,6 +46,14 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 1.0.${{ github.run_number }}
         run: gradle --no-daemon bundleRelease assembleRelease
+      - name: 檢查建置結果（權限、元件；只列出來，不擋發佈）
+        continue-on-error: true
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=android/app/build/outputs/apk/release/movietimetw-release.apk
+          "$BT/aapt2" dump permissions "$APK" || true
+          "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -E "E: (activity|service|uses-feature|provider)|android:name|allowBackup|required" || true
+          grep -E "DelegationService|NotifyPermissionActivity|PermissionRequestActivity|LocationDelegationExtraCommandHandler" android/app/build/outputs/mapping/release/mapping.txt | grep -v "^ " || true
       - name: 簽名憑證指紋（填進網站的 assetlinks 用）
         if: env.ANDROID_KEYSTORE != ''
         run: keytool -printcert -jarfile android/app/build/outputs/apk/release/movietimetw-release.apk | grep -E "SHA256:" || true

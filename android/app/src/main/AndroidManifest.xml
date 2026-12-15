@@ -3,7 +3,10 @@
 
     <!-- 網頁版的推播（收藏電影、回覆、追蹤）由 Chrome 送，交給 App 顯示：Android 13 以上要使用者允許通知 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- 位置權限（位置轉交套件帶進來的）會讓 Play 以為一定要有定位硬體，擋掉沒有 GPS 的平板、電腦；標成選用 -->
+    <!-- 位置（「附近的影城」）：套件自己也有宣告，這裡明寫一次，不靠合併 -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- 位置權限會讓 Play 以為一定要有定位硬體，擋掉沒有 GPS 的平板、電腦；標成選用 -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
@@ -12,7 +15,7 @@
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
 
@@ -51,6 +54,9 @@
         <!-- 網頁要通知權限時，用 Android 內建的詢問（Android 13 以上）；點通知時回到已經開著的片刻 -->
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
+        <!-- 片刻自己的通知詢問畫面（見 NotifyPermissionActivity.java）；位置的詢問畫面是套件的，明寫一次 -->
+        <activity android:name=".NotifyPermissionActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
+        <activity android:name="com.google.androidbrowserhelper.locationdelegation.PermissionRequestActivity" />
 
         <!-- 通知交給 App 顯示（圖示、名稱是片刻，不是 Chrome）；位置也交給 App 用 Android 內建的詢問（見 DelegationService.java） -->
         <service

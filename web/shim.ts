@@ -40,6 +40,20 @@ g.__twaVer = (() => {
     return g.__twa ? localStorage.getItem("ms:twa-av") || "" : "";
   } catch (_) { return ""; }
 })();
+// 權限狀態的一行診斷（只讀，不含個人資料）：設定頁點版本號複製時附在後面，回報問題時貼給站長
+g.__diag = async (): Promise<string> => {
+  const q = async (name: string) => { try { return (await (navigator as any).permissions.query({ name })).state; } catch (_) { return "?"; } };
+  const out: string[] = [];
+  try {
+    out.push("twa=" + (g.__twa ? 1 : 0), "av=" + (g.__twaVer || "-"));
+    out.push("sa=" + (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches ? 1 : 0));
+    out.push("notif=" + (typeof Notification === "undefined" ? "none" : Notification.permission), "notifQ=" + (await q("notifications")));
+    out.push("push=" + (g.__push ? g.__push.state() : "-"), "geoQ=" + (await q("geolocation")), "geo=" + (g.__geoErr || "-"));
+    const m = /(SamsungBrowser|EdgA|OPR|Firefox|Chrome)\/(\d+)/.exec(navigator.userAgent) || [];
+    out.push("br=" + (m[1] || "?") + (m[2] || ""), "os=" + ((/Android (\d+)/.exec(navigator.userAgent) || [])[1] || "-"));
+  } catch (_) {}
+  return out.join(" ");
+};
 const LS = "movie-schedule:";
 
 function store(key: string): string | null {
@@ -839,8 +853,8 @@ g.Location = {
   current: () =>
     new Promise((resolve, reject) =>
       navigator.geolocation.getCurrentPosition(
-        (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
-        reject,
+        (p) => { g.__geoErr = "ok"; resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }); },
+        (e) => { g.__geoErr = "e" + (e && e.code); reject(e); }, // 1 沒有權限、2 定不到位、3 逾時
         { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
       ),
     ),

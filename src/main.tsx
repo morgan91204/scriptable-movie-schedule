@@ -2251,7 +2251,7 @@ class App {
       try {
         const st: string = p ? await p.enable(notifyPayload(this.settings)) : "unsupported";
         this.pushSt = st;
-        await this.ui.toast(st === "on" ? "通知已開啟" : st === "denied" ? "沒有取得通知的權限，可以到 iPhone 的「設定 → 通知 → 片刻」打開" : "沒有開啟通知");
+        await this.ui.toast(st === "on" ? "通知已開啟" : st === "denied" ? `沒有取得通知的權限，可以到${this.notifyWhere()}打開` : "沒有開啟通知");
       } catch (e) { await this.ui.toast(String((e as Error)?.message || "開啟失敗，請稍後再試")); }
       if (after) after();
     }}>{esc(label)}</button>;
@@ -2393,7 +2393,7 @@ class App {
     const lost = st === "off" && !!this.push().lost && this.push().lost(); // 開過通知、但訂閱失效了：一定要提醒（按掉過也一樣）
     if (this.settings.notifyNudgeOff && !force && !lost) return "";
     const text = lost ? "這台的通知失效了（系統偶爾會讓它過期），現在收不到通知。"
-      : st === "denied" ? "通知被關掉了。到 iPhone 的「設定 → 通知 → 片刻」打開，才收得到回覆和追蹤的通知。"
+      : st === "denied" ? `通知被關掉了。到${this.notifyWhere()}打開，才收得到回覆和追蹤的通知。`
       : st === "needs-install" ? "把片刻加入主畫面，才能在有人回覆、追蹤你時收到通知。"
       : "還沒開通知：有人回覆、提到或追蹤你時，你不會馬上知道。";
     return (
@@ -8526,7 +8526,13 @@ class App {
     const ok = !!(r && r.isLatest);
     const av = String((globalThis as any).__twaVer || ""); // Android 版才有：App 自己的版本號（跟網頁的版本分開算）
     return (
-      <p class="note version" onTap={async () => { Pasteboard.copy(`版本 ${APP_VERSION}${av ? `・Android ${av}` : ""}`); await this.ui.toast("已複製版本號"); }}>
+      <p class="note version" onTap={async () => {
+        // 網頁版多附一行權限狀態（只有 twa／通知／位置這幾個狀態字），回報問題時一起貼上比較好查
+        let diag = "";
+        try { const f = (globalThis as any).__diag; if (IS_WEB && f) diag = String(await f()); } catch (_) {}
+        Pasteboard.copy(`版本 ${APP_VERSION}${av ? `・Android ${av}` : ""}${diag ? `\n${diag}` : ""}`);
+        await this.ui.toast("已複製版本號");
+      }}>
         {`版本 ${APP_VERSION}`}{av ? `・Android ${av}` : ""}{ok ? "・已是最新版" : ""}（點一下複製）
       </p>
     ) + (ok ? "" : await this.versionNote());
@@ -10808,6 +10814,10 @@ class App {
 
   // ── 位置 ──
   me: LatLng | null = null;
+  /** Android 手機（App 或瀏覽器）：權限的說明要寫 Android 的路徑，不寫 iPhone 的 */
+  onAndroid(): boolean { try { return IS_WEB && (!!(globalThis as any).__twa || /Android/.test(String((globalThis as any).navigator?.userAgent || ""))); } catch (_) { return false; } }
+  /** 通知被關掉時要去哪裡打開（照裝置寫） */
+  notifyWhere(): string { return this.onAndroid() ? ((globalThis as any).__twa ? "手機的「設定 → 應用程式 → 片刻 → 通知」" : "手機的「設定 → 應用程式 → Chrome → 通知」和這個網站的通知設定") : "iPhone 的「設定 → 通知 → 片刻」"; }
   async locate(): Promise<LatLng> {
     if (this.me) return this.me;
     try {
@@ -10815,8 +10825,13 @@ class App {
       const l = await Location.current();
       this.me = { lat: l.latitude, lng: l.longitude };
       return this.me;
-    } catch (_) {
-      throw new Error(IS_WEB ? "拿不到目前位置。請允許瀏覽器使用位置（iPhone：設定 → 隱私權與安全性 → 定位服務 → Safari 網站）。" : "拿不到目前位置。請到「設定 → 隱私權與安全性 → 定位服務 → Scriptable」允許使用位置。");
+    } catch (e) {
+      if (!IS_WEB) throw new Error("拿不到目前位置。請到「設定 → 隱私權與安全性 → 定位服務 → Scriptable」允許使用位置。");
+      // 分開說：沒有權限（1）、定不到位（2）、等太久（3），使用者才知道要去哪裡處理
+      const code = Number((e as any)?.code) || 0;
+      if (code === 3) throw new Error("等了一陣子還是拿不到目前位置。請確認手機的定位有打開，再試一次。");
+      if (code === 2) throw new Error("現在定不到位置。請確認手機的定位有打開，或換個收訊好一點的地方再試一次。");
+      throw new Error(this.onAndroid() ? ((globalThis as any).__twa ? "拿不到目前位置。請到手機的「設定 → 應用程式 → 片刻 → 權限 → 位置」允許；Chrome 也要允許使用位置。" : "拿不到目前位置。請允許瀏覽器使用位置（網址列左邊的圖示 → 權限 → 位置）。") : "拿不到目前位置。請允許瀏覽器使用位置（iPhone：設定 → 隱私權與安全性 → 定位服務 → Safari 網站）。");
     }
   }
 

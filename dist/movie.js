@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.15-0859
+// @movie-schedule-app 電影行程 v2026.12.15-0907
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2698,7 +2698,8 @@ var CHANGELOG = [
     date: "2026/12/15",
     items: [
       { kind: "better", text: "年度回顧的限時動態圖，每個月看了幾部的長條圖又畫得出來了" },
-      { kind: "better", text: "加到主畫面或從 Android App 打開時，按住文字不會再跳出複製選單（輸入框照常可以選字）" }
+      { kind: "better", text: "加到主畫面或從 Android App 打開時，按住文字不會再跳出複製選單（輸入框照常可以選字）" },
+      { kind: "better", text: "拿不到位置、通知被關掉時，說明會照你的手機寫（Android 或 iPhone），也會分清楚是沒有權限還是定不到位" }
     ]
   },
   {
