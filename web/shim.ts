@@ -767,8 +767,9 @@ g.ShareSheet.sendImages = async (urls: string[], names: string[], save = false):
     const files = blobs.map((b, i) => new File([b], names[i], { type: "image/png" }));
     // App 版不能直接下載檔案（WKWebView 不處理），一律交給系統的分享選單（裡面有「儲存影像」）
     if ((!save || SHELL) && navigator.canShare && navigator.canShare({ files })) {
-      try { await navigator.share({ files }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
+      try { await navigator.share({ files }); return save ? "saved" : "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
     }
+    if (SHELL) return "fail"; // App 版不能下載檔案，分享選單開不起來就當失敗，不要說已經存好
     for (let i = 0; i < blobs.length; i++) { saveBlob(blobs[i], names[i]); if (i < blobs.length - 1) await new Promise((r) => setTimeout(r, 400)); }
     return "saved";
   } catch (_) { return "fail"; }
@@ -805,8 +806,9 @@ g.ShareSheet.sendImage = async (url: string, name: string, save = false, text = 
     const blob = await (await fetch(url)).blob();
     const file = new File([blob], name, { type: "image/png" });
     if ((!save || SHELL) && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share(text ? { files: [file], text } : { files: [file] }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
+      try { await navigator.share(text ? { files: [file], text } : { files: [file] }); return save ? "saved" : "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
     }
+    if (SHELL) return "fail";
     saveBlob(blob, name); return "saved";
   } catch (_) { return "fail"; }
 };
@@ -1056,7 +1058,7 @@ g.__sync = {
   setAt: (at: number) => lsSet(SY.at, String(at || "")),
   login(admin?: boolean) {
     // App 版：Google 不讓 App 裡的網頁直接登入，要等系統登入視窗接上（docs/app-store-plan.md 第 2 階段）
-    if (SHELL) { try { (window as any).__toast?.("App 版的登入還在準備中，請先用網頁版登入"); } catch (_) {} return; }
+    if (SHELL) { try { (window as any).__toast?.("App 版還不能登入，要用登入功能請先開網頁版 movietimetw.com"); } catch (_) {} return; }
     const raw = new Uint8Array(16); crypto.getRandomValues(raw);
     const nonce = Array.from(raw).map((x) => x.toString(16).padStart(2, "0")).join("");
     lsSet(SY.nonce, nonce);

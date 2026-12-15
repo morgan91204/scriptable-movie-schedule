@@ -4,7 +4,7 @@
 
 - App 代號（Bundle ID）：`com.movietimetw.app`（跟 Android 版同一個）。
 - 推到 `main` 或 `wip/**` 且動到 `ios-app/` 會自動編譯一次、在模擬器打開截圖（發佈到 `ios-shots` 分支），**不會上傳**。
-- 要上傳到 TestFlight：Actions → iOS App → Run workflow，勾「上傳到 TestFlight」。
+- 要上傳到 TestFlight：Actions → iOS App → Run workflow，勾「上傳到 TestFlight」。這個按鈕要等這支工作流程合併到 `main` 之後才會出現（GitHub 的規定）；出現後可以選要用哪個分支建置。
 
 ## 第一次要設定的（只做一次）
 
@@ -46,6 +46,7 @@ repo 的 Settings → Secrets and variables → Actions → New repository secre
 
 ### 5. 上傳、安裝
 1. Actions → iOS App → Run workflow → 勾「上傳到 TestFlight」→ Run。
+   - 如果簽署那一步失敗、訊息提到 team has no devices：到 [Devices](https://developer.apple.com/account/resources/devices/list) 登記一台自己的 iPhone（UDID 在 Finder／iTunes 接上手機時點序號那一行可以看到），再跑一次。
 2. 跑完後等 Apple 處理（約 10～30 分鐘），App Store Connect → 你的 App → TestFlight 會出現這個建置。
 3. TestFlight → 內部測試 → ＋ 建立群組，把自己（和最多 100 位有 App Store Connect 帳號的人）加進去；內部測試不用審核。
 4. iPhone 裝 [TestFlight](https://apps.apple.com/app/testflight/id899247664)，用同一個 Apple 帳號登入就看得到「片刻」。
@@ -58,7 +59,7 @@ repo 的 Settings → Secrets and variables → Actions → New repository secre
 
 還不行（第 2 階段接著做）：
 
-- **登入**：Google 不讓 App 裡的網頁直接登入，要改用系統登入視窗；App Store 規定有 Google 登入就要同時提供「用 Apple 登入」。現在按登入只會說明還在準備中。
+- **登入**：Google 不讓 App 裡的網頁直接登入，要改用系統登入視窗；App Store 規定有第三方登入就要同時提供一種重視隱私的登入方式（一般就是「用 Apple 登入」）。現在按登入只會說明還在準備中。
 - **通知**：網頁推播在 App 裡不能用，要改接 Apple 推播（APNs）。
 - 下載檔案（匯出 CSV）在 App 裡沒有反應，要改成走分享選單。
 - 從 `movietimetw.com/s?…` 連結直接開 App（通用連結）。
