@@ -152,6 +152,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .hlink{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 .item{display:flex;align-items:center;gap:10px;padding:11px var(--inset);border-bottom:1px solid var(--line);min-height:46px}
 a.item,a.btn{text-decoration:none;color:inherit;-webkit-touch-callout:none}
+@media (display-mode: standalone){body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}}
 .group .item:last-child{border-bottom:0}
 .item.tap:active{background:var(--line)}
 .item .ico{font-size:20px;width:26px;text-align:center;flex:none}
