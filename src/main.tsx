@@ -8525,11 +8525,12 @@ class App {
     const r = await Promise.race([this.latest, sleep(1500).then(() => undefined)]);
     const ok = !!(r && r.isLatest);
     const av = String((globalThis as any).__twaVer || ""); // Android 版才有：App 自己的版本號（跟網頁的版本分開算）
+    // 網頁版複製時多附一行權限狀態（只有 twa／通知／位置這幾個狀態字），回報問題時一起貼上比較好查。
+    // 畫這一行的時候就先算好：複製要在點擊的當下做，等查完權限才複製 iPhone 會擋
+    let diag = "";
+    try { const f = (globalThis as any).__diag; if (IS_WEB && f) diag = String(await Promise.race([f(), sleep(800).then(() => "")])); } catch (_) {}
     return (
       <p class="note version" onTap={async () => {
-        // 網頁版多附一行權限狀態（只有 twa／通知／位置這幾個狀態字），回報問題時一起貼上比較好查
-        let diag = "";
-        try { const f = (globalThis as any).__diag; if (IS_WEB && f) diag = String(await f()); } catch (_) {}
         Pasteboard.copy(`版本 ${APP_VERSION}${av ? `・Android ${av}` : ""}${diag ? `\n${diag}` : ""}`);
         await this.ui.toast("已複製版本號");
       }}>

@@ -22,7 +22,7 @@ import java.io.IOException;
 public class NotifyPermissionActivity extends Activity {
     private static final String PERMISSION = "android.permission.POST_NOTIFICATIONS";
     private static final String KEY_STARTED = "started";
-    private static final long NO_DIALOG_MS = 500; // 比這個快就回來的，當作沒有跳出詢問
+    private static final long NO_DIALOG_MS = 1200; // 比這個快就回來、Android 也說不用再說明的，當作沒有跳出詢問
 
     private Messenger messenger;
     private long started;
@@ -34,6 +34,10 @@ public class NotifyPermissionActivity extends Activity {
     /** Android 已經不會再跳通知詢問了（要到系統設定才能打開） */
     static boolean gaveUp(Context c) {
         return mark(c).exists();
+    }
+
+    static void clearGaveUp(Context c) {
+        try { mark(c).delete(); } catch (RuntimeException e) { /* 刪不掉就算了 */ }
     }
 
     @Override
@@ -59,7 +63,8 @@ public class NotifyPermissionActivity extends Activity {
             if (PERMISSION.equals(permissions[i]) && results[i] == PackageManager.PERMISSION_GRANTED) on = true;
         }
         boolean interrupted = permissions.length == 0; // 詢問被打斷（沒有結果）：下次再問
-        boolean noDialog = !on && !interrupted && SystemClock.elapsedRealtime() - started < NO_DIALOG_MS;
+        boolean noDialog = !on && !interrupted && SystemClock.elapsedRealtime() - started < NO_DIALOG_MS
+                && !shouldShowRequestPermissionRationale(PERMISSION);
         File f = mark(this);
         try {
             if (noDialog) f.createNewFile(); else f.delete();

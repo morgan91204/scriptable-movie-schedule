@@ -11,6 +11,7 @@ import androidx.browser.trusted.TrustedWebActivityCallbackRemote;
 
 import com.google.androidbrowserhelper.locationdelegation.LocationDelegationExtraCommandHandler;
 import com.google.androidbrowserhelper.trusted.ExtraCommandHandler;
+import com.google.androidbrowserhelper.trusted.NotificationUtils;
 
 /**
  * 網頁要權限時由 Chrome 轉交給 App，跳出 Android 內建的詢問：
@@ -41,8 +42,14 @@ public class DelegationService extends com.google.androidbrowserhelper.trusted.D
     public Bundle onExtraCommand(String name, Bundle args, TrustedWebActivityCallbackRemote callback) {
         try {
             if (Build.VERSION.SDK_INT >= 33 && CHECK.equals(name)) {
+                String channel = args == null ? null : args.getString("notificationChannelName");
+                if (channel == null || channel.isEmpty()) return super.onExtraCommand(name, args, callback);
+                // 「開著」照套件的算法（App 的總開關＋這個通知類別都要開），發通知時 Chrome 也是這樣問的
+                boolean on = NotificationUtils.areNotificationsEnabled(this, channel);
+                if (on) NotifyPermissionActivity.clearGaveUp(this); // 使用者到系統設定打開了：之後再關掉可以重新問
+                // 總開關關著、Android 還會問：可以問。總開關開著只關了類別、或 Android 不再問了：封鎖（要到系統設定改）
                 Bundle r = new Bundle();
-                r.putInt(KEY_STATUS, notifyOn(this) ? ALLOW : NotifyPermissionActivity.gaveUp(this) ? BLOCK : ASK);
+                r.putInt(KEY_STATUS, on ? ALLOW : !notifyOn(this) && !NotifyPermissionActivity.gaveUp(this) ? ASK : BLOCK);
                 r.putBoolean(ExtraCommandHandler.EXTRA_COMMAND_SUCCESS, true);
                 return r;
             }
