@@ -39,8 +39,9 @@ g.__twaVer = (() => {
       history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
     }
     if (/^\d[\d.]{0,11}$/.test(av) && g.__twa) localStorage.setItem("ms:twa-av", av);
-    // App 的自我檢查代碼（android/…/Diag.java，只有狀態字）：這次開啟帶進來的，只放記憶體，診斷行會附上
-    if (/^[\w.-]{1,80}$/.test(dg) && g.__twa) g.__twaDiag = dg;
+    // App 的自我檢查代碼（android/…/Diag.java，只有狀態字）：這次開啟帶進來的，記在這個分頁（換新版重新載入後還在），診斷行會附上
+    if (/^[\w.-]{1,80}$/.test(dg) && g.__twa) sessionStorage.setItem("ms:twa-dg", dg);
+    g.__twaDiag = g.__twa ? sessionStorage.getItem("ms:twa-dg") || "" : "";
     return g.__twa ? localStorage.getItem("ms:twa-av") || "" : "";
   } catch (_) { return ""; }
 })();

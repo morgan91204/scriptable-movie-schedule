@@ -25,7 +25,7 @@ final class Diag {
     private Diag() {}
 
     /** 記一次：c 服務被建立、k 問通知權限、r 要求跳通知詢問、e 問通知開了沒、n 交付通知、l 位置指令、x 其他指令 */
-    static void hit(Context c, String key) {
+    static synchronized void hit(Context c, String key) {
         try {
             SharedPreferences p = c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             p.edit().putInt(key, Math.min(p.getInt(key, 0) + 1, 999)).apply();
@@ -34,7 +34,7 @@ final class Diag {
 
     private static int flag(boolean b) { return b ? 1 : 0; }
 
-    /** 例：c2k1r0e3n1l0x0-q1b1s1d2a1-N1L0g0t1-s34 */
+    /** 例：c2k1r0e3n1l0x0-q1v1b1s1d2a1-N1L0g0t1-u35f0-s34（數到的是這次開啟「之前」的次數） */
     static String code(Context c) {
         StringBuilder s = new StringBuilder();
         try {
@@ -51,6 +51,10 @@ final class Diag {
             List<ResolveInfo> all = pm.queryIntentActivities(new Intent(Intent.ACTION_VIEW, site), PackageManager.MATCH_ALL);
             for (ResolveInfo i : all) if (i.activityInfo != null && me.equals(i.activityInfo.packageName)) inList = true;
             s.append('q').append(flag(inList));
+            // v：同一個問題、不加任何條件（Chrome 另一處是這樣問的）
+            boolean inPlain = false;
+            for (ResolveInfo i : pm.queryIntentActivities(new Intent(Intent.ACTION_VIEW, site), 0)) if (i.activityInfo != null && me.equals(i.activityInfo.packageName)) inPlain = true;
+            s.append('v').append(flag(inPlain));
             // b：指定片刻、當成瀏覽器連結去問，有沒有畫面能接（Chrome 登記轉交對象前先這樣問）
             Intent b = new Intent(Intent.ACTION_VIEW, site).setPackage(me).addCategory(Intent.CATEGORY_BROWSABLE);
             s.append('b').append(flag(pm.resolveActivity(b, 0) != null));
@@ -73,6 +77,12 @@ final class Diag {
             s.append('g').append(flag(NotifyPermissionActivity.gaveUp(c)));
             s.append('t').append(flag(new SharedPreferencesTokenStore(c).load() != null));
         } catch (Exception e) { s.append("E"); }
+        try {
+            // u：這一版裝了幾分鐘（最多 999）；f：是不是全新安裝（不是更新上來的）
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            long min = Math.max(0, (System.currentTimeMillis() - pi.lastUpdateTime) / 60000);
+            s.append("-u").append(Math.min(min, 999)).append('f').append(flag(pi.firstInstallTime == pi.lastUpdateTime));
+        } catch (Exception e) { s.append("-E"); }
         s.append("-s").append(Build.VERSION.SDK_INT);
         return s.toString();
     }
