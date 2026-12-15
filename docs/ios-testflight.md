@@ -13,7 +13,7 @@
 
 - Description：`Pianke`（只能用英數）
 - Bundle ID：選 Explicit，填 `com.movietimetw.app`
-- Capabilities 先都不用勾（之後做「用 Apple 登入」、推播時再開）
+- Capabilities 勾 **Push Notifications**（通知要用；「用 Apple 登入」之後做的時候再開）
 
 ### 2. 在 App Store Connect 建立 App
 [App Store Connect → App](https://appstoreconnect.apple.com/apps) → ＋ → 新增 App：
@@ -44,7 +44,25 @@ repo 的 Settings → Secrets and variables → Actions → New repository secre
 | `ASC_KEY_P8` | `.p8` 檔用文字編輯器打開後的全文（含 `-----BEGIN PRIVATE KEY-----` 那幾行） |
 | `APPLE_TEAM_ID` | 團隊 ID |
 
-### 5. 上傳、安裝
+### 5. 通知用的金鑰（Apple 推播）
+App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金鑰（跟第 3 步上傳用的不是同一把）：
+
+1. [Certificates, Identifiers & Profiles → Keys](https://developer.apple.com/account/resources/authkeys/list) → ＋
+   - Key Name：`Pianke APNs`
+   - 勾 **Apple Push Notifications service (APNs)**；有 Configure 的話，Environment 選 Sandbox & Production、Key Restriction 選 Team Scoped
+   - Continue → Register → 下載 `.p8`（**只能下載一次**），記下 Key ID（10 碼）
+2. 在 GitHub 的 Secrets 再存兩筆（`APPLE_TEAM_ID` 第 4 步已經存過，共用）：
+
+| 名稱 | 內容 |
+|---|---|
+| `APNS_KEY_P8` | 這把 `.p8` 檔的全文 |
+| `APNS_KEY_ID` | 這把金鑰的 Key ID |
+
+3. Actions →「把 Apple 推播金鑰交給網頁版伺服器」→ Run workflow。它會先向 Apple 試一次這把金鑰收不收，再存到伺服器；金鑰不會顯示在紀錄裡。
+
+沒做這一步，App 裡可以按「開啟通知」，但伺服器送不出去（測試通知會失敗）。
+
+### 6. 上傳、安裝
 1. Actions → iOS App → Run workflow → 勾「上傳到 TestFlight」→ Run。
    - 如果簽署那一步失敗、訊息提到 team has no devices：到 [Devices](https://developer.apple.com/account/resources/devices/list) 登記一台自己的 iPhone（UDID 在 Finder／iTunes 接上手機時點序號那一行可以看到），再跑一次。
 2. 跑完後等 Apple 處理（約 10～30 分鐘），App Store Connect → 你的 App → TestFlight 會出現這個建置。
@@ -55,12 +73,11 @@ repo 的 Settings → Secrets and variables → Actions → New repository secre
 
 ## 這一版能做什麼、還不能做什麼
 
-可以：查場次、電影、影城、影展、票房、評分、收藏、匿名評分、看貼文、定位找附近影城、分享連結和圖卡（走系統分享選單）、加入行事曆（會跳到 Safari 的加入畫面）。
+可以：通知（Apple 推播；收藏電影、每週新片、站長公告這些不用登入的種類，回覆和追蹤的通知要等登入做好）、查場次、電影、影城、影展、票房、評分、收藏、匿名評分、看貼文、定位找附近影城（系統原生的位置詢問）、分享連結和圖卡（走系統分享選單）、加入行事曆（會跳到 Safari 的加入畫面）。
 
 還不行（第 2 階段接著做）：
 
 - **登入**：Google 不讓 App 裡的網頁直接登入，要改用系統登入視窗；App Store 規定有第三方登入就要同時提供一種重視隱私的登入方式（一般就是「用 Apple 登入」）。現在按登入只會說明還在準備中。
-- **通知**：網頁推播在 App 裡不能用，要改接 Apple 推播（APNs）。
 - 下載檔案（匯出 CSV）在 App 裡沒有反應，要改成走分享選單。
 - 從 `movietimetw.com/s?…` 連結直接開 App（通用連結）。
 

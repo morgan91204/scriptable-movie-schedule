@@ -860,9 +860,30 @@ g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
   await g.ShareSheet.present(items);
 };
 
+/** iOS App 的原生外掛（Capacitor 把它們掛在 window.Capacitor.Plugins；網頁版、Android 版沒有） */
+function capPlugin(name: string): any { try { return (SHELL && (window as any).Capacitor?.Plugins?.[name]) || null; } catch (_) { return null; } }
+/** App 版的定位走系統原生的詢問（App 裡的網頁自己問會多跳一次「localhost 想使用你的位置」）。錯誤代碼跟網頁的一樣：1 沒有權限、2 定不到位、3 逾時 */
+async function nativeLocation(): Promise<{ latitude: number; longitude: number }> {
+  const geo = capPlugin("Geolocation");
+  const fail = (code: number) => { g.__geoErr = "e" + code; return Object.assign(new Error("geo"), { code }); };
+  const allowed = (st: any) => !!st && (st.location === "granted" || st.coarseLocation === "granted");
+  let st: any = null;
+  try { st = await geo.checkPermissions(); } catch (_) { throw fail(2); } // 整台手機的定位服務關著
+  if (!allowed(st)) { try { st = await geo.requestPermissions({ permissions: ["coarseLocation"] }); } catch (_) { throw fail(1); } }
+  if (!allowed(st)) throw fail(1);
+  try {
+    const p = await geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+    g.__geoErr = "ok";
+    return { latitude: p.coords.latitude, longitude: p.coords.longitude };
+  } catch (e) {
+    // 外掛的錯誤代碼（OS-PLUG-GLOC-00NN）：3、8 沒有權限，10 逾時，其他當成定不到位
+    const why = String((e as any)?.code || "") + " " + String((e as any)?.message || "");
+    throw fail(/GLOC-000[38]\b|denied|restricted/i.test(why) ? 1 : /GLOC-0010\b|in time|timeout/i.test(why) ? 3 : 2);
+  }
+}
 g.Location = {
   setAccuracyToHundredMeters() {},
-  current: () =>
+  current: () => SHELL && capPlugin("Geolocation") ? nativeLocation() :
     new Promise((resolve, reject) =>
       navigator.geolocation.getCurrentPosition(
         (p) => { g.__geoErr = "ok"; resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }); },
@@ -1163,7 +1184,7 @@ async function currentSub(): Promise<PushSubscription | null> {
   const reg = await navigator.serviceWorker.getRegistration("/");
   return reg ? reg.pushManager.getSubscription() : null;
 }
-g.__push = {
+const webPush = (g.__push = {
   state: () => pushState,
   /** 這台之前開過通知，但現在收不到了（訂閱過期、補訂也沒成功）：畫面上要提醒使用者重新開啟 */
   lost: () => pushLost && pushState === "off",
@@ -1260,13 +1281,131 @@ g.__push = {
     const r = await post("/api/push/test", { endpoint: sub.endpoint }).catch(() => null);
     return !!(r && r.ok);
   },
-};
+});
 // 要通知權限一定要在「使用者按下去的那一刻」：按鈕帶 data-perm="notify" 的，在點擊事件裡就先要（App 的處理流程晚一步才跑，Safari 會當成不是使用者要求的）
 document.addEventListener("click", (e) => {
   const el = (e.target as Element | null)?.closest?.('[data-perm="notify"]');
   if (el && pushOK() && Notification.permission === "default") g.__notifyPermission = Notification.requestPermission();
 }, true);
 if (pushOK()) g.__push.refresh();
+
+// ── iOS App 的通知（Apple 推播）──
+// 跟網頁推播共用同一套伺服器資料：推送位址寫成 Apple 推播的網址（…/3/device/<裝置代號>），伺服器看到這種位址就改用 Apple 的方式送（web/push.js 的 apnsSend）。
+// 介面跟上面的 g.__push 一樣，畫面不用分兩套。
+const APNS_AT = "https://api.push.apple.com/3/device/";
+const APNS_TOKEN = "ms:apns-token";
+const nativePushPlugin = () => capPlugin("PushNotifications");
+if (nativePushPlugin()) {
+  const cap = nativePushPlugin();
+  let waiters: ((t: string) => void)[] = [];
+  const subOf = (t: string) => ({ endpoint: APNS_AT + t, keys: { apns: "1" } });
+  const okToken = (t: unknown): t is string => typeof t === "string" && /^[0-9a-f]{64,200}$/.test(t);
+  /** 記進這台的通知紀錄（跟網頁版背景程式記的是同一個資料庫）；同一則（Apple 給的編號）只記一次 */
+  const seen: Record<string, 1> = {};
+  const logPut = async (n: any): Promise<void> => {
+    try {
+      const id = String((n && n.id) || ""), d = (n && n.data) || {};
+      if (id) { if (seen[id]) return; seen[id] = 1; }
+      const title = String((n && n.title) || (d.aps && d.aps.alert && d.aps.alert.title) || ""), body = String((n && n.body) || (d.aps && d.aps.alert && d.aps.alert.body) || "");
+      if (!title && !body) return;
+      const db = await logDB();
+      await new Promise<void>((ok) => {
+        const tx = db.transaction("log", "readwrite"), st = tx.objectStore("log");
+        st.put({ at: Date.now(), title, body, tag: String(d.tag || ""), url: String(d.url || "/") });
+        const all = st.getAllKeys();
+        all.onsuccess = () => { const keys = (all.result || []) as number[], old = Date.now() - 30 * 864e5; keys.forEach((k, i) => { if (k < old || i < keys.length - 50) st.delete(k); }); };
+        tx.oncomplete = tx.onerror = tx.onabort = () => ok();
+      });
+      db.close();
+    } catch (_) { /* 記不了就算了 */ }
+  };
+  /** 還留在通知中心、沒點過的：補記進紀錄，再從通知中心清掉（打開 App 就算看到了） */
+  const sweep = async (): Promise<void> => {
+    try {
+      const r = await cap.getDeliveredNotifications();
+      const list = (r && r.notifications) || [];
+      for (const n of list) await logPut(n);
+      if (list.length) await cap.removeAllDeliveredNotifications();
+    } catch (_) {}
+  };
+  try {
+    cap.addListener("registration", (t: any) => { const v = String((t && t.value) || "").toLowerCase(); if (!okToken(v)) return; lsSet(APNS_TOKEN, v); const w = waiters; waiters = []; w.forEach((f) => f(v)); });
+    cap.addListener("registrationError", () => { const w = waiters; waiters = []; w.forEach((f) => f("")); });
+    cap.addListener("pushNotificationReceived", (n: any) => { logPut(n); });
+    // 點通知：照通知帶的網址開那一頁（跟網頁版點通知一樣，見 src/main.tsx 的 __openPush）
+    cap.addListener("pushNotificationActionPerformed", (a: any) => {
+      const n = (a && a.notification) || {}, d = n.data || {};
+      logPut(n);
+      const go = () => { const f = (window as any).__openPush; if (typeof f !== "function") return false; f(String(d.url || "/"), String(d.tag || "")); return true; };
+      if (!go()) { let i = 0; const t = setInterval(() => { if (go() || ++i > 40) clearInterval(t); }, 250); } // App 剛被通知叫起來、還沒開好：等一下
+    });
+  } catch (_) {}
+  /** 向系統要裝置代號（已經有權限才會成功）；10 秒內沒拿到就算失敗 */
+  const token = (): Promise<string> => new Promise((ok) => {
+    let done = false;
+    const fin = (v: string) => { if (done) return; done = true; ok(v); };
+    waiters.push(fin);
+    setTimeout(() => fin(""), 10e3);
+    Promise.resolve(cap.register()).catch(() => fin(""));
+  });
+  const granted = async (): Promise<string> => { try { return String((await cap.checkPermissions()).receive || ""); } catch (_) { return ""; } };
+  const sendSub = (payload: Record<string, unknown>, t: string) => post("/api/push/subscribe", { ...payload, token: lsGet(SY.token) || "", subscription: subOf(t) });
+  g.__push = {
+    state: () => pushState,
+    lost: () => pushLost && pushState === "off",
+    async refresh(): Promise<string> {
+      const perm = await granted();
+      if (perm === "denied") return (pushState = "denied");
+      pushState = perm === "granted" && lsGet(PUSH_FLAG) && okToken(lsGet(APNS_TOKEN)) ? "on" : "off";
+      if (pushState === "on") { pushLost = false; sweep(); }
+      return pushState;
+    },
+    async enable(payload: Record<string, unknown>): Promise<string> {
+      let perm = await granted();
+      if (perm !== "granted" && perm !== "denied") { try { perm = String((await cap.requestPermissions()).receive || ""); } catch (_) { perm = ""; } }
+      if (perm !== "granted") return this.refresh();
+      const t = await token();
+      if (!okToken(t)) throw new Error("沒有拿到這台裝置的通知代號，請確認有連上網路後再試一次");
+      const r = await sendSub(payload, t);
+      if (r && r.gone) throw new Error("通知的訂閱失效了，請稍後再試一次");
+      if (!r || !r.ok) throw new Error("伺服器沒有收到訂閱，請稍後再試");
+      lsSet(PUSH_FLAG, "1"); pushLost = false;
+      return (pushState = "on");
+    },
+    async sync(payload: Record<string, unknown>): Promise<void> {
+      if (pushState !== "on") await this.refresh().catch(() => "off");
+      if (pushState !== "on") return;
+      // 裝置代號偶爾會換（重灌、還原備份）：每次同步前向系統再要一次，拿不到就用上次的
+      const t = (await token()) || lsGet(APNS_TOKEN);
+      if (!okToken(t)) return;
+      const body = { ...payload, token: lsGet(SY.token) || "", subscription: subOf(t) };
+      const sig = String(Array.from(JSON.stringify(body)).reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7));
+      const last = lsGet(PUSH_SENT).split("|");
+      if (last[0] === sig && Date.now() - Number(last[1] || 0) < 12 * 3600e3) return;
+      const r = await post("/api/push/subscribe", body).catch(() => null);
+      if (r && r.ok && !r.gone) lsSet(PUSH_SENT, sig + "|" + Date.now());
+      // 伺服器說這個代號失效了（Apple 回報的）：標成失效，畫面上會提醒重新開啟
+      if (r && r.gone) { lsSet(APNS_TOKEN, ""); pushState = "off"; pushLost = true; }
+    },
+    async disable(): Promise<string> {
+      const t = lsGet(APNS_TOKEN);
+      if (okToken(t)) await post("/api/push/unsubscribe", { endpoint: APNS_AT + t }).catch(() => null);
+      try { await cap.unregister(); } catch (_) {}
+      lsSet(PUSH_FLAG, ""); lsSet(PUSH_SENT, ""); lsSet(APNS_TOKEN, ""); pushLost = false;
+      return (pushState = "off");
+    },
+    log: webPush.log, dropLog: webPush.dropLog, clearLog: webPush.clearLog,
+    async test(): Promise<boolean> {
+      const t = lsGet(APNS_TOKEN);
+      if (!okToken(t)) return false;
+      const r = await post("/api/push/test", { endpoint: APNS_AT + t }).catch(() => null);
+      return !!(r && r.ok);
+    },
+  };
+  if (lsGet(PUSH_FLAG) && !lsGet(APNS_TOKEN)) pushLost = true;
+  g.__push.refresh();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && pushState === "on") sweep(); });
+}
 
 // ── WebView：畫面直接畫在這一頁 ──
 class WebView {

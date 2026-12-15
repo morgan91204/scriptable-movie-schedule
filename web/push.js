@@ -56,8 +56,52 @@ async function vapidHeader(endpoint, env) {
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(unsigned));
   return `vapid t=${unsigned}.${b64u(sig)}, k=${VAPID_PUBLIC}`;
 }
+// ── iOS App 的通知（Apple 推播，APNs）──
+// App 交來的「推送位址」是 Apple 推播的網址（…/3/device/<裝置代號>），其他資料（要通知哪些、勿擾時段…）跟網頁推播存同一份。
+// 金鑰（APNS_KEY_P8、APNS_KEY_ID、APNS_TEAM_ID）只存在 Worker 的加密設定，用 set-apns-key.yml 設定；沒設定就送不出去（回 0）。
+const APNS_TOPIC = "com.movietimetw.app";
+const APNS_RE = /^https:\/\/api\.push\.apple\.com\/3\/device\/[0-9a-f]{64,200}$/;
+const isApns = (endpoint) => APNS_RE.test(String(endpoint || ""));
+let apnsJwt = { t: "", at: 0, kid: "" };
+/** Apple 要的簽名（ES256）；同一把至少用 20 分鐘才能換（Apple 的規定），這裡 40 分鐘換一次 */
+async function apnsToken(env) {
+  const kid = String(env.APNS_KEY_ID || ""), iss = String(env.APNS_TEAM_ID || ""), pem = String(env.APNS_KEY_P8 || "");
+  if (!kid || !iss || !pem) return "";
+  if (apnsJwt.t && apnsJwt.kid === kid && Date.now() - apnsJwt.at < 40 * 60e3) return apnsJwt.t;
+  const der = Uint8Array.from(atob(pem.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const part = (o) => b64u(enc.encode(JSON.stringify(o)));
+  const unsigned = part({ alg: "ES256", kid }) + "." + part({ iss, iat: Math.floor(Date.now() / 1000) });
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(unsigned));
+  apnsJwt = { t: `${unsigned}.${b64u(sig)}`, at: Date.now(), kid };
+  return apnsJwt.t;
+}
+/** 通知內容轉成 Apple 的格式：網址、種類放在自訂欄位，App 點通知時照它開頁（web/shim.ts） */
+export function apnsBody(note) {
+  const tag = String(note.tag || "");
+  const aps = { alert: { title: String(note.title || "片刻"), body: String(note.body || "") }, sound: "default" };
+  if (typeof note.badge === "number" && note.badge >= 0) aps.badge = Math.floor(note.badge);
+  if (tag) aps["thread-id"] = tag.split(":")[0].slice(0, 40);
+  return { aps, url: String(note.url || "/"), tag };
+}
+async function apnsSend(sub, note, env) {
+  const jwt = await apnsToken(env);
+  if (!jwt) return 0;
+  const headers = { authorization: "bearer " + jwt, "apns-topic": APNS_TOPIC, "apns-push-type": "alert", "apns-priority": "10", "apns-expiration": String(Math.floor(Date.now() / 1000) + 86400), "content-type": "application/json" };
+  const tag = String(note.tag || "");
+  if (tag && enc.encode(tag).length <= 64) headers["apns-collapse-id"] = tag; // 同一種通知的新一則蓋掉舊的（跟網頁推播的 tag 一樣）
+  const r = await fetch(sub.endpoint, { method: "POST", headers, body: JSON.stringify(apnsBody(note)) });
+  if (r.status === 400 || r.status === 403) {
+    // 裝置代號不對（重灌、換成開發版）當成失效；簽名被拒就丟掉重簽，下次再送
+    const why = await r.json().then((j) => String((j && j.reason) || ""), () => "");
+    if (why === "BadDeviceToken" || why === "DeviceTokenNotForTopic") return 410;
+    if (/ProviderToken/.test(why)) apnsJwt = { t: "", at: 0, kid: "" };
+  }
+  return r.status;
+}
 /** 送一則通知；回傳推送服務的狀態碼（404、410 = 這個位址已經失效，要刪掉） */
 async function send(sub, note, env) {
+  if (isApns(sub.endpoint)) return apnsSend(sub, note, env);
   const body = await encryptPayload(JSON.stringify(note), sub.keys.p256dh, sub.keys.auth);
   const r = await fetch(sub.endpoint, {
     method: "POST",
@@ -297,7 +341,8 @@ export class PushHub {
     }
     if (path !== "/subscribe") return json({ error: "not found" }, 404);
     const keys = (b.subscription && b.subscription.keys) || {};
-    if (typeof keys.p256dh !== "string" || typeof keys.auth !== "string" || keys.p256dh.length > 200 || keys.auth.length > 100) return json({ error: "bad keys" }, 400);
+    const apns = isApns(endpoint); // iOS App：沒有網頁推播的加密金鑰
+    if (!apns && (typeof keys.p256dh !== "string" || typeof keys.auth !== "string" || keys.p256dh.length > 200 || keys.auth.length > 100)) return json({ error: "bad keys" }, 400);
     const prefs = {};
     for (const k of KINDS) prefs[k] = !!(b.prefs && b.prefs[k]);
     if (!(b.prefs && typeof b.prefs.news === "boolean")) prefs.news = true; // 站長公告：App 沒說要關（舊版 App 不會帶這一項）就是開著
@@ -343,7 +388,7 @@ export class PushHub {
       if (old.d) { const l = ((await this.state.storage.get("pd:" + old.d)) || []).filter((x) => x !== id); if (l.length) await this.state.storage.put("pd:" + old.d, l); else await this.state.storage.delete("pd:" + old.d); }
       const l = ((await this.state.storage.get("pd:" + dev)) || []).filter((x) => x !== id); await this.state.storage.put("pd:" + dev, [id, ...l].slice(0, 5));
     }
-    await this.state.storage.put(id, { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, prefs, endCfg, opt, favs, sent, bc, ...(u ? { u } : {}), ...(dev ? { d: dev } : {}), at: Date.now() });
+    await this.state.storage.put(id, { endpoint, keys: apns ? { apns: 1 } : { p256dh: keys.p256dh, auth: keys.auth }, prefs, endCfg, opt, favs, sent, bc, ...(u ? { u } : {}), ...(dev ? { d: dev } : {}), at: Date.now() });
     return json({ ok: true, count: favs.length });
   }
   /** 盤點有使用者資料的片（片單、特典＋每個帳號同步資料裡的收藏電影）：只有片名和筆數。管理員的盤點頁和資料流程的待處理通知（/mac/audit）共用 */

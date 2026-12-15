@@ -343,6 +343,12 @@ class App {
     else await this.openShared().catch(() => undefined);
     // App 開著的時候點推播：背景程式把通知轉過來（不重新載入整頁），這裡換到那一頁。回一聲「收到」，背景程式就不用再叫整頁重新載入
     if (IS_WEB) {
+      // iOS App：點通知由原生那一端轉過來（web/shim.ts 的 pushNotificationActionPerformed）
+      (globalThis as any).__openPush = (url: string, tag: string) => {
+        this.openPush(String(url || "/"), String(tag || "")).catch(() => undefined).then(async () => {
+          for (let i = 0; i < 20; i++) { if (await this.ui.refresh(true).catch(() => false)) return; await sleep(250); }
+        });
+      };
       try {
         const sw = (globalThis as any).navigator?.serviceWorker;
         if (sw) sw.addEventListener("message", (ev: any) => {
@@ -6187,7 +6193,7 @@ class App {
     if (state === "unsupported")
       return (
         <Section title="通知">
-          {(globalThis as any).__shell ? <Item icon="🔕" title="App 版的通知還在準備中" subtitle="網頁版加到主畫面後可以先用" chevron={false} /> : <Item icon="🔕" title="這個瀏覽器不支援通知" subtitle="可以改用 Safari（iPhone 要加到主畫面）、Chrome 或 Edge" chevron={false} />}
+          {(globalThis as any).__shell ? <Item icon="🔕" title="這台裝置現在不能開通知" subtitle="請更新 App 後再試一次" chevron={false} /> : <Item icon="🔕" title="這個瀏覽器不支援通知" subtitle="可以改用 Safari（iPhone 要加到主畫面）、Chrome 或 Edge" chevron={false} />}
         </Section>
       );
     if (state === "denied")
@@ -10820,6 +10826,7 @@ class App {
   onAndroid(): boolean { try { return IS_WEB && (!!(globalThis as any).__twa || /Android/.test(String((globalThis as any).navigator?.userAgent || ""))); } catch (_) { return false; } }
   /** 通知被關掉時要去哪裡打開（照裝置寫） */
   notifyWhere(): string { return this.onAndroid() ? ((globalThis as any).__twa ? "手機的「設定 → 應用程式 → 片刻 → 通知」" : "手機的「設定 → 應用程式 → Chrome → 通知」和這個網站的通知設定") : "iPhone 的「設定 → 通知 → 片刻」"; }
+  inShell(): boolean { return !!(globalThis as any).__shell; }
   async locate(): Promise<LatLng> {
     if (this.me) return this.me;
     try {
@@ -10833,7 +10840,7 @@ class App {
       const code = Number((e as any)?.code) || 0;
       if (code === 3) throw new Error("等了一陣子還是拿不到目前位置。請確認手機的定位有打開，再試一次。");
       if (code === 2) throw new Error("現在定不到位置。請確認手機的定位有打開，或換個收訊好一點的地方再試一次。");
-      throw new Error(this.onAndroid() ? ((globalThis as any).__twa ? "拿不到目前位置。請到手機的「設定 → 應用程式 → 片刻 → 權限 → 位置」允許；Chrome 也要允許使用位置。" : "拿不到目前位置。請允許瀏覽器使用位置（網址列左邊的圖示 → 權限 → 位置）。") : "拿不到目前位置。請允許瀏覽器使用位置（iPhone：設定 → 隱私權與安全性 → 定位服務 → Safari 網站）。");
+      throw new Error(this.onAndroid() ? ((globalThis as any).__twa ? "拿不到目前位置。請到手機的「設定 → 應用程式 → 片刻 → 權限 → 位置」允許；Chrome 也要允許使用位置。" : "拿不到目前位置。請允許瀏覽器使用位置（網址列左邊的圖示 → 權限 → 位置）。") : this.inShell() ? "拿不到目前位置。請到 iPhone 的「設定 → 片刻 → 位置」允許使用位置。" : "拿不到目前位置。請允許瀏覽器使用位置（iPhone：設定 → 隱私權與安全性 → 定位服務 → Safari 網站）。");
     }
   }
 
