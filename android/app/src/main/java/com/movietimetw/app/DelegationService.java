@@ -1,5 +1,6 @@
 package com.movietimetw.app;
 
+import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -39,7 +40,26 @@ public class DelegationService extends com.google.androidbrowserhelper.trusted.D
     }
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        Diag.hit(this, "c");
+    }
+
+    @Override
+    public boolean onAreNotificationsEnabled(String channelName) {
+        Diag.hit(this, "e");
+        return super.onAreNotificationsEnabled(channelName);
+    }
+
+    @Override
+    public boolean onNotifyNotificationWithChannel(String platformTag, int platformId, Notification notification, String channelName) {
+        Diag.hit(this, "n");
+        return super.onNotifyNotificationWithChannel(platformTag, platformId, notification, channelName);
+    }
+
+    @Override
     public Bundle onExtraCommand(String name, Bundle args, TrustedWebActivityCallbackRemote callback) {
+        Diag.hit(this, CHECK.equals(name) ? "k" : REQUEST.equals(name) ? "r" : name != null && name.toLowerCase().contains("location") ? "l" : "x");
         try {
             if (Build.VERSION.SDK_INT >= 33 && CHECK.equals(name)) {
                 String channel = args == null ? null : args.getString("notificationChannelName");

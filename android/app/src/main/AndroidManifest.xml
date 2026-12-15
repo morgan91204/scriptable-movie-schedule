@@ -21,8 +21,9 @@
 
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
+        <!-- 啟動畫面是片刻自己的 Launcher（套件的 LauncherActivity 多接一段自我檢查代碼）；設定（meta-data）要掛在這裡 -->
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:name=".Launcher"
             android:exported="true"
             android:alwaysRetainTaskState="true"
             android:label="@string/app_name">
@@ -38,6 +39,14 @@
             <!-- 手機上沒有支援 TWA 的瀏覽器時，改用一般的自訂分頁開（會看到網址列，功能一樣） -->
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
 
+        </activity>
+
+        <!-- 桌面圖示、分享連結照舊指向原本的名稱（改名會讓已經放在桌面的圖示失效），實際開的是上面的 Launcher -->
+        <activity-alias
+            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetActivity=".Launcher"
+            android:exported="true"
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -49,7 +58,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${hostName}" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <!-- 網頁要通知權限時，用 Android 內建的詢問（Android 13 以上）；點通知時回到已經開著的片刻 -->
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />

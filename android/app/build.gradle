@@ -21,7 +21,7 @@ android {
         versionName(System.getenv("VERSION_NAME") ?: "1.0")
         manifestPlaceholders = [
             hostName: host,
-            // 帶上 App 的版本號，設定頁最下面會顯示「Android 1.0.N」（web/shim.ts 的 __twaVer，讀完就從網址拿掉）
+            // 帶上 App 的版本號，設定頁最下面會顯示「Android 1.0.N」（web/shim.ts 的 __twaVer，讀完就從網址拿掉）；Launcher.java 會再接上自我檢查代碼 ?dg=
             defaultUrl: "https://" + host + "/?av=" + (System.getenv("VERSION_NAME") ?: "1.0"),
         ]
         resValue "string", "app_name", "片刻"

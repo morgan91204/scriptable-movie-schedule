@@ -31,12 +31,16 @@ g.__twa = (() => {
 g.__twaVer = (() => {
   try {
     const q = new URLSearchParams(location.search), av = q.get("av") || "";
-    if (q.has("av")) {
+    const dg = q.get("dg") || "";
+    if (q.has("av") || q.has("dg")) {
       q.delete("av");
+      q.delete("dg");
       const rest = q.toString();
       history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
     }
     if (/^\d[\d.]{0,11}$/.test(av) && g.__twa) localStorage.setItem("ms:twa-av", av);
+    // App 的自我檢查代碼（android/…/Diag.java，只有狀態字）：這次開啟帶進來的，只放記憶體，診斷行會附上
+    if (/^[\w.-]{1,80}$/.test(dg) && g.__twa) g.__twaDiag = dg;
     return g.__twa ? localStorage.getItem("ms:twa-av") || "" : "";
   } catch (_) { return ""; }
 })();
@@ -45,7 +49,7 @@ g.__diag = async (): Promise<string> => {
   const q = async (name: string) => { try { return (await (navigator as any).permissions.query({ name })).state; } catch (_) { return "?"; } };
   const out: string[] = [];
   try {
-    out.push("twa=" + (g.__twa ? 1 : 0), "av=" + (g.__twaVer || "-"));
+    out.push("twa=" + (g.__twa ? 1 : 0), "av=" + (g.__twaVer || "-"), "dg=" + (g.__twaDiag || "-"));
     out.push("sa=" + (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches ? 1 : 0));
     out.push("notif=" + (typeof Notification === "undefined" ? "none" : Notification.permission), "notifQ=" + (await q("notifications")));
     out.push("push=" + (g.__push ? g.__push.state() : "-"), "geoQ=" + (await q("geolocation")), "geo=" + (g.__geoErr || "-"));
