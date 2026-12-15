@@ -122,6 +122,10 @@ const busyRes = () => new Response(JSON.stringify({ error: "busy", status: 503, 
 // 由殼的首頁先設好 window.__API_BASE（正式站網址），打 /api/、/img/、/og/、/version.json、/s 都改打那裡
 const API_BASE = (() => { const b = String((window as unknown as { __API_BASE?: string }).__API_BASE || ""); return /^https:\/\/[\w.-]+$/.test(b) ? b : ""; })();
 (window as unknown as { __api: string }).__api = API_BASE;
+// iOS App（Capacitor 殼，ios-app/）：網頁打包在 App 裡。換新版、加到主畫面、網頁推播、Google 登入的轉址都不適用，各處問這個旗標
+const SHELL = !!API_BASE && location.hostname === "localhost"; // capacitor://localhost
+(window as unknown as { __shell: boolean }).__shell = SHELL;
+if (SHELL) document.documentElement.classList.add("shell");
 const ON_SERVER = /^\/(api\/|img\/|og\/|version\.json|s[/?]|s$)/;
 {
   const raw = window.fetch.bind(window);
@@ -189,7 +193,7 @@ function openHere(url: string) {
   // 從非同步流程開新分頁常被擋，被擋就直接換頁
   // 不能在第三個參數寫 noopener：那樣不管有沒有開成功都回傳 null，會變成「開了新分頁、原本這頁也跟著換走」（填到一半的表單就沒了）
   const w = window.open(url, "_blank");
-  if (w) { try { w.opener = null; } catch (_) {} } else location.href = url;
+  if (w) { try { w.opener = null; } catch (_) {} } else if (!SHELL) location.href = url; // App 版：系統已經把連結交給 Safari，window.open 回傳空的是正常的
 }
 /** 設定裡有沒有打開「外部連結直接用 Safari 開」（只存在這台裝置） */
 function safariPref(): boolean {
@@ -761,7 +765,8 @@ g.ShareSheet.sendImages = async (urls: string[], names: string[], save = false):
   try {
     const blobs = await Promise.all(urls.map(async (u) => (await fetch(u)).blob()));
     const files = blobs.map((b, i) => new File([b], names[i], { type: "image/png" }));
-    if (!save && navigator.canShare && navigator.canShare({ files })) {
+    // App 版不能直接下載檔案（WKWebView 不處理），一律交給系統的分享選單（裡面有「儲存影像」）
+    if ((!save || SHELL) && navigator.canShare && navigator.canShare({ files })) {
       try { await navigator.share({ files }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
     }
     for (let i = 0; i < blobs.length; i++) { saveBlob(blobs[i], names[i]); if (i < blobs.length - 1) await new Promise((r) => setTimeout(r, 400)); }
@@ -799,7 +804,7 @@ g.ShareSheet.sendImage = async (url: string, name: string, save = false, text = 
   try {
     const blob = await (await fetch(url)).blob();
     const file = new File([blob], name, { type: "image/png" });
-    if (!save && navigator.canShare && navigator.canShare({ files: [file] })) {
+    if ((!save || SHELL) && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share(text ? { files: [file], text } : { files: [file] }); return "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
     }
     saveBlob(blob, name); return "saved";
@@ -948,6 +953,7 @@ g.CalendarEvent = CalendarEvent;
 // 只在「剛開啟」和「從背景切回來」時檢查，不會在操作到一半時突然重載；同一個新版只重載一次，避免出錯時一直重來
 let lastVersionCheck = 0;
 async function autoUpdate() {
+  if (SHELL) return; // App 版的程式打包在 App 裡，重新載入拿到的還是同一份
   if (Date.now() - lastVersionCheck < 60e3) return;
   lastVersionCheck = Date.now();
   try {
@@ -1049,6 +1055,8 @@ g.__sync = {
   at: () => Number(lsGet(SY.at)) || 0,
   setAt: (at: number) => lsSet(SY.at, String(at || "")),
   login(admin?: boolean) {
+    // App 版：Google 不讓 App 裡的網頁直接登入，要等系統登入視窗接上（docs/app-store-plan.md 第 2 階段）
+    if (SHELL) { try { (window as any).__toast?.("App 版的登入還在準備中，請先用網頁版登入"); } catch (_) {} return; }
     const raw = new Uint8Array(16); crypto.getRandomValues(raw);
     const nonce = Array.from(raw).map((x) => x.toString(16).padStart(2, "0")).join("");
     lsSet(SY.nonce, nonce);
@@ -1121,7 +1129,7 @@ g.__sync = {
 // 狀態：unsupported 這個瀏覽器不支援／needs-install iPhone 要先加到主畫面／denied 使用者在系統設定擋掉了／off 還沒開／on 已開
 const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const standalone = () => (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || (navigator as any).standalone === true;
+const standalone = () => SHELL || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || (navigator as any).standalone === true;
 const keyBytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const post = (path: string, body: unknown) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
 let pushState = "off";

@@ -280,6 +280,7 @@ class App {
   /** 最新版本是多少。網頁版問的是自己網站現在上線的版本（重新整理就會拿到的那一版），不是 GitHub 上的 */
   checkVersion(): Promise<{ latest: string; isLatest: boolean } | null> {
     if (!IS_WEB) return checkLatest(APP_VERSION);
+    if ((globalThis as any).__shell) return Promise.resolve({ latest: APP_VERSION, isLatest: true }); // App 版跟著 App 更新，不提醒重新整理
     return (async () => {
     try {
         // version.json 是靜態檔（不經過 Worker、不算請求額度）；沒有這個檔時退回 /api/version
@@ -2263,7 +2264,7 @@ class App {
   upForgetAsk = 0;
   askLogin(): void {
     const sy = this.sync();
-    if (!sy || sy.on()) return;
+    if (!sy || sy.on() || (globalThis as any).__shell) return; // App 版的登入還沒接上，不主動問
     this.go(() => (
       <Page title="歡迎使用片刻" onBack={() => this.back()}>
         <Section>
@@ -6186,7 +6187,7 @@ class App {
     if (state === "unsupported")
       return (
         <Section title="通知">
-          <Item icon="🔕" title="這個瀏覽器不支援通知" subtitle="可以改用 Safari（iPhone 要加到主畫面）、Chrome 或 Edge" chevron={false} />
+          {(globalThis as any).__shell ? <Item icon="🔕" title="App 版的通知還在準備中" subtitle="網頁版加到主畫面後可以先用" chevron={false} /> : <Item icon="🔕" title="這個瀏覽器不支援通知" subtitle="可以改用 Safari（iPhone 要加到主畫面）、Chrome 或 Edge" chevron={false} />}
         </Section>
       );
     if (state === "denied")
@@ -8411,7 +8412,7 @@ class App {
   isStandalone(): boolean {
     if (!IS_WEB) return false;
     const w = globalThis as any;
-    if (w.__twa) return true; // Android 版（App 本身就是裝好的）
+    if (w.__twa || w.__shell) return true; // Android 版、iOS App（App 本身就是裝好的）
     try {
       return !!(w.navigator?.standalone || w.matchMedia?.("(display-mode: standalone)").matches);
     } catch (_) {

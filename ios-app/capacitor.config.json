@@ -1,0 +1,14 @@
+{
+  "appId": "com.movietimetw.app",
+  "appName": "片刻",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f2f2f7",
+    "preferredContentMode": "mobile",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "server": {
+    "allowNavigation": []
+  }
+}

@@ -18,6 +18,7 @@
 - 伺服器只對 App 的來源（`capacitor://localhost`、`https://localhost`）開放跨網域（`web/worker.js` 的 `corsOf`）。
 - 評分來源可以單獨不顯示：殼設 `window.__HIDE_RATINGS`（`core.rateShown`），網頁版不受影響。
 - 封鎖使用者、關於頁 TMDB 標誌、服務條款的零容忍與 24 小時內處理檢舉。
+- 第 2 階段開始（2026-12-15）：`ios-app/`（Capacitor 殼）可以編譯、上傳 TestFlight，設定步驟在 `docs/ios-testflight.md`；網頁端用 `window.__shell` 認 App（不提醒加到主畫面、不檢查新版、登入和通知先說明還在準備中）。App 代號 `com.movietimetw.app`。
 - 還沒做：用 Apple 登入（要先有 Apple 開發者帳號）；Google 登入在 App 裡要改成系統登入視窗（第 2 階段）。
 
 ## App Store 上的名稱

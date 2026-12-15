@@ -1,7 +1,7 @@
 # 上傳到 TestFlight：在 macOS 上簽署、封存、上傳。手動執行（Actions → 上傳到 TestFlight → Run workflow）。
 # 需要先在 repo 的 Settings → Secrets and variables → Actions 存四筆：
 #   ASC_KEY_ID（金鑰 ID）、ASC_ISSUER_ID（Issuer ID）、ASC_KEY_P8（.p8 檔全文）、APPLE_TEAM_ID（Team ID）
-name: 上傳到 TestFlight
+name: （舊）SwiftUI 版上傳 TestFlight（已停用，改用「iOS App」）
 on:
   workflow_dispatch:
     inputs:
