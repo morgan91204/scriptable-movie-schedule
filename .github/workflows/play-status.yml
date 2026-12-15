@@ -1,0 +1,34 @@
+# 只讀：用 Play 服務帳戶列出各測試軌目前發布的版本（排查測試人員收不到新版用），不改任何東西
+name: Play 測試軌狀態
+on:
+  push:
+    branches: ["wip/**"]
+    paths: [".github/workflows/play-status.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          J: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          pip install -q google-auth requests
+          python3 - <<'PY'
+          import json, os
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+          cred = service_account.Credentials.from_service_account_info(json.loads(os.environ["J"]), scopes=["https://www.googleapis.com/auth/androidpublisher"])
+          s = AuthorizedSession(cred)
+          B = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.movietimetw.app"
+          e = s.post(B + "/edits").json()["id"]
+          for tk in s.get(f"{B}/edits/{e}/tracks").json().get("tracks", []):
+              print("TRACK", tk["track"])
+              for r in tk.get("releases", []):
+                  print("   release", r.get("name"), r.get("versionCodes"), r.get("status"), "fraction", r.get("userFraction"), "countries", r.get("countryTargeting"))
+              t = s.get(f"{B}/edits/{e}/testers/{tk['track']}")
+              print("   testers", t.status_code, t.text[:300].replace("\n", " "))
+          s.delete(f"{B}/edits/{e}")
+          PY
