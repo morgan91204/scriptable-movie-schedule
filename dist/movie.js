@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.16-0830
+// @movie-schedule-app 電影行程 v2026.12.16-0836
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -716,13 +716,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hwk-h{display:flex;align-items:center;justify-content:space-between;margin:0 var(--inset) var(--gap-s)}
 .hwk-t{margin:0;font-size:var(--t-body);font-weight:700;line-height:1.3}
 .hwk-more{display:flex;align-items:center;min-height:32px;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
-.hwk-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gut));padding:0 calc(var(--gut) + var(--inset)) 2px;scroll-padding:0 calc(var(--gut) + var(--inset));scroll-snap-type:x proximity}
+.hwk-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:-4px calc(-1 * var(--gut)) -4px;padding:4px calc(var(--gut) + var(--inset));scroll-padding:0 calc(var(--gut) + var(--inset));scroll-snap-type:x proximity}
 .hwk-row::-webkit-scrollbar{display:none}
 .hwk-c{position:relative;display:flex;flex-direction:column;flex:none;width:112px;min-width:0;scroll-snap-align:start}
 .hwk-p{display:block;flex:none;width:112px;height:168px;border-radius:12px;background:var(--chip);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .hwk-p.gen .gt{font-size:var(--t-sub2);padding:0 9%}.hwk-p.gen .gt.m{font-size:var(--t-cap)}.hwk-p.gen .gt.l{font-size:var(--t-mini)}
 .hwk-d{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;height:20px;padding:0 8px;border-radius:10px;background:rgba(0,0,0,.62);color:#fff;font-size:var(--t-cap2);font-weight:700;line-height:1;white-space:nowrap}
-.hwk-d.on{background:var(--accent)}
+.hwk-d.on{background:#0066cc}
 .hwk-n{margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hwk-s{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 首頁四格入口：兩欄，圖示在左、字在右，整格上下置中 */
@@ -2296,8 +2296,8 @@ var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}v
 // 重畫時留在原本的位置——不然滑到右邊點了一個日期，中間經過「讀取中」再畫回來，整列又跳回最左邊。
 // 只有選中的全都不在畫面上（例如按了「回到最新」）才捲過去
 var stripPos={},stripSel={};function stripKey(el){return (el.textContent||'').replace(/s+/g,'').slice(0,300)}
-document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft},true);
-function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
+document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft;else if(t&&t.classList&&t.classList.contains('hwk-row'))stripPos['hwk|'+stripKey(t)]=t.scrollLeft},true);
+function stripSync(){var hw=document.querySelector('.hwk-row'),hp=hw?stripPos['hwk|'+stripKey(hw)]:0;if(hp&&Math.abs(hw.scrollLeft-hp)>1)hw.scrollLeft=hp;var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
   var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
   var sk=[].map.call(ons,function(x){return x.textContent}).join('|'),same=stripSel[k]===sk;stripSel[k]=sk;
   if(stripPos[k]!==undefined&&same){el.scrollLeft=stripPos[k];} // 選的沒換：留在使用者滑到的地方（之前選中的不在畫面上就會被拉回去，補畫海報時一直跳）
@@ -2306,7 +2306,7 @@ function stripSync(){var a=document.querySelectorAll('.chips.scroll');for(var i=
 // 用滑鼠的裝置（電腦）：可左右滑的那幾排（日期、年份、排序）沒辦法用手指滑——
 // 滑鼠移上去時在左右兩邊浮出「‹ ›」可以點，也可以直接按住拖著滑。只在有滑鼠的裝置啟用，手機、平板的畫面完全不變
 (function(){var fine=false;try{fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(_){}if(!fine)return;
-  var SEL='.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip',cur=null,L=null,R=null;
+  var SEL='.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip',cur=null,L=null,R=null;
   var mk=function(dir){var b=document.createElement('button');b.type='button';b.className='sx-arrow cv '+(dir<0?'l':'r');b.setAttribute('aria-label',dir<0?'往前':'往後');b.tabIndex=-1;
     b.addEventListener('click',function(e){e.stopPropagation();if(cur)cur.scrollBy({left:dir*Math.max(160,cur.clientWidth*0.7),behavior:'smooth'})});
     b.addEventListener('mouseleave',function(e){if(!cur||!e.relatedTarget||!(cur.contains(e.relatedTarget)||e.relatedTarget===L||e.relatedTarget===R))hide()});
@@ -2720,7 +2720,7 @@ var CHANGELOG = [
     date: "2026/12/16",
     items: [
       { kind: "new", text: "首頁多了「本週新片」：這個星期上映的片排成一排海報，左右滑著看，海報上標上映日，點了直接看那部片" },
-      { kind: "better", text: "首頁四個找場次的入口改成兩排兩格，不用往下滑就看得到收藏" }
+      { kind: "better", text: "首頁四個找場次的入口改成兩排兩格，比較不佔位置" }
     ]
   },
   {
