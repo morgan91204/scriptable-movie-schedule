@@ -3718,9 +3718,9 @@ export async function loadWeekFilms(): Promise<WeekFilm[]> {
   const [movies, upcoming] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [] as UpcomingFilm[])]);
   return weekFilms(movies, upcoming);
 }
-/** 首頁的「熱映中」：已經上映、現在放映影城最多的片（跟現正上映清單照影城數排是同一個數字），連映場不算 */
+/** 首頁的「熱映中」：已經上映、今天有場次、放映影城最多的片（跟現正上映清單照影城數排是同一個數字），連映場不算 */
 export function hotFilms(movies: TwMovie[], max = 20): WeekFilm[] {
-  return movies.filter((m) => !m.comingSoon && (m.cinemaCount || 0) > 0 && !comboIs(m.title))
+  return movies.filter((m) => !m.comingSoon && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title))
     .sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max)
     .map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
 }
