@@ -472,6 +472,27 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nq-lab{display:flex;align-items:baseline;justify-content:space-between;gap:var(--gap-s);margin:var(--gap-m) var(--inset) var(--gap-s);font-size:var(--t-cap);font-weight:600;color:var(--fg2)}
 .nq-lab:first-child{margin-top:var(--gap-s)}
 .nq-lab em{font-style:normal;font-weight:400}
+/* 首頁「本週新片」：一排可以橫滑的海報，左右滑到頁面邊緣；標題和第一張對齊卡片內容左緣 */
+.hwk{margin-top:var(--gap-m)}
+.hwk-h{display:flex;align-items:center;justify-content:space-between;margin:0 var(--inset) var(--gap-s)}
+.hwk-t{margin:0;font-size:var(--t-body);font-weight:700;line-height:1.3}
+.hwk-more{display:flex;align-items:center;min-height:32px;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
+.hwk-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gut));padding:0 calc(var(--gut) + var(--inset)) 2px;scroll-padding:0 calc(var(--gut) + var(--inset));scroll-snap-type:x proximity}
+.hwk-row::-webkit-scrollbar{display:none}
+.hwk-c{position:relative;display:flex;flex-direction:column;flex:none;width:112px;min-width:0;scroll-snap-align:start}
+.hwk-p{display:block;flex:none;width:112px;height:168px;border-radius:12px;background:var(--chip);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.hwk-p.gen .gt{font-size:var(--t-sub2);padding:0 9%}.hwk-p.gen .gt.m{font-size:var(--t-cap)}.hwk-p.gen .gt.l{font-size:var(--t-mini)}
+.hwk-d{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;height:20px;padding:0 8px;border-radius:10px;background:rgba(0,0,0,.62);color:#fff;font-size:var(--t-cap2);font-weight:700;line-height:1;white-space:nowrap}
+.hwk-d.on{background:var(--accent)}
+.hwk-n{margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hwk-s{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 首頁四格入口：兩欄，圖示在左、字在右，整格上下置中 */
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-s);margin-top:var(--gap-m)}
+.qg-c{display:flex;align-items:center;gap:10px;min-width:0;min-height:64px;padding:10px var(--inset);border-radius:14px;background:var(--card)}
+.qg-i{display:flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;color:var(--accent);font-size:20px}
+.qg-b{display:flex;flex-direction:column;min-width:0}
+.qg-t{font-size:var(--t-sub);font-weight:600;line-height:1.3}
+.qg-s{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2)}
 .nq-days{display:flex;gap:var(--gap-s);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gut));padding:0 var(--gut)}
 .nq-days::-webkit-scrollbar{display:none}
 .nq-day{flex:none;width:62px;height:64px;margin:0;padding:0;border:0;font:inherit;border-radius:14px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;color:var(--fg)}
@@ -1997,7 +2018,7 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
   function reset(){var c=content();if(c){c.style.transition='transform .2s ease';c.style.transform='';setTimeout(function(){c.style.transition='';},220);}
     if(el){el.style.transition='opacity .2s,transform .2s';el.style.opacity='0';setTimeout(function(){if(el){el.remove();el=null;}},220);}}
   // 可以左右滑的列（日期、排序、片單橫排…）上開始的不算下拉：之前手指只要往下偏 1px 就被當成下拉、把左右滑整個取消，那幾列很難滑
-  var HS='.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
+  var HS='.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
   document.addEventListener('touchstart',function(e){var t=e.target;if(busy||e.touches.length!==1||window.scrollY>0||!root()||(t&&t.closest&&t.closest(HS))){y0=-1;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0;dir=0;},{passive:true});
   document.addEventListener('touchmove',function(e){if(y0<0||busy)return;var dy=e.touches[0].clientY-y0,dx=Math.abs(e.touches[0].clientX-x0);
     if(dir<0)return;

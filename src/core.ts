@@ -3686,6 +3686,37 @@ export function soonBoard(movies: TwMovie[], upcoming: UpcomingFilm[], query?: s
     footer: `標「可查場次」的已經可以找場次（資料來自場次通）；標「尚未開放場次」的是之後要上映、戲院還沒排場次的片${upcoming.length ? "（片單與上映日期來自開眼電影網，日期可能再調整）" : ""}。`,
   };
 }
+// ── 首頁的「本週新片」：這個星期（一到日，台灣時間）上映的片，已經上映的和這幾天才要上映的都算 ──
+export interface WeekFilm { key: string; title: string; release: string; approx: boolean; m: TwMovie | null; u: UpcomingFilm | null; rating: string; runtime: number }
+/** 這個星期的星期一（跟每週新片通知同一種算法，見 web/push.js 的 weekId） */
+export const weekStart = (today = todayTPE()): string => addDays(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7));
+/** 從場次通的片和開眼的近期上映片單挑出這個星期上映的：同一部片只列一筆（場次通有的用場次通那一筆），連映場不算新片。
+ *  排序：上映日新的在前，同一天的院數多的在前 */
+export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = todayTPE()): WeekFilm[] {
+  const from = weekStart(today), to = addDays(from, 6);
+  const inWeek = (r?: string) => !!r && r >= from && r <= to;
+  const upOf: Record<string, UpcomingFilm> = {};
+  for (const u of upcoming) upOf[communityKey(u.title)] ||= u;
+  const seen: Record<string, boolean> = {}, out: WeekFilm[] = [];
+  for (const m of movies) {
+    const k = communityKey(m.title), u = upOf[k];
+    seen[k] = true; // 場次通已經有的片（不管是不是這星期上映）：開眼那一筆就不另外列
+    const release = m.release || (m.comingSoon && u ? u.release : ""); // 場次通沒寫上映日期的即將上映片，用開眼的補
+    if (!inWeek(release) || comboIs(m.title)) continue;
+    out.push({ key: "m|" + m.slug, title: m.title, release, approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 });
+  }
+  for (const u of upcoming) {
+    const k = communityKey(u.title);
+    if (seen[k] || !inWeek(u.release) || u.release <= today || comboIs(u.title)) continue;
+    seen[k] = true;
+    out.push({ key: "u|" + u.title + "|" + u.release, title: u.title, release: u.release, approx: !!u.approx, m: null, u, rating: u.rating || "", runtime: u.runtime || 0 });
+  }
+  return out.sort((a, b) => b.release.localeCompare(a.release) || (b.m ? b.m.cinemaCount || 0 : -1) - (a.m ? a.m.cinemaCount || 0 : -1));
+}
+export async function loadWeekFilms(): Promise<WeekFilm[]> {
+  const [movies, upcoming] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [] as UpcomingFilm[])]);
+  return weekFilms(movies, upcoming);
+}
 // ── 首頁的全域搜尋：影城、現正上映、即將上映、歷年電影、影展片一起找 ──
 /** 最符合的一筆（片名或影城名跟搜尋字完全一樣）：不分類別集中放在最上面 */
 export type BestHit =

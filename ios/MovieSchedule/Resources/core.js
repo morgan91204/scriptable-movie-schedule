@@ -311,6 +311,7 @@
     loadSettings: () => loadSettings,
     loadSoonBoard: () => loadSoonBoard,
     loadUpcoming: () => loadUpcoming,
+    loadWeekFilms: () => loadWeekFilms,
     loadYearRatings: () => loadYearRatings,
     locBody: () => locBody,
     locOf: () => locOf,
@@ -491,6 +492,8 @@
     voteNote: () => voteNote,
     wallLang: () => wallLang,
     watchSlim: () => watchSlim,
+    weekFilms: () => weekFilms,
+    weekStart: () => weekStart,
     weekday: () => weekday,
     withLabel: () => withLabel,
     yearCardYear: () => yearCardYear,
@@ -4467,6 +4470,32 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       footer: `標「可查場次」的已經可以找場次（資料來自場次通）；標「尚未開放場次」的是之後要上映、戲院還沒排場次的片${upcoming.length ? "（片單與上映日期來自開眼電影網，日期可能再調整）" : ""}。`
     };
   }
+  var weekStart = (today = todayTPE()) => addDays(today, -(((/* @__PURE__ */ new Date(today + "T00:00:00Z")).getUTCDay() + 6) % 7));
+  function weekFilms(movies, upcoming, today = todayTPE()) {
+    const from = weekStart(today), to = addDays(from, 6);
+    const inWeek = (r) => !!r && r >= from && r <= to;
+    const upOf = {};
+    for (const u of upcoming) upOf[communityKey(u.title)] ||= u;
+    const seen = {}, out = [];
+    for (const m of movies) {
+      const k = communityKey(m.title), u = upOf[k];
+      seen[k] = true;
+      const release = m.release || (m.comingSoon && u ? u.release : "");
+      if (!inWeek(release) || comboIs(m.title)) continue;
+      out.push({ key: "m|" + m.slug, title: m.title, release, approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 });
+    }
+    for (const u of upcoming) {
+      const k = communityKey(u.title);
+      if (seen[k] || !inWeek(u.release) || u.release <= today || comboIs(u.title)) continue;
+      seen[k] = true;
+      out.push({ key: "u|" + u.title + "|" + u.release, title: u.title, release: u.release, approx: !!u.approx, m: null, u, rating: u.rating || "", runtime: u.runtime || 0 });
+    }
+    return out.sort((a, b) => b.release.localeCompare(a.release) || (b.m ? b.m.cinemaCount || 0 : -1) - (a.m ? a.m.cinemaCount || 0 : -1));
+  }
+  async function loadWeekFilms() {
+    const [movies, upcoming] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [])]);
+    return weekFilms(movies, upcoming);
+  }
   var CN_NUM = { "〇": "0", 零: "0", 一: "1", 二: "2", 三: "3", 四: "4", 五: "5", 六: "6", 七: "7", 八: "8", 九: "9" };
   var searchKey = (s) => {
     let t = String(s || "");
@@ -7681,7 +7710,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.15-1828",
+    version: "2026.12.16-0830",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

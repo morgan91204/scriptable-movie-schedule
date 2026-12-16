@@ -4,6 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-16",
+    date: "2026/12/16",
+    items: [
+      { kind: "new", text: "首頁多了「本週新片」：這個星期上映的片排成一排海報，左右滑著看，海報上標上映日，點了直接看那部片" },
+      { kind: "better", text: "首頁四個找場次的入口改成兩排兩格，不用往下滑就看得到收藏" },
+    ],
+  },
+  {
     id: "2026-12-15",
     date: "2026/12/15",
     items: [
