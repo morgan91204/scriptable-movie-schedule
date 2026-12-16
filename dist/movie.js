@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.16-0836
+// @movie-schedule-app 電影行程 v2026.12.16-1217
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2719,7 +2719,7 @@ var CHANGELOG = [
     id: "2026-12-16",
     date: "2026/12/16",
     items: [
-      { kind: "new", text: "首頁多了「本週新片」：這個星期上映的片排成一排海報，左右滑著看，海報上標上映日，點了直接看那部片" },
+      { kind: "new", text: "首頁多了「本週新片」：這個星期上映的片排成一排海報，左右滑著看，海報上標上映日，點了直接看那部片。想改成「熱映中」或不要這一排，到設定的「首頁的電影海報」換" },
       { kind: "better", text: "首頁四個找場次的入口改成兩排兩格，比較不佔位置" }
     ]
   },

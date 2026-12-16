@@ -47,6 +47,7 @@ export interface Settings {
   ads: number;
   tmdbToken?: string; // TMDB API Read Access Token：有填才會幫沒有片長的電影補片長
   maps?: MapsApp; // 導航用哪個地圖（預設 Apple 地圖）
+  homeRail?: "week" | "hot" | "off"; // 首頁那一排海報放什麼：本週新片（預設）、熱映中、不顯示。只記在這台裝置
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   watch?: FavMovie[]; // 待看清單（有興趣、之後想看的片；跟收藏分開，格式一樣）。看過了（片單有這部）就自動拿掉
   watchFromFav?: boolean;
@@ -3716,6 +3717,12 @@ export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = t
 export async function loadWeekFilms(): Promise<WeekFilm[]> {
   const [movies, upcoming] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [] as UpcomingFilm[])]);
   return weekFilms(movies, upcoming);
+}
+/** 首頁的「熱映中」：已經上映、現在放映影城最多的片（跟現正上映清單照影城數排是同一個數字），連映場不算 */
+export function hotFilms(movies: TwMovie[], max = 20): WeekFilm[] {
+  return movies.filter((m) => !m.comingSoon && (m.cinemaCount || 0) > 0 && !comboIs(m.title))
+    .sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max)
+    .map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
 }
 // ── 首頁的全域搜尋：影城、現正上映、即將上映、歷年電影、影展片一起找 ──
 /** 最符合的一筆（片名或影城名跟搜尋字完全一樣）：不分類別集中放在最上面 */

@@ -264,6 +264,7 @@
     globalSearch: () => globalSearch,
     groupByMovie: () => groupByMovie,
     hallOf: () => hallOf,
+    hotFilms: () => hotFilms,
     howLabel: () => howLabel,
     identOverOf: () => identOverOf,
     identify: () => identify,
@@ -4496,6 +4497,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const [movies, upcoming] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [])]);
     return weekFilms(movies, upcoming);
   }
+  function hotFilms(movies, max = 20) {
+    return movies.filter((m) => !m.comingSoon && (m.cinemaCount || 0) > 0 && !comboIs(m.title)).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max).map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
+  }
   var CN_NUM = { "〇": "0", 零: "0", 一: "1", 二: "2", 三: "3", 四: "4", 五: "5", 六: "6", 七: "7", 八: "8", 九: "9" };
   var searchKey = (s) => {
     let t = String(s || "");
@@ -7710,7 +7714,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.16-0836",
+    version: "2026.12.16-1217",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
