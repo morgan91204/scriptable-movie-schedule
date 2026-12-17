@@ -21,6 +21,12 @@ if (!res.ok) throw new Error("開放資料讀不到：" + res.status);
 const src = await res.json();
 const end = day(src.End);
 if (!end || !Array.isArray(src.List) || src.List.length < 100) throw new Error("開放資料格式不對");
+// 官方的週次是星期一到星期日：截止日不是星期日的是週中先放出來的修正（例如 2026-12-16 放出只到星期二的資料），
+// 不能當成新的一週（不然會多出一筆只有兩天的「週票房」，下一週也會少算那兩天）。等截止日是星期日的那一份再更新
+if (new Date(end + "T00:00:00Z").getUTCDay() !== 0 && process.env.FORCE !== "1") {
+  console.log("官方資料截至 " + end + "，不是星期日（週中的修正），等這一週結束的資料再更新");
+  process.exit(0);
+}
 
 let prev = null;
 try {
