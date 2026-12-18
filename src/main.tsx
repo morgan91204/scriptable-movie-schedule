@@ -936,7 +936,7 @@ class App {
     // 「這星期沒有新片」要兩份資料都讀到才記（開眼的片單讀不到時是空的，不能當成沒有新片）
     const src: Promise<[WeekFilm[], unknown[]]> = hot ? loadMovies().then((ms) => [hotFilms(ms, WEEK_MAX), ms]) : Promise.all([loadWeekFilms(), loadUpcoming().catch(() => [] as UpcomingFilm[])]);
     memo.job = src.then(
-      ([list, up]) => { if (list.length || up.length) { try { platform().cacheSet("home-week.txt", day + "|" + list.length); } catch (_) {} } else memo.until = Date.now() + 60e3; return list; },
+      ([list, up]) => { if (list.length || up.length) { try { platform().cacheSet(hot ? "home-hot.txt" : "home-week.txt", day + "|" + list.length); } catch (_) {} } else memo.until = Date.now() + 60e3; return list; },
       () => { memo.until = Date.now() + 60e3; return [] as WeekFilm[]; },
     );
     return (this.weekMemo[mode] = memo).job;
@@ -1109,13 +1109,14 @@ class App {
     // 搜尋中不畫這一排，也就不讀（不然每打一個字都要等它、重查一次海報）
     const rail = this.homeRail();
     const weekJob = this.homeQuery.trim() || rail === "off" ? null : this.weekJob();
+    // 說明卡（每台裝置一次；搜尋中不出現）：小手機要兩種的海報，跟上面那一排同時讀，不另外多等
+    const demoJob = !this.settings.railIntro && !this.homeQuery.trim() && !srcDown ? this.railDemoData() : null;
     const weekGot = weekJob ? await Promise.race([weekJob, sleep(this.rerendering ? 0 : 150).then(() => null)]) : [];
     if (weekJob && !weekGot) this.late = [...(this.late || []), weekJob];
     const week = (weekGot || []).slice(0, WEEK_MAX);
     const weekThumb = await this.listThumbs(week.map((w) => ({ key: "wk|" + w.key, job: this.railPoster(w) })), 200);
-    // 說明卡（每台裝置一次；搜尋中不出現）：小手機要兩種的海報
-    const railIntro = !this.settings.railIntro && !this.homeQuery.trim() && !srcDown ? this.railIntroCard(await this.railDemoData()) : null;
-    const weekHold = !weekGot && platform().cacheGet("home-week.txt") !== todayTPE() + (rail === "hot" ? "|hot" : "") + "|0";
+    const railIntro = demoJob ? this.railIntroCard(await demoJob) : null;
+    const weekHold = !weekGot && platform().cacheGet(rail === "hot" ? "home-hot.txt" : "home-week.txt") !== todayTPE() + (rail === "hot" ? "|hot" : "") + "|0";
     // 最新的狀態和海報都有了：記成下一次的快照
     if (favGot && favRows.length) favSnapSet(this.favSig(), favRows.map((r) => ({ key: r.fav.key, kind: r.kind, line: r.line, poster: (favThumb(r.fav.key) || {}).url || r.fav.poster || "" })));
     // 用快照畫的列：點了要等最新的查好，才知道該開哪一頁

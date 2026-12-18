@@ -3712,7 +3712,7 @@ export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = t
   for (const m of movies) {
     const k = communityKey(m.title), u = upOf[k];
     seen[k] = true; // 場次通已經有的片（不管是不是這星期上映）：開眼那一筆就不另外列
-    const release = m.release || (m.comingSoon && u ? u.release : "") || recOf[k] || ""; // 場次通沒寫上映日期的：即將上映的用開眼的補，剛上映的用伺服器留的上映日補
+    const release = m.release || (u && (m.comingSoon || (!u.approx && u.release <= today)) ? u.release : "") || recOf[k] || ""; // 場次通沒寫上映日期的：即將上映的用開眼的補，剛上映的用伺服器留的上映日補
     if (!inWeek(release) || comboIs(m.title)) continue;
     out.push({ key: "m|" + m.slug, title: m.title, release, approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 });
   }

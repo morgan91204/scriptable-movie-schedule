@@ -530,7 +530,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hrc-t{font-size:var(--t-call);font-weight:700;line-height:1.3}
 .hrc-d{margin-top:3px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
 .hrc-rec{display:flex;align-items:center;justify-content:center;height:22px;margin-top:6px;padding:0 8px;border-radius:11px;background:rgba(10,132,255,.14);color:var(--accent);font-size:var(--t-cap2);font-weight:700;line-height:1}
-.hrc-rec.now{background:var(--chip);color:var(--fg2)}
+.hrc-rec.now{background:var(--chip);color:var(--chip-fg)}
+@media(prefers-color-scheme:dark){.hrc-rec:not(.now){background:none;box-shadow:inset 0 0 0 1px var(--accent)}}
 .hrc-r{position:absolute;top:var(--inset);right:var(--inset);width:22px;height:22px;border-radius:11px;box-shadow:inset 0 0 0 2px var(--fg2);opacity:.5}
 .hrc.on .hrc-r{box-shadow:inset 0 0 0 7px var(--accent);opacity:1}
 /* 首頁四格入口：兩欄，圖示在左、字在右，整格上下置中 */

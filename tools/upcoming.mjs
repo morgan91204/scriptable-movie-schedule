@@ -73,7 +73,8 @@ export function recentOf(films, old, today) {
   const out = new Map();
   for (const f of [...(Array.isArray(old) ? old : []), ...(Array.isArray(films) ? films : [])]) {
     if (!f || typeof f.title !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(f.release || "") || f.approx) continue;
-    if (f.release > today || f.release <= from) continue;
+    if (f.release > today) { out.delete(f.title); continue; } // 延期了：較新的那一筆說還沒上映，舊的紀錄拿掉
+    if (f.release <= from) continue;
     out.set(f.title, { title: f.title, release: f.release });
   }
   return Array.from(out.values()).sort((a, b) => a.release.localeCompare(b.release) || a.title.localeCompare(b.title, "zh-Hant"));
@@ -87,6 +88,8 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
     console.log(`六小時內抓過，沿用上一份（${films.length} 部）`);
     process.exit(0);
   }
+  // 沿用上一份時 recent 還是要重算（過了午夜剛上映的片要記下來）；at 不動，下一輪照樣重抓
+  const keepPrev = () => { if (!prevPath || !fs.existsSync(prevPath)) return; if (Array.isArray(prev.films)) fs.writeFileSync(outPath, JSON.stringify({ ...prev, recent: recentOf(prev.films, prev.recent, today) }) + "\n"); else fs.copyFileSync(prevPath, outPath); };
   let weeks, featured;
   try {
     weeks = parseWeeks(await page("/movie/next/0/"));
@@ -94,12 +97,12 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
     featured = parseFeatured(await page("/movie/next/"));
   } catch (e) {
     console.log("開眼讀不到，沿用上一份：" + (e.message || e));
-    if (prevPath && fs.existsSync(prevPath)) fs.copyFileSync(prevPath, outPath);
+    keepPrev();
     process.exit(0);
   }
   if (!weeks.length && !featured.length) {
     console.log("開眼的頁面解析不出任何片（版面可能改了），沿用上一份");
-    if (prevPath && fs.existsSync(prevPath)) fs.copyFileSync(prevPath, outPath);
+    keepPrev();
     process.exit(0);
   }
   // 兩頁合在一起：同一部片以「推薦」那一頁的為主（多了分級、片長）
