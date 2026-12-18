@@ -65,11 +65,25 @@ async function page(path) {
   return await r.text();
 }
 
+/** 剛上映的片（上映日在最近 7 天內）：片子一上映，場次來源就不再給上映日，這份片單也把它拿掉，
+ *  App 首頁的「本週新片」會認不出它是這星期上映的。所以另外留一份「片名＋上映日」（recent），
+ *  從上一份的片單和上一份的 recent 接下來；只當線索用，不放回 films（其他畫面照舊只看還沒上映的片） */
+export function recentOf(films, old, today) {
+  const from = new Date(Date.parse(today + "T00:00:00Z") - 7 * DAY).toISOString().slice(0, 10);
+  const out = new Map();
+  for (const f of [...(Array.isArray(old) ? old : []), ...(Array.isArray(films) ? films : [])]) {
+    if (!f || typeof f.title !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(f.release || "") || f.approx) continue;
+    if (f.release > today || f.release <= from) continue;
+    out.set(f.title, { title: f.title, release: f.release });
+  }
+  return Array.from(out.values()).sort((a, b) => a.release.localeCompare(b.release) || a.title.localeCompare(b.title, "zh-Hant"));
+}
+
 if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
   if (now - (prev.at || 0) < 6 * HOUR && (prev.films || []).length && prev.dates) { // 沒有 dates 的是舊格式：重抓
     // 六小時內抓過：沿用，只把已經過了上映日的拿掉
     const films = prev.films.filter((f) => f.release > today);
-    fs.writeFileSync(outPath, JSON.stringify({ ...prev, films }) + "\n");
+    fs.writeFileSync(outPath, JSON.stringify({ ...prev, films, recent: recentOf(prev.films, prev.recent, today) }) + "\n");
     console.log(`六小時內抓過，沿用上一份（${films.length} 部）`);
     process.exit(0);
   }
@@ -219,7 +233,8 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
   const films = list
     .map((f) => ({ title: f.title, release: f.release, rating: f.rating || "", runtime: f.runtime || 0, approx: !!f.approx, en: enOf(tmdb[f.id]), poster: tmdb[f.id] && tmdb[f.id].p ? "https://image.tmdb.org/t/p/w342" + tmdb[f.id].p : "", ...introOf(f.id), ...(tmdb[f.id] && tmdb[f.id].d ? { director: tmdb[f.id].d } : {}), ...(tmdb[f.id] && tmdb[f.id].c ? { cast: tmdb[f.id].c } : {}), ...(tmdb[f.id] && tmdb[f.id].pr ? { producer: tmdb[f.id].pr } : {}), ...(tmdb[f.id] && tmdb[f.id].w ? { writer: tmdb[f.id].w } : {}), ...(tmdb[f.id] && tmdb[f.id].i ? { pi: tmdb[f.id].i } : {}), ...(tmdb[f.id] && tmdb[f.id].tm ? { tm: tmdb[f.id].tm } : {}), url: `${AT}/movie/${f.id}/` }))
     .sort((a, b) => a.release.localeCompare(b.release) || a.title.localeCompare(b.title, "zh-Hant"));
-  fs.writeFileSync(outPath, JSON.stringify({ at: now, source: "開眼電影網", films, tmdb, dates, atIntro }) + "\n");
+  const recent = recentOf([...(prev.films || []), ...all], prev.recent, today);
+  fs.writeFileSync(outPath, JSON.stringify({ at: now, source: "開眼電影網", films, recent, tmdb, dates, atIntro }) + "\n");
   console.log(`即將上映 ${films.length} 部（未來八週 ${weeks.length}、重點片 ${featured.length}），到 ${films.length ? films[films.length - 1].release : "-"}；有海報 ${films.filter((f) => f.poster).length}；驗證過編號 ${verified}、編號對不上 ${unverified}；這次問了 TMDB ${asked} 次、查了 ${looked} 部的電影頁；簡介：TMDB 中文 ${films.filter((f) => f.intro && !f.is && !f.il).length}、開眼 ${films.filter((f) => f.is === "at").length}（這次讀了 ${atRead} 頁）、外文 ${films.filter((f) => f.il).length}、沒有 ${films.filter((f) => !f.intro).length}；只知道哪一週的還有 ${films.filter((f) => f.approx).length} 部`);
   if (matchLog.length) console.log("不是靠開眼代號對到的：\n" + matchLog.join("\n"));
 }

@@ -308,6 +308,7 @@
     loadMyFeedback: () => loadMyFeedback,
     loadNotes: () => loadNotes,
     loadNotice: () => loadNotice,
+    loadRecentReleases: () => loadRecentReleases,
     loadSeats: () => loadSeats,
     loadSettings: () => loadSettings,
     loadSoonBoard: () => loadSoonBoard,
@@ -4391,6 +4392,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
   var upcomingMem = null;
+  var upcomingRecent = [];
+  async function loadRecentReleases() {
+    await loadUpcoming().catch(() => null);
+    return upcomingRecent;
+  }
+  var recentOk = (a) => (Array.isArray(a) ? a : []).filter((f) => f && typeof f.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.release || "")).map((f) => ({ title: f.title, release: f.release }));
   function loadUpcoming() {
     if (upcomingMem && Date.now() - upcomingMem.at < 18e5) return upcomingMem.job;
     const job = (async () => {
@@ -4400,6 +4407,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       } catch (_) {
       }
       let films = disk && Array.isArray(disk.films) ? disk.films : [];
+      upcomingRecent = recentOk(disk && disk.recent);
       if (!disk || Date.now() - disk.at > 6 * 36e5) {
         try {
           const r = await platform().fetchText(UPCOMING_URL + "?t=" + Math.floor(Date.now() / 36e5), { accept: "application/json" });
@@ -4412,7 +4420,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
               const tt = code && tm[code] ? String(tm[code].tt || "") : "";
               if (/^tt\d+$/.test(tt)) f.tt = tt;
             }
-            cacheSet("upcoming.json", JSON.stringify({ at: Date.now(), films }));
+            upcomingRecent = recentOk(d.recent);
+            cacheSet("upcoming.json", JSON.stringify({ at: Date.now(), films, recent: upcomingRecent }));
           }
         } catch (_) {
         }
@@ -4472,16 +4481,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
   }
   var weekStart = (today = todayTPE()) => addDays(today, -(((/* @__PURE__ */ new Date(today + "T00:00:00Z")).getUTCDay() + 6) % 7));
-  function weekFilms(movies, upcoming, today = todayTPE()) {
+  function weekFilms(movies, upcoming, today = todayTPE(), recent = []) {
     const from = weekStart(today), to = addDays(from, 6);
     const inWeek = (r) => !!r && r >= from && r <= to;
     const upOf = {};
     for (const u of upcoming) upOf[communityKey(u.title)] ||= u;
+    const recOf = {};
+    for (const r of recent) recOf[communityKey(r.title)] ||= r.release;
     const seen = {}, out = [];
     for (const m of movies) {
       const k = communityKey(m.title), u = upOf[k];
       seen[k] = true;
-      const release = m.release || (m.comingSoon && u ? u.release : "");
+      const release = m.release || (m.comingSoon && u ? u.release : "") || recOf[k] || "";
       if (!inWeek(release) || comboIs(m.title)) continue;
       out.push({ key: "m|" + m.slug, title: m.title, release, approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 });
     }
@@ -4494,8 +4505,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return out.sort((a, b) => b.release.localeCompare(a.release) || (b.m ? b.m.cinemaCount || 0 : -1) - (a.m ? a.m.cinemaCount || 0 : -1));
   }
   async function loadWeekFilms() {
-    const [movies, upcoming] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [])]);
-    return weekFilms(movies, upcoming);
+    const [movies, upcoming, recent] = await Promise.all([loadMovies(), loadUpcoming().catch(() => []), loadRecentReleases()]);
+    return weekFilms(movies, upcoming, todayTPE(), recent);
   }
   function hotFilms(movies, max = 20) {
     return movies.filter((m) => !m.comingSoon && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title)).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max).map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
@@ -7714,7 +7725,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.18-0856",
+    version: "2026.12.18-1326",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

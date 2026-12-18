@@ -73,6 +73,7 @@ const FAV_PUB_KINDS: { id: FavPubKind; label: string; unit: string; icon: string
   { id: "m", label: "電影", unit: "部", icon: "🎞" }, { id: "c", label: "影城", unit: "間", icon: "🎦" }, { id: "i", label: "發行商", unit: "家", icon: "🏢" }, { id: "p", label: "影人", unit: "位", icon: "👤" },
 ];
 const RAIL_LABEL = { week: "本週新片", hot: "熱映中", off: "不顯示" } as const;
+const RAIL_DESC = { week: "這星期上映的片，海報上標上映日", hot: "今天有場次、放映影城最多的片", off: "不放海報，搜尋框下面直接是找場次的入口" } as const;
 const WEEK_MAX = 20; // 首頁「本週新片」最多列幾部（多的到「即將上映」看）
 const FAV_HOME = 5; // 首頁「我的收藏」一種先列幾筆，其餘按「顯示全部」在原地展開
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
@@ -927,10 +928,10 @@ class App {
   /** 首頁那一排海報放什麼（設定頁可以換）：本週新片（預設）、熱映中、不顯示 */
   homeRail(): "week" | "hot" | "off" { const r = this.settings.homeRail; return r === "hot" || r === "off" ? r : "week"; }
   /** 首頁那一排海報的資料：同一天、同一種 10 分鐘內只整理一次；讀不到（場次來源連不上）先當沒有，1 分鐘後再試 */
-  weekMemo: { day: string; until: number; job: Promise<WeekFilm[]> } | null = null;
-  weekJob(): Promise<WeekFilm[]> {
-    const hot = this.homeRail() === "hot", day = todayTPE() + (hot ? "|hot" : "");
-    if (this.weekMemo && this.weekMemo.day === day && Date.now() < this.weekMemo.until) return this.weekMemo.job;
+  weekMemo: Record<string, { day: string; until: number; job: Promise<WeekFilm[]> }> = {};
+  weekJob(mode: "week" | "hot" = this.homeRail() === "hot" ? "hot" : "week"): Promise<WeekFilm[]> {
+    const hot = mode === "hot", day = todayTPE() + (hot ? "|hot" : ""), had = this.weekMemo[mode];
+    if (had && had.day === day && Date.now() < had.until) return had.job;
     const memo = { day, until: Date.now() + 600e3, job: Promise.resolve([] as WeekFilm[]) };
     // 「這星期沒有新片」要兩份資料都讀到才記（開眼的片單讀不到時是空的，不能當成沒有新片）
     const src: Promise<[WeekFilm[], unknown[]]> = hot ? loadMovies().then((ms) => [hotFilms(ms, WEEK_MAX), ms]) : Promise.all([loadWeekFilms(), loadUpcoming().catch(() => [] as UpcomingFilm[])]);
@@ -938,7 +939,101 @@ class App {
       ([list, up]) => { if (list.length || up.length) { try { platform().cacheSet("home-week.txt", day + "|" + list.length); } catch (_) {} } else memo.until = Date.now() + 60e3; return list; },
       () => { memo.until = Date.now() + 60e3; return [] as WeekFilm[]; },
     );
-    return (this.weekMemo = memo).job;
+    return (this.weekMemo[mode] = memo).job;
+  }
+  /** 一張海報怎麼找（首頁那一排、說明卡和設定頁的小手機共用同一張） */
+  railPoster = (w: WeekFilm) => (w.m ? this.posterJobOf.movie(w.m) : () => (w.u && w.u.poster ? posterGiven(w.title, w.u.poster) : moviePoster(w.title, undefined, undefined, undefined, true)));
+  /** 小手機要畫的東西：兩種各前 4 部的海報（今天的真實資料）。不擋畫面：還沒讀好的先畫灰色的格子，讀好再補 */
+  async railDemoData(): Promise<{ week: { src: string; today: boolean }[]; hot: { src: string; today: boolean }[] }> {
+    const jobs = [this.weekJob("week"), this.weekJob("hot")];
+    const got = await Promise.all(jobs.map((j) => Promise.race([j, sleep(this.rerendering ? 0 : 150).then(() => null)])));
+    const wait = jobs.filter((_, i) => !got[i]);
+    if (wait.length) this.late = [...(this.late || []), ...wait];
+    const lists = got.map((l) => (l || []).slice(0, 4));
+    const thumb = await this.listThumbs(lists.flatMap((l) => l.map((w) => ({ key: "wk|" + w.key, job: this.railPoster(w) }))), 200);
+    const today = todayTPE();
+    const of = (l: WeekFilm[]) => l.map((w) => ({ src: (thumb("wk|" + w.key) || { src: "" }).src, today: w.release === today }));
+    return { week: of(lists[0]), hot: of(lists[1]) };
+  }
+  /** 小手機：照比例畫出首頁的樣子（搜尋框、那一排海報、四格入口、下面的清單），給說明卡和設定頁示範三種設定。純示意，讀螢幕的工具略過 */
+  miniPhone(kind: "week" | "hot" | "off", posters: { src: string; today: boolean }[], cls = ""): string {
+    const slots = [0, 1, 2, 3].map((i) => posters[i] || null);
+    return (
+      <span class={"mph " + kind + (cls ? " " + cls : "")} aria-hidden="true">
+        <i class="mph-s" />
+        {kind === "off" ? null : <span class="mph-h"><b>{RAIL_LABEL[kind]}</b><i /></span>}
+        {kind === "off" ? null : (
+          <span class="mph-r">
+            {slots.map((x) => <span class="mph-p">{x && x.src ? <img src={x.src} alt="" loading="lazy" onerror="this.remove()" /> : null}{kind === "week" && x ? <em class={x.today ? "on" : ""} /> : null}</span>)}
+          </span>
+        )}
+        <span class="mph-g"><i /><i /><i /><i /></span>
+        <i class="mph-l" /><i class="mph-l s" />
+      </span>
+    );
+  }
+  railDemo = 0; // 說明卡的小手機現在示範第幾種（只有關掉動態效果的裝置用得到：點一下換下一種）
+  /** 首頁的說明卡（每台裝置一次）：小手機輪流示範三種樣子，下面問一題，照回答帶到設定頁（先幫他選好，按儲存才算數） */
+  railIntroCard(demo: { week: { src: string; today: boolean }[]; hot: { src: string; today: boolean }[] }): string {
+    const kinds = ["week", "hot", "off"] as const;
+    const seen = () => { this.settings.railIntro = Date.now(); saveSettings(this.settings); };
+    const ask = (pick: "week" | "hot" | "off") => () => { useEvent(pick === "week" ? "railweek" : pick === "hot" ? "railhot" : "railoff"); seen(); this.railDraft = { pick, rec: pick }; this.go(() => this.homeRailView(), "讀取中…"); };
+    const cur = this.railDemo % 3;
+    return (
+      <div class="rd">
+        <button class="rd-x" aria-label="先不用" onTap={() => { useEvent("railx"); seen(); }}><i class="xi" aria-hidden="true" /></button>
+        <h2 class="rd-t">首頁可以放一排電影海報</h2>
+        <button class="rd-demo" aria-label="示範三種樣子：本週新片、熱映中、不顯示" onTap={() => { this.railDemo = (cur + 1) % 3; }}>
+          <span class="rd-stack">{kinds.map((k, i) => this.miniPhone(k, k === "hot" ? demo.hot : demo.week, "k" + i + (i === cur ? " cur" : "")))}</span>
+          <span class="rd-labs" aria-hidden="true">
+            {kinds.map((k, i) => <span class={"rd-lab k" + i + (i === cur ? " cur" : "")}><b>{RAIL_LABEL[k]}</b><span>{RAIL_DESC[k]}</span></span>)}
+          </span>
+        </button>
+        <div class="rd-q">打開片刻，你最常想做什麼？</div>
+        <button class="rd-a" onTap={ask("week")}><span>看看這星期有什麼新片</span><i class="cv ar r" aria-hidden="true" /></button>
+        <button class="rd-a" onTap={ask("hot")}><span>找現在最多影城在演的片</span><i class="cv ar r" aria-hidden="true" /></button>
+        <button class="rd-a" onTap={ask("off")}><span>直接找場次就好</span><i class="cv ar r" aria-hidden="true" /></button>
+      </div>
+    );
+  }
+  railDraft: { pick: "week" | "hot" | "off"; rec?: "week" | "hot" | "off" } | null = null; // 設定頁選了還沒儲存的；rec = 從說明卡的回答帶過來的推薦
+  /** 設定「首頁的電影海報」：三個選項各畫一支小手機（今天的真實資料）。選了先當草稿，右上「儲存」才寫入 */
+  async homeRailView(): Promise<string> {
+    const cur = this.homeRail();
+    if (!this.railDraft) this.railDraft = { pick: cur };
+    const d = this.railDraft, dirty = d.pick !== cur;
+    const demo = await this.railDemoData();
+    const done = () => { this.railDraft = null; this.back(); };
+    const save = async () => {
+      if (!dirty) { done(); return; }
+      const fromAsk = !!d.rec;
+      this.settings.homeRail = d.pick;
+      if (!this.settings.railIntro) this.settings.railIntro = Date.now(); // 自己換過了：首頁的說明卡不用再出現
+      saveSettings(this.settings); done();
+      await this.ui.toast(`已改成「${RAIL_LABEL[d.pick]}」` + (fromAsk ? "，之後可以在設定裡換" : ""));
+    };
+    const leave = () => { if (dirty) { this.leaveAsk = "homerail"; return; } done(); };
+    const kinds = ["week", "hot", "off"] as const;
+    return (
+      <Page title="首頁的電影海報" onBack={leave} right={<button class={"bar-save" + (dirty ? "" : " off")} onTap={save}>儲存</button>}>
+        {this.leaveDlg("homerail", { title: "要儲存嗎？", text: `現在離開的話，首頁還是「${RAIL_LABEL[cur]}」。`, ok: "儲存", onOk: save, no: "不儲存", onNo: done, stay: "繼續選" })}
+        <div class="sec-title hrc-title">首頁搜尋框下面放什麼</div>
+        <div class="hrc-list" role="radiogroup" aria-label="首頁的電影海報">
+          {kinds.map((k) => (
+            <button class={"hrc" + (d.pick === k ? " on" : "")} role="radio" aria-checked={d.pick === k ? "true" : "false"} onTap={() => { d.pick = k; }}>
+              {this.miniPhone(k, k === "hot" ? demo.hot : demo.week)}
+              <span class="hrc-b">
+                <span class="hrc-t">{RAIL_LABEL[k]}</span>
+                <span class="hrc-d">{RAIL_DESC[k]}</span>
+                {d.rec === k ? <span class="hrc-rec">依你的回答推薦</span> : cur === k ? <span class="hrc-rec now">目前的設定</span> : null}
+              </span>
+              <i class="hrc-r" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <div class="hint">小手機裡是今天的資料。</div>
+      </Page>
+    );
   }
   /** 本週新片的一張：海報（左上角標上映日）、片名、片長・分級 */
   weekCard(w: WeekFilm, thumb?: { src: string; url?: string; pending?: boolean }, dated = true): string {
@@ -1017,7 +1112,9 @@ class App {
     const weekGot = weekJob ? await Promise.race([weekJob, sleep(this.rerendering ? 0 : 150).then(() => null)]) : [];
     if (weekJob && !weekGot) this.late = [...(this.late || []), weekJob];
     const week = (weekGot || []).slice(0, WEEK_MAX);
-    const weekThumb = await this.listThumbs(week.map((w) => ({ key: "wk|" + w.key, job: w.m ? this.posterJobOf.movie(w.m) : () => (w.u && w.u.poster ? posterGiven(w.title, w.u.poster) : moviePoster(w.title, undefined, undefined, undefined, true)) })), 200);
+    const weekThumb = await this.listThumbs(week.map((w) => ({ key: "wk|" + w.key, job: this.railPoster(w) })), 200);
+    // 說明卡（每台裝置一次；搜尋中不出現）：小手機要兩種的海報
+    const railIntro = !this.settings.railIntro && !this.homeQuery.trim() && !srcDown ? this.railIntroCard(await this.railDemoData()) : null;
     const weekHold = !weekGot && platform().cacheGet("home-week.txt") !== todayTPE() + (rail === "hot" ? "|hot" : "") + "|0";
     // 最新的狀態和海報都有了：記成下一次的快照
     if (favGot && favRows.length) favSnapSet(this.favSig(), favRows.map((r) => ({ key: r.fav.key, kind: r.kind, line: r.line, poster: (favThumb(r.fav.key) || {}).url || r.fav.poster || "" })));
@@ -1164,6 +1261,7 @@ class App {
           </div>
         ) : null}
         <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
+        {railIntro}
         {week.length || weekHold ? (
           <div class="hwk">
             <div class="hwk-h">
@@ -5707,7 +5805,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["block", "封鎖片友"], ["bell", "開片友發文通知"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
@@ -6674,12 +6772,8 @@ class App {
           <Item icon="👤" title="收藏影人" right={(this.settings.favPeople || []).length ? `${(this.settings.favPeople || []).length} 位` : "還沒有"} onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />
           <Item icon="🏢" title="收藏發行商" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
         </Section>
-        <Section title="首頁" hint="點一下切換：本週新片、熱映中、不顯示。">
-          <Item icon="🎞" title="首頁的電影海報" right={RAIL_LABEL[this.homeRail()]} chevron={false} onTap={() => {
-            const cur = this.homeRail();
-            this.settings.homeRail = cur === "week" ? "hot" : cur === "hot" ? "off" : "week";
-            saveSettings(this.settings);
-          }} />
+        <Section title="首頁">
+          <Item icon="🎞" title="首頁的電影海報" right={RAIL_LABEL[this.homeRail()]} onTap={() => { this.railDraft = null; this.go(() => this.homeRailView(), "讀取中…"); }} />
         </Section>
         <Section title="通知">
           {await this.notifyLink()}

@@ -4,11 +4,12 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-16",
-    date: "2026/12/16",
+    id: "2026-12-18",
+    date: "2026/12/18",
     items: [
-      { kind: "new", text: "首頁多了「本週新片」：這個星期上映的片排成一排海報，左右滑著看，海報上標上映日，點了直接看那部片。想改成「熱映中」或不要這一排，到設定的「首頁的電影海報」換" },
+      { kind: "new", text: "首頁多了「本週新片」：這個星期上映的片排成一排海報，左右滑著看，海報上標上映日，點了直接看那部片" },
       { kind: "better", text: "首頁四個找場次的入口改成兩排兩格，比較不佔位置" },
+      { kind: "new", text: "那一排海報可以自己選：本週新片、熱映中，或不顯示。第一次會在首頁問你一題、帶你去選；之後到設定的「首頁的電影海報」換，每個選項都畫了實際的樣子" },
     ],
   },
   {

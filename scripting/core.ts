@@ -48,6 +48,7 @@ export interface Settings {
   tmdbToken?: string; // TMDB API Read Access Token：有填才會幫沒有片長的電影補片長
   maps?: MapsApp; // 導航用哪個地圖（預設 Apple 地圖）
   homeRail?: "week" | "hot" | "off"; // 首頁那一排海報放什麼：本週新片（預設）、熱映中、不顯示。只記在這台裝置
+  railIntro?: number; // 首頁「可以放一排電影海報」的說明卡：什麼時候看過（回答了、按掉了、或自己到設定換過），看過就不再出現
   favMovies?: FavMovie[]; // 收藏電影（含影展片）
   watch?: FavMovie[]; // 待看清單（有興趣、之後想看的片；跟收藏分開，格式一樣）。看過了（片單有這部）就自動拿掉
   watchFromFav?: boolean;
@@ -3604,15 +3605,21 @@ export const UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scrip
 /** 還沒有場次的即將上映片（伺服器每六小時從開眼電影網的「近期上映」整理，海報用 TMDB 查好；見 tools/upcoming.mjs） */
 export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; tt?: string /* 伺服器向 TMDB 驗證過的 IMDb 編號 */; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介 → 開眼的中文文案 → TMDB 外文，沒有就沒有這一欄） */; is?: string /* "at" = 簡介來自開眼 */; il?: string /* 簡介不是中文：語言代號 */; director?: string; cast?: string; producer?: string; writer?: string; pi?: number[][] /* 演職員的 TMDB 人物編號 */; tm?: number /* TMDB 電影編號 */ /* 導演、演員（TMDB，用頓號接） */ }
 let upcomingMem: { at: number; job: Promise<UpcomingFilm[]> } | null = null;
+/** 剛上映的片（上映 7 天內）的上映日：片子一上映，場次來源就不再給上映日，伺服器另外留一份（tools/upcoming.mjs 的 recent）。
+ *  跟即將上映片單同一個檔、同一次讀取；只給首頁的「本週新片」認出這星期上映的片用 */
+let upcomingRecent: { title: string; release: string }[] = [];
+export async function loadRecentReleases(): Promise<{ title: string; release: string }[]> { await loadUpcoming().catch(() => null); return upcomingRecent; }
+const recentOk = (a: unknown): { title: string; release: string }[] => (Array.isArray(a) ? a : []).filter((f) => f && typeof f.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.release || "")).map((f) => ({ title: f.title, release: f.release }));
 /** 讀即將上映的片單（記憶體 30 分鐘、手機 6 小時）；讀不到回傳空的（清單就只剩場次通有場次的片） */
 export function loadUpcoming(): Promise<UpcomingFilm[]> {
   if (upcomingMem && Date.now() - upcomingMem.at < 1800e3) return upcomingMem.job;
   const job = (async (): Promise<UpcomingFilm[]> => {
-    let disk: { at: number; films: UpcomingFilm[] } | null = null;
+    let disk: { at: number; films: UpcomingFilm[]; recent?: unknown } | null = null;
     try {
       disk = JSON.parse(cacheGet("upcoming.json") || "null");
     } catch (_) {}
     let films = disk && Array.isArray(disk.films) ? disk.films : [];
+    upcomingRecent = recentOk(disk && disk.recent);
     if (!disk || Date.now() - disk.at > 6 * 3600e3) {
       try {
         const r = await platform().fetchText(UPCOMING_URL + "?t=" + Math.floor(Date.now() / 3600e3), { accept: "application/json" });
@@ -3622,7 +3629,8 @@ export function loadUpcoming(): Promise<UpcomingFilm[]> {
           // 開眼代號 → 伺服器驗證過的 IMDb 編號：直接記在每一筆上（認片用）
           const tm = (d.tmdb && typeof d.tmdb === "object" ? d.tmdb : {}) as Record<string, { tt?: string }>;
           for (const f of films) { const code = (String(f.url || "").match(/\/(f[a-z]{3}\d{7,8})\//) || [])[1] || ""; const tt = code && tm[code] ? String(tm[code].tt || "") : ""; if (/^tt\d+$/.test(tt)) f.tt = tt; }
-          cacheSet("upcoming.json", JSON.stringify({ at: Date.now(), films }));
+          upcomingRecent = recentOk(d.recent);
+          cacheSet("upcoming.json", JSON.stringify({ at: Date.now(), films, recent: upcomingRecent }));
         }
       } catch (_) {}
     }
@@ -3693,16 +3701,18 @@ export interface WeekFilm { key: string; title: string; release: string; approx:
 export const weekStart = (today = todayTPE()): string => addDays(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7));
 /** 從場次通的片和開眼的近期上映片單挑出這個星期上映的：同一部片只列一筆（場次通有的用場次通那一筆），連映場不算新片。
  *  排序：上映日新的在前，同一天的院數多的在前 */
-export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = todayTPE()): WeekFilm[] {
+export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = todayTPE(), recent: { title: string; release: string }[] = []): WeekFilm[] {
   const from = weekStart(today), to = addDays(from, 6);
   const inWeek = (r?: string) => !!r && r >= from && r <= to;
   const upOf: Record<string, UpcomingFilm> = {};
   for (const u of upcoming) upOf[communityKey(u.title)] ||= u;
+  const recOf: Record<string, string> = {}; // 剛上映的片：場次來源已經不給上映日，用伺服器留的那一份補
+  for (const r of recent) recOf[communityKey(r.title)] ||= r.release;
   const seen: Record<string, boolean> = {}, out: WeekFilm[] = [];
   for (const m of movies) {
     const k = communityKey(m.title), u = upOf[k];
     seen[k] = true; // 場次通已經有的片（不管是不是這星期上映）：開眼那一筆就不另外列
-    const release = m.release || (m.comingSoon && u ? u.release : ""); // 場次通沒寫上映日期的即將上映片，用開眼的補
+    const release = m.release || (m.comingSoon && u ? u.release : "") || recOf[k] || ""; // 場次通沒寫上映日期的：即將上映的用開眼的補，剛上映的用伺服器留的上映日補
     if (!inWeek(release) || comboIs(m.title)) continue;
     out.push({ key: "m|" + m.slug, title: m.title, release, approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 });
   }
@@ -3715,8 +3725,8 @@ export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = t
   return out.sort((a, b) => b.release.localeCompare(a.release) || (b.m ? b.m.cinemaCount || 0 : -1) - (a.m ? a.m.cinemaCount || 0 : -1));
 }
 export async function loadWeekFilms(): Promise<WeekFilm[]> {
-  const [movies, upcoming] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [] as UpcomingFilm[])]);
-  return weekFilms(movies, upcoming);
+  const [movies, upcoming, recent] = await Promise.all([loadMovies(), loadUpcoming().catch(() => [] as UpcomingFilm[]), loadRecentReleases()]);
+  return weekFilms(movies, upcoming, todayTPE(), recent);
 }
 /** 首頁的「熱映中」：已經上映、今天有場次、放映影城最多的片（跟現正上映清單照影城數排是同一個數字），連映場不算 */
 export function hotFilms(movies: TwMovie[], max = 20): WeekFilm[] {
@@ -5506,7 +5516,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "stubrep"): void {
+export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

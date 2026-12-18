@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.18-0856
+// @movie-schedule-app 電影行程 v2026.12.18-1326
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -725,6 +725,53 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hwk-d.on{background:#0066cc}
 .hwk-n{margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hwk-s{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 小手機（示範首頁三種樣子）：照比例畫出搜尋框、那一排海報、四格入口、下面的清單。尺寸跟著 --mw 等比縮放 */
+.mph{--mw:96px;display:flex;flex-direction:column;flex:none;width:var(--mw);height:calc(var(--mw) * 1.8);padding:calc(var(--mw) * .08) calc(var(--mw) * .06);border:3px solid var(--fg);border-radius:calc(var(--mw) * .17);background:var(--bg);overflow:hidden;text-align:left}
+.mph-s{flex:none;display:block;height:calc(var(--mw) * .1);border-radius:calc(var(--mw) * .04);background:var(--card)}
+.mph-h{flex:none;display:flex;align-items:center;justify-content:space-between;margin:calc(var(--mw) * .06) 1px calc(var(--mw) * .03)}
+.mph-h b{font-size:var(--t-mini);font-weight:700;line-height:1.2;color:var(--fg);white-space:nowrap}
+.mph-h i{display:block;width:calc(var(--mw) * .14);height:4px;border-radius:2px;background:var(--accent)}
+.mph-r{flex:none;display:flex;gap:3px;overflow:hidden;margin-right:calc(var(--mw) * -.06)}
+.mph-p{position:relative;flex:none;display:block;width:calc(var(--mw) * .23);height:calc(var(--mw) * .345);border-radius:3px;overflow:hidden;background:var(--chip)}
+.mph-p img{display:block;width:100%;height:100%;object-fit:cover}
+.mph-p em{position:absolute;left:2px;top:2px;width:55%;height:4px;border-radius:2px;background:rgba(0,0,0,.62)}
+.mph-p em.on{background:#0066cc}
+.mph-g{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:calc(var(--mw) * .06)}
+.mph-g i{display:block;height:calc(var(--mw) * .15);border-radius:4px;background:var(--card)}
+.mph-l{flex:none;display:block;height:calc(var(--mw) * .17);margin-top:calc(var(--mw) * .06);border-radius:4px;background:var(--card)}
+.mph-l.s{width:60%;height:calc(var(--mw) * .1);background:var(--chip)}
+.hrc .mph{background:var(--bg)}
+/* 首頁的說明卡：小手機每 2.5 秒淡入淡出換一種（三種疊在同一格），旁邊的說明跟著換；下面一題問答 */
+.rd{position:relative;margin-top:var(--gap-m);padding:var(--inset);border-radius:14px;background:var(--card)}
+.rd-t{margin:0 40px 0 0;font-size:var(--t-body);font-weight:700;line-height:1.3}
+.rd-x{position:absolute;top:10px;right:10px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:16px;background:var(--chip);color:var(--fg2)}
+.rd-demo{display:flex;align-items:center;gap:var(--inset);width:100%;margin-top:var(--gap-note)}
+.rd-stack{position:relative;flex:none;display:block;width:96px;height:172.8px}
+.rd-stack>.mph{position:absolute;left:0;top:0}
+.rd-labs{position:relative;flex:1;min-width:0;display:block;height:64px}
+.rd-lab{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;justify-content:center;height:100%}
+.rd-lab b{font-size:var(--t-sub);font-weight:700;line-height:1.3}
+.rd-lab span{margin-top:2px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
+.rd-stack>.mph,.rd-lab{opacity:0;animation:rdSwap 7.5s linear infinite}
+.rd-stack>.k1,.rd-lab.k1{animation-delay:-5s}
+.rd-stack>.k2,.rd-lab.k2{animation-delay:-2.5s}
+@keyframes rdSwap{0%,28%{opacity:1}33.33%,94.67%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.rd-stack>.mph,.rd-lab{animation:none}.rd-stack>.cur,.rd-lab.cur{opacity:1}}
+.rd-q{margin-top:var(--gap-note);font-size:var(--t-sub);font-weight:600;line-height:1.3}
+.rd-a{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin-top:var(--gap-s);padding:0 var(--inset);border-radius:12px;background:var(--chip);color:var(--chip-fg);font-size:var(--t-sub)}
+.rd-a .cv{color:var(--fg2)}
+/* 設定「首頁的電影海報」：三個選項各一張卡，左邊小手機、右邊說明，選中的有藍框 */
+.hrc-title{margin-top:var(--gap-m)}
+.hrc-list{display:flex;flex-direction:column;gap:var(--gap-s)}
+.hrc{position:relative;display:flex;align-items:center;gap:var(--inset);width:100%;padding:var(--inset);border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 2px transparent}
+.hrc.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.hrc-b{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding-right:28px}
+.hrc-t{font-size:var(--t-call);font-weight:700;line-height:1.3}
+.hrc-d{margin-top:3px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
+.hrc-rec{display:flex;align-items:center;justify-content:center;height:22px;margin-top:6px;padding:0 8px;border-radius:11px;background:rgba(10,132,255,.14);color:var(--accent);font-size:var(--t-cap2);font-weight:700;line-height:1}
+.hrc-rec.now{background:var(--chip);color:var(--fg2)}
+.hrc-r{position:absolute;top:var(--inset);right:var(--inset);width:22px;height:22px;border-radius:11px;box-shadow:inset 0 0 0 2px var(--fg2);opacity:.5}
+.hrc.on .hrc-r{box-shadow:inset 0 0 0 7px var(--accent);opacity:1}
 /* 首頁四格入口：兩欄，圖示在左、字在右，整格上下置中 */
 .qg{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-s);margin-top:var(--gap-m)}
 .qg-c{display:flex;align-items:center;gap:10px;min-width:0;min-height:64px;padding:10px var(--inset);border-radius:14px;background:var(--card)}
@@ -2716,11 +2763,12 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-16",
-    date: "2026/12/16",
+    id: "2026-12-18",
+    date: "2026/12/18",
     items: [
-      { kind: "new", text: "首頁多了「本週新片」：這個星期上映的片排成一排海報，左右滑著看，海報上標上映日，點了直接看那部片。想改成「熱映中」或不要這一排，到設定的「首頁的電影海報」換" },
-      { kind: "better", text: "首頁四個找場次的入口改成兩排兩格，比較不佔位置" }
+      { kind: "new", text: "首頁多了「本週新片」：這個星期上映的片排成一排海報，左右滑著看，海報上標上映日，點了直接看那部片" },
+      { kind: "better", text: "首頁四個找場次的入口改成兩排兩格，比較不佔位置" },
+      { kind: "new", text: "那一排海報可以自己選：本週新片、熱映中，或不顯示。第一次會在首頁問你一題、帶你去選；之後到設定的「首頁的電影海報」換，每個選項都畫了實際的樣子" }
     ]
   },
   {
