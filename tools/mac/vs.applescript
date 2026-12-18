@@ -4,54 +4,92 @@
 -- 最後一頁存完也多等幾秒再關視窗（頁面還在載入就關掉，Safari 有時會跳出詢問、卡住下一輪）。
 on run argv
 	set outDir to item 1 of argv
-	tell application "Safari"
-		make new document with properties {URL:"https://www.vscinemas.com.tw/theater/index.aspx"}
-		set wid to id of front window
-	end tell
+	set wid to my newWin("https://www.vscinemas.com.tw/theater/index.aspx")
 	set ids to {}
-	repeat with u in {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}
-		my openUrl(wid, u)
-		if my blocked(wid) then
+	set vsBlocked to false
+	repeat with uRef in {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}
+		set u to uRef as text
+		-- 視窗不聽使喚（2026-12-18：設不了網址，整輪連其他影城都沒讀到）：關掉、開一個新的再試一次
+		if not my openUrl(wid, u) then
 			my closeWin(wid)
-			return "威秀：被擋了"
+			set wid to my newWin(u)
+			my waitReady(wid)
+		end if
+		if my blocked(wid) then
+			set vsBlocked to true
+			exit repeat
 		end if
 		-- 威秀影城是 detail.aspx?id=N，MUVIE CINEMAS 是 detail2.aspx?id=N（記成 mN）
 		set s to my js(wid, "[...new Set([...document.querySelectorAll('a[href]')].map(a=>a.href).map(h=>h.match(/theater\\/detail(2?)\\.aspx\\?id=(\\d+)/i)).filter(Boolean).map(m=>(m[1]?'m':'')+m[2]))].join(',')")
+		-- 清單頁上一間都找不到：留一份診斷（標題、網址、頁面開頭的文字），查得出官網回了什麼
+		if s is "" and (count of ids) is 0 then my diag(wid, outDir, "vsi")
 		set AppleScript's text item delimiters to ","
 		repeat with i in (text items of s)
 			if (i as text) is not "" and (ids does not contain (i as text)) then set end of ids to (i as text)
 		end repeat
 		set AppleScript's text item delimiters to ""
 	end repeat
-	-- MUVIE CINEMAS 台北松仁、台中 TIGER CITY：清單頁上不一定有連結，固定補上
-	repeat with i in {"m23", "m12"}
-		if ids does not contain (i as text) then set end of ids to (i as text)
-	end repeat
 	set got to 0
-	repeat with i in ids
-		delay 3
-		if (i as text) starts with "m" then
-			my openUrl(wid, "https://www.vscinemas.com.tw/theater/detail2.aspx?id=" & text 2 thru -1 of (i as text))
-		else
-			my openUrl(wid, "https://www.vscinemas.com.tw/theater/detail.aspx?id=" & i)
+	set tried to 0
+	if not vsBlocked then
+		-- 清單頁讀不到影城連結時（2026-12-18 只剩固定補的兩間），照已知的影城代號讀；官網新開的影城清單頁正常時會自己加進來
+		if (count of ids) < 10 then
+			repeat with i in {"1", "2", "4", "5", "7", "9", "10", "11", "15", "16", "18", "20", "21", "22", "25", "26", "28", "29", "31", "34"}
+				if ids does not contain (i as text) then set end of ids to (i as text)
+			end repeat
 		end if
-		if my blocked(wid) then exit repeat
-		-- 場次表有時比頁面晚出來（MUVIE 台中）：最多再等 15 秒
-		repeat 15 times
-			if my js(wid, "document.querySelector('.theaterTime article, .bookList') ? 'y' : ''") is "y" then exit repeat
-			delay 1
+		-- MUVIE CINEMAS 台北松仁、台中 TIGER CITY：清單頁上不一定有連結，固定補上
+		repeat with i in {"m23", "m12"}
+			if ids does not contain (i as text) then set end of ids to (i as text)
 		end repeat
-		-- 開頭記下網址和頁面裡的 iframe（場次表如果放在 iframe 裡，看得出要改讀哪裡）
-		set h to my js(wid, "(()=>{const f=[...document.querySelectorAll('iframe')].map(e=>e.src).filter(Boolean).join(' ');const c=document.documentElement.cloneNode(true);c.querySelectorAll('script,style,noscript,svg,link,meta,iframe,img,select,header,footer').forEach(e=>e.remove());return '<!-- '+location.href+' -->'+(f?'<!-- iframe: '+f.replace(/--/g,'')+' -->':'')+c.outerHTML})()")
-		-- 存之前再確認一次是這一間的頁面（網址的 id 對得上）
-		set want to "id=" & (i as text)
-		if (i as text) starts with "m" then set want to "detail2.aspx?id=" & text 2 thru -1 of (i as text)
-		if length of h > 5000 and (my js(wid, "location.href")) ends with want then
-			my writeFile(outDir & "/vs-" & i & ".html", h)
-			set got to got + 1
-		end if
-	end repeat
-	set msg to "威秀：" & got & "/" & (count of ids) & " 間"
+		set diagDone to false
+		repeat with iRef in ids
+			set i to iRef as text
+			-- 前 4 間都沒讀到：官網這一輪不對勁，不一間一間硬試，下一輪再來
+			if tried ≥ 4 and got is 0 then exit repeat
+			set tried to tried + 1
+			delay 3
+			if i starts with "m" then
+				set pageUrl to "https://www.vscinemas.com.tw/theater/detail2.aspx?id=" & text 2 thru -1 of i
+			else
+				set pageUrl to "https://www.vscinemas.com.tw/theater/detail.aspx?id=" & i
+			end if
+			if not my openUrl(wid, pageUrl) then
+				my closeWin(wid)
+				set wid to my newWin(pageUrl)
+				my waitReady(wid)
+			end if
+			if my blocked(wid) then
+				set vsBlocked to true
+				exit repeat
+			end if
+			-- 場次表有時比頁面晚出來（MUVIE 台中）：最多再等 15 秒
+			repeat 15 times
+				if my js(wid, "document.querySelector('.theaterTime article, .bookList') ? 'y' : ''") is "y" then exit repeat
+				delay 1
+			end repeat
+			-- 開頭記下網址和頁面裡的 iframe（場次表如果放在 iframe 裡，看得出要改讀哪裡）
+			set h to my js(wid, "(()=>{const f=[...document.querySelectorAll('iframe')].map(e=>e.src).filter(Boolean).join(' ');const c=document.documentElement.cloneNode(true);c.querySelectorAll('script,style,noscript,svg,link,meta,iframe,img,select,header,footer').forEach(e=>e.remove());return '<!-- '+location.href+' -->'+(f?'<!-- iframe: '+f.replace(/--/g,'')+' -->':'')+c.outerHTML})()")
+			-- 存之前再確認一次是這一間的頁面（網址的 id 對得上）
+			set want to "id=" & i
+			if i starts with "m" then set want to "detail2.aspx?id=" & text 2 thru -1 of i
+			if length of h > 5000 and (my js(wid, "location.href")) ends with want then
+				my writeFile(outDir & "/vs-" & i & ".html", h)
+				set got to got + 1
+			else if not diagDone then
+				-- 第一間沒存到的留一份診斷
+				my diag(wid, outDir, "vsx")
+				set diagDone to true
+			end if
+		end repeat
+	end if
+	if vsBlocked then
+		set msg to "威秀：被擋了（存到 " & got & " 間）"
+	else
+		set msg to "威秀：" & got & "/" & (count of ids) & " 間"
+	end if
+	-- 視窗不見了（被關掉、Safari 重開）：開一個新的給後面的影城用
+	if not my alive(wid) then set wid to my newWin("about:blank")
 	-- 其他影城（只讀公開的場次頁，不登入、不碰訂票）
 	-- 選日期才顯示那一天的（dates）、要翻頁的（pages）、一頁加上頁面裡的場次表連結（linked）
 	repeat with x in {{"環球中華", "dates", "uch", "https://www.uch-movies.tw/time.aspx"}, ¬
@@ -330,8 +368,41 @@ on linked(wid, outDir, nm, u)
 	return n & " 頁"
 end linked
 
+-- 開一個新視窗，回傳視窗編號
+on newWin(u)
+	tell application "Safari"
+		make new document with properties {URL:u}
+		delay 1
+		return id of front window
+	end tell
+end newWin
+
+on alive(wid)
+	try
+		tell application "Safari" to get URL of current tab of window id wid
+		return true
+	on error
+		return false
+	end try
+end alive
+
+on waitReady(wid)
+	delay 2
+	repeat 30 times
+		if my js(wid, "document.readyState") is "complete" then exit repeat
+		delay 1
+	end repeat
+	delay 2
+end waitReady
+
+-- 設不了網址（視窗不見了、卡住）回傳 false，不讓整輪停掉
 on openUrl(wid, u)
-	tell application "Safari" to set URL of current tab of window id wid to u
+	set u to u as text
+	try
+		tell application "Safari" to set URL of current tab of window id wid to u
+	on error
+		return false
+	end try
 	delay 2
 	-- 先等網址真的換成這一頁（上一頁本來就是 complete：只看 readyState 會把上一頁當成這一頁存下來，2026-12-10 MUVIE 台中存成台北松仁）
 	repeat 30 times
@@ -343,6 +414,7 @@ on openUrl(wid, u)
 		delay 1
 	end repeat
 	delay 2
+	return true
 end openUrl
 
 on js(wid, code)

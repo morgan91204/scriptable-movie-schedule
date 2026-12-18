@@ -195,7 +195,7 @@ if (cmd === "parse") {
   fs.writeFileSync(`${a1}/idx.json`, JSON.stringify(idx || {})); // 每份最後傳上來的時間（狀況頁看哪一間多久沒存到：report）
   const got = [], old = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl)-(?:\d+|diag|acc|s\d)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl|vsi|vsx)-(?:\d+|diag|acc|s\d)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
     // 站長用捷徑從 Facebook 分享上傳的場次圖（<代號>-s1…s4，一週一次）：三天內的都拿，資料流程停過幾小時也不會漏
     const shot = /-s\d$/.test(src);
     if (Date.now() - (Number(v.at) || 0) > (shot ? 3 * 864e5 : FRESH)) { old.push(src); continue; }
@@ -212,6 +212,8 @@ if (cmd === "parse") {
   const at = Math.max(0, ...Object.values(idx || {}).map((v) => Number(v.at) || 0));
   // Mac 那一輪的 log 最後幾行（哪一間被擋、存了幾頁）
   if (fs.existsSync(`${a1}/log.txt`)) console.log(`Mac Mini 的 log（最後 25 行）：\n${fs.readFileSync(`${a1}/log.txt`, "utf8").trim().split("\n").slice(-25).join("\n")}`);
+  // 威秀沒讀到時 Mac 留的診斷（清單頁 vsi、影城頁 vsx）：印出來，不用到 Mac 上看就知道官網回了什麼
+  for (const c of ["vsi", "vsx"]) { try { if (got.includes(c + "-diag")) console.log(`威秀診斷 ${c}：` + ((/<pre id=diag>([\s\S]*?)<\/pre>/.exec(fs.readFileSync(`${a1}/${c}-diag.html`, "utf8")) || [])[1] || "").slice(0, 900)); } catch (_) {} }
   console.log(`Mac Mini：最後一次上傳 ${at ? new Date(at + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ") : "沒有"}；拿到 ${got.length} 份（${got.join("、")}）${old.length ? `；太舊不用 ${old.length} 份` : ""}`);
 } else if (cmd === "report") {
   // 管理員專區「Mac Mini 抓取狀況」：一間一行（最後存到、頁數、App 用到的今天場次、狀態、Mac 那一輪怎麼說），加上 Facebook 讀圖和 Mac 的 log
@@ -227,7 +229,7 @@ if (cmd === "parse") {
   const logLines = fs.existsSync(`${dir}/log.txt`) ? fs.readFileSync(`${dir}/log.txt`, "utf8").trim().split("\n") : [];
   // Mac 那一輪各間的結果：Safari 那一行「威秀：20/22 間；環球中華：10 頁；…」、curl 那一行「秀泰:200 新光1001:200 … 樂聲:200,12部」
   const said = {};
-  const lastSafari = [...logLines].reverse().find((l) => /威秀：\d+\/\d+ 間/.test(l)) || "";
+  const lastSafari = [...logLines].reverse().find((l) => /威秀：(\d+\/\d+ 間|被擋了)/.test(l)) || "";
   for (const part of lastSafari.replace(/^.*?(?=威秀：)/, "").split("；")) { const i = part.indexOf("："); if (i > 0) said[part.slice(0, i).trim()] = part.slice(i + 1).trim(); }
   const lastCurl = [...logLines].reverse().find((l) => /秀泰:/.test(l)) || "";
   for (const tok of lastCurl.split(/\s+/)) { const m = /^(秀泰|新光\d+|樂聲|喜樂今日|中壢光影):(.+)$/.exec(tok); if (m) said[m[1]] = m[2] === "200" ? "存好了" : m[2].replace(/^200,/, m[1] === "樂聲" ? "存好了，介紹頁 " : "存好了，另外 "); }

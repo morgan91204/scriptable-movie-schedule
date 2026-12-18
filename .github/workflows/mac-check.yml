@@ -1,0 +1,19 @@
+# Mac Mini 那兩支程式（tools/mac/）推上 main 一天內就會自動更新到站長的 Mac 上：
+# 推之前先在 macOS 上確認編得過（語法錯了整輪都讀不到）。只檢查語法，不開 Safari、不連任何網站。
+name: 檢查 Mac 程式
+on:
+  push:
+    paths: ["tools/mac/**", ".github/workflows/mac-check.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 語法檢查
+        run: |
+          zsh -n tools/mac/run.sh
+          osacompile -o "$RUNNER_TEMP/vs.scpt" tools/mac/vs.applescript
+          echo "編得過"

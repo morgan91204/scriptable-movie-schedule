@@ -131,7 +131,13 @@ if kill -0 $P 2>/dev/null; then
   pgrep -x Safari >/dev/null && pkill -9 -x Safari
   out+=("威秀:卡住，已重開Safari")
 fi
-wait $P 2>/dev/null
+wait $P 2>/dev/null; rc=$?
+# 程式自己出錯停掉（Safari 不聽使喚）：視窗沒關到，把 Safari 關掉，下一輪從乾淨的開始（2026-12-18：同一個壞視窗連續卡了好幾輪）
+if [ $rc -ne 0 ] && [ $rc -lt 128 ]; then
+  osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 & sleep 15
+  pgrep -x Safari >/dev/null && pkill -9 -x Safari
+  out+=("Safari出錯($rc)，已重開")
+fi
 # 只在 Facebook 粉絲專頁貼場次圖的戲院（員林影城）：讀 FetchRSS 做好的 feed（站長同意的，2026-12-10），不開 Facebook、不登入。
 # feed 網址是站長帳號的，不放進公開的程式：寫在 ~/pianke-mac/fbfeeds，一行一間「代號 網址」。
 # 記下最新幾則貼文的大圖網址和文字，存成跟以前一樣的 <代號>-0.html（<pre id="fb">JSON</pre>），資料流程（tools/fbsched.mjs）照舊讀圖。
@@ -179,7 +185,7 @@ n=0; m=0; bad=0
 for f in "$D"/vs-*.html(N); do
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then n=$((n+1)); else bad=$((bad+1)); fi
 done
-for f in "$D"/(uch|jn|luna|mn|um|vn|tfai|ucc|ace|tt|yl)-*.html(N); do # 喜樂今日、中壢光影上面已經傳了
+for f in "$D"/(uch|jn|luna|mn|um|vn|tfai|ucc|ace|tt|yl|vsi|vsx)-*.html(N); do # 喜樂今日、中壢光影上面已經傳了
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then m=$((m+1)); else bad=$((bad+1)); fi
 done
 out+=("威秀:${n}間" "其他影城:${m}頁")
