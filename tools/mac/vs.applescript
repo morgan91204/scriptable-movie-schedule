@@ -39,9 +39,12 @@ on run argv
 			end repeat
 		end if
 		-- MUVIE CINEMAS 台北松仁、台中 TIGER CITY：清單頁上不一定有連結，固定補上
+		-- 排在最前面：前幾間都沒讀到就停的時候，這兩間已經試過了
+		set mIds to {}
 		repeat with i in {"m23", "m12"}
-			if ids does not contain (i as text) then set end of ids to (i as text)
+			if ids does not contain (i as text) then set end of mIds to (i as text)
 		end repeat
+		set ids to mIds & ids
 		set diagDone to false
 		repeat with iRef in ids
 			set i to iRef as text
@@ -373,8 +376,11 @@ on newWin(u)
 	tell application "Safari"
 		make new document with properties {URL:u}
 		delay 1
-		return id of front window
+		set w to id of front window
 	end tell
+	-- 新開的視窗也不能用：整支停掉（結束代碼不是 0），run.sh 會把 Safari 關掉，下一輪從乾淨的開始
+	if not my alive(w) then error "Safari 新視窗不能用" number 1
+	return w
 end newWin
 
 on alive(wid)

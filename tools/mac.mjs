@@ -213,7 +213,7 @@ if (cmd === "parse") {
   // Mac 那一輪的 log 最後幾行（哪一間被擋、存了幾頁）
   if (fs.existsSync(`${a1}/log.txt`)) console.log(`Mac Mini 的 log（最後 25 行）：\n${fs.readFileSync(`${a1}/log.txt`, "utf8").trim().split("\n").slice(-25).join("\n")}`);
   // 威秀沒讀到時 Mac 留的診斷（清單頁 vsi、影城頁 vsx）：印出來，不用到 Mac 上看就知道官網回了什麼
-  for (const c of ["vsi", "vsx"]) { try { if (got.includes(c + "-diag")) console.log(`威秀診斷 ${c}：` + ((/<pre id=diag>([\s\S]*?)<\/pre>/.exec(fs.readFileSync(`${a1}/${c}-diag.html`, "utf8")) || [])[1] || "").slice(0, 900)); } catch (_) {} }
+  for (const c of ["vsi", "vsx"]) { try { if (got.includes(c + "-diag") && at - (Number(idx[c + "-diag"]?.at) || 0) < 45 * 60e3) console.log(`威秀診斷 ${c}：` + ((/<pre id=diag>([\s\S]*?)<\/pre>/.exec(fs.readFileSync(`${a1}/${c}-diag.html`, "utf8")) || [])[1] || "").slice(0, 900)); } catch (_) {} }
   console.log(`Mac Mini：最後一次上傳 ${at ? new Date(at + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ") : "沒有"}；拿到 ${got.length} 份（${got.join("、")}）${old.length ? `；太舊不用 ${old.length} 份` : ""}`);
 } else if (cmd === "report") {
   // 管理員專區「Mac Mini 抓取狀況」：一間一行（最後存到、頁數、App 用到的今天場次、狀態、Mac 那一輪怎麼說），加上 Facebook 讀圖和 Mac 的 log
