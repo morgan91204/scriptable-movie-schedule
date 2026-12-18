@@ -1005,8 +1005,9 @@ class App {
     const demo = await this.railDemoData();
     const done = () => { this.railDraft = null; this.back(); };
     const save = async () => {
-      if (!dirty) { done(); return; }
       const fromAsk = !!d.rec;
+      // 從說明卡的問答進來、選的剛好就是現在的設定：按儲存一樣算確認，說一聲
+      if (!dirty) { done(); if (fromAsk) await this.ui.toast(`首頁維持「${RAIL_LABEL[cur]}」，之後可以在設定裡換`); return; }
       this.settings.homeRail = d.pick;
       if (!this.settings.railIntro) this.settings.railIntro = Date.now(); // 自己換過了：首頁的說明卡不用再出現
       saveSettings(this.settings); done();
@@ -1015,7 +1016,7 @@ class App {
     const leave = () => { if (dirty) { this.leaveAsk = "homerail"; return; } done(); };
     const kinds = ["week", "hot", "off"] as const;
     return (
-      <Page title="首頁的電影海報" onBack={leave} right={<button class={"bar-save" + (dirty ? "" : " off")} onTap={save}>儲存</button>}>
+      <Page title="首頁的電影海報" onBack={leave} right={<button class={"bar-save" + (dirty || d.rec ? "" : " off")} onTap={save}>儲存</button>}>
         {this.leaveDlg("homerail", { title: "要儲存嗎？", text: `現在離開的話，首頁還是「${RAIL_LABEL[cur]}」。`, ok: "儲存", onOk: save, no: "不儲存", onNo: done, stay: "繼續選" })}
         <div class="sec-title hrc-title">首頁搜尋框下面放什麼</div>
         <div class="hrc-list" role="radiogroup" aria-label="首頁的電影海報">
