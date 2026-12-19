@@ -107,6 +107,8 @@ on run argv
 		{"三重天台", "linked", "tt", "https://www.t-movies.com.tw/"}}
 		-- 員林影城（只在 Facebook 貼場次圖）：不開 Facebook 了，改由 run.sh 讀 FetchRSS 的 feed（fbPage 留著備用）
 		set {nm, how, code, u} to contents of x
+		-- 視窗中途不見了（2026-12-19：高雄環球讀到一半之後，後面幾間全部 0 頁）：開一個新的再讀這一間
+		if not my alive(wid) then set wid to my newWin("about:blank")
 		if how is "dates" then
 			set r to my dated(wid, outDir, code, u)
 		else if how is "one" then

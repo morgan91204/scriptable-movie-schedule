@@ -122,18 +122,21 @@ if { echo "<!-- $ACC -->"; curl -sfL --max-redirs 3 -m 30 -A "$UA" -H "Accept-La
 else out+=("中壢光影活動通:讀不到($(size "$D/zl-acc.html")B)"); rm -f "$D/zl-acc.html"; fi
 
 # 威秀和其他幾間：curl 會被擋，用 Safari 開。40 分鐘還沒結束就當作卡住（美麗新要一部一部點日期、威尼斯幾十頁，平常就要將近 20 分鐘）：結束這次、把 Safari 關掉（下次重開）
-osascript "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1 &
+# 結束代碼另外記在檔案裡：等它結束時 zsh 的 wait 拿不到已經結束的背景程式的代碼（2026-12-19：程式出錯了卻沒有重開 Safari）
+rm -f "$DIR/vs.rc"
+{ ${PIANKE_OSA:-osascript} "$DIR/vs.applescript" "$D" >> "$LOG" 2>&1; echo $? > "$DIR/vs.rc"; } &
 P=$!
 for i in {1..${PIANKE_VS_WAIT:-2400}}; do kill -0 $P 2>/dev/null || break; sleep 1; done
 if kill -0 $P 2>/dev/null; then
-  kill $P 2>/dev/null; sleep 2; kill -9 $P 2>/dev/null
+  pkill -P $P 2>/dev/null; kill $P 2>/dev/null; sleep 2; pkill -9 -P $P 2>/dev/null; kill -9 $P 2>/dev/null
   osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 & sleep 15
   pgrep -x Safari >/dev/null && pkill -9 -x Safari
   out+=("威秀:卡住，已重開Safari")
 fi
-wait $P 2>/dev/null; rc=$?
+wait $P 2>/dev/null
+rc=$(cat "$DIR/vs.rc" 2>/dev/null); rc=${rc:-0}
 # 程式自己出錯停掉（Safari 不聽使喚）：視窗沒關到，把 Safari 關掉，下一輪從乾淨的開始（2026-12-18：同一個壞視窗連續卡了好幾輪）
-if [ $rc -ne 0 ] && [ $rc -lt 128 ]; then
+if [ "$rc" -ne 0 ]; then
   osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 & sleep 15
   pgrep -x Safari >/dev/null && pkill -9 -x Safari
   out+=("Safari出錯($rc)，已重開")
