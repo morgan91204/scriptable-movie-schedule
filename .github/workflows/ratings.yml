@@ -39,11 +39,11 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: 取上一次的評分紀錄
-        run: curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/ratings-years.json?t=$(date +%s)" -o "$RUNNER_TEMP/prev-ratings.json" || echo "還沒有評分紀錄，從頭查"
+        run: tools/prev-data.sh "ratings-years.json" "$RUNNER_TEMP/prev-ratings.json"
       - name: 取上一次的簡介（每個上映年一個檔）
         run: |
           mkdir -p "$RUNNER_TEMP/intro"
-          for y in $(seq 2016 $(date +%Y)); do curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/intro-$y.json?t=$(date +%s)" -o "$RUNNER_TEMP/intro/intro-$y.json" || rm -f "$RUNNER_TEMP/intro/intro-$y.json"; done
+          for y in $(seq 2016 $(date +%Y)); do tools/prev-data.sh "intro-$y.json" "$RUNNER_TEMP/intro/intro-$y.json"; done
       - name: 查評分（慢慢查，連續讀不到就提早結束）
         run: node tools/ratings-years.mjs "$RUNNER_TEMP/prev-ratings.json" "$RUNNER_TEMP/ratings-years.json"
         env:
@@ -71,7 +71,7 @@ jobs:
       - name: 人名索引（搜尋演員、導演、監製、編劇用；由各流程已經查過的演職員整份重組）
         run: |
           git checkout -q -f "$GITHUB_SHA"
-          for f in meta.json upcoming.json people.json people-more.json; do curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/$f?t=$(date +%s)" -o "$RUNNER_TEMP/intro/$f" || rm -f "$RUNNER_TEMP/intro/$f"; done
+          for f in meta.json upcoming.json people.json people-more.json; do tools/prev-data.sh "$f" "$RUNNER_TEMP/intro/$f"; done
           node tools/people.mjs "$RUNNER_TEMP/intro" "$RUNNER_TEMP/people.json" "$RUNNER_TEMP/people-more.json" || { echo "人名索引這次略過"; exit 0; }
           tools/publish-data.sh "$RUNNER_TEMP/people.json" people.json "更新資料" && git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/people-more.json" people-more.json "更新資料" || true
