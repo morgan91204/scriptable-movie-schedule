@@ -1,0 +1,80 @@
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7644」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 05:04 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,15部 喜樂今日:200,1頁,其他日期71/71 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7644」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 06:08 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,15部 喜樂今日:200,1頁,其他日期71/71 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7644」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 07:11 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,15部 喜樂今日:200,1頁,其他日期71/71 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7644」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 08:14 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,15部 喜樂今日:200,1頁,其他日期71/71 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「window id 7683」設定成「item 2 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 09:19 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,15部 喜樂今日:200,1頁,其他日期71/71 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+威秀：2/2 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：56 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/18 10:42 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,15部 喜樂今日:200,1頁,其他日期71/71 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:2間 其他影城:92頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7702」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 11:46 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,12部 喜樂今日:200,1頁,其他日期70/70 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+威秀：0/2 間；環球中華：11 頁；嘉年華：5 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：56 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/18 13:10 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期73/73 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:93頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7730」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 14:13 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期72/72 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「window id 7763」設定成「"https://www.vscinemas.com.tw/theater/detail.aspx?id=11"」。 (-10006)
+12/18 15:23 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期71/71 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:12間 其他影城:1頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：5 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：56 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/18 16:50 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期70/70 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:93頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7792」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 17:53 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期67/67 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：5 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：56 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/18 19:20 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期67/67 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:93頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7827」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 20:23 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期65/65 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7827」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 21:26 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期64/64 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：5 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：56 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/18 22:53 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:93頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7871」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/18 23:56 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7871」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/19 00:59 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7871」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/19 02:03 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:16052:16096: execution error: Safari發生錯誤：無法將「current tab of window id 7871」設定成「item 1 of {"https://www.vscinemas.com.tw/theater/index.aspx", "https://www.vscinemas.com.tw/theater/index2.aspx"}」。 (-10006)
+12/19 03:06 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+12/19 04:06 更新了 run.sh
+12/19 04:06 更新了 vs.applescript
+/Users/vincentlee/pianke-mac/vs.applescript:17506:17521: execution error: Safari 新視窗不能用 (1)
+12/19 04:09 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:0間 其他影城:1頁
+/Users/vincentlee/pianke-mac/vs.applescript:17506:17521: execution error: Safari 新視窗不能用 (1)
+12/19 05:12 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 Safari出錯(1)，已重開 FB:yl,5張 威秀:0間 其他影城:1頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 06:35 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 07:58 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 09:21 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 10:44 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期60/60 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 12:07 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期59/59 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 13:31 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期57/57 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:85頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：1 頁；威尼斯：0 頁；國家影視聽中心：0 頁；全球：0 頁；王牌：0 頁；三重天台：0 頁
+12/19 14:44 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期56/56 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:20頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 16:07 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期56/56 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+/Users/vincentlee/pianke-mac/vs.applescript:17506:17521: execution error: Safari 新視窗不能用 (1)
+12/19 17:10 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期55/55 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 Safari出錯(1)，已重開 FB:yl,5張 威秀:0間 其他影城:1頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 18:33 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期53/53 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 19:56 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期52/52 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 21:19 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期50/50 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：48 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/19 22:41 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期46/46 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:84頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：4 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：56 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/20 00:05 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期46/46 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:92頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：3 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：56 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/20 01:29 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期46/46 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:91頁
+/Users/vincentlee/pianke-mac/vs.applescript:17506:17521: execution error: Safari 新視窗不能用 (1)
+12/20 02:32 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期46/46 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 Safari出錯(1)，已重開 FB:yl,5張 威秀:0間 其他影城:1頁
+威秀：22/22 間；環球中華：11 頁；嘉年華：3 頁；新月豪華：1 頁；美麗新：2 頁；高雄環球：11 頁；威尼斯：56 頁；國家影視聽中心：2 頁；全球：1 頁；王牌：2 頁；三重天台：1 頁
+12/20 03:56 秀泰:200 新光1001:200 新光1002:200 新光1003:200 新光1004:200 新光1005:200 樂聲:200,14部 喜樂今日:200,1頁,其他日期46/46 中壢光影:讀不到(curl 0,太短:1552B,href=css/maintenance-notice.css),已存短頁 中壢光影活動通:200 FB:yl,5張 威秀:22間 其他影城:91頁
