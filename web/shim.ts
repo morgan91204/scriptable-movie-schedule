@@ -874,6 +874,76 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
   catch (_) { return withPoster ? noteCard(sp, false) : null; } // 海報讓畫布不能匯出就不放海報再畫一次
 }
 (g as any).__noteCard = noteCard;
+/** 電影圖卡：海報、片名，加一塊空白的卡片留給使用者到限時動態自己寫字（使用者定的，2026-12）。
+ *  不放暱稱、頭像、分數：只有電影資訊和片刻標記。layout：stack＝海報在上、片名在下；side＝海報在左、片名在右（海報比較大） */
+type MovieSpec = { title: string; sub: string; info?: string; poster: string; link: string; scan: string; dark?: boolean };
+async function movieCard(sp: MovieSpec, kind: "story" | "post", layout: "stack" | "side" = "side", withPoster = true): Promise<Blob | null> {
+  await cardFont(JSON.stringify(sp));
+  const story = kind === "story";
+  const W = 1080, H = story ? 1920 : 1350, T = story ? 226 : 64, B = H - (story ? 256 : 64); // 限時動態上下留給 IG 的帳號列、回覆列
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"); if (!c) return null;
+  const [logo, poster] = await Promise.all([loadImg("/icon-192.png", false), loadImg(withPoster ? sp.poster : "", true)]);
+  c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
+  if (poster) {
+    const sm = document.createElement("canvas"); sm.width = 18; sm.height = 32; const s2 = sm.getContext("2d")!;
+    const sc = Math.max(18 / poster.width, 32 / poster.height); s2.drawImage(poster, (18 - poster.width * sc) / 2, (32 - poster.height * sc) / 2, poster.width * sc, poster.height * sc);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(sm, -60, -60, W + 120, H + 120);
+  }
+  const shade = c.createLinearGradient(0, 0, 0, H); shade.addColorStop(0, "rgba(0,0,0,.35)"); shade.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = shade; c.fillRect(0, 0, W, H);
+  const X = 84, CW = W - X * 2, G = 44, qr = 170, footH = qr + 38;
+  const cardH = Math.round(H / 3); // 空白卡片：畫面的三分之一高
+  const side = layout === "side" && !!poster;
+  const drawPoster = (px: number, py: number, pw: number, ph: number) => {
+    c.save(); c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 70; c.shadowOffsetY = 26; rr(c, px, py, pw, ph, 30); c.fillStyle = "#111"; c.fill(); c.restore();
+    c.save(); rr(c, px, py, pw, ph, 30); c.clip();
+    const sc = Math.max(pw / poster!.width, ph / poster!.height); c.drawImage(poster!, px + (pw - poster!.width * sc) / 2, py + (ph - poster!.height * sc) / 2, poster!.width * sc, poster!.height * sc);
+    c.restore();
+    c.save(); rr(c, px + 1.5, py + 1.5, pw - 3, ph - 3, 29); c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = 3; c.stroke(); c.restore();
+  };
+  let y: number;
+  if (side) {
+    // 海報在左、片名在右：海報可以比較大，片名跟海報垂直置中
+    const ph = Math.min(Math.round(B - T - cardH - footH - G * 2), story ? 520 : 400), pw = Math.round(ph * 2 / 3), tx = X + pw + 44, tw = W - X - tx;
+    const total = ph + G + cardH + G + footH; y = Math.round(T + (B - T - total) / 2);
+    drawPoster(X, y, pw, ph);
+    c.font = `800 60px ${FONT}`; const tl = wrapText(c, sp.title, tw, 3);
+    const lines: [string, string, string, number][] = [...tl.map((l): [string, string, string, number] => [l, `800 60px ${FONT}`, "#ffffff", 76]), ...(sp.sub ? [[sp.sub, `500 32px ${FONT}`, "rgba(255,255,255,.8)", 50] as [string, string, string, number]] : []), ...(sp.info ? [[sp.info, `500 32px ${FONT}`, "rgba(255,255,255,.8)", 50] as [string, string, string, number]] : [])];
+    const th = lines.reduce((n, l) => n + l[3], 0); let ty = y + (ph - th) / 2;
+    c.save(); c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 18; c.shadowOffsetY = 3; c.textAlign = "left"; c.textBaseline = "middle";
+    for (const [t, f, col, lh] of lines) { c.font = f; c.fillStyle = col; c.fillText(t, tx, ty + lh / 2, tw); ty += lh; }
+    c.restore();
+    y += ph + G;
+  } else {
+    c.font = `800 54px ${FONT}`; const tl = wrapText(c, sp.title, W - X * 2, 2);
+    const titleH = tl.length * 66 + (sp.sub ? 46 : 0);
+    const room = B - T - cardH - titleH - footH - G * 3;
+    const ph = poster ? Math.max(240, Math.min(700, room - 34)) : 0, pw = Math.round(ph * 2 / 3);
+    const total = (ph ? ph + 34 : 0) + titleH + G + cardH + G + footH; y = Math.max(T - 40, Math.round(T + (B - T - total) / 2));
+    if (poster) { drawPoster((W - pw) / 2, y, pw, ph); y += ph + 34; }
+    c.textAlign = "center"; c.textBaseline = "alphabetic";
+    c.save(); c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 18; c.shadowOffsetY = 3;
+    c.fillStyle = "#ffffff"; c.font = `800 54px ${FONT}`; tl.forEach((l, i) => c.fillText(l, W / 2, y + 52 + i * 66));
+    if (sp.sub) { c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 32px ${FONT}`; c.fillText(sp.sub, W / 2, y + tl.length * 66 + 36, W - X * 2); }
+    c.restore();
+    y += titleH + G;
+  }
+  // 空白卡片：什麼都不寫，留給使用者自己打字
+  const top = y;
+  c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 60; c.shadowOffsetY = 20;
+  rr(c, X, top, CW, cardH, 44); c.fillStyle = sp.dark ? "rgba(28,28,30,.94)" : "rgba(255,255,255,.96)"; c.fill(); c.restore();
+  const fy = top + cardH + G;
+  const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
+  const LG = 84, my = fy + qr - LG / 2 + 22 - 8;
+  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `800 66px ${FONT}`;
+  if (logo) { c.save(); rr(c, X, my - LG / 2 - 22, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 22, LG, LG); c.restore(); c.fillText("片刻", X + LG + 20, my - 22); } else c.fillText("片刻", X, my - 22);
+  c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 30px ${FONT}`; c.textBaseline = "alphabetic"; c.fillText(TAGLINE, X, fy + qr + 34);
+  if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 25px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
+  c.textAlign = "left"; c.textBaseline = "alphabetic";
+  try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
+  catch (_) { return withPoster ? movieCard(sp, kind, layout, false) : null; }
+}
+(g as any).__movieCard = movieCard;
 const yearUrls: Record<string, string> = {};
 const noteUrls: Record<string, string> = {};
 /** 畫短評圖卡，回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
