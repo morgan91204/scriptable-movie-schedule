@@ -8,6 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
     date: "2026/12/21",
     items: [
       { kind: "better", text: "iPhone 上重開片刻比較快：電影、場次這些資料以前常常存不下、每次都要重新下載，現在換了存放的地方" },
+      { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」" },
     ],
   },
   {

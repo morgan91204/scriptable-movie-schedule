@@ -1777,7 +1777,8 @@ class App {
   /** onNum：有給的話，四個數字可以點（點了看清單） */
   /** note = 卡片最下面的一行小字；onNum = 數字可以點；extra = 接在最下面的內容（共同追蹤）；
    *  tag = 暱稱旁邊的小標（公開／不公開…）；sub = 暱稱下面的一行小字（設定頁放登入的 Gmail） */
-  profileCard(u: { name: string; color: string; emoji?: string; ph?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: "films" | "notes" | "followers" | "following" | "gifts") => void, extra = "", tag?: { text: string; tone: string }, sub = ""): string {
+  profileCard(u: { name: string; color: string; emoji?: string; ph?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: "films" | "notes" | "followers" | "following" | "gifts") => void, extra = "", tag?: { text: string; tone: string } | { text: string; tone: string }[], sub = ""): string {
+    const tags = Array.isArray(tag) ? tag : tag ? [tag] : [];
     // 五個數字排成一列，放在頭像那一排的下面、佔整個卡片寬、每格等寬置中（擠在頭像右邊的話每格只有四十幾點寬，數字一大就撞在一起）；
     // 上面大大的數字、下面小字說明；有給 onNum 的話可以點進清單。一萬以上寫成「1.2萬」、十萬以上「12萬」，格子才放得下
     const short = (n: number) => (n >= 1e7 ? `${+(n / 1e8).toFixed(1)}億` : n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}萬` : String(n));
@@ -1789,7 +1790,7 @@ class App {
         <div class="pf-top">
           {this.avatar(u, true)}
           <div class="pf-body">
-            <div class="pf-name">{esc(u.name)}{tag ? <span class={"pf-tag " + tag.tone}>{esc(tag.text)}</span> : null}</div>
+            <div class="pf-name">{esc(u.name)}{tags.map((t) => <span class={"pf-tag " + t.tone}>{esc(t.text)}</span>)}</div>
             {sub ? <div class="pf-sub">{esc(sub)}</div> : null}
           </div>
           {/* 社群帳號：卡片右上角一排小圖示（圓角方形），點了開那個帳號；帳號名稱不寫出來，留給報讀 */}
@@ -2903,7 +2904,7 @@ class App {
   }
   /** 某個人的公開個人頁 */
   async profileView(name: string): Promise<string> {
-    type P = { user: Profile; gifts?: Gift[]; self?: boolean; private?: boolean; locked?: boolean; requested?: boolean; counts?: SocialCounts; dist?: number[]; list?: DiaryEntry[]; following?: boolean; since?: number; mutual?: { list: { name: string; color: string; emoji?: string; ph?: string }[]; more: number }; favs?: FavPubData; blocked?: number; bell?: number };
+    type P = { user: Profile; gifts?: Gift[]; self?: boolean; private?: boolean; locked?: boolean; requested?: boolean; counts?: SocialCounts; dist?: number[]; list?: DiaryEntry[]; following?: boolean; since?: number; mutual?: { list: { name: string; color: string; emoji?: string; ph?: string }[]; more: number }; favs?: FavPubData; blocked?: number; bell?: number; fme?: number };
     let p: P | null = null, failed = "";
     // 只是打開／關上「⋯」選單、按鈴鐺：沿用剛剛讀的，不整頁重讀
     const reuse = this.pfReuse === name && this.pfLast && this.pfLast.name === name && Date.now() - this.pfLast.at < 120e3 ? (this.pfLast.p as P) : null;
@@ -2922,7 +2923,7 @@ class App {
       return (
         <Page title={u.name} subtitle="個人頁" onBack={() => { this.pfMenu = ""; this.back(); }} right={this.profileHead(u.name, !!p.blocked, false, !!p.bell, u.code)}>
           <Section>
-            {this.profileCard(u, p.counts || null, "", undefined, "", { text: "不公開", tone: "" })}
+            {this.profileCard(u, p.counts || null, "", undefined, "", [...(p.fme ? [{ text: "追蹤了你", tone: "" }] : []), { text: "不公開", tone: "" }])}
             {p.blocked ? this.blockedBar(u.name) : <div class="pf-btns">
               {!signedIn() ? (
                 <button class="pf-btn go" onTap={() => { try { (globalThis as any).sessionStorage.setItem("ms:follow-after-login", u.name); } catch (_) {} const sy = this.sync(); if (sy) sy.login(); }}>登入後要求追蹤</button>
@@ -2956,7 +2957,7 @@ class App {
     return (
       <Page title={u.name} subtitle="個人頁" onBack={() => { this.pfMenu = ""; this.back(); }} right={p.self ? undefined : this.profileHead(u.name, !!p.blocked, !!p.following, !!p.bell, u.code, () => this.shareProfile(u.name, false, u.code, { u, counts: p!.counts || null }))}>
         <Section>
-          {this.profileCard(u, p.counts || null, p.self ? "這是你的個人頁（別人看到的不含你設成只有自己看得到的那幾筆）" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…") : this.go(() => this.profileListView(u.name, kind), "讀取中…")), mutualLine)}
+          {this.profileCard(u, p.counts || null, p.self ? "這是你的個人頁（別人看到的不含你設成只有自己看得到的那幾筆）" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…") : this.go(() => this.profileListView(u.name, kind), "讀取中…")), mutualLine, p.fme ? { text: "追蹤了你", tone: "" } : undefined)}
           {p.blocked ? this.blockedBar(u.name) : <div class="pf-btns">
             {p.self ? (
               <button class="pf-btn" onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(u)); }}>編輯個人檔案</button>
