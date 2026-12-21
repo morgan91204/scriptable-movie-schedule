@@ -1304,8 +1304,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ac-acts{flex:0 0 100%;display:flex;gap:8px;box-sizing:border-box;padding-left:56px}
 .ac-acts .ac-btn{flex:1 1 0;max-width:150px;text-align:center}
 .us-lock{margin-left:5px;font-style:normal;font-size:var(--t-cap2)}
-.pf-lock{padding:18px var(--inset);text-align:center}
-.pf-lock b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:var(--t-body);font-weight:600}
+.pf-lock{padding:18px var(--inset)}
+.pf-lock b{display:flex;align-items:center;gap:6px;font-size:var(--t-body);font-weight:600}
 .pf-lock b i{display:flex;align-items:center;font-style:normal}
 .pf-lock p{margin:8px 0 0;font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
 .pf-btn:active{opacity:.7}
