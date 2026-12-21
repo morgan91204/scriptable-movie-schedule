@@ -876,7 +876,7 @@ async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
 (g as any).__noteCard = noteCard;
 /** 電影圖卡：海報、片名，加一塊空白的卡片留給使用者到限時動態自己寫字（使用者定的，2026-12）。
  *  不放暱稱、頭像、分數：只有電影資訊和片刻標記。layout：stack＝海報在上、片名在下；side＝海報在左、片名在右（海報比較大） */
-type MovieSpec = { title: string; sub: string; info?: string; poster: string; link: string; scan: string; dark?: boolean; ch?: number };
+type MovieSpec = { title: string; sub: string; info?: string; poster: string; link: string; scan: string; dark?: boolean; ch?: number; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; grid?: boolean };
 async function movieCard(sp: MovieSpec, kind: "story" | "post", layout: "stack" | "side" | "full" | "fullt" = "side", withPoster = true): Promise<Blob | null> {
   if (layout === "full" || layout === "fullt") return movieCardFull(sp, kind, layout === "fullt", withPoster);
   await cardFont(JSON.stringify(sp));
@@ -944,49 +944,56 @@ async function movieCard(sp: MovieSpec, kind: "story" | "post", layout: "stack" 
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
   catch (_) { return withPoster ? movieCard(sp, kind, layout, false) : null; }
 }
-/** 滿版海報的電影圖卡（使用者畫的草圖，2026-12）：海報鋪滿整張圖、靠上對齊不裁左右，下面漸漸變暗；
- *  空白卡片壓在海報下半，最下面左邊片刻標記、右邊 QR Code。withTitle：卡片上方加一行片名（海報上的片名被卡片蓋住時用） */
-async function movieCardFull(sp: MovieSpec, kind: "story" | "post", withTitle: boolean, withPoster = true): Promise<Blob | null> {
+/** 滿版海報的電影圖卡（使用者畫的草圖，2026-12）：海報照寬度鋪滿、靠上，最下面用黑色漸層收掉；
+ *  下半一個對話框（空白，留給使用者到限時動態自己寫字），左邊小小的頭像；最下面左邊片刻標記、右邊 QR Code。
+ *  排版照格線：左右邊界 M＝60，8 欄、欄距 24（一欄 99）；垂直的間距、高度都是 8 的倍數。
+ *  頭像佔第 1 欄、對話框佔第 2～8 欄；片刻標記靠第 1 欄左緣、QR Code 靠第 8 欄右緣。 */
+const MG = { M: 60, GUT: 24, N: 8 };
+const mgCol = (W: number) => (W - MG.M * 2 - MG.GUT * (MG.N - 1)) / MG.N;
+const mgX = (W: number, col: number) => MG.M + (col - 1) * (mgCol(W) + MG.GUT); // 第 col 欄的左緣（從 1 算）
+const mgW = (W: number, span: number) => span * mgCol(W) + (span - 1) * MG.GUT;
+async function movieCardFull(sp: MovieSpec, kind: "story" | "post", _withTitle: boolean, withPoster = true): Promise<Blob | null> {
   await cardFont(JSON.stringify(sp));
   const story = kind === "story";
-  const W = 1080, H = story ? 1920 : 1350, B = H - (story ? 256 : 56); // 限時動態最下面留給 IG 的回覆列
+  const W = 1080, H = story ? 1920 : 1350, B = H - (story ? 256 : 0); // 限時動態最下面留給 IG 的回覆列
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d"); if (!c) return null;
-  const [logo, poster] = await Promise.all([loadImg("/icon-192.png", false), loadImg(withPoster ? sp.poster : "", true)]);
-  c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
-  if (poster) {
-    // 先鋪一層模糊的當底（海報不夠長的地方不會是一片黑），再把海報照寬度鋪滿、靠上
-    const sm = document.createElement("canvas"); sm.width = 18; sm.height = 32; const s2 = sm.getContext("2d")!;
-    const s0 = Math.max(18 / poster.width, 32 / poster.height); s2.drawImage(poster, (18 - poster.width * s0) / 2, (32 - poster.height * s0) / 2, poster.width * s0, poster.height * s0);
-    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(sm, -60, -60, W + 120, H + 120);
-    c.fillStyle = "rgba(0,0,0,.45)"; c.fillRect(0, 0, W, H);
-    const sc = W / poster.width; c.drawImage(poster, 0, 0, W, poster.height * sc);
+  const [logo, poster, face] = await Promise.all([loadImg("/icon-192.png", false), loadImg(withPoster ? sp.poster : "", true), faceImg(sp.photo)]);
+  c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+  if (poster) { const sc = W / poster.width; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(poster, 0, 0, W, poster.height * sc); }
+  // 由下往上排（都是 8 的倍數）：下邊界 48 → QR 說明字 40 → QR 176 → 間距 48 → 對話框
+  const qr = 176, cap = 40, footB = B - 48, fy = footB - cap - qr;
+  const bubH = story ? 320 : 240, bubB = fy - 48, bubT = bubB - bubH;
+  // 黑色漸層：從對話框上方開始變暗，到 QR Code 那一帶幾乎全黑，再往下就是純黑
+  const g0 = bubT - 240, shade = c.createLinearGradient(0, g0, 0, footB);
+  shade.addColorStop(0, "rgba(0,0,0,0)"); shade.addColorStop((bubT - g0) / (footB - g0), "rgba(0,0,0,.5)"); shade.addColorStop((fy - g0) / (footB - g0), "rgba(0,0,0,.88)"); shade.addColorStop(1, "#000");
+  c.fillStyle = shade; c.fillRect(0, g0, W, footB - g0); c.fillStyle = "#000"; c.fillRect(0, footB, W, H - footB);
+  // 頭像：第 1 欄，底部跟對話框的底對齊（像聊天室）
+  const col = mgCol(W), av = Math.round(col), ax = mgX(W, 1) + av / 2, ay = bubB - av / 2;
+  c.beginPath(); c.arc(ax, ay, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color || "#8e8e93"; c.fill();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink || "#fff"; c.font = sp.emoji ? `50px ${FONT}` : `700 44px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name || "")[0] || "🎬", ax, ay + 3);
+  drawFace(c, face, ax, ay, av / 2);
+  c.beginPath(); c.arc(ax, ay, av / 2, 0, Math.PI * 2); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 3; c.stroke();
+  // 對話框：第 2～8 欄；左下角是尖的（朝著頭像），其他三個角圓的
+  const bx = mgX(W, 2), bw = mgW(W, 7), R = 40, r0 = 8;
+  c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 40; c.shadowOffsetY = 12;
+  c.beginPath(); c.moveTo(bx + R, bubT); c.lineTo(bx + bw - R, bubT); c.arcTo(bx + bw, bubT, bx + bw, bubT + R, R); c.lineTo(bx + bw, bubB - R); c.arcTo(bx + bw, bubB, bx + bw - R, bubB, R);
+  c.lineTo(bx + r0, bubB); c.arcTo(bx, bubB, bx, bubB - r0, r0); c.lineTo(bx, bubT + R); c.arcTo(bx, bubT, bx + R, bubT, R); c.closePath();
+  c.fillStyle = sp.dark ? "rgba(28,28,30,.94)" : "rgba(255,255,255,.96)"; c.fill(); c.restore();
+  // 最下面：左邊片刻標記（第 1 欄左緣）、右邊 QR Code（第 8 欄右緣）；兩邊的底對齊在同一條線上
+  const qx = W - MG.M - qr, hasQr = drawQr(c, sp.link, qx, fy, qr, logo);
+  const LG = 88, ly = fy + qr - LG; // 標記的底跟 QR Code 的底對齊
+  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `800 64px ${FONT}`;
+  if (logo) { c.save(); rr(c, MG.M, ly, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, MG.M, ly, LG, LG); c.restore(); c.fillText("片刻", MG.M + LG + MG.GUT, ly + LG / 2 + 2); } else c.fillText("片刻", MG.M, ly + LG / 2 + 2);
+  c.textBaseline = "alphabetic"; c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 28px ${FONT}`; c.fillText(TAGLINE, MG.M, fy + qr + 32);
+  if (hasQr) { c.textAlign = "center"; c.fillStyle = "#ffffff"; c.font = `700 24px ${FONT}`; c.fillText(sp.scan, qx + qr / 2, fy + qr + 32, qr); }
+  if (sp.grid) { // 示範用：把格線畫出來
+    c.fillStyle = "rgba(255,0,80,.16)"; for (let k = 1; k <= MG.N; k++) c.fillRect(mgX(W, k), 0, col, H);
+    c.strokeStyle = "rgba(0,220,255,.7)"; c.lineWidth = 2; for (const yy of [bubT, bubB, fy, fy + qr, footB, B]) { c.beginPath(); c.moveTo(0, yy); c.lineTo(W, yy); c.stroke(); }
   }
-  const X = 64, CW = W - X * 2, G = 36, qr = 170, footH = qr + 38;
-  const cardH = story ? 340 : 250;
-  const fy = B - footH - 6, top = fy - G - cardH, titleH = withTitle ? 118 : 0;
-  // 下半變暗：卡片、標記、QR Code 才看得清楚
-  const g0 = top - titleH - 260, shade = c.createLinearGradient(0, g0, 0, H);
-  shade.addColorStop(0, "rgba(0,0,0,0)"); shade.addColorStop(0.45, "rgba(0,0,0,.62)"); shade.addColorStop(1, "rgba(0,0,0,.9)");
-  c.fillStyle = shade; c.fillRect(0, g0, W, H - g0);
-  if (withTitle) {
-    c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = 18; c.shadowOffsetY = 3; c.textAlign = "left"; c.textBaseline = "alphabetic";
-    c.fillStyle = "#ffffff"; c.font = `800 56px ${FONT}`; let t = sp.title; if (c.measureText(t).width > CW) { while (t && c.measureText(t + "…").width > CW) t = t.slice(0, -1); t += "…"; }
-    c.fillText(t, X, top - titleH + 52);
-    c.fillStyle = "rgba(255,255,255,.85)"; c.font = `500 30px ${FONT}`; c.fillText([sp.sub, sp.info].filter(Boolean).join("・"), X, top - titleH + 96, CW);
-    c.restore();
-  }
-  c.save(); c.shadowColor = "rgba(0,0,0,.4)"; c.shadowBlur = 50; c.shadowOffsetY = 16;
-  rr(c, X, top, CW, cardH, 40); c.fillStyle = sp.dark ? "rgba(28,28,30,.94)" : "rgba(255,255,255,.96)"; c.fill(); c.restore();
-  const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
-  const LG = 84, my = fy + qr - LG / 2 + 22 - 8;
-  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `800 66px ${FONT}`;
-  if (logo) { c.save(); rr(c, X, my - LG / 2 - 22, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 22, LG, LG); c.restore(); c.fillText("片刻", X + LG + 20, my - 22); } else c.fillText("片刻", X, my - 22);
-  c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 30px ${FONT}`; c.textBaseline = "alphabetic"; c.fillText(TAGLINE, X, fy + qr + 34);
-  if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 25px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
   c.textAlign = "left"; c.textBaseline = "alphabetic";
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
-  catch (_) { return withPoster ? movieCardFull(sp, kind, withTitle, false) : null; }
+  catch (_) { return withPoster ? movieCardFull(sp, kind, false, false) : null; }
 }
 (g as any).__movieCard = movieCard;
 const yearUrls: Record<string, string> = {};
