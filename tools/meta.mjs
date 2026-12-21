@@ -157,22 +157,26 @@ export function atReleaseOf(html) {
 const stat = { extras: 0, ratings: 0, runtime: 0, release: 0, fail: 0 };
 /** 場次通沒有上映日的片：到開眼那部片自己的頁面查（規則見下面呼叫的地方）。title 沒給＝這一輪片單上已經沒有這部片（場次結束了）：
  *  片名照認定的編號向 TMDB 問繁中片名，問不到用片名鍵 */
-async function atRel(e, title, key = "") {
-  if (!((!e.rd || e.rds === "at") && e.im && e.im.id && (stat.atRel || 0) < 20 && (!e.ada || now - e.ada > (e.rd ? 7 : 3) * DAY))) return;
+async function atRel(e, title, key = "", slot = "atRel") {
+  if (!((!e.rd || e.rds === "at") && e.im && e.im.id && (stat[slot] || 0) < 20 && (!e.ada || now - e.ada > (e.rd ? 7 : 3) * DAY))) return;
   const code = atCodeOf(e.p) || atCodeOf(e.pok);
   if (!code || !atCodeCandidates(code).includes(e.im.id)) return;
-  stat.atRel = (stat.atRel || 0) + 1;
+  stat[slot] = (stat[slot] || 0) + 1;
   await new Promise((r) => setTimeout(r, 1200));
   try {
     const r = await fetch(`https://www.atmovies.com.tw/movie/${code}/`, { headers: { "user-agent": "Mozilla/5.0", accept: "text/html" }, signal: AbortSignal.timeout(30000) });
     if (r.ok) {
       const d = atReleaseOf(await r.text());
-      const fix = d ? known.releaseFix(title || key, d) : "";
+      const fix = d ? known.releaseFix(title || e.rdn || key, d) : "";
       if (d && (fix || d) >= new Date(now + 8 * 3600e3 - 30 * DAY).toISOString().slice(0, 10)) {
         if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; }
         e.rds = "at";
         if (title) e.rdn = core.stripEventWords(title);
-        else if (!e.rdn) { const hit = TMDB_TOKEN ? ((await tmdbGet(`/find/${e.im.id}?external_source=imdb_id&language=zh-TW`).catch(() => ({}))).movie_results || [])[0] : null; e.rdn = (hit && hit.title) || key; }
+        else if (!e.rdn) { const hit = TMDB_TOKEN ? ((await tmdbGet(`/find/${e.im.id}?external_source=imdb_id&language=zh-TW`).catch(() => ({}))).movie_results || [])[0] : null; const cjk = (t) => /[\u4e00-\u9fff]/.test(t || "");
+          // TMDB 沒有繁中片名時 title 會是原文：有漢字、而且（華語片或跟原文片名不同）才當成台灣片名；不然用片名鍵（全是漢字的才用，不然不放進即將上映）
+          const tw = hit && cjk(hit.title) && (/^(zh|cn)$/.test(hit.original_language || "") || hit.title !== hit.original_title) ? hit.title : "";
+          const nm = tw || (/^[\u4e00-\u9fff]+$/.test(key) ? key : "");
+          if (nm) e.rdn = nm; }
       } else if (!d && e.rds === "at") { delete e.rd; delete e.rd0; delete e.rds; delete e.rdn; } // 那一頁的日期拿掉了才清；採用過的日期不因為過了 30 天就丟
     }
   } catch (_) { /* 連線出錯：照下面的時間再查 */ }
@@ -489,9 +493,9 @@ try {
   console.log("手動指定的預告讀不到，略過：", String(e.message || e));
 }
 
-// 這一輪片單上已經沒有、但還留著的片（場次剛結束，14 天內）：還沒問過開眼上映日的補問一次。
+// 這一輪片單上已經沒有、但還留著的片（場次剛結束，14 天內）：也問開眼的上映日。
 // 上映前只排了幾天特別場的片，場次結束後才輪到查，不補就永遠沒有上映日、進不了即將上映
-for (const [k, e] of Object.entries(movies)) if (e.seen && e.seen !== now && !e.ada) await atRel(e, "", k);
+for (const [k, e] of Object.entries(movies)) if (e.seen && e.seen !== now) await atRel(e, "", k, "atRelOld"); // 另外算 20 部，不跟片單上的片搶；隔多久再問照 atRel 的規則
 // 下檔超過 14 天的清掉
 for (const [k, e] of Object.entries(movies)) if (!e.seen || now - e.seen > 14 * DAY) delete movies[k];
 const sorted = Object.fromEntries(Object.keys(movies).sort().map((k) => [k, movies[k]]));
