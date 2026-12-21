@@ -799,7 +799,7 @@ function bubbleLines(c: CanvasRenderingContext2D, text: string, max: number, roo
 async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true): Promise<Blob | null> {
   await cardFont(JSON.stringify(sp));
   const story = kind === "story";
-  const W = 1080, H = story ? 1920 : 1350, B = H - (story ? 36 : 12); // 最下面一列到圖的下緣：限時動態留 84、貼文留 60（跟左右邊界一樣）。不替 IG 的回覆列多留空間：留了整列會偏上（使用者定的）
+  const W = 1080, H = story ? 1920 : 1350, B = H - (story ? 112 : 12); // 最下面一列到圖的下緣：限時動態留 160——IG 把留言泡泡放在圖的最下面（從下緣往上約 60～150），再低就會被蓋到（使用者實測，2026-12）；貼文留 60（跟左右邊界一樣）
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d"); if (!c) return null;
   const big = withPoster ? posterBig(sp.poster) : "";
