@@ -39,7 +39,7 @@ for (const m of list) {
   const c = m.comingSoon || m.noShowToday ? 0 : m.cinemaCount || 0;
   const cur = movies[k];
   // 同一把鍵有兩筆（片名帶不同裝飾字）：合在一起看
-  movies[k] = { t: (cur && cur.t) || m.title, s: (cur && cur.s) || (m.comingSoon ? 0 : 1), c: Math.max(cur ? cur.c : 0, c), p: Math.max(cur ? cur.p : 0, old ? old.p || 0 : 0, c) };
+  movies[k] = { t: (cur && cur.t) || m.title, s: (cur && cur.s) || (m.comingSoon || m.pre ? 0 : 1) /* 搶先場還不算上映：上映日到了才發「上映了」 */, c: Math.max(cur ? cur.c : 0, c), p: Math.max(cur ? cur.p : 0, old ? old.p || 0 : 0, c) };
   const r = (cur && cur.r) || (/^\d{4}-\d{2}-\d{2}/.test(m.release || "") ? m.release.slice(0, 10) : "");
   if (r) movies[k].r = r;
   const g = { ...((cur && cur.g) || {}) };

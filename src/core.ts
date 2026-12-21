@@ -1682,13 +1682,15 @@ export function metaPatchIdent(title: string, im: IdentOver, poster = ""): void 
 /** 管理員更正過上映日的片（伺服器資料的 rd／rd0）：片單上那一筆還是來源給的舊日期（rd0）的，換成更正後的。
  *  片單的上映日到處都在用（releaseOf → 管理員的認定照哪一年、海報、類別）：不換的話，會照來源給錯的那一年去找到同名舊片的認定 */
 let metaLast: MetaFile | null = null;
+/** 還沒到上映日、但已經有場次（搶先場、口碑場、海報場）；連映場不算 */
+const preOf = (m: TwMovie): boolean => !m.comingSoon && !!m.release && m.release.slice(0, 10) > todayTPE() && !comboIs(m.title);
 function fixListRelease(m?: MetaFile | null): void {
   if (m) metaLast = m;
   const movies = metaLast && metaLast.movies;
   if (!movies || !moviesCache) return;
   for (const x of moviesCache) {
     const e = movies[normTitle(x.title)] || movies[normTitle(baseTitle(x.title))];
-    if (e && e.rd && e.rd0 && x.release === e.rd0) x.release = e.rd;
+    if (e && e.rd && e.rd0 && x.release === e.rd0) { x.release = e.rd; x.pre = preOf(x); }
   }
   fixListRuntime(); // 上映日換對了，才找得到那一年的認定
 }
@@ -2978,7 +2980,9 @@ export async function loadMovies(): Promise<TwMovie[]> {
           // 這種片不是「還沒上映」，是排在特定幾天放映：歸在上映中，今天沒排就標下一場的日期
           // 但還沒到上映日的（資料流程查到上映日在之後）照樣是即將上映
           // 還沒到上映日的（資料流程查到上映日在之後）也留在這裡（使用者定的，2026-12）：標成搶先場、寫上映日（見下面的 pre）
-          m.noShowToday = !!m.comingSoon; m.comingSoon = false;
+          // 但首場就在上映日當天或之後的是一般預售，照舊是即將上映
+          const presale = !!m.release && m.release.slice(0, 10) > today && !!m.next && m.next >= m.release.slice(0, 10);
+          if (!presale) { m.noShowToday = !!m.comingSoon; m.comingSoon = false; }
         }
         merged.push(m);
       }
@@ -3010,7 +3014,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
         if (moviesCache && moviesCache.indexOf(m) >= 0 && ids.size) m.cinemaCount = ids.size;
       }).catch(() => undefined));
     }
-    for (const m of merged) m.pre = !m.comingSoon && !!m.release && m.release.slice(0, 10) > today && !comboIs(m.title);
+    for (const m of merged) m.pre = preOf(m);
     const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999")); // 快上映的排前面
     moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
     // 管理員更正過上映日的片：片單上也用更正後的（伺服器資料還沒讀到的話最多等 1.5 秒；之後讀到會再補）
@@ -3797,7 +3801,7 @@ export async function loadWeekFilms(): Promise<WeekFilm[]> {
 }
 /** 首頁的「熱映中」：已經上映、今天有場次、放映影城最多的片（跟現正上映清單照影城數排是同一個數字），連映場不算 */
 export function hotFilms(movies: TwMovie[], max = 20): WeekFilm[] {
-  return movies.filter((m) => !m.comingSoon && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title))
+  return movies.filter((m) => !m.comingSoon && !m.pre && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title))
     .sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max)
     .map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
 }
@@ -4074,7 +4078,7 @@ export async function favMovieRows(s: Settings): Promise<FavRow[]> {
   };
   const rows = favs.map((fav): FavRow => {
     const m = byFid(movies, fav, (x) => x.title, (x) => x.release || undefined) || movies.find((x) => communityKey(x.title) === fav.key);
-    if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdOf(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
+    if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdOf(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdOf(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
     const f = fav.fest ? fests[festIds.indexOf(fav.fest.id)] : null;
     const film = f ? f.films.find((x) => x.id === fav.fest!.film) || f.films.find((x) => communityKey(x.title) === fav.key) : null;
     if (f && film) return { fav, kind: "fest", target: { kind: "fest", f, film }, line: `${f.name}（${festivalStateLabel(f)}）` };

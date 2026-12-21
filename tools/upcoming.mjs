@@ -115,7 +115,11 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
   const extra = {};
   for (const [id, x] of Object.entries(prev.extra || {})) if (x && x.title && x.release > today) extra[id] = x;
   for (const e of Object.values((metaPath && (read(metaPath) || {}).movies) || {})) {
-    const id = e && e.rds === "at" && e.rdn && /^\d{4}-\d\d-\d\d$/.test(e.rd || "") && e.rd > today ? atCodeOf(e.p) || atCodeOf(e.pok) : "";
+    const code = e ? atCodeOf(e.p) || atCodeOf(e.pok) : "";
+    const ok = !!code && /^\d{4}-\d\d-\d\d$/.test(e.rd || "") && e.rd > today;
+    // 還在片單上的片照現在的資料：日期改了就跟著改、日期沒了或已經上映就拿掉；不在片單上的沿用上一份
+    if (code && extra[code] && !ok) delete extra[code]; else if (code && extra[code] && ok) extra[code].release = e.rd;
+    const id = ok && e.rds === "at" && e.rdn ? code : "";
     if (id) extra[id] = { title: text(e.rdn).replace(/\s*[（(][^（()）]*場[)）]\s*$/, ""), release: e.rd };
   }
   for (const [id, x] of Object.entries(extra)) if (!byId.has(id)) all.push({ id, title: x.title, release: x.release, approx: false });
@@ -140,7 +144,7 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
     if (got && got.d && Math.abs(Date.parse(got.d) - Date.parse(f.release)) <= 10 * DAY) { f.release = got.d; f.approx = false; }
     if (got && got.mins && !f.runtime) f.runtime = got.mins;
   }
-  for (const k of Object.keys(dates)) if (!byId.has(k) && now - dates[k].at > 30 * DAY) delete dates[k];
+  for (const k of Object.keys(dates)) if (!byId.has(k) && !extra[k] && now - dates[k].at > 30 * DAY) delete dates[k];
   const list = all.filter((f) => f.release > today);
 
   // 海報：開眼代碼「f＋一個字母＋兩碼國別＋IMDb 編號」→ 到 TMDB 用 IMDb 編號查。查過的記在 tmdb（找不到的 7 天後再試）
@@ -238,10 +242,10 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
     await new Promise((r) => setTimeout(r, 1200));
     try { atIntro[f.id] = { t: parseAtIntro(await page(`/movie/${f.id}/`)), at: now }; } catch (_) { /* 這次讀不到：下次再讀 */ }
   }
-  for (const k of Object.keys(atIntro)) if (!byId.has(k) && now - atIntro[k].at > 30 * DAY) delete atIntro[k];
+  for (const k of Object.keys(atIntro)) if (!byId.has(k) && !extra[k] && now - atIntro[k].at > 30 * DAY) delete atIntro[k];
   /** 簡介的順序：TMDB 繁中（港繁）→ 開眼的中文文案 → TMDB 英文（或原文，App 附翻譯）。is = 來源（App 寫「簡介來自…」） */
   const introOf = (id) => { const r = tmdb[id] || {}, a = atIntro[id]; return r.o ? { intro: r.o } : a && a.t ? { intro: a.t, is: "at" } : r.fo ? { intro: r.fo, il: r.fl } : {}; };
-  for (const k of Object.keys(tmdb)) if (!byId.has(k) && now - tmdb[k].at > 30 * DAY) delete tmdb[k];
+  for (const k of Object.keys(tmdb)) if (!byId.has(k) && !extra[k] && now - tmdb[k].at > 30 * DAY) delete tmdb[k];
   const films = list
     .map((f) => ({ title: f.title, release: f.release, rating: f.rating || "", runtime: f.runtime || 0, approx: !!f.approx, en: enOf(tmdb[f.id]), poster: tmdb[f.id] && tmdb[f.id].p ? "https://image.tmdb.org/t/p/w342" + tmdb[f.id].p : "", ...introOf(f.id), ...(tmdb[f.id] && tmdb[f.id].d ? { director: tmdb[f.id].d } : {}), ...(tmdb[f.id] && tmdb[f.id].c ? { cast: tmdb[f.id].c } : {}), ...(tmdb[f.id] && tmdb[f.id].pr ? { producer: tmdb[f.id].pr } : {}), ...(tmdb[f.id] && tmdb[f.id].w ? { writer: tmdb[f.id].w } : {}), ...(tmdb[f.id] && tmdb[f.id].i ? { pi: tmdb[f.id].i } : {}), ...(tmdb[f.id] && tmdb[f.id].tm ? { tm: tmdb[f.id].tm } : {}), url: `${AT}/movie/${f.id}/` }))
     .sort((a, b) => a.release.localeCompare(b.release) || a.title.localeCompare(b.title, "zh-Hant"));

@@ -426,11 +426,12 @@ async function refresh(m) {
         const r = await fetch(`https://www.atmovies.com.tw/movie/${code}/`, { headers: { "user-agent": "Mozilla/5.0", accept: "text/html" }, signal: AbortSignal.timeout(30000) });
         if (r.ok) {
           const d = atReleaseOf(await r.text());
-          if (d && d >= new Date(now + 8 * 3600e3 - 30 * DAY).toISOString().slice(0, 10)) { const fix = known.releaseFix(m.title, d); if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } e.rds = "at"; e.rdn = m.title; }
-          else if (e.rds === "at") { delete e.rd; delete e.rd0; delete e.rds; delete e.rdn; }
-          e.ada = now;
+          const fix = d ? known.releaseFix(m.title, d) : "";
+          if (d && (fix || d) >= new Date(now + 8 * 3600e3 - 30 * DAY).toISOString().slice(0, 10)) { if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } e.rds = "at"; e.rdn = core.stripEventWords(m.title); }
+          else if (!d && e.rds === "at") { delete e.rd; delete e.rd0; delete e.rds; delete e.rdn; } // 那一頁的日期拿掉了才清；採用過的日期不因為過了 30 天就丟
         }
-      } catch (_) { /* 連線出錯：下一輪再查 */ }
+      } catch (_) { /* 連線出錯：照下面的時間再查 */ }
+      e.ada = now; // 讀不到（404、403、連線出錯）也記：不要每一輪都去問同一頁
     }
   }
   // 片長：只查來源沒給的

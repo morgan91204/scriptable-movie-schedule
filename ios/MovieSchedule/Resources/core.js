@@ -2571,13 +2571,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
   }
   var metaLast = null;
+  var preOf = (m) => !m.comingSoon && !!m.release && m.release.slice(0, 10) > todayTPE() && !comboIs(m.title);
   function fixListRelease(m) {
     if (m) metaLast = m;
     const movies = metaLast && metaLast.movies;
     if (!movies || !moviesCache) return;
     for (const x of moviesCache) {
       const e = movies[normTitle(x.title)] || movies[normTitle(baseTitle(x.title))];
-      if (e && e.rd && e.rd0 && x.release === e.rd0) x.release = e.rd;
+      if (e && e.rd && e.rd0 && x.release === e.rd0) {
+        x.release = e.rd;
+        x.pre = preOf(x);
+      }
     }
     fixListRuntime();
   }
@@ -3812,8 +3816,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           const at = m.onlyAt || [];
           if (at.length && at.every((id) => extraIds[id])) {
             m.only = at.length === 1 && names[at[0]] ? `僅${names[at[0]].replace(/（.*）$/, "")}` : `僅 ${at.length} 間戲院`;
-            m.noShowToday = !!m.comingSoon;
-            m.comingSoon = false;
+            const presale = !!m.release && m.release.slice(0, 10) > today && !!m.next && m.next >= m.release.slice(0, 10);
+            if (!presale) {
+              m.noShowToday = !!m.comingSoon;
+              m.comingSoon = false;
+            }
           }
           merged.push(m);
         }
@@ -3841,7 +3848,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           }).catch(() => void 0));
         }
       }
-      for (const m of merged) m.pre = !m.comingSoon && !!m.release && m.release.slice(0, 10) > today && !comboIs(m.title);
+      for (const m of merged) m.pre = preOf(m);
       const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999"));
       moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
       await Promise.race([loadMeta().catch(() => null), delay(1500)]);
@@ -4581,7 +4588,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return weekFilms(movies, upcoming, todayTPE(), recent);
   }
   function hotFilms(movies, max = 20) {
-    return movies.filter((m) => !m.comingSoon && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title)).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max).map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
+    return movies.filter((m) => !m.comingSoon && !m.pre && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title)).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max).map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
   }
   var CN_NUM = { "〇": "0", 零: "0", 一: "1", 二: "2", 三: "3", 四: "4", 五: "5", 六: "6", 七: "7", 八: "8", 九: "9" };
   var searchKey = (s) => {
@@ -4847,7 +4854,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
     const rows = favs.map((fav) => {
       const m = byFid(movies, fav, (x2) => x2.title, (x2) => x2.release || void 0) || movies.find((x2) => communityKey(x2.title) === fav.key);
-      if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdOf(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
+      if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdOf(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdOf(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
       const f = fav.fest ? fests[festIds.indexOf(fav.fest.id)] : null;
       const film = f ? f.films.find((x2) => x2.id === fav.fest.film) || f.films.find((x2) => communityKey(x2.title) === fav.key) : null;
       if (f && film) return { fav, kind: "fest", target: { kind: "fest", f, film }, line: `${f.name}（${festivalStateLabel(f)}）` };
@@ -7800,7 +7807,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.22-0226",
+    version: "2026.12.22-0234",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

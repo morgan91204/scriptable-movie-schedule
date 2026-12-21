@@ -110,7 +110,7 @@ if (movies.length < 20) { console.log(`片單太短（${movies.length}），這�
 for (const m of movies) {
   const soon = m.comingSoon;
   const sub = soon ? [md(m.release) && `${md(m.release)} 上映`, "已開放場次"].filter(Boolean).join("・") : [md(m.release) && `${md(m.release)} 上映`, m.cinemaCount ? `${m.cinemaCount} 間影城` : m.only || ""].filter(Boolean).join("・");
-  await filmJob({ title: m.title, release: m.release, en: m.en, rating: m.rating, runtime: m.runtime, status: soon ? "即將上映" : "上映中", sub, credits: {} });
+  await filmJob({ title: m.title, release: m.release, en: m.en, rating: m.rating, runtime: m.runtime, status: soon ? "即將上映" : m.pre ? core.PRE_LABEL : "上映中", sub, credits: {} });
 }
 for (const u of await core.loadUpcoming().catch(() => [])) {
   if (!u.release || u.release < today) continue;

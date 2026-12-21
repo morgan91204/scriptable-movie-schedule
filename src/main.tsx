@@ -9991,7 +9991,7 @@ class App {
     const isFav = favP.some((x) => x.id === id);
     const toggleFav = () => this.toggleFavPerson({ id, name: pg.name, orig: pg.orig, img: pg.imgPath });
     // 作品只有一份清單：上映中 → 即將上映 → 其他依年份新到舊。片刻接得上台灣資料的標「上映中／即將上映／已下檔」，接不上的（2016 年以前或沒在台灣上映）不標
-    const st = (f: PersonFilm) => (!f.tw ? "" : f.tw.kind === "now" ? "now" : f.tw.kind === "soon" ? "soon" : "gone");
+    const st = (f: PersonFilm) => (!f.tw ? "" : f.tw.kind === "now" ? (f.tw.m.pre ? "soon" : "now") : f.tw.kind === "soon" ? "soon" : "gone");
     const ord = (f: PersonFilm) => (st(f) === "now" ? 0 : st(f) === "soon" ? 1 : 2);
     const all = [...pg.tw, ...pg.more].sort((x, y) => ord(x) - ord(y) || y.y - x.y);
     const count = (bit: number) => all.filter((f) => f.roles & bit).length;
