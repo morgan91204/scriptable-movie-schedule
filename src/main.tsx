@@ -168,6 +168,10 @@ const PEOPLE_TOUR = [
   { sel: ".tabbar button", fixed: 1, title: "在首頁找影人", text: "首頁的搜尋框可以直接搜尋影人；「收藏影人」會列出他們的新片，也能在那裡管理收藏。" },
 ];
 /** 特典收藏的排法：結尾的 - 是反過來排。第一個是預設 */
+const CARD_TOUR = [
+  { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
+  { sel: ".fav.share", title: "對話框可以自己寫", text: "圖上的對話框可以帶你這部片的貼文，也可以留白，到限時動態再寫字上去。" },
+];
 const GIFT_SORTS: { id: string; label: string }[] = [
   { id: "got-", label: "收到日期：新到舊" }, { id: "got+", label: "收到日期：舊到新" },
   { id: "add-", label: "加入時間：新到舊" }, { id: "add+", label: "加入時間：舊到新" },
@@ -2443,6 +2447,7 @@ class App {
   /** 寫了貼文、回覆或追蹤別人之後：還沒開通知的話問一次要不要開（只問一次；之後社群頁籤上還是有一條提醒） */
   /** 第一次從主畫面開啟：問完通知之後，邀請用 Google 登入（只問這一次；已經登入的不問） */
   peopleTipDue = false;
+  tourRan = false; // 這次打開已經出現過一段示範了（同一次打開最多一段）
   castOpenFor = ""; // 哪一部片的演員名單展開了（超過 15 位時先列 10 位）
   upForgetAsk = 0;
   askLogin(): void {
@@ -5843,7 +5848,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
@@ -8239,7 +8244,7 @@ class App {
     }
     return badges.filter((b) => rateShown(b.kind)); // App 版可以不顯示某幾種（core 的 rateShown）
   }
-  hero(e: Extras, title: string, lines: HeroLine[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }, opt?: { share?: () => void; primary?: { label: string; target: string }; noCommunity?: boolean }): string {
+  hero(e: Extras, title: string, lines: HeroLine[], fav?: { en?: string; poster?: string; fest?: FavMovie["fest"] }, rep?: { genres: string[]; en?: string; release?: string }, opt?: { share?: () => void; noCard?: boolean /* 分享鍵不是分享這部電影（影城單片頁）：不示範圖卡 */; primary?: { label: string; target: string }; noCommunity?: boolean }): string {
     if (!fav?.fest && comboIs(title)) return this.comboHero(e, title, lines, rep, opt);
     const { x, r } = e;
     if (!this.pageRoute) { const id = fav?.fest ? "" : fidKnown(title); this.pageRoute = `m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fav?.fest ? `&f=${encodeURIComponent(fav.fest.id)}&ff=${encodeURIComponent(fav.fest.film)}` : ""}`; } // 電影頁（各種）：換新版後開回這部片
@@ -8262,6 +8267,8 @@ class App {
     // 沒找到確定的預告片：不列原因（太多字），只說按鈕會開 YouTube 的搜尋結果
     if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
     // 資料不對（類別、海報、評分）：進選片頁。分享鍵右邊的「回報資料」和沒有海報時點預設圖都是它
+    if (posterUrl) this.heroPoster = { title, url: posterUrl }; // 分享圖卡用同一張
+    if (!opt?.noCard) this.cardTip();
     const openReport = () => { if (rep) this.openReport(title, rep, !!poster || !!e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), { poster, rate: rateLine(e.r) }); };
     return (
       <Hero
@@ -8284,7 +8291,7 @@ class App {
         trailerLabel={!x || x.trailerName ? "觀看預告" : "搜尋預告"}
         onTrailer={async () => Safari.open((x || (await e.px))?.trailer || search)}
       />
-    ) + (opt?.noCommunity ? "" : this.community(title, e.c) + (fav?.fest ? "" : this.related(title, rep?.release)));
+    ) + this.shareMovieDlg(title) + (opt?.noCommunity ? "" : this.community(title, e.c) + (fav?.fest ? "" : this.related(title, rep?.release)));
   }
   /** 連映場（兩部以上排在同一場）的電影頁頂端：海報疊放、資訊欄寫幾部和總片長，評分徽章的位置換成「連映內容」（一部一列，點了開那一部的頁面）。
    *  連映場不是一部片：不放評分、貼文、相關電影，這些都在各片的頁面。還沒認定是哪幾部的，只顯示片名和場次 */
@@ -8514,7 +8521,7 @@ class App {
           title: m.title, orig: tw ? tw.en : "", genres: x.genres,
           runtime: runtimeLabel(m.title, m.release || (tw ? tw.release : "") || undefined, m.runtime), rating: m.rating || (tw ? tw.rating : "") || "",
           show: [{ t: tw ? releaseLabel(m.release || tw.release || releaseOf(m.title)) : m.release ? releaseLabel(m.release) : "", nw: true }],
-        }), undefined, { genres: x.genres, en: tw ? tw.en : "", release: m.release || (tw ? tw.release : "") || releaseOf(m.title) }, { share: () => this.shareTimes(c, date, m.title) })}
+        }), undefined, { genres: x.genres, en: tw ? tw.en : "", release: m.release || (tw ? tw.release : "") || releaseOf(m.title) }, { share: () => this.shareTimes(c, date, m.title), noCard: true })}
         {hint ? <Note text={hint} /> : null}
         {/* 這一頁只有這間影城、這一天的場次：標題寫清楚是哪間、哪天；這部片在其他影城也有演的話，旁邊一個小入口去看全部 */}
         {bonus}
@@ -9755,14 +9762,15 @@ class App {
   /** 第一次看到有演職員的電影頁：在那一頁上直接示範影人功能（把演職員那一塊、名字、首頁分頁依序打亮，旁邊說明；每台裝置只出現一次）。
    *  示範由畫面那邊的 __tour 做（ui.ts）；演職員不在畫面上（簡介收起來了）就不開始，下次再說 */
   peopleTip(): void {
-    if (!IS_WEB || this.settings.peopleTourSeen || this.peopleTipDue) return;
+    if (!IS_WEB || this.settings.peopleTourSeen || this.peopleTipDue || this.tourRan) return;
     this.peopleTipDue = true;
     const depth = this.stack.length;
     (globalThis as any).setTimeout(() => {
       this.peopleTipDue = false;
       if (this.settings.peopleTourSeen || this.stack.length !== depth) return; // 已經離開那一頁就下次再說
       const start = (globalThis as any).__tour;
-      if (typeof start !== "function" || !start(PEOPLE_TOUR)) return;
+      if (this.tourRan || typeof start !== "function" || !start(PEOPLE_TOUR)) return;
+      this.tourRan = true;
       this.settings.peopleTourSeen = Date.now(); saveSettings(this.settings);
     }, 900);
   }
@@ -10873,9 +10881,100 @@ class App {
   // ── 分享 ──
   /** 分享這部電影：一段文字加連結，朋友點了會直接開到這部片的頁面（網頁版） */
   /** date：電影頁只選了一天（不是今天）時帶著，對方打開就停在那天 */
-  async shareMovie(title: string, fest?: FavMovie["fest"], date = "") {
+  movieLink(title: string, fest?: FavMovie["fest"], date = ""): string {
     const id = fest ? "" : fidKnown(title); // 連結帶上電影編號：對方開到的一定是同一部（同名的別部片不會開錯）；舊連結沒有這一段，照舊用片名
-    const url = `${SITE_URL}/s?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}${date ? `&d=${date}` : ""}`;
+    return `${SITE_URL}/s?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}${date ? `&d=${date}` : ""}`;
+  }
+  /** 電影頁的分享鍵：網頁版先問要傳文字和連結、還是做成圖卡（跟貼文的小飛機同一種選單）；連映場和其他版本直接傳文字 */
+  movieShareAsk: { title: string; fest?: FavMovie["fest"]; date: string } | null = null;
+  async shareMovie(title: string, fest?: FavMovie["fest"], date = "") {
+    if (IS_WEB && (ShareSheet as any).movieImage && (fest || !comboIs(title))) { this.movieShareAsk = { title, fest, date }; return; }
+    await this.shareMovieText(title, fest, date);
+  }
+  shareMovieDlg(title: string): string {
+    const a = this.movieShareAsk;
+    if (!a || a.title !== title) return "";
+    const close = () => { this.movieShareAsk = null; };
+    return (
+      <div class="dlg-wrap">
+        <div class="dlg-bg" onTap={close}></div>
+        <div class="dlg" role="dialog" aria-modal="true" aria-label="分享這部電影">
+          <div class="dlg-tx"><b>分享這部電影</b><p>傳給片友用文字和連結；發限時動態用圖卡。</p></div>
+          <div class="dlg-act col">
+            <button type="button" class="ok" onTap={async () => { close(); await this.shareMovieText(a.title, a.fest, a.date); }}>傳文字和連結</button>
+            <button type="button" onTap={() => { close(); useEvent("mcard"); this.go(() => this.movieCardView(a.title, a.fest, a.date), "產生圖卡…"); }}>分享圖卡</button>
+            <button type="button" onTap={close}>取消</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  /** 電影圖卡（滿版海報＋對話框＋片刻標記和 QR Code）：選尺寸、對話框要帶自己的貼文還是留白（留白的到限時動態自己寫字），預覽後分享或存圖。
+   *  海報跟電影頁同一張（heroPoster：電影頁正在用的那張；沒有才問 moviePoster）；頭像用自己的，沒登入用片刻的預設頭像；不放暱稱、評分（使用者定的） */
+  heroPoster = { title: "", url: "" };
+  movieCardBlank = false; // 對話框留白（有自己的貼文時才有得選）
+  async movieCardView(title: string, fest?: FavMovie["fest"], date = ""): Promise<string> {
+    const sheet = ShareSheet as any;
+    this.makeBegin("產生電影圖卡");
+    let url = "", mine = "";
+    const kind = this.yearKind;
+    try {
+      const signed = signedIn();
+      const [me, poster, notes] = await this.makeAll<any>([
+        (signed ? social<{ user: Profile | null }>("me").then((r) => r.user).catch(() => null) : Promise.resolve(null)),
+        (this.heroPoster.title === title && this.heroPoster.url ? Promise.resolve(this.heroPoster.url) : fest ? Promise.resolve("") : moviePoster(title).catch(() => "")),
+        (signed && !fest ? loadNotes(title).catch(() => null) : Promise.resolve(null)),
+      ], "準備海報", 0.4);
+      const post = notes ? (notes.notes as ReviewNote[]).filter((n) => n.mine && !n.r && !n.del && !n.sp && n.x).sort((a, b) => b.at - a.at)[0] : null; // 自己最新的一則貼文；有雷的不帶
+      mine = post ? notePlain(post.x) : "";
+      const by = me as Profile | null;
+      url = await sheet.movieImage({
+        title, poster: poster || "", link: this.movieLink(title, fest, date), scan: "掃描看這部片",
+        name: by ? by.name : "", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬", photo: by ? by.ph || "" : "",
+        text: mine && !this.movieCardBlank ? mine : "",
+      }, kind).catch(() => "");
+    } finally { this.makeEnd(); }
+    const file = "pianke-movie.png", canSend = !!(sheet.canSendImage && sheet.canSendImage());
+    const send = (save: boolean) => async () => {
+      const r = await sheet.sendImage(url, file, save, "");
+      if (r !== "fail") useEvent("mshare");
+      if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+    };
+    return (
+      <Page title="分享圖卡" subtitle={`《${title}》`} onBack={() => this.back()}>
+        <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} />
+        {mine ? <Seg active={this.movieCardBlank ? "blank" : "post"} items={[{ id: "post", label: "帶我的貼文" }, { id: "blank", label: "對話框留白" }]} onPick={(id) => { this.movieCardBlank = id === "blank"; }} /> : null}
+        <Section hint={(mine && !this.movieCardBlank ? "貼文太長只放前面約 30 個字。" : "對話框是空的，發限時動態時可以自己寫字上去。") + "QR Code 會連到這部片的頁面。"}>
+          {url ? <div class={"yr-pv " + kind}><img src={url} alt={`《${title}》的圖卡`} /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
+          {url ? (
+            <div class="yr-btns">
+              {canSend ? <Button label="分享" onTap={send(false)} /> : null}
+              <Button kind={canSend ? "secondary" : undefined} label="儲存圖片" onTap={send(true)} />
+            </div>
+          ) : null}
+        </Section>
+      </Page>
+    );
+  }
+  /** 第一次看到有分享鍵的電影頁：示範分享可以做成圖卡（每台裝置一次；寫法照 peopleTip，同一次打開只出現一段示範） */
+  cardTipDue = false;
+  cardTip(): void {
+    if (!IS_WEB || this.settings.cardTourSeen || this.cardTipDue || this.tourRan || !(ShareSheet as any).movieImage) return;
+    this.cardTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.cardTipDue = false;
+      if (this.settings.cardTourSeen || this.tourRan || this.stack.length !== depth || this.movieShareAsk) return;
+      const ae = (globalThis as any).document?.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; // 正在打字就下次再說
+      if ((globalThis as any).document?.querySelector(".dlg-wrap")) return; // 有確認框
+      const start = (globalThis as any).__tour;
+      if (typeof start !== "function" || !start(CARD_TOUR)) return;
+      this.tourRan = true;
+      this.settings.cardTourSeen = Date.now(); saveSettings(this.settings);
+    }, 1600);
+  }
+  async shareMovieText(title: string, fest?: FavMovie["fest"], date = "") {
+    const url = this.movieLink(title, fest, date);
     const day = date ? dateLabel(date).replace(/ .*$/, "") : "";
     await ShareSheet.present([`《${title}》${fest ? `｜${fest.name}` : ""}${day ? `｜${day}的場次` : ""}\n場次、評分、預告都在「片刻」：\n${url}`]);
   }

@@ -36,6 +36,7 @@ export interface Pick {
 export interface Settings {
   diarySort?: string; // 片單、貼文清單的排法（DIARY_SORTS 的 id）
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
+  cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   favorites: string[];
   plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒評分、記觀影日期用）；跟著帳號同步
@@ -5580,7 +5581,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
+export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
