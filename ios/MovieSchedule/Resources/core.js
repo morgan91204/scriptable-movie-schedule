@@ -247,6 +247,7 @@
     findShowtimes: () => findShowtimes,
     findShowtimesMulti: () => findShowtimesMulti,
     fmt: () => fmt,
+    foldFormatTitles: () => foldFormatTitles,
     forceServed: () => forceServed,
     foregroundTask: () => foregroundTask,
     forgetMyVotes: () => forgetMyVotes,
@@ -457,6 +458,7 @@
     spoilNote: () => spoilNote,
     streamUrl: () => streamUrl,
     stripEventWords: () => stripEventWords,
+    stripFormatWords: () => stripFormatWords,
     syncApply: () => syncApply,
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
@@ -1857,7 +1859,40 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       for (const [d, day] of Object.entries(at.days[code] || {})) if (day && day.movies && day.movies.length) schedules[d] = day.movies;
       if (Object.keys(schedules).length) all[id] = { schedules, notice: "" };
     }
+    for (const id of Object.keys(all)) {
+      const sch = all[id].schedules || {};
+      if (!Object.keys(sch).some((d) => sch[d].some((m) => stripFormatWords(m.title) !== m.title))) continue;
+      const schedules = {};
+      for (const d of Object.keys(sch)) schedules[d] = foldFormatTitles(sch[d]);
+      all[id] = { ...all[id], schedules };
+    }
     return all;
+  }
+  function foldFormatTitles(list) {
+    if (!list.some((m) => stripFormatWords(m.title) !== m.title)) return list;
+    const out = [];
+    const at = {};
+    for (const m of list.slice().sort((a, b) => (stripFormatWords(a.title) === a.title ? 0 : 1) - (stripFormatWords(b.title) === b.title ? 0 : 1))) {
+      const t = stripFormatWords(m.title), k = normTitle(t), to = at[k];
+      if (!to) {
+        out.push(at[k] = t === m.title ? m : { ...m, title: t, versions: m.versions.slice() });
+        continue;
+      }
+      if (to === list.find((x) => x === to)) {
+        const c = { ...to, versions: to.versions.slice() };
+        out[out.indexOf(to)] = c;
+        at[k] = c;
+      }
+      const tgt = at[k];
+      for (const v of m.versions || []) {
+        const same = tgt.versions.findIndex((x) => x.label === v.label);
+        if (same < 0) tgt.versions.push(v);
+        else tgt.versions[same] = { ...tgt.versions[same], times: Array.from(/* @__PURE__ */ new Set([...tgt.versions[same].times, ...v.times])).sort() };
+      }
+      if (!tgt.runtime && m.runtime) tgt.runtime = m.runtime;
+    }
+    const pos = (m) => list.findIndex((x) => normTitle(stripFormatWords(x.title)) === normTitle(m.title));
+    return out.sort((a, b) => pos(a) - pos(b));
   }
   async function atChainDays(c) {
     const data = await loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
@@ -3557,7 +3592,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const w = eventWordOf(title);
     return w ? versions.map((v) => ({ ...v, label: !v.label || v.label === "一般場" ? w : v.label.indexOf(w) >= 0 ? v.label : `${w} ${v.label}` })) : versions;
   };
-  var sameMovieKey = (title) => normTitle(baseTitle(stripEventWords(title)).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
+  var FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
+  var FORMAT_PAREN = new RegExp("\\s*[(（\\[【]\\s*" + FORMAT_WORD + "(?:[\\s\\-－&＆+＋、,，/／]*" + FORMAT_WORD + ")*\\s*[)）\\]】]\\s*$", "i");
+  var FORMAT_BARE = /[\s_＿\-－]*(?:2D|3D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+  var stripFormatWords = memoStr(stripFormatRaw);
+  function stripFormatRaw(title) {
+    let t = String(title || "");
+    for (let i = 0; i < 3; i++) {
+      const b = t;
+      t = t.replace(FORMAT_PAREN, "").replace(FORMAT_BARE, "");
+      if (t === b) break;
+    }
+    t = t.trim();
+    return Array.from(t).length >= 2 ? t : String(title || "");
+  }
+  var sameMovieKey = (title) => normTitle(stripFormatWords(baseTitle(stripFormatWords(stripEventWords(title)))) || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
   function mergeSameMovies(list, idOf) {
     const groups = [];
     const byId = {};
@@ -7735,7 +7784,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.21-1818",
+    version: "2026.12.21-1848",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

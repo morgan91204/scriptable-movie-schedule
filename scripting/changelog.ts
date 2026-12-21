@@ -7,6 +7,7 @@ export const CHANGELOG: ChangeEntry[] = [
     id: "2026-12-21",
     date: "2026/12/21",
     items: [
+      { kind: "better", text: "影城把放映格式寫進片名的場次（例如「復仇者聯盟:末日崛起(INFINITY VISION)」）不再另外列成一部片：併回原本那部電影的頁面，場次上的版本標示（INFINITY VISION、MX4D…）照舊" },
       { kind: "better", text: "iPhone 上重開片刻比較快：電影、場次這些資料以前常常存不下、每次都要重新下載，現在換了存放的地方" },
       { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」，追蹤按鈕寫「回追」；不公開帳號改用鎖頭圖示" },
       { kind: "better", text: "首頁的「依電影找」一律開現正上映的全部電影，不會停在上次看的分類、搜尋或排序" },

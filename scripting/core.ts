@@ -860,7 +860,36 @@ async function chainAll(): Promise<Record<string, MultiDay> | null> {
     for (const [d, day] of Object.entries(at.days[code] || {})) if (day && day.movies && day.movies.length) schedules[d] = day.movies;
     if (Object.keys(schedules).length) all[id] = { schedules, notice: "" };
   }
+  // 戲院把放映格式寫進片名、另列一筆的（in89 嘉義的「復仇者聯盟:末日崛起(INFINITY VISION)」）：是同一部片，併回去；版本標籤照舊
+  for (const id of Object.keys(all)) {
+    const sch = all[id].schedules || {};
+    if (!Object.keys(sch).some((d) => sch[d].some((m) => stripFormatWords(m.title) !== m.title))) continue;
+    const schedules: Record<string, Movie[]> = {};
+    for (const d of Object.keys(sch)) schedules[d] = foldFormatTitles(sch[d]);
+    all[id] = { ...all[id], schedules };
+  }
   return all;
+}
+/** 一間影城一天的片單裡，片名只多了放映格式的併進同一部（沒有另一筆就只改片名）；同名的版本標籤把時刻合在一起 */
+export function foldFormatTitles(list: Movie[]): Movie[] {
+  if (!list.some((m) => stripFormatWords(m.title) !== m.title)) return list;
+  const out: Movie[] = [];
+  const at: Record<string, Movie> = {};
+  for (const m of list.slice().sort((a, b) => (stripFormatWords(a.title) === a.title ? 0 : 1) - (stripFormatWords(b.title) === b.title ? 0 : 1))) {
+    const t = stripFormatWords(m.title), k = normTitle(t), to = at[k];
+    if (!to) { out.push((at[k] = t === m.title ? m : { ...m, title: t, versions: m.versions.slice() })); continue; }
+    if (to === list.find((x) => x === to)) { const c = { ...to, versions: to.versions.slice() }; out[out.indexOf(to)] = c; at[k] = c; }
+    const tgt = at[k];
+    for (const v of m.versions || []) {
+      const same = tgt.versions.findIndex((x) => x.label === v.label);
+      if (same < 0) tgt.versions.push(v);
+      else tgt.versions[same] = { ...tgt.versions[same], times: Array.from(new Set([...tgt.versions[same].times, ...v.times])).sort() };
+    }
+    if (!tgt.runtime && m.runtime) tgt.runtime = m.runtime;
+  }
+  // 照原本的順序排（併掉的那一筆拿掉）
+  const pos = (m: Movie) => list.findIndex((x) => normTitle(stripFormatWords(x.title)) === normTitle(m.title));
+  return out.sort((a, b) => pos(a) - pos(b));
 }
 /** 開眼的戲院有官網場次時，合併後的場次（chainAll）；沒有官網場次就是 null（照舊只用開眼） */
 async function atChainDays(c: Cinema): Promise<Record<string, Movie[]> | null> {
@@ -2753,7 +2782,19 @@ const eventLabels = (title: string, versions: Version[]): Version[] => {
   const w = eventWordOf(title);
   return w ? versions.map((v) => ({ ...v, label: !v.label || v.label === "一般場" ? w : v.label.indexOf(w) >= 0 ? v.label : `${w} ${v.label}` })) : versions;
 };
-const sameMovieKey = (title: string) => normTitle(baseTitle(stripEventWords(title)).replace(/[\s(（\[【_-]*(?:2D|3D|IMAX|4DX)(?:版)?[)）\]】]?\s*$/i, "") || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
+/** 片名結尾標的放映格式（影廳認證、音效、座椅：「復仇者聯盟:末日崛起(INFINITY VISION)」「…2D」「…【IMAX 3D】」）：不是片名的一部分。
+ *  括號裡要全部都是格式字才去掉；沒有括號的只認不會跟片名混淆的幾個。只用在清單併列和找片，不改片名鍵 */
+const FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
+const FORMAT_PAREN = new RegExp("\\s*[(（\\[【]\\s*" + FORMAT_WORD + "(?:[\\s\\-－&＆+＋、,，/／]*" + FORMAT_WORD + ")*\\s*[)）\\]】]\\s*$", "i");
+const FORMAT_BARE = /[\s_＿\-－]*(?:2D|3D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+export const stripFormatWords = memoStr(stripFormatRaw);
+function stripFormatRaw(title: string): string {
+  let t = String(title || "");
+  for (let i = 0; i < 3; i++) { const b = t; t = t.replace(FORMAT_PAREN, "").replace(FORMAT_BARE, ""); if (t === b) break; }
+  t = t.trim();
+  return Array.from(t).length >= 2 ? t : String(title || "");
+}
+const sameMovieKey = (title: string) => normTitle(stripFormatWords(baseTitle(stripFormatWords(stripEventWords(title)))) || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
 /** 場次通把各家戲院取的不同片名當成不同的片（沙丘／沙丘(重映版)／沙丘_經典重映、來自深淵的「神祕／神秘」）：
  *  去掉裝飾字後片名相同、片長也差不多（差 5 分鐘以內，或有一邊不知道）的併成一筆。
  *  留下片名最單純的那一筆當代表，其他的記在 alts；影城數相加，只要有一筆在上映就算上映中 */

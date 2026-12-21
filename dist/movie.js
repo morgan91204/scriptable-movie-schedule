@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.21-1818
+// @movie-schedule-app 電影行程 v2026.12.21-1848
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -59,6 +59,20 @@ var TWP_KEEP = 7 * 864e5;
 var EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
 var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_WORD + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
 var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_WORD + "\\s*$");
+var FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
+var FORMAT_PAREN = new RegExp("\\s*[(（\\[【]\\s*" + FORMAT_WORD + "(?:[\\s\\-－&＆+＋、,，/／]*" + FORMAT_WORD + ")*\\s*[)）\\]】]\\s*$", "i");
+var FORMAT_BARE = /[\s_＿\-－]*(?:2D|3D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+var stripFormatWords = memoStr(stripFormatRaw);
+function stripFormatRaw(title) {
+  let t = String(title || "");
+  for (let i = 0; i < 3; i++) {
+    const b = t;
+    t = t.replace(FORMAT_PAREN, "").replace(FORMAT_BARE, "");
+    if (t === b) break;
+  }
+  t = t.trim();
+  return Array.from(t).length >= 2 ? t : String(title || "");
+}
 var showtimesAt = Date.now();
 var RATE_HIDDEN = (() => {
   try {
@@ -2772,6 +2786,7 @@ var CHANGELOG = [
     id: "2026-12-21",
     date: "2026/12/21",
     items: [
+      { kind: "better", text: "影城把放映格式寫進片名的場次（例如「復仇者聯盟:末日崛起(INFINITY VISION)」）不再另外列成一部片：併回原本那部電影的頁面，場次上的版本標示（INFINITY VISION、MX4D…）照舊" },
       { kind: "better", text: "iPhone 上重開片刻比較快：電影、場次這些資料以前常常存不下、每次都要重新下載，現在換了存放的地方" },
       { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」，追蹤按鈕寫「回追」；不公開帳號改用鎖頭圖示" },
       { kind: "better", text: "首頁的「依電影找」一律開現正上映的全部電影，不會停在上次看的分類、搜尋或排序" },
