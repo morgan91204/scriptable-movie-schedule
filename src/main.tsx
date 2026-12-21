@@ -3252,6 +3252,15 @@ class App {
   topRank(es: DiaryEntry[]): DiaryEntry[] {
     return es.filter((e) => e.s > 0 && !e.priv).sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen) || a.k.localeCompare(b.k));
   }
+  /** 產圖的進度視窗（web/shim.ts 的 prog）：查海報這一段先開、一張一張往前走到一半，畫圖那一段由 ShareSheet 接著同一條進度條跑完。
+   *  用法：makeBegin → await this.makeAll(...) → await sheet.xxxImage(...) → makeEnd。很快做完（有快取）就不會跳出來 */
+  makeBegin(title: string): void { const sh = ShareSheet as any; if (sh.progBegin) sh.progBegin(title, "準備中…"); }
+  makeEnd(): void { const sh = ShareSheet as any; if (sh.progEnd) sh.progEnd(); }
+  makeAll<T>(jobs: Promise<T>[], label: string, upto = 0.5): Promise<T[]> {
+    const sh = ShareSheet as any; let done = 0;
+    const n = jobs.length, tick = () => { done++; if (sh.progSet) sh.progSet(upto * done / n, `${label} ${done}/${n}`); };
+    return Promise.all(jobs.map((j) => j.then((v) => { tick(); return v; }, (e) => { tick(); throw e; })));
+  }
   /** 要畫進分享圖裡的海報（年度回顧、前十、16 格共用）：先用片刻平常顯示的那一張（cardImgOk：畫得進去的來源）；
    *  畫不進去的才照「這部片是哪一部」的認定去 TMDB 拿（跟特典配圖同一條路）；都沒有就只寫片名 */
   async topPoster(e: DiaryEntry): Promise<string> {
@@ -3292,7 +3301,8 @@ class App {
         </Page>
       );
     const quick = <T,>(job: Promise<T>, ms: number, fb: T) => Promise.race([job.catch(() => fb), sleep(ms).then(() => fb)]);
-    const posters = await Promise.all(items.map((e) => quick(this.topPoster(e), 15000, "")));
+    this.makeBegin("產生年度前十的圖");
+    const posters = await this.makeAll(items.map((e) => quick(this.topPoster(e), 15000, "")), "整理海報");
     const shareable = !!(user && user.pub && !user.hidden);
     const title = items.length >= 10 ? `${year} 年度前十` : `${year} 年度前 ${items.length}`;
     const spec = {
@@ -3302,6 +3312,7 @@ class App {
     };
     useEvent("year");
     const kind = this.yearKind, url: string = sheet.topImage ? await sheet.topImage(spec, kind).catch(() => "") : "";
+    this.makeEnd();
     const file = `pianke-${year}-top-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
     const text = `我的${title} 🎬\n` + items.map((e, i) => `${i + 1}. 《${e.title}》`).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度前十`;
     const send = (save: boolean) => async () => {
@@ -3451,7 +3462,8 @@ class App {
         </Page>
       );
     const quick = <T,>(job: Promise<T>, ms: number, fb: T) => Promise.race([job.catch(() => fb), sleep(ms).then(() => fb)]);
-    const posters = await Promise.all(cells.map((x) => (x.k && byK[x.k] ? quick(this.topPoster(byK[x.k]), 15000, "") : Promise.resolve(""))));
+    this.makeBegin("產生 16 格的圖");
+    const posters = await this.makeAll(cells.map((x) => (x.k && byK[x.k] ? quick(this.topPoster(byK[x.k]), 15000, "") : Promise.resolve(""))), "整理海報");
     const shareable = !!(user && user.pub && !user.hidden);
     const title = `我的 ${year} 電影 16 格`;
     const spec = {
@@ -3461,6 +3473,7 @@ class App {
     };
     useEvent("year");
     const kind = this.yearKind, url: string = filled.length && sheet.gridImage ? await sheet.gridImage(spec, kind).catch(() => "") : "";
+    this.makeEnd();
     const file = `pianke-${year}-16-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
     const text = `${title} 🎬\n` + cells.filter((x) => x.k && byK[x.k]).map((x) => `${x.t}：《${byK[x.k].title}》`).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}電影16格`;
     const send = (save: boolean) => async () => {
@@ -3626,10 +3639,11 @@ class App {
     // 今年最愛：分數最高的五部（同分看誰比較晚看）；設成只有自己看得到的不放，免得分享出去
     const top = rated.filter((e) => !e.priv).sort((a, b) => b.s - a.s || b.seen.localeCompare(a.seen)).slice(0, 5);
     const quick = <T,>(job: Promise<T>, ms: number, fb: T) => Promise.race([job.catch(() => fb), sleep(ms).then(() => fb)]);
+    this.makeBegin("產生年度回顧圖");
     const [posters, genreLists] = await Promise.all([
       // 海報要畫進圖裡：見 topPoster
       Promise.all(top.map((e) => quick(this.topPoster(e), 15000, ""))),
-      Promise.all(es.slice(0, 120).map((e) => quick(movieGenres(e.title, releaseOf(e.title) || undefined), 6000, [] as string[]))),
+      this.makeAll(es.slice(0, 120).map((e) => quick(movieGenres(e.title, releaseOf(e.title) || undefined), 6000, [] as string[])), "整理這一年看的片"),
     ]);
     const gcount: Record<string, number> = {};
     for (const gs of genreLists) for (const g of gs) gcount[g] = (gcount[g] || 0) + 1;
@@ -3653,6 +3667,7 @@ class App {
     };
     useEvent("year");
     const kind = this.yearKind, url: string = await sheet.yearImage(spec, kind).catch(() => "");
+    this.makeEnd();
     const file = `pianke-${year}-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
     // 貼文文字：這一年的幾個數字＋個人頁連結，跟圖片一起分享出去；可以自己改。平均分數寫明是「我給的」，免得被當成片子的評分
     const avg = rated.length ? (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1) : "";
@@ -7339,8 +7354,9 @@ class App {
   async quickShareNote(title: string, n: ReviewNote, up?: ReviewNote): Promise<void> {
     const sheet = ShareSheet as any;
     if (!IS_WEB || !sheet.noteImage || !(sheet.canSendImage && sheet.canSendImage())) { this.go(() => this.noteShareView(title, n, up), "產生圖卡…"); return; }
-    const spec = await this.noteCardSpec(title, n, up);
-    const url: string = await sheet.noteImage(spec).catch(() => "");
+    this.makeBegin("產生貼文圖卡");
+    let spec: Awaited<ReturnType<App["noteCardSpec"]>>, url = "";
+    try { spec = await this.noteCardSpec(title, n, up); url = await sheet.noteImage(spec).catch(() => ""); } finally { this.makeEnd(); }
     const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} / 10`) + `\n${spec.link}`) : "fail";
     if (r === "shared") useEvent("nshare");
     else if (r === "fail") this.go(() => this.noteShareView(title, n, up), "產生圖卡…");
@@ -7348,8 +7364,9 @@ class App {
   async noteShareView(title: string, n: ReviewNote, up?: ReviewNote): Promise<string> {
     const sheet = ShareSheet as any;
     if (!IS_WEB || !sheet.noteImage) return <Page title="分享貼文" onBack={() => this.back()}><Section><Note text="貼文圖卡目前只有網頁版有。" /></Section></Page>;
-    const spec = await this.noteCardSpec(title, n, up);
-    const url: string = await sheet.noteImage(spec).catch(() => "");
+    this.makeBegin("產生貼文圖卡");
+    let spec: Awaited<ReturnType<App["noteCardSpec"]>>, url = "";
+    try { spec = await this.noteCardSpec(title, n, up); url = await sheet.noteImage(spec).catch(() => ""); } finally { this.makeEnd(); }
     const file = `pianke-note.png`, canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
       const r = await sheet.sendImage(url, file, save, "");
@@ -8944,7 +8961,9 @@ class App {
     const sheet = ShareSheet as any, own = stubHasOwn(x.cinema);
     const specs = this.stubSpecs(x), at = Math.min(this.stubAt, specs.length - 1);
     // 每一張都先畫好：按下去才畫的話，瀏覽器會覺得已經不是點擊當下，不讓跳分享選單
-    const urls: string[] = sheet.stubImage ? await Promise.all(specs.map((sp) => sheet.stubImage(sp).catch(() => ""))) : [];
+    this.makeBegin("產生紀念票");
+    const urls: string[] = sheet.stubImage ? await this.makeAll(specs.map((sp) => sheet.stubImage(sp).catch(() => "") as Promise<string>), "畫紀念票", 1) : [];
+    this.makeEnd();
     const url = urls[at] || "", many = specs.length > 1;
     const file = (i: number) => `pianke-ticket${many ? "-" + (i + 1) : ""}.png`;
     const canShare = !!(sheet.canSendImage && sheet.canSendImage());

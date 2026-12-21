@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.21-2208
+// @movie-schedule-app 電影行程 v2026.12.21-2217
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1582,6 +1582,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cb-bar i{position:absolute;top:0;bottom:0;left:-40%;width:40%;border-radius:2px;background:var(--accent);animation:cb-run 1.1s ease-in-out infinite}
 @keyframes cb-run{to{left:100%}}
 @media (prefers-reduced-motion:reduce){.cb-bar i{animation-duration:2.4s}}
+/* 產圖的進度視窗（web/shim.ts 的 prog）：有確定進度的橫條，不是來回跑的那種 */
+.pg-bar{height:6px;margin-top:14px;border-radius:3px;background:var(--chip);overflow:hidden}
+.pg-bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--accent);transition:width .25s ease-out}
+.pg-dlg .dlg-tx{padding-bottom:20px}.pg-dlg .dlg-tx p{text-align:center;min-height:1.5em}
 .sw{flex:none;width:32px;height:32px;padding:0;border-radius:50%;border:3px solid transparent}
 .sw.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--card) inset}
 .nt-by{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:var(--t-sub2);font-weight:600;color:var(--fg)}
@@ -2788,6 +2792,7 @@ var CHANGELOG = [
     items: [
       { kind: "better", text: "年度 16 格、年度前十、年度回顧的圖：海報跟清單、電影頁用同一張（之前有些片在圖上會換成別的版本，例如《無用之人》變成英文版海報）" },
       { kind: "better", text: "點進電影頁、影城頁比較快" },
+      { kind: "better", text: "產生圖片的時候（年度回顧、年度前十、16 格、貼文圖卡、觀影紀念票）會跳出進度條，看得到做到哪裡，不用猜是不是當掉了" },
       { kind: "better", text: "影城把放映格式寫進片名的場次（例如「復仇者聯盟:末日崛起(INFINITY VISION)」）不再另外列成一部片：併回原本那部電影的頁面，場次上的版本標示（INFINITY VISION、MX4D…）照舊" },
       { kind: "better", text: "iPhone 上重開片刻比較快：電影、場次這些資料以前常常存不下、每次都要重新下載，現在換了存放的地方" },
       { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」，追蹤按鈕寫「回追」；不公開帳號改用鎖頭圖示" },

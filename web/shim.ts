@@ -467,6 +467,41 @@ function imgFrom(src: string, cors: boolean): Promise<HTMLImageElement | null> {
 }
 /** 載入要畫進畫布的圖。別的網站的圖（海報）：iPhone 的 Safari 如果先前在清單上用一般方式載過同一張，
  *  會拿那份「不能畫進畫布」的快取來用而失敗——所以網址後面加個記號當成另一張，並先整張抓下來再畫；抓不到再退回一般載法 */
+// ── 產圖的進度視窗（使用者定的，2026-12）──
+// 任何要畫圖的地方（年度回顧、前十、16 格、貼文圖卡、紀念票、個人頁圖卡）都跳一個有進度條的視窗、擋住後面的按鈕：
+// 畫一張圖要先查海報、下載字型和圖片，可能好幾秒，沒有反應的話使用者會以為當機、一直重按。
+// 0.3 秒內做完的（已經畫過、有快取）不跳。可以巢狀：App 那邊先開（查海報那一段），畫圖這一段接著同一條進度條跑完。
+const prog = { depth: 0, el: null as HTMLElement | null, frac: 0, title: "", sub: "", base: 0, total: 0, done: 0, show: 0 as any, kill: 0 as any };
+const progPaint = () => {
+  if (!prog.el) return;
+  const pct = Math.round(Math.max(0.03, Math.min(1, prog.frac)) * 100);
+  (prog.el.querySelector(".pg-bar i") as HTMLElement).style.width = pct + "%";
+  prog.el.querySelector(".pg-bar")!.setAttribute("aria-valuenow", String(pct));
+  prog.el.querySelector("b")!.textContent = prog.title; prog.el.querySelector("p")!.textContent = prog.sub;
+};
+const progClose = () => { clearTimeout(prog.show); clearTimeout(prog.kill); if (prog.el) prog.el.remove(); prog.el = null; prog.depth = 0; };
+function progBegin(title: string, sub = ""): void {
+  if (prog.depth++ > 0) { if (prog.total === prog.done) { prog.base = prog.frac; prog.total = prog.done = 0; if (sub) { prog.sub = sub; progPaint(); } } return; } // 已經開著：接著跑，不另外開一個
+  prog.frac = 0; prog.base = 0; prog.total = prog.done = 0; prog.title = title; prog.sub = sub;
+  prog.show = setTimeout(() => {
+    if (!prog.depth || prog.el) return;
+    const el = document.createElement("div"); el.className = "dlg-wrap pg-dlg";
+    el.innerHTML = '<div class="dlg-bg"></div><div class="dlg" role="alertdialog" aria-modal="true" aria-live="polite" aria-label="產生圖片中"><div class="dlg-tx"><b></b><p></p><div class="pg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>';
+    document.body.appendChild(el); prog.el = el; progPaint();
+  }, 300);
+  prog.kill = setTimeout(progClose, 60e3); // 保險：再怎樣也不會卡著不關
+}
+/** 進度只會往前；frac 是 0～1 */
+function progSet(frac: number, sub?: string): void { if (!prog.depth) return; prog.frac = Math.max(prog.frac, Math.min(1, frac)); if (sub !== undefined) prog.sub = sub; progPaint(); }
+function progEnd(): void { if (prog.depth > 0 && --prog.depth === 0) progClose(); }
+/** 畫圖這一段：圖片一張一張載好就往前（從目前的進度走到九成），最後轉檔 */
+const progImg = (): void => { if (!prog.depth || !prog.total) return; progSet(prog.base + (0.92 - prog.base) * (0.1 + 0.9 * prog.done / prog.total), `讀取圖片 ${prog.done}/${prog.total}`); };
+async function withProg<T>(title: string, job: () => Promise<T>): Promise<T> {
+  progBegin(title, "準備中…");
+  try { const r = await job(); progSet(1, "完成"); return r; } finally { progEnd(); }
+}
+g.ShareSheet.progBegin = progBegin; g.ShareSheet.progSet = progSet; g.ShareSheet.progEnd = progEnd;
+
 /** 開眼、IMDb 的海報不准別的網站畫進畫布：改經過自己網站轉一手（worker.js 的 posterImg；規則跟 src/core.ts 的 cardImgOk 同一套） */
 const cardSrc = (u: string): string => {
   const m = u.match(/^https:\/\/www\.atmovies\.com\.tw(\/photo\d*\/[\w-]{1,40}\/[\w.-]{1,80}\.(?:jpe?g|png|webp))$/i);
@@ -476,6 +511,10 @@ const cardSrc = (u: string): string => {
 };
 async function loadImg(src: string, cors: boolean): Promise<HTMLImageElement | null> {
   if (!src) return null;
+  prog.total++; progImg();
+  try { return await loadImgRaw(src, cors); } finally { prog.done++; progImg(); }
+}
+async function loadImgRaw(src: string, cors: boolean): Promise<HTMLImageElement | null> {
   if (cors) src = cardSrc(src);
   if (!cors) return imgFrom(src, false);
   const u = src + (src.indexOf("?") >= 0 ? "&" : "?") + "cv=1";
@@ -841,7 +880,7 @@ const noteUrls: Record<string, string> = {};
 g.ShareSheet.noteImage = async (spec: NoteSpec): Promise<string> => {
   const key = JSON.stringify(spec);
   if (noteUrls[key]) return noteUrls[key];
-  const blob = await noteCard(spec).catch(() => null);
+  const blob = await withProg("產生貼文圖卡", () => noteCard(spec)).catch(() => null);
   return blob ? (noteUrls[key] = URL.createObjectURL(blob)) : "";
 };
 /** 畫觀影紀念票（一個座位一張），回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
@@ -849,7 +888,7 @@ const stubUrls: Record<string, string> = {};
 g.ShareSheet.stubImage = async (spec: StubSpec): Promise<string> => {
   const key = JSON.stringify(spec);
   if (stubUrls[key]) return stubUrls[key];
-  const blob = await stubCard(spec, cardFont).catch(() => null);
+  const blob = await withProg("產生紀念票", () => stubCard(spec, cardFont)).catch(() => null);
   return blob ? (stubUrls[key] = URL.createObjectURL(blob)) : "";
 };
 /** 一次把好幾張圖交給分享選單；這台不能分享圖片就一張一張存成檔案 */
@@ -870,21 +909,21 @@ g.ShareSheet.sendImages = async (urls: string[], names: string[], save = false):
 g.ShareSheet.yearImage = async (spec: YearSpec, kind: "story" | "post"): Promise<string> => {
   const key = kind + JSON.stringify(spec);
   if (yearUrls[key]) return yearUrls[key];
-  const blob = await yearCard(spec, kind).catch(() => null);
+  const blob = await withProg("產生年度回顧圖", () => yearCard(spec, kind)).catch(() => null);
   return blob ? (yearUrls[key] = URL.createObjectURL(blob)) : "";
 };
 /** 畫年度前十的圖 */
 g.ShareSheet.topImage = async (spec: TopSpec, kind: "story" | "post"): Promise<string> => {
   const key = "top" + kind + JSON.stringify(spec);
   if (yearUrls[key]) return yearUrls[key];
-  const blob = await topCard(spec, kind).catch(() => null);
+  const blob = await withProg("產生年度前十的圖", () => topCard(spec, kind)).catch(() => null);
   return blob ? (yearUrls[key] = URL.createObjectURL(blob)) : "";
 };
 /** 畫年度 16 格的圖 */
 g.ShareSheet.gridImage = async (spec: GridSpec, kind: "story" | "post"): Promise<string> => {
   const key = "grid" + kind + JSON.stringify(spec);
   if (yearUrls[key]) return yearUrls[key];
-  const blob = await gridCard(spec, kind).catch(() => null);
+  const blob = await withProg("產生 16 格的圖", () => gridCard(spec, kind)).catch(() => null);
   return blob ? (yearUrls[key] = URL.createObjectURL(blob)) : "";
 };
 function saveBlob(blob: Blob, name: string) {

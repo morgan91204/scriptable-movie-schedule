@@ -1329,6 +1329,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cb-bar i{position:absolute;top:0;bottom:0;left:-40%;width:40%;border-radius:2px;background:var(--accent);animation:cb-run 1.1s ease-in-out infinite}
 @keyframes cb-run{to{left:100%}}
 @media (prefers-reduced-motion:reduce){.cb-bar i{animation-duration:2.4s}}
+/* 產圖的進度視窗（web/shim.ts 的 prog）：有確定進度的橫條，不是來回跑的那種 */
+.pg-bar{height:6px;margin-top:14px;border-radius:3px;background:var(--chip);overflow:hidden}
+.pg-bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--accent);transition:width .25s ease-out}
+.pg-dlg .dlg-tx{padding-bottom:20px}.pg-dlg .dlg-tx p{text-align:center;min-height:1.5em}
 .sw{flex:none;width:32px;height:32px;padding:0;border-radius:50%;border:3px solid transparent}
 .sw.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--card) inset}
 .nt-by{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:var(--t-sub2);font-weight:600;color:var(--fg)}
