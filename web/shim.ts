@@ -760,140 +760,29 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
   catch (_) { return withPosters ? gridCard(sp, kind, false) : null; }
 }
 
-// ── 短評分享圖（限時動態 1080×1920）：參考 IG／Threads 把留言分享到限動——模糊的海報當背景，中間一張短評卡，下面是片刻標記＋QR Code ──
+// ── 對話框圖卡（電影圖卡、貼文圖卡共用；使用者定的版面，2026-12）──
+// 海報照寬度鋪滿、靠上，下面用黑色漸層慢慢收到全黑；下半是聊天軟體樣式的對話框（左邊頭像、左下角小尾巴），
+// 最下面一列左邊片刻標記、右邊 QR Code＋說明（一個元件），兩邊對同一條水平中線。
+// 排版照格線：左右邊界 M＝60，8 欄、欄距 24（一欄 99）；垂直的間距、高度都是 8 的倍數。頭像在第 1 欄、對話框佔第 2～8 欄。
 type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
-async function noteCard(sp: NoteSpec, withPoster = true): Promise<Blob | null> {
-  await cardFont(JSON.stringify(sp));
-  const W = 1080, H = 1920, T = 226, B = H - 256; // 上下留給 IG 的帳號列、回覆列
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const c = cv.getContext("2d"); if (!c) return null;
-  const [logo, poster, face, upFace] = await Promise.all([loadImg("/icon-192.png", false), loadImg(withPoster ? sp.poster : "", true), faceImg(sp.photo), faceImg(sp.up && sp.up.photo)]);
-  // 背景：海報縮成很小再放大＝模糊（Safari 的畫布不支援 filter），再蓋一層暗色
-  c.fillStyle = "#0b0b0d"; c.fillRect(0, 0, W, H);
-  if (poster) {
-    const sm = document.createElement("canvas"); sm.width = 18; sm.height = 32; const s2 = sm.getContext("2d")!;
-    const sc = Math.max(18 / poster.width, 32 / poster.height); s2.drawImage(poster, (18 - poster.width * sc) / 2, (32 - poster.height * sc) / 2, poster.width * sc, poster.height * sc);
-    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(sm, -60, -60, W + 120, H + 120);
-  }
-  const shade = c.createLinearGradient(0, 0, 0, H); shade.addColorStop(0, "rgba(0,0,0,.35)"); shade.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = shade; c.fillRect(0, 0, W, H);
-  // 版面由上到下：大張海報 → 片名、年份 → 貼文卡（頭像、暱稱、分數、內容）→ 片刻標記＋QR Code。
-  // 先量貼文卡的高度，剩下的空間都給海報（字少海報就大；字多也至少留一張看得清楚的）
-  const dark = !!sp.dark, X = 84, CW = W - X * 2, IN = 52, TX = X + IN, TW = CW - IN * 2;
-  const fg = dark ? "#f2f2f7" : "#1c1c1e";
-  const n = Array.from(sp.text).length, fs = n <= 18 ? 62 : n <= 40 ? 52 : n <= 80 ? 44 : n <= 140 ? 39 : n <= 200 ? 34 : 30, lh = Math.round(fs * 1.45);
-  // 分享留言：上面是它回的那則貼文（最多三行），一條線接到下面的留言，像 Threads 的串接。兩則的頭像、字的大小、排法都一樣
-  const up = sp.up, uav = 72, UX = TX + uav + 24, UW = TW - uav - 24, GAP = 40;
-  const ufs = n <= 18 ? 46 : n <= 60 ? 42 : n <= 140 ? 38 : 30, // 長的（最多 280 字）字縮小、行數放寬，才放得完
-     ulh = Math.round(ufs * 1.45);
-  c.font = `600 ${ufs}px ${FONT}`; const ul = up ? wrapText(c, up.text, UW, 3) : [], rl = up ? wrapText(c, sp.text, UW, n > 140 ? 12 : 7) : [];
-  const blockH = (k: number) => Math.max(uav, 50 + k * ulh);
-  c.font = `600 ${fs}px ${FONT}`; const lines = wrapText(c, sp.text, TW, n > 140 ? 13 : 9);
-  c.font = `800 54px ${FONT}`; const tl = wrapText(c, sp.title, W - X * 2, 2);
-  const av = 80, G = 44;
-  const cardH = up ? IN + blockH(ul.length) + GAP + blockH(rl.length) + IN - 6 : IN + av + (lines.length ? 34 + lines.length * lh - 8 : 0) + IN;
-  const titleH = tl.length * 66 + (sp.sub ? 46 : 0);
-  const qr = 170, footH = qr + 38;
-  const room = B - T - cardH - titleH - footH - G * 3 + 10;
-  const ph = poster ? Math.max(300, Math.min(700, room)) : 0, pw = Math.round(ph * 2 / 3);
-  const total = (ph ? ph + 34 : 0) + titleH + G + cardH + G + footH;
-  let y = Math.max(T - 40, Math.round(T + (B - T - total) / 2));
-  // 海報：大張、圓角、陰影，外面一圈很淡的白邊讓它從背景浮出來
-  if (poster) {
-    const px = (W - pw) / 2;
-    c.save(); c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 70; c.shadowOffsetY = 26; rr(c, px, y, pw, ph, 30); c.fillStyle = "#111"; c.fill(); c.restore();
-    c.save(); rr(c, px, y, pw, ph, 30); c.clip();
-    const sc = Math.max(pw / poster.width, ph / poster.height); c.drawImage(poster, px + (pw - poster.width * sc) / 2, y + (ph - poster.height * sc) / 2, poster.width * sc, poster.height * sc);
-    c.restore();
-    c.save(); rr(c, px + 1.5, y + 1.5, pw - 3, ph - 3, 29); c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = 3; c.stroke(); c.restore();
-    y += ph + 34;
-  }
-  // 片名、年份（置中，直接寫在背景上）
-  c.textAlign = "center"; c.textBaseline = "alphabetic";
-  c.save(); c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 18; c.shadowOffsetY = 3;
-  c.fillStyle = "#ffffff"; c.font = `800 54px ${FONT}`; tl.forEach((l, i) => c.fillText(l, W / 2, y + 52 + i * 66));
-  if (sp.sub) { c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 32px ${FONT}`; c.fillText(sp.sub, W / 2, y + tl.length * 66 + 36, W - X * 2); }
-  c.restore();
-  y += titleH + G;
-  // 貼文卡
-  const top = y;
-  c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 60; c.shadowOffsetY = 20;
-  rr(c, X, top, CW, cardH, 44); c.fillStyle = dark ? "rgba(28,28,30,.94)" : "rgba(255,255,255,.96)"; c.fill(); c.restore();
-  y = top + IN;
-  if (up) {
-    const cx = TX + uav / 2;
-    const block = (who: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number }, ls: string[], y0: number) => {
-      c.beginPath(); c.arc(cx, y0 + uav / 2, uav / 2, 0, Math.PI * 2); c.fillStyle = who.color; c.fill();
-      c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = who.ink; c.font = who.emoji ? `40px ${FONT}` : `700 34px ${FONT}`; c.fillText(who.emoji || Array.from(who.name)[0] || "?", cx, y0 + uav / 2 + 3);
-      drawFace(c, who === sp ? face : upFace, cx, y0 + uav / 2, uav / 2);
-      c.textAlign = "left"; c.fillStyle = fg; c.font = `700 34px ${FONT}`;
-      let nm = who.name; const room = UW - (who.s ? 130 : 0);
-      if (c.measureText(nm).width > room) { while (nm && c.measureText(nm + "…").width > room) nm = nm.slice(0, -1); nm += "…"; }
-      c.fillText(nm, UX, y0 + 20);
-      if (who.s) { const col = who.s >= 7 ? SCORE_COL[0] : who.s >= 4 ? SCORE_COL[1] : SCORE_COL[2]; const w0 = c.measureText(nm).width; c.fillStyle = col; c.font = `700 30px ${FONT}`; c.fillText(`${who.s} / 10`, UX + w0 + 18, y0 + 21); }
-      c.textBaseline = "alphabetic"; c.fillStyle = fg; c.font = `600 ${ufs}px ${FONT}`;
-      ls.forEach((l, i) => c.fillText(l, UX, y0 + 50 + ufs + i * ulh - 2));
-    };
-    const h1 = blockH(ul.length);
-    block(up, ul, y);
-    // 串接線：從貼文的頭像下面接到留言的頭像上面
-    c.strokeStyle = dark ? "rgba(255,255,255,.2)" : "rgba(0,0,0,.16)"; c.lineWidth = 4; c.lineCap = "round";
-    c.beginPath(); c.moveTo(cx, y + uav + 12); c.lineTo(cx, y + h1 + GAP - 12); c.stroke();
-    block(sp, rl, y + h1 + GAP);
-  } else {
-  // 頭像、暱稱、分數
-  c.beginPath(); c.arc(TX + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
-  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `44px ${FONT}` : `700 38px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", TX + av / 2, y + av / 2 + 3);
-  drawFace(c, face, TX + av / 2, y + av / 2, av / 2);
-  let sw = 0;
-  if (sp.s) {
-    // 分數：有底色的膠囊（跟 App 裡的分數標籤同一組顏色）。圖卡會傳到 App 外面，寫成「9 / 10」看的人才知道滿分是幾分
-    const col = sp.s >= 7 ? SCORE_COL[0] : sp.s >= 4 ? SCORE_COL[1] : SCORE_COL[2];
-    c.font = `800 46px ${FONT}`; const nw = c.measureText(String(sp.s)).width; c.font = `600 28px ${FONT}`; const uw = c.measureText(" / 10").width;
-    sw = nw + uw + 52; const bx = TX + TW - sw, bh = 68, by = y + (av - bh) / 2;
-    c.save(); c.globalAlpha = dark ? 0.24 : 0.14; rr(c, bx, by, sw, bh, bh / 2); c.fillStyle = col; c.fill(); c.restore();
-    c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = col;
-    c.font = `800 46px ${FONT}`; c.fillText(String(sp.s), bx + 26, by + bh / 2 + 2);
-    c.font = `600 28px ${FONT}`; c.fillText(" / 10", bx + 26 + nw, by + bh / 2 + 4);
-  }
-  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = fg; c.font = `700 38px ${FONT}`; c.fillText(sp.name, TX + av + 22, y + av / 2, TW - av - 22 - sw - 20);
-  y += av + 34;
-  // 貼文內容
-  c.textBaseline = "alphabetic"; c.fillStyle = fg; c.font = `600 ${fs}px ${FONT}`;
-  lines.forEach((l, i) => c.fillText(l, TX, y + fs + i * lh - (lh - fs) / 2));
-  }
-  // 卡片下面：左邊片刻標記，右邊 QR Code
-  const fy = top + cardH + G;
-  const hasQr = drawQr(c, sp.link, W - X - qr, fy, qr, logo);
-  const LG = 84, my = fy + qr - LG / 2 + 22 - 8; // 左邊跟右邊對齊底部：標記貼齊 QR Code 的下緣，下面那行字跟「掃描看這部片」同一條基線
-  c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `800 66px ${FONT}`;
-  if (logo) { c.save(); rr(c, X, my - LG / 2 - 22, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, X, my - LG / 2 - 22, LG, LG); c.restore(); c.fillText("片刻", X + LG + 20, my - 22); } else c.fillText("片刻", X, my - 22);
-  c.fillStyle = "rgba(255,255,255,.82)"; c.font = `500 30px ${FONT}`; c.textBaseline = "alphabetic"; c.fillText(TAGLINE, X, fy + qr + 34);
-  if (hasQr) { c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#ffffff"; c.font = `700 25px ${FONT}`; c.fillText(sp.scan, W - X - qr / 2, fy + qr + 34, qr); }
-  c.textAlign = "left"; c.textBaseline = "alphabetic";
-  try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
-  catch (_) { return withPoster ? noteCard(sp, false) : null; } // 海報讓畫布不能匯出就不放海報再畫一次
-}
-(g as any).__noteCard = noteCard;
-/** 電影圖卡：海報、片名，加一塊空白的卡片留給使用者到限時動態自己寫字（使用者定的，2026-12）。
- *  不放暱稱、頭像、分數：只有電影資訊和片刻標記。layout：stack＝海報在上、片名在下；side＝海報在左、片名在右（海報比較大） */
 type MovieSpec = { title: string; poster: string; link: string; scan: string; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; text?: string };
-/** 滿版海報的電影圖卡（使用者畫的草圖，2026-12）：海報照寬度鋪滿、靠上，最下面用黑色漸層收掉；
- *  下半一個對話框（空白，留給使用者到限時動態自己寫字），左邊小小的頭像；最下面左邊片刻標記、右邊 QR Code。
- *  排版照格線：左右邊界 M＝60，8 欄、欄距 24（一欄 99）；垂直的間距、高度都是 8 的倍數。
- *  頭像佔第 1 欄、對話框佔第 2～8 欄；片刻標記靠第 1 欄左緣、QR Code 靠第 8 欄右緣。 */
+/** 一則對話：頭像＋（對話框上面的小字：暱稱、分數）＋內文。room＝放得下多少字（中文字算 5、英數算 1），rows＝最多幾行；超過用「…」。text 空的＝留白的對話框 */
+type ChatMsg = { name?: string; color?: string; ink?: string; emoji?: string; photo?: string; label?: string; text: string; room: number; rows: number };
+type ChatSpec = { title: string; poster: string; link: string; scan: string; msgs: ChatMsg[] };
 const MG = { M: 60, GUT: 24, N: 8 };
 const mgCol = (W: number) => (W - MG.M * 2 - MG.GUT * (MG.N - 1)) / MG.N;
 const mgX = (W: number, col: number) => MG.M + (col - 1) * (mgCol(W) + MG.GUT); // 第 col 欄的左緣（從 1 算）
 const mgW = (W: number, span: number) => span * mgCol(W) + (span - 1) * MG.GUT;
 /** 圖卡上要放大的海報：換成來源有的大張（開眼的 pl_ 只有 250 寬，px_ 是 640；TMDB 用原圖）。拿不到就用原本那張 */
 const posterBig = (u: string): string => u.replace(/^(https:\/\/www\.atmovies\.com\.tw\/photo\d*\/[\w-]+\/)pl_/, "$1px_").replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)w\d+\//, "$1original/");
-// 電影圖卡對話框放得下多少字：一個中文字（全形）算 5、英數（半形）算 1，總共 150——約 30 個中文字或 150 個英文字（使用者定的）
+/** 電影圖卡的對話框放得下多少字：約 30 個中文字或 150 個英文字（使用者定的）。貼文圖卡放的是貼文本身，照行數收 */
 const BUBBLE_ROOM = 150;
-function bubbleLines(c: CanvasRenderingContext2D, text: string, max: number): string[] {
+function bubbleLines(c: CanvasRenderingContext2D, text: string, max: number, roomMax: number, rows: number): string[] {
   const wide = (ch: string) => (ch.codePointAt(0) || 0) > 0x2e7f;
-  let room = BUBBLE_ROOM, cut = "", over = false;
+  let room = roomMax, cut = "", over = false;
   for (const ch of Array.from(String(text || "").replace(/\s+/g, " ").trim())) { room -= wide(ch) ? 5 : 1; if (room < 0) { over = true; break; } cut += ch; }
-  if (over) cut = cut.replace(/[\s，、。,.;；:：]+$/, "") + "…";
+  const dots = (t: string) => t.replace(/[\s，、。,.;；:：…]+$/, "") + "…";
+  if (over) cut = dots(cut);
   // 英文照單字換行（不把一個字拆成兩行），中文一個字一個字排；單字比一行還長才拆
   const toks = cut.match(/[^\s\u2e80-\uffff]+\s*|[\s\S]/gu) || [];
   const out: string[] = []; let cur = "";
@@ -904,48 +793,62 @@ function bubbleLines(c: CanvasRenderingContext2D, text: string, max: number): st
     for (const ch of Array.from(t)) { if (c.measureText(cur + ch).width > max && cur) { out.push(cur); cur = ch; } else cur += ch; }
   }
   if (cur.trim()) out.push(cur.trimEnd());
+  if (out.length > rows) { out.length = rows; let t = dots(out[rows - 1]); while (c.measureText(t).width > max && t.length > 1) t = dots(t.slice(0, -2)); out[rows - 1] = t; }
   return out;
 }
-async function movieCard(sp: MovieSpec, kind: "story" | "post", withPoster = true): Promise<Blob | null> {
+async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true): Promise<Blob | null> {
   await cardFont(JSON.stringify(sp));
   const story = kind === "story";
   const W = 1080, H = story ? 1920 : 1350, B = H - (story ? 112 : 12); // 最下面一列到圖的下緣：限時動態留 160（回覆列在圖的外面，留太多整列會偏上）、貼文留 60（跟左右邊界一樣）
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d"); if (!c) return null;
   const big = withPoster ? posterBig(sp.poster) : "";
-  const [logo, poster0, face] = await Promise.all([loadImg("/icon-192.png", false), loadImg(big, true), faceImg(sp.photo)]);
+  const [logo, poster0, faces] = await Promise.all([loadImg("/icon-192.png", false), loadImg(big, true), Promise.all(sp.msgs.map((m) => faceImg(m.photo)))]);
   const poster = poster0 || (big !== sp.poster && withPoster ? await loadImg(sp.poster, true) : null);
   c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
-  if (poster) { const sc = W / poster.width; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(poster, 0, 0, W, poster.height * sc); }
-  else { c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `700 72px ${FONT}`; wrapText(c, sp.title, W - MG.M * 2, 3).forEach((l, k) => c.fillText(l, W / 2, 520 + k * 104)); } // 沒有海報：上面寫片名
-  // 由下往上排（都是 8 的倍數）：下邊界 48 → 最下面一列（片刻標記、QR Code＋說明，高 168）→ 間距 48 → 對話框
-  const rowH = 168, footB = B - 48, fy = footB - rowH, axis = fy + rowH / 2; // axis：最下面一列的水平中線，左右兩邊都對這條線置中
-  // 對話框：一般聊天軟體的樣式。字 44px，容量約 30 個中文字或 150 個英文字（BUBBLE_ROOM），超過用「…」；
-  // 沒有字的時候留兩行高的空白，給使用者到限時動態自己寫。寬度跟著字走，最寬到第 8 欄
-  const FS = 44, LH = 58, PX = 36, PY = 18, maxW = mgW(W, 7);
-  c.font = `500 ${FS}px ${FONT}`;
-  const lines = sp.text ? bubbleLines(c, sp.text, maxW - PX * 2) : [];
-  const bubW = lines.length ? Math.max(120, Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + PX * 2) : maxW;
-  const bubH = Math.max(lines.length, lines.length ? 1 : 2) * LH + PY * 2, bubB = fy - 48, bubT = bubB - bubH;
-  // 黑色漸層：從對話框上方開始變暗，到最下面一列幾乎全黑，再往下就是純黑
-  const g0 = bubT - 280, shade = c.createLinearGradient(0, g0, 0, footB);
-  shade.addColorStop(0, "rgba(0,0,0,0)"); shade.addColorStop((bubT - g0) / (footB - g0), "rgba(0,0,0,.55)"); shade.addColorStop((fy - g0) / (footB - g0), "rgba(0,0,0,.9)"); shade.addColorStop(1, "#000");
-  c.fillStyle = shade; c.fillRect(0, g0, W, footB - g0); c.fillStyle = "#000"; c.fillRect(0, footB, W, H - footB);
-  // 頭像：第 1 欄，小小的，底部跟對話框的底對齊（像聊天室）
-  const av = 80, ax = MG.M + av / 2, ay = bubB - av / 2;
-  c.beginPath(); c.arc(ax, ay, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color || "#8e8e93"; c.fill();
-  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink || "#fff"; c.font = sp.emoji ? `42px ${FONT}` : `700 36px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name || "")[0] || "🎬", ax, ay + 3);
-  drawFace(c, face, ax, ay, av / 2);
-  // 對話框的形狀照一般聊天軟體（iMessage）：只有一行時兩端是半圓，多行時圓角維持一行高的一半；左下角一個小尾巴指向頭像
-  const bx = mgX(W, 2), R = Math.min(46, bubH / 2);
-  c.save(); c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 30; c.shadowOffsetY = 8;
-  c.beginPath(); c.moveTo(bx + R, bubT); c.lineTo(bx + bubW - R, bubT); c.arcTo(bx + bubW, bubT, bx + bubW, bubT + R, R); c.lineTo(bx + bubW, bubB - R); c.arcTo(bx + bubW, bubB, bx + bubW - R, bubB, R);
-  c.lineTo(bx + 24, bubB); c.quadraticCurveTo(bx + 4, bubB + 2, bx - 18, bubB + 2); c.quadraticCurveTo(bx, bubB - 6, bx, bubB - 34);
-  c.lineTo(bx, bubT + R); c.arcTo(bx, bubT, bx + R, bubT, R); c.closePath();
-  c.fillStyle = "#ffffff"; c.fill(); c.restore();
-  if (lines.length) { c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#1c1c1e"; c.font = `500 ${FS}px ${FONT}`; lines.forEach((l, k) => c.fillText(l, bx + PX, bubT + PY + LH * k + LH / 2 + 2)); }
-  // 最下面一列：左邊片刻標記＋標語；右邊 QR Code 和下面的說明是一個元件（說明跟 QR Code 置中對齊）。兩個元件都對同一條水平中線置中
-  const qr = 120, capFs = 20, capGap = 16, qx = W - MG.M - qr, qy = Math.round(axis - (qr + capGap + capFs) / 2), hasQr = drawQr(c, sp.link, qx, qy, qr, logo);
+  const pH = poster ? Math.round(poster.height * (W / poster.width)) : 0;
+  if (poster) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(poster, 0, 0, W, pH); }
+  else { c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `700 72px ${FONT}`; wrapText(c, sp.title, W - MG.M * 2, 3).forEach((l, k) => c.fillText(l, W / 2, 400 + k * 104)); } // 沒有海報：上面寫片名
+  // 由下往上排（都是 8 的倍數）：下邊界 48 → 最下面一列（片刻標記、QR Code＋說明，高 176）→ 間距 48 → 對話框（一則一則往上疊，間距 24）
+  const rowH = 176, footB = B - 48, fy = footB - rowH, axis = fy + rowH / 2; // axis：最下面一列的水平中線，左右兩邊都對這條線置中
+  // 對話框：字 44px（很長的貼文用 36px）、寬度跟著字走，最寬到第 8 欄；沒有字的留兩行高的空白，給使用者到限時動態自己寫
+  const PX = 36, PY = 18, maxW = mgW(W, 7), LBH = 44, GAP = 24, bx = mgX(W, 2);
+  const boxes = sp.msgs.map((m) => {
+    let FS = 44, LH = 58; c.font = `500 ${FS}px ${FONT}`;
+    let lines = m.text ? bubbleLines(c, m.text, maxW - PX * 2, m.room, 99) : [];
+    if (lines.length > 6) { FS = 36; LH = 50; c.font = `500 ${FS}px ${FONT}`; }
+    lines = m.text ? bubbleLines(c, m.text, maxW - PX * 2, m.room, m.rows) : [];
+    const w = lines.length ? Math.max(120, Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + PX * 2) : maxW;
+    const h = Math.max(lines.length, lines.length ? 1 : 2) * LH + PY * 2;
+    return { m, FS, LH, lines, w, h, lb: m.label ? LBH : 0, t: 0, b: 0 };
+  });
+  let y = fy - 48;
+  for (let k = boxes.length - 1; k >= 0; k--) { const x = boxes[k]; x.b = y; x.t = y - x.h; y = x.t - x.lb - GAP; }
+  const top = boxes[0].t - boxes[0].lb;
+  // 黑色漸層：從對話框上方很遠的地方開始慢慢變暗，到海報的下緣（或最下面一列）剛好全黑，中間沒有一條切線
+  const gEnd = Math.min(poster ? pH : fy, fy), g0 = Math.min(top - 320, gEnd - 640), shade = c.createLinearGradient(0, g0, 0, gEnd);
+  for (const [p, a] of [[0, 0], [0.2, 0.08], [0.4, 0.28], [0.6, 0.55], [0.8, 0.82], [0.92, 0.95], [1, 1]]) shade.addColorStop(p, `rgba(0,0,0,${a})`);
+  c.fillStyle = shade; c.fillRect(0, g0, W, gEnd - g0); c.fillStyle = "#000"; c.fillRect(0, gEnd, W, H - gEnd);
+  const av = 96;
+  boxes.forEach((x, k) => {
+    const m = x.m, ax = MG.M + av / 2, ay = x.b - av / 2;
+    // 頭像：第 1 欄，底部跟對話框的底對齊（像聊天室）
+    c.beginPath(); c.arc(ax, ay, av / 2, 0, Math.PI * 2); c.fillStyle = m.color || "#8e8e93"; c.fill();
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = m.ink || "#fff"; c.font = m.emoji ? `50px ${FONT}` : `700 42px ${FONT}`; c.fillText(m.emoji || Array.from(m.name || "")[0] || "🎬", ax, ay + 3);
+    drawFace(c, faces[k], ax, ay, av / 2);
+    // 對話框上面的小字（暱稱、分數）
+    if (m.label) { c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = 12; c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "rgba(255,255,255,.92)"; c.font = `600 28px ${FONT}`; c.fillText(wrapText(c, m.label, maxW - PX, 1)[0] || "", bx + PX / 2, x.t - LBH / 2 - 2); c.restore(); }
+    // 對話框的形狀照一般聊天軟體（iMessage）：只有一行時兩端是半圓，多行時圓角維持一行高的一半；左下角一個小尾巴指向頭像
+    const R = Math.min(46, x.h / 2), T = x.t, Bm = x.b, w = x.w;
+    c.save(); c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 30; c.shadowOffsetY = 8;
+    c.beginPath(); c.moveTo(bx + R, T); c.lineTo(bx + w - R, T); c.arcTo(bx + w, T, bx + w, T + R, R); c.lineTo(bx + w, Bm - R); c.arcTo(bx + w, Bm, bx + w - R, Bm, R);
+    c.lineTo(bx + 24, Bm); c.quadraticCurveTo(bx + 4, Bm + 2, bx - 18, Bm + 2); c.quadraticCurveTo(bx, Bm - 6, bx, Bm - 34);
+    c.lineTo(bx, T + R); c.arcTo(bx, T, bx + R, T, R); c.closePath();
+    c.fillStyle = "#ffffff"; c.fill(); c.restore();
+    if (x.lines.length) { c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#1c1c1e"; c.font = `500 ${x.FS}px ${FONT}`; x.lines.forEach((l, i) => c.fillText(l, bx + PX, T + PY + x.LH * i + x.LH / 2 + 2)); }
+  });
+  // 最下面一列：左邊片刻標記＋標語；右邊 QR Code 和下面的說明是一個元件（說明跟 QR Code 置中對齊、不比 QR Code 寬）。兩個元件都對同一條水平中線置中
+  const qr = 136, capFs = Math.min(22, Math.floor(qr / Math.max(1, Array.from(sp.scan).length))), capGap = 14, qx = W - MG.M - qr, qy = Math.round(axis - (qr + capGap + capFs) / 2), hasQr = drawQr(c, sp.link, qx, qy, qr, logo);
   const LG = 96, lx = MG.M + LG + MG.GUT;
   if (logo) { c.save(); rr(c, MG.M, axis - LG / 2, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, MG.M, axis - LG / 2, LG, LG); c.restore(); }
   c.textAlign = "left"; c.textBaseline = "middle";
@@ -954,15 +857,24 @@ async function movieCard(sp: MovieSpec, kind: "story" | "post", withPoster = tru
   if (hasQr) { c.textAlign = "center"; c.fillStyle = "rgba(255,255,255,.9)"; c.font = `600 ${capFs}px ${FONT}`; c.fillText(sp.scan, qx + qr / 2, qy + qr + capGap + capFs / 2 + 1); }
   c.textAlign = "left"; c.textBaseline = "alphabetic";
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
-  catch (_) { return withPoster ? movieCard(sp, kind, false) : null; }
+  catch (_) { return withPoster ? chatCard(sp, kind, false) : null; } // 海報讓畫布不能匯出就不放海報再畫一次
 }
+/** 電影圖卡：一個對話框，帶自己的貼文（約 30 個中文字）或留白 */
+const movieCard = (sp: MovieSpec, kind: "story" | "post") => chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: [{ name: sp.name, color: sp.color, ink: sp.ink, emoji: sp.emoji, photo: sp.photo, text: sp.text || "", room: BUBBLE_ROOM, rows: 5 }] }, kind);
+/** 貼文圖卡：同一種版面，對話框裡是那則貼文（上面小字寫暱稱和分數；只有分數的貼文框裡寫分數）。分享的是留言就疊兩則：上面是它回的那則貼文（只留前幾行） */
+const noteCard = (sp: NoteSpec, kind: "story" | "post") => {
+  const one = (o: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string }, rows: number): ChatMsg =>
+    ({ name: o.name, color: o.color, ink: o.ink, emoji: o.emoji, photo: o.photo, label: o.text && o.s ? `${o.name}・${o.s} / 10` : o.name, text: o.text || (o.s ? `${o.s} / 10` : ""), room: 9999, rows });
+  return chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: sp.up ? [one(sp.up, 3), one(sp, story9(kind) ? 8 : 5)] : [one(sp, story9(kind) ? 10 : 6)] }, kind);
+};
+const story9 = (k: string) => k === "story";
 const yearUrls: Record<string, string> = {};
 const noteUrls: Record<string, string> = {};
 /** 畫短評圖卡，回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
-g.ShareSheet.noteImage = async (spec: NoteSpec): Promise<string> => {
-  const key = JSON.stringify(spec);
+g.ShareSheet.noteImage = async (spec: NoteSpec, kind: "story" | "post" = "story"): Promise<string> => {
+  const key = kind + JSON.stringify(spec);
   if (noteUrls[key]) return noteUrls[key];
-  const blob = await withProg("產生貼文圖卡", () => noteCard(spec)).catch(() => null);
+  const blob = await withProg("產生貼文圖卡", () => noteCard(spec, kind)).catch(() => null);
   return blob ? (noteUrls[key] = URL.createObjectURL(blob)) : "";
 };
 /** 畫電影圖卡（滿版海報＋對話框），回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */

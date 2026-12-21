@@ -7288,7 +7288,6 @@ class App {
    *  防雷：輸入框提醒不提劇情、可以自己標「可能有雷」、偵測到劇透字眼送出前問一次；有雷的預設摺疊，點了才顯示。
    *  每則可以檢舉（劇透／不當內容／廣告），被多人檢舉的由伺服器自動摺疊或隱藏 */
   noteJustSent: { k: string; x: string } | null = null; // 剛送出的貼文：討論區最上面問一次要不要做成圖卡分享
-  noteCardDark = false; // 貼文圖卡：深色卡片
   noteFocus: { x: string; at: number; head?: boolean; sheet?: boolean /* 到了直接打開那則的留言面板 */ } | null = null; // 從片單、個人頁點某一則貼文進來：到討論區後捲到那一則並標亮（用內容對）
   noteReplyTo = 0; // 正在回覆哪一則（0 = 沒有）
   noteReplyDraft = ""; // 回覆打到一半的字
@@ -7318,7 +7317,7 @@ class App {
     return {
       name: by ? by.name : "片刻觀眾", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬", photo: by ? by.ph || "" : "",
       s: n.s || 0, text: notePlain(n.x), title, sub: [rel.slice(0, 4), en].filter(Boolean).join("・"), poster,
-      link, scan: /&p[cu]=/.test(link) ? "掃描看這則貼文" : "掃描看這部片", dark: this.noteCardDark,
+      link, scan: /&p[cu]=/.test(link) ? "掃描看這則貼文" : "掃描看這部片",
       // 分享的是留言：上面帶著它回的那則貼文（像 Threads 的串接），貼文太長只留前幾行
       ...(up ? { up: { name: up.by ? up.by.name : "片刻觀眾", color: profileColor(up.by ? up.by.color : "gray"), ink: profileInk(up.by ? up.by.color : "gray"), emoji: up.by ? up.by.emoji || "" : "🎬", photo: up.by ? up.by.ph || "" : "", s: up.s || 0, text: notePlain(up.x) } } : {}),
     };
@@ -7370,8 +7369,9 @@ class App {
     const sheet = ShareSheet as any;
     if (!IS_WEB || !sheet.noteImage) return <Page title="分享貼文" onBack={() => this.back()}><Section><Note text="貼文圖卡目前只有網頁版有。" /></Section></Page>;
     this.makeBegin("產生貼文圖卡");
+    const kind = this.yearKind;
     let spec: Awaited<ReturnType<App["noteCardSpec"]>>, url = "";
-    try { spec = await this.noteCardSpec(title, n, up); url = await sheet.noteImage(spec).catch(() => ""); } finally { this.makeEnd(); }
+    try { spec = await this.noteCardSpec(title, n, up); url = await sheet.noteImage(spec, kind).catch(() => ""); } finally { this.makeEnd(); }
     const file = `pianke-note.png`, canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
       const r = await sheet.sendImage(url, file, save, "");
@@ -7380,9 +7380,9 @@ class App {
     };
     return (
       <Page title={up ? "分享留言" : n.x ? "分享貼文" : "分享評分"} subtitle={`《${title}》`} onBack={() => this.back()}>
-        <Seg active={this.noteCardDark ? "dark" : "light"} items={[{ id: "light", label: "淺色卡片" }, { id: "dark", label: "深色卡片" }]} onPick={(v) => { this.noteCardDark = v === "dark"; }} />
-        <Section hint="QR Code 會連到這部片的貼文。海報來自 TMDB。">
-          {url ? <div class="yr-pv story"><img src={url} alt="貼文圖卡" /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
+        <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} />
+        <Section hint="QR Code 會連到這部片的貼文。">
+          {url ? <div class={"yr-pv " + kind}><img src={url} alt="貼文圖卡" /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
           {url ? (
             <div class="yr-btns">
               {canSend ? <Button label="分享" onTap={send(false)} /> : null}
