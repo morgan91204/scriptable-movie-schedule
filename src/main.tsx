@@ -1790,7 +1790,7 @@ class App {
         <div class="pf-top">
           {this.avatar(u, true)}
           <div class="pf-body">
-            <div class="pf-name">{esc(u.name)}{tags.map((t) => (t.tone === "lock" ? <i class="pf-lk" role="img" aria-label={t.text}>{lucide("lock", 15)}</i> : <span class={"pf-tag " + t.tone}>{esc(t.text)}</span>))}</div>
+            <div class="pf-name"><span>{esc(u.name)}{tags.filter((t) => t.tone === "lock").map((t) => <i class="ic-em pf-lk" role="img" aria-label={t.text}>{lucide("lock", 15)}</i>)}</span>{tags.filter((t) => t.tone !== "lock").map((t) => <span class={"pf-tag " + t.tone}>{esc(t.text)}</span>)}</div>
             {sub ? <div class="pf-sub">{esc(sub)}</div> : null}
           </div>
           {/* 社群帳號：卡片右上角一排小圖示（圓角方形），點了開那個帳號；帳號名稱不寫出來，留給報讀 */}
@@ -2935,7 +2935,7 @@ class App {
             </div>}
           </Section>
           <Section>
-            <div class="pf-lock"><b><i aria-hidden="true">{lucide("lock", 17)}</i>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到對方看過的片、貼文、粉絲和追蹤名單。</p></div>
+            <div class="pf-lock"><b><i class="ic-em" aria-hidden="true">{lucide("lock", 17)}</i>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到對方看過的片、貼文、粉絲和追蹤名單。</p></div>
           </Section>
           {this.visitorCard()}
           {this.blockDlg()}

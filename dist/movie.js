@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.21-1737
+// @movie-schedule-app 電影行程 v2026.12.21-1741
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1544,8 +1544,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .ac-acts .ac-btn{flex:1 1 0;max-width:150px;text-align:center}
 .us-lock{margin-left:5px;font-style:normal;font-size:var(--t-cap2)}
 .pf-lock{padding:18px var(--inset)}
-.pf-lock b{display:flex;align-items:center;gap:6px;font-size:var(--t-body);font-weight:600}
-.pf-lock b i{display:flex;align-items:center;font-style:normal}
+.pf-lock b{display:block;font-size:var(--t-body);font-weight:600}
+.pf-lock b i{margin-right:6px}
 .pf-lock p{margin:8px 0 0;font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
 .pf-btn:active{opacity:.7}
 .us-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;color:var(--fg);padding:4px 0}
@@ -1784,7 +1784,11 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cmt-foot button{padding:0;font-size:var(--t-cap);font-weight:600;color:var(--fg2)}
 .cmt-foot .f{color:var(--accent)}
 .cmt-foot .warn{color:var(--orange-t)}
-.pf-lk{flex:none;display:flex;align-items:center;color:var(--fg2);font-style:normal;margin-left:-2px}
+/* 跟文字排在同一行的圖示：照「字的方框」對齊，不照行高置中（各家字型的行高上下留白不一樣，照行高置中圖示會偏下）。
+   中文字的筆畫在字框正中間，筆畫的中心量出來在基線上方約 0.35em；所以 --s 倍字高的圖示，底邊放在基線上方 (0.35 − s/2)em，圖示中心就對到字的中心 */
+.ic-em{--s:1;display:inline-block;width:calc(var(--s)*1em);height:calc(var(--s)*1em);vertical-align:calc((.35 - var(--s)/2)*1em);font-style:normal;flex:none}
+.ic-em svg{display:block;width:100%;height:100%}
+.pf-lk{--s:.75;margin-left:6px;color:var(--fg2)}
 .pf-tag{flex:none;padding:2px 8px;line-height:1.3;border-radius:999px;font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}
 .pf-tag.good{background:rgba(48,209,88,.18);color:var(--green-t)}
 .pf-tag.warn{background:rgba(255,159,10,.2);color:var(--orange-t)}
