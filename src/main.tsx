@@ -1737,6 +1737,7 @@ class App {
           { id: "yr", title: "看過的年份", opts: years.map((y) => ({ id: y, label: y })) },
           { id: "x", title: "其他", opts: [{ id: "post", label: "有貼文" }, { id: "gift", label: "有特典" }, { id: "cinema", label: "在電影院看" }, { id: "nodate", label: "沒填日期" }] },
         ], () => undefined) : null}
+        {this.unfDlg()}
       </Page>
     );
   }
@@ -2401,6 +2402,7 @@ class App {
         </button>
         {signedIn() ? <button class={"us-follow" + (state ? " on" : "")} onTap={async () => {
           const on = !state;
+          if (state === "on" && u.priv) { this.unfAsk = u.name; return; } // 不公開帳號：退追前先問
           try { const r = await social<{ requested: boolean }>("follow", { name: u.name, on }); this.meMem = null; await this.ui.toast(!on ? (state === "asked" ? "已收回追蹤要求" : "已取消追蹤") : r.requested ? "已送出追蹤要求，等對方同意" : `已追蹤 ${u.name}`); if (on) await this.askNickname(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
         }}>{state === "on" ? "追蹤中" : state === "asked" ? "已要求" : u.priv ? "要求追蹤" : "追蹤"}</button> : null}
       </div>
@@ -2904,7 +2906,7 @@ class App {
   }
   /** 某個人的公開個人頁 */
   async profileView(name: string): Promise<string> {
-    type P = { user: Profile; gifts?: Gift[]; self?: boolean; private?: boolean; locked?: boolean; requested?: boolean; counts?: SocialCounts; dist?: number[]; list?: DiaryEntry[]; following?: boolean; since?: number; mutual?: { list: { name: string; color: string; emoji?: string; ph?: string }[]; more: number }; favs?: FavPubData; blocked?: number; bell?: number; fme?: number };
+    type P = { user: Profile; gifts?: Gift[]; self?: boolean; private?: boolean; locked?: boolean; requested?: boolean; counts?: SocialCounts; dist?: number[]; list?: DiaryEntry[]; following?: boolean; since?: number; mutual?: { list: { name: string; color: string; emoji?: string; ph?: string }[]; more: number }; favs?: FavPubData; blocked?: number; bell?: number; fme?: number; priv?: number };
     let p: P | null = null, failed = "";
     // 只是打開／關上「⋯」選單、按鈴鐺：沿用剛剛讀的，不整頁重讀
     const reuse = this.pfReuse === name && this.pfLast && this.pfLast.name === name && Date.now() - this.pfLast.at < 120e3 ? (this.pfLast.p as P) : null;
@@ -2957,12 +2959,13 @@ class App {
     return (
       <Page title={u.name} subtitle="個人頁" onBack={() => { this.pfMenu = ""; this.back(); }} right={p.self ? undefined : this.profileHead(u.name, !!p.blocked, !!p.following, !!p.bell, u.code, () => this.shareProfile(u.name, false, u.code, { u, counts: p!.counts || null }))}>
         <Section>
-          {this.profileCard(u, p.counts || null, p.self ? "這是你的個人頁（別人看到的不含你設成只有自己看得到的那幾筆）" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…") : this.go(() => this.profileListView(u.name, kind), "讀取中…")), mutualLine, p.fme ? { text: "追蹤了你", tone: "" } : undefined)}
+          {this.profileCard(u, p.counts || null, p.self ? "這是你的個人頁（別人看到的不含你設成只有自己看得到的那幾筆）" : "", (kind) => (kind === "gifts" ? this.go(() => this.giftsView(p!.self ? "" : u.name), "讀取特典…") : this.go(() => this.profileListView(u.name, kind), "讀取中…")), mutualLine, [...(p.priv ? [{ text: "不公開帳號", tone: "lock" }] : []), ...(p.fme ? [{ text: "追蹤了你", tone: "" }] : [])])}
           {p.blocked ? this.blockedBar(u.name) : <div class="pf-btns">
             {p.self ? (
               <button class="pf-btn" onTap={() => { this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(u)); }}>編輯個人檔案</button>
             ) : signedIn() ? (
               <button class={"pf-btn" + (p.following ? "" : " go")} onTap={async () => {
+                if (p!.following && p!.priv) { this.pfReuse = u.name; this.unfAsk = u.name; return; } // 不公開帳號：退追前先問（之後要重新要求）
                 try { await social("follow", { name: u.name, on: !p!.following }); this.meMem = null; this.pfLast = null; await this.ui.toast(p!.following ? "已取消追蹤" : `已追蹤 ${u.name}`); if (!p!.following) await this.askNickname(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
               }}>{p.following ? <><span class="lg">追蹤中 ✓</span><span class="sm">追蹤中</span></> : p.fme ? "回追" : "追蹤"}</button>
             ) : (
@@ -2999,6 +3002,7 @@ class App {
         </Section>
         {this.visitorCard()}
         {this.blockDlg()}
+        {this.unfDlg()}
       </Page>
     );
   }
@@ -3051,6 +3055,22 @@ class App {
   /** 個人頁上「你封鎖了…」：取代追蹤、分享那一排 */
   blockedBar(name: string): string {
     return <div class="pf-blk"><span>你封鎖了{esc(name)}</span><button class="us-follow on" onTap={() => this.blockSet(name, false)}>解除封鎖</button></div>;
+  }
+  unfAsk = ""; // 正在問「要不要取消追蹤」的不公開帳號
+  /** 退追不公開帳號前先問一次：之後要再追蹤得重新要求、等對方同意（公開帳號不問，點了就取消） */
+  unfDlg(): string {
+    const n = this.unfAsk;
+    if (!n) return "";
+    return this.dialog({
+      title: `取消追蹤${n}？`,
+      lines: ["這是不公開帳號，之後要再追蹤得重新送出要求、等對方同意。"],
+      ok: "取消追蹤", cancel: "先不要", danger: true,
+      onCancel: () => { this.unfAsk = ""; this.pfReuse = n; },
+      onOk: async () => {
+        this.unfAsk = "";
+        try { await social("follow", { name: n, on: false }); this.meMem = null; this.pfLast = null; await this.ui.toast("已取消追蹤"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+      },
+    });
   }
   /** 封鎖前先問一次（使用者定的文字） */
   blockDlg(): string {
@@ -5495,6 +5515,7 @@ class App {
           <div data-busy="1"><Section title={this.peopleQ.trim() ? "符合的帳號" : "最近有新紀錄的人"} hint="只會列出公開個人頁的帳號。">
             {!r ? <Note kind="warn" text="暫時讀不到" /> : r.list.length ? r.list.map((u) => this.userItem(u)) : <Note text={this.peopleQ.trim() ? "找不到這個暱稱（對方可能沒有公開個人頁）。" : "目前還沒有人公開個人頁。"} />}
           </Section></div>
+          {this.unfDlg()}
         </Page>
       );
     }
