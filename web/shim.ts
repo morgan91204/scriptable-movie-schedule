@@ -104,31 +104,66 @@ try {
 // 之後照舊同步讀、寫的時候另外存一份進去。小的（設定、裝置代號、草稿、投過的票）留在 localStorage 不動。
 // 讀不到 IndexedDB（被瀏覽器擋、太慢）：這一次照舊全部用 localStorage。
 const BIG = 20000;
-const KEEP_BIG = /^(extras\.json|ratings\.json|posters\.json|runtimes\.json|fav-rows\.json)$/; // 格式換了也不丟的（跟下面 localStorage 那一份同一批）
+const KEEP_BIG = /^(extras\.json|ratings\.json|posters\.json|runtimes\.json|fav-rows\.json)$/; // 格式換了也不丟的：一部片一部片查出來的幾份
+// 使用者自己的東西（投過的票、草稿、個人檔案…）再大也留在 localStorage：不會被格式更新清掉、開兩個分頁也讀得到最新的
+const LS_ONLY = /^(device-id\.txt|feedback-|profile-|my-votes|post-drafts?\.json|now-scope\.json)/;
 const bigMem = new Map<string, string>();
 let bigDb: IDBDatabase | null = null;
+const bigDead = () => { bigDb = null; }; // 連線斷了、寫不進去：這一次接下來改回 localStorage
 const bigPut = (name: string, value: string | null) => {
   if (!bigDb) return;
-  try { const st = bigDb.transaction("c", "readwrite").objectStore("c"); if (value === null) st.delete(name); else st.put(value, name); } catch (_) {}
+  try {
+    const tx = bigDb.transaction("c", "readwrite"); tx.onabort = bigDead;
+    const st = tx.objectStore("c"); if (value === null) st.delete(name); else st.put(value, name);
+  } catch (_) { bigDead(); }
 };
 function cacheGet(name: string): string | null {
   const v = bigMem.get(name);
   return v !== undefined ? v : store("cache:" + name);
 }
 function cacheSet(name: string, value: string) {
-  if (bigDb && value.length >= BIG) {
-    bigMem.set(name, value); bigPut(name, value);
-    try { localStorage.removeItem(LS + "cache:" + name); } catch (_) {}
-    return;
+  if (bigDb && value.length >= BIG && !LS_ONLY.test(name)) {
+    bigPut(name, value);
+    if (bigDb) {
+      bigMem.set(name, value);
+      try { localStorage.removeItem(LS + "cache:" + name); } catch (_) {}
+      return;
+    }
   }
   if (bigMem.has(name)) { bigMem.delete(name); bigPut(name, null); }
   storeSet("cache:" + name, value);
 }
-/** 開機時等這個（web/entry.ts）：把 IndexedDB 裡的快取讀進記憶體，最多等 1.5 秒 */
+type BigGot = { db: IDBDatabase; keys: string[]; vals: string[] };
+/** IndexedDB 讀好了：接上。localStorage 裡有同名的（上一次讀不到 IndexedDB 時存的、或這一次等不到先存的）比較新，以它為準 */
+const bigAdopt = (got: BigGot) => {
+  try {
+    const pre = LS + "cache:";
+    bigDb = got.db; got.db.onclose = bigDead;
+    got.keys.forEach((k, i) => { if (k === "__format" || localStorage.getItem(pre + k) === null) bigMem.set(k, got.vals[i]); });
+    // 快取的資料格式換了：跟 localStorage 那一份一樣整批丟（一部片一部片查出來的幾份留著）
+    if (bigMem.get("__format") !== CACHE_FORMAT) {
+      for (const k of Array.from(bigMem.keys())) if (k !== "__format" && !KEEP_BIG.test(k)) { bigMem.delete(k); bigPut(k, null); }
+      bigPut("__format", CACHE_FORMAT);
+    }
+    bigMem.delete("__format");
+    // localStorage 裡大份的搬過來；小的留在 localStorage，IndexedDB 那份舊的拿掉
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(pre)) continue;
+      const n = k.slice(pre.length), v = localStorage.getItem(k) || "";
+      if (v.length < BIG || LS_ONLY.test(n)) { if (got.keys.includes(n)) bigPut(n, null); continue; }
+      bigPut(n, v);
+      if (!bigDb) return;
+      bigMem.set(n, v); localStorage.removeItem(k);
+    }
+  } catch (_) { bigDb = null; bigMem.clear(); }
+};
+/** 開機時等這個（web/entry.ts）：把 IndexedDB 裡的快取讀進記憶體，最多等 1.5 秒。
+ *  等不到就先用 localStorage 開，讀好了再接上（這一次已經存進 localStorage 的以它為準） */
 g.__cacheReady = (async () => {
   try {
-    const got = await Promise.race([
-      new Promise<{ db: IDBDatabase; keys: string[]; vals: string[] }>((ok, no) => {
+    let late = false;
+    await Promise.race([
+      new Promise<void>((ok, no) => {
         const q = indexedDB.open("ms-cache", 1);
         q.onupgradeneeded = () => { q.result.createObjectStore("c"); };
         q.onerror = () => no(q.error); q.onblocked = () => no(new Error("blocked"));
@@ -136,31 +171,13 @@ g.__cacheReady = (async () => {
           const db = q.result;
           try {
             const st = db.transaction("c", "readonly").objectStore("c"), k = st.getAllKeys(), v = st.getAll();
-            v.onsuccess = () => ok({ db, keys: (k.result || []).map(String), vals: (v.result || []).map(String) });
+            v.onsuccess = () => { bigAdopt({ db, keys: (k.result || []).map(String), vals: (v.result || []).map(String) }); if (late) g.__cacheLate = 1; ok(); };
             v.onerror = () => no(v.error);
           } catch (e) { no(e); }
         };
       }),
-      new Promise<null>((ok) => setTimeout(() => ok(null), 1500)),
+      new Promise<void>((ok) => setTimeout(() => { late = true; ok(); }, 1500)),
     ]);
-    if (!got) return; // 太慢：這一次不用（照舊用 localStorage）
-    got.keys.forEach((k, i) => bigMem.set(k, got.vals[i]));
-    bigDb = got.db;
-    // 快取的資料格式換了：跟 localStorage 那一份一樣整批丟（一部片一部片查出來的幾份留著）
-    if (bigMem.get("__format") !== CACHE_FORMAT) {
-      for (const k of Array.from(bigMem.keys())) if (k !== "__format" && !KEEP_BIG.test(k)) { bigMem.delete(k); bigPut(k, null); }
-      bigPut("__format", CACHE_FORMAT);
-    }
-    bigMem.delete("__format");
-    // localStorage 裡大份的搬過來（第一次用新版、或上一次讀不到 IndexedDB 時存的：那一份比較新，以它為準）
-    const pre = LS + "cache:";
-    for (const k of Object.keys(localStorage)) {
-      if (!k.startsWith(pre)) continue;
-      const v = localStorage.getItem(k) || "";
-      if (v.length < BIG) continue;
-      bigMem.set(k.slice(pre.length), v); bigPut(k.slice(pre.length), v);
-      localStorage.removeItem(k);
-    }
   } catch (_) { bigDb = null; bigMem.clear(); }
 })();
 
