@@ -1693,7 +1693,12 @@ async function metaOf(title: string, release?: string): Promise<MetaEntry | null
   if (e && release && /\d{4}/.test(release) && yearRatingsLatest) {
     const rec = yearRatingsLatest.ratings[yearRatingKey(title, release)];
     const metaId = (String((e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [])[0] || "";
-    if (rec && rec.id && metaId && rec.id !== metaId) return null;
+    if (rec && rec.id && metaId && rec.id !== metaId) {
+      // 例外：管理員認定這個片名、這一年就是 meta 這一部——年度總表那一筆是用片名猜錯的（《逃》2026 被猜成 2020 的 Run），照管理員的
+      await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
+      const io = identOverNow[overKeyOf(title, release)];
+      if (!(io && (io.id === metaId || (e.im && io.id === e.im.id)))) return null;
+    }
   }
   return e;
 }
@@ -2221,6 +2226,8 @@ export const seatRowLabel = (r: string): string => (r ? `${r.replace(/\s*[~～]\
 export const POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/posters.json";
 /** 年度票房排行的海報對照表（伺服器用 TMDB 的中文片名確認過的，見 tools/posters.mjs）：片名鍵|上映年 → TMDB 海報路徑。
  *  手機上記 24 小時；讀不到就是空的（清單改用自己查的） */
+/** 這個片名、這一年管理員認定過是哪一部（有 IMDb 編號的認定） */
+const adminKnown = (title: string, release?: string): boolean => { const io = release ? identOverNow[overKeyOf(title, release)] : null; return !!(io && /^tt\d+$/.test(io.id)); };
 let yearPostersMem: Promise<Record<string, string>> | null = null;
 /** 伺服器海報對照表裡這部片（片名|年）的那一張。管理員認定成 TMDB 沒有的片（從 IMDb 認定，nt）不查：
  *  對照表只有 TMDB 的圖，表裡那個片名、那一年的只會是用片名猜到的同名別部片（《逃》2026 配到 2020 的 Run） */
@@ -2327,6 +2334,8 @@ export function posterLight(title: string, release?: string): Promise<string> {
     if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
     const fsL = await festStill(title); // 影展片：用影展的劇照（跟影展片那一頁同一張），不用片名上網猜
     if (fsL) return fsL;
+    // 管理員認定過是哪一部的片：伺服器還沒有它的海報就先空著，不用片名上網猜、也不用手機以前猜到的（猜到的多半是同名的別部片）
+    if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
     const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", (me && me.xa) || 0);
     if (cached.url) return cached.url;
     const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb; // 只有預告縮圖：清單自己也找不到時就用它（跟電影頁顯示同一張）
@@ -2398,6 +2407,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
     const fsP = await festStill(title); // 影展片：用影展的劇照（順序跟 posterLight 一樣）
     if (fsP) return fsP;
+    if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : ""; // 管理員認定過的片不用片名猜（跟 posterLight 一樣）
     // 手機上記過的：跟清單（posterLight）同一個順序看，兩邊才會是同一張
     const cached = posterCached(nk, yy, (me && me.xa) || 0);
     if (cached.url) return cached.url;

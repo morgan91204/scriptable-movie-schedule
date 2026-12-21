@@ -9,6 +9,7 @@ export const CHANGELOG: ChangeEntry[] = [
     items: [
       { kind: "better", text: "iPhone 上重開片刻比較快：電影、場次這些資料以前常常存不下、每次都要重新下載，現在換了存放的地方" },
       { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」" },
+      { kind: "fix", text: "有些片的海報、簡介每隔兩個星期會變成同名的另一部片，過一陣子又好：修正了" },
     ],
   },
   {

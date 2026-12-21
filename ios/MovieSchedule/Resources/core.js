@@ -2576,7 +2576,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (e && release && /\d{4}/.test(release) && yearRatingsLatest) {
       const rec = yearRatingsLatest.ratings[yearRatingKey(title, release)];
       const metaId = (String(e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
-      if (rec && rec.id && metaId && rec.id !== metaId) return null;
+      if (rec && rec.id && metaId && rec.id !== metaId) {
+        await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
+        const io = identOverNow[overKeyOf(title, release)];
+        if (!(io && (io.id === metaId || e.im && io.id === e.im.id))) return null;
+      }
     }
     return e;
   }
@@ -3075,6 +3079,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var seatRowLabel = (r) => r ? `${r.replace(/\s*[~～]\s*/g, "–")} 排` : "—";
   var POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/posters.json";
+  var adminKnown = (title, release) => {
+    const io = release ? identOverNow[overKeyOf(title, release)] : null;
+    return !!(io && /^tt\d+$/.test(io.id));
+  };
   var yearPostersMem = null;
   async function yearPosterOf(title, yy) {
     if (!yy) return "";
@@ -3178,6 +3186,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
       const fsL = await festStill(title);
       if (fsL) return fsL;
+      if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
       const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", me && me.xa || 0);
       if (cached.url) return cached.url;
       const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb;
@@ -3243,6 +3252,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
       const fsP = await festStill(title);
       if (fsP) return fsP;
+      if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
       const cached = posterCached(nk, yy, me && me.xa || 0);
       if (cached.url) return cached.url;
       if (me && me.p) return normImageUrl(me.p);
@@ -7725,7 +7735,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.21-1659",
+    version: "2026.12.21-1705",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

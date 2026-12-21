@@ -69,7 +69,10 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     // 管理員認定的編號跟目前記的不一樣（或還沒有紀錄）：照認定的重查，排最前面
     const io = adminOf(x.name, relYear);
     if (io && !(old && old.id === io.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: io }); continue; }
-    if (io && old && old.id === io.id && !(Date.parse(x.release || "") > now - 180 * DAY && today - (old.a || 0) >= 14)) continue; // 已經照認定的了：只有近半年的片定期更新分數
+    if (io && old && old.id === io.id) { // 已經照認定的了：只有近半年的片定期更新分數——照認定的編號查，不用片名重猜
+      if (Date.parse(x.release || "") > now - 180 * DAY && today - (old.a || 0) >= 14) todo.push({ k, name: x.name, year: relYear, redo: true, ident: io });
+      continue;
+    }
     // 還沒有這部片的編號（沒查過、對不到、TMDB 沒連到 IMDb），但別的階段已經認定過（上映中、即將上映時就知道是哪一部）：直接沿用，不用再搜尋
     const kn = !(old && old.id) ? known.identOf(x.name, relYear, ["meta", "upcoming", "official"]) : null;
     if (kn && !(old && old.kn === kn.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: kn }); continue; }
@@ -79,12 +82,21 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     if (old && !needHot && !(fresh && today - (old.a || 0) >= 14)) continue;
     // 對不到的 60 天後再試。比對規則放寬那天（MISS_RULES_DAY）以前記下的「對不到」不算數，用新規則重查一次
     if (!old && miss[k] && miss[k] >= MISS_RULES_DAY && today - miss[k] < 60 && !process.env.RETRY_MISS) continue; // RETRY_MISS=1：手動重查全部對不到的（改了比對規則時用）
-    todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0, redo: !!old });
+    // 已經有編號的片（定期更新分數、補查認證熱門）：照原本的編號查，不用片名重猜——一部片只認定一次。
+    // 以前每 14 天用片名重猜一次，同名的片會被猜成別部（《逃》2026 是管理員認定的 The Run，被猜回 2020 的 Run）
+    const keep = old && /^tt\d+$/.test(old.id || "") ? { id: old.id, year: old.y || 0, ...(old.kn === old.id && old.ks ? { src: old.ks } : {}) } : null;
+    todo.push({ k, name: x.name, year: relYear, redo: !!old, ...(keep ? { ident: keep } : {}) });
   }
 }
 // 沒查過的優先，重查的排後面
 todo.sort((a, b) => Number(a.redo) - Number(b.redo));
 console.log(`年度排行共 ${seen.size} 部（不重複）；已有評分紀錄 ${Object.keys(ratings).length}、找不到是哪部片 ${Object.keys(miss).length}；還要查 ${todo.length}，這一輪查 ${Math.min(todo.length, MAX)}`);
+
+// RATINGS_DRY=1：只列出這一輪會查哪些、各用什麼方式查（照認定的編號／照原本的編號／用片名搜尋），不上網查、不寫檔（改了規則時試跑用）
+if (process.env.RATINGS_DRY) {
+  for (const m of todo) console.log([m.k, m.ident ? (m.ident.src === "admin" ? "admin" : m.ident.src ? "known:" + m.ident.src : "keep") : "search", m.ident ? m.ident.id : "", (ratings[m.k] || {}).id || ""].join("\t"));
+  process.exit(0);
+}
 
 const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
 const same = (s) => core.normTitle(String(s || "")).replace(/臺/g, "台").replace(/祕/g, "秘").replace(/爲/g, "為");
@@ -160,6 +172,9 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
     try {
       const who = m.ident ? await byIdent(m.ident) : await identify(m.name, m.year);
       if (!who) { miss[m.k] = today; delete ratings[m.k]; unknown++; done++; continue; }
+      // 照原本的編號更新、但這次 TMDB 沒回應：TMDB 編號、類別、TMDB 評分沿用原本的，不要因為一次讀不到就清掉
+      const was = ratings[m.k];
+      if (m.ident && !who.tm && was && was.id === who.id) { who.tm = was.tm || 0; if (!(who.g && who.g.length) && was.g) who.g = was.g; if (was.m) { who.m = was.m; who.mn = was.mn; } }
       if (!who.id) {
         // TMDB 認得這部片、但沒有 IMDb 編號：記下 TMDB 編號（tm）和類別，沒有評分。App 看到這一筆就知道「查過、沒有評分」，不會再自己用片名去猜
         const rec = { a: today, x: 1, tm: who.tm, ...(who.year ? { y: who.year } : {}) };
