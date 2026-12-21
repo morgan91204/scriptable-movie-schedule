@@ -555,7 +555,7 @@ async function yearCard(sp: YearSpec, kind: "story" | "post", withPosters = true
   let y = T;
   // 頭像、暱稱、年份
   const av = 84; c.beginPath(); c.arc(X + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
-  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `42px ${FONT}` : `700 36px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
   drawFace(c, face, X + av / 2, y + av / 2, av / 2);
   c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
   rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + 43);
@@ -644,7 +644,7 @@ async function topCard(sp: TopSpec, kind: "story" | "post", withPosters = true):
   // 頭像、暱稱、年份（跟年度回顧同一個頁首）
   let y = T;
   const av = 84; c.beginPath(); c.arc(X + av / 2, y + av / 2, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
-  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `42px ${FONT}` : `700 36px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", X + av / 2, y + av / 2 + 3);
   drawFace(c, face, X + av / 2, y + av / 2, av / 2);
   c.textAlign = "right"; c.font = `700 30px ${FONT}`; const yw = c.measureText(String(sp.year)).width + 52;
   rr(c, W - X - yw, y + 16, yw, 52, 26); c.strokeStyle = "rgba(10,132,255,.7)"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = BRAND; c.fillText(String(sp.year), W - X - 26, y + 43);
@@ -984,40 +984,40 @@ async function movieCardFull(sp: MovieSpec, kind: "story" | "post", _withTitle: 
   const poster = poster0 || (big !== sp.poster && withPoster ? await loadImg(sp.poster, true) : null);
   c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
   if (poster) { const sc = W / poster.width; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(poster, 0, 0, W, poster.height * sc); }
-  // 由下往上排（都是 8 的倍數）：下邊界 48 → 最下面一列（片刻標記、QR Code，高 144）→ 間距 48 → 對話框
-  const rowH = 144, footB = B - 48, fy = footB - rowH, axis = fy + rowH / 2; // axis：最下面一列的水平中線，左右兩邊都對這條線置中
+  // 由下往上排（都是 8 的倍數）：下邊界 48 → 最下面一列（片刻標記、QR Code＋說明，高 168）→ 間距 48 → 對話框
+  const rowH = 168, footB = B - 48, fy = footB - rowH, axis = fy + rowH / 2; // axis：最下面一列的水平中線，左右兩邊都對這條線置中
   // 對話框：一般聊天軟體的樣式。字 44px，容量約 30 個中文字或 150 個英文字（BUBBLE_ROOM），超過用「…」；
   // 沒有字的時候留兩行高的空白，給使用者到限時動態自己寫。寬度跟著字走，最寬到第 8 欄
-  const FS = 44, LH = 64, PX = 36, PY = 28, maxW = mgW(W, 7);
+  const FS = 44, LH = 58, PX = 36, PY = 18, maxW = mgW(W, 7);
   c.font = `500 ${FS}px ${FONT}`;
   const lines = sp.text ? bubbleLines(c, sp.text, maxW - PX * 2) : [];
-  const bubW = lines.length ? Math.max(200, Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + PX * 2) : maxW;
+  const bubW = lines.length ? Math.max(120, Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + PX * 2) : maxW;
   const bubH = Math.max(lines.length, lines.length ? 1 : 2) * LH + PY * 2, bubB = fy - 48, bubT = bubB - bubH;
   // 黑色漸層：從對話框上方開始變暗，到最下面一列幾乎全黑，再往下就是純黑
   const g0 = bubT - 280, shade = c.createLinearGradient(0, g0, 0, footB);
   shade.addColorStop(0, "rgba(0,0,0,0)"); shade.addColorStop((bubT - g0) / (footB - g0), "rgba(0,0,0,.55)"); shade.addColorStop((fy - g0) / (footB - g0), "rgba(0,0,0,.9)"); shade.addColorStop(1, "#000");
   c.fillStyle = shade; c.fillRect(0, g0, W, footB - g0); c.fillStyle = "#000"; c.fillRect(0, footB, W, H - footB);
   // 頭像：第 1 欄，小小的，底部跟對話框的底對齊（像聊天室）
-  const av = 88, ax = MG.M + av / 2, ay = bubB - av / 2;
+  const av = 80, ax = MG.M + av / 2, ay = bubB - av / 2;
   c.beginPath(); c.arc(ax, ay, av / 2, 0, Math.PI * 2); c.fillStyle = sp.color || "#8e8e93"; c.fill();
-  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink || "#fff"; c.font = sp.emoji ? `46px ${FONT}` : `700 40px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name || "")[0] || "🎬", ax, ay + 3);
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink || "#fff"; c.font = sp.emoji ? `42px ${FONT}` : `700 36px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name || "")[0] || "🎬", ax, ay + 3);
   drawFace(c, face, ax, ay, av / 2);
-  // 對話框的形狀：四個角一樣圓（半徑是一行高的一半左右），左下角拉出一個小尾巴指向頭像
-  const bx = mgX(W, 2), R = Math.min(40, bubH / 2);
+  // 對話框的形狀照一般聊天軟體（iMessage）：只有一行時兩端是半圓，多行時圓角維持一行高的一半；左下角一個小尾巴指向頭像
+  const bx = mgX(W, 2), R = Math.min(46, bubH / 2);
   c.save(); c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 30; c.shadowOffsetY = 8;
   c.beginPath(); c.moveTo(bx + R, bubT); c.lineTo(bx + bubW - R, bubT); c.arcTo(bx + bubW, bubT, bx + bubW, bubT + R, R); c.lineTo(bx + bubW, bubB - R); c.arcTo(bx + bubW, bubB, bx + bubW - R, bubB, R);
-  c.lineTo(bx + 14, bubB); c.quadraticCurveTo(bx - 4, bubB + 1, bx - 18, bubB + 2); c.quadraticCurveTo(bx - 2, bubB - 8, bx, bubB - 28);
+  c.lineTo(bx + 24, bubB); c.quadraticCurveTo(bx + 4, bubB + 2, bx - 18, bubB + 2); c.quadraticCurveTo(bx, bubB - 6, bx, bubB - 34);
   c.lineTo(bx, bubT + R); c.arcTo(bx, bubT, bx + R, bubT, R); c.closePath();
   c.fillStyle = sp.dark ? "#262628" : "#ffffff"; c.fill(); c.restore();
   if (lines.length) { c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = sp.dark ? "#f2f2f7" : "#1c1c1e"; c.font = `500 ${FS}px ${FONT}`; lines.forEach((l, k) => c.fillText(l, bx + PX, bubT + PY + LH * k + LH / 2 + 2)); }
-  // 最下面一列：左邊片刻標記＋標語，右邊「掃描看這部片」＋QR Code；兩邊都對同一條水平中線置中
-  const qr = rowH, qx = W - MG.M - qr, hasQr = drawQr(c, sp.link, qx, fy, qr, logo);
+  // 最下面一列：左邊片刻標記＋標語；右邊 QR Code 和下面的說明是一個元件（說明跟 QR Code 置中對齊）。兩個元件都對同一條水平中線置中
+  const qr = 120, capFs = 20, capGap = 16, qx = W - MG.M - qr, qy = Math.round(axis - (qr + capGap + capFs) / 2), hasQr = drawQr(c, sp.link, qx, qy, qr, logo);
   const LG = 96, lx = MG.M + LG + MG.GUT;
   if (logo) { c.save(); rr(c, MG.M, axis - LG / 2, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, MG.M, axis - LG / 2, LG, LG); c.restore(); }
   c.textAlign = "left"; c.textBaseline = "middle";
   c.fillStyle = "#ffffff"; c.font = `800 56px ${FONT}`; c.fillText("片刻", logo ? lx : MG.M, axis - 20);
   c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 26px ${FONT}`; c.fillText(TAGLINE, logo ? lx : MG.M, axis + 30);
-  if (hasQr) { c.textAlign = "right"; c.fillStyle = "#ffffff"; c.font = `600 28px ${FONT}`; c.fillText(sp.scan, qx - MG.GUT, axis + 1); }
+  if (hasQr) { c.textAlign = "center"; c.fillStyle = "rgba(255,255,255,.9)"; c.font = `600 ${capFs}px ${FONT}`; c.fillText(sp.scan, qx + qr / 2, qy + qr + capGap + capFs / 2 + 1); }
   if (sp.grid) { // 示範用：把格線畫出來
     const col = mgCol(W); c.fillStyle = "rgba(255,0,80,.16)"; for (let k = 1; k <= MG.N; k++) c.fillRect(mgX(W, k), 0, col, H);
     c.strokeStyle = "rgba(0,220,255,.7)"; c.lineWidth = 2; for (const yy of [bubT, bubB, fy, axis, footB, B]) { c.beginPath(); c.moveTo(0, yy); c.lineTo(W, yy); c.stroke(); }
