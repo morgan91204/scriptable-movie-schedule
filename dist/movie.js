@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.21-1705
+// @movie-schedule-app 電影行程 v2026.12.21-1707
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2768,7 +2768,8 @@ var CHANGELOG = [
     date: "2026/12/21",
     items: [
       { kind: "better", text: "iPhone 上重開片刻比較快：電影、場次這些資料以前常常存不下、每次都要重新下載，現在換了存放的地方" },
-      { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」" }
+      { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」" },
+      { kind: "better", text: "有些片的海報、簡介每隔兩個星期會變成同名的另一部片，過一陣子又好：修正了" }
     ]
   },
   {
