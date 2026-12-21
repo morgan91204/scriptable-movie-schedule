@@ -2935,7 +2935,7 @@ class App {
             </div>}
           </Section>
           <Section>
-            <div class="pf-lock"><div aria-hidden="true">{lucide("lock", 36)}</div><b>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到對方看過的片、貼文、粉絲和追蹤名單。</p></div>
+            <div class="pf-lock"><b><i aria-hidden="true">{lucide("lock", 17)}</i>這是不公開帳號</b><p>對方同意你的追蹤要求之後，才看得到對方看過的片、貼文、粉絲和追蹤名單。</p></div>
           </Section>
           {this.visitorCard()}
           {this.blockDlg()}
