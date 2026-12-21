@@ -155,6 +155,29 @@ export function atReleaseOf(html) {
   return d ? `${d[1]}-${d[2].padStart(2, "0")}-${d[3].padStart(2, "0")}` : "";
 }
 const stat = { extras: 0, ratings: 0, runtime: 0, release: 0, fail: 0 };
+/** 場次通沒有上映日的片：到開眼那部片自己的頁面查（規則見下面呼叫的地方）。title 沒給＝這一輪片單上已經沒有這部片（場次結束了）：
+ *  片名照認定的編號向 TMDB 問繁中片名，問不到用片名鍵 */
+async function atRel(e, title, key = "") {
+  if (!((!e.rd || e.rds === "at") && e.im && e.im.id && (stat.atRel || 0) < 20 && (!e.ada || now - e.ada > (e.rd ? 7 : 3) * DAY))) return;
+  const code = atCodeOf(e.p) || atCodeOf(e.pok);
+  if (!code || !atCodeCandidates(code).includes(e.im.id)) return;
+  stat.atRel = (stat.atRel || 0) + 1;
+  await new Promise((r) => setTimeout(r, 1200));
+  try {
+    const r = await fetch(`https://www.atmovies.com.tw/movie/${code}/`, { headers: { "user-agent": "Mozilla/5.0", accept: "text/html" }, signal: AbortSignal.timeout(30000) });
+    if (r.ok) {
+      const d = atReleaseOf(await r.text());
+      const fix = d ? known.releaseFix(title || key, d) : "";
+      if (d && (fix || d) >= new Date(now + 8 * 3600e3 - 30 * DAY).toISOString().slice(0, 10)) {
+        if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; }
+        e.rds = "at";
+        if (title) e.rdn = core.stripEventWords(title);
+        else if (!e.rdn) { const hit = TMDB_TOKEN ? ((await tmdbGet(`/find/${e.im.id}?external_source=imdb_id&language=zh-TW`).catch(() => ({}))).movie_results || [])[0] : null; e.rdn = (hit && hit.title) || key; }
+      } else if (!d && e.rds === "at") { delete e.rd; delete e.rd0; delete e.rds; delete e.rdn; } // 那一頁的日期拿掉了才清；採用過的日期不因為過了 30 天就丟
+    }
+  } catch (_) { /* 連線出錯：照下面的時間再查 */ }
+  e.ada = now; // 讀不到（404、403、連線出錯）也記：不要每一輪都去問同一頁
+}
 const has = (r) => !!(r && (r.imdb || r.tomato || r.popcorn));
 // 連映場（兩部以上排在同一場）：不是一部片，不用整串片名去猜評分、海報（會配到別部片）。只記「排的是哪幾部」（cb）：
 // 管理員指定的照指定的；沒有指定、片名把每一部都用《》寫出來的自動拆——每一部都要在 TMDB 找到片名一字不差的才算，有一部找不到就整筆不拆，等管理員指定。
@@ -417,23 +440,9 @@ async function refresh(m) {
   // 上映前的特別場、口碑場、海報場有場次但還沒上映，App 靠這個日期不標「上映中」、寫出上映日。
   // 開眼代號只當線索：代號裡的編號要跟認定的 IMDb 編號相同才查；只收還沒到或最近 30 天內的日期（重映老片的舊上映日不收）。
   // 一輪最多查 20 部、每部隔 1.2 秒；查到的 7 天、沒查到的 3 天後再問一次。rds: "at" = 這個日期是開眼來的、rdn = 當時的片名（tools/upcoming.mjs 拿去放進即將上映，場次沒了也還在）
-  if ((!e.rd || e.rds === "at") && e.im && e.im.id && (stat.atRel || 0) < 20 && (!e.ada || now - e.ada > (e.rd ? 7 : 3) * DAY)) {
-    const code = atCodeOf(e.p) || atCodeOf(e.pok);
-    if (code && atCodeCandidates(code).includes(e.im.id)) {
-      stat.atRel = (stat.atRel || 0) + 1;
-      await new Promise((r) => setTimeout(r, 1200));
-      try {
-        const r = await fetch(`https://www.atmovies.com.tw/movie/${code}/`, { headers: { "user-agent": "Mozilla/5.0", accept: "text/html" }, signal: AbortSignal.timeout(30000) });
-        if (r.ok) {
-          const d = atReleaseOf(await r.text());
-          const fix = d ? known.releaseFix(m.title, d) : "";
-          if (d && (fix || d) >= new Date(now + 8 * 3600e3 - 30 * DAY).toISOString().slice(0, 10)) { if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } e.rds = "at"; e.rdn = core.stripEventWords(m.title); }
-          else if (!d && e.rds === "at") { delete e.rd; delete e.rd0; delete e.rds; delete e.rdn; } // 那一頁的日期拿掉了才清；採用過的日期不因為過了 30 天就丟
-        }
-      } catch (_) { /* 連線出錯：照下面的時間再查 */ }
-      e.ada = now; // 讀不到（404、403、連線出錯）也記：不要每一輪都去問同一頁
-    }
-  }
+  // 場次通沒有上映日的片：到開眼那部片自己的頁面查（atRel）。代號裡的編號要跟認定的 IMDb 編號相同才查；只收還沒到或最近 30 天內的日期；
+  // 一輪最多 20 部、每部隔 1.2 秒；查到的 7 天、沒查到的 3 天後再問。rds: "at" = 開眼來的日期、rdn = 片名（tools/upcoming.mjs 拿去放進即將上映）
+  await atRel(e, m.title);
   // 片長：只查來源沒給的
   if (!m.runtime && (!e.rta || now - e.rta > (e.rt ? 7 * DAY : DAY))) {
     try {
@@ -480,6 +489,9 @@ try {
   console.log("手動指定的預告讀不到，略過：", String(e.message || e));
 }
 
+// 這一輪片單上已經沒有、但還留著的片（場次剛結束，14 天內）：還沒問過開眼上映日的補問一次。
+// 上映前只排了幾天特別場的片，場次結束後才輪到查，不補就永遠沒有上映日、進不了即將上映
+for (const [k, e] of Object.entries(movies)) if (e.seen && e.seen !== now && !e.ada) await atRel(e, "", k);
 // 下檔超過 14 天的清掉
 for (const [k, e] of Object.entries(movies)) if (!e.seen || now - e.seen > 14 * DAY) delete movies[k];
 const sorted = Object.fromEntries(Object.keys(movies).sort().map((k) => [k, movies[k]]));
