@@ -767,7 +767,7 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
 type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
 type MovieSpec = { title: string; poster: string; link: string; scan: string; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; text?: string; plain?: boolean /* 只有海報：不放頭像和對話框 */ };
 /** 一則對話：頭像＋（對話框上面的小字：暱稱、分數）＋內文。room＝放得下多少字（中文字算 5、英數算 1），rows＝最多幾行；超過用「…」。text 空的＝留白的對話框 */
-type ChatMsg = { name?: string; color?: string; ink?: string; emoji?: string; photo?: string; label?: string; text: string; room: number; rows: number };
+type ChatMsg = { name?: string; color?: string; ink?: string; emoji?: string; photo?: string; label?: string; stars?: number /* 分數（滿分 10）：畫成五顆星，接在小字後面；沒有內文時畫在對話框裡 */; text: string; room: number; rows: number };
 type ChatSpec = { title: string; poster: string; link: string; scan: string; msgs: ChatMsg[] };
 const MG = { M: 60, GUT: 24, N: 8 };
 const mgCol = (W: number) => (W - MG.M * 2 - MG.GUT * (MG.N - 1)) / MG.N;
@@ -796,6 +796,19 @@ function bubbleLines(c: CanvasRenderingContext2D, text: string, max: number, roo
   if (out.length > rows) { out.length = rows; let t = dots(out[rows - 1]); while (c.measureText(t).width > max && t.length > 1) t = dots(t.slice(0, -2)); out[rows - 1] = t; }
   return out;
 }
+/** 五顆星（分數滿分 10，半顆為單位）：有的填滿、沒有的空心（使用者定的；不寫「9 / 10」，會被看成日期）。x 是左緣、cy 是中線，回傳總寬 */
+const starsW = (size: number) => size * 5 + Math.round(size * 0.14) * 4;
+function drawStars(c: CanvasRenderingContext2D, x: number, cy: number, size: number, score10: number, fill: string, line: string): number {
+  const gap = Math.round(size * 0.14), half = Math.round(Math.max(0, Math.min(10, score10))), R = size / 2, r = R * 0.42;
+  for (let i = 0; i < 5; i++) {
+    const cx = x + i * (size + gap) + R, part = Math.max(0, Math.min(2, half - i * 2)); // 這一顆佔幾個半顆：0、1、2
+    const path = () => { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, q = k % 2 ? r : R; c[k ? "lineTo" : "moveTo"](cx + Math.cos(a) * q, cy + Math.sin(a) * q + R * 0.05); } c.closePath(); };
+    if (part) { c.save(); if (part === 1) { c.beginPath(); c.rect(cx - R, cy - R, R, size); c.clip(); } path(); c.fillStyle = fill; c.fill(); c.restore(); }
+    path(); c.lineJoin = "round"; c.lineWidth = Math.max(2, size * 0.07); c.strokeStyle = part === 2 ? fill : line; c.stroke();
+    if (part === 1) { c.save(); c.beginPath(); c.rect(cx - R - 2, cy - R, R + 2, size); c.clip(); path(); c.strokeStyle = fill; c.stroke(); c.restore(); }
+  }
+  return starsW(size);
+}
 async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true): Promise<Blob | null> {
   await cardFont(JSON.stringify(sp));
   const story = kind === "story";
@@ -818,9 +831,10 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
     let lines = m.text ? bubbleLines(c, m.text, maxW - PX * 2, m.room, 99) : [];
     if (lines.length > 6) { FS = 36; LH = 50; c.font = `500 ${FS}px ${FONT}`; }
     lines = m.text ? bubbleLines(c, m.text, maxW - PX * 2, m.room, m.rows) : [];
-    const w = lines.length ? Math.max(120, Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + PX * 2) : maxW;
-    const h = Math.max(lines.length, lines.length ? 1 : 2) * LH + PY * 2;
-    return { m, FS, LH, lines, w, h, lb: m.label ? LBH : 0, t: 0, b: 0 };
+    const starOnly = !m.text && m.stars != null; // 只有分數的貼文：對話框裡畫五顆星
+    const w = starOnly ? starsW(48) + PX * 2 : lines.length ? Math.max(120, Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + PX * 2) : maxW;
+    const h = (starOnly ? 1 : Math.max(lines.length, lines.length ? 1 : 2)) * LH + PY * 2;
+    return { m, FS, LH, lines, w, h, starOnly, lb: m.label ? LBH : 0, t: 0, b: 0 };
   });
   let y = fy - 48;
   for (let k = boxes.length - 1; k >= 0; k--) { const x = boxes[k]; x.b = y; x.t = y - x.h; y = x.t - x.lb - GAP; }
@@ -839,7 +853,7 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = m.ink || "#fff"; c.font = m.emoji ? `50px ${FONT}` : `700 42px ${FONT}`; c.fillText(m.emoji || Array.from(m.name || "")[0] || "🎬", ax, ay + 3);
     drawFace(c, faces[k], ax, ay, av / 2);
     // 對話框上面的小字（暱稱、分數）
-    if (m.label) { c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = 12; c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "rgba(255,255,255,.92)"; c.font = `600 28px ${FONT}`; c.fillText(wrapText(c, m.label, maxW - PX, 1)[0] || "", bx + PX / 2, x.t - LBH / 2 - 2); c.restore(); }
+    if (m.label) { c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = 12; c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "rgba(255,255,255,.92)"; c.font = `600 28px ${FONT}`; const withStars = m.stars != null && !x.starOnly, room = maxW - PX - (withStars ? starsW(28) + 16 : 0), name = wrapText(c, m.label, room, 1)[0] || ""; c.fillText(name, bx + PX / 2, x.t - LBH / 2 - 2); if (withStars) drawStars(c, bx + PX / 2 + c.measureText(name).width + 16, x.t - LBH / 2 - 3, 28, m.stars!, "#ffd60a", "rgba(255,255,255,.75)"); c.restore(); }
     // 對話框的形狀照一般聊天軟體（iMessage）：只有一行時兩端是半圓，多行時圓角維持一行高的一半；左下角一個小尾巴指向頭像
     const R = Math.min(46, x.h / 2), T = x.t, Bm = x.b, w = x.w;
     c.save(); c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 30; c.shadowOffsetY = 8;
@@ -847,6 +861,7 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
     c.lineTo(bx + 24, Bm); c.quadraticCurveTo(bx + 4, Bm + 2, bx - 18, Bm + 2); c.quadraticCurveTo(bx, Bm - 6, bx, Bm - 34);
     c.lineTo(bx, T + R); c.arcTo(bx, T, bx + R, T, R); c.closePath();
     c.fillStyle = "#ffffff"; c.fill(); c.restore();
+    if (x.starOnly) drawStars(c, bx + PX, T + x.h / 2, 48, m.stars!, "#ff9f0a", "#c7c7cc");
     if (x.lines.length) { c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#1c1c1e"; c.font = `500 ${x.FS}px ${FONT}`; x.lines.forEach((l, i) => c.fillText(l, bx + PX, T + PY + x.LH * i + x.LH / 2 + 2)); }
   });
   // 最下面一列：左邊片刻標記＋標語；右邊 QR Code 和下面的說明是一個元件（說明跟 QR Code 置中對齊、不比 QR Code 寬）。兩個元件都對同一條水平中線置中
@@ -863,10 +878,10 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
 }
 /** 電影圖卡：一個對話框，帶自己的貼文（約 30 個中文字）或留白；也可以只有海報（不放頭像和對話框） */
 const movieCard = (sp: MovieSpec, kind: "story" | "post") => chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: sp.plain ? [] : [{ name: sp.name, color: sp.color, ink: sp.ink, emoji: sp.emoji, photo: sp.photo, text: sp.text || "", room: BUBBLE_ROOM, rows: 5 }] }, kind);
-/** 貼文圖卡：同一種版面，對話框裡是那則貼文（上面小字寫暱稱和分數；只有分數的貼文框裡寫分數）。分享的是留言就疊兩則：上面是它回的那則貼文（只留前幾行） */
+/** 貼文圖卡：同一種版面，對話框裡是那則貼文（上面小字寫暱稱，後面接五顆星；只有分數的貼文框裡畫五顆星）。分享的是留言就疊兩則：上面是它回的那則貼文（只留前幾行） */
 const noteCard = (sp: NoteSpec, kind: "story" | "post") => {
   const one = (o: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string }, rows: number): ChatMsg =>
-    ({ name: o.name, color: o.color, ink: o.ink, emoji: o.emoji, photo: o.photo, label: o.text && o.s ? `${o.name}・★ ${o.s} 分（滿分 10）` : o.name, text: o.text || (o.s ? `★ ${o.s} 分（滿分 10）` : "") /* 不寫「9 / 10」：會被看成 9 月 10 日；要寫出滿分是幾分（使用者定的） */, room: 9999, rows });
+    ({ name: o.name, color: o.color, ink: o.ink, emoji: o.emoji, photo: o.photo, label: o.name, stars: o.s ? o.s : undefined, text: o.text || "", room: 9999, rows });
   return chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: sp.up ? [one(sp.up, 3), one(sp, story9(kind) ? 8 : 5)] : [one(sp, story9(kind) ? 10 : 6)] }, kind);
 };
 const story9 = (k: string) => k === "story";
