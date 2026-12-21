@@ -97,6 +97,73 @@ try {
   }
 } catch (_) {}
 
+// ── 大份的資料快取放 IndexedDB ──
+// localStorage 在 iPhone 的 Safari 大約只放得下 260 萬個字，歷年評分、票房、影展、場次這幾份加起來超過 400 萬：
+// 一點進「電影」就存不下，整批清掉重存，每次開 App 都要重新下載（2026-12 的用量：多數 iPhone 每天都遇到）。
+// 所以 2 萬字以上的快取改放 IndexedDB（容量以百 MB 計）。App 讀快取是同步的，所以開機時先把整批讀進記憶體（bigMem），
+// 之後照舊同步讀、寫的時候另外存一份進去。小的（設定、裝置代號、草稿、投過的票）留在 localStorage 不動。
+// 讀不到 IndexedDB（被瀏覽器擋、太慢）：這一次照舊全部用 localStorage。
+const BIG = 20000;
+const KEEP_BIG = /^(extras\.json|ratings\.json|posters\.json|runtimes\.json|fav-rows\.json)$/; // 格式換了也不丟的（跟下面 localStorage 那一份同一批）
+const bigMem = new Map<string, string>();
+let bigDb: IDBDatabase | null = null;
+const bigPut = (name: string, value: string | null) => {
+  if (!bigDb) return;
+  try { const st = bigDb.transaction("c", "readwrite").objectStore("c"); if (value === null) st.delete(name); else st.put(value, name); } catch (_) {}
+};
+function cacheGet(name: string): string | null {
+  const v = bigMem.get(name);
+  return v !== undefined ? v : store("cache:" + name);
+}
+function cacheSet(name: string, value: string) {
+  if (bigDb && value.length >= BIG) {
+    bigMem.set(name, value); bigPut(name, value);
+    try { localStorage.removeItem(LS + "cache:" + name); } catch (_) {}
+    return;
+  }
+  if (bigMem.has(name)) { bigMem.delete(name); bigPut(name, null); }
+  storeSet("cache:" + name, value);
+}
+/** 開機時等這個（web/entry.ts）：把 IndexedDB 裡的快取讀進記憶體，最多等 1.5 秒 */
+g.__cacheReady = (async () => {
+  try {
+    const got = await Promise.race([
+      new Promise<{ db: IDBDatabase; keys: string[]; vals: string[] }>((ok, no) => {
+        const q = indexedDB.open("ms-cache", 1);
+        q.onupgradeneeded = () => { q.result.createObjectStore("c"); };
+        q.onerror = () => no(q.error); q.onblocked = () => no(new Error("blocked"));
+        q.onsuccess = () => {
+          const db = q.result;
+          try {
+            const st = db.transaction("c", "readonly").objectStore("c"), k = st.getAllKeys(), v = st.getAll();
+            v.onsuccess = () => ok({ db, keys: (k.result || []).map(String), vals: (v.result || []).map(String) });
+            v.onerror = () => no(v.error);
+          } catch (e) { no(e); }
+        };
+      }),
+      new Promise<null>((ok) => setTimeout(() => ok(null), 1500)),
+    ]);
+    if (!got) return; // 太慢：這一次不用（照舊用 localStorage）
+    got.keys.forEach((k, i) => bigMem.set(k, got.vals[i]));
+    bigDb = got.db;
+    // 快取的資料格式換了：跟 localStorage 那一份一樣整批丟（一部片一部片查出來的幾份留著）
+    if (bigMem.get("__format") !== CACHE_FORMAT) {
+      for (const k of Array.from(bigMem.keys())) if (k !== "__format" && !KEEP_BIG.test(k)) { bigMem.delete(k); bigPut(k, null); }
+      bigPut("__format", CACHE_FORMAT);
+    }
+    bigMem.delete("__format");
+    // localStorage 裡大份的搬過來（第一次用新版、或上一次讀不到 IndexedDB 時存的：那一份比較新，以它為準）
+    const pre = LS + "cache:";
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(pre)) continue;
+      const v = localStorage.getItem(k) || "";
+      if (v.length < BIG) continue;
+      bigMem.set(k.slice(pre.length), v); bigPut(k.slice(pre.length), v);
+      localStorage.removeItem(k);
+    }
+  } catch (_) { bigDb = null; bigMem.clear(); }
+})();
+
 /** 這些網址本身允許跨網域，直接抓；其他經過自己的 Worker 轉發 */
 const DIRECT = /^https:\/\/(raw\.githubusercontent\.com|movie-ratings\.[\w-]+\.workers\.dev)\//; // 評分伺服器（子網域換過，不寫死）
 
@@ -170,8 +237,8 @@ export const webPlatform: Platform = {
   runInWebView: async (body) => new Function(body)(),
   loadSettingsJSON: async () => store("settings"),
   saveSettingsJSON: (json) => storeSet("settings", json),
-  cacheGet: (name) => store("cache:" + name),
-  cacheSet: (name, value) => storeSet("cache:" + name, value),
+  cacheGet,
+  cacheSet,
   // 圖片交給瀏覽器自己快取
   cachedImage: (url) => url,
   cacheImage: async (url) => url,
