@@ -1861,38 +1861,38 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     for (const id of Object.keys(all)) {
       const sch = all[id].schedules || {};
-      if (!Object.keys(sch).some((d) => sch[d].some((m) => stripFormatWords(m.title) !== m.title))) continue;
+      let changed = false;
       const schedules = {};
-      for (const d of Object.keys(sch)) schedules[d] = foldFormatTitles(sch[d]);
-      all[id] = { ...all[id], schedules };
+      for (const d of Object.keys(sch)) {
+        schedules[d] = foldFormatTitles(sch[d]);
+        if (schedules[d] !== sch[d]) changed = true;
+      }
+      if (changed) all[id] = { ...all[id], schedules };
     }
     return all;
   }
   function foldFormatTitles(list) {
-    if (!list.some((m) => stripFormatWords(m.title) !== m.title)) return list;
-    const out = [];
-    const at = {};
-    for (const m of list.slice().sort((a, b) => (stripFormatWords(a.title) === a.title ? 0 : 1) - (stripFormatWords(b.title) === b.title ? 0 : 1))) {
-      const t = stripFormatWords(m.title), k = normTitle(t), to = at[k];
-      if (!to) {
-        out.push(at[k] = t === m.title ? m : { ...m, title: t, versions: m.versions.slice() });
-        continue;
-      }
-      if (to === list.find((x) => x === to)) {
-        const c = { ...to, versions: to.versions.slice() };
-        out[out.indexOf(to)] = c;
-        at[k] = c;
-      }
-      const tgt = at[k];
+    const plain = {};
+    list.forEach((m, i) => {
+      if (stripFormatWords(m.title) === m.title && plain[normTitle(m.title)] === void 0) plain[normTitle(m.title)] = i;
+    });
+    const into = list.map((m) => {
+      const t = stripFormatWords(m.title);
+      return t === m.title ? -1 : plain[normTitle(t)] ?? -1;
+    });
+    if (!into.some((i) => i >= 0)) return list;
+    const out = list.map((m, i) => into.indexOf(i) >= 0 ? { ...m, versions: m.versions.slice() } : m);
+    list.forEach((m, i) => {
+      if (into[i] < 0) return;
+      const tgt = out[into[i]];
       for (const v of m.versions || []) {
         const same = tgt.versions.findIndex((x) => x.label === v.label);
         if (same < 0) tgt.versions.push(v);
         else tgt.versions[same] = { ...tgt.versions[same], times: Array.from(/* @__PURE__ */ new Set([...tgt.versions[same].times, ...v.times])).sort() };
       }
       if (!tgt.runtime && m.runtime) tgt.runtime = m.runtime;
-    }
-    const pos = (m) => list.findIndex((x) => normTitle(stripFormatWords(x.title)) === normTitle(m.title));
-    return out.sort((a, b) => pos(a) - pos(b));
+    });
+    return out.filter((_, i) => into[i] < 0);
   }
   async function atChainDays(c) {
     const data = await loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
@@ -3782,14 +3782,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         for (const id of Object.keys(await extraSchedules().catch(() => ({})))) extraIds[id] = true;
         const metaOf2 = (t) => meta && (meta.movies[normTitle(t)] || meta.movies[normTitle(baseTitle(t))]);
         const byId = {}, byCk = {};
+        const bySame = {};
         for (const x of merged) {
           const id = metaOf2(x.title)?.im?.id;
           if (id && !byId[id]) byId[id] = x;
           byCk[communityKey(x.title)] ||= x;
+          bySame[sameMovieKey(x.title)] ||= x;
         }
+        const fmtSame = (m) => {
+          if (stripFormatWords(m.title) === m.title) return null;
+          const x = bySame[sameMovieKey(m.title)];
+          return x && (!x.runtime || !m.runtime || Math.abs(x.runtime - m.runtime) <= 5) && x || null;
+        };
         for (const m of chainOnlyMovies(chain, known, today)) {
           const e = metaOf2(m.title);
-          const same = e?.im?.id && byId[e.im.id] || byCk[fwNow[communityKey(m.title)] || ""];
+          const same = e?.im?.id && byId[e.im.id] || byCk[fwNow[communityKey(m.title)] || ""] || fmtSame(m);
           if (same) {
             (chainAlts[same.slug] ||= []).push(m.title);
             continue;
@@ -7784,7 +7791,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.21-1848",
+    version: "2026.12.21-1856",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -250,7 +250,7 @@ async function refresh(m) {
   const fmtT = core.stripFormatWords(m.title);
   if (!io && fmtT !== m.title && (e.imk === "fmt" || !(e.im && e.im.id))) {
     const sib = movies[core.normTitle(fmtT)];
-    if (sib && sib !== e && sib.im && sib.im.id && !(e.imk === "fmt" && e.im && e.im.id === sib.im.id)) { e.im = { ...sib.im }; e.imk = "fmt"; e.ima = now; delete e.ra; stat.byFormat = (stat.byFormat || 0) + 1; }
+    if (sib && sib !== e && sib.im && sib.im.id && !(e.imk === "fmt" && e.im && e.im.id === sib.im.id)) { if (e.im && e.im.id) { delete e.g; delete e.gq; delete e.gk; delete e.imp; } e.im = { ...sib.im }; e.imk = "fmt"; e.ima = now; delete e.ra; stat.byFormat = (stat.byFormat || 0) + 1; }
   }
   // 還沒認定、但別的階段已經知道是哪一部（即將上映時用開眼代號驗證過、或歷年電影那邊認定過）：直接沿用，不用片名搜尋
   if (TMDB_TOKEN && !(e.im && e.im.id) && !e.imk) {

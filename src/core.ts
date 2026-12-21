@@ -863,33 +863,32 @@ async function chainAll(): Promise<Record<string, MultiDay> | null> {
   // 戲院把放映格式寫進片名、另列一筆的（in89 嘉義的「復仇者聯盟:末日崛起(INFINITY VISION)」）：是同一部片，併回去；版本標籤照舊
   for (const id of Object.keys(all)) {
     const sch = all[id].schedules || {};
-    if (!Object.keys(sch).some((d) => sch[d].some((m) => stripFormatWords(m.title) !== m.title))) continue;
+    let changed = false;
     const schedules: Record<string, Movie[]> = {};
-    for (const d of Object.keys(sch)) schedules[d] = foldFormatTitles(sch[d]);
-    all[id] = { ...all[id], schedules };
+    for (const d of Object.keys(sch)) { schedules[d] = foldFormatTitles(sch[d]); if (schedules[d] !== sch[d]) changed = true; }
+    if (changed) all[id] = { ...all[id], schedules };
   }
   return all;
 }
-/** 一間影城一天的片單裡，片名只多了放映格式的併進同一部（沒有另一筆就只改片名）；同名的版本標籤把時刻合在一起 */
+/** 一間影城一天的片單裡，片名只多了放映格式的、而且同一天也有不帶格式的那一筆：併進去，同名的版本標籤把時刻合在一起。
+ *  沒有另一筆的不改片名（片單、場次通那邊用的是原本的片名，改了反而對不上）；那種由 loadMovies 照 chainAlts 併進同一個電影頁 */
 export function foldFormatTitles(list: Movie[]): Movie[] {
-  if (!list.some((m) => stripFormatWords(m.title) !== m.title)) return list;
-  const out: Movie[] = [];
-  const at: Record<string, Movie> = {};
-  for (const m of list.slice().sort((a, b) => (stripFormatWords(a.title) === a.title ? 0 : 1) - (stripFormatWords(b.title) === b.title ? 0 : 1))) {
-    const t = stripFormatWords(m.title), k = normTitle(t), to = at[k];
-    if (!to) { out.push((at[k] = t === m.title ? m : { ...m, title: t, versions: m.versions.slice() })); continue; }
-    if (to === list.find((x) => x === to)) { const c = { ...to, versions: to.versions.slice() }; out[out.indexOf(to)] = c; at[k] = c; }
-    const tgt = at[k];
+  const plain: Record<string, number> = {};
+  list.forEach((m, i) => { if (stripFormatWords(m.title) === m.title && plain[normTitle(m.title)] === undefined) plain[normTitle(m.title)] = i; });
+  const into = list.map((m) => { const t = stripFormatWords(m.title); return t === m.title ? -1 : plain[normTitle(t)] ?? -1; });
+  if (!into.some((i) => i >= 0)) return list;
+  const out = list.map((m, i) => (into.indexOf(i) >= 0 ? { ...m, versions: m.versions.slice() } : m));
+  list.forEach((m, i) => {
+    if (into[i] < 0) return;
+    const tgt = out[into[i]];
     for (const v of m.versions || []) {
       const same = tgt.versions.findIndex((x) => x.label === v.label);
       if (same < 0) tgt.versions.push(v);
       else tgt.versions[same] = { ...tgt.versions[same], times: Array.from(new Set([...tgt.versions[same].times, ...v.times])).sort() };
     }
     if (!tgt.runtime && m.runtime) tgt.runtime = m.runtime;
-  }
-  // 照原本的順序排（併掉的那一筆拿掉）
-  const pos = (m: Movie) => list.findIndex((x) => normTitle(stripFormatWords(x.title)) === normTitle(m.title));
-  return out.sort((a, b) => pos(a) - pos(b));
+  });
+  return out.filter((_, i) => into[i] < 0);
 }
 /** 開眼的戲院有官網場次時，合併後的場次（chainAll）；沒有官網場次就是 null（照舊只用開眼） */
 async function atChainDays(c: Cinema): Promise<Record<string, Movie[]> | null> {
@@ -2951,10 +2950,13 @@ export async function loadMovies(): Promise<TwMovie[]> {
       // 片名不同、但認定是同一部的（資料流程認出同一個 IMDb 編號，或管理員合併過）：不另外列一筆，場次併進那一部的電影頁
       const metaOf = (t: string) => meta && (meta.movies[normTitle(t)] || meta.movies[normTitle(baseTitle(t))]);
       const byId: Record<string, TwMovie> = {}, byCk: Record<string, TwMovie> = {};
-      for (const x of merged) { const id = metaOf(x.title)?.im?.id; if (id && !byId[id]) byId[id] = x; byCk[communityKey(x.title)] ||= x; }
+      // 片名只多了放映格式、那間影城又沒有不帶格式的那一筆（chainAll 併不到）：去掉格式後跟片單上某一部同名、片長也差不多，就是那一部
+      const bySame: Record<string, TwMovie> = {};
+      for (const x of merged) { const id = metaOf(x.title)?.im?.id; if (id && !byId[id]) byId[id] = x; byCk[communityKey(x.title)] ||= x; bySame[sameMovieKey(x.title)] ||= x; }
+      const fmtSame = (m: TwMovie): TwMovie | null => { if (stripFormatWords(m.title) === m.title) return null; const x = bySame[sameMovieKey(m.title)]; return (x && (!x.runtime || !m.runtime || Math.abs(x.runtime - m.runtime) <= 5) && x) || null; };
       for (const m of chainOnlyMovies(chain, known, today)) {
         const e = metaOf(m.title);
-        const same = (e?.im?.id && byId[e.im.id]) || byCk[fwNow[communityKey(m.title)] || ""];
+        const same = (e?.im?.id && byId[e.im.id]) || byCk[fwNow[communityKey(m.title)] || ""] || fmtSame(m);
         if (same) { (chainAlts[same.slug] ||= []).push(m.title); continue; }
         if (e?.rd && !m.release) m.release = e.rd;
         const at = m.onlyAt || [];
