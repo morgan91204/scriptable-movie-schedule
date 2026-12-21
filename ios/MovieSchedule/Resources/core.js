@@ -145,6 +145,7 @@
     byShowtime: () => byShowtime,
     cachePoster: () => cachePoster,
     calEventTitle: () => calEventTitle,
+    cardImgOk: () => cardImgOk,
     catalogFind: () => catalogFind,
     catalogHit: () => catalogHit,
     catalogKnow: () => catalogKnow,
@@ -1838,12 +1839,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today, onlyAt: Object.keys(f.cinemas), next: f.first, ...f.m.release ? { release: f.m.release } : {} };
     });
   }
+  var chainMem = null;
   async function chainAll() {
     const [data, extra2] = await Promise.all([
       loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
       extraSchedules().catch(() => ({}))
     ]);
     if (!data?.cinemas) return Object.keys(extra2).length ? extra2 : null;
+    const at = Object.keys(SK_AT).some((id) => !data.cinemas[id] && !extra2[id]) ? await loadAtData().catch(() => null) : null;
+    if (chainMem && chainMem.data === data && chainMem.extra === extra2 && chainMem.at === at) return chainMem.out;
     const all = { ...data.cinemas, ...extra2 };
     for (const id of Object.keys(data.cinemas)) {
       if (id.indexOf("at-") !== 0 || !extra2[id]) continue;
@@ -1852,7 +1856,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       for (const d of Array.from(/* @__PURE__ */ new Set([...Object.keys(off), ...Object.keys(at2)]))) schedules[d] = off[d] && off[d].length ? mergeChain(at2[d] || [], off[d]) : at2[d] || [];
       all[id] = { ...extra2[id], schedules };
     }
-    const at = Object.keys(SK_AT).some((id) => !all[id]) ? await loadAtData().catch(() => null) : null;
     for (const [id, [code]] of Object.entries(SK_AT)) {
       if (all[id] || !at) continue;
       const schedules = {};
@@ -1869,6 +1872,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       if (changed) all[id] = { ...all[id], schedules };
     }
+    chainMem = { data, extra: extra2, at, out: all };
     return all;
   }
   function foldFormatTitles(list) {
@@ -2650,6 +2654,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
   }
   var EXTRAS_V = 9;
+  var cardImgOk = (u) => /^https:\/\/image\.tmdb\.org\//.test(u) || /^https:\/\/raw\.githubusercontent\.com\/morgan91204\/scriptable-movie-schedule\/img\//.test(u) || /^https:\/\/www\.atmovies\.com\.tw\/photo\d*\/[\w-]{1,40}\/[\w.-]{1,80}\.(?:jpe?g|png|webp)$/i.test(u) || /^https:\/\/m\.media-amazon\.com\/images\/[A-Z]\/[\w@.,-]{1,200}\.(?:jpe?g|png|webp)$/i.test(u);
   function normImageUrl(u) {
     let s = String(u || "").trim().replace(/&amp;/g, "&").replace(/\\\//g, "/");
     if (s.startsWith("//")) s = "https:" + s;
@@ -7791,7 +7796,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.21-1856",
+    version: "2026.12.21-2208",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

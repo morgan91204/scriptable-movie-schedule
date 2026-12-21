@@ -65,7 +65,19 @@ a{display:flex;align-items:center;justify-content:center;height:44px;border-radi
 const IMG_FRESH = 864e5, IMG_KEEP = 7;
 async function userImg(url, ctx) {
   if (!/^\/img\/[A-Za-z0-9]{4,24}\/[\w.-]{1,100}\.(jpe?g|png|webp|gif)$/i.test(url.pathname)) return new Response("not found", { status: 404 });
-  const key = new Request("https://img.local" + url.pathname);
+  return cachedImg(url.pathname, "https://i.ibb.co" + url.pathname.slice(4), ctx);
+}
+/** 分享圖卡（年度 16 格、年度前十、年度回顧）要把海報畫進圖裡，瀏覽器只准畫「對方允許跨站讀取」的圖：TMDB 允許，
+ *  開眼、IMDb 的海報不允許——經過這裡轉一手，圖上才能跟清單、電影頁用同一張（使用者同意的，2026-12）。
+ *  只轉這兩個來源的海報路徑（不是任意網址）；App 平常顯示海報不走這裡。主機和路徑的規則跟 src/core.ts 的 cardImgOk、web/shim.ts 的 cardSrc 同一套，改一邊要改另外兩邊 */
+const POSTER_UP = { at: ["https://www.atmovies.com.tw", /^\/photo\d*\/[\w-]{1,40}\/[\w.-]{1,80}\.(jpe?g|png|webp)$/i], am: ["https://m.media-amazon.com", /^\/images\/[A-Z]\/[\w@.,-]{1,200}\.(jpe?g|png|webp)$/i] };
+async function posterImg(url, ctx) {
+  const m = url.pathname.match(/^\/pimg\/(at|am)(\/.+)$/), up = m && POSTER_UP[m[1]];
+  if (!up || !up[1].test(m[2]) || m[2].indexOf("..") >= 0) return new Response("not found", { status: 404 });
+  return cachedImg(url.pathname, up[0] + m[2], ctx);
+}
+async function cachedImg(path, upstream, ctx) {
+  const key = new Request("https://img.local" + path);
   const out = (r, state) => {
     const h = new Headers({ "content-type": r.headers.get("content-type") || "image/jpeg", "cache-control": "public, max-age=86400", "access-control-allow-origin": "*", "x-img": state, "x-content-type-options": "nosniff" });
     return new Response(r.body, { status: 200, headers: h });
@@ -74,7 +86,7 @@ async function userImg(url, ctx) {
   if (hit && Date.now() - Number(hit.headers.get("x-at") || 0) < IMG_FRESH) return out(hit, "hit");
   let body = null, type = "", why = "";
   try {
-    const r = await fetch("https://i.ibb.co" + url.pathname.slice(4), { headers: { "user-agent": UA }, cf: { cacheTtl: 0 } });
+    const r = await fetch(upstream, { headers: { "user-agent": UA }, cf: { cacheTtl: 0 } });
     type = r.headers.get("content-type") || "";
     // ImgBB 掛掉時會轉到一張「service unavailable」的圖（也是圖片）：被轉址的、或格式跟快取裡原本那份不一樣的都不收
     const odd = r.redirected || (hit && (hit.headers.get("content-type") || "") !== type);
@@ -89,7 +101,7 @@ async function userImg(url, ctx) {
   // ImgBB 明確回錯誤（例如掛掉時 503 加一張「service unavailable」的圖）：回錯誤，App 那邊照片載不出來就退回底色＋表情符號的頭像
   if (why && why !== "error") return new Response("unavailable", { status: 502, headers: { "cache-control": "no-store", "x-img": "fail " + why } });
   // 連不上（可能是 ImgBB 擋 Cloudflare）：讓瀏覽器直接去 ImgBB 拿，跟以前一樣
-  return new Response(null, { status: 302, headers: { location: "https://i.ibb.co" + url.pathname.slice(4), "cache-control": "no-store", "x-img": "pass " + why } });
+  return new Response(null, { status: 302, headers: { location: upstream, "cache-control": "no-store", "x-img": "pass " + why } });
 }
 
 /** 所有網址的分流（App 版的跨網域處理在外面的 fetch） */
@@ -114,6 +126,7 @@ async function route(req, env, ctx) {
     return new Response(JSON.stringify({ error: "too many requests", status: 429, body: "" }), { status: 429, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "60", "cache-control": "no-store" } });
   }
   if (url.pathname.startsWith("/img/") && req.method === "GET") return userImg(url, ctx);
+  if (url.pathname.startsWith("/pimg/") && req.method === "GET") return posterImg(url, ctx);
   if (url.pathname === "/api/fetch" && (req.method === "POST" || req.method === "GET")) return proxy(req, ctx);
   if (url.pathname === "/api/ics" && req.method === "GET") return icsFile(url);
   if (url.pathname === "/api/data-status") return dataStatus(req, env, ctx);

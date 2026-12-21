@@ -467,8 +467,16 @@ function imgFrom(src: string, cors: boolean): Promise<HTMLImageElement | null> {
 }
 /** 載入要畫進畫布的圖。別的網站的圖（海報）：iPhone 的 Safari 如果先前在清單上用一般方式載過同一張，
  *  會拿那份「不能畫進畫布」的快取來用而失敗——所以網址後面加個記號當成另一張，並先整張抓下來再畫；抓不到再退回一般載法 */
+/** 開眼、IMDb 的海報不准別的網站畫進畫布：改經過自己網站轉一手（worker.js 的 posterImg；規則跟 src/core.ts 的 cardImgOk 同一套） */
+const cardSrc = (u: string): string => {
+  const m = u.match(/^https:\/\/www\.atmovies\.com\.tw(\/photo\d*\/[\w-]{1,40}\/[\w.-]{1,80}\.(?:jpe?g|png|webp))$/i);
+  if (m) return API_BASE + "/pimg/at" + m[1];
+  const a = u.match(/^https:\/\/m\.media-amazon\.com(\/images\/[A-Z]\/[\w@.,-]{1,200}\.(?:jpe?g|png|webp))$/i);
+  return a ? API_BASE + "/pimg/am" + a[1] : u;
+};
 async function loadImg(src: string, cors: boolean): Promise<HTMLImageElement | null> {
   if (!src) return null;
+  if (cors) src = cardSrc(src);
   if (!cors) return imgFrom(src, false);
   const u = src + (src.indexOf("?") >= 0 ? "&" : "?") + "cv=1";
   try {

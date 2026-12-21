@@ -835,12 +835,17 @@ function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, 
   });
 }
 /** 全部秀泰影城的官網場次：影城代碼 → 日期 → 片單（電影頁要看「哪些影城有演」時用） */
+let chainMem: { data: unknown; extra: unknown; at: unknown; out: Record<string, MultiDay> } | null = null;
 async function chainAll(): Promise<Record<string, MultiDay> | null> {
   const [data, extra] = await Promise.all([
     loadServed<OfficialData>("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
     extraSchedules().catch(() => ({} as Record<string, MultiDay>)),
   ]);
   if (!data?.cinemas) return Object.keys(extra).length ? extra : null;
+  // 新光的備援要用到開眼的資料（見下面）。三份來源都沒換（各自 20 分鐘才重讀一次）就用上次合併好的：
+  // 每開一個電影頁、影城頁都會問這裡，全台影城的場次整份重併一次在手機上要零點幾秒
+  const at = Object.keys(SK_AT).some((id) => !data.cinemas[id] && !extra[id]) ? await loadAtData().catch(() => null) : null;
+  if (chainMem && chainMem.data === data && chainMem.extra === extra && chainMem.at === at) return chainMem.out;
   const all: Record<string, MultiDay> = { ...data.cinemas, ...extra };
   // 開眼的戲院也有官網場次的（票捷售票系統的微風、總督、麻吉，台鋁：tools/chains.mjs）：官網為主、開眼補官網沒有的場次，日期取兩邊的聯集。
   // 兩邊都把凌晨場放在前一個營業日
@@ -853,7 +858,6 @@ async function chainAll(): Promise<Record<string, MultiDay> | null> {
   }
   // 新光：Mac 讀不到官網（超過 26 小時沒更新，資料流程已經拿掉）時，改照開眼那一間的場次（整天照開眼，跟官網一樣 OFFICIAL_FIRST）。
   // 開眼通常只有今天、明天；開眼沒有的日期照舊用場次通（用開眼的片單過濾，見 skFix）。官網恢復後自動換回官網
-  const at = Object.keys(SK_AT).some((id) => !all[id]) ? await loadAtData().catch(() => null) : null;
   for (const [id, [code]] of Object.entries(SK_AT)) {
     if (all[id] || !at) continue;
     const schedules: Record<string, Movie[]> = {};
@@ -868,6 +872,7 @@ async function chainAll(): Promise<Record<string, MultiDay> | null> {
     for (const d of Object.keys(sch)) { schedules[d] = foldFormatTitles(sch[d]); if (schedules[d] !== sch[d]) changed = true; }
     if (changed) all[id] = { ...all[id], schedules };
   }
+  chainMem = { data, extra, at, out: all };
   return all;
 }
 /** 一間影城一天的片單裡，片名只多了放映格式的、而且同一天也有不帶格式的那一筆：併進去，同名的版本標籤把時刻合在一起。
@@ -1781,6 +1786,12 @@ export async function movieExtras(title: string, slug?: string, release?: string
 /** extras.json 紀錄的版本：預告查法改了就加 1，讓舊的「沒預告」紀錄重查 */
 const EXTRAS_V = 9;
 
+/** 這張海報能不能畫進分享圖卡（年度 16 格、前十、回顧）：TMDB 和自己的影展劇照對方允許跨站讀取，可以直接畫；
+ *  開眼、IMDb 的海報由網頁伺服器轉一手（web/worker.js 的 posterImg、web/shim.ts 的 cardSrc，規則要同一套）。其他來源畫不進去 */
+export const cardImgOk = (u: string): boolean =>
+  /^https:\/\/image\.tmdb\.org\//.test(u) || /^https:\/\/raw\.githubusercontent\.com\/morgan91204\/scriptable-movie-schedule\/img\//.test(u)
+  || /^https:\/\/www\.atmovies\.com\.tw\/photo\d*\/[\w-]{1,40}\/[\w.-]{1,80}\.(?:jpe?g|png|webp)$/i.test(u)
+  || /^https:\/\/m\.media-amazon\.com\/images\/[A-Z]\/[\w@.,-]{1,200}\.(?:jpe?g|png|webp)$/i.test(u);
 /** 圖片網址正規化：解掉 HTML 跳脫、\\/、//host 與 http:// 都改成 https://（iOS 的 WebView／Image 不載入 http 圖片） */
 export function normImageUrl(u: string): string {
   let s = String(u || "").trim().replace(/&amp;/g, "&").replace(/\\\//g, "/");
