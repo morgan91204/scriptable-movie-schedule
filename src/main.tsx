@@ -10912,12 +10912,12 @@ class App {
   /** 電影圖卡（滿版海報＋對話框＋片刻標記和 QR Code）：選尺寸、對話框要帶自己的貼文還是留白（留白的到限時動態自己寫字），預覽後分享或存圖。
    *  海報跟電影頁同一張（heroPoster：電影頁正在用的那張；沒有才問 moviePoster）；頭像用自己的，沒登入用片刻的預設頭像；不放暱稱、評分（使用者定的） */
   heroPoster = { title: "", url: "" };
-  movieCardBlank = false; // 對話框留白（有自己的貼文時才有得選）
+  movieCardMode: "post" | "blank" | "plain" = "post"; // 對話框：帶自己的貼文（沒有貼文就當留白）／留白／只有海報（頭像和對話框都不放）
   async movieCardView(title: string, fest?: FavMovie["fest"], date = ""): Promise<string> {
     const sheet = ShareSheet as any;
     this.makeBegin("產生電影圖卡");
     let url = "", mine = "";
-    const kind = this.yearKind;
+    const kind = this.yearKind, mode = this.movieCardMode;
     try {
       const signed = signedIn();
       const [me, poster, notes] = await this.makeAll<any>([
@@ -10931,7 +10931,7 @@ class App {
       url = await sheet.movieImage({
         title, poster: poster || "", link: this.movieLink(title, fest, date), scan: "掃描看這部片",
         name: by ? by.name : "", color: profileColor(by ? by.color : "gray"), ink: profileInk(by ? by.color : "gray"), emoji: by ? by.emoji || "" : "🎬", photo: by ? by.ph || "" : "",
-        text: mine && !this.movieCardBlank ? mine : "",
+        text: mine && mode === "post" ? mine : "", plain: mode === "plain",
       }, kind).catch(() => "");
     } finally { this.makeEnd(); }
     const file = "pianke-movie.png", canSend = !!(sheet.canSendImage && sheet.canSendImage());
@@ -10943,8 +10943,8 @@ class App {
     return (
       <Page title="分享圖卡" subtitle={`《${title}》`} onBack={() => this.back()}>
         <Seg active={kind} items={[{ id: "story", label: "限時動態（9:16）" }, { id: "post", label: "貼文（4:5）" }]} onPick={(id) => { this.yearKind = id === "post" ? "post" : "story"; }} />
-        {mine ? <Seg active={this.movieCardBlank ? "blank" : "post"} items={[{ id: "post", label: "帶我的貼文" }, { id: "blank", label: "對話框留白" }]} onPick={(id) => { this.movieCardBlank = id === "blank"; }} /> : null}
-        <Section hint={(mine && !this.movieCardBlank ? "貼文太長只放前面約 30 個字。" : "對話框是空的，發限時動態時可以自己寫字上去。") + "QR Code 會連到這部片的頁面。"}>
+        <Seg active={mode === "post" && !mine ? "blank" : mode} items={[...(mine ? [{ id: "post", label: "帶我的貼文" }] : []), { id: "blank", label: "對話框留白" }, { id: "plain", label: "只有海報" }]} onPick={(id) => { this.movieCardMode = id === "plain" ? "plain" : id === "blank" ? "blank" : "post"; }} />
+        <Section hint={(mode === "plain" ? "" : mine && mode === "post" ? "貼文太長只放前面約 30 個字。" : "對話框是空的，發限時動態時可以自己寫字上去。") + "QR Code 會連到這部片的頁面。"}>
           {url ? <div class={"yr-pv " + kind}><img src={url} alt={`《${title}》的圖卡`} /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
           {url ? (
             <div class="yr-btns">

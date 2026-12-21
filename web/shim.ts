@@ -765,7 +765,7 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
 // 最下面一列左邊片刻標記、右邊 QR Code＋說明（一個元件），兩邊對同一條水平中線。
 // 排版照格線：左右邊界 M＝60，8 欄、欄距 24（一欄 99）；垂直的間距、高度都是 8 的倍數。頭像在第 1 欄、對話框佔第 2～8 欄。
 type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
-type MovieSpec = { title: string; poster: string; link: string; scan: string; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; text?: string };
+type MovieSpec = { title: string; poster: string; link: string; scan: string; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; text?: string; plain?: boolean /* 只有海報：不放頭像和對話框 */ };
 /** 一則對話：頭像＋（對話框上面的小字：暱稱、分數）＋內文。room＝放得下多少字（中文字算 5、英數算 1），rows＝最多幾行；超過用「…」。text 空的＝留白的對話框 */
 type ChatMsg = { name?: string; color?: string; ink?: string; emoji?: string; photo?: string; label?: string; text: string; room: number; rows: number };
 type ChatSpec = { title: string; poster: string; link: string; scan: string; msgs: ChatMsg[] };
@@ -824,7 +824,7 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
   });
   let y = fy - 48;
   for (let k = boxes.length - 1; k >= 0; k--) { const x = boxes[k]; x.b = y; x.t = y - x.h; y = x.t - x.lb - GAP; }
-  const top = boxes[0].t - boxes[0].lb;
+  const top = boxes.length ? boxes[0].t - boxes[0].lb : fy - 48; // 沒有對話框（只有海報的版本）：漸層照最下面一列算
   // 黑色漸層：從對話框上方很遠的地方開始慢慢變暗，到海報的下緣（或最下面一列）剛好全黑，中間沒有一條切線
   const gEnd = Math.min(poster ? pH : fy, fy), g0 = Math.min(top - 320, gEnd - 640), shade = c.createLinearGradient(0, g0, 0, gEnd);
   for (const [p, a] of [[0, 0], [0.2, 0.08], [0.4, 0.28], [0.6, 0.55], [0.8, 0.82], [0.92, 0.95], [1, 1]]) shade.addColorStop(p, `rgba(0,0,0,${a})`);
@@ -861,8 +861,8 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
   catch (_) { return withPoster ? chatCard(sp, kind, false) : null; } // 海報讓畫布不能匯出就不放海報再畫一次
 }
-/** 電影圖卡：一個對話框，帶自己的貼文（約 30 個中文字）或留白 */
-const movieCard = (sp: MovieSpec, kind: "story" | "post") => chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: [{ name: sp.name, color: sp.color, ink: sp.ink, emoji: sp.emoji, photo: sp.photo, text: sp.text || "", room: BUBBLE_ROOM, rows: 5 }] }, kind);
+/** 電影圖卡：一個對話框，帶自己的貼文（約 30 個中文字）或留白；也可以只有海報（不放頭像和對話框） */
+const movieCard = (sp: MovieSpec, kind: "story" | "post") => chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: sp.plain ? [] : [{ name: sp.name, color: sp.color, ink: sp.ink, emoji: sp.emoji, photo: sp.photo, text: sp.text || "", room: BUBBLE_ROOM, rows: 5 }] }, kind);
 /** 貼文圖卡：同一種版面，對話框裡是那則貼文（上面小字寫暱稱和分數；只有分數的貼文框裡寫分數）。分享的是留言就疊兩則：上面是它回的那則貼文（只留前幾行） */
 const noteCard = (sp: NoteSpec, kind: "story" | "post") => {
   const one = (o: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string }, rows: number): ChatMsg =>

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.21-2335
+// @movie-schedule-app 電影行程 v2026.12.21-2347
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2790,7 +2790,7 @@ var CHANGELOG = [
     id: "2026-12-21",
     date: "2026/12/21",
     items: [
-      { kind: "new", text: "電影頁的分享多了「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態或貼文。圖上的對話框可以帶你這部片的貼文，也可以留白自己寫字" },
+      { kind: "new", text: "電影頁的分享多了「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態或貼文。圖上的對話框可以帶你這部片的貼文、留白自己寫字，或選「只有海報」" },
       { kind: "better", text: "貼文圖卡換成同一種樣式：整張海報當底，貼文放在對話框裡；也多了貼文（4:5）的尺寸" },
       { kind: "better", text: "年度 16 格、年度前十、年度回顧的圖：海報跟清單、電影頁用同一張（之前有些片在圖上會換成別的版本，例如《無用之人》變成英文版海報）" },
       { kind: "better", text: "點進電影頁、影城頁比較快" },
