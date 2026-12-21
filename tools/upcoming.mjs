@@ -3,13 +3,13 @@
 //   /movie/next/0/ ＝ 未來八週每一週要上映的片（完整）；/movie/next/ ＝ 更遠的重點片（有分級、片長）。
 // 海報不直接連開眼的圖：開眼的電影代碼後面就是 IMDb 編號，用它到 TMDB 查海報（查過的記著，不再查）。
 // 一天只抓四次（六小時內抓過就沿用上一份）。
-// 用法：TMDB_TOKEN=… node tools/upcoming.mjs <上一份 upcoming.json> <輸出 upcoming.json>
+// 用法：TMDB_TOKEN=… node tools/upcoming.mjs <上一份 upcoming.json> <輸出 upcoming.json> [這一輪的 meta.json]
 import fs from "node:fs";
 import { cleanIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
-import { atCodeCandidates, loadKnown } from "./film-id.mjs";
+import { atCodeCandidates, atCodeOf, loadKnown } from "./film-id.mjs";
 import { buildSync } from "esbuild";
 
-const [prevPath, outPath = "upcoming.json"] = process.argv.slice(2);
+const [prevPath, outPath = "upcoming.json", metaPath = ""] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const AT = "https://www.atmovies.com.tw";
@@ -110,6 +110,15 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
   for (const f of weeks) byId.set(f.id, f);
   for (const f of featured) byId.set(f.id, { ...(byId.get(f.id) || {}), ...f });
   const all = Array.from(byId.values()).filter((f) => f.title);
+  // 上映前就有特別場（搶先場、口碑場、海報場）的片：上映日離現在超過八週、開眼的近期上映還沒列，場次一沒了就哪裡都找不到。
+  // tools/meta.mjs 照認定的編號在開眼那部片的頁面查到上映日的（rds: "at"），記在 extra，到上映日前都放在片單裡；開眼自己列了就用開眼的
+  const extra = {};
+  for (const [id, x] of Object.entries(prev.extra || {})) if (x && x.title && x.release > today) extra[id] = x;
+  for (const e of Object.values((metaPath && (read(metaPath) || {}).movies) || {})) {
+    const id = e && e.rds === "at" && e.rdn && /^\d{4}-\d\d-\d\d$/.test(e.rd || "") && e.rd > today ? atCodeOf(e.p) || atCodeOf(e.pok) : "";
+    if (id) extra[id] = { title: text(e.rdn).replace(/\s*[（(][^（()）]*場[)）]\s*$/, ""), release: e.rd };
+  }
+  for (const [id, x] of Object.entries(extra)) if (!byId.has(id)) all.push({ id, title: x.title, release: x.release, approx: false });
   // 只知道「哪一週」的片：到它的電影頁查確切的上映日期（一部片只查一次，記在 dates；一次最多查 60 部，每部隔 1.2 秒）
   const dates = prev.dates || {};
   let looked = 0;
@@ -237,7 +246,7 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
     .map((f) => ({ title: f.title, release: f.release, rating: f.rating || "", runtime: f.runtime || 0, approx: !!f.approx, en: enOf(tmdb[f.id]), poster: tmdb[f.id] && tmdb[f.id].p ? "https://image.tmdb.org/t/p/w342" + tmdb[f.id].p : "", ...introOf(f.id), ...(tmdb[f.id] && tmdb[f.id].d ? { director: tmdb[f.id].d } : {}), ...(tmdb[f.id] && tmdb[f.id].c ? { cast: tmdb[f.id].c } : {}), ...(tmdb[f.id] && tmdb[f.id].pr ? { producer: tmdb[f.id].pr } : {}), ...(tmdb[f.id] && tmdb[f.id].w ? { writer: tmdb[f.id].w } : {}), ...(tmdb[f.id] && tmdb[f.id].i ? { pi: tmdb[f.id].i } : {}), ...(tmdb[f.id] && tmdb[f.id].tm ? { tm: tmdb[f.id].tm } : {}), url: `${AT}/movie/${f.id}/` }))
     .sort((a, b) => a.release.localeCompare(b.release) || a.title.localeCompare(b.title, "zh-Hant"));
   const recent = recentOf([...(prev.films || []), ...all], prev.recent, today);
-  fs.writeFileSync(outPath, JSON.stringify({ at: now, source: "開眼電影網", films, recent, tmdb, dates, atIntro }) + "\n");
+  fs.writeFileSync(outPath, JSON.stringify({ at: now, source: "開眼電影網", films, recent, tmdb, dates, atIntro, extra }) + "\n");
   console.log(`即將上映 ${films.length} 部（未來八週 ${weeks.length}、重點片 ${featured.length}），到 ${films.length ? films[films.length - 1].release : "-"}；有海報 ${films.filter((f) => f.poster).length}；驗證過編號 ${verified}、編號對不上 ${unverified}；這次問了 TMDB ${asked} 次、查了 ${looked} 部的電影頁；簡介：TMDB 中文 ${films.filter((f) => f.intro && !f.is && !f.il).length}、開眼 ${films.filter((f) => f.is === "at").length}（這次讀了 ${atRead} 頁）、外文 ${films.filter((f) => f.il).length}、沒有 ${films.filter((f) => !f.intro).length}；只知道哪一週的還有 ${films.filter((f) => f.approx).length} 部`);
   if (matchLog.length) console.log("不是靠開眼代號對到的：\n" + matchLog.join("\n"));
 }

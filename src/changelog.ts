@@ -4,6 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-22",
+    date: "2026/12/22",
+    items: [
+      { kind: "better", text: "還沒正式上映、只是先排了搶先場、口碑場、海報場的片，不再寫「上映中」：清單上標「搶先場」和真正的上映日，電影頁也寫上映日。這種片場次結束後會留在即將上映，到上映日為止" },
+    ],
+  },
+  {
     id: "2026-12-21",
     date: "2026/12/21",
     items: [

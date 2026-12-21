@@ -149,6 +149,11 @@ async function tmdbIdentify(title, en, releaseYear) {
 const known = await loadKnown(core, ["meta"]);
 const adminOf = (title, year) => known.identOf(title, year, ["admin"]);
 const noTrailer = [];
+/** 開眼電影頁上的「上映日期」（沒有回傳空字串） */
+export function atReleaseOf(html) {
+  const d = String(html || "").match(/上映日期[：:]\s*(?:<[^>]*>\s*)*(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+  return d ? `${d[1]}-${d[2].padStart(2, "0")}-${d[3].padStart(2, "0")}` : "";
+}
 const stat = { extras: 0, ratings: 0, runtime: 0, release: 0, fail: 0 };
 const has = (r) => !!(r && (r.imdb || r.tomato || r.popcorn));
 // 連映場（兩部以上排在同一場）：不是一部片，不用整串片名去猜評分、海報（會配到別部片）。只記「排的是哪幾部」（cb）：
@@ -403,10 +408,30 @@ async function refresh(m) {
   if (m.slug && !core.isChainSlug(m.slug) && (!e.rda || now - e.rda > (e.rd ? 7 * DAY : DAY))) { // 只在官網場次的片（chain:…）場次通沒有這一頁：不去問
     try {
       const d = await core.twReleaseDate(m.slug);
-      if (d) { const fix = known.releaseFix(m.title, d); if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } }
+      if (d) { const fix = known.releaseFix(m.title, d); if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } delete e.rds; delete e.rdn; }
       e.rda = now;
       stat.release++;
     } catch (_) { stat.fail++; }
+  }
+  // 場次通沒有上映日的片（只在官網來源戲院演的、場次通那一頁沒寫的）：到開眼那部片自己的頁面查。
+  // 上映前的特別場、口碑場、海報場有場次但還沒上映，App 靠這個日期不標「上映中」、寫出上映日。
+  // 開眼代號只當線索：代號裡的編號要跟認定的 IMDb 編號相同才查；只收還沒到或最近 30 天內的日期（重映老片的舊上映日不收）。
+  // 一輪最多查 20 部、每部隔 1.2 秒；查到的 7 天、沒查到的 3 天後再問一次。rds: "at" = 這個日期是開眼來的、rdn = 當時的片名（tools/upcoming.mjs 拿去放進即將上映，場次沒了也還在）
+  if ((!e.rd || e.rds === "at") && e.im && e.im.id && (stat.atRel || 0) < 20 && (!e.ada || now - e.ada > (e.rd ? 7 : 3) * DAY)) {
+    const code = atCodeOf(e.p) || atCodeOf(e.pok);
+    if (code && atCodeCandidates(code).includes(e.im.id)) {
+      stat.atRel = (stat.atRel || 0) + 1;
+      await new Promise((r) => setTimeout(r, 1200));
+      try {
+        const r = await fetch(`https://www.atmovies.com.tw/movie/${code}/`, { headers: { "user-agent": "Mozilla/5.0", accept: "text/html" }, signal: AbortSignal.timeout(30000) });
+        if (r.ok) {
+          const d = atReleaseOf(await r.text());
+          if (d && d >= new Date(now + 8 * 3600e3 - 30 * DAY).toISOString().slice(0, 10)) { const fix = known.releaseFix(m.title, d); if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } e.rds = "at"; e.rdn = m.title; }
+          else if (e.rds === "at") { delete e.rd; delete e.rd0; delete e.rds; delete e.rdn; }
+          e.ada = now;
+        }
+      } catch (_) { /* 連線出錯：下一輪再查 */ }
+    }
   }
   // 片長：只查來源沒給的
   if (!m.runtime && (!e.rta || now - e.rta > (e.rt ? 7 * DAY : DAY))) {

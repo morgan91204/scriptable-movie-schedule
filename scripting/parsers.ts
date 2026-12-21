@@ -417,6 +417,7 @@ export interface TwMovie {
   comingSoon: boolean; // 還沒上映（場次通的「即將上映」裡，已經上映過、只是今天沒場次的不算，見 noShowToday）
   release?: string; // 上映日期 YYYY-MM-DD（伺服器查好的，沒有就是不知道）
   noShowToday?: boolean; // 已經上映，今天沒有場次、之後幾天才有
+  pre?: boolean; // 還沒到上映日、但已經有場次（搶先場、口碑場、海報場這種）：留在現正上映清單，不標「上映中」，寫上映日
   only?: string; // 場次通的片單上沒有、只在少數戲院演的片（官網來源、只有開眼有的戲院、秀泰／國賓獨家）：清單上要標出來，例「僅內惟戲院」「僅 2 間戲院」
   onlyAt?: string[]; // 那幾間戲院的代碼
   next?: string; // 今天沒有場次時，最近一場是哪一天（只在少數戲院演的片用）

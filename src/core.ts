@@ -2977,7 +2977,8 @@ export async function loadMovies(): Promise<TwMovie[]> {
           m.only = at.length === 1 && names[at[0]] ? `僅${names[at[0]].replace(/（.*）$/, "")}` : `僅 ${at.length} 間戲院`;
           // 這種片不是「還沒上映」，是排在特定幾天放映：歸在上映中，今天沒排就標下一場的日期
           // 但還沒到上映日的（資料流程查到上映日在之後）照樣是即將上映
-          if (!(m.release && m.release > today)) { m.noShowToday = !!m.comingSoon; m.comingSoon = false; }
+          // 還沒到上映日的（資料流程查到上映日在之後）也留在這裡（使用者定的，2026-12）：標成搶先場、寫上映日（見下面的 pre）
+          m.noShowToday = !!m.comingSoon; m.comingSoon = false;
         }
         merged.push(m);
       }
@@ -3009,6 +3010,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
         if (moviesCache && moviesCache.indexOf(m) >= 0 && ids.size) m.cinemaCount = ids.size;
       }).catch(() => undefined));
     }
+    for (const m of merged) m.pre = !m.comingSoon && !!m.release && m.release.slice(0, 10) > today && !comboIs(m.title);
     const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999")); // 快上映的排前面
     moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
     // 管理員更正過上映日的片：片單上也用更正後的（伺服器資料還沒讀到的話最多等 1.5 秒；之後讀到會再補）
@@ -3632,7 +3634,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
   const entries = keyed.map(({ p: { m, x, d }, k, rank }): MovieEntry => {
     // 說明行：重點欄已經顯示的那一項（評分、日期、影城數）不再重複
-    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
     return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k.hi };
   });
   const rateName = rates.find((r) => r.id === rate)!.label;
@@ -4123,11 +4125,15 @@ export function soonGroups<T extends { release?: string }>(list: T[]): { title: 
   const thisYear = todayTPE().slice(0, 4);
   return out.map((g) => ({ title: `${g.key ? `${g.key.slice(0, 4) === thisYear ? "" : g.key.slice(0, 4) + " 年 "}${Number(g.key.slice(5, 7))} 月` : "日期未定"}（${g.items.length}）`, items: g.items }));
 }
+/** 還沒到上映日就有場次的片（TwMovie.pre）在清單、搜尋結果上的標示 */
+export const PRE_LABEL = "搶先場";
+export const nowTag = (m: TwMovie): { text: string; tone: string } => (m.pre ? { text: PRE_LABEL, tone: "soon" } : { text: "上映中", tone: "now" });
 /** 電影清單（上映中、即將上映）每一列的兩行說明，各自一行不換行：
  *  第一行：「今天無場次」或上映日期｜分級｜片長｜放映影城數；第二行：英文片名 */
 export function movieLines(m: TwMovie): [string, string] {
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-  const head = m.noShowToday ? (m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次") : m.comingSoon ? (m.release ? `${md(m.release)} 上映` : "") : "";
+  const rel = (d: string) => `${d.slice(0, 4) === todayTPE().slice(0, 4) ? "" : d.slice(0, 4) + "/"}${md(d)} 上映`;
+  const head = [m.pre && m.release ? `${rel(m.release)}｜${PRE_LABEL}` : "", m.noShowToday ? (m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次") : m.comingSoon ? (m.release ? `${md(m.release)} 上映` : "") : ""].filter(Boolean).join("｜");
   return [[head, m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
 }
 

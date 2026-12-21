@@ -61,6 +61,7 @@
     POSTERS_URL: () => POSTERS_URL,
     POSTER_TINTS: () => POSTER_TINTS,
     POST_IMGS: () => POST_IMGS,
+    PRE_LABEL: () => PRE_LABEL,
     PRIVACY_URL: () => PRIVACY_URL,
     PROFILE_COLORS: () => PROFILE_COLORS,
     PROFILE_EMOJI: () => PROFILE_EMOJI,
@@ -369,6 +370,7 @@
     nowFilter: () => nowFilter,
     nowGroupLine: () => nowGroupLine,
     nowHM: () => nowHM,
+    nowTag: () => nowTag,
     officialAbout: () => officialAbout,
     officialAboutFor: () => officialAboutFor,
     officialCinemasFor: () => officialCinemasFor,
@@ -3810,10 +3812,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           const at = m.onlyAt || [];
           if (at.length && at.every((id) => extraIds[id])) {
             m.only = at.length === 1 && names[at[0]] ? `僅${names[at[0]].replace(/（.*）$/, "")}` : `僅 ${at.length} 間戲院`;
-            if (!(m.release && m.release > today)) {
-              m.noShowToday = !!m.comingSoon;
-              m.comingSoon = false;
-            }
+            m.noShowToday = !!m.comingSoon;
+            m.comingSoon = false;
           }
           merged.push(m);
         }
@@ -3841,6 +3841,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           }).catch(() => void 0));
         }
       }
+      for (const m of merged) m.pre = !m.comingSoon && !!m.release && m.release.slice(0, 10) > today && !comboIs(m.title);
       const soon = merged.filter((m) => m.comingSoon).sort((a, b) => (a.release || "9999").localeCompare(b.release || "9999"));
       moviesCache = [...merged.filter((m) => !m.comingSoon && !m.noShowToday), ...merged.filter((m) => m.noShowToday), ...soon];
       await Promise.race([loadMeta().catch(() => null), delay(1500)]);
@@ -4419,7 +4420,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
     keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
     const entries = keyed.map(({ p: { m, x, d }, k: k2, rank }) => {
-      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
       return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k2.hi };
     });
     const rateName = rates.find((r) => r.id === rate).label;
@@ -4897,9 +4898,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const thisYear = todayTPE().slice(0, 4);
     return out.map((g) => ({ title: `${g.key ? `${g.key.slice(0, 4) === thisYear ? "" : g.key.slice(0, 4) + " 年 "}${Number(g.key.slice(5, 7))} 月` : "日期未定"}（${g.items.length}）`, items: g.items }));
   }
+  var PRE_LABEL = "搶先場";
+  var nowTag = (m) => m.pre ? { text: PRE_LABEL, tone: "soon" } : { text: "上映中", tone: "now" };
   function movieLines(m) {
     const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-    const head = m.noShowToday ? m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次" : m.comingSoon ? m.release ? `${md(m.release)} 上映` : "" : "";
+    const rel = (d) => `${d.slice(0, 4) === todayTPE().slice(0, 4) ? "" : d.slice(0, 4) + "/"}${md(d)} 上映`;
+    const head = [m.pre && m.release ? `${rel(m.release)}｜${PRE_LABEL}` : "", m.noShowToday ? m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次" : m.comingSoon ? m.release ? `${md(m.release)} 上映` : "" : ""].filter(Boolean).join("｜");
     return [[head, m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
   }
   var movieDayCache = {};
@@ -7796,7 +7800,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.22-0053",
+    version: "2026.12.22-0226",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
