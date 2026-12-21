@@ -866,7 +866,7 @@ const movieCard = (sp: MovieSpec, kind: "story" | "post") => chatCard({ title: s
 /** 貼文圖卡：同一種版面，對話框裡是那則貼文（上面小字寫暱稱和分數；只有分數的貼文框裡寫分數）。分享的是留言就疊兩則：上面是它回的那則貼文（只留前幾行） */
 const noteCard = (sp: NoteSpec, kind: "story" | "post") => {
   const one = (o: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string }, rows: number): ChatMsg =>
-    ({ name: o.name, color: o.color, ink: o.ink, emoji: o.emoji, photo: o.photo, label: o.text && o.s ? `${o.name}・${o.s} / 10` : o.name, text: o.text || (o.s ? `${o.s} / 10` : ""), room: 9999, rows });
+    ({ name: o.name, color: o.color, ink: o.ink, emoji: o.emoji, photo: o.photo, label: o.text && o.s ? `${o.name}・★ ${o.s} 分（滿分 10）` : o.name, text: o.text || (o.s ? `★ ${o.s} 分（滿分 10）` : "") /* 不寫「9 / 10」：會被看成 9 月 10 日；要寫出滿分是幾分（使用者定的） */, room: 9999, rows });
   return chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: sp.up ? [one(sp.up, 3), one(sp, story9(kind) ? 8 : 5)] : [one(sp, story9(kind) ? 10 : 6)] }, kind);
 };
 const story9 = (k: string) => k === "story";

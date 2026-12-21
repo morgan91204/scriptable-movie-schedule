@@ -10912,11 +10912,12 @@ class App {
   /** 電影圖卡（滿版海報＋對話框＋片刻標記和 QR Code）：選尺寸、對話框要帶自己的貼文還是留白（留白的到限時動態自己寫字），預覽後分享或存圖。
    *  海報跟電影頁同一張（heroPoster：電影頁正在用的那張；沒有才問 moviePoster）；頭像用自己的，沒登入用片刻的預設頭像；不放暱稱、評分（使用者定的） */
   heroPoster = { title: "", url: "" };
+  movieCardPick = { title: "", id: 0 }; // 帶哪一則貼文（沒選過就是最新的一則）
   movieCardMode: "post" | "blank" | "plain" = "post"; // 對話框：帶自己的貼文（沒有貼文就當留白）／留白／只有海報（頭像和對話框都不放）
   async movieCardView(title: string, fest?: FavMovie["fest"], date = ""): Promise<string> {
     const sheet = ShareSheet as any;
     this.makeBegin("產生電影圖卡");
-    let url = "", mine = "";
+    let url = "", mine = "", posts: ReviewNote[] = [], pickId = 0;
     const kind = this.yearKind, mode = this.movieCardMode;
     try {
       const signed = signedIn();
@@ -10925,7 +10926,9 @@ class App {
         (this.heroPoster.title === title && this.heroPoster.url ? Promise.resolve(this.heroPoster.url) : fest ? Promise.resolve("") : moviePoster(title).catch(() => "")),
         (signed && !fest ? loadNotes(title).catch(() => null) : Promise.resolve(null)),
       ], "準備海報", 0.4);
-      const post = notes ? (notes.notes as ReviewNote[]).filter((n) => n.mine && !n.r && !n.del && !n.sp && n.x).sort((a, b) => b.at - a.at)[0] : null; // 自己最新的一則貼文；有雷的不帶
+      posts = notes ? (notes.notes as ReviewNote[]).filter((n) => n.mine && !n.r && !n.del && !n.sp && n.x).sort((a, b) => b.at - a.at).slice(0, 8) : []; // 自己這部片的貼文（新的在前，最多列 8 則）；有雷的不帶
+      const post = posts.find((n) => this.movieCardPick.title === title && n.id === this.movieCardPick.id) || posts[0] || null; // 預設最新的一則，可以換一則
+      pickId = post ? post.id : 0;
       mine = post ? notePlain(post.x) : "";
       const by = me as Profile | null;
       url = await sheet.movieImage({
@@ -10934,6 +10937,7 @@ class App {
         text: mine && mode === "post" ? mine : "", plain: mode === "plain",
       }, kind).catch(() => "");
     } finally { this.makeEnd(); }
+    const ago = (at: number) => { const a = agoLabel(at); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; };
     const file = "pianke-movie.png", canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
       const r = await sheet.sendImage(url, file, save, "");
@@ -10953,6 +10957,11 @@ class App {
             </div>
           ) : null}
         </Section>
+        {mode === "post" && posts.length > 1 ? (
+          <Section title="換一則貼文">
+            {posts.map((n) => <Item title={notePlain(n.x)} subtitle={ago(n.at)} check={n.id === pickId} accent={n.id === pickId} chevron={false} onTap={() => { this.movieCardPick = { title, id: n.id }; }} />)}
+          </Section>
+        ) : null}
       </Page>
     );
   }
