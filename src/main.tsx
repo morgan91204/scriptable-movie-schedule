@@ -9329,11 +9329,18 @@ class App {
     const fUrl = await Promise.race([festPoster(film.title, film.poster).catch(() => ""), sleep(this.rerendering ? 0 : 1500).then(() => "")]);
     const fPoster = (fUrl ? posterSrc(fUrl) || fUrl : "") || undefined;
     const fStill = isFestStill(film.title, fUrl);
+    // 這部片之後在院線上映（或正在演）：照認定的電影編號找台灣資料裡的同一部，資訊欄寫上映日、下面給一列連過去。
+    // 很久以前上映過的舊片（影展重映）不寫，免得看成這次的上映日
+    const fFid = fidKnown(film.title);
+    const fTw0 = fFid ? await Promise.race([twFilmOfImdb(fFid).catch(() => null), sleep(this.rerendering ? 0 : 800).then(() => null)]) : null;
+    const fTw = fTw0 && fTw0.kind !== "year" ? fTw0 : null;
+    const fRel = fTw ? (fTw.kind === "now" ? fTw.m.release || "" : fTw.u.release || "").slice(0, 10) : "";
     const end = (x: FestivalSession) => (film.mins ? fmt(new Date(tpeDate(x.date, x.time).getTime() + (film.mins + this.settings.ads) * 6e4)).slice(-5) : "");
     return (
       <Page title={film.title} subtitle={f.name} ptr onBack={() => this.back()}>
-        <Hero title={film.title} poster={fPoster} posterUrl={fUrl || undefined} still={fStill} talk={this.talkOf(film.title, rated)} onShare={() => { const fest = { id: f.id, film: film.id, name: f.name }; if (fStill || !fUrl) this.shareMovieText(film.title, fest); else { this.heroPoster = { title: film.title, url: fUrl }; this.shareMovie(film.title, fest); } }} onStream={() => this.openStream(film.title)} onReport={() => this.openReport(film.title, { genres: fGenres }, !!fPoster, !r || !!(r.imdb || r.tomato || r.popcorn), { poster: fPoster || "", rate: rateLine(r) })} lines={this.infoLines({ title: film.title, genres: fGenres, runtime: runtimeLabel(film.title, undefined, film.mins), rating: film.rating, show: [`${f.name}（${festivalStateLabel(f)}）`] })} notes={r === undefined ? ["評分讀取中…"] : []} badges={this.ratingBadges(r)} fav={this.favOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} watch={this.watchOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} trailerLabel={festivalTrailer(film).label} onTrailer={() => Safari.open(festivalTrailer(film).url)} />
+        <Hero title={film.title} poster={fPoster} posterUrl={fUrl || undefined} still={fStill} talk={this.talkOf(film.title, rated)} onShare={() => { const fest = { id: f.id, film: film.id, name: f.name }; if (fStill || !fUrl) this.shareMovieText(film.title, fest); else { this.heroPoster = { title: film.title, url: fUrl }; this.shareMovie(film.title, fest); } }} onStream={() => this.openStream(film.title)} onReport={() => this.openReport(film.title, { genres: fGenres }, !!fPoster, !r || !!(r.imdb || r.tomato || r.popcorn), { poster: fPoster || "", rate: rateLine(r) })} lines={this.infoLines({ title: film.title, genres: fGenres, runtime: runtimeLabel(film.title, undefined, film.mins), rating: film.rating, show: [`${f.name}（${festivalStateLabel(f)}）`, { t: releaseLabel(fRel), nw: true }] })} notes={r === undefined ? ["評分讀取中…"] : []} badges={this.ratingBadges(r)} fav={this.favOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} watch={this.watchOf({ title: film.title, poster: film.poster, fest: { id: f.id, film: film.id, name: f.name } })} trailerLabel={festivalTrailer(film).label} onTrailer={() => Safari.open(festivalTrailer(film).url)} />
         {this.shareMovieDlg(film.title)}
+        {fTw ? <Section><Item title={fTw.kind === "now" && !fTw.m.comingSoon ? "看院線的場次" : "看院線上映的頁面"} subtitle={fRel ? releaseLabel(fRel) : undefined} chevron onTap={() => { this.openTw(fTw); }} /></Section> : null}
         {this.community(film.title, rated)}
         {film.intro || film.credits ? (
           <Section title="介紹" hint={`介紹來自${f.source}。`} hintLinks={{ [f.source]: film.url }}>
