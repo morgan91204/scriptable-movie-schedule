@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.21-1707
+// @movie-schedule-app 電影行程 v2026.12.21-1725
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1784,6 +1784,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cmt-foot button{padding:0;font-size:var(--t-cap);font-weight:600;color:var(--fg2)}
 .cmt-foot .f{color:var(--accent)}
 .cmt-foot .warn{color:var(--orange-t)}
+.pf-lk{flex:none;display:flex;align-items:center;color:var(--fg2);font-style:normal;margin-left:-2px}
 .pf-tag{flex:none;padding:2px 8px;line-height:1.3;border-radius:999px;font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}
 .pf-tag.good{background:rgba(48,209,88,.18);color:var(--green-t)}
 .pf-tag.warn{background:rgba(255,159,10,.2);color:var(--orange-t)}
@@ -2768,7 +2769,7 @@ var CHANGELOG = [
     date: "2026/12/21",
     items: [
       { kind: "better", text: "iPhone 上重開片刻比較快：電影、場次這些資料以前常常存不下、每次都要重新下載，現在換了存放的地方" },
-      { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」" },
+      { kind: "new", text: "別人的個人頁：對方有追蹤你的話，暱稱旁邊會標「追蹤了你」，追蹤按鈕寫「回追」；不公開帳號改用鎖頭圖示" },
       { kind: "better", text: "有些片的海報、簡介每隔兩個星期會變成同名的另一部片，過一陣子又好：修正了" }
     ]
   },

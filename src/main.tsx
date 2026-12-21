@@ -1790,7 +1790,7 @@ class App {
         <div class="pf-top">
           {this.avatar(u, true)}
           <div class="pf-body">
-            <div class="pf-name">{esc(u.name)}{tags.map((t) => <span class={"pf-tag " + t.tone}>{esc(t.text)}</span>)}</div>
+            <div class="pf-name">{esc(u.name)}{tags.map((t) => (t.tone === "lock" ? <i class="pf-lk" role="img" aria-label={t.text}>{lucide("lock", 15)}</i> : <span class={"pf-tag " + t.tone}>{esc(t.text)}</span>))}</div>
             {sub ? <div class="pf-sub">{esc(sub)}</div> : null}
           </div>
           {/* 社群帳號：卡片右上角一排小圖示（圓角方形），點了開那個帳號；帳號名稱不寫出來，留給報讀 */}
@@ -2923,14 +2923,14 @@ class App {
       return (
         <Page title={u.name} subtitle="個人頁" onBack={() => { this.pfMenu = ""; this.back(); }} right={this.profileHead(u.name, !!p.blocked, false, !!p.bell, u.code)}>
           <Section>
-            {this.profileCard(u, p.counts || null, "", undefined, "", [...(p.fme ? [{ text: "追蹤了你", tone: "" }] : []), { text: "不公開", tone: "" }])}
+            {this.profileCard(u, p.counts || null, "", undefined, "", [{ text: "不公開帳號", tone: "lock" }, ...(p.fme ? [{ text: "追蹤了你", tone: "" }] : [])])}
             {p.blocked ? this.blockedBar(u.name) : <div class="pf-btns">
               {!signedIn() ? (
                 <button class="pf-btn go" onTap={() => { try { (globalThis as any).sessionStorage.setItem("ms:follow-after-login", u.name); } catch (_) {} const sy = this.sync(); if (sy) sy.login(); }}>登入後要求追蹤</button>
               ) : p.requested ? (
                 <button class="pf-btn" onTap={() => ask(false)}>已送出要求（點一下收回）</button>
               ) : (
-                <button class="pf-btn go" onTap={() => ask(true)}>要求追蹤</button>
+                <button class="pf-btn go" onTap={() => ask(true)}>{p.fme ? "要求回追" : "要求追蹤"}</button>
               )}
             </div>}
           </Section>
@@ -2964,7 +2964,7 @@ class App {
             ) : signedIn() ? (
               <button class={"pf-btn" + (p.following ? "" : " go")} onTap={async () => {
                 try { await social("follow", { name: u.name, on: !p!.following }); this.meMem = null; this.pfLast = null; await this.ui.toast(p!.following ? "已取消追蹤" : `已追蹤 ${u.name}`); if (!p!.following) await this.askNickname(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }}>{p.following ? <><span class="lg">追蹤中 ✓</span><span class="sm">追蹤中</span></> : "追蹤"}</button>
+              }}>{p.following ? <><span class="lg">追蹤中 ✓</span><span class="sm">追蹤中</span></> : p.fme ? "回追" : "追蹤"}</button>
             ) : (
               <button class="pf-btn go" onTap={() => {
                 // 記下「登入後要追蹤誰」，從 Google 回來就自動追蹤、回到這一頁，再帶去取暱稱

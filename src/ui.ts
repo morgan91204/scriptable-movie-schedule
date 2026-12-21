@@ -1545,6 +1545,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cmt-foot button{padding:0;font-size:var(--t-cap);font-weight:600;color:var(--fg2)}
 .cmt-foot .f{color:var(--accent)}
 .cmt-foot .warn{color:var(--orange-t)}
+.pf-lk{flex:none;display:flex;align-items:center;color:var(--fg2);font-style:normal;margin-left:-2px}
 .pf-tag{flex:none;padding:2px 8px;line-height:1.3;border-radius:999px;font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}
 .pf-tag.good{background:rgba(48,209,88,.18);color:var(--green-t)}
 .pf-tag.warn{background:rgba(255,159,10,.2);color:var(--orange-t)}
