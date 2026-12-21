@@ -1279,7 +1279,12 @@ class App {
         ) : null}
         <div class="qg">
           {this.quickTile("🕘", "現在可以看", "依時段找場次", () => this.go(() => this.nowView()))}
-          {this.quickTile("🎞️", "依電影找", "先選片再選影城", () => this.go(() => this.movieListView(), "讀取電影清單…"))}
+          {this.quickTile("🎞️", "依電影找", "先選片再選影城", () => {
+            // 一律開「現正上映」的全部電影：不停在上次看的分類（即將上映、歷年、影展），也不帶上次的搜尋字和篩選
+            this.movieMode = "box"; this.movieQuery = ""; this.filt = ""; this.boxCountry = []; this.boxGenre = []; this.boxIssuer = [];
+            this.sortBy.now = "cinemas"; this.ascBy.now = false; // 排序用「所有電影」（照票房排只有有票房資料的片，不是全部）
+            this.go(() => this.movieListView(), "讀取電影清單…");
+          })}
           {this.quickTile("🧭", "附近的影城", "依目前位置排序", () => this.go(() => this.nearbyView(), "取得目前位置…"))}
           {this.quickTile("🎦", "依縣市找", srcDown ? "也可以搜尋影城" : `全台 ${this.cinemas.length} 間`, () => this.go(() => this.citiesView()))}
         </div>
