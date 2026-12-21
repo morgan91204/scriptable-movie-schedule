@@ -17,11 +17,11 @@ const cr = creditsOf({
     { id: 1, name: "導演甲", original_name: "Dir A", job: "Screenplay" }, { id: 6, name: "編劇乙", job: "Writer" }, { id: 7, name: "原著", job: "Novel" },
   ],
 });
-eq("演員照 order 取前 10 位", cr.cast.split("、").length, 10);
+eq("演員全收（不設上限）", cr.cast.split("、").length, 12);
 eq("演員第一位", cr.cast.split("、")[0], "演員0");
 eq("監製只收 Producer、最多 3 位", cr.producer, "P1、P2、P3");
 eq("編劇收 Screenplay 和 Writer", cr.writer, "導演甲、編劇乙");
-eq("編號和名字一一對應", [cr.ids[0], cr.ids[1].length, cr.ids[2], cr.ids[3]], [[1], 10, [2, 3, 4], [1, 6]]);
+eq("編號和名字一一對應", [cr.ids[0], cr.ids[1].length, cr.ids[2], cr.ids[3]], [[1], 12, [2, 3, 4], [1, 6]]);
 eq("原文名跟中文名一樣的不重複記", cr.people.find((p) => p[0] === 2), [2, "P1", "", ""]);
 eq("照片路徑", cr.people.find((p) => p[0] === 100), [100, "演員0", "Actor 0", "/a0.jpg"]);
 eq("沒有演職員就沒有欄位", creditFields(creditsOf({})), {});
