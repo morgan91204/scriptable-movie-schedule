@@ -829,6 +829,8 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
   const gEnd = Math.min(poster ? pH : fy, fy), g0 = Math.min(top - 320, gEnd - 640), shade = c.createLinearGradient(0, g0, 0, gEnd);
   for (const [p, a] of [[0, 0], [0.2, 0.08], [0.4, 0.28], [0.6, 0.55], [0.8, 0.82], [0.92, 0.95], [1, 1]]) shade.addColorStop(p, `rgba(0,0,0,${a})`);
   c.fillStyle = shade; c.fillRect(0, g0, W, gEnd - g0); c.fillStyle = "#000"; c.fillRect(0, gEnd, W, H - gEnd);
+  // 對話框上面有小字（暱稱、分數）時，那一行的高度再多壓一層暗：海報上的字（演員表之類）退掉，小字才看得清楚
+  if (boxes.some((x) => x.lb) && top < gEnd) { const d0 = top - 260, dim = c.createLinearGradient(0, d0, 0, top); dim.addColorStop(0, "rgba(0,0,0,0)"); dim.addColorStop(0.6, "rgba(0,0,0,.4)"); dim.addColorStop(1, "rgba(0,0,0,.62)"); c.fillStyle = dim; c.fillRect(0, d0, W, top - d0); c.fillStyle = "rgba(0,0,0,.62)"; c.fillRect(0, top, W, gEnd - top); }
   const av = 96;
   boxes.forEach((x, k) => {
     const m = x.m, ax = MG.M + av / 2, ay = x.b - av / 2;
