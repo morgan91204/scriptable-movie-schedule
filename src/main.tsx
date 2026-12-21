@@ -6209,7 +6209,7 @@ class App {
   async adminNotesView(): Promise<string> {
     const sy = this.sync();
     const WHY: Record<string, string> = { spoiler: "劇透", abuse: "不當內容", spam: "廣告" };
-    type Row = { m: string; id: number; x: string; sp?: number; s?: number; at: number; hidden?: number; keep?: number; why?: Record<string, number> };
+    type Row = { m: string; id: number; x: string; sp?: number; s?: number; at: number; r?: number; by?: string; hidden?: number; keep?: number; why?: Record<string, number> };
     let rows: Row[] = [], total = 0, failed = "";
     try {
       if (this.adminTab === "recent") { const r = await sy.admin({ op: "recent" }); rows = r.recent || []; total = r.total || rows.length; }
@@ -6223,6 +6223,8 @@ class App {
     const act = (op: string, n: Row, done: string) => async () => {
       try { await sy.admin({ op, m: n.m, id: n.id }); await this.ui.toast(done); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
+    // 點內文：到那部片的討論區，捲到那一則（留言就打開它所在那則貼文的留言面板）。被隱藏的在討論區看不到，只會開到討論區
+    const open = (n: Row) => () => { this.noteReset(); this.noteFocus = { x: n.x, at: Date.now(), head: true, sheet: !!n.r }; this.go(() => this.notesView(n.m), "讀取貼文…"); };
     const row = (n: Row) => {
       const why = Object.keys(n.why || {}).map((w) => `${WHY[w] || w} ${n.why![w]}`).join("、");
       const state = n.hidden ? "已隱藏" : n.keep ? "已還原" : "顯示中";
@@ -6233,8 +6235,10 @@ class App {
             {n.sp ? <span class="nt-sp">可能有雷</span> : null}
             <span class="nt-date">{esc(noteDate(n.at))}{n.s ? `｜${n.s} 分` : ""}</span>
           </div>
-          <div class="nt-text">{esc(n.x)}</div>
-          <div class="nt-meta">{esc(n.m)}{why ? `｜檢舉：${why}` : ""}</div>
+          <button type="button" class="nt-open" aria-label="到討論區看這一則" onTap={open(n)}>
+            <div class="nt-text">{esc(n.x)}</div>
+            <div class="nt-meta">{esc([n.by || "沒登入的訪客", n.m + (n.r ? "・留言" : "")].join("｜"))}{why ? `｜檢舉：${why}` : ""}</div>
+          </button>
           <div class="nt-acts">
             {n.hidden ? <button onTap={act("restore", n, "已還原，之後不會再被自動隱藏")}>還原</button> : <button onTap={act("hide", n, "已隱藏")}>隱藏</button>}
             {!n.hidden && !n.keep && why ? <button onTap={act("restore", n, "已標成沒問題，之後不會再被自動隱藏")}>沒問題</button> : null}

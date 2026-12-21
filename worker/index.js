@@ -98,7 +98,20 @@ async function adminOp(env, b) {
     if (done && !failed) await index.postsReady(true);
     return { ok: true, n: keys.length, failed, done, next: keys.length ? keys[keys.length - 1] : "", ...(await index.postsCount()) };
   }
-  if (op === "flagged") return { flagged: await index.flagged() };
+  // 貼文管理：每一則附上是哪個帳號發的（a），網頁伺服器再換成暱稱給管理員看
+  const withAuthors = async (rows) => {
+    const byKey = {};
+    for (const n of rows) (byKey[n.m] ||= []).push(n);
+    for (const k of Object.keys(byKey).slice(0, 200)) {
+      try { const a = await env.MOVIE.get(env.MOVIE.idFromName(k)).noteAuthors(byKey[k].map((n) => n.id)); for (const n of byKey[k]) if (a[n.id]) n.a = a[n.id]; } catch (_) {}
+    }
+  };
+  if (op === "flagged") {
+    const flagged = await index.flagged(), rows = [];
+    for (const k of Object.keys(flagged)) for (const n of flagged[k]) { n.m = k; rows.push(n); }
+    await withAuthors(rows);
+    return { flagged };
+  }
   if (op === "stats") return { stats: await index.stats() };
   if (op === "genres") {
     const pending = await index.genrePending();
@@ -111,7 +124,9 @@ async function adminOp(env, b) {
     const list = [];
     for (const [k, notes] of Object.entries(await index.allNotes())) for (const n of notes) list.push({ m: k, ...n });
     list.sort((a, c) => c.at - a.at);
-    return { recent: list.slice(0, 200), total: list.length };
+    const recent = list.slice(0, 200);
+    await withAuthors(recent);
+    return { recent, total: list.length };
   }
   if (op === "alias-set") {
     if (!/^(tt\d{6,10}|tm\d{1,9})$/.test(String(b.fid || "")) || !(b.k === "" || okMovie(b.k))) return { error: "bad request" };
@@ -837,6 +852,15 @@ export class Movie extends DurableObject {
     return { ok: true, og: this.genreOverride(), mine: g };
   }
   /** 管理員：這部片的待審回報（把相同的勾選組聚在一起、數人頭）和目前的覆蓋 */
+  /** 管理員的貼文管理用：這幾則是哪個帳號發的（id → 帳號代號）。沒登入的裝置發的不列。只給管理入口用，不放進公開的匯出 */
+  noteAuthors(ids) {
+    const out = {};
+    for (const id of (Array.isArray(ids) ? ids : []).slice(0, 500)) {
+      const r = this.sql.exec("SELECT dev FROM notes WHERE id = ?", Number(id) || 0).toArray()[0];
+      if (r && isAccountDev(r.dev)) out[id] = r.dev.slice(2);
+    }
+    return out;
+  }
   genreReport() {
     const groups = {}, srcs = {};
     // 同一組類別、照同一部（連其他建議的修改都一樣）的聚在一起數人頭；選的是不同部的分開列

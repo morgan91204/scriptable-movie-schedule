@@ -1157,6 +1157,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nt-rep.done{opacity:.6}
 .nt-text{margin-top:6px;font-size:var(--t-call);line-height:1.5;overflow-wrap:anywhere}
 .nt-meta{margin-top:5px;font-size:var(--t-cap);color:var(--fg2);overflow-wrap:anywhere}
+.nt-open{display:block;width:100%;padding:0;background:none;color:inherit;text-align:left;font:inherit}
 .nt-acts{display:flex;gap:8px;margin-top:9px}
 .nt-acts button{padding:7px 14px;border-radius:9px;background:var(--chip);color:var(--accent);font-size:var(--t-sub2);font-weight:600}
 .nt-acts button.danger{color:var(--red-t);margin-left:auto}

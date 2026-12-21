@@ -745,6 +745,17 @@ export class PushHub {
       if (!admin || !this.env.RATINGS) return json({ error: "forbidden" }, 403);
       try {
         const result = await this.env.RATINGS.admin(b.body || {});
+        // 貼文管理：把每一則的帳號代號換成暱稱（by；不公開帳號加註），代號本身不往外送
+        if (result && (result.recent || result.flagged)) {
+          const sql = this.state.storage.sql, names = {};
+          const nameOf = (a) => {
+            if (!(a in names)) { const u = sql.exec("SELECT name, pub FROM users WHERE uid >= ? AND uid < ? LIMIT 1", a, a + "g").toArray()[0]; names[a] = u ? (u.name || "（還沒取暱稱）") + (u.pub ? "" : "（不公開）") : "（帳號已刪除）"; }
+            return names[a];
+          };
+          const tag = (n) => { if (n && n.a) { try { n.by = nameOf(String(n.a)); } catch (_) {} delete n.a; } };
+          for (const n of result.recent || []) tag(n);
+          for (const k of Object.keys(result.flagged || {})) for (const n of result.flagged[k]) tag(n);
+        }
         // 管理員改了「這部片是哪一部」（IMDb 認定）或指定了連映內容：馬上請資料流程重跑一次，評分、海報幾分鐘內就換過來，不用等下一個整點
         const bd = b.body || {};
         if (result && !result.error && (((bd.op === "genre-apply" || bd.op === "ident-set") && bd.im) || (bd.op === "combo-set" && Array.isArray(bd.cb))) && this.env.GH_DISPATCH_TOKEN) {
