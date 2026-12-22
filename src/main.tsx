@@ -4051,7 +4051,7 @@ class App {
     const cmNow = communityCached(title);
     const unrate = async () => {
       this.entryUnrate = ""; this.entrySheet = ""; this.entryPick = null;
-      const keepRow = !!(e && e.seen);
+      const keepRow = !!(e && (e.seen || mineGifts.length)); // 記了特典的留著（伺服器 upsertEntry）
       try { await communityVote(title, 0); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); return; }
       dropNotesCache(title); this.postsDirty();
       await this.myDiary(true).catch(() => []);
@@ -4692,10 +4692,10 @@ class App {
   }
   /** 單獨一則貼文（分享連結、「標記你一起看」的通知點進來）：跟其他地方同一張貼文卡，可以推噓、留言、把自己的標記拿掉 */
   postMem: { key: string; e: DiaryEntry | null; fail?: boolean } | null = null;
-  async postPageView(name: string, k: string, title: string): Promise<string> {
-    const key = name + "\n" + k;
+  async postPageView(name: string, k: string, title: string, note = 0): Promise<string> {
+    const key = name + "\n" + k + "\n" + note;
     if (!this.postMem || this.postMem.key !== key || this.postMem.fail) {
-      const r = await socialCall("post", { name, m: k, title }).catch(() => null);
+      const r = await socialCall("post", { name, m: k, title, ...(note ? { note } : {}) }).catch(() => null);
       const got = r && r.status === 200 && r.data ? ((r.data as { entry?: DiaryEntry }).entry || null) : null;
       this.postMem = { key, e: got, fail: !got && !(r && (r.status === 200 || (r.status >= 400 && r.status < 500 && r.status !== 429))) }; // 連不上跟「刪掉了、沒公開」分開說
     }
@@ -4705,8 +4705,8 @@ class App {
     const own = !!(e && (e as DiaryEntry & { mine?: number }).mine);
     const film = (e && e.title) || title;
     const fid = film ? fidKnown(film) : "";
-    if (film) this.pageRoute = `${fid ? `i=${fid}` : `m=${encodeURIComponent(film)}`}&n=1&pu=${encodeURIComponent(name)}`;
-    const toDisc = (focus: boolean) => () => { this.fcEntry = null; this.noteReset(); if (focus && e && e.x) this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(film), "讀取貼文…"); };
+    if (film) this.pageRoute = `${fid ? `i=${fid}` : `m=${encodeURIComponent(film)}`}&n=1&pu=${encodeURIComponent(name)}${note ? `&ni=${note}` : ""}`;
+    const toDisc = (focus: boolean) => () => { this.fcEntry = null; this.noteReset(); if (focus && e && e.x) this.noteFocus = { x: e.x, id: e.lk ? e.lk.id : 0, at: Date.now() }; this.go(() => this.notesView(film), "讀取貼文…"); };
     const more = e ? (e.pn || 0) - 1 : 0;
     return (
       <Page title="貼文" onBack={() => { this.fcEntry = null; this.back(); }}>
@@ -4719,7 +4719,7 @@ class App {
         )}
         {e ? (
           <div class="group disc-rows">
-            {/* 同一個人在這部片發了不只一則：這一頁只有最新的一則，其他幾則在討論區 */}
+            {/* 同一個人在這部片發了不只一則：這一頁只有其中一則，其他幾則在討論區 */}
             {more > 0 ? <button class="item tap disc-row" onTap={toDisc(true)}><div class="body"><div class="title">{own ? "你在這部片" : `${esc(e.by ? e.by.name : name)} 在這部片`}還有 {more} 則貼文</div></div><i class="cv r" aria-hidden="true" /></button> : null}
             <button class="item tap disc-row" onTap={toDisc(false)}><div class="body"><div class="title">看《{esc(film)}》的討論區</div></div><i class="cv r" aria-hidden="true" /></button>
           </div>
@@ -4778,11 +4778,11 @@ class App {
     });
   }
   /** 「取消評分？」的確認框（評分卡、我的紀錄共用）：照實寫會一起不見的東西。
-   *  posts 自己在這部片的貼文數、tags 選了幾個心得標籤、keep 看過那一列會不會留著（有記哪一天、在哪裡看才會；null = 沒登入，沒有「看過」）、gifts 特典件數 */
+   *  posts 自己在這部片的貼文數、tags 選了幾個心得標籤、keep 看過那一列會不會留著（有記哪一天、在哪裡看、記了特典才會；null = 沒登入，沒有「看過」）、gifts 特典件數 */
   unrateDlg(o: { posts: number; tags: number; keep: boolean | null; gifts: number; onOk: () => void | Promise<void>; onCancel: () => void }): string {
     const lines = [
       o.posts ? `你這部片的 ${o.posts} 則貼文（連同照片、推噓）和心得標籤會一起刪掉，不能復原。別人的留言會留著。` : o.tags ? "你選的心得標籤會一起拿掉。" : "",
-      o.keep === null ? (o.posts || o.tags ? "" : "分數拿掉之後，可以再評一次。") : o.keep ? "看過的紀錄會留著。" : `這部片會從看過裡消失。${o.gifts ? `特典 ${o.gifts} 件會留著。` : ""}`,
+      o.keep === null ? (o.posts || o.tags ? "" : "分數拿掉之後，可以再評一次。") : o.keep ? "看過的紀錄會留著。" : o.gifts ? `這部片會留在看過裡（沒有日期），特典 ${o.gifts} 件會留著。` : "這部片會從看過裡消失。",
     ].filter(Boolean);
     return this.askDlg({ title: "取消評分？", text: lines.join(""), ok: "取消評分", onOk: o.onOk, onCancel: o.onCancel });
   }
@@ -5970,7 +5970,7 @@ class App {
     if (a.kind === "tag" && names.length && a.k) return () => { this.postMem = null; this.fcEntry = null; this.go(() => this.postPageView(names[0], a.k!, a.title || ""), "讀取貼文…"); };
     if (a.kind === "follow" || a.kind === "request" || a.kind === "accepted" || a.kind === "tag") return names.length ? () => this.go(() => this.profileView(names[0]), "讀取個人頁…") : undefined;
     if (a.kind === "like") return () => { this.openTitle(a.title || "").catch(() => undefined); };
-    return () => { this.noteReset(); this.fcEntry = null; if (a.px) this.noteFocus = { x: a.px, at: Date.now(), head: true, sheet: a.kind === "reply" || a.kind === "mention" }; this.go(() => this.notesView(a.title || ""), "讀取貼文…"); };
+    return () => { this.noteReset(); this.fcEntry = null; if (a.px || a.note) this.noteFocus = { x: a.px || "", id: a.note, at: Date.now(), head: true, sheet: a.kind === "reply" || a.kind === "mention" }; this.go(() => this.notesView(a.title || ""), "讀取貼文…"); };
   }
   /** 點一則這台收過的推播（通知頁點那一則、直接點推播都用這個）：照通知本來會開的頁面開。
    *  收藏電影的通知開那部片；其他的（回饋、公告…）照通知帶的連結開 */
@@ -7741,7 +7741,7 @@ class App {
    *  防雷：輸入框提醒不提劇情、可以自己標「可能有雷」、偵測到劇透字眼送出前問一次；有雷的預設摺疊，點了才顯示。
    *  每則可以檢舉（劇透／不當內容／廣告），被多人檢舉的由伺服器自動摺疊或隱藏 */
   noteJustSent: { k: string; x: string } | null = null; // 剛送出的貼文：討論區最上面問一次要不要做成圖卡分享
-  noteFocus: { x: string; at: number; head?: boolean; sheet?: boolean /* 到了直接打開那則的留言面板 */ } | null = null; // 從片單、個人頁點某一則貼文進來：到討論區後捲到那一則並標亮（用內容對）
+  noteFocus: { x: string; id?: number /* 知道是哪一則就照編號找，找不到才比內容 */; at: number; head?: boolean; sheet?: boolean /* 到了直接打開那則的留言面板 */ } | null = null; // 從片單、個人頁點某一則貼文進來：到討論區後捲到那一則並標亮（用內容對）
   noteReplyTo = 0; // 正在回覆哪一則（0 = 沒有）
   noteReplyDraft = ""; // 回覆打到一半的字
   /** 貼文做成限時動態圖卡（參考 IG／Threads 把留言分享到限動）：預覽、切換淺色深色、分享或存圖。
@@ -7755,9 +7755,10 @@ class App {
     const post = up || n;
     if (!post) return base;
     const me = post.mine ? (this.meNow() || { user: null }).user : null;
-    if (me && me.code) return `${base}&pc=${me.code}`;
+    const ni = post.id ? `&ni=${post.id}` : ""; // 是哪一則（伺服器會確認是這個人發的；對不上就開他最新的一則）
+    if (me && me.code) return `${base}&pc=${me.code}${ni}`;
     const name = me ? me.name : post.by ? post.by.name : "";
-    return name ? `${base}&pu=${encodeURIComponent(name)}` : base;
+    return name ? `${base}&pu=${encodeURIComponent(name)}${ni}` : base;
   }
   /** 畫圖卡要的資料（頭像、分數、貼文、片名、海報、連結） */
   async noteCardSpec(title: string, n: ReviewNote, up?: ReviewNote) {
@@ -7885,7 +7886,7 @@ class App {
     const nf = this.noteFocus;
     // 通知帶的是拿掉格式記號後的開頭（伺服器的 plainNote 前 40 字）：原文對不上時兩邊都轉成純文字再比（開頭有粗體、防雷、換行的也找得到）
     const nfp = nf && nf.head ? notePlain(nf.x) : "";
-    const hit = nf ? (nf.head ? notes.find((n) => !n.del && n.x.indexOf(nf.x) === 0) || (nfp ? notes.find((n) => !n.del && notePlain(n.x).indexOf(nfp) === 0) : undefined) : tops.find((n) => n.x === nf.x)) || null : null;
+    const hit = nf ? (nf.id ? notes.find((n) => n.id === nf.id && !n.del) : undefined) || (!nf.x ? undefined : nf.head ? notes.find((n) => !n.del && n.x.indexOf(nf.x) === 0) || (nfp ? notes.find((n) => !n.del && notePlain(n.x).indexOf(nfp) === 0) : undefined) : tops.find((n) => n.x === nf.x)) || null : null;
     let focus = hit;
     for (let i = 0; focus && focus.r && i < 30; i++) focus = byId[focus.r] || null;
     if (focus && shown.indexOf(focus) < 0) { this.noteFilter = "all"; this.noteClean = false; shown.push(focus); }
@@ -11561,7 +11562,7 @@ class App {
       if (!tw) { this.go(() => <Page title="找不到這部片" onBack={() => this.back()}><Note kind="warn" text="這部片目前不在片刻的場次、即將上映或歷年資料裡。" /></Page>); return; }
       await this.openTw(tw);
       title = tw.kind === "now" ? tw.m.title : tw.kind === "soon" ? tw.u.title : tw.x.name;
-      if (param("n") === "1") await this.openSharedNote(title, param("pc"), param("pu"));
+      if (param("n") === "1") await this.openSharedNote(title, param("pc"), param("pu"), param("ni"));
       return;
     }
     if (!title) return;
@@ -11577,17 +11578,18 @@ class App {
     if (tw) await this.openTw(tw, day);
     else if (row) this.openFavRow(row, day); else this.go(() => this.favMovieView(fav), `讀取《${title}》…`);
     // 貼文圖卡的 QR Code（&n=1）：電影頁開好後，接著打開這部片的貼文
-    if (param("n") === "1") await this.openSharedNote(title, param("pc"), param("pu"));
+    if (param("n") === "1") await this.openSharedNote(title, param("pc"), param("pu"), param("ni"));
   }
   /** 貼文的分享連結（&n=1）：電影頁開好後，帶了發文的人（pc 短代號／pu 暱稱）就開那位片友這部片的貼文，沒帶就開這部片的全部貼文 */
-  async openSharedNote(title: string, pc: string, pu: string): Promise<void> {
+  async openSharedNote(title: string, pc: string, pu: string, ni = ""): Promise<void> {
     useEvent("nlink");
     let name = pu.trim().slice(0, 16);
     const code = pc.trim().toLowerCase();
     if (/^[a-z0-9]{7}$/.test(code)) name = await social<{ user: Profile }>("profile", { code }).then((r) => (r && r.user ? r.user.name : ""), () => "");
     if (!name) { this.go(() => this.notesView(title), "讀取貼文…"); return; }
     this.postMem = null; this.fcEntry = null;
-    this.go(() => this.postPageView(name, dataKey(title), title), "讀取貼文…");
+    const id = /^\d{1,9}$/.test(ni) ? Number(ni) : 0;
+    this.go(() => this.postPageView(name, dataKey(title), title, id), "讀取貼文…");
   }
   async share(p: Pick) {
     await ShareSheet.present([shareText({ ...p, address: p.address }, this.start(p), this.runtime ? this.end(p) : undefined, this.seat, this.settings.maps) + (IS_WEB ? `\n🔗 ${this.timesLink(p.cinema, p.date, p.movie.title)}` : "")]);
