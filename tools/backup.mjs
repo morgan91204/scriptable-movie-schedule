@@ -56,7 +56,30 @@ async function admin(body) {
   }
   throw new Error("評分伺服器的金鑰一直沒有生效");
 }
-const index = (await admin({ op: "dump-index" })).dump;
+// 一個儲存區的全部資料表。新版評分伺服器一頁一頁給（一頁 5000 列）並附上每張表實際有幾列（n）：拿到的比它少就是不完整，整次備份當失敗。
+// 舊版伺服器（還沒部署新版時）一張表最多只給 50000 列、超過不會講：剛好拿到 50000 列就當作被截斷。
+const OLD_CAP = 50000, WARN_ROWS = 40000;
+const big = [];
+async function dumpAll(body, what) {
+  const first = await admin({ ...body, pg: 1 });
+  if (first.error || !first.dump) throw new Error(`評分伺服器沒有給資料（${what}：${first.error || "沒有 dump"}）`);
+  const d = first.dump;
+  for (const t of Object.keys(d)) {
+    let n = first.n ? first.n[t] : d[t].length; // 新版：還有下一頁的表第一頁不給列數（undefined），最後一頁才給
+    for (let after = first.next && first.next[t]; after; ) {
+      const p = await admin({ ...body, t, after });
+      if (!Array.isArray(p.rows)) throw new Error(`評分伺服器沒有給下一頁（${what} 的 ${t}：${p.error || "沒有 rows"}）`);
+      d[t].push(...p.rows); after = p.next;
+      if (p.n != null) n = p.n; // 列數只有最後一頁有（那一刻的列數，讀到一半有人新增、刪除不會誤判）
+    }
+    if (!first.n && d[t].length >= OLD_CAP) throw new Error(`${what} 的 ${t} 有 ${d[t].length} 列，到了舊版評分伺服器一次能給的上限，後面的可能沒拿到。這次的備份不完整，不存（先部署新版評分伺服器）`);
+    if (first.n && !Number.isFinite(n)) throw new Error(`${what} 的 ${t} 沒有拿到列數，沒辦法確認有沒有拿完整。這次的備份不完整，不存`);
+    if (d[t].length < n) throw new Error(`${what} 的 ${t} 應該有 ${n} 列，只拿到 ${d[t].length} 列。這次的備份不完整，不存`);
+    if (d[t].length >= WARN_ROWS) big.push(`${what} 的 ${t}：${d[t].length} 列`);
+  }
+  return d;
+}
+const index = await dumpAll({ op: "dump-index" }, "總表");
 save("ratings/index.json", index);
 for (const t of Object.keys(index)) count[`ratings/index ${t}`] = index[t].length;
 const keys = Array.from(new Set(["summary", "genre_over", "genre_pending", "notes"].flatMap((t) => (index[t] || []).map((r) => String(r.k || ""))))).filter((k) => k && k.length <= 120).sort();
@@ -65,7 +88,7 @@ let votes = 0, notes = 0, skipped = 0;
 for (let i = 0; i < keys.length; i += 6) {
   await Promise.all(keys.slice(i, i + 6).map(async (k) => {
     try {
-      const d = (await admin({ op: "dump", m: k })).dump;
+      const d = await dumpAll({ op: "dump", m: k }, "一部片");
       if (Object.values(d).every((rows) => !rows.length || (rows[0] && "k" in rows[0] && "v" in rows[0] && Object.keys(rows[0]).length === 2))) return; // 只有設定、沒有任何人的資料
       movies[k] = d; votes += (d.votes || []).length; notes += (d.notes || []).length;
     } catch (e) { skipped++; console.log(`讀不到一部片（${String(e.message).slice(0, 80)}）`); }
@@ -78,3 +101,4 @@ if (skipped) throw new Error(`有 ${skipped} 部片讀不到，這次的備份�
 save("manifest.json", { at: new Date().toISOString(), count });
 console.log("備份內容（只有筆數）：");
 for (const [k, v] of Object.entries(count)) console.log(`  ${k}: ${v}`);
+for (const x of big) console.log(`::warning::資料表到了 ${WARN_ROWS} 列以上（${x}）。備份已經分頁讀完整，但該檢查這張表為什麼這麼大`);
