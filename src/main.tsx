@@ -5214,6 +5214,7 @@ class App {
   placeQ = ""; // 選地點的搜尋字
   placeTab = "c"; // 選地點：c 影城／s 串流
   streamIcons: Record<string, string> | null = null; // 串流平台的圖示（TMDB 的平台圖）
+  recFoc = false; // 記一筆：剛點了「＋ 寫貼文」，畫好後游標放進框裡
   recMenu = false; // 記一筆：「不是新的一次？」的小選單開著
   recPriv = false; // 記一筆：「誰看得到」的面板開著
   recUnrate = false; // 記一筆：正在問「取消評分？」
@@ -5749,7 +5750,7 @@ class App {
         {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
       </div>
     ) : null);
-    const focus = postWay && !d.foc; d.foc = true; // 從「寫貼文」進來：游標直接放進框裡（只有剛打開那一次）
+    const focus = postWay && !d.foc; d.foc = true; const focNow = this.recFoc; this.recFoc = false; // 從「寫貼文」進來、剛點開貼文那一塊：游標直接放進框裡（只有剛打開那一次）
     const pTitle = postWay ? "貼文" : two("貼文（選填）", "貼文");
     const postSec = full ? (
       <section class="sec"><h2 class="sec-title">貼文</h2><div class="group"><button class="item tap" onTap={mine}><div class="body"><div class="sub full lg-full">這部片已經發滿 {NOTES_PER_FILM} 則貼文，可以編輯或刪掉舊的。{d.x.trim() ? "寫好的字可以先存成草稿。" : ""}</div></div>{go("我的紀錄")}</button></div></section>
@@ -5761,7 +5762,7 @@ class App {
     ) : op.p || d.x.trim() || d.ph.length || this.postUp ? (
       <section class="sec"><h2 class="sec-title">{pTitle}</h2>
         <div class={"nw-box" + redIf(!!(fail && fail.at === "p"), needX ? " neednx" : "")}>
-          <textarea class="fb-area cmp-ta nw-ta lg-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="寫下你的心得…" aria-label="貼文" autofocus={focus ? true : undefined}>{esc(d.x)}</textarea>
+          <textarea class="fb-area cmp-ta nw-ta lg-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="寫下你的心得…" aria-label="貼文" autofocus={focus ? true : undefined} data-foc={focNow ? "1" : undefined}>{esc(d.x)}</textarea>
           {photoStrip(false)}
           <div class="lg-tf">
             <button class={"nw-chip nw-fix nw-spo" + (d.sp ? " on" : "")} aria-pressed={d.sp ? "true" : "false"} aria-label="有雷：別人要點一下才看得到內容" onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }}>有雷</button>
@@ -5777,7 +5778,7 @@ class App {
         {needX ? why("x", "放照片要寫一點文字。", "nx") : null}
         {failWhy("p")}
       </section>
-    ) : <section class="sec"><div class="group">{add("寫貼文", "", (v) => { keep(v); op.p = true; })}</div></section>;
+    ) : <section class="sec"><div class="group">{add("寫貼文", "", (v) => { keep(v); op.p = true; this.recFoc = true; })}</div></section>;
     // 特典
     const giftNew = (v?: Record<string, string>) => {
       keepDay(v);
