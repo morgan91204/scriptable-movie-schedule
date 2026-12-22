@@ -1156,7 +1156,7 @@ const FIELDS = "#root input[type=text],#root input[type=search],#root input:not(
 const fieldsOf = () => Array.from(document.querySelectorAll(FIELDS)) as (HTMLInputElement | HTMLTextAreaElement)[];
 const routeNow = () => String((window as unknown as { __route?: string }).__route || "");
 function pageBusy(): boolean {
-  if (document.querySelector(".dlg-wrap,.card-busy")) return true;
+  if (document.querySelector(".dlg-wrap,.card-busy,[data-hold]")) return true; // data-hold：表單有還沒存的內容（記一筆、觀影表單）
   const a = document.activeElement as HTMLElement | null;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
   return fieldsOf().some((f) => f.value.trim() !== "");

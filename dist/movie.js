@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.22-2321
+// @movie-schedule-app 電影行程 v2026.12.23-0009
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -672,7 +672,6 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-dots{display:block;width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:-7px 0 0 currentColor,7px 0 0 currentColor}
 .cmp.nw-cmp{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;border-radius:0;background:none}
 .content.nw-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:var(--gap-s) var(--gut) var(--gap-m)}
-.nw-ph{display:block;width:100%;padding:6px 0;text-align:left;font-size:var(--t-h2);font-weight:700;color:var(--fg2);opacity:.7}
 .nw-film{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--card)}
 .nw-film-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .nw-film-b b{font-size:var(--t-body);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
@@ -682,24 +681,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-score small{font-size:var(--t-cap);font-weight:600;margin-top:6px}
 .nw-score.none{background:var(--chip);color:var(--accent-c);font-size:var(--t-sub2);font-weight:600}
 .nw-chips{display:flex;gap:var(--gap-s);margin-top:var(--gap-note)}
-.nw-note,.nw-old{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-s);width:100%;text-align:left;font-size:var(--t-sub2);color:var(--fg)}
-.nw-note{margin-top:var(--gap-s);padding:10px 12px;border-radius:12px;background:var(--chip)}
-.nw-note b,.nw-old b{flex:none;display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:600}
-.nw-tip.nw-warn{color:var(--fg)}
-.nw-mode{margin-top:var(--gap-s);padding:12px;border-radius:14px;background:var(--card)}
-.nw-mode-h{font-size:var(--t-sub2);font-weight:600;line-height:1.4}
-.nw-mode-r{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:var(--gap-s)}
-.nw-mode-r .cm-tag{display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px}
-.nw-mode-r .cm-tag.on{background:var(--accent-bg);color:#fff;font-weight:600}
-.nw-mode .nw-tip{margin-top:var(--gap-s)}
-.nw-old{margin-top:var(--gap-s);padding-top:10px;border-top:1px solid var(--line);font-size:var(--t-foot);color:var(--fg2)}
 .nw-chips+.nw-chips{margin-top:var(--gap-s)}
 .rc-write{width:100%;justify-content:flex-start;padding:0 16px!important;font-size:var(--t-sub);color:var(--fg2)}
 .rc-stk-f{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left}
 .nw-chip{flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);font-size:var(--t-sub2)}
 .nw-chip span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nw-chip.nw-fix{flex:none}
-.nw-chip.nw-loc{flex-shrink:9999;min-width:76px}
 .nw-chip.on{box-shadow:none;background:var(--chip);color:var(--fg);font-weight:600}
 .nw-chip.nw-spo.on{background:var(--accent-bg);color:#fff}
 .cmp .cmp-ta.nw-ta{min-height:120px;margin:0;padding:0;border-radius:0;background:none;font-size:var(--t-body);line-height:24px}
@@ -720,8 +707,6 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-foot .cmp-at{margin:0 0 6px}
 .nw-foot .cmp-bar{border-radius:22px;background:var(--chip);padding:0 8px}
 .nw-sf{display:flex;align-items:center;gap:12px;margin-bottom:var(--gap-s)}
-.sh-body.nw-rec{padding:0 0 calc(var(--gap-m) + env(safe-area-inset-bottom))}
-.nw-rec .nw-tip{padding:0 var(--inset)}
 @media (min-width:760px){.page.nw{max-width:720px;margin:0 auto}}
 .sh.fl{height:auto;max-height:78vh;max-height:78dvh}
 .sh-share{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
@@ -1370,7 +1355,6 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 12px 50px;border-bottom:1px solid var(--line)}
 .rec-quick .cm-tag{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;line-height:1;cursor:pointer}
 .rec-quick .cm-tag svg{width:14px;height:14px;flex:none}
-.rec-need{color:var(--orange-t)}
 .me-intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:var(--gap-s) 0 var(--gap-m)}
 .me-art{line-height:0;margin-bottom:var(--gap-s)}
 .me-intro b{font-size:var(--t-h3);font-weight:700}
@@ -2091,6 +2075,69 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hint.why{color:var(--red-t)}
 .hint.why.flash{animation:whyflash 1.2s ease-out}
 @keyframes whyflash{0%,60%{background:rgba(255,69,58,.18);box-shadow:0 0 0 6px rgba(255,69,58,.18);border-radius:6px}100%{background:none;box-shadow:none}}
+/* ── 記一筆（發文、記看過、記特典同一頁）、選片頁、觀影表單 ── */
+.rec .bar{flex:none}
+.rec .content.nw-body{padding-top:0}
+.rec .nx{display:contents}.rec .wx{display:none}
+.rec.hx .nx{display:none}.rec.hx .wx{display:contents}
+.lg-sv.off{color:var(--accent-dim)}
+.lg-pad{padding:12px var(--inset)}
+.lg-pad.pe-score .cm-pick{margin-top:0}
+.lg-red,.rec.hx .needx,.rec:not(.hx) .neednx{box-shadow:inset 0 0 0 1.5px var(--red-t)}
+.lg-vis{overflow:visible}
+button.item{width:100%;text-align:left}
+.lg-film .title{font-weight:600}
+.lg-go{flex:none;display:flex;align-items:center;gap:4px;min-height:32px;color:var(--accent);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
+.lg-had .title,.lg-lost{font-size:var(--t-sub2)!important;font-weight:600}
+.lg-row+.lg-row{margin-top:var(--gap-note)}
+.lg-lab{font-size:var(--t-foot);color:var(--fg2);line-height:1.3}
+.lg-chips{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:6px}
+.lg-chips .cm-tag{display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px;line-height:1;white-space:nowrap;max-width:100%}
+.lg-chips .cm-tag span{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+@media(max-width:340px){.lg-chips.few1 .cm-tag:not(.on):not(:last-child):nth-child(n+2){display:none}}
+.lg-nth{font-size:var(--t-sub2);line-height:1.5;color:var(--fg);padding-bottom:var(--gap-note);margin-bottom:var(--gap-note);border-bottom:1px solid var(--line)}
+.lg-link{display:inline;color:var(--accent);font-weight:600;font-size:inherit}
+.lg-mwrap{position:relative;display:inline-block}
+.lg-menu{max-height:46vh;overflow-y:auto}
+.lg-add .title{color:var(--accent);font-weight:600}
+.item.lg-add .ico.lu-i{color:var(--accent)}
+.cm-warn.red{color:var(--red-t)}
+.rec .nw-box{margin-top:0}
+.cmp .cmp-ta.nw-ta.lg-ta{min-height:96px}
+.lg-tf{display:flex;align-items:center;gap:var(--gap-s);margin-top:var(--gap-s)}
+.lg-tf .cnt{margin-left:auto;font-size:var(--t-cap);color:var(--fg2);font-variant-numeric:tabular-nums}.lg-tf .cnt b{font-weight:400}
+.lg-tf .nw-addph{margin:-3px -8px -3px 0}
+.lg-sent{display:flex;align-items:center;gap:var(--gap-s);font-size:var(--t-sub);line-height:1.45}.lg-sent>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.rec .lg-pad .cmp-ph{padding:var(--gap-s) 0 0}
+.item .sub.lg-full{margin-top:0;color:var(--fg)}
+.lg-strip{display:flex;align-items:center;gap:10px;margin-top:var(--gap-s);padding:10px 12px;border-radius:12px;background:var(--chip);font-size:var(--t-sub2);line-height:1.4;color:var(--fg)}
+.lg-strip span{flex:1;min-width:0}
+.lg-strip button{flex:none;color:var(--accent);font-weight:600;font-size:var(--t-sub2)}
+.lg-fail{margin-top:var(--gap-s);margin-bottom:var(--gap-s);padding:12px var(--inset);border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--red-t);font-size:var(--t-sub2);line-height:1.5;color:var(--fg)}
+.lg-fail p{margin:0}.lg-fail p+p{margin-top:4px}
+.lg-fail .bad{color:var(--red-t);font-weight:600}.lg-fail .ok{color:var(--green-t);font-weight:600}
+.lg-done{flex:none;display:flex;align-items:center;justify-content:center;height:22px;padding:0 8px;border-radius:11px;background:rgba(48,209,88,.14);color:var(--green-t);font-size:var(--t-cap2);font-weight:700}
+.lg-pillbtn{flex:none;display:flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:16px;background:var(--chip);color:var(--accent-c);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
+.lg-pillbtn.go{background:var(--accent-bg);color:#fff}
+.lg-rm{flex:none;display:flex;align-items:center;justify-content:center;height:32px;padding:0 4px;color:var(--fg2);font-size:var(--t-sub2)}
+.lg-gth{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--chip);color:var(--fg2)}
+.lg-login{display:flex;align-items:center;gap:10px;padding:11px var(--inset)}
+.lg-login+.lg-login{border-top:1px solid var(--line)}
+.lg-login span{flex:1;min-width:0;font-size:var(--t-sub2);line-height:1.45;color:var(--fg2)}
+.lg-date{flex:none;font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
+.item .lg-sub1{font-size:var(--t-foot);color:var(--fg2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-del{display:flex;align-items:center;justify-content:center;width:100%;height:48px;margin-top:var(--gap-m);border-radius:14px;background:var(--card);color:var(--red-t);font-size:var(--t-body);font-weight:600}
+.lg-who .group,.lg-combo .group{background:var(--bg)}
+.sh .lg-who,.sh .lg-combo{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
+/* 「這次會存」固定在最下面；打字時（鍵盤升起）收掉，換成格式工具列 */
+.lg-bot{flex:none;padding:10px calc(var(--gut) + var(--inset)) calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.page.nw.typing .lg-bot{display:none}
+.lg-sum,.lg-ing{margin:0;font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}.lg-sum b{color:var(--fg);font-weight:600}
+.lg-ing,.lg-pill{display:none}
+.page.lg-busy>*:not(.dlg-wrap){pointer-events:none}
+.page.lg-busy .content>*:not(.lg-pill),.page.lg-busy .bar-save{opacity:.45}
+.lg-busy .lg-sum{display:none}.lg-busy .lg-ing{display:block;color:var(--fg);font-weight:600}
+.lg-busy .lg-pill{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:20px;background:var(--fg);color:var(--bg);font-size:var(--t-sub);font-weight:600}
 .sh{position:fixed;left:0;right:0;bottom:0;z-index:61;display:flex;flex-direction:column;height:78vh;height:78dvh;max-width:720px;margin:0 auto;border-radius:18px 18px 0 0;background:var(--card);box-shadow:0 -4px 24px rgba(0,0,0,.18);overflow:hidden}
 .sh.in{animation:shup .26s cubic-bezier(.2,.8,.2,1)}
 .sh-bg:has(+.sh.in){animation:fadein .2s ease-out}
@@ -2604,7 +2651,7 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   var kept=typing&&renderAround(root,cur,html);
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();menuFit();nwFit();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
+  stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=kept?null:document.querySelector('input[autofocus],textarea[autofocus]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}
@@ -2626,6 +2673,10 @@ function nwFit(){var p=document.querySelector('.page.nw');if(!p){nwKb=false;retu
   if(!kb){nwKb=false;if(p.style.top){p.style.top='';p.style.height='';}return;}
   p.style.top=Math.round(vv.offsetTop)+'px';p.style.height=Math.round(vv.height)+'px';
   if(!nwKb&&nwTyping(p)){nwKb=true;nwShow(p);}}
+// 記一筆：打字時畫面不重畫，「儲存／發佈」、缺什麼、這次會存什麼兩種都先畫好，照貼文框裡有沒有字切換（.hx）；字數跟著變
+function recX(){var p=document.querySelector('.page.rec');if(!p)return;var x=p.querySelector('textarea.lg-ta');if(!x)return;p.classList.toggle('hx',!!x.value.trim());
+  var c=p.querySelector('.lg-tf .cnt b');if(c)c.textContent=String(Array.from(x.value).length);if(x.value!==x.defaultValue)p.setAttribute('data-hold','1');}
+document.addEventListener('input',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('lg-ta'))recX();});
 function nwShow(p){var b=p.querySelector('.nw-body'),x=p.querySelector('.nw-box');if(!b||!x)return;
   var top=x.getBoundingClientRect().top-b.getBoundingClientRect().top;
   // 心得比看得到的範圍還高：改成讓框的底部（通常是游標的位置）露出來
@@ -2894,6 +2945,10 @@ var CHANGELOG = [
     id: "2026-12-22",
     date: "2026/12/22",
     items: [
+      { kind: "new", text: "左上角「＋」換成「記一筆」：分數、這次看過、貼文、特典都在同一頁，四樣都選填，可以只記一樣，右上角一次存好。按「＋」直接到選片頁，剛看完的場次、草稿、最近看過的片都列在上面" },
+      { kind: "better", text: "記一筆：日期不再必填，發貼文也不一定要動觀影紀錄；記過的片會寫清楚是「第幾次」還是「補在哪一次」，可以改。最下面隨時寫著「這次會存」哪些東西、誰看得到；有一樣沒存成功時會寫是哪一樣，再按一次從那裡接著存，不會重複" },
+      { kind: "better", text: "首頁的「看完了嗎」：隔天沒空也沒關係，提醒會留 3 天；同一部片又去看一場也會問；連映場會先問要記哪一部。設定裡的名稱改成「看完後提醒記一筆」" },
+      { kind: "better", text: "改某一次觀影：改好按右上角「儲存」才會存，沒存就離開會先問；刪除某一次也會先問、寫清楚會一起不見的東西。「我的紀錄」上半的日期、地點、片友三顆按鈕拿掉了，改到下面的觀影紀錄點那一次" },
       { kind: "better", text: "貼文在討論區、動態、個人頁、貼文清單、單則貼文頁、我的紀錄都長得一樣了：內文照格式顯示（粗體、防雷…），右上角都有「⋯」，自己的可以編輯、標成有雷、刪除，別人的可以檢舉、封鎖" },
       { kind: "better", text: "討論區：最上面一顆「寫貼文」；篩選換成一排膠囊（全部／追蹤中、不看有雷的、排序）；下面分開寫貼文幾則、留言幾則。動態也可以選「不看有雷的」" },
       { kind: "better", text: "評分：分數下面多了一顆「取消評分」，按了會先問、寫清楚哪些東西會一起不見；再點一次同一個分數不會再不小心取消。改分數時會提醒這部片的貼文也會顯示新分數" },

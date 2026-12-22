@@ -38,9 +38,10 @@ export interface Settings {
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
+  recordTourSeen?: number; // 看過「記一筆」的示範了（每台裝置一次）
   favorites: string[];
-  plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒評分、記觀影日期用）；跟著帳號同步
-  afterOff?: boolean; // 關掉「看完後提醒評分」
+  plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記一筆用）；跟著帳號同步
+  afterOff?: boolean; // 關掉「看完後提醒記一筆」
   calPlain?: boolean; // 行事曆的行程名稱不加《》（預設加：《片名》）
   safariOpen?: boolean; // 網頁版（加到主畫面的）：外部連結直接用 Safari 開，不用內建瀏覽器（只存在這台裝置；預設關）
   recentCinemas?: string[]; // 最近查看的影城（最多 6 間，新的在前；只存在這台裝置）
@@ -367,10 +368,11 @@ export interface SyncData { favorites: string[]; favMovies?: FavMovie[]; watch?:
 export function syncPick(s: Settings): SyncData {
   return { favorites: s.favorites, favMovies: s.favMovies || [], watch: (s.watch || []).map(watchSlim), favPub: s.favPub || {}, favIssuers: s.favIssuers || [], favPeople: s.favPeople || [], ads: s.ads, ...(s.maps ? { maps: s.maps } : {}), ...(s.notify ? { notify: s.notify } : {}), ...(s.plans && s.plans.length ? { plans: s.plans } : {}), afterOff: !!s.afterOff, calPlain: !!s.calPlain }; // 開關一律帶 true／false：關掉再打開時，另一台才會跟著改回來
 }
-// ── 看完後提醒：加入行事曆的場次散場後，提醒評分、記觀影日期（只在 App 裡提醒，不推播）──
+// ── 看完後提醒：加入行事曆的場次散場後，提醒記下這一場（只在 App 裡提醒，不推播）──
 /** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
 export interface WatchPlan { t: string; s: number; e: number; c: string; sh?: number; off?: number }
 const PLAN_AFTER = 30 * 60e3, PLAN_WITHIN = 7 * 864e5, PLAN_KEEP = 14 * 864e5;
+const PLAN_SHOW = 3; // 首頁那張提醒卡：從第一次出現那天起留幾天（使用者定的，2026-12）
 /** 加入行事曆時記一筆（同一部片同一個開演時間只記一次；最多 30 筆，散場超過 14 天的丟掉） */
 export function addWatchPlan(s: Settings, p: WatchPlan, now = Date.now()): void {
   if (s.afterOff) return;
@@ -378,19 +380,18 @@ export function addWatchPlan(s: Settings, p: WatchPlan, now = Date.now()): void 
   s.plans = [p, ...list].slice(0, 30);
 }
 const tpeDay = (ms: number) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
-/** 現在該提醒的場次：散場 30 分鐘後到 7 天內、沒關掉、還沒提醒過（或今天才第一次提醒，今天內繼續顯示）。
- *  同一部片加了好幾場：只看最近演完的那一場（那一場提醒過了就整部片不再提醒）。新的在前 */
-export function duePlans(s: Settings, now = Date.now()): WatchPlan[] {
+/** 演完了、還沒記也沒按「沒去看」的場次：散場 30 分鐘後到 7 天內，新的在前。選片頁的「看完了嗎」、電影頁評分卡那一句用這份 */
+export function openPlans(s: Settings, now = Date.now()): WatchPlan[] {
   if (s.afterOff) return [];
-  const latest: Record<string, WatchPlan> = {};
-  for (const x of s.plans || []) {
-    if (x.e + PLAN_AFTER > now) continue; // 還沒演完
-    const k = normTitle(baseTitle(x.t));
-    if (!latest[k] || latest[k].s < x.s) latest[k] = x;
-  }
-  return Object.values(latest)
-    .filter((x) => now - x.e <= PLAN_WITHIN && !x.off && (!x.sh || tpeDay(x.sh) === tpeDay(now)))
-    .sort((a, b) => b.e - a.e);
+  return (s.plans || []).filter((x) => x.e + PLAN_AFTER <= now && now - x.e <= PLAN_WITHIN && !x.off).sort((a, b) => b.e - a.e);
+}
+/** 首頁提醒卡可以出的場次：還沒提醒過，或第一次提醒起還不到 3 天。
+ *  同一部片加了好幾場：只看最近演完的那一場（那一場提醒過了，較早的不再補問）。新的在前 */
+export function duePlans(s: Settings, now = Date.now()): WatchPlan[] {
+  const day = (ms: number) => Date.parse(tpeDay(ms));
+  const latest: Record<string, number> = {}, keyOf = (x: WatchPlan) => normTitle(baseTitle(x.t));
+  for (const x of s.plans || []) if (x.e + PLAN_AFTER <= now) latest[keyOf(x)] = Math.max(latest[keyOf(x)] || 0, x.s);
+  return openPlans(s, now).filter((x) => x.s === latest[keyOf(x)] && (!x.sh || day(now) - day(x.sh) < PLAN_SHOW * 864e5));
 }
 /** 場次的日期、時間（台灣時間）：12/5（五）19:30 */
 export function planWhen(p: WatchPlan): { day: string; label: string } {
@@ -5691,13 +5692,6 @@ export function viewingsOf(e?: DiaryEntry | null): Viewing[] {
   if (e.vs && e.vs.length) return e.vs;
   return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph })) }] : [];
 }
-/** 發文時填的觀影日期要記到哪一次：跟已有的某一次同一天 → 更新那一次；不同天 → 算新的一次；還沒有紀錄 → 第一次 */
-export function viewingFor(e: DiaryEntry | null | undefined, seen: string): number | "new" {
-  const vs = viewingsOf(e);
-  if (!vs.length) return 0;
-  const i = vs.findIndex((v) => v.seen === (seen || "?"));
-  return i >= 0 ? i : /^\d{4}-/.test(seen) ? "new" : 0;
-}
 export interface DiaryEntry { k: string; fid?: string; title: string; s: number; x: string; sp: number; seen: string; at: number; vn?: number /* 看過幾次（兩次以上才有） */; pn?: number /* 這部片發了幾則貼文 */; gn?: number /* 這部片記了幾件特典 */; vs?: Viewing[]; priv?: number; ed?: number /* 那則貼文改過內容 */; how?: string[]; g?: number; by?: { name: string; color: string; emoji?: string; ph?: string }; lk?: FeedLikes; loc?: string /* 在哪裡看：c|影城名、s|串流平台、o|其他 */; w?: { name: string; color: string; emoji?: string; ph?: string; me?: number; go?: number /* 還跟發文的人互相追蹤：名字可以點 */ }[] /* 跟誰一起看（看得到名字的） */; wn?: number /* 其餘幾位（不公開帳號，不列名字） */; mine?: number /* 動態上：這是我自己的 */; ph?: string[] /* 貼文附的照片（最新一則有照片的） */; why?: string /* 為你推薦：沒追蹤的人的貼文，為什麼出現 */; old?: number /* 為你推薦：上次打開之前就有的 */ }
 /** 一則貼文最多幾張照片 */
 export const POST_IMGS = 4;
@@ -7018,6 +7012,8 @@ export const REPORT_REASONS: { id: string; label: string; note: string }[] = [
 ];
 const SPOILER_RE = /結局|兇手|凶手|真相|死了|死掉|沒死|復活|反轉|爆雷|劇透|幕後黑手|最後.{0,8}(死|活|在一起|分手|贏|輸|是|變成|發現)|原來.{0,8}(是|就是)|其實.{0,8}(是|就是)|彩蛋.{0,6}(是|出現|登場)/;
 /** 這句貼文看起來像不像有雷（只是提醒用，不擋） */
+/** 有沒有網址或聯絡方式：跟伺服器擋的規則一樣（worker/index.js 的 noteHasContact，改一邊要改另一邊），送出前先在手機上看一次 */
+export const noteHasContact = (text: string): boolean => /https?:|www\.|[a-z0-9-]+\.(com|net|org|tw|cc|io|me|ly|gg|xyz|shop|top)\b|\d{8,}|(?:line|ig|telegram|tg|賴)\s*(?:id)?\s*[:：@]/i.test(String(text || "").normalize("NFC").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, " "));
 export const noteLooksSpoiler = (text: string): boolean => SPOILER_RE.test(String(text || ""));
 /** 貼文的日期：今天、昨天、N 天前，再早就寫月／日（跨年加年份） */
 export function noteDate(at: number): string {
