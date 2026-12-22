@@ -771,11 +771,16 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
 // 海報照寬度鋪滿、靠上，下面用黑色漸層慢慢收到全黑；下半是聊天軟體樣式的對話框（左邊頭像、左下角小尾巴），
 // 最下面一列左邊片刻標記、右邊 QR Code＋說明（一個元件），兩邊對同一條水平中線。
 // 排版照格線：左右邊界 M＝60，8 欄、欄距 24（一欄 99）；垂直的間距、高度都是 8 的倍數。頭像在第 1 欄、對話框佔第 2～8 欄。
-type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
-type MovieSpec = { title: string; poster: string; link: string; scan: string; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; text?: string; plain?: boolean /* 只有海報：不放頭像和對話框 */ };
+type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; tone?: string; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
+type MovieSpec = { title: string; poster: string; link: string; scan: string; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; text?: string; tone?: string /* moon = 午夜藍（徽章） */; plain?: boolean /* 只有海報：不放頭像和對話框 */ };
 /** 一則對話：頭像＋（對話框上面的小字：暱稱、分數）＋內文。room＝放得下多少字（中文字算 5、英數算 1），rows＝最多幾行；超過用「…」。text 空的＝留白的對話框 */
 type ChatMsg = { name?: string; color?: string; ink?: string; emoji?: string; photo?: string; label?: string; stars?: number /* 分數（滿分 10）：畫成五顆星，接在小字後面；沒有內文時畫在對話框裡 */; text: string; room: number; rows: number };
-type ChatSpec = { title: string; poster: string; link: string; scan: string; msgs: ChatMsg[] };
+type ChatSpec = { title: string; poster: string; link: string; scan: string; msgs: ChatMsg[]; tone?: string };
+/** 圖卡的配色：底、對話框底、對話框的字、對話框裡的星星（有／沒有） */
+const TONES: Record<string, { rgb: string; bub: string; ink: string; star: string; line: string }> = {
+  black: { rgb: "0,0,0", bub: "#ffffff", ink: "#1c1c1e", star: "#ff9f0a", line: "#c7c7cc" },
+  moon: { rgb: "11,31,92", bub: "#dfe8ff", ink: "#0b1f5c", star: "#1f4fd8", line: "#8ea6e0" }, // 午夜藍：寫滿 5 部片
+};
 const MG = { M: 60, GUT: 24, N: 8 };
 const mgCol = (W: number) => (W - MG.M * 2 - MG.GUT * (MG.N - 1)) / MG.N;
 const mgX = (W: number, col: number) => MG.M + (col - 1) * (mgCol(W) + MG.GUT); // 第 col 欄的左緣（從 1 算）
@@ -825,7 +830,8 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
   const big = withPoster ? posterBig(sp.poster) : "";
   const [logo, poster0, faces] = await Promise.all([loadImg("/icon-192.png", false), loadImg(big, true), Promise.all(sp.msgs.map((m) => faceImg(m.photo)))]);
   const poster = poster0 || (big !== sp.poster && withPoster ? await loadImg(sp.poster, true) : null);
-  c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+  const tone = TONES[sp.tone || ""] || TONES.black, solid = `rgb(${tone.rgb})`;
+  c.fillStyle = solid; c.fillRect(0, 0, W, H);
   const pH = poster ? Math.round(poster.height * (W / poster.width)) : 0;
   if (poster) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(poster, 0, 0, W, pH); }
   else { c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.font = `700 72px ${FONT}`; wrapText(c, sp.title, W - MG.M * 2, 3).forEach((l, k) => c.fillText(l, W / 2, 400 + k * 104)); } // 沒有海報：上面寫片名
@@ -848,10 +854,10 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
   const top = boxes.length ? boxes[0].t - boxes[0].lb : fy - 48; // 沒有對話框（只有海報的版本）：漸層照最下面一列算
   // 黑色漸層：從對話框上方很遠的地方開始慢慢變暗，到海報的下緣（或最下面一列）剛好全黑，中間沒有一條切線
   const gEnd = Math.min(poster ? pH : fy, fy), g0 = Math.min(top - 320, gEnd - 640), shade = c.createLinearGradient(0, g0, 0, gEnd);
-  for (const [p, a] of [[0, 0], [0.2, 0.08], [0.4, 0.28], [0.6, 0.55], [0.8, 0.82], [0.92, 0.95], [1, 1]]) shade.addColorStop(p, `rgba(0,0,0,${a})`);
-  c.fillStyle = shade; c.fillRect(0, g0, W, gEnd - g0); c.fillStyle = "#000"; c.fillRect(0, gEnd, W, H - gEnd);
+  for (const [p, a] of [[0, 0], [0.2, 0.08], [0.4, 0.28], [0.6, 0.55], [0.8, 0.82], [0.92, 0.95], [1, 1]]) shade.addColorStop(p, `rgba(${tone.rgb},${a})`);
+  c.fillStyle = shade; c.fillRect(0, g0, W, gEnd - g0); c.fillStyle = solid; c.fillRect(0, gEnd, W, H - gEnd);
   // 對話框上面有小字（暱稱、分數）時，那一行的高度再多壓一層暗：海報上的字（演員表之類）退掉，小字才看得清楚
-  if (boxes.some((x) => x.lb) && top < gEnd) { const d0 = top - 260, dim = c.createLinearGradient(0, d0, 0, top); dim.addColorStop(0, "rgba(0,0,0,0)"); dim.addColorStop(0.6, "rgba(0,0,0,.4)"); dim.addColorStop(1, "rgba(0,0,0,.62)"); c.fillStyle = dim; c.fillRect(0, d0, W, top - d0); c.fillStyle = "rgba(0,0,0,.62)"; c.fillRect(0, top, W, gEnd - top); }
+  if (boxes.some((x) => x.lb) && top < gEnd) { const d0 = top - 260, dim = c.createLinearGradient(0, d0, 0, top); dim.addColorStop(0, `rgba(${tone.rgb},0)`); dim.addColorStop(0.6, `rgba(${tone.rgb},.4)`); dim.addColorStop(1, `rgba(${tone.rgb},.62)`); c.fillStyle = dim; c.fillRect(0, d0, W, top - d0); c.fillStyle = "rgba(0,0,0,.62)"; c.fillRect(0, top, W, gEnd - top); }
   const av = 96;
   boxes.forEach((x, k) => {
     const m = x.m, ax = MG.M + av / 2, ay = x.b - av / 2;
@@ -867,9 +873,9 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
     c.beginPath(); c.moveTo(bx + R, T); c.lineTo(bx + w - R, T); c.arcTo(bx + w, T, bx + w, T + R, R); c.lineTo(bx + w, Bm - R); c.arcTo(bx + w, Bm, bx + w - R, Bm, R);
     c.lineTo(bx + 24, Bm); c.quadraticCurveTo(bx + 4, Bm + 2, bx - 18, Bm + 2); c.quadraticCurveTo(bx, Bm - 6, bx, Bm - 34);
     c.lineTo(bx, T + R); c.arcTo(bx, T, bx + R, T, R); c.closePath();
-    c.fillStyle = "#ffffff"; c.fill(); c.restore();
-    if (x.starOnly) drawStars(c, bx + PX, T + x.h / 2, 48, m.stars!, "#ff9f0a", "#c7c7cc");
-    if (x.lines.length) { c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#1c1c1e"; c.font = `500 ${x.FS}px ${FONT}`; x.lines.forEach((l, i) => c.fillText(l, bx + PX, T + PY + x.LH * i + x.LH / 2 + 2)); }
+    c.fillStyle = tone.bub; c.fill(); c.restore();
+    if (x.starOnly) drawStars(c, bx + PX, T + x.h / 2, 48, m.stars!, tone.star, tone.line);
+    if (x.lines.length) { c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = tone.ink; c.font = `500 ${x.FS}px ${FONT}`; x.lines.forEach((l, i) => c.fillText(l, bx + PX, T + PY + x.LH * i + x.LH / 2 + 2)); }
   });
   // 最下面一列：左邊片刻標記＋標語；右邊 QR Code 和下面的說明是一個元件（說明跟 QR Code 置中對齊、不比 QR Code 寬）。兩個元件都對同一條水平中線置中
   const qr = 136, capFs = Math.min(22, Math.floor(qr / Math.max(1, Array.from(sp.scan).length))), capGap = 14, qx = W - MG.M - qr, qy = Math.round(axis - (qr + capGap + capFs) / 2), hasQr = drawQr(c, sp.link, qx, qy, qr, logo);
@@ -884,12 +890,12 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
   catch (_) { return withPoster ? chatCard(sp, kind, false) : null; } // 海報讓畫布不能匯出就不放海報再畫一次
 }
 /** 電影圖卡：一個對話框，帶自己的貼文（約 30 個中文字）或留白；也可以只有海報（不放頭像和對話框） */
-const movieCard = (sp: MovieSpec, kind: "story" | "post") => chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: sp.plain ? [] : [{ name: sp.name, color: sp.color, ink: sp.ink, emoji: sp.emoji, photo: sp.photo, text: sp.text || "", room: BUBBLE_ROOM, rows: 5 }] }, kind);
+const movieCard = (sp: MovieSpec, kind: "story" | "post") => chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, tone: sp.tone, msgs: sp.plain ? [] : [{ name: sp.name, color: sp.color, ink: sp.ink, emoji: sp.emoji, photo: sp.photo, text: sp.text || "", room: BUBBLE_ROOM, rows: 5 }] }, kind);
 /** 貼文圖卡：同一種版面，對話框裡是那則貼文（上面小字寫暱稱，後面接五顆星；只有分數的貼文框裡畫五顆星）。分享的是留言就疊兩則：上面是它回的那則貼文（只留前幾行） */
 const noteCard = (sp: NoteSpec, kind: "story" | "post") => {
   const one = (o: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string }, rows: number): ChatMsg =>
     ({ name: o.name, color: o.color, ink: o.ink, emoji: o.emoji, photo: o.photo, label: o.name, stars: o.s ? o.s : undefined, text: o.text || "", room: 9999, rows });
-  return chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, msgs: sp.up ? [one(sp.up, 3), one(sp, story9(kind) ? 8 : 5)] : [one(sp, story9(kind) ? 10 : 6)] }, kind);
+  return chatCard({ title: sp.title, poster: sp.poster, link: sp.link, scan: sp.scan, tone: sp.tone, msgs: sp.up ? [one(sp.up, 3), one(sp, story9(kind) ? 8 : 5)] : [one(sp, story9(kind) ? 10 : 6)] }, kind);
 };
 const story9 = (k: string) => k === "story";
 const yearUrls: Record<string, string> = {};
@@ -914,7 +920,7 @@ const stubUrls: Record<string, string> = {};
 g.ShareSheet.stubImage = async (spec: StubSpec): Promise<string> => {
   const key = JSON.stringify(spec);
   if (stubUrls[key]) return stubUrls[key];
-  const blob = await withProg("產生紀念票", () => stubCard(spec, cardFont)).catch(() => null);
+  const blob = await withProg(spec.five ? "產生前五部連票" : "產生紀念票", () => stubCard(spec, cardFont, async (u) => { const big = posterBig(u).replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)original\//, spec.five ? "$1w342/" : "$1w1280/"); return (await loadImg(big, true)) || (big !== u ? loadImg(u, true) : null); })).catch(() => null);
   return blob ? (stubUrls[key] = URL.createObjectURL(blob)) : "";
 };
 /** 一次把好幾張圖交給分享選單；這台不能分享圖片就一張一張存成檔案 */
