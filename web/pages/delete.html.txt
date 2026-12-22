@@ -44,7 +44,7 @@ footer a{margin-right:14px}
 
 <h2>在 App 裡自己刪除（馬上生效）</h2>
 <ol>
-<li>打開片刻，用要刪除的 Google 帳號登入。</li>
+<li>打開片刻，用要刪除的帳號登入（當初用 Google 或 Apple，就選同一種）。</li>
 <li>點下方的「個人頁」，再點右上角的齒輪（設定）。</li>
 <li>在「帳號」點「同步與登出」。</li>
 <li>往下到「刪除資料」，選一種：
@@ -56,7 +56,7 @@ footer a{margin-right:14px}
 </ol>
 
 <h2>沒辦法登入時：寫信請我們刪除</h2>
-<p>寫信到 <a href="mailto:support@movietimetw.com">support@movietimetw.com</a>，寫上你的暱稱（或個人頁的連結），我們會在 7 天內處理並回信。為了確認是你本人，我們可能會請你用同一個 Google 帳號登入後，從「設定 → 意見回饋」再送一次。</p>
+<p>寫信到 <a href="mailto:support@movietimetw.com">support@movietimetw.com</a>，寫上你的暱稱（或個人頁的連結），我們會在 7 天內處理並回信。為了確認是你本人，我們可能會請你用同一個帳號登入後，從「設定 → 意見回饋」再送一次。</p>
 
 <h2>會刪除的資料</h2>
 <ul>

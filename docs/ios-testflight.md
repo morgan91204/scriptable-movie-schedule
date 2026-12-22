@@ -13,7 +13,7 @@
 
 - Description：`Movie Time TW`（只能用英數）
 - Bundle ID：選 Explicit，填 `com.movietimetw.app`
-- Capabilities 勾 **Push Notifications**（通知要用；Broadcast Capability 不用勾）和 **Sign In with Apple**（之後做「用 Apple 登入」要用，先勾好不影響上傳；有 Edit／Configure 的話選 Enable as a primary App ID，通知網址留空）。定位、相機不用在這裡開。已經登記過、當時沒勾的：在 Identifiers 點開它，勾起來按 Save。
+- Capabilities 勾 **Push Notifications**（通知要用；Broadcast Capability 不用勾）和 **Sign In with Apple**（「用 Apple 登入」要用，沒勾的話簽署會失敗；有 Edit／Configure 的話選 Enable as a primary App ID，通知網址留空）。定位、相機不用在這裡開。已經登記過、當時沒勾的：在 Identifiers 點開它，勾起來按 Save。
 
 ### 2. 在 App Store Connect 建立 App
 [App Store Connect → App](https://appstoreconnect.apple.com/apps) → ＋ → 新增 App：
@@ -44,12 +44,13 @@ repo 的 Settings → Secrets and variables → Actions → New repository secre
 | `ASC_KEY_P8` | `.p8` 檔用文字編輯器打開後的全文（含 `-----BEGIN PRIVATE KEY-----` 那幾行） |
 | `APPLE_TEAM_ID` | 團隊 ID |
 
-### 5. 通知用的金鑰（Apple 推播）
+### 5. 通知、Apple 登入用的金鑰
 App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金鑰（跟第 3 步上傳用的不是同一把）：
 
 1. [Certificates, Identifiers & Profiles → Keys](https://developer.apple.com/account/resources/authkeys/list) → ＋
    - Key Name：`Movie Time TW APNs`
    - 勾 **Apple Push Notifications service (APNs)**；有 Configure 的話，Environment 選 Sandbox & Production、Key Restriction 選 Team Scoped
+   - 同一把再勾 **Sign In with Apple** → Configure → Primary App ID 選 `com.movietimetw.app`（刪除帳號時要用它向 Apple 撤銷授權，App Store 的規定）
    - Continue → Register → 下載 `.p8`（**只能下載一次**），記下 Key ID（10 碼）
 2. 在 GitHub 的 Secrets 再存兩筆（`APPLE_TEAM_ID` 第 4 步已經存過，共用）：
 
@@ -60,7 +61,7 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 
 3. Actions →「把 Apple 推播金鑰交給網頁版伺服器」→ Run workflow（這支流程合併到 `main` 之後才會出現）。它會先向 Apple 試一次這把金鑰收不收，再存到伺服器；金鑰不會顯示在紀錄裡。
 
-沒做這一步，App 裡可以按「開啟通知」，但伺服器送不出去（測試通知會失敗）。
+沒做這一步：App 裡可以按「開啟通知」，但伺服器送不出去（測試通知會失敗）；登入照常能用，但刪除帳號時不會向 Apple 撤銷授權（**正式上架前一定要做**；做好之前用 Apple 登入過的人，要再登入一次才撤銷得到）。
 
 伺服器只送 Apple 的正式推播環境：TestFlight 和 App Store 裝的 App 收得到；從 Xcode 直接裝到手機的開發版用的是另一個環境，收不到。
 
@@ -75,11 +76,11 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 
 ## 這一版能做什麼、還不能做什麼
 
-可以：通知（Apple 推播；收藏電影、每週新片、站長公告這些不用登入的種類，回覆和追蹤的通知要等登入做好）、查場次、電影、影城、影展、票房、評分、收藏、匿名評分、看貼文、定位找附近影城（系統原生的位置詢問）、分享連結和圖卡（走系統分享選單）、加入行事曆（會跳到 Safari 的加入畫面）。
+可以：通知（Apple 推播；收藏電影、每週新片、站長公告、回覆和追蹤）、登入（用 Apple、用 Google，可以把兩種連結到同一個帳號）、查場次、電影、影城、影展、票房、評分、收藏、匿名評分、看貼文、定位找附近影城（系統原生的位置詢問）、分享連結和圖卡（走系統分享選單）、加入行事曆（會跳到 Safari 的加入畫面）。
 
 還不行（第 2 階段接著做）：
 
-- **登入**：Google 不讓 App 裡的網頁直接登入，要改用系統登入視窗；App Store 規定有第三方登入就要同時提供一種重視隱私的登入方式（一般就是「用 Apple 登入」）。現在按登入只會說明還在準備中。
+- 網頁版、Android 的「用 Apple 登入」（要在 Apple 後台另外登記 Services ID）。只用 Apple 註冊的人，要先在 App 裡連結 Google，才能在網頁版進同一個帳號。
 - 下載檔案（匯出 CSV）在 App 裡沒有反應，要改成走分享選單。
 - 從 `movietimetw.com/s?…` 連結直接開 App（通用連結）。
 
@@ -92,3 +93,4 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 - `ios-app/ios/` 是 Capacitor 產生後再調整過的 Xcode 專案（圖示、啟動畫面、`Info.plist` 的權限說明、`PrivacyInfo.xcprivacy`），直接改、照常提交。
 - 網頁端認 App 的旗標是 `window.__shell`（`web/shim.ts`：有設 `__API_BASE` 而且網址是 `capacitor://localhost`）。
 - 舊的 `ios/`（SwiftUI 版）和它的工作流程（「iOS 編譯與測試」、「（舊）SwiftUI 版上傳 TestFlight」）不再使用，留著參考。
+- 登入：原生那一端是 `SignInPlugin.swift`（系統登入視窗、用 Apple 登入），只負責拿身分憑證；驗證、帳號連結在 `web/push.js` 的 `identity`／`link`／`unlink`。Google 登入完由 `/api/auth/google`（`state=app`）用自訂網址 `com.movietimetw.app:/auth` 交回 App。

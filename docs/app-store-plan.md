@@ -20,7 +20,7 @@
 - 封鎖使用者、關於頁 TMDB 標誌、服務條款的零容忍與 24 小時內處理檢舉。
 - 第 2 階段開始（2026-12-15）：`ios-app/`（Capacitor 殼）可以編譯、上傳 TestFlight，設定步驟在 `docs/ios-testflight.md`；網頁端用 `window.__shell` 認 App（不提醒加到主畫面、不檢查新版、登入和通知先說明還在準備中）。App 代號 `com.movietimetw.app`。
 - 通知（2026-12-15）：App 用 Capacitor 的推播外掛拿 Apple 的裝置代號，當成「推送位址」（`https://api.push.apple.com/3/device/<代號>`）交給同一個 `/api/push/subscribe`；伺服器看到這種位址改用 Apple 推播送（`web/push.js` 的 `apnsSend`，金鑰 `APNS_KEY_P8`／`APNS_KEY_ID`／`APNS_TEAM_ID` 用 `set-apns-key.yml` 設定），其他（種類、勿擾、夜間不發、失效處理）跟網頁推播同一套。定位改走原生外掛。
-- 還沒做：用 Apple 登入（要先有 Apple 開發者帳號）；Google 登入在 App 裡要改成系統登入視窗（第 2 階段）。
+- 登入（2026-12-23）：App 可以用 Apple、Google 登入，兩種可以手動連結到同一個帳號（使用者定的：另一種已經有自己的紀錄就擋下來，不自動合併）。還沒做：網頁版的「用 Apple 登入」（正式上架前完成，使用者定的）。
 
 ## App Store 上的名稱
 
