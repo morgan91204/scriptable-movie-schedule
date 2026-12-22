@@ -318,6 +318,7 @@
     loadSeats: () => loadSeats,
     loadSettings: () => loadSettings,
     loadSoonBoard: () => loadSoonBoard,
+    loadTheme: () => loadTheme,
     loadUpcoming: () => loadUpcoming,
     loadWeekFilms: () => loadWeekFilms,
     loadYearRatings: () => loadYearRatings,
@@ -472,6 +473,7 @@
     syncApply: () => syncApply,
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
+    themeHas: () => themeHas,
     ticketsText: () => ticketsText,
     tidyLabel: () => tidyLabel,
     titleStem: () => titleStem,
@@ -1629,6 +1631,45 @@ function parseTwMovieDay(doc) {
     } catch (_) {
     }
   }
+  var themeMem = {};
+  function loadTheme(id, year) {
+    const mk = id + year, hit = themeMem[mk];
+    if (hit && Date.now() - hit.at < 18e5) return hit.job;
+    const file = `theme-${id}.json`, TTL = 6 * 36e5;
+    const setOf = (d) => new Set(d.k.concat(d.y && d.y[year] || []));
+    const job = (async () => {
+      let disk = null;
+      try {
+        disk = JSON.parse(cacheGet(file) || "null");
+      } catch (_) {
+      }
+      if (disk && disk.d && Date.now() - keptAt(file, disk.at) < TTL) return setOf(disk.d);
+      try {
+        if (disk && disk.d && await dataSame(file, file, disk.at, TTL)) return setOf(disk.d);
+        const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 18e5)}`);
+        if (disk && disk.d && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) {
+          dataKeep(file, file, disk.at, r.v, TTL);
+          return setOf(disk.d);
+        }
+        const d = r.status === 200 ? JSON.parse(r.body) : null;
+        if (d && Array.isArray(d.k)) {
+          const now = Date.now();
+          cacheSet(file, JSON.stringify({ at: now, d }));
+          dataNote(file, now, r.v);
+          return setOf(d);
+        }
+      } catch (_) {
+      }
+      if (!disk) delete themeMem[mk];
+      return disk && disk.d ? setOf(disk.d) : null;
+    })();
+    themeMem[mk] = { at: Date.now(), job };
+    return job;
+  }
+  var themeHas = (set, title) => {
+    const k = dataKey(title);
+    return set.has(k) || set.has(communityKey(title)) || set.has(k.replace(/〔[^〕]*〕$/, ""));
+  };
   async function get(url) {
     const r = await platform().fetchText(url, { "User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9" });
     return { ok: r.status >= 200 && r.status < 300, body: r.body, status: r.status };
@@ -7998,7 +8039,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.23-0147",
+    version: "2026.12.23-0148",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -18,7 +18,7 @@ export const CSS = `
  /* --accent-bg：白字的實心按鈕底色（深色模式也用深藍，白字在亮藍上對比不到 4.5）；--accent-c、--red-c：灰底（--chip）上的藍字、紅字；--accent-dim：還不能按的右上角按鈕（對比至少 3：1，看得到、按了會說缺什麼） */
  --bar:rgba(242,242,247,.86);--accent:#0066cc;--accent-bg:#0066cc;--accent-c:#0066cc;--accent-dim:#528ad0;--accent-rgb:10,132,255;--green-t:#157030;--orange-t:#a04800;--red-t:#c4001a;--red-c:#c4001a;--up-t:#b13a08;--down-t:#4357d6;--gold-t:#855800;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--chip:#e9e9ee;--chip-fg:#1c1c1e}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--line:rgba(84,84,88,.5);--chip:#2c2c2e;--chip-fg:#f2f2f7;--bar:rgba(0,0,0,.8);--accent:#0a84ff;--accent-c:#3d9bff;--accent-dim:#5f7690;--green-t:#30d158;--orange-t:#ff9f0a;--red-t:#ff453a;--red-c:#ff6961;--up-t:#ff6a00;--down-t:#5e7bff;--gold-t:#e0a100}}
-/* 主題色（會員功能；main.tsx 的 THEMES）：整個 App 放在 <html data-theme>，會員頁的示範放在那一塊上。每一色白字按鈕、字和淡底的對比都量過 4.5 以上 */
+/* 主題色（會員功能；main.tsx 的 APP_COLORS）：整個 App 放在 <html data-theme>，會員頁的示範放在那一塊上。每一色白字按鈕、字和淡底的對比都量過 4.5 以上 */
 [data-theme=blue]{--accent:#0066cc;--accent-bg:#0066cc;--accent-c:#0066cc;--accent-dim:#528ad0;--accent-rgb:10,132,255}[data-theme=red]{--accent:#b3303c;--accent-bg:#b3303c;--accent-c:#b3303c;--accent-dim:#c8707a;--accent-rgb:224,68,79}[data-theme=corn]{--accent:#855400;--accent-bg:#855400;--accent-c:#855400;--accent-dim:#a87f3c;--accent-rgb:240,160,32}[data-theme=plum]{--accent:#6a3fc4;--accent-bg:#6a3fc4;--accent-c:#6a3fc4;--accent-dim:#9379d0;--accent-rgb:138,99,240}[data-theme=green]{--accent:#1b6847;--accent-bg:#1b6847;--accent-c:#1b6847;--accent-dim:#5a9078;--accent-rgb:47,158,109}
 @media(prefers-color-scheme:dark){[data-theme=blue]{--accent:#0a84ff;--accent-c:#3d9bff;--accent-dim:#5f7690}[data-theme=red]{--accent:#ff7a80;--accent-c:#ff8d92;--accent-dim:#96686b}[data-theme=corn]{--accent:#f5b942;--accent-c:#f5b942;--accent-dim:#8c7340}[data-theme=plum]{--accent:#b197ff;--accent-c:#b9a2ff;--accent-dim:#7c7199}[data-theme=green]{--accent:#5cc796;--accent-c:#5cc796;--accent-dim:#557a69}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -179,8 +179,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
 .cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
 .item .act .cv.ar{margin:0}
-.item .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
-.item .cv.chev::before{width:8px;height:8px;border-width:2px}
+.item .cv.chev,.mon-row .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before,.mon-row .cv.chev::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.pad{visibility:hidden}
@@ -1595,6 +1595,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bdg-s{display:block;flex:none}
 .bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#14295f}
 @media(prefers-color-scheme:dark){.bdg-first .bg{fill:#3568ee}.bdg-moon .bg{fill:#2a4796}}
+.bdg-mon .bg{fill:var(--c)}
+@media(prefers-color-scheme:dark){.bdg-mon .bg{fill:var(--d)}}
+.mon-row{width:100%;padding:14px var(--inset);text-align:left;color:var(--fg);border-top:1px solid var(--line)}
+.mon-row:first-child{border-top:0}
+.mon-row .bdg-t{flex:1;min-width:0}
+.mon-got{border-top:1px solid var(--line)}
+.mon-got .bdg-i{text-align:left;color:var(--fg)}
+.lg-film .sub.mon-h{color:var(--accent)}
 .bdg-m{--s:1.15;margin-left:.3em}
 .us-name .bdg-m,.pf-name .bdg-m{--s:1}
 .nm-b{display:flex;align-items:baseline;min-width:0}
