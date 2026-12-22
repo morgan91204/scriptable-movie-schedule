@@ -168,11 +168,12 @@ export function Page(props: {
   left?: string; // 沒有「返回」時放在左上角的按鈕（社群頁的「＋」）
   noTabs?: boolean; // 輸入頁等不顯示分頁列
   ptr?: boolean; // 有「返回」的頁也能往下拉重新整理（只重讀這一頁，不整個重新載入）：電影頁、影城頁、影人頁
+  still?: boolean; // 完全不能下拉（邀請、會員的各頁）：沒有下拉重新整理，也沒有瀏覽器自己的下拉回彈
   children?: Children;
 }): string {
   const back = props.onBack && canGoBack() ? props.onBack : undefined;
   return (
-    <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "")} data-ptr={props.ptr ? "1" : undefined}>
+    <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "")} data-ptr={props.ptr ? "1" : undefined} data-still={props.still ? "1" : undefined}>
       <header class="bar">
         {back ? (
           props.backLabel ? (

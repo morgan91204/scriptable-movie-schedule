@@ -252,15 +252,15 @@ export class AccountRpc extends WorkerEntrypoint {
   /** 某個帳號發過的貼文（只有編號和排序、篩選用的欄位），見 Index.postsBy */
   async postsBy(dev, o) { return okAccountDev(dev) ? this.env.INDEX.get(this.env.INDEX.idFromName("all")).postsBy(dev, o && typeof o === "object" ? o : {}) : { error: "bad request" }; }
   /** 徽章用：這個帳號算數的片（見 Index.badgeFilms）。加欄位以前的舊貼文：順手把那幾部片重新同步（一次最多 20 部），還有沒看完的回 done: false */
-  async badgeFilms(dev, not) {
+  async badgeFilms(dev, not, since) {
     if (!okAccountDev(dev)) return { error: "bad request" };
     const index = this.env.INDEX.get(this.env.INDEX.idFromName("all"));
-    let r = await index.badgeFilms(dev, not);
+    let r = await index.badgeFilms(dev, not, since);
     if (r.unknown.length) {
       for (const k of r.unknown.slice(0, 20)) { try { await this.movie(k).syncNotes(k, true); } catch (_) {} }
-      r = await index.badgeFilms(dev, not);
+      r = await index.badgeFilms(dev, not, since);
     }
-    return { films: r.films, done: r.ready && !r.unknown.length };
+    return { films: r.films, posts: r.posts, done: r.ready && !r.unknown.length };
   }
   async report(m, by, id, why) {
     if (!okMovie(m) || !(okAccountDev(by) || okDevice(by)) || !Number.isInteger(id) || REPORT_WHY.indexOf(why) < 0) return { error: "bad request" };
@@ -1060,7 +1060,7 @@ export class Index extends DurableObject {
   }
   /** 徽章用：這個帳號寫過貼文、算數的片，照第一次算進去的順序（一部片算一次、同一天最多 BADGE_DAY 部；被隱藏的、not 裡的不算）。
    *  unknown = 還沒看過內容的舊貼文在哪幾部片（呼叫的人重新同步那幾部之後再問一次） */
-  badgeFilms(dev, not = []) {
+  badgeFilms(dev, not = [], since = 0) {
     const skip = new Set(Array.isArray(not) ? not.map(String) : []), unknown = new Set(), seen = new Set(), day = {}, films = [];
     for (const r of this.sql.exec("SELECT k, id, at, q FROM posts WHERE dev = ? AND hidden = 0 ORDER BY at, id LIMIT 5000", dev)) {
       if (skip.has(r.k) || seen.has(r.k)) continue;
@@ -1072,7 +1072,9 @@ export class Index extends DurableObject {
       seen.add(r.k);
       films.push({ k: r.k, at: r.at });
     }
-    return { ready: this.sql.exec("SELECT 1 FROM meta WHERE k = 'posts_ready'").toArray().length > 0, films, unknown: [...unknown] };
+    return { ready: this.sql.exec("SELECT 1 FROM meta WHERE k = 'posts_ready'").toArray().length > 0, films, unknown: [...unknown],
+      // since 以後每一則算數的貼文（每月主題用；同一部片再寫一則也列）
+      posts: since ? this.sql.exec("SELECT k, at FROM posts WHERE dev = ? AND hidden = 0 AND q = 1 AND at >= ? ORDER BY at, id LIMIT 3000", dev, Number(since) || 0).toArray().filter((r) => !skip.has(r.k)) : [] };
   }
   /** 補登舊貼文用：有短評的片名鍵，從 after 之後拿 n 個（照字母順序，可以分批、可以重跑） */
   noteKeys(after, n) { return this.sql.exec("SELECT k FROM notes WHERE k > ? ORDER BY k LIMIT ?", String(after || ""), n).toArray().map((r) => r.k); }

@@ -16,7 +16,10 @@
 //   people        找人（暱稱開頭），或最近有動靜的公開帳號
 //   friends       這部片我追蹤的人怎麼評
 //   report-user   檢舉帳號（暱稱不雅、冒名）
+//   invite        自己邀請了誰、幾位、是不是會員
+//   invite-who    邀請代號是誰的（不用登入；只給邀請人的暱稱、頭像和幾位，不說其他被邀請的是誰）
 //   wipe          刪掉帳號的片單和社交資料（一次處理 20 筆，回傳還剩幾筆，App 送到 0 為止）
+import { monthInit, monthIds, monthCount, monthNow, monthGot, monthTodo, monthAdmin, monthWipe, monthOf, monthAdd, monthStart } from "./month.js";
 import { cleanIntro, creditsOf, introAny } from "../tools/intro-text.mjs";
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -28,6 +31,9 @@ const RENAME_EVERY = 14 * 86400e3;
 const WRITES_MAX = 150, WRITES_WINDOW = 600e3; // 一個帳號 10 分鐘最多 150 次寫入（擋程式灌資料，一般人碰不到）
 const okKey = (m) => typeof m === "string" && m.length >= 1 && m.length <= 120;
 const okDate = (d) => d === "" || (typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && Date.parse(d) < Date.now() + 86400e3 && d >= "1900-01-01");
+// 邀請朋友：朋友從連結進來、第一次用 Google 登入並取好暱稱就算一位；滿 INVITE_GOAL 位成為會員（永久），滿 INVITE_THEME 位先送主題色
+const INVITE_GOAL = 10, INVITE_THEME = 3, INVITE_DAY = 30; // INVITE_DAY：一個人一天最多算幾位（擋程式灌人數）
+const okCode = (c) => /^[a-z0-9]{7}$/.test(String(c || ""));
 const okDev = (d) => typeof d === "string" && /^[A-Za-z0-9-]{16,64}$/.test(d);
 const cleanTitle = (t) => String(t || "").replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
 const udev = (uid) => "u_" + uid.slice(0, 40);
@@ -38,6 +44,7 @@ export function socialInit(sql) {
   sql.exec("CREATE TABLE IF NOT EXISTS entries (uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', sp INTEGER NOT NULL DEFAULT 0, seen TEXT NOT NULL DEFAULT '', priv INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (uid, k))");
   // 徽章（見下面的 BADGES）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'bn'").toArray().length) for (const c of ["bn INTEGER NOT NULL DEFAULT 0", "bt INTEGER NOT NULL DEFAULT 0", "bd TEXT NOT NULL DEFAULT ''", "bs TEXT NOT NULL DEFAULT ''"]) sql.exec("ALTER TABLE users ADD COLUMN " + c);
+  monthInit(sql); // 每月限定（web/month.js）
   // how = 觀影方式（後來才加的欄位）：cinema 電影院／second 二輪電影院／stream 串流，可以複選，用逗號接
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
   // more = 同一部片看了不只一次時，較早的那幾次（JSON：[{ seen, loc, wth }]）；seen／loc／wth 這三欄永遠是最近的那一次
@@ -119,6 +126,14 @@ export function socialInit(sql) {
   sql.exec("CREATE INDEX IF NOT EXISTS entries_at ON entries (at)");
   sql.exec("CREATE INDEX IF NOT EXISTS entries_k ON entries (k)");
   // 年度前十：使用者自己排過的名單（哪一年、哪幾部片的鍵、順序）。沒排過就沒有這一列，App 照分數自動排
+  // 邀請：who = 被邀請的帳號識別碼再雜湊一次（刪除帳號後只剩這個，用來避免同一個 Google 帳號刪掉重來又算一次）；uid = 還在的帳號（刪掉就清空）；by = 邀請人（刪掉帳號也清空）
+  sql.exec("CREATE TABLE IF NOT EXISTS invites (who TEXT PRIMARY KEY, uid TEXT NOT NULL DEFAULT '', by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
+  sql.exec("CREATE INDEX IF NOT EXISTS invites_by ON invites (by, at)");
+  sql.exec("CREATE INDEX IF NOT EXISTS invites_uid ON invites (uid)");
+  // users.mem = 成為會員的時間（0 = 還不是）。存起來才是永久：之後朋友刪帳號也不會掉
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'mem'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN mem INTEGER NOT NULL DEFAULT 0");
+  // users.mh = 1：本人關掉會員外框（別人看不到他是會員）
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'mh'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN mh INTEGER NOT NULL DEFAULT 0");
   sql.exec("CREATE TABLE IF NOT EXISTS year_tops (uid TEXT NOT NULL, y INTEGER NOT NULL, list TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
   // 年度 16 格：16 個題目各填一部片（cells = [{ t: 題目, k: 片名鍵或空字串 }]，固定 16 格）
   sql.exec("CREATE TABLE IF NOT EXISTS year_grids (uid TEXT NOT NULL, y INTEGER NOT NULL, cells TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
@@ -727,19 +742,30 @@ function entryFull(sql, viewer, r) {
  *  users.bn = 算數的片數、bt = 上次算的時間（0 = 要重算）、bd = 放在暱稱旁邊的那一枚（空的 = 最新拿到的、off = 不放）、bs = 已經跳過「解鎖」的 */
 const BADGES = [["first", 1], ["moon", 5]];
 const badgesGot = (n) => BADGES.filter((x) => (n || 0) >= x[1]).map((x) => x[0]);
-const badgeShown = (u) => { const got = badgesGot(u.bn); return u.bd === "off" || !got.length ? "" : got.indexOf(u.bd) >= 0 ? u.bd : got[got.length - 1]; };
+const badgeShown = (u) => { const got = badgesGot(u.bn); return u.bd === "off" ? "" : /^m/.test(u.bd || "") || got.indexOf(u.bd) >= 0 ? u.bd : u.bl || got[got.length - 1] || ""; }; // m… = 每月限定（bd 指的那一枚收回時由 badgeCount 清掉）；bl = 最近拿到的是每月限定時是哪一枚
+/** 個人頁列的全部徽章（常設＋每月限定） */
+const bgsOut = (sql, u) => { const l = badgesGot(u.bn).concat(monthIds(sql, u.uid)); return l.length ? { bgs: l } : {}; };
+/** 不公開帳號給沒追蹤的人看：不帶徽章 */
+const noBadge = (u) => ({ ...u, bn: 0, bd: "off", bl: "" });
 const badgeOut = (u) => { const b = badgeShown(u); return b ? { bg: b } : {}; };
-/** 重算這個帳號的片數（只在本人發文、刪文、打開個人頁這類時候算；不掃整張表）。回傳算數的片（照順序）；評分伺服器連不上回 null */
-async function badgeCount(sql, rate, uid) {
+/** 重算這個帳號的片數（只在本人發文、刪文、打開個人頁這類時候算；不掃整張表）。回傳算數的片（照順序）、這個月主題算數的片（hits）、最近的貼文（posts）；評分伺服器連不上回 null */
+async function badgeCount(hub, sql, rate, uid) {
   if (!rate) return null;
   let r = null;
-  try { r = await rate.badgeFilms(udev(uid), all(sql, "SELECT k FROM entries WHERE uid = ? AND priv = 1", uid).map((x) => x.k)); } catch (_) { return null; }
+  try { r = await rate.badgeFilms(udev(uid), all(sql, "SELECT k FROM entries WHERE uid = ? AND priv = 1", uid).map((x) => x.k), monthStart(monthAdd(monthOf(Date.now()), -1))); } catch (_) { return null; }
   if (!r || r.error || !Array.isArray(r.films)) return null;
   sql.exec("UPDATE users SET bn = ?, bt = ? WHERE uid = ?", r.films.length, r.done ? Date.now() : 0, uid);
-  return r.films;
+  const hits = await monthCount(hub, sql, uid, r.posts, viewsOf); // r.posts：評分伺服器還是舊版時沒有，這次先不算
+  const got = monthGot(sql, uid), last = got.reduce((a, x) => (!a || x.at > a.at ? x : a), null), base = badgesGot(r.films.length), baseAt = base.length ? r.films[BADGES[base.length - 1][1] - 1].at : 0;
+  sql.exec("UPDATE users SET bl = ? WHERE uid = ?", last && last.at >= baseAt ? last.id : "", uid);
+  const u = one(sql, "SELECT bd FROM users WHERE uid = ?", uid);
+  if (u && /^m/.test(u.bd) && !got.some((x) => x.id === u.bd)) sql.exec("UPDATE users SET bd = '' WHERE uid = ?", uid);
+  return { films: r.films, hits, posts: r.posts || [] };
 }
 const badgeDirty = (sql, uid) => sql.exec("UPDATE users SET bt = 0 WHERE uid = ? AND bt != 0", uid);
-const userOut = (u) => ({ ...badgeOut(u), name: u.name, color: u.color, ...(u.emoji ? { emoji: u.emoji } : {}), ...(u.photo || u.ph ? { ph: u.photo || u.ph } : {}) });
+/** 會員外框：公開顯示，本人可以關（users.mh）。mb = 成為會員的年份（台灣時間） */
+const memberOut = (u) => (u.mem && !u.mh ? { mb: new Date(u.mem + 288e5).getUTCFullYear() } : {});
+const userOut = (u) => ({ ...badgeOut(u), ...memberOut(u), name: u.name, color: u.color, ...(u.emoji ? { emoji: u.emoji } : {}), ...(u.photo || u.ph ? { ph: u.photo || u.ph } : {}) });
 /** 頭像顏色：內建的幾種，或自訂的色號（#rrggbb） */
 const okColor = (c) => typeof c === "string" && (COLORS.indexOf(c) >= 0 || /^#[0-9a-f]{6}$/i.test(c));
 /** 頭像的表情符號：只收「一個」表情符號（含膚色、組合的家人／職業、國旗），不收文字 */
@@ -829,6 +855,21 @@ function codeOf(sql, u) {
     return (u.code = (sql.exec("SELECT code FROM users WHERE uid = ?", u.uid).toArray()[0] || {}).code || "");
   }
   return "";
+}
+const inviteN = (sql, uid) => one(sql, "SELECT COUNT(*) AS c FROM invites WHERE by = ?", uid).c;
+/** 第一次取好暱稱時算一位邀請。算進去回傳 { by 邀請人那一列, n 第幾位, now 這次剛成為會員 }；不算回傳 null。
+ *  不算的情況：代號不對、邀請自己、邀請人被停用、其中一方封鎖了對方、這個 Google 帳號以前算過（包括刪掉帳號重來） */
+async function inviteCount(sql, uid, code) {
+  if (!okCode(code)) return null;
+  const who = await sha256hex("invite|" + uid); // 先算好再查，下面到寫入之間不再等待，兩個請求同時來也只會算一次
+  const by = one(sql, "SELECT * FROM users WHERE code = ?", String(code));
+  if (!by || by.uid === uid || by.hidden || blockedEither(sql, uid, by.uid)) return null;
+  if (one(sql, "SELECT 1 AS x FROM invites WHERE who = ?", who)) return null;
+  if (one(sql, "SELECT COUNT(*) AS c FROM invites WHERE by = ? AND at > ?", by.uid, Date.now() - 86400e3).c >= INVITE_DAY) return null;
+  sql.exec("INSERT INTO invites (who, uid, by, at) VALUES (?, ?, ?, ?)", who, uid, by.uid, Date.now());
+  const n = inviteN(sql, by.uid), now = n >= INVITE_GOAL && !by.mem;
+  if (now) sql.exec("UPDATE users SET mem = ? WHERE uid = ?", Date.now(), by.uid);
+  return { by, n, now };
 }
 /** viewer 看得到 u 的片單、貼文、粉絲和追蹤名單嗎：公開帳號誰都可以；不公開的只有本人和他同意追蹤的人 */
 const canSee = (sql, viewer, u) => !!u.pub || u.uid === viewer || !!(viewer && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", viewer, u.uid));
@@ -950,7 +991,7 @@ function rankFeed(hub, sql, uid, b) {
       if (blockedEither(sql, uid, u.uid)) continue; // 後來封鎖的
       const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ? AND priv = 0", u.uid, it.k);
       if (!e) continue;
-      rows.push({ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo, bn: u.bn, bd: u.bd, pub: u.pub }); why.push(typeof it.r === "string" ? it.r.slice(0, 20) : ""); old.push(it.o ? 1 : 0);
+      rows.push({ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo, bn: u.bn, bd: u.bd, bl: u.bl, mem: u.mem, mh: u.mh, pub: u.pub }); why.push(typeof it.r === "string" ? it.r.slice(0, 20) : ""); old.push(it.o ? 1 : 0);
       if (rows.length >= FEED_PAGE) break;
     }
     const rest = ids.slice(used);
@@ -958,7 +999,7 @@ function rankFeed(hub, sql, uid, b) {
   }
   const fol = new Set(all(sql, "SELECT b FROM follows WHERE a = ?", uid).map((r) => r.b));
   const fan = new Set(all(sql, "SELECT a FROM follows WHERE b = ?", uid).map((r) => r.a));
-  const sel = "SELECT e.*, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, u.pub FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND e.at > ? AND ";
+  const sel = "SELECT e.*, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, u.bl, u.mem, u.mh, u.pub FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND e.at > ? AND ";
   const mineAndFol = all(sql, sel + "(u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?)) ORDER BY e.at DESC LIMIT " + FEED_MAX, since, uid, uid);
   const bs = blockSet(sql, uid, true); // 封鎖的兩邊（我封鎖的、封鎖我的）不推薦
   const recs = all(sql, sel + "u.pub = 1 AND u.uid != ? AND u.uid NOT IN (SELECT b FROM follows WHERE a = ?) AND e.x != '' ORDER BY e.at DESC LIMIT 150", since, uid, uid).filter((r) => !bs.has(r.uid.slice(0, 40)));
@@ -1351,7 +1392,7 @@ export async function social(hub, path, b) {
     const fme = !!(uid && !self && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", u.uid, uid)); // 他有追蹤我：個人頁暱稱旁邊標「追蹤了你」
     const iBlocked = !self && blockedBy(sql, uid, u.uid); // 我封鎖了他：個人頁照樣給，App 上面標「你封鎖了…」
     // 不公開帳號：個人頁看得到（暱稱、頭像、自我介紹、四個數字），但片單、貼文、粉絲和追蹤名單要他同意追蹤後才看得到
-    if (!canSee(sql, uid, u)) return json({ ok: true, ...(fme ? { fme: 1 } : {}), user: { ...userOut({ ...u, bn: 0 }), bio: u.bio || "", code: codeOf(sql, u) }, private: true, locked: true, since: u.at, counts: counts(sql, u.uid, true), following: false, requested: !!(uid && one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", uid, u.uid)), ...(iBlocked ? { blocked: 1 } : {}) });
+    if (!canSee(sql, uid, u)) return json({ ok: true, ...(fme ? { fme: 1 } : {}), user: { ...userOut(noBadge(u)), bio: u.bio || "", code: codeOf(sql, u) }, private: true, locked: true, since: u.at, counts: counts(sql, u.uid, true), following: false, requested: !!(uid && one(sql, "SELECT 1 AS x FROM follow_reqs WHERE a = ? AND b = ?", uid, u.uid)), ...(iBlocked ? { blocked: 1 } : {}) });
     const where = self ? "" : " AND priv = 0";
     const offset = Math.max(0, Number(b.offset) || 0);
     const list = all(sql, "SELECT * FROM entries WHERE uid = ?" + where + " ORDER BY at DESC LIMIT 50 OFFSET ?", u.uid, offset).map((r) => entryFull(sql, uid, r));
@@ -1360,10 +1401,10 @@ export async function social(hub, path, b) {
     // 共同追蹤：我追蹤的人裡面，有誰也在追蹤他（列前三個，其餘只算人數；只算有公開個人頁的）
     let mutual = null;
     if (uid && !self) {
-      const rows = all(sql, "SELECT x.name, x.color, x.emoji, x.photo, x.bn, x.bd FROM follows mine JOIN follows theirs ON theirs.a = mine.b AND theirs.b = ? JOIN users x ON x.uid = mine.b AND x.pub = 1 AND x.hidden = 0 WHERE mine.a = ? ORDER BY theirs.at DESC LIMIT 50", u.uid, uid);
+      const rows = all(sql, "SELECT x.name, x.color, x.emoji, x.photo, x.bn, x.bd, x.bl, x.mem, x.mh FROM follows mine JOIN follows theirs ON theirs.a = mine.b AND theirs.b = ? JOIN users x ON x.uid = mine.b AND x.pub = 1 AND x.hidden = 0 WHERE mine.a = ? ORDER BY theirs.at DESC LIMIT 50", u.uid, uid);
       if (rows.length) mutual = { list: rows.slice(0, 3).map(userOut), more: Math.max(0, rows.length - 3) };
     }
-    return json({ ok: true, ...(fme ? { fme: 1 } : {}), ...(!self && !u.pub ? { priv: 1 } : {}), user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u), ...(badgesGot(u.bn).length ? { bgs: badgesGot(u.bn) } : {}) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), ...(iBlocked ? { blocked: 1 } : {}), ...(uid && !self && one(sql, "SELECT 1 AS x FROM bells WHERE a = ? AND b = ?", uid, u.uid) ? { bell: 1 } : {}), favs: favPubOf(sql, u.uid) });
+    return json({ ok: true, ...(fme ? { fme: 1 } : {}), ...(!self && !u.pub ? { priv: 1 } : {}), user: { ...userOut(u), bio: u.bio || "", code: codeOf(sql, u), ...linksOut(u), ...bgsOut(sql, u) }, self, since: u.at, counts: counts(sql, u.uid, !self), dist, list, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ?" + (self ? "" : " AND k NOT IN (SELECT k FROM entries WHERE uid = ? AND priv = 1)") + " ORDER BY at DESC LIMIT 10", ...(self ? [u.uid] : [u.uid, u.uid])).map(giftOut), following: !!(uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid)), ...(u.pub ? {} : { private: true }), ...(mutual ? { mutual } : {}), ...(iBlocked ? { blocked: 1 } : {}), ...(uid && !self && one(sql, "SELECT 1 AS x FROM bells WHERE a = ? AND b = ?", uid, u.uid) ? { bell: 1 } : {}), favs: favPubOf(sql, u.uid) });
   }
   if (op === "gifts") {
     // 特典收藏牆：不給暱稱 = 自己的；別人的要看得到他的個人頁才行，而且設成「只有自己看得到」的那幾部片不列
@@ -1442,7 +1483,7 @@ export async function social(hub, path, b) {
     const mine = uid ? new Set(all(sql, "SELECT b FROM follows WHERE a = ?", uid).map((r) => r.b)) : new Set();
     const bs = blockSet(sql, uid, true); // 封鎖的兩邊互相搜不到
     const asked = uid ? new Set(all(sql, "SELECT b FROM follow_reqs WHERE a = ?", uid).map((r) => r.b)) : new Set();
-    return json({ ok: true, list: rows.filter((u) => u.uid !== uid && !bs.has(u.uid.slice(0, 40))).map((u) => ({ ...userOut(u), ...(u.pub || mine.has(u.uid) ? { films: u.films } : {}), following: mine.has(u.uid), ...(u.pub ? {} : { priv: 1 }), ...(asked.has(u.uid) ? { requested: 1 } : {}) })) });
+    return json({ ok: true, list: rows.filter((u) => u.uid !== uid && !bs.has(u.uid.slice(0, 40))).map((u) => ({ ...userOut(u.pub || mine.has(u.uid) ? u : noBadge(u)), ...(u.pub || mine.has(u.uid) ? { films: u.films } : {}), following: mine.has(u.uid), ...(u.pub ? {} : { priv: 1 }), ...(asked.has(u.uid) ? { requested: 1 } : {}) })) });
   }
   if (op === "report-user") {
     const by = uid || (okDev(b.d) ? "d:" + b.d : "");
@@ -1455,21 +1496,45 @@ export async function social(hub, path, b) {
     return json({ ok: true });
   }
 
+  if (op === "invite-who") {
+    // 邀請連結打開的那一頁：只給邀請人的暱稱、頭像和坐了幾位；其他被邀請的人是誰不說
+    const u = okCode(b.code) ? one(sql, "SELECT * FROM users WHERE code = ?", String(b.code)) : null;
+    if (!u || u.hidden || blockedBy(sql, u.uid, uid)) return json({ error: "not found" }, 404);
+    return json({ ok: true, user: userOut(u), n: Math.min(inviteN(sql, u.uid), INVITE_GOAL), goal: INVITE_GOAL, ...(u.uid === uid ? { self: 1 } : {}), ...(me ? { had: 1 } : {}) });
+  }
+
   // ── 以下都要登入 ──（單獨一則貼文 post 例外：分享出去的貼文連結，沒登入的人也看得到公開帳號公開的那一筆，跟公開的個人頁一樣）
   const no = op === "post" ? null : need();
   if (no) return no;
-  if (op === "me" && me && Date.now() - (me.bt || 0) > 864e5) hub.state.waitUntil(badgeCount(sql, rate, uid)); // 徽章的片數：一天重算一次（或發文、刪文之後），不等它
+  if (op === "me" && me && Date.now() - (me.bt || 0) > 864e5) hub.state.waitUntil(badgeCount(hub, sql, rate, uid)); // 徽章的片數：一天重算一次（或發文、刪文之後），不等它
   if (op === "badges") {
     // 自己的徽章：n = 寫過貼文、算數的片；got 拿到哪幾枚；nu 還沒跳過「解鎖」的；five 最先寫的五部（前五部連票）；nth 每部片是第幾部（海報票）
-    const films = await badgeCount(sql, rate, uid);
-    if (!films) return json({ error: "busy" }, 503);
+    const cnt = await badgeCount(hub, sql, rate, uid);
+    if (!cnt) return json({ error: "busy" }, 503);
+    const films = cnt.films, mgot = monthGot(sql, uid), mon = monthNow(sql, cnt.hits);
     const u = one(sql, "SELECT bn, bd, bs FROM users WHERE uid = ?", uid) || { bn: films.length, bd: "", bs: "" };
     const got = badgesGot(films.length), was = String(u.bs || "").split(","), nth = {};
     films.slice(0, 2000).forEach((x, i) => { nth[x.k] = i + 1; });
     const five = films.length < 5 ? [] : films.slice(0, 5).map((x) => { const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, x.k); return { ...(e ? entryOut(e) : { k: x.k, title: x.k, s: 0, x: "", sp: 0, seen: "" }), at: x.at }; });
-    return json({ ok: true, n: films.length, got, nu: me ? got.filter((x) => was.indexOf(x) < 0) : [] /* 還沒取暱稱的先不跳 */, gat: Object.fromEntries(BADGES.filter((x) => films.length >= x[1]).map((x) => [x[0], films[x[1] - 1].at])), show: u.bd || "", five, nth });
+    return json({ ok: true, n: films.length, got, ...(mon ? { mon } : {}), mgot, nu: me ? got.concat(mgot.map((x) => x.id)).filter((x) => was.indexOf(x) < 0) : [] /* 還沒取暱稱的先不跳 */, gat: Object.fromEntries(BADGES.filter((x) => films.length >= x[1]).map((x) => [x[0], films[x[1] - 1].at])), show: u.bd || "", five, nth });
   }
-  if (op === "me") return json({ ok: true, unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...(badgesGot(me.bn).length ? { bgs: badgesGot(me.bn) } : {}), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY } : null, counts: counts(sql, uid, false) });
+  if (op === "month") {
+    // 每月主題頁：看過、這個月還沒寫的片（哪些上映中的片算，App 自己照同一份名單列）
+    const cnt = await badgeCount(hub, sql, rate, uid);
+    return cnt ? json({ ok: true, mon: monthNow(sql, cnt.hits), todo: await monthTodo(hub, sql, uid, cnt.posts, viewsOf) }) : json({ error: "busy" }, 503);
+  }
+  if (op === "admin-month") { // 管理員：接下來 12 個月的主題，還沒開始的可以換
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    const r = monthAdmin(sql, b);
+    return json(r, r.error ? 400 : 200);
+  }
+  if (op === "me") return json({ ok: true, unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...bgsOut(sql, me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem, ...(me.mh ? { mh: 1 } : {}) } : {}) } : null, counts: counts(sql, uid, false) });
+  if (op === "invite") {
+    if (!me) return json({ error: "need name" }, 409); // 還沒取暱稱：朋友不知道是誰邀請的，先去取
+    const list = all(sql, "SELECT u.*, i.at AS iat FROM invites i JOIN users u ON u.uid = i.uid WHERE i.by = ? AND i.uid != '' ORDER BY i.at", uid);
+    // hidden（被停用）的只算人數；刪掉帳號的也還算（不倒扣），所以 n 可能比 list 多
+    return json({ ok: true, code: codeOf(sql, me), n: inviteN(sql, uid), goal: INVITE_GOAL, theme: INVITE_THEME, mem: me.mem || 0, list: list.filter((u) => !u.hidden).map((u) => ({ ...userOut(u), at: u.iat })) });
+  }
   if (op === "activity") {
     // 通知頁：最近的 150 筆，整理成一列一列（同一則的推合成一列、噓只算人數）。打開就算看過
     const to = uid.slice(0, 40);
@@ -1478,7 +1543,7 @@ export async function social(hub, path, b) {
     const who = {};
     const actorOf = (a) => {
       if (a.indexOf("d:") === 0) return null; // 沒登入的人
-      if (!(a in who)) { const u = one(sql, "SELECT name, color, emoji, photo, bn, bd, pub, hidden FROM users WHERE uid = ?", a); who[a] = u && !u.hidden ? { ...userOut(u), pub: u.pub } : null; }
+      if (!(a in who)) { const u = one(sql, "SELECT name, color, emoji, photo, bn, bd, bl, mem, mh, pub, hidden FROM users WHERE uid = ?", a); who[a] = u && !u.hidden ? { ...userOut(u), pub: u.pub } : null; }
       return who[a] && who[a].pub ? userOut(who[a]) : null;
     };
     // 追蹤、追蹤要求：不公開的帳號也顯示名字（個人頁本來就看得到）
@@ -1506,8 +1571,9 @@ export async function social(hub, path, b) {
         items.push({ id: r.id, kind: r.kind, k: r.k, title: r.title, x: r.x, px: r.px, ...(r.note ? { note: r.note } : {}), at: r.at, who: [(r.kind === "post" ? personOf : actorOf)(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "tag") {
         items.push({ id: r.id, kind: "tag", k: r.k, title: r.title, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
-      } else if (r.kind === "request" || r.kind === "accepted") {
-        items.push({ id: r.id, kind: r.kind, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+      } else if (r.kind === "request" || r.kind === "accepted" || r.kind === "invite") {
+        // invite：note 放的是「第幾位」
+        items.push({ id: r.id, kind: r.kind, at: r.at, ...(r.kind === "invite" ? { seat: r.note } : {}), who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "follow") {
         const a = personOf(r.actor);
         // back = 我也有追蹤他；先追蹤他、他才追蹤我的話就是「回追」
@@ -1531,7 +1597,7 @@ export async function social(hub, path, b) {
       const u = okKey(m) ? one(sql, "SELECT * FROM users WHERE name = ?", String(b.name || "")) : null;
       const e = u && !u.hidden && !blockedBy(sql, u.uid, uid) && (u.uid === uid || canSee(sql, uid, u)) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?" + (u.uid === uid ? "" : " AND priv = 0"), u.uid, m) : null;
       if (!e) return json({ error: "not found" }, 404);
-      rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo, bn: u.bn, bd: u.bd, pub: u.pub }];
+      rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo, bn: u.bn, bd: u.bd, bl: u.bl, mem: u.mem, mh: u.mh, pub: u.pub }];
     } else if (b.tab === "rec") {
       // 為你推薦：照分數排（見 rankFeed）。第一次給前 20 筆＋其餘的順序（rest），往下捲就照這份順序拿，不重排
       const r = rankFeed(hub, sql, uid, b);
@@ -1540,7 +1606,7 @@ export async function social(hub, path, b) {
       // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
       // 有貼文的 → 那則貼文的推（n、my）、底下的回覆數（c）和第一則回覆（c1），id 是那則貼文；沒貼文的 → entry_likes
       const before = Number(b.before) || 0;
-      rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, u.pub FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND (u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?))" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, uid, ...(before ? [before] : [])); // 自己公開的紀錄也排進來（發了文看得到）
+      rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, u.bl, u.mem, u.mh, u.pub FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.hidden = 0 AND (u.uid = ? OR u.uid IN (SELECT b FROM follows WHERE a = ?))" + (before ? " AND e.at < ?" : "") + " ORDER BY e.at DESC LIMIT " + (FEED_PAGE + 1), uid, uid, ...(before ? [before] : [])); // 自己公開的紀錄也排進來（發了文看得到）
       more = rows.length > FEED_PAGE;
       if (more) rows.length = FEED_PAGE;
     }
@@ -1602,7 +1668,7 @@ export async function social(hub, path, b) {
   }
   if (op === "blocks") {
     // 我的封鎖名單（只有自己看得到）：被管理員藏起來的帳號也列，才解除得了
-    return json({ ok: true, list: all(sql, "SELECT u.*, k.at AS bat FROM blocks k JOIN users u ON u.uid = k.b WHERE k.a = ? ORDER BY k.at DESC LIMIT " + BLOCK_MAX, uid).map((r) => ({ ...userOut(r), at: r.bat })) });
+    return json({ ok: true, list: all(sql, "SELECT u.*, k.at AS bat FROM blocks k JOIN users u ON u.uid = k.b WHERE k.a = ? ORDER BY k.at DESC LIMIT " + BLOCK_MAX, uid).map((r) => ({ ...userOut(noBadge(r)), at: r.bat })) });
   }
   if (op === "bell") {
     // 鈴鐺：追蹤中的人發新貼文時通知我（要先追蹤；被封鎖、對方藏起來的不行）
@@ -1651,9 +1717,9 @@ export async function social(hub, path, b) {
   if (op === "friends") {
     if (!okKey(m)) return json({ error: "bad request" }, 400);
     // g = 這個人在這部片記了幾張特典（跟著那一筆片單走：設成只有自己看得到的不會出現）
-    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, (SELECT COUNT(*) FROM gifts g WHERE g.uid = e.uid AND g.k = e.k) AS g FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 AND e.k = ? WHERE f.a = ? ORDER BY e.at DESC LIMIT 30", m, uid);
+    const rows = all(sql, "SELECT e.*, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, u.bl, u.mem, u.mh, (SELECT COUNT(*) FROM gifts g WHERE g.uid = e.uid AND g.k = e.k) AS g FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN entries e ON e.uid = f.b AND e.priv = 0 AND e.k = ? WHERE f.a = ? ORDER BY e.at DESC LIMIT 30", m, uid);
     // 只記了特典、片單裡沒有那一筆的人（片單那筆後來清掉了）：也列出來，只是沒有分數和觀影日期
-    const only = all(sql, "SELECT u.uid, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, COUNT(*) AS g, MAX(g.at) AS at, MAX(g.title) AS title FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN gifts g ON g.uid = f.b AND g.k = ? WHERE f.a = ? AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.uid = f.b AND e.k = g.k) GROUP BY u.uid LIMIT 30", m, uid);
+    const only = all(sql, "SELECT u.uid, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, u.bl, u.mem, u.mh, COUNT(*) AS g, MAX(g.at) AS at, MAX(g.title) AS title FROM follows f JOIN users u ON u.uid = f.b AND u.hidden = 0 JOIN gifts g ON g.uid = f.b AND g.k = ? WHERE f.a = ? AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.uid = f.b AND e.k = g.k) GROUP BY u.uid LIMIT 30", m, uid);
     return json({ ok: true, list: rows.map((r) => ({ ...entryFull(sql, uid, r), ...(r.g ? { g: r.g } : {}), by: userOut(r) })).concat(only.map((r) => ({ k: m, title: r.title, s: 0, x: "", sp: 0, seen: "", at: r.at, g: r.g, by: userOut(r) }))) });
   }
   if (op === "stats") {
@@ -1743,15 +1809,21 @@ export async function social(hub, path, b) {
     await dropUploads(hub, sql, [u]);
     return json({ ok: true });
   }
+  if (op === "member-set") {
+    // 會員外框要不要顯示
+    if (!me || !me.mem) return json({ error: "bad request" }, 400);
+    sql.exec("UPDATE users SET mh = ? WHERE uid = ?", b.frame ? 0 : 1, uid);
+    return json({ ok: true });
+  }
   if (op === "badge-set") {
     // show = 放在暱稱旁邊的那一枚（空的 = 最新拿到的、off = 不放）；seen = 已經跳過解鎖的
     if (!me) return json({ error: "no profile" }, 409);
     if (b.show !== undefined) {
       const show = String(b.show || "");
-      if (show && show !== "off" && badgesGot(me.bn).indexOf(show) < 0) return json({ error: "bad request" }, 400);
+      if (show && show !== "off" && badgesGot(me.bn).concat(monthIds(sql, uid)).indexOf(show) < 0) return json({ error: "bad request" }, 400);
       sql.exec("UPDATE users SET bd = ? WHERE uid = ?", show, uid);
     }
-    if (Array.isArray(b.seen)) sql.exec("UPDATE users SET bs = ? WHERE uid = ?", BADGES.map((x) => x[0]).filter((x) => b.seen.indexOf(x) >= 0 || String(me.bs || "").split(",").indexOf(x) >= 0).join(","), uid);
+    if (Array.isArray(b.seen)) sql.exec("UPDATE users SET bs = ? WHERE uid = ?", BADGES.map((x) => x[0]).concat(monthIds(sql, uid)).filter((x) => b.seen.indexOf(x) >= 0 || String(me.bs || "").split(",").indexOf(x) >= 0).join(","), uid);
     return json({ ok: true, user: userOut(one(sql, "SELECT * FROM users WHERE uid = ?", uid)) });
   }
   if (op === "profile-set") {
@@ -1778,7 +1850,18 @@ export async function social(hub, path, b) {
     else sql.exec("INSERT INTO users (uid, name, color, emoji, photo, bio, th, ig, tw, pub, at, named) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)", uid, name, color, emoji, photo, bio, th, ig, tw, pub, Date.now());
     if (photo) sql.exec("UPDATE uploads SET used = ? WHERE uid = ? AND url = ? AND kind = 'avatar' AND gone = 0", Date.now(), uid, photo);
     await dropAvatars(hub, sql, uid, photo); // 傳了沒用的、用過但比最近 AVATAR_KEEP 張還舊的大頭貼：從 ImgBB 刪掉
-    return json({ ok: true, user: { ...(me ? badgeOut(me) : {}), name, color, pub: !!pub, ...(emoji ? { emoji } : {}), ...(photo ? { ph: photo } : {}) } });
+    // 第一次取好暱稱：從邀請連結來的（或自己填了邀請代號）就算邀請人一位，馬上通知對方
+    let inv = null;
+    if (!me && b.iv) {
+      inv = await inviteCount(sql, uid, b.iv);
+      if (inv) {
+        const to = inv.by.uid.slice(0, 40), left = INVITE_GOAL - inv.n;
+        const nid = notify(sql, to, "invite", uid, { note: inv.n });
+        await pushTo(hub, sql, to, "follow", uid, (who) => ({ title: `${who}入座了`, body: inv.now ? "10 位都到了，你是片刻會員了。" : left > 0 ? `還差 ${left} 位，成為片刻會員。` : "謝謝你又帶一位朋友來。", tag: "invite:" + uid.slice(0, 12) }), true, nid);
+        hub.bump("act-invite");
+      }
+    }
+    return json({ ok: true, ...(inv ? { inv: { by: userOut(inv.by), n: inv.n } } : {}), user: { ...(me ? { ...badgeOut(me), ...memberOut(me) } : {}), name, color, pub: !!pub, ...(emoji ? { emoji } : {}), ...(photo ? { ph: photo } : {}) } });
   }
   if (op === "follow") {
     const u = one(sql, "SELECT uid, pub, hidden FROM users WHERE name = ?", String(b.name || ""));
@@ -1906,7 +1989,10 @@ export async function social(hub, path, b) {
       sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
       sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
       sql.exec("DELETE FROM user_reports WHERE uid = ? OR by = ?", uid, uid);
+      sql.exec("UPDATE invites SET uid = '' WHERE uid = ?", uid); // 邀請：拿掉帳號識別碼，只留再雜湊過的那一段（邀請我的人人數不倒扣、同一個 Google 帳號重來不會再算一次）；我邀請過誰則清掉
+      sql.exec("UPDATE invites SET by = '' WHERE by = ?", uid);
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
+      monthWipe(sql, uid);
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
       sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
       sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);
@@ -2227,7 +2313,7 @@ export async function social(hub, path, b) {
       Object.assign(patch, viewsPut(vs));
     }
     const e = upsertEntry(sql, uid, m, b.title, patch);
-    if (b.priv !== undefined) badgeDirty(sql, uid); // 設成只有自己看得到的不算進徽章
+    if (b.priv !== undefined || b.seen !== undefined || b.vdel !== undefined) badgeDirty(sql, uid); // 設成只有自己看得到的不算進徽章
     if (e && e.priv) tagged.length = 0; // 只有自己看得到的紀錄不通知
     for (const to of tagged) notify(sql, to.slice(0, 40), "tag", uid, { k: m, title: b.title });
     return json({ ok: true, entry: e ? entryFull(sql, uid, { ...e, uid, k: m }) : null });
@@ -2317,7 +2403,7 @@ function withAuthors(sql, r, uid, m) {
     const withImg = new Set(all(sql, "SELECT DISTINCT note FROM post_imgs WHERE k = ?", m).map((x) => x.note));
     // 帳號代號是識別碼的前 40 個字：用前綴找回是哪個帳號
     for (const a of ids.slice(0, 100)) {
-      const u = one(sql, "SELECT u.uid, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, u.pub, u.hidden, e.priv FROM users u LEFT JOIN entries e ON e.uid = u.uid AND e.k = ? WHERE u.uid >= ? AND u.uid < ? LIMIT 1", m, a, a + "g");
+      const u = one(sql, "SELECT u.uid, u.name, u.color, u.emoji, u.photo, u.bn, u.bd, u.bl, u.mem, u.mh, u.pub, u.hidden, e.priv FROM users u LEFT JOIN entries e ON e.uid = u.uid AND e.k = ? WHERE u.uid >= ? AND u.uid < ? LIMIT 1", m, a, a + "g");
       const f = u && uid && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", uid, u.uid);
       if (u && u.pub && !u.hidden && !u.priv) by[a] = { ...userOut(u), ...(f ? { f: 1 } : {}) };
       // 觀影紀錄（哪天、在哪裡、跟誰看）：跟個人頁同一個條件——公開帳號的大家看得到，不公開的只有追蹤者和自己；掛在他最新的一則上
