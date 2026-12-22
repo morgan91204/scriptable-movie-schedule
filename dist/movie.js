@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.22-2343
+// @movie-schedule-app 電影行程 v2026.12.23-0133
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -144,6 +144,7 @@ var REVIEW_TAGS = [
 ];
 var TAG_LABEL = {};
 for (const g of REVIEW_TAGS) for (const t of g.tags) TAG_LABEL[t.id] = t.label;
+var INVITE_KEEP = 30 * 864e5;
 var APP_ICON = "https://is1-ssl.mzstatic.com/image/thumb/";
 var STREAM_ICON = {
   "MyVideo": APP_ICON + "Purple211/v4/1c/42/a8/1c42a853-9031-6420-6242-840400320c7d/AppIcon-0-0-1x_U007emarketing-0-11-0-0-85-220.png/100x100bb.jpg",
@@ -162,6 +163,8 @@ var DATA_FLOWS = [
 
 // src/icons.ts
 var LUCIDE = {
+  "palette": '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />',
+  "circle-user": '<circle cx="12" cy="12" r="10" /><circle cx="12" cy="10" r="3" /><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />',
   "film": '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M7 3v18" /><path d="M3 7.5h4" /><path d="M3 12h18" /><path d="M3 16.5h4" /><path d="M17 3v18" /><path d="M17 7.5h4" /><path d="M17 16.5h4" />',
   "gift": '<rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13" /><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />',
   "clapperboard": '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z" /><path d="m6.2 5.3 3.1 3.9" /><path d="m12.4 3.4 3.1 4" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />',
@@ -1542,6 +1545,40 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pf-faces .av:first-child{margin-left:0}
 .pf-faces .av.emo{font-size:15px}
 .pf-btns{display:flex;gap:8px;padding:0 var(--inset) 16px}
+/* 邀請朋友：放映廳（一張固定的圖，頭像照座位疊上去，大小跟著圖寬走）。銀幕是亮的，深淺色模式都用深色字 */
+.hall{position:relative;width:100%;max-width:480px;margin:var(--gap-s) auto 0;border-radius:20px;overflow:hidden;background:#12070a;container-type:inline-size}
+.hall>img{display:block;width:100%;height:auto}
+.hall-scr{position:absolute;left:19%;right:19%;top:6%;height:34%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6cqw;text-align:center;color:#1d0f1c}
+.hall-scr b{font-size:10cqw;font-weight:700;line-height:1.15}
+.hall-scr span:not(.av){font-size:3.6cqw;font-weight:600;line-height:1.35;color:#43223a;overflow-wrap:anywhere}
+.hall-scr strong{font-size:4.6cqw;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.hall-scr .av{width:12cqw;height:12cqw;font-size:6.4cqw;margin-bottom:1cqw;box-shadow:0 0 0 2px rgba(255,255,255,.75)}
+.hall-s{position:absolute;display:flex;transform:translate(-50%,-50%)}
+.hall-s .av{width:8.8cqw;height:8.8cqw;font-size:4.6cqw;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 1.6cqw 3.6cqw rgba(0,0,0,.55)}
+.hall-s.far .av{width:7cqw;height:7cqw;font-size:3.7cqw}
+.hall-s .av.anon{background:rgba(255,226,206,.32);color:#fff1e6}
+.hall-s .av.anon svg{width:62%;height:62%}
+.iv-btns{margin-top:var(--gap-m)}.iv-btns>.btn{margin-top:0}
+.iv-2{display:flex;gap:var(--gap-s);margin-top:var(--gap-s)}
+.iv-2 .pf-btn{height:46px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center}
+.iv-code{color:var(--fg);font-weight:600;letter-spacing:.5px;user-select:all;-webkit-user-select:all}
+.iv-h{margin:var(--gap-m) var(--inset) 0;font-size:var(--t-h1);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.item.iv-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.iv-row .av{width:36px;height:36px;font-size:18px}
+.iv-n{flex:1;min-width:0;font-size:var(--t-call);overflow-wrap:anywhere}
+.iv-d{flex:none;font-size:var(--t-foot);color:var(--fg2)}
+.iv-no{flex:none;display:flex;align-items:center;height:36px;padding:0 4px 0 12px;font-size:var(--t-sub);color:var(--accent)}
+.iv-from{margin-bottom:var(--gap-m)}
+.iv-more{display:flex;align-items:center;justify-content:center;width:100%;height:46px;border-top:1px solid var(--line);font-size:var(--t-sub);color:var(--accent)}
+/* 個人頁上的入口 */
+.me-inv{display:flex;align-items:center;gap:var(--inset);width:100%;margin-top:var(--gap-m);padding:12px var(--inset) 12px 12px;border-radius:14px;background:var(--card);color:var(--fg);text-align:left}
+.me-inv img{flex:none;display:block;width:64px;height:64px;border-radius:10px}
+.me-inv .mi-b{flex:1;min-width:0;display:flex;flex-direction:column}
+.me-inv b{font-size:var(--t-call);font-weight:600}
+.me-inv .mi-b>span{font-size:var(--t-foot);color:var(--fg2)}
+.me-inv .mi-bar{display:block;height:6px;margin-top:8px;border-radius:3px;background:var(--chip);overflow:hidden}
+.me-inv .mi-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6d7cff,#d94fa0,#ff7a59,#ffc45c)}
+.ac-mark.invite{background:#c2410c}
 /* 「我」頁的捷徑：一排三格（待看、特典、年度回顧），跟卡片同寬、同圓角 */
 .me-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-s);margin-top:var(--gap-m)}
 .me-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:96px;padding:12px 6px;border-radius:14px;background:var(--card);color:var(--fg)}
@@ -2890,6 +2927,13 @@ var FMT_OF = back(FMT);
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-23",
+    date: "2026/12/23",
+    items: [
+      { kind: "new", text: "邀請朋友：個人頁多了「邀請朋友」，把連結或圖卡傳給朋友，他第一次登入並取好暱稱，就會坐進你的放映廳；坐滿 10 位成為片刻會員" }
+    ]
+  },
   {
     id: "2026-12-22",
     date: "2026/12/22",

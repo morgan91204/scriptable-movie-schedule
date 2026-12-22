@@ -4,6 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-23",
+    date: "2026/12/23",
+    items: [
+      { kind: "new", text: "邀請朋友：個人頁多了「邀請朋友」，把連結或圖卡傳給朋友，他第一次登入並取好暱稱，就會坐進你的放映廳；坐滿 10 位成為片刻會員" },
+    ],
+  },
+  {
     id: "2026-12-22",
     date: "2026/12/22",
     items: [

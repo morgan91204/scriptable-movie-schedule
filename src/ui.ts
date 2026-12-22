@@ -1287,6 +1287,40 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pf-faces .av:first-child{margin-left:0}
 .pf-faces .av.emo{font-size:15px}
 .pf-btns{display:flex;gap:8px;padding:0 var(--inset) 16px}
+/* 邀請朋友：放映廳（一張固定的圖，頭像照座位疊上去，大小跟著圖寬走）。銀幕是亮的，深淺色模式都用深色字 */
+.hall{position:relative;width:100%;max-width:480px;margin:var(--gap-s) auto 0;border-radius:20px;overflow:hidden;background:#12070a;container-type:inline-size}
+.hall>img{display:block;width:100%;height:auto}
+.hall-scr{position:absolute;left:19%;right:19%;top:6%;height:34%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6cqw;text-align:center;color:#1d0f1c}
+.hall-scr b{font-size:10cqw;font-weight:700;line-height:1.15}
+.hall-scr span:not(.av){font-size:3.6cqw;font-weight:600;line-height:1.35;color:#43223a;overflow-wrap:anywhere}
+.hall-scr strong{font-size:4.6cqw;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.hall-scr .av{width:12cqw;height:12cqw;font-size:6.4cqw;margin-bottom:1cqw;box-shadow:0 0 0 2px rgba(255,255,255,.75)}
+.hall-s{position:absolute;display:flex;transform:translate(-50%,-50%)}
+.hall-s .av{width:8.8cqw;height:8.8cqw;font-size:4.6cqw;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 1.6cqw 3.6cqw rgba(0,0,0,.55)}
+.hall-s.far .av{width:7cqw;height:7cqw;font-size:3.7cqw}
+.hall-s .av.anon{background:rgba(255,226,206,.32);color:#fff1e6}
+.hall-s .av.anon svg{width:62%;height:62%}
+.iv-btns{margin-top:var(--gap-m)}.iv-btns>.btn{margin-top:0}
+.iv-2{display:flex;gap:var(--gap-s);margin-top:var(--gap-s)}
+.iv-2 .pf-btn{height:46px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center}
+.iv-code{color:var(--fg);font-weight:600;letter-spacing:.5px;user-select:all;-webkit-user-select:all}
+.iv-h{margin:var(--gap-m) var(--inset) 0;font-size:var(--t-h1);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.item.iv-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.iv-row .av{width:36px;height:36px;font-size:18px}
+.iv-n{flex:1;min-width:0;font-size:var(--t-call);overflow-wrap:anywhere}
+.iv-d{flex:none;font-size:var(--t-foot);color:var(--fg2)}
+.iv-no{flex:none;display:flex;align-items:center;height:36px;padding:0 4px 0 12px;font-size:var(--t-sub);color:var(--accent)}
+.iv-from{margin-bottom:var(--gap-m)}
+.iv-more{display:flex;align-items:center;justify-content:center;width:100%;height:46px;border-top:1px solid var(--line);font-size:var(--t-sub);color:var(--accent)}
+/* 個人頁上的入口 */
+.me-inv{display:flex;align-items:center;gap:var(--inset);width:100%;margin-top:var(--gap-m);padding:12px var(--inset) 12px 12px;border-radius:14px;background:var(--card);color:var(--fg);text-align:left}
+.me-inv img{flex:none;display:block;width:64px;height:64px;border-radius:10px}
+.me-inv .mi-b{flex:1;min-width:0;display:flex;flex-direction:column}
+.me-inv b{font-size:var(--t-call);font-weight:600}
+.me-inv .mi-b>span{font-size:var(--t-foot);color:var(--fg2)}
+.me-inv .mi-bar{display:block;height:6px;margin-top:8px;border-radius:3px;background:var(--chip);overflow:hidden}
+.me-inv .mi-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6d7cff,#d94fa0,#ff7a59,#ffc45c)}
+.ac-mark.invite{background:#c2410c}
 /* 「我」頁的捷徑：一排三格（待看、特典、年度回顧），跟卡片同寬、同圓角 */
 .me-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-s);margin-top:var(--gap-m)}
 .me-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:96px;padding:12px 6px;border-radius:14px;background:var(--card);color:var(--fg)}

@@ -909,6 +909,45 @@ g.ShareSheet.movieImage = async (spec: MovieSpec, kind: "story" | "post"): Promi
   const blob = await withProg("產生電影圖卡", () => movieCard(spec, kind)).catch(() => null);
   return blob ? (movieUrls[key] = URL.createObjectURL(blob)) : "";
 };
+/** 邀請圖卡（限時動態 9:16）：放映廳滿版（/invite-card.jpg，前排中間那張椅子打亮），銀幕上寫字；最下面一列跟電影圖卡同一個位置 */
+type InviteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; link: string };
+async function inviteCard(sp: InviteSpec): Promise<Blob | null> {
+  const T1 = ["幫你留了", "一個位子"], T2 = ["查全台場次、記下看過的片，", "來片刻一起看電影。"], SCAN = "掃描入座";
+  await cardFont(JSON.stringify(sp) + T1.join("") + T2.join("") + SCAN + "邀請你");
+  const W = 1080, H = 1920, B = H - 72;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"); if (!c) return null;
+  const [bg, logo, face] = await Promise.all([loadImg("/invite-card.jpg", false), loadImg("/icon-192.png", false), faceImg(sp.photo)]);
+  if (!bg) return null;
+  c.imageSmoothingQuality = "high"; c.drawImage(bg, 0, 0, W, H);
+  const x = 228;
+  c.textAlign = "left"; c.textBaseline = "middle";
+  c.fillStyle = "#1d0f1c"; c.font = `700 100px ${FONT}`; T1.forEach((t, i) => c.fillText(t, x, 462 + i * 122));
+  c.fillStyle = "#2a0f22"; c.font = `600 38px ${FONT}`; T2.forEach((t, i) => c.fillText(t, x, 712 + i * 56));
+  const r = 48, cy = 884;
+  c.beginPath(); c.arc(x + r, cy, r + 5, 0, Math.PI * 2); c.fillStyle = "rgba(255,255,255,.85)"; c.fill();
+  c.beginPath(); c.arc(x + r, cy, r, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
+  c.textAlign = "center"; c.fillStyle = sp.ink; c.font = sp.emoji ? `52px ${FONT}` : `700 42px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", x + r, cy + 3);
+  drawFace(c, face, x + r, cy, r);
+  c.textAlign = "left"; c.fillStyle = "#ffffff"; c.font = `700 40px ${FONT}`;
+  const tail = "邀請你", tw = c.measureText(tail).width; c.fillText((wrapText(c, sp.name, 480 - tw, 1)[0] || "") + tail, x + r * 2 + 24, cy + 2);
+  const shade = c.createLinearGradient(0, H - 560, 0, H); shade.addColorStop(0, "rgba(8,4,8,0)"); shade.addColorStop(.6, "rgba(8,4,8,.8)"); shade.addColorStop(1, "rgba(8,4,8,.92)"); c.fillStyle = shade; c.fillRect(0, H - 560, W, 560);
+  // 最下面一列：左邊片刻標記＋標語，右邊 QR Code＋說明，對同一條水平中線
+  const axis = B - 48 - 88, qr = 176, fs = 24, gap = 14, qx = W - MG.M - qr, qy = Math.round(axis - (qr + gap + fs) / 2), LG = 96, lx = MG.M + LG + MG.GUT;
+  if (!drawQr(c, sp.link, qx, qy, qr, logo)) return null;
+  if (logo) { c.save(); rr(c, MG.M, axis - LG / 2, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, MG.M, axis - LG / 2, LG, LG); c.restore(); }
+  c.fillStyle = "#ffffff"; c.font = `800 56px ${FONT}`; c.fillText("片刻", logo ? lx : MG.M, axis - 20);
+  c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 26px ${FONT}`; c.fillText(TAGLINE, logo ? lx : MG.M, axis + 30);
+  c.textAlign = "center"; c.fillStyle = "rgba(255,255,255,.9)"; c.font = `600 ${fs}px ${FONT}`; c.fillText(SCAN, qx + qr / 2, qy + qr + gap + fs / 2 + 1);
+  return new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png"));
+}
+const inviteUrls: Record<string, string> = {};
+g.ShareSheet.inviteImage = async (spec: InviteSpec): Promise<string> => {
+  const key = JSON.stringify(spec);
+  if (inviteUrls[key]) return inviteUrls[key];
+  const blob = await withProg("產生邀請圖卡", () => inviteCard(spec)).catch(() => null);
+  return blob ? (inviteUrls[key] = URL.createObjectURL(blob)) : "";
+};
 /** 畫觀影紀念票（一個座位一張），回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
 const stubUrls: Record<string, string> = {};
 g.ShareSheet.stubImage = async (spec: StubSpec): Promise<string> => {

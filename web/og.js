@@ -62,6 +62,13 @@ async function previewOf(q, env, origin) {
     const bio = String(u.bio || "").replace(/\s+/g, " ").trim().slice(0, 80);
     return { t, d: [bio, nums].filter(Boolean).join("｜") || `${u.name} 在片刻記錄看過的電影。`, ...(/^https:\/\/i\.ibb\.co\//.test(u.ph || "") ? { img: u.ph, small: 1 } : {}) };
   }
+  // 邀請連結（?iv=邀請人的短代號）：只寫邀請人的暱稱；不寫坐了幾位、有誰
+  const iv = p("iv").toLowerCase();
+  if (/^[a-z0-9]{7}$/.test(iv)) {
+    const req = new Request(origin + "/api/social/invite-who", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", code: iv }) });
+    const r = await handleSocial(req, env, "/api/social/invite-who").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    return r && r.user ? { t: `${r.user.name}幫你留了一個位子｜片刻`, d: "在片刻一起看電影：查全台場次、記下看過的片、看片友怎麼說。", img: "/invite-og.jpg?v=1" } : null;
+  }
   // 找場次結果（?nw=1&…，src/nowlink.ts）：只寫條件，不寫場次（伺服器這邊不另外抓場次），圖用共用的那張
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const nq = nowLinkRead((k) => q.get(k) || "", today);

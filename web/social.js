@@ -16,6 +16,8 @@
 //   people        找人（暱稱開頭），或最近有動靜的公開帳號
 //   friends       這部片我追蹤的人怎麼評
 //   report-user   檢舉帳號（暱稱不雅、冒名）
+//   invite        自己邀請了誰、幾位、是不是會員
+//   invite-who    邀請代號是誰的（不用登入；只給邀請人的暱稱、頭像和幾位，不說其他被邀請的是誰）
 //   wipe          刪掉帳號的片單和社交資料（一次處理 20 筆，回傳還剩幾筆，App 送到 0 為止）
 import { cleanIntro, creditsOf, introAny } from "../tools/intro-text.mjs";
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -28,6 +30,9 @@ const RENAME_EVERY = 14 * 86400e3;
 const WRITES_MAX = 150, WRITES_WINDOW = 600e3; // 一個帳號 10 分鐘最多 150 次寫入（擋程式灌資料，一般人碰不到）
 const okKey = (m) => typeof m === "string" && m.length >= 1 && m.length <= 120;
 const okDate = (d) => d === "" || (typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && Date.parse(d) < Date.now() + 86400e3 && d >= "1900-01-01");
+// 邀請朋友：朋友從連結進來、第一次用 Google 登入並取好暱稱就算一位；滿 INVITE_GOAL 位成為會員（永久），滿 INVITE_THEME 位先送主題色
+const INVITE_GOAL = 10, INVITE_THEME = 3, INVITE_DAY = 30; // INVITE_DAY：一個人一天最多算幾位（擋程式灌人數）
+const okCode = (c) => /^[a-z0-9]{7}$/.test(String(c || ""));
 const okDev = (d) => typeof d === "string" && /^[A-Za-z0-9-]{16,64}$/.test(d);
 const cleanTitle = (t) => String(t || "").replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
 const udev = (uid) => "u_" + uid.slice(0, 40);
@@ -117,6 +122,12 @@ export function socialInit(sql) {
   sql.exec("CREATE INDEX IF NOT EXISTS entries_at ON entries (at)");
   sql.exec("CREATE INDEX IF NOT EXISTS entries_k ON entries (k)");
   // 年度前十：使用者自己排過的名單（哪一年、哪幾部片的鍵、順序）。沒排過就沒有這一列，App 照分數自動排
+  // 邀請：who = 被邀請的帳號識別碼再雜湊一次（刪除帳號後只剩這個，用來避免同一個 Google 帳號刪掉重來又算一次）；uid = 還在的帳號（刪掉就清空）；by = 邀請人（刪掉帳號也清空）
+  sql.exec("CREATE TABLE IF NOT EXISTS invites (who TEXT PRIMARY KEY, uid TEXT NOT NULL DEFAULT '', by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
+  sql.exec("CREATE INDEX IF NOT EXISTS invites_by ON invites (by, at)");
+  sql.exec("CREATE INDEX IF NOT EXISTS invites_uid ON invites (uid)");
+  // users.mem = 成為會員的時間（0 = 還不是）。存起來才是永久：之後朋友刪帳號也不會掉
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'mem'").toArray().length) sql.exec("ALTER TABLE users ADD COLUMN mem INTEGER NOT NULL DEFAULT 0");
   sql.exec("CREATE TABLE IF NOT EXISTS year_tops (uid TEXT NOT NULL, y INTEGER NOT NULL, list TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
   // 年度 16 格：16 個題目各填一部片（cells = [{ t: 題目, k: 片名鍵或空字串 }]，固定 16 格）
   sql.exec("CREATE TABLE IF NOT EXISTS year_grids (uid TEXT NOT NULL, y INTEGER NOT NULL, cells TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, y))");
@@ -812,6 +823,21 @@ function codeOf(sql, u) {
   }
   return "";
 }
+const inviteN = (sql, uid) => one(sql, "SELECT COUNT(*) AS c FROM invites WHERE by = ?", uid).c;
+/** 第一次取好暱稱時算一位邀請。算進去回傳 { by 邀請人那一列, n 第幾位, now 這次剛成為會員 }；不算回傳 null。
+ *  不算的情況：代號不對、邀請自己、邀請人被停用、其中一方封鎖了對方、這個 Google 帳號以前算過（包括刪掉帳號重來） */
+async function inviteCount(sql, uid, code) {
+  if (!okCode(code)) return null;
+  const who = await sha256hex("invite|" + uid); // 先算好再查，下面到寫入之間不再等待，兩個請求同時來也只會算一次
+  const by = one(sql, "SELECT * FROM users WHERE code = ?", String(code));
+  if (!by || by.uid === uid || by.hidden || blockedEither(sql, uid, by.uid)) return null;
+  if (one(sql, "SELECT 1 AS x FROM invites WHERE who = ?", who)) return null;
+  if (one(sql, "SELECT COUNT(*) AS c FROM invites WHERE by = ? AND at > ?", by.uid, Date.now() - 86400e3).c >= INVITE_DAY) return null;
+  sql.exec("INSERT INTO invites (who, uid, by, at) VALUES (?, ?, ?, ?)", who, uid, by.uid, Date.now());
+  const n = inviteN(sql, by.uid), now = n >= INVITE_GOAL && !by.mem;
+  if (now) sql.exec("UPDATE users SET mem = ? WHERE uid = ?", Date.now(), by.uid);
+  return { by, n, now };
+}
 /** viewer 看得到 u 的片單、貼文、粉絲和追蹤名單嗎：公開帳號誰都可以；不公開的只有本人和他同意追蹤的人 */
 const canSee = (sql, viewer, u) => !!u.pub || u.uid === viewer || !!(viewer && one(sql, "SELECT 1 AS x FROM follows WHERE a = ? AND b = ?", viewer, u.uid));
 function counts(sql, uid, onlyPublic) {
@@ -1437,10 +1463,23 @@ export async function social(hub, path, b) {
     return json({ ok: true });
   }
 
+  if (op === "invite-who") {
+    // 邀請連結打開的那一頁：只給邀請人的暱稱、頭像和坐了幾位；其他被邀請的人是誰不說
+    const u = okCode(b.code) ? one(sql, "SELECT * FROM users WHERE code = ?", String(b.code)) : null;
+    if (!u || u.hidden || blockedBy(sql, u.uid, uid)) return json({ error: "not found" }, 404);
+    return json({ ok: true, user: userOut(u), n: Math.min(inviteN(sql, u.uid), INVITE_GOAL), goal: INVITE_GOAL, ...(u.uid === uid ? { self: 1 } : {}), ...(me ? { had: 1 } : {}) });
+  }
+
   // ── 以下都要登入 ──（單獨一則貼文 post 例外：分享出去的貼文連結，沒登入的人也看得到公開帳號公開的那一筆，跟公開的個人頁一樣）
   const no = op === "post" ? null : need();
   if (no) return no;
-  if (op === "me") return json({ ok: true, unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY } : null, counts: counts(sql, uid, false) });
+  if (op === "me") return json({ ok: true, unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem } : {}) } : null, counts: counts(sql, uid, false) });
+  if (op === "invite") {
+    if (!me) return json({ error: "need name" }, 409); // 還沒取暱稱：朋友不知道是誰邀請的，先去取
+    const list = all(sql, "SELECT u.*, i.at AS iat FROM invites i JOIN users u ON u.uid = i.uid WHERE i.by = ? AND i.uid != '' ORDER BY i.at", uid);
+    // hidden（被停用）的只算人數；刪掉帳號的也還算（不倒扣），所以 n 可能比 list 多
+    return json({ ok: true, code: codeOf(sql, me), n: inviteN(sql, uid), goal: INVITE_GOAL, theme: INVITE_THEME, mem: me.mem || 0, list: list.filter((u) => !u.hidden).map((u) => ({ ...userOut(u), at: u.iat })) });
+  }
   if (op === "activity") {
     // 通知頁：最近的 150 筆，整理成一列一列（同一則的推合成一列、噓只算人數）。打開就算看過
     const to = uid.slice(0, 40);
@@ -1477,8 +1516,9 @@ export async function social(hub, path, b) {
         items.push({ id: r.id, kind: r.kind, k: r.k, title: r.title, x: r.x, px: r.px, ...(r.note ? { note: r.note } : {}), at: r.at, who: [(r.kind === "post" ? personOf : actorOf)(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "tag") {
         items.push({ id: r.id, kind: "tag", k: r.k, title: r.title, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
-      } else if (r.kind === "request" || r.kind === "accepted") {
-        items.push({ id: r.id, kind: r.kind, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+      } else if (r.kind === "request" || r.kind === "accepted" || r.kind === "invite") {
+        // invite：note 放的是「第幾位」
+        items.push({ id: r.id, kind: r.kind, at: r.at, ...(r.kind === "invite" ? { seat: r.note } : {}), who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "follow") {
         const a = personOf(r.actor);
         // back = 我也有追蹤他；先追蹤他、他才追蹤我的話就是「回追」
@@ -1737,7 +1777,18 @@ export async function social(hub, path, b) {
     else sql.exec("INSERT INTO users (uid, name, color, emoji, photo, bio, th, ig, tw, pub, at, named) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)", uid, name, color, emoji, photo, bio, th, ig, tw, pub, Date.now());
     if (photo) sql.exec("UPDATE uploads SET used = ? WHERE uid = ? AND url = ? AND kind = 'avatar' AND gone = 0", Date.now(), uid, photo);
     await dropAvatars(hub, sql, uid, photo); // 傳了沒用的、用過但比最近 AVATAR_KEEP 張還舊的大頭貼：從 ImgBB 刪掉
-    return json({ ok: true, user: { name, color, pub: !!pub, ...(emoji ? { emoji } : {}), ...(photo ? { ph: photo } : {}) } });
+    // 第一次取好暱稱：從邀請連結來的（或自己填了邀請代號）就算邀請人一位，馬上通知對方
+    let inv = null;
+    if (!me && b.iv) {
+      inv = await inviteCount(sql, uid, b.iv);
+      if (inv) {
+        const to = inv.by.uid.slice(0, 40), left = INVITE_GOAL - inv.n;
+        const nid = notify(sql, to, "invite", uid, { note: inv.n });
+        await pushTo(hub, sql, to, "follow", uid, (who) => ({ title: `${who}入座了`, body: inv.now ? "10 位都到了，你是片刻會員了。" : left > 0 ? `還差 ${left} 位，成為片刻會員。` : "謝謝你又帶一位朋友來。", tag: "invite:" + uid.slice(0, 12) }), true, nid);
+        hub.bump("act-invite");
+      }
+    }
+    return json({ ok: true, ...(inv ? { inv: { by: userOut(inv.by), n: inv.n } } : {}), user: { name, color, pub: !!pub, ...(emoji ? { emoji } : {}), ...(photo ? { ph: photo } : {}) } });
   }
   if (op === "follow") {
     const u = one(sql, "SELECT uid, pub, hidden FROM users WHERE name = ?", String(b.name || ""));
@@ -1865,6 +1916,8 @@ export async function social(hub, path, b) {
       sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
       sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
       sql.exec("DELETE FROM user_reports WHERE uid = ? OR by = ?", uid, uid);
+      sql.exec("UPDATE invites SET uid = '' WHERE uid = ?", uid); // 邀請：拿掉帳號識別碼，只留再雜湊過的那一段（邀請我的人人數不倒扣、同一個 Google 帳號重來不會再算一次）；我邀請過誰則清掉
+      sql.exec("UPDATE invites SET by = '' WHERE by = ?", uid);
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
       sql.exec("DELETE FROM gifts WHERE uid = ?", uid);

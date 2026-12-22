@@ -45,6 +45,7 @@
     GIFT_SIZE_CUSTOM: () => GIFT_SIZE_CUSTOM,
     INDIE: () => INDIE,
     INTRO_NOW_URL: () => INTRO_NOW_URL,
+    INVITE_CODE: () => INVITE_CODE,
     LUX_AT: () => LUX_AT,
     MAC_STATE: () => MAC_STATE,
     MAPS_LABEL: () => MAPS_LABEL,
@@ -276,6 +277,8 @@
     imdbSearch: () => imdbSearch,
     introLangName: () => introLangName,
     introNow: () => introNow,
+    inviteHeld: () => inviteHeld,
+    inviteHold: () => inviteHold,
     isChainSlug: () => isChainSlug,
     isFavMovie: () => isFavMovie,
     isFestStill: () => isFestStill,
@@ -1184,7 +1187,7 @@ function parseTwMovieDay(doc) {
     { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
     { id: "reply", label: "有人回覆、提到我時", note: "回覆你的貼文、在貼文裡 @你，或開了鈴鐺的片友發新貼文（夜間 11 點到早上 8 點先不送）；推、噓、讚不跳通知", group: "social" },
     { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：貼文被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
-    { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求", group: "social" }
+    { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求、朋友從你的邀請加入", group: "social" }
   ];
   var NOTIFY_PRE_STEPS = [1, 3, 7];
   var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ...s.notify || {} });
@@ -6198,6 +6201,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var SOCIAL_ERR = {
     "not signed in": "登入已經失效，請重新登入",
+    "need name": "先取一個暱稱，朋友才知道是誰邀請的",
     busy: "伺服器暫時忙不過來，請稍後再試",
     "too many": "操作太頻繁，請稍後再試",
     "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）",
@@ -6238,6 +6242,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   };
   var profileSkipped = () => cacheGet("profile-skip.txt") === "1";
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
+  var INVITE_KEEP = 30 * 864e5;
+  var INVITE_CODE = /^[a-z0-9]{7}$/;
+  var inviteHeld = () => {
+    const [c, at] = String(cacheGet("invite.txt") || "").split("|");
+    return INVITE_CODE.test(c) && Date.now() - Number(at) < INVITE_KEEP ? c : "";
+  };
+  var inviteHold = (code) => cacheSet("invite.txt", code ? `${code}|${Date.now()}` : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
   var howLabel = (how) => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
   function viewingsOf(e) {
@@ -7987,7 +7998,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.22-2343",
+    version: "2026.12.23-0133",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
