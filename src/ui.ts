@@ -136,7 +136,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .sec-act svg{flex:none;width:12px;height:12px}
 .sec-act:active{opacity:.6}
 .bar-save.off{color:var(--accent-dim)}
-.bar:has(.bar-wide)>.back{min-width:92px}.bar-wide{min-width:92px;text-align:right}
+.bar:has(.pf-head .bell+.bell)>.back{min-width:80px}.bar:has(.bar-wide)>.back{min-width:92px}.bar-wide{min-width:92px;text-align:right}
 /* 回報場次有誤：選到的場次變紅、選整間的影城整塊淡紅 */
 .srp.all{background:rgba(255,69,58,.08)}
 .srp .sr-head{align-items:center}
@@ -779,7 +779,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gw-up{position:relative;cursor:pointer}
 .gw-up input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .gw-up:active{opacity:.7}
-.gw-mine{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:var(--t-cap2);font-weight:600}
+.gw-mine{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:var(--t-cap2);font-weight:600}
 .gw-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(0,0,0,.45);color:#fff;font-size:var(--t-foot);font-weight:600;text-align:center;line-height:1.4}
 .gw-i.bad .gw-ov{background:rgba(255,59,48,.7)}
 .gw-i.on::after{content:"✓";position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;background:var(--accent-bg);color:#fff;font-size:var(--t-call);line-height:28px;text-align:center}
@@ -793,6 +793,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gw-tip{padding:8px var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .gw-tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:4px var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .gw-tm button{padding:5px 0;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
+.gw-n.flash{color:var(--red-t);animation:whyflash 1.2s ease-out}
 .gw-n:empty{display:none}
 .gw-n{padding:0 var(--inset);margin-top:var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--accent)}
 .sg{display:flex;flex-direction:column;border-radius:12px;background:var(--chip);overflow:hidden}
@@ -822,9 +823,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gw-see p{margin:0;font-size:var(--t-foot);line-height:1.5;color:var(--fg)}
 .gw-see+.gw-form,.hint+.gw-form{margin-top:var(--gap-s)}
 .group.gw-form{padding:12px var(--inset) var(--inset)}
-.gw-why{margin:6px 0 0;padding:0;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
+.gw-why{margin:10px 0 0;padding:0;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
 .gw-form .wt-pick{padding:9px 12px}.gw-form .wt-text{font-size:var(--t-call);font-weight:400}.gw-form .wt-pick.on{box-shadow:none}.gw-form .wt-pick:not(.on) .wt-text{color:var(--accent-c)}
-.gw-form .field{margin-top:0;font-family:inherit}.gw-form .field.gw-sz{margin-top:var(--gap-s)}
+.gw-form .field{margin-top:0;height:40px;padding:0 12px;font-size:var(--t-call);font-family:inherit}.gw-form .field.gw-sz{margin-top:var(--gap-s)}
 .gw-two{display:flex;gap:var(--gap-s);padding:12px var(--inset)}
 .gw-pics:has(.gw-i) .gw-two,.gw-pics.open .gw-two{padding-bottom:0}
 .gw-bt{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:12px;background:var(--chip);color:var(--accent-c);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
@@ -840,7 +841,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .gw-pics .gw-tip{padding-top:12px}.gw-pics.open:not(:has(.gw-i)) .gw-tip:last-of-type{padding-bottom:12px}
 .group.gw-moreg{margin-top:var(--gap-m)}.gw-moreb .cv{color:var(--fg2)}.gw-moreg .gw-moreb{border-bottom:0}.gw-moreg .gw-morec{display:none}.gw-moreg.open .gw-morec{display:flex;padding-top:4px}.gw-moreg.open .gw-moreb .cv{transform:rotate(180deg)}
 .gw-moreb .right{font-size:var(--t-foot)}
-@media (max-width:359px){.gw-r{flex-direction:column;align-items:stretch;gap:6px}.gw-r>span:first-child{width:auto}.gw-sg{margin-left:0}}
+@media (max-width:399px){.gw-r{flex-direction:column;align-items:stretch;gap:6px}.gw-r>span:first-child{width:auto}.gw-sg{margin-left:0}}
 /* 我的紀錄 */
 .rec-top>.lg-film{border-bottom:1px solid var(--line)}
 .rec-top .act4{margin-top:0}
@@ -1069,7 +1070,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-h .cm-hist{flex:0 1 88px;width:auto;min-width:0;margin-left:auto}.cm-h .cm-hist .bars{height:24px}
 .cm-h .cm-retry{margin-left:auto}
 @media(max-width:359px){.cm-h .cm-hist .bars{gap:2px}}
-.nw{font-style:normal;display:inline-block}
+.cm-nb{font-style:normal;display:inline-block}
 .cm-say{margin:8px 0 0;font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}.cm-say b{font-weight:600;color:var(--fg)}
 /* 四顆按鈕：評分（實心藍，評過的變成藍框＋實心星）、記看過、寫貼文、記特典 */
 .act4{display:flex;gap:var(--gap-s);margin-top:var(--gap-note)}
@@ -1115,6 +1116,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .cm-st b{color:var(--accent);font-weight:700}
 .cm-st em{font-style:normal;font-weight:400;font-size:var(--t-foot);color:var(--fg2)}
 .cm-st em.bad{color:var(--red-t)}
+.cm-retry,.cm-more,.cm-next-b button,.gw-tm button,.gd-rep{position:relative}.cm-retry::after,.cm-more::after,.cm-next-b button::after,.gw-tm button::after,.gd-rep::after{content:"";position:absolute;left:0;right:0;top:50%;height:40px;transform:translateY(-50%)}
 .cm-retry{padding:0;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
 .cm-num.on{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
 .en-watch{margin:0;padding:12px var(--inset) 14px}
@@ -2186,10 +2188,12 @@ window.__gwPick=function(b){var r=b.parentNode,v=b.getAttribute('data-v'),h=r.pa
 window.__gwDay=function(i){var l=i.parentNode,v=i.value,a=v.split('-'),y=new Date().getFullYear(),t=v?(Number(a[0])===y?'':a[0]+'/')+Number(a[1])+'/'+Number(a[2]):'';
   l.querySelector('.wt-text').textContent=v?t+'（'+'日一二三四五六'.charAt(new Date(v+'T00:00:00Z').getUTCDay())+'）':'選日期';l.classList.toggle('on',!!v);
   var s=document.getElementById('gw-see');if(s)s.textContent=s.getAttribute('data-t').replace('%',v?t:'沒有日期');__gwCan();};
+// 照片還在上傳就按了右上角：捲到配圖下面那句說明、閃一下（等按下去的重畫做完）
+window.__gwWait=function(){setTimeout(function(){var n=document.getElementById('gw-n');if(!n)return;n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash');n.scrollIntoView({block:'center',behavior:'smooth'});},150);};
 // 右上角的按鈕要不要變淡：還沒選類型、或編輯時什麼都沒改（跟 giftFormView 的 sig 同一種寫法）；改過沒存的時候不自動換新版
 window.__gwCan=function(){var f=document.getElementById('gw-form');if(!f)return;var v={};document.querySelectorAll('#root input[name]').forEach(function(i){v[i.name]=i.value;});var t=function(x){return String(x||'').trim();},p=v.kind==='poster';
   var sig=[v.kind||'',p?v.size||'':'',p&&v.size==='other'?t(v.sizeText):'',v.hall||'',t(v.name),t(v.cinema),v.d||'',v.img||'',(v.img||'').indexOf('i.ibb.co')>=0?v.share||'':''].join('|');
-  var ch=(v.busy||'0')!=='0'||sig!==f.getAttribute('data-sig'),b=document.querySelector('#root .bar-save');if(b)b.classList.toggle('off',!v.kind||(!!f.getAttribute('data-edit')&&!ch));
+  var ch=(v.busy||'0')!=='0'||sig!==f.getAttribute('data-sig'),b=document.querySelector('#root .bar-save');if(b)b.classList.toggle('off',!v.kind||(v.busy||'0')!=='0'||(!!f.getAttribute('data-edit')&&!ch));
   if(ch)f.setAttribute('data-hold','1');else f.removeAttribute('data-hold');};
 // 上傳到一半的格子不在 App 畫的內容裡：重畫前先拿下來、畫好再放回去（同一張表單才放）
 var gwKept=null;function gwHold(){var g=document.getElementById('gw'),f=document.querySelector('.gw-up');gwKept=null;if(!g||!f)return;var a=[].slice.call(g.querySelectorAll('.gw-i.busy,.gw-i.bad'));if(!a.length)return;a.forEach(function(x){x.remove();});gwKept={k:f.getAttribute('data-m'),a:a};}
@@ -2199,7 +2203,7 @@ function gwBack(){var x=gwKept;gwKept=null;if(!x)return;var g=document.getElemen
 window.__gwSync=function(){var g=document.getElementById('gw');if(!g)return;var a=[],u=[],busy=0,own=0;g.querySelectorAll('.gw-i').forEach(function(x){var p=x.getAttribute('data-p'),on=x.classList.contains('on');if(x.classList.contains('busy'))busy++;else if(p){if(on)a.push(p);if(x.classList.contains('own')){u.push(p);if(on)own++;}}});
   var set=function(id,v){var e=document.getElementById(id);if(e)e.value=v;};set('gw-img',a.join(','));set('gw-ups',u.join(','));set('gw-busy',String(busy));
   var s=document.getElementById('gw-share-row');if(s)s.style.display=own||busy?'':'none';
-  var n=document.getElementById('gw-n');if(n)n.textContent=busy?'照片上傳中…':a.length>1?'已選 '+a.length+' 張，會記成 '+a.length+' 件':'';__gwCan();};
+  var n=document.getElementById('gw-n');if(n)n.textContent=busy?'照片上傳中，傳好才能存。':a.length>1?'已選 '+a.length+' 張，會記成 '+a.length+' 件':'';__gwCan();};
 window.__gwUp=function(inp){var g=document.getElementById('gw'),up=inp.closest('.gw-up');if(!g||!up)return;var pick=up.getAttribute('data-pick')||'',one=!!up.getAttribute('data-one');
   var files=Array.prototype.slice.call(inp.files||[],0,10);inp.value='';var q=__gwUp.q||(__gwUp.q=[]);
   // 上一次離開頁面時還卡著的（那一格已經不在畫面上）：清掉，不要擋住這一次

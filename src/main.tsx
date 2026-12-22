@@ -189,7 +189,7 @@ const RECORD_TOUR = [
 /** 評分卡四顆按鈕的示範（第三步要這部片已經有紀錄才有） */
 const LOG_TOUR = [
   { sel: ".cm-card .act4", title: "看完一部片可以留四樣東西", text: "評分、記看過、寫貼文、記特典，想記哪樣按哪樣。" },
-  { sel: ".cm-card .act4-b", tap: 1, title: "分數點了就存", text: "第一顆是分數，點了就存。其他三顆會開一頁，填好再按儲存。" },
+  { sel: ".cm-card .act4-b", tap: 1, title: "分數點了就存", text: "第一顆是分數，點了就存。其他三顆會開一頁，填好按右上角。" },
   { sel: ".cm-card .cm-mine", title: "記過的都在這裡", text: "點這一列看這部片的全部紀錄，要改、要刪也從這裡進去。" },
 ];
 /** 第二顆按鈕要不要寫「再記一次」：只標過看過、什麼都沒填的還是寫「記看過」（按了是補在那一次） */
@@ -3892,7 +3892,7 @@ class App {
           <div class="group"><p class="rec-none">{name ? "還沒記過特典。" : <><b>還沒記過特典。</b>看電影拿到的海報、小卡，都可以記在這裡。</>}</p></div>
         ) : <>
           {list.length > 1 ? this.filtBar([{ id: "gsort", text: sort.label, on: false, menu: GIFT_SORTS.map((o) => ({ label: o.label, on: o.id === sort.id, onTap: () => { this.settings.giftSort = o.id; this.giftLimit = GIFT_PAGE; saveSettings(this.settings); } })) }]) : null}
-          <p class="hint gl-n">共 {list.length} 件</p>
+          {years.length > 1 ? <p class="hint gl-n">共 {list.length} 件</p> : null}
           {years.map((grp) => (
           <Section title={grp.y ? `${grp.y} 年・${sorted.filter((x) => yearOf(x) === grp.y).length} 件` : undefined}>
             <div class="gl-list">{grp.items.map((g) => this.giftRow(g, name))}</div>
@@ -3988,7 +3988,7 @@ class App {
       if (this.postBusy) return;
       d.keep = v;
       if (!v.kind) { d.why = Date.now(); return; }
-      if (String(v.busy || "0") !== "0") { await this.ui.toast(`照片還在上傳，傳好再${verb}。`); return; }
+      if (String(v.busy || "0") !== "0") { (globalThis as any).__gwWait?.(); return; }
       if (g && !changed(v)) { await this.ui.toast("沒有改任何地方。"); return; }
       const tidy = (x: string) => String(x || "").replace(/\s+/g, " ").trim(), imgs = String(v.img || "").split(",").filter(Boolean);
       const body: GiftBody = { m: k, title, kind: v.kind, size: v.kind !== "poster" ? "" : v.size === "other" && tidy(v.sizeText) ? GIFT_SIZE_CUSTOM + tidy(v.sizeText) : String(v.size || ""), hall: String(v.hall || ""), name: tidy(v.name), cinema: tidy(v.cinema), d: String(v.d || ""), imgs, imdb: d.imdb,
@@ -8853,7 +8853,7 @@ class App {
           </div>
         ) : null}
         {s ? <button class="cm-unrate" onTap={async () => { if (await this.unrateReady(title)) this.unrateAsk = k; }}>取消評分</button> : null}
-        <p class="cm-rule">{me ? "每個帳號一票。" : "匿名評分，每台裝置一票。"}長條圖是 1～10 分各幾人，各版本合計。</p>
+        <p class="cm-rule">{me ? "每個帳號一票。" : "匿名評分，每台裝置一票。"}{c && c.n ? "長條圖是 1～10 分各幾人，各版本合計。" : ""}</p>
         {this.unrateAsk === k ? this.unrateDlg({
           posts, tags: c && c.myTags ? c.myTags.length : 0, keep: me ? !!(e && e.seen) : null, gifts: e ? e.gn || 0 : 0,
           onOk: () => { this.unrateAsk = ""; return o.unrate(); }, onCancel: () => { this.unrateAsk = ""; },
@@ -8886,7 +8886,7 @@ class App {
           await communityVote(title, want);
           sent = want;
         } catch (e) {
-          if (this.voteSt[k].s === want) { this.voteSt[k] = { s: want, st: "err" }; await this.ui.toast(String((e as Error)?.message || e)).catch(() => undefined); break; }
+          if (this.voteSt[k].s === want) { this.voteSt[k] = { s: want, st: "err" }; const why = String((e as Error)?.message || e); if (!/failed to fetch|load failed|networkerror|network connection/i.test(why)) await this.ui.toast(why).catch(() => undefined); break; } // 連不上網路：畫面上已經有「沒存成功・再試一次」
           continue;
         }
         if (this.voteSt[k].s !== want) continue;
@@ -8989,10 +8989,11 @@ class App {
     if (!n) return <div class="cm-row"><b>討論區</b><span>還沒有人發貼文</span></div>;
     if (!list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => this.redrawSoon()).catch(() => undefined); } // 跟海報旁邊「討論區」按鈕的頭像同一份，只讀一次
     const pv = list ? list.notes.filter((x) => !x.r && !x.del && !x.hidden && !x.sp && !x.bk && (x.p || 0) > NOTE_FOLD_AT).sort((a, b) => b.at - a.at)[0] : undefined;
+    const posts = list ? list.notes.filter((x) => !x.r && !x.del).length : 0; // c.notes 連留言一起算，不拿來寫「貼文 N 則」
     const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取貼文…"); };
     return (
       <div class="cm-nt">
-        <button class="cm-row" onTap={() => open()}><b>討論區</b><span>貼文 {n} 則</span><em>看全部</em><i class="cv r on" aria-hidden="true" /></button>
+        <button class="cm-row" onTap={() => open()}><b>討論區</b><span>{posts ? `貼文 ${posts} 則` : ""}</span><em>看全部</em><i class="cv r on" aria-hidden="true" /></button>
         {pv ? (
           <button class="cm-pv" onTap={() => open(pv)}>
             <span class="cm-pv-h">{esc(pv.by ? pv.by.name : pv.mine ? "我" : "匿名")}{this.badgeMark(pv.by)}・{esc(noteDate(pv.at))}</span>
@@ -9015,7 +9016,7 @@ class App {
     return (
       <button class="cm-row cm-mine" onTap={() => this.go(() => this.entryView(title), "讀取中…")}>
         <b>{e.priv || shy ? <i class="ic-em" role="img" aria-label={e.priv ? "只有自己看得到" : "不公開帳號，只有追蹤你的片友看得到"}>{lucide("lock", 13)}</i> : null}我的紀錄</b>
-        <span>{parts.map((t) => <i class="nw">{esc(t)}</i>).join("")}</span><i class="cv r" aria-hidden="true" />
+        <span>{parts.map((t, i) => <i class="cm-nb">{esc(t)}{i < parts.length - 1 ? "・" : ""}</i>).join("")}</span><i class="cv r" aria-hidden="true" />
       </button>
     );
   }
@@ -9050,7 +9051,7 @@ class App {
               </span>
             ) : null}
           </div>
-          {top.length ? <p class="cm-say">大家看完覺得：<b>{top.map((t) => <i class="nw">{esc(t.label)} {t.n}</i>).join("・")}</b></p> : null}
+          {top.length ? <p class="cm-say">大家看完覺得：<b>{top.map((t) => <i class="cm-nb">{esc(t.label)} {t.n}</i>).join("・")}</b></p> : null}
           {this.fourActs(title, { s: vs && vs.st === "saving" ? vs.s : mine, again: viewAgain(views), release })}
           {this.ratePanel(title, { c, e, s: mine, posts, release, unrate: () => this.vote(title, 0, mine) })}
           {this.myRecRow(title, e, !this.diaryMem || !!this.diaryAsk[dk])}

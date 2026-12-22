@@ -5979,9 +5979,10 @@ export async function communityStats(title: string): Promise<Community> {
   const k = dataKey(title);
   const hit = communityMem[k];
   if (hit && Date.now() - hit.at < 5000) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes, og: hit.og };
-  const mine = readMyVotes()[k];
+  let mine = readMyVotes()[k];
   if (mine && Date.now() - mine.at < 30 * 86400e3) {
     const summary = await loadSummary();
+    mine = readMyVotes()[k] || mine; // 等總表的時候可能剛投了票：用投完的那一份，不要蓋回舊的
     if (summary) {
       // 剛投完票的 45 分鐘內用伺服器當時回的統計（靜態檔還沒更新）
       // 用我投票當下伺服器回的統計，還是用靜態檔？靜態檔比我的票舊（還沒算到我那一票）就用前者；

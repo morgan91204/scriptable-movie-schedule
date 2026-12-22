@@ -6496,9 +6496,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = dataKey(title);
     const hit = communityMem[k];
     if (hit && Date.now() - hit.at < 5e3) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes, og: hit.og };
-    const mine = readMyVotes()[k];
+    let mine = readMyVotes()[k];
     if (mine && Date.now() - mine.at < 30 * 864e5) {
       const summary = await loadSummary();
+      mine = readMyVotes()[k] || mine;
       if (summary) {
         const newer = (t) => !!t && (summaryAt ? t > summaryAt : Date.now() - t < 45 * 6e4);
         const recent = !!(mine.dist && newer(mine.dat));
@@ -7987,7 +7988,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.23-0128",
+    version: "2026.12.23-0148",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
