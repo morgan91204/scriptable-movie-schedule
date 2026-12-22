@@ -4,6 +4,15 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-23",
+    date: "2026/12/23",
+    items: [
+      { kind: "new", text: "徽章：寫下第一則貼文拿到「第一個片刻」，寫滿 5 部片拿到「午夜藍」。以前寫的貼文也算。個人頁看得到還差幾部，暱稱旁邊可以放一枚，也可以選不放" },
+      { kind: "new", text: "拿到「午夜藍」之後：分享圖卡可以換成深藍色的底；觀影紀念票多一款「海報票」，用整張海報，印上你給的星星和貼文的第一句；還有「前五部連票」，把你最先寫的五部片合成一張" },
+      { kind: "new", text: "留言看得出是誰：發文的人自己的留言標「發文者」，他推過的留言寫「發文者推了」，每則貼文最早的一則留言標「第一則留言」；一部片在片刻的第一則貼文標「首位片友」" },
+    ],
+  },
+  {
     id: "2026-12-22",
     date: "2026/12/22",
     items: [
