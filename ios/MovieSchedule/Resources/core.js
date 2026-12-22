@@ -358,6 +358,7 @@
     noteCombo: () => noteCombo,
     noteDate: () => noteDate,
     noteGenreOver: () => noteGenreOver,
+    noteHasContact: () => noteHasContact,
     noteHot: () => noteHot,
     noteLooksSpoiler: () => noteLooksSpoiler,
     noteMax: () => noteMax,
@@ -380,6 +381,7 @@
     officialCinemasFor: () => officialCinemasFor,
     okFavPeople: () => okFavPeople,
     onEntryWrite: () => onEntryWrite,
+    openPlans: () => openPlans,
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
@@ -499,7 +501,6 @@
     useFullPing: () => useFullPing,
     useOpenPing: () => useOpenPing,
     versionKey: () => versionKey,
-    viewingFor: () => viewingFor,
     viewingsOf: () => viewingsOf,
     voteNote: () => voteNote,
     wallLang: () => wallLang,
@@ -1445,21 +1446,22 @@ function parseTwMovieDay(doc) {
   var PLAN_AFTER = 30 * 6e4;
   var PLAN_WITHIN = 7 * 864e5;
   var PLAN_KEEP = 14 * 864e5;
+  var PLAN_SHOW = 3;
   function addWatchPlan(s, p, now = Date.now()) {
     if (s.afterOff) return;
     const list = (s.plans || []).filter((x) => x.e > now - PLAN_KEEP && !(x.t === p.t && x.s === p.s));
     s.plans = [p, ...list].slice(0, 30);
   }
   var tpeDay = (ms) => new Date(ms + 8 * 36e5).toISOString().slice(0, 10);
-  function duePlans(s, now = Date.now()) {
+  function openPlans(s, now = Date.now()) {
     if (s.afterOff) return [];
-    const latest = {};
-    for (const x of s.plans || []) {
-      if (x.e + PLAN_AFTER > now) continue;
-      const k = normTitle(baseTitle(x.t));
-      if (!latest[k] || latest[k].s < x.s) latest[k] = x;
-    }
-    return Object.values(latest).filter((x) => now - x.e <= PLAN_WITHIN && !x.off && (!x.sh || tpeDay(x.sh) === tpeDay(now))).sort((a, b) => b.e - a.e);
+    return (s.plans || []).filter((x) => x.e + PLAN_AFTER <= now && now - x.e <= PLAN_WITHIN && !x.off).sort((a, b) => b.e - a.e);
+  }
+  function duePlans(s, now = Date.now()) {
+    const day = (ms) => Date.parse(tpeDay(ms));
+    const latest = {}, keyOf = (x) => normTitle(baseTitle(x.t));
+    for (const x of s.plans || []) if (x.e + PLAN_AFTER <= now) latest[keyOf(x)] = Math.max(latest[keyOf(x)] || 0, x.s);
+    return openPlans(s, now).filter((x) => x.s === latest[keyOf(x)] && (!x.sh || day(now) - day(x.sh) < PLAN_SHOW * 864e5));
   }
   function planWhen(p) {
     const d = new Date(p.s + 8 * 36e5);
@@ -6227,7 +6229,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   };
   async function social(op, body = {}) {
     const r = await socialCall(op, body);
-    if (r.status !== 200 || !r.data) throw new Error(SOCIAL_ERR[r.data && r.data.error || ""] || "暫時連不上，請稍後再試");
+    if (r.status !== 200 || !r.data) {
+      const why = String(r.data && r.data.error || "");
+      throw new Error(SOCIAL_ERR[why] || (/[\u4e00-\u9fff]/.test(why) ? why : "暫時連不上，請稍後再試"));
+    }
     if (entryHook && typeof body.m === "string" && body.m && (op === "entry" && r.data.entry || op === "vote" && Number(body.s) > 0 || op === "note-add")) {
       try {
         entryHook(body.m, String(body.title || ""));
@@ -6255,12 +6260,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!e) return [];
     if (e.vs && e.vs.length) return e.vs;
     return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph })) }] : [];
-  }
-  function viewingFor(e, seen) {
-    const vs = viewingsOf(e);
-    if (!vs.length) return 0;
-    const i = vs.findIndex((v) => v.seen === (seen || "?"));
-    return i >= 0 ? i : /^\d{4}-/.test(seen) ? "new" : 0;
   }
   var POST_IMGS = 4;
   var STREAMS = ["Netflix", "Disney+", "HBO Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
@@ -7582,6 +7581,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     { id: "spam", label: "廣告或無關內容", note: "廣告、洗版，或跟這部片無關" }
   ];
   var SPOILER_RE = /結局|兇手|凶手|真相|死了|死掉|沒死|復活|反轉|爆雷|劇透|幕後黑手|最後.{0,8}(死|活|在一起|分手|贏|輸|是|變成|發現)|原來.{0,8}(是|就是)|其實.{0,8}(是|就是)|彩蛋.{0,6}(是|出現|登場)/;
+  var noteHasContact = (text) => /https?:|www\.|[a-z0-9-]+\.(com|net|org|tw|cc|io|me|ly|gg|xyz|shop|top)\b|\d{8,}|(?:line|ig|telegram|tg|賴)\s*(?:id)?\s*[:：@]/i.test(String(text || "").normalize("NFC").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, " "));
   var noteLooksSpoiler = (text) => SPOILER_RE.test(String(text || ""));
   function noteDate(at) {
     const day = (t) => new Date(t + 8 * 36e5).toISOString().slice(0, 10);
@@ -7998,7 +7998,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.23-0133",
+    version: "2026.12.23-0134",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -13,7 +13,7 @@ const kv = new Map(), pushed = [];
 const hub = {
   env: {}, bump() {}, usageAccount() {}, isAdmin: async () => false, adminPush: async () => 0,
   socialPush: async (to, kind, note) => { pushed.push({ to, kind, title: note.title, body: note.body }); return 1; },
-  state: { storage: { sql, get: async (k) => kv.get(k) } },
+  state: { waitUntil() {}, storage: { sql, get: async (k) => kv.get(k) } },
 };
 const call = async (token, op, body = {}) => { const r = await social(hub, "/social/" + op, { ...(token ? { token } : {}), ...body }); return { st: r.status, ...(await r.json()) }; };
 const login = async (name) => { const token = await sha("token|" + name), uid = await sha("片刻|" + name); kv.set("t:" + (await sha(token)), { uid }); return token; };

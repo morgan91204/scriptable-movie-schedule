@@ -52,6 +52,9 @@ const REPORT_SPOILER = 2; // 幾台裝置檢舉劇透就自動標成可能有雷
 const REPORT_HIDE = 3; // 幾台裝置檢舉就自動隱藏
 /** 整理短評文字：去掉控制字元、看不見的字元，換行和連續空白併成一個空白 */
 /** 貼文、留言的文字拿掉格式記號（**粗體**、*斜體*、~~刪除線~~、行首的 > 和 -），併成一行；>!防雷!< 的那一段不露出來。通知、摘要用 */
+/** 這則貼文算不算進徽章的片數：扣掉空白、標點、表情符號至少 10 個字，而且不是同幾個字一直重複（使用者定的，2026-12） */
+const BADGE_CHARS = 10, BADGE_DAY = 3; // BADGE_DAY：同一天發的最多算幾部片
+const noteCounts = (x) => { const c = String(x || "").match(/[\p{L}\p{N}]/gu) || []; return c.length >= BADGE_CHARS && new Set(c).size >= 4; };
 const plainNote = (x) => String(x == null ? "" : x).replace(/>!.+?!</g, "（防雷）").replace(/\*\*(.+?)\*\*/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*(.+?)\*/g, "$1").replace(/^[ \t]*(?:>|-)[ \t]?/gm, "").replace(/\s*\n\s*/g, " ").trim();
 /** 貼文、留言的文字：可以換行（引用、清單要用），最多 6 行，再多的併進最後一行；每一行裡連續的空白併成一個 */
 const NOTE_LINES = 6;
@@ -218,7 +221,7 @@ export class AccountRpc extends WorkerEntrypoint {
     if (!x) return { error: "bad request" };
     if (Array.from(x).length > (imported ? NOTE_MAX_IMPORT : NOTE_MAX_ACCOUNT)) return { error: "too long" };
     if (noteHasContact(x)) return { error: "no links" };
-    return (await this.movie(m).addNote(dev, x, sp ? 1 : 0, m, true, Number.isInteger(parent) && parent > 0 ? parent : 0)) || { error: "vote first" };
+    return (await this.movie(m).addNote(dev, x, sp ? 1 : 0, m, true, Number.isInteger(parent) && parent > 0 ? parent : 0, !!imported)) || { error: "vote first" };
   }
   /** 回覆某一則（帳號或裝置都可以，不用先評分）。裝置的字數上限跟匿名短評一樣 */
   async noteReply(m, by, text, sp, parent) {
@@ -248,6 +251,17 @@ export class AccountRpc extends WorkerEntrypoint {
   async notes(m, viewer) { return okMovie(m) ? this.movie(m).listNotes(typeof viewer === "string" ? viewer : "", true) : { error: "bad request" }; }
   /** 某個帳號發過的貼文（只有編號和排序、篩選用的欄位），見 Index.postsBy */
   async postsBy(dev, o) { return okAccountDev(dev) ? this.env.INDEX.get(this.env.INDEX.idFromName("all")).postsBy(dev, o && typeof o === "object" ? o : {}) : { error: "bad request" }; }
+  /** 徽章用：這個帳號算數的片（見 Index.badgeFilms）。加欄位以前的舊貼文：順手把那幾部片重新同步（一次最多 20 部），還有沒看完的回 done: false */
+  async badgeFilms(dev, not) {
+    if (!okAccountDev(dev)) return { error: "bad request" };
+    const index = this.env.INDEX.get(this.env.INDEX.idFromName("all"));
+    let r = await index.badgeFilms(dev, not);
+    if (r.unknown.length) {
+      for (const k of r.unknown.slice(0, 20)) { try { await this.movie(k).syncNotes(k, true); } catch (_) {} }
+      r = await index.badgeFilms(dev, not);
+    }
+    return { films: r.films, done: r.ready && !r.unknown.length };
+  }
   async report(m, by, id, why) {
     if (!okMovie(m) || !(okAccountDev(by) || okDevice(by)) || !Number.isInteger(id) || REPORT_WHY.indexOf(why) < 0) return { error: "bad request" };
     return this.movie(m).report(by, id, why, m, true);
@@ -535,6 +549,8 @@ export class Movie extends DurableObject {
     }
     // 事後編輯：ed = 最後一次改內容的時間（0 = 沒改過）；畫面上標「已編輯」
     if (!this.sql.exec("SELECT 1 FROM pragma_table_info('notes') WHERE name = 'ed'").toArray().length) this.sql.exec("ALTER TABLE notes ADD COLUMN ed INTEGER NOT NULL DEFAULT 0");
+    // im = 1：從 Letterboxd 匯入的（不算進徽章的片數，也不標「首位片友」）
+    if (!this.sql.exec("SELECT 1 FROM pragma_table_info('notes') WHERE name = 'im'").toArray().length) this.sql.exec("ALTER TABLE notes ADD COLUMN im INTEGER NOT NULL DEFAULT 0");
     // 推和噓：一個人對一則只有一筆，v = 1 推、-1 噓
     this.sql.exec("CREATE TABLE IF NOT EXISTS note_votes (id INTEGER NOT NULL, dev TEXT NOT NULL, v INTEGER NOT NULL, PRIMARY KEY (id, dev))");
     // 類別回報：一台裝置一部片一筆（g = 逗號隔開的 TMDB 類別代號，排序過）。管理員核可的覆蓋放在 meta 的 og
@@ -592,7 +608,7 @@ export class Movie extends DurableObject {
     // 只搬一部分（同名的兩部片分開）：名單上的人（登入的，網頁伺服器照片單上的編號給的），加上評分時記著這個編號的（沒登入的也算）
     const only = Array.isArray(devs) || fid ? new Set([...(devs || []), ...(fid ? rows.filter((v) => v.fid === fid).map((v) => v.dev) : [])]) : null;
     const votes = rows.filter((v) => !only || only.has(v.dev));
-    const every = all("SELECT id, dev, x, sp, at, hidden, keep, rs, parent, del, ed FROM notes ORDER BY id");
+    const every = all("SELECT id, dev, x, sp, at, hidden, keep, rs, parent, del, ed, im FROM notes ORDER BY id");
     const take = new Set();
     const pick = ids ? new Set(ids) : null; // 有指定貼文編號：只搬那幾則（和它們的回覆），不看是誰寫的
     for (const n of every) if ((pick ? pick.has(n.id) : !only || (only.has(n.dev) && !n.parent)) || take.has(n.parent)) take.add(n.id); // 依編號順序：上層先出現，回覆跟著上層走
@@ -623,7 +639,7 @@ export class Movie extends DurableObject {
         const parent = n.parent ? map[n.parent] || 0 : 0;
         const same = this.sql.exec("SELECT id FROM notes WHERE dev = ? AND x = ? AND at = ? AND parent = ?", n.dev, n.x, n.at, parent).toArray()[0];
         if (same) { map[n.id] = same.id; continue; }
-        this.sql.exec("INSERT INTO notes (dev, x, sp, at, hidden, keep, rs, parent, del, ed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", n.dev, n.x, n.sp, n.at, n.hidden, n.keep, n.rs, parent, n.del, n.ed || 0);
+        this.sql.exec("INSERT INTO notes (dev, x, sp, at, hidden, keep, rs, parent, del, ed, im) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", n.dev, n.x, n.sp, n.at, n.hidden, n.keep, n.rs, parent, n.del, n.ed || 0, n.im || 0);
         map[n.id] = this.sql.exec("SELECT last_insert_rowid() AS id").toArray()[0].id;
         notes++;
       }
@@ -689,11 +705,32 @@ export class Movie extends DurableObject {
   }
   /** 取消評分時：這個人在這部片發的短評刪掉（回覆別人的那些留著：回覆不用先評分） */
   dropNote(dev) { this.dropNotes(this.sql.exec("SELECT id FROM notes WHERE dev = ? AND parent = 0 AND del = 0", dev).toArray().map((r) => r.id)); }
+  /** 貼文、留言旁邊的小標籤（只給網頁版伺服器）：f1 首位片友（這部片在片刻的第一則貼文；匯入的不算）、
+   *  oa 這則留言是發文的人自己寫的、ou 發文的人推了這則留言、r1 這則貼文底下最早的一則留言（發文的人自己留的不算） */
+  noteMarks() {
+    const out = {}, put = (id, k) => { (out[id] ||= {})[k] = 1; };
+    const rows = this.sql.exec("SELECT id, dev, parent, hidden, del, im FROM notes ORDER BY at, id").toArray();
+    const by = new Map(rows.map((r) => [r.id, r]));
+    const first = rows.find((r) => !r.parent && !r.hidden && !r.del);
+    if (first && !first.im && isAccountDev(first.dev)) put(first.id, "f1");
+    const has = new Set(), ups = new Set(this.sql.exec("SELECT v.id, v.dev FROM note_votes v JOIN notes n ON n.id = v.id WHERE v.v = 1 AND n.parent > 0").toArray().map((r) => r.id + "|" + r.dev));
+    for (const r of rows) {
+      if (!r.parent || r.hidden || r.del) continue;
+      let top = by.get(r.parent), i = 0;
+      while (top && top.parent && i++ < 9) top = by.get(top.parent);
+      if (!top || top.del || top.hidden) continue; // 那則貼文已經刪掉、被隱藏：不標
+      if (r.dev === top.dev) { put(r.id, "oa"); continue; }
+      if (ups.has(r.id + "|" + top.dev)) put(r.id, "ou");
+      if (!has.has(top.id)) { has.add(top.id); put(r.id, "r1"); }
+    }
+    return out;
+  }
   /** 這部片的短評（新的在前，最多 200 則；怎麼排由 App 決定）。p = 推減噓，my = 我推（1）或噓（-1）過。
    *  被隱藏的只有作者自己看得到（會標 hidden，讓他知道別人看不到了） */
   listNotes(dev, withAuthor = false) {
     const notes = [];
     const mineVotes = {};
+    const mark = withAuthor ? this.noteMarks() : {};
     if (dev) for (const r of this.sql.exec("SELECT id, v FROM note_votes WHERE dev = ?", dev)) mineVotes[r.id] = r.v;
     // r = 回的是哪一則（沒有就不是回覆）；del = 已刪除的空殼（底下還有回覆）。被隱藏的：作者自己看得到原文；
     // 別人只有在它底下還有回覆時才看到一個「已隱藏」的空殼（不含內容）
@@ -701,7 +738,7 @@ export class Movie extends DurableObject {
       const mine = !!dev && r.dev === dev && !r.del;
       if (r.hidden && !mine && !r.kids) continue;
       const shell = r.del || (r.hidden && !mine);
-      notes.push({ id: r.id, x: shell ? "" : r.x, sp: shell ? 0 : r.sp ? 1 : 0, s: shell ? 0 : r.s, at: r.at, p: shell ? 0 : r.p, ...(r.parent ? { r: r.parent } : {}), ...(r.del ? { del: 1 } : {}), ...(r.ed && !shell ? { ed: 1 } : {}), ...(mineVotes[r.id] && !shell ? { my: mineVotes[r.id] } : {}), ...(mine ? { mine: 1 } : {}), ...(r.hidden ? { hidden: 1 } : {}), ...(withAuthor && !shell && isAccountDev(r.dev) ? { a: r.dev.slice(2) } : {}) });
+      notes.push({ id: r.id, x: shell ? "" : r.x, sp: shell ? 0 : r.sp ? 1 : 0, s: shell ? 0 : r.s, at: r.at, p: shell ? 0 : r.p, ...(r.parent ? { r: r.parent } : {}), ...(r.del ? { del: 1 } : {}), ...(r.ed && !shell ? { ed: 1 } : {}), ...(mineVotes[r.id] && !shell ? { my: mineVotes[r.id] } : {}), ...(mine ? { mine: 1 } : {}), ...(r.hidden ? { hidden: 1 } : {}), ...(withAuthor && !shell && isAccountDev(r.dev) ? { a: r.dev.slice(2) } : {}), ...(!shell && mark[r.id] ? mark[r.id] : {}) });
     }
     const reported = dev ? this.sql.exec("SELECT id FROM note_reports WHERE dev = ?", dev).toArray().map((r) => r.id) : [];
     return { notes, reported, max: NOTES_PER_FILM };
@@ -721,7 +758,7 @@ export class Movie extends DurableObject {
   }
   /** 新增一則短評，或回覆某一則（parent）。短評要先評過分、同一部片一個人最多 NOTES_PER_FILM 則；
    *  回覆不用先評分、一個人最多 REPLIES_PER_FILM 則。內容跟自己之前的一樣不重複加。回傳 null = 還沒評分；{ error } = 不行的原因 */
-  async addNote(dev, x, sp, key, withAuthor = false, parent = 0) {
+  async addNote(dev, x, sp, key, withAuthor = false, parent = 0, imported = false) {
     let target = null; // 被回覆的那一則（發通知用）
     if (parent) {
       const p = this.sql.exec("SELECT id, parent, dev, x FROM notes WHERE id = ? AND hidden = 0 AND del = 0", parent).toArray()[0];
@@ -735,7 +772,7 @@ export class Movie extends DurableObject {
     const mine = this.sql.exec("SELECT x, parent FROM notes WHERE dev = ? AND del = 0", dev).toArray();
     if (mine.some((r) => r.x === x && (r.parent || 0) === parent)) return { error: "duplicate" };
     if (mine.filter((r) => (parent ? r.parent : !r.parent)).length >= (parent ? REPLIES_PER_FILM : NOTES_PER_FILM)) return { error: parent ? "too many replies" : "too many notes" };
-    this.sql.exec("INSERT INTO notes (dev, x, sp, at, parent) VALUES (?, ?, ?, ?, ?)", dev, x, sp, Date.now(), parent);
+    this.sql.exec("INSERT INTO notes (dev, x, sp, at, parent, im) VALUES (?, ?, ?, ?, ?, ?)", dev, x, sp, Date.now(), parent, imported ? 1 : 0);
     await this.syncNotes(key);
     return { ...this.listNotes(dev, withAuthor), ...(withAuthor && target ? { t: target } : {}) };
   }
@@ -844,8 +881,8 @@ export class Movie extends DurableObject {
       if (r.hidden || Object.keys(why).length) flagged.push({ id: r.id, x: r.x, sp: r.sp ? 1 : 0, hidden: r.hidden ? 1 : 0, keep: r.keep ? 1 : 0, why, p: r.p, at: r.at });
     }
     // 帳號發的貼文（不含留言）：總表另外記「誰在哪部片發了哪一則」，個人的貼文清單才能照每一則的時間排、篩選
-    const posts = this.sql.exec("SELECT n.id, n.dev, n.sp, n.at, n.hidden, COALESCE(v.score, n.rs, 0) AS s FROM notes n LEFT JOIN votes v ON v.dev = n.dev WHERE n.del = 0 AND COALESCE(n.parent, 0) = 0 AND substr(n.dev, 1, 2) = 'u_' ORDER BY n.id DESC LIMIT 500").toArray()
-      .map((r) => ({ id: r.id, dev: r.dev, sp: r.sp ? 1 : 0, at: r.at, hidden: r.hidden ? 1 : 0, s: r.s || 0 }));
+    const posts = this.sql.exec("SELECT n.id, n.dev, n.x, n.im, n.sp, n.at, n.hidden, COALESCE(v.score, n.rs, 0) AS s FROM notes n LEFT JOIN votes v ON v.dev = n.dev WHERE n.del = 0 AND COALESCE(n.parent, 0) = 0 AND substr(n.dev, 1, 2) = 'u_' ORDER BY n.id DESC LIMIT 500").toArray()
+      .map((r) => ({ id: r.id, dev: r.dev, sp: r.sp ? 1 : 0, at: r.at, hidden: r.hidden ? 1 : 0, s: r.s || 0, q: !r.im && noteCounts(r.x) ? 1 : 0 }));
     try {
       await this.env.INDEX.get(this.env.INDEX.idFromName("all")).putNotes(key, visible, flagged, posts);
     } catch (e) {
@@ -978,6 +1015,8 @@ export class Index extends DurableObject {
     // 帳號發的貼文（不含留言）：誰（dev）在哪部片（k）發了哪一則（id）、發文時間、有沒有雷、那時的分數、有沒有被隱藏。內容不放這裡
     this.sql.exec("CREATE TABLE IF NOT EXISTS posts (k TEXT NOT NULL, id INTEGER NOT NULL, dev TEXT NOT NULL, at INTEGER NOT NULL, sp INTEGER NOT NULL DEFAULT 0, s INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (k, id))");
     this.sql.exec("CREATE INDEX IF NOT EXISTS posts_dev ON posts (dev, at)");
+    // q = 算不算進徽章的片數（1 算、0 不算、-1 = 加這一欄以前的舊資料，還沒看過內容）
+    if (!this.sql.exec("SELECT 1 FROM pragma_table_info('posts') WHERE name = 'q'").toArray().length) this.sql.exec("ALTER TABLE posts ADD COLUMN q INTEGER NOT NULL DEFAULT -1");
     // 心得標籤的欄位（後來才加的）
     if (!this.sql.exec("SELECT v FROM meta WHERE k = 'tags'").toArray().length) {
       ctx.storage.transactionSync(() => {
@@ -996,7 +1035,7 @@ export class Index extends DurableObject {
     else this.sql.exec("INSERT INTO notes (k, v, f) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, f = excluded.f", key, JSON.stringify(visible), JSON.stringify(flagged));
     if (Array.isArray(posts)) this.ctx.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM posts WHERE k = ?", key);
-      for (const p of posts) this.sql.exec("INSERT INTO posts (k, id, dev, at, sp, s, hidden) VALUES (?, ?, ?, ?, ?, ?, ?)", key, p.id, p.dev, p.at, p.sp ? 1 : 0, p.s || 0, p.hidden ? 1 : 0);
+      for (const p of posts) this.sql.exec("INSERT INTO posts (k, id, dev, at, sp, s, hidden, q) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", key, p.id, p.dev, p.at, p.sp ? 1 : 0, p.s || 0, p.hidden ? 1 : 0, p.q ? 1 : 0);
     });
   }
   /** 某個帳號的貼文（一則一筆，只有編號和排序、篩選要用的欄位，內容還是向那部片拿）。
@@ -1018,6 +1057,22 @@ export class Index extends DurableObject {
     else if (o.sort === "score+") rows.sort((a, b) => a.s - b.s || b.at - a.at || b.id - a.id);
     const offset = Math.max(0, Number(o.offset) || 0), limit = Math.max(1, Math.min(5000, Number(o.limit) || 20));
     return { ready, total: rows.length, all: mine.length, years, rows: rows.slice(offset, offset + limit).map((r) => ({ k: r.k, id: r.id, at: r.at, sp: r.sp, s: r.s, ...(r.hidden ? { hidden: 1 } : {}) })) };
+  }
+  /** 徽章用：這個帳號寫過貼文、算數的片，照第一次算進去的順序（一部片算一次、同一天最多 BADGE_DAY 部；被隱藏的、not 裡的不算）。
+   *  unknown = 還沒看過內容的舊貼文在哪幾部片（呼叫的人重新同步那幾部之後再問一次） */
+  badgeFilms(dev, not = []) {
+    const skip = new Set(Array.isArray(not) ? not.map(String) : []), unknown = new Set(), seen = new Set(), day = {}, films = [];
+    for (const r of this.sql.exec("SELECT k, id, at, q FROM posts WHERE dev = ? AND hidden = 0 ORDER BY at, id LIMIT 5000", dev)) {
+      if (skip.has(r.k) || seen.has(r.k)) continue;
+      if (r.q === -1) { unknown.add(r.k); continue; }
+      if (!r.q) continue;
+      const d = Math.floor((r.at + 8 * 3600e3) / 864e5);
+      if ((day[d] || 0) >= BADGE_DAY) continue;
+      day[d] = (day[d] || 0) + 1;
+      seen.add(r.k);
+      films.push({ k: r.k, at: r.at });
+    }
+    return { ready: this.sql.exec("SELECT 1 FROM meta WHERE k = 'posts_ready'").toArray().length > 0, films, unknown: [...unknown] };
   }
   /** 補登舊貼文用：有短評的片名鍵，從 after 之後拿 n 個（照字母順序，可以分批、可以重跑） */
   noteKeys(after, n) { return this.sql.exec("SELECT k FROM notes WHERE k > ? ORDER BY k LIMIT ?", String(after || ""), n).toArray().map((r) => r.k); }
