@@ -5619,9 +5619,10 @@ class App {
       quit();
       await this.ui.toast(again ? "草稿已更新" : f ? `已存成草稿；草稿最多 ${POST_DRAFTS} 篇，最舊的那篇拿掉了` : "已存成草稿，下次按「＋」可以接著寫");
     };
-    const addPhotos = async (v?: Record<string, string>) => {
+    const depth = this.stack.length;
+    const addPhotos = (v?: Record<string, string>) => {
       keep(v);
-      await this.uploadPostPhotos(POST_IMGS - d.ph.length - this.postUp, (url) => { if (d.ph.indexOf(url) < 0 && d.ph.length < POST_IMGS) d.ph = [...d.ph, url]; }, (n) => { this.postUp = Math.max(0, this.postUp + n); });
+      this.uploadPostPhotos(POST_IMGS - d.ph.length - this.postUp, (url) => { if (d.ph.indexOf(url) < 0 && d.ph.length < POST_IMGS) d.ph = [...d.ph, url]; }, (n) => { this.postUp = Math.max(0, this.postUp + n); }, () => this.postDraft === d && this.stack.length === depth).catch(() => undefined); // 在背景傳、不等它：等的話畫面要全部傳完才會重畫，看不到「上傳中…」
     };
     const mine = (v?: Record<string, string>) => { keepDay(v); this.go(() => this.entryView(d.title), "讀取中…"); };
     const locked = !!(ok.v || ok.s || ok.priv || d.sent || d.gifts.some((g) => g.ok)); // 已經存了一部分：不能再換片
@@ -8075,11 +8076,12 @@ class App {
     );
   }
   /** 把選的照片縮小、上傳（貼文、留言共用；跟特典照片共用每天 20 張）。一張傳好就呼叫一次 got */
-  async uploadPostPhotos(max: number, got: (url: string) => void, busy: (n: number) => void): Promise<void> {
+  async uploadPostPhotos(max: number, got: (url: string) => void, busy: (n: number) => void, on?: () => boolean /* 還在那一頁：框裡有字也重畫（同一頁重畫會留住正在打的字） */): Promise<void> {
+    const redraw = async () => { if (!on || !on()) return this.redrawSoon(); for (let i = 0; i < 20 && on(); i++) { if (await this.ui.refresh(true).catch(() => false)) return; await sleep(150); } };
     const G = globalThis as any, files: { data: ArrayBuffer }[] = (G.__files || []).slice(0, Math.max(0, max)); G.__files = null;
     if (!files.length) return;
     busy(files.length);
-    await this.redrawSoon();
+    await redraw();
     for (const f of files) {
       try { got((await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false, kind: "post" })).url); }
       catch (err) {
@@ -8087,7 +8089,7 @@ class App {
         await this.ui.toast(/too many uploads/.test(m) ? "今天上傳太多張了（每天 20 張）" : /host|imgbb/.test(m) ? "圖床暫時不能用，請稍後再試" : /too large/.test(m) ? "照片太大" : /need|login|auth/i.test(m) ? "登入後才能放照片" : "照片上傳失敗：" + m).catch(() => undefined);
       }
       busy(-1);
-      await this.redrawSoon();
+      await redraw();
     }
   }
   noteReset() { this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; this.noteShown = []; this.noteReplyTo = 0; this.noteReplyDraft = ""; this.cardMenu = ""; this.noteFocus = null; this.noteDelAsk = null; }
