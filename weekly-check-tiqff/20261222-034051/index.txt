@@ -1,0 +1,4 @@
+01.html 200 36440 https://tiqff.org.tw/Festival.aspx
+02.html 200 30295 https://tiqff.org.tw/News.aspx
+03.html 200 36416 https://tiqff.org.tw/Festival.aspx?ID=1567
+04.html 200 36416 https://tiqff.org.tw/Festival.aspx?ID=1561
