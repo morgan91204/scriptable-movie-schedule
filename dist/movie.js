@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.22-0827
+// @movie-schedule-app 電影行程 v2026.12.22-0840
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2793,7 +2793,8 @@ var CHANGELOG = [
     items: [
       { kind: "better", text: "還沒正式上映、只是先排了搶先場、口碑場、海報場的片，不再寫「上映中」：清單上標「搶先場」和真正的上映日，電影頁也寫上映日。這種片場次結束後會留在即將上映，到上映日為止" },
       { kind: "better", text: "影展片之後要在院線上映的，影展片那一頁會寫上映日，下面多一列可以直接到院線的頁面" },
-      { kind: "better", text: "清單、搜尋結果、收藏上的上映日，不是今年的會寫出年份（例如「2027/2/26 上映」），不會被看成今年" }
+      { kind: "better", text: "清單、搜尋結果、收藏上的上映日，不是今年的會寫出年份（例如「2027/2/26 上映」），不會被看成今年" },
+      { kind: "better", text: "電影頁籤的搜尋：切到影展時搜尋的字會留著（以前只有現正上映、即將上映、歷年電影之間會留），找不到時會寫是哪一類找不到" }
     ]
   },
   {

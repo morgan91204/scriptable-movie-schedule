@@ -5552,7 +5552,7 @@ class App {
   async openDevNote(e: { tag: string; url: string }): Promise<void> {
     const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
     if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
-    if (kind === "flist") { this.movieMode = "fest"; return this.switchTab("movies"); }
+    if (kind === "flist") { this.movieMode = "fest"; this.movieQuery = ""; return this.switchTab("movies"); } // 搜尋字四個分類共用：從通知進來要看的是片單，不留著上次搜的字
     if (kind === "cweek") return this.switchTab("cinemas"); // 收藏影城本週新片：開影城分頁（收藏的影城在最上面）
     const tab = (/[?&]tab=(\w+)/.exec(e.url || "") || [])[1];
     if (tab === "activity" && !signedIn()) return void (await this.ui.toast("登入後才看得到這則通知的內容"));
@@ -9144,7 +9144,7 @@ class App {
   }
 
   // ── 依電影找 ──
-  movieQuery = "";
+  movieQuery = ""; // 電影頁籤的搜尋字：現正上映、即將上映、歷年電影、影展四個分類共用（使用者定的，2026-12），切換分類時留著；影展找的是那一年所有影展的片名
   soonWhen = ""; // 即將上映的篩選：上映時間（"" 全部、"2w" 兩週內、"2026-12" 某個月）
   soonState = ""; // 場次狀態（"" 全部、"open" 可查場次、"wait" 尚未開放）
   soonShut: string[] = []; // 收合起來的月份
@@ -9219,7 +9219,6 @@ class App {
   // ── 影展 ──
   festId = ""; // 看哪一個影展（同時有兩個以上時可以切換）
   festDate = ""; // 看哪一天（空 = 今天或影展第一天）
-  festQuery = ""; // 影展裡搜尋片名（搜這一年的所有影展）
   festTab = ""; // 看「進行中・即將開始」(live) 還是「已結束」(past)；空的 = 自動
   festYear = 0; // 看哪一年（0 = 今年；今年還沒有就是最近有資料的那一年）
   async festivalListView(): Promise<string> {
@@ -9236,7 +9235,7 @@ class App {
     const dates = festivalDates(f);
     const date = dates.indexOf(this.festDate) >= 0 ? this.festDate : festivalDefaultDate(f);
     const day = festivalDay(f, date);
-    const hits = this.festQuery.trim() ? festivalSearch(list, this.festQuery) : null;
+    const hits = this.movieQuery.trim() ? festivalSearch(list, this.movieQuery) : null;
     // 小圖跟影展片那一頁同一張（管理員指定的海報優先，沒有才是影展的劇照）
     const fThumb = await this.listThumbs((hits ? hits.map((x) => x.film) : day.map((x) => x.film)).map((film) => ({ key: film.id + "|" + film.title, job: () => festPoster(film.title, film.poster) })), 300);
     const thisYear = Number(todayTPE().slice(0, 4));
@@ -9266,11 +9265,11 @@ class App {
     return (
       <Page title="依電影找場次" subtitle={`${f.name}｜${festivalStatusLine(f)}`} onBack={() => this.back()}>
         {this.movieModeChips()}
-        <Search mag value={this.festQuery} placeholder={`搜尋 ${year} 年影展的片名`} onInput={(t) => { this.festQuery = t; }} />
+        <Search mag value={this.movieQuery} placeholder={`搜尋 ${year} 年影展的片名`} onInput={(t) => { this.movieQuery = t; }} />
         {festBar}
         {festSheet}
         {hits ? (
-          <Section title={`「${this.festQuery.trim()}」｜${hits.length} 部`} hint="搜尋這一年所有影展的片名，不分日期。清空搜尋欄就回到每天的片單。">
+          <Section title={`「${this.movieQuery.trim()}」｜${hits.length} 部`} hint="搜尋這一年所有影展的片名，不分日期。清空搜尋欄就回到每天的片單。">
             {hits.map(({ f: hf, film, sessions }) => (
               <Item
                 thumb={fThumb(film.id + "|" + film.title)}
@@ -9281,7 +9280,9 @@ class App {
             ))}
           </Section>
         ) : null}
-        {hits && !hits.length ? <Empty icon="🎞" text="這一年的影展裡找不到這個片名" /> : null}
+        {/* 跟其他三個分類同一種做法：找不到時「在全部電影和影城裡找」放在「找不到」的上面，有結果時放在結果下面 */}
+        {hits ? this.searchAllLink(this.movieQuery.trim()) : null}
+        {hits && !hits.length ? <div class="empty-near"><Empty icon="🎞" text={`${year} 年的影展找不到相符的電影`} /></div> : null}
         {hits ? null : (
           <>
           <Section title="日期">
