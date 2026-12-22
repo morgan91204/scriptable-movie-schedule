@@ -1209,7 +1209,7 @@ window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).pers
 // 登入：整頁跳到 Google，回來時身分憑證在網址的 # 後面（不經過伺服器的網址紀錄）；拿它跟我們的伺服器換一張登入憑證存在這台。
 const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const PUSH_SENT = "ms:push-sent"; // 上次送給通知伺服器的內容（雜湊）和時間
-const SY = { token: "ms:sync-token", at: "ms:sync-at", nonce: "ms:sync-nonce", email: "ms:sync-email", name: "ms:sync-name" };
+const SY = { token: "ms:sync-token", at: "ms:sync-at", nonce: "ms:sync-nonce", email: "ms:sync-email", name: "ms:sync-name", back: "ms:sync-back" };
 /** 從 Google 的身分憑證裡讀出 email（只留在這台裝置上，給設定頁顯示「現在登入的是哪個帳號」；伺服器不存） */
 const claimsOf = (idToken: string): any => {
   try {
@@ -1227,6 +1227,19 @@ const syncPost = async (path: string, body: Record<string, unknown>): Promise<an
   if (r.status === 401 && path !== "login" && path !== "admin-key") lsSet(SY.token, ""); // 登入憑證失效（在別台按了「刪除並登出」）
   return r.json();
 };
+const newNonce = (): string => { const raw = new Uint8Array(16); crypto.getRandomValues(raw); return Array.from(raw).map((x) => x.toString(16).padStart(2, "0")).join(""); };
+const googleUrl = (nonce: string, origin: string, state = ""): string => "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: origin + "/api/auth/google", response_type: "id_token", scope: "openid email profile", nonce, prompt: "select_account", ...(state ? { state } : {}) }).toString();
+/** App 版：開系統的登入視窗拿身分憑證（ios-app 的 SignInPlugin.swift）。Google 登入完由伺服器的 /api/auth/google 交回 App（web/worker.js，state=app） */
+async function shellIdentity(p: "apple" | "google"): Promise<{ idToken: string; nonce: string; code: string; name: string } | "cancel" | "fail"> {
+  const plug = capPlugin("SignIn"), nonce = newNonce();
+  if (!plug) return "fail";
+  try {
+    if (p === "apple") { const r = await plug.apple({ nonce }); return { idToken: String(r.idToken || ""), nonce, code: String(r.code || ""), name: String(r.name || "").slice(0, 60) }; }
+    const r = await plug.web({ url: googleUrl(nonce, API_BASE, "app") });
+    const h = new URLSearchParams(String(r.url || "").split("#")[1] || ""), idToken = h.get("id_token") || "";
+    return idToken ? { idToken, nonce, code: "", name: "" } : h.get("error") === "access_denied" ? "cancel" : "fail";
+  } catch (e) { return String((e as any)?.code || (e as any)?.message || "") === "cancel" ? "cancel" : "fail"; }
+}
 g.__sync = {
   on: () => !!lsGet(SY.token),
   token: () => lsGet(SY.token) || "",
@@ -1234,13 +1247,41 @@ g.__sync = {
   gname: () => (lsGet(SY.token) ? lsGet(SY.name) || "" : ""),
   at: () => Number(lsGet(SY.at)) || 0,
   setAt: (at: number) => lsSet(SY.at, String(at || "")),
-  login(admin?: boolean) {
-    // App 版：Google 不讓 App 裡的網頁直接登入，要等系統登入視窗接上（docs/app-store-plan.md 第 2 階段）
-    if (SHELL) { try { (window as any).__toast?.("App 版還不能登入，要用登入功能請先開網頁版 movietimetw.com"); } catch (_) {} return; }
-    const raw = new Uint8Array(16); crypto.getRandomValues(raw);
-    const nonce = Array.from(raw).map((x) => x.toString(16).padStart(2, "0")).join("");
+  login() {
+    if (SHELL) { (window as any).__loginPick?.(); return; } // App 版：先選用 Google 還是 Apple（src/main.tsx 的 loginView）
+    const nonce = newNonce();
     lsSet(SY.nonce, nonce);
-    location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: location.origin + "/api/auth/google", response_type: "id_token", scope: "openid email profile", nonce, prompt: "select_account" }).toString();
+    location.href = googleUrl(nonce, location.origin);
+  },
+  /** App 版有哪幾種登入方式（網頁版的 Apple 登入還沒做） */
+  ways: (): ("apple" | "google")[] => (SHELL && capPlugin("SignIn") ? ["apple", "google"] : []),
+  /** App 版登入：成功後重新載入，跟網頁版從 Google 回來走同一條路（finish）。回傳 "ok"／"cancel"／"fail" */
+  async loginWith(p: "apple" | "google"): Promise<string> {
+    const id = await shellIdentity(p);
+    if (typeof id === "string") return id;
+    const r = await syncPost("login", { p, id_token: id.idToken, nonce: id.nonce, code: id.code }).catch(() => null);
+    if (!r || !r.token) return "fail";
+    lsSet(SY.token, r.token);
+    lsSet(SY.email, emailOf(id.idToken));
+    lsSet(SY.name, id.name || nameOf(id.idToken));
+    lsSet(SY.at, "");
+    try { sessionStorage.setItem(SY.back, "1"); } catch (_) {}
+    location.reload();
+    return "ok";
+  },
+  /** 把另一種登入方式連結到現在的帳號（App 版）。成功回傳 { ways, data }（data = 那一種原本同步的設定），按了取消回 null，不行就丟出原因 */
+  async link(p: "apple" | "google"): Promise<{ ways: any; data: unknown } | null> {
+    const id = await shellIdentity(p);
+    if (id === "cancel") return null;
+    if (typeof id === "string") throw new Error("沒有連結成功，請再試一次");
+    const r = await syncPost("link", { token: lsGet(SY.token), p, id_token: id.idToken, nonce: id.nonce, code: id.code }).catch(() => null);
+    if (!r || !r.ok) throw new Error((r && r.error !== "not signed in" && r.error) || "沒有連結成功，請再試一次");
+    return { ways: r.ways, data: r.data };
+  },
+  async unlink(): Promise<any> {
+    const r = await syncPost("unlink", { token: lsGet(SY.token) }).catch(() => null);
+    if (!r || !r.ok) throw new Error("沒有取消成功，請再試一次");
+    return r.ways;
   },
   /** 管理金鑰登入：給進不了 Google 登入的裝置用。成功後這台就有管理員權限（不帶 email／名稱，只是一張管理憑證） */
   async adminKey(key: string): Promise<boolean> {
@@ -1254,6 +1295,7 @@ g.__sync = {
   },
   /** 剛從 Google 回來的話，把登入完成：回傳 "ok"／"fail"；不是剛回來回傳 "" */
   async finish(): Promise<string> {
+    if (SHELL) { let b = ""; try { b = sessionStorage.getItem(SY.back) || ""; sessionStorage.removeItem(SY.back); } catch (_) {} return b && lsGet(SY.token) ? "ok" : ""; }
     const h = new URLSearchParams(location.hash.replace(/^#/, ""));
     const idToken = h.get("id_token"), err = h.get("error");
     if (!idToken && !err) return "";
@@ -1283,10 +1325,10 @@ g.__sync = {
     return !!(r && r.ok);
   },
   /** 這張登入憑證是不是管理員的 */
-  async who(): Promise<{ admin: boolean } | null> {
+  async who(): Promise<{ admin: boolean; ways: { main: string; google: boolean; apple: boolean } | null } | null> {
     if (!lsGet(SY.token)) return null;
     const r = await syncPost("who", { token: lsGet(SY.token) }).catch(() => null);
-    return r && r.ok ? { admin: !!r.admin } : null;
+    return r && r.ok ? { admin: !!r.admin, ways: r.ways || null } : null;
   },
   /** 管理員專區的其他動作：path = "fb"（意見回饋）／"admins"（管理員名單） */
   async adm(path: string, body: Record<string, unknown>): Promise<any> {

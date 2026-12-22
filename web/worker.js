@@ -136,7 +136,11 @@ async function route(req, env, ctx) {
   if (url.pathname.startsWith("/api/feedback/")) return handleFeedback(req, env, url.pathname);
   if (url.pathname.startsWith("/api/social/")) return handleSocial(req, env, url.pathname);
   // Google 登入完會回到這裡，身分憑證放在網址的 # 後面（不會送到伺服器）：原封不動帶回首頁，由網頁自己處理
-  if (url.pathname === "/api/auth/google") return new Response('<!doctype html><meta charset="utf-8"><title>片刻</title><script>location.replace("/"+location.hash)</script>', { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  // iPhone App 的系統登入視窗（state=app）：交回 App（自訂網址，只有開這個視窗的 App 收得到）；沒有自動回去的話按得到按鈕
+  if (url.pathname === "/api/auth/google") return new Response(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>片刻</title><body style="font:17px -apple-system,sans-serif;margin:0;padding:64px 16px;text-align:center"><script>
+var app=new URLSearchParams(location.hash.slice(1)).get("state")==="app",to=app?"com.movietimetw.app:/auth"+location.hash:"/"+location.hash;
+if(app){var a=document.createElement("a");a.href=to;a.textContent="回到片刻";document.body.appendChild(a)}
+location.replace(to)</script></body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   // 以前首頁指到帶版本號的 /app.<版本>.js；現在首頁是靜態檔、指到 /app.js。還留著舊網址的頁面轉過去
   if (/^\/app\.[\w.-]+\.js$/.test(url.pathname)) return Response.redirect(new URL("/app.js", url).href, 302);
   // 分享連結（/s?…）：首頁換上那部片、那位影人、那間影城、那個人的預覽標題和圖（web/og.js）；預覽圖本身在 /og/…

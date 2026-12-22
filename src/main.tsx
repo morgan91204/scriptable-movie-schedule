@@ -205,6 +205,11 @@ function verLabel(label: string): string {
   return ev ? <span class="ev-wrap">{rest ? <span>{esc(rest)}</span> : null}<span class="ev-tag">{esc(ev)}</span></span> : esc(tidyLabel(label));
 }
 
+/** iPhone App（Capacitor 殼）裡：登入有 Apple、Google 兩種，按鈕只寫「登入」 */
+const inShell = (): boolean => !!(globalThis as any).__shell;
+const LOGIN = (): string => (inShell() ? "登入" : "用 Google 登入");
+interface LoginWays { main: "apple" | "google"; google: boolean; apple: boolean }
+
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -1369,6 +1374,7 @@ class App {
     const sy = this.sync();
     if (!sy) return;
     setSiteBase(String((globalThis as any).__api || (globalThis as any).location?.origin || "")); // App 版：打正式站（web/shim.ts 的 API_BASE）
+    (globalThis as any).__loginPick = () => { this.linkErr = ""; this.go(() => this.loginView()); }; // App 版按登入：先選用 Apple 還是 Google
     setAccount(() => sy.token()); // 登入的人：評分、貼文改用帳號身分
     setNotesViaSite(true); // 貼文經過自己的伺服器讀（才有作者的暱稱）
     setSettingsSavedHook(() => {
@@ -1481,7 +1487,7 @@ class App {
     if (!sy.on())
       return (
         <Section title="帳號" hint="登入後：收藏和設定會跟著帳號走；評過的片會記在你的個人頁；可以取暱稱、公開個人頁、追蹤別人。不登入也能照常使用。登入即表示同意服務條款（設定 → 關於片刻）。">
-          <Item icon="👤" title="用 Google 登入" subtitle="同步收藏、記錄看過的片、追蹤片友" accent onTap={() => sy.login()} />
+          <Item icon="👤" title={LOGIN()} subtitle="同步收藏、記錄看過的片、追蹤片友" accent onTap={() => sy.login()} />
         </Section>
       );
     if (!this.meMem || Date.now() - this.meMem.at > 60e3) {
@@ -1554,11 +1560,11 @@ class App {
     if (!sy) return "";
     return (
       <Section title="同步">
-        <Item icon="🔄" title="用 Google 帳號同步" subtitle={sy.on() ? "收藏和設定有變動會自動同步" : "讓主畫面的 App 和瀏覽器用同一份收藏"} right={sy.on() ? "已登入" : "未登入"} onTap={() => this.go(() => this.syncView())} />
+        <Item icon="🔄" title={inShell() ? "帳號同步" : "用 Google 帳號同步"} subtitle={sy.on() ? "收藏和設定有變動會自動同步" : "讓主畫面的 App 和瀏覽器用同一份收藏"} right={sy.on() ? "已登入" : "未登入"} onTap={() => this.go(() => this.syncView())} />
       </Section>
     );
   }
-  syncWho: { admin: boolean } | null = null; // 這次登入是不是管理員（這次開啟問過一次就記著）
+  syncWho: { admin: boolean; ways?: LoginWays | null } | null = null; // 這次登入是不是管理員（這次開啟問過一次就記著）
 
 
   // ── 我的片單、個人頁、追蹤（只有網頁版；要用 Google 登入）──
@@ -1953,7 +1959,7 @@ class App {
             <Section>
               {ME_PERKS.map(([ic, t, d]) => <div class="item me-perk"><span class="me-perk-i" aria-hidden="true">{lucide(ic, 20)}</span><div><b>{t}</b><span>{d}</span></div></div>)}
             </Section>
-            <div class="me-login"><Button label="用 Google 登入" onTap={() => sy && sy.login()} /></div>
+            <div class="me-login"><Button label={LOGIN()} onTap={() => sy && sy.login()} /></div>
             <p class="hint">不登入也能查場次、收藏和匿名評分。登入即表示同意服務條款（設定 → 關於片刻）。</p>
           </>
       );
@@ -2468,24 +2474,24 @@ class App {
   upForgetAsk = 0;
   askLogin(): void {
     const sy = this.sync();
-    if (!sy || sy.on() || (globalThis as any).__shell) return; // App 版的登入還沒接上，不主動問
+    if (!sy || sy.on()) return;
     this.go(() => (
       <Page title="歡迎使用片刻" onBack={() => this.back()}>
         <Section>
           <div class="nb-ask">
             <div class="nb-ico" aria-hidden="true">{emojiIcon("👤", 20) || "👤"}</div>
-            <b>用 Google 帳號登入</b>
+            <b>{inShell() ? "登入片刻" : "用 Google 帳號登入"}</b>
             <p>不登入也能查場次。登入之後多這些：</p>
           </div>
           <Item icon="💾" title="紀錄不會不見" subtitle="收藏、評分、看過的片存在帳號裡，換手機或重裝都還在" chevron={false} />
           <Item icon="🎞" title="自己的個人頁" subtitle="評過分、發過文的片集中在一起，還能記觀影日期" chevron={false} />
           <Item icon="👥" title="跟大家互動" subtitle="取暱稱、追蹤片友、看他們最近看了什麼；有人回覆你會通知" chevron={false} />
           <div class="nt-form">
-            <Button label="用 Google 登入" onTap={() => sy.login()} />
+            <Button label={LOGIN()} onTap={() => sy.login()} />
             <Button label="先不用" kind="secondary" onTap={() => this.back()} />
           </div>
         </Section>
-        <p class="hint">在瀏覽器登入過，這裡也要再登入一次（主畫面的片刻是另一份），登入後收藏、看過的片和設定會自動帶回來。</p>
+        <p class="hint">{inShell() ? "在網頁版登入過的，用同一種方式登入，收藏、看過的片和設定會自動帶回來。" : "在瀏覽器登入過，這裡也要再登入一次（主畫面的片刻是另一份），登入後收藏、看過的片和設定會自動帶回來。"}</p>
         <p class="hint">伺服器只存帳號的識別碼（經過雜湊），email 只留在這台裝置上顯示用。之後也可以在「設定」最上面登入。</p>
       </Page>
     ));
@@ -2809,7 +2815,7 @@ class App {
             </div>
           </Section>
         ) : null}
-        <Section title="基本資料" hint={(!user && suggest.length >= 2 ? "暱稱先填了 Google 帳號的名稱，是本名的話建議換一個。" : "") + "暱稱 2～16 個字（中英文、數字、底線），不能重複或冒用他人，14 天內只能改一次。自我介紹最多 80 個字、4 行，不能放連結。"}>
+        <Section title="基本資料" hint={(!user && suggest.length >= 2 ? "暱稱先填了你帳號的名稱，是本名的話建議換一個。" : "") + "暱稱 2～16 個字（中英文、數字、底線），不能重複或冒用他人，14 天內只能改一次。自我介紹最多 80 個字、4 行，不能放連結。"}>
           <label class="pe-row"><span>暱稱</span><input name="n" maxlength="16" autocomplete="off" autocapitalize="off" value={d.name} placeholder="例如：愛看片的小明" /></label>
           <label class="pe-row ml"><span>自我介紹</span><textarea name="b" rows="3" maxlength="80" autocomplete="off" placeholder="選填，可以換行">{esc(d.bio)}</textarea></label>
         </Section>
@@ -3044,7 +3050,7 @@ class App {
     const canInstall = !this.isStandalone() && !(globalThis as any).__installed;
     return (
       <Section title="你也可以用片刻" hint="片刻是查台灣電影場次、記錄看過電影的網站，不用下載，不登入也能查場次。">
-        <Item icon="🎞" title="建立自己的個人頁" subtitle="用 Google 登入，記下看過的電影、評分和特典" onTap={() => sy.login()} />
+        <Item icon="🎞" title="建立自己的個人頁" subtitle="登入後，記下看過的電影、評分和特典" onTap={() => sy.login()} />
         <Item icon="🎬" title="查電影場次" subtitle="上映中、即將上映，各影城今天的時刻" onTap={() => this.switchTab("movies")} />
         {canInstall ? <Item icon="📲" title="加到主畫面" subtitle="像 App 一樣開啟，還能收通知" onTap={() => this.go(() => this.installView())} /> : null}
       </Section>
@@ -5169,7 +5175,7 @@ class App {
       return (
         <Page title="社群">
           <Section hint="登入後可以追蹤別人、看他們最近看了什麼。">
-            <Item icon="👤" title="用 Google 登入" subtitle="登入後才有動態" accent onTap={() => sy && sy.login()} />
+            <Item icon="👤" title={LOGIN()} subtitle="登入後才有動態" accent onTap={() => sy && sy.login()} />
           </Section>
         </Page>
       );
@@ -6097,7 +6103,7 @@ class App {
       <Page title="通知" onBack={() => this.back()}>
         {this.pushNudge(true)}
         <div data-busy="1">
-        {sy && !inn ? <Section><Item icon="👤" title="用 Google 登入" subtitle="有人推、回覆你的貼文或追蹤你時，會列在這裡" accent onTap={() => sy.login()} /></Section> : null}
+        {sy && !inn ? <Section><Item icon="👤" title={LOGIN()} subtitle="有人推、回覆你的貼文或追蹤你時，會列在這裡" accent onTap={() => sy.login()} /></Section> : null}
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : null}
         {rows.length ? <>{part("新的", fresh)}{part("過去 7 天", recent)}{part("更早", older)}</> : failed ? null : <Section><Note text="還沒有通知。有人推、回覆你的貼文或追蹤你，或是收藏的電影有新消息，都會出現在這裡。" /></Section>}
         <Section hint="噓只顯示人數，不顯示是誰。電影、影展、公告這類推播只留這台裝置最近 30 天收到的（最多 50 則），存在裝置上。">
@@ -6641,7 +6647,7 @@ class App {
   async syncView(): Promise<string> {
     const sy = this.sync();
     if (sy && !sy.on()) this.syncWho = null;
-    const who = this.syncWho;
+    if (sy && sy.on() && sy.ways().length && !(this.syncWho && this.syncWho.ways)) this.syncWho = (await Promise.race([sy.who(), sleep(2500).then(() => null)])) || this.syncWho; // App 版：連結了哪幾種登入方式
     return (
       <Page title="帳號同步" onBack={() => this.back()}>
         {this.syncSection()}
@@ -6723,13 +6729,69 @@ class App {
       await this.ui.toast("已用管理金鑰登入");
     } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
   }
+  linkErr = ""; // 登入、連結沒有成功的原因（顯示在按鈕下面）
+  unlinkAsk = false;
+  /** App 版的登入頁：Apple、Google 兩顆一樣大的按鈕 */
+  loginView(): string {
+    const sy = this.sync();
+    if (!sy || sy.on()) return <Page title="登入" onBack={() => this.back()}><Section><Item icon="✅" title="已經登入了" chevron={false} /></Section></Page>;
+    const go = (p: "apple" | "google") => async () => {
+      this.linkErr = "";
+      const r: string = await sy.loginWith(p);
+      if (r === "fail") this.linkErr = "登入沒有完成，請再試一次。";
+    };
+    const APPLE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
+    const GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+    return (
+      <Page title="登入" onBack={() => this.back()}>
+        <Section hint="登入即表示同意服務條款（設定 → 關於片刻）。不登入也能照常使用。">
+          <div class="si">
+            <p>收藏、評分、看過的片會存在帳號裡，換手機也在。</p>
+            <button type="button" class="si-b ap" onTap={go("apple")}><i class="ic-em">{APPLE}</i><span>用 Apple 登入</span></button>
+            <button type="button" class="si-b" onTap={go("google")}><i class="ic-em">{GOOGLE}</i><span>用 Google 登入</span></button>
+            {this.linkErr ? <p class="si-e">{esc(this.linkErr)}</p> : null}
+          </div>
+        </Section>
+        <p class="hint">在網頁版用 Google 登入過的，這裡也選 Google，才會是同一個帳號。登入後可以在「同步與登出」連結另一種。</p>
+      </Page>
+    );
+  }
+  /** 帳號同步頁的「登入方式」（App 版）：連結另一種登入，之後用哪一種都進同一個帳號 */
+  waysSection(): string {
+    const sy = this.sync(), w = this.syncWho && this.syncWho.ways;
+    if (!sy || !w || !sy.ways().length) return "";
+    const other = w.main === "apple" ? "google" : "apple", NAME = { apple: "Apple", google: "Google" }, linked = !!w[other];
+    const link = async () => {
+      this.linkErr = "";
+      try {
+        const r = await sy.link(other);
+        if (!r) return;
+        if (r.data) { this.syncMute = true; this.settings = syncMerge(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; await sy.push(syncPick(this.settings)); }
+        this.syncWho = { ...this.syncWho!, ways: r.ways };
+        await this.ui.toast(`已連結 ${NAME[other]} 登入`);
+      } catch (e) { this.linkErr = String((e as Error)?.message || e); }
+    };
+    return (
+      <>
+        <Section title="登入方式" hint={this.linkErr ? `${this.linkErr.replace(/。$/, "")}。` : linked ? "用哪一種登入都是這個帳號。" : `連結後，用 ${NAME[other]} 登入也會進這個帳號。`}>
+          <Item title={NAME[w.main]} right="已連結" chevron={false} />
+          {linked ? <Item title={NAME[other]} right="取消連結" onTap={() => { this.linkErr = ""; this.unlinkAsk = true; }} /> : <Item title={`連結 ${NAME[other]} 登入`} accent onTap={link} />}
+        </Section>
+        {this.unlinkAsk ? this.askDlg({
+          title: `取消連結 ${NAME[other]}？`, text: `之後用 ${NAME[other]} 登入會是另一個新的帳號。你的紀錄都留在這個帳號，用 ${NAME[w.main]} 登入就看得到。`, ok: "取消連結",
+          onCancel: () => { this.unlinkAsk = false; },
+          onOk: async () => { this.unlinkAsk = false; try { this.syncWho = { ...this.syncWho!, ways: await sy.unlink() }; await this.ui.toast("已取消連結"); } catch (e) { this.linkErr = String((e as Error)?.message || e); } },
+        }) : null}
+      </>
+    );
+  }
   syncSection(): string {
     const sy = this.sync();
     if (!sy) return "";
     if (!sy.on())
       return (
         <Section hint={this.syncNote || "登入後，收藏影城、收藏電影、收藏發行商和各項設定會存到你的帳號，在別的裝置或瀏覽器登入同一個帳號就會帶過來。伺服器只存帳號的識別碼（經過雜湊）和設定；你的 email 只留在這台裝置上顯示用，伺服器不存。不登入也能照常使用。"}>
-          <Item icon="🔄" title="用 Google 登入來同步" subtitle="例如讓主畫面的 App 和 Safari 用同一份收藏" accent onTap={() => sy.login()} />
+          <Item icon="🔄" title={LOGIN() + "來同步"} subtitle="例如讓主畫面的 App 和 Safari 用同一份收藏" accent onTap={() => sy.login()} />
         </Section>
       );
     const email = String((sy.email && sy.email()) || "");
@@ -6765,6 +6827,7 @@ class App {
           <button class="pf-btn" onTap={logout}>登出</button>
         </div>
       </Section>
+      {this.waysSection()}
       <Section title="刪除資料" hint="刪掉後不能復原。">
         {this.hasProfile !== false ? (
           <div class="item tap sy-del" role="button" onTap={() => { this.syncAsk = { what: "mine", at: Date.now() }; }}>
@@ -6895,7 +6958,7 @@ class App {
     return (
       <>
         {/* 一種通知一個開關；細項（幾天前、哪些廳、快下檔的條件）直接接在那個開關下面，開著才出現 */}
-        <Section title="社群" hint={signedIn() ? "" : "要先用 Google 帳號登入，這兩種才會發。"}>
+        <Section title="社群" hint={signedIn() ? "" : "要先登入，這兩種才會發。"}>
           {kind("reply")}
           {kind("follow")}
         </Section>
@@ -7997,7 +8060,7 @@ class App {
               { label: "追蹤中", on: this.noteFilter === "follow", off: !signedIn(), onTap: () => { this.noteFilter = "follow"; } },
             ],
             note: signedIn() ? "" : "登入後可以只看追蹤中的片友。",
-            act: signedIn() ? undefined : { label: "用 Google 登入", onTap: () => { const sy = this.sync(); if (sy) sy.login(); } } },
+            act: signedIn() ? undefined : { label: LOGIN(), onTap: () => { const sy = this.sync(); if (sy) sy.login(); } } },
           { id: "nt.clean", text: "不看有雷的", on: this.noteClean, toggle: true, onTap: () => { this.filt = ""; this.noteClean = !this.noteClean; } },
           { id: "nt.sort", text: sortNow.label, on: this.noteSort !== "hot", menu: SORTS.map((o) => ({ label: o.label, on: o.id === this.noteSort, onTap: () => { this.noteSort = o.id; } })) },
         ], filtering ? () => { this.noteFilter = "all"; this.noteClean = false; this.noteSort = "hot"; } : undefined) : null}
@@ -8568,7 +8631,7 @@ class App {
             ) : null}
           </>
         ) : null}
-        {me ? this.giftBar(title) : web ? loginRow("特典", "用 Google 登入") : null}
+        {me ? this.giftBar(title) : web ? loginRow("特典", LOGIN()) : null}
         {c ? this.noteBlock(title, mine, c) : null}
         {top.length ? (
           <div class="cm-tagbar cm-common"><span>大家看完覺得</span><em class="cm-toptags" aria-label="評分的人最常選的心得標籤">{top.map((t) => <span>{esc(t.label)} <b>{t.n} 人</b></span>)}</em></div>
@@ -9462,7 +9525,7 @@ class App {
     );
     if (!sy || !sy.on()) return (
       <Page title="回報票根樣式" subtitle={r.cinema} onBack={() => { this.stubRep = null; this.back(); }}>
-        <Section hint="回報要先登入，避免有人大量亂填。"><Item icon="👤" title="用 Google 登入" accent onTap={() => sy && sy.login()} /></Section>
+        <Section hint="回報要先登入，避免有人大量亂填。"><Item icon="👤" title={LOGIN()} accent onTap={() => sy && sy.login()} /></Section>
       </Page>
     );
     const G = globalThis as any;

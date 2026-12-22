@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.22-2343
+// @movie-schedule-app 電影行程 v2026.12.23-0058
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1667,6 +1667,13 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fc-cmp .fc-send{flex:none;display:flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:17px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .fc-cmp .fc-send svg{width:17px;height:17px;transform:translateX(-1px)}
 .fc .ph{margin-top:6px;max-width:160px}
+/* App 版的登入頁：Apple、Google 兩顆一樣大（Apple 的規定） */
+.si{display:flex;flex-direction:column;gap:var(--gap-s);padding:var(--inset)}
+.si p{margin:0 0 4px;font-size:var(--t-sub);color:var(--fg2);line-height:1.5}
+.si .si-e{margin:4px 0 0;color:var(--red-t)}
+.si-b{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0;padding:0 16px;border:0;border-radius:14px;font:600 var(--t-body)/1.3 var(--font);background:#fff;color:#1f1f1f;box-shadow:inset 0 0 0 1px #747775}
+.si-b.ap{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #747775}
+.si-b>span{display:block}.si-b .ic-em{--s:1.1;margin-right:8px}
 .sy-top{display:flex;align-items:center;gap:12px;padding:16px var(--inset) 14px}
 .sy-ok{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:rgba(48,209,88,.16);color:var(--green-t)}
 .sy-ok svg{width:22px;height:22px}

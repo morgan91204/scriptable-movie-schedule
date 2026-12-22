@@ -303,26 +303,44 @@ const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").repla
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
 const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "block", "bell", "stub", "stubrep", "railweek", "railhot", "railoff", "railx", "favc", "favm", "favp", "favi", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
-let googleKeys = null, googleKeysAt = 0;
-/** 驗證 Google 給的身分憑證（ID token）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳帳號識別碼（sub） */
-export async function verifyGoogle(idToken, nonce, fetchKeys, wantClaims = false) {
+const oidcKeys = {}; // 對方公開的驗章金鑰（Google、Apple 各一份，一小時重拿一次）
+/** 驗證身分憑證（ID token；Google 和 Apple 同一種格式）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳裡面的內容 */
+async function verifyOidc(idToken, nonce, { name, keysUrl, aud, iss }, fetchKeys) {
   const parts = String(idToken || "").split(".");
   if (parts.length !== 3) throw new Error("bad token");
   const dec = (x) => JSON.parse(new TextDecoder().decode(b64uBytes(x)));
   const head = dec(parts[0]), body = dec(parts[1]);
   if (head.alg !== "RS256") throw new Error("bad alg");
-  if (!googleKeys || Date.now() - googleKeysAt > 3600e3) { googleKeys = await (fetchKeys ? fetchKeys() : fetch("https://www.googleapis.com/oauth2/v3/certs").then((r) => r.json())); googleKeysAt = Date.now(); }
-  const jwk = ((googleKeys && googleKeys.keys) || []).find((k) => k.kid === head.kid);
-  if (!jwk) { googleKeys = null; throw new Error("unknown key"); }
+  const kept = oidcKeys[name];
+  if (!kept || Date.now() - kept.at > 3600e3) oidcKeys[name] = { v: await (fetchKeys ? fetchKeys() : fetch(keysUrl).then((r) => r.json())), at: Date.now() };
+  const jwk = ((oidcKeys[name].v && oidcKeys[name].v.keys) || []).find((k) => k.kid === head.kid);
+  if (!jwk) { delete oidcKeys[name]; throw new Error("unknown key"); }
   const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64uBytes(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
   if (!ok) throw new Error("bad signature");
-  if (body.aud !== GOOGLE_CLIENT_ID) throw new Error("bad audience");
-  if (body.iss !== "https://accounts.google.com" && body.iss !== "accounts.google.com") throw new Error("bad issuer");
+  if (body.aud !== aud) throw new Error("bad audience");
+  if (iss.indexOf(body.iss) < 0) throw new Error("bad issuer");
   if (!(Number(body.exp) * 1000 > Date.now())) throw new Error("expired");
   if (!nonce || body.nonce !== nonce) throw new Error("bad nonce");
   if (!body.sub) throw new Error("no subject");
+  return body;
+}
+export async function verifyGoogle(idToken, nonce, fetchKeys, wantClaims = false) {
+  const body = await verifyOidc(idToken, nonce, { name: "google", keysUrl: "https://www.googleapis.com/oauth2/v3/certs", aud: GOOGLE_CLIENT_ID, iss: ["https://accounts.google.com", "accounts.google.com"] }, fetchKeys);
   return wantClaims ? body : String(body.sub);
+}
+/** 用 Apple 登入（iPhone App 的原生登入）：憑證是發給 App 代號的 */
+export const verifyApple = (idToken, nonce, fetchKeys) => verifyOidc(idToken, nonce, { name: "apple", keysUrl: "https://appleid.apple.com/auth/keys", aud: APNS_TOPIC, iss: ["https://appleid.apple.com"] }, fetchKeys);
+/** 向 Apple 的登入伺服器換／撤銷授權：App Store 規定刪除帳號時要一起撤銷。用推播那把金鑰（申請時也勾了 Sign In with Apple）簽名；沒設金鑰就不做，回 null */
+async function appleAuth(env, path, form) {
+  const kid = String(env.APNS_KEY_ID || ""), iss = String(env.APNS_TEAM_ID || ""), pem = String(env.APNS_KEY_P8 || "");
+  if (!kid || !iss || !pem) return null;
+  const der = Uint8Array.from(atob(pem.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const part = (o) => b64u(enc.encode(JSON.stringify(o))), now = Math.floor(Date.now() / 1000);
+  const unsigned = part({ alg: "ES256", kid }) + "." + part({ iss, iat: now, exp: now + 300, aud: "https://appleid.apple.com", sub: APNS_TOPIC });
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(unsigned));
+  return fetch("https://appleid.apple.com/auth/" + path, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: APNS_TOPIC, client_secret: `${unsigned}.${b64u(sig)}`, ...form }).toString(), signal: AbortSignal.timeout(8000) });
 }
 
 // ── 管理員、意見回饋 ──
@@ -631,7 +649,74 @@ export class PushHub {
     if (r.code !== 200) return json({ error: r.error }, r.code);
     return json({ ok: true, n: r.n });
   }
-  /** 同步設定：login 用 Google 的身分憑證換一張登入憑證；get／put 讀寫設定；logout 登出這台；wipe 刪掉伺服器上的設定並登出所有裝置 */
+  // ── 登入方式（Google、Apple）──
+  // 帳號（uid）是第一次用的那種登入方式的識別碼雜湊。另一種可以連結進來：lk:<另一種的雜湊> → uid；lm:<uid> → { main 第一次用哪一種, alt 連結的那一種的雜湊 }。
+  // 沒有 lm 的都是 Google 帳號（以前只有 Google）。ap:<Apple 的雜湊> 是刪除帳號時撤銷授權要用的權杖，不備份、不給任何人看
+  /** 驗證送來的身分憑證（p = "apple" 或 Google），通過就回傳是哪一種和識別碼雜湊；沒通過回 null */
+  async identity(b) {
+    const apple = b.p === "apple", nonce = String(b.nonce || "");
+    const test = (k) => (this.env[k] ? () => JSON.parse(this.env[k]) : null);
+    try {
+      const claims = apple ? await verifyApple(b.id_token, nonce, test("APPLE_KEYS_TEST")) : await verifyGoogle(b.id_token, nonce, test("GOOGLE_KEYS_TEST"), true);
+      return { p: apple ? "apple" : "google", claims, idh: await sha256hex((apple ? "片刻|apple|" : "片刻|") + claims.sub) };
+    } catch (_) { return null; }
+  }
+  /** 背景向 Apple 換一張權杖存起來（刪除帳號時撤銷用）；換不到不影響登入 */
+  appleKeep(idh, code) {
+    if (!code || typeof code !== "string" || code.length > 1000) return;
+    this.state.waitUntil((async () => {
+      const r = await appleAuth(this.env, "token", { grant_type: "authorization_code", code });
+      const d = r && r.ok ? await r.json() : null;
+      if (d && d.refresh_token) await this.state.storage.put("ap:" + idh, String(d.refresh_token));
+      else this.bump("apple-code-bad");
+    })().catch(() => this.bump("apple-code-bad")));
+  }
+  async appleDrop(idh) {
+    const t = await this.state.storage.get("ap:" + idh);
+    if (!t) return;
+    const r = await appleAuth(this.env, "revoke", { token: t, token_type_hint: "refresh_token" }).catch(() => null);
+    if (!r || !r.ok) this.bump("apple-drop-bad");
+    await this.state.storage.delete("ap:" + idh);
+  }
+  async waysOf(uid) {
+    const lm = (await this.state.storage.get("lm:" + uid)) || {}, main = lm.main === "apple" ? "apple" : "google";
+    return { main, google: main === "google" || !!lm.alt, apple: main === "apple" || !!lm.alt };
+  }
+  /** 把另一種登入方式連結到現在這個帳號。那一種已經有自己的紀錄（個人檔案、看過的片、特典、追蹤）就擋下來，不自動合併；
+   *  只有同步的設定：交回去由手機併進來，登入中的裝置改到這個帳號 */
+  async link(uid, b) {
+    const S = this.state.storage, sql = S.sql;
+    const quota = (await S.get("lq:" + uid)) || { at: 0, n: 0 }, fresh = Date.now() - quota.at > 86400e3;
+    if (!fresh && quota.n >= 10) return json({ error: "今天試太多次了，明天再試" }, 429);
+    await S.put("lq:" + uid, fresh ? { at: Date.now(), n: 1 } : { at: quota.at, n: quota.n + 1 });
+    const who = await this.identity(b);
+    if (!who) return json({ error: "登入沒有通過驗證" }, 400);
+    const NAME = who.p === "apple" ? "Apple" : "Google", lm = (await S.get("lm:" + uid)) || { main: "google", alt: "" };
+    if (lm.main === who.p) return json({ error: `這個帳號本來就是用 ${NAME} 登入的` }, 409);
+    if (lm.alt) return json({ error: lm.alt === who.idh ? "已經連結了" : `已經連結另一個 ${NAME} 帳號了，要先取消連結` }, 409);
+    const theirs = await S.get("lm:" + who.idh);
+    if ((await S.get("lk:" + who.idh)) || (theirs && theirs.alt)) return json({ error: `這個 ${NAME} 帳號已經連結到別的片刻帳號了` }, 409);
+    const has = (q, ...a) => { try { return sql.exec(q + " LIMIT 1", ...a).toArray().length > 0; } catch (_) { return false; } }; // 社群資料表還沒建好＝沒有紀錄
+    if (["users", "entries", "gifts", "year_tops", "year_grids", "uploads"].some((t) => has(`SELECT 1 FROM ${t} WHERE uid = ?`, who.idh)) || has("SELECT 1 FROM follows WHERE a = ?", who.idh) || has("SELECT 1 FROM follow_reqs WHERE a = ?", who.idh))
+      return json({ error: `這個 ${NAME} 帳號在片刻已經有自己的紀錄，不能連結。要連結的話，先用它登入，刪掉那邊的帳號資料` }, 409);
+    const old = await S.get("u:" + who.idh);
+    await S.put({ ["lk:" + who.idh]: uid, ["lm:" + uid]: { ...lm, alt: who.idh } });
+    await S.delete(["u:" + who.idh, "lm:" + who.idh]);
+    for (const [k, v] of await S.list({ prefix: "t:" })) if (v && v.uid === who.idh) await S.put(k, { ...v, uid });
+    if (who.p === "apple") this.appleKeep(who.idh, b.code);
+    this.bump("link");
+    return json({ ok: true, ways: await this.waysOf(uid), data: old ? old.data : null });
+  }
+  /** 取消連結：之後用那一種登入會是另一個新的帳號；紀錄都留在這個帳號 */
+  async unlink(uid) {
+    const S = this.state.storage, lm = await S.get("lm:" + uid);
+    if (!lm || !lm.alt) return json({ error: "沒有連結其他登入方式" }, 409);
+    await S.delete("lk:" + lm.alt);
+    await S.put("lm:" + uid, { ...lm, alt: "" });
+    await this.appleDrop(lm.alt);
+    return json({ ok: true, ways: await this.waysOf(uid) });
+  }
+  /** 同步設定：login 用 Google 或 Apple 的身分憑證換一張登入憑證；get／put 讀寫設定；logout 登出這台；wipe 刪掉伺服器上的設定並登出所有裝置 */
   async sync(path, b) {
     // 管理金鑰登入：給「進不了 Google 登入的那台裝置」用的第二條管理員入口。公開寫在程式裡、可稽核、隨時能關：
     // 只有在 Cloudflare 的密鑰 ADMIN_KEY 有設定時才啟用（沒設＝這條路整個不存在）；比對用固定時間，不會因為前幾個字對了就比較快回應。
@@ -653,13 +738,15 @@ export class PushHub {
       return json({ ok: true, token, admin: true });
     }
     if (path === "/sync/login") {
-      let claims;
-      try { claims = await verifyGoogle(b.id_token, String(b.nonce || ""), this.env.GOOGLE_KEYS_TEST ? () => JSON.parse(this.env.GOOGLE_KEYS_TEST) : null, true); } catch (e) { return json({ error: "登入沒有通過驗證" }, 401); }
-      const uid = await sha256hex("片刻|" + claims.sub);
+      const who = await this.identity(b);
+      if (!who) return json({ error: "登入沒有通過驗證" }, 401);
+      const { idh, claims } = who;
+      const uid = (await this.state.storage.get("lk:" + idh)) || idh; // 連結到別的帳號的登入方式：進那個帳號
+      if (who.p === "apple") { if (uid === idh && !(await this.state.storage.get("lm:" + idh))) await this.state.storage.put("lm:" + idh, { main: "apple", alt: "" }); this.appleKeep(idh, b.code); }
       this.bump("login");
       // 登入時帶的 email（Google 驗證過的）：在管理員名單裡才記在這張登入憑證上，不在名單裡的不存
       const email = claims.email && (claims.email_verified === true || claims.email_verified === "true") ? normEmail(claims.email) : "";
-      const adm = email && (await this.isAdmin(email)) ? email : "";
+      const adm = who.p === "google" && email && (await this.isAdmin(email)) ? email : ""; // 管理員權限只認 Google 登入
       const raw = new Uint8Array(32); crypto.getRandomValues(raw);
       const token = Array.from(raw).map((x) => x.toString(16).padStart(2, "0")).join("");
       await this.state.storage.put("t:" + (await sha256hex(token)), adm ? { uid, at: Date.now(), adm } : { uid, at: Date.now() });
@@ -687,7 +774,8 @@ export class PushHub {
     }
     // 是不是管理員：這張登入憑證登入時的 email 在管理員名單裡，而且現在還在名單裡（被移除就立刻失效）
     const admin = !!sess.adm && (await this.isAdmin(sess.adm));
-    if (path === "/sync/who") return json({ ok: true, admin });
+    if (path === "/sync/who") return json({ ok: true, admin, ways: sess.byKey ? null : await this.waysOf(sess.uid) });
+    if (path === "/sync/link" || path === "/sync/unlink") return sess.byKey ? json({ error: "forbidden" }, 403) : path === "/sync/link" ? this.link(sess.uid, b) : this.unlink(sess.uid);
     if (path === "/sync/admins" || path === "/sync/fb" || path === "/sync/users" || path === "/sync/usage") {
       if (!admin) return json({ error: "forbidden" }, 403);
       if (path === "/sync/usage") return json(b.body && b.body.detail ? { ok: true, detail: await this.usageDetail() } : { ok: true, ...(await this.usageRead()) });
@@ -699,14 +787,14 @@ export class PushHub {
         const sql = this.state.storage.sql, q = b.body;
         const SKIP = { genre_find: 1, write_quota: 1, usage: 1, usage_ids: 1 };
         const tables = sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").toArray().map((r) => r.name).filter((n) => !SKIP[n] && /^[a-z_]+$/.test(n) && !n.startsWith("_cf_"));
-        if (q.part === "tables") return json({ ok: true, tables, prefixes: ["u:", "f:", "fd:", "fu:"] });
+        if (q.part === "tables") return json({ ok: true, tables, prefixes: ["u:", "f:", "fd:", "fu:", "lk:", "lm:"] });
         if (q.part === "sql") {
           if (tables.indexOf(q.table) < 0) return json({ error: "bad table" }, 400);
           const rows = sql.exec('SELECT rowid AS _rowid, * FROM "' + q.table + '" WHERE rowid > ? ORDER BY rowid LIMIT 500', Number(q.after) || 0).toArray();
           return json({ ok: true, rows, next: rows.length === 500 ? rows[rows.length - 1]._rowid : 0 });
         }
         if (q.part === "kv") {
-          if (["u:", "f:", "fd:", "fu:"].indexOf(q.prefix) < 0) return json({ error: "bad prefix" }, 400);
+          if (["u:", "f:", "fd:", "fu:", "lk:", "lm:"].indexOf(q.prefix) < 0) return json({ error: "bad prefix" }, 400);
           const got = await this.state.storage.list({ prefix: q.prefix, limit: 200, ...(q.after ? { startAfter: String(q.after) } : {}) });
           const items = Array.from(got);
           return json({ ok: true, items, next: items.length === 200 ? items[items.length - 1][0] : "" });
@@ -919,6 +1007,10 @@ export class PushHub {
     if (path === "/sync/logout") { if (!sess.byKey) this.bump("logout"); await this.state.storage.delete(tkey); return json({ ok: true }); }
     if (path === "/sync/wipe") {
       this.bump("wipe");
+      // 連結的登入方式一起拿掉；用過 Apple 登入的，向 Apple 撤銷授權
+      const lm = await this.state.storage.get("lm:" + sess.uid);
+      for (const idh of [sess.uid, lm && lm.alt].filter(Boolean)) { await this.appleDrop(idh); await this.state.storage.delete("lk:" + idh); }
+      await this.state.storage.delete(["lm:" + sess.uid, "lq:" + sess.uid]);
       await this.state.storage.delete(ukey);
       await this.state.storage.delete("fu:" + String(sess.uid).slice(0, 40)); // 回饋不再跟這個帳號連在一起
       const all = await this.state.storage.list({ prefix: "t:" });

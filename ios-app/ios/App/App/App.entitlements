@@ -5,5 +5,10 @@
 	<!-- Apple 推播。這裡寫 development，上傳 TestFlight／App Store 時 Xcode 會自動換成 production -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- 用 Apple 登入 -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 </dict>
 </plist>
