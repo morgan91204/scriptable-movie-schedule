@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-0009
+// @movie-schedule-app 電影行程 v2026.12.23-0020
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1607,7 +1607,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .en-share{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:-8px -7px -8px auto;border-radius:50%;color:var(--fg2)}
 .en-share svg{width:16px;height:16px}
 .en-share:active{background:var(--chip)}
-.sec-act.pri{color:var(--accent)}
+.sec-act.pri{color:var(--accent-c)}
 .md-i{font-style:italic}
 .md-sp{border-radius:4px;background:var(--fg2);color:transparent;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .md-sp *{color:transparent!important;text-decoration-color:transparent}
@@ -2126,7 +2126,7 @@ button.item{width:100%;text-align:left}
 .lg-login span{flex:1;min-width:0;font-size:var(--t-sub2);line-height:1.45;color:var(--fg2)}
 .lg-date{flex:none;font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
 .item .lg-sub1{font-size:var(--t-foot);color:var(--fg2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lg-del{display:flex;align-items:center;justify-content:center;width:100%;height:48px;margin-top:var(--gap-m);border-radius:14px;background:var(--card);color:var(--red-t);font-size:var(--t-body);font-weight:600}
+.lg-del{display:flex;align-items:center;justify-content:center;width:100%;height:48px;margin-top:var(--gap-m);border-radius:14px;background:var(--card);color:var(--red-t);font-size:var(--t-body);font-weight:600;line-height:1}
 .lg-who .group,.lg-combo .group{background:var(--bg)}
 .sh .lg-who,.sh .lg-combo{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
 /* 「這次會存」固定在最下面；打字時（鍵盤升起）收掉，換成格式工具列 */

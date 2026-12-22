@@ -5558,20 +5558,21 @@ class App {
     const anon = !acct || !m || !m.pub || !m.named || priv;
     const md = (s: string) => this.dayShort(s) || s;
     const nth = aim.kind === "new" ? `第 ${views.length + 1} 次` : "";
-    const aud = priv ? "只有自己看得到" : m && !m.pub ? "不公開帳號" : "公開";
+    const aud = priv ? "只有自己看得到" : m && !m.named ? "" /* 還沒取暱稱：沒有個人頁，寫公開會誤會 */ : m && !m.pub ? "不公開帳號" : "公開";
     /** 「這次會存」的每一項；t = 有沒有寫貼文（打字時不重畫，兩種都先寫好，由 CSS 切換） */
     const partsOf = (t: boolean): string[] => {
       const out: string[] = [], post = t && !full, aside = !post && acct && !!m;
       if (sOn) out.push(d.s ? `${d.s} 分` : "取消評分");
       if (vOn) {
-        const in0 = [aim.kind === "bare" ? "補在沒有日期的那一次" : nth, aside ? aud : ""].filter(Boolean).join("，"), day0 = /^\d{4}-/.test(aim.seen);
+        const re = aim.kind === "same" || aim.kind === "pick" ? (aim.body as { seen?: string }).seen : undefined; // 補在舊的那一次、又改了日期
+        const in0 = [aim.kind === "bare" ? "補在沒有日期的那一次" : nth, re === undefined ? "" : /^\d{4}-/.test(re) ? `日期改成 ${md(re)}` : "日期拿掉", aside ? aud : ""].filter(Boolean).join("，"), day0 = /^\d{4}-/.test(aim.seen);
         out.push((aim.kind === "same" || aim.kind === "pick" ? `補在 ${this.viewDay(views[aim.vi as number].seen)}那一次` : day0 ? `${md(aim.seen)} 這次看過` : "看過（沒有日期）") + (in0 ? `（${in0}）` : ""));
       }
       if (post) out.push(phLeft ? `貼文的照片 ${d.ph.length} 張` : `貼文 1 則（${anon ? "以匿名出現在討論區" : "公開"}）`);
       if (left.length) out.push(`特典 ${left.length} 件`);
       if (!out.length) return privOn ? [priv ? "改成只有自己看得到" : m && m.pub ? "改成公開" : "改成追蹤你的片友看得到"] : [];
       if (acct && m && !row && !vOn && (d.s || left.length)) out.push(!d.s && left.length && /^\d{4}-/.test(String(left[0].b.d || "")) ? `記進看過（${md(String(left[0].b.d))}）` : "記進看過（沒有日期）");
-      if (aside && !vOn && (sOn && d.s > 0 || left.length)) out.push(aud);
+      if (aside && !vOn && (sOn && d.s > 0 || left.length)) { if (aud) out.push(aud); }
       else if (privOn && post) out.push(priv ? "只有自己看得到" : "看過改成公開");
       if (post && acct && views.length && !vOn && !ok.v) out.push("不動觀影紀錄");
       return out;
@@ -5825,7 +5826,7 @@ class App {
           <div class="sh-hd"><b>誰看得到</b><button class="sh-r" onTap={() => { this.recPriv = false; }}>取消</button></div>
           <div class="sh-body lg-who">
             <div class="group">
-              {([[false, m!.pub ? "公開" : "不公開帳號", m!.pub ? "個人頁和討論區都顯示你的暱稱。" : "看過和特典只有追蹤你的片友看得到；貼文仍會出現在討論區，名字顯示「匿名」。"], [true, "只有自己看得到", "個人頁和動態不顯示這部片；貼文仍會出現在討論區，名字顯示「匿名」。"]] as [boolean, string, string][]).map(([v, t, s]) => (
+              {([[false, !m!.named ? "還沒取暱稱" : m!.pub ? "公開" : "不公開帳號", !m!.named ? "存好後會請你取一個；取好之前，貼文會出現在討論區，名字顯示「匿名」。" : m!.pub ? "個人頁和討論區都顯示你的暱稱。" : "看過和特典只有追蹤你的片友看得到；貼文仍會出現在討論區，名字顯示「匿名」。"], [true, "只有自己看得到", "個人頁和動態不顯示這部片；貼文仍會出現在討論區，名字顯示「匿名」。"]] as [boolean, string, string][]).map(([v, t, s]) => (
                 <button class="item tap" role="radio" aria-checked={priv === v ? "true" : "false"} onTap={() => { d.priv = v === privNow ? undefined : v; this.recPriv = false; }}><span class={"ck" + (priv === v ? " on" : "")} /><div class="body"><div class="title">{t}</div><div class="sub full">{s}</div></div></button>
               ))}
             </div>
