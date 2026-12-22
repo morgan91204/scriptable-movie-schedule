@@ -11,9 +11,9 @@
 ### 1. 登記 App 代號
 [Certificates, Identifiers & Profiles → Identifiers](https://developer.apple.com/account/resources/identifiers/list) → ＋ → App IDs → App：
 
-- Description：`Pianke`（只能用英數）
+- Description：`Movie Time TW`（只能用英數）
 - Bundle ID：選 Explicit，填 `com.movietimetw.app`
-- Capabilities 勾 **Push Notifications**（通知要用；「用 Apple 登入」之後做的時候再開）。已經登記過、當時沒勾的：在 Identifiers 點開它，勾起來按 Save。
+- Capabilities 勾 **Push Notifications**（通知要用；Broadcast Capability 不用勾）和 **Sign In with Apple**（之後做「用 Apple 登入」要用，先勾好不影響上傳；有 Edit／Configure 的話選 Enable as a primary App ID，通知網址留空）。定位、相機不用在這裡開。已經登記過、當時沒勾的：在 Identifiers 點開它，勾起來按 Save。
 
 ### 2. 在 App Store Connect 建立 App
 [App Store Connect → App](https://appstoreconnect.apple.com/apps) → ＋ → 新增 App：
@@ -22,7 +22,7 @@
 - 名稱：`片刻－電影場次・評分`（被用掉就換一個，之後可以改）
 - 主要語言：繁體中文
 - 套件識別碼：選剛剛登記的 `com.movietimetw.app`
-- SKU：`pianke-ios`（自己看的代號，不公開）
+- SKU：`movietimetw-ios`（自己看的代號，不公開）
 - 使用者存取權限：完整存取權限
 
 ### 3. 建立上傳用的金鑰
@@ -48,7 +48,7 @@ repo 的 Settings → Secrets and variables → Actions → New repository secre
 App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金鑰（跟第 3 步上傳用的不是同一把）：
 
 1. [Certificates, Identifiers & Profiles → Keys](https://developer.apple.com/account/resources/authkeys/list) → ＋
-   - Key Name：`Pianke APNs`
+   - Key Name：`Movie Time TW APNs`
    - 勾 **Apple Push Notifications service (APNs)**；有 Configure 的話，Environment 選 Sandbox & Production、Key Restriction 選 Team Scoped
    - Continue → Register → 下載 `.p8`（**只能下載一次**），記下 Key ID（10 碼）
 2. 在 GitHub 的 Secrets 再存兩筆（`APPLE_TEAM_ID` 第 4 步已經存過，共用）：

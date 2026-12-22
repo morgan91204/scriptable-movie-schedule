@@ -632,7 +632,7 @@ async function bellRing(hub, sql, uid, m, title, id, x, sp) {
 }
 function notify(sql, to, kind, actor, more = {}) {
   if (!to || !actor || actor.slice(0, 40) === to) return 0;
-  if (kind === "up" || kind === "down" || kind === "unvote") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND note = ? AND kind IN (\'up\', \'down\')', to, actor, more.note || 0);
+  if (kind === "up" || kind === "down" || kind === "unvote") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND note = ? AND kind IN (\'up\', \'down\')', to, actor, more.k || "", more.note || 0); // 貼文編號每部片各自從 1 算：要連片名鍵一起比，不然會刪到別部片的通知
   if (kind === "follow" || kind === "unfollow") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND kind IN (\'follow\', \'request\')', to, actor);
   if (kind === "request" || kind === "accepted") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND kind = ?', to, actor, kind);
   if (kind === "tag") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'tag\'', to, actor, more.k || "");
@@ -841,6 +841,8 @@ function upsertEntry(sql, uid, k, title, patch) {
   e.fid = betterFid(old ? old.fid || "" : "", patch.fid || ""); // 電影編號：這次有帶才更新；正式編號不會被暫時編號蓋掉
   if ((e.how || e.loc || e.wth) && !e.seen) e.seen = "?"; // 填了觀影方式、地點或片友就算看過（沒記日期）
   if (!e.seen && !e.loc && !e.wth) e.more = "";
+  // 這部片記了特典：看過那一列留著（沒有日期），「只有自己看得到」才不會跟著消失、特典變成公開
+  if (old && !e.s && !e.x && !e.seen && one(sql, "SELECT 1 AS x FROM gifts WHERE uid = ? AND k = ? LIMIT 1", uid, k)) e.seen = "?";
   if (!e.s && !e.x && !e.seen) { sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, k); sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ?", uid, k); return null; }
   if (patch.at) e.at = patch.at;
   else if (!old || patch.touch) e.at = Date.now();
@@ -1458,7 +1460,7 @@ export async function social(hub, path, b) {
       if (r.kind === "up" || r.kind === "down") {
         const key = r.kind + ":" + r.k + ":" + r.note;
         let it = votes[key];
-        if (!it) { it = votes[key] = { kind: r.kind, k: r.k, title: r.title, px: r.px, at: r.at, n: 0, who: [], ...(r.at > seen ? { fresh: 1 } : {}) }; items.push(it); }
+        if (!it) { it = votes[key] = { kind: r.kind, k: r.k, title: r.title, px: r.px, ...(r.note ? { note: r.note } : {}), at: r.at, n: 0, who: [], ...(r.at > seen ? { fresh: 1 } : {}) }; items.push(it); }
         it.n++;
         // 推：列出前兩個有公開個人頁的人；噓：只算人數，不說是誰
         if (r.kind === "up") { const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a); }
@@ -1470,9 +1472,9 @@ export async function social(hub, path, b) {
         it.n++;
         const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a);
       } else if (r.kind === "reply") {
-        items.push({ id: r.id, kind: "reply", k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: "reply", k: r.k, title: r.title, x: r.x, px: r.px, ...(r.note ? { note: r.note } : {}), at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "mention" || r.kind === "post") {
-        items.push({ id: r.id, kind: r.kind, k: r.k, title: r.title, x: r.x, px: r.px, at: r.at, who: [(r.kind === "post" ? personOf : actorOf)(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: r.kind, k: r.k, title: r.title, x: r.x, px: r.px, ...(r.note ? { note: r.note } : {}), at: r.at, who: [(r.kind === "post" ? personOf : actorOf)(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "tag") {
         items.push({ id: r.id, kind: "tag", k: r.k, title: r.title, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "request" || r.kind === "accepted") {
@@ -1522,8 +1524,17 @@ export async function social(hub, path, b) {
       if (r.x) {
         const notes = notesOf[r.k];
         const a = r.uid.slice(0, 40);
-        const n = notes ? notes.filter((x) => x.a === a && !x.r && !x.del && !x.hidden).sort((x, y) => y.at - x.at)[0] : null;
+        const his = notes ? notes.filter((x) => x.a === a && !x.r && !x.del && !x.hidden).sort((x, y) => y.at - x.at) : [];
+        // post 帶了貼文編號（分享連結的 ni）：要是這個人發的、還看得到才開那一則；對不上就照舊開最新一則
+        const pick = op === "post" && Number.isInteger(b.note) && b.note > 0 ? his.find((x) => x.id === b.note) : null;
+        const n = pick || his[0] || null;
         if (!n) { delete out.ph; return out; } // 讀不到那則貼文（被隱藏、刪掉）：這一筆先不能按讚、留言，照片也不顯示
+        if (pick && pick !== his[0]) {
+          out.x = pick.x; out.sp = pick.sp ? 1 : 0; out.at = pick.at;
+          if (pick.ed) out.ed = 1; else delete out.ed;
+          const ph = all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ? AND note = ? ORDER BY pos", r.uid, r.k, pick.id).map((x) => x.url);
+          if (ph.length) out.ph = ph; else delete out.ph;
+        }
         // 底下的回覆（回覆的回覆也算），不算已刪除、被隱藏的空殼
         const under = new Set([n.id]), kids = [];
         for (const x of notes.slice().sort((p, q) => p.at - q.at)) if (x.r && under.has(x.r)) { under.add(x.id); if (!x.del && !x.hidden) kids.push(x); }
