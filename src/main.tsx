@@ -5776,6 +5776,7 @@ class App {
           </div>
         </div>
         {needX ? why("x", "放照片要寫一點文字。", "nx") : null}
+        {d.ph.length || this.postUp ? <p class="hint">請放自己拍的照片，不要拍正片畫面。</p> : null}
         {failWhy("p")}
       </section>
     ) : <section class="sec"><div class="group">{add("寫貼文", "", (v) => { keep(v); op.p = true; this.recFoc = true; })}</div></section>;
