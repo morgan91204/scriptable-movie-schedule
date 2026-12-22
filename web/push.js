@@ -491,10 +491,63 @@ export class PushHub {
     return json({ ok: true, fresh: fresh.length, wait: queue.length, sent, first: !st });
   }
   /** Mac Mini 傳上來的官網原始內容（見 handleMac）：每個來源只留最新一份；index 記每份的時間、大小。
-   *  status 給「資料更新狀況」用（只有時間，不用金鑰，由 worker.js 自己呼叫） */
+   *  status 給「資料更新狀況」用（只有時間，不用金鑰，由 worker.js 自己呼叫）。
+   *  省寫入（2026-12）：以前每傳一頁就寫兩列（內容＋整份 index），一輪 139 頁、一天六千多列，佔掉每天寫入額度的一大塊。現在：
+   *  ・內容跟存著的一樣（比 index 裡記的雜湊 h，不用把存著的內容讀出來）就不重寫內容，只更新「最後讀到的時間」at；c 是內容上次真的寫進去的時間。
+   *  ・index 放在記憶體（macIdx），不是每一頁都存：距離上次存超過 MAC_IDX_EVERY、傳到這一輪的最後一份（log）、或資料流程來拿 index 時才存。
+   *    例外：內容有重寫的那一頁，index 跟內容同一次存（雜湊和內容一定對得上，見 macPut）；只有「沒變、只更新時間」的才晚點存。
+   *    at 的用途（tools/mac.mjs）：6 小時內的才下載、26 小時沒更新的影城拿掉、狀況頁的「最後存到」——都是以小時計的門檻。
+   *    這個物件在兩次存檔之間被換掉（部署、閒置回收）時，會少記還沒存的那幾頁（看起來是上一輪讀的）。為了不讓同一頁每一輪都剛好沒存到、
+   *    時間越落越後面：某一頁「存著的時間」已經落後超過 MAC_AT_LAG（一輪半）就當場存。所以存著的 at 最多落後兩輪左右，離 6 小時的門檻還很遠。
+   *  ・存著的內容每 MAC_REWRITE 至少重寫一次：萬一內容那一列不見了（index 還在），一天內會自己補回來。 */
+  async macLoad() {
+    if (!this.macIdxP) this.macIdxP = this.state.storage.get("mac:idx").then((v) => { this.macIdx = v && typeof v === "object" ? v : {}; this.macSaved = 0; this.macDirty = false; this.macKept = macAts(this.macIdx); }).catch((e) => { this.macIdxP = null; throw e; }); // 這次沒讀到：下一個請求重讀，不要一直記著失敗
+    await this.macIdxP;
+    return this.macIdx;
+  }
+  /** 把記憶體裡的 index 存起來（一列）。force：這一輪傳完了、或有來源被拿掉；不然隔 MAC_IDX_EVERY 才存一次 */
+  async macSave(force) {
+    if (!this.macDirty || (!force && Date.now() - this.macSaved < MAC_IDX_EVERY)) return;
+    this.macDirty = false; this.macSaved = Date.now(); this.macKept = macAts(this.macIdx);
+    try { await this.state.storage.put("mac:idx", this.macIdx); } catch (e) { this.macDirty = true; this.macSaved = 0; throw e; } // 沒存成：下一次再存
+  }
+  /** 存一份（單頁上傳、整批上傳共用）。回傳 { code, n } 或 { code, error }；index 由呼叫的人決定什麼時候存（macSave） */
+  async macPut(id, buf) {
+    const idx = await this.macLoad();
+    if (!buf.byteLength || buf.byteLength > MAC_MAX) return { code: 413, error: "size" };
+    // 捷徑上傳的場次圖（<代號>-s1～s4）：只收 JPEG、PNG（捷徑先轉成 JPEG），全部加起來每天最多 40 張
+    if (/-s\d$/.test(id)) {
+      const b = new Uint8Array(buf.slice(0, 12));
+      const img = (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50);
+      if (!img) return { code: 415, error: "not an image" };
+      const dk = "macshot:" + new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+      const n = (Number(await this.state.storage.get(dk)) || 0) + 1;
+      if (n > 40) return { code: 429, error: "今天上傳太多次了" };
+      await this.state.storage.put(dk, n);
+    }
+    const h = await macHash(buf);
+    const at = Date.now(), was = idx[id];
+    const same = !!(was && was.h && was.h === h && at - (Number(was.c) || 0) < MAC_REWRITE);
+    idx[id] = { at, n: buf.byteLength, h, c: same ? was.c : at };
+    if (same) this.macDirty = true;
+    else if (was && was.h === h) { await this.state.storage.put("mac:" + id, { at, buf }); this.macDirty = true; } // 每天例行重寫（MAC_REWRITE）：雜湊沒變，存著的 index 本來就對得上，不用跟著存
+    else {
+      // 內容有重寫：新的雜湊要跟內容同一次寫進去（一次 put 兩列，要嘛都寫、要嘛都沒寫）。只寫內容、雜湊留在記憶體的話，
+      // 這個物件在 index 存檔前被換掉（部署、閒置回收），存著的還是舊雜湊；下一輪頁面剛好變回舊內容就會被當成「沒變」而留著錯的那一版。
+      const dirty = this.macDirty, kept = this.macKept;
+      this.macDirty = false; this.macSaved = at; this.macKept = macAts(idx);
+      try { await this.state.storage.put({ ["mac:" + id]: { at, buf }, "mac:idx": idx }); }
+      catch (e) { if (was) idx[id] = was; else delete idx[id]; this.macDirty = dirty; this.macKept = kept; this.macSaved = 0; throw e; } // 沒寫成：記憶體裡也退回去，下一次照樣重寫
+    }
+    // 太久沒更新的來源（影城關了、改代號）一週後從清單拿掉
+    let cut = false;
+    for (const k of Object.keys(idx)) if (at - (Number(idx[k] && idx[k].at) || 0) > 7 * 86400e3) { delete idx[k]; await this.state.storage.delete("mac:" + k); cut = true; }
+    if (cut || at - (this.macKept[id] || 0) > MAC_AT_LAG) await this.macSave(true);
+    return { code: 200, n: buf.byteLength, same };
+  }
   async mac(path, req) {
-    const idx = (await this.state.storage.get("mac:idx")) || {};
-    if (path === "/mac/index") return json(idx);
+    const idx = await this.macLoad();
+    if (path === "/mac/index") { await this.macSave(true); return json(idx); } // 資料流程每小時來拿一次：還沒存的順便存（沒有新的就不寫）
     // 資料流程每小時問一次 /mac/audit，auditRows 每次都把片單、特典、每個帳號的同步資料掃過一遍
     //    （帳號多了以後一次十幾萬列，算在每天的讀取額度裡）。算好的結果留 6 小時，期間直接給同一份；超過約 1 MB 就不存。
     //    管理員的盤點頁（film-audit）不走這裡，照舊每次現算。
@@ -517,32 +570,66 @@ export class PushHub {
       const at = Object.values(idx).reduce((a, x) => Math.max(a, Number(x && x.at) || 0), 0);
       return json({ at, n: Object.keys(idx).length });
     }
+    // 一次拿很多份（tools/mac.mjs fetch）：以前資料流程一份一個請求，一小時 139 個。?ids=a,b,c，照順序一份接一份送出去：
+    // 每份是「4 bytes 的標頭長度（大端）＋標頭 JSON { id, at, n }＋原樣的內容 n bytes」，最後一筆標頭 { end: 1, k: 幾份 }（沒收到這一筆＝中途斷了）。
+    // 內容跟 /mac/get/<id> 一個位元組都不差、at 跟它的 x-at 相同；沒有的、加起來會超過 MAC_BUNDLE_MAX 的那幾份不放，對方照舊一份一份拿。
+    if (path === "/mac/bundle") {
+      const ids = Array.from(new Set(String(new URL(req.url).searchParams.get("ids") || "").split(",").filter((x) => /^[a-z0-9-]{1,30}$/.test(x)))).slice(0, 300);
+      const enc = new TextEncoder(), storage = this.state.storage;
+      const rec = (head, body) => {
+        const hb = enc.encode(JSON.stringify(head)), out = new Uint8Array(4 + hb.length + (body ? body.byteLength : 0));
+        new DataView(out.buffer).setUint32(0, hb.length);
+        out.set(hb, 4);
+        if (body) out.set(new Uint8Array(body), 4 + hb.length);
+        return out;
+      };
+      let i = 0, k = 0, sum = 0;
+      // 一次只讀一份、送出去再讀下一份：不把幾 MB 的內容全部堆在記憶體裡
+      const stream = new ReadableStream({
+        async pull(ctl) {
+          for (;;) {
+            if (i >= ids.length) { ctl.enqueue(rec({ end: 1, k })); ctl.close(); return; }
+            const id = ids[i++], e = idx[id];
+            if (!e || sum + (Number(e.n) || 0) > MAC_BUNDLE_MAX) continue;
+            const v = await storage.get("mac:" + id);
+            if (!v || !v.buf) continue;
+            sum += v.buf.byteLength; k++;
+            ctl.enqueue(rec({ id, at: Math.max(Number(v.at) || 0, Number(e.at) || 0), n: v.buf.byteLength }, v.buf));
+            return;
+          }
+        },
+      });
+      return new Response(stream, { headers: { "content-type": "application/octet-stream", "cache-control": "no-store" } });
+    }
+    // 一次傳很多份（Mac 端之後可以改用；現在的 run.sh 還是一頁一個請求）：multipart 表單，欄位名稱＝來源代號、內容＝跟單頁上傳一樣的 gzip。
+    // 回純文字，一行一份「代號 結果代碼」（200＝存好了），shell 好讀；每一份的規則跟單頁上傳完全相同（macPut）。
+    if (path === "/mac/batch") {
+      let form = null; try { form = await req.formData(); } catch (_) {}
+      if (!form) return json({ error: "bad form" }, 400);
+      const lines = []; let k = 0, last = false;
+      for (const [id, f] of form) {
+        if (++k > MAC_BATCH_N) { lines.push(`${String(id).slice(0, 30).replace(/[^a-z0-9-]/g, "")} 413`); continue; }
+        // 場次圖（-sN）是捷徑那把金鑰的事，不走整批
+        if (!/^[a-z0-9-]{1,30}$/.test(id) || /-s\d$/.test(id) || typeof f === "string") { lines.push(`${String(id).slice(0, 30).replace(/[^a-z0-9-]/g, "")} 400`); continue; }
+        const r = await this.macPut(id, await f.arrayBuffer());
+        if (id === "log") last = true;
+        lines.push(`${id} ${r.code}`);
+      }
+      await this.macSave(last);
+      return new Response(lines.join("\n") + "\n", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+    }
     const m = /^\/mac\/(put|get)\/([a-z0-9-]{1,30})$/.exec(path);
     if (!m) return json({ error: "not found" }, 404);
     if (m[1] === "get") {
       const v = await this.state.storage.get("mac:" + m[2]);
       if (!v || !v.buf) return json({ error: "not found" }, 404);
-      return new Response(v.buf, { headers: { "content-type": "application/octet-stream", "x-at": String(v.at), "cache-control": "no-store" } });
+      // 內容沒變時那一列不重寫，裡面的 at 是內容寫進去的時間；「最後讀到」以 index 為準
+      return new Response(v.buf, { headers: { "content-type": "application/octet-stream", "x-at": String(Math.max(Number(v.at) || 0, Number(idx[m[2]] && idx[m[2]].at) || 0)), "cache-control": "no-store" } });
     }
-    const buf = await req.arrayBuffer();
-    if (!buf.byteLength || buf.byteLength > MAC_MAX) return json({ error: "size" }, 413);
-    // 捷徑上傳的場次圖（<代號>-s1～s4）：只收 JPEG、PNG（捷徑先轉成 JPEG），全部加起來每天最多 40 張
-    if (/-s\d$/.test(m[2])) {
-      const b = new Uint8Array(buf.slice(0, 12));
-      const img = (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50);
-      if (!img) return json({ error: "not an image" }, 415);
-      const dk = "macshot:" + new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-      const n = (Number(await this.state.storage.get(dk)) || 0) + 1;
-      if (n > 40) return json({ error: "今天上傳太多次了" }, 429);
-      await this.state.storage.put(dk, n);
-    }
-    const at = Date.now();
-    await this.state.storage.put("mac:" + m[2], { at, buf });
-    idx[m[2]] = { at, n: buf.byteLength };
-    // 太久沒更新的來源（影城關了、改代號）一週後從清單拿掉
-    for (const k of Object.keys(idx)) if (at - (Number(idx[k] && idx[k].at) || 0) > 7 * 86400e3) { delete idx[k]; await this.state.storage.delete("mac:" + k); }
-    await this.state.storage.put("mac:idx", idx);
-    return json({ ok: true, n: buf.byteLength });
+    const r = await this.macPut(m[2], await req.arrayBuffer());
+    await this.macSave(m[2] === "log"); // run.sh 每一輪最後傳的是 log：這一輪讀到的時間到這裡一定存好
+    if (r.code !== 200) return json({ error: r.error }, r.code);
+    return json({ ok: true, n: r.n });
   }
   /** 同步設定：login 用 Google 的身分憑證換一張登入憑證；get／put 讀寫設定；logout 登出這台；wipe 刪掉伺服器上的設定並登出所有裝置 */
   async sync(path, b) {
@@ -1445,6 +1532,32 @@ export async function handlePush(req, env, path) {
 // 把原始內容（gzip）傳到這裡；資料流程（tools/mac.mjs）再拿去解析。上傳、讀取都要帶金鑰 MAC_KEY（Cloudflare 的加密設定，
 // 用 set-mac-key.yml 設定；沒設＝這條路不存在）。只存各來源最新的一份，不含任何使用者資料
 const MAC_MAX = 1900000;
+const MAC_IDX_EVERY = 10 * 60e3; // index 最多隔多久存一次（見 PushHub.mac 的說明）
+const MAC_AT_LAG = 90 * 60e3; // 某一份存著的「最後讀到」落後超過這麼久就當場存（Mac 一小時一輪：連續兩輪沒存到）
+const MAC_REWRITE = 24 * 3600e3; // 內容沒變也至少多久重寫一次
+/** index 裡每一份的時間（記「存起來的是幾點」用） */
+const macAts = (idx) => { const o = {}; for (const k of Object.keys(idx)) o[k] = Number(idx[k] && idx[k].at) || 0; return o; };
+const MAC_BUNDLE_MAX = 24e6; // 一次打包下載最多幾 bytes（平常全部加起來 1～2 MB）
+const MAC_BATCH_MAX = 12e6, MAC_BATCH_N = 60; // 一次整批上傳的上限：總大小、幾份
+/** 內容的雜湊（比對有沒有變用）。Mac 傳的是 gzip，檔頭帶著原檔的修改時間、檔名，同樣的內容每一輪都不一樣：
+ *  跳過檔頭，只算後面壓縮過的資料（同一台機器、同一個 gzip，內容一樣這一段就一樣）。不是 gzip 的（圖片）整份算。 */
+async function macHash(buf) {
+  const b = new Uint8Array(buf);
+  let p = 0;
+  if (b.length > 18 && b[0] === 0x1f && b[1] === 0x8b && b[2] === 8) {
+    const flg = b[3];
+    p = 10;
+    if (flg & 4) p += 2 + (b[p] | (b[p + 1] << 8));
+    if (flg & 8) { while (p < b.length && b[p]) p++; p++; }
+    if (flg & 16) { while (p < b.length && b[p]) p++; p++; }
+    if (flg & 2) p += 2;
+    if (p >= b.length) p = 0;
+  }
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", p ? b.subarray(p) : b));
+  let s = "";
+  for (let i = 0; i < 16; i++) s += d[i].toString(16).padStart(2, "0");
+  return s;
+}
 export async function handleMac(req, env, path) {
   const want = String(env.MAC_KEY || "");
   const got = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -1466,14 +1579,22 @@ export async function handleMac(req, env, path) {
     if (Number(req.headers.get("content-length") || 0) > MAC_MAX) return json({ error: "too large" }, 413);
     return hub.fetch(new Request("https://hub" + sub, { method: "POST", body: await req.arrayBuffer() }));
   }
+  // 整批上傳（見 PushHub.mac 的 /mac/batch）：內容不在這裡讀，原樣交給 hub 拆（這裡每個請求能用的運算時間很短）
+  if (sub === "/mac/batch") {
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    if (!/^multipart\/form-data/i.test(req.headers.get("content-type") || "")) return json({ error: "bad form" }, 400);
+    const len = Number(req.headers.get("content-length") || 0);
+    if (!len || len > MAC_BATCH_MAX) return json({ error: "too large" }, 413);
+    return hub.fetch(new Request("https://hub/mac/batch", { method: "POST", body: req.body, headers: { "content-type": req.headers.get("content-type") } }));
+  }
   // 待處理通知（tools/todo.mjs）：資料流程來拿盤點用的片名清單、回報算出來的待處理項目
   if (sub === "/mac/todo") {
     if (req.method !== "POST") return json({ error: "method" }, 405);
     if (Number(req.headers.get("content-length") || 0) > 300000) return json({ error: "too large" }, 413);
     return hub.fetch(new Request("https://hub/mac/todo", { method: "POST", body: await req.text() }));
   }
-  if (req.method !== "GET" || !/^\/mac\/(get\/[a-z0-9-]{1,30}|index|audit)$/.test(sub)) return json({ error: "not found" }, 404);
-  return hub.fetch(new Request("https://hub" + sub));
+  if (req.method !== "GET" || !/^\/mac\/(get\/[a-z0-9-]{1,30}|index|audit|bundle)$/.test(sub)) return json({ error: "not found" }, 404);
+  return hub.fetch(new Request("https://hub" + sub + (sub === "/mac/bundle" ? new URL(req.url).search : "")));
 }
 /** worker.js 把 /api/social/* 交給這裡（片單、個人頁、追蹤） */
 export async function handleSocial(req, env, path) {
