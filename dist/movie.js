@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.22-2003
+// @movie-schedule-app 電影行程 v2026.12.22-2313
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -17,6 +17,8 @@ var AT_COVERED = new Set("t02c01 t03510 t02a01 t02a08 t02a09 t02a11 t02a12 t02a1
 var PLAN_AFTER = 30 * 6e4;
 var PLAN_WITHIN = 7 * 864e5;
 var PLAN_KEEP = 14 * 864e5;
+var DATA_LAG_MS = 10 * 6e4;
+var DATA_HOURLY_MS = 75 * 6e4;
 var CINEMAS_TTL = 6 * 36e5;
 var LANG_ONE = { 華: "華語", 國: "華語", 中: "華語", 英: "英語", 日: "日語", 韓: "韓語", 台: "台語", 粵: "粵語", 法: "法語", 德: "德語", 泰: "泰語", 俄: "俄語", 義: "義大利語", 西: "西班牙語" };
 var LANG_MULTI = "中文|華語|國語|西班牙|義大利|葡萄牙|印度|印尼|越南|菲律賓|波蘭|阿拉伯|希伯來|土耳其|荷蘭|瑞典|丹麥|挪威|芬蘭|捷克|希臘|匈牙利|冰島|波斯|馬來|烏克蘭|羅馬尼亞|蒙古|客家|閩南|其他|多元";
@@ -2811,7 +2813,8 @@ var CHANGELOG = [
       { kind: "better", text: "發文頁的提示照實際狀況寫：沒寫心得、只存了分數和觀影紀錄時不再說「已發佈」；貼文發出去但後面沒存好時會說清楚，再按一次發佈就補上。編輯貼文時「刪除這則貼文」移到最下面" },
       { kind: "better", text: "看過的片超過 100 部的人：較早記的片，電影頁、發文頁、我的紀錄也認得了（以前會被當成沒記過）" },
       { kind: "better", text: "分享出去的貼文頁：那位片友在同一部片發了不只一則時，多一列可以看全部" },
-      { kind: "better", text: "一些小地方：電影頁的特典列記過會寫「已記幾件」；記錄特典選片時找得到台灣資料以外的片；首頁「看完了嗎」的日期補上斜線；評分卡的貼文預覽、檢舉頁不再露出格式記號和防雷的內容；取消評分、分享特典照片的說明改成跟實際一樣；討論區按鈕上的則數不再凸出框外" }
+      { kind: "better", text: "一些小地方：電影頁的特典列記過會寫「已記幾件」；記錄特典選片時找得到台灣資料以外的片；首頁「看完了嗎」的日期補上斜線；評分卡的貼文預覽、檢舉頁不再露出格式記號和防雷的內容；取消評分、分享特典照片的說明改成跟實際一樣；討論區按鈕上的則數不再凸出框外" },
+      { kind: "better", text: "打開 App 時資料讀得比較快，沒有變動的資料不再重新下載，比較省流量" }
     ]
   },
   {

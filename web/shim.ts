@@ -259,6 +259,13 @@ export const webPlatform: Platform = {
   // 圖片交給瀏覽器自己快取
   cachedImage: (url) => url,
   cacheImage: async (url) => url,
+  // data 分支版本清單用的內容編號（跟 git 的一樣：sha1("blob <位元組數>\0" + 內容) 的前 16 碼；tools/publish-data.sh 產生的 versions.json 同一種）。
+  // 瀏覽器不給算（不是安全連線）就不提供，資料層照舊每次整份重抓
+  dataVersion: typeof crypto !== "undefined" && crypto.subtle && typeof TextEncoder !== "undefined" ? async (text) => {
+    const enc = new TextEncoder(), body = enc.encode(text), head = enc.encode("blob " + body.length + "\0");
+    const all = new Uint8Array(head.length + body.length); all.set(head); all.set(body, head.length);
+    return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", all)), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+  } : undefined,
 };
 g.__webPlatform = webPlatform;
 

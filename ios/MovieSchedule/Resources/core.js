@@ -1512,6 +1512,106 @@ function parseTwMovieDay(doc) {
   }
   var cacheGet = (name) => platform().cacheGet(name);
   var cacheSet = (name, v) => platform().cacheSet(name, v);
+  var DATA_BASE = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
+  var DATA_VER = "data-ver.json";
+  var DATA_LIST_MS = 6e4;
+  var DATA_LIST_WAIT = 1e3;
+  var DATA_SAME_MS = 36e5;
+  var DATA_LAG_MS = 10 * 6e4;
+  var dataFile = (url) => url.slice(DATA_BASE.length).replace(/\?.*$/, "");
+  function dataHeldAll() {
+    try {
+      const o = JSON.parse(cacheGet(DATA_VER) || "null");
+      return o && typeof o === "object" && !Array.isArray(o) ? o : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function dataHeld(cache2, at) {
+    if (!platform().dataVersion) return null;
+    const h = dataHeldAll()[cache2];
+    return Array.isArray(h) && h[0] === at && typeof h[1] === "string" && !!h[1] && typeof h[2] === "number" ? h : null;
+  }
+  var heldVer = (cache2, at) => {
+    const h = dataHeld(cache2, at);
+    return h ? h[1] : "";
+  };
+  function keptAt(cache2, at) {
+    const h = dataHeld(cache2, at);
+    return h && h[2] > at && h[2] <= Date.now() + 6e4 ? h[2] : at;
+  }
+  function dataNote(cache2, at, v, okAt = at) {
+    if (!v || !platform().dataVersion) return;
+    try {
+      const all = dataHeldAll();
+      all[cache2] = [at, v, okAt];
+      cacheSet(DATA_VER, JSON.stringify(all));
+    } catch (_) {
+    }
+  }
+  var dataListMem = null;
+  var dataListGot = null;
+  function dataVersions() {
+    const now = Date.now();
+    if (dataListMem && Math.abs(now - dataListMem.at) < DATA_LIST_MS) return dataListMem.job;
+    const net = (async () => {
+      const r = await platform().fetchText(DATA_BASE + "versions.json?t=" + Math.floor(now / 6e4), { accept: "application/json" });
+      const d = r.status === 200 ? JSON.parse(r.body) : null;
+      return d && d.v === 1 && d.f && typeof d.f === "object" && !Array.isArray(d.f) ? { at: now, f: d.f } : null;
+    })().catch(() => null);
+    const mem = { at: now, job: Promise.race([net, delay(DATA_LIST_WAIT).then(() => null)]) };
+    dataListMem = mem;
+    void net.then((l) => {
+      if (!l) return;
+      dataListGot = l;
+      if (dataListMem === mem) mem.job = net;
+    });
+    return mem.job;
+  }
+  async function dataSame(file, cache2, at, ttl) {
+    const h = dataHeld(cache2, at);
+    if (!h) return false;
+    const list = await dataVersions();
+    if (!list || typeof list.f[file] !== "string" || list.f[file] !== h[1]) return false;
+    const again = dataHeld(cache2, at);
+    if (!again || again[1] !== h[1]) return false;
+    dataNote(cache2, at, h[1], Math.max(again[2], list.at - Math.max(0, ttl - DATA_SAME_MS)));
+    return true;
+  }
+  function dataKeep(file, cache2, at, v, ttl) {
+    const now = Date.now(), l = dataListGot;
+    const lag = !!l && Math.abs(now - l.at) < 5 * 6e4 && typeof l.f[file] === "string" && l.f[file] !== v;
+    dataNote(cache2, at, v, lag ? Math.max(at, now - ttl + DATA_LAG_MS) : now);
+  }
+  function earlyClock(early) {
+    let arm = () => {
+    };
+    const armed = early ? new Promise((ok) => {
+      arm = ok;
+    }) : Promise.resolve();
+    return { arm, after: (ms) => armed.then(() => delay(ms)).then(() => null) };
+  }
+  var dataTook = {};
+  var QUICK_CPMS = 240;
+  function netQuick(file) {
+    const t = dataTook[file];
+    return !!t && Date.now() - t.end < 1e4 && Date.now() >= t.end && t.ms >= 20 && t.len >= QUICK_CPMS * t.ms;
+  }
+  async function dataGet(url) {
+    const t0 = Date.now();
+    const r = await platform().fetchText(url, { accept: "application/json" });
+    if (r.status === 200) dataTook[dataFile(url)] = { end: Date.now(), ms: Date.now() - t0, len: r.body.length };
+    const ver = platform().dataVersion;
+    let v = "";
+    if (ver && r.status === 200) {
+      try {
+        v = String(await ver(r.body) || "");
+      } catch (_) {
+      }
+    }
+    return { status: r.status, body: r.body, v };
+  }
+  var DATA_HOURLY_MS = 75 * 6e4;
   function dropStaleCaches(version) {
     try {
       if (!version || cacheGet("cache-version.txt") === version) return;
@@ -1674,13 +1774,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("at-data.json") || "null");
       } catch (_) {
       }
-      if (disk && Date.now() - disk.at < 30 * 6e4 && Date.now() - servedForce > 15e3) return fresh(disk.data);
+      if (disk && Date.now() - keptAt("at-data.json", disk.at) < 30 * 6e4 && Date.now() - servedForce > 15e3) return fresh(disk.data);
+      const held = disk && disk.data && typeof disk.data.days === "object" ? disk : null;
       const net = (async () => {
-        const r = await platform().fetchText(AT_DATA_URL + "?t=" + Math.floor(Date.now() / (20 * 6e4)), { accept: "application/json" });
+        const r = await dataGet(AT_DATA_URL + "?t=" + Math.floor(Date.now() / (20 * 6e4)));
         if (r.status !== 200) return null;
+        if (held && r.v && r.v === heldVer("at-data.json", held.at)) {
+          dataKeep("at.json", "at-data.json", held.at, r.v, 30 * 6e4);
+          return held.data;
+        }
         const data = JSON.parse(r.body);
         if (!data || typeof data.days !== "object") return null;
-        cacheSet("at-data.json", JSON.stringify({ at: Date.now(), data }));
+        const now = Date.now();
+        cacheSet("at-data.json", JSON.stringify({ at: now, data }));
+        dataNote("at-data.json", now, r.v);
         return data;
       })().catch(() => null);
       const got = await Promise.race([net, delay(4e3).then(() => null)]);
@@ -1716,13 +1823,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function setServedLocal(name, data) {
     servedLocal[name] = data;
   }
-  function loadServed(name, url, maxHours, ok) {
+  var SERVED_HOURLY = /^(tw-near|tw-movies|official|showtimes|festival-index|festival|intro-now)$/;
+  function loadServed(name, url, maxHours, ok, early = false) {
     if (!metaOn) {
       const d = servedLocal[name];
       return Promise.resolve(d && ok(d) ? d : null);
     }
     const hit = servedMem[name];
-    if (hit && Date.now() - hit.at < 20 * 6e4) return hit.job;
+    if (hit && Date.now() - hit.at < 20 * 6e4) {
+      if (!early) hit.arm();
+      return hit.job;
+    }
+    const clock = earlyClock(early);
     const fresh = (d) => d && ok(d) && Date.now() - d.updated < maxHours * 36e5 ? d : null;
     const job = (async () => {
       let disk = null;
@@ -1730,19 +1842,28 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet(name + ".json") || "null");
       } catch (_) {
       }
-      if (disk && Date.now() - disk.at < 30 * 6e4 && Date.now() - servedForce > 15e3) return fresh(disk.data);
+      const forced = Date.now() - servedForce <= 15e3;
+      if (disk && Date.now() - keptAt(name + ".json", disk.at) < 30 * 6e4 && !forced) return fresh(disk.data);
+      const held = disk && disk.data && ok(disk.data) ? disk : null;
+      if (held && !forced && !(SERVED_HOURLY.test(name) && Date.now() - held.data.updated > DATA_HOURLY_MS) && await dataSame(dataFile(url), name + ".json", held.at, 30 * 6e4).catch(() => false)) return fresh(held.data);
       const net = (async () => {
-        const r = await platform().fetchText(url + "?t=" + Math.floor(Date.now() / (20 * 6e4)), { accept: "application/json" });
+        const r = await dataGet(url + "?t=" + Math.floor(Date.now() / (20 * 6e4)));
         if (r.status !== 200) return null;
+        if (held && r.v && r.v === heldVer(name + ".json", held.at)) {
+          dataKeep(dataFile(url), name + ".json", held.at, r.v, 30 * 6e4);
+          return held.data;
+        }
         const data = JSON.parse(r.body);
         if (!data || !ok(data)) return null;
-        cacheSet(name + ".json", JSON.stringify({ at: Date.now(), data }));
+        const now = Date.now();
+        cacheSet(name + ".json", JSON.stringify({ at: now, data }));
+        dataNote(name + ".json", now, r.v);
         return data;
       })().catch(() => null);
-      const got = await Promise.race([net, delay(6e3).then(() => null)]);
+      const got = await Promise.race([net, clock.after(6e3)]);
       return fresh(got || (disk ? disk.data : null));
     })();
-    servedMem[name] = { at: Date.now(), job };
+    servedMem[name] = { at: Date.now(), job, arm: clock.arm };
     return job;
   }
   function servedStale(name) {
@@ -1768,7 +1889,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const at = showtimesUpdated(), h = at ? Math.floor((Date.now() - at) / 36e5) : 0;
     return h >= 3 ? `場次資料已經 ${h >= 48 ? Math.floor(h / 24) + " 天" : h + " 小時"}沒有更新，影城數和場次可能不是最新的。` : "";
   }
-  var loadTwData = (far) => loadServed(far ? "tw-far" : "tw-near", far ? TW_FAR_URL : TW_NEAR_URL, far ? 24 : 12, (d) => typeof d.days === "object");
+  var loadTwData = (far, early = false) => loadServed(far ? "tw-far" : "tw-near", far ? TW_FAR_URL : TW_NEAR_URL, far ? 24 : 12, (d) => typeof d.days === "object", early);
+  var servedShowtimes = (early = false) => loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object", early);
+  var servedOfficial = (early = false) => loadServed("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object", early);
   var twDayCache = {};
   async function twDayLive(c, date) {
     const key = c.id + "|" + (date || "");
@@ -1845,7 +1968,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var chainMem = null;
   async function chainAll() {
     const [data, extra2] = await Promise.all([
-      loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
+      servedShowtimes().catch(() => null),
       extraSchedules().catch(() => ({}))
     ]);
     if (!data?.cinemas) return Object.keys(extra2).length ? extra2 : null;
@@ -1902,7 +2025,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return out.filter((_, i) => into[i] < 0);
   }
   async function atChainDays(c) {
-    const data = await loadServed("showtimes", SHOWTIMES_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null);
+    const data = await servedShowtimes().catch(() => null);
     if (!data?.cinemas?.[c.id]) return null;
     return (await chainAll())?.[c.id]?.schedules || null;
   }
@@ -1912,7 +2035,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const job = (async () => {
       const out = {};
       const [off, at, cinemas] = await Promise.all([
-        loadServed("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
+        servedOfficial().catch(() => null),
         loadAtData().catch(() => null),
         loadCinemas().catch(() => [])
       ]);
@@ -2029,7 +2152,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   async function multiDay(c) {
     if (multiCache[c.id]) return multiCache[c.id];
-    const data = await loadServed("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object");
+    const data = await servedOfficial();
     const hit = data?.cinemas[c.id];
     const today = todayTPE();
     const has = (h) => !!(h && h.schedules && Object.keys(h.schedules).some((d) => d >= today));
@@ -2586,10 +2709,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     fixListRuntime();
   }
-  function loadMeta() {
+  function loadMeta(early = false) {
     if (!metaOn) return Promise.resolve(null);
     const wait = metaPatchPending();
-    if (metaMem && Date.now() - metaMem.at < (wait ? 3e5 : 18e5)) return metaMem.job;
+    if (metaMem && Date.now() - metaMem.at < (wait ? 3e5 : 18e5)) {
+      if (!early) metaMem.arm();
+      return metaMem.job;
+    }
+    const clock = earlyClock(early);
     const fresh = (m) => {
       const out = applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 864e5 ? m : null);
       fixListRelease(out);
@@ -2601,19 +2728,27 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("meta2.json") || "null");
       } catch (_) {
       }
-      if (disk && Date.now() - disk.at < (wait ? 3e5 : 36e5)) return fresh(disk.data);
+      if (disk && Date.now() - keptAt("meta2.json", disk.at) < (wait ? 3e5 : 36e5)) return fresh(disk.data);
+      const held = disk && disk.data && typeof disk.data.movies === "object" ? disk : null;
+      if (held && !wait && !(Date.now() - held.data.updated > DATA_HOURLY_MS) && await dataSame("meta.json", "meta2.json", held.at, 36e5).catch(() => false)) return fresh(held.data);
       const net = (async () => {
-        const r = await platform().fetchText(META_URL + "?t=" + Math.floor(Date.now() / (wait ? 3e5 : 18e5)), { accept: "application/json" });
+        const r = await dataGet(META_URL + "?t=" + Math.floor(Date.now() / (wait ? 3e5 : 18e5)));
         if (r.status !== 200) return null;
+        if (held && r.v && r.v === heldVer("meta2.json", held.at)) {
+          dataKeep("meta.json", "meta2.json", held.at, r.v, wait ? 3e5 : 36e5);
+          return held.data;
+        }
         const data = JSON.parse(r.body);
         if (!data || typeof data.movies !== "object") return null;
-        cacheSet("meta2.json", JSON.stringify({ at: Date.now(), data }));
+        const now = Date.now();
+        cacheSet("meta2.json", JSON.stringify({ at: now, data }));
+        dataNote("meta2.json", now, r.v);
         return data;
       })().catch(() => null);
-      const got = await Promise.race([net, delay(4e3).then(() => null)]);
+      const got = await Promise.race([net, clock.after(4e3)]);
       return fresh(got || (disk ? disk.data : null));
     })();
-    metaMem = { at: Date.now(), job };
+    metaMem = { at: Date.now(), job, arm: clock.arm };
     return job;
   }
   async function metaOf(title, release) {
@@ -3043,12 +3178,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("seats.json") || "null");
       } catch (_) {
       }
-      if (disk && disk.d && Date.now() - disk.at < 24 * 36e5) return disk.d;
+      if (disk && disk.d && Date.now() - keptAt("seats.json", disk.at) < 24 * 36e5) return disk.d;
       try {
-        const r = await platform().fetchText(SEATS_URL + "?t=" + Math.floor(Date.now() / 36e5), { accept: "application/json" });
+        if (disk && disk.d && await dataSame("seats.json", "seats.json", disk.at, 24 * 36e5)) return disk.d;
+        const r = await dataGet(SEATS_URL + "?t=" + Math.floor(Date.now() / 36e5));
+        if (disk && disk.d && r.status === 200 && r.v && r.v === heldVer("seats.json", disk.at)) {
+          dataKeep("seats.json", "seats.json", disk.at, r.v, 24 * 36e5);
+          return disk.d;
+        }
         const d = r.status === 200 ? JSON.parse(r.body) : null;
         if (d && Array.isArray(d.list)) {
-          cacheSet("seats.json", JSON.stringify({ at: Date.now(), d }));
+          const now = Date.now();
+          cacheSet("seats.json", JSON.stringify({ at: now, d }));
+          dataNote("seats.json", now, r.v);
           return d;
         }
       } catch (_) {
@@ -3145,12 +3287,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("posters.json") || "null");
       } catch (_) {
       }
-      if (disk && disk.posters && Date.now() - disk.at < 24 * 36e5) return disk.posters;
+      if (disk && disk.posters && Date.now() - keptAt("posters.json", disk.at) < 24 * 36e5) return disk.posters;
       try {
-        const r = await platform().fetchText(POSTERS_URL + "?t=" + Math.floor(Date.now() / 36e5), { accept: "application/json" });
+        if (disk && disk.posters && await dataSame("posters.json", "posters.json", disk.at, 24 * 36e5)) return disk.posters;
+        const r = await dataGet(POSTERS_URL + "?t=" + Math.floor(Date.now() / 36e5));
+        if (disk && disk.posters && r.status === 200 && r.v && r.v === heldVer("posters.json", disk.at)) {
+          dataKeep("posters.json", "posters.json", disk.at, r.v, 24 * 36e5);
+          return disk.posters;
+        }
         const d = r.status === 200 ? JSON.parse(r.body) : null;
         if (d && d.posters && typeof d.posters === "object") {
-          cacheSet("posters.json", JSON.stringify({ at: Date.now(), posters: d.posters }));
+          const now = Date.now();
+          cacheSet("posters.json", JSON.stringify({ at: now, posters: d.posters }));
+          dataNote("posters.json", now, r.v);
           return d.posters;
         }
       } catch (_) {
@@ -3673,7 +3822,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const [near, off, at] = await Promise.race([
       Promise.all([
         loadTwData(false).catch(() => null),
-        loadServed("official", OFFICIAL_URL, 12, (d) => typeof d.cinemas === "object").catch(() => null),
+        servedOfficial().catch(() => null),
         loadAtData().catch(() => null)
       ]),
       delay(2500).then(() => [null, null, null])
@@ -3745,6 +3894,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!moviesCache) {
       await Promise.race([loadOverAll().catch(() => null), delay(1500)]);
       const served = await loadTwMovies().catch(() => null);
+      if (metaOn && served && served.list.length && netQuick("tw-movies.json")) {
+        void loadMeta(true).catch(() => null);
+        void servedShowtimes(true).catch(() => null);
+        void servedOfficial(true).catch(() => null);
+        void loadTwData(false, true).catch(() => null);
+      }
       const raw = served && served.list.length ? JSON.parse(JSON.stringify(served.list)) : await twMoviesRaw();
       if (served && served.heads) {
         const day0 = todayTPE();
@@ -4489,11 +4644,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       let films = disk && Array.isArray(disk.films) ? disk.films : [];
       upcomingRecent = recentOk(disk && disk.recent);
-      if (!disk || Date.now() - disk.at > 6 * 36e5) {
+      const held = disk && Array.isArray(disk.films) ? disk : null;
+      if (!disk || Date.now() - keptAt("upcoming.json", disk.at) > 6 * 36e5) {
         try {
-          const r = await platform().fetchText(UPCOMING_URL + "?t=" + Math.floor(Date.now() / 36e5), { accept: "application/json" });
-          const d = r.status === 200 ? JSON.parse(r.body) : null;
-          if (d && Array.isArray(d.films)) {
+          const same = !!held && await dataSame("upcoming.json", "upcoming.json", held.at, 6 * 36e5);
+          const r = same ? null : await dataGet(UPCOMING_URL + "?t=" + Math.floor(Date.now() / 36e5));
+          const kept = !!r && !!held && r.status === 200 && !!r.v && r.v === heldVer("upcoming.json", held.at);
+          if (kept) dataKeep("upcoming.json", "upcoming.json", held.at, r.v, 6 * 36e5);
+          const d = r && !kept && r.status === 200 ? JSON.parse(r.body) : null;
+          if (r && d && Array.isArray(d.films)) {
             films = d.films.filter((f) => f && typeof f.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.release || ""));
             const tm = d.tmdb && typeof d.tmdb === "object" ? d.tmdb : {};
             for (const f of films) {
@@ -4502,7 +4661,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
               if (/^tt\d+$/.test(tt)) f.tt = tt;
             }
             upcomingRecent = recentOk(d.recent);
-            cacheSet("upcoming.json", JSON.stringify({ at: Date.now(), films, recent: upcomingRecent }));
+            const now = Date.now();
+            cacheSet("upcoming.json", JSON.stringify({ at: now, films, recent: upcomingRecent }));
+            dataNote("upcoming.json", now, r.v);
           }
         } catch (_) {
         }
@@ -4731,16 +4892,23 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("ratings-years3.json") || "null");
       } catch (_) {
       }
-      if (disk && disk.data && Date.now() - disk.at < 6 * 36e5) return disk.data;
+      if (disk && disk.data && Date.now() - keptAt("ratings-years3.json", disk.at) < 6 * 36e5) return disk.data;
       try {
-        const r = await platform().fetchText(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 18e5), { accept: "application/json" });
+        if (disk && disk.data && await dataSame("ratings-years.json", "ratings-years3.json", disk.at, 6 * 36e5)) return disk.data;
+        const r = await dataGet(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 18e5));
+        if (disk && disk.data && r.status === 200 && r.v && r.v === heldVer("ratings-years3.json", disk.at)) {
+          dataKeep("ratings-years.json", "ratings-years3.json", disk.at, r.v, 6 * 36e5);
+          return disk.data;
+        }
         const d = r.status === 200 ? JSON.parse(r.body) : null;
         if (d && d.ratings && typeof d.ratings === "object") {
           const miss = {};
           for (const mk of Object.keys(d.miss || {})) miss[mk] = 1;
           const data = { total: Number(d.total) || 0, missed: Object.keys(miss).length, ratings: d.ratings, miss };
+          const now = Date.now();
           try {
-            cacheSet("ratings-years3.json", JSON.stringify({ at: Date.now(), data }));
+            cacheSet("ratings-years3.json", JSON.stringify({ at: now, data }));
+            dataNote("ratings-years3.json", now, r.v);
           } catch (_) {
           }
           return data;
@@ -4756,32 +4924,41 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return job;
   }
   var introMem = {};
+  var introRetry = (year) => {
+    void delay(6e4).then(() => {
+      delete introMem[year];
+    });
+    return {};
+  };
   function loadIntro(name, release) {
     const none = { intro: "", director: "", cast: "" };
     const year = String(release || "").slice(0, 4);
     if (!/^20\d{2}$/.test(year)) return Promise.resolve(none);
     const job = introMem[year] ||= (async () => {
       const file = `intro-${year}.json`;
+      let disk = null;
       try {
         const c = JSON.parse(cacheGet(file) || "null");
-        if (c && c.data && Date.now() - c.at < 24 * 36e5) return c.data;
+        if (c && c.data && typeof c.data === "object") disk = c;
       } catch (_) {
       }
-      const r = await platform().fetchText(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 36e5)}`, { accept: "application/json" });
-      const d = r.status === 200 ? JSON.parse(r.body) : null;
-      if (!d || typeof d !== "object") {
-        delete introMem[year];
-        return {};
+      if (disk && Date.now() - keptAt(file, disk.at) < 24 * 36e5) return disk.data;
+      if (disk && await dataSame(file, file, disk.at, 24 * 36e5).catch(() => false)) return disk.data;
+      const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 36e5)}`);
+      if (disk && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) {
+        dataKeep(file, file, disk.at, r.v, 24 * 36e5);
+        return disk.data;
       }
+      const d = r.status === 200 ? JSON.parse(r.body) : null;
+      if (!d || typeof d !== "object") return introRetry(year);
+      const now = Date.now();
       try {
-        cacheSet(file, JSON.stringify({ at: Date.now(), data: d }));
+        cacheSet(file, JSON.stringify({ at: now, data: d }));
+        dataNote(file, now, r.v);
       } catch (_) {
       }
       return d;
-    })().catch(() => {
-      delete introMem[year];
-      return {};
-    });
+    })().catch(() => introRetry(year));
     return job.then((m) => {
       const v = m[yearRatingKey(name, release)];
       if (!v) return none;
@@ -7809,7 +7986,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.22-2003",
+    version: "2026.12.22-2313",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
