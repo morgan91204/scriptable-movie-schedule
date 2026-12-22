@@ -1,6 +1,7 @@
 // 片刻・觀影紀念票：在這台裝置上用 canvas 畫，不經過伺服器。款式對照在 src/stub.ts、紀錄在 docs/stub-styles.md。
 // 每一款的座標單位是「設計稿的 px」，畫的時候整體放大 S 倍。
 import { STUB_NOTE, STUB_NOTE_2, type StubSpec } from "../src/stub";
+type Img = HTMLImageElement | null;
 
 type C = CanvasRenderingContext2D;
 const FONT = '"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
@@ -147,7 +148,7 @@ function row(c: C, x: number, y: number, lab: string, val: [string, number, TO?]
 
 // ── 各款：畫在 (0,0) 起、回傳 [寬, 高] ──
 type Cut = { y?: number; x?: number };
-type Draw = (c: C, sp: StubSpec) => [number, number, Cut?];
+type Draw = (c: C, sp: StubSpec, im?: Img[]) => [number, number, Cut?];
 
 /** 通用款：熱感紙、片刻藍色帶、片名最大、下面一段副券 */
 const plain: Draw = (c, sp) => {
@@ -713,15 +714,95 @@ const halar: Draw = (c, sp) => {
   return [W, H, { x: SX }];
 };
 
-const DRAW: Record<string, Draw> = { halar, plain, eslite, amb, wide, card, rixin, qin, hualien, vieshow, lux, skm, mld, in89, miramar };
+/** 五顆星（滿分 10，半顆為單位） */
+function stars(c: C, x: number, cy: number, size: number, s10: number, col: string) {
+  const half = Math.round(Math.max(0, Math.min(10, s10))), R = size / 2;
+  for (let i = 0; i < 5; i++) {
+    const cx = x + i * (size + 3) + R, part = Math.max(0, Math.min(2, half - i * 2));
+    const path = () => { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, q = k % 2 ? R * 0.42 : R; c[k ? "lineTo" : "moveTo"](cx + Math.cos(a) * q, cy + Math.sin(a) * q + R * 0.05); } c.closePath(); };
+    c.save(); c.fillStyle = c.strokeStyle = col; c.lineWidth = 1.2; c.lineJoin = "round"; path(); c.stroke();
+    if (part === 1) { c.beginPath(); c.rect(cx - R, cy - R, R, size); c.clip(); path(); }
+    if (part) c.fill();
+    c.restore();
+  }
+}
+/** 海報鋪滿一塊（等比例放大、置中裁切；ay = 0 靠上） */
+function cover(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: number, ay = 0.5) {
+  const k = Math.max(w / im.width, h / im.height), sw = w / k, sh = h / k;
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  c.drawImage(im, (im.width - sw) / 2, (im.height - sh) * ay, sw, sh, x, y, w, h);
+}
+const MOON = "#10255f", MOON_T = "#eaf0ff";
+/** 海報票（徽章「午夜藍」）：上半張是海報、往下收進深藍票面；下面撕線、第幾部、必印的說明。沒有海報就用大字片名 */
+const poster: Draw = (c, sp, im) => {
+  const W = 330, X = 22, IW = W - X * 2, D: TO = { col: "#b9c8f5" }, T: TO = { col: MOON_T };
+  box(c, 0, 0, W, 760, MOON);
+  const p = im && im[0], IH = p ? Math.round(Math.min(W * 1.36, (W * p.height) / p.width)) : 0;
+  let y: number;
+  if (p) {
+    cover(c, p, 0, 0, W, IH, 0);
+    const g = c.createLinearGradient(0, IH - 170, 0, IH);
+    for (const [at, a] of [[0, 0], [0.35, 0.3], [0.65, 0.72], [0.88, 0.96], [1, 1]]) g.addColorStop(at, `rgba(16,37,95,${a})`);
+    c.fillStyle = g; c.fillRect(0, IH - 170, W, 171);
+    y = IH - 14;
+  } else {
+    const n = para(c, sp.title, X, 74, 40, { w: 800, ...T }, IW, 4, 1.25);
+    if (sp.en) tx(c, sp.en, X, n + 30, 14, { ...D, max: IW });
+    y = n + (sp.en ? 74 : 50);
+  }
+  tx(c, "片刻・觀影紀念票", X, y, 12.5, { w: 700, ...T });
+  if (sp.s) stars(c, W - X - (15 * 5 + 12), y - 5, 15, sp.s, MOON_T);
+  if (p) { y = para(c, sp.title, X, y + 30, 21, { w: 700, ...T }, IW, 2, 1.3); }
+  if (sp.say) y = para(c, `「${sp.say}」`, X, y + 26, 14.5, { w: 500, ...T }, IW, 2, 1.45);
+  // 日期、時間、影廳、座位：有填的才排，等寬
+  const seat = (sp.row ? `${sp.row}排` : "") + (sp.no ? `${sp.no}號` : "");
+  const cells = [["日期", `${sp.date}${sp.time ? "" : `（${sp.wd}）`}`], ["時間", sp.time], ["影廳", sp.hall], ["座位", seat]].filter((x) => x[1]);
+  y += 28;
+  const wt = cells.map((x) => Math.max(widthOf(c, x[1], 14.5, { w: 700 }), 24)), gap = Math.min(26, cells.length > 1 ? (IW - wt.reduce((a, b) => a + b, 0)) / (cells.length - 1) : 0), k = gap < 8 ? (IW - 8 * (cells.length - 1)) / wt.reduce((a, b) => a + b, 0) : 1;
+  let x0 = X;
+  cells.forEach((it, i) => { const w = wt[i] * Math.min(1, k); tx(c, it[0], x0, y, 11, D); tx(c, it[1], x0, y + 20, 14.5, { w: 700, ...T, max: w + 0.5 }); x0 += w + Math.max(8, gap); });
+  y += 40;
+  tx(c, [sp.place, sp.ver].filter(Boolean).join("・"), X, y, 12, { ...D, max: IW });
+  y += 20;
+  const cut = y;
+  line(c, X, cut, W - X, cut, "rgba(234,240,255,.5)", 1.5, DASH);
+  if (sp.nth) { y += 25; tx(c, sp.nth, X, y, 13, { w: 700, ...T, max: IW }); }
+  y += sp.nth ? 19 : 25;
+  for (const l of STUB_NOTE_2) { tx(c, l, X, y, 10.5, { ...D, max: IW }); y += 15; }
+  return [W, y + 5, { y: cut }];
+};
+/** 前五部連票：最先寫的五部，一格一張海報，中間是撕線 */
+const five: Draw = (c, sp, im) => {
+  const W = 640, X = 20, list = sp.five || [], GAP = 16, w = (W - X * 2 - GAP * 4) / 5, h = Math.round(w * 1.45), T: TO = { col: MOON_T };
+  box(c, 0, 0, W, 760, MOON);
+  tx(c, "片刻・前五部連票", X, 38, 17, { w: 700, ls: 1, ...T });
+  tx(c, sp.who || "", W - X, 38, 15, { w: 700, al: "right", max: 260, ...T });
+  const y = 58;
+  list.forEach((f, i) => {
+    const x = X + i * (w + GAP), p = im && im[i];
+    c.save(); rrect(c, x, y, w, h, 6); c.clip();
+    if (p) cover(c, p, x, y, w, h);
+    else { box(c, x, y, w, h, "#1f3a86"); para(c, f.title, x + 10, y + 30, 16, { w: 700, ...T }, w - 20, 5, 1.35); }
+    c.restore();
+    tx(c, f.title, x, y + h + 20, 12, { w: 700, ...T, max: w });
+    tx(c, f.day, x, y + h + 37, 12, { col: "#b9c8f5" });
+    if (i) line(c, x - GAP / 2, y, x - GAP / 2, y + h + 40, "rgba(234,240,255,.5)", 1.5, DASH);
+  });
+  const b = y + h + 64;
+  tx(c, STUB_NOTE, X, b, 11, { col: "#b9c8f5", max: W - X * 2 });
+  return [W, b + 18, undefined];
+};
+
+const DRAW: Record<string, Draw> = { poster, five, halar, plain, eslite, amb, wide, card, rixin, qin, hualien, vieshow, lux, skm, mld, in89, miramar };
 
 /** 畫一張紀念票：先畫在暫存畫布上量出大小，再放到有留白和陰影的底圖上 */
-export async function stubCard(sp: StubSpec, font: (text: string) => Promise<void>): Promise<Blob | null> {
-  await font(JSON.stringify(sp) + STUB_NOTE + "片刻觀影紀念票放映時間日期地點座位版本分級廳排號樓場次別級數券種星期大直副・：（）—–…普遍保護輔限制PIANKEMEMORIALTICKET");
+export async function stubCard(sp: StubSpec, font: (text: string) => Promise<void>, load?: (url: string) => Promise<Img>, withImg = true): Promise<Blob | null> {
+  await font(JSON.stringify(sp) + STUB_NOTE + "片刻觀影紀念票放映時間日期地點座位版本分級廳排號樓場次別級數券種寫過的第部片前五連票模擬根僅供紀念不能用於入兌換或作為購證明星期大直副・：（）—–…普遍保護輔限制PIANKEMEMORIALTICKET");
   const tmp = document.createElement("canvas"); tmp.width = 660 * S; tmp.height = 760 * S;
   const c = tmp.getContext("2d"); if (!c) return null;
   c.scale(S, S);
-  const [w, h, cut] = (DRAW[sp.kind] || plain)(c, sp);
+  const im = load && withImg ? await Promise.all((sp.five ? sp.five.map((x) => x.poster) : sp.poster ? [sp.poster] : []).map((u) => (u ? load(u).catch(() => null) : null))) : [];
+  const [w, h, cut] = (DRAW[sp.kind] || plain)(c, sp, im);
   // 票的外形：圓角、撕線兩端的半圓缺口（陰影跟著外形走）
   const W = Math.round(w * S), H = Math.round(h * S), r = 7 * S, n = 9 * S;
   const sh = document.createElement("canvas"); sh.width = W; sh.height = H;
@@ -735,5 +816,5 @@ export async function stubCard(sp: StubSpec, font: (text: string) => Promise<voi
   const o = cv.getContext("2d"); if (!o) return null;
   o.fillStyle = "#e9e9ee"; o.fillRect(0, 0, cv.width, cv.height);
   o.save(); o.shadowColor = "rgba(0,0,0,.22)"; o.shadowBlur = 12 * S; o.shadowOffsetY = 2 * S; o.drawImage(sh, PAD * S, PAD * S); o.restore();
-  try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); } catch (_) { return null; }
+  try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); } catch (_) { return withImg && im.length ? stubCard(sp, font, load, false) : null; } // 海報讓畫布不能匯出：不放海報再畫一次
 }

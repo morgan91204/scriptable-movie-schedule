@@ -152,7 +152,7 @@ export function lbxNote(review: string, max: number): { x: string; cut: boolean 
 export interface ExportView { seen: string; place: string; w: string[] }
 export interface ExportEntry { k: string; title: string; fid?: string; s: number; x: string; sp?: number; seen: string; views: ExportView[] }
 /** 要匯出哪些內容（使用者勾的）。名稱跟 App 裡的欄位一致：分數、哪一天看的、在哪裡看、跟誰一起看、貼文、特典 */
-export interface ExportPick { s: boolean; seen: boolean; loc: boolean; w: boolean; x: boolean; gifts: boolean; tops: boolean; grids: boolean; watch: boolean }
+export interface ExportPick { s: boolean; seen: boolean; loc: boolean; w: boolean; x: boolean; gifts: boolean; tops: boolean; grids: boolean; watch: boolean; badges: boolean }
 export interface ExportPost { x: string; sp: number; at: number }
 export interface ExportGift { k: string; title: string; kind: string; name: string; cinema: string; d: string }
 const csvCell = (v: string): string => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
@@ -177,7 +177,7 @@ export function letterboxdWatchCsv(list: ExportWatch[]): string {
   return toCsv([["imdbID", "tmdbID", "Title", "Year"], ...list.map((w) => [w.imdb, w.tm ? String(w.tm) : "", w.title, w.year])]);
 }
 /** 完整備份：一份表格，每一列是一種東西（片單、觀影、貼文、特典）。只是留底用，不保證別的服務讀得懂 */
-export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPost[]>, gifts: ExportGift[], known: Known, pick: ExportPick, day: (at: number) => string, tops: Record<string, string[]> = {}, grids: Record<string, { t: string; k: string }[]> = {}, watch: ExportWatch[] = []): string {
+export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPost[]>, gifts: ExportGift[], known: Known, pick: ExportPick, day: (at: number) => string, tops: Record<string, string[]> = {}, grids: Record<string, { t: string; k: string }[]> = {}, watch: ExportWatch[] = [], badges: { name: string; d: string }[] = []): string {
   const rows = [["類型", "片名", "年份", "IMDb 編號", "分數", "日期", "在哪裡看", "跟誰一起看", "內容", "有雷"]];
   const idOf: Record<string, string[]> = {};
   for (const e of entries) {
@@ -194,5 +194,7 @@ export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPo
   if (pick.grids) for (const y of Object.keys(grids).sort()) grids[y].forEach((x) => { if (!x.k) return; const e = entries.find((z) => z.k === x.k); rows.push(["年度 16 格", ...(idOf[x.k] || [e ? e.title : x.k, "", ""]), "", y, "", "", x.t, ""]); });
   // 待看清單：每部一列，日期欄寫加進來的那一天
   if (pick.watch) for (const w of watch) rows.push(["待看", w.title, w.year, w.imdb, "", w.d, "", "", "", ""]);
+  // 徽章：每一枚一列，日期欄寫拿到的那一天、內容欄寫哪一枚
+  if (pick.badges) for (const b of badges) rows.push(["徽章", "", "", "", "", b.d, "", "", b.name, ""]);
   return toCsv(rows);
 }
