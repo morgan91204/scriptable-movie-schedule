@@ -22,6 +22,9 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # 要發佈到 data 分支的檔先放這裡（tools/publish-data.sh 看到這個變數就只暫存），最後用 --flush 一次推上去
+      DATA_STAGE: /tmp/data-stage
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -142,72 +145,60 @@ jobs:
         run: |
           tools/publish-images.sh "$RUNNER_TEMP/fest-img"
           git checkout -q -f "$GITHUB_SHA"
+      # 下面三步只是把檔案放進暫存資料夾（DATA_STAGE），真正推上去在「一次推上 data 分支」那一步
       - name: 發佈到 data 分支
         run: |
           tools/publish-data.sh "$RUNNER_TEMP/meta.json" meta.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           if [ -s "$RUNNER_TEMP/intro-now.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/intro-now.json" intro-now.json "更新資料"; fi
       - name: 發佈開眼場次到 data 分支
         run: |
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/at.json" at.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/zs73.json" zs73.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/fbsched.json" fbsched.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           [ -s "$RUNNER_TEMP/mac-status.json" ] && tools/publish-data.sh "$RUNNER_TEMP/mac-status.json" mac-status.json "更新資料"
       - name: 發佈場次通場次到 data 分支
         run: |
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/tw-near.json" tw-near.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/tw-far.json" tw-far.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/official.json" official.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           if [ -s "$RUNNER_TEMP/tw-movies.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/tw-movies.json" tw-movies.json "更新資料"; fi
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/showtimes.json" showtimes.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/festival.json" festival.json "更新資料"
           # 影展摘要（App 打開時只讀這一份）
-          git checkout -q -f "$GITHUB_SHA"
           if [ -s "$RUNNER_TEMP/festival-index.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/festival-index.json" festival-index.json "更新資料"; fi
           # 年度票房排行的海報對照表（和「查過沒有」的紀錄）
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/posters.json" posters.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/posters-miss.json" posters-miss.json "更新資料"
           # 即將上映的片單
           if [ -f "$RUNNER_TEMP/upcoming.json" ]; then
-            git checkout -q -f "$GITHUB_SHA"
             tools/publish-data.sh "$RUNNER_TEMP/upcoming.json" upcoming.json "更新資料"
           fi
           # 影廳座位建議
           if [ -f "$RUNNER_TEMP/seats.json" ]; then
-            git checkout -q -f "$GITHUB_SHA"
             tools/publish-data.sh "$RUNNER_TEMP/seats.json" seats.json "更新資料"
           fi
           # 通知用的精簡資料
           if [ -f "$RUNNER_TEMP/notify.json" ]; then
-            git checkout -q -f "$GITHUB_SHA"
             tools/publish-data.sh "$RUNNER_TEMP/notify.json" notify.json "更新資料"
           fi
           # 劇照備份的對照表（原圖網址 → 備份檔）
           if [ -f "$RUNNER_TEMP/festival-images.json" ]; then
-            git checkout -q -f "$GITHUB_SHA"
             tools/publish-data.sh "$RUNNER_TEMP/festival-images.json" festival-images.json "更新資料"
           fi
           # 各影展來源這次的讀取狀態（每週的檢查會看）
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/festival-status.json" festival-status.json "更新資料"
           # 每年的影展另存一份帶年份的檔（跨年後留著回顧）
           for F in "$RUNNER_TEMP"/festival-20[0-9][0-9].json; do
             [ -f "$F" ] || continue
-            git checkout -q -f "$GITHUB_SHA"
             tools/publish-data.sh "$F" "$(basename "$F")" "更新資料"
           done
+      # 一輪只推一次。前面的步驟失敗也要跑：以前在失敗之前已經發佈的檔會留在分支上，現在照舊把已經暫存的推上去
+      # 推的時候分支被別的排程更新過（例如歷年評分，它不跟這裡排同一組）就重新讀、再套上這一輪的檔，不會把對方的檔蓋掉
+      - name: 一次推上 data 分支
+        if: always()
+        run: |
+          git checkout -q -f "$GITHUB_SHA" 2>/dev/null || true # 前面的步驟失敗時工作目錄可能停在別的分支，那裡沒有 tools/
+          tools/publish-data.sh --flush
       - name: 分享連結的預覽圖（電影、影展片、影城、影人；資料有變的才重畫，發佈到 og 分支）
         run: |
           git checkout -q -f "$GITHUB_SHA"

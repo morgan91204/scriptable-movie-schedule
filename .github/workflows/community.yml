@@ -13,6 +13,9 @@ jobs:
   export:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      # 要發佈到 data 分支的檔先放這裡（tools/publish-data.sh 看到這個變數就只暫存），最後用 --flush 一次推上去
+      DATA_STAGE: /tmp/data-stage
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +28,6 @@ jobs:
       - name: 有變化才發佈到 data 分支
         run: |
           tools/publish-data.sh "$RUNNER_TEMP/community.json" community.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/community10.json" community10.json "更新資料"
-          git checkout -q -f "$GITHUB_SHA"
           tools/publish-data.sh "$RUNNER_TEMP/notes.json" notes.json "更新資料"
+          tools/publish-data.sh --flush # 三個檔一次推
