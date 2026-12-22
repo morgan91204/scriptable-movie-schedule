@@ -2,7 +2,11 @@
 // 目前支援金馬影展官網（台北金馬影展、金馬奇幻影展等共用同一套系統）：只讀公開網頁，購票連結原樣帶出、不讀售票網站。
 // 也支援台北電影節、高雄電影節官網（不用登入的公開場次頁，資料是網頁自己用的 JSON）。
 // 今年已經結束的影展也留著（可以回頭看）：官網還看得到就重讀，換屆看不到了就沿用上一次存的。
+// 已經結束的影展一天只重讀一次（使用者同意的，2026-12：每小時重讀所有官網要兩分半鐘，佔整輪的三成，而大部分影展早就結束了）：
+// 進行中、還沒開始、剛結束兩天內的照舊每小時讀；其他的沿用上一次存的，所以已結束影展的更正最慢會晚一天。規則在 festSkip。
 // 用法：node tools/festival.mjs <輸出檔> [上一次的 festival.json]
+// 環境變數：FESTIVAL_ALL=1 全部重讀（不管結束了沒；正式流程在 Actions 手動執行「更新電影資料」時勾「已經結束的影展也重讀」）；FESTIVAL_PLAN=1 只列出這次會讀哪些、略過哪些，不連官網也不寫檔；
+//           FESTIVAL_NOW=<時間> 把「現在」當成那個時間（只給測試用）
 //       也可以 import { parseGoldenHorseDay, goldenHorseDates } 單獨測解析
 import fs from "node:fs";
 import path from "node:path";
@@ -72,7 +76,36 @@ async function get(url) {
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.text();
 }
-const todayTPE = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+/** 現在的時間；測試時用 FESTIVAL_NOW 指定（看「過了一天」「影展昨天才結束」會怎麼判斷） */
+const nowMs = () => { const t = Date.parse(process.env.FESTIVAL_NOW || ""); return Number.isFinite(t) ? t : Date.now(); };
+const tpeDay = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
+const todayTPE = () => tpeDay(nowMs());
+
+const FEST_ENDED_DAYS = 2; // 結束超過幾天才算「已結束」（剛結束那兩天官網還常補場次、改資料，照舊每小時讀）
+const FEST_REREAD_H = 23; // 已結束的多久重讀一次：一天一次。排程每小時跑、時間會前後差幾分鐘，抓 24 小時會變成每 25 小時才讀，所以抓 23
+/** 這個來源這次要不要略過（沿用上一次存的）。回傳 { skip: 略過的原因（空字串＝要讀）, end: 這個來源已知最晚的結束日 }
+ *  ids：這個來源的影展代碼長什麼樣；prev：上一次的 festival.json 裡的影展；old：上一次 festival-status.json 裡這個來源那一筆。
+ *  只有「確定已經結束、而且最近讀成功過」才略過，其他情況一律照舊讀：
+ *  上一次連不上（跟改之前一樣下一輪就再試，連上了才開始算一天：使用者同意的只有「已結束的一天重讀一次」，沒有同意連不上的也少讀）、
+ *  沒有上一次的狀態（第一次跑、狀態檔讀不到）、不知道結束日（從沒讀到過）、還沒結束或剛結束（官網出現下一屆時結束日會變成未來，馬上回到每小時讀）、
+ *  上一次存的那一份不見了（略過就等於把那個影展弄丟）。 */
+export function festSkip({ ids, prev = [], old = null, now = Date.now(), all = false }) {
+  const mine = (prev || []).filter((f) => f && ids.test(String(f.id || "")));
+  const seen = (old && Array.isArray(old.festivals) ? old.festivals : []).filter((x) => x && x.id);
+  // 結束日看三個地方、取最晚的：上一次存的影展、上一次讀到的那幾個、之前記下來的（官網換屆變成沒有場次、或跨年主檔清掉之後還記得）
+  const end = [...mine.map((f) => f.end), ...seen.map((x) => x.end), old && old.end].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ""))).sort().pop() || "";
+  const read = (why = "") => ({ skip: why, end });
+  if (all || !old || !old.result || old.result === "error") return read();
+  if (!end || end >= tpeDay(now - FEST_ENDED_DAYS * 86400e3)) return read();
+  // 今年的影展要還在上一次存的那一份裡才能沿用（往年的本來就不在主檔，在那一年的存檔裡）
+  const year = tpeDay(now).slice(0, 4);
+  if (seen.some((x) => String(x.end || "").slice(0, 4) === year && !mine.some((f) => f.id === x.id && Array.isArray(f.sessions) && f.sessions.length))) return read();
+  const last = Date.parse(old.read || old.at || ""); // read＝上次真的去讀的時間；舊的狀態檔沒有這一欄，那時每次都讀，at 就是
+  if (!Number.isFinite(last) || last > now) return read();
+  const hours = (now - last) / 3600e3;
+  if (hours >= FEST_REREAD_H) return read();
+  return read(`${end} 已結束，${hours < 1 ? "不到 1 小時前" : `${Math.floor(hours)} 小時前`}讀過，一天重讀一次`);
+}
 
 /** 讀整個金馬影展的場次（官網目前顯示的那一屆，演過的也讀）；沒有場次表回傳 null */
 /** 上一次存的劇照與預告（影展代碼 → 影片代碼 → { poster, trailer }）：已經查過的片不用每次重讀官網的影片頁 */
@@ -677,9 +710,31 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (old.tmdbPosters && typeof old.tmdbPosters === "object") prevTmdb = old.tmdbPosters;
   } catch (_) {}
   for (const f of prev) { const m = (KNOWN_STILLS[f.id] = {}); for (const x of f.films || []) m[x.id] = { poster: x.poster, trailer: x.trailer, intro: x.intro, credits: x.credits }; }
+  // 上一次各來源的讀取狀態（要先知道哪些影展已經結束、上次什麼時候讀的）；讀不到就當作沒有，這次全部照舊讀
+  let oldStatus = {};
+  try {
+    if (process.env.FESTIVAL_BASE) { const r = await fetch(`${process.env.FESTIVAL_BASE}/festival-status.json?t=${Date.now()}`, { signal: AbortSignal.timeout(30000) }); if (r.ok) oldStatus = (await r.json()).sources || {}; }
+  } catch (_) {}
+  const now = nowMs();
+  const stamp = new Date(now).toISOString();
+  const ALL = /^(1|true|yes)$/i.test(process.env.FESTIVAL_ALL || "");
+  const PLAN = /^(1|true|yes)$/i.test(process.env.FESTIVAL_PLAN || "");
+  if (ALL) console.log("FESTIVAL_ALL：這次全部重讀，已經結束的也讀");
   const got = [];
   const status = {}; // 各來源這次的讀取結果（另外發佈成 festival-status.json，給每週的檢查看）
-  for (const [label, job] of [["金馬影展官網", goldenHorse], ["台北電影節官網", taipeiFilmFestival], ["高雄電影節官網", kaohsiungFilmFestival], ["南方影展官網", southFilmFestival], ["紀錄片影展官網", tidf], ["酷兒影展官網", queerFilmFestival], ["桃園電影節官網", taoyuanFilmFestival], ["女性影展官網", womenMakeWaves], ["兒童影展官網", ticffJob("tp")], ["兒童影展高雄場", ticffJob("ks")], ["臺中動畫影展官網", taichungAnimation], ["人權電影節 KKTIX", humanRights]]) {
+  const skipped = [];
+  // 第三欄是這個來源的影展代碼（用來從上一次存的那一份認出哪些影展是它的）；新增來源時一起寫
+  for (const [label, job, ids] of [["金馬影展官網", goldenHorse, /^gh(?:fff|ff|cff)?-\d{4}$/], ["台北電影節官網", taipeiFilmFestival, /^tff-\d{4}$/], ["高雄電影節官網", kaohsiungFilmFestival, /^kff-\d{4}$/], ["南方影展官網", southFilmFestival, /^stff-\d{4}$/], ["紀錄片影展官網", tidf, /^tidf(?:tour)?-\d{4}$/], ["酷兒影展官網", queerFilmFestival, /^tiqff-\d{4}$/], ["桃園電影節官網", taoyuanFilmFestival, /^tyff-\d{4}$/], ["女性影展官網", womenMakeWaves, /^wmw-\d{4}$/], ["兒童影展官網", ticffJob("tp"), /^ticff-\d{4}$/], ["兒童影展高雄場", ticffJob("ks"), /^ticffks-\d{4}$/], ["臺中動畫影展官網", taichungAnimation, /^tiaf-\d{4}$/], ["人權電影節 KKTIX", humanRights, /^tihrff(?:tp|ks)-\d{4}$/]]) {
+    const o = oldStatus[label] || null;
+    const plan = festSkip({ ids, prev, old: o, now, all: ALL });
+    if (plan.skip) {
+      // 略過：不連官網，影展沿用上一次存的那一份（跟「官網換屆、看不到了」走同一條路），狀態也照上一次的，只多記這次為什麼沒讀
+      console.log(`${label}：這次不重讀（${plan.skip}）`);
+      skipped.push(label);
+      status[label] = { ...o, at: stamp, read: o.read || o.at, end: plan.end, skip: plan.skip };
+      continue;
+    }
+    if (PLAN) { console.log(`${label}：這次會讀${plan.end ? `（已知最晚的結束日 ${plan.end}）` : "（還不知道結束日）"}`); continue; }
     try {
       const list = [].concat(await job()).filter(Boolean); // 一個來源可能是好幾個影展（分台北、高雄場）
       for (const f of list) { got.push(f); console.log(`${label}：${f.name} ${f.start}～${f.end}，${f.films.length} 部、${f.sessions.length} 場`); }
@@ -689,7 +744,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`${label}：讀取失敗（${String(e.message || e)}），這次略過`);
       status[label] = { result: "error", error: String(e.message || e).slice(0, 200) };
     }
+    // read＝這次真的去讀了；end＝這個來源最晚的結束日（讀到就用這次的；沒讀到、連不上就留著之前知道的，下一輪才判斷得出它結束了沒）
+    status[label].read = stamp;
+    const ends = (status[label].festivals || []).map((x) => x.end).sort();
+    const end = ends.length ? ends[ends.length - 1] : plan.end;
+    if (end) status[label].end = end;
   }
+  console.log(skipped.length ? `已經結束、這次沿用上一次的：${skipped.length} 個來源（${skipped.join("、")}）；要全部重讀：手動執行這個流程時勾「已經結束的影展也重讀」（FESTIVAL_ALL=1）` : "這次每個來源都讀了");
+  if (PLAN) { console.log("FESTIVAL_PLAN：只列出計畫，不寫檔"); process.exit(0); }
   // 官網怎麼找都沒有圖的片（人權電影節的來源是售票頁，沒有個別影片的圖）：用 TMDB 補。
   // 中文片名要完全相同才算（影展片常是冷門片，寧可沒有也不要配錯）；查過的記在 tmdbPosters，找不到的 30 天後再試
   const tmdbPosters = prevTmdb;
@@ -818,12 +880,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.writeFileSync(outPath.replace(/festival\.json$/, "festival-index.json"), JSON.stringify({ updated: Date.now(), years, n: live.length, titles }) + "\n");
   // 讀取狀態：result = ok（讀到場次）／empty（官網讀得到但沒有場次，或被擋）／error（連不上）；
   // lastOk = 最近一次讀到場次的時間、since = 目前這個結果從什麼時候開始（連續失敗多久就看這個）
-  let oldStatus = {};
-  try {
-    if (process.env.FESTIVAL_BASE) { const r = await fetch(`${process.env.FESTIVAL_BASE}/festival-status.json?t=${Date.now()}`, { signal: AbortSignal.timeout(30000) }); if (r.ok) oldStatus = (await r.json()).sources || {}; }
-  } catch (_) {}
-  const stamp = new Date().toISOString();
+  // 這次略過的來源多兩欄：read = 上次真的去讀的時間、skip = 這次為什麼沒讀；其他欄位照上一次的（at 一律是這一輪的時間）。end = 這個來源最晚的結束日
   for (const [label, st] of Object.entries(status)) {
+    if (st.skip) continue; // 沒去讀：result、since、lastOk 都照上一次的
     const o = oldStatus[label] || {};
     st.at = stamp;
     st.since = o.result === st.result && o.since ? o.since : stamp;
