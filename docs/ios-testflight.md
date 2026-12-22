@@ -13,7 +13,7 @@
 
 - Description：`Movie Time TW`（只能用英數）
 - Bundle ID：選 Explicit，填 `com.movietimetw.app`
-- Capabilities 勾 **Push Notifications**（通知要用；「用 Apple 登入」之後做的時候再開）。已經登記過、當時沒勾的：在 Identifiers 點開它，勾起來按 Save。
+- Capabilities 勾 **Push Notifications**（通知要用；Broadcast Capability 不用勾）和 **Sign In with Apple**（之後做「用 Apple 登入」要用，先勾好不影響上傳；有 Edit／Configure 的話選 Enable as a primary App ID，通知網址留空）。定位、相機不用在這裡開。已經登記過、當時沒勾的：在 Identifiers 點開它，勾起來按 Save。
 
 ### 2. 在 App Store Connect 建立 App
 [App Store Connect → App](https://appstoreconnect.apple.com/apps) → ＋ → 新增 App：
