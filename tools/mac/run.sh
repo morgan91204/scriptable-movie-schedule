@@ -2,7 +2,7 @@
 # 片刻：從這台 Mac（住家網路）讀秀泰、新光、威秀、樂聲，和雲端讀不到的十幾間影城官網（環球中華、嘉年華、新月、美麗新、喜樂今日、高雄環球、威尼斯、國家影視聽中心、全球、中壢光影、王牌、三重天台）的公開場次頁，原樣（gzip）傳到片刻的伺服器，由資料流程解析（tools/mac.mjs）。
 # 由 launchd 叫：登入後馬上一次、之後每小時一次（~/Library/LaunchAgents/tw.pianke.mac.plist），半夜也讀。
 # 只讀公開的場次頁，不登入、不碰訂票；秀泰、新光用 curl，威秀和其他幾間用一般的 Safari（vs.applescript）。
-# 不用人顧：每次各自獨立（這次失敗下次照跑）、請求失敗自動重試、Safari 卡住 20 分鐘就強制結束、不會兩次疊在一起跑、
+# 不用人顧：每次各自獨立（這次失敗下次照跑）、連線中斷、逾時自動重試（被擋就停，不重試）、Safari 卡住 20 分鐘就強制結束、不會兩次疊在一起跑、
 # 每天從程式庫更新一次這兩支程式（下載不完整就留舊的）。
 set -u
 DIR="$HOME/pianke-mac"; D="$DIR/out"; LOG="$DIR/log.txt"; LOCK="$DIR/lock"
@@ -39,21 +39,29 @@ KEY=$(cat "$DIR/key" 2>/dev/null)
 [ -n "$KEY" ] || { log "找不到金鑰檔 ~/pianke-mac/key"; exit 1; }
 rm -f "$D"/*(N)
 up() { gzip -c "$2" | curl -s --retry 3 --retry-delay 10 --retry-all-errors -m 120 -X PUT -H "authorization: Bearer $KEY" -H "content-type: application/octet-stream" --data-binary @- "$API/put/$1" -o /dev/null -w "%{http_code}"; }
-get() { curl -sf --retry 3 --retry-delay 10 --retry-all-errors -m 90 -A "$UA" -H "Accept-Language: zh-TW,zh;q=0.9" "$@"; }
+# 讀官網：連線中斷、逾時才重試（最多 3 次）；官網回了錯誤（curl 的 22：403、429、5xx…）就當作被擋，馬上停、下一輪再試。GE = 這次的 curl 錯誤代碼
+GE=0
+get() { local n
+  for n in 0 1 2 3; do
+    [ "$n" = 0 ] || sleep 10
+    curl -sf -m 90 -A "$UA" -H "Accept-Language: zh-TW,zh;q=0.9" "$@"; GE=$?
+    case "$GE" in 0) return 0 ;; 22) return 1 ;; esac
+  done
+  return 1; }
 size() { wc -c < "$1" | tr -d ' '; }
 out=()
 
 # 秀泰：官網開站時讀的那一份公開資料（一個請求就有全部影城、所有日期）
 if get -H "Accept: application/json" "https://capi.showtimes.com.tw/4/app/bootstrap" -o "$D/st.json" && [ "$(size "$D/st.json")" -gt 100000 ]; then
   out+=("秀泰:$(up st "$D/st.json")")
-else out+=("秀泰:讀不到"); fi
+else out+=("秀泰:讀不到(curl $GE)"); fi
 
-# 新光：一間影城一頁
+# 新光：一間影城一頁；被擋就停，後面幾間也不讀
 for c in 1001 1002 1003 1004 1005; do
   sleep 3
   if get "https://www.skcinemas.com/Sessions/Sessions?cinemaId=$c" -o "$D/sk-$c.html" && [ "$(size "$D/sk-$c.html")" -gt 20000 ]; then
     out+=("新光$c:$(up "sk-$c" "$D/sk-$c.html")")
-  else out+=("新光$c:讀不到"); fi
+  else out+=("新光$c:讀不到(curl $GE)"); [ "$GE" != 22 ] || break; fi
 done
 
 # 樂聲：官網只接受台灣的連線。場次頁一頁，加上每部片的介紹頁（片長、分級），最多 30 部
@@ -62,9 +70,10 @@ if get "https://www.luxcinema.com.tw/web/2020.php?type=ShowTimes" -o "$D/lux-0.h
   for id in $(grep -o 'film_id=[0-9]*' "$D/lux-0.html" | cut -d= -f2 | sort -u | head -30); do
     sleep 2
     get "https://www.luxcinema.com.tw/web/2020-movie_item.php?film_id=$id" -o "$D/lux-$id.html" && [ "$(up "lux-$id" "$D/lux-$id.html")" = "200" ] && k=$((k+1))
+    [ "$GE" != 22 ] || break # 被擋就停
   done
   out+=("樂聲:$r,${k}部")
-else out+=("樂聲:讀不到"); fi
+else out+=("樂聲:讀不到(curl $GE)"); fi
 
 # 喜樂今日、中壢光影：官網的 HTTPS 憑證有問題（Safari 跳「此連線並非私人連線」、無人看管時點不過去）。
 # 站長同意（2026-12）這兩間不檢查憑證（curl -k）讀公開的場次頁：只讀、不登入、不送任何資料。開頭記下網址（跟 Safari 存的一樣）
