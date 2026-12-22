@@ -193,20 +193,52 @@ if (cmd === "parse") {
     idx = await r.json();
   } catch (e) { console.log(`Mac Mini：讀不到伺服器（${e.message}），略過`); process.exit(0); }
   fs.writeFileSync(`${a1}/idx.json`, JSON.stringify(idx || {})); // 每份最後傳上來的時間（狀況頁看哪一間多久沒存到：report）
-  const got = [], old = [];
+  const got = [], old = [], want = [];
   for (const [src, v] of Object.entries(idx || {})) {
     if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl|vsi|vsx)-(?:\d+|diag|acc|s\d)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
     // 站長用捷徑從 Facebook 分享上傳的場次圖（<代號>-s1…s4，一週一次）：三天內的都拿，資料流程停過幾小時也不會漏
-    const shot = /-s\d$/.test(src);
-    if (Date.now() - (Number(v.at) || 0) > (shot ? 3 * 864e5 : FRESH)) { old.push(src); continue; }
+    if (Date.now() - (Number(v.at) || 0) > (/-s\d$/.test(src) ? 3 * 864e5 : FRESH)) { old.push(src); continue; }
+    want.push(src);
+  }
+  const save = (src, raw, at) => {
+    const body = raw[0] === 0x1f && raw[1] === 0x8b ? zlib.gunzipSync(raw) : raw; // Mac 傳的是 gzip；捷徑傳的圖片是原檔
+    fs.writeFileSync(`${a1}/${src}${src === "st" ? ".json" : src === "log" ? ".txt" : /-s\d$/.test(src) ? ".jpg" : ".html"}`, body);
+    fs.writeFileSync(`${a1}/${src}.at`, String(at));
+    got.push(src);
+  };
+  // 先一次打包拿（/bundle：一個請求很多份，省網頁伺服器每天的請求數；格式見 web/push.js 的 PushHub.mac）。
+  // 伺服器還是舊版（404）、中途斷掉、哪一份沒在裡面：剩下的照舊一份一份拿，結果一樣。
+  const BUNDLE_BYTES = 16e6, BUNDLE_N = 150;
+  for (let i = 0, off = false; i < want.length && !off && !process.env.MAC_NO_BUNDLE; ) {
+    const part = [];
+    for (let sum = 0; i < want.length && part.length < BUNDLE_N; i++) {
+      const n = Number(idx[want[i]].n) || 0;
+      if (part.length && sum + n > BUNDLE_BYTES) break;
+      part.push(want[i]); sum += n;
+    }
+    try {
+      const r = await fetch(`${API}/bundle?ids=${part.join(",")}`, { headers: H, signal: AbortSignal.timeout(120000) });
+      if (r.status !== 200) { off = true; break; }
+      const buf = Buffer.from(await r.arrayBuffer());
+      for (let p = 0; p + 4 <= buf.length; ) {
+        const hl = buf.readUInt32BE(p);
+        if (hl > 1000 || p + 4 + hl > buf.length) break;
+        const h = JSON.parse(buf.subarray(p + 4, p + 4 + hl).toString("utf8"));
+        p += 4 + hl;
+        if (h.end) break;
+        const n = Number(h.n);
+        if (!Number.isInteger(n) || n <= 0 || p + n > buf.length) break; // 斷在半路：這一份不要
+        if (part.includes(h.id) && !got.includes(h.id)) { try { save(h.id, buf.subarray(p, p + n), Number(h.at) || idx[h.id].at); } catch (_) {} }
+        p += n;
+      }
+    } catch (_) { off = true; }
+  }
+  for (const src of want) {
+    if (got.includes(src)) continue;
     try {
       const r = await fetch(`${API}/get/${src}`, { headers: H, signal: AbortSignal.timeout(60000) });
       if (r.status !== 200) continue;
-      const raw = Buffer.from(await r.arrayBuffer());
-      const body = raw[0] === 0x1f && raw[1] === 0x8b ? zlib.gunzipSync(raw) : raw; // Mac 傳的是 gzip；捷徑傳的圖片是原檔
-      fs.writeFileSync(`${a1}/${src}${src === "st" ? ".json" : src === "log" ? ".txt" : shot ? ".jpg" : ".html"}`, body);
-      fs.writeFileSync(`${a1}/${src}.at`, String(Number(r.headers.get("x-at")) || v.at));
-      got.push(src);
+      save(src, Buffer.from(await r.arrayBuffer()), Number(r.headers.get("x-at")) || idx[src].at);
     } catch (_) {}
   }
   const at = Math.max(0, ...Object.values(idx || {}).map((v) => Number(v.at) || 0));
