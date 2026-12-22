@@ -5653,7 +5653,7 @@ let accountToken: (() => string) | null = null;
 export function setAccount(fn: (() => string) | null): void { accountToken = fn; }
 export const signedIn = (): boolean => !!(accountToken && accountToken());
 /** 打網頁版伺服器的帳號功能（/api/social/*）。帶登入憑證；沒登入的人帶裝置代號（看貼文、檢舉用） */
-async function socialCall(op: string, body: Record<string, unknown> = {}): Promise<{ status: number; data: any }> {
+export async function socialCall(op: string, body: Record<string, unknown> = {}): Promise<{ status: number; data: any }> {
   const token = accountToken ? accountToken() : "";
   // 會留下紀錄的動作（評分、貼文、片單、特典）：帶上這部片的電影編號，伺服器跟著片名鍵一起記
   if (FID_OPS[op] && typeof body.m === "string" && !body.fid) { const fid = await fidForKey(body.m).catch(() => ""); if (fid) body = { ...body, fid }; }

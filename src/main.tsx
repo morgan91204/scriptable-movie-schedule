@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  socialCall, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, viewingFor, notePlain, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
@@ -1894,7 +1894,7 @@ class App {
     const talk = () => { this.noteReset(); this.noteFocus = { x: p.x, at: Date.now() }; this.go(() => this.notesView(p.title), "讀取貼文…"); };
     const key = `p:${p.k}:${p.id || p.at}:${own ? "" : by ? by.name : ""}`;
     const vm = this.voteMem[key];
-    const vote = (dir: number) => async () => { if (this.pfLast) this.pfReuse = this.pfLast.name; const r = await this.cardVote(p.title, p.id || 0, dir, p.x); if (r) this.voteMem[key] = r; };
+    const vote = (dir: number) => async () => { if (this.pfLast) this.pfReuse = this.pfLast.name; const r = await this.cardVote(p.title, p.id || 0, dir, p.x, by ? by.name : "", !!vm); if (r) this.voteMem[key] = r; };
     const anon = own && this.mineAnon(p.priv);
     const pre = () => { if (this.pfLast) this.pfReuse = this.pfLast.name; }; // 個人頁上只是開合選單、按推噓：沿用剛讀的那一份，不整頁重讀
     return this.postCardU({
@@ -4083,7 +4083,7 @@ class App {
             </div>
             {this.scoreCells(score, async (n) => { if (n === score) return; if (score && posts.length) this.entryPick = { k, s: n }; else closeSheet(); await rate(n); })}
             {pick && pick === score && posts.length ? <p class="cm-warn" role="status">你這部片的 {posts.length} 則貼文也會顯示 {score} 分。</p> : null}
-            {score ? <button class="cm-unrate" onTap={() => { this.entryUnrate = k; }}>取消評分</button> : null}
+            {score ? <button class="cm-unrate" onTap={async () => { if (await this.unrateReady(title)) this.entryUnrate = k; }}>取消評分</button> : null}
           </div>
         </div>
       </>
@@ -4151,7 +4151,7 @@ class App {
                   menu: this.postMenuItems({ title, id: n.id, x: n.x, mine: true, sp: !!n.sp, kids: c }),
                 }); })}</div>
               </section>
-            ) : <Section title="貼文"><div class="rc-empty">{score ? "這部片還沒有發貼文。" : "還沒有評分。可以先記觀影紀錄，之後再評分、發貼文。"}</div></Section>}
+            ) : <Section title="貼文"><div class="rc-empty">{!notes ? "貼文暫時讀不到。" : score ? "這部片還沒有發貼文。" : "還沒有評分。可以先記觀影紀錄，之後再評分、發貼文。"}</div></Section>}
             <Section title={vs.length > 1 ? `觀影紀錄（${vs.length} 次）` : "觀影紀錄"} action={{ label: vs.length ? "＋ 再記一次" : "＋ 記一次", onTap: () => { this.viewNew = null; this.go(() => this.viewView(title, "new")); } }} hint={vs.length ? "填了日期才會算進年度回顧。" : ""}>
               {vs.length ? vs.map((v, i) => { const t = this.viewLine(v, e, i === 0); return <Item icon="🎟" title={t.title} subtitle={t.sub} onTap={() => { this.viewAt = i; this.viewSure = false; this.go(() => this.viewView(title, i)); }} />; }) : <div class="rc-empty">還沒有記在哪裡、哪一天看的。</div>}
             </Section>
@@ -4691,10 +4691,14 @@ class App {
     });
   }
   /** 單獨一則貼文（分享連結、「標記你一起看」的通知點進來）：跟其他地方同一張貼文卡，可以推噓、留言、把自己的標記拿掉 */
-  postMem: { key: string; e: DiaryEntry | null } | null = null;
+  postMem: { key: string; e: DiaryEntry | null; fail?: boolean } | null = null;
   async postPageView(name: string, k: string, title: string): Promise<string> {
     const key = name + "\n" + k;
-    if (!this.postMem || this.postMem.key !== key) this.postMem = { key, e: await social<{ entry: DiaryEntry }>("post", { name, m: k, title }).then((r) => r.entry || null, () => null) };
+    if (!this.postMem || this.postMem.key !== key || this.postMem.fail) {
+      const r = await socialCall("post", { name, m: k, title }).catch(() => null);
+      const got = r && r.status === 200 && r.data ? ((r.data as { entry?: DiaryEntry }).entry || null) : null;
+      this.postMem = { key, e: got, fail: !got && !(r && (r.status === 200 || (r.status >= 400 && r.status < 500 && r.status !== 429))) }; // 連不上跟「刪掉了、沒公開」分開說
+    }
     const e = this.postMem.e;
     const thumb = e ? await this.diaryThumbs([e]) : null;
     const sheet = e && this.fcEntry === e ? await this.feedSheet(e) : null;
@@ -4709,7 +4713,7 @@ class App {
         <div class="disc">
         {e ? <div class="po-list one">{this.feedRow(e, thumb ? thumb(e.k) : undefined)}</div> : (
           <>
-            <div class="group"><div class="disc-st col"><span>這則貼文看不到了</span><small>可能已刪除，或對方沒有公開。</small></div></div>
+            {this.postMem.fail ? <div class="group"><div class="disc-st"><span>貼文暫時讀不到</span><button class="cm-rbtn" onTap={() => undefined}>再試一次</button></div></div> : <div class="group"><div class="disc-st col"><span>這則貼文看不到了</span><small>可能已刪除，或對方沒有公開。</small></div></div>}
             {film ? <button class="btn secondary disc-btn" onTap={toDisc(false)}>看這部片的討論區</button> : null}
           </>
         )}
@@ -4783,11 +4787,11 @@ class App {
     return this.askDlg({ title: "取消評分？", text: lines.join(""), ok: "取消評分", onOk: o.onOk, onCancel: o.onCancel });
   }
   /** 分數十格（評分卡、我的紀錄、發文頁、編輯貼文共用）：一排 1～10，下面一行「1 不推薦・10 必看」。再點一次同一格沒有事發生（取消評分是另外一顆明寫的按鈕） */
-  scoreCells(s: number, onPick: (n: number) => unknown): string {
+  scoreCells(s: number, onPick: (n: number, v?: Record<string, string>) => unknown): string {
     return (
       <>
         <div class="cm-pick" role="group" aria-label="分數">
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <button class={"cm-num" + (s === n ? " on" : "")} aria-label={`${n} 分`} aria-pressed={s === n ? "true" : "false"} onTap={() => (s === n ? undefined : onPick(n))}>{n}</button>)}
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <button class={"cm-num" + (s === n ? " on" : "")} aria-label={`${n} 分`} aria-pressed={s === n ? "true" : "false"} onTap={(v: Record<string, string>) => (s === n ? undefined : onPick(n, v))}>{n}</button>)}
         </div>
         <div class="cm-ends">1 不推薦・10 必看</div>
       </>
@@ -4816,6 +4820,11 @@ class App {
     const list = await loadNotes(title).catch(() => { lost = true; return notesCached(title) || null; });
     const all = list ? list.notes.filter((n) => !n.del) : [];
     const hit = (o.id ? all.find((n) => n.id === o.id) : undefined) || (o.x ? all.filter((n) => !n.r && n.x === o.x && (o.mine ? !!n.mine : !o.name || (!!n.by && n.by.name === o.name))).sort((a, b) => b.at - a.at)[0] : undefined) || null;
+    if (!hit && !o.mine && o.name && o.x) {
+      // 不公開帳號的貼文在討論區是匿名的，用名字對不到：同樣內容的匿名貼文剛好只有一則才算（有好幾則就不猜，免得推到別人的）
+      const anon = all.filter((n) => !n.r && !n.mine && !n.by && n.x === o.x);
+      if (anon.length === 1) return anon[0];
+    }
     if (!hit && lost) throw new Error("討論區暫時讀不到，請再試一次");
     return hit;
   }
@@ -4959,9 +4968,11 @@ class App {
     return <><button class="po-ib" aria-label="分享（長按複製連結）" onTap={(v: Record<string, string>) => { if (o.pre) o.pre(v); this.cardMenu = ""; this.shareNoteAsk(title, n, undefined, o.anon); }} onLongPress={async () => { Pasteboard.copy(this.noteLink(title, n)); await this.ui.toast("已複製連結"); }}>{PLANE}</button>{this.shareNoteDlg(title, n)}</>;
   }
   /** 貼文卡上按推（1）／噓（-1）：再點一次同一個就收回。清單上沒有「我按過哪一個」時，先讀這部片的貼文才知道要送什麼 */
-  async cardVote(title: string, id: number, dir: number, x = ""): Promise<{ p: number; my: number } | null> {
+  /** name = 這則是誰的（別人寫一樣的內容時才不會推錯）；known = 畫面上已經看得到我按過哪一個。還看不到時按到已經按過的那一個：只點亮，不收回 */
+  async cardVote(title: string, id: number, dir: number, x: string, name: string, known: boolean): Promise<{ p: number; my: number } | null> {
     try {
-      const n = await this.noteOf(title, { id, x });
+      const n = await this.noteOf(title, { id, x, name });
+      if (n && !known && n.my === dir) return { p: n.p || 0, my: dir };
       if (!n) { await this.ui.toast("這則貼文已經不在了。"); return null; }
       const v = n.my === dir ? 0 : dir;
       const r = await voteNote(title, n.id, v);
@@ -5421,7 +5432,7 @@ class App {
             </div>
             <h2 class="sec-title pe-lab">分數</h2>
             <div class="group pe-score">
-              {this.scoreCells(d.s, (n) => { d.s = n; })}
+              {this.scoreCells(d.s, (n, v) => { keep(v); d.s = n; })}
               {warn ? <p class="cm-warn" role="status">{esc(warn)}</p> : null}
             </div>
             <h2 class="sec-title pe-lab">內文</h2>
@@ -8382,6 +8393,19 @@ class App {
   }
   rateJump = 0; // 從貼文入口打開評分時，畫面捲到分數那裡
   noteLoading: Record<string, boolean> = {}; // 評分卡的貼文預覽：這部片的貼文正在背景讀
+  /** 取消評分會連貼文一起刪掉、不能復原：先把這部片自己的貼文和看過的紀錄讀到手，確認框才寫得出會少掉什麼。讀不到就不問、也不取消 */
+  async unrateReady(title: string): Promise<boolean> {
+    try {
+      await dataReady();
+      await loadNotes(title);
+      if (signedIn()) {
+        await this.myDiary(true);
+        const k = dataKey(title);
+        if (!(await this.myEntry(k)) && this.diaryMore && !this.diaryMiss[k]) throw new Error("");
+      }
+      return true;
+    } catch (_) { await this.ui.toast("暫時讀不到你的貼文，請再試一次"); return false; }
+  }
   unrateAsk = ""; // 評分卡：正在問「取消評分會一起刪掉貼文」的那部片
   noteAutofocus = false; // 貼文頁打開時游標直接放進輸入框（從「寫一句感想…」進來、點了開頭範例）
   /** 評分卡「詳情」裡的貼文：則數、最新一則可以公開看的（沒標有雷、沒被摺疊）預覽，和一個像輸入框的「寫一句感想…」。
@@ -8483,7 +8507,7 @@ class App {
       </div>
     ) : null;
     // 取消評分是一顆明寫的按鈕，按了一律先問（再點一次同一個分數不會取消）；有貼文的照實寫會一起刪掉
-    const myPosts = e ? e.pn || (e.x ? 1 : 0) : (notesCached(title)?.notes || []).filter((x) => x.mine && !x.r && !x.del).length;
+    const myPosts = Math.max(e ? e.pn || (e.x ? 1 : 0) : 0, (notesCached(title)?.notes || []).filter((x) => x.mine && !x.r && !x.del).length);
     const unrate = this.unrateAsk === k ? this.unrateDlg({
       posts: myPosts, tags: c && c.myTags ? c.myTags.length : 0, keep: me ? !!(e && e.seen) : null, gifts: e ? e.gn || 0 : 0,
       onOk: () => { this.unrateAsk = ""; this.vote(title, 0, mine); }, onCancel: () => { this.unrateAsk = ""; },
@@ -8502,7 +8526,7 @@ class App {
         {this.scoreCells(shown, (v) => this.vote(title, v, mine))}
         {vs && vs.st === "ok" && vs.s && myPosts ? <p class="cm-warn" role="status">你這部片的 {myPosts} 則貼文也會顯示 {vs.s} 分。</p> : null}
         <div class="cm-rule">{mine ? "點分數即儲存。其他可稍後到詳情補記。" : "點分數即儲存。"}</div>
-        {shown ? <button class="cm-unrate" onTap={() => { this.unrateAsk = k; }}>取消評分</button> : null}
+        {shown ? <button class="cm-unrate" onTap={async () => { if (await this.unrateReady(title)) this.unrateAsk = k; }}>取消評分</button> : null}
         {mine && this.dateAsk === k ? this.dateQuick(title) : null}
         {unrate}
       </div>
