@@ -6225,7 +6225,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   };
   async function social(op, body = {}) {
     const r = await socialCall(op, body);
-    if (r.status !== 200 || !r.data) throw new Error(SOCIAL_ERR[r.data && r.data.error || ""] || "暫時連不上，請稍後再試");
+    if (r.status !== 200 || !r.data) {
+      const why = String(r.data && r.data.error || "");
+      throw new Error(SOCIAL_ERR[why] || (/[\u4e00-\u9fff]/.test(why) ? why : "暫時連不上，請稍後再試"));
+    }
     if (entryHook && typeof body.m === "string" && body.m && (op === "entry" && r.data.entry || op === "vote" && Number(body.s) > 0 || op === "note-add")) {
       try {
         entryHook(body.m, String(body.title || ""));
@@ -7984,7 +7987,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.23-0036",
+    version: "2026.12.23-0100",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

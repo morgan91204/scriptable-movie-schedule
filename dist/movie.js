@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-0036
+// @movie-schedule-app 電影行程 v2026.12.23-0100
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -272,7 +272,7 @@ var CSS = `
  --font:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
  /* --accent-bg：白字的實心按鈕底色（深色模式也用深藍，白字在亮藍上對比不到 4.5）；--accent-c、--red-c：灰底（--chip）上的藍字、紅字；--accent-dim：還不能按的右上角按鈕（對比至少 3：1，看得到、按了會說缺什麼） */
  --bar:rgba(242,242,247,.86);--accent:#0066cc;--accent-bg:#0066cc;--accent-c:#0066cc;--accent-dim:#528ad0;--green-t:#157030;--orange-t:#a04800;--red-t:#c4001a;--red-c:#c4001a;--up-t:#b13a08;--down-t:#4357d6;--gold-t:#855800;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--chip:#e9e9ee;--chip-fg:#1c1c1e}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--line:rgba(84,84,88,.5);--chip:#2c2c2e;--chip-fg:#f2f2f7;--bar:rgba(0,0,0,.8);--accent:#0a84ff;--accent-c:#3d9bff;--accent-dim:#0d68c9;--green-t:#30d158;--orange-t:#ff9f0a;--red-t:#ff453a;--red-c:#ff6961;--up-t:#ff6a00;--down-t:#5e7bff;--gold-t:#e0a100}}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--line:rgba(84,84,88,.5);--chip:#2c2c2e;--chip-fg:#f2f2f7;--bar:rgba(0,0,0,.8);--accent:#0a84ff;--accent-c:#3d9bff;--accent-dim:#5f7690;--green-t:#30d158;--orange-t:#ff9f0a;--red-t:#ff453a;--red-c:#ff6961;--up-t:#ff6a00;--down-t:#5e7bff;--gold-t:#e0a100}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:var(--t-call)/1.4 var(--font);-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left}
@@ -2096,7 +2096,8 @@ button.item{width:100%;text-align:left}
 .lg-chips .cm-tag span{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 @media(max-width:340px){.lg-chips.few1 .cm-tag:not(.on):not(:last-child):nth-child(n+2){display:none}}
 .lg-nth{font-size:var(--t-sub2);line-height:1.5;color:var(--fg);padding-bottom:var(--gap-note);margin-bottom:var(--gap-note);border-bottom:1px solid var(--line)}
-.lg-link{display:inline;color:var(--accent);font-weight:600;font-size:inherit}
+.lg-link,.sec-act,.lg-rm{position:relative}.lg-link::after,.sec-act::after,.pw-th button::after,.lg-rm::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,40px);height:40px;transform:translate(-50%,-50%)} /* 字小的按鈕：點擊區撐到 40px，畫面不變 */
+.lg-link{display:inline-block;color:var(--accent);font-weight:600;font-size:inherit}
 .lg-mwrap{position:relative;display:inline-block}
 .lg-menu{max-height:46vh;overflow-y:auto}
 .lg-add .title{color:var(--accent);font-weight:600}
@@ -2127,6 +2128,7 @@ button.item{width:100%;text-align:left}
 .lg-date{flex:none;font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
 .item .lg-sub1{font-size:var(--t-foot);color:var(--fg2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg-del{display:flex;align-items:center;justify-content:center;width:100%;height:48px;margin-top:var(--gap-m);border-radius:14px;background:var(--card);color:var(--red-t);font-size:var(--t-body);font-weight:600;line-height:1}
+.sh .lg-who,.sh .lg-combo{padding-top:var(--gap-s)}
 .lg-who .group,.lg-combo .group{background:var(--bg)}
 .sh .lg-who,.sh .lg-combo{padding-bottom:calc(var(--gap-m) + env(safe-area-inset-bottom))}
 /* 「這次會存」固定在最下面；打字時（鍵盤升起）收掉，換成格式工具列 */
@@ -2961,8 +2963,8 @@ var CHANGELOG = [
       { kind: "better", text: "電影頁籤的搜尋：切到影展時搜尋的字會留著（以前只有現正上映、即將上映、歷年電影之間會留），找不到時會寫是哪一類找不到" },
       { kind: "better", text: "討論區刪除貼文、留言，和刪除草稿之前會先問一次（以前按了就刪，救不回來）" },
       { kind: "better", text: "從通知點進討論區，會開到被回覆、被推的那一則（以前貼文開頭有粗體、防雷或換行時會找不到）；討論區、電影頁的「草稿：…接著寫」點了直接開那篇草稿" },
-      { kind: "better", text: "發文頁的提示照實際狀況寫：沒寫心得、只存了分數和觀影紀錄時不再說「已發佈」；貼文發出去但後面沒存好時會說清楚，再按一次發佈就補上。編輯貼文時「刪除這則貼文」移到最下面" },
-      { kind: "better", text: "看過的片超過 100 部的人：較早記的片，電影頁、發文頁、我的紀錄也認得了（以前會被當成沒記過）" },
+      { kind: "better", text: "編輯貼文時「刪除這則貼文」移到最下面" },
+      { kind: "better", text: "看過的片超過 100 部的人：較早記的片，電影頁、記一筆、我的紀錄也認得了（以前會被當成沒記過）" },
       { kind: "better", text: "分享出去的貼文頁：那位片友在同一部片發了不只一則時，多一列可以看全部" },
       { kind: "better", text: "一些小地方：電影頁的特典列記過會寫「已記幾件」；記錄特典選片時找得到台灣資料以外的片；首頁「看完了嗎」的日期補上斜線；評分卡的貼文預覽、檢舉頁不再露出格式記號和防雷的內容；取消評分、分享特典照片的說明改成跟實際一樣；討論區按鈕上的則數不再凸出框外" },
       { kind: "better", text: "打開 App 時資料讀得比較快，沒有變動的資料不再重新下載，比較省流量" },

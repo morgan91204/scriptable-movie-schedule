@@ -1150,13 +1150,13 @@ async function autoUpdate() {
 }
 
 // 換新版挑時機：正在打字、有還沒送出的字、跳出確認框或正在做圖卡時先不換，等離開那一頁（下一次畫面更新）再換。
-// 換的時候記下現在在哪一頁（__route，App 每次畫面都會給）、捲到哪、打了哪些字，重新載入後回到同一頁、把字填回去（10 分鐘內有效）。
+// 換的時候記下現在在哪一頁（__route，App 每次畫面都會給）；data-hold：打字當下還沒重畫時由 ui.ts 標的、捲到哪、打了哪些字，重新載入後回到同一頁、把字填回去（10 分鐘內有效）。
 let pendingVer = "";
 const FIELDS = "#root input[type=text],#root input[type=search],#root input:not([type]),#root textarea";
 const fieldsOf = () => Array.from(document.querySelectorAll(FIELDS)) as (HTMLInputElement | HTMLTextAreaElement)[];
 const routeNow = () => String((window as unknown as { __route?: string }).__route || "");
 function pageBusy(): boolean {
-  if (document.querySelector(".dlg-wrap,.card-busy,[data-hold]")) return true; // data-hold：表單有還沒存的內容（記一筆、觀影表單）
+  if (document.querySelector(".dlg-wrap,.card-busy,[data-hold]") || (window as unknown as { __hold?: boolean }).__hold) return true; // __hold：表單有還沒存的內容（記一筆、觀影表單，連同從它們打開的子頁；App 每次畫面都會給）
   const a = document.activeElement as HTMLElement | null;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
   return fieldsOf().some((f) => f.value.trim() !== "");

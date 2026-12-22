@@ -5670,7 +5670,7 @@ const SOCIAL_ERR: Record<string, string> = {
 /** 帳號功能：做不成就丟出看得懂的錯誤 */
 export async function social<T = any>(op: string, body: Record<string, unknown> = {}): Promise<T> {
   const r = await socialCall(op, body);
-  if (r.status !== 200 || !r.data) throw new Error(SOCIAL_ERR[(r.data && r.data.error) || ""] || "暫時連不上，請稍後再試");
+  if (r.status !== 200 || !r.data) { const why = String((r.data && r.data.error) || ""); throw new Error(SOCIAL_ERR[why] || (/[\u4e00-\u9fff]/.test(why) ? why : "暫時連不上，請稍後再試")); } // 伺服器寫的中文原因照樣顯示
   // 片單多了（或改了）一筆：評分、記觀影、發文。待看清單靠這個知道「看過了」
   if (entryHook && typeof body.m === "string" && body.m && ((op === "entry" && (r.data as any).entry) || (op === "vote" && Number(body.s) > 0) || op === "note-add")) { try { entryHook(body.m, String(body.title || "")); } catch (_) {} }
   return r.data as T;
