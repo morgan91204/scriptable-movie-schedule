@@ -5730,10 +5730,10 @@ export const locOf = (e?: { loc?: string; how?: string[] } | null): string => (!
 export const locBody = (loc: string): { loc: string; how: string[] } => (loc.startsWith("h|") ? { loc: "", how: [loc.slice(2)] } : { loc, how: loc.startsWith("c|") ? ["cinema"] : loc.startsWith("s|") ? ["stream"] : [] });
 export const locText = (loc: string): string => (loc.startsWith("h|") ? howLabel([loc.slice(2)]) : loc.slice(2));
 export const placeLabel = (e: { loc?: string; how?: string[] }): string => (e.loc ? e.loc.slice(2) : howLabel(e.how));
-/** 「和 小安、Leo 一起看」；不公開帳號不列名字，只算人數 */
+/** 「跟 小安、Leo」；不公開帳號不列名字，只算人數 */
 export function withLabel(e: { w?: { name: string }[]; wn?: number }): string {
   const names = (e.w || []).map((x) => x.name), n = e.wn || 0;
-  return names.length ? `和 ${names.join("、")}${n ? ` 及其他 ${n} 位片友` : ""} 一起看` : n ? `和 ${n} 位片友一起看` : "";
+  return names.length ? `跟 ${names.join("、")}${n ? ` 及其他 ${n} 位片友` : ""}` : n ? `跟 ${n} 位片友` : "";
 }
 /** 動態上一筆紀錄的讚和留言：n 幾個讚、my 我按過、who 最近按讚的人（公開的）；有貼文的另外有 id（那則貼文）、c 留言數、c1 第一則留言 */
 /** 社群「為你推薦」往下捲要拿的下一批：名字＋片名鍵（r = 推薦的理由、o = 上次打開之前就有的） */

@@ -6276,7 +6276,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var placeLabel = (e) => e.loc ? e.loc.slice(2) : howLabel(e.how);
   function withLabel(e) {
     const names = (e.w || []).map((x) => x.name), n = e.wn || 0;
-    return names.length ? `和 ${names.join("、")}${n ? ` 及其他 ${n} 位片友` : ""} 一起看` : n ? `和 ${n} 位片友一起看` : "";
+    return names.length ? `跟 ${names.join("、")}${n ? ` 及其他 ${n} 位片友` : ""}` : n ? `跟 ${n} 位片友` : "";
   }
   function yearCardYear() {
     const t = todayTPE(), m = t.slice(5, 7), y = Number(t.slice(0, 4));
@@ -7986,7 +7986,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.22-2313",
+    version: "2026.12.22-2321",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
