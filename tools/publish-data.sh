@@ -54,6 +54,17 @@ flush() {
       GIT_INDEX_FILE="$IDX" git update-index --add --cacheinfo "100644,$(git hash-object -w --no-filters "$f"),$name"
       names="$names $name"
     done
+    # 版本清單（versions.json）：分支上每個檔現在是哪一版（git 的內容編號前 16 碼）。App 先讀這一份（一兩 KB），手上那一份版本相同就不重抓。
+    # 照這次要推上去的內容算（分支上原有的＋這一輪的；被擋下來沒發佈的檔列的是分支上原本那一版），不含清單自己。
+    # data 分支的檔不要帶 BOM（瀏覽器讀進來會去掉，App 算的版本就跟這裡的不同，那個檔永遠當成有換、省不到）。
+    # 裡面不放時間：內容沒變，清單就跟分支上的一模一樣，下面「內容沒有變化」照樣成立。被別的排程搶先、重來一輪時也會重算
+    vers=$(GIT_INDEX_FILE="$IDX" git ls-files -s | awk -F'\t' '$2 != "versions.json" && $2 ~ /^[A-Za-z0-9._-]+$/ { split($1, a, " "); printf "%s\"%s\":\"%s\"", (n++ ? "," : ""), $2, substr(a[2], 1, 16) }')
+    # 檔名有空白、中文或其他字元的檔照樣發佈，但不列進清單（App 當成清單裡沒有它、照舊抓）：說一聲，免得以為有在省
+    odd=$(GIT_INDEX_FILE="$IDX" git ls-files | grep -vE '^[A-Za-z0-9._-]+$' | tr '\n' ' ') || odd=""
+    [ -z "$odd" ] || echo "::warning::這些檔的檔名不是英數字，不會列進版本清單（App 照舊每次重抓）：$odd"
+    vblob=$(printf '{"v":1,"f":{%s}}\n' "$vers" | git hash-object -w --stdin)
+    [ -n "$vblob" ] || { echo "::error::組不出版本清單，這次不發佈"; return 1; }
+    GIT_INDEX_FILE="$IDX" git update-index --add --cacheinfo "100644,$vblob,versions.json"
     tree=$(GIT_INDEX_FILE="$IDX" git write-tree)
     if [ -n "$base" ] && [ "$tree" = "$(git rev-parse "$base^{tree}")" ]; then [ $bad -eq 1 ] || echo "內容沒有變化"; break; fi
     # 沒有上一個提交的新提交（分支只留這一個）；分支還在剛剛讀到的那個提交（還沒有分支時：現在也還沒有）才推得上去
@@ -75,7 +86,7 @@ fi
 
 SRC="$1"; NAME="$2"; MSG="$3"
 if [ ! -f "$SRC" ]; then echo "沒有要發佈的檔案"; exit 0; fi
-case "$NAME" in ""|.*|*/*) echo "::error::檔名不對：$NAME"; exit 1;; esac # 只發佈到分支最上層；「.」開頭的留給暫存資料夾自己用
+case "$NAME" in ""|.*|*/*|versions.json) echo "::error::檔名不對：$NAME"; exit 1;; esac # 只發佈到分支最上層；「.」開頭的留給暫存資料夾自己用
 
 if [ -n "${DATA_STAGE:-}" ]; then
   # 先放著，等 --flush。縮太多的當場就擋（跟以前一樣讓這一步失敗、後面的步驟不做）：
