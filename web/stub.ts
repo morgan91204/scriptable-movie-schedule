@@ -793,7 +793,36 @@ const five: Draw = (c, sp, im) => {
   return [W, b + 18, undefined];
 };
 
-const DRAW: Record<string, Draw> = { poster, five, halar, plain, eslite, amb, wide, card, rixin, qin, hualien, vieshow, lux, skm, mld, in89, miramar };
+/** 典藏款（會員）：黑卡、燙金字，右上角一圈圈的金線。不屬於任何影城 */
+const gold: Draw = (c, sp) => {
+  const W = 330, X = 28, IW = W - X * 2, D: TO = { col: "#cfae74" }, T: TO = { col: "#fff3d6" };
+  const bg = c.createLinearGradient(0, 0, W, 560); bg.addColorStop(0, "#2a2526"); bg.addColorStop(.45, "#100d0f"); bg.addColorStop(1, "#1d191b");
+  c.fillStyle = bg; c.fillRect(0, 0, W, 760);
+  for (let r = 14; r < 330; r += 14) { c.beginPath(); c.arc(W, 0, r, Math.PI / 2, Math.PI); c.strokeStyle = `rgba(232,194,122,${(0.36 * (1 - r / 340)).toFixed(3)})`; c.lineWidth = 1; c.stroke(); }
+  // 燙金：斜的一道一道亮暗，字塗這個漸層
+  const G = c.createLinearGradient(X, 0, W - X, 60); for (const [p, k] of [[0, "#b98a3d"], [.24, "#ffe9b0"], [.46, "#cf9a4c"], [.66, "#fff2c9"], [.88, "#c08f45"]] as [number, string][]) G.addColorStop(p, k);
+  const F: TO = { col: G as unknown as string };
+  tx(c, "片刻・觀影紀念票", X, 42, 14, { w: 700, ...F });
+  let y = para(c, sp.title, X, 138, 34, { w: 700, ...F }, IW, 3, 1.25);
+  if (sp.en) { y += 25; tx(c, sp.en, X, y, 12.5, { ...D, max: IW }); }
+  const seat = (sp.row ? `${sp.row} 排 ` : "") + (sp.no ? `${sp.no} 號` : "");
+  const cells = [["日期", `${sp.date}（${sp.wd}）`], ["時間", sp.time]].filter((x) => x[1]), more = [["影廳", sp.hall], ["座位", seat], ["版本", sp.ver]].filter((x) => x[1]);
+  for (const row of [cells, more]) {
+    if (!row.length) continue;
+    y += 40; let x0 = X;
+    const wt = row.map((x) => Math.max(widthOf(c, x[1], 17, { w: 700 }), 26)), all = wt.reduce((a, b) => a + b, 0), room = IW - 20 * (row.length - 1), k = Math.min(1, room / all);
+    row.forEach((it, i) => { tx(c, it[0], x0, y, 12, D); tx(c, it[1], x0, y + 23, 17, { w: 700, ...T, max: wt[i] * k + .5 }); x0 += wt[i] * k + 20; });
+    y += 18;
+  }
+  const cut = Math.max(y + 34, 280);
+  line(c, X - 6, cut, W - X + 6, cut, "rgba(232,194,122,.5)", 1.5, DASH);
+  tx(c, "觀影地點", X, cut + 32, 12, D);
+  y = para(c, sp.place, X, cut + 55, 17, { w: 700, ...T }, IW, 2, 1.3) + 28;
+  for (const l of STUB_NOTE_2) { tx(c, l, X, y, 10.5, { col: "#c9ad78", max: IW }); y += 15; }
+  return [W, y + 10, { y: cut }];
+};
+
+const DRAW: Record<string, Draw> = { gold, poster, five, halar, plain, eslite, amb, wide, card, rixin, qin, hualien, vieshow, lux, skm, mld, in89, miramar };
 
 /** 畫一張紀念票：先畫在暫存畫布上量出大小，再放到有留白和陰影的底圖上 */
 export async function stubCard(sp: StubSpec, font: (text: string) => Promise<void>, load?: (url: string) => Promise<Img>, withImg = true): Promise<Blob | null> {
@@ -812,6 +841,7 @@ export async function stubCard(sp: StubSpec, font: (text: string) => Promise<voi
   const hole = (x: number, y: number) => { k.beginPath(); k.arc(x, y, n, 0, Math.PI * 2); k.fill(); };
   if (cut?.y != null) { hole(0, cut.y * S); hole(W, cut.y * S); }
   if (cut?.x != null) { hole(cut.x * S, 0); hole(cut.x * S, H); }
+  if (sp.bare) return new Promise<Blob | null>((res) => sh.toBlob((b) => res(b), "image/png"));
   const cv = document.createElement("canvas"); cv.width = W + PAD * 2 * S; cv.height = H + PAD * 2 * S;
   const o = cv.getContext("2d"); if (!o) return null;
   o.fillStyle = "#e9e9ee"; o.fillRect(0, 0, cv.width, cv.height);

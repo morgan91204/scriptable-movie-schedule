@@ -176,6 +176,48 @@ const INVITE_PERKS: [string, string, string][] = [
   ["palette", "主題色", "換一張椅子，整個 App 跟著換顏色"],
   ["ticket", "典藏紀念票", "觀影紀念票多一款黑底燙金"],
 ];
+/** 主題色：滿 3 位（或會員）可以換；顏色在 src/ui.ts 的 [data-theme]，椅子圖 /member-seats.webp 五張排一排 */
+const THEMES: [string, string][] = [["blue", "片刻藍"], ["red", "絨布紅"], ["corn", "爆米花"], ["plum", "午夜紫"], ["green", "墨綠"]];
+/** 套用主題色（空的 = 片刻藍）：另外存一份在 localStorage，開機時馬上套（web/shim.ts），不會先閃一下藍色 */
+const themeApply = (t?: string): void => {
+  const G = globalThis as any, el = G.document && G.document.documentElement; if (!el || !IS_WEB) return;
+  if (t && t !== "blue") el.dataset.theme = t; else delete el.dataset.theme;
+  try { if (t && t !== "blue") G.localStorage.setItem("ms:theme", t); else G.localStorage.removeItem("ms:theme"); } catch (_) {}
+};
+/** 疊在圖片上的字用的思源黑體（跟分享圖卡同一套字型檔）：打開這些頁面才下載，而且只下載用到的那幾塊 */
+const imgFont = (): void => {
+  const D = (globalThis as any).document; if (!IS_WEB || !D) return;
+  for (const f of ["nst", "nst9"]) if (!D.getElementById("f-" + f)) { const l = D.createElement("link"); l.id = "f-" + f; l.rel = "stylesheet"; l.href = `/fonts/${f}.css`; D.head.appendChild(l); }
+};
+const MEMBER_TONES: ["film" | "polaroid" | "light", string][] = [["film", "膠卷"], ["polaroid", "拍立得"], ["light", "燈箱"]];
+/** 解鎖導覽的五頁（跟 INVITE_PERKS 同一個順序） */
+const UNLOCK: [string, string][] = [
+  ["會員外框", "有一圈光繞著你，不想放可以關掉。"], ["會員圖卡", "膠卷、拍立得、燈箱，分享時多三款能選。"], ["觀影總覽", "看了幾年電影，一次全部攤開。"],
+  ["主題色", "挑一張椅子，按鈕、連結、標籤一起換。"], ["典藏紀念票", "在影城看過的每一場，都能換成這一款。"],
+];
+interface Overview { films: number; years: [string, number][]; places: [string, number][]; people: [string, number][]; days: number[]; undated: number; avg: string }
+/** 觀影總覽要的數字：部數算不同的片（同一年看兩次算一部），影城、片友、星期算每一次 */
+function overviewOf(list: DiaryEntry[]): Overview {
+  const ys: Record<string, number> = {}, ps: Record<string, number> = {}, ws: Record<string, number> = {}, days = [0, 0, 0, 0, 0, 0, 0]; let undated = 0;
+  for (const e of list) {
+    const vs = viewingsOf(e), years = new Set<string>();
+    for (const v of vs) {
+      if (/^\d{4}-\d{2}/.test(v.seen)) years.add(v.seen.slice(0, 4));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v.seen)) days[new Date(v.seen + "T00:00:00Z").getUTCDay()]++;
+      if (/^c\|/.test(v.loc || "")) { const c = cinemaLabel(locText(v.loc!)); ps[c] = (ps[c] || 0) + 1; }
+      for (const w of v.w || []) ws[w.name] = (ws[w.name] || 0) + 1;
+    }
+    if (!years.size) undated++;
+    years.forEach((y) => { ys[y] = (ys[y] || 0) + 1; });
+  }
+  const top = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const first = Object.keys(ys).sort()[0], last = Object.keys(ys).sort().pop(), years: [string, number][] = [];
+  if (first && last) for (let y = Number(first); y <= Number(last); y++) years.push([String(y), ys[y] || 0]); // 中間沒看的年份也留一格
+  const rated = list.filter((e) => e.s > 0);
+  return { films: list.length, years, places: top(ps), people: top(ws), days, undated, avg: rated.length ? (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1) : "" };
+}
+/** 還不是會員時，導覽裡的示範數字 */
+const OV_SAMPLE: Overview = { films: 128, years: [["2022", 14], ["2023", 21], ["2024", 26], ["2025", 31], ["2026", 36]], places: [["台北信義威秀影城", 41]], people: [["小美", 17]], days: [3, 1, 1, 2, 3, 9, 6], undated: 0, avg: "" };
 /** 朋友打開邀請連結時看到的三個重點 */
 const INVITE_WHY: [string, string, string][] = [
   ["search", "查全台影城的場次", "選好直接加到行事曆"],
@@ -387,6 +429,7 @@ class App {
 
   async run() {
     this.settings = await loadSettings();
+    themeApply(this.settings.theme);
     await this.syncStart().catch(() => undefined);
     // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過，不亮紅點
     if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
@@ -1560,7 +1603,8 @@ class App {
   }
   meKeep(user: Profile | null, admin?: boolean): void {
     const a = this.meAcct();
-    const lite = user ? { name: user.name, color: user.color, emoji: user.emoji || "", ph: user.ph || "", pub: !!user.pub, hidden: !!user.hidden } : null;
+    const lite = user ? { name: user.name, color: user.color, emoji: user.emoji || "", ph: user.ph || "", mb: user.mb, mem: user.mem, mh: user.mh, inv: user.inv, pub: !!user.pub, hidden: !!user.hidden } : null;
+    if (user && user.inv !== undefined && !this.themeOk(user) && this.settings.theme) { delete this.settings.theme; themeApply(); saveSettings(this.settings); } // 換了一個還不能用主題色的帳號
     this.meLast = a ? { acct: a, user: lite, admin: !!admin } : null;
     try { const ls = (globalThis as any).localStorage; if (this.meLast) ls.setItem("ms:me-last", JSON.stringify(this.meLast)); else ls.removeItem("ms:me-last"); } catch (_) {}
   }
@@ -1731,12 +1775,13 @@ class App {
   // 放映廳是一張固定的圖（/invite-hall.jpg），頭像照座位的位置疊上去；朋友那一邊只看得到坐了幾位，不說是誰
   /** seats：每個座位坐了誰（null = 有人坐，但不說是誰）；top：銀幕上的字 */
   inviteHall(seats: ({ name: string; color: string; emoji?: string; ph?: string } | null)[], top: string, label: string): string {
+    imgFont();
     return (
       <div class="hall" role="img" aria-label={label}>
         <img src="/invite-hall.jpg" alt="" width="1074" height="900" />
         <div class="hall-scr">{top}</div>
         {seats.slice(0, HALL_SEATS.length).map((u, i) => (
-          <span class={"hall-s" + (i < 5 ? " far" : "")} style={`left:${HALL_SEATS[i][0]}%;top:${HALL_SEATS[i][1]}%`}>{u ? this.avatar(u) : <span class="av anon">{lucide("user", 18)}</span>}</span>
+          <span class={"hall-s" + (i < 5 ? " far" : "")} style={`left:${HALL_SEATS[i][0]}%;top:${HALL_SEATS[i][1]}%`}>{u ? this.avatar({ ...u, mb: 0 } as typeof u) : <span class="av anon">{lucide("user", 18)}</span>}</span>
         ))}
       </div>
     );
@@ -1744,14 +1789,14 @@ class App {
   inviteLink(code: string): string { return `${SITE_URL}/s?iv=${code}`; }
   async inviteView(): Promise<string> {
     const r = await social<InviteInfo>("invite");
+    if (r.mem) return this.memberView(r);
     const left = r.goal - r.n, link = this.inviteLink(r.code);
     // 有人刪掉帳號、或被停用：人數照算、名單上沒有他，座位就坐一個不具名的
     const seats = Array.from({ length: Math.min(r.n, r.goal) }, (_, i) => r.list[i] || null);
-    const top = r.mem ? <><b>片刻會員</b><span>{r.n > r.goal ? `已經有 ${r.n} 位朋友入座` : `${r.goal} 位都到了`}</span></> : <><b>還差 {left} 位</b><span>坐滿 {r.goal} 位，成為片刻會員</span></>;
-    const recent = r.list.slice().reverse(), shown = this.inviteAll ? recent : recent.slice(0, 5);
+    const top = <><b>還差 {left} 位</b><span>坐滿 {r.goal} 位，成為片刻會員</span></>;
     return (
       <Page title="邀請朋友" onBack={() => { this.inviteAll = false; this.back(); }}>
-        {this.inviteHall(seats, top, r.mem ? `片刻會員，${r.n} 位朋友入座` : `${r.goal} 個座位坐了 ${r.n} 位，還差 ${left} 位成為片刻會員`)}
+        {this.inviteHall(seats, top, `${r.goal} 個座位坐了 ${r.n} 位，還差 ${left} 位成為片刻會員`)}
         <div class="iv-btns">
           <Button label="分享邀請連結" onTap={async () => { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }} />
           <div class="iv-2">
@@ -1760,13 +1805,235 @@ class App {
           </div>
           <p class="hint">朋友從你的連結進來，第一次用 Google 登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <b class="iv-code">{r.code}</b>。</p>
         </div>
-        <Section title={r.mem ? "會員功能" : "坐滿後會多這些"}>
-          {INVITE_PERKS.map(([ic, t, d]) => <div class="item me-perk"><span class="me-perk-i" aria-hidden="true">{lucide(ic, 20)}</span><div><b>{t}</b><span>{!r.mem && t === "主題色" ? (r.n >= r.theme ? "已經先開放給你了" : `${d}；滿 ${r.theme} 位就先開放`) : d}</span></div></div>)}
+        <Section title="坐滿後會多這些">
+          {INVITE_PERKS.map(([ic, t, d], i) => <button class="item me-perk tap" onTap={() => { if (t === "主題色" && r.n >= r.theme) this.go(() => this.themeView()); else this.unlockOpen(i, true); }}><span class="me-perk-i" aria-hidden="true">{lucide(ic, 20)}</span><div><b>{t}</b><span>{t === "主題色" ? (r.n >= r.theme ? "已經先開放給你了" : `${d}；滿 ${r.theme} 位就先開放`) : d}</span></div><i class="cv r" aria-hidden="true" /></button>)}
         </Section>
-        <Section title={`已加入（${r.n}）`} hint={r.n > r.list.length ? "有朋友刪掉了帳號：名單上不會列出，人數照算。" : ""}>
+        {this.inviteFriends(r, "已加入")}
+      </Page>
+    );
+  }
+  /** 邀請頁、會員頁共用：已經加入的朋友 */
+  inviteFriends(r: InviteInfo, title: string): string {
+    const recent = r.list.slice().reverse(), shown = this.inviteAll ? recent : recent.slice(0, 5);
+    return (
+        <Section title={`${title}（${r.n}）`} hint={r.n > r.list.length ? "有朋友刪掉了帳號：名單上不會列出，人數照算。" : ""}>
           {shown.length ? shown.map((u) => <button class="item iv-row" onTap={() => this.go(() => this.profileView(u.name), "讀取個人頁…")}>{this.avatar(u)}<span class="iv-n">{this.nameMark(u.name, u)}</span><span class="iv-d">{mdY(new Date(u.at + 288e5).toISOString().slice(0, 10))} 加入</span></button>) : <Note text={r.n ? "加入的朋友都刪掉帳號了。" : "還沒有朋友加入。"} />}
           {recent.length > shown.length ? <button class="iv-more" onTap={() => { this.inviteAll = true; }}>看全部 {recent.length} 位</button> : null}
         </Section>
+    );
+  }
+  // ── 片刻會員（邀請滿 10 位；主題色滿 3 位先開放）──
+  isMember(): boolean { const m = this.meNow(); return !!(m && m.user && m.user.mem); }
+  themeOk(u: Profile | null): boolean { return !!u && !!(u.mem || (u.inv || 0) >= 3); }
+  /** 頭像外面一圈光和繞圈的字（會員頁、導覽） */
+  memberRing(u: { name: string; color: string; emoji?: string; ph?: string }, year: number): string {
+    return (
+      <div class="mb-ring" role="img" aria-label={`片刻會員 ${year}`}>
+        <img src="/member-corona.webp" alt="" />
+        <svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="mbg" gradientUnits="userSpaceOnUse" x1="50" y1="40" x2="195" y2="205"><stop offset="0" stop-color="#fff3d2" /><stop offset=".4" stop-color="#ffd0ac" /><stop offset=".72" stop-color="#ffc4e2" /><stop offset="1" stop-color="#d2daff" /></linearGradient><path id="mbp" d="M120 201a81 81 0 1 1 .1 0" /></defs><text font-size="13.5" font-weight="700" fill="url(#mbg)" textLength="506" lengthAdjust="spacing"><textPath href="#mbp">{`片刻會員・${year}・`.repeat(3)}</textPath></text></svg>
+        {this.avatar({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph }, true)}
+      </div>
+    );
+  }
+  memberQr(link: string): string {
+    const q = (globalThis as any).__qr ? (globalThis as any).__qr(link) : null;
+    return q ? <span class="mb-qr" role="img" aria-label="你的邀請 QR Code"><svg viewBox={`0 0 ${q.n} ${q.n}`} shape-rendering="crispEdges" aria-hidden="true"><path d={q.d} fill="#0b0b0d" /></svg><img src="/icon-192.png" alt="" /></span> : "";
+  }
+  async memberView(r: InviteInfo): Promise<string> {
+    imgFont();
+    if (!this.meMem || !this.meMem.data.user || !this.meMem.data.user.mem) { const d = await social<{ user: Profile | null; counts: SocialCounts; admin?: boolean }>("me"); this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); }
+    const u = this.meMem.data.user!, year = new Date(r.mem + 288e5).getUTCFullYear(), link = this.inviteLink(r.code);
+    if (!this.settings.memberSeen) return this.memberDoneView(r);
+    const theme = (THEMES.find((x) => x[0] === (this.settings.theme || "blue")) || THEMES[0])[1], tone = MEMBER_TONES.find((x) => x[0] === this.settings.cardTone);
+    const list = await this.myDiary().catch(() => null);
+    return (
+      <Page title="片刻會員" onBack={() => { this.inviteAll = false; this.back(); }}>
+        <div class="mb-card">
+          {this.memberRing(u, year)}
+          <div class="mb-gl mb-id">
+            <div><span class="mb-mk"><img src="/icon-192.png" alt="" />片刻</span><b>{esc(u.name)}</b><p>掃了就是你的邀請</p></div>
+            {this.memberQr(link)}
+          </div>
+        </div>
+        <div class="iv-btns">
+          <Button label="分享會員卡" onTap={() => { useEvent("mbcard"); this.go(() => this.memberCardView(r.code, year), "產生會員卡…"); }} />
+          <div class="iv-2">
+            <button class="pf-btn" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}>複製邀請連結</button>
+            <button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>邀請圖卡</button>
+          </div>
+        </div>
+        <Section title="會員功能" hint="外框是公開的，片友在你的頭像旁邊看得到；關掉就只有你知道自己是會員。">
+          <Item title="顯示會員外框" sw={!u.mh} chevron={false} onTap={async () => {
+            const on = !!u.mh;
+            try { await social("member-set", { frame: on }); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
+            if (on) { delete u.mh; u.mb = year; } else { u.mh = 1; delete u.mb; }
+            this.meKeep(u, this.meMem!.data.admin);
+          }} />
+          <Item title="會員圖卡" right={tone ? tone[1] : "三款"} onTap={() => this.go(() => this.memberCardsView(), "產生圖卡…")} />
+          <Item title="觀影總覽" right={list ? `${list.length} 部` : ""} onTap={() => this.go(() => this.overviewView(), "整理觀影紀錄…")} />
+          <Item title="主題色" right={theme} onTap={() => this.go(() => this.themeView())} />
+          <Item title="典藏紀念票" onTap={() => this.go(() => this.goldPickView(), "讀取中…")} />
+          <Item title="功能導覽" onTap={() => this.unlockOpen(0)} />
+        </Section>
+        {this.inviteFriends(r, "你邀請的朋友")}
+      </Page>
+    );
+  }
+  /** 成為會員後第一次打開：全場坐滿 */
+  memberDoneView(r: InviteInfo): string {
+    const seats = Array.from({ length: r.goal }, (_, i) => r.list[i] || null);
+    const seen = () => { this.settings.memberSeen = Date.now(); saveSettings(this.settings); };
+    return (
+      <div class="mb-full done">
+        {this.inviteHall(seats, <><b>片刻會員</b><span>{r.goal} 位都到了，開演</span></>, "放映廳坐滿了")}
+        <h1>全場坐滿，<br />你是片刻會員了</h1>
+        <p class="mb-l">謝謝你帶 {r.goal} 位朋友來。<br />會員不會到期，也不用付費。</p>
+        <button class="mb-go" onTap={() => { seen(); this.unlockOpen(0); }}>看看多了什麼</button>
+        <button class="mb-later" onTap={seen}>之後再看</button>
+      </div>
+    );
+  }
+  /** 五個會員功能的導覽。peek = 還不是會員，從邀請頁點一列先看看（只看那一個） */
+  unlockAt = 0; unlockPeek = false; unlockTone = 1; unlockTheme = "red";
+  unlockOpen(i: number, peek = false): void { this.unlockAt = i; this.unlockPeek = peek; this.unlockTheme = this.settings.theme || (peek ? "red" : "blue"); this.go(() => this.unlockView(), "讀取中…"); }
+  /** 導覽、會員圖卡頁拿來示範的片：自己最近看過、沒有設成只有自己看得到的那一部 */
+  async demoFilm(): Promise<DiaryEntry | null> {
+    const list = signedIn() ? await this.myDiary().catch(() => [] as DiaryEntry[]) : [];
+    return list.filter((e) => !e.priv).sort((a, b) => b.at - a.at)[0] || null;
+  }
+  async demoCard(tone: string, kind: "story" | "post" = "story"): Promise<string> {
+    const e = await this.demoFilm(), title = e ? e.title : "片刻", u = (this.meNow() || { user: null }).user;
+    const poster = e ? await Promise.race([this.topPoster(e).catch(() => ""), sleep(12000).then(() => "")]) : "";
+    return (ShareSheet as any).movieImage({ title, poster, link: e ? this.movieLink(title) : SITE_URL, scan: e ? "掃描看這部片" : "掃描打開片刻", ...(tone ? { tone } : {}), name: u ? u.name : "", color: profileColor(u ? u.color : "gray"), ink: profileInk(u ? u.color : "gray"), emoji: u ? u.emoji || "" : "🎬", photo: u ? u.ph || "" : "", text: "", plain: true }, kind).catch(() => "");
+  }
+  async unlockView(): Promise<string> {
+    imgFont();
+    const i = this.unlockAt, [title, line] = UNLOCK[i], peek = this.unlockPeek, m = this.meNow(), u = (m && m.user) || ({ name: "片刻", color: "blue", emoji: "🎬" } as Profile);
+    const year = u.mem ? new Date(u.mem + 288e5).getUTCFullYear() : Number(todayTPE().slice(0, 4));
+    let demo = "";
+    if (i === 0) demo = <>{this.memberRing(u, year)}<div class="mb-gl mb-post"><div>{this.avatar({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph, mb: year })}<span><b>{esc(u.name)}</b><small>貼文、留言、片友名單都看得到</small></span></div></div></>;
+    else if (i === 1) {
+      this.makeBegin("產生會員圖卡");
+      const urls: string[] = await this.makeAll(MEMBER_TONES.map(([t]) => this.demoCard(t)), "畫圖卡", 1); this.makeEnd();
+      const at = this.unlockTone, pos = (k: number) => (k - at + 3) % 3; // 0 中間、1 右邊、2 左邊
+      demo = <><div class="mb-fan">{urls.map((x, k) => x ? <img src={x} alt={k === at ? `${MEMBER_TONES[k][1]}圖卡` : ""} style={`z-index:${pos(k) ? 1 : 2};transform:translate(${["-50%", "14%", "-114%"][pos(k)]},-50%) scale(${pos(k) ? 0.82 : 1}) rotate(${[0, 5, -5][pos(k)]}deg);opacity:${pos(k) ? 0.75 : 1}`} /> : null)}</div>
+        <div class="mb-pick">{MEMBER_TONES.map(([, n], k) => <button class={k === at ? "on" : ""} aria-pressed={k === at ? "true" : "false"} onTap={() => { this.unlockTone = k; }}>{n}</button>)}</div></>;
+    } else if (i === 2) { const o = peek ? null : await this.myDiary().then(overviewOf).catch(() => null); demo = this.overviewCard(o && o.films ? o : OV_SAMPLE, !(o && o.films)); }
+    else if (i === 3) demo = <>{this.themeDemo(this.unlockTheme)}<div class="mb-gl" style="width:100%;max-width:400px">{this.themeSeats(this.unlockTheme, (t) => { this.unlockTheme = t; if (!peek) this.themeSet(t); })}</div></>;
+    else { const url = await this.goldDemo(); demo = url ? <img class="mb-tk" src={url} alt="典藏款觀影紀念票（模擬票根）" /> : ""; }
+    const last = peek || i === UNLOCK.length - 1;
+    return (
+      <div class={"mb-full" + (i % 4 === 0 ? " dusk" : "")}>
+        <div class="mb-top">
+          <button class="mb-c" aria-label={peek || !i ? "返回" : "上一個"} onTap={() => { if (peek || !i) this.back(); else { this.unlockAt = i - 1; (globalThis as any).scrollTo(0, 0); } }}><i class="cv l" aria-hidden="true" /></button>
+          {peek ? null : <span class="mb-dots" role="img" aria-label={`第 ${i + 1} 個，共 5 個`}>{UNLOCK.map((_, k) => <i class={k === i ? "on" : ""} />)}</span>}
+          {peek ? <span class="mb-later">邀滿 {i === 3 ? 3 : 10} 位開放</span> : <button class="mb-c" aria-label="關閉" onTap={() => this.back()}>{lucide("x", 20)}</button>}
+        </div>
+        <h1>{title}</h1>
+        <p class="mb-l">{line}</p>
+        <div class="mb-demo">{demo}</div>
+        <button class="mb-go" onTap={() => { if (last) this.back(); else { this.unlockAt = i + 1; (globalThis as any).scrollTo(0, 0); } }}>{peek ? "知道了" : last ? "完成" : "下一個"}</button>
+      </div>
+    );
+  }
+  /** 分享會員卡 */
+  async memberCardView(code: string, year: number): Promise<string> {
+    const sheet = ShareSheet as any, u = (this.meNow() || { user: null }).user;
+    this.makeBegin("產生會員卡");
+    let url = "";
+    try { if (u) url = await sheet.memberImage({ name: u.name, color: profileColor(u.color), ink: profileInk(u.color), emoji: u.emoji || "", photo: u.ph || "", link: this.inviteLink(code), year }).catch(() => ""); } finally { this.makeEnd(); }
+    return <Page title="會員卡" onBack={() => this.back()}>{this.cardBox(url, "片刻會員卡", "pianke-member.png", "ivshare", "QR Code 是你的邀請連結：成為會員後也能繼續邀。")}</Page>;
+  }
+  /** 圖卡預覽＋分享、儲存兩顆按鈕 */
+  cardBox(url: string, alt: string, file: string, ev: "ivshare" | "mshare", hint: string): string {
+    const sheet = ShareSheet as any, canSend = !!(sheet.canSendImage && sheet.canSendImage());
+    const send = (save: boolean) => async () => {
+      const r = await sheet.sendImage(url, file, save, "");
+      if (r === "shared" || r === "saved") useEvent(ev);
+      if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
+    };
+    return (
+      <Section hint={hint}>
+        {url ? <div class="yr-pv story"><img src={url} alt={alt} /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
+        {url ? <div class="yr-btns">{canSend ? <Button label="分享" onTap={send(false)} /> : null}<Button kind={canSend ? "secondary" : undefined} label="儲存圖片" onTap={send(true)} /></div> : null}
+      </Section>
+    );
+  }
+  /** 會員圖卡：挑一款當之後分享圖卡的樣子（電影圖卡、貼文圖卡都用這一款，分享時也能再換） */
+  async memberCardsView(): Promise<string> {
+    this.makeBegin("產生圖卡");
+    let url = "", film: DiaryEntry | null = null;
+    try { film = await this.demoFilm(); url = await this.demoCard(await this.cardTone()); } finally { this.makeEnd(); }
+    return (
+      <Page title="會員圖卡" subtitle={film ? `《${film.title}》` : ""} onBack={() => this.back()}>
+        {this.tonePick()}
+        {this.cardBox(url, "會員圖卡", "pianke-movie.png", "mshare", "選好的款式會用在你之後分享的電影圖卡和貼文圖卡，分享時也可以再換。")}
+      </Page>
+    );
+  }
+  /** 觀影總覽的主卡：總部數、每年幾部、三個「最常」 */
+  overviewCard(o: Overview, sample = false): string {
+    const max = Math.max(1, ...o.years.map((x) => x[1])), day = o.days.indexOf(Math.max(...o.days)), n = o.years.length;
+    const rows: [string, string][] = [["最常去的影城", o.places[0] ? `${o.places[0][0]}・${o.places[0][1]} 次` : ""], ["最常一起看的人", o.people[0] ? `${o.people[0][0]}・${o.people[0][1]} 次` : ""], ["最常看的日子", o.days[day] ? "星期" + "日一二三四五六"[day] : ""]];
+    const shown = rows.filter((x) => x[1]);
+    return (
+      <div class="mb-gl ov" style="width:100%;max-width:400px">
+        <div class="ov-n"><b>{o.films}</b><span>部{sample ? "（示範數字）" : n > 1 ? `，${n} 年來看過的` : "，看過的"}</span></div>
+        {n ? <div class="ov-b">{o.years.slice().reverse().map(([y, c]) => <span class={c === max ? "top" : ""}><em>{c}</em><i style={`height:${Math.round((c / max) * 118)}px`} />{y}</span>)}</div> : null}
+        {shown.length ? <div class="ov-r">{shown.map(([a, b]) => <div><span>{a}</span><b>{esc(b)}</b></div>)}</div> : null}
+      </div>
+    );
+  }
+  async overviewView(): Promise<string> {
+    imgFont();
+    const list = await this.myDiary(), o = overviewOf(list);
+    if (!this.restoring) useEvent("mover");
+    const rank = (title: string, xs: [string, number][]) => xs.length ? <Section title={title}><div class="ov-l">{xs.slice(0, 5).map(([a, n]) => <div class="item"><span>{esc(a)}</span><b>{n} 次</b></div>)}</div></Section> : null;
+    return (
+      <Page title="觀影總覽" onBack={() => this.back()}>
+        {o.films ? <div class="mb-card">{this.overviewCard(o)}</div> : <Section><Note text="還沒有看過的片。記下看過的片和日期，這裡就會長出來。" /></Section>}
+        {o.undated && o.films ? this.undatedBar(o.undated) : null}
+        {rank("最常去的影城", o.places)}
+        {rank("最常一起看的人", o.people)}
+        {o.days.some((n) => n) ? <Section title="星期幾看的">{<div class="ov-l">{[1, 2, 3, 4, 5, 6, 0].map((d) => <div class="item"><span>星期{"日一二三四五六"[d]}</span><b>{o.days[d]} 次</b></div>)}</div>}</Section> : null}
+        {o.avg ? <Section hint="同一年看好幾次的片算一部；影城、片友、星期照每一次算。"><div class="ov-l"><div class="item"><span>平均給分</span><b>{o.avg} 分</b></div></div></Section> : null}
+      </Page>
+    );
+  }
+  // 主題色
+  themeSet(t: string): void { if (t === "blue") delete this.settings.theme; else this.settings.theme = t; saveSettings(this.settings); themeApply(this.settings.theme); useEvent("mtheme"); }
+  themeSeats(now: string, pick: (t: string) => void): string {
+    return <div class="th-seats">{THEMES.map(([id, name], k) => <button class={id === now ? "on" : ""} aria-pressed={id === now ? "true" : "false"} onTap={() => pick(id)}><i style={`background-position:${k * 25}% 0`} aria-hidden="true" />{name}</button>)}</div>;
+  }
+  themeDemo(t: string): string {
+    return <div class="th-demo" data-theme={t} aria-hidden="true"><div class="t">今晚看什麼<span>看預告</span></div><div class="c"><span class="on">今天</span><span>明天</span><span>星期四</span></div><div class="g">加入行事曆</div></div>;
+  }
+  themeView(): string {
+    const now = this.settings.theme || "blue";
+    return (
+      <Page title="主題色" onBack={() => this.back()}>
+        <Section hint="點了馬上換，只換這台裝置。分享出去的圖卡照舊。"><div style="padding:12px 8px">{this.themeSeats(now, (t) => this.themeSet(t))}</div></Section>
+        <Section title="換了之後"><div style="padding:0">{this.themeDemo(now)}</div></Section>
+      </Page>
+    );
+  }
+  // 典藏紀念票
+  /** 可以做紀念票的觀影：在影城看、有日期的每一次（新的在前） */
+  async cinemaViews(): Promise<{ title: string; cinema: string; day: string }[]> {
+    const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    return list.flatMap((e) => (e.title && !comboIs(e.title) ? viewingsOf(e).filter((v) => /^c\|/.test(v.loc || "") && /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).map((v) => ({ title: e.title, cinema: locText(v.loc!), day: v.seen })) : [])).sort((a, b) => b.day.localeCompare(a.day));
+  }
+  async goldDemo(): Promise<string> {
+    const v = this.unlockPeek ? undefined : (await this.cinemaViews())[0], sheet = ShareSheet as any;
+    const x = { ...(v || { title: "片刻", cinema: "你常去的影城", day: todayTPE() }), time: "", ver: "", rating: "", seat: "" };
+    return sheet.stubImage ? sheet.stubImage({ ...this.stubSpecs(x)[0], kind: "gold", bare: true }).catch(() => "") : "";
+  }
+  async goldPickView(): Promise<string> {
+    const vs = (await this.cinemaViews()).slice(0, 60);
+    return (
+      <Page title="典藏紀念票" subtitle="選一場" onBack={() => this.back()}>
+        {vs.length ? <Section hint="在影城看過、有填日期的每一場都可以做。">{vs.map((v) => <Item title={v.title} subtitle={`${mdY(v.day)}・${cinemaLabel(v.cinema)}`} onTap={() => { this.openStub({ ...v, time: "", ver: "", rating: "", seat: "", edit: true }); this.stubPick = "gold"; }} />)}</Section>
+          : <Section><Note text="還沒有在影城看過的紀錄。記一筆時填上日期和影城，就能做成紀念票。" /></Section>}
       </Page>
     );
   }
@@ -1883,9 +2150,9 @@ class App {
     this.inviteTip();
     const n = Math.min(u.inv, 10);
     return (
-      <button class="me-inv" onTap={() => { useEvent("ivopen"); this.go(() => this.inviteView(), "讀取中…"); }}>
+      <button class="me-inv" onTap={() => { useEvent(u.mem ? "mbopen" : "ivopen"); this.go(() => this.inviteView(), "讀取中…"); }}>
         <img src="/invite-thumb.jpg" alt="" width="64" height="64" />
-        <span class="mi-b"><b>{u.mem ? "片刻會員" : "邀請朋友"}</b><span>{u.mem ? `已經有 ${u.inv} 位朋友入座` : `還差 ${10 - n} 位，成為片刻會員`}</span>
+        <span class="mi-b"><b>{u.mem ? "片刻會員" : "邀請朋友"}</b><span>{u.mem ? "外框、圖卡、主題色都在這裡換" : `還差 ${10 - n} 位，成為片刻會員`}</span>
           {u.mem ? null : <i class="mi-bar" aria-hidden="true"><i style={`width:${n * 10}%`} /></i>}</span>
         <i class="cv r" aria-hidden="true" />
       </button>
@@ -1916,15 +2183,15 @@ class App {
     } else await ShareSheet.present(items);
   }
   /** 頭像：底色＋表情符號；沒選表情符號就用暱稱的第一個字 */
-  avatar(u: { name: string; color: string; emoji?: string; ph?: string }, big = false): string {
+  avatar(u: { name: string; color: string; emoji?: string; ph?: string; mb?: number }, big = false): string {
     // 有大頭貼：照片蓋在底色＋字上面；載入前先顯示素色的圓（.ph 把底下的字藏起來，不然會先閃一下表情符號），載不出來（或被拿掉）才把照片移開、露出原本的頭像。只收 ImgBB 的網址
     const ph = u.ph && /^https:\/\/i\.ibb\.co\//.test(u.ph) || (u.ph && /^(data:image\/|blob:)/.test(u.ph)) ? u.ph : "";
-    return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "") + (ph ? " hasph" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" onerror="this.parentNode.classList.remove('hasph');this.remove()" /> : null}</span>;
+    return <span class={"av" + (big ? " big" : "") + (u.emoji ? " emo" : "") + (ph ? " hasph" : "") + (u.mb ? " mb" : "")} style={`background:${profileColor(u.color)};color:${profileInk(u.color)}`} aria-hidden="true">{esc(u.emoji || Array.from(u.name)[0] || "?")}{ph ? <img src={ph} alt="" onerror="this.parentNode.classList.remove('hasph');this.remove()" /> : null}</span>;
   }
   /** 底部頁籤的大頭貼：有自己的資料就畫頭像，還沒登入或還沒讀到就是灰色的人形 */
   tabAvatar(): string {
     const m = this.meNow(), u = m && m.user;
-    return u ? <span class="tab-av">{this.avatar({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph })}</span> : <span class="tab-av none">{lucide("user", 18)}</span>;
+    return u ? <span class="tab-av">{this.avatar({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph, mb: u.mb })}</span> : <span class="tab-av none">{lucide("user", 18)}</span>;
   }
   // 片單、貼文清單的篩選：只在這一頁有效，離開就清掉（不記在設定裡，免得下次進來以為片子不見了）。key = 哪一份清單
   listF: { key: string; sc: string; yr: string; x: string } | null = null;
@@ -2065,7 +2332,7 @@ class App {
   /** onNum：有給的話，四個數字可以點（點了看清單） */
   /** note = 卡片最下面的一行小字；onNum = 數字可以點；extra = 接在最下面的內容（共同追蹤）；
    *  tag = 暱稱旁邊的小標（公開／不公開…）；sub = 暱稱下面的一行小字（設定頁放登入的 Gmail） */
-  profileCard(u: { name: string; color: string; emoji?: string; ph?: string; bg?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: "films" | "notes" | "followers" | "following" | "gifts") => void, extra = "", tag?: { text: string; tone: string } | { text: string; tone: string }[], sub = ""): string {
+  profileCard(u: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string; bio?: string }, c: SocialCounts | null, note = "", onNum?: (kind: "films" | "notes" | "followers" | "following" | "gifts") => void, extra = "", tag?: { text: string; tone: string } | { text: string; tone: string }[], sub = ""): string {
     const tags = Array.isArray(tag) ? tag : tag ? [tag] : [];
     // 五個數字排成一列，放在頭像那一排的下面、佔整個卡片寬、每格等寬置中（擠在頭像右邊的話每格只有四十幾點寬，數字一大就撞在一起）；
     // 上面大大的數字、下面小字說明；有給 onNum 的話可以點進清單。一萬以上寫成「1.2萬」、十萬以上「12萬」，格子才放得下
@@ -2080,6 +2347,7 @@ class App {
           <div class="pf-body">
             <div class="pf-name"><span>{esc(u.name)}{this.badgeMark(u)}{tags.filter((t) => t.tone === "lock").map((t) => <i class="ic-em pf-lk" role="img" aria-label={t.text}>{lucide("lock", 15)}</i>)}</span>{tags.filter((t) => t.tone !== "lock").map((t) => <span class={"pf-tag " + t.tone}>{esc(t.text)}</span>)}</div>
             {sub ? <div class="pf-sub">{esc(sub)}</div> : null}
+            {u.mb ? <div class="pf-mb">片刻會員 {u.mb}</div> : null}
           </div>
           {/* 社群帳號：卡片右上角一排小圖示（圓角方形），點了開那個帳號；帳號名稱不寫出來，留給報讀 */}
           {socials.length ? <div class="pf-sos">{socials.map((x) => <button class="pf-so" aria-label={`${x.name}：@${who[x.id]}`} onTap={() => Safari.open(x.url(who[x.id]!))}>{socialIcon(x.id)}</button>)}</div> : null}
@@ -2114,7 +2382,7 @@ class App {
   }
   /** 片單上的一列：一部片一列。海報、片名、分數／哪天・在哪裡・跟誰／小標記（看過幾次、幾則貼文、幾件特典、只有自己）。
    *  貼文的內容不放在這裡（那是「貼文」清單的事）。share：可不可以分享成圖卡；by = 別人的紀錄是誰的 */
-  filmRow(e: DiaryEntry, onTap: () => void, thumb?: { src: string; url?: string; pending?: boolean }, own = false, share = false, by?: { name: string; color: string; emoji?: string; ph?: string }): string {
+  filmRow(e: DiaryEntry, onTap: () => void, thumb?: { src: string; url?: string; pending?: boolean }, own = false, share = false, by?: { name: string; color: string; emoji?: string; ph?: string; mb?: number }): string {
     const canShare = IS_WEB && share && !e.priv && !e.sp && !!(e.x || e.s);
     const shareNote = { id: 0, x: e.x || "", sp: 0, s: e.s, at: e.at, mine: own ? 1 : 0, by: own ? undefined : by } as ReviewNote;
     const day = this.dayShort(e.seen), withWho = withLabel(e);
@@ -2144,7 +2412,7 @@ class App {
   /** 個人頁「看過」、貼文清單上的一張：共用的貼文卡（postCardU）。只有評分、只標看過的也用這張（沒有內文那一段）。
    *  c、p 有給才顯示數字（個人頁上的沒有另外查）。own = 自己的：點片名那一列到「我的紀錄」，別人的到電影頁 */
   voteMem: Record<string, { p: number; my: number }> = {}; // 在個人頁、貼文清單上按過推噓的那幾則（清單上的數字沒有「我按了哪一個」）
-  postCard(p: { k: string; fid?: string; title: string; s: number; x: string; sp?: number; at: number; f1?: number; id?: number; c?: number; p?: number; ed?: number; hidden?: number; priv?: number; ph?: string[]; seen?: string; loc?: string; how?: string[]; w?: { name: string; go?: number; me?: number }[]; wn?: number }, thumb: { src: string; url?: string; pending?: boolean } | undefined, own: boolean, share: boolean, by?: { name: string; color: string; emoji?: string; ph?: string }): string {
+  postCard(p: { k: string; fid?: string; title: string; s: number; x: string; sp?: number; at: number; f1?: number; id?: number; c?: number; p?: number; ed?: number; hidden?: number; priv?: number; ph?: string[]; seen?: string; loc?: string; how?: string[]; w?: { name: string; go?: number; me?: number }[]; wn?: number }, thumb: { src: string; url?: string; pending?: boolean } | undefined, own: boolean, share: boolean, by?: { name: string; color: string; emoji?: string; ph?: string; mb?: number }): string {
     const canShare = IS_WEB && share && !p.priv && !p.sp && !p.hidden && !!(p.x || p.s);
     const shareNote = { id: p.id || 0, x: p.x || "", sp: 0, s: p.s, at: p.at, mine: own ? 1 : 0, by: own ? undefined : by } as ReviewNote;
     const mark = -(p.id || p.at), shown = own || !p.sp || this.noteShown.indexOf(mark) >= 0;
@@ -2677,7 +2945,7 @@ class App {
     );
   }
   /** 清單裡的一個帳號：點名字看個人頁，右邊追蹤／取消追蹤 */
-  userItem(u: { name: string; color: string; emoji?: string; ph?: string; bg?: string; films?: number; following?: boolean; priv?: number; requested?: number }): string {
+  userItem(u: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string; films?: number; following?: boolean; priv?: number; requested?: number }): string {
     // 不公開帳號：按的是「要求追蹤」，對方同意前顯示「已要求」（再按一下收回）
     const state = u.following ? "on" : u.requested ? "asked" : "";
     return (
@@ -3036,7 +3304,7 @@ class App {
         {inviter ? <div class="iv-from"><Section hint={`取好暱稱就入座。${inviter.name} 會看到你的暱稱和頭像。`}><div class="item iv-row">{this.avatar(inviter)}<span class="iv-n">{esc(inviter.name)}邀請你加入</span><button class="iv-no" onTap={(v: Record<string, string>) => { keep(v); inviteHold(""); this.inviteWhoMem = { code: "", r: null }; }}>不是</button></div></Section></div> : null}
         {first && !inviter ? <Note text={(pushed ? "剛才的動作已經完成了。接下來，" : "歡迎使用「我的個人頁」。") + "取一個暱稱、公開個人頁，別人才找得到你、能追蹤你，你寫的貼文旁邊也會顯示暱稱。只會問這一次，之後在「設定 → 我的個人頁」可以改。\n不想公開也沒關係：取消下面的「公開我的個人頁」，或按最下面的「稍後再說」，看過的片就只有你自己看得到（還是可以追蹤別人）。"} /> : null}
         <div class="pe-top">
-          {this.avatar({ name: d.name || "?", color: d.color, emoji: d.emoji, ph: d.ph }, true)}
+          {this.avatar({ name: d.name || "?", color: d.color, emoji: d.emoji, ph: d.ph, mb: user ? user.mb : 0 }, true)}
           <button class="pe-change" aria-expanded={this.pfAvOpen ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.pfAvOpen = !this.pfAvOpen; }}>{this.pfAvOpen ? "收起" : "更換頭像"}</button>
         </div>
         {this.pfAvOpen ? (
@@ -5095,7 +5363,7 @@ class App {
     mark: string; // 這一張的記號（「⋯」開合用）
     cls?: string; jump?: string; why?: string;
     f1?: boolean; // 首位片友：這部片的第一則貼文
-    by?: { name: string; color: string; emoji?: string; ph?: string; bg?: string } | null; // 看得到是誰（沒有 = 匿名）
+    by?: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string } | null; // 看得到是誰（沒有 = 匿名）
     mine?: boolean; // 自己的
     anon?: boolean; // 自己的，但別人看到的是匿名（不公開帳號、只有自己看得到、沒登入發的）
     lock?: boolean; // 自己的，這一筆設成只有自己看得到
@@ -6915,7 +7183,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
@@ -10187,6 +10455,11 @@ class App {
   /** 圖卡現在用哪一種配色（徽章收回去就用回黑色） */
   async cardTone(): Promise<string> {
     if (!IS_WEB || !signedIn()) return "";
+    const mine = MEMBER_TONES.find((x) => x[0] === this.settings.cardTone);
+    if (mine) {
+      if (!this.meNow()) await social<{ user: Profile | null; counts: SocialCounts; admin?: boolean }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; }).catch(() => undefined);
+      return this.isMember() ? mine[0] : "";
+    }
     if (this.settings.cardTone !== "moon") { this.badges().catch(() => undefined); return ""; }
     const d = await Promise.race([this.badges().catch(() => null), sleep(4000).then(() => null)]);
     return d && d.got.indexOf("moon") >= 0 ? "moon" : "";
@@ -10194,13 +10467,15 @@ class App {
   /** 圖卡頁的配色那一排：黑色／午夜藍（還沒拿到的寫還差幾部） */
   tonePick(): string {
     const d = signedIn() && this.badgeMem ? this.badgeMem.data : null;
-    if (!d) return "";
-    const moon = d.got.indexOf("moon") >= 0, on = moon && this.settings.cardTone === "moon";
-    const set = (t?: "moon") => { if (t) this.settings.cardTone = t; else delete this.settings.cardTone; saveSettings(this.settings); };
+    const mem = signedIn() && this.isMember();
+    if (!d && !mem) return "";
+    const moon = !!d && d.got.indexOf("moon") >= 0, now = this.settings.cardTone, on = moon && now === "moon", mine = mem && MEMBER_TONES.some((x) => x[0] === now);
+    const set = (t?: Settings["cardTone"]) => { if (t) this.settings.cardTone = t; else delete this.settings.cardTone; saveSettings(this.settings); };
     return (
       <div class="tone-r"><Chips>
-        <Chip label="黑色" muted={on} onTap={() => set()} />
-        <Chip label={moon ? "午夜藍" : `午夜藍（再 ${this.moonLeft(d)} 部）`} muted={!on} onTap={async () => { if (moon) set("moon"); else await this.ui.toast(`寫滿 5 部片的貼文就能用午夜藍，還差 ${this.moonLeft(d)} 部`); }} />
+        <Chip label="黑色" muted={on || mine} onTap={() => set()} />
+        {mem ? MEMBER_TONES.map(([t, n]) => <Chip label={n} muted={now !== t} onTap={() => set(t)} />) : null}
+        {d ? <Chip label={moon ? "午夜藍" : `午夜藍（再 ${this.moonLeft(d)} 部）`} muted={!on} onTap={async () => { if (moon) set("moon"); else await this.ui.toast(`寫滿 5 部片的貼文就能用午夜藍，還差 ${this.moonLeft(d)} 部`); }} /> : null}
       </Chips></div>
     );
   }
@@ -10249,7 +10524,7 @@ class App {
   }
 
   // ── 觀影紀念票（片刻自己畫的模擬票根；款式對照在 src/stub.ts）──
-  stubPick: "" | "plain" | "poster" = ""; // 看哪一款（空的 = 這間影城的專屬款，沒有就是通用款；poster = 海報票，徽章「午夜藍」）
+  stubPick: "" | "plain" | "poster" | "gold" = ""; // 看哪一款（空的 = 這間影城的專屬款，沒有就是通用款；poster = 海報票，徽章「午夜藍」；gold = 典藏款，會員）
   stubAt = 0; // 好幾個座位時看第幾張
   /** 紀念票要畫的這一場（edit：「看過」來的，場次時間、影廳座位可以在紀念票頁補填，只用來畫票、不會存） */
   stubSrc: { title: string; cinema: string; day: string; time: string; ver: string; rating: string; seat: string; edit?: boolean } | null = null;
@@ -10261,7 +10536,7 @@ class App {
   stubSpecs(x: NonNullable<App["stubSrc"]>): StubSpec[] {
     const sd = seatParse(x.seat);
     const base = {
-      ...(this.stubPick === "plain" ? STUB_PLAIN : stubStyleOf(x.cinema)),
+      ...(this.stubPick === "gold" ? { kind: "gold" as const } : this.stubPick === "plain" ? STUB_PLAIN : stubStyleOf(x.cinema)),
       title: x.title, en: enOf(x.title), ver: x.ver, rating: x.rating,
       date: x.day.replace(/-/g, "/"), wd: "日一二三四五六"[new Date(x.day + "T00:00:00Z").getUTCDay()] || "", time: x.time, place: cinemaLabel(x.cinema), hall: sd.hall,
     };
@@ -10273,6 +10548,8 @@ class App {
     const sheet = ShareSheet as any, own = stubHasOwn(x.cinema);
     const bd = signedIn() && sheet.stubImage ? await Promise.race([this.badges().catch(() => null), sleep(4000).then(() => null)]) : null, moon = !!bd && bd.got.indexOf("moon") >= 0;
     if (this.stubPick === "poster" && !moon) this.stubPick = "";
+    const mem = signedIn() && this.isMember();
+    if (this.stubPick === "gold" && !mem) this.stubPick = "";
     let specs = this.stubSpecs(x);
     const at = Math.min(this.stubAt, specs.length - 1);
     // 每一張都先畫好：按下去才畫的話，瀏覽器會覺得已經不是點擊當下，不讓跳分享選單
@@ -10288,15 +10565,16 @@ class App {
       const r = us.length ? await sheet.sendImages(us, all ? us.map((_, i) => file(i)) : [file(at)], !canShare) : "fail";
       if (r === "saved") await this.ui.toast(us.length > 1 ? `已下載 ${us.length} 張` : "已下載");
       else if (r === "fail") await this.ui.toast("沒辦法產生圖片，請再試一次");
-      if (r === "saved" || r === "shared") useEvent(this.stubPick === "poster" ? "pticket" : "stub");
+      if (r === "saved" || r === "shared") useEvent(this.stubPick === "poster" ? "pticket" : this.stubPick === "gold" ? "mticket" : "stub");
     };
     const seatName = (sp: StubSpec) => (sp.row ? `${sp.row}排` : "") + `${sp.no}號`;
     return (
       <Page title="觀影紀念票" subtitle={x.title} onBack={() => this.back()}>
-        {own || bd ? <Chips tabs>
+        {own || bd || mem ? <Chips tabs>
           {own ? <Chip label="影城款" muted={this.stubPick !== ""} onTap={() => { this.stubPick = ""; }} /> : null}
-          <Chip label="通用款" muted={own ? this.stubPick !== "plain" : this.stubPick === "poster"} onTap={() => { this.stubPick = own ? "plain" : ""; }} />
+          <Chip label="通用款" muted={own ? this.stubPick !== "plain" : this.stubPick !== ""} onTap={() => { this.stubPick = own ? "plain" : ""; }} />
           {bd ? <Chip label={moon ? "海報票" : `海報票（再 ${this.moonLeft(bd)} 部）`} muted={this.stubPick !== "poster"} onTap={async () => { if (moon) this.stubPick = "poster"; else await this.ui.toast(`寫滿 5 部片的貼文就能用海報票，還差 ${this.moonLeft(bd)} 部`); }} /> : null}
+          {mem ? <Chip label="典藏款" muted={this.stubPick !== "gold"} onTap={() => { this.stubPick = "gold"; }} /> : null}
         </Chips> : null}
         {many ? <Chips>{specs.map((sp, i) => <Chip label={seatName(sp)} muted={i !== at} onTap={() => { this.stubAt = i; }} />)}</Chips> : null}
         {url ? <div class="stub-pv"><img src={url} alt={`《${x.title}》的觀影紀念票（模擬票根）${many ? "，" + seatName(specs[at]) : ""}`} /></div> : <Note kind="warn" text="這台裝置沒辦法產生圖片，請換個瀏覽器再試。" />}

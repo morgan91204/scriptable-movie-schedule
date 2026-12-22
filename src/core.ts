@@ -39,7 +39,9 @@ export interface Settings {
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
   badgeTourSeen?: number; // 看過「徽章」的示範了（每台裝置一次）
-  cardTone?: "moon"; // 圖卡的配色（沒有 = 黑色；只存在這台裝置）
+  cardTone?: "moon" | "film" | "polaroid" | "light"; // 圖卡的配色、款式（沒有 = 黑色；後三種是會員的；只存在這台裝置）
+  theme?: string; // 主題色（main.tsx 的 THEMES；沒有 = 片刻藍；只存在這台裝置）
+  memberSeen?: number; // 看過「你是片刻會員了」那一頁了
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   recordTourSeen?: number; // 看過「記一筆」的示範了（每台裝置一次）
   favorites: string[];
@@ -5683,19 +5685,19 @@ export const onEntryWrite = (f: (k: string, title: string) => void): void => { e
 /** 問過要不要取暱稱、使用者按了「稍後再說」：記在這台，之後評分、發文不再跳出來問（設定 → 我的片單 隨時可以設） */
 export const profileSkipped = (): boolean => cacheGet("profile-skip.txt") === "1";
 export const setProfileSkipped = (on: boolean): void => cacheSet("profile-skip.txt", on ? "1" : "");
-export interface Profile { name: string; color: string; emoji?: string; ph?: string; bg?: string /* 暱稱旁邊的徽章 */; bgs?: string[] /* 拿到的徽章 */; bio?: string; code?: string; th?: string; ig?: string; tw?: string; pub?: boolean; hidden?: boolean; canRename?: boolean; inv?: number /* 邀請了幾位 */; mem?: number /* 成為會員的時間 */ }
+export interface Profile { name: string; color: string; emoji?: string; ph?: string; bg?: string /* 暱稱旁邊的徽章 */; bgs?: string[] /* 拿到的徽章 */; bio?: string; code?: string; th?: string; ig?: string; tw?: string; pub?: boolean; hidden?: boolean; canRename?: boolean; inv?: number /* 邀請了幾位 */; mem?: number /* 成為會員的時間 */; mh?: number /* 自己關掉了會員外框 */; mb?: number /* 會員外框的年份（公開、別人也看得到） */ }
 /** 從邀請連結（/s?iv=代號）進來：代號記在這台 30 天，第一次取好暱稱時送出去算邀請人一位（見 web/social.js 的 inviteCount） */
 const INVITE_KEEP = 30 * 864e5;
 export const INVITE_CODE = /^[a-z0-9]{7}$/;
 export const inviteHeld = (): string => { const [c, at] = String(cacheGet("invite.txt") || "").split("|"); return INVITE_CODE.test(c) && Date.now() - Number(at) < INVITE_KEEP ? c : ""; };
 export const inviteHold = (code: string): void => cacheSet("invite.txt", code ? `${code}|${Date.now()}` : "");
-export interface InviteInfo { code: string; n: number; goal: number; theme: number; mem: number; list: { name: string; color: string; emoji?: string; ph?: string; bg?: string; at: number }[] }
-export interface InviteWho { user: { name: string; color: string; emoji?: string; ph?: string; bg?: string }; n: number; goal: number; self?: number; had?: number }
+export interface InviteInfo { code: string; n: number; goal: number; theme: number; mem: number; list: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string; at: number }[] }
+export interface InviteWho { user: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string }; n: number; goal: number; self?: number; had?: number }
 /** 觀影方式（可以複選） */
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
 /** 一次觀影：哪一天、在哪裡、跟誰（只有自己的片單拿得到每一次；最近的排最前面） */
-export interface Viewing { seen: string; loc?: string; w: { name: string; color: string; emoji?: string; ph?: string }[] }
+export interface Viewing { seen: string; loc?: string; w: { name: string; color: string; emoji?: string; ph?: string; mb?: number }[] }
 /** 一筆紀錄的每一次觀影（自己的片單）。沒有分次的資料就當成一次（三欄上的那一次） */
 export function viewingsOf(e?: DiaryEntry | null): Viewing[] {
   if (!e) return [];
@@ -5743,7 +5745,7 @@ export function withLabel(e: { w?: { name: string }[]; wn?: number }): string {
 /** 社群「為你推薦」往下捲要拿的下一批：名字＋片名鍵（r = 推薦的理由、o = 上次打開之前就有的） */
 export interface FeedRef { n: string; k: string; r?: string; o?: number }
 /** 你可能想追蹤：n = 記了幾部、same = 跟你看過同樣的片幾部 */
-export interface FeedSug { name: string; color: string; emoji?: string; ph?: string; n: number; same?: number }
+export interface FeedSug { name: string; color: string; emoji?: string; ph?: string; mb?: number; n: number; same?: number }
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
 /** 通知頁的一列：up 有人推我的貼文／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
 export interface Activity { id?: number; note?: number /* 是哪一則貼文（編號） */; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "post" | "follow" | "request" | "accepted" | "invite"; seat?: number /* 邀請：是第幾位 */; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
@@ -5772,7 +5774,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcard" | "ivlink" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "badge" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
+export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "badge" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

@@ -9,6 +9,8 @@ const g = globalThis as any;
 
 // 「加到主畫面」：Android／電腦的 Chrome、Edge 會給一個可以直接跳出安裝視窗的事件，先收起來，等使用者按按鈕再用。
 // iPhone 的 Safari 沒有這個事件，只能教使用者從分享選單加（見 main.tsx 的 installView）
+// 主題色（會員功能）：讀設定之前就先套，開機不會閃一下藍色（src/main.tsx 的 themeApply）
+try { const t = localStorage.getItem("ms:theme"); if (t && /^[a-z]+$/.test(t)) document.documentElement.dataset.theme = t; } catch (_) {}
 g.__installPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -821,7 +823,121 @@ function drawStars(c: CanvasRenderingContext2D, x: number, cy: number, size: num
   }
   return starsW(size);
 }
+/** 圖卡最下面一列：左邊片刻標記＋標語；右邊 QR Code 和下面的說明是一個元件（說明跟 QR Code 置中對齊、不比 QR Code 寬）。兩個元件都對同一條水平中線（axis）置中 */
+function cardFoot(c: CanvasRenderingContext2D, W: number, axis: number, link: string, scan: string, logo: HTMLImageElement | null): void {
+  const qr = 136, capFs = Math.min(22, Math.floor(qr / Math.max(1, Array.from(scan).length))), capGap = 14, qx = W - MG.M - qr, qy = Math.round(axis - (qr + capGap + capFs) / 2), hasQr = drawQr(c, link, qx, qy, qr, logo);
+  const LG = 96, lx = MG.M + LG + MG.GUT;
+  if (logo) { c.save(); rr(c, MG.M, axis - LG / 2, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, MG.M, axis - LG / 2, LG, LG); c.restore(); }
+  c.textAlign = "left"; c.textBaseline = "middle";
+  c.fillStyle = "#ffffff"; c.font = `800 56px ${FONT}`; c.fillText("片刻", logo ? lx : MG.M, axis - 20);
+  c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 26px ${FONT}`; c.fillText(TAGLINE, logo ? lx : MG.M, axis + 30);
+  if (hasQr) { c.textAlign = "center"; c.fillStyle = "rgba(255,255,255,.9)"; c.font = `600 ${capFs}px ${FONT}`; c.fillText(scan, qx + qr / 2, qy + qr + capGap + capFs / 2 + 1); }
+}
+/** 會員圖卡的三款：膠卷 film、拍立得 polaroid、燈箱 light。海報、連結、最下面一列跟一般圖卡相同；有字的寫在照片下面（拍立得寫在白邊上） */
+const MEMBER_CARDS = ["film", "polaroid", "light"];
+/** 一塊顆粒（底片的質感），鋪滿整張 */
+function grain(c: CanvasRenderingContext2D, W: number, H: number, a: number): void {
+  const t = document.createElement("canvas"); t.width = t.height = 220; const k = t.getContext("2d"); if (!k) return;
+  const d = k.createImageData(220, 220); let r = 11;
+  for (let i = 0; i < d.data.length; i += 4) { r = (r * 16807) % 2147483647; const v = r & 1 ? 255 : 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = ((r >> 3) % 100) * .01 * a * 255; }
+  k.putImageData(d, 0, 0); const p = c.createPattern(t, "repeat"); if (p) { c.fillStyle = p; c.fillRect(0, 0, W, H); }
+}
+/** 把海報縮到很小再放大＝柔焦的底色（Safari 的畫布沒有 filter: blur） */
+function softBg(c: CanvasRenderingContext2D, src: CanvasImageSource, sw: number, sh: number, x: number, y: number, w: number, h: number): void {
+  let t = document.createElement("canvas"); t.width = 9; t.height = 13; let k = t.getContext("2d"); if (!k) return;
+  k.imageSmoothingQuality = "high"; k.drawImage(src, 0, 0, sw, sh, 0, 0, 9, 13);
+  for (const n of [4, 4, 4]) { const u = document.createElement("canvas"); u.width = t.width * n; u.height = t.height * n; k = u.getContext("2d"); if (!k) return; k.imageSmoothingEnabled = true; k.imageSmoothingQuality = "high"; k.drawImage(t, 0, 0, u.width, u.height); t = u; }
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(t, x, y, w, h);
+}
+async function memberPoster(sp: ChatSpec, kind: "story" | "post", withPoster = true): Promise<Blob | null> {
+  await cardFont(JSON.stringify(sp) + "回覆：");
+  const story = kind === "story", W = 1080, H = story ? 1920 : 1350, B = H - (story ? 72 : 12), axis = B - 48 - 88, film = sp.tone === "film", pola = sp.tone === "polaroid";
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"); if (!c) return null;
+  const big = withPoster ? posterBig(sp.poster) : "";
+  const [logo, p0] = await Promise.all([loadImg("/icon-192.png", false), loadImg(big, true)]);
+  const im = p0 || (big !== sp.poster && withPoster ? await loadImg(sp.poster, true) : null);
+  // 照片一律是 2:3：海報裁成 2:3；沒有海報的畫片名
+  const P = document.createElement("canvas"); P.width = 720; P.height = 1080;
+  const q = P.getContext("2d"); if (!q) return null;
+  q.imageSmoothingQuality = "high";
+  if (im) { const k = Math.max(720 / im.width, 1080 / im.height), w = 720 / k, h = 1080 / k; q.drawImage(im, (im.width - w) / 2, (im.height - h) / 2, w, h, 0, 0, 720, 1080); }
+  else {
+    const g = q.createLinearGradient(0, 0, 720, 1080); g.addColorStop(0, "#5a4bd0"); g.addColorStop(.5, "#c04a86"); g.addColorStop(1, "#f08a54"); q.fillStyle = g; q.fillRect(0, 0, 720, 1080);
+    q.fillStyle = "#fff"; q.textAlign = "center"; q.textBaseline = "middle"; q.font = `700 72px ${FONT}`; const ls = wrapText(q, sp.title, 600, 4); ls.forEach((l, i) => q.fillText(l, 360, 540 + (i - (ls.length - 1) / 2) * 100));
+  }
+  // 字：最後一則是主角（貼文圖卡分享留言時，上面多一行它回的是誰）
+  const m = sp.msgs[sp.msgs.length - 1], up = sp.msgs.length > 1 ? sp.msgs[0] : null, tw = pola ? 660 : W - MG.M * 2, FS = pola ? 40 : 42, LH = pola ? 58 : 60;
+  c.font = `600 ${FS}px ${FONT}`;
+  const lines = m && m.text ? bubbleLines(c, m.text, tw, m.room, Math.min(m.rows, pola || !story ? 3 : 5)) : [];
+  const label = m && m.label ? m.label + (up && up.label ? ` 回覆 ${up.label}` : "") : "", LB = label ? 52 : 0, textH = lines.length * LH + LB;
+  /** 小字（暱稱、星星）＋內文，y 是最上緣 */
+  const words = (x: number, y: number, ink: string, dim: string, star: string, line: string) => {
+    c.textAlign = "left"; c.textBaseline = "middle";
+    if (label) { const st = m.stars != null ? starsW(26) + 14 : 0; c.font = `600 28px ${FONT}`; const t = wrapText(c, label, tw - st, 1)[0] || ""; c.fillStyle = dim; c.fillText(t, x, y + 18); if (st) drawStars(c, x + c.measureText(t).width + 14, y + 17, 26, m.stars!, star, line); }
+    c.fillStyle = ink; c.font = `600 ${FS}px ${FONT}`; lines.forEach((l, i) => c.fillText(l, x, y + LB + i * LH + LH / 2));
+  };
+  const pw = P.width, ph = P.height, foot = axis - 88; // foot：最下面一列的上緣
+  const shadeUp = (from: number, rgb: string, a: number) => { const g = c.createLinearGradient(0, from, 0, H); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.45, `rgba(${rgb},${a * .82})`); g.addColorStop(.7, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},${a})`); c.fillStyle = g; c.fillRect(0, from, W, H - from); };
+  if (film) {
+    softBg(c, P, pw, ph, -160, -160, W + 320, H + 320); c.fillStyle = "rgba(8,6,10,.5)"; c.fillRect(0, 0, W, H);
+    // 膠卷：斜的一條，三格畫面，中間那格完整；兩側齒孔、片邊的橘色字
+    const fw = story ? 655 : 520, fh = fw * 1.5, gap = 38, sw = fw + 240, cy = story ? 800 : 500;
+    c.save(); c.translate(W / 2, cy); c.rotate(-5 * Math.PI / 180);
+    c.save(); c.shadowColor = "rgba(0,0,0,.7)"; c.shadowBlur = 90; c.shadowOffsetY = 40;
+    const g = c.createLinearGradient(-sw / 2, 0, sw / 2, 0); for (const [p, k] of [[0, "#1b0d08"], [.12, "#3a1c10"], [.5, "#241009"], [.88, "#3a1c10"], [1, "#1b0d08"]] as [number, string][]) g.addColorStop(p, k);
+    c.fillStyle = g; c.fillRect(-sw / 2, -1600, sw, 3200); c.restore();
+    for (let y = -1580; y < 1600; y += 100) for (const x of [-sw / 2 + 18, sw / 2 - 54]) { rr(c, x, y, 36, 50, 11); c.fillStyle = "#e9b98a"; c.fill(); c.strokeStyle = "rgba(60,20,0,.55)"; c.lineWidth = 3; c.stroke(); }
+    for (const k of [-1, 0, 1]) { const y = -fh / 2 + k * (fh + gap); c.save(); rr(c, -fw / 2, y, fw, fh, 14); c.clip(); c.drawImage(P, -fw / 2, y, fw, fh); c.restore(); rr(c, -fw / 2, y, fw, fh, 14); c.strokeStyle = "rgba(255,220,180,.25)"; c.lineWidth = 3; c.stroke(); }
+    c.fillStyle = "#ffb35e"; c.font = `700 27px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle";
+    const d = new Date(Date.now() + 288e5).toISOString();
+    for (const [t, x, y] of [["800T   12", -sw / 2 + 88, -fh * .28], [`12A   ${d.slice(0, 4)} / ${d.slice(5, 7)}`, sw / 2 - 88, fh * .12]] as [string, number, number][]) { c.save(); c.translate(x, y); c.rotate(Math.PI / 2); c.fillText(t, 0, 0); c.restore(); }
+    c.restore();
+    // 漏光
+    c.save(); c.globalCompositeOperation = "screen";
+    for (const [x, y, r, col] of [[W, H * .12, 720, "255,120,40"], [0, H * .62, 520, "255,70,60"]] as [number, number, number, string][]) { const l = c.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, `rgba(${col},.7)`); l.addColorStop(1, `rgba(${col},0)`); c.fillStyle = l; c.fillRect(0, 0, W, H); }
+    c.restore(); grain(c, W, H, .13);
+    shadeUp(foot - textH - (textH ? 330 : 240), "8,4,4", .94);
+    if (textH) words(MG.M, foot - 44 - textH, "#fff", "rgba(255,255,255,.88)", "#ffc45c", "rgba(255,255,255,.5)");
+  } else if (pola) {
+    softBg(c, P, pw, ph, -200, -200, W + 400, H + 400); c.fillStyle = "rgba(8,6,10,.24)"; c.fillRect(0, 0, W, H); grain(c, W, H, .1);
+    shadeUp(H - 480, "8,8,14", .78);
+    // 白邊下緣：有字就照字的高度，沒字留一塊空白可以自己寫
+    const M = 48, cap = Math.max(textH + 84, 170), room = foot - (story ? 150 : 44) - 50, iw = Math.min(684, (room - M - cap) / 1.5), ih = iw * 1.5, cw = Math.max(iw, textH ? 684 : iw) + M * 2, ch = M + ih + cap, cy = (story ? 150 : 44) + room / 2;
+    c.save(); c.translate(W / 2, cy); c.rotate(-2.2 * Math.PI / 180);
+    c.save(); c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 110; c.shadowOffsetY = 60; const g = c.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2); g.addColorStop(0, "#fdfbf5"); g.addColorStop(1, "#ece6da"); rr(c, -cw / 2, -ch / 2, cw, ch, 12); c.fillStyle = g; c.fill(); c.restore();
+    const x = -iw / 2, y = -ch / 2 + M;
+    if (cw - M * 2 > iw + 2) { c.fillStyle = "#17131a"; c.fillRect(-cw / 2 + M, y, cw - M * 2, ih); } // 字多、照片變窄時：左右補黑邊，白邊還是整齊的
+    c.drawImage(P, x, y, iw, ih);
+    const s = c.createLinearGradient(x, y, x + iw, y + ih * .6); s.addColorStop(0, "rgba(255,255,255,.24)"); s.addColorStop(.4, "rgba(255,255,255,0)"); c.fillStyle = s; c.fillRect(x, y, iw, ih);
+    c.strokeStyle = "rgba(30,16,10,.35)"; c.lineWidth = 3; c.strokeRect(-cw / 2 + M, y, cw - M * 2, ih);
+    if (textH) words(-cw / 2 + M + 4, y + ih + (cap - textH) / 2, "#2b2622", "#6a5f57", "#b4761a", "#9d9186");
+    c.restore();
+  } else {
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#17141a"); g.addColorStop(.7, "#0d0b10"); g.addColorStop(.701, "#050406"); g.addColorStop(1, "#0b090c"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const top = story ? 180 : 70, F = 34, ih = Math.min(1071, foot - top - F * 2 - (textH ? textH + 90 : story ? 260 : 60)), iw = ih / 1.5, x = (W - iw) / 2, y = top + F;
+    // 燈箱照在牆上的光：柔焦的海報，邊緣淡出
+    const t = document.createElement("canvas"); t.width = 540; t.height = H / 2; const k = t.getContext("2d");
+    if (k) { softBg(k, P, pw, ph, (x - 200) / 2, (y - 220) / 2, (iw + 400) / 2, (ih + 440) / 2); k.globalCompositeOperation = "destination-in"; k.save(); k.translate(270, (y + ih / 2) / 2); k.scale((iw + 420) / 4, (ih + 460) / 4); const e = k.createRadialGradient(0, 0, 0, 0, 0, 1); e.addColorStop(0, "#000"); e.addColorStop(.62, "rgba(0,0,0,.75)"); e.addColorStop(1, "rgba(0,0,0,0)"); k.fillStyle = e; k.fillRect(-9, -9, 18, 18); k.restore(); c.drawImage(t, 0, 0, W, H); }
+    // 地上的倒影
+    const u = document.createElement("canvas"); u.width = 60; u.height = 90; const v = u.getContext("2d");
+    if (v && !textH) { v.translate(0, 90); v.scale(1, -1); v.drawImage(P, 0, 0, 60, 90); v.setTransform(1, 0, 0, 1, 0, 0); v.globalCompositeOperation = "destination-in"; const e = v.createLinearGradient(0, 0, 0, 42); e.addColorStop(0, "rgba(0,0,0,.5)"); e.addColorStop(1, "rgba(0,0,0,0)"); v.fillStyle = e; v.fillRect(0, 0, 60, 90); c.drawImage(u, x, y + ih + F + 36, iw, ih); }
+    grain(c, W, H, .07);
+    c.save(); c.shadowColor = "rgba(0,0,0,.65)"; c.shadowBlur = 90; c.shadowOffsetY = 44; const f = c.createLinearGradient(x - F, y - F, x + iw + F, y + ih + F); for (const [p, col] of [[0, "#8d8791"], [.12, "#232026"], [.5, "#3a363e"], [.84, "#141216"], [1, "#5a5560"]] as [number, string][]) f.addColorStop(p, col);
+    rr(c, x - F, y - F, iw + F * 2, ih + F * 2, 22); c.fillStyle = f; c.fill(); c.restore();
+    c.save(); c.shadowColor = "rgba(255,236,206,.6)"; c.shadowBlur = 46; c.fillStyle = "#fff"; c.fillRect(x, y, iw, ih); c.restore();
+    c.drawImage(P, x, y, iw, ih);
+    c.save(); c.globalCompositeOperation = "screen"; c.fillStyle = "rgba(255,244,224,.07)"; c.fillRect(x, y, iw, ih); c.restore();
+    const s = c.createLinearGradient(x, y, x + iw, y + ih * .7); s.addColorStop(0, "rgba(255,255,255,.2)"); s.addColorStop(.32, "rgba(255,255,255,0)"); s.addColorStop(1, "rgba(255,255,255,.04)"); c.fillStyle = s; c.fillRect(x, y, iw, ih);
+    shadeUp(H - 460, "5,4,6", .8);
+    if (textH) words(MG.M, foot - 50 - textH, "#fff", "rgba(255,255,255,.85)", "#ffc45c", "rgba(255,255,255,.5)");
+  }
+  cardFoot(c, W, axis, sp.link, sp.scan, logo);
+  try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
+  catch (_) { return withPoster ? memberPoster(sp, kind, false) : null; }
+}
 async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true): Promise<Blob | null> {
+  if (MEMBER_CARDS.indexOf(sp.tone || "") >= 0) return memberPoster(sp, kind, withPoster);
   await cardFont(JSON.stringify(sp));
   const story = kind === "story";
   const W = 1080, H = story ? 1920 : 1350, B = H - (story ? 72 : 12); // 最下面一列到圖的下緣：限時動態留 120——IG 把留言泡泡放在圖的左下角（上緣約在下緣往上 145），片刻標記的下緣要在它上面（現在是 160），右邊的 QR Code 不會被蓋到所以可以低一點（使用者實測，2026-12）；貼文留 60（跟左右邊界一樣）
@@ -877,14 +993,7 @@ async function chatCard(sp: ChatSpec, kind: "story" | "post", withPoster = true)
     if (x.starOnly) drawStars(c, bx + PX, T + x.h / 2, 48, m.stars!, tone.star, tone.line);
     if (x.lines.length) { c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = tone.ink; c.font = `500 ${x.FS}px ${FONT}`; x.lines.forEach((l, i) => c.fillText(l, bx + PX, T + PY + x.LH * i + x.LH / 2 + 2)); }
   });
-  // 最下面一列：左邊片刻標記＋標語；右邊 QR Code 和下面的說明是一個元件（說明跟 QR Code 置中對齊、不比 QR Code 寬）。兩個元件都對同一條水平中線置中
-  const qr = 136, capFs = Math.min(22, Math.floor(qr / Math.max(1, Array.from(sp.scan).length))), capGap = 14, qx = W - MG.M - qr, qy = Math.round(axis - (qr + capGap + capFs) / 2), hasQr = drawQr(c, sp.link, qx, qy, qr, logo);
-  const LG = 96, lx = MG.M + LG + MG.GUT;
-  if (logo) { c.save(); rr(c, MG.M, axis - LG / 2, LG, LG, LG * 0.24); c.clip(); c.drawImage(logo, MG.M, axis - LG / 2, LG, LG); c.restore(); }
-  c.textAlign = "left"; c.textBaseline = "middle";
-  c.fillStyle = "#ffffff"; c.font = `800 56px ${FONT}`; c.fillText("片刻", logo ? lx : MG.M, axis - 20);
-  c.fillStyle = "rgba(255,255,255,.8)"; c.font = `500 26px ${FONT}`; c.fillText(TAGLINE, logo ? lx : MG.M, axis + 30);
-  if (hasQr) { c.textAlign = "center"; c.fillStyle = "rgba(255,255,255,.9)"; c.font = `600 ${capFs}px ${FONT}`; c.fillText(sp.scan, qx + qr / 2, qy + qr + capGap + capFs / 2 + 1); }
+  cardFoot(c, W, axis, sp.link, sp.scan, logo);
   c.textAlign = "left"; c.textBaseline = "alphabetic";
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); }
   catch (_) { return withPoster ? chatCard(sp, kind, false) : null; } // 海報讓畫布不能匯出就不放海報再畫一次
@@ -954,6 +1063,37 @@ g.ShareSheet.inviteImage = async (spec: InviteSpec): Promise<string> => {
   const blob = await withProg("產生邀請圖卡", () => inviteCard(spec)).catch(() => null);
   return blob ? (inviteUrls[key] = URL.createObjectURL(blob)) : "";
 };
+/** 分享會員卡（限時動態 9:16）：暗色的光、頭像外面一圈光和弧形字、暱稱，最下面跟其他圖卡一樣是片刻標記和 QR Code（邀請連結） */
+type MemberSpec = InviteSpec & { year: number };
+async function memberCard(sp: MemberSpec): Promise<Blob | null> {
+  const ring = `片刻會員・${sp.year}・`, T = "片刻會員", SCAN = "掃描入座", L2 = "幫你留了一個位子";
+  await cardFont(JSON.stringify(sp) + ring + T + SCAN + L2);
+  const W = 1080, H = 1920, cx = W / 2, cy = 720, R = 240;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"); if (!c) return null;
+  const [bg, cor, logo, face] = await Promise.all([loadImg("/member-dusk.jpg", false), loadImg("/member-corona.webp", false), loadImg("/icon-192.png", false), faceImg(sp.photo)]);
+  c.fillStyle = "#1a1026"; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = "high";
+  if (bg) { const h = W * bg.height / bg.width; c.drawImage(bg, 0, (H - h) / 2, W, h); }
+  if (cor) { const s = R / .26; c.drawImage(cor, cx - s / 2, cy - s / 2, s, s); }
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fillStyle = sp.color; c.fill();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = sp.ink; c.font = sp.emoji ? `250px ${FONT}` : `700 200px ${FONT}`; c.fillText(sp.emoji || Array.from(sp.name)[0] || "?", cx, cy + 14);
+  drawFace(c, face, cx, cy, R);
+  const cs = Array.from(ring.repeat(3)); c.font = `700 46px ${FONT}`; c.fillStyle = "#ffe7d6";
+  cs.forEach((ch, i) => { c.save(); c.translate(cx, cy); c.rotate((i / cs.length) * Math.PI * 2 - Math.PI / 3); c.fillText(ch, 0, -(R + 76)); c.restore(); });
+  c.fillStyle = "#fff"; c.font = `800 84px ${FONT}`; c.fillText(wrapText(c, sp.name, W - 160, 1)[0] || "", cx, 1210);
+  c.fillStyle = "#f6e6e2"; c.font = `600 42px ${FONT}`; c.fillText(L2, cx, 1304);
+  const sh = c.createLinearGradient(0, H - 520, 0, H); sh.addColorStop(0, "rgba(14,6,20,0)"); sh.addColorStop(.6, "rgba(14,6,20,.7)"); sh.addColorStop(1, "rgba(14,6,20,.85)"); c.fillStyle = sh; c.fillRect(0, H - 520, W, 520);
+  cardFoot(c, W, H - 72 - 48 - 88, sp.link, SCAN, logo);
+  return new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png"));
+}
+g.ShareSheet.memberImage = async (spec: MemberSpec): Promise<string> => {
+  const key = "m" + JSON.stringify(spec);
+  if (inviteUrls[key]) return inviteUrls[key];
+  const blob = await withProg("產生會員卡", () => memberCard(spec)).catch(() => null);
+  return blob ? (inviteUrls[key] = URL.createObjectURL(blob)) : "";
+};
+/** 畫面上的 QR Code（會員頁）：回傳一格一格的 SVG 路徑和邊長；中間的標記由畫面疊上去 */
+g.__qr = (text: string): { n: number; d: string } | null => { const m = qrMatrix(text); if (!m) return null; let d = ""; m.forEach((r, y) => r.forEach((on, x) => { if (on) d += `M${x} ${y}h1v1h-1z`; })); return { n: m.length, d }; };
 /** 畫觀影紀念票（一個座位一張），回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
 const stubUrls: Record<string, string> = {};
 g.ShareSheet.stubImage = async (spec: StubSpec): Promise<string> => {

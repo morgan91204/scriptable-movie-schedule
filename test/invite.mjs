@@ -64,6 +64,11 @@ eq("第 10 位 → 會員，通知寫 10 位都到了", [pushed.at(-1).body, (aw
 const mem = (await call(A, "invite")).mem;
 const f11 = await login("f11"); await setName(f11, "朋友11", { iv: code });
 eq("第 11 位照算、會員時間不變、通知換一句", [(await call(A, "invite")).n, (await call(A, "invite")).mem === mem, pushed.at(-1).body], [11, true, "謝謝你又帶一位朋友來。"]);
+const yr = new Date(Date.now() + 288e5).getUTCFullYear(), seen = async () => (await call("", "invite-who", { code })).user.mb;
+eq("會員外框：別人看得到年份", await seen(), yr);
+eq("關掉外框：別人看不到、自己還是會員", [(await call(A, "member-set", { frame: false })).ok, await seen(), await call(A, "me").then((r) => [r.user.mb, r.user.mh, r.user.mem > 0])], [true, undefined, [undefined, 1, true]]);
+eq("再打開", [(await call(A, "member-set", { frame: true })).ok, await seen()], [true, yr]);
+eq("不是會員不能設、沒登入也不能", [(await call(f11, "member-set", { frame: true })).st, (await call("", "member-set", { frame: true })).st >= 400], [400, true]);
 eq("邀請頁給朋友看的人數最多 10", (await call("", "invite-who", { code })).n, 10);
 
 // 封鎖、停用、一天上限

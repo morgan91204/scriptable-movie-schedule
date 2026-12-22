@@ -58,13 +58,15 @@ printf 'export const DEPLOYED = "%s";\n' "$VERSION" > web/version.js
 # 靜態檔另外整理一份到 web/site/：部署時當成 Cloudflare 的靜態資源上傳，由 Cloudflare 直接送出，
 # 不經過 Worker、不算每天的請求額度（使用者再多，首頁、程式本體、圖示都不會吃到額度）。這個資料夾每次重建，不進版本庫
 rm -rf web/site && mkdir -p web/site/about web/site/privacy web/site/terms web/site/delete-account
-cp web/public/index.html web/public/app.js web/public/manifest.webmanifest web/public/icon-180.png web/public/icon-192.png web/public/icon-512.png web/public/og.png web/public/og.jpg web/public/tmdb.svg web/public/invite-hall.jpg web/public/invite-card.jpg web/public/invite-thumb.jpg web/public/invite-og.jpg web/site/
+cp web/public/index.html web/public/app.js web/public/manifest.webmanifest web/public/icon-180.png web/public/icon-192.png web/public/icon-512.png web/public/og.png web/public/og.jpg web/public/tmdb.svg web/public/invite-hall.jpg web/public/invite-card.jpg web/public/invite-thumb.jpg web/public/invite-og.jpg web/public/member-corona.webp web/public/member-aura.jpg web/public/member-dusk.jpg web/public/member-seats.webp web/site/
 cp web/public/sw.js.txt web/site/sw.js
 # 分享圖卡用的字型：思源黑體（Noto Sans TC，SIL Open Font License，可商用）。照 Unicode 範圍切成很多小檔，
 # 畫圖卡時只下載用到的那幾塊；只放 400／600／700 三種粗細（500、800 會自動對到最接近的）。授權書一起放
 mkdir -p web/site/fonts/nst
 NST=node_modules/@fontsource/noto-sans-tc
 for w in 400 600 700; do cp $NST/files/noto-sans-tc-*-$w-normal.woff2 web/site/fonts/nst/; done
+for w in 900; do cp $NST/files/noto-sans-tc-*-$w-normal.woff2 web/site/fonts/nst/; done # 畫面上疊在圖片上的大標題（src/main.tsx 的 imgFont）
+sed 's#url(./files/#url(/fonts/nst/#g; s#, url([^)]*\.woff)[^;]*##g' $NST/900.css > web/site/fonts/nst9.css
 cat $NST/400.css $NST/600.css $NST/700.css | sed 's#url(./files/#url(/fonts/nst/#g; s#, url([^)]*\.woff)[^;]*##g' > web/site/fonts/nst.css
 cp $NST/LICENSE web/site/fonts/OFL.txt
 cp web/pages/about.html.txt web/site/about/index.html
