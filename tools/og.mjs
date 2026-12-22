@@ -47,6 +47,7 @@ const now = Date.now(), today = core.todayTPE();
 const nt = (s) => String(s || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
 const hashOf = (o) => crypto.createHash("sha1").update(JSON.stringify([V, o])).digest("hex").slice(0, 12);
 const md = (d) => (/^\d{4}-\d{2}-\d{2}/.test(d || "") ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
+const rel = (d) => (md(d) ? core.mdY(d) : ""); // 上映日：不是今年的帶年份
 const big = (u) => String(u || "").replace(/\/(?:mq|sd)default\.jpg$/, "/hqdefault.jpg").replace("image.tmdb.org/t/p/w342/", "image.tmdb.org/t/p/w500/").replace("image.tmdb.org/t/p/w185/", "image.tmdb.org/t/p/w500/");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const cut = (s, n) => { const a = Array.from(String(s || "")); return a.length > n ? a.slice(0, n - 1).join("") + "…" : a.join(""); };
@@ -109,12 +110,12 @@ const movies = await core.loadMovies().catch(() => []);
 if (movies.length < 20) { console.log(`片單太短（${movies.length}），這次不畫預覽圖`); process.exit(0); }
 for (const m of movies) {
   const soon = m.comingSoon;
-  const sub = soon ? [md(m.release) && `${md(m.release)} 上映`, "已開放場次"].filter(Boolean).join("・") : [md(m.release) && `${md(m.release)} 上映`, m.cinemaCount ? `${m.cinemaCount} 間影城` : m.only || ""].filter(Boolean).join("・");
+  const sub = soon ? [rel(m.release) && `${rel(m.release)} 上映`, "已開放場次"].filter(Boolean).join("・") : [rel(m.release) && `${rel(m.release)} 上映`, m.cinemaCount ? `${m.cinemaCount} 間影城` : m.only || ""].filter(Boolean).join("・");
   await filmJob({ title: m.title, release: m.release, en: m.en, rating: m.rating, runtime: m.runtime, status: soon ? "即將上映" : m.pre ? core.PRE_LABEL : "上映中", sub, credits: {} });
 }
 for (const u of await core.loadUpcoming().catch(() => [])) {
   if (!u.release || u.release < today) continue;
-  await filmJob({ title: u.title, release: u.release, en: u.en, rating: u.rating, runtime: u.runtime, status: "即將上映", sub: md(u.release) ? `${md(u.release)}${u.approx ? " 那週" : ""}上映` : "", intro: u.il ? "" : u.intro, tt: u.tt, credits: { director: u.director, cast: u.cast, pi: u.pi } });
+  await filmJob({ title: u.title, release: u.release, en: u.en, rating: u.rating, runtime: u.runtime, status: "即將上映", sub: rel(u.release) ? `${rel(u.release)}${u.approx ? " 那週" : ""}上映` : "", intro: u.il ? "" : u.intro, tt: u.tt, credits: { director: u.director, cast: u.cast, pi: u.pi } });
 }
 console.log(`電影 ${Object.keys(films).length} 部`);
 
