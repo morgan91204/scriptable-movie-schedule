@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  socialCall, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  socialCall, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
@@ -30,7 +30,7 @@ const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault(
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
 import { firstLine, stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
-import { BADGES, BADGE_RULE, badgeOf, badgeSvg } from "./badge";
+import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeOf, badgeSvg, monthBadge, themeOf } from "./badge";
 interface Pick {
   cinema: Cinema;
   address: string;
@@ -175,7 +175,14 @@ const BADGE_TOUR = [
   { sel: ".bdg-row", tap: 1, title: "點開看怎麼拿", text: "裡面寫每一枚還差幾部，也可以選暱稱旁邊要放哪一枚。" },
 ];
 /** 伺服器回的自己的徽章（web/social.js 的 badges） */
-interface BadgeData { n: number; got: string[]; nu: string[]; show: string; five: DiaryEntry[]; nth: Record<string, number>; gat: Record<string, number> }
+interface BadgeData { n: number; got: string[]; nu: string[]; show: string; five: DiaryEntry[]; nth: Record<string, number>; gat: Record<string, number>; mon?: MonthNow; mgot?: { id: string; at: number; f: MonthFilm[] }[] }
+interface MonthFilm { k: string; title: string; seen: string; at: number }
+/** 這個月的主題（web/month.js 的 monthNow）：soon = 還沒開始；left = 還有幾天；f = 這個月已經算進去的片 */
+interface MonthNow { m: string; th: string; need: number; n: number; soon?: number; left?: number; f: { k: string; title: string }[] }
+const MONTH_TOUR = [
+  { sel: ".mon-row", title: "每個月有一個主題", text: "這個月寫 2 部主題的片，就拿到當月限定的徽章和一張雙片票。" },
+  { sel: ".mon-row", tap: 1, title: "點開看哪些片算", text: "上映中的可以直接看場次，看過還沒寫的可以直接寫。" },
+];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
   { sel: ".fav.share", title: "對話框可以自己寫", text: "圖上的對話框可以帶你這部片的貼文，也可以留白，到限時動態再寫字上去。" },
@@ -1501,6 +1508,7 @@ class App {
           <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張待處理")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
           <Item icon="🎟" title="票根樣式回報" right={due(t.stubs || 0, "則待處理")} onTap={() => this.go(() => this.adminStubView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" right={due(t.same || 0, "部同名待分開")} onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
+          <Item icon="🗓" title="每月主題" onTap={() => this.go(() => this.adminMonthView(), "讀取中…")} />
           <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
         <Section title="系統" hint="只有管理員名單裡的 Google 帳號登入後才看得到這一區。">
@@ -2140,7 +2148,7 @@ class App {
       const tops = pick.tops ? await social<{ tops: Record<string, string[]> }>("year-top", { all: 1 }).then((r) => r.tops || {}, () => ({} as Record<string, string[]>)) : {};
       const grids = pick.grids ? await social<{ grids: Record<string, GridCell[]> }>("year-grid", { all: 1 }).then((r) => r.grids || {}, () => ({} as Record<string, GridCell[]>)) : {};
       const bd = pick.badges ? await this.badges().catch(() => null) : null;
-      const bs = bd ? BADGES.filter((b) => bd.got.indexOf(b.id) >= 0).map((b) => ({ name: b.name, d: bd.gat[b.id] ? day(bd.gat[b.id]) : "" })) : [];
+      const bs = bd ? BADGES.filter((b) => bd.got.indexOf(b.id) >= 0).map((b) => ({ name: b.name, d: bd.gat[b.id] ? day(bd.gat[b.id]) : "" })).concat((bd.mgot || []).filter((x) => badgeOf(x.id)).map((x) => ({ name: `${badgeOf(x.id)!.name}（${badgeOf(x.id)!.how}）`, d: day(x.at) }))) : [];
       const gs = gifts.map((g) => ({ k: g.k, title: g.title, kind: (GIFT_KINDS.find((x) => x.id === g.kind) || { label: g.kind }).label, name: [g.name, g.size || ""].filter(Boolean).join(" "), cinema: g.cinema, d: g.d }));
       csv = backupCsv(entries, posts, gs, known, pick, day, tops, grids, [], bs);
       nMatched = matched();
@@ -2165,7 +2173,7 @@ class App {
       { id: "gifts", icon: "🎁", label: "特典", to: "", all: "每一件一列「特典」：種類、名稱、哪一天、哪間影城" },
       { id: "tops", icon: "🏆", label: "年度前十", to: "", all: "自己排過的名單，每一名一列「年度前十」：哪一年、第幾名" },
       { id: "grids", icon: "🎞", label: "年度 16 格", to: "", all: "填了片的每一格一列「年度 16 格」：哪一年、題目" },
-      { id: "badges", icon: "🏅", label: "徽章", to: "", all: "每一枚一列「徽章」：哪一枚、哪一天拿到" },
+      { id: "badges", icon: "🏅", label: "徽章", to: "", all: "每一枚一列「徽章」：哪一枚、哪一天拿到，每月限定的也列" },
       { id: "watch", icon: "🔖", label: "待看清單", to: "另外一個檔（imdbID、tmdbID、Title、Year 欄）：在 Letterboxd 新增片單或 Watchlist 頁用「Import」上傳", all: "每部一列「待看」，日期欄寫加進來的那一天" },
     ];
     // 給 Letterboxd 時：匯得過去的排在一起（照上面的順序），Letterboxd 沒有的接在後面。之後新增項目照這個規則自動排
@@ -3075,7 +3083,7 @@ class App {
             </div>
           </Section>
         ) : null}
-        {u.bgs && u.bgs.length ? <Section title={`徽章（${u.bgs.length}）`}><div class="bdg-row">{BADGES.filter((b) => u.bgs!.indexOf(b.id) >= 0).map((b) => <div class="bdg-i">{badgeSvg(b.id)}<div><b>{b.name}</b><span>{b.how}</span></div></div>)}</div></Section> : null}
+        {u.bgs && u.bgs.length ? <Section title={`徽章（${u.bgs.length}）`}><div class="bdg-row">{u.bgs.map((id) => badgeOf(id)!).filter(Boolean).map((b) => <div class="bdg-i">{badgeSvg(b.id)}<div><b>{b.name}</b><span>{b.how}</span></div></div>)}</div></Section> : null}
         {favSec}
         {rated ? (
           <Section title={`評分分布（${rated} 部）`}>
@@ -5944,7 +5952,7 @@ class App {
             <div class="group">
               <div class="item lg-film">
                 <span class="en-poster p44">{this.posterBox(d.title, thumb(k))}</span>
-                <div class="body"><div class="title">{esc(d.title)}</div>{meta ? <div class="sub">{esc(meta)}</div> : null}</div>
+                <div class="body"><div class="title">{esc(d.title)}</div>{meta ? <div class="sub">{esc(meta)}</div> : null}{((tip) => (tip ? <div class="sub mon-h">{tip}</div> : null))(d.editId || d.priv ? "" : this.monthHint(d.title))}</div>
                 {locked ? null : <button class="lg-go" onTap={swap}>換一部<i class="cv r ar" aria-hidden="true" /></button>}
               </div>
               {wait ? <div class="item"><div class="body"><div class="sub">讀取中…</div></div></div>
@@ -6701,7 +6709,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
@@ -9841,9 +9849,9 @@ class App {
     if (!force && this.badgeMem && this.badgeMem.acct === acct && Date.now() - this.badgeMem.at < 300e3) return Promise.resolve(this.badgeMem.data);
     if (this.badgeJob && !force) return this.badgeJob;
     const job = social<BadgeData>("badges").then((d) => {
-      this.badgeMem = { at: Date.now(), acct, data: d };
+      this.badgeMem = { at: Date.now(), acct, data: d }; this.monthMem = null;
       // 有還沒跳過的：跳最高的那一枚（以前寫的貼文也算，一次補上好幾枚時不要連跳好幾張）
-      if (IS_WEB && d.nu.length && !this.badgeUp) { this.badgeUp = d.nu[d.nu.length - 1]; this.badgeUpAnim = true; this.meMem = null; }
+      if (IS_WEB && d.nu.length && !this.badgeUp && badgeOf(d.nu[d.nu.length - 1])) { this.badgeUp = d.nu[d.nu.length - 1]; this.badgeUpAnim = true; this.meMem = null; }
       return d;
     });
     this.badgeJob = job;
@@ -9859,7 +9867,7 @@ class App {
   /** 暱稱旁邊的徽章（最多一枚；伺服器決定是哪一枚） */
   badgeMark(u?: { bg?: string } | null): string {
     const b = u && badgeOf(u.bg);
-    return b ? <i class="ic-em bdg-m" role="img" aria-label={`徽章：${b.name}`}>{badgeSvg(b.id, true)}</i> : "";
+    return b ? <i class="ic-em bdg-m" role="img" aria-label={`徽章：${b.name}${monthBadge(b.id) ? `，${b.how}` : ""}`}>{badgeSvg(b.id, true)}</i> : "";
   }
   /** 暱稱＋徽章：暱稱太長只截暱稱，徽章留著 */
   nameMark(name: string, u?: { bg?: string } | null): string {
@@ -9880,6 +9888,7 @@ class App {
         <button class="bdg-row tap" aria-label="徽章，看怎麼拿" onTap={() => { useEvent("badge"); this.go(() => this.badgesView(), "讀取徽章…"); }}>
           {BADGES.map((b) => { const on = got.indexOf(b.id) >= 0; return <span class={"bdg-i" + (on ? "" : " off")}>{badgeSvg(b.id)}<span class="bdg-t"><b>{b.name}</b><span>{on ? "已拿到" : b.need > 1 ? `寫了 ${Math.min(n, b.need)}／${b.need} 部` : "還沒寫"}</span></span></span>; })}
         </button>
+        {this.monthRow(d.mon)}
       </Section>
     );
   }
@@ -9911,11 +9920,18 @@ class App {
             );
           })}
         </Section>
+        {x.mon || (x.mgot && x.mgot.length) ? (
+          <Section title="每月限定">
+            {this.monthRow(x.mon)}
+            {x.mgot && x.mgot.some((g) => !(x.mon && g.id === `m${x.mon.m}:${x.mon.th}`)) ? <div class="bdg-row mon-got">{x.mgot.slice().reverse().filter((g) => badgeOf(g.id) && !(x.mon && g.id === `m${x.mon.m}:${x.mon.th}`)).map((g) => { const b = badgeOf(g.id)!; return <button class="bdg-i tap" aria-label={`${b.name}，看雙片票`} onTap={() => this.go(() => this.duoView(g.id), "產生雙片票…")}>{badgeSvg(g.id)}<span class="bdg-t"><b>{b.name}</b><span>{Number(g.id.slice(6, 8))} 月・雙片票</span></span></button>; })}</div> : null}
+          </Section>
+        ) : null}
         {x.five.length ? <Section><Item icon="🎟" title="前五部連票" subtitle="你最先寫的五部片，做成一張圖" onTap={() => this.go(() => this.fiveView(), "產生前五部連票…")} /></Section> : null}
-        {x.got.length && named ? (
+        {(x.got.length || (x.mgot && x.mgot.length)) && named ? (
           <Section title="放在暱稱旁邊" hint="貼文、留言和個人頁上，別人看得到你暱稱的地方都會有。">
             <Item title="最新拿到的" check={!x.show} accent={!x.show} chevron={false} onTap={set("")} />
             {BADGES.filter((b) => x.got.indexOf(b.id) >= 0).map((b) => <Item title={b.name} check={x.show === b.id} accent={x.show === b.id} chevron={false} onTap={set(b.id)} />)}
+            {(x.mgot || []).filter((g) => badgeOf(g.id)).map((g) => <Item title={badgeOf(g.id)!.name} subtitle={badgeOf(g.id)!.how} check={x.show === g.id} accent={x.show === g.id} chevron={false} onTap={set(g.id)} />)}
             <Item title="不放" check={x.show === "off"} accent={x.show === "off"} chevron={false} onTap={set("off")} />
           </Section>
         ) : null}
@@ -9931,22 +9947,22 @@ class App {
       this.badgeUp = "";
       const d = this.badgeMem && this.badgeMem.data;
       if (d) d.nu = [];
-      social("badge-set", { seen: BADGES.filter((x) => !d || d.got.indexOf(x.id) >= 0).map((x) => x.id) }).catch(() => undefined);
+      social("badge-set", { seen: BADGES.filter((x) => !d || d.got.indexOf(x.id) >= 0).map((x) => x.id).concat(((d && d.mgot) || []).map((x) => x.id)) }).catch(() => undefined);
     };
-    const moon = b.id === "moon";
+    const moon = b.id === "moon", mon = monthBadge(b.id), mf = mon ? ((this.badgeMem && this.badgeMem.data.mgot) || []).find((x) => x.id === b.id) : null;
     return (
       <>
         <div class="sh-bg" role="button" aria-label="關閉" onTap={close} />
         <div class={"sh bdg-up" + (anim ? " in" : "")} role="dialog" aria-modal="true" aria-label={`拿到徽章：${b.name}`}>
           <button class="sh-grab" aria-label="關閉" onTap={close}><i aria-hidden="true" /></button>
-          <div class="bdg-uh">{badgeSvg(b.id)}<div><span>拿到徽章</span><b>{b.name}</b></div></div>
-          {moon ? <>
+          <div class="bdg-uh">{badgeSvg(b.id)}<div><span>{mon ? `拿到 ${mon.m} 月限定` : "拿到徽章"}</span><b>{b.name}</b></div></div>
+          {mon ? <p>{mf ? mf.f.map((x) => `《${esc(x.title)}》`).join("") : ""}讓你拿到這一枚。兩部片合成了一張雙片票。</p> : moon ? <>
             <p>你寫滿 5 部片了。現在多了三樣東西可以用：</p>
             <ul><li><b>午夜藍圖卡</b>分享電影、貼文時可以選深藍色的底</li><li><b>海報票</b>紀念票可以改用整張海報，印上星星和你的第一句</li><li><b>前五部連票</b>你最先寫的五部片，合成一張</li></ul>
           </> : <p>你寫下了第一則貼文，徽章會放在你的暱稱旁邊。寫滿 5 部片，還有下一枚「午夜藍」。</p>}
           <div class="bdg-ub">
             <button class="btn secondary" onTap={close}>先不要</button>
-            <button class="btn primary" onTap={() => { close(); if (moon) this.go(() => this.fiveView(), "產生前五部連票…"); else this.go(() => this.badgesView(), "讀取徽章…"); }}>{moon ? "看我的連票" : "看我的徽章"}</button>
+            <button class="btn primary" onTap={() => { close(); if (mon) this.go(() => this.duoView(b.id), "產生雙片票…"); else if (moon) this.go(() => this.fiveView(), "產生前五部連票…"); else this.go(() => this.badgesView(), "讀取徽章…"); }}>{mon ? "看我的雙片票" : moon ? "看我的連票" : "看我的徽章"}</button>
           </div>
         </div>
       </>
@@ -9955,19 +9971,22 @@ class App {
   /** 第一次在自己的個人頁看到徽章：示範（每台裝置一次；寫法照 peopleTip） */
   badgeTipDue = false;
   badgeTip(): void {
-    if (!IS_WEB || this.settings.badgeTourSeen || this.badgeTipDue || this.tourRan || this.badgeUp) return;
+    const mon = !!this.settings.badgeTourSeen; // 徽章的示範看過了，下次打開才輪到每月主題的
+    const seen = () => (mon ? this.settings.monthTourSeen || !(this.badgeMem && this.badgeMem.data.mon) : this.settings.badgeTourSeen);
+    if (!IS_WEB || seen() || this.badgeTipDue || this.tourRan || this.badgeUp) return;
     this.badgeTipDue = true;
     const depth = this.stack.length, tab = this.tab;
     (globalThis as any).setTimeout(() => {
       this.badgeTipDue = false;
       const D = (globalThis as any).document;
-      if (this.settings.badgeTourSeen || this.tourRan || this.badgeUp || this.stack.length !== depth || this.tab !== tab) return;
+      if (seen() || this.tourRan || this.badgeUp || this.stack.length !== depth || this.tab !== tab) return;
       const ae = D?.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return;
       if (D?.querySelector(".dlg-wrap,.sh")) return;
       const start = (globalThis as any).__tour;
-      if (typeof start !== "function" || !start(BADGE_TOUR)) return;
+      if (typeof start !== "function" || !start(mon ? MONTH_TOUR : BADGE_TOUR)) return;
       this.tourRan = true;
-      this.settings.badgeTourSeen = Date.now(); saveSettings(this.settings);
+      if (mon) this.settings.monthTourSeen = Date.now(); else this.settings.badgeTourSeen = Date.now();
+      saveSettings(this.settings);
     }, 1200);
   }
   /** 圖卡現在用哪一種配色（徽章收回去就用回黑色） */
@@ -10006,6 +10025,124 @@ class App {
     const me = this.meNow();
     if (me) return me.user ? me.user.name : "";
     return social<{ user: Profile | null }>("me").then((r) => (r.user ? r.user.name : ""), () => "");
+  }
+  // ── 每月主題（web/month.js 決定哪個月是哪個主題、誰拿到；名單由 tools/month.mjs 排）──
+  /** 「1 月主題：新年頭兩部」那一列（個人頁、徽章頁），點開看哪些片算 */
+  monthRow(m?: MonthNow): string {
+    const t = m && themeOf(m.th);
+    if (!m || !t) return "";
+    const no = Number(m.m.slice(5)), on = m.n >= m.need;
+    return (
+      <button class="bdg-i mon-row tap" onTap={() => { useEvent("month"); this.monthMax = NOW_PAGE; this.go(() => this.monthView(), "讀取主題…"); }}>
+        {badgeSvg(`m${m.m}:${m.th}`)}
+        <span class="bdg-t"><b>{no} 月主題：{t.name}</b><span>{m.soon ? `${no}/1 開始・寫 ${m.need} 部` : on ? "已拿到" : `寫了 ${m.n}／${m.need} 部・還有 ${m.left} 天`}</span></span>
+        <i class="cv r chev" aria-hidden="true" />
+      </button>
+    );
+  }
+  monthMax = NOW_PAGE;
+  monthMem: { at: number; acct: string; r: { mon: MonthNow | null; todo: { k: string; title: string; seen: string }[] } } | null = null;
+  /** 主題頁：怎麼拿、寫了哪幾部、看過還沒寫的、上映中有哪些片算 */
+  async monthView(): Promise<string> {
+    const acct = this.meAcct() || "", mem = this.monthMem;
+    let r = mem && mem.acct === acct && Date.now() - mem.at < 60e3 ? mem.r : null;
+    if (!r) { try { r = await social<{ mon: MonthNow | null; todo: { k: string; title: string; seen: string }[] }>("month"); this.monthMem = { at: Date.now(), acct, r }; } catch (_) {} }
+    const m = r && r.mon, t = m && themeOf(m.th);
+    if (!r || !m || !t) return <Page title="每月主題" onBack={() => this.back()}><Section><Note kind="warn" text="每月主題暫時讀不到，等一下再打開看看。" /></Section></Page>;
+    const no = Number(m.m.slice(5)), on = m.n >= m.need;
+    const [set, movies] = await Promise.all([m.th === "start" ? null : loadTheme(m.th, m.m.slice(0, 4)), loadMovies().catch(() => [] as TwMovie[])]);
+    const all = m.th === "start" || set ? movies.filter((x) => !comboIs(x.title) && (!set || themeHas(set, x.title))).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)) : [];
+    const rows = all.slice(0, this.monthMax);
+    const names = [...r.todo.map((x) => x.title), ...rows.map((x) => x.title)];
+    const jobs = names.map((n, i) => { const f = i < r!.todo.length ? null : rows[i - r!.todo.length]; return moviePoster(n, f?.slug, f?.en, f?.release || undefined, true).catch(() => ""); });
+    const ps = await Promise.all(jobs.map((p) => Promise.race([p, sleep(this.rerendering ? 0 : 600).then(() => undefined)])));
+    const late = jobs.filter((_, i) => ps[i] === undefined);
+    if (late.length) this.late.push(Promise.all(late));
+    const thumb = (i: number) => { const u = ps[i]; if (u === undefined) return { src: "", pending: true }; const src = posterSrc(u); if (src && src === u) cachePoster(u); return { src, url: u }; };
+    return (
+      <Page title={`${no} 月主題`} subtitle={t.name} onBack={() => this.back()}>
+        <Section hint={(m.th === "start" ? "觀影日期要選這個月，在家看的也算。" : "什麼時候看的都可以，在家看的也算。") + MONTH_RULE}>
+          <div class="bdg-c">
+            {badgeSvg(`m${m.m}:${m.th}`)}
+            <div>
+              <b>{t.name}</b>
+              <span>{t.how}，{no} 月寫 {m.need} 部</span>
+              {m.soon ? null : <i class="bdg-p" role="img" aria-label={`${Math.min(m.n, m.need)}／${m.need}`}><i style={`width:${Math.round((Math.min(m.n, m.need) / m.need) * 100)}%`} /></i>}
+              <span>{m.soon ? `${no}/1 開始` : on ? "已拿到" : `寫了 ${m.n}／${m.need} 部・還有 ${m.left} 天`}</span>
+            </div>
+          </div>
+          {on ? <Item icon="🎟" title="雙片票" subtitle="讓你拿到徽章的兩部片，做成一張圖" onTap={() => this.go(() => this.duoView(`m${m.m}:${m.th}`), "產生雙片票…")} /> : null}
+        </Section>
+        {m.f.length ? <Section title="已經算進去">{m.f.map((x) => <Item title={x.title} onTap={() => this.go(() => this.entryView(x.title), "讀取我的紀錄…")} />)}</Section> : null}
+        {r.todo.length ? <Section title="看過還沒寫">{r.todo.map((x, i) => <Item thumb={thumb(i)} title={x.title} subtitle={/^\d{4}-/.test(x.seen) ? `${this.dayShort(x.seen)} 看的` : "沒有日期"} right="寫貼文" onTap={() => this.openPost(x.title)} />)}</Section> : null}
+        <Section title={all.length ? `上映中（${all.length} 部）` : "上映中"} hint="不在上映中的片，搜尋片名也可以寫。">
+          {rows.length ? rows.map((x, i) => <Item thumb={thumb(r!.todo.length + i)} title={x.title} subtitle={movieLines(x)[0]} tag={x.pre ? nowTag(x) : undefined} onTap={() => this.go(() => this.movieView(x, ""), `讀取《${x.title}》的放映影城…`)} />)
+            : <Note text={m.th !== "start" && !set ? "名單暫時讀不到，等一下再打開看看。寫了貼文照樣會算。" : "現在上映中的片沒有符合的。"} />}
+          {rows.length < all.length ? <button class="auto-more" onTap={() => { this.monthMax += NOW_PAGE * 2; }}>{`讀取中…已顯示 ${rows.length}／${all.length} 部`}</button> : null}
+        </Section>
+      </Page>
+    );
+  }
+  /** 記一筆：這部片算不算這個月的主題（片名下面那一行；拿到了、不算、還沒讀到名單都不寫） */
+  monthHint(title: string): string {
+    if (!IS_WEB || !signedIn() || !title) return "";
+    if (!this.badgeMem) { this.late.push(this.badges().catch(() => null)); return ""; }
+    const m = this.badgeMem.data.mon;
+    if (!m || m.soon || m.n >= m.need || m.f.some((x) => x.k === dataKey(title))) return "";
+    const y = m.m.slice(0, 4), id = m.th + y, no = Number(m.m.slice(5));
+    if (m.th !== "start") {
+      if (!this.themeSet || this.themeSet.id !== id) { this.late.push(loadTheme(m.th, y).then((s) => { if (s) this.themeSet = { id, s }; })); return ""; }
+      if (!themeHas(this.themeSet.s, title)) return "";
+    }
+    return `${m.th === "start" ? `${no} 月看的算主題` : `算 ${no} 月主題`}，${m.n === m.need - 1 ? "再寫這部拿徽章" : `寫 ${m.need} 部拿徽章`}`;
+  }
+  themeSet: { id: string; s: Set<string> } | null = null;
+  /** 雙片票：讓他拿到當月徽章的兩部片合成一張圖 */
+  async duoView(id: string): Promise<string> {
+    const sheet = ShareSheet as any, mb = monthBadge(id);
+    let url = "", name = mb ? mb.t.name : "";
+    this.makeBegin("產生雙片票");
+    try {
+      const [bd, who] = await Promise.all([this.badges(), this.myName()]);
+      const g = (bd.mgot || []).find((x) => x.id === id);
+      if (g && mb && g.f.length === 2 && sheet.stubImage) {
+        const posters = await this.makeAll(g.f.map((e) => Promise.race([this.topPoster({ k: e.k, title: e.title } as DiaryEntry).catch(() => ""), sleep(15000).then(() => "")])), "整理海報");
+        url = await sheet.stubImage({ kind: "duo", title: "", en: "", ver: "", rating: "", date: "", wd: "", time: "", place: "", hall: "", row: "", no: "", who, mon: { name, y: mb.y, m: mb.m, c: mb.t.c, p: mb.t.p }, five: g.f.map((e, i) => ({ title: e.title, poster: posters[i], day: this.dayShort(e.seen || e.at) })) } as StubSpec).catch(() => "");
+      }
+    } catch (_) {} finally { this.makeEnd(); }
+    const canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const send = async () => {
+      const r = await sheet.sendImages([url], [`pianke-${id.slice(1, 8)}.png`], !canShare);
+      if (r === "saved") await this.ui.toast("已下載"); else if (r === "fail") await this.ui.toast("沒辦法產生圖片，請再試一次");
+      if (r === "saved" || r === "shared") useEvent("duo");
+    };
+    return (
+      <Page title="雙片票" subtitle={mb ? `${mb.y} 年 ${mb.m} 月・${name}` : ""} onBack={() => this.back()}>
+        {url ? <div class="stub-pv wide"><img src={url} alt={`${name}雙片票（模擬票根）`} /></div> : <Section><Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" /></Section>}
+        <p class="hint">日期是哪一天看的，沒填的寫發文那一天。模擬票根，僅供收藏。圖片在這台裝置上產生，不會上傳。</p>
+        {url ? <Button label={canShare ? "儲存或分享" : "下載圖片"} onTap={send} /> : null}
+      </Page>
+    );
+  }
+  /** 管理員：接下來 12 個月的主題，還沒開始的可以換 */
+  async adminMonthView(): Promise<string> {
+    const r = await social<{ list: { m: string; th: string; on?: number; got: number }[] }>("admin-month", {});
+    return (
+      <Page title="每月主題" subtitle="管理員專區" onBack={() => this.back()}>
+        <Section title="接下來 12 個月" hint="每月 1 日自動換。已經開始的月份不能換。">
+          {r.list.map((x) => <Item title={`${Number(x.m.slice(0, 4))} 年 ${Number(x.m.slice(5))} 月`} subtitle={(themeOf(x.th) || { name: x.th }).name} right={x.on ? `進行中・${x.got} 人拿到` : ""} chevron={!x.on} onTap={x.on ? undefined : () => this.go(() => this.adminMonthPick(x.m, x.th))} />)}
+        </Section>
+      </Page>
+    );
+  }
+  async adminMonthPick(m: string, now: string): Promise<string> {
+    return (
+      <Page title={`${Number(m.slice(5))} 月主題`} subtitle="點了就換" onBack={() => this.back()}>
+        <Section>
+          {THEMES.filter((t) => t.id !== "start" || m.endsWith("-01")).map((t) => <Item title={t.name} subtitle={t.how} check={t.id === now} accent={t.id === now} chevron={false} onTap={async () => { try { await social("admin-month", { m, th: THEMES[Number(m.slice(5)) - 1].id === t.id ? "" : t.id }); this.back(); await this.ui.toast("已換好"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }} />)}
+        </Section>
+      </Page>
+    );
   }
   /** 前五部連票：最先寫的五部片合成一張圖 */
   async fiveView(): Promise<string> {

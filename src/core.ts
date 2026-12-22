@@ -38,6 +38,7 @@ export interface Settings {
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   badgeTourSeen?: number; // 看過「徽章」的示範了（每台裝置一次）
+  monthTourSeen?: number; // 看過「每月主題」的示範了（每台裝置一次）
   cardTone?: "moon"; // 圖卡的配色（沒有 = 黑色；只存在這台裝置）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   recordTourSeen?: number; // 看過「記一筆」的示範了（每台裝置一次）
@@ -583,6 +584,35 @@ export function dropStaleCaches(version: string): void {
     cacheSet("cache-version.txt", version);
   } catch (_) {}
 }
+
+// ───────────────────────── 每月主題的名單 ─────────────────────────
+/** 某個主題有哪些片算（tools/month.mjs 排的，伺服器判斷也用同一份）：回片名鍵的集合；讀不到回 null。打開主題頁、記一筆時才讀 */
+const themeMem: Record<string, { at: number; job: Promise<Set<string> | null> }> = {};
+export function loadTheme(id: string, year: string): Promise<Set<string> | null> {
+  const mk = id + year, hit = themeMem[mk];
+  if (hit && Date.now() - hit.at < 1800e3) return hit.job;
+  const file = `theme-${id}.json`, TTL = 6 * 3600e3;
+  type T = { k: string[]; y?: Record<string, string[]> };
+  const setOf = (d: T) => new Set(d.k.concat((d.y && d.y[year]) || []));
+  const job = (async () => {
+    let disk: { at: number; d: T } | null = null;
+    try { disk = JSON.parse(cacheGet(file) || "null"); } catch (_) {}
+    if (disk && disk.d && Date.now() - keptAt(file, disk.at) < TTL) return setOf(disk.d);
+    try {
+      if (disk && disk.d && (await dataSame(file, file, disk.at, TTL))) return setOf(disk.d);
+      const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 1800e3)}`);
+      if (disk && disk.d && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) { dataKeep(file, file, disk.at, r.v, TTL); return setOf(disk.d); }
+      const d = r.status === 200 ? (JSON.parse(r.body) as T) : null;
+      if (d && Array.isArray(d.k)) { const now = Date.now(); cacheSet(file, JSON.stringify({ at: now, d })); dataNote(file, now, r.v); return setOf(d); }
+    } catch (_) {}
+    if (!disk) delete themeMem[mk]; // 沒讀到：下次再試
+    return disk && disk.d ? setOf(disk.d) : null;
+  })();
+  themeMem[mk] = { at: Date.now(), job };
+  return job;
+}
+/** 這部片在名單裡嗎（分開過的片，鍵後面帶〔年份〕） */
+export const themeHas = (set: Set<string>, title: string): boolean => { const k = dataKey(title); return set.has(k) || set.has(communityKey(title)) || set.has(k.replace(/〔[^〕]*〕$/, "")); };
 
 // ───────────────────────── 網路與解析 ─────────────────────────
 
@@ -5764,7 +5794,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "badge" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
+export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "block" | "bell" | "stub" | "badge" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

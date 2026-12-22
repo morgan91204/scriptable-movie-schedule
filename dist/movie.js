@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-0107
+// @movie-schedule-app 電影行程 v2026.12.23-0139
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -431,8 +431,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
 .cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
 .item .act .cv.ar{margin:0}
-.item .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
-.item .cv.chev::before{width:8px;height:8px;border-width:2px}
+.item .cv.chev,.mon-row .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before,.mon-row .cv.chev::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.pad{visibility:hidden}
@@ -1807,6 +1807,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bdg-s{display:block;flex:none}
 .bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#14295f}
 @media(prefers-color-scheme:dark){.bdg-first .bg{fill:#3568ee}.bdg-moon .bg{fill:#2a4796}}
+.bdg-mon .bg{fill:var(--c)}
+@media(prefers-color-scheme:dark){.bdg-mon .bg{fill:var(--d)}}
+.mon-row{width:100%;padding:14px var(--inset);text-align:left;color:var(--fg);border-top:1px solid var(--line)}
+.mon-row:first-child{border-top:0}
+.mon-row .bdg-t{flex:1;min-width:0}
+.mon-got{border-top:1px solid var(--line)}
+.mon-got .bdg-i{text-align:left;color:var(--fg)}
+.lg-film .sub.mon-h{color:var(--accent)}
 .bdg-m{--s:1.15;margin-left:.3em}
 .us-name .bdg-m,.pf-name .bdg-m{--s:1}
 .nm-b{display:flex;align-items:baseline;min-width:0}
@@ -2994,7 +3002,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-23",
+    id: "2026-12-23b",
     date: "2026/12/23",
     items: [
       { kind: "new", text: "左上角「＋」換成「記一筆」：分數、這次看過、貼文、特典都在同一頁，四樣都選填，可以只記一樣，右上角一次存好。按「＋」直接到選片頁，剛看完的場次、草稿、最近看過的片都列在上面" },
@@ -3003,7 +3011,8 @@ var CHANGELOG = [
       { kind: "better", text: "改某一次觀影：改好按右上角「儲存」才會存，沒存就離開會先問；刪除某一次也會先問、寫清楚會一起不見的東西。「我的紀錄」上半的日期、地點、片友三顆按鈕拿掉了，改到下面的觀影紀錄點那一次" },
       { kind: "new", text: "徽章：寫下第一則貼文拿到「第一個片刻」，寫滿 5 部片拿到「午夜藍」。以前寫的貼文也算。個人頁看得到還差幾部，暱稱旁邊可以放一枚，也可以選不放" },
       { kind: "new", text: "拿到「午夜藍」之後：分享圖卡可以換成深藍色的底；觀影紀念票多一款「海報票」，用整張海報，印上你給的星星和貼文的第一句；還有「前五部連票」，把你最先寫的五部片合成一張" },
-      { kind: "new", text: "留言看得出是誰：發文的人自己的留言標「發文者」，他推過的留言寫「發文者推了」，每則貼文最早的一則留言標「第一則留言」；一部片在片刻的第一則貼文標「首位片友」" }
+      { kind: "new", text: "留言看得出是誰：發文的人自己的留言標「發文者」，他推過的留言寫「發文者推了」，每則貼文最早的一則留言標「第一則留言」；一部片在片刻的第一則貼文標「首位片友」" },
+      { kind: "new", text: "每月主題（2027/1/1 開始）：每個月一個主題，當月寫 2 部主題的片就拿到那個月限定的徽章，兩部片的海報合成一張「雙片票」。1 月是「新年頭兩部」：1 月看的任何兩部片都算。從個人頁的徽章那一區打開，看得到哪些片算、還差幾部" }
     ]
   },
   {
@@ -3545,12 +3554,32 @@ var CHANGELOG = [
 var CHANGELOG_LATEST = CHANGELOG.length ? CHANGELOG[0].id + "#" + CHANGELOG[0].items.length : "";
 
 // src/badge.ts
+var O = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+var THEMES = [
+  { id: "start", name: "新年頭兩部", how: "這個月看的片", c: "#1f4fd8", d: "#3568ee", p: "M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5 9l2 2M19 9l-2 2M8 20h8" },
+  { id: "joy", name: "賀歲團圓", how: "喜劇、家庭片", c: "#6a3f9c", d: "#8455bd", p: "M12 4v2M7 9c0-2 2-3 5-3s5 1 5 3v5c0 2-2 3-5 3s-5-1-5-3zM10 6.5v10M14 6.5v10M12 17v4" },
+  { id: "top", name: "高分補課", how: "IMDb 7.5 分以上的片（至少 1,000 人評分）", c: "#0a4f8f", d: "#1f6fb8", p: "M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z" },
+  { id: "anim", name: "畫出來的世界", how: "動畫片", c: "#0b6f86", d: "#148aa5", p: "M4 18l3-1L18 6l-2-2L5 15zM14 6l2 2M12 19c3-2 5 1 8-1" },
+  { id: "home", name: "跟家人看", how: "家庭片", c: "#4b46b8", d: "#6a64d8", p: "M4 12l8-7 8 7M6 11v8h12v-8M12 17.6s-2.6-1.6-2.6-3.200c0-1.500 1.900-1.800 2.600-.5.700-1.300 2.600-1 2.600.5 0 1.600-2.600 3.200-2.600 3.200z" },
+  { id: "love", name: "談戀愛", how: "愛情片", c: "#7a4fb5", d: "#9366d0", p: "M12 19s-7-4.500-7-9c0-4 5-5 7-1.500C14 5 19 6 19 10c0 4.500-7 9-7 9z" },
+  { id: "act", name: "夏天的大銀幕", how: "動作、冒險片", c: "#0a6fb0", d: "#1f88cc", p: `${O(12, 9, 3.5)}M12 2.500v1M5.500 9h-1M19.500 9h-1M7.400 4.400l.7.7M16.600 4.400l-.7.7M4 16c2.700-2 4 2 8 0s5.300 2 8 0M4 20c2.700-2 4 2 8 0s5.300 2 8 0` },
+  { id: "ghost", name: "農曆七月", how: "恐怖、驚悚片", c: "#2b2f55", d: "#4c5288", p: "M6 20V11a6 6 0 0 1 12 0v9l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500zM10 11v.5M14 11v.5" },
+  { id: "old", name: "老片重看", how: "推出超過 20 年的片", c: "#14295f", d: "#2a4796", p: "M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" },
+  { id: "real", name: "真人真事", how: "紀錄片、歷史片", c: "#0b5d6b", d: "#127d8f", p: "M4 8h11v9H4zM15 11l5-2.500v8L15 14M7 8V5M11 8V5" },
+  { id: "tw", name: "台灣與影展", how: "台灣出品的片，或今年影展放過的片", c: "#3a5bb0", d: "#4f73cf", p: `M4 20L10 9l3.500 5 2-3L20 20z${O(16.5, 6, 1.5)}` },
+  { id: "year", name: "年度補課", how: "今年在台灣上映的片", c: "#1b3a78", d: "#335aa8", p: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M9 14.500l2 2 4-4" }
+];
 var EDGE = (() => {
   let d = "";
   for (let i = 0; i <= 120; i++) {
     const a = i / 120 * 2 * Math.PI, r = 46 + 2.4 * Math.cos(a * 20);
     d += (i ? "L" : "M") + (50 + r * Math.cos(a)).toFixed(1) + " " + (50 + r * Math.sin(a)).toFixed(1);
   }
+  return d + "z";
+})();
+var STAMP = (() => {
+  let d = "M8 8";
+  for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (let i = 0; i < 6; i++) d += `l${a * 3.5} ${b * 3.5}a3.5 3.5 0 0 0 ${a * 7} ${b * 7}l${a * 3.5} ${b * 3.5}`;
   return d + "z";
 })();
 

@@ -146,6 +146,9 @@ jobs:
         run: |
           tools/prev-data.sh "notify.json" "$RUNNER_TEMP/prev-notify.json"
           node tools/notify.mjs "$RUNNER_TEMP/prev-notify.json" "$RUNNER_TEMP/festival.json" "$RUNNER_TEMP/notify.json" "$RUNNER_TEMP/tw-near.json" "$RUNNER_TEMP/official.json" "$RUNNER_TEMP/upcoming.json" || echo "通知資料這次略過"
+      - name: 每月主題的名單（徽章的每月限定：哪些片算哪個主題，見 tools/month.mjs）
+        run: |
+          node tools/month.mjs "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP" "$RUNNER_TEMP/themes" || echo "每月主題的名單這次略過"
       - name: 發佈影展劇照的備份到 img 分支（要比影展資料先發佈：資料裡的圖片網址指向這裡）
         run: |
           tools/publish-images.sh "$RUNNER_TEMP/fest-img"
@@ -186,6 +189,11 @@ jobs:
           if [ -f "$RUNNER_TEMP/notify.json" ]; then
             tools/publish-data.sh "$RUNNER_TEMP/notify.json" notify.json "更新資料"
           fi
+          # 每月主題的名單
+          for F in "$RUNNER_TEMP"/themes/theme-*.json; do
+            [ -s "$F" ] || continue
+            tools/publish-data.sh "$F" "$(basename "$F")" "更新資料"
+          done
           # 劇照備份的對照表（原圖網址 → 備份檔）
           if [ -f "$RUNNER_TEMP/festival-images.json" ]; then
             tools/publish-data.sh "$RUNNER_TEMP/festival-images.json" festival-images.json "更新資料"

@@ -1,5 +1,6 @@
 // 片刻・觀影紀念票：在這台裝置上用 canvas 畫，不經過伺服器。款式對照在 src/stub.ts、紀錄在 docs/stub-styles.md。
 // 每一款的座標單位是「設計稿的 px」，畫的時候整體放大 S 倍。
+import { STAMP } from "../src/badge";
 import { STUB_NOTE, STUB_NOTE_2, type StubSpec } from "../src/stub";
 type Img = HTMLImageElement | null;
 
@@ -793,11 +794,43 @@ const five: Draw = (c, sp, im) => {
   return [W, b + 18, undefined];
 };
 
-const DRAW: Record<string, Draw> = { poster, five, halar, plain, eslite, amb, wide, card, rixin, qin, hualien, vieshow, lux, skm, mld, in89, miramar };
+/** 顏色加深（票面底色跟著當月徽章，字才看得清楚） */
+const deep = (hex: string, k: number): string => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+/** 雙片票（每月限定）：左邊兩部片的海報，右邊當月徽章；下面撕線和必印的說明 */
+const duo: Draw = (c, sp, im) => {
+  const W = 560, X = 26, list = sp.five || [], m = sp.mon!, w = 152, h = 219, T: TO = { col: "#fff" }, D: TO = { col: "#d3dcf7" };
+  box(c, 0, 0, W, 760, deep(m.c, 0.5));
+  tx(c, `片刻・${m.name}`, X, 38, 17, { w: 700, ls: 1, ...T, max: 260 });
+  tx(c, sp.who || "", W - X, 38, 15, { w: 700, al: "right", max: 220, ...T });
+  const y = 58;
+  list.forEach((f, i) => {
+    const x = X + i * (w + 18), p = im && im[i];
+    c.save(); rrect(c, x, y, w, h, 7); c.clip();
+    if (p) cover(c, p, x, y, w, h);
+    else { box(c, x, y, w, h, deep(m.c, 0.8)); para(c, f.title, x + 12, y + 36, 19, { w: 700, ...T }, w - 24, 5, 1.35); }
+    c.restore();
+    tx(c, f.title, x, y + h + 23, 14, { w: 700, ...T, max: w });
+    tx(c, f.day, x, y + h + 42, 13, D);
+  });
+  // 徽章：跟畫面上同一個圖案（badge.ts 的外形和 path）
+  const k = 1.62, bx = X + 2 * (w + 18), room = W - X - bx, sx = bx + (room - 84 * k) / 2 - 8 * k, sy = y + (h - 84 * k) / 2 - 8 * k;
+  c.save(); c.translate(sx, sy); c.scale(k, k);
+  c.fillStyle = m.c; c.fill(new Path2D(STAMP));
+  c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 1.4; rrect(c, 17, 17, 66, 66, 2); c.stroke();
+  c.save(); c.translate(29, 19); c.scale(1.75, 1.75); c.strokeStyle = "#fff"; c.lineWidth = 1.7; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(m.p)); c.restore();
+  c.restore();
+  tx(c, `${m.y}・${m.m}月`, sx + 50 * k, sy + 76 * k, 18, { w: 700, al: "center", ...T });
+  const cut = y + h + 64;
+  line(c, X, cut, W - X, cut, "rgba(255,255,255,.5)", 1.5, DASH);
+  tx(c, STUB_NOTE, X, cut + 28, 12, { ...D, max: W - X * 2 });
+  return [W, cut + 48, { y: cut }];
+};
+
+const DRAW: Record<string, Draw> = { poster, five, duo, halar, plain, eslite, amb, wide, card, rixin, qin, hualien, vieshow, lux, skm, mld, in89, miramar };
 
 /** 畫一張紀念票：先畫在暫存畫布上量出大小，再放到有留白和陰影的底圖上 */
 export async function stubCard(sp: StubSpec, font: (text: string) => Promise<void>, load?: (url: string) => Promise<Img>, withImg = true): Promise<Blob | null> {
-  await font(JSON.stringify(sp) + STUB_NOTE + "片刻觀影紀念票放映時間日期地點座位版本分級廳排號樓場次別級數券種寫過的第部片前五連票模擬根僅供紀念不能用於入兌換或作為購證明星期大直副・：（）—–…普遍保護輔限制PIANKEMEMORIALTICKET");
+  await font(JSON.stringify(sp) + STUB_NOTE + "片刻觀影紀念票放映時間日期地點座位版本分級廳排號樓場次別級數券種寫過的第部片前五連雙票模擬根僅供紀念不能用於入兌換或作為購證明星期大直副・：（）—–…普遍保護輔限制PIANKEMEMORIALTICKET");
   const tmp = document.createElement("canvas"); tmp.width = 660 * S; tmp.height = 760 * S;
   const c = tmp.getContext("2d"); if (!c) return null;
   c.scale(S, S);
