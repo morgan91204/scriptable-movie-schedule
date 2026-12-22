@@ -867,10 +867,17 @@ async function memberPoster(sp: ChatSpec, kind: "story" | "post", withPoster = t
     q.fillStyle = "#fff"; q.textAlign = "center"; q.textBaseline = "middle"; q.font = `700 72px ${FONT}`; const ls = wrapText(q, sp.title, 600, 4); ls.forEach((l, i) => q.fillText(l, 360, 540 + (i - (ls.length - 1) / 2) * 100));
   }
   // 字：最後一則是主角（貼文圖卡分享留言時，上面多一行它回的是誰）
-  const m = sp.msgs[sp.msgs.length - 1], up = sp.msgs.length > 1 ? sp.msgs[0] : null, tw = pola ? 660 : W - MG.M * 2, FS = pola ? 40 : 42, LH = pola ? 58 : 60;
+  const m = sp.msgs[sp.msgs.length - 1], up = sp.msgs.length > 1 ? sp.msgs[0] : null, FS = pola ? (story ? 40 : 34) : 42, LH = pola ? (story ? 58 : 50) : 60;
+  let tw = pola ? 660 : W - MG.M * 2;
   c.font = `600 ${FS}px ${FONT}`;
-  const lines = m && m.text ? bubbleLines(c, m.text, tw, m.room, Math.min(m.rows, pola || !story ? 3 : 5)) : [];
-  const label = m && m.label ? m.label + (up && up.label ? ` 回覆 ${up.label}` : "") : "", LB = label ? 52 : 0, textH = lines.length * LH + LB;
+  const fit = () => {
+    c.font = `600 ${FS}px ${FONT}`; const ls = m && m.text ? bubbleLines(c, m.text, tw, m.room, Math.min(m.rows, pola || !story ? 3 : 5)) : [];
+    for (let i = 1; i < ls.length; i++) { const p = /^[，。、！？；：）」』]/.exec(ls[i]); if (p) { ls[i - 1] += p[0]; ls[i] = ls[i].slice(1); } } // 標點不放在行首：掛在上一行的最後面
+    return ls.filter(Boolean);
+  };
+  let lines = fit();
+  const label = m && m.label ? m.label + (up && up.label ? ` 回覆 ${up.label}` : "") : "", LB = label ? 52 : 0;
+  let textH = lines.length * LH + LB;
   /** 小字（暱稱、星星）＋內文，y 是最上緣 */
   const words = (x: number, y: number, ink: string, dim: string, star: string, line: string) => {
     c.textAlign = "left"; c.textBaseline = "middle";
@@ -903,11 +910,15 @@ async function memberPoster(sp: ChatSpec, kind: "story" | "post", withPoster = t
     softBg(c, P, pw, ph, -200, -200, W + 400, H + 400); c.fillStyle = "rgba(8,6,10,.24)"; c.fillRect(0, 0, W, H); grain(c, W, H, .1);
     shadeUp(H - 480, "8,8,14", .78);
     // 白邊下緣：有字就照字的高度，沒字留一塊空白可以自己寫
-    const M = 48, cap = Math.max(textH + 84, 170), room = foot - (story ? 150 : 44) - 50, iw = Math.min(684, (room - M - cap) / 1.5), ih = iw * 1.5, cw = Math.max(iw, textH ? 684 : iw) + M * 2, ch = M + ih + cap, cy = (story ? 150 : 44) + room / 2;
+    // 白邊跟著照片的寬度走，字在照片的寬度裡換行（行數變了照片會跟著變小，重算幾次就穩定）
+    const M = story ? 48 : 38, room = foot - (story ? 150 : 44) - 50;
+    let cap = 0, iw = 0;
+    for (let i = 0; i < 4; i++) { cap = Math.max(textH + (story ? 84 : 64), story ? 170 : 130); iw = Math.min(684, (room - M - cap) / 1.5); tw = iw - 8; lines = fit(); textH = lines.length * LH + LB; }
+    cap = Math.max(textH + (story ? 84 : 64), story ? 170 : 130); iw = Math.min(684, (room - M - cap) / 1.5);
+    const ih = iw * 1.5, cw = iw + M * 2, ch = M + ih + cap, cy = (story ? 150 : 44) + room / 2;
     c.save(); c.translate(W / 2, cy); c.rotate(-2.2 * Math.PI / 180);
     c.save(); c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 110; c.shadowOffsetY = 60; const g = c.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2); g.addColorStop(0, "#fdfbf5"); g.addColorStop(1, "#ece6da"); rr(c, -cw / 2, -ch / 2, cw, ch, 12); c.fillStyle = g; c.fill(); c.restore();
     const x = -iw / 2, y = -ch / 2 + M;
-    if (cw - M * 2 > iw + 2) { c.fillStyle = "#17131a"; c.fillRect(-cw / 2 + M, y, cw - M * 2, ih); } // 字多、照片變窄時：左右補黑邊，白邊還是整齊的
     c.drawImage(P, x, y, iw, ih);
     const s = c.createLinearGradient(x, y, x + iw, y + ih * .6); s.addColorStop(0, "rgba(255,255,255,.24)"); s.addColorStop(.4, "rgba(255,255,255,0)"); c.fillStyle = s; c.fillRect(x, y, iw, ih);
     c.strokeStyle = "rgba(30,16,10,.35)"; c.lineWidth = 3; c.strokeRect(-cw / 2 + M, y, cw - M * 2, ih);
@@ -918,9 +929,16 @@ async function memberPoster(sp: ChatSpec, kind: "story" | "post", withPoster = t
     const top = story ? 180 : 70, F = 34, ih = Math.min(1071, foot - top - F * 2 - (textH ? textH + 90 : story ? 260 : 60)), iw = ih / 1.5, x = (W - iw) / 2, y = top + F;
     // 燈箱照在牆上的光：柔焦的海報，邊緣淡出
     const t = document.createElement("canvas"); t.width = 540; t.height = H / 2; const k = t.getContext("2d");
-    if (k) { softBg(k, P, pw, ph, (x - 200) / 2, (y - 220) / 2, (iw + 400) / 2, (ih + 440) / 2); k.globalCompositeOperation = "destination-in"; k.save(); k.translate(270, (y + ih / 2) / 2); k.scale((iw + 420) / 4, (ih + 460) / 4); const e = k.createRadialGradient(0, 0, 0, 0, 0, 1); e.addColorStop(0, "#000"); e.addColorStop(.62, "rgba(0,0,0,.75)"); e.addColorStop(1, "rgba(0,0,0,0)"); k.fillStyle = e; k.fillRect(-9, -9, 18, 18); k.restore(); c.drawImage(t, 0, 0, W, H); }
+    if (k) { softBg(k, P, pw, ph, (x - 260) / 2, (y - 300) / 2, (iw + 520) / 2, (ih + 600) / 2); k.globalCompositeOperation = "destination-in"; k.save(); k.translate(270, (y + ih / 2) / 2); k.scale((iw + 520) / 4, (ih + 600) / 4); const e = k.createRadialGradient(0, 0, 0, 0, 0, 1); for (let i = 0; i <= 10; i++) { const t2 = i / 10; e.addColorStop(t2, `rgba(0,0,0,${(0.85 * (1 - t2) ** 2 * (1 + 2 * t2)).toFixed(3)})`); } k.fillStyle = e; k.fillRect(-9, -9, 18, 18); k.restore(); c.drawImage(t, 0, 0, W, H); }
     // 地上的倒影
-    const u = document.createElement("canvas"); u.width = 60; u.height = 90; const v = u.getContext("2d");
+    const u = document.createElement("canvas"); u.width = W; u.height = Math.round(ih * .5); const v = u.getContext("2d");
+    if (v && !textH) {
+      v.save(); v.translate(0, ih); v.scale(1, -1); softBg(v, P, pw, ph, x - 30, 0, iw + 60, ih); v.restore(); // 地板是霧面的：柔焦、往下和左右淡掉
+      v.globalCompositeOperation = "destination-in";
+      let e = v.createLinearGradient(0, 0, 0, u.height); e.addColorStop(0, "rgba(0,0,0,.5)"); e.addColorStop(.45, "rgba(0,0,0,.16)"); e.addColorStop(1, "rgba(0,0,0,0)"); v.fillStyle = e; v.fillRect(0, 0, W, u.height);
+      e = v.createLinearGradient(x - 30, 0, x + iw + 30, 0); e.addColorStop(0, "rgba(0,0,0,0)"); e.addColorStop(.16, "#000"); e.addColorStop(.84, "#000"); e.addColorStop(1, "rgba(0,0,0,0)"); v.fillStyle = e; v.fillRect(0, 0, W, u.height);
+      c.drawImage(u, 0, y + ih + F + 14);
+    }
     if (v && !textH) { v.translate(0, 90); v.scale(1, -1); v.drawImage(P, 0, 0, 60, 90); v.setTransform(1, 0, 0, 1, 0, 0); v.globalCompositeOperation = "destination-in"; const e = v.createLinearGradient(0, 0, 0, 42); e.addColorStop(0, "rgba(0,0,0,.5)"); e.addColorStop(1, "rgba(0,0,0,0)"); v.fillStyle = e; v.fillRect(0, 0, 60, 90); c.drawImage(u, x, y + ih + F + 36, iw, ih); }
     grain(c, W, H, .07);
     c.save(); c.shadowColor = "rgba(0,0,0,.65)"; c.shadowBlur = 90; c.shadowOffsetY = 44; const f = c.createLinearGradient(x - F, y - F, x + iw + F, y + ih + F); for (const [p, col] of [[0, "#8d8791"], [.12, "#232026"], [.5, "#3a363e"], [.84, "#141216"], [1, "#5a5560"]] as [number, string][]) f.addColorStop(p, col);
