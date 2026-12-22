@@ -39,6 +39,8 @@ export interface Settings {
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   recordTourSeen?: number; // 看過「記一筆」的示範了（每台裝置一次）
+  logTourSeen?: number; // 看過評分卡四顆按鈕的示範了（每台裝置一次）
+  giftKind?: string; // 記特典：上次選的類型（第一次沒有預設）
   favorites: string[];
   plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記一筆用）；跟著帳號同步
   afterOff?: boolean; // 關掉「看完後提醒記一筆」
