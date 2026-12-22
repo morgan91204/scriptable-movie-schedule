@@ -15,9 +15,9 @@ export const CSS = `
  --t-mini:10px;--t-cap2:11px;--t-cap:12px;--t-foot:13px;--t-sub2:14px;--t-sub:15px;--t-call:16px;--t-body:17px;--t-h3:20px;--t-h2:24px;--t-h1:28px;--t-big:34px;
  /* 字型：App 和分享圖卡同一份（web/shim.ts 的 FONT 跟這裡一樣） */
  --font:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
- /* --accent-bg：白字的實心按鈕底色（深色模式也用深藍，白字在亮藍上對比不到 4.5）；--accent-c：灰底（--chip）上的藍字；--accent-dim：還不能按的右上角按鈕（對比至少 3：1，看得到、按了會說缺什麼） */
- --bar:rgba(242,242,247,.86);--accent:#0066cc;--accent-bg:#0066cc;--accent-c:#0066cc;--accent-dim:#528ad0;--green-t:#157030;--orange-t:#a04800;--red-t:#c4001a;--up-t:#b13a08;--down-t:#4357d6;--gold-t:#855800;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--chip:#e9e9ee;--chip-fg:#1c1c1e}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--line:rgba(84,84,88,.5);--chip:#2c2c2e;--chip-fg:#f2f2f7;--bar:rgba(0,0,0,.8);--accent:#0a84ff;--accent-c:#3d9bff;--accent-dim:#0d68c9;--green-t:#30d158;--orange-t:#ff9f0a;--red-t:#ff453a;--up-t:#ff6a00;--down-t:#5e7bff;--gold-t:#e0a100}}
+ /* --accent-bg：白字的實心按鈕底色（深色模式也用深藍，白字在亮藍上對比不到 4.5）；--accent-c、--red-c：灰底（--chip）上的藍字、紅字；--accent-dim：還不能按的右上角按鈕（對比至少 3：1，看得到、按了會說缺什麼） */
+ --bar:rgba(242,242,247,.86);--accent:#0066cc;--accent-bg:#0066cc;--accent-c:#0066cc;--accent-dim:#528ad0;--green-t:#157030;--orange-t:#a04800;--red-t:#c4001a;--red-c:#c4001a;--up-t:#b13a08;--down-t:#4357d6;--gold-t:#855800;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--chip:#e9e9ee;--chip-fg:#1c1c1e}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--line:rgba(84,84,88,.5);--chip:#2c2c2e;--chip-fg:#f2f2f7;--bar:rgba(0,0,0,.8);--accent:#0a84ff;--accent-c:#3d9bff;--accent-dim:#0d68c9;--green-t:#30d158;--orange-t:#ff9f0a;--red-t:#ff453a;--red-c:#ff6961;--up-t:#ff6a00;--down-t:#5e7bff;--gold-t:#e0a100}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:var(--t-call)/1.4 var(--font);-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left}
@@ -83,7 +83,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 .po-menu>*+*{border-top:1px solid var(--line)}
 .po-menu>span{color:var(--fg2)}
 .po-menu svg{flex:none;width:20px;height:20px;color:var(--fg2)}
-.po-menu .danger,.po-menu .danger svg{color:var(--red-t)}
+.po-menu .danger,.po-menu .danger svg{color:var(--red-c)}
 .po-menu button:active{background:rgba(127,127,127,.2)}
 .po .th-gone{color:var(--fg2);font-size:var(--t-sub2)}
 .content>.cmt-bar{margin-top:var(--gap-s);padding:0}
@@ -1749,6 +1749,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .sh-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4)}
 /* ── 共用的貼文卡（討論區、動態、個人頁／貼文清單、單則貼文頁、我的紀錄同一張） ── */
 .po-hd .po-ib{width:32px;height:32px;margin-right:-6px}
+.po-acts>.po-ib:last-child{margin-right:-8px} /* 小飛機跟右上角的「⋯」對齊 */
 .po-who em{max-width:100%;overflow-wrap:anywhere}
 .po-who em .ic-em{--s:.95;margin-right:3px}
 .po>.po-menu{margin-top:10px}
@@ -1764,16 +1765,20 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .po-list.one{margin-top:0}
 @media (max-width:359px){.po-hd{gap:8px}.po-av,.po-av>.av{width:32px;height:32px}.po-av>.av{font-size:15px}.po-av>.av.emo{font-size:19px}.po-hd .nt-sp,.po-hd .nt-score{padding:1px 5px}}
 /* ── 討論區、單則貼文頁、動態：桌面上內容欄跟留言面板同寬 ── */
-@media (min-width:760px){.disc{width:100%;max-width:720px;margin-left:auto;margin-right:auto}}
+@media (min-width:760px){.disc:not(.full){width:100%;max-width:720px;margin-left:auto;margin-right:auto}}
 .disc-write{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:48px;margin:var(--gap-s) 0 0;padding:0 16px;border-radius:14px;background:var(--accent-bg);color:#fff;font-size:var(--t-body);font-weight:600}
 .disc-write:active{opacity:.75}
 .disc-write .ic-em{--s:1.05;margin-right:6px}
 .disc .hint.disc-h{margin-top:var(--gap-s)}
 .disc>.group,.disc>[data-busy]>.group{margin-top:var(--gap-s)}
 .disc>[data-busy]>.po-list{margin-top:var(--gap-s)}
-.disc>.fbar+.po-list{margin-top:var(--gap-s)}
+.disc>.fbar+.po-list,.disc.gap{margin-top:var(--gap-s)}
 .disc-row{width:100%;text-align:left;border-bottom:0;min-height:48px}
-.disc-row .title{font-size:var(--t-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.disc-row .title{font-size:var(--t-sub)}
+.disc-row .title.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 標題太長時只截片名，後面的「・討論區」「・留言」一定看得到 */
+.t-tail,.bar-title .t.t-tail{display:flex;justify-content:center;min-width:0}.t-tail>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t-tail>i{flex:none;font-style:normal;white-space:nowrap}
+.sh-hd.fc-hd b.t-tail{justify-content:flex-start}
 .disc-row .body{flex:1;min-width:0}
 .disc-row+.disc-row{border-top:1px solid var(--line)}
 .disc-row>.cv{flex:none;display:flex;align-items:center;justify-content:center;width:12px;height:12px;color:var(--fg2);opacity:.7}
@@ -1801,7 +1806,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fp-act{display:flex;align-items:center;width:100%;min-height:44px;padding:0 var(--inset);border-top:1px solid var(--line);color:var(--accent);font-size:var(--t-sub);font-weight:600;text-align:left}
 /* ── 分數十格下面：改分數的提醒、取消評分 ── */
 .cm-warn{margin:8px 0 0;font-size:var(--t-foot);line-height:1.45;color:var(--fg)}
-.cm-unrate{display:flex;align-items:center;justify-content:center;height:36px;margin-top:10px;padding:0 14px;border-radius:18px;background:var(--chip);color:var(--red-t);font-size:var(--t-sub2);font-weight:600}
+.cm-unrate{display:flex;align-items:center;justify-content:center;height:36px;margin-top:10px;padding:0 14px;border-radius:18px;background:var(--chip);color:var(--red-c);font-size:var(--t-sub2);font-weight:600}
 .cm-unrate:active{opacity:.6}
 /* ── 留言面板 ── */
 .sh-hd.fc-hd{justify-content:flex-start;gap:var(--gap-s);height:48px}
@@ -1814,7 +1819,6 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fc-ops .fc-dots{display:flex;align-items:center;justify-content:center;width:28px;height:22px;margin:-2px 0;border-radius:11px}
 .fc-ops .fc-dots.on{background:var(--chip)}
 .fc-menu{max-width:220px}
-.fc-empty{text-align:left}
 .fc-note{margin:0 4px 8px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
 .fc-note.err{color:var(--red-t)}
 .fc-send{height:32px;margin-left:auto;padding:0 14px;border-radius:16px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub2)}
@@ -1875,7 +1879,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fc-kids{margin-left:44px}
 .fc-more{display:flex;align-items:center;gap:10px;padding:6px 0 10px;font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
 .fc-more i{width:24px;height:1px;background:var(--fg2);opacity:.5}
-.fc-empty{padding:18px 0;text-align:center;font-size:var(--t-sub2);color:var(--fg2)}
+.fc-empty{padding:18px 0;font-size:var(--t-sub2);color:var(--fg2)}
 .fc-bar{flex:none;padding:8px var(--gut) calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid var(--line);background:var(--card)}
 .fc-to{display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px;font-size:var(--t-foot);color:var(--fg2)}
 .fc-to button{display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px 0;padding:0;color:var(--fg2)}

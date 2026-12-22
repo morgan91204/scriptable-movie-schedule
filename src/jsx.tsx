@@ -160,6 +160,7 @@ function TabBarView(): string {
 
 export function Page(props: {
   title: string;
+  tail?: string; // 接在標題後面、不會被截掉的字（「・討論區」）：太長時只截標題
   subtitle?: string;
   onBack?: Handler;
   backLabel?: string; // 左上角不是「返回」（例如勾選模式的「取消」）：只有字、沒有箭頭
@@ -187,7 +188,7 @@ export function Page(props: {
           <span class="back-spacer" />
         )}
         <div class="bar-title">
-          <div class="t">{iconLead(esc(props.title), 20)}</div>
+          {props.tail ? <div class="t t-tail"><span>{esc(props.title)}</span><i>{esc(props.tail)}</i></div> : <div class="t">{iconLead(esc(props.title), 20)}</div>}
           {props.subtitle ? <div class="s">{esc(props.subtitle)}</div> : null}
         </div>
         {props.right ? <span class="bar-right">{props.right}</span> : <span class="back-spacer" />}

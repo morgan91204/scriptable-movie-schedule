@@ -1791,7 +1791,7 @@ class App {
     return (
       <Page title="貼文" subtitle={who} onBack={leave}>
         {m.all > 1 || filtering ? this.listBar(`${filtering ? "符合" : "共"} ${m.total} ${m.exact ? "則" : "部"}`, f, POST_SORTS, sortId, (id) => { this.settings.diarySort = id; saveSettings(this.settings); }) : null}
-        <div class="disc">
+        <div class={"disc full" + (m.all > 1 || filtering ? " gap" : "")}>
           {m.posts.length ? <div class="po-list">{m.posts.map((x) => this.postCard(x, thumb(x.k), m.self, m.self || m.pub, m.user || undefined))}</div> : <Section><Note text={filtering ? "沒有符合的貼文。" : "還沒有發過貼文。"} /></Section>}
           {m.self && m.posts.length ? <p class="hint">含你設成只有自己看得到的那幾筆。</p> : null}
         </div>
@@ -3025,7 +3025,7 @@ class App {
           </Section>
         ) : null}
         {list.length ? (
-          <section class="sec disc">
+          <section class="sec disc full">
             <h2 class="sec-title">{`看過（${p.counts ? p.counts.films : list.length}）`}</h2>
             <div class="po-list">{list.map((e) => this.postCard(e, pThumb(e.k), !!p!.self, !!p!.self || !p!.private, p!.user))}</div>
             {list.length >= 50 ? <p class="hint">只列最近 50 筆。</p> : null}
@@ -3767,11 +3767,11 @@ class App {
     for (const g of sorted) { const y = by === "title" ? "" : day(g).slice(0, 4); const grp = years.find((x) => x.y === y); if (grp) grp.items.push(g); else years.push({ y, items: [g] }); }
     const add = () => { this.giftQ = ""; this.go(() => this.giftPickView()); };
     return (
-      <Page title={name ? "特典" : "我的特典"} subtitle={name || undefined} onBack={() => this.back()} right={!name && !failed && list.length ? <button class="bar-save" aria-label="新增特典" onTap={add}>記特典</button> : undefined}>
+      <Page title={name ? "特典" : "我的特典"} subtitle={name || undefined} onBack={() => this.back()} right={!name && !failed && list.length ? <button class="bar-save" aria-label="記特典" onTap={add}>記特典</button> : undefined}>
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : !list.length ? (
           <Section>
-            <Empty icon="🎁" text={name ? "還沒有特典紀錄" : "還沒有特典紀錄。看電影拿到的海報、小卡，都可以記在這裡。"} />
-            {name ? null : <div class="gf-add"><Button label="＋ 記錄第一件特典" onTap={add} /></div>}
+            <Empty icon="🎁" text={name ? "還沒有特典" : "還沒有特典。看電影拿到的海報、小卡，都可以記在這裡。"} />
+            {name ? null : <div class="gf-add"><Button label="＋ 記特典" onTap={add} /></div>}
           </Section>
         ) : <>
           <div class="gs-bar">
@@ -3935,7 +3935,7 @@ class App {
     ) : null;
     return (
       <Page title={g ? "編輯特典" : "記特典"} subtitle={`《${title}》`} onBack={leave} right={<button class="bar-save" onTap={save}>儲存</button>}>
-        {this.leaveDlg("gift", { title: "要儲存嗎？", text: "現在離開的話，這次填的內容不會存。", ok: "儲存", onOk: save, no: g ? "捨棄修改" : "不存了", onNo: discard, stay: "繼續編輯" })}
+        {this.leaveDlg("gift", { title: "要儲存嗎？", text: "現在離開的話，這次填的內容不會存。", ok: "儲存", onOk: save, no: "不存了", onNo: discard, stay: "繼續修改" })}
         <Section title="這件特典">
           <div class="nt-form gw-form">
             {/* 類型、尺寸、影廳版本：一排可以直接點的選項（不用下拉選單）；點了只改畫面和隱藏欄位，不重畫整頁 */}
@@ -3962,7 +3962,7 @@ class App {
             <input type="hidden" id="gw-lang-v" name="lang" value={lang0} />
           </div>
         </Section>
-        <Section title="選擇配圖（選填，可多選）" hint={(g ? "選好幾張的話，第一張換成這筆的圖，其他各記一筆新的。" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + (wall.length ? "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。" + (meU && meU.pub ? "不公開帳號分享的照片寫「片友」。" : "") + (g || entry ? "" : "按右上角「儲存」後，這部片也會記成看過。")}>
+        <Section title="選擇配圖（選填，可多選）" hint={(g ? "選好幾張的話，第一張換成這件的圖，其他各記一件新的。" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + (wall.length ? "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。" + (meU && meU.pub ? "不公開帳號分享的照片寫「片友」。" : "") + (g || entry ? "" : "按右上角「儲存」後，這部片也會記成看過。")}>
           <div id="gw-wrap" data-k={kind0}>
             {d.err ? <Note kind="warn" text={d.err} /> : wall.length ? (
               <div class="gw-tmdb">
@@ -4006,7 +4006,7 @@ class App {
           <Section>
             <div class="item tap sy-del gw-del" role="button" onTap={(v?: Record<string, string>) => { if (v) d.keep = v; d.sure = true; }}>
               <span class="sy-ic">{lucide("trash-2", 18)}</span>
-              <div class="body"><div class="title">刪除這筆紀錄</div></div>
+              <div class="body"><div class="title">刪除這件特典</div></div>
             </div>
           </Section>
         ) : null}
@@ -4025,7 +4025,7 @@ class App {
   /** 我的紀錄（我的片單裡的一筆）：上面是我在這部片的貼文（跟討論區同一份，可以編輯、刪除），
    *  下面是跟發文頁同一組欄位（分數、在哪裡看、哪一天看的、跟誰一起看），改了就存 */
   entrySheet = ""; // 我的紀錄：哪一部片的評分面板開著（片名鍵）
-  entryPick: { k: string; s: number } | null = null; // 我的紀錄的評分面板：點了還沒存的分數（這部片有貼文時先不存）
+  entryPick: { k: string; s: number } | null = null; // 我的紀錄的評分面板：剛改成的分數（這部片有貼文時，面板留著寫提醒）
   entryUnrate = ""; // 我的紀錄：正在問「取消評分？」的那部片（片名鍵）
   entrySheetAnim = false;
   async entryView(title: string, known?: DiaryEntry): Promise<string> {
@@ -4046,7 +4046,7 @@ class App {
       if (n === score) return;
       await say(communityVote(title, n).then(() => dropNotesCache(title)), `已改成 ${n} 分`);
     };
-    // 評分面板：這部片有貼文時，點了分數先不存（下面寫「N 則貼文也會顯示新分數」），按「完成」才存；沒有貼文的點了就存
+    // 評分面板：點了就存（跟電影頁評分卡一樣）。改了分數、這部片又有貼文時面板先不收，下面寫「N 則貼文也會顯示新分數」
     const pick = this.entryPick && this.entryPick.k === k ? this.entryPick.s : 0;
     const cmNow = communityCached(title);
     const unrate = async () => {
@@ -4074,15 +4074,15 @@ class App {
         <div class="sh-bg" role="button" aria-label="關閉" onTap={closeSheet} />
         <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="評分">
           <button class="sh-grab" aria-label="關閉" onTap={closeSheet}><i aria-hidden="true" /></button>
-          <div class="sh-hd"><b>評分</b><button class="sh-r" onTap={async () => { const n = pick; closeSheet(); if (n && n !== score) await rate(n); }}>完成</button></div>
+          <div class="sh-hd"><b>評分</b><button class="sh-r" onTap={closeSheet}>完成</button></div>
           <div class="sh-body fl-body">
             <div class="nw-sf" role="button" aria-label={`《${title}》，開電影頁`} onTap={toFilm}>
               <span class="en-poster p44">{this.posterBox(title, thumb(k))}</span>
               <span class="rc-film-b">{esc(title)}</span>
               <span class="rc-film-go">電影頁<i class="cv r" aria-hidden="true" /></span>
             </div>
-            {this.scoreCells(pick || score, async (n) => { if (score && posts.length) { this.entryPick = { k, s: n }; return; } closeSheet(); await rate(n); })}
-            {this.scoreWarnText(score, pick, posts.length) ? <p class="cm-warn" role="status">{esc(this.scoreWarnText(score, pick, posts.length))}</p> : null}
+            {this.scoreCells(score, async (n) => { if (n === score) return; if (score && posts.length) this.entryPick = { k, s: n }; else closeSheet(); await rate(n); })}
+            {pick && pick === score && posts.length ? <p class="cm-warn" role="status">你這部片的 {posts.length} 則貼文也會顯示 {score} 分。</p> : null}
             {score ? <button class="cm-unrate" onTap={() => { this.entryUnrate = k; }}>取消評分</button> : null}
           </div>
         </div>
@@ -4125,9 +4125,9 @@ class App {
               <button class={"nw-score" + (score ? "" : " none")} aria-label={score ? `${score} 分，改分數` : "評分"} onTap={open("")}>{score ? <><b>{score}</b><small>分</small></> : "評分"}</button>
             </div>
             <div class="nw-chips">
-              {chip(hasDay ? this.dayShort(rs.r.seen) || rs.r.seen : rs.r.seen === "?" ? "不記得日期" : "哪一天看的", hasDay || rs.r.seen === "?", open("|rec"), "哪一天看的", true)}
+              {chip(hasDay ? this.dayShort(rs.r.seen) || rs.r.seen : rs.r.seen === "?" ? "沒有日期" : "哪一天看的", hasDay || rs.r.seen === "?", open("|rec"), "哪一天看的", true)}
               {chip(rs.r.locLabel || (rs.r.loc ? locText(rs.r.loc) : "在哪裡看"), !!(rs.r.locLabel || rs.r.loc), () => { this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(rs.r.loc) ? "s" : "c"; this.placeCur = rs.r.loc; this.placeSet = rs.on.loc; this.go(() => this.postPlaceView()); }, "在哪裡看")}
-              {chip(rs.r.w.length ? (rs.r.w.length > 1 ? `跟 ${rs.r.w.length} 位片友一起看` : `跟${rs.r.w[0]}一起看`) : "跟誰一起看", !!rs.r.w.length, () => { this.withSel = { w: rs.r.w.slice() }; this.withDone = rs.on.w; this.go(() => this.postWithView(), "讀取片友…"); }, "跟誰一起看")}
+              {chip(rs.r.w.length ? (rs.r.w.length > 1 ? `跟 ${rs.r.w.length} 位片友` : `跟 ${rs.r.w[0]}`) : "跟誰一起看", !!rs.r.w.length, () => { this.withSel = { w: rs.r.w.slice() }; this.withDone = rs.on.w; this.go(() => this.postWithView(), "讀取片友…"); }, "跟誰一起看")}
             </div>
             <div class="nw-chips">
               {chip(mineGifts.length ? `特典 ${mineGifts.length} 件` : "記特典", !!mineGifts.length, () => this.openGiftForm(title, { seen: e ? e.seen : "" }), "記特典", true)}
@@ -4812,9 +4812,12 @@ class App {
   cardMenu = ""; // 哪一張貼文卡的「⋯」選單是開的（每個地方的每一則各有一個記號）
   /** 自己的那則貼文：不知道編號（個人頁上的一筆只有內容）時，讀這部片的貼文、用內容找回來 */
   async noteOf(title: string, o: { id?: number; x?: string; mine?: boolean; name?: string }): Promise<ReviewNote | null> {
-    const list = await loadNotes(title).catch(() => notesCached(title) || null);
+    let lost = false; // 這次沒讀到（連線中斷…）：找不到時不能說「已經不在了」，刪除時會被當成已經刪掉
+    const list = await loadNotes(title).catch(() => { lost = true; return notesCached(title) || null; });
     const all = list ? list.notes.filter((n) => !n.del) : [];
-    return (o.id ? all.find((n) => n.id === o.id) : undefined) || (o.x ? all.filter((n) => !n.r && n.x === o.x && (o.mine ? !!n.mine : !o.name || (!!n.by && n.by.name === o.name))).sort((a, b) => b.at - a.at)[0] : undefined) || null;
+    const hit = (o.id ? all.find((n) => n.id === o.id) : undefined) || (o.x ? all.filter((n) => !n.r && n.x === o.x && (o.mine ? !!n.mine : !o.name || (!!n.by && n.by.name === o.name))).sort((a, b) => b.at - a.at)[0] : undefined) || null;
+    if (!hit && lost) throw new Error("討論區暫時讀不到，請再試一次");
+    return hit;
   }
   /** 動了某一則貼文（改有雷、刪除）之後：各處讀過的那幾份都重讀 */
   postsDirty(): void { this.feedMem = this.postsMem = null; this.postMem = null; this.pfLast = null; this.fcEntry = null; }
@@ -4822,7 +4825,8 @@ class App {
   postMenuItems(o: { title: string; id?: number; x: string; mine: boolean; sp: boolean; by?: { name: string }; reported?: boolean; kids?: number; pre?: (v?: Record<string, string>) => void }): string {
     const shut = (v?: Record<string, string>) => { if (o.pre) o.pre(v); this.cardMenu = ""; };
     const find = async (): Promise<ReviewNote | null> => {
-      const n = await this.noteOf(o.title, { id: o.id, x: o.x, mine: o.mine, name: o.by ? o.by.name : "" });
+      let n: ReviewNote | null = null;
+      try { n = await this.noteOf(o.title, { id: o.id, x: o.x, mine: o.mine, name: o.by ? o.by.name : "" }); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return null; }
       if (!n) await this.ui.toast("這則貼文已經不在了。");
       return n;
     };
@@ -5079,7 +5083,7 @@ class App {
       <div class="sh-bg" role="button" aria-label="關閉留言" onTap={close} />
       <div class={"sh" + (anim ? " in" : "")} role="dialog" aria-label="留言">
         <button class="sh-grab" aria-label="關閉留言" onTap={close}><i aria-hidden="true" /></button>
-        <div class="sh-hd fc-hd"><b>{esc(e.title)}・留言</b>{(e as DiaryEntry & { here?: boolean }).here ? null : <button class="fc-go" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取貼文…"); }}>討論區<i class="cv r" aria-hidden="true" /></button>}<button class="fc-close" aria-label="關閉留言" onTap={close}><i class="xi" aria-hidden="true" /></button></div>
+        <div class="sh-hd fc-hd"><b class="t-tail"><span>{esc(e.title)}</span><i>・留言</i></b>{(e as DiaryEntry & { here?: boolean }).here ? null : <button class="fc-go" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取貼文…"); }}>討論區<i class="cv r" aria-hidden="true" /></button>}<button class="fc-close" aria-label="關閉留言" onTap={close}><i class="xi" aria-hidden="true" /></button></div>
         <div class="sh-body">
         <div class="fc-post">
           <div class="po-hd">
@@ -5205,7 +5209,7 @@ class App {
           {/* 不看有雷的：只在這一頁有效，不記在設定裡 */}
           {r && r.list.length ? this.filtBar([{ id: "fd.clean", text: "不看有雷的", on: this.feedClean, toggle: true, onTap: () => { this.filt = ""; this.feedClean = !this.feedClean; } }]) : null}
           {!r ? <Section><Note kind="warn" text="動態暫時讀不到" /></Section> : r.list.length ? (
-            <div class="po-list">{this.feedCards(this.feedClean ? { ...r, list: r.list.filter((e) => !(e.sp && e.x)) } : r, thumb)}{r.more ? <button class="po-more" onTap={more}>載入更多</button> : null}</div>
+            <div class="po-list">{this.feedClean && r.list.every((e) => e.sp && e.x) ? <div class="group"><div class="disc-st"><span>這個篩選下沒有貼文。</span><button class="cm-rbtn" onTap={() => { this.feedClean = false; }}>看全部</button></div></div> : this.feedCards(this.feedClean ? { ...r, list: r.list.filter((e) => !(e.sp && e.x)) } : r, thumb)}{r.more ? <button class="po-more" onTap={more}>載入更多</button> : null}</div>
           ) : (
             <>
               <Section>
@@ -5737,7 +5741,7 @@ class App {
                 <>
                   {chip(hasDay ? this.dayShort(d.seen) || d.seen : d.seen === "?" ? "不記得日期" : "哪一天看的", hasDay || d.seen === "?", openRec, "哪一天看的", true)}
                   {chip(d.loc ? locText(d.loc) : "在哪裡看", !!d.loc, (v) => { keep(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(d.loc) ? "s" : "c"; this.placeCur = d.loc; this.placeSet = (loc: string) => { d.loc = loc; }; this.go(() => this.postPlaceView()); }, "在哪裡看")}
-                  {chip(d.w.length ? (d.w.length > 1 ? `跟 ${d.w.length} 位片友一起看` : `跟${d.w[0]}一起看`) : "跟誰一起看", !!d.w.length, (v) => { keep(v); this.withSel = { w: d.w.slice() }; this.withDone = (w: string[]) => { d.w = w; }; this.go(() => this.postWithView(), "讀取片友…"); }, "跟誰一起看")}
+                  {chip(d.w.length ? (d.w.length > 1 ? `跟 ${d.w.length} 位片友` : `跟 ${d.w[0]}`) : "跟誰一起看", !!d.w.length, (v) => { keep(v); this.withSel = { w: d.w.slice() }; this.withDone = (w: string[]) => { d.w = w; }; this.go(() => this.postWithView(), "讀取片友…"); }, "跟誰一起看")}
                 </>
               ) : null}
               {more ? null : spoChip}
@@ -7586,7 +7590,6 @@ class App {
   noteSpoil: boolean | null = null; // 「可能有雷」有沒有勾（null = 跟已經送出的那一則一樣）
   noteAsk = ""; // 偵測到可能有雷、正在問要不要標記的那句話
   noteShown: number[] = []; // 已經點開的「可能有雷」貼文
-  noteEdit = false; // 貼文頁上面發文的那一塊有沒有展開（預設收起來）
   noteFilter = "all"; // 討論區的篩選：all 全部／follow 追蹤中
   noteClean = false; // 討論區：不看有雷的
   noteFor = ""; // 上面這幾個篩選是哪一部片的（換片就重來）
@@ -7722,7 +7725,7 @@ class App {
       await this.redrawSoon();
     }
   }
-  noteReset() { this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; this.noteShown = []; this.noteEdit = false; this.noteReplyTo = 0; this.noteReplyDraft = ""; this.cardMenu = ""; this.noteFocus = null; this.noteDelAsk = null; }
+  noteReset() { this.noteDraft = null; this.noteSpoil = null; this.noteAsk = ""; this.noteShown = []; this.noteReplyTo = 0; this.noteReplyDraft = ""; this.cardMenu = ""; this.noteFocus = null; this.noteDelAsk = null; }
   /** 貼文頁：上面寫（或改）自己的一句話，下面是大家的。另開一頁，不擠在電影頁。
    *  防雷：輸入框提醒不提劇情、可以自己標「可能有雷」、偵測到劇透字眼送出前問一次；有雷的預設摺疊，點了才顯示。
    *  每則可以檢舉（劇透／不當內容／廣告），被多人檢舉的由伺服器自動摺疊或隱藏 */
@@ -7946,7 +7949,7 @@ class App {
     const retry = () => { dropNotesCache(title); };
     const lost = !!nf && !hit && !failed && !!list && Date.now() - nf.at < 60e3; // 從通知進來、那一則已經不在了
     return (
-      <Page title={`${title}・討論區`} onBack={() => { this.fcEntry = null; this.filt = ""; this.back(); }}>
+      <Page title={title} tail="・討論區" onBack={() => { this.fcEntry = null; this.filt = ""; this.back(); }}>
         <div class="disc">
         {lost ? <div class="disc-gone" role="status">這則貼文已經不在了。</div> : null}
         {(() => {
@@ -7972,7 +7975,7 @@ class App {
           <>
             <button class="disc-write" onTap={() => this.openPost(title)}><span><i class="ic-em" aria-hidden="true">{lucide("notebook-pen", 18)}</i>寫貼文</span></button>
             {unrated && cards.length ? <p class="hint disc-h">還沒看？可以先在別人的貼文下留言，不用評分。</p> : null}
-            {myDraft ? <div class="group"><button class="item tap disc-row" onTap={() => this.openPostDraft(title)}><div class="body"><div class="title">草稿：{esc(notePlain(myDraft))}</div></div><span class="disc-go">接著寫<i class="cv r" aria-hidden="true" /></span></button></div> : null}
+            {myDraft ? <div class="group"><button class="item tap disc-row" onTap={() => this.openPostDraft(title)}><div class="body"><div class="title cut">草稿：{esc(notePlain(myDraft))}</div></div><span class="disc-go">接著寫<i class="cv r" aria-hidden="true" /></span></button></div> : null}
           </>
         )}
         {tops.length ? this.filtBar([
@@ -8100,7 +8103,7 @@ class App {
   /** 一次觀影在清單上的兩行字：日期／地點・跟誰 */
   viewLine(v: Viewing, e: DiaryEntry | null, first: boolean): { title: string; sub: string } {
     const place = first && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", names = v.w.map((u) => u.name);
-    return { title: /^\d{4}-/.test(v.seen) ? v.seen.replace(/-/g, "/") : "不記得日期", sub: [place, names.length ? `跟 ${names.length > 3 ? `${names.slice(0, 3).join("、")} 等 ${names.length} 位` : names.join("、")}` : ""].filter(Boolean).join("・") };
+    return { title: /^\d{4}-/.test(v.seen) ? v.seen.replace(/-/g, "/") : "沒有日期", sub: [place, names.length ? `跟 ${names.length > 3 ? `${names.slice(0, 3).join("、")} 等 ${names.length} 位` : names.join("、")}` : ""].filter(Boolean).join("・") };
   }
   viewAt = 0; // 觀影紀錄頁：正在看第幾次
   viewNew: { loc: string; seen: string; w: string[] } | null = null; // 「再記一次」還沒存的那一筆
@@ -8300,23 +8303,6 @@ class App {
     }
   }
   /** 送出評分：點了就先把格子亮起來、顯示「儲存中…」，送出在背景做；連點好幾下只以最後一下為準（一次只送一筆，送完再看要不要補送） */
-  /** 貼文頁：還沒評分的人在發文的位置直接選分數（伺服器規定先評分才能寫）；選好就打開輸入框 */
-  noteRateFirst(title: string): string {
-    const vs = this.voteSt[communityKey(title)];
-    const busy = !!vs && vs.st === "saving";
-    return (
-      <div class="cm-ed nt-rate">
-        <div class="cm-st"><span>發貼文要先評分。</span>{busy ? <em>儲存中…</em> : vs && vs.st === "err" ? <em class="bad">未儲存</em> : null}</div>
-        <div class="cm-pick">
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (
-            <button class={"cm-num" + (vs && vs.s === v ? " on" : "")} aria-label={`${v} 分`} onTap={async () => { this.vote(title, v, 0); this.noteEdit = true; this.noteAutofocus = true; this.noteReplyTo = 0; await this.ui.toast(`評了 ${v} 分，接著寫貼文吧`); }}>{v}</button>
-          ))}
-        </div>
-        <div class="cm-ends">1 不推薦・10 必看</div>
-        <div class="cm-rule">回覆、推和噓不用先評分。</div>
-      </div>
-    );
-  }
   vote(title: string, s: number, before: number) {
     const k = communityKey(title);
     const cur = this.voteSt[k];
