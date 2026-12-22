@@ -50,7 +50,12 @@ jobs:
             sleep 10
           done
           [ "$live" = "$V" ] || { echo "線上 version.json 是 '$live'，應該是 '$V'"; exit 1; }
-          api=$(curl -fsS "https://app.twmovietime.workers.dev/api/version?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
+          # 靜態檔換好了，程式在各地的節點可能還慢幾秒：一樣重試，最多等 1 分鐘
+          for i in 1 2 3 4 5 6; do
+            api=$(curl -fsS "https://app.twmovietime.workers.dev/api/version?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p') || api=""
+            [ "$api" = "$V" ] && break
+            sleep 10
+          done
           [ "$api" = "$V" ] || { echo "/api/version 是 '$api'，應該是 '$V'"; exit 1; }
           for p in / /s /app.js /sw.js /manifest.webmanifest /fonts/nst.css /og.png /og.jpg /icon-180.png /icon-192.png /icon-512.png /about/ /privacy/ /terms/; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "https://app.twmovietime.workers.dev$p")
