@@ -219,7 +219,7 @@ class App {
   loadingText = "讀取中…";
 
   go(view: View, loading = "讀取中…") {
-    this.loadingText = loading; this.leaveAsk = "";
+    this.loadingText = loading; this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = "";
     this.stack.push(view);
   }
   // ── 底部分頁：首頁／電影／影城／設定，各自是一個根畫面；點目前的分頁會回到該分頁的根
@@ -258,7 +258,7 @@ class App {
     // 網頁版沒有「設定」頁籤：設定在「我的個人頁」右上角，要開設定就疊在個人頁上面（按返回回到個人頁）
     if (id === "settings" && this.sync()) { this.tab = "me"; this.leaveAsk = ""; this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.loadingText = "讀取中…"; this.stack = [() => this.diaryView(false, true), () => this.settingsView()]; return; }
     if (id === "me") { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; }
-    this.tab = id; this.leaveAsk = "";
+    this.tab = id; this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = "";
     if (id === "activity") { this.feedMem = this.postsMem = null; this.fcEntry = null; } // 點進社群頁籤：動態重讀
     const root: Record<string, [View, string]> = {
       home: [() => this.homeView(), "讀取中…"],
@@ -273,7 +273,7 @@ class App {
     this.stack = [view];
   }
   back() {
-    this.leaveAsk = "";
+    this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = ""; // 確認框開著就離開：不留到下次進這一頁
     if (this.stack.length > 1) this.stack.pop();
   }
   home() {
@@ -3961,7 +3961,7 @@ class App {
             <input type="hidden" id="gw-lang-v" name="lang" value={lang0} />
           </div>
         </Section>
-        <Section title="選擇配圖（選填，可多選）" hint={(g ? "選好幾張的話，第一張換成這筆的圖，其他各記一筆新的。" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + (wall.length ? "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。不公開帳號分享的照片寫「片友」。" + (g || entry ? "" : "按右上角「儲存」後，這部片也會記成看過。")}>
+        <Section title="選擇配圖（選填，可多選）" hint={(g ? "選好幾張的話，第一張換成這筆的圖，其他各記一筆新的。" : "同一場拿到好幾款可以一次選起來，每張各記一筆。") + (wall.length ? "再點一次取消；都不選就是不配圖，會用類型圖示代替。" : "") + "海報圖來自 TMDB；上傳的照片存在 ImgBB，只當特典的圖。" + (meU && meU.pub ? "不公開帳號分享的照片寫「片友」。" : "") + (g || entry ? "" : "按右上角「儲存」後，這部片也會記成看過。")}>
           <div id="gw-wrap" data-k={kind0}>
             {d.err ? <Note kind="warn" text={d.err} /> : wall.length ? (
               <div class="gw-tmdb">
@@ -4749,12 +4749,14 @@ class App {
   noteDelDlg(reply: boolean, del: (id: number) => Promise<void>): string {
     const a = this.noteDelAsk;
     if (!a) return "";
+    return this.delDlg(reply, () => { this.noteDelAsk = null; }, async () => { this.noteDelAsk = null; await del(a.id); });
+  }
+  /** 「刪除這則貼文／留言？」的確認框：討論區、留言面板、編輯頁共用同一段話和按鈕順序 */
+  delDlg(reply: boolean, onCancel: () => void, onOk: () => void | Promise<void>): string {
     return this.dialog({
       title: reply ? "刪除這則留言？" : "刪除這則貼文？",
       lines: [reply ? "刪掉之後救不回來。" : "刪掉之後救不回來，照片和推噓會一起刪掉；別人留在下面的留言會留著。"],
-      ok: "刪除", cancel: "取消", danger: true,
-      onCancel: () => { this.noteDelAsk = null; },
-      onOk: async () => { this.noteDelAsk = null; await del(a.id); },
+      ok: "刪除", cancel: "取消", danger: true, onCancel, onOk,
     });
   }
   fcDraft = ""; // 留言頁：輸入框打到一半的字
@@ -4846,7 +4848,7 @@ class App {
       );
     };
     const shownX = !e.sp || this.noteShown.indexOf(-e.at) >= 0;
-    const close = (v?: Record<string, string>) => { keep(v); this.fcEntry = null; this.fcTo = 0; };
+    const close = (v?: Record<string, string>) => { keep(v); this.fcEntry = null; this.fcTo = 0; this.noteDelAsk = null; };
     const anim = this.fcAnim; this.fcAnim = false; // 滑上來的動畫只在剛打開時放一次（之後按讚、展開回覆重畫時不要再滑）
     const area = <textarea name="cx" rows="1" oninput="window.__at&&__at(this)" maxlength={String(noteMax())} placeholder={to ? `回覆 ${nameOf(to)}…` : `留言給 ${by.name}…`}>{esc(this.fcDraft)}</textarea>;
     return (
@@ -5168,13 +5170,13 @@ class App {
         this.postDraftDrop(); this.feedMem = this.postsMem = null; this.fcEntry = null; this.postMem = null;
         this.back();
         // 沒寫字的不算發文：照實說存了什麼（之前一律說「已發佈」）
-        await this.ui.toast(edited ? "已儲存" : x ? "已發佈" : `已記下分數${wrote ? "和觀影紀錄" : ""}；沒寫心得，所以沒有發貼文`);
+        await this.ui.toast(edited ? "已儲存" : x ? "已發佈" : `${scored || wrote ? `已記下${[scored ? "分數" : "", wrote ? "觀影紀錄" : ""].filter(Boolean).join("和")}；` : ""}沒寫心得，所以沒有發貼文`);
         await this.askNickname().catch(() => undefined);
       } catch (err) {
         // 發佈是好幾步（分數 → 貼文 → 照片 → 觀影紀錄）：中途失敗時說清楚哪些已經送出去了
         const msg = String((err as Error)?.message || err);
-        const out = [scored ? "分數" : "", d.sent && !d.editId ? "貼文" : ""].filter(Boolean);
-        await this.ui.toast(out.length ? `${msg}（${out.join("和")}已經送出；再按一次「發佈」補上其餘的，不會重複發文）` : msg);
+        const out = [scored ? "分數" : "", d.sent && x === d.sent && !d.editId ? "貼文" : ""].filter(Boolean); // 字改過的不算：那會是另一則
+        await this.ui.toast(out.length ? `${msg}（${out.join("和")}已經送出，再按一次「發佈」補上其餘的）` : msg);
       }
       finally { this.postBusy = false; }
     };
@@ -5219,9 +5221,10 @@ class App {
         <div class="dlg" role="alertdialog" aria-modal="true" aria-label={leaveTitle}>
           <div class="dlg-tx"><b>{leaveTitle}</b><p>{edit ? "現在離開的話，這次改的內容不會存。" : sentAlready ? "貼文會留在討論區；還沒存好的部分（照片、觀影紀錄）不會補上。要補的話按「繼續編輯」，再按一次「發佈」。" : d.did ? "不更新的話，草稿維持上次存的樣子。" : "如果現在捨棄，就不會留下這則貼文。"}</p></div>
           <div class="dlg-col">
-            {edit ? null : <button type="button" class="ok" onTap={saveDraft}>{d.did ? "更新草稿" : "儲存草稿"}</button>}
+            {sentAlready ? <button type="button" class="ok" onTap={() => { this.postLeaveAsk = false; }}>繼續編輯</button> : null}
+            {edit || sentAlready ? null : <button type="button" class="ok" onTap={saveDraft}>{d.did ? "更新草稿" : "儲存草稿"}</button>}
             <button type="button" class="danger" onTap={discard}>{edit ? "捨棄修改" : sentAlready ? "直接離開" : d.did ? "不更新" : "捨棄貼文"}</button>
-            <button type="button" onTap={() => { this.postLeaveAsk = false; }}>繼續編輯</button>
+            {sentAlready ? null : <button type="button" onTap={() => { this.postLeaveAsk = false; }}>繼續編輯</button>}
           </div>
         </div>
       </div>
@@ -5320,18 +5323,7 @@ class App {
         </div>
       </>
     ) : null;
-    const delAsk = this.postDelSure ? (
-      <div class="dlg-wrap">
-        <div class="dlg-bg" onTap={() => { this.postDelSure = false; }}></div>
-        <div class="dlg" role="alertdialog" aria-modal="true" aria-label="刪除這則貼文？">
-          <div class="dlg-tx"><b>刪除這則貼文？</b><p>刪掉之後救不回來。</p></div>
-          <div class="dlg-col">
-            <button type="button" class="danger" onTap={delPost}>刪除</button>
-            <button type="button" onTap={() => { this.postDelSure = false; }}>取消</button>
-          </div>
-        </div>
-      </div>
-    ) : null;
+    const delAsk = this.postDelSure ? this.delDlg(false, () => { this.postDelSure = false; }, delPost) : null;
     const chip = (label: string, on: boolean, tap: (v?: Record<string, string>) => void, aria?: string, fix?: boolean) => <button class={"nw-chip" + (fix ? " nw-fix" : "") + (aria === "在哪裡看" ? " nw-loc" : "") + (on ? " on" : "")} aria-label={aria} onTap={tap}><span>{esc(label)}</span></button>;
     // 登入後發新貼文：膠囊分兩排（觀影紀錄三顆一排；有雷、特典、只有自己看得到一排），窄的手機上字才不會被截掉
     const more = acct && !edit && !!d.title;
@@ -7682,7 +7674,7 @@ class App {
     return (
       <Page title={reply ? "檢舉留言" : "檢舉貼文"} onBack={() => this.back()}>
         <Section title={reply ? "要檢舉的留言" : "要檢舉的貼文"}>
-          <div class="nt-list"><div class="nt"><div class="nt-text">{esc(notePlain(n.x))}</div></div></div>
+          <div class="nt-list"><div class="nt"><div class="nt-text">{this.noteBody(n.x)}</div></div></div>
         </Section>
         <Section title="原因" hint="同一則被 2 個人檢舉劇透會自動摺疊，被 3 個人檢舉會自動隱藏。檢舉是匿名的。">
           {REPORT_REASONS.map((r) => (

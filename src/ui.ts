@@ -412,6 +412,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nw-sp{flex:1;min-width:0}
 .nw-go{padding:0 18px;font-size:var(--t-sub);font-weight:700;color:var(--fg2)}
 .nw-go.on{background:var(--accent);color:#fff}
+.btn.nw-del{display:flex;align-items:center;justify-content:center;width:100%}
 .nw-dots{display:block;width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:-7px 0 0 currentColor,7px 0 0 currentColor}
 .cmp.nw-cmp{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;border-radius:0;background:none}
 .content.nw-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:var(--gap-s) var(--gut) var(--gap-m)}
@@ -938,15 +939,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-faces .av:first-child{margin-left:0}
 .trailer .sm{display:none}
 @media(max-width:359px){.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
-/* 討論區按鈕（有貼文時）：框不夠寬就照順序收起頭像（三位 → 兩位 → 一位）→ 圖示 → 「討論區」三個字，則數一定完整留在框裡。
+/* 討論區按鈕（有貼文時）：框不夠寬就照順序收起頭像（三位 → 兩位 → 一位，換成圖示）→ 「討論區」三個字（圖示留著，寬度之間不會一下有圖示一下沒有），則數一定完整留在框裡。
    之前內容比框寬時是往兩邊凸出去（頭像蓋到分享鍵、則數超出右邊對齊線）。數字是框的內容寬度（不含左右內距）；不支援的舊瀏覽器照上面的寫法 */
 .hero-talk{container-type:inline-size}
 .hero-talk b{flex:none}
 @container (max-width:130.9px){.hero-talk:not(.zero) .hero-faces .av:nth-child(n+3){display:none}}
 @container (max-width:115.9px){.hero-talk:not(.zero) .hero-faces .av:nth-child(n+2){display:none}}
 @container (max-width:100.9px){.hero-talk:not(.zero) .hero-faces{display:none}.hero-talk:not(.zero) svg.bub.alt{display:block}}
-@container (max-width:94.9px){.hero-talk:not(.zero) svg.bub,.hero-talk:not(.zero) svg.bub.alt{display:none}}
-@container (max-width:72.9px){.hero-talk:not(.zero)>span{display:none}.hero-talk:not(.zero) svg.bub,.hero-talk:not(.zero) svg.bub.alt{display:block}}
+@container (max-width:94.9px){.hero-talk:not(.zero)>span:not(.hero-faces){display:none}}
 .hero-report:active{opacity:.6}
 .hero-stream{display:block;min-width:0;padding:0;background:none;color:var(--accent);font-size:var(--t-sub2);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-stream:active{opacity:.6}
