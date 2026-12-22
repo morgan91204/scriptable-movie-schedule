@@ -1488,6 +1488,8 @@ export async function social(hub, path, b) {
     return json({ ok: true, list: items.slice(0, 80) });
   }
   if (op === "mine") {
+    // one = 只要某一部片的那一筆（片單超過 100 筆時，App 照片名鍵補讀較早的片）：只讀自己的一列，回應帶 one 讓 App 分得出伺服器認得這個參數
+    if (b.one) { const r = okKey(m) ? one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, m) : null; return json({ ok: true, one: 1, list: r ? [entryFull(sql, uid, r)] : [] }); }
     const offset = Math.max(0, Number(b.offset) || 0);
     return json({ ok: true, list: all(sql, "SELECT * FROM entries WHERE uid = ? ORDER BY at DESC LIMIT 100 OFFSET ?", uid, offset).map((r) => entryFull(sql, uid, r)), total: counts(sql, uid, false).films });
   }

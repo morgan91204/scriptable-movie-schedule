@@ -938,6 +938,15 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-faces .av:first-child{margin-left:0}
 .trailer .sm{display:none}
 @media(max-width:359px){.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
+/* 討論區按鈕（有貼文時）：框不夠寬就照順序收起頭像（三位 → 兩位 → 一位）→ 圖示 → 「討論區」三個字，則數一定完整留在框裡。
+   之前內容比框寬時是往兩邊凸出去（頭像蓋到分享鍵、則數超出右邊對齊線）。數字是框的內容寬度（不含左右內距）；不支援的舊瀏覽器照上面的寫法 */
+.hero-talk{container-type:inline-size}
+.hero-talk b{flex:none}
+@container (max-width:130.9px){.hero-talk:not(.zero) .hero-faces .av:nth-child(n+3){display:none}}
+@container (max-width:115.9px){.hero-talk:not(.zero) .hero-faces .av:nth-child(n+2){display:none}}
+@container (max-width:100.9px){.hero-talk:not(.zero) .hero-faces{display:none}.hero-talk:not(.zero) svg.bub.alt{display:block}}
+@container (max-width:94.9px){.hero-talk:not(.zero) svg.bub,.hero-talk:not(.zero) svg.bub.alt{display:none}}
+@container (max-width:72.9px){.hero-talk:not(.zero)>span{display:none}.hero-talk:not(.zero) svg.bub,.hero-talk:not(.zero) svg.bub.alt{display:block}}
 .hero-report:active{opacity:.6}
 .hero-stream{display:block;min-width:0;padding:0;background:none;color:var(--accent);font-size:var(--t-sub2);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-stream:active{opacity:.6}

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.22-1318
+// @movie-schedule-app 電影行程 v2026.12.22-1930
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1191,6 +1191,15 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-faces .av:first-child{margin-left:0}
 .trailer .sm{display:none}
 @media(max-width:359px){.trailer .lg,.hero-faces{display:none}.trailer .sm{display:inline}.hero-talk .bub.alt{display:block}}
+/* 討論區按鈕（有貼文時）：框不夠寬就照順序收起頭像（三位 → 兩位 → 一位）→ 圖示 → 「討論區」三個字，則數一定完整留在框裡。
+   之前內容比框寬時是往兩邊凸出去（頭像蓋到分享鍵、則數超出右邊對齊線）。數字是框的內容寬度（不含左右內距）；不支援的舊瀏覽器照上面的寫法 */
+.hero-talk{container-type:inline-size}
+.hero-talk b{flex:none}
+@container (max-width:130.9px){.hero-talk:not(.zero) .hero-faces .av:nth-child(n+3){display:none}}
+@container (max-width:115.9px){.hero-talk:not(.zero) .hero-faces .av:nth-child(n+2){display:none}}
+@container (max-width:100.9px){.hero-talk:not(.zero) .hero-faces{display:none}.hero-talk:not(.zero) svg.bub.alt{display:block}}
+@container (max-width:94.9px){.hero-talk:not(.zero) svg.bub,.hero-talk:not(.zero) svg.bub.alt{display:none}}
+@container (max-width:72.9px){.hero-talk:not(.zero)>span{display:none}.hero-talk:not(.zero) svg.bub,.hero-talk:not(.zero) svg.bub.alt{display:block}}
 .hero-report:active{opacity:.6}
 .hero-stream{display:block;min-width:0;padding:0;background:none;color:var(--accent);font-size:var(--t-sub2);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-stream:active{opacity:.6}
@@ -2796,7 +2805,13 @@ var CHANGELOG = [
       { kind: "better", text: "還沒正式上映、只是先排了搶先場、口碑場、海報場的片，不再寫「上映中」：清單上標「搶先場」和真正的上映日，電影頁也寫上映日。這種片場次結束後會留在即將上映，到上映日為止" },
       { kind: "better", text: "影展片之後要在院線上映的，影展片那一頁會寫上映日，下面多一列可以直接到院線的頁面" },
       { kind: "better", text: "清單、搜尋結果、收藏上的上映日，不是今年的會寫出年份（例如「2027/2/26 上映」），不會被看成今年" },
-      { kind: "better", text: "電影頁籤的搜尋：切到影展時搜尋的字會留著（以前只有現正上映、即將上映、歷年電影之間會留），找不到時會寫是哪一類找不到" }
+      { kind: "better", text: "電影頁籤的搜尋：切到影展時搜尋的字會留著（以前只有現正上映、即將上映、歷年電影之間會留），找不到時會寫是哪一類找不到" },
+      { kind: "better", text: "討論區刪除貼文、留言，和刪除草稿之前會先問一次（以前按了就刪，救不回來）" },
+      { kind: "better", text: "從通知點進討論區，會開到被回覆、被推的那一則（以前貼文開頭有粗體、防雷或換行時會找不到）；討論區、電影頁的「草稿：…接著寫」點了直接開那篇草稿" },
+      { kind: "better", text: "發文頁的提示照實際狀況寫：沒寫心得、只存了分數和觀影紀錄時不再說「已發佈」；貼文發出去但後面沒存好時會說清楚，再按一次發佈就補上。編輯貼文時「刪除這則貼文」移到最下面" },
+      { kind: "better", text: "看過的片超過 100 部的人：較早記的片，電影頁、發文頁、我的紀錄也認得了（以前會被當成沒記過）" },
+      { kind: "better", text: "分享出去的貼文頁：那位片友在同一部片發了不只一則時，多一列可以看全部" },
+      { kind: "better", text: "一些小地方：電影頁的特典列記過會寫「已記幾件」；記錄特典選片時找得到台灣資料以外的片；首頁「看完了嗎」的日期補上斜線；評分卡的貼文預覽、檢舉頁不再露出格式記號和防雷的內容；取消評分、分享特典照片的說明改成跟實際一樣；討論區按鈕上的則數不再凸出框外" }
     ]
   },
   {
