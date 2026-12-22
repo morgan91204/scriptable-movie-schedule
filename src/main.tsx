@@ -881,36 +881,6 @@ class App {
       </Section>
     );
   }
-  /** 清單裡搜尋、這一類找不到時：不停在空畫面，直接把其他分類找到的列在下面（使用者定的，2026-12）。
-   *  每一類先列 3 筆，最下面一列帶到首頁的全域搜尋看全部；其他分類也沒有才寫「找不到」。
-   *  here = 現在在哪一類；這一類自己也有（被篩選條件擋掉的）就標「不限篩選」 */
-  async elsewhere(q: string, here: "now" | "soon" | "year"): Promise<string> {
-    const NAME = { now: "現正上映", soon: "即將上映", year: "歷年電影" }[here];
-    if (!this.favJob || this.favJob.q !== q) this.favJob = { q, job: globalSearch(q, []) };
-    const job = this.favJob.job;
-    const hits = await Promise.race([job.catch(() => null), sleep(this.rerendering ? 0 : 400).then(() => undefined)]);
-    if (hits === undefined) { this.late = [...(this.late || []), job.catch(() => null)]; return <Note text="正在其他分類找…" />; }
-    const total = hits ? hits.now.length + hits.soon.length + hits.year.length + hits.fest.length : 0;
-    if (!hits || !total) return <>{this.searchAllLink(q)}<div class="empty-near"><Empty icon="🎞" text="找不到相符的電影" /></div></>;
-    const N = 3;
-    const thumb = await this.listThumbs([
-      ...hits.now.slice(0, N).map((m) => ({ key: "now|" + m.slug, job: this.posterJobOf.movie(m) })),
-      ...hits.soon.slice(0, N).map((e) => ({ key: "soon|" + e.key, job: this.posterJobOf.soon(e) })),
-      ...hits.year.slice(0, N).map((x) => ({ key: "year|" + x.name + "|" + x.release, job: this.posterJobOf.box(x) })),
-      ...hits.fest.slice(0, N).map(({ f, film }) => ({ key: "fest|" + f.id + "|" + film.id, job: this.posterJobOf.fest(film) })),
-    ], 300);
-    const ttl = (id: string, name: string, n: number) => `${name}（${n}）${id === here ? "・不限篩選" : ""}`;
-    return (
-      <>
-        <Note text={`${NAME}${hits[here].length ? "照現在的篩選" : "裡"}沒有「${q}」，${hits[here].length ? "不限篩選和其他分類" : "其他分類"}找到 ${total} 筆。`} />
-        {hits.now.length ? <Section title={ttl("now", "現正上映", hits.now.length)}>{hits.now.slice(0, N).map((m) => <Item thumb={thumb("now|" + m.slug)} title={m.title} subtitle={movieLines(m).filter(Boolean).join("\n")} tag={nowTag(m)} chevron onTap={() => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`)} />)}</Section> : null}
-        {hits.soon.length ? <Section title={ttl("soon", "即將上映", hits.soon.length)}>{hits.soon.slice(0, N).map((e) => <Item thumb={thumb("soon|" + e.key)} title={e.title} subtitle={e.lines.filter(Boolean).join("\n")} chevron onTap={e.m ? () => this.go(() => this.movieView(e.m!, ""), `讀取《${e.title}》的放映影城…`) : e.u ? () => this.go(() => this.soonMovieView(e.u!), `讀取《${e.title}》…`) : undefined} />)}</Section> : null}
-        {hits.year.length ? <Section title={ttl("year", "歷年電影", hits.year.length)}>{hits.year.slice(0, N).map((x) => <Item thumb={thumb("year|" + x.name + "|" + x.release)} title={x.name} subtitle={[boxIsRerun(x) ? "重映" : boxHasLaterRun(x) ? "首映" : "", String(x.release || "").slice(0, 10).replace(/-/g, "/") + " 上映", `票房 ${money(x.total)}`].filter(Boolean).join("｜")} chevron onTap={() => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`)} />)}</Section> : null}
-        {hits.fest.length ? <Section title={`影展（${hits.fest.length}）`}>{hits.fest.slice(0, N).map(({ f, film }) => <Item thumb={thumb("fest|" + f.id + "|" + film.id)} title={film.title} subtitle={`${f.start.slice(0, 4)} ${f.name}`} chevron onTap={() => this.go(() => this.festivalFilmView(f, film))} />)}</Section> : null}
-        <Section><Item icon="🔎" title={`看全部 ${total} 筆結果`} subtitle="影城、影人也一起找" accent onTap={() => { this.homeQuery = q; this.switchTab("home"); }} /></Section>
-      </>
-    );
-  }
   // ── 片庫：場次、票房資料裡沒有的片，從 TMDB 找；點開才建檔，建了就固定 ──
   catJob: { q: string; job: Promise<CatalogCandidate[]> } | null = null; // 首頁搜尋：同一個字在所有電影（TMDB）裡找到的
   /** 點開一筆 TMDB 的搜尋結果。先問它是 IMDb 的哪一部：場次、票房資料裡有同一部（管理員或資料流程認定的 IMDb 編號相同）就開那一頁，不另外建檔。
@@ -9562,7 +9532,6 @@ class App {
         />
       );
     };
-    const elseHtml = !every.length && this.movieQuery.trim() ? await this.elsewhere(this.movieQuery.trim(), sc) : "";
     return (
       <Page title="依電影找場次" subtitle={barSub(board.title)} onBack={() => this.back()}>
         {this.movieModeChips()}
@@ -9623,7 +9592,8 @@ class App {
           </Section>
         ) : null}
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
-        {every.length ? (this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null) : this.movieQuery.trim() ? elseHtml : <Empty icon="🎞" text="找不到相符的電影" />}
+        {this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
+        {every.length ? null : <div class={this.movieQuery.trim() ? "empty-near" : ""}><Empty icon="🎞" text="找不到相符的電影" /></div>}
         {/* 票房排行只有官方那一週有紀錄的片：新上映的還不在裡面，上面先講一聲，點了換到「所有電影」 */}
         {board.restAll && rows.length && !this.movieQuery.trim() ? <Section><Item title={`另有 ${board.restAll} 部上映中的片還沒有票房資料`} subtitle={`${board.restNew ? `其中 ${board.restNew} 部是這一週之後才上映的新片。` : ""}排在最下面；點這裡看所有電影`} onTap={() => { this.sortBy[sc] = "cinemas"; this.ascBy[sc] = false; }} /></Section> : null}
         {rows.length ? <Section title={board.title} hint={board.footer}>{rows.map(item)}</Section> : null}
@@ -9732,7 +9702,6 @@ class App {
         />
       );
     };
-    const elseHtml = !list.length && this.movieQuery.trim() ? await this.elsewhere(this.movieQuery.trim(), "soon") : "";
     return (
       <Page title="依電影找場次" subtitle={`即將上映 ${board.total} 部｜${board.open} 部可查場次`} onBack={() => this.back()}>
         {this.movieModeChips()}
@@ -9768,7 +9737,8 @@ class App {
           );
         })}
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
-        {list.length ? null : this.movieQuery.trim() ? elseHtml : <Empty icon="🎞" text="找不到相符的電影" />}
+        {list.length || !this.movieQuery.trim() ? null : this.searchAllLink(this.movieQuery.trim())}
+        {list.length ? null : <div class={this.movieQuery.trim() ? "empty-near" : ""}><Empty icon="🎞" text="找不到相符的電影" /></div>}
         {list.length && this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
       </Page>
     );
