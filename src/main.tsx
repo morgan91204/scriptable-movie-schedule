@@ -1654,18 +1654,19 @@ class App {
   }
   async diaryRead(force: boolean): Promise<DiaryEntry[]> {
     const r = await social<{ list: DiaryEntry[] }>("mine");
-    this.diaryMem = { at: Date.now(), list: r.list || [] }; this.diaryBad = false;
+    this.diaryMem = { at: Date.now(), list: r.list || [] }; this.diaryBad = this.diaryErr = false;
     this.diaryMore = (r.list || []).length >= 100; // 伺服器一次只給最近 100 筆：更早的要用 myEntry 照片名鍵補讀
     if (force) this.diaryMiss = {};
     return this.diaryMem.list;
   }
+  diaryErr = false; // 剛才要重讀自己的片單卻讀不到（手上那份過期了）
   diaryAsk: Record<string, 1> = {}; // 評分卡：正在背景補讀的片
   diaryMore = false; // 自己的片單超過 100 筆（myDiary 拿到的只是最近 100 筆）
   diaryMiss: Record<string, number> = {}; // 補讀過、確定沒有紀錄的片（一分鐘內不重問）
   /** 自己在某一部片的那一筆。片單超過 100 筆時，較早的片不在 myDiary 裡：向伺服器只拿這一筆（讀一列），拿到就放進記憶體那一份，
    *  其他照 diaryMem 找的地方也認得。不這樣做的話，較早記的片會被當成沒記過（發文時把原本的觀影蓋掉、電影頁說沒看過） */
   async myEntry(k: string): Promise<DiaryEntry | null> {
-    const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
+    const list = await this.myDiary().catch(() => { this.diaryErr = true; return [] as DiaryEntry[]; });
     const hit = list.find((e) => e.k === k) || null;
     if (hit || !k || !this.diaryMore || !signedIn()) return hit;
     if (this.diaryMiss[k] && Date.now() - this.diaryMiss[k] < 60e3) return null;
@@ -1674,6 +1675,15 @@ class App {
     const e = r.one ? (r.list || []).find((x) => x.k === k) || null : null; // 舊版伺服器不認 one（回的是最近 100 筆）：當作沒有
     if (!e) { this.diaryMiss[k] = Date.now(); return null; }
     if (this.diaryMem && !this.diaryMem.list.some((x) => x.k === k)) this.diaryMem.list.push(e);
+    return e;
+  }
+  /** 改紀錄之前用：一定重讀，讀不到就丟出錯誤（myEntry 讀不到和沒有都回 null，只能拿來顯示） */
+  async entrySure(k: string): Promise<DiaryEntry | null> {
+    const hit = (await this.myDiary(true)).find((x) => x.k === k) || null;
+    if (hit || !this.diaryMore) return hit;
+    const r = await social<{ list: DiaryEntry[]; one?: number }>("mine", { m: k, one: 1 });
+    const e = r.one ? (r.list || []).find((x) => x.k === k) || null : null;
+    if (e && this.diaryMem && !this.diaryMem.list.some((x) => x.k === k)) this.diaryMem.list.push(e);
     return e;
   }
   /** 用片名開那部片的頁面（上映中、即將上映、已下檔、影展片都找得到） */
@@ -3918,6 +3928,8 @@ class App {
     if (!this.giftDraft || this.giftDraft.key !== dkey) {
       const d: GiftDraft = { key: dkey, imdb: "", wall: [], err: "", tmdb: 0, keep: null, shared: [], own: {}, load: "", fail: "", why: 0, open: false, more: !!(g && (g.name || g.hall)) };
       // 改自己上傳的照片：先問那張現在有沒有分享（讀不到就當不知道，存的時候不動它）
+      // 別台剛改過這一件的話，先換成最新的內容（送出時是整件送，拿舊的會蓋掉）
+      if (g) { const now = await this.myGifts(true).catch(() => null), x = now && now.find((y) => y.id === g.id); if (x) Object.assign(g, x); }
       if (g && giftMine(g.img)) d.own = ((await social<{ own: Record<string, boolean> }>("gift-shared", { m: k }).catch(() => null)) || { own: {} }).own || {};
       this.giftDraft = d;
     }
@@ -3942,7 +3954,7 @@ class App {
     // 尺寸：清單裡有的直接選；自己填的（x:文字）選「其他」並把字放回輸入框
     const cut = (z: string): [string, string] => (z.startsWith(GIFT_SIZE_CUSTOM) ? ["other", z.slice(GIFT_SIZE_CUSTOM.length)] : [z || "unknown", ""]);
     const [sizeB, textB] = cut(base.size), [sizeId, text0] = cut(v0.size), sizeText = kp ? kp.sizeText || "" : text0;
-    const own0 = giftMine(base.img), knownOwn = !own0 || base.img in d.own, shareB = own0 && knownOwn ? (d.own[base.img] ? "1" : "0") : "1";
+    const own0 = giftMine(base.img), knownOwn = !own0 || base.img in d.own, shareB = !own0 ? "1" : knownOwn ? (d.own[base.img] ? "1" : "0") : ""; // 空的 = 不知道原本有沒有分享：不送、也不替他勾
     const share0 = kp && kp.share ? kp.share : shareB;
     // 有沒有改過：跟打開這頁時的內容比（畫面上的 __gwCan 用同一種寫法比，決定右上角要不要變淡）
     const sig = (x: Record<string, string>) => [x.kind || "", x.kind === "poster" ? x.size || "" : "", x.kind === "poster" && x.size === "other" ? String(x.sizeText || "").trim() : "", x.hall || "", String(x.name || "").trim(), String(x.cinema || "").trim(), x.d || "", x.img || "", /i\.ibb\.co/.test(x.img || "") ? x.share || "" : ""].join("|");
@@ -3992,7 +4004,7 @@ class App {
       if (g && !changed(v)) { await this.ui.toast("沒有改任何地方。"); return; }
       const tidy = (x: string) => String(x || "").replace(/\s+/g, " ").trim(), imgs = String(v.img || "").split(",").filter(Boolean);
       const body: GiftBody = { m: k, title, kind: v.kind, size: v.kind !== "poster" ? "" : v.size === "other" && tidy(v.sizeText) ? GIFT_SIZE_CUSTOM + tidy(v.sizeText) : String(v.size || ""), hall: String(v.hall || ""), name: tidy(v.name), cinema: tidy(v.cinema), d: String(v.d || ""), imgs, imdb: d.imdb,
-        ...(imgs.length === 1 && imgs[0] === base.img && !knownOwn ? {} : { share: String(v.share || "1") === "1" }) };
+        ...(imgs.length === 1 && imgs[0] === base.img && !knownOwn ? {} : { share: String(v.share ?? "1") === "1" }) };
       if (noteHasContact(body.name) || noteHasContact(body.cinema)) { await this.ui.toast("名稱、影城不能放網址或聯絡方式"); return; }
       this.settings.giftKind = v.kind; saveSettings(this.settings);
       if (opts.join) {
@@ -4021,7 +4033,7 @@ class App {
       this.giftMem = null; this.meMem = null; this.giftDraft = null;
       await Promise.all([this.myGifts(true).catch(() => []), g ? null : this.myDiary(true).catch(() => { this.diaryMem = null; })]); // 回到上一頁時件數就是新的
       this.back();
-      await this.ui.toast(g ? "已儲存" : r && !r.gifts.length ? "這張照片已經記過了" : `已記下 ${want} 件特典${r && r.added ? "，這部片也記進看過了" : ""}`);
+      await this.ui.toast(g ? "已儲存" : r && !r.gifts.length ? "這張照片已經記過了" : `已記下 ${(d.ids ? ((this.giftMem as Gift[] | null) || []).filter((y) => y.k === k && d.ids!.indexOf(y.id) < 0).length : 0) || want} 件特典${r && r.added ? "，這部片也記進看過了" : ""}`);
     };
     const discard = () => { this.giftDraft = null; this.back(); };
     const leave = (v?: Record<string, string>) => { if (v && changed(v)) { d.keep = v; this.leaveAsk = "gift"; return; } discard(); };
@@ -4134,7 +4146,7 @@ class App {
     await dataReady();
     const k = known ? known.k : dataKey(title);
     const e = (await this.myEntry(k)) || (this.diaryMem ? null : known) || null;
-    const lost = !this.diaryMem || (!e && this.diaryMore && !this.diaryMiss[k]); // 沒讀到，不是沒有
+    const lost = !this.diaryMem || (!e && this.diaryErr) || (!e && this.diaryMore && !this.diaryMiss[k]); // 沒讀到，不是沒有
     const allGifts = lost ? null : await this.myGifts().catch(() => null);
     if (!this.pageRoute) { const id = fidKnown(title); this.pageRoute = `m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}&rec=1`; } // 換新版後開回這一頁
     if (lost || !allGifts)
@@ -4172,8 +4184,9 @@ class App {
     const rest = mineGifts.filter((g) => at(g) < 0);
     const me = this.meNow(), shy = !!(me && me.user && !me.user.pub), named = !!(me && me.user);
     const setPriv = async (on: boolean, undo: boolean) => {
-      const r = await this.saveWatch(title, { priv: on }, "");
-      if (!r) return;
+      let why = "";
+      const r = (await this.saveWatch(title, { priv: on }, "", (msg) => { why = msg; })) || (await this.entrySure(k).catch(() => null)); // 沒收到回應：重讀，照伺服器現在的設定顯示
+      if (!r) { await this.ui.toast(`沒有改成${/failed to fetch|load failed|networkerror|network connection/i.test(why) || !why ? "（連不上網路）" : `（${why.replace(/。$/, "")}）`}，請再按一次`); return; }
       this.postsDirty();
       if (!!r.priv !== on) { await this.ui.toast("沒有改成，請再按一次"); return; }
       const say = on ? "已設成只有自己看得到" : shy ? "已改回只有追蹤你的片友看得到" : "已改回公開";
@@ -8573,7 +8586,8 @@ class App {
     try {
       // 以伺服器回的那一筆為準更新畫面（不是「送出去了就當成功」）；觀影方式沒有真的存進去就明講
       const r = await social<{ entry: DiaryEntry | null }>("entry", { m: k, title, ...body });
-      const list = (this.diaryMem ? this.diaryMem.list : []).filter((x) => x.k !== k);
+      const old = (this.diaryMem ? this.diaryMem.list : []).find((x) => x.k === k), list = (this.diaryMem ? this.diaryMem.list : []).filter((x) => x.k !== k);
+      if (r.entry && old && r.entry.pn === undefined && old.pn !== undefined) r.entry.pn = old.pn; // 這個回應不帶貼文數：沿用原本的
       this.diaryMem = { at: Date.now(), list: r.entry ? [r.entry, ...list] : list };
       dropNotesCache(title); this.feedMem = this.postsMem = null; this.postMem = null; // 討論區、動態上那則貼文顯示的觀影紀錄是同一筆：下次打開重讀
       const want = Array.isArray(body.how) ? (body.how as string[]).slice().sort().join(",") : null;
@@ -8680,7 +8694,7 @@ class App {
         <button class="lg-del" onTap={(v: Record<string, string>) => { keep(v); d.sure = true; }}>刪除這一次</button>
         {d.sure ? this.askDlg({
           title: "刪除這一次？", ok: "刪除", onCancel: () => { d.sure = false; }, onOk: del,
-          text: !b.only || (e && (e.s || posts)) ? `${[day, place].filter(Boolean).join("・") || "沒有日期的"}${place ? "" : day ? " " : ""}這一次的紀錄會刪掉，不能復原。${b.only ? `${e && e.s ? "分數" : "貼文"}還在，這部片會留在看過裡（沒有日期）。` : ""}` : `這部片會從看過裡消失。${gifts ? `特典 ${gifts} 件會留著。` : ""}`,
+          text: !b.only || (e && (e.s || posts || gifts)) ? `${[day, place].filter(Boolean).join("・") || "沒有日期的"}${place ? "" : day ? " " : ""}這一次的紀錄會刪掉，不能復原。${b.only ? `${e && e.s ? "分數" : posts ? "貼文" : `特典 ${gifts} 件`}還在，這部片會留在看過裡（沒有日期）。` : ""}` : "這部片會從看過裡消失。",
         }) : null}
         <div class="lg-pill" role="status">儲存中…</div>
       </Page>
@@ -8767,27 +8781,30 @@ class App {
     });
   }
   /** 一鍵記「今天看的」：這部片只記過「看過」、什麼都沒填的補在那一次，其他的新增一次。提示附「復原」 */
-  markLost = ""; // 「今天看的」沒收到回應、也還沒重讀成功的那部片：再按之前一定先重讀
   async markToday(title: string): Promise<void> {
     if (this.postBusy) return;
     this.postBusy = true;
     try {
       await dataReady();
-      if (this.markLost === title) { try { await this.myDiary(true); this.markLost = ""; } catch (_) { await this.ui.toast("連不上網路，請再按一次。"); return; } }
-      const day = todayTPE(), e = await this.myEntry(dataKey(title)), vs = viewingsOf(e);
-      if (vs.some((v) => v.seen === day)) return;
+      // 一定先跟伺服器要最新的：讀不到就不送（把「讀不到」當成「沒記過」會蓋掉原本那次），上一次其實存進去了、別台剛記過也認得出來
+      const k = dataKey(title), e = await this.entrySure(k).catch(() => undefined);
+      if (e === undefined) { await this.ui.toast("連不上網路，請再按一次。"); return; }
+      const day = todayTPE(), vs = viewingsOf(e);
+      if (vs.some((v) => v.seen === day)) { this.postsDirty(); await this.ui.toast("今天這次已經記好了"); return; }
+      if (vs.length >= VIEWS_MAX) { await this.ui.toast(`一部片最多記 ${VIEWS_MAX} 次`); return; }
       const bare = vs.length === 1 && !/^\d{4}-/.test(vs[0].seen) && !vs[0].loc && !vs[0].w.length && !(e!.how || []).length;
       let bad = "";
       const r = await this.saveWatch(title, { seen: day, vi: bare || !vs.length ? 0 : "new" }, "", (msg) => { bad = msg; });
       if (!r) { // 沒收到回應：可能其實存進去了，重讀一次再決定要不要再按
-        const now = viewingsOf(((await this.myDiary(true).catch(() => { this.markLost = title; return null; })) || []).find((x) => x.k === dataKey(title)));
+        const now = viewingsOf((await this.entrySure(k).catch(() => null)) || null);
         if (!now.some((v) => v.seen === day)) { await this.ui.toast(`沒存成功${bad ? `（${/failed to fetch|load failed|networkerror|network connection/i.test(bad) ? "連不上網路" : bad.replace(/。$/, "")}）` : ""}，請再按一次。`); return; }
       }
       this.postsDirty();
       await this.ui.toastAct(`已記下 ${this.dayShort(day)} 這次`, "復原", () => {
         (async () => {
-          const i = viewingsOf(await this.myEntry(dataKey(title))).findIndex((v) => v.seen === day);
-          if (i < 0) return;
+          // 只拿掉剛才新增的那一次（今天、沒有地點和片友）；同一天有別次、或剛才那次已經補了東西，就不猜
+          const now = viewingsOf((await this.entrySure(k).catch(() => null)) || null), mine = now.map((v, i) => (v.seen === day && !v.loc && !v.w.length ? i : -1)).filter((i) => i >= 0), i = mine[0];
+          if (mine.length !== 1) { await this.ui.toast("沒有復原成功，可以到「我的紀錄」改。"); return; }
           const back = await this.saveWatch(title, bare ? { seen: "?", vi: i } : { vdel: 1, vi: i }, "", () => undefined);
           this.postsDirty();
           await this.ui.toast(back === undefined ? "沒有復原成功，可以到「我的紀錄」改。" : "已復原");
@@ -8987,7 +9004,7 @@ class App {
   noteBlock(title: string, c: Community): string {
     const k = communityKey(title), n = c.notes || 0, list = notesCached(title);
     if (!n) return <div class="cm-row"><b>討論區</b><span>還沒有人發貼文</span></div>;
-    if (!list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => this.redrawSoon()).catch(() => undefined); } // 跟海報旁邊「討論區」按鈕的頭像同一份，只讀一次
+    if (!list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => { if (notesCached(title)) this.noteLoading[k] = false; return this.redrawSoon(); }).catch(() => undefined); } // 跟海報旁邊「討論區」按鈕的頭像同一份，只讀一次
     const pv = list ? list.notes.filter((x) => !x.r && !x.del && !x.hidden && !x.sp && !x.bk && (x.p || 0) > NOTE_FOLD_AT).sort((a, b) => b.at - a.at)[0] : undefined;
     const posts = list ? list.notes.filter((x) => !x.r && !x.del).length : 0; // c.notes 連留言一起算，不拿來寫「貼文 N 則」
     const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取貼文…"); };
@@ -9011,7 +9028,8 @@ class App {
     if (wait) return <div class="cm-row"><b>我的紀錄</b><span>讀取中…</span></div>;
     if (!e) return "";
     const vs = viewingsOf(e), day = vs.length && /^\d{4}-/.test(vs[0].seen) ? this.dayShort(vs[0].seen) : "", n = Math.max(e.vn || 0, vs.length);
-    const pn = e.pn || (e.x ? 1 : 0), me = this.meNow(), shy = !!(me && me.user && !me.user.pub);
+    const nl = notesCached(title), pn = nl ? nl.notes.filter((x) => x.mine && !x.r && !x.del).length : e.pn || (e.x ? 1 : 0); // 貼文讀好了就照實際的數
+    const me = this.meNow(), shy = !!(me && me.user && !me.user.pub);
     const parts = [n > 1 ? `看過 ${n} 次${day ? `・最近 ${day}` : ""}` : day ? `看過 ${day}` : "看過（沒有日期）", pn ? `貼文 ${pn} 則` : "", e.gn ? `特典 ${e.gn} 件` : ""].filter(Boolean);
     return (
       <button class="cm-row cm-mine" onTap={() => this.go(() => this.entryView(title), "讀取中…")}>
@@ -9354,7 +9372,7 @@ class App {
     if (!c) return undefined;
     const k = communityKey(title), n = c.notes || 0;
     const list = n ? notesCached(title) : null;
-    if (n && !list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => this.redrawSoon()).catch(() => undefined); }
+    if (n && !list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => { if (notesCached(title)) this.noteLoading[k] = false; return this.redrawSoon(); }).catch(() => undefined); }
     const seen = new Set<string>(), faces: string[] = [];
     for (const x of (list ? list.notes : []).filter((x) => !x.r && !x.del && !x.hidden && x.by).sort((a, b) => b.at - a.at)) {
       if (faces.length >= 3 || seen.has(x.by!.name)) continue;
@@ -10432,6 +10450,8 @@ class App {
     const pr = foregroundTask(movieRatings(film.title).catch(() => null));
     const r = await Promise.race([pr, sleep(this.rerendering ? 0 : 400).then(() => undefined)]);
     if (r === undefined) this.late = [pr];
+    const pf = this.friendsOf(film.title); // 評分卡的「你追蹤的人」
+    if ((await Promise.race([pf, sleep(this.rerendering ? 0 : 300).then(() => undefined)])) === undefined) this.late = [...(this.late || []), pf];
     const pick = (x: FestivalSession) => {
       const cinema = festivalCinema(x, this.cinemas, f);
       const version: Version = { label: festivalPlace(x), times: [x.time] };
