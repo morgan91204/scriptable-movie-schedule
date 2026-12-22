@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-0100
+// @movie-schedule-app 電影行程 v2026.12.23-0107
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1803,6 +1803,56 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
    中文字的筆畫在字框正中間，筆畫的中心量出來在基線上方約 0.35em；所以 --s 倍字高的圖示，底邊放在基線上方 (0.35 − s/2)em，圖示中心就對到字的中心 */
 .ic-em{--s:1;display:inline-block;width:calc(var(--s)*1em);height:calc(var(--s)*1em);vertical-align:calc((.35 - var(--s)/2)*1em);font-style:normal;flex:none}
 .ic-em svg{display:block;width:100%;height:100%}
+/* 徽章：齒邊圓章。顏色深淺色各一套（小的那種放在深色底上，午夜藍要亮一點才看得到） */
+.bdg-s{display:block;flex:none}
+.bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#14295f}
+@media(prefers-color-scheme:dark){.bdg-first .bg{fill:#3568ee}.bdg-moon .bg{fill:#2a4796}}
+.bdg-m{--s:1.15;margin-left:.3em}
+.us-name .bdg-m,.pf-name .bdg-m{--s:1}
+.nm-b{display:flex;align-items:baseline;min-width:0}
+.nm-b>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm-b>i{flex:none;font-style:normal}
+.bdg-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-note);width:100%;padding:14px var(--inset);text-align:left;color:var(--fg)}
+.bdg-i{display:flex;align-items:center;gap:10px;min-width:0}
+.bdg-i .bdg-s{width:44px;height:44px}
+.tone-r .chips{padding:0;margin-top:var(--gap-s)}
+.bdg-i b,.bdg-i .bdg-t>span,.bdg-i div>span{display:block}
+.bdg-i b{font-size:var(--t-sub);font-weight:700;line-height:1.35}
+.bdg-i .bdg-t>span,.bdg-i div>span{font-size:var(--t-foot);line-height:1.35;color:var(--fg2)}
+@media(max-width:359px){.bdg-row{gap:8px}.bdg-i{gap:8px}.bdg-i .bdg-s{width:34px;height:34px}.bdg-i .bdg-t b{font-size:var(--t-sub2)}}
+.bdg-i.off .bdg-s,.bdg-c.off .bdg-s{filter:grayscale(1);opacity:.45}
+.bdg-c{display:flex;align-items:center;gap:14px;padding:14px var(--inset)}
+.bdg-c+.bdg-c{border-top:1px solid var(--line)}
+.bdg-c .bdg-s{width:64px;height:64px}
+.bdg-c>div{flex:1;min-width:0}
+.bdg-c b,.bdg-c span{display:block;line-height:1.4}
+.bdg-c b{font-size:var(--t-call);font-weight:700}
+.bdg-c span{font-size:var(--t-foot);color:var(--fg2)}
+.bdg-p{display:block;height:6px;margin:6px 0;border-radius:3px;background:var(--chip);overflow:hidden}
+.bdg-p>i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.sh.bdg-up{height:auto;padding:0 var(--gut) calc(var(--gap-m) + env(safe-area-inset-bottom))}
+.bdg-uh{display:flex;align-items:center;gap:14px;margin:var(--gap-s) 0 var(--gap-note)}
+.bdg-uh .bdg-s{width:76px;height:76px}
+.sh.in .bdg-uh .bdg-s{animation:bdgpop .5s .18s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes bdgpop{from{transform:scale(.4) rotate(-25deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sh.in .bdg-uh .bdg-s{animation:none}}
+.bdg-uh span,.bdg-uh b{display:block;line-height:1.3}
+.bdg-uh span{font-size:var(--t-foot);color:var(--fg2)}
+.bdg-uh b{font-size:var(--t-h3);font-weight:700}
+.bdg-up p{margin:0;font-size:var(--t-sub2);line-height:1.6}
+.bdg-up ul{margin:var(--gap-s) 0 0;padding:0;list-style:none}
+.bdg-up li{padding:8px 0;border-top:1px solid var(--line);font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
+.bdg-up li b{display:block;font-size:var(--t-sub2);color:var(--fg)}
+.bdg-ub{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-s);margin-top:var(--gap-m)}
+.bdg-ub .btn{margin:0}
+/* 貼文、留言旁邊的小標籤 */
+.po-f1,.fc-tag{flex:none;font-weight:600;font-size:var(--t-cap2);white-space:nowrap;color:var(--accent)}
+.po-f1{margin-right:6px}
+.fc-tag{padding:1px 6px;border-radius:6px;background:var(--chip);color:var(--fg2)}
+.fc-tag.oa{background:#1f4fd8;color:#fff}
+.fc-ou{margin-top:4px;font-size:var(--t-cap);color:var(--accent)}
+.fc-ou .ic-em{margin-right:3px}
+.stub-pv.wide img{width:100%;max-height:none}
 .pf-lk{--s:.75;margin-left:6px;color:var(--fg2)}
 .pf-tag{flex:none;padding:2px 8px;line-height:1.3;border-radius:999px;font-size:var(--t-cap2);font-weight:600;background:var(--chip);color:var(--fg2)}
 .pf-tag.good{background:rgba(48,209,88,.18);color:var(--green-t)}
@@ -2944,13 +2994,22 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-22",
-    date: "2026/12/22",
+    id: "2026-12-23",
+    date: "2026/12/23",
     items: [
       { kind: "new", text: "左上角「＋」換成「記一筆」：分數、這次看過、貼文、特典都在同一頁，四樣都選填，可以只記一樣，右上角一次存好。按「＋」直接到選片頁，剛看完的場次、草稿、最近看過的片都列在上面" },
       { kind: "better", text: "記一筆：日期不再必填，發貼文也不一定要動觀影紀錄；記過的片會寫清楚是「第幾次」還是「補在哪一次」，可以改。最下面隨時寫著「這次會存」哪些東西、誰看得到；有一樣沒存成功時會寫是哪一樣，再按一次從那裡接著存，不會重複" },
       { kind: "better", text: "首頁的「看完了嗎」：隔天沒空也沒關係，提醒會留 3 天；同一部片又去看一場也會問；連映場會先問要記哪一部。設定裡的名稱改成「看完後提醒記一筆」" },
       { kind: "better", text: "改某一次觀影：改好按右上角「儲存」才會存，沒存就離開會先問；刪除某一次也會先問、寫清楚會一起不見的東西。「我的紀錄」上半的日期、地點、片友三顆按鈕拿掉了，改到下面的觀影紀錄點那一次" },
+      { kind: "new", text: "徽章：寫下第一則貼文拿到「第一個片刻」，寫滿 5 部片拿到「午夜藍」。以前寫的貼文也算。個人頁看得到還差幾部，暱稱旁邊可以放一枚，也可以選不放" },
+      { kind: "new", text: "拿到「午夜藍」之後：分享圖卡可以換成深藍色的底；觀影紀念票多一款「海報票」，用整張海報，印上你給的星星和貼文的第一句；還有「前五部連票」，把你最先寫的五部片合成一張" },
+      { kind: "new", text: "留言看得出是誰：發文的人自己的留言標「發文者」，他推過的留言寫「發文者推了」，每則貼文最早的一則留言標「第一則留言」；一部片在片刻的第一則貼文標「首位片友」" }
+    ]
+  },
+  {
+    id: "2026-12-22",
+    date: "2026/12/22",
+    items: [
       { kind: "better", text: "貼文在討論區、動態、個人頁、貼文清單、單則貼文頁、我的紀錄都長得一樣了：內文照格式顯示（粗體、防雷…），右上角都有「⋯」，自己的可以編輯、標成有雷、刪除，別人的可以檢舉、封鎖" },
       { kind: "better", text: "討論區：最上面一顆「寫貼文」；篩選換成一排膠囊（全部／追蹤中、不看有雷的、排序）；下面分開寫貼文幾則、留言幾則。動態也可以選「不看有雷的」" },
       { kind: "better", text: "評分：分數下面多了一顆「取消評分」，按了會先問、寫清楚哪些東西會一起不見；再點一次同一個分數不會再不小心取消。改分數時會提醒這部片的貼文也會顯示新分數" },
@@ -3484,6 +3543,16 @@ var CHANGELOG = [
   }
 ];
 var CHANGELOG_LATEST = CHANGELOG.length ? CHANGELOG[0].id + "#" + CHANGELOG[0].items.length : "";
+
+// src/badge.ts
+var EDGE = (() => {
+  let d = "";
+  for (let i = 0; i <= 120; i++) {
+    const a = i / 120 * 2 * Math.PI, r = 46 + 2.4 * Math.cos(a * 20);
+    d += (i ? "L" : "M") + (50 + r * Math.cos(a)).toFixed(1) + " " + (50 + r * Math.sin(a)).toFixed(1);
+  }
+  return d + "z";
+})();
 
 // src/main.tsx
 setPlatform(globalThis.__webPlatform || scriptablePlatform);
