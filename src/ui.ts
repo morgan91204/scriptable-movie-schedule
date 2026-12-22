@@ -2261,6 +2261,7 @@ body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 
 .clap-arm{transform-box:view-box;transform-origin:6px 15px;animation:clap .6s ease-out 1}
 .clap-shine{fill:var(--accent);opacity:.9;transform:translateX(0) skewX(-28deg);animation:clapshine 1.5s linear .7s infinite}
 /* 往下拉重新整理：場記板跟著拉的距離出現、板蓋越拉越開；放手後扣一下、藍光掃過，然後重新整理 */
+html:has([data-still]),html:has([data-still]) body,html:has(.mb-full),html:has(.mb-full) body{overscroll-behavior-y:none}
 .ptr{position:fixed;left:50%;z-index:15;pointer-events:none;opacity:0;transform-origin:50% 0;color:var(--fg2)}
 .ptr .clap{margin:0;color:inherit}
 .ptr-arm{transform-box:view-box;transform-origin:6px 15px}
@@ -2394,7 +2395,7 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
   // 分頁的第一頁：整個重新整理；有「返回」的頁只有標了 data-ptr 的（電影頁、影城頁、影人頁）可以拉，只重讀那一頁
   function topPage(){var pg=document.querySelectorAll('#root .page');return pg[pg.length-1]||null;}
   function inner(){var p=topPage();return !!(p&&p.getAttribute('data-ptr')&&p.querySelector('.bar .back'));}
-  function root(){return (!document.querySelector('.bar .back')||inner())&&!document.querySelector('.sh-bg,.dlg-bg,.sheet,.cmp')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));}
+  function root(){return !document.querySelector('[data-still],.mb-full')&&(!document.querySelector('.bar .back')||inner())&&!document.querySelector('.sh-bg,.dlg-bg,.sheet,.cmp')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));}
   function ind(){if(el)return el;el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');
     el.innerHTML='<svg class="clap" viewBox="0 0 48 44"><defs><clipPath id="ptrc"><rect x="4" y="6" width="40" height="9" rx="2.5"/></clipPath></defs><g class="ptr-arm"><rect x="4" y="6" width="40" height="9" rx="2.5" fill="currentColor"/><g clip-path="url(#ptrc)"><path class="clap-stripe" d="M11 5l-6 11M21 5l-6 11M31 5l-6 11M41 5l-6 11" stroke-width="4" fill="none"/><rect class="clap-shine" x="-16" y="4" width="11" height="13"/></g></g><rect class="clap-body" x="4.75" y="17.75" width="38.5" height="22.5" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="M11 25.5h26M11 32.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5" fill="none"/></svg>';
     document.body.appendChild(el);return el;}

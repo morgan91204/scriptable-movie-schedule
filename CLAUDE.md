@@ -127,6 +127,7 @@
 - 邀請朋友與會員（使用者定的，2026-12）：
   - 邀請滿 10 位（`INVITE_GOAL`）成為會員，永久、不倒扣；滿 3 位（`INVITE_THEME`）先開放主題色。朋友要從邀請連結（`/s?iv=短代號`）進來或自己填代號、第一次用 Google 登入並取好暱稱才算一位；規則只在伺服器的 `inviteCount`（`web/social.js`；測試 `test/invite.mjs`），App 只負責把代號帶到 `profile-set` 的 `iv`。
   - 朋友那一邊（邀請頁、連結預覽）只說坐了幾位，不說是誰；邀請人看得到加入的人的暱稱、頭像、加入日期。
+  - 邀請、會員的各頁都不能下拉（使用者定的，2026-12）：新增這類頁面時 `Page` 帶 `still`，滿版頁用 `.mb-full`。
   - 會員外框公開顯示、本人可以關。不承諾未來免廣告。會員功能不可以把現在免費的功能收走。
   - 會員外框：伺服器由 `userOut` 帶 `mb`（年份；本人關掉就是 `users.mh`，不帶），畫面由 `avatar()` 畫圈；查帳號的 SQL 要多帶 `mem`、`mh`。會員頁 `memberView`（QR Code 中間一定放片刻標誌）、導覽 `unlockView`、觀影總覽 `overviewView`。
   - 會員圖卡三款（膠卷、拍立得、燈箱）在 `web/shim.ts` 的 `memberPoster`，跟徽章「午夜藍」的配色一起放在 `tonePick`；最下面那一列跟其他圖卡共用 `cardFoot`。

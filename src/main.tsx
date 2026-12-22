@@ -1803,7 +1803,7 @@ class App {
     const seats = Array.from({ length: Math.min(r.n, r.goal) }, (_, i) => r.list[i] || null);
     const top = <><b>還差 {left} 位</b><span>坐滿 {r.goal} 位，成為片刻會員</span></>;
     return (
-      <Page title="邀請朋友" onBack={() => { this.inviteAll = false; this.back(); }}>
+      <Page title="邀請朋友" still onBack={() => { this.inviteAll = false; this.back(); }}>
         {this.inviteHall(seats, top, `${r.goal} 個座位坐了 ${r.n} 位，還差 ${left} 位成為片刻會員`)}
         <div class="iv-btns">
           <Button label="分享邀請連結" onTap={async () => { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }} />
@@ -1855,7 +1855,7 @@ class App {
     const theme = (APP_COLORS.find((x) => x[0] === (this.settings.theme || "blue")) || APP_COLORS[0])[1], tone = MEMBER_TONES.find((x) => x[0] === this.settings.cardTone);
     const list = await this.myDiary().catch(() => null);
     return (
-      <Page title="片刻會員" onBack={() => { this.inviteAll = false; this.back(); }}>
+      <Page title="片刻會員" still onBack={() => { this.inviteAll = false; this.back(); }}>
         <div class="mb-card">
           {this.memberRing(u, year)}
           <div class="mb-gl mb-id">
@@ -1950,7 +1950,7 @@ class App {
     this.makeBegin("產生會員卡");
     let url = "";
     try { if (u) url = await sheet.memberImage({ name: u.name, color: profileColor(u.color), ink: profileInk(u.color), emoji: u.emoji || "", photo: u.ph || "", link: this.inviteLink(code), year }).catch(() => ""); } finally { this.makeEnd(); }
-    return <Page title="會員卡" onBack={() => this.back()}>{this.cardBox(url, "片刻會員卡", "pianke-member.png", "ivshare", "QR Code 是你的邀請連結：成為會員後也能繼續邀。")}</Page>;
+    return <Page title="會員卡" still onBack={() => this.back()}>{this.cardBox(url, "片刻會員卡", "pianke-member.png", "ivshare", "QR Code 是你的邀請連結：成為會員後也能繼續邀。")}</Page>;
   }
   /** 圖卡預覽＋分享、儲存兩顆按鈕 */
   cardBox(url: string, alt: string, file: string, ev: "ivshare" | "mshare", hint: string): string {
@@ -1973,7 +1973,7 @@ class App {
     let url = "", film: DiaryEntry | null = null;
     try { film = await this.demoFilm(); url = await this.demoCard(await this.cardTone()); } finally { this.makeEnd(); }
     return (
-      <Page title="會員圖卡" subtitle={film ? `《${film.title}》` : ""} onBack={() => this.back()}>
+      <Page title="會員圖卡" still subtitle={film ? `《${film.title}》` : ""} onBack={() => this.back()}>
         {this.tonePick()}
         {this.cardBox(url, "會員圖卡", "pianke-movie.png", "mshare", "選好的款式會用在你之後分享的電影圖卡和貼文圖卡，分享時也可以再換。")}
       </Page>
@@ -1998,7 +1998,7 @@ class App {
     if (!this.restoring) useEvent("mover");
     const rank = (title: string, xs: [string, number][]) => xs.length ? <Section title={title}><div class="ov-l">{xs.slice(0, 5).map(([a, n]) => <div class="item"><span>{esc(a)}</span><b>{n} 次</b></div>)}</div></Section> : null;
     return (
-      <Page title="觀影總覽" onBack={() => this.back()}>
+      <Page title="觀影總覽" still onBack={() => this.back()}>
         {o.films ? <div class="mb-card">{this.overviewCard(o)}</div> : <Section><Note text="還沒有看過的片。記下看過的片和日期，這裡就會長出來。" /></Section>}
         {o.undated && o.films ? this.undatedBar(o.undated) : null}
         {rank("最常去的影城", o.places)}
@@ -2019,7 +2019,7 @@ class App {
   themeView(): string {
     const now = this.settings.theme || "blue";
     return (
-      <Page title="主題色" onBack={() => this.back()}>
+      <Page title="主題色" still onBack={() => this.back()}>
         <Section hint="點了馬上換，只換這台裝置。分享出去的圖卡照舊。"><div style="padding:12px 8px">{this.themeSeats(now, (t) => this.colorSet(t))}</div></Section>
         <Section title="換了之後"><div style="padding:0">{this.themeDemo(now)}</div></Section>
       </Page>
@@ -2039,7 +2039,7 @@ class App {
   async goldPickView(): Promise<string> {
     const vs = (await this.cinemaViews()).slice(0, 60);
     return (
-      <Page title="典藏紀念票" subtitle="選一場" onBack={() => this.back()}>
+      <Page title="典藏紀念票" still subtitle="選一場" onBack={() => this.back()}>
         {vs.length ? <Section hint="在影城看過、有填日期的每一場都可以做。">{vs.map((v) => <Item title={v.title} subtitle={`${mdY(v.day)}・${cinemaLabel(v.cinema)}`} onTap={() => { this.openStub({ ...v, time: "", ver: "", rating: "", seat: "", edit: true }); this.stubPick = "gold"; }} />)}</Section>
           : <Section><Note text="還沒有在影城看過的紀錄。記一筆時填上日期和影城，就能做成紀念票。" /></Section>}
       </Page>
@@ -2062,7 +2062,7 @@ class App {
       if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
     };
     return (
-      <Page title="邀請圖卡" onBack={() => this.back()}>
+      <Page title="邀請圖卡" still onBack={() => this.back()}>
         <Section hint="QR Code 是你的邀請連結：可以直接給朋友掃，或發限時動態。">
           {url ? <div class="yr-pv story"><img src={url} alt="邀請圖卡：幫你留了一個位子" /></div> : <Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" />}
           {url ? (
@@ -2086,7 +2086,7 @@ class App {
     this.go(() => this.inviteFriendView(code, r));
   }
   inviteFriendView(code: string, r: InviteWho | null): string {
-    if (!r) return <Page title="邀請連結" onBack={() => this.back()}><Note kind="warn" text="這個邀請連結打不開（可能是連線問題，或對方的帳號已經刪除）。按返回一樣可以使用片刻。" /></Page>;
+    if (!r) return <Page title="邀請連結" still onBack={() => this.back()}><Note kind="warn" text="這個邀請連結打不開（可能是連線問題，或對方的帳號已經刪除）。按返回一樣可以使用片刻。" /></Page>;
     this.pageRoute = `iv=${code}`;
     const u = r.user, app = inAppName(), G = globalThis as any;
     // 朋友看到的永遠有一個空位（邀請人已經坐滿也一樣）
@@ -2095,7 +2095,7 @@ class App {
     // LINE：網址加上 openExternalBrowser=1 就會改用手機的瀏覽器開；已經加過還在 LINE 裡，才請他自己開
     const line = app === "LINE" && !/openExternalBrowser=1/.test(String(G.location.search));
     return (
-      <Page title="片刻" onBack={() => this.back()} backLabel="先逛逛">
+      <Page title="片刻" still onBack={() => this.back()} backLabel="先逛逛">
         {this.inviteHall(seats, <>{this.avatar(u)}<strong>{esc(u.name)}幫你留了一個位子</strong></>, `${u.name}幫你留了一個位子`)}
         <h2 class="iv-h">在片刻一起看電影</h2>
         <Section>
@@ -2119,7 +2119,7 @@ class App {
     const seats = Array.from({ length: at + 1 }, (_, i) => (i === at && meU ? meU : null));
     const leave = () => { this.inviteFollowed = ""; this.switchTab("home"); };
     return (
-      <Page title="入座了" onBack={leave}>
+      <Page title="入座了" still onBack={leave}>
         {this.inviteHall(seats, <><b>入座了</b><span>{esc(by.name)}旁邊的位子是你的</span></>, `入座了，${by.name}旁邊的位子是你的`)}
         <h2 class="iv-h">{meU ? `${esc(meU.name)}，歡迎來到片刻` : "歡迎來到片刻"}</h2>
         <Section hint={`追蹤 ${by.name}，就看得到對方最近看了什麼。`}>
