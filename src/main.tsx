@@ -2498,6 +2498,7 @@ class App {
     else if (tab === "social") { if (this.sync()) this.switchTab("activity"); }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
     else if (tab === "adminaudit") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminAuditView(), "盤點中…"); } } // 從「有新的待處理項目」的通知點進來：直接開電影編號盤點
+    else if (tab === "adminusage") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminUsageView(), "讀取用量…"); } } // 從「用量提醒」的通知點進來：直接開用量頁
     else if (tab === "adminfb") {
       // 從「新的意見回饋」的通知點進來：直接開管理員的回饋清單；網址帶了是哪一則（&fb=…）就再開那一則
       this.switchTab("settings");
@@ -5835,14 +5836,15 @@ class App {
     const sy = this.sync();
     type Day = { day: string; devices: number; accounts?: number; n: Record<string, number> };
     type Totals = { accounts: number; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; fav?: { synced: number } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
-    type CfDay = { app: number; ratings: number; other: number; dobj: number };
-    let days: Day[] = [], today = "", failed = "", totals: Totals | null = null, cf: Record<string, CfDay> | null = null;
+    type CfDay = { app: number; ratings: number; other: number; dobj: number; rr?: number; rw?: number; rrA?: number; rwA?: number }; // rr／rw＝資料庫讀、寫了幾列（查不到就沒有），rrA／rwA＝其中網頁版這一支的
+    type CfLimit = { req: number; dobj: number; rr: number; rw: number };
+    let days: Day[] = [], today = "", failed = "", totals: Totals | null = null, cf: Record<string, CfDay> | null = null, cfLimit: CfLimit | null = null, cfAlert: number[] = [60, 80];
     type RStats = { movies: number; votes: number; noteMovies: number; notes: number };
     let rstats: RStats | null = null;
     const [uResult, rResult] = await Promise.allSettled([sy.adm("usage", {}), sy.admin({ op: "stats" })]);
-    if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; cf = r.cf || null; } else failed = String((uResult.reason as Error)?.message || uResult.reason);
+    if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; cf = r.cf || null; cfLimit = r.cfLimit || null; if (Array.isArray(r.cfAlert) && r.cfAlert.length === 2) cfAlert = r.cfAlert; } else failed = String((uResult.reason as Error)?.message || uResult.reason);
     if (rResult.status === "fulfilled" && rResult.value && rResult.value.stats) rstats = rResult.value.stats;
-    const LIMIT = 100000;
+    const LIMIT = (cfLimit && cfLimit.req) || 100000; // 各項額度由伺服器給（web/push.js 的 CF_LIMITS，跟用量提醒同一份）；舊版伺服器沒給時只有請求數這一項
     const NAMES: [string, string][] = [["fetch", "查場次"], ["social", "社群／貼文"], ["sync", "同步／登入"], ["push", "通知"], ["version", "檢查更新"], ["page", "頁面"], ["feedback", "回饋"], ["ics", "行事曆網址"], ["api", "其他"]];
     const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ",");
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
@@ -5883,6 +5885,11 @@ class App {
     // Cloudflare 官方的（帳單照這份；兩支伺服器合起來算每天的上限）。沒設金鑰時退回自己數的
     const cfOf = (d: Day) => (cf && cf[d.day] ? cf[d.day] : null);
     const totalOf = (d: Day) => { const c = cfOf(d); return c ? c.app + c.ratings + c.other : selfOf(d); };
+    // 那一天的四項用量各佔免費額度的幾 %（官方數字；查不到的那一項不列）。顏色的門檻跟用量提醒一樣（cfAlert：提醒、緊急）
+    const pctOf = (n: number, lim: number) => Math.round((n / lim) * 1000) / 10;
+    const tier = (pct: number) => (pct >= cfAlert[1] ? "bad" : pct >= cfAlert[0] ? "warn" : "");
+    const quotas = (c: CfDay | null) => (!c || !cfLimit ? [] : ([["伺服器請求", "個", c.app + c.ratings + c.other, cfLimit.req], ["資料庫請求", "個", c.dobj, cfLimit.dobj], ["資料庫讀取", "列", c.rr, cfLimit.rr], ["資料庫寫入", "列", c.rw, cfLimit.rw]] as [string, string, number | undefined, number][]).filter((x) => typeof x[2] === "number" && x[3] > 0).map(([label, unit, n, lim]) => ({ label, unit, n: n as number, lim, pct: pctOf(n as number, lim) })));
+    const dbLines = (d: Day) => { const c = cfOf(d), own: Record<string, number | undefined> = c ? { 資料庫讀取: c.rrA, 資料庫寫入: c.rwA } : {}; return quotas(c).slice(1).map((q) => `${q.label.slice(3)} ${num(q.n)} ${q.unit}｜${q.pct}%${own[q.label] !== undefined ? `（網頁版 ${num(own[q.label]!)}）` : ""}`); };
     // 每一天的明細（畫面和「複製全部」共用同一份）
     const facts = (d: Day): [string, string | string[]][] => {
       const total = totalOf(d);
@@ -5890,6 +5897,7 @@ class App {
       const parts = NAMES.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
       return [
         ["官方統計", cfOf(d) ? [`App 伺服器 ${num(cfOf(d)!.app)}、評分伺服器 ${num(cfOf(d)!.ratings)}${cfOf(d)!.other ? `、其他 ${num(cfOf(d)!.other)}` : ""}`, `下面的分類是伺服器自己數的 ${num(selfOf(d))} 個，約佔 ${total ? Math.round((selfOf(d) / total) * 100) : 0}%，只當比例看`] : ""],
+        ["資料庫", dbLines(d)],
         ["裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料"],
         ["登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : ""],
         ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""]],
@@ -5929,7 +5937,7 @@ class App {
       return (
         <div class="us-day">
           <div class="us-top"><b>{esc(d.day.slice(5).replace("-", "/"))}{d.day === today ? "（今天）" : ""}</b><span>{num(total)} 個請求｜{pct}%</span></div>
-          <div class="us-bar"><i style={`width:${Math.min(100, Math.max(1, pct))}%`} class={pct >= 80 ? "bad" : pct >= 50 ? "warn" : ""} /></div>
+          <div class="us-bar"><i style={`width:${Math.min(100, Math.max(1, pct))}%`} class={tier(pct)} /></div>
           <dl class="us-kv">{facts(d).map(([k, v]) => kv(k, v)).join("")}</dl>
           {hours(d)}
         </div>
@@ -5938,6 +5946,19 @@ class App {
     return (
       <Page title="用量" subtitle="最近 14 天" onBack={() => this.back()}>
         {days.length || totals ? <div class="us-copy"><Button label="複製全部用量數據" kind="secondary" onTap={copyAll} /></div> : null}
+        {quotas(cf && today ? cf[today] || null : null).length ? (
+          <Section title="今天的免費額度" hint={`Cloudflare 免費方案每天的額度：${quotas(cf![today]).map((q) => `${q.label} ${q.lim % 10000 ? `${num(q.lim)} ` : `${num(q.lim / 10000)} 萬`}${q.unit}`).join("、")}，台灣時間早上 8 點重算。任何一項超過 ${cfAlert[0]}% 會通知管理員，超過 ${cfAlert[1]}% 再通知一次；夜間超過的早上補發。`}>
+            {/* 這張卡片每一列只到進度條為止：進度條下面的外距、卡片多的下內距收掉，框內上下留白才會一樣（上 4＋12、下 12＋4） */}
+            <div class="us-days quota">
+              {quotas(cf![today]).map((q) => (
+                <div class="us-day">
+                  <div class="us-top"><b>{q.label}</b><span style={tier(q.pct) ? `color:var(--${tier(q.pct) === "bad" ? "red" : "orange"}-t)` : ""}>{num(q.n)} {q.unit}｜{q.pct}%</span></div>
+                  <div class="us-bar"><i style={`width:${Math.min(100, Math.max(1, q.pct))}%`} class={tier(q.pct)} /></div>
+                </div>
+              ))}
+            </div>
+          </Section>
+        ) : null}
         {totals ? (
           <Section title="帳號總數" hint="登入過的帳號：目前登入中、同步過設定、取過暱稱或有片單的帳號合起來算（登出後又沒留任何資料的不算）。「每天有幾個登入的帳號打開」列在下面每一天裡，從這一版上線開始數。">
             <Item kv title="登入過 Google 的帳號" right={`${num(totals.accounts)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("accounts"), "讀取中…")} />

@@ -1569,6 +1569,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .us-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--t-sub)}
 .us-top span{color:var(--fg2);font-size:var(--t-sub2);font-variant-numeric:tabular-nums}
 .us-bar{height:6px;margin:8px 0 6px;border-radius:3px;background:var(--chip);overflow:hidden}
+.us-days.quota{padding-bottom:7px}
+.us-days.quota .us-bar{margin-bottom:0}
 .us-bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
 .us-bar i.warn{background:#ff9f0a}
 .us-bar i.bad{background:#ff453a}

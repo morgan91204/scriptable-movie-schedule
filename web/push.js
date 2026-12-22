@@ -129,24 +129,73 @@ const BC_AUDS = ["all", "in", "out", "diary", "empty", "year", "new", "fav"]; //
 // Cloudflare 官方的請求數（管理員專區「用量」）：伺服器自己數的會漏（計數先放記憶體，程式被回收時還沒寫進去的就不見了），
 // 帳單照的是 Cloudflare 這份。金鑰 CF_STATS_TOKEN 只有「讀帳號統計」的權限（set-cf-stats-key.yml 設定），沒設就不顯示。讀到的記 10 分鐘
 const CF_ACCOUNT = "817e94b26f15cb4cedfde46021b6f0fe";
+// 免費方案每天的額度（世界標準時間換日＝台灣早上 8 點）：伺服器請求、資料庫（Durable Objects）請求、資料庫讀取列數、寫入列數。
+// 用量頁的百分比和下面的用量提醒都照這一份（跟著 usage 的回應傳給 App，App 不另外寫一份）
+// https://developers.cloudflare.com/durable-objects/platform/pricing/ ・ https://developers.cloudflare.com/workers/platform/limits/
+const CF_LIMITS = { req: 100000, dobj: 100000, rr: 5000000, rw: 100000 };
+const CF_WARN = 60, CF_URGENT = 80; // 用到額度的幾 % 發「提醒」、「緊急」
 let cfStatsMem = { at: 0, data: null };
+let cfRowsOff = 0; // 讀寫列數那一份查不到（金鑰沒有權限、欄位改名）：這個時間以前只查原本的請求數，舊的數字照常顯示
 async function cfStats(env) {
   if (!env || !env.CF_STATS_TOKEN) return null;
   if (cfStatsMem.data && Date.now() - cfStatsMem.at < 10 * 60e3) return cfStatsMem.data;
   const from = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10), to = new Date().toISOString().slice(0, 10);
-  const q = `{viewer{accounts(filter:{accountTag:"${CF_ACCOUNT}"}){w:workersInvocationsAdaptive(limit:200,filter:{date_geq:"${from}",date_leq:"${to}"}){sum{requests} dimensions{date scriptName}} d:durableObjectsInvocationsAdaptiveGroups(limit:200,filter:{date_geq:"${from}",date_leq:"${to}"}){sum{requests} dimensions{date}}}}}`;
-  try {
-    const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { authorization: "Bearer " + env.CF_STATS_TOKEN, "content-type": "application/json" }, body: JSON.stringify({ query: q }) });
+  const f = `filter:{date_geq:"${from}",date_leq:"${to}"}`;
+  // p＝各資料庫（namespace）每天讀、寫了幾列（SQLite）；d 多帶 scriptName、namespaceId，用來認 p 的那個資料庫是哪一支伺服器的
+  const query = (rows) => `{viewer{accounts(filter:{accountTag:"${CF_ACCOUNT}"}){w:workersInvocationsAdaptive(limit:200,${f}){sum{requests} dimensions{date scriptName}} d:durableObjectsInvocationsAdaptiveGroups(limit:1000,${f}){sum{requests} dimensions{date scriptName namespaceId}}${rows ? ` p:durableObjectsPeriodicGroups(limit:1000,${f}){sum{rowsRead rowsWritten} dimensions{date namespaceId}}` : ""}}}}`;
+  const ask = async (rows) => {
+    const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { authorization: "Bearer " + env.CF_STATS_TOKEN, "content-type": "application/json" }, body: JSON.stringify({ query: query(rows) }), signal: AbortSignal.timeout(8000) }); // 要有逾時：每小時發通知前會先問這裡，卡住的話整輪通知都跟著等
+    if (!r.ok) return { a: null, no: false }; // 502、429 這類暫時的失敗：不算「查不到」
     const j = await r.json();
-    const a = j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0];
+    const a = (j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0]) || null;
+    // no＝Cloudflare 明確說這份查不了（回的格式正確，但 data 是空的或帶 errors：沒有權限、欄位改名）
+    return { a, no: !a && !!j && typeof j === "object" && (j.data === null || (Array.isArray(j.errors) && j.errors.length > 0)) };
+  };
+  try {
+    const rows = Date.now() > cfRowsOff;
+    // 連不上、逾時、回的不是 JSON 都只是這一輪沒查到（丟例外 → 下面回上次的數字），下一輪照常帶列數再問；
+    // 只有 Cloudflare 明確拒絕帶列數的那一份才退回原本的查法，6 小時後再試——不然一次斷線就 6 小時看不到讀寫列數、也不會提醒
+    let { a, no } = await ask(rows);
+    if (!a && rows && no) { cfRowsOff = Date.now() + 6 * 3600e3; a = (await ask(false)).a; }
     if (!a) return cfStatsMem.data;
-    const out = {}; // 日期 → { app, ratings, other, dobj }
+    const out = {}; // 日期 → { app, ratings, other, dobj, rr, rw, rrA, rwA }（rr／rw＝讀、寫列數，查不到就沒有這幾欄；rrA／rwA＝其中網頁版這一支的）
     const day = (d) => out[d] || (out[d] = { app: 0, ratings: 0, other: 0, dobj: 0 });
     for (const x of a.w || []) { const o = day(x.dimensions.date), n = Number(x.sum.requests) || 0; if (x.dimensions.scriptName === "app") o.app += n; else if (x.dimensions.scriptName === "movie-ratings") o.ratings += n; else o.other += n; }
-    for (const x of a.d || []) day(x.dimensions.date).dobj += Number(x.sum.requests) || 0;
+    const owner = {}; // 資料庫 → 哪一支伺服器的（照請求數最多的那一支）
+    for (const x of a.d || []) { const n = Number(x.sum.requests) || 0, ns = x.dimensions.namespaceId, o = owner[ns] || (owner[ns] = {}); day(x.dimensions.date).dobj += n; o[x.dimensions.scriptName] = (o[x.dimensions.scriptName] || 0) + n; }
+    const isApp = (ns) => { const o = owner[ns] || {}; return Object.keys(o).sort((x, y) => o[y] - o[x])[0] === "app"; };
+    for (const x of a.p || []) {
+      const o = day(x.dimensions.date), r = Number(x.sum.rowsRead) || 0, w = Number(x.sum.rowsWritten) || 0;
+      o.rr = (o.rr || 0) + r; o.rw = (o.rw || 0) + w;
+      if (isApp(x.dimensions.namespaceId)) { o.rrA = (o.rrA || 0) + r; o.rwA = (o.rwA || 0) + w; }
+    }
     cfStatsMem = { at: Date.now(), data: out };
     return out;
   } catch (_) { return cfStatsMem.data; }
+}
+/** 某一天的四個用量各用了額度的幾 %（查不到的那一項不列） */
+function cfUsage(c) {
+  if (!c) return [];
+  return [["req", "伺服器請求", "個", (c.app || 0) + (c.ratings || 0) + (c.other || 0)], ["dobj", "資料庫請求", "個", c.dobj], ["rr", "資料庫讀取", "列", c.rr], ["rw", "資料庫寫入", "列", c.rw]]
+    .filter((x) => typeof x[3] === "number").map(([k, label, unit, n]) => ({ k, label, unit, n, pct: (n / CF_LIMITS[k]) * 100 }));
+}
+/** 用量提醒要發哪幾則（只算、不發，方便單獨測）。sent＝{ 日期: 已經發到第幾級 }（1 提醒、2 緊急），只留昨天和今天。
+ *  同一天（世界標準時間）每一級最多一則；夜間不發——台灣早上 8 點剛好換日，夜裡超過的隔天早上用「昨天那一天」補發，標題寫日期 */
+function usageAlertPlan(cf, sent, now, night) {
+  const today = new Date(now).toISOString().slice(0, 10), yest = new Date(now - 864e5).toISOString().slice(0, 10);
+  const keep = {}, notes = [];
+  for (const d of [yest, today]) if (sent && sent[d] > 0) keep[d] = sent[d];
+  if (!cf || night) return { notes, sent: keep };
+  const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ",");
+  for (const d of [yest, today]) {
+    const over = cfUsage(cf[d]).filter((x) => x.pct >= CF_WARN);
+    const lv = over.some((x) => x.pct >= CF_URGENT) ? 2 : over.length ? 1 : 0;
+    if (lv <= (keep[d] || 0)) continue;
+    keep[d] = lv;
+    const when = d === today ? "今天已" : `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} `;
+    notes.push({ title: `用量${lv === 2 ? "緊急" : "提醒"}：${when}超過每日免費額度的 ${lv === 2 ? CF_URGENT : CF_WARN}%`, body: over.map((x) => `${x.label} ${num(x.n)} ${x.unit}（${Math.floor(x.pct)}%）`).join("、"), url: "/?tab=adminusage", tag: "admin-usage" + (d === today ? "" : "-" + d) });
+  }
+  return { notes, sent: keep };
 }
 const FLUSH_MAX = 20; // 一輪最多補送幾則勿擾時段裡先記著的社交通知
 /** 固定時間比對兩個字串（避免用回應快慢猜金鑰）：長度不同直接不相等，相同長度時每個字元都比完才回 */
@@ -446,7 +495,19 @@ export class PushHub {
   async mac(path, req) {
     const idx = (await this.state.storage.get("mac:idx")) || {};
     if (path === "/mac/index") return json(idx);
-    if (path === "/mac/audit") { const { out } = await this.auditRows(); return json({ ok: true, list: Object.values(out).map((r) => ({ k: r.k, title: r.title, diary: r.diary, gifts: r.gifts, favs: r.favs })) }); }
+    // 資料流程每小時問一次 /mac/audit，auditRows 每次都把片單、特典、每個帳號的同步資料掃過一遍
+    //    （帳號多了以後一次十幾萬列，算在每天的讀取額度裡）。算好的結果留 6 小時，期間直接給同一份；超過約 1 MB 就不存。
+    //    管理員的盤點頁（film-audit）不走這裡，照舊每次現算。
+    if (path === "/mac/audit") {
+      const AUDIT_KEEP = 6 * 3600e3, AUDIT_MAX = 500000; // 存的是字串，一個字最多佔 2 bytes：50 萬字 ≈ 1 MB（單一筆的上限是 2 MB）
+      const hit = await this.state.storage.get("auditmem");
+      if (hit && typeof hit.json === "string" && Date.now() - hit.at < AUDIT_KEEP) return new Response(`{"ok":true,"at":${hit.at},"list":${hit.json}}`, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+      const { out } = await this.auditRows();
+      const list = Object.values(out).map((r) => ({ k: r.k, title: r.title, diary: r.diary, gifts: r.gifts, favs: r.favs }));
+      const js = JSON.stringify(list);
+      if (js.length <= AUDIT_MAX) await this.state.storage.put("auditmem", { at: Date.now(), json: js }).catch(() => 0); else await this.state.storage.delete("auditmem").catch(() => 0);
+      return json({ ok: true, list });
+    }
     if (path === "/mac/todo") {
       let b = null; try { b = await req.json(); } catch (_) {}
       if (!b || !Array.isArray(b.items) || b.items.length > 2000) return json({ error: "bad" }, 400);
@@ -899,7 +960,7 @@ export class PushHub {
     if (days[today] || live.c || live.a) { const d = days[today] || (days[today] = { day: today, devices: 0, accounts: 0, n: {} }); d.devices = live.c; d.accounts = live.a; }
     const evNow = this.useEventCounts("day = ?", today)[today];
     if (evNow && days[today]) Object.assign(days[today].n, evNow);
-    return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)), totals: await this.usageTotals(), cf: await cfStats(this.env) };
+    return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)), totals: await this.usageTotals(), cf: await cfStats(this.env), cfLimit: CF_LIMITS, cfAlert: [CF_WARN, CF_URGENT] };
   }
   /** 有人回覆、追蹤某個帳號：對那個帳號登入的每一台裝置推一則（那台有開這種通知才推）。
    *  在對方的勿擾時段就先記著（pq:…），等每小時的排程在勿擾時段過後一起送 */
@@ -1059,6 +1120,7 @@ export class PushHub {
   async socialPush(to, kind, note) {
     const ids = (await this.state.storage.get("pu:" + to)) || [];
     const h = hourTPE();
+    let tried = 0;
     for (const id of ids) {
       const sub = await this.state.storage.get(id);
       if (!sub || sub.u !== to) continue;
@@ -1076,9 +1138,11 @@ export class PushHub {
         continue;
       }
       const status = await send(sub, note, this.env).catch(() => 0);
+      tried++;
       if (status >= 200 && status < 300) this.bump(kind === "admin" ? "push-admin" : "push-social");
       if (status === 404 || status === 410) await this.dropSub(id);
     }
+    return tried; // 對外送了幾次（run() 要扣掉這一輪的額度）
   }
   /** 每小時：把勿擾時段裡先記著的社交通知送出去（一台最多一則；累積好幾則就合成「你有 N 則新通知」） */
   async flushSocial() {
@@ -1109,12 +1173,28 @@ export class PushHub {
   /** 通知所有管理員（有開通知、而且「管理員通知」沒關的裝置）。已經不是管理員的順手從名單拿掉 */
   async adminPush(note) {
     const m = (await this.state.storage.get("au")) || {};
-    let changed = false;
+    let changed = false, tried = 0;
     for (const [k, email] of Object.entries(m)) {
       if (!(await this.isAdmin(email))) { delete m[k]; changed = true; continue; }
-      await this.socialPush(k, "admin", { url: "/?tab=admin", ...note });
+      tried += (await this.socialPush(k, "admin", { url: "/?tab=admin", ...note })) || 0;
     }
     if (changed) await this.state.storage.put("au", m);
+    return tried;
+  }
+  /** 用量提醒：今天（世界標準時間）的請求數、資料庫請求、讀寫列數任何一項超過免費額度的 60%／80% 就通知管理員（規則在 usageAlertPlan）。
+   *  跟著每小時的 run() 跑，不另外排程；夜間整段不查（早上那一輪照昨天的數字補發）。發過哪一級記在 cfalert。回傳對外連了幾次 */
+  async usageAlert() {
+    if (!this.env.CF_STATS_TOKEN || (!this.env.PUSH_ANY_HOUR && isNight(hourTPE()))) return 0;
+    const cached = !!cfStatsMem.data && Date.now() - cfStatsMem.at < 10 * 60e3;
+    const cf = await cfStats(this.env);
+    let used = cached ? 0 : 2; // 沒有暫存時查一次；列數那一份查不到會退回再查一次，所以算兩次
+    if (!cf) return used;
+    const old = (await this.state.storage.get("cfalert")) || {};
+    const plan = usageAlertPlan(cf, old, Date.now(), false);
+    if (!plan.notes.length) return used;
+    await this.state.storage.put("cfalert", plan.sent); // 先記再發：發到一半出錯也不會下一輪又發一次
+    for (const n of plan.notes) used += (await this.adminPush(n)) || 0;
+    return used;
   }
   async isAdmin(email) {
     if (this.rootAdmins().indexOf(email) >= 0) return true;
@@ -1246,6 +1326,7 @@ export class PushHub {
   async run(chained = false) {
     const flushed = await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
     const h = hourTPE(), today = todayTPE();
+    const alertUsed = chained ? 0 : await this.usageAlert().catch(() => 2); // 用量提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
     // 夜間不發（使用者定的規範）：晚上 11 點到早上 8 點（台灣時間），收藏、影展、每週新片這些先不判斷，條件留著，8 點以後那一輪照常送；
     // 有人回覆、追蹤（上面的 flushSocial、social.js 的即時通知）不受影響。PUSH_ANY_HOUR 只有測試時設
     if (!this.env.PUSH_ANY_HOUR && isNight(h)) return { skipped: "night", flushed };
@@ -1256,7 +1337,7 @@ export class PushHub {
     // 一輪最多送幾則：免費方案一次執行只能對外連 50 次（扣掉讀資料的、上面補送社交通知的），超過的會整批失敗。
     // 到上限就先停，沒送的不記成送過；最後面會設計時器，一秒後接著跑下一輪（每一輪都是新的一次執行，各有自己的 50 次）。
     // 付費方案可以在環境變數 PUSH_MAX 把一輪的量調高
-    let quota = Math.max(1, (Number(this.env.PUSH_MAX) || 44) - flushed);
+    let quota = Math.max(1, (Number(this.env.PUSH_MAX) || 44) - flushed - alertUsed);
     const push = async (sub, payload) => { if (isApns(sub.endpoint) && !apnsReady(this.env)) return 0; /* Apple 推播的金鑰還沒設定：送不出去，不佔這一輪的額度 */ if (quota <= 0) { held++; return -1; } quota--; const st = await send(sub, payload, this.env).catch(() => 0); if (st >= 200 && st < 300) this.bump("push-fav"); return st; };
     // 每一輪從不同的人開始（照小時輪流），到上限時才不會永遠是排前面的人先收到
     const all = Array.from(subs);
