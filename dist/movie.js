@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.22-2337
+// @movie-schedule-app 電影行程 v2026.12.22-2343
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2910,7 +2910,10 @@ var CHANGELOG = [
       { kind: "better", text: "看過的片超過 100 部的人：較早記的片，電影頁、發文頁、我的紀錄也認得了（以前會被當成沒記過）" },
       { kind: "better", text: "分享出去的貼文頁：那位片友在同一部片發了不只一則時，多一列可以看全部" },
       { kind: "better", text: "一些小地方：電影頁的特典列記過會寫「已記幾件」；記錄特典選片時找得到台灣資料以外的片；首頁「看完了嗎」的日期補上斜線；評分卡的貼文預覽、檢舉頁不再露出格式記號和防雷的內容；取消評分、分享特典照片的說明改成跟實際一樣；討論區按鈕上的則數不再凸出框外" },
-      { kind: "better", text: "打開 App 時資料讀得比較快，沒有變動的資料不再重新下載，比較省流量" }
+      { kind: "better", text: "打開 App 時資料讀得比較快，沒有變動的資料不再重新下載，比較省流量" },
+      { kind: "better", text: "分享貼文：同一部片發了不只一則時，連結會打開你分享的那一則（以前一律開最新的一則）；從通知點進來也會停在對的那一則" },
+      { kind: "better", text: "記了特典的片，取消評分後會留在看過裡，「只有自己看得到」的設定也會留著" },
+      { kind: "better", text: "有人推了你兩部片的貼文時，兩則通知都會留著（以前其中一則可能會不見）" }
     ]
   },
   {
