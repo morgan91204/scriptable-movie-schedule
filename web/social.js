@@ -145,6 +145,20 @@ export function socialInit(sql) {
   // 鈴鐺：a 想在 b 發新貼文時收到通知（要先追蹤 b；取消追蹤、封鎖時一起拿掉）
   sql.exec("CREATE TABLE IF NOT EXISTS bells (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))");
   sql.exec("CREATE INDEX IF NOT EXISTS bells_b ON bells (b)");
+  // 社群「為你推薦」、動態、找片友用的索引：免費方案算的是一天讀了幾列，沒有這幾個就是每次整張表掃一遍。
+  // activity_actor：我最近對誰推過、留言過；activity_at：最近 2 天的互動熱度；entries_uid_at：某個人最近的紀錄（priv 放進去，算公開的有幾筆、最近一筆是哪時候就不用回頭讀整列）
+  // 建索引要把整張表寫一遍，免費方案一天只能寫 10 萬列：表還不大（要寫的不到 3 萬列）就一次建完；
+  // 很大才一天建一個（照日期輪，UTC 換日），免得同一天把額度用完、之後的評分、發文、追蹤寫不進去。還沒建好的查詢照樣能跑，只是多讀一些列。
+  // 三個都建好之後這裡只問一次索引清單，不再數列數
+  const IDX = { activity_at: "activity (at)", entries_uid_at: "entries (uid, at, priv)", activity_actor: "activity (actor, at)" };
+  const have = new Set(sql.exec("SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('activity_at','entries_uid_at','activity_actor')").toArray().map((r) => r.name));
+  const todo = Object.keys(IDX).filter((n) => !have.has(n));
+  const day = Math.floor(Date.now() / 864e5) % 3;
+  // 今天輪到的那個已經建好、還有別的沒建：一定是「一天建一個」那條路，今天不用再數一次列數（數一次就是整張表讀一遍）
+  if (todo.length && !(todo.length < 3 && have.has(Object.keys(IDX)[day]))) {
+    const cost = sql.exec("SELECT (SELECT COUNT(*) FROM entries) + 2 * (SELECT COUNT(*) FROM activity) AS c").toArray()[0].c;
+    Object.keys(IDX).forEach((n, i) => { if (!have.has(n) && (cost < 30000 || i === day)) sql.exec(`CREATE INDEX IF NOT EXISTS ${n} ON ${IDX[n]}`); });
+  }
 }
 
 /** 主動推一則（只有回覆、追蹤會推；推噓只記在通知頁）。對方沒開通知、沒登入裝置就什麼都不會發；推不出去不影響原本的操作。
@@ -847,7 +861,61 @@ function quotaOk(sql, uid) {
 // 分數 =（內容份量＋熟悉度＋互動熱度＋跟你有關）× 新舊折扣（一天打對折）。上次打開「為你推薦」之後的新內容照分數排在前面，
 // 之前就有的放在「你已經看完新動態了」下面、照時間排。同一個人最多連續 2 則；推薦的最多三分之一；自己 2 小時內發的固定在最上面
 const FEED_DAYS = 14, FEED_MAX = 400;
-function rankFeed(sql, uid, b) {
+// ── 跟「誰在看」無關的那幾份，算一次放在記憶體共用 10 分鐘（掛在 hub 上；伺服器被收回就沒了，下次重算，不寫進資料庫）──
+// 免費方案一天只能讀 500 萬列：互動熱度、公開帳號的名單原本每個人每次打開都重掃一遍。
+// 這裡只放帳號編號和數字；名字、頭像、還是不是公開一律在輸出前向 users 再問一次（liveUser），
+// 剛改成不公開、被藏起來、刪掉、改名的人不會從舊的這一份露出來。追蹤、追蹤要求、封鎖照舊每次現查。
+// 另外每個人自己一份的只有「跟我看過同樣的片幾部」（sameOf，也是 10 分鐘）
+const SHARE_MS = 10 * 60e3;
+const SUG_POOL = 600, SUG_SCAN = 300; // 你可能想追蹤：共用的名單留最早建立的 600 個公開帳號，每個人從裡面挑前 300 個還沒追蹤的來排（原本就是前 300 個）
+const ACTIVE_KEEP = 40, ACTIVE_SHOW = 30; // 找片友（沒打字）：最近有紀錄的 30 位；多留 10 位，有人剛改成不公開時補上
+function shareOf(hub, key, make) {
+  const box = hub.socShare || (hub.socShare = {}), now = Date.now(), hit = box[key];
+  if (hit && now >= hit.at && now - hit.at < SHARE_MS) return hit.v;
+  const v = make(now);
+  box[key] = { at: now, v };
+  return v;
+}
+/** 互動熱度：每一則最近 2 天被推、按讚、留言的次數（收到的人前 40 字＋片名鍵 → 次數） */
+const heatShare = (hub, sql) => shareOf(hub, "heat", (now) => {
+  const heat = {};
+  // 不在查詢裡 GROUP BY：那樣資料庫會挑 activity_to 把整張表掃一遍；只拿最近 2 天的（activity_at），自己數
+  for (const r of all(sql, "SELECT \"to\" AS t, k FROM activity WHERE at > ? AND kind IN ('up','like','reply')", now - 2 * 864e5)) { const key = r.t + "\n" + r.k; heat[key] = (heat[key] || 0) + 1; }
+  return heat;
+});
+/** 公開、沒被藏起來的帳號：pool = 最早建立的 SUG_POOL 個（照建立順序；last = 最近一筆公開紀錄的時間、n = 公開的紀錄幾筆，只數到 15：
+ *  排序的分數到 15 筆就封頂，匯入幾千筆的人不用整個數完），active = 最近有公開紀錄的 ACTIVE_KEEP 個。
+ *  真的要顯示「幾部」的那幾位才數完整的（pubCount），數過的記在 ns、跟這一份一起過期 */
+const pubShare = (hub, sql) => shareOf(hub, "pub", () => {
+  const us = all(sql, "SELECT u.uid, (SELECT e.at FROM entries e WHERE e.uid = u.uid AND e.priv = 0 ORDER BY e.at DESC LIMIT 1) AS last FROM users u WHERE u.pub = 1 AND u.hidden = 0 ORDER BY u.rowid");
+  return {
+    ns: {},
+    pool: us.slice(0, SUG_POOL).map((u) => ({ uid: u.uid, last: u.last || 0, n: u.last ? one(sql, "SELECT COUNT(*) AS c FROM (SELECT 1 FROM entries WHERE uid = ? AND priv = 0 LIMIT 15)", u.uid).c : 0 })),
+    active: us.filter((u) => u.last).sort((x, y) => y.last - x.last).slice(0, ACTIVE_KEEP).map((u) => u.uid),
+  };
+});
+const pubCount = (sh, sql, uid) => (uid in sh.ns ? sh.ns[uid] : (sh.ns[uid] = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ? AND priv = 0", uid).c));
+/** 共用名單裡的人輸出前再問一次：帳號還在、還是公開、沒被藏起來、還有公開的紀錄（剛把紀錄全改成只有自己看得到、全刪掉的不列）才回那一列（現在的名字、頭像） */
+const liveUser = (sql, uid) => one(sql, "SELECT * FROM users WHERE uid = ? AND pub = 1 AND hidden = 0 AND EXISTS (SELECT 1 FROM entries e WHERE e.uid = users.uid AND e.priv = 0)", uid);
+/** 跟我看過同樣的片幾部（只算對方公開的）：這個人 10 分鐘內算過的候選人不重算（一個人查一次要讀幾千列，重新整理、切回來不用再讀）；
+ *  只查名單上的候選人（最多 SUG_SCAN 位），讀的列數不跟著全站人數、熱門片的人數長：
+ *  我記的片少 → 一位候選人 × 一部片各找一次（列數 = 人數 × 片數）；片多 → 把候選人公開的紀錄走一遍。最多記 SAME_KEEP 個人，滿了整批清掉 */
+const SAME_KEEP = 200, SAME_PAIRS = 6000;
+function sameOf(hub, sql, uid, myK, cands) {
+  const sh = hub.socShare || (hub.socShare = {}), box = sh.same || (sh.same = new Map()), now = Date.now();
+  let hit = box.get(uid);
+  if (!hit || now < hit.at || now - hit.at >= SHARE_MS) { if (box.size >= SAME_KEEP) box.clear(); box.set(uid, hit = { at: now, c: {} }); }
+  const need = cands.filter((u) => !(u.uid in hit.c)).map((u) => u.uid);
+  if (need.length && myK.size) {
+    const rows = need.length * myK.size <= SAME_PAIRS && myK.size <= 2000 // 片很多的不走這條：整串片名鍵當一個參數帶進去，太長資料庫不收
+      ? all(sql, "SELECT e.uid, COUNT(*) AS c FROM json_each(?) c CROSS JOIN json_each(?) m CROSS JOIN entries e WHERE e.uid = c.value AND e.k = m.value AND e.priv = 0 GROUP BY e.uid", JSON.stringify(need), JSON.stringify([...myK]))
+      : all(sql, "SELECT e.uid, COUNT(*) AS c FROM json_each(?) c CROSS JOIN entries e WHERE e.uid = c.value AND e.priv = 0 AND EXISTS (SELECT 1 FROM entries m WHERE m.uid = ? AND m.k = e.k) GROUP BY e.uid", JSON.stringify(need), uid);
+    for (const id of need) hit.c[id] = 0;
+    for (const r of rows) hit.c[r.uid] = r.c;
+  }
+  return hit.c;
+}
+function rankFeed(hub, sql, uid, b) {
   const now = Date.now(), since = now - FEED_DAYS * 864e5;
   const page = (list) => ({ rows: list.slice(0, FEED_PAGE), rest: list.slice(FEED_PAGE) });
   // 往下捲：照第一頁給的順序拿下一批（名字＋片名鍵；名字本來就看得到，不給帳號編號）
@@ -880,9 +948,8 @@ function rankFeed(sql, uid, b) {
   // 熟悉度：最近 60 天我對這個人推、留言、按讚、標記的次數（通知紀錄裡 actor = 我、to = 對方）
   const aff = {};
   for (const r of all(sql, "SELECT \"to\" AS t, COUNT(*) AS c FROM activity WHERE actor = ? AND at > ? AND kind IN ('up','like','reply','mention','tag') GROUP BY \"to\"", uid, now - 60 * 864e5)) aff[r.t] = r.c;
-  // 互動熱度：這一則最近 2 天被推、按讚、留言的次數
-  const heat = {};
-  for (const r of all(sql, "SELECT \"to\" AS t, k, COUNT(*) AS c FROM activity WHERE at > ? AND kind IN ('up','like','reply') GROUP BY \"to\", k", now - 2 * 864e5)) heat[r.t + "\n" + r.k] = r.c;
+  // 互動熱度：這一則最近 2 天被推、按讚、留言的次數（大家共用的那一份，最多慢 10 分鐘）
+  const heat = heatShare(hub, sql);
   const pics = new Set(all(sql, "SELECT DISTINCT uid, k FROM post_imgs WHERE at > ?", since).map((r) => r.uid + "\n" + r.k));
   const fs = one(sql, "SELECT at, prev FROM feed_seen WHERE uid = ?", uid);
   // 「上次看到哪裡」：離上次打開超過 10 分鐘才往前推（同一次使用裡重新整理，新內容不會馬上變成看過的）
@@ -921,11 +988,18 @@ function rankFeed(sql, uid, b) {
   // 你可能想追蹤：公開、有紀錄、還沒追蹤的人，跟你看過同樣的片越多越前面（最多 8 位）
   let sug = null;
   if (!b.nosug) {
-    const cands = all(sql, "SELECT u.*, (SELECT COUNT(*) FROM entries e WHERE e.uid = u.uid AND e.priv = 0) AS n, (SELECT MAX(at) FROM entries e WHERE e.uid = u.uid AND e.priv = 0) AS last FROM users u WHERE u.pub = 1 AND u.hidden = 0 AND u.uid != ? AND u.uid NOT IN (SELECT b FROM follows WHERE a = ?) AND u.uid NOT IN (SELECT b FROM follow_reqs WHERE a = ?) LIMIT 300", uid, uid, uid).filter((u) => u.n > 0);
-    sug = cands.map((u) => {
-      const same = myK.size ? one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ? AND priv = 0 AND k IN (SELECT k FROM entries WHERE uid = ?)", u.uid, uid).c : 0;
-      return { u, same, v: same * 2 + Math.min(3, u.n / 5) + (now - (u.last || 0) < 7 * 864e5 ? 1 : 0) };
-    }).sort((a, b2) => b2.v - a.v).slice(0, 8).map((x) => ({ ...userOut(x.u), n: x.u.n, ...(x.same ? { same: x.same } : {}) }));
+    // 名單是共用的那一份（pubShare）；自己、已經追蹤、送過追蹤要求、封鎖的（兩邊）每次現查
+    const asked = new Set(all(sql, "SELECT b FROM follow_reqs WHERE a = ?", uid).map((r) => r.b));
+    const sh = pubShare(hub, sql);
+    const cands = sh.pool.filter((u) => u.uid !== uid && !fol.has(u.uid) && !asked.has(u.uid)).slice(0, SUG_SCAN).filter((u) => u.n > 0 && !bs.has(u.uid.slice(0, 40)));
+    // 跟我看過同樣的片幾部：一次查完（原本一個人查一次），10 分鐘內不重查
+    const same = sameOf(hub, sql, uid, myK, cands);
+    sug = [];
+    for (const x of cands.map((u) => ({ u, same: same[u.uid] || 0 })).map((x) => ({ ...x, v: x.same * 2 + Math.min(3, x.u.n / 5) + (now - x.u.last < 7 * 864e5 ? 1 : 0) })).sort((a, b2) => b2.v - a.v)) {
+      const u = liveUser(sql, x.u.uid); // 剛改成不公開、被藏起來、刪掉的：跳過，換下一位
+      if (u) sug.push({ ...userOut(u), n: pubCount(sh, sql, u.uid), ...(x.same ? { same: x.same } : {}) });
+      if (sug.length >= 8) break;
+    }
     if (!sug.length) sug = null;
   }
   const tag = (c) => ({ n: c.r.name, k: c.r.k, ...(c.rec ? { r: why(c.r) } : {}), ...(c.old ? { o: 1 } : {}) });
@@ -1344,7 +1418,7 @@ export async function social(hub, path, b) {
     const q = String(b.q || "").trim().slice(0, 16);
     const rows = q
       ? all(sql, "SELECT u.*, (SELECT COUNT(*) FROM entries e WHERE e.uid = u.uid AND e.priv = 0) AS films FROM users u WHERE u.hidden = 0 AND u.name LIKE ? ESCAPE '\\' ORDER BY films DESC LIMIT 30", q.replace(/[\\%_]/g, "\\$&") + "%")
-      : all(sql, "SELECT u.*, COUNT(e.k) AS films, MAX(e.at) AS last FROM users u JOIN entries e ON e.uid = u.uid AND e.priv = 0 WHERE u.pub = 1 AND u.hidden = 0 GROUP BY u.uid ORDER BY last DESC LIMIT 30");
+      : ((sh) => sh.active.map((id) => liveUser(sql, id)).filter(Boolean).slice(0, ACTIVE_SHOW).map((u) => ({ ...u, films: pubCount(sh, sql, u.uid) })))(pubShare(hub, sql)); // 沒打字：最近有公開紀錄的人。名單是共用的那一份（最多慢 10 分鐘），每個人輸出前再問一次還是不是公開
     const mine = uid ? new Set(all(sql, "SELECT b FROM follows WHERE a = ?", uid).map((r) => r.b)) : new Set();
     const bs = blockSet(sql, uid, true); // 封鎖的兩邊互相搜不到
     const asked = uid ? new Set(all(sql, "SELECT b FROM follow_reqs WHERE a = ?", uid).map((r) => r.b)) : new Set();
@@ -1427,7 +1501,7 @@ export async function social(hub, path, b) {
       rows = [{ ...e, name: u.name, color: u.color, emoji: u.emoji, photo: u.photo }];
     } else if (b.tab === "rec") {
       // 為你推薦：照分數排（見 rankFeed）。第一次給前 20 筆＋其餘的順序（rest），往下捲就照這份順序拿，不重排
-      const r = rankFeed(sql, uid, b);
+      const r = rankFeed(hub, sql, uid, b);
       rows = r.rows; more = r.rest.length > 0; extra = r.extra;
     } else {
       // 動態：追蹤對象公開的紀錄，一次 20 筆（before = 接著上一頁最後一筆的時間）。每一筆帶 lk = 讚和留言：
