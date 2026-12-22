@@ -17,6 +17,11 @@ on:
         description: 版本號（例如 0.1.0）；留空用專案裡的版本
         required: false
         default: ""
+      runner:
+        description: 用哪一種 Mac 機器（Apple 晶片的排不到時改用 Intel）
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 permissions:
   contents: write
 concurrency:
@@ -24,7 +29,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
