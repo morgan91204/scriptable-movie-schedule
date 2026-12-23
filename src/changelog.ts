@@ -30,6 +30,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "往下拉重新整理換了新動畫：像老電影開場的倒數，從 3 數到 1 就可以放手" },
       { kind: "better", text: "iPhone App：「匯出我的資料」可以存檔了，按「儲存或分享檔案」選「儲存到檔案」就好" },
       { kind: "new", text: "iPhone 加入 Apple 行事曆後，完成頁多了「看電影時開勿擾」的步驟：進場前在勿擾模式選電影名稱的行程，散場會自動關。行程備註裡也有寫，當天點開就看得到" },
+      { kind: "better", text: "修正 iPhone 主畫面版滑動時，底部的頁籤列有時跑到畫面中間、回不去" },
     ],
   },
   {
