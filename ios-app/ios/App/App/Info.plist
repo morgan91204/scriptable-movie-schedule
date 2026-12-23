@@ -63,6 +63,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>用目前位置找出離你最近的影城。</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>用目前位置找出離你最近的影城，只在你使用 App 時取得。</string>
 	<key>NSCameraUsageDescription</key>
 	<string>拍照片附在貼文、特典紀錄或當成大頭貼。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
