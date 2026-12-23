@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  socialCall, sameMovieKey, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  socialCall, sameMovieKey, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
@@ -511,10 +511,13 @@ class App {
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
     if (IS_WEB) useFavPing(this.settings); // 用量統計：這台有收藏哪幾種（只有「有沒有」）
-    if (IS_WEB) { // 用量統計：今天從主畫面還是瀏覽器打開、哪一種裝置（iPad 新版會說自己是 Mac，用觸控點數認；g = Google Play 的 Android App）
+    if (IS_WEB) { // 用量統計：今天從主畫面還是瀏覽器打開、哪一種裝置（iPad 新版會說自己是 Mac，用觸控點數認；s = iPhone App、g = Google Play 的 Android App）
       const nv = (globalThis as any).navigator || {}, ua = String(nv.userAgent || "");
-      const plat = (globalThis as any).__twa ? "g" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nv.maxTouchPoints) > 1) ? "i" : /Android/.test(ua) ? "a" : "p";
-      useOpenPing(webApp(), plat);
+      const plat = inShell() ? "s" : (globalThis as any).__twa ? "g" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nv.maxTouchPoints) > 1) ? "i" : /Android/.test(ua) ? "a" : "p";
+      useOpenPing(inShell() || webApp(), plat);
+      // App 的版本：iPhone App 要等系統回答才知道，Android App 開啟時就帶進來了
+      if (plat === "s") Promise.resolve((globalThis as any).__iosVerJob).then(() => useVerPing("s", (globalThis as any).__iosVer || ""));
+      else if (plat === "g") useVerPing("g", (globalThis as any).__twaVer || "");
       // 上次用的時候暫存存不下過（瀏覽器空間滿了、整批清掉重存）：回報一次，看哪種手機常發生
       try { const ls = (globalThis as any).localStorage; if (ls.getItem("ms:lsfull")) { ls.removeItem("ms:lsfull"); useFullPing(plat); } } catch (_) {}
     }
@@ -4904,14 +4907,14 @@ class App {
     const when = (at: number) => (at > 1e12 ? new Date(at + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ").replace(/-/g, "/") : "時間不明");
     const label = (w: Who | Acc) => (w ? (w.name ? w.name : `沒取暱稱的帳號 #${w.id}`) : "沒有登入");
     const open = (w: Who | Acc) => (w && w.name ? () => this.go(() => this.profileView(w.name), "讀取個人頁…") : undefined);
-    const PLAT: Record<string, string> = { apple: "iPhone／iPad／Mac（Apple）", google: "Android／Chrome（Google）", firefox: "Firefox", windows: "Windows（Edge）", other: "其他" };
+    const PLAT: Record<string, string> = { ios: "iPhone App", apple: "iPhone／iPad／Mac 網頁版（Apple）", google: "Android App／Chrome（Google）", firefox: "Firefox", windows: "Windows（Edge）", other: "其他" };
     const kindLabel = (k: string) => { const f = NOTIFY_KINDS.find((x) => x.id === k); return f ? f.label.replace(/時$/, "") : k; };
-    const TITLE = { accounts: "登入過 Google 的帳號", sessions: "目前登入中的裝置", diary: "有片單的帳號", subs: "開了通知的裝置" };
+    const TITLE = { accounts: "登入過的帳號", sessions: "目前登入中的裝置", diary: "有片單的帳號", subs: "開了通知的裝置" };
     let rows: string[] = [], hint = "";
     if (d && kind === "accounts") {
       rows = d.accounts.map((a) => <Item title={label(a)} tag={a.name ? { text: a.hidden ? "已停用" : a.pub ? "公開" : "不公開", tone: a.hidden ? "end" : a.pub ? "now" : "soon" } : undefined}
         subtitle={[a.devices ? `登入中 ${a.devices} 台` : "目前沒有登入", a.entries ? `片單 ${a.entries} 筆` : "", a.subs ? `開通知 ${a.subs} 台` : "", a.synced ? "有同步設定" : ""].filter(Boolean).join("｜") + (a.last ? `\n最近一次登入 ${when(a.last)}` : "")} onTap={open(a)} chevron={!!a.name} />);
-      hint = "沒取暱稱的帳號只有一組匿名代號：伺服器不存 email 和 Google 名稱，認不出是誰。";
+      hint = "沒取暱稱的帳號只有一組匿名代號：伺服器不存 email 和 Google、Apple 的名稱，認不出是誰。";
     } else if (d && kind === "sessions") {
       rows = d.sessions.map((x) => <Item title={label(x.who)} subtitle={`登入時間 ${when(x.at)}`} onTap={open(x.who)} chevron={!!(x.who && x.who.name)} />);
       hint = "一個帳號可以同時登入好幾台。伺服器沒有記手機型號或瀏覽器。";
@@ -7340,7 +7343,7 @@ class App {
   async adminUsageView(): Promise<string> {
     const sy = this.sync();
     type Day = { day: string; devices: number; accounts?: number; n: Record<string, number> };
-    type Totals = { accounts: number; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; fav?: { synced: number } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
+    type Totals = { accounts: number; apple?: number; both?: number /* 只用 Apple 登入的、兩種都連結的帳號 */; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; fav?: { synced: number } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
     type CfDay = { app: number; ratings: number; other: number; dobj: number; rr?: number; rw?: number; rrA?: number; rwA?: number }; // rr／rw＝資料庫讀、寫了幾列（查不到就沒有），rrA／rwA＝其中網頁版這一支的
     type CfLimit = { req: number; dobj: number; rr: number; rw: number };
     let days: Day[] = [], today = "", failed = "", totals: Totals | null = null, cf: Record<string, CfDay> | null = null, cfLimit: CfLimit | null = null, cfAlert: number[] = [60, 80];
@@ -7355,21 +7358,31 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"], ["nowpickshare", "挑場次分享"], ["spage", "從搜尋頁打開片刻"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"], ["nowpickshare", "挑場次分享"], ["spage", "從搜尋頁打開片刻"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["stub", "下載觀影紀念票"], ["stubrep", "回報票根樣式"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
     // 瀏覽器暫存存不下過（空間滿了、整批清掉重存）的裝置：分 iPhone／Android／電腦，跟「打開方式」的台數對照看比例
-    const fulls = (d: Day) => ([["g", "Android App"], ["i", "iPhone"], ["a", "Android"], ["p", "電腦"]] as [string, string][]).filter(([k]) => d.n[`ev-lsfull-${k}-d`]).map(([k, label]) => `${label} ${num(d.n[`ev-lsfull-${k}-d`])} 台`).join("、");
-    // 從哪裡打開：那一天打開片刻的裝置，主畫面（加到主畫面的 App）和瀏覽器各幾台，分 iPhone／Android／電腦
-    const opens = (d: Day) => (["app", "web"] as const).map((m) => { const ps = ([["g", "Android App"], ["i", "iPhone"], ["a", "Android"], ["p", "電腦"]] as [string, string][]).map(([k, label]) => [label, d.n[`ev-o${k}-${m}-d`] || 0] as [string, number]); const all = ps.reduce((x, [, n]) => x + n, 0); return all ? `${m === "app" ? "主畫面" : "瀏覽器"} ${num(all)} 台（${ps.filter(([, n]) => n).map(([l, n]) => `${l} ${num(n)}`).join("・")}）` : ""; }).filter(Boolean);
-    const accts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"]]);
+    const fulls = (d: Day) => ([["s", "iPhone App"], ["g", "Android App"], ["i", "iPhone 網頁版"], ["a", "Android 網頁版"], ["p", "電腦"]] as [string, string][]).filter(([k]) => d.n[`ev-lsfull-${k}-d`]).map(([k, label]) => `${label} ${num(d.n[`ev-lsfull-${k}-d`])} 台`).join("、");
+    // 從哪裡打開：那一天打開片刻的裝置，iPhone App、Android App、主畫面版（加到主畫面的網頁）、瀏覽器各幾台
+    const opens = (d: Day) => {
+      const n = (k: string) => d.n[`ev-o${k}-d`] || 0;
+      const web = (label: string, m: "app" | "web") => { const ps = ([["i", "iPhone"], ["a", "Android"], ["p", "電腦"]] as [string, string][]).map(([k, l]) => [l, n(`${k}-${m}`)] as [string, number]).filter(([, c]) => c); return ps.length ? `${label} ${num(ps.reduce((x, [, c]) => x + c, 0))} 台（${ps.map(([l, c]) => `${l} ${num(c)}`).join("・")}）` : ""; };
+      return [n("s-app") ? `iPhone App ${num(n("s-app"))} 台` : "", n("g-app") ? `Android App ${num(n("g-app"))} 台` : "", web("主畫面版", "app"), web("瀏覽器", "web")].filter(Boolean);
+    };
+    // App 版本：那一天打開的 iPhone App、Android App 各版本幾台（新的在前）
+    const vers = (d: Day) => ([["s", "iPhone App"], ["g", "Android App"]] as [string, string][]).map(([p, label]) => {
+      const vs = Object.keys(d.n).filter((k) => k.indexOf(`ver-${p}-`) === 0).map((k) => [k.slice(6), d.n[k]] as [string, number]).sort((x, y) => y[0].localeCompare(x[0], "en", { numeric: true }));
+      return vs.length ? `${label} ${vs.map(([v, c]) => `${v.replace("(", " (")}：${num(c)} 台`).join("、")}` : "";
+    }).filter(Boolean);
+    const ways = (t: Totals) => (typeof t.apple === "number" ? `（Google ${num(t.accounts - t.apple - (t.both || 0))}・Apple ${num(t.apple)}・兩種都有 ${num(t.both || 0)}）` : "");
+    const accts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"], ["link", "連結另一種登入"], ["apple-code-bad", "Apple 登入授權沒換成"], ["apple-drop-bad", "Apple 授權沒撤銷成"], ["admin-key", "用管理金鑰登入"], ["admin-key-bad", "管理金鑰打錯"]]);
     const acts = (d: Day) => pick(d, [["act-vote", "評分"], ["act-note", "貼文／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-invite", "邀請加入"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
     // 伺服器那邊的狀況
-    const pushes = (d: Day) => pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]);
+    const pushes = (d: Day) => pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"], ["push-news", "站長公告"], ["push-gone", "位址失效"]]);
     // 轉發的請求都在查什麼（含用暫存的；手機自己暫存、沒送到伺服器的不算）
     const kinds = (d: Day) => pick(d, [["fk-tw-c", "場次通影城"], ["fk-tw-m", "場次通電影"], ["fk-tw-o", "場次通其他"], ["fk-atm", "開眼"], ["fk-site", "影城官網"], ["fk-tmdb", "TMDB"], ["fk-imdb", "IMDb"], ["fk-rt", "爛番茄"], ["fk-other", "其他"]]);
-    const outs = (d: Day) => [pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `失敗 ${num(d.n["fetch-fail"])}` : ""].filter(Boolean).join("、");
+    const outs = (d: Day) => [pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? ((by) => `失敗 ${num(d.n["fetch-fail"])}${by ? `（${by}）` : ""}`)(pick(d, [["ff-tw", "場次通"], ["ff-atm", "開眼"], ["ff-tmdb", "TMDB"], ["ff-rate", "評分網站"], ["ff-other", "其他"]])) : ""].filter(Boolean).join("、");
     // 每一天的明細：左邊是項目名稱、右邊是數字，一項一列（沒有數字的不列）
     const kv = (label: string, v: string | string[]) => { const a = (Array.isArray(v) ? v : [v]).filter(Boolean); return a.length ? `<dt>${label}</dt><dd>${a.map((x) => `<div>${esc(x)}</div>`).join("")}</dd>` : ""; };
     // 今天各小時的請求數（資料是 UTC 的鐘點，換成台灣時間；一天從早上 8 點開始）
@@ -7405,10 +7418,11 @@ class App {
         ["資料庫", dbLines(d)],
         ["裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料"],
         ["登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : ""],
-        ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""]],
+        ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : "", d.n.shell ? `iPhone App ${num(d.n.shell)}，系統另外多送的詢問 ${num(d.n.preflight || 0)}（只有官方的請求數有算）` : ""]],
         ["帳號", accts(d)],
         ["互動", acts(d)],
         ["打開方式", opens(d)],
+        ["App 版本", vers(d)],
         ["有收藏", favs(d)],
         ["暫存存不下", fulls(d)],
         ["分享", evs(d).length ? evs(d) : d.day === today ? "今天還沒有人用（年度回顧、分享）" : ""],
@@ -7421,7 +7435,7 @@ class App {
     // 複製全部：純文字，直接貼給別人看（各小時照台灣時間 8 點起排）
     const copyAll = async () => {
       const out: string[] = [`片刻用量（最近 ${days.length} 天，複製於 ${new Date().toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false })}）`];
-      if (totals) out.push("", "【帳號總數】", `登入過 Google 的帳號 ${num(totals.accounts)} 個`, `目前登入中的裝置 ${num(totals.sessions)} 台`, `取了暱稱 ${num(totals.named)} 個（公開 ${num(totals.pub)}）`, `有片單 ${num(totals.diary)} 個`, `開了通知的裝置 ${num(totals.subs)} 台（有登入 ${num(totals.linked)}）`);
+      if (totals) out.push("", "【帳號總數】", `登入過的帳號 ${num(totals.accounts)} 個${ways(totals)}`, `目前登入中的裝置 ${num(totals.sessions)} 台`, `取了暱稱 ${num(totals.named)} 個（公開 ${num(totals.pub)}）`, `有片單 ${num(totals.diary)} 個`, `開了通知的裝置 ${num(totals.subs)} 台（有登入 ${num(totals.linked)}）`);
       if (totals && totals.fav) { out.push("", `【收藏】（同步過設定的 ${num(totals.fav.synced)} 個帳號）`); for (const [k, label, unit] of FAV_STATS) { const g = totals.fav[k]; out.push(`收藏${label} ${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`); } }
       if (totals && totals.size) { const z = totals.size; out.push("", "【資料量】", `儲存空間 ${z.bytes} bytes（${(z.bytes / 5368709120 * 100).toFixed(3)}% of 5 GB）`, `片單紀錄 ${num(z.entries)} 筆（有貼文 ${num(z.notes)}）`, `追蹤關係 ${num(z.follows)} 筆（等待同意 ${num(z.reqs)}）`, `通知紀錄 ${num(z.activity)} 筆`, `意見回饋 ${num(z.feedback)} 則`); }
       if (rstats) out.push("", "【評分伺服器】", `有評分的片 ${num(rstats.movies)} 部`, `評分總人次 ${num(rstats.votes)} 次`, `有貼文的片 ${num(rstats.noteMovies)} 部`, `貼文總數 ${num(rstats.notes)} 則`);
@@ -7466,7 +7480,8 @@ class App {
         ) : null}
         {totals ? (
           <Section title="帳號總數" hint="登入過的帳號：目前登入中、同步過設定、取過暱稱或有片單的帳號合起來算（登出後又沒留任何資料的不算）。「每天有幾個登入的帳號打開」列在下面每一天裡，從這一版上線開始數。">
-            <Item kv title="登入過 Google 的帳號" right={`${num(totals.accounts)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("accounts"), "讀取中…")} />
+            <Item kv title="登入過的帳號" right={`${num(totals.accounts)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("accounts"), "讀取中…")} />
+            {ways(totals) ? <Item kv title="登入方式" right={ways(totals).slice(1, -1)} chevron={false} /> : null}
             <Item kv title="目前登入中的裝置" right={`${num(totals.sessions)} 台`} onTap={() => this.go(() => this.adminUsageDetailView("sessions"), "讀取中…")} />
             <Item kv title="取了暱稱" right={`${num(totals.named)} 個（公開 ${num(totals.pub)}）`} onTap={() => { this.adminUserAll = true; this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取中…"); }} />
             <Item kv title="有片單" right={`${num(totals.diary)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("diary"), "讀取中…")} />
@@ -10173,8 +10188,8 @@ class App {
   }
 
   // ── 網頁版：加到主畫面 ──
-  /** 意見回饋記哪一種：Google Play 的 Android App／從主畫面開的網頁版／瀏覽器 */
-  feedbackPlat(): string { return (globalThis as any).__twa ? "android-app" : this.isStandalone() ? "web-app" : "web"; }
+  /** 意見回饋記哪一種：iPhone App／Google Play 的 Android App／從主畫面開的網頁版／瀏覽器 */
+  feedbackPlat(): string { return inShell() ? "ios-app" : (globalThis as any).__twa ? "android-app" : this.isStandalone() ? "web-app" : "web"; }
   /** 已經是從主畫面開啟的（獨立視窗，沒有瀏覽器的網址列） */
   /** 手機或平板（桌面瀏覽器不主動跳「加到主畫面」那一頁；首頁那一條提醒照舊） */
   isPhone(): boolean {

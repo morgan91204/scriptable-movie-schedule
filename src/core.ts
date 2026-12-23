@@ -5828,7 +5828,7 @@ function queueUse(es: string[]): void {
 }
 function takeUse(): string[] {
   if (useTimer) { try { (globalThis as any).clearTimeout(useTimer); } catch (_) {} useTimer = null; }
-  return useQueue.splice(0, useQueue.length).slice(0, 6);
+  return useQueue.splice(0, useQueue.length).slice(0, 8);
 }
 function flushUse(): void {
   const es = takeUse();
@@ -5852,8 +5852,10 @@ export function loadNotice(): Promise<SiteNotice | null> {
 }
 /** 一天回報一次「這台裝置有收藏哪幾種」（影城、電影、影人、發行商）：只有「有沒有」，不帶收藏的內容，給管理員的用量頁算有幾台、幾個帳號在用收藏。
  *  當天回報過、而且種類沒變就不再送 */
-/** 用量統計：這台今天從主畫面（加到主畫面的 App）還是瀏覽器打開、是 iPhone／Android／電腦。一天回報一次，只帶這個事件名稱 */
-export function useOpenPing(app: boolean, plat: "g" | "i" | "a" | "p"): void {
+/** 用量統計的平台：s iPhone App（iOS 殼）、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦（後三種是網頁版） */
+export type UsePlat = "s" | "g" | "i" | "a" | "p";
+/** 用量統計：這台今天從 App／主畫面還是瀏覽器打開、是哪一種平台。一天回報一次，只帶這個事件名稱 */
+export function useOpenPing(app: boolean, plat: UsePlat): void {
   try {
     const e = `o${plat}-${app ? "app" : "web"}`, mark = todayTPE() + "|" + e;
     if (cacheGet("open-ping.txt") === mark) return;
@@ -5861,8 +5863,19 @@ export function useOpenPing(app: boolean, plat: "g" | "i" | "a" | "p"): void {
     queueUse([e]);
   } catch (_) {}
 }
+/** 用量統計：這台的 App 是哪一版（只有 iPhone App、Android App 有）。一天一次，換了版本再報一次；寫成 v:s:0.1.0(123) */
+export function useVerPing(plat: "s" | "g", ver: string): void {
+  try {
+    const v = String(ver || "").replace(/\s/g, "");
+    if (!/^\d[\d.]{0,11}(\(\d{1,8}\))?$/.test(v)) return;
+    const e = `v:${plat}:${v}`, mark = todayTPE() + "|" + e;
+    if (cacheGet("ver-ping.txt") === mark) return;
+    cacheSet("ver-ping.txt", mark);
+    queueUse([e]);
+  } catch (_) {}
+}
 /** 用量統計：這台的瀏覽器暫存曾經存不下（空間滿了、整批清掉重存）。一天最多回報一次，只帶事件名稱 */
-export function useFullPing(plat: "g" | "i" | "a" | "p"): void {
+export function useFullPing(plat: UsePlat): void {
   try {
     const e = `lsfull-${plat}`, mark = todayTPE() + "|" + e;
     if (cacheGet("full-ping.txt") === mark) return;

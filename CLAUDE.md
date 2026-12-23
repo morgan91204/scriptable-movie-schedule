@@ -199,6 +199,7 @@
 - Mac 傳上來的內容（`web/push.js` 的 `mac()`）：內容沒變不重寫、index 放記憶體隔一陣子才存（免費方案算每天寫入列數）；資料流程用 `/api/mac/bundle` 一次打包下載（`tools/mac.mjs`，伺服器沒有就退回一份一份拿）。只有 `mac()` 可以寫 `mac:idx`。
 - 已經結束超過 2 天的影展，官網一天重讀一次（`tools/festival.mjs` 的 `festSkip`；進行中、即將開始、上次連不上的照舊每小時讀）。要馬上全部重讀：手動執行「更新電影資料」時勾「已經結束的影展也重讀」。新增影展來源要填第三欄（影展代碼的規則式）。
 - 用量（使用者定的，2026-12）：免費方案最先滿的是資料庫每天讀取列數（500 萬）。社群的查詢不可以整張表掃：跟「誰在看」無關的名單、熱度算一次共用 10 分鐘（`web/social.js` 的 `shareOf`），從共用名單拿出來的人輸出前一律再問一次還是不是公開（`liveUser`）。管理員「用量」頁有四項每日額度，超過 60%／80% 會通知（`usageAlert`）。
+  - 平台固定分這幾種（`UsePlat`，`src/core.ts`）：`s` iPhone App、`g` Android App、`i`／`a`／`p` 網頁版的 iPhone／Android／電腦（再分主畫面版、瀏覽器）；App 另外記版本（`useVerPing`，一台一天一次）。新增平台要一起改 `web/push.js` 的 `USE_EVENTS`／`USE_VER`、用量頁和隱私權政策。匿名代號每天換，跨天的裝置數不能相加當成「幾台」。功能次數不分平台記（省寫入）。伺服器新記一種次數（`bump`、`useAdd`）時用量頁要一起列出來。測試 `test/usage.mjs`。
 - 影展資料分兩份：打開 App 只讀摘要 `festival-index.json`（幾 KB：有沒有影展、有哪幾年、今年影展片的片名，`festivalsPeek`），完整的 `festival.json`（幾百 KB）等開影展分類、搜尋、或收藏／清單裡有影展片（`festivalMaybe` 照摘要的片名判斷）才讀。摘要由 `tools/festival.mjs` 跟主檔一起寫；讀不到摘要就照舊讀主檔。新增會在啟動時用到影展資料的地方，先問摘要，不要直接呼叫 `loadFestivals`。
 - 清單分批畫：歷年電影一批 100（`BOX_PAGE`）、現正上映一批 40（`NOW_PAGE`），快滑到底由 `.auto-more` 自動接下一批；新增很長的清單沿用這個做法，不要一次全畫。
 

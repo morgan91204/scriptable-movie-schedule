@@ -1,0 +1,52 @@
+// 用量統計：平台、App 版本、登入方式的統計，和用量提醒的文字（不上網，用記憶體裡的 SQLite 跑伺服器的 push.js）。執行：node test/usage.mjs
+import { DatabaseSync } from "node:sqlite";
+import { PushHub, usageAlertPlan } from "../web/push.js";
+let bad = 0;
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
+
+const db = new DatabaseSync(":memory:");
+const sql = { databaseSize: 1, exec(q, ...a) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows }; } };
+const kv = new Map();
+const storage = {
+  sql, get: async (k) => kv.get(k), put: async (k, v) => { if (typeof k === "object") for (const [a, b] of Object.entries(k)) kv.set(a, b); else kv.set(k, v); }, delete: async (k) => { for (const x of [].concat(k)) kv.delete(x); },
+  list: async ({ prefix = "", startAfter = "", limit = 1000 } = {}) => new Map([...kv].filter(([k]) => k.startsWith(prefix) && k > startAfter).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, limit)),
+};
+const hub = new PushHub({ storage, waitUntil() {}, blockConcurrencyWhile: (f) => f() }, {});
+await new Promise((r) => setTimeout(r, 20));
+const D = (n) => "AAAAAAAAAAA" + n, today = new Date().toISOString().slice(0, 10), yest = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+
+await hub.useEvent({ es: ["os-app", "v:s:0.1.0(131)"] }, D(1));
+await hub.useEvent({ es: ["os-app", "v:s:0.1.0(131)"] }, D(1)); // 同一台重複送
+await hub.useEvent({ es: ["os-app", "v:s:0.1.0(124)"] }, D(2));
+await hub.useEvent({ es: ["og-app", "v:g:1.0.9"] }, D(3));
+await hub.useEvent({ es: ["oi-web", "v:p:1.0", "v:s:<b>", "v:s:1:2", "亂寫"] }, D(4)); // 不認得的版本不收
+const pick = (n) => Object.fromEntries(Object.entries(n).filter(([k]) => /^ver-|^ev-o.*-d$/.test(k)).sort());
+const want = { "ev-og-app-d": 1, "ev-oi-web-d": 1, "ev-os-app-d": 2, "ver-g-1.0.9": 1, "ver-s-0.1.0(124)": 1, "ver-s-0.1.0(131)": 1 };
+let r = await hub.usageRead();
+eq("今天：iPhone App、Android App、瀏覽器分開，版本一台只算一次", pick(r.days[0].n), want);
+eq("只送版本也收得到、沒有代號就不記", [await hub.useEvent({ es: ["v:g:1.0.9"] }, D(3)), await hub.useEvent({ e: "v:g:9.9" }, "")], [{ ok: true }, { ok: true }]);
+eq("版本的紀錄不算進裝置數、帳號數", [r.days[0].devices, r.days[0].accounts], [0, 0]);
+sql.exec("UPDATE usage_ids SET day = ?", yest); sql.exec("UPDATE usage SET day = ?", yest);
+hub.usageAdd({ n: { shell: 5, preflight: 7, "ff-atm": 2 }, ids: [D(1)] });
+r = await hub.usageRead();
+eq("過了一天：只留數字", pick(r.days.find((d) => d.day === yest).n), want);
+eq("過了一天：代號刪掉", db.prepare("SELECT COUNT(*) AS c FROM usage_ids WHERE day < ?").get(today).c, 0);
+eq("App 的請求、先問的那一次、哪個網站抓不到", ["shell", "preflight", "ff-atm"].map((k) => r.days[0].n[k]), [5, 7, 2]);
+for (let i = 0; i < 50; i++) await hub.useEvent({ es: [`v:s:9.${i}`] }, D(5));
+eq("一天最多記 30 種版本", Object.keys((await hub.usageRead()).days[0].n).filter((k) => k.startsWith("ver-")).length, 30);
+
+for (const u of ["g1", "g2", "a1", "ab"]) kv.set("u:" + u, { data: {} });
+kv.set("lm:a1", { main: "apple", alt: "" }); kv.set("lm:ab", { main: "apple", alt: "x" }); kv.set("lm:gone", { main: "apple", alt: "" });
+const t = await hub.usageTotals();
+eq("登入方式：全部、只用 Apple、兩種都連結", [t.accounts, t.apple, t.both], [4, 1, 1]);
+kv.set("s:1", { endpoint: "https://api.push.apple.com/3/device/aa" }); kv.set("s:2", { endpoint: "https://web.push.apple.com/x" }); kv.set("s:3", { endpoint: "https://fcm.googleapis.com/x" });
+eq("通知裝置：iPhone App 和網頁版分開", (await hub.usageDetail()).subs.map((x) => x.plat).sort(), ["apple", "google", "ios"]);
+
+const now = Date.parse("2026-12-23T06:00:00Z"), plan = (cf, sent = {}, night = false) => usageAlertPlan(cf, sent, now, night);
+const day = (o) => ({ app: 0, ratings: 0, other: 0, dobj: 0, rr: 0, rw: 0, ...o });
+const text = (p) => p.notes.map((n) => [n.title, n.body]);
+eq("提醒的字", text(plan({ "2026-12-23": day({ rr: 3.1e6 }) })), [["資料庫讀取用了 62%", "310 萬／500 萬列，早上 8 點重算"]]);
+eq("兩項超過：最滿的當標題", text(plan({ "2026-12-23": day({ app: 61234, rr: 4.2e6 }) })), [["緊急：資料庫讀取用了 84%", "420 萬／500 萬列，早上 8 點重算；伺服器請求 61%（6.1 萬／10 萬個）"]]);
+eq("昨天超過、早上補發", text(plan({ "2026-12-22": day({ rw: 81000 }) })), [["緊急：12/22 資料庫寫入用了 81%", "8.1 萬／10 萬列，今天早上 8 點已經重算"]]);
+eq("同一級不重發、夜間不發、沒超過不發", [plan({ "2026-12-23": day({ rr: 3.1e6 }) }, { "2026-12-23": 1 }), plan({ "2026-12-23": day({ rr: 3.1e6 }) }, {}, true), plan({ "2026-12-23": day({ rr: 1e6 }) })].map((p) => p.notes.length), [0, 0, 0]);
+console.log(bad ? `\n${bad} 項不對` : "\n全部通過"); process.exit(bad ? 1 : 0);

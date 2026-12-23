@@ -183,19 +183,23 @@ function cfUsage(c) {
 }
 /** 用量提醒要發哪幾則（只算、不發，方便單獨測）。sent＝{ 日期: 已經發到第幾級 }（1 提醒、2 緊急），只留昨天和今天。
  *  同一天（世界標準時間）每一級最多一則；夜間不發——台灣早上 8 點剛好換日，夜裡超過的隔天早上用「昨天那一天」補發，標題寫日期 */
-function usageAlertPlan(cf, sent, now, night) {
+export function usageAlertPlan(cf, sent, now, night) {
   const today = new Date(now).toISOString().slice(0, 10), yest = new Date(now - 864e5).toISOString().slice(0, 10);
   const keep = {}, notes = [];
   for (const d of [yest, today]) if (sent && sent[d] > 0) keep[d] = sent[d];
   if (!cf || night) return { notes, sent: keep };
-  const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ",");
+  // 大數字寫「310 萬」，1 萬以下照寫
+  const num = (n) => (n >= 1e4 ? `${n >= 1e6 ? Math.round(n / 1e4) : Math.round(n / 1e3) / 10} 萬` : String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ","));
   for (const d of [yest, today]) {
-    const over = cfUsage(cf[d]).filter((x) => x.pct >= CF_WARN);
+    const over = cfUsage(cf[d]).filter((x) => x.pct >= CF_WARN).sort((x, y) => y.pct - x.pct);
     const lv = over.some((x) => x.pct >= CF_URGENT) ? 2 : over.length ? 1 : 0;
     if (lv <= (keep[d] || 0)) continue;
     keep[d] = lv;
-    const when = d === today ? "今天已" : `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} `;
-    notes.push({ title: `用量${lv === 2 ? "緊急" : "提醒"}：${when}超過每日免費額度的 ${lv === 2 ? CF_URGENT : CF_WARN}%`, body: over.map((x) => `${x.label} ${num(x.n)} ${x.unit}（${Math.floor(x.pct)}%）`).join("、"), url: "/?tab=adminusage", tag: "admin-usage" + (d === today ? "" : "-" + d) });
+    // 標題直接寫最滿的那一項用了幾 %，內文寫用了多少、額度多少
+    const top = over[0], when = d === today ? "" : `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} `;
+    const line = (x) => `${num(x.n)}／${num(CF_LIMITS[x.k])}${x.unit}`;
+    const rest = over.slice(1).map((x) => `${x.label} ${Math.floor(x.pct)}%（${line(x)}）`);
+    notes.push({ title: `${lv === 2 ? "緊急：" : ""}${when}${top.label}用了 ${Math.floor(top.pct)}%`, body: [`${line(top)}，${d === today ? "早上 8 點重算" : "今天早上 8 點已經重算"}`, ...rest].join("；"), url: "/?tab=adminusage", tag: "admin-usage" + (d === today ? "" : "-" + d) });
   }
   return { notes, sent: keep };
 }
@@ -303,7 +307,9 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "favc", "favm", "favp", "favi", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
+const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "favc", "favm", "favp", "favi", "os-app", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-s", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（s iPhone App、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
+const USE_VER = /^v:[sg]:\d[\d.]{0,11}(\(\d{1,8}\))?$/; // App 版本：v:s:0.1.0(123) iPhone App、v:g:1.0.9 Android App（一天一次，只數幾台）
+const USE_VER_DAY = 30; // 一天最多記幾種版本（防有人亂送）
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 const oidcKeys = {}; // 對方公開的驗章金鑰（Google、Apple 各一份，一小時重拿一次）
 /** 驗證身分憑證（ID token；Google 和 Apple 同一種格式）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳裡面的內容 */
@@ -1055,9 +1061,14 @@ export class PushHub {
    *  只記次數；裝置、帳號的代號跟其他用量一樣過了當天只留人數（代號寫成 e:功能:d:裝置的當日代號／e:功能:u:帳號） */
   async useEvent(b, dayId) {
     // 一次可以回報好幾個（es）：一台裝置有收藏哪幾種，一個請求送完
-    const list = (Array.isArray(b.es) ? b.es : [b.e]).map(String).filter((e, i, l) => USE_EVENTS.indexOf(e) >= 0 && l.indexOf(e) === i).slice(0, 6);
-    if (!list.length) return { ok: false };
+    const got = (Array.isArray(b.es) ? b.es : [b.e]).slice(0, 20).map(String);
+    const list = got.filter((e, i, l) => USE_EVENTS.indexOf(e) >= 0 && l.indexOf(e) === i).slice(0, 8), ver = got.find((e) => USE_VER.test(e));
+    if (!list.length && !ver) return { ok: false };
     const sql = this.state.storage.sql, day = new Date().toISOString().slice(0, 10);
+    if (ver && /^[A-Za-z0-9]{10,20}$/.test(dayId)) {
+      const kinds = new Set(sql.exec("SELECT id FROM usage_ids WHERE day = ? AND id LIKE 'v:%'", day).toArray().map((r) => String(r.id).split(":").slice(0, 3).join(":")));
+      if (kinds.has(ver) || kinds.size < USE_VER_DAY) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, `${ver}:${dayId}`);
+    }
     let uid = "";
     if (/^[0-9a-f]{64}$/.test(String(b.token || ""))) { const sess = await this.state.storage.get("t:" + (await sha256hex(String(b.token)))); if (sess) uid = String(sess.uid).slice(0, 40); }
     for (const e of list) {
@@ -1067,13 +1078,13 @@ export class PushHub {
     }
     return { ok: true };
   }
-  /** 某一天各功能的裝置數、帳號數：{ "ev-year-d": 3, "ev-year-u": 2, … } */
+  /** 某一天各功能的裝置數、帳號數，和 App 各版本的裝置數：{ "ev-year-d": 3, "ev-year-u": 2, "ver-s-0.1.0(123)": 5, … } */
   useEventCounts(where, arg) {
     const out = {};
-    for (const r of this.state.storage.sql.exec(`SELECT day, id FROM usage_ids WHERE id LIKE 'e:%' AND ${where}`, arg).toArray()) {
+    for (const r of this.state.storage.sql.exec(`SELECT day, id FROM usage_ids WHERE (id LIKE 'e:%' OR id LIKE 'v:%') AND ${where}`, arg).toArray()) {
       const p = String(r.id).split(":");
-      if (USE_EVENTS.indexOf(p[1]) < 0 || (p[2] !== "d" && p[2] !== "u")) continue;
-      const d = out[r.day] || (out[r.day] = {}), k = `ev-${p[1]}-${p[2]}`;
+      if (p[0] === "e" && (USE_EVENTS.indexOf(p[1]) < 0 || (p[2] !== "d" && p[2] !== "u"))) continue;
+      const d = out[r.day] || (out[r.day] = {}), k = p[0] === "v" ? `ver-${p[1]}-${p[2]}` : `ev-${p[1]}-${p[2]}`;
       d[k] = (d[k] || 0) + 1;
     }
     return out;
@@ -1110,9 +1121,12 @@ export class PushHub {
     for (const g of ["cinemas", "movies", "people", "issuers"]) favOut[g] = { users: fav[g].users, total: fav[g].total, top: [...fav[g].by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 30).map(([id, o]) => ({ id, label: o.label, n: o.n })) };
     for (const r of sql.exec("SELECT uid FROM users UNION SELECT DISTINCT uid FROM entries").toArray()) ids.add(r.uid);
     await scan("s:", (_k, v) => { subs++; if (v && v.u) linked++; });
+    // 用哪一種登入：lm: 記主要的（main，沒有記的是 Google）和連結的另一種（alt）
+    let apple = 0, both = 0;
+    await scan("lm:", (k, v) => { if (!v || !ids.has(k.slice(3))) return; if (v.alt) both++; else if (v.main === "apple") apple++; });
     const one = (q) => sql.exec(q).toArray()[0].c;
     const size = { bytes: Number(sql.databaseSize) || 0, entries: one("SELECT COUNT(*) AS c FROM entries"), follows: one("SELECT COUNT(*) AS c FROM follows"), reqs: one("SELECT COUNT(*) AS c FROM follow_reqs"), activity: one("SELECT COUNT(*) AS c FROM activity"), notes: one("SELECT COUNT(*) AS c FROM entries WHERE x != ''"), feedback: Number(await st.get("fn")) || 0 };
-    return { size, accounts: ids.size, sessions, named: one("SELECT COUNT(*) AS c FROM users"), pub: one("SELECT COUNT(*) AS c FROM users WHERE pub = 1 AND hidden = 0"), diary: one("SELECT COUNT(DISTINCT uid) AS c FROM entries"), subs, linked, fav: favOut };
+    return { size, accounts: ids.size, apple, both, sessions, named: one("SELECT COUNT(*) AS c FROM users"), pub: one("SELECT COUNT(*) AS c FROM users WHERE pub = 1 AND hidden = 0"), diary: one("SELECT COUNT(DISTINCT uid) AS c FROM entries"), subs, linked, fav: favOut };
   }
   /** 用量頁點進去的明細（只有管理員讀得到）。帳號只有暱稱或一組匿名代號（帳號識別碼的前六碼），伺服器本來就沒有存 email、裝置型號 */
   async usageDetail() {
@@ -1125,7 +1139,7 @@ export class PushHub {
     await scan("u:", (k) => { get(k.slice(2)).synced = true; });
     for (const r of sql.exec("SELECT uid, name, pub, hidden FROM users").toArray()) Object.assign(get(r.uid), { name: r.name, pub: !!r.pub, hidden: !!r.hidden });
     for (const r of sql.exec("SELECT uid, COUNT(*) AS c, SUM(x != '') AS n FROM entries GROUP BY uid").toArray()) Object.assign(get(r.uid), { entries: r.c, notes: r.n || 0 });
-    const plat = (ep) => { try { const h = new URL(ep).hostname; return /apple\.com$/.test(h) ? "apple" : /googleapis\.com$/.test(h) ? "google" : /mozilla\.com$/.test(h) ? "firefox" : /windows\.com$/.test(h) ? "windows" : "other"; } catch (_) { return "other"; } };
+    const plat = (ep) => { try { const h = new URL(ep).hostname; return h === "api.push.apple.com" ? "ios" : /apple\.com$/.test(h) ? "apple" : /googleapis\.com$/.test(h) ? "google" : /mozilla\.com$/.test(h) ? "firefox" : /windows\.com$/.test(h) ? "windows" : "other"; } catch (_) { return "other"; } };
     // 訂閱上記的是帳號識別碼的前 40 碼：對回完整的那一個
     const full = (u) => Object.keys(acc).find((k) => k.slice(0, 40) === u) || u;
     await scan("s:", (_k, v) => { if (!v) return; if (v.u) { v = { ...v, u: full(v.u) }; get(v.u).subs++; } subs.push({ uid: v.u || "", plat: plat(v.endpoint), favs: (v.favs || []).length, kinds: KINDS.filter((k) => v.prefs && v.prefs[k]), at: Number(v.at) || 0 }); });

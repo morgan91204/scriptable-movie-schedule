@@ -1237,7 +1237,7 @@ function capPlugin(name: string): any { try { return (SHELL && (window as any).C
 {
   const app = capPlugin("App");
   // iOS App 自己的版本號，寫法跟 TestFlight 一樣：「0.1.0 (123)」，括號裡是建置編號。設定頁的版本那一行會多寫一段（Android 版是 __twaVer）
-  if (app) try { app.getInfo().then((i: any) => { if (i && i.version) g.__iosVer = `${i.version}${i.build ? ` (${i.build})` : ""}`; }).catch(() => undefined); } catch (_) {}
+  if (app) try { g.__iosVerJob = app.getInfo().then((i: any) => { if (i && i.version) g.__iosVer = `${i.version}${i.build ? ` (${i.build})` : ""}`; }).catch(() => undefined); } catch (_) {}
   if (app) try {
     app.addListener("appUrlOpen", (e: any) => {
       let u: URL;

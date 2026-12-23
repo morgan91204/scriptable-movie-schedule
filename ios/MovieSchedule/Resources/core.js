@@ -504,6 +504,7 @@
     useFavPing: () => useFavPing,
     useFullPing: () => useFullPing,
     useOpenPing: () => useOpenPing,
+    useVerPing: () => useVerPing,
     versionKey: () => versionKey,
     viewingsOf: () => viewingsOf,
     voteNote: () => voteNote,
@@ -6375,7 +6376,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       useTimer = null;
     }
-    return useQueue.splice(0, useQueue.length).slice(0, 6);
+    return useQueue.splice(0, useQueue.length).slice(0, 8);
   }
   function flushUse() {
     const es = takeUse();
@@ -6403,6 +6404,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const e = `o${plat}-${app ? "app" : "web"}`, mark = todayTPE() + "|" + e;
       if (cacheGet("open-ping.txt") === mark) return;
       cacheSet("open-ping.txt", mark);
+      queueUse([e]);
+    } catch (_) {
+    }
+  }
+  function useVerPing(plat, ver) {
+    try {
+      const v = String(ver || "").replace(/\s/g, "");
+      if (!/^\d[\d.]{0,11}(\(\d{1,8}\))?$/.test(v)) return;
+      const e = `v:${plat}:${v}`, mark = todayTPE() + "|" + e;
+      if (cacheGet("ver-ping.txt") === mark) return;
+      cacheSet("ver-ping.txt", mark);
       queueUse([e]);
     } catch (_) {
     }
@@ -8042,7 +8054,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.23-2308",
+    version: "2026.12.23-2343",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
