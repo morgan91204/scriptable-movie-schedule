@@ -1732,6 +1732,12 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bdg-c+.bdg-c{border-top:1px solid var(--line)}
 .bdg-c>.bdg-s,.bdg-c>.bdg-ph{width:72px;height:72px}
 .bdg-c>div{flex:1;min-width:0}
+.mon-r{list-style:none;margin:0;padding:12px var(--inset);border-top:1px solid var(--line);font-size:var(--t-sub);line-height:1.6}
+.mon-r li{position:relative;padding-left:14px}
+.mon-r li::before{content:"";position:absolute;left:2px;top:.8em;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--fg2)}
+.mon-m{border-top:1px solid var(--line)}
+.mon-all{border-top:0}
+.mon-q{display:flex;align-items:center;height:48px;margin-top:var(--gap-m);padding-top:0;padding-bottom:0;line-height:normal;text-align:left;color:var(--fg2);font-family:inherit}
 .bdg-c b,.bdg-c span{display:block;line-height:1.4}
 .bdg-c b{font-size:var(--t-call);font-weight:700}
 .bdg-c span{font-size:var(--t-foot);color:var(--fg2)}

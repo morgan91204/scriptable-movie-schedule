@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-24h",
+    id: "2026-12-24i",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -21,6 +21,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "個人頁重新排列：待看清單、揪人看、年度回顧排成一排，看過的片不用滑那麼久；我的特典從上面的「特典」數字進去，每月主題在徽章收藏盒裡" },
       { kind: "better", text: "揪人看的連結在 LINE 裡點，會改用手機的瀏覽器或片刻 App 打開；登入了但還沒取暱稱的人，名字會先帶好，可以改" },
       { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" },
+      { kind: "better", text: "每月主題頁可以直接搜尋片名來寫貼文，在家看的、沒有在上映的片也找得到；上映中先列 10 部，按「看全部」看其餘的；規則改成三個重點" },
     ],
   },
   {

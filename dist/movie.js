@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0138
+// @movie-schedule-app 電影行程 v2026.12.24-0214
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1997,6 +1997,12 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bdg-c+.bdg-c{border-top:1px solid var(--line)}
 .bdg-c>.bdg-s,.bdg-c>.bdg-ph{width:72px;height:72px}
 .bdg-c>div{flex:1;min-width:0}
+.mon-r{list-style:none;margin:0;padding:12px var(--inset);border-top:1px solid var(--line);font-size:var(--t-sub);line-height:1.6}
+.mon-r li{position:relative;padding-left:14px}
+.mon-r li::before{content:"";position:absolute;left:2px;top:.8em;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--fg2)}
+.mon-m{border-top:1px solid var(--line)}
+.mon-all{border-top:0}
+.mon-q{display:flex;align-items:center;height:48px;margin-top:var(--gap-m);padding-top:0;padding-bottom:0;line-height:normal;text-align:left;color:var(--fg2);font-family:inherit}
 .bdg-c b,.bdg-c span{display:block;line-height:1.4}
 .bdg-c b{font-size:var(--t-call);font-weight:700}
 .bdg-c span{font-size:var(--t-foot);color:var(--fg2)}
@@ -3415,7 +3421,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24h",
+    id: "2026-12-24i",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -3431,7 +3437,8 @@ var CHANGELOG = [
       { kind: "better", text: "設定頁重新分類，從九區併成六區，要找的設定比較好找" },
       { kind: "better", text: "個人頁重新排列：待看清單、揪人看、年度回顧排成一排，看過的片不用滑那麼久；我的特典從上面的「特典」數字進去，每月主題在徽章收藏盒裡" },
       { kind: "better", text: "揪人看的連結在 LINE 裡點，會改用手機的瀏覽器或片刻 App 打開；登入了但還沒取暱稱的人，名字會先帶好，可以改" },
-      { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" }
+      { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" },
+      { kind: "better", text: "每月主題頁可以直接搜尋片名來寫貼文，在家看的、沒有在上映的片也找得到；上映中先列 10 部，按「看全部」看其餘的；規則改成三個重點" }
     ]
   },
   {

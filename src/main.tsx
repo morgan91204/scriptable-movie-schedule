@@ -53,6 +53,7 @@ declare const IS_WEB: boolean;
 declare const RETIRED: boolean; // 這一份是不是已停止服務的 Scriptable 版（只顯示說明、帶到網頁版）
 
 type View = () => string | Promise<string>;
+const MONTH_FIRST = 10; // 每月主題頁的上映中先列幾部
 const NOW_PAGE = 40; // 現正上映的清單先畫幾部（其餘快滑到底才接著畫）
 /** 篩選列上的一顆膠囊：有 menu 的在下面彈出小選單，有 onTap 的自己處理（開一頁清單），都沒有的開同一個 id 的底部面板 */
 type FiltPill = { id: string; text: string; on?: boolean; note?: string; onTap?: () => void; toggle?: boolean /* 開關（沒有選單、沒有箭頭） */; act?: { label: string; onTap: () => void } /* 選單最下面的一顆按鈕 */; menu?: { label: string; sub?: string; on: boolean; off?: boolean /* 灰的、不能選 */; onTap: () => void }[] };
@@ -10831,7 +10832,7 @@ class App {
     this.badgeOpen({ id: g.id, at: g.at, kind: `${badgeOf(g.id)!.how}・${this.dayShort(g.at)} 拿到`, text: g.f.map((x) => `《${x.title}》`).join(""), btns: g.f.length === 2 ? [{ t: "看雙片票", f: () => this.go(() => this.duoView(g.id), "產生雙片票…") }] : [] });
   }
   /** 這個月正在進行、還沒拿到的那一枚 */
-  monthOpen(_m: MonthNow): void { useEvent("month"); this.monthMax = NOW_PAGE; this.go(() => this.monthView(), "讀取主題…"); }
+  monthOpen(_m: MonthNow): void { useEvent("month"); this.monthMax = MONTH_FIRST; this.monthRules = false; this.go(() => this.monthView(), "讀取主題…"); }
   /** 每月限定的盒子，一年一盒（新的年份在前）。加入以前的月份不列；還沒到的只寫幾月揭曉；過了沒拿到的寫已結束 */
   monthBoxes(d: BadgeData): string {
     const got = d.mgot || [], cur = todayTPE().slice(0, 7), from = [d.since && d.since > "2027-01" ? d.since : "2027-01", ...got.map((g) => g.id.slice(1, 8))].sort()[0];
@@ -10999,9 +11000,10 @@ class App {
     return social<{ user: Profile | null }>("me").then((r) => (r.user ? r.user.name : ""), () => "");
   }
   // ── 每月主題（web/month.js 決定哪個月是哪個主題、誰拿到；名單由 tools/month.mjs 排）──
-  monthMax = NOW_PAGE;
+  monthMax = MONTH_FIRST; // 上映中先列幾部；按「看全部」後才一批一批接著畫
+  monthRules = false; // 「完整規則」有沒有展開
   monthMem: { at: number; acct: string; r: { mon: MonthNow | null; todo: { k: string; title: string; seen: string }[] } } | null = null;
-  /** 主題頁：怎麼拿、寫了哪幾部、看過還沒寫的、上映中有哪些片算 */
+  /** 主題頁：怎麼拿、寫了哪幾部、找片來寫（所有電影都找得到）、看過還沒寫的、上映中有哪些片算。還沒開始的月份只有怎麼拿：先列片會讓人以為現在寫就算 */
   async monthView(): Promise<string> {
     const acct = this.meAcct() || "", mem = this.monthMem;
     let r = mem && mem.acct === acct && Date.now() - mem.at < 60e3 ? mem.r : null;
@@ -11009,18 +11011,19 @@ class App {
     const m = r && r.mon, t = m && themeOf(m.th);
     if (!r || !m || !t) return <Page title="每月主題" onBack={() => this.back()}><Section><Note kind="warn" text="每月主題暫時讀不到，等一下再打開看看。" /></Section></Page>;
     const no = Number(m.m.slice(5)), on = m.n >= m.need;
-    const [set, movies] = await Promise.all([m.th === "start" ? null : loadTheme(m.th, m.m.slice(0, 4)), loadMovies().catch(() => [] as TwMovie[])]);
+    const soon = !!m.soon, todo = soon ? [] : r.todo;
+    const [set, movies] = soon ? [null, [] as TwMovie[]] : await Promise.all([m.th === "start" ? null : loadTheme(m.th, m.m.slice(0, 4)), loadMovies().catch(() => [] as TwMovie[])]);
     const all = m.th === "start" || set ? movies.filter((x) => !comboIs(x.title) && (!set || themeHas(set, x.title))).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)) : [];
     const rows = all.slice(0, this.monthMax);
-    const names = [...r.todo.map((x) => x.title), ...rows.map((x) => x.title)];
-    const jobs = names.map((n, i) => { const f = i < r!.todo.length ? null : rows[i - r!.todo.length]; return moviePoster(n, f?.slug, f?.en, f?.release || undefined, true).catch(() => ""); });
+    const names = [...todo.map((x) => x.title), ...rows.map((x) => x.title)];
+    const jobs = names.map((n, i) => { const f = i < todo.length ? null : rows[i - todo.length]; return moviePoster(n, f?.slug, f?.en, f?.release || undefined, true).catch(() => ""); });
     const ps = await Promise.all(jobs.map((p) => Promise.race([p, sleep(this.rerendering ? 0 : 600).then(() => undefined)])));
     const late = jobs.filter((_, i) => ps[i] === undefined);
     if (late.length) this.late.push(Promise.all(late));
     const thumb = (i: number) => { const u = ps[i]; if (u === undefined) return { src: "", pending: true }; const src = posterSrc(u); if (src && src === u) cachePoster(u); return { src, url: u }; };
     return (
       <Page title={`${no} 月主題`} subtitle={t.name} onBack={() => this.back()}>
-        <Section hint={(m.th === "start" ? "觀影日期要選這個月，在家看的也算。" : "什麼時候看的都可以，在家看的也算。") + MONTH_RULE}>
+        <Section>
           <div class="bdg-c">
             {on ? badgePic(`m${m.m}:${m.th}`) : badgeDark(true, m.need, m.n)}
             <div>
@@ -11031,14 +11034,20 @@ class App {
             </div>
           </div>
           {on ? <Item icon="🎟" title="雙片票" subtitle="讓你拿到徽章的兩部片，做成一張圖" onTap={() => this.go(() => this.duoView(`m${m.m}:${m.th}`), "產生雙片票…")} /> : null}
+          <ul class="mon-r">{[m.th === "start" ? `${no} 月看的片，在家看的也算` : "什麼時候看的都可以，在家看的也算", `貼文在 ${no} 月寫`, "至少 10 個字"].map((x) => <li>{x}</li>)}</ul>
+          <button class="item tap disc-row mon-m" aria-expanded={this.monthRules ? "true" : "false"} onTap={() => { this.monthRules = !this.monthRules; }}><div class="body"><div class="title">完整規則</div></div><i class={"cv " + (this.monthRules ? "u" : "d")} aria-hidden="true" /></button>
         </Section>
+        {this.monthRules ? <p class="hint">{(m.th === "start" ? "觀影日期要選這個月，在家看的也算。" : "什麼時候看的都可以，在家看的也算。") + MONTH_RULE}</p> : null}
+        {/* 要看觀影日期的主題用「記一筆」開：日期那一塊先打開，免得寫了貼文卻沒記日期、不算 */}
+        {soon ? null : <button class="field mag mon-q" onTap={() => this.openPicker({ from: m.th === "start" ? "plus" : "post" })}>搜尋片名，在家看的也可以</button>}
         {m.f.length ? <Section title="已經算進去">{m.f.map((x) => <Item title={x.title} onTap={() => this.go(() => this.entryView(x.title), "讀取我的紀錄…")} />)}</Section> : null}
-        {r.todo.length ? <Section title="看過還沒寫">{r.todo.map((x, i) => <Item thumb={thumb(i)} title={x.title} subtitle={/^\d{4}-/.test(x.seen) ? `${this.dayShort(x.seen)} 看的` : "沒有日期"} right="寫貼文" onTap={() => this.openPost(x.title)} />)}</Section> : null}
-        <Section title={all.length ? `上映中（${all.length} 部）` : "上映中"} hint="不在上映中的片，搜尋片名也可以寫。">
-          {rows.length ? rows.map((x, i) => <Item thumb={thumb(r!.todo.length + i)} title={x.title} subtitle={movieLines(x)[0]} tag={x.pre ? nowTag(x) : undefined} onTap={() => this.go(() => this.movieView(x, ""), `讀取《${x.title}》的放映影城…`)} />)
+        {todo.length ? <Section title="看過還沒寫">{todo.map((x, i) => <Item thumb={thumb(i)} title={x.title} subtitle={/^\d{4}-/.test(x.seen) ? `${this.dayShort(x.seen)} 看的` : "沒有日期"} right="寫貼文" onTap={() => this.openPost(x.title)} />)}</Section> : null}
+        {soon ? null : <Section title={all.length ? `上映中（${all.length} 部）` : "上映中"}>
+          {rows.length ? rows.map((x, i) => <Item thumb={thumb(todo.length + i)} title={x.title} subtitle={movieLines(x)[0]} tag={x.pre ? nowTag(x) : undefined} onTap={() => this.go(() => this.movieView(x, ""), `讀取《${x.title}》的放映影城…`)} />)
             : <Note text={m.th !== "start" && !set ? "名單暫時讀不到，等一下再打開看看。寫了貼文照樣會算。" : "現在上映中的片沒有符合的。"} />}
-          {rows.length < all.length ? <button class="auto-more" onTap={() => { this.monthMax += NOW_PAGE * 2; }}>{`讀取中…已顯示 ${rows.length}／${all.length} 部`}</button> : null}
-        </Section>
+          {rows.length < all.length && this.monthMax === MONTH_FIRST ? <button class="iv-more mon-all" onTap={() => { this.monthMax = NOW_PAGE; }}>看全部 {all.length} 部</button>
+            : rows.length < all.length ? <button class="auto-more" onTap={() => { this.monthMax += NOW_PAGE * 2; }}>{`讀取中…已顯示 ${rows.length}／${all.length} 部`}</button> : null}
+        </Section>}
       </Page>
     );
   }
