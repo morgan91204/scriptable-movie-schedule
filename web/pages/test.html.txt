@@ -119,7 +119,7 @@ strong{font-weight:600}
 </main>
 <script>
 // iPhone 的 TestFlight 公開連結（https://testflight.apple.com/join/…）：Apple 審核通過後填在這裡，頁面就會換成安裝步驟
-var TF = "";
+var TF = "https://testflight.apple.com/join/D6vfwZQq";
 (function () {
   var $ = function (id) { return document.getElementById(id); }, ua = navigator.userAgent;
   if (TF) { $("tf").href = TF; $("ios-go").hidden = false; $("ios-wait").hidden = true; }
