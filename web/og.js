@@ -3,6 +3,7 @@
 // 平常打開 App 還是直接拿靜態檔（不經過 Worker、不算請求額度）。舊的 /?… 連結照常能用，只是預覽維持網站共用的那一張。
 //
 // 電影、影展片、影城、影人的標題、說明和圖由資料流程畫好（tools/og.mjs），放在 og 分支的 og.json 和圖檔；
+// 歷年電影、過去的影展片沒有畫好的圖：og 分支的 old/<編號>.json 有標題、說明和電影頁那張海報；台灣還沒有資料的片（片庫從 TMDB 建檔的）問網頁伺服器自己的片庫。
 // 個人頁照伺服器現在的資料寫：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶任何數字和內容。
 // 貼文的連結（&n=1）用那部片的圖，只寫「片友的心得」，不放心得的內容（可能有雷，也可能是不公開帳號的）。
 import { handleSocial } from "./push.js";
@@ -23,6 +24,41 @@ async function ogData(env) {
     if (r.ok) { ogMem = { at: Date.now(), data: await r.json() }; return ogMem.data; }
   } catch (_) {}
   return (ogMem && ogMem.data) || null;
+}
+
+/** 歷年電影、過去的影展片：在哪一個小檔（跟 tools/og.mjs 的 oldShard 一樣） */
+const oldShard = (k) => { let h = 0; for (const c of k) h = (h * 31 + c.codePointAt(0)) >>> 0; return h % 128; };
+async function oldRows(env, key) {
+  if (!key) return [];
+  try {
+    const r = await fetch(`${env.OG_BASE || OG_RAW}old/${oldShard(key)}.json`, { cf: { cacheTtl: 3600, cacheEverything: true } });
+    const d = r.ok ? await r.json() : null;
+    return (d && Object.hasOwn(d, key) && d[key]) || [];
+  } catch (_) { return []; }
+}
+const TMDB_IMG = "https://image.tmdb.org/t/p/w500";
+/** 這個連結是哪一部片：{ title, t, d, img, small }；認不出來回傳 null。
+ *  順序：畫好圖的（上映中、即將上映）→ 歷年電影 → 片庫 → 照 IMDb 編號問 TMDB。連結帶了編號就只認那個編號，同名的別部片不會帶錯 */
+async function filmPreview(env, og, tt, name) {
+  const titleOf = (t) => (/^《(.+?)》｜/.exec(t) || [])[1] || name;
+  const k = nt(name), ax = og && k ? (og.x || {})[k] : "";
+  const m = og && ((tt && (og.m || {})[tt]) || (ax && (!tt || !/^tt/.test(ax)) && (og.m || {})[ax]));
+  if (m) return { title: titleOf(m.t), t: m.t, d: m.d, img: `/og/${m.i}?v=${m.h}` };
+  const same = tt ? await oldRows(env, tt) : []; // 同一部片的首映、重映版各一筆：用片名跟連結上一樣的那一筆
+  const old = same.find((e) => k && nt(titleOf(e.t)) === k) || same[0] || (await oldRows(env, k)).find((e) => !tt || !e.id);
+  if (old) return { title: titleOf(old.t), t: old.t, d: old.d, ...(old.p ? { img: old.p, small: 1 } : {}) };
+  const ask = (op, body) => handleSocial(new Request("https://app.local/api/social/" + op, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", ...body }) }), env, "/api/social/" + op).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  const card = (title, bits, p) => ({ title, t: `《${title}》｜片刻`, d: bits.filter(Boolean).join("・") + (bits.some(Boolean) ? "。" : "") + "評分、簡介、片友的貼文都在片刻。", ...(/^\/[\w.-]+$/.test(p || "") ? { img: TMDB_IMG + p, small: 1 } : {}) });
+  const orig = (o, title) => (o && o !== title ? o : "");
+  if (name) {
+    const f = (((await ask("film-get", { ts: [name] })) || {}).list || [])[0];
+    if (f && (!tt || !f.id || f.id === tt)) return card(f.title, [orig(f.o, f.title), f.y ? `${f.y} 年` : "", f.director ? `導演 ${f.director}` : ""], f.p);
+  }
+  if (tt) {
+    const h = ((await ask("genre-tt", { tt })) || {}).hit;
+    if (h && h.t) return card(name || h.t, [orig(h.o, h.t), h.y ? `${h.y} 年` : ""], h.p);
+  }
+  return null;
 }
 
 /** 預覽圖：/og/<種類>/<檔名>.jpg → og 分支上的那張（Cloudflare 存一天） */
@@ -78,8 +114,8 @@ async function previewOf(q, env, origin) {
     if (!r || !r.by) return { t: "揪人看電影｜片刻", d: "這次揪人已經結束或刪除了。", hide: 1 };
     const set = r.shows[r.pick], one = new Set(r.shows.map((x) => x.f)).size === 1 || set, s = set || r.shows[0];
     const og = one ? await ogData(env).catch(() => null) : null;
-    const m = og && ((og.m || {})[s.i] || (og.m || {})[(og.x || {})[nt(s.f)]]);
-    return { t: `${r.by.name}揪你看${one ? `《${s.f}》` : "電影"}`, d: set ? "場次決定了，打開看時間和地點｜片刻" : `${r.shows.length} 個場次，勾你能去的｜片刻`, ...(m ? { img: imgOf(m) } : {}), hide: 1 };
+    const m = one ? await filmPreview(env, og, s.i || "", s.f) : null;
+    return { t: `${r.by.name}揪你看${one ? `《${s.f}》` : "電影"}`, d: set ? "場次決定了，打開看時間和地點｜片刻" : `${r.shows.length} 個場次，勾你能去的｜片刻`, ...(m && m.img ? { img: m.img, small: m.small } : {}), hide: 1 };
   }
   // 找場次結果（?nw=1&…，src/nowlink.ts）：只寫條件，不寫場次（伺服器這邊不另外抓場次），圖用共用的那張
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
@@ -97,39 +133,41 @@ async function previewOf(q, env, origin) {
     const per = r && r.person;
     if (!per || !per.name) return null;
     const films = (per.films || []).filter((f) => f && f.t);
-    const top = films.slice(0, 2).map((f) => `《${f.t}》`).join("");
+    // 作品照年份排，最前面常是好幾年後才上的片：先寫已經上映、有中文片名、有海報，而且是導演或演員的
+    const out = films.filter((f) => f.y && f.y <= Number(today.slice(0, 4)) && f.p && (f.r & 3) && /[\u4e00-\u9fff]/.test(f.t));
+    const top = (out.length ? out : films).slice(0, 2).map((f) => `《${f.t}》`).join("");
     return { t: `${per.name}｜片刻`, d: (top ? `作品${top}${films.length > 2 ? `等 ${films.length} 部` : ""}。` : "") + "作品、上映中的電影都在片刻。", ...(/^\/[\w.-]+$/.test(per.p || "") ? { img: "https://image.tmdb.org/t/p/w500" + per.p, small: 1 } : {}) };
   }
-  if (!og) return null;
   // 影城（?c=影城代號）
   const c = p("c");
   const tt = /^tt\d{6,10}$/.test(p("i")) ? p("i") : "";
-  const film = () => (og.m || {})[tt] || (og.m || {})[(og.x || {})[nt(p("m"))]];
+  const film = () => filmPreview(env, og, tt, p("m").slice(0, 120));
+  const pic = (m) => (m.img ? { img: m.img, ...(m.small ? { small: 1 } : {}) } : {});
   if (c) {
-    const e = (og.c || {})[c];
+    const e = og && (og.c || {})[c];
     // 影城單片頁（&i=…／&m=…）：圖用那部片的，標題寫影城和日期；不寫幾點有場次（伺服器這邊不另外抓場次）
-    const m = (tt || p("m")) ? film() : null;
+    const m = (tt || p("m")) ? await film() : null;
     if (m) {
-      const title = (/^《(.+)》｜片刻$/.exec(m.t) || [])[1] || p("m");
+      const title = m.title;
       const where = e ? ((/^(.+)的場次｜片刻$/.exec(e.t) || [])[1] || "") : "";
       const day = dayLabel(p("d"));
       const at = [where, day].filter(Boolean).join("・");
-      return { t: `《${title}》${at ? `｜${at}` : ""}｜片刻`, d: `在片刻看《${title}》${where ? `在${where}` : ""}的場次、加入行事曆。`, img: imgOf(m) };
+      return { t: `《${title}》${at ? `｜${at}` : ""}｜片刻`, d: `在片刻看《${title}》${where ? `在${where}` : ""}的場次、加入行事曆。`, ...pic(m) };
     }
     return e ? { t: e.t, d: e.d, img: imgOf(e) } : null;
   }
   // 影展片（?f=影展&ff=片的代號）
   const f = p("f"), ff = p("ff");
-  if (f && ff) { const e = (og.f || {})[`${f}/${ff}`]; if (e) return { t: e.t, d: e.d, img: imgOf(e) }; }
+  if (f && ff) { const e = og && (og.f || {})[`${f}/${ff}`]; if (e) return { t: e.t, d: e.d, img: imgOf(e) }; const o = (await oldRows(env, `${f}/${ff}`))[0]; if (o) return { t: o.t, d: o.d, ...(o.p ? { img: o.p, small: 1 } : {}) }; }
   // 電影（?m=片名&i=IMDb 編號；貼文的 QR Code 只有 ?i=…&n=1）
-  const m = film();
+  const m = await film();
   if (!m) return null;
-  const title = (/^《(.+)》｜片刻$/.exec(m.t) || [])[1] || p("m");
-  if (p("n") === "1") return { t: `片友的心得｜《${title}》｜片刻`, d: `看片友怎麼說《${title}》。場次、評分、預告都在片刻。`, img: imgOf(m) };
+  const title = m.title;
+  if (p("n") === "1") return { t: `片友的心得｜《${title}》｜片刻`, d: `看片友怎麼說《${title}》。場次、評分、預告都在片刻。`, ...pic(m) };
   // 電影頁選了某一天（&d=）：標題寫那一天
   const day = dayLabel(p("d"));
-  if (day) return { t: `《${title}》｜${day}的場次｜片刻`, d: m.d, img: imgOf(m) };
-  return { t: m.t, d: m.d, img: imgOf(m) };
+  if (day) return { t: `《${title}》｜${day}的場次｜片刻`, d: m.d, ...pic(m) };
+  return { t: m.t, d: m.d, ...pic(m) };
 }
 
 /** /s/代號：找場次的短連結。查回當初的參數，照 /s?… 一樣給預覽；打開後網址換成 /?參數（App 照舊讀網址上的參數） */

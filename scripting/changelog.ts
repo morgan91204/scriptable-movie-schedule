@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-24b",
+    id: "2026-12-24c",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -13,6 +13,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
       { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
       { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" },
+      { kind: "better", text: "分享歷年電影、過去的影展片，和台灣還沒有上映消息的片，連結預覽也會出現那部片的海報和片名，不再是片刻的共用圖" },
     ],
   },
   {

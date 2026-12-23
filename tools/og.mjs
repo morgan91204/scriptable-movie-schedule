@@ -5,7 +5,8 @@
 // 電影頁看到什麼，預覽圖就畫什麼。資料沒變的不重畫（og.json 記每張圖用的資料雜湊）。
 //
 // 用法：node tools/og.mjs <上一份 og.json> <輸出資料夾>
-//   輸出資料夾：og.json（完整的對照表）、keep.txt（這次要留在分支上的圖）、這次新畫的圖（照分支上的路徑放）
+//   輸出資料夾：og.json（完整的對照表）、keep.txt（這次要留在分支上的圖）、這次新畫的圖（照分支上的路徑放）、
+//   old/<0～127>.json（歷年電影、過去的影展片：不畫圖，只有標題、說明和電影頁那一張海報的網址；拆成小檔，網頁伺服器用到哪個才讀哪個）
 // 環境變數：OG_DATA_DIR（這一輪剛產生的 festival.json、notify.json 放在哪）、TMDB_TOKEN（影人照片；沒有就畫名字的第一個字）、CHROME（瀏覽器的路徑；GitHub Actions 用內建的 Google Chrome）
 import fs from "node:fs";
 import path from "node:path";
@@ -45,6 +46,9 @@ const prev = read(prevPath) || {};
 const now = Date.now(), today = core.todayTPE();
 /** 片名的寬鬆寫法（網頁伺服器用同一套找片：web/og.js 的 nt） */
 const nt = (s) => String(s || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+/** 歷年電影拆成幾個小檔、一部片在哪一個（網頁伺服器用同一套：web/og.js 的 oldShard） */
+const OLD_SHARDS = 128;
+const oldShard = (k) => { let h = 0; for (const c of k) h = (h * 31 + c.codePointAt(0)) >>> 0; return h % OLD_SHARDS; };
 const hashOf = (o) => crypto.createHash("sha1").update(JSON.stringify([V, o])).digest("hex").slice(0, 12);
 const md = (d) => (/^\d{4}-\d{2}-\d{2}/.test(d || "") ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
 const rel = (d) => (md(d) ? core.mdY(d) : ""); // 上映日：不是今年的帶年份
@@ -306,6 +310,44 @@ if (fresh.length) {
   fs.rmSync(path.join(outDir, ".og.html"), { force: true });
 }
 for (const [k, e] of Object.entries(out.x)) if (!out.m[e]) delete out.x[k];
+
+// ── 歷年電影、過去的影展片（上面沒畫圖的）：分享出去也要有那部片的標題和海報 ──
+await (async () => {
+  const { ix, years } = await core.loadFilmIndex();
+  if (years.length < 1000) { console.log(`歷年片單太短（${years.length}），沿用分支上原本的`); return; }
+  const shards = Array.from({ length: OLD_SHARDS }, () => ({}));
+  const put = (key, e) => { const s = shards[oldShard(key)]; (s[key] ||= []).push(e); };
+  const seen = new Set();
+  let n = 0;
+  for (const x of years.slice().sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))) { // 新的在前：同一部片重映過，用最近那一次
+    const title = x.name, release = String(x.release || "");
+    const f = core.filmIdIn(ix, title, release), id = f.src && /^tt\d+$/.test(f.fid) ? f.fid : "";
+    const tk = nt(title), once = tk + "|" + (id || release.slice(0, 4));
+    if (!tk || seen.has(once)) continue;
+    seen.add(once);
+    const poster = big(await core.serverPoster(title, release).catch(() => ""));
+    const genres = (await core.movieGenres(title, release).catch(() => [])).slice(0, 3);
+    const e = { t: `《${title}》｜片刻`, d: [rel(release) && `${rel(release)} 上映`, genres.join("｜")].filter(Boolean).join("・") + "。評分、簡介、片友的貼文都在片刻。", ...(poster ? { p: poster } : {}), ...(id ? { id } : {}) };
+    if (e.d.startsWith("。")) e.d = e.d.slice(1);
+    put(tk, e);
+    if (id) put(id, e);
+    n++;
+  }
+  // 影展片：主檔（今年）和各年的檔
+  const files = [fest, ...(await Promise.all((fest.years || []).map((y) => getJson(`festival-${y.y || y}.json`))))];
+  let fn = 0;
+  for (const file of files) for (const f of (file && file.festivals) || []) for (const film of f.films || []) {
+    const key = `${f.id}/${film.id}`;
+    if (!f.id || !film.id || !film.title || seen.has("f:" + key)) continue;
+    seen.add("f:" + key);
+    const poster = big((await core.serverPoster(film.title).catch(() => "")) || film.poster || "");
+    put(key, { t: `《${film.title}》｜${f.name}｜片刻`, d: [f.name, film.mins ? `${film.mins} 分鐘` : ""].filter(Boolean).join("・") + "。簡介、片友的貼文都在片刻。", ...(poster ? { p: poster } : {}) });
+    fn++;
+  }
+  fs.mkdirSync(path.join(outDir, "old"), { recursive: true });
+  shards.forEach((s, i) => fs.writeFileSync(path.join(outDir, "old", i + ".json"), JSON.stringify(s)));
+  console.log(`歷年電影 ${n} 部、影展片 ${fn} 部（只有標題和海報）`);
+})().catch((e) => console.log("歷年電影的預覽資料這次略過：" + String(e).slice(0, 200)));
 for (const kind of ["m", "f", "c", "pe"]) for (const e of Object.values(out[kind])) keep.add(e.i);
 fs.writeFileSync(path.join(outDir, "og.json"), JSON.stringify(out));
 fs.writeFileSync(path.join(outDir, "keep.txt"), [...keep].sort().join("\n") + "\n");

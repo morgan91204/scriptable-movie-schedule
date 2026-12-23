@@ -20,6 +20,8 @@ done
 (cd "$SRC" && find . -type f -name '*.jpg' | sed 's#^\./##') | while read -r f; do mkdir -p "$(dirname "$f")"; cp "$SRC/$f" "$f"; git add "$f"; done
 cp "$SRC/og.json" og.json
 git add og.json
+# 歷年電影、過去的影展片（這次沒產生就留著分支上原本的）
+if [ -d "$SRC/old" ]; then mkdir -p old; cp "$SRC"/old/*.json old/; git add old; fi
 if git diff --cached --quiet; then echo "預覽圖沒有變化"; exit 0; fi
 git branch -D og-fresh >/dev/null 2>&1 || true
 git checkout -q --orphan og-fresh
