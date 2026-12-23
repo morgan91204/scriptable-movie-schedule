@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0035
+// @movie-schedule-app 電影行程 v2026.12.24-0038
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2469,7 +2469,15 @@ button.item{width:100%;text-align:left}
 .fc-send{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0 6px;font-size:var(--t-call);font-weight:600;color:var(--accent)}
 /* 社群：為你推薦／追蹤中 */
 .feed-seg .seg{margin:var(--gap-s) 0 0}
-.feed-seg+.po-list{margin-top:var(--gap-m)}
+.feed-seg+.po-list,.feed-top+.po-list{margin-top:var(--gap-m)}
+/* 動態：切換列右邊一顆篩選（開了變主題色），不另外佔一排 */
+.feed-top{display:flex;align-items:stretch;gap:var(--gap-s);margin-top:var(--gap-s)}
+.feed-top .feed-seg{flex:1;min-width:0}.feed-top .feed-seg .seg{margin:0}
+.feed-f{display:flex;align-items:center;justify-content:center;width:44px;border-radius:12px;background:var(--chip);color:var(--fg)}
+@media(prefers-color-scheme:dark){.feed-f{background:var(--card)}}
+.feed-f.on{background:var(--accent-bg);color:#fff}
+.feed-f:active{opacity:.6}
+.feed-top .fp-m{left:auto!important;right:0}
 .po-why{margin:-2px 0 10px;font-size:var(--t-foot);line-height:1.3;color:var(--fg2)}
 /* 只評分的一筆：縮成一列 */
 .po-mini{padding-top:10px;padding-bottom:10px}
@@ -3355,14 +3363,15 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24",
+    id: "2026-12-24b",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
       { kind: "new", text: "徽章「第五場」：寫滿 5 部片拿到，換掉原本的午夜藍，深藍圖卡和海報票照舊可以用。已經拿到的會直接換成新的" },
       { kind: "new", text: "徽章「午夜藍」改給看午夜場的人：在影城看 23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就拿到，以前看過的也可以補" },
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
-      { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" }
+      { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
+      { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" }
     ]
   },
   {
