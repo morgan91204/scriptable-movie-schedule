@@ -136,8 +136,9 @@
   - 邀請滿 10 位（`INVITE_GOAL`）成為會員，永久、不倒扣；滿 3 位（`INVITE_THEME`）先開放主題色。朋友要從邀請連結（`/s?iv=短代號`）進來或自己填代號、第一次用 Google 或 Apple 登入並取好暱稱才算一位（兩種都算，使用者定的，2026-12）；規則只在伺服器的 `inviteCount`（`web/social.js`；測試 `test/invite.mjs`），App 只負責把代號帶到 `profile-set` 的 `iv`。
   - 朋友那一邊（邀請頁、連結預覽）只說坐了幾位，不說是誰；邀請人看得到加入的人的暱稱、頭像、加入日期。
   - 邀請、會員的各頁都不能下拉（使用者定的，2026-12）：新增這類頁面時 `Page` 帶 `still`，滿版頁用 `.mb-full`。
+  - 邀請頁、會員頁用連結邀請（使用者定的，2026-12）：頁面上放邀請連結的膠囊（`invitePill`，點了就複製），主要按鈕「邀請朋友」打開手機內建的分享選單（`inviteShare`）；QR Code 只放在圖卡上，中間一定放片刻標誌。
   - 會員外框公開顯示、本人可以關。不承諾未來免廣告。會員功能不可以把現在免費的功能收走。
-  - 會員外框：伺服器由 `userOut` 帶 `mb`（年份；本人關掉就是 `users.mh`，不帶），畫面由 `avatar()` 畫圈；查帳號的 SQL 要多帶 `mem`、`mh`。會員頁 `memberView`（QR Code 中間一定放片刻標誌）、導覽 `unlockView`、觀影總覽 `overviewView`。
+  - 會員外框：伺服器由 `userOut` 帶 `mb`（年份；本人關掉就是 `users.mh`，不帶），畫面由 `avatar()` 畫圈；會員頁、導覽的字圈點大頭貼就轉（連點越轉越快、照片縮一下彈回來；使用者定的，2026-12），也可以用手撥，手勢在 `src/ui.ts`；字圈不用 `textPath` 和漸層填色（iPhone 會切掉一塊）；查帳號的 SQL 要多帶 `mem`、`mh`。會員頁 `memberView`、導覽 `unlockView`、觀影總覽 `overviewView`。
   - 會員圖卡三款（膠卷、拍立得、燈箱）在 `web/shim.ts` 的 `memberPoster`，跟徽章「午夜藍」的配色一起放在 `tonePick`；最下面那一列跟其他圖卡共用 `cardFoot`。
   - 主題色五款（`APP_COLORS`，顏色在 `src/ui.ts` 的 `[data-theme]`）：新畫面的強調色一律用 `--accent`、`--accent-bg`、`rgba(var(--accent-rgb),…)`，不可以寫死藍色，不然換了主題色會漏掉；只存在這台裝置，圖卡不跟著換。
   - 放映廳是固定的圖（`web/public/invite-hall.jpg`），座位位置在 `HALL_SEATS`，換圖要一起改；銀幕上的字在深淺色模式都用深色。
@@ -178,10 +179,12 @@
 - 網址（使用者定的，2026-12-11）：主要網址是 `https://movietimetw.com`（Cloudflare 買的，接在 `app` 這支 Worker 上，`www.` 也接著），舊的 `app.twmovietime.workers.dev` 一直能用、不強制轉過去（瀏覽器資料分網址存，沒登入的人轉過去會不見收藏和設定）。`SITE_URL`、預覽圖、sitemap 用新網址；資料流程、Mac、備份這類伺服器對伺服器的呼叫兩個網址都行，不用改。Google 登入的重新導向網址兩個網域都要登記（`/api/auth/google`）。Apple 登入也是（Services ID `com.movietimetw.web`，`/api/auth/apple`；登記步驟在 `docs/ios-testflight.md`）。
 - 分享連結一律用 `${SITE_URL}/s?…`（參數跟 `/?…` 一樣，App 照舊讀網址參數）：只有 `/s` 經過網頁伺服器，由 `web/og.js` 把那部片、影人、影城、影展片、個人頁的標題、說明、預覽圖寫進首頁開頭；平常開 App 還是直接拿靜態檔，不增加請求量。舊的 `/?…` 連結照常能用，預覽維持共用的 `og.jpg`。
   - 預覽圖由資料流程畫（`tools/og.mjs`，在 `meta.yml` 發佈資料之後，用 Actions 內建的 Chrome＋`playwright-core`，字型用思源黑體），發佈到 `og` 分支（`tools/publish-og.sh`，只留一個提交），網頁伺服器的 `/og/…` 轉送。海報、類別、片長、評分問 App 同一套資料層（`serverPoster`、`movieGenres`、`runtimeLabel`、`serverMeta`），資料沒變不重畫；下檔的片再留 30 天。影人只畫上映中、即將上映電影的導演和演員表前 3 位，照片照人物編號向 TMDB 問一次、記在 `og.json`；其他影人由 `web/og.js` 照影人頁同一份資料（`person`）寫名字和作品，圖用 TMDB 人物照的小圖。
+  - 預覽圖上的字一律用思源黑體，產圖時沒載到字型就要停、不可以用替代字交差（使用者嫌邀請預覽圖的字醜，2026-12）。邀請連結的 `invite-og.jpg` 用 `tools/invite-og.mjs` 產生，重畫後把 `web/og.js` 裡的 `?v=` 加一；網站共用的 `og.jpg` 用 `tools/site-og.mjs` 重拍手機畫面，版本號有三個檔要一起改（寫在程式開頭）。
   - 帶情境的分享連結（使用者定的）：影城單片頁 `?c=影城&d=日期&i=IMDb 編號`（沒有編號才用 `m=片名`），打開先開影城頁再開那部片（`openSharedTimes`），那天過了改開今天並說一聲、那天沒有這部片停在影城頁說一聲；電影頁只選一天（不是今天）時帶 `&d=`；貼文帶發文的人（自己的用短代號 `pc`，別人的用暱稱 `pu`）和貼文編號 `ni`，打開是那位片友的那一則（伺服器確認是這個人發的、還看得到才開；沒帶或對不上就開他這部片最新的一則）（`openSharedNote` → `postPageView`），沒登入也看得到公開帳號公開的那一筆（`web/social.js` 的 `post`），預覽照舊只寫「片友的心得」。
   - 個人頁的預覽（使用者定的）：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶數字和內容。貼文的連結只寫「片友的心得」，不放心得內容。
 - 連結直接打開 App（使用者要的，2026-12）：手機裝了 App 時，點片刻的連結開 App 裡的同一頁；網站和 App 兩頭都要登記，改一邊要改另一邊。
   - Android：`AndroidManifest.xml` 的 autoVerify＋`/.well-known/assetlinks.json`（`ANDROID_CERTS`，要有 Play 發給手機的簽章）。iOS：`App.entitlements` 的 applinks＋`/.well-known/apple-app-site-association`（`web/worker.js`，團隊代號用 `APNS_TEAM_ID`），App 收到網址由 `web/shim.ts` 的 `appUrlOpen` 轉給 `openAppLink`。新增可以分享的網址路徑時，這兩處都要加；登入回來的網址（`/api/auth/…`、首頁後面帶 #）不可以列進去。
+  - App 裡打開的說明頁（關於、隱私權政策、服務條款、刪除帳號），頁面上連回片刻的連結要回到 App（使用者定的，2026-12；`web/pages/app-links.js`、`web/shim.ts` 的 `openUrl`）：iOS 開 `www.` 的那一份（同一個網域裡點連結 iOS 不會跳 App），連結換成 `movietimetw.com/?open=…`（App 端 `openPart`）；Android 在 App 裡換頁，不另開分頁。新增這類頁面要放 `app-links.js`、加進 `OWN_PAGE`。
   - 沒裝的人在網頁最上面看到「下載 App」：上架了沒只看 `src/stores.ts`，沒上架就不出現。iPhone 的 Safari 用系統自己的橫幅（`apple-itunes-app`，`build.sh` 放），其他瀏覽器用 `storeBar`（首頁和從連結進來的第一頁，按掉 30 天內不再出現）；出現時不放「加到主畫面」那一條。App 裡、主畫面版、電腦不顯示。
 - 搜尋頁（使用者定的，2026-12）：給搜尋引擎讀的網頁，每部上映中、即將上映的片（認得出 IMDb 編號的）和每間影城各一頁（`/movie/tt…`、`/cinema/代號`），加上 `/movies`、`/movies/soon`、`/cinemas`。由資料流程先做好（`tools/pages.mjs`，在 `meta.yml`，發佈到 `pages` 分支；`tools/publish-pages.sh`），網頁伺服器只轉送（`web/pages.js`），不查資料庫；App 的畫面不經過這裡。
   - 不列幾點幾分；不放片友的貼文、暱稱、照片；不標星等的結構化資料；影城和特殊廳只用各影城官網讀到的場次（`showtimes.json`、`official.json`），不用場次通整理的（使用者說先擱置），簡介也不用場次通的。
@@ -199,6 +202,8 @@
 - Mac 傳上來的內容（`web/push.js` 的 `mac()`）：內容沒變不重寫、index 放記憶體隔一陣子才存（免費方案算每天寫入列數）；資料流程用 `/api/mac/bundle` 一次打包下載（`tools/mac.mjs`，伺服器沒有就退回一份一份拿）。只有 `mac()` 可以寫 `mac:idx`。
 - 已經結束超過 2 天的影展，官網一天重讀一次（`tools/festival.mjs` 的 `festSkip`；進行中、即將開始、上次連不上的照舊每小時讀）。要馬上全部重讀：手動執行「更新電影資料」時勾「已經結束的影展也重讀」。新增影展來源要填第三欄（影展代碼的規則式）。
 - 用量（使用者定的，2026-12）：免費方案最先滿的是資料庫每天讀取列數（500 萬）。社群的查詢不可以整張表掃：跟「誰在看」無關的名單、熱度算一次共用 10 分鐘（`web/social.js` 的 `shareOf`），從共用名單拿出來的人輸出前一律再問一次還是不是公開（`liveUser`）。管理員「用量」頁有四項每日額度，超過 60%／80% 會通知（`usageAlert`）。
+  - 平台固定分這幾種（`UsePlat`，`src/core.ts`）：`s` iPhone App、`g` Android App、`i`／`a`／`p` 網頁版的 iPhone／Android／電腦（再分主畫面版、瀏覽器）；App 另外記版本（`useVerPing`，一台一天一次）。新增平台要一起改 `web/push.js` 的 `USE_EVENTS`／`USE_VER`、用量頁和隱私權政策。匿名代號每天換，跨天的裝置數不能相加當成「幾台」。功能次數不分平台記（省寫入）。伺服器新記一種次數（`bump`、`useAdd`）時用量頁要一起列出來（功能事件放進 `USE_GROUPS` 其中一組）。測試 `test/usage.mjs`。
+  - 用量頁分「總覽／功能／系統」三頁（使用者定的，2026-12）：要注意的放最上面，頁面上只留必要的一句，算法、限制的說明集中在右上角「說明」。
 - 影展資料分兩份：打開 App 只讀摘要 `festival-index.json`（幾 KB：有沒有影展、有哪幾年、今年影展片的片名，`festivalsPeek`），完整的 `festival.json`（幾百 KB）等開影展分類、搜尋、或收藏／清單裡有影展片（`festivalMaybe` 照摘要的片名判斷）才讀。摘要由 `tools/festival.mjs` 跟主檔一起寫；讀不到摘要就照舊讀主檔。新增會在啟動時用到影展資料的地方，先問摘要，不要直接呼叫 `loadFestivals`。
 - 清單分批畫：歷年電影一批 100（`BOX_PAGE`）、現正上映一批 40（`NOW_PAGE`），快滑到底由 `.auto-more` 自動接下一批；新增很長的清單沿用這個做法，不要一次全畫。
 

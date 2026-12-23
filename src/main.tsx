@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  socialCall, sameMovieKey, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  socialCall, sameMovieKey, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
@@ -28,12 +28,13 @@ import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
 // 日期欄：真正的日期輸入框透明地蓋在整列上。手機點下去就會開日曆；電腦版的瀏覽器只有點到小圖示才會開，所以點擊、按 Enter／空白鍵時自己叫它打開
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_OPEN = "try{this.showPicker()}catch(e){}";
 const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault();try{this.showPicker()}catch(e){}}";
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
 import { firstLine, stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
-import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeOf, badgeSvg, monthBadge, themeOf } from "./badge";
+import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeOf, isNight, badgeSvg, monthBadge, themeOf } from "./badge";
 interface Pick {
   cinema: Cinema;
   address: string;
@@ -169,6 +170,18 @@ function rateLine(r: Ratings | null | undefined): string {
   if (!r) return "";
   return [r.imdb && rateShown("imdb") ? `IMDb ${r.imdb.score.toFixed(1)}` : "", r.tomato && rateShown("tomato") ? `番茄 ${r.tomato.score}%` : "", r.popcorn && rateShown("popcorn") ? `爆米花 ${r.popcorn.score}%` : ""].filter(Boolean).join("・") || "沒有評分";
 }
+/** 用量頁「功能」：useEvent 記的次數分成幾組（組名、[事件, 名稱]）。新增事件要放進其中一組，不然用量頁看不到 */
+const USE_GROUPS: [string, [string, string][]][] = [
+  ["找場次", [["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowfilm", "挑電影找場次"], ["nowshare", "分享找場次結果"], ["nowpickshare", "挑場次分享"], ["nowlink", "打開找場次結果的連結"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]]],
+  ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"]]],
+  ["從連結進來", [["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"], ["spage", "從搜尋頁打開片刻"]]],
+  ["揪人看", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"]]],
+  ["邀請與會員", [["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"]]],
+  ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
+  ["片友", [["block", "封鎖片友"], ["bell", "開片友發文通知"]]],
+];
+/** 評分、貼文這些動作由伺服器數（只有次數，沒有台數） */
+const USE_ACTS: [string, string][] = [["act-vote", "評分"], ["act-note", "貼文／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-invite", "邀請加入"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]];
 /** 用量頁的收藏統計：順序跟首頁、設定頁的收藏一樣（影城、電影、影人、發行商） */
 const FAV_STATS: ["cinemas" | "movies" | "people" | "issuers", string, string][] = [["cinemas", "影城", "間"], ["movies", "電影", "部"], ["people", "影人", "位"], ["issuers", "發行商", "家"]];
 /** 影人功能的示範：每一步打亮畫面上的一個地方（sel：目前這一頁裡的選擇器；fixed = 不跟著頁面捲動的元件），tap = 加一個「點這裡」的動畫 */
@@ -338,7 +351,9 @@ interface LoginWays { main: "apple" | "google"; google: boolean; apple: boolean 
 /** 記一筆裡還沒送出的一件特典：b 送給伺服器的內容、label／sub 清單上的字、src 小圖。ids／ok 見 PostDraft */
 /** 改某一次觀影：from 原本的樣子、to 改後的樣子（刪除時沒有），nf／nt = 送出前各有幾筆一樣的。
  *  伺服器改完會重新排序，回應沒收到時不能照「第幾次」重送（會改到別次），要靠這個認 */
-type SeenOne = { seen: string; loc: string; w: string[] };
+type SeenOne = { seen: string; loc: string; w: string[]; tm?: string };
+/** 場次時間：只有在影城看的那一次才有 */
+const tmOf = (x: { loc?: string; tm?: string }): string => (/^c\|/.test(x.loc || "") ? x.tm || "" : "");
 type SeenFix = { from: SeenOne; to?: SeenOne; nf: number; nt: number; label: string; tv?: string };
 type JoinGift = { b: Record<string, unknown>; label: string; sub: string; src: string; ids?: Gift["id"][]; ok?: 1 };
 /** 記一筆（和編輯貼文）正在寫的內容；存成草稿的也是這個格式（前面那幾個欄位跟舊草稿一樣） */
@@ -347,17 +362,17 @@ interface PostDraft {
   s: number; had: number; // 現在選的分數、原本的分數
   x: string; sp: boolean; ph: string[]; // 貼文：內文、有沒有雷、照片
   sent: string; sentId: number; // 已經發出去的那段字和那一則的編號（後面的照片沒附成功時，不會再發一次）
-  loc: string; seen: string; w: string[]; // 這次看過
+  loc: string; seen: string; w: string[]; tm?: string; // 這次看過（tm = 場次時間）
   priv?: boolean; // 只有自己看得到：有動過才有值
   mode?: "new" | "last" | "note"; // 舊草稿才有：又看了一次／補充上次／只發心得
-  tv?: "new" | "last" | { seen: string; loc: string }; // 使用者選的：記成新的一次、補在最近那一次、補在這一次；沒選照 recAim 的規則
-  hold?: { seen: string; loc: string; w: string[] }; // 舊的「只發心得」草稿裡填過的觀影資料：先收著
+  tv?: "new" | "last" | { seen: string; loc: string; tm?: string }; // 使用者選的：記成新的一次、補在最近那一次、補在這一次；沒選照 recAim 的規則
+  hold?: { seen: string; loc: string; w: string[]; tm?: string }; // 舊的「只發心得」草稿裡填過的觀影資料：先收著
   gifts: JoinGift[];
   editId?: number; x0?: string; sp0?: boolean; ph0?: string[]; // 編輯既有的一則
   did?: string; at?: number; // 從草稿接著寫：那一篇的編號、存的時間
   // 送出時逐步記下來的：ok 哪幾塊存好了（畫面上寫的字）；tryV／tryX／gifts[].ids 是送出前的樣子，回應沒收到時拿來認那一筆其實存進去了沒有
   ok?: { v?: string; s?: string; priv?: 1; p?: 1 };
-  tryV?: { seen: string; loc: string; w: string[]; n: number };
+  tryV?: SeenOne & { n: number };
   tryE?: SeenFix; // 補在舊的那一次：原本的樣子和改後的樣子
   tried?: boolean; // 失敗過：再送之前一定重讀，不用手上那份舊的
   tryX?: { x: string; ids: number[] };
@@ -381,7 +396,7 @@ const formVals = (): Record<string, string> | null => {
 /** 特典表單怎麼開：join = 從記一筆進來（右上角是「加入」，只帶回去、按那一頁的按鈕才一起存），cinema／seen 帶好領取影城、日期，noSeen = 看過由記一筆決定，不寫「也會記成看過」 */
 interface GiftOpts { seen?: string; release?: string; edit?: Gift; detail?: boolean; cinema?: string; noSeen?: boolean; join?: (g: JoinGift) => void }
 /** 觀影表單正在改的那一次：b 是原本的內容 */
-interface ViewDraft { i: number; seen: string; loc: string; w: string[]; b?: { seen: string; loc: string; w: string[]; only: boolean; label: string }; sure?: boolean; err?: string; tried?: SeenFix }
+interface ViewDraft { i: number; seen: string; loc: string; w: string[]; tm: string; b?: { seen: string; loc: string; w: string[]; tm: string; only: boolean; label: string }; sure?: boolean; err?: string; tried?: SeenFix }
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -511,10 +526,13 @@ class App {
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
     if (IS_WEB) useFavPing(this.settings); // 用量統計：這台有收藏哪幾種（只有「有沒有」）
-    if (IS_WEB) { // 用量統計：今天從主畫面還是瀏覽器打開、哪一種裝置（iPad 新版會說自己是 Mac，用觸控點數認；g = Google Play 的 Android App）
+    if (IS_WEB) { // 用量統計：今天從主畫面還是瀏覽器打開、哪一種裝置（iPad 新版會說自己是 Mac，用觸控點數認；s = iPhone App、g = Google Play 的 Android App）
       const nv = (globalThis as any).navigator || {}, ua = String(nv.userAgent || "");
-      const plat = (globalThis as any).__twa ? "g" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nv.maxTouchPoints) > 1) ? "i" : /Android/.test(ua) ? "a" : "p";
-      useOpenPing(webApp(), plat);
+      const plat = inShell() ? "s" : (globalThis as any).__twa ? "g" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nv.maxTouchPoints) > 1) ? "i" : /Android/.test(ua) ? "a" : "p";
+      useOpenPing(inShell() || webApp(), plat);
+      // App 的版本：iPhone App 要等系統回答才知道，Android App 開啟時就帶進來了
+      if (plat === "s") Promise.resolve((globalThis as any).__iosVerJob).then(() => useVerPing("s", (globalThis as any).__iosVer || ""));
+      else if (plat === "g") useVerPing("g", (globalThis as any).__twaVer || "");
       // 上次用的時候暫存存不下過（瀏覽器空間滿了、整批清掉重存）：回報一次，看哪種手機常發生
       try { const ls = (globalThis as any).localStorage; if (ls.getItem("ms:lsfull")) { ls.removeItem("ms:lsfull"); useFullPing(plat); } } catch (_) {}
     }
@@ -527,6 +545,7 @@ class App {
     if (IS_WEB) { try { let last = Date.now(); const D = (globalThis as any).document; D.addEventListener("visibilitychange", () => { if (D.visibilityState !== "visible") return; if (expireShowtimes()) this.ui.refresh().catch(() => false); /* 放了一陣子再切回來：場次資料重讀，這一頁重畫 */ if (Date.now() - last > 30e3) { last = Date.now(); peek(); } }); } catch (_) {} }
     if (back) await this.openBack(back.route).catch(() => undefined);
     else if (pushTag) await this.openPush(String((globalThis as any).location?.search || ""), pushTag).catch(() => undefined);
+    else if (IS_WEB && this.openPart(String((globalThis as any).location?.search || ""))) { /* 從說明頁回來的 */ }
     else { await this.openShared().catch(() => undefined); if (this.stack.length > 1) this.landView = this.stack[this.stack.length - 1]; }
     // App 開著的時候點推播：背景程式把通知轉過來（不重新載入整頁），這裡換到那一頁。回一聲「收到」，背景程式就不用再叫整頁重新載入
     if (IS_WEB) {
@@ -1657,7 +1676,7 @@ class App {
         </Section>
         <Section title="系統" hint="只有管理員名單裡的 Google 帳號登入後才看得到這一區。">
           <Item icon="🔄" title="排程狀況" onTap={() => this.go(() => this.dataStatusView(true), "讀取中…")} />
-          <Item icon="📈" title="用量" onTap={() => this.go(() => this.adminUsageView(), "讀取用量…")} />
+          <Item icon="📈" title="用量" onTap={() => this.openUsage()} />
           <Item icon="👥" title="管理員名單" onTap={() => this.go(() => this.adminListView(), "讀取名單…")} />
         </Section>
       </Page>
@@ -1877,6 +1896,12 @@ class App {
     );
   }
   inviteLink(code: string): string { return `${SITE_URL}/s?iv=${code}`; }
+  /** 邀請頁、會員頁共用：打開手機內建的分享選單傳邀請連結 */
+  async inviteShare(link: string): Promise<void> { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }
+  /** 邀請連結的膠囊：看得到自己的連結，點一下就複製 */
+  invitePill(link: string): string {
+    return <button class="iv-link" aria-label="複製邀請連結" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}><span><i class="ic-em" aria-hidden="true">{lucide("link", 16)}</i>{link.replace(/^https:\/\//, "")}</span></button>;
+  }
   async inviteView(): Promise<string> {
     const r = await social<InviteInfo>("invite");
     if (r.mem) return this.memberView(r);
@@ -1888,11 +1913,9 @@ class App {
       <Page title="邀請朋友" still onBack={() => { this.inviteAll = false; this.back(); }}>
         {this.inviteHall(seats, top, `${r.goal} 個座位坐了 ${r.n} 位，還差 ${left} 位成為片刻會員`)}
         <div class="iv-btns">
-          <Button label="分享邀請連結" onTap={async () => { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }} />
-          <div class="iv-2">
-            <button class="pf-btn" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}>複製連結</button>
-            <button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button>
-          </div>
+          {this.invitePill(link)}
+          <Button label="邀請朋友" onTap={() => this.inviteShare(link)} />
+          <div class="iv-2"><button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button></div>
           <p class="hint">朋友從你的連結進來，第一次登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <button class="iv-code" aria-label={`複製邀請代號 ${r.code}`} onTap={async () => { useEvent("ivshare"); Pasteboard.copy(r.code); await this.ui.toast("已複製邀請代號"); }}>{r.code}<i class="ic-em" aria-hidden="true">{lucide("copy", 14)}</i></button></p>
         </div>
         <Section title="坐滿後會多這些">
@@ -1917,21 +1940,24 @@ class App {
   themeOk(u: Profile | null): boolean { return !!u && !!(u.mem || (u.inv || 0) >= 3); }
   /** 頭像外面一圈光和繞圈的字（會員頁、導覽） */
   memberRing(u: { name: string; color: string; emoji?: string; ph?: string }, year: number): string {
-    // 一個字一個位置，剛好排滿一圈：iPhone（WebKit）不理 textLength，整串放上去右下角會空一段
-    const R = 2 * Math.PI * 81, chars = Array.from(`片刻會員・${year}・`.repeat(3)), wide = (c: string) => (c === "・" ? 0.8 : /\d/.test(c) ? 0.62 : 1.06), all = chars.reduce((n, c) => n + wide(c), 0);
+    // 一個字一個 <text>，各自轉到位置上、各自一個純色（照原本的漸層算）。不用 textPath 和漸層填色：iPhone（WebKit）不理 textLength，
+    // 而且沿著路徑的字用漸層填色時會被切掉一塊（使用者 2026-12-23 在 App 上看到的）
+    const chars = Array.from(`片刻會員・${year}・`.repeat(3)), wide = (c: string) => (c === "・" ? 0.8 : /\d/.test(c) ? 0.62 : 1.06), all = chars.reduce((n, c) => n + wide(c), 0);
+    const stops: [number, number[]][] = [[0, [255, 243, 210]], [0.4, [255, 208, 172]], [0.72, [255, 196, 226]], [1, [210, 218, 255]]];
+    const tint = (deg: number): string => { // 漸層從左上 (50,40) 到右下 (195,205)，取字中心那一點的顏色
+      const a = (deg * Math.PI) / 180, x = 120 + 86 * Math.sin(a), y = 120 - 86 * Math.cos(a), t = Math.max(0, Math.min(1, ((x - 50) * 145 + (y - 40) * 165) / (145 * 145 + 165 * 165)));
+      const i = Math.max(1, stops.findIndex((q) => q[0] >= t)), [p0, c0] = stops[i - 1], [p1, c1] = stops[i];
+      return `rgb(${c0.map((v, k) => Math.round(v + ((c1[k] - v) * (t - p0)) / (p1 - p0))).join(",")})`;
+    };
     let run = 0;
-    const spots = chars.map((c) => { const at = run + wide(c) / 2; run += wide(c); return { c, at: ((at / all) * R).toFixed(1) }; });
+    const spots = chars.map((c) => { const deg = 180 + ((run + wide(c) / 2) / all) * 360; run += wide(c); return { c, deg: deg.toFixed(2), fill: tint(deg) }; });
     return (
       <div class="mb-ring" role="img" aria-label={`片刻會員 ${year}`}>
         <img src="/member-corona.webp" alt="" />
-        <svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="mbg" gradientUnits="userSpaceOnUse" x1="50" y1="40" x2="195" y2="205"><stop offset="0" stop-color="#fff3d2" /><stop offset=".4" stop-color="#ffd0ac" /><stop offset=".72" stop-color="#ffc4e2" /><stop offset="1" stop-color="#d2daff" /></linearGradient><path id="mbp" d="M120 201a81 81 0 1 1 .1 0" /></defs>{spots.map((x) => <text font-size="13.5" font-weight="700" fill="url(#mbg)" text-anchor="middle"><textPath href="#mbp" startOffset={x.at}>{x.c}</textPath></text>)}</svg>
+        <svg viewBox="0 0 240 240" aria-hidden="true">{spots.map((x) => <text x="120" y="39" transform={`rotate(${x.deg} 120 120)`} font-size="13.5" font-weight="700" fill={x.fill} text-anchor="middle">{x.c}</text>)}</svg>
         {this.avatar({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph }, true)}
       </div>
     );
-  }
-  memberQr(link: string): string {
-    const q = (globalThis as any).__qr ? (globalThis as any).__qr(link) : null;
-    return q ? <span class="mb-qr" role="img" aria-label="你的邀請 QR Code"><svg viewBox={`0 0 ${q.n} ${q.n}`} shape-rendering="crispEdges" aria-hidden="true"><path d={q.d} fill="#0b0b0d" /></svg><img src="/icon-192.png" alt="" /></span> : "";
   }
   async memberView(r: InviteInfo): Promise<string> {
     imgFont();
@@ -1942,17 +1968,14 @@ class App {
     const list = await this.myDiary().catch(() => null);
     return (
       <Page title="片刻會員" still onBack={() => { this.inviteAll = false; this.back(); }}>
-        <div class="mb-card">
+        <div class="mb-card inv">
           {this.memberRing(u, year)}
-          <div class="mb-gl mb-id">
-            <div><span class="mb-mk"><img src="/icon-192.png" alt="" />片刻</span><b>{esc(u.name)}</b><p>掃了就是你的邀請</p></div>
-            {this.memberQr(link)}
-          </div>
+          <div class="mb-id"><b>{esc(u.name)}</b><p>{r.n} 位朋友已加入</p>{this.invitePill(link)}</div>
         </div>
         <div class="iv-btns">
-          <Button label="分享會員卡" onTap={() => { useEvent("mbcard"); this.go(() => this.memberCardView(r.code, year), "產生會員卡…"); }} />
+          <Button label="邀請朋友" onTap={() => this.inviteShare(link)} />
           <div class="iv-2">
-            <button class="pf-btn" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}>複製邀請連結</button>
+            <button class="pf-btn" onTap={() => { useEvent("mbcard"); this.go(() => this.memberCardView(r.code, year), "產生會員卡…"); }}>分享會員卡</button>
             <button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>邀請圖卡</button>
           </div>
         </div>
@@ -2113,9 +2136,9 @@ class App {
   }
   // 典藏紀念票
   /** 可以做紀念票的觀影：在影城看、有日期的每一次（新的在前） */
-  async cinemaViews(): Promise<{ title: string; cinema: string; day: string }[]> {
+  async cinemaViews(): Promise<{ title: string; cinema: string; day: string; time: string }[]> {
     const list = await this.myDiary().catch(() => [] as DiaryEntry[]);
-    return list.flatMap((e) => (e.title && !comboIs(e.title) ? viewingsOf(e).filter((v) => /^c\|/.test(v.loc || "") && /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).map((v) => ({ title: e.title, cinema: locText(v.loc!), day: v.seen })) : [])).sort((a, b) => b.day.localeCompare(a.day));
+    return list.flatMap((e) => (e.title && !comboIs(e.title) ? viewingsOf(e).filter((v) => /^c\|/.test(v.loc || "") && /^\d{4}-\d{2}-\d{2}$/.test(v.seen)).map((v) => ({ title: e.title, cinema: locText(v.loc!), day: v.seen, time: tmOf(v) })) : [])).sort((a, b) => b.day.localeCompare(a.day));
   }
   async goldDemo(): Promise<string> {
     const v = this.unlockPeek ? undefined : (await this.cinemaViews())[0], sheet = ShareSheet as any;
@@ -2126,7 +2149,7 @@ class App {
     const vs = (await this.cinemaViews()).slice(0, 60);
     return (
       <Page title="典藏紀念票" still subtitle="選一場" onBack={() => this.back()}>
-        {vs.length ? <Section hint="在影城看過、有填日期的每一場都可以做。">{vs.map((v) => <Item title={v.title} subtitle={`${mdY(v.day)}・${cinemaLabel(v.cinema)}`} onTap={() => { this.openStub({ ...v, time: "", ver: "", rating: "", seat: "", edit: true }); this.stubPick = "gold"; }} />)}</Section>
+        {vs.length ? <Section hint="在影城看過、有填日期的每一場都可以做。">{vs.map((v) => <Item title={v.title} subtitle={`${mdY(v.day)}・${cinemaLabel(v.cinema)}`} onTap={() => { this.openStub({ ...v, ver: "", rating: "", seat: "", edit: true }); this.stubPick = "gold"; }} />)}</Section>
           : <Section><Note text="還沒有在影城看過的紀錄。記一筆時填上日期和影城，就能做成紀念票。" /></Section>}
       </Page>
     );
@@ -2686,7 +2709,7 @@ class App {
       const sorted = list.slice().sort((a, b) => b.year.localeCompare(a.year));
       return sorted.find((x) => x.year <= upTo) || sorted[sorted.length - 1];
     };
-    const entries: ExportEntry[] = all.map((e) => ({ k: e.k, title: e.title, fid: e.fid, s: e.s, x: e.x, sp: e.sp, seen: e.seen, views: viewingsOf(e).map((v, i) => ({ seen: v.seen, place: (i === 0 ? placeLabel(e) : "") || (v.loc ? locText(v.loc) : ""), w: v.w.map((u) => u.name) })) }));
+    const entries: ExportEntry[] = all.map((e) => ({ k: e.k, title: e.title, fid: e.fid, s: e.s, x: e.x, sp: e.sp, seen: e.seen, views: viewingsOf(e).map((v, i) => ({ seen: v.seen, place: (i === 0 ? placeLabel(e) : "") || (v.loc ? locText(v.loc) : ""), w: v.w.map((u) => u.name), tm: v.tm || "" })) }));
     let csv = "";
     const day = (at: number) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10);
     const matched = () => Object.keys(hit).length;
@@ -3149,7 +3172,7 @@ class App {
     else if (tab === "social") { if (this.sync()) this.switchTab("activity"); }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
     else if (tab === "adminaudit") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminAuditView(), "盤點中…"); } } // 從「有新的待處理項目」的通知點進來：直接開電影編號盤點
-    else if (tab === "adminusage") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminUsageView(), "讀取用量…"); } } // 從「用量提醒」的通知點進來：直接開用量頁
+    else if (tab === "adminusage") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openUsage(); } } // 從「用量提醒」的通知點進來：直接開用量頁
     else if (tab === "adminfb") {
       // 從「新的意見回饋」的通知點進來：直接開管理員的回饋清單；網址帶了是哪一則（&fb=…）就再開那一則
       this.switchTab("settings");
@@ -4900,14 +4923,14 @@ class App {
     const when = (at: number) => (at > 1e12 ? new Date(at + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ").replace(/-/g, "/") : "時間不明");
     const label = (w: Who | Acc) => (w ? (w.name ? w.name : `沒取暱稱的帳號 #${w.id}`) : "沒有登入");
     const open = (w: Who | Acc) => (w && w.name ? () => this.go(() => this.profileView(w.name), "讀取個人頁…") : undefined);
-    const PLAT: Record<string, string> = { apple: "iPhone／iPad／Mac（Apple）", google: "Android／Chrome（Google）", firefox: "Firefox", windows: "Windows（Edge）", other: "其他" };
+    const PLAT: Record<string, string> = { ios: "iPhone App", apple: "iPhone／iPad／Mac 網頁版（Apple）", google: "Android App／Chrome（Google）", firefox: "Firefox", windows: "Windows（Edge）", other: "其他" };
     const kindLabel = (k: string) => { const f = NOTIFY_KINDS.find((x) => x.id === k); return f ? f.label.replace(/時$/, "") : k; };
-    const TITLE = { accounts: "登入過 Google 的帳號", sessions: "目前登入中的裝置", diary: "有片單的帳號", subs: "開了通知的裝置" };
+    const TITLE = { accounts: "登入過的帳號", sessions: "目前登入中的裝置", diary: "有片單的帳號", subs: "開了通知的裝置" };
     let rows: string[] = [], hint = "";
     if (d && kind === "accounts") {
       rows = d.accounts.map((a) => <Item title={label(a)} tag={a.name ? { text: a.hidden ? "已停用" : a.pub ? "公開" : "不公開", tone: a.hidden ? "end" : a.pub ? "now" : "soon" } : undefined}
         subtitle={[a.devices ? `登入中 ${a.devices} 台` : "目前沒有登入", a.entries ? `片單 ${a.entries} 筆` : "", a.subs ? `開通知 ${a.subs} 台` : "", a.synced ? "有同步設定" : ""].filter(Boolean).join("｜") + (a.last ? `\n最近一次登入 ${when(a.last)}` : "")} onTap={open(a)} chevron={!!a.name} />);
-      hint = "沒取暱稱的帳號只有一組匿名代號：伺服器不存 email 和 Google 名稱，認不出是誰。";
+      hint = "沒取暱稱的帳號只有一組匿名代號：伺服器不存 email 和 Google、Apple 的名稱，認不出是誰。";
     } else if (d && kind === "sessions") {
       rows = d.sessions.map((x) => <Item title={label(x.who)} subtitle={`登入時間 ${when(x.at)}`} onTap={open(x.who)} chevron={!!(x.who && x.who.name)} />);
       hint = "一個帳號可以同時登入好幾台。伺服器沒有記手機型號或瀏覽器。";
@@ -5906,7 +5929,7 @@ class App {
       if (mine.length === 1) return this.openDraft(mine[0], { from, pops: o.pops });
     }
     const d: PostDraft = { ...BLANK_DRAFT(), title, release: o.release, from, plan: o.plan, pops: o.pops || 0,
-      seen: /^\d{4}-\d\d-\d\d$/.test(o.seen || "") ? o.seen! : "", loc: o.loc || "",
+      seen: /^\d{4}-\d\d-\d\d$/.test(o.seen || "") ? o.seen! : "", loc: o.loc || "", tm: o.plan ? planWhen(o.plan).tm : "",
       op: { v: from !== "post", p: from === "plus" || from === "card" || from === "post", g: from === "plus" || from === "card" } };
     this.recStart(d);
     this.go(() => this.postView(d), "讀取中…");
@@ -5917,7 +5940,7 @@ class App {
     const d: PostDraft = { ...BLANK_DRAFT(), ...x, w: x.w.slice(), ph: x.ph.slice(), gifts: (x.gifts || []).map((g) => ({ ...g })), sent: x.sent || "", sentId: x.sentId || 0, from: o.from || "draft", pops: o.pops || 0 };
     if (d.mode === "new" || d.mode === "last") d.tv = d.mode;
     // 「只發心得」的草稿不動觀影紀錄；但裡面填過的日期、地點、片友不能不見：先收著，點「記這次看過」就帶回來
-    if (d.mode === "note" && (d.seen || d.loc || d.w.length)) { d.hold = { seen: d.seen, loc: d.loc, w: d.w }; d.seen = ""; d.loc = ""; d.w = []; }
+    if (d.mode === "note" && (d.seen || d.loc || d.w.length)) { d.hold = { seen: d.seen, loc: d.loc, w: d.w, tm: d.tm }; d.seen = ""; d.loc = ""; d.w = []; d.tm = ""; }
     delete d.mode;
     d.op = { v: !!(d.seen || d.loc || d.w.length), p: !!(d.x.trim() || d.ph.length) || o.from === "post", g: !!d.gifts.length };
     this.recStart(d);
@@ -5934,7 +5957,7 @@ class App {
   /** 有還沒存的內容的頁面（記一筆、觀影表單）：連同從它打開的子頁，都先不換新版（web/shim.ts 的 pageBusy） */
   holds: { page: View; on: () => boolean }[] = [];
   holdFor(on: () => boolean): void { const page = this.stack[this.stack.length - 1]; this.holds = [...this.holds.filter((h) => h.page !== page && this.stack.indexOf(h.page) >= 0), { page, on }]; }
-  postSig(d: PostDraft): string { return JSON.stringify([d.title, d.s !== d.had ? d.s : "", d.x.trim(), d.sp, d.loc, d.seen, d.w, d.ph, d.tv || "", d.priv, d.gifts.map((g) => g.b)]); }
+  postSig(d: PostDraft): string { return JSON.stringify([d.title, d.s !== d.had ? d.s : "", d.x.trim(), d.sp, d.loc, d.seen, d.w, tmOf(d), d.ph, d.tv || "", d.priv, d.gifts.map((g) => g.b)]); }
   /** 存起來的草稿（只存在這台裝置，最新的在前面，最多 POST_DRAFTS 篇）；舊版只存一篇（post-draft.json），第一次讀的時候搬進來 */
   postDrafts(): PostDraft[] {
     const ok = (d: any) => d && typeof d.title === "string" && typeof d.x === "string" && Array.isArray(d.w) && Array.isArray(d.ph);
@@ -5957,7 +5980,7 @@ class App {
     const all = this.postDrafts().filter((x) => x.did !== d.did);
     const full = all.length >= POST_DRAFTS, ok = d.ok || {};
     const { ok: _ok, ...rest } = d;
-    const left: PostDraft = { ...rest, gifts: d.gifts.filter((g) => !g.ok), ...(ok.v ? { seen: "", loc: "", w: [], tv: undefined, tryV: undefined, tryE: undefined } : {}), ...(ok.priv ? { priv: undefined } : {}), did: d.did || "d" + Date.now().toString(36), at: Date.now() };
+    const left: PostDraft = { ...rest, gifts: d.gifts.filter((g) => !g.ok), ...(ok.v ? { seen: "", loc: "", w: [], tm: "", tv: undefined, tryV: undefined, tryE: undefined } : {}), ...(ok.priv ? { priv: undefined } : {}), did: d.did || "d" + Date.now().toString(36), at: Date.now() };
     if (left.hold && !left.seen && !left.loc && !left.w.length) { left.mode = "note"; Object.assign(left, left.hold); } // 收著沒用到的那一組：照原本的樣子存回去
     delete left.hold;
     this.postDraftsSet([left, ...all].slice(0, POST_DRAFTS));
@@ -6164,28 +6187,30 @@ class App {
     return { from, to, nf: n(from), nt: to ? n(to) : 0, label };
   }
   /** 一次觀影是不是同一筆：日期、地點、片友都一樣 */
-  sameView(v: Viewing, x: { seen: string; loc: string; w: string[] }): boolean { const t = (y: string) => y.replace(/\s+/g, " ").replace(/^(.\|) /, "$1").trim(); return v.seen === (x.seen || "?") && t(v.loc || "") === (/^h\|/.test(x.loc) ? "" : t(x.loc)) && v.w.map((u) => u.name).sort().join("\n") === x.w.slice().sort().join("\n"); }
+  sameView(v: Viewing, x: SeenOne): boolean { const t = (y: string) => y.replace(/\s+/g, " ").replace(/^(.\|) /, "$1").trim(); return v.seen === (x.seen || "?") && t(v.loc || "") === (/^h\|/.test(x.loc) ? "" : t(x.loc)) && tmOf(v) === tmOf(x) && v.w.map((u) => u.name).sort().join("\n") === x.w.slice().sort().join("\n"); }
   /** 這次看過要記到哪裡：第一次、新的一次、同一天已經記過（補在那一次）、只標過看過沒有日期（補上）、使用者指定的那一次。
    *  補在舊的那一次時，沒填的照原本的（body 只有改了的欄位，空的不會蓋掉） */
-  recAim(d: PostDraft, e: DiaryEntry | null): { kind: "first" | "new" | "same" | "bare" | "pick"; vi: number | "new"; seen: string; loc: string; locLabel: string; w: string[]; body: Record<string, unknown> | null } {
+  recAim(d: PostDraft, e: DiaryEntry | null): { kind: "first" | "new" | "same" | "bare" | "pick"; vi: number | "new"; seen: string; loc: string; locLabel: string; w: string[]; tm: string; body: Record<string, unknown> | null } {
     const vs = viewingsOf(e), day = /^\d{4}-/.test(d.seen);
     let kind: "first" | "new" | "same" | "bare" | "pick" = vs.length ? "new" : "first", i = -1;
     if (vs.length && d.tv !== "new") {
       const tv = d.tv;
       if (tv === "last") { kind = "pick"; i = Math.max(0, day ? vs.findIndex((v) => v.seen === d.seen) : 0); } // 存草稿之後又記了更近的一次：日期對得上的那一次才是當時要補的
-      else if (tv) { i = vs.findIndex((v) => v.seen === tv.seen && (v.loc || "") === tv.loc); if (i >= 0) kind = "pick"; }
+      else if (tv) { i = vs.findIndex((v) => v.seen === tv.seen && (v.loc || "") === tv.loc && (tv.tm === undefined || tmOf(v) === tv.tm)); if (i >= 0) kind = "pick"; }
       if (i < 0 && vs.length === 1 && !/^\d{4}-/.test(vs[0].seen) && !vs[0].loc && !vs[0].w.length && !(e!.how || []).length) { kind = "bare"; i = 0; }
       if (i < 0 && day) {
         const at = vs.findIndex((v) => v.seen === d.seen);
-        if (at >= 0 && !(d.loc && vs[at].loc && vs[at].loc !== d.loc)) { kind = "same"; i = at; } // 同一天、但影城不一樣：那是另一場，不去蓋掉原本的
+        if (at >= 0 && !(d.loc && vs[at].loc && vs[at].loc !== d.loc) && !(tmOf(d) && tmOf(vs[at]) && tmOf(d) !== tmOf(vs[at]))) { kind = "same"; i = at; } // 同一天、但影城或場次時間不一樣：那是另一場，不去蓋掉原本的
       }
     }
-    if (i < 0) return { kind, vi: kind === "first" ? 0 : "new", seen: d.seen, loc: d.loc, locLabel: d.loc ? locText(d.loc) : "", w: d.w, body: d.seen ? { seen: d.seen, ...locBody(d.loc), w: d.w } : null };
+    if (i < 0) return { kind, vi: kind === "first" ? 0 : "new", seen: d.seen, loc: d.loc, locLabel: d.loc ? locText(d.loc) : "", w: d.w, tm: tmOf(d), body: d.seen ? { seen: d.seen, ...locBody(d.loc), w: d.w, ...(tmOf(d) ? { tm: tmOf(d) } : {}) } : null };
     const v = vs[i], w0 = v.w.map((u) => u.name), loc0 = v.loc || (i === 0 && e ? locOf(e) : ""), body: Record<string, unknown> = {};
     if (d.seen && d.seen !== v.seen) body.seen = d.seen;
     if (d.loc && d.loc !== loc0) Object.assign(body, locBody(d.loc));
     if (d.w.length && d.w.slice().sort().join("\n") !== w0.slice().sort().join("\n")) body.w = d.w;
-    return { kind, vi: i, seen: d.seen || v.seen, loc: d.loc || loc0, locLabel: d.loc ? locText(d.loc) : i === 0 && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", w: d.w.length ? d.w : w0, body: Object.keys(body).length ? body : null };
+    const loc1 = d.loc || loc0, tm = tmOf({ loc: loc1, tm: d.tm || (loc1 === loc0 ? v.tm : "") }); // 換了影城、沒有另外填時間：舊的時間不留
+    if (tm !== tmOf({ loc: loc1, tm: v.tm })) body.tm = tm;
+    return { kind, vi: i, seen: d.seen || v.seen, loc: d.loc || loc0, locLabel: d.loc ? locText(d.loc) : i === 0 && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", w: d.w.length ? d.w : w0, tm, body: Object.keys(body).length ? body : null };
   }
   /** 日期的四顆膠囊（記一筆、觀影表單、電影頁評分卡共用）：今天／昨天／選日期／不記得日期。再點一次亮著的就取消 */
   dayChips(seen: string, on: (seen: string) => unknown, pre: (v?: Record<string, string>) => void = () => undefined): string {
@@ -6202,6 +6227,18 @@ class App {
         </label>
         {chip("?", "不記得日期")}
       </>
+    );
+  }
+  /** 場次時間那一顆（記一筆、觀影表單共用）：手機原生的時間選單，選好、離開欄位才算（iPhone 轉一格就會通知一次，不能每次都重畫）。有填的旁邊可以拿掉 */
+  timePill(tm: string, on: (tm: string) => unknown, pre: (v?: Record<string, string>) => void = () => undefined): string {
+    return (
+      <span class="pw-tms">
+        <label class={"cm-tag pw-time" + (tm ? " on" : "")}>
+          <span>選填</span>
+          <input name="pt" type="time" value={tm} aria-label="場次時間（選填）" onInput={(f: Record<string, string>) => { const t = String(f.pt || ""); if (t === tm || (t && !HHMM.test(t))) return; const { pt, ...rest } = f; pre(rest); return on(t); }} />
+        </label>
+        {tm ? <button class="cm-tag pw-tx" aria-label="拿掉場次時間" onTap={(f: Record<string, string>) => { const { pt, ...rest } = f; pre(rest); return on(""); }}><i class="xi" aria-hidden="true" /></button> : null}
+      </span>
     );
   }
   /** 最近去過的影城、最近一起看過的片友（各兩個）：從自己的紀錄挑，不另外問伺服器 */
@@ -6288,7 +6325,7 @@ class App {
     const redIf = (b: boolean, extra = "") => (b ? " lg-red" : "") + extra;
     // ── 動作 ──
     const keep = (v?: Record<string, string>) => { if (v && typeof v.px === "string") d.x = v.px; if (d.fail && d.fail.pre) d.fail = undefined; };
-    const keepDay = (v?: Record<string, string>) => { keep(v); if (v && /^\d{4}-\d\d-\d\d$/.test(v.pd || "") && v.pd !== aim.seen && !ok.v) d.seen = v.pd; }; // 剛選完日期馬上按儲存：用畫面上的值
+    const keepDay = (v?: Record<string, string>) => { keep(v); if (v && !ok.v && HHMM.test(v.pt || "") && v.pt !== aim.tm) d.tm = v.pt; if (v && /^\d{4}-\d\d-\d\d$/.test(v.pd || "") && v.pd !== aim.seen && !ok.v) d.seen = v.pd; }; // 剛選完日期馬上按儲存：用畫面上的值
     const save = async (v?: Record<string, string>, sure = false) => {
       if (this.postBusy || wait) return;
       keepDay(v);
@@ -6387,13 +6424,13 @@ class App {
       const last = views.find((y) => /^\d{4}-/.test(y.seen));
       if (aim.kind === "bare") return <div class="lg-nth">你標過看過，但沒有日期。{d.seen === "?" ? "" : "這次會補上日期。"}　{link("其實又看了一次？", fresh)}</div>;
       if (aim.kind === "same") return <div class="lg-nth">{aim.body ? `${md(aim.seen)} 已經記過，會補在那一次上。` : `${md(aim.seen)} 已經記過了。選影城或片友，會補在那一次上。`}　{link("其實又看了一次？", fresh)}</div>;
-      if (aim.kind === "pick") return <div class="lg-nth">會補在 {this.viewDay(views[aim.vi as number].seen)}那一次上，沒改的照原本的。　{link("記成新的一次", () => { d.tv = "new"; d.seen = d.loc = ""; d.w = []; })}</div>;
+      if (aim.kind === "pick") return <div class="lg-nth">會補在 {this.viewDay(views[aim.vi as number].seen)}那一次上，沒改的照原本的。　{link("記成新的一次", () => { d.tv = "new"; d.seen = d.loc = d.tm = ""; d.w = []; })}</div>;
       return (
         <div class="lg-nth">你看過 {views.length} 次{last ? `（最近 ${md(last.seen)}）` : ""}。這次會記成第 {views.length + 1} 次。　<span class="lg-mwrap">{link("不是新的一次？", () => { this.recMenu = !this.recMenu; })}
           {this.recMenu ? (
             <>
               <span class="fp-bg" onTap={() => { this.recMenu = false; }} />
-              <span class="fp-m lg-menu" role="menu">{views.map((y, i) => <button class="fp-o" role="menuitem" onTap={(v: Record<string, string>) => { keep(v); this.recMenu = false; d.tv = { seen: y.seen, loc: y.loc || "" }; d.seen = d.loc = ""; d.w = []; }}>補在 {this.viewDay(y.seen)}那一次{views.filter((z) => z.seen === y.seen).length > 1 && y.loc ? <small>{esc(locText(y.loc))}</small> : null}</button>)}</span>
+              <span class="fp-m lg-menu" role="menu">{views.map((y, i) => <button class="fp-o" role="menuitem" onTap={(v: Record<string, string>) => { keep(v); this.recMenu = false; d.tv = { seen: y.seen, loc: y.loc || "", tm: tmOf(y) }; d.seen = d.loc = d.tm = ""; d.w = []; }}>補在 {this.viewDay(y.seen)}那一次{views.filter((z) => z.seen === y.seen).length > 1 && y.loc ? <small>{esc(locText(y.loc))}</small> : null}</button>)}</span>
             </>
           ) : null}
         </span></div>
@@ -6420,6 +6457,7 @@ class App {
                 {isH ? chip(aim.locLabel || locText(aim.loc), true, pickPlace) : null}
                 {chip(places.length || isH ? "其他…" : "選影城或平台…", false, pickPlace, "在哪裡看：選其他地方")}
               </div></div>
+              {/^c\|/.test(aim.loc) ? <div class="lg-row"><div class="lg-lab">場次時間</div><div class="lg-chips">{this.timePill(aim.tm, (y) => { d.tm = y; }, keepDay)}</div></div> : null}
               <div class="lg-row"><div class="lg-lab">跟誰一起看</div><div class="lg-chips few1" role="group" aria-label="跟誰一起看">
                 {mates.map((n) => chip(n, aim.w.indexOf(n) >= 0, (v) => {
                   keepDay(v);
@@ -6629,8 +6667,8 @@ class App {
     const r = await this.recRead(d.title, true);
     /** 其實存進去了：這塊算存好。但失敗之後使用者又改過日期、地點、片友的話，改的部分還沒存，改成補在剛存進去的那一次 */
     const put = (t: SeenOne, label: string) => {
-      const more = (d.seen && d.seen !== t.seen) || (d.loc && d.loc !== t.loc) || (d.w.length && d.w.slice().sort().join("\n") !== t.w.slice().sort().join("\n"));
-      if (more) { d.tv = { seen: t.seen || "?", loc: /^h\|/.test(t.loc) ? "" : t.loc }; d.tryV = undefined; } else ok.v = label;
+      const more = (d.seen && d.seen !== t.seen) || (d.loc && d.loc !== t.loc) || (d.w.length && d.w.slice().sort().join("\n") !== t.w.slice().sort().join("\n")) || (!!d.tm && tmOf(d) !== tmOf(t));
+      if (more) { d.tv = { seen: t.seen || "?", loc: /^h\|/.test(t.loc) ? "" : t.loc, tm: tmOf(t) }; d.tryV = undefined; } else ok.v = label;
     };
     if (d.tryV && !ok.v && viewingsOf(r.e).filter((v) => this.sameView(v, d.tryV!)).length > d.tryV.n) put(d.tryV, /^\d{4}-/.test(d.tryV.seen) ? `${this.dayShort(d.tryV.seen)} 這次看過` : "看過（沒有日期）");
     if (d.tryE && !ok.v && this.seenFixed(d.tryE, viewingsOf(r.e))) { if (d.tryE.tv === JSON.stringify(d.tv)) put(d.tryE.to!, d.tryE.label); d.tryE = undefined; }
@@ -6682,9 +6720,9 @@ class App {
         if (d.tryE && !viewingsOf(e).some((v) => this.sameView(v, d.tryE!.from))) { d.tryE = undefined; d.tv = undefined; throw new Error("要補的那一次剛剛改過或刪掉了，請看一下「這次看過」再存"); }
         if (aim.body) {
           const vi = lost ? "new" : aim.vi;
-          if (vi === "new" || aim.kind === "first") d.tryV = { seen: d.seen, loc: d.loc, w: d.w, n: viewingsOf(e).filter((v) => this.sameView(v, d)).length };
+          if (vi === "new" || aim.kind === "first") d.tryV = { seen: d.seen, loc: d.loc, w: d.w, tm: tmOf(d), n: viewingsOf(e).filter((v) => this.sameView(v, d)).length };
           const label = aim.kind === "same" || aim.kind === "pick" ? `補在 ${this.viewDay(viewingsOf(e)[aim.vi as number].seen)}那一次` : /^\d{4}-/.test(aim.seen) ? `${this.dayShort(aim.seen)} 這次看過` : "看過（沒有日期）";
-          if (typeof vi === "number" && aim.kind !== "first") { const vs = viewingsOf(e), v = vs[vi]; d.tryE = this.seenFix(vs, { seen: v.seen, loc: v.loc || "", w: v.w.map((u) => u.name) }, { seen: aim.seen, loc: aim.loc, w: aim.w }, label); d.tryE.tv = JSON.stringify(d.tv); }
+          if (typeof vi === "number" && aim.kind !== "first") { const vs = viewingsOf(e), v = vs[vi]; d.tryE = this.seenFix(vs, { seen: v.seen, loc: v.loc || "", w: v.w.map((u) => u.name), tm: tmOf(v) }, { seen: aim.seen, loc: aim.loc, w: aim.w, tm: aim.tm }, label); d.tryE.tv = JSON.stringify(d.tv); }
           e = await entry({ ...aim.body, ...(priv === undefined ? {} : { priv }), vi });
           ok.v = label; if (priv !== undefined) ok.priv = 1;
         }
@@ -7332,18 +7370,24 @@ class App {
       </Page>
     );
   }
+  usageTab: "all" | "use" | "sys" = "all"; // 用量頁看哪一頁：總覽／功能／系統
+  usageSpan: "today" | "yest" | "7" | "14" = "7"; // 「功能」看哪一段時間
+  usageMem: { at: number; job: Promise<PromiseSettledResult<any>[]> } | null = null;
+  openUsage(): void { this.usageTab = "all"; this.usageMem = null; this.go(() => this.adminUsageView(), "讀取用量…"); }
   /** 管理員：用量。最近 14 天每天幾台裝置、各類請求幾次（伺服器自己數的約略值；日期是 UTC，跟 Cloudflare 每日額度同一個算法） */
   async adminUsageView(): Promise<string> {
     const sy = this.sync();
     type Day = { day: string; devices: number; accounts?: number; n: Record<string, number> };
-    type Totals = { accounts: number; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; fav?: { synced: number } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
+    type Totals = { accounts: number; apple?: number; both?: number /* 只用 Apple 登入的、兩種都連結的帳號 */; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; subsBy?: Record<string, number>; fav?: { synced: number } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
     type CfDay = { app: number; ratings: number; other: number; dobj: number; rr?: number; rw?: number; rrA?: number; rwA?: number }; // rr／rw＝資料庫讀、寫了幾列（查不到就沒有），rrA／rwA＝其中網頁版這一支的
     type CfLimit = { req: number; dobj: number; rr: number; rw: number };
     let days: Day[] = [], today = "", failed = "", totals: Totals | null = null, cf: Record<string, CfDay> | null = null, cfLimit: CfLimit | null = null, cfAlert: number[] = [60, 80];
     type RStats = { movies: number; votes: number; noteMovies: number; notes: number };
     let rstats: RStats | null = null;
-    const [uResult, rResult] = await Promise.allSettled([sy.adm("usage", {}), sy.admin({ op: "stats" })]);
-    if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; cf = r.cf || null; cfLimit = r.cfLimit || null; if (Array.isArray(r.cfAlert) && r.cfAlert.length === 2) cfAlert = r.cfAlert; } else failed = String((uResult.reason as Error)?.message || uResult.reason);
+    // 切換分頁、從明細返回都會重畫：3 分鐘內用同一份，不重問伺服器（算總數要讀不少列）；重新打開這一頁會重讀
+    if (!this.usageMem || Date.now() - this.usageMem.at > 3 * 60e3) this.usageMem = { at: Date.now(), job: Promise.allSettled([sy.adm("usage", {}), sy.admin({ op: "stats" })]) };
+    const [uResult, rResult] = await this.usageMem.job;
+    if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; cf = r.cf || null; cfLimit = r.cfLimit || null; if (Array.isArray(r.cfAlert) && r.cfAlert.length === 2) cfAlert = r.cfAlert; } else { failed = String((uResult.reason as Error)?.message || uResult.reason); this.usageMem = null; }
     if (rResult.status === "fulfilled" && rResult.value && rResult.value.stats) rstats = rResult.value.stats;
     const LIMIT = (cfLimit && cfLimit.req) || 100000; // 各項額度由伺服器給（web/push.js 的 CF_LIMITS，跟用量提醒同一份）；舊版伺服器沒給時只有請求數這一項
     const NAMES: [string, string][] = [["fetch", "查場次"], ["social", "社群／貼文"], ["sync", "同步／登入"], ["push", "通知"], ["version", "檢查更新"], ["page", "頁面"], ["feedback", "回饋"], ["ics", "行事曆網址"], ["api", "其他"]];
@@ -7351,21 +7395,32 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"], ["nowpickshare", "挑場次分享"], ["spage", "從搜尋頁打開片刻"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
-    const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evLine = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => USE_GROUPS.filter(([g]) => g !== "從連結進來").reduce((x, [, list]) => x.concat(evLine(d, list)), [] as string[]);
+    const ins = (d: Day) => evLine(d, USE_GROUPS.find(([g]) => g === "從連結進來")![1]);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
     // 瀏覽器暫存存不下過（空間滿了、整批清掉重存）的裝置：分 iPhone／Android／電腦，跟「打開方式」的台數對照看比例
-    const fulls = (d: Day) => ([["g", "Android App"], ["i", "iPhone"], ["a", "Android"], ["p", "電腦"]] as [string, string][]).filter(([k]) => d.n[`ev-lsfull-${k}-d`]).map(([k, label]) => `${label} ${num(d.n[`ev-lsfull-${k}-d`])} 台`).join("、");
-    // 從哪裡打開：那一天打開片刻的裝置，主畫面（加到主畫面的 App）和瀏覽器各幾台，分 iPhone／Android／電腦
-    const opens = (d: Day) => (["app", "web"] as const).map((m) => { const ps = ([["g", "Android App"], ["i", "iPhone"], ["a", "Android"], ["p", "電腦"]] as [string, string][]).map(([k, label]) => [label, d.n[`ev-o${k}-${m}-d`] || 0] as [string, number]); const all = ps.reduce((x, [, n]) => x + n, 0); return all ? `${m === "app" ? "主畫面" : "瀏覽器"} ${num(all)} 台（${ps.filter(([, n]) => n).map(([l, n]) => `${l} ${num(n)}`).join("・")}）` : ""; }).filter(Boolean);
-    const accts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"]]);
-    const acts = (d: Day) => pick(d, [["act-vote", "評分"], ["act-note", "貼文／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-invite", "邀請加入"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]]);
+    const fulls = (d: Day) => ([["s", "iPhone App"], ["g", "Android App"], ["i", "iPhone 網頁版"], ["a", "Android 網頁版"], ["p", "電腦"]] as [string, string][]).filter(([k]) => d.n[`ev-lsfull-${k}-d`]).map(([k, label]) => `${label} ${num(d.n[`ev-lsfull-${k}-d`])} 台`).join("、");
+    // 從哪裡打開：那一天打開片刻的裝置，iPhone App、Android App、主畫面版（加到主畫面的網頁）、瀏覽器各幾台
+    const opens = (d: Day) => {
+      const n = (k: string) => d.n[`ev-o${k}-d`] || 0;
+      const web = (label: string, m: "app" | "web") => { const ps = ([["i", "iPhone"], ["a", "Android"], ["p", "電腦"]] as [string, string][]).map(([k, l]) => [l, n(`${k}-${m}`)] as [string, number]).filter(([, c]) => c); return ps.length ? `${label} ${num(ps.reduce((x, [, c]) => x + c, 0))} 台（${ps.map(([l, c]) => `${l} ${num(c)}`).join("・")}）` : ""; };
+      return [n("s-app") ? `iPhone App ${num(n("s-app"))} 台` : "", n("g-app") ? `Android App ${num(n("g-app"))} 台` : "", web("主畫面版", "app"), web("瀏覽器", "web")].filter(Boolean);
+    };
+    // App 版本：那一天打開的 iPhone App、Android App 各版本幾台（新的在前）
+    const vers = (d: Day) => ([["s", "iPhone App"], ["g", "Android App"]] as [string, string][]).map(([p, label]) => {
+      const vs = Object.keys(d.n).filter((k) => k.indexOf(`ver-${p}-`) === 0).map((k) => [k.slice(6), d.n[k]] as [string, number]).sort((x, y) => y[0].localeCompare(x[0], "en", { numeric: true }));
+      return vs.length ? `${label} ${vs.map(([v, c]) => `${v.replace("(", " (")}：${num(c)} 台`).join("、")}` : "";
+    }).filter(Boolean);
+    const ways = (t: Totals) => (typeof t.apple === "number" ? `（Google ${num(t.accounts - t.apple - (t.both || 0))}・Apple ${num(t.apple)}・兩種都有 ${num(t.both || 0)}）` : "");
+    const accts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"], ["link", "連結另一種登入"], ["apple-code-bad", "Apple 登入授權沒換成"], ["apple-drop-bad", "Apple 授權沒撤銷成"], ["admin-key", "用管理金鑰登入"], ["admin-key-bad", "管理金鑰打錯"]]);
+    const acts = (d: Day) => pick(d, USE_ACTS);
     // 伺服器那邊的狀況
-    const pushes = (d: Day) => pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"]]);
+    const pushes = (d: Day) => pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"], ["push-news", "站長公告"], ["push-gone", "位址失效"]]);
     // 轉發的請求都在查什麼（含用暫存的；手機自己暫存、沒送到伺服器的不算）
     const kinds = (d: Day) => pick(d, [["fk-tw-c", "場次通影城"], ["fk-tw-m", "場次通電影"], ["fk-tw-o", "場次通其他"], ["fk-atm", "開眼"], ["fk-site", "影城官網"], ["fk-tmdb", "TMDB"], ["fk-imdb", "IMDb"], ["fk-rt", "爛番茄"], ["fk-other", "其他"]]);
-    const outs = (d: Day) => [pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? `失敗 ${num(d.n["fetch-fail"])}` : ""].filter(Boolean).join("、");
+    const outs = (d: Day) => [pick(d, [["fh-tw", "場次通"], ["fh-atm", "開眼"], ["fh-tmdb", "TMDB"], ["fh-rate", "評分網站"], ["fh-other", "其他"]]), d.n["fetch-fail"] ? ((by) => `失敗 ${num(d.n["fetch-fail"])}${by ? `（${by}）` : ""}`)(pick(d, [["ff-tw", "場次通"], ["ff-atm", "開眼"], ["ff-tmdb", "TMDB"], ["ff-rate", "評分網站"], ["ff-other", "其他"]])) : ""].filter(Boolean).join("、");
     // 每一天的明細：左邊是項目名稱、右邊是數字，一項一列（沒有數字的不列）
     const kv = (label: string, v: string | string[]) => { const a = (Array.isArray(v) ? v : [v]).filter(Boolean); return a.length ? `<dt>${label}</dt><dd>${a.map((x) => `<div>${esc(x)}</div>`).join("")}</dd>` : ""; };
     // 今天各小時的請求數（資料是 UTC 的鐘點，換成台灣時間；一天從早上 8 點開始）
@@ -7401,13 +7456,14 @@ class App {
         ["資料庫", dbLines(d)],
         ["裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料"],
         ["登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : ""],
-        ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : ""]],
+        ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : "", d.n.shell ? `iPhone App ${num(d.n.shell)}，系統另外多送的詢問 ${num(d.n.preflight || 0)}（只有官方的請求數有算）` : ""]],
         ["帳號", accts(d)],
         ["互動", acts(d)],
         ["打開方式", opens(d)],
+        ["App 版本", vers(d)],
         ["有收藏", favs(d)],
         ["暫存存不下", fulls(d)],
-        ["分享", evs(d).length ? evs(d) : d.day === today ? "今天還沒有人用（年度回顧、分享）" : ""],
+        ["功能", evs(d)],
         ["點進來", ins(d)],
         ["送出通知", pushes(d)],
         ["查場次種類", kinds(d)],
@@ -7417,7 +7473,7 @@ class App {
     // 複製全部：純文字，直接貼給別人看（各小時照台灣時間 8 點起排）
     const copyAll = async () => {
       const out: string[] = [`片刻用量（最近 ${days.length} 天，複製於 ${new Date().toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false })}）`];
-      if (totals) out.push("", "【帳號總數】", `登入過 Google 的帳號 ${num(totals.accounts)} 個`, `目前登入中的裝置 ${num(totals.sessions)} 台`, `取了暱稱 ${num(totals.named)} 個（公開 ${num(totals.pub)}）`, `有片單 ${num(totals.diary)} 個`, `開了通知的裝置 ${num(totals.subs)} 台（有登入 ${num(totals.linked)}）`);
+      if (totals) out.push("", "【帳號總數】", `登入過的帳號 ${num(totals.accounts)} 個${ways(totals)}`, `目前登入中的裝置 ${num(totals.sessions)} 台`, `取了暱稱 ${num(totals.named)} 個（公開 ${num(totals.pub)}）`, `有片單 ${num(totals.diary)} 個`, `開了通知的裝置 ${num(totals.subs)} 台（有登入 ${num(totals.linked)}）`);
       if (totals && totals.fav) { out.push("", `【收藏】（同步過設定的 ${num(totals.fav.synced)} 個帳號）`); for (const [k, label, unit] of FAV_STATS) { const g = totals.fav[k]; out.push(`收藏${label} ${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`); } }
       if (totals && totals.size) { const z = totals.size; out.push("", "【資料量】", `儲存空間 ${z.bytes} bytes（${(z.bytes / 5368709120 * 100).toFixed(3)}% of 5 GB）`, `片單紀錄 ${num(z.entries)} 筆（有貼文 ${num(z.notes)}）`, `追蹤關係 ${num(z.follows)} 筆（等待同意 ${num(z.reqs)}）`, `通知紀錄 ${num(z.activity)} 筆`, `意見回饋 ${num(z.feedback)} 則`); }
       if (rstats) out.push("", "【評分伺服器】", `有評分的片 ${num(rstats.movies)} 部`, `評分總人次 ${num(rstats.votes)} 次`, `有貼文的片 ${num(rstats.noteMovies)} 部`, `貼文總數 ${num(rstats.notes)} 則`);
@@ -7432,50 +7488,176 @@ class App {
       Pasteboard.copy(out.join("\n"));
       await this.ui.toast("已複製全部用量數據");
     };
-    const row = (d: Day) => {
-      const total = totalOf(d);
-      const pct = Math.round((total / LIMIT) * 1000) / 10;
+    // 大數字寫「310 萬」，1 萬以下照寫（跟用量提醒的通知一樣）
+    const wan = (n: number) => (n >= 1e4 ? `${n >= 1e6 ? Math.round(n / 1e4) : Math.round(n / 1e3) / 10} 萬` : num(n));
+    const md = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
+    const now = today || new Date().toISOString().slice(0, 10);
+    const dayAt = (ago: number): Day => { const day = new Date(Date.parse(now + "T00:00:00Z") - ago * 864e5).toISOString().slice(0, 10); return days.find((d) => d.day === day) || { day, devices: 0, n: {} }; };
+    const span14 = Array.from({ length: 14 }, (_, i) => dayAt(13 - i)); // 舊的在左邊，最右邊是今天；沒有資料的那天補 0
+    const td = dayAt(0), yd = dayAt(1), back = () => this.back();
+    /** 14 天的直條圖：最高的那天標數字，今天還沒過完、畫淡一點 */
+    const trend = (title: string, of: (d: Day) => number, unit: string) => {
+      const vs = span14.map(of), max = Math.max(1, ...vs), top = vs.lastIndexOf(max);
       return (
-        <div class="us-day">
-          <div class="us-top"><b>{esc(d.day.slice(5).replace("-", "/"))}{d.day === today ? "（今天）" : ""}</b><span>{num(total)} 個請求｜{pct}%</span></div>
-          <div class="us-bar"><i style={`width:${Math.min(100, Math.max(1, pct))}%`} class={tier(pct)} /></div>
-          <dl class="us-kv">{facts(d).map(([k, v]) => kv(k, v)).join("")}</dl>
-          {hours(d)}
+        <div class="us-tr">
+          <div class="us-top"><b>{title}</b><span>最近 14 天</span></div>
+          <div class="us-cols" role="img" aria-label={`${title}，最近 14 天：${span14.map((d, i) => `${md(d.day)} ${num(vs[i])} ${unit}`).join("、")}`}>
+            {vs.map((v, i) => <div><span>{i === top && v ? num(v) : ""}</span><i style={`height:${v ? Math.max(2, Math.round((v / max) * 72)) : 0}px`} class={i === 13 ? "now" : ""} /></div>)}
+          </div>
+          <div class="us-hax"><span>{md(span14[0].day)}</span><span>今天</span></div>
         </div>
       );
     };
-    return (
-      <Page title="用量" subtitle="最近 14 天" onBack={() => this.back()}>
-        {days.length || totals ? <div class="us-copy"><Button label="複製全部用量數據" kind="secondary" onTap={copyAll} /></div> : null}
-        {quotas(cf && today ? cf[today] || null : null).length ? (
-          <Section title="今天的免費額度" hint={`Cloudflare 免費方案每天的額度：${quotas(cf![today]).map((q) => `${q.label} ${q.lim % 10000 ? `${num(q.lim)} ` : `${num(q.lim / 10000)} 萬`}${q.unit}`).join("、")}，台灣時間早上 8 點重算。任何一項超過 ${cfAlert[0]}% 會通知管理員，超過 ${cfAlert[1]}% 再通知一次；夜間超過的早上補發。`}>
-            {/* 這張卡片每一列只到進度條為止：進度條下面的外距、卡片多的下內距收掉，框內上下留白才會一樣（上 4＋12、下 12＋4） */}
+    const dayPage = (d: Day): string => {
+      const total = totalOf(d), pct = pctOf(total, LIMIT);
+      return (
+        <Page title={md(d.day)} subtitle={d.day === now ? "今天，還沒過完" : "用量明細"} onBack={back}>
+          <Section>
+            <div class="us-days"><div class="us-day">
+              <div class="us-top"><b>伺服器請求</b><span>{num(total)} 個｜{pct}%</span></div>
+              <div class="us-bar"><i style={`width:${Math.min(100, Math.max(1, pct))}%`} class={tier(pct)} /></div>
+              <dl class="us-kv">{facts(d).map(([k, v]) => kv(k, v)).join("")}</dl>
+              {hours(d)}
+            </div></div>
+          </Section>
+        </Page>
+      );
+    };
+    const daysPage = (): string => (
+      <Page title="每天的明細" subtitle="最近 14 天" onBack={back}>
+        <Section hint="每天台灣時間早上 8 點換日。">
+          {days.map((d) => <Item kv title={d.day === now ? "今天" : md(d.day)} right={`約 ${num(d.devices)} 台｜請求 ${pctOf(totalOf(d), LIMIT)}%`} onTap={() => this.go(() => dayPage(d))} />)}
+        </Section>
+      </Page>
+    );
+    const helpPage = (): string => (
+      <Page title="說明" subtitle="用量" onBack={back}>
+        <Section title="免費額度"><div class="us-help">
+          <p>Cloudflare 免費方案每天的額度{cfLimit ? `：伺服器請求 ${wan(cfLimit.req)}個、資料庫請求 ${wan(cfLimit.dobj)}個、資料庫讀取 ${wan(cfLimit.rr)}列、資料庫寫入 ${wan(cfLimit.rw)}列` : ""}。網頁版和評分伺服器合起來算，台灣時間早上 8 點重算。</p>
+          <p>任何一項超過 {cfAlert[0]}% 會通知管理員，超過 {cfAlert[1]}% 再通知一次；夜間超過的早上補發。</p>
+          <p>{cf ? "這幾項是 Cloudflare 官方的數字。每天明細裡的分類、各小時是伺服器自己數的，會少算，只當比例看。" : "現在讀不到 Cloudflare 官方的數字，請求數是伺服器自己數的，會比實際少。"}</p>
+        </div></Section>
+        <Section title="裝置和平台"><div class="us-help">
+          <p>裝置數靠每天更換的匿名代號估算，所以多天只能看次數，不能相加當成幾台。</p>
+          <p>還沒更新的舊版 iPhone App 會算在手機瀏覽器。Android App 和 Chrome 用同一個推送服務，開通知的裝置分不開。</p>
+        </div></Section>
+        <Section title="帳號和收藏"><div class="us-help">
+          <p>登入過的帳號：目前登入中、同步過設定、取過暱稱或有片單的合起來算；登出後沒留下資料的不算。</p>
+          <p>收藏只算有登入、同步過設定的{totals && totals.fav ? ` ${num(totals.fav.synced)} 個` : ""}帳號。影城有 4 間是預設就收藏的，數字會偏高。</p>
+          <p>儲存空間的免費額度是 5 GB。各部片的評分和貼文存在評分伺服器，另外算。</p>
+        </div></Section>
+        {days.length || totals ? <div class="us-copy end"><Button label="複製全部用量數據" kind="secondary" onTap={copyAll} /></div> : null}
+      </Page>
+    );
+    // ── 總覽 ──
+    const qs = quotas(cf ? cf[now] || null : null), over = qs.filter((q) => tier(q.pct)).sort((x, y) => y.pct - x.pct);
+    const ink = (pct: number) => (tier(pct) ? `color:var(--${tier(pct) === "bad" ? "red" : "orange"}-t)` : "");
+    const op = (d: Day, ks: string[]) => ks.reduce((x, k) => x + (d.n[`ev-o${k}-d`] || 0), 0);
+    const from: [string, number][] = [["iPhone App", op(td, ["s-app"])], ["Android App", op(td, ["g-app"])], ["主畫面版", op(td, ["i-app", "a-app", "p-app"])], ["手機瀏覽器", op(td, ["i-web", "a-web"])], ["電腦瀏覽器", op(td, ["p-web"])]];
+    const fromMax = Math.max(1, ...from.map(([, n]) => n));
+    const overview = () => (
+      <>
+        {over.length ? (
+          <div class={"us-al " + tier(over[0].pct)}>
+            <b>{over[0].label}用了 {Math.floor(over[0].pct)}%{over.length > 1 ? `，另有 ${over.length - 1} 項超過 ${cfAlert[0]}%` : ""}</b>
+            <span>{wan(over[0].n)}／{wan(over[0].lim)}{over[0].unit}，早上 8 點重算</span>
+          </div>
+        ) : null}
+        {qs.length ? (
+          <Section title="今天的免費額度">
             <div class="us-days quota">
-              {quotas(cf![today]).map((q) => (
+              {qs.map((q) => (
                 <div class="us-day">
-                  <div class="us-top"><b>{q.label}</b><span style={tier(q.pct) ? `color:var(--${tier(q.pct) === "bad" ? "red" : "orange"}-t)` : ""}>{num(q.n)} {q.unit}｜{q.pct}%</span></div>
+                  <div class="us-top"><b>{q.label}</b><span><b style={ink(q.pct)}>{q.pct}%</b>{wan(q.n)}／{wan(q.lim)}{q.unit}</span></div>
                   <div class="us-bar"><i style={`width:${Math.min(100, Math.max(1, q.pct))}%`} class={tier(q.pct)} /></div>
                 </div>
               ))}
             </div>
           </Section>
+        ) : <Section title="今天的免費額度"><Note text="現在讀不到 Cloudflare 官方的數字。" /></Section>}
+        <Section title="今天從哪裡打開" hint={`今天約 ${num(td.devices)} 台裝置、${num(td.accounts || 0)} 個登入帳號。`}>
+          <div class="us-from">{from.map(([label, n]) => <div><span>{label}</span><em><i style={`width:${(n / fromMax) * 100}%`} /></em><b>{num(n)}</b></div>)}</div>
+        </Section>
+        <Section>{trend("每天幾台裝置", (d) => d.devices, "台")}</Section>
+      </>
+    );
+    // ── 功能：分組、照次數排；這段時間沒人用的收成一列 ──
+    const SPANS: ["today" | "yest" | "7" | "14", string][] = [["today", "今天"], ["yest", "昨天"], ["7", "最近 7 天"], ["14", "最近 14 天"]];
+    const spanDays = this.usageSpan === "today" ? [td] : this.usageSpan === "yest" ? [yd] : span14.slice(this.usageSpan === "7" ? 7 : 0);
+    const spanName = SPANS.find(([id]) => id === this.usageSpan)![1];
+    const times = (key: string) => spanDays.reduce((x, d) => x + (d.n[key] || 0), 0);
+    const featPage = (key: string, label: string): string => (
+      <Page title={label} subtitle="功能用量" onBack={back}>
+        <Section>{trend("每天幾次", (d) => d.n[key] || 0, "次")}</Section>
+        <Section>
+          {span14.slice().reverse().map((d) => <Item kv title={d.day === now ? "今天" : md(d.day)} right={`${num(d.n[key] || 0)} 次${key.indexOf("ev-") === 0 && d.n[key] ? `｜${num(d.n[key + "-d"] || 0)} 台｜${num(d.n[key + "-u"] || 0)} 個帳號` : ""}`} chevron={false} />)}
+        </Section>
+      </Page>
+    );
+    const groups = ([["評分與社群", USE_ACTS]] as [string, [string, string][]][]).concat(USE_GROUPS.map(([g, list]) => [g, list.map(([k, l]) => ["ev-" + k, l] as [string, string])]));
+    const features = () => {
+      const idle: [string, string][] = [];
+      const secs = groups.map(([g, list]) => {
+        const rows = list.map(([k, l]) => ({ k, l, n: times(k) }));
+        rows.filter((r) => !r.n).forEach((r) => idle.push([r.k, r.l]));
+        const used = rows.filter((r) => r.n).sort((x, y) => y.n - x.n);
+        return used.length ? <Section title={g}>{used.map((r) => <Item kv title={r.l} right={`${num(r.n)} 次`} onTap={() => this.go(() => featPage(r.k, r.l))} />)}</Section> : null;
+      });
+      return (
+        <>
+          {this.filtBar([{ id: "us.span", text: spanName, on: false, menu: SPANS.map(([id, label]) => ({ label, on: id === this.usageSpan, onTap: () => { this.usageSpan = id; } })) }])}
+          {secs}
+          {idle.length ? <Section><Item kv title="這段時間沒人用的" right={`${idle.length} 項`} onTap={() => this.go(() => (
+            <Page title="沒人用的功能" subtitle={spanName} onBack={back}>
+              <Section>{idle.map(([k, l]) => <Item kv title={l} right="" onTap={() => this.go(() => featPage(k, l))} />)}</Section>
+            </Page>
+          ))} /></Section> : null}
+          {totals && totals.fav ? (
+            <Section title="收藏" hint="只算有登入、同步過設定的帳號。">
+              {FAV_STATS.map(([k, label, unit]) => { const g = totals!.fav![k]; return <Item kv title={`收藏${label}`} right={`${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`} chevron={g.top.length > 0} onTap={g.top.length ? () => this.go(() => this.adminFavTopView(k, g, totals!.fav!.synced)) : undefined} />; })}
+            </Section>
+          ) : null}
+        </>
+      );
+    };
+    // ── 系統 ──
+    const failBy = pick(td, [["ff-tw", "場次通"], ["ff-atm", "開眼"], ["ff-tmdb", "TMDB"], ["ff-rate", "評分網站"], ["ff-other", "其他"]]);
+    const watch: { title: string; sub?: string; key: string; unit: string; n: number }[] = [
+      { title: "對外抓取失敗", sub: failBy, key: "fetch-fail", unit: "次", n: 0 }, { title: "Apple 登入授權沒換成", key: "apple-code-bad", unit: "次", n: 0 }, { title: "Apple 授權沒撤銷成", key: "apple-drop-bad", unit: "次", n: 0 },
+      { title: "管理金鑰打錯", key: "admin-key-bad", unit: "次", n: 0 }, { title: "打太快被擋", key: "blocked", unit: "次", n: 0 }, { title: "登入失效", key: "sess-gone", unit: "次", n: 0 },
+    ].map((x) => ({ ...x, n: td.n[x.key] || 0 })).filter((x) => x.n > 0);
+    const full = ["s", "g", "i", "a", "p"].reduce((x, p) => x + (td.n[`ev-lsfull-${p}-d`] || 0), 0);
+    const verOf = (d: Day) => ([["s", "iPhone App"], ["g", "Android App"]] as [string, string][]).reduce((out, [p, label]) => out.concat(
+      Object.keys(d.n).filter((k) => k.indexOf(`ver-${p}-`) === 0).map((k) => ({ v: k.slice(6), n: d.n[k] })).sort((x, y) => y.v.localeCompare(x.v, "en", { numeric: true })).map((x, i) => ({ title: `${label} ${x.v.replace("(", " (")}`, n: x.n, old: i > 0 }))), [] as { title: string; n: number; old: boolean }[]);
+    const verDay = verOf(yd).length ? yd : td, vlist = verOf(verDay); // 昨天是完整的一天；還沒有昨天的資料就看今天
+    const PUSH: [string, string][] = [["ios", "iPhone App"], ["apple", "Apple 裝置網頁版"], ["google", "Android App／Chrome"], ["other", "其他"]];
+    const sent = ["push-fav", "push-social", "push-admin", "push-news"].reduce((x, k) => x + (yd.n[k] || 0), 0);
+    const system = () => (
+      <>
+        <Section title="今天要注意的">
+          {watch.length || full ? <>{watch.map((x) => <Item kv title={x.title} subtitle={x.sub || undefined} right={`${num(x.n)} ${x.unit}`} onTap={() => this.go(() => featPage(x.key, x.title))} />)}{full ? <Item kv title="暫存存不下" right={`${num(full)} 台`} onTap={() => this.go(() => dayPage(td))} /> : null}</> : <Note text="今天沒有。" />}
+        </Section>
+        <Section title={`版本（${verDay === yd ? "昨天" : "今天"}打開過的）`}>
+          {vlist.length ? vlist.map((x) => <Item kv title={x.title} right={`${x.old ? "舊版｜" : ""}${num(x.n)} 台`} chevron={false} />) : <Note text="還沒有資料。" />}
+        </Section>
+        {totals ? (
+          <Section title="通知">
+            <Item kv title="開了通知的裝置" right={`${num(totals.subs)} 台`} onTap={() => this.go(() => this.adminUsageDetailView("subs"), "讀取中…")} />
+            {totals.subsBy ? PUSH.filter(([k]) => totals!.subsBy![k]).map(([k, label]) => <Item kv title={label} right={`${num(totals!.subsBy![k])} 台`} chevron={false} />) : null}
+            <Item kv title="昨天送出" right={`${num(sent)} 則${yd.n["push-gone"] ? `｜位址失效 ${num(yd.n["push-gone"])}` : ""}`} chevron={false} />
+          </Section>
         ) : null}
         {totals ? (
-          <Section title="帳號總數" hint="登入過的帳號：目前登入中、同步過設定、取過暱稱或有片單的帳號合起來算（登出後又沒留任何資料的不算）。「每天有幾個登入的帳號打開」列在下面每一天裡，從這一版上線開始數。">
-            <Item kv title="登入過 Google 的帳號" right={`${num(totals.accounts)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("accounts"), "讀取中…")} />
+          <Section title="帳號">
+            <Item kv title="登入過的帳號" right={`${num(totals.accounts)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("accounts"), "讀取中…")} />
+            {ways(totals) ? <Item kv title="登入方式" right={ways(totals).slice(1, -1)} chevron={false} /> : null}
             <Item kv title="目前登入中的裝置" right={`${num(totals.sessions)} 台`} onTap={() => this.go(() => this.adminUsageDetailView("sessions"), "讀取中…")} />
             <Item kv title="取了暱稱" right={`${num(totals.named)} 個（公開 ${num(totals.pub)}）`} onTap={() => { this.adminUserAll = true; this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取中…"); }} />
             <Item kv title="有片單" right={`${num(totals.diary)} 個`} onTap={() => this.go(() => this.adminUsageDetailView("diary"), "讀取中…")} />
-            <Item kv title="開了通知的裝置" right={`${num(totals.subs)} 台（有登入 ${num(totals.linked)}）`} onTap={() => this.go(() => this.adminUsageDetailView("subs"), "讀取中…")} />
-          </Section>
-        ) : null}
-        {totals && totals.fav ? (
-          <Section title="收藏" hint={`只算有登入、同步過設定的 ${num(totals.fav.synced)} 個帳號：沒登入的人收藏只存在他的手機裡，伺服器沒有內容。點進去看最多人收藏的。沒登入的也算進去的「幾台裝置有在用收藏」，列在下面每一天裡（從這一版開始數）。影城有 4 間是預設就收藏的，所以數字會偏高。`}>
-            {FAV_STATS.map(([k, label, unit]) => { const g = totals!.fav![k]; return <Item kv title={`收藏${label}`} right={`${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`} chevron={g.top.length > 0} onTap={g.top.length ? () => this.go(() => this.adminFavTopView(k, g, totals!.fav!.synced)) : undefined} />; })}
           </Section>
         ) : null}
         {totals && totals.size ? (
-          <Section title="資料量" hint="儲存空間的免費額度是 5 GB（所有帳號、片單、追蹤、通知都算在這裡；各部片的評分和貼文存在另一支伺服器，量很小）。">
+          <Section title="資料量">
             <Item kv title="儲存空間" right={`${totals.size.bytes >= 1048576 ? (totals.size.bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(totals.size.bytes / 1024)) + " KB"}（${(totals.size.bytes / 5368709120 * 100).toFixed(2)}%）`} chevron={false} />
             <Item kv title="片單紀錄" right={`${num(totals.size.entries)} 筆（有貼文 ${num(totals.size.notes)}）`} chevron={false} />
             <Item kv title="追蹤關係" right={`${num(totals.size.follows)} 筆（等待同意 ${num(totals.size.reqs)}）`} chevron={false} />
@@ -7484,18 +7666,21 @@ class App {
           </Section>
         ) : null}
         {rstats ? (
-          <Section title="評分（評分伺服器）" hint="各部片的評分和貼文存在另一支伺服器（movie-ratings），資料量很小，跟上面的 5 GB 分開算。一台裝置對一部片只能投一票。">
+          <Section title="評分伺服器">
             <Item kv title="有評分的片" right={`${num(rstats.movies)} 部`} chevron={false} />
             <Item kv title="評分總人次" right={`${num(rstats.votes)} 次${rstats.movies ? `（平均每部 ${(rstats.votes / rstats.movies).toFixed(1)} 人）` : ""}`} chevron={false} />
             <Item kv title="有貼文的片" right={`${num(rstats.noteMovies)} 部`} chevron={false} />
             <Item kv title="貼文總數" right={`${num(rstats.notes)} 則`} chevron={false} />
           </Section>
         ) : null}
-        {failed ? <Section><Note kind="warn" text={failed} /></Section> : !days.length ? <Section><Note text="還沒有資料。這個統計從上線那一刻開始數，過幾分鐘再來看。" /></Section> : (
-          <Section hint={cf ? "請求數和百分比是 Cloudflare 官方的數字（帳單照這份），兩支伺服器（網頁版、評分伺服器）合起來跟免費方案的每日 100,000 個請求比。日期用世界標準時間：每天台灣時間早上 8 點換日，額度也是那時候重算。分類、各小時是伺服器自己數的，會少算，只當比例看。裝置數靠每天隨機更換的匿名代號估算。" : "百分比是跟 Cloudflare 免費方案的每日 100,000 個請求比（只算網頁版這一支，評分伺服器另外算，量很小）。日期用世界標準時間：每天台灣時間早上 8 點換日，額度也是那時候重算。數字是約略值，會比 Cloudflare 後台略少。裝置數靠每天隨機更換的匿名代號估算，不含還沒更新到新版的人。"}>
-            <div class="us-days">{days.map(row)}</div>
-          </Section>
-        )}
+        {days.length ? <Section><Item kv title="每天的明細" right="14 天" onTap={() => this.go(daysPage)} /></Section> : null}
+      </>
+    );
+    const TABS: ["all" | "use" | "sys", string][] = [["all", "總覽"], ["use", "功能"], ["sys", "系統"]];
+    return (
+      <Page title="用量" onBack={back} right={<button class="bar-save" onTap={() => this.go(helpPage)}>說明</button>}>
+        <Chips tabs>{TABS.map(([id, label]) => <Chip label={label} muted={this.usageTab !== id} onTap={() => { this.filt = ""; this.usageTab = id; }} />)}</Chips>
+        {failed ? <Section><Note kind="warn" text={failed} /></Section> : this.usageTab === "use" ? features() : this.usageTab === "sys" ? system() : overview()}
       </Page>
     );
   }
@@ -9216,13 +9401,14 @@ class App {
   withDone: (w: string[]) => unknown = () => undefined;
   /** 觀影紀錄三列：在哪裡看、哪一天看的、跟誰一起看。觀影表單、電影頁評分卡共用同一組；
    *  r = 現在的值（loc 是 locOf 的那種值），on = 改了之後要做什麼（觀影表單改草稿、電影頁評分卡直接存）。pre = 離開這一頁前先把打到一半的字記下來 */
-  recRows(r: { loc: string; locLabel?: string; seen: string; w: string[] }, on: { pre?: (v?: Record<string, string>) => void; loc: (loc: string) => unknown; seen: (seen: string) => unknown; w: (w: string[]) => unknown }): string {
+  recRows(r: { loc: string; locLabel?: string; seen: string; w: string[]; tm?: string }, on: { pre?: (v?: Record<string, string>) => void; tm?: (tm: string) => unknown; loc: (loc: string) => unknown; seen: (seen: string) => unknown; w: (w: string[]) => unknown }): string {
     const pre = on.pre || (() => undefined);
     return (
       <>
         <div class="item pw-rq"><span class="ico lu-i">{lucide("calendar")}</span><div class="body"><div class="title">哪一天看的</div></div></div>
         <div class="rec-quick" role="group" aria-label="哪一天看的">{this.dayChips(r.seen, on.seen, pre)}</div>
         <Item icon="📍" title="在哪裡看" right={r.locLabel || (r.loc ? locText(r.loc) : "沒有")} onTap={(v: Record<string, string>) => { pre(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(r.loc) ? "s" : "c"; this.placeCur = r.loc; this.placeSet = on.loc; this.go(() => this.postPlaceView()); }} />
+        {on.tm && /^c\|/.test(r.loc) ? <div class="item"><span class="ico lu-i">{lucide("clock")}</span><div class="body"><div class="title">場次時間</div></div>{this.timePill(r.tm || "", on.tm, pre)}</div> : null}
         <Item icon="👥" title="跟誰一起看" right={r.w.length ? (r.w.length > 2 ? `${r.w.length} 位片友` : r.w.join("、")) : "沒有"} onTap={(v: Record<string, string>) => { pre(v); this.withSel = { w: r.w.slice() }; this.withDone = on.w; this.go(() => this.postWithView(), "讀取片友…"); }} />
       </>
     );
@@ -9230,11 +9416,11 @@ class App {
   /** 一次觀影在清單上的兩行字：日期／地點・跟誰 */
   viewLine(v: Viewing, e: DiaryEntry | null, first: boolean): { title: string; sub: string } {
     const place = first && e ? placeLabel(e) : v.loc ? locText(v.loc) : "", names = v.w.map((u) => u.name);
-    return { title: /^\d{4}-/.test(v.seen) ? this.dayWeek(v.seen) : "沒有日期", sub: [place, names.length ? `跟 ${names.length > 3 ? `${names.slice(0, 3).join("、")} 等 ${names.length} 位` : names.join("、")}` : ""].filter(Boolean).join("・") };
+    return { title: (/^\d{4}-/.test(v.seen) ? this.dayWeek(v.seen) : "沒有日期") + (tmOf(v) ? ` ${tmOf(v)}` : ""), sub: [place, names.length ? `跟 ${names.length > 3 ? `${names.slice(0, 3).join("、")} 等 ${names.length} 位` : names.join("、")}` : ""].filter(Boolean).join("・") };
   }
   /** 觀影表單：改已經記的某一次。i = 第幾次（0 = 最近）；填的先當草稿，按右上角「儲存」才寫入 */
   openView(title: string, i: number): void {
-    const d: ViewDraft = { i, seen: "", loc: "", w: [] };
+    const d: ViewDraft = { i, seen: "", loc: "", w: [], tm: "" };
     this.go(() => this.viewView(title, d));
   }
   async viewView(title: string, d: ViewDraft): Promise<string> {
@@ -9243,15 +9429,16 @@ class App {
     if (!d.b) {
       const v = vs[d.i];
       if (!v) return <Page title="這次看過" subtitle={`《${title}》`} onBack={() => this.back()}><Section><Note text="讀不到這一次的紀錄，請回上一頁再試一次。" /></Section></Page>;
-      d.b = { seen: v.seen, loc: v.loc || (d.i === 0 ? locOf(e) : ""), w: v.w.map((u) => u.name), only: vs.length === 1, label: d.i === 0 && e ? placeLabel(e) : "" };
-      Object.assign(d, { seen: d.b.seen, loc: d.b.loc, w: d.b.w.slice() });
+      d.b = { seen: v.seen, loc: v.loc || (d.i === 0 ? locOf(e) : ""), w: v.w.map((u) => u.name), tm: tmOf(v), only: vs.length === 1, label: d.i === 0 && e ? placeLabel(e) : "" };
+      Object.assign(d, { seen: d.b.seen, loc: d.b.loc, w: d.b.w.slice(), tm: d.b.tm });
     }
     this.holdFor(() => dirty());
     const b = d.b, same = (x: string[], y: string[]) => x.slice().sort().join("\n") === y.slice().sort().join("\n");
     // 只送有改的欄位
-    const diff = (): Record<string, unknown> => ({ ...(d.seen !== b.seen ? { seen: d.seen } : {}), ...(d.loc !== b.loc ? locBody(d.loc) : {}), ...(same(d.w, b.w) ? {} : { w: d.w }) });
+    const diff = (): Record<string, unknown> => ({ ...(d.seen !== b.seen ? { seen: d.seen } : {}), ...(d.loc !== b.loc ? locBody(d.loc) : {}), ...(same(d.w, b.w) ? {} : { w: d.w }), ...(tmOf(d) !== b.tm ? { tm: tmOf(d) } : {}) });
     const dirty = () => Object.keys(diff()).length > 0;
-    const keep = (v?: Record<string, string>) => { if (v && /^\d{4}-\d\d-\d\d$/.test(v.pd || "")) d.seen = v.pd; }; // 剛選完日期馬上按儲存：用畫面上的值
+    const nt = () => isNight(d) || isNight(b); // 午夜場：可能拿到（或收回）「午夜藍」
+    const keep = (v?: Record<string, string>) => { if (v && /^\d{4}-\d\d-\d\d$/.test(v.pd || "")) d.seen = v.pd; if (v && HHMM.test(v.pt || "")) d.tm = v.pt; }; // 剛選完日期馬上按儲存：用畫面上的值
     /** 別的地方剛改過、順序變了：照原本的日期和地點找回是第幾次；找不到就不送，免得改到別次 */
     const at = (now: Viewing[]): number => { const hit = (v?: Viewing) => !!v && this.sameView(v, b); return hit(now[d.i]) ? d.i : now.findIndex(hit); };
     const send = async (body: Record<string, unknown>, done: string): Promise<DiaryEntry | null | undefined> => {
@@ -9271,7 +9458,7 @@ class App {
       }
       if (!now) now = viewingsOf(await this.myEntry(dataKey(title)));
       const i = at(now);
-      if (i >= 0) d.tried = this.seenFix(now, { seen: b.seen, loc: b.loc, w: b.w }, body.vdel ? undefined : { seen: d.seen, loc: d.loc, w: d.w.slice() }, "");
+      if (i >= 0) d.tried = this.seenFix(now, { seen: b.seen, loc: b.loc, w: b.w, tm: b.tm }, body.vdel ? undefined : { seen: d.seen, loc: d.loc, w: d.w.slice(), tm: tmOf(d) }, "");
       const r = i < 0 ? undefined : await this.saveWatch(title, { ...body, vi: i }, done, (msg) => { d.err = /failed to fetch|load failed|networkerror|network connection/i.test(msg) ? "連不上網路" : msg; });
       if (i < 0) d.err = "這一次剛剛改過或刪掉了，請回上一頁再打開";
       this.postBusy = false; this.busyMark(false);
@@ -9280,7 +9467,7 @@ class App {
     const save = async (v?: Record<string, string>) => {
       keep(v);
       if (!dirty()) { await this.ui.toast("沒有改任何地方。"); return; }
-      if ((await send(diff(), "已儲存")) !== undefined) { this.postsDirty(); this.back(); }
+      if ((await send(diff(), "已儲存")) !== undefined) { this.postsDirty(); this.back(); if (nt()) this.badgeCheck(); }
     };
     const leave = (v?: Record<string, string>) => { keep(v); if (dirty()) { this.leaveAsk = "view"; return; } this.back(); };
     const day = /^\d{4}-/.test(b.seen) ? this.dayShort(b.seen) : "", place = b.label || (b.loc ? locText(b.loc) : "");
@@ -9298,10 +9485,10 @@ class App {
       <Page title={day ? `${day} 這次看過` : "這次看過（沒有日期）"} subtitle={`《${title}》`} noTabs onBack={leave} right={<button class={"bar-save" + (dirty() ? "" : " off")} onTap={save}>儲存</button>}>
         {this.leaveDlg("view", { title: "要儲存嗎？", text: d.seen !== b.seen ? `現在離開的話，這一次還是 ${day || "沒有日期"}。` : "現在離開的話，這次改的不會存。", ok: "儲存", onOk: save, no: "不存了", onNo: () => this.back(), stay: "繼續修改" })}
         {d.err ? <p class="hint why" role="alert">沒存成功（{esc(d.err.replace(/。$/, ""))}），再按一次儲存。</p> : null}
-        <Section hint="填了日期才會算進年度回顧。">{this.recRows({ loc: d.loc, locLabel: d.loc === b.loc ? b.label : "", seen: d.seen, w: d.w }, { pre: keep, loc: (loc) => { d.loc = loc; }, seen: (x) => { d.seen = x || "?"; }, w: (w) => { d.w = w; } })}</Section>
+        <Section hint="填了日期才會算進年度回顧。">{this.recRows({ loc: d.loc, locLabel: d.loc === b.loc ? b.label : "", seen: d.seen, w: d.w, tm: d.tm }, { pre: keep, tm: (t) => { d.tm = t; }, loc: (loc) => { if (loc !== d.loc) d.tm = loc === b.loc ? b.tm : ""; d.loc = loc; }, seen: (x) => { d.seen = x || "?"; }, w: (w) => { d.w = w; } })}</Section>
         {IS_WEB && /^c\|/.test(d.loc) ? (
           <Section hint={/^\d{4}-/.test(d.seen) ? undefined : "補上哪一天看的，就能做這一次的紀念票。"}>
-            <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent={/^\d{4}-/.test(d.seen)} chevron={/^\d{4}-/.test(d.seen)} onTap={() => { if (/^\d{4}-/.test(d.seen)) this.openStub({ title, cinema: locText(d.loc), day: d.seen, time: "", ver: "", rating: "", seat: "", edit: true }); }} />
+            <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent={/^\d{4}-/.test(d.seen)} chevron={/^\d{4}-/.test(d.seen)} onTap={() => { if (/^\d{4}-/.test(d.seen)) this.openStub({ title, cinema: locText(d.loc), day: d.seen, time: tmOf(d), ver: "", rating: "", seat: "", edit: true }); }} />
           </Section>
         ) : null}
         <button class="lg-del" onTap={(v: Record<string, string>) => { keep(v); d.sure = true; }}>刪除這一次</button>
@@ -10169,8 +10356,8 @@ class App {
   }
 
   // ── 網頁版：加到主畫面 ──
-  /** 意見回饋記哪一種：Google Play 的 Android App／從主畫面開的網頁版／瀏覽器 */
-  feedbackPlat(): string { return (globalThis as any).__twa ? "android-app" : this.isStandalone() ? "web-app" : "web"; }
+  /** 意見回饋記哪一種：iPhone App／Google Play 的 Android App／從主畫面開的網頁版／瀏覽器 */
+  feedbackPlat(): string { return inShell() ? "ios-app" : (globalThis as any).__twa ? "android-app" : this.isStandalone() ? "web-app" : "web"; }
   /** 已經是從主畫面開啟的（獨立視窗，沒有瀏覽器的網址列） */
   /** 手機或平板（桌面瀏覽器不主動跳「加到主畫面」那一頁；首頁那一條提醒照舊） */
   isPhone(): boolean {
@@ -10209,11 +10396,19 @@ class App {
       </div>
     );
   }
+  /** 從說明頁（關於、政策）按「回到片刻」回來的：?open=app 留在原本那一頁，movies／soon／cinemas 開那個頁籤（web/pages/app-links.js） */
+  openPart(q: string): boolean {
+    const to = (/[?&]open=(app|movies|soon|cinemas)\b/.exec(q) || [])[1];
+    if (to === "soon") this.openLink("soon");
+    else if (to === "movies" || to === "cinemas") this.switchTab(to);
+    return !!to;
+  }
   /** iOS App：點片刻的連結直接打開 App（web/shim.ts 的 appUrlOpen，q = 網址的參數）。短連結（/s/代號）先問伺服器當初的參數 */
   async openAppLink(q: string, short = ""): Promise<void> {
     if (short) q = await social<{ q: string }>("nowlink-get", { id: short }).then((r) => "?" + String(r.q || "").replace(/^\?/, ""), () => "");
     if (!q) return void (short && (await this.ui.toast("這個連結打不開，請再試一次")));
     if (/[?&](tab|fav)=/.test(q)) return this.openPush(q, "");
+    if (this.openPart(q)) return;
     await this.openShared(q);
   }
   /** 首頁最下面的入口：已經從主畫面開啟就不顯示 */

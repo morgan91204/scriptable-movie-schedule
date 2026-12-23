@@ -1,10 +1,14 @@
-// 徽章（使用者定的，2026-12）：寫過貼文的不同電影滿幾部就有。算片數在評分伺服器（worker/index.js 的 badgeFilms），
-// 每一枚的門檻伺服器也有一份（web/social.js 的 BADGES），改一邊要改另一邊。畫面用藍、青、紫，不用橘色。
+// 徽章（使用者定的，2026-12）：寫過貼文的不同電影滿幾部就有，另外有一枚給看午夜場的人。算片數在評分伺服器（worker/index.js 的 badgeFilms），
+// 每一枚的門檻伺服器也有一份（web/social.js 的 BADGES、isNight），改一邊要改另一邊。畫面用藍、青、紫，不用橘色。
+// 大的都是 3D 模型（web/badge3d/）：收藏盒的小圖是同一個模型先拍好的照片（tools/badge-pics.mjs），點開才下載 3D。
 
+/** need = 外框下緣幾顆珠子（要寫幾部；午夜場一場）；get = 換到什麼 */
 export interface Badge { id: string; name: string; need: number; how: string; get: string }
+/** 「第五場」的代號是 moon：以前寫滿 5 部叫「午夜藍」，代號不改，已經拿到的人、舊版 App 才不會亂掉。現在的「午夜藍」是 night */
 export const BADGES: Badge[] = [
   { id: "first", name: "第一個片刻", need: 1, how: "寫下第一則貼文", get: "" },
-  { id: "moon", name: "午夜藍", need: 5, how: "寫滿 5 部片", get: "午夜藍圖卡、海報票" },
+  { id: "moon", name: "第五場", need: 5, how: "寫滿 5 部片", get: "深藍圖卡、海報票" },
+  { id: "night", name: "午夜藍", need: 1, how: "看一場午夜場", get: "" },
 ];
 
 /** 每月主題（使用者定的，2026-12）：順序就是 1～12 月；管理員可以換掉還沒開始的月份，所以徽章代號裡帶著主題（m2027-01:start）。
@@ -36,46 +40,36 @@ export const badgeOf = (id?: string): Badge | undefined => {
 /** 每月主題怎麼算（主題頁下面那段說明） */
 export const MONTH_RULE = "貼文要在這個月寫，扣掉標點和表情至少 10 個字；以前寫過的片再寫一則也算。只有自己看得到的、從 Letterboxd 匯入的不算。過了月底就拿不到，拿到的下個月起固定留著。";
 /** 怎麼算（徽章頁下面那段說明） */
-export const BADGE_RULE = "貼文扣掉標點和表情至少 10 個字才算。同一部片算一部，一天最多算 3 部。設成只有自己看得到的、從 Letterboxd 匯入的不算。刪掉貼文會扣回去，補滿就回來。";
+export const BADGE_RULE = "貼文扣掉標點和表情至少 10 個字才算。同一部片算一部，一天最多算 3 部。設成只有自己看得到的、從 Letterboxd 匯入的不算。刪掉貼文會扣回去，補滿就回來。午夜場是在影城看、23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就算。";
 
-const ICON: Record<string, string> = {
-  first: '<path d="M12 4v16M4 12h16M6.8 6.8l10.4 10.4M17.2 6.8 6.8 17.2"/>',
-  moon: '<path d="M19 14.5A7.8 7.8 0 0 1 9.5 5a7.8 7.8 0 1 0 9.5 9.5z"/>',
+/** 小圖（web/public/badges.webp）裡的位置：5 欄 3 列，順序跟 web/badge3d/look.js 的 all() 一樣 */
+const PICS = [...BADGES.map((b) => b.id), ...THEMES.map((t) => t.id)];
+/** 徽章的照片（3D 模型拍的）。每月限定的照主題找，不帶年月 */
+export const badgePic = (id: string): string => {
+  const m = monthBadge(id), i = Math.max(0, PICS.indexOf(m ? m.t.id : id));
+  return `<i class="bdg-ph" style="background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 50}%" aria-hidden="true"></i>`;
 };
-/** 票券齒邊的外形（一圈 20 個小齒） */
-const EDGE = (() => { let d = ""; for (let i = 0; i <= 120; i++) { const a = (i / 120) * 2 * Math.PI, r = 46 + 2.4 * Math.cos(a * 20); d += (i ? "L" : "M") + (50 + r * Math.cos(a)).toFixed(1) + " " + (50 + r * Math.sin(a)).toFixed(1); } return d + "z"; })();
+export const badgeSq = (id: string): boolean => !!monthBadge(id);
 /** 每月限定的外形：郵票齒孔（跟常設的圓形一眼分得出來） */
 export const STAMP = (() => { let d = "M8 8"; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (let i = 0; i < 6; i++) d += `l${a * 3.5} ${b * 3.5}a3.5 3.5 0 0 0 ${a * 7} ${b * 7}l${a * 3.5} ${b * 3.5}`; return d + "z"; })();
+/** 還沒拿到的：只有外形和下緣的珠子（要寫幾部有幾顆，寫一部亮一顆）。sq = 每月限定（郵票形）；need = 0 不畫珠子（還沒到的月份） */
+export const badgeDark = (sq: boolean, need: number, n = 0): string => {
+  const at = (i: number): [number, number] => { const k = i - (need - 1) / 2, a = -Math.PI / 2 + k * 0.17; return sq ? [50 + k * 7.4, 87.6] : [50 + 42.1 * Math.cos(a), 50 - 42.1 * Math.sin(a)]; };
+  return `<svg viewBox="-5 -5 110 110" class="bdg-s bdg-dk" aria-hidden="true">${sq ? `<path class="o" d="${STAMP}"/><rect class="i" x="19" y="19" width="62" height="62" rx="5"/>` : '<circle class="o" cx="50" cy="50" r="45.5"/><circle class="i" cx="50" cy="50" r="38"/>'}${Array.from({ length: need }, (_, i) => { const [x, y] = at(i); return `<circle class="${i < n ? "l" : "d"}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9"/>`; }).join("")}</svg>`;
+};
 const INK = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
-const shapeOf = (sq: boolean): string => (sq ? STAMP : EDGE);
-/** 一枚徽章的外形、底色、圖案。d = 深色模式那一套：收藏盒、解鎖畫面都是深色底 */
-const partsOf = (id: string): { sq: boolean; c: string; ic: string; label: string } => {
-  const m = monthBadge(id);
-  return m ? { sq: true, c: m.t.d, ic: `<path d="${m.t.p}"/>`, label: `${m.y}・${m.m}月` } : { sq: false, c: id === "moon" ? "#2a4796" : "#3568ee", ic: ICON[id] || "", label: "" };
+const ICON: Record<string, string> = {
+  first: '<path d="M12 4v16M4 12h16M6.8 6.8l10.4 10.4M17.2 6.8 6.8 17.2"/>',
+  moon: '<path d="M4.500 11.500h15v7.500h-15zM4.500 11.500l-.9-3.300 14.500-3.900.9 3.300zM9 6.800l2.300 2.800M13.500 5.600l2.300 2.800"/>',
+  night: '<path fill="#fff" d="M19 14.5A7.8 7.8 0 0 1 9.5 5a7.8 7.8 0 1 0 9.5 9.5z"/>',
 };
-/** 琺瑯質感的徽章（金屬邊、反光、雙色斜切）；w = 光帶掃到時的樣子：底變白、圖案換成徽章的顏色。漸層放在頁面上共用（src/ui.ts 的 bdg-rim、bdg-lit） */
-const enamel = (id: string, w = false): string => {
-  const { sq, c, ic, label } = partsOf(id), p = shapeOf(sq), rim = w ? c : "url(#bdg-rim)";
-  return `<svg viewBox="0 0 100 100" class="bdg-s" aria-hidden="true"><path d="${p}" fill="${w ? "#fff" : "url(#bdg-rim)"}"/><g transform="translate(3.5 3.5) scale(.93)"><path d="${p}" fill="${w ? "#fff" : c}"/>${w ? "" : `<path d="${p}" fill="url(#bdg-lit)"/>`}</g>${w ? "" : `<path d="${sq ? "M12 12H88V40L12 58z" : "M6.5 59A44 44 0 0 1 91.500 39z"}" fill="#fff" fill-opacity=".16"/>`}${sq ? `<rect x="17" y="17" width="66" height="66" rx="3" fill="none" stroke="${rim}" stroke-width="1.6"/>` : `<circle cx="50" cy="50" r="37" fill="none" stroke="${rim}" stroke-width="1.6"/>`}<g transform="translate(${sq ? "26 18" : "23 23"}) scale(${sq ? 2 : 2.25})" ${INK}>${w ? "" : `<g stroke="#000" stroke-opacity=".45" stroke-width="2.4" transform="translate(.35 .6)">${ic}</g>`}<g stroke="${w ? c : "#fff"}" stroke-width="1.9">${ic}</g></g>${label ? `<text x="50" y="78" text-anchor="middle" font-size="9.5" font-weight="700" fill="${w ? c : "#fff"}">${label}</text>` : ""}</svg>`;
-};
-/** 徽章＋定時掃過的光帶。d = 晚幾秒掃（收藏盒裡一枚接一枚） */
-export const badgeShine = (id: string, d = 0): string => `<span class="bx-in"${d ? ` style="--d:${d.toFixed(2)}s"` : ""}>${enamel(id)}<span class="bx-fl">${enamel(id, true)}</span></span>`;
-/** 還沒拿到的：只有外形，不露出圖案和顏色。sq = 每月限定（郵票形） */
-export const badgeDark = (sq: boolean, fill = "url(#bdg-dark)"): string => `<svg viewBox="0 0 100 100" class="bdg-s" aria-hidden="true"><path d="${shapeOf(sq)}" fill="${fill}"${fill === "#fff" ? "" : ' stroke="#4b5788" stroke-width=".8"'}/></svg>`;
-export const badgeSq = (id: string): boolean => id.charAt(0) === "m" && id !== "moon";
-/** 可以用手轉的立體徽章：正面、刻著名稱和日期的背面、中間疊出厚度（轉動在 src/ui.ts 的 .bx-coin） */
-export const badgeCoin = (id: string, date: string): string => {
-  const { sq } = partsOf(id), p = shapeOf(sq), name = badgeOf(id)!.name, n = 7;
-  const words = (c: string, dy: number) => `<g fill="${c}" transform="translate(0 ${dy})"><text x="50" y="38" font-size="7">片刻</text><text x="50" y="52" font-size="${name.length > 6 ? 7.5 : 9.5}">${name}</text>${date ? `<text x="50" y="64" font-size="6.5">${date}</text>` : ""}</g>`;
-  const back = `<svg viewBox="0 0 100 100" class="bdg-s" aria-hidden="true"><path d="${p}" fill="url(#bdg-rim)"/><g transform="translate(3.5 3.5) scale(.93)"><path d="${p}" fill="#8b9ccc"/><path d="${p}" fill="url(#bdg-lit)"/></g>${sq ? '<rect x="17" y="17" width="66" height="66" rx="3" fill="none" stroke="#33427a"/>' : '<circle cx="50" cy="50" r="37" fill="none" stroke="#33427a"/>'}<g text-anchor="middle" font-weight="700">${words("rgba(255,255,255,.6)", 0.5)}${words("#18234f", 0)}</g></svg>`;
-  const edge = Array.from({ length: n }, (_, k) => `<div class="e" style="transform:translateZ(${((k - (n - 1) / 2) * 1.6).toFixed(1)}px)"><svg viewBox="0 0 100 100" class="bdg-s"><path d="${p}" fill="${k % 2 ? "#8ea0d6" : "#6476b3"}"/></svg></div>`).join("");
-  return `<div class="bx-coin" role="img" aria-label="${name}徽章">${edge}<div style="transform:translateZ(5.6px)">${badgeShine(id)}</div><div style="transform:rotateY(180deg) translateZ(5.6px)">${back}</div></div>`;
-};
-/** 徽章的圖（SVG）。small：暱稱旁邊那種十幾點大的，平面、沒有內圈、圖案放大才看得清楚，顏色在 ui.ts 的 .bdg-*（深淺色不同）；大的是琺瑯質感 */
-export const badgeSvg = (id: string, small = false): string => {
-  if (!small) return enamel(id);
+/** 暱稱旁邊那種十幾點大的：平面、沒有內圈、圖案放大才看得清楚，顏色在 ui.ts 的 .bdg-*（深淺色不同） */
+export const badgeSvg = (id: string): string => {
   const m = monthBadge(id);
   return m
     ? `<svg viewBox="6 6 88 88" class="bdg-s bdg-mon" style="--c:${m.t.c};--d:${m.t.d}" aria-hidden="true"><path class="bg" d="${STAMP}"/><path transform="translate(17 17) scale(2.75)" d="${m.t.p}" ${INK} stroke="#fff" stroke-width="2.4"/></svg>`
-    : `<svg viewBox="0 0 100 100" class="bdg-s bdg-${id}" aria-hidden="true"><path class="bg" d="${EDGE}"/><g transform="translate(14 14) scale(3)" ${INK} stroke="#fff" stroke-width="2.6">${ICON[id] || ""}</g></svg>`;
+    : `<svg viewBox="2 2 96 96" class="bdg-s bdg-${id}" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="48"/><g transform="translate(14 14) scale(3)" ${INK} stroke="#fff" stroke-width="2.4">${ICON[id] || ""}</g></svg>`;
 };
+
+/** 午夜場（使用者定的，2026-12）：在影城看、23:00 到 05:00 前開演的（伺服器 web/social.js 的 isNight 一樣，改一邊要改另一邊） */
+export const isNight = (v: { loc?: string; tm?: string }): boolean => /^c\|/.test(v.loc || "") && !!v.tm && (v.tm >= "23:00" || v.tm < "05:00");

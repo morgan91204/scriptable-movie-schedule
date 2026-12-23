@@ -69,6 +69,7 @@ for w in 900; do cp $NST/files/noto-sans-tc-*-$w-normal.woff2 web/site/fonts/nst
 sed 's#url(./files/#url(/fonts/nst/#g; s#, url([^)]*\.woff)[^;]*##g' $NST/900.css > web/site/fonts/nst9.css
 cat $NST/400.css $NST/600.css $NST/700.css | sed 's#url(./files/#url(/fonts/nst/#g; s#, url([^)]*\.woff)[^;]*##g' > web/site/fonts/nst.css
 cp $NST/LICENSE web/site/fonts/OFL.txt
+cp web/pages/app-links.js web/site/app-links.js
 cp web/pages/about.html.txt web/site/about/index.html
 cp web/pages/privacy.html.txt web/site/privacy/index.html
 cp web/pages/terms.html.txt web/site/terms/index.html
