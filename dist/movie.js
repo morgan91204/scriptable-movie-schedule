@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-1728
+// @movie-schedule-app 電影行程 v2026.12.23-1730
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1907,9 +1907,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .mb-ring{position:relative;width:min(86cqw,360px);aspect-ratio:1;margin:-3cqw auto -5cqw;flex:none}
 .mb-ring>img{position:absolute;inset:0;width:100%;height:100%}
 .mb-ring>svg{position:absolute;inset:0;width:100%;height:100%;animation:mbturn 60s linear infinite}
+.mb-ring{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mb-ring .av{position:absolute;left:24%;top:24%;width:52%;height:52%;font-size:88px;container-type:size}
 .mb-ring .av.emo{font-size:104px}
-@keyframes mbturn{to{transform:rotate(360deg)}}
+@keyframes mbturn{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.mb-ring>svg{animation:none}}
 .mb-gl{position:relative;border-radius:18px;background:rgba(22,12,32,.5);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .mb-id{display:flex;align-items:center;gap:var(--inset);padding:var(--inset)}
@@ -2733,6 +2734,29 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
     place();};
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
+// 會員外框那一圈字可以用手轉：轉過一格（12 度）震一下（window.__tick，web/shim.ts），放手有慣性，停下來後接回原本的慢慢自轉。
+// 導覽那一頁整個圓都能轉；會員頁只有外圈能轉，中間照舊可以滑動頁面
+(function(){
+  var STEP=12,IDLE=6,g=null,raf=0;
+  function deg(e){var m=/matrix\\(([^)]+)\\)/.exec(getComputedStyle(e).transform);if(!m)return 0;var p=m[1].split(',');return Math.atan2(+p[1],+p[0])*180/Math.PI;}
+  function put(o,a){o.a=a;o.svg.style.transform='rotate('+a+'deg)';var k=Math.floor(a/STEP);if(k!==o.k){o.k=k;var n=performance.now();if(n-o.tick>28){o.tick=n;if(window.__tick)window.__tick();}}}
+  function where(o,x,y){var b=o.el.getBoundingClientRect(),dx=x-b.left-b.width/2,dy=y-b.top-b.height/2;return{r:Math.sqrt(dx*dx+dy*dy)/(b.width/2),t:Math.atan2(dy,dx)*180/Math.PI};}
+  function start(t,x,y){var el=t&&t.closest&&t.closest('.mb-ring');if(!el)return false;var o={el:el,svg:el.querySelector('svg'),tick:0,v:0},w=where(o,x,y);
+    if(!o.svg||w.r>.95||(w.r<.52&&!el.closest('.mb-full')))return false;
+    cancelAnimationFrame(raf);var a=deg(o.svg);o.svg.style.animation='none';o.k=Math.floor(a/STEP);put(o,a);o.t=w.t;o.at=performance.now();g=o;return true;}
+  function move(x,y){var o=g,w=where(o,x,y);if(w.r<.12){o.t=null;return;}if(o.t===null){o.t=w.t;return;}var d=w.t-o.t;if(d>180)d-=360;else if(d<-180)d+=360;
+    var n=performance.now(),dt=Math.max(n-o.at,1)/1000;o.t=w.t;o.at=n;o.v=o.v*.6+Math.max(-1080,Math.min(1080,d/dt))*.4;put(o,o.a+d);}
+  function rest(o){var a=((o.a%360)+360)%360;o.svg.style.transform='rotate('+a+'deg)';o.svg.style.animation='';o.svg.style.animationDelay=(-a/360*(360/IDLE))+'s';} // 接回 CSS 的自轉（60 秒一圈），角度不跳
+  function end(){var o=g;g=null;if(!o)return;if(performance.now()-o.at>90)o.v=0;var last=performance.now();
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){rest(o);return;}
+    (function step(){raf=requestAnimationFrame(function(n){if(!o.svg.isConnected)return;var dt=Math.min(n-last,50)/1000;last=n;o.v*=Math.exp(-1.7*dt);if(Math.abs(o.v)<IDLE*1.5){rest(o);return;}put(o,o.a+o.v*dt);step();});})();}
+  document.addEventListener('touchstart',function(e){if(e.touches.length!==1){if(g)end();return;}start(e.target,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  document.addEventListener('touchmove',function(e){if(!g)return;if(!g.el.isConnected){g=null;return;}if(e.cancelable)e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
+  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
+  document.addEventListener('mousedown',function(e){if(e.button===0&&start(e.target,e.clientX,e.clientY))e.preventDefault();});
+  document.addEventListener('mousemove',function(e){if(g)move(e.clientX,e.clientY);});
+  document.addEventListener('mouseup',end);
+})();
 // 往下拉重新整理（只有加到主畫面的 App：瀏覽器自己就有這個功能）。在分頁的第一頁、捲到最上面時往下拉，
 // 上面露出倒數片頭（從 3 數到 1，數到 1 就是拉夠了），拉過門檻放手就整個重新整理、回到同一個分頁（跟連點兩下分頁一樣）。
 // 電影頁、影城頁、影人頁（data-ptr）也能拉：只重讀那一頁，停在原本那一頁
@@ -3232,7 +3256,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-23g",
+    id: "2026-12-23h",
     date: "2026/12/23",
     items: [
       { kind: "new", text: "登入可以用 Apple 了：按「登入」會先選用 Apple 還是 Google。已經有帳號的，到「同步與登出」的「登入方式」把另一種連結起來，之後用哪一種登入都是同一個帳號" },
@@ -3258,6 +3282,7 @@ var CHANGELOG = [
       { kind: "better", text: "往下拉重新整理換了新動畫：像老電影開場的倒數，從 3 數到 1 就可以放手" },
       { kind: "better", text: "iPhone App：「匯出我的資料」可以存檔了，按「儲存或分享檔案」選「儲存到檔案」就好" },
       { kind: "better", text: "iPhone App：加入 Apple 行事曆不用再跳到 Safari，直接跳出填好的行程，看過沒問題按右上角加入，已附開演前 30 分鐘提醒" },
+      { kind: "better", text: "會員外框那一圈字可以用手轉了，轉一格輕輕震一下（iPhone 要用 App、Android 都可以）；iPhone 上那圈字右下角空一段也修好了" },
       { kind: "new", text: "iPhone 加入 Apple 行事曆後，完成頁多了「看電影時開勿擾」的步驟：進場前在勿擾模式選電影名稱的行程，散場會自動關。行程備註裡也有寫，當天點開就看得到" },
       { kind: "better", text: "修正 iPhone 主畫面版滑動時，底部的頁籤列有時跑到畫面中間、回不去" }
     ]

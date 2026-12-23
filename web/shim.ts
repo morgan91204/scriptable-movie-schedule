@@ -1233,6 +1233,8 @@ g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
 
 /** iOS App 的原生外掛（Capacitor 把它們掛在 window.Capacitor.Plugins；網頁版、Android 版沒有） */
 function capPlugin(name: string): any { try { return (SHELL && (window as any).Capacitor?.Plugins?.[name]) || null; } catch (_) { return null; } }
+/** 輕輕震一下（轉會員外框時的一格）。iPhone App 用系統的觸覺回饋（HapticPlugin.swift）、Android 用震動；iPhone 的瀏覽器不給網頁震動，就不震 */
+(window as unknown as { __tick: () => void }).__tick = () => { try { const h = capPlugin("Haptic"); if (h) h.tick(); else navigator.vibrate?.(8); } catch (_) {} };
 /** iOS App：點片刻的連結（/s?…、/s/短代號、/?…、/movie/編號、/cinema/代號）直接打開 App，照連結開那一頁（src/main.tsx 的 openAppLink）。只認自己的網域 */
 {
   const app = capPlugin("App");
