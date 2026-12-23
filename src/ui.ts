@@ -1814,6 +1814,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pl-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;padding-left:28px}
 .pl-b{padding:6px 12px;border-radius:999px;background:var(--chip);color:var(--accent-c);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .pl-b.dim{color:var(--fg2);font-weight:400}
+.nb-app img{flex:none;width:36px;height:36px;border-radius:9px}
 .nb-i{flex:none;font-size:18px;line-height:1}
 .nb-t{flex:1;min-width:0;font-size:var(--t-sub2);line-height:1.4;color:var(--fg)}
 .nb-go{flex:none;padding:6px 13px;border-radius:999px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
@@ -2269,6 +2270,17 @@ body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 
 .stub-got[hidden],.stub-mk[hidden]{display:none}
 .stub-got i{flex:none;width:16px;height:16px;border-radius:50%;border:1px solid var(--line)}
 .stub-got b{color:var(--fg);font-weight:600}
+/* 揪人看 */
+.mt-by{display:flex;align-items:center;gap:12px;margin-top:var(--gap-s);padding:4px var(--inset)}
+.mt-by .av{flex:none;width:44px;height:44px;font-size:22px}
+.mt-by .ico{flex:none;width:28px;color:var(--accent-c)}
+.mt-by b{display:block;font-size:var(--t-h3);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.mt-by div>span{display:block;margin-top:2px;font-size:var(--t-sub);line-height:1.45;color:var(--fg2);overflow-wrap:anywhere}
+.mt-set .done-ok{color:var(--green-t)}
+.mt-n{flex:none;font-size:var(--t-body);font-weight:700}
+.mt-bad{color:var(--red-t)!important}
+.mt-row .sub{display:block;overflow:visible;overflow-wrap:anywhere}
+.mt-go{margin-top:var(--gap-m)}
 .done-hd{padding:14px var(--inset);border-bottom:1px solid var(--line)}
 .done-ok{color:var(--green,#34c759);font-size:var(--t-foot);font-weight:600;margin-bottom:4px}
 .done-t{font-size:var(--t-h3);font-weight:700;line-height:1.3;margin-bottom:4px}

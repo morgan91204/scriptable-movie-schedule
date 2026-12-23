@@ -139,7 +139,14 @@
   - 會員圖卡三款（膠卷、拍立得、燈箱）在 `web/shim.ts` 的 `memberPoster`，跟徽章「午夜藍」的配色一起放在 `tonePick`；最下面那一列跟其他圖卡共用 `cardFoot`。
   - 主題色五款（`APP_COLORS`，顏色在 `src/ui.ts` 的 `[data-theme]`）：新畫面的強調色一律用 `--accent`、`--accent-bg`、`rgba(var(--accent-rgb),…)`，不可以寫死藍色，不然換了主題色會漏掉；只存在這台裝置，圖卡不跟著換。
   - 放映廳是固定的圖（`web/public/invite-hall.jpg`），座位位置在 `HALL_SEATS`，換圖要一起改；銀幕上的字在深淺色模式都用深色。
-  - LINE、Instagram、Facebook、Threads 的內建瀏覽器不能用 Google 登入：LINE 用 `openExternalBrowser=1` 轉到瀏覽器，其他的請使用者自己用瀏覽器打開（`inAppName`）。手機 App 版不能登入，不放邀請入口。
+  - LINE、Instagram、Facebook、Threads 的內建瀏覽器不能用 Google 登入：LINE 用 `openExternalBrowser=1` 轉到瀏覽器，其他的請使用者自己用瀏覽器打開（`inAppName`）。iOS App 也有邀請入口（2026-12-23 起；朋友點的連結開網頁版）；App 用到的站內圖檔由 `ios-app/prepare.mjs` 照程式裡寫到的路徑一起打包。
+- 揪人看（使用者定的，2026-12）：揪的人挑 1～5 場傳連結（`/s?mt=10 碼代號`），朋友勾能去的，揪的人選一場決定，同一個連結變成結果。規則都在 `web/meet.js`（測試 `test/meet.mjs`），畫面在 `src/main.tsx` 的 `meetFormView`（揪的人）、`meetView`（朋友、結果、決定後）、`meetPickView`。
+  - 入口：「現在可以看」結果頁的分享、確認行程頁、電影頁的分享選單（7 天內有場次才放，`meetFilm`：只找這一部，原本的查詢條件之後還原）；網頁版、iOS App 都有。
+  - 揪的人要登入、有暱稱；朋友不用登入，填名字就能回覆。大家看得到誰勾了哪一場，頁面上一定先說明。由揪的人決定，不自動選；畫面要寫「決定不等於訂到票」。
+  - 從揪人來的人第一次登入並取好暱稱，算揪的人邀請到一位（沿用邀請規則，`inviteHold`）；回覆送出後才放「我也要揪人」「記下看過的片」。
+  - 最後一場過後 7 天整筆刪除（`meetSweep`）、不進備份、不給搜尋引擎收錄；名字最多 12 字、擋網址和聯絡方式；沒登入的人不放頭像；一次最多 20 位、一人一天最多揪 10 次。
+  - 場次跟最新資料比對（`meetFind`）：查不到只標「目前查不到這一場」，影城那天讀不到時不亂說取消。
+  - 不做：公開揪團、聊天室、代訂票、收錢、選座位、要朋友先登入或追蹤。
 - 徽章（使用者定的，2026-12；第一次上線：「第一個片刻」1 部、「午夜藍」5 部）：門檻寫在 `src/badge.ts` 的 `BADGES`，伺服器 `web/social.js` 也有一份，改一邊要改另一邊。配色用藍、青、紫，不用橘色。
   - 怎麼算（評分伺服器 `Index.badgeFilms`、`noteCounts`）：貼文扣掉空白、標點、表情至少 10 個字（而且不是同幾個字重複）；同一部片算一次；同一天最多 3 部；設成只有自己看得到、被隱藏、Letterboxd 匯入的（`notes.im`）不算；以前寫的貼文算。刪貼文就扣回、徽章收起來，補滿就回來。片數存在 `users.bn`，只在本人發文、刪文、改公開範圍之後或一天一次重算（`badgeCount`），不掃整張表。
   - 暱稱旁邊最多一枚：伺服器由 `userOut` 帶 `bg`，畫面一律用 `nameMark`／`badgeMark`；新增會顯示暱稱的地方沿用，查帳號的 SQL 要多帶 `bn`、`bd`。不公開帳號的徽章只有追蹤者看得到。
@@ -166,11 +173,14 @@
 
 ## 其他固定做法
 
-- 網址（使用者定的，2026-12-11）：主要網址是 `https://movietimetw.com`（Cloudflare 買的，接在 `app` 這支 Worker 上，`www.` 也接著），舊的 `app.twmovietime.workers.dev` 一直能用、不強制轉過去（瀏覽器資料分網址存，沒登入的人轉過去會不見收藏和設定）。`SITE_URL`、預覽圖、sitemap 用新網址；資料流程、Mac、備份這類伺服器對伺服器的呼叫兩個網址都行，不用改。Google 登入的重新導向網址兩個網域都要登記（`/api/auth/google`）。
+- 網址（使用者定的，2026-12-11）：主要網址是 `https://movietimetw.com`（Cloudflare 買的，接在 `app` 這支 Worker 上，`www.` 也接著），舊的 `app.twmovietime.workers.dev` 一直能用、不強制轉過去（瀏覽器資料分網址存，沒登入的人轉過去會不見收藏和設定）。`SITE_URL`、預覽圖、sitemap 用新網址；資料流程、Mac、備份這類伺服器對伺服器的呼叫兩個網址都行，不用改。Google 登入的重新導向網址兩個網域都要登記（`/api/auth/google`）。Apple 登入也是（Services ID `com.movietimetw.web`，`/api/auth/apple`；登記步驟在 `docs/ios-testflight.md`）。
 - 分享連結一律用 `${SITE_URL}/s?…`（參數跟 `/?…` 一樣，App 照舊讀網址參數）：只有 `/s` 經過網頁伺服器，由 `web/og.js` 把那部片、影人、影城、影展片、個人頁的標題、說明、預覽圖寫進首頁開頭；平常開 App 還是直接拿靜態檔，不增加請求量。舊的 `/?…` 連結照常能用，預覽維持共用的 `og.jpg`。
   - 預覽圖由資料流程畫（`tools/og.mjs`，在 `meta.yml` 發佈資料之後，用 Actions 內建的 Chrome＋`playwright-core`，字型用思源黑體），發佈到 `og` 分支（`tools/publish-og.sh`，只留一個提交），網頁伺服器的 `/og/…` 轉送。海報、類別、片長、評分問 App 同一套資料層（`serverPoster`、`movieGenres`、`runtimeLabel`、`serverMeta`），資料沒變不重畫；下檔的片再留 30 天。影人只畫上映中、即將上映電影的導演和演員表前 3 位，照片照人物編號向 TMDB 問一次、記在 `og.json`；其他影人由 `web/og.js` 照影人頁同一份資料（`person`）寫名字和作品，圖用 TMDB 人物照的小圖。
   - 帶情境的分享連結（使用者定的）：影城單片頁 `?c=影城&d=日期&i=IMDb 編號`（沒有編號才用 `m=片名`），打開先開影城頁再開那部片（`openSharedTimes`），那天過了改開今天並說一聲、那天沒有這部片停在影城頁說一聲；電影頁只選一天（不是今天）時帶 `&d=`；貼文帶發文的人（自己的用短代號 `pc`，別人的用暱稱 `pu`）和貼文編號 `ni`，打開是那位片友的那一則（伺服器確認是這個人發的、還看得到才開；沒帶或對不上就開他這部片最新的一則）（`openSharedNote` → `postPageView`），沒登入也看得到公開帳號公開的那一筆（`web/social.js` 的 `post`），預覽照舊只寫「片友的心得」。
   - 個人頁的預覽（使用者定的）：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶數字和內容。貼文的連結只寫「片友的心得」，不放心得內容。
+- 連結直接打開 App（使用者要的，2026-12）：手機裝了 App 時，點片刻的連結開 App 裡的同一頁；網站和 App 兩頭都要登記，改一邊要改另一邊。
+  - Android：`AndroidManifest.xml` 的 autoVerify＋`/.well-known/assetlinks.json`（`ANDROID_CERTS`，要有 Play 發給手機的簽章）。iOS：`App.entitlements` 的 applinks＋`/.well-known/apple-app-site-association`（`web/worker.js`，團隊代號用 `APNS_TEAM_ID`），App 收到網址由 `web/shim.ts` 的 `appUrlOpen` 轉給 `openAppLink`。新增可以分享的網址路徑時，這兩處都要加；登入回來的網址（`/api/auth/…`、首頁後面帶 #）不可以列進去。
+  - 沒裝的人在網頁最上面看到「下載 App」：上架了沒只看 `src/stores.ts`，沒上架就不出現。iPhone 的 Safari 用系統自己的橫幅（`apple-itunes-app`，`build.sh` 放），其他瀏覽器用 `storeBar`（首頁和從連結進來的第一頁，按掉 30 天內不再出現）；出現時不放「加到主畫面」那一條。App 裡、主畫面版、電腦不顯示。
 - 搜尋頁（使用者定的，2026-12）：給搜尋引擎讀的網頁，每部上映中、即將上映的片（認得出 IMDb 編號的）和每間影城各一頁（`/movie/tt…`、`/cinema/代號`），加上 `/movies`、`/movies/soon`、`/cinemas`。由資料流程先做好（`tools/pages.mjs`，在 `meta.yml`，發佈到 `pages` 分支；`tools/publish-pages.sh`），網頁伺服器只轉送（`web/pages.js`），不查資料庫；App 的畫面不經過這裡。
   - 不列幾點幾分；不放片友的貼文、暱稱、照片；不標星等的結構化資料；影城和特殊廳只用各影城官網讀到的場次（`showtimes.json`、`official.json`），不用場次通整理的（使用者說先擱置），簡介也不用場次通的。
   - 海報、類別、片長、評分問 App 同一套資料層。網址不變：即將上映 → 上映中 → 已下檔都是同一頁；即將上映的片不見了（改期）標 `noindex`。新增這種頁面要進 `/sitemap-pages.xml`。

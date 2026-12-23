@@ -80,5 +80,11 @@ printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitema
 for u in / /about/ /privacy/ /terms/ /delete-account/ /test/; do printf '  <url><loc>%s%s</loc></url>\n' "$SITE" "$u" >> web/site/sitemap.xml; done
 printf '</urlset>\n' >> web/site/sitemap.xml
 printf 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: %s/sitemap.xml\nSitemap: %s/sitemap-pages.xml\n' "$SITE" "$SITE" > web/site/robots.txt
+# App 上架後（src/stores.ts）：iPhone 的 Safari 用系統自己的下載橫幅、Android 的 Chrome 改裝 Google Play 的 App。只改網站這一份，App 打包用的 web/public/ 不動
+node - <<'STORES'
+const fs=require("fs"),s=fs.readFileSync("src/stores.ts","utf8"),ios=(s.match(/ios: "(\d*)"/)||[])[1]||"",play=/STORES = \{[^}]*play: true/.test(s);
+if(ios){const f="web/site/index.html",h=fs.readFileSync(f,"utf8"),n=h.replace("</title>",`</title>\n<meta name="apple-itunes-app" content="app-id=${ios}">\n<script>document.querySelector('meta[name="apple-itunes-app"]').content+=", app-argument="+location.href.replace(/,/g,"%2C")</script>`);if(n===h)throw new Error("index.html 找不到 </title>");fs.writeFileSync(f,n);}
+if(play){const f="web/site/manifest.webmanifest",m=JSON.parse(fs.readFileSync(f,"utf8"));m.related_applications=[{platform:"play",id:"com.movietimetw.app",url:"https://play.google.com/store/apps/details?id=com.movietimetw.app"}];m.prefer_related_applications=true;fs.writeFileSync(f,JSON.stringify(m));}
+STORES
 printf '{"version":"%s"}\n' "$VERSION" > web/site/version.json  # 網頁版用來判斷「現在上線的是哪一版」
 echo "web/public/app.js ready"

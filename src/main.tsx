@@ -17,12 +17,13 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  socialCall, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  socialCall, sameMovieKey, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
-import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
+import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
+import { storeUrl } from "./stores";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
@@ -42,6 +43,7 @@ interface Pick {
   movie: Movie;
   version: Version;
   time: string;
+  mates?: string[]; // 從揪人的結果來的：一起去、又互相追蹤的片友
 }
 
 declare const APP_VERSION: string;
@@ -140,7 +142,7 @@ type GridCell = { t: string; k: string };
 const GRID_N = 16, GRID_TOPIC_MAX = 8, GRID_LAST = "年度最後一部";
 const GRID_TOPICS = ["年度最佳", "最失望", "哭最慘", "笑最多", "看到睡著", "最被高估", "最被低估", "最想推坑", "戲院體驗最好", "最想重看", "配樂最好", "畫面最美", "看完最想討論", "最意外的驚喜", "最可怕", GRID_LAST];
 const GRID_MORE = ["年度第一部", "最感動", "最燒腦", "最療癒", "演技最好", "最佳反派", "最佳動畫", "最佳國片", "最佳紀錄片", "最佳續集", "最好的影展片", "最想帶爸媽看", "適合一個人看", "最想進去住", "結局最好", "最想看續集"];
-const SOCIAL_TAG = /^(reply|mention|follow|request|accepted|invite|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
+const SOCIAL_TAG = /^(reply|mention|follow|request|accepted|invite|meet|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
 const ARROW_UP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4.5 12.5H9V20h6v-7.5h4.5z"/></svg>';
 const ARROW_DOWN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 11.5H9V4h6v7.5h4.5z"/></svg>';
 const PLANE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3 3 10.2l7.4 3.1L21.5 3z"/><path d="m21.5 3-6.4 18-4.7-7.7"/></svg>';
@@ -253,6 +255,14 @@ const MONTH_TOUR = [
   { sel: ".mon-row", title: "每個月有一個主題", text: "這個月寫 2 部主題的片，就拿到當月限定的徽章和一張雙片票。" },
   { sel: ".mon-row", tap: 1, title: "點開看哪些片算", text: "上映中的可以直接看場次，看過還沒寫的可以直接寫。" },
 ];
+const MEET_TOUR = [
+  { sel: ".fav.share", tap: 1, title: "揪朋友一起看", text: "點這裡，選「揪人看」。" },
+  { sel: ".now-hit .item", title: "勾 1 到 5 場", text: "可以不同天、不同影城。勾好再寫一句話。" },
+  { sel: ".fav.share", title: "傳給朋友", text: "朋友打開連結就能勾能去的場次，不用登入。最後由你選一場決定。" },
+];
+const MEET_FILM_TOUR = [
+  { sel: ".fav.share", tap: 1, title: "約朋友看這部", text: "點分享、選「揪人看」：挑 1 到 5 場傳出去，朋友勾能去的，你選一場決定。" },
+];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
   { sel: ".fav.share", title: "對話框可以自己寫", text: "圖上的對話框可以帶你這部片的貼文，也可以留白，到限時動態再寫字上去。" },
@@ -310,9 +320,15 @@ function verLabel(label: string): string {
   return ev ? <span class="ev-wrap">{rest ? <span>{esc(rest)}</span> : null}<span class="ev-tag">{esc(ev)}</span></span> : esc(tidyLabel(label));
 }
 
-/** iPhone App（Capacitor 殼）裡：登入有 Apple、Google 兩種，按鈕只寫「登入」 */
+/** 在 iPhone App（Capacitor 殼）裡嗎 */
 const inShell = (): boolean => !!(globalThis as any).__shell;
-const LOGIN = (): string => (inShell() ? "登入" : "用 Google 登入");
+/** 登入有 Apple、Google 兩種，按下去才選（loginView），所以按鈕只寫「登入」 */
+const MEET_SHOWS = 5; // 揪人一次最多幾場（web/meet.js 也有一份）
+interface MeetShow { c: string; d: string; t: string; f: string; v: string; s: number; e: number; i?: string }
+interface MeetAns { id: number; name: string; picks: number[]; user?: Profile; me?: number; mf?: number }
+interface MeetData { id: string; by: Profile; bmf?: number; shows: MeetShow[]; note: string; pick: number; ans: MeetAns[]; own?: number; me?: string; code?: string; max: number }
+interface MeetRow { id: string; own?: number; by?: string; f: string; sn: number; n: number; pick?: MeetShow; end: number }
+const LOGIN = (): string => "登入";
 interface LoginWays { main: "apple" | "google"; google: boolean; apple: boolean }
 
 /** 記一筆裡還沒送出的一件特典：b 送給伺服器的內容、label／sub 清單上的字、src 小圖。ids／ok 見 PostDraft */
@@ -467,6 +483,7 @@ class App {
     await this.syncStart().catch(() => undefined);
     // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過，不亮紅點
     if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
+    if (IS_WEB) setPageTop(() => this.storeBar());
     setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && this.logUnread()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
     onEntryWrite((k, title) => this.watchDone(k, title));
@@ -506,7 +523,7 @@ class App {
     if (IS_WEB) { try { let last = Date.now(); const D = (globalThis as any).document; D.addEventListener("visibilitychange", () => { if (D.visibilityState !== "visible") return; if (expireShowtimes()) this.ui.refresh().catch(() => false); /* 放了一陣子再切回來：場次資料重讀，這一頁重畫 */ if (Date.now() - last > 30e3) { last = Date.now(); peek(); } }); } catch (_) {} }
     if (back) await this.openBack(back.route).catch(() => undefined);
     else if (pushTag) await this.openPush(String((globalThis as any).location?.search || ""), pushTag).catch(() => undefined);
-    else await this.openShared().catch(() => undefined);
+    else { await this.openShared().catch(() => undefined); if (this.stack.length > 1) this.landView = this.stack[this.stack.length - 1]; }
     // App 開著的時候點推播：背景程式把通知轉過來（不重新載入整頁），這裡換到那一頁。回一聲「收到」，背景程式就不用再叫整頁重新載入
     if (IS_WEB) {
       // iOS App：點通知由原生那一端轉過來（web/shim.ts 的 pushNotificationActionPerformed）
@@ -515,6 +532,13 @@ class App {
           for (let i = 0; i < 20; i++) { if (await this.ui.refresh(true).catch(() => false)) return; await sleep(250); }
         });
       };
+      // iOS App：從片刻的連結打開（同上，App 還沒開好時先記在 __linkPending）
+      (globalThis as any).__openAppLink = (q: string, short: string) => {
+        this.openAppLink(q, short).catch(() => undefined).then(async () => {
+          for (let i = 0; i < 20; i++) { if (await this.ui.refresh(true).catch(() => false)) return; await sleep(250); }
+        });
+      };
+      { const p = (globalThis as any).__linkPending; if (p) { (globalThis as any).__linkPending = null; (globalThis as any).__openAppLink(p.q, p.short); } }
       { const pend = (globalThis as any).__pushPending; if (pend) { (globalThis as any).__pushPending = null; (globalThis as any).__openPush(pend.url, pend.tag); } }
       try {
         const sw = (globalThis as any).navigator?.serviceWorker;
@@ -528,7 +552,11 @@ class App {
         });
       } catch (_) {}
     }
-    if (this.inviteBack) {
+    if (this.syncNote && this.meetResume()) {
+      // 為了揪人才登入的：回到剛才挑好場次的那一頁（還沒有暱稱的話，那一頁會請他取）
+      this.inviteBack = false; this.syncNote = "";
+      this.switchTab("home"); this.go(() => this.meetFormView());
+    } else if (this.inviteBack) {
       // 從邀請連結登入回來：還沒取暱稱就接著取（取好才算入座）；這個帳號早就有暱稱的不算邀請，直接看邀請人的個人頁
       this.inviteBack = false;
       const code = inviteHeld(), who = await social<InviteWho>("invite-who", { code }).catch(() => null);
@@ -542,6 +570,7 @@ class App {
       this.ui.toast(`已登入，並追蹤了 ${who}`).catch(() => undefined);
       this.installAfterLogin();
       await this.askNickname().catch(() => undefined);
+    } else if (this.linkBackTo) { this.linkBackTo = false; this.switchTab("settings"); this.go(() => this.syncView()); // 剛連結另一種登入回來
     } else if (this.syncNote) { this.switchTab("settings"); this.go(() => this.syncView()); if (signedIn()) this.installAfterLogin(); } // 剛從 Google 登入回來：直接到同步那一頁看結果
     // 網頁版的新手引導（從分享連結、通知點進來的不打擾，只在停在首頁時才出現）
     if (IS_WEB && this.tab === "home" && this.stack.length === 1 && !/[?&](u|p|tab|fav|c|m)=/.test(String((globalThis as any).location?.search || ""))) {
@@ -549,7 +578,7 @@ class App {
         // 第一次從主畫面的圖示開啟：問要不要開通知（只問這一次；之後發文、追蹤別人時還會再問）
         // 問完通知（不管開不開）接著問要不要用 Google 登入；這台已經開了通知或不支援通知的，直接問登入
         if (!this.settings.firstRunAsked) { this.settings.firstRunAsked = true; saveSettings(this.settings); if (!(await this.askNotify(true).catch(() => false))) this.askLogin(); }
-      } else if (!this.settings.installSeen && this.isPhone()) {
+      } else if (!this.settings.installSeen && this.isPhone() && !this.storeHere()) {
         // 第一次用瀏覽器打開：先告訴他可以加到主畫面（可以跳過，之後首頁最上面還有一條提醒）
         this.settings.installSeen = Date.now(); saveSettings(this.settings);
         this.go(() => this.installView(true));
@@ -1394,13 +1423,13 @@ class App {
     const nt = this.notice;
     const homeNotice = IS_WEB && nt && !pushNews && this.settings.noticeOff !== nt.id && (!nt.fav || (this.settings.favMovies || []).length > 0) ? nt : null;
     // 還沒開通知的：首頁提醒一次（按掉後 30 天內不再出現；還沒加到主畫面的由上面那一條提醒）
-    const installCard = IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed;
+    const installCard = IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed && !this.storeHere(); // App 上架後，手機上改成「下載 App」
     const homeAskNotify = IS_WEB && this.pushSt === "off" && !installCard && !(Date.now() - (this.settings.notifyCardOff || 0) < 30 * 864e5);
     return (
       <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} left={this.sync() ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
         {this.logBar()}
         {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、看過的片、社群照常可用。連點兩下下方「首頁」可重新整理。" : "場次資料暫時讀不到，稍後再試。收藏、看過的片和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
-        {IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed ? (
+        {installCard ? (
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</span>
             <span class="nb-t">把片刻加到主畫面：像 App 一樣開啟，還能收到通知。</span>
@@ -1450,7 +1479,7 @@ class App {
           </div>
         ) : null}
         <div class="qg">
-          {this.quickTile("🕘", "現在可以看", "依時段找場次", () => this.go(() => this.nowView()))}
+          {this.quickTile("🕘", "現在可以看", "依時段找場次", () => { this.meetUndo(); this.go(() => this.nowView()); })}
           {this.quickTile("🎞️", "依電影找", "先選片再選影城", () => {
             // 一律開「現正上映」的全部電影：不停在上次看的分類（即將上映、歷年、影展），也不帶上次的搜尋字和篩選
             this.movieMode = "box"; this.movieQuery = ""; this.filt = ""; this.boxCountry = []; this.boxGenre = []; this.boxIssuer = [];
@@ -1537,7 +1566,7 @@ class App {
     const sy = this.sync();
     if (!sy) return;
     setSiteBase(String((globalThis as any).__api || (globalThis as any).location?.origin || "")); // App 版：打正式站（web/shim.ts 的 API_BASE）
-    (globalThis as any).__loginPick = () => { this.linkErr = ""; this.go(() => this.loginView()); }; // App 版按登入：先選用 Apple 還是 Google
+    (globalThis as any).__loginPick = () => { this.linkErr = ""; this.go(() => this.loginView()); }; // 按登入：先選用 Apple 還是 Google
     setAccount(() => sy.token()); // 登入的人：評分、貼文改用帳號身分
     setNotesViaSite(true); // 貼文經過自己的伺服器讀（才有作者的暱稱）
     setSettingsSavedHook(() => {
@@ -1548,6 +1577,10 @@ class App {
     });
     const applyLocal = (next: Settings) => { this.syncMute = true; this.settings = next; saveSettings(next); this.syncMute = false; };
     const fin: string = await sy.finish();
+    if (fin === "link") { // 連結另一種登入回來：回到「同步與登出」看結果
+      const b = sy.linkBack; sy.linkBack = null; this.linkBackTo = true;
+      if (b && b.ways) await this.linkDone(b); else this.linkErr = (b && b.err) || "";
+    }
     if (fin === "fail") { this.syncNote = "登入沒有完成，請再試一次。"; return; }
     if (fin === "ok") {
       this.pushSync(); // 有開通知的話，讓伺服器知道這台現在登入的是誰（有人回覆、追蹤時才推得到這台）
@@ -1726,7 +1759,7 @@ class App {
     if (!sy) return "";
     return (
       <Section title="同步">
-        <Item icon="🔄" title={inShell() ? "帳號同步" : "用 Google 帳號同步"} subtitle={sy.on() ? "收藏和設定有變動會自動同步" : "讓主畫面的 App 和瀏覽器用同一份收藏"} right={sy.on() ? "已登入" : "未登入"} onTap={() => this.go(() => this.syncView())} />
+        <Item icon="🔄" title={"帳號同步"} subtitle={sy.on() ? "收藏和設定有變動會自動同步" : "讓主畫面的 App 和瀏覽器用同一份收藏"} right={sy.on() ? "已登入" : "未登入"} onTap={() => this.go(() => this.syncView())} />
       </Section>
     );
   }
@@ -2162,7 +2195,7 @@ class App {
     const m = this.meNow(), meU = (m && m.user) || null;
     const at = Math.min(n, HALL_SEATS.length) - 1;
     const seats = Array.from({ length: at + 1 }, (_, i) => (i === at && meU ? meU : null));
-    const leave = () => { this.inviteFollowed = ""; this.switchTab("home"); };
+    const leave = () => { this.inviteFollowed = ""; this.switchTab("home"); if (this.meetDraft) this.go(() => this.meetFormView()); }; // 揪人到一半去取暱稱的：接著揪
     return (
       <Page title="入座了" still onBack={leave}>
         {this.inviteHall(seats, <><b>入座了</b><span>{esc(by.name)}旁邊的位子是你的</span></>, `入座了，${by.name}旁邊的位子是你的`)}
@@ -2199,7 +2232,7 @@ class App {
   }
   /** 個人頁上的入口：還差幾位、進度條 */
   inviteCard(u: Profile): string {
-    if (!IS_WEB || (globalThis as any).__shell || u.hidden || u.inv === undefined) return ""; // App 版先不放（App 裡還沒試過）；伺服器還沒更新就先不放
+    if (!IS_WEB || u.hidden || u.inv === undefined) return ""; // 伺服器還沒更新就先不放
     this.inviteTip();
     const n = Math.min(u.inv, 10);
     return (
@@ -2537,7 +2570,7 @@ class App {
             <p class="hint">不登入也能查場次、收藏和匿名評分。登入即表示同意服務條款（設定 → 關於片刻）。</p>
           </>
       );
-    let me: { user: Profile | null; counts: SocialCounts } | null = null, failed = "";
+    let me: { user: Profile | null; counts: SocialCounts; meets?: number } | null = null, failed = "";
     try { me = await social("me"); } catch (e) { failed = String((e as Error)?.message || e); }
     if (!me) return wrap(<Section><Note kind="warn" text={failed} /></Section>);
     const user = me.user;
@@ -2582,6 +2615,7 @@ class App {
           </div>
         </Section>
         {user ? this.inviteCard(user) : null}
+        {me.meets && this.meetOk() ? <Section><Item icon="🎟" title="揪人看" subtitle={`${me.meets} 次進行中`} onTap={() => this.go(() => this.meetListView(), "讀取中…")} /></Section> : null}
         {this.meShortcuts(me.counts && me.counts.gifts ? me.counts.gifts : 0)}
         {await this.badgeRow()}
         {body}
@@ -3059,7 +3093,7 @@ class App {
         <Section>
           <div class="nb-ask">
             <div class="nb-ico" aria-hidden="true">{emojiIcon("👤", 20) || "👤"}</div>
-            <b>{inShell() ? "登入片刻" : "用 Google 帳號登入"}</b>
+            <b>登入片刻</b>
             <p>不登入也能查場次。登入之後多這些：</p>
           </div>
           <Item icon="💾" title="紀錄不會不見" subtitle="收藏、評分、看過的片存在帳號裡，換手機或重裝都還在" chevron={false} />
@@ -3309,7 +3343,7 @@ class App {
               const typed = first && !user && !inviter ? String(p.iv || "").trim().toLowerCase() : "";
               if (typed && !(INVITE_CODE.test(typed) && (await social<InviteWho>("invite-who", { code: typed }).catch(() => null)))) { await this.ui.toast("找不到這個邀請代號，請再確認一次"); return; }
               let inv: { by: Profile; n: number } | null = null;
-              try { const sent = await social<{ inv?: { by: Profile; n: number } }>("profile-set", { ...(first && !user ? { iv: inviter ? held : typed } : {}), name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); inv = sent.inv || null; if (first) inviteHold(""); if (p.fp && user) await this.favPubSet(p.fp); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; { const was = this.meNow(); this.meKeep({ ...((was && was.user) || {}), name: p.name.trim(), color: p.color, emoji: p.emoji, ph: p.ph, pub: p.pub } as Profile, !!(was && was.admin)); } this.meMem = null; this.atMem = null; setProfileSkipped(false); if (!inv) await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); if (inv) { const got = inv; this.inviteFollowed = ""; this.go(() => this.inviteSeatedView(got.by, got.n)); } } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+              try { const sent = await social<{ inv?: { by: Profile; n: number } }>("profile-set", { ...(first && !user ? { iv: inviter ? held : typed } : {}), name: p.name.trim(), color: p.color, emoji: p.emoji, photo: p.ph, bio: p.bio, th: p.th.trim(), ig: p.ig.trim(), tw: p.tw.trim(), pub: p.pub }); inv = sent.inv || null; if (first) inviteHold(""); if (p.fp && user) await this.favPubSet(p.fp); this.profileDraft = null; this.pfAvOpen = false; this.hasProfile = true; { const was = this.meNow(); this.meKeep({ ...((was && was.user) || {}), name: p.name.trim(), color: p.color, emoji: p.emoji, ph: p.ph, pub: p.pub } as Profile, !!(was && was.admin)); } this.meMem = null; this.atMem = null; setProfileSkipped(false); if (!inv) await this.ui.toast(first ? "暱稱設定好了" : "已儲存"); if (!first || pushed) this.back(); if (inv) { try { if (platform().cacheGet("meet-from.txt")) { platform().cacheSet("meet-from.txt", ""); useEvent("meetlogin"); } } catch (_) {} const got = inv; this.inviteFollowed = ""; this.go(() => this.inviteSeatedView(got.by, got.n)); } } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     // 用過的大頭貼：展開「更換頭像」才讀一次
     if (user && this.pfAvOpen && this.pfHist === null) this.pfHist = await social<{ list: string[] }>("avatar-list").then((r) => r.list || [], () => []);
@@ -6326,7 +6360,8 @@ class App {
     const chip = (label: string, on: boolean, tap: (v?: Record<string, string>) => unknown, aria?: string) => <button class={"cm-tag" + (on ? " on" : "")} aria-label={aria} aria-pressed={on ? "true" : "false"} onTap={tap}><span>{esc(label)}</span></button>;
     const isH = /^h\|/.test(aim.loc) || (!d.loc && !!aim.locLabel && !aim.loc);
     const places = few(rc.places, aim.loc && !isH ? [aim.loc] : []);
-    const mates = few(rc.mates, aim.w);
+    const plan0 = (d.plan && d.plan.m) || []; // 揪人一起去的（互相追蹤的）先列出來，由自己勾
+    const mates = plan0.length ? few([...plan0, ...rc.mates.filter((y) => plan0.indexOf(y) < 0)], [...aim.w, ...plan0.filter((y) => aim.w.indexOf(y) < 0)]) : few(rc.mates, aim.w);
     const pickPlace = (v?: Record<string, string>) => { keepDay(v); this.placeQ = ""; this.placeTab = /^(s\||h\|stream)/.test(aim.loc) ? "s" : "c"; this.placeCur = aim.loc; this.placeSet = (loc: string) => { d.loc = loc; }; this.go(() => this.postPlaceView()); };
     const pickMates = (v?: Record<string, string>) => { keepDay(v); this.withSel = { w: aim.w.slice() }; this.withDone = (w: string[]) => { d.w = w; }; this.go(() => this.postWithView(), "讀取片友…"); };
     const nthLine = (() => {
@@ -6991,6 +7026,7 @@ class App {
     if (a.kind === "tag" && names.length && a.k) return () => { this.postMem = null; this.fcEntry = null; this.go(() => this.postPageView(names[0], a.k!, a.title || ""), "讀取貼文…"); };
     if (a.kind === "follow" || a.kind === "request" || a.kind === "accepted" || a.kind === "tag") return names.length ? () => this.go(() => this.profileView(names[0]), "讀取個人頁…") : undefined;
     if (a.kind === "invite") return () => this.go(() => this.inviteView(), "讀取中…");
+    if (a.kind === "meet" || a.kind === "meetset") return () => { this.meetMem = null; this.go(() => this.meetView(a.k || ""), "讀取中…"); };
     if (a.kind === "like") return () => { this.openTitle(a.title || "").catch(() => undefined); };
     return () => { this.noteReset(); this.fcEntry = null; if (a.px || a.note) this.noteFocus = { x: a.px || "", id: a.note, at: Date.now(), head: true, sheet: a.kind === "reply" || a.kind === "mention" }; this.go(() => this.notesView(a.title || ""), "讀取貼文…"); };
   }
@@ -7026,7 +7062,7 @@ class App {
       const names = a.who.map((w) => w.name);
       const rest = a.n - names.length;
       // 「A、B 和另外 2 人」；都沒有公開個人頁就是「有人」「3 個人」
-      const whoText = names.length ? names.join("、") + (rest > 0 ? ` 和另外 ${rest} 人` : "") : a.n > 1 ? `${a.n} 個人` : "有人";
+      const whoText = a.kind === "meet" ? `${a.x || "有人"}${a.n > 3 ? ` 等 ${a.n} 位` : ""}` : names.length ? names.join("、") + (rest > 0 ? ` 和另外 ${rest} 人` : "") : a.n > 1 ? `${a.n} 個人` : "有人";
       // 第一行：誰做了什麼；第二行：那則貼文／回覆的內容（次要顏色）
       const what = a.kind === "up" ? `推了你在《${a.title}》的貼文`
         : a.kind === "down" ? `噓了你在《${a.title}》的貼文`
@@ -7037,21 +7073,23 @@ class App {
         : a.kind === "post" ? `發了《${a.title}》的貼文`
         : a.kind === "request" ? "想追蹤你"
         : a.kind === "accepted" ? "接受了你的追蹤要求"
+        : a.kind === "meet" ? `回覆了你揪的《${a.title}》`
+        : a.kind === "meetset" ? `決定了《${a.title}》的場次`
         : a.kind === "invite" ? `從你的邀請加入，是第 ${a.seat || 1} 位`
         : a.returned ? "也回追你了" : "開始追蹤你";
       const cut = (t?: string) => (t ? `${t}${Array.from(t).length >= 40 ? "…" : ""}` : "");
-      const quote = a.kind === "up" || a.kind === "down" ? cut(a.px) : a.kind === "reply" || a.kind === "mention" || a.kind === "post" ? a.x || "" : "";
+      const quote = a.kind === "up" || a.kind === "down" ? cut(a.px) : a.kind === "reply" || a.kind === "mention" || a.kind === "post" || a.kind === "meetset" ? a.x || "" : "";
       const answer = (ok: boolean) => async () => {
         try { await social("follow-answer", { name: names[0], ok }); this.meMem = null; await this.ui.toast(ok ? `已同意，${names[0]} 開始追蹤你了` : "已拒絕"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
       };
       const open = this.actOpen(a);
       const first = a.who[0];
-      const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "like" ? "▲" : a.kind === "tag" ? "@" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "post" ? "✎" : a.kind === "accepted" ? "✓" : a.kind === "request" ? "?" : "＋";
+      const mark = a.kind === "up" ? "▲" : a.kind === "down" ? "▼" : a.kind === "like" ? "▲" : a.kind === "tag" ? "@" : a.kind === "reply" ? "↩" : a.kind === "mention" ? "@" : a.kind === "post" ? "✎" : a.kind === "accepted" || a.kind === "meet" || a.kind === "meetset" ? "✓" : a.kind === "request" ? "?" : "＋";
       return (
         <div class={"ac" + (fresh ? " fresh" : "") + (a.kind === "request" ? " req" : "")}>
           <button class="ac-main" onTap={open}>
             <span class="ac-av">
-              {first ? this.avatar(first) : <span class="av anon" aria-hidden="true">{a.kind === "down" ? "？" : "匿"}</span>}
+              {first ? this.avatar(first) : <span class="av anon" aria-hidden="true">{a.kind === "down" ? "？" : a.kind === "meet" ? esc(Array.from(a.x || "友")[0]) : "匿"}</span>}
               {a.who[1] ? <span class="ac-av2">{this.avatar(a.who[1])}</span> : null}
               <i class={"ac-mark " + a.kind} aria-hidden="true">{mark}</i>
             </span>
@@ -7297,7 +7335,7 @@ class App {
     const pick = (d: Day, list: [string, string][]) => list.filter(([k]) => d.n[k]).map(([k, label]) => `${label} ${num(d.n[k])}`).join("、");
     // 使用者做了什麼
     // 功能用了幾次、幾台裝置、幾個登入的帳號（年度回顧、分享個人頁、分享片刻）
-    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["nowpickshare", "挑場次分享"], ["spage", "從搜尋頁打開片刻"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
+    const evs = (d: Day) => ([["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"], ["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"], ["nshare", "分享貼文圖卡"], ["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowshare", "分享找場次結果"], ["nowlink", "打開找場次結果的連結"], ["nowfilm", "挑電影找場次"], ["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"], ["nowpickshare", "挑場次分享"], ["spage", "從搜尋頁打開片刻"], ["block", "封鎖片友"], ["bell", "開片友發文通知"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     const ins = (d: Day) => ([["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"]] as [string, string][]).filter(([k]) => d.n["ev-" + k]).map(([k, label]) => `${label} ${num(d.n["ev-" + k])} 次（${num(d.n[`ev-${k}-d`] || 0)} 台、${num(d.n[`ev-${k}-u`] || 0)} 帳號）`);
     // 有在用收藏的：那一天打開片刻的裝置裡，有收藏各種東西的各幾台、幾個登入的帳號
     const favs = (d: Day) => ([["favc", "影城"], ["favm", "電影"], ["favp", "影人"], ["favi", "發行商"]] as [string, string][]).filter(([k]) => d.n[`ev-${k}-d`] || d.n[`ev-${k}-u`]).map(([k, label]) => `${label} ${num(d.n[`ev-${k}-d`] || 0)} 台（${num(d.n[`ev-${k}-u`] || 0)} 帳號）`).join("、");
@@ -7748,7 +7786,14 @@ class App {
   }
   linkErr = ""; // 登入、連結沒有成功的原因（顯示在按鈕下面）
   unlinkAsk = false;
-  /** App 版的登入頁：Apple、Google 兩顆一樣大的按鈕 */
+  linkBackTo = false; // 網頁版：剛從 Apple／Google 連結回來，要開「同步與登出」
+  /** 連結好另一種登入：把那一種原本同步的設定併進來 */
+  async linkDone(r: { ways: LoginWays; data?: unknown }): Promise<void> {
+    const sy = this.sync();
+    if (r.data) { this.syncMute = true; this.settings = syncMerge(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; await sy.push(syncPick(this.settings)); }
+    if (this.syncWho) this.syncWho = { ...this.syncWho, ways: r.ways };
+  }
+  /** 登入頁：Apple、Google 兩顆一樣大的按鈕 */
   loginView(): string {
     const sy = this.sync();
     if (!sy || sy.on()) return <Page title="登入" onBack={() => this.back()}><Section><Item icon="✅" title="已經登入了" chevron={false} /></Section></Page>;
@@ -7769,11 +7814,11 @@ class App {
             {this.linkErr ? <p class="si-e">{esc(this.linkErr)}</p> : null}
           </div>
         </Section>
-        <p class="hint">在網頁版用 Google 登入過的，這裡也選 Google，才會是同一個帳號。登入後可以在「同步與登出」連結另一種。</p>
+        <p class="hint">以前用 Google 登入過的，請選 Google，才會是同一個帳號。登入後可以在「同步與登出」連結另一種。</p>
       </Page>
     );
   }
-  /** 帳號同步頁的「登入方式」（App 版）：連結另一種登入，之後用哪一種都進同一個帳號 */
+  /** 帳號同步頁的「登入方式」：連結另一種登入，之後用哪一種都進同一個帳號 */
   waysSection(): string {
     const sy = this.sync(), w = this.syncWho && this.syncWho.ways;
     if (!sy || !w || !sy.ways().length) return "";
@@ -7783,8 +7828,7 @@ class App {
       try {
         const r = await sy.link(other);
         if (!r) return;
-        if (r.data) { this.syncMute = true; this.settings = syncMerge(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; await sy.push(syncPick(this.settings)); }
-        this.syncWho = { ...this.syncWho!, ways: r.ways };
+        await this.linkDone(r);
         await this.ui.toast(`已連結 ${NAME[other]} 登入`);
       } catch (e) { this.linkErr = String((e as Error)?.message || e); }
     };
@@ -8974,7 +9018,7 @@ class App {
     for (let i = 0; focus && focus.r && i < 30; i++) focus = byId[focus.r] || null;
     if (focus && shown.indexOf(focus) < 0) { this.noteFilter = "all"; this.noteClean = false; shown.push(focus); }
     if (focus && this.noteShown.indexOf(focus.id) < 0) this.noteShown = [...this.noteShown, focus.id];
-    const total = tops.filter((n) => !gone(n) && (!n.bk || !!n.mine)).length;
+    const total = this.postsIn(title) || 0;
     // 留言面板用的那一份（跟動態上的一筆同一種形狀）
     if (this.discFc.key !== dk) this.discFc = { key: dk, map: {} };
     const entryOf = (n: ReviewNote): DiaryEntry => {
@@ -9559,11 +9603,11 @@ class App {
     if (!n) return <div class="cm-row"><b>討論區</b><span>還沒有人發貼文</span></div>;
     if (!list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => { if (notesCached(title)) this.noteLoading[k] = false; return this.redrawSoon(); }).catch(() => undefined); } // 跟海報旁邊「討論區」按鈕的頭像同一份，只讀一次
     const pv = list ? list.notes.filter((x) => !x.r && !x.del && !x.hidden && !x.sp && !x.bk && (x.p || 0) > NOTE_FOLD_AT).sort((a, b) => b.at - a.at)[0] : undefined;
-    const posts = list ? list.notes.filter((x) => !x.r && !x.del).length : 0; // c.notes 連留言一起算，不拿來寫「貼文 N 則」
+    const posts = this.postsIn(title);
     const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取貼文…"); };
     return (
       <div class="cm-nt">
-        <button class="cm-row" onTap={() => open()}><b>討論區</b><span>{posts ? `貼文 ${posts} 則` : ""}</span><em>看全部</em><i class="cv r on" aria-hidden="true" /></button>
+        <button class="cm-row" onTap={() => open()}><b>討論區</b><span>{posts ? `貼文 ${posts} 則` : posts === 0 ? "還沒有人發貼文" : ""}</span><em>看全部</em><i class="cv r on" aria-hidden="true" /></button>
         {pv ? (
           <button class="cm-pv" onTap={() => open(pv)}>
             <span class="cm-pv-h">{esc(pv.by ? pv.by.name : pv.mine ? "我" : "匿名")}{this.badgeMark(pv.by)}・{esc(noteDate(pv.at))}</span>
@@ -9920,8 +9964,14 @@ class App {
       o.show || [],
     ];
   }
+  /** 這部片看得到的貼文有幾則：不含留言、刪掉的、被隱藏的、我封鎖的人寫的。討論區按鈕、評分卡、討論區裡面都用這個數；
+   *  評分資料裡的 c.notes 連留言一起算，只拿來判斷要不要讀貼文。null = 還沒讀好（先不寫數字） */
+  postsIn(title: string): number | null {
+    const list = notesCached(title);
+    return list ? list.notes.filter((n) => !n.r && !n.del && (n.mine || (!n.hidden && !n.bk))).length : null;
+  }
   /** 電影頁按鈕列的貼文按鈕：則數＋最近寫的人的頭像（最多 3 個，貼文讀好才有）；沒有貼文就是「寫第一則貼文」 */
-  talkOf(title: string, c: Community | false | undefined): { n: number; faces: string; onTap: () => void } | undefined {
+  talkOf(title: string, c: Community | false | undefined): { n: number | null; faces: string; onTap: () => void } | undefined {
     if (!c) return undefined;
     const k = communityKey(title), n = c.notes || 0;
     const list = n ? notesCached(title) : null;
@@ -9931,7 +9981,7 @@ class App {
       if (faces.length >= 3 || seen.has(x.by!.name)) continue;
       seen.add(x.by!.name); faces.push(this.avatar(x.by!));
     }
-    return { n, faces: faces.join(""), onTap: () => {
+    return { n: n ? this.postsIn(title) : 0, faces: faces.join(""), onTap: () => {
       this.noteReset();
       this.go(() => this.notesView(title), "讀取貼文…");
     } };
@@ -10092,6 +10142,12 @@ class App {
         </Fragment>)(IS_WEB ? this.calEvent(p, this.start(p), this.end(p)) : null)}
         {this.bookingButtons(p)}
         <Button label="分享這場給朋友" kind="secondary" onTap={() => this.share(p)} />
+        {this.meetOk() && !p.mates && this.start(p).getTime() > Date.now() ? <Button label="揪人看" kind="secondary" onTap={() => {
+          const s = this.start(p).getTime(), m: MeetShow = { c: p.cinema.id, d: p.date, t: p.time, f: p.movie.title, v: tidyLabel(p.version.label), s, e: this.end(p).getTime(), i: fidKnown(p.movie.title) };
+          const had = this.meetDraft ? this.meetDraft.shows.filter((y) => y.s > Date.now() && !this.meetSame(y, m)) : [];
+          this.meetKeep({ shows: [...had, m].slice(-MEET_SHOWS).sort((a, b) => a.s - b.s), note: this.meetDraft ? this.meetDraft.note : "", at: Date.now() });
+          this.nowPicking = false; this.go(() => this.meetFormView());
+        }} /> : null}
       </Page>
     );
   }
@@ -10114,6 +10170,35 @@ class App {
     } catch (_) {
       return false;
     }
+  }
+  /** 這支手機的商店上架了沒：回傳商店網址；iPhone 的 Safari 由系統自己的橫幅顯示（build.sh 放的 apple-itunes-app），這裡回 "native" */
+  storeHere(): string {
+    if (!IS_WEB || !this.isPhone() || this.isStandalone()) return "";
+    const ua = String((globalThis as any).navigator?.userAgent || ""), android = /Android/.test(ua), url = storeUrl(android ? "android" : "ios");
+    return url && !android && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\/|Line\//.test(ua) && !inAppName() ? "native" : url;
+  }
+  landView: View | null = null; // 從分享連結進來先看到的那一頁
+  /** 「下載 App」那一條：首頁和從連結進來的第一頁最上面，按掉後 30 天內不再出現 */
+  storeBar(): string {
+    const top = this.stack[this.stack.length - 1];
+    if (!(top === this.landView || (this.tab === "home" && this.stack.length === 1)) || Date.now() - (this.settings.storeOff || 0) < 30 * 864e5) return "";
+    const url = this.storeHere();
+    if (!url || url === "native") return "";
+    return (
+      <div class="nb nb-top nb-app">
+        <img src="/icon-192.png" alt="" width="36" height="36" />
+        <span class="nb-t"><b>片刻 App</b><br />{/apple/.test(url) ? "App Store" : "Google Play"}</span>
+        <button class="nb-go" onTap={() => { Safari.open(url); }}>下載</button>
+        <button class="nb-x" aria-label="先不要" onTap={() => { this.settings.storeOff = Date.now(); saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
+      </div>
+    );
+  }
+  /** iOS App：點片刻的連結直接打開 App（web/shim.ts 的 appUrlOpen，q = 網址的參數）。短連結（/s/代號）先問伺服器當初的參數 */
+  async openAppLink(q: string, short = ""): Promise<void> {
+    if (short) q = await social<{ q: string }>("nowlink-get", { id: short }).then((r) => "?" + String(r.q || "").replace(/^\?/, ""), () => "");
+    if (!q) return void (short && (await this.ui.toast("這個連結打不開，請再試一次")));
+    if (/[?&](tab|fav)=/.test(q)) return this.openPush(q, "");
+    await this.openShared(q);
   }
   /** 首頁最下面的入口：已經從主畫面開啟就不顯示 */
   installEntry(): string {
@@ -10160,7 +10245,7 @@ class App {
             { icon: "check", title: "點右上角的「加入」", text: "名稱可以維持「片刻」。" },
             { icon: "home", title: "從主畫面開啟", text: "主畫面會多一個「片刻」圖示，開起來沒有網址列，像一般的 App。" },
           ]} />
-          <Note text="要用 Safari 才能加到主畫面。收藏影城等設定存在瀏覽器裡：從主畫面開啟的版本是另一份，要重新設一次；兩邊都用 Google 登入的話會自動同步。" />
+          <Note text="要用 Safari 才能加到主畫面。收藏影城等設定存在瀏覽器裡：從主畫面開啟的版本是另一份，要重新設一次；兩邊都登入同一個帳號的話會自動同步。" />
         </>
       );
     } else if (ios) {
@@ -10197,7 +10282,7 @@ class App {
             <div class="nb-ask">
               <div class="nb-ico" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</div>
               <b>接著把片刻加到主畫面</b>
-              <p>從主畫面的圖示開啟就像一般的 App，而且才能開啟通知（收藏的電影開賣、有人回覆或追蹤你）。{ios ? "主畫面的片刻是另一份：第一次打開要再用 Google 登入一次，收藏、看過的片和設定會自動帶回來。" : ""}</p>
+              <p>從主畫面的圖示開啟就像一般的 App，而且才能開啟通知（收藏的電影開賣、有人回覆或追蹤你）。{ios ? "主畫面的片刻是另一份：第一次打開要再登入一次，收藏、看過的片和設定會自動帶回來。" : ""}</p>
             </div>
           </Section>
         ) : welcome && !done ? (
@@ -10381,7 +10466,7 @@ class App {
     const ev = this.calEvent(p, start, end);
     ev.calendar = cal;
     if (!IS_WEB) ev.save(); // 網頁版：按鈕本身就是行事曆檔／Google 日曆的連結
-    addWatchPlan(this.settings, { t: p.movie.title, s: start.getTime(), e: end.getTime(), c: p.cinema.name }); // 散場後提醒記下這一場
+    addWatchPlan(this.settings, { t: p.movie.title, s: start.getTime(), e: end.getTime(), c: p.cinema.name, ...(p.mates && p.mates.length ? { m: p.mates.slice(0, 8) } : {}) }); // 散場後提醒記下這一場
     saveSettings(this.settings);
     this.go(() => this.doneView(p, ev, cal, google));
   }
@@ -12494,10 +12579,14 @@ class App {
     // 連映場：評分、簡介、片刻評分、票房都在各片自己的頁面，這一頁只有連映內容和場次；一般的片則提醒另外有連映場
     const cbIs = comboIs(m.title), cbRow = cbIs ? comboRow(m.title) : null;
     const cbAlso = cbIs ? "" : await this.comboAlso(m.title);
+    // 分享選單的「揪人看」：今天起 7 天內有場次才放（查詢頁只找得到這幾天）；電影頁選的日期都在 7 天後時，先選最近有場次的那天
+    const week = allDates.filter((x) => x <= addDays(todayTPE(), 6)), meetDays = selDates.filter((x) => week.indexOf(x) >= 0);
+    const meetGo = this.meetOk() && !cbIs && week.length && (d.cinemas.length || cinemaCount) ? () => this.meetFilm(m, meetDays.length ? meetDays : week.slice(0, 1)) : undefined;
+    if (meetGo) this.meetFilmTip();
     return (
       <Page title={cbRow ? cbRow.t : m.title} subtitle={cbIs ? undefined : m.en && m.en !== m.title ? m.en : undefined} ptr onBack={() => this.back()}>
         {/* 頂欄：捲動後出現中文片名，下面一行是英文片名（副標題）。順序：電影資料（片名、評分）→ 查場次的主按鈕 → 片刻評分卡 → 劇情簡介 → 票房、場次 */}
-        {this.hero(x, m.title, this.infoLines({ title: m.title, orig: m.en, genres: genreList, runtime: runtimeLabel(m.title, d.release || m.release, runtime), rating: m.rating || d.rating, show: [(status === "soon" || pre) && relText ? "" : STATUS_LABEL[status], { t: relText, nw: true }] }), undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true, share: () => this.shareMovie(m.title, undefined, selDates.length === 1 && selDates[0] !== todayTPE() ? selDates[0] : "") })}
+        {this.hero(x, m.title, this.infoLines({ title: m.title, orig: m.en, genres: genreList, runtime: runtimeLabel(m.title, d.release || m.release, runtime), rating: m.rating || d.rating, show: [(status === "soon" || pre) && relText ? "" : STATUS_LABEL[status], { t: relText, nw: true }] }), undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true, share: () => this.shareMovie(m.title, undefined, selDates.length === 1 && selDates[0] !== todayTPE() ? selDates[0] : "", meetGo) })}
         {cbIs ? null : this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top")}
         {cbIs ? null : this.community(m.title, x.c, d.release || m.release || releaseOf(m.title))}
         {cbIs ? null : this.aboutSection(m.title, about, `簡介來自 ${introSrc}。`, rtOver ? rtOver.note : "", introSrc === "TMDB" ? { TMDB: aboutTmdb } : { 場次通: twMovieUrl(m.slug) })}
@@ -12734,9 +12823,9 @@ class App {
     return `${SITE_URL}/s?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}${date ? `&d=${date}` : ""}`;
   }
   /** 電影頁的分享鍵：網頁版先問要傳文字和連結、還是做成圖卡（跟貼文的小飛機同一種選單）；連映場和其他版本直接傳文字 */
-  movieShareAsk: { title: string; fest?: FavMovie["fest"]; date: string } | null = null;
-  async shareMovie(title: string, fest?: FavMovie["fest"], date = "") {
-    if (IS_WEB && (ShareSheet as any).movieImage && (fest || !comboIs(title))) { this.movieShareAsk = { title, fest, date }; return; }
+  movieShareAsk: { title: string; fest?: FavMovie["fest"]; date: string; meet?: () => void } | null = null;
+  async shareMovie(title: string, fest?: FavMovie["fest"], date = "", meet?: () => void) {
+    if (IS_WEB && (ShareSheet as any).movieImage && (fest || !comboIs(title))) { this.movieShareAsk = { title, fest, date, meet }; return; }
     await this.shareMovieText(title, fest, date);
   }
   shareMovieDlg(title: string): string {
@@ -12747,9 +12836,10 @@ class App {
       <div class="dlg-wrap">
         <div class="dlg-bg" onTap={close}></div>
         <div class="dlg" role="dialog" aria-modal="true" aria-label="分享這部電影">
-          <div class="dlg-tx"><b>分享這部電影</b><p>傳給片友用文字和連結；發限時動態用圖卡。</p></div>
+          <div class="dlg-tx"><b>分享這部電影</b><p>傳給片友用文字和連結；發限時動態用圖卡。{a.meet ? "想約朋友看，挑幾場讓他們勾能去的。" : ""}</p></div>
           <div class="dlg-act col">
             <button type="button" class="ok" onTap={async () => { close(); await this.shareMovieText(a.title, a.fest, a.date); }}>傳文字和連結</button>
+            {a.meet ? <button type="button" onTap={() => { close(); a.meet!(); }}>揪人看</button> : null}
             <button type="button" onTap={() => { close(); useEvent("mcard"); this.go(() => this.movieCardView(a.title, a.fest, a.date), "產生圖卡…"); }}>分享圖卡</button>
             <button type="button" onTap={close}>取消</button>
           </div>
@@ -12873,6 +12963,23 @@ class App {
       this.settings.cardTourSeen = Date.now(); saveSettings(this.settings);
     }, 1600);
   }
+  /** 電影頁：示範分享選單裡的「揪人看」。看過圖卡的示範才輪到它；已經從結果頁看過揪人示範的不用再看 */
+  meetFilmTipDue = false;
+  meetFilmTip(): void {
+    const s = this.settings;
+    if (!s.cardTourSeen || s.meetFilmTourSeen || s.meetTourSeen || this.meetFilmTipDue || this.tourRan) return;
+    this.meetFilmTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.meetFilmTipDue = false;
+      const G = globalThis as any, D = G.document;
+      if (this.settings.meetFilmTourSeen || this.tourRan || this.stack.length !== depth || this.movieShareAsk) return;
+      if (!D || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(MEET_FILM_TOUR)) return;
+      this.tourRan = true;
+      this.settings.meetFilmTourSeen = Date.now(); saveSettings(this.settings);
+    }, 1600);
+  }
   async shareMovieText(title: string, fest?: FavMovie["fest"], date = "") {
     const url = this.movieLink(title, fest, date);
     const day = date ? dateLabel(date).replace(/ .*$/, "") : "";
@@ -12952,6 +13059,9 @@ class App {
     // 邀請連結（?iv=邀請人的短代號）
     const iv = param("iv").trim().toLowerCase();
     if (INVITE_CODE.test(iv)) { await this.inviteOpen(iv); return; }
+    // 揪人看電影（?mt=代號）
+    const mt = param("mt").trim();
+    if (/^[A-Za-z0-9]{10}$/.test(mt)) { if (!this.restoring) useEvent("meetopen"); this.switchTab("home"); this.go(() => this.meetView(mt), "讀取中…"); return; }
     // 短代號的個人頁連結（?p=…）：先問伺服器這是誰，再開他的個人頁
     const code = param("p").trim().toLowerCase();
     if (/^[a-z0-9]{7}$/.test(code)) {
@@ -13081,6 +13191,355 @@ class App {
     );
   }
 
+  // ── 揪人看電影（使用者定的，2026-12；規則在 web/meet.js）──
+  // 揪的人：結果頁挑 1～5 場（meetWant）或確認行程頁 → meetFormView → 傳連結；朋友打開 meetView 勾能去的 → 揪的人選一場決定 → 同一個連結變成結果
+  meetWant = false; // 正在挑要揪的場次（結果頁直接進勾選）
+  meetSeed = false; // 進勾選時把草稿裡已經有的場次先勾好
+  meetDraft: { shows: MeetShow[]; note: string; at: number; go?: number } | null = null;
+  meetMem: { id: string; at: number; data: MeetData | null; err: string; find: (Hit | "gone" | "")[] | null; form: { sel: number[]; name: string; base: string; why: string; edit: boolean } } | null = null;
+  meetAsk = ""; // 跳出哪個確認框：del／undo／pick:第幾場／kick:哪一筆
+  /** Scriptable 不能登入，不放入口（iOS App 可以登入，2026-12-23 起也有） */
+  meetOk(): boolean { return IS_WEB; }
+  meetLink(id: string): string { return `${SITE_URL}/s?mt=${id}`; }
+  meetWhen(s: MeetShow): string { return planWhen({ t: s.f, s: s.s, e: s.e, c: "" }).label; }
+  meetPlace(s: MeetShow): string { const id = cinemaNowId(s.c), c = this.cinemas.find((x) => x.id === id); return [c ? cinemaLabel(c.name) : "", s.v].filter(Boolean).join("・"); }
+  meetEnd(s: MeetShow): string { return new Date(s.e + 288e5).toISOString().slice(11, 16); }
+  meetHit(h: Hit, title: string): MeetShow {
+    const s = tpeDate(showDay(h.cinema.source, h.date, h.time), h.time).getTime();
+    return { c: h.cinema.id, d: h.day || h.date, t: h.time, f: title, v: tidyLabel(h.version.label), s, e: s + ((h.movie.runtime || 120) + this.settings.ads) * 6e4, i: fidKnown(title) };
+  }
+  meetSame(a: MeetShow, b: MeetShow): boolean { return a.c === b.c && a.s === b.s && a.v === b.v && lbxNorm(a.f) === lbxNorm(b.f); }
+  meetKeep(d: App["meetDraft"]): void { this.meetDraft = d; try { platform().cacheSet("meet-draft.json", d ? JSON.stringify(d) : ""); } catch (_) {} }
+  /** 為了揪人才去登入的：回來直接開剛才那一頁（半小時內） */
+  meetResume(): boolean {
+    if (!this.meetOk()) return false;
+    try {
+      const d = JSON.parse(String(platform().cacheGet("meet-draft.json") || "null"));
+      if (!d || !d.go || Date.now() - d.go > 18e5 || !signedIn()) return false;
+      d.shows = d.shows.filter((x: MeetShow) => x.s > Date.now());
+      this.meetKeep(d.shows.length ? { shows: d.shows, note: d.note, at: d.at } : null);
+      return !!d.shows.length;
+    } catch (_) { return false; }
+  }
+  /** 從頭開始挑場次 */
+  meetStart(): void { this.meetWant = true; this.meetSeed = true; this.go(() => this.nowView()); }
+  /** 從電影頁的分享選單揪：只找這一部，日期照電影頁選的那幾天（查詢頁只有今天起 7 天）、時段整天、不限特殊廳；影城照上次選的範圍。
+   *  原本找場次的條件先記著，下次從首頁「現在可以看」進去時還原，不會一直只找這一部 */
+  meetPrev: { d: string[]; w: string[]; f: string[]; m: App["nowFilms"] } | null = null;
+  meetFilm(m: TwMovie, dates: string[]): void {
+    if (!this.meetPrev) this.meetPrev = { d: this.nowDates, w: this.nowWins, f: this.nowFormats, m: this.nowFilms };
+    this.nowDates = dates; this.nowWins = ["all"]; this.nowFormats = []; this.nowFilms = [{ t: m.title, k: lbxNorm(m.title), m }];
+    this.meetStart();
+  }
+  meetUndo(): void {
+    const p = this.meetPrev;
+    this.meetWant = false; this.meetPrev = null;
+    if (p) { this.nowDates = p.d; this.nowWins = p.w; this.nowFormats = p.f; this.nowFilms = p.m; }
+  }
+  /** 揪人看：確認要傳的場次、寫一句話 */
+  async meetFormView(): Promise<string> {
+    const d = this.meetDraft;
+    if (!d) return <Page title="揪人看" onBack={() => this.back()}><Section><Item title="挑場次" subtitle="勾 1 到 5 場，朋友從連結選能去的" onTap={() => this.meetStart()} /></Section></Page>;
+    const inn = signedIn();
+    if (inn && this.hasProfile === null) await social<{ user: Profile | null }>("me").then((r) => { this.hasProfile = !!r.user; }).catch(() => undefined);
+    if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
+    this.holdFor(() => this.meetDraft === d);
+    const keep = (v?: Record<string, string>) => { if (v && v.mnote !== undefined && v.mnote !== d.note) { d.note = v.mnote; this.meetKeep(d); } };
+    const live = d.shows.filter((x) => x.s > Date.now());
+    const bad = noteHasContact(d.note);
+    const send = async (v: Record<string, string>) => {
+      keep(v);
+      if (!live.length || noteHasContact(d.note)) return;
+      let id = "";
+      try { id = (await social<{ id: string }>("meet-put", { shows: live, note: d.note.trim() })).id; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
+      useEvent("meetnew");
+      this.meetKeep(null); this.meetWant = false; this.nowPicking = false; this.nowPickSet = new Set(); this.meetMem = null; this.meMem = null;
+      this.stack.pop();
+      this.go(() => this.meetView(id), "讀取中…");
+      await this.meetSend(id, live, d.note.trim());
+    };
+    const leave = (v?: Record<string, string>) => { keep(v); this.leaveAsk = "meet"; };
+    const drop = () => { this.meetKeep(null); this.meetWant = false; this.nowPicking = false; this.nowPickSet = new Set(); this.back(); };
+    const login = (v: Record<string, string>) => { keep(v); d.go = Date.now(); this.meetKeep(d); this.recLogin(); };
+    const name = (v: Record<string, string>) => { keep(v); this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(null, true, true)); };
+    const can = inn && this.hasProfile;
+    return (
+      <Page title="揪人看" subtitle={`${live.length} 場`} noTabs onBack={leave}>
+        {this.leaveDlg("meet", { title: can ? "要傳給朋友嗎？" : "要離開嗎？", text: "現在離開的話，這次挑的場次不會傳出去。", ok: can ? "傳給朋友" : "登入後再傳", onOk: can ? send : inn ? name : login, no: "不揪了", onNo: drop, stay: "繼續修改" })}
+        <Section title="挑好的場次" hint="朋友打開連結就能勾能去的，不用登入。最後由你選一場決定。">
+          {live.map((s) => <Item full title={this.meetWhen(s)} subtitle={`${s.f}\n${this.meetPlace(s)}`} chevron={false} action={{ label: "×", hint: `拿掉 ${this.meetWhen(s)} ${s.f}`, onTap: () => { d.shows = live.filter((x) => x !== s); this.meetKeep(d); } }} />)}
+          {live.length < MEET_SHOWS ? <Item title={live.length ? "再加幾場" : "挑場次"} subtitle={live.length ? `最多 ${MEET_SHOWS} 場，可以不同天、不同影城` : "剛才挑的都拿掉了，或已經開演"} accent onTap={() => { if (this.nowPicking && this.stack.length > 1) { this.meetSeed = true; this.back(); } else this.meetStart(); }} /> : null}
+        </Section>
+        <Section title="說一句">
+          <label class="pe-row"><input name="mnote" maxlength="40" autocomplete="off" value={d.note} placeholder="選填，例如：看完去吃火鍋" aria-label="說一句" onInput={(v: Record<string, string>) => keep(v)} /></label>
+        </Section>
+        {bad ? <p class="hint why" role="alert">不能放網址或聯絡方式。</p> : null}
+        {can ? <button class={"nq-gobtn mt-go" + (live.length && !bad ? "" : " off")} onTap={send}><span>傳給朋友</span></button>
+          : <><button class="nq-gobtn mt-go" onTap={inn ? name : login}><span>{inn ? "取一個暱稱，再傳給朋友" : "登入，再傳給朋友"}</span></button><p class="hint">{inn ? "朋友才知道是誰揪的。" : "登入才能收到朋友的回覆、決定場次。挑好的場次會留著。"}</p></>}
+      </Page>
+    );
+  }
+  /** 把連結傳出去（決定後傳的是結果） */
+  async meetSend(id: string, shows: MeetShow[], note: string, pick?: MeetShow, who: string[] = []): Promise<void> {
+    const one = new Set(shows.map((x) => x.f)).size === 1;
+    const lines = pick
+      ? [`決定了：《${pick.f}》`, `${this.meetWhen(pick)} ${this.meetPlace(pick)}`, who.length ? `會去的：${who.join("、")}` : "", "看詳細、加入行事曆：", this.meetLink(id)]
+      : [`揪你看${one ? `《${shows[0].f}》` : "電影"}`, note, `${shows.length} 個場次，勾你能去的（不用登入）：`, this.meetLink(id)];
+    await ShareSheet.present([lines.filter(Boolean).join("\n")]);
+  }
+  /** 跟最新場次比對：找得到的回那一場、影城那天有場次卻沒有這一場的回 "gone"、讀不到的回空的（不亂說取消） */
+  async meetFind(shows: MeetShow[]): Promise<(Hit | "gone" | "")[]> {
+    const out: (Hit | "gone" | "")[] = shows.map(() => "" as const);
+    const by = new Map<string, number[]>();
+    shows.forEach((s, i) => { if (s.s > Date.now()) { const k = `${cinemaNowId(s.c)}|${s.d}`; by.set(k, [...(by.get(k) || []), i]); } });
+    await Promise.all(Array.from(by, async ([k, idx]) => {
+      const [cid, day] = k.split("|"), cinema = this.cinemas.find((x) => x.id === cid);
+      if (!cinema) return;
+      // 凌晨場：各來源記在營業日或實際那天，兩天都查，用開演的時間點比對
+      const days = idx.some((i) => isLate(shows[i].t)) ? [addDays(day, -1), day] : [day];
+      const r = await findShowtimesMulti([{ cinema, km: null }], days, ["all"]).catch(() => null);
+      if (!r || r.failed.length || !r.hits.some((h) => h.day === day)) return;
+      for (const i of idx) {
+        const s = shows[i];
+        const at = r.hits.filter((h) => tpeDate(showDay(h.cinema.source, h.date, h.time), h.time).getTime() === s.s && (lbxNorm(h.movie.title) === lbxNorm(s.f) || sameMovieKey(h.movie.title) === sameMovieKey(s.f) || (!!s.i && fidKnown(h.movie.title) === s.i)));
+        out[i] = at.find((h) => tidyLabel(h.version.label) === s.v) || at[0] || "gone";
+      }
+    }));
+    return out;
+  }
+  meetPickOf(s: MeetShow, hit: Hit, mates: string[]): Pick {
+    return { cinema: hit.cinema, address: hit.ctx.address || hit.cinema.address || "", booking: hit.ctx.booking, sourceUrl: hit.ctx.sourceUrl, date: hit.date, movie: hit.movie, version: hit.version, time: hit.time, mates };
+  }
+  /** 揪人的連結打開的那一頁：朋友勾能去的、揪的人看結果、決定之後變成結果 */
+  async meetView(id: string): Promise<string> {
+    const now = Date.now();
+    if (!this.meetMem || this.meetMem.id !== id || (!this.rerendering && now - this.meetMem.at > 60e3)) {
+      const old = this.meetMem && this.meetMem.id === id ? this.meetMem : null;
+      const got = await social<MeetData>("meet-get", { id, d: deviceId() }).then((data) => ({ data, err: "" }), (e) => ({ data: null, err: String((e as Error)?.message || e) }));
+      if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
+      if (old && !got.data && old.data) old.at = now; // 重讀不到：先留著上一份
+      else this.meetMem = { id, at: now, data: got.data, err: got.err, find: old ? old.find : null, form: old ? old.form : { sel: [], name: "", base: "", why: "", edit: false } };
+    }
+    const mem = this.meetMem!, x = mem.data;
+    if (!x) return <Page title="揪人看" onBack={() => this.back()}><Section><Note text={/找不到|not found|連不上/.test(mem.err) && !/連不上/.test(mem.err) ? "這次揪人已經結束，或揪的人刪掉了。" : "打不開這次揪人。可能已經結束、被刪掉，或現在連不上網路，等一下再試一次。"} /></Section></Page>;
+    this.pageRoute = `mt=${id}`;
+    if (!mem.find) {
+      const job = this.meetFind(x.shows).catch(() => x.shows.map(() => "" as const));
+      const r = await Promise.race([job, sleep(1800).then(() => null)]);
+      if (r) mem.find = r; else { mem.find = x.shows.map(() => ""); this.late = [job.then((f) => { mem.find = f; })]; } // 慢的先畫，讀好再補
+    }
+    const find = mem.find, form = mem.form, mine = x.ans.find((a) => a.me), set = x.shows[x.pick];
+    const films = Array.from(new Set(x.shows.map((s) => s.f))), solo = films.length === 1;
+    const thumb = await this.listThumbs((set ? [set.f] : films).map((f) => ({ key: "mt|" + f, job: () => moviePoster(f) })), 400);
+    const over = (s: MeetShow) => s.s <= Date.now();
+    const act = async (op: string, body: Record<string, unknown> = {}, ok = ""): Promise<boolean> => {
+      try { mem.data = await social<MeetData>(op, { id, d: deviceId(), ...body }); mem.at = Date.now(); if (ok) await this.ui.toast(ok); return true; } catch (e) { form.why = String((e as Error)?.message || e); await this.ui.toast(form.why); return false; }
+    };
+    const can = (i: number) => x.ans.filter((a) => a.picks.indexOf(i) >= 0);
+    const nameOf = (a: MeetAns) => (a.me ? "你" : a.name);
+    const byName = x.own ? "你" : x.by.name;
+    const state = (s: MeetShow, i: number) => (over(s) ? "已經開演" : find[i] === "gone" ? "目前查不到這一場，可能改時間或取消" : "");
+    const filmHead = (f: string) => { const t = find.map((r, i) => (r && r !== "gone" && x.shows[i].f === f ? r : null)).find(Boolean); return <Item head thumb={thumb("mt|" + f)} title={f} subtitle={x.note && solo ? x.note : undefined} chevron={!!t} onTap={() => { this.openTitle(f).catch(() => undefined); }} />; };
+    const ask = this.meetAsks(id, x, act);
+    const mem12 = (v?: Record<string, string>) => { if (v && v.mname !== undefined) form.name = v.mname; };
+    const nameBox = x.me ? null : (
+      <Section title="你的名字"><label class="pe-row"><input name="mname" id="mt-name" maxlength="12" autocomplete="off" value={form.name} placeholder="大家認得出來的名字，最多 12 個字" aria-label="你的名字" onInput={(v: Record<string, string>) => mem12(v)} /></label></Section>
+    );
+    const whyBox = form.why ? <p class="hint why" role="alert" data-jump="mt-name">{esc(form.why)}{/。$/.test(form.why) ? "" : "。"}</p> : null;
+    const reply = async (v: Record<string, string> | undefined, picks: number[]) => {
+      mem12(v); form.why = "";
+      if (!x.me && !form.name.trim()) { form.why = "填一下你的名字，大家才知道是誰。"; return; }
+      if (await act("meet-ans", { name: form.name.trim(), picks, ...(picks.length ? {} : { no: 1 }) }, mine ? "回覆改好了" : "回覆好了")) { if (!mine) useEvent("meetans"); form.edit = false; form.why = ""; form.base = ""; (globalThis as any).setTimeout(() => (globalThis as any).scrollTo(0, 0), 80); } // 畫面換成結果：回到最上面
+    };
+    const sig = () => JSON.stringify([form.sel.slice().sort(), form.name.trim()]);
+
+    // ── 決定了 ──
+    if (set) {
+      const i = x.pick, go = can(i), names = [x.by.name, ...go.map((a) => a.name)], hit = find[i];
+      const mates = x.ans.filter((a) => a.mf && a.picks.indexOf(i) >= 0).map((a) => a.name).concat(x.bmf ? [x.by.name] : []);
+      const p = hit && hit !== "gone" ? this.meetPickOf(set, hit, mates) : null;
+      const other = mine ? mine.picks.filter((n) => n !== i) : [];
+      const inGo = !!mine && mine.picks.indexOf(i) >= 0;
+      const ended = Date.now() > set.e;
+      return (
+        <Page title="揪人看" onBack={() => this.back()}>
+          {ask}
+          <Section hint={ended ? undefined : "決定不等於訂到票，座位和時間以影城為準。"}>
+            <div class="done-hd mt-set">
+              <div class="done-ok">{lucide("circle-check", 18, "lead")}{ended ? "這一場演完了" : "決定了"}</div>
+              <div class="done-t">{esc(this.meetWhen(set))}</div>
+              <div class="done-l">{esc(this.meetPlace(set))}</div>
+              {p && p.movie.runtime ? <div class="done-l">散場大約 {this.meetEnd(set)}</div> : null}
+              {state(set, i) && !ended ? <div class="done-l mt-bad">{state(set, i)}</div> : null}
+            </div>
+            {filmHead(set.f)}
+            {p && p.address ? this.addressItem(p.cinema.name, p.address) : null}
+          </Section>
+          {p ? <Button label="加入行事曆" onTap={() => { this.runtime = p.movie.runtime; this.seat = hallOf(p.version.label); this.go(() => this.confirmView(p)); }} /> : null}
+          {p && !over(set) ? <Button label="到影城訂票" kind="secondary" onTap={async () => Safari.open(await bookingUrl(p))} /> : null}
+          {x.own ? <Button label="把結果傳給大家" kind={p ? "secondary" : undefined} onTap={() => this.meetSend(id, x.shows, x.note, set, names)} /> : null}
+          <Section title={`會去的 ${names.length} 位`}>
+            {[{ name: x.by.name, user: x.by, own: 1 } as any, ...go].map((a: any) => <div class="item iv-row">{this.meetFace(a)}<span class="iv-n">{a.user ? this.nameMark(a.name, a.user) : esc(a.name)}</span><span class="iv-d">{a.own ? "揪的人" : a.me ? "你" : ""}</span></div>)}
+          </Section>
+          {x.own || over(set) ? null : inGo ? <Button label="臨時不能去" kind="secondary" onTap={(v: Record<string, string>) => reply(v, other)} /> : (
+            <>{mine ? null : nameBox}{whyBox}{mine ? null : <p class="hint">{x.me ? `會用你的暱稱「${esc(x.me)}」回覆。` : ""}拿到連結的人都看得到大家的名字和勾了哪幾場。</p>}<Button label={mine ? "我又可以去了" : "我也要去"} kind="secondary" onTap={(v: Record<string, string>) => reply(v, [...other, i])} /></>
+          )}
+          {x.own ? <Section>{over(set) ? null : <Item title="改選別場" subtitle="收回決定，大家的回覆都留著" onTap={() => { this.meetAsk = "undo"; }} />}<Item title="刪除這次揪人" danger chevron={false} onTap={() => { this.meetAsk = "del"; }} /></Section> : mine ? this.meetNext(x) : null}
+        </Page>
+      );
+    }
+
+    // ── 朋友：勾能去的 ──
+    const allOver = x.shows.every(over);
+    if (!x.own && (!mine || form.edit) && !allOver) {
+      if (!form.base) { form.sel = mine ? mine.picks.slice() : []; form.name = mine && !x.me ? mine.name : form.name; form.base = sig(); }
+      this.holdFor(() => !!this.meetMem && this.meetMem.id === id && !!form.base && sig() !== form.base);
+      const n = form.sel.filter((i) => !over(x.shows[i])).length;
+      const flip = (i: number) => (v: Record<string, string>) => { mem12(v); form.sel = form.sel.indexOf(i) >= 0 ? form.sel.filter((y) => y !== i) : [...form.sel, i]; };
+      const row = (s: MeetShow, i: number) => {
+        const st = state(s, i), who = can(i).filter((a) => !a.me).map((a) => a.name);
+        const sub = [this.meetPlace(s), st, who.length ? `${who.join("、")} 可以` : ""].filter(Boolean).join("\n");
+        return <Item full check={form.sel.indexOf(i) >= 0} chevron={false} muted={over(s)} title={this.meetWhen(s)} subtitle={sub} onTap={over(s) ? undefined : flip(i)} />;
+      };
+      const out = () => { form.base = ""; form.edit = false; form.sel = []; form.why = ""; this.back(); };
+      const leave = (v?: Record<string, string>) => { mem12(v); if (n && sig() !== form.base) { this.leaveAsk = "meetans"; return; } if (mine) { form.edit = false; form.base = ""; form.why = ""; } else out(); };
+      return (
+        <Page title={mine ? "改回覆" : "揪人看"} noTabs onBack={leave}>
+          {this.leaveDlg("meetans", { title: "要送出嗎？", text: `現在離開的話，${byName}不會知道你能去哪幾場。`, ok: "送出", onOk: (v) => reply(v, form.sel), no: "不送了", onNo: () => { if (mine) { form.edit = false; form.base = ""; } else out(); }, stay: "繼續勾" })}
+          <div class="mt-by">{this.meetFace({ name: x.by.name, user: x.by } as any)}<div><b>{esc(x.by.name)}揪你看電影</b><span>{x.note && !solo ? esc(x.note) : "勾你能去的場次，可以勾好幾場"}</span></div></div>
+          {films.map((f) => <Section>{filmHead(f)}{x.shows.map((s, i) => (s.f === f ? row(s, i) : null))}</Section>)}
+          {nameBox}
+          {whyBox}
+          {x.me ? <p class="hint">會用你的暱稱「{esc(x.me)}」回覆。</p> : null}
+          <p class="hint">拿到連結的人都看得到大家的名字和勾了哪幾場。最後一場過後 7 天全部刪除。</p>
+          <button class={"nq-gobtn mt-go" + (n ? "" : " off")} onTap={async (v: Record<string, string>) => { if (!n) { mem12(v); form.why = "先勾能去的場次，都不能去就按「都不行」。"; return; } await reply(v, form.sel); }}><span>{n ? `這 ${n} 場可以` : "先勾能去的場次"}</span></button>
+          <Button label="都不行" kind="secondary" onTap={(v: Record<string, string>) => reply(v, [])} />
+        </Page>
+      );
+    }
+
+    // ── 結果（揪的人、回覆過的朋友）──
+    const order = x.shows.map((s, i) => ({ s, i, who: can(i) })).sort((a, b) => Number(over(a.s)) - Number(over(b.s)) || b.who.length - a.who.length || a.s.s - b.s.s);
+    const no = x.ans.filter((a) => !a.picks.length);
+    return (
+      <Page title="揪人看" onBack={() => this.back()}>
+        {ask}
+        <div class="mt-by">{x.own ? <span class="ico lu-i">{lucide("users", 24)}</span> : this.meetFace({ name: x.by.name, user: x.by } as any)}<div>
+          <b>{x.own ? (x.ans.length ? `${x.ans.length} 位回覆了` : "等朋友回覆") : mine ? "你回覆好了" : "場次都開演了"}</b>
+          <span>{x.own ? (x.ans.length ? `加上你一共 ${x.ans.length + 1} 位` : "把連結傳到群組，有人回覆會通知你") : mine ? `等 ${esc(x.by.name)} 決定，再打開這個連結就看得到結果` : "這次揪人沒有決定場次"}</span></div></div>
+        {solo ? <Section>{filmHead(films[0])}</Section> : x.note ? <Section><Note text={x.note} /></Section> : null}
+        <Section title={x.ans.length ? "最多人能去的排前面" : "場次"}>
+          {order.map(({ s, i, who }) => (
+            <div class={"item mt-row" + (over(s) ? " muted" : "")}>
+              <div class="body"><div class="title">{esc(this.meetWhen(s))}</div>
+                <div class="sub">{esc([solo ? "" : s.f, this.meetPlace(s)].filter(Boolean).join("｜"))}</div>
+                {state(s, i) ? <div class="sub mt-bad">{state(s, i)}</div> : null}
+                {x.ans.length ? <div class="sub">{esc([byName, ...who.map(nameOf)].join("、"))}</div> : null}</div>
+              {x.ans.length ? <b class="mt-n">{who.length + 1} 位</b> : null}
+            </div>
+          ))}
+          {no.length ? <Note text={`都不行：${no.map(nameOf).join("、")}`} /> : null}
+        </Section>
+        {x.own ? (
+          <>
+            {allOver || !x.ans.length ? null : <Button label="選一場決定" onTap={() => this.go(() => this.meetPickView(id))} />}
+            {allOver ? null : <Button label={x.ans.length ? "再傳一次連結" : "傳給朋友"} kind={x.ans.length ? "secondary" : undefined} onTap={() => this.meetSend(id, x.shows, x.note)} />}
+            {x.ans.length ? <Section title="回覆的人">{x.ans.map((a) => <div class="item iv-row">{this.meetFace(a)}<span class="iv-n">{a.user ? this.nameMark(a.name, a.user) : esc(a.name)}</span><button class="ac-btn" aria-label={`拿掉 ${a.name} 的回覆`} onTap={() => { this.meetAsk = "kick:" + a.id; }}>拿掉</button></div>)}</Section> : null}
+            <Section hint="最後一場過後 7 天會自動刪除。"><Item title="刪除這次揪人" danger chevron={false} onTap={() => { this.meetAsk = "del"; }} /></Section>
+          </>
+        ) : mine ? (
+          <>
+            {allOver ? null : <Section><Item title="改回覆" onTap={() => { form.edit = true; form.base = ""; form.why = ""; }} /><Item title="刪掉我的回覆" danger chevron={false} onTap={() => { this.meetAsk = "mine"; }} /></Section>}
+            {this.meetNext(x)}
+          </>
+        ) : null}
+      </Page>
+    );
+  }
+  /** 揪人頁的頭像：有登入的用本人的，其他人只有名字的第一個字（不會被當成某位片友） */
+  meetFace(a: { name: string; user?: Profile }): string {
+    return a.user ? this.avatar(a.user) : <span class="av anon" aria-hidden="true">{esc(Array.from(a.name)[0] || "？")}</span>;
+  }
+  /** 回覆完才放的兩個小選項 */
+  meetNext(x: MeetData): string {
+    if (!this.meetOk()) return "";
+    const join = () => {
+      try { platform().cacheSet("meet-from.txt", String(Date.now())); } catch (_) {}
+      if (!x.code) { this.pfHist = null; this.go(() => this.profileEditView(null, true, true)); return; }
+      inviteHold(x.code);
+      this.go(() => this.inviteFriendView(x.code!, { user: x.by, n: 0, goal: 10 }));
+    };
+    return (
+      <Section title="你也可以">
+        <Item title="我也要揪人" subtitle="挑幾場，傳給你的朋友" onTap={() => { if (x.code) inviteHold(x.code); if (inAppName() && !signedIn()) join(); else { this.meetUndo(); this.meetStart(); } }} />
+        {x.me ? null : <Item title="記下看過的片" subtitle="登入後，哪天看、在哪看、跟誰看都留著" onTap={join} />}
+      </Section>
+    );
+  }
+  meetAsks(id: string, x: MeetData, act: (op: string, body?: Record<string, unknown>, ok?: string) => Promise<boolean>): string {
+    const k = this.meetAsk, close = () => { this.meetAsk = ""; };
+    if (k === "del") return this.askDlg({ title: "刪除這次揪人？", text: "大家的回覆會一起刪掉，連結也打不開了。不能復原。", ok: "刪除", onCancel: close, onOk: async () => {
+      close();
+      try { await social("meet-del", { id }); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
+      this.meetMem = null; this.meMem = null; this.back(); await this.ui.toast("已刪除");
+    } });
+    if (k === "undo") return this.dialog({ title: "收回決定，改選別場？", lines: ["大家的回覆都留著。已經看到結果的人要再通知一次。"], ok: "改選別場", cancel: "先不要", onCancel: close, onOk: async () => { close(); await act("meet-pick", { n: -1 }); } });
+    if (k === "mine") return this.askDlg({ title: "刪掉你的回覆？", text: "你的名字和勾的場次都會拿掉。不能復原。", ok: "刪掉", onCancel: close, onOk: async () => { close(); if (await act("meet-unans", {}, "已刪掉")) this.meetMem!.form = { sel: [], name: "", base: "", why: "", edit: false }; } });
+    const a = k.startsWith("kick:") ? x.ans.find((y) => y.id === Number(k.slice(5))) : null;
+    if (a) return this.askDlg({ title: `拿掉${a.name}的回覆？`, text: "勾的場次會一起拿掉，不能復原。對方還是可以從連結再回覆一次。", ok: "拿掉", onCancel: close, onOk: async () => { close(); await act("meet-kick", { aid: a.id }, "已拿掉"); } });
+    return "";
+  }
+  /** 選一場決定（單選頁：點一場、確認後回上一頁） */
+  meetPickView(id: string): string {
+    const mem = this.meetMem, x = mem && mem.id === id ? mem.data : null;
+    if (!mem || !x) { this.back(); return this.stack[this.stack.length - 1]() as string; }
+    const solo = new Set(x.shows.map((s) => s.f)).size === 1;
+    const n = (i: number) => x.ans.filter((a) => a.picks.indexOf(i) >= 0).length + 1;
+    const at = this.meetAsk.startsWith("pick:") ? Number(this.meetAsk.slice(5)) : -1, s = x.shows[at];
+    const rows = x.shows.map((y, i) => ({ y, i })).filter(({ y }) => y.s > Date.now()).sort((a, b) => n(b.i) - n(a.i) || a.y.s - b.y.s);
+    return (
+      <Page title="選一場決定" noTabs onBack={() => { this.meetAsk = ""; this.back(); }}>
+        {s ? this.dialog({ title: "就這一場？", lines: [`${this.meetWhen(s)}　${this.meetPlace(s)}。連結會變成結果，有登入的朋友會收到通知。`], ok: "就這場", cancel: "先不要", onCancel: () => { this.meetAsk = ""; }, onOk: async () => {
+          this.meetAsk = "";
+          try { mem.data = await social<MeetData>("meet-pick", { id, n: at, d: deviceId() }); mem.at = Date.now(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
+          this.back(); await this.ui.toast("決定了，把結果傳給大家");
+        } }) : null}
+        <Section hint="決定不等於訂到票，先看一下還有沒有位子。">
+          {rows.map(({ y, i }) => <Item full title={this.meetWhen(y)} subtitle={[solo ? "" : y.f, this.meetPlace(y), mem.find && mem.find[i] === "gone" ? "目前查不到這一場，可能改時間或取消" : ""].filter(Boolean).join("\n")} right={`${n(i)} 位`} onTap={() => { this.meetAsk = "pick:" + i; }} />)}
+        </Section>
+      </Page>
+    );
+  }
+  /** 我揪的、我回覆過的（「我」頁有的時候才出現入口） */
+  async meetListView(): Promise<string> {
+    const r = await social<{ list: MeetRow[] }>("meet-mine").catch(() => null);
+    const now = Date.now(), list = r ? r.list : [];
+    const row = (m: MeetRow) => <Item title={m.f || "看電影"} subtitle={[m.own ? "你揪的" : `${m.by}揪的`, m.pick ? `決定 ${this.meetWhen(m.pick)}` : m.end < now ? "場次都過了" : `${m.sn} 場・${m.n} 位回覆`].join("・")} onTap={() => this.go(() => this.meetView(m.id), "讀取中…")} />;
+    return (
+      <Page title="揪人看" onBack={() => this.back()}>
+        {!r ? <Note kind="warn" text="暫時連不上，請稍後再試。" /> : list.length ? <Section hint="最後一場過後 7 天會自動刪除。">{list.map(row)}</Section> : <Section><Note text="目前沒有進行中的揪人。" /></Section>}
+        <Button label="揪人看" kind="secondary" onTap={() => { this.meetUndo(); this.meetStart(); }} />
+      </Page>
+    );
+  }
+  /** 第一次在找場次的結果頁：示範怎麼揪人（寫法照 cardTip；同一次打開只出現一段示範） */
+  meetTipDue = false;
+  meetTip(): void {
+    if (!this.meetOk() || this.settings.meetTourSeen || this.meetTipDue || this.tourRan) return;
+    this.meetTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.meetTipDue = false;
+      const G = globalThis as any, D = G.document;
+      if (this.settings.meetTourSeen || this.tourRan || this.stack.length !== depth || this.nowPicking || this.nowShareOpen) return;
+      if (D && ((D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh"))) return;
+      if (!D || !D.querySelector("#root .page .fav.share") || !D.querySelector("#root .page .now-hit")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(MEET_TOUR)) return;
+      this.tourRan = true;
+      this.settings.meetTourSeen = Date.now(); saveSettings(this.settings);
+    }, 1400);
+  }
+
   // ── 現在有什麼可以看 ──
   // 四個條件都可以複選（點一下選、再點一下取消）
   nowDates: string[] = []; // 空 = 今天
@@ -13183,6 +13642,7 @@ class App {
     const go = () => this.go(() => this.nowResultsView(selDates, selWins), "正在查詢各影城的場次…");
     return (
       <Page title="現在有什麼可以看" onBack={() => this.back()}>
+        {this.meetWant ? <Note text={`先找場次，再勾 1 到 ${MEET_SHOWS} 場揪朋友。`} /> : null}
         <div class="nq-lab">日期<em>可以選好幾天</em></div>
         <div class="nq-days">{dates.map(day)}</div>
         <div class="nq-lab">開演時段<em>可以選好幾個</em></div>
@@ -13385,6 +13845,8 @@ class App {
     const picks = shared && shared.shows ? shared.shows : null;
     const pickKeys = new Set((picks || []).map((x) => this.nowShowKey(x.c, x.d, x.t, x.f)));
     const hitKey = (h: Hit) => this.nowShowKey(h.cinema.id, h.day || h.date, h.time, h.movie.title);
+    // 揪人：已經開演的不能勾，就不列出來（整天都找的時候，前面會是一長串過去的場次）
+    if (this.meetWant && !picks) { for (const g of linked) g.hits = g.hits.filter((h) => tpeDate(showDay(h.cinema.source, h.date, h.time), h.time).getTime() > Date.now()); linked.splice(0, linked.length, ...linked.filter((g) => g.hits.length)); }
     const byFilm = picks
       ? linked.map((g) => ({ ...g, hits: g.hits.filter((h) => pickKeys.has(hitKey(h)) || (g.movie ? pickKeys.has(this.nowShowKey(h.cinema.id, h.day || h.date, h.time, g.movie.title)) : false)) })).filter((g) => g.hits.length)
       : fk.size ? linked.filter((g) => fk.has(lbxNorm(g.title)) || (g.movie && fk.has(lbxNorm(g.movie.title)))) : linked;
@@ -13415,10 +13877,17 @@ class App {
     // 收合：換了查詢條件就全部重新展開
     const foldKey = [dates.join(","), winIds.join(","), JSON.stringify(sc), this.nowFormats.join(","), films.map((f) => f.k).join(","), picks ? "picks" : ""].join("|");
     if (this.nowFoldFor !== foldKey) { this.nowFoldFor = foldKey; this.nowFolded = []; this.nowQuery = ""; this.nowPicking = false; this.nowPickSet = new Set(); }
+    if (this.meetWant && !picks && !this.nowPicking && groups.length) { this.nowPicking = true; this.nowPickSet = new Set(); this.meetSeed = true; }
     const shown = nowFilter(groups, this.nowQuery); // 在結果裡再搜尋（片名、影城、廳別）
     // 勾要分享的場次（挑場次分享）：點一場就勾、再點取消；片名列是「全選這部」
     const picking = this.nowPicking && !picks;
     const pickSet = this.nowPickSet;
+    // 揪人（meetWant）：跟挑場次分享同一種勾法，最多 5 場；草稿裡別的查詢挑的那幾場也算在內
+    const meet = picking && this.meetWant, capN = meet ? MEET_SHOWS : NOW_SHOWS_MAX;
+    const drafted = meet && this.meetDraft ? this.meetDraft.shows.filter((s) => s.s > Date.now()) : [];
+    const allHits = meet ? groups.flatMap((g) => g.hits.map((h) => ({ k: hitKey(h), s: this.meetHit(h, g.title) }))) : [];
+    if (meet && this.meetSeed) { this.meetSeed = false; this.nowPickSet.clear(); for (const x of allHits) if (drafted.some((s) => this.meetSame(s, x.s))) pickSet.add(x.k); }
+    const elsewhere = drafted.filter((s) => !allHits.some((x) => this.meetSame(s, x.s)));
     const folded = (t: string) => !picking && this.nowFolded.indexOf(t) >= 0;
     const allFolded = shown.length > 0 && shown.every((g) => folded(g.title));
     const open = (hit: Hit) => {
@@ -13426,20 +13895,28 @@ class App {
       this.seat = hallOf(hit.version.label);
       this.go(() => this.confirmView({ cinema: hit.cinema, address: hit.ctx.address || hit.cinema.address || "", booking: hit.ctx.booking, sourceUrl: hit.ctx.sourceUrl, date: hit.date, movie: hit.movie, version: hit.version, time: hit.time }));
     };
-    const full = () => { this.ui.toast(`最多勾 ${NOW_SHOWS_MAX} 場`); };
+    const full = () => { this.ui.toast(elsewhere.length ? `最多 ${capN} 場，之前已經挑了 ${elsewhere.length} 場` : `最多勾 ${capN} 場`); };
+    const size = () => pickSet.size + elsewhere.length;
     const flip = (h: Hit) => {
       const k = hitKey(h);
       if (pickSet.has(k)) pickSet.delete(k);
-      else if (pickSet.size >= NOW_SHOWS_MAX) { full(); return; }
+      else if (meet && tpeDate(showDay(h.cinema.source, h.date, h.time), h.time).getTime() <= Date.now()) { this.ui.toast("這一場已經開演了"); return; }
+      else if (size() >= capN) { full(); return; }
       else pickSet.add(k);
     };
     const allOn = (g: (typeof groups)[number]) => g.hits.length > 0 && g.hits.every((h) => pickSet.has(hitKey(h)));
     const flipAll = (g: (typeof groups)[number]) => {
       if (allOn(g)) { g.hits.forEach((h) => pickSet.delete(hitKey(h))); return; }
-      for (const h of g.hits) { if (pickSet.has(hitKey(h))) continue; if (pickSet.size >= NOW_SHOWS_MAX) { full(); break; } pickSet.add(hitKey(h)); }
+      for (const h of g.hits) { if (pickSet.has(hitKey(h))) continue; if (size() >= capN) { full(); break; } pickSet.add(hitKey(h)); }
     };
     const pickedHits = groups.flatMap((g) => g.hits.filter((h) => pickSet.has(hitKey(h))).map((h) => ({ g, h })));
-    const stopPick = () => { this.nowPicking = false; this.nowPickSet = new Set(); };
+    const stopPick = () => { this.nowPicking = false; this.nowPickSet = new Set(); this.meetWant = false; };
+    const meetNext = () => {
+      const seen = new Set<string>(), shows = [...elsewhere, ...allHits.filter((x) => pickSet.has(x.k) && !seen.has(x.k) && !!seen.add(x.k)).map((x) => x.s)].filter((s) => s.s > Date.now()).sort((a, b) => a.s - b.s).slice(0, MEET_SHOWS);
+      if (!shows.length) return;
+      this.meetKeep({ shows, note: this.meetDraft ? this.meetDraft.note : "", at: Date.now() });
+      this.go(() => this.meetFormView());
+    };
     const sharePicks = async () => {
       if (!pickedHits.length) return;
       const shows: NowShow[] = pickedHits.map(({ g, h }) => ({ c: h.cinema.id, d: h.day || h.date, t: h.time, f: g.title }));
@@ -13452,20 +13929,22 @@ class App {
       await ShareSheet.present([lines.join("\n")]);
     };
     const leavePick = () => { if (pickSet.size) { this.leaveAsk = "nowpick"; return; } stopPick(); };
-    const pickN = pickSet.size;
+    const pickN = meet ? size() : pickSet.size;
+    const pickGo = meet ? meetNext : sharePicks;
     const shareBtn = picking
-      ? <button class={"bar-save" + (pickN ? "" : " off")} onTap={sharePicks}>分享</button>
+      ? <button class={"bar-save" + (pickN ? "" : " off")} onTap={pickGo}>{meet ? "下一步" : "分享"}</button>
       : IS_WEB && !picks ? <span class="bar-acts"><button class="fav share" aria-label="分享找到的場次" onTap={() => { this.nowShareOpen = true; this.nowShareAnim = true; }}>{SHARE_ICON}</button></span> : undefined;
+    if (!shared && !picking && groups.length) this.meetTip();
     const fullView = () => { if (shared && shared.full) { this.nowApplyLink(shared.full, true); this.go(() => this.nowResultsView(this.nowDates, this.nowWins), "正在查詢各影城的場次…"); } };
     const lostRow = (x: NowShow) => {
       const c = this.cinemas.find((y) => y.id === x.c);
       return <Item muted title={`${dayOf(x.d)} ${x.t}${isLate(x.t) ? "（凌晨）" : ""}　${c ? c.name : x.c}`} subtitle={x.d < todayTPE() ? "這一場已經過了" : "這一場已經找不到（可能改時間或取消）"} chevron={false} />;
     };
     return (
-      <Page title={picking ? "挑要分享的場次" : picks ? "片友挑的場次" : multiLabel(dates, winIds)} subtitle={picking ? (pickN ? `已選 ${pickN} 場` : "還沒選") : `${showN} 場｜${groups.length} 部電影`} onBack={picking ? leavePick : () => this.back()}
+      <Page title={picking ? (meet ? "挑要揪的場次" : "挑要分享的場次") : picks ? "片友挑的場次" : multiLabel(dates, winIds)} subtitle={picking ? (pickN ? `已選 ${pickN} 場` : "還沒選") : `${showN} 場｜${groups.length} 部電影`} onBack={picking ? leavePick : () => this.back()}
         backLabel={picking ? "取消" : undefined}
         right={shareBtn}>
-        {picking ? this.leaveDlg("nowpick", { title: "要分享勾的場次嗎？", text: "現在離開的話，這次勾的場次不會分享出去。", ok: "分享", onOk: sharePicks, no: "不分享了", onNo: stopPick, stay: "繼續挑" }) : null}
+        {picking ? this.leaveDlg("nowpick", meet ? { title: "要用這幾場揪人嗎？", text: "現在離開的話，這次勾的場次不會留著。", ok: "下一步", onOk: meetNext, no: "不揪了", onNo: () => { this.meetKeep(null); stopPick(); }, stay: "繼續挑" } : { title: "要分享勾的場次嗎？", text: "現在離開的話，這次勾的場次不會分享出去。", ok: "分享", onOk: sharePicks, no: "不分享了", onNo: stopPick, stay: "繼續挑" }) : null}
         {picks ? (
           <Section>
             <Item icon="🔗" title={`片友挑了這 ${picks.length} 場給你`} subtitle="這是分享的人自己勾的幾場，不是這段時間的全部場次。時間照最新資料核對。" chevron={false} />
@@ -13476,7 +13955,7 @@ class App {
             <Item icon="🔗" title="片友分享的找場次結果" subtitle={`條件照分享的查最新場次，不會改到你自己選的影城。${shared.note ? "\n" + shared.note : ""}`} chevron={false} />
           </Section>
         ) : null}
-        {picking ? <Note text={`勾想分享的場次，最多 ${NOW_SHOWS_MAX} 場。朋友打開只會看到你勾的這幾場。`} /> : null}
+        {picking ? <Note text={meet ? `勾 1 到 ${MEET_SHOWS} 場，可以不同天、不同影城。朋友再從裡面選能去的。${elsewhere.length ? `（之前挑的 ${elsewhere.length} 場也算在內）` : ""}` : `勾想分享的場次，最多 ${NOW_SHOWS_MAX} 場。朋友打開只會看到你勾的這幾場。`} /> : null}
         {/* 完整的查詢條件放在內文（標題列只有一行，複選多了會被截掉） */}
         {picks || picking ? null : <Note text={`${multiDetail(dates, winIds)}\n影城：${scopeLabel}${films.length ? `\n電影：${films.map((f) => f.t).join("、")}` : ""}${this.nowFormats.length ? `\n特殊廳：${this.nowFormats.join("、")}` : ""}`} />}
         {groups.length ? null : <Empty icon="🍿" text={films.length ? (linked.length ? `選的${films.length > 1 ? "這幾部" : "這部"}電影沒有符合的場次（其他電影有 ${linked.length} 部）。` : "選的電影沒有符合的場次，換個時段或範圍試試。") : "沒有符合的場次，換個時段或範圍試試。"} />}
@@ -13499,9 +13978,9 @@ class App {
               title={g.title}
               subtitle={picks ? `${g.hits.length + lostOf(g).length} 場${g.runtime ? `｜${g.runtime} 分鐘` : ""}` : nowGroupLine(g) + (g.movie && !picking ? "\n點片名看電影介紹與所有場次" : "")}
               onTap={g.movie && !picking ? () => this.go(() => this.movieView(g.movie as TwMovie, ""), `讀取《${g.title}》…`) : undefined}
-              action={picks ? undefined : picking ? { label: allOn(g) ? "取消全選" : "全選這部", hint: allOn(g) ? "取消勾這部片的場次" : "勾這部片的全部場次", onTap: () => flipAll(g) } : { label: folded(g.title) ? "▸" : "▾", hint: folded(g.title) ? "展開這部片的場次" : "收合這部片的場次", onTap: () => { this.nowFolded = folded(g.title) ? this.nowFolded.filter((t) => t !== g.title) : [...this.nowFolded, g.title]; } }}
+              action={picks || meet ? undefined : picking ? { label: allOn(g) ? "取消全選" : "全選這部", hint: allOn(g) ? "取消勾這部片的場次" : "勾這部片的全部場次", onTap: () => flipAll(g) } : { label: folded(g.title) ? "▸" : "▾", hint: folded(g.title) ? "展開這部片的場次" : "收合這部片的場次", onTap: () => { this.nowFolded = folded(g.title) ? this.nowFolded.filter((t) => t !== g.title) : [...this.nowFolded, g.title]; } }}
             />
-            {(folded(g.title) ? [] : g.hits).map((hit) => (
+            <div class="now-hit">{(folded(g.title) ? [] : g.hits).map((hit) => (
               <Item
                 check={picking ? pickSet.has(hitKey(hit)) : undefined}
                 chevron={picking ? false : undefined}
@@ -13509,13 +13988,13 @@ class App {
                 subtitle={[hit.version.label, kmLabel(hit.km)].filter(Boolean).join("｜")}
                 onTap={() => (picking ? flip(hit) : open(hit))}
               />
-            ))}
+            ))}</div>
             {picks ? lostOf(g).map(lostRow) : null}
           </Section>
         ))}
         {picking ? (
           <div class="nq-go">
-            <button class={"nq-gobtn" + (pickN ? "" : " off")} onTap={sharePicks}>{pickN ? <span>{`分享 ${pickN} 場`}</span> : <span>先勾要分享的場次</span>}{pickN ? <small>文字＋連結</small> : ""}</button>
+            <button class={"nq-gobtn" + (pickN ? "" : " off")} onTap={pickGo}>{pickN ? <span>{meet ? `用這 ${pickN} 場揪人` : `分享 ${pickN} 場`}</span> : <span>{meet ? "先勾要揪的場次" : "先勾要分享的場次"}</span>}{pickN && !meet ? <small>文字＋連結</small> : ""}</button>
           </div>
         ) : null}
         {failed.length ? <Note kind="warn" text={`有 ${failed.length} 間讀取失敗：${failed.join("、")}`} /> : null}
@@ -13601,7 +14080,8 @@ class App {
             <Section hint={tell || undefined}>
               <Item title="分享連結" subtitle="朋友打開會用最新的場次再查一次" onTap={() => send("link")} />
               <Item title="分享場次文字" subtitle="整理成文字，直接貼進 LINE、訊息" onTap={() => send("text")} />
-              {groups.length ? <Item title="挑場次分享" subtitle="勾幾場想一起看的，只分享這幾場" onTap={() => { this.nowShareOpen = false; this.nowPicking = true; this.nowPickSet = new Set(); }} /> : null}
+              {groups.length && this.meetOk() ? <Item title="揪人看" subtitle="挑 1 到 5 場，朋友勾能去的，你選一場決定" onTap={() => { this.nowShareOpen = false; this.meetWant = true; this.nowPicking = false; }} /> : null}
+              {groups.length ? <Item title="挑場次分享" subtitle="勾幾場想一起看的，只分享這幾場" onTap={() => { this.nowShareOpen = false; this.meetWant = false; this.nowPicking = true; this.nowPickSet = new Set(); }} /> : null}
             </Section>
           </div>
         </div>

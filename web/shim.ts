@@ -1222,6 +1222,22 @@ g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
 
 /** iOS App 的原生外掛（Capacitor 把它們掛在 window.Capacitor.Plugins；網頁版、Android 版沒有） */
 function capPlugin(name: string): any { try { return (SHELL && (window as any).Capacitor?.Plugins?.[name]) || null; } catch (_) { return null; } }
+/** iOS App：點片刻的連結（/s?…、/s/短代號、/?…、/movie/編號、/cinema/代號）直接打開 App，照連結開那一頁（src/main.tsx 的 openAppLink）。只認自己的網域 */
+{
+  const app = capPlugin("App");
+  if (app) try {
+    app.addListener("appUrlOpen", (e: any) => {
+      let u: URL;
+      try { u = new URL(String((e && e.url) || "")); } catch (_) { return; }
+      if (u.protocol !== "https:" || u.origin !== API_BASE) return;
+      const short = /^\/s\/([A-Za-z0-9]{6})$/.exec(u.pathname), mv = /^\/movie\/(tt\d{6,10})$/.exec(u.pathname), cn = /^\/cinema\/([a-z0-9-]{1,40})$/.exec(u.pathname);
+      const q = mv ? `?i=${mv[1]}` : cn ? `?c=${cn[1]}` : u.search;
+      if (!q && !short) return; // 只是首頁：打開 App 就好
+      const f = (window as any).__openAppLink, s = short ? short[1] : "";
+      if (typeof f === "function") f(q, s); else (window as any).__linkPending = { q, short: s }; // App 剛被叫起來、還沒開好
+    });
+  } catch (_) {}
+}
 /** App 版的定位走系統原生的詢問（App 裡的網頁自己問會多跳一次「localhost 想使用你的位置」）。錯誤代碼跟網頁的一樣：1 沒有權限、2 定不到位、3 逾時 */
 async function nativeLocation(): Promise<{ latitude: number; longitude: number }> {
   const geo = capPlugin("Geolocation");
@@ -1432,6 +1448,16 @@ const syncPost = async (path: string, body: Record<string, unknown>): Promise<an
 };
 const newNonce = (): string => { const raw = new Uint8Array(16); crypto.getRandomValues(raw); return Array.from(raw).map((x) => x.toString(16).padStart(2, "0")).join(""); };
 const googleUrl = (nonce: string, origin: string, state = ""): string => "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: origin + "/api/auth/google", response_type: "id_token", scope: "openid email profile", nonce, prompt: "select_account", ...(state ? { state } : {}) }).toString();
+/** 網頁版用 Apple 登入：代號要跟 web/push.js 的 APPLE_WEB_ID 一樣；要拿 email 和名字的話 Apple 規定用表單送回（web/worker.js 的 appleBack） */
+const APPLE_WEB_ID = "com.movietimetw.web";
+const appleUrl = (nonce: string, origin: string): string => "https://appleid.apple.com/auth/authorize?" + new URLSearchParams({ client_id: APPLE_WEB_ID, redirect_uri: origin + "/api/auth/apple", response_type: "code id_token", response_mode: "form_post", scope: "name email", nonce }).toString().replace(/\+/g, "%20");
+/** 網頁版：離開到 Apple／Google 登入，回來由 finish 接著做。記下這次的 nonce、用哪一種、是登入還是連結 */
+const webGo = (p: "apple" | "google", mode: "login" | "link"): Promise<never> => {
+  const nonce = newNonce();
+  lsSet(SY.nonce, `${nonce}|${p}|${mode}`);
+  location.href = p === "apple" ? appleUrl(nonce, location.origin) : googleUrl(nonce, location.origin);
+  return new Promise(() => undefined); // 頁面要離開了，後面的不用做
+};
 /** App 版：開系統的登入視窗拿身分憑證（ios-app 的 SignInPlugin.swift）。Google 登入完由伺服器的 /api/auth/google 交回 App（web/worker.js，state=app） */
 async function shellIdentity(p: "apple" | "google"): Promise<{ idToken: string; nonce: string; code: string; name: string } | "cancel" | "fail"> {
   const plug = capPlugin("SignIn"), nonce = newNonce();
@@ -1451,15 +1477,13 @@ g.__sync = {
   at: () => Number(lsGet(SY.at)) || 0,
   setAt: (at: number) => lsSet(SY.at, String(at || "")),
   login() {
-    if (SHELL) { (window as any).__loginPick?.(); return; } // App 版：先選用 Google 還是 Apple（src/main.tsx 的 loginView）
-    const nonce = newNonce();
-    lsSet(SY.nonce, nonce);
-    location.href = googleUrl(nonce, location.origin);
+    (window as any).__loginPick?.(); // 先選用 Google 還是 Apple（src/main.tsx 的 loginView）
   },
-  /** App 版有哪幾種登入方式（網頁版的 Apple 登入還沒做） */
-  ways: (): ("apple" | "google")[] => (SHELL && capPlugin("SignIn") ? ["apple", "google"] : []),
-  /** App 版登入：成功後重新載入，跟網頁版從 Google 回來走同一條路（finish）。回傳 "ok"／"cancel"／"fail" */
+  /** 有哪幾種登入方式（舊的 App 版沒有登入外掛） */
+  ways: (): ("apple" | "google")[] => (!SHELL || capPlugin("SignIn") ? ["apple", "google"] : []),
+  /** 登入：網頁版離開到 Apple／Google，回來由 finish 完成；App 版成功後重新載入，也走 finish。回傳 "ok"／"cancel"／"fail" */
   async loginWith(p: "apple" | "google"): Promise<string> {
+    if (!SHELL) return webGo(p, "login");
     const id = await shellIdentity(p);
     if (typeof id === "string") return id;
     const r = await syncPost("login", { p, id_token: id.idToken, nonce: id.nonce, code: id.code }).catch(() => null);
@@ -1472,8 +1496,9 @@ g.__sync = {
     location.reload();
     return "ok";
   },
-  /** 把另一種登入方式連結到現在的帳號（App 版）。成功回傳 { ways, data }（data = 那一種原本同步的設定），按了取消回 null，不行就丟出原因 */
+  /** 把另一種登入方式連結到現在的帳號（網頁版會離開頁面，結果由 finish 放在 linkBack）。成功回傳 { ways, data }（data = 那一種原本同步的設定），按了取消回 null，不行就丟出原因 */
   async link(p: "apple" | "google"): Promise<{ ways: any; data: unknown } | null> {
+    if (!SHELL) return webGo(p, "link");
     const id = await shellIdentity(p);
     if (id === "cancel") return null;
     if (typeof id === "string") throw new Error("沒有連結成功，請再試一次");
@@ -1496,22 +1521,31 @@ g.__sync = {
     lsSet(SY.at, "");
     return true;
   },
-  /** 剛從 Google 回來的話，把登入完成：回傳 "ok"／"fail"；不是剛回來回傳 "" */
+  linkBack: null as null | { p: "apple" | "google"; ways?: any; data?: unknown; err?: string },
+  /** 剛從 Google／Apple 回來的話，把登入完成：回傳 "ok"／"fail"／"cancel"；連結另一種登入回來的回傳 "link"（結果在 linkBack）；不是剛回來回傳 "" */
   async finish(): Promise<string> {
     if (SHELL) { let b = ""; try { b = sessionStorage.getItem(SY.back) || ""; sessionStorage.removeItem(SY.back); } catch (_) {} return b && lsGet(SY.token) ? "ok" : ""; }
     const h = new URLSearchParams(location.hash.replace(/^#/, ""));
     const idToken = h.get("id_token"), err = h.get("error");
     if (!idToken && !err) return "";
     history.replaceState(null, "", location.pathname + location.search); // 憑證不留在網址上
-    const nonce = lsGet(SY.nonce);
+    const [nonce, how, mode] = lsGet(SY.nonce).split("|"), p = how === "apple" ? "apple" : "google"; // 換版之前記的只有 nonce：是 Google 登入
     lsSet(SY.nonce, "");
+    const cancel = err === "access_denied" || err === "user_cancelled_authorize";
+    const more = p === "apple" ? { code: h.get("code") || "", back: location.origin + "/api/auth/apple" } : {};
+    if (mode === "link" && lsGet(SY.token)) {
+      const r = idToken ? await syncPost("link", { token: lsGet(SY.token), p, id_token: idToken, nonce, ...more }).catch(() => null) : null;
+      this.linkBack = r && r.ok ? { p, ways: r.ways, data: r.data } : { p, err: cancel ? "" : (r && r.error !== "not signed in" && r.error) || "沒有連結成功，請再試一次" };
+      return "link";
+    }
+    if (cancel) return "cancel";
     if (!idToken || !nonce) return "fail";
     try {
-      const r = await syncPost("login", { id_token: idToken, nonce });
+      const r = await syncPost("login", { p, id_token: idToken, nonce, ...more });
       if (!r || !r.token) return "fail";
       lsSet(SY.token, r.token);
       lsSet(SY.email, emailOf(idToken));
-      lsSet(SY.name, nameOf(idToken));
+      lsSet(SY.name, (h.get("name") || "").slice(0, 60) || nameOf(idToken));
       lsSet(SY.at, "");
       return "ok";
     } catch (_) { return "fail"; }

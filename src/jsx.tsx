@@ -158,6 +158,10 @@ function TabBarView(): string {
   );
 }
 
+/** 放在每一頁內容最上面的一條（網頁版的「下載 App」）：要不要放由 src/main.tsx 的 storeBar 決定 */
+let pageTop: (() => string) | null = null;
+export const setPageTop = (f: (() => string) | null): void => { pageTop = f; };
+
 export function Page(props: {
   title: string;
   tail?: string; // 接在標題後面、不會被截掉的字（「・討論區」）：太長時只截標題
@@ -194,7 +198,7 @@ export function Page(props: {
         </div>
         {props.right ? <span class="bar-right">{props.right}</span> : <span class="back-spacer" />}
       </header>
-      <main class="content">{props.children}</main>
+      <main class="content">{pageTop ? pageTop() : null}{props.children}</main>
       {props.noTabs ? null : <TabBarView />}
     </div>
   );
@@ -452,7 +456,7 @@ export type HeroLine = string | HeroSeg[];
 /** 分享鍵的圖示：電影頁、影人頁共用同一個 */
 export const SHARE_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
 
-export function Hero(props: { deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
+export function Hero(props: { deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number | null /* null = 還沒讀好：先不寫數字 */; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -518,9 +522,9 @@ export function Hero(props: { deck?: string[] /* 連映場：幾部片的海報�
             </button>
           ) : null}
           {props.talk ? (
-            <button class={"hero-talk" + (props.talk.n ? "" : " zero")} aria-label={props.talk.n ? `到這部片的討論區（${props.talk.n} 則貼文）` : "到這部片的討論區發第一則貼文"} onTap={props.talk.onTap}>
-              {props.talk.n
-                ? (props.talk.faces ? <span class="hero-faces">{props.talk.faces}</span> : "") + '<svg class="bub' + (props.talk.faces ? " alt" : "") + '" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>' + "<span>討論區</span><b>" + props.talk.n + "</b>"
+            <button class={"hero-talk" + (props.talk.n !== 0 ? "" : " zero")} aria-label={props.talk.n === null ? "到這部片的討論區" : props.talk.n ? `到這部片的討論區（${props.talk.n} 則貼文）` : "到這部片的討論區發第一則貼文"} onTap={props.talk.onTap}>
+              {props.talk.n !== 0
+                ? (props.talk.faces ? <span class="hero-faces">{props.talk.faces}</span> : "") + '<svg class="bub' + (props.talk.faces ? " alt" : "") + '" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>' + "<span>討論區</span>" + (props.talk.n ? "<b>" + props.talk.n + "</b>" : "")
                 : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="tk-l">到討論區發文</span><span class="tk-s">發文</span>'}
             </button>
           ) : null}

@@ -10,5 +10,10 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- 點 movietimetw.com 的連結直接開 App（網站那一頭是 web/worker.js 的 apple-app-site-association） -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:movietimetw.com</string>
+	</array>
 </dict>
 </plist>
