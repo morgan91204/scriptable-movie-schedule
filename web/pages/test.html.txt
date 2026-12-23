@@ -19,7 +19,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--line:rgba(84,84,88,.5);--accent:#0a84ff}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:720px;margin:0 auto;padding:20px 18px 56px}
+main{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px 56px}
 nav{font-size:14px;color:var(--fg2);margin-bottom:8px}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
@@ -34,10 +34,6 @@ li{margin:5px 0}
 .card p{margin:4px 0}
 footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--fg2)}
 footer a{margin-right:14px}
-.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
-.bar div{max-width:720px;margin:0 auto;padding:0 18px;height:44px;display:flex;align-items:center}
-.back{display:flex;align-items:center;gap:6px;height:44px;padding-right:12px;font-size:17px}
-.back:hover{text-decoration:none}
 [hidden]{display:none!important}
 strong{font-weight:600}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:12px 0 2px;padding:0 16px;border:0;border-radius:12px;background:#0066cc;color:#fff;font-family:inherit;font-size:17px;font-weight:600;line-height:24px;cursor:pointer}
@@ -49,8 +45,6 @@ strong{font-weight:600}
 </style>
 </head>
 <body>
-<div class="bar"><div><a class="back" href="/" onclick="try{if(window.opener&amp;&amp;history.length<2){window.close();}else if(history.length>1&amp;&amp;document.referrer.indexOf(location.origin)===0){history.back();return false;}}catch(e){}"><svg viewBox="0 0 10 16" width="10" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg>返回</a>
-</div></div>
 <main>
 <h1>一起測試「片刻」App</h1>
 <p>片刻是查台灣電影場次的 App，也能看評分、收藏電影、記錄看過的片。免費、沒有廣告。</p>
