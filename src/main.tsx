@@ -5760,7 +5760,7 @@ class App {
     return (
       <>
       <div class="sh-bg" role="button" aria-label="關閉留言" onTap={close} />
-      <div class={"sh" + (anim ? " in" : "")} role="dialog" aria-label="留言">
+      <div class={"sh" + (anim ? " in" : "")} data-full="1" role="dialog" aria-label="留言">
         <button class="sh-grab" aria-label="關閉留言" onTap={close}><i aria-hidden="true" /></button>
         <div class="sh-hd fc-hd"><b class="t-tail"><span>{esc(e.title)}</span><i>・留言</i></b>{(e as DiaryEntry & { here?: boolean }).here ? null : <button class="fc-go" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取貼文…"); }}>討論區<i class="cv r" aria-hidden="true" /></button>}<button class="fc-close" aria-label="關閉留言" onTap={close}><i class="xi" aria-hidden="true" /></button></div>
         <div class="sh-body">

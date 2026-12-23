@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0016
+// @movie-schedule-app 電影行程 v2026.12.24-0021
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2379,6 +2379,8 @@ button.item{width:100%;text-align:left}
 .lg-busy .lg-pill{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:20px;background:var(--fg);color:var(--bg);font-size:var(--t-sub);font-weight:600}
 .sh{position:fixed;left:0;right:0;bottom:0;z-index:61;display:flex;flex-direction:column;height:78vh;height:78dvh;max-width:720px;margin:0 auto;border-radius:18px 18px 0 0;background:var(--card);box-shadow:0 -4px 24px rgba(0,0,0,.18);overflow:hidden}
 .sh.in{animation:shup .26s cubic-bezier(.2,.8,.2,1)}
+.sh.big{height:calc(100vh - env(safe-area-inset-top) - 8px);height:calc(100dvh - env(safe-area-inset-top) - 8px)}
+.sh-grab,.sh-hd{touch-action:none}
 .sh-bg:has(+.sh.in){animation:fadein .2s ease-out}
 @keyframes shup{from{transform:translateY(100%)}to{transform:none}}
 .sh-grab{flex:none;display:flex;align-items:center;justify-content:center;width:100%;height:22px;padding:0}
@@ -3000,7 +3002,7 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   gwHold();
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  gwBack();stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
+  gwBack();stripSync();leadSync();autoMore();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}
@@ -3011,6 +3013,57 @@ function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh')
   s.style.height=h+'px';s.style.bottom='auto';s.style.top=Math.round(vv.offsetTop+vv.height-h)+'px';}
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
+// 底部面板（.sh）可以拉：往下拉收起來；標了 data-full 的（留言）往上拉變滿版，滿版再往下拉回原本的高度，拉得夠低才收。
+// 拉上面的把手、標題列，或內容已經在最上面時直接拉內容都可以。收起來＝替使用者按一次把手（跟點把手同一條路，打到一半的字照樣留著）
+var shBig=false;
+function shSync(){var s=document.querySelector('.sh');if(!s){shBig=false;return;}s.classList.toggle('big',shBig&&s.hasAttribute('data-full'));}
+(function(){
+  var g=null,eat=false,calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function clear(s){s.style.transition='';s.style.transform='';s.style.height='';var b=s.previousElementSibling;if(b&&b.classList.contains('sh-bg')){b.style.transition='';b.style.opacity='';}}
+  function start(t,x,y,mouse){g=null;var s=t&&t.closest&&t.closest('.sh');if(!s||s.hasAttribute('data-shut'))return;
+    var bar=!!t.closest('.sh-grab,.sh-hd');
+    if(!bar){if(mouse||s.style.top||t.closest('.fc-bar,input,textarea,select'))return; // 鍵盤開著時只有把手和標題列有反應
+      for(var n=t;n&&n!==s;n=n.parentElement)if(n.scrollTop>0)return;}
+    g={s:s,bar:bar,x:x,y:y,on:false,ly:y,lt:Date.now(),v:0};}
+  // 回傳 true = 這次的滑動歸面板管（不要捲動內容）
+  function move(x,y){if(!g)return false;var s=g.s;if(!s.isConnected){g=null;return false;}
+    var dy=y-g.y,dx=Math.abs(x-g.x),full=s.hasAttribute('data-full');
+    if(!g.on){
+      if(!g.bar&&(dx>Math.abs(dy)||(dy<0&&(!full||shBig)))){g=null;return false;}
+      if(Math.abs(dy)<6)return g.bar||dy!==0;
+      if(s.style.top){if(dy>0){var a=document.activeElement;if(a&&a.blur)a.blur();}g=null;return true;} // 鍵盤開著：往下拉先收鍵盤
+      g.on=true;g.y=y;dy=0;s.classList.remove('in');g.h=s.offsetHeight;
+      s.classList.remove('big');g.base=shBig?s.offsetHeight:g.h;s.classList.add('big');g.max=full?s.offsetHeight:g.h;s.classList.toggle('big',shBig&&full);
+      s.style.transition='none';}
+    var now=Date.now();if(now>g.lt){g.v=g.v*.4+(y-g.ly)/(now-g.lt)*.6;g.ly=y;g.lt=now;}
+    var h=Math.min(g.max,g.h-dy),low=Math.max(0,g.base-h);g.cur=h;
+    if(full)s.style.height=Math.max(g.base,h)+'px';s.style.transform=low?'translateY('+low+'px)':'';
+    var b=s.previousElementSibling;if(b&&b.classList.contains('sh-bg')){b.style.transition='none';b.style.opacity=String(1-low/g.base*.8);}
+    return true;}
+  function end(cancel){var d=g;g=null;if(!d||!d.on||!d.s.isConnected)return;
+    var s=d.s,v=Date.now()-d.lt>120?0:d.v,full=s.hasAttribute('data-full'),low=d.base-d.cur,to;
+    if(cancel)to=shBig?'big':'mid';
+    else if(low>d.base*.28||(low>0&&v>.5))to='shut';
+    else if(!full||low>0)to='mid';
+    else if(v<-.4)to='big';else if(v>.4)to='mid';
+    else to=shBig?(d.max-d.cur>60?'mid':'big'):(d.cur-d.base>60?'big':'mid');
+    var b=s.previousElementSibling,ms=calm?0:220;if(!b||!b.classList.contains('sh-bg'))b=null;
+    s.style.transition='transform '+ms+'ms ease-out,height '+ms+'ms ease-out';if(b)b.style.transition='opacity '+ms+'ms ease-out';
+    if(to==='shut'){s.setAttribute('data-shut','1');s.style.transform='translateY(100%)';if(b)b.style.opacity='0';
+      setTimeout(function(){var k=s.isConnected&&s.querySelector('.sh-grab');if(!k)return;k.click();
+        setTimeout(function(){if(s.isConnected){s.removeAttribute('data-shut');clear(s);}},700);},ms); // 剛好在忙、沒收成：把面板放回來，不要停在畫面外
+      return;}
+    shBig=to==='big';if(full)s.style.height=(shBig?d.max:d.base)+'px';s.style.transform='';if(b)b.style.opacity='';
+    setTimeout(function(){if(s.isConnected&&!(g&&g.s===s&&g.on)){s.classList.toggle('big',shBig&&full);clear(s);sheetFit();}},ms+20);}
+  document.addEventListener('touchstart',function(e){if(e.touches.length!==1){end(true);return;}start(e.target,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  document.addEventListener('touchmove',function(e){if(g&&move(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault();},{passive:false});
+  document.addEventListener('touchend',function(){end();});document.addEventListener('touchcancel',function(){end(true);});
+  // 電腦：用滑鼠拉把手、標題列。拉完放開那一下不算點
+  document.addEventListener('mousedown',function(e){eat=false;if(e.button===0)start(e.target,e.clientX,e.clientY,true);});
+  document.addEventListener('mousemove',function(e){if(g&&move(e.clientX,e.clientY)&&g&&g.on){eat=true;e.preventDefault();}});
+  document.addEventListener('mouseup',function(){end();});
+  document.addEventListener('click',function(e){if(eat&&e.isTrusted){eat=false;e.stopPropagation();e.preventDefault();}},true);
+})();
 // 發文頁（.page.nw）：整頁固定在「實際看得到的範圍」裡，鍵盤一開就縮成鍵盤上方那一塊，工具列才會貼在鍵盤上面
 // 正在寫心得（typing）：底部工具列才出現、框裡的「加照片」收起來；鍵盤剛打開時把心得框捲到最上面，打的字才不會被工具列和鍵盤蓋住
 function nwTyping(p){var a=document.activeElement;return !!(a&&a.tagName==='TEXTAREA'&&p.contains(a));}
@@ -3292,11 +3345,12 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24b",
+    id: "2026-12-24c",
     date: "2026/12/24",
     items: [
       { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
-      { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" }
+      { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" },
+      { kind: "better", text: "留言視窗可以拉了：往上拉變成滿版，往下拉收起來；其他從下面升起的視窗也可以往下拉收起來" }
     ]
   },
   {
