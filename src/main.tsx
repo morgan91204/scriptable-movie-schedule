@@ -155,6 +155,8 @@ const UP_ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" str
 type PostRow = { k: string; fid?: string; title: string; id: number; x: string; sp: number; s: number; at: number; p: number; c: number; ed?: number; hidden?: number; priv?: number; ph?: string[] };
 const BUBBLE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.2A8.5 8.5 0 1 1 20.5 11.5z"/></svg>';
 const MAG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>';
+/** 篩選（社群的動態）：三條由長到短的線 */
+const FUNNEL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
 const PERSON_ADD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20a7 7 0 0 1 14 0"/><path d="M19 7v6M16 10h6"/></svg>';
 /** 頁面最上面那一行小字放不下太多：排行的說明（「上映中 118 部｜最新上映在前｜車庫娛樂發行」）只留放得下的前幾段，
  *  完整的那一句清單上方的區段標題還會再寫一次 */
@@ -5878,13 +5880,26 @@ class App {
           else { const d = await social<{ list: DiaryEntry[]; more?: boolean }>("feed", { before: last.at }); r.list = r.list.concat((d.list || []).filter((e) => e.by)); r.more = !!d.more; }
         } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
       };
+      // 篩選收在切換列右邊的小按鈕：只在這一頁有效，不記在設定裡
+      const pick = (v: boolean) => () => { this.filt = ""; this.feedClean = v; };
+      const filt = (
+        <span class="fp-w">
+          <button class={"feed-f" + (this.feedClean ? " on" : "")} aria-label={"篩選貼文：" + (this.feedClean ? "不看有雷的" : "全部貼文")} aria-haspopup="true" aria-expanded={this.filt === "fd" ? "true" : "false"} onTap={() => this.filtToggle("fd")}>{FUNNEL}</button>
+          {this.filt === "fd" ? (
+            <>
+              <div class="fp-bg" role="button" aria-label="關閉選單" onTap={() => { this.filt = ""; }} />
+              <div class="fp-m" role="menu">
+                {[{ t: "全部貼文", v: false }, { t: "不看有雷的", v: true }].map((o) => <button class={"fp-o" + (this.feedClean === o.v ? " on" : "")} role="menuitemradio" aria-checked={this.feedClean === o.v ? "true" : "false"} onTap={pick(o.v)}><span>{o.t}</span></button>)}
+              </div>
+            </>
+          ) : null}
+        </span>
+      );
       return (
         <Page title="社群" left={head.left} right={head.right}>
           {this.pushNudge()}
           <div data-busy="1" class="disc">
-          {seg}
-          {/* 不看有雷的：只在這一頁有效，不記在設定裡 */}
-          {r && r.list.length ? this.filtBar([{ id: "fd.clean", text: "不看有雷的", on: this.feedClean, toggle: true, onTap: () => { this.filt = ""; this.feedClean = !this.feedClean; } }]) : null}
+          <div class="feed-top">{seg}{filt}</div>
           {!r ? <Section><Note kind="warn" text="動態暫時讀不到" /></Section> : r.list.length ? (
             <div class="po-list">{this.feedClean && r.list.every((e) => e.sp && e.x) ? <div class="group"><div class="disc-st"><span>這個篩選下沒有貼文。</span><button class="cm-rbtn" onTap={() => { this.feedClean = false; }}>看全部</button></div></div> : this.feedCards(this.feedClean ? { ...r, list: r.list.filter((e) => !(e.sp && e.x)) } : r, thumb)}{r.more ? <button class="po-more" onTap={more}>載入更多</button> : null}</div>
           ) : (
