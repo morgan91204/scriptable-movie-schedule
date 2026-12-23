@@ -52,7 +52,7 @@ g.__diag = async (): Promise<string> => {
   const q = async (name: string) => { try { return (await (navigator as any).permissions.query({ name })).state; } catch (_) { return "?"; } };
   const out: string[] = [];
   try {
-    out.push("twa=" + (g.__twa ? 1 : 0), "av=" + (g.__twaVer || "-"), "dg=" + (g.__twaDiag || "-"));
+    out.push("twa=" + (g.__twa ? 1 : 0), "av=" + (g.__twaVer || g.__iosVer || "-"), "dg=" + (g.__twaDiag || "-"));
     out.push("sa=" + (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches ? 1 : 0));
     out.push("notif=" + (typeof Notification === "undefined" ? "none" : Notification.permission), "notifQ=" + (await q("notifications")));
     out.push("push=" + (g.__push ? g.__push.state() : "-"), "geoQ=" + (await q("geolocation")), "geo=" + (g.__geoErr || "-"));
@@ -1238,6 +1238,8 @@ function capPlugin(name: string): any { try { return (SHELL && (window as any).C
 /** iOS App：點片刻的連結（/s?…、/s/短代號、/?…、/movie/編號、/cinema/代號）直接打開 App，照連結開那一頁（src/main.tsx 的 openAppLink）。只認自己的網域 */
 {
   const app = capPlugin("App");
+  // iOS App 自己的版本號，寫法跟 TestFlight 一樣：「0.1.0 (123)」，括號裡是建置編號。設定頁的版本那一行會多寫一段（Android 版是 __twaVer）
+  if (app) try { app.getInfo().then((i: any) => { if (i && i.version) g.__iosVer = `${i.version}${i.build ? ` (${i.build})` : ""}`; }).catch(() => undefined); } catch (_) {}
   if (app) try {
     app.addListener("appUrlOpen", (e: any) => {
       let u: URL;

@@ -85,6 +85,8 @@ jobs:
             if drawn "$SHOTS/01-launch.png"; then OK=1; echo "第 $i 次截圖有畫面（$(date -u +%T)）"; break; fi
           done
           sleep 25; xcrun simctl io "$UDID" screenshot "$SHOTS/02-home.png" 2>/dev/null
+          # 深色模式也拍一張（狀態列後面的底色要跟著變黑）
+          xcrun simctl ui "$UDID" appearance dark; sleep 8; xcrun simctl io "$UDID" screenshot "$SHOTS/03-dark.png" 2>/dev/null
           echo "── App 印出的訊息"; tail -c 6000 "$OUT" "$ERR" | cut -c1-400 || true
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "App|WebContent" || true
           [ "$OK" = 1 ] || { echo "::error::模擬器開了 App，等很久還是空白畫面"; exit 1; }

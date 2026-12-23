@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-1730
+// @movie-schedule-app 電影行程 v2026.12.23-1754
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3256,7 +3256,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-23h",
+    id: "2026-12-23i",
     date: "2026/12/23",
     items: [
       { kind: "new", text: "登入可以用 Apple 了：按「登入」會先選用 Apple 還是 Google。已經有帳號的，到「同步與登出」的「登入方式」把另一種連結起來，之後用哪一種登入都是同一個帳號" },
@@ -3284,6 +3284,7 @@ var CHANGELOG = [
       { kind: "better", text: "iPhone App：加入 Apple 行事曆不用再跳到 Safari，直接跳出填好的行程，看過沒問題按右上角加入，已附開演前 30 分鐘提醒" },
       { kind: "better", text: "會員外框那一圈字可以用手轉了，轉一格輕輕震一下（iPhone 要用 App、Android 都可以）；iPhone 上那圈字右下角空一段也修好了" },
       { kind: "new", text: "iPhone 加入 Apple 行事曆後，完成頁多了「看電影時開勿擾」的步驟：進場前在勿擾模式選電影名稱的行程，散場會自動關。行程備註裡也有寫，當天點開就看得到" },
+      { kind: "better", text: "iPhone App：深色模式下畫面最上面不再有一片灰色漸層；設定頁最下面的版本號會寫出 App 自己的版本，跟 Android 一樣" },
       { kind: "better", text: "修正 iPhone 主畫面版滑動時，底部的頁籤列有時跑到畫面中間、回不去" }
     ]
   },

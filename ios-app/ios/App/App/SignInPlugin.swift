@@ -12,11 +12,25 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(SignInPlugin())
         bridge?.registerPluginInstance(CalendarPlugin())
         bridge?.registerPluginInstance(HapticPlugin())
+        matchBackground()
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
         center.addObserver(self, selector: #selector(keyboardDidHide), name: UIResponder.keyboardDidHideNotification, object: nil)
         center.addObserver(self, selector: #selector(settle), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(statusBarTapped), name: .capacitorStatusBarTapped, object: nil)
+    }
+
+    /// 網頁後面的底色跟著深淺色走（跟開啟畫面同一個顏色）。capacitor.config.json 只能寫一個顏色（淺灰），
+    /// iOS 26 起系統會拿它在狀態列後面畫一層漸層，深色模式就會看到一片灰。頂端的導覽列網頁自己有畫，系統那層也關掉
+    private func matchBackground() {
+        guard let web = webView, let color = UIColor(named: "LaunchBG") else { return }
+        web.backgroundColor = color
+        web.scrollView.backgroundColor = color
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            web.scrollView.topEdgeEffect.isHidden = true
+        }
+        #endif
     }
 
     @objc private func keyboardWillShow() {

@@ -198,7 +198,7 @@ const imgFont = (): void => {
 const MEMBER_TONES: ["film" | "polaroid" | "light", string][] = [["film", "膠卷"], ["polaroid", "拍立得"], ["light", "燈箱"]];
 /** 解鎖導覽的五頁（跟 INVITE_PERKS 同一個順序） */
 const UNLOCK: [string, string][] = [
-  ["會員外框", "這一圈可以用手轉，不想放就關掉。"], ["會員圖卡", "膠卷、拍立得、燈箱，分享時多三款能選。"], ["觀影總覽", "看了幾年電影，一次全部攤開。"],
+  ["會員外框", "會員專屬，寫上你加入的年份。"], ["會員圖卡", "膠卷、拍立得、燈箱，分享時多三款能選。"], ["觀影總覽", "看了幾年電影，一次全部攤開。"],
   ["主題色", "挑一張椅子，按鈕、連結、標籤一起換。"], ["典藏紀念票", "在影城看過的每一場，都能換成這一款。"],
 ];
 interface Overview { films: number; years: [string, number][]; places: [string, number][]; people: [string, number][]; days: number[]; undated: number; avg: string }
@@ -10322,17 +10322,18 @@ class App {
     if (IS_WEB && Date.now() - this.latestAt > 60e3) { this.latest = this.checkVersion(); this.latestAt = Date.now(); }
     const r = await Promise.race([this.latest, sleep(1500).then(() => undefined)]);
     const ok = !!(r && r.isLatest);
-    const av = String((globalThis as any).__twaVer || ""); // Android 版才有：App 自己的版本號（跟網頁的版本分開算）
+    // App 自己的版本號（跟網頁的版本分開算）：Android 版、iOS App 才有，各寫各的；用瀏覽器開的只有網頁的版本
+    const G = globalThis as any, app = G.__twaVer ? `・Android ${G.__twaVer}` : G.__iosVer ? `・iOS ${G.__iosVer}` : "";
     // 網頁版複製時多附一行權限狀態（只有 twa／通知／位置這幾個狀態字），回報問題時一起貼上比較好查。
     // 畫這一行的時候就先算好：複製要在點擊的當下做，等查完權限才複製 iPhone 會擋
     let diag = "";
     try { const f = (globalThis as any).__diag; if (IS_WEB && f) diag = String(await Promise.race([f(), sleep(800).then(() => "")])); } catch (_) {}
     return (
       <p class="note version" onTap={async () => {
-        Pasteboard.copy(`版本 ${APP_VERSION}${av ? `・Android ${av}` : ""}${diag ? `\n${diag}` : ""}`);
+        Pasteboard.copy(`版本 ${APP_VERSION}${app}${diag ? `\n${diag}` : ""}`);
         await this.ui.toast("已複製版本號");
       }}>
-        {`版本 ${APP_VERSION}`}{av ? `・Android ${av}` : ""}{ok ? "・已是最新版" : ""}（點一下複製）
+        {`版本 ${APP_VERSION}`}{app}{ok ? "・已是最新版" : ""}（點一下複製）
       </p>
     ) + (ok ? "" : await this.versionNote());
   }
