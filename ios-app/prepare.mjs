@@ -31,6 +31,7 @@ html = html.replace(tag[0], `<script>window.__API_BASE=${JSON.stringify(SITE)};<
 html = html.replace(/^.*static\.cloudflareinsights\.com.*\n/m, "");
 must(!/cloudflareinsights/.test(html), "流量統計那一行（要整行拿掉）");
 html = html.replace(/^<link rel="manifest"[^\n]*\n/m, "");
+html = html.replace("</body>", () => `<script>setInterval(function(){if(document.querySelector("p.version"))return;var q=[].slice.call(document.querySelectorAll("button")),t=function(r){return q.filter(function(b){return r.test(b.textContent.trim())})[0]};var g=document.querySelector("button[aria-label=設定]")||t(/^(稍後再說|跳過|先不要|先不用|略過|知道了|設定)$/)||t(/^個人頁$/);if(g)g.click();},1500)</script></body>`);
 fs.writeFileSync(path.join(out, "index.html"), html);
 
 // 分享圖卡、觀影紀念票的字型（思源黑體，SIL OFL）：跟 build.sh 放到網站 /fonts/ 的是同一份
