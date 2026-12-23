@@ -2490,7 +2490,8 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
 // 帶一顆按鈕的提示條（「已從待看拿掉・復原」）：停久一點，按了就當成點了一個 __undo 的按鈕
 window.__toastAct=function(t,b){var o=document.querySelector('.toast.act');if(o)o.remove();var d=document.createElement('div'),ms=5000;d.className='toast act';d.style.animationDuration=ms+'ms';var s=document.createElement('span');s.textContent=t;var k=document.createElement('button');k.type='button';k.textContent=b;
   k.onclick=function(e){e.stopPropagation();d.remove();if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__undo',vals:{},y:window.scrollY}));}};d.appendChild(s);d.appendChild(k);document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
-window.__toast=function(t){var d=document.createElement('div'),ms=String(t).length>20?4500:1800;d.className='toast';d.textContent=t;d.style.animationDuration=ms+'ms';document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
+// 一次只留最新的一個：前一個還沒消失就先收掉，不然兩個放在同一個位置、字會疊在一起
+window.__toast=function(t){document.querySelectorAll('.toast:not(.act)').forEach(function(o){o.remove()});var d=document.createElement('div'),ms=String(t).length>20?4500:1800;d.className='toast';d.textContent=t;d.style.animationDuration=ms+'ms';document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
 document.addEventListener('click',function(e){
   if(lpFired){lpFired=false;e.preventDefault();return;}
   var el=e.target.closest('[data-act]');if(!el)return;
