@@ -34,7 +34,7 @@ concurrency:
 jobs:
   build:
     runs-on: ${{ inputs.runner || 'xcode-27' }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,13 +53,6 @@ jobs:
           node prepare.mjs
           npx cap sync ios
           ls -la ios/App/App/public | head -20
-      - name: 先開模擬器（邊編譯邊開機）
-        continue-on-error: true
-        run: |
-          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | grep -v -i "plus\|max\|se" | tail -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
-          echo "模擬器：$UDID"
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID"
       - name: 編譯（模擬器，不簽署）
         run: |
           cd ios-app/ios/App
@@ -73,7 +66,10 @@ jobs:
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
           ls "$APP" | grep -E "public|PrivacyInfo|Assets.car|capacitor.config.json" || true
-          xcrun simctl bootstatus "$UDID" -b
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | grep -v -i "plus\|max\|se" | tail -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
+          echo "模擬器：$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
           xcrun simctl install "$UDID" "$APP"
           SHOTS="$RUNNER_TEMP/shots"; OUT="$RUNNER_TEMP/app-out.txt"; ERR="$RUNNER_TEMP/app-err.txt"
           mkdir -p "$SHOTS"
