@@ -36,6 +36,7 @@ export interface Pick {
 export interface Settings {
   diarySort?: string; // 片單、貼文清單的排法（DIARY_SORTS 的 id）
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
+  meetTourSeen?: number; // 揪人看的示範看過了
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
   badgeTourSeen?: number; // 看過「徽章」的示範了（每台裝置一次）
@@ -378,7 +379,7 @@ export function syncPick(s: Settings): SyncData {
 }
 // ── 看完後提醒：加入行事曆的場次散場後，提醒記下這一場（只在 App 裡提醒，不推播）──
 /** 一筆加入行事曆的場次：t 片名、s 開演、e 預計散場（毫秒）、c 影城；sh 第一次提醒的時間、off 不用再提醒（按了「沒去看」、記好了） */
-export interface WatchPlan { t: string; s: number; e: number; c: string; sh?: number; off?: number }
+export interface WatchPlan { t: string; s: number; e: number; c: string; sh?: number; off?: number; m?: string[] /* 揪人一起去的片友 */ }
 const PLAN_AFTER = 30 * 60e3, PLAN_WITHIN = 7 * 864e5, PLAN_KEEP = 14 * 864e5;
 const PLAN_SHOW = 3; // 首頁那張提醒卡：從第一次出現那天起留幾天（使用者定的，2026-12）
 /** 加入行事曆時記一筆（同一部片同一個開演時間只記一次；最多 30 筆，散場超過 14 天的丟掉） */
@@ -5668,7 +5669,7 @@ export function topReviewTags(c: Community | null | false | undefined, max = 4):
     .slice(0, max);
 }
 /** 這支手機的匿名代號：第一次用時隨機產生，存在本機；只用來做「一台一票、可以改票」 */
-function deviceId(): string {
+export function deviceId(): string {
   const ok = (x: string | null): x is string => !!x && /^[A-Za-z0-9_-]{16,64}$/.test(x);
   const saved = cacheGet("device-id.txt");
   if (ok(saved)) return saved;
@@ -5780,7 +5781,7 @@ export interface FeedRef { n: string; k: string; r?: string; o?: number }
 export interface FeedSug { name: string; color: string; emoji?: string; ph?: string; mb?: number; n: number; same?: number }
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
 /** 通知頁的一列：up 有人推我的貼文／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
-export interface Activity { id?: number; note?: number /* 是哪一則貼文（編號） */; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "post" | "follow" | "request" | "accepted" | "invite"; seat?: number /* 邀請：是第幾位 */; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
+export interface Activity { id?: number; note?: number /* 是哪一則貼文（編號） */; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "post" | "follow" | "request" | "accepted" | "invite" | "meet" | "meetset"; seat?: number /* 邀請：是第幾位 */; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
 /** 首頁的年度回顧卡片（期間限定）：12 月顯示今年的、1 月顯示去年的；其他月份不顯示（回傳 0） */
 export function yearCardYear(): number {
@@ -5806,7 +5807,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "spage" | "block" | "bell" | "stub" | "badge" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
+export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

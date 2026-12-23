@@ -18,8 +18,10 @@
 //   report-user   檢舉帳號（暱稱不雅、冒名）
 //   invite        自己邀請了誰、幾位、是不是會員
 //   invite-who    邀請代號是誰的（不用登入；只給邀請人的暱稱、頭像和幾位，不說其他被邀請的是誰）
+//   meet-…        揪人看電影（web/meet.js）：meet-put 建立、meet-get 看、meet-ans／meet-unans 回覆和刪掉、meet-kick／meet-pick／meet-del 揪的人用、meet-mine 我的
 //   wipe          刪掉帳號的片單和社交資料（一次處理 20 筆，回傳還剩幾筆，App 送到 0 為止）
 import { monthInit, monthIds, monthCount, monthNow, monthGot, monthTodo, monthAdmin, monthWipe, monthOf, monthAdd, monthStart } from "./month.js";
+import { meet, meetCount, meetInit, meetWipe } from "./meet.js";
 import { cleanIntro, creditsOf, introAny } from "../tools/intro-text.mjs";
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -45,6 +47,7 @@ export function socialInit(sql) {
   // 徽章（見下面的 BADGES）
   if (!sql.exec("SELECT 1 FROM pragma_table_info('users') WHERE name = 'bn'").toArray().length) for (const c of ["bn INTEGER NOT NULL DEFAULT 0", "bt INTEGER NOT NULL DEFAULT 0", "bd TEXT NOT NULL DEFAULT ''", "bs TEXT NOT NULL DEFAULT ''"]) sql.exec("ALTER TABLE users ADD COLUMN " + c);
   monthInit(sql); // 每月限定（web/month.js）
+  meetInit(sql); // 揪人看電影（web/meet.js）
   // how = 觀影方式（後來才加的欄位）：cinema 電影院／second 二輪電影院／stream 串流，可以複選，用逗號接
   if (!sql.exec("SELECT 1 FROM pragma_table_info('entries') WHERE name = 'how'").toArray().length) sql.exec("ALTER TABLE entries ADD COLUMN how TEXT NOT NULL DEFAULT ''");
   // more = 同一部片看了不只一次時，較早的那幾次（JSON：[{ seen, loc, wth }]）；seen／loc／wth 這三欄永遠是最近的那一次
@@ -1114,6 +1117,7 @@ export async function social(hub, path, b) {
   const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate", "gone"].indexOf(r.error) >= 0 ? 422 : 400) : null);
 
   // ── 不用登入也能做的 ──
+  if (op.startsWith("meet-")) return meet(hub, sql, op, b, { uid, me, need, userOut, noBadge, notify, pushTo, blockedEither, codeOf, okDev, hash: sha256hex }); // 揪人看電影：揪的人要登入、朋友不用（規則都在 web/meet.js）
   if (op === "nowlink-put") {
     // 找場次的短連結：App 把連結的參數（src/nowlink.ts 的 nowLinkQuery）送來，換一個 6 個字的代號。不用登入、不記是誰；
     // 只收 nw=1 開頭、照 nowLinkQuery 寫法的參數；一天最多新開 NOW_LINK_DAY 個（同一份條件重用舊代號，不算）
@@ -1528,7 +1532,7 @@ export async function social(hub, path, b) {
     const r = monthAdmin(sql, b);
     return json(r, r.error ? 400 : 200);
   }
-  if (op === "me") return json({ ok: true, unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...bgsOut(sql, me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem, ...(me.mh ? { mh: 1 } : {}) } : {}) } : null, counts: counts(sql, uid, false) });
+  if (op === "me") return json({ ok: true, ...((n) => (n ? { meets: n } : {}))(meetCount(sql, uid)), unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...bgsOut(sql, me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem, ...(me.mh ? { mh: 1 } : {}) } : {}) } : null, counts: counts(sql, uid, false) });
   if (op === "invite") {
     if (!me) return json({ error: "need name" }, 409); // 還沒取暱稱：朋友不知道是誰邀請的，先去取
     const list = all(sql, "SELECT u.*, i.at AS iat FROM invites i JOIN users u ON u.uid = i.uid WHERE i.by = ? AND i.uid != '' ORDER BY i.at", uid);
@@ -1574,6 +1578,9 @@ export async function social(hub, path, b) {
       } else if (r.kind === "request" || r.kind === "accepted" || r.kind === "invite") {
         // invite：note 放的是「第幾位」
         items.push({ id: r.id, kind: r.kind, at: r.at, ...(r.kind === "invite" ? { seat: r.note } : {}), who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+      } else if (r.kind === "meet" || r.kind === "meetset") {
+        // 揪人：k = 那一次的代號；meet 的 note = 幾位回覆、x = 最近幾位的名字；meetset 的 x = 決定的時間
+        items.push({ id: r.id, kind: r.kind, k: r.k, title: r.title, x: r.x, at: r.at, n: r.kind === "meet" ? r.note : 1, who: [personOf(r.actor)].filter(Boolean), ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "follow") {
         const a = personOf(r.actor);
         // back = 我也有追蹤他；先追蹤他、他才追蹤我的話就是「回追」
@@ -1993,6 +2000,7 @@ export async function social(hub, path, b) {
       sql.exec("UPDATE invites SET by = '' WHERE by = ?", uid);
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
       monthWipe(sql, uid);
+      meetWipe(sql, uid);
       sql.exec("DELETE FROM write_quota WHERE uid = ?", uid);
       sql.exec("DELETE FROM gifts WHERE uid = ?", uid);
       sql.exec("DELETE FROM year_tops WHERE uid = ?", uid);

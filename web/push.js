@@ -1,3 +1,4 @@
+import { meetSweep } from "./meet.js";
 import { monthPushLine } from "./month.js";
 import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
@@ -302,7 +303,7 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "spage", "block", "bell", "stub", "stubrep", "badge", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "favc", "favm", "favp", "favi", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
+const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "favc", "favm", "favp", "favi", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 const oidcKeys = {}; // 對方公開的驗章金鑰（Google、Apple 各一份，一小時重拿一次）
 /** 驗證身分憑證（ID token；Google 和 Apple 同一種格式）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳裡面的內容 */
@@ -792,7 +793,7 @@ export class PushHub {
         // 匯出：社群資料表（暱稱、片單、特典、追蹤、片庫…）和每個帳號同步的設定、意見回饋。
         // 不匯出：登入憑證、推播訂閱（裡面有推送金鑰）、管理員名單、各種快取和用量統計
         const sql = this.state.storage.sql, q = b.body;
-        const SKIP = { genre_find: 1, write_quota: 1, usage: 1, usage_ids: 1 };
+        const SKIP = { meets: 1, meet_ans: 1, meet_quota: 1 /* 揪人：7 天後要刪乾淨，不進備份 */, genre_find: 1, write_quota: 1, usage: 1, usage_ids: 1 };
         const tables = sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").toArray().map((r) => r.name).filter((n) => !SKIP[n] && /^[a-z_]+$/.test(n) && !n.startsWith("_cf_"));
         if (q.part === "tables") return json({ ok: true, tables, prefixes: ["u:", "f:", "fd:", "fu:", "lk:", "lm:"] });
         if (q.part === "sql") {
@@ -1310,7 +1311,7 @@ export class PushHub {
     for (const id of ids) {
       const sub = await this.state.storage.get(id);
       if (!sub || sub.u !== to) continue;
-      if (!sub.prefs || !sub.prefs[kind === "post" ? "reply" : kind]) continue; // post = 開了鈴鐺的片友發新貼文：跟「有人回覆或提到我」同一個開關
+      if (!sub.prefs || !sub.prefs[kind === "post" || kind === "meet" ? "reply" : kind]) continue; // meet = 揪人有人回覆、決定了場次；post = 開了鈴鐺的片友發新貼文：跟「有人回覆或提到我」同一個開關
       const opt = optConfig(sub.opt);
       if (kind === "post" && !this.env.PUSH_ANY_HOUR && isNight(h)) {
         // 不是有人直接找你：跟收藏、每週這類通知一樣，夜間（NIGHT_FROM～NIGHT_TO）先記著，早上再送
@@ -1510,6 +1511,7 @@ export class PushHub {
   /** 每小時跑一次：條件新成立、使用者有開那一種通知、還沒發過 → 推送。晚上十點到早上九點不吵人（留到早上再發） */
   /** chained = 是計時器接著跑的下一輪（不是整點排程那一次） */
   async run(chained = false) {
+    if (!chained) { try { meetSweep(this.state.storage.sql); } catch (_) {} } // 揪人看電影：最後一場過後 7 天的整筆刪掉（夜間也刪）
     const flushed = await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
     const h = hourTPE(), today = todayTPE();
     const alertUsed = chained ? 0 : await this.usageAlert().catch(() => 2); // 用量提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
@@ -1518,6 +1520,8 @@ export class PushHub {
     if (!this.env.PUSH_ANY_HOUR && isNight(h)) return { skipped: "night", flushed };
     const data = await this.notifyData();
     if (!data || !data.movies || Date.now() - (data.updated || 0) > 6 * 3600e3) return { skipped: "stale data" }; // 資料太舊（排程停了）就不判斷，免得誤報
+    // 揪人看上線後的第一次每週新片通知提一句（使用者同意的，2026-12），只提那一週
+    const meetWk = (await this.state.storage.get("meet-said")) || "", meetLine = !meetWk || meetWk === weekId() ? "新功能「揪人看」：挑幾場傳給朋友，看誰能去。" : "";
     const subs = await this.state.storage.list({ prefix: "s:" });
     let sentCount = 0, gone = 0, held = 0;
     // 一輪最多送幾則：免費方案一次執行只能對外連 50 次（扣掉讀資料的、上面補送社交通知的），超過的會整批失敗。
@@ -1593,12 +1597,12 @@ export class PushHub {
           }
         }
         if (budget >= 0 && bc.week !== wk && digestDay) {
-          const list = weekFilms(data, today), mline = monthPushLine(this.state.storage.sql); // 每個月第一次多一句當月主題
+          const list = weekFilms(data, today), mline = [monthPushLine(this.state.storage.sql), meetLine].filter(Boolean).join("\n"); // 每個月第一次多一句當月主題
           if (!sub.prefs.week || !list.length) { bc.week = wk; changed = true; }
           else if (budget > 0) {
             const status = await push(sub, { title: `本週上映 ${list.length} 部新片`, body: list.slice(0, 5).join("、") + (list.length > 5 ? "…" : "") + (mline ? `\n${mline}` : ""), tag: `week:${wk}`, url: "/?tab=soon" });
             if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; }
-            else if (status >= 200 && status < 300) { bc.week = wk; changed = true; sentCount++; }
+            else if (status >= 200 && status < 300) { bc.week = wk; changed = true; sentCount++; if (!meetWk) await this.state.storage.put("meet-said", wk); }
           }
         }
       }

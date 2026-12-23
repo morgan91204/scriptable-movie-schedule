@@ -2269,6 +2269,17 @@ body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 
 .stub-got[hidden],.stub-mk[hidden]{display:none}
 .stub-got i{flex:none;width:16px;height:16px;border-radius:50%;border:1px solid var(--line)}
 .stub-got b{color:var(--fg);font-weight:600}
+/* 揪人看 */
+.mt-by{display:flex;align-items:center;gap:12px;margin-top:var(--gap-s);padding:4px var(--inset)}
+.mt-by .av{flex:none;width:44px;height:44px;font-size:22px}
+.mt-by .ico{flex:none;width:28px;color:var(--accent-c)}
+.mt-by b{display:block;font-size:var(--t-h3);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.mt-by div>span{display:block;margin-top:2px;font-size:var(--t-sub);line-height:1.45;color:var(--fg2);overflow-wrap:anywhere}
+.mt-set .done-ok{color:var(--green-t)}
+.mt-n{flex:none;font-size:var(--t-body);font-weight:700}
+.mt-bad{color:var(--red-t)!important}
+.mt-row .sub{display:block;overflow:visible;overflow-wrap:anywhere}
+.mt-go{margin-top:var(--gap-m)}
 .done-hd{padding:14px var(--inset);border-bottom:1px solid var(--line)}
 .done-ok{color:var(--green,#34c759);font-size:var(--t-foot);font-weight:600;margin-bottom:4px}
 .done-t{font-size:var(--t-h3);font-weight:700;line-height:1.3;margin-bottom:4px}

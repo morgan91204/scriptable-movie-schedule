@@ -70,6 +70,17 @@ async function previewOf(q, env, origin) {
     const r = await handleSocial(req, env, "/api/social/invite-who").then((x) => (x.ok ? x.json() : null)).catch(() => null);
     return r && r.user ? { t: `${r.user.name}幫你留了一個位子｜片刻`, d: "在片刻一起看電影：查全台場次、記下看過的片、看片友怎麼說。", img: "/invite-og.jpg?v=1" } : null;
   }
+  // 揪人看電影（?mt=代號）：誰揪的、哪部片、幾場；不寫有誰回覆。圖用那部片的，好幾部片就用共用的那張
+  const mt = p("mt");
+  if (/^[A-Za-z0-9]{10}$/.test(mt)) {
+    const req = new Request(origin + "/api/social/meet-get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", id: mt }) });
+    const r = await handleSocial(req, env, "/api/social/meet-get").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (!r || !r.by) return { t: "揪人看電影｜片刻", d: "這次揪人已經結束或刪除了。", hide: 1 };
+    const set = r.shows[r.pick], one = new Set(r.shows.map((x) => x.f)).size === 1 || set, s = set || r.shows[0];
+    const og = one ? await ogData(env).catch(() => null) : null;
+    const m = og && ((og.m || {})[s.i] || (og.m || {})[(og.x || {})[nt(s.f)]]);
+    return { t: `${r.by.name}揪你看${one ? `《${s.f}》` : "電影"}`, d: set ? "場次決定了，打開看時間和地點｜片刻" : `${r.shows.length} 個場次，勾你能去的｜片刻`, ...(m ? { img: imgOf(m) } : {}), hide: 1 };
+  }
   // 找場次結果（?nw=1&…，src/nowlink.ts）：只寫條件，不寫場次（伺服器這邊不另外抓場次），圖用共用的那張
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const nq = nowLinkRead((k) => q.get(k) || "", today);
@@ -149,9 +160,10 @@ export async function sharePage(req, env, url, q) {
   const s = q ? null : url.searchParams, tt = s && (s.get("i") || ""), cin = s && (s.get("c") || "");
   const own = s && !s.get("f") ? await pageUrl(env, cin && !tt && !s.get("m") ? "c" : "m", cin && !tt && !s.get("m") ? cin : tt).catch(() => "") : "";
   if (own) rw = rw.on('link[rel="canonical"]', { element(el) { el.setAttribute("href", "https://movietimetw.com" + own); } });
+  if (pv.hide) rw = rw.on("head", { element(el) { el.prepend('<meta name="robots" content="noindex">', { html: true }); } }); // 揪人的連結不給搜尋引擎收錄
   if (pv.small) rw = rw.on('meta[property="og:image:width"]', { element(el) { el.remove(); } }).on('meta[property="og:image:height"]', { element(el) { el.remove(); } }).on('meta[name="twitter:card"]', set("summary"));
   // 短連結：首頁的圖示、程式是相對路徑，先把網址換回 /?參數 再載入（App 照舊讀網址上的參數；q 只會是 nowlink 的寫法，伺服器存的時候驗過）
   if (q) rw = rw.on("head", { element(el) { el.prepend(`<script>history.replaceState(null,"","/?"+${JSON.stringify(q).replace(/</g, "\\u003c")})</script>`, { html: true }); } });
   const out = rw.transform(home);
-  return new Response(out.body, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
+  return new Response(out.body, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": pv.hide ? "no-cache" : "public, max-age=300", ...(pv.hide ? { "x-robots-tag": "noindex" } : {}) } });
 }
