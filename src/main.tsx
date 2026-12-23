@@ -259,6 +259,9 @@ const MEET_TOUR = [
   { sel: ".now-hit .item", title: "勾 1 到 5 場", text: "可以不同天、不同影城。勾好再寫一句話。" },
   { sel: ".fav.share", title: "傳給朋友", text: "朋友打開連結就能勾能去的場次，不用登入。最後由你選一場決定。" },
 ];
+const MEET_FILM_TOUR = [
+  { sel: ".fav.share", tap: 1, title: "約朋友看這部", text: "點分享、選「揪人看」：挑 1 到 5 場傳出去，朋友勾能去的，你選一場決定。" },
+];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
   { sel: ".fav.share", title: "對話框可以自己寫", text: "圖上的對話框可以帶你這部片的貼文，也可以留白，到限時動態再寫字上去。" },
@@ -1467,7 +1470,7 @@ class App {
           </div>
         ) : null}
         <div class="qg">
-          {this.quickTile("🕘", "現在可以看", "依時段找場次", () => { this.meetWant = false; this.go(() => this.nowView()); })}
+          {this.quickTile("🕘", "現在可以看", "依時段找場次", () => { this.meetUndo(); this.go(() => this.nowView()); })}
           {this.quickTile("🎞️", "依電影找", "先選片再選影城", () => {
             // 一律開「現正上映」的全部電影：不停在上次看的分類（即將上映、歷年、影展），也不帶上次的搜尋字和篩選
             this.movieMode = "box"; this.movieQuery = ""; this.filt = ""; this.boxCountry = []; this.boxGenre = []; this.boxIssuer = [];
@@ -12538,10 +12541,14 @@ class App {
     // 連映場：評分、簡介、片刻評分、票房都在各片自己的頁面，這一頁只有連映內容和場次；一般的片則提醒另外有連映場
     const cbIs = comboIs(m.title), cbRow = cbIs ? comboRow(m.title) : null;
     const cbAlso = cbIs ? "" : await this.comboAlso(m.title);
+    // 分享選單的「揪人看」：今天起 7 天內有場次才放（查詢頁只找得到這幾天）；電影頁選的日期都在 7 天後時，先選最近有場次的那天
+    const week = allDates.filter((x) => x <= addDays(todayTPE(), 6)), meetDays = selDates.filter((x) => week.indexOf(x) >= 0);
+    const meetGo = this.meetOk() && !cbIs && week.length && (d.cinemas.length || cinemaCount) ? () => this.meetFilm(m, meetDays.length ? meetDays : week.slice(0, 1)) : undefined;
+    if (meetGo) this.meetFilmTip();
     return (
       <Page title={cbRow ? cbRow.t : m.title} subtitle={cbIs ? undefined : m.en && m.en !== m.title ? m.en : undefined} ptr onBack={() => this.back()}>
         {/* 頂欄：捲動後出現中文片名，下面一行是英文片名（副標題）。順序：電影資料（片名、評分）→ 查場次的主按鈕 → 片刻評分卡 → 劇情簡介 → 票房、場次 */}
-        {this.hero(x, m.title, this.infoLines({ title: m.title, orig: m.en, genres: genreList, runtime: runtimeLabel(m.title, d.release || m.release, runtime), rating: m.rating || d.rating, show: [(status === "soon" || pre) && relText ? "" : STATUS_LABEL[status], { t: relText, nw: true }] }), undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true, share: () => this.shareMovie(m.title, undefined, selDates.length === 1 && selDates[0] !== todayTPE() ? selDates[0] : "") })}
+        {this.hero(x, m.title, this.infoLines({ title: m.title, orig: m.en, genres: genreList, runtime: runtimeLabel(m.title, d.release || m.release, runtime), rating: m.rating || d.rating, show: [(status === "soon" || pre) && relText ? "" : STATUS_LABEL[status], { t: relText, nw: true }] }), undefined, { genres: genreList, en: m.en, release: d.release || m.release || releaseOf(m.title) }, { primary: d.cinemas.length || cinemaCount ? { label: `查場次・${cinemaCount || d.cinemas.length} 間影城`, target: "times" } : undefined, noCommunity: true, share: () => this.shareMovie(m.title, undefined, selDates.length === 1 && selDates[0] !== todayTPE() ? selDates[0] : "", meetGo) })}
         {cbIs ? null : this.genreReportEntry(m.title, genreList, m.en, d.release || m.release || releaseOf(m.title), gGuess, !!(x.x?.poster || x.p) || x.loading, !x.r || !!(x.r.imdb || x.r.tomato || x.r.popcorn), "top")}
         {cbIs ? null : this.community(m.title, x.c, d.release || m.release || releaseOf(m.title))}
         {cbIs ? null : this.aboutSection(m.title, about, `簡介來自 ${introSrc}。`, rtOver ? rtOver.note : "", introSrc === "TMDB" ? { TMDB: aboutTmdb } : { 場次通: twMovieUrl(m.slug) })}
@@ -12778,9 +12785,9 @@ class App {
     return `${SITE_URL}/s?m=${encodeURIComponent(title)}${id ? `&i=${id}` : ""}${fest ? `&f=${encodeURIComponent(fest.id)}&ff=${encodeURIComponent(fest.film)}` : ""}${date ? `&d=${date}` : ""}`;
   }
   /** 電影頁的分享鍵：網頁版先問要傳文字和連結、還是做成圖卡（跟貼文的小飛機同一種選單）；連映場和其他版本直接傳文字 */
-  movieShareAsk: { title: string; fest?: FavMovie["fest"]; date: string } | null = null;
-  async shareMovie(title: string, fest?: FavMovie["fest"], date = "") {
-    if (IS_WEB && (ShareSheet as any).movieImage && (fest || !comboIs(title))) { this.movieShareAsk = { title, fest, date }; return; }
+  movieShareAsk: { title: string; fest?: FavMovie["fest"]; date: string; meet?: () => void } | null = null;
+  async shareMovie(title: string, fest?: FavMovie["fest"], date = "", meet?: () => void) {
+    if (IS_WEB && (ShareSheet as any).movieImage && (fest || !comboIs(title))) { this.movieShareAsk = { title, fest, date, meet }; return; }
     await this.shareMovieText(title, fest, date);
   }
   shareMovieDlg(title: string): string {
@@ -12791,9 +12798,10 @@ class App {
       <div class="dlg-wrap">
         <div class="dlg-bg" onTap={close}></div>
         <div class="dlg" role="dialog" aria-modal="true" aria-label="分享這部電影">
-          <div class="dlg-tx"><b>分享這部電影</b><p>傳給片友用文字和連結；發限時動態用圖卡。</p></div>
+          <div class="dlg-tx"><b>分享這部電影</b><p>傳給片友用文字和連結；發限時動態用圖卡。{a.meet ? "想約朋友看，挑幾場讓他們勾能去的。" : ""}</p></div>
           <div class="dlg-act col">
             <button type="button" class="ok" onTap={async () => { close(); await this.shareMovieText(a.title, a.fest, a.date); }}>傳文字和連結</button>
+            {a.meet ? <button type="button" onTap={() => { close(); a.meet!(); }}>揪人看</button> : null}
             <button type="button" onTap={() => { close(); useEvent("mcard"); this.go(() => this.movieCardView(a.title, a.fest, a.date), "產生圖卡…"); }}>分享圖卡</button>
             <button type="button" onTap={close}>取消</button>
           </div>
@@ -12915,6 +12923,23 @@ class App {
       if (typeof start !== "function" || !start(CARD_TOUR)) return;
       this.tourRan = true;
       this.settings.cardTourSeen = Date.now(); saveSettings(this.settings);
+    }, 1600);
+  }
+  /** 電影頁：示範分享選單裡的「揪人看」。看過圖卡的示範才輪到它；已經從結果頁看過揪人示範的不用再看 */
+  meetFilmTipDue = false;
+  meetFilmTip(): void {
+    const s = this.settings;
+    if (!s.cardTourSeen || s.meetFilmTourSeen || s.meetTourSeen || this.meetFilmTipDue || this.tourRan) return;
+    this.meetFilmTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.meetFilmTipDue = false;
+      const G = globalThis as any, D = G.document;
+      if (this.settings.meetFilmTourSeen || this.tourRan || this.stack.length !== depth || this.movieShareAsk) return;
+      if (!D || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(MEET_FILM_TOUR)) return;
+      this.tourRan = true;
+      this.settings.meetFilmTourSeen = Date.now(); saveSettings(this.settings);
     }, 1600);
   }
   async shareMovieText(title: string, fest?: FavMovie["fest"], date = "") {
@@ -13135,8 +13160,8 @@ class App {
   meetDraft: { shows: MeetShow[]; note: string; at: number; go?: number } | null = null;
   meetMem: { id: string; at: number; data: MeetData | null; err: string; find: (Hit | "gone" | "")[] | null; form: { sel: number[]; name: string; base: string; why: string; edit: boolean } } | null = null;
   meetAsk = ""; // 跳出哪個確認框：del／undo／pick:第幾場／kick:哪一筆
-  /** App 版、Scriptable 不能登入，不放入口 */
-  meetOk(): boolean { return IS_WEB && !(globalThis as any).__shell; }
+  /** Scriptable 不能登入，不放入口（iOS App 可以登入，2026-12-23 起也有） */
+  meetOk(): boolean { return IS_WEB; }
   meetLink(id: string): string { return `${SITE_URL}/s?mt=${id}`; }
   meetWhen(s: MeetShow): string { return planWhen({ t: s.f, s: s.s, e: s.e, c: "" }).label; }
   meetPlace(s: MeetShow): string { const id = cinemaNowId(s.c), c = this.cinemas.find((x) => x.id === id); return [c ? cinemaLabel(c.name) : "", s.v].filter(Boolean).join("・"); }
@@ -13160,6 +13185,19 @@ class App {
   }
   /** 從頭開始挑場次 */
   meetStart(): void { this.meetWant = true; this.meetSeed = true; this.go(() => this.nowView()); }
+  /** 從電影頁的分享選單揪：只找這一部，日期照電影頁選的那幾天（查詢頁只有今天起 7 天）、時段整天、不限特殊廳；影城照上次選的範圍。
+   *  原本找場次的條件先記著，下次從首頁「現在可以看」進去時還原，不會一直只找這一部 */
+  meetPrev: { d: string[]; w: string[]; f: string[]; m: App["nowFilms"] } | null = null;
+  meetFilm(m: TwMovie, dates: string[]): void {
+    if (!this.meetPrev) this.meetPrev = { d: this.nowDates, w: this.nowWins, f: this.nowFormats, m: this.nowFilms };
+    this.nowDates = dates; this.nowWins = ["all"]; this.nowFormats = []; this.nowFilms = [{ t: m.title, k: lbxNorm(m.title), m }];
+    this.meetStart();
+  }
+  meetUndo(): void {
+    const p = this.meetPrev;
+    this.meetWant = false; this.meetPrev = null;
+    if (p) { this.nowDates = p.d; this.nowWins = p.w; this.nowFormats = p.f; this.nowFilms = p.m; }
+  }
   /** 揪人看：確認要傳的場次、寫一句話 */
   async meetFormView(): Promise<string> {
     const d = this.meetDraft;
@@ -13395,7 +13433,7 @@ class App {
     };
     return (
       <Section title="你也可以">
-        <Item title="我也要揪人" subtitle="挑幾場，傳給你的朋友" onTap={() => { if (x.code) inviteHold(x.code); if (inAppName() && !signedIn()) join(); else this.meetStart(); }} />
+        <Item title="我也要揪人" subtitle="挑幾場，傳給你的朋友" onTap={() => { if (x.code) inviteHold(x.code); if (inAppName() && !signedIn()) join(); else { this.meetUndo(); this.meetStart(); } }} />
         {x.me ? null : <Item title="記下看過的片" subtitle="登入後，哪天看、在哪看、跟誰看都留著" onTap={join} />}
       </Section>
     );
@@ -13442,7 +13480,7 @@ class App {
     return (
       <Page title="揪人看" onBack={() => this.back()}>
         {!r ? <Note kind="warn" text="暫時連不上，請稍後再試。" /> : list.length ? <Section hint="最後一場過後 7 天會自動刪除。">{list.map(row)}</Section> : <Section><Note text="目前沒有進行中的揪人。" /></Section>}
-        <Button label="揪人看" kind="secondary" onTap={() => this.meetStart()} />
+        <Button label="揪人看" kind="secondary" onTap={() => { this.meetUndo(); this.meetStart(); }} />
       </Page>
     );
   }
@@ -13769,6 +13807,8 @@ class App {
     const picks = shared && shared.shows ? shared.shows : null;
     const pickKeys = new Set((picks || []).map((x) => this.nowShowKey(x.c, x.d, x.t, x.f)));
     const hitKey = (h: Hit) => this.nowShowKey(h.cinema.id, h.day || h.date, h.time, h.movie.title);
+    // 揪人：已經開演的不能勾，就不列出來（整天都找的時候，前面會是一長串過去的場次）
+    if (this.meetWant && !picks) { for (const g of linked) g.hits = g.hits.filter((h) => tpeDate(showDay(h.cinema.source, h.date, h.time), h.time).getTime() > Date.now()); linked.splice(0, linked.length, ...linked.filter((g) => g.hits.length)); }
     const byFilm = picks
       ? linked.map((g) => ({ ...g, hits: g.hits.filter((h) => pickKeys.has(hitKey(h)) || (g.movie ? pickKeys.has(this.nowShowKey(h.cinema.id, h.day || h.date, h.time, g.movie.title)) : false)) })).filter((g) => g.hits.length)
       : fk.size ? linked.filter((g) => fk.has(lbxNorm(g.title)) || (g.movie && fk.has(lbxNorm(g.movie.title)))) : linked;
