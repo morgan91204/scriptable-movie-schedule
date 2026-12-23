@@ -1,10 +1,17 @@
-# 把最新的 0.1.0 建置加進 TestFlight「朋友測試」群組並送審（使用者 2026-12-23 同意）。
-# 只動這個群組；建置 116 還沒通過審核就不做任何事。推送分支時和沒勾「真的執行」時只試跑（只送 GET）
+# 從 main 上傳到 TestFlight 的最新建置，自動加進「朋友測試」群組並送審（使用者 2026-12-23 要的：之後每次上傳都自動做）。
+# 只動這個群組；從其他分支上傳的不加（可能是還沒測好的）；建置 116 通過審核前、群組裡還有建置在審時先不動，由每 3 小時的排程接著做。
+# 推送分支時和手動執行沒勾「真的執行」時只試跑（只送 GET）
 name: TestFlight 加入最新建置
 on:
   push:
     branches: ["wip/**", "claude/**"]
     paths: [".github/workflows/testflight-latest.yml"]
+  workflow_run:
+    workflows: ["iOS App"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "23 */3 * * *"
   workflow_dispatch:
     inputs:
       apply:
@@ -13,32 +20,40 @@ on:
         default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: testflight-latest
 jobs:
   latest:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 55
     steps:
       - env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          APPLY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply && '1' || '' }}
+          APPLY: ${{ (github.event_name == 'workflow_run' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.apply)) && '1' || '' }}
+          WAIT: ${{ github.event_name == 'workflow_run' && '1' || '' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           pip install -q pyjwt cryptography requests
           python3 - <<'PY'
           import os, sys, time, jwt, requests
-          GROUP, VERSION, FIRST = "朋友測試", "0.1.0", "116"
+          GROUP, FIRST = "朋友測試", "116"
           APPLY = os.environ["APPLY"] == "1"
           OK = ("BETA_APPROVED", "IN_BETA_TESTING")
-          now = int(time.time())
-          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 300, "aud": "appstoreconnect-v1"},
-                           os.environ["ASC_KEY_P8"].strip() + "\n", algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"].strip()})
+          def token():
+              now = int(time.time())
+              return jwt.encode({"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 300, "aud": "appstoreconnect-v1"},
+                                os.environ["ASC_KEY_P8"].strip() + "\n", algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"].strip()})
+          def gh(path, **q):
+              r = requests.get(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/" + path, params=q, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]}, timeout=30)
+              r.raise_for_status(); return r.json()
           def stop(msg, code=1):
               print("RESULT", msg); sys.exit(code)
           def call(method, path, body=None, **q):
-              r = requests.request(method, "https://api.appstoreconnect.apple.com/v1/" + path, params=q, json=body, headers={"Authorization": "Bearer " + tok}, timeout=30)
+              r = requests.request(method, "https://api.appstoreconnect.apple.com/v1/" + path, params=q, json=body, headers={"Authorization": "Bearer " + token()}, timeout=30)
               if r.status_code >= 300:
                   errs = r.json().get("errors", []) if "json" in r.headers.get("content-type", "") else []
                   stop(f"ERROR {method} {path.split('/')[0]} {r.status_code} " + " / ".join(f"{e.get('code')}: {e.get('detail')}" for e in errs))
@@ -49,18 +64,32 @@ jobs:
           groups = [g for g in call("GET", f"apps/{app}/betaGroups")["data"] if g["attributes"]["name"] == GROUP and not g["attributes"]["isInternalGroup"]]
           if len(groups) != 1: stop("找不到唯一的外部群組")
           gid = groups[0]["id"]
-          builds = call("GET", "builds", **{"filter[app]": app, "filter[preReleaseVersion.version]": VERSION, "filter[processingState]": "VALID", "filter[expired]": "false", "limit": 200})["data"]
-          by = {b["attributes"]["version"]: b for b in builds}
-          if FIRST not in by: stop(f"找不到建置 {FIRST}")
-          new = max(builds, key=lambda b: int(b["attributes"]["version"])); num = new["attributes"]["version"]
+          # 最近一次從 main 真的上傳成功的是第幾號（建置編號＝100＋「iOS App」的執行編號，見 ios-app.yml）
+          num = ""
+          for r in gh("workflows/ios-app.yml/runs", branch="main", event="workflow_dispatch", status="success", per_page=10)["workflow_runs"]:
+              if any(s["name"] == "上傳到 App Store Connect" and s["conclusion"] == "success" for j in gh(f"runs/{r['id']}/jobs")["jobs"] for s in j["steps"]):
+                  num = str(100 + r["run_number"]); break
+          if not num: stop("找不到從 main 上傳的建置", 0)
+          find = lambda n: next(iter(call("GET", "builds", **{"filter[app]": app, "filter[version]": n, "filter[processingState]": "VALID"})["data"]), None)
+          new, end = find(num), time.time() + (45 * 60 if os.environ["WAIT"] else 0)
+          while not new and time.time() < end:  # 剛上傳完，等 Apple 處理（通常 10～30 分鐘）
+              time.sleep(60); new = find(num)
+          if not new: stop(f"建置 {num} Apple 還沒處理好，沒有修改", 0)
+          old = find(FIRST)
+          if not old: stop(f"找不到建置 {FIRST}")
+          by = {FIRST: old}
           first, cur = state(by[FIRST]["id"]), state(new["id"])
-          member = num in [b["attributes"]["version"] for b in call("GET", f"betaGroups/{gid}/builds", limit=200)["data"]]
+          inside = {b["attributes"]["version"]: b["id"] for b in call("GET", f"betaGroups/{gid}/builds", limit=200)["data"]}
+          member = num in inside
+          busy = [n for n, i in inside.items() if n != num and int(n) > int(num) - 15 and state(i) in ("WAITING_FOR_BETA_REVIEW", "IN_BETA_REVIEW")]
           notes = {l["attributes"]["locale"]: l for l in locs(new["id"])}
           fill = [l["attributes"] for l in locs(by[FIRST]["id"]) if l["attributes"].get("whatsNew") and not (notes.get(l["attributes"]["locale"], {}).get("attributes", {}).get("whatsNew"))]
-          print("PLAN", FIRST, first, "| latest", num, cur, "| inGroup", member, "| encryption", new["attributes"].get("usesNonExemptEncryption"), "| copyNotes", [f["locale"] for f in fill], "| apply", APPLY)
+          print("PLAN", FIRST, first, "| latest", num, cur, "| inGroup", member, "| encryption", new["attributes"].get("usesNonExemptEncryption"), "| copyNotes", [f["locale"] for f in fill], "| reviewing", busy, "| apply", APPLY)
           if not APPLY: stop("試跑結束，沒有修改", 0)
           if first not in OK: stop(f"{FIRST} 還沒通過，沒有修改", 0)
-          if num == FIRST: stop("沒有比 116 新的建置，沒有修改", 0)
+          if int(num) <= int(FIRST): stop(f"沒有比 {FIRST} 新的建置，沒有修改", 0)
+          if member and cur != "READY_FOR_BETA_SUBMISSION": stop(f"建置 {num} 已在群組，狀態 {cur}，不用再做", 0)
+          if busy: stop(f"建置 {'、'.join(busy)} 還在審，審完再加 {num}", 0)
           if new["attributes"].get("usesNonExemptEncryption") is None: stop(f"建置 {num} 還沒回答加密問題，沒有修改")
           for f in fill:  # 「測試內容」沿用 116 的，外部測試要填才能送審
               if f["locale"] in notes:
