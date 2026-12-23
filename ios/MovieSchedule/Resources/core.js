@@ -1471,7 +1471,7 @@ function parseTwMovieDay(doc) {
   function planWhen(p) {
     const d = new Date(p.s + 8 * 36e5);
     const day = d.toISOString().slice(0, 10);
-    return { day, label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
+    return { day, tm: d.toISOString().slice(11, 16), label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
   }
   function calEventTitle(title, s) {
     const t = String(title || "").trim();
@@ -8055,7 +8055,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.24-0021",
+    version: "2026.12.24-0042",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

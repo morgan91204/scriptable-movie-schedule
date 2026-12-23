@@ -40,7 +40,9 @@ export interface Settings {
   meetFilmTourSeen?: number; // 電影頁分享選單「揪人看」的示範看過了
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
-  badgeTourSeen?: number; // 看過「徽章」的示範了（每台裝置一次）
+  boxTourSeen?: number; // 看過「徽章收藏盒」的示範了（每台裝置一次）
+  timeTourSeen?: number; // 看過「場次時間」的示範了（每台裝置一次）
+  badgeTourSeen?: number; // 舊版「徽章」的示範（已換成收藏盒的）
   cardTone?: "moon" | "film" | "polaroid" | "light"; // 圖卡的配色、款式（沒有 = 黑色；後三種是會員的；只存在這台裝置）
   theme?: string; // 主題色（main.tsx 的 APP_COLORS；沒有 = 片刻藍；只存在這台裝置）
   memberSeen?: number; // 看過「你是片刻會員了」那一頁了
@@ -405,10 +407,10 @@ export function duePlans(s: Settings, now = Date.now()): WatchPlan[] {
   return openPlans(s, now).filter((x) => x.s === latest[keyOf(x)] && (!x.sh || day(now) - day(x.sh) < PLAN_SHOW * 864e5));
 }
 /** 場次的日期、時間（台灣時間）：12/5（五）19:30 */
-export function planWhen(p: WatchPlan): { day: string; label: string } {
+export function planWhen(p: WatchPlan): { day: string; label: string; tm: string } {
   const d = new Date(p.s + 8 * 3600e3);
   const day = d.toISOString().slice(0, 10);
-  return { day, label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
+  return { day, tm: d.toISOString().slice(11, 16), label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
 }
 /** 行事曆的行程名稱：預設《片名》；設定裡關掉就只寫片名。片名本身已經有《》的不再加 */
 export function calEventTitle(title: string, s: { calPlain?: boolean }): string {
@@ -5732,7 +5734,7 @@ export interface InviteWho { user: { name: string; color: string; emoji?: string
 export const WATCH_HOW: { id: string; label: string }[] = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
 export const howLabel = (how?: string[]): string => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
 /** 一次觀影：哪一天、在哪裡、跟誰（只有自己的片單拿得到每一次；最近的排最前面） */
-export interface Viewing { seen: string; loc?: string; w: { name: string; color: string; emoji?: string; ph?: string; mb?: number }[] }
+export interface Viewing { seen: string; loc?: string; tm?: string /* 場次時間 HH:MM（在影城看的才有，只給本人） */; w: { name: string; color: string; emoji?: string; ph?: string; mb?: number }[] }
 /** 一筆紀錄的每一次觀影（自己的片單）。沒有分次的資料就當成一次（三欄上的那一次） */
 export function viewingsOf(e?: DiaryEntry | null): Viewing[] {
   if (!e) return [];

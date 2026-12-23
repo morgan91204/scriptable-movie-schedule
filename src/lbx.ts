@@ -196,5 +196,5 @@ export function backupCsv(entries: ExportEntry[], posts: Record<string, ExportPo
   if (pick.watch) for (const w of watch) rows.push(["待看", w.title, w.year, w.imdb, "", w.d, "", "", "", ""]);
   // 徽章：每一枚一列，日期欄寫拿到的那一天、內容欄寫哪一枚
   if (pick.badges) for (const b of badges) rows.push(["徽章", "", "", "", "", b.d, "", "", b.name, ""]);
-  return toCsv(rows);
+  return toCsv(rows.map((r) => (r.length < 11 ? r.concat("") : r))); // 場次時間只有「觀影」那幾列有
 }
