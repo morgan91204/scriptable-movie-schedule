@@ -80,7 +80,6 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 
 還不行（第 2 階段接著做）：
 
-- 網頁版、Android 的「用 Apple 登入」（要在 Apple 後台另外登記 Services ID）。只用 Apple 註冊的人，要先在 App 裡連結 Google，才能在網頁版進同一個帳號。
 - 下載檔案（匯出 CSV）在 App 裡沒有反應，要改成走分享選單。
 - 從 `movietimetw.com/s?…` 連結直接開 App（通用連結）。
 
