@@ -68,7 +68,7 @@ async function previewOf(q, env, origin) {
   if (/^[a-z0-9]{7}$/.test(iv)) {
     const req = new Request(origin + "/api/social/invite-who", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", code: iv }) });
     const r = await handleSocial(req, env, "/api/social/invite-who").then((x) => (x.ok ? x.json() : null)).catch(() => null);
-    return r && r.user ? { t: `${r.user.name}幫你留了一個位子｜片刻`, d: "在片刻一起看電影：查全台場次、記下看過的片、看片友怎麼說。", img: "/invite-og.jpg?v=1" } : null;
+    return r && r.user ? { t: `${r.user.name}幫你留了一個位子｜片刻`, d: "在片刻一起看電影：查全台場次、記下看過的片、看片友怎麼說。", img: "/invite-og.jpg?v=2" } : null;
   }
   // 揪人看電影（?mt=代號）：誰揪的、哪部片、幾場；不寫有誰回覆。圖用那部片的，好幾部片就用共用的那張
   const mt = p("mt");
