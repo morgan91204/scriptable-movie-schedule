@@ -14,6 +14,7 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 // 由 Cloudflare 直接送出、不進這支 Worker。這裡只留伺服器要做的事，Worker 才不會隨著 App 越長越大
 import { handlePush, runPush, PushHub, handleSync, handleFeedback, handleSocial, handleMac } from "./push.js";
 import { shortPage, sharePage, ogImage } from "./og.js";
+import { searchPage } from "./pages.js";
 export { PushHub };
 // 目前上線的版本號（build.sh 寫進 version.js）：舊版 App 查不到 /version.json 時會問 /api/version
 import { DEPLOYED } from "./version.js";
@@ -148,6 +149,8 @@ location.replace(to)</script></body></html>`, { headers: { "content-type": "text
   // 找場次的短連結（/s/6 個字）：查不到就給 404 頁
   if (url.pathname.startsWith("/s/") && req.method === "GET") { const r = await shortPage(req, env, url).catch(() => null); if (r) return r; }
   if (url.pathname.startsWith("/og/") && req.method === "GET") return ogImage(url, env);
+  // 給搜尋引擎讀的網頁（web/pages.js）
+  if (req.method === "GET" || req.method === "HEAD") { const r = await searchPage(url, env); if (r) return r; }
   // 找不到：API 回純文字；一般網址給一頁片刻樣式的 404，能回首頁
   if (url.pathname.startsWith("/api/")) return new Response("找不到這個頁面", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   return new Response(NOT_FOUND_HTML, { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-robots-tag": "noindex" } });
