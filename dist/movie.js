@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0043
+// @movie-schedule-app 電影行程 v2026.12.24-0051
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -223,6 +223,7 @@ var LUCIDE = {
   "armchair": '<path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" /><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z" /><path d="M5 18v2" /><path d="M19 18v2" />',
   "crown": '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /><path d="M5 21h14" />',
   "house": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />',
+  "award": '<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" /><circle cx="12" cy="8" r="6" />',
   "trophy": '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />',
   "ticket": '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" />',
   "popcorn": '<path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4" /><path d="M10 22 9 8" /><path d="m14 22 1-14" /><path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z" />',
@@ -401,6 +402,8 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .tab-dot{position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bg)}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
+/* 一頁最上面就是卡片（沒有區段標題）：跟搜尋框、切換列開頭的頁面同一個高度 */
+.content>.sec:first-child:has(>.group:first-child){margin-top:var(--gap-s)}
 /* 首頁「我的收藏」：切換鈕放在卡片裡，下面接那一種的清單 */
 /* 首頁「我的收藏」：四種各一列，一次只展開一種。展開的那一列標題變色、箭頭朝下，
    清單放在標題下方內縮一圈的深色框裡，跟其他三列分得開，不會看成同一層 */
@@ -428,7 +431,7 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .fb-area.sr-area{min-height:72px}
 /* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
 .sr-why{padding:12px var(--inset)}
-.sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
+.sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .hint a{color:var(--accent);text-decoration:none}
@@ -458,8 +461,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
 .cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
 .item .act .cv.ar{margin:0}
-.item .cv.chev,.mon-row .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
-.item .cv.chev::before,.mon-row .cv.chev::before{width:8px;height:8px;border-width:2px}
+.item .cv.chev,.mon-row .cv.chev,.me-inv .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before,.mon-row .cv.chev::before,.me-inv .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.pad{visibility:hidden}
@@ -528,7 +531,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .seg+.yr-undated{margin-top:10px}
 .diary-seg{margin-top:var(--gap-m)}.diary-seg .seg{margin:0} /* 我的片單：切換列跟上下的區段各隔一個區段間距 */
 .wt-hint{margin-top:6px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
-.cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:var(--t-sub);font-weight:600;text-align:center}
+.cl-more .cv{display:flex;align-items:center;justify-content:center;width:10px;height:12px;margin-left:6px}.cl-more .cv::before{width:7px;height:7px;border-width:2px}
+.cl-more{display:flex;align-items:center;justify-content:center;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:var(--t-sub);font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
 .poster-add{position:relative;flex:none;display:block;padding:0;line-height:0;border-radius:12px}
 .poster-add:active{opacity:.7}
@@ -1407,8 +1411,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 12px 50px;border-bottom:1px solid var(--line)}
 .rec-quick .cm-tag{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;line-height:1;cursor:pointer}
 .rec-quick .cm-tag svg{width:14px;height:14px;flex:none}
-.me-intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:var(--gap-s) 0 var(--gap-m)}
-.me-art{line-height:0;margin-bottom:var(--gap-s)}
+.me-intro{display:flex;flex-direction:column;gap:4px;padding:var(--gap-s) var(--inset) 0}
+.me-art{line-height:0;margin:0 0 var(--gap-s) -14px}.me-art svg{width:112px;height:70px}
 .me-intro b{font-size:var(--t-h3);font-weight:700}
 .me-intro span{font-size:var(--t-sub2);color:var(--fg2)}
 .me-perk{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
@@ -1535,7 +1539,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pe-row+.pe-row{border-top:1px solid var(--line)}
 .pe-row>span:first-child{flex:none;width:4.5em;font-size:var(--t-sub);color:var(--fg2)}
 .pe-row>i{flex:none;margin-left:-2px;font-style:normal;font-size:var(--t-sub);color:var(--fg2)}
-.pe-row>.so,.pe-row>svg{flex:none}
+.pe-row>.so,.pe-row>svg{flex:none}.pe-row>.so:first-child{justify-content:flex-start}.pe-row>.so svg{width:18px}
 .pe-row input{flex:1;min-width:0;height:48px;padding:0;border:0;background:none;color:var(--fg);font-size:var(--t-call);outline:none}
 .pe-row.ml{align-items:flex-start}
 .pe-row.ml>span:first-child{line-height:48px}
@@ -1685,7 +1689,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nt-by.inline span:not(.av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9em}
 .nt-by em{font-style:normal;font-weight:400;color:var(--accent)}
 .en-title{flex:1;min-width:0;font-size:var(--t-call);font-weight:600;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
-.en-list{padding:2px var(--inset)}
+.en-list{padding:0}
 .en{display:flex;align-items:flex-start;gap:13px;padding:13px 0}
 .en+.en{border-top:1px solid var(--line)}
 .en-poster{flex:none;padding:0;width:52px;height:78px;border-radius:7px;overflow:hidden;background:var(--chip)}
@@ -1781,7 +1785,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rc-empty{padding:12px var(--inset);font-size:var(--t-sub2);color:var(--fg2)}
 .rc-del{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:0 var(--inset);color:var(--red-t);font-size:var(--t-call);font-weight:600}
 .rc-which{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:12px var(--inset);border-bottom:1px solid var(--line)}
-.dy{display:flex;gap:12px;padding:11px 0}
+.dy{display:flex;gap:12px;padding:11px var(--inset)}
 .dy+.dy{border-top:1px solid var(--line)}
 .dy-b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
 .dy-main{display:flex;flex-direction:column;gap:5px}
@@ -3150,6 +3154,8 @@ function nwFit(){var p=document.querySelector('.page.nw');if(!p){nwKb=false;retu
 function recX(){var p=document.querySelector('.page.rec');if(!p)return;var x=p.querySelector('textarea.lg-ta');if(!x)return;p.classList.toggle('hx',!!x.value.trim());
   var c=p.querySelector('.lg-tf .cnt b');if(c)c.textContent=String(Array.from(x.value).length);if(x.value!==x.defaultValue)p.setAttribute('data-hold','1');}
 document.addEventListener('input',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('lg-ta'))recX();});
+// 打字不重畫整頁：右上角的「儲存」標了 data-live 的，一有輸入就變回可以按的顏色
+document.addEventListener('input',function(){var b=document.querySelector('#root .bar-save[data-live]');if(b)b.classList.remove('off');});
 function nwShow(p){var b=p.querySelector('.nw-body'),x=p.querySelector('.nw-box');if(!b||!x)return;
   var top=x.getBoundingClientRect().top-b.getBoundingClientRect().top;
   // 心得比看得到的範圍還高：改成讓框的底部（通常是游標的位置）露出來
@@ -3416,7 +3422,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24c",
+    id: "2026-12-24d",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -3425,7 +3431,9 @@ var CHANGELOG = [
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
       { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
       { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" },
-      { kind: "better", text: "留言視窗可以拉了：往上拉變成滿版，往下拉收起來；其他從下面升起的視窗也可以往下拉收起來" }
+      { kind: "better", text: "留言視窗可以拉了：往上拉變成滿版，往下拉收起來；其他從下面升起的視窗也可以往下拉收起來" },
+      { kind: "better", text: "個人頁變快了：第一次打開少等一半，換頁籤或返回時先顯示剛才的內容，不再每次都跳「讀取中」" },
+      { kind: "better", text: "個人頁和設定裡的各頁樣式統一：箭頭、分隔線、開頭的間距、標題用詞；導航地圖改成點進去選，匯出頁把 Letterboxd 沒有的項目另外列" }
     ]
   },
   {

@@ -137,6 +137,8 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .tab-dot{position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bg)}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
+/* 一頁最上面就是卡片（沒有區段標題）：跟搜尋框、切換列開頭的頁面同一個高度 */
+.content>.sec:first-child:has(>.group:first-child){margin-top:var(--gap-s)}
 /* 首頁「我的收藏」：切換鈕放在卡片裡，下面接那一種的清單 */
 /* 首頁「我的收藏」：四種各一列，一次只展開一種。展開的那一列標題變色、箭頭朝下，
    清單放在標題下方內縮一圈的深色框裡，跟其他三列分得開，不會看成同一層 */
@@ -164,7 +166,7 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .fb-area.sr-area{min-height:72px}
 /* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
 .sr-why{padding:12px var(--inset)}
-.sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
+.sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .hint a{color:var(--accent);text-decoration:none}
@@ -194,8 +196,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
 .cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
 .item .act .cv.ar{margin:0}
-.item .cv.chev,.mon-row .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
-.item .cv.chev::before,.mon-row .cv.chev::before{width:8px;height:8px;border-width:2px}
+.item .cv.chev,.mon-row .cv.chev,.me-inv .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before,.mon-row .cv.chev::before,.me-inv .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.pad{visibility:hidden}
@@ -264,7 +266,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .seg+.yr-undated{margin-top:10px}
 .diary-seg{margin-top:var(--gap-m)}.diary-seg .seg{margin:0} /* 我的片單：切換列跟上下的區段各隔一個區段間距 */
 .wt-hint{margin-top:6px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
-.cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:var(--t-sub);font-weight:600;text-align:center}
+.cl-more .cv{display:flex;align-items:center;justify-content:center;width:10px;height:12px;margin-left:6px}.cl-more .cv::before{width:7px;height:7px;border-width:2px}
+.cl-more{display:flex;align-items:center;justify-content:center;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:var(--t-sub);font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
 .poster-add{position:relative;flex:none;display:block;padding:0;line-height:0;border-radius:12px}
 .poster-add:active{opacity:.7}
@@ -1143,8 +1146,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 12px 50px;border-bottom:1px solid var(--line)}
 .rec-quick .cm-tag{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;line-height:1;cursor:pointer}
 .rec-quick .cm-tag svg{width:14px;height:14px;flex:none}
-.me-intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:var(--gap-s) 0 var(--gap-m)}
-.me-art{line-height:0;margin-bottom:var(--gap-s)}
+.me-intro{display:flex;flex-direction:column;gap:4px;padding:var(--gap-s) var(--inset) 0}
+.me-art{line-height:0;margin:0 0 var(--gap-s) -14px}.me-art svg{width:112px;height:70px}
 .me-intro b{font-size:var(--t-h3);font-weight:700}
 .me-intro span{font-size:var(--t-sub2);color:var(--fg2)}
 .me-perk{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
@@ -1271,7 +1274,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pe-row+.pe-row{border-top:1px solid var(--line)}
 .pe-row>span:first-child{flex:none;width:4.5em;font-size:var(--t-sub);color:var(--fg2)}
 .pe-row>i{flex:none;margin-left:-2px;font-style:normal;font-size:var(--t-sub);color:var(--fg2)}
-.pe-row>.so,.pe-row>svg{flex:none}
+.pe-row>.so,.pe-row>svg{flex:none}.pe-row>.so:first-child{justify-content:flex-start}.pe-row>.so svg{width:18px}
 .pe-row input{flex:1;min-width:0;height:48px;padding:0;border:0;background:none;color:var(--fg);font-size:var(--t-call);outline:none}
 .pe-row.ml{align-items:flex-start}
 .pe-row.ml>span:first-child{line-height:48px}
@@ -1421,7 +1424,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nt-by.inline span:not(.av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9em}
 .nt-by em{font-style:normal;font-weight:400;color:var(--accent)}
 .en-title{flex:1;min-width:0;font-size:var(--t-call);font-weight:600;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
-.en-list{padding:2px var(--inset)}
+.en-list{padding:0}
 .en{display:flex;align-items:flex-start;gap:13px;padding:13px 0}
 .en+.en{border-top:1px solid var(--line)}
 .en-poster{flex:none;padding:0;width:52px;height:78px;border-radius:7px;overflow:hidden;background:var(--chip)}
@@ -1517,7 +1520,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rc-empty{padding:12px var(--inset);font-size:var(--t-sub2);color:var(--fg2)}
 .rc-del{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:0 var(--inset);color:var(--red-t);font-size:var(--t-call);font-weight:600}
 .rc-which{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:12px var(--inset);border-bottom:1px solid var(--line)}
-.dy{display:flex;gap:12px;padding:11px 0}
+.dy{display:flex;gap:12px;padding:11px var(--inset)}
 .dy+.dy{border-top:1px solid var(--line)}
 .dy-b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
 .dy-main{display:flex;flex-direction:column;gap:5px}
@@ -2886,6 +2889,8 @@ function nwFit(){var p=document.querySelector('.page.nw');if(!p){nwKb=false;retu
 function recX(){var p=document.querySelector('.page.rec');if(!p)return;var x=p.querySelector('textarea.lg-ta');if(!x)return;p.classList.toggle('hx',!!x.value.trim());
   var c=p.querySelector('.lg-tf .cnt b');if(c)c.textContent=String(Array.from(x.value).length);if(x.value!==x.defaultValue)p.setAttribute('data-hold','1');}
 document.addEventListener('input',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('lg-ta'))recX();});
+// 打字不重畫整頁：右上角的「儲存」標了 data-live 的，一有輸入就變回可以按的顏色
+document.addEventListener('input',function(){var b=document.querySelector('#root .bar-save[data-live]');if(b)b.classList.remove('off');});
 function nwShow(p){var b=p.querySelector('.nw-body'),x=p.querySelector('.nw-box');if(!b||!x)return;
   var top=x.getBoundingClientRect().top-b.getBoundingClientRect().top;
   // 心得比看得到的範圍還高：改成讓框的底部（通常是游標的位置）露出來
