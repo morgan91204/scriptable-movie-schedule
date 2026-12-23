@@ -181,6 +181,8 @@ function cfUsage(c) {
   return [["req", "伺服器請求", "個", (c.app || 0) + (c.ratings || 0) + (c.other || 0)], ["dobj", "資料庫請求", "個", c.dobj], ["rr", "資料庫讀取", "列", c.rr], ["rw", "資料庫寫入", "列", c.rw]]
     .filter((x) => typeof x[3] === "number").map(([k, label, unit, n]) => ({ k, label, unit, n, pct: (n / CF_LIMITS[k]) * 100 }));
 }
+/** 開通知的裝置是哪一種：從推送服務的網址看（iPhone App 直接走 Apple 的推播，網頁版走 web.push） */
+const pushPlat = (ep) => { try { const h = new URL(ep).hostname; return h === "api.push.apple.com" ? "ios" : /apple\.com$/.test(h) ? "apple" : /googleapis\.com$/.test(h) ? "google" : /mozilla\.com$/.test(h) ? "firefox" : /windows\.com$/.test(h) ? "windows" : "other"; } catch (_) { return "other"; } };
 /** 用量提醒要發哪幾則（只算、不發，方便單獨測）。sent＝{ 日期: 已經發到第幾級 }（1 提醒、2 緊急），只留昨天和今天。
  *  同一天（世界標準時間）每一級最多一則；夜間不發——台灣早上 8 點剛好換日，夜裡超過的隔天早上用「昨天那一天」補發，標題寫日期 */
 export function usageAlertPlan(cf, sent, now, night) {
@@ -1120,13 +1122,14 @@ export class PushHub {
     const favOut = { synced: fav.synced };
     for (const g of ["cinemas", "movies", "people", "issuers"]) favOut[g] = { users: fav[g].users, total: fav[g].total, top: [...fav[g].by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 30).map(([id, o]) => ({ id, label: o.label, n: o.n })) };
     for (const r of sql.exec("SELECT uid FROM users UNION SELECT DISTINCT uid FROM entries").toArray()) ids.add(r.uid);
-    await scan("s:", (_k, v) => { subs++; if (v && v.u) linked++; });
+    const subsBy = { ios: 0, apple: 0, google: 0, other: 0 }; // 開通知的裝置各幾台
+    await scan("s:", (_k, v) => { subs++; if (v && v.u) linked++; const p = pushPlat(v && v.endpoint); subsBy[p in subsBy ? p : "other"]++; });
     // 用哪一種登入：lm: 記主要的（main，沒有記的是 Google）和連結的另一種（alt）
     let apple = 0, both = 0;
     await scan("lm:", (k, v) => { if (!v || !ids.has(k.slice(3))) return; if (v.alt) both++; else if (v.main === "apple") apple++; });
     const one = (q) => sql.exec(q).toArray()[0].c;
     const size = { bytes: Number(sql.databaseSize) || 0, entries: one("SELECT COUNT(*) AS c FROM entries"), follows: one("SELECT COUNT(*) AS c FROM follows"), reqs: one("SELECT COUNT(*) AS c FROM follow_reqs"), activity: one("SELECT COUNT(*) AS c FROM activity"), notes: one("SELECT COUNT(*) AS c FROM entries WHERE x != ''"), feedback: Number(await st.get("fn")) || 0 };
-    return { size, accounts: ids.size, apple, both, sessions, named: one("SELECT COUNT(*) AS c FROM users"), pub: one("SELECT COUNT(*) AS c FROM users WHERE pub = 1 AND hidden = 0"), diary: one("SELECT COUNT(DISTINCT uid) AS c FROM entries"), subs, linked, fav: favOut };
+    return { size, accounts: ids.size, apple, both, sessions, named: one("SELECT COUNT(*) AS c FROM users"), pub: one("SELECT COUNT(*) AS c FROM users WHERE pub = 1 AND hidden = 0"), diary: one("SELECT COUNT(DISTINCT uid) AS c FROM entries"), subs, linked, subsBy, fav: favOut };
   }
   /** 用量頁點進去的明細（只有管理員讀得到）。帳號只有暱稱或一組匿名代號（帳號識別碼的前六碼），伺服器本來就沒有存 email、裝置型號 */
   async usageDetail() {
@@ -1139,7 +1142,7 @@ export class PushHub {
     await scan("u:", (k) => { get(k.slice(2)).synced = true; });
     for (const r of sql.exec("SELECT uid, name, pub, hidden FROM users").toArray()) Object.assign(get(r.uid), { name: r.name, pub: !!r.pub, hidden: !!r.hidden });
     for (const r of sql.exec("SELECT uid, COUNT(*) AS c, SUM(x != '') AS n FROM entries GROUP BY uid").toArray()) Object.assign(get(r.uid), { entries: r.c, notes: r.n || 0 });
-    const plat = (ep) => { try { const h = new URL(ep).hostname; return h === "api.push.apple.com" ? "ios" : /apple\.com$/.test(h) ? "apple" : /googleapis\.com$/.test(h) ? "google" : /mozilla\.com$/.test(h) ? "firefox" : /windows\.com$/.test(h) ? "windows" : "other"; } catch (_) { return "other"; } };
+    const plat = pushPlat;
     // 訂閱上記的是帳號識別碼的前 40 碼：對回完整的那一個
     const full = (u) => Object.keys(acc).find((k) => k.slice(0, 40) === u) || u;
     await scan("s:", (_k, v) => { if (!v) return; if (v.u) { v = { ...v, u: full(v.u) }; get(v.u).subs++; } subs.push({ uid: v.u || "", plat: plat(v.endpoint), favs: (v.favs || []).length, kinds: KINDS.filter((k) => v.prefs && v.prefs[k]), at: Number(v.at) || 0 }); });

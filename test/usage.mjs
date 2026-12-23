@@ -42,6 +42,13 @@ eq("登入方式：全部、只用 Apple、兩種都連結", [t.accounts, t.appl
 kv.set("s:1", { endpoint: "https://api.push.apple.com/3/device/aa" }); kv.set("s:2", { endpoint: "https://web.push.apple.com/x" }); kv.set("s:3", { endpoint: "https://fcm.googleapis.com/x" });
 eq("通知裝置：iPhone App 和網頁版分開", (await hub.usageDetail()).subs.map((x) => x.plat).sort(), ["apple", "google", "ios"]);
 
+eq("總數也分得出是哪一種裝置", (await hub.usageTotals()).subsBy, { ios: 1, apple: 1, google: 1, other: 0 });
+// 伺服器收的功能事件，用量頁都要有一組放得下（漏了就看不到）
+const { readFileSync } = await import("node:fs");
+const evs = JSON.parse(readFileSync("web/push.js", "utf8").match(/const USE_EVENTS = (\[.*?\]);/)[1]).filter((e) => !/^(o[sgiap]-|lsfull-|fav[cmpi]$)/.test(e));
+const main = readFileSync("src/main.tsx", "utf8"), shown = main.slice(main.indexOf("const USE_GROUPS"), main.indexOf("const USE_ACTS"));
+eq("每個功能事件用量頁都列得出來", evs.filter((e) => !shown.includes(`["${e}", `)), []);
+
 const now = Date.parse("2026-12-23T06:00:00Z"), plan = (cf, sent = {}, night = false) => usageAlertPlan(cf, sent, now, night);
 const day = (o) => ({ app: 0, ratings: 0, other: 0, dobj: 0, rr: 0, rw: 0, ...o });
 const text = (p) => p.notes.map((n) => [n.title, n.body]);

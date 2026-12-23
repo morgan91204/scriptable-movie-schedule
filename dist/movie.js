@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-2343
+// @movie-schedule-app 電影行程 v2026.12.23-2352
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2030,7 +2030,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pf-sub{margin-top:2px;font-size:var(--t-foot);color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th.focus{margin:8px -8px 0;padding:10px 8px 6px;border-radius:12px;background:rgba(var(--accent-rgb),.12);box-shadow:0 0 0 1.5px var(--accent) inset}
 .us-days{padding:4px var(--inset) 10px}
-.us-copy .btn{margin:0}
+.us-copy .btn{margin:0}.us-copy.end{margin-top:var(--gap-m)}
 .us-day{padding:12px 0}
 .us-day+.us-day{border-top:1px solid var(--line)}
 .us-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--t-sub)}
@@ -2045,6 +2045,23 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .us-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:var(--t-foot);line-height:1.5}
 .us-kv dt{color:var(--fg2);white-space:nowrap}
 .us-kv dd{margin:0;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+/* 用量頁：要注意的那一則、額度的 %、從哪裡打開的橫條、14 天的直條、說明 */
+.us-al{padding:12px var(--inset);border-radius:14px;background:var(--card);box-shadow:inset 4px 0 0 var(--orange);line-height:1.45}
+.us-al.bad{box-shadow:inset 4px 0 0 var(--red)}
+.us-al b{display:block;font-size:var(--t-call);font-weight:600;color:var(--orange-t)}.us-al.bad b{color:var(--red-t)}
+.us-al span{font-size:var(--t-foot);color:var(--fg2)}
+.us-top span b{margin-right:8px;font-size:var(--t-sub);font-weight:600;color:var(--fg)}
+.us-from{padding:8px var(--inset)}
+.us-from>div{display:flex;align-items:center;gap:10px;height:34px;font-size:var(--t-sub)}
+.us-from span{flex:none;width:86px;white-space:nowrap}
+.us-from em{flex:1;min-width:0}.us-from i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--accent)}
+.us-from b{flex:none;min-width:28px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.us-tr{padding:12px var(--inset) 8px}
+.us-cols{display:flex;gap:2px;align-items:flex-end;height:96px;margin-top:4px;border-bottom:1px solid var(--line)}
+.us-cols>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center}
+.us-cols span{font-size:var(--t-cap2);line-height:18px;color:var(--fg2);white-space:nowrap}
+.us-cols i{display:block;width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--accent)}.us-cols i.now{opacity:.5}
+.us-help{padding:12px var(--inset);font-size:var(--t-sub2);line-height:1.6}.us-help p{margin:0}.us-help p+p{margin-top:8px}
 .us-hours{display:flex;align-items:flex-end;gap:2px;height:54px;margin-top:10px}
 .us-hours i{flex:1 1 0;min-width:0;border-radius:2px 2px 0 0;background:var(--accent);opacity:.55}
 .us-hours i.peak{opacity:1}

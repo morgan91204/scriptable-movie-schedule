@@ -5852,12 +5852,14 @@ export function loadNotice(): Promise<SiteNotice | null> {
 }
 /** 一天回報一次「這台裝置有收藏哪幾種」（影城、電影、影人、發行商）：只有「有沒有」，不帶收藏的內容，給管理員的用量頁算有幾台、幾個帳號在用收藏。
  *  當天回報過、而且種類沒變就不再送 */
+/** 用量統計的「一天一次」照伺服器換日的時間（世界標準時間，台灣早上 8 點）算：照台灣日期的話，早上 8 點前開過的人換日後不會再回報，那一天就漏掉了 */
+const usageDay = (): string => new Date().toISOString().slice(0, 10);
 /** 用量統計的平台：s iPhone App（iOS 殼）、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦（後三種是網頁版） */
 export type UsePlat = "s" | "g" | "i" | "a" | "p";
 /** 用量統計：這台今天從 App／主畫面還是瀏覽器打開、是哪一種平台。一天回報一次，只帶這個事件名稱 */
 export function useOpenPing(app: boolean, plat: UsePlat): void {
   try {
-    const e = `o${plat}-${app ? "app" : "web"}`, mark = todayTPE() + "|" + e;
+    const e = `o${plat}-${app ? "app" : "web"}`, mark = usageDay() + "|" + e;
     if (cacheGet("open-ping.txt") === mark) return;
     cacheSet("open-ping.txt", mark);
     queueUse([e]);
@@ -5868,7 +5870,7 @@ export function useVerPing(plat: "s" | "g", ver: string): void {
   try {
     const v = String(ver || "").replace(/\s/g, "");
     if (!/^\d[\d.]{0,11}(\(\d{1,8}\))?$/.test(v)) return;
-    const e = `v:${plat}:${v}`, mark = todayTPE() + "|" + e;
+    const e = `v:${plat}:${v}`, mark = usageDay() + "|" + e;
     if (cacheGet("ver-ping.txt") === mark) return;
     cacheSet("ver-ping.txt", mark);
     queueUse([e]);
@@ -5877,7 +5879,7 @@ export function useVerPing(plat: "s" | "g", ver: string): void {
 /** 用量統計：這台的瀏覽器暫存曾經存不下（空間滿了、整批清掉重存）。一天最多回報一次，只帶事件名稱 */
 export function useFullPing(plat: UsePlat): void {
   try {
-    const e = `lsfull-${plat}`, mark = todayTPE() + "|" + e;
+    const e = `lsfull-${plat}`, mark = usageDay() + "|" + e;
     if (cacheGet("full-ping.txt") === mark) return;
     cacheSet("full-ping.txt", mark);
     queueUse([e]);
@@ -5886,7 +5888,7 @@ export function useFullPing(plat: UsePlat): void {
 export function useFavPing(s: Settings): void {
   try {
     const es = [s.favorites.length ? "favc" : "", (s.favMovies || []).length ? "favm" : "", (s.favPeople || []).length ? "favp" : "", (s.favIssuers || []).length ? "favi" : ""].filter(Boolean);
-    const mark = todayTPE() + "|" + es.join(",");
+    const mark = usageDay() + "|" + es.join(",");
     if (!es.length || cacheGet("fav-ping.txt") === mark) return;
     cacheSet("fav-ping.txt", mark);
     queueUse(es);
