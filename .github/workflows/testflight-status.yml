@@ -1,0 +1,41 @@
+# 只讀：查 TestFlight 外部測試的審核狀態和公開連結（使用者同意用上傳 App 的那把金鑰來查，2026-12-23）。
+# 只送 GET，不改任何設定；不讀、不列出測試人員
+name: TestFlight 審核狀態
+on:
+  push:
+    branches: ["wip/**", "claude/**"]
+    paths: [".github/workflows/testflight-status.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 - <<'PY'
+          import os, sys, time, jwt, requests
+          now = int(time.time())
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 300, "aud": "appstoreconnect-v1"},
+                           os.environ["ASC_KEY_P8"].strip() + "\n", algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"].strip()})
+          def get(path, **q):
+              r = requests.get("https://api.appstoreconnect.apple.com/v1/" + path, params=q, headers={"Authorization": "Bearer " + tok}, timeout=30)
+              if r.status_code != 200:
+                  print("ERROR", path.split("/")[0], r.status_code, [e.get("title") for e in r.json().get("errors", [])] if "json" in r.headers.get("content-type", "") else "")
+                  sys.exit(1)
+              return r.json()
+          app = get("apps", **{"filter[bundleId]": "com.movietimetw.app", "fields[apps]": "bundleId"})["data"][0]["id"]
+          for g in get(f"apps/{app}/betaGroups", **{"fields[betaGroups]": "name,isInternalGroup,publicLinkEnabled,publicLink"})["data"]:
+              a = g["attributes"]
+              if a.get("isInternalGroup"): continue
+              print("GROUP", a["name"], "| linkEnabled", a.get("publicLinkEnabled"), "| link", a.get("publicLink"))
+              for b in get(f"betaGroups/{g['id']}/builds", **{"fields[builds]": "version,expired", "limit": 10})["data"]:
+                  d = get(f"builds/{b['id']}/buildBetaDetail", **{"fields[buildBetaDetails]": "externalBuildState"})["data"]["attributes"]
+                  print("  BUILD", b["attributes"]["version"], "| expired", b["attributes"].get("expired"), "| external", d.get("externalBuildState"))
+          PY
