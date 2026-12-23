@@ -50,12 +50,12 @@ export const badgePic = (id: string): string => {
   return `<i class="bdg-ph" style="background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 50}%" aria-hidden="true"></i>`;
 };
 export const badgeSq = (id: string): boolean => !!monthBadge(id);
-/** 每月限定的外形：郵票齒孔（跟常設的圓形一眼分得出來） */
-export const STAMP = (() => { let d = "M8 8"; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (let i = 0; i < 6; i++) d += `l${a * 3.5} ${b * 3.5}a3.5 3.5 0 0 0 ${a * 7} ${b * 7}l${a * 3.5} ${b * 3.5}`; return d + "z"; })();
-/** 還沒拿到的：只有外形和下緣的珠子（要寫幾部有幾顆，寫一部亮一顆）。sq = 每月限定（郵票形）；need = 0 不畫珠子（還沒到的月份） */
+/** 每月限定的外形：圓角方章（跟常設的圓章一眼分得出來；使用者選的，2026-12） */
+export const STAMP = "M24 8h52a16 16 0 0 1 16 16v52a16 16 0 0 1-16 16h-52a16 16 0 0 1-16-16v-52a16 16 0 0 1 16-16z";
+/** 還沒拿到的：只有外形和下緣的珠子（要寫幾部有幾顆，寫一部亮一顆）。sq = 每月限定（圓角方形）；need = 0 不畫珠子（還沒到的月份） */
 export const badgeDark = (sq: boolean, need: number, n = 0): string => {
-  const at = (i: number): [number, number] => { const k = i - (need - 1) / 2, a = -Math.PI / 2 + k * 0.17; return sq ? [50 + k * 7.4, 87.6] : [50 + 42.1 * Math.cos(a), 50 - 42.1 * Math.sin(a)]; };
-  return `<svg viewBox="-5 -5 110 110" class="bdg-s bdg-dk" aria-hidden="true">${sq ? `<path class="o" d="${STAMP}"/><rect class="i" x="19" y="19" width="62" height="62" rx="5"/>` : '<circle class="o" cx="50" cy="50" r="45.5"/><circle class="i" cx="50" cy="50" r="38"/>'}${Array.from({ length: need }, (_, i) => { const [x, y] = at(i); return `<circle class="${i < n ? "l" : "d"}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9"/>`; }).join("")}</svg>`;
+  const at = (i: number): [number, number] => { const k = i - (need - 1) / 2, a = -Math.PI / 2 + k * 0.17; return sq ? [50 + k * 7.4, 89] : [50 + 42.1 * Math.cos(a), 50 - 42.1 * Math.sin(a)]; };
+  return `<svg viewBox="-5 -5 110 110" class="bdg-s bdg-dk" aria-hidden="true">${sq ? `<path class="o" d="${STAMP}"/><rect class="i" x="16.5" y="16.5" width="67" height="67" rx="7.5"/>` : '<circle class="o" cx="50" cy="50" r="45.5"/><circle class="i" cx="50" cy="50" r="38"/>'}${Array.from({ length: need }, (_, i) => { const [x, y] = at(i); return `<circle class="${i < n ? "l" : "d"}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9"/>`; }).join("")}</svg>`;
 };
 const INK = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
 const ICON: Record<string, string> = {

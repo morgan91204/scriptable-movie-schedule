@@ -15,7 +15,7 @@ const n=new T.Vector3(-.32,1,0).normalize(),neg=n.clone().negate();
 /** 背面刻字用思源黑體；最多等 1.5 秒，讀不到就用系統字 */
 async function font(b){try{
   if(!document.getElementById('f-nst')){const l=document.createElement('link');l.id='f-nst';l.rel='stylesheet';l.href='/fonts/nst.css';const p=new Promise(r=>{l.onload=l.onerror=r;});document.head.appendChild(l);await Promise.race([p,new Promise(r=>setTimeout(r,1500))]);}
-  const s='片刻'+b.name+b.how+(b.label||'')+(b.date||'');await Promise.race([Promise.all([document.fonts.load('700 40px "Noto Sans TC"',s),document.fonts.load('600 40px "Noto Sans TC"',s)]),new Promise(r=>setTimeout(r,1500))]);
+  const s='片刻'+b.name+b.how+(b.date||'');await Promise.race([Promise.all([document.fonts.load('700 40px "Noto Sans TC"',s),document.fonts.load('600 40px "Noto Sans TC"',s)]),new Promise(r=>setTimeout(r,1500))]);
 }catch(_){}}
 /** host = 放畫布的框；o：id、date、lit 亮幾顆珠子、dark 還沒拿到的樣子、gone 3D 中斷時。回傳控制用的函式；這台裝置不支援 3D 就丟錯（呼叫的人改用照片） */
 export async function open(host,o){
