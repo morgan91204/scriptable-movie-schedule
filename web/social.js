@@ -742,7 +742,7 @@ function entryFull(sql, viewer, r) {
 }
 /** ph = 自己上傳的大頭貼（ImgBB 的網址；沒有或被拿掉就照舊顯示底色＋表情符號） */
 /** 徽章（使用者定的，2026-12）：寫過貼文的不同電影滿幾部就有。id 跟 src/badge.ts 的 BADGES 一樣，改一邊要改另一邊。
- *  users.bn = 算數的片數、bt = 上次算的時間（0 = 要重算）、bd = 放在暱稱旁邊的那一枚（空的 = 最新拿到的、off = 不放）、bs = 已經跳過「解鎖」的 */
+ *  users.bn = 算數的片數、bt = 上次算的時間（0 = 要重算）、bd = 放在暱稱旁邊的那一枚（空的 = 最新拿到的、off = 不放）、bs = 已經跳過「解鎖」的（box = 收藏盒打開過了：以前就有徽章的人第一次打開時補播一次） */
 const BADGES = [["first", 1], ["moon", 5]];
 const badgesGot = (n) => BADGES.filter((x) => (n || 0) >= x[1]).map((x) => x[0]);
 const badgeShown = (u) => { const got = badgesGot(u.bn); return u.bd === "off" ? "" : /^m/.test(u.bd || "") || got.indexOf(u.bd) >= 0 ? u.bd : u.bl || got[got.length - 1] || ""; }; // m… = 每月限定（bd 指的那一枚收回時由 badgeCount 清掉）；bl = 最近拿到的是每月限定時是哪一枚
@@ -1519,7 +1519,7 @@ export async function social(hub, path, b) {
     const u = one(sql, "SELECT bn, bd, bs FROM users WHERE uid = ?", uid) || { bn: films.length, bd: "", bs: "" };
     const got = badgesGot(films.length), was = String(u.bs || "").split(","), nth = {};
     films.slice(0, 2000).forEach((x, i) => { nth[x.k] = i + 1; });
-    return json({ ok: true, n: films.length, got, ...(mon ? { mon } : {}), mgot, nu: me ? got.concat(mgot.map((x) => x.id)).filter((x) => was.indexOf(x) < 0) : [] /* 還沒取暱稱的先不跳 */, gat: Object.fromEntries(BADGES.filter((x) => films.length >= x[1]).map((x) => [x[0], films[x[1] - 1].at])), show: u.bd || "", five: [], nth });
+    return json({ ok: true, n: films.length, got, ...(mon ? { mon } : {}), mgot, nu: me ? got.concat(mgot.map((x) => x.id)).filter((x) => was.indexOf(x) < 0) : [] /* 還沒取暱稱的先不跳 */, gat: Object.fromEntries(BADGES.filter((x) => films.length >= x[1]).map((x) => [x[0], films[x[1] - 1].at])), show: u.bd || "", five: [], nth, ...(me ? { since: monthOf(me.at) } : {}), ...(was.indexOf("box") >= 0 ? { box: 1 } : {}) });
   }
   if (op === "month") {
     // 每月主題頁：看過、這個月還沒寫的片（哪些上映中的片算，App 自己照同一份名單列）
@@ -1829,7 +1829,7 @@ export async function social(hub, path, b) {
       if (show && show !== "off" && badgesGot(me.bn).concat(monthIds(sql, uid)).indexOf(show) < 0) return json({ error: "bad request" }, 400);
       sql.exec("UPDATE users SET bd = ? WHERE uid = ?", show, uid);
     }
-    if (Array.isArray(b.seen)) sql.exec("UPDATE users SET bs = ? WHERE uid = ?", BADGES.map((x) => x[0]).concat(monthIds(sql, uid)).filter((x) => b.seen.indexOf(x) >= 0 || String(me.bs || "").split(",").indexOf(x) >= 0).join(","), uid);
+    if (Array.isArray(b.seen)) sql.exec("UPDATE users SET bs = ? WHERE uid = ?", BADGES.map((x) => x[0]).concat(monthIds(sql, uid), "box").filter((x) => b.seen.indexOf(x) >= 0 || String(me.bs || "").split(",").indexOf(x) >= 0).join(","), uid);
     return json({ ok: true, user: userOut(one(sql, "SELECT * FROM users WHERE uid = ?", uid)) });
   }
   if (op === "profile-set") {
