@@ -86,7 +86,11 @@ jobs:
           done
           sleep 25; xcrun simctl io "$UDID" screenshot "$SHOTS/02-home.png" 2>/dev/null
           # 深色模式也拍一張（狀態列後面的底色要跟著變黑）
-          xcrun simctl ui "$UDID" appearance dark; sleep 8; xcrun simctl io "$UDID" screenshot "$SHOTS/03-dark.png" 2>/dev/null
+          shot() { sleep "$2"; xcrun simctl io "$UDID" screenshot "$SHOTS/$1.png" 2>/dev/null; }
+          xcrun simctl ui "$UDID" appearance dark; shot 03-dark 2; shot 04-dark10 8; shot 05-dark30 20; shot 06-dark60 30
+          xcrun simctl ui "$UDID" appearance light; shot 07-light2 2; shot 08-light30 28
+          xcrun simctl terminate "$UDID" com.movietimetw.app; xcrun simctl ui "$UDID" appearance dark; sleep 3
+          xcrun simctl launch "$UDID" com.movietimetw.app; shot 09-cold10 10; shot 10-cold40 30
           echo "── App 印出的訊息"; tail -c 6000 "$OUT" "$ERR" | cut -c1-400 || true
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "App|WebContent" || true
           [ "$OK" = 1 ] || { echo "::error::模擬器開了 App，等很久還是空白畫面"; exit 1; }
