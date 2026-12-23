@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-23j",
+    id: "2026-12-23k",
     date: "2026/12/23",
     items: [
       { kind: "new", text: "登入可以用 Apple 了：按「登入」會先選用 Apple 還是 Google。已經有帳號的，到「同步與登出」的「登入方式」把另一種連結起來，之後用哪一種登入都是同一個帳號" },
@@ -30,7 +30,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "往下拉重新整理換了新動畫：像老電影開場的倒數，從 3 數到 1 就可以放手" },
       { kind: "better", text: "iPhone App：「匯出我的資料」可以存檔了，按「儲存或分享檔案」選「儲存到檔案」就好" },
       { kind: "better", text: "iPhone App：加入 Apple 行事曆不用再跳到 Safari，直接跳出填好的行程，看過沒問題按右上角加入，已附開演前 30 分鐘提醒" },
-      { kind: "better", text: "會員外框那一圈字可以用手轉了，轉一格輕輕震一下（iPhone 要用 App、Android 都可以）；iPhone 上那圈字右下角空一段也修好了" },
+      { kind: "better", text: "會員外框那一圈字可以轉了：點一下大頭貼就會轉，連點轉得更快，也可以用手撥，轉一格輕輕震一下（iPhone 要用 App、Android 都可以）；iPhone 上那圈字右下角空一段也修好了" },
       { kind: "new", text: "iPhone 加入 Apple 行事曆後，完成頁多了「看電影時開勿擾」的步驟：進場前在勿擾模式選電影名稱的行程，散場會自動關。行程備註裡也有寫，當天點開就看得到" },
       { kind: "better", text: "iPhone App：深色模式下畫面最上面不再有一片灰色漸層；設定頁最下面的版本號會寫出 App 自己的版本，跟 Android 一樣" },
       { kind: "better", text: "修正 iPhone 主畫面版滑動時，底部的頁籤列有時跑到畫面中間、回不去" },
