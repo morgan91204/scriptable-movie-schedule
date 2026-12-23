@@ -322,7 +322,14 @@ function tryOut(targets: { href: string; wait: number }[], url: string) {
     if (!left && !document.hidden) tryOut(targets, url);
   }, t.wait);
 }
+/** 片刻自己的說明頁（關於、政策…）。從 App 打開的要能按「回到片刻」回 App（那一頁的連結由 web/pages/app-links.js 換） */
+const OWN_PAGE = /^https:\/\/movietimetw\.com(\/(?:about|privacy|terms|delete-account)\/)$/;
 function openUrl(url: string) {
+  const own = OWN_PAGE.exec(url);
+  // iPhone App：開 www. 的那一份，頁面上連回 movietimetw.com 才算不同網域，iOS 才會跳回 App
+  if (own && SHELL) { openHere("https://www.movietimetw.com" + own[1]); return; }
+  // Android App：在 App 裡換頁，不另開分頁（另開的會跑到 Chrome，回不來）；記下現在這一頁，回來時沒留住畫面也開得回去
+  if (own && g.__twa) { keepPlace(); location.href = own[1]; return; }
   // 加到主畫面的片刻（iPhone／iPad）開別的網站時，系統會用蓋在上面的內建瀏覽器，回來要按左上角的 ✕。
   // 打開設定的話：YouTube 的連結先試著直接開 YouTube App；其他的（和沒裝 YouTube App 的）改用 Safari 專用的網址開頭（x-safari-https://）切到 Safari。
   // 舊版 iOS 不認得這種開頭、不會有反應：等一下還沒離開片刻，就退回原本的開法
@@ -1237,7 +1244,7 @@ function capPlugin(name: string): any { try { return (SHELL && (window as any).C
 {
   const app = capPlugin("App");
   // iOS App 自己的版本號，寫法跟 TestFlight 一樣：「0.1.0 (123)」，括號裡是建置編號。設定頁的版本那一行會多寫一段（Android 版是 __twaVer）
-  if (app) try { app.getInfo().then((i: any) => { if (i && i.version) g.__iosVer = `${i.version}${i.build ? ` (${i.build})` : ""}`; }).catch(() => undefined); } catch (_) {}
+  if (app) try { g.__iosVerJob = app.getInfo().then((i: any) => { if (i && i.version) g.__iosVer = `${i.version}${i.build ? ` (${i.build})` : ""}`; }).catch(() => undefined); } catch (_) {}
   if (app) try {
     app.addListener("appUrlOpen", (e: any) => {
       let u: URL;
@@ -1406,10 +1413,13 @@ function updateWhenFree() {
   sessionStorage.setItem("auto-reloaded", pendingVer);
   reloadKeep();
 }
-function reloadKeep() {
+function keepPlace() {
   try {
     sessionStorage.setItem("ms:restore", JSON.stringify({ at: Date.now(), route: routeNow(), y: Math.round(window.scrollY), fields: fieldsOf().map((f) => f.value) }));
   } catch (_) {}
+}
+function reloadKeep() {
+  keepPlace();
   location.reload();
 }
 (window as unknown as { __reloadKeep: () => void }).__reloadKeep = reloadKeep;
@@ -1443,7 +1453,7 @@ try {
 };
 // 剛載入時不用查：首頁每次都是跟伺服器重新拿的，載入的一定是最新版（少一次請求）
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoUpdate(); });
-window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) autoUpdate(); });
+window.addEventListener("pageshow", (e) => { if (!(e as PageTransitionEvent).persisted) return; try { sessionStorage.removeItem("ms:restore"); } catch (_) {} autoUpdate(); }); // 畫面還留著：不用還原
 
 // ── 用 Google 登入同步設定 ──
 // 登入：整頁跳到 Google，回來時身分憑證在網址的 # 後面（不經過伺服器的網址紀錄）；拿它跟我們的伺服器換一張登入憑證存在這台。

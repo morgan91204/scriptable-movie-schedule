@@ -10,7 +10,7 @@ import { pageUrl } from "./pages.js";
 import { nowLinkRead, nowLinkTitle } from "../src/nowlink.ts";
 
 const OG_RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/og/"; // 本機測試可以用 OG_BASE 換成別的地方
-const SITE_OG = "/og.jpg?v=9"; // 網站共用的預覽圖（web/public/index.html 裡的那張）
+const SITE_OG = "/og.jpg?v=10"; // 網站共用的預覽圖（web/public/index.html 裡的那張）
 let ogMem = null; // { at, data }：og.json 在這台伺服器的記憶體裡留 10 分鐘
 
 /** 片名的寬鬆寫法（跟 tools/og.mjs 的 nt 一樣） */
@@ -68,7 +68,7 @@ async function previewOf(q, env, origin) {
   if (/^[a-z0-9]{7}$/.test(iv)) {
     const req = new Request(origin + "/api/social/invite-who", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: "og-preview", code: iv }) });
     const r = await handleSocial(req, env, "/api/social/invite-who").then((x) => (x.ok ? x.json() : null)).catch(() => null);
-    return r && r.user ? { t: `${r.user.name}幫你留了一個位子｜片刻`, d: "在片刻一起看電影：查全台場次、記下看過的片、看片友怎麼說。", img: "/invite-og.jpg?v=1" } : null;
+    return r && r.user ? { t: `${r.user.name}幫你留了一個位子｜片刻`, d: "在片刻一起看電影：查全台場次、記下看過的片、看片友怎麼說。", img: "/invite-og.jpg?v=2" } : null;
   }
   // 揪人看電影（?mt=代號）：誰揪的、哪部片、幾場；不寫有誰回覆。圖用那部片的，好幾部片就用共用的那張
   const mt = p("mt");
