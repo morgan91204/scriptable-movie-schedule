@@ -13477,7 +13477,17 @@ class App {
   meetAsk = ""; // 跳出哪個確認框：del／undo／pick:第幾場／kick:哪一筆
   /** Scriptable 不能登入，不放入口（iOS App 可以登入，2026-12-23 起也有） */
   meetOk(): boolean { return IS_WEB; }
-  meetLink(id: string): string { return `${SITE_URL}/s?mt=${id}`; }
+  /** openExternalBrowser=1：在 LINE 裡點會改用手機的瀏覽器開（LINE 認這個參數），手機裝了片刻 App 的才有機會直接開 App */
+  meetLink(id: string): string { return `${SITE_URL}/s?mt=${id}&openExternalBrowser=1`; }
+  /** 登入了、還沒取暱稱的人回覆揪人：名字先帶 Google／Apple 帳號上的，沒有才用 email 的 @ 前面那一段（Apple 的隱藏信箱是亂碼，不用）。只是先填好，看得到、可以改 */
+  meetName(): string {
+    const sy = this.sync() as any;
+    if (!sy || !signedIn()) return "";
+    const mail = String((sy.email && sy.email()) || ""), own = /@privaterelay\.appleid\.com$/i.test(mail) ? "" : mail.split("@")[0];
+    const name = [String((sy.gname && sy.gname()) || ""), own].map((x) => x.replace(/\s+/g, " ").trim()).find((x) => x && !/\d{8,}|[@:/]/.test(x)) || "";
+    const cut = Array.from(name).slice(0, 12).join("");
+    return (cut.length < name.length && name[cut.length] !== " " && cut.includes(" ") ? cut.slice(0, cut.lastIndexOf(" ")) : cut).trim(); // 太長的英文名切在空格
+  }
   meetWhen(s: MeetShow): string { return planWhen({ t: s.f, s: s.s, e: s.e, c: "" }).label; }
   meetPlace(s: MeetShow): string { const id = cinemaNowId(s.c), c = this.cinemas.find((x) => x.id === id); return [c ? cinemaLabel(c.name) : "", s.v].filter(Boolean).join("・"); }
   meetEnd(s: MeetShow): string { return new Date(s.e + 288e5).toISOString().slice(11, 16); }
@@ -13619,6 +13629,7 @@ class App {
     const filmHead = (f: string) => { const t = find.map((r, i) => (r && r !== "gone" && x.shows[i].f === f ? r : null)).find(Boolean); return <Item head thumb={thumb("mt|" + f)} title={f} subtitle={x.note && solo ? x.note : undefined} chevron={!!t} onTap={() => { this.openTitle(f).catch(() => undefined); }} />; };
     const ask = this.meetAsks(id, x, act);
     const mem12 = (v?: Record<string, string>) => { if (v && v.mname !== undefined) form.name = v.mname; };
+    if (!x.me && !x.own && !mine && !form.name && !form.base) form.name = this.meetName();
     const nameBox = x.me ? null : (
       <Section title="你的名字"><label class="pe-row"><input name="mname" id="mt-name" maxlength="12" autocomplete="off" value={form.name} placeholder="大家認得出來的名字，最多 12 個字" aria-label="你的名字" onInput={(v: Record<string, string>) => mem12(v)} /></label></Section>
     );
@@ -13669,7 +13680,7 @@ class App {
     // ── 朋友：勾能去的 ──
     const allOver = x.shows.every(over);
     if (!x.own && (!mine || form.edit) && !allOver) {
-      if (!form.base) { form.sel = mine ? mine.picks.slice() : []; form.name = mine && !x.me ? mine.name : form.name; form.base = sig(); }
+      if (!form.base) { form.sel = mine ? mine.picks.slice() : []; form.name = mine && !x.me ? mine.name : form.name || (x.me ? "" : this.meetName()); form.base = sig(); }
       this.holdFor(() => !!this.meetMem && this.meetMem.id === id && !!form.base && sig() !== form.base);
       const n = form.sel.filter((i) => !over(x.shows[i])).length;
       const flip = (i: number) => (v: Record<string, string>) => { mem12(v); form.sel = form.sel.indexOf(i) >= 0 ? form.sel.filter((y) => y !== i) : [...form.sel, i]; };
