@@ -136,7 +136,7 @@
   - 朋友那一邊（邀請頁、連結預覽）只說坐了幾位，不說是誰；邀請人看得到加入的人的暱稱、頭像、加入日期。
   - 邀請、會員的各頁都不能下拉（使用者定的，2026-12）：新增這類頁面時 `Page` 帶 `still`，滿版頁用 `.mb-full`。
   - 會員外框公開顯示、本人可以關。不承諾未來免廣告。會員功能不可以把現在免費的功能收走。
-  - 會員外框：伺服器由 `userOut` 帶 `mb`（年份；本人關掉就是 `users.mh`，不帶），畫面由 `avatar()` 畫圈；查帳號的 SQL 要多帶 `mem`、`mh`。會員頁 `memberView`（QR Code 中間一定放片刻標誌）、導覽 `unlockView`、觀影總覽 `overviewView`。
+  - 會員外框：伺服器由 `userOut` 帶 `mb`（年份；本人關掉就是 `users.mh`，不帶），畫面由 `avatar()` 畫圈；會員頁、導覽的字圈點大頭貼就轉（連點越轉越快、照片縮一下彈回來；使用者定的，2026-12），也可以用手撥，手勢在 `src/ui.ts`；字圈不用 `textPath` 和漸層填色（iPhone 會切掉一塊）；查帳號的 SQL 要多帶 `mem`、`mh`。會員頁 `memberView`（QR Code 中間一定放片刻標誌）、導覽 `unlockView`、觀影總覽 `overviewView`。
   - 會員圖卡三款（膠卷、拍立得、燈箱）在 `web/shim.ts` 的 `memberPoster`，跟徽章「午夜藍」的配色一起放在 `tonePick`；最下面那一列跟其他圖卡共用 `cardFoot`。
   - 主題色五款（`APP_COLORS`，顏色在 `src/ui.ts` 的 `[data-theme]`）：新畫面的強調色一律用 `--accent`、`--accent-bg`、`rgba(var(--accent-rgb),…)`，不可以寫死藍色，不然換了主題色會漏掉；只存在這台裝置，圖卡不跟著換。
   - 放映廳是固定的圖（`web/public/invite-hall.jpg`），座位位置在 `HALL_SEATS`，換圖要一起改；銀幕上的字在深淺色模式都用深色。
