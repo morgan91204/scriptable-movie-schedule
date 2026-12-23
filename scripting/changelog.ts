@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-24c",
+    id: "2026-12-24f",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -14,6 +14,11 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
       { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" },
       { kind: "better", text: "分享歷年電影、過去的影展片，和台灣還沒有上映消息的片，連結預覽也會出現那部片的海報和片名，不再是片刻的共用圖" },
+      { kind: "better", text: "留言視窗可以拉了：往上拉變成滿版，往下拉收起來；其他從下面升起的視窗也可以往下拉收起來" },
+      { kind: "better", text: "個人頁變快了：第一次打開少等一半，換頁籤或返回時先顯示剛才的內容，不再每次都跳「讀取中」" },
+      { kind: "better", text: "個人頁和設定裡的各頁樣式統一：箭頭、分隔線、開頭的間距、標題用詞；導航地圖改成點進去選，匯出頁把 Letterboxd 沒有的項目另外列" },
+      { kind: "better", text: "設定頁重新分類，從九區併成六區，要找的設定比較好找" },
+      { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" },
     ],
   },
   {

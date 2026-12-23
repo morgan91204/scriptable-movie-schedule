@@ -455,8 +455,8 @@ class App {
   }
   switchTab(id: string) {
     // 網頁版沒有「設定」頁籤：設定在「我的個人頁」右上角，要開設定就疊在個人頁上面（按返回回到個人頁）
-    if (id === "settings" && this.sync()) { this.tab = "me"; this.leaveAsk = ""; this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; this.loadingText = "讀取中…"; this.stack = [() => this.diaryView(false, true), () => this.settingsView()]; return; }
-    if (id === "me") { this.diaryTab = "mine"; this.diaryMem = null; this.diaryUndated = false; }
+    if (id === "settings" && this.sync()) { this.tab = "me"; this.leaveAsk = ""; this.diaryTab = "mine"; this.diaryOld(); this.diaryUndated = false; this.loadingText = "讀取中…"; this.stack = [() => this.diaryView(false, true), () => this.settingsView()]; return; }
+    if (id === "me") { this.diaryTab = "mine"; this.diaryOld(); this.diaryUndated = false; }
     this.tab = id; this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = ""; this.cardMenu = ""; this.comboAsk = null;
     if (id === "activity") { this.feedMem = this.postsMem = null; this.fcEntry = null; } // 點進社群頁籤：動態重讀
     const root: Record<string, [View, string]> = {
@@ -862,7 +862,7 @@ class App {
     return (
       <>
         {fromFav}
-        <div class="watch-lucky"><button class="pf-btn" onTap={lucky}>{pool === got ? "隨便挑一部" : "隨便挑一部在演的"}</button></div>
+        {pool.length > 1 ? <div class="watch-lucky"><button class="pf-btn" onTap={lucky}>{pool === got ? "隨便挑一部" : "隨便挑一部在演的"}</button></div> : null}
         {groups.map((g) => (
           <Section title={`${g.title}（${g.rows.length}）`} hint={g.id === "other" ? "目前沒有場次的片：點右邊的電視查哪裡可以線上看；不想看了到電影頁按書籤拿掉。" : ""}>
             {g.rows.map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title) } : drop(r)} />)}
@@ -994,7 +994,7 @@ class App {
     const wn = (this.settings.watch || []).length;
     if (mode === "watch") return (
       <Page title="待看清單" subtitle={wn ? `${wn} 部・只有你看得到` : "只有你看得到"} onBack={() => this.back()}>
-        <Search mag value={this.favQuery} placeholder="找想看的電影加進來（含已下檔、影展片）" onInput={(t) => { this.favQuery = t; }} />
+        <Search mag value={this.favQuery} placeholder="找想看的電影加進來" onInput={(t) => { this.favQuery = t; }} />
         {body}
       </Page>
     );
@@ -1690,7 +1690,7 @@ class App {
     );
   }
   meJob: Promise<void> | null = null; // 首頁在背景讀帳號資訊（年度回顧卡片要看片單有沒有片）
-  meMem: { at: number; data: { user: Profile | null; counts: SocialCounts; admin?: boolean } } | null = null; // 設定頁最上面的帳號資訊（一分鐘內不重讀）
+  meMem: { at: number; data: { user: Profile | null; counts: SocialCounts; admin?: boolean; meets?: number } } | null = null; // 設定頁最上面的帳號資訊（一分鐘內不重讀）
   /** 上一次讀到的自己（暱稱、頭像、公開與否）：存在這台裝置，設定頁一打開就先畫這份，不用等伺服器；讀到新的再換掉。
    *  自己改了頭像、暱稱時當場換成新的，不會先閃一下舊圖。只認同一個登入（換帳號、登出就不用） */
   meLast: { acct: string; user: Profile | null; admin?: boolean } | null | undefined = undefined;
@@ -1715,7 +1715,7 @@ class App {
     if (!sy) return "";
     if (!sy.on())
       return (
-        <Section title="帳號" hint="登入後：收藏和設定會跟著帳號走；評過的片會記在你的個人頁；可以取暱稱、公開個人頁、追蹤別人。不登入也能照常使用。登入即表示同意服務條款（設定 → 關於片刻）。">
+        <Section title="帳號" hint="不登入也能照常使用。登入即表示同意服務條款（在下面的「關於片刻」）。">
           <Item icon="👤" title={LOGIN()} subtitle="同步收藏、記錄看過的片、追蹤片友" accent onTap={() => sy.login()} />
         </Section>
       );
@@ -1735,8 +1735,7 @@ class App {
     const email = String((sy.email && sy.email()) || "");
     return (
       <>
-        <Section title="帳號"><Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} /></Section>
-        {rows ? <Section title="隱私">{rows}</Section> : null}
+        <Section title="帳號與隱私"><Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} />{rows}</Section>
         {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" subtitle="處理回饋、貼文與帳號" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
       </>
     );
@@ -1809,6 +1808,8 @@ class App {
     this.diaryJob = job;
     try { return await job; } finally { if (this.diaryJob === job) this.diaryJob = null; }
   }
+  /** 點頁籤進個人頁：手上那份當作舊的（先畫出來、背景重讀），不整份丟掉，才不會每次都跳讀取中 */
+  diaryOld(): void { if (this.diaryMem) this.diaryMem.at = Math.min(this.diaryMem.at, Date.now() - 60e3); }
   async diaryRead(force: boolean): Promise<DiaryEntry[]> {
     const r = await social<{ list: DiaryEntry[] }>("mine");
     this.diaryMem = { at: Date.now(), list: r.list || [] }; this.diaryBad = this.diaryErr = false;
@@ -1870,7 +1871,7 @@ class App {
     ];
     const pick = OPTIONS[this.sharePick] || OPTIONS[0];
     return (
-      <Page title="分享片刻給朋友" onBack={() => this.back()}>
+      <Page title="把片刻分享給朋友" onBack={() => this.back()}>
         {/* 直接列出每一句的全文，點一句選它（打勾）；下面兩顆按鈕。網址會自動接在後面，寫在說明裡 */}
         <Section title="選一句話" hint={`分享時會附上片刻的網址：${SITE_URL.replace(/^https?:\/\//, "")}`}>
           {OPTIONS.map((o, i) => (
@@ -2278,7 +2279,7 @@ class App {
         <img src="/invite-thumb.jpg" alt="" width="64" height="64" />
         <span class="mi-b"><b>{u.mem ? "片刻會員" : "邀請朋友"}</b><span>{u.mem ? "外框、圖卡、主題色都在這裡換" : `還差 ${10 - n} 位，成為片刻會員`}</span>
           {u.mem ? null : <i class="mi-bar" aria-hidden="true"><i style={`width:${n * 10}%`} /></i>}</span>
-        <i class="cv r" aria-hidden="true" />
+        <i class="cv r chev" aria-hidden="true" />
       </button>
     );
   }
@@ -2513,7 +2514,7 @@ class App {
     const shareNote = { id: 0, x: e.x || "", sp: 0, s: e.s, at: e.at, mine: own ? 1 : 0, by: own ? undefined : by } as ReviewNote;
     const day = this.dayShort(e.seen), withWho = withLabel(e);
     const parts = [day || (own ? "沒有日期" : ""), placeLabel(e), withWho].filter(Boolean);
-    if (!parts.length) parts.push(`${noteDate(e.at)}記錄`);
+    if (!parts.length) parts.push(`${noteDate(e.at)} 記錄`);
     const pn = e.x ? Math.max(1, e.pn || 0) : 0;
     const marks = [(e.vn || 0) > 1 ? `看過 ${e.vn} 次` : "", pn ? `${BUBBLE}${pn}` : "", e.gn ? `🎁 ${e.gn}` : "", e.priv ? "\u0001" : ""].filter(Boolean);
     const say = `《${e.title}》${e.s ? `，${e.s} 分` : ""}${pn ? `，${pn} 則貼文` : ""}${e.gn ? `，${e.gn} 件特典` : ""}`;
@@ -2535,7 +2536,7 @@ class App {
       </div>
     );
   }
-  /** 個人頁「看過」、貼文清單上的一張：共用的貼文卡（postCardU）。只有評分、只標看過的也用這張（沒有內文那一段）。
+  /** 貼文清單上的一張：共用的貼文卡（postCardU）。只有評分、只標看過的也用這張（沒有內文那一段）。
    *  c、p 有給才顯示數字（個人頁上的沒有另外查）。own = 自己的：點片名那一列到「我的紀錄」，別人的到電影頁 */
   voteMem: Record<string, { p: number; my: number }> = {}; // 在個人頁、貼文清單上按過推噓的那幾則（清單上的數字沒有「我按了哪一個」）
   postCard(p: { k: string; fid?: string; title: string; s: number; x: string; sp?: number; at: number; f1?: number; id?: number; c?: number; p?: number; ed?: number; hidden?: number; priv?: number; ph?: string[]; seen?: string; loc?: string; how?: string[]; w?: { name: string; go?: number; me?: number }[]; wn?: number }, thumb: { src: string; url?: string; pending?: boolean } | undefined, own: boolean, share: boolean, by?: { name: string; color: string; emoji?: string; ph?: string; mb?: number }): string {
@@ -2608,8 +2609,19 @@ class App {
             <p class="hint">不登入也能查場次、收藏和匿名評分。登入即表示同意服務條款（設定 → 關於片刻）。</p>
           </>
       );
-    let me: { user: Profile | null; counts: SocialCounts; meets?: number } | null = null, failed = "";
-    try { me = await social("me"); } catch (e) { failed = String((e as Error)?.message || e); }
+    // 自己、看過的片、徽章同時開始讀（以前一份等一份）；剛讀過的先畫出來，背景重讀，有變才在原位補畫——換頁籤、按返回回來不用再看一次「讀取中」
+    type Me = NonNullable<App["meMem"]>["data"];
+    const readMe = async (): Promise<Me> => { const d = await social<Me>("me"); this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); return d; };
+    const heldMe = this.meMem && this.meMem.data.user && Date.now() - this.meMem.at < 600e3 ? this.meMem.data : null;
+    const old = this.diaryMem, heldList = old && Date.now() - old.at >= 60e3 && Date.now() - old.at < 600e3 ? old.list : null;
+    const listJob = heldList ? Promise.resolve(heldList) : this.myDiary().catch(() => null);
+    if (IS_WEB) this.badges().catch(() => undefined);
+    if (!this.rerendering) {
+      if (heldMe) this.late.push(readMe().catch(() => undefined));
+      if (heldList) this.late.push(this.diaryRead(false).catch(() => undefined));
+    }
+    let me: Me | null = heldMe, failed = "";
+    if (!me) try { me = await readMe(); } catch (e) { failed = String((e as Error)?.message || e); }
     if (!me) return wrap(<Section><Note kind="warn" text={failed} /></Section>);
     const user = me.user;
     // 還沒取暱稱：先帶去設定（可以按「稍後再說」跳過，只用不公開的片單）
@@ -2620,7 +2632,7 @@ class App {
     }
     let body = "";
     {
-      const list = await this.myDiary().catch(() => null);
+      const list = await listJob;
       const thumb = list && list.length ? await this.diaryThumbs(list) : () => undefined;
       // 「未填日期」篩選：年度回顧只算有日期的，讓人集中補（沒有沒填日期的就不顯示這一排）
       const undated = list ? list.filter((e) => !/^\d{4}-\d{2}-\d{2}$/.test(e.seen)) : [];
@@ -2636,7 +2648,7 @@ class App {
               <div class="en-list">{g.rows.map((e) => this.filmRow(e, () => this.go(() => this.entryView(e.title, e)), thumb(e.k), true, true))}</div>
             </Section>
           ))}
-          <p class="hint">評分、記看過或記特典的片會出現在這裡。點一部片可以看全部紀錄。</p>
+          {this.diaryMore && !this.diaryUndated && me.counts && me.counts.films > list.length ? <Section><Item title="看更多看過的片" right={`共 ${me.counts.films} 部`} onTap={() => this.go(() => this.profileListView("", "films"), "讀取中…")} /></Section> : null}
         </>
       ) : <Section><Note text="還沒有看過的片。到任何一部電影的頁面評分或標記看過，就會記在這裡。" /></Section>;
     }
@@ -2765,8 +2777,8 @@ class App {
       { id: "badges", icon: "🏅", label: "徽章", to: "", all: "每一枚一列「徽章」：哪一枚、哪一天拿到，每月限定的也列" },
       { id: "watch", icon: "🔖", label: "待看清單", to: "另外一個檔（imdbID、tmdbID、Title、Year 欄）：在 Letterboxd 新增片單或 Watchlist 頁用「Import」上傳", all: "每部一列「待看」，日期欄寫加進來的那一天" },
     ];
-    // 給 Letterboxd 時：匯得過去的排在一起（照上面的順序），Letterboxd 沒有的接在後面。之後新增項目照這個規則自動排
-    const shown = lbx ? [...FIELDS.filter((f) => f.to), ...FIELDS.filter((f) => !f.to)] : FIELDS;
+    // 給 Letterboxd 時：匯得過去的排在一起（照上面的順序），Letterboxd 沒有的另外一區接在後面。之後新增項目照這個規則自動排
+    const shown = lbx ? FIELDS.filter((f) => f.to) : FIELDS;
     const flip = (id: keyof ExportPick) => { pick[id] = !pick[id]; this.exp = null; };
     // iOS App 不能用下載連結：改開系統的分享選單（跟存圖片同一種做法），內容跟下載的檔案一樣（開頭帶 BOM，試算表才認得出中文）
     const app = this.inShell();
@@ -2776,15 +2788,11 @@ class App {
     };
     return (
       <Page title="匯出我的資料" onBack={() => this.back()}>
-        <Chips tabs>
-          <Chip label="給 Letterboxd" muted={!lbx} onTap={() => { this.expKind = "lbx"; }} />
-          <Chip label="完整備份" muted={lbx} onTap={() => { this.expKind = "all"; }} />
-        </Chips>
+        <Seg active={this.expKind} items={[{ id: "lbx", label: "給 Letterboxd" }, { id: "all", label: "完整備份" }]} onPick={(v) => { this.expKind = v as "lbx" | "all"; }} />
         <Section title="要匯出的內容" hint={lbx ? "片名、年份和 IMDb、TMDB 編號一定會帶（imdbID、tmdbID、Title、Year 欄），Letterboxd 靠它們認出是哪一部。" : "一份表格，每一列是看過、觀影、貼文、特典其中一種。只是給你自己留底，不保證別的服務讀得懂。"}>
-          {shown.map((f) => (lbx && !f.to
-            ? <Item full icon={f.icon} title={f.label} subtitle="Letterboxd 沒有這一欄，要帶請用「完整備份」" right="不帶" chevron={false} />
-            : <Item full icon={f.icon} check={pick[f.id]} title={f.label} subtitle={lbx ? f.to : f.all} chevron={false} onTap={() => flip(f.id)} />))}
+          {shown.map((f) => <Item full icon={f.icon} check={pick[f.id]} title={f.label} subtitle={lbx ? f.to : f.all} chevron={false} onTap={() => flip(f.id)} />)}
         </Section>
+        {lbx ? <Section title="Letterboxd 沒有的" hint="這幾樣匯不過去，要留底請選「完整備份」。">{FIELDS.filter((f) => !f.to).map((f) => <Item icon={f.icon} title={f.label} muted chevron={false} />)}</Section> : null}
         <Section hint="會匯出你看過的每一部（含你設成只有自己看得到的）。檔案是在你的手機上做出來的，不會傳給別人。">
           <div class="nb-ask exp">
             <b>{e ? `準備好了：看過 ${e.n} 部${e.w ? `・待看 ${e.w.n} 部` : ""}` : lbx ? "做成 Letterboxd 可以匯入的檔案" : "做成一份完整備份"}</b>
@@ -3435,7 +3443,7 @@ class App {
       </div>
     ) : null;
     return (
-      <Page title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={leave} right={<button class="bar-save" onTap={save}>儲存</button>}>
+      <Page title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={leave} right={<button class={"bar-save" + (user && sig(d) === base ? " off" : "")} data-live={user ? "1" : undefined} onTap={save}>儲存</button>}>
         {inviter ? <div class="iv-from"><Section hint={`取好暱稱就入座。${inviter.name} 會看到你的暱稱和頭像。`}><div class="item iv-row">{this.avatar(inviter)}<span class="iv-n">{esc(inviter.name)}邀請你加入</span><button class="iv-no" onTap={(v: Record<string, string>) => { keep(v); inviteHold(""); this.inviteWhoMem = { code: "", r: null }; }}>不是</button></div></Section></div> : null}
         {first && !inviter ? <Note text={(pushed ? "剛才的動作已經完成了。接下來，" : "歡迎使用「我的個人頁」。") + "取一個暱稱、公開個人頁，別人才找得到你、能追蹤你，你寫的貼文旁邊也會顯示暱稱。只會問這一次，之後在「設定 → 我的個人頁」可以改。\n不想公開也沒關係：取消下面的「公開我的個人頁」，或按最下面的「稍後再說」，看過的片就只有你自己看得到（還是可以追蹤別人）。"} /> : null}
         <div class="pe-top">
@@ -3701,11 +3709,11 @@ class App {
           </Section>
         ) : null}
         {list.length ? (
-          <section class="sec disc full">
-            <h2 class="sec-title">{`看過（${p.counts ? p.counts.films : list.length}）`}</h2>
-            <div class="po-list">{list.map((e) => this.postCard(e, pThumb(e.k), !!p!.self, !!p!.self || !p!.private, p!.user))}</div>
-            {list.length >= 50 ? <p class="hint">只列最近 50 筆。</p> : null}
-          </section>
+          <Section title={`看過（${p.counts ? p.counts.films : list.length}）`}>
+            {/* 跟自己的個人頁同一種列：一部片一列；貼文的內容從上面的「貼文」數字進去看 */}
+            <div class="en-list">{list.map((e) => this.filmRow(e, () => (p!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), pThumb(e.k), !!p!.self, !!p!.self || !p!.private, p!.user))}</div>
+            {p.counts && p.counts.films > list.length ? <Item title="看更多看過的片" onTap={() => this.go(() => this.profileListView(p!.self ? "" : u.name, "films"), "讀取中…")} /> : null}
+          </Section>
         ) : <Section title={`看過（${p.counts ? p.counts.films : list.length}）`}><Note text="還沒有公開的紀錄。" /></Section>}
         {this.visitorCard()}
         {this.cardDlgs()}
@@ -5768,7 +5776,7 @@ class App {
     return (
       <>
       <div class="sh-bg" role="button" aria-label="關閉留言" onTap={close} />
-      <div class={"sh" + (anim ? " in" : "")} role="dialog" aria-label="留言">
+      <div class={"sh" + (anim ? " in" : "")} data-full="1" role="dialog" aria-label="留言">
         <button class="sh-grab" aria-label="關閉留言" onTap={close}><i aria-hidden="true" /></button>
         <div class="sh-hd fc-hd"><b class="t-tail"><span>{esc(e.title)}</span><i>・留言</i></b>{(e as DiaryEntry & { here?: boolean }).here ? null : <button class="fc-go" onTap={(v: Record<string, string>) => { keep(v); this.noteReset(); this.noteFocus = { x: e.x, at: Date.now() }; this.go(() => this.notesView(e.title), "讀取貼文…"); }}>討論區<i class="cv r" aria-hidden="true" /></button>}<button class="fc-close" aria-label="關閉留言" onTap={close}><i class="xi" aria-hidden="true" /></button></div>
         <div class="sh-body">
@@ -7926,7 +7934,7 @@ class App {
     if (sy && !sy.on()) this.syncWho = null;
     if (sy && sy.on() && sy.ways().length && !(this.syncWho && this.syncWho.ways)) this.syncWho = (await Promise.race([sy.who(), sleep(2500).then(() => null)])) || this.syncWho; // App 版：連結了哪幾種登入方式
     return (
-      <Page title="帳號同步" onBack={() => this.back()}>
+      <Page title="同步與登出" onBack={() => this.back()}>
         {this.syncSection()}
       </Page>
     );
@@ -8191,25 +8199,25 @@ class App {
     const n = (this.settings.favMovies || []).length;
     if (state === "needs-install")
       return (
-        <Section title="通知" hint="iPhone 和 iPad 要先把「片刻」加到主畫面，從主畫面的圖示開啟後，才能開啟通知（這是 iOS 的規定）。">
+        <Section hint="iPhone 和 iPad 要先把「片刻」加到主畫面，從主畫面的圖示開啟後，才能開啟通知（這是 iOS 的規定）。">
           <Item icon="🔔" title="先加到主畫面" subtitle="收藏電影開放場次、上映、快下檔時通知你" onTap={() => this.go(() => this.installView())} />
         </Section>
       );
     if (state === "unsupported")
       return (
-        <Section title="通知">
+        <Section>
           {(globalThis as any).__shell ? <Item icon="🔕" title="這台裝置現在不能開通知" subtitle="請更新 App 後再試一次" chevron={false} /> : <Item icon="🔕" title="這個瀏覽器不支援通知" subtitle="可以改用 Safari（iPhone 要加到主畫面）、Chrome 或 Edge" chevron={false} />}
         </Section>
       );
     if (state === "denied")
       return (
-        <Section title="通知" hint="到手機或瀏覽器的設定，把「片刻」的「通知」改成允許，再回來這裡開啟。">
+        <Section hint="到手機或瀏覽器的設定，把「片刻」的「通知」改成允許，再回來這裡開啟。">
           <Item icon="🔕" title="通知被關掉了" subtitle="系統設定裡沒有允許「片刻」發通知" chevron={false} />
         </Section>
       );
     if (state !== "on")
       return (
-        <Section title="通知" hint="開啟後，你收藏的片名會存在我們的伺服器上，用來判斷什麼時候通知你；有登入的話，也會記下這台裝置登入的帳號，有人回覆、追蹤你時才通知得到。隨時可以關閉，關閉時伺服器上的資料會一起刪掉。">
+        <Section hint="開啟後，你收藏的片名會存在我們的伺服器上，用來判斷什麼時候通知你；有登入的話，也會記下這台裝置登入的帳號，有人回覆、追蹤你時才通知得到。隨時可以關閉，關閉時伺服器上的資料會一起刪掉。">
           <Item icon="🔔" title="開啟通知" subtitle={signedIn() ? "有人回覆、提到或追蹤你時；收藏的電影開放場次、上映、快下檔時" : n ? `目前收藏了 ${n} 部：開放場次、上映、快下檔、影展開始時通知` : "開放場次、上映、快下檔、影展開始時通知。先開著，之後收藏的片都會算進去"} chevron={false} />
           <button class="btn primary" data-perm="notify" onTap={async () => {
             try {
@@ -8405,7 +8413,7 @@ class App {
               <div class="group cl">
                 {group("new", "新功能")}
                 {group("better", "改進")}
-                {rest > 0 ? <button class="cl-more" onTap={() => { this.logOpen = [...this.logOpen, e.id]; }}>{shown.length ? `再看 ${rest} 項 ⌄` : `展開 ${rest} 項 ⌄`}</button> : null}
+                {rest > 0 ? <button class="cl-more" onTap={() => { this.logOpen = [...this.logOpen, e.id]; }}>{shown.length ? `再看 ${rest} 項` : `展開 ${rest} 項`}<i class="cv d" aria-hidden="true" /></button> : null}
               </div>
             </section>
           );
@@ -8568,12 +8576,12 @@ class App {
   }
   async aboutView(): Promise<string> {
     return (
-      <Page title="關於" onBack={() => this.back()}>
+      <Page title="關於片刻" onBack={() => this.back()}>
         <Section hint="場次來自場次通（twshowtimes.com）、開眼電影網和各影城官網，感謝場次通的整理。電影資料與評分來自 TMDB、IMDb、爛番茄，票房來自國家影視聽中心的開放資料。實際場次以影城公告為準。">
-          <Item icon="ℹ️" title="關於與資料來源" accent chevron={false} onTap={() => Safari.open(ABOUT_URL)} />
-          <Item icon="🔒" title="隱私權政策" accent chevron={false} onTap={() => Safari.open(PRIVACY_URL)} />
-          <Item icon="📃" title="服務條款" accent chevron={false} onTap={() => Safari.open(TERMS_URL)} />
-          <Item icon="🙏" title="前往場次通" subtitle="比較各影城場次、看上映場數排行" accent chevron={false} onTap={() => Safari.open("https://twshowtimes.com/")} />
+          <Item icon="ℹ️" title="關於與資料來源" onTap={() => Safari.open(ABOUT_URL)} />
+          <Item icon="🔒" title="隱私權政策" onTap={() => Safari.open(PRIVACY_URL)} />
+          <Item icon="📃" title="服務條款" onTap={() => Safari.open(TERMS_URL)} />
+          <Item icon="🙏" title="前往場次通" subtitle="比較各影城場次、看上映場數排行" onTap={() => Safari.open("https://twshowtimes.com/")} />
         </Section>
         {/* TMDB 的使用規定：用到它的資料就要放它的標誌和這句聲明（標誌不可以比片刻自己的顯眼） */}
         <div class="tmdb-cr">
@@ -8596,6 +8604,19 @@ class App {
       </Page>
     );
   }
+  /** 導航地圖：Apple 還是 Google（跟片前預留時間同一種單選頁） */
+  mapsView(): string {
+    const cur = this.settings.maps || "apple";
+    return (
+      <Page title="導航地圖" onBack={() => this.back()}>
+        <Section hint="影城頁按「導航」時用哪一個地圖打開。">
+          {(["apple", "google"] as const).map((m) => (
+            <Item check={m === cur} title={MAPS_LABEL[m]} chevron={false} onTap={() => { this.settings.maps = m; saveSettings(this.settings); this.back(); }} />
+          ))}
+        </Section>
+      </Page>
+    );
+  }
   async settingsView(): Promise<string> {
     // 送過回饋的人：看看有沒有還沒看過的回覆（最多等 0.6 秒，不拖慢設定頁；沒送過的不問伺服器）
     const fbList = feedbackSent() ? await Promise.race([loadMyFeedback().catch(() => null), sleep(600).then(() => null)]) : null;
@@ -8610,11 +8631,21 @@ class App {
           <Item icon="👤" title="收藏影人" right={(this.settings.favPeople || []).length ? `${(this.settings.favPeople || []).length} 位` : "還沒有"} onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />
           <Item icon="🏢" title="收藏發行商" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
         </Section>
-        <Section title="首頁">
+        <Section title="首頁與通知">
           <Item icon="🎞" title="首頁的電影海報" right={RAIL_LABEL[this.homeRail()]} onTap={() => { this.railDraft = null; this.go(() => this.homeRailView(), "讀取中…"); }} />
-        </Section>
-        <Section title="通知">
           {await this.notifyLink()}
+        </Section>
+        <Section title="行程與導航" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
+          {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
+          {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
+          <Item sw={!this.settings.calPlain} icon="🏷" title="行程名稱加《》" subtitle={this.settings.calPlain ? "例：片名" : "例：《片名》"} chevron={false} onTap={() => { this.settings.calPlain = !this.settings.calPlain; saveSettings(this.settings); }} />
+          <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
+          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒記一筆" subtitle="加入行程的場次演完後，在首頁提醒你記下這一場" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
+          <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} onTap={() => this.go(() => this.mapsView())} />
+          {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
+          {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
+            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、文章開 Safari；預告開 YouTube App，沒裝的話也用 Safari" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
+          ) : null}
         </Section>
         {IS_WEB ? (
           <Section title="資料">
@@ -8622,23 +8653,6 @@ class App {
             <Item icon="📤" title="匯出我的資料" subtitle="做成 Letterboxd 的匯入檔，或一份完整備份" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.exp = null; this.go(() => this.exportView()); }} />
           </Section>
         ) : null}
-        <Section title="加入行事曆">
-          {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
-          {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
-          <Item sw={!this.settings.calPlain} icon="🏷" title="行程名稱加《》" subtitle={this.settings.calPlain ? "例：片名" : "例：《片名》"} chevron={false} onTap={() => { this.settings.calPlain = !this.settings.calPlain; saveSettings(this.settings); }} />
-          <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
-          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒記一筆" subtitle="加入行程的場次演完後，在首頁提醒你記下這一場" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
-        </Section>
-        <Section title="開啟方式" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
-          <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} chevron={false} onTap={() => {
-            this.settings.maps = this.settings.maps === "google" ? "apple" : "google";
-            saveSettings(this.settings);
-          }} />
-          {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
-          {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
-            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、文章開 Safari；預告開 YouTube App，沒裝的話也用 Safari" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
-          ) : null}
-        </Section>
         <Section title="支援與關於">
           <Item icon="💬" title="意見回饋" subtitle={fbNew ? "站長回覆你了，點進來看" : ""} right={fbNew ? "● 新回覆" : ""} onTap={() => { this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }} />
           <Item icon="📝" title="更新內容" right={this.logUnread() ? "● 新" : ""} onTap={() => this.openLog()} />

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0112
+// @movie-schedule-app 電影行程 v2026.12.24-0113
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -223,6 +223,7 @@ var LUCIDE = {
   "armchair": '<path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" /><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z" /><path d="M5 18v2" /><path d="M19 18v2" />',
   "crown": '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /><path d="M5 21h14" />',
   "house": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />',
+  "award": '<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" /><circle cx="12" cy="8" r="6" />',
   "trophy": '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />',
   "ticket": '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" />',
   "popcorn": '<path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4" /><path d="M10 22 9 8" /><path d="m14 22 1-14" /><path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z" />',
@@ -401,6 +402,8 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .tab-dot{position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:4px;background:#ff3b30;box-shadow:0 0 0 1.5px var(--bg)}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#ff3b30;margin-right:6px;vertical-align:1px}
 .sec{margin:var(--gap-m) 0 0}
+/* 一頁最上面就是卡片（沒有區段標題）：跟搜尋框、切換列開頭的頁面同一個高度 */
+.content>.sec:first-child:has(>.group:first-child){margin-top:var(--gap-s)}
 /* 首頁「我的收藏」：切換鈕放在卡片裡，下面接那一種的清單 */
 /* 首頁「我的收藏」：四種各一列，一次只展開一種。展開的那一列標題變色、箭頭朝下，
    清單放在標題下方內縮一圈的深色框裡，跟其他三列分得開，不會看成同一層 */
@@ -428,7 +431,7 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .fb-area.sr-area{min-height:72px}
 /* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
 .sr-why{padding:12px var(--inset)}
-.sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.3px}
+.sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .hint a{color:var(--accent);text-decoration:none}
@@ -458,8 +461,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
 .cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
 .item .act .cv.ar{margin:0}
-.item .cv.chev,.mon-row .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
-.item .cv.chev::before,.mon-row .cv.chev::before{width:8px;height:8px;border-width:2px}
+.item .cv.chev,.mon-row .cv.chev,.me-inv .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before,.mon-row .cv.chev::before,.me-inv .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.pad{visibility:hidden}
@@ -528,7 +531,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .seg+.yr-undated{margin-top:10px}
 .diary-seg{margin-top:var(--gap-m)}.diary-seg .seg{margin:0} /* 我的片單：切換列跟上下的區段各隔一個區段間距 */
 .wt-hint{margin-top:6px;font-size:var(--t-foot);line-height:1.45;color:var(--fg2)}
-.cl-more{display:block;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:var(--t-sub);font-weight:600;text-align:center}
+.cl-more .cv{display:flex;align-items:center;justify-content:center;width:10px;height:12px;margin-left:6px}.cl-more .cv::before{width:7px;height:7px;border-width:2px}
+.cl-more{display:flex;align-items:center;justify-content:center;width:100%;padding:11px 0;border-top:1px solid var(--line);color:var(--accent);font-size:var(--t-sub);font-weight:600;text-align:center}
 .cl-more:first-child{border-top:0}
 .poster-add{position:relative;flex:none;display:block;padding:0;line-height:0;border-radius:12px}
 .poster-add:active{opacity:.7}
@@ -1407,8 +1411,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rec-quick{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:0 var(--inset) 12px 50px;border-bottom:1px solid var(--line)}
 .rec-quick .cm-tag{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;line-height:1;cursor:pointer}
 .rec-quick .cm-tag svg{width:14px;height:14px;flex:none}
-.me-intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:var(--gap-s) 0 var(--gap-m)}
-.me-art{line-height:0;margin-bottom:var(--gap-s)}
+.me-intro{display:flex;flex-direction:column;gap:4px;padding:var(--gap-s) var(--inset) 0}
+.me-art{line-height:0;margin:0 0 var(--gap-s) -14px}.me-art svg{width:112px;height:70px}
 .me-intro b{font-size:var(--t-h3);font-weight:700}
 .me-intro span{font-size:var(--t-sub2);color:var(--fg2)}
 .me-perk{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
@@ -1535,7 +1539,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pe-row+.pe-row{border-top:1px solid var(--line)}
 .pe-row>span:first-child{flex:none;width:4.5em;font-size:var(--t-sub);color:var(--fg2)}
 .pe-row>i{flex:none;margin-left:-2px;font-style:normal;font-size:var(--t-sub);color:var(--fg2)}
-.pe-row>.so,.pe-row>svg{flex:none}
+.pe-row>.so,.pe-row>svg{flex:none}.pe-row>.so:first-child{justify-content:flex-start}.pe-row>.so svg{width:18px}
 .pe-row input{flex:1;min-width:0;height:48px;padding:0;border:0;background:none;color:var(--fg);font-size:var(--t-call);outline:none}
 .pe-row.ml{align-items:flex-start}
 .pe-row.ml>span:first-child{line-height:48px}
@@ -1685,7 +1689,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nt-by.inline span:not(.av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9em}
 .nt-by em{font-style:normal;font-weight:400;color:var(--accent)}
 .en-title{flex:1;min-width:0;font-size:var(--t-call);font-weight:600;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
-.en-list{padding:2px var(--inset)}
+.en-list{padding:0}
 .en{display:flex;align-items:flex-start;gap:13px;padding:13px 0}
 .en+.en{border-top:1px solid var(--line)}
 .en-poster{flex:none;padding:0;width:52px;height:78px;border-radius:7px;overflow:hidden;background:var(--chip)}
@@ -1781,7 +1785,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rc-empty{padding:12px var(--inset);font-size:var(--t-sub2);color:var(--fg2)}
 .rc-del{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:0 var(--inset);color:var(--red-t);font-size:var(--t-call);font-weight:600}
 .rc-which{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:12px var(--inset);border-bottom:1px solid var(--line)}
-.dy{display:flex;gap:12px;padding:11px 0}
+.en-list+.item{border-top:1px solid var(--line)}
+.dy{display:flex;gap:12px;padding:11px var(--inset)}
 .dy+.dy{border-top:1px solid var(--line)}
 .dy-b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
 .dy-main{display:flex;flex-direction:column;gap:5px}
@@ -2415,6 +2420,8 @@ button.item{width:100%;text-align:left}
 .lg-busy .lg-pill{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:20px;background:var(--fg);color:var(--bg);font-size:var(--t-sub);font-weight:600}
 .sh{position:fixed;left:0;right:0;bottom:0;z-index:61;display:flex;flex-direction:column;height:78vh;height:78dvh;max-width:720px;margin:0 auto;border-radius:18px 18px 0 0;background:var(--card);box-shadow:0 -4px 24px rgba(0,0,0,.18);overflow:hidden}
 .sh.in{animation:shup .26s cubic-bezier(.2,.8,.2,1)}
+.sh.big{height:calc(100vh - env(safe-area-inset-top) - 8px);height:calc(100dvh - env(safe-area-inset-top) - 8px)}
+.sh-grab,.sh-hd{touch-action:none}
 .sh-bg:has(+.sh.in){animation:fadein .2s ease-out}
 @keyframes shup{from{transform:translateY(100%)}to{transform:none}}
 .sh-grab{flex:none;display:flex;align-items:center;justify-content:center;width:100%;height:22px;padding:0}
@@ -3071,7 +3078,7 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   gwHold();
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  gwBack();stripSync();leadSync();autoMore();fitText();growAreas();landSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
+  gwBack();stripSync();leadSync();autoMore();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}
@@ -3082,6 +3089,57 @@ function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh')
   s.style.height=h+'px';s.style.bottom='auto';s.style.top=Math.round(vv.offsetTop+vv.height-h)+'px';}
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
+// 底部面板（.sh）可以拉：往下拉收起來；標了 data-full 的（留言）往上拉變滿版，滿版再往下拉回原本的高度，拉得夠低才收。
+// 拉上面的把手、標題列，或內容已經在最上面時直接拉內容都可以。收起來＝替使用者按一次把手（跟點把手同一條路，打到一半的字照樣留著）
+var shBig=false;
+function shSync(){var s=document.querySelector('.sh');if(!s){shBig=false;return;}s.classList.toggle('big',shBig&&s.hasAttribute('data-full'));}
+(function(){
+  var g=null,eat=false,calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function clear(s){s.style.transition='';s.style.transform='';s.style.height='';var b=s.previousElementSibling;if(b&&b.classList.contains('sh-bg')){b.style.transition='';b.style.opacity='';}}
+  function start(t,x,y,mouse){g=null;var s=t&&t.closest&&t.closest('.sh');if(!s||s.hasAttribute('data-shut'))return;
+    var bar=!!t.closest('.sh-grab,.sh-hd');
+    if(!bar){if(mouse||s.style.top||t.closest('.fc-bar,input,textarea,select'))return; // 鍵盤開著時只有把手和標題列有反應
+      for(var n=t;n&&n!==s;n=n.parentElement)if(n.scrollTop>0)return;}
+    g={s:s,bar:bar,x:x,y:y,on:false,ly:y,lt:Date.now(),v:0};}
+  // 回傳 true = 這次的滑動歸面板管（不要捲動內容）
+  function move(x,y){if(!g)return false;var s=g.s;if(!s.isConnected){g=null;return false;}
+    var dy=y-g.y,dx=Math.abs(x-g.x),full=s.hasAttribute('data-full');
+    if(!g.on){
+      if(!g.bar&&(dx>Math.abs(dy)||(dy<0&&(!full||shBig)))){g=null;return false;}
+      if(Math.abs(dy)<6)return g.bar||dy!==0;
+      if(s.style.top){if(dy>0){var a=document.activeElement;if(a&&a.blur)a.blur();}g=null;return true;} // 鍵盤開著：往下拉先收鍵盤
+      g.on=true;g.y=y;dy=0;s.classList.remove('in');g.h=s.offsetHeight;
+      s.classList.remove('big');g.base=shBig?s.offsetHeight:g.h;s.classList.add('big');g.max=full?s.offsetHeight:g.h;s.classList.toggle('big',shBig&&full);
+      s.style.transition='none';}
+    var now=Date.now();if(now>g.lt){g.v=g.v*.4+(y-g.ly)/(now-g.lt)*.6;g.ly=y;g.lt=now;}
+    var h=Math.min(g.max,g.h-dy),low=Math.max(0,g.base-h);g.cur=h;
+    if(full)s.style.height=Math.max(g.base,h)+'px';s.style.transform=low?'translateY('+low+'px)':'';
+    var b=s.previousElementSibling;if(b&&b.classList.contains('sh-bg')){b.style.transition='none';b.style.opacity=String(1-low/g.base*.8);}
+    return true;}
+  function end(cancel){var d=g;g=null;if(!d||!d.on||!d.s.isConnected)return;
+    var s=d.s,v=Date.now()-d.lt>120?0:d.v,full=s.hasAttribute('data-full'),low=d.base-d.cur,to;
+    if(cancel)to=shBig?'big':'mid';
+    else if(low>d.base*.28||(low>0&&v>.5))to='shut';
+    else if(!full||low>0)to='mid';
+    else if(v<-.4)to='big';else if(v>.4)to='mid';
+    else to=shBig?(d.max-d.cur>60?'mid':'big'):(d.cur-d.base>60?'big':'mid');
+    var b=s.previousElementSibling,ms=calm?0:220;if(!b||!b.classList.contains('sh-bg'))b=null;
+    s.style.transition='transform '+ms+'ms ease-out,height '+ms+'ms ease-out';if(b)b.style.transition='opacity '+ms+'ms ease-out';
+    if(to==='shut'){s.setAttribute('data-shut','1');s.style.transform='translateY(100%)';if(b)b.style.opacity='0';
+      setTimeout(function(){var k=s.isConnected&&s.querySelector('.sh-grab');if(!k)return;k.click();
+        setTimeout(function(){if(s.isConnected){s.removeAttribute('data-shut');clear(s);}},700);},ms); // 剛好在忙、沒收成：把面板放回來，不要停在畫面外
+      return;}
+    shBig=to==='big';if(full)s.style.height=(shBig?d.max:d.base)+'px';s.style.transform='';if(b)b.style.opacity='';
+    setTimeout(function(){if(s.isConnected&&!(g&&g.s===s&&g.on)){s.classList.toggle('big',shBig&&full);clear(s);sheetFit();}},ms+20);}
+  document.addEventListener('touchstart',function(e){if(e.touches.length!==1){end(true);return;}start(e.target,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  document.addEventListener('touchmove',function(e){if(g&&move(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault();},{passive:false});
+  document.addEventListener('touchend',function(){end();});document.addEventListener('touchcancel',function(){end(true);});
+  // 電腦：用滑鼠拉把手、標題列。拉完放開那一下不算點
+  document.addEventListener('mousedown',function(e){eat=false;if(e.button===0)start(e.target,e.clientX,e.clientY,true);});
+  document.addEventListener('mousemove',function(e){if(g&&move(e.clientX,e.clientY)&&g&&g.on){eat=true;e.preventDefault();}});
+  document.addEventListener('mouseup',function(){end();});
+  document.addEventListener('click',function(e){if(eat&&e.isTrusted){eat=false;e.stopPropagation();e.preventDefault();}},true);
+})();
 // 發文頁（.page.nw）：整頁固定在「實際看得到的範圍」裡，鍵盤一開就縮成鍵盤上方那一塊，工具列才會貼在鍵盤上面
 // 正在寫心得（typing）：底部工具列才出現、框裡的「加照片」收起來；鍵盤剛打開時把心得框捲到最上面，打的字才不會被工具列和鍵盤蓋住
 function nwTyping(p){var a=document.activeElement;return !!(a&&a.tagName==='TEXTAREA'&&p.contains(a));}
@@ -3097,6 +3155,8 @@ function nwFit(){var p=document.querySelector('.page.nw');if(!p){nwKb=false;retu
 function recX(){var p=document.querySelector('.page.rec');if(!p)return;var x=p.querySelector('textarea.lg-ta');if(!x)return;p.classList.toggle('hx',!!x.value.trim());
   var c=p.querySelector('.lg-tf .cnt b');if(c)c.textContent=String(Array.from(x.value).length);if(x.value!==x.defaultValue)p.setAttribute('data-hold','1');}
 document.addEventListener('input',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('lg-ta'))recX();});
+// 打字不重畫整頁：右上角的「儲存」標了 data-live 的，一有輸入就變回可以按的顏色
+document.addEventListener('input',function(){var b=document.querySelector('#root .bar-save[data-live]');if(b)b.classList.remove('off');});
 function nwShow(p){var b=p.querySelector('.nw-body'),x=p.querySelector('.nw-box');if(!b||!x)return;
   var top=x.getBoundingClientRect().top-b.getBoundingClientRect().top;
   // 心得比看得到的範圍還高：改成讓框的底部（通常是游標的位置）露出來
@@ -3363,7 +3423,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24c",
+    id: "2026-12-24f",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -3372,7 +3432,12 @@ var CHANGELOG = [
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
       { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
       { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" },
-      { kind: "better", text: "分享歷年電影、過去的影展片，和台灣還沒有上映消息的片，連結預覽也會出現那部片的海報和片名，不再是片刻的共用圖" }
+      { kind: "better", text: "分享歷年電影、過去的影展片，和台灣還沒有上映消息的片，連結預覽也會出現那部片的海報和片名，不再是片刻的共用圖" },
+      { kind: "better", text: "留言視窗可以拉了：往上拉變成滿版，往下拉收起來；其他從下面升起的視窗也可以往下拉收起來" },
+      { kind: "better", text: "個人頁變快了：第一次打開少等一半，換頁籤或返回時先顯示剛才的內容，不再每次都跳「讀取中」" },
+      { kind: "better", text: "個人頁和設定裡的各頁樣式統一：箭頭、分隔線、開頭的間距、標題用詞；導航地圖改成點進去選，匯出頁把 Letterboxd 沒有的項目另外列" },
+      { kind: "better", text: "設定頁重新分類，從九區併成六區，要找的設定比較好找" },
+      { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" }
     ]
   },
   {
