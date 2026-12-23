@@ -189,7 +189,8 @@ export default {
   async fetch(req, env, ctx) {
     const cors = corsOf(req);
     if (!cors) return route(req, env, ctx);
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "access-control-max-age": "86400" } });
+    if (req.method === "OPTIONS") { useAdd("preflight"); return new Response(null, { status: 204, headers: { ...cors, "access-control-max-age": "86400" } }); }
+    useAdd("shell"); // 用量統計：App 版送來的請求；跟系統先問的那一次（preflight，官方的請求數也算）對照
     const r = await route(req, env, ctx);
     const h = new Headers(r.headers);
     for (const [k, v] of Object.entries(cors)) h.set(k, v);
@@ -367,8 +368,9 @@ async function proxy(req, ctx) {
     body = await r.text();
   } catch (_) {}
   const text = JSON.stringify({ status, body });
-  if (status !== 200) useAdd("fetch-fail"); // 對方網站沒有正常回應
-  useAdd("fh-" + (/^tw-/.test(kind) ? "tw" : kind === "imdb" || kind === "rt" ? "rate" : kind === "site" ? "other" : kind)); // 實際去哪個網站抓（不含用暫存的）
+  const from = /^tw-/.test(kind) ? "tw" : kind === "imdb" || kind === "rt" ? "rate" : kind === "site" ? "other" : kind;
+  if (status !== 200) { useAdd("fetch-fail"); useAdd("ff-" + from); } // 對方網站沒有正常回應（ff-…＝是哪個網站）
+  useAdd("fh-" + from); // 實際去哪個網站抓（不含用暫存的）
   // 只有成功的才暫存（伺服器、手機都是）：失敗的下次重看要能重抓
   if (cacheable && status === 200) ctx.waitUntil(cache.put(key, new Response(text, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${FETCH_TTL}`, "x-at": String(Date.now()) } })));
   return new Response(text, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": status === 200 ? keep(FETCH_TTL) : "no-store" } });

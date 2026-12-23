@@ -504,6 +504,7 @@
     useFavPing: () => useFavPing,
     useFullPing: () => useFullPing,
     useOpenPing: () => useOpenPing,
+    useVerPing: () => useVerPing,
     versionKey: () => versionKey,
     viewingsOf: () => viewingsOf,
     voteNote: () => voteNote,
@@ -6375,7 +6376,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       useTimer = null;
     }
-    return useQueue.splice(0, useQueue.length).slice(0, 6);
+    return useQueue.splice(0, useQueue.length).slice(0, 8);
   }
   function flushUse() {
     const es = takeUse();
@@ -6398,18 +6399,30 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     noticeMem = { at: Date.now(), job };
     return job;
   }
+  var usageDay = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   function useOpenPing(app, plat) {
     try {
-      const e = `o${plat}-${app ? "app" : "web"}`, mark = todayTPE() + "|" + e;
+      const e = `o${plat}-${app ? "app" : "web"}`, mark = usageDay() + "|" + e;
       if (cacheGet("open-ping.txt") === mark) return;
       cacheSet("open-ping.txt", mark);
       queueUse([e]);
     } catch (_) {
     }
   }
+  function useVerPing(plat, ver) {
+    try {
+      const v = String(ver || "").replace(/\s/g, "");
+      if (!/^\d[\d.]{0,11}(\(\d{1,8}\))?$/.test(v)) return;
+      const e = `v:${plat}:${v}`, mark = usageDay() + "|" + e;
+      if (cacheGet("ver-ping.txt") === mark) return;
+      cacheSet("ver-ping.txt", mark);
+      queueUse([e]);
+    } catch (_) {
+    }
+  }
   function useFullPing(plat) {
     try {
-      const e = `lsfull-${plat}`, mark = todayTPE() + "|" + e;
+      const e = `lsfull-${plat}`, mark = usageDay() + "|" + e;
       if (cacheGet("full-ping.txt") === mark) return;
       cacheSet("full-ping.txt", mark);
       queueUse([e]);
@@ -6419,7 +6432,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function useFavPing(s) {
     try {
       const es = [s.favorites.length ? "favc" : "", (s.favMovies || []).length ? "favm" : "", (s.favPeople || []).length ? "favp" : "", (s.favIssuers || []).length ? "favi" : ""].filter(Boolean);
-      const mark = todayTPE() + "|" + es.join(",");
+      const mark = usageDay() + "|" + es.join(",");
       if (!es.length || cacheGet("fav-ping.txt") === mark) return;
       cacheSet("fav-ping.txt", mark);
       queueUse(es);
@@ -8042,7 +8055,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.23-1826",
+    version: "2026.12.24-0012",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

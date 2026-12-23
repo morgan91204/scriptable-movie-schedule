@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-1826
+// @movie-schedule-app 電影行程 v2026.12.24-0012
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1587,6 +1587,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hall-s .av.anon{background:rgba(255,226,206,.32);color:#fff1e6}
 .hall-s .av.anon svg{width:62%;height:62%}
 .iv-btns{margin-top:var(--gap-m)}.iv-btns>.btn{margin-top:0}
+.iv-link{display:flex;align-items:center;justify-content:center;max-width:100%;min-height:44px;margin:0 auto var(--gap-note);padding:0 16px;border-radius:22px;background:var(--card);color:var(--fg);font-size:var(--t-sub)}
+.iv-link span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iv-link .ic-em{margin-right:8px}.iv-link:active{opacity:.6}
+@media(max-width:360px){.iv-link{padding:0 12px;font-size:var(--t-sub2)}}
 .iv-2{display:flex;gap:var(--gap-s);margin-top:var(--gap-s)}
 .iv-2 .pf-btn{height:46px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center}
 .iv-code{position:relative;display:inline;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;letter-spacing:.5px;white-space:nowrap;cursor:pointer}
@@ -1908,20 +1911,17 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .mb-ring>img{position:absolute;inset:0;width:100%;height:100%}
 .mb-ring>svg{position:absolute;inset:0;width:100%;height:100%;animation:mbturn 60s linear infinite}
 .mb-ring{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.mb-ring .av{position:absolute;left:24%;top:24%;width:52%;height:52%;font-size:88px;container-type:size}
+.mb-ring .av{position:absolute;left:24%;top:24%;width:52%;height:52%;font-size:88px;container-type:size;cursor:pointer;touch-action:manipulation;transition:transform .32s cubic-bezier(.3,1.9,.5,1)}
+.mb-ring .av.dn{transform:scale(.96);transition:transform .07s ease-out}
 .mb-ring .av.emo{font-size:104px}
 @keyframes mbturn{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.mb-ring>svg{animation:none}}
 .mb-gl{position:relative;border-radius:18px;background:rgba(22,12,32,.5);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
-.mb-id{display:flex;align-items:center;gap:var(--inset);padding:var(--inset)}
-.mb-id>div{flex:1;min-width:0}
-.mb-mk{display:flex;align-items:center;gap:6px;font-size:var(--t-foot);font-weight:700}
-.mb-mk img{display:block;width:22px;height:22px;border-radius:5px}
-.mb-id b{display:block;margin-top:8px;font-size:var(--t-h2);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-.mb-id p{margin:2px 0 0;font-size:var(--t-foot);line-height:1.5;color:#f3e4ec}
-.mb-qr{flex:none;position:relative;width:116px;height:116px;padding:8px;border-radius:14px;background:#fff}
-.mb-qr svg{display:block;width:100%;height:100%}
-.mb-qr img{position:absolute;left:50%;top:50%;width:23px;height:23px;margin:-13.5px 0 0 -13.5px;border:2px solid #fff;border-radius:7px;box-sizing:content-box}
+.mb-id{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 0 var(--gap-m);text-align:center}
+.mb-card.inv::before{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(rgba(24,8,30,0),rgba(24,8,30,.62) 45%,rgba(24,8,30,.72))}
+.mb-id b{font-size:var(--t-h1);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.mb-id p{margin:4px 0 0;font-size:var(--t-sub);line-height:1.5;color:#fff}
+.mb-id .iv-link{margin:var(--gap-note) 0 0;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.26);color:#fff}
 .mb-f>.right{color:var(--fg2)}
 /* 滿 10 位的那一頁、解鎖導覽：整個畫面一張圖 */
 .mb-full{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 24px);background:#1a1026 url(/member-aura.jpg) center/cover;color:#fff;overflow:hidden}
@@ -2030,7 +2030,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pf-sub{margin-top:2px;font-size:var(--t-foot);color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th.focus{margin:8px -8px 0;padding:10px 8px 6px;border-radius:12px;background:rgba(var(--accent-rgb),.12);box-shadow:0 0 0 1.5px var(--accent) inset}
 .us-days{padding:4px var(--inset) 10px}
-.us-copy .btn{margin:0}
+.us-copy .btn{margin:0}.us-copy.end{margin-top:var(--gap-m)}
 .us-day{padding:12px 0}
 .us-day+.us-day{border-top:1px solid var(--line)}
 .us-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--t-sub)}
@@ -2045,6 +2045,23 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .us-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:var(--t-foot);line-height:1.5}
 .us-kv dt{color:var(--fg2);white-space:nowrap}
 .us-kv dd{margin:0;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+/* 用量頁：要注意的那一則、額度的 %、從哪裡打開的橫條、14 天的直條、說明 */
+.us-al{padding:12px var(--inset);border-radius:14px;background:var(--card);box-shadow:inset 4px 0 0 var(--orange);line-height:1.45}
+.us-al.bad{box-shadow:inset 4px 0 0 var(--red)}
+.us-al b{display:block;font-size:var(--t-call);font-weight:600;color:var(--orange-t)}.us-al.bad b{color:var(--red-t)}
+.us-al span{font-size:var(--t-foot);color:var(--fg2)}
+.us-top span b{margin-right:8px;font-size:var(--t-sub);font-weight:600;color:var(--fg)}
+.us-from{padding:8px var(--inset)}
+.us-from>div{display:flex;align-items:center;gap:10px;height:34px;font-size:var(--t-sub)}
+.us-from span{flex:none;width:86px;white-space:nowrap}
+.us-from em{flex:1;min-width:0}.us-from i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--accent)}
+.us-from b{flex:none;min-width:28px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.us-tr{padding:12px var(--inset) 8px}
+.us-cols{display:flex;gap:2px;align-items:flex-end;height:96px;margin-top:4px;border-bottom:1px solid var(--line)}
+.us-cols>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center}
+.us-cols span{font-size:var(--t-cap2);line-height:18px;color:var(--fg2);white-space:nowrap}
+.us-cols i{display:block;width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--accent)}.us-cols i.now{opacity:.5}
+.us-help{padding:12px var(--inset);font-size:var(--t-sub2);line-height:1.6}.us-help p{margin:0}.us-help p+p{margin-top:8px}
 .us-hours{display:flex;align-items:flex-end;gap:2px;height:54px;margin-top:10px}
 .us-hours i{flex:1 1 0;min-width:0;border-radius:2px 2px 0 0;background:var(--accent);opacity:.55}
 .us-hours i.peak{opacity:1}
@@ -2734,28 +2751,39 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
     place();};
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
-// 會員外框那一圈字可以用手轉：轉過一格（12 度）震一下（window.__tick，web/shim.ts），放手有慣性，停下來後接回原本的慢慢自轉。
+// 會員外框那一圈字：點大頭貼就順時針轉一把、慢慢減速，連點會越轉越快，照片跟著縮一下再彈回來（使用者定的，2026-12）；也可以用手撥字圈。轉過一格（12 度）震一下（window.__tick，web/shim.ts），放手有慣性，停下來後接回原本的慢慢自轉。
 // 導覽那一頁整個圓都能轉；會員頁只有外圈能轉，中間照舊可以滑動頁面
 (function(){
-  var STEP=12,IDLE=6,g=null,raf=0;
+  var STEP=12,IDLE=6,KICK=1400,MAXV=3000,g=null,raf=0,cur=null,tp=null; // cur：正在慣性轉的那一圈；tp：手指按在大頭貼上、還不知道是點還是滑
   function deg(e){var m=/matrix\\(([^)]+)\\)/.exec(getComputedStyle(e).transform);if(!m)return 0;var p=m[1].split(',');return Math.atan2(+p[1],+p[0])*180/Math.PI;}
   function put(o,a){o.a=a;o.svg.style.transform='rotate('+a+'deg)';var k=Math.floor(a/STEP);if(k!==o.k){o.k=k;var n=performance.now();if(n-o.tick>28){o.tick=n;if(window.__tick)window.__tick();}}}
   function where(o,x,y){var b=o.el.getBoundingClientRect(),dx=x-b.left-b.width/2,dy=y-b.top-b.height/2;return{r:Math.sqrt(dx*dx+dy*dy)/(b.width/2),t:Math.atan2(dy,dx)*180/Math.PI};}
   function start(t,x,y){var el=t&&t.closest&&t.closest('.mb-ring');if(!el)return false;var o={el:el,svg:el.querySelector('svg'),tick:0,v:0},w=where(o,x,y);
     if(!o.svg||w.r>.95||(w.r<.52&&!el.closest('.mb-full')))return false;
-    cancelAnimationFrame(raf);var a=deg(o.svg);o.svg.style.animation='none';o.k=Math.floor(a/STEP);put(o,a);o.t=w.t;o.at=performance.now();g=o;return true;}
+    cancelAnimationFrame(raf);cur=null;var a=deg(o.svg);o.svg.style.animation='none';o.k=Math.floor(a/STEP);put(o,a);o.t=w.t;o.at=performance.now();g=o;return true;}
   function move(x,y){var o=g,w=where(o,x,y);if(w.r<.12){o.t=null;return;}if(o.t===null){o.t=w.t;return;}var d=w.t-o.t;if(d>180)d-=360;else if(d<-180)d+=360;
     var n=performance.now(),dt=Math.max(n-o.at,1)/1000;o.t=w.t;o.at=n;o.v=o.v*.6+Math.max(-1080,Math.min(1080,d/dt))*.4;put(o,o.a+d);}
-  function rest(o){var a=((o.a%360)+360)%360;o.svg.style.transform='rotate('+a+'deg)';o.svg.style.animation='';o.svg.style.animationDelay=(-a/360*(360/IDLE))+'s';} // 接回 CSS 的自轉（60 秒一圈），角度不跳
-  function end(){var o=g;g=null;if(!o)return;if(performance.now()-o.at>90)o.v=0;var last=performance.now();
+  function rest(o){if(cur===o)cur=null;var a=((o.a%360)+360)%360;o.svg.style.transform='rotate('+a+'deg)';o.svg.style.animation='';o.svg.style.animationDelay=(-a/360*(360/IDLE))+'s';} // 接回 CSS 的自轉（60 秒一圈），角度不跳
+  function end(){var o=g;g=null;if(!o)return;if(performance.now()-o.at>90)o.v=0;
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){rest(o);return;}
-    (function step(){raf=requestAnimationFrame(function(n){if(!o.svg.isConnected)return;var dt=Math.min(n-last,50)/1000;last=n;o.v*=Math.exp(-1.7*dt);if(Math.abs(o.v)<IDLE*1.5){rest(o);return;}put(o,o.a+o.v*dt);step();});})();}
-  document.addEventListener('touchstart',function(e){if(e.touches.length!==1){if(g)end();return;}start(e.target,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
-  document.addEventListener('touchmove',function(e){if(!g)return;if(!g.el.isConnected){g=null;return;}if(e.cancelable)e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
-  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
-  document.addEventListener('mousedown',function(e){if(e.button===0&&start(e.target,e.clientX,e.clientY))e.preventDefault();});
-  document.addEventListener('mousemove',function(e){if(g)move(e.clientX,e.clientY);});
-  document.addEventListener('mouseup',end);
+    o.drag=1.7;spin(o);}
+  function spin(o){var last=performance.now();cancelAnimationFrame(raf);cur=o;
+    (function step(){raf=requestAnimationFrame(function(n){if(!o.svg.isConnected){cur=null;return;}var dt=Math.max(0,Math.min(n-last,50))/1000;last=n;o.v*=Math.exp(-o.drag*dt);if(Math.abs(o.v)<IDLE*1.5){rest(o);return;}put(o,o.a+o.v*dt);step();});})();}
+  // 點大頭貼
+  function face(t){var a=t&&t.closest&&t.closest('.mb-ring .av');return a||null;}
+  function press(a,x,y){tp={a:a,x:x,y:y,at:performance.now()};a.classList.add('dn');}
+  function lift(){var p=tp;tp=null;if(p)setTimeout(function(){p.a.classList.remove('dn');},Math.max(0,90-(performance.now()-p.at)));return p;}
+  function kick(a){var el=a.closest('.mb-ring'),svg=el&&el.querySelector('svg');if(!svg)return;
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){if(window.__tick)window.__tick();return;}
+    var o=cur&&cur.svg===svg?cur:null;if(!o){o={el:el,svg:svg,tick:0,v:0};var d=deg(svg);svg.style.animation='none';o.k=Math.floor(d/STEP);put(o,d);}
+    o.v=Math.min(MAXV,Math.max(0,o.v)+KICK);o.drag=4.3;spin(o);}
+  document.addEventListener('touchstart',function(e){if(e.touches.length!==1){lift();if(g)end();return;}var f=face(e.target);if(f){press(f,e.touches[0].clientX,e.touches[0].clientY);return;}start(e.target,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  document.addEventListener('touchmove',function(e){if(tp&&Math.abs(e.touches[0].clientX-tp.x)+Math.abs(e.touches[0].clientY-tp.y)>12){var p=lift();start(p.a,p.x,p.y);} // 按著滑：導覽那一頁照舊帶著字圈轉，會員頁讓它捲動
+    if(!g)return;if(!g.el.isConnected){g=null;return;}if(e.cancelable)e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
+  document.addEventListener('touchend',function(e){var p=lift();if(p){if(e.cancelable)e.preventDefault();if(p.a.isConnected)kick(p.a);return;}end();},{passive:false});document.addEventListener('touchcancel',function(){lift();end();});
+  document.addEventListener('mousedown',function(e){var f=e.button===0&&face(e.target);if(f){press(f,e.clientX,e.clientY);e.preventDefault();return;}if(e.button===0&&start(e.target,e.clientX,e.clientY))e.preventDefault();});
+  document.addEventListener('mousemove',function(e){if(tp&&Math.abs(e.clientX-tp.x)+Math.abs(e.clientY-tp.y)>12){var p=lift();start(p.a,p.x,p.y);}if(g)move(e.clientX,e.clientY);});
+  document.addEventListener('mouseup',function(){var p=lift();if(p){if(p.a.isConnected)kick(p.a);return;}end();});
 })();
 // 往下拉重新整理（只有加到主畫面的 App：瀏覽器自己就有這個功能）。在分頁的第一頁、捲到最上面時往下拉，
 // 上面露出倒數片頭（從 3 數到 1，數到 1 就是拉夠了），拉過門檻放手就整個重新整理、回到同一個分頁（跟連點兩下分頁一樣）。
@@ -3256,7 +3284,14 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-23j",
+    id: "2026-12-24",
+    date: "2026/12/24",
+    items: [
+      { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" }
+    ]
+  },
+  {
+    id: "2026-12-23m",
     date: "2026/12/23",
     items: [
       { kind: "new", text: "登入可以用 Apple 了：按「登入」會先選用 Apple 還是 Google。已經有帳號的，到「同步與登出」的「登入方式」把另一種連結起來，之後用哪一種登入都是同一個帳號" },
@@ -3282,10 +3317,12 @@ var CHANGELOG = [
       { kind: "better", text: "往下拉重新整理換了新動畫：像老電影開場的倒數，從 3 數到 1 就可以放手" },
       { kind: "better", text: "iPhone App：「匯出我的資料」可以存檔了，按「儲存或分享檔案」選「儲存到檔案」就好" },
       { kind: "better", text: "iPhone App：加入 Apple 行事曆不用再跳到 Safari，直接跳出填好的行程，看過沒問題按右上角加入，已附開演前 30 分鐘提醒" },
-      { kind: "better", text: "會員外框那一圈字可以用手轉了，轉一格輕輕震一下（iPhone 要用 App、Android 都可以）；iPhone 上那圈字右下角空一段也修好了" },
+      { kind: "better", text: "會員外框那一圈字可以轉了：點一下大頭貼就會轉，連點轉得更快，也可以用手撥，轉一格輕輕震一下（iPhone 要用 App、Android 都可以）；iPhone 上那圈字右下角空一段也修好了" },
       { kind: "new", text: "iPhone 加入 Apple 行事曆後，完成頁多了「看電影時開勿擾」的步驟：進場前在勿擾模式選電影名稱的行程，散場會自動關。行程備註裡也有寫，當天點開就看得到" },
       { kind: "better", text: "iPhone App：深色模式下畫面最上面不再有一片灰色漸層；設定頁最下面的版本號會寫出 App 自己的版本，跟 Android 一樣" },
-      { kind: "better", text: "修正 iPhone 主畫面版滑動時，底部的頁籤列有時跑到畫面中間、回不去" }
+      { kind: "better", text: "修正 iPhone 主畫面版滑動時，底部的頁籤列有時跑到畫面中間、回不去" },
+      { kind: "better", text: "修正 iPhone 上會員外框那一圈字有些只剩一半" },
+      { kind: "better", text: "邀請朋友：頁面上直接看得到你的邀請連結，點一下就複製；按「邀請朋友」會打開手機的分享選單。QR Code 改放在圖卡裡" }
     ]
   },
   {
