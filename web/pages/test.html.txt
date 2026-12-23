@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>一起測試「片刻」App</title>
+<meta name="description" content="查台灣電影場次的 App，徵求 Android、iPhone 測試。照步驟加入就能安裝。">
+<link rel="canonical" href="https://movietimetw.com/test/">
+<meta property="og:title" content="一起測試「片刻」App">
+<meta property="og:description" content="查台灣電影場次的 App，徵求 Android、iPhone 測試。照步驟加入就能安裝。">
+<meta property="og:image" content="https://movietimetw.com/og.jpg">
+<meta property="og:url" content="https://movietimetw.com/test/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--fg2:#6e6e73;--line:rgba(60,60,67,.14);--accent:#0066cc}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--fg2:#98989d;--line:rgba(84,84,88,.5);--accent:#0a84ff}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:20px 18px 56px}
+nav{font-size:14px;color:var(--fg2);margin-bottom:8px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:28px;line-height:1.3;margin:6px 0 4px}
+h2{font-size:19px;margin:30px 0 8px}
+p,li{color:var(--fg);overflow-wrap:anywhere}
+p{margin:8px 0}
+ul{margin:8px 0;padding-left:22px}
+li{margin:5px 0}
+.meta{color:var(--fg2);font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:14px 0;border:1px solid var(--line)}
+.card p{margin:4px 0}
+footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--fg2)}
+footer a{margin-right:14px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar div{max-width:720px;margin:0 auto;padding:0 18px;height:44px;display:flex;align-items:center}
+.back{display:flex;align-items:center;gap:6px;height:44px;padding-right:12px;font-size:17px}
+.back:hover{text-decoration:none}
+[hidden]{display:none!important}
+strong{font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:12px 0 2px;padding:0 16px;border:0;border-radius:12px;background:#0066cc;color:#fff;font-family:inherit;font-size:17px;font-weight:600;line-height:24px;cursor:pointer}
+.btn:hover{text-decoration:none}
+.btn.sub{background:var(--bg);color:var(--accent)}
+.seg{display:flex;gap:4px;margin:18px 0 0;padding:4px;border-radius:12px;background:var(--line)}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;height:40px;border:0;border-radius:9px;background:none;color:var(--fg);font-family:inherit;font-size:16px;font-weight:400;line-height:24px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);font-weight:600}
+</style>
+</head>
+<body>
+<div class="bar"><div><a class="back" href="/" onclick="try{if(window.opener&amp;&amp;history.length<2){window.close();}else if(history.length>1&amp;&amp;document.referrer.indexOf(location.origin)===0){history.back();return false;}}catch(e){}"><svg viewBox="0 0 10 16" width="10" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg>返回</a>
+</div></div>
+<main>
+<h1>一起測試「片刻」App</h1>
+<p>片刻是查台灣電影場次的 App，也能看評分、收藏電影、記錄看過的片。免費、沒有廣告。</p>
+
+<div class="card warn" id="inapp" hidden>
+<p><strong>請先用瀏覽器打開這一頁</strong></p>
+<p>現在是在別的 App 裡面看，這裡可能沒辦法登入 Google。請從選單選「用瀏覽器開啟」，或複製網址貼到 Chrome、Safari。</p>
+<button class="btn sub" id="copy" type="button">複製網址</button>
+</div>
+
+<div class="seg" id="seg" hidden>
+<button type="button" data-p="android" aria-pressed="false">Android</button>
+<button type="button" data-p="ios" aria-pressed="false">iPhone</button>
+</div>
+
+<section id="android">
+<h2>Android</h2>
+<p class="meta">兩步要用同一個 Google 帳號：手機 Play 商店登入的那一個。</p>
+<div class="card">
+<p><strong>1. 加入測試群組</strong></p>
+<p>打開後按「加入群組」，不用等人核准。</p>
+<a class="btn" href="https://groups.google.com/g/movietimetw" target="_blank" rel="noopener">開啟測試群組</a>
+</div>
+<div class="card">
+<p><strong>2. 加入測試並安裝</strong></p>
+<p>打開後先同意參加測試，再點頁面上的連結到 Google Play 安裝。</p>
+<a class="btn" href="https://play.google.com/apps/testing/com.movietimetw.app" target="_blank" rel="noopener">加入測試</a>
+</div>
+<p>裝好後請至少保留 14 天、不要退出測試，偶爾打開用用看。</p>
+<h2>看到「找不到」或不能加入？</h2>
+<ul>
+<li>確認兩步用的是同一個 Google 帳號，而且第 1 步已經加入群組。</li>
+<li>剛加入群組時要等一下才會生效，過幾個小時再試一次。</li>
+</ul>
+<h2>你的帳號資料</h2>
+<p>加入群組後，片刻的管理員看得到你的 Google 帳號信箱，只用來開放測試資格；其他測試的人看不到。不想測了，隨時可以在群組頁退出。</p>
+</section>
+
+<section id="ios">
+<h2>iPhone</h2>
+<div id="ios-wait">
+<div class="card">
+<p><strong>正在等 Apple 審核</strong></p>
+<p>通過後，安裝連結會放在這裡。現在可以先用網頁版，功能大致相同。</p>
+<a class="btn" href="/">打開網頁版</a>
+</div>
+</div>
+<div id="ios-go" hidden>
+<div class="card">
+<p><strong>1. 安裝 TestFlight</strong></p>
+<p>Apple 提供的測試用 App，已經裝過的可以跳過。</p>
+<a class="btn" href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener">下載 TestFlight</a>
+</div>
+<div class="card">
+<p><strong>2. 安裝片刻</strong></p>
+<p>打開後按「接受」，再按「安裝」。</p>
+<a class="btn" id="tf" href="/" target="_blank" rel="noopener">加入測試</a>
+</div>
+</div>
+</section>
+
+<h2>遇到問題</h2>
+<p>畫面跑版、按了沒反應、資料有誤，請截圖寄到 <a href="mailto:support@movietimetw.com">support@movietimetw.com</a>，謝謝你幫忙測試。</p>
+
+<footer><a href="/">回到「片刻」</a><a href="/about/">關於</a><a href="/privacy/">隱私權政策</a><a href="/terms/">服務條款</a></footer>
+</main>
+<script>
+// iPhone 的 TestFlight 公開連結（https://testflight.apple.com/join/…）：Apple 審核通過後填在這裡，頁面就會換成安裝步驟
+var TF = "";
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, ua = navigator.userAgent;
+  if (TF) { $("tf").href = TF; $("ios-go").hidden = false; $("ios-wait").hidden = true; }
+  // 照手機種類先顯示對應的步驟（電腦上兩種都列）；沒有 JavaScript 時也是兩種都列
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var p = ios ? "ios" : /Android/.test(ua) ? "android" : "";
+  function show(k) {
+    $("android").hidden = k !== "android"; $("ios").hidden = k !== "ios";
+    document.querySelectorAll("#seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.p === k)); });
+  }
+  if (p) {
+    $("seg").hidden = false; show(p);
+    $("seg").onclick = function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.p); };
+  }
+  // LINE、Instagram、Facebook、Threads 的內建瀏覽器不能登入 Google（跟 App 的 inAppName 同一件事）
+  if (/\bLine\/|Instagram|FBAN|FBAV|FB_IAB|Barcelona|Threads/i.test(ua)) $("inapp").hidden = false;
+  $("copy").onclick = function () {
+    var u = "https://movietimetw.com/test", b = this;
+    var bad = function () { b.textContent = u; };
+    try { navigator.clipboard.writeText(u).then(function () { b.textContent = "已複製"; }, bad); } catch (e) { bad(); }
+  };
+})();
+</script>
+<!-- Cloudflare 網站分析：只統計造訪次數、瀏覽器、裝置類型等，不用 Cookie、不辨認個人（見隱私權政策） -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6efde3a32b2943d88fa91d132ff752f7"}'></script>
+</body>
+</html>
