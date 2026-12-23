@@ -1,3 +1,4 @@
+import { monthPushLine } from "./month.js";
 import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
@@ -301,7 +302,7 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "block", "bell", "stub", "stubrep", "badge", "five", "pticket", "railweek", "railhot", "railoff", "railx", "favc", "favm", "favp", "favi", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
+const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "block", "bell", "stub", "stubrep", "badge", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "favc", "favm", "favp", "favi", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 const oidcKeys = {}; // 對方公開的驗章金鑰（Google、Apple 各一份，一小時重拿一次）
 /** 驗證身分憑證（ID token；Google 和 Apple 同一種格式）：簽章、發給誰（aud）、誰發的（iss）、有沒有過期、nonce；通過就回傳裡面的內容 */
@@ -1586,10 +1587,10 @@ export class PushHub {
           }
         }
         if (budget >= 0 && bc.week !== wk && digestDay) {
-          const list = weekFilms(data, today);
+          const list = weekFilms(data, today), mline = monthPushLine(this.state.storage.sql); // 每個月第一次多一句當月主題
           if (!sub.prefs.week || !list.length) { bc.week = wk; changed = true; }
           else if (budget > 0) {
-            const status = await push(sub, { title: `本週上映 ${list.length} 部新片`, body: list.slice(0, 5).join("、") + (list.length > 5 ? "…" : ""), tag: `week:${wk}`, url: "/?tab=soon" });
+            const status = await push(sub, { title: `本週上映 ${list.length} 部新片`, body: list.slice(0, 5).join("、") + (list.length > 5 ? "…" : "") + (mline ? `\n${mline}` : ""), tag: `week:${wk}`, url: "/?tab=soon" });
             if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; }
             else if (status >= 200 && status < 300) { bc.week = wk; changed = true; sentCount++; }
           }

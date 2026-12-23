@@ -5,7 +5,7 @@
 export const STUB_NOTE = "模擬票根｜僅供紀念，不能用於入場、兌換或作為購票證明";
 export const STUB_NOTE_2 = ["模擬票根｜僅供紀念", "不能用於入場、兌換或作為購票證明"];
 
-export type StubKind = "plain" | "eslite" | "amb" | "wide" | "card" | "rixin" | "qin" | "hualien" | "vieshow" | "lux" | "skm" | "mld" | "in89" | "miramar" | "halar" | "poster" | "five";
+export type StubKind = "plain" | "eslite" | "amb" | "wide" | "card" | "rixin" | "qin" | "hualien" | "vieshow" | "lux" | "skm" | "mld" | "in89" | "miramar" | "halar" | "poster" | "five" | "duo" | "gold";
 export interface StubStyle { kind: StubKind; /** 主色（國賓各分店、高雄環球） */ color?: string; /** card 的變化：cut 秀泰、wm 百老匯、film 光點華山、joy 喜樂時代、kh 高雄環球 */ opt?: string }
 /** 畫一張紀念票要的資料（一個座位一張） */
 export interface StubSpec extends StubStyle {
@@ -13,8 +13,11 @@ export interface StubSpec extends StubStyle {
   /** 2026/12/12 */ date: string; /** 六 */ wd: string; /** 22:50 */ time: string;
   place: string; /** 7廳（沒填是空的） */ hall: string; row: string; no: string;
   /** 海報票（kind: poster，徽章「午夜藍」）：海報、分數（滿分 10，0 = 不畫）、貼文的第一句、「〇〇寫過的第 N 部片」 */
+  /** 只要票本身：不留底色和陰影（會員導覽用） */ bare?: boolean;
   poster?: string; s?: number; say?: string; nth?: string;
   /** 前五部連票（kind: five）：五部片的海報、日期；who = 暱稱 */
+  /** 雙片票（kind: duo，每月限定）：主題名稱、幾年幾月、底色、圖案（src/badge.ts 的 THEMES）；兩部片放 five */
+  mon?: { name: string; y: string; m: number; c: string; p: string };
   five?: { title: string; poster: string; day: string }[]; who?: string;
 }
 /** 貼文的第一句（印在海報票上）：有防雷段落的整則不印；太長的由畫圖那邊收 */

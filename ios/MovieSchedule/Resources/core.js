@@ -45,6 +45,7 @@
     GIFT_SIZE_CUSTOM: () => GIFT_SIZE_CUSTOM,
     INDIE: () => INDIE,
     INTRO_NOW_URL: () => INTRO_NOW_URL,
+    INVITE_CODE: () => INVITE_CODE,
     LUX_AT: () => LUX_AT,
     MAC_STATE: () => MAC_STATE,
     MAPS_LABEL: () => MAPS_LABEL,
@@ -276,6 +277,8 @@
     imdbSearch: () => imdbSearch,
     introLangName: () => introLangName,
     introNow: () => introNow,
+    inviteHeld: () => inviteHeld,
+    inviteHold: () => inviteHold,
     isChainSlug: () => isChainSlug,
     isFavMovie: () => isFavMovie,
     isFestStill: () => isFestStill,
@@ -315,6 +318,7 @@
     loadSeats: () => loadSeats,
     loadSettings: () => loadSettings,
     loadSoonBoard: () => loadSoonBoard,
+    loadTheme: () => loadTheme,
     loadUpcoming: () => loadUpcoming,
     loadWeekFilms: () => loadWeekFilms,
     loadYearRatings: () => loadYearRatings,
@@ -355,6 +359,7 @@
     noteCombo: () => noteCombo,
     noteDate: () => noteDate,
     noteGenreOver: () => noteGenreOver,
+    noteHasContact: () => noteHasContact,
     noteHot: () => noteHot,
     noteLooksSpoiler: () => noteLooksSpoiler,
     noteMax: () => noteMax,
@@ -377,6 +382,7 @@
     officialCinemasFor: () => officialCinemasFor,
     okFavPeople: () => okFavPeople,
     onEntryWrite: () => onEntryWrite,
+    openPlans: () => openPlans,
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
@@ -467,6 +473,7 @@
     syncApply: () => syncApply,
     syncMerge: () => syncMerge,
     syncPick: () => syncPick,
+    themeHas: () => themeHas,
     ticketsText: () => ticketsText,
     tidyLabel: () => tidyLabel,
     titleStem: () => titleStem,
@@ -496,7 +503,6 @@
     useFullPing: () => useFullPing,
     useOpenPing: () => useOpenPing,
     versionKey: () => versionKey,
-    viewingFor: () => viewingFor,
     viewingsOf: () => viewingsOf,
     voteNote: () => voteNote,
     wallLang: () => wallLang,
@@ -1184,7 +1190,7 @@ function parseTwMovieDay(doc) {
     { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
     { id: "reply", label: "有人回覆、提到我時", note: "回覆你的貼文、在貼文裡 @你，或開了鈴鐺的片友發新貼文（夜間 11 點到早上 8 點先不送）；推、噓、讚不跳通知", group: "social" },
     { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：貼文被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
-    { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求", group: "social" }
+    { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求、朋友從你的邀請加入", group: "social" }
   ];
   var NOTIFY_PRE_STEPS = [1, 3, 7];
   var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ...s.notify || {} });
@@ -1442,21 +1448,22 @@ function parseTwMovieDay(doc) {
   var PLAN_AFTER = 30 * 6e4;
   var PLAN_WITHIN = 7 * 864e5;
   var PLAN_KEEP = 14 * 864e5;
+  var PLAN_SHOW = 3;
   function addWatchPlan(s, p, now = Date.now()) {
     if (s.afterOff) return;
     const list = (s.plans || []).filter((x) => x.e > now - PLAN_KEEP && !(x.t === p.t && x.s === p.s));
     s.plans = [p, ...list].slice(0, 30);
   }
   var tpeDay = (ms) => new Date(ms + 8 * 36e5).toISOString().slice(0, 10);
-  function duePlans(s, now = Date.now()) {
+  function openPlans(s, now = Date.now()) {
     if (s.afterOff) return [];
-    const latest = {};
-    for (const x of s.plans || []) {
-      if (x.e + PLAN_AFTER > now) continue;
-      const k = normTitle(baseTitle(x.t));
-      if (!latest[k] || latest[k].s < x.s) latest[k] = x;
-    }
-    return Object.values(latest).filter((x) => now - x.e <= PLAN_WITHIN && !x.off && (!x.sh || tpeDay(x.sh) === tpeDay(now))).sort((a, b) => b.e - a.e);
+    return (s.plans || []).filter((x) => x.e + PLAN_AFTER <= now && now - x.e <= PLAN_WITHIN && !x.off).sort((a, b) => b.e - a.e);
+  }
+  function duePlans(s, now = Date.now()) {
+    const day = (ms) => Date.parse(tpeDay(ms));
+    const latest = {}, keyOf = (x) => normTitle(baseTitle(x.t));
+    for (const x of s.plans || []) if (x.e + PLAN_AFTER <= now) latest[keyOf(x)] = Math.max(latest[keyOf(x)] || 0, x.s);
+    return openPlans(s, now).filter((x) => x.s === latest[keyOf(x)] && (!x.sh || day(now) - day(x.sh) < PLAN_SHOW * 864e5));
   }
   function planWhen(p) {
     const d = new Date(p.s + 8 * 36e5);
@@ -1624,6 +1631,45 @@ function parseTwMovieDay(doc) {
     } catch (_) {
     }
   }
+  var themeMem = {};
+  function loadTheme(id, year) {
+    const mk = id + year, hit = themeMem[mk];
+    if (hit && Date.now() - hit.at < 18e5) return hit.job;
+    const file = `theme-${id}.json`, TTL = 6 * 36e5;
+    const setOf = (d) => new Set(d.k.concat(d.y && d.y[year] || []));
+    const job = (async () => {
+      let disk = null;
+      try {
+        disk = JSON.parse(cacheGet(file) || "null");
+      } catch (_) {
+      }
+      if (disk && disk.d && Date.now() - keptAt(file, disk.at) < TTL) return setOf(disk.d);
+      try {
+        if (disk && disk.d && await dataSame(file, file, disk.at, TTL)) return setOf(disk.d);
+        const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 18e5)}`);
+        if (disk && disk.d && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) {
+          dataKeep(file, file, disk.at, r.v, TTL);
+          return setOf(disk.d);
+        }
+        const d = r.status === 200 ? JSON.parse(r.body) : null;
+        if (d && Array.isArray(d.k)) {
+          const now = Date.now();
+          cacheSet(file, JSON.stringify({ at: now, d }));
+          dataNote(file, now, r.v);
+          return setOf(d);
+        }
+      } catch (_) {
+      }
+      if (!disk) delete themeMem[mk];
+      return disk && disk.d ? setOf(disk.d) : null;
+    })();
+    themeMem[mk] = { at: Date.now(), job };
+    return job;
+  }
+  var themeHas = (set, title) => {
+    const k = dataKey(title);
+    return set.has(k) || set.has(communityKey(title)) || set.has(k.replace(/〔[^〕]*〕$/, ""));
+  };
   async function get(url) {
     const r = await platform().fetchText(url, { "User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9" });
     return { ok: r.status >= 200 && r.status < 300, body: r.body, status: r.status };
@@ -6198,6 +6244,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var SOCIAL_ERR = {
     "not signed in": "登入已經失效，請重新登入",
+    "need name": "先取一個暱稱，朋友才知道是誰邀請的",
     busy: "伺服器暫時忙不過來，請稍後再試",
     "too many": "操作太頻繁，請稍後再試",
     "bad handle": "社群帳號只要填帳號名稱（英文、數字、底線、句點）",
@@ -6223,7 +6270,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   };
   async function social(op, body = {}) {
     const r = await socialCall(op, body);
-    if (r.status !== 200 || !r.data) throw new Error(SOCIAL_ERR[r.data && r.data.error || ""] || "暫時連不上，請稍後再試");
+    if (r.status !== 200 || !r.data) {
+      const why = String(r.data && r.data.error || "");
+      throw new Error(SOCIAL_ERR[why] || (/[\u4e00-\u9fff]/.test(why) ? why : "暫時連不上，請稍後再試"));
+    }
     if (entryHook && typeof body.m === "string" && body.m && (op === "entry" && r.data.entry || op === "vote" && Number(body.s) > 0 || op === "note-add")) {
       try {
         entryHook(body.m, String(body.title || ""));
@@ -6238,18 +6288,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   };
   var profileSkipped = () => cacheGet("profile-skip.txt") === "1";
   var setProfileSkipped = (on) => cacheSet("profile-skip.txt", on ? "1" : "");
+  var INVITE_KEEP = 30 * 864e5;
+  var INVITE_CODE = /^[a-z0-9]{7}$/;
+  var inviteHeld = () => {
+    const [c, at] = String(cacheGet("invite.txt") || "").split("|");
+    return INVITE_CODE.test(c) && Date.now() - Number(at) < INVITE_KEEP ? c : "";
+  };
+  var inviteHold = (code) => cacheSet("invite.txt", code ? `${code}|${Date.now()}` : "");
   var WATCH_HOW = [{ id: "cinema", label: "電影院" }, { id: "second", label: "二輪電影院" }, { id: "stream", label: "串流" }];
   var howLabel = (how) => WATCH_HOW.filter((h) => (how || []).indexOf(h.id) >= 0).map((h) => h.label).join("、");
   function viewingsOf(e) {
     if (!e) return [];
     if (e.vs && e.vs.length) return e.vs;
     return e.seen || e.loc || (e.w || []).length || (e.how || []).length ? [{ seen: e.seen || "?", loc: e.loc, w: (e.w || []).map((u) => ({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph })) }] : [];
-  }
-  function viewingFor(e, seen) {
-    const vs = viewingsOf(e);
-    if (!vs.length) return 0;
-    const i = vs.findIndex((v) => v.seen === (seen || "?"));
-    return i >= 0 ? i : /^\d{4}-/.test(seen) ? "new" : 0;
   }
   var POST_IMGS = 4;
   var STREAMS = ["Netflix", "Disney+", "HBO Max", "Apple TV+", "Prime Video", "CATCHPLAY+", "MyVideo", "friDay 影音", "Hami Video", "公視+"];
@@ -6497,9 +6548,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = dataKey(title);
     const hit = communityMem[k];
     if (hit && Date.now() - hit.at < 5e3) return { n: hit.n, avg: hit.avg, dist: hit.dist, mine: hit.mine, tags: hit.tags, myTags: hit.myTags, notes: hit.notes, og: hit.og };
-    const mine = readMyVotes()[k];
+    let mine = readMyVotes()[k];
     if (mine && Date.now() - mine.at < 30 * 864e5) {
       const summary = await loadSummary();
+      mine = readMyVotes()[k] || mine;
       if (summary) {
         const newer = (t) => !!t && (summaryAt ? t > summaryAt : Date.now() - t < 45 * 6e4);
         const recent = !!(mine.dist && newer(mine.dat));
@@ -7571,6 +7623,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     { id: "spam", label: "廣告或無關內容", note: "廣告、洗版，或跟這部片無關" }
   ];
   var SPOILER_RE = /結局|兇手|凶手|真相|死了|死掉|沒死|復活|反轉|爆雷|劇透|幕後黑手|最後.{0,8}(死|活|在一起|分手|贏|輸|是|變成|發現)|原來.{0,8}(是|就是)|其實.{0,8}(是|就是)|彩蛋.{0,6}(是|出現|登場)/;
+  var noteHasContact = (text) => /https?:|www\.|[a-z0-9-]+\.(com|net|org|tw|cc|io|me|ly|gg|xyz|shop|top)\b|\d{8,}|(?:line|ig|telegram|tg|賴)\s*(?:id)?\s*[:：@]/i.test(String(text || "").normalize("NFC").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, " "));
   var noteLooksSpoiler = (text) => SPOILER_RE.test(String(text || ""));
   function noteDate(at) {
     const day = (t) => new Date(t + 8 * 36e5).toISOString().slice(0, 10);
@@ -7987,7 +8040,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.23-0107",
+    version: "2026.12.23-0800",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
