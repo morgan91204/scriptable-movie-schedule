@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-0808
+// @movie-schedule-app 電影行程 v2026.12.23-0818
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3192,9 +3192,10 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-23b",
+    id: "2026-12-23c",
     date: "2026/12/23",
     items: [
+      { kind: "new", text: "登入可以用 Apple 了：按「登入」會先選用 Apple 還是 Google。已經有帳號的，到「同步與登出」的「登入方式」把另一種連結起來，之後用哪一種登入都是同一個帳號" },
       { kind: "new", text: "邀請朋友：個人頁多了「邀請朋友」，把連結或圖卡傳給朋友，他第一次登入並取好暱稱，就會坐進你的放映廳；坐滿 10 位成為片刻會員" },
       { kind: "new", text: "片刻會員：頭像多一圈會員外框（可以關掉）、膠卷／拍立得／燈箱三款圖卡、把歷年看過的片合在一起的觀影總覽、典藏款紀念票，還能換整個 App 的主題色。主題色邀滿 3 位就先開放，會員不會到期、也不用付費" },
       { kind: "new", text: "電影頁的「片刻評分」換成四顆按鈕：評分、記看過、寫貼文、記特典，想記哪樣按哪樣；搬到查場次下面，不用再點開「詳情」找。第一次看到會有一段簡短的示範" },

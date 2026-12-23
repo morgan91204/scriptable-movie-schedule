@@ -104,6 +104,18 @@ async function cachedImg(path, upstream, ctx) {
   return new Response(null, { status: 302, headers: { location: upstream, "cache-control": "no-store", "x-img": "pass " + why } });
 }
 
+async function appleBack(req) {
+  const h = new URLSearchParams();
+  const raw = req.method === "POST" && Number(req.headers.get("content-length") || 0) < 20000 ? await req.text().catch(() => "") : "";
+  const f = new URLSearchParams(raw.length < 20000 ? raw : "");
+  for (const k of ["id_token", "code", "error"]) if (f.get(k)) h.set(k, f.get(k));
+  // 名字只有第一次登入才會給：中文姓在前、不空格，其他照「名 姓」
+  try { const n = JSON.parse(f.get("user") || "{}").name || {}, a = String(n.firstName || "").trim(), z = String(n.lastName || "").trim(); const name = /[\u3400-\u9fff]/.test(a + z) ? z + a : (a + " " + z).trim(); if (name) h.set("name", name.slice(0, 60)); } catch (_) {}
+  if (!h.get("id_token") && !h.get("error")) h.set("error", "empty");
+  // 303：把表單送出換成一般的打開首頁；瀏覽器會照 Location 上的 # 帶過去
+  return new Response(null, { status: 303, headers: { location: "/#" + h, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+}
+
 /** 所有網址的分流（App 版的跨網域處理在外面的 fetch） */
 const ANDROID_PACKAGE = "com.movietimetw.app";
 const ANDROID_CERTS = [
@@ -141,6 +153,8 @@ async function route(req, env, ctx) {
 var app=new URLSearchParams(location.hash.slice(1)).get("state")==="app",to=app?"com.movietimetw.app:/auth"+location.hash:"/"+location.hash;
 if(app){var a=document.createElement("a");a.href=to;a.textContent="回到片刻";document.body.appendChild(a)}
 location.replace(to)</script></body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  // 用 Apple 登入（網頁版）完，Apple 用表單把憑證送來這裡：不存、不看內容，放到網址的 # 後面帶回首頁，跟 Google 走同一條路（nonce 由網頁和 /api/sync/login 檢查）
+  if (url.pathname === "/api/auth/apple") return appleBack(req);
   // 以前首頁指到帶版本號的 /app.<版本>.js；現在首頁是靜態檔、指到 /app.js。還留著舊網址的頁面轉過去
   if (/^\/app\.[\w.-]+\.js$/.test(url.pathname)) return Response.redirect(new URL("/app.js", url).href, 302);
   // 分享連結（/s?…）：首頁換上那部片、那位影人、那間影城、那個人的預覽標題和圖（web/og.js）；預覽圖本身在 /og/…

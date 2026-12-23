@@ -310,9 +310,10 @@ function verLabel(label: string): string {
   return ev ? <span class="ev-wrap">{rest ? <span>{esc(rest)}</span> : null}<span class="ev-tag">{esc(ev)}</span></span> : esc(tidyLabel(label));
 }
 
-/** iPhone App（Capacitor 殼）裡：登入有 Apple、Google 兩種，按鈕只寫「登入」 */
+/** 在 iPhone App（Capacitor 殼）裡嗎 */
 const inShell = (): boolean => !!(globalThis as any).__shell;
-const LOGIN = (): string => (inShell() ? "登入" : "用 Google 登入");
+/** 登入有 Apple、Google 兩種，按下去才選（loginView），所以按鈕只寫「登入」 */
+const LOGIN = (): string => "登入";
 interface LoginWays { main: "apple" | "google"; google: boolean; apple: boolean }
 
 /** 記一筆裡還沒送出的一件特典：b 送給伺服器的內容、label／sub 清單上的字、src 小圖。ids／ok 見 PostDraft */
@@ -542,6 +543,7 @@ class App {
       this.ui.toast(`已登入，並追蹤了 ${who}`).catch(() => undefined);
       this.installAfterLogin();
       await this.askNickname().catch(() => undefined);
+    } else if (this.linkBackTo) { this.linkBackTo = false; this.switchTab("settings"); this.go(() => this.syncView()); // 剛連結另一種登入回來
     } else if (this.syncNote) { this.switchTab("settings"); this.go(() => this.syncView()); if (signedIn()) this.installAfterLogin(); } // 剛從 Google 登入回來：直接到同步那一頁看結果
     // 網頁版的新手引導（從分享連結、通知點進來的不打擾，只在停在首頁時才出現）
     if (IS_WEB && this.tab === "home" && this.stack.length === 1 && !/[?&](u|p|tab|fav|c|m)=/.test(String((globalThis as any).location?.search || ""))) {
@@ -1537,7 +1539,7 @@ class App {
     const sy = this.sync();
     if (!sy) return;
     setSiteBase(String((globalThis as any).__api || (globalThis as any).location?.origin || "")); // App 版：打正式站（web/shim.ts 的 API_BASE）
-    (globalThis as any).__loginPick = () => { this.linkErr = ""; this.go(() => this.loginView()); }; // App 版按登入：先選用 Apple 還是 Google
+    (globalThis as any).__loginPick = () => { this.linkErr = ""; this.go(() => this.loginView()); }; // 按登入：先選用 Apple 還是 Google
     setAccount(() => sy.token()); // 登入的人：評分、貼文改用帳號身分
     setNotesViaSite(true); // 貼文經過自己的伺服器讀（才有作者的暱稱）
     setSettingsSavedHook(() => {
@@ -1548,6 +1550,10 @@ class App {
     });
     const applyLocal = (next: Settings) => { this.syncMute = true; this.settings = next; saveSettings(next); this.syncMute = false; };
     const fin: string = await sy.finish();
+    if (fin === "link") { // 連結另一種登入回來：回到「同步與登出」看結果
+      const b = sy.linkBack; sy.linkBack = null; this.linkBackTo = true;
+      if (b && b.ways) await this.linkDone(b); else this.linkErr = (b && b.err) || "";
+    }
     if (fin === "fail") { this.syncNote = "登入沒有完成，請再試一次。"; return; }
     if (fin === "ok") {
       this.pushSync(); // 有開通知的話，讓伺服器知道這台現在登入的是誰（有人回覆、追蹤時才推得到這台）
@@ -1726,7 +1732,7 @@ class App {
     if (!sy) return "";
     return (
       <Section title="同步">
-        <Item icon="🔄" title={inShell() ? "帳號同步" : "用 Google 帳號同步"} subtitle={sy.on() ? "收藏和設定有變動會自動同步" : "讓主畫面的 App 和瀏覽器用同一份收藏"} right={sy.on() ? "已登入" : "未登入"} onTap={() => this.go(() => this.syncView())} />
+        <Item icon="🔄" title={"帳號同步"} subtitle={sy.on() ? "收藏和設定有變動會自動同步" : "讓主畫面的 App 和瀏覽器用同一份收藏"} right={sy.on() ? "已登入" : "未登入"} onTap={() => this.go(() => this.syncView())} />
       </Section>
     );
   }
@@ -3059,7 +3065,7 @@ class App {
         <Section>
           <div class="nb-ask">
             <div class="nb-ico" aria-hidden="true">{emojiIcon("👤", 20) || "👤"}</div>
-            <b>{inShell() ? "登入片刻" : "用 Google 帳號登入"}</b>
+            <b>登入片刻</b>
             <p>不登入也能查場次。登入之後多這些：</p>
           </div>
           <Item icon="💾" title="紀錄不會不見" subtitle="收藏、評分、看過的片存在帳號裡，換手機或重裝都還在" chevron={false} />
@@ -7748,7 +7754,14 @@ class App {
   }
   linkErr = ""; // 登入、連結沒有成功的原因（顯示在按鈕下面）
   unlinkAsk = false;
-  /** App 版的登入頁：Apple、Google 兩顆一樣大的按鈕 */
+  linkBackTo = false; // 網頁版：剛從 Apple／Google 連結回來，要開「同步與登出」
+  /** 連結好另一種登入：把那一種原本同步的設定併進來 */
+  async linkDone(r: { ways: LoginWays; data?: unknown }): Promise<void> {
+    const sy = this.sync();
+    if (r.data) { this.syncMute = true; this.settings = syncMerge(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; await sy.push(syncPick(this.settings)); }
+    if (this.syncWho) this.syncWho = { ...this.syncWho, ways: r.ways };
+  }
+  /** 登入頁：Apple、Google 兩顆一樣大的按鈕 */
   loginView(): string {
     const sy = this.sync();
     if (!sy || sy.on()) return <Page title="登入" onBack={() => this.back()}><Section><Item icon="✅" title="已經登入了" chevron={false} /></Section></Page>;
@@ -7769,11 +7782,11 @@ class App {
             {this.linkErr ? <p class="si-e">{esc(this.linkErr)}</p> : null}
           </div>
         </Section>
-        <p class="hint">在網頁版用 Google 登入過的，這裡也選 Google，才會是同一個帳號。登入後可以在「同步與登出」連結另一種。</p>
+        <p class="hint">以前用 Google 登入過的，請選 Google，才會是同一個帳號。登入後可以在「同步與登出」連結另一種。</p>
       </Page>
     );
   }
-  /** 帳號同步頁的「登入方式」（App 版）：連結另一種登入，之後用哪一種都進同一個帳號 */
+  /** 帳號同步頁的「登入方式」：連結另一種登入，之後用哪一種都進同一個帳號 */
   waysSection(): string {
     const sy = this.sync(), w = this.syncWho && this.syncWho.ways;
     if (!sy || !w || !sy.ways().length) return "";
@@ -7783,8 +7796,7 @@ class App {
       try {
         const r = await sy.link(other);
         if (!r) return;
-        if (r.data) { this.syncMute = true; this.settings = syncMerge(this.settings, r.data as Partial<SyncData>); saveSettings(this.settings); this.syncMute = false; await sy.push(syncPick(this.settings)); }
-        this.syncWho = { ...this.syncWho!, ways: r.ways };
+        await this.linkDone(r);
         await this.ui.toast(`已連結 ${NAME[other]} 登入`);
       } catch (e) { this.linkErr = String((e as Error)?.message || e); }
     };
@@ -10160,7 +10172,7 @@ class App {
             { icon: "check", title: "點右上角的「加入」", text: "名稱可以維持「片刻」。" },
             { icon: "home", title: "從主畫面開啟", text: "主畫面會多一個「片刻」圖示，開起來沒有網址列，像一般的 App。" },
           ]} />
-          <Note text="要用 Safari 才能加到主畫面。收藏影城等設定存在瀏覽器裡：從主畫面開啟的版本是另一份，要重新設一次；兩邊都用 Google 登入的話會自動同步。" />
+          <Note text="要用 Safari 才能加到主畫面。收藏影城等設定存在瀏覽器裡：從主畫面開啟的版本是另一份，要重新設一次；兩邊都登入同一個帳號的話會自動同步。" />
         </>
       );
     } else if (ios) {
@@ -10197,7 +10209,7 @@ class App {
             <div class="nb-ask">
               <div class="nb-ico" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</div>
               <b>接著把片刻加到主畫面</b>
-              <p>從主畫面的圖示開啟就像一般的 App，而且才能開啟通知（收藏的電影開賣、有人回覆或追蹤你）。{ios ? "主畫面的片刻是另一份：第一次打開要再用 Google 登入一次，收藏、看過的片和設定會自動帶回來。" : ""}</p>
+              <p>從主畫面的圖示開啟就像一般的 App，而且才能開啟通知（收藏的電影開賣、有人回覆或追蹤你）。{ios ? "主畫面的片刻是另一份：第一次打開要再登入一次，收藏、看過的片和設定會自動帶回來。" : ""}</p>
             </div>
           </Section>
         ) : welcome && !done ? (

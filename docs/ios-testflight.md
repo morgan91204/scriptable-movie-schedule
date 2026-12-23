@@ -94,3 +94,15 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 - 網頁端認 App 的旗標是 `window.__shell`（`web/shim.ts`：有設 `__API_BASE` 而且網址是 `capacitor://localhost`）。
 - 舊的 `ios/`（SwiftUI 版）和它的工作流程（「iOS 編譯與測試」、「（舊）SwiftUI 版上傳 TestFlight」）不再使用，留著參考。
 - 登入：原生那一端是 `SignInPlugin.swift`（系統登入視窗、用 Apple 登入），只負責拿身分憑證；驗證、帳號連結在 `web/push.js` 的 `identity`／`link`／`unlink`。Google 登入完由 `/api/auth/google`（`state=app`）用自訂網址 `com.movietimetw.app:/auth` 交回 App。
+
+## 網頁版的「用 Apple 登入」要登記什麼（一次就好）
+
+網頁版不能直接用 App 的代號登入，要另外登記一個 Services ID，掛在 App 底下（同一個人在 App 和網頁版才會是同一個帳號）。不用新的金鑰。
+
+1. 打開 https://developer.apple.com/account/resources/identifiers/list/serviceId ，按 **＋** → 選 **Services IDs** → Continue。
+2. Description 填 `Movie Time TW Web`（使用者登入時可能看得到），Identifier 填 `com.movietimetw.web`（要跟 `web/push.js`、`web/shim.ts` 的 `APPLE_WEB_ID` 一樣）→ Continue → Register。
+3. 回到清單點剛建好的那一筆，勾 **Sign In with Apple** → **Configure**。
+4. Primary App ID 選 `com.movietimetw.app` 那一個。
+5. Domains and Subdomains 填 `movietimetw.com,www.movietimetw.com,app.twmovietime.workers.dev`。
+6. Return URLs 填 `https://movietimetw.com/api/auth/apple,https://www.movietimetw.com/api/auth/apple,https://app.twmovietime.workers.dev/api/auth/apple`。
+7. Next → Done → Continue → **Save**（最後這一下沒按就不會存）。

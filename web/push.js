@@ -319,7 +319,7 @@ async function verifyOidc(idToken, nonce, { name, keysUrl, aud, iss }, fetchKeys
   const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64uBytes(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
   if (!ok) throw new Error("bad signature");
-  if (body.aud !== aud) throw new Error("bad audience");
+  if ([].concat(aud).indexOf(body.aud) < 0) throw new Error("bad audience");
   if (iss.indexOf(body.iss) < 0) throw new Error("bad issuer");
   if (!(Number(body.exp) * 1000 > Date.now())) throw new Error("expired");
   if (!nonce || body.nonce !== nonce) throw new Error("bad nonce");
@@ -330,18 +330,21 @@ export async function verifyGoogle(idToken, nonce, fetchKeys, wantClaims = false
   const body = await verifyOidc(idToken, nonce, { name: "google", keysUrl: "https://www.googleapis.com/oauth2/v3/certs", aud: GOOGLE_CLIENT_ID, iss: ["https://accounts.google.com", "accounts.google.com"] }, fetchKeys);
   return wantClaims ? body : String(body.sub);
 }
-/** 用 Apple 登入（iPhone App 的原生登入）：憑證是發給 App 代號的 */
-export const verifyApple = (idToken, nonce, fetchKeys) => verifyOidc(idToken, nonce, { name: "apple", keysUrl: "https://appleid.apple.com/auth/keys", aud: APNS_TOPIC, iss: ["https://appleid.apple.com"] }, fetchKeys);
+/** 用 Apple 登入：iPhone App 的憑證發給 App 代號，網頁版的發給 Services ID（在 Apple 後台登記、跟 App 同一組，所以同一個人拿到的識別碼一樣）。
+ *  網頁版登入完回到 /api/auth/apple，網域要在 Apple 後台登記過；換權杖時要附上同一個網址，只收這幾個 */
+export const APPLE_WEB_ID = "com.movietimetw.web";
+const APPLE_BACK = ["https://movietimetw.com", "https://www.movietimetw.com", "https://app.twmovietime.workers.dev"].map((o) => o + "/api/auth/apple");
+export const verifyApple = (idToken, nonce, fetchKeys) => verifyOidc(idToken, nonce, { name: "apple", keysUrl: "https://appleid.apple.com/auth/keys", aud: [APNS_TOPIC, APPLE_WEB_ID], iss: ["https://appleid.apple.com"] }, fetchKeys);
 /** 向 Apple 的登入伺服器換／撤銷授權：App Store 規定刪除帳號時要一起撤銷。用推播那把金鑰（申請時也勾了 Sign In with Apple）簽名；沒設金鑰就不做，回 null */
-async function appleAuth(env, path, form) {
+async function appleAuth(env, path, form, client = APNS_TOPIC) {
   const kid = String(env.APNS_KEY_ID || ""), iss = String(env.APNS_TEAM_ID || ""), pem = String(env.APNS_KEY_P8 || "");
   if (!kid || !iss || !pem) return null;
   const der = Uint8Array.from(atob(pem.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const part = (o) => b64u(enc.encode(JSON.stringify(o))), now = Math.floor(Date.now() / 1000);
-  const unsigned = part({ alg: "ES256", kid }) + "." + part({ iss, iat: now, exp: now + 300, aud: "https://appleid.apple.com", sub: APNS_TOPIC });
+  const unsigned = part({ alg: "ES256", kid }) + "." + part({ iss, iat: now, exp: now + 300, aud: "https://appleid.apple.com", sub: client });
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(unsigned));
-  return fetch("https://appleid.apple.com/auth/" + path, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: APNS_TOPIC, client_secret: `${unsigned}.${b64u(sig)}`, ...form }).toString(), signal: AbortSignal.timeout(8000) });
+  return fetch("https://appleid.apple.com/auth/" + path, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: client, client_secret: `${unsigned}.${b64u(sig)}`, ...form }).toString(), signal: AbortSignal.timeout(8000) });
 }
 
 // ── 管理員、意見回饋 ──
@@ -662,20 +665,23 @@ export class PushHub {
       return { p: apple ? "apple" : "google", claims, idh: await sha256hex((apple ? "片刻|apple|" : "片刻|") + claims.sub) };
     } catch (_) { return null; }
   }
-  /** 背景向 Apple 換一張權杖存起來（刪除帳號時撤銷用）；換不到不影響登入 */
-  appleKeep(idh, code) {
+  /** 背景向 Apple 換一張權杖存起來（刪除帳號時撤銷用）；換不到不影響登入。網頁版拿到的前面加「web|」：撤銷時要用同一個代號 */
+  appleKeep({ idh, claims }, { code, back }) {
     if (!code || typeof code !== "string" || code.length > 1000) return;
     this.state.waitUntil((async () => {
-      const r = await appleAuth(this.env, "token", { grant_type: "authorization_code", code });
+      const web = claims.aud === APPLE_WEB_ID;
+      if (web && APPLE_BACK.indexOf(back) < 0) return;
+      const r = await appleAuth(this.env, "token", { grant_type: "authorization_code", code, ...(web ? { redirect_uri: back } : {}) }, claims.aud);
       const d = r && r.ok ? await r.json() : null;
-      if (d && d.refresh_token) await this.state.storage.put("ap:" + idh, String(d.refresh_token));
+      if (d && d.refresh_token) await this.state.storage.put("ap:" + idh, (web ? "web|" : "") + d.refresh_token);
       else this.bump("apple-code-bad");
     })().catch(() => this.bump("apple-code-bad")));
   }
   async appleDrop(idh) {
     const t = await this.state.storage.get("ap:" + idh);
     if (!t) return;
-    const r = await appleAuth(this.env, "revoke", { token: t, token_type_hint: "refresh_token" }).catch(() => null);
+    const web = t.startsWith("web|");
+    const r = await appleAuth(this.env, "revoke", { token: web ? t.slice(4) : t, token_type_hint: "refresh_token" }, web ? APPLE_WEB_ID : APNS_TOPIC).catch(() => null);
     if (!r || !r.ok) this.bump("apple-drop-bad");
     await this.state.storage.delete("ap:" + idh);
   }
@@ -704,7 +710,7 @@ export class PushHub {
     await S.put({ ["lk:" + who.idh]: uid, ["lm:" + uid]: { ...lm, alt: who.idh } });
     await S.delete(["u:" + who.idh, "lm:" + who.idh]);
     for (const [k, v] of await S.list({ prefix: "t:" })) if (v && v.uid === who.idh) await S.put(k, { ...v, uid });
-    if (who.p === "apple") this.appleKeep(who.idh, b.code);
+    if (who.p === "apple") this.appleKeep(who, b);
     this.bump("link");
     return json({ ok: true, ways: await this.waysOf(uid), data: old ? old.data : null });
   }
@@ -743,7 +749,7 @@ export class PushHub {
       if (!who) return json({ error: "登入沒有通過驗證" }, 401);
       const { idh, claims } = who;
       const uid = (await this.state.storage.get("lk:" + idh)) || idh; // 連結到別的帳號的登入方式：進那個帳號
-      if (who.p === "apple") { if (uid === idh && !(await this.state.storage.get("lm:" + idh))) await this.state.storage.put("lm:" + idh, { main: "apple", alt: "" }); this.appleKeep(idh, b.code); }
+      if (who.p === "apple") { if (uid === idh && !(await this.state.storage.get("lm:" + idh))) await this.state.storage.put("lm:" + idh, { main: "apple", alt: "" }); this.appleKeep(who, b); }
       this.bump("login");
       // 登入時帶的 email（Google 驗證過的）：在管理員名單裡才記在這張登入憑證上，不在名單裡的不存
       const email = claims.email && (claims.email_verified === true || claims.email_verified === "true") ? normEmail(claims.email) : "";
