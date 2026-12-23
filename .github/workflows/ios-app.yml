@@ -22,6 +22,10 @@ on:
         type: choice
         options: [xcode-27, macos-26, macos-26-intel]
         default: xcode-27
+      quick:
+        description: 只編譯和截圖（不做上架檢查）
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -49,6 +53,13 @@ jobs:
           node prepare.mjs
           npx cap sync ios
           ls -la ios/App/App/public | head -20
+      - name: 先開模擬器（邊編譯邊開機）
+        continue-on-error: true
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | grep -v -i "plus\|max\|se" | tail -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
+          echo "模擬器：$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
       - name: 編譯（模擬器，不簽署）
         run: |
           cd ios-app/ios/App
@@ -62,18 +73,27 @@ jobs:
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
           ls "$APP" | grep -E "public|PrivacyInfo|Assets.car|capacitor.config.json" || true
-          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | grep -v -i "plus\|max\|se" | tail -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
-          echo "模擬器：$UDID"
-          xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          mkdir -p "$RUNNER_TEMP/shots"
-          xcrun simctl launch "$UDID" com.movietimetw.app
-          sleep 5;  xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/01-launch.png"
-          sleep 25; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/02-home.png"
-          xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "App"' --style compact 2>/dev/null | grep -iE "error|blocked|denied|cors|⚡️" | tail -40 || true
+          SHOTS="$RUNNER_TEMP/shots"; OUT="$RUNNER_TEMP/app-out.txt"; ERR="$RUNNER_TEMP/app-err.txt"
+          mkdir -p "$SHOTS"
+          xcrun simctl launch --stdout="$OUT" --stderr="$ERR" "$UDID" com.movietimetw.app
+          # 雲端的模擬器有時很慢：等到畫面真的有東西（狀態列以下不只一種顏色）再拍，最多 5 分鐘
+          drawn() {
+            sips -Z 200 -s format bmp "$1" --out "$RUNNER_TEMP/t.bmp" >/dev/null
+            python3 -c 'import struct,sys;b=open(sys.argv[1],"rb").read();o=struct.unpack("<I",b[10:14])[0];w,h=struct.unpack("<ii",b[18:26]);n=struct.unpack("<H",b[28:30])[0]//8;r=(w*n+3)//4*4;h=abs(h);c={bytes(x//16 for x in b[o+y*r+q*n:o+y*r+q*n+3]) for y in range(h//10,h*8//10) for q in range(w)};print("顏色數",len(c));sys.exit(len(c)<12)' "$RUNNER_TEMP/t.bmp"
+          }
+          OK=0
+          for i in $(seq 30); do
+            sleep 8; xcrun simctl io "$UDID" screenshot "$SHOTS/01-launch.png" 2>/dev/null
+            if drawn "$SHOTS/01-launch.png"; then OK=1; echo "第 $i 次截圖有畫面（$(date -u +%T)）"; break; fi
+          done
+          sleep 25; xcrun simctl io "$UDID" screenshot "$SHOTS/02-home.png" 2>/dev/null
+          echo "── App 印出的訊息"; tail -c 6000 "$OUT" "$ERR" | cut -c1-400 || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "App|WebContent" || true
+          [ "$OK" = 1 ] || { echo "::error::模擬器開了 App，等很久還是空白畫面"; exit 1; }
       - name: 檢查上架用的建置（封存，不簽署）
-        if: ${{ !inputs.upload }}
+        if: ${{ !inputs.upload && !inputs.quick }}
         run: |
           cd ios-app/ios/App
           set -o pipefail
