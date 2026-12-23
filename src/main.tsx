@@ -8986,7 +8986,7 @@ class App {
     for (let i = 0; focus && focus.r && i < 30; i++) focus = byId[focus.r] || null;
     if (focus && shown.indexOf(focus) < 0) { this.noteFilter = "all"; this.noteClean = false; shown.push(focus); }
     if (focus && this.noteShown.indexOf(focus.id) < 0) this.noteShown = [...this.noteShown, focus.id];
-    const total = tops.filter((n) => !gone(n) && (!n.bk || !!n.mine)).length;
+    const total = this.postsIn(title) || 0;
     // 留言面板用的那一份（跟動態上的一筆同一種形狀）
     if (this.discFc.key !== dk) this.discFc = { key: dk, map: {} };
     const entryOf = (n: ReviewNote): DiaryEntry => {
@@ -9571,11 +9571,11 @@ class App {
     if (!n) return <div class="cm-row"><b>討論區</b><span>還沒有人發貼文</span></div>;
     if (!list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => { if (notesCached(title)) this.noteLoading[k] = false; return this.redrawSoon(); }).catch(() => undefined); } // 跟海報旁邊「討論區」按鈕的頭像同一份，只讀一次
     const pv = list ? list.notes.filter((x) => !x.r && !x.del && !x.hidden && !x.sp && !x.bk && (x.p || 0) > NOTE_FOLD_AT).sort((a, b) => b.at - a.at)[0] : undefined;
-    const posts = list ? list.notes.filter((x) => !x.r && !x.del).length : 0; // c.notes 連留言一起算，不拿來寫「貼文 N 則」
+    const posts = this.postsIn(title);
     const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取貼文…"); };
     return (
       <div class="cm-nt">
-        <button class="cm-row" onTap={() => open()}><b>討論區</b><span>{posts ? `貼文 ${posts} 則` : ""}</span><em>看全部</em><i class="cv r on" aria-hidden="true" /></button>
+        <button class="cm-row" onTap={() => open()}><b>討論區</b><span>{posts ? `貼文 ${posts} 則` : posts === 0 ? "還沒有人發貼文" : ""}</span><em>看全部</em><i class="cv r on" aria-hidden="true" /></button>
         {pv ? (
           <button class="cm-pv" onTap={() => open(pv)}>
             <span class="cm-pv-h">{esc(pv.by ? pv.by.name : pv.mine ? "我" : "匿名")}{this.badgeMark(pv.by)}・{esc(noteDate(pv.at))}</span>
@@ -9932,8 +9932,14 @@ class App {
       o.show || [],
     ];
   }
+  /** 這部片看得到的貼文有幾則：不含留言、刪掉的、被隱藏的、我封鎖的人寫的。討論區按鈕、評分卡、討論區裡面都用這個數；
+   *  評分資料裡的 c.notes 連留言一起算，只拿來判斷要不要讀貼文。null = 還沒讀好（先不寫數字） */
+  postsIn(title: string): number | null {
+    const list = notesCached(title);
+    return list ? list.notes.filter((n) => !n.r && !n.del && (n.mine || (!n.hidden && !n.bk))).length : null;
+  }
   /** 電影頁按鈕列的貼文按鈕：則數＋最近寫的人的頭像（最多 3 個，貼文讀好才有）；沒有貼文就是「寫第一則貼文」 */
-  talkOf(title: string, c: Community | false | undefined): { n: number; faces: string; onTap: () => void } | undefined {
+  talkOf(title: string, c: Community | false | undefined): { n: number | null; faces: string; onTap: () => void } | undefined {
     if (!c) return undefined;
     const k = communityKey(title), n = c.notes || 0;
     const list = n ? notesCached(title) : null;
@@ -9943,7 +9949,7 @@ class App {
       if (faces.length >= 3 || seen.has(x.by!.name)) continue;
       seen.add(x.by!.name); faces.push(this.avatar(x.by!));
     }
-    return { n, faces: faces.join(""), onTap: () => {
+    return { n: n ? this.postsIn(title) : 0, faces: faces.join(""), onTap: () => {
       this.noteReset();
       this.go(() => this.notesView(title), "讀取貼文…");
     } };
