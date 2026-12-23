@@ -31,7 +31,7 @@ const RENAME_EVERY = 14 * 86400e3;
 const WRITES_MAX = 150, WRITES_WINDOW = 600e3; // 一個帳號 10 分鐘最多 150 次寫入（擋程式灌資料，一般人碰不到）
 const okKey = (m) => typeof m === "string" && m.length >= 1 && m.length <= 120;
 const okDate = (d) => d === "" || (typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && Date.parse(d) < Date.now() + 86400e3 && d >= "1900-01-01");
-// 邀請朋友：朋友從連結進來、第一次用 Google 登入並取好暱稱就算一位；滿 INVITE_GOAL 位成為會員（永久），滿 INVITE_THEME 位先送主題色
+// 邀請朋友：朋友從連結進來、第一次登入（Google 或 Apple）並取好暱稱就算一位；滿 INVITE_GOAL 位成為會員（永久），滿 INVITE_THEME 位先送主題色
 const INVITE_GOAL = 10, INVITE_THEME = 3, INVITE_DAY = 30; // INVITE_DAY：一個人一天最多算幾位（擋程式灌人數）
 const okCode = (c) => /^[a-z0-9]{7}$/.test(String(c || ""));
 const okDev = (d) => typeof d === "string" && /^[A-Za-z0-9-]{16,64}$/.test(d);
@@ -126,7 +126,7 @@ export function socialInit(sql) {
   sql.exec("CREATE INDEX IF NOT EXISTS entries_at ON entries (at)");
   sql.exec("CREATE INDEX IF NOT EXISTS entries_k ON entries (k)");
   // 年度前十：使用者自己排過的名單（哪一年、哪幾部片的鍵、順序）。沒排過就沒有這一列，App 照分數自動排
-  // 邀請：who = 被邀請的帳號識別碼再雜湊一次（刪除帳號後只剩這個，用來避免同一個 Google 帳號刪掉重來又算一次）；uid = 還在的帳號（刪掉就清空）；by = 邀請人（刪掉帳號也清空）
+  // 邀請：who = 被邀請的帳號識別碼再雜湊一次（刪除帳號後只剩這個，用來避免同一個帳號刪掉重來又算一次）；uid = 還在的帳號（刪掉就清空）；by = 邀請人（刪掉帳號也清空）
   sql.exec("CREATE TABLE IF NOT EXISTS invites (who TEXT PRIMARY KEY, uid TEXT NOT NULL DEFAULT '', by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS invites_by ON invites (by, at)");
   sql.exec("CREATE INDEX IF NOT EXISTS invites_uid ON invites (uid)");
@@ -858,7 +858,7 @@ function codeOf(sql, u) {
 }
 const inviteN = (sql, uid) => one(sql, "SELECT COUNT(*) AS c FROM invites WHERE by = ?", uid).c;
 /** 第一次取好暱稱時算一位邀請。算進去回傳 { by 邀請人那一列, n 第幾位, now 這次剛成為會員 }；不算回傳 null。
- *  不算的情況：代號不對、邀請自己、邀請人被停用、其中一方封鎖了對方、這個 Google 帳號以前算過（包括刪掉帳號重來） */
+ *  不算的情況：代號不對、邀請自己、邀請人被停用、其中一方封鎖了對方、這個帳號以前算過（包括刪掉帳號重來） */
 async function inviteCount(sql, uid, code) {
   if (!okCode(code)) return null;
   const who = await sha256hex("invite|" + uid); // 先算好再查，下面到寫入之間不再等待，兩個請求同時來也只會算一次
@@ -1853,9 +1853,7 @@ export async function social(hub, path, b) {
     // 第一次取好暱稱：從邀請連結來的（或自己填了邀請代號）就算邀請人一位，馬上通知對方
     let inv = null;
     if (!me && b.iv) {
-      // 只算用 Google 註冊的（使用者定的規則）：用 Apple 註冊的不算，不然同一個人可以算兩次（lm 見 push.js 的登入方式）
-      const lm = await hub.state.storage.get("lm:" + uid);
-      inv = lm && lm.main === "apple" ? null : await inviteCount(sql, uid, b.iv);
+      inv = await inviteCount(sql, uid, b.iv); // 用 Google、Apple 註冊的都算（使用者定的）
       if (inv) {
         const to = inv.by.uid.slice(0, 40), left = INVITE_GOAL - inv.n;
         const nid = notify(sql, to, "invite", uid, { note: inv.n });
@@ -1991,7 +1989,7 @@ export async function social(hub, path, b) {
       sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
       sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
       sql.exec("DELETE FROM user_reports WHERE uid = ? OR by = ?", uid, uid);
-      sql.exec("UPDATE invites SET uid = '' WHERE uid = ?", uid); // 邀請：拿掉帳號識別碼，只留再雜湊過的那一段（邀請我的人人數不倒扣、同一個 Google 帳號重來不會再算一次）；我邀請過誰則清掉
+      sql.exec("UPDATE invites SET uid = '' WHERE uid = ?", uid); // 邀請：拿掉帳號識別碼，只留再雜湊過的那一段（邀請我的人人數不倒扣、同一個帳號重來不會再算一次）；我邀請過誰則清掉
       sql.exec("UPDATE invites SET by = '' WHERE by = ?", uid);
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
       monthWipe(sql, uid);
