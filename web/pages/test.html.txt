@@ -62,22 +62,28 @@ strong{font-weight:600}
 
 <section id="android">
 <h2>Android</h2>
-<p class="meta">兩步要用同一個 Google 帳號：手機 Play 商店登入的那一個。</p>
+<p class="meta">三步要用同一個 Google 帳號：手機 Play 商店登入的那一個。</p>
 <div class="card">
 <p><strong>1. 加入測試群組</strong></p>
 <p>打開後先登入 Google，再按「加入群組」，不用等人核准。</p>
 <a class="btn" href="https://groups.google.com/g/movietimetw/about" target="_blank" rel="noopener">開啟測試群組</a>
 </div>
 <div class="card">
-<p><strong>2. 加入測試並安裝</strong></p>
-<p>打開後先同意參加測試，再點頁面上的連結到 Google Play 安裝。</p>
+<p><strong>2. 加入測試</strong></p>
+<p>打開後按「成為測試人員」（Become a tester）。看到「You are a tester」就是加入成功，回到這一頁做第 3 步。</p>
 <a class="btn" href="https://play.google.com/apps/testing/com.movietimetw.app" target="_blank" rel="noopener">加入測試</a>
+</div>
+<div class="card">
+<p><strong>3. 安裝片刻</strong></p>
+<p>打開 Google Play 後按「安裝」。</p>
+<a class="btn" href="https://play.google.com/store/apps/details?id=com.movietimetw.app" target="_blank" rel="noopener">到 Google Play 安裝</a>
 </div>
 <p>裝好後請至少保留 14 天、不要退出測試，偶爾打開用用看。</p>
 <h2>看到「找不到」或不能加入？</h2>
 <ul>
-<li>確認兩步用的是同一個 Google 帳號，而且第 1 步已經加入群組。</li>
-<li>剛加入群組時要等一下才會生效，過幾個小時再試一次。</li>
+<li>打開 Play 商店，點右上角頭像，確認是加入群組的那一個 Google 帳號。</li>
+<li>剛加入時要等一下才會生效，過幾個小時再按一次第 3 步。</li>
+<li>Play 帳號的國家／地區要是台灣、香港、澳門或中國，其他地區目前還沒開放。</li>
 </ul>
 <h2>你的帳號資料</h2>
 <p>加入群組後，片刻的管理員看得到你的 Google 帳號信箱，只用來開放測試資格；其他測試的人看不到。不想測了，隨時可以在群組頁退出。</p>
