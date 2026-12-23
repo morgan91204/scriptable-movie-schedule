@@ -36,9 +36,11 @@ eq("通知頁有這一則、寫第幾位", await call(A, "activity").then((r) =>
 eq("取過暱稱再存一次不會重算", [(await setName(B, "小美", { iv: code })).inv, (await call(A, "invite")).n], [undefined, 1]);
 eq("名單有暱稱、沒有帳號識別碼", await call(A, "invite").then((r) => [r.list.map((x) => x.name), JSON.stringify(r.list).includes("uid")]), [["小美"], false]);
 
-const appleOne = await login("apple-one");
+const appleOne = await login("apple-one"), appleBy = await login("apple-by");
 kv.set("lm:" + (await sha("片刻|apple-one")), { main: "apple", alt: "" });
-eq("用 Apple 註冊的不算", [(await setName(appleOne, "蘋果", { iv: code })).inv, (await call(A, "invite")).n], [undefined, 1]);
+await setName(appleBy, "邀蘋果的");
+const appleCode = (await call(appleBy, "invite")).code;
+eq("用 Apple 註冊的也算一位", [(await setName(appleOne, "蘋果", { iv: appleCode })).inv.n, (await call(appleBy, "invite")).n], [1, 1]);
 const X = await login("x");
 await setName(X, "先來的", {});
 eq("沒帶邀請代號的不算", (await call(A, "invite")).n, 1);

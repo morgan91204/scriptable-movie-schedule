@@ -126,7 +126,7 @@ export function socialInit(sql) {
   sql.exec("CREATE INDEX IF NOT EXISTS entries_at ON entries (at)");
   sql.exec("CREATE INDEX IF NOT EXISTS entries_k ON entries (k)");
   // 年度前十：使用者自己排過的名單（哪一年、哪幾部片的鍵、順序）。沒排過就沒有這一列，App 照分數自動排
-  // 邀請：who = 被邀請的帳號識別碼再雜湊一次（刪除帳號後只剩這個，用來避免同一個 Google 帳號刪掉重來又算一次）；uid = 還在的帳號（刪掉就清空）；by = 邀請人（刪掉帳號也清空）
+  // 邀請：who = 被邀請的帳號識別碼再雜湊一次（刪除帳號後只剩這個，用來避免同一個帳號刪掉重來又算一次）；uid = 還在的帳號（刪掉就清空）；by = 邀請人（刪掉帳號也清空）
   sql.exec("CREATE TABLE IF NOT EXISTS invites (who TEXT PRIMARY KEY, uid TEXT NOT NULL DEFAULT '', by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS invites_by ON invites (by, at)");
   sql.exec("CREATE INDEX IF NOT EXISTS invites_uid ON invites (uid)");
@@ -1853,9 +1853,7 @@ export async function social(hub, path, b) {
     // 第一次取好暱稱：從邀請連結來的（或自己填了邀請代號）就算邀請人一位，馬上通知對方
     let inv = null;
     if (!me && b.iv) {
-      // 只算用 Google 註冊的（使用者定的規則）：用 Apple 註冊的不算，不然同一個人可以算兩次（lm 見 push.js 的登入方式）
-      const lm = await hub.state.storage.get("lm:" + uid);
-      inv = lm && lm.main === "apple" ? null : await inviteCount(sql, uid, b.iv);
+      inv = await inviteCount(sql, uid, b.iv); // 用 Google、Apple 註冊的都算（使用者定的）
       if (inv) {
         const to = inv.by.uid.slice(0, 40), left = INVITE_GOAL - inv.n;
         const nid = notify(sql, to, "invite", uid, { note: inv.n });
@@ -1991,7 +1989,7 @@ export async function social(hub, path, b) {
       sql.exec('DELETE FROM activity_seen WHERE "to" = ?', uid.slice(0, 40));
       sql.exec("DELETE FROM feed_seen WHERE uid = ?", uid);
       sql.exec("DELETE FROM user_reports WHERE uid = ? OR by = ?", uid, uid);
-      sql.exec("UPDATE invites SET uid = '' WHERE uid = ?", uid); // 邀請：拿掉帳號識別碼，只留再雜湊過的那一段（邀請我的人人數不倒扣、同一個 Google 帳號重來不會再算一次）；我邀請過誰則清掉
+      sql.exec("UPDATE invites SET uid = '' WHERE uid = ?", uid); // 邀請：拿掉帳號識別碼，只留再雜湊過的那一段（邀請我的人人數不倒扣、同一個帳號重來不會再算一次）；我邀請過誰則清掉
       sql.exec("UPDATE invites SET by = '' WHERE by = ?", uid);
       sql.exec("DELETE FROM users WHERE uid = ?", uid);
       monthWipe(sql, uid);
