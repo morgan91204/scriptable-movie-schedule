@@ -91,7 +91,7 @@ const logHash = (t: string): string => { let h = 5381; for (let i = 0; i < t.len
 const NOTE_STARTERS = ["最喜歡的是", "看完以後一直想到", "會推薦給喜歡"];
 
 /** iPhone 行程備註最上面的一行：進場前把勿擾開到這個行程結束（勿擾的「⋯」選單只看得到 iPhone 內建行事曆的行程，所以 Google 日曆那份不帶） */
-const DND_NOTE = "進場前：打開控制中心 → 專注模式 → 勿擾模式旁的「⋯」→「直到下一個行程結束」，散場會自動關";
+const DND_NOTE = "進場前：打開控制中心 → 專注模式 → 勿擾模式旁的「⋯」→ 選電影名稱的行程（直到下一個行程結束），散場會自動關";
 /** Google 日曆「新增活動」的編輯頁（網頁版）：內容先填好，使用者可以先改再儲存 */
 function googleCalUrl(ev: CalendarEvent): string {
   const at = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -10511,7 +10511,7 @@ class App {
         {ios && !google ? <Section title="看電影時開勿擾">
           <div class="dnd-tip">
             <p>行程存好後，進場前這樣開，散場會自動關：</p>
-            <ol><li>從螢幕右上角往下滑，打開控制中心</li><li>點「專注模式」，再點勿擾模式旁的「⋯」</li><li>選「直到下一個行程結束」，確認下面寫的是這部片</li></ol>
+            <ol><li>從螢幕右上角往下滑，打開控制中心</li><li>點「專注模式」，再點勿擾模式旁的「⋯」</li><li>{esc(`選${/^《/.test(ev.title) ? ev.title : `「${ev.title}」`}的行程（直到下一個行程結束）`)}</li></ol>
             <p>這幾步也寫在行程的備註裡。</p>
           </div>
         </Section> : null}
