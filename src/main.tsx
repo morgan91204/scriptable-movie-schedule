@@ -1917,14 +1917,21 @@ class App {
   themeOk(u: Profile | null): boolean { return !!u && !!(u.mem || (u.inv || 0) >= 3); }
   /** 頭像外面一圈光和繞圈的字（會員頁、導覽） */
   memberRing(u: { name: string; color: string; emoji?: string; ph?: string }, year: number): string {
-    // 一個字一個位置，剛好排滿一圈：iPhone（WebKit）不理 textLength，整串放上去右下角會空一段
-    const R = 2 * Math.PI * 81, chars = Array.from(`片刻會員・${year}・`.repeat(3)), wide = (c: string) => (c === "・" ? 0.8 : /\d/.test(c) ? 0.62 : 1.06), all = chars.reduce((n, c) => n + wide(c), 0);
+    // 一個字一個 <text>，各自轉到位置上、各自一個純色（照原本的漸層算）。不用 textPath 和漸層填色：iPhone（WebKit）不理 textLength，
+    // 而且沿著路徑的字用漸層填色時會被切掉一塊（使用者 2026-12-23 在 App 上看到的）
+    const chars = Array.from(`片刻會員・${year}・`.repeat(3)), wide = (c: string) => (c === "・" ? 0.8 : /\d/.test(c) ? 0.62 : 1.06), all = chars.reduce((n, c) => n + wide(c), 0);
+    const stops: [number, number[]][] = [[0, [255, 243, 210]], [0.4, [255, 208, 172]], [0.72, [255, 196, 226]], [1, [210, 218, 255]]];
+    const tint = (deg: number): string => { // 漸層從左上 (50,40) 到右下 (195,205)，取字中心那一點的顏色
+      const a = (deg * Math.PI) / 180, x = 120 + 86 * Math.sin(a), y = 120 - 86 * Math.cos(a), t = Math.max(0, Math.min(1, ((x - 50) * 145 + (y - 40) * 165) / (145 * 145 + 165 * 165)));
+      const i = Math.max(1, stops.findIndex((q) => q[0] >= t)), [p0, c0] = stops[i - 1], [p1, c1] = stops[i];
+      return `rgb(${c0.map((v, k) => Math.round(v + ((c1[k] - v) * (t - p0)) / (p1 - p0))).join(",")})`;
+    };
     let run = 0;
-    const spots = chars.map((c) => { const at = run + wide(c) / 2; run += wide(c); return { c, at: ((at / all) * R).toFixed(1) }; });
+    const spots = chars.map((c) => { const deg = 180 + ((run + wide(c) / 2) / all) * 360; run += wide(c); return { c, deg: deg.toFixed(2), fill: tint(deg) }; });
     return (
       <div class="mb-ring" role="img" aria-label={`片刻會員 ${year}`}>
         <img src="/member-corona.webp" alt="" />
-        <svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="mbg" gradientUnits="userSpaceOnUse" x1="50" y1="40" x2="195" y2="205"><stop offset="0" stop-color="#fff3d2" /><stop offset=".4" stop-color="#ffd0ac" /><stop offset=".72" stop-color="#ffc4e2" /><stop offset="1" stop-color="#d2daff" /></linearGradient><path id="mbp" d="M120 201a81 81 0 1 1 .1 0" /></defs>{spots.map((x) => <text font-size="13.5" font-weight="700" fill="url(#mbg)" text-anchor="middle"><textPath href="#mbp" startOffset={x.at}>{x.c}</textPath></text>)}</svg>
+        <svg viewBox="0 0 240 240" aria-hidden="true">{spots.map((x) => <text x="120" y="39" transform={`rotate(${x.deg} 120 120)`} font-size="13.5" font-weight="700" fill={x.fill} text-anchor="middle">{x.c}</text>)}</svg>
         {this.avatar({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph }, true)}
       </div>
     );
