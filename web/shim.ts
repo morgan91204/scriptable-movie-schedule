@@ -1172,6 +1172,14 @@ g.ShareSheet.sendImage = async (url: string, name: string, save = false, text = 
     saveBlob(blob, name); return "saved";
   } catch (_) { return "fail"; }
 };
+/** iOS App 不處理網頁的下載連結（WKWebView），匯出的檔案改交給系統的分享選單（裡面有「儲存到檔案」） */
+g.ShareSheet.sendFile = async (text: string, name: string, type: string): Promise<"shared" | "cancel" | "fail"> => {
+  try {
+    const file = new File([text], name, { type });
+    if (!(navigator.canShare && navigator.canShare({ files: [file] }))) return "fail";
+    await navigator.share({ files: [file] }); return "shared";
+  } catch (e) { return (e as any)?.name === "AbortError" ? "cancel" : "fail"; }
+};
 /** 只試著交給分享選單，不存檔：分享成功、按了取消、或做不到（系統不讓分享，例如等太久已經不算是點擊當下）三種 */
 g.ShareSheet.shareImageOnly = async (url: string, name: string, text = ""): Promise<"shared" | "cancel" | "fail"> => {
   try {

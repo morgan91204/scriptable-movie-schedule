@@ -2730,6 +2730,12 @@ class App {
     // 給 Letterboxd 時：匯得過去的排在一起（照上面的順序），Letterboxd 沒有的接在後面。之後新增項目照這個規則自動排
     const shown = lbx ? [...FIELDS.filter((f) => f.to), ...FIELDS.filter((f) => !f.to)] : FIELDS;
     const flip = (id: keyof ExportPick) => { pick[id] = !pick[id]; this.exp = null; };
+    // iOS App 不能用下載連結：改開系統的分享選單（跟存圖片同一種做法），內容跟下載的檔案一樣（開頭帶 BOM，試算表才認得出中文）
+    const app = this.inShell();
+    const send = async (csv: string, name: string) => {
+      const r = await (globalThis as any).ShareSheet.sendFile("\ufeff" + csv, name, "text/csv").catch(() => "fail");
+      if (r === "fail") await this.ui.toast("分享選單打不開，請改用「複製檔案內容」");
+    };
     return (
       <Page title="匯出我的資料" onBack={() => this.back()}>
         <Chips tabs>
@@ -2742,16 +2748,18 @@ class App {
             : <Item full icon={f.icon} check={pick[f.id]} title={f.label} subtitle={lbx ? f.to : f.all} chevron={false} onTap={() => flip(f.id)} />))}
         </Section>
         <Section hint="會匯出你看過的每一部（含你設成只有自己看得到的）。檔案是在你的手機上做出來的，不會傳給別人。">
-          <div class="nb-ask">
-            <div class="nb-ico" aria-hidden="true">{emojiIcon("📤", 20) || "📤"}</div>
+          <div class="nb-ask exp">
             <b>{e ? `準備好了：看過 ${e.n} 部${e.w ? `・待看 ${e.w.n} 部` : ""}` : lbx ? "做成 Letterboxd 可以匯入的檔案" : "做成一份完整備份"}</b>
             <p>{e
               ? `其中 ${e.matched} 部帶有 IMDb 或 TMDB 編號${lbx ? "，Letterboxd 可以直接認出來；" : "；"}其餘 ${e.n - e.matched} 部只有中文片名${lbx ? "，匯入時可能要自己對一下" : ""}。`
               : lbx ? "一個 CSV 表格檔，到 Letterboxd 的匯入頁（letterboxd.com/import）上傳，就能把片刻的紀錄搬過去。" : "一個 CSV 表格檔，可以用試算表打開。貼文比較多的話要等一下。"}</p>
           </div>
-          <div class="nt-form">
-            {e && e.url ? <a class="btn primary lb-pick" href={e.url} download={e.name}>下載 {esc(e.name)}</a> : null}
-            {e && e.w && e.w.url ? <a class="btn secondary lb-pick" href={e.w.url} download={e.w.name}>下載待看清單 {esc(e.w.name)}</a> : null}
+          <div class="nt-form exp-f">
+            {app && e && e.csv ? <Button label="儲存或分享檔案" onTap={() => send(e.csv, e.name)} /> : null}
+            {app && e && e.w ? <Button label="儲存或分享待看清單" kind="secondary" onTap={() => send(e.w!.csv, e.w!.name)} /> : null}
+            {app && e ? <p class="hint">按了之後選「儲存到檔案」，就能在「檔案」App 裡找到。</p> : null}
+            {!app && e && e.url ? <a class="btn primary lb-pick" href={e.url} download={e.name}>下載 {esc(e.name)}</a> : null}
+            {!app && e && e.w && e.w.url ? <a class="btn secondary lb-pick" href={e.w.url} download={e.w.name}>下載待看清單 {esc(e.w.name)}</a> : null}
             {e && e.csv ? <Button label="複製檔案內容" kind="secondary" onTap={async () => { Pasteboard.copy(e.csv); await this.ui.toast("已複製，可以貼到備忘錄或試算表"); }} /> : null}
             <Button label={e ? "重新產生" : "產生匯出檔"} kind={e ? "secondary" : "primary"} onTap={async () => { try { await this.exportBuild(); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); } }} />
           </div>
@@ -2760,7 +2768,7 @@ class App {
           <Section title="怎麼匯進 Letterboxd">
             <ol class="lb-steps">
               <li>用瀏覽器打開 letterboxd.com/import 並登入。</li>
-              <li>選剛才下載的 CSV 檔上傳。</li>
+              <li>選剛才{app ? "儲存" : "下載"}的 CSV 檔上傳。</li>
               <li>Letterboxd 會列出對到的片讓你確認，再按匯入。</li>
             </ol>
             <div class="nt-form"><Button label="打開 Letterboxd 的匯入頁" kind="secondary" onTap={() => Safari.open("https://letterboxd.com/import/")} /></div>

@@ -80,8 +80,7 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 
 還不行（第 2 階段接著做）：
 
-- 下載檔案（匯出 CSV）在 App 裡沒有反應，要改成走分享選單。
-- 從 `movietimetw.com/s?…` 連結直接開 App（通用連結）。
+- 目前沒有已知的缺項。App 裡不能用下載連結（WKWebView 不處理）：要給使用者檔案時走分享選單（`web/shim.ts` 的 `sendFile`、`sendImage`）。
 
 ## 更新 App 裡的網頁
 

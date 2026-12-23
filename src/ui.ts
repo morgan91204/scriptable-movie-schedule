@@ -1823,6 +1823,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nb-ico{font-size:44px;line-height:1}
 .nb-ask b{display:block;margin-top:12px;font-size:var(--t-h3)}
 .nb-ask p{margin:10px 0 0;font-size:var(--t-sub);line-height:1.55;color:var(--fg2)}
+/* 匯出頁：說明靠左、對齊卡片內容左緣 */
+.nb-ask.exp{padding:var(--inset) var(--inset) 0;text-align:left}
+.nb-ask.exp b{margin-top:0}
+.nt-form.exp-f>.hint{margin:var(--gap-s) 0 0}
 .nb-ask .nb-warn{color:var(--orange-t)}
 .sc{display:flex;align-items:center;gap:13px;box-sizing:border-box;width:100%;margin:18px 0 0;padding:14px 14px 14px 16px;border-radius:16px;text-align:left;color:var(--fg);background:linear-gradient(135deg,rgba(var(--accent-rgb),.22),rgba(94,92,230,.18));box-shadow:0 0 0 1px rgba(var(--accent-rgb),.28) inset}
 .sc:active{opacity:.7}
