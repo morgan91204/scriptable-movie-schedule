@@ -196,7 +196,7 @@ const imgFont = (): void => {
 const MEMBER_TONES: ["film" | "polaroid" | "light", string][] = [["film", "膠卷"], ["polaroid", "拍立得"], ["light", "燈箱"]];
 /** 解鎖導覽的五頁（跟 INVITE_PERKS 同一個順序） */
 const UNLOCK: [string, string][] = [
-  ["會員外框", "有一圈光繞著你，不想放可以關掉。"], ["會員圖卡", "膠卷、拍立得、燈箱，分享時多三款能選。"], ["觀影總覽", "看了幾年電影，一次全部攤開。"],
+  ["會員外框", "這一圈可以用手轉，不想放就關掉。"], ["會員圖卡", "膠卷、拍立得、燈箱，分享時多三款能選。"], ["觀影總覽", "看了幾年電影，一次全部攤開。"],
   ["主題色", "挑一張椅子，按鈕、連結、標籤一起換。"], ["典藏紀念票", "在影城看過的每一場，都能換成這一款。"],
 ];
 interface Overview { films: number; years: [string, number][]; places: [string, number][]; people: [string, number][]; days: number[]; undated: number; avg: string }
@@ -1915,10 +1915,14 @@ class App {
   themeOk(u: Profile | null): boolean { return !!u && !!(u.mem || (u.inv || 0) >= 3); }
   /** 頭像外面一圈光和繞圈的字（會員頁、導覽） */
   memberRing(u: { name: string; color: string; emoji?: string; ph?: string }, year: number): string {
+    // 一個字一個位置，剛好排滿一圈：iPhone（WebKit）不理 textLength，整串放上去右下角會空一段
+    const R = 2 * Math.PI * 81, chars = Array.from(`片刻會員・${year}・`.repeat(3)), wide = (c: string) => (c === "・" ? 0.8 : /\d/.test(c) ? 0.62 : 1.06), all = chars.reduce((n, c) => n + wide(c), 0);
+    let run = 0;
+    const spots = chars.map((c) => { const at = run + wide(c) / 2; run += wide(c); return { c, at: ((at / all) * R).toFixed(1) }; });
     return (
       <div class="mb-ring" role="img" aria-label={`片刻會員 ${year}`}>
         <img src="/member-corona.webp" alt="" />
-        <svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="mbg" gradientUnits="userSpaceOnUse" x1="50" y1="40" x2="195" y2="205"><stop offset="0" stop-color="#fff3d2" /><stop offset=".4" stop-color="#ffd0ac" /><stop offset=".72" stop-color="#ffc4e2" /><stop offset="1" stop-color="#d2daff" /></linearGradient><path id="mbp" d="M120 201a81 81 0 1 1 .1 0" /></defs><text font-size="13.5" font-weight="700" fill="url(#mbg)" textLength="506" lengthAdjust="spacing"><textPath href="#mbp">{`片刻會員・${year}・`.repeat(3)}</textPath></text></svg>
+        <svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="mbg" gradientUnits="userSpaceOnUse" x1="50" y1="40" x2="195" y2="205"><stop offset="0" stop-color="#fff3d2" /><stop offset=".4" stop-color="#ffd0ac" /><stop offset=".72" stop-color="#ffc4e2" /><stop offset="1" stop-color="#d2daff" /></linearGradient><path id="mbp" d="M120 201a81 81 0 1 1 .1 0" /></defs>{spots.map((x) => <text font-size="13.5" font-weight="700" fill="url(#mbg)" text-anchor="middle"><textPath href="#mbp" startOffset={x.at}>{x.c}</textPath></text>)}</svg>
         {this.avatar({ name: u.name, color: u.color, emoji: u.emoji, ph: u.ph }, true)}
       </div>
     );

@@ -2,11 +2,12 @@ import AuthenticationServices
 import Capacitor
 import UIKit
 
-/// App 的主畫面：多掛兩個自己寫的外掛：登入、加入行事曆（網頁那一端是 web/shim.ts 的 capPlugin("SignIn")、capPlugin("CalendarSheet")）
+/// App 的主畫面：多掛幾個自己寫的外掛：登入、加入行事曆、觸覺回饋（網頁那一端是 web/shim.ts 的 capPlugin("SignIn")、capPlugin("CalendarSheet")、capPlugin("Haptic")）
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SignInPlugin())
         bridge?.registerPluginInstance(CalendarPlugin())
+        bridge?.registerPluginInstance(HapticPlugin())
     }
 }
 
