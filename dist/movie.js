@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-1538
+// @movie-schedule-app 電影行程 v2026.12.23-1548
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3213,7 +3213,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-23e",
+    id: "2026-12-23f",
     date: "2026/12/23",
     items: [
       { kind: "new", text: "登入可以用 Apple 了：按「登入」會先選用 Apple 還是 Google。已經有帳號的，到「同步與登出」的「登入方式」把另一種連結起來，之後用哪一種登入都是同一個帳號" },
@@ -3237,7 +3237,8 @@ var CHANGELOG = [
       { kind: "new", text: "每月主題（2027/1/1 開始）：每個月一個主題，當月寫 2 部主題的片就拿到那個月限定的徽章，兩部片的海報合成一張「雙片票」。1 月是「新年頭兩部」：1 月看的任何兩部片都算。從個人頁的徽章那一區打開，看得到哪些片算、還差幾部" },
       { kind: "new", text: "揪人看：在「現在有什麼可以看」找到場次後按分享，選「揪人看」，挑 1 到 5 場傳給朋友；電影頁按分享也能直接揪這一部。朋友不用登入，勾能去的就好；你看誰能去哪一場，選一場決定，同一個連結就變成結果，可以加入行事曆。確認行程那一頁也有" },
       { kind: "better", text: "往下拉重新整理換了新動畫：像老電影開場的倒數，從 3 數到 1 就可以放手" },
-      { kind: "better", text: "iPhone App：「匯出我的資料」可以存檔了，按「儲存或分享檔案」選「儲存到檔案」就好" }
+      { kind: "better", text: "iPhone App：「匯出我的資料」可以存檔了，按「儲存或分享檔案」選「儲存到檔案」就好" },
+      { kind: "better", text: "iPhone App：加入 Apple 行事曆不用再跳到 Safari，直接跳出填好的行程，看過沒問題按右上角加入，已附開演前 30 分鐘提醒" }
     ]
   },
   {

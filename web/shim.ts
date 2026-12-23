@@ -1355,6 +1355,14 @@ function icsBlobUrl(ev: CalendarEvent): string {
 /** 給 App 的連結用：這一場的行事曆檔網址（在這台裝置上產生） */
 g.__icsUrl = (ev: CalendarEvent) => icsBlobUrl(ev);
 g.CalendarEvent = CalendarEvent;
+/** iOS App：打開系統的「新增行程」畫面（CalendarPlugin.swift）。iOS 16 要整份行事曆的權限才開得了，照舊走行事曆檔 */
+g.__calSheetOn = (): boolean => !!capPlugin("CalendarSheet") && !/ OS 16[_ ]/.test(navigator.userAgent);
+g.__calSheet = async (ev: CalendarEvent): Promise<"saved" | "cancel" | "fail"> => {
+  try {
+    const r = await capPlugin("CalendarSheet").add({ title: ev.title, start: ev.startDate.getTime(), end: ev.endDate.getTime(), location: ev.location, notes: ev.notes });
+    return r && r.saved ? "saved" : "cancel";
+  } catch (_) { return "fail"; }
+};
 
 // ── 自動更新：網站上線了新版，就自動重新載入換成新版（不用使用者自己重新整理）。
 // 只在「剛開啟」和「從背景切回來」時檢查，不會在操作到一半時突然重載；同一個新版只重載一次，避免出錯時一直重來

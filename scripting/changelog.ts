@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-23e",
+    id: "2026-12-23f",
     date: "2026/12/23",
     items: [
       { kind: "new", text: "登入可以用 Apple 了：按「登入」會先選用 Apple 還是 Google。已經有帳號的，到「同步與登出」的「登入方式」把另一種連結起來，之後用哪一種登入都是同一個帳號" },
@@ -29,6 +29,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "new", text: "揪人看：在「現在有什麼可以看」找到場次後按分享，選「揪人看」，挑 1 到 5 場傳給朋友；電影頁按分享也能直接揪這一部。朋友不用登入，勾能去的就好；你看誰能去哪一場，選一場決定，同一個連結就變成結果，可以加入行事曆。確認行程那一頁也有" },
       { kind: "better", text: "往下拉重新整理換了新動畫：像老電影開場的倒數，從 3 數到 1 就可以放手" },
       { kind: "better", text: "iPhone App：「匯出我的資料」可以存檔了，按「儲存或分享檔案」選「儲存到檔案」就好" },
+      { kind: "better", text: "iPhone App：加入 Apple 行事曆不用再跳到 Safari，直接跳出填好的行程，看過沒問題按右上角加入，已附開演前 30 分鐘提醒" },
     ],
   },
   {

@@ -124,6 +124,8 @@ function icsSafariLink(ev: CalendarEvent): Link | null {
   const loc = (globalThis as any).location;
   return { href: "x-safari-" + String(loc?.origin || "https://app.twmovietime.workers.dev") + icsLink(ev, true).href };
 }
+/** iOS App（iOS 17 起）：按了直接跳出系統的「新增行程」畫面，不用連結 */
+const calSheetOn = (): boolean => !!(globalThis as any).__calSheetOn?.();
 const googleLink = (ev: CalendarEvent): Link => ({ href: googleCalUrl(ev), blank: true });
 
 async function currentCalendar(s: Settings): Promise<Calendar> {
@@ -10144,9 +10146,9 @@ class App {
           {IS_WEB ? null : <Item icon="📅" title="行事曆" subtitle={this.calendarName} right="更換" onTap={() => this.go(() => this.calendarView())} />}
         </Section>
         {((ev) => <Fragment>
-          <Button label={webIOS() ? "✓ 加入 Apple 行事曆" : "✓ 加入行事曆"} link={ev ? icsLink(ev) : undefined} onTap={() => this.save(p)} />
+          <Button label={webIOS() ? "✓ 加入 Apple 行事曆" : "✓ 加入行事曆"} link={ev && !calSheetOn() ? icsLink(ev) : undefined} onTap={() => (calSheetOn() ? this.saveSheet(p) : this.save(p))} />
           {ev ? <Button label="加入 Google 日曆" kind="secondary" link={googleLink(ev)} onTap={() => this.save(p, true)} /> : null}
-          {ev ? <p class="hint">{webIOS() ? "Apple 行事曆會打開這一場的行程，按「加入行事曆」就存進去" : "會下載行事曆檔（.ics），打開就能匯入"}；Google 日曆可以先改內容再儲存。</p> : null}
+          {ev ? <p class="hint">{calSheetOn() ? "Apple 行事曆會跳出這一場的行程，按右上角加入" : webIOS() ? "Apple 行事曆會打開這一場的行程，按「加入行事曆」就存進去" : "會下載行事曆檔（.ics），打開就能匯入"}；Google 日曆可以先改內容再儲存。</p> : null}
         </Fragment>)(IS_WEB ? this.calEvent(p, this.start(p), this.end(p)) : null)}
         {this.bookingButtons(p)}
         <Button label="分享這場給朋友" kind="secondary" onTap={() => this.share(p)} />
@@ -10434,6 +10436,14 @@ class App {
     this.write(p, cal, start, end, google);
   }
 
+  /** iOS App：系統的「新增行程」畫面。真的存了才算加入；按取消就留在確認頁，不記散場提醒 */
+  async saveSheet(p: Pick) {
+    const start = this.start(p), end = this.end(p);
+    const r = await (globalThis as any).__calSheet(this.calEvent(p, start, end));
+    if (r === "saved") this.write(p, await currentCalendar(this.settings), start, end);
+    else if (r === "fail") (globalThis as any).__toast?.("行事曆打不開，請再按一次");
+  }
+
   dupView(p: Pick, cal: Calendar): string {
     return (
       <Page title="已經有這場了" onBack={() => this.back()}>
@@ -10482,7 +10492,10 @@ class App {
   doneView(p: Pick, ev: CalendarEvent, cal: Calendar, google = false): string {
     // 網頁版三種：Google 日曆（開新增活動頁）、iPhone（打開行事曆檔，跳出加入畫面）、其他（下載 .ics 檔）；按鈕都是真正的連結
     const ios = webIOS();
-    const web = !IS_WEB ? null : google
+    const sheet = calSheetOn();
+    const web = !IS_WEB ? null : sheet && !google
+      ? { title: "已加入行事曆", ok: "已加入 Apple 行事曆", hint: "", again: "", alt: "也加到 Google 日曆" }
+      : google
       ? { title: "已開啟 Google 日曆", ok: "已開啟 Google 日曆的新增畫面", hint: "在 Google 日曆按「儲存」才會加入；沒有出現的話按「再開一次」。", again: "再開一次 Google 日曆", alt: ios ? "改加到 Apple 行事曆" : "改下載行事曆檔（.ics）" }
       : ios
         ? { title: "加入 Apple 行事曆", ok: "已打開這一場的行程", hint: "在跳出的畫面按「加入行事曆」才會存進去；沒有出現的話按「再打開一次」。行程已附開演前 30 分鐘提醒。", again: "再打開一次", alt: "改加到 Google 日曆" }
@@ -10497,9 +10510,9 @@ class App {
             <div class="done-l">{esc(`${fmt(ev.startDate)} → ${fmt(ev.endDate).slice(-5)}`)}</div>
             <div class="done-l">{esc(`${cinemaLabel(p.cinema.name)}${this.seat ? "｜" + this.seat : ""}`)}</div>
           </div>
-          {web ? <Item icon="📅" title={web.again} accent link={google ? googleLink(ev) : icsLink(ev)} onTap={() => {}} /> : <Item icon="🔔" title="打開行程，加提醒" accent onTap={async () => { await ev.presentEdit(); }} />}
-          {web && !google ? ((l) => (l ? <Item icon="🧭" title="沒跳出來？用 Safari 打開" accent link={l} onTap={() => {}} /> : null))(icsSafariLink(ev)) : null}
-          {web ? <Item icon="🔁" title={web.alt} accent link={google ? icsLink(ev) : googleLink(ev)} onTap={() => {}} /> : null}
+          {web ? (!web.again ? null : <Item icon="📅" title={web.again} accent link={google ? googleLink(ev) : icsLink(ev)} onTap={() => {}} />) : <Item icon="🔔" title="打開行程，加提醒" accent onTap={async () => { await ev.presentEdit(); }} />}
+          {web && !google && !sheet ? ((l) => (l ? <Item icon="🧭" title="沒跳出來？用 Safari 打開" accent link={l} onTap={() => {}} /> : null))(icsSafariLink(ev)) : null}
+          {web ? <Item icon="🔁" title={web.alt} accent link={!google ? googleLink(ev) : sheet ? undefined : icsLink(ev)} onTap={() => (google && sheet ? this.saveSheet(p) : undefined)} /> : null}
           <Item icon="📤" title="分享這場給朋友" accent onTap={() => this.share(p)} />
           {IS_WEB ? <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent onTap={() => this.openStub(this.stubOfPick(p))} /> : null}
         </Section>
