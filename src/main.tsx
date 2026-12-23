@@ -1877,6 +1877,12 @@ class App {
     );
   }
   inviteLink(code: string): string { return `${SITE_URL}/s?iv=${code}`; }
+  /** 邀請頁、會員頁共用：打開手機內建的分享選單傳邀請連結 */
+  async inviteShare(link: string): Promise<void> { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }
+  /** 邀請連結的膠囊：看得到自己的連結，點一下就複製 */
+  invitePill(link: string): string {
+    return <button class="iv-link" aria-label="複製邀請連結" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}><span><i class="ic-em" aria-hidden="true">{lucide("link", 16)}</i>{link.replace(/^https:\/\//, "")}</span></button>;
+  }
   async inviteView(): Promise<string> {
     const r = await social<InviteInfo>("invite");
     if (r.mem) return this.memberView(r);
@@ -1888,11 +1894,9 @@ class App {
       <Page title="邀請朋友" still onBack={() => { this.inviteAll = false; this.back(); }}>
         {this.inviteHall(seats, top, `${r.goal} 個座位坐了 ${r.n} 位，還差 ${left} 位成為片刻會員`)}
         <div class="iv-btns">
-          <Button label="分享邀請連結" onTap={async () => { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }} />
-          <div class="iv-2">
-            <button class="pf-btn" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}>複製連結</button>
-            <button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button>
-          </div>
+          {this.invitePill(link)}
+          <Button label="邀請朋友" onTap={() => this.inviteShare(link)} />
+          <div class="iv-2"><button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button></div>
           <p class="hint">朋友從你的連結進來，第一次登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <button class="iv-code" aria-label={`複製邀請代號 ${r.code}`} onTap={async () => { useEvent("ivshare"); Pasteboard.copy(r.code); await this.ui.toast("已複製邀請代號"); }}>{r.code}<i class="ic-em" aria-hidden="true">{lucide("copy", 14)}</i></button></p>
         </div>
         <Section title="坐滿後會多這些">
@@ -1936,10 +1940,6 @@ class App {
       </div>
     );
   }
-  memberQr(link: string): string {
-    const q = (globalThis as any).__qr ? (globalThis as any).__qr(link) : null;
-    return q ? <span class="mb-qr" role="img" aria-label="你的邀請 QR Code"><svg viewBox={`0 0 ${q.n} ${q.n}`} shape-rendering="crispEdges" aria-hidden="true"><path d={q.d} fill="#0b0b0d" /></svg><img src="/icon-192.png" alt="" /></span> : "";
-  }
   async memberView(r: InviteInfo): Promise<string> {
     imgFont();
     if (!this.meMem || !this.meMem.data.user || !this.meMem.data.user.mem) { const d = await social<{ user: Profile | null; counts: SocialCounts; admin?: boolean }>("me"); this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); }
@@ -1949,17 +1949,14 @@ class App {
     const list = await this.myDiary().catch(() => null);
     return (
       <Page title="片刻會員" still onBack={() => { this.inviteAll = false; this.back(); }}>
-        <div class="mb-card">
+        <div class="mb-card inv">
           {this.memberRing(u, year)}
-          <div class="mb-gl mb-id">
-            <div><span class="mb-mk"><img src="/icon-192.png" alt="" />片刻</span><b>{esc(u.name)}</b><p>掃了就是你的邀請</p></div>
-            {this.memberQr(link)}
-          </div>
+          <div class="mb-id"><b>{esc(u.name)}</b><p>{r.n} 位朋友已加入</p>{this.invitePill(link)}</div>
         </div>
         <div class="iv-btns">
-          <Button label="分享會員卡" onTap={() => { useEvent("mbcard"); this.go(() => this.memberCardView(r.code, year), "產生會員卡…"); }} />
+          <Button label="邀請朋友" onTap={() => this.inviteShare(link)} />
           <div class="iv-2">
-            <button class="pf-btn" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}>複製邀請連結</button>
+            <button class="pf-btn" onTap={() => { useEvent("mbcard"); this.go(() => this.memberCardView(r.code, year), "產生會員卡…"); }}>分享會員卡</button>
             <button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>邀請圖卡</button>
           </div>
         </div>

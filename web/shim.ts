@@ -1113,8 +1113,6 @@ g.ShareSheet.memberImage = async (spec: MemberSpec): Promise<string> => {
   const blob = await withProg("產生會員卡", () => memberCard(spec)).catch(() => null);
   return blob ? (inviteUrls[key] = URL.createObjectURL(blob)) : "";
 };
-/** 畫面上的 QR Code（會員頁）：回傳一格一格的 SVG 路徑和邊長；中間的標記由畫面疊上去 */
-g.__qr = (text: string): { n: number; d: string } | null => { const m = qrMatrix(text); if (!m) return null; let d = ""; m.forEach((r, y) => r.forEach((on, x) => { if (on) d += `M${x} ${y}h1v1h-1z`; })); return { n: m.length, d }; };
 /** 畫觀影紀念票（一個座位一張），回傳可以直接放進 <img> 的網址（同一份內容只畫一次） */
 const stubUrls: Record<string, string> = {};
 g.ShareSheet.stubImage = async (spec: StubSpec): Promise<string> => {

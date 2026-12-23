@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-23k",
+    id: "2026-12-23l",
     date: "2026/12/23",
     items: [
       { kind: "new", text: "登入可以用 Apple 了：按「登入」會先選用 Apple 還是 Google。已經有帳號的，到「同步與登出」的「登入方式」把另一種連結起來，之後用哪一種登入都是同一個帳號" },
@@ -35,6 +35,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "iPhone App：深色模式下畫面最上面不再有一片灰色漸層；設定頁最下面的版本號會寫出 App 自己的版本，跟 Android 一樣" },
       { kind: "better", text: "修正 iPhone 主畫面版滑動時，底部的頁籤列有時跑到畫面中間、回不去" },
       { kind: "better", text: "修正 iPhone 上會員外框那一圈字有些只剩一半" },
+      { kind: "better", text: "邀請朋友：頁面上直接看得到你的邀請連結，點一下就複製；按「邀請朋友」會打開手機的分享選單。QR Code 改放在圖卡裡" },
     ],
   },
   {
