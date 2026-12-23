@@ -196,8 +196,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
 .cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
 .item .act .cv.ar{margin:0}
-.item .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
-.item .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
+.item .cv.chev,.me-inv .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before,.me-inv .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.pad{visibility:hidden}
@@ -1351,8 +1351,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .iv-from{margin-bottom:var(--gap-m)}
 .iv-more{display:flex;align-items:center;justify-content:center;width:100%;height:46px;border-top:1px solid var(--line);font-size:var(--t-sub);color:var(--accent)}
 /* 個人頁上的入口 */
+.me-inv{display:flex;align-items:center;gap:var(--inset);width:100%;margin-top:var(--gap-m);padding:12px var(--inset) 12px 12px;border-radius:14px;background:var(--card);color:var(--fg);text-align:left}
+.me-inv img{flex:none;display:block;width:64px;height:64px;border-radius:10px}
+.me-inv .mi-b{flex:1;min-width:0;display:flex;flex-direction:column}
+.me-inv b{font-size:var(--t-call);font-weight:600}
+.me-inv .mi-b>span{font-size:var(--t-foot);color:var(--fg2)}
+.me-inv .mi-bar{display:block;height:6px;margin-top:8px;border-radius:3px;background:var(--chip);overflow:hidden}
+.me-inv .mi-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6d7cff,#d94fa0,#ff7a59,#ffc45c)}
 .me-qs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:var(--inset) 4px}
-.me-qs+.item{border-top:1px solid var(--line)}
 .me-q{display:flex;flex-direction:column;align-items:center;color:var(--fg)}
 .me-q .mq-i{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-bottom:6px;border-radius:14px;background:var(--chip);color:var(--accent)}
 .me-q b{font-size:var(--t-foot);font-weight:600}

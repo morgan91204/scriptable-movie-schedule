@@ -246,8 +246,8 @@ const INVITE_WHY: [string, string, string][] = [
   ["message-circle", "看片友怎麼說", "有雷的會先蓋住"],
 ];
 const INVITE_TOUR = [
-  { sel: ".me-q.inv", tap: 1, title: "邀請朋友一起用片刻", text: "把連結傳給朋友，他登入、取好暱稱，就會坐進你的放映廳。" },
-  { sel: ".me-q.inv", title: "坐滿 10 位成為會員", text: "會員多了頭像外框、圖卡款式、主題色這些功能，不用付費。" },
+  { sel: ".me-inv", tap: 1, title: "邀請朋友一起用片刻", text: "把連結傳給朋友，他登入、取好暱稱，就會坐進你的放映廳。" },
+  { sel: ".me-inv", title: "坐滿 10 位成為會員", text: "會員多了頭像外框、圖卡款式、主題色這些功能，不用付費。" },
 ];
 /** 現在是不是在別的 App 的內建瀏覽器裡（Google 不讓人在裡面登入）：回傳那個 App 的名字，不是就空字串 */
 const inAppName = (): string => {
@@ -2269,6 +2269,20 @@ class App {
       this.settings.inviteTourSeen = Date.now(); saveSettings(this.settings);
     }, 1200);
   }
+  /** 個人頁上的入口：還差幾位、進度條 */
+  inviteCard(u: Profile): string {
+    if (!IS_WEB || u.hidden || u.inv === undefined) return ""; // 伺服器還沒更新就先不放
+    this.inviteTip();
+    const n = Math.min(u.inv, 10);
+    return (
+      <button class="me-inv" onTap={() => { useEvent(u.mem ? "mbopen" : "ivopen"); this.go(() => this.inviteView(), "讀取中…"); }}>
+        <img src="/invite-thumb.jpg" alt="" width="64" height="64" />
+        <span class="mi-b"><b>{u.mem ? "片刻會員" : "邀請朋友"}</b><span>{u.mem ? "外框、圖卡、主題色都在這裡換" : `還差 ${10 - n} 位，成為片刻會員`}</span>
+          {u.mem ? null : <i class="mi-bar" aria-hidden="true"><i style={`width:${n * 10}%`} /></i>}</span>
+        <i class="cv r chev" aria-hidden="true" />
+      </button>
+    );
+  }
   /** 只複製個人頁連結（不帶名片圖、不開分享選單）；網址寫法跟分享個人頁一樣 */
   async copyProfileLink(name: string, mine: boolean, code = ""): Promise<void> {
     useEvent(mine ? "pshare" : "oshare");
@@ -2651,27 +2665,26 @@ class App {
           </div>
         </Section>
         {this.meShortcuts(user || null, me)}
+        {user ? this.inviteCard(user) : null}
         {await this.badgeRow()}
         {body}
       </>
     , user ? user.name : "");
   }
-  /** 個人頁：一排捷徑，有進行中的揪人看下面多一列。「我的特典」從卡片上的數字進去，還沒取暱稱（沒有那張卡片）才放在這裡 */
+  /** 個人頁：一排捷徑。「我的特典」從卡片上的數字進去，還沒取暱稱（沒有那張卡片）才放在這裡 */
   meShortcuts(user: Profile | null, me: { counts?: SocialCounts | null; meets?: number }): string {
-    const watchN = (this.settings.watch || []).length, inv = user && IS_WEB && !user.hidden && user.inv !== undefined ? Math.min(user.inv, 10) : -1; // 伺服器還沒更新就先不放邀請
-    if (inv >= 0) this.inviteTip();
-    const one = (icon: string, title: string, sub: string, onTap: () => unknown, cls = "") => (
-      <button class={`me-q${cls}`} onTap={onTap}><span class="mq-i" aria-hidden="true">{lucide(icon, 24)}</span><b>{title}</b><span class="mq-s">{sub}</span></button>
+    const watchN = (this.settings.watch || []).length;
+    const one = (icon: string, title: string, sub: string, onTap: () => unknown) => (
+      <button class="me-q" onTap={onTap}><span class="mq-i" aria-hidden="true">{lucide(icon, 24)}</span><b>{title}</b><span class="mq-s">{sub}</span></button>
     );
     return (
       <Section>
         <div class="me-qs">
           {one("bookmark", "待看清單", `${watchN} 部`, () => this.openWatch())}
           {user ? null : one("gift", "我的特典", `${me.counts && me.counts.gifts ? me.counts.gifts : 0} 件`, () => this.openGifts(""))}
+          {this.meetOk() ? one("ticket", "揪人看", me.meets ? `${me.meets} 次進行中` : "沒有進行中", () => this.go(() => this.meetListView(), "讀取中…")) : null}
           {IS_WEB ? one("sparkles", "年度回顧", `${new Date().getFullYear()}`, () => { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); }) : null}
-          {inv >= 0 ? one("armchair", user!.mem ? "片刻會員" : "邀請朋友", user!.mem ? "已加入" : `${inv}／10 位`, () => { useEvent(user!.mem ? "mbopen" : "ivopen"); this.go(() => this.inviteView(), "讀取中…"); }, " inv") : null}
         </div>
-        {me.meets && this.meetOk() ? <Item icon="🎟" title="揪人看" right={`${me.meets} 次進行中`} onTap={() => this.go(() => this.meetListView(), "讀取中…")} /> : null}
       </Section>
     );
   }

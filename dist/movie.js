@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0118
+// @movie-schedule-app 電影行程 v2026.12.24-0127
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -461,8 +461,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
 .cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
 .item .act .cv.ar{margin:0}
-.item .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
-.item .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
+.item .cv.chev,.me-inv .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before,.me-inv .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.pad{visibility:hidden}
@@ -1616,8 +1616,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .iv-from{margin-bottom:var(--gap-m)}
 .iv-more{display:flex;align-items:center;justify-content:center;width:100%;height:46px;border-top:1px solid var(--line);font-size:var(--t-sub);color:var(--accent)}
 /* 個人頁上的入口 */
+.me-inv{display:flex;align-items:center;gap:var(--inset);width:100%;margin-top:var(--gap-m);padding:12px var(--inset) 12px 12px;border-radius:14px;background:var(--card);color:var(--fg);text-align:left}
+.me-inv img{flex:none;display:block;width:64px;height:64px;border-radius:10px}
+.me-inv .mi-b{flex:1;min-width:0;display:flex;flex-direction:column}
+.me-inv b{font-size:var(--t-call);font-weight:600}
+.me-inv .mi-b>span{font-size:var(--t-foot);color:var(--fg2)}
+.me-inv .mi-bar{display:block;height:6px;margin-top:8px;border-radius:3px;background:var(--chip);overflow:hidden}
+.me-inv .mi-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6d7cff,#d94fa0,#ff7a59,#ffc45c)}
 .me-qs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:var(--inset) 4px}
-.me-qs+.item{border-top:1px solid var(--line)}
 .me-q{display:flex;flex-direction:column;align-items:center;color:var(--fg)}
 .me-q .mq-i{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-bottom:6px;border-radius:14px;background:var(--chip);color:var(--accent)}
 .me-q b{font-size:var(--t-foot);font-weight:600}
@@ -3423,7 +3429,7 @@ var CHANGELOG = [
       { kind: "better", text: "個人頁變快了：第一次打開少等一半，換頁籤或返回時先顯示剛才的內容，不再每次都跳「讀取中」" },
       { kind: "better", text: "個人頁和設定裡的各頁樣式統一：箭頭、分隔線、開頭的間距、標題用詞；導航地圖改成點進去選，匯出頁把 Letterboxd 沒有的項目另外列" },
       { kind: "better", text: "設定頁重新分類，從九區併成六區，要找的設定比較好找" },
-      { kind: "better", text: "個人頁重新排列：待看清單、年度回顧、邀請朋友排成一排，看過的片不用滑那麼久；我的特典從上面的「特典」數字進去，每月主題在徽章收藏盒裡" },
+      { kind: "better", text: "個人頁重新排列：待看清單、揪人看、年度回顧排成一排，看過的片不用滑那麼久；我的特典從上面的「特典」數字進去，每月主題在徽章收藏盒裡" },
       { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" }
     ]
   },
