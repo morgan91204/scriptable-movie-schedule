@@ -1856,7 +1856,7 @@ class App {
             <button class="pf-btn" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}>複製連結</button>
             <button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button>
           </div>
-          <p class="hint">朋友從你的連結進來，第一次用 Google 登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <b class="iv-code">{r.code}</b>。</p>
+          <p class="hint">朋友從你的連結進來，第一次用 Google 登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <button class="iv-code" aria-label={`複製邀請代號 ${r.code}`} onTap={async () => { useEvent("ivshare"); Pasteboard.copy(r.code); await this.ui.toast("已複製邀請代號"); }}>{r.code}<i class="ic-em" aria-hidden="true">{lucide("copy", 14)}</i></button></p>
         </div>
         <Section title="坐滿後會多這些">
           {INVITE_PERKS.map(([ic, t, d], i) => <button class="item me-perk tap" onTap={() => { if (t === "主題色" && r.n >= r.theme) this.go(() => this.themeView()); else this.unlockOpen(i, true); }}><span class="me-perk-i" aria-hidden="true">{lucide(ic, 20)}</span><div><b>{t}</b><span>{t === "主題色" ? (r.n >= r.theme ? "已經先開放給你了" : `${d}；滿 ${r.theme} 位就先開放`) : d}</span></div><i class="cv r" aria-hidden="true" /></button>)}
