@@ -2664,10 +2664,10 @@ class App {
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => this.openPeople()}>{PERSON_ADD}</button>
           </div>
         </Section>
-        {this.meShortcuts(me.counts && me.counts.gifts ? me.counts.gifts : 0)}
-        {me.meets && this.meetOk() ? <Section><Item icon="🎟" title="揪人看" subtitle={`${me.meets} 次進行中`} onTap={() => this.go(() => this.meetListView(), "讀取中…")} /></Section> : null}
-        {await this.badgeRow()}
         {user ? this.inviteCard(user) : null}
+        {me.meets && this.meetOk() ? <Section><Item icon="🎟" title="揪人看" subtitle={`${me.meets} 次進行中`} onTap={() => this.go(() => this.meetListView(), "讀取中…")} /></Section> : null}
+        {this.meShortcuts(me.counts && me.counts.gifts ? me.counts.gifts : 0)}
+        {await this.badgeRow()}
         {body}
       </>
     , user ? user.name : "");
