@@ -34,6 +34,7 @@ jobs:
           for g in get(f"apps/{app}/betaGroups", **{"fields[betaGroups]": "name,isInternalGroup,publicLinkEnabled,publicLink"})["data"]:
               a = g["attributes"]
               if a.get("isInternalGroup"): continue
+              print("PAGE", f"https://appstoreconnect.apple.com/apps/{app}/testflight/groups/{g['id']}")
               print("GROUP", a["name"], "| linkEnabled", a.get("publicLinkEnabled"), "| link", a.get("publicLink"))
               for b in get(f"betaGroups/{g['id']}/builds", **{"fields[builds]": "version,expired", "limit": 10})["data"]:
                   d = get(f"builds/{b['id']}/buildBetaDetail", **{"fields[buildBetaDetails]": "externalBuildState"})["data"]["attributes"]
