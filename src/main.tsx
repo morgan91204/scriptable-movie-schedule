@@ -225,7 +225,7 @@ const INVITE_WHY: [string, string, string][] = [
   ["message-circle", "看片友怎麼說", "有雷的會先蓋住"],
 ];
 const INVITE_TOUR = [
-  { sel: ".me-inv", tap: 1, title: "邀請朋友一起用片刻", text: "把連結傳給朋友，他用 Google 登入、取好暱稱，就會坐進你的放映廳。" },
+  { sel: ".me-inv", tap: 1, title: "邀請朋友一起用片刻", text: "把連結傳給朋友，他登入、取好暱稱，就會坐進你的放映廳。" },
   { sel: ".me-inv", title: "坐滿 10 位成為會員", text: "會員多了頭像外框、圖卡款式、主題色這些功能，不用付費。" },
 ];
 /** 現在是不是在別的 App 的內建瀏覽器裡（Google 不讓人在裡面登入）：回傳那個 App 的名字，不是就空字串 */
@@ -1824,7 +1824,7 @@ class App {
     );
   }
   // ── 邀請朋友（網頁版；手機 App 版還不能登入，不放）──
-  // 朋友從 /s?iv=代號 進來、第一次用 Google 登入並取好暱稱就算一位（伺服器算，見 web/social.js 的 inviteCount）。
+  // 朋友從 /s?iv=代號 進來、第一次登入（Google 或 Apple）並取好暱稱就算一位（伺服器算，見 web/social.js 的 inviteCount）。
   // 放映廳是一張固定的圖（/invite-hall.jpg），頭像照座位的位置疊上去；朋友那一邊只看得到坐了幾位，不說是誰
   /** seats：每個座位坐了誰（null = 有人坐，但不說是誰）；top：銀幕上的字 */
   inviteHall(seats: ({ name: string; color: string; emoji?: string; ph?: string } | null)[], top: string, label: string): string {
@@ -1856,7 +1856,7 @@ class App {
             <button class="pf-btn" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}>複製連結</button>
             <button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button>
           </div>
-          <p class="hint">朋友從你的連結進來，第一次用 Google 登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <button class="iv-code" aria-label={`複製邀請代號 ${r.code}`} onTap={async () => { useEvent("ivshare"); Pasteboard.copy(r.code); await this.ui.toast("已複製邀請代號"); }}>{r.code}<i class="ic-em" aria-hidden="true">{lucide("copy", 14)}</i></button></p>
+          <p class="hint">朋友從你的連結進來，第一次登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <button class="iv-code" aria-label={`複製邀請代號 ${r.code}`} onTap={async () => { useEvent("ivshare"); Pasteboard.copy(r.code); await this.ui.toast("已複製邀請代號"); }}>{r.code}<i class="ic-em" aria-hidden="true">{lucide("copy", 14)}</i></button></p>
         </div>
         <Section title="坐滿後會多這些">
           {INVITE_PERKS.map(([ic, t, d], i) => <button class="item me-perk tap" onTap={() => { if (t === "主題色" && r.n >= r.theme) this.go(() => this.themeView()); else this.unlockOpen(i, true); }}><span class="me-perk-i" aria-hidden="true">{lucide(ic, 20)}</span><div><b>{t}</b><span>{t === "主題色" ? (r.n >= r.theme ? "已經先開放給你了" : `${d}；滿 ${r.theme} 位就先開放`) : d}</span></div><i class="cv r" aria-hidden="true" /></button>)}
@@ -2199,7 +2199,7 @@ class App {
   }
   /** 個人頁上的入口：還差幾位、進度條 */
   inviteCard(u: Profile): string {
-    if (!IS_WEB || (globalThis as any).__shell || u.hidden || u.inv === undefined) return ""; // App 版先不放（邀請只算用 Google 註冊的人，App 裡還沒試過）；伺服器還沒更新就先不放
+    if (!IS_WEB || (globalThis as any).__shell || u.hidden || u.inv === undefined) return ""; // App 版先不放（App 裡還沒試過）；伺服器還沒更新就先不放
     this.inviteTip();
     const n = Math.min(u.inv, 10);
     return (

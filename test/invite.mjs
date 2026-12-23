@@ -36,9 +36,6 @@ eq("通知頁有這一則、寫第幾位", await call(A, "activity").then((r) =>
 eq("取過暱稱再存一次不會重算", [(await setName(B, "小美", { iv: code })).inv, (await call(A, "invite")).n], [undefined, 1]);
 eq("名單有暱稱、沒有帳號識別碼", await call(A, "invite").then((r) => [r.list.map((x) => x.name), JSON.stringify(r.list).includes("uid")]), [["小美"], false]);
 
-const appleOne = await login("apple-one");
-kv.set("lm:" + (await sha("片刻|apple-one")), { main: "apple", alt: "" });
-eq("用 Apple 註冊的不算", [(await setName(appleOne, "蘋果", { iv: code })).inv, (await call(A, "invite")).n], [undefined, 1]);
 const X = await login("x");
 await setName(X, "先來的", {});
 eq("沒帶邀請代號的不算", (await call(A, "invite")).n, 1);
@@ -86,5 +83,10 @@ await call(A, "wipe");
 eq("邀請人刪帳號：不再記得他邀請過誰", db.prepare("SELECT COUNT(*) AS c FROM invites WHERE by = ?").get(await sha("片刻|a")).c, 0);
 const again = await setName(A, "光光回來"); void again;
 eq("邀請人刪掉重來：從 0 開始、不是會員", await call(A, "invite").then((r) => [r.n, r.mem]), [0, 0]);
+const appleOne = await login("apple-one"), appleBy = await login("apple-by");
+kv.set("lm:" + (await sha("片刻|apple-one")), { main: "apple", alt: "" });
+await setName(appleBy, "邀蘋果的");
+const appleCode = (await call(appleBy, "invite")).code;
+eq("用 Apple 註冊的也算一位", [(await setName(appleOne, "蘋果", { iv: appleCode })).inv.n, (await call(appleBy, "invite")).n], [1, 1]);
 console.log(bad ? `\n${bad} 項不對` : "\n全部通過");
 process.exit(bad ? 1 : 0);
