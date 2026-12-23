@@ -2,7 +2,7 @@ import AuthenticationServices
 import Capacitor
 import UIKit
 
-/// App 的主畫面：多掛一個自己寫的登入外掛（網頁那一端是 web/shim.ts 的 capPlugin("SignIn")），並顧好整頁的位置。
+/// App 的主畫面：多掛兩個自己寫的外掛：登入、加入行事曆（網頁那一端是 web/shim.ts 的 capPlugin("SignIn")、capPlugin("CalendarSheet")），並顧好整頁的位置。
 /// 網頁只捲裡面的 #root、整頁固定不動（src/ui.ts 的 html.boxed），所以整頁的位置除了打字時，永遠該是 0：
 /// 鍵盤收起來、切回 App 之後沒有歸位的話，底部的頁籤列會浮在畫面中間，在這裡直接推回去
 class MainViewController: CAPBridgeViewController {
@@ -10,6 +10,7 @@ class MainViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SignInPlugin())
+        bridge?.registerPluginInstance(CalendarPlugin())
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
         center.addObserver(self, selector: #selector(keyboardDidHide), name: UIResponder.keyboardDidHideNotification, object: nil)

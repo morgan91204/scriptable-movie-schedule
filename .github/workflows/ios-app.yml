@@ -18,10 +18,14 @@ on:
         required: false
         default: ""
       runner:
-        description: 用哪一種 Mac 機器（Apple 晶片的排不到時改用 Intel）
+        description: 用哪一種 Mac 機器（xcode-27 排不到時才改用 macos-26；2027 年 4 月起 Apple 只收 Xcode 27 以上建置的）
         type: choice
-        options: [macos-15, macos-15-intel]
-        default: macos-15
+        options: [xcode-27, macos-26, macos-26-intel]
+        default: xcode-27
+      quick:
+        description: 只編譯和截圖（不做上架檢查）
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -29,16 +33,17 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
-    timeout-minutes: 45
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 選用最新的 Xcode
+      - name: 選用最新的正式版 Xcode
         run: |
-          LATEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          # Xcode_27.3.app 這種名字可能是連到候選版、測試版的捷徑：照真正的資料夾名稱排除
+          LATEST=$(for a in /Applications/Xcode_*.app; do realpath "$a"; done | sort -uV | grep -viE 'beta|candidate|_rc' | tail -1)
           [ -n "$LATEST" ] && sudo xcode-select -s "$LATEST"
           xcodebuild -version
       - name: 準備網頁內容並同步到 iOS 專案
@@ -61,18 +66,30 @@ jobs:
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
           ls "$APP" | grep -E "public|PrivacyInfo|Assets.car|capacitor.config.json" || true
-          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | grep -v -i "plus\|max\|se" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | grep -v -i "plus\|max\|se" | tail -1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
           echo "模擬器：$UDID"
           xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
           xcrun simctl install "$UDID" "$APP"
-          mkdir -p "$RUNNER_TEMP/shots"
-          xcrun simctl launch "$UDID" com.movietimetw.app
-          sleep 5;  xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/01-launch.png"
-          sleep 25; xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/02-home.png"
-          xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "App"' --style compact 2>/dev/null | grep -iE "error|blocked|denied|cors|⚡️" | tail -40 || true
+          SHOTS="$RUNNER_TEMP/shots"; OUT="$RUNNER_TEMP/app-out.txt"; ERR="$RUNNER_TEMP/app-err.txt"
+          mkdir -p "$SHOTS"
+          xcrun simctl launch --stdout="$OUT" --stderr="$ERR" "$UDID" com.movietimetw.app
+          # 雲端的模擬器有時很慢：等到畫面真的有東西（狀態列以下不只一種顏色）再拍，最多 5 分鐘
+          drawn() {
+            sips -Z 200 -s format bmp "$1" --out "$RUNNER_TEMP/t.bmp" >/dev/null
+            python3 -c 'import struct,sys;b=open(sys.argv[1],"rb").read();o=struct.unpack("<I",b[10:14])[0];w,h=struct.unpack("<ii",b[18:26]);n=struct.unpack("<H",b[28:30])[0]//8;r=(w*n+3)//4*4;h=abs(h);c={bytes(x//16 for x in b[o+y*r+q*n:o+y*r+q*n+3]) for y in range(h//10,h*8//10) for q in range(w)};print("顏色數",len(c));sys.exit(len(c)<12)' "$RUNNER_TEMP/t.bmp"
+          }
+          OK=0
+          for i in $(seq 30); do
+            sleep 8; xcrun simctl io "$UDID" screenshot "$SHOTS/01-launch.png" 2>/dev/null
+            if drawn "$SHOTS/01-launch.png"; then OK=1; echo "第 $i 次截圖有畫面（$(date -u +%T)）"; break; fi
+          done
+          sleep 25; xcrun simctl io "$UDID" screenshot "$SHOTS/02-home.png" 2>/dev/null
+          echo "── App 印出的訊息"; tail -c 6000 "$OUT" "$ERR" | cut -c1-400 || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "App|WebContent" || true
+          [ "$OK" = 1 ] || { echo "::error::模擬器開了 App，等很久還是空白畫面"; exit 1; }
       - name: 檢查上架用的建置（封存，不簽署）
-        if: ${{ !inputs.upload }}
+        if: ${{ !inputs.upload && !inputs.quick }}
         run: |
           cd ios-app/ios/App
           set -o pipefail
