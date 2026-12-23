@@ -1735,8 +1735,7 @@ class App {
     const email = String((sy.email && sy.email()) || "");
     return (
       <>
-        <Section title="帳號"><Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} /></Section>
-        {rows ? <Section title="隱私">{rows}</Section> : null}
+        <Section title="帳號與隱私"><Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} />{rows}</Section>
         {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" subtitle="處理回饋、貼文與帳號" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
       </>
     );
@@ -2515,7 +2514,7 @@ class App {
     const shareNote = { id: 0, x: e.x || "", sp: 0, s: e.s, at: e.at, mine: own ? 1 : 0, by: own ? undefined : by } as ReviewNote;
     const day = this.dayShort(e.seen), withWho = withLabel(e);
     const parts = [day || (own ? "沒有日期" : ""), placeLabel(e), withWho].filter(Boolean);
-    if (!parts.length) parts.push(`${noteDate(e.at)}記錄`);
+    if (!parts.length) parts.push(`${noteDate(e.at)} 記錄`);
     const pn = e.x ? Math.max(1, e.pn || 0) : 0;
     const marks = [(e.vn || 0) > 1 ? `看過 ${e.vn} 次` : "", pn ? `${BUBBLE}${pn}` : "", e.gn ? `🎁 ${e.gn}` : "", e.priv ? "\u0001" : ""].filter(Boolean);
     const say = `《${e.title}》${e.s ? `，${e.s} 分` : ""}${pn ? `，${pn} 則貼文` : ""}${e.gn ? `，${e.gn} 件特典` : ""}`;
@@ -2537,7 +2536,7 @@ class App {
       </div>
     );
   }
-  /** 個人頁「看過」、貼文清單上的一張：共用的貼文卡（postCardU）。只有評分、只標看過的也用這張（沒有內文那一段）。
+  /** 貼文清單上的一張：共用的貼文卡（postCardU）。只有評分、只標看過的也用這張（沒有內文那一段）。
    *  c、p 有給才顯示數字（個人頁上的沒有另外查）。own = 自己的：點片名那一列到「我的紀錄」，別人的到電影頁 */
   voteMem: Record<string, { p: number; my: number }> = {}; // 在個人頁、貼文清單上按過推噓的那幾則（清單上的數字沒有「我按了哪一個」）
   postCard(p: { k: string; fid?: string; title: string; s: number; x: string; sp?: number; at: number; f1?: number; id?: number; c?: number; p?: number; ed?: number; hidden?: number; priv?: number; ph?: string[]; seen?: string; loc?: string; how?: string[]; w?: { name: string; go?: number; me?: number }[]; wn?: number }, thumb: { src: string; url?: string; pending?: boolean } | undefined, own: boolean, share: boolean, by?: { name: string; color: string; emoji?: string; ph?: string; mb?: number }): string {
@@ -2665,10 +2664,10 @@ class App {
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => this.openPeople()}>{PERSON_ADD}</button>
           </div>
         </Section>
-        {user ? this.inviteCard(user) : null}
-        {me.meets && this.meetOk() ? <Section><Item icon="🎟" title="揪人看" subtitle={`${me.meets} 次進行中`} onTap={() => this.go(() => this.meetListView(), "讀取中…")} /></Section> : null}
         {this.meShortcuts(me.counts && me.counts.gifts ? me.counts.gifts : 0)}
+        {me.meets && this.meetOk() ? <Section><Item icon="🎟" title="揪人看" subtitle={`${me.meets} 次進行中`} onTap={() => this.go(() => this.meetListView(), "讀取中…")} /></Section> : null}
         {await this.badgeRow()}
+        {user ? this.inviteCard(user) : null}
         {body}
       </>
     , user ? user.name : "");
@@ -3710,11 +3709,11 @@ class App {
           </Section>
         ) : null}
         {list.length ? (
-          <section class="sec disc full">
-            <h2 class="sec-title">{`看過（${p.counts ? p.counts.films : list.length}）`}</h2>
-            <div class="po-list">{list.map((e) => this.postCard(e, pThumb(e.k), !!p!.self, !!p!.self || !p!.private, p!.user))}</div>
-            {list.length >= 50 ? <p class="hint">只列最近 50 筆。</p> : null}
-          </section>
+          <Section title={`看過（${p.counts ? p.counts.films : list.length}）`}>
+            {/* 跟自己的個人頁同一種列：一部片一列；貼文的內容從上面的「貼文」數字進去看 */}
+            <div class="en-list">{list.map((e) => this.filmRow(e, () => (p!.self ? this.go(() => this.entryView(e.title, e)) : this.openTitle(e.title, e.fid)), pThumb(e.k), !!p!.self, !!p!.self || !p!.private, p!.user))}</div>
+            {p.counts && p.counts.films > list.length ? <Item title="看更多看過的片" onTap={() => this.go(() => this.profileListView(p!.self ? "" : u.name, "films"), "讀取中…")} /> : null}
+          </Section>
         ) : <Section title={`看過（${p.counts ? p.counts.films : list.length}）`}><Note text="還沒有公開的紀錄。" /></Section>}
         {this.visitorCard()}
         {this.cardDlgs()}
@@ -8632,11 +8631,21 @@ class App {
           <Item icon="👤" title="收藏影人" right={(this.settings.favPeople || []).length ? `${(this.settings.favPeople || []).length} 位` : "還沒有"} onTap={() => { this.favPplQuery = ""; this.go(() => this.favPeopleView(), "讀取影人…"); }} />
           <Item icon="🏢" title="收藏發行商" right={(this.settings.favIssuers || []).length ? `${(this.settings.favIssuers || []).length} 家` : "還沒有"} onTap={() => { this.issuerQuery = ""; this.go(() => this.issuerManageView(), "讀取發行商…"); }} />
         </Section>
-        <Section title="首頁">
+        <Section title="首頁與通知">
           <Item icon="🎞" title="首頁的電影海報" right={RAIL_LABEL[this.homeRail()]} onTap={() => { this.railDraft = null; this.go(() => this.homeRailView(), "讀取中…"); }} />
-        </Section>
-        <Section title="通知">
           {await this.notifyLink()}
+        </Section>
+        <Section title="行程與導航" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
+          {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
+          {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
+          <Item sw={!this.settings.calPlain} icon="🏷" title="行程名稱加《》" subtitle={this.settings.calPlain ? "例：片名" : "例：《片名》"} chevron={false} onTap={() => { this.settings.calPlain = !this.settings.calPlain; saveSettings(this.settings); }} />
+          <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
+          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒記一筆" subtitle="加入行程的場次演完後，在首頁提醒你記下這一場" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
+          <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} onTap={() => this.go(() => this.mapsView())} />
+          {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
+          {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
+            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、文章開 Safari；預告開 YouTube App，沒裝的話也用 Safari" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
+          ) : null}
         </Section>
         {IS_WEB ? (
           <Section title="資料">
@@ -8644,20 +8653,6 @@ class App {
             <Item icon="📤" title="匯出我的資料" subtitle="做成 Letterboxd 的匯入檔，或一份完整備份" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.exp = null; this.go(() => this.exportView()); }} />
           </Section>
         ) : null}
-        <Section title="加入行事曆">
-          {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
-          {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
-          <Item sw={!this.settings.calPlain} icon="🏷" title="行程名稱加《》" subtitle={this.settings.calPlain ? "例：片名" : "例：《片名》"} chevron={false} onTap={() => { this.settings.calPlain = !this.settings.calPlain; saveSettings(this.settings); }} />
-          <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
-          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒記一筆" subtitle="加入行程的場次演完後，在首頁提醒你記下這一場" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
-        </Section>
-        <Section title="開啟方式" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
-          <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} onTap={() => this.go(() => this.mapsView())} />
-          {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
-          {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
-            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、文章開 Safari；預告開 YouTube App，沒裝的話也用 Safari" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
-          ) : null}
-        </Section>
         <Section title="支援與關於">
           <Item icon="💬" title="意見回饋" subtitle={fbNew ? "站長回覆你了，點進來看" : ""} right={fbNew ? "● 新回覆" : ""} onTap={() => { this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }} />
           <Item icon="📝" title="更新內容" right={this.logUnread() ? "● 新" : ""} onTap={() => this.openLog()} />

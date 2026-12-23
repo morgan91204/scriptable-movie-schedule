@@ -1520,6 +1520,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rc-empty{padding:12px var(--inset);font-size:var(--t-sub2);color:var(--fg2)}
 .rc-del{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:0 var(--inset);color:var(--red-t);font-size:var(--t-call);font-weight:600}
 .rc-which{display:flex;flex-wrap:wrap;gap:var(--gap-s);padding:12px var(--inset);border-bottom:1px solid var(--line)}
+.en-list+.item{border-top:1px solid var(--line)}
 .dy{display:flex;gap:12px;padding:11px var(--inset)}
 .dy+.dy{border-top:1px solid var(--line)}
 .dy-b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
