@@ -2,10 +2,39 @@ import AuthenticationServices
 import Capacitor
 import UIKit
 
-/// App 的主畫面：多掛一個自己寫的登入外掛（網頁那一端是 web/shim.ts 的 capPlugin("SignIn")）
+/// App 的主畫面：多掛一個自己寫的登入外掛（網頁那一端是 web/shim.ts 的 capPlugin("SignIn")），並顧好整頁的位置。
+/// 網頁只捲裡面的 #root、整頁固定不動（src/ui.ts 的 html.boxed），所以整頁的位置除了打字時，永遠該是 0：
+/// 鍵盤收起來、切回 App 之後沒有歸位的話，底部的頁籤列會浮在畫面中間，在這裡直接推回去
 class MainViewController: CAPBridgeViewController {
+    private var keyboardUp = false
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SignInPlugin())
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
+        center.addObserver(self, selector: #selector(keyboardDidHide), name: UIResponder.keyboardDidHideNotification, object: nil)
+        center.addObserver(self, selector: #selector(settle), name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(statusBarTapped), name: .capacitorStatusBarTapped, object: nil)
+    }
+
+    @objc private func keyboardWillShow() {
+        keyboardUp = true
+    }
+
+    @objc private func keyboardDidHide() {
+        keyboardUp = false
+        settle()
+    }
+
+    /// 整頁推回原位（鍵盤開著、或兩指放大時不動）
+    @objc private func settle() {
+        guard !keyboardUp, let scroll = webView?.scrollView, scroll.zoomScale <= scroll.minimumZoomScale + 0.01, scroll.contentOffset != .zero else { return }
+        scroll.setContentOffset(.zero, animated: false)
+    }
+
+    /// 點螢幕最上面的狀態列：回到頁面頂端（系統只會捲整頁，現在捲的是裡面的 #root，要自己來）
+    @objc private func statusBarTapped() {
+        webView?.evaluateJavaScript("window.__toTop&&window.__toTop()")
     }
 }
 

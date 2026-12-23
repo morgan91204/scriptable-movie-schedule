@@ -212,6 +212,9 @@ const API_BASE = (() => { const b = String((window as unknown as { __API_BASE?: 
 const SHELL = !!API_BASE && location.hostname === "localhost"; // capacitor://localhost
 (window as unknown as { __shell: boolean }).__shell = SHELL;
 if (SHELL) document.documentElement.classList.add("shell");
+// iPhone 的 App 和主畫面版：整頁不捲、只捲 #root（src/ui.ts 的 html.boxed）。WebKit 的毛病：整頁捲動時，固定在底部的頁籤列會跟著內容被捲走；
+// 整頁沒有東西可以捲，就不會跑掉。用 Safari 分頁開的照舊整頁捲（網址列才會收起來）
+if (SHELL || ((navigator as any).standalone === true && navigator.maxTouchPoints > 0)) document.documentElement.classList.add("boxed");
 const ON_SERVER = /^\/(api\/|img\/|og\/|version\.json|s[/?]|s$)/;
 {
   const raw = window.fetch.bind(window);

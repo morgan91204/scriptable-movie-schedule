@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-1605
+// @movie-schedule-app 電影行程 v2026.12.23-1611
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -289,6 +289,12 @@ var CSS = `
 html,body{margin:0;background:var(--bg);color:var(--fg);font:var(--t-call)/1.4 var(--font);-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left}
 .page{min-height:100vh;display:flex;flex-direction:column}
+/* iPhone 的 App 和主畫面版（web/shim.ts 決定）：整頁固定不動，只捲 #root，固定在底部的東西才不會被捲走。
+   #root 要有 position:relative，裡面用 absolute 擺的東西才會跟著捲、不會露到外面 */
+html.boxed,html.boxed body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.boxed #root{position:relative;height:100%;overflow-x:hidden;overflow-y:auto}
+html.boxed .page{min-height:100%}
+html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.boxed:has(.mb-full) #root{overscroll-behavior-y:none}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
  background:var(--bar);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
 .back{display:flex;align-items:center;gap:4px;color:var(--accent);font-size:var(--t-body);padding:6px 8px 6px 0;min-width:64px;white-space:nowrap}
@@ -2608,6 +2614,15 @@ var SHELL = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <style>${CSS}</style></head><body><div id="root"></div>
 <script>
 window.__pending=null;
+// 只捲 #root 的時候（html.boxed）：把 window 的捲動位置、捲動、捲動事件都接到 #root，其他程式照舊用 window.scrollY／scrollTo／scroll 事件
+window.__box=document.documentElement.classList.contains('boxed')?document.getElementById('root'):null;
+window.__home=function(){}; // 整頁被鍵盤推歪時推回原位（只有 boxed 有作用：整頁本來就該停在 0）
+(function(){var b=window.__box;if(!b)return;var raw=window.scrollTo.bind(window),y={configurable:true,get:function(){return b.scrollTop;}};
+  Object.defineProperty(window,'scrollY',y);Object.defineProperty(window,'pageYOffset',y);
+  window.scrollTo=window.scroll=function(x,t){if(x&&typeof x==='object')b.scrollTo(x);else b.scrollTo(0,t||0);};
+  b.addEventListener('scroll',function(){window.dispatchEvent(new Event('scroll'));},{passive:true});
+  window.__home=function(){raw(0,0);};
+  window.__toTop=function(){b.scrollTo({top:0,behavior:'smooth'});};})(); // App：點螢幕最上面的狀態列（ios-app 的 MainViewController 呼叫）
 // 記錄特典的海報牆：換語言（g）時，只改每一格要不要顯示，不重畫整頁。換到別的語言時，已經選的還是算數（上面會寫已選幾張），只是暫時看不到
 window.__gw=function(g){var w=document.getElementById('gw');if(!w)return;w.setAttribute('data-g',g);
   var lv=document.getElementById('gw-lang-v');if(lv)lv.value=g;var ls=document.querySelectorAll('#gw-langs .gw-l');for(var q=0;q<ls.length;q++){var on=ls[q].getAttribute('data-g')===g;ls[q].classList.toggle('on',on);ls[q].setAttribute('aria-checked',on?'true':'false');}
@@ -2786,7 +2801,7 @@ document.addEventListener('click',function(e){
 function scrollKeep(to){window.scrollTo(0,to);if(to>0){var again=function(){if(Math.abs(window.scrollY-to)>2)window.scrollTo(0,to);};
   (window.requestAnimationFrame||setTimeout)(again);setTimeout(again,120);}}
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(_){} // 位置由我們自己還原，瀏覽器不要插手
-var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}var h=document.querySelector('.hero-title'),bt=document.querySelector('.bar-title');if(!h||!bt||!('IntersectionObserver' in window))return;bt.classList.add('lead');leadIO=new IntersectionObserver(function(es){bt.classList.toggle('lead',es[0].isIntersecting)},{rootMargin:'-64px 0px 0px 0px'});leadIO.observe(h)}
+var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}var h=document.querySelector('.hero-title'),bt=document.querySelector('.bar-title');if(!h||!bt||!('IntersectionObserver' in window))return;bt.classList.add('lead');leadIO=new IntersectionObserver(function(es){bt.classList.toggle('lead',es[0].isIntersecting)},{root:window.__box,rootMargin:'-64px 0px 0px 0px'});leadIO.observe(h)}
 // 可左右滑的選項列：第一次出現時把選中的那一顆捲到中間；之後記住使用者滑到哪裡（用這一列的內容當記號），
 // 重畫時留在原本的位置——不然滑到右邊點了一個日期，中間經過「讀取中」再畫回來，整列又跳回最左邊。
 // 只有選中的全都不在畫面上（例如按了「回到最新」）才捲過去
@@ -2824,7 +2839,7 @@ function stripSync(){var hw=document.querySelector('.hwk-row'),hp=hw?stripPos['h
 })();
 // 清單底下的「自動載入更多」：快滑到它（還差 900px）就自動觸發一次，不用使用者按
 var moreSeen=null;function autoMore(){var el=document.querySelector('.auto-more');if(!el||!window.IntersectionObserver)return;if(moreSeen)moreSeen.disconnect();
-  moreSeen=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting&&!es[i].target.dataset.fired){es[i].target.dataset.fired='1';es[i].target.click();}},{rootMargin:'900px 0px'});moreSeen.observe(el);}
+  moreSeen=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting&&!es[i].target.dataset.fired){es[i].target.dataset.fired='1';es[i].target.click();}},{root:window.__box,rootMargin:'900px 0px'});moreSeen.observe(el);}
 // 資料列右邊的內容（發行公司、票房）一行放不下時：字體一點一點縮小到放得下為止（最小 10px；再放不下才換行）
 // 清單的片名最多兩行：放不下時字體一點一點縮小到放得下（最小 12px）；還是放不下就放寬到三行
 function fitTitles(){var a=document.querySelectorAll('.item:not(.kv) .title');for(var i=0;i<a.length;i++){var el=a[i],size=16;el.style.fontSize='';el.style.webkitLineClamp='';
@@ -2974,6 +2989,7 @@ document.addEventListener('focusout',function(){var p=document.querySelector('.p
   // 這裡就硬捲一下、把頁籤列拿掉再放回來，滑到最底就會抖一下；等捲動停了還歪著再修
   function fix(){if(typing()||!off())return;
     if(touching||Date.now()-lastScroll<700){clearTimeout(later);later=setTimeout(fix,700);return;}
+    if(window.__box){window.__home();return;}
     var y=window.scrollY;window.scrollTo(0,y+1);window.scrollTo(0,y);
     // 頁面短到捲不動時上面那一下沒有效果：把固定在底部的頁籤列重新排一次
     var tb=document.querySelector('.tabbar');if(tb){tb.style.display='none';void tb.offsetHeight;tb.style.display='';}}
