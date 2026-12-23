@@ -2289,6 +2289,9 @@ body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 
 .done-ok{color:var(--green,#34c759);font-size:var(--t-foot);font-weight:600;margin-bottom:4px}
 .done-t{font-size:var(--t-h3);font-weight:700;line-height:1.3;margin-bottom:4px}
 .done-l{color:var(--fg2);font-size:var(--t-sub);line-height:1.45}
+.dnd-tip{padding:14px var(--inset);font-size:var(--t-sub);line-height:1.5}
+.dnd-tip p{margin:0;color:var(--fg2)}
+.dnd-tip ol{margin:var(--gap-s) 0;padding-left:1.4em}
 .clap{display:block;width:54px;height:50px;margin:0 auto 14px;color:var(--fg2);overflow:visible}
 .clap-body{fill:var(--card)}
 .clap-stripe{stroke:var(--bg)}

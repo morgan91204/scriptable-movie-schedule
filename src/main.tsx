@@ -90,10 +90,12 @@ const logHash = (t: string): string => { let h = 5381; for (let i = 0; i < t.len
 /** 貼文輸入框空著時給的開頭範例（點了放進輸入框接著寫） */
 const NOTE_STARTERS = ["最喜歡的是", "看完以後一直想到", "會推薦給喜歡"];
 
+/** iPhone 行程備註最上面的一行：進場前把勿擾開到這個行程結束（勿擾的「⋯」選單只看得到 iPhone 內建行事曆的行程，所以 Google 日曆那份不帶） */
+const DND_NOTE = "進場前：打開控制中心 → 專注模式 → 勿擾模式旁的「⋯」→「直到下一個行程結束」，散場會自動關";
 /** Google 日曆「新增活動」的編輯頁（網頁版）：內容先填好，使用者可以先改再儲存 */
 function googleCalUrl(ev: CalendarEvent): string {
   const at = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const q = [["action", "TEMPLATE"], ["text", ev.title], ["dates", `${at(ev.startDate)}/${at(ev.endDate)}`], ["location", ev.location], ["details", ev.notes.slice(0, 1500)]];
+  const q = [["action", "TEMPLATE"], ["text", ev.title], ["dates", `${at(ev.startDate)}/${at(ev.endDate)}`], ["location", ev.location], ["details", ev.notes.replace(DND_NOTE + "\n", "").slice(0, 1500)]];
   return "https://calendar.google.com/calendar/render?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 }
 
@@ -10454,6 +10456,7 @@ class App {
     ev.endDate = end;
     ev.location = [cinemaLabel(p.cinema.name), p.address].filter(Boolean).join(" ");
     ev.notes = [
+      webIOS() ? DND_NOTE : "",
       `影城：${cinemaLabel(p.cinema.name)}`,
       p.address ? `地址：${p.address}` : "",
       `版本：${p.version.label}`,
@@ -10504,6 +10507,14 @@ class App {
           {IS_WEB ? <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent onTap={() => this.openStub(this.stubOfPick(p))} /> : null}
         </Section>
         {this.settings.afterOff || !this.sync() ? null : <p class="hint">看完後，首頁會提醒你記下這一場。</p>}
+        {/* 只有 iPhone、加到 Apple 行事曆的才放：勿擾可以開到行程結束，散場自動關 */}
+        {ios && !google ? <Section title="看電影時開勿擾">
+          <div class="dnd-tip">
+            <p>行程存好後，進場前這樣開，散場會自動關：</p>
+            <ol><li>從螢幕右上角往下滑，打開控制中心</li><li>點「專注模式」，再點勿擾模式旁的「⋯」</li><li>選「直到下一個行程結束」，確認下面寫的是這部片</li></ol>
+            <p>這幾步也寫在行程的備註裡。</p>
+          </div>
+        </Section> : null}
         {this.bookingButtons(p)}
         <Button label="再新增一部" onTap={() => this.home()} />
       </Page>
