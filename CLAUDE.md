@@ -139,7 +139,7 @@
   - 會員圖卡三款（膠卷、拍立得、燈箱）在 `web/shim.ts` 的 `memberPoster`，跟徽章「午夜藍」的配色一起放在 `tonePick`；最下面那一列跟其他圖卡共用 `cardFoot`。
   - 主題色五款（`APP_COLORS`，顏色在 `src/ui.ts` 的 `[data-theme]`）：新畫面的強調色一律用 `--accent`、`--accent-bg`、`rgba(var(--accent-rgb),…)`，不可以寫死藍色，不然換了主題色會漏掉；只存在這台裝置，圖卡不跟著換。
   - 放映廳是固定的圖（`web/public/invite-hall.jpg`），座位位置在 `HALL_SEATS`，換圖要一起改；銀幕上的字在深淺色模式都用深色。
-  - LINE、Instagram、Facebook、Threads 的內建瀏覽器不能用 Google 登入：LINE 用 `openExternalBrowser=1` 轉到瀏覽器，其他的請使用者自己用瀏覽器打開（`inAppName`）。手機 App 版不能登入，不放邀請入口。
+  - LINE、Instagram、Facebook、Threads 的內建瀏覽器不能用 Google 登入：LINE 用 `openExternalBrowser=1` 轉到瀏覽器，其他的請使用者自己用瀏覽器打開（`inAppName`）。iOS App 也有邀請入口（2026-12-23 起；朋友點的連結開網頁版）；App 用到的站內圖檔由 `ios-app/prepare.mjs` 照程式裡寫到的路徑一起打包。
 - 揪人看（使用者定的，2026-12）：揪的人挑 1～5 場傳連結（`/s?mt=10 碼代號`），朋友勾能去的，揪的人選一場決定，同一個連結變成結果。規則都在 `web/meet.js`（測試 `test/meet.mjs`），畫面在 `src/main.tsx` 的 `meetFormView`（揪的人）、`meetView`（朋友、結果、決定後）、`meetPickView`。
   - 揪的人要登入、有暱稱；朋友不用登入，填名字就能回覆。大家看得到誰勾了哪一場，頁面上一定先說明。由揪的人決定，不自動選；畫面要寫「決定不等於訂到票」。
   - 從揪人來的人第一次登入並取好暱稱，算揪的人邀請到一位（沿用邀請規則，`inviteHold`）；回覆送出後才放「我也要揪人」「記下看過的片」。

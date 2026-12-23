@@ -2220,7 +2220,7 @@ class App {
   }
   /** 個人頁上的入口：還差幾位、進度條 */
   inviteCard(u: Profile): string {
-    if (!IS_WEB || (globalThis as any).__shell || u.hidden || u.inv === undefined) return ""; // App 版先不放（App 裡還沒試過）；伺服器還沒更新就先不放
+    if (!IS_WEB || u.hidden || u.inv === undefined) return ""; // 伺服器還沒更新就先不放
     this.inviteTip();
     const n = Math.min(u.inv, 10);
     return (

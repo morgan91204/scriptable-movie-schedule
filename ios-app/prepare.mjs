@@ -12,7 +12,14 @@ const SITE = "https://movietimetw.com";
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const f of ["app.js", "icon-180.png", "icon-192.png", "tmdb.svg"]) fs.copyFileSync(path.join(pub, f), path.join(out, f));
+// 程式和首頁裡寫到的站內圖檔（"/invite-hall.jpg" 這種）一律跟著打包，新增圖片不用再改這裡；檔案不在 web/public/ 就停下來，不要包出破圖的 App
+const used = ["app.js", "index.html"].flatMap((f) => [...fs.readFileSync(path.join(pub, f), "utf8").matchAll(/["'`(]\/([\w-]+\.(?:jpe?g|png|webp|svg|gif))\b/g)].map((m) => m[1]));
+const files = [...new Set(["app.js", "icon-180.png", "icon-192.png", "tmdb.svg", ...used])];
+for (const f of files) {
+  if (!fs.existsSync(path.join(pub, f))) throw new Error(`程式用到 /${f}，但 web/public/ 沒有這個檔`);
+  fs.copyFileSync(path.join(pub, f), path.join(out, f));
+}
+console.log("一起打包：" + files.join("、"));
 
 let html = fs.readFileSync(path.join(pub, "index.html"), "utf8");
 const must = (ok, what) => { if (!ok) throw new Error("web/public/index.html 的格式變了，找不到：" + what); };
@@ -29,14 +36,17 @@ fs.writeFileSync(path.join(out, "index.html"), html);
 // 分享圖卡、觀影紀念票的字型（思源黑體，SIL OFL）：跟 build.sh 放到網站 /fonts/ 的是同一份
 const nst = path.join(here, "node_modules", "@fontsource", "noto-sans-tc");
 fs.mkdirSync(path.join(out, "fonts", "nst"), { recursive: true });
-let css = "";
-for (const w of [400, 600, 700]) {
-  for (const f of fs.readdirSync(path.join(nst, "files"))) if (new RegExp(`^noto-sans-tc-.*-${w}-normal\\.woff2$`).test(f)) fs.copyFileSync(path.join(nst, "files", f), path.join(out, "fonts", "nst", f));
-  css += fs.readFileSync(path.join(nst, `${w}.css`), "utf8");
+// nst9.css 是疊在圖片上的大標題（放映廳銀幕、會員頁；src/main.tsx 的 imgFont）
+for (const [name, weights] of [["nst.css", [400, 600, 700]], ["nst9.css", [900]]]) {
+  let css = "";
+  for (const w of weights) {
+    for (const f of fs.readdirSync(path.join(nst, "files"))) if (new RegExp(`^noto-sans-tc-.*-${w}-normal\\.woff2$`).test(f)) fs.copyFileSync(path.join(nst, "files", f), path.join(out, "fonts", "nst", f));
+    css += fs.readFileSync(path.join(nst, `${w}.css`), "utf8");
+  }
+  css = css.replace(/url\(\.\/files\//g, "url(/fonts/nst/").replace(/, url\([^)]*\.woff\)[^;]*/g, "");
+  must(!/\.woff\)/.test(css) && /url\(\/fonts\/nst\//.test(css), "字型 CSS 的網址");
+  fs.writeFileSync(path.join(out, "fonts", name), css);
 }
-css = css.replace(/url\(\.\/files\//g, "url(/fonts/nst/").replace(/, url\([^)]*\.woff\)[^;]*/g, "");
-must(!/\.woff\)/.test(css) && /url\(\/fonts\/nst\//.test(css), "字型 CSS 的網址");
-fs.writeFileSync(path.join(out, "fonts", "nst.css"), css);
 fs.copyFileSync(path.join(nst, "LICENSE"), path.join(out, "fonts", "OFL.txt"));
 
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
