@@ -196,8 +196,8 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .cv.ar.d::before{transform:translateY(-1.5px) rotate(-45deg)}
 .cv.ar.u::before{transform:translateY(1.5px) rotate(135deg)}
 .item .act .cv.ar{margin:0}
-.item .cv.chev,.mon-row .cv.chev,.me-inv .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
-.item .cv.chev::before,.mon-row .cv.chev::before,.me-inv .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
+.item .cv.chev,.item.me-perk>.cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);opacity:.55;flex:none}
+.item .cv.chev::before,.item.me-perk>.cv::before{width:8px;height:8px;border-width:2px}
 .ck{flex:none;display:block;position:relative;box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:1.8px solid var(--fg2);opacity:.55}
 .ck.on{background:var(--accent);border-color:var(--accent);opacity:1}
 .ck.pad{visibility:hidden}
@@ -1351,20 +1351,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .iv-from{margin-bottom:var(--gap-m)}
 .iv-more{display:flex;align-items:center;justify-content:center;width:100%;height:46px;border-top:1px solid var(--line);font-size:var(--t-sub);color:var(--accent)}
 /* 個人頁上的入口 */
-.me-inv{display:flex;align-items:center;gap:var(--inset);width:100%;margin-top:var(--gap-m);padding:12px var(--inset) 12px 12px;border-radius:14px;background:var(--card);color:var(--fg);text-align:left}
-.me-inv img{flex:none;display:block;width:64px;height:64px;border-radius:10px}
-.me-inv .mi-b{flex:1;min-width:0;display:flex;flex-direction:column}
-.me-inv b{font-size:var(--t-call);font-weight:600}
-.me-inv .mi-b>span{font-size:var(--t-foot);color:var(--fg2)}
-.me-inv .mi-bar{display:block;height:6px;margin-top:8px;border-radius:3px;background:var(--chip);overflow:hidden}
-.me-inv .mi-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6d7cff,#d94fa0,#ff7a59,#ffc45c)}
+.me-qs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:var(--inset) 4px}
+.me-qs+.item{border-top:1px solid var(--line)}
+.me-q{display:flex;flex-direction:column;align-items:center;color:var(--fg)}
+.me-q .mq-i{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-bottom:6px;border-radius:14px;background:var(--chip);color:var(--accent)}
+.me-q b{font-size:var(--t-foot);font-weight:600}
+.me-q .mq-s{font-size:var(--t-cap);color:var(--fg2)}
 .ac-mark.invite{background:#c2410c}
 /* 「我」頁的捷徑：一排三格（待看、特典、年度回顧），跟卡片同寬、同圓角 */
-.me-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-s);margin-top:var(--gap-m)}
-.me-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:96px;padding:12px 6px;border-radius:14px;background:var(--card);color:var(--fg)}
-.me-tile .mt-i{display:flex;align-items:center;justify-content:center;height:24px;color:var(--accent)}
-.me-tile b{font-size:var(--t-h3);font-weight:700;line-height:1.2}
-.me-tile>span:last-child{font-size:var(--t-foot);color:var(--fg2)}
 .pf-btn{text-align:center;flex:1 1 0;min-width:0;height:36px;padding:0 10px;border-radius:10px;background:var(--chip);color:var(--fg);font-size:var(--t-sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 窄螢幕（320）：數字和按鈕字縮一點才放得下 */
 @media (max-width:359px){.pf-top{gap:10px}.pf-top .av.big{width:64px;height:64px;font-size:30px}.pf-top .av.big.emo{font-size:36px}.pf-sos{gap:4px}.pf-so{width:26px;height:26px;border-radius:7px}.pf-stat b{font-size:var(--t-call)}.pf-btn{font-size:var(--t-sub2);padding-left:6px;padding-right:6px}}
@@ -1641,9 +1635,6 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 @media(prefers-color-scheme:dark){.bdg-first .bg{fill:#3568ee}.bdg-moon .bg{fill:#7560e8}.bdg-night .bg{fill:#2a4796}}
 .bdg-mon .bg{fill:var(--c)}
 @media(prefers-color-scheme:dark){.bdg-mon .bg{fill:var(--d)}}
-.mon-row{width:100%;padding:14px var(--inset);text-align:left;color:var(--fg);border-top:1px solid var(--line)}
-.mon-row:first-child{border-top:0}
-.mon-row .bdg-t{flex:1;min-width:0}
 .lg-film .sub.mon-h{color:var(--accent)}
 .bdg-m{--s:1.15;margin-left:.3em}
 .us-name .bdg-m,.pf-name .bdg-m{--s:1}
@@ -1651,8 +1642,6 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nm-b>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nm-b>i{flex:none;font-style:normal}
 .bdg-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-note);width:100%;padding:14px var(--inset);text-align:left;color:var(--fg)}
-.bdg-i{display:flex;align-items:center;gap:10px;min-width:0}
-.bdg-i>.bdg-s,.bdg-i>.bdg-ph{width:48px;height:48px}
 /* 會員頁 */
 .mb-card{position:relative;max-width:480px;margin:var(--gap-s) auto 0;border-radius:20px;overflow:hidden;background:#3a1238 url(/member-aura.jpg) center/cover;color:#fff;container-type:inline-size;padding:3cqw}
 .mb-ring{position:relative;width:min(86cqw,360px);aspect-ratio:1;margin:-3cqw auto -5cqw;flex:none}
@@ -1732,10 +1721,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .th-demo .g{justify-content:center;height:44px;border-radius:12px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub);font-weight:600}
 .item.me-perk.tap{width:100%;text-align:left}.me-perk .cv{margin-left:auto;flex:none;color:var(--fg2)}
 .tone-r .chips{padding:0;margin-top:var(--gap-s)}
-.bdg-i b,.bdg-i .bdg-t>span,.bdg-i div>span{display:block}
-.bdg-i b{font-size:var(--t-sub);font-weight:700;line-height:1.35}
-.bdg-i .bdg-t>span,.bdg-i div>span{font-size:var(--t-foot);line-height:1.35;color:var(--fg2)}
-@media(max-width:359px){.bdg-row{gap:8px}.bdg-i{gap:8px}.bdg-i>.bdg-s,.bdg-i>.bdg-ph{width:38px;height:38px}.bdg-i .bdg-t b{font-size:var(--t-sub2)}}
+@media(max-width:359px){.bdg-row{gap:8px}}
 .bdg-c{display:flex;align-items:center;gap:14px;padding:14px var(--inset)}
 .bdg-c+.bdg-c{border-top:1px solid var(--line)}
 .bdg-c>.bdg-s,.bdg-c>.bdg-ph{width:72px;height:72px}

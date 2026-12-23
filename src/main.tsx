@@ -246,8 +246,8 @@ const INVITE_WHY: [string, string, string][] = [
   ["message-circle", "看片友怎麼說", "有雷的會先蓋住"],
 ];
 const INVITE_TOUR = [
-  { sel: ".me-inv", tap: 1, title: "邀請朋友一起用片刻", text: "把連結傳給朋友，他登入、取好暱稱，就會坐進你的放映廳。" },
-  { sel: ".me-inv", title: "坐滿 10 位成為會員", text: "會員多了頭像外框、圖卡款式、主題色這些功能，不用付費。" },
+  { sel: ".me-q.inv", tap: 1, title: "邀請朋友一起用片刻", text: "把連結傳給朋友，他登入、取好暱稱，就會坐進你的放映廳。" },
+  { sel: ".me-q.inv", title: "坐滿 10 位成為會員", text: "會員多了頭像外框、圖卡款式、主題色這些功能，不用付費。" },
 ];
 /** 現在是不是在別的 App 的內建瀏覽器裡（Google 不讓人在裡面登入）：回傳那個 App 的名字，不是就空字串 */
 const inAppName = (): string => {
@@ -275,8 +275,8 @@ interface MonthFilm { k: string; title: string; seen: string; at: number }
 /** 這個月的主題（web/month.js 的 monthNow）：soon = 還沒開始；left = 還有幾天；f = 這個月已經算進去的片 */
 interface MonthNow { m: string; th: string; need: number; n: number; soon?: number; left?: number; f: { k: string; title: string }[] }
 const MONTH_TOUR = [
-  { sel: ".mon-row", title: "每個月有一個主題", text: "這個月寫 2 部主題的片，就拿到當月限定的徽章和一張雙片票。" },
-  { sel: ".mon-row", tap: 1, title: "點開看哪些片算", text: "上映中的可以直接看場次，看過還沒寫的可以直接寫。" },
+  { sel: ".bx-all .bx-h.now", title: "每個月有一個主題", text: "這個月寫 2 部主題的片，就拿到當月限定的徽章和一張雙片票。" },
+  { sel: ".bx-all .bx-h.now", tap: 1, title: "點開看哪些片算", text: "上映中的可以直接看場次，看過還沒寫的可以直接寫。" },
 ];
 const MEET_TOUR = [
   { sel: ".fav.share", tap: 1, title: "揪朋友一起看", text: "點這裡，選「揪人看」。" },
@@ -2269,20 +2269,6 @@ class App {
       this.settings.inviteTourSeen = Date.now(); saveSettings(this.settings);
     }, 1200);
   }
-  /** 個人頁上的入口：還差幾位、進度條 */
-  inviteCard(u: Profile): string {
-    if (!IS_WEB || u.hidden || u.inv === undefined) return ""; // 伺服器還沒更新就先不放
-    this.inviteTip();
-    const n = Math.min(u.inv, 10);
-    return (
-      <button class="me-inv" onTap={() => { useEvent(u.mem ? "mbopen" : "ivopen"); this.go(() => this.inviteView(), "讀取中…"); }}>
-        <img src="/invite-thumb.jpg" alt="" width="64" height="64" />
-        <span class="mi-b"><b>{u.mem ? "片刻會員" : "邀請朋友"}</b><span>{u.mem ? "外框、圖卡、主題色都在這裡換" : `還差 ${10 - n} 位，成為片刻會員`}</span>
-          {u.mem ? null : <i class="mi-bar" aria-hidden="true"><i style={`width:${n * 10}%`} /></i>}</span>
-        <i class="cv r chev" aria-hidden="true" />
-      </button>
-    );
-  }
   /** 只複製個人頁連結（不帶名片圖、不開分享選單）；網址寫法跟分享個人頁一樣 */
   async copyProfileLink(name: string, mine: boolean, code = ""): Promise<void> {
     useEvent(mine ? "pshare" : "oshare");
@@ -2664,32 +2650,28 @@ class App {
             <button class="pf-btn icon" aria-label="搜尋片友" onTap={() => this.openPeople()}>{PERSON_ADD}</button>
           </div>
         </Section>
-        {user ? this.inviteCard(user) : null}
-        {me.meets && this.meetOk() ? <Section><Item icon="🎟" title="揪人看" subtitle={`${me.meets} 次進行中`} onTap={() => this.go(() => this.meetListView(), "讀取中…")} /></Section> : null}
-        {this.meShortcuts(me.counts && me.counts.gifts ? me.counts.gifts : 0)}
+        {this.meShortcuts(user || null, me)}
         {await this.badgeRow()}
         {body}
       </>
     , user ? user.name : "");
   }
-  meStyle: "grid" | "list" = "grid"; // 「我」頁的捷徑：四格／一列一列（給使用者選的兩個版本）
-  /** 「我」頁：待看清單、我的特典、年度回顧三個捷徑（看過的片就在下面的片單） */
-  meShortcuts(gifts: number): string {
-    const watchN = (this.settings.watch || []).length;
-    const year = () => { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); };
-    const gift = () => this.openGifts("");
-    if (this.meStyle === "grid") return (
-      <div class="me-tiles">
-        <button class="me-tile" onTap={() => this.openWatch()}><span class="mt-i" aria-hidden="true">{emojiIcon("🔖", 22) || "🔖"}</span><b>{watchN ? `${watchN}` : "－"}</b><span>待看清單</span></button>
-        <button class="me-tile" onTap={gift}><span class="mt-i" aria-hidden="true">{emojiIcon("🎁", 22) || "🎁"}</span><b>{gifts ? `${gifts}` : "－"}</b><span>我的特典</span></button>
-        {IS_WEB ? <button class="me-tile" onTap={year}><span class="mt-i" aria-hidden="true">{emojiIcon("✨", 22) || "✨"}</span><b>{`${new Date().getFullYear()}`}</b><span>年度回顧</span></button> : null}
-      </div>
+  /** 個人頁：一排捷徑，有進行中的揪人看下面多一列。「我的特典」從卡片上的數字進去，還沒取暱稱（沒有那張卡片）才放在這裡 */
+  meShortcuts(user: Profile | null, me: { counts?: SocialCounts | null; meets?: number }): string {
+    const watchN = (this.settings.watch || []).length, inv = user && IS_WEB && !user.hidden && user.inv !== undefined ? Math.min(user.inv, 10) : -1; // 伺服器還沒更新就先不放邀請
+    if (inv >= 0) this.inviteTip();
+    const one = (icon: string, title: string, sub: string, onTap: () => unknown, cls = "") => (
+      <button class={`me-q${cls}`} onTap={onTap}><span class="mq-i" aria-hidden="true">{lucide(icon, 24)}</span><b>{title}</b><span class="mq-s">{sub}</span></button>
     );
     return (
       <Section>
-        {IS_WEB ? <Item icon="✨" title="年度回顧" subtitle="這一年看了什麼，做成一張圖分享" onTap={year} /> : null}
-        <Item icon="🔖" title="待看清單" subtitle={watchN ? "" : "有興趣、還沒看的片先記下來"} right={watchN ? `${watchN} 部` : ""} onTap={() => this.openWatch()} />
-        <Item icon="🎁" title="我的特典" subtitle={gifts ? "" : "看電影拿到的海報、小卡，記在這裡"} right={gifts ? `${gifts} 件` : ""} onTap={gift} />
+        <div class="me-qs">
+          {one("bookmark", "待看清單", `${watchN} 部`, () => this.openWatch())}
+          {user ? null : one("gift", "我的特典", `${me.counts && me.counts.gifts ? me.counts.gifts : 0} 件`, () => this.openGifts(""))}
+          {IS_WEB ? one("sparkles", "年度回顧", `${new Date().getFullYear()}`, () => { this.yearPick = 0; this.go(() => this.yearView(), "整理這一年…"); }) : null}
+          {inv >= 0 ? one("armchair", user!.mem ? "片刻會員" : "邀請朋友", user!.mem ? "已加入" : `${inv}／10 位`, () => { useEvent(user!.mem ? "mbopen" : "ivopen"); this.go(() => this.inviteView(), "讀取中…"); }, " inv") : null}
+        </div>
+        {me.meets && this.meetOk() ? <Item icon="🎟" title="揪人看" right={`${me.meets} 次進行中`} onTap={() => this.go(() => this.meetListView(), "讀取中…")} /> : null}
       </Section>
     );
   }
@@ -10871,7 +10853,6 @@ class App {
         <button class="bx mini tap" aria-label={`徽章收藏盒，${all.length ? `拿到 ${all.length} 枚` : "還沒拿到"}`} onTap={() => { useEvent("badge"); this.go(() => this.badgesView(), "讀取徽章…"); }}>
           <span class="bx-f"><span class="bx-hd"><span>{all.length ? `拿到 ${all.length} 枚` : "還沒拿到，寫一則貼文就有第一枚"}</span><i class="cv r" aria-hidden="true" /></span><span class="bx-g">{cells}</span></span>
         </button>
-        {x.mon ? <div class="group">{this.monthRow(x.mon)}</div> : null}
       </section>
     );
   }
@@ -10884,6 +10865,7 @@ class App {
     let d: BadgeData | null = null;
     try { d = await this.badges(); } catch (_) {}
     if (!d) return <Page title="徽章" onBack={() => this.back()}><Section><Note kind="warn" text="徽章暫時讀不到，等一下再打開看看。" /></Section></Page>;
+    this.badgeTip(true);
     const x = d, me = this.meNow(), named = !!(me && me.user), all = this.badgeGot(x);
     // 收藏盒上線前就有徽章的人：第一次打開補播最新的那一枚
     if (!x.box && !this.badgeUp && !x.nu.length && all.length && named) this.badgeUp = all[0].id;
@@ -10940,8 +10922,8 @@ class App {
   }
   /** 第一次在自己的個人頁看到徽章：示範（每台裝置一次；寫法照 peopleTip） */
   badgeTipDue = false;
-  badgeTip(): void {
-    const mon = !!this.settings.boxTourSeen; // 徽章的示範看過了，下次打開才輪到每月主題的
+  badgeTip(mon = false): void { // mon：徽章頁上的每月主題（要先看過徽章的示範）
+    if (mon && !this.settings.boxTourSeen) return;
     const seen = () => (mon ? this.settings.monthTourSeen || !(this.badgeMem && this.badgeMem.data.mon) : this.settings.boxTourSeen);
     if (!IS_WEB || seen() || this.badgeTipDue || this.tourRan || this.badgeUp) return;
     this.badgeTipDue = true;
@@ -11004,19 +10986,6 @@ class App {
     return social<{ user: Profile | null }>("me").then((r) => (r.user ? r.user.name : ""), () => "");
   }
   // ── 每月主題（web/month.js 決定哪個月是哪個主題、誰拿到；名單由 tools/month.mjs 排）──
-  /** 「1 月主題：新年頭兩部」那一列（個人頁、徽章頁），點開看哪些片算 */
-  monthRow(m?: MonthNow): string {
-    const t = m && themeOf(m.th);
-    if (!m || !t) return "";
-    const no = Number(m.m.slice(5)), on = m.n >= m.need;
-    return (
-      <button class="bdg-i mon-row tap" onTap={() => { this.monthOpen(m); }}>
-        {on ? badgePic(`m${m.m}:${m.th}`) : badgeDark(true, m.need, m.n)}
-        <span class="bdg-t"><b>{no} 月主題：{t.name}</b><span>{m.soon ? `${no}/1 開始・寫 ${m.need} 部` : on ? "已拿到" : `寫了 ${m.n}／${m.need} 部・還有 ${m.left} 天`}</span></span>
-        <i class="cv r chev" aria-hidden="true" />
-      </button>
-    );
-  }
   monthMax = NOW_PAGE;
   monthMem: { at: number; acct: string; r: { mon: MonthNow | null; todo: { k: string; title: string; seen: string }[] } } | null = null;
   /** 主題頁：怎麼拿、寫了哪幾部、看過還沒寫的、上映中有哪些片算 */

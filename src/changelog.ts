@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-24f",
+    id: "2026-12-24g",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -18,6 +18,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "個人頁變快了：第一次打開少等一半，換頁籤或返回時先顯示剛才的內容，不再每次都跳「讀取中」" },
       { kind: "better", text: "個人頁和設定裡的各頁樣式統一：箭頭、分隔線、開頭的間距、標題用詞；導航地圖改成點進去選，匯出頁把 Letterboxd 沒有的項目另外列" },
       { kind: "better", text: "設定頁重新分類，從九區併成六區，要找的設定比較好找" },
+      { kind: "better", text: "個人頁重新排列：待看清單、年度回顧、邀請朋友排成一排，看過的片不用滑那麼久；我的特典從上面的「特典」數字進去，每月主題在徽章收藏盒裡" },
       { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" },
     ],
   },
