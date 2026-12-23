@@ -12,7 +12,7 @@ export interface StubSpec extends StubStyle {
   title: string; en: string; ver: string; rating: string;
   /** 2026/12/12 */ date: string; /** 六 */ wd: string; /** 22:50 */ time: string;
   place: string; /** 7廳（沒填是空的） */ hall: string; row: string; no: string;
-  /** 海報票（kind: poster，徽章「午夜藍」）：海報、分數（滿分 10，0 = 不畫）、貼文的第一句、「〇〇寫過的第 N 部片」 */
+  /** 海報票（kind: poster，徽章「第五場」）：海報、分數（滿分 10，0 = 不畫）、貼文的第一句、「〇〇寫過的第 N 部片」 */
   /** 只要票本身：不留底色和陰影（會員導覽用） */ bare?: boolean;
   poster?: string; s?: number; say?: string; nth?: string;
   /** 雙片票（kind: duo，每月限定）：主題名稱、幾年幾月、底色、圖案（src/badge.ts 的 THEMES）；兩部片的海報、日期放 five；who = 暱稱 */

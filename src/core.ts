@@ -40,7 +40,9 @@ export interface Settings {
   meetFilmTourSeen?: number; // 電影頁分享選單「揪人看」的示範看過了
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
-  badgeTourSeen?: number; // 看過「徽章」的示範了（每台裝置一次）
+  boxTourSeen?: number; // 看過「徽章收藏盒」的示範了（每台裝置一次）
+  timeTourSeen?: number; // 看過「場次時間」的示範了（每台裝置一次）
+  badgeTourSeen?: number; // 舊版「徽章」的示範（已換成收藏盒的）
   cardTone?: "moon" | "film" | "polaroid" | "light"; // 圖卡的配色、款式（沒有 = 黑色；後三種是會員的；只存在這台裝置）
   theme?: string; // 主題色（main.tsx 的 APP_COLORS；沒有 = 片刻藍；只存在這台裝置）
   memberSeen?: number; // 看過「你是片刻會員了」那一頁了

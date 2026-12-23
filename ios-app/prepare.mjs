@@ -14,7 +14,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 // 程式和首頁裡寫到的站內圖檔（"/invite-hall.jpg" 這種）一律跟著打包，新增圖片不用再改這裡；檔案不在 web/public/ 就停下來，不要包出破圖的 App
 const used = ["app.js", "index.html"].flatMap((f) => [...fs.readFileSync(path.join(pub, f), "utf8").matchAll(/["'`(]\/([\w-]+\.(?:jpe?g|png|webp|svg|gif))\b/g)].map((m) => m[1]));
-const files = [...new Set(["app.js", "icon-180.png", "icon-192.png", "tmdb.svg", ...used])];
+const files = [...new Set(["app.js", "badge3d.js", /* 立體徽章，app.js 用到才讀 */ "icon-180.png", "icon-192.png", "tmdb.svg", ...used])];
 for (const f of files) {
   if (!fs.existsSync(path.join(pub, f))) throw new Error(`程式用到 /${f}，但 web/public/ 沒有這個檔`);
   fs.copyFileSync(path.join(pub, f), path.join(out, f));

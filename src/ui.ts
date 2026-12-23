@@ -1748,6 +1748,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bx-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-s);margin:0 2px var(--gap-note);font-size:var(--t-sub);font-weight:600;line-height:1.35}
 .bx-hd>span{flex:none;font-size:var(--t-foot);font-weight:400;color:#aab4dc}
 .bx-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+@media(min-width:700px){.bx-g{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .bx-s{display:block;align-self:start;min-width:0;padding:0;text-align:center;font-size:var(--t-foot);line-height:1.35;color:#eef1ff}
 .bx-h{display:block;position:relative;aspect-ratio:1;max-width:132px;margin:0 auto 7px;padding:2%;border-radius:50%;background:#070c22;box-shadow:inset 0 5px 12px #000,inset 0 -1px 0 rgba(255,255,255,.14),0 1px 0 rgba(255,255,255,.08)}
 .bx-h.sq{border-radius:26%}
@@ -1771,7 +1772,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden}
 .bx-cv{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .bx-cv:active{cursor:grabbing}.bx-cv:focus{outline:none}.bx-cv:focus-visible{outline:2px solid #8fb0ff;outline-offset:-8px;border-radius:24px}
-.bx-tx{width:100%;max-width:360px;text-align:left;transition:opacity .4s,transform .4s}
+.bx-tx{width:100%;max-width:360px;text-align:center;text-wrap:balance;transition:opacity .4s,transform .4s}
 .bx-tx>*{display:block;margin:0;line-height:1.55}
 .bx-tx span{font-size:var(--t-sub2);color:#aab4dc}
 .bx-tx b{font-size:var(--t-h1);font-weight:700;line-height:1.35}
@@ -2503,7 +2504,7 @@ document.addEventListener('touchend',function(){if(lp){clearTimeout(lp);lp=null;
 document.addEventListener('contextmenu',function(e){if(e.target.closest('[data-long]'))e.preventDefault();});
 // 功能示範：依序把畫面上的幾個地方打亮（周圍變暗、外框閃動），旁邊一張說明卡，按「下一步」往下走。
 // steps = [{sel, title, text, tap, fixed}]；sel 在目前最上面那一頁裡找（fixed 的在整個畫面找）。第一步的目標不在畫面上就不開始（回傳 false）
-window.__tour=function(steps){if(document.querySelector('.tour'))return false;
+window.__tour=function(steps){if(document.querySelector('.tour,.bx-un'))return false;
   var find=function(s){var pg=document.querySelectorAll('.page'),root=s.fixed?document:(pg[pg.length-1]||document),all=root.querySelectorAll(s.sel);
     for(var k=0;k<all.length;k++){var r=all[k].getBoundingClientRect();if(r.width>0&&r.height>0)return all[k];}return null;};
   if(!find(steps[0]))return false;

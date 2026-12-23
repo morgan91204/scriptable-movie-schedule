@@ -784,14 +784,14 @@ async function gridCard(sp: GridSpec, kind: "story" | "post", withPosters = true
 // 最下面一列左邊片刻標記、右邊 QR Code＋說明（一個元件），兩邊對同一條水平中線。
 // 排版照格線：左右邊界 M＝60，8 欄、欄距 24（一欄 99）；垂直的間距、高度都是 8 的倍數。頭像在第 1 欄、對話框佔第 2～8 欄。
 type NoteSpec = { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string; title: string; sub: string; poster: string; link: string; scan: string; dark?: boolean; tone?: string; up?: { name: string; color: string; ink: string; emoji: string; photo?: string; s: number; text: string } };
-type MovieSpec = { title: string; poster: string; link: string; scan: string; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; text?: string; tone?: string /* moon = 午夜藍（徽章） */; plain?: boolean /* 只有海報：不放頭像和對話框 */ };
+type MovieSpec = { title: string; poster: string; link: string; scan: string; name?: string; color?: string; ink?: string; emoji?: string; photo?: string; text?: string; tone?: string /* moon = 深藍（徽章） */; plain?: boolean /* 只有海報：不放頭像和對話框 */ };
 /** 一則對話：頭像＋（對話框上面的小字：暱稱、分數）＋內文。room＝放得下多少字（中文字算 5、英數算 1），rows＝最多幾行；超過用「…」。text 空的＝留白的對話框 */
 type ChatMsg = { name?: string; color?: string; ink?: string; emoji?: string; photo?: string; label?: string; stars?: number /* 分數（滿分 10）：畫成五顆星，接在小字後面；沒有內文時畫在對話框裡 */; text: string; room: number; rows: number };
 type ChatSpec = { title: string; poster: string; link: string; scan: string; msgs: ChatMsg[]; tone?: string };
 /** 圖卡的配色：底、對話框底、對話框的字、對話框裡的星星（有／沒有） */
 const TONES: Record<string, { rgb: string; bub: string; ink: string; star: string; line: string }> = {
   black: { rgb: "0,0,0", bub: "#ffffff", ink: "#1c1c1e", star: "#ff9f0a", line: "#c7c7cc" },
-  moon: { rgb: "11,31,92", bub: "#dfe8ff", ink: "#0b1f5c", star: "#1f4fd8", line: "#8ea6e0" }, // 午夜藍：寫滿 5 部片
+  moon: { rgb: "11,31,92", bub: "#dfe8ff", ink: "#0b1f5c", star: "#1f4fd8", line: "#8ea6e0" }, // 深藍：寫滿 5 部片（徽章「第五場」）
 };
 const MG = { M: 60, GUT: 24, N: 8 };
 const mgCol = (W: number) => (W - MG.M * 2 - MG.GUT * (MG.N - 1)) / MG.N;
@@ -1236,6 +1236,9 @@ g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
   await g.ShareSheet.present(items);
 };
 
+/** 立體徽章（web/badge3d/，build.sh 另外包成 /badge3d.js）：第一次打開徽章才下載；版本用檔案內容算，沒改就不用重新下載。下載失敗下次再試 */
+declare const BADGE3D_V: string;
+{ let job: Promise<unknown> | null = null; (window as unknown as { __b3: () => Promise<unknown> }).__b3 = () => { const url = "/badge3d.js?v=" + BADGE3D_V; return (job ||= import(url).catch((e) => { job = null; throw e; })); }; }
 /** iOS App 的原生外掛（Capacitor 把它們掛在 window.Capacitor.Plugins；網頁版、Android 版沒有） */
 function capPlugin(name: string): any { try { return (SHELL && (window as any).Capacitor?.Plugins?.[name]) || null; } catch (_) { return null; } }
 /** 輕輕震一下（轉會員外框時的一格）。iPhone App 用系統的觸覺回饋（HapticPlugin.swift）、Android 用震動；iPhone 的瀏覽器不給網頁震動，就不震 */

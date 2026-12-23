@@ -734,7 +734,7 @@ function cover(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: n
   c.drawImage(im, (im.width - sw) / 2, (im.height - sh) * ay, sw, sh, x, y, w, h);
 }
 const MOON = "#10255f", MOON_T = "#eaf0ff";
-/** 海報票（徽章「午夜藍」）：上半張是海報、往下收進深藍票面；下面撕線、第幾部、必印的說明。沒有海報就用大字片名 */
+/** 海報票（徽章「第五場」）：上半張是海報、往下收進深藍票面；下面撕線、第幾部、必印的說明。沒有海報就用大字片名 */
 const poster: Draw = (c, sp, im) => {
   const W = 330, X = 22, IW = W - X * 2, D: TO = { col: "#b9c8f5" }, T: TO = { col: MOON_T };
   box(c, 0, 0, W, 760, MOON);
