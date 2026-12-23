@@ -22,7 +22,8 @@ import {
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
-import { setTabBar, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
+import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
+import { storeUrl } from "./stores";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
@@ -482,6 +483,7 @@ class App {
     await this.syncStart().catch(() => undefined);
     // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過，不亮紅點
     if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
+    if (IS_WEB) setPageTop(() => this.storeBar());
     setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && this.logUnread()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
     onEntryWrite((k, title) => this.watchDone(k, title));
@@ -521,7 +523,7 @@ class App {
     if (IS_WEB) { try { let last = Date.now(); const D = (globalThis as any).document; D.addEventListener("visibilitychange", () => { if (D.visibilityState !== "visible") return; if (expireShowtimes()) this.ui.refresh().catch(() => false); /* 放了一陣子再切回來：場次資料重讀，這一頁重畫 */ if (Date.now() - last > 30e3) { last = Date.now(); peek(); } }); } catch (_) {} }
     if (back) await this.openBack(back.route).catch(() => undefined);
     else if (pushTag) await this.openPush(String((globalThis as any).location?.search || ""), pushTag).catch(() => undefined);
-    else await this.openShared().catch(() => undefined);
+    else { await this.openShared().catch(() => undefined); if (this.stack.length > 1) this.landView = this.stack[this.stack.length - 1]; }
     // App 開著的時候點推播：背景程式把通知轉過來（不重新載入整頁），這裡換到那一頁。回一聲「收到」，背景程式就不用再叫整頁重新載入
     if (IS_WEB) {
       // iOS App：點通知由原生那一端轉過來（web/shim.ts 的 pushNotificationActionPerformed）
@@ -530,6 +532,13 @@ class App {
           for (let i = 0; i < 20; i++) { if (await this.ui.refresh(true).catch(() => false)) return; await sleep(250); }
         });
       };
+      // iOS App：從片刻的連結打開（同上，App 還沒開好時先記在 __linkPending）
+      (globalThis as any).__openAppLink = (q: string, short: string) => {
+        this.openAppLink(q, short).catch(() => undefined).then(async () => {
+          for (let i = 0; i < 20; i++) { if (await this.ui.refresh(true).catch(() => false)) return; await sleep(250); }
+        });
+      };
+      { const p = (globalThis as any).__linkPending; if (p) { (globalThis as any).__linkPending = null; (globalThis as any).__openAppLink(p.q, p.short); } }
       { const pend = (globalThis as any).__pushPending; if (pend) { (globalThis as any).__pushPending = null; (globalThis as any).__openPush(pend.url, pend.tag); } }
       try {
         const sw = (globalThis as any).navigator?.serviceWorker;
@@ -569,7 +578,7 @@ class App {
         // 第一次從主畫面的圖示開啟：問要不要開通知（只問這一次；之後發文、追蹤別人時還會再問）
         // 問完通知（不管開不開）接著問要不要用 Google 登入；這台已經開了通知或不支援通知的，直接問登入
         if (!this.settings.firstRunAsked) { this.settings.firstRunAsked = true; saveSettings(this.settings); if (!(await this.askNotify(true).catch(() => false))) this.askLogin(); }
-      } else if (!this.settings.installSeen && this.isPhone()) {
+      } else if (!this.settings.installSeen && this.isPhone() && !this.storeHere()) {
         // 第一次用瀏覽器打開：先告訴他可以加到主畫面（可以跳過，之後首頁最上面還有一條提醒）
         this.settings.installSeen = Date.now(); saveSettings(this.settings);
         this.go(() => this.installView(true));
@@ -1414,13 +1423,13 @@ class App {
     const nt = this.notice;
     const homeNotice = IS_WEB && nt && !pushNews && this.settings.noticeOff !== nt.id && (!nt.fav || (this.settings.favMovies || []).length > 0) ? nt : null;
     // 還沒開通知的：首頁提醒一次（按掉後 30 天內不再出現；還沒加到主畫面的由上面那一條提醒）
-    const installCard = IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed;
+    const installCard = IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed && !this.storeHere(); // App 上架後，手機上改成「下載 App」
     const homeAskNotify = IS_WEB && this.pushSt === "off" && !installCard && !(Date.now() - (this.settings.notifyCardOff || 0) < 30 * 864e5);
     return (
       <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} left={this.sync() ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
         {this.logBar()}
         {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、看過的片、社群照常可用。連點兩下下方「首頁」可重新整理。" : "場次資料暫時讀不到，稍後再試。收藏、看過的片和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
-        {IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed ? (
+        {installCard ? (
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</span>
             <span class="nb-t">把片刻加到主畫面：像 App 一樣開啟，還能收到通知。</span>
@@ -10161,6 +10170,35 @@ class App {
     } catch (_) {
       return false;
     }
+  }
+  /** 這支手機的商店上架了沒：回傳商店網址；iPhone 的 Safari 由系統自己的橫幅顯示（build.sh 放的 apple-itunes-app），這裡回 "native" */
+  storeHere(): string {
+    if (!IS_WEB || !this.isPhone() || this.isStandalone()) return "";
+    const ua = String((globalThis as any).navigator?.userAgent || ""), android = /Android/.test(ua), url = storeUrl(android ? "android" : "ios");
+    return url && !android && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\/|Line\//.test(ua) && !inAppName() ? "native" : url;
+  }
+  landView: View | null = null; // 從分享連結進來先看到的那一頁
+  /** 「下載 App」那一條：首頁和從連結進來的第一頁最上面，按掉後 30 天內不再出現 */
+  storeBar(): string {
+    const top = this.stack[this.stack.length - 1];
+    if (!(top === this.landView || (this.tab === "home" && this.stack.length === 1)) || Date.now() - (this.settings.storeOff || 0) < 30 * 864e5) return "";
+    const url = this.storeHere();
+    if (!url || url === "native") return "";
+    return (
+      <div class="nb nb-top nb-app">
+        <img src="/icon-192.png" alt="" width="36" height="36" />
+        <span class="nb-t"><b>片刻 App</b><br />{/apple/.test(url) ? "App Store" : "Google Play"}</span>
+        <button class="nb-go" onTap={() => { Safari.open(url); }}>下載</button>
+        <button class="nb-x" aria-label="先不要" onTap={() => { this.settings.storeOff = Date.now(); saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
+      </div>
+    );
+  }
+  /** iOS App：點片刻的連結直接打開 App（web/shim.ts 的 appUrlOpen，q = 網址的參數）。短連結（/s/代號）先問伺服器當初的參數 */
+  async openAppLink(q: string, short = ""): Promise<void> {
+    if (short) q = await social<{ q: string }>("nowlink-get", { id: short }).then((r) => "?" + String(r.q || "").replace(/^\?/, ""), () => "");
+    if (!q) return void (short && (await this.ui.toast("這個連結打不開，請再試一次")));
+    if (/[?&](tab|fav)=/.test(q)) return this.openPush(q, "");
+    await this.openShared(q);
   }
   /** 首頁最下面的入口：已經從主畫面開啟就不顯示 */
   installEntry(): string {

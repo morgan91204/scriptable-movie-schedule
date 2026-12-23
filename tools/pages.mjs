@@ -23,6 +23,7 @@ if (!outDir) { console.error("用法：node tools/pages.mjs <上一份 pages.jso
 const SITE = "https://movietimetw.com";
 const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
 const ROOT = new URL("..", import.meta.url).pathname;
+const IOS_ID = (fs.readFileSync(path.join(ROOT, "src/stores.ts"), "utf8").match(/ios: "(\d*)"/) || [])[1] || ""; // App Store 上架後，iPhone 的 Safari 會顯示系統的下載橫幅
 const DAYS = 7; // 「有場次的影城」看今天起幾天
 
 const mem = {};
@@ -190,7 +191,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="canonical
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-180.png">
+${IOS_ID ? `<meta name="apple-itunes-app" content="app-id=${IOS_ID}, app-argument=${SITE}${url}">\n` : ""}<link rel="apple-touch-icon" href="/icon-180.png">
 <style>
 ${CSS}
 </style>

@@ -178,6 +178,9 @@
   - 預覽圖由資料流程畫（`tools/og.mjs`，在 `meta.yml` 發佈資料之後，用 Actions 內建的 Chrome＋`playwright-core`，字型用思源黑體），發佈到 `og` 分支（`tools/publish-og.sh`，只留一個提交），網頁伺服器的 `/og/…` 轉送。海報、類別、片長、評分問 App 同一套資料層（`serverPoster`、`movieGenres`、`runtimeLabel`、`serverMeta`），資料沒變不重畫；下檔的片再留 30 天。影人只畫上映中、即將上映電影的導演和演員表前 3 位，照片照人物編號向 TMDB 問一次、記在 `og.json`；其他影人由 `web/og.js` 照影人頁同一份資料（`person`）寫名字和作品，圖用 TMDB 人物照的小圖。
   - 帶情境的分享連結（使用者定的）：影城單片頁 `?c=影城&d=日期&i=IMDb 編號`（沒有編號才用 `m=片名`），打開先開影城頁再開那部片（`openSharedTimes`），那天過了改開今天並說一聲、那天沒有這部片停在影城頁說一聲；電影頁只選一天（不是今天）時帶 `&d=`；貼文帶發文的人（自己的用短代號 `pc`，別人的用暱稱 `pu`）和貼文編號 `ni`，打開是那位片友的那一則（伺服器確認是這個人發的、還看得到才開；沒帶或對不上就開他這部片最新的一則）（`openSharedNote` → `postPageView`），沒登入也看得到公開帳號公開的那一筆（`web/social.js` 的 `post`），預覽照舊只寫「片友的心得」。
   - 個人頁的預覽（使用者定的）：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶數字和內容。貼文的連結只寫「片友的心得」，不放心得內容。
+- 連結直接打開 App（使用者要的，2026-12）：手機裝了 App 時，點片刻的連結開 App 裡的同一頁；網站和 App 兩頭都要登記，改一邊要改另一邊。
+  - Android：`AndroidManifest.xml` 的 autoVerify＋`/.well-known/assetlinks.json`（`ANDROID_CERTS`，要有 Play 發給手機的簽章）。iOS：`App.entitlements` 的 applinks＋`/.well-known/apple-app-site-association`（`web/worker.js`，團隊代號用 `APNS_TEAM_ID`），App 收到網址由 `web/shim.ts` 的 `appUrlOpen` 轉給 `openAppLink`。新增可以分享的網址路徑時，這兩處都要加；登入回來的網址（`/api/auth/…`、首頁後面帶 #）不可以列進去。
+  - 沒裝的人在網頁最上面看到「下載 App」：上架了沒只看 `src/stores.ts`，沒上架就不出現。iPhone 的 Safari 用系統自己的橫幅（`apple-itunes-app`，`build.sh` 放），其他瀏覽器用 `storeBar`（首頁和從連結進來的第一頁，按掉 30 天內不再出現）；出現時不放「加到主畫面」那一條。App 裡、主畫面版、電腦不顯示。
 - 搜尋頁（使用者定的，2026-12）：給搜尋引擎讀的網頁，每部上映中、即將上映的片（認得出 IMDb 編號的）和每間影城各一頁（`/movie/tt…`、`/cinema/代號`），加上 `/movies`、`/movies/soon`、`/cinemas`。由資料流程先做好（`tools/pages.mjs`，在 `meta.yml`，發佈到 `pages` 分支；`tools/publish-pages.sh`），網頁伺服器只轉送（`web/pages.js`），不查資料庫；App 的畫面不經過這裡。
   - 不列幾點幾分；不放片友的貼文、暱稱、照片；不標星等的結構化資料；影城和特殊廳只用各影城官網讀到的場次（`showtimes.json`、`official.json`），不用場次通整理的（使用者說先擱置），簡介也不用場次通的。
   - 海報、類別、片長、評分問 App 同一套資料層。網址不變：即將上映 → 上映中 → 已下檔都是同一頁；即將上映的片不見了（改期）標 `noindex`。新增這種頁面要進 `/sitemap-pages.xml`。

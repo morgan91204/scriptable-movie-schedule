@@ -1814,6 +1814,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pl-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;padding-left:28px}
 .pl-b{padding:6px 12px;border-radius:999px;background:var(--chip);color:var(--accent-c);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .pl-b.dim{color:var(--fg2);font-weight:400}
+.nb-app img{flex:none;width:36px;height:36px;border-radius:9px}
 .nb-i{flex:none;font-size:18px;line-height:1}
 .nb-t{flex:1;min-width:0;font-size:var(--t-sub2);line-height:1.4;color:var(--fg)}
 .nb-go{flex:none;padding:6px 13px;border-radius:999px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub2);font-weight:600;white-space:nowrap}

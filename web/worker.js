@@ -118,6 +118,7 @@ async function appleBack(req) {
 }
 
 /** 所有網址的分流（App 版的跨網域處理在外面的 fetch） */
+// Android、iOS 用同一個 App 代號
 const ANDROID_PACKAGE = "com.movietimetw.app";
 const ANDROID_CERTS = [
   "E8:8D:A1:0B:11:04:25:38:D9:A4:65:10:1D:9B:86:3F:0D:14:31:20:1D:06:A6:9D:CC:E4:B9:AB:86:4B:37:84", // 上傳金鑰（直接裝 GitHub 建置的 .apk 用）
@@ -132,6 +133,12 @@ async function route(req, env, ctx) {
   // Android 版（android/，Trusted Web Activity）：證明 App 和網站是同一家，App 裡才不會出現網址列。
   // 指紋：上傳金鑰（GitHub Actions 簽名用）＋ Google Play 重新簽名的金鑰（上架後從 Play Console「應用程式完整性」抄過來補上）
   if (url.pathname === "/.well-known/assetlinks.json") return new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: ANDROID_CERTS } }]), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+  // iOS App 的通用連結：點這些網址直接開 App（App 那一頭是 App.entitlements 的 applinks、web/shim.ts 的 appUrlOpen）。
+  // 團隊代號跟推播共用同一個設定（set-apns-key.yml）；首頁只收帶參數的舊分享連結；登入回來的網址（/api/auth/…、首頁後面帶 #）、政策頁照舊開網頁，不然在瀏覽器登入會被帶進 App、登入就斷了
+  if (url.pathname === "/.well-known/apple-app-site-association") {
+    if (!/^[A-Z0-9]{10}$/.test(String(env.APNS_TEAM_ID || ""))) return new Response("not found", { status: 404 });
+    return new Response(JSON.stringify({ applinks: { details: [{ appIDs: [`${env.APNS_TEAM_ID}.${ANDROID_PACKAGE}`], components: [{ "/": "/", "#": "?*", exclude: true }, { "/": "/", "?": "?*" }, ...["/s", "/s/*", "/movie/*", "/cinema/*"].map((p) => ({ "/": p }))] }] } }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+  }
   if (url.pathname === "/api/version") return new Response(JSON.stringify({ version: DEPLOYED }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   // 防灌爆：同一個來源一分鐘內打太多次就先擋掉（正常使用碰不到），免得一天的請求額度被幾分鐘用完
   if (url.pathname.startsWith("/api/") && url.pathname !== "/api/version" && tooMany(req, url.pathname === "/api/fetch" ? "f" : "a", url.pathname === "/api/fetch" ? RATE_FETCH : RATE_API)) {

@@ -105,3 +105,8 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 5. Domains and Subdomains 填 `movietimetw.com,www.movietimetw.com,app.twmovietime.workers.dev`。
 6. Return URLs 填 `https://movietimetw.com/api/auth/apple,https://www.movietimetw.com/api/auth/apple,https://app.twmovietime.workers.dev/api/auth/apple`。
 7. Next → Done → Continue → **Save**（最後這一下沒按就不會存）。
+
+## 點連結直接打開 App、下載提示
+
+- 點 `movietimetw.com` 的分享連結會打開 App：App 那一頭是 `App.entitlements` 的 Associated Domains，網站那一頭是 `/.well-known/apple-app-site-association`。自動簽署通常會自己把這個能力加到 App ID；上傳流程如果說缺少權限，到 [Identifiers](https://developer.apple.com/account/resources/identifiers/list) → `com.movietimetw.app` 勾 **Associated Domains** → Save，再上傳一次。
+- App Store 正式上架後：App Store Connect → App 資訊 →「Apple ID」（一串數字），填進 `src/stores.ts` 的 `ios`；Google Play 正式版上架後把 `play` 改成 `true`。推上 `main` 後手機網頁就會出現下載提示。

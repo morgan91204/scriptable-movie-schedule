@@ -1222,6 +1222,22 @@ g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
 
 /** iOS App 的原生外掛（Capacitor 把它們掛在 window.Capacitor.Plugins；網頁版、Android 版沒有） */
 function capPlugin(name: string): any { try { return (SHELL && (window as any).Capacitor?.Plugins?.[name]) || null; } catch (_) { return null; } }
+/** iOS App：點片刻的連結（/s?…、/s/短代號、/?…、/movie/編號、/cinema/代號）直接打開 App，照連結開那一頁（src/main.tsx 的 openAppLink）。只認自己的網域 */
+{
+  const app = capPlugin("App");
+  if (app) try {
+    app.addListener("appUrlOpen", (e: any) => {
+      let u: URL;
+      try { u = new URL(String((e && e.url) || "")); } catch (_) { return; }
+      if (u.protocol !== "https:" || u.origin !== API_BASE) return;
+      const short = /^\/s\/([A-Za-z0-9]{6})$/.exec(u.pathname), mv = /^\/movie\/(tt\d{6,10})$/.exec(u.pathname), cn = /^\/cinema\/([a-z0-9-]{1,40})$/.exec(u.pathname);
+      const q = mv ? `?i=${mv[1]}` : cn ? `?c=${cn[1]}` : u.search;
+      if (!q && !short) return; // 只是首頁：打開 App 就好
+      const f = (window as any).__openAppLink, s = short ? short[1] : "";
+      if (typeof f === "function") f(q, s); else (window as any).__linkPending = { q, short: s }; // App 剛被叫起來、還沒開好
+    });
+  } catch (_) {}
+}
 /** App 版的定位走系統原生的詢問（App 裡的網頁自己問會多跳一次「localhost 想使用你的位置」）。錯誤代碼跟網頁的一樣：1 沒有權限、2 定不到位、3 逾時 */
 async function nativeLocation(): Promise<{ latitude: number; longitude: number }> {
   const geo = capPlugin("Geolocation");

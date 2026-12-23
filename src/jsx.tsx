@@ -158,6 +158,10 @@ function TabBarView(): string {
   );
 }
 
+/** 放在每一頁內容最上面的一條（網頁版的「下載 App」）：要不要放由 src/main.tsx 的 storeBar 決定 */
+let pageTop: (() => string) | null = null;
+export const setPageTop = (f: (() => string) | null): void => { pageTop = f; };
+
 export function Page(props: {
   title: string;
   tail?: string; // 接在標題後面、不會被截掉的字（「・討論區」）：太長時只截標題
@@ -194,7 +198,7 @@ export function Page(props: {
         </div>
         {props.right ? <span class="bar-right">{props.right}</span> : <span class="back-spacer" />}
       </header>
-      <main class="content">{props.children}</main>
+      <main class="content">{pageTop ? pageTop() : null}{props.children}</main>
       {props.noTabs ? null : <TabBarView />}
     </div>
   );

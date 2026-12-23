@@ -74,6 +74,7 @@ export interface Settings {
   notifyCardOff?: number; // 首頁「開通知」的提醒：什麼時候按掉的（30 天內不再出現）
   yearCardOff?: number; // 首頁的年度回顧卡片：按掉的是哪一年的
   installSeen?: number; // 第一次用瀏覽器開啟時，看過「加到主畫面」的說明了
+  storeOff?: number; // 「下載 App」那一條按掉的時間（30 天後才再出現）
   installOff?: boolean; // 首頁最上面「加到主畫面」的提醒按掉了
   installLogin?: boolean; // 在瀏覽器登入之後，看過「接著加到主畫面」的說明了
   firstRunAsked?: boolean; // 第一次從主畫面開啟時，問過要不要開通知了

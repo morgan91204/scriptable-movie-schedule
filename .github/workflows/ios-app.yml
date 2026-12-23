@@ -163,8 +163,9 @@ jobs:
           codesign -d --entitlements - --xml "$RUNNER_TEMP/ipa/Payload/App.app" > "$RUNNER_TEMP/signed.plist" 2>/dev/null
           APS=$(/usr/libexec/PlistBuddy -c "Print :aps-environment" "$RUNNER_TEMP/signed.plist" || true)
           SIWA=$(/usr/libexec/PlistBuddy -c "Print :com.apple.developer.applesignin:0" "$RUNNER_TEMP/signed.plist" || true)
-          echo "推播：${APS}｜Apple 登入：${SIWA}"
-          [ "$APS" = production ] && [ "$SIWA" = Default ] || { echo "::error::簽好的 App 少了推播或 Apple 登入的權限，先不上傳"; exit 1; }
+          LINKS=$(/usr/libexec/PlistBuddy -c "Print :com.apple.developer.associated-domains:0" "$RUNNER_TEMP/signed.plist" || true)
+          echo "推播：${APS}｜Apple 登入：${SIWA}｜連結：${LINKS}"
+          [ "$APS" = production ] && [ "$SIWA" = Default ] && [ "$LINKS" = applinks:movietimetw.com ] || { echo "::error::簽好的 App 少了推播、Apple 登入或連結（Associated Domains）的權限，先不上傳"; exit 1; }
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
             -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
