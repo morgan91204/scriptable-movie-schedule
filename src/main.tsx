@@ -542,6 +542,7 @@ class App {
     if (IS_WEB) { try { let last = Date.now(); const D = (globalThis as any).document; D.addEventListener("visibilitychange", () => { if (D.visibilityState !== "visible") return; if (expireShowtimes()) this.ui.refresh().catch(() => false); /* 放了一陣子再切回來：場次資料重讀，這一頁重畫 */ if (Date.now() - last > 30e3) { last = Date.now(); peek(); } }); } catch (_) {} }
     if (back) await this.openBack(back.route).catch(() => undefined);
     else if (pushTag) await this.openPush(String((globalThis as any).location?.search || ""), pushTag).catch(() => undefined);
+    else if (IS_WEB && this.openPart(String((globalThis as any).location?.search || ""))) { /* 從說明頁回來的 */ }
     else { await this.openShared().catch(() => undefined); if (this.stack.length > 1) this.landView = this.stack[this.stack.length - 1]; }
     // App 開著的時候點推播：背景程式把通知轉過來（不重新載入整頁），這裡換到那一頁。回一聲「收到」，背景程式就不用再叫整頁重新載入
     if (IS_WEB) {
@@ -10375,11 +10376,19 @@ class App {
       </div>
     );
   }
+  /** 從說明頁（關於、政策）按「回到片刻」回來的：?open=app 留在原本那一頁，movies／soon／cinemas 開那個頁籤（web/pages/app-links.js） */
+  openPart(q: string): boolean {
+    const to = (/[?&]open=(app|movies|soon|cinemas)\b/.exec(q) || [])[1];
+    if (to === "soon") this.openLink("soon");
+    else if (to === "movies" || to === "cinemas") this.switchTab(to);
+    return !!to;
+  }
   /** iOS App：點片刻的連結直接打開 App（web/shim.ts 的 appUrlOpen，q = 網址的參數）。短連結（/s/代號）先問伺服器當初的參數 */
   async openAppLink(q: string, short = ""): Promise<void> {
     if (short) q = await social<{ q: string }>("nowlink-get", { id: short }).then((r) => "?" + String(r.q || "").replace(/^\?/, ""), () => "");
     if (!q) return void (short && (await this.ui.toast("這個連結打不開，請再試一次")));
     if (/[?&](tab|fav)=/.test(q)) return this.openPush(q, "");
+    if (this.openPart(q)) return;
     await this.openShared(q);
   }
   /** 首頁最下面的入口：已經從主畫面開啟就不顯示 */

@@ -183,6 +183,7 @@
   - 個人頁的預覽（使用者定的）：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶數字和內容。貼文的連結只寫「片友的心得」，不放心得內容。
 - 連結直接打開 App（使用者要的，2026-12）：手機裝了 App 時，點片刻的連結開 App 裡的同一頁；網站和 App 兩頭都要登記，改一邊要改另一邊。
   - Android：`AndroidManifest.xml` 的 autoVerify＋`/.well-known/assetlinks.json`（`ANDROID_CERTS`，要有 Play 發給手機的簽章）。iOS：`App.entitlements` 的 applinks＋`/.well-known/apple-app-site-association`（`web/worker.js`，團隊代號用 `APNS_TEAM_ID`），App 收到網址由 `web/shim.ts` 的 `appUrlOpen` 轉給 `openAppLink`。新增可以分享的網址路徑時，這兩處都要加；登入回來的網址（`/api/auth/…`、首頁後面帶 #）不可以列進去。
+  - App 裡打開的說明頁（關於、隱私權政策、服務條款、刪除帳號），頁面上連回片刻的連結要回到 App（使用者定的，2026-12；`web/pages/app-links.js`、`web/shim.ts` 的 `openUrl`）：iOS 開 `www.` 的那一份（同一個網域裡點連結 iOS 不會跳 App），連結換成 `movietimetw.com/?open=…`（App 端 `openPart`）；Android 在 App 裡換頁，不另開分頁。新增這類頁面要放 `app-links.js`、加進 `OWN_PAGE`。
   - 沒裝的人在網頁最上面看到「下載 App」：上架了沒只看 `src/stores.ts`，沒上架就不出現。iPhone 的 Safari 用系統自己的橫幅（`apple-itunes-app`，`build.sh` 放），其他瀏覽器用 `storeBar`（首頁和從連結進來的第一頁，按掉 30 天內不再出現）；出現時不放「加到主畫面」那一條。App 裡、主畫面版、電腦不顯示。
 - 搜尋頁（使用者定的，2026-12）：給搜尋引擎讀的網頁，每部上映中、即將上映的片（認得出 IMDb 編號的）和每間影城各一頁（`/movie/tt…`、`/cinema/代號`），加上 `/movies`、`/movies/soon`、`/cinemas`。由資料流程先做好（`tools/pages.mjs`，在 `meta.yml`，發佈到 `pages` 分支；`tools/publish-pages.sh`），網頁伺服器只轉送（`web/pages.js`），不查資料庫；App 的畫面不經過這裡。
   - 不列幾點幾分；不放片友的貼文、暱稱、照片；不標星等的結構化資料；影城和特殊廳只用各影城官網讀到的場次（`showtimes.json`、`official.json`），不用場次通整理的（使用者說先擱置），簡介也不用場次通的。

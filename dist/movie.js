@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-2357
+// @movie-schedule-app 電影行程 v2026.12.24-0001
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3283,6 +3283,13 @@ var FMT_OF = back(FMT);
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-24",
+    date: "2026/12/24",
+    items: [
+      { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" }
+    ]
+  },
   {
     id: "2026-12-23l",
     date: "2026/12/23",
