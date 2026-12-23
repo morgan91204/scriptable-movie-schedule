@@ -4,7 +4,7 @@
 export interface Badge { id: string; name: string; need: number; how: string; get: string }
 export const BADGES: Badge[] = [
   { id: "first", name: "第一個片刻", need: 1, how: "寫下第一則貼文", get: "" },
-  { id: "moon", name: "午夜藍", need: 5, how: "寫滿 5 部片", get: "午夜藍圖卡、海報票、前五部連票" },
+  { id: "moon", name: "午夜藍", need: 5, how: "寫滿 5 部片", get: "午夜藍圖卡、海報票" },
 ];
 
 /** 每月主題（使用者定的，2026-12）：順序就是 1～12 月；管理員可以換掉還沒開始的月份，所以徽章代號裡帶著主題（m2027-01:start）。

@@ -1512,15 +1512,14 @@ export async function social(hub, path, b) {
   if (no) return no;
   if (op === "me" && me && Date.now() - (me.bt || 0) > 864e5) hub.state.waitUntil(badgeCount(hub, sql, rate, uid)); // 徽章的片數：一天重算一次（或發文、刪文之後），不等它
   if (op === "badges") {
-    // 自己的徽章：n = 寫過貼文、算數的片；got 拿到哪幾枚；nu 還沒跳過「解鎖」的；five 最先寫的五部（前五部連票）；nth 每部片是第幾部（海報票）
+    // 自己的徽章：n = 寫過貼文、算數的片；got 拿到哪幾枚；nu 還沒跳過「解鎖」的；five 固定空的（前五部連票拿掉了，舊版 App 還會讀這一欄）；nth 每部片是第幾部（海報票）
     const cnt = await badgeCount(hub, sql, rate, uid);
     if (!cnt) return json({ error: "busy" }, 503);
     const films = cnt.films, mgot = monthGot(sql, uid), mon = monthNow(sql, cnt.hits);
     const u = one(sql, "SELECT bn, bd, bs FROM users WHERE uid = ?", uid) || { bn: films.length, bd: "", bs: "" };
     const got = badgesGot(films.length), was = String(u.bs || "").split(","), nth = {};
     films.slice(0, 2000).forEach((x, i) => { nth[x.k] = i + 1; });
-    const five = films.length < 5 ? [] : films.slice(0, 5).map((x) => { const e = one(sql, "SELECT * FROM entries WHERE uid = ? AND k = ?", uid, x.k); return { ...(e ? entryOut(e) : { k: x.k, title: x.k, s: 0, x: "", sp: 0, seen: "" }), at: x.at }; });
-    return json({ ok: true, n: films.length, got, ...(mon ? { mon } : {}), mgot, nu: me ? got.concat(mgot.map((x) => x.id)).filter((x) => was.indexOf(x) < 0) : [] /* 還沒取暱稱的先不跳 */, gat: Object.fromEntries(BADGES.filter((x) => films.length >= x[1]).map((x) => [x[0], films[x[1] - 1].at])), show: u.bd || "", five, nth });
+    return json({ ok: true, n: films.length, got, ...(mon ? { mon } : {}), mgot, nu: me ? got.concat(mgot.map((x) => x.id)).filter((x) => was.indexOf(x) < 0) : [] /* 還沒取暱稱的先不跳 */, gat: Object.fromEntries(BADGES.filter((x) => films.length >= x[1]).map((x) => [x[0], films[x[1] - 1].at])), show: u.bd || "", five: [], nth });
   }
   if (op === "month") {
     // 每月主題頁：看過、這個月還沒寫的片（哪些上映中的片算，App 自己照同一份名單列）

@@ -265,7 +265,7 @@ const BADGE_TOUR = [
   { sel: ".bdg-row", tap: 1, title: "點開看怎麼拿", text: "裡面寫每一枚還差幾部，也可以選暱稱旁邊要放哪一枚。" },
 ];
 /** 伺服器回的自己的徽章（web/social.js 的 badges） */
-interface BadgeData { n: number; got: string[]; nu: string[]; show: string; five: DiaryEntry[]; nth: Record<string, number>; gat: Record<string, number>; mon?: MonthNow; mgot?: { id: string; at: number; f: MonthFilm[] }[] }
+interface BadgeData { n: number; got: string[]; nu: string[]; show: string; nth: Record<string, number>; gat: Record<string, number>; mon?: MonthNow; mgot?: { id: string; at: number; f: MonthFilm[] }[] }
 interface MonthFilm { k: string; title: string; seen: string; at: number }
 /** 這個月的主題（web/month.js 的 monthNow）：soon = 還沒開始；left = 還有幾天；f = 這個月已經算進去的片 */
 interface MonthNow { m: string; th: string; need: number; n: number; soon?: number; left?: number; f: { k: string; title: string }[] }
@@ -10817,7 +10817,6 @@ class App {
             {x.mgot && x.mgot.some((g) => !(x.mon && g.id === `m${x.mon.m}:${x.mon.th}`)) ? <div class="bdg-row mon-got">{x.mgot.slice().reverse().filter((g) => badgeOf(g.id) && !(x.mon && g.id === `m${x.mon.m}:${x.mon.th}`)).map((g) => { const b = badgeOf(g.id)!; return <button class="bdg-i tap" aria-label={`${b.name}，看雙片票`} onTap={() => this.go(() => this.duoView(g.id), "產生雙片票…")}>{badgeSvg(g.id)}<span class="bdg-t"><b>{b.name}</b><span>{Number(g.id.slice(6, 8))} 月・雙片票</span></span></button>; })}</div> : null}
           </Section>
         ) : null}
-        {x.five.length ? <Section><Item icon="🎟" title="前五部連票" subtitle="你最先寫的五部片，做成一張圖" onTap={() => this.go(() => this.fiveView(), "產生前五部連票…")} /></Section> : null}
         {(x.got.length || (x.mgot && x.mgot.length)) && named ? (
           <Section title="放在暱稱旁邊" hint="貼文、留言和個人頁上，別人看得到你暱稱的地方都會有。">
             <Item title="最新拿到的" check={!x.show} accent={!x.show} chevron={false} onTap={set("")} />
@@ -10848,12 +10847,12 @@ class App {
           <button class="sh-grab" aria-label="關閉" onTap={close}><i aria-hidden="true" /></button>
           <div class="bdg-uh">{badgeSvg(b.id)}<div><span>{mon ? `拿到 ${mon.m} 月限定` : "拿到徽章"}</span><b>{b.name}</b></div></div>
           {mon ? <p>{mf ? mf.f.map((x) => `《${esc(x.title)}》`).join("") : ""}讓你拿到這一枚。兩部片合成了一張雙片票。</p> : moon ? <>
-            <p>你寫滿 5 部片了。現在多了三樣東西可以用：</p>
-            <ul><li><b>午夜藍圖卡</b>分享電影、貼文時可以選深藍色的底</li><li><b>海報票</b>紀念票可以改用整張海報，印上星星和你的第一句</li><li><b>前五部連票</b>你最先寫的五部片，合成一張</li></ul>
+            <p>你寫滿 5 部片了。現在多了兩樣東西可以用：</p>
+            <ul><li><b>午夜藍圖卡</b>分享電影、貼文時可以選深藍色的底</li><li><b>海報票</b>紀念票可以改用整張海報，印上星星和你的第一句</li></ul>
           </> : <p>你寫下了第一則貼文，徽章會放在你的暱稱旁邊。寫滿 5 部片，還有下一枚「午夜藍」。</p>}
           <div class="bdg-ub">
             <button class="btn secondary" onTap={close}>先不要</button>
-            <button class="btn primary" onTap={() => { close(); if (mon) this.go(() => this.duoView(b.id), "產生雙片票…"); else if (moon) this.go(() => this.fiveView(), "產生前五部連票…"); else this.go(() => this.badgesView(), "讀取徽章…"); }}>{mon ? "看我的雙片票" : moon ? "看我的連票" : "看我的徽章"}</button>
+            <button class="btn primary" onTap={() => { close(); if (mon) this.go(() => this.duoView(b.id), "產生雙片票…"); else this.go(() => this.badgesView(), "讀取徽章…"); }}>{mon ? "看我的雙片票" : "看我的徽章"}</button>
           </div>
         </div>
       </>
@@ -11042,33 +11041,6 @@ class App {
       </Page>
     );
   }
-  /** 前五部連票：最先寫的五部片合成一張圖 */
-  async fiveView(): Promise<string> {
-    const sheet = ShareSheet as any;
-    let url = "";
-    this.makeBegin("產生前五部連票");
-    try {
-      const [bd, who] = await Promise.all([this.badges(), this.myName()]);
-      if (bd.five.length === 5 && sheet.stubImage) {
-        const posters = await this.makeAll(bd.five.map((e) => Promise.race([this.topPoster(e).catch(() => ""), sleep(15000).then(() => "")])), "整理海報");
-        url = await sheet.stubImage({ kind: "five", title: "", en: "", ver: "", rating: "", date: "", wd: "", time: "", place: "", hall: "", row: "", no: "", who, five: bd.five.map((e, i) => ({ title: e.title, poster: posters[i], day: this.dayShort(/^\d{4}-/.test(e.seen) ? e.seen : e.at) })) } as StubSpec).catch(() => "");
-      }
-    } catch (_) {} finally { this.makeEnd(); }
-    const canShare = !!(sheet.canSendImage && sheet.canSendImage());
-    const send = async () => {
-      const r = await sheet.sendImages([url], ["pianke-first-five.png"], !canShare);
-      if (r === "saved") await this.ui.toast("已下載"); else if (r === "fail") await this.ui.toast("沒辦法產生圖片，請再試一次");
-      if (r === "saved" || r === "shared") useEvent("five");
-    };
-    return (
-      <Page title="前五部連票" subtitle="你最先寫的五部片" onBack={() => this.back()}>
-        {url ? <div class="stub-pv wide"><img src={url} alt="前五部連票（模擬票根）" /></div> : <Section><Note kind="warn" text="圖片沒有產生成功，回上一頁再試一次。" /></Section>}
-        <p class="hint">日期是哪一天看的，沒填的寫發文那一天。模擬票根，僅供收藏。圖片在這台裝置上產生，不會上傳。</p>
-        {url ? <Button label={canShare ? "儲存或分享" : "下載圖片"} onTap={send} /> : null}
-      </Page>
-    );
-  }
-
   // ── 觀影紀念票（片刻自己畫的模擬票根；款式對照在 src/stub.ts）──
   stubPick: "" | "plain" | "poster" | "gold" = ""; // 看哪一款（空的 = 這間影城的專屬款，沒有就是通用款；poster = 海報票，徽章「午夜藍」；gold = 典藏款，會員）
   stubAt = 0; // 好幾個座位時看第幾張
