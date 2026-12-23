@@ -2169,7 +2169,15 @@ button.item{width:100%;text-align:left}
 .fc-send{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0 6px;font-size:var(--t-call);font-weight:600;color:var(--accent)}
 /* 社群：為你推薦／追蹤中 */
 .feed-seg .seg{margin:var(--gap-s) 0 0}
-.feed-seg+.po-list{margin-top:var(--gap-m)}
+.feed-seg+.po-list,.feed-top+.po-list{margin-top:var(--gap-m)}
+/* 動態：切換列右邊一顆篩選（開了變主題色），不另外佔一排 */
+.feed-top{display:flex;align-items:stretch;gap:var(--gap-s);margin-top:var(--gap-s)}
+.feed-top .feed-seg{flex:1;min-width:0}.feed-top .feed-seg .seg{margin:0}
+.feed-f{display:flex;align-items:center;justify-content:center;width:44px;border-radius:12px;background:var(--chip);color:var(--fg)}
+@media(prefers-color-scheme:dark){.feed-f{background:var(--card)}}
+.feed-f.on{background:var(--accent-bg);color:#fff}
+.feed-f:active{opacity:.6}
+.feed-top .fp-m{left:auto!important;right:0}
 .po-why{margin:-2px 0 10px;font-size:var(--t-foot);line-height:1.3;color:var(--fg2)}
 /* 只評分的一筆：縮成一列 */
 .po-mini{padding-top:10px;padding-bottom:10px}

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0012
+// @movie-schedule-app 電影行程 v2026.12.24-0016
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2433,7 +2433,15 @@ button.item{width:100%;text-align:left}
 .fc-send{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0 6px;font-size:var(--t-call);font-weight:600;color:var(--accent)}
 /* 社群：為你推薦／追蹤中 */
 .feed-seg .seg{margin:var(--gap-s) 0 0}
-.feed-seg+.po-list{margin-top:var(--gap-m)}
+.feed-seg+.po-list,.feed-top+.po-list{margin-top:var(--gap-m)}
+/* 動態：切換列右邊一顆篩選（開了變主題色），不另外佔一排 */
+.feed-top{display:flex;align-items:stretch;gap:var(--gap-s);margin-top:var(--gap-s)}
+.feed-top .feed-seg{flex:1;min-width:0}.feed-top .feed-seg .seg{margin:0}
+.feed-f{display:flex;align-items:center;justify-content:center;width:44px;border-radius:12px;background:var(--chip);color:var(--fg)}
+@media(prefers-color-scheme:dark){.feed-f{background:var(--card)}}
+.feed-f.on{background:var(--accent-bg);color:#fff}
+.feed-f:active{opacity:.6}
+.feed-top .fp-m{left:auto!important;right:0}
 .po-why{margin:-2px 0 10px;font-size:var(--t-foot);line-height:1.3;color:var(--fg2)}
 /* 只評分的一筆：縮成一列 */
 .po-mini{padding-top:10px;padding-bottom:10px}
@@ -3284,10 +3292,11 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24",
+    id: "2026-12-24b",
     date: "2026/12/24",
     items: [
-      { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" }
+      { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
+      { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" }
     ]
   },
   {
