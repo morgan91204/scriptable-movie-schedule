@@ -772,28 +772,6 @@ const poster: Draw = (c, sp, im) => {
   for (const l of STUB_NOTE_2) { tx(c, l, X, y, 10.5, { ...D, max: IW }); y += 15; }
   return [W, y + 5, { y: cut }];
 };
-/** 前五部連票：最先寫的五部，一格一張海報，中間是撕線 */
-const five: Draw = (c, sp, im) => {
-  const W = 640, X = 20, list = sp.five || [], GAP = 16, w = (W - X * 2 - GAP * 4) / 5, h = Math.round(w * 1.45), T: TO = { col: MOON_T };
-  box(c, 0, 0, W, 760, MOON);
-  tx(c, "片刻・前五部連票", X, 38, 17, { w: 700, ls: 1, ...T });
-  tx(c, sp.who || "", W - X, 38, 15, { w: 700, al: "right", max: 260, ...T });
-  const y = 58;
-  list.forEach((f, i) => {
-    const x = X + i * (w + GAP), p = im && im[i];
-    c.save(); rrect(c, x, y, w, h, 6); c.clip();
-    if (p) cover(c, p, x, y, w, h);
-    else { box(c, x, y, w, h, "#1f3a86"); para(c, f.title, x + 10, y + 30, 16, { w: 700, ...T }, w - 20, 5, 1.35); }
-    c.restore();
-    tx(c, f.title, x, y + h + 20, 12, { w: 700, ...T, max: w });
-    tx(c, f.day, x, y + h + 37, 12, { col: "#b9c8f5" });
-    if (i) line(c, x - GAP / 2, y, x - GAP / 2, y + h + 40, "rgba(234,240,255,.5)", 1.5, DASH);
-  });
-  const b = y + h + 64;
-  tx(c, STUB_NOTE, X, b, 11, { col: "#b9c8f5", max: W - X * 2 });
-  return [W, b + 18, undefined];
-};
-
 /** 典藏款（會員）：黑卡、燙金字，右上角一圈圈的金線。不屬於任何影城 */
 const gold: Draw = (c, sp) => {
   const W = 330, X = 28, IW = W - X * 2, D: TO = { col: "#cfae74" }, T: TO = { col: "#fff3d6" };
@@ -855,7 +833,7 @@ const duo: Draw = (c, sp, im) => {
   return [W, cut + 48, { y: cut }];
 };
 
-const DRAW: Record<string, Draw> = { gold, poster, five, duo, halar, plain, eslite, amb, wide, card, rixin, qin, hualien, vieshow, lux, skm, mld, in89, miramar };
+const DRAW: Record<string, Draw> = { gold, poster, duo, halar, plain, eslite, amb, wide, card, rixin, qin, hualien, vieshow, lux, skm, mld, in89, miramar };
 
 /** 畫一張紀念票：先畫在暫存畫布上量出大小，再放到有留白和陰影的底圖上 */
 export async function stubCard(sp: StubSpec, font: (text: string) => Promise<void>, load?: (url: string) => Promise<Img>, withImg = true): Promise<Blob | null> {

@@ -1120,7 +1120,7 @@ const stubUrls: Record<string, string> = {};
 g.ShareSheet.stubImage = async (spec: StubSpec): Promise<string> => {
   const key = JSON.stringify(spec);
   if (stubUrls[key]) return stubUrls[key];
-  const blob = await withProg(spec.five ? "產生前五部連票" : "產生紀念票", () => stubCard(spec, cardFont, async (u) => { const big = posterBig(u).replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)original\//, spec.five ? "$1w342/" : "$1w1280/"); return (await loadImg(big, true)) || (big !== u ? loadImg(u, true) : null); })).catch(() => null);
+  const blob = await withProg(spec.five ? "產生雙片票" : "產生紀念票", () => stubCard(spec, cardFont, async (u) => { const big = posterBig(u).replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)original\//, spec.five ? "$1w342/" : "$1w1280/"); return (await loadImg(big, true)) || (big !== u ? loadImg(u, true) : null); })).catch(() => null);
   return blob ? (stubUrls[key] = URL.createObjectURL(blob)) : "";
 };
 /** 一次把好幾張圖交給分享選單；這台不能分享圖片就一張一張存成檔案 */
