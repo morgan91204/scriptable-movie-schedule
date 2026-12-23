@@ -71,8 +71,8 @@ strong{font-weight:600}
 <p class="meta">兩步要用同一個 Google 帳號：手機 Play 商店登入的那一個。</p>
 <div class="card">
 <p><strong>1. 加入測試群組</strong></p>
-<p>打開後按「加入群組」，不用等人核准。</p>
-<a class="btn" href="https://groups.google.com/g/movietimetw" target="_blank" rel="noopener">開啟測試群組</a>
+<p>打開後先登入 Google，再按「加入群組」，不用等人核准。</p>
+<a class="btn" href="https://groups.google.com/g/movietimetw/about" target="_blank" rel="noopener">開啟測試群組</a>
 </div>
 <div class="card">
 <p><strong>2. 加入測試並安裝</strong></p>
