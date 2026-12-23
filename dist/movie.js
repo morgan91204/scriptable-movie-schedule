@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.23-0818
+// @movie-schedule-app 電影行程 v2026.12.23-0827
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -163,6 +163,7 @@ var DATA_FLOWS = [
 
 // src/icons.ts
 var LUCIDE = {
+  "copy": '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
   "palette": '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />',
   x: '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
   "circle-user": '<circle cx="12" cy="12" r="10" /><circle cx="12" cy="10" r="3" /><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />',
@@ -1496,6 +1497,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 /* 會員外框：頭像外面一圈細的漸層，畫在框外、不佔位置 */
 .av.mb::after{content:"";position:absolute;inset:-3.5px;border-radius:50%;padding:1.8px;background:conic-gradient(from 210deg,#ffb03a,#ff6a4d,#d94fa0,#6d7cff,#ffb03a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .av.big.mb::after{inset:-6px;padding:3px}
+.tab-av .av.mb{width:21px;height:21px}.tab-av .av.emo.mb{font-size:14px}.tab-av .av.mb::after{inset:-3px;padding:1.6px}.tab.on .tab-av .av.mb{box-shadow:none}
 .pf-mb{margin-top:3px;font-size:var(--t-foot);font-weight:600;color:var(--orange-t)}
 .nt-by.inline .av.emo{font-size:11px}
 .pe-top{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 var(--gap-m)}
@@ -1581,7 +1583,9 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .iv-btns{margin-top:var(--gap-m)}.iv-btns>.btn{margin-top:0}
 .iv-2{display:flex;gap:var(--gap-s);margin-top:var(--gap-s)}
 .iv-2 .pf-btn{height:46px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center}
-.iv-code{color:var(--fg);font-weight:600;letter-spacing:.5px;user-select:all;-webkit-user-select:all}
+.iv-code{position:relative;display:inline;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;letter-spacing:.5px;white-space:nowrap;cursor:pointer}
+.iv-code .ic-em{margin-left:5px}.iv-code:active{opacity:.55}
+.iv-code::after{content:"";position:absolute;inset:-12px -14px}
 .iv-h{margin:var(--gap-m) var(--inset) 0;font-size:var(--t-h1);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .item.iv-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
 .iv-row .av{width:36px;height:36px;font-size:18px}
@@ -2750,7 +2754,8 @@ window.__tour=function(steps){if(document.querySelector('.tour'))return false;
 // 帶一顆按鈕的提示條（「已從待看拿掉・復原」）：停久一點，按了就當成點了一個 __undo 的按鈕
 window.__toastAct=function(t,b){var o=document.querySelector('.toast.act');if(o)o.remove();var d=document.createElement('div'),ms=5000;d.className='toast act';d.style.animationDuration=ms+'ms';var s=document.createElement('span');s.textContent=t;var k=document.createElement('button');k.type='button';k.textContent=b;
   k.onclick=function(e){e.stopPropagation();d.remove();if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:'__undo',vals:{},y:window.scrollY}));}};d.appendChild(s);d.appendChild(k);document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
-window.__toast=function(t){var d=document.createElement('div'),ms=String(t).length>20?4500:1800;d.className='toast';d.textContent=t;d.style.animationDuration=ms+'ms';document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
+// 一次只留最新的一個：前一個還沒消失就先收掉，不然兩個放在同一個位置、字會疊在一起
+window.__toast=function(t){document.querySelectorAll('.toast:not(.act)').forEach(function(o){o.remove()});var d=document.createElement('div'),ms=String(t).length>20?4500:1800;d.className='toast';d.textContent=t;d.style.animationDuration=ms+'ms';document.body.appendChild(d);setTimeout(function(){d.remove()},ms+100);};
 document.addEventListener('click',function(e){
   if(lpFired){lpFired=false;e.preventDefault();return;}
   var el=e.target.closest('[data-act]');if(!el)return;

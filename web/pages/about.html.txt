@@ -62,6 +62,8 @@ footer a{margin-right:14px}
 <li><strong>個人頁與社群</strong>（要登入）：觀影紀錄、特典、個人頁、追蹤片友、年度回顧；可以從 Letterboxd 匯入，也可以把自己的資料匯出。</li>
 </ul>
 
+<p>也可以直接看清單：<a href="/movies">上映中的電影</a>、<a href="/movies/soon">即將上映的電影</a>、<a href="/cinemas">全台影城</a>。</p>
+
 <h2>感謝場次通</h2>
 <div class="card">
 <p>全台連鎖影城的場次，主要來自 <a href="https://twshowtimes.com/">場次通（twshowtimes.com）</a>。場次通由橫隔膜 Halami 獨立製作與維護，把威秀、國賓、美麗華、秀泰、喜樂時代、中影、新光、in89、百老匯等連鎖的場次整理在同一個地方，並把各家不同寫法的片名對齊成同一部片。</p>

@@ -6,6 +6,7 @@
 // 個人頁照伺服器現在的資料寫：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶任何數字和內容。
 // 貼文的連結（&n=1）用那部片的圖，只寫「片友的心得」，不放心得的內容（可能有雷，也可能是不公開帳號的）。
 import { handleSocial } from "./push.js";
+import { pageUrl } from "./pages.js";
 import { nowLinkRead, nowLinkTitle } from "../src/nowlink.ts";
 
 const OG_RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/og/"; // 本機測試可以用 OG_BASE 換成別的地方
@@ -144,6 +145,10 @@ export async function sharePage(req, env, url, q) {
     .on('meta[property="og:image"]', set(img))
     .on('meta[name="twitter:image"]', set(img))
     .on('meta[property="og:image:alt"]', set(pv.t));
+  // 正式網址：分享一部片、一間影城的連結指到它給搜尋引擎讀的那一頁（tools/pages.mjs）；其他的照首頁原本的
+  const s = q ? null : url.searchParams, tt = s && (s.get("i") || ""), cin = s && (s.get("c") || "");
+  const own = s && !s.get("f") ? await pageUrl(env, cin && !tt && !s.get("m") ? "c" : "m", cin && !tt && !s.get("m") ? cin : tt).catch(() => "") : "";
+  if (own) rw = rw.on('link[rel="canonical"]', { element(el) { el.setAttribute("href", "https://movietimetw.com" + own); } });
   if (pv.small) rw = rw.on('meta[property="og:image:width"]', { element(el) { el.remove(); } }).on('meta[property="og:image:height"]', { element(el) { el.remove(); } }).on('meta[name="twitter:card"]', set("summary"));
   // 短連結：首頁的圖示、程式是相對路徑，先把網址換回 /?參數 再載入（App 照舊讀網址上的參數；q 只會是 nowlink 的寫法，伺服器存的時候驗過）
   if (q) rw = rw.on("head", { element(el) { el.prepend(`<script>history.replaceState(null,"","/?"+${JSON.stringify(q).replace(/</g, "\\u003c")})</script>`, { html: true }); } });

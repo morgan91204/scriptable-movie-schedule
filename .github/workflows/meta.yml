@@ -226,6 +226,20 @@ jobs:
           OG_DATA_DIR: ${{ runner.temp }}
           CHROME: /usr/bin/google-chrome
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 影人的照片（照人物編號問一次，記在對照表裡，30 天再確認一次）
+      - name: 給搜尋引擎讀的網頁（每部片、每間影城一頁；發佈到 pages 分支，見 tools/pages.mjs）
+        run: |
+          git checkout -q -f "$GITHUB_SHA"
+          # 上一份讀不到（不是「還沒有這個分支」）就不做：下檔的片要靠它才留得住
+          if git fetch -q origin pages 2>/dev/null; then git show FETCH_HEAD:pages.json > "$RUNNER_TEMP/prev-pages.json"
+          elif git ls-remote --exit-code origin refs/heads/pages >/dev/null 2>&1; then echo "上一份讀不到，這次略過"; exit 0; fi
+          if node tools/pages.mjs "$RUNNER_TEMP/prev-pages.json" "$RUNNER_TEMP/pages"; then
+            tools/publish-pages.sh "$RUNNER_TEMP/pages" || echo "搜尋頁這次沒發佈"
+          else
+            echo "搜尋頁這次略過"
+          fi
+          git checkout -q -f "$GITHUB_SHA"
+        env:
+          OG_DATA_DIR: ${{ runner.temp }}
       - name: 待處理通知（電影編號盤點有新的項目、連映場待指定：請網頁伺服器通知管理員；只算不改資料，見 tools/todo.mjs）
         if: always()
         env:

@@ -73,11 +73,11 @@ cp web/pages/about.html.txt web/site/about/index.html
 cp web/pages/privacy.html.txt web/site/privacy/index.html
 cp web/pages/terms.html.txt web/site/terms/index.html
 cp web/pages/delete.html.txt web/site/delete-account/index.html
-# 搜尋引擎用：公開的頁面清單（新增公開頁面要加進來）和 robots.txt
+# 搜尋引擎用：公開的頁面清單（新增公開頁面要加進來；電影頁、影城頁在 /sitemap-pages.xml，由 tools/pages.mjs 產生）和 robots.txt
 SITE=https://movietimetw.com
 printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' > web/site/sitemap.xml
 for u in / /about/ /privacy/ /terms/ /delete-account/; do printf '  <url><loc>%s%s</loc></url>\n' "$SITE" "$u" >> web/site/sitemap.xml; done
 printf '</urlset>\n' >> web/site/sitemap.xml
-printf 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: %s/sitemap.xml\n' "$SITE" > web/site/robots.txt
+printf 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: %s/sitemap.xml\nSitemap: %s/sitemap-pages.xml\n' "$SITE" "$SITE" > web/site/robots.txt
 printf '{"version":"%s"}\n' "$VERSION" > web/site/version.json  # 網頁版用來判斷「現在上線的是哪一版」
 echo "web/public/app.js ready"
