@@ -3243,6 +3243,7 @@ class App {
   /** 剛在瀏覽器裡登入：接著教一次怎麼加到主畫面（只出現一次，可以跳過）。先放在取暱稱那一頁的下面，取完暱稱就會看到 */
   /** 開某一頁（通知、站長公告帶的 ?tab=…；公告卡片也用這個） */
   openLink(tab: string, from?: string): void {
+    if (tab === "apptest") { this.openTestSheet().catch(() => undefined); return; }
     if (tab === "activity") {
       // 社群通知的推播（舊的連結也是這個）：開通知頁；帶了是哪一則（&nid=…）就再開那一則（追蹤要求留在通知頁按接受）
       this.switchTab("home"); this.openNotice();
@@ -7194,7 +7195,7 @@ class App {
   /** 點一則這台收過的推播（通知頁點那一則、直接點推播都用這個）：照通知本來會開的頁面開。
    *  收藏電影的通知開那部片；其他的（回饋、公告…）照通知帶的連結開 */
   async openDevNote(e: { tag: string; url: string; title?: string }): Promise<void> {
-    if (this.isTestUrl(e.url)) return this.openTest();
+    if (this.isTestUrl(e.url)) return this.openTestSheet();
     const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
     if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
     if (kind === "flist") { this.movieMode = "fest"; this.movieQuery = ""; return this.switchTab("movies"); } // 搜尋字四個分類共用：從通知進來要看的是片單，不留著上次搜的字
@@ -7224,7 +7225,7 @@ class App {
   }
   /** 點推播通知（App 開著時由背景程式轉過來；沒開時從網址進來）：跟在通知頁點那一則一樣 */
   async openPush(url: string, tag: string): Promise<void> {
-    if (this.isTestUrl(url)) return this.openTest();
+    if (this.isTestUrl(url)) return this.openTestSheet();
     const q = String(url || "").replace(/^[^?]*/, "").replace(/#.*$/, "");
     if (tag && !SOCIAL_TAG.test(tag) && !/[?&]tab=/.test(q)) return this.openDevNote({ tag, url: q });
     const tab = (/[?&]tab=(\w+)/.exec(q) || [])[1];
@@ -10631,10 +10632,17 @@ class App {
   /** 從 Android App 打開過：App 跟 Chrome 共用這份紀錄，網頁上的安裝提醒就收掉（用別的瀏覽器的人自己按「裝好了」） */
   testMarkIn(): void { if ((globalThis as any).__twa && !this.testMem().off) this.testOff(); }
   /** 站長公告帶的「App 測試頁」（通知的網址後面可能多了 ?nt=…，也可能是完整網址） */
-  isTestUrl(url: string): boolean { return /^(https:\/\/[^/?#]+)?\/test\//.test(String(url || "")); }
+  isTestUrl(url: string): boolean { return /^(https:\/\/[^/?#]+)?\/test\/|[?&]tab=apptest\b/.test(String(url || "")); }
+  /** 首頁卡片的「看看」：直接到安裝說明 */
   async openTest(): Promise<void> {
     if (!this.testKinds().length) return void (await this.ui.toast("你已經在用片刻 App 了"));
     Safari.open("https://movietimetw.com/test/");
+  }
+  /** 從通知打開的：回首頁、跳出安裝的面板，由使用者按了再換頁（剛被通知叫醒時整頁換走，iPhone 主畫面版會變成空白） */
+  async openTestSheet(): Promise<void> {
+    this.switchTab("home");
+    if (!this.testKinds().length) return void (await this.ui.toast("你已經在用片刻 App 了"));
+    this.testUp = true; this.testAnim = true; this.tourRan = true;
   }
   testGo(help = false): void { useEvent("apptestgo"); Safari.open("https://movietimetw.com/test/" + (help ? "#help" : "")); }
   /** 第一次看到首頁的「我的收藏」：示範一次（寫法照 logTip：滑到看得到、停下來才開始） */

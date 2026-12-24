@@ -126,6 +126,7 @@ const GONE_KEEP = 7 * 864e5; // 失效位址的記號留幾天
 const BC_DAY = 6; // 站長一天最多發幾則（對象不同的可以分開發）
 const BC_EACH = 2; // 同一台裝置一天最多收到幾則站長公告（跟使用者說好的上限）
 const BC_NOTICE_DAYS = 7; // App 裡的公告卡片顯示幾天
+const BC_TEST = "/?tab=apptest";
 const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=social", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=notify", "/?tab=log", "/test/"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
 const BC_AUDS = ["all", "in", "out", "diary", "empty", "year", "new", "fav"]; // 發給誰
 // Cloudflare 官方的請求數（管理員專區「用量」）：伺服器自己數的會漏（計數先放記憶體，程式被回收時還沒寫進去的就不見了），
@@ -1222,7 +1223,8 @@ export class PushHub {
       return json({ ok: true, id: d.id, drafts });
     }
     if (!title || !body) return json({ error: "標題和內文都要填" }, 400);
-    const note = { title, body, url, tag: "news" };
+    // 「App 測試頁」的推播打開片刻、跳出安裝的面板，不直接開 /test/：iPhone 主畫面版剛被通知叫醒就整頁換走，會變成空白（使用者遇到的，2026-12-24）
+    const note = { title, body, url: url === "/test/" ? BC_TEST : url, tag: "news" };
     if (x.test) {
       // 先發給自己看看：只送到這個管理員自己的裝置，不管開關和勿擾時段
       let n = 0;
@@ -1261,7 +1263,7 @@ export class PushHub {
   }
   bcWants(sub, aud, url = "") {
     if (!sub || (sub.prefs && sub.prefs.news === false)) return false;
-    if (url === "/test/" && isApns(sub.endpoint)) return false; // 請大家安裝 App 的公告：已經在用 iPhone App 的不送
+    if ((url === "/test/" || url === BC_TEST) && isApns(sub.endpoint)) return false; // 請大家安裝 App 的公告：已經在用 iPhone App 的不送
     if (aud === "all" || BC_AUDS.indexOf(aud) < 0) return true;
     if (aud === "fav") return Array.isArray(sub.favs) && sub.favs.length > 0; // 這台裝置有收藏電影
     if (aud === "in") return !!sub.u;

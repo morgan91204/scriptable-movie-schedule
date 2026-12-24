@@ -59,5 +59,9 @@ kv.set("s:9", { endpoint: "https://api.push.apple.com/3/device/" + "a".repeat(64
 eq("App 測試頁：iPhone App 不算、不送；別的公告照送", [(await bc({ title: "測", body: "內文", url: "/test/" })).total, (await bc({ title: "測", body: "內文", url: "/" })).total], [2, 3]);
 const t = await bc({ title: "測", body: "內文", url: "/test/", go: true });
 eq("網址存得進去、只處理兩台", await bc({ list: true }).then((r) => [t.total, r.log[0].url, r.notice.url, kv.has("bn:0"), kv.has("bn:9")]), [2, "/test/", "/test/", true, false]);
+let sentUrl = null; const f0 = hub.bcWants.bind(hub); hub.bcWants = (s, a, u) => { sentUrl = u; return f0(s, a, u); };
+now += 200e3; await hub.broadcastStep(); kv.delete("bc:job"); kv.delete("bc:log");
+await bc({ title: "測二", body: "內文", url: "/test/", go: true });
+eq("App 測試頁的推播打開片刻、不直接開 /test/", sentUrl, "/?tab=apptest");
 console.log(bad ? `${bad} 項沒過` : "全部通過");
 process.exit(bad ? 1 : 0);
