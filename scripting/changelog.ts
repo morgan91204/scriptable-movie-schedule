@@ -4,9 +4,10 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-25",
+    id: "2026-12-25b",
     date: "2026/12/25",
     items: [
+      { kind: "better", text: "電影和影人的簡介只有外文時，按「翻譯成繁體中文」直接在 App 裡翻譯，不用跳到網頁。iPhone 要 iOS 17.4 以上，Android 要裝 Google 翻譯，App 也要更新到新版；其他情況照舊開 Google 翻譯的網頁" },
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
     ],
   },

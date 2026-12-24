@@ -29,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CalendarPlugin.class);
         registerPlugin(HapticPlugin.class);
         registerPlugin(MovePlugin.class);
+        registerPlugin(TranslatePlugin.class);
         super.onCreate(saved);
         if (bridge == null) { drawn = true; return; } // 手機的 WebView 壞了：Capacitor 會顯示說明
         bridge.addWebViewListener(new WebViewListener() {

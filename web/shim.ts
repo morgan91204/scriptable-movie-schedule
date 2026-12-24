@@ -356,6 +356,13 @@ function openUrl(url: string) {
   }
   openHere(url);
 }
+/** 把簡介翻譯成繁體中文（只帶簡介的文字）：iPhone App 跳 Apple 的翻譯面板（TranslatePlugin.swift，iOS 17.4 以上）、
+ *  Android App 跳 Google 翻譯的小視窗（TranslatePlugin.java，有裝才有）；開不了的和瀏覽器都開 Google 翻譯的網頁 */
+g.__translate = async (text: string): Promise<void> => {
+  const p = SHELL ? capPlugin("Translate") : null;
+  if (p) { try { await p.open({ text }); return; } catch (_) {} }
+  openUrl("https://translate.google.com/?sl=auto&tl=zh-TW&op=translate&text=" + encodeURIComponent(text.slice(0, 1800)));
+};
 /** 網頁上直接顯示的 QR Code（SVG；白底，深色模式也掃得到） */
 g.__qrSvg = (text: string): string => {
   const m = qrMatrix(text); if (!m) return "";

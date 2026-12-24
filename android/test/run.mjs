@@ -78,7 +78,7 @@ await sleep(1500); shot("01-move");
 const base = await page.evaluate(() => ({ shell: window.__shell, droid: window.__droid, ver: window.__twaVer, boxed: document.documentElement.classList.contains("boxed"), plugins: Object.keys(window.Capacitor.Plugins), top: getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-top"), env: (() => { const d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top)"; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; })(), w: innerWidth, h: innerHeight, sh: screen.height }));
 console.log("  " + JSON.stringify(base));
 ok("認得是 Android App、版本讀得到", base.shell && base.droid && /^1\.1\.\d+$/.test(base.ver) && !base.boxed, base);
-ok("外掛都在", ["App", "Geolocation", "SignIn", "PushNotifications", "ShareOut", "CalendarLink", "Haptic", "Move"].every((n) => base.plugins.includes(n)), base.plugins);
+ok("外掛都在", ["App", "Geolocation", "SignIn", "PushNotifications", "ShareOut", "CalendarLink", "Haptic", "Move", "Translate"].every((n) => base.plugins.includes(n)), base.plugins);
 // 按「帶過來」：開瀏覽器分頁、記下一次性的代號
 await page.evaluate(() => document.querySelector(".mv .mv-go").click());
 await sleep(4000);
@@ -175,6 +175,16 @@ ok("直接存圖", save === "ok", save);
 await page.evaluate(() => { const a = document.createElement("a"); a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("《測試片》") + "&dates=20270101T100000Z/20270101T120000Z&location=" + encodeURIComponent("台北信義威秀影城") + "&details=x"; a.target = "_blank"; document.body.appendChild(a); a.click(); });
 await sleep(4000); shot("09-calendar");
 ok("加入行事曆：開手機的行事曆（沒有行事曆就開瀏覽器）", !top().includes(PKG), top()); console.log("  " + top());
+launch(); await sleep(1500);
+// 翻譯簡介：有裝 Google 翻譯開它的小視窗，沒裝要回 none（網頁那端才會改開網頁）
+const hasTr = /package:/.test(trySh("pm path com.google.android.apps.translate"));
+const tr = await page.evaluate(() => window.Capacitor.Plugins.Translate.open({ text: "Thirteen years ago" }).then(() => "ok", (e) => String(e.code || e)));
+await sleep(3000); shot("09b-translate");
+ok(`翻譯：${hasTr ? "有" : "沒"}裝 Google 翻譯`, hasTr ? tr === "ok" && top().includes("apps.translate") : tr === "none", tr + " " + top());
+launch(); await sleep(1500);
+await page.evaluate(() => { window.__translate("Thirteen years ago"); });
+await sleep(4000); shot("09c-translate");
+ok("翻譯：按下去一定有東西打開（小視窗或網頁）", !top().includes(PKG), top()); console.log("  " + top());
 launch(); await sleep(1500);
 
 // ── 深色 ──

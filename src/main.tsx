@@ -130,6 +130,12 @@ function icsLink(ev: CalendarEvent, server = false): Link {
   const q = [["t", ev.title], ["s", String(ev.startDate.getTime())], ["e", String(ev.endDate.getTime())], ["l", ev.location], ["n", ev.notes.slice(0, 2000)]];
   return { href: String((globalThis as any).__api || "") + "/api/ics?" + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&"), download: ios ? undefined : name };
 }
+/** 翻譯成繁體中文：App 裡直接跳翻譯面板，其他的開 Google 翻譯的網頁（web/shim.ts 的 __translate） */
+function toZh(text: string): void {
+  const f = (globalThis as any).__translate;
+  if (typeof f === "function") f(text);
+  else Safari.open("https://translate.google.com/?sl=auto&tl=zh-TW&op=translate&text=" + encodeURIComponent(text.slice(0, 1800)));
+}
 /** 主畫面 App（iPhone）的備案：切到 Safari 打開伺服器產生的行事曆檔（Safari 一定會跳出加入畫面）；x-safari-https:// 是 iOS 17 起切到 Safari 的寫法 */
 function icsSafariLink(ev: CalendarEvent): Link | null {
   if (!webIOS() || !webApp()) return null;
@@ -12485,9 +12491,9 @@ class App {
   }
   aboutBody(about: AboutOut, key: string): string {
     if (about.lines.some((l) => l.people.some((p) => p.id))) this.peopleTip();
-    // 簡介不是中文（TMDB 只有英文或原文）：附「翻譯成繁體中文」（開 Google 翻譯，只帶簡介的文字），跟影人頁同一種做法
+    // 簡介不是中文（TMDB 只有英文或原文）：附「翻譯成繁體中文」（toZh，只帶簡介的文字），跟影人頁同一種做法
     const tr = about.text && about.lang ? (
-      <div class="about-tr"><span>目前只有{introLangName(about.lang)}</span><button type="button" onTap={() => Safari.open("https://translate.google.com/?sl=auto&tl=zh-TW&op=translate&text=" + encodeURIComponent(about.text.slice(0, 1800)))}>翻譯成繁體中文</button></div>
+      <div class="about-tr"><span>目前只有{introLangName(about.lang)}</span><button type="button" onTap={() => toZh(about.text)}>翻譯成繁體中文</button></div>
     ) : null;
     if (!about.lines.length) return tr ? <div class="para"><div class="para-text">{esc(about.text)}</div>{tr}</div> : <Para text={about.text || about.credits} dim={about.text ? about.credits : ""} />;
     const rows = about.lines.map((l) => {
@@ -12725,7 +12731,7 @@ class App {
     const thumb = await this.listThumbs(shown.map((f, i) => ({ key: "f|" + i, job: () => personPoster(f) })));
     const sub = (f: PersonFilm) => [[f.y ? `${f.y}` : "", roleText(f.roles)].filter(Boolean).join("｜"), !f.tw && f.c && f.c.o && f.c.o !== f.title ? f.c.o : ""].filter(Boolean).join("\n");
     const tag = (f: PersonFilm) => { const k = st(f); return k ? { text: (STS.find((x) => x[0] === k) || ["", ""])[1], tone: k } : undefined; };
-    // 簡介：TMDB 上有什麼語言就顯示什麼（繁中優先）；不是繁中的給一顆「翻譯成繁體中文」（開 Google 翻譯，只帶簡介的文字）
+    // 簡介：TMDB 上有什麼語言就顯示什麼（繁中優先）；不是繁中的給一顆「翻譯成繁體中文」（toZh，只帶簡介的文字）
     const LANG: Record<string, string> = { en: "英文", ja: "日文", ko: "韓文", fr: "法文", de: "德文", es: "西班牙文", it: "義大利文" };
     const bioLang = pg.bioLang === "zh-TW" || pg.bioLang === "zh-HK" ? "" : pg.bioLang.startsWith("zh") ? "簡體中文" : pg.bioLang ? LANG[pg.bioLang] || "原文" : "";
     const dmy = (d: string) => `${Number(d.slice(0, 4))}/${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
@@ -12750,7 +12756,7 @@ class App {
             {bioLong || (pg.bio && bioLang) ? (
               <div class="pp-bio-act">
                 {bioLong ? <button type="button" onTap={() => { this.personBioOpen = bioOpen ? 0 : id; }}>{bioOpen ? "收合" : "展開全文"}</button> : null}
-                {pg.bio && bioLang ? <button type="button" onTap={() => Safari.open("https://translate.google.com/?sl=auto&tl=zh-TW&op=translate&text=" + encodeURIComponent(pg.bio.slice(0, 1800)))}>翻譯成繁體中文</button> : null}
+                {pg.bio && bioLang ? <button type="button" onTap={() => toZh(pg.bio)}>翻譯成繁體中文</button> : null}
               </div>
             ) : null}
           </Section>
