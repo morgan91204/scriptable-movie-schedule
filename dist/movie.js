@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0835
+// @movie-schedule-app 電影行程 v2026.12.24-0845
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1326,7 +1326,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .watch-lucky{display:flex;margin-top:var(--gap-s)}
 .watch-lucky .pf-btn{display:flex;align-items:center;justify-content:center}
 .bm-on{color:var(--accent)}
-.fav.watch.on{color:var(--accent);background:var(--accent-bg, rgba(var(--accent-rgb),.14))}
+.fav.watch.on{color:var(--accent);background:rgba(var(--accent-rgb),.14)} /* --accent-bg 是實心的主題色，配 --accent 的圖示會看不見 */
 .fav:active{opacity:.6}
 .trailer{padding:7px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .trailer:active{opacity:.7}
@@ -3429,13 +3429,14 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24o",
+    id: "2026-12-24p",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
       { kind: "new", text: "徽章「第五場」：寫滿 5 部片拿到，換掉原本的午夜藍，深藍圖卡和海報票照舊可以用。已經拿到的會直接換成新的" },
       { kind: "new", text: "徽章「午夜藍」改給看午夜場的人：在影城看 23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就拿到，以前看過的也可以補" },
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
+      { kind: "better", text: "修正：電影頁加入待看後，書籤按鈕變成一顆實心圓、看不到圖示" },
       { kind: "better", text: "修正：更新之後，同一天看過的更新內容又全部標成「新」；現在只標真的新加的" },
       { kind: "better", text: "設定的小紅點不再因為更新亮起來，只在站長回覆你的意見回饋、或這台的通知失效時出現" },
       { kind: "better", text: "邀請朋友頁的按鈕重新排過：「邀請朋友」放最上面，下面是「複製連結」和「QR Code 圖卡」" },

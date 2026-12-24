@@ -1061,7 +1061,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .watch-lucky{display:flex;margin-top:var(--gap-s)}
 .watch-lucky .pf-btn{display:flex;align-items:center;justify-content:center}
 .bm-on{color:var(--accent)}
-.fav.watch.on{color:var(--accent);background:var(--accent-bg, rgba(var(--accent-rgb),.14))}
+.fav.watch.on{color:var(--accent);background:rgba(var(--accent-rgb),.14)} /* --accent-bg 是實心的主題色，配 --accent 的圖示會看不見 */
 .fav:active{opacity:.6}
 .trailer{padding:7px 13px;border-radius:999px;background:var(--chip);color:var(--fg);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .trailer:active{opacity:.7}
