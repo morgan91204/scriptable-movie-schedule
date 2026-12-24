@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-24r",
+    id: "2026-12-24s",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "首頁的「我的收藏」直接看得到內容：影城、電影、影人、發行商上面切換，電影是一排海報、影人是一排照片，不用再一層一層點開" },
@@ -14,6 +14,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "new", text: "徽章「午夜藍」改給看午夜場的人：在影城看 23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就拿到，以前看過的也可以補" },
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
       { kind: "new", text: "片刻 App 開放測試了，iPhone 和 Android 都有：到設定的「測試片刻 App」看怎麼安裝。Android 加入後可能要等幾小時才能裝，到時候首頁會提醒你" },
+      { kind: "better", text: "通知頁沒有海報的通知也有顏色了：公告、本週新片、影展各用一種顏色，一眼分得出來" },
       { kind: "better", text: "修正：待看清單的片發來的通知，點了打不開那部片" },
       { kind: "better", text: "修正：電影頁加入待看後，書籤按鈕變成一顆實心圓、看不到圖示" },
       { kind: "better", text: "修正：更新之後，同一天看過的更新內容又全部標成「新」；現在只標真的新加的" },

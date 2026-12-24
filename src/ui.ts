@@ -2321,6 +2321,10 @@ button.item{width:100%;text-align:left}
 .fsug-go.done{background:var(--chip);color:var(--fg2)}
 .po-more{display:flex;align-items:center;justify-content:center;height:44px;border-radius:14px;background:var(--card);color:var(--accent);font-size:var(--t-sub)}
 .ac-mark.down{background:#5e7bff}
+.ac-mark.tag{background:#8e5cf7}.ac-mark.post{background:var(--accent-bg)}.ac-mark.meet,.ac-mark.meetset{background:#0e7f92}
+/* 通知頁沒有海報、大頭貼的那幾種：實色底＋白圖示，跟旁邊的海報、大頭貼一樣有顏色（使用者要的，2026-12-24）；白字對底色都在 4.5 以上 */
+.ac-ic{background:#c2355b;color:#fff}.ac-ic.news{background:var(--accent-bg)}.ac-ic.week{background:#7446d8}.ac-ic.cweek{background:#0c7486}.ac-ic.fest{background:#b02f8c}.ac-ic.fb{background:#1b7a3d}.ac-ic.admin{background:#a04a12}.ac-ic.soc{background:#4357d6}
+.ac-av>.av.anon{background:#4357d6;color:#fff}
 .ac-mark.reply{background:var(--accent)}
 .ac-mark.follow{background:#30b158}
 .ac-text{flex:1;min-width:0;font-size:var(--t-sub);line-height:1.4;overflow-wrap:anywhere}

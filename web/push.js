@@ -168,7 +168,8 @@ const GONE_KEEP = 7 * 864e5; // 失效位址的記號留幾天
 const BC_DAY = 6; // 站長一天最多發幾則（對象不同的可以分開發）
 const BC_EACH = 2; // 同一台裝置一天最多收到幾則站長公告（跟使用者說好的上限）
 const BC_NOTICE_DAYS = 7; // App 裡的公告卡片顯示幾天
-const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=social", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=notify", "/?tab=log"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
+const BC_TEST = "/?tab=apptest";
+const BC_URLS = ["/", "/?tab=now", "/?tab=soon", "/?tab=past", "/?tab=fest", "/?tab=social", "/?tab=activity", "/?tab=diary", "/?tab=year", "/?tab=notify", "/?tab=log", "/test/"]; // 公告點了可以開的頁（要跟 App 的清單一樣）
 const BC_AUDS = ["all", "in", "out", "diary", "empty", "year", "new", "fav"]; // 發給誰
 // Cloudflare 官方的請求數（管理員專區「用量」）：伺服器自己數的會漏（計數先放記憶體，程式被回收時還沒寫進去的就不見了），
 // 帳單照的是 Cloudflare 這份。金鑰 CF_STATS_TOKEN 只有「讀帳號統計」的權限（set-cf-stats-key.yml 設定），沒設就不顯示。讀到的記 10 分鐘
@@ -1264,14 +1265,15 @@ export class PushHub {
       return json({ ok: true, id: d.id, drafts });
     }
     if (!title || !body) return json({ error: "標題和內文都要填" }, 400);
-    const note = { title, body, url, tag: "news" };
+    // 「App 測試頁」的推播打開片刻、跳出安裝的面板，不直接開 /test/：iPhone 主畫面版剛被通知叫醒就整頁換走，會變成空白（使用者遇到的，2026-12-24）
+    const note = { title, body, url: url === "/test/" ? BC_TEST : url, tag: "news" };
     if (x.test) {
       // 先發給自己看看：只送到這個管理員自己的裝置，不管開關和勿擾時段
       let n = 0;
       for (const id of (await this.state.storage.get("pu:" + String(sess.uid).slice(0, 40))) || []) { const sub = await this.state.storage.get(id); if (!sub) continue; const st = await send(sub, { ...note, tag: "news-test" }, this.env).catch(() => 0); if (st >= 200 && st < 300) n++; }
       return json({ ok: true, test: true, sent: n });
     }
-    const total = await this.broadcastCount(aud);
+    const total = await this.broadcastCount(aud, url);
     const today = log.filter((l) => new Date(l.at + 8 * 3600e3).toISOString().slice(0, 10) === todayTPE()).length; // 今天發過幾則
     if (x.go !== true) return json({ ok: true, dry: true, total, today, max: BC_DAY, each: BC_EACH, night, notice: await liveNotice(), until: Date.now() + BC_NOTICE_DAYS * 864e5 });
     const inapp = x.inapp !== false; // 也顯示在 App 裡：沒開通知的人打開 App 時，首頁出現一張卡片（7 天）
@@ -1301,8 +1303,9 @@ export class PushHub {
     if (!this.bcWants({ u: uid, favs: ["?"] }, n.aud)) return json({ ok: true, notice: null });
     return json({ ok: true, notice: { id: n.id, title: n.title, body: n.body, url: n.url, until: n.until, ...(n.aud === "fav" ? { fav: 1 } : {}) } });
   }
-  bcWants(sub, aud) {
+  bcWants(sub, aud, url = "") {
     if (!sub || (sub.prefs && sub.prefs.news === false)) return false;
+    if ((url === "/test/" || url === BC_TEST) && isApns(sub.endpoint)) return false; // 請大家安裝 App 的公告：已經在用 iPhone App 的不送
     if (aud === "all" || BC_AUDS.indexOf(aud) < 0) return true;
     if (aud === "fav") return Array.isArray(sub.favs) && sub.favs.length > 0; // 這台裝置有收藏電影
     if (aud === "in") return !!sub.u;
@@ -1319,12 +1322,12 @@ export class PushHub {
     const has = sql.exec("SELECT 1 FROM entries WHERE substr(uid, 1, 40) = ? AND seen LIKE ? LIMIT 1", sub.u, y + "-%").toArray().length > 0;
     return aud === "year" ? has : !has;
   }
-  async broadcastCount(aud) {
+  async broadcastCount(aud, url) {
     let n = 0, after = "";
     for (let page = 0; page < 40; page++) {
       const got = await this.state.storage.list({ prefix: "s:", limit: 500, ...(after ? { startAfter: after } : {}) });
       if (!got.size) break;
-      for (const [id, sub] of got) { after = id; if (this.bcWants(sub, aud)) n++; }
+      for (const [id, sub] of got) { after = id; if (this.bcWants(sub, aud, url)) n++; }
       if (got.size < 500) break;
     }
     return n;
@@ -1342,7 +1345,7 @@ export class PushHub {
       for (const [id, sub] of got) {
         if (quota <= 0) break;
         job.after = id;
-        if (!this.bcWants(sub, job.aud)) continue;
+        if (!this.bcWants(sub, job.aud, job.note.url)) continue;
         // 同一台一天最多收 BC_EACH 則：站長一天發了好幾則、對象又重疊時，超過的這台就不送
         const day = todayTPE(), nkey = "bn:" + id.slice(2), had = await this.state.storage.get(nkey), got1 = had && had.day === day ? had.n : 0;
         if (got1 >= BC_EACH) { job.skip = (job.skip || 0) + 1; continue; }
