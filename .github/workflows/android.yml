@@ -66,7 +66,7 @@ jobs:
           ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 1.1.${{ github.run_number }}
-        run: gradle --no-daemon bundleRelease assembleRelease
+        run: gradle --no-daemon bundleRelease assembleRelease || { echo "下載套件偶爾會失敗：等一下再試一次"; sleep 30; gradle --no-daemon bundleRelease assembleRelease; }
       - name: 檢查建置結果（權限、元件；只列出來）
         continue-on-error: true
         run: |
@@ -120,7 +120,7 @@ jobs:
           node -e 'const f="android/app/src/main/assets/capacitor.config.json",fs=require("fs"),c=JSON.parse(fs.readFileSync(f));c.android.webContentsDebuggingEnabled=true;fs.writeFileSync(f,JSON.stringify(c))'
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -alias upload -storepass test-only -keypass test-only -keyalg RSA -validity 30 -dname CN=test
           export ANDROID_KEYSTORE="$RUNNER_TEMP/test.jks"
-          (set -a; GITHUB_ENV="$RUNNER_TEMP/fcm.env" GITHUB_OUTPUT=/dev/null node tools/fcm-env.mjs; [ -f "$RUNNER_TEMP/fcm.env" ] && . "$RUNNER_TEMP/fcm.env"; cd android; gradle --no-daemon assembleRelease)
+          (set -a; GITHUB_ENV="$RUNNER_TEMP/fcm.env" GITHUB_OUTPUT=/dev/null node tools/fcm-env.mjs; [ -f "$RUNNER_TEMP/fcm.env" ] && . "$RUNNER_TEMP/fcm.env"; cd android; gradle --no-daemon assembleRelease || { echo "下載套件偶爾會失敗：等一下再試一次"; sleep 30; gradle --no-daemon assembleRelease; })
           (cd android/test && npm ci --ignore-scripts --no-audit --no-fund)
       - name: 打開模擬器加速
         run: |

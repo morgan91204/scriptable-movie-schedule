@@ -83,8 +83,9 @@ ok("再打開還在原來那裡", await page.evaluate(() => !document.querySelec
 // ── 通知 ──
 if (sdk >= 33) {
   await page.evaluate(() => { window.__p = window.Capacitor.Plugins.PushNotifications.requestPermissions(); });
-  await sleep(2500); shot("04-ask");
-  ok("系統的通知詢問跳出來了", /permissioncontroller/i.test(top()), top());
+  const asked = await until(() => /permissioncontroller/i.test(top()), 20000); // 模擬器慢的時候要等好幾秒
+  await sleep(800); shot("04-ask");
+  ok("系統的通知詢問跳出來了", asked, top());
   sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); sh("input keyevent 4"); await sleep(1000);
   launch(); await sleep(1000);
 }
