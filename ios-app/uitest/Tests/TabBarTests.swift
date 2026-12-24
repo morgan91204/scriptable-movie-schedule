@@ -3,6 +3,7 @@ import XCTest
 /// 測的是已經裝在模擬器裡的 App（com.movietimetw.app）。截圖存到 TEST_RUNNER_SHOTS 指的資料夾
 final class TabBarTests: XCTestCase {
     let app = XCUIApplication(bundleIdentifier: "com.movietimetw.app")
+    var fails = 0
     var bar: XCUIElement { app.tabBars.firstMatch }
 
     override func setUp() { continueAfterFailure = true }
@@ -16,6 +17,8 @@ final class TabBarTests: XCTestCase {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end { if ok() { print("✓ \(what)"); return }; usleep(200_000) }
         print("✗ \(what)")
+        shot("fail-\(fails)"); fails += 1
+        print("頁籤：畫面上的按鈕", app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '上映時間' OR label BEGINSWITH '即將上映' OR label CONTAINS '讀取中'")).allElementsBoundByIndex.prefix(12).map { "\($0.elementType.rawValue) \($0.label.prefix(20)) \($0.frame)" })
         XCTFail(what)
     }
 
@@ -52,8 +55,10 @@ final class TabBarTests: XCTestCase {
         wait(20, "回到「電影」") { tab("電影").isSelected }
         sleep(12); clearIntro(); shot("13-movies")
         app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH '即將上映'")).firstMatch.tap()
-        let when = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH '上映時間'")).firstMatch
+        // 帶選單的按鈕（aria-haspopup）iOS 不一定歸在 buttons，不分類型找
+        let when = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '上映時間'")).firstMatch
         wait(30, "即將上映讀好了") { when.exists && when.isHittable }
+        guard when.exists else { return }
         when.tap()
         wait(5, "面板蓋上來，頁籤列收起") { !bar.exists || !bar.isHittable }
         sleep(1); shot("14-sheet")
