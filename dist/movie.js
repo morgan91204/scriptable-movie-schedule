@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0825
+// @movie-schedule-app 電影行程 v2026.12.24-0832
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3428,7 +3428,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24m",
+    id: "2026-12-24n",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -3450,7 +3450,8 @@ var CHANGELOG = [
       { kind: "better", text: "每月主題頁可以直接搜尋片名來寫貼文，在家看的、沒有在上映的片也找得到；上映中先列 10 部，按「看全部」看其餘的；規則改成三個重點" },
       { kind: "better", text: "修正：iPhone 上個人頁收藏盒裡拿到的徽章變得很小；點開徽章時一開始會糊、會卡一下" },
       { kind: "better", text: "個人頁收藏盒的徽章順序改成跟裡面一樣" },
-      { kind: "better", text: "個人頁的徽章收藏盒變矮、少一層框，左右跟其他卡片對齊" }
+      { kind: "better", text: "個人頁的徽章收藏盒變矮、少一層框，左右跟其他卡片對齊" },
+      { kind: "better", text: "分享、下載的圖片和匯出檔，檔名開頭改成 movietimetw" }
     ]
   },
   {

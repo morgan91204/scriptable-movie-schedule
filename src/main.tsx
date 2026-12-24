@@ -2068,7 +2068,7 @@ class App {
     this.makeBegin("產生會員卡");
     let url = "";
     try { if (u) url = await sheet.memberImage({ name: u.name, color: profileColor(u.color), ink: profileInk(u.color), emoji: u.emoji || "", photo: u.ph || "", link: this.inviteLink(code), year }).catch(() => ""); } finally { this.makeEnd(); }
-    return <Page title="會員卡" still onBack={() => this.back()}>{this.cardBox(url, "片刻會員卡", "pianke-member.png", "ivshare", "QR Code 是你的邀請連結：成為會員後也能繼續邀。")}</Page>;
+    return <Page title="會員卡" still onBack={() => this.back()}>{this.cardBox(url, "片刻會員卡", "movietimetw-member.png", "ivshare", "QR Code 是你的邀請連結：成為會員後也能繼續邀。")}</Page>;
   }
   /** 圖卡預覽＋分享、儲存兩顆按鈕 */
   cardBox(url: string, alt: string, file: string, ev: "ivshare" | "mshare", hint: string): string {
@@ -2093,7 +2093,7 @@ class App {
     return (
       <Page title="會員圖卡" still subtitle={film ? `《${film.title}》` : ""} onBack={() => this.back()}>
         {this.tonePick()}
-        {this.cardBox(url, "會員圖卡", "pianke-movie.png", "mshare", "選好的款式會用在你之後分享的電影圖卡和貼文圖卡，分享時也可以再換。")}
+        {this.cardBox(url, "會員圖卡", "movietimetw-movie.png", "mshare", "選好的款式會用在你之後分享的電影圖卡和貼文圖卡，分享時也可以再換。")}
       </Page>
     );
   }
@@ -2175,7 +2175,7 @@ class App {
     } finally { this.makeEnd(); }
     const canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
-      const r = await sheet.sendImage(url, "pianke-invite.png", save, "");
+      const r = await sheet.sendImage(url, "movietimetw-invite.png", save, "");
       if (r === "shared" || r === "saved") useEvent("ivshare");
       if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
     };
@@ -2756,7 +2756,7 @@ class App {
     try { if (this.exp && this.exp.url) G.URL.revokeObjectURL(this.exp.url); if (this.exp && this.exp.w && this.exp.w.url) G.URL.revokeObjectURL(this.exp.w.url); } catch (_) {}
     // 給 Letterboxd：待看清單是另外一個檔（Letterboxd 的片單匯入）
     const wCsv = kind === "lbx" && watchList.length ? letterboxdWatchCsv(watchRows()) : "";
-    this.exp = { csv, url: csv ? blob(csv) : "", name: `pianke-${kind === "lbx" ? "letterboxd" : "backup"}-${todayTPE()}.csv`, n: all.length, matched: nMatched, kind, ...(wCsv ? { w: { csv: wCsv, url: blob(wCsv), name: `pianke-watchlist-${todayTPE()}.csv`, n: watchList.length } } : {}) };
+    this.exp = { csv, url: csv ? blob(csv) : "", name: `movietimetw-${kind === "lbx" ? "letterboxd" : "backup"}-${todayTPE()}.csv`, n: all.length, matched: nMatched, kind, ...(wCsv ? { w: { csv: wCsv, url: blob(wCsv), name: `movietimetw-watchlist-${todayTPE()}.csv`, n: watchList.length } } : {}) };
   }
   exportView(): string {
     const kind = this.expKind, pick = this.expPick, e = this.exp && this.exp.kind === kind ? this.exp : null, lbx = kind === "lbx";
@@ -4043,7 +4043,7 @@ class App {
     useEvent("year");
     const kind = this.yearKind, url: string = sheet.topImage ? await sheet.topImage(spec, kind).catch(() => "") : "";
     this.makeEnd();
-    const file = `pianke-${year}-top-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const file = `movietimetw-${year}-top-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
     const text = `我的${title} 🎬\n` + items.map((e, i) => `${i + 1}. 《${e.title}》`).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}年度前十`;
     const send = (save: boolean) => async () => {
       if (!save) Pasteboard.copy(text);
@@ -4204,7 +4204,7 @@ class App {
     useEvent("year");
     const kind = this.yearKind, url: string = filled.length && sheet.gridImage ? await sheet.gridImage(spec, kind).catch(() => "") : "";
     this.makeEnd();
-    const file = `pianke-${year}-16-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const file = `movietimetw-${year}-16-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
     const text = `${title} 🎬\n` + cells.filter((x) => x.k && byK[x.k]).map((x) => `${x.t}：《${byK[x.k].title}》`).join("\n") + `\n\n${shareable ? "我的個人頁" : "用片刻記錄你看的電影"} 👉 ${spec.link}\n#片刻 #${year}電影16格`;
     const send = (save: boolean) => async () => {
       if (!save) Pasteboard.copy(text);
@@ -4398,7 +4398,7 @@ class App {
     useEvent("year");
     const kind = this.yearKind, url: string = await sheet.yearImage(spec, kind).catch(() => "");
     this.makeEnd();
-    const file = `pianke-${year}-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
+    const file = `movietimetw-${year}-${kind}.png`, canShare = !!(sheet.canSendImage && sheet.canSendImage());
     // 貼文文字：這一年的幾個數字＋個人頁連結，跟圖片一起分享出去；可以自己改。平均分數寫明是「我給的」，免得被當成片子的評分
     const avg = rated.length ? (rated.reduce((a, e) => a + e.s, 0) / rated.length).toFixed(1) : "";
     const autoText = [
@@ -9172,7 +9172,7 @@ class App {
     this.makeBegin("產生貼文圖卡");
     let spec: Awaited<ReturnType<App["noteCardSpec"]>>, url = "";
     try { spec = await this.noteCardSpec(title, n, up); url = await sheet.noteImage(spec).catch(() => ""); } finally { this.makeEnd(); }
-    const r = url ? await sheet.shareImageOnly(url, "pianke-note.png", (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} 分`) + `\n${spec.link}`) : "fail";
+    const r = url ? await sheet.shareImageOnly(url, "movietimetw-note.png", (n.x ? `《${title}》${up ? "留言" : "貼文"}：「${notePlain(n.x)}」` : `《${title}》${n.s} 分`) + `\n${spec.link}`) : "fail";
     if (r === "shared") useEvent("nshare");
     else if (r === "fail") this.go(() => this.noteShareView(title, n, up), "產生圖卡…");
   }
@@ -9183,7 +9183,7 @@ class App {
     const kind = this.yearKind;
     let spec: Awaited<ReturnType<App["noteCardSpec"]>>, url = "";
     try { spec = await this.noteCardSpec(title, n, up); url = await sheet.noteImage(spec, kind).catch(() => ""); } finally { this.makeEnd(); }
-    const file = `pianke-note.png`, canSend = !!(sheet.canSendImage && sheet.canSendImage());
+    const file = `movietimetw-note.png`, canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
       const r = await sheet.sendImage(url, file, save, "");
       if (r !== "fail") useEvent("nshare");
@@ -11084,7 +11084,7 @@ class App {
     } catch (_) {} finally { this.makeEnd(); }
     const canShare = !!(sheet.canSendImage && sheet.canSendImage());
     const send = async () => {
-      const r = await sheet.sendImages([url], [`pianke-${id.slice(1, 8)}.png`], !canShare);
+      const r = await sheet.sendImages([url], [`movietimetw-${id.slice(1, 8)}.png`], !canShare);
       if (r === "saved") await this.ui.toast("已下載"); else if (r === "fail") await this.ui.toast("沒辦法產生圖片，請再試一次");
       if (r === "saved" || r === "shared") useEvent("duo");
     };
@@ -11151,7 +11151,7 @@ class App {
     const urls: string[] = sheet.stubImage ? await this.makeAll(specs.map((sp) => sheet.stubImage(sp).catch(() => "") as Promise<string>), "畫紀念票", 1) : [];
     this.makeEnd();
     const url = urls[at] || "", many = specs.length > 1;
-    const file = (i: number) => `pianke-ticket${many ? "-" + (i + 1) : ""}.png`;
+    const file = (i: number) => `movietimetw-ticket${many ? "-" + (i + 1) : ""}.png`;
     const canShare = !!(sheet.canSendImage && sheet.canSendImage());
     const send = async (all: boolean) => {
       const us = (all ? urls : [url]).filter(Boolean);
@@ -13151,7 +13151,7 @@ class App {
       }, kind).catch(() => "");
     } finally { this.makeEnd(); }
     const ago = (at: number) => { const a = agoLabel(at); return /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a; };
-    const file = "pianke-movie.png", canSend = !!(sheet.canSendImage && sheet.canSendImage());
+    const file = "movietimetw-movie.png", canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
       const r = await sheet.sendImage(url, file, save, "");
       if (r !== "fail") useEvent("mshare");

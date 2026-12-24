@@ -267,7 +267,7 @@ async function dispatchWorkflow(env, file) {
   if (!env.GH_DISPATCH_TOKEN) return 0;
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${file}/dispatches`, {
     method: "POST",
-    headers: { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pianke-scheduler", "content-type": "application/json" },
+    headers: { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler", "content-type": "application/json" },
     body: JSON.stringify({ ref: "main" }),
   });
   return r.status; // 204 = 成功
@@ -280,7 +280,7 @@ async function dataStatus(req, env, ctx) {
   const key = new Request(new URL("/api/data-status", req.url).toString());
   const hit = await caches.default.match(key);
   if (hit) return hit;
-  const headers = { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pianke-scheduler", ...(env.GH_DISPATCH_TOKEN ? { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}` } : {}) };
+  const headers = { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler", ...(env.GH_DISPATCH_TOKEN ? { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}` } : {}) };
   const one = async (id) => {
     try {
       const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${id}.yml/runs?per_page=12`, { headers });

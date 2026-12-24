@@ -264,7 +264,7 @@ const wide: Draw = (c, sp) => {
   c.fillStyle = G; c.beginPath(); c.arc(X + 20, 32, 20, 0, Math.PI * 2); c.fill();
   tx(c, "片刻", X + 20, 37, 13, { w: 700, al: "center", col: "#fff" });
   tx(c, "觀影紀念票", X + 52, 31, 17, { w: 700, ls: 4 });
-  tx(c, "PIANKE MEMORIAL TICKET", X + 52, 49, 10, { ls: 2, col: "#555" });
+  tx(c, "MOVIETIME MEMORIAL TICKET", X + 52, 49, 10, { ls: 2, col: "#555" });
   let y = para(c, sp.title, X, 108, 28, { w: 700 }, IW, 2, 1.22);
   if (sp.en) { y += 20; tx(c, sp.en, X, y, 12, { col: "#666", max: IW }); }
   y = Math.max(y + 30, H - 112);
@@ -837,7 +837,7 @@ const DRAW: Record<string, Draw> = { gold, poster, duo, halar, plain, eslite, am
 
 /** 畫一張紀念票：先畫在暫存畫布上量出大小，再放到有留白和陰影的底圖上 */
 export async function stubCard(sp: StubSpec, font: (text: string) => Promise<void>, load?: (url: string) => Promise<Img>, withImg = true): Promise<Blob | null> {
-  await font(JSON.stringify(sp) + STUB_NOTE + "片刻觀影紀念票放映時間日期地點座位版本分級廳排號樓場次別級數券種寫過的第部片前五連雙票模擬根僅供紀念不能用於入兌換或作為購證明星期大直副・：（）—–…普遍保護輔限制PIANKEMEMORIALTICKET");
+  await font(JSON.stringify(sp) + STUB_NOTE + "片刻觀影紀念票放映時間日期地點座位版本分級廳排號樓場次別級數券種寫過的第部片前五連雙票模擬根僅供紀念不能用於入兌換或作為購證明星期大直副・：（）—–…普遍保護輔限制MOVIETIMEMEMORIALTICKET");
   const tmp = document.createElement("canvas"); tmp.width = 660 * S; tmp.height = 760 * S;
   const c = tmp.getContext("2d"); if (!c) return null;
   c.scale(S, S);

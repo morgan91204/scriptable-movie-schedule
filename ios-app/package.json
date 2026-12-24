@@ -1,5 +1,5 @@
 {
-  "name": "pianke-ios-app",
+  "name": "movietimetw-ios-app",
   "private": true,
   "description": "片刻 iOS App：用 Capacitor 把網頁版包成 App（docs/app-store-plan.md 第 2 階段）",
   "scripts": {

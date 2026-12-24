@@ -1013,7 +1013,7 @@ export class PushHub {
         if (result && !result.error && (((bd.op === "genre-apply" || bd.op === "ident-set") && bd.im) || (bd.op === "combo-set" && Array.isArray(bd.cb))) && this.env.GH_DISPATCH_TOKEN) {
           await fetch("https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/meta.yml/dispatches", {
             method: "POST",
-            headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pianke-scheduler", "content-type": "application/json" },
+            headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler", "content-type": "application/json" },
             body: JSON.stringify({ ref: "main" }),
           }).catch(() => null);
         }

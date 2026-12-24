@@ -185,7 +185,7 @@ if (cmd === "parse") {
   const key = process.env.MAC_KEY || "";
   if (!key) { console.log("Mac Mini：沒有金鑰（MAC_KEY），略過"); process.exit(0); }
   fs.mkdirSync(a1, { recursive: true });
-  const H = { authorization: `Bearer ${key}`, "user-agent": "pianke-data" };
+  const H = { authorization: `Bearer ${key}`, "user-agent": "data-fetch" };
   let idx;
   try {
     const r = await fetch(`${API}/index`, { headers: H, signal: AbortSignal.timeout(30000) });

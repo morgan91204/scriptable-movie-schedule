@@ -15,7 +15,7 @@ data.months ||= {}; data.tried ||= {};
 for (const [ym, m] of Object.entries((read(SEED) || {}).months || {})) if (!data.months[ym]) data.months[ym] = m;
 
 const get = async (url, bin) => {
-  const r = await fetch(url, { headers: { "user-agent": "pianke-data/1.0" }, signal: AbortSignal.timeout(30000) });
+  const r = await fetch(url, { headers: { "user-agent": "data-fetch/1.0" }, signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return bin ? Buffer.from(await r.arrayBuffer()) : r.text();
 };

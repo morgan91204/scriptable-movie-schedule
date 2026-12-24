@@ -1221,7 +1221,7 @@ g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
   const busy = cardBusy();
   try {
     const blob = await profileCard(spec);
-    const file = blob ? new File([blob], "pianke-profile.png", { type: "image/png" }) : null;
+    const file = blob ? new File([blob], "movietimetw-profile.png", { type: "image/png" }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       const share = () => navigator.share({ files: [file], text: items.join("\n") });
       busy.close();
