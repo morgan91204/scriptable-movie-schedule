@@ -58,7 +58,11 @@ android {
         targetCompatibility JavaVersion.VERSION_21
     }
     // 網頁的壓縮字型、圖片不要再壓一次；檔名底線開頭的也要收
-    androidResources { ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~" }
+    // 只留繁體中文：套件自帶八十幾種語言的字串，用不到，而且 Google Play 會因為裡面有它不收的語言擋下上傳
+    androidResources {
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+        localeFilters += ["zh-rTW"]
+    }
 }
 
 dependencies {

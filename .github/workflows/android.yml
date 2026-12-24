@@ -75,7 +75,7 @@ jobs:
           APK=$(ls android/app/build/outputs/apk/release/*.apk)
           ls -l "$APK"
           "$BT/aapt2" dump permissions "$APK" || true
-          "$BT/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdk|launchable|uses-feature)" || true
+          "$BT/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdk|launchable|uses-feature|locales)" || true
           "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -E "E: (activity|service|receiver|provider)|android:name" || true
           # 16 KB 記憶體分頁（Google Play 的規定）：有原生程式庫才需要檢查
           unzip -l "$APK" | grep "\.so" || echo "沒有原生程式庫"
