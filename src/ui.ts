@@ -142,12 +142,6 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 /* 首頁「我的收藏」：切換鈕放在卡片裡，下面接那一種的清單 */
 /* 首頁「我的收藏」：四種各一列，一次只展開一種。展開的那一列標題變色、箭頭朝下，
    清單放在標題下方內縮一圈的深色框裡，跟其他三列分得開，不會看成同一層 */
-.fav-acc .item.head.open{background:transparent;border-bottom:0}
-.fav-acc .item.head.open .title{color:var(--accent);font-weight:600}
-.fav-acc .item.head .right{font-size:var(--t-sub)}
-.fav-panel{margin:0 var(--gap-s) var(--gap-s);border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
-.fav-panel>.item:last-child,.fav-panel>.pp:last-child{border-bottom:0}
-.fav-acc .fav-panel+.item{border-top:1px solid var(--line)}
 /* 區段標題右邊的小按鈕（回報）：標題靠左、按鈕靠右，共用卡片的左右對齊線 */
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 var(--inset) var(--gap-s)}
 .sec-head .sec-title{margin:0;min-width:0}
@@ -457,7 +451,14 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nq-lab:first-child{margin-top:var(--gap-s)}
 .nq-lab em{font-style:normal;font-weight:400}
 /* 首頁「本週新片」：一排可以橫滑的海報，左右滑到頁面邊緣；標題和第一張對齊卡片內容左緣 */
-.hwk{margin-top:var(--gap-m)}
+.hwk,.fav-home{margin-top:var(--gap-m)}
+/* 首頁「我的收藏」：切換列下面直接是內容；影人是一排圓形照片 */
+.fav-seg .seg{margin:var(--gap-s) 0 0}.fav-home .fav-seg .seg{margin:0 0 var(--gap-s)}
+.fav-home .hwk-row{margin-top:0;padding-top:0}
+.fv-p{flex:none;width:80px;display:flex;flex-direction:column;align-items:center;scroll-snap-align:start;color:var(--fg)}
+.fv-p .pp-av{width:72px;height:72px;font-size:24px}
+.fv-p b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;text-align:center}
+.fv-p small{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap}.fv-p small.on{color:var(--accent);font-weight:600}
 .hwk-h{display:flex;align-items:center;justify-content:space-between;margin:0 var(--inset) var(--gap-s)}
 .hwk-t{margin:0;font-size:var(--t-body);font-weight:700;line-height:1.3}
 .hwk-more{display:flex;align-items:center;min-height:32px;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
@@ -674,12 +675,6 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pp-act:active{background:var(--line)}
 .item.head.open{background:var(--chip)}
 /* 首頁收藏展開的清單：底色退一階、往右縮一格，跟各組的標題列分得出來 */
-.fav-sub:empty{display:none}
-.fav-sub{background:color-mix(in srgb,var(--card) 45%,var(--bg));border-bottom:1px solid var(--line)}
-.group>.fav-sub:last-child{border-bottom:0}
-.group>.item:has(+.fav-sub:empty:last-child){border-bottom:0}
-.fav-sub>.item,.fav-sub>.pp{padding-left:calc(var(--inset) + 16px)}
-.fav-sub>.pp:last-child{border-bottom:0}
 .item.head .act{width:30px;margin-right:-9px;display:flex;align-items:center;justify-content:center;color:var(--fg2)}
 .item.head .act .cv.ar{width:12px;height:14px;opacity:.55}.item.head .act .cv.ar::before{width:8px;height:8px;border-width:2px}.item.head .act .cv.ar.r::before{transform:translateX(-2px) rotate(-135deg)}.item.head .act .cv.ar.d::before{transform:translateY(-2px) rotate(-45deg)}
 .auto-more{display:block;width:100%;padding:18px 14px 26px;text-align:center;font-size:var(--t-foot);color:var(--fg2);background:transparent}
@@ -2726,9 +2721,9 @@ var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}v
 // 可左右滑的選項列：第一次出現時把選中的那一顆捲到中間；之後記住使用者滑到哪裡（用這一列的內容當記號），
 // 重畫時留在原本的位置——不然滑到右邊點了一個日期，中間經過「讀取中」再畫回來，整列又跳回最左邊。
 // 只有選中的全都不在畫面上（例如按了「回到最新」）才捲過去
-var stripPos={},stripSel={};function stripKey(el){return (el.textContent||'').replace(/\s+/g,'').slice(0,300)}
+var stripPos={},stripSel={};function stripKey(el){if(el.dataset.k)return el.dataset.k;return (el.textContent||'').replace(/\s+/g,'').slice(0,300)}
 document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft;else if(t&&t.classList&&t.classList.contains('hwk-row'))stripPos['hwk|'+stripKey(t)]=t.scrollLeft},true);
-function stripSync(){var hw=document.querySelector('.hwk-row'),hp=hw?stripPos['hwk|'+stripKey(hw)]:0;if(hp&&Math.abs(hw.scrollLeft-hp)>1)hw.scrollLeft=hp;var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
+function stripSync(){var hs=document.querySelectorAll('.hwk-row');for(var h=0;h<hs.length;h++){var hw=hs[h],hk=stripKey(hw),hp=stripPos['hwk|'+hk]||0,chg=hw.dataset.k&&hw.__k&&hw.__k!==hk;hw.__k=hk;if((hp||chg)&&Math.abs(hw.scrollLeft-hp)>1)hw.scrollLeft=hp;} /* 收藏從電影切到影人：同一個元素換了內容，回到那一種自己的位置 */var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
   var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
   var sk=[].map.call(ons,function(x){return x.textContent}).join('|'),same=stripSel[k]===sk;stripSel[k]=sk;
   if(stripPos[k]!==undefined&&same){el.scrollLeft=stripPos[k];} // 選的沒換：留在使用者滑到的地方（之前選中的不在畫面上就會被拉回去，補畫海報時一直跳）

@@ -4,9 +4,11 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-24q",
+    id: "2026-12-24r",
     date: "2026/12/24",
     items: [
+      { kind: "new", text: "首頁的「我的收藏」直接看得到內容：影城、電影、影人、發行商上面切換，電影是一排海報、影人是一排照片，不用再一層一層點開" },
+      { kind: "better", text: "四種收藏合成一頁「我的收藏」：找新的來收藏、取消收藏都在同一頁。從首頁的「看全部」、個人頁的捷徑、設定都進得去" },
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
       { kind: "new", text: "徽章「第五場」：寫滿 5 部片拿到，換掉原本的午夜藍，深藍圖卡和海報票照舊可以用。已經拿到的會直接換成新的" },
       { kind: "new", text: "徽章「午夜藍」改給看午夜場的人：在影城看 23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就拿到，以前看過的也可以補" },

@@ -68,9 +68,9 @@ export interface Settings {
   watchFromFav?: boolean;
   favPub?: { m?: boolean; c?: boolean; i?: boolean; p?: boolean }; // 個人頁顯示收藏：開了哪幾種（伺服器上有一份清單） // 待看頁上「從收藏挑幾部加進來」的提示：看過、關掉了
   favIssuers?: string[]; // 收藏發行商（官方票房資料裡的名稱）
-  favFull?: string[]; // 首頁「我的收藏」哪幾種按了「顯示全部」（c／m／p／i；只存在這台裝置）
   feedSugOff?: boolean; // 社群「為你推薦」不顯示「你可能想追蹤」（只存在這台裝置）
-  favTab?: "c" | "m" | "p" | "i" | "-"; // 首頁「我的收藏」展開的是哪一種（影城／電影／影人／發行商；"-" 都收合；只存在這台裝置）
+  favTab?: "c" | "m" | "p" | "i" | "-"; // 「我的收藏」看的是哪一種（影城／電影／影人／發行商；首頁和收藏頁共用；"-" 是舊版的「都收合」；只存在這台裝置）
+  favTourSeen?: number; // 看過首頁「我的收藏」的示範了
   favPeople?: FavPerson[]; // 收藏影人（TMDB 人物編號；名字、照片路徑是收藏當下的，顯示用）
   noticeOff?: number; // 首頁的站長公告卡片：按掉的是哪一則
   notifyCardOff?: number; // 首頁「開通知」的提醒：什麼時候按掉的（30 天內不再出現）
