@@ -5,6 +5,10 @@
 //   docs/app-store/screens/                          App Store 6.9 吋截圖（1320×2868，10 張）
 //   docs/play-store/screens/                         Google Play 手機截圖（1080×1920，8 張）、docs/play-store/feature-1024x500.png 主題圖片
 //   docs/promo/blue/og.png                           網站預覽圖的底圖（接著跑 tools/site-og.mjs 換上手機畫面）
+//   docs/promo/story/                                限時動態（1080×1920，邀請測試 App），指定 story 才做：
+//     node tools/promo.mjs story --film=沙丘 --name=沙丘三 --day=2026-12-26 --slug=dune3 [--tone=blue]
+//     film 片名裡的字（沒給就自動挑）、name 圖上怎麼叫這部片、day 場次選哪一天（沒給是下一個週六）、slug 檔名用的英文（沒給用 IMDb 編號）、tone 底色 sand／blue
+//     最下面 1600～1720 那一段留給 IG 的連結貼紙（連到 /test/），不要放東西
 // 商店用的不寫價格（免費）、不提另一個系統（兩家商店的規定）。字一律用思源黑體，沒載到就停。
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +16,8 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { demo, launch, shoot, W, HGT } from "./promo-shots.mjs";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const site = (process.argv[2] || "https://movietimetw.com").replace(/\/$/, ""), only = (process.argv[3] || "").split(",").filter(Boolean);
+const args = process.argv.slice(2).filter((a) => !a.startsWith("--")), opt = Object.fromEntries(process.argv.slice(2).flatMap((a) => { const m = a.match(/^--(\w+)=(.+)$/); return m ? [[m[1], m[2]]] : []; }));
+const site = (/^https?:/.test(args[0] || "") ? args.shift() : "https://movietimetw.com").replace(/\/$/, ""), only = (args[0] || "").split(",").filter(Boolean);
 const ICONS = Object.fromEntries([...fs.readFileSync(ROOT + "src/icons.ts", "utf8").matchAll(/^\s*"([\w-]+)": ("(?:[^"\\]|\\.)*")/gm)].map((m) => [m[1], JSON.parse(m[2])]));
 const ic = (n) => { if (!ICONS[n]) throw new Error("沒有這個圖示：" + n); return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`; };
 
@@ -99,10 +104,39 @@ const feature = (shot) => `<style>${FONT}${BASE}body{width:1024px;height:500px;b
   h2{margin-top:30px;font:700 40px/1.3 'Noto Sans TC';color:#1c1c1e}p{margin-top:12px;font:500 25px/1.4 'Noto Sans TC';color:#3a3a3c}
 </style><div class="l"><div class="n"><img src="${APPICON}" alt="">片刻</div><h2>全台影城場次一次查</h2><p>記看過的片・寫貼文・收特典</p></div><div style="position:absolute;left:606px;top:44px">${phone("android", 330, shot, false)}</div>`;
 
-const browser = await launch(), d = await demo();
+/** 限時動態：上面大標、兩支手機並排（電影頁、場次），下半截埋進沙丘，下面留給連結貼紙。上下避開 IG 介面會蓋住的地方 */
+const STORY_TONES = {
+  sand: { bg: "radial-gradient(90% 42% at 50% 24%,#f8d593 0,#dd9a4c 45%,transparent 100%),linear-gradient(180deg,#b86f31,#8a4a20 50%,#2c150b)", hill: ["#9a5526", "#6d3717", "#3a1c0d"], ink: "#3a1c0d", foot: "#fbe3bd" },
+  blue: { bg: "linear-gradient(180deg,#f6f7fb,#dfe7fb)", hill: ["#cbd8fa", "#6f93ec", "#1f4fd8"], ink: "#1f4fd8", foot: "#fff" },
+};
+function story({ name, os, film, times, tone }) {
+  const c = STORY_TONES[tone], at = (x, shot) => `<div style="position:absolute;left:${x}px;top:650px">${phone("ios", 472, shot, false)}</div>`;
+  const hill = (top, h, paths) => `<svg viewBox="0 0 1080 ${h}" preserveAspectRatio="none" style="position:absolute;left:0;top:${top}px;height:${h}px">${paths.map(([p, f]) => `<path d="${p}V${h}H0Z" fill="${f}"/>`).join("")}</svg>`;
+  return `<style>${FONT}${BASE}body{width:1080px;height:1920px;text-align:center;color:${c.ink};background:${c.bg}}
+    h1{position:absolute;left:0;right:0;top:215px;font-weight:900;font-size:138px;line-height:1.16;letter-spacing:.02em;white-space:nowrap}h1 div{display:flex;align-items:center;justify-content:center;gap:28px}
+    h1 img{width:122px;height:122px;border-radius:28px;box-shadow:0 8px 26px rgba(0,0,0,.2)}p{position:absolute;left:0;right:0;font-weight:700;line-height:1.3;white-space:nowrap}
+  </style>${hill(0, 1920, [["M0 900C260 760 420 800 640 900S960 960 1080 860", c.hill[0]], ["M0 1240C300 1060 560 1220 760 1240S1000 1160 1080 1120", c.hill[1]]])}
+  <h1><div><img src="${APPICON}" alt="">片刻 App</div><div>開放測試中</div></h1><p style="top:556px;font-size:${Math.min(46, Math.floor(980 / ([...name].length + 10)))}px">${name}去哪看？打開就知道</p>
+  ${at(28, film)}${at(542, times)}${hill(1360, 560, [["M0 70C220 0 430 20 640 70S940 110 1080 40", c.hill[1]], ["M0 150C260 60 520 90 720 130S980 150 1080 100", c.hill[2]]])}
+  <p style="top:1526px;font-size:44px;color:${c.foot}">${os.join("、")}${os.length > 1 ? " 都能" : " 可以"}加入測試</p>`;
+}
+
+const wantStory = only.includes("story"), storyOs = [];
+if (wantStory) { // 測試結束的系統不能再寫「開放測試中」
+  const src = fs.readFileSync(ROOT + "src/stores.ts", "utf8");
+  if (/TESTING = \{[^}]*ios: true/.test(src) && /STORES = \{ ios: ""/.test(src)) storyOs.push("iPhone");
+  if (/TESTING = \{[^}]*android: true/.test(src) && /STORES = \{[^}]*play: false/.test(src)) storyOs.push("Android");
+  if (!storyOs.length) throw new Error("App 已經沒有在開放測試（src/stores.ts），這張圖不能用");
+  if (opt.day && !/^\d{4}-\d\d-\d\d$/.test(opt.day)) throw new Error("--day 要寫成 2026-12-26");
+  if (opt.slug && !/^[a-z0-9-]+$/.test(opt.slug)) throw new Error("--slug 只能用小寫英數字和 -");
+  if (opt.tone && !STORY_TONES[opt.tone]) throw new Error("--tone 只有 " + Object.keys(STORY_TONES).join("、"));
+}
+const tpeDay = (n) => new Date(Date.now() + 8 * 36e5 + n * 864e5).toISOString().slice(0, 10);
+const browser = await launch(), d = await demo(opt.film);
+d.day = opt.day || [1, 2, 3, 4, 5, 6, 7].map(tpeDay).find((x) => new Date(x).getUTCDay() === 6);
 const list = PAGES.filter((p) => !only.length || only.includes(p.id)), shots = {};
 // 拍畫面：一次開 4 頁，沒拍到的再試一次
-const q = list.map((p) => p.id); let count = "", failed = [];
+const q = [...new Set([...list.map((p) => p.id), ...(wantStory ? ["film", "storyTimes"] : [])])]; let count = "", failed = [];
 await Promise.all([0, 1, 2, 3].map(async () => {
   for (let id; (id = q.shift());) for (let i = 0; i < 2; i++) {
     try { const r = await shoot(browser, d, site, id); shots[id] = b64(r.png); count = r.n || count; break; } catch (e) { if (i) failed.push(`${id}：${String(e.message).split("\n")[0]}`); }
@@ -139,6 +173,7 @@ for (const pg of list) {
   if (a >= 0) jobs.push(() => draw(sheet({ sys: "ios", w: 1320, h: 2868, pg, feats: store, shot }), 1320, 2868, `${ROOT}docs/app-store/screens/${no(a)}-${pg.id}.jpg`));
   if (g >= 0) jobs.push(() => draw(sheet({ sys: "android", w: 1080, h: 1920, pg, feats: store, shot }), 1080, 1920, `${ROOT}docs/play-store/screens/${no(g)}-${pg.id}.jpg`));
 }
+if (wantStory) jobs.push(() => draw(story({ name: opt.name || d.films[0], os: storyOs, film: shots.film, times: shots.storyTimes, tone: opt.tone || "sand" }), 1080, 1920, `${ROOT}docs/promo/story/${tpeDay(0)}-${opt.slug || d.id(d.films[0])}-apptest.jpg`));
 if (shots.movies) jobs.push(() => draw(feature(shots.movies), 1024, 500, ROOT + "docs/play-store/feature-1024x500.png"));
 if (!only.length) jobs.push(() => draw(ogBase(), 1200, 630, ROOT + "docs/promo/blue/og.png"));
 const total = jobs.length;
