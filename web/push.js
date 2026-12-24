@@ -16,7 +16,7 @@ const SUBJECT = "https://movietimetw.com/about/"; // 推送服務出問題時可
 const NOTIFY_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/notify.json";
 // 只接受各家瀏覽器的推送服務，其他網址一律不送（不讓這個端點被拿去打別的網站）
 const PUSH_HOSTS = [/\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^android\.googleapis\.com$/];
-const KINDS = ["open", "rel", "end", "fest", "favc", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin", "news"]; // news = 站長公告（沒特別關掉就算開著）； reply、follow = 有人回覆我的貼文、有人追蹤我（事情發生當下就推，見 socialPush）
+const KINDS = ["open", "rel", "end", "fest", "favc", "fmt", "pre", "rate", "week", "flist", "cweek", "reply", "follow", "admin", "news", "ppl"]; // ppl = 收藏的影人有新片（見 peoplePlan）； news = 站長公告（沒特別關掉就算開著）； reply、follow = 有人回覆我的貼文、有人追蹤我（事情發生當下就推，見 socialPush）
 // 跟著收藏的片走的通知（依序判斷）；week、flist 是不用收藏也會發的
 const FAV_KINDS = ["open", "rel", "favc", "fmt", "pre", "rate", "end", "fest"];
 const FORMATS = ["IMAX", "杜比", "4DX", "MX4D", "ScreenX", "巨幕", "LED", "頂級廳", "3D"];
@@ -292,6 +292,45 @@ function message(kind, fav, c, cfg) {
   return { title: `${(c.f && c.f.name) || (fav.fest && fav.fest.name) || "影展"}開始了`, body: `${t}在這個影展放映，點這裡看場次。` };
 }
 
+/** 收藏影人的新片（notify.json 的 ppl）：這台現在該通知哪幾部。直接改 sub.pm（電影編號 → 1 = 有新片消息處理過、2 = 上映也處理過）和 sub.ppl 的 b（這位影人的現況記過了）。
+ *  剛收藏的影人：當下已經有的片先記成處理過，不補發（之後上映了照樣通知）；那部片同時有以前就收藏的影人、還沒通知過的，留給通知 */
+export function peoplePlan(sub, data) {
+  const out = { news: [], rel: [], changed: false }, all = data && data.ppl;
+  if (!Array.isArray(sub.ppl) || !sub.ppl.length || !all || !Object.keys(all).length) return out; // 沒有資料的那一輪什麼都不記
+  const pm = (sub.pm ||= {}), of = new Map(sub.ppl.map((x) => [x.id, x]));
+  const own = new Set((sub.favs || []).map((f) => f.key)); // 收藏、待看的片：上映時電影的通知會發，這裡不重複
+  for (const [tm, f] of Object.entries(all)) {
+    const who = f.p.map((id) => of.get(id)).filter(Boolean);
+    if (!who.length) continue;
+    const old = who.filter((x) => x.b), dup = own.has(f.k) && !!(sub.prefs && sub.prefs.rel), names = who.map((x) => x.n);
+    if (!pm[tm]) {
+      if (!old.length || (f.s === 1 && dup)) { pm[tm] = f.s === 1 ? 2 : 1; out.changed = true; }
+      else out.news.push({ tm, f, names: old.map((x) => x.n) });
+    } else if (pm[tm] === 1 && f.s === 1) {
+      if (dup) { pm[tm] = 2; out.changed = true; } else out.rel.push({ tm, f, names });
+    }
+  }
+  for (const x of sub.ppl) if (!x.b) { x.b = 1; out.changed = true; }
+  const gone = Object.keys(pm).filter((k) => !all[k]);
+  if (Object.keys(pm).length > 500) for (const k of gone.slice(0, Object.keys(pm).length - 500)) { delete pm[k]; out.changed = true; }
+  return out;
+}
+/** 影人新片的通知文字：同一部片好幾位合成一則，同一輪好幾部也合成一則 */
+export function peopleNote(kind, list, data) {
+  const who = (names) => names.slice(0, 2).join("、") + (names.length > 2 ? ` 等 ${names.length} 位` : "");
+  const link = (f) => `/?${f.i ? `i=${f.i}&` : ""}m=${encodeURIComponent(f.t)}`;
+  if (list.length > 1) return {
+    title: kind === "rel" ? `你收藏的影人有 ${list.length} 部片上映了` : `你收藏的影人有 ${list.length} 部新片`,
+    body: list.slice(0, 3).map((x) => `${who(x.names)}《${x.f.t}》`).join("、") + (list.length > 3 ? "…" : ""),
+    tag: `ppls:${kind}:${todayTPE()}`, url: "/?fav=p",
+  };
+  const { tm, f, names } = list[0], m = data.movies && data.movies[f.k];
+  const now = `《${f.t}》${m && m.c ? `今天有 ${m.c} 間影城放映` : "上映中"}，點這裡找場次。`;
+  if (kind === "rel") return { title: `${who(names)}的新片上映了`, body: now, tag: `ppl:${tm}`, url: link(f) };
+  const day = f.r.slice(0, 4) === todayTPE().slice(0, 4) ? md(f.r) : `${f.r.slice(0, 4)}/${md(f.r)}`;
+  return { title: `${who(names)}有新片`, body: f.s === 1 ? now : `《${f.t}》${day} ${f.a ? "當週" : ""}在台灣上映，${f.s === 0 ? "已經可以查場次。" : "點這裡看介紹。"}`, tag: `ppl:${tm}`, url: link(f) };
+}
+
 const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 /** 這一週的代號（那一週星期一的日期，台灣時間） */
 function weekId() {
@@ -464,6 +503,10 @@ export class PushHub {
     }
     // 不用收藏的通知：現在已經公布片單的影展、這一週的新片摘要都算處理過
     const bc = old.bc || { week: weekId(), cweek: weekId(), fl: Object.fromEntries(Object.keys((data && data.fests) || {}).filter((k) => data.fests[k].n > 0).map((k) => [k, 1])) };
+    // 收藏的影人（App 只有開著「收藏的影人有新片」才傳）：剛加的把現況記下來，不補發已經有的片
+    const was = new Map((old.ppl || []).map((x) => [x.id, x]));
+    const pp = { prefs, favs, pm: { ...(old.pm || {}) }, ppl: [...new Map((Array.isArray(b.ppl) ? b.ppl : []).slice(0, 200).map((x) => [Number(x && x.id), String((x && x.n) || "").replace(/\s+/g, " ").trim().slice(0, 60)])).entries()].filter(([n, name]) => Number.isInteger(n) && n > 0 && n < 1e9 && name).map(([n, name]) => ({ id: n, n: name, ...(was.get(n) && was.get(n).b ? { b: 1 } : {}) })) };
+    peoplePlan(pp, data);
     // 這台裝置現在登入的是哪個帳號（有帶登入憑證才有）：有人回覆、追蹤這個帳號時，要推到這台。
     // 另外記一份「帳號 → 哪幾台裝置」的索引（pu:…），發的時候不用把所有訂閱翻一遍
     let u = "";
@@ -478,7 +521,7 @@ export class PushHub {
       if (old.d) { const l = ((await this.state.storage.get("pd:" + old.d)) || []).filter((x) => x !== id); if (l.length) await this.state.storage.put("pd:" + old.d, l); else await this.state.storage.delete("pd:" + old.d); }
       const l = ((await this.state.storage.get("pd:" + dev)) || []).filter((x) => x !== id); await this.state.storage.put("pd:" + dev, [id, ...l].slice(0, 5));
     }
-    await this.state.storage.put(id, { endpoint, keys: apns ? { apns: 1 } : { p256dh: keys.p256dh, auth: keys.auth }, prefs, endCfg, opt, favs, sent, bc, ...(u ? { u } : {}), ...(dev ? { d: dev } : {}), at: Date.now() });
+    await this.state.storage.put(id, { endpoint, keys: apns ? { apns: 1 } : { p256dh: keys.p256dh, auth: keys.auth }, prefs, endCfg, opt, favs, sent, bc, ...(pp.ppl.length ? { ppl: pp.ppl, pm: pp.pm } : {}), ...(u ? { u } : {}), ...(dev ? { d: dev } : {}), at: Date.now() });
     return json({ ok: true, count: favs.length });
   }
   /** 盤點有使用者資料的片（片單、特典＋每個帳號同步資料裡的收藏電影）：只有片名和筆數。管理員的盤點頁和資料流程的待處理通知（/mac/audit）共用 */
@@ -1592,6 +1635,21 @@ export class PushHub {
           if (status >= 200 && status < 300) { done(true); budget--; sentCount++; }
         }
         if (budget < 0) break;
+      }
+      // ── 收藏的影人有新片 ──
+      if (pass === 2 && budget >= 0 && sub.ppl) {
+        const plan = peoplePlan(sub, data);
+        if (plan.changed) changed = true;
+        for (const kind of ["news", "rel"]) {
+          const l = plan[kind];
+          if (!l.length || budget < 0) continue;
+          const done = () => { for (const x of l) sub.pm[x.tm] = x.f.s === 1 ? 2 : 1; changed = true; };
+          if (!sub.prefs.ppl) { done(); continue; }
+          if (budget === 0) continue;
+          const status = await push(sub, peopleNote(kind, l, data));
+          if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; }
+          else if (status >= 200 && status < 300) { done(); budget--; sentCount++; }
+        }
       }
       // ── 不用收藏的通知 ──
       if (pass === 2 && budget >= 0) {

@@ -1176,6 +1176,8 @@ function parseTwMovieDay(doc) {
       opt: { fmts: (p.fmts || []).filter((f) => FORMATS.indexOf(f) >= 0), preDays: p.preDays || 3, quiet: notifyQuiet(p), cinemas: p.favc || p.cweek ? s.favorites.slice(0, 80) : [] },
       endCfg: { max: Math.min(30, Math.max(1, p.endMax || 3)), scope, cities: pick.cities, cinemas: pick.fav ? s.favorites.slice(0, 80) : [] },
       favs: notifyFavs(s),
+      ppl: p.ppl ? (s.favPeople || []).slice(0, 200).map((x) => ({ id: x.id, n: x.name })) : [],
+      // 收藏影人：開著「收藏的影人有新片」才傳
       d: deviceId()
       // 這台裝置的匿名代號：站長處理了這台送出的意見回饋時，才知道要通知哪一台
     };
@@ -1189,6 +1191,7 @@ function parseTwMovieDay(doc) {
     { id: "rate", label: "評分出爐時", note: "有了 IMDb 或番茄指數", group: "fav" },
     { id: "end", label: "快下檔時", note: "放映的影城變少到你設定的間數以下", group: "fav" },
     { id: "fest", label: "影展開始時", note: "收藏的影展片所屬的影展開始了", group: "fav" },
+    { id: "ppl", label: "收藏的影人有新片", note: "有新片要在台灣上映時一次、上映時一次", group: "fav" },
     { id: "cweek", label: "收藏影城每週新片", note: "你收藏的影城這一週新上哪些片（要先有收藏影城）", group: "all" },
     { id: "week", label: "全台每週新片", note: "這一週全台上映哪些片", group: "all" },
     { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
@@ -1198,7 +1201,7 @@ function parseTwMovieDay(doc) {
     { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求、朋友從你的邀請加入", group: "social" }
   ];
   var NOTIFY_PRE_STEPS = [1, 3, 7];
-  var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ...s.notify || {} });
+  var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...s.notify || {} });
   var notifyQuiet = (p) => ({ on: false, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
   var notifyFavs = (s) => {
     const list = [...s.favMovies || [], ...notifyPrefs(s).watch !== false ? s.watch || [] : []];
@@ -8059,7 +8062,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.24-1626",
+    version: "2026.12.24-1716",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

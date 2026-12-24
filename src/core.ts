@@ -47,6 +47,7 @@ export interface Settings {
   theme?: string; // 主題色（main.tsx 的 APP_COLORS；沒有 = 片刻藍；只存在這台裝置）
   memberSeen?: number; // 看過「你是片刻會員了」那一頁了
   monthTourSeen?: number; // 看過「每月主題」的示範了（每台裝置一次）
+  pplTourSeen?: number; // 看過「收藏的影人有新片會通知」的示範了（每台裝置一次）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   recordTourSeen?: number; // 看過「記一筆」的示範了（每台裝置一次）
   logTourSeen?: number; // 看過評分卡四顆按鈕的示範了（每台裝置一次）
@@ -96,7 +97,7 @@ export interface Settings {
 export interface NotifyPrefs {
   open: boolean; rel: boolean; end: boolean; fest: boolean;
   watch?: boolean; // 待看清單的片也照收藏電影的通知發（預設開；兩邊都有的片只發一次）
-  favc?: boolean; fmt?: boolean; pre?: boolean; rate?: boolean; week?: boolean; flist?: boolean; cweek?: boolean; reply?: boolean; follow?: boolean; admin?: boolean; news?: boolean;
+  favc?: boolean; fmt?: boolean; pre?: boolean; rate?: boolean; week?: boolean; flist?: boolean; cweek?: boolean; reply?: boolean; follow?: boolean; admin?: boolean; news?: boolean; ppl?: boolean;
   fmts?: string[]; // 特殊廳有場次時：要哪幾種廳（IMAX、杜比…）
   preDays?: number; // 上映前幾天提醒（預設 3）
   quietOn?: boolean; quietFrom?: number; quietTo?: number; // 勿擾時段（預設開，22 點到 9 點）
@@ -118,7 +119,7 @@ export function notifyEndScope(p: NotifyPrefs): string {
 }
 /** 交給通知伺服器的整包設定：要哪幾種、快下檔的門檻與範圍、收藏的片（只有片名鍵、片名、影展代碼）。
  *  收藏影城只有在範圍有選「收藏影城」時才傳 */
-export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; opt: { fmts: string[]; preDays: number; quiet: { on: boolean; from: number; to: number }; cinemas: string[] }; endCfg: { max: number; scope: string; cities: string[]; cinemas: string[] }; favs: ReturnType<typeof notifyFavs>; d: string } {
+export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; opt: { fmts: string[]; preDays: number; quiet: { on: boolean; from: number; to: number }; cinemas: string[] }; endCfg: { max: number; scope: string; cities: string[]; cinemas: string[] }; favs: ReturnType<typeof notifyFavs>; ppl: { id: number; n: string }[]; d: string } {
   const p = notifyPrefs(s);
   const pick = notifyEndPick(p);
   const scope = pick.fav && pick.cities.length ? "mix" : pick.fav ? "fav" : pick.cities.length ? "city" : "all";
@@ -128,10 +129,11 @@ export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; op
     opt: { fmts: (p.fmts || []).filter((f) => (FORMATS as readonly string[]).indexOf(f) >= 0), preDays: p.preDays || 3, quiet: notifyQuiet(p), cinemas: p.favc || p.cweek ? s.favorites.slice(0, 80) : [] },
     endCfg: { max: Math.min(30, Math.max(1, p.endMax || 3)), scope, cities: pick.cities, cinemas: pick.fav ? s.favorites.slice(0, 80) : [] },
     favs: notifyFavs(s),
+    ppl: p.ppl ? (s.favPeople || []).slice(0, 200).map((x) => ({ id: x.id, n: x.name })) : [], // 收藏影人：開著「收藏的影人有新片」才傳
     d: deviceId(), // 這台裝置的匿名代號：站長處理了這台送出的意見回饋時，才知道要通知哪一台
   };
 }
-export type NotifyKind = "open" | "rel" | "end" | "fest" | "favc" | "fmt" | "pre" | "rate" | "week" | "flist" | "cweek" | "reply" | "follow" | "admin" | "news";
+export type NotifyKind = "open" | "rel" | "end" | "fest" | "favc" | "fmt" | "pre" | "rate" | "week" | "flist" | "cweek" | "reply" | "follow" | "admin" | "news" | "ppl";
 /** 通知種類。group：fav = 跟著收藏的電影走；all = 不用收藏也會發（預設關） */
 export const NOTIFY_KINDS: { id: NotifyKind; label: string; note: string; group: "fav" | "all" | "social" | "admin" }[] = [
   { id: "open", label: "開放場次時", note: "還沒排片的片，戲院開始排場次、可以訂票了", group: "fav" },
@@ -142,6 +144,7 @@ export const NOTIFY_KINDS: { id: NotifyKind; label: string; note: string; group:
   { id: "rate", label: "評分出爐時", note: "有了 IMDb 或番茄指數", group: "fav" },
   { id: "end", label: "快下檔時", note: "放映的影城變少到你設定的間數以下", group: "fav" },
   { id: "fest", label: "影展開始時", note: "收藏的影展片所屬的影展開始了", group: "fav" },
+  { id: "ppl", label: "收藏的影人有新片", note: "有新片要在台灣上映時一次、上映時一次", group: "fav" },
   { id: "cweek", label: "收藏影城每週新片", note: "你收藏的影城這一週新上哪些片（要先有收藏影城）", group: "all" },
   { id: "week", label: "全台每週新片", note: "這一週全台上映哪些片", group: "all" },
   { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
@@ -152,7 +155,7 @@ export const NOTIFY_KINDS: { id: NotifyKind; label: string; note: string; group:
 ];
 /** 「上映前提醒」可以選幾天前 */
 export const NOTIFY_PRE_STEPS = [1, 3, 7];
-export const notifyPrefs = (s: Settings): NotifyPrefs => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ...(s.notify || {}) });
+export const notifyPrefs = (s: Settings): NotifyPrefs => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...(s.notify || {}) });
 /** 勿擾時段：這個功能拿掉了（站長決定），一律送「關」；以前開著的人也不再有勿擾時段 */
 export const notifyQuiet = (p: NotifyPrefs): { on: boolean; from: number; to: number } => ({ on: false, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
 /** 交給通知伺服器的收藏清單：只有片名鍵、片名、影展代碼（海報、收藏時間這些不傳） */
