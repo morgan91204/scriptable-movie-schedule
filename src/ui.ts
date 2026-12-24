@@ -1035,6 +1035,11 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hf-row b{font-size:var(--t-cap);font-weight:600;line-height:24px;white-space:nowrap}
 .hf-row i{font-style:normal}
 .hf-more{display:flex;align-items:center;gap:4px;padding-left:14px;font-size:var(--t-cap);line-height:18px}
+/* 國外影展：一行小字（放不下就換行，箭頭跟著最後一個字） */
+.hero-abr{align-self:flex-start;max-width:100%;margin-top:4px;padding:0;background:none;color:var(--fg2);text-align:left;font-size:var(--t-cap);line-height:18px}
+.hero-abr:active{opacity:.6}
+.hero-abr .cv{display:inline-flex;align-items:center;justify-content:center;width:8px;height:10px;margin-left:3px;vertical-align:1px}
+.hero-abr .cv::before{width:6px;height:6px;border-width:1.6px}
 @media(max-width:359px){.hf-row i{display:none}.hf-row{gap:0}.hf-row svg{width:10px}.hf-more{padding-left:10px}}
 .hl{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;margin-left:-1.1em}
 .hl>span{position:relative;min-width:0;padding-left:1.1em}

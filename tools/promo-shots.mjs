@@ -65,7 +65,7 @@ export async function demo(film = "") {
 }
 export const settings = (d, more = {}) => ({
   favorites: ["vscinemas-xinyi", "vscinemas-jingzhan", "eslite", "showtimes-xinxin", "spot-hs"], ads: 10, homeRail: "hot", railIntro: now, watch: d.watch, favMovies: d.watch.slice(0, 6), favTab: "m", installSeen: true, installOff: true, notifyAsked: 1, notifyNudgeOff: true, logSeen: "9999", noticeSeen: now,
-  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "box", "card", "fav", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1])), ...more,
+  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "box", "card", "fav", "abroad", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1])), ...more,
 });
 /** 開一頁：inn = 用示範帳號登入 */
 export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {

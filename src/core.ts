@@ -40,6 +40,7 @@ export interface Settings {
   meetFilmTourSeen?: number; // 電影頁分享選單「揪人看」的示範看過了
   lessTourSeen?: number; // 看過「少看這位片友」的示範了（每台裝置一次）
   festTourSeen?: number; // 看過「影展桂冠」的示範了（每台裝置一次）
+  abroadTourSeen?: number; // 看過「國外影展」那一行的示範了（每台裝置一次）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
   boxTourSeen?: number; // 看過「徽章收藏盒」的示範了（每台裝置一次）
@@ -5070,6 +5071,35 @@ export function festHits(title: string, release?: string, mins = 0): FestHit[] {
   return list.filter(([i, m]) => d.fests[i] && (m && mins ? Math.abs(m - mins) <= 10 : !!y && Math.abs(y - Number(d.fests[i][2].slice(0, 4))) <= 2))
     .map(([i]) => ({ id: d.fests[i][0], name: d.fests[i][1], start: d.fests[i][2], end: d.fests[i][3] }));
 }
+// ── 國外影展（fest-abroad.json，一百多 KB，tools/fest-abroad.mjs 從 TMDB 整理）：照電影編號存，不看片名 ──
+type FestAbroadFile = { updated: number; fests: string[]; films: Record<string, [number, string][]> };
+export interface AbroadHit { name: string; day: string }
+let abroadNow: FestAbroadFile | null = null, abroadAt = 0;
+/** 連同認片用的索引一起等（照電影編號查，索引沒好就查不到） */
+export async function loadAbroad(): Promise<void> {
+  const [d] = await Promise.all([
+    loadServed<FestAbroadFile>("fest-abroad", FESTIVAL_URL.replace(/festival\.json$/, "fest-abroad.json"), 24 * 400, (x) => Array.isArray(x.fests) && !!x.films).catch(() => null),
+    loadFilmIndex().catch(() => null),
+  ]);
+  abroadAt = Date.now();
+  if (d) abroadNow = d;
+}
+/** 讀過了沒（讀不到也算讀過，5 分鐘後才再試） */
+export const abroadReady = (): boolean => (!!abroadNow && !!filmIxNow) || Date.now() - abroadAt < 300e3;
+/** 這部片在哪些國外影展放映過，先放映的在前；要先 loadAbroad。黑白版、連映場不算（紀錄是原版、各片自己的）；同名對到好幾部、又不知道是哪一年的不給 */
+export function abroadHits(title: string, release?: string): AbroadHit[] {
+  if (!abroadNow || !filmIxNow || isMono(title) || comboIs(title)) return [];
+  const k = communityKey(title), id = fidPick(filmIxNow, k, Number(String(release || "").slice(0, 4)) || filmHints[k] || 0);
+  const list = /^tt\d+$/.test(id) && Object.prototype.hasOwnProperty.call(abroadNow.films, id) ? abroadNow.films[id] : [];
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // 已經公布、還沒放映的先不列
+  return list.filter(([i, d]) => abroadNow!.fests[i] && d <= today).map(([i, d]) => ({ name: abroadNow!.fests[i], day: d }));
+}
+/** 電影頁那一行：「坎城、多倫多等 5 個」。名稱照影展名單的先後（坎城、威尼斯、柏林在前），最多寫兩個 */
+export function abroadLine(list: AbroadHit[]): string {
+  const at = (n: string) => (abroadNow ? abroadNow.fests.indexOf(n) : 0);
+  const names = Array.from(new Set(list.map((x) => x.name))).sort((a, b) => at(a) - at(b));
+  return names.slice(0, 2).map((n) => n.replace(/(國際電影節|影展)$/, "")).join("、") + (names.length > 2 ? `等 ${names.length} 個` : "");
+}
 /** 影展片在歷年票房裡的那一部（已經下檔的；規則同 festHits，片長照電影編號查）：影展頁連到院線的頁面用 */
 export async function festYearFilm(film: FestivalFilm, f: Festival): Promise<BoxOfficeItem | null> {
   const [b] = await Promise.all([loadBoxOfficeFull().catch(() => null), loadFestLog()]);
@@ -6104,7 +6134,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "apptest" | "apptestgo" | "apptestin"): void {
+export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

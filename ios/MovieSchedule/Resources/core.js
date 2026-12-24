@@ -97,6 +97,9 @@
     WINDOWS: () => WINDOWS,
     YEAR_RATINGS_URL: () => YEAR_RATINGS_URL,
     aboutWith: () => aboutWith,
+    abroadHits: () => abroadHits,
+    abroadLine: () => abroadLine,
+    abroadReady: () => abroadReady,
     addDays: () => addDays,
     addNote: () => addNote,
     addWatchPlan: () => addWatchPlan,
@@ -312,6 +315,7 @@
     lateIsTonight: () => lateIsTonight,
     lateOnOwnDate: () => lateOnOwnDate,
     linkMovies: () => linkMovies,
+    loadAbroad: () => loadAbroad,
     loadBoxFor: () => loadBoxFor,
     loadBoxOffice: () => loadBoxOffice,
     loadBoxOfficeFull: () => loadBoxOfficeFull,
@@ -5829,6 +5833,29 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (only && !(y && Math.abs(y - only) <= 1)) return [];
     return list.filter(([i, m]) => d.fests[i] && (m && mins ? Math.abs(m - mins) <= 10 : !!y && Math.abs(y - Number(d.fests[i][2].slice(0, 4))) <= 2)).map(([i]) => ({ id: d.fests[i][0], name: d.fests[i][1], start: d.fests[i][2], end: d.fests[i][3] }));
   }
+  var abroadNow = null;
+  var abroadAt = 0;
+  async function loadAbroad() {
+    const [d] = await Promise.all([
+      loadServed("fest-abroad", FESTIVAL_URL.replace(/festival\.json$/, "fest-abroad.json"), 24 * 400, (x) => Array.isArray(x.fests) && !!x.films).catch(() => null),
+      loadFilmIndex().catch(() => null)
+    ]);
+    abroadAt = Date.now();
+    if (d) abroadNow = d;
+  }
+  var abroadReady = () => !!abroadNow && !!filmIxNow || Date.now() - abroadAt < 3e5;
+  function abroadHits(title, release) {
+    if (!abroadNow || !filmIxNow || isMono(title) || comboIs(title)) return [];
+    const k = communityKey(title), id = fidPick(filmIxNow, k, Number(String(release || "").slice(0, 4)) || filmHints[k] || 0);
+    const list = /^tt\d+$/.test(id) && Object.prototype.hasOwnProperty.call(abroadNow.films, id) ? abroadNow.films[id] : [];
+    const today = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
+    return list.filter(([i, d]) => abroadNow.fests[i] && d <= today).map(([i, d]) => ({ name: abroadNow.fests[i], day: d }));
+  }
+  function abroadLine(list) {
+    const at = (n) => abroadNow ? abroadNow.fests.indexOf(n) : 0;
+    const names = Array.from(new Set(list.map((x) => x.name))).sort((a, b) => at(a) - at(b));
+    return names.slice(0, 2).map((n) => n.replace(/(國際電影節|影展)$/, "")).join("、") + (names.length > 2 ? `等 ${names.length} 個` : "");
+  }
   async function festYearFilm(film, f) {
     const [b] = await Promise.all([loadBoxOfficeFull().catch(() => null), loadFestLog()]);
     const k = communityKey(film.title);
@@ -8417,7 +8444,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0405",
+    version: "2026.12.25-0441",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
