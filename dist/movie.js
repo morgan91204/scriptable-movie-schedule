@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0441
+// @movie-schedule-app 電影行程 v2026.12.25-0450
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1326,6 +1326,17 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-abr:active{opacity:.6}
 .hero-abr .cv{display:inline-flex;align-items:center;justify-content:center;width:8px;height:10px;margin-left:3px;vertical-align:1px}
 .hero-abr .cv::before{width:6px;height:6px;border-width:1.6px}
+/* 影展紀錄清單的一列 */
+.fr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;width:100%;min-height:46px;padding:10px var(--inset);background:none;color:var(--fg);text-align:left}
+.fr+.fr{border-top:1px solid var(--line)}
+button.fr:active{opacity:.6}
+.fr-n{display:flex;align-items:center;gap:2px;min-width:0;color:var(--gold-t)}
+.fr-n svg{flex:none;width:13px;height:24px}
+.fr-n svg:last-child{transform:scaleX(-1)}
+.fr-n b{font-size:var(--t-sub);font-weight:600;line-height:24px}
+.fr-d{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--fg2);font-size:var(--t-sub2);line-height:24px;white-space:nowrap}
+.fr-d .cv{width:8px;height:10px;display:flex;align-items:center;justify-content:center}
+.fr-d .cv::before{width:7px;height:7px;border-width:1.8px}
 @media(max-width:359px){.hf-row i{display:none}.hf-row{gap:0}.hf-row svg{width:10px}.hf-more{padding-left:10px}}
 .hl{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;margin-left:-1.1em}
 .hl>span{position:relative;min-width:0;padding-left:1.1em}
@@ -3537,10 +3548,11 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25g",
+    id: "2026-12-25h",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
+      { kind: "new", text: "電影頁也看得到這部片在哪些國外影展放映過：坎城、威尼斯、柏林、多倫多、釜山、東京等 26 個影展。點「國外影展」那一行，台灣和國外的影展紀錄列在同一頁，附上日期" },
       { kind: "better", text: "黑白版改成獨立的作品：《哥吉拉-0.0 黑白版》有自己的電影頁、場次、評分和貼文，不再跟原版混在一起，兩邊的頁面可以互相切換。以前的評分和貼文都留在原版" },
       { kind: "better", text: "iPhone App 底部的頁籤列改成 iOS 自己的玻璃樣式，按住可以左右滑著切換。要 iOS 26 以上，App 也要更新到新版" },
       { kind: "better", text: "票房資訊的上映日期改成正式上映日。上映前就有特映、搶先場的片，會另外列出「票房起算日」，還沒正式上映的標「即將上映」，不再寫成已下檔" },

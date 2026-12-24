@@ -150,6 +150,13 @@ jobs:
           node tools/upcoming.mjs "$RUNNER_TEMP/prev-upcoming.json" "$RUNNER_TEMP/upcoming.json" "$RUNNER_TEMP/meta.json" || echo "即將上映的片單這次略過"
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+      - name: 國外影展的紀錄（上映中、即將上映一天查一次，去年以後的一週、更早的一個月；向 TMDB 照電影編號查）
+        run: |
+          tools/prev-data.sh "fest-abroad.json" "$RUNNER_TEMP/prev-fest-abroad.json"
+          tools/prev-data.sh "fest-abroad-at.json" "$RUNNER_TEMP/prev-fest-abroad-at.json"
+          FESTIVAL_BASE="https://raw.githubusercontent.com/${{ github.repository }}/data" node tools/fest-abroad.mjs "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/upcoming.json" "$RUNNER_TEMP/prev-fest-abroad.json" "$RUNNER_TEMP/prev-fest-abroad-at.json" "$RUNNER_TEMP/fest-abroad.json" "$RUNNER_TEMP/fest-abroad-at.json" || echo "國外影展這次略過"
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
       - name: 正式上映日（長期記著，並跟官方票房的每一筆配好；見 tools/release-log.mjs）
         run: |
           tools/prev-data.sh "release-log.json" "$RUNNER_TEMP/prev-release-log.json"
@@ -192,6 +199,11 @@ jobs:
           # 影展摘要（App 打開時只讀這一份）
           if [ -s "$RUNNER_TEMP/festival-index.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/festival-index.json" festival-index.json "更新資料"; fi
           if [ -s "$RUNNER_TEMP/fest-log.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/fest-log.json" fest-log.json "更新資料"; fi
+          # 國外影展的紀錄和各片上次查的時間（兩份一起發佈）
+          if [ -s "$RUNNER_TEMP/fest-abroad.json" ] && [ -s "$RUNNER_TEMP/fest-abroad-at.json" ]; then
+            tools/publish-data.sh "$RUNNER_TEMP/fest-abroad.json" fest-abroad.json "更新資料"
+            tools/publish-data.sh "$RUNNER_TEMP/fest-abroad-at.json" fest-abroad-at.json "更新資料"
+          fi
           # 年度票房排行的海報對照表（和「查過沒有」的紀錄）
           tools/publish-data.sh "$RUNNER_TEMP/posters.json" posters.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/posters-miss.json" posters-miss.json "更新資料"

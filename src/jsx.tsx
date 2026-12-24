@@ -477,9 +477,14 @@ export function FestMark(props: { list: { name: string; year: string }[]; onTap:
     </button>
   );
 }
-/** 國外影展：一行小字（不畫桂冠——桂冠只給台灣的影展），接在桂冠下面 */
+/** 國外影展：一行小字（電影頁上不畫桂冠，免得「坎城」配桂冠被看成入選、得獎），接在台灣影展的桂冠下面 */
 export function AbroadLine(props: { text: string; onTap: Handler }) {
-  return <button class="hero-abr" onTap={props.onTap}><span>國外影展：{esc(props.text)}<i class="cv r" /></span></button>;
+  return <button class="hero-abr" onTap={props.onTap}><span>{esc(props.text)}<i class="cv r" /></span></button>;
+}
+/** 影展紀錄清單的一列：左邊桂冠和影展名稱、右邊日期，放不下時日期換到下一行。能點的（台灣的影展）才有箭頭 */
+export function FestRow(props: { name: string; day: string; onTap?: Handler }) {
+  const body = <><span class="fr-n">{LAUREL}<b>{esc(props.name)}</b>{LAUREL}</span><span class="fr-d">{esc(props.day)}{props.onTap ? <i class="cv r" /> : null}</span></>;
+  return props.onTap ? <button class="fr" onTap={props.onTap}>{body}</button> : <div class="fr">{body}</div>;
 }
 export function Hero(props: { fest?: string /* 影展的桂冠（FestMark） */;  deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number | null /* null = 還沒讀好：先不寫數字 */; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報

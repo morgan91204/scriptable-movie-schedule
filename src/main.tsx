@@ -6,7 +6,7 @@ import { SOCIALS, socialIcon } from "./brand";
 import { readLetterboxd, lbxNote, LBX_NOTE_MAX, letterboxdCsv, letterboxdWatchCsv, type ExportWatch, backupCsv, ExportEntry, ExportPick, ExportPost } from "./lbx";
 import type { LbxItem, LbxWant } from "./lbx";
 import { loadYearRatings, yearCatchUp, withYr, normTitle as lbxNorm } from "./core";
-import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, FestMark, AbroadLine, Steps } from "./jsx";
+import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, FestMark, AbroadLine, FestRow, Steps } from "./jsx";
 import { lucide, emojiIcon, toggleIcon } from "./icons";
 import type { RatingBadge, HeroLine, HeroSeg, Link } from "./jsx";
 import { UI } from "./ui";
@@ -10422,10 +10422,11 @@ class App {
     const rtSeg = Array.isArray(lines[2]) ? lines[2][0] : "", mins = Number((String(typeof rtSeg === "string" ? rtSeg : rtSeg?.t || "").match(/(\d+)\s*分鐘/) || [])[1]) || 0;
     const fests = fav?.fest ? [] : festHits(title, rep?.release, mins);
     if (fests.length) this.festTip();
-    // 國外影展：一行小字。跟桂冠加起來最多兩行，桂冠已經兩行就只放在點開的清單裡
+    // 國外影展：一行小字，跟桂冠加起來最多兩行。台灣的有兩個以上時只留一個桂冠，其他的和國外的合成一行（只有台灣影展的照舊）
     if (!fav?.fest && !abroadReady() && !this.rerendering) this.late.push(loadAbroad());
-    const abroad = fav?.fest ? [] : abroadHits(title, rep?.release), abrRow = abroad.length > 0 && fests.length < 2;
-    if (abrRow && !fests.length) this.festTip(true);
+    const abroad = fav?.fest ? [] : abroadHits(title, rep?.release), marks = abroad.length ? fests.slice(0, 1) : fests;
+    const abrText = !abroad.length ? "" : fests.length > 1 ? `還有 ${fests.length - 1} 個台灣、${new Set(abroad.map((x) => x.name)).size} 個國外影展` : `國外影展：${abroadLine(abroad)}`;
+    if (abrText && !fests.length) this.festTip(true);
     const openFests = (e: "festlog" | "festabr") => { this.filt = "fest.log"; this.filtAnim = true; useEvent(e); };
     const openReport = () => { if (rep) this.openReport(title, rep, !!poster || !!e.loading, !e.r || !!(e.r.imdb || e.r.tomato || e.r.popcorn), { poster, rate: rateLine(e.r) }); };
     return (
@@ -10438,7 +10439,7 @@ class App {
         onReport={rep ? openReport : undefined}
         talk={this.talkOf(title, e.c)}
         lines={lines}
-        fest={`${fests.length ? <FestMark list={fests.map((f) => ({ name: f.name, year: f.start.slice(0, 4) }))} onTap={() => openFests("festlog")} /> : ""}${abrRow ? <AbroadLine text={abroadLine(abroad)} onTap={() => openFests("festabr")} /> : ""}`}
+        fest={`${marks.length ? <FestMark list={marks.map((f) => ({ name: f.name, year: f.start.slice(0, 4) }))} onTap={() => openFests("festlog")} /> : ""}${abrText ? <AbroadLine text={abrText} onTap={() => openFests("festabr")} /> : ""}`}
         badges={badges}
         notes={notes}
         primary={opt?.primary}
@@ -10477,10 +10478,10 @@ class App {
     return this.filtSheet("fest.log", !abroad.length && list.every((h) => festivalState(h) === "past") ? "在這些影展放映過" : "影展紀錄", (
       <>
       {list.length ? <Section title={abroad.length ? "台灣" : undefined}>
-        {list.map((x) => { const st = festivalState(x); return <Item title={`${x.start.slice(0, 4)} ${x.name}`} subtitle={`${day(x.start)}–${day(x.end)}${st === "now" ? "・進行中" : st === "soon" ? "・即將開始" : ""}`} chevron onTap={() => open(x)} />; })}
+        {list.map((x) => { const st = festivalState(x); return <FestRow name={`${x.start.slice(0, 4)} ${x.name}`} day={`${day(x.start)}–${day(x.end)}${st === "now" ? "・進行中" : st === "soon" ? "・即將開始" : ""}`} onTap={() => open(x)} />; })}
       </Section> : null}
-      {abroad.length ? <Section title="國外" hint="國外影展的紀錄來自 TMDB，只代表放映過，可能不完整。">
-        {abroad.map((x) => <Item title={`${x.day.slice(0, 4)} ${x.name}`} subtitle={day(x.day)} />)}
+      {abroad.length ? <Section title="國外（放映日期）" hint="國外影展的紀錄來自 TMDB，只代表放映過，可能不完整。">
+        {abroad.map((x) => <FestRow name={`${x.day.slice(0, 4)} ${x.name}`} day={day(x.day)} />)}
       </Section> : null}
       </>
     ), false);

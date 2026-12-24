@@ -1040,6 +1040,17 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hero-abr:active{opacity:.6}
 .hero-abr .cv{display:inline-flex;align-items:center;justify-content:center;width:8px;height:10px;margin-left:3px;vertical-align:1px}
 .hero-abr .cv::before{width:6px;height:6px;border-width:1.6px}
+/* 影展紀錄清單的一列 */
+.fr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;width:100%;min-height:46px;padding:10px var(--inset);background:none;color:var(--fg);text-align:left}
+.fr+.fr{border-top:1px solid var(--line)}
+button.fr:active{opacity:.6}
+.fr-n{display:flex;align-items:center;gap:2px;min-width:0;color:var(--gold-t)}
+.fr-n svg{flex:none;width:13px;height:24px}
+.fr-n svg:last-child{transform:scaleX(-1)}
+.fr-n b{font-size:var(--t-sub);font-weight:600;line-height:24px}
+.fr-d{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--fg2);font-size:var(--t-sub2);line-height:24px;white-space:nowrap}
+.fr-d .cv{width:8px;height:10px;display:flex;align-items:center;justify-content:center}
+.fr-d .cv::before{width:7px;height:7px;border-width:1.8px}
 @media(max-width:359px){.hf-row i{display:none}.hf-row{gap:0}.hf-row svg{width:10px}.hf-more{padding-left:10px}}
 .hl{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;margin-left:-1.1em}
 .hl>span{position:relative;min-width:0;padding-left:1.1em}
