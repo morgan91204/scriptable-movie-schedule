@@ -91,9 +91,9 @@ if (sdk >= 33) {
 ok("通知權限讀得到", (await page.evaluate(() => window.Capacitor.Plugins.PushNotifications.checkPermissions())).receive === "granted");
 const note = (o) => trySh(`am broadcast -a com.google.android.c2dm.intent.RECEIVE -n ${PKG}/com.google.firebase.iid.FirebaseInstanceIdReceiver ${Object.entries({ "google.message_id": "t" + Date.now() + Math.random(), from: "1", ...o }).map(([k, v]) => `--es '${k}' '${v}'`).join(" ")}`);
 note({ title: "《測試片》開放場次了", body: "12/31 起台北信義威秀影城等 5 間影城有場次，點開看時刻。", url: "/?i=tt0111161", tag: "open:測試片", ch: "films" });
-note({ title: "小美回覆了你", body: "我也很喜歡這一段", url: "/?tab=activity", tag: "reply:測試片", ch: "social" });
+// 一則一則來：Android 16 會把同一個 App 的兩則收成一疊，收著時點下去只會打開 App，不會指到其中一則（系統的行為）
 const dump = () => trySh("dumpsys notification --noredact");
-const seen = await until(() => { const d = dump(); return d.includes("《測試片》開放場次了") && d.includes("小美回覆了你") && d; }, 15000);
+const seen = await until(() => { const d = dump(); return d.includes("《測試片》開放場次了") && d; }, 15000);
 ok("App 自己顯示通知", !!seen);
 if (seen) ok("分成電影、社群、公告三類", ["電影通知", "社群通知", "片刻公告"].every((x) => seen.includes(x)));
 sh("cmd statusbar expand-notifications"); await sleep(2500); shot("05-notes");
@@ -104,6 +104,9 @@ ok("通知上沒有網址", !/movietimetw\.com/.test(x));
 ok("點得到通知", await tap("《測試片》開放場次了"));
 ok("點了開 App 裡的那一頁", await until(() => page.evaluate(() => !!document.querySelector(".back")), 30000), top());
 await sleep(1500); shot("06-open");
+// App 開著的時候收到的也要留在紀錄裡
+note({ title: "小美回覆了你", body: "我也很喜歡這一段", url: "/?tab=activity", tag: "reply:測試片", ch: "social" });
+ok("App 開著時也顯示通知", await until(() => dump().includes("小美回覆了你"), 15000));
 const log = await page.evaluate(() => window.__push.log());
 ok("通知紀錄兩則都有", log.length === 2 && log.some((n) => n.tag === "reply:測試片"), log);
 await page.evaluate(() => document.querySelector(".back")?.click());
