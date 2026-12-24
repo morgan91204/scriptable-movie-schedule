@@ -5,7 +5,7 @@
 import { SOCIALS, socialIcon } from "./brand";
 import { readLetterboxd, lbxNote, LBX_NOTE_MAX, letterboxdCsv, letterboxdWatchCsv, type ExportWatch, backupCsv, ExportEntry, ExportPick, ExportPost } from "./lbx";
 import type { LbxItem, LbxWant } from "./lbx";
-import { loadYearRatings, normTitle as lbxNorm } from "./core";
+import { loadYearRatings, yearCatchUp, withYr, normTitle as lbxNorm } from "./core";
 import { h, Fragment, GenPoster, Page, Section, Item, Chips, Chip, Button, Search, Seg, PickRow, Note, Para, Loading, Empty, Hero, Steps } from "./jsx";
 import { lucide, emojiIcon, toggleIcon } from "./icons";
 import type { RatingBadge, HeroLine, HeroSeg, Link } from "./jsx";
@@ -5021,7 +5021,7 @@ class App {
     type Rep = { m: string; n: number; title?: string; override: number[]; reports: { g: number[]; n: number; src?: string; tid?: number; tp?: string; more?: ReportMore }[] };
     let list: Rep[] = [], failed = "";
     try { list = (await sy.admin({ op: "genres" })).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
-    const act = (body: Record<string, unknown>, done: string, title?: string, g?: number[], p?: string, im?: IdentOver) => async () => { try { await sy.admin(body); if (title && g) noteGenreOver(title, g, p, im); await this.ui.toast(done); this.go(() => this.adminGenreView(), "讀取中…"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
+    const act = (body: Record<string, unknown>, done: string, title?: string, g?: number[], p?: string, im?: IdentOver) => async () => { try { await sy.admin(await withYr(body)); if (title && g) noteGenreOver(title, g, p, im); await this.ui.toast(done); this.go(() => this.adminGenreView(), "讀取中…"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
     const names = (g: number[]) => g.map((c) => GENRES[c]).filter(Boolean).join("・") || "（清空）";
     // 這部片目前在 App 裡顯示的類別（已核可的優先，其次是 TMDB 自動對到的）：審核時拿來對照
     const nowOf = await Promise.all(list.map((r) => (r.override.length ? Promise.resolve(genreNames(r.override)) : r.title ? movieGenres(r.title).catch(() => [] as string[]) : Promise.resolve([] as string[]))));
@@ -5062,7 +5062,7 @@ class App {
                       // 改了上映年的：認定存在那一年的那一筆（同名舊片原本的認定不動），這部片的回報另外清掉
                       const mk = im && mo.rd ? overWriteKey(r.title || r.m, mo.rd) : r.m;
                       if (mk !== r.m) {
-                        try { await sy.admin({ op: "genre-apply", m: mk, g: rep.g, ...(p ? { p } : {}), ...(ident ? { im: ident } : {}) }); noteGenreOver(r.title || r.m, rep.g, p, ident || undefined, mo.rd); }
+                        try { await sy.admin(await withYr({ op: "genre-apply", m: mk, g: rep.g, ...(p ? { p } : {}), ...(ident ? { im: ident } : {}) })); noteGenreOver(r.title || r.m, rep.g, p, ident || undefined, mo.rd); }
                         catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return; }
                         await act({ op: "genre-clear", m: r.m }, "整部照回報的認定了；海報、評分、上映日大約 10 分鐘後換過來")();
                         return;
@@ -12325,6 +12325,9 @@ class App {
   }
   async boxMovieView(x: BoxOfficeItem): Promise<string> {
     filmHint(x.name, x.release);
+    // 管理員剛認定的片：手機上的資料比認定舊就先換新的（其他片馬上就過）
+    const catchJob = yearCatchUp(x.name, x.release).catch(() => undefined);
+    const caught = await Promise.race([catchJob.then(() => true), sleep(this.rerendering ? 0 : 1500).then(() => false)]);
     const [e, info, bg] = await Promise.all([this.extras(x.name, undefined, undefined, x.release), boxInfo(x).catch(() => null), movieGenres(x.name, x.release).catch(() => [] as string[])]);
     const bog = e.c && typeof e.c === "object" ? e.c.og : undefined; // 管理員核可的類別優先
     const bGenres = bog && bog.length && overApplies(x.name, x.release) ? genreNames(bog) : bg; // 核可的類別是針對某一年那一部：同名不同年的不套用
@@ -12339,6 +12342,7 @@ class App {
     const waiting: Promise<unknown>[] = [];
     if (introGot === undefined) waiting.push(introJob);
     if (rr && !rrDone) waiting.push(rr);
+    if (!caught && !this.rerendering) waiting.push(catchJob);
     if (waiting.length) this.late = waiting;
     const boxTmdb = await Promise.race([tmdbMovieUrl(x.name, x.release).catch(() => ""), sleep(1500).then(() => "")]);
     const about = movieAbout(introGot || null); // 簡介本文，加上導演、演員各一行（跟有場次的電影頁同一種排法）
@@ -12901,7 +12905,7 @@ class App {
             // 管理員按「是」＝認定就是這一部：類別、海報、評分（和簡介）整組照它
             const p = guess.p || undefined;
             const im = await this.identOf(guess.id, title, release);
-            await this.sync().admin({ op: "genre-apply", m: overWriteKey(title, release), g, ...(p ? { p } : {}), ...(im ? { im } : {}) });
+            await this.sync().admin(await withYr({ op: "genre-apply", m: overWriteKey(title, release), g, ...(p ? { p } : {}), ...(im ? { im } : {}) }));
             noteGenreOver(title, g, p, im || undefined, release);
             await this.ui.toast(`已套用：${genreNames(g).join("・")}${p || im ? `（${[p ? "海報" : "", im ? "評分" : ""].filter(Boolean).join("、")}也補上了）` : ""}`);
           } else {
@@ -13079,7 +13083,7 @@ class App {
             // 認定存在「更正後的上映年」那一筆（同名舊片原本的認定不動）。只用 IMDb：海報由資料流程照編號向 IMDb 拿；照 TMDB：海報、簡介、演員照 TMDB 那一部
             const im: IdentOver = { id: ipick.id, name: tw ? tw.o || ipick.name : ipick.name, year: tw ? tw.y || ipick.year : ipick.year, ry: Number(ird.slice(0, 4)), rd: ird, ...(srcRd && srcRd !== ird ? { rd0: srcRd } : {}), ...(tw ? { tr: 1 } : { nt: 1 }), ...rtFields };
             const p = tw && tw.p ? tw.p : undefined;
-            await this.sync().admin({ op: "genre-apply", m: overWriteKey(title, ird), g: sel, ...(p ? { p } : {}), im });
+            await this.sync().admin(await withYr({ op: "genre-apply", m: overWriteKey(title, ird), g: sel, ...(p ? { p } : {}), im }));
             noteGenreOver(title, sel, p, im, ird);
             metaPatchIdent(title, im, tw ? (tw.p ? "https://image.tmdb.org/t/p/w500" + tw.p : "") : ipick.poster); // 資料流程跑完之前，這台先照新的認定顯示（上映日、海報）
             sayDone(`海報、評分${tw ? "、簡介、演員" : ""}、上映日正在重新整理，大約 10 分鐘後換過來。`);
@@ -13095,7 +13099,7 @@ class App {
           const p = withPoster && picked ? picked.p : undefined;
           let im = withRate && picked ? await this.identOf(picked.id, title, release) : null;
           if (im && rtChanged) im = { ...im, ...rtFields };
-          await this.sync().admin({ op: "genre-apply", m: overWriteKey(title, release), g: sel, ...(p ? { p } : {}), ...(im ? { im } : {}) });
+          await this.sync().admin(await withYr({ op: "genre-apply", m: overWriteKey(title, release), g: sel, ...(p ? { p } : {}), ...(im ? { im } : {}) }));
           noteGenreOver(title, sel, p, im || undefined, release);
           const also = [p ? "海報" : "", im ? "評分" : ""].filter(Boolean).join("、");
           sayDone((sel.length ? `類別：${names(sel)}` : "已清掉這部片的類別覆蓋") + (also ? `；${also}也換了` : "") + (withRate && !im ? "。這一部在 IMDb 沒有對應的資料，評分和簡介沒有換" : "") + "。");

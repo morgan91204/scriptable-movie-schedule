@@ -518,7 +518,9 @@
     weekStart: () => weekStart,
     weekday: () => weekday,
     withLabel: () => withLabel,
+    withYr: () => withYr,
     yearCardYear: () => yearCardYear,
+    yearCatchUp: () => yearCatchUp,
     yearRatingKey: () => yearRatingKey,
     ytScore: () => ytScore,
     zhLabel: () => zhLabel
@@ -4967,15 +4969,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var yearRatingKey = (name, release) => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
   var yearRatingsMem = null;
-  function loadYearRatings() {
-    if (yearRatingsMem && Date.now() - yearRatingsMem.at < 18e5) return yearRatingsMem.job;
+  function loadYearRatings(hurry = false) {
+    if (!hurry && yearRatingsMem && Date.now() - yearRatingsMem.at < 18e5) return yearRatingsMem.job;
     const job = (async () => {
       let disk = null;
       try {
         disk = JSON.parse(cacheGet("ratings-years3.json") || "null");
       } catch (_) {
       }
-      if (disk && disk.data && Date.now() - keptAt("ratings-years3.json", disk.at) < 6 * 36e5) return disk.data;
+      if (!hurry && disk && disk.data && Date.now() - keptAt("ratings-years3.json", disk.at) < 6 * 36e5) return disk.data;
       try {
         if (disk && disk.data && await dataSame("ratings-years.json", "ratings-years3.json", disk.at, 6 * 36e5)) return disk.data;
         const r = await dataGet(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 18e5));
@@ -5006,6 +5008,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     yearRatingsMem = { at: Date.now(), job };
     return job;
   }
+  var introHurry = {};
   var introMem = {};
   var introRetry = (year) => {
     void delay(6e4).then(() => {
@@ -5025,7 +5028,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         if (c && c.data && typeof c.data === "object") disk = c;
       } catch (_) {
       }
-      if (disk && Date.now() - keptAt(file, disk.at) < 24 * 36e5) return disk.data;
+      const hurry = !!introHurry[year];
+      delete introHurry[year];
+      if (!hurry && disk && Date.now() - keptAt(file, disk.at) < 24 * 36e5) return disk.data;
       if (disk && await dataSame(file, file, disk.at, 24 * 36e5).catch(() => false)) return disk.data;
       const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 36e5)}`);
       if (disk && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) {
@@ -5047,6 +5052,55 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (!v) return none;
       return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), ...v.t && v.l ? { lang: String(v.l) } : {}, director: String(v.d || ""), cast: String(v.c || ""), producer: String(v.pr || ""), writer: String(v.w || ""), ...Array.isArray(v.i) ? { ids: v.i } : {}, ...v.o ? { orig: String(v.o) } : {} };
     });
+  }
+  var CATCH_MS = 5 * 6e4;
+  var catchAt = {};
+  var catchAsk = (file) => {
+    const now = Date.now();
+    if (now - (catchAt[file] || 0) < CATCH_MS) return false;
+    catchAt[file] = now;
+    return true;
+  };
+  async function yearCatchUp(name, release) {
+    const year = String(release || "").slice(0, 4), key = yearRatingKey(name, release);
+    if (!/^20\d{2}$/.test(year)) return;
+    await loadOverAll().catch(() => null);
+    const io = identOverNow[overKeyOf(name, release)];
+    if (!io || !/^tt\d+$/.test(io.id)) return;
+    let yr = await loadYearRatings().catch(() => null);
+    if (!yr) return;
+    if ((yr.ratings[key] || {}).id !== io.id) {
+      if (!catchAsk("ratings-years.json")) return;
+      yr = await loadYearRatings(true).catch(() => null);
+      if (!yr || (yr.ratings[key] || {}).id !== io.id) return;
+      delete ratingsMem[key];
+    }
+    const file = `intro-${year}.json`;
+    let at = 0;
+    try {
+      const c = JSON.parse(cacheGet(file) || "null");
+      at = c && c.at ? keptAt(file, c.at) : 0;
+    } catch (_) {
+    }
+    if (at && Date.now() - at > CATCH_MS && at < ((yr.ratings[key].a || 0) + 1) * 864e5 && catchAsk(file)) {
+      introHurry[year] = 1;
+      delete introMem[year];
+    }
+  }
+  async function withYr(body) {
+    const im = body.im;
+    if (!im) return body;
+    const yr = await Promise.race([loadYearRatings().catch(() => null), delay(3e3).then(() => null)]);
+    if (!yr) return body;
+    const m = String(body.m || ""), sub = m.match(/\|((?:19|20)\d\d)$/), ck = sub ? m.slice(0, sub.index) : m;
+    const y = (sub ? Number(sub[1]) : 0) || Number(im.ry) || 0;
+    const near = (v) => !y || !v || Math.abs(v - y) <= 1;
+    if ((moviesCache || []).some((x) => !x.comingSoon && communityKey(x.title) === ck && near(Number(String(x.release || "").slice(0, 4))))) return { ...body, yr: false };
+    const hit = (k) => {
+      const i = k.lastIndexOf("|");
+      return communityKey(k.slice(0, i)) === ck && near(Number(k.slice(i + 1)));
+    };
+    return { ...body, yr: Object.keys(yr.ratings).some((k) => hit(k) && yr.ratings[k].id !== im.id) || Object.keys(yr.miss || {}).some(hit) };
   }
   var isFavMovie = (s, title) => {
     favFix(s);
@@ -8109,7 +8163,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0109",
+    version: "2026.12.25-0216",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

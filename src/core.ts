@@ -4159,7 +4159,7 @@ export async function loadSoonBoard(query?: string, opt: SoonOpt = {}): Promise<
 // ───────────────────────── 年度排行的三大評分（伺服器慢慢建立的總表） ─────────────────────────
 export const YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/ratings-years.json";
 /** 一部片的紀錄：i = IMDb 分數、v = 評分人數、t = 番茄指數、c = 1 新鮮認證、p = 爆米花指數、id = IMDb 編號、u = 爛番茄網址的片名代稱 */
-export interface YearRating { m?: number /* TMDB 評分（滿分 10） */; mn?: number /* TMDB 幾人評 */; tm?: number /* TMDB 的電影編號 */; ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
+export interface YearRating { a?: number /* 伺服器哪一天查的（1970 起算的天數） */; m?: number /* TMDB 評分（滿分 10） */; mn?: number /* TMDB 幾人評 */; tm?: number /* TMDB 的電影編號 */; ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
 export interface YearRatings { total: number; missed: number; ratings: Record<string, YearRating>; miss?: Record<string, 1> /* 伺服器查過、TMDB 上對不到是哪一部的片（片名|年） */ }
 /** TMDB 的電影類別代號 → 中文（固定的 19 種，不會變）。查到的只存代號，顯示時才換成中文 */
 export const GENRE_NONE = "無類別"; // 類別篩選裡的特別選項：還查不到類別的片
@@ -4198,15 +4198,15 @@ export async function movieGenres(title: string, release?: string): Promise<stri
 /** 總表的鍵：去掉標點空白的片名｜上映年（跟 tools/ratings-years.mjs 同一把） */
 export const yearRatingKey = (name: string, release: string): string => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
 let yearRatingsMem: { at: number; job: Promise<YearRatings | null> } | null = null;
-/** 讀年度評分總表（記憶體 30 分鐘、手機 6 小時）；讀不到回傳 null */
-export function loadYearRatings(): Promise<YearRatings | null> {
-  if (yearRatingsMem && Date.now() - yearRatingsMem.at < 1800e3) return yearRatingsMem.job;
+/** 讀年度評分總表（記憶體 30 分鐘、手機 6 小時）；讀不到回傳 null。hurry = 不管期限，先問版本清單有沒有新的（見 yearCatchUp） */
+export function loadYearRatings(hurry = false): Promise<YearRatings | null> {
+  if (!hurry && yearRatingsMem && Date.now() - yearRatingsMem.at < 1800e3) return yearRatingsMem.job;
   const job = (async (): Promise<YearRatings | null> => {
     let disk: { at: number; data: YearRatings } | null = null;
     try {
       disk = JSON.parse(cacheGet("ratings-years3.json") || "null");
     } catch (_) {}
-    if (disk && disk.data && Date.now() - keptAt("ratings-years3.json", disk.at) < 6 * 3600e3) return disk.data;
+    if (!hurry && disk && disk.data && Date.now() - keptAt("ratings-years3.json", disk.at) < 6 * 3600e3) return disk.data;
     try {
       if (disk && disk.data && (await dataSame("ratings-years.json", "ratings-years3.json", disk.at, 6 * 3600e3))) return disk.data; // 版本清單上還是同一版：不重抓
       const r = await dataGet(YEAR_RATINGS_URL + "?t=" + Math.floor(Date.now() / 1800e3));
@@ -4228,6 +4228,7 @@ export function loadYearRatings(): Promise<YearRatings | null> {
 
 // ── 已下檔的片的劇情簡介（伺服器向 TMDB 查的中文簡介，每個上映年一個檔；進到那部片的頁面才讀那一年的）──
 type IntroEntry = string | { t?: string; d?: string; c?: string; pr?: string /* 監製 */; w?: string /* 編劇 */; i?: number[][] /* 演職員的 TMDB 人物編號 */; o?: string /* 原文片名 */; l?: string /* 簡介不是中文：語言代號 */ }; // 舊格式是只有簡介的字串
+const introHurry: Record<string, 1> = {}; // 這一年的簡介檔下一次讀時不管期限，先問版本清單（見 yearCatchUp）
 const introMem: Record<string, Promise<Record<string, IntroEntry>>> = {};
 // 這次讀不到：1 分鐘後才再試。電影頁讀不到會重畫一次補上，馬上忘掉的話每次重畫都重抓、停不下來
 const introRetry = (year: string): Record<string, IntroEntry> => { void delay(60e3).then(() => { delete introMem[year]; }); return {}; };
@@ -4243,7 +4244,8 @@ export function loadIntro(name: string, release: string): Promise<{ intro: strin
       const c = JSON.parse(cacheGet(file) || "null");
       if (c && c.data && typeof c.data === "object") disk = c;
     } catch (_) {}
-    if (disk && Date.now() - keptAt(file, disk.at) < 24 * 3600e3) return disk.data;
+    const hurry = !!introHurry[year]; delete introHurry[year];
+    if (!hurry && disk && Date.now() - keptAt(file, disk.at) < 24 * 3600e3) return disk.data;
     if (disk && (await dataSame(file, file, disk.at, 24 * 3600e3).catch(() => false))) return disk.data; // 版本清單上還是同一版：不重抓
     const r = await dataGet(`https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/${file}?t=${Math.floor(Date.now() / 3600e3)}`);
     if (disk && r.status === 200 && r.v && r.v === heldVer(file, disk.at)) { dataKeep(file, file, disk.at, r.v, 24 * 3600e3); return disk.data; }
@@ -4258,6 +4260,48 @@ export function loadIntro(name: string, release: string): Promise<{ intro: strin
     if (!v) return none;
     return typeof v === "string" ? { ...none, intro: v } : { intro: String(v.t || ""), ...(v.t && v.l ? { lang: String(v.l) } : {}), director: String(v.d || ""), cast: String(v.c || ""), producer: String(v.pr || ""), writer: String(v.w || ""), ...(Array.isArray(v.i) ? { ids: v.i } : {}), ...(v.o ? { orig: String(v.o) } : {}) };
   });
+}
+
+// ── 管理員剛認定的歷年電影 ──
+// 伺服器幾分鐘內就會照新的編號查好，但手機上的年度總表留 6 小時、簡介檔留 24 小時：這種片不等期限，先問版本清單（很小），有新的才抓。
+// 只看管理員認定過的片，而且只到手機上的資料跟上為止；同一個檔 CATCH_MS 內只問一次
+const CATCH_MS = 5 * 60e3;
+const catchAt: Record<string, number> = {};
+const catchAsk = (file: string): boolean => { const now = Date.now(); if (now - (catchAt[file] || 0) < CATCH_MS) return false; catchAt[file] = now; return true; };
+/** 開歷年電影那一頁之前呼叫：這部片的認定比手機上的資料新，就把年度總表、那一年的簡介檔換成新的 */
+export async function yearCatchUp(name: string, release: string): Promise<void> {
+  const year = String(release || "").slice(0, 4), key = yearRatingKey(name, release);
+  if (!/^20\d{2}$/.test(year)) return;
+  await loadOverAll().catch(() => null);
+  const io = identOverNow[overKeyOf(name, release)];
+  if (!io || !/^tt\d+$/.test(io.id)) return;
+  let yr = await loadYearRatings().catch(() => null);
+  if (!yr) return;
+  if ((yr.ratings[key] || {}).id !== io.id) { // 總表還不是認定的那一部
+    if (!catchAsk("ratings-years.json")) return;
+    yr = await loadYearRatings(true).catch(() => null);
+    if (!yr || (yr.ratings[key] || {}).id !== io.id) return;
+    delete ratingsMem[key]; // TMDB 評分從總表來
+  }
+  // 總表是認定的那一部了：手機上的簡介檔如果是查這部片那天（或更早）拿的，可能還沒有它
+  const file = `intro-${year}.json`;
+  let at = 0;
+  try { const c = JSON.parse(cacheGet(file) || "null"); at = c && c.at ? keptAt(file, c.at) : 0; } catch (_) {}
+  if (at && Date.now() - at > CATCH_MS && at < ((yr.ratings[key].a || 0) + 1) * 86400e3 && catchAsk(file)) { introHurry[year] = 1; delete introMem[year]; }
+}
+/** 管理員送出認定時附上 yr：這部片在年度總表裡、而且編號跟總表的不同（伺服器才需要另外跑歷年的資料流程）。
+ *  正在上映的不算：由每小時的「上映中」流程處理 */
+export async function withYr(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const im = body.im as IdentOver | undefined;
+  if (!im) return body;
+  const yr = await Promise.race([loadYearRatings().catch(() => null), delay(3000).then(() => null)]);
+  if (!yr) return body; // 讀不到：伺服器自己照上映年判斷
+  const m = String(body.m || ""), sub = m.match(/\|((?:19|20)\d\d)$/), ck = sub ? m.slice(0, sub.index) : m;
+  const y = (sub ? Number(sub[1]) : 0) || Number(im.ry) || 0;
+  const near = (v: number) => !y || !v || Math.abs(v - y) <= 1;
+  if ((moviesCache || []).some((x) => !x.comingSoon && communityKey(x.title) === ck && near(Number(String(x.release || "").slice(0, 4))))) return { ...body, yr: false };
+  const hit = (k: string) => { const i = k.lastIndexOf("|"); return communityKey(k.slice(0, i)) === ck && near(Number(k.slice(i + 1))); };
+  return { ...body, yr: Object.keys(yr.ratings).some((k) => hit(k) && yr.ratings[k].id !== im.id) || Object.keys(yr.miss || {}).some(hit) };
 }
 
 // ───────────────────────── 收藏電影 ─────────────────────────

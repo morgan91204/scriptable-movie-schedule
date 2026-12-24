@@ -12,7 +12,7 @@ const db = new DatabaseSync(":memory:");
 const sql = { exec(q, ...a) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows }; } };
 const kv = new Map(); let alarm = 0;
 const storage = {
-  sql, get: async (k) => structuredClone(kv.get(k)), put: async (k, v) => void kv.set(k, structuredClone(v)), delete: async (k) => kv.delete(k), setAlarm: async (t) => { alarm = t; },
+  sql, get: async (k) => structuredClone(kv.get(k)), put: async (k, v) => void kv.set(k, structuredClone(v)), delete: async (k) => kv.delete(k), getAlarm: async () => null, setAlarm: async (t) => { alarm = t; },
   list: async ({ prefix, limit = 1000, startAfter = "" }) => new Map([...kv].filter(([k]) => k.startsWith(prefix) && k > startAfter).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, limit)),
 };
 const hub = new PushHub({ storage, waitUntil() {} }, {});

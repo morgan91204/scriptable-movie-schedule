@@ -21,6 +21,10 @@ const KINDS = ["open", "rel", "end", "fest", "favc", "fmt", "pre", "rate", "week
 const FAV_KINDS = ["open", "rel", "favc", "fmt", "pre", "rate", "end", "fest"];
 const FORMATS = ["IMAX", "杜比", "4DX", "MX4D", "ScreenX", "巨幕", "LED", "頂級廳", "3D"];
 
+const RATINGS_WAIT = 5 * 60e3; // 管理員認定歷年電影後等多久才啟動資料流程（這段時間內認定的一起查）
+/** 這次認定要不要另外跑「歷年評分」（ratings.yml）：App 會說這部片在不在年度總表、編號有沒有變（yr）；舊版 App 沒帶的，上映年是今年以前的才跑 */
+export const ratingsWant = (b, year = new Date().getUTCFullYear()) => !!(b && b.im) && (typeof b.yr === "boolean" ? b.yr : Number(b.im.ry) > 0 && Number(b.im.ry) < year);
+
 const enc = new TextEncoder();
 const b64u = (buf) => { let s = ""; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const unb64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -1158,11 +1162,8 @@ export class PushHub {
         // 管理員改了「這部片是哪一部」（IMDb 認定）或指定了連映內容：馬上請資料流程重跑一次，評分、海報幾分鐘內就換過來，不用等下一個整點
         const bd = b.body || {};
         if (result && !result.error && (((bd.op === "genre-apply" || bd.op === "ident-set") && bd.im) || (bd.op === "combo-set" && Array.isArray(bd.cb))) && this.env.GH_DISPATCH_TOKEN) {
-          await fetch("https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/meta.yml/dispatches", {
-            method: "POST",
-            headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler", "content-type": "application/json" },
-            body: JSON.stringify({ ref: "main" }),
-          }).catch(() => null);
+          await this.startFlow("meta.yml");
+          if (ratingsWant(bd)) await this.ratingsSoon().catch(() => {}); // 歷年電影：簡介、演職員、TMDB 評分在另一條流程
         }
         return json({ ok: true, result });
       } catch (e) { return json({ error: "評分伺服器沒有回應" }, 502); }
@@ -1360,9 +1361,10 @@ export class PushHub {
   }
   /** 計時器：上一輪到上限還沒送完的，接著送下一輪（見 run 最後面） */
   async alarm() {
-    // 計時器只有一個，三件事共用：推播合併到期、公告還沒送完、上一輪還沒送完。一次執行對外連線有上限，所以合併的有送出去就先停，一秒後再做別的
+    // 計時器只有一個，四件事共用：歷年評分該啟動了、推播合併到期、公告還沒送完、上一輪還沒送完。一次執行對外連線有上限，所以合併的有送出去就先停，一秒後再做別的
     const st = this.state.storage;
-    let next = 0;
+    let next = 0, rt = 0;
+    try { rt = await this.ratingsDue(); } catch (_) {}
     try {
       const h = await holdFlush(this, st.sql);
       next = h.next;
@@ -1372,7 +1374,30 @@ export class PushHub {
       if (await st.get("bc:job")) await this.broadcastStep();
       else if (await st.get("rq")) await this.run(true);
     } catch (_) {}
-    if (next) await this.wakeAt(Math.max(next, Date.now() + 1000)).catch(() => {});
+    for (const t of [next, rt]) if (t) await this.wakeAt(Math.max(t, Date.now() + 1000)).catch(() => {});
+  }
+  /** 請 GitHub 跑一次某個資料流程 */
+  startFlow(file) {
+    return fetch(`https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/${file}/dispatches`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler", "content-type": "application/json" },
+      body: JSON.stringify({ ref: "main" }),
+    }).catch(() => null);
+  }
+  /** 管理員認定了歷年電影：RATINGS_WAIT 後啟動「歷年評分」一次，這段時間內再認定的一起查（不往後延，也不會多跑） */
+  async ratingsSoon(now = Date.now()) {
+    const st = this.state.storage;
+    let due = await st.get("rt:due");
+    if (!due) await st.put("rt:due", (due = now + RATINGS_WAIT));
+    await this.wakeAt(Math.max(due, now + 1000));
+  }
+  /** 計時器響時問：到了就啟動（先清掉再啟動，失敗就等平常的排程），回傳 0；還沒到回傳那個時間 */
+  async ratingsDue(now = Date.now()) {
+    const due = await this.state.storage.get("rt:due");
+    if (!due || due > now) return due || 0;
+    await this.state.storage.delete("rt:due");
+    await this.startFlow("ratings.yml");
+    return 0;
   }
   /** 計時器設在 t；已經設了更早的就不動 */
   async wakeAt(t) {
@@ -1493,7 +1518,7 @@ export class PushHub {
     if (!job) return;
     const h = hourTPE();
     // 夜間不發（使用者定的規範）：晚上發的公告先排著，早上 8 點（UTC 0 點）過兩分鐘接著送
-    if (!this.env.PUSH_ANY_HOUR && isNight(h)) { const t = new Date(); await this.state.storage.setAlarm(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1, 0, 2)); return; }
+    if (!this.env.PUSH_ANY_HOUR && isNight(h)) { const t = new Date(); await this.wakeAt(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1, 0, 2)); return; }
     let quota = 40, done = false;
     while (quota > 0 && !done) {
       const got = await this.state.storage.list({ prefix: "s:", limit: 50, ...(job.after ? { startAfter: job.after } : {}) });
