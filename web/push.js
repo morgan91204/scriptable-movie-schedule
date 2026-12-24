@@ -902,7 +902,7 @@ export class PushHub {
         // 匯出：社群資料表（暱稱、片單、特典、追蹤、片庫…）和每個帳號同步的設定、意見回饋。
         // 不匯出：登入憑證、推播訂閱（裡面有推送金鑰）、管理員名單、各種快取和用量統計
         const sql = this.state.storage.sql, q = b.body;
-        const SKIP = { meets: 1, meet_ans: 1, meet_quota: 1 /* 揪人：7 天後要刪乾淨，不進備份 */, genre_find: 1, write_quota: 1, usage: 1, usage_ids: 1 };
+        const SKIP = { meets: 1, meet_ans: 1, meet_quota: 1 /* 揪人：7 天後要刪乾淨，不進備份 */, genre_find: 1, write_quota: 1, usage: 1, usage_ids: 1, schema_ver: 1, push_hold: 1 /* 等著合併的推播，半小時就清掉 */ };
         const tables = sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").toArray().map((r) => r.name).filter((n) => !SKIP[n] && /^[a-z_]+$/.test(n) && !n.startsWith("_cf_"));
         if (q.part === "tables") return json({ ok: true, tables, prefixes: ["u:", "f:", "fd:", "fu:", "lk:", "lm:"] });
         if (q.part === "sql") {

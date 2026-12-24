@@ -2206,12 +2206,38 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (c.source === "tfai") throw new Error("國家影視聽中心的官網只接受台灣的連線（由伺服器的資料提供）");
     return spotTaipei();
   }
-  async function multiDay(c) {
-    if (multiCache[c.id]) return multiCache[c.id];
+  var multiJobs = {};
+  function multiDay(c) {
+    if (multiCache[c.id]) return Promise.resolve(multiCache[c.id]);
+    const going = multiJobs[c.id];
+    if (going) return going;
+    const job = multiJobs[c.id] = multiDayRead(c), done = () => {
+      if (multiJobs[c.id] === job) delete multiJobs[c.id];
+    };
+    job.then(done, () => {
+      void delay(1e4).then(done);
+    });
+    return job;
+  }
+  async function spotServed(has) {
+    for (let i = 0; i < 12; i++) {
+      const d = servedStale("official"), h = d && d.cinemas ? d.cinemas["spot-taipei"] : null;
+      if (d && h && has(h)) return { day: h, ident: d.ident };
+      await delay(500);
+    }
+    delete servedMem.official;
+    throw new Error("光點台北的場次暫時讀不到");
+  }
+  async function multiDayRead(c) {
     const data = await servedOfficial();
     const hit = data?.cinemas[c.id];
     const today = todayTPE();
     const has = (h) => !!(h && h.schedules && Object.keys(h.schedules).some((d) => d >= today));
+    if (!has(hit) && metaOn && c.source === "spot-taipei") {
+      if (hit) return multiCache[c.id] = hit;
+      const s = await spotServed(has);
+      return multiCache[c.id] = await officialTitles(s.day, s.ident).catch(() => s.day);
+    }
     const old = has(hit) ? null : servedStale("official");
     const oldHit = old && has(old.cinemas[c.id]) ? old.cinemas[c.id] : null;
     const live = has(hit) ? null : oldHit ? await Promise.race([multiDayLive(c).catch(() => null), delay(2500).then(() => null)]) : await multiDayLive(c);
@@ -8071,7 +8097,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.24-2016",
+    version: "2026.12.24-2046",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

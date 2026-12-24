@@ -1215,13 +1215,38 @@ export async function multiDayLive(c: Cinema): Promise<MultiDay> {
   if (c.source === "tfai") throw new Error("國家影視聽中心的官網只接受台灣的連線（由伺服器的資料提供）");
   return spotTaipei();
 }
-async function multiDay(c: Cinema): Promise<MultiDay> {
-  if (multiCache[c.id]) return multiCache[c.id];
+const multiJobs: Record<string, Promise<MultiDay>> = {};
+/** 同一間同時有好幾個畫面要用時共用同一次讀取（以前各讀各的，一次開好幾頁就重複讀好幾輪）；讀不到的話，10 秒內不再重試 */
+function multiDay(c: Cinema): Promise<MultiDay> {
+  if (multiCache[c.id]) return Promise.resolve(multiCache[c.id]);
+  const going: Promise<MultiDay> | undefined = multiJobs[c.id];
+  if (going) return going;
+  const job = (multiJobs[c.id] = multiDayRead(c)), done = () => { if (multiJobs[c.id] === job) delete multiJobs[c.id]; };
+  job.then(done, () => { void delay(10e3).then(done); });
+  return job;
+}
+/** 光點台北的官網要猜 75 個網址才湊得出場次（大多是 404）：只由資料流程每小時讀一次，手機不自己讀。
+ *  第一次打開、網路慢的人，那一份可能還在下載：最多再等 6 秒 */
+async function spotServed(has: (h?: MultiDay | null) => boolean): Promise<{ day: MultiDay; ident: OfficialData["ident"] }> {
+  for (let i = 0; i < 12; i++) {
+    const d = servedStale<OfficialData>("official"), h = d && d.cinemas ? d.cinemas["spot-taipei"] : null;
+    if (d && h && has(h)) return { day: h, ident: d.ident };
+    await delay(500);
+  }
+  delete servedMem.official; // 這次沒讀到的結果不要留著：下次（按「重試」）重新下載
+  throw new Error("光點台北的場次暫時讀不到");
+}
+async function multiDayRead(c: Cinema): Promise<MultiDay> {
   // 先看伺服器抓好的：裡面要還有今天以後的場次才算數
   const data = await servedOfficial();
   const hit = data?.cinemas[c.id];
   const today = todayTPE();
   const has = (h?: MultiDay | null) => !!(h && h.schedules && Object.keys(h.schedules).some((d) => d >= today));
+  if (!has(hit) && metaOn && c.source === "spot-taipei") {
+    if (hit) return (multiCache[c.id] = hit); // 伺服器剛讀過、官網就是沒有今天以後的場次
+    const s = await spotServed(has);
+    return (multiCache[c.id] = await officialTitles(s.day, s.ident).catch(() => s.day));
+  }
   // 伺服器那一份過了保鮮期：手機自己讀官網；讀不到或太慢（3.5 秒）就用手機上存的那一份（裡面還有今天以後的場次才用），
   // 不然電影頁會少掉這幾間、跟清單上數的間數對不起來
   const old = has(hit) ? null : servedStale<OfficialData>("official");
