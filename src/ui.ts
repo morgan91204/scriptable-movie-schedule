@@ -1885,6 +1885,15 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pl-b.dim{color:var(--fg2);font-weight:400}
 .nb-app img{flex:none;width:36px;height:36px;border-radius:9px}
 .nb-i{flex:none;font-size:18px;line-height:1}
+/* App 開放測試的邀請：手機是底部面板、電腦是中間的視窗 */
+.tst{padding:var(--gap-s) var(--gut) calc(var(--gap-s) + env(safe-area-inset-bottom));overflow-y:auto}
+.tst-d{max-width:400px}.tst-d .tst{padding:20px 20px var(--gap-s)}
+.tst-h{display:flex;align-items:center;gap:14px}.tst-h img{flex:none;width:56px;height:56px;border-radius:13px}
+.tst-h b{display:block;font-size:var(--t-h3);font-weight:600;line-height:1.35}.tst-h small{display:block;font-size:var(--t-sub2);line-height:1.4;color:var(--fg2)}
+.tst p{margin:var(--gap-note) 0 0;font-size:var(--t-sub);line-height:1.6}.tst p.s{margin-top:var(--gap-s);font-size:var(--t-sub2);color:var(--fg2)}
+.tst-q{display:flex;align-items:center;gap:var(--gap-m);margin-top:var(--gap-m)}.tst-q p{margin:0}.tst-q svg{flex:none;width:132px;height:132px;border-radius:10px}
+.tst-go,.tst-no{display:flex;align-items:center;justify-content:center;width:100%;height:48px;border-radius:12px;font-size:var(--t-body);color:var(--accent)}
+.tst-go{margin-top:var(--gap-m);background:var(--accent-bg);color:#fff;font-weight:600}.tst-no{margin-top:4px}
 .nb-t{flex:1;min-width:0;font-size:var(--t-sub2);line-height:1.4;color:var(--fg)}
 .nb-go{flex:none;padding:6px 13px;border-radius:999px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .nb-x{flex:none;padding:4px 2px 4px 4px;font-size:var(--t-foot);color:var(--fg2)}

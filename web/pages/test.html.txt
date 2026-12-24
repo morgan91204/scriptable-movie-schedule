@@ -63,25 +63,32 @@ strong{font-weight:600}
 <section id="android">
 <h2>Android</h2>
 <p class="meta">三步要用同一個 Google 帳號：手機 Play 商店登入的那一個。</p>
-<div class="card">
+<div class="card" id="joined" hidden>
+<p><strong>你按過「加入測試」了</strong></p>
+<p>接著做第 3 步就好。如果前兩步還沒做完，可以打開來再做一次。</p>
+<button class="btn sub" id="steps" type="button">看前兩步</button>
+</div>
+<div class="card a12">
 <p><strong>1. 加入測試群組</strong></p>
 <p>打開後先登入 Google，再按「加入群組」，不用等人核准。</p>
 <a class="btn" href="https://groups.google.com/g/movietimetw/about" target="_blank" rel="noopener">開啟測試群組</a>
 </div>
-<div class="card">
+<div class="card a12">
 <p><strong>2. 加入測試</strong></p>
 <p>打開後按「成為測試人員」（Become a tester）。看到「You are a tester」就是加入成功，回到這一頁做第 3 步。</p>
-<a class="btn" href="https://play.google.com/apps/testing/com.movietimetw.app" target="_blank" rel="noopener">加入測試</a>
+<a class="btn" id="join" href="https://play.google.com/apps/testing/com.movietimetw.app" target="_blank" rel="noopener">加入測試</a>
 </div>
 <div class="card">
 <p><strong>3. 安裝片刻</strong></p>
-<p>打開 Google Play 後按「安裝」。</p>
-<a class="btn" href="https://play.google.com/store/apps/details?id=com.movietimetw.app" target="_blank" rel="noopener">到 Google Play 安裝</a>
+<p>打開 Google Play 後按「安裝」。剛加入時可能還不能安裝，通常要等幾分鐘到幾小時，Google 不會另外通知。</p>
+<p id="remind" hidden>可以先離開，3 小時後用這個瀏覽器打開片刻，首頁會提醒你回來裝。</p>
+<a class="btn" id="play" href="https://play.google.com/store/apps/details?id=com.movietimetw.app" target="_blank" rel="noopener">到 Google Play 安裝</a>
 </div>
 <p>裝好後請至少保留 14 天、不要退出測試，偶爾打開用用看。</p>
-<h2>看到「找不到」或不能加入？</h2>
+<h2 id="help">還不能安裝，或看到「找不到」？</h2>
 <ul>
 <li>打開 Play 商店，點右上角頭像，確認是加入群組的那一個 Google 帳號。</li>
+<li>重新打開第 2 步的頁面，確認看得到「You are a tester」；沒有的話再按一次「成為測試人員」。</li>
 <li>剛加入時要等一下才會生效，過幾個小時再按一次第 3 步。</li>
 <li>Play 帳號的國家／地區要是台灣、香港、澳門或中國，其他地區目前還沒開放。</li>
 </ul>
@@ -106,11 +113,17 @@ strong{font-weight:600}
 </div>
 <div class="card">
 <p><strong>2. 安裝片刻</strong></p>
-<p>打開後按「接受」，再按「安裝」。</p>
+<p>打開後按「接受」，再按「安裝」。如果寫著人數已滿，表示暫時不能加入，可以先用網頁版。</p>
 <a class="btn" id="tf" href="/" target="_blank" rel="noopener">加入測試</a>
 </div>
 </div>
 </section>
+
+<h2>原本用網頁版的人</h2>
+<ul>
+<li>收藏和紀錄要登入才會帶到 App。還沒登入的，先在網頁版登入，再到 App 用同一種方式登入。</li>
+<li>App 裝好、登入後，可以把主畫面上原本的片刻刪掉，免得同一則通知收到兩次。</li>
+</ul>
 
 <h2>遇到問題</h2>
 <p>畫面跑版、按了沒反應、資料有誤，請截圖寄到 <a href="mailto:support@movietimetw.com">support@movietimetw.com</a>，謝謝你幫忙測試。</p>
@@ -134,6 +147,17 @@ var TF = "https://testflight.apple.com/join/D6vfwZQq";
     $("seg").hidden = false; show(p);
     $("seg").onclick = function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.p); };
   }
+  // 按過「加入測試」就記在這台裝置（片刻首頁 3 小時後提醒回來裝，src/main.tsx 的 testBar）；再打開這一頁直接看第 3 步。
+  // 只知道按過按鈕，不知道 Google 那邊加入成功沒有，所以前兩步隨時打得開
+  var K = "ms:apptest", mem = function () { try { return JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) { return {}; } };
+  function fold(on) { $("joined").hidden = !on; document.querySelectorAll(".a12").forEach(function (x) { x.hidden = on; }); }
+  if (p === "android") {
+    $("remind").hidden = false;
+    if (mem().join) fold(true);
+    $("steps").onclick = function () { fold(false); };
+    $("join").onclick = function () { try { localStorage.setItem(K, JSON.stringify({ join: Date.now() })); } catch (e) {} };
+  }
+  if (location.hash === "#help" && p !== "ios") $("help").scrollIntoView();
   // LINE、Instagram、Facebook、Threads 的內建瀏覽器不能登入 Google（跟 App 的 inAppName 同一件事）
   if (/\bLine\/|Instagram|FBAN|FBAV|FB_IAB|Barcelona|Threads/i.test(ua)) $("inapp").hidden = false;
   $("copy").onclick = function () {

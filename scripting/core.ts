@@ -76,6 +76,8 @@ export interface Settings {
   notifyCardOff?: number; // 首頁「開通知」的提醒：什麼時候按掉的（30 天內不再出現）
   yearCardOff?: number; // 首頁的年度回顧卡片：按掉的是哪一年的
   installSeen?: number; // 第一次用瀏覽器開啟時，看過「加到主畫面」的說明了
+  testFrom?: string; // 第一次用網頁版的日期（那一天不跳「App 開放測試」）；之前就在用的人沒有這一欄
+  testAsk?: { n: number; at: number; done?: boolean }; // 「App 開放測試」跳過幾次、上次什麼時候、按過「看怎麼安裝」了
   storeOff?: number; // 「下載 App」那一條按掉的時間（30 天後才再出現）
   installOff?: boolean; // 首頁最上面「加到主畫面」的提醒按掉了
   installLogin?: boolean; // 在瀏覽器登入之後，看過「接著加到主畫面」的說明了
@@ -5811,7 +5813,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx"): void {
+export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

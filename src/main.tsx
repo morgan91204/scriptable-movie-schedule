@@ -23,7 +23,7 @@ import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
-import { storeUrl } from "./stores";
+import { storeUrl, testOpen, APP_ID } from "./stores";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
 import { nowLinkQuery, nowLinkRead, nowLinkTitle, NOW_SHOWS_MAX, type NowLink, type NowShow } from "./nowlink";
 import { CHANGELOG, CHANGELOG_LATEST } from "./changelog";
@@ -181,6 +181,7 @@ const USE_GROUPS: [string, [string, string][]][] = [
   ["揪人看", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"]]],
   ["邀請與會員", [["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"]]],
   ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
+  ["App 測試", [["apptest", "跳出測試邀請"], ["apptestgo", "按「看怎麼安裝」"], ["apptestin", "首頁提醒：按「去安裝」"]]],
   ["片友", [["block", "封鎖片友"], ["bell", "開片友發文通知"]]],
 ];
 /** 評分、貼文這些動作由伺服器數（只有次數，沒有台數） */
@@ -509,6 +510,9 @@ class App {
     await this.syncStart().catch(() => undefined);
     // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過
     if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
+    if (!settingsStored && this.settings.testFrom === undefined) this.settings.testFrom = todayTPE();
+    this.testClean = IS_WEB && !/[?&]\w+=/.test(String((globalThis as any).location?.search || "")) && !(globalThis as any).__restoreJob;
+    if (IS_WEB) this.testMarkIn();
     if (IS_WEB) setPageTop(() => this.storeBar());
     setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && !!this.setTodo()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
@@ -1454,12 +1458,15 @@ class App {
     const nt = this.notice;
     const homeNotice = IS_WEB && nt && !pushNews && this.settings.noticeOff !== nt.id && (!nt.fav || (this.settings.favMovies || []).length > 0) ? nt : null;
     // 還沒開通知的：首頁提醒一次（按掉後 30 天內不再出現；還沒加到主畫面的由上面那一條提醒）
-    const installCard = IS_WEB && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed && !this.storeHere(); // App 上架後，手機上改成「下載 App」
+    const testBar = this.testBar(); // 加入 Android 測試後，過幾小時提醒回來安裝
+    this.testTip();
+    const installCard = IS_WEB && !testBar && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed && !this.storeHere(); // App 上架後，手機上改成「下載 App」
     const homeAskNotify = IS_WEB && this.pushSt === "off" && !installCard && !(Date.now() - (this.settings.notifyCardOff || 0) < 30 * 864e5);
     return (
       <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} left={this.sync() ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
         {this.logBar()}
         {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、看過的片、社群照常可用。連點兩下下方「首頁」可重新整理。" : "場次資料暫時讀不到，稍後再試。收藏、看過的片和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
+        {testBar}
         {installCard ? (
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</span>
@@ -1486,6 +1493,7 @@ class App {
         ) : null}
         {this.planCard()}
         {this.comboSheet()}
+        {this.testSheet()}
         {yearCard && !(homeNotice && /tab=year/.test(homeNotice.url)) ? (
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">{emojiIcon("✨", 20) || "✨"}</span>
@@ -8707,6 +8715,7 @@ class App {
           <Item icon="🔄" title="資料更新狀況" onTap={() => this.go(() => this.dataStatusView(false), "讀取中…")} />
           <Item icon="ℹ️" title="關於片刻" onTap={() => this.go(() => this.aboutView())} />
           {IS_WEB && !this.isStandalone() ? <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} /> : null}
+          {this.testKinds().length ? <Item icon="🧪" title="測試片刻 App" right={this.testKinds().map((k) => (k === "ios" ? "iPhone" : "Android")).join("、")} onTap={() => { this.testGo(); }} /> : null}
           {IS_WEB ? <Item icon="📣" title="把片刻分享給朋友" onTap={() => { this.sharePick = 0; this.go(() => this.shareAppView()); }} /> : null}
         </Section>
         {await this.versionLine()}
@@ -10476,6 +10485,89 @@ class App {
         <span class="nb-t"><b>片刻 App</b><br />{/apple/.test(url) ? "App Store" : "Google Play"}</span>
         <button class="nb-go" onTap={() => { Safari.open(url); }}>下載</button>
         <button class="nb-x" aria-label="先不要" onTap={() => { this.settings.storeOff = Date.now(); saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
+      </div>
+    );
+  }
+  // ── App 開放測試的邀請（只有網頁版；安裝步驟在 /test/，web/pages/test.html.txt）──
+  testClean = false; // 這次是直接打開首頁的（不是從分享連結、通知進來，也不是換新版重新載入）
+  testUp = false; // 邀請正開著
+  testAnim = false;
+  testDue = false;
+  /** 這台裝置可以測試的 App：手機只看自己的系統、電腦兩種都算；已經在 App 裡的沒有 */
+  testKinds(): ("ios" | "android")[] {
+    const w = globalThis as any;
+    if (!IS_WEB || inShell() || w.__twa) return [];
+    const all: ("ios" | "android")[] = !this.isPhone() ? ["ios", "android"] : /Android/.test(String(w.navigator?.userAgent || "")) ? ["android"] : ["ios"];
+    return all.filter(testOpen);
+  }
+  /** /test/ 那一頁記的（只在這台裝置）：join 按過「加入測試」的時間、off 不用再提醒了 */
+  testMem(): { join?: number; off?: number } {
+    try { return JSON.parse((globalThis as any).localStorage.getItem("ms:apptest") || "{}") || {}; } catch (_) { return {}; }
+  }
+  testOff(): void { try { (globalThis as any).localStorage.setItem("ms:apptest", JSON.stringify({ ...this.testMem(), off: Date.now() })); } catch (_) {} }
+  /** 從 Android App 打開過：App 跟 Chrome 共用這份紀錄，網頁上的安裝提醒就收掉（用別的瀏覽器的人自己按「裝好了」） */
+  testMarkIn(): void { if ((globalThis as any).__twa && !this.testMem().off) this.testOff(); }
+  testGo(help = false): void { useEvent("apptestgo"); Safari.open("https://movietimetw.com/test/" + (help ? "#help" : "")); }
+  /** 停在首頁一下子、沒有別的東西在跳時才邀請：第一次用的那一天不跳；收起來 14 天後再問一次，最多兩次 */
+  testTip(): void {
+    const s = this.settings, a = s.testAsk;
+    const ok = () => this.testClean && !this.testUp && !this.tourRan && !this.badgeUp && s.testFrom !== todayTPE() && this.testKinds().length > 0 && !this.testMem().join && !this.homeQuery
+      && (!s.testAsk || (!s.testAsk.done && s.testAsk.n < 2 && Date.now() - s.testAsk.at > 14 * 864e5));
+    if (!IS_WEB || this.testDue || !ok()) return;
+    this.testDue = true;
+    (globalThis as any).setTimeout(() => {
+      this.testDue = false;
+      const D = (globalThis as any).document;
+      if (!ok() || this.tab !== "home" || this.stack.length !== 1 || !D || D.visibilityState === "hidden") return;
+      if ((D.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh,.tour,.bx-un")) return;
+      this.testUp = true; this.testAnim = true; this.tourRan = true;
+      s.testAsk = { n: (a ? a.n : 0) + 1, at: Date.now() }; saveSettings(s);
+      useEvent("apptest");
+      this.redrawSoon();
+    }, 1500);
+  }
+  testSheet(): string {
+    if (!this.testUp) return "";
+    const kinds = this.testKinds(), phone = this.isPhone(), anim = this.testAnim; this.testAnim = false;
+    const close = () => { this.testUp = false; };
+    const go = () => { this.testUp = false; this.settings.testAsk = { ...(this.settings.testAsk || { n: 1, at: Date.now() }), done: true }; saveSettings(this.settings); this.testGo(); };
+    const body = (
+      <div class="tst">
+        <div class="tst-h"><img src="/icon-192.png" alt="" width="56" height="56" /><div><b>片刻 App 開放測試了</b><small>{kinds.map((k) => (k === "ios" ? "iPhone" : "Android")).join("、")} 測試版</small></div></div>
+        {!phone ? <div class="tst-q">{(globalThis as any).__qrSvg?.("https://movietimetw.com/test/") || ""}<p>用手機掃 QR Code，照步驟安裝。</p></div>
+          : kinds[0] === "ios" ? <p>先裝 Apple 的 TestFlight，再裝片刻，兩步就好。</p>
+          : <p>正式上架前，Google 要求有人連續測試 14 天，想請你幫忙。加入後可能要等幾小時才能安裝，裝好後請至少留 14 天。</p>}
+        {phone && kinds[0] === "ios" && !signedIn() ? <p class="s">在這裡的收藏和紀錄，先登入才會帶到 App。</p> : null}
+        <button class="tst-go" onTap={go}>看怎麼安裝</button>
+        <button class="tst-no" onTap={close}>先不用</button>
+      </div>
+    );
+    return phone ? (
+      <>
+        <div class="sh-bg" role="button" aria-label="關閉" onTap={close} />
+        <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label="片刻 App 開放測試了">
+          <button class="sh-grab" aria-label="關閉" onTap={close}><i aria-hidden="true" /></button>
+          {body}
+        </div>
+      </>
+    ) : (
+      <div class="dlg-wrap"><div class="dlg-bg" role="button" aria-label="關閉" onTap={close} /><div class="dlg tst-d" role="dialog" aria-label="片刻 App 開放測試了">{body}</div></div>
+    );
+  }
+  /** 按過「加入測試」3 小時後，在首頁提醒回來安裝（Google 不會通知，也查不到生效了沒） */
+  testBar(): string {
+    const m = this.testMem();
+    if (!m.join || m.off || this.testKinds()[0] !== "android" || !this.isPhone() || Date.now() - m.join < 3 * 3600e3) return "";
+    return (
+      <div class="nb nb-top pl">
+        <span class="nb-i" aria-hidden="true">{emojiIcon("📱", 20) || "📱"}</span>
+        <span class="nb-t"><b>片刻 App 應該可以安裝了</b><br />打開 Google Play 看有沒有「安裝」。</span>
+        <button class="nb-x" aria-label="不再提醒" onTap={() => this.testOff()}><i class="xi" aria-hidden="true" /></button>
+        <div class="pl-btns">
+          <button class="nb-go" onTap={() => { useEvent("apptestin"); Safari.open(`https://play.google.com/store/apps/details?id=${APP_ID}`); }}>去安裝</button>
+          <button class="pl-b" onTap={() => this.testGo(true)}>還不能安裝？</button>
+          <button class="pl-b dim" onTap={() => this.testOff()}>裝好了</button>
+        </div>
       </div>
     );
   }
