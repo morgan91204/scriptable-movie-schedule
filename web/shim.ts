@@ -218,7 +218,7 @@ g.__droid = DROID;
 // 手機上什麼都還沒存過＝新裝的；Android 從舊版更新上來的也什麼都沒有，另外問系統（MovePlugin 的 old）
 if (SHELL) try {
   if (!localStorage.getItem("ms:appin")) {
-    const had = Object.keys(localStorage).some((k) => /^movie-schedule:/.test(k)), mark = (was: boolean) => { try { localStorage.setItem("ms:appin", was ? "was" : "new"); } catch (_) {} };
+    const had = Object.keys(localStorage).some((k) => /^movie-schedule:(settings$|cache:)/.test(k)), mark = (was: boolean) => { try { localStorage.setItem("ms:appin", was ? "was" : "new"); } catch (_) {} };
     const mv = DROID ? capPlugin("Move") : null;
     if (mv && !had) g.__appInJob = mv.state().then((s: any) => mark(!!(s && s.old)), () => undefined);
     else mark(had);
