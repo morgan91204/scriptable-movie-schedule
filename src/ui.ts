@@ -319,9 +319,9 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .pill.off{background:rgba(255,69,58,.18);color:var(--red-t)}
 .pill.few{background:rgba(255,204,0,.28);color:#8a6d00}
 @media(prefers-color-scheme:dark){.pill.few{color:#ffd60a}}
-.pill.soon{background:rgba(255,159,10,.2);color:var(--orange-t)}
-.pill.gone{background:var(--chip);color:var(--fg2)}
-@media(prefers-color-scheme:dark){.pill.now{color:#30d158}.pill.off{color:#ff6961}.pill.soon{color:#ffb340}}
+.pill.soon,.pill.pre{background:rgba(255,159,10,.2);color:var(--orange-t)}
+.pill.gone,.pill.none{background:var(--chip);color:var(--fg2)}
+@media(prefers-color-scheme:dark){.pill.now{color:#30d158}.pill.off{color:#ff6961}.pill.soon,.pill.pre{color:#ffb340}}
 .item .title .pill{position:relative;top:-2px}
 .item.kv .right .pill{margin-left:0;font-size:var(--t-cap);padding:2px 9px}
 .item.kv .body{flex:0 0 auto}

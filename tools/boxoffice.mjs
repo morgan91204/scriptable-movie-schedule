@@ -5,6 +5,7 @@
 // 每一週的起訖是官方資料自己的截止日（End）決定的，跟我們幾點去讀無關：晚幾個小時讀，數字和週次都一樣。
 // 只有連續七天以上都沒讀到（漏掉一整週）時，相減出來的才會是兩週合計；那時 start 會是上一份快照的隔天，畫面照實顯示那段期間
 import fs from "node:fs";
+import { prevFinder, fixWeeks } from "./boxweek.mjs";
 
 const SRC = "https://boxofficetw.tfai.org.tw/OpenData/statistic/since2016";
 const SNAP = "data/boxoffice-snapshot.json";
@@ -58,11 +59,12 @@ const key = (f) => f.name + "|" + f.release;
 let list, mode, start;
 if (base) {
   // 週票房 = 這週累計 − 上週累計（上週還沒有的片：整個累計都算這週）
-  const before = new Map(base.films.map((f) => [key(f), f]));
+  // 官方改過上映日的片鍵會變，由 prevFinder 接回上週那一筆
+  const find = prevFinder(base.films, films);
   start = addDays(base.end, 1);
   list = films
     .map((f) => {
-      const b = before.get(key(f));
+      const b = find(f);
       // 上週的資料裡還沒有這部片，卻在這週開始前就上映了（官方常晚一週才列入新片）：
       // 相減出來的是「上映至今」，不是單週，標記起來讓 App 照實顯示
       return { ...f, week: f.total - (b ? b.total : 0), weekTickets: f.tickets - (b ? b.tickets : 0), since: !b && f.release < start };
@@ -142,7 +144,7 @@ if (mode === "week") {
   weeksHistory = weeksHistory.filter((w) => w.end !== end);
   weeksHistory.push({ start, end, list: list.slice(0, TOP).map(weekItem) });
 }
-weeksHistory.sort((a, b) => b.end.localeCompare(a.end));
+weeksHistory = fixWeeks(weeksHistory).weeks; // 以前存的、官方改了上映日而接錯的也一起修正（新的在前）
 // 長期保存：每一週的排行另外依年份存檔（data/boxoffice-weeks-<年>.json，依那一週結束的年份分），永遠不刪。
 // 週票房是我們自己用「這週累計 − 上週累計」算的，官方沒有提供，過了就算不回來，所以要自己留。
 // App 用的那一份（dist/boxoffice-weeks.json）只放最近 52 週，檔案才不會越來越大、下載越來越慢。
