@@ -39,6 +39,7 @@ for (const u of ["g1", "g2", "a1", "ab"]) kv.set("u:" + u, { data: {} });
 kv.set("lm:a1", { main: "apple", alt: "" }); kv.set("lm:ab", { main: "apple", alt: "x" }); kv.set("lm:gone", { main: "apple", alt: "" });
 const t = await hub.usageTotals();
 eq("登入方式：全部、只用 Apple、兩種都連結", [t.accounts, t.apple, t.both], [4, 1, 1]);
+eq("帳號明細：每個帳號用哪種登入", (await hub.usageDetail()).accounts.map((a) => [a.id, a.way]).sort(), [["a1", "apple"], ["ab", "both"], ["g1", "google"], ["g2", "google"]]);
 kv.set("s:1", { endpoint: "https://api.push.apple.com/3/device/aa" }); kv.set("s:2", { endpoint: "https://web.push.apple.com/x" }); kv.set("s:3", { endpoint: "https://fcm.googleapis.com/x" });
 eq("通知裝置：iPhone App 和網頁版分開", (await hub.usageDetail()).subs.map((x) => x.plat).sort(), ["apple", "google", "ios"]);
 
