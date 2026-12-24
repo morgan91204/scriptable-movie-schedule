@@ -5,7 +5,7 @@ import { PushHub, fcmBody, fcmChannel, fcmSend } from "../web/push.js";
 let bad = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    要是 ${JSON.stringify(want)}`)); };
 const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const env = { FCM_SA: JSON.stringify({ project_id: "demo", client_email: "x@demo.invalid", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) }) };
+const env = { FCM_SA: JSON.stringify({ project_id: "demo", client_email: "x@demo.invalid", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) }), FCM_WAIT_TEST: 1 };
 let sent = [], tokens = 0, reply = { status: 200, body: "{}" };
 globalThis.fetch = async (u, o = {}) => {
   if (u === "https://oauth2.googleapis.com/token") {
@@ -30,7 +30,7 @@ eq("App 移除了：失效", await st(404, '{"error":{"details":[{"errorCode":"U
 eq("代號本身不對：失效", await st(400, '{"error":{"message":"The registration token is not a valid FCM registration token"}}'), 410);
 eq("我們送錯內容、專案不對、沒權限：不可以刪訂閱", [await st(400, '{"error":{"message":"Invalid data"}}'), await st(404, "Not Found"), await st(403, "SENDER_ID_MISMATCH")], [400, 400, 403]);
 reply = { status: 200, body: "{}" };
-eq("類別", ["reply:a", "mention:a", "post:a", "social:digest", "news:1", "fb:1", "admin:x", "admin-todo", "news-test", "week:1", "rel:a", "test"].map(fcmChannel), ["social", "social", "social", "social", "news", "news", "news", "news", "news", "films", "films", "films"]);
+eq("類別", ["reply:a", "mention:a", "post:a", "social:digest", "news:1", "fb:1", "admin:x", "admin-todo", "news-test", "week:1", "rel:a", "test", "ppl:1"].map(fcmChannel), ["social", "social", "social", "social", "news", "news", "news", "news", "news", "films", "films", "films", "films"]);
 eq("太長的切掉（整包 4 KB 以內）", Buffer.byteLength(JSON.stringify(fcmBody(TOK, { title: "字".repeat(999), body: "字".repeat(9999), url: "/", tag: "t" }).message.data)) < 4096, true);
 
 const db = new DatabaseSync(":memory:");
@@ -43,6 +43,10 @@ eq("訂閱：不用網頁推播的金鑰", (await call("/subscribe", { subscript
 eq("位址不像裝置代號的不收", (await call("/subscribe", { subscription: { endpoint: "https://fcm.googleapis.com/app/abc", keys: {} }, prefs: {} })).st, 400);
 sent = []; eq("測試通知送得到", [(await call("/test", { endpoint: AT })).ok, sent.length], [true, 1]);
 reply = { status: 404, body: '"UNREGISTERED"' };
+const subs = () => [...kv.keys()].filter((k) => k.startsWith("s:"));
+sent = []; const early = await call("/test", { endpoint: AT });
+eq("剛訂閱就說失效：再送一次、訂閱先留著", [early.ok, early.gone, sent.length, subs().length], [false, undefined, 2, 1]);
+kv.set(subs()[0], { ...kv.get(subs()[0]), at: Date.now() - 3600e3 });
 eq("失效的訂閱拿掉", [(await call("/test", { endpoint: AT })).gone, [...kv.keys()].filter((k) => k.startsWith("s:")).length], [true, 0]);
 eq("同一台再開 App：照常收下", (await call("/subscribe", { subscription: { endpoint: AT, keys: {} }, prefs: { open: true } })).gone, undefined);
 console.log(bad ? `\n${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

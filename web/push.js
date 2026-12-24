@@ -138,6 +138,15 @@ export function fcmBody(token, note) {
   return { message: { token, data: { title: String(note.title || "片刻").slice(0, 200), body: String(note.body || "").slice(0, 900), url: String(note.url || "/").slice(0, 500), tag, ch: fcmChannel(tag) }, android: { priority: "HIGH", ttl: "86400s" } } };
 }
 export async function fcmSend(sub, note, env) {
+  const st = await fcmOnce(sub, note, env);
+  if (st !== 410 || !sub.at || Date.now() - sub.at > FCM_FRESH) return st;
+  // 剛訂閱的裝置：代號是手機剛向 Google 要到的，Google 有時要過幾秒才認得。等一下再送一次，還是不行也先不當成失效（訂閱留著）
+  await new Promise((r) => setTimeout(r, env.FCM_WAIT_TEST || 4000));
+  const again = await fcmOnce(sub, note, env);
+  return again === 410 ? 503 : again;
+}
+const FCM_FRESH = 10 * 60e3;
+async function fcmOnce(sub, note, env) {
   if (!env || !env.FCM_SA) return 0;
   const sa = JSON.parse(env.FCM_SA), t = await fcmToken(env, sa);
   if (!t) return 0;

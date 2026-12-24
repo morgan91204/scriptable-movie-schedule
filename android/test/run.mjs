@@ -153,13 +153,21 @@ if (process.env.SA && process.env.J) {
   ok("向 Google 要得到裝置代號，格式伺服器收得下", /^[A-Za-z0-9_:-]{100,400}$/.test(token), "長度 " + token.length);
   if (token) {
     const { fcmSend } = await import("../../web/push.js");
-    const st = await fcmSend({ endpoint: "https://fcm.googleapis.com/app/" + token }, { title: "從 Google 送來的", body: "真的走一趟", url: "/", tag: "week:x" }, { FCM_SA: process.env.SA });
+    const t0 = Date.now(); let st = 0;
+    for (const wait of [0, 3, 6, 10, 15, 25]) { // 剛要到的代號，Google 可能要過幾秒才認得
+      await sleep(wait * 1000);
+      st = await fcmSend({ endpoint: "https://fcm.googleapis.com/app/" + token }, { title: "從 Google 送來的", body: "真的走一趟", url: "/", tag: "week:x" }, { FCM_SA: process.env.SA });
+      console.log(`  要到代號後 ${Math.round((Date.now() - t0) / 1000)} 秒：Google 回 ${st}`);
+      if (st !== 410) break;
+    }
+    if (st !== 200) console.log(trySh("logcat -d -t 4000").split("\n").filter((x) => /fcm|firebase|gcm|FIS|registration/i.test(x)).slice(-40).map((x) => "  │ " + x.slice(0, 260)).join("\n"));
     ok("Google 收下了", st === 200, "狀態 " + st);
     ok("真的送到手機", await until(() => dump().includes("從 Google 送來的"), 45000));
   }
 } else console.log("  還沒設定 Firebase：真的從 Google 送一則這項跳過");
 
-// App 沒開著時點通知
+// App 沒開著時點通知（先清掉別的，免得 Android 16 收成一疊）
+await page.evaluate(() => window.Capacitor.Plugins.PushNotifications.removeAllDeliveredNotifications());
 note({ title: "重開測試", body: "點了要開那一頁", url: "/?i=tt0111161", tag: "rel:重開測試", ch: "films" });
 await until(() => dump().includes("重開測試"), 10000);
 sh("input keyevent 3"); await sleep(1500);
@@ -175,6 +183,8 @@ await sleep(1500); shot("11-cold");
 const gms = trySh("pidof com.google.android.gms.persistent"), mine = trySh(`pidof ${PKG}`);
 const tied = trySh("dumpsys activity providers").split(/\n(?=\s*\* ContentProviderRecord)/).filter((x) => /google\.android\.gms/.test(x.split("\n")[0]) && x.includes(PKG));
 console.log("  連著 Google Play 服務的：" + (tied.map((x) => x.split("\n").filter((l, i) => !i || l.includes(PKG)).map((l) => l.trim()).join(" ")).join("；") || "沒有"));
+console.log("  WebView：" + trySh("dumpsys webviewupdate | grep -m1 'Current WebView'").trim() + "；Google Play 服務：" + trySh("dumpsys package com.google.android.gms | grep -m1 versionName").trim());
+if (tied.length) console.log(trySh("logcat -d").split("\n").filter((x) => /font/i.test(x)).slice(-30).map((x) => "  │ " + x.slice(0, 260)).join("\n"));
 if (gms) {
   trySh(`kill -9 ${gms}`); await sleep(5000);
   ok("Google Play 服務重啟：App 還在", !!mine && trySh(`pidof ${PKG}`) === mine, `${mine} → ${trySh(`pidof ${PKG}`)}`);
