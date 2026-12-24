@@ -1,0 +1,31 @@
+// Mac Mini 連續幾輪讀不到的通知（不上網）。執行：node test/mac-alert.mjs
+import { DatabaseSync } from "node:sqlite";
+import { PushHub, macAlertPlan } from "../web/push.js";
+let bad = 0;
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
+const now = Date.parse("2026-12-24T06:00:00Z"), H = 3600e3;
+const CURL = ["st", "sk-1001", "lux-0", "ximen-0"], SAF = ["vs-1", "vs-m23", "mn-1004-0", "um-0", "ucc-0", "ace-0", "tt-0", "tfai-0"];
+const idx = (curl, safari, more = {}) => Object.fromEntries([...CURL.map((k) => [k, { at: now - curl * H }]), ...SAF.map((k) => [k, { at: now - safari * H }]), ...Object.entries(more).map(([k, h]) => [k, { at: now - h * H }])]);
+const run = (i, sent = {}, night = false) => macAlertPlan(i, sent, now, night);
+eq("都正常：不通知", run(idx(1, 1)), { note: null, sent: {} });
+eq("漏兩輪：還不通知", run(idx(1, 3)).note, null);
+const s = run(idx(1, 48, { "vsx-diag": 1, "yl-0": 1, "zl-0": 1 }));
+eq("Safari 全停：一則，不逐間列", [s.note.body, Object.keys(s.sent)], ["Safari 讀不到（威秀、美麗新等），最後一次讀到是 12/22 14:00", ["safari"]]);
+eq("同一件事不重複通知", run(idx(1, 49), s.sent).note, null);
+eq("恢復了就忘掉，再壞會再通知", [run(idx(1, 1), s.sent).sent, !!run(idx(1, 5), run(idx(1, 1), s.sent).sent).note], [{}, true]);
+eq("整台沒回報：只說這一件", run(idx(5, 50)).note.body, "整台 Mac 沒有回報，最後一次讀到是 12/24 09:00");
+eq("單獨一間 12 小時才通知", [run(idx(1, 1, { "um-0": 11 })).note, run(idx(1, 1, { "um-0": 13 })).note.body], [null, "高雄環球，最後一次讀到是 12/24 01:00"]);
+eq("只有診斷頁是新的，不算讀到", run(idx(1, 1, { "um-0": 13, "um-diag": 1 })).note.body.slice(0, 4), "高雄環球");
+eq("夜間不發、不記", run(idx(1, 48), {}, true), { note: null, sent: {} });
+eq("沒有 Mac 資料：不通知", run({}).note, null);
+const gone = idx(1, 1); for (const k of SAF) delete gone[k];
+eq("停太久被清掉的來源：不當作恢復", run(gone, { safari: 1 }).sent, { safari: 1 });
+// 接到推播：先記再發、第二輪不重發
+const kv = new Map([["mac:idx", Object.fromEntries(Object.entries(idx(1, 48)).map(([k, v]) => [k, { at: v.at - now + Date.now() }]))]]);
+const db = new DatabaseSync(":memory:");
+const sql = { exec(q, ...a) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows }; } };
+const hub = new PushHub({ storage: { sql, get: async (k) => structuredClone(kv.get(k)), put: async (k, v) => void kv.set(k, structuredClone(v)) }, waitUntil() {} }, { PUSH_ANY_HOUR: "1" });
+const sent = []; hub.adminPush = async (n) => { sent.push(n.tag); return 1; };
+await hub.macAlert(); await hub.macAlert();
+eq("通知管理員一次", sent, ["admin-mac"]);
+console.log(bad ? `\n${bad} 項不對` : "\n全部通過"); process.exit(bad ? 1 : 0);

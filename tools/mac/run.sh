@@ -130,6 +130,29 @@ if { echo "<!-- $ACC -->"; curl -sfL --max-redirs 3 -m 30 -A "$UA" -H "Accept-La
   out+=("中壢光影活動通:$(up zl-acc "$D/zl-acc.html")")
 else out+=("中壢光影活動通:讀不到($(size "$D/zl-acc.html")B)"); rm -f "$D/zl-acc.html"; fi
 
+# 讀之前先確認 Safari 真的開著、會回應（2026-12-22 起連續兩天多，每一輪都是「應用程式不在執行中」-600）：沒有就強制關掉、重新打開，最多試 3 次。
+# 三次都不行還是照舊往下跑（下面會記下錯誤）；紀錄寫明卡在哪一步
+SFE=""
+# 問 Safari 有沒有回應：最多等 15 秒，時間到直接結束（跳出「想要控制 Safari」的詢問時 osascript 會一直等，它自己的 timeout 管不到）
+safari_ask() { local p i
+  rm -f "$DIR/ask.rc" "$DIR/ask.txt"
+  { ${PIANKE_OSA:-osascript} -e 'tell application "Safari" to count windows' > "$DIR/ask.txt" 2>&1; echo $? > "$DIR/ask.rc"; } &
+  p=$!
+  for i in {1..15}; do [ -s "$DIR/ask.rc" ] && break; sleep 1; done
+  if [ ! -s "$DIR/ask.rc" ]; then pkill -9 -P $p 2>/dev/null; kill -9 $p 2>/dev/null; SFE="Safari開著但15秒沒回應，可能有詢問視窗要按允許"; return 1; fi
+  [ "$(cat "$DIR/ask.rc")" = 0 ] && return 0
+  SFE="$(head -c 300 "$DIR/ask.txt" | tr '\n' ' ')"; return 1; }
+safari_up() { local n i e
+  for n in 1 2 3; do
+    e=$(open -g -a Safari 2>&1) || e="open:${e:0:120}"
+    for i in {1..10}; do pgrep -x Safari >/dev/null && break; sleep 1; done
+    if pgrep -x Safari >/dev/null; then sleep 2; safari_ask && { SFN=$n; return 0; }
+    else SFE="沒有開起來 $e"; fi
+    [ "$n" = 3 ] || { pkill -9 -x Safari 2>/dev/null; sleep 5; }
+  done
+  return 1; }
+if safari_up; then [ "$SFN" = 1 ] || out+=("Safari第${SFN}次才打開"); else out+=("Safari打不開(試3次:${SFE})"); fi
+
 # 威秀和其他幾間：curl 會被擋，用 Safari 開。40 分鐘還沒結束就當作卡住（美麗新要一部一部點日期、威尼斯幾十頁，平常就要將近 20 分鐘）：結束這次、把 Safari 關掉（下次重開）
 # 結束代碼另外記在檔案裡：等它結束時 zsh 的 wait 拿不到已經結束的背景程式的代碼（2026-12-19：程式出錯了卻沒有重開 Safari）
 rm -f "$DIR/vs.rc"

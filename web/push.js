@@ -235,6 +235,27 @@ function cfUsage(c) {
 }
 /** 開通知的裝置是哪一種：從推送服務的網址看（iPhone App 直接走 Apple 的推播，網頁版走 web.push） */
 const pushPlat = (ep) => { if (isFcm(ep)) return "android"; try { const h = new URL(ep).hostname; return h === "api.push.apple.com" ? "ios" : /apple\.com$/.test(h) ? "apple" : /googleapis\.com$/.test(h) ? "google" : /mozilla\.com$/.test(h) ? "firefox" : /windows\.com$/.test(h) ? "windows" : "other"; } catch (_) { return "other"; } };
+/** Mac Mini 連續幾輪讀不到要通知哪幾件（只算、不發；測試 test/mac-alert.mjs）。idx＝每個來源最後讀到的時間，sent＝已經通知過、還沒恢復的 { 代號: 通知時間 }。
+ *  約 65 分鐘一輪：整台沒回報、用 Safari 讀的全部停了＝超過 4 小時（漏了三輪）；單獨一間＝超過 12 小時（偶爾幾輪讀不到很常見，不吵）。
+ *  整批停了就不再一間一間列；同一件事恢復之前只通知一次，恢復後再壞會重新通知。從來沒讀到過的不管 */
+const MAC_CURL = [["st", "秀泰"], ["sk", "新光"], ["lux", "樂聲"], ["ximen", "喜樂今日"]];
+const MAC_SAFARI = [["vs", "威秀"], ["mn", "美麗新"], ["um", "高雄環球"], ["ucc", "全球"], ["ace", "王牌"], ["tt", "三重天台"], ["tfai", "國家影視聽中心"]];
+export function macAlertPlan(idx, sent, now, night) {
+  const keep = { ...(sent || {}) }, H = 3600e3;
+  const last = (code) => Object.entries(idx || {}).reduce((a, [k, v]) => ((k === code || k.startsWith(code + "-")) && !k.endsWith("-diag") ? Math.max(a, Number(v && v.at) || 0) : a), 0);
+  const all = Object.values(idx || {}).reduce((a, v) => Math.max(a, Number(v && v.at) || 0), 0);
+  if (night || !all) return { note: null, sent: keep };
+  const fresh = [];
+  // at＝0：來源太久沒更新、已經從清單拿掉（或從來沒有過）：不算恢復，也不新通知
+  const check = (key, at, hours, text) => { if (!at) return false; if (now - at <= hours * H) { delete keep[key]; return false; } if (!keep[key]) { keep[key] = now; fresh.push([text, at]); } return true; };
+  if (!check("all", all, 4, "整台 Mac 沒有回報")) {
+    const dead = check("safari", Math.max(...MAC_SAFARI.map(([c]) => last(c))), 4, "Safari 讀不到（威秀、美麗新等）");
+    for (const [c, name] of [...MAC_CURL, ...(dead ? [] : MAC_SAFARI)]) check(c, last(c), 12, name);
+  }
+  if (!fresh.length) return { note: null, sent: keep };
+  const tw = new Date(Math.min(...fresh.map((x) => x[1])) + 8 * H), p2 = (n) => String(n).padStart(2, "0");
+  return { sent: keep, note: { title: "Mac Mini 抓不到場次", body: `${fresh.map((x) => x[0]).join("、")}，最後一次讀到是 ${tw.getUTCMonth() + 1}/${tw.getUTCDate()} ${p2(tw.getUTCHours())}:${p2(tw.getUTCMinutes())}`, url: "/?tab=admin", tag: "admin-mac" } };
+}
 /** 用量提醒要發哪幾則（只算、不發，方便單獨測）。sent＝{ 日期: 已經發到第幾級 }（1 提醒、2 緊急），只留昨天和今天。
  *  同一天（世界標準時間）每一級最多一則；夜間不發——台灣早上 8 點剛好換日，夜裡超過的隔天早上用「昨天那一天」補發，標題寫日期 */
 export function usageAlertPlan(cf, sent, now, night) {
@@ -1560,6 +1581,14 @@ export class PushHub {
     for (const n of plan.notes) used += (await this.adminPush(n)) || 0;
     return used;
   }
+  /** Mac Mini 連續幾輪讀不到就通知管理員（規則在 macAlertPlan）：跟用量提醒一樣跟著每小時的 run() 跑，夜間不發、早上補。回傳對外連了幾次 */
+  async macAlert() {
+    if (!this.env.PUSH_ANY_HOUR && isNight(hourTPE())) return 0;
+    const old = (await this.state.storage.get("macalert")) || {};
+    const plan = macAlertPlan(await this.macLoad(), old, Date.now(), false);
+    if (JSON.stringify(plan.sent) !== JSON.stringify(old)) await this.state.storage.put("macalert", plan.sent); // 先記再發，有變才寫
+    return plan.note ? (await this.adminPush(plan.note)) || 0 : 0;
+  }
   async isAdmin(email) {
     if (this.rootAdmins().indexOf(email) >= 0) return true;
     return ((await this.state.storage.get("admins")) || []).indexOf(email) >= 0;
@@ -1692,7 +1721,7 @@ export class PushHub {
     const held0 = chained ? 0 : await holdFlush(this, this.state.storage.sql).then((x) => x.sent, () => 0); // 合併的推播：平常由計時器送，這裡是備援
     const flushed = held0 + await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
     const h = hourTPE(), today = todayTPE();
-    const alertUsed = chained ? 0 : await this.usageAlert().catch(() => 2); // 用量提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
+    const alertUsed = chained ? 0 : (await this.usageAlert().catch(() => 2)) + (await this.macAlert().catch(() => 2)); // Mac Mini 讀不到的提醒、 用量提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
     // 夜間不發（使用者定的規範）：晚上 11 點到早上 8 點（台灣時間），收藏、影展、每週新片這些先不判斷，條件留著，8 點以後那一輪照常送；
     // 有人回覆、追蹤（上面的 flushSocial、social.js 的即時通知）不受影響。PUSH_ANY_HOUR 只有測試時設
     if (!this.env.PUSH_ANY_HOUR && isNight(h)) return { skipped: "night", flushed };
