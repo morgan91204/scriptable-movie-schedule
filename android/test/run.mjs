@@ -1,6 +1,5 @@
 // Android App 的模擬器測試（.github/workflows/android.yml 的 test）：裝起來、真的操作一次。
 // 不碰正式伺服器：模擬器先擋掉網站的位址，免得測試的用量、登入寫進去；場次資料從公開的 data 分支讀，照常拿得到。
-import { _android as android } from "playwright-core";
 import { execFileSync } from "node:child_process";
 import dns from "node:dns/promises";
 import fs from "node:fs";
@@ -28,7 +27,8 @@ const ok = (name, v, more = "") => { if (!v) bad++; console.log((v ? "✓ " : "�
 const until = async (f, ms = 20000) => { const t = Date.now(); let v; do { v = await Promise.resolve().then(f).catch(() => null); if (v) return v; await sleep(400); } while (Date.now() - t < ms); return v; };
 const top = () => trySh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1");
 
-adb("root"); await sleep(3000); adb("wait-for-device");
+// 模擬器剛開機時連線可能還沒好（device offline）：多試幾次
+for (let i = 0; ; i++) { try { adb("wait-for-device"); adb("root"); await sleep(3000); adb("wait-for-device"); sh("id -u"); break; } catch (e) { if (i >= 5) throw e; await sleep(5000); } }
 for (const h of ["movietimetw.com", "www.movietimetw.com", "app.twmovietime.workers.dev"]) {
   for (const ip of await dns.resolve4(h).catch(() => [])) sh(`iptables -I OUTPUT -d ${ip} -j REJECT`);
   for (const ip of await dns.resolve6(h).catch(() => [])) sh(`ip6tables -I OUTPUT -d ${ip} -j REJECT`);
@@ -42,12 +42,35 @@ adb("install", APK); adb("install", "-r", APK);
 adb("logcat", "-c");
 const launch = () => sh(`am start -W -n ${PKG}/com.google.androidbrowserhelper.trusted.LauncherActivity`);
 ok("以前放在桌面的圖示打得開", /Status: ok/.test(launch()));
-const [dev] = await android.devices();
-dev.setDefaultTimeout(30000);
-let page = await (await dev.webView({ pkg: PKG })).page();
-page.on("pageerror", (e) => console.log("  頁面錯誤 " + String(e).slice(0, 300)));
-await page.emulateMedia({ colorScheme: null }); // 測試工具預設固定淺色：照手機的
-const attach = async () => { page = await (await dev.webView({ pkg: PKG })).page(); await page.emulateMedia({ colorScheme: null }); return page; };
+// 問 App 裡的網頁：每次都從除錯連線（CDP）找現在的畫面，畫面重建、App 重開過也問得到（不用 playwright：它會一直抓著舊畫面）
+let last = "";
+const cdp = async (js) => {
+  const pid = trySh(`pidof ${PKG}`); if (!pid) throw new Error("App 沒開著");
+  if (pid !== last) { if (last) console.log(`  App 換了一個程序 ${last} → ${pid}`); last = pid; }
+  adb("forward", "tcp:9555", `localabstract:webview_devtools_remote_${pid}`);
+  const list = await (await fetch("http://127.0.0.1:9555/json", { signal: AbortSignal.timeout(5000) })).json();
+  const at = list.find((x) => x.type === "page" && /^https:\/\/localhost/.test(x.url)); if (!at) throw new Error("畫面還沒好");
+  const ws = new WebSocket(at.webSocketDebuggerUrl);
+  try {
+    return await new Promise((yes, no) => {
+      const t = setTimeout(() => no(new Error("畫面沒有回答")), 60e3), end = (f) => (v) => { clearTimeout(t); f(v); };
+      ws.onerror = ws.onclose = end(() => no(new Error("畫面斷線")));
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: js, returnByValue: true, awaitPromise: true, userGesture: true } }));
+      ws.onmessage = end((e) => { const m = JSON.parse(e.data); if (m.id !== 1) return; const x = m.error || m.result.exceptionDetails; if (x) no(new Error("網頁裡出錯：" + JSON.stringify(x).slice(0, 400))); else yes(m.result.result.value); });
+    });
+  } finally { ws.onclose = null; ws.close(); }
+};
+const page = { evaluate: async (f) => {
+  for (let i = 0; ; i++) {
+    try { return await cdp(`(${f})()`); } catch (e) { if (i >= 8 || /網頁裡出錯|沒有回答|畫面斷線/.test(String(e))) throw e;
+      await sleep(1500); // 還沒開好：等一下再問
+      if (trySh(`pidof ${PKG}`)) continue;
+      const why = trySh("logcat -d -b events | grep am_kill | grep movietimetw | tail -1");
+      if (sdk >= 36) ok("App 沒有中途被關掉", false, why); else console.log("  App 中途被系統關掉，重新打開：" + why.slice(0, 260)); // Android 13 的舊 WebView 會被 Google Play 服務牽連，見最後面
+      launch();
+    }
+  }
+} };
 
 // ── 開啟、搬資料 ──
 ok("從舊版更新上來：先問要不要搬", await until(() => page.evaluate(() => !!document.querySelector(".mv .mv-go"))));
@@ -67,8 +90,8 @@ if (nonce) {
   const give = (n, d) => sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${PKG}:/move?n=${n}&d=${d}' -p ${PKG}`);
   give("0".repeat(32), pack({ "ms:theme": "red" })); await sleep(2500);
   ok("代號不對的不收", await page.evaluate(() => localStorage.getItem("ms:theme") === null && !!document.querySelector(".mv")));
-  give(nonce, pack({ "movie-schedule:settings": JSON.stringify({ favorites: [], favMovies: [{ key: "測試片", title: "測試片" }], theme: "red" }), "ms:theme": "red", "evil": "x" }));
-  const got = await until(async () => { await attach().catch(() => null); return page.evaluate(() => localStorage.getItem("ms:theme") === "red" && !document.querySelector(".mv") && { fav: /測試片/.test(localStorage.getItem("movie-schedule:settings") || ""), evil: localStorage.getItem("evil") }); });
+  give(nonce, pack({ "movie-schedule:settings": JSON.stringify({ favorites: [], favMovies: [{ key: "測試片", title: "測試片" }], theme: "red", firstRunAsked: true, notifyAsked: Date.now() }), "ms:theme": "red", "evil": "x" }));
+  const got = await until(async () => { return page.evaluate(() => localStorage.getItem("ms:theme") === "red" && !document.querySelector(".mv") && { fav: /測試片/.test(localStorage.getItem("movie-schedule:settings") || ""), evil: localStorage.getItem("evil") }); });
   ok("舊版的收藏、設定搬過來了；清單以外的不收", got && got.fav && got.evil === null, got);
 } else ok("模擬器沒有瀏覽器時，說明打不開（有的話要記下代號）", !/\//.test(browser), browser);
 await page.evaluate(() => { document.querySelector(".mv .mv-no")?.click(); });
@@ -87,7 +110,19 @@ ok("說明頁的連結不開在 App", !/Status: ok/.test(trySh(`am start -W -a a
 sh("input keyevent 4"); await sleep(2000);
 ok("第一頁再按返回：回到手機桌面", !top().includes(PKG), top());
 launch(); await sleep(1500);
-ok("再打開還在原來那裡", await page.evaluate(() => !document.querySelector(".back")));
+ok("再打開還在原來那裡", await until(() => page.evaluate(() => !document.querySelector(".back"))), await page.evaluate(() => document.querySelector(".bar")?.textContent || document.body.innerText.slice(0, 80)));
+// 換字體粗細會讓系統重建畫面：先用連結開一頁、返回，重建後不可以又跳回那一頁
+trySh(`am force-stop ${PKG}`); await sleep(1500);
+link("https://movietimetw.com/movie/tt0111161"); await sleep(4000);
+await until(() => page.evaluate(() => !!document.querySelector(".back")), 30000);
+sh("input keyevent 4"); await until(() => page.evaluate(() => !document.querySelector(".back")));
+await page.evaluate(() => { window.__old = 1; });
+trySh("settings put secure font_weight_adjustment 300"); await sleep(7000);
+const fresh = await until(() => page.evaluate(() => !window.__old && !!document.querySelector(".tabbar")), 20000);
+await sleep(4000);
+ok("畫面重建後不會又開一次當初點的連結", await page.evaluate(() => !document.querySelector(".back")), await page.evaluate(() => document.body.innerText.slice(0, 80)));
+if (!fresh) console.log("  （這台換字體粗細沒有重建畫面，上面這項等於沒測到）");
+trySh("settings put secure font_weight_adjustment 0"); await sleep(6000);
 
 // ── 通知 ──
 if (sdk >= 33) {
@@ -175,7 +210,7 @@ const pid = trySh(`pidof ${PKG}`); trySh(`am kill ${PKG}`); await sleep(2000);
 console.log(`  App 收掉前 ${pid}、後 ${trySh(`pidof ${PKG}`)}`);
 sh("cmd statusbar expand-notifications"); await sleep(2500);
 ok("App 沒開著：點得到通知", await tap("重開測試"));
-await sleep(4000); await attach();
+await sleep(4000);
 ok("App 沒開著：點了開那一頁", await until(() => page.evaluate(() => !!document.querySelector(".back")), 40000));
 await sleep(1500); shot("11-cold");
 
@@ -196,30 +231,15 @@ if (gms) {
 // 記憶體不夠時系統會收掉負責畫面的程序：App 要自己重開畫面，不可以整個關掉
 const before = trySh(`pidof ${PKG}`), draw = trySh(`ps -A -o PID,NAME | grep -E 'webview.*sandboxed|chrome.*sandboxed'`).split("\n").map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
 ok("找得到負責畫面的程序", draw.length > 0);
-page.removeAllListeners?.();
 for (const p of draw) trySh(`kill -9 ${p}`);
 await sleep(6000);
-ok("畫面程序被收掉：App 還在", !!before && trySh(`pidof ${PKG}`) === before && top().includes(PKG), `${before} → ${trySh(`pidof ${PKG}`)}，${top()}`);
-// 測試工具記著的是舊畫面、接不上新的：直接連除錯埠問
-const ask = async (js) => {
-  adb("forward", "tcp:9555", `localabstract:webview_devtools_remote_${trySh(`pidof ${PKG}`)}`);
-  const list = await (await fetch("http://127.0.0.1:9555/json", { signal: AbortSignal.timeout(5000) })).json();
-  const ws = new WebSocket(list.find((x) => /^https:\/\/localhost/.test(x.url)).webSocketDebuggerUrl);
-  try {
-    return await new Promise((yes, no) => {
-      setTimeout(() => no(new Error("timeout")), 8000);
-      ws.onerror = () => no(new Error("ws"));
-      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: js, returnByValue: true } }));
-      ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id === 1) yes(m.result?.result?.value); };
-    });
-  } finally { ws.close(); }
-};
-ok("畫面自己重開、設定還在", await until(() => ask(`!!document.querySelector(".tabbar") && !document.querySelector(".mv") && localStorage.getItem("ms:theme") === "red"`), 40000));
+ok("畫面程序被收掉：App 還在", !!before && trySh(`pidof ${PKG}`) === before, `${before} → ${trySh(`pidof ${PKG}`)}`);
+launch(); await sleep(1500); // Google 自己的「新增帳號」視窗可能蓋在上面：回到片刻再看畫面
+ok("畫面自己重開、設定還在", await until(() => page.evaluate(() => !!document.querySelector(".tabbar") && !document.querySelector(".mv") && localStorage.getItem("ms:theme") === "red"), 40000));
 shot("12-again");
 
 const crash = trySh("logcat -d -b crash");
 ok("沒有當掉", !crash.includes(PKG), crash.slice(0, 2500));
 fs.writeFileSync(path.join(OUT, "logcat.txt"), trySh(`logcat -d -t 3000`));
 console.log(bad ? `\n${bad} 項沒過` : "\n全部通過");
-await Promise.race([dev.close().catch(() => null), sleep(5000)]);
 process.exit(bad ? 1 : 0);
