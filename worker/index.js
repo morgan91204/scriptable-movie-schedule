@@ -121,13 +121,18 @@ async function adminOp(env, b) {
     if (done && !failed) await index.postsReady(true);
     return { ok: true, n: keys.length, failed, done, next: keys.length ? keys[keys.length - 1] : "", ...(await index.postsCount()) };
   }
-  // 貼文管理：每一則附上是哪個帳號發的（a），網頁伺服器再換成暱稱給管理員看
+  // 貼文管理：每一則附上是哪個帳號發的（a），網頁伺服器再換成暱稱給管理員看。
+  // 先問總表（一次全拿到）；總表沒有的（留言、舊貼文還沒補登完）才去問那幾部片，同時問——一部一部輪流問要把每部片的資料庫依序叫醒，會等好幾秒
   const withAuthors = async (rows) => {
+    const { ready, by } = await index.postAuthors(rows.map((n) => [n.m, n.id]));
     const byKey = {};
-    for (const n of rows) (byKey[n.m] ||= []).push(n);
-    for (const k of Object.keys(byKey).slice(0, 200)) {
+    rows.forEach((n, i) => {
+      if (by[i]) n.a = by[i];
+      else if (!(ready && op === "recent" && !n.r)) (byKey[n.m] ||= []).push(n); // 最近的貼文、不是留言、總表又沒有 = 沒登入的訪客發的，不用問（待複查的分不出是不是留言，照問）
+    });
+    await Promise.all(Object.keys(byKey).slice(0, 200).map(async (k) => {
       try { const a = await env.MOVIE.get(env.MOVIE.idFromName(k)).noteAuthors(byKey[k].map((n) => n.id)); for (const n of byKey[k]) if (a[n.id]) n.a = a[n.id]; } catch (_) {}
-    }
+    }));
   };
   if (op === "flagged") {
     const flagged = await index.flagged(), rows = [];
@@ -1057,6 +1062,11 @@ export class Index extends DurableObject {
     else if (o.sort === "score+") rows.sort((a, b) => a.s - b.s || b.at - a.at || b.id - a.id);
     const offset = Math.max(0, Number(o.offset) || 0), limit = Math.max(1, Math.min(5000, Number(o.limit) || 20));
     return { ready, total: rows.length, all: mine.length, years, rows: rows.slice(offset, offset + limit).map((r) => ({ k: r.k, id: r.id, at: r.at, sp: r.sp, s: r.s, ...(r.hidden ? { hidden: 1 } : {}) })) };
+  }
+  /** 貼文管理用：[片名鍵, 編號] 的清單 → 同樣順序的帳號代號（by，查不到的是空字串：留言、沒登入的訪客）。ready = 舊貼文補登完了沒 */
+  postAuthors(refs) {
+    const by = (Array.isArray(refs) ? refs : []).slice(0, 1000).map(([k, id]) => { const r = this.sql.exec("SELECT dev FROM posts WHERE k = ? AND id = ?", String(k), Number(id) || 0).toArray()[0]; return r ? r.dev.slice(2) : ""; });
+    return { ready: this.sql.exec("SELECT 1 FROM meta WHERE k = 'posts_ready'").toArray().length > 0, by };
   }
   /** 徽章用：這個帳號寫過貼文、算數的片，照第一次算進去的順序（一部片算一次、同一天最多 BADGE_DAY 部；被隱藏的、not 裡的不算）。
    *  unknown = 還沒看過內容的舊貼文在哪幾部片（呼叫的人重新同步那幾部之後再問一次） */
