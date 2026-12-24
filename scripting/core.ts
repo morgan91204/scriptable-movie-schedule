@@ -3332,7 +3332,7 @@ export function oldFilm(title: string, release?: string | null): { tag: string; 
   const old = y && y < thisY ? `${y} 年的片` : "";
   if (!re && !old && !stale) return null; // 認不出是哪一年的片：不猜年份，但舊日期照樣不寫
   const ck = communityKey(title), bx = stale && boxData ? boxData.list.find((x) => communityKey(x.name) === ck) : null, bd = bx ? boxDay(bx).d : "";
-  const d = !stale ? d0 : (rr && rr.d) || (bd && bd <= today && dayGap(today, bd) < 300 ? bd : "");
+  const d = d0 && !stale ? d0 : (rr && rr.d) || (bd && bd <= today && dayGap(today, bd) < 300 ? bd : "");
   return { tag: re ? "重映" : old, text: re ? (old ? `重映（${old}）` : "重映") : old, d };
 }
 /** 票房排行每一列的兩行說明：第一行金額，第二行上映日期與戲院數 */

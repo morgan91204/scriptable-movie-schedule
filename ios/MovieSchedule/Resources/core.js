@@ -4202,7 +4202,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const old = y && y < thisY ? `${y} 年的片` : "";
     if (!re && !old && !stale) return null;
     const ck = communityKey(title), bx = stale && boxData ? boxData.list.find((x) => communityKey(x.name) === ck) : null, bd = bx ? boxDay(bx).d : "";
-    const d = !stale ? d0 : rr && rr.d || (bd && bd <= today && dayGap(today, bd) < 300 ? bd : "");
+    const d = d0 && !stale ? d0 : rr && rr.d || (bd && bd <= today && dayGap(today, bd) < 300 ? bd : "");
     return { tag: re ? "重映" : old, text: re ? old ? `重映（${old}）` : "重映" : old, d };
   }
   function boxOfficeLines(x, by = "week", past = false) {
@@ -8417,7 +8417,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0347",
+    version: "2026.12.25-0348",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
