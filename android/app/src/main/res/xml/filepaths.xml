@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <files-path name="twa_splash" path="twa_splash/" />
+    <!-- 分享出去的圖、匯出的檔（SharePlugin）；拍照上傳用的暫存照片（Capacitor） -->
+    <cache-path name="share" path="share/" />
+    <external-files-path name="photos" path="." />
+    <cache-path name="cache" path="." />
 </paths>

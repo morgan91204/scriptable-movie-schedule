@@ -4,9 +4,10 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-24t",
+    id: "2026-12-24u",
     date: "2026/12/24",
     items: [
+      { kind: "new", text: "Android App 換成獨立的 App：通知上不再有網址，電影、社群、公告可以在手機的通知設定裡分開關；分享的圖片可以直接存進相簿。更新後第一次打開，會問要不要把原本的收藏、設定和登入帶過來" },
       { kind: "new", text: "收藏的演員、導演、編劇有新片要在台灣上映時會通知你，上映時再通知一次。要先開啟通知，不想收到可以到「通知設定」關掉" },
       { kind: "new", text: "首頁的「我的收藏」直接看得到內容：影城、電影、影人、發行商上面切換，電影是一排海報、影人是一排照片，不用再一層一層點開" },
       { kind: "better", text: "四種收藏合成一頁「我的收藏」：找新的來收藏、取消收藏都在同一頁。從首頁的「看全部」、個人頁的捷徑、設定都進得去" },

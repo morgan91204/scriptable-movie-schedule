@@ -105,6 +105,9 @@ async function cachedImg(path, upstream, ctx) {
   return new Response(null, { status: 302, headers: { location: upstream, "cache-control": "no-store", "x-img": "pass " + why } });
 }
 
+/** Android App 的登入（state=droid）：瀏覽器分頁登入完交回 App。網址裡指定只給片刻這個 App（package=），別的 App 接不到；沒有自動回去的話按得到按鈕 */
+const DROID_JS = `function droid(h){var to="intent:/auth?h="+encodeURIComponent(h)+"#Intent;scheme=com.movietimetw.app;package=com.movietimetw.app;end",a=document.createElement("a");a.href=to;a.textContent="回到片刻";a.style.cssText="display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 32px;border-radius:14px;background:#1f4fd8;color:#fff;font-weight:600;text-decoration:none";document.body.appendChild(a);location.replace(to)}`;
+const authPage = (js) => new Response(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>片刻</title><body style="font:17px -apple-system,sans-serif;margin:0;padding:64px 16px;text-align:center"><script>\n${js}</script></body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" } });
 async function appleBack(req) {
   const h = new URLSearchParams();
   const raw = req.method === "POST" && Number(req.headers.get("content-length") || 0) < 20000 ? await req.text().catch(() => "") : "";
@@ -113,6 +116,7 @@ async function appleBack(req) {
   // 名字只有第一次登入才會給：中文姓在前、不空格，其他照「名 姓」
   try { const n = JSON.parse(f.get("user") || "{}").name || {}, a = String(n.firstName || "").trim(), z = String(n.lastName || "").trim(); const name = /[\u3400-\u9fff]/.test(a + z) ? z + a : (a + " " + z).trim(); if (name) h.set("name", name.slice(0, 60)); } catch (_) {}
   if (!h.get("id_token") && !h.get("error")) h.set("error", "empty");
+  if (f.get("state") === "droid") return authPage(`${DROID_JS}droid(${JSON.stringify(String(h)).replace(/</g, "\\u003c")})`);
   // 303：把表單送出換成一般的打開首頁；瀏覽器會照 Location 上的 # 帶過去
   return new Response(null, { status: 303, headers: { location: "/#" + h, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
 }
@@ -130,7 +134,7 @@ async function route(req, env, ctx) {
   const url = new URL(req.url);
   if (url.pathname.indexOf("__") >= 0) return new Response("not found", { status: 404 }); // 內部用的路徑（用量統計），外面不能打
   tally(req, url, env, ctx);
-  // Android 版（android/，Trusted Web Activity）：證明 App 和網站是同一家，App 裡才不會出現網址列。
+  // Android App（android/）：證明 App 和網站是同一家，點片刻的連結才會直接開 App。
   // 指紋：上傳金鑰（GitHub Actions 簽名用）＋ Google Play 重新簽名的金鑰（上架後從 Play Console「應用程式完整性」抄過來補上）
   if (url.pathname === "/.well-known/assetlinks.json") return new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: ANDROID_CERTS } }]), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
   // iOS App 的通用連結：點這些網址直接開 App（App 那一頭是 App.entitlements 的 applinks、web/shim.ts 的 appUrlOpen）。
@@ -157,10 +161,12 @@ async function route(req, env, ctx) {
   if (url.pathname.startsWith("/api/social/")) return handleSocial(req, env, url.pathname);
   // Google 登入完會回到這裡，身分憑證放在網址的 # 後面（不會送到伺服器）：原封不動帶回首頁，由網頁自己處理
   // iPhone App 的系統登入視窗（state=app）：交回 App（自訂網址，只有開這個視窗的 App 收得到）；沒有自動回去的話按得到按鈕
-  if (url.pathname === "/api/auth/google") return new Response(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>片刻</title><body style="font:17px -apple-system,sans-serif;margin:0;padding:64px 16px;text-align:center"><script>
-var app=new URLSearchParams(location.hash.slice(1)).get("state")==="app",to=app?"com.movietimetw.app:/auth"+location.hash:"/"+location.hash;
+  if (url.pathname === "/api/auth/google") return authPage(`${DROID_JS}
+var st=new URLSearchParams(location.hash.slice(1)).get("state");
+if(st==="droid")droid(location.hash.slice(1));else{
+var app=st==="app",to=app?"com.movietimetw.app:/auth"+location.hash:"/"+location.hash;
 if(app){var a=document.createElement("a");a.href=to;a.textContent="回到片刻";document.body.appendChild(a)}
-location.replace(to)</script></body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+location.replace(to)}`);
   // 用 Apple 登入（網頁版）完，Apple 用表單把憑證送來這裡：不存、不看內容，放到網址的 # 後面帶回首頁，跟 Google 走同一條路（nonce 由網頁和 /api/sync/login 檢查）
   if (url.pathname === "/api/auth/apple") return appleBack(req);
   // 以前首頁指到帶版本號的 /app.<版本>.js；現在首頁是靜態檔、指到 /app.js。還留著舊網址的頁面轉過去

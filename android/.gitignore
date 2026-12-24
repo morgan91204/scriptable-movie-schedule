@@ -4,3 +4,7 @@ app/build/
 local.properties
 *.jks
 *.keystore
+node_modules/
+# 打包進 App 的網頁內容：建置時由 ios-app/prepare.mjs 產生
+app/src/main/assets/public/
+/test/out/

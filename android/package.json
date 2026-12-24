@@ -1,0 +1,11 @@
+{
+  "name": "movietimetw-android-app",
+  "private": true,
+  "description": "片刻 Android App：用 Capacitor 把網頁版包成 App（跟 ios-app/ 同一種做法、同一份網頁內容）",
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.3",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/geolocation": "8.2.6"
+  }
+}

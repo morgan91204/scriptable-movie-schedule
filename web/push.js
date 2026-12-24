@@ -107,9 +107,60 @@ async function apnsSend(sub, note, env) {
   }
   return r.status;
 }
+// ── Android App 的通知（Google 推播，FCM）──
+// App 交來的「推送位址」寫成 https://fcm.googleapis.com/app/<裝置代號>（只是記號，實際送到下面的 v1 介面），其他跟網頁推播存同一份。
+// 只送資料、由 App 自己顯示（android/…/Notes.java）：名稱、圖示、類別都是片刻的，App 留得下紀錄。
+// 金鑰（FCM_SA：Firebase 服務帳戶的 JSON，只有送推播的權限）只存在 Worker 的加密設定，用 set-fcm-key.yml 設定；沒設定就送不出去（回 0）。
+const FCM_RE = /^https:\/\/fcm\.googleapis\.com\/app\/([A-Za-z0-9_:-]{100,400})$/;
+const isFcm = (endpoint) => FCM_RE.test(String(endpoint || ""));
+const isApp = (endpoint) => isApns(endpoint) || isFcm(endpoint); // 手機 App：沒有網頁推播的加密金鑰
+const appReady = (endpoint, env) => (isApns(endpoint) ? apnsReady(env) : !!(env && env.FCM_SA));
+let fcmAuth = { t: "", till: 0 };
+/** Google 要的通行證：用服務帳戶的金鑰簽名（RS256）去換，一張用 1 小時 */
+async function fcmToken(env, sa) {
+  if (fcmAuth.t && fcmAuth.till > Date.now()) return fcmAuth.t;
+  const der = Uint8Array.from(atob(String(sa.private_key).replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const part = (o) => b64u(enc.encode(JSON.stringify(o))), now = Math.floor(Date.now() / 1000);
+  const unsigned = part({ alg: "RS256", typ: "JWT" }) + "." + part({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 });
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(unsigned));
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${b64u(sig)}` }).toString() });
+  const j = r.ok ? await r.json().catch(() => null) : null;
+  if (!j || !j.access_token) return "";
+  fcmAuth = { t: String(j.access_token), till: Date.now() + (Math.min(3600, Number(j.expires_in) || 3600) - 300) * 1000 };
+  return fcmAuth.t;
+}
+/** 這一則放在 Android 的哪個通知類別（手機的設定裡可以各自開關）：社群、片刻公告，其餘都是電影 */
+export const fcmChannel = (tag) => (/^(reply|mention|post|follow|request|accepted|invite|meet|social):/.test(tag) ? "social" : /^(news|fb:|admin)/.test(tag) ? "news" : "films");
+/** 通知內容轉成 Google 的格式：data 的值一律要是字串；整包上限 4 KB */
+export function fcmBody(token, note) {
+  const tag = String(note.tag || "").slice(0, 200);
+  return { message: { token, data: { title: String(note.title || "片刻").slice(0, 200), body: String(note.body || "").slice(0, 900), url: String(note.url || "/").slice(0, 500), tag, ch: fcmChannel(tag) }, android: { priority: "HIGH", ttl: "86400s" } } };
+}
+export async function fcmSend(sub, note, env) {
+  const st = await fcmOnce(sub, note, env);
+  if (st !== 410 || !sub.at || Date.now() - sub.at > FCM_FRESH) return st;
+  // 剛訂閱的裝置：代號是手機剛向 Google 要到的，Google 有時要過幾秒才認得。等一下再送一次，還是不行也先不當成失效（訂閱留著）
+  await new Promise((r) => setTimeout(r, env.FCM_WAIT_TEST || 4000));
+  const again = await fcmOnce(sub, note, env);
+  return again === 410 ? 503 : again;
+}
+const FCM_FRESH = 10 * 60e3;
+async function fcmOnce(sub, note, env) {
+  if (!env || !env.FCM_SA) return 0;
+  const sa = JSON.parse(env.FCM_SA), t = await fcmToken(env, sa);
+  if (!t) return 0;
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/messages:send`, { method: "POST", headers: { authorization: "Bearer " + t, "content-type": "application/json" }, body: JSON.stringify(fcmBody(FCM_RE.exec(sub.endpoint)[1], note)) });
+  if (r.status === 401) fcmAuth = { t: "", till: 0 };
+  if (r.ok || r.status === 401 || r.status === 403 || r.status === 429 || r.status >= 500) return r.status; // 403 是我們的設定問題，不算裝置失效
+  // 代號失效（移除 App、清掉資料）是 UNREGISTERED；代號本身不對是 400 指到 message.token。其他的 404、400 是我們送錯，不可以把訂閱刪掉
+  const why = await r.text().catch(() => "");
+  return /"UNREGISTERED"/.test(why) || (r.status === 400 && /message\.token|registration token/.test(why)) ? 410 : 400;
+}
 /** 送一則通知；回傳推送服務的狀態碼（404、410 = 這個位址已經失效，要刪掉） */
 async function send(sub, note, env) {
   if (isApns(sub.endpoint)) return apnsSend(sub, note, env);
+  if (isFcm(sub.endpoint)) return fcmSend(sub, note, env);
   const body = await encryptPayload(JSON.stringify(note), sub.keys.p256dh, sub.keys.auth);
   const r = await fetch(sub.endpoint, {
     method: "POST",
@@ -183,7 +234,7 @@ function cfUsage(c) {
     .filter((x) => typeof x[3] === "number").map(([k, label, unit, n]) => ({ k, label, unit, n, pct: (n / CF_LIMITS[k]) * 100 }));
 }
 /** 開通知的裝置是哪一種：從推送服務的網址看（iPhone App 直接走 Apple 的推播，網頁版走 web.push） */
-const pushPlat = (ep) => { try { const h = new URL(ep).hostname; return h === "api.push.apple.com" ? "ios" : /apple\.com$/.test(h) ? "apple" : /googleapis\.com$/.test(h) ? "google" : /mozilla\.com$/.test(h) ? "firefox" : /windows\.com$/.test(h) ? "windows" : "other"; } catch (_) { return "other"; } };
+const pushPlat = (ep) => { if (isFcm(ep)) return "android"; try { const h = new URL(ep).hostname; return h === "api.push.apple.com" ? "ios" : /apple\.com$/.test(h) ? "apple" : /googleapis\.com$/.test(h) ? "google" : /mozilla\.com$/.test(h) ? "firefox" : /windows\.com$/.test(h) ? "windows" : "other"; } catch (_) { return "other"; } };
 /** 用量提醒要發哪幾則（只算、不發，方便單獨測）。sent＝{ 日期: 已經發到第幾級 }（1 提醒、2 緊急），只留昨天和今天。
  *  同一天（世界標準時間）每一級最多一則；夜間不發——台灣早上 8 點剛好換日，夜裡超過的隔天早上用「昨天那一天」補發，標題寫日期 */
 export function usageAlertPlan(cf, sent, now, night) {
@@ -458,8 +509,8 @@ export class PushHub {
     const id = "s:" + (await idOf(endpoint));
     if (path === "/unsubscribe") { await this.state.storage.delete(id); await this.state.storage.delete("x:" + id.slice(2)); return json({ ok: true }); }
     // 這個推送位址之前送的時候已經被推送服務回報失效：不再收下（收了也送不到）。手機端看到 gone 會換一個新的位址再來
-    // iOS App 例外：裝置代號是 Apple 給的，App 換不了；App 剛向系統拿到的代號就是有效的，把失效記號拿掉、照常收下
-    if (path === "/subscribe" && isApns(endpoint)) await this.state.storage.delete("x:" + id.slice(2));
+    // 手機 App 例外：裝置代號是 Apple、Google 給的，App 換不了；App 剛向系統拿到的代號就是有效的，把失效記號拿掉、照常收下
+    if (path === "/subscribe" && isApp(endpoint)) await this.state.storage.delete("x:" + id.slice(2));
     else if (path === "/subscribe") { const dead = await this.state.storage.get("x:" + id.slice(2)); if (dead && Date.now() - dead < GONE_KEEP) return json({ ok: false, gone: true }); }
     if (path === "/test") {
       const sub = await this.state.storage.get(id);
@@ -470,7 +521,7 @@ export class PushHub {
     }
     if (path !== "/subscribe") return json({ error: "not found" }, 404);
     const keys = (b.subscription && b.subscription.keys) || {};
-    const apns = isApns(endpoint); // iOS App：沒有網頁推播的加密金鑰
+    const apns = isApp(endpoint); // 手機 App：沒有網頁推播的加密金鑰
     if (!apns && (typeof keys.p256dh !== "string" || typeof keys.auth !== "string" || keys.p256dh.length > 200 || keys.auth.length > 100)) return json({ error: "bad keys" }, 400);
     const prefs = {};
     for (const k of KINDS) prefs[k] = !!(b.prefs && b.prefs[k]);
@@ -1166,7 +1217,7 @@ export class PushHub {
     const favOut = { synced: fav.synced };
     for (const g of ["cinemas", "movies", "people", "issuers"]) favOut[g] = { users: fav[g].users, total: fav[g].total, top: [...fav[g].by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 30).map(([id, o]) => ({ id, label: o.label, n: o.n })) };
     for (const r of sql.exec("SELECT uid FROM users UNION SELECT DISTINCT uid FROM entries").toArray()) ids.add(r.uid);
-    const subsBy = { ios: 0, apple: 0, google: 0, other: 0 }; // 開通知的裝置各幾台
+    const subsBy = { ios: 0, android: 0, apple: 0, google: 0, other: 0 }; // 開通知的裝置各幾台
     await scan("s:", (_k, v) => { subs++; if (v && v.u) linked++; const p = pushPlat(v && v.endpoint); subsBy[p in subsBy ? p : "other"]++; });
     // 用哪一種登入：lm: 記主要的（main，沒有記的是 Google）和連結的另一種（alt）
     let apple = 0, both = 0;
@@ -1307,7 +1358,7 @@ export class PushHub {
   }
   bcWants(sub, aud, url = "") {
     if (!sub || (sub.prefs && sub.prefs.news === false)) return false;
-    if ((url === "/test/" || url === BC_TEST) && isApns(sub.endpoint)) return false; // 請大家安裝 App 的公告：已經在用 iPhone App 的不送
+    if ((url === "/test/" || url === BC_TEST) && isApp(sub.endpoint)) return false; // 請大家安裝 App 的公告：已經在用手機 App 的不送
     if (aud === "all" || BC_AUDS.indexOf(aud) < 0) return true;
     if (aud === "fav") return Array.isArray(sub.favs) && sub.favs.length > 0; // 這台裝置有收藏電影
     if (aud === "in") return !!sub.u;
@@ -1597,7 +1648,7 @@ export class PushHub {
     // 到上限就先停，沒送的不記成送過；最後面會設計時器，一秒後接著跑下一輪（每一輪都是新的一次執行，各有自己的 50 次）。
     // 付費方案可以在環境變數 PUSH_MAX 把一輪的量調高
     let quota = Math.max(1, (Number(this.env.PUSH_MAX) || 44) - flushed - alertUsed);
-    const push = async (sub, payload) => { if (isApns(sub.endpoint) && !apnsReady(this.env)) return 0; /* Apple 推播的金鑰還沒設定：送不出去，不佔這一輪的額度 */ if (quota <= 0) { held++; return -1; } quota--; const st = await send(sub, payload, this.env).catch(() => 0); if (st >= 200 && st < 300) this.bump("push-fav"); return st; };
+    const push = async (sub, payload) => { if (isApp(sub.endpoint) && !appReady(sub.endpoint, this.env)) return 0; /* Apple、Google 推播的金鑰還沒設定：送不出去，不佔這一輪的額度 */ if (quota <= 0) { held++; return -1; } quota--; const st = await send(sub, payload, this.env).catch(() => 0); if (st >= 200 && st < 300) this.bump("push-fav"); return st; };
     // 每一輪從不同的人開始（照小時輪流），到上限時才不會永遠是排前面的人先收到
     const all = Array.from(subs);
     const start = all.length ? Math.floor(Date.now() / 3600e3) % all.length : 0;
