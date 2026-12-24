@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0335
+// @movie-schedule-app 電影行程 v2026.12.25-0343
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -69,8 +69,9 @@ function baseTitleRaw(t) {
 var META_PATCH_KEEP = 3 * 36e5;
 var TWP_KEEP = 7 * 864e5;
 var EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_WORD + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
-var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_WORD + "\\s*$");
+var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD.replace("(?:", "(?:海報場|") + ")";
+var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
+var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
 var FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
 var FORMAT_PAREN = new RegExp("\\s*[(（\\[【]\\s*" + FORMAT_WORD + "(?:[\\s\\-－&＆+＋、,，/／]*" + FORMAT_WORD + ")*\\s*[)）\\]】]\\s*$", "i");
 var FORMAT_BARE = /[\s_＿\-－]*(?:2D|3D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
@@ -3535,6 +3536,7 @@ var CHANGELOG = [
       { kind: "better", text: "黑白版改成獨立的作品：《哥吉拉-0.0 黑白版》有自己的電影頁、場次、評分和貼文，不再跟原版混在一起，兩邊的頁面可以互相切換。以前的評分和貼文都留在原版" },
       { kind: "better", text: "票房資訊的上映日期改成正式上映日。上映前就有特映、搶先場的片，會另外列出「票房起算日」，還沒正式上映的標「即將上映」，不再寫成已下檔" },
       { kind: "better", text: "修正：有幾部片的當週票房算得太高（把上映以來的累計都算進同一週），過去幾週的排行也一起更正" },
+      { kind: "better", text: "修正：同一部片的「特別場」「搶先場」「海報場」在收藏和待看清單裡各列一筆，點開卻是同一頁。現在併成一部，各種場次都在那部片的電影頁裡" },
       { kind: "better", text: "收藏、待看清單裡參加過影展的片，影展結束後改開院線的電影頁，看得到上映日和票房；影展片的頁面也多了連到院線頁的一列" },
       { kind: "better", text: "電影和影人的簡介只有外文時，按「翻譯成繁體中文」直接在 App 裡翻譯，不用跳到網頁。iPhone 要 iOS 17.4 以上，Android 要裝 Google 翻譯，App 也要更新到新版；其他情況照舊開 Google 翻譯的網頁" },
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
