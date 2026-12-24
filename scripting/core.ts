@@ -1871,6 +1871,7 @@ export interface MetaEntry {
   rd?: string; // 上映日期 YYYY-MM-DD（場次通電影頁；管理員更正過的話是更正後的）
   rd0?: string; // 管理員更正過上映日的片：來源原本給的日期
   rda?: number;
+  rr?: { id: string; r?: 1; d?: string }; // 上映中的舊片（tools/meta.mjs）：r = 有證據以前在台灣上映過（重映）、d = 這一次的上映日；id = 照哪個編號查的
   irt?: number; // 管理員認定的那一部的片長（分鐘）：從 IMDb 認定的片照編號向 IMDb 拿；選「照 TMDB」的用 TMDB 的
   irq?: string; // irt 是哪一個 IMDb 編號的（認定換了就不用）
   cb?: ComboPart[]; // 連映場：這一場排的是哪幾部片（資料流程從片名拆出來、或照管理員指定的補上片長和評分）
@@ -3317,6 +3318,23 @@ export function releaseOf(title: string): string {
   const ck = communityKey(title), bx = boxData?.list.find((x) => communityKey(x.name) === ck);
   return bx ? boxDay(bx).d : "";
 }
+/** 現在有場次的舊片（重映、老片第一次上映）：tag 清單用、text 電影頁用、d 這一次的上映日（查不到是空字串，不寫）；不是舊片回傳 null。
+ *  來源給的上映日常是好幾年前那一次的，不可以當成這次的寫出來；但它是找評分、認定的鍵，m.release 本身不能改。
+ *  「重映」要有證據（使用者定的，2026-12）：片名寫明，或資料流程查到以前在台灣上映過（meta.json 的 rr） */
+export function oldFilm(title: string, release?: string | null): { tag: string; text: string; d: string } | null {
+  if (isMono(title) || comboIs(title)) return null;
+  const today = todayTPE(), d0 = String(release || releaseOf(title) || "").slice(0, 10), thisY = Number(today.slice(0, 4));
+  if (d0 > today) return null;
+  const e = metaLast ? metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))] : null;
+  const im = (e && e.im) || null, rr = e && e.rr && im && e.rr.id === im.id ? e.rr : null;
+  const stale = !!d0 && dayGap(today, d0) >= 300, y = (im && im.year) || 0, re = saysRerun(title) || !!(rr && rr.r);
+  if (!stale && !re && !(y && thisY - y >= 5)) return null;
+  const old = y && y < thisY ? `${y} 年的片` : "";
+  if (!re && !old && !stale) return null; // 認不出是哪一年的片：不猜年份，但舊日期照樣不寫
+  const ck = communityKey(title), bx = stale && boxData ? boxData.list.find((x) => communityKey(x.name) === ck) : null, bd = bx ? boxDay(bx).d : "";
+  const d = !stale ? d0 : (rr && rr.d) || (bd && bd <= today && dayGap(today, bd) < 300 ? bd : "");
+  return { tag: re ? "重映" : old, text: re ? (old ? `重映（${old}）` : "重映") : old, d };
+}
 /** 票房排行每一列的兩行說明：第一行金額，第二行上映日期與戲院數 */
 /** past = 看的是過去某一週的排行：金額是「當週」，累計是到那一週為止 */
 export function boxOfficeLines(x: BoxOfficeItem, by: BoxSort = "week", past = false): [string, string] {
@@ -3499,8 +3517,12 @@ export function boxStatusNote(x: BoxOfficeItem): string {
   if (s === "none") return "目前沒有這部片的場次。";
   return "這部片已經下檔，場次通目前沒有它的場次。";
 }
-/** 清單上的「重映／首輪」：重映的都標；首輪只有後來又重映過的才標（分得開是哪一次） */
-export const boxRunTag = (x: BoxOfficeItem, b: BoxOffice | null = boxFullLatest): string => (boxIsRerun(x, b) ? "重映" : boxHasLaterRun(x, b) ? "首輪" : "");
+/** 清單上的「重映／N 年的片／首輪」（使用者定的，2026-12）：有證據以前在台灣上映過的才寫「重映」；只知道是老片的寫「2001 年的片」；首輪只有後來又重映過的才標（分得開是哪一次） */
+export const boxRunTag = (x: BoxOfficeItem, b: BoxOffice | null = boxFullLatest): string => {
+  if (boxIsRerun(x, b)) return "重映";
+  const y = boxOrigYear(x);
+  return y ? `${y} 年的片` : boxHasLaterRun(x, b) ? "首輪" : "";
+};
 export const BOXOFFICE_INFO_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/dist/boxoffice-info-";
 export interface BoxInfo { issue: string; produce: string; tickets: number }
 const boxInfoMem: Record<string, Promise<Record<string, [string, string, number]>>> = {};
@@ -3531,12 +3553,23 @@ export async function boxInfoBy(title: string): Promise<{ x: BoxOfficeItem; info
 let boxFullLatest: BoxOffice | null = null; // 最近一次讀到的完整票房資料（2016 年至今各年）
 let yearRatingsLatest: YearRatings | null = null; // 最近一次讀到的年度評分總表（裡面有每部片的首映年）
 const rerunIndex = new WeakMap<object, Record<string, BoxOfficeItem[]>>();
+const rerunIdIndex = new WeakMap<object, { of: YearRatings | null; map: Record<string, BoxOfficeItem[]> }>(); // IMDb 編號 → 各筆（年度總表換了一份就重建）
 /** 片名本身就寫明是重映的（首輪在 2016 年以前、資料裡找不到首輪時靠這個）。「莎翁經典劇集」這種是另一部作品，不算 */
 export const rerunByName = (name: string): boolean => /重映|修復|週年|周年|[紀記]念版|數位經典|經典劇場|特別版/.test(name || "");
+/** 片名明白寫了重映：只有這個字能證明以前上映過。「修復版」「週年版」「特別版」只代表版本，不代表台灣上映過 */
+export const saysRerun = (name: string): boolean => /重映|再映/.test(name || "");
+const SAME_SHOW_DAYS = 45; // 差這麼多天以內的兩筆是同一次上映（官方把 IMAX、語言版分開登記）
+/** 這一筆票房認定成 IMDb 的哪一部（管理員 → 年度總表）；認不出來是空字串 */
+function boxImdb(x: BoxOfficeItem): string {
+  const adm = identOverNow[overKeyOf(x.name, x.release)];
+  if (adm && /^tt\d+$/.test(adm.id)) return adm.id;
+  const rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null;
+  return (rec && rec.id) || "";
+}
 const plainName = (s: string) => String(s || "").toLowerCase().replace(/[\s:：．.。・·,，、!！?？'"「」《》\-—_]/g, "");
 /** 兩筆是不是同一部片的不同次上映。要嚴一點，免得把同名的不同作品湊在一起：
  *  出品國別要一樣、上映日差三百天以上，而且片名（不看標點）完全相同，
- *  或其中一筆的片名寫了重映字樣、去掉之後跟另一筆（片名沒有括號註記的）相同 */
+ *  或其中一筆的片名寫了重映字樣、去掉之後跟另一筆（片名沒有括號註記的）相同，或兩筆認定成同一個 IMDb 編號 */
 function sameFilmRuns(a: BoxOfficeItem, c: BoxOfficeItem): boolean {
   if (!a.release || !c.release || Math.abs(Date.parse(a.release) - Date.parse(c.release)) <= 300 * 86400e3) return false;
   if (a.country && c.country && boxMainCountry(a.country) !== boxMainCountry(c.country)) return false;
@@ -3544,9 +3577,12 @@ function sameFilmRuns(a: BoxOfficeItem, c: BoxOfficeItem): boolean {
   const [p, q] = a.release < c.release ? [a, c] : [c, a], pd = boxDay(p);
   if (pd.early && Math.abs(dayGap(pd.d, q.release)) <= 60) return false;
   // 兩筆都認得出是 IMDb 的哪一部、而且不是同一部：同名的另一部作品，不是重映（2024 動畫《驀然回首》和 2026 真人版）
-  const idOf = (x: BoxOfficeItem) => { const adm = identOverNow[overKeyOf(x.name, x.release)]; if (adm && /^tt\d+$/.test(adm.id)) return adm.id; const rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null; return (rec && rec.id) || ""; };
-  const ia = idOf(a), ic = idOf(c);
+  const ia = boxImdb(a), ic = boxImdb(c);
   if (ia && ic && ia !== ic) return false;
+  if (isMono(a.name) !== isMono(c.name)) return false; // 黑白版是另一部作品（它記的編號是原版的）
+  // 編號相同、出品國別也相同：片名寫法不一樣（導演加長版、數位經典版、劇場版…）也是同一部。
+  // 國別不同的不算：同名的別部片常被認成同一個編號（《墮落天使》美國 2016／香港 1995）
+  if (ia && ia === ic && a.country && c.country) return true;
   if (plainName(a.name) === plainName(c.name)) return true;
   const plainOf = (x: BoxOfficeItem) => !/[（(［\[]/.test(x.name) && !rerunByName(x.name);
   return (rerunByName(a.name) && plainOf(c)) || (rerunByName(c.name) && plainOf(a));
@@ -3562,22 +3598,30 @@ export function boxRuns(x: BoxOfficeItem, b: BoxOffice | null = boxFullLatest): 
     rerunIndex.set(b, idx);
   }
   const same = (p: BoxOfficeItem, q: BoxOfficeItem) => p.name === q.name && p.release === q.release;
-  const group = idx[communityKey(x.name)] || [];
+  let ids = rerunIdIndex.get(b);
+  if (!ids || ids.of !== yearRatingsLatest) {
+    const map: Record<string, BoxOfficeItem[]> = {};
+    if (yearRatingsLatest) for (const y of Object.keys(b.years)) for (const i of b.years[y]) { const r = i.release ? yearRatingsLatest.ratings[yearRatingKey(i.name, i.release)] : null; if (r && r.id) (map[r.id] ||= []).push(i); }
+    rerunIdIndex.set(b, (ids = { of: yearRatingsLatest, map }));
+  }
+  const near = (i: BoxOfficeItem): BoxOfficeItem[] => [...(idx![communityKey(i.name)] || []), ...(ids!.map[boxImdb(i)] || [])];
+  let group = near(x);
   // 從這一筆出發，把「同一部片」的一筆一筆接進來（首映 ↔ 特別版 ↔ 重映 不一定兩兩都對得上，所以用接龍的）
   const runs: BoxOfficeItem[] = [group.find((i) => same(i, x)) || x];
   for (let grew = true; grew; ) {
     grew = false;
     for (const i of group) if (!runs.some((r) => same(r, i)) && runs.some((r) => sameFilmRuns(r, i))) { runs.push(i); grew = true; }
+    if (grew) group = runs.flatMap(near);
   }
   return runs.sort((p, q) => p.release.localeCompare(q.release));
 }
-/** 這一筆的首輪：同一部片更早的那一次上映裡最早的一筆；沒有就是 null */
+/** 這一筆的首輪：同一部片更早的那一次上映裡最早的一筆；沒有就是 null。差 45 天以內的是同一次上映，不算更早的那一次 */
 export function boxFirstRun(x: BoxOfficeItem, b: BoxOffice | null = boxFullLatest): BoxOfficeItem | null {
   const first = boxRuns(x, b)[0];
-  return first && first.release < x.release && !(first.name === x.name && first.release === x.release) ? first : null;
+  return first && x.release && dayGap(x.release.slice(0, 10), first.release.slice(0, 10)) > SAME_SHOW_DAYS ? first : null;
 }
 /** 這一筆之後有沒有再上映（首輪那一筆在清單上標「首輪」用，跟重映那一筆分得開） */
-export const boxHasLaterRun = (x: BoxOfficeItem, b: BoxOffice | null = boxFullLatest): boolean => boxRuns(x, b).some((r) => r.release > x.release);
+export const boxHasLaterRun = (x: BoxOfficeItem, b: BoxOffice | null = boxFullLatest): boolean => boxRuns(x, b).some((r) => dayGap(r.release.slice(0, 10), x.release.slice(0, 10)) > SAME_SHOW_DAYS);
 /** 這部片本來的名字：歷次上映裡最短的那個片名（「屍速列車 特別版」「沙丘_經典重映」這些加了字的不算） */
 export function boxRunsName(x: BoxOfficeItem): string {
   return boxRuns(x).map((r) => r.name).sort((a, c) => plainName(a).length - plainName(c).length)[0] || x.name;
@@ -3587,15 +3631,18 @@ export function boxRunRows(x: BoxOfficeItem): { run: BoxOfficeItem | null; title
   const runs = boxRuns(x);
   if (runs.length < 2) return [];
   const base = plainName(boxRunsName(x));
-  const rows: { run: BoxOfficeItem | null; title: string; note: string; value: string; current: boolean }[] = runs.map((r, i) => ({
+  const rows: { run: BoxOfficeItem | null; title: string; note: string; value: string; current: boolean }[] = runs.map((r) => ({
     run: r,
-    title: `${boxDay(r).d.replace(/-/g, "/")}　${i > 0 || boxIsRerun(r) ? "重映" : "首輪"}`,
+    title: `${boxDay(r).d.replace(/-/g, "/")}　${boxRunTag(r) || "首輪"}`,
     // 別次上映的片名跟這部片本來的名字不一樣（特別版、數位修復版…）才另外寫出來；其餘只寫戲院數
     note: [plainName(r.name) !== base && !(r.name === x.name && r.release === x.release) ? r.name : "", r.theaters ? `${r.theaters} 間戲院` : ""].filter(Boolean).join("｜"),
     value: money(r.total),
     current: r.name === x.name && r.release === x.release,
   }));
-  rows.push({ run: null, title: "已收錄合計", note: `${runs.length} 次上映`, value: money(runs.reduce((n, r) => n + (r.total || 0), 0)), current: false });
+  // 差 45 天以內的幾筆是同一次上映的不同版本：各列照留，次數只算一次
+  let shows = 0, last = "";
+  for (const r of runs) { const d = r.release.slice(0, 10); if (!last || dayGap(d, last) > SAME_SHOW_DAYS) shows++; last = d; }
+  rows.push({ run: null, title: "已收錄合計", note: `${shows} 次上映`, value: money(runs.reduce((n, r) => n + (r.total || 0), 0)), current: false });
   return rows;
 }
 /** 這部片原本是哪一年的（伺服器用 TMDB 查的首映年）。比這次上映早五年以上才回傳：
@@ -3606,8 +3653,8 @@ export function boxOrigYear(x: BoxOfficeItem): number {
   const y = r && r.y ? r.y : 0, shown = Number(String(x.release || "").slice(0, 4)) || 0;
   return y && shown && shown - y >= 5 ? y : 0;
 }
-/** 這一筆是不是重映（資料裡找得到先前上映的那一筆、片名自己寫了重映，或這部片比這次上映早了五年以上） */
-export const boxIsRerun = (x: BoxOfficeItem, b: BoxOffice | null = boxFullLatest): boolean => !!boxFirstRun(x, b) || rerunByName(x.name) || !!boxOrigYear(x);
+/** 這一筆是不是重映：要有證據——官方資料裡有先前上映的那一筆，或片名自己寫了重映。只是老片、修復版不算（可能是台灣第一次上映） */
+export const boxIsRerun = (x: BoxOfficeItem, b: BoxOffice | null = boxFullLatest): boolean => !!boxFirstRun(x, b) || saysRerun(x.name);
 /** 判斷重映要用的兩份資料（各年的票房、每部片的首映年）有沒有讀好；還沒有就去讀。回傳讀好的時候 */
 export function rerunDataReady(): Promise<unknown> | null {
   if (boxFullLatest && yearRatingsLatest) return null;
@@ -3624,21 +3671,18 @@ export function boxInfoRows(x: BoxOfficeItem, info: BoxInfo | null, m?: TwMovie 
   const day = boxDay(x, m), slash = (d: string) => d.replace(/-/g, "/");
   rows.push(["上映日期", day.un ? "未定" : slash(day.d) + (day.ap ? " 當週" : "")]);
   if (day.early) rows.push(["票房起算日", slash(x.release)]);
-  // 上映類型：重映（認得出來的都標）；首輪只有在伺服器查到這部片的年份、確定不是老片時才寫，查不到的不亂標。還沒正式上映的不寫
+  // 上映類型：跟清單上的標示同一套（boxRunTag），多寫是哪一年；看不出來的不寫。還沒正式上映的也不寫
+  const first = boxFirstRun(x), orig = boxOrigYear(x), rerun = boxIsRerun(x);
   if (!day.un && day.d <= todayTPE()) {
-    const first0 = boxFirstRun(x), orig0 = boxOrigYear(x), rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null;
-    if (first0) rows.push(["上映類型", `重映（${first0.release.slice(0, 4)} 年上映過）`]);
-    else if (orig0) rows.push(["上映類型", `重映（${orig0} 年的片）`]);
-    else if (rerunByName(x.name)) rows.push(["上映類型", "重映"]);
-    else if (rec && rec.y) rows.push(["上映類型", "首輪"]);
+    const kind = first ? `重映（${boxDay(first).d.slice(0, 4)} 年上映過）` : rerun && orig ? `重映（${orig} 年的片）` : boxRunTag(x);
+    if (kind) rows.push(["上映類型", kind]);
   }
   if (x.theaters) rows.push(["放映戲院（累計）", `${x.theaters} 間`]);
   if (x.week !== null && !x.since) rows.push(["當週票房", money(x.week)]);
-  // 重映的片：官方的累計只算這一次重映，寫清楚，並把首輪的票房列在下面（資料從 2016 年開始，更早的首輪沒有數字）
-  const first = boxFirstRun(x), orig = boxOrigYear(x), rerun = !!first || rerunByName(x.name) || !!orig;
-  rows.push([rerun ? "這次重映累計" : "累計票房", `${money(x.total)}（${num(x.total)} 元）`]);
+  // 重映、老片：官方的累計只算這一次上映，寫清楚，並把首輪的票房列在下面（資料從 2016 年開始，更早的首輪沒有數字）
+  rows.push([rerun || orig ? "這次上映累計" : "累計票房", `${money(x.total)}（${num(x.total)} 元）`]);
   if (first) { /* 先前每一次上映的票房列在下面的「歷次上映」 */ }
-  else if (rerun) rows.push(["先前上映票房", `${orig ? `${orig} 年的片；` : ""}官方資料從 2016 年開始，沒有更早的紀錄`]);
+  else if (rerun) rows.push(["先前上映票房", "官方資料從 2016 年開始，沒有更早的紀錄"]);
   const tickets = (info && info.tickets) || x.tickets || 0;
   if (tickets) {
     rows.push(["累計票數", `${num(tickets)} 張`]);
@@ -3919,6 +3963,9 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   for (const x of b ? b.list : []) boxOf[communityKey(x.name)] ||= x;
   const pool = movies.filter((m) => !m.comingSoon).map((m) => ({ m, x: boxOf[communityKey(m.title)] || null, d: m.release || "" }));
   for (const p of pool) if (!p.d && p.x) p.d = p.x.release.slice(0, 10);
+  // 畫面上寫的、排序用的上映日：重映的舊片用這一次的（p.d 是找類別的鍵，不能改）
+  const oldOf = new Map(pool.map((p) => [p.m, p.m.pre ? null : oldFilm(p.m.title, p.d)] as const));
+  const shownD = (p: { m: TwMovie; d: string }): string => { const o = oldOf.get(p.m); return o ? o.d : p.d; };
   const countries = boxCountries(pool.filter((p) => p.x).map((p) => p.x as BoxOfficeItem));
   const land = boxCountriesPicked(countries, opt.countries || []);
   const issuers = boxIssuers(pool.filter((p) => p.x).map((p) => p.x as BoxOfficeItem));
@@ -3944,7 +3991,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const thisYear = todayTPE().slice(0, 4);
   const weekAgo = new Date(Date.parse(todayTPE()) - 7 * 86400e3).toISOString().slice(0, 10);
   const keyOf = (p: { m: TwMovie; d: string }): { tier: number; v: number; hi: EntryHi } =>
-    sort === "date" ? { tier: p.d ? 1 : 0, v: Number(p.d.replace(/-/g, "")) || 0, hi: p.d ? { kind: "date", text: mdOf(p.d), tier: "none", ...(p.d.slice(0, 4) !== thisYear ? { note: p.d.slice(0, 4) } : p.d >= weekAgo ? { note: "新片" } : {}) } : none("date", "日期不明") }
+    sort === "date" ? { tier: shownD(p) ? 1 : 0, v: Number(shownD(p).replace(/-/g, "")) || 0, hi: shownD(p) ? { kind: "date", text: mdOf(shownD(p)), tier: "none", ...(shownD(p).slice(0, 4) !== thisYear ? { note: shownD(p).slice(0, 4) } : shownD(p) >= weekAgo ? { note: "新片" } : {}) } : none("date", "日期不明") }
     : sort === "rating" ? rated(p.m)
     : { tier: p.m.noShowToday ? 0 : 1, v: p.m.cinemaCount || 0, hi: p.m.cinemaCount ? { kind: "cinemas", text: String(p.m.cinemaCount), tier: "none", note: "間影城" } : none("cinemas", p.m.noShowToday ? "今天無場次" : "") };
   const genres = gCounts(list.map((p) => gOf(p.m.title, p.d)));
@@ -3954,9 +4001,10 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   // 名次：一律是「由高到低（新到舊、多到少）」的名次；反過來排時數字照舊，只是最後一名在最上面。沒有資料的沒有名次
   if (sort !== "date") keyed.slice().sort((a, c) => c.k.tier - a.k.tier || c.k.v - a.k.v).forEach((e, i) => { if (e.k.tier > 0) e.rank = i + 1; }); // 上映日期很多片同一天，排名次沒有意義
   keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
-  const entries = keyed.map(({ p: { m, x, d }, k, rank }): MovieEntry => {
+  const entries = keyed.map(({ p, k, rank }): MovieEntry => {
+    const { m, x } = p, d = shownD(p), old = oldOf.get(m);
     // 說明行：重點欄已經顯示的那一項（評分、日期、影城數）不再重複
-    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的（重映的舊片）一律寫出年份 */, m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的一律寫出年份 */, old ? old.tag : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
     return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k.hi };
   });
   const rateName = rates.find((r) => r.id === rate)!.label;
@@ -4560,7 +4608,8 @@ export function movieLines(m: TwMovie): [string, string] {
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   const rel = (d: string) => `${mdY(d)} 上映`;
   const head = [m.pre && m.release ? `${rel(m.release)}｜${PRE_LABEL}` : "", m.noShowToday ? (m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次") : m.comingSoon ? (m.release ? rel(m.release) : "") : ""].filter(Boolean).join("｜");
-  return [[head, m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
+  const old = m.pre || m.comingSoon ? null : oldFilm(m.title, m.release);
+  return [[head, old ? old.tag : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
 }
 
 const movieDayCache: Record<string, TwMovieDay> = {};

@@ -85,8 +85,9 @@ async function addFilm({ title, en, release, runtime, rating, approx, status, tt
   if (status === "soon" && !isDay(release)) { release = me && me.rd >= today && isDay(me.rd) ? me.rd : upDay[ck] || ""; if (release && release === upDay[ck] && upNear[ck]) approx = true; }
   const over = core.runtimeOver(title, release), mins = (over && over.rt) || runtime || (me && (me.irt || me.rt)) || 0;
   const r = (me && me.r) || {};
+  const old = status === "now" ? core.oldFilm(title, release) : null; // 重映的舊片：寫這一次的上映日
   F[id] = {
-    id, title, en: en || (me && me.im && me.im.name) || "", st: status, day: isDay(release) ? release.slice(0, 10) : "", ...(approx ? { ap: 1 } : {}),
+    id, title, en: en || (me && me.im && me.im.name) || "", st: status, day: old ? old.d : isDay(release) ? release.slice(0, 10) : "", ...(old ? { old: old.text } : {}), ...(approx ? { ap: 1 } : {}),
     g: (await core.movieGenres(title, release).catch(() => [])).slice(0, 3), rt: mins ? core.runtimeLabel(title, release, mins) : "", rs: core.ratingShort(rating || ""),
     p: posterSrc((await core.serverPoster(title, release).catch(() => "")) || (status === "soon" ? poster : "")),
     ra: [r.imdb && r.imdb.score ? ["IMDb", Number(r.imdb.score).toFixed(1)] : null, r.tmdb && r.tmdb.score ? ["TMDB", Number(r.tmdb.score).toFixed(1)] : null].filter(Boolean),
@@ -209,7 +210,7 @@ ${BEACON}
 `;
 const sec = (h, inner, hint) => `<section><h2>${esc(h)}</h2><div class="card">${inner}</div>${hint ? `<p class="hint">${esc(hint)}</p>` : ""}</section>`;
 const poster = (f, small) => (f.p ? `<img class="po${small ? " sm" : ""}" src="${esc(small ? f.p.replace("/t/p/w342/", "/t/p/w92/") : f.p)}" alt="${small ? "" : esc(`《${f.title}》海報`)}" width="${small ? 46 : 104}" height="${small ? 69 : 156}"${small ? ' loading="lazy"' : ""}>` : `<span class="po${small ? " sm" : ""}" aria-hidden="true"></span>`);
-const when = (f) => { const d = rel(f.day), on = d ? `${d}${f.ap ? " 那週" : ""}上映`.replace(/(\d)上映/, "$1 上映") : ""; return f.st === "now" ? ["上映中", on] : f.st === "pre" ? [core.PRE_LABEL, on] : f.st === "off" ? ["已下檔", on] : f.st === "gone" ? ["還沒有場次", ""] : [on || (firstDay[f.id] ? `${core.mdY(firstDay[f.id])} 起有場次` : "即將上映"), ""]; };
+const when = (f) => { const d = rel(f.day), on = d ? `${d}${f.ap ? " 那週" : ""}上映`.replace(/(\d)上映/, "$1 上映") : ""; return f.st === "now" ? ["上映中", [f.old, on].filter(Boolean).join("｜")] : f.st === "pre" ? [core.PRE_LABEL, on] : f.st === "off" ? ["已下檔", on] : f.st === "gone" ? ["還沒有場次", ""] : [on || (firstDay[f.id] ? `${core.mdY(firstDay[f.id])} 起有場次` : "即將上映"), ""]; };
 const meta = (f) => [f.g.join("、"), f.rt].filter(Boolean).join("・");
 const filmRow = (f, right) => `<a class="row f" href="/movie/${f.id}">${poster(f, true)}<span>${esc(f.title)}<span class="sub">${esc([right, meta(f)].filter(Boolean).join("・")).replace(/(\d) (分鐘|間)/g, "$1\u00a0$2")}</span></span></a>`;
 const appFilm = (f) => `/?m=${encodeURIComponent(f.title)}&amp;i=${f.id}&amp;sp=1`;
