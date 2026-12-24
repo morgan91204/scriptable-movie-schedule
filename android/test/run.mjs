@@ -44,10 +44,26 @@ const launch = () => sh(`am start -W -n ${PKG}/com.google.androidbrowserhelper.t
 ok("以前放在桌面的圖示打得開", /Status: ok/.test(launch()));
 const [dev] = await android.devices();
 dev.setDefaultTimeout(30000);
-let page = await (await dev.webView({ pkg: PKG })).page();
+let page = null, back = 0;
+// 系統有時會重建畫面（模擬器剛開機時常見），測試工具就斷線：接回去再問一次，最多 3 次。App 整個被關掉的另外算沒過（Android 13 的舊 WebView 除外，見最後面）
+const hold = (p) => {
+  const run = p.evaluate.bind(p), pid = trySh(`pidof ${PKG}`);
+  p.evaluate = async (...a) => {
+    try { return await run(...a); } catch (e) {
+      if (!/has been closed/.test(String(e)) || ++back > 3) throw e;
+      const now = trySh(`pidof ${PKG}`), same = now === pid;
+      console.log(`  接回畫面（${same ? "畫面重建過" : `App 換了一個程序 ${pid} → ${now}`}）`);
+      if (!same && sdk >= 36) ok("App 沒有中途被關掉", false, trySh("logcat -d -b events | grep am_kill | grep movietimetw | tail -3"));
+      if (!now) { launch(); await sleep(4000); }
+      await attach(); return page.evaluate(...a);
+    }
+  };
+  return p;
+};
+page = hold(await (await dev.webView({ pkg: PKG })).page());
 page.on("pageerror", (e) => console.log("  頁面錯誤 " + String(e).slice(0, 300)));
 await page.emulateMedia({ colorScheme: null }); // 測試工具預設固定淺色：照手機的
-const attach = async () => { page = await (await dev.webView({ pkg: PKG })).page(); await page.emulateMedia({ colorScheme: null }); return page; };
+const attach = async () => { page = hold(await (await dev.webView({ pkg: PKG })).page()); await page.emulateMedia({ colorScheme: null }); return page; };
 
 // ── 開啟、搬資料 ──
 ok("從舊版更新上來：先問要不要搬", await until(() => page.evaluate(() => !!document.querySelector(".mv .mv-go"))));

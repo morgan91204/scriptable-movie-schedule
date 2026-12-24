@@ -38,7 +38,7 @@
             android:label="@string/app_name"
             android:theme="@style/Launch"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density">
+            android:configChanges="mcc|mnc|touchscreen|colorMode|layoutDirection|orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density">
             <!-- 瀏覽器分頁登入完、搬完資料，交回 App（web/worker.js 的 /api/auth/google、web/shim.ts 的 toApp；網址裡指定只給片刻這個 App） -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
