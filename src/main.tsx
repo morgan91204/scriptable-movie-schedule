@@ -271,6 +271,10 @@ const FAV_TOUR = [
   { sel: ".fav-home .seg", title: "收藏直接看得到", text: "影城、電影、影人、發行商，切到哪一種，下面就是那一種。" },
   { sel: ".fav-home .hwk-more", tap: 1, title: "全部的收藏在這裡", text: "四種都在同一頁：找新的來收藏、取消收藏。個人頁也有「我的收藏」。" },
 ];
+/** 第一次收藏影人：說明有新片會通知 */
+const PPL_TOUR = [
+  { sel: ".fav.on:not(.share)", title: "有新片會通知你", text: "這位影人有新片要在台灣上映時，會發通知給你。要先在設定開啟通知。" },
+];
 const PEOPLE_TOUR = [
   { sel: ".cr", title: "簡介多了演職員", text: "導演、監製、編劇和演員現在都列在簡介下面。" },
   { sel: ".cr-n", tap: 1, title: "點名字看作品", text: "點任何一位的名字，看他參與過的其他電影；在他的頁面按 ♥ 就能收藏。" },
@@ -3336,6 +3340,7 @@ class App {
             {this.pushSt === "needs-install" ? <p class="nb-warn">iPhone 要先把片刻「加入主畫面」，從主畫面打開才能開通知。</p> : null}
           </div>
           {first ? <Item full icon="🎬" title="收藏的電影" subtitle="開放場次、上映、快下檔時" chevron={false} /> : null}
+          {first ? <Item full icon="👤" title="收藏的影人" subtitle="有新片要在台灣上映時" chevron={false} /> : null}
           {first ? <Item full icon="💬" title="跟你有關的" subtitle="登入後，有人回覆、提到或追蹤你時" chevron={false} /> : null}
           <div class="nt-form">
             {this.pushSt === "needs-install"
@@ -7205,6 +7210,7 @@ class App {
     if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
     if (kind === "flist") { this.movieMode = "fest"; this.movieQuery = ""; return this.switchTab("movies"); } // 搜尋字四個分類共用：從通知進來要看的是片單，不留著上次搜的字
     if (kind === "cweek") return this.switchTab("cinemas"); // 收藏影城本週新片：開影城分頁（收藏的影城在最上面）
+    if (kind === "ppls") { this.settings.favTab = "p"; return this.openFavs(); } // 好幾位影人有新片：開收藏的影人，每一位下面寫著哪幾部
     const tab = (/[?&]tab=(\w+)/.exec(e.url || "") || [])[1];
     if (tab === "activity" && !signedIn()) return void (await this.ui.toast("登入後才看得到這則通知的內容"));
     if (tab) return this.openLink(tab, e.url);
@@ -7236,6 +7242,7 @@ class App {
     const tab = (/[?&]tab=(\w+)/.exec(q) || [])[1];
     if (tab) return this.openLink(tab, q);
     if (/[?&](m|i|u|p|c|f|pe)=/.test(q)) return this.openShared(q);
+    if (/[?&]fav=p/.test(q)) { this.settings.favTab = "p"; return this.openFavs(); }
     if (/[?&]fav=1/.test(q)) { this.settings.favTab = "m"; this.switchTab("home"); }
   }
   /** 通知頁的一則社群通知：誰做了什麼（fresh = 還沒看過，底色不同） */
@@ -7316,8 +7323,8 @@ class App {
     const thumb = await this.listThumbs([...new Set(log.map(favOf).filter((f): f is FavMovie => !!f))].map((f) => ({ key: "nf|" + f.key, job: this.favPosterJob(f) })), 200);
     const devRow = (e: Log, fresh: boolean) => {
       const fav = favOf(e), po = fav ? thumb("nf|" + fav.key) : undefined;
-      const icon = e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : /^admin/.test(e.tag) ? "🛠" : SOCIAL_TAG.test(e.tag) ? "👥" : "🔔";
-      const hue = e.tag.startsWith("cweek") ? "cweek" : e.tag.startsWith("week") ? "week" : e.tag.startsWith("flist") ? "fest" : e.tag.startsWith("fb:") ? "fb" : e.tag.startsWith("news") ? "news" : /^admin/.test(e.tag) ? "admin" : SOCIAL_TAG.test(e.tag) ? "soc" : "fav"; // 圖示的底色一種通知一個（.ac-ic）
+      const icon = e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("ppl") ? "👤" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : /^admin/.test(e.tag) ? "🛠" : SOCIAL_TAG.test(e.tag) ? "👥" : "🔔";
+      const hue = e.tag.startsWith("cweek") ? "cweek" : e.tag.startsWith("week") ? "week" : e.tag.startsWith("flist") ? "fest" : e.tag.startsWith("ppl") ? "ppl" : e.tag.startsWith("fb:") ? "fb" : e.tag.startsWith("news") ? "news" : /^admin/.test(e.tag) ? "admin" : SOCIAL_TAG.test(e.tag) ? "soc" : "fav"; // 圖示的底色一種通知一個（.ac-ic）
       return (
         <div class={"ac" + (fresh ? " fresh" : "")}>
           <button class="ac-main" onTap={() => open(e)}>
@@ -7341,7 +7348,7 @@ class App {
         <div data-busy="1">
         {sy && !inn ? <Section><Item icon="👤" title={LOGIN()} subtitle="有人推、回覆你的貼文或追蹤你時，會列在這裡" accent onTap={() => sy.login()} /></Section> : null}
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : null}
-        {rows.length ? <>{part("新的", fresh)}{part("過去 7 天", recent)}{part("更早", older)}</> : failed ? null : <Section><Note text="還沒有通知。有人推、回覆你的貼文或追蹤你，或是收藏的電影有新消息，都會出現在這裡。" /></Section>}
+        {rows.length ? <>{part("新的", fresh)}{part("過去 7 天", recent)}{part("更早", older)}</> : failed ? null : <Section><Note text="還沒有通知。有人推、回覆你的貼文或追蹤你，或是收藏的電影、影人有新消息，都會出現在這裡。" /></Section>}
         <Section hint="噓只顯示人數，不顯示是誰。電影、影展、公告這類推播只留這台裝置最近 30 天收到的（最多 50 則），存在裝置上。">
           {p ? <Item icon={st === "on" ? "🔔" : "🔕"} title="通知設定" right={st === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} /> : null}
           {kept ? <Item icon="🗑" title="清除這台的推播紀錄" chevron={false} onTap={async () => { await p.clearLog(); await this.ui.toast("已清除"); }} /> : null}
@@ -8315,7 +8322,7 @@ class App {
       );
     if (state !== "on")
       return (
-        <Section hint="開啟後，你收藏的片名會存在我們的伺服器上，用來判斷什麼時候通知你；有登入的話，也會記下這台裝置登入的帳號，有人回覆、追蹤你時才通知得到。隨時可以關閉，關閉時伺服器上的資料會一起刪掉。">
+        <Section hint="開啟後，你收藏的片名和影人會存在我們的伺服器上，用來判斷什麼時候通知你；有登入的話，也會記下這台裝置登入的帳號，有人回覆、追蹤你時才通知得到。隨時可以關閉，關閉時伺服器上的資料會一起刪掉。">
           <Item icon="🔔" title="開啟通知" subtitle={signedIn() ? "有人回覆、提到或追蹤你時；收藏的電影開放場次、上映、快下檔時" : n ? `目前收藏了 ${n} 部：開放場次、上映、快下檔、影展開始時通知` : "開放場次、上映、快下檔、影展開始時通知。先開著，之後收藏的片都會算進去"} chevron={false} />
           <button class="btn primary" data-perm="notify" onTap={async () => {
             try {
@@ -8406,6 +8413,9 @@ class App {
             ) : null}
           </> : null}
         </Section>
+        <Section title="收藏的影人" hint="算導演、監製、編劇和主要演員；老片重映不算。">
+          {kind("ppl")}
+        </Section>
         <Section title="影展">
           {kind("fest")}
           {kind("flist")}
@@ -8418,7 +8428,7 @@ class App {
           {kind("news")}
           {this.meMem && this.meMem.data.admin ? kind("admin") : null}
         </Section>
-        <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。晚上 11 點到早上 8 點不發通知，留到早上 8 點以後再送（有人回覆、追蹤你除外）。你收藏的片名存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
+        <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。晚上 11 點到早上 8 點不發通知，留到早上 8 點以後再送（有人回覆、追蹤你除外）。你收藏的片名和影人存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
           <Item icon="📨" title="傳一則測試通知" subtitle="確認這台裝置收得到" chevron={false} onTap={async () => { await this.ui.toast((await p.test()) ? "已送出，幾秒內應該會收到" : "送不出去，請關閉通知後重新開啟"); }} />
           {Date.now() - this.notifyOffAsk < 60e3 ? (
             <div class="nt-form">
@@ -12335,7 +12345,20 @@ class App {
     if (favP.some((x) => x.id === who.id)) this.settings.favPeople = favP.filter((x) => x.id !== who.id);
     else if (favP.length >= 200) { void this.ui.toast("收藏影人最多 200 位，請先取消幾位"); return; }
     else this.settings.favPeople = [...favP, { id: who.id, name: who.name, ...(who.orig ? { orig: who.orig } : {}), ...(who.img ? { img: who.img } : {}), at: Date.now() }];
-    saveSettings(this.settings);
+    saveSettings(this.settings); this.pushSync();
+    if ((this.settings.favPeople || []).some((x) => x.id === who.id)) this.pplTip();
+  }
+  /** 第一次在影人頁點愛心收藏：示範「有新片會通知你」（每台裝置一次；寫法照 peopleTip） */
+  pplTip(): void {
+    if (!IS_WEB || this.settings.pplTourSeen || this.tourRan) return;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      const doc = (globalThis as any).document, start = (globalThis as any).__tour;
+      if (this.settings.pplTourSeen || this.tourRan || this.stack.length !== depth || !doc || doc.querySelector(".dlg-wrap,.sh")) return;
+      if (typeof start !== "function" || !start(PPL_TOUR)) return;
+      this.tourRan = true;
+      this.settings.pplTourSeen = Date.now(); saveSettings(this.settings);
+    }, 700);
   }
   /** heart = 右邊放愛心（管理收藏影人頁）：點名字進影人頁，點愛心收藏或取消 */
   personRow(who: PersonHit, line?: string, heart = false): string {

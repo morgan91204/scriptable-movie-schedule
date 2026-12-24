@@ -217,7 +217,7 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
           if (c.ok) { cr = creditsOf(await c.json()); notePeople(fs, cr); }
         }
         const io = hit && hit.id ? await introAny(tmdbGet, hit.id, hit.overview, hit.original_language).catch(() => ({})) : {};
-        tmdb[f.id] = { p, en: hit ? String(hit.original_title || "").slice(0, 120) : "", o: io.t && !io.l ? io.t : "", ...(io.l ? { fo: io.t, fl: io.l } : {}), oq: 1, d: cr.director, c: cr.cast, ...(cr.producer ? { pr: cr.producer } : {}), ...(cr.writer ? { w: cr.writer } : {}), ...(cr.ids ? { i: cr.ids } : {}), ...(hit && hit.id ? { tm: Number(hit.id) } : {}), at: now, v: 5, ...(tt ? { tt } : {}) }; // tt = 驗證過的 IMDb 編號（上映後其他資料流程直接沿用）
+        tmdb[f.id] = { p, en: hit ? String(hit.original_title || "").slice(0, 120) : "", o: io.t && !io.l ? io.t : "", ...(io.l ? { fo: io.t, fl: io.l } : {}), oq: 1, d: cr.director, c: cr.cast, ...(cr.producer ? { pr: cr.producer } : {}), ...(cr.writer ? { w: cr.writer } : {}), ...(cr.ids ? { i: cr.ids } : {}), ...(hit && hit.id ? { tm: Number(hit.id), y: Number(String(hit.release_date || "").slice(0, 4)) || 0 } : {}), at: now, v: 5, ...(tt ? { tt } : {}) }; // tt = 驗證過的 IMDb 編號（上映後其他資料流程直接沿用）
       } catch (_) { /* 連線出錯：下次再查 */ }
       await new Promise((r) => setTimeout(r, 60));
     }
@@ -227,6 +227,13 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
     const rec = tmdb[f.id];
     if (!rec || rec.o || rec.oq || !rec.tm) continue;
     try { const io = await introAny(tmdbGet, rec.tm, ""); if (io.t && !io.l) rec.o = io.t; else if (io.t) { rec.fo = io.t; rec.fl = io.l; } rec.oq = 1; } catch (_) { /* 下次再問 */ }
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  // 這部片是哪一年推出的（y；TMDB 沒寫是 0）：影人新片通知用來分出老片重映（tools/notify.mjs）。舊紀錄沒有這一欄的補一次
+  if (TOKEN) for (const f of list) {
+    const rec = tmdb[f.id];
+    if (!rec || !rec.tm || rec.y !== undefined) continue;
+    try { rec.y = Number(String((await tmdbGet(`/movie/${rec.tm}`)).release_date || "").slice(0, 4)) || 0; } catch (_) { /* 下次再問 */ }
     await new Promise((r) => setTimeout(r, 60));
   }
   // 開眼電影頁的簡介（片商的中文文案）：TMDB 沒有中文簡介的片才讀。這一頁就是這部片自己的介紹頁（即將上映的片單從開眼來），不會配錯片。

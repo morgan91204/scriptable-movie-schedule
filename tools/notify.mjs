@@ -4,14 +4,17 @@
 //   fests：影展代碼 → { name, start, end }
 //     另外：r 上映日期、g 評分（i IMDb、t 番茄、p 爆米花）、f 這幾天有場次的特殊廳（IMAX、杜比…）、j 這幾天（今天和明天）有場次的影城編號
 //   up：還沒有場次、只知道上映日期的片（片名鍵 → { t, r }），給「上映前提醒」和「每週新片」用
+//   ppl：收藏影人的新片通知用。TMDB 電影編號 → { t 片名, k 片名鍵, r 上映日, i IMDb 編號, a 1 = 只知道哪一週, s 1 = 已上映／0 = 有場次還沒上映／沒有 = 還沒有場次, p 人物編號 }
+//     只放還沒上映、或上映 14 天內的新片（老片重映不放）；人只算導演、監製、編劇、演員表前 10 位
 //   fests 的 n：這個影展目前有幾部片（片單公布了沒）
 //   cs／cc：影城代碼與所在縣市；每部片的 i 是「今天有場次的影城」在 cs 裡的編號（給「只算某些縣市／收藏影城」用）
-// 用法：node tools/notify.mjs <上一份 notify.json> <這次的 festival.json> <輸出檔> [這次的 tw-near.json] [這次的 official.json] [這次的 upcoming.json]
+// 用法：node tools/notify.mjs <上一份 notify.json> <這次的 festival.json> <輸出檔> [這次的 tw-near.json] [這次的 official.json] [這次的 upcoming.json] [這次的 meta.json]
 import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
+import { atCodeOf, loadKnown } from "./film-id.mjs";
 
-const [prevPath, festPath, outPath = "notify.json", nearPath = "", officialPath = "", upcomingPath = ""] = process.argv.slice(2);
+const [prevPath, festPath, outPath = "notify.json", nearPath = "", officialPath = "", upcomingPath = "", metaPath = ""] = process.argv.slice(2);
 const mem = {};
 const built = buildSync({ stdin: { contents: 'export * from "./core"; export { setPlatform } from "./platform";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
@@ -85,5 +88,24 @@ for (const f of ((read(upcomingPath) || {}).films) || []) {
   if (!k || movies[k] || up[k] || !/^\d{4}-\d{2}-\d{2}$/.test(f.release || "") || f.release <= todayISO) continue;
   up[k] = { t: f.title, r: f.release, ...(f.approx ? { a: 1 } : {}) };
 }
-fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), cs, cc, cn, movies, up, fests }) + "\n");
-console.log(`通知資料：${Object.keys(movies).length} 部片（已上映 ${Object.values(movies).filter((m) => m.s).length}）、${Object.keys(fests).length} 個影展、${cs.length} 間影城有明細；檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);
+// 收藏影人的新片：照同一個認定查到的人物編號（meta.json 的 pe、upcoming.json 的 pi），不用名字
+let ppl = {};
+const upFile = read(upcomingPath), metaFile = read(metaPath);
+if (upFile && Array.isArray(upFile.films) && metaFile && metaFile.movies) {
+  const known = await loadKnown(core, ["meta", "upcoming", "official"]).catch(() => null);
+  const from = core.addDays(todayISO, -14);
+  /** 老片重映：片名寫明是重映、修復，推出三年以上，或這個編號兩年以前就在台灣上映過（前一年的不算：影展、試映也會先有票房紀錄，例《完美家庭風暴》） */
+  const rerun = (t, y, r, tt) => core.rerunByName(t) || (y > 0 && Number(r.slice(0, 4)) - y > 3) || (!!known && !!tt && known.byImdb(tt).years.some((k) => { const n = Number(String(k).split("|").pop()); return n > 0 && n <= Number(r.slice(0, 4)) - 2; }));
+  const addP = (tm, ids, t, r, y, tt, more) => {
+    if (!(tm > 0) || ppl[tm] || !Array.isArray(ids) || !/^\d{4}-\d{2}-\d{2}$/.test(r || "") || r < from || core.comboIs(t) || rerun(t, y, r, tt)) return;
+    const p = [...new Set([...(ids[0] || []), ...(ids[1] || []).slice(0, 10), ...(ids[2] || []), ...(ids[3] || [])])].filter((n) => n > 0);
+    if (p.length) ppl[tm] = { t, k: core.communityKey(t), r, ...(tt ? { i: tt } : {}), ...more, p };
+  };
+  for (const m of list) {
+    const e = metaFile.movies[core.normTitle(m.title)] || metaFile.movies[core.communityKey(m.title)], n = movies[core.communityKey(m.title)];
+    if (e && e.pe && e.im && e.pe.id === e.im.id && n) addP(e.pe.tm, e.pe.i, m.title, n.r, Number(e.im.year) || 0, e.im.id, { s: n.s });
+  }
+  for (const f of upFile.films) { const x = (upFile.tmdb || {})[atCodeOf(f.url)] || {}; if (f.release > todayISO) addP(f.tm, f.pi, f.title, f.release, x.y || 0, x.tt || "", f.approx ? { a: 1 } : {}); }
+} else ppl = prev.ppl || {}; // 這次少了一份資料：沿用上一次的，免得片子不見又出現、被當成新的
+fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), cs, cc, cn, movies, up, fests, ppl }) + "\n");
+console.log(`影人新片 ${Object.keys(ppl).length} 部；通知資料：${Object.keys(movies).length} 部片（已上映 ${Object.values(movies).filter((m) => m.s).length}）、${Object.keys(fests).length} 個影展、${cs.length} 間影城有明細；檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);

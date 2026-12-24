@@ -1,0 +1,142 @@
+// 宣傳圖、商店圖要用的手機畫面：打開正式網站（場次、電影、海報是真的、當天的），個人頁、社群、揪人看這些用虛構的示範帳號——
+// 對網頁伺服器的 /api/ 一律在這裡攔下來回假資料，不會寫進正式網站，也不會拍到真實片友的內容。給 tools/promo.mjs 用。
+import { createRequire } from "node:module";
+const req = createRequire(import.meta.url);
+export let chromium;
+for (const name of ["playwright-core", "playwright"]) { try { ({ chromium } = req(name)); break; } catch (_) {} }
+if (!chromium) throw new Error("找不到 playwright");
+export const launch = () => chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
+const DATA = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
+const H = 36e5, DAY = 24 * H, now = Date.now();
+const tpe = (t) => new Date(t + 8 * H).toISOString().slice(0, 10);
+const back = (n) => tpe(now - n * DAY);
+const key = (t) => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+export const W = 390, TOP = 54, HGT = 844 - TOP; // 內容區：手機畫面扣掉上面的狀態列（狀態列由 promo.mjs 照 iPhone、Android 各畫各的）
+
+/** 示範資料：片名用現在上映中、有海報的片；暱稱都是虛構的 */
+export async function demo() {
+  const get = async (f) => { const r = await fetch(DATA + f); if (!r.ok) throw new Error(f + " " + r.status); return r.json(); };
+  const [meta, a, b] = await Promise.all([get("meta.json"), get("showtimes.json"), get("official.json")]);
+  const st = { cinemas: { ...b.cinemas, ...a.cinemas } };
+  const count = new Map();
+  for (const c of Object.values(st.cinemas)) { const seen = new Set(); for (const d of Object.values(c.schedules || {})) for (const m of d) seen.add(m.title); for (const t of seen) count.set(t, (count.get(t) || 0) + 1); }
+  const infoOf = (t) => meta.movies[t] || meta.movies[key(t)];
+  const films = [...count].sort((a, b) => b[1] - a[1]).map(([t]) => t).filter((t) => infoOf(t) && infoOf(t).p && infoOf(t).im);
+  // 主角：放映影城最多、而且四種評分都有的那一部（評分格才不會有空的）
+  const star = films.findIndex((t) => { const x = infoOf(t).r || {}; return x.imdb && x.tmdb && x.tomato && x.popcorn && x.tomato.score >= 60; });
+  if (star > 0) films.unshift(...films.splice(star, 1));
+  const [A, B, C, D, E, F] = films, id = (t) => infoOf(t).im.id;
+  // 示範的揪人看用哪一間：前面的優先，要讀得到那部片接下來幾天的場次
+  const next = [1, 2, 3, 4, 5, 6, 7].map((n) => tpe(now + n * DAY));
+  const cid = ["vscinemas-xinyi", "vscinemas-jingzhan", "showtimes-xinxin", ...Object.keys(st.cinemas)].find((c) => st.cinemas[c] && next.some((d) => ((st.cinemas[c].schedules || {})[d] || []).some((m) => m.title === A)));
+  if (!cid) throw new Error("找不到示範用的場次：" + A);
+  const xinyi = st.cinemas[cid];
+  // 揪人看：下一個有場次的週六，同一部片挑三場
+  const day = next.filter((d) => (xinyi.schedules[d] || []).some((m) => m.title === A)).sort((a, b) => (new Date(b).getUTCDay() === 6) - (new Date(a).getUTCDay() === 6))[0];
+  const all = day ? xinyi.schedules[day].find((m) => m.title === A).versions.flatMap((v) => v.times.map((t) => ({ t, v: v.label }))).filter((x) => x.t > "11:00" && x.t < "21:30").sort((a, b) => a.t.localeCompare(b.t)).filter((x, i, l) => !i || l[i - 1].t !== x.t) : [];
+  const shows = [0.1, 0.5, 0.9].map((p) => all[Math.floor(p * all.length)]).filter(Boolean).map((x) => { const s = Date.parse(`${day}T${x.t}:00+08:00`); return { c: cid, d: day, t: x.t, f: A, v: x.v, s, e: s + 2.6 * H, i: id(A) }; });
+  const U = { me: { name: "小企鵝", color: "teal", emoji: "🐧" }, a: { name: "阿哲", color: "orange", emoji: "🦊" }, b: { name: "小美", color: "pink", emoji: "🐱" }, c: { name: "電影兔", color: "purple", emoji: "🍿" } };
+  const row = (t, s, ago, more = {}) => ({ k: key(t), title: t, fid: infoOf(t) ? id(t) : undefined, s, x: "", sp: 0, seen: back(ago), at: now - ago * DAY, loc: "c|台北信義威秀影城", how: ["cinema"], ...more });
+  const mine = [
+    row(A, 9, 1, { x: "沙漠的聲音一出來整個人就被吸進去，值得挑最大的銀幕看。", pn: 1, w: [U.a], gn: 1 }),
+    row(B, 8, 4, { pn: 1, x: "笑著笑著就哭了，看完在位子上坐到字幕跑完。", w: [U.b] }), row(C, 7, 12, { loc: "c|台北京站威秀影城" }), row(D, 8, 26, { pn: 1, x: "節奏很好，兩個多小時一下就過了。", vn: 2 }),
+    row(E, 9, 40, { w: [U.a, U.b] }), row(F, 7, 47, { loc: "c|誠品電影院" }), ...films.slice(6, 16).map((t, i) => row(t, [8, 6, 9, 7, 8, 10, 7, 8, 6, 9][i], 58 + i * 26)),
+  ];
+  const feed = [
+    row(A, 10, 0, { at: now - 12 * 6e4, by: U.a, x: "第一場就去看了，配樂一下就起雞皮疙瘩。", lk: { id: 1, n: 12, my: 1, who: ["小美"], c: 3 }, w: [U.c] }),
+    row(B, 8, 1, { at: now - 2 * H, by: U.b, x: "跟朋友一起看，走出影廳還在討論最後那場戲。", lk: { id: 2, n: 8, c: 2 }, loc: "c|台北京站威秀影城" }),
+    row(E, 9, 1, { at: now - 5 * H, by: U.c, x: "畫面好漂亮，會想再看一次。", lk: { id: 3, n: 5, c: 1 } }),
+  ];
+  const user = { ...U.me, bio: "一週看一部，最喜歡坐第五排。", pub: true, code: "abc1234", inv: 4 };
+  const counts = { films: mine.length, notes: 9, following: 24, followers: 31, gifts: 6, giftsPub: 1 };
+  const g = (d) => now - d * DAY;
+  const social = {
+    me: { user, counts, unread: 0 }, mine: { list: mine }, feed: { list: feed, following: 24, more: false, sug: [] }, profile: { user, counts, list: mine },
+    // 徽章不暴雷（使用者定的，2026-12-24）：宣傳圖上都是還沒拿到的樣子，暱稱旁邊也不放
+    badges: { n: 0, got: [], nu: [], show: "", nth: {}, gat: {}, box: 1, since: "2026-11", mgot: [], mon: { m: "2027-01", th: "start", need: 2, n: 0, soon: 1, f: [] } },
+    "year-top": { list: [A, E, B].map(key), at: now, tops: {} }, activity: { list: [] }, gifts: { list: [] }, streams: { map: {} }, "invite-who": { n: 4 }, invite: { code: "abc1234", n: 4, goal: 10, theme: 3, mem: 0, list: [] },
+    "meet-mine": { list: [] }, notes: { notes: [], reported: [] }, entry: { entry: null },
+    "meet-get": { id: "Demo123456", by: { ...U.me }, shows, note: "看完去吃火鍋", pick: -1, own: 1, me: U.me.name, max: 20, ans: [{ id: 1, name: "阿哲", picks: [0, 1], user: U.a }, { id: 2, name: "小美", picks: [1], user: U.b }, { id: 3, name: "大頭", picks: [1, 2] }] },
+  };
+  const watch = films.slice(1, 9).map((t, i) => ({ key: key(t), title: t, fid: id(t), at: now - i * H }));
+  return { films, social, watch, shows, id };
+}
+export const settings = (d, more = {}) => ({
+  favorites: ["vscinemas-xinyi", "vscinemas-jingzhan", "eslite", "showtimes-xinxin", "spot-hs"], ads: 10, homeRail: "hot", railIntro: now, watch: d.watch, favMovies: d.watch.slice(0, 6), favTab: "m", installSeen: true, installOff: true, notifyAsked: 1, notifyNudgeOff: true, logSeen: "9999", noticeSeen: now,
+  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "box", "card", "fav", "invite", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1])), ...more,
+});
+/** 開一頁：inn = 用示範帳號登入 */
+export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: scheme, locale: "zh-TW", timezoneId: "Asia/Taipei", hasTouch: true });
+  await ctx.route((u) => u.pathname.startsWith("/api/") && !/^\/api\/(fetch|version|data-status)/.test(u.pathname) && u.origin === new URL(site).origin, (r) => {
+    const op = new URL(r.request().url()).pathname.replace(/^\/api\/(social\/)?/, "");
+    let out = d.social[op] || {};
+    const m = (() => { try { return JSON.parse(r.request().postData() || "{}").m; } catch (_) { return ""; } })();
+    if (m && op === "mine") out = { list: out.list.filter((e) => e.k === m), one: 1 };
+    if (m && op === "entry") out = { entry: d.social.mine.list.find((e) => e.k === m) || null };
+    return r.fulfill({ json: { ok: true, ...out } });
+  });
+  await ctx.route((u) => /cloudflareinsights/.test(u.host), (r) => r.abort());
+  await ctx.route((u) => /movie-ratings/.test(u.host), (r) => (r.request().method() === "GET" ? r.continue() : r.fulfill({ json: { ok: true } })));
+  await ctx.addInitScript(([s, inn]) => {
+    try {
+      sessionStorage.setItem("ms:twa", "1");
+      if (!localStorage.getItem("movie-schedule:settings")) localStorage.setItem("movie-schedule:settings", JSON.stringify(s));
+      if (inn) { localStorage.setItem("ms:sync-token", "0".repeat(64)); localStorage.setItem("ms:sync-name", "小企鵝"); }
+    } catch (_) {}
+  }, [settings(d, set), inn]);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(25000);
+  await page.goto(site + url);
+  await page.addStyleTag({ url: "/fonts/nst.css" });
+  await page.addStyleTag({ content: `:root,html,body{--font:"Noto Sans TC"!important}*{font-family:"Noto Sans TC","Noto Color Emoji"!important}::-webkit-scrollbar{display:none}` });
+  return page;
+}
+export const settle = async (page, ms = 1500) => { await page.waitForLoadState("networkidle", { timeout: 9000 }).catch(() => {}); await page.waitForTimeout(ms); };
+export const tab = async (page, label) => { // 剛打開、還在讀的時候點了可能沒反應：等首頁畫好再點，沒換過去就再點一次
+  await page.locator("#root .item").first().waitFor();
+  const b = page.locator(".tabbar button").filter({ hasText: label }).first();
+  for (let i = 0; i < 4; i++) {
+    await page.waitForTimeout(1200); await b.click(); await page.waitForTimeout(1200);
+    if (await b.evaluate((e) => e.classList.contains("on") || e.getAttribute("aria-current") === "page" || e.getAttribute("aria-selected") === "true")) return;
+  }
+  throw new Error("換不到頁籤：" + label);
+};
+/** 思源黑體沒載到就停：雲端的電腦沒有蘋方，會退回很醜的替代字；沒載完的圖也等一下 */
+export async function ready(page) {
+  const bad = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const out = new Set();
+    for (const c of new Set(document.body.innerText.replace(/\s/g, ""))) if (/\p{Script=Han}/u.test(c)) for (const w of [400, 600, 700]) if (!(await document.fonts.load(`${w} 16px "Noto Sans TC"`, c).catch(() => [])).length) out.add(c);
+    const vis = [...document.images].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+    await Promise.race([Promise.all(vis.map((i) => i.decode().catch(() => 0))), new Promise((k) => setTimeout(k, 6000))]);
+    return [...out];
+  });
+  if (bad.length) throw new Error("思源黑體沒載到：" + bad.join(""));
+}
+const top = (page, sel, off = 60) => page.evaluate(([sel, off]) => { const e = document.querySelector(sel); if (e) { const y = window.scrollY + e.getBoundingClientRect().top - off; window.scrollTo(0, y); } }, [sel, off]);
+/** 每一張畫面怎麼走到 */
+export const SHOTS = {
+  home: { set: {}, inn: true, go: async (p) => { await p.locator(".fc,.item,.fav-c").first().waitFor(); } },
+  movies: { go: async (p) => { await tab(p, "電影"); await p.locator(".item .title").nth(4).waitFor(); await settle(p); await p.evaluate(() => window.scrollTo(0, 180)); } },
+  film: { url: (d) => "/?m=" + encodeURIComponent(d.films[0]), go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 3000); await p.addStyleTag({ content: ".cm{display:none!important}" }); await p.evaluate(() => window.scrollTo(0, 0)); } }, // 片刻評分剛上映時只有一兩個人評，不放進宣傳圖（也不編數字）
+  times: { url: (d) => "/?m=" + encodeURIComponent(d.films[0]), go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 3000); await top(p, "#times"); } },
+  cinema: { url: () => "/?c=vscinemas-xinyi", go: async (p) => { await settle(p, 4000); } },
+  boxoffice: { go: async (p) => { await tab(p, "電影"); await p.getByText("週次票房", { exact: true }).first().click(); await settle(p, 3000); await p.evaluate(() => window.scrollTo(0, 395)); } },
+  stub: { inn: true, go: async (p, d) => { await tab(p, "個人頁"); await settle(p, 2000); await p.locator("button,.item").filter({ hasText: d.films[0] }).last().click(); await settle(p, 1500); await p.locator(".item").filter({ hasText: "跟 阿哲" }).first().click(); await settle(p, 1000); await p.getByText("下載紀念票", { exact: true }).first().click(); await settle(p, 4000); } },
+  soon: { url: () => "/?tab=soon", go: async (p) => { await p.locator(".item .title").nth(3).waitFor(); await settle(p); await p.evaluate(() => window.scrollTo(0, 120)); } },
+  meet: { url: () => "/?mt=Demo123456", inn: true, go: async (p) => { await settle(p, 3000); } },
+  diary: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 2500); await p.evaluate(() => { const t = [...document.querySelectorAll("#root .sec-title, #root .item")].find((e) => /^\d{4} 年 \d+ 月/.test(e.textContent)); if (t) window.scrollTo(0, window.scrollY + t.getBoundingClientRect().top - 66); }); } },
+  social: { inn: true, go: async (p) => { await tab(p, "社群"); await settle(p, 2500); } },
+  badges: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1000); await p.locator("[aria-label^=徽章收藏盒]").first().click(); await settle(p, 2500); await p.evaluate(() => { for (const c of document.querySelectorAll(".bx-all .bx-s")) { const s = c.querySelector("small"), b = c.querySelector("b"); if (s && /^1\/1 /.test(s.textContent)) { b.textContent = "1 月"; s.textContent = "1/1 揭曉主題"; } } }); } }, // 1 月的主題也不先講
+  year: { url: () => "/?tab=year", inn: true, go: async (p) => { await settle(p, 7000); await p.evaluate(() => window.scrollTo(0, 100)); } },
+  watch: { inn: true, go: async (p) => { await settle(p, 500); await p.getByText("待看清單", { exact: true }).first().click(); await settle(p, 2500); } },
+};
+export async function shoot(browser, d, site, name) {
+  const s = SHOTS[name], page = await open(browser, d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: s.set });
+  try {
+    await s.go(page, d); await settle(page, 1200); await ready(page); await page.waitForTimeout(400);
+    const n = name === "home" ? ((await page.evaluate(() => document.body.innerText)).match(/全台 (\d+) 間/) || [])[1] : "";
+    return { png: await page.screenshot(), n };
+  } finally { await page.context().close(); }
+}
