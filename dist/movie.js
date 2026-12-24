@@ -1,13 +1,17 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-2001
+// @movie-schedule-app 電影行程 v2026.12.24-2016
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
 var current = null;
 function setPlatform(p) {
   current = p;
+}
+function platform() {
+  if (!current) throw new Error("platform 尚未設定");
+  return current;
 }
 
 // src/at-list.ts
@@ -3039,6 +3043,13 @@ function stripSync(){var hs=document.querySelectorAll('.hwk-row');for(var h=0;h<
 // 清單底下的「自動載入更多」：快滑到它（還差 900px）就自動觸發一次，不用使用者按
 var moreSeen=null;function autoMore(){var el=document.querySelector('.auto-more');if(!el||!window.IntersectionObserver)return;if(moreSeen)moreSeen.disconnect();
   moreSeen=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting&&!es[i].target.dataset.fired){es[i].target.dataset.fired='1';es[i].target.click();}},{root:window.__box,rootMargin:'900px 0px'});moreSeen.observe(el);}
+// 動態滑到的貼文記成「看過」（露出一半、停 0.6 秒以上才算；只記有沒有滑到，不記看多久）
+var feedIO=null,feedT=new Map();function feedLook(){if(feedIO){feedIO.disconnect();feedIO=null}feedT.forEach(function(t){clearTimeout(t)});feedT.clear();
+  var a=document.querySelectorAll('[data-seen]');if(!a.length||!window.IntersectionObserver||!window.__feedSeen)return;
+  feedIO=new IntersectionObserver(function(es){es.forEach(function(e){var el=e.target,on=e.isIntersecting&&(e.intersectionRatio>=.5||e.intersectionRect.height>=innerHeight*.4);
+    if(!on){clearTimeout(feedT.get(el));feedT.delete(el);return}
+    if(!feedT.has(el))feedT.set(el,setTimeout(function(){if(document.hidden){feedT.delete(el);return}window.__feedSeen((el.dataset.seen||'').split(' '));if(feedIO)feedIO.unobserve(el)},600))})},{root:window.__box||null,threshold:[0,.25,.5]});
+  for(var i=0;i<a.length;i++)feedIO.observe(a[i])}
 // 資料列右邊的內容（發行公司、票房）一行放不下時：字體一點一點縮小到放得下為止（最小 10px；再放不下才換行）
 // 清單的片名最多兩行：放不下時字體一點一點縮小到放得下（最小 12px）；還是放不下就放寬到三行
 function fitTitles(){var a=document.querySelectorAll('.item:not(.kv) .title');for(var i=0;i<a.length;i++){var el=a[i],size=16;el.style.fontSize='';el.style.webkitLineClamp='';
@@ -3143,7 +3154,7 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   gwHold();
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  gwBack();stripSync();leadSync();autoMore();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
+  gwBack();stripSync();leadSync();autoMore();feedLook();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}
@@ -3492,9 +3503,12 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24v",
+    id: "2026-12-24w",
     date: "2026/12/24",
     items: [
+      { kind: "better", text: "社群「為你推薦」重新調整排序：留言多的貼文、跟你看過同樣片的片友排前面，剛寫好還沒人回的貼文也有機會被看到；滑到過的才算看過" },
+      { kind: "new", text: "貼文右上角的「⋯」可以選「少看」某位片友，「為你推薦」就會少出現他的貼文，對方不會知道。想取消到設定的「少看的片友」" },
+      { kind: "better", text: "同一則貼文短時間內有好幾個人回覆，手機通知會合成一則，不再一直響；開了鈴鐺的片友連續發文也一樣" },
       { kind: "new", text: "Android App 換成獨立的 App：通知上不再有網址，電影、社群、公告可以在手機的通知設定裡分開關；分享的圖片可以直接存進相簿。更新後第一次打開，會問要不要把原本的收藏、設定和登入帶過來" },
       { kind: "new", text: "收藏的演員、導演、編劇有新片要在台灣上映時會通知你，上映時再通知一次。要先開啟通知，不想收到可以到「通知設定」關掉" },
       { kind: "new", text: "首頁的「我的收藏」直接看得到內容：影城、電影、影人、發行商上面切換，電影是一排海報、影人是一排照片，不用再一層一層點開" },
@@ -4126,6 +4140,30 @@ var THEMES = [
 var PICS = [...BADGES.map((b) => b.id), ...THEMES.map((t) => t.id)];
 
 // src/main.tsx
+var SEEN_MAX = 400;
+var SEEN_DAYS = 15;
+var seenRead = () => {
+  try {
+    const o = JSON.parse(platform().cacheGet("feed-seen.json") || "{}");
+    return o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  } catch (_) {
+    return {};
+  }
+};
+globalThis.__feedSeen = (marks) => {
+  const o = seenRead(), now = Date.now();
+  let add = false;
+  for (const m of marks) if (m && !o[m]) {
+    o[m] = now;
+    add = true;
+  }
+  if (!add) return;
+  const keep = Object.keys(o).filter((k) => now - o[k] < SEEN_DAYS * 864e5).sort((a, b) => o[b] - o[a]).slice(0, SEEN_MAX);
+  try {
+    platform().cacheSet("feed-seen.json", JSON.stringify(Object.fromEntries(keep.map((k) => [k, o[k]]))));
+  } catch (_) {
+  }
+};
 setPlatform(globalThis.__webPlatform || scriptablePlatform);
 if (true) {
   const a = new Alert();

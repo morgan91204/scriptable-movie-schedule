@@ -2774,6 +2774,13 @@ function stripSync(){var hs=document.querySelectorAll('.hwk-row');for(var h=0;h<
 // 清單底下的「自動載入更多」：快滑到它（還差 900px）就自動觸發一次，不用使用者按
 var moreSeen=null;function autoMore(){var el=document.querySelector('.auto-more');if(!el||!window.IntersectionObserver)return;if(moreSeen)moreSeen.disconnect();
   moreSeen=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting&&!es[i].target.dataset.fired){es[i].target.dataset.fired='1';es[i].target.click();}},{root:window.__box,rootMargin:'900px 0px'});moreSeen.observe(el);}
+// 動態滑到的貼文記成「看過」（露出一半、停 0.6 秒以上才算；只記有沒有滑到，不記看多久）
+var feedIO=null,feedT=new Map();function feedLook(){if(feedIO){feedIO.disconnect();feedIO=null}feedT.forEach(function(t){clearTimeout(t)});feedT.clear();
+  var a=document.querySelectorAll('[data-seen]');if(!a.length||!window.IntersectionObserver||!window.__feedSeen)return;
+  feedIO=new IntersectionObserver(function(es){es.forEach(function(e){var el=e.target,on=e.isIntersecting&&(e.intersectionRatio>=.5||e.intersectionRect.height>=innerHeight*.4);
+    if(!on){clearTimeout(feedT.get(el));feedT.delete(el);return}
+    if(!feedT.has(el))feedT.set(el,setTimeout(function(){if(document.hidden){feedT.delete(el);return}window.__feedSeen((el.dataset.seen||'').split(' '));if(feedIO)feedIO.unobserve(el)},600))})},{root:window.__box||null,threshold:[0,.25,.5]});
+  for(var i=0;i<a.length;i++)feedIO.observe(a[i])}
 // 資料列右邊的內容（發行公司、票房）一行放不下時：字體一點一點縮小到放得下為止（最小 10px；再放不下才換行）
 // 清單的片名最多兩行：放不下時字體一點一點縮小到放得下（最小 12px）；還是放不下就放寬到三行
 function fitTitles(){var a=document.querySelectorAll('.item:not(.kv) .title');for(var i=0;i<a.length;i++){var el=a[i],size=16;el.style.fontSize='';el.style.webkitLineClamp='';
@@ -2878,7 +2885,7 @@ window.__render=function(html,to){var y=window.scrollY,root=document.getElementB
   gwHold();
   if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  gwBack();stripSync();leadSync();autoMore();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
+  gwBack();stripSync();leadSync();autoMore();feedLook();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}

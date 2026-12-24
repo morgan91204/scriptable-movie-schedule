@@ -1,6 +1,6 @@
 import { meetSweep } from "./meet.js";
 import { monthPushLine } from "./month.js";
-import { social, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
+import { social, holdFlush, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -1314,8 +1314,24 @@ export class PushHub {
   }
   /** 計時器：上一輪到上限還沒送完的，接著送下一輪（見 run 最後面） */
   async alarm() {
-    try { if (await this.state.storage.get("bc:job")) { await this.broadcastStep(); return; } } catch (_) {}
-    try { await this.run(true); } catch (_) {}
+    // 計時器只有一個，三件事共用：推播合併到期、公告還沒送完、上一輪還沒送完。一次執行對外連線有上限，所以合併的有送出去就先停，一秒後再做別的
+    const st = this.state.storage;
+    let next = 0;
+    try {
+      const h = await holdFlush(this, st.sql);
+      next = h.next;
+      if (h.sent && ((await st.get("bc:job")) || (await st.get("rq")))) { await this.wakeAt(Date.now() + 1000); return; }
+    } catch (_) {}
+    try {
+      if (await st.get("bc:job")) await this.broadcastStep();
+      else if (await st.get("rq")) await this.run(true);
+    } catch (_) {}
+    if (next) await this.wakeAt(Math.max(next, Date.now() + 1000)).catch(() => {});
+  }
+  /** 計時器設在 t；已經設了更早的就不動 */
+  async wakeAt(t) {
+    const cur = await this.state.storage.getAlarm();
+    if (!cur || cur > t) await this.state.storage.setAlarm(t);
   }
   // ── 站長公告：管理員發一則通知給開了通知、而且沒關掉「站長公告」的裝置 ──
   // 一次執行只能對外連幾十次，所以分批送：記下「送到哪一台」，用計時器一秒後接著送下一批。
@@ -1673,7 +1689,8 @@ export class PushHub {
   /** chained = 是計時器接著跑的下一輪（不是整點排程那一次） */
   async run(chained = false) {
     if (!chained) { try { meetSweep(this.state.storage.sql); } catch (_) {} } // 揪人看電影：最後一場過後 7 天的整筆刪掉（夜間也刪）
-    const flushed = await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
+    const held0 = chained ? 0 : await holdFlush(this, this.state.storage.sql).then((x) => x.sent, () => 0); // 合併的推播：平常由計時器送，這裡是備援
+    const flushed = held0 + await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
     const h = hourTPE(), today = todayTPE();
     const alertUsed = chained ? 0 : await this.usageAlert().catch(() => 2); // 用量提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
     // 夜間不發（使用者定的規範）：晚上 11 點到早上 8 點（台灣時間），收藏、影展、每週新片這些先不判斷，條件留著，8 點以後那一輪照常送；

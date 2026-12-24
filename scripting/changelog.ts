@@ -4,9 +4,12 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-24v",
+    id: "2026-12-24w",
     date: "2026/12/24",
     items: [
+      { kind: "better", text: "社群「為你推薦」重新調整排序：留言多的貼文、跟你看過同樣片的片友排前面，剛寫好還沒人回的貼文也有機會被看到；滑到過的才算看過" },
+      { kind: "new", text: "貼文右上角的「⋯」可以選「少看」某位片友，「為你推薦」就會少出現他的貼文，對方不會知道。想取消到設定的「少看的片友」" },
+      { kind: "better", text: "同一則貼文短時間內有好幾個人回覆，手機通知會合成一則，不再一直響；開了鈴鐺的片友連續發文也一樣" },
       { kind: "new", text: "Android App 換成獨立的 App：通知上不再有網址，電影、社群、公告可以在手機的通知設定裡分開關；分享的圖片可以直接存進相簿。更新後第一次打開，會問要不要把原本的收藏、設定和登入帶過來" },
       { kind: "new", text: "收藏的演員、導演、編劇有新片要在台灣上映時會通知你，上映時再通知一次。要先開啟通知，不想收到可以到「通知設定」關掉" },
       { kind: "new", text: "首頁的「我的收藏」直接看得到內容：影城、電影、影人、發行商上面切換，電影是一排海報、影人是一排照片，不用再一層一層點開" },

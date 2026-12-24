@@ -38,6 +38,7 @@ export interface Settings {
   giftSort?: string; // 特典收藏的排法（GIFT_SORTS 的 id）
   meetTourSeen?: number; // 揪人看的示範看過了
   meetFilmTourSeen?: number; // 電影頁分享選單「揪人看」的示範看過了
+  lessTourSeen?: number; // 看過「少看這位片友」的示範了（每台裝置一次）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
   boxTourSeen?: number; // 看過「徽章收藏盒」的示範了（每台裝置一次）

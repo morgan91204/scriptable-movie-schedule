@@ -313,6 +313,10 @@ const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
   { sel: ".fav.share", title: "對話框可以自己寫", text: "圖上的對話框可以帶你這部片的貼文，也可以留白，到限時動態再寫字上去。" },
 ];
+/** 社群「為你推薦」：少看某位片友的示範 */
+const LESS_TOUR = [
+  { sel: ".po[data-seen] .po-dots", tap: 1, title: "可以少看某位片友", text: "在這裡選「少看」，「為你推薦」就會少出現他的貼文。對方不會知道。" },
+];
 /** 記一筆的示範 */
 const RECORD_TOUR = [
   { sel: ".lg-score", title: "四樣都選填", text: "分數、這次看過、貼文、特典，可以只記一樣。" },
@@ -438,6 +442,27 @@ const NEWS_AUDS: [string, [string, string][]][] = [["全部", [["all", "所有�
 const newsAud = (id: string): string => { for (const [, items] of NEWS_AUDS) for (const [k, label] of items) if (k === id) return label; return ""; };
 /** 對象單獨出現（沒有分組標題）時的完整說法 */
 const newsAudFull = (id: string): string => ({ diary: "看過有紀錄的人", empty: "看過還沒有紀錄的人", year: "年度回顧有內容的人", new: "還沒有年度回顧的人" } as Record<string, string>)[id] || newsAud(id) || id;
+/** 動態「滑到過哪些」：只存在這台手機（feed-seen.json，最多 400 筆、15 天），打開「為你推薦」時把短代號帶給伺服器比對，伺服器不存。
+ *  代號的算法跟 web/social.js 的 feedMark 一樣；畫面滑到由 src/ui.ts 的 feedLook 認 */
+const SEEN_MAX = 400, SEEN_DAYS = 15;
+const feedMark = (e: DiaryEntry): string => {
+  let h = 2166136261;
+  for (const c of [...`${e.by ? e.by.name : ""}\n${e.k}\n${e.at}`]) h = Math.imul(h ^ c.codePointAt(0)!, 16777619) >>> 0;
+  return h.toString(36);
+};
+const feedMarks = (es: DiaryEntry[]): string => es.map(feedMark).join(" ");
+const seenRead = (): Record<string, number> => { try { const o = JSON.parse(platform().cacheGet("feed-seen.json") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (_) { return {}; } };
+/** 10 分鐘內才滑到的不算：同一次使用裡重新整理，剛看到的不會馬上沉下去 */
+const feedSeen = (): string[] => { const o = seenRead(), t = Date.now() - 10 * 60e3; return Object.keys(o).filter((k) => o[k] < t).sort((a, b) => o[b] - o[a]).slice(0, SEEN_MAX); };
+(globalThis as any).__feedSeen = (marks: string[]) => {
+  const o = seenRead(), now = Date.now();
+  let add = false;
+  for (const m of marks) if (m && !o[m]) { o[m] = now; add = true; }
+  if (!add) return;
+  const keep = Object.keys(o).filter((k) => now - o[k] < SEEN_DAYS * 864e5).sort((a, b) => o[b] - o[a]).slice(0, SEEN_MAX);
+  try { platform().cacheSet("feed-seen.json", JSON.stringify(Object.fromEntries(keep.map((k) => [k, o[k]])))); } catch (_) {}
+};
+
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -1865,6 +1890,7 @@ class App {
       <>
         {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都能看你的個人頁、追蹤你" : "只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
         {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="推薦片友" subtitle="在「為你推薦」看到可能想追蹤的片友" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
+        {u ? <Item icon="👤" title="少看的片友" subtitle="在「為你推薦」少出現的片友" onTap={() => { this.lessMem = null; this.go(() => this.lessView(), "讀取中…"); }} /> : null}
         {u ? <Item icon="🚫" title="封鎖名單" subtitle="封鎖的片友看不到你的個人頁、不能追蹤你" onTap={() => { this.blocksMem = null; this.go(() => this.blocksView(), "讀取中…"); }} /> : null}
         {u && !u.hidden && Date.now() - this.pubAsk < 60e3 ? this.dialog({
           title: u.pub ? "改成不公開？" : "公開個人頁？",
@@ -3906,6 +3932,35 @@ class App {
     else await this.ui.toast(on ? `已封鎖${name}` : `已解除封鎖${name}`);
     return true;
   }
+  /** 少看這位片友：只影響自己的「為你推薦」（追蹤的往後排、沒追蹤的不推薦），對方不會知道。提示可以按「復原」，之後在「設定 → 少看的片友」取消 */
+  async lessSet(name: string, on: boolean, undo = true): Promise<boolean> {
+    try { await social("less", { name, on }); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); return false; }
+    this.feedMem = null; this.fcEntry = null; this.lessMem = null;
+    if (on && undo) this.ui.toastAct(`「為你推薦」會少出現${name}`, "復原", () => { this.lessSet(name, false, false).then(() => this.ui.refresh()).catch(() => undefined); });
+    else await this.ui.toast(on ? `「為你推薦」會少出現${name}` : `已取消少看${name}`);
+    return true;
+  }
+  lessMem: { name: string; color: string; emoji?: string; ph?: string; at: number }[] | null = null;
+  /** 設定 → 帳號與隱私 → 少看的片友 */
+  async lessView(): Promise<string> {
+    let failed = "";
+    if (!this.lessMem) try { this.lessMem = (await social<{ list: NonNullable<App["lessMem"]> }>("lesses", {})).list || []; } catch (e) { failed = String((e as Error)?.message || e); }
+    const list = this.lessMem || [];
+    return (
+      <Page title="少看的片友" subtitle={list.length ? `${list.length} 位片友` : undefined} onBack={() => this.back()}>
+        {failed ? <Note kind="warn" text={failed} /> : list.length ? (
+          <Section hint="「為你推薦」會少出現他們的貼文，「追蹤中」照舊。對方不會知道。">
+            {list.map((x) => (
+              <div class="item">
+                <span class="us-main">{this.avatar(x)}<span class="us-two"><span class="us-name">{esc(x.name)}</span><span class="us-sub">{esc(noteDate(x.at))} 選的</span></span></span>
+                <button class="us-follow on" onTap={async () => { if (await this.lessSet(x.name, false)) this.lessMem = list.filter((y) => y.name !== x.name); }}>取消</button>
+              </div>
+            ))}
+          </Section>
+        ) : <Section><Note text="還沒有。在貼文右上角的「⋯」可以選「少看」某位片友。" /></Section>}
+      </Page>
+    );
+  }
   blocksMem: { name: string; color: string; emoji?: string; ph?: string; at: number }[] | null = null;
   /** 設定 → 隱私 → 封鎖名單 */
   async blocksView(): Promise<string> {
@@ -5368,7 +5423,7 @@ class App {
     const by = e.by!, lk = e.lk;
     const a = agoLabel(e.at), ago = /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a;
     return (
-      <article class="po po-mini">
+      <article class="po po-mini" data-seen={e.mine ? undefined : feedMarks([e])}>
         {e.why ? <div class="po-why">推薦・{esc(e.why)}</div> : null}
         <div class="pm-row">
           <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={() => this.go(() => this.profileView(by.name), "讀取個人頁…")}>{this.avatar(by)}</button>
@@ -5396,7 +5451,7 @@ class App {
       const names = es.map((e) => e.by!.name);
       const head = names.length > 2 ? `${names.slice(0, 2).join("、")} 等 ${names.length} 人看了` : `${names.join("、")} 看了`;
       return (
-        <article class="po po-grp">
+        <article class="po po-grp" data-seen={feedMarks(es)}>
           <div class="po-hd"><span class="pg-faces">{es.slice(0, 3).map((e) => this.avatar(e.by!)).join("")}</span><div class="po-who"><b class="pg-head">{esc(head)}</b><em>{esc(ago)}</em></div></div>
           <button class="po-film" aria-label={`《${e0.title}》`} onTap={() => this.openTitle(e0.title, e0.fid)}>{poster(e0)}<span class="po-fi"><b>{esc(e0.title)}</b></span></button>
           <div class="pg-list">{es.map((e) => <button class="pg-it" onTap={() => this.go(() => this.profileView(e.by!.name), "讀取個人頁…")}>{this.avatar(e.by!)}<span>{esc(e.by!.name)}</span>{e.s ? <b class={"nt-score " + ratingTier("imdb", e.s)}>{e.s} 分</b> : <em>看過</em>}</button>).join("")}</div>
@@ -5406,7 +5461,7 @@ class App {
     }
     const by = e0.by!;
     return (
-      <article class="po po-grp">
+      <article class="po po-grp" data-seen={feedMarks(es)}>
         <div class="po-hd">
           <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={() => this.go(() => this.profileView(by.name), "讀取個人頁…")}>{this.avatar(by)}</button>
           <div class="po-who"><b class="pg-head">{esc(by.name)} 評了 {es.length} 部</b><em>{esc(ago)}</em></div>
@@ -5456,7 +5511,7 @@ class App {
     const anon = !!e.mine && this.mineAnon(e.priv);
     const asNote = { id: (lk && lk.id) || 0, x: e.x || "", sp: 0, s: e.s, at: e.at, by: e.by, mine: e.mine } as ReviewNote;
     return this.postCardU({
-      mark: `f:${e.k}:${by.name}`, why: e.why,
+      mark: `f:${e.k}:${by.name}`, why: e.why, seen: e.mine ? undefined : feedMarks([e]),
       by, f1: !!e.f1, mine: !!e.mine, anon, at: e.at, ed: !!(e.ed && e.x), sp: !!(e.sp && e.x), s: e.s,
       film: { title: e.title, fid: e.fid, thumb },
       meta: this.viewMeta(e, { bare: true, untag: tagged ? untag : undefined }),
@@ -5639,6 +5694,7 @@ class App {
     return (
       <>
         {o.reported ? <span>{flag}已經檢舉過了</span> : <button onTap={async (v: Record<string, string>) => { shut(v); const n = await find(); if (n) this.go(() => this.reportView(o.title, n)); }}>{flag}檢舉</button>}
+        {o.by && signedIn() ? <button onTap={async (v: Record<string, string>) => { shut(v); await this.lessSet(o.by!.name, true); }}>{ic('<circle cx="12" cy="12" r="9" /><path d="M8 12h8" />')}少看 {esc(o.by.name)}</button> : null}
         {o.by && signedIn() ? <button class="danger" onTap={(v: Record<string, string>) => { shut(v); this.blockAsk = o.by!.name; }}>{lucide("ban", 20)}封鎖 {esc(o.by.name)}</button> : null}
       </>
     );
@@ -5665,6 +5721,7 @@ class App {
   postCardU(o: {
     mark: string; // 這一張的記號（「⋯」開合用）
     cls?: string; jump?: string; why?: string;
+    seen?: string; // 動態：滑到就記成看過（feedMarks）
     f1?: boolean; // 首位片友：這部片的第一則貼文
     by?: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string } | null; // 看得到是誰（沒有 = 匿名）
     mine?: boolean; // 自己的
@@ -5695,7 +5752,7 @@ class App {
     const film = o.film;
     const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
     return (
-      <article class={"po" + (o.cls ? " " + o.cls : "")} data-jump={o.jump}>
+      <article class={"po" + (o.cls ? " " + o.cls : "")} data-jump={o.jump} data-seen={o.seen}>
         {o.why ? <div class="po-why">推薦・{esc(o.why)}</div> : null}
         <div class="po-hd">
           {by ? (toProfile ? <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={toProfile}>{this.avatar(by)}</button> : <span class="po-av">{this.avatar(by)}</span>) : <span class="po-av"><span class="av anon" aria-hidden="true">{o.mine ? "我" : "匿"}</span></span>}
@@ -5981,7 +6038,7 @@ class App {
         const tab = this.feedTab;
         if (tab === "rec") await dataReady();
         // 為你推薦：帶上這台收藏的片（片名鍵），伺服器拿來判斷「跟你有關」，不存
-        const body = tab === "rec" ? { tab, fav: (this.settings.favMovies || []).map((f) => dataKey(f.title)).slice(0, 200), ...(this.settings.feedSugOff ? { nosug: 1 } : {}) } : {};
+        const body = tab === "rec" ? { tab, fav: (this.settings.favMovies || []).map((f) => dataKey(f.title)).slice(0, 200), seen: feedSeen(), ...(this.settings.feedSugOff ? { nosug: 1 } : {}) } : {};
         const d = await social<{ list: DiaryEntry[]; more?: boolean; following: number; rest?: FeedRef[]; sug?: FeedSug[] }>("feed", body).catch(() => null);
         if (d) this.feedMem = { tab, list: (d.list || []).filter((e) => e.by), more: !!d.more, following: d.following, rest: d.rest, sug: d.sug };
       }
@@ -5997,6 +6054,7 @@ class App {
           else { const d = await social<{ list: DiaryEntry[]; more?: boolean }>("feed", { before: last.at }); r.list = r.list.concat((d.list || []).filter((e) => e.by)); r.more = !!d.more; }
         } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
       };
+      if (r && r.tab === "rec" && signedIn() && r.list.some((e) => !e.mine && e.x)) this.lessTip();
       // 篩選收在切換列右邊的小按鈕：只在這一頁有效，不記在設定裡
       const pick = (v: boolean) => () => { this.filt = ""; this.feedClean = v; };
       const filt = (
@@ -6028,7 +6086,7 @@ class App {
               {r.tab === "rec" ? this.feedSug(r) : null}
             </>
           )}
-          {r && r.list.length ? <p class="hint">{r.tab === "rec" ? "依你追蹤的人、看過和收藏的片排序；也會推薦公開帳號的貼文。只會出現對方公開的紀錄。" : "依時間排序。只會出現對方公開的紀錄。"}</p> : null}
+          {r && r.list.length ? <p class="hint">{r.tab === "rec" ? "依你追蹤的人、看過和收藏的片、大家的推和留言排序；也會推薦公開帳號的貼文。只會出現對方公開的紀錄。" : "依時間排序。只會出現對方公開的紀錄。"}</p> : null}
           </div>
           {sheet}
           {this.cardDlgs()}
@@ -13683,6 +13741,23 @@ class App {
       if (typeof start !== "function" || !start(TIME_TOUR)) return;
       this.tourRan = true; s.timeTourSeen = Date.now(); saveSettings(s);
     }, 900);
+  }
+  /** 第一次在「為你推薦」看到別人的貼文：示範「少看」（寫法照 cardTip） */
+  lessTipDue = false;
+  lessTip(): void {
+    if (!IS_WEB || this.settings.lessTourSeen || this.lessTipDue || this.tourRan) return;
+    this.lessTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.lessTipDue = false;
+      if (this.settings.lessTourSeen || this.tourRan || this.tab !== "activity" || this.feedTab !== "rec" || this.stack.length !== depth || this.fcEntry || this.cardMenu || this.filt) return;
+      const ae = (globalThis as any).document?.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return;
+      if ((globalThis as any).document?.querySelector(".dlg-wrap")) return;
+      const start = (globalThis as any).__tour;
+      if (typeof start !== "function" || !start(LESS_TOUR)) return;
+      this.tourRan = true;
+      this.settings.lessTourSeen = Date.now(); saveSettings(this.settings);
+    }, 1200);
   }
   cardTipDue = false;
   cardTip(): void {
