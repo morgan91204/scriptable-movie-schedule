@@ -83,12 +83,13 @@ export async function loadKnown(core, skip = []) {
     return null;
   }
   // 反過來查：這個 IMDb 編號在各階段的資料裡是哪一筆（官網來源的戲院先用英文片名＋片長認出是哪一部，再回頭找它在 App 裡叫什麼）
+  const mono = (t) => /黑白版/.test(t || ""); // 黑白版記的是原版的編號：反過來查時不算，才不會把原版認成黑白版
   const num = (tt) => String(tt || "").replace(/\D/g, "").replace(/^0+/, "");
   const metaById = {}, upById = {}, yearsById = {};
-  for (const [k, e] of Object.entries(movies)) if (e.im && TT.test(e.im.id || "")) metaById[num(e.im.id)] = { key: k, rd: e.rd || "" };
-  for (const [ck, arr] of Object.entries(upBy)) for (const u of arr) upById[num(u.id)] = { key: ck, year: u.year };
-  for (const f of upFilms) { const t = upTmdb[atCodeOf(f.url)]; if (t && TT.test(t.tt || "")) upById[num(t.tt)] = { title: f.title, release: f.release || "" }; }
-  for (const [k, r] of Object.entries(ratings)) if (TT.test(r.id || "")) (yearsById[num(r.id)] ||= []).push(k);
+  for (const [k, e] of Object.entries(movies)) if (!mono(k) && e.im && TT.test(e.im.id || "")) metaById[num(e.im.id)] = { key: k, rd: e.rd || "" };
+  for (const [ck, arr] of Object.entries(upBy)) if (!mono(ck)) for (const u of arr) upById[num(u.id)] = { key: ck, year: u.year };
+  for (const f of upFilms) { const t = upTmdb[atCodeOf(f.url)]; if (!mono(f.title) && t && TT.test(t.tt || "")) upById[num(t.tt)] = { title: f.title, release: f.release || "" }; }
+  for (const [k, r] of Object.entries(ratings)) if (!mono(k) && TT.test(r.id || "")) (yearsById[num(r.id)] ||= []).push(k);
   /** { meta: {key, rd}?, upcoming: {title, release}?, years: ["片名鍵|年", …]? } */
   const byImdb = (tt) => ({ meta: metaById[num(tt)] || null, upcoming: upById[num(tt)] || null, years: yearsById[num(tt)] || [] });
   /** 來源把上映日給錯、管理員更正過的片：來源的日期對得上（rd0）就回傳更正後的日期，沒有回傳空字串 */

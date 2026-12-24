@@ -111,6 +111,7 @@ const tmScore = (x) => (x && Number(x.vote_count) > 0 && Number(x.vote_average) 
 const putTm = (rec, who) => { if (who.tm) rec.tm = who.tm; if (who.m) { rec.m = who.m; rec.mn = who.mn; } else { delete rec.m; delete rec.mn; } rec.mq = 1; };
 /** 用 TMDB 確認是哪一部片（跟 tools/meta.mjs 的 tmdbIdentify 同一套挑法）；找不到回傳 null */
 async function identify(title, releaseYear) {
+  title = core.origTitle(title); // 黑白版照原版找
   const tries = core.searchTitles(title);
   const want = Array.from(new Set([same(title), ...tries.map(same)].filter(Boolean)));
   const yearOf = (x) => Number(String(x.release_date || "").slice(0, 4)) || 0;

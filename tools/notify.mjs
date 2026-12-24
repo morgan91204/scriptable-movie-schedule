@@ -62,7 +62,7 @@ try {
   const idxOf = (cinemaId) => { let idx = cs.indexOf(cinemaId); if (idx < 0) { idx = cs.push(cinemaId) - 1; cc.push(cityOf[cinemaId] || ""); cn.push(nameOf[cinemaId] || ""); } return idx; };
   /** 一間影城某一天的片單：isToday 的記進 i（今天有場次，只算已上映的片）；每一天都記進 j（這幾天有場次）和 f（特殊廳） */
   const add = (cinemaId, list, isToday, withFormats) => {
-    for (const x of list) {
+    for (const x of core.splitMono(list)) {
       const m = movies[core.communityKey(x.title)];
       if (!m) continue;
       const idx = idxOf(cinemaId);
@@ -97,7 +97,7 @@ if (upFile && Array.isArray(upFile.films) && metaFile && metaFile.movies) {
   /** 老片重映：片名寫明是重映、修復，推出三年以上，或這個編號兩年以前就在台灣上映過（前一年的不算：影展、試映也會先有票房紀錄，例《完美家庭風暴》） */
   const rerun = (t, y, r, tt) => core.rerunByName(t) || (y > 0 && Number(r.slice(0, 4)) - y > 3) || (!!known && !!tt && known.byImdb(tt).years.some((k) => { const n = Number(String(k).split("|").pop()); return n > 0 && n <= Number(r.slice(0, 4)) - 2; }));
   const addP = (tm, ids, t, r, y, tt, more) => {
-    if (!(tm > 0) || ppl[tm] || !Array.isArray(ids) || !/^\d{4}-\d{2}-\d{2}$/.test(r || "") || r < from || core.comboIs(t) || rerun(t, y, r, tt)) return;
+    if (!(tm > 0) || ppl[tm] || !Array.isArray(ids) || !/^\d{4}-\d{2}-\d{2}$/.test(r || "") || r < from || core.comboIs(t) || core.isMono(t) || rerun(t, y, r, tt)) return;
     const p = [...new Set([...(ids[0] || []), ...(ids[1] || []).slice(0, 10), ...(ids[2] || []), ...(ids[3] || [])])].filter((n) => n > 0);
     if (p.length) ppl[tm] = { t, k: core.communityKey(t), r, ...(tt ? { i: tt } : {}), ...more, p };
   };

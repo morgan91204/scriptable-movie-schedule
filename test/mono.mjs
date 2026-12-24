@@ -1,0 +1,27 @@
+// 黑白版是另一部作品：片名鍵、清單、場次標籤、編號都不可以跟原版併在一起。node test/mono.mjs
+import { buildSync } from "esbuild";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+const out = path.join(os.tmpdir(), `mono-${process.pid}.mjs`);
+buildSync({ stdin: { contents: 'export * from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", outfile: out, logLevel: "error", define: { APP_VERSION: '"t"', IS_WEB: "false" } });
+const c = await import(out); fs.unlinkSync(out);
+let bad = 0;
+const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${n}${ok ? "" : `：${JSON.stringify(a)}，應該是 ${JSON.stringify(b)}`}`); };
+const K = c.communityKey;
+eq("片名鍵分開", [K("哥吉拉-0.0"), K("哥吉拉-0.0 黑白版")], ["哥吉拉00", "哥吉拉00黑白版"]);
+eq("黑白版的各種寫法是同一個鍵", new Set(["哥吉拉-0.0 黑白版", "(黑白版)哥吉拉-0.0", "哥吉拉-0.0（黑白版）", "哥吉拉-0.0 黑白版 特別場", "哥吉拉-0.0黑白版(IMAX)"].map((t) => c.sameMovieKey(t))).size, 1);
+eq("寄生上流", [K("寄生上流：黑白版"), K("寄生上流")], ["寄生上流黑白版", "寄生上流"]);
+eq("找得到原版", ["哥吉拉-1.0/C 黑白版", "寄生上流：黑白版", "哥吉拉-0.0"].map(c.origTitle), ["哥吉拉-1.0", "寄生上流", "哥吉拉-0.0"]);
+eq("去外部網站照原版找", c.searchTitles("哥吉拉-0.0 黑白版")[0], "哥吉拉-0.0");
+eq("片名裡的黑白兩字不算", ["黑白", "警賊黑白衝", "黑白線人"].map(c.isMono), [false, false, false]);
+eq("其他版本照舊合在一起", ["沙丘 4K修復版", "沙丘 特別場", "沙丘 日語版", "沙丘(重映版)", "沙丘 特別版"].map(K), Array(5).fill("沙丘"));
+const src = [{ title: "哥吉拉-0.0", runtime: 135, rating: "輔12級", versions: [{ label: "黑白版", times: ["15:10"] }, { label: "黑白版 日語", times: ["18:00"] }, { label: "一般場", times: ["20:50"] }] }, { title: "沙丘", runtime: 155, rating: "", versions: [{ label: "IMAX", times: ["10:00"] }] }];
+const keep = JSON.stringify(src), got = c.splitMono(src);
+eq("標籤上的黑白版移出來", got.map((m) => [m.title, m.versions.map((v) => `${v.label} ${v.times}`)]), [["哥吉拉-0.0", ["一般場 20:50"]], ["哥吉拉-0.0 黑白版", ["一般場 15:10", "日語 18:00"]], ["沙丘", ["IMAX 10:00"]]]);
+eq("不改到原本的資料", JSON.stringify(src), keep);
+eq("再跑一次結果一樣", c.splitMono(got), got);
+eq("已經有黑白版那一筆：併進去", c.splitMono([{ title: "(黑白版)哥吉拉-0.0", runtime: 0, rating: "", versions: [{ label: "一般場", times: ["12:00"] }] }, src[0]]).map((m) => [m.title, m.versions.map((v) => `${v.label} ${v.times}`)]), [["哥吉拉-0.0 黑白版", ["一般場 12:00,15:10", "日語 18:00"]], ["哥吉拉-0.0", ["一般場 20:50"]]]);
+eq("沒有黑白版的原樣傳回", c.splitMono(got.slice(2))[0] === got[2], true);
+const ix = c.buildFilmIndex({ admin: {}, now: [{ title: "哥吉拉-0.0", year: 2026, id: "tt34384661" }], soon: [], years: [{ title: "哥吉拉-0.0 黑白版", year: 2026, id: "tt34384661" }], official: [], catalog: [] });
+eq("編號不會把黑白版認成原版", [c.filmIdIn(ix, "哥吉拉-0.0", "2026-11-06"), c.filmIdIn(ix, "哥吉拉-0.0 黑白版", "2026-12-11")].map((r) => [r.fid, r.src]), [["tt34384661", "上映中"], ["k:哥吉拉00黑白版|2026", ""]]);
+eq("黑白版不放別的網站的評分", await c.movieRatings("哥吉拉-0.0 黑白版"), {});
+console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

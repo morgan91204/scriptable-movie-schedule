@@ -85,7 +85,7 @@ function addCredits(dNames, dIds, cNames, cIds, film) {
 
 async function filmJob({ title, release, en, rating, runtime, status, sub, intro, tt, credits }) {
   const me = await core.serverMeta(title, release).catch(() => null);
-  const id = tt || (me && me.im && /^tt\d+$/.test(me.im.id || "") ? me.im.id : "");
+  const id = core.isMono(title) ? "" : tt || (me && me.im && /^tt\d+$/.test(me.im.id || "") ? me.im.id : "");
   const key = id || "n:" + nt(title);
   if (films[key]) return films[key];
   const poster = big(await core.serverPoster(title, release).catch(() => ""));

@@ -181,14 +181,14 @@ try {
   async function identify(title, runtime) {
     for (const sp of splits(title)) {
       const seen = new Set(), cands = [];
-      for (const q of [sp.en, core.baseTitle(sp.zh)].filter(Boolean)) {
+      for (const q of [sp.en, core.baseTitle(core.origTitle(sp.zh))].filter(Boolean)) {
         const res = ((await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || []).slice(0, 5);
         for (const x of res) if (x && x.id && !seen.has(x.id)) { seen.add(x.id); cands.push(x); }
       }
       for (const x of cands) {
         const y = Number(String(x.release_date || "").slice(0, 4)) || 0;
         if (y > thisYear + 1) continue;
-        const zhOk = core.looseSameFilm(sp.zh, x.title) > 0;
+        const zhOk = core.looseSameFilm(core.origTitle(sp.zh), x.title) > 0;
         const enOk0 = !!sp.en && (plain(x.original_title) === plain(sp.en) || plain(x.title) === plain(sp.en));
         if (!zhOk && !enOk0 && !sp.en) continue;
         const d = await tmdb(`/movie/${x.id}?language=en-US&append_to_response=external_ids`);
@@ -240,6 +240,7 @@ try {
           else if (k.upcoming && k.upcoming.title) { rec.t = k.upcoming.title; if (k.upcoming.release) rec.rel = k.upcoming.release; }
           else if (yr) { rec.t = yr.name; rec.rel = yr.release; }
           else rec.t = who.zh;
+          if (core.isMono(base)) { rec.t = base; delete rec.rel; delete rec.m; delete rec.mn; } // 黑白版是另一部：片名留著，不放原版的評分
           identOut[key] = rec; byTmdb++;
         } catch (_) { if (old) identOut[key] = old; }
         await new Promise((r) => setTimeout(r, 120));

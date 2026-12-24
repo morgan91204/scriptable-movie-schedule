@@ -291,6 +291,7 @@
     isFestStill: () => isFestStill,
     isLate: () => isLate,
     isLocalSrc: () => isLocalSrc,
+    isMono: () => isMono,
     isReissue: () => isReissue,
     isWatch: () => isWatch,
     isoWeek: () => isoWeek,
@@ -341,6 +342,7 @@
     mergeOfficial: () => mergeOfficial,
     metaPatchIdent: () => metaPatchIdent,
     money: () => money,
+    monoTwin: () => monoTwin,
     movieAbout: () => movieAbout,
     movieAboutOver: () => movieAboutOver,
     movieBoard: () => movieBoard,
@@ -391,6 +393,7 @@
     okFavPeople: () => okFavPeople,
     onEntryWrite: () => onEntryWrite,
     openPlans: () => openPlans,
+    origTitle: () => origTitle,
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
@@ -474,6 +477,7 @@
     soonBoard: () => soonBoard,
     soonGroups: () => soonGroups,
     sourceRelease: () => sourceRelease,
+    splitMono: () => splitMono,
     splitZhEnTitle: () => splitZhEnTitle,
     spoilNote: () => spoilNote,
     streamUrl: () => streamUrl,
@@ -503,6 +507,7 @@
     tpeDate: () => tpeDate,
     twDayLive: () => twDayLive,
     twFilmOfImdb: () => twFilmOfImdb,
+    twInfo: () => twInfo,
     twMovieHeadRaw: () => twMovieHeadRaw,
     twMovieUrl: () => twMovieUrl,
     twMoviesRaw: () => twMoviesRaw,
@@ -1830,7 +1835,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function loadAtData() {
     if (!metaOn) return Promise.resolve(servedLocal.at || null);
     if (atDataMem && Date.now() - atDataMem.at < 20 * 6e4) return atDataMem.job;
-    const fresh = (d) => d && d.days && Date.now() - d.updated < 12 * 36e5 ? d : null;
+    const fresh = (d) => (splitDays(d), d && d.days && Date.now() - d.updated < 12 * 36e5 ? d : null);
     const job = (async () => {
       let disk = null;
       try {
@@ -1898,7 +1903,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return hit.job;
     }
     const clock = earlyClock(early);
-    const fresh = (d) => d && ok(d) && Date.now() - d.updated < maxHours * 36e5 ? d : null;
+    const fresh = (d) => {
+      if (name === "tw-near" || name === "tw-far") splitDays(d);
+      return d && ok(d) && Date.now() - d.updated < maxHours * 36e5 ? d : null;
+    };
     const job = (async () => {
       let disk = null;
       try {
@@ -2056,7 +2064,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       let changed = false;
       const schedules = {};
       for (const d of Object.keys(sch)) {
-        schedules[d] = foldFormatTitles(sch[d]);
+        schedules[d] = foldFormatTitles(splitMono(sch[d]));
         if (schedules[d] !== sch[d]) changed = true;
       }
       if (changed) all[id] = { ...all[id], schedules };
@@ -2087,6 +2095,41 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
     return out.filter((_, i) => into[i] < 0);
   }
+  function splitMono(list) {
+    if (!list || !list.some((m) => isMono(m.title) ? !/黑白版$/.test(m.title) : (m.versions || []).some((v) => isMono(v.label)))) return list;
+    const out = [];
+    const add = (m) => {
+      const same = out.find((x) => normTitle(x.title) === normTitle(m.title));
+      if (!same) {
+        out.push(m);
+        return;
+      }
+      for (const v of m.versions) {
+        const o = same.versions.find((x) => x.label === v.label);
+        if (o) o.times = Array.from(/* @__PURE__ */ new Set([...o.times, ...v.times])).sort();
+        else same.versions.push(v);
+      }
+    };
+    const copy = (v) => ({ ...v, times: v.times.slice() });
+    const plain = (l) => String(l || "").replace(/\s*[（(\[【]\s*黑白版\s*[）)\]】]\s*|黑白版/g, " ").replace(/^[\s・·‧\-/／]+|[\s・·‧\-/／]+$/g, "").replace(/\s+/g, " ") || "一般場";
+    for (const m of list) {
+      const vs = m.versions || [];
+      if (isMono(m.title)) {
+        add({ ...m, title: /黑白版$/.test(m.title) ? m.title : `${monoCut(m.title) || m.title} 黑白版`, versions: vs.map((v) => ({ ...copy(v), label: isMono(v.label) ? plain(v.label) : v.label })) });
+        continue;
+      }
+      const mono = vs.filter((v) => isMono(v.label)), rest = vs.filter((v) => !isMono(v.label));
+      if (rest.length || !mono.length) add({ ...m, versions: rest.map(copy) });
+      if (mono.length) add({ ...m, title: `${m.title} 黑白版`, versions: mono.map((v) => ({ ...copy(v), label: plain(v.label) })) });
+    }
+    return out;
+  }
+  var splitDays = (d) => {
+    if (d && d.days) for (const c of Object.keys(d.days)) for (const k of Object.keys(d.days[c])) {
+      const x = d.days[c][k];
+      if (x && x.movies) x.movies = splitMono(x.movies);
+    }
+  };
   async function atChainDays(c) {
     const data = await servedShowtimes().catch(() => null);
     if (!data?.cinemas?.[c.id]) return null;
@@ -2118,6 +2161,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
             }
             schedules[d] = list;
           }
+          for (const d of Object.keys(schedules)) schedules[d] = splitMono(schedules[d]);
           out[id] = { schedules, notice: off.cinemas[id].notice || "" };
         }
       }
@@ -2528,7 +2572,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return out.join(" ");
   }
   var zhLabel = tidyLabel;
-  var zhMovies = (movies) => movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
+  var zhMovies = (movies) => splitMono(movies).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
   async function moviesOf(c, date) {
     const r = await moviesOfRaw(c, date);
     return { ...r, movies: zhMovies(r.movies) };
@@ -2572,6 +2616,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var normTitle = memoStr((t) => t.toLowerCase().replace(/[\s:：·・\-–—_＿!！?？,，.。'"’‘“”「」『』《》〈〉＜＞<>()（）\[\]【】／/]/g, "").replace(/[祕臺裏艶羣峯砲]/g, (c) => VARIANTS[c] || c));
   var looseTitle = (t) => normTitle(baseTitle(t)).replace(/^(?:劇場版|電影版|動畫電影)/, "") || normTitle(t);
   function searchTitles(title) {
+    title = origTitle(title);
     const out = [];
     const add = (x) => {
       const t = x.replace(/\s+/g, " ").trim();
@@ -2631,9 +2676,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var REISSUE_WORDS = "全新|加碼|數位|[248]K|修復|重映|重製|再映|經典|紀念|[\\d一二三四五六七八九十百]*週年";
   var isReissue = (t) => new RegExp(REISSUE_WORDS, "i").test(String(t || ""));
   var DECOR_LEAD = /^\s*(?:[（(\[【][^）)\]】]{1,12}[）)\]】]|[A-Z]\d?-|(?:法文|中文|英文|日文|韓文|台語|國語|粵語)版[-－:：]?)\s*/;
-  var DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|黑白版|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
+  var DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
+  var isMono = (t) => /黑白版/.test(String(t || ""));
+  var origTitle = (t) => isMono(t) ? monoCut(t).replace(/\s*[\/／]\s*C$/, "") || String(t || "") : String(t || "");
+  var monoCut = (t) => String(t || "").replace(/\s*[（(\[【]\s*黑白版\s*[）)\]】]\s*|黑白版/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ");
   var baseTitle = memoStr(baseTitleRaw);
   function baseTitleRaw(t) {
+    if (isMono(t)) {
+      const o = monoCut(t);
+      return o ? `${baseTitleRaw(o)} 黑白版` : String(t || "").trim();
+    }
     let s = String(t || "").replace(/[《》]/g, "").trim();
     for (let i = 0; i < 4; i++) {
       const before = s;
@@ -2666,7 +2718,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return JSON.parse(r.body);
   }
   async function tmdbFind(title, token) {
-    const q = baseTitle(title);
+    const q = baseTitle(origTitle(title));
     const key = normTitle(q);
     if (!key || !token) return null;
     const read = () => {
@@ -2808,6 +2860,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const clock = earlyClock(early);
     const fresh = (m) => {
       const out = applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 864e5 ? m : null);
+      if (out) {
+        for (const k of Object.keys(out.movies)) if (isMono(k)) out.movies[k].r = {};
+      }
       fixListRelease(out);
       return out;
     };
@@ -3918,6 +3973,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     ]);
     const nearD = near || servedStale("tw-near"), offD = off || servedStale("official"), atD = at || servedStale("at-data");
     if (!nearD && !offD && !atD) return null;
+    splitDays(nearD);
+    splitDays(atD);
     countsHadNear = !!nearD && Object.keys(nearD.days || {}).length >= 60;
     const bySlug = {};
     for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...m.alts || []]) {
@@ -3948,7 +4005,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (offD) for (const id of Object.keys(offD.cinemas)) for (const m of (offD.cinemas[id].schedules || {})[today] || []) {
       const rec = offD.ident && offD.ident[`${m.title}|${m.runtime || 0}`];
       const tw = rec && rec.t ? void 0 : findListedMovie(list, m.title, m.runtime || 0);
-      add(rec && rec.t ? rec.t : tw ? tw.title : m.title, id, true, true);
+      for (const x of splitMono([{ ...m, title: rec && rec.t ? rec.t : tw ? tw.title : m.title }])) add(x.title, id, true, true);
     }
     if (atD && atD.days) {
       const atOnly = {};
@@ -4022,7 +4079,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       const merged = mergeSameMovies(list, (m) => {
         const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-        return !comboIs(m.title) && e && e.im && e.im.id || "";
+        return !comboIs(m.title) && !isMono(m.title) && e && e.im && e.im.id || "";
       });
       const chain = await Promise.race([chainAll(), delay(1500).then(() => null)]).catch(() => null);
       if (chain) {
@@ -4040,7 +4097,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const byId = {}, byCk = {};
         const bySame = {};
         for (const x of merged) {
-          const id = metaOf2(x.title)?.im?.id;
+          const id = isMono(x.title) ? "" : metaOf2(x.title)?.im?.id;
           if (id && !byId[id]) byId[id] = x;
           byCk[communityKey(x.title)] ||= x;
           bySame[sameMovieKey(x.title)] ||= x;
@@ -4052,7 +4109,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         };
         for (const m of chainOnlyMovies(chain, known, today)) {
           const e = metaOf2(m.title);
-          const same = e?.im?.id && byId[e.im.id] || byCk[fwNow[communityKey(m.title)] || ""] || fmtSame(m);
+          const same = !isMono(m.title) && e?.im?.id && byId[e.im.id] || byCk[fwNow[communityKey(m.title)] || ""] || fmtSame(m);
           if (same) {
             (chainAlts[same.slug] ||= []).push(m.title);
             continue;
@@ -5006,7 +5063,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       return disk && disk.data ? disk.data : null;
     })().then((d) => {
-      if (d) yearRatingsLatest = d;
+      if (d) {
+        for (const k of Object.keys(d.ratings)) if (isMono(k)) {
+          const { i: _i, v: _v, t: _t, p: _p, m: _m, mn: _n, u: _u, ...keep } = d.ratings[k];
+          d.ratings[k] = keep;
+        }
+        yearRatingsLatest = d;
+      }
       return d;
     });
     yearRatingsMem = { at: Date.now(), job };
@@ -5948,7 +6011,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         }
         for (const v of same.versions) v.times.sort();
       }
-      schedules[day] = out;
+      schedules[day] = splitMono(out);
     }
     return { ...r, schedules };
   }
@@ -5978,6 +6041,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }));
     try {
       const at = await Promise.race([loadAtData().catch(() => null), delay(3e3).then(() => null)]) || servedStale("at-data");
+      splitDays(at);
       if (at && at.days) {
         const cs = (await loadCinemas().catch(() => [])).filter((c) => c.source === "at");
         const same = (t) => normTitle(t) === nk || communityKey(t) === ck || looseSameFilm(title, t) >= 1;
@@ -6225,6 +6289,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return oi && oi.m && oi.tm && mine && oi.id === mine ? { ...r, tmdb: { score: oi.m, votes: oi.mn || 0, url: `https://www.themoviedb.org/movie/${oi.tm}` } } : r;
   }
   function movieRatings(title, en, slug, release) {
+    if (isMono(title)) return Promise.resolve({});
     if (comboIs(title)) return Promise.resolve({});
     if (!release) release = releaseOf(title) || void 0;
     const k = normTitle(title);
@@ -6814,7 +6879,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return r.data.list || [];
   }
   async function findGenreCandidatesFor(title, en = "", year = "") {
-    const base = baseTitle(title);
+    const base = baseTitle(origTitle(title));
     const head = base.split(/[【〈《\[]|\s[-－–]\s?|[-－–]{1}(?=[^\d])/)[0] || "";
     const tries = [];
     for (const t of [...searchTitles(title), head, head.replace(/劇場版|電影版/g, " ")]) {
@@ -6912,6 +6977,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return filmIdKeyIn(ix, communityKey(title), typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
   }
   function filmIdKeyIn(ix, k, y) {
+    if (isMono(k)) return { fid: "k:" + k + (y ? "|" + y : ""), src: "" };
     const list = ix.by[k] || [];
     const subs = Object.keys(ix.admin).filter((a) => a.startsWith(k + "|") && /^(?:19|20)\d\d$/.test(a.slice(k.length + 1)) && /^tt\d+$/.test(ix.admin[a].id)).map((a) => ({ year: Number(a.slice(k.length + 1)), fid: ix.admin[a].id }));
     const sub = y ? subs.filter((r) => Math.abs(r.year - y) <= 1).sort((p, q) => Math.abs(p.year - y) - Math.abs(q.year - y))[0] : null;
@@ -7073,7 +7139,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   async function filmIdOf(title, release) {
     let r = filmIdIn((await loadFilmIndex()).ix, title, release);
-    if (!r.src && !catalogHit(title)) {
+    if (!r.src && !isMono(title) && !catalogHit(title)) {
       await catalogKnow([title]).catch(() => void 0);
       if (catalogHit(title)) {
         filmIxMem = null;
@@ -7142,7 +7208,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const got = (r) => ids[r.title] || { id: "", src: "" };
     const moves = await auditMoves();
     const out = [];
-    for (const r of list) if (!got(r).id) out.push(`none|${r.k}`);
+    for (const r of list) if (!got(r).id && !isMono(r.title)) out.push(`none|${r.k}`);
     const groups = {};
     for (const r of [...list, ...idle]) if (got(r).id) (groups[got(r).id] ||= []).push(r);
     const size = (r) => (r.diary || 0) + (r.gifts || 0) + (r.favs || 0) + (r.pub ? 1 : 0);
@@ -7178,6 +7244,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     let best = null;
     for (const x of years) if (is(x.name, x.release) && (!best || String(x.release || "") > String(best.release || ""))) best = x;
     return best ? { kind: "year", x: best } : null;
+  }
+  async function monoTwin(title, release) {
+    if (comboIs(title)) return null;
+    const mono = isMono(title), k = communityKey(origTitle(title)), y = Number(String(release || "").slice(0, 4)) || 0;
+    const { movies, soon, years } = await loadFilmIndex();
+    const is = (t, r) => {
+      const n = Number(String(r || "").slice(0, 4)) || 0;
+      return isMono(t) !== mono && communityKey(origTitle(t)) === k && (!y || !n || Math.abs(n - y) <= 2);
+    };
+    const m = movies.find((x2) => is(x2.title, x2.release));
+    if (m) return { kind: "now", m };
+    const u = soon.find((x2) => is(x2.title, x2.release));
+    if (u) return { kind: "soon", u };
+    const x = years.filter((v) => is(v.name, v.release)).sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))[0];
+    return x ? { kind: "year", x } : null;
   }
   var relatedMem = {};
   var twInfo = (tw) => tw.kind === "now" ? { title: tw.m.title, release: tw.m.release || "" } : tw.kind === "soon" ? { title: tw.u.title, release: tw.u.release || "" } : { title: tw.x.name, release: String(tw.x.release || "") };
@@ -7316,7 +7397,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const code = yearRatingKey(x.name, x.release), tw = { kind: "year", x };
       byCode.set(code, tw);
       const tm = yr && yr.ratings[code] ? Number(yr.ratings[code].tm) || 0 : 0;
-      if (tm) {
+      if (tm && !isMono(x.name)) {
         byTm.set(tm, tw);
         tmOf.set(code, tm);
       }
@@ -7324,7 +7405,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const u of soon) {
       const tw = { kind: "soon", u }, code = `s|${u.title}|${u.release}`;
       byCode.set(code, tw);
-      if (u.tm) {
+      if (u.tm && !isMono(u.title)) {
         byTm.set(u.tm, tw);
         tmOf.set(code, u.tm);
       }
@@ -7334,7 +7415,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       byCode.set("n|" + k, tw);
       if (k2 !== k && !byCode.has("n|" + k2)) byCode.set("n|" + k2, tw);
       const e = meta && (meta.movies[k] || meta.movies[k2]);
-      const tm = e && e.pe ? Number(e.pe.tm) || 0 : 0;
+      const tm = e && e.pe && !isMono(m.title) ? Number(e.pe.tm) || 0 : 0;
       if (tm) {
         byTm.set(tm, tw);
         tmOf.set("n|" + k, tm);
@@ -8198,7 +8279,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0248",
+    version: "2026.12.25-0301",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

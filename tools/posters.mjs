@@ -16,7 +16,7 @@ const MAX = Number(process.env.POSTERS_MAX) || 3000; // 一次最多查幾部（
 const DAY = 86400e3, now = Date.now();
 
 // 片名比對、簡化用跟 App 同一套（src/core.ts）
-const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, searchTitles, looseSameFilm, communityKey } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
+const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, origTitle, searchTitles, looseSameFilm, communityKey } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
 
 const read = (p, d) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return d; } };
@@ -81,6 +81,7 @@ async function find(name, year) {
     // 管理員認定的片：TMDB 上那一部沒有海報（或查不到）就是沒有，不退回用片名猜——猜到的會是同名的別部片
     if (io.src === "admin") { if (!r.ok) throw new Error("TMDB " + r.status); return ""; }
   }
+  name = core.origTitle(name); // 黑白版照原版找
   const tries = core.searchTitles(name);
   const want = Array.from(new Set([same(name), ...tries.map(same)].filter(Boolean)));
   const pool = []; // 每種寫法搜尋結果的前 5 筆（片名沒有一字不差時，拿來做寬鬆比對）

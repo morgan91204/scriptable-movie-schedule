@@ -80,7 +80,7 @@ for (const x of [...((up && up.films) || []), ...Object.values((up && up.extra) 
 async function addFilm({ title, en, release, runtime, rating, approx, status, tt, text, director, cast, poster }) {
   const me = await core.serverMeta(title, release).catch(() => null);
   const id = okTt(tt) ? tt : me && me.im && okTt(me.im.id) ? me.im.id : "";
-  if (!id || F[id] || core.comboIs(title)) return;
+  if (!id || F[id] || core.comboIs(title) || core.isMono(title)) return; // 黑白版跟原版同一個編號，這一頁是原版的
   const ck = upDay[id] ? id : core.communityKey(title);
   if (status === "soon" && !isDay(release)) { release = me && me.rd >= today && isDay(me.rd) ? me.rd : upDay[ck] || ""; if (release && release === upDay[ck] && upNear[ck]) approx = true; }
   const over = core.runtimeOver(title, release), mins = (over && over.rt) || runtime || (me && (me.irt || me.rt)) || 0;
@@ -109,8 +109,8 @@ for (const f of live) { const k = plain(f.title); if (k) byPlain[k] = byPlain[k]
 /** 官網寫的片名 → IMDb 編號：先問資料流程認定好的；只多了放映格式、特別場字樣的跟著片單上那一部；認不出來就不收 */
 const idOf = async (title) => {
   if (!idMem.has(title)) {
-    const me = core.comboIs(title) ? null : await core.serverMeta(title).catch(() => null);
-    const same = core.comboIs(title) ? "" : byPlain[plain(title)];
+    const no = core.comboIs(title) || core.isMono(title), me = no ? null : await core.serverMeta(title).catch(() => null);
+    const same = no ? "" : byPlain[plain(title)];
     idMem.set(title, me && me.im && okTt(me.im.id) ? me.im.id : same && same !== "-" ? same : "");
   }
   return idMem.get(title);
@@ -122,7 +122,8 @@ for (const [cid, v] of Object.entries(sched)) {
   const c = C.get(core.cinemaNowId(cid));
   if (!c) continue;
   const seen = new Set();
-  for (const [day, list] of Object.entries(v.schedules || {})) {
+  for (const [day, list0] of Object.entries(v.schedules || {})) {
+    const list = core.splitMono(list0);
     if (day < today) continue;
     for (const x of list || []) {
       const id = await idOf(x.title);

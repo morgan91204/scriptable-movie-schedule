@@ -91,6 +91,7 @@ const tmdbGet = async (path) => {
  *  同名的有好幾部時（《冠軍之路》：2023 美國片和 2025 台灣紀錄片），挑年份最接近已知上映年的那一部。
  *  回傳 IMDb 編號、英文片名、年份（查評分用）、片長、海報；找不到回傳 null */
 async function tmdbIdentify(title, en, releaseYear) {
+  title = core.origTitle(title); // 黑白版照原版找
   const same = (s) => core.normTitle(String(s || "")).replace(/臺/g, "台").replace(/祕/g, "秘").replace(/爲/g, "為");
   const call = async (path) => {
     const r = await fetch("https://api.themoviedb.org/3" + path, { headers: { accept: "application/json", Authorization: "Bearer " + TMDB_TOKEN }, signal: AbortSignal.timeout(25000) });
@@ -284,6 +285,11 @@ async function refresh(m) {
     const sib = movies[core.normTitle(fmtT)];
     if (sib && sib !== e && sib.im && sib.im.id && !(e.imk === "fmt" && e.im && e.im.id === sib.im.id)) { if (e.im && e.im.id) { delete e.g; delete e.gq; delete e.gk; delete e.imp; } e.im = { ...sib.im }; e.imk = "fmt"; e.ima = now; delete e.ra; stat.byFormat = (stat.byFormat || 0) + 1; }
   }
+  // 黑白版：海報、簡介、演員、類別照原版那一筆的認定（自己沒有頁面），不另外用片名搜尋
+  if (!io && core.isMono(m.title)) {
+    const sib = movies[core.normTitle(core.origTitle(m.title))], kn = sib && sib.im && sib.im.id ? sib.im : known.identOf(core.origTitle(m.title), relY);
+    if (kn && kn.id && !(e.im && e.im.id === kn.id)) { delete e.g; delete e.gq; delete e.gk; delete e.imp; e.im = { id: kn.id, name: kn.name, year: kn.year }; e.imk = "mono"; e.ima = now; stat.byMono = (stat.byMono || 0) + 1; }
+  }
   // 還沒認定、但別的階段已經知道是哪一部（即將上映時用開眼代號驗證過、或歷年電影那邊認定過）：直接沿用，不用片名搜尋
   if (TMDB_TOKEN && !(e.im && e.im.id) && !e.imk) {
     const kn = known.identOf(m.title, relY, ["upcoming", "official", "years"]);
@@ -366,7 +372,8 @@ async function refresh(m) {
   }
   // 評分：有分數的 1 天查一次，沒有的 12 小時再試；連線出錯就保留舊資料
   // （TMDB 自己的評分在這一段後面另外查，跟著同一個 IMDb 編號）
-  if (!e.ra || recheck || now - e.ra > (has(e.r) ? DAY : 12 * HOUR)) {
+  if (core.isMono(m.title)) { e.r = {}; e.ra = now; } // 黑白版：各網站評的是原版，不放
+  else if (!e.ra || recheck || now - e.ra > (has(e.r) ? DAY : 12 * HOUR)) {
     try {
       const sure = !!(e.im && e.im.id); // TMDB 確認過是哪一部：直接用那一部的編號查，不用猜
       const r = sure ? await core.ratingsOfIdent(e.im) : await core.movieRatings(m.title, m.en, m.slug);
