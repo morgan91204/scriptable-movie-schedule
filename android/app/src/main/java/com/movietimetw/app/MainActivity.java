@@ -1,7 +1,9 @@
 package com.movietimetw.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 
 import androidx.core.splashscreen.SplashScreen;
@@ -30,6 +32,14 @@ public class MainActivity extends BridgeActivity {
         bridge.addWebViewListener(new WebViewListener() {
             @Override
             public void onPageCommitVisible(WebView view, String url) { drawn = true; }
+
+            // 手機記憶體不夠時，系統會收掉負責畫面的程序：重開畫面，不處理的話整個 App 會關掉
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                setIntent(new Intent(MainActivity.this, MainActivity.class)); // 不要再開一次當初點的連結或通知
+                recreate();
+                return true;
+            }
         });
         bridge.getWebView().setBackgroundColor(getColor(R.color.bg));
     }

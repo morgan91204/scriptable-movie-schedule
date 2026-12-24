@@ -14,6 +14,15 @@ const trySh = (c) => { try { return sh(c); } catch (e) { return String(e.stdout 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => fs.writeFileSync(path.join(OUT, n + ".png"), execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64e6 }));
 let bad = 0;
+// 中途斷線：把系統紀錄裡跟 App、記憶體、畫面程序有關的印出來
+process.on("uncaughtException", (e) => {
+  console.log("✗ 停在上面那一項之後：" + String(e).slice(0, 300));
+  try { shot("99-stopped"); } catch (_) {}
+  const l = trySh("logcat -d -b main,system,crash,events -t 6000");
+  fs.writeFileSync(path.join(OUT, "logcat.txt"), l);
+  console.log(l.split("\n").filter((x) => /movietimetw|lowmemorykiller|am_kill|am_proc_died|webview.*(sandbox|died|gone)|RenderProcess|AndroidRuntime|FATAL/i.test(x)).slice(-60).map((x) => "  │ " + x.slice(0, 260)).join("\n"));
+  process.exit(1);
+});
 setTimeout(() => { console.log("✗ 超過 8 分鐘還沒跑完，停在上面那一項之後"); try { shot("99-stuck"); fs.writeFileSync(path.join(OUT, "logcat.txt"), trySh("logcat -d -t 3000")); } catch (_) {} process.exit(1); }, 8 * 60e3);
 const ok = (name, v, more = "") => { if (!v) bad++; console.log((v ? "✓ " : "✗ ") + name + (v || more === "" ? "" : "\n    " + (typeof more === "string" ? more : JSON.stringify(more)))); };
 const until = async (f, ms = 20000) => { const t = Date.now(); let v; do { v = await Promise.resolve().then(f).catch(() => null); if (v) return v; await sleep(400); } while (Date.now() - t < ms); return v; };
@@ -161,6 +170,17 @@ ok("App 沒開著：點得到通知", await tap("重開測試"));
 await sleep(4000); await attach();
 ok("App 沒開著：點了開那一頁", await until(() => page.evaluate(() => !!document.querySelector(".back")), 40000));
 await sleep(1500); shot("11-cold");
+
+// 記憶體不夠時系統會收掉負責畫面的程序：App 要自己重開畫面，不可以整個關掉
+const before = trySh(`pidof ${PKG}`), draw = trySh(`ps -A -o PID,NAME | grep -E 'webview.*sandboxed|chrome.*sandboxed'`).split("\n").map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
+ok("找得到負責畫面的程序", draw.length > 0);
+page.removeAllListeners?.();
+for (const p of draw) trySh(`kill -9 ${p}`);
+await sleep(6000);
+ok("畫面程序被收掉：App 還在", !!before && trySh(`pidof ${PKG}`) === before && top().includes(PKG), `${before} → ${trySh(`pidof ${PKG}`)}，${top()}`);
+await until(() => attach(), 20000);
+ok("畫面自己重開", await until(() => page.evaluate(() => !!document.querySelector(".tabbar") && !document.querySelector(".mv")), 30000));
+shot("12-again");
 
 const crash = trySh("logcat -d -b crash");
 ok("沒有當掉", !crash.includes(PKG), crash.slice(0, 2500));
