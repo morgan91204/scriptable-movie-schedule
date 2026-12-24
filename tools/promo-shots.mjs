@@ -35,7 +35,7 @@ export async function demo() {
   const day = next.filter((d) => (xinyi.schedules[d] || []).some((m) => m.title === A)).sort((a, b) => (new Date(b).getUTCDay() === 6) - (new Date(a).getUTCDay() === 6))[0];
   const all = day ? xinyi.schedules[day].find((m) => m.title === A).versions.flatMap((v) => v.times.map((t) => ({ t, v: v.label }))).filter((x) => x.t > "11:00" && x.t < "21:30").sort((a, b) => a.t.localeCompare(b.t)).filter((x, i, l) => !i || l[i - 1].t !== x.t) : [];
   const shows = [0.1, 0.5, 0.9].map((p) => all[Math.floor(p * all.length)]).filter(Boolean).map((x) => { const s = Date.parse(`${day}T${x.t}:00+08:00`); return { c: cid, d: day, t: x.t, f: A, v: x.v, s, e: s + 2.6 * H, i: id(A) }; });
-  const U = { me: { name: "小企鵝", color: "teal", emoji: "🐧", bg: "moon" }, a: { name: "阿哲", color: "orange", emoji: "🦊" }, b: { name: "小美", color: "pink", emoji: "🐱", bg: "first" }, c: { name: "電影兔", color: "purple", emoji: "🍿", bg: "night" } };
+  const U = { me: { name: "小企鵝", color: "teal", emoji: "🐧" }, a: { name: "阿哲", color: "orange", emoji: "🦊" }, b: { name: "小美", color: "pink", emoji: "🐱" }, c: { name: "電影兔", color: "purple", emoji: "🍿" } };
   const row = (t, s, ago, more = {}) => ({ k: key(t), title: t, fid: infoOf(t) ? id(t) : undefined, s, x: "", sp: 0, seen: back(ago), at: now - ago * DAY, loc: "c|台北信義威秀影城", how: ["cinema"], ...more });
   const mine = [
     row(A, 9, 1, { x: "沙漠的聲音一出來整個人就被吸進去，值得挑最大的銀幕看。", pn: 1, w: [U.a], gn: 1 }),
@@ -47,12 +47,13 @@ export async function demo() {
     row(B, 8, 1, { at: now - 2 * H, by: U.b, x: "跟朋友一起看，走出影廳還在討論最後那場戲。", lk: { id: 2, n: 8, c: 2 }, loc: "c|台北京站威秀影城" }),
     row(E, 9, 1, { at: now - 5 * H, by: U.c, x: "畫面好漂亮，會想再看一次。", lk: { id: 3, n: 5, c: 1 } }),
   ];
-  const user = { ...U.me, bio: "一週看一部，最喜歡坐第五排。", pub: true, code: "abc1234", bgs: ["first", "moon", "night"], inv: 4 };
+  const user = { ...U.me, bio: "一週看一部，最喜歡坐第五排。", pub: true, code: "abc1234", inv: 4 };
   const counts = { films: mine.length, notes: 9, following: 24, followers: 31, gifts: 6, giftsPub: 1 };
   const g = (d) => now - d * DAY;
   const social = {
     me: { user, counts, unread: 0 }, mine: { list: mine }, feed: { list: feed, following: 24, more: false, sug: [] }, profile: { user, counts, list: mine },
-    badges: { n: 6, got: ["first", "moon", "night"], nu: [], show: "moon", nth: { first: 1 }, gat: { first: g(40), moon: g(12), night: g(3) }, box: 1, since: "2026-11", mgot: [], mon: { m: "2027-01", th: "start", need: 2, n: 0, soon: 1, f: [] } },
+    // 徽章不暴雷（使用者定的，2026-12-24）：宣傳圖上都是還沒拿到的樣子，暱稱旁邊也不放
+    badges: { n: 0, got: [], nu: [], show: "", nth: {}, gat: {}, box: 1, since: "2026-11", mgot: [], mon: { m: "2027-01", th: "start", need: 2, n: 0, soon: 1, f: [] } },
     "year-top": { list: [A, E, B].map(key), at: now, tops: {} }, activity: { list: [] }, gifts: { list: [] }, streams: { map: {} }, "invite-who": { n: 4 }, invite: { code: "abc1234", n: 4, goal: 10, theme: 3, mem: 0, list: [] },
     "meet-mine": { list: [] }, notes: { notes: [], reported: [] }, entry: { entry: null },
     "meet-get": { id: "Demo123456", by: { ...U.me }, shows, note: "看完去吃火鍋", pick: -1, own: 1, me: U.me.name, max: 20, ans: [{ id: 1, name: "阿哲", picks: [0, 1], user: U.a }, { id: 2, name: "小美", picks: [1], user: U.b }, { id: 3, name: "大頭", picks: [1, 2] }] },
@@ -125,9 +126,9 @@ export const SHOTS = {
   stub: { inn: true, go: async (p, d) => { await tab(p, "個人頁"); await settle(p, 2000); await p.locator("button,.item").filter({ hasText: d.films[0] }).last().click(); await settle(p, 1500); await p.locator(".item").filter({ hasText: "跟 阿哲" }).first().click(); await settle(p, 1000); await p.getByText("下載紀念票", { exact: true }).first().click(); await settle(p, 4000); } },
   soon: { url: () => "/?tab=soon", go: async (p) => { await p.locator(".item .title").nth(3).waitFor(); await settle(p); await p.evaluate(() => window.scrollTo(0, 120)); } },
   meet: { url: () => "/?mt=Demo123456", inn: true, go: async (p) => { await settle(p, 3000); } },
-  diary: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 2500); await p.evaluate(() => { const t = [...document.querySelectorAll("#root .sec-title, #root .item")].find((e) => e.getBoundingClientRect().top > 640); if (t) window.scrollTo(0, window.scrollY + t.getBoundingClientRect().top - 200); }); } },
+  diary: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 2500); await p.evaluate(() => { const t = [...document.querySelectorAll("#root .sec-title, #root .item")].find((e) => /^\d{4} 年 \d+ 月/.test(e.textContent)); if (t) window.scrollTo(0, window.scrollY + t.getBoundingClientRect().top - 66); }); } },
   social: { inn: true, go: async (p) => { await tab(p, "社群"); await settle(p, 2500); } },
-  badges: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1000); await p.locator("[aria-label^=徽章收藏盒]").first().click(); await settle(p, 2500); } },
+  badges: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1000); await p.locator("[aria-label^=徽章收藏盒]").first().click(); await settle(p, 2500); await p.evaluate(() => { for (const c of document.querySelectorAll(".bx-all .bx-s")) { const s = c.querySelector("small"), b = c.querySelector("b"); if (s && /^1\/1 /.test(s.textContent)) { b.textContent = "1 月"; s.textContent = "1/1 揭曉主題"; } } }); } }, // 1 月的主題也不先講
   year: { url: () => "/?tab=year", inn: true, go: async (p) => { await settle(p, 7000); await p.evaluate(() => window.scrollTo(0, 100)); } },
   watch: { inn: true, go: async (p) => { await settle(p, 500); await p.getByText("待看清單", { exact: true }).first().click(); await settle(p, 2500); } },
 };
