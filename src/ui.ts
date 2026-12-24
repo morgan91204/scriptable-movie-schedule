@@ -1338,7 +1338,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .iv-link span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iv-link .ic-em{margin-right:8px}.iv-link:active{opacity:.6}
 @media(max-width:360px){.iv-link{padding:0 12px;font-size:var(--t-sub2)}}
 .iv-2{display:flex;gap:var(--gap-s);margin-top:var(--gap-s)}
-.iv-2 .pf-btn{height:46px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center}
+.iv-2 .pf-btn{height:50px;border-radius:14px;background:var(--card);display:flex;align-items:center;justify-content:center}
 .iv-code{position:relative;display:inline;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;letter-spacing:.5px;white-space:nowrap;cursor:pointer}
 .iv-code .ic-em{margin-left:5px}.iv-code:active{opacity:.55}
 .iv-code::after{content:"";position:absolute;inset:-12px -14px}

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0814
+// @movie-schedule-app 電影行程 v2026.12.24-0821
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1603,7 +1603,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .iv-link span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iv-link .ic-em{margin-right:8px}.iv-link:active{opacity:.6}
 @media(max-width:360px){.iv-link{padding:0 12px;font-size:var(--t-sub2)}}
 .iv-2{display:flex;gap:var(--gap-s);margin-top:var(--gap-s)}
-.iv-2 .pf-btn{height:46px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center}
+.iv-2 .pf-btn{height:50px;border-radius:14px;background:var(--card);display:flex;align-items:center;justify-content:center}
 .iv-code{position:relative;display:inline;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;letter-spacing:.5px;white-space:nowrap;cursor:pointer}
 .iv-code .ic-em{margin-left:5px}.iv-code:active{opacity:.55}
 .iv-code::after{content:"";position:absolute;inset:-12px -14px}
@@ -3424,13 +3424,14 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24k",
+    id: "2026-12-24l",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
       { kind: "new", text: "徽章「第五場」：寫滿 5 部片拿到，換掉原本的午夜藍，深藍圖卡和海報票照舊可以用。已經拿到的會直接換成新的" },
       { kind: "new", text: "徽章「午夜藍」改給看午夜場的人：在影城看 23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就拿到，以前看過的也可以補" },
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
+      { kind: "better", text: "邀請朋友頁的按鈕重新排過：「邀請朋友」放最上面，下面是「複製連結」和「QR Code 圖卡」" },
       { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
       { kind: "better", text: "第一次打開時問要不要開通知的那一頁，改成一列一列寫清楚什麼時候會通知" },
       { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" },

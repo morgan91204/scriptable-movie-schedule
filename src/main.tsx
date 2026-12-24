@@ -1907,9 +1907,10 @@ class App {
   inviteLink(code: string): string { return `${SITE_URL}/s?iv=${code}`; }
   /** 邀請頁、會員頁共用：打開手機內建的分享選單傳邀請連結 */
   async inviteShare(link: string): Promise<void> { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }
-  /** 邀請連結的膠囊：看得到自己的連結，點一下就複製 */
+  async inviteCopy(link: string): Promise<void> { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }
+  /** 會員頁的邀請連結膠囊：看得到自己的連結，點一下就複製（邀請頁是「複製連結」按鈕） */
   invitePill(link: string): string {
-    return <button class="iv-link" aria-label="複製邀請連結" onTap={async () => { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }}><span><i class="ic-em" aria-hidden="true">{lucide("link", 16)}</i>{link.replace(/^https:\/\//, "")}</span></button>;
+    return <button class="iv-link" aria-label="複製邀請連結" onTap={() => this.inviteCopy(link)}><span><i class="ic-em" aria-hidden="true">{lucide("link", 16)}</i>{link.replace(/^https:\/\//, "")}</span></button>;
   }
   async inviteView(): Promise<string> {
     const r = await social<InviteInfo>("invite");
@@ -1922,9 +1923,8 @@ class App {
       <Page title="邀請朋友" still onBack={() => { this.inviteAll = false; this.back(); }}>
         {this.inviteHall(seats, top, `${r.goal} 個座位坐了 ${r.n} 位，還差 ${left} 位成為片刻會員`)}
         <div class="iv-btns">
-          {this.invitePill(link)}
           <Button label="邀請朋友" onTap={() => this.inviteShare(link)} />
-          <div class="iv-2"><button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button></div>
+          <div class="iv-2"><button class="pf-btn" onTap={() => this.inviteCopy(link)}>複製連結</button><button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button></div>
           <p class="hint">朋友從你的連結進來，第一次登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <button class="iv-code" aria-label={`複製邀請代號 ${r.code}`} onTap={async () => { useEvent("ivshare"); Pasteboard.copy(r.code); await this.ui.toast("已複製邀請代號"); }}>{r.code}<i class="ic-em" aria-hidden="true">{lucide("copy", 14)}</i></button></p>
         </div>
         <Section title="坐滿後會多這些">
