@@ -3142,8 +3142,7 @@ class App {
       <Page title="歡迎使用片刻" onBack={() => this.back()}>
         <Section>
           <div class="nb-ask">
-            <div class="nb-ico" aria-hidden="true">{emojiIcon("👤", 20) || "👤"}</div>
-            <b>登入片刻</b>
+            <b><i class="ic-em" aria-hidden="true">{emojiIcon("👤", 20) || "👤"}</i>登入片刻</b>
             <p>不登入也能查場次。登入之後多這些：</p>
           </div>
           <Item icon="💾" title="紀錄不會不見" subtitle="收藏、評分、看過的片存在帳號裡，換手機或重裝都還在" chevron={false} />
@@ -3242,13 +3241,14 @@ class App {
       <Page title={first ? "歡迎使用片刻" : "要開通知嗎？"} onBack={() => this.back()}>
         <Section>
           <div class="nb-ask">
-            <div class="nb-ico" aria-hidden="true">{emojiIcon("🔔", 20) || "🔔"}</div>
-            <b>{first ? "要開啟通知嗎？" : "有人回覆你的時候，馬上知道"}</b>
+            <b><i class="ic-em" aria-hidden="true">{emojiIcon("🔔", 20) || "🔔"}</i>{first ? "要開啟通知嗎？" : "有人回覆你的時候，馬上知道"}</b>
             <p>{first
-              ? "開了通知，你收藏的電影開放場次、上映、快下檔時會通知你；登入之後，有人回覆、提到或追蹤你也會通知。每一種都可以各別關掉。"
+              ? "這些時候會通知你："
               : "開了通知，有人回覆或提到你、追蹤你，手機會跳通知，主畫面的片刻圖示也會顯示數字。推和噓不會吵你，只會列在「社群」裡。"}</p>
             {this.pushSt === "needs-install" ? <p class="nb-warn">iPhone 要先把片刻「加入主畫面」，從主畫面打開才能開通知。</p> : null}
           </div>
+          {first ? <Item full icon="🎬" title="收藏的電影" subtitle="開放場次、上映、快下檔時" chevron={false} /> : null}
+          {first ? <Item full icon="💬" title="跟你有關的" subtitle="登入後，有人回覆、提到或追蹤你時" chevron={false} /> : null}
           <div class="nt-form">
             {this.pushSt === "needs-install"
               ? <Button label="看怎麼加入主畫面" onTap={() => { this.back(); this.go(() => this.notifyView(), "讀取中…"); }} />
@@ -3256,7 +3256,7 @@ class App {
             <Button label="稍後再說" kind="secondary" onTap={next} />
           </div>
         </Section>
-        <p class="hint">之後可以在 設定 → 通知 隨時開關，也可以只關掉其中幾種。</p>
+        <p class="hint">每一種都可以各別關掉，之後在 設定 → 通知 隨時改。</p>
       </Page>
     ));
     return true;
@@ -10522,16 +10522,14 @@ class App {
         {welcome === "login" && !done ? (
           <Section>
             <div class="nb-ask">
-              <div class="nb-ico" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</div>
-              <b>接著把片刻加到主畫面</b>
+              <b><i class="ic-em" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</i>接著把片刻加到主畫面</b>
               <p>從主畫面的圖示開啟就像一般的 App，而且才能開啟通知（收藏的電影開賣、有人回覆或追蹤你）。{ios ? "主畫面的片刻是另一份：第一次打開要再登入一次，收藏、看過的片和設定會自動帶回來。" : ""}</p>
             </div>
           </Section>
         ) : welcome && !done ? (
           <Section>
             <div class="nb-ask">
-              <div class="nb-ico" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</div>
-              <b>建議先把片刻加到主畫面</b>
+              <b><i class="ic-em" aria-hidden="true">{emojiIcon("📲", 20) || "📲"}</i>建議先把片刻加到主畫面</b>
               <p>加了之後，從主畫面的圖示開啟就像一般的 App：沒有網址列、開得比較快，而且才能開啟通知（收藏的電影開賣、有人回覆你）。{ios ? "iPhone 規定要這樣才能收通知。" : ""}</p>
             </div>
           </Section>

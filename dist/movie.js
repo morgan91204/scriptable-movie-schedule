@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0214
+// @movie-schedule-app 電影行程 v2026.12.24-0808
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2146,13 +2146,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nb-t{flex:1;min-width:0;font-size:var(--t-sub2);line-height:1.4;color:var(--fg)}
 .nb-go{flex:none;padding:6px 13px;border-radius:999px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .nb-x{flex:none;padding:4px 2px 4px 4px;font-size:var(--t-foot);color:var(--fg2)}
-.nb-ask{padding:22px 20px 6px;text-align:center}
-.nb-ico{font-size:44px;line-height:1}
-.nb-ask b{display:block;margin-top:12px;font-size:var(--t-h3)}
-.nb-ask p{margin:10px 0 0;font-size:var(--t-sub);line-height:1.55;color:var(--fg2)}
-/* 匯出頁：說明靠左、對齊卡片內容左緣 */
-.nb-ask.exp{padding:var(--inset) var(--inset) 0;text-align:left}
-.nb-ask.exp b{margin-top:0}
+/* 卡片最上面的標題＋說明（問要不要開通知、登入、加到主畫面、匯出）：靠左對齊卡片內容左緣；圖示跟標題同一行，標題換行時對齊第一行的字 */
+.nb-ask{padding:var(--inset) var(--inset) 6px}
+.nb-ask:last-child{padding-bottom:var(--inset)}
+.nb-ask b{display:block;font-size:var(--t-h3);line-height:1.35}
+.nb-ask b:has(>.ic-em){padding-left:1.4em;text-indent:-1.4em}
+.nb-ask b .ic-em{--s:1.1;margin-right:.3em;text-indent:0;color:var(--accent)}
+.nb-ask p{margin:8px 0 0;font-size:var(--t-sub);line-height:1.55;color:var(--fg2)}
+.nb-ask.exp{padding-bottom:0}
 .nt-form.exp-f>.hint{margin:var(--gap-s) 0 0}
 .nb-ask .nb-warn{color:var(--orange-t)}
 .sc{display:flex;align-items:center;gap:13px;box-sizing:border-box;width:100%;margin:18px 0 0;padding:14px 14px 14px 16px;border-radius:16px;text-align:left;color:var(--fg);background:linear-gradient(135deg,rgba(var(--accent-rgb),.22),rgba(94,92,230,.18));box-shadow:0 0 0 1px rgba(var(--accent-rgb),.28) inset}
@@ -3421,7 +3422,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24i",
+    id: "2026-12-24j",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -3429,6 +3430,7 @@ var CHANGELOG = [
       { kind: "new", text: "徽章「午夜藍」改給看午夜場的人：在影城看 23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就拿到，以前看過的也可以補" },
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
       { kind: "better", text: "在 App 裡打開「關於與資料來源」「隱私權政策」「服務條款」，按「回到片刻」或「返回」會回到 App，不會再開成網頁版" },
+      { kind: "better", text: "第一次打開時問要不要開通知的那一頁，改成一列一列寫清楚什麼時候會通知" },
       { kind: "better", text: "社群的「不看有雷的」收進右邊的篩選按鈕，不再單獨佔一排" },
       { kind: "better", text: "分享歷年電影、過去的影展片，和台灣還沒有上映消息的片，連結預覽也會出現那部片的海報和片名，不再是片刻的共用圖" },
       { kind: "better", text: "留言視窗可以拉了：往上拉變成滿版，往下拉收起來；其他從下面升起的視窗也可以往下拉收起來" },

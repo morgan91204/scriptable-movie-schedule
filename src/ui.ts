@@ -1881,13 +1881,14 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nb-t{flex:1;min-width:0;font-size:var(--t-sub2);line-height:1.4;color:var(--fg)}
 .nb-go{flex:none;padding:6px 13px;border-radius:999px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .nb-x{flex:none;padding:4px 2px 4px 4px;font-size:var(--t-foot);color:var(--fg2)}
-.nb-ask{padding:22px 20px 6px;text-align:center}
-.nb-ico{font-size:44px;line-height:1}
-.nb-ask b{display:block;margin-top:12px;font-size:var(--t-h3)}
-.nb-ask p{margin:10px 0 0;font-size:var(--t-sub);line-height:1.55;color:var(--fg2)}
-/* 匯出頁：說明靠左、對齊卡片內容左緣 */
-.nb-ask.exp{padding:var(--inset) var(--inset) 0;text-align:left}
-.nb-ask.exp b{margin-top:0}
+/* 卡片最上面的標題＋說明（問要不要開通知、登入、加到主畫面、匯出）：靠左對齊卡片內容左緣；圖示跟標題同一行，標題換行時對齊第一行的字 */
+.nb-ask{padding:var(--inset) var(--inset) 6px}
+.nb-ask:last-child{padding-bottom:var(--inset)}
+.nb-ask b{display:block;font-size:var(--t-h3);line-height:1.35}
+.nb-ask b:has(>.ic-em){padding-left:1.4em;text-indent:-1.4em}
+.nb-ask b .ic-em{--s:1.1;margin-right:.3em;text-indent:0;color:var(--accent)}
+.nb-ask p{margin:8px 0 0;font-size:var(--t-sub);line-height:1.55;color:var(--fg2)}
+.nb-ask.exp{padding-bottom:0}
 .nt-form.exp-f>.hint{margin:var(--gap-s) 0 0}
 .nb-ask .nb-warn{color:var(--orange-t)}
 .sc{display:flex;align-items:center;gap:13px;box-sizing:border-box;width:100%;margin:18px 0 0;padding:14px 14px 14px 16px;border-radius:16px;text-align:left;color:var(--fg);background:linear-gradient(135deg,rgba(var(--accent-rgb),.22),rgba(94,92,230,.18));box-shadow:0 0 0 1px rgba(var(--accent-rgb),.28) inset}
