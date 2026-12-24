@@ -100,7 +100,7 @@ export function Fragment(props: { children?: Children }): string {
 /** 底部分頁列：由 App 註冊（目前哪一頁、點了怎麼切換）；沒註冊就不畫 */
 export interface TabBar {
   active: string;
-  items: { id: string; label: string; icon: string; dot?: boolean; html?: string }[]; // html：自己畫的圖示（個人頁的大頭貼） // dot = 圖示右上角的小紅點（有還沒看過的更新內容）
+  items: { id: string; label: string; icon: string; dot?: boolean; html?: string }[]; // html：自己畫的圖示（個人頁的大頭貼） // dot = 圖示右上角的小紅點（首頁：未讀通知；個人頁：設定裡有事要處理，更新內容不算）
   onTap: (id: string) => void;
 }
 let tabBarProvider: (() => TabBar | null) | null = null;
@@ -301,7 +301,7 @@ export function Item(props: {
         {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}{props.subFav ? lucide("heart!", 12, "fav-mk") : null}</div>) : null}
       </div>
       {props.badge ? <span class="badge">{esc(props.badge)}</span> : null}
-      {props.right ? <span class="right">{props.tone ? <span class="rv">{iconLead(esc(props.right), 15)}</span> : iconLead(esc(props.right), 15)}</span> : null}
+      {props.right ? <span class="right">{props.tone ? <span class="rv">{iconLead(esc(props.right), 15)}</span> : /^● /.test(props.right) ? <><i class="it-dot" aria-hidden="true" />{esc(props.right.slice(2))}</> /* 「● 」開頭＝要告知的事：畫成紅點 */ : iconLead(esc(props.right), 15)}</span> : null}
       {props.steps ? <span class="steps" aria-label={"目前 " + props.steps.now + "，點一下換下一個"}>{props.steps.list.map((v) => <i class={v === props.steps!.now ? "on" : ""}>{esc(v)}</i>)}</span> : null}
       {props.sw !== undefined ? <span class={"tg" + (props.sw ? " on" : "")} role="switch" aria-checked={props.sw ? "true" : "false"}><i /></span> : null}
       {props.tag && props.kv ? <span class="right"><span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span></span> : null}

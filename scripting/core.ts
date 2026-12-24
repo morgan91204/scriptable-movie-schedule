@@ -7190,6 +7190,10 @@ export function feedbackUnread(list: Feedback[]): number {
   const seen = Number(cacheGet("feedback-seen.txt")) || 0;
   return list.filter((f) => feedbackLog(f).some((e) => e.at > seen)).length;
 }
+/** 手上已經讀到的回饋裡有幾則新回覆（不打伺服器；設定的小紅點用） */
+export const feedbackNewNow = (): number => (feedbackMem ? feedbackUnread(feedbackMem.list) : 0);
+/** 這台送過回饋（只有這種人才值得在開機時就先問一次有沒有回覆） */
+export const feedbackHere = (): boolean => cacheGet("feedback-mine.txt") === "1";
 export const feedbackMarkSeen = (): void => cacheSet("feedback-seen.txt", String(Date.now()));
 
 // ───────────────────────── 全台票房排行 ─────────────────────────

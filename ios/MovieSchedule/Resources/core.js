@@ -199,8 +199,10 @@
     favSnapGet: () => favSnapGet,
     favSnapSet: () => favSnapSet,
     feedbackCat: () => feedbackCat,
+    feedbackHere: () => feedbackHere,
     feedbackLog: () => feedbackLog,
     feedbackMarkSeen: () => feedbackMarkSeen,
+    feedbackNewNow: () => feedbackNewNow,
     feedbackSent: () => feedbackSent,
     feedbackTime: () => feedbackTime,
     feedbackUnread: () => feedbackUnread,
@@ -7730,6 +7732,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const seen = Number(cacheGet("feedback-seen.txt")) || 0;
     return list.filter((f) => feedbackLog(f).some((e) => e.at > seen)).length;
   }
+  var feedbackNewNow = () => feedbackMem ? feedbackUnread(feedbackMem.list) : 0;
+  var feedbackHere = () => cacheGet("feedback-mine.txt") === "1";
   var feedbackMarkSeen = () => cacheSet("feedback-seen.txt", String(Date.now()));
   var BOXOFFICE_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/dist/boxoffice.json";
   var boxMem = null;
@@ -8055,7 +8059,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.24-0832",
+    version: "2026.12.24-0835",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
