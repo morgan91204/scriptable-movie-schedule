@@ -18,6 +18,7 @@
   新增資料流程時也要先查這裡。開眼的電影代號只能當線索（可能是 IMDb 編號、前面多一碼、或開眼自編），要向 TMDB 查到且片名或年份對得上才採用。
 - **片庫的片和台灣資料靠 IMDb 編號接起來，不靠片名。** 點開 TMDB 的一部片時先用 `twFilmOfImdb` 找場次、票房資料裡認定成同一個 IMDb 編號的片，有就開那一頁、不另外建檔；同名但不是同一部的，建檔時片名加〔年份〕分開（用〔〕是因為片名鍵會去掉結尾的（））。
 - **清單上同一部片只列一筆，照電影編號併，不只看片名（使用者定的，2026-12）。** 各家來源會把同一部片寫成不同片名（2D／3D 分頁、前後加「特別場」、戲院自己取的「復仇者聯盟5」）：`loadMovies` 的 `mergeSameMovies` 先照資料流程認定的 IMDb 編號併（`meta.json` 的 `im`），再照去掉裝飾字的片名併（`sameMovieKey`，含 `stripEventWords` 和結尾的 2D／3D／IMAX／4DX）；只在官網來源出現的片認定成同一個編號就併進那一部（`chainAlts`），不另外列。片名結尾只多了放映格式的（影廳認證、音效、座椅：INFINITY VISION、LUXE、MX4D、ScreenX、Dolby…，`stripFormatWords`；括號裡全部是格式字才去掉）也是同一部：同一間影城同一天也有不帶格式的那一筆時，官網來源在 `chainAll` 就併回去（`foldFormatTitles`，影城頁、電影頁都只有一筆；沒有另一筆的不改片名，由 `loadMovies` 照 `chainAlts` 併進同一個電影頁），格式留在場次的版本標籤上；資料流程照去掉格式後那一筆的認定（`tools/meta.mjs`，`imk: "fmt"`）。新的格式名稱加進 `FORMAT_WORD`。這些只影響清單併列和找片，不改片名鍵（`communityKey`）。併不起來的多半是還沒認出編號：管理員用「資料有誤」認定後就會併。
+  - 片名前後多了場次種類的（特別場、搶先場、海報場、聖誕特別場…，`EVENT_NAME`）一律併進原本那部片，代表片名用不帶場次種類的那一個；收藏、待看也算同一部（使用者定的，2026-12）：判斷一律問 `favSame`、算幾部問 `favUniq`，不要直接比 `key`。測試 `test/fav-same.mjs`。
 - **黑白版是另一部作品（使用者定的，2026-12），不是裝飾字。** 片名有「黑白版」的（《哥吉拉-0.0 黑白版》）片名鍵、清單、電影頁、場次、收藏、評分、貼文都跟原版分開（`isMono`、`origTitle`，`src/core.ts`）；以前的評分、貼文留在原版。
   - 海報、簡介、演員、類別照原版的認定；IMDb、TMDB、爛番茄評的是原版，黑白版整排不放。資料裡黑白版記的 IMDb 編號是原版的，不可以拿那個編號把兩邊併回去：用編號找片、併清單的地方都要先問 `isMono`；寫入時黑白版不帶正式編號，盤點不列成「沒有編號」。
   - 影城把黑白版寫在原版的場次標籤上時，由 `splitMono` 移到黑白版那一筆；新增場次來源要經過它。兩邊的電影頁用 `monoRow` 互相連。測試 `test/mono.mjs`。
@@ -134,6 +135,7 @@
 - 不主動開 PR；排程檢查不可以自行改程式或部署。
 - Scriptable 版、Scripting 版（`scripting/`）不再另外修改或驗證：新功能只做網頁版。共用的程式（`src/`）建置時會順帶產生它們的檔案，照常提交即可，不用另外改或測。
 - 手機 App 是網頁版的外殼，不另外寫功能：iOS（`ios-app/`）和 Android（`android/`，2026-12-24 從 TWA 改過來，使用者要的）都是 Capacitor，把 `web/public/` 打包進去（同一支 `ios-app/prepare.mjs`），網站更新後兩邊都要重新上傳一版 App 才會跟上（iOS `docs/ios-testflight.md`；Android 手動執行 `android.yml` 並勾「送到 Google Play」，會先過模擬器測試 `android/test/run.mjs`）。`ios/` 是暫停開發的原生版。只跟外殼有關的判斷放 `web/shim.ts`：`__shell` = 兩種 App、`__droid` = Android App；`__twa` 是還沒更新的舊版 Android App，新程式一律問 `inDroid()`（`src/main.tsx`）。
+  - iPhone App 底部的頁籤列是系統的 `UITabBar`（iOS 26 以上；`GlassTabsPlugin.swift`，使用者選的，2026-12）：網頁那一條照舊畫、只是變透明（`html.ntab`），系統那一條照它的狀態顯示、被別的東西蓋住就收起來（`web/shim.ts` 的 `__ntab` 那一段）。網頁的 `.tabbar` 不可以拿掉或改成不佔位置。測試 `test/ntab.mjs`、模擬器實際點的 `ios-app/uitest`。
   - Android 自己寫的外掛在 `android/app/src/main/java/`，名稱、方法跟 iOS 的一樣，網頁那一端共用同一段。通知由 App 自己顯示（`Notes.java`：電影通知、社群通知、片刻公告三類；伺服器 `fcmSend`／`fcmChannel`，新增通知的 `tag` 時看一下會分到哪一類），走 Google 推播，設定步驟 `docs/play-store/push.md`。分享、存圖用 `ShareOut`（WebView 沒有 `navigator.share`、不能下載檔案）；返回鍵由 `web/shim.ts` 的 `backButton` 處理，新增蓋在畫面上的東西時要讓它收得起來。整頁照舊捲（不加 `html.boxed`）。
   - 登入：Google、Apple 都在瀏覽器分頁裡登入（`state=droid`），伺服器用指名給片刻的 `intent:` 網址交回（`web/worker.js` 的 `DROID_JS`），不可以改成一般的自訂網址（別的 App 接得到）。
   - 舊版的資料（收藏、設定、草稿、登入）留在手機的瀏覽器裡：第一次打開新版時問一次要不要帶過來（`web/shim.ts` 的 `movePage`、`MovePlugin.java`），要帶哪些列在 `MOVE_KEYS`。桌面圖示的入口名稱 `com.google.androidbrowserhelper.trusted.LauncherActivity` 不可以改，改了已經放在桌面的圖示會失效。
