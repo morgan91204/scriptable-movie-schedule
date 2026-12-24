@@ -13,8 +13,8 @@ const back = (n) => tpe(now - n * DAY);
 const key = (t) => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 export const W = 390, TOP = 54, HGT = 844 - TOP; // 內容區：手機畫面扣掉上面的狀態列（狀態列由 promo.mjs 照 iPhone、Android 各畫各的）
 
-/** 示範資料：片名用現在上映中、有海報的片；暱稱都是虛構的 */
-export async function demo() {
+/** 示範資料：片名用現在上映中、有海報的片；暱稱都是虛構的。film = 指定主角（片名裡有這幾個字的，例如「沙丘」），沒給就自動挑 */
+export async function demo(film = "") {
   const get = async (f) => { const r = await fetch(DATA + f); if (!r.ok) throw new Error(f + " " + r.status); return r.json(); };
   const [meta, a, b] = await Promise.all([get("meta.json"), get("showtimes.json"), get("official.json")]);
   const st = { cinemas: { ...b.cinemas, ...a.cinemas } };
@@ -24,7 +24,9 @@ export async function demo() {
   const films = [...count].sort((a, b) => b[1] - a[1]).map(([t]) => t).filter((t) => infoOf(t) && infoOf(t).p && infoOf(t).im);
   // 主角：放映影城最多、而且四種評分都有的那一部（評分格才不會有空的）
   const star = films.findIndex((t) => { const x = infoOf(t).r || {}; return x.imdb && x.tmdb && x.tomato && x.popcorn && x.tomato.score >= 60; });
-  if (star > 0) films.unshift(...films.splice(star, 1));
+  const lead = film ? films.findIndex((t) => key(t).includes(key(film))) : star;
+  if (film && lead < 0) throw new Error("上映中找不到這部片（要有海報、認得出編號）：" + film);
+  if (lead > 0) films.unshift(...films.splice(lead, 1));
   const [A, B, C, D, E, F] = films, id = (t) => infoOf(t).im.id;
   // 示範的揪人看用哪一間：前面的優先，要讀得到那部片接下來幾天的場次
   const next = [1, 2, 3, 4, 5, 6, 7].map((n) => tpe(now + n * DAY));
@@ -121,6 +123,15 @@ export const SHOTS = {
   movies: { go: async (p) => { await tab(p, "電影"); await p.locator(".item .title").nth(4).waitFor(); await settle(p); await p.evaluate(() => window.scrollTo(0, 180)); } },
   film: { url: (d) => "/?m=" + encodeURIComponent(d.films[0]), go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 3000); await p.addStyleTag({ content: ".cm{display:none!important}" }); await p.evaluate(() => window.scrollTo(0, 0)); } }, // 片刻評分剛上映時只有一兩個人評，不放進宣傳圖（也不編數字）
   times: { url: (d) => "/?m=" + encodeURIComponent(d.films[0]), go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 3000); await top(p, "#times"); } },
+  // 限時動態用的場次：選 d.day 那一天（今天的場次過了會變灰），上面的區塊藏起來，不從半透明的標題列後面透出來
+  storyTimes: { url: (d) => "/?m=" + encodeURIComponent(d.films[0]), go: async (p, d) => {
+    await p.waitForSelector(".cn-v"); await settle(p, 2000);
+    const md = `${+d.day.slice(5, 7)}/${+d.day.slice(8)}`;
+    await p.getByText(md, { exact: true }).first().click(); await settle(p, 1500);
+    if (!(await p.evaluate((md) => new RegExp(`(^|\\D)${md}（.）・`).test(document.body.innerText), md))) throw new Error("換不到這一天的場次：" + md);
+    await p.evaluate(() => { for (let n = document.querySelector("#times"); n && n.id !== "root"; n = n.parentElement) for (let q = n.previousElementSibling; q; q = q.previousElementSibling) if (!/bar/.test(q.className) && !q.querySelector(".bar")) q.style.visibility = "hidden"; });
+    await top(p, "#times");
+  } },
   cinema: { url: () => "/?c=vscinemas-xinyi", go: async (p) => { await settle(p, 4000); } },
   boxoffice: { go: async (p) => { await tab(p, "電影"); await p.getByText("週次票房", { exact: true }).first().click(); await settle(p, 3000); await p.evaluate(() => window.scrollTo(0, 395)); } },
   stub: { inn: true, go: async (p, d) => { await tab(p, "個人頁"); await settle(p, 2000); await p.locator("button,.item").filter({ hasText: d.films[0] }).last().click(); await settle(p, 1500); await p.locator(".item").filter({ hasText: "跟 阿哲" }).first().click(); await settle(p, 1000); await p.getByText("下載紀念票", { exact: true }).first().click(); await settle(p, 4000); } },
