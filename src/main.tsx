@@ -7311,11 +7311,12 @@ class App {
     const thumb = await this.listThumbs([...new Set(log.map(favOf).filter((f): f is FavMovie => !!f))].map((f) => ({ key: "nf|" + f.key, job: this.favPosterJob(f) })), 200);
     const devRow = (e: Log, fresh: boolean) => {
       const fav = favOf(e), po = fav ? thumb("nf|" + fav.key) : undefined;
-      const icon = e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : e.tag.startsWith("admin:") ? "🛠" : SOCIAL_TAG.test(e.tag) ? "👥" : "🔔";
+      const icon = e.tag.startsWith("week") || e.tag.startsWith("cweek") ? "🗓" : e.tag.startsWith("flist") ? "🎪" : e.tag.startsWith("fb:") ? "💬" : e.tag.startsWith("news") ? "📣" : /^admin/.test(e.tag) ? "🛠" : SOCIAL_TAG.test(e.tag) ? "👥" : "🔔";
+      const hue = e.tag.startsWith("cweek") ? "cweek" : e.tag.startsWith("week") ? "week" : e.tag.startsWith("flist") ? "fest" : e.tag.startsWith("fb:") ? "fb" : e.tag.startsWith("news") ? "news" : /^admin/.test(e.tag) ? "admin" : SOCIAL_TAG.test(e.tag) ? "soc" : "fav"; // 圖示的底色一種通知一個（.ac-ic）
       return (
         <div class={"ac" + (fresh ? " fresh" : "")}>
           <button class="ac-main" onTap={() => open(e)}>
-            <span class="ac-av">{po && po.src ? <img class="ac-po" src={po.src} alt="" loading="lazy" /> : <span class="av anon" aria-hidden="true">{emojiIcon(icon, 20) || icon}</span>}</span>
+            <span class="ac-av">{po && po.src ? <img class="ac-po" src={po.src} alt="" loading="lazy" /> : <span class={"av ac-ic " + hue} aria-hidden="true">{emojiIcon(icon, 22) || icon}</span>}</span>
             <span class="ac-text"><b>{esc(e.title)}</b><em>・{esc(agoLabel(e.at))}</em>{e.body ? <span class="ac-quote">{esc(e.body)}</span> : null}</span>
           </button>
         </div>
