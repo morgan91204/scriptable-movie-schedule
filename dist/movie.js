@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0758
+// @movie-schedule-app 電影行程 v2026.12.24-0805
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2036,8 +2036,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bx-un.fly{background:none;pointer-events:none}
 .bx-st{position:relative;flex:none;width:min(100vw,48vh,400px);aspect-ratio:1;margin:0 -24px}
 .bx-st>.bdg-ph,.bx-st>.bdg-s{position:absolute;inset:3.5%;width:93%;height:93%}
-.bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden}
-.bx-cv{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.bx-st>.bdg-ph{animation:bxph .2s .5s both} /* 小圖放大會糊：3D 半秒內準備好就不放它，慢了才先頂著 */
+.bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden;animation-play-state:paused;transition:visibility 0s .2s}
+@keyframes bxph{from{opacity:0}}
+.bx-cv{position:absolute;inset:0;transition:opacity .2s;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .bx-cv:active{cursor:grabbing}.bx-cv:focus{outline:none}.bx-cv:focus-visible{outline:2px solid #8fb0ff;outline-offset:-8px;border-radius:24px}
 .bx-tx{width:100%;max-width:360px;text-align:center;text-wrap:balance;transition:opacity .4s,transform .4s}
 .bx-tx>*{display:block;margin:0;line-height:1.55}
@@ -3439,7 +3441,7 @@ var CHANGELOG = [
       { kind: "better", text: "揪人看的連結在 LINE 裡點，會改用手機的瀏覽器或片刻 App 打開；登入了但還沒取暱稱的人，名字會先帶好，可以改" },
       { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" },
       { kind: "better", text: "每月主題頁可以直接搜尋片名來寫貼文，在家看的、沒有在上映的片也找得到；上映中先列 10 部，按「看全部」看其餘的；規則改成三個重點" },
-      { kind: "better", text: "修正：個人頁收藏盒裡拿到的徽章變得很小" }
+      { kind: "better", text: "修正：iPhone 上個人頁收藏盒裡拿到的徽章變得很小；點開徽章時一開始會糊、會卡一下" }
     ]
   },
   {

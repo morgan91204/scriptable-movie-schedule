@@ -1771,8 +1771,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bx-un.fly{background:none;pointer-events:none}
 .bx-st{position:relative;flex:none;width:min(100vw,48vh,400px);aspect-ratio:1;margin:0 -24px}
 .bx-st>.bdg-ph,.bx-st>.bdg-s{position:absolute;inset:3.5%;width:93%;height:93%}
-.bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden}
-.bx-cv{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.bx-st>.bdg-ph{animation:bxph .2s .5s both} /* 小圖放大會糊：3D 半秒內準備好就不放它，慢了才先頂著 */
+.bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden;animation-play-state:paused;transition:visibility 0s .2s}
+@keyframes bxph{from{opacity:0}}
+.bx-cv{position:absolute;inset:0;transition:opacity .2s;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .bx-cv:active{cursor:grabbing}.bx-cv:focus{outline:none}.bx-cv:focus-visible{outline:2px solid #8fb0ff;outline-offset:-8px;border-radius:24px}
 .bx-tx{width:100%;max-width:360px;text-align:center;text-wrap:balance;transition:opacity .4s,transform .4s}
 .bx-tx>*{display:block;margin:0;line-height:1.55}

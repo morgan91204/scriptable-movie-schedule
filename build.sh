@@ -51,7 +51,7 @@ fs.writeFileSync("dist/ios-core.json",JSON.stringify({version:process.argv[1],le
 echo "ios core.js ready"
 
 # ── 網頁版：同一份 App（src/main.tsx）加上瀏覽器版的 Scriptable 全域物件（web/shim.ts）→ web/public/app.js
-# 立體徽章（three.js＋web/badge3d/）另外包一支，打開徽章才下載；網址帶內容算出來的版本
+# 立體徽章（three.js＋web/badge3d/）另外包一支，打開收藏盒或徽章才下載；網址帶內容算出來的版本
 npx esbuild web/badge3d/index.js --bundle --format=esm --target=safari16 --minify --legal-comments=none --log-level=warning --banner:js="/* three.js
 $(cat node_modules/three/LICENSE) */" --outfile=web/public/badge3d.js
 BADGE3D_V=$(sha256sum web/public/badge3d.js 2>/dev/null || shasum -a 256 web/public/badge3d.js); BADGE3D_V=$(printf %.10s "$BADGE3D_V")
