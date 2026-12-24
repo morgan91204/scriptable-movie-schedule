@@ -27,7 +27,8 @@ const ok = (name, v, more = "") => { if (!v) bad++; console.log((v ? "✓ " : "�
 const until = async (f, ms = 20000) => { const t = Date.now(); let v; do { v = await Promise.resolve().then(f).catch(() => null); if (v) return v; await sleep(400); } while (Date.now() - t < ms); return v; };
 const top = () => trySh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1");
 
-adb("root"); await sleep(3000); adb("wait-for-device");
+// 模擬器剛開機時連線可能還沒好（device offline）：多試幾次
+for (let i = 0; ; i++) { try { adb("wait-for-device"); adb("root"); await sleep(3000); adb("wait-for-device"); sh("id -u"); break; } catch (e) { if (i >= 5) throw e; await sleep(5000); } }
 for (const h of ["movietimetw.com", "www.movietimetw.com", "app.twmovietime.workers.dev"]) {
   for (const ip of await dns.resolve4(h).catch(() => [])) sh(`iptables -I OUTPUT -d ${ip} -j REJECT`);
   for (const ip of await dns.resolve6(h).catch(() => [])) sh(`ip6tables -I OUTPUT -d ${ip} -j REJECT`);
