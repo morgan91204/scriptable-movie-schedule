@@ -134,6 +134,18 @@ trySh("cmd uimode night yes"); await sleep(4000);
 ok("手機切深色，App 跟著變", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
 shot("10-dark"); trySh("cmd uimode night no");
 
+// 真的從 Google 送一則（兩個 Firebase 的 secret 都設定了才測）：App 要代號 → 用伺服器正式用的那一段送 → 手機顯示
+if (process.env.SA && process.env.J) {
+  const token = await page.evaluate(() => new Promise((r) => { const P = window.Capacitor.Plugins.PushNotifications; P.addListener("registration", (t) => r(t.value)); P.addListener("registrationError", () => r("")); P.register(); setTimeout(() => r(""), 40e3); }));
+  ok("向 Google 要得到裝置代號，格式伺服器收得下", /^[A-Za-z0-9_:-]{100,400}$/.test(token), "長度 " + token.length);
+  if (token) {
+    const { fcmSend } = await import("../../web/push.js");
+    const st = await fcmSend({ endpoint: "https://fcm.googleapis.com/app/" + token }, { title: "從 Google 送來的", body: "真的走一趟", url: "/", tag: "week:x" }, { FCM_SA: process.env.SA });
+    ok("Google 收下了", st === 200, "狀態 " + st);
+    ok("真的送到手機", await until(() => dump().includes("從 Google 送來的"), 45000));
+  }
+} else console.log("  還沒設定 Firebase：真的從 Google 送一則這項跳過");
+
 // App 沒開著時點通知
 note({ title: "重開測試", body: "點了要開那一頁", url: "/?i=tt0111161", tag: "rel:重開測試", ch: "films" });
 await until(() => dump().includes("重開測試"), 10000);
