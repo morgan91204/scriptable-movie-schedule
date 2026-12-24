@@ -5018,10 +5018,11 @@ class App {
     );
   }
   /** 管理員：用量頁那幾個總數點進去的明細。帳號只有暱稱或一組匿名代號（伺服器沒有存 email、裝置型號） */
+  adminWay: "" | "google" | "apple" = ""; // 帳號明細只看哪一種登入（兩種都連結的，兩邊都列）
   async adminUsageDetailView(kind: "accounts" | "sessions" | "diary" | "subs"): Promise<string> {
     const sy = this.sync();
     type Who = { id: string; name: string } | null;
-    type Acc = { id: string; name: string; pub: boolean; hidden: boolean; devices: number; last: number; synced: boolean; entries: number; notes: number; subs: number };
+    type Acc = { id: string; name: string; pub: boolean; hidden: boolean; devices: number; last: number; synced: boolean; entries: number; notes: number; subs: number; way?: "google" | "apple" | "both" };
     let d: { accounts: Acc[]; sessions: { who: Who; at: number }[]; subs: { who: Who; plat: string; favs: number; kinds: string[]; at: number }[] } | null = null, failed = "";
     try { d = (await sy.adm("usage", { detail: true })).detail; } catch (e) { failed = String((e as Error)?.message || e); }
     const when = (at: number) => (at > 1e12 ? new Date(at + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ").replace(/-/g, "/") : "時間不明");
@@ -5030,10 +5031,12 @@ class App {
     const PLAT: Record<string, string> = { ios: "iPhone App", apple: "iPhone／iPad／Mac 網頁版（Apple）", android: "Android App", google: "Chrome（Google）", firefox: "Firefox", windows: "Windows（Edge）", other: "其他" };
     const kindLabel = (k: string) => { const f = NOTIFY_KINDS.find((x) => x.id === k); return f ? f.label.replace(/時$/, "") : k; };
     const TITLE = { accounts: "登入過的帳號", sessions: "目前登入中的裝置", diary: "有片單的帳號", subs: "開了通知的裝置" };
+    const WAY = { google: "用 Google 登入", apple: "用 Apple 登入", both: "Google、Apple 都有連結" };
     let rows: string[] = [], hint = "";
     if (d && kind === "accounts") {
-      rows = d.accounts.map((a) => <Item title={label(a)} tag={a.name ? { text: a.hidden ? "已停用" : a.pub ? "公開" : "不公開", tone: a.hidden ? "end" : a.pub ? "now" : "soon" } : undefined}
-        subtitle={[a.devices ? `登入中 ${a.devices} 台` : "目前沒有登入", a.entries ? `片單 ${a.entries} 筆` : "", a.subs ? `開通知 ${a.subs} 台` : "", a.synced ? "有同步設定" : ""].filter(Boolean).join("｜") + (a.last ? `\n最近一次登入 ${when(a.last)}` : "")} onTap={open(a)} chevron={!!a.name} />);
+      const by = this.adminWay;
+      rows = d.accounts.filter((a) => !by || a.way === by || a.way === "both").map((a) => <Item title={label(a)} tag={a.name ? { text: a.hidden ? "已停用" : a.pub ? "公開" : "不公開", tone: a.hidden ? "end" : a.pub ? "now" : "soon" } : undefined}
+        subtitle={(a.way ? WAY[a.way] + "\n" : "") + [a.devices ? `登入中 ${a.devices} 台` : "目前沒有登入", a.entries ? `片單 ${a.entries} 筆` : "", a.subs ? `開通知 ${a.subs} 台` : "", a.synced ? "有同步設定" : ""].filter(Boolean).join("｜") + (a.last ? `\n最近一次登入 ${when(a.last)}` : "")} onTap={open(a)} chevron={!!a.name} />);
       hint = "沒取暱稱的帳號只有一組匿名代號：伺服器不存 email 和 Google、Apple 的名稱，認不出是誰。";
     } else if (d && kind === "sessions") {
       rows = d.sessions.map((x) => <Item title={label(x.who)} subtitle={`登入時間 ${when(x.at)}`} onTap={open(x.who)} chevron={!!(x.who && x.who.name)} />);
@@ -5046,6 +5049,7 @@ class App {
     }
     return (
       <Page title={TITLE[kind]} subtitle="用量明細" onBack={() => this.back()}>
+        {kind === "accounts" && !failed ? <Chips tabs>{([["", "全部"], ["google", "Google"], ["apple", "Apple"]] as const).map(([w, l]) => <Chip label={l} muted={this.adminWay !== w} onTap={() => { this.adminWay = w; }} />)}</Chips> : null}
         {failed ? <Note kind="warn" text={failed} /> : <Section title={`共 ${rows.length} 筆`} hint={hint}>{rows.length ? rows : <Note text="沒有資料。" />}</Section>}
       </Page>
     );

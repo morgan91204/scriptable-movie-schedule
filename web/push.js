@@ -1231,12 +1231,13 @@ export class PushHub {
     const sql = this.state.storage.sql, st = this.state.storage;
     const scan = async (prefix, pick) => { let after; for (;;) { const page = await st.list({ prefix, limit: 1000, ...(after ? { startAfter: after } : {}) }); if (!page.size) break; for (const [k, v] of page) { after = k; pick(k, v); } if (page.size < 1000) break; } };
     const acc = {};
-    const get = (uid) => acc[uid] || (acc[uid] = { id: String(uid).slice(0, 6), name: "", pub: false, hidden: false, devices: 0, last: 0, synced: false, entries: 0, notes: 0, subs: 0 });
+    const get = (uid) => acc[uid] || (acc[uid] = { id: String(uid).slice(0, 6), name: "", pub: false, hidden: false, devices: 0, last: 0, synced: false, entries: 0, notes: 0, subs: 0, way: "google" });
     const sessions = [], subs = [];
     await scan("t:", (_k, v) => { if (!v || !v.uid) return; const a = get(v.uid); a.devices++; a.last = Math.max(a.last, Number(v.at) || 0); sessions.push({ uid: v.uid, at: Number(v.at) || 0 }); });
     await scan("u:", (k) => { get(k.slice(2)).synced = true; });
     for (const r of sql.exec("SELECT uid, name, pub, hidden FROM users").toArray()) Object.assign(get(r.uid), { name: r.name, pub: !!r.pub, hidden: !!r.hidden });
     for (const r of sql.exec("SELECT uid, COUNT(*) AS c, SUM(x != '') AS n FROM entries GROUP BY uid").toArray()) Object.assign(get(r.uid), { entries: r.c, notes: r.n || 0 });
+    await scan("lm:", (k, v) => { const a = v && acc[k.slice(3)]; if (a) a.way = v.alt ? "both" : v.main === "apple" ? "apple" : "google"; }); // 用哪一種登入（沒有記的是 Google，跟 usageTotals 同一套）
     const plat = pushPlat;
     // 訂閱上記的是帳號識別碼的前 40 碼：對回完整的那一個
     const full = (u) => Object.keys(acc).find((k) => k.slice(0, 40) === u) || u;
