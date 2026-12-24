@@ -83,7 +83,7 @@ if (nonce) {
   const give = (n, d) => sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${PKG}:/move?n=${n}&d=${d}' -p ${PKG}`);
   give("0".repeat(32), pack({ "ms:theme": "red" })); await sleep(2500);
   ok("代號不對的不收", await page.evaluate(() => localStorage.getItem("ms:theme") === null && !!document.querySelector(".mv")));
-  give(nonce, pack({ "movie-schedule:settings": JSON.stringify({ favorites: [], favMovies: [{ key: "測試片", title: "測試片" }], theme: "red" }), "ms:theme": "red", "evil": "x" }));
+  give(nonce, pack({ "movie-schedule:settings": JSON.stringify({ favorites: [], favMovies: [{ key: "測試片", title: "測試片" }], theme: "red", firstRunAsked: true, notifyAsked: Date.now() }), "ms:theme": "red", "evil": "x" }));
   const got = await until(async () => { await attach().catch(() => null); return page.evaluate(() => localStorage.getItem("ms:theme") === "red" && !document.querySelector(".mv") && { fav: /測試片/.test(localStorage.getItem("movie-schedule:settings") || ""), evil: localStorage.getItem("evil") }); });
   ok("舊版的收藏、設定搬過來了；清單以外的不收", got && got.fav && got.evil === null, got);
 } else ok("模擬器沒有瀏覽器時，說明打不開（有的話要記下代號）", !/\//.test(browser), browser);
@@ -103,7 +103,19 @@ ok("說明頁的連結不開在 App", !/Status: ok/.test(trySh(`am start -W -a a
 sh("input keyevent 4"); await sleep(2000);
 ok("第一頁再按返回：回到手機桌面", !top().includes(PKG), top());
 launch(); await sleep(1500);
-ok("再打開還在原來那裡", await page.evaluate(() => !document.querySelector(".back")));
+ok("再打開還在原來那裡", await until(() => page.evaluate(() => !document.querySelector(".back"))), await page.evaluate(() => document.querySelector(".bar")?.textContent || document.body.innerText.slice(0, 80)));
+// 換字體粗細會讓系統重建畫面：先用連結開一頁、返回，重建後不可以又跳回那一頁
+trySh(`am force-stop ${PKG}`); await sleep(1500);
+link("https://movietimetw.com/movie/tt0111161"); await sleep(4000); await attach();
+await until(() => page.evaluate(() => !!document.querySelector(".back")), 30000);
+sh("input keyevent 4"); await until(() => page.evaluate(() => !document.querySelector(".back")));
+await page.evaluate(() => { window.__old = 1; });
+trySh("settings put secure font_weight_adjustment 300"); await sleep(7000); await attach();
+const fresh = await until(() => page.evaluate(() => !window.__old && !!document.querySelector(".tabbar")), 20000);
+await sleep(4000);
+ok("畫面重建後不會又開一次當初點的連結", await page.evaluate(() => !document.querySelector(".back")), await page.evaluate(() => document.body.innerText.slice(0, 80)));
+if (!fresh) console.log("  （這台換字體粗細沒有重建畫面，上面這項等於沒測到）");
+trySh("settings put secure font_weight_adjustment 0"); await sleep(6000); await attach();
 
 // ── 通知 ──
 if (sdk >= 33) {

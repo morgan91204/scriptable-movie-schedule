@@ -17,6 +17,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle saved) {
+        // 畫面重建（手機設定變了、從最近使用的 App 叫回來）：當初點的連結已經開過，不要再開一次
+        if (saved != null) setIntent(new Intent(this, MainActivity.class));
         SplashScreen splash = SplashScreen.installSplashScreen(this);
         long t0 = SystemClock.elapsedRealtime();
         // 開啟畫面留到網頁畫出第一格（最多 2.5 秒），中間不會閃一下空白
