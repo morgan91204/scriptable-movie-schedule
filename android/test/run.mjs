@@ -171,6 +171,16 @@ await sleep(4000); await attach();
 ok("App 沒開著：點了開那一頁", await until(() => page.evaluate(() => !!document.querySelector(".back")), 40000));
 await sleep(1500); shot("11-cold");
 
+// Google Play 服務自動更新時會整個重啟：正連著它的字型功能的 App 會被系統一起關掉，片刻不可以連著
+const gms = trySh("pidof com.google.android.gms.persistent"), mine = trySh(`pidof ${PKG}`);
+const tied = trySh("dumpsys activity providers").split(/\n(?=\s*\* ContentProviderRecord)/).filter((x) => /google\.android\.gms/.test(x.split("\n")[0]) && x.includes(PKG));
+console.log("  連著 Google Play 服務的：" + (tied.map((x) => x.split("\n").filter((l, i) => !i || l.includes(PKG)).map((l) => l.trim()).join(" ")).join("；") || "沒有"));
+if (gms) {
+  trySh(`kill -9 ${gms}`); await sleep(5000);
+  ok("Google Play 服務重啟：App 還在", !!mine && trySh(`pidof ${PKG}`) === mine, `${mine} → ${trySh(`pidof ${PKG}`)}`);
+  if (trySh(`pidof ${PKG}`) !== mine) { launch(); await sleep(6000); }
+}
+
 // 記憶體不夠時系統會收掉負責畫面的程序：App 要自己重開畫面，不可以整個關掉
 const before = trySh(`pidof ${PKG}`), draw = trySh(`ps -A -o PID,NAME | grep -E 'webview.*sandboxed|chrome.*sandboxed'`).split("\n").map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
 ok("找得到負責畫面的程序", draw.length > 0);
