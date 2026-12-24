@@ -94,7 +94,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [36, 31] # 31 以前的通知不用詢問；更舊的模擬器內建的 WebView 太舊，開不了
+        api: [36, 33] # 更舊的模擬器內建的 WebView 太舊，只會看到「請更新」那一頁
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

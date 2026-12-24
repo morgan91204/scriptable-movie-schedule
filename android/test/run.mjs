@@ -58,7 +58,7 @@ if (nonce) {
   const give = (n, d) => sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${PKG}:/move?n=${n}&d=${d}' -p ${PKG}`);
   give("0".repeat(32), pack({ "ms:theme": "red" })); await sleep(2500);
   ok("代號不對的不收", await page.evaluate(() => localStorage.getItem("ms:theme") === null && !!document.querySelector(".mv")));
-  give(nonce, pack({ "movie-schedule:settings": JSON.stringify({ favorites: [], favMovies: [{ key: "測試片", title: "測試片" }], welcomed: true }), "ms:theme": "red", "evil": "x" }));
+  give(nonce, pack({ "movie-schedule:settings": JSON.stringify({ favorites: [], favMovies: [{ key: "測試片", title: "測試片" }], theme: "red" }), "ms:theme": "red", "evil": "x" }));
   const got = await until(async () => { await attach().catch(() => null); return page.evaluate(() => localStorage.getItem("ms:theme") === "red" && !document.querySelector(".mv") && { fav: /測試片/.test(localStorage.getItem("movie-schedule:settings") || ""), evil: localStorage.getItem("evil") }); });
   ok("舊版的收藏、設定搬過來了；清單以外的不收", got && got.fav && got.evil === null, got);
 } else ok("模擬器沒有瀏覽器時，說明打不開（有的話要記下代號）", !/\//.test(browser), browser);
