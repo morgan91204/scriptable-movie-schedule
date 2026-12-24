@@ -183,12 +183,14 @@ await sleep(1500); shot("11-cold");
 const gms = trySh("pidof com.google.android.gms.persistent"), mine = trySh(`pidof ${PKG}`);
 const tied = trySh("dumpsys activity providers").split(/\n(?=\s*\* ContentProviderRecord)/).filter((x) => /google\.android\.gms/.test(x.split("\n")[0]) && x.includes(PKG));
 console.log("  連著 Google Play 服務的：" + (tied.map((x) => x.split("\n").filter((l, i) => !i || l.includes(PKG)).map((l) => l.trim()).join(" ")).join("；") || "沒有"));
-console.log("  WebView：" + trySh("dumpsys webviewupdate | grep -m1 'Current WebView'").trim() + "；Google Play 服務：" + trySh("dumpsys package com.google.android.gms | grep -m1 versionName").trim());
-if (tied.length) console.log(trySh("logcat -d").split("\n").filter((x) => /font/i.test(x)).slice(-30).map((x) => "  │ " + x.slice(0, 260)).join("\n"));
+console.log("  WebView：" + (/Current WebView package[^\n]*/.exec(trySh("dumpsys webviewupdate")) || [""])[0] + "；Google Play 服務：" + (/versionName=\S+/.exec(trySh("dumpsys package com.google.android.gms")) || [""])[0]);
 if (gms) {
   trySh(`kill -9 ${gms}`); await sleep(5000);
-  ok("Google Play 服務重啟：App 還在", !!mine && trySh(`pidof ${PKG}`) === mine, `${mine} → ${trySh(`pidof ${PKG}`)}`);
-  if (trySh(`pidof ${PKG}`) !== mine) { launch(); await sleep(6000); }
+  // 舊版的瀏覽器元件（WebView）會自己去借 Google 的字型，App 管不到：Android 13 模擬器內建的就是，只印出來不算沒過
+  const alive = !!mine && trySh(`pidof ${PKG}`) === mine;
+  if (sdk >= 36 || alive) ok("Google Play 服務重啟：App 還在", alive, `${mine} → ${trySh(`pidof ${PKG}`)}`);
+  else console.log("  Google Play 服務重啟：App 跟著關掉了（這台的 WebView 連著它的字型功能）");
+  launch(); await sleep(alive ? 2000 : 6000); // 重啟時 Google 自己的視窗可能會蓋上來
 }
 
 // 記憶體不夠時系統會收掉負責畫面的程序：App 要自己重開畫面，不可以整個關掉
