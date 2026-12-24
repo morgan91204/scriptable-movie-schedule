@@ -10848,7 +10848,7 @@ class App {
     }
     return out.join("");
   }
-  /** 我的個人頁：小收藏盒（最近拿到的在前，剩下的放下一枚要拿的），點開是整個收藏盒 */
+  /** 我的個人頁：小收藏盒（順序跟裡面一樣），點開是整個收藏盒 */
   async badgeRow(): Promise<string> {
     if (!IS_WEB) return "";
     const job = this.badges();
@@ -10856,9 +10856,13 @@ class App {
     if (!d) { d = this.badgeMem ? this.badgeMem.data : null; if (this.badgeJob) this.late.push(job); }
     if (!d) return "";
     this.badgeTip();
-    const x = d, all = this.badgeGot(x), mon = x.mon && x.mon.n < x.mon.need ? x.mon : null;
-    const todo = [...(mon && !mon.soon ? [this.badgeCell({ bare: true, sq: true, need: mon.need, n: mon.n, name: "" })] : []), ...BADGES.filter((b) => x.got.indexOf(b.id) < 0).map((b) => this.badgeCell({ bare: true, need: b.need, n: b.id === "night" ? 0 : x.n, name: "" })), ...(mon && mon.soon ? [this.badgeCell({ bare: true, sq: true, need: mon.need, name: "" })] : [])];
-    const cells = all.slice(0, Math.max(3, 4 - todo.length)).map((g) => this.badgeCell({ bare: true, id: g.id, name: "" })).concat(todo).slice(0, 4);
+    // 順序跟收藏盒裡面一樣（使用者定的，2026-12）：常設的照 BADGES，拿到沒拿到都在自己的位置；最後一格是這個月的主題（沒有主題時放最近拿到的每月限定）
+    const x = d, all = this.badgeGot(x), mon = x.mon, months = x.mgot || [];
+    const last = mon ? months.find((g) => g.id.slice(1, 8) === mon.m) : months.slice().sort((a, b) => (a.id < b.id ? 1 : -1))[0];
+    const cells = [
+      ...BADGES.map((b) => (x.got.indexOf(b.id) >= 0 ? this.badgeCell({ bare: true, id: b.id, name: "" }) : this.badgeCell({ bare: true, need: b.need, n: b.id === "night" ? 0 : x.n, name: "" }))),
+      ...(last ? [this.badgeCell({ bare: true, id: last.id, name: "" })] : mon ? [this.badgeCell({ bare: true, sq: true, need: mon.need, n: mon.soon ? 0 : mon.n, name: "" })] : []),
+    ];
     return (
       <section class="sec">
         <h2 class="sec-title">徽章</h2>

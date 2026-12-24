@@ -24,6 +24,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" },
       { kind: "better", text: "每月主題頁可以直接搜尋片名來寫貼文，在家看的、沒有在上映的片也找得到；上映中先列 10 部，按「看全部」看其餘的；規則改成三個重點" },
       { kind: "better", text: "修正：iPhone 上個人頁收藏盒裡拿到的徽章變得很小；點開徽章時一開始會糊、會卡一下" },
+      { kind: "better", text: "個人頁收藏盒的徽章順序改成跟裡面一樣" },
     ],
   },
   {
