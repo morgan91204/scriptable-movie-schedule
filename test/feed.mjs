@@ -107,6 +107,19 @@ sql.exec("DELETE FROM blocks");
 // 到期了計時器沒響：下一則來的時候一起合
 await reply("阿哲"); now += MIN; await reply("小美"); now += 40 * MIN; await reply("丙");
 eq("計時器沒響：下一則連同記著的合成一則", [sent.length, sent[5].title, sent[5].body], [6, "小美 和另外 1 人回覆了你在《甲片》的貼文", "有 2 則新回覆"]);
+// 開了鈴鐺的片友連續發文
+{
+  sql.exec("DELETE FROM push_hold"); sql.exec("DELETE FROM activity"); sql.exec("DELETE FROM write_quota"); sent.length = 0; alarm = null;
+  sql.exec("INSERT OR IGNORE INTO follows (a, b, at) VALUES (?, ?, 1)", uid("me"), uid("阿哲")); sql.exec("INSERT INTO bells (a, b, at) VALUES (?, ?, 1)", uid("me"), uid("阿哲"));
+  let n = 100; RATE.noteAdd = async () => ({ notes: [{ id: ++n, mine: 1, x: "這部真的很好看", sp: 0, s: 8, at: now }] });
+  const write = async (k) => { sql.exec("INSERT OR IGNORE INTO entries (uid, k, title, s, at) VALUES (?, ?, ?, 8, ?)", uid("阿哲"), k, k, now); return call("阿哲", "note-add", { m: k, title: k, x: "這部真的很好看", v: 8 }); };
+  const r1 = await write("一"); if (r1.st !== 200) console.log("    發文回應", r1);
+  eq("鈴鐺：第一則馬上送", sent.map((x) => x.title), ["阿哲 發了《一》的貼文"]);
+  now += MIN; await write("二"); now += MIN; await write("三");
+  eq("鈴鐺：連續發文先記著", sent.length, 1);
+  if (alarm) { now = alarm; alarm = null; } await hub.alarm();
+  eq("鈴鐺：合成一則", sent.slice(1).map((x) => [x.title, x.body]), [["阿哲 又發了 2 則貼文", "《二》、《三》"]]);
+}
 // 計時器共用：更早的不蓋掉；沒有別的事不跑整輪
 alarm = now + 1000; await hub.wakeAt(now + 9e5); eq("不蓋掉更早的計時器", alarm, now + 1000);
 let ran = 0; hub.run = async () => { ran++; }; alarm = null; await hub.alarm(); eq("只有合併時不跑整輪檢查", ran, 0);
