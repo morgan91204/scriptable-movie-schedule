@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-1329
+// @movie-schedule-app 電影行程 v2026.12.24-1354
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2150,6 +2150,15 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pl-b.dim{color:var(--fg2);font-weight:400}
 .nb-app img{flex:none;width:36px;height:36px;border-radius:9px}
 .nb-i{flex:none;font-size:18px;line-height:1}
+/* App 開放測試的邀請：手機是底部面板、電腦是中間的視窗 */
+.tst{padding:var(--gap-s) var(--gut) calc(var(--gap-s) + env(safe-area-inset-bottom));overflow-y:auto}
+.tst-d{max-width:400px}.tst-d .tst{padding:20px 20px var(--gap-s)}
+.tst-h{display:flex;align-items:center;gap:14px}.tst-h img{flex:none;width:56px;height:56px;border-radius:13px}
+.tst-h b{display:block;font-size:var(--t-h3);font-weight:600;line-height:1.35}.tst-h small{display:block;font-size:var(--t-sub2);line-height:1.4;color:var(--fg2)}
+.tst p{margin:var(--gap-note) 0 0;font-size:var(--t-sub);line-height:1.6}.tst p.s{margin-top:var(--gap-s);font-size:var(--t-sub2);color:var(--fg2)}
+.tst-q{display:flex;align-items:center;gap:var(--gap-m);margin-top:var(--gap-m)}.tst-q p{margin:0}.tst-q svg{flex:none;width:132px;height:132px;border-radius:10px}
+.tst-go,.tst-no{display:flex;align-items:center;justify-content:center;width:100%;height:48px;border-radius:12px;font-size:var(--t-body);color:var(--accent)}
+.tst-go{margin-top:var(--gap-m);background:var(--accent-bg);color:#fff;font-weight:600}.tst-no{margin-top:4px}
 .nb-t{flex:1;min-width:0;font-size:var(--t-sub2);line-height:1.4;color:var(--fg)}
 .nb-go{flex:none;padding:6px 13px;border-radius:999px;background:var(--accent-bg);color:#fff;font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
 .nb-x{flex:none;padding:4px 2px 4px 4px;font-size:var(--t-foot);color:var(--fg2)}
@@ -3470,13 +3479,14 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24p",
+    id: "2026-12-24q",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
       { kind: "new", text: "徽章「第五場」：寫滿 5 部片拿到，換掉原本的午夜藍，深藍圖卡和海報票照舊可以用。已經拿到的會直接換成新的" },
       { kind: "new", text: "徽章「午夜藍」改給看午夜場的人：在影城看 23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就拿到，以前看過的也可以補" },
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
+      { kind: "new", text: "片刻 App 開放測試了，iPhone 和 Android 都有：到設定的「測試片刻 App」看怎麼安裝。Android 加入後可能要等幾小時才能裝，到時候首頁會提醒你" },
       { kind: "better", text: "修正：待看清單的片發來的通知，點了打不開那部片" },
       { kind: "better", text: "修正：電影頁加入待看後，書籤按鈕變成一顆實心圓、看不到圖示" },
       { kind: "better", text: "修正：更新之後，同一天看過的更新內容又全部標成「新」；現在只標真的新加的" },

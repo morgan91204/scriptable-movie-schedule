@@ -330,6 +330,9 @@ function openUrl(url: string) {
   if (own && SHELL) { openHere("https://www.movietimetw.com" + own[1]); return; }
   // Android App：在 App 裡換頁，不另開分頁（另開的會跑到 Chrome，回不來）；記下現在這一頁，回來時沒留住畫面也開得回去
   if (own && g.__twa) { keepPlace(); location.href = own[1]; return; }
+  // App 測試的安裝說明（/test/）：跟片刻同一個網域才記得住做到第幾步；主畫面版在原地換頁，回來時開回原本那一頁
+  const test = /^https:\/\/movietimetw\.com(\/test\/(?:#\w+)?)$/.exec(url);
+  if (test && !SHELL) { if (standalone()) { keepPlace(); location.href = test[1]; } else openHere(test[1]); return; }
   // 加到主畫面的片刻（iPhone／iPad）開別的網站時，系統會用蓋在上面的內建瀏覽器，回來要按左上角的 ✕。
   // 打開設定的話：YouTube 的連結先試著直接開 YouTube App；其他的（和沒裝 YouTube App 的）改用 Safari 專用的網址開頭（x-safari-https://）切到 Safari。
   // 舊版 iOS 不認得這種開頭、不會有反應：等一下還沒離開片刻，就退回原本的開法
@@ -340,6 +343,13 @@ function openUrl(url: string) {
   }
   openHere(url);
 }
+/** 網頁上直接顯示的 QR Code（SVG；白底，深色模式也掃得到） */
+g.__qrSvg = (text: string): string => {
+  const m = qrMatrix(text); if (!m) return "";
+  const n = m.length; let d = "";
+  for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (m[r][q]) d += `M${q + 3} ${r + 3}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 6} ${n + 6}" role="img" aria-label="安裝說明的 QR Code" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n + 6}v${n + 6}H0z"/><path fill="#0b0b0d" d="${d}"/></svg>`;
+};
 g.Safari = { open: async (url: string) => openUrl(url), openInApp: async (url: string) => openUrl(url) };
 
 g.Pasteboard = {
