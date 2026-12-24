@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0814
+// @movie-schedule-app 電影行程 v2026.12.24-0824
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2024,11 +2024,15 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bx-s b{display:block;font-weight:600;overflow-wrap:anywhere}
 .bx-s:not(.got) b{color:#c3cbea}
 .bx-s small{display:block;font-size:var(--t-foot);color:#aab4dc}
-.bx.mini{display:block;width:100%;margin:0;text-align:left}
-.bx.mini .bx-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+/* 個人頁那一條：標題在盒子裡、只有一層底，圓角和左右邊跟上下的卡片一樣（使用者選的，2026-12） */
+.bx.mini{display:block;width:100%;margin:var(--gap-m) 0 0;padding:var(--inset);border-radius:14px;background:radial-gradient(120% 90% at 50% 0,#22336f,#0f1940 62%,#0a1130);box-shadow:none;text-align:left}
+.bx.mini .bx-g{grid-template-columns:repeat(4,minmax(0,96px));gap:10px}
 .bx.mini .bx-h{width:100%;margin-bottom:0;max-width:96px} /* 直接放在格線裡、左右 auto 外距：不寫寬度的話 iPhone 會縮成一點（Chrome 看不出來） */
-.bx.mini .bx-hd .cv{width:8px;height:8px;border-width:2px;color:#aab4dc;flex:none}
-.bx.mini .bx-hd>span{flex:1;min-width:0;font-size:var(--t-sub2);color:#eef1ff}
+.bx.mini .bx-hd{margin:0 0 10px}
+.bx.mini .bx-hd b{flex:1;min-width:0;font-size:var(--t-call);font-weight:600}
+.bx.mini .bx-hd .cv{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:#aab4dc;flex:none}
+.bx.mini .bx-hd .cv::before{width:8px;height:8px;border-width:2px}
+.bx-no{display:block;margin:-8px 0 10px;font-size:var(--t-foot);line-height:1.4;color:#aab4dc}
 .bx.mini+.group{margin-top:var(--gap-s)}
 /* 看一枚徽章、解鎖動畫：滿版，畫在整頁最上層（window.__badge），不在 #root 裡 */
 .bx-un{position:fixed;inset:0;z-index:92;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;box-sizing:border-box;padding:calc(56px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));color:#eef1ff;font-family:var(--font);background:radial-gradient(circle at 50% 38%,#22357f,#0c1438 58%,#080d24);animation:bxin .25s}
@@ -3424,7 +3428,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-24k",
+    id: "2026-12-24l",
     date: "2026/12/24",
     items: [
       { kind: "new", text: "徽章收藏盒：徽章全部重新設計成立體的，拿到時有解鎖動畫，背面刻著拿到的日期。個人頁的徽章換成收藏盒，還沒拿到的先看得到外形，點了看怎麼拿、還差幾部" },
@@ -3444,7 +3448,8 @@ var CHANGELOG = [
       { kind: "better", text: "片友的個人頁：「看過」改成一部片一列，貼文點上面的「貼文」數字看" },
       { kind: "better", text: "每月主題頁可以直接搜尋片名來寫貼文，在家看的、沒有在上映的片也找得到；上映中先列 10 部，按「看全部」看其餘的；規則改成三個重點" },
       { kind: "better", text: "修正：iPhone 上個人頁收藏盒裡拿到的徽章變得很小；點開徽章時一開始會糊、會卡一下" },
-      { kind: "better", text: "個人頁收藏盒的徽章順序改成跟裡面一樣" }
+      { kind: "better", text: "個人頁收藏盒的徽章順序改成跟裡面一樣" },
+      { kind: "better", text: "個人頁的徽章收藏盒變矮、少一層框，左右跟其他卡片對齊" }
     ]
   },
   {

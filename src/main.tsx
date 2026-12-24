@@ -10864,12 +10864,11 @@ class App {
       ...(last ? [this.badgeCell({ bare: true, id: last.id, name: "" })] : mon ? [this.badgeCell({ bare: true, sq: true, need: mon.need, n: mon.soon ? 0 : mon.n, name: "" })] : []),
     ];
     return (
-      <section class="sec">
-        <h2 class="sec-title">徽章</h2>
-        <button class="bx mini tap" aria-label={`徽章收藏盒，${all.length ? `拿到 ${all.length} 枚` : "還沒拿到"}`} onTap={() => { useEvent("badge"); this.go(() => this.badgesView(), "讀取徽章…"); }}>
-          <span class="bx-f"><span class="bx-hd"><span>{all.length ? `拿到 ${all.length} 枚` : "還沒拿到，寫一則貼文就有第一枚"}</span><i class="cv r" aria-hidden="true" /></span><span class="bx-g">{cells}</span></span>
-        </button>
-      </section>
+      <button class="bx mini tap" aria-label={`徽章收藏盒，${all.length ? `拿到 ${all.length} 枚` : "還沒拿到"}`} onTap={() => { useEvent("badge"); this.go(() => this.badgesView(), "讀取徽章…"); }}>
+        <span class="bx-hd"><b>徽章</b>{all.length ? <span>拿到 {all.length} 枚</span> : null}<i class="cv r" aria-hidden="true" /></span>
+        {all.length ? null : <span class="bx-no">還沒拿到，寫一則貼文就有第一枚</span>}
+        <span class="bx-g">{cells}</span>
+      </button>
     );
   }
   /** 拿到的全部（常設＋每月限定），新的在前 */
