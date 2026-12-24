@@ -5,6 +5,11 @@ on:
     branches: ["wip/**"]
     paths: [".github/workflows/play-status.yml"]
   workflow_dispatch:
+    inputs:
+      review:
+        description: 只看審核狀態（審核中、已發布、被退回）
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -14,6 +19,7 @@ jobs:
     steps:
       - env:
           J: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          REVIEW: ${{ inputs.review }}
         run: |
           pip install -q google-auth requests
           python3 - <<'PY'
@@ -23,6 +29,12 @@ jobs:
           cred = service_account.Credentials.from_service_account_info(json.loads(os.environ["J"]), scopes=["https://www.googleapis.com/auth/androidpublisher"])
           s = AuthorizedSession(cred)
           B = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.movietimetw.app"
+          for tk in ("internal", "alpha"):
+              r = s.get(f"{B}/tracks/{tk}/releases")
+              if r.status_code != 200: print("REVIEW", tk, r.status_code, r.text[:300].replace("\n", " "))
+              for x in r.json().get("releases", []) if r.status_code == 200 else []:
+                  print("REVIEW", tk, x.get("releaseName"), x.get("releaseLifecycleState"))
+          if os.environ.get("REVIEW") == "true": raise SystemExit
           e = s.post(B + "/edits").json()["id"]
           for tk in s.get(f"{B}/edits/{e}/tracks").json().get("tracks", []):
               print("TRACK", tk["track"])
