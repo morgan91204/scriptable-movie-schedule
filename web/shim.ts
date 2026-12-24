@@ -1236,9 +1236,11 @@ g.ShareSheet.presentCard = async (items: string[], spec: CardSpec) => {
   await g.ShareSheet.present(items);
 };
 
-/** 立體徽章（web/badge3d/，build.sh 另外包成 /badge3d.js）：第一次打開徽章才下載；版本用檔案內容算，沒改就不用重新下載。下載失敗下次再試 */
+/** 立體徽章（web/badge3d/，build.sh 另外包成 /badge3d.js）：打開收藏盒或徽章才下載；版本用檔案內容算，沒改就不用重新下載。下載失敗下次再試 */
 declare const BADGE3D_V: string;
-{ let job: Promise<unknown> | null = null; (window as unknown as { __b3: () => Promise<unknown> }).__b3 = () => { const url = "/badge3d.js?v=" + BADGE3D_V; return (job ||= import(url).catch((e) => { job = null; throw e; })); }; }
+{ let job: Promise<unknown> | null = null; (window as unknown as { __b3: () => Promise<unknown> }).__b3 = () => { const url = "/badge3d.js?v=" + BADGE3D_V; return (job ||= import(url).catch((e) => { job = null; throw e; })); };
+  // 收藏盒打開時先在背景準備（開了省流量的不做，點了才下載）
+  (window as unknown as { __b3warm: (l: [string, string][]) => void }).__b3warm = (l) => { if ((navigator as any).connection?.saveData) return; setTimeout(() => { (window as any).__b3().then((m: any) => m.warm(l)).catch(() => undefined); }, 400); }; }
 /** iOS App 的原生外掛（Capacitor 把它們掛在 window.Capacitor.Plugins；網頁版、Android 版沒有） */
 function capPlugin(name: string): any { try { return (SHELL && (window as any).Capacitor?.Plugins?.[name]) || null; } catch (_) { return null; } }
 /** 輕輕震一下（轉會員外框時的一格）。iPhone App 用系統的觸覺回饋（HapticPlugin.swift）、Android 用震動；iPhone 的瀏覽器不給網頁震動，就不震 */

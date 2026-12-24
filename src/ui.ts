@@ -1752,16 +1752,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bx-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
 @media(min-width:700px){.bx-g{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .bx-s{display:block;align-self:start;min-width:0;padding:0;text-align:center;font-size:var(--t-foot);line-height:1.35;color:#eef1ff}
-.bx-h{display:block;position:relative;aspect-ratio:1;max-width:132px;margin:0 auto 7px;padding:2%;border-radius:50%;background:#070c22;box-shadow:inset 0 5px 12px #000,inset 0 -1px 0 rgba(255,255,255,.14),0 1px 0 rgba(255,255,255,.08)}
+.bx-h{display:block;position:relative;aspect-ratio:1;max-width:132px;margin:0 auto 7px;border-radius:50%;background:#070c22;box-shadow:inset 0 5px 12px #000,inset 0 -1px 0 rgba(255,255,255,.14),0 1px 0 rgba(255,255,255,.08)}
 .bx-h.sq{border-radius:26%}
-.bx-h>.bdg-s,.bx-h>.bdg-ph{width:100%;height:100%}
+.bx-h>.bdg-s,.bx-h>.bdg-ph{position:absolute;inset:2%;width:96%;height:96%} /* 疊在格子上、不撐格子：放在裡面排的話，iPhone（WebKit）會把格子撐成不是正方形 */
 .bx-h.now{box-shadow:inset 0 5px 12px #000,0 0 0 2px #6f95ff,0 0 18px rgba(77,123,255,.45)}
 .bx-s b{display:block;font-weight:600;overflow-wrap:anywhere}
 .bx-s:not(.got) b{color:#c3cbea}
 .bx-s small{display:block;font-size:var(--t-foot);color:#aab4dc}
 .bx.mini{display:block;width:100%;margin:0;text-align:left}
 .bx.mini .bx-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.bx.mini .bx-h{margin-bottom:0;max-width:96px}
+.bx.mini .bx-h{width:100%;margin-bottom:0;max-width:96px} /* 直接放在格線裡、左右 auto 外距：不寫寬度的話 iPhone 會縮成一點（Chrome 看不出來） */
 .bx.mini .bx-hd .cv{width:8px;height:8px;border-width:2px;color:#aab4dc;flex:none}
 .bx.mini .bx-hd>span{flex:1;min-width:0;font-size:var(--t-sub2);color:#eef1ff}
 .bx.mini+.group{margin-top:var(--gap-s)}
@@ -1771,8 +1771,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .bx-un.fly{background:none;pointer-events:none}
 .bx-st{position:relative;flex:none;width:min(100vw,48vh,400px);aspect-ratio:1;margin:0 -24px}
 .bx-st>.bdg-ph,.bx-st>.bdg-s{position:absolute;inset:3.5%;width:93%;height:93%}
-.bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden}
-.bx-cv{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.bx-st>.bdg-ph{animation:bxph .2s .5s both} /* 小圖放大會糊：3D 半秒內準備好就不放它，慢了才先頂著 */
+.bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden;animation-play-state:paused;transition:visibility 0s .2s}
+@keyframes bxph{from{opacity:0}}
+.bx-cv{position:absolute;inset:0;transition:opacity .2s;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .bx-cv:active{cursor:grabbing}.bx-cv:focus{outline:none}.bx-cv:focus-visible{outline:2px solid #8fb0ff;outline-offset:-8px;border-radius:24px}
 .bx-tx{width:100%;max-width:360px;text-align:center;text-wrap:balance;transition:opacity .4s,transform .4s}
 .bx-tx>*{display:block;margin:0;line-height:1.55}

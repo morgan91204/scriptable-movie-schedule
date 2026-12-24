@@ -10879,6 +10879,9 @@ class App {
     if (!d) return <Page title="徽章" onBack={() => this.back()}><Section><Note kind="warn" text="徽章暫時讀不到，等一下再打開看看。" /></Section></Page>;
     this.badgeTip(true);
     const x = d, me = this.meNow(), named = !!(me && me.user), all = this.badgeGot(x);
+    // 立體徽章先在背景準備，點開就不用等
+    const b3 = (globalThis as any).__b3warm, ymd = (at: number) => new Date(at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/");
+    if (IS_WEB && typeof b3 === "function") b3(all.map((g) => { const m = (x.mgot || []).find((y) => y.id === g.id), at = m ? m.at : x.gat[g.id]; return [g.id, at ? ymd(at) : ""]; }));
     // 收藏盒上線前就有徽章的人：第一次打開補播最新的那一枚
     if (!x.box && !this.badgeUp && !x.nu.length && all.length && named) this.badgeUp = all[0].id;
     const set = (show: string) => async () => {
