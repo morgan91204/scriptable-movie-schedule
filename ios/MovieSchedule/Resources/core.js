@@ -398,6 +398,7 @@
     officialAboutFor: () => officialAboutFor,
     officialCinemasFor: () => officialCinemasFor,
     okFavPeople: () => okFavPeople,
+    oldFilm: () => oldFilm,
     onEntryWrite: () => onEntryWrite,
     openPlans: () => openPlans,
     origTitle: () => origTitle,
@@ -451,6 +452,7 @@
     sameMovieKey: () => sameMovieKey,
     saveNote: () => saveNote,
     saveSettings: () => saveSettings,
+    saysRerun: () => saysRerun,
     searchCinemas: () => searchCinemas,
     searchPeople: () => searchPeople,
     searchTitles: () => searchTitles,
@@ -4189,6 +4191,20 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const ck = communityKey(title), bx = boxData?.list.find((x) => communityKey(x.name) === ck);
     return bx ? boxDay(bx).d : "";
   }
+  function oldFilm(title, release) {
+    if (isMono(title) || comboIs(title)) return null;
+    const today = todayTPE(), d0 = String(release || releaseOf(title) || "").slice(0, 10), thisY = Number(today.slice(0, 4));
+    if (d0 > today) return null;
+    const e = metaLast ? metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))] : null;
+    const im = e && e.im || null, rr = e && e.rr && im && e.rr.id === im.id ? e.rr : null;
+    const stale = !!d0 && dayGap(today, d0) >= 300, y = im && im.year || 0, re = saysRerun(title) || !!(rr && rr.r);
+    if (!stale && !re && !(y && thisY - y >= 5)) return null;
+    const old = y && y < thisY ? `${y} 年的片` : "";
+    if (!re && !old && !stale) return null;
+    const ck = communityKey(title), bx = stale && boxData ? boxData.list.find((x) => communityKey(x.name) === ck) : null, bd = bx ? boxDay(bx).d : "";
+    const d = d0 && !stale ? d0 : rr && rr.d || (bd && bd <= today && dayGap(today, bd) < 300 ? bd : "");
+    return { tag: re ? "重映" : old, text: re ? old ? `重映（${old}）` : "重映" : old, d };
+  }
   function boxOfficeLines(x, by = "week", past = false) {
     const week = x.week !== null && !x.since ? `當週 ${money(x.week)}` : "";
     const total = `累計 ${money(x.total)}`;
@@ -4346,7 +4362,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (s === "none") return "目前沒有這部片的場次。";
     return "這部片已經下檔，場次通目前沒有它的場次。";
   }
-  var boxRunTag = (x, b = boxFullLatest) => boxIsRerun(x, b) ? "重映" : boxHasLaterRun(x, b) ? "首輪" : "";
+  var boxRunTag = (x, b = boxFullLatest) => {
+    if (boxIsRerun(x, b)) return "重映";
+    const y = boxOrigYear(x);
+    return y ? `${y} 年的片` : boxHasLaterRun(x, b) ? "首輪" : "";
+  };
   var BOXOFFICE_INFO_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/dist/boxoffice-info-";
   var boxInfoMem = {};
   async function boxInfo(x) {
@@ -4373,21 +4393,26 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var boxFullLatest = null;
   var yearRatingsLatest = null;
   var rerunIndex = /* @__PURE__ */ new WeakMap();
+  var rerunIdIndex = /* @__PURE__ */ new WeakMap();
   var rerunByName = (name) => /重映|修復|週年|周年|[紀記]念版|數位經典|經典劇場|特別版/.test(name || "");
+  var saysRerun = (name) => /重映|再映/.test(name || "");
+  var SAME_SHOW_DAYS = 45;
+  function boxImdb(x) {
+    const adm = identOverNow[overKeyOf(x.name, x.release)];
+    if (adm && /^tt\d+$/.test(adm.id)) return adm.id;
+    const rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null;
+    return rec && rec.id || "";
+  }
   var plainName = (s) => String(s || "").toLowerCase().replace(/[\s:：．.。・·,，、!！?？'"「」《》\-—_]/g, "");
   function sameFilmRuns(a, c) {
     if (!a.release || !c.release || Math.abs(Date.parse(a.release) - Date.parse(c.release)) <= 300 * 864e5) return false;
     if (a.country && c.country && boxMainCountry(a.country) !== boxMainCountry(c.country)) return false;
     const [p, q] = a.release < c.release ? [a, c] : [c, a], pd = boxDay(p);
     if (pd.early && Math.abs(dayGap(pd.d, q.release)) <= 60) return false;
-    const idOf = (x) => {
-      const adm = identOverNow[overKeyOf(x.name, x.release)];
-      if (adm && /^tt\d+$/.test(adm.id)) return adm.id;
-      const rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null;
-      return rec && rec.id || "";
-    };
-    const ia = idOf(a), ic = idOf(c);
+    const ia = boxImdb(a), ic = boxImdb(c);
     if (ia && ic && ia !== ic) return false;
+    if (isMono(a.name) !== isMono(c.name)) return false;
+    if (ia && ia === ic && a.country && c.country) return true;
     if (plainName(a.name) === plainName(c.name)) return true;
     const plainOf = (x) => !/[（(［\[]/.test(x.name) && !rerunByName(x.name);
     return rerunByName(a.name) && plainOf(c) || rerunByName(c.name) && plainOf(a);
@@ -4405,7 +4430,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       rerunIndex.set(b, idx);
     }
     const same = (p, q) => p.name === q.name && p.release === q.release;
-    const group = idx[communityKey(x.name)] || [];
+    let ids = rerunIdIndex.get(b);
+    if (!ids || ids.of !== yearRatingsLatest) {
+      const map = {};
+      if (yearRatingsLatest) for (const y of Object.keys(b.years)) for (const i of b.years[y]) {
+        const r = i.release ? yearRatingsLatest.ratings[yearRatingKey(i.name, i.release)] : null;
+        if (r && r.id) (map[r.id] ||= []).push(i);
+      }
+      rerunIdIndex.set(b, ids = { of: yearRatingsLatest, map });
+    }
+    const near = (i) => [...idx[communityKey(i.name)] || [], ...ids.map[boxImdb(i)] || []];
+    let group = near(x);
     const runs = [group.find((i) => same(i, x)) || x];
     for (let grew = true; grew; ) {
       grew = false;
@@ -4413,14 +4448,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         runs.push(i);
         grew = true;
       }
+      if (grew) group = runs.flatMap(near);
     }
     return runs.sort((p, q) => p.release.localeCompare(q.release));
   }
   function boxFirstRun(x, b = boxFullLatest) {
     const first = boxRuns(x, b)[0];
-    return first && first.release < x.release && !(first.name === x.name && first.release === x.release) ? first : null;
+    return first && x.release && dayGap(x.release.slice(0, 10), first.release.slice(0, 10)) > SAME_SHOW_DAYS ? first : null;
   }
-  var boxHasLaterRun = (x, b = boxFullLatest) => boxRuns(x, b).some((r) => r.release > x.release);
+  var boxHasLaterRun = (x, b = boxFullLatest) => boxRuns(x, b).some((r) => dayGap(r.release.slice(0, 10), x.release.slice(0, 10)) > SAME_SHOW_DAYS);
   function boxRunsName(x) {
     return boxRuns(x).map((r) => r.name).sort((a, c) => plainName(a).length - plainName(c).length)[0] || x.name;
   }
@@ -4428,15 +4464,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const runs = boxRuns(x);
     if (runs.length < 2) return [];
     const base = plainName(boxRunsName(x));
-    const rows = runs.map((r, i) => ({
+    const rows = runs.map((r) => ({
       run: r,
-      title: `${boxDay(r).d.replace(/-/g, "/")}　${i > 0 || boxIsRerun(r) ? "重映" : "首輪"}`,
+      title: `${boxDay(r).d.replace(/-/g, "/")}　${boxRunTag(r) || "首輪"}`,
       // 別次上映的片名跟這部片本來的名字不一樣（特別版、數位修復版…）才另外寫出來；其餘只寫戲院數
       note: [plainName(r.name) !== base && !(r.name === x.name && r.release === x.release) ? r.name : "", r.theaters ? `${r.theaters} 間戲院` : ""].filter(Boolean).join("｜"),
       value: money(r.total),
       current: r.name === x.name && r.release === x.release
     }));
-    rows.push({ run: null, title: "已收錄合計", note: `${runs.length} 次上映`, value: money(runs.reduce((n, r) => n + (r.total || 0), 0)), current: false });
+    let shows = 0, last = "";
+    for (const r of runs) {
+      const d = r.release.slice(0, 10);
+      if (!last || dayGap(d, last) > SAME_SHOW_DAYS) shows++;
+      last = d;
+    }
+    rows.push({ run: null, title: "已收錄合計", note: `${shows} 次上映`, value: money(runs.reduce((n, r) => n + (r.total || 0), 0)), current: false });
     return rows;
   }
   function boxOrigYear(x) {
@@ -4444,7 +4486,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const y = r && r.y ? r.y : 0, shown = Number(String(x.release || "").slice(0, 4)) || 0;
     return y && shown && shown - y >= 5 ? y : 0;
   }
-  var boxIsRerun = (x, b = boxFullLatest) => !!boxFirstRun(x, b) || rerunByName(x.name) || !!boxOrigYear(x);
+  var boxIsRerun = (x, b = boxFullLatest) => !!boxFirstRun(x, b) || saysRerun(x.name);
   function rerunDataReady() {
     if (boxFullLatest && yearRatingsLatest) return null;
     return Promise.all([loadBoxOfficeFull().catch(() => null), loadYearRatings().catch(() => null)]);
@@ -4458,19 +4500,16 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const day = boxDay(x, m), slash = (d) => d.replace(/-/g, "/");
     rows.push(["上映日期", day.un ? "未定" : slash(day.d) + (day.ap ? " 當週" : "")]);
     if (day.early) rows.push(["票房起算日", slash(x.release)]);
+    const first = boxFirstRun(x), orig = boxOrigYear(x), rerun = boxIsRerun(x);
     if (!day.un && day.d <= todayTPE()) {
-      const first0 = boxFirstRun(x), orig0 = boxOrigYear(x), rec = yearRatingsLatest ? yearRatingsLatest.ratings[yearRatingKey(x.name, x.release)] : null;
-      if (first0) rows.push(["上映類型", `重映（${first0.release.slice(0, 4)} 年上映過）`]);
-      else if (orig0) rows.push(["上映類型", `重映（${orig0} 年的片）`]);
-      else if (rerunByName(x.name)) rows.push(["上映類型", "重映"]);
-      else if (rec && rec.y) rows.push(["上映類型", "首輪"]);
+      const kind = first ? `重映（${boxDay(first).d.slice(0, 4)} 年上映過）` : rerun && orig ? `重映（${orig} 年的片）` : boxRunTag(x);
+      if (kind) rows.push(["上映類型", kind]);
     }
     if (x.theaters) rows.push(["放映戲院（累計）", `${x.theaters} 間`]);
     if (x.week !== null && !x.since) rows.push(["當週票房", money(x.week)]);
-    const first = boxFirstRun(x), orig = boxOrigYear(x), rerun = !!first || rerunByName(x.name) || !!orig;
-    rows.push([rerun ? "這次重映累計" : "累計票房", `${money(x.total)}（${num(x.total)} 元）`]);
+    rows.push([rerun || orig ? "這次上映累計" : "累計票房", `${money(x.total)}（${num(x.total)} 元）`]);
     if (first) {
-    } else if (rerun) rows.push(["先前上映票房", `${orig ? `${orig} 年的片；` : ""}官方資料從 2016 年開始，沒有更早的紀錄`]);
+    } else if (rerun) rows.push(["先前上映票房", "官方資料從 2016 年開始，沒有更早的紀錄"]);
     const tickets = info && info.tickets || x.tickets || 0;
     if (tickets) {
       rows.push(["累計票數", `${num(tickets)} 張`]);
@@ -4751,6 +4790,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const x of b ? b.list : []) boxOf[communityKey(x.name)] ||= x;
     const pool = movies.filter((m) => !m.comingSoon).map((m) => ({ m, x: boxOf[communityKey(m.title)] || null, d: m.release || "" }));
     for (const p of pool) if (!p.d && p.x) p.d = p.x.release.slice(0, 10);
+    const oldOf = new Map(pool.map((p) => [p.m, p.m.pre ? null : oldFilm(p.m.title, p.d)]));
+    const shownD = (p) => {
+      const o = oldOf.get(p.m);
+      return o ? o.d : p.d;
+    };
     const countries = boxCountries(pool.filter((p) => p.x).map((p) => p.x));
     const land = boxCountriesPicked(countries, opt.countries || []);
     const issuers = boxIssuers(pool.filter((p) => p.x).map((p) => p.x));
@@ -4774,7 +4818,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
     const thisYear = todayTPE().slice(0, 4);
     const weekAgo = new Date(Date.parse(todayTPE()) - 7 * 864e5).toISOString().slice(0, 10);
-    const keyOf = (p) => sort === "date" ? { tier: p.d ? 1 : 0, v: Number(p.d.replace(/-/g, "")) || 0, hi: p.d ? { kind: "date", text: mdOf(p.d), tier: "none", ...p.d.slice(0, 4) !== thisYear ? { note: p.d.slice(0, 4) } : p.d >= weekAgo ? { note: "新片" } : {} } : none("date", "日期不明") } : sort === "rating" ? rated(p.m) : { tier: p.m.noShowToday ? 0 : 1, v: p.m.cinemaCount || 0, hi: p.m.cinemaCount ? { kind: "cinemas", text: String(p.m.cinemaCount), tier: "none", note: "間影城" } : none("cinemas", p.m.noShowToday ? "今天無場次" : "") };
+    const keyOf = (p) => sort === "date" ? { tier: shownD(p) ? 1 : 0, v: Number(shownD(p).replace(/-/g, "")) || 0, hi: shownD(p) ? { kind: "date", text: mdOf(shownD(p)), tier: "none", ...shownD(p).slice(0, 4) !== thisYear ? { note: shownD(p).slice(0, 4) } : shownD(p) >= weekAgo ? { note: "新片" } : {} } : none("date", "日期不明") } : sort === "rating" ? rated(p.m) : { tier: p.m.noShowToday ? 0 : 1, v: p.m.cinemaCount || 0, hi: p.m.cinemaCount ? { kind: "cinemas", text: String(p.m.cinemaCount), tier: "none", note: "間影城" } : none("cinemas", p.m.noShowToday ? "今天無場次" : "") };
     const genres = gCounts(list.map((p) => gOf(p.m.title, p.d)));
     const genSel = gPick(genres, opt.genres);
     const listG = genSel.length ? list.filter((p) => gHit(gOf(p.m.title, p.d), genSel)) : list;
@@ -4783,8 +4827,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (e.k.tier > 0) e.rank = i + 1;
     });
     keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
-    const entries = keyed.map(({ p: { m, x, d }, k: k2, rank }) => {
-      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+    const entries = keyed.map(({ p, k: k2, rank }) => {
+      const { m, x } = p, d = shownD(p), old = oldOf.get(m);
+      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", old ? old.tag : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
       return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k2.hi };
     });
     const rateName = rates.find((r) => r.id === rate).label;
@@ -5386,7 +5431,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
     const rel = (d) => `${mdY(d)} 上映`;
     const head = [m.pre && m.release ? `${rel(m.release)}｜${PRE_LABEL}` : "", m.noShowToday ? m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次" : m.comingSoon ? m.release ? rel(m.release) : "" : ""].filter(Boolean).join("｜");
-    return [[head, m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
+    const old = m.pre || m.comingSoon ? null : oldFilm(m.title, m.release);
+    return [[head, old ? old.tag : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
   }
   var movieDayCache = {};
   var mergedDayCache = {};
@@ -8371,7 +8417,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0347",
+    version: "2026.12.25-0350",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

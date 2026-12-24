@@ -183,6 +183,32 @@ async function atRel(e, title, key = "", slot = "atRel") {
   } catch (_) { /* 連線出錯：照下面的時間再查 */ }
   e.ada = now; // 讀不到（404、403、連線出錯）也記：不要每一輪都去問同一頁
 }
+// 上映中的舊片（重映、老片第一次上映）：這一次是哪天上映的、以前在台灣上映過沒有（e.rr；App 的 oldFilm 讀）。
+// 證據只收兩種：官方票房 300 天以前就有同一部片（3 間戲院以上，零星的影展場、特映不算），或 TMDB 有更早的台灣院線日（類型 2、3，備註是影展的不算）。
+// TMDB 沒有台灣日期不代表沒上映過，所以查不到就不寫「重映」，只寫是哪一年的片。7 天再問一次，一輪最多 20 部
+const dayAgo = (n) => new Date(now + 8 * 3600e3 - n * DAY).toISOString().slice(0, 10);
+const boxByKey = {}; // 「片名鍵|年」→ 票房的各筆
+try { for (const l of Object.values(JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years)) for (const x of l) if (x.release) (boxByKey[core.yearRatingKey(x.name, x.release)] ||= []).push(x); } catch (_) { console.log("票房資料讀不到，重映只看 TMDB"); }
+/** TMDB 的台灣日期 → { r 以前上映過, d 這一次的上映日 } */
+export function twRuns(dates, boxDays, today) {
+  const ago = (n) => new Date(Date.parse(today) - n * DAY).toISOString().slice(0, 10), far = ago(300);
+  const tm = (dates || []).filter((x) => (x.type === 2 || x.type === 3) && !/festival|影展/i.test(x.note || "")).map((x) => String(x.release_date).slice(0, 10));
+  const d = [tm, boxDays].map((l) => l.filter((x) => x > far && x <= today).sort().pop()).find(Boolean) || "";
+  return { ...([...tm, ...boxDays].some((x) => x <= far) ? { r: 1 } : {}), ...(d ? { d } : {}) };
+}
+async function oldRun(e, m) {
+  const y = Number(e.im && e.im.year) || 0, old = !m.soon && e.im && e.im.id && !core.isMono(m.title) && ((e.rd && e.rd <= dayAgo(300)) || (y && Number(dayAgo(0).slice(0, 4)) - y >= 2));
+  if (!old) { delete e.rr; return; }
+  if (e.rr && e.rr.id === e.im.id && now - (e.rr.a || 0) < 7 * DAY) return;
+  if (!TMDB_TOKEN || (stat.rerun || 0) >= 20) return;
+  stat.rerun = (stat.rerun || 0) + 1;
+  try {
+    const hit = ((await tmdbGet(`/find/${e.im.id}?external_source=imdb_id`)).movie_results || [])[0];
+    const tw = hit && hit.id ? ((await tmdbGet(`/movie/${hit.id}/release_dates`)).results || []).find((x) => x.iso_3166_1 === "TW") : null;
+    const box = known.byImdb(e.im.id).years.flatMap((k) => boxByKey[k] || []).filter((x) => !core.isMono(x.name) && x.theaters >= 3).map((x) => x.release.slice(0, 10));
+    e.rr = { id: e.im.id, a: now, ...twRuns(tw && tw.release_dates, box, dayAgo(0)) };
+  } catch (_) { stat.fail++; } // 沒查成：留著上一次的，下一輪再問
+}
 const has = (r) => !!(r && (r.imdb || r.tomato || r.popcorn));
 // 連映場（兩部以上排在同一場）：不是一部片，不用整串片名去猜評分、海報（會配到別部片）。只記「排的是哪幾部」（cb）：
 // 管理員指定的照指定的；沒有指定、片名把每一部都用《》寫出來的自動拆——每一部都要在 TMDB 找到片名一字不差的才算，有一部找不到就整筆不拆，等管理員指定。
@@ -454,6 +480,7 @@ async function refresh(m) {
   // 場次通沒有上映日的片：到開眼那部片自己的頁面查（atRel）。代號裡的編號要跟認定的 IMDb 編號相同才查；只收還沒到或最近 30 天內的日期；
   // 一輪最多 20 部、每部隔 1.2 秒；查到的 7 天、沒查到的 3 天後再問。rds: "at" = 開眼來的日期、rdn = 片名（tools/upcoming.mjs 拿去放進即將上映）
   await atRel(e, m.title);
+  await oldRun(e, m);
   // 片長：只查來源沒給的
   if (!m.runtime && (!e.rta || now - e.rta > (e.rt ? 7 * DAY : DAY))) {
     try {
