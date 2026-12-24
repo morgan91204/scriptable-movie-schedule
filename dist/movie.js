@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0033
+// @movie-schedule-app 電影行程 v2026.12.25-0046
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3502,6 +3502,13 @@ var FMT_OF = back(FMT);
 
 // src/changelog.ts
 var CHANGELOG = [
+  {
+    id: "2026-12-25",
+    date: "2026/12/25",
+    items: [
+      { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" }
+    ]
+  },
   {
     id: "2026-12-24w",
     date: "2026/12/24",

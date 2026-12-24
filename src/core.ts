@@ -4399,6 +4399,8 @@ const mergedDayCache: Record<string, TwMovieDay> = {};
  *  場次通還沒列出的日期（預售、特別場）、沒列到的秀泰影城、同一間影城少掉的版本和場次。
  *  （影城頁早就這樣補了；電影頁沒補的話，同一場從影城看得到、從電影卻找不到） */
 const chainDayCache: Record<string, TwMovieDay> = {}; // 補過官網場次的結果（同一次使用拿到同一份，畫面上「已補齊版本」的記號才留得住）
+const bareSet = new WeakSet<TwMovieDay>();
+const bareDays = new WeakMap<TwMovieDay, TwMovieDay>(); // 還沒補上官網場次的結果，照來源那一份記（來源換了就重做）
 export async function movieDay(slug: string, date?: string): Promise<TwMovieDay> {
   const ck = slug + "|" + (date || "");
   if (chainDayCache[ck]) return chainDayCache[ck];
@@ -4412,9 +4414,12 @@ export async function movieDay(slug: string, date?: string): Promise<TwMovieDay>
   await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
   const ro = runtimeOver(out.day.title, out.day.release); // 從 IMDb 認定的片：片長只認管理員填的
   if (ro) out.day.runtime = ro.rt;
-  out.day = { ...out.day, cinemas: out.day.cinemas.map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) })) };
-  if (out.chained) chainDayCache[ck] = out.day;
-  return out.day;
+  // 官網那份還沒讀好（網路慢）時也要拿到同一份：每次都給新的，「已補齊版本」的記號留不住，電影頁會一直以為還沒補、不停重畫（整頁卡住）
+  const src = out.day, had = out.chained ? chainDayCache[ck] : bareDays.get(src);
+  if (had) return had;
+  const day = { ...src, cinemas: src.cinemas.map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) })) };
+  if (out.chained) chainDayCache[ck] = day; else { bareDays.set(src, day); bareSet.add(day); }
+  return day;
 }
 async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovieDay; chained: boolean }> {
   const today = todayTPE();
@@ -4596,17 +4601,19 @@ export async function fillMovieDay(day: TwMovieDay, ids?: string[]): Promise<TwM
           const full = await movieCinemaVersions(cinema, day.date, day.title);
           const count = (vs: Version[]) => vs.reduce((a, v) => a + v.times.length, 0);
           if (full && count(full) >= count(c.versions)) c.versions = full; // 影城頁讀到的比較少就不換（可能是對錯片）
-          c.full = true;
+          c.full = true; delete c.missAt;
         } catch (_) {
-          // 這間讀不到：保留電影頁給的那一種版本，下次再試
+          c.missAt = Date.now(); // 這間讀不到：保留電影頁給的那一種版本，過一分鐘再試（馬上再試只會一直失敗、一直重畫）
         }
       }
     })
   );
   return day;
 }
-/** 這些影城都補齊了嗎 */
-export const movieDayFilled = (day: TwMovieDay, ids: string[]) => day.cinemas.every((c) => c.full || ids.indexOf(c.id) < 0);
+/** 這一天還沒補上官網的場次（官網那份還在讀）：回傳那份讀好的時候，畫面再補畫一次；已經補過的回傳 null */
+export const chainWait = (day: TwMovieDay): Promise<unknown> | null => (bareSet.has(day) ? chainAll() : null);
+/** 這些影城都補齊了嗎（剛剛才讀失敗的先當成補過） */
+export const movieDayFilled = (day: TwMovieDay, ids: string[]) => day.cinemas.every((c) => c.full || (!!c.missAt && Date.now() - c.missAt < 60e3) || ids.indexOf(c.id) < 0);
 
 /** 影城地址：清單或電影頁沒有時，讀一次影城頁補上 */
 export async function cinemaAddress(c: Cinema): Promise<string> {

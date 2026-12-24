@@ -154,6 +154,7 @@
     catalogOpen: () => catalogOpen,
     catalogPeek: () => catalogPeek,
     chainOf: () => chainOf,
+    chainWait: () => chainWait,
     checkLatest: () => checkLatest,
     cinemaAddress: () => cinemaAddress,
     cinemaApp: () => cinemaApp,
@@ -5177,6 +5178,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var movieDayCache = {};
   var mergedDayCache = {};
   var chainDayCache = {};
+  var bareSet = /* @__PURE__ */ new WeakSet();
+  var bareDays = /* @__PURE__ */ new WeakMap();
   async function movieDay(slug, date) {
     const ck = slug + "|" + (date || "");
     if (chainDayCache[ck]) return chainDayCache[ck];
@@ -5188,9 +5191,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
     const ro = runtimeOver(out.day.title, out.day.release);
     if (ro) out.day.runtime = ro.rt;
-    out.day = { ...out.day, cinemas: out.day.cinemas.map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) })) };
-    if (out.chained) chainDayCache[ck] = out.day;
-    return out.day;
+    const src = out.day, had = out.chained ? chainDayCache[ck] : bareDays.get(src);
+    if (had) return had;
+    const day = { ...src, cinemas: src.cinemas.map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) })) };
+    if (out.chained) chainDayCache[ck] = day;
+    else {
+      bareDays.set(src, day);
+      bareSet.add(day);
+    }
+    return day;
   }
   async function movieDayChain(slug, date) {
     const today = todayTPE();
@@ -5374,14 +5383,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
             const count = (vs) => vs.reduce((a, v) => a + v.times.length, 0);
             if (full && count(full) >= count(c.versions)) c.versions = full;
             c.full = true;
+            delete c.missAt;
           } catch (_) {
+            c.missAt = Date.now();
           }
         }
       })
     );
     return day;
   }
-  var movieDayFilled = (day, ids) => day.cinemas.every((c) => c.full || ids.indexOf(c.id) < 0);
+  var chainWait = (day) => bareSet.has(day) ? chainAll() : null;
+  var movieDayFilled = (day, ids) => day.cinemas.every((c) => c.full || !!c.missAt && Date.now() - c.missAt < 6e4 || ids.indexOf(c.id) < 0);
   async function cinemaAddress(c) {
     if (c.address) return c.address;
     try {
@@ -8097,7 +8109,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0033",
+    version: "2026.12.25-0046",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

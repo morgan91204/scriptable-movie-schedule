@@ -437,6 +437,7 @@ export interface TwMovieCinema {
   address: string;
   versions: Version[];
   full?: boolean; // 已經從影城頁補齊所有版本（電影頁每間影城只列一種版本）
+  missAt?: number; // 影城頁剛剛讀失敗的時間：一分鐘內不再試
 }
 export interface TwMovieDay {
   title: string;

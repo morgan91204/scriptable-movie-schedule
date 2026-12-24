@@ -16,7 +16,7 @@ import {
   Cinema, Settings, Movie, Version, EXTRA, CITY_ORDER, AD_STEPS,
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
-  FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
+  FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, shareText,
   socialCall, sameMovieKey, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
@@ -722,23 +722,34 @@ class App {
       const late = this.late;
       this.late = [];
       let clicked = false;
-      let painting: Promise<void> | null = null, rounds = 0;
+      // 同時讀好的好幾項只畫一次；畫出來跟上一次一樣、卻還有東西要等的，下一次隔久一點（0.4 秒起、最多 3 秒），不會連著一直畫把畫面卡住
+      let painting = false, dirty = false, rounds = 0, idle = 0;
+      const sig = (h: string) => h.replace(/data-act="[^"]*"/g, "");
+      let shown = sig(html);
+      const gone = () => clicked || this.ui.closed || this.stack[this.stack.length - 1] !== view;
       const repaint = async (): Promise<void> => {
-        if (clicked || this.ui.closed || this.stack[this.stack.length - 1] !== view) return;
-        if (painting) return painting.then(repaint); // 一次畫一張，連續兩項讀好就排隊
-        painting = (async () => {
-          this.rerendering = true;
-          const again = await Promise.resolve(view()).catch(() => "");
-          this.rerendering = false;
-          // 補畫時又多了要等的（例如清單等資料讀好才畫得出來、畫出來之後才開始查海報）：讀好再補畫一次。
-          // 以前這些直接丟掉，第一次打開的清單海報要重新進來才看得到；最多再補 30 輪，免得哪一頁一直有新的要等、停不下來
-          const more = this.late;
-          this.late = [];
-          if (more.length && rounds++ < 30) for (const p of more) p.then(repaint, repaint);
-          if (again && !clicked && this.stack[this.stack.length - 1] === view) await this.ui.render(again, -1).catch(() => {});
-        })();
-        await painting;
-        painting = null;
+        if (gone()) return;
+        if (painting) { dirty = true; return; } // 正在畫：畫完再補一次就好
+        painting = true;
+        try {
+          do {
+            dirty = false;
+            this.rerendering = true;
+            const again = await Promise.resolve(view()).catch(() => "");
+            this.rerendering = false;
+            // 補畫時又多了要等的（例如清單等資料讀好才畫得出來、畫出來之後才開始查海報）：讀好再補畫一次。
+            // 以前這些直接丟掉，第一次打開的清單海報要重新進來才看得到；最多再補 30 輪，免得哪一頁一直有新的要等、停不下來
+            const more = this.late;
+            this.late = [];
+            const now = again ? sig(again) : shown;
+            idle = now === shown ? idle + 1 : 0;
+            shown = now;
+            const wait = idle ? Math.min(3000, 200 * 2 ** idle) : 0;
+            const next = () => (wait ? sleep(wait).then(repaint) : repaint());
+            if (more.length && rounds++ < 30) for (const p of more) p.then(next, next);
+            if (again && !gone()) await this.ui.render(again, -1).catch(() => {});
+          } while (dirty && !gone());
+        } finally { painting = false; }
       };
       for (const p of late) p.then(repaint, repaint);
       this.ui.route = `${this.tab}|${depth > 1 ? this.pageRoute || "?" + depth : ""}`; // "?n" = 開不回來的頁（換新版後退回這個頁籤的第一頁）
@@ -9293,8 +9304,9 @@ class App {
         })
         .catch(() => {})
     );
-    await Promise.race([job, sleep(this.rerendering ? 0 : wait)]);
-    if (!m.runtime) this.late.push(job);
+    // 查完了但各處都沒有片長：不要再排補畫（以前會「補畫 → 還是沒有 → 再補畫」連跑幾十次，整頁卡住好幾秒）
+    const done = await Promise.race([job.then(() => true), sleep(this.rerendering ? 0 : wait).then(() => false)]);
+    if (!done) this.late.push(job);
     return m.runtime;
   }
 
@@ -13272,6 +13284,7 @@ class App {
     const days0 = await movieDays(m.slug, selDates);
     const off = await Promise.race([offJob, sleep(this.rerendering ? 0 : 500).then(() => undefined)]);
     if (off === undefined) this.late.push(offJob);
+    if (!this.rerendering) for (const x of days0) { const w = chainWait(x); if (w) this.late.push(w); } // 官網的場次還在讀：先畫，讀好補上
     // 換日期要另外讀那一天的頁面：先在背景把接下來三天讀好，等一下點了就不用等
     for (const nd of allDates.filter((x) => x > selDates[selDates.length - 1]).slice(0, 3)) movieDay(m.slug, nd).catch(() => null);
     const days = days0.map((day) => { const extra = ((off && off[day.date]) || []).filter((e) => !day.cinemas.some((c) => c.id === e.id)); return extra.length ? { ...day, cinemas: [...day.cinemas, ...extra] } : day; });
