@@ -178,13 +178,26 @@ page.removeAllListeners?.();
 for (const p of draw) trySh(`kill -9 ${p}`);
 await sleep(6000);
 ok("畫面程序被收掉：App 還在", !!before && trySh(`pidof ${PKG}`) === before && top().includes(PKG), `${before} → ${trySh(`pidof ${PKG}`)}，${top()}`);
-await until(() => attach(), 20000);
-ok("畫面自己重開", await until(() => page.evaluate(() => !!document.querySelector(".tabbar") && !document.querySelector(".mv")), 30000));
+// 測試工具記著的是舊畫面、接不上新的：直接連除錯埠問
+const ask = async (js) => {
+  adb("forward", "tcp:9555", `localabstract:webview_devtools_remote_${trySh(`pidof ${PKG}`)}`);
+  const list = await (await fetch("http://127.0.0.1:9555/json", { signal: AbortSignal.timeout(5000) })).json();
+  const ws = new WebSocket(list.find((x) => /^https:\/\/localhost/.test(x.url)).webSocketDebuggerUrl);
+  try {
+    return await new Promise((yes, no) => {
+      setTimeout(() => no(new Error("timeout")), 8000);
+      ws.onerror = () => no(new Error("ws"));
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: js, returnByValue: true } }));
+      ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id === 1) yes(m.result?.result?.value); };
+    });
+  } finally { ws.close(); }
+};
+ok("畫面自己重開、設定還在", await until(() => ask(`!!document.querySelector(".tabbar") && !document.querySelector(".mv") && localStorage.getItem("ms:theme") === "red"`), 40000));
 shot("12-again");
 
 const crash = trySh("logcat -d -b crash");
 ok("沒有當掉", !crash.includes(PKG), crash.slice(0, 2500));
 fs.writeFileSync(path.join(OUT, "logcat.txt"), trySh(`logcat -d -t 3000`));
 console.log(bad ? `\n${bad} 項沒過` : "\n全部通過");
-await dev.close().catch(() => null);
+await Promise.race([dev.close().catch(() => null), sleep(5000)]);
 process.exit(bad ? 1 : 0);
