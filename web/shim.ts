@@ -1287,6 +1287,73 @@ declare const BADGE3D_V: string;
   (window as unknown as { __b3warm: (l: [string, string][]) => void }).__b3warm = (l) => { if ((navigator as any).connection?.saveData) return; setTimeout(() => { (window as any).__b3().then((m: any) => m.warm(l)).catch(() => undefined); }, 400); }; }
 /** iOS App 的原生外掛（Capacitor 把它們掛在 window.Capacitor.Plugins；網頁版、Android 版沒有） */
 function capPlugin(name: string): any { try { return (SHELL && (window as any).Capacitor?.Plugins?.[name]) || null; } catch (_) { return null; } }
+/** iPhone App（iOS 26 以上）底部的頁籤列用系統自己的（ios-app 的 GlassTabsPlugin.swift；window.__ntab 由它在網頁載入前設好）。
+ * 網頁那一條照舊畫、照舊佔位置，只是變透明（src/ui.ts 的 html.ntab），當成「現在該是什麼樣子」的依據：
+ * 選到哪一格、紅點、大頭貼、主題色都從它讀；它那個位置被別的東西蓋住（面板、確認框、示範、滿版畫面）就叫系統那一條收起來，
+ * 所以新增蓋在畫面上的東西、不放頁籤的頁面都不用另外處理。系統那一條點了，就當成點了網頁這一條的同一格 */
+if ((window as any).__ntab && !DROID) {
+  const tabs = capPlugin("GlassTabs"), root = document.documentElement;
+  if (tabs) {
+    root.classList.add("ntab");
+    const hex = (c: string) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(c); return m ? "#" + m.slice(1, 4).map((n) => (+n).toString(16).padStart(2, "0")).join("") : ""; };
+    let sent = "", wait = 0, lastAt = 0, tapped = "", tapAt = 0;
+    const read = () => {
+      const all = document.querySelectorAll<HTMLElement>(".tabbar"), bar = all[all.length - 1];
+      if (!bar) return { show: false };
+      const r = bar.getBoundingClientRect(), y = r.top + r.height / 2;
+      // 左、中、右三點最上面的都是頁籤列自己，才算沒有被蓋住
+      if (!(r.width > 0) || ![0.1, 0.5, 0.9].every((k) => { const e = document.elementFromPoint(r.left + r.width * k, y); return !!e && bar.contains(e); })) return { show: false };
+      const on = bar.querySelector<HTMLElement>(".tab.on"), av = bar.querySelector<HTMLElement>(".tab-av .av");
+      let face: Record<string, unknown> | undefined;
+      if (av) {
+        const cs = getComputedStyle(av), img = av.querySelector("img"), text = Array.from(av.childNodes).filter((n) => n.nodeType === 3).map((n) => n.nodeValue || "").join("").trim();
+        face = { text, back: hex(av.style.backgroundColor) || hex(cs.backgroundColor), ink: hex(av.style.color) || "#ffffff", photo: img ? img.src : "", ring: av.classList.contains("mb") };
+      }
+      return {
+        show: true, active: (on && on.dataset.tab) || "", tint: on ? hex(getComputedStyle(on).color) : "", face,
+        items: Array.from(bar.querySelectorAll<HTMLElement>(".tab")).map((t) => ({ id: t.dataset.tab, label: t.getAttribute("aria-label") || "", dot: !!t.querySelector(".tab-dot") })),
+      };
+    };
+    const sync = () => {
+      wait = 0; lastAt = Date.now();
+      const s = read() as { show: boolean; active?: string };
+      // 示範把其中一格打亮時，讓網頁那一條現身（系統的那一條蓋在最上面，打不亮）
+      const bar = document.querySelector(".tabbar"), hole = bar && document.querySelector(".tour-hole"), b = bar && bar.getBoundingClientRect(), h = hole && hole.getBoundingClientRect();
+      root.classList.toggle("ntab-web", !!(b && h && h.width > 0 && h.bottom > b.top && h.top < b.bottom));
+      for (const x of Array.from(document.querySelectorAll(".tabbar"))) x.setAttribute("aria-hidden", s.show ? "true" : "false"); // 旁白只唸系統那一條
+      // 剛點完、網頁還沒換過去：先不要把選取的那一格拉回原本的
+      if (s.show && tapped && s.active !== tapped && Date.now() - tapAt < 600) { later(120); return; }
+      tapped = "";
+      const key = JSON.stringify(s);
+      if (key === sent) return;
+      sent = key;
+      tabs.set(s).catch(() => { root.classList.remove("ntab", "ntab-web"); eye.disconnect(); }); // 系統那一條出不來：換回網頁畫的
+    };
+    // 畫面一直在動時（動畫）最多一秒看十幾次
+    const later = (ms = 0) => { if (!wait) wait = window.setTimeout(sync, Math.max(ms, 70 - (Date.now() - lastAt), 0)); };
+    const eye = new MutationObserver(() => later());
+    eye.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style"] });
+    for (const e of ["animationend", "transitionend", "focusin", "focusout"]) document.addEventListener(e, () => later(), true);
+    window.addEventListener("resize", () => later()); window.visualViewport?.addEventListener("resize", () => later());
+    document.addEventListener("visibilitychange", () => later());
+    try { matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => later(50)); } catch (_) {}
+    // 點了系統那一條＝點網頁這一條的同一格。頁面還在讀取時網頁不收點擊（window.__pending 還沒準備好），等它好了再點，不然選取的那一格會彈回去
+    let turn = 0;
+    tabs.addListener("tap", (e: { id?: string }) => {
+      const id = String((e && e.id) || "").replace(/[^a-z]/g, ""), me = ++turn, t0 = Date.now();
+      const go = () => {
+        if (me !== turn) return; // 又點了別格
+        tapped = id; tapAt = Date.now(); sent = "";
+        if (!(window as any).__pending && Date.now() - t0 < 10e3) { setTimeout(go, 50); return; }
+        const all = document.querySelectorAll<HTMLElement>(`.tabbar [data-tab="${id}"]`), t = all[all.length - 1];
+        if (t) t.click();
+        later();
+      };
+      go();
+    });
+    later();
+  }
+}
 /** 輕輕震一下（轉會員外框時的一格）。iPhone App 用系統的觸覺回饋（HapticPlugin.swift）、Android 用震動；iPhone 的瀏覽器不給網頁震動，就不震 */
 (window as unknown as { __tick: () => void }).__tick = () => { try { const h = capPlugin("Haptic"); if (h) h.tick(); else navigator.vibrate?.(8); } catch (_) {} };
 /** iOS App：點片刻的連結（/s?…、/s/短代號、/?…、/movie/編號、/cinema/代號）直接打開 App，照連結開那一頁（src/main.tsx 的 openAppLink）。只認自己的網域 */

@@ -1,0 +1,16 @@
+# 在模擬器真的用手指點 App 的測試（系統頁籤列）；不進 App 專案，只在 .github/workflows/ios-app.yml 用 xcodegen 產生
+name: UITest
+options:
+  bundleIdPrefix: com.movietimetw.uitest
+  deploymentTarget: { iOS: "26.0" }
+targets:
+  UITest:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO }
+schemes:
+  UITest:
+    build: { targets: { UITest: [test] } }
+    test: { targets: [UITest] }

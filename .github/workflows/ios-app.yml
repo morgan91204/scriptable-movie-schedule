@@ -90,6 +90,18 @@ jobs:
           echo "── App 印出的訊息"; tail -c 6000 "$OUT" "$ERR" | cut -c1-400 || true
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "App|WebContent" || true
           [ "$OK" = 1 ] || { echo "::error::模擬器開了 App，等很久還是空白畫面"; exit 1; }
+      - name: 在模擬器點點看系統頁籤列（ios-app/uitest）
+        id: tabs
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          UDID=$(xcrun simctl list devices booted | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}" | head -1)
+          xcrun simctl ui "$UDID" appearance light
+          which xcodegen >/dev/null || brew install xcodegen >/dev/null
+          cd ios-app/uitest && xcodegen -q
+          set -o pipefail
+          TEST_RUNNER_SHOTS="$RUNNER_TEMP/shots" xcodebuild test -project UITest.xcodeproj -scheme UITest -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/ddui" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/uitest.log" | grep -E "✓|✗|頁籤：|error:|Test Case|\*\* TEST" 
       - name: 檢查上架用的建置（封存，不簽署）
         if: ${{ !inputs.upload && !inputs.quick }}
         run: |

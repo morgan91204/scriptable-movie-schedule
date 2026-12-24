@@ -129,6 +129,9 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .tab.on{color:var(--accent);background:rgba(var(--accent-rgb),.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 @media(prefers-color-scheme:dark){.tab.on{background:rgba(var(--accent-rgb),.22)}}
 .tab:active{opacity:.6}
+/* iPhone App 用系統的頁籤列時（web/shim.ts 的 GlassTabs）：網頁這一條變透明、照舊佔位置；示範打亮其中一格時才現身 */
+html.ntab .tab{transition:none}
+html.ntab:not(.ntab-web) .tabbar{opacity:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 .tab{position:relative}
 .tab span{white-space:nowrap}
 .tab-av{display:flex;align-items:center;justify-content:center;width:24px;height:24px}.tab-av .av{width:24px;height:24px;font-size:var(--t-mini)}
