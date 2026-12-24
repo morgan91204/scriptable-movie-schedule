@@ -50,5 +50,7 @@ for (const [name, weights] of [["nst.css", [400, 600, 700]], ["nst9.css", [900]]
 }
 fs.copyFileSync(path.join(nst, "LICENSE"), path.join(out, "fonts", "OFL.txt"));
 
+if (process.argv[2]) fs.copyFileSync(path.join(here, "..", "android", "webview.html"), path.join(out, "webview.html")); // Android：WebView 太舊時的說明
+
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 console.log(`${path.relative(process.cwd(), out)} 準備好了：${(size(out) / 1048576).toFixed(1)} MB`);

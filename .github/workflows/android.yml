@@ -94,7 +94,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [36, 29]
+        api: [36, 31] # 31 以前的通知不用詢問；更舊的模擬器內建的 WebView 太舊，開不了
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -117,7 +117,7 @@ jobs:
           (cd ios-app && npm ci --ignore-scripts --no-audit --no-fund)
           (cd android && npm ci --ignore-scripts --no-audit --no-fund)
           node ios-app/prepare.mjs android/app/src/main/assets/public
-          node -e 'const f="android/app/src/main/assets/capacitor.config.json",fs=require("fs"),c=JSON.parse(fs.readFileSync(f));c.android={webContentsDebuggingEnabled:true};fs.writeFileSync(f,JSON.stringify(c))'
+          node -e 'const f="android/app/src/main/assets/capacitor.config.json",fs=require("fs"),c=JSON.parse(fs.readFileSync(f));c.android.webContentsDebuggingEnabled=true;fs.writeFileSync(f,JSON.stringify(c))'
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -alias upload -storepass test-only -keypass test-only -keyalg RSA -validity 30 -dname CN=test
           export ANDROID_KEYSTORE="$RUNNER_TEMP/test.jks"
           (set -a; GITHUB_ENV="$RUNNER_TEMP/fcm.env" GITHUB_OUTPUT=/dev/null node tools/fcm-env.mjs; [ -f "$RUNNER_TEMP/fcm.env" ] && . "$RUNNER_TEMP/fcm.env"; cd android; gradle --no-daemon assembleRelease)
@@ -137,6 +137,12 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: node android/test/run.mjs android/app/build/outputs/apk/release/movietimetw-release.apk
+      - name: 截圖縮成一張印在紀錄裡（base64），不用下載檔案也看得到
+        if: always()
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null 2>&1
+          montage android/test/out/*.png -tile 6x -geometry 330x+6+6 -background '#888' "$RUNNER_TEMP/all.jpg" && convert "$RUNNER_TEMP/all.jpg" -quality 70 "$RUNNER_TEMP/s.jpg"
+          echo "=====JPG"; base64 -w 400 "$RUNNER_TEMP/s.jpg"; echo "=====END"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

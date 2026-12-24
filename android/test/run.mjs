@@ -37,7 +37,8 @@ const [dev] = await android.devices();
 dev.setDefaultTimeout(30000);
 let page = await (await dev.webView({ pkg: PKG })).page();
 page.on("pageerror", (e) => console.log("  頁面錯誤 " + String(e).slice(0, 300)));
-const attach = async () => { page = await (await dev.webView({ pkg: PKG })).page(); return page; };
+await page.emulateMedia({ colorScheme: null }); // 測試工具預設固定淺色：照手機的
+const attach = async () => { page = await (await dev.webView({ pkg: PKG })).page(); await page.emulateMedia({ colorScheme: null }); return page; };
 
 // ── 開啟、搬資料 ──
 ok("從舊版更新上來：先問要不要搬", await until(() => page.evaluate(() => !!document.querySelector(".mv .mv-go"))));
@@ -64,7 +65,7 @@ if (nonce) {
 await page.evaluate(() => { document.querySelector(".mv .mv-no")?.click(); });
 await sleep(6000); shot("02-home");
 for (let i = 0; i < 3; i++) await page.evaluate(() => { const b = [...document.querySelectorAll(".tour .tour-skip,.sh .sh-grab")].pop(); if (b) b.click(); }).catch(() => null);
-ok("首頁的底部頁籤在畫面最下面", await until(() => page.evaluate(() => { const t = document.querySelector(".tabs,.tabbar,nav"); return t && Math.abs(t.getBoundingClientRect().bottom - innerHeight) <= 2; }), 8000), await page.evaluate(() => [...document.querySelectorAll("nav,[class*=tab]")].slice(0, 6).map((e) => e.className + " " + JSON.stringify(e.getBoundingClientRect()))));
+ok("首頁的底部頁籤浮在畫面最下面", await until(() => page.evaluate(() => { const t = document.querySelector(".tabs,.tabbar,nav"); return t && Math.abs(t.getBoundingClientRect().bottom - innerHeight) <= 24; }), 8000), await page.evaluate(() => [...document.querySelectorAll("nav,[class*=tab]")].slice(0, 6).map((e) => e.className + " " + JSON.stringify(e.getBoundingClientRect()))));
 
 // ── 連結、返回鍵 ──
 const link = (u) => sh(`am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${u}' -p ${PKG}`);
@@ -89,7 +90,7 @@ if (sdk >= 33) {
 }
 ok("通知權限讀得到", (await page.evaluate(() => window.Capacitor.Plugins.PushNotifications.checkPermissions())).receive === "granted");
 const note = (o) => trySh(`am broadcast -a com.google.android.c2dm.intent.RECEIVE -n ${PKG}/com.google.firebase.iid.FirebaseInstanceIdReceiver ${Object.entries({ "google.message_id": "t" + Date.now() + Math.random(), from: "1", ...o }).map(([k, v]) => `--es '${k}' '${v}'`).join(" ")}`);
-note({ title: "《測試片》開放場次了", body: "12/31 起台北信義威秀影城等 5 間影城有場次，點開看時刻。", url: "/?m=%E6%B8%AC%E8%A9%A6%E7%89%87", tag: "open:測試片", ch: "films" });
+note({ title: "《測試片》開放場次了", body: "12/31 起台北信義威秀影城等 5 間影城有場次，點開看時刻。", url: "/?i=tt0111161", tag: "open:測試片", ch: "films" });
 note({ title: "小美回覆了你", body: "我也很喜歡這一段", url: "/?tab=activity", tag: "reply:測試片", ch: "social" });
 const dump = () => trySh("dumpsys notification --noredact");
 const seen = await until(() => { const d = dump(); return d.includes("《測試片》開放場次了") && d.includes("小美回覆了你") && d; }, 15000);
@@ -101,7 +102,7 @@ const tap = async (text) => { const m = new RegExp(`text="${text}"[^>]*bounds="\
 const x = await ui();
 ok("通知上沒有網址", !/movietimetw\.com/.test(x));
 ok("點得到通知", await tap("《測試片》開放場次了"));
-ok("點了開 App 裡的那一頁", await until(() => page.evaluate(() => !!document.querySelector(".back")), 30000));
+ok("點了開 App 裡的那一頁", await until(() => page.evaluate(() => !!document.querySelector(".back")), 30000), top());
 await sleep(1500); shot("06-open");
 const log = await page.evaluate(() => window.__push.log());
 ok("通知紀錄兩則都有", log.length === 2 && log.some((n) => n.tag === "reply:測試片"), log);
@@ -129,9 +130,21 @@ ok("加入行事曆：開手機的行事曆（沒有行事曆就開瀏覽器）"
 launch(); await sleep(1500);
 
 // ── 深色 ──
-trySh("cmd uimode night yes"); await sleep(3000);
+trySh("cmd uimode night yes"); await sleep(4000);
 ok("手機切深色，App 跟著變", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
 shot("10-dark"); trySh("cmd uimode night no");
+
+// App 沒開著時點通知
+note({ title: "重開測試", body: "點了要開那一頁", url: "/?i=tt0111161", tag: "rel:重開測試", ch: "films" });
+await until(() => dump().includes("重開測試"), 10000);
+sh("input keyevent 3"); await sleep(1500);
+const pid = trySh(`pidof ${PKG}`); trySh(`am kill ${PKG}`); await sleep(2000);
+console.log(`  App 收掉前 ${pid}、後 ${trySh(`pidof ${PKG}`)}`);
+sh("cmd statusbar expand-notifications"); await sleep(2500);
+ok("App 沒開著：點得到通知", await tap("重開測試"));
+await sleep(4000); await attach();
+ok("App 沒開著：點了開那一頁", await until(() => page.evaluate(() => !!document.querySelector(".back")), 40000));
+await sleep(1500); shot("11-cold");
 
 const crash = trySh("logcat -d -b crash");
 ok("沒有當掉", !crash.includes(PKG), crash.slice(0, 2500));
