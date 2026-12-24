@@ -150,6 +150,11 @@ jobs:
           node tools/upcoming.mjs "$RUNNER_TEMP/prev-upcoming.json" "$RUNNER_TEMP/upcoming.json" "$RUNNER_TEMP/meta.json" || echo "即將上映的片單這次略過"
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+      - name: 正式上映日（長期記著，並跟官方票房的每一筆配好；見 tools/release-log.mjs）
+        run: |
+          tools/prev-data.sh "release-log.json" "$RUNNER_TEMP/prev-release-log.json"
+          tools/prev-data.sh "box-release.json" "$RUNNER_TEMP/prev-box-release.json"
+          node tools/release-log.mjs "$RUNNER_TEMP/prev-release-log.json" "$RUNNER_TEMP/prev-box-release.json" "$RUNNER_TEMP/upcoming.json" "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/release-log.json" "$RUNNER_TEMP/box-release.json" || { rm -f "$RUNNER_TEMP/release-log.json" "$RUNNER_TEMP/box-release.json"; echo "正式上映日這次略過"; }
       - name: 影廳座位建議（Wei Lee〈電影院座位個人喜好〉，CC BY-SA 4.0；一天讀一次）
         run: |
           tools/prev-data.sh "seats.json" "$RUNNER_TEMP/prev-seats.json"
@@ -193,6 +198,11 @@ jobs:
           # 即將上映的片單
           if [ -f "$RUNNER_TEMP/upcoming.json" ]; then
             tools/publish-data.sh "$RUNNER_TEMP/upcoming.json" upcoming.json "更新資料"
+          fi
+          # 正式上映日（兩份一起發佈）
+          if [ -s "$RUNNER_TEMP/release-log.json" ] && [ -s "$RUNNER_TEMP/box-release.json" ]; then
+            tools/publish-data.sh "$RUNNER_TEMP/release-log.json" release-log.json "更新資料"
+            tools/publish-data.sh "$RUNNER_TEMP/box-release.json" box-release.json "更新資料"
           fi
           # 影廳座位建議
           if [ -f "$RUNNER_TEMP/seats.json" ]; then

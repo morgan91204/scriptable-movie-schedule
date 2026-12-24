@@ -327,7 +327,8 @@ await (async () => {
     seen.add(once);
     const poster = big(await core.serverPoster(title, release).catch(() => ""));
     const genres = (await core.movieGenres(title, release).catch(() => [])).slice(0, 3);
-    const e = { t: `《${title}》｜片刻`, d: [rel(release) && `${rel(release)} 上映`, genres.join("｜")].filter(Boolean).join("・") + "。評分、簡介、片友的貼文都在片刻。", ...(poster ? { p: poster } : {}), ...(id ? { id } : {}) };
+    const bd = core.boxDay(x); // 正式上映日（官方登記的可能是上映前特映的日期）
+    const e = { t: `《${title}》｜片刻`, d: [bd.un || !rel(bd.d) ? "" : `${rel(bd.d)}${bd.ap ? " 當週" : " "}上映`, genres.join("｜")].filter(Boolean).join("・") + "。評分、簡介、片友的貼文都在片刻。", ...(poster ? { p: poster } : {}), ...(id ? { id } : {}) };
     if (e.d.startsWith("。")) e.d = e.d.slice(1);
     put(tk, e);
     if (id) put(id, e);
