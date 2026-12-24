@@ -57,7 +57,7 @@
 - GitHub Actions 的 Mac 機器自動建置、上傳 TestFlight；先給自己和幾位朋友試 1–2 週。
 
 ### 4. 上架素材與送審
-- 6.9 吋 iPhone 截圖（沿用宣傳圖風格）、介紹文案（照 CLAUDE.md 用詞）。
+- 6.9 吋 iPhone 截圖（已產生：`docs/app-store/screens/`，`tools/promo.mjs`）、介紹文案（照 CLAUDE.md 用詞）。
 - App 隱私照實填（帳號 email、使用者內容、匿名代號；不追蹤、不用於廣告），更新 `PrivacyInfo.xcprivacy`。
 - 年齡分級約 12+／13+；只用 HTTPS，加密出口申報免申報。
 - 給審核員：測試帳號、資料來源說明、檢舉與封鎖的位置。
