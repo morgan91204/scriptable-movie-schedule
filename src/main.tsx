@@ -404,6 +404,16 @@ const formVals = (): Record<string, string> | null => {
 interface GiftOpts { seen?: string; release?: string; edit?: Gift; detail?: boolean; cinema?: string; noSeen?: boolean; join?: (g: JoinGift) => void }
 /** 觀影表單正在改的那一次：b 是原本的內容 */
 interface ViewDraft { i: number; seen: string; loc: string; w: string[]; tm: string; b?: { seen: string; loc: string; w: string[]; tm: string; only: boolean; label: string }; sure?: boolean; err?: string; tried?: SeenFix }
+/** 站長公告：正在寫的、存著的草稿、發過的 */
+interface NewsDraft { id: number; title: string; body: string; url: string; aud: string; inapp: boolean; base: string /* 打開時的內容 */ }
+interface NewsDraftRow { id: number; title: string; body: string; url: string; aud: string; inapp?: boolean }
+interface NewsLog { at: number; title: string; body: string; url: string; aud: string; total: number; sent: number; held: number; skip?: number; done: boolean; inapp?: number; night?: boolean }
+/** 公告點了可以開的頁、可以發給誰（要跟 web/push.js 的 BC_URLS、BC_AUDS 一樣） */
+const NEWS_URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=social", "社群"], ["/?tab=diary", "我的個人頁"], ["/?tab=year", "年度回顧"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"]];
+const NEWS_AUDS: [string, [string, string][]][] = [["全部", [["all", "所有人"]]], ["登入", [["in", "有登入的人"], ["out", "沒登入的人"]]], ["看過的片", [["diary", "有紀錄的人"], ["empty", "登入了但沒有紀錄"]]], ["年度回顧", [["year", "有內容的人"], ["new", "還沒有的人"]]], ["收藏", [["fav", "有收藏電影的人"]]]];
+const newsAud = (id: string): string => { for (const [, items] of NEWS_AUDS) for (const [k, label] of items) if (k === id) return label; return ""; };
+/** 對象單獨出現（沒有分組標題）時的完整說法 */
+const newsAudFull = (id: string): string => ({ diary: "看過有紀錄的人", empty: "看過還沒有紀錄的人", year: "年度回顧有內容的人", new: "還沒有年度回顧的人" } as Record<string, string>)[id] || newsAud(id) || id;
 class App {
   ui = new UI();
   stack: View[] = [];
@@ -1718,7 +1728,7 @@ class App {
           <Item icon="🎟" title="票根樣式回報" right={due(t.stubs || 0, "則待處理")} onTap={() => this.go(() => this.adminStubView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" right={due(t.same || 0, "部同名待分開")} onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
           <Item icon="🗓" title="每月主題" onTap={() => this.go(() => this.adminMonthView(), "讀取中…")} />
-          <Item icon="📣" title="發送公告" onTap={() => { this.newsPlan = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
+          <Item icon="📣" title="公告" onTap={() => { this.newsMem = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
         <Section title="系統" hint="只有管理員名單裡的 Google 帳號登入後才看得到這一區。">
           <Item icon="🔄" title="排程狀況" onTap={() => this.go(() => this.dataStatusView(true), "讀取中…")} />
@@ -8470,78 +8480,169 @@ class App {
       </Page>
     );
   }
-  newsDraft = { id: 0, title: "", body: "", url: "/", aud: "all", inapp: true };
-  newsJump = 0; // 點了發過的公告：表單在頁面最上面，捲回去讓人看到已經放好了
-  newsPlan: { id: number; title: string; body: string; url: string; aud: string; total: number; inapp: boolean } | null = null; // 伺服器算好「會送給幾台」、等管理員按確定
-  /** 管理員：發送站長公告。先填內容 → 可以先發給自己看 → 看會送給幾台 → 確定才發。發出去收不回來 */
+  // ── 站長公告（管理員專區；使用者定的版面，2026-12-24）：列表一頁（首頁上正在顯示的、草稿、發過的），寫公告另一頁 ──
+  newsDraft: NewsDraft | null = null; // 正在寫的那一則
+  newsMem: { log: NewsLog[]; drafts: NewsDraftRow[]; live: { id: number; title: string; until: number } | null; fail: string } | null = null; // 列表的內容（null = 要重讀）
+  newsPlan: { total: number; today: number; max: number; each: number; night: boolean; live: string; until: number } | null = null; // 伺服器算好的「會送給幾台」，等管理員按確定
+  newsAsk = ""; // 正在問：off 收掉首頁那張、del 刪除草稿
+  newsAt = 0; // 正在看發過的哪一則
+  newsWhy = 0; // 內容還沒寫完就按了發送（那一刻的時間：缺什麼寫在欄位下面、閃一下）
+  newsPv = "push"; // 預覽看哪一種：push 推播、home 首頁卡片
+  newsBusy = false; // 正在跟伺服器說話：按第二下不重複送
+  async loadNews(): Promise<NonNullable<App["newsMem"]>> {
+    try { const r = await this.sync().adm("users", { op: "broadcast", list: true }); return { log: r.log || [], drafts: r.drafts || [], live: r.notice || null, fail: "" }; } catch (e) { return { log: [], drafts: [], live: null, fail: String((e as Error)?.message || e) }; }
+  }
+  newsName(list: [string, string][], id: string): string { return (list.find((x) => x[0] === id) || ["", id])[1]; }
+  newsSig(d: NewsDraft): string { return JSON.stringify([d.title.trim(), d.body.trim(), d.url, d.aud, d.inapp]); }
+  /** 開「寫公告」：x = 從哪一份草稿或發過的公告帶內容；id 0 = 新的一則 */
+  openNews(id: number, x?: { title: string; body: string; url: string; aud: string; inapp?: boolean | number }): void {
+    const d: NewsDraft = { id, title: x?.title || "", body: x?.body || "", url: x && NEWS_URLS.some((u) => u[0] === x.url) ? x.url : "/", aud: x && newsAud(x.aud) ? x.aud : "all", inapp: !x || x.inapp === undefined ? true : !!x.inapp, base: "" };
+    d.base = this.newsSig(d);
+    this.newsDraft = d; this.newsWhy = 0; this.newsPlan = null; this.newsAsk = ""; this.newsPv = "push"; this.filt = ""; this.leaveAsk = "";
+    this.go(() => this.newsFormView());
+  }
+  /** 公告列表 */
   async adminNewsView(): Promise<string> {
-    const sy = this.sync();
-    type Log = { at: number; title: string; body: string; url: string; aud: string; total: number; sent: number; held: number; done: boolean };
-    type Draft = { id: number; at: number; title: string; body: string; url: string; aud: string };
-    let log: Log[] = [], drafts: Draft[] = [], failed = "", live: { id: number; title: string; until: number } | null = null;
-    try { const r = await sy.adm("users", { op: "broadcast", list: true }); log = r.log || []; drafts = r.drafts || []; live = r.notice || null; } catch (e) { failed = String((e as Error)?.message || e); }
-    const URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=social", "社群"], ["/?tab=diary", "我的個人頁"], ["/?tab=year", "年度回顧"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"]];
-    const AUDS: [string, string][] = [["all", "所有人"], ["in", "有登入的人"], ["out", "沒登入的人"], ["diary", "片單有內容的人"], ["empty", "登入了但片單是空的人"], ["year", "年度回顧有內容的人"], ["new", "還沒有年度回顧的人"], ["fav", "有收藏電影的人"]];
-    const d = this.newsDraft, plan = this.newsPlan;
-    const read = (v: Record<string, string>) => { if (v && v.title !== undefined) d.title = String(v.title).trim(); if (v && v.body !== undefined) d.body = String(v.body).trim(); };
-    const name = (list: [string, string][], id: string) => (list.find((x) => x[0] === id) || ["", id])[1];
+    const m = this.newsMem || (this.newsMem = await this.loadNews());
+    const l = m.log[this.newsAt];
+    const state = (x: NewsLog) => (x.done ? (x.total ? `${x.sent} 台` : "只放首頁") : x.night ? "早上 8 點後送" : "發送中");
+    const takeOff = async () => {
+      this.newsAsk = "";
+      try { await this.sync().adm("users", { op: "broadcast", notice: "off" }); this.newsMem = null; await this.ui.toast("從首頁收掉了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
+    const rows: [string, string][] = l ? [
+      ["時間", clockLabel(l.at)], ["發給誰", newsAudFull(l.aud)], ["點了打開", this.newsName(NEWS_URLS, l.url)],
+      ["推播", l.total ? `送到 ${l.sent} 台（共 ${l.total} 台）` : "沒有符合的裝置"],
+      ...(l.done ? [] : [["狀態", state(l)] as [string, string]]),
+      ...(l.held ? [["勿擾時段過後才送", `${l.held} 台`] as [string, string]] : []),
+      ...(l.skip ? [["當天已收滿 2 則", `${l.skip} 台沒送`] as [string, string]] : []),
+      ["首頁卡片", l.inapp ? "有放" : "沒放"],
+    ] : [];
     return (
-      <Page title="發送公告" subtitle="管理員專區" onBack={() => this.back()}>
-        {failed ? <Note kind="warn" text={failed} /> : null}
-        {plan ? (
-          <Section title="確定要發嗎" hint="發出去收不回來。今天已經收過 2 則的裝置不會再收到推播。">
-            <Note kind="warn" text={`推播會送給 ${plan.total} 台裝置（${name(AUDS, plan.aud)}），點了會開「${name(URLS, plan.url)}」。${plan.inapp ? "同一群人裡沒收到推播的，7 天內打開 App 會在首頁看到一張卡片。" : "不顯示在 App 裡。"}標題：${plan.title}｜內文：${plan.body}`} />
-            <div class="nt-form">
-              {plan.total || plan.inapp ? <Button label="確定發送" onTap={async () => {
-                this.newsPlan = null;
-                try { const r = await sy.adm("users", { op: "broadcast", id: plan.id, title: plan.title, body: plan.body, url: plan.url, aud: plan.aud, inapp: plan.inapp, go: true }); this.newsDraft = { id: 0, title: "", body: "", url: "/", aud: "all", inapp: true }; await this.ui.toast(r.total ? `開始發送（共 ${r.total} 台）` : "已經放到 App 裡了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }} /> : null}
-              <Button label="取消" kind="secondary" onTap={() => { this.newsPlan = null; }} />
-            </div>
-          </Section>
-        ) : (
-          <Section title="公告內容" hint="推播只有開了通知、而且沒關掉「站長公告」的裝置收得到。標題最多 40 字、內文最多 120 字。">
-            <div class="nt-form" data-jump={this.newsJump ? `news-${this.newsJump}` : undefined}>
-              <input class="field" name="title" maxlength="40" placeholder="標題" value={d.title} />
-              <textarea class="field" name="body" maxlength="120" rows="3" placeholder="內文">{esc(d.body)}</textarea>
-            </div>
-            <div class="item kv"><div class="body"><div class="title">點了要開哪一頁</div></div><select class="sel" name="nurl" onInput={(v: any) => { read(v); if (URLS.some((x) => x[0] === v.nurl)) d.url = v.nurl; }}>{URLS.map((o) => <option value={o[0]} selected={o[0] === d.url}>{esc(o[1])}</option>)}</select></div>
-            <div class="item kv"><div class="body"><div class="title">發給誰</div></div><select class="sel" name="naud" onInput={(v: any) => { read(v); if (AUDS.some((x) => x[0] === v.naud)) d.aud = v.naud; }}>{AUDS.map((o) => <option value={o[0]} selected={o[0] === d.aud}>{esc(o[1])}</option>)}</select></div>
-            <Item title="也顯示在 App 裡" subtitle="沒收到推播的人，7 天內打開 App 會在首頁看到" sw={d.inapp} chevron={false} onTap={(v: any) => { read(v); d.inapp = !d.inapp; }} />
-            <div class="nt-form">
-              <Button label={d.id ? "儲存草稿" : "存成草稿"} kind="secondary" onTap={async (v: any) => {
-                read(v);
-                if (!d.title && !d.body) { await this.ui.toast("標題或內文至少要填一個"); return; }
-                try { await sy.adm("users", { op: "broadcast", draft: "save", id: d.id, title: d.title, body: d.body, url: d.url, aud: d.aud }); this.newsDraft = { id: 0, title: "", body: "", url: "/", aud: "all", inapp: true }; await this.ui.toast("草稿存好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }} />
-              <Button label="先發給我自己看看" kind="secondary" onTap={async (v: any) => {
-                read(v);
-                if (!d.title || !d.body) { await this.ui.toast("標題和內文都要填"); return; }
-                try { const r = await sy.adm("users", { op: "broadcast", title: d.title, body: d.body, url: d.url, test: true }); await this.ui.toast(r.sent ? `已發到你的 ${r.sent} 台裝置` : "你的裝置都沒有開通知，收不到"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }} />
-              <Button label="看看會送給幾台" onTap={async (v: any) => {
-                read(v);
-                if (!d.title || !d.body) { await this.ui.toast("標題和內文都要填"); return; }
-                try { const r = await sy.adm("users", { op: "broadcast", title: d.title, body: d.body, url: d.url, aud: d.aud }); this.newsPlan = { id: d.id, title: d.title, body: d.body, url: d.url, aud: d.aud, total: r.total || 0, inapp: d.inapp }; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }} />
-            </div>
-          </Section>
-        )}
-        {!plan && drafts.length ? (
-          <Section title={`草稿（${drafts.length}）`} hint="點一份放回上面修改或發送；發出去的草稿會自動拿掉。">
-            {drafts.map((x) => <Item title={(x.id === d.id ? "✎ " : "") + (x.title || "（還沒寫標題）")} subtitle={`開「${name(URLS, x.url)}」｜${name(AUDS, x.aud)}${x.body ? "\n" + x.body : ""}`} full chevron={false} onTap={() => { this.newsDraft = { id: x.id, title: x.title, body: x.body, url: x.url, aud: x.aud, inapp: true }; this.newsJump = Date.now(); }} action={{ label: "刪除", hint: "刪除這份草稿", onTap: async () => { try { await sy.adm("users", { op: "broadcast", draft: "del", id: x.id }); if (d.id === x.id) d.id = 0; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />)}
+      <Page title="公告" subtitle="管理員專區" onBack={() => { this.filt = ""; this.newsAsk = ""; this.newsMem = null; this.back(); }}>
+        {this.newsAsk === "off" && m.live ? this.askDlg({ title: "從首頁收掉？", text: "還沒看到的人不會再看到這張卡片，不能復原。", ok: "收掉", onOk: takeOff, onCancel: () => { this.newsAsk = ""; } }) : null}
+        {m.fail ? <Note kind="warn" text={m.fail} /> : null}
+        <button class="btn primary bc-new" onTap={() => this.openNews(0)}>寫公告</button>
+        {m.live ? (
+          <Section title="首頁上正在顯示">
+            <div class="item"><div class="body"><div class="title">{esc(m.live.title)}</div><div class="sub">{`顯示到 ${clockLabel(m.live.until)}`}</div></div><button class="bc-off" onTap={() => { this.newsAsk = "off"; }}>收掉</button></div>
           </Section>
         ) : null}
-        {!plan && live ? (
-          <Section title="現在顯示在 App 裡的">
-            <Item title={live.title} subtitle={`顯示到 ${clockLabel(live.until)}`} chevron={false} action={{ label: "收掉", hint: "不再顯示在 App 裡", onTap: async () => { try { await sy.adm("users", { op: "broadcast", notice: "off" }); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } } }} />
+        {m.drafts.length ? (
+          <Section title="草稿">
+            {m.drafts.map((x) => <Item title={x.title || "（還沒寫標題）"} subtitle={`${x.body.replace(/\s+/g, " ") || "（還沒寫內文）"}\n${newsAudFull(x.aud)}・打開${this.newsName(NEWS_URLS, x.url)}`} onTap={() => this.openNews(x.id, x)} />)}
           </Section>
         ) : null}
-        {log.length ? (
-          <Section title="發過的公告" hint={plan ? "" : "點一則把標題、內文、對象放回上面，可以修改後再發一次（不會直接送出）。"}>
-            {log.map((l) => <Item onTap={plan ? undefined : () => { this.newsDraft = { id: 0, title: l.title, body: l.body, url: URLS.some((x) => x[0] === l.url) ? l.url : "/", aud: AUDS.some((x) => x[0] === l.aud) ? l.aud : "all", inapp: true }; this.newsJump = Date.now(); }} title={l.title} subtitle={`${clockLabel(l.at)}｜${name(AUDS, l.aud)}｜${l.done ? "" : "發送中，"}送出 ${l.sent} 台${l.held ? `、${l.held} 台等勿擾時段過後` : ""}${(l as any).skip ? `、${(l as any).skip} 台今天已收滿 2 則沒送` : ""}（共 ${l.total} 台）\n${l.body}`} chevron={false} />)}
+        {m.log.length ? (
+          <Section title="發過的">
+            {m.log.map((x, i) => <Item title={x.title} subtitle={`${clockLabel(x.at)}・${newsAudFull(x.aud)}`} right={state(x)} onTap={() => { this.newsAt = i; this.filt = "news.log"; this.filtAnim = true; }} />)}
           </Section>
         ) : null}
+        {l ? this.filtSheet("news.log", "發過的公告", (
+          <>
+            <div class="bc-msg"><b>{esc(l.title)}</b><p>{esc(l.body)}</p></div>
+            <div class="bc-kv">{rows.map(([k, v]) => <div><span>{esc(k)}</span><b>{esc(v)}</b></div>)}</div>
+            <button class="btn primary" onTap={() => this.openNews(0, l)}>拿來改一則新的</button>
+          </>
+        ), false) : null}
+      </Page>
+    );
+  }
+  /** 寫公告：上面是對方看到的樣子（打字時由 ui.ts 的 __bc 跟著換，不重畫整頁），右上角「發送」先列出會送給幾台，再按一次才真的發 */
+  newsFormView(): string {
+    const d = this.newsDraft!;
+    const sy = this.sync();
+    const read = (v?: Record<string, string> | null) => { if (v && v.bct !== undefined) d.title = String(v.bct); if (v && v.bcb !== undefined) d.body = String(v.bcb); };
+    const dirty = () => this.newsSig(d) !== d.base;
+    this.holdFor(() => { if (this.newsDraft !== d) return false; const top = this.stack[this.stack.length - 1]; if (top === page) read(formVals()); return dirty(); });
+    const page = this.stack[this.stack.length - 1];
+    const lackT = !d.title.trim(), lackB = !d.body.trim();
+    const done = () => { this.newsDraft = null; this.newsPlan = null; this.newsMem = null; this.newsAsk = ""; this.filt = ""; this.back(); };
+    const fail = async (e: unknown) => { await this.ui.toast(String((e as Error)?.message || e)); };
+    const full = () => { if (d.title.trim() && d.body.trim()) return true; this.newsWhy = Date.now(); return false; };
+    const args = () => ({ title: d.title.trim(), body: d.body.trim(), url: d.url, aud: d.aud, inapp: d.inapp });
+    const once = async (job: () => Promise<void>) => { if (this.newsBusy) return; this.newsBusy = true; try { await job(); } catch (e) { await fail(e); } finally { this.newsBusy = false; } };
+    const ask = (v?: Record<string, string>) => { read(v); if (!full()) return; return once(async () => {
+      const r = await sy.adm("users", { op: "broadcast", ...args() });
+      this.newsPlan = { total: r.total || 0, today: r.today || 0, max: r.max || 6, each: r.each || 2, night: !!r.night, live: r.notice?.title || "", until: r.until || 0 };
+      this.filt = "news.go"; this.filtAnim = true;
+    }); };
+    const send = () => once(async () => {
+      const since = this.newsMem?.log[0]?.at || 0;
+      let r: any;
+      try { r = await sy.adm("users", { op: "broadcast", id: d.id, ...args(), go: true }); }
+      catch (e) {
+        // 沒收到回應：先重讀，看這一則是不是其實發出去了，免得再按一次又發一則
+        const m = await this.loadNews(), top = m.log[0], one = (s: string) => s.replace(/\s+/g, " ").trim();
+        if (m.fail) throw new Error(`${String((e as Error)?.message || e)}。還不確定有沒有發出去，先到公告列表看看`);
+        if (!(top && top.at > since && top.title === one(d.title) && top.body === one(d.body) && top.aud === d.aud)) throw e;
+        r = { total: top.total, night: top.night };
+      }
+      done();
+      await this.ui.toast(!r.total ? "已經放到首頁了" : r.night ? `早上 8 點後發送，共 ${r.total} 台` : `開始發送，共 ${r.total} 台`);
+    });
+    const test = (v?: Record<string, string>) => { read(v); if (!full()) return; return once(async () => {
+      const r = await sy.adm("users", { op: "broadcast", ...args(), test: true });
+      await this.ui.toast(r.sent ? `已傳到你的 ${r.sent} 台裝置` : "你的裝置都沒有開通知，收不到");
+    }); };
+    const keep = () => once(async () => { await sy.adm("users", { op: "broadcast", draft: "save", id: d.id, ...args() }); done(); await this.ui.toast("草稿存好了"); });
+    const drop = () => once(async () => { await sy.adm("users", { op: "broadcast", draft: "del", id: d.id }); done(); await this.ui.toast("草稿刪掉了"); });
+    const leave = (v?: Record<string, string>) => { read(v); this.filt = ""; if (dirty() && (d.title.trim() || d.body.trim())) { this.leaveAsk = "news"; return; } done(); };
+    const open = (id: string) => (v?: Record<string, string>) => { read(v); this.filt = id; this.filtAnim = true; };
+    const cell = (on: boolean, label: string, set: () => void) => <button class={"fs-c" + (on ? " on" : "")} aria-pressed={on ? "true" : "false"} onTap={(v: Record<string, string>) => { read(v); set(); this.filt = ""; }}>{esc(label)}</button>;
+    const flash = this.newsWhy && Date.now() - this.newsWhy < 1500 ? " flash" : "";
+    const why = (lack: boolean, id: string, text: string, jump: boolean) => (lack && this.newsWhy ? <p class={"hint why bc-why" + flash} data-for={id} data-jump={flash && jump ? `bc-${this.newsWhy}` : undefined} role="alert">{text}</p> : null);
+    const p = this.newsPlan, home = this.newsPv === "home";
+    const T = esc(d.title.trim() || "標題"), B = esc(d.body.trim() || "內文");
+    return (
+      <Page title="寫公告" subtitle="管理員專區" noTabs onBack={leave} right={<button class={"bar-save" + (lackT || lackB ? " off" : "")} onTap={ask}>發送</button>}>
+        {this.leaveDlg("news", { title: "要存成草稿嗎？", text: d.id ? "現在離開的話，草稿還是原本的內容。" : "現在離開的話，寫好的內容不會留著。", ok: "存成草稿", onOk: keep, no: "不存了", onNo: done, stay: "繼續修改" })}
+        {this.newsAsk === "del" ? this.askDlg({ title: "刪除這份草稿？", text: "標題、內文和設定會一起刪掉，不能復原。", ok: "刪除", onOk: () => { this.newsAsk = ""; return drop(); }, onCancel: () => { this.newsAsk = ""; } }) : null}
+        <div class="bc-seg"><Seg active={this.newsPv} items={[{ id: "push", label: "推播的樣子" }, { id: "home", label: "首頁卡片的樣子" }]} onPick={(id) => { read(formVals()); this.newsPv = id; }} /></div>
+        <div class="bc-pv" id="bc-pv">
+          {home ? (
+            <div class={"nb" + (d.inapp ? "" : " bc-dim")}>
+              <span class="nb-i" aria-hidden="true">{emojiIcon("📣", 20) || "📣"}</span>
+              <span class="nb-t"><b data-bc="bct">{T}</b><br /><span data-bc="bcb">{B}</span></span>
+              <span class="nb-go">看看</span>
+              <span class="nb-x"><i class="xi" aria-hidden="true" /></span>
+            </div>
+          ) : (
+            <div class="bc-push">
+              <img src="/icon-180.png" alt="" />
+              <span class="bc-tx"><span class="bc-hd"><b data-bc="bct">{T}</b><small>現在</small></span><span class="bc-bd" data-bc="bcb">{B}</span></span>
+            </div>
+          )}
+          {home && !d.inapp ? <p class="hint">下面的「也放在首頁 7 天」關著，這張不會出現。</p> : null}
+        </div>
+        <div class="group bc-f">
+          <label><span class="bc-l"><span>標題</span><span><i id="bct-n">{String(d.title.length)}</i> / 40</span></span><input name="bct" maxlength="40" autocomplete="off" oninput="__bc()" placeholder="一句話說完" value={d.title} /></label>
+          {why(lackT, "bct", "還沒寫標題。", true)}
+          <label><span class="bc-l"><span>內文</span><span><i id="bcb-n">{String(d.body.length)}</i> / 120</span></span><textarea name="bcb" maxlength="120" rows="4" oninput="__bc()" placeholder="發生什麼事、可以做什麼">{esc(d.body)}</textarea></label>
+          {why(lackB, "bcb", "還沒寫內文。", !lackT)}
+        </div>
+        <Section>
+          <Item title="發給誰" right={newsAudFull(d.aud)} onTap={open("news.aud")} />
+          <Item title="點了打開" right={this.newsName(NEWS_URLS, d.url)} onTap={open("news.url")} />
+          <Item title="也放在首頁 7 天" subtitle="給收不到推播的人看" sw={d.inapp} chevron={false} onTap={(v: any) => { read(v); d.inapp = !d.inapp; }} />
+        </Section>
+        <button class="btn bc-test" onTap={test}>先傳給我自己</button>
+        {d.id ? <button class="bc-del" onTap={(v: Record<string, string>) => { read(v); this.newsAsk = "del"; }}>刪除這份草稿</button> : null}
+        {this.filtSheet("news.aud", "發給誰", NEWS_AUDS.map(([g, items]) => <div class="bc-g"><h3>{esc(g)}</h3><div class={"fs-grid bc-grid" + (items.length === 1 ? " one" : "")}>{items.map(([id, label]) => cell(d.aud === id, label, () => { d.aud = id; }))}</div></div>).join(""), false)}
+        {this.filtSheet("news.url", "點了打開哪一頁", <div class="fs-grid bc-grid">{NEWS_URLS.map(([id, label]) => cell(d.url === id, label, () => { d.url = id; }))}</div>, false)}
+        {p ? this.filtSheet("news.go", "確定要發送嗎", (
+          <>
+            <div class="bc-msg"><b>{esc(d.title)}</b><p>{esc(d.body)}</p></div>
+            <div class="bc-kv">
+              <div><span>推播</span><b>{`${newsAudFull(d.aud)}・${p.total} 台`}</b></div>
+              <div><span>什麼時候送</span><b>{!p.total ? "沒有符合的裝置" : p.night ? "早上 8 點以後" : "現在"}</b></div>
+              <div><span>點了打開</span><b>{esc(this.newsName(NEWS_URLS, d.url))}</b></div>
+              <div><span>首頁卡片</span><b>{d.inapp ? `現在就放，到 ${clockLabel(p.until)}` : "不放"}{d.inapp && p.live ? <small>{`會換掉「${esc(p.live)}」`}</small> : null}</b></div>
+            </div>
+            <p class="bc-lim">{p.today >= p.max ? `今天已經發過 ${p.today} 則，明天才能再發。` : !p.total && !d.inapp ? "沒有裝置會收到，也沒有放在首頁，不能發送。" : `發出去不能收回。今天已經發過 ${p.today} 則，最多 ${p.max} 則；同一台一天最多收到 ${p.each} 則。`}</p>
+            <div class="bc-act"><button class="btn" onTap={() => { this.filt = ""; }}>先不要</button>{p.today >= p.max || (!p.total && !d.inapp) ? null : <button class="btn primary" onTap={send}>發送</button>}</div>
+          </>
+        ), false) : null}
       </Page>
     );
   }
@@ -11436,7 +11537,7 @@ class App {
     );
   }
   /** 從底部升起的篩選面板（id 跟膠囊的一樣）：沒打開就不畫 */
-  filtSheet(id: string, title: string, body: string): string {
+  filtSheet(id: string, title: string, body: string, done = true /* 點了就選好、或面板裡自己有按鈕的，不放「完成」 */): string {
     if (this.filt !== id) return "";
     const anim = this.filtAnim; this.filtAnim = false;
     const close = () => { this.filt = ""; };
@@ -11445,7 +11546,7 @@ class App {
         <div class="sh-bg" role="button" aria-label="關閉" onTap={close} />
         <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label={title}>
           <button class="sh-grab" aria-label="關閉" onTap={close}><i aria-hidden="true" /></button>
-          <div class="sh-hd"><b>{esc(title)}</b><button class="sh-r" onTap={close}>完成</button></div>
+          <div class="sh-hd"><b>{esc(title)}</b>{done ? <button class="sh-r" onTap={close}>完成</button> : null}</div>
           <div class="sh-body fl-body fs-body">{body}</div>
         </div>
       </>

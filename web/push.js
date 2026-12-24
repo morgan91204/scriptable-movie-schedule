@@ -1205,7 +1205,8 @@ export class PushHub {
       }
     }
     const liveNotice = async () => { const n = await this.state.storage.get("bc:notice"); return n && n.until > Date.now() ? n : null; };
-    if (x.list) return json({ ok: true, log, drafts, notice: await liveNotice(), job: (await this.state.storage.get("bc:job")) || null });
+    const night = !this.env.PUSH_ANY_HOUR && isNight(hourTPE()); // 夜間不發：現在按發送會等到早上 8 點以後
+    if (x.list) return json({ ok: true, log: log.map((l) => (l.done || !night ? l : { ...l, night: true })), drafts, notice: await liveNotice(), job: (await this.state.storage.get("bc:job")) || null });
     if (x.notice === "off") { await this.state.storage.delete("bc:notice"); return json({ ok: true }); } // 把 App 裡的那張卡片收掉
     if (x.draft === "del") { drafts = drafts.filter((d) => d.id !== Number(x.id)); await this.state.storage.put("bc:drafts", drafts); return json({ ok: true, drafts }); }
     const title = clean(x.title, 40), body = clean(x.body, 120);
@@ -1215,7 +1216,7 @@ export class PushHub {
       if (!title && !body) return json({ error: "標題或內文至少要填一個" }, 400);
       const id = Number(x.id) || 0, old = drafts.find((d) => d.id === id);
       if (!old && drafts.length >= 20) return json({ error: "草稿最多 20 份，先刪掉幾份" }, 400);
-      const d = { id: old ? id : Date.now(), at: Date.now(), title, body, url, aud };
+      const d = { id: old ? id : Date.now(), at: Date.now(), title, body, url, aud, inapp: x.inapp !== false };
       drafts = [d, ...drafts.filter((y) => y.id !== d.id)];
       await this.state.storage.put("bc:drafts", drafts);
       return json({ ok: true, id: d.id, drafts });
@@ -1229,18 +1230,22 @@ export class PushHub {
       return json({ ok: true, test: true, sent: n });
     }
     const total = await this.broadcastCount(aud);
-    if (x.go !== true) return json({ ok: true, dry: true, total });
+    const today = log.filter((l) => new Date(l.at + 8 * 3600e3).toISOString().slice(0, 10) === todayTPE()).length; // 今天發過幾則
+    if (x.go !== true) return json({ ok: true, dry: true, total, today, max: BC_DAY, each: BC_EACH, night, notice: await liveNotice(), until: Date.now() + BC_NOTICE_DAYS * 864e5 });
     const inapp = x.inapp !== false; // 也顯示在 App 裡：沒開通知的人打開 App 時，首頁出現一張卡片（7 天）
     if (!total && !inapp) return json({ error: "沒有符合的裝置，沒有發送" }, 400);
+    // 同樣的內容、對象 2 分鐘內又送來一次（沒收到回應時瀏覽器會自己重送、或又按一次）：當作同一則，不再發
+    const twin = log[0];
+    if (twin && Date.now() - twin.at < 120e3 && twin.title === title && twin.body === body && twin.url === url && twin.aud === aud) return json({ ok: true, total: twin.total, night, again: true, log });
     if (await this.state.storage.get("bc:job")) return json({ error: "上一則還在發送中，等它送完再發" }, 409);
-    if (log.filter((l) => new Date(l.at + 8 * 3600e3).toISOString().slice(0, 10) === todayTPE()).length >= BC_DAY) return json({ error: `今天已經發過 ${BC_DAY} 則了` }, 429);
+    if (today >= BC_DAY) return json({ error: `今天已經發過 ${BC_DAY} 則了` }, 429);
     const job = { id: Date.now(), note: { ...note, tag: "news:" + Date.now() }, aud, after: "", sent: 0, held: 0, total, at: Date.now() };
     if (total) await this.state.storage.put("bc:job", job);
     if (inapp) await this.state.storage.put("bc:notice", { id: job.id, title, body, url, aud, until: job.at + BC_NOTICE_DAYS * 864e5 });
     if (x.id) await this.state.storage.put("bc:drafts", drafts.filter((d) => d.id !== Number(x.id))); // 這份草稿發出去了：從草稿拿掉
     await this.state.storage.put("bc:log", [{ at: job.at, title, body, url, aud, total, sent: 0, held: 0, done: !total, ...(inapp ? { inapp: 1 } : {}) }, ...log].slice(0, 20));
     if (total) await this.broadcastStep();
-    return json({ ok: true, total, job: (await this.state.storage.get("bc:job")) || null, log: await this.state.storage.get("bc:log") });
+    return json({ ok: true, total, night, job: (await this.state.storage.get("bc:job")) || null, log: await this.state.storage.get("bc:log") });
   }
   /** 這台裝置收不收這一則：沒關掉站長公告；aud = year 時還要是登入的、今年片單有紀錄的人 */
   /** App 裡的公告卡片：打開 App 時來問「現在有沒有要給我看的公告」。帶登入憑證的照同一套對象規則判斷；

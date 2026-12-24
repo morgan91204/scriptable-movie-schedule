@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0847
+// @movie-schedule-app 電影行程 v2026.12.24-1329
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2357,6 +2357,43 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pe .nw-box{margin-top:0}
 .nw-box.lg-red{box-shadow:inset 0 0 0 1.5px var(--red-t)}
 .hint.why{color:var(--red-t)}
+/* 站長公告（管理員專區）：列表、寫公告 */
+.btn.bc-new{margin-top:0}
+.bc-off{flex:none;display:flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border-radius:18px;background:var(--chip);color:var(--accent-c);font-size:var(--t-sub)}
+.bc-seg .seg{margin-top:0}
+.bc-pv{margin:var(--gap-s) 0 var(--gap-m)}
+.bc-pv .nb{margin-top:0}.bc-pv .nb-t{overflow-wrap:anywhere}.bc-pv .bc-dim{opacity:.5}
+.bc-push{display:flex;align-items:center;gap:12px;padding:var(--inset);border-radius:20px;background:var(--card)}
+.bc-push img{flex:none;width:38px;height:38px;border-radius:9px}
+.bc-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.bc-hd{display:flex;align-items:baseline;gap:var(--gap-s)}
+.bc-hd b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-sub);font-weight:600}
+.bc-hd small{flex:none;font-size:var(--t-foot);color:var(--fg2)}
+.bc-bd{display:-webkit-box;overflow:hidden;-webkit-line-clamp:4;-webkit-box-orient:vertical;font-size:var(--t-sub);line-height:1.35;overflow-wrap:anywhere}
+.bc-f label{display:block;padding:10px var(--inset)}
+.bc-f label:not(:first-child){border-top:1px solid var(--line)}
+.bc-f .hint{margin:0 var(--inset) 12px}
+.bc-l{display:flex;justify-content:space-between;font-size:var(--t-foot);color:var(--fg2);font-variant-numeric:tabular-nums}
+.bc-l i{font-style:normal}
+.bc-f input,.bc-f textarea{display:block;width:100%;margin:4px 0 0;padding:0;border:0;border-radius:0;outline:none;background:none;color:var(--fg);font-family:inherit;font-size:var(--t-call);line-height:1.5;resize:none;-webkit-appearance:none;appearance:none}
+.bc-f input{height:28px;font-size:var(--t-body);font-weight:600}
+.btn.bc-test{margin-top:var(--gap-m);background:var(--card);color:var(--accent)}
+.bc-del{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin-top:var(--gap-s);color:var(--red-t);font-size:var(--t-sub)}
+.bc-g+.bc-g{margin-top:var(--gap-m)}
+.bc-g h3{margin:0 0 var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2)}
+.bc-grid{grid-template-columns:repeat(2,1fr)}.bc-grid.one{grid-template-columns:1fr}
+.bc-grid .fs-c{height:48px;font-size:var(--t-sub);text-align:center}.bc-grid .fs-c.on{font-weight:600}
+.bc-msg{padding:var(--inset);border-radius:14px;background:var(--chip);overflow-wrap:anywhere}
+.bc-msg b{font-weight:600}.bc-msg p{margin:4px 0 0;font-size:var(--t-sub);line-height:1.5}
+.bc-kv{margin-top:var(--gap-s)}
+.bc-kv>div{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-m);min-height:48px;padding:6px 0;border-bottom:1px solid var(--line)}
+.bc-kv>div>span{flex:none;color:var(--fg2)}
+.bc-kv b{min-width:0;font-weight:400;text-align:right;overflow-wrap:anywhere}
+.bc-kv small{display:block;font-size:var(--t-foot);color:var(--orange-t)}
+.bc-kv+.btn{margin-top:var(--gap-m)}
+.bc-lim{margin:var(--gap-note) 0 var(--gap-m);font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
+.btn.bc-new,.btn.bc-test,.bc-act .btn,.bc-kv+.btn{display:flex;align-items:center;justify-content:center}
+.bc-act{display:flex;gap:var(--gap-s)}.bc-act .btn{flex:1;margin:0}.bc-act .btn:not(.primary){background:var(--chip);color:var(--fg);font-weight:400}
 .hint.why.flash{animation:whyflash 1.2s ease-out}
 @keyframes whyflash{0%,60%{background:rgba(255,69,58,.18);box-shadow:0 0 0 6px rgba(255,69,58,.18);border-radius:6px}100%{background:none;box-shadow:none}}
 /* ── 記一筆（發文、記看過、記特典同一頁）、選片頁、觀影表單 ── */
@@ -3161,6 +3198,10 @@ function nwFit(){var p=document.querySelector('.page.nw');if(!p){nwKb=false;retu
 function recX(){var p=document.querySelector('.page.rec');if(!p)return;var x=p.querySelector('textarea.lg-ta');if(!x)return;p.classList.toggle('hx',!!x.value.trim());
   var c=p.querySelector('.lg-tf .cnt b');if(c)c.textContent=String(Array.from(x.value).length);if(x.value!==x.defaultValue)p.setAttribute('data-hold','1');}
 document.addEventListener('input',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('lg-ta'))recX();});
+// 寫公告：預覽、字數、右上角的「發送」和「還沒寫…」跟著打字換
+window.__bc=function(){var ok=true;[['bct','標題'],['bcb','內文']].forEach(function(f){var i=document.querySelector('#root [name='+f[0]+']');if(!i)return;var v=i.value.trim(),p=document.querySelector('[data-bc='+f[0]+']'),n=document.getElementById(f[0]+'-n'),w=document.querySelector('.bc-why[data-for='+f[0]+']');
+  if(!v)ok=false;if(p)p.textContent=v||f[1];if(n)n.textContent=String(i.value.length);if(w)w.hidden=!!v;});
+  var b=document.querySelector('#root .bar-save');if(b)b.classList.toggle('off',!ok);};
 // 打字不重畫整頁：右上角的「儲存」標了 data-live 的，一有輸入就變回可以按的顏色
 document.addEventListener('input',function(){var b=document.querySelector('#root .bar-save[data-live]');if(b)b.classList.remove('off');});
 function nwShow(p){var b=p.querySelector('.nw-body'),x=p.querySelector('.nw-box');if(!b||!x)return;
