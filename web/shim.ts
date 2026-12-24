@@ -208,13 +208,16 @@ const busyRes = () => new Response(JSON.stringify({ error: "busy", status: 503, 
 // 由殼的首頁先設好 window.__API_BASE（正式站網址），打 /api/、/img/、/og/、/version.json、/s 都改打那裡
 const API_BASE = (() => { const b = String((window as unknown as { __API_BASE?: string }).__API_BASE || ""); return /^https:\/\/[\w.-]+$/.test(b) ? b : ""; })();
 (window as unknown as { __api: string }).__api = API_BASE;
-// iOS App（Capacitor 殼，ios-app/）：網頁打包在 App 裡。換新版、加到主畫面、網頁推播、Google 登入的轉址都不適用，各處問這個旗標
-const SHELL = !!API_BASE && location.hostname === "localhost"; // capacitor://localhost
+// iOS、Android App（Capacitor 殼，ios-app/、android/）：網頁打包在 App 裡。換新版、加到主畫面、網頁推播、Google 登入的轉址都不適用，各處問這個旗標
+const SHELL = !!API_BASE && location.hostname === "localhost"; // iOS capacitor://localhost、Android https://localhost
 (window as unknown as { __shell: boolean }).__shell = SHELL;
+// 同一種殼的 Android App（android/）：版本號、通知、分享、返回鍵的做法跟 iOS 不同的地方問這個旗標
+const DROID = SHELL && /Android/.test(navigator.userAgent);
+g.__droid = DROID;
 if (SHELL) document.documentElement.classList.add("shell");
 // iPhone 的 App 和主畫面版：整頁不捲、只捲 #root（src/ui.ts 的 html.boxed）。WebKit 的毛病：整頁捲動時，固定在底部的頁籤列會跟著內容被捲走；
 // 整頁沒有東西可以捲，就不會跑掉。用 Safari 分頁開的照舊整頁捲（網址列才會收起來）
-if (SHELL || ((navigator as any).standalone === true && navigator.maxTouchPoints > 0)) document.documentElement.classList.add("boxed");
+if ((SHELL && !DROID) || ((navigator as any).standalone === true && navigator.maxTouchPoints > 0)) document.documentElement.classList.add("boxed");
 const ON_SERVER = /^\/(api\/|img\/|og\/|version\.json|s[/?]|s$)/;
 {
   const raw = window.fetch.bind(window);
@@ -359,6 +362,18 @@ g.Pasteboard = {
   // 瀏覽器不能同步讀剪貼簿，改請使用者貼上
   paste: () => window.prompt("請貼上內容") || "",
 };
+
+// Android App：App 裡的網頁沒有瀏覽器的分享功能，接到 Android 的分享選單（SharePlugin.java）；其他程式照舊用 navigator.share。
+// 分享檔案時選單裡有「儲存到手機」；droidSave = 直接存（圖片進相簿、其他進「下載」），舊版 Android 存不了回 false
+const b64Files = (files: File[]) => Promise.all(files.map(async (f) => ({ name: f.name, type: f.type || "application/octet-stream", data: await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(f); }) })));
+if (DROID) {
+  const put = (k: string, v: unknown) => { try { Object.defineProperty(navigator, k, { value: v, configurable: true }); } catch (_) {} };
+  put("canShare", () => !!capPlugin("ShareOut"));
+  put("share", async (d: { files?: File[]; text?: string; url?: string; title?: string }) => {
+    await capPlugin("ShareOut").send({ text: [d.text, d.url].filter(Boolean).join("\n"), files: await b64Files(d.files || []) });
+  });
+}
+const droidSave = async (files: File[]): Promise<boolean> => { try { await capPlugin("ShareOut").save({ files: await b64Files(files) }); return true; } catch (_) { return false; } };
 
 g.ShareSheet = {
   /** copied = 這台裝置開不了分享選單、改成複製時要顯示的話 */
@@ -1144,6 +1159,7 @@ g.ShareSheet.sendImages = async (urls: string[], names: string[], save = false):
     const blobs = await Promise.all(urls.map(async (u) => (await fetch(u)).blob()));
     const files = blobs.map((b, i) => new File([b], names[i], { type: "image/png" }));
     // App 版不能直接下載檔案（WKWebView 不處理），一律交給系統的分享選單（裡面有「儲存影像」）
+    if (save && DROID && await droidSave(files)) return "saved";
     if ((!save || SHELL) && navigator.canShare && navigator.canShare({ files })) {
       try { await navigator.share({ files }); return save ? "saved" : "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
     }
@@ -1183,6 +1199,7 @@ g.ShareSheet.sendImage = async (url: string, name: string, save = false, text = 
   try {
     const blob = await (await fetch(url)).blob();
     const file = new File([blob], name, { type: "image/png" });
+    if (save && DROID && await droidSave([file])) return "saved";
     if ((!save || SHELL) && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share(text ? { files: [file], text } : { files: [file] }); return save ? "saved" : "shared"; } catch (e) { if ((e as any)?.name === "AbortError") return "cancel"; }
     }
@@ -1259,7 +1276,16 @@ function capPlugin(name: string): any { try { return (SHELL && (window as any).C
 {
   const app = capPlugin("App");
   // iOS App 自己的版本號，寫法跟 TestFlight 一樣：「0.1.0 (123)」，括號裡是建置編號。設定頁的版本那一行會多寫一段（Android 版是 __twaVer）
-  if (app) try { g.__iosVerJob = app.getInfo().then((i: any) => { if (i && i.version) g.__iosVer = `${i.version}${i.build ? ` (${i.build})` : ""}`; }).catch(() => undefined); } catch (_) {}
+  if (app) try { g.__iosVerJob = app.getInfo().then((i: any) => { if (!i || !i.version) return; if (DROID) g.__twaVer = String(i.version); else g.__iosVer = `${i.version}${i.build ? ` (${i.build})` : ""}`; }).catch(() => undefined); } catch (_) {}
+  // Android 的返回鍵：先收掉蓋在上面的面板、確認框，再回上一頁；已經在頁籤的第一頁就回到手機桌面
+  if (app && DROID) try {
+    app.addListener("backButton", () => {
+      const last = (sel: string) => { const l = document.querySelectorAll<HTMLElement>(sel); return l[l.length - 1]; };
+      const cover = last(".tour .tour-skip") || last(".sh .sh-grab") || last(".dlg-wrap .dlg-bg") || last(".mv .mv-no");
+      const to = cover || last(".back");
+      if (to) to.click(); else app.minimizeApp();
+    });
+  } catch (_) {}
   if (app) try {
     app.addListener("appUrlOpen", (e: any) => {
       let u: URL;
@@ -1496,7 +1522,7 @@ const newNonce = (): string => { const raw = new Uint8Array(16); crypto.getRando
 const googleUrl = (nonce: string, origin: string, state = ""): string => "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: origin + "/api/auth/google", response_type: "id_token", scope: "openid email profile", nonce, prompt: "select_account", ...(state ? { state } : {}) }).toString();
 /** 網頁版用 Apple 登入：代號要跟 web/push.js 的 APPLE_WEB_ID 一樣；要拿 email 和名字的話 Apple 規定用表單送回（web/worker.js 的 appleBack） */
 const APPLE_WEB_ID = "com.movietimetw.web";
-const appleUrl = (nonce: string, origin: string): string => "https://appleid.apple.com/auth/authorize?" + new URLSearchParams({ client_id: APPLE_WEB_ID, redirect_uri: origin + "/api/auth/apple", response_type: "code id_token", response_mode: "form_post", scope: "name email", nonce }).toString().replace(/\+/g, "%20");
+const appleUrl = (nonce: string, origin: string, state = ""): string => "https://appleid.apple.com/auth/authorize?" + new URLSearchParams({ client_id: APPLE_WEB_ID, redirect_uri: origin + "/api/auth/apple", response_type: "code id_token", response_mode: "form_post", scope: "name email", nonce, ...(state ? { state } : {}) }).toString().replace(/\+/g, "%20");
 /** 網頁版：離開到 Apple／Google 登入，回來由 finish 接著做。記下這次的 nonce、用哪一種、是登入還是連結 */
 const webGo = (p: "apple" | "google", mode: "login" | "link"): Promise<never> => {
   const nonce = newNonce();
@@ -1504,15 +1530,18 @@ const webGo = (p: "apple" | "google", mode: "login" | "link"): Promise<never> =>
   location.href = p === "apple" ? appleUrl(nonce, location.origin) : googleUrl(nonce, location.origin);
   return new Promise(() => undefined); // 頁面要離開了，後面的不用做
 };
+/** Android App 用 Apple 登入走的是網頁那一條（代號是 APPLE_WEB_ID）：伺服器跟 Apple 換權杖時要知道當初送回哪裡 */
+const droidBack = (p: "apple" | "google") => (DROID && p === "apple" ? { back: API_BASE + "/api/auth/apple" } : {});
 /** App 版：開系統的登入視窗拿身分憑證（ios-app 的 SignInPlugin.swift）。Google 登入完由伺服器的 /api/auth/google 交回 App（web/worker.js，state=app） */
 async function shellIdentity(p: "apple" | "google"): Promise<{ idToken: string; nonce: string; code: string; name: string } | "cancel" | "fail"> {
   const plug = capPlugin("SignIn"), nonce = newNonce();
   if (!plug) return "fail";
   try {
-    if (p === "apple") { const r = await plug.apple({ nonce }); return { idToken: String(r.idToken || ""), nonce, code: String(r.code || ""), name: String(r.name || "").slice(0, 60) }; }
-    const r = await plug.web({ url: googleUrl(nonce, API_BASE, "app") });
+    if (p === "apple" && !DROID) { const r = await plug.apple({ nonce }); return { idToken: String(r.idToken || ""), nonce, code: String(r.code || ""), name: String(r.name || "").slice(0, 60) }; }
+    // Android App 沒有系統內建的 Apple 登入：兩種都在瀏覽器分頁裡登入，再由伺服器指名交回片刻（state=droid）
+    const r = await plug.web({ url: p === "apple" ? appleUrl(nonce, API_BASE, "droid") : googleUrl(nonce, API_BASE, DROID ? "droid" : "app") });
     const h = new URLSearchParams(String(r.url || "").split("#")[1] || ""), idToken = h.get("id_token") || "";
-    return idToken ? { idToken, nonce, code: "", name: "" } : h.get("error") === "access_denied" ? "cancel" : "fail";
+    return idToken ? { idToken, nonce, code: p === "apple" ? h.get("code") || "" : "", name: (h.get("name") || "").slice(0, 60) } : /^(access_denied|user_cancelled_authorize)$/.test(h.get("error") || "") ? "cancel" : "fail";
   } catch (e) { return String((e as any)?.code || (e as any)?.message || "") === "cancel" ? "cancel" : "fail"; }
 }
 g.__sync = {
@@ -1532,7 +1561,7 @@ g.__sync = {
     if (!SHELL) return webGo(p, "login");
     const id = await shellIdentity(p);
     if (typeof id === "string") return id;
-    const r = await syncPost("login", { p, id_token: id.idToken, nonce: id.nonce, code: id.code }).catch(() => null);
+    const r = await syncPost("login", { p, id_token: id.idToken, nonce: id.nonce, code: id.code, ...droidBack(p) }).catch(() => null);
     if (!r || !r.token) return "fail";
     lsSet(SY.token, r.token);
     lsSet(SY.email, emailOf(id.idToken));
@@ -1548,7 +1577,7 @@ g.__sync = {
     const id = await shellIdentity(p);
     if (id === "cancel") return null;
     if (typeof id === "string") throw new Error("沒有連結成功，請再試一次");
-    const r = await syncPost("link", { token: lsGet(SY.token), p, id_token: id.idToken, nonce: id.nonce, code: id.code }).catch(() => null);
+    const r = await syncPost("link", { token: lsGet(SY.token), p, id_token: id.idToken, nonce: id.nonce, code: id.code, ...droidBack(p) }).catch(() => null);
     if (!r || !r.ok) throw new Error((r && r.error !== "not signed in" && r.error) || "沒有連結成功，請再試一次");
     return { ways: r.ways, data: r.data };
   },
@@ -1771,17 +1800,18 @@ document.addEventListener("click", (e) => {
 }, true);
 if (pushOK()) g.__push.refresh();
 
-// ── iOS App 的通知（Apple 推播）──
+// ── iOS、Android App 的通知（Apple、Google 推播）──
 // 跟網頁推播共用同一套伺服器資料：推送位址寫成 Apple 推播的網址（…/3/device/<裝置代號>），伺服器看到這種位址就改用 Apple 的方式送（web/push.js 的 apnsSend）。
 // 介面跟上面的 g.__push 一樣，畫面不用分兩套。
-const APNS_AT = "https://api.push.apple.com/3/device/";
+// Android App 走 Google 推播（FCM）：同一段程式，差在位址和裝置代號的寫法（web/push.js 的 fcmSend）
+const APNS_AT = DROID ? "https://fcm.googleapis.com/app/" : "https://api.push.apple.com/3/device/";
 const APNS_TOKEN = "ms:apns-token";
 const nativePushPlugin = () => capPlugin("PushNotifications");
 if (nativePushPlugin()) {
   const cap = nativePushPlugin();
   let waiters: ((t: string) => void)[] = [];
   const subOf = (t: string) => ({ endpoint: APNS_AT + t, keys: { apns: "1" } });
-  const okToken = (t: unknown): t is string => typeof t === "string" && /^[0-9a-f]{64,200}$/.test(t);
+  const okToken = (t: unknown): t is string => typeof t === "string" && (DROID ? /^[A-Za-z0-9_:-]{100,400}$/ : /^[0-9a-f]{64,200}$/).test(t);
   /** 記進這台的通知紀錄（跟網頁版背景程式記的是同一個資料庫）；同一則（Apple 給的編號）只記一次 */
   const seen: Record<string, number> = {};
   const logPut = async (n: any): Promise<void> => {
@@ -1796,7 +1826,7 @@ if (nativePushPlugin()) {
       const db = await logDB();
       await new Promise<void>((ok) => {
         const tx = db.transaction("log", "readwrite"), st = tx.objectStore("log");
-        st.put({ at: Date.now(), title, body, tag: String(d.tag || ""), url: String(d.url || "/") });
+        st.put({ at: Number(n.at) || Date.now(), title, body, tag: String(d.tag || ""), url: String(d.url || "/") });
         const all = st.getAllKeys();
         all.onsuccess = () => { const keys = (all.result || []) as number[], old = Date.now() - 30 * 864e5; keys.forEach((k, i) => { if (k < old || i < keys.length - 50) st.delete(k); }); };
         tx.oncomplete = tx.onerror = tx.onabort = () => ok();
@@ -1814,7 +1844,7 @@ if (nativePushPlugin()) {
     } catch (_) {}
   };
   try {
-    cap.addListener("registration", (t: any) => { const v = String((t && t.value) || "").toLowerCase(); if (!okToken(v)) return; lsSet(APNS_TOKEN, v); const w = waiters; waiters = []; w.forEach((f) => f(v)); if (pushState === "on") sweep(); });
+    cap.addListener("registration", (t: any) => { const raw = String((t && t.value) || ""), v = DROID ? raw : raw.toLowerCase(); /* Google 的代號分大小寫 */ if (!okToken(v)) return; lsSet(APNS_TOKEN, v); const w = waiters; waiters = []; w.forEach((f) => f(v)); if (pushState === "on") sweep(); });
     cap.addListener("registrationError", () => { const w = waiters; waiters = []; w.forEach((f) => f("")); });
     cap.addListener("pushNotificationReceived", (n: any) => { logPut(n); });
     // 點通知：照通知帶的網址開那一頁（跟網頁版點通知一樣，見 src/main.tsx 的 __openPush）
@@ -1881,7 +1911,8 @@ if (nativePushPlugin()) {
       lsSet(PUSH_FLAG, ""); lsSet(PUSH_SENT, ""); lsSet(APNS_TOKEN, ""); pushLost = false;
       return (pushState = "off");
     },
-    log: webPush.log, dropLog: webPush.dropLog, clearLog: webPush.clearLog,
+    log: async () => { if (DROID) await sweep(); return webPush.log(); }, // Android：App 開著時收到的也先記在原生那一端，看紀錄時一起補
+    dropLog: webPush.dropLog, clearLog: webPush.clearLog,
     async test(): Promise<boolean> {
       const t = lsGet(APNS_TOKEN);
       if (!okToken(t)) return false;
@@ -1889,9 +1920,77 @@ if (nativePushPlugin()) {
       return !!(r && r.ok);
     },
   };
-  if (lsGet(PUSH_FLAG) && !lsGet(APNS_TOKEN)) pushLost = true;
+  if (lsGet(PUSH_FLAG) && !lsGet(APNS_TOKEN)) {
+    pushLost = true;
+    // 從舊版搬過來、本來就允許通知的：直接要一個新的代號接著用，不用再按一次開啟（之後開機照常送給伺服器）
+    if (DROID) granted().then(async (p) => { if (p === "granted" && (await token())) { await g.__push.refresh(); g.__pushBack?.(); } }).catch(() => undefined);
+  }
   g.__push.refresh();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && pushState === "on") sweep(); });
+}
+
+// ── Android App 換成獨立的 App（2026-12）：把舊版留在瀏覽器裡的東西搬過來 ──
+// 舊版 Android App 借用瀏覽器顯示網站，收藏、設定、登入都存在瀏覽器裡，新的 App 讀不到。
+// App 第一次打開時問一次 → 開瀏覽器分頁到 /?toapp=一次性代號 → 使用者按「帶回片刻 App」→ 網址指名只給片刻這個 App（package=）→ 這裡寫進 App 重新載入。
+const MOVE_KEYS = /^(movie-schedule:(settings|cache:(device-id\.txt|feedback-.*|profile-.*|my-votes.*|post-drafts?\.json|now-scope\.json))|ms:(theme|sync-(token|email|name|at)))$/;
+const MOVE_MAX = 200000; // 整包（壓縮後）最多幾個字：交給 App 的網址太長會送不出去，超過就從大的開始略過
+const zip = async (t: string, way: "zip" | "unzip"): Promise<string> => {
+  const G = window as any, st = way === "zip" ? new G.CompressionStream("gzip") : new G.DecompressionStream("gzip");
+  if (way === "unzip") return new Response(new Blob([Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))]).stream().pipeThrough(st)).text();
+  const b = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(st)).arrayBuffer());
+  let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+/** 蓋滿整頁的說明（.mv，樣式在 src/ui.ts）；按鈕的字、按了做什麼由呼叫的人給 */
+function movePage(title: string, text: string, go: string, no: string, onGo: () => void, onNo: () => void): HTMLElement {
+  const box = document.createElement("div"); box.className = "mv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", title);
+  box.innerHTML = `<div class="mv-in"><img src="/icon-192.png" alt="" width="64" height="64"><h1></h1><p></p><button type="button" class="mv-go"></button><button type="button" class="mv-no"></button><p class="mv-e" role="status"></p></div>`;
+  const q = (sel: string) => box.querySelector(sel) as HTMLElement;
+  q("h1").textContent = title; q("p").textContent = text; q(".mv-go").textContent = go; q(".mv-no").textContent = no;
+  q(".mv-go").onclick = onGo; q(".mv-no").onclick = onNo;
+  document.documentElement.appendChild(box);
+  return box;
+}
+// 瀏覽器這一端
+{
+  const n = SHELL ? "" : (/[?&]toapp=([0-9a-f]{32})(?:&|$)/.exec(location.search) || [])[1] || "";
+  if (n) {
+    history.replaceState(null, "", "/");
+    const box = movePage("帶回片刻 App", "收藏、設定、草稿和登入會帶到新的 App。這裡的資料會留著，通知改由 App 送。", "帶回片刻 App", "先不用", async () => {
+      const got = Object.keys(localStorage).filter((k) => MOVE_KEYS.test(k)).map((k) => [k, localStorage.getItem(k) || ""] as [string, string]);
+      const first = (k: string) => (/^ms:|settings$|device-id/.test(k) ? 0 : 1); // 設定、登入、裝置代號一定要帶到
+      got.sort((a, b) => first(a[0]) - first(b[0]) || a[1].length - b[1].length);
+      const on = !!lsGet(PUSH_FLAG); if (on) got.unshift([PUSH_FLAG, "1"]);
+      const pack = () => zip(JSON.stringify(Object.fromEntries(got)), "zip");
+      let d = await pack();
+      while (d.length > MOVE_MAX && got.length && first(got[got.length - 1][0])) { got.pop(); d = await pack(); }
+      location.href = `intent:/move?n=${n}&d=${d}#Intent;scheme=com.movietimetw.app;package=com.movietimetw.app;end`;
+      if (on) setTimeout(() => webPush.disable().catch(() => undefined), 0); // 不然同一則通知瀏覽器和 App 各跳一次
+    }, () => box.remove());
+  }
+}
+// App 這一端
+if (DROID && capPlugin("Move")) {
+  const move = capPlugin("Move");
+  let box: HTMLElement | null = null;
+  try {
+    move.addListener("moved", async (e: any) => {
+      let d: Record<string, unknown> = {};
+      try { d = JSON.parse(await zip(String((e && e.data) || ""), "unzip")) || {}; } catch (_) { return; }
+      const l = Object.entries(d).filter(([k, v]) => (MOVE_KEYS.test(k) || k === PUSH_FLAG) && typeof v === "string") as [string, string][];
+      await move.done().catch(() => undefined);
+      for (const [k, v] of l) lsSet(k, v);
+      location.reload();
+    });
+    move.state().then((s: any) => {
+      if (!s || !s.old) return;
+      const asked = Number(lsGet("ms:move-ask")) || 0;
+      const later = () => { lsSet("ms:move-ask", String(asked + 1)); if (asked >= 2) move.done(); box?.remove(); }; // 問三次就不再問
+      box = movePage("片刻換成新的 App 了", "原本的收藏、設定和登入還留在手機的瀏覽器裡，按「帶過來」就能接著用。", "帶過來", "先不用", () => {
+        move.start().catch(() => { const t = box && box.querySelector(".mv-e"); if (t) t.textContent = "瀏覽器打不開，請確認手機上有 Chrome 再試一次。"; });
+      }, later);
+    }).catch(() => undefined);
+  } catch (_) {}
 }
 
 // ── WebView：畫面直接畫在這一頁 ──

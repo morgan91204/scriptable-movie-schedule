@@ -1,0 +1,140 @@
+// Android App 的模擬器測試（.github/workflows/android.yml 的 test）：裝起來、真的操作一次。
+// 不碰正式伺服器：模擬器先擋掉網站的位址，免得測試的用量、登入寫進去；場次資料從公開的 data 分支讀，照常拿得到。
+import { _android as android } from "playwright-core";
+import { execFileSync } from "node:child_process";
+import dns from "node:dns/promises";
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+const APK = process.argv[2], PKG = "com.movietimetw.app", OUT = path.join(import.meta.dirname, "out");
+fs.mkdirSync(OUT, { recursive: true });
+const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 64e6, timeout: 120e3 });
+const sh = (c) => adb("shell", c).trim();
+const trySh = (c) => { try { return sh(c); } catch (e) { return String(e.stdout || "") + String(e.stderr || ""); } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = (n) => fs.writeFileSync(path.join(OUT, n + ".png"), execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64e6 }));
+let bad = 0;
+const ok = (name, v, more = "") => { if (!v) bad++; console.log((v ? "✓ " : "✗ ") + name + (v || more === "" ? "" : "\n    " + (typeof more === "string" ? more : JSON.stringify(more)))); };
+const until = async (f, ms = 20000) => { const t = Date.now(); let v; do { v = await Promise.resolve().then(f).catch(() => null); if (v) return v; await sleep(400); } while (Date.now() - t < ms); return v; };
+const top = () => trySh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1");
+
+adb("root"); await sleep(3000); adb("wait-for-device");
+for (const h of ["movietimetw.com", "www.movietimetw.com", "app.twmovietime.workers.dev"]) {
+  for (const ip of await dns.resolve4(h).catch(() => [])) sh(`iptables -I OUTPUT -d ${ip} -j REJECT`);
+  for (const ip of await dns.resolve6(h).catch(() => [])) sh(`ip6tables -I OUTPUT -d ${ip} -j REJECT`);
+}
+const blocked = trySh("echo | nc -w 4 movietimetw.com 443; echo rc=$?");
+if (!/rc=1/.test(blocked)) { console.log("擋不掉正式網站，不測了：" + blocked); process.exit(1); }
+const sdk = Number(sh("getprop ro.build.version.sdk"));
+
+// 裝兩次＝從舊版更新上來
+adb("install", APK); adb("install", "-r", APK);
+adb("logcat", "-c");
+const launch = () => sh(`am start -W -n ${PKG}/com.google.androidbrowserhelper.trusted.LauncherActivity`);
+ok("以前放在桌面的圖示打得開", /Status: ok/.test(launch()));
+const [dev] = await android.devices();
+dev.setDefaultTimeout(30000);
+let page = await (await dev.webView({ pkg: PKG })).page();
+page.on("pageerror", (e) => console.log("  頁面錯誤 " + String(e).slice(0, 300)));
+const attach = async () => { page = await (await dev.webView({ pkg: PKG })).page(); return page; };
+
+// ── 開啟、搬資料 ──
+ok("從舊版更新上來：先問要不要搬", await until(() => page.evaluate(() => !!document.querySelector(".mv .mv-go"))));
+await sleep(1500); shot("01-move");
+const base = await page.evaluate(() => ({ shell: window.__shell, droid: window.__droid, ver: window.__twaVer, boxed: document.documentElement.classList.contains("boxed"), plugins: Object.keys(window.Capacitor.Plugins), top: getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-top"), env: (() => { const d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top)"; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; })(), w: innerWidth, h: innerHeight, sh: screen.height }));
+console.log("  " + JSON.stringify(base));
+ok("認得是 Android App、版本讀得到", base.shell && base.droid && /^1\.1\.\d+$/.test(base.ver) && !base.boxed, base);
+ok("外掛都在", ["App", "Geolocation", "SignIn", "PushNotifications", "ShareOut", "CalendarLink", "Haptic", "Move"].every((n) => base.plugins.includes(n)), base.plugins);
+// 按「帶過來」：開瀏覽器分頁、記下一次性的代號
+await page.evaluate(() => document.querySelector(".mv .mv-go").click());
+await sleep(4000);
+console.log("  瀏覽器分頁：" + top());
+const nonce = (/name="nonce">([0-9a-f]{32})</.exec(trySh(`cat /data/data/${PKG}/shared_prefs/move.xml`)) || [])[1] || "";
+const browser = trySh("cmd package query-services --brief -a android.support.customtabs.action.CustomTabsService");
+if (nonce) {
+  const pack = (o) => zlib.gzipSync(JSON.stringify(o)).toString("base64url");
+  const give = (n, d) => sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${PKG}:/move?n=${n}&d=${d}' -p ${PKG}`);
+  give("0".repeat(32), pack({ "ms:theme": "red" })); await sleep(2500);
+  ok("代號不對的不收", await page.evaluate(() => localStorage.getItem("ms:theme") === null && !!document.querySelector(".mv")));
+  give(nonce, pack({ "movie-schedule:settings": JSON.stringify({ favorites: [], favMovies: [{ key: "測試片", title: "測試片" }], welcomed: true }), "ms:theme": "red", "evil": "x" }));
+  const got = await until(async () => { await attach().catch(() => null); return page.evaluate(() => localStorage.getItem("ms:theme") === "red" && !document.querySelector(".mv") && { fav: /測試片/.test(localStorage.getItem("movie-schedule:settings") || ""), evil: localStorage.getItem("evil") }); });
+  ok("舊版的收藏、設定搬過來了；清單以外的不收", got && got.fav && got.evil === null, got);
+} else ok("模擬器沒有瀏覽器時，說明打不開（有的話要記下代號）", !/\//.test(browser), browser);
+await page.evaluate(() => { document.querySelector(".mv .mv-no")?.click(); });
+await sleep(6000); shot("02-home");
+for (let i = 0; i < 3; i++) await page.evaluate(() => { const b = [...document.querySelectorAll(".tour .tour-skip,.sh .sh-grab")].pop(); if (b) b.click(); }).catch(() => null);
+ok("首頁的底部頁籤在畫面最下面", await until(() => page.evaluate(() => { const t = document.querySelector(".tabs,.tabbar,nav"); return t && Math.abs(t.getBoundingClientRect().bottom - innerHeight) <= 2; }), 8000), await page.evaluate(() => [...document.querySelectorAll("nav,[class*=tab]")].slice(0, 6).map((e) => e.className + " " + JSON.stringify(e.getBoundingClientRect()))));
+
+// ── 連結、返回鍵 ──
+const link = (u) => sh(`am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${u}' -p ${PKG}`);
+ok("片刻的電影連結開在 App 裡", /Status: ok/.test(link("https://movietimetw.com/movie/tt0111161")));
+ok("開的是那一頁（有返回）", await until(() => page.evaluate(() => !!document.querySelector(".back")), 30000));
+await sleep(2500); shot("03-film");
+sh("input keyevent 4");
+ok("返回鍵：回上一頁", await until(() => page.evaluate(() => !document.querySelector(".back"))));
+ok("說明頁的連結不開在 App", !/Status: ok/.test(trySh(`am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://movietimetw.com/privacy/' -p ${PKG}`)));
+sh("input keyevent 4"); await sleep(2000);
+ok("第一頁再按返回：回到手機桌面", !top().includes(PKG), top());
+launch(); await sleep(1500);
+ok("再打開還在原來那裡", await page.evaluate(() => !document.querySelector(".back")));
+
+// ── 通知 ──
+if (sdk >= 33) {
+  await page.evaluate(() => { window.__p = window.Capacitor.Plugins.PushNotifications.requestPermissions(); });
+  await sleep(2500); shot("04-ask");
+  ok("系統的通知詢問跳出來了", /permissioncontroller/i.test(top()), top());
+  sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); sh("input keyevent 4"); await sleep(1000);
+  launch(); await sleep(1000);
+}
+ok("通知權限讀得到", (await page.evaluate(() => window.Capacitor.Plugins.PushNotifications.checkPermissions())).receive === "granted");
+const note = (o) => trySh(`am broadcast -a com.google.android.c2dm.intent.RECEIVE -n ${PKG}/com.google.firebase.iid.FirebaseInstanceIdReceiver ${Object.entries({ "google.message_id": "t" + Date.now() + Math.random(), from: "1", ...o }).map(([k, v]) => `--es '${k}' '${v}'`).join(" ")}`);
+note({ title: "《測試片》開放場次了", body: "12/31 起台北信義威秀影城等 5 間影城有場次，點開看時刻。", url: "/?m=%E6%B8%AC%E8%A9%A6%E7%89%87", tag: "open:測試片", ch: "films" });
+note({ title: "小美回覆了你", body: "我也很喜歡這一段", url: "/?tab=activity", tag: "reply:測試片", ch: "social" });
+const dump = () => trySh("dumpsys notification --noredact");
+const seen = await until(() => { const d = dump(); return d.includes("《測試片》開放場次了") && d.includes("小美回覆了你") && d; }, 15000);
+ok("App 自己顯示通知", !!seen);
+if (seen) ok("分成電影、社群、公告三類", ["電影通知", "社群通知", "片刻公告"].every((x) => seen.includes(x)));
+sh("cmd statusbar expand-notifications"); await sleep(2500); shot("05-notes");
+const ui = async () => { trySh("uiautomator dump /sdcard/u.xml"); return trySh("cat /sdcard/u.xml"); };
+const tap = async (text) => { const m = new RegExp(`text="${text}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(await ui()); if (!m) return false; sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`); return true; };
+const x = await ui();
+ok("通知上沒有網址", !/movietimetw\.com/.test(x));
+ok("點得到通知", await tap("《測試片》開放場次了"));
+ok("點了開 App 裡的那一頁", await until(() => page.evaluate(() => !!document.querySelector(".back")), 30000));
+await sleep(1500); shot("06-open");
+const log = await page.evaluate(() => window.__push.log());
+ok("通知紀錄兩則都有", log.length === 2 && log.some((n) => n.tag === "reply:測試片"), log);
+await page.evaluate(() => document.querySelector(".back")?.click());
+
+// ── 分享、存圖、行事曆 ──
+await page.evaluate(() => { navigator.share({ text: "測試分享" }); });
+await sleep(3000); shot("07-share");
+ok("文字開得出分享選單", /ChooserActivity|ResolverActivity|intentresolver/i.test(top()), top());
+sh("input keyevent 4"); await sleep(1500);
+await page.evaluate(async () => { const c = document.createElement("canvas"); c.width = c.height = 200; c.getContext("2d").fillRect(0, 0, 200, 200); const b = await new Promise((r) => c.toBlob(r)); await navigator.share({ files: [new File([b], "movietimetw-測試.png", { type: "image/png" })] }); });
+await sleep(3000); shot("08-share-img");
+const saveSeen = /儲存到手機/.test(await ui());
+ok("分享圖片：選單有「儲存到手機」", saveSeen);
+if (saveSeen) {
+  await tap("儲存到手機"); await sleep(2500);
+  ok("按了存進相簿的「片刻」", /movietimetw/.test(trySh("ls /sdcard/Pictures/片刻")), trySh("ls -R /sdcard/Pictures"));
+}
+launch(); await sleep(1000);
+const save = await page.evaluate(() => window.Capacitor.Plugins.ShareOut.save({ files: [{ name: "a.png", type: "image/png", data: btoa("x") }] }).then(() => "ok", (e) => String(e.code || e)));
+ok("直接存圖", save === "ok", save);
+await page.evaluate(() => { const a = document.createElement("a"); a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("《測試片》") + "&dates=20270101T100000Z/20270101T120000Z&location=" + encodeURIComponent("台北信義威秀影城") + "&details=x"; a.target = "_blank"; document.body.appendChild(a); a.click(); });
+await sleep(4000); shot("09-calendar");
+ok("加入行事曆：開手機的行事曆（沒有行事曆就開瀏覽器）", !top().includes(PKG), top()); console.log("  " + top());
+launch(); await sleep(1500);
+
+// ── 深色 ──
+trySh("cmd uimode night yes"); await sleep(3000);
+ok("手機切深色，App 跟著變", await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
+shot("10-dark"); trySh("cmd uimode night no");
+
+const crash = trySh("logcat -d -b crash");
+ok("沒有當掉", !crash.includes(PKG), crash.slice(0, 2500));
+fs.writeFileSync(path.join(OUT, "logcat.txt"), trySh(`logcat -d -t 3000`));
+console.log(bad ? `\n${bad} 項沒過` : "\n全部通過");
+await dev.close().catch(() => null);
+process.exit(bad ? 1 : 0);

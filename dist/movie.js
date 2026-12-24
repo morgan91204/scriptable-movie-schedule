@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-1510
+// @movie-schedule-app 電影行程 v2026.12.24-1612
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2146,6 +2146,12 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .nb-app img{flex:none;width:36px;height:36px;border-radius:9px}
 .nb-i{flex:none;font-size:18px;line-height:1}
 /* App 開放測試的邀請：手機是底部面板、電腦是中間的視窗 */
+/* Android App 換成獨立的 App 時，搬資料的整頁說明（web/shim.ts 的 movePage） */
+.mv{position:fixed;inset:0;z-index:95;overflow-y:auto;background:var(--bg);color:var(--fg)}
+.mv-in{box-sizing:border-box;max-width:420px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+.mv img{border-radius:14px}.mv h1{margin:var(--gap-m) 0 var(--gap-s);font-size:var(--t-h2);font-weight:700;line-height:1.35}.mv p{margin:0;font-size:var(--t-body);line-height:1.6;color:var(--fg2)}
+.mv button{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-size:var(--t-body);font-weight:600}
+.mv .mv-go{margin-top:24px;background:var(--accent);color:#fff}.mv .mv-no{margin-top:var(--gap-s);color:var(--accent)}.mv .mv-e:empty{display:none}
 .tst{padding:var(--gap-s) var(--gut) calc(var(--gap-s) + env(safe-area-inset-bottom));overflow-y:auto}
 .tst-d{max-width:400px}.tst-d .tst{padding:20px 20px var(--gap-s)}
 .tst-h{display:flex;align-items:center;gap:14px}.tst-h img{flex:none;width:56px;height:56px;border-radius:13px}
@@ -3264,7 +3270,7 @@ document.addEventListener('touchend',function(e){if(!sw)return;var t=e.changedTo
 document.addEventListener('touchcancel',function(){swReset();});
 // 網頁版：讓瀏覽器自己的「上一頁」（Safari 的邊緣右滑、Android 的返回鍵）也是回到 App 裡的上一頁，而不是離開網站。
 // 做法：畫面上有「返回」時，在瀏覽紀錄裡墊一筆；瀏覽器往回走到這一筆之前，就替使用者按一次「返回」
-var histOn=/^https?:/.test(location.protocol),histGuard=false,histSkip=false;
+var histOn=/^https?:/.test(location.protocol)&&!window.__shell,histGuard=false,histSkip=false;
 function syncHist(){if(!histOn||document.querySelector('.loading'))return; // 「讀取中」只是過場，不動瀏覽紀錄
   var has=!!document.querySelector('.back');
   try{if(has&&!histGuard){history.pushState({ms:1},'');histGuard=true;}

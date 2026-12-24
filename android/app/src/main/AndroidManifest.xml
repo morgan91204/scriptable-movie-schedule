@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 網頁版的推播（收藏電影、回覆、追蹤）由 Chrome 送，交給 App 顯示：Android 13 以上要使用者允許通知 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 通知：Android 13 以上要使用者允許 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- 位置（「附近的影城」）：套件自己也有宣告，這裡明寫一次，不靠合併 -->
+    <!-- 位置（「附近的影城」）：只要大概位置就夠；精確位置一起宣告，使用者自己選 -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- 位置權限會讓 Play 以為一定要有定位硬體，擋掉沒有 GPS 的平板、電腦；標成選用 -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
+
+    <!-- 登入、搬舊資料要找得到手機上的瀏覽器；加入行事曆要找得到行事曆 App；拍照要找得到相機 -->
+    <queries>
+        <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
+        <intent><action android:name="android.intent.action.INSERT" /><data android:mimeType="vnd.android.cursor.dir/event" /></intent>
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+    </queries>
 
     <application
         android:label="@string/app_name"
@@ -17,66 +24,66 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        android:theme="@style/AppTheme.NoActionBar">
 
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+        <!-- Firebase 只用來收推播，不收使用分析 -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
 
-        <!-- 啟動畫面是片刻自己的 Launcher（套件的 LauncherActivity 多接一段自我檢查代碼）；設定（meta-data）要掛在這裡 -->
         <activity
-            android:name=".Launcher"
+            android:name=".MainActivity"
             android:exported="true"
-            android:alwaysRetainTaskState="true"
-            android:label="@string/app_name">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="${defaultUrl}" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/bar" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK" android:resource="@color/bar_dark" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/bar" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK" android:resource="@color/bar_dark" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/splash_bg" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300" />
-            <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="com.movietimetw.app.fileprovider" />
-            <!-- 手機上沒有支援 TWA 的瀏覽器時，改用一般的自訂分頁開（會看到網址列，功能一樣） -->
-            <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
-
+            android:launchMode="singleTask"
+            android:label="@string/app_name"
+            android:theme="@style/Launch"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density">
+            <!-- 瀏覽器分頁登入完、搬完資料，交回 App（web/worker.js 的 /api/auth/google、web/shim.ts 的 toApp；網址裡指定只給片刻這個 App） -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.movietimetw.app" />
+            </intent-filter>
         </activity>
 
-        <!-- 桌面圖示、分享連結照舊指向原本的名稱（改名會讓已經放在桌面的圖示失效），實際開的是上面的 Launcher -->
+        <!-- 桌面圖示照舊指向以前的名稱（改名會讓已經放在桌面的圖示失效），實際開的是上面的 MainActivity -->
         <activity-alias
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:targetActivity=".Launcher"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- 別人分享的片刻連結（https://movietimetw.com/s?…）直接開在 App 裡 -->
+            <!-- 片刻的連結直接開在 App 裡：路徑跟 web/worker.js 的 apple-app-site-association、web/shim.ts 的 appUrlOpen 一樣；
+                 首頁不收：在瀏覽器登入完會回到首頁，收了就會被帶進 App、登入斷掉。關於、政策、安裝說明照舊開瀏覽器 -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="${hostName}" />
+                <data android:scheme="https" />
+                <data android:host="${hostName}" />
+                <data android:path="/s" />
+                <data android:pathPrefix="/s/" />
+                <data android:pathPrefix="/movie/" />
+                <data android:pathPrefix="/cinema/" />
             </intent-filter>
         </activity-alias>
 
-        <!-- 網頁要通知權限時，用 Android 內建的詢問（Android 13 以上）；點通知時回到已經開著的片刻 -->
-        <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
-        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
-        <!-- 片刻自己的通知詢問畫面（見 NotifyPermissionActivity.java）；位置的詢問畫面是套件的，明寫一次 -->
-        <activity android:name=".NotifyPermissionActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
-        <activity android:name="com.google.androidbrowserhelper.locationdelegation.PermissionRequestActivity" />
+        <!-- 分享選單裡的「儲存到手機」（只有自己的分享選單會放，外面的 App 叫不到） -->
+        <activity
+            android:name=".SaveActivity"
+            android:exported="false"
+            android:label="儲存到手機"
+            android:icon="@drawable/ic_save"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- 通知交給 App 顯示（圖示、名稱是片刻，不是 Chrome）；位置也交給 App 用 Android 內建的詢問（見 DelegationService.java） -->
-        <service
-            android:name=".DelegationService"
-            android:enabled="true"
-            android:exported="true">
-            <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notify" />
-            <intent-filter>
-                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
+        <service android:name=".PushService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
 
         <provider

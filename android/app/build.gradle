@@ -1,9 +1,11 @@
-plugins {
-    id "com.android.application"
-}
+apply plugin: "com.android.application"
 
-// 網站網址與 App 代號：改網址時這裡、AndroidManifest 的 intent-filter、網頁伺服器的 /.well-known/assetlinks.json 要一起改
+// 網站網址：改網址時這裡（App 連結）、web/worker.js 的 assetlinks、ios-app/prepare.mjs 的 SITE 要一起改
 def host = "movietimetw.com"
+
+// Google 推播（Firebase）的專案設定：GitHub Actions 從 secret GOOGLE_SERVICES_JSON 讀出來帶進環境變數（tools/fcm-env.mjs）。
+// 沒有的話照樣建置得出來，只是通知開不了（PushPlugin 會回報失敗）
+def fcm = { k -> "\"" + (System.getenv(k) ?: "") + "\"" }
 
 // 產出的檔名：movietimetw-release.apk／.aab
 base { archivesName = "movietimetw" }
@@ -14,20 +16,21 @@ android {
 
     defaultConfig {
         applicationId "com.movietimetw.app"
-        minSdk 24 // Google Play 的「自動防護」要 24 以上（Android 7.0）
+        minSdk 24
         targetSdk 36
         // 每次上傳 Google Play 都要比上一次大：由 GitHub Actions 帶入（執行編號），本機建置用 1
         versionCode((System.getenv("VERSION_CODE") ?: "1") as int)
         versionName(System.getenv("VERSION_NAME") ?: "1.0")
-        manifestPlaceholders = [
-            hostName: host,
-            // 帶上 App 的版本號，設定頁最下面會顯示「Android 1.0.N」（web/shim.ts 的 __twaVer，讀完就從網址拿掉）；Launcher.java 會再接上自我檢查代碼 ?dg=
-            defaultUrl: "https://" + host + "/?av=" + (System.getenv("VERSION_NAME") ?: "1.0"),
-        ]
+        manifestPlaceholders = [hostName: host]
         resValue "string", "app_name", "片刻"
-        // 數位資產連結：告訴 Android 這個 App 和網站是同一家，網址列才會藏起來（網站那一頭在 web/worker.js 的 assetlinks）
+        // 數位資產連結：網站那一頭在 web/worker.js 的 assetlinks（點片刻的連結直接開 App）
         resValue "string", "asset_statements", "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://" + host + "\\\" } }]"
+        buildConfigField "String", "FCM_PROJECT", fcm("FCM_PROJECT")
+        buildConfigField "String", "FCM_APP", fcm("FCM_APP")
+        buildConfigField "String", "FCM_KEY", fcm("FCM_KEY")
+        buildConfigField "String", "FCM_SENDER", fcm("FCM_SENDER")
     }
+    buildFeatures { buildConfig true; resValues true }
 
     // 上傳金鑰：放在 GitHub Actions 的 secret（ANDROID_KEYSTORE_B64、ANDROID_KEY_PASS），建置時解開成檔案。
     // Google Play 會再用它自己的金鑰簽一次（Play 應用程式簽署），上傳金鑰遺失可以向 Google 申請換一把
@@ -44,20 +47,26 @@ android {
     }
     buildTypes {
         release {
-            // R8 精簡程式碼（Play 的「DEX 程式碼最佳化」建議）；片刻沒有自己的程式碼，用到的類別都在 AndroidManifest 裡，會自動保留
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             if (System.getenv("ANDROID_KEYSTORE")) signingConfig signingConfigs.release
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
     }
+    // 網頁的壓縮字型、圖片不要再壓一次；檔名底線開頭的也要收
+    androidResources { ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~" }
 }
 
 dependencies {
-    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
-    // 位置轉交：網頁要位置時改用 Android 內建的權限詢問（附近的影城），自帶位置權限的宣告
-    implementation "com.google.androidbrowserhelper:locationdelegation:1.1.2"
+    implementation project(":capacitor-android")
+    implementation project(":capacitor-app")
+    implementation project(":capacitor-geolocation")
+    implementation "androidx.appcompat:appcompat:1.7.1"
+    implementation "androidx.browser:browser:1.9.0" // 登入、搬舊資料：蓋在 App 上的瀏覽器分頁
+    implementation "androidx.core:core-splashscreen:1.0.1"
+    implementation "com.google.firebase:firebase-messaging:25.0.1"
 }

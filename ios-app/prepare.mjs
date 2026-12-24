@@ -1,4 +1,4 @@
-// 準備打包進 iOS App 的網頁內容（ios-app/www/）：
+// 準備打包進 iOS App（ios-app/www/）、Android App（android/app/src/main/assets/public/）的網頁內容：
 // 網頁版建置好的首頁和程式（web/public/，由 build.sh 產生、已提交）＋分享圖卡的字型；
 // 首頁多設 window.__API_BASE（伺服器網址，見 web/shim.ts），拿掉只給網站用的流量統計、manifest。
 import fs from "node:fs";
@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pub = path.join(here, "..", "web", "public");
-const out = path.join(here, "www");
+// Android App 用同一份：node ios-app/prepare.mjs android/app/src/main/assets/public
+const out = process.argv[2] ? path.resolve(process.argv[2]) : path.join(here, "www");
 const SITE = "https://movietimetw.com";
 
 fs.rmSync(out, { recursive: true, force: true });
@@ -50,4 +51,4 @@ for (const [name, weights] of [["nst.css", [400, 600, 700]], ["nst9.css", [900]]
 fs.copyFileSync(path.join(nst, "LICENSE"), path.join(out, "fonts", "OFL.txt"));
 
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
-console.log(`ios-app/www 準備好了：${(size(out) / 1048576).toFixed(1)} MB`);
+console.log(`${path.relative(process.cwd(), out)} 準備好了：${(size(out) / 1048576).toFixed(1)} MB`);

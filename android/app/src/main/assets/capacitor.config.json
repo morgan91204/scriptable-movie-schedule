@@ -1,0 +1,10 @@
+{
+  "appId": "com.movietimetw.app",
+  "appName": "片刻",
+  "webDir": "www",
+  "loggingBehavior": "debug",
+  "server": { "androidScheme": "https", "allowNavigation": [] },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "initialViewportFitValueHint": "cover" }
+  }
+}

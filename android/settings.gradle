@@ -1,11 +1,17 @@
-// 片刻 Android 版：用 Google 的 Trusted Web Activity（TWA）把 https://movietimetw.com 包成 App。
-// 畫面、登入、推播、分享都是網頁版那一份；這裡只有啟動畫面、圖示和「哪個網址開在 App 裡」的設定。
+// 片刻 Android App：Capacitor 殼，網頁版打包在 App 裡（跟 ios-app/ 同一種做法）。
+// Capacitor 和外掛從 node_modules 直接當成子專案編譯（先在 android/ 執行 npm ci）。
 pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "movietimetw"
 include ":app"
+include ":capacitor-android"
+project(":capacitor-android").projectDir = new File("./node_modules/@capacitor/android/capacitor")
+include ":capacitor-app"
+project(":capacitor-app").projectDir = new File("./node_modules/@capacitor/app/android")
+include ":capacitor-geolocation"
+project(":capacitor-geolocation").projectDir = new File("./node_modules/@capacitor/geolocation/android")

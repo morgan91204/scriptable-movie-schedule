@@ -138,6 +138,8 @@ function icsSafariLink(ev: CalendarEvent): Link | null {
 }
 /** iOS App（iOS 17 起）：按了直接跳出系統的「新增行程」畫面，不用連結 */
 const calSheetOn = (): boolean => !!(globalThis as any).__calSheetOn?.();
+/** Android App：Google 日曆那個連結由 App 改開手機行事曆的「新增活動」畫面（android/…/CalendarPlugin.java），所以只放一顆按鈕，不分哪一家 */
+const droidCal = (): boolean => !!(globalThis as any).__droid;
 const googleLink = (ev: CalendarEvent): Link => ({ href: googleCalUrl(ev), blank: true });
 
 async function currentCalendar(s: Settings): Promise<Calendar> {
@@ -359,6 +361,8 @@ function verLabel(label: string): string {
 
 /** 在 iPhone App（Capacitor 殼）裡嗎 */
 const inShell = (): boolean => !!(globalThis as any).__shell;
+/** 在 Android App 裡嗎：新的（Capacitor 殼，__droid）和還沒更新的舊版（借用瀏覽器顯示網站，__twa）都算 */
+const inDroid = (): boolean => !!((globalThis as any).__droid || (globalThis as any).__twa);
 /** 登入有 Apple、Google 兩種，按下去才選（loginView），所以按鈕只寫「登入」 */
 const MEET_SHOWS = 5; // 揪人一次最多幾場（web/meet.js 也有一份）
 interface MeetShow { c: string; d: string; t: string; f: string; v: string; s: number; e: number; i?: string }
@@ -557,15 +561,16 @@ class App {
     // 連點頁籤重新整理之後：回到剛才那個頁籤
     if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); if (/^(movies|cinemas|settings|activity|me)$/.test(t)) this.switchTab(t); } } catch (_) {} }
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
+    if (IS_WEB) (globalThis as any).__pushBack = () => this.pushSync(); // Android App：從舊版搬過來、自動接回通知時（web/shim.ts）
     this.pushSync(); // 有開通知的話：讓通知伺服器知道這台登入的是誰、設定是不是最新的
     if (IS_WEB) useFavPing(this.settings); // 用量統計：這台有收藏哪幾種（只有「有沒有」）
     if (IS_WEB) { // 用量統計：今天從主畫面還是瀏覽器打開、哪一種裝置（iPad 新版會說自己是 Mac，用觸控點數認；s = iPhone App、g = Google Play 的 Android App）
       const nv = (globalThis as any).navigator || {}, ua = String(nv.userAgent || "");
-      const plat = inShell() ? "s" : (globalThis as any).__twa ? "g" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nv.maxTouchPoints) > 1) ? "i" : /Android/.test(ua) ? "a" : "p";
+      const plat = inDroid() ? "g" : inShell() ? "s" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nv.maxTouchPoints) > 1) ? "i" : /Android/.test(ua) ? "a" : "p";
       useOpenPing(inShell() || webApp(), plat);
-      // App 的版本：iPhone App 要等系統回答才知道，Android App 開啟時就帶進來了
+      // App 的版本：要等系統回答才知道（還沒更新的舊版 Android App 開啟時就帶進來了）
       if (plat === "s") Promise.resolve((globalThis as any).__iosVerJob).then(() => useVerPing("s", (globalThis as any).__iosVer || ""));
-      else if (plat === "g") useVerPing("g", (globalThis as any).__twaVer || "");
+      else if (plat === "g") Promise.resolve((globalThis as any).__iosVerJob).then(() => useVerPing("g", (globalThis as any).__twaVer || ""));
       // 上次用的時候暫存存不下過（瀏覽器空間滿了、整批清掉重存）：回報一次，看哪種手機常發生
       try { const ls = (globalThis as any).localStorage; if (ls.getItem("ms:lsfull")) { ls.removeItem("ms:lsfull"); useFullPing(plat); } } catch (_) {}
     }
@@ -5016,7 +5021,7 @@ class App {
     const when = (at: number) => (at > 1e12 ? new Date(at + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ").replace(/-/g, "/") : "時間不明");
     const label = (w: Who | Acc) => (w ? (w.name ? w.name : `沒取暱稱的帳號 #${w.id}`) : "沒有登入");
     const open = (w: Who | Acc) => (w && w.name ? () => this.go(() => this.profileView(w.name), "讀取個人頁…") : undefined);
-    const PLAT: Record<string, string> = { ios: "iPhone App", apple: "iPhone／iPad／Mac 網頁版（Apple）", google: "Android App／Chrome（Google）", firefox: "Firefox", windows: "Windows（Edge）", other: "其他" };
+    const PLAT: Record<string, string> = { ios: "iPhone App", apple: "iPhone／iPad／Mac 網頁版（Apple）", android: "Android App", google: "Chrome（Google）", firefox: "Firefox", windows: "Windows（Edge）", other: "其他" };
     const kindLabel = (k: string) => { const f = NOTIFY_KINDS.find((x) => x.id === k); return f ? f.label.replace(/時$/, "") : k; };
     const TITLE = { accounts: "登入過的帳號", sessions: "目前登入中的裝置", diary: "有片單的帳號", subs: "開了通知的裝置" };
     let rows: string[] = [], hint = "";
@@ -7574,7 +7579,7 @@ class App {
         ["資料庫", dbLines(d)],
         ["裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料"],
         ["登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : ""],
-        ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : "", d.n.shell ? `iPhone App ${num(d.n.shell)}，系統另外多送的詢問 ${num(d.n.preflight || 0)}（只有官方的請求數有算）` : ""]],
+        ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : "", d.n.shell ? `手機 App ${num(d.n.shell)}，系統另外多送的詢問 ${num(d.n.preflight || 0)}（只有官方的請求數有算）` : ""]],
         ["帳號", accts(d)],
         ["互動", acts(d)],
         ["打開方式", opens(d)],
@@ -7748,7 +7753,7 @@ class App {
     const verOf = (d: Day) => ([["s", "iPhone App"], ["g", "Android App"]] as [string, string][]).reduce((out, [p, label]) => out.concat(
       Object.keys(d.n).filter((k) => k.indexOf(`ver-${p}-`) === 0).map((k) => ({ v: k.slice(6), n: d.n[k] })).sort((x, y) => y.v.localeCompare(x.v, "en", { numeric: true })).map((x, i) => ({ title: `${label} ${x.v.replace("(", " (")}`, n: x.n, old: i > 0 }))), [] as { title: string; n: number; old: boolean }[]);
     const verDay = verOf(yd).length ? yd : td, vlist = verOf(verDay); // 昨天是完整的一天；還沒有昨天的資料就看今天
-    const PUSH: [string, string][] = [["ios", "iPhone App"], ["apple", "Apple 裝置網頁版"], ["google", "Android App／Chrome"], ["other", "其他"]];
+    const PUSH: [string, string][] = [["ios", "iPhone App"], ["apple", "Apple 裝置網頁版"], ["android", "Android App"], ["google", "Chrome（含舊版 Android App）"], ["other", "其他"]];
     const sent = ["push-fav", "push-social", "push-admin", "push-news"].reduce((x, k) => x + (yd.n[k] || 0), 0);
     const system = () => (
       <>
@@ -10551,7 +10556,10 @@ class App {
           <Item icon="💺" title="影廳／座位" subtitle={[this.seat ? this.seat + (seatList(this.seat).length > 1 ? `（${seatList(this.seat).length} 個座位）` : "") : "未填（選填）", tipLine].filter(Boolean).join("\n")} right="修改" onTap={() => { this.seatAll = false; this.go(() => this.seatView(p)); }} />
           {IS_WEB ? null : <Item icon="📅" title="行事曆" subtitle={this.calendarName} right="更換" onTap={() => this.go(() => this.calendarView())} />}
         </Section>
-        {((ev) => <Fragment>
+        {((ev) => ev && droidCal() ? <Fragment>
+          <Button label="✓ 加入行事曆" link={googleLink(ev)} onTap={() => this.save(p, true)} />
+          <p class="hint">手機的行事曆會打開這一場的行程，按「儲存」就存進去。</p>
+        </Fragment> : <Fragment>
           <Button label={webIOS() ? "✓ 加入 Apple 行事曆" : "✓ 加入行事曆"} link={ev && !calSheetOn() ? icsLink(ev) : undefined} onTap={() => (calSheetOn() ? this.saveSheet(p) : this.save(p))} />
           {ev ? <Button label="加入 Google 日曆" kind="secondary" link={googleLink(ev)} onTap={() => this.save(p, true)} /> : null}
           {ev ? <p class="hint">{calSheetOn() ? "Apple 行事曆會跳出這一場的行程，按右上角加入" : webIOS() ? "Apple 行事曆會打開這一場的行程，按「加入行事曆」就存進去" : "會下載行事曆檔（.ics），打開就能匯入"}；Google 日曆可以先改內容再儲存。</p> : null}
@@ -10570,7 +10578,7 @@ class App {
 
   // ── 網頁版：加到主畫面 ──
   /** 意見回饋記哪一種：iPhone App／Google Play 的 Android App／從主畫面開的網頁版／瀏覽器 */
-  feedbackPlat(): string { return inShell() ? "ios-app" : (globalThis as any).__twa ? "android-app" : this.isStandalone() ? "web-app" : "web"; }
+  feedbackPlat(): string { return inDroid() ? "android-app" : inShell() ? "ios-app" : this.isStandalone() ? "web-app" : "web"; }
   /** 已經是從主畫面開啟的（獨立視窗，沒有瀏覽器的網址列） */
   /** 手機或平板（桌面瀏覽器不主動跳「加到主畫面」那一頁；首頁那一條提醒照舊） */
   isPhone(): boolean {
@@ -10617,7 +10625,7 @@ class App {
   /** 這台裝置可以測試的 App：手機只看自己的系統、電腦兩種都算；已經在 App 裡的沒有 */
   testKinds(): ("ios" | "android")[] {
     const w = globalThis as any;
-    if (!IS_WEB || inShell() || w.__twa) return [];
+    if (!IS_WEB || inShell() || inDroid()) return [];
     const all: ("ios" | "android")[] = !this.isPhone() ? ["ios", "android"] : /Android/.test(String(w.navigator?.userAgent || "")) ? ["android"] : ["ios"];
     return all.filter(testOpen);
   }
@@ -11015,6 +11023,8 @@ class App {
     const sheet = calSheetOn();
     const web = !IS_WEB ? null : sheet && !google
       ? { title: "已加入行事曆", ok: "已加入 Apple 行事曆", hint: "", again: "", alt: "也加到 Google 日曆" }
+      : google && droidCal()
+      ? { title: "加入行事曆", ok: "已打開手機的行事曆", hint: "在行事曆按「儲存」才會加入；沒有出現的話按「再打開一次」。", again: "再打開一次", alt: "" }
       : google
       ? { title: "已開啟 Google 日曆", ok: "已開啟 Google 日曆的新增畫面", hint: "在 Google 日曆按「儲存」才會加入；沒有出現的話按「再開一次」。", again: "再開一次 Google 日曆", alt: ios ? "改加到 Apple 行事曆" : "改下載行事曆檔（.ics）" }
       : ios
@@ -11032,7 +11042,7 @@ class App {
           </div>
           {web ? (!web.again ? null : <Item icon="📅" title={web.again} accent link={google ? googleLink(ev) : icsLink(ev)} onTap={() => {}} />) : <Item icon="🔔" title="打開行程，加提醒" accent onTap={async () => { await ev.presentEdit(); }} />}
           {web && !google && !sheet ? ((l) => (l ? <Item icon="🧭" title="沒跳出來？用 Safari 打開" accent link={l} onTap={() => {}} /> : null))(icsSafariLink(ev)) : null}
-          {web ? <Item icon="🔁" title={web.alt} accent link={!google ? googleLink(ev) : sheet ? undefined : icsLink(ev)} onTap={() => (google && sheet ? this.saveSheet(p) : undefined)} /> : null}
+          {web && web.alt ? <Item icon="🔁" title={web.alt} accent link={!google ? googleLink(ev) : sheet ? undefined : icsLink(ev)} onTap={() => (google && sheet ? this.saveSheet(p) : undefined)} /> : null}
           <Item icon="📤" title="分享這場給朋友" accent onTap={() => this.share(p)} />
           {IS_WEB ? <Item icon="🎟" title="下載紀念票" subtitle="僅供收藏，不能代替正式票券" accent onTap={() => this.openStub(this.stubOfPick(p))} /> : null}
         </Section>
@@ -13729,9 +13739,9 @@ class App {
   // ── 位置 ──
   me: LatLng | null = null;
   /** Android 手機（App 或瀏覽器）：權限的說明要寫 Android 的路徑，不寫 iPhone 的 */
-  onAndroid(): boolean { try { return IS_WEB && (!!(globalThis as any).__twa || /Android/.test(String((globalThis as any).navigator?.userAgent || ""))); } catch (_) { return false; } }
+  onAndroid(): boolean { try { return IS_WEB && (inDroid() || /Android/.test(String((globalThis as any).navigator?.userAgent || ""))); } catch (_) { return false; } }
   /** 通知被關掉時要去哪裡打開（照裝置寫） */
-  notifyWhere(): string { return this.onAndroid() ? ((globalThis as any).__twa ? "手機的「設定 → 應用程式 → 片刻 → 通知」" : "手機的「設定 → 應用程式 → Chrome → 通知」和這個網站的通知設定") : "iPhone 的「設定 → 通知 → 片刻」"; }
+  notifyWhere(): string { return this.onAndroid() ? (inDroid() ? "手機的「設定 → 應用程式 → 片刻 → 通知」" : "手機的「設定 → 應用程式 → Chrome → 通知」和這個網站的通知設定") : "iPhone 的「設定 → 通知 → 片刻」"; }
   inShell(): boolean { return !!(globalThis as any).__shell; }
   async locate(): Promise<LatLng> {
     if (this.me) return this.me;
@@ -13746,7 +13756,7 @@ class App {
       const code = Number((e as any)?.code) || 0;
       if (code === 3) throw new Error("等了一陣子還是拿不到目前位置。請確認手機的定位有打開，再試一次。");
       if (code === 2) throw new Error("現在定不到位置。請確認手機的定位有打開，或換個收訊好一點的地方再試一次。");
-      throw new Error(this.onAndroid() ? ((globalThis as any).__twa ? "拿不到目前位置。請到手機的「設定 → 應用程式 → 片刻 → 權限 → 位置」允許；Chrome 也要允許使用位置。" : "拿不到目前位置。請允許瀏覽器使用位置（網址列左邊的圖示 → 權限 → 位置）。") : this.inShell() ? "拿不到目前位置。請到 iPhone 的「設定 → 片刻 → 位置」允許使用位置。" : "拿不到目前位置。請允許瀏覽器使用位置（iPhone：設定 → 隱私權與安全性 → 定位服務 → Safari 網站）。");
+      throw new Error(this.onAndroid() ? (inDroid() ? `拿不到目前位置。請到手機的「設定 → 應用程式 → 片刻 → 權限 → 位置」允許${(globalThis as any).__twa ? "；Chrome 也要允許使用位置" : ""}。` : "拿不到目前位置。請允許瀏覽器使用位置（網址列左邊的圖示 → 權限 → 位置）。") : this.inShell() ? "拿不到目前位置。請到 iPhone 的「設定 → 片刻 → 位置」允許使用位置。" : "拿不到目前位置。請允許瀏覽器使用位置（iPhone：設定 → 隱私權與安全性 → 定位服務 → Safari 網站）。");
     }
   }
 
