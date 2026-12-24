@@ -208,7 +208,10 @@
     feedbackTime: () => feedbackTime,
     feedbackUnread: () => feedbackUnread,
     festCreditLines: () => festCreditLines,
+    festHits: () => festHits,
+    festLogReady: () => festLogReady,
     festPoster: () => festPoster,
+    festYearFilm: () => festYearFilm,
     festivalChipNote: () => festivalChipNote,
     festivalCinema: () => festivalCinema,
     festivalDates: () => festivalDates,
@@ -308,6 +311,7 @@
     loadCinemas: () => loadCinemas,
     loadCommunitySummary: () => loadCommunitySummary,
     loadDataStatus: () => loadDataStatus,
+    loadFestLog: () => loadFestLog,
     loadFestivals: () => loadFestivals,
     loadFilmIndex: () => loadFilmIndex,
     loadGenreOver: () => loadGenreOver,
@@ -5135,7 +5139,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     s.watch = [{ key, title: m.title, ...m.en ? { en: m.en } : {}, ...m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}, ...m.fest ? { fest: m.fest } : {}, ...fid ? { fid } : {}, at: Date.now() }, ...list].slice(0, WATCH_MAX);
     return true;
   }
-  async function favMovieRows(s) {
+  async function favMovieRows(s, keepFest = false) {
     await dataReady();
     favFix(s);
     const favs = s.favMovies || [];
@@ -5168,17 +5172,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       return best;
     };
+    const festOf = (fav) => {
+      const f = fav.fest ? fests[festIds.indexOf(fav.fest.id)] : null;
+      const film = f ? f.films.find((x) => x.id === fav.fest.film) || f.films.find((x) => communityKey(x.title) === fav.key) : null;
+      return f && film ? { f, film } : festByKey(fav);
+    };
+    const isPast = (fav, x) => !!x && festivalState(x.f) === "past" && !(keepFest && fav.fest);
+    const full = favs.some((fav) => isPast(fav, festOf(fav))) ? (await Promise.all([loadBoxOfficeFull().catch(() => null), loadFestLog()]))[0] : null;
+    const oldBox = full && full.years ? Object.keys(full.years).sort().reverse().flatMap((y) => full.years[y]) : [];
     const rows = favs.map((fav) => {
       const m = byFid(movies, fav, (x2) => x2.title, (x2) => x2.release || void 0) || movies.find((x2) => communityKey(x2.title) === fav.key);
       if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
-      const f = fav.fest ? fests[festIds.indexOf(fav.fest.id)] : null;
-      const film = f ? f.films.find((x2) => x2.id === fav.fest.film) || f.films.find((x2) => communityKey(x2.title) === fav.key) : null;
-      if (f && film) return { fav, kind: "fest", target: { kind: "fest", f, film }, line: `${f.name}（${festivalStateLabel(f)}）` };
-      const fk = festByKey(fav);
-      if (fk && festivalState(fk.f) !== "past") return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
+      const fk = festOf(fav);
+      if (fk && !isPast(fav, fk)) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
       const u = byFid(upcoming.filter((x2) => x2.release > today), fav, (x2) => x2.title, (x2) => x2.release) || upcoming.find((x2) => communityKey(x2.title) === fav.key && x2.release > today);
       if (u) return { fav, kind: "soon", target: { kind: "soon", u }, line: `${mdY(u.release)} ${u.approx ? "當週" : ""}上映｜尚未開放場次` };
-      const x = box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || void 0) || box.list.find((b) => communityKey(b.name) === fav.key) : null;
+      const x = (box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || void 0) || box.list.find((b) => communityKey(b.name) === fav.key && (!fk || festHits(b.name, b.release || void 0).length > 0)) || null : null) || (fk ? byFid(oldBox, fav, (b) => b.name, (b) => b.release || void 0) || oldBox.find((b) => communityKey(b.name) === fav.key && festHits(b.name, b.release || void 0).length > 0) || null : null);
       if (x) return { fav, kind: "box", target: { kind: "box", x }, line: `目前沒有場次｜累計票房 ${money(x.total)}` };
       if (fk) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
       return { fav, kind: "none", target: { kind: "none" }, line: fav.fest ? `${fav.fest.name}｜目前沒有場次` : "目前沒有場次（可能已下檔）" };
@@ -5607,6 +5616,32 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     })();
     festivalPeekJob = job;
     return job;
+  }
+  var festLogNow = null;
+  var festLogAt = 0;
+  async function loadFestLog() {
+    const d = await loadServed("fest-log", FESTIVAL_URL.replace(/festival\.json$/, "fest-log.json"), 24 * 400, (x) => Array.isArray(x.fests) && !!x.films).catch(() => null);
+    festLogAt = Date.now();
+    if (d) festLogNow = d;
+  }
+  var festLogReady = () => !!festLogNow || Date.now() - festLogAt < 3e5;
+  function festHits(title, release, mins = 0) {
+    const d = festLogNow, k = communityKey(title), y = Number(String(release || "").slice(0, 4)) || 0;
+    const list = d && Object.prototype.hasOwnProperty.call(d.films, k) ? d.films[k] : null;
+    if (!d || !list) return [];
+    const only = (d.yr || {})[k];
+    if (only && !(y && Math.abs(y - only) <= 1)) return [];
+    return list.filter(([i, m]) => d.fests[i] && (m && mins ? Math.abs(m - mins) <= 10 : !!y && Math.abs(y - Number(d.fests[i][2].slice(0, 4))) <= 2)).map(([i]) => ({ id: d.fests[i][0], name: d.fests[i][1], start: d.fests[i][2], end: d.fests[i][3] }));
+  }
+  async function festYearFilm(film, f) {
+    const [b] = await Promise.all([loadBoxOfficeFull().catch(() => null), loadFestLog()]);
+    const k = communityKey(film.title);
+    for (const y of Object.keys(b && b.years || {}).sort().reverse()) for (const x of b.years[y]) {
+      if (communityKey(x.name) !== k) continue;
+      const rt = await filmRuntime(x.name, x.release).catch(() => 0);
+      if (festHits(x.name, x.release, rt).some((h) => h.id === f.id)) return x;
+    }
+    return null;
   }
   async function festivalMaybe(key) {
     if (festivalsNow.length) return true;
@@ -8163,7 +8198,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0216",
+    version: "2026.12.25-0248",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -39,6 +39,7 @@ export interface Settings {
   meetTourSeen?: number; // 揪人看的示範看過了
   meetFilmTourSeen?: number; // 電影頁分享選單「揪人看」的示範看過了
   lessTourSeen?: number; // 看過「少看這位片友」的示範了（每台裝置一次）
+  festTourSeen?: number; // 看過「影展桂冠」的示範了（每台裝置一次）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
   boxTourSeen?: number; // 看過「徽章收藏盒」的示範了（每台裝置一次）
@@ -4341,8 +4342,9 @@ export type FavTarget =
   | { kind: "none" };
 export interface FavRow { fav: FavMovie; target: FavTarget; line: string; kind: FavTarget["kind"] }
 /** 收藏清單：每部片現在的狀態（上映中幾間影城、幾號上映、哪個影展、已下檔）和該連到哪一頁。
- *  順序：有場次的在前，再來是即將上映、影展、已下檔；同一類裡後收藏的在前 */
-export async function favMovieRows(s: Settings): Promise<FavRow[]> {
+ *  順序：有場次的在前，再來是即將上映、影展、已下檔；同一類裡後收藏的在前。
+ *  影展片：影展還沒結束開影展頁；結束後有院線資料（即將上映、歷年票房）就開院線的頁面，不管當初是從哪一邊收藏的（使用者定的，2026-12） */
+export async function favMovieRows(s: Settings, keepFest = false /* 指定了影展的（分享連結）：影展結束了也開影展那一頁 */): Promise<FavRow[]> {
   await dataReady();
   favFix(s);
   const favs = s.favMovies || [];
@@ -4371,17 +4373,24 @@ export async function favMovieRows(s: Settings): Promise<FavRow[]> {
     for (const f of festNow) { const film = f.films.find((x) => communityKey(x.title) === fav.key); if (film && (!best || f.start > best.f.start)) best = { f, film }; }
     return best;
   };
+  const festOf = (fav: FavMovie): { f: Festival; film: FestivalFilm } | null => {
+    const f = fav.fest ? fests[festIds.indexOf(fav.fest.id)] : null;
+    const film = f ? f.films.find((x) => x.id === fav.fest!.film) || f.films.find((x) => communityKey(x.title) === fav.key) : null;
+    return f && film ? { f, film } : festByKey(fav);
+  };
+  const isPast = (fav: FavMovie, x: { f: Festival } | null) => !!x && festivalState(x.f) === "past" && !(keepFest && fav.fest);
+  // 有影展已經結束的：近期的票房排行只有最近在演的片，要到歷年的年度排行找（同名的別部片靠影展紀錄和電影編號分）
+  const full = favs.some((fav) => isPast(fav, festOf(fav))) ? (await Promise.all([loadBoxOfficeFull().catch(() => null), loadFestLog()]))[0] : null;
+  const oldBox = full && full.years ? Object.keys(full.years).sort().reverse().flatMap((y) => full.years![y]) : [];
   const rows = favs.map((fav): FavRow => {
     const m = byFid(movies, fav, (x) => x.title, (x) => x.release || undefined) || movies.find((x) => communityKey(x.title) === fav.key);
     if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
-    const f = fav.fest ? fests[festIds.indexOf(fav.fest.id)] : null;
-    const film = f ? f.films.find((x) => x.id === fav.fest!.film) || f.films.find((x) => communityKey(x.title) === fav.key) : null;
-    if (f && film) return { fav, kind: "fest", target: { kind: "fest", f, film }, line: `${f.name}（${festivalStateLabel(f)}）` };
-    const fk = festByKey(fav);
-    if (fk && festivalState(fk.f) !== "past") return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
+    const fk = festOf(fav);
+    if (fk && !isPast(fav, fk)) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
     const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today);
     if (u) return { fav, kind: "soon", target: { kind: "soon", u }, line: `${mdY(u.release)} ${u.approx ? "當週" : ""}上映｜尚未開放場次` };
-    const x = box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || undefined) || box.list.find((b) => communityKey(b.name) === fav.key) : null;
+    const x = (box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || undefined) || box.list.find((b) => communityKey(b.name) === fav.key && (!fk || festHits(b.name, b.release || undefined).length > 0)) || null : null)
+      || (fk ? byFid(oldBox, fav, (b) => b.name, (b) => b.release || undefined) || oldBox.find((b) => communityKey(b.name) === fav.key && festHits(b.name, b.release || undefined).length > 0) || null : null);
     if (x) return { fav, kind: "box", target: { kind: "box", x }, line: `目前沒有場次｜累計票房 ${money(x.total)}` };
     if (fk) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
     return { fav, kind: "none", target: { kind: "none" }, line: fav.fest ? `${fav.fest.name}｜目前沒有場次` : "目前沒有場次（可能已下檔）" };
@@ -4820,7 +4829,7 @@ export interface Festival {
 }
 let festivalsNow: Festival[] = []; // 這次執行讀到的（同步拿，給分頁列判斷要不要顯示「影展」）
 /** 影展現在的狀態：now 進行中、soon 還沒開始、past 已經結束 */
-export function festivalState(f: Festival): "now" | "soon" | "past" {
+export function festivalState(f: { start: string; end: string }): "now" | "soon" | "past" {
   const today = todayTPE();
   return f.end < today ? "past" : f.start > today ? "soon" : "now";
 }
@@ -4870,6 +4879,40 @@ export function festivalsPeek(): Promise<void> {
   })();
   festivalPeekJob = job;
   return job;
+}
+// ── 影展紀錄（fest-log.json，幾十 KB，tools/fest-log.mjs 整理）：每個片名參加過哪些台灣的影展，含往年的 ──
+type FestLogFile = { updated: number; fests: [string, string, string, string][]; films: Record<string, [number, number][]>; yr: Record<string, number> };
+export interface FestHit { id: string; name: string; start: string; end: string }
+let festLogNow: FestLogFile | null = null, festLogAt = 0;
+export async function loadFestLog(): Promise<void> {
+  const d = await loadServed<FestLogFile>("fest-log", FESTIVAL_URL.replace(/festival\.json$/, "fest-log.json"), 24 * 400, (x) => Array.isArray(x.fests) && !!x.films).catch(() => null);
+  festLogAt = Date.now();
+  if (d) festLogNow = d;
+}
+/** 讀過了沒（讀不到也算讀過，5 分鐘後才再試） */
+export const festLogReady = (): boolean => !!festLogNow || Date.now() - festLogAt < 300e3;
+/** 這部片（片名＋台灣上映日）參加過哪些台灣的影展，新的在前；要先 loadFestLog。
+ *  影展資料沒有電影編號，只有片名和片長，寧缺勿錯：兩邊都有片長的差 10 分鐘以內才算；沒有片長可以比的，上映年和影展差兩年以內才算；
+ *  同一個片名在台灣有兩部不同的片，只有資料流程挑出來的那一年（yr）才算 */
+export function festHits(title: string, release?: string, mins = 0): FestHit[] {
+  const d = festLogNow, k = communityKey(title), y = Number(String(release || "").slice(0, 4)) || 0;
+  const list = d && Object.prototype.hasOwnProperty.call(d.films, k) ? d.films[k] : null;
+  if (!d || !list) return [];
+  const only = (d.yr || {})[k];
+  if (only && !(y && Math.abs(y - only) <= 1)) return [];
+  return list.filter(([i, m]) => d.fests[i] && (m && mins ? Math.abs(m - mins) <= 10 : !!y && Math.abs(y - Number(d.fests[i][2].slice(0, 4))) <= 2))
+    .map(([i]) => ({ id: d.fests[i][0], name: d.fests[i][1], start: d.fests[i][2], end: d.fests[i][3] }));
+}
+/** 影展片在歷年票房裡的那一部（已經下檔的；規則同 festHits，片長照電影編號查）：影展頁連到院線的頁面用 */
+export async function festYearFilm(film: FestivalFilm, f: Festival): Promise<BoxOfficeItem | null> {
+  const [b] = await Promise.all([loadBoxOfficeFull().catch(() => null), loadFestLog()]);
+  const k = communityKey(film.title);
+  for (const y of Object.keys((b && b.years) || {}).sort().reverse()) for (const x of b!.years![y]) {
+    if (communityKey(x.name) !== k) continue;
+    const rt = await filmRuntime(x.name, x.release).catch(() => 0);
+    if (festHits(x.name, x.release, rt).some((h) => h.id === f.id)) return x;
+  }
+  return null;
 }
 /** 這個片名鍵可能是今年的影展片嗎：摘要說沒有就不用為它去讀完整的影展檔（沒有摘要就當成可能） */
 async function festivalMaybe(key: string): Promise<boolean> {
@@ -5893,7 +5936,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "apptest" | "apptestgo" | "apptestin"): void {
+export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

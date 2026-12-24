@@ -131,6 +131,8 @@ jobs:
         run: |
           tools/prev-data.sh "festival.json" "$RUNNER_TEMP/prev-festival.json"
           FESTIVAL_BASE="https://raw.githubusercontent.com/${{ github.repository }}/data" node tools/festival.mjs "$RUNNER_TEMP/festival.json" "$RUNNER_TEMP/prev-festival.json" || echo "影展場次這次略過"
+          # 每部片參加過哪些影展（電影頁的桂冠）
+          FESTIVAL_BASE="https://raw.githubusercontent.com/${{ github.repository }}/data" node tools/fest-log.mjs "$RUNNER_TEMP/festival.json" "$RUNNER_TEMP/fest-log.json" || echo "影展紀錄這次略過"
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 官網沒有劇照的片用 TMDB 補（查過的不再查）
           FESTIVAL_ALL: ${{ inputs.festival_all && '1' || '' }} # 已經結束的影展平常一天只重讀一次；手動執行時勾了就全部重讀
@@ -184,6 +186,7 @@ jobs:
           tools/publish-data.sh "$RUNNER_TEMP/festival.json" festival.json "更新資料"
           # 影展摘要（App 打開時只讀這一份）
           if [ -s "$RUNNER_TEMP/festival-index.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/festival-index.json" festival-index.json "更新資料"; fi
+          if [ -s "$RUNNER_TEMP/fest-log.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/fest-log.json" fest-log.json "更新資料"; fi
           # 年度票房排行的海報對照表（和「查過沒有」的紀錄）
           tools/publish-data.sh "$RUNNER_TEMP/posters.json" posters.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/posters-miss.json" posters-miss.json "更新資料"

@@ -1024,6 +1024,15 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 /* 一行裡用「｜」隔開的幾段：放不下時整段換到下一行；每一行開頭那條分隔線被裁掉（外層 overflow:hidden＋內層往左挪一格） */
 .hero-line{line-height:1.4;overflow-wrap:anywhere}
 .hero-line.segs{overflow:hidden}
+.hero-fest{align-self:flex-start;max-width:100%;margin-top:4px;padding:0;background:none;color:var(--gold-t);text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.hero-fest:active{opacity:.6}
+.hf-row{display:flex;align-items:center;gap:2px;height:24px}
+.hf-row svg{flex:none}
+.hf-row svg:last-child{transform:scaleX(-1)}
+.hf-row b{font-size:var(--t-cap);font-weight:600;line-height:24px;white-space:nowrap}
+.hf-row i{font-style:normal}
+.hf-more{display:flex;align-items:center;gap:4px;padding-left:14px;font-size:var(--t-cap);line-height:18px}
+@media(max-width:359px){.hf-row i{display:none}.hf-row{gap:0}.hf-row svg{width:10px}.hf-more{padding-left:10px}}
 .hl{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;margin-left:-1.1em}
 .hl>span{position:relative;min-width:0;padding-left:1.1em}
 .hl>span::before{content:"";position:absolute;left:.55em;top:.25em;bottom:.25em;border-left:1px solid currentColor;opacity:.45}

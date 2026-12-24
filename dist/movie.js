@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0216
+// @movie-schedule-app 電影行程 v2026.12.25-0248
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -274,6 +274,15 @@ var LUCIDE = {
 // src/jsx.tsx
 var tabSvg = (n) => `<svg viewBox="0 0 24 24">${LUCIDE[n] || ""}</svg>`;
 var TAB_ICONS = { house: tabSvg("house"), people: tabSvg("users"), bell: tabSvg("bell"), film: tabSvg("film"), building: tabSvg("building-2"), gear: tabSvg("settings") };
+var LAUREL = (() => {
+  let s = "";
+  for (let i = 0; i < 6; i++) for (const k of [1, -1]) {
+    const d = 112 + i * 21, a = d * Math.PI / 180, h2 = d + 90 + k * 38, q = h2 * Math.PI / 180;
+    const x = (27 + 19 * Math.cos(a) + 4 * Math.cos(q)).toFixed(1), y = (24 + 19 * Math.sin(a) + 4 * Math.sin(q)).toFixed(1);
+    s += `<ellipse cx="${x}" cy="${y}" rx="4.2" ry="1.7" transform="rotate(${h2} ${x} ${y})"/>`;
+  }
+  return `<svg viewBox="0 0 26 48" width="12" height="22" fill="currentColor" aria-hidden="true">${s}</svg>`;
+})();
 
 // src/ui.ts
 var ON_WEB = typeof globalThis.document !== "undefined" && /^(https?|capacitor):$/.test(String(globalThis.location?.protocol || ""));
@@ -1294,6 +1303,15 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 /* 一行裡用「｜」隔開的幾段：放不下時整段換到下一行；每一行開頭那條分隔線被裁掉（外層 overflow:hidden＋內層往左挪一格） */
 .hero-line{line-height:1.4;overflow-wrap:anywhere}
 .hero-line.segs{overflow:hidden}
+.hero-fest{align-self:flex-start;max-width:100%;margin-top:4px;padding:0;background:none;color:var(--gold-t);text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.hero-fest:active{opacity:.6}
+.hf-row{display:flex;align-items:center;gap:2px;height:24px}
+.hf-row svg{flex:none}
+.hf-row svg:last-child{transform:scaleX(-1)}
+.hf-row b{font-size:var(--t-cap);font-weight:600;line-height:24px;white-space:nowrap}
+.hf-row i{font-style:normal}
+.hf-more{display:flex;align-items:center;gap:4px;padding-left:14px;font-size:var(--t-cap);line-height:18px}
+@media(max-width:359px){.hf-row i{display:none}.hf-row{gap:0}.hf-row svg{width:10px}.hf-more{padding-left:10px}}
 .hl{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;margin-left:-1.1em}
 .hl>span{position:relative;min-width:0;padding-left:1.1em}
 .hl>span::before{content:"";position:absolute;left:.55em;top:.25em;bottom:.25em;border-left:1px solid currentColor;opacity:.45}
@@ -3504,9 +3522,11 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25b",
+    id: "2026-12-25c",
     date: "2026/12/25",
     items: [
+      { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
+      { kind: "better", text: "收藏、待看清單裡參加過影展的片，影展結束後改開院線的電影頁，看得到上映日和票房；影展片的頁面也多了連到院線頁的一列" },
       { kind: "better", text: "電影和影人的簡介只有外文時，按「翻譯成繁體中文」直接在 App 裡翻譯，不用跳到網頁。iPhone 要 iOS 17.4 以上，Android 要裝 Google 翻譯，App 也要更新到新版；其他情況照舊開 Google 翻譯的網頁" },
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
       { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" }

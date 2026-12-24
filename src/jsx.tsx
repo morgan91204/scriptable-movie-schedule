@@ -456,7 +456,28 @@ export type HeroLine = string | HeroSeg[];
 /** 分享鍵的圖示：電影頁、影人頁共用同一個 */
 export const SHARE_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
 
-export function Hero(props: { deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number | null /* null = 還沒讀好：先不寫數字 */; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
+/** 影展的桂冠：資訊欄最下面，一個影展一行（最多兩行；三個以上寫最近的一個＋「還有 N 個影展」），點了看完整的清單。只代表放映過，不代表得獎 */
+const LAUREL = (() => {
+  let s = "";
+  for (let i = 0; i < 6; i++) for (const k of [1, -1]) {
+    const d = 112 + i * 21, a = (d * Math.PI) / 180, h = d + 90 + k * 38, q = (h * Math.PI) / 180;
+    const x = (27 + 19 * Math.cos(a) + 4 * Math.cos(q)).toFixed(1), y = (24 + 19 * Math.sin(a) + 4 * Math.sin(q)).toFixed(1);
+    s += `<ellipse cx="${x}" cy="${y}" rx="4.2" ry="1.7" transform="rotate(${h} ${x} ${y})"/>`;
+  }
+  return `<svg viewBox="0 0 26 48" width="12" height="22" fill="currentColor" aria-hidden="true">${s}</svg>`;
+})();
+export function FestMark(props: { list: { name: string; year: string }[]; onTap: Handler }) {
+  const n = props.list.length, show = n > 2 ? props.list.slice(0, 1) : props.list;
+  // 名稱後面括號裡的城市：最窄的手機放不下，只在那裡藏起來（清單裡有完整的）
+  const name = (t: string) => esc(t).replace(/（[^（）]*）$/, (c) => `<i>${c}</i>`);
+  return (
+    <button class="hero-fest" aria-label={`參加過的影展：${props.list.map((x) => `${x.year} ${x.name}`).join("、")}`} onTap={props.onTap}>
+      {show.map((x) => <span class="hf-row">{LAUREL}<b>{x.year} {name(x.name)}</b>{LAUREL}</span>)}
+      {n > 2 ? <span class="hf-more">還有 {String(n - 1)} 個影展<i class="cv r" /></span> : null}
+    </button>
+  );
+}
+export function Hero(props: { fest?: string /* 影展的桂冠（FestMark） */;  deck?: string[] /* 連映場：幾部片的海報疊放（第一部在最前面） */; mid?: string /* 放在評分徽章位置的一塊（連映內容） */; title?: string; poster?: string; posterUrl?: string; posterPending?: boolean; lines: HeroLine[]; trailerLabel?: string; onTrailer?: Handler; badges?: RatingBadge[]; fav?: { on: boolean; onTap: Handler }; watch?: { on: boolean; onTap: Handler }; onShare?: Handler; onStream?: Handler /* 哪些串流可以看這部片（開 streamap.cc） */; onPoster?: Handler /* 沒有海報時點預設圖：幫忙補海報 */; notes?: string[] /* 評分下面的小字補充 */; primary?: { label: string; target: string } /* 全寬主按鈕：捲到這一頁的某一區（例如場次） */; onReport?: Handler /* 資料不對：「資料有誤？」（按鈕列下一行的右邊） */; talk?: { n: number | null /* null = 還沒讀好：先不寫數字 */; faces: string /* 發過文的人的頭像（已經是 HTML） */; onTap: Handler } /* 分享鍵右邊的貼文按鈕，撐滿到右緣 */; still?: boolean /* 這張是劇照不是直式海報：整張顯示不裁切，空的地方用同一張圖的模糊版墊底 */ }): string {
   // 海報：本機快取（file://）讀不到就改用網址，網址也讀不到就拿掉，露出底下的預設海報
   const fallback = "if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}";
   return (
@@ -487,6 +508,7 @@ export function Hero(props: { deck?: string[] /* 連映場：幾部片的海報�
           const segs = l.map((x) => (typeof x === "string" ? { t: x } : x)).filter((x) => x.t) as { t: string; nw?: boolean; tag?: boolean }[];
           return segs.length ? <div class="hero-line segs"><span class="hl">{segs.map((x) => <span class={x.tag ? "nw hl-tag" : x.nw ? "nw" : undefined}>{x.tag ? <b class="rt-tag">{esc(x.t)}</b> : esc(x.t)}</span>)}</span></div> : null;
         })}
+        {props.fest || null}
       </div>
     </div>
       {/* 評分徽章獨立一列，每個下面寫清楚是誰的分數（IMDb／影評／觀眾），不用靠圖示猜 */}
