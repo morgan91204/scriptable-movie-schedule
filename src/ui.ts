@@ -119,7 +119,7 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .ac-po{width:44px;height:44px;border-radius:8px;object-fit:cover;display:block}
 .content{flex:1;padding:8px var(--gut) calc(env(safe-area-inset-bottom) + 32px)}
 .page.with-tabs .content{padding-bottom:calc(max(env(safe-area-inset-bottom) - 12px,12px) + 104px)}
-.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(calc(env(safe-area-inset-bottom) - 12px),12px);z-index:10;width:min(92vw,420px);
+.tabbar{touch-action:pinch-zoom;position:fixed;left:50%;transform:translateX(-50%);bottom:max(calc(env(safe-area-inset-bottom) - 12px),12px);z-index:10;width:min(92vw,420px);
  display:flex;align-items:center;padding:5px;border-radius:999px;
  background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);
  border:1px solid rgba(255,255,255,.55);box-shadow:0 10px 36px rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.7)}
@@ -2435,6 +2435,8 @@ body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 
 .clap-arm{transform-box:view-box;transform-origin:6px 15px;animation:clap .6s ease-out 1}
 .clap-shine{fill:var(--accent);opacity:.9;transform:translateX(0) skewX(-28deg);animation:clapshine 1.5s linear .7s infinite}
 /* 往下拉重新整理：場記板跟著拉的距離出現、板蓋越拉越開；放手後扣一下、藍光掃過，然後重新整理 */
+/* 瀏覽器自己的下拉重新整理也一樣：不是資料頁（沒有 data-ptr）、或有視窗蓋著的時候關掉 */
+html:not(:has(.page[data-ptr])),html:not(:has(.page[data-ptr])) body,html:has(.sh-bg,.dlg-bg,.sheet,.cmp),html:has(.sh-bg,.dlg-bg,.sheet,.cmp) body,
 html:has([data-still]),html:has([data-still]) body,html:has(.mb-full),html:has(.mb-full) body{overscroll-behavior-y:none}
 /* 往下拉：倒數片頭（使用者定的，2026-12）。拉的時候從 3 數到 1，讀取時指針繞圈，讀好了打勾；顏色跟主題色走 */
 .ptr{position:fixed;left:0;right:0;z-index:4;height:0;overflow:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;color:var(--fg)}
@@ -2666,16 +2668,16 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
   document.addEventListener('mouseup',function(){var p=lift();if(p){if(p.a.isConnected)kick(p.a);return;}end();});
 })();
 // 往下拉重新整理（只有加到主畫面的 App：瀏覽器自己就有這個功能）。在分頁的第一頁、捲到最上面時往下拉，
-// 上面露出倒數片頭（從 3 數到 1，數到 1 就是拉夠了），拉過門檻放手就整個重新整理、回到同一個分頁（跟連點兩下分頁一樣）。
-// 電影頁、影城頁、影人頁（data-ptr）也能拉：只重讀那一頁，停在原本那一頁
+// 上面露出倒數片頭（從 3 數到 1，數到 1 就是拉夠了），拉過門檻放手就整個重新整理、回到同一個分頁。
+// 只有標了 data-ptr 的頁（呈現資料的頁，見 jsx.tsx 的 Page）能拉，而且手指要從內容開始（最上面那一條、底部頁籤、視窗都不算）
 (function(){
   var sa=window.__shell||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
   if(!sa||!('ontouchstart' in window))return;
   var TH=72,MAX=120,y0=-1,pull=0,el=null,busy=false;
-  // 分頁的第一頁：整個重新整理；有「返回」的頁只有標了 data-ptr 的（電影頁、影城頁、影人頁）可以拉，只重讀那一頁
+  // 分頁的第一頁：整個重新整理；有「返回」的（電影頁、影城頁、影人頁）只重讀那一頁
   function topPage(){var pg=document.querySelectorAll('#root .page');return pg[pg.length-1]||null;}
-  function inner(){var p=topPage();return !!(p&&p.getAttribute('data-ptr')&&p.querySelector('.bar .back'));}
-  function root(){return !document.querySelector('[data-still],.mb-full')&&(!document.querySelector('.bar .back')||inner())&&!document.querySelector('.sh-bg,.dlg-bg,.sheet,.cmp,.bx-un')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));}
+  function inner(){var p=topPage();return !!(p&&p.querySelector('.bar .back'));}
+  function root(t){var p=topPage(),c=p&&p.getAttribute('data-ptr')&&p.querySelector('.content');return !!(c&&t&&c.contains(t))&&!document.querySelector('[data-still],.mb-full')&&!document.querySelector('.sh-bg,.dlg-bg,.sheet,.cmp,.bx-un')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));}
   function ind(){if(el)return el;el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');
     el.innerHTML='<svg viewBox="0 0 110 52"><path class="pt-l" d="M1 26h27M82 26h27"/><circle class="pt-t" cx="55" cy="26" r="23"/><circle class="pt-w" cx="55" cy="26" r="10"/><circle class="pt-a" cx="55" cy="26" r="23"/><text x="55" y="33">3</text><path class="pt-k" d="M46 27l6 6l12-14"/></svg>';
     document.body.appendChild(el);return el;}
@@ -2694,7 +2696,7 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
     if(e){e.style.transition='height .24s ease';e.style.height='0px';setTimeout(function(){e.remove();},260);}}
   // 可以左右滑的列（日期、排序、片單橫排…）上開始的不算下拉：之前手指只要往下偏 1px 就被當成下拉、把左右滑整個取消，那幾列很難滑
   var HS='.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt',x0=0,dir=0; // dir：0 還沒決定、1 是下拉、-1 是橫滑（這次不再判斷）
-  document.addEventListener('touchstart',function(e){var t=e.target;if(busy||e.touches.length!==1||window.scrollY>0||!root()||(t&&t.closest&&t.closest(HS))){y0=-1;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0;dir=0;},{passive:true});
+  document.addEventListener('touchstart',function(e){var t=e.target;if(busy||e.touches.length!==1||window.scrollY>0||!root(t)||(t&&t.closest&&t.closest(HS))){y0=-1;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0;dir=0;},{passive:true});
   document.addEventListener('touchmove',function(e){if(y0<0||busy)return;var dy=e.touches[0].clientY-y0,dx=Math.abs(e.touches[0].clientX-x0);
     if(dir<0)return;
     if(!dir){if(dx>10&&dx>dy){dir=-1;return;}if(dy<10||dy<dx*1.5)return;dir=1;y0+=10;dy-=10;} // 明顯往下（超過 10px、直的比橫的多）才開始算下拉

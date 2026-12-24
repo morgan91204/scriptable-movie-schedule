@@ -470,20 +470,19 @@ class App {
   }
   unread = 0; // 還沒看過的社群通知有幾筆
   devUnread = 0; // 這台收到、還沒看過的推播有幾則（社群的不算，免得跟上面重複）
-  lastTabTap = { id: "", at: 0 }; // 上一次點的是哪個頁籤、什麼時候（用來認「連點兩下」）
-  /** 點下面的頁籤。連點同一個兩下（0.6 秒內）＝重新整理：整頁重新載入，資料重抓，有新版也會順便換上，並回到同一個頁籤 */
+  lastTabTap = { id: "", at: 0 }; // 上一次點的是哪個頁籤、什麼時候
+  /** 點下面的頁籤。連點不會重新整理（使用者定的，2026-12-24）：0.6 秒內又點同一個就當作沒點，不重畫第二次 */
   tapTab(id: string) {
-    const now = Date.now();
-    const twice = IS_WEB && this.lastTabTap.id === id && now - this.lastTabTap.at < 600;
+    const now = Date.now(), twice = this.lastTabTap.id === id && now - this.lastTabTap.at < 600;
     this.lastTabTap = { id, at: now };
-    if (twice) {
-      const G = globalThis as any;
-      try { G.sessionStorage.setItem("ms:reload-tab", id); } catch (_) {}
-      this.ui.toast("重新整理中…").catch(() => undefined);
-      G.setTimeout(() => (G.__reloadKeep ? G.__reloadKeep() : G.location.reload()), 150);
-      return;
-    }
+    if (twice) return;
     this.switchTab(id);
+  }
+  /** 整個重新整理（出問題那一頁的按鈕）：回到同一個頁籤，有新版也會順便換上 */
+  hardReload(): void {
+    const G = globalThis as any;
+    try { G.sessionStorage.setItem("ms:reload-tab", this.tab); } catch (_) {}
+    if (G.__reloadKeep) G.__reloadKeep(); else G.location.reload();
   }
   switchTab(id: string) {
     // 網頁版沒有「設定」頁籤：設定在「我的個人頁」右上角，要開設定就疊在個人頁上面（按返回回到個人頁）
@@ -562,7 +561,7 @@ class App {
       this.switchTab("settings");
       if (!signedIn()) (globalThis as any).setTimeout(() => this.adminKeyLogin().catch(() => undefined), 300);
     }
-    // 連點頁籤重新整理之後：回到剛才那個頁籤
+    // 往下拉、按「整個重新整理」之後：回到剛才那個頁籤
     if (IS_WEB) { try { const G = globalThis as any; const t = G.sessionStorage.getItem("ms:reload-tab"); if (t) { G.sessionStorage.removeItem("ms:reload-tab"); if (/^(movies|cinemas|settings|activity|me)$/.test(t)) this.switchTab(t); } } catch (_) {} }
     // 登入的人：開機時看一下有沒有新通知（頁籤上的紅點），不等它
     if (IS_WEB) (globalThis as any).__pushBack = () => this.pushSync(); // Android App：從舊版搬過來、自動接回通知時（web/shim.ts）
@@ -736,9 +735,10 @@ class App {
     const root = this.stack.length <= 1; // 已經在這個頁籤的第一頁：「回上一頁」沒有地方可回，不顯示
     return (
       <Page title="出了點問題" onBack={root ? undefined : () => this.back()}>
-        <Empty icon="⚠️" text={msg + "，請稍後再試。" + (IS_WEB ? `\n還是不行的話，連點兩下下方的「${(this.TABS.find((t) => t.id === this.tab) || { label: "首頁" }).label}」，整個重新整理。` : "")} />
+        <Empty icon="⚠️" text={msg + "，請稍後再試。"} />
         <Button label="重試" onTap={() => {}} />
         {root ? null : <Button label="回上一頁" kind="secondary" onTap={() => this.back()} />}
+        {IS_WEB ? <Button label="整個重新整理" kind="secondary" onTap={() => this.hardReload()} /> : null}
       </Page>
     );
   }
@@ -1477,7 +1477,7 @@ class App {
       const tools = this.showAllOf("home|" + q, MAX);
       const { lim, more, head } = tools; // 每一組先列 5 筆，點「顯示全部」在原地展開
       return (
-        <Page title="🎬 片刻" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
+        <Page title="🎬 片刻" ptr="root" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
           <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
           {pendingGs ? null : peopleSec}
           {pendingGs ? null : firmSec}
@@ -1539,9 +1539,9 @@ class App {
     const installCard = IS_WEB && !testBar && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed && !this.storeHere(); // App 上架後，手機上改成「下載 App」
     const homeAskNotify = IS_WEB && this.pushSt === "off" && !installCard && !(Date.now() - (this.settings.notifyCardOff || 0) < 30 * 864e5);
     return (
-      <Page title="🎬 片刻" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} left={this.sync() ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
+      <Page title="🎬 片刻" ptr="root" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} left={this.sync() ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
         {this.logBar()}
-        {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、看過的片、社群照常可用。連點兩下下方「首頁」可重新整理。" : "場次資料暫時讀不到，稍後再試。收藏、看過的片和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
+        {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、看過的片、社群照常可用。" : "場次資料暫時讀不到，稍後再試。收藏、看過的片和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
         {testBar}
         {installCard ? (
           <div class="nb nb-top">
@@ -2687,7 +2687,7 @@ class App {
     const sy = this.sync();
     const gear = root ? <button class={"bell gear" + (this.setTodo() ? " dot" : "")} aria-label={this.setTodo() ? `設定，${this.setTodo()}` : "設定"} onTap={() => this.go(() => this.settingsView())}>{lucide("settings", 22)}</button> : undefined;
     const plus = root ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined;
-    const wrap = (inner: string, name = "") => (embed ? inner : <Page title={name || "我的個人頁"} subtitle={name ? "我的個人頁" : undefined} onBack={root ? undefined : () => this.back()} left={plus} right={gear}>{inner}</Page>);
+    const wrap = (inner: string, name = "") => (embed ? inner : <Page title={name || "我的個人頁"} subtitle={name ? "我的個人頁" : undefined} ptr={sy && sy.on() ? "root" : undefined} onBack={root ? undefined : () => this.back()} left={plus} right={gear}>{inner}</Page>);
     if (!sy || !sy.on())
       return wrap(
           <>
@@ -5967,7 +5967,7 @@ class App {
     const head = { left: <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button>, right: <><button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button></> };
     if (this.feedTab === "me")
       return (
-        <Page title="社群" left={head.left} right={head.right}>
+        <Page title="社群" ptr="root" left={head.left} right={head.right}>
           {this.pushNudge()}
           <div data-busy="1">{seg}{await this.diaryView(true)}</div>
         </Page>
@@ -6010,7 +6010,7 @@ class App {
         </span>
       );
       return (
-        <Page title="社群" left={head.left} right={head.right}>
+        <Page title="社群" ptr="root" left={head.left} right={head.right}>
           {this.pushNudge()}
           <div data-busy="1" class="disc">
           <div class="feed-top">{seg}{filt}</div>
@@ -8922,7 +8922,7 @@ class App {
     const other = cities.filter((x) => !REGIONS.some((r) => r[1].indexOf(x) >= 0));
     if (other.length) groups.push(["其他", other]);
     return (
-      <Page title="找影城" subtitle={q ? `符合「${q}」的 ${hits.length} 間` : `全台 ${this.cinemas.length} 間`} onBack={() => this.back()}>
+      <Page title="找影城" ptr="root" subtitle={q ? `符合「${q}」的 ${hits.length} 間` : `全台 ${this.cinemas.length} 間`} onBack={() => this.back()}>
         <Search mag value={this.query} placeholder="搜尋影城、品牌或地區" onInput={(t) => { this.query = t; }} />
         {q ? (
           <Section title={`結果 ${hits.length} 間`}>
@@ -11808,7 +11808,7 @@ class App {
       </>
     ));
     return (
-      <Page title="依電影找場次" subtitle={`${f.name}｜${festivalStatusLine(f)}`} onBack={() => this.back()}>
+      <Page title="依電影找場次" ptr="root" subtitle={`${f.name}｜${festivalStatusLine(f)}`} onBack={() => this.back()}>
         {this.movieModeChips()}
         <Search mag value={this.movieQuery} placeholder={`搜尋 ${year} 年影展的片名`} onInput={(t) => { this.movieQuery = t; }} />
         {festBar}
@@ -12081,7 +12081,7 @@ class App {
       );
     };
     return (
-      <Page title="依電影找場次" subtitle={barSub(board.title)} onBack={() => this.back()}>
+      <Page title="依電影找場次" ptr="root" subtitle={barSub(board.title)} onBack={() => this.back()}>
         {this.movieModeChips()}
         {this.weekBar(board)}
         {sc === "now" && showtimesStaleNote() ? <Note kind="warn" text={showtimesStaleNote()} /> : null}
@@ -12251,7 +12251,7 @@ class App {
       );
     };
     return (
-      <Page title="依電影找場次" subtitle={`即將上映 ${board.total} 部｜${board.open} 部可查場次`} onBack={() => this.back()}>
+      <Page title="依電影找場次" ptr="root" subtitle={`即將上映 ${board.total} 部｜${board.open} 部可查場次`} onBack={() => this.back()}>
         {this.movieModeChips()}
         <Search mag value={this.movieQuery} placeholder="在即將上映裡搜尋片名" onInput={(t) => { this.movieQuery = t; }} />
         {/* 篩選列：上映時間（月份多，底部面板排成格子、照年份分組）、場次（三個選項，小選單） */}
