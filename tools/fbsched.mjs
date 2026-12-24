@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 import sharp from "sharp";
-import { PASS_DAYS, compareDay, mayReplace, streakOf } from "./fbcmp.mjs";
+import { DAILY_V, PASS_DAYS, compareDay, mayReplace, streakOf } from "./fbcmp.mjs";
 
 const PAGES = { yl: { name: "員林影城", at: "t04703" } };
 const [macDir, prevPath, atPath, outPath] = process.argv.slice(2);
@@ -15,6 +15,17 @@ const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } cat
 const data = read(prevPath) || {};
 const at = read(atPath)?.days || {};
 const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+/** 片名 → 資料流程已經認定的 IMDb 編號（跟其他流程同一份認定）。認定讀不到時 ready = false：這一輪只印結果，不記天數、不通知，免得片名寫法不同被當成對不上 */
+const ids = await (async () => {
+  if (process.env.FB_IDS) { const m = JSON.parse(process.env.FB_IDS); return { ready: true, of: (t) => m[t] || "" }; } // 測試用
+  try {
+    const [{ buildSync }, { loadKnown }] = await Promise.all([import("esbuild"), import("./film-id.mjs")]);
+    const built = buildSync({ stdin: { contents: 'export * from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
+    const known = await loadKnown(await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64")));
+    const year = Number(today.slice(0, 4));
+    return { ready: known.sources.meta > 0, of: (t) => known.identOf(t, year)?.id || "" };
+  } catch (e) { console.log(`電影認定讀不到（${e.message}），這次只比片名`); return { ready: false, of: () => "" }; }
+})();
 const diffs = []; // 對不上的（交給網頁伺服器通知）
 /** 認出是場次表的圖和讀出來的內容留一份；存不成不影響讀圖 */
 function keepImage(code, key, buf, r) {
@@ -121,15 +132,17 @@ for (const [code, pg] of Object.entries(PAGES)) {
   for (const day of Object.keys(d.days).sort().slice(0, 3)) {
     const theirs = atOf(day);
     if (!theirs.length) { const n = compareDay(d.days[day], []).fb; console.log(`${pg.name} ${day}：Facebook ${n} 場，開眼沒有這一天`); d.cmp.push({ day, fb: n, at: 0, same: 0 }); continue; }
-    const c = compareDay(d.days[day], theirs);
+    const c = compareDay(d.days[day], theirs, ids.of);
     d.cmp.push({ day, ...c });
-    if (c.onlyFb.length || c.onlyAt.length) diffs.push({ code, name: pg.name, day, ...c });
+    if (ids.ready && (c.onlyFb.length || c.onlyAt.length)) diffs.push({ code, name: pg.name, day, ...c });
     console.log(`${pg.name} ${day}：Facebook ${c.fb} 場、開眼 ${c.at} 場，時間和片名都相同 ${c.same} 場；只在 Facebook：${c.onlyFb.join("、") || "無"}；只在開眼：${c.onlyAt.join("、") || "無"}`);
   }
   // 每天記一筆當天的結果：當天有一次對不上就算沒過；開眼有、Facebook 沒讀到也算沒過；開眼沒有資料就不記
   const daily = (d.daily ||= {}), now = d.cmp.find((c) => c.day === today && c.at);
-  if (now) daily[today] = { ok: (daily[today]?.ok ?? true) && !now.onlyFb.length && !now.onlyAt.length, fb: now.fb, at: now.at, same: now.same };
-  else if (!d.days[today] && atOf(today).length) daily[today] = { ok: false, fb: 0, at: compareDay([], atOf(today)).at, same: 0 };
+  if (daily[today] && daily[today].v !== DAILY_V) delete daily[today];
+  if (!ids.ready) console.log(`${pg.name}：電影認定讀不到，這一輪不記天數、不通知`);
+  else if (now) daily[today] = { v: DAILY_V, ok: (daily[today]?.ok ?? true) && !now.onlyFb.length && !now.onlyAt.length, fb: now.fb, at: now.at, same: now.same };
+  else if (!d.days[today] && atOf(today).length) daily[today] = { v: DAILY_V, ok: false, fb: 0, at: compareDay([], atOf(today)).at, same: 0 };
   for (const k of Object.keys(daily).sort().slice(0, -40)) delete daily[k];
   d.streak = streakOf(daily, today);
   console.log(`${pg.name}：連續 ${d.streak} 天全部對上（滿 ${PASS_DAYS} 天才考慮放進 App）`);
