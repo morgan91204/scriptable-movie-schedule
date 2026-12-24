@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.24-0845
+// @movie-schedule-app 電影行程 v2026.12.24-0847
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3436,6 +3436,7 @@ var CHANGELOG = [
       { kind: "new", text: "徽章「第五場」：寫滿 5 部片拿到，換掉原本的午夜藍，深藍圖卡和海報票照舊可以用。已經拿到的會直接換成新的" },
       { kind: "new", text: "徽章「午夜藍」改給看午夜場的人：在影城看 23:00 到隔天 05:00 前開演的場次，記看過時填上場次時間就拿到，以前看過的也可以補" },
       { kind: "new", text: "記看過多了選填的「場次時間」，從片刻加入過行事曆的場次會先帶好；做紀念票也會直接用這個時間。只有自己看得到" },
+      { kind: "better", text: "修正：待看清單的片發來的通知，點了打不開那部片" },
       { kind: "better", text: "修正：電影頁加入待看後，書籤按鈕變成一顆實心圓、看不到圖示" },
       { kind: "better", text: "修正：更新之後，同一天看過的更新內容又全部標成「新」；現在只標真的新加的" },
       { kind: "better", text: "設定的小紅點不再因為更新亮起來，只在站長回覆你的意見回饋、或這台的通知失效時出現" },

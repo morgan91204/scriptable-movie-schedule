@@ -7150,7 +7150,7 @@ class App {
   }
   /** 點一則這台收過的推播（通知頁點那一則、直接點推播都用這個）：照通知本來會開的頁面開。
    *  收藏電影的通知開那部片；其他的（回饋、公告…）照通知帶的連結開 */
-  async openDevNote(e: { tag: string; url: string }): Promise<void> {
+  async openDevNote(e: { tag: string; url: string; title?: string }): Promise<void> {
     const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
     if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
     if (kind === "flist") { this.movieMode = "fest"; this.movieQuery = ""; return this.switchTab("movies"); } // 搜尋字四個分類共用：從通知進來要看的是片單，不留著上次搜的字
@@ -7160,11 +7160,23 @@ class App {
     if (tab) return this.openLink(tab, e.url);
     const q = String(e.url || "").replace(/^[^?]*/, "");
     if (/[?&](m|i|u|p|c|f|pe)=/.test(q)) return this.openShared(q); // 公告帶的連結（某部片、某個人…）
-    const favs = this.settings.favMovies || [];
-    const fav = favs.find((f) => f.key === key);
-    if (!fav) return void (await this.ui.toast(kind === "test" ? "這是測試通知" : /[?&]fav=/.test(e.url || "") ? "這部片已經不在收藏裡了" : "這則通知沒有對應的頁面"));
-    const row = (await favMovieRows(this.settings).catch(() => [] as FavRow[])).find((r) => r.fav.key === key);
-    if (row) this.openFavRow(row); else this.go(() => this.favMovieView(fav), `讀取《${fav.title}》…`);
+    if (kind === "test") return void (await this.ui.toast("這是測試通知"));
+    // 收藏和待看清單的片都會發通知，兩邊都要找；之後拿掉了也照樣開那部片（片名從通知的標題拿，推播打開的只有代號，從這台的紀錄找回標題）
+    let fav = this.noteFilm(key);
+    if (!fav && /[?&]fav=/.test(e.url || "")) {
+      const p = this.push();
+      const said = e.title || (p ? ((await p.log().catch(() => [])) as { tag: string; title: string }[]).find((x) => x.tag === e.tag)?.title : "") || "";
+      const title = (/《(.+)》/.exec(said) || [])[1] || key;
+      if (title) fav = { key, title, at: 0 };
+    }
+    if (!fav) return void (await this.ui.toast("這則通知沒有對應的頁面"));
+    const film = fav;
+    const row = (await favMovieRows({ ...this.settings, favMovies: [film] }).catch(() => [] as FavRow[]))[0];
+    if (row) this.openFavRow(row); else this.go(() => this.favMovieView(film), `讀取《${film.title}》…`);
+  }
+  /** 電影通知說的是哪一部：收藏或待看清單裡的那一筆 */
+  noteFilm(key: string): FavMovie | undefined {
+    return [...(this.settings.favMovies || []), ...(this.settings.watch || [])].find((f) => f.key === key);
   }
   /** 點推播通知（App 開著時由背景程式轉過來；沒開時從網址進來）：跟在通知頁點那一則一樣 */
   async openPush(url: string, tag: string): Promise<void> {
@@ -7247,9 +7259,8 @@ class App {
     // 進來就算看過：鈴鐺上的數字歸零
     if (this.devUnread || (log[0] && log[0].at > (this.settings.noticeSeen || 0))) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); }
     this.devUnread = 0; this.paintBell();
-    const favs = this.settings.favMovies || [];
     const open = (e: Log) => this.openDevNote(e);
-    const favOf = (e: Log) => favs.find((f) => f.key === e.tag.slice(e.tag.indexOf(":") + 1));
+    const favOf = (e: Log) => this.noteFilm(e.tag.slice(e.tag.indexOf(":") + 1));
     // 縮圖跟收藏清單、電影頁同一張（以前直接用收藏當下記的那張：之後電影頁換了海報，通知還是舊的）
     const thumb = await this.listThumbs([...new Set(log.map(favOf).filter((f): f is FavMovie => !!f))].map((f) => ({ key: "nf|" + f.key, job: this.favPosterJob(f) })), 200);
     const devRow = (e: Log, fresh: boolean) => {
