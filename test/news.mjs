@@ -52,5 +52,12 @@ eq("從首頁收掉", (await bc({ list: true })).notice, null);
 await bc({ title: "三", body: "內文", aud: "all", inapp: false, go: true });
 for (let i = 0; i < 5; i++) await bc({ title: "多" + i, body: "內文", inapp: true, aud: "all", go: true });
 eq("一天最多 6 則", [(await bc({ title: "七", body: "內文" })).today, (await bc({ title: "七", body: "內文", go: true })).st], [6, 429]);
+
+// App 測試頁：請大家安裝 App 的公告不送給已經在用 iPhone App 的裝置
+now = at(14 + 48);
+kv.set("s:9", { endpoint: "https://api.push.apple.com/3/device/" + "a".repeat(64), u: "c" });
+eq("App 測試頁：iPhone App 不算、不送；別的公告照送", [(await bc({ title: "測", body: "內文", url: "/test/" })).total, (await bc({ title: "測", body: "內文", url: "/" })).total], [2, 3]);
+const t = await bc({ title: "測", body: "內文", url: "/test/", go: true });
+eq("網址存得進去、只處理兩台", await bc({ list: true }).then((r) => [t.total, r.log[0].url, r.notice.url, kv.has("bn:0"), kv.has("bn:9")]), [2, "/test/", "/test/", true, false]);
 console.log(bad ? `${bad} 項沒過` : "全部通過");
 process.exit(bad ? 1 : 0);

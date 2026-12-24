@@ -422,7 +422,7 @@ interface NewsDraft { id: number; title: string; body: string; url: string; aud:
 interface NewsDraftRow { id: number; title: string; body: string; url: string; aud: string; inapp?: boolean }
 interface NewsLog { at: number; title: string; body: string; url: string; aud: string; total: number; sent: number; held: number; skip?: number; done: boolean; inapp?: number; night?: boolean }
 /** 公告點了可以開的頁、可以發給誰（要跟 web/push.js 的 BC_URLS、BC_AUDS 一樣） */
-const NEWS_URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=social", "社群"], ["/?tab=diary", "我的個人頁"], ["/?tab=year", "年度回顧"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"]];
+const NEWS_URLS: [string, string][] = [["/", "首頁"], ["/?tab=now", "現正上映"], ["/?tab=soon", "即將上映"], ["/?tab=past", "歷年電影"], ["/?tab=fest", "影展"], ["/?tab=social", "社群"], ["/?tab=diary", "我的個人頁"], ["/?tab=year", "年度回顧"], ["/?tab=notify", "通知設定"], ["/?tab=log", "更新內容"], ["/test/", "App 測試頁"]];
 const NEWS_AUDS: [string, [string, string][]][] = [["全部", [["all", "所有人"]]], ["登入", [["in", "有登入的人"], ["out", "沒登入的人"]]], ["看過的片", [["diary", "有紀錄的人"], ["empty", "登入了但沒有紀錄"]]], ["年度回顧", [["year", "有內容的人"], ["new", "還沒有的人"]]], ["收藏", [["fav", "有收藏電影的人"]]]];
 const newsAud = (id: string): string => { for (const [, items] of NEWS_AUDS) for (const [k, label] of items) if (k === id) return label; return ""; };
 /** 對象單獨出現（沒有分組標題）時的完整說法 */
@@ -1517,7 +1517,7 @@ class App {
     // 站長公告的卡片：這台已經會收到推播的不重複顯示；按掉的那一則不再出現
     const pushNews = this.pushSt === "on" && notifyPrefs(this.settings).news !== false;
     const nt = this.notice;
-    const homeNotice = IS_WEB && nt && !pushNews && this.settings.noticeOff !== nt.id && (!nt.fav || (this.settings.favMovies || []).length > 0) ? nt : null;
+    const homeNotice = IS_WEB && nt && !pushNews && this.settings.noticeOff !== nt.id && (!nt.fav || (this.settings.favMovies || []).length > 0) && (!this.isTestUrl(nt.url) || this.testKinds().length > 0) ? nt : null;
     // 還沒開通知的：首頁提醒一次（按掉後 30 天內不再出現；還沒加到主畫面的由上面那一條提醒）
     const testBar = this.testBar(); // 加入 Android 測試後，過幾小時提醒回來安裝
     this.testTip();
@@ -1541,7 +1541,7 @@ class App {
           <div class="nb nb-top">
             <span class="nb-i" aria-hidden="true">{emojiIcon("📣", 20) || "📣"}</span>
             <span class="nb-t"><b>{esc(homeNotice.title)}</b><br />{esc(homeNotice.body)}</span>
-            <button class="nb-go" onTap={() => { const t = (/[?&]tab=(\w+)/.exec(homeNotice.url) || [])[1]; if (t) this.openLink(t); }}>看看</button>
+            <button class="nb-go" onTap={() => { if (this.isTestUrl(homeNotice.url)) return this.openTest(); const t = (/[?&]tab=(\w+)/.exec(homeNotice.url) || [])[1]; if (t) this.openLink(t); }}>看看</button>
             <button class="nb-x" aria-label="不再顯示" onTap={() => { this.settings.noticeOff = homeNotice.id; saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
           </div>
         ) : null}
@@ -7194,6 +7194,7 @@ class App {
   /** 點一則這台收過的推播（通知頁點那一則、直接點推播都用這個）：照通知本來會開的頁面開。
    *  收藏電影的通知開那部片；其他的（回饋、公告…）照通知帶的連結開 */
   async openDevNote(e: { tag: string; url: string; title?: string }): Promise<void> {
+    if (this.isTestUrl(e.url)) return this.openTest();
     const kind = e.tag.split(":")[0], key = e.tag.slice(kind.length + 1);
     if (kind === "week") { this.movieMode = "soon"; return this.switchTab("movies"); }
     if (kind === "flist") { this.movieMode = "fest"; this.movieQuery = ""; return this.switchTab("movies"); } // 搜尋字四個分類共用：從通知進來要看的是片單，不留著上次搜的字
@@ -7223,6 +7224,7 @@ class App {
   }
   /** 點推播通知（App 開著時由背景程式轉過來；沒開時從網址進來）：跟在通知頁點那一則一樣 */
   async openPush(url: string, tag: string): Promise<void> {
+    if (this.isTestUrl(url)) return this.openTest();
     const q = String(url || "").replace(/^[^?]*/, "").replace(/#.*$/, "");
     if (tag && !SOCIAL_TAG.test(tag) && !/[?&]tab=/.test(q)) return this.openDevNote({ tag, url: q });
     const tab = (/[?&]tab=(\w+)/.exec(q) || [])[1];
@@ -8656,7 +8658,7 @@ class App {
         </div>
         <Section>
           <Item title="發給誰" right={newsAudFull(d.aud)} onTap={open("news.aud")} />
-          <Item title="點了打開" right={this.newsName(NEWS_URLS, d.url)} onTap={open("news.url")} />
+          <Item title="點了打開" subtitle={d.url === "/test/" ? "已經在用 iPhone App 的不會收到" : undefined} right={this.newsName(NEWS_URLS, d.url)} onTap={open("news.url")} />
           <Item title="也放在首頁 7 天" subtitle="給收不到推播的人看" sw={d.inapp} chevron={false} onTap={(v: any) => { read(v); d.inapp = !d.inapp; }} />
         </Section>
         <button class="btn bc-test" onTap={test}>先傳給我自己</button>
@@ -10628,6 +10630,12 @@ class App {
   testOff(): void { try { (globalThis as any).localStorage.setItem("ms:apptest", JSON.stringify({ ...this.testMem(), off: Date.now() })); } catch (_) {} }
   /** 從 Android App 打開過：App 跟 Chrome 共用這份紀錄，網頁上的安裝提醒就收掉（用別的瀏覽器的人自己按「裝好了」） */
   testMarkIn(): void { if ((globalThis as any).__twa && !this.testMem().off) this.testOff(); }
+  /** 站長公告帶的「App 測試頁」（通知的網址後面可能多了 ?nt=…，也可能是完整網址） */
+  isTestUrl(url: string): boolean { return /^(https:\/\/[^/?#]+)?\/test\//.test(String(url || "")); }
+  async openTest(): Promise<void> {
+    if (!this.testKinds().length) return void (await this.ui.toast("你已經在用片刻 App 了"));
+    Safari.open("https://movietimetw.com/test/");
+  }
   testGo(help = false): void { useEvent("apptestgo"); Safari.open("https://movietimetw.com/test/" + (help ? "#help" : "")); }
   /** 第一次看到首頁的「我的收藏」：示範一次（寫法照 logTip：滑到看得到、停下來才開始） */
   favTipDue = false;
