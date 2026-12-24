@@ -223,6 +223,7 @@
 - 用量（使用者定的，2026-12）：免費方案最先滿的是資料庫每天讀取列數（500 萬）。社群的查詢不可以整張表掃：跟「誰在看」無關的名單、熱度算一次共用 10 分鐘（`web/social.js` 的 `shareOf`），從共用名單拿出來的人輸出前一律再問一次還是不是公開（`liveUser`）。管理員「用量」頁有四項每日額度，超過 60%／80% 會通知（`usageAlert`）。
   - 平台固定分這幾種（`UsePlat`，`src/core.ts`）：`s` iPhone App、`g` Android App、`i`／`a`／`p` 網頁版的 iPhone／Android／電腦（再分主畫面版、瀏覽器）；App 另外記版本（`useVerPing`，一台一天一次）。新增平台要一起改 `web/push.js` 的 `USE_EVENTS`／`USE_VER`、用量頁和隱私權政策。匿名代號每天換，跨天的裝置數不能相加當成「幾台」。功能次數不分平台記（省寫入）。伺服器新記一種次數（`bump`、`useAdd`）時用量頁要一起列出來（功能事件放進 `USE_GROUPS` 其中一組）。測試 `test/usage.mjs`。
   - App 測試人數（使用者要的，2026-12-24）：用量頁總覽最上面「App 測試：新加入」。手機 App 第一次打開時認一次是新裝的還是統計前就裝了的（`web/shim.ts` 的 `ms:appin`；Android 從舊版更新的問 `Move.state().old`），送到才記成 `ok`（`useAppFirst`）；伺服器存在 `app_new`（台灣日期、只有數字、不過期）。`ms:appin` 不可以放進 `MOVE_KEYS`。iPhone 測試群組的人數由 `tools/testers.mjs` 每小時問 Apple（只要狀態，不拿名字和 email），程式庫是公開的，紀錄裡不印數字。Google 沒有查加入測試人數的方法。
+  - 邀請、徽章的成果（使用者要的，2026-12-24）：總覽有「邀請朋友」（送出幾次、連結被打開幾次、成功加入幾位）和「徽章」（每一枚幾個人），功能頁有「大家記了什麼」。人數照資料庫現在的內容算（`web/social.js` 的 `growth`），不另外存；送出邀請分 `ivshare`／`ivcopy`／`ivqr` 三種。新增徽章、可以記的東西時一起補進 `growth` 和 `REC_STATS`。功能次數的累計＝`usage_old`（滿 60 天要刪的先加進來）＋`usage`。
   - 用量頁分「總覽／功能／系統」三頁（使用者定的，2026-12）：要注意的放最上面，頁面上只留必要的一句，算法、限制的說明集中在右上角「說明」。
 - 影展資料分兩份：打開 App 只讀摘要 `festival-index.json`（幾 KB：有沒有影展、有哪幾年、今年影展片的片名，`festivalsPeek`），完整的 `festival.json`（幾百 KB）等開影展分類、搜尋、或收藏／清單裡有影展片（`festivalMaybe` 照摘要的片名判斷）才讀。摘要由 `tools/festival.mjs` 跟主檔一起寫；讀不到摘要就照舊讀主檔。新增會在啟動時用到影展資料的地方，先問摘要，不要直接呼叫 `loadFestivals`。
 - 清單分批畫：歷年電影一批 100（`BOX_PAGE`）、現正上映一批 40（`NOW_PAGE`），快滑到底由 `.auto-more` 自動接下一批；新增很長的清單沿用這個做法，不要一次全畫。

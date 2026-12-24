@@ -50,6 +50,31 @@ const evs = JSON.parse(readFileSync("web/push.js", "utf8").match(/const USE_EVEN
 const main = readFileSync("src/main.tsx", "utf8"), shown = main.slice(main.indexOf("const USE_GROUPS"), main.indexOf("const USE_ACTS"));
 eq("每個功能事件用量頁都列得出來", evs.filter((e) => !shown.includes(`["${e}", `)), []);
 
+// 累計：滿 60 天的那幾天刪掉之前先加進 usage_old，次數不會變少；台數不累計
+sql.exec("INSERT INTO usage (day, cat, n) VALUES ('2020-01-01', 'ev-ivshare', 5), ('2020-01-01', 'ev-ivshare-d', 3), ('2020-01-02', 'ev-ivshare', 2), ('2020-01-02', 'act-vote', 4), ('2020-01-02', 'fetch', 9)");
+await hub.useEvent({ e: "ivshare" }, D(1)); await hub.useEvent({ e: "ivcopy" }, D(1));
+const allOf = async () => { const a = (await hub.usageRead()).all; return [a["ev-ivshare"], a["ev-ivcopy"], a["act-vote"], a.fetch, a["ev-ivshare-d"], a["ev-os-app"]]; };
+eq("累計次數", await allOf(), [8, 1, 4, undefined, undefined, undefined]);
+hub.usageAdd({ n: {} }); hub.usageAdd({ n: {} });
+eq("舊的刪掉後累計不變、不重複加", [db.prepare("SELECT COUNT(*) AS c FROM usage WHERE day < '2021'").get().c, ...(await allOf())], [0, 8, 1, 4, undefined, undefined, undefined]);
+
+// 邀請、徽章、各種紀錄：照資料庫現在的內容算
+const empty = (await hub.usageRead()).grow;
+eq("什麼都沒有時全部是 0", [empty.invite.n, empty.invite.top, empty.badge.any, empty.badge.got, empty.rec.gift], [0, [], 0, { first: 0, moon: 0, night: 0 }, [0, 0]]);
+const usr = (uid, name, o = {}) => sql.exec("INSERT INTO users (uid, name, at, bn, ng, mem, bd) VALUES (?, ?, 1, ?, ?, ?, ?)", uid, name, o.bn || 0, o.ng || 0, o.mem || 0, o.bd || "");
+usr("p1", "小美", { bn: 6, mem: 5 }); usr("p2", "阿哲", { bn: 1, bd: "off" }); usr("p3", "小安", { ng: 9 }); usr("p4", "大寶"); usr("p5", "阿月");
+const inv = (who, uid, by, ago) => sql.exec("INSERT INTO invites (who, uid, by, at) VALUES (?, ?, ?, ?)", who, uid, by, Date.now() - ago * 864e5);
+inv("w1", "p2", "p1", 0); inv("w2", "p3", "p1", 0); inv("w3", "p4", "p1", 40); inv("w4", "p5", "p2", 1); inv("w5", "", "", 3); // w5：兩邊都刪了帳號，人數照算
+sql.exec("INSERT INTO month_got (uid, m, th, f, at) VALUES ('p5', '2027-01', 'start', '[]', 1), ('p1', '2027-01', 'start', '[]', 1)");
+sql.exec("INSERT INTO entries (uid, k, seen, tm, at) VALUES ('p2', 'a', '2026-12-01', '23:30', 1), ('p2', 'b', '?', '', 1), ('p1', 'a', '', '', 1)");
+sql.exec("INSERT INTO gifts (uid, k, kind, at) VALUES ('p2', 'a', 'poster', 1), ('p2', 'b', 'poster', 1)");
+const g = (await hub.usageRead()).grow;
+eq("邀請：總數、每天、邀請人、主題色、會員、加入後有記錄的", [g.invite.n, g.invite.days[today], g.invite.days[yest], g.invite.by, g.invite.theme, g.invite.mem, g.invite.use], [5, 2, 1, 2, 1, 1, 1]);
+eq("誰邀請最多", g.invite.top.map((x) => [x.name, x.n, x.mem]), [["小美", 3, 1], ["阿哲", 1, undefined]]);
+eq("徽章：有的人、不放的、每一枚、每月", g.badge, { any: 4, off: 1, got: { first: 2, moon: 1, night: 1 }, months: [{ id: "m2027-01:start", n: 2 }] });
+eq("記了什麼", [g.rec.seen, g.rec.time, g.rec.gift], [[1, 2], [1, 1], [1, 2]]);
+for (const t of ["users", "invites", "month_got", "entries", "gifts"]) sql.exec("DELETE FROM " + t);
+
 // 手機 App 第一次打開：新裝的、統計前就裝了的分開；同一台重送不重複算
 for (const [e, d] of [["new-s", 1], ["new-s", 1], ["new-s", 2], ["new-g", 3], ["was-s", 4], ["new-x", 5]]) await hub.useEvent({ e }, D(d));
 await hub.useEvent({ e: "new-s" }, "");

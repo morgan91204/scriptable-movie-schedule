@@ -778,6 +778,33 @@ async function badgeCount(hub, sql, rate, uid) {
   if (u && /^(m2|night$)/.test(u.bd) && !got.some((x) => x.id === u.bd)) sql.exec("UPDATE users SET bd = '' WHERE uid = ?", uid);
   return { films: r.films, hits, posts: r.posts || [] };
 }
+/** 用量頁：邀請和徽章的成果、各種紀錄有幾個帳號在用（只有管理員讀得到；照資料庫現在的內容算，只列數字和邀請人的暱稱） */
+export function growth(sql) {
+  const days = {}, from = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10); // 跟用量頁其他圖一樣照世界標準時間分日
+  let n = 0;
+  const by = {};
+  for (const x of all(sql, "SELECT by, at FROM invites")) {
+    n++;
+    const d = new Date(x.at).toISOString().slice(0, 10); if (d >= from) days[d] = (days[d] || 0) + 1;
+    if (x.by) { const o = by[x.by] || (by[x.by] = { n: 0, at: 0 }); o.n++; o.at = Math.max(o.at, x.at); }
+  }
+  const who = Object.entries(by).sort((a, b) => b[1].n - a[1].n || b[1].at - a[1].at);
+  const top = who.slice(0, 50).map(([uid, o]) => { const u = one(sql, "SELECT name, mem FROM users WHERE uid = ?", uid); return { name: u ? u.name : "", n: o.n, at: o.at, ...(u && u.mem ? { mem: 1 } : {}) }; });
+  const u = one(sql, `SELECT SUM(mem > 0) AS mem, SUM(bn >= 1 OR ng > 0 OR uid IN (SELECT uid FROM month_got)) AS badge, ${BADGES.map(([id, need]) => `SUM(bn >= ${need}) AS b_${id}`).join(", ")}, SUM(ng > 0) AS b_night, SUM(bd = 'off') AS off FROM users`) || {};
+  const e = one(sql, "SELECT COUNT(DISTINCT CASE WHEN seen != '' THEN uid END) AS su, SUM(seen != '') AS sn, COUNT(DISTINCT CASE WHEN tm != '' THEN uid END) AS tu, SUM(tm != '') AS tn FROM entries") || {};
+  const cnt = (q) => { const x = one(sql, q); return [x.u || 0, x.n || 0]; };
+  return {
+    invite: { n, days, by: who.length, theme: who.filter(([, o]) => o.n >= INVITE_THEME).length, mem: u.mem || 0, use: one(sql, "SELECT COUNT(*) AS c FROM invites i WHERE i.uid != '' AND EXISTS (SELECT 1 FROM entries e WHERE e.uid = i.uid)").c, top },
+    badge: { any: u.badge || 0, off: u.off || 0, got: Object.fromEntries([...BADGES.map((x) => x[0]), "night"].map((id) => [id, u["b_" + id] || 0])), months: all(sql, "SELECT m, th, COUNT(*) AS n FROM month_got GROUP BY m, th ORDER BY m DESC").map((x) => ({ id: `m${x.m}:${x.th}`, n: x.n })) },
+    rec: { // [幾個帳號, 幾筆]
+      seen: [e.su || 0, e.sn || 0], time: [e.tu || 0, e.tn || 0],
+      gift: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM gifts"),
+      photo: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM uploads WHERE gone = 0 AND kind != 'stub'"),
+      top: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM year_tops"), grid: cnt("SELECT COUNT(DISTINCT uid) AS u, COUNT(*) AS n FROM year_grids"),
+      bell: cnt("SELECT COUNT(DISTINCT a) AS u, COUNT(*) AS n FROM bells"),
+    },
+  };
+}
 const badgeDirty = (sql, uid) => sql.exec("UPDATE users SET bt = 0 WHERE uid = ? AND bt != 0", uid);
 /** 會員外框：公開顯示，本人可以關（users.mh）。mb = 成為會員的年份（台灣時間） */
 const memberOut = (u) => (u.mem && !u.mh ? { mb: new Date(u.mem + 288e5).getUTCFullYear() } : {});
@@ -2278,9 +2305,11 @@ export async function social(hub, path, b) {
     // 拿到特典就是看過了：片單裡還沒有這部片的話順手加進去（有填日期就當觀影日期，沒有就只標「看過」）；已經在片單裡的不動
     let added = false;
     if (!one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, m)) { upsertEntry(sql, uid, m, b.title, { seen: d || "?", fid }); added = true; }
+    hub.bump("act-gift", rows.length);
     return json({ ok: true, added, gifts: all(sql, "SELECT * FROM gifts WHERE uid = ? AND k = ? ORDER BY id DESC LIMIT ?", uid, m, rows.length).map(giftOut) });
   }
   if (op === "entry") {
+    const views0 = viewsOf(one(sql, "SELECT seen, loc, wth, tm, more FROM entries WHERE uid = ? AND k = ?", uid, m)).length; // 用量統計：這次有沒有多記一次觀影
     // 片單上的一筆：看過的日期、要不要只給自己看；也可以只標「看過」不評分（seen 給日期或 "?" = 看過但不記日期）
     const patch = {};
     if (b.seen !== undefined) { const seen = b.seen === "?" ? "?" : String(b.seen || ""); if (seen !== "?" && !okDate(seen)) return json({ error: "bad date" }, 400); patch.seen = seen; patch.touch = !one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ?", uid, m); }
@@ -2336,6 +2365,7 @@ export async function social(hub, path, b) {
       Object.assign(patch, viewsPut(vs));
     }
     const e = upsertEntry(sql, uid, m, b.title, patch);
+    if (e && viewsOf(e).length > views0) hub.bump("act-seen");
     if (b.priv !== undefined || b.seen !== undefined || b.loc !== undefined || b.tm !== undefined || b.vdel !== undefined) badgeDirty(sql, uid); // 設成只有自己看得到的不算進徽章
     if (e && e.priv) tagged.length = 0; // 只有自己看得到的紀錄不通知
     for (const to of tagged) notify(sql, to.slice(0, 40), "tag", uid, { k: m, title: b.title });

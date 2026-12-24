@@ -189,14 +189,17 @@ const USE_GROUPS: [string, [string, string][]][] = [
   ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"]]],
   ["從連結進來", [["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"], ["spage", "從搜尋頁打開片刻"]]],
   ["揪人看", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"]]],
-  ["邀請與會員", [["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"]]],
-  ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["month", "打開每月主題"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
+  ["邀請與會員", [["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcopy", "複製邀請連結"], ["ivqr", "分享邀請圖卡"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"]]],
+  ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["badgeone", "點開一枚徽章"], ["badgeun", "拿到徽章（解鎖動畫）"], ["badgeset", "換暱稱旁邊的徽章"], ["tone", "換圖卡配色"], ["month", "打開每月主題"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
   ["App 測試", [["apptest", "跳出測試邀請"], ["apptestgo", "按「看怎麼安裝」"], ["apptestin", "首頁提醒：按「去安裝」"]]],
   ["片友", [["block", "封鎖片友"], ["bell", "開片友發文通知"]]],
 ];
 /** 評分、貼文這些動作由伺服器數（只有次數，沒有台數） */
-const USE_ACTS: [string, string][] = [["act-vote", "評分"], ["act-note", "貼文／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-invite", "邀請加入"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]];
+const USE_ACTS: [string, string][] = [["act-vote", "評分"], ["act-note", "貼文／回覆"], ["act-updown", "推噓"], ["act-follow", "追蹤"], ["act-seen", "記看過"], ["act-gift", "記特典"], ["act-invite", "邀請加入"], ["act-import", "匯入（批）"], ["act-report", "檢舉"]];
 /** 用量頁的收藏統計：順序跟首頁、設定頁的收藏一樣（影城、電影、影人、發行商） */
+const REC_STATS: [string, string, string][] = [["seen", "看過", "部"], ["time", "場次時間", "筆"], ["watch", "待看清單", "部"], ["gift", "特典", "件"], ["photo", "上傳的照片", "張"], ["top", "年度前十", "份"], ["grid", "16 格", "份"], ["bell", "開片友發文通知", "位"]];
+/** 送出邀請：三種方式加起來 */
+const INV_SENT: [string, string][] = [["ev-ivshare", "分享連結"], ["ev-ivcopy", "複製連結或代號"], ["ev-ivqr", "分享邀請圖卡"]];
 const FAV_STATS: ["cinemas" | "movies" | "people" | "issuers", string, string][] = [["cinemas", "影城", "間"], ["movies", "電影", "部"], ["people", "影人", "位"], ["issuers", "發行商", "家"]];
 /** 影人功能的示範：每一步打亮畫面上的一個地方（sel：目前這一頁裡的選擇器；fixed = 不跟著頁面捲動的元件），tap = 加一個「點這裡」的動畫 */
 /** 放映廳圖上十個座位的位置（圖寬、圖高的百分比）：先坐後面一排、再坐前面一排，由左到右。換了 invite-hall.jpg 要一起改 */
@@ -2001,7 +2004,7 @@ class App {
   inviteLink(code: string): string { return `${SITE_URL}/s?iv=${code}`; }
   /** 邀請頁、會員頁共用：打開手機內建的分享選單傳邀請連結 */
   async inviteShare(link: string): Promise<void> { useEvent("ivshare"); await (ShareSheet as any).present(["我在片刻幫你留了一個位子，一起記錄看過的電影：", link], "已複製邀請連結"); }
-  async inviteCopy(link: string): Promise<void> { useEvent("ivshare"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }
+  async inviteCopy(link: string): Promise<void> { useEvent("ivcopy"); Pasteboard.copy(link); await this.ui.toast("已複製邀請連結"); }
   /** 會員頁的邀請連結膠囊：看得到自己的連結，點一下就複製（邀請頁是「複製連結」按鈕） */
   invitePill(link: string): string {
     return <button class="iv-link" aria-label="複製邀請連結" onTap={() => this.inviteCopy(link)}><span><i class="ic-em" aria-hidden="true">{lucide("link", 16)}</i>{link.replace(/^https:\/\//, "")}</span></button>;
@@ -2019,7 +2022,7 @@ class App {
         <div class="iv-btns">
           <Button label="邀請朋友" onTap={() => this.inviteShare(link)} />
           <div class="iv-2"><button class="pf-btn" onTap={() => this.inviteCopy(link)}>複製連結</button><button class="pf-btn" onTap={() => { useEvent("ivcard"); this.go(() => this.inviteCardView(r.code), "產生圖卡…"); }}>QR Code 圖卡</button></div>
-          <p class="hint">朋友從你的連結進來，第一次登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <button class="iv-code" aria-label={`複製邀請代號 ${r.code}`} onTap={async () => { useEvent("ivshare"); Pasteboard.copy(r.code); await this.ui.toast("已複製邀請代號"); }}>{r.code}<i class="ic-em" aria-hidden="true">{lucide("copy", 14)}</i></button></p>
+          <p class="hint">朋友從你的連結進來，第一次登入並取好暱稱，就算一位。連結打不開時，也可以請他取暱稱時填你的邀請代號 <button class="iv-code" aria-label={`複製邀請代號 ${r.code}`} onTap={async () => { useEvent("ivcopy"); Pasteboard.copy(r.code); await this.ui.toast("已複製邀請代號"); }}>{r.code}<i class="ic-em" aria-hidden="true">{lucide("copy", 14)}</i></button></p>
         </div>
         <Section title="坐滿後會多這些">
           {INVITE_PERKS.map(([ic, t, d], i) => <button class="item me-perk tap" onTap={() => { if (t === "主題色" && r.n >= r.theme) this.go(() => this.themeView()); else this.unlockOpen(i, true); }}><span class="me-perk-i" aria-hidden="true">{lucide(ic, 20)}</span><div><b>{t}</b><span>{t === "主題色" ? (r.n >= r.theme ? "已經先開放給你了" : `${d}；滿 ${r.theme} 位就先開放`) : d}</span></div><i class="cv r" aria-hidden="true" /></button>)}
@@ -2270,7 +2273,7 @@ class App {
     const canSend = !!(sheet.canSendImage && sheet.canSendImage());
     const send = (save: boolean) => async () => {
       const r = await sheet.sendImage(url, "movietimetw-invite.png", save, "");
-      if (r === "shared" || r === "saved") useEvent("ivshare");
+      if (r === "shared" || r === "saved") useEvent("ivqr");
       if (r === "saved") await this.ui.toast("已存成圖片檔"); else if (r === "fail") await this.ui.toast("圖片沒有產生成功，再試一次");
     };
     return (
@@ -7514,17 +7517,19 @@ class App {
     );
   }
   usageTab: "all" | "use" | "sys" = "all"; // 用量頁看哪一頁：總覽／功能／系統
-  usageSpan: "today" | "yest" | "7" | "14" = "7"; // 「功能」看哪一段時間
+  usageSpan: "today" | "yest" | "7" | "14" | "all" = "7"; // 「功能」看哪一段時間
   usageMem: { at: number; job: Promise<PromiseSettledResult<any>[]> } | null = null;
   openUsage(): void { this.usageTab = "all"; this.usageMem = null; this.go(() => this.adminUsageView(), "讀取用量…"); }
   /** 管理員：用量。最近 14 天每天幾台裝置、各類請求幾次（伺服器自己數的約略值；日期是 UTC，跟 Cloudflare 每日額度同一個算法） */
   async adminUsageView(): Promise<string> {
     const sy = this.sync();
     type Day = { day: string; devices: number; accounts?: number; n: Record<string, number> };
-    type Totals = { accounts: number; apple?: number; both?: number /* 只用 Apple 登入的、兩種都連結的帳號 */; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; subsBy?: Record<string, number>; fav?: { synced: number } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
+    type Totals = { accounts: number; apple?: number; both?: number /* 只用 Apple 登入的、兩種都連結的帳號 */; sessions: number; named: number; pub: number; diary: number; subs: number; linked: number; subsBy?: Record<string, number>; fav?: { synced: number; watch?: { users: number; total: number } } & Record<"cinemas" | "movies" | "people" | "issuers", { users: number; total: number; top: { id: string; label: string; n: number }[] }>; size?: { bytes: number; entries: number; follows: number; reqs: number; activity: number; notes: number; feedback: number } };
     type CfDay = { app: number; ratings: number; other: number; dobj: number; rr?: number; rw?: number; rrA?: number; rwA?: number }; // rr／rw＝資料庫讀、寫了幾列（查不到就沒有），rrA／rwA＝其中網頁版這一支的
     type CfLimit = { req: number; dobj: number; rr: number; rw: number };
     type AppTest = { today: string; days: Record<string, Record<string, number>>; all: Record<string, number>; group: { at: number; n: number; by: Record<string, number>; was?: number; wasDay?: string } | null };
+    type Grow = { invite: { n: number; days: Record<string, number>; by: number; theme: number; mem: number; use: number; top: { name: string; n: number; at: number; mem?: number }[] }; badge: { any: number; off: number; got: Record<string, number>; months: { id: string; n: number }[] }; rec: Record<string, [number, number]> };
+    let grow: Grow | null = null, all: Record<string, number> = {}; // 邀請、徽章的成果；各功能從開始統計到現在的次數
     let app: AppTest | null = null; // 手機 App 新裝了幾台、iPhone 測試群組幾個人
     let days: Day[] = [], today = "", failed = "", totals: Totals | null = null, cf: Record<string, CfDay> | null = null, cfLimit: CfLimit | null = null, cfAlert: number[] = [60, 80];
     type RStats = { movies: number; votes: number; noteMovies: number; notes: number };
@@ -7532,7 +7537,7 @@ class App {
     // 切換分頁、從明細返回都會重畫：3 分鐘內用同一份，不重問伺服器（算總數要讀不少列）；重新打開這一頁會重讀
     if (!this.usageMem || Date.now() - this.usageMem.at > 3 * 60e3) this.usageMem = { at: Date.now(), job: Promise.allSettled([sy.adm("usage", {}), sy.admin({ op: "stats" })]) };
     const [uResult, rResult] = await this.usageMem.job;
-    if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; app = r.app || null; cf = r.cf || null; cfLimit = r.cfLimit || null; if (Array.isArray(r.cfAlert) && r.cfAlert.length === 2) cfAlert = r.cfAlert; } else { failed = String((uResult.reason as Error)?.message || uResult.reason); this.usageMem = null; }
+    if (uResult.status === "fulfilled") { const r = uResult.value; days = r.days || []; today = r.today || ""; totals = r.totals || null; app = r.app || null; grow = r.grow || null; all = r.all || {}; cf = r.cf || null; cfLimit = r.cfLimit || null; if (Array.isArray(r.cfAlert) && r.cfAlert.length === 2) cfAlert = r.cfAlert; } else { failed = String((uResult.reason as Error)?.message || uResult.reason); this.usageMem = null; }
     if (rResult.status === "fulfilled" && rResult.value && rResult.value.stats) rstats = rResult.value.stats;
     const LIMIT = (cfLimit && cfLimit.req) || 100000; // 各項額度由伺服器給（web/push.js 的 CF_LIMITS，跟用量提醒同一份）；舊版伺服器沒給時只有請求數這一項
     const NAMES: [string, string][] = [["fetch", "查場次"], ["social", "社群／貼文"], ["sync", "同步／登入"], ["push", "通知"], ["version", "檢查更新"], ["page", "頁面"], ["feedback", "回饋"], ["ics", "行事曆網址"], ["api", "其他"]];
@@ -7615,11 +7620,20 @@ class App {
         ["對外抓取", outs(d)],
       ];
     };
+    const sumAll = (ks: string[]) => ks.reduce((x, k) => x + (all[k] || 0), 0);
+    const monthName = (id: string) => { const m = monthBadge(id); return m ? `${id.slice(1, 5)} 年 ${m.m} 月・${m.t.name}` : id; };
+    const recs = (): [string, number, number, string][] => REC_STATS.map(([k, l, unit]): [string, number, number, string] => { const w = totals && totals.fav && totals.fav.watch, v = k === "watch" ? (w ? [w.users, w.total] : [0, 0]) : (grow && grow.rec[k]) || [0, 0]; return [l, v[0], v[1], unit]; });
     // 複製全部：純文字，直接貼給別人看（各小時照台灣時間 8 點起排）
     const copyAll = async () => {
       const out: string[] = [`片刻用量（最近 ${days.length} 天，複製於 ${new Date().toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false })}）`];
       if (totals) out.push("", "【帳號總數】", `登入過的帳號 ${num(totals.accounts)} 個${ways(totals)}`, `目前登入中的裝置 ${num(totals.sessions)} 台`, `取了暱稱 ${num(totals.named)} 個（公開 ${num(totals.pub)}）`, `有片單 ${num(totals.diary)} 個`, `開了通知的裝置 ${num(totals.subs)} 台（有登入 ${num(totals.linked)}）`);
       if (totals && totals.fav) { out.push("", `【收藏】（同步過設定的 ${num(totals.fav.synced)} 個帳號）`); for (const [k, label, unit] of FAV_STATS) { const g = totals.fav[k]; out.push(`收藏${label} ${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`); } }
+      if (grow) {
+        const v = grow.invite, b = grow.badge;
+        out.push("", "【邀請朋友】", `送出邀請 ${num(sumAll(INV_SENT.map(([k]) => k)))} 次（${INV_SENT.map(([k, l]) => `${l} ${num(all[k] || 0)}`).join("、")}）`, `邀請連結被打開 ${num(all["ev-ivlink"] || 0)} 次`, `成功加入 ${num(v.n)} 位，加入後有記錄的 ${num(v.use)} 位`, `邀請成功過的 ${num(v.by)} 人，成為會員 ${num(v.mem)} 人`);
+        out.push("", "【徽章】", `有徽章的 ${num(b.any)} 人`, ...BADGES.map((x) => `${x.name} ${num(b.got[x.id] || 0)} 人`), ...b.months.map((x) => `${monthName(x.id)} ${num(x.n)} 人`));
+        out.push("", "【大家記了什麼】", ...recs().map(([l, u, n, unit]) => `${l} ${num(u)} 個帳號｜共 ${num(n)} ${unit}`));
+      }
       if (totals && totals.size) { const z = totals.size; out.push("", "【資料量】", `儲存空間 ${z.bytes} bytes（${(z.bytes / 5368709120 * 100).toFixed(3)}% of 5 GB）`, `片單紀錄 ${num(z.entries)} 筆（有貼文 ${num(z.notes)}）`, `追蹤關係 ${num(z.follows)} 筆（等待同意 ${num(z.reqs)}）`, `通知紀錄 ${num(z.activity)} 筆`, `意見回饋 ${num(z.feedback)} 則`); }
       if (rstats) out.push("", "【評分伺服器】", `有評分的片 ${num(rstats.movies)} 部`, `評分總人次 ${num(rstats.votes)} 次`, `有貼文的片 ${num(rstats.noteMovies)} 部`, `貼文總數 ${num(rstats.notes)} 則`);
       out.push("", `【每天】（日期是世界標準時間，百分比對每日上限 ${num(LIMIT)} 個請求）`);
@@ -7688,6 +7702,7 @@ class App {
         </div></Section>
         <Section title="帳號和收藏"><div class="us-help">
           <p>登入過的帳號：目前登入中、同步過設定、取過暱稱或有片單的合起來算；登出後沒留下資料的不算。</p>
+          <p>邀請加入的人數、徽章人數、大家記了什麼，都照資料庫現在的內容算。累計的次數從開始統計那天算起。</p>
           <p>收藏只算有登入、同步過設定的{totals && totals.fav ? ` ${num(totals.fav.synced)} 個` : ""}帳號。影城有 4 間是預設就收藏的，數字會偏高。</p>
           <p>儲存空間的免費額度是 5 GB。各部片的評分和貼文存在評分伺服器，另外算。</p>
         </div></Section>
@@ -7724,6 +7739,58 @@ class App {
         </Section>
       );
     };
+    // 邀請朋友：送出幾次 → 連結被打開幾次 → 真的加入幾位（日期跟其他用量一樣，早上 8 點換日）
+    const invites = (v: Grow["invite"]) => {
+      const days7 = span14.slice(-7), ks = INV_SENT.map(([k]) => k), sent = (d: Day) => ks.reduce((x, k) => x + (d.n[k] || 0), 0), open = (d: Day) => d.n["ev-ivlink"] || 0, join = (d: Day) => v.days[d.day] || 0;
+      const rows: [string, (d: Day) => number, number][] = [["送出邀請", sent, sumAll(ks)], ["連結被打開", open, all["ev-ivlink"] || 0], ["成功加入", join, v.n]];
+      const page = (): string => (
+        <Page title="邀請朋友" subtitle="用量" onBack={back}>
+          <Section hint="加入後有記錄的：至少評過一部片、寫過一則貼文或記過一次看過。">
+            <Item kv title="成功加入" right={`${num(v.n)} 位`} chevron={false} />
+            <Item kv title="加入後有記錄的" right={`${num(v.use)} 位`} chevron={false} />
+            <Item kv title="邀請成功過的人" right={`${num(v.by)} 位`} chevron={false} />
+            <Item kv title="滿 3 位，有主題色" right={`${num(v.theme)} 位`} chevron={false} />
+            <Item kv title="成為會員" right={`${num(v.mem)} 位`} chevron={false} />
+          </Section>
+          <Section>{trend("每天成功加入", join, "位")}</Section>
+          <Section title="送出邀請的方式" hint="按了分享、複製，或存下圖卡就算一次，不一定真的傳給朋友。12/24 以前三種都算在「分享連結」。">
+            {INV_SENT.map(([k, l]) => <Item kv title={l} right={`${num(all[k] || 0)} 次`} onTap={() => this.go(() => featPage(k, l))} />)}
+          </Section>
+          <Section title="誰邀請了最多人">
+            {v.top.length ? v.top.map((x) => <Item kv title={x.name || "沒有暱稱的帳號"} subtitle={x.mem ? "會員" : undefined} right={`${num(x.n)} 位`} chevron={!!x.name} onTap={x.name ? () => this.go(() => this.profileView(x.name), "讀取個人頁…") : undefined} />) : <Note text="還沒有人邀請成功。" />}
+          </Section>
+        </Page>
+      );
+      return (
+        <Section title="邀請朋友">
+          <div class="us-new">
+            <span /><span>今天</span><span>近 7 天</span><span>累計</span>
+            {rows.map(([label, of, total]) => <><b>{label}</b><strong>{num(of(td))}</strong><strong>{num(days7.reduce((x, d) => x + of(d), 0))}</strong><strong>{num(total)}</strong></>)}
+          </div>
+          <Item title="邀請明細" onTap={() => this.go(page)} />
+        </Section>
+      );
+    };
+    const badges = (b: Grow["badge"]) => {
+      const evs = USE_GROUPS.reduce((x, [, l]) => x.concat(l), [] as [string, string][]).filter(([k]) => /^(badge|month$|tone$|duo$|pticket$)/.test(k));
+      const page = (): string => (
+        <Page title="徽章" subtitle="用量" onBack={back}>
+          <Section title="常設" hint="照現在算：刪掉貼文、徽章收回去的不算。很久沒打開片刻的人，要等下次打開才會更新。">
+            {BADGES.map((x) => <Item kv title={x.name} subtitle={x.how} right={`${num(b.got[x.id] || 0)} 人`} chevron={false} />)}
+          </Section>
+          <Section title="每月限定">{b.months.length ? b.months.map((x) => <Item kv title={monthName(x.id).split("・")[1] || x.id} subtitle={monthName(x.id).split("・")[0]} right={`${num(x.n)} 人`} chevron={false} />) : <Note text="還沒有人拿到。" />}</Section>
+          <Section><Item kv title="不放在暱稱旁邊" right={`${num(b.off)} 人`} chevron={false} /></Section>
+          <Section title="用了幾次（累計）">{evs.map(([k, l]) => <Item kv title={l} right={`${num(all["ev-" + k] || 0)} 次`} onTap={() => this.go(() => featPage("ev-" + k, l))} />)}</Section>
+        </Page>
+      );
+      return (
+        <Section title="徽章">
+          {BADGES.map((x) => <Item kv title={x.name} right={`${num(b.got[x.id] || 0)} 人`} chevron={false} />)}
+          {b.months.slice(0, 1).map((x) => <Item kv title={monthName(x.id).split("・")[1] || x.id} subtitle={monthName(x.id).split("・")[0]} right={`${num(x.n)} 人`} chevron={false} />)}
+          <Item kv title="徽章明細" right={`共 ${num(b.any)} 人有徽章`} onTap={() => this.go(page)} />
+        </Section>
+      );
+    };
     const overview = () => (
       <>
         {app ? appTest(app) : null}
@@ -7745,6 +7812,8 @@ class App {
             </div>
           </Section>
         ) : <Section title="今天的免費額度"><Note text="現在讀不到 Cloudflare 官方的數字。" /></Section>}
+        {grow ? invites(grow.invite) : null}
+        {grow ? badges(grow.badge) : null}
         <Section title="今天從哪裡打開" hint={`今天約 ${num(td.devices)} 台裝置、${num(td.accounts || 0)} 個登入帳號。`}>
           <div class="us-from">{from.map(([label, n]) => <div><span>{label}</span><em><i style={`width:${(n / fromMax) * 100}%`} /></em><b>{num(n)}</b></div>)}</div>
         </Section>
@@ -7752,13 +7821,13 @@ class App {
       </>
     );
     // ── 功能：分組、照次數排；這段時間沒人用的收成一列 ──
-    const SPANS: ["today" | "yest" | "7" | "14", string][] = [["today", "今天"], ["yest", "昨天"], ["7", "最近 7 天"], ["14", "最近 14 天"]];
+    const SPANS: ["today" | "yest" | "7" | "14" | "all", string][] = [["today", "今天"], ["yest", "昨天"], ["7", "最近 7 天"], ["14", "最近 14 天"], ["all", "累計"]];
     const spanDays = this.usageSpan === "today" ? [td] : this.usageSpan === "yest" ? [yd] : span14.slice(this.usageSpan === "7" ? 7 : 0);
     const spanName = SPANS.find(([id]) => id === this.usageSpan)![1];
-    const times = (key: string) => spanDays.reduce((x, d) => x + (d.n[key] || 0), 0);
+    const times = (key: string) => (this.usageSpan === "all" ? all[key] || 0 : spanDays.reduce((x, d) => x + (d.n[key] || 0), 0));
     const featPage = (key: string, label: string): string => (
       <Page title={label} subtitle="功能用量" onBack={back}>
-        <Section>{trend("每天幾次", (d) => d.n[key] || 0, "次")}</Section>
+        <Section>{trend("每天幾次", (d) => d.n[key] || 0, "次")}{all[key] ? <Item kv title="累計" right={`${num(all[key])} 次`} chevron={false} /> : null}</Section>
         <Section>
           {span14.slice().reverse().map((d) => <Item kv title={d.day === now ? "今天" : md(d.day)} right={`${num(d.n[key] || 0)} 次${key.indexOf("ev-") === 0 && d.n[key] ? `｜${num(d.n[key + "-d"] || 0)} 台｜${num(d.n[key + "-u"] || 0)} 個帳號` : ""}`} chevron={false} />)}
         </Section>
@@ -7782,6 +7851,7 @@ class App {
               <Section>{idle.map(([k, l]) => <Item kv title={l} right="" onTap={() => this.go(() => featPage(k, l))} />)}</Section>
             </Page>
           ))} /></Section> : null}
+          {grow ? <Section title="大家記了什麼" hint="照現在的資料算，刪掉的不算；跟上面選哪一段時間無關。">{recs().map(([l, u, n, unit]) => <Item kv title={l} right={`${num(u)} 個帳號｜共 ${num(n)} ${unit}`} chevron={false} />)}</Section> : null}
           {totals && totals.fav ? (
             <Section title="收藏" hint="只算有登入、同步過設定的帳號。">
               {FAV_STATS.map(([k, label, unit]) => { const g = totals!.fav![k]; return <Item kv title={`收藏${label}`} right={`${num(g.users)} 個帳號｜共 ${num(g.total)} ${unit}`} chevron={g.top.length > 0} onTap={g.top.length ? () => this.go(() => this.adminFavTopView(k, g, totals!.fav!.synced)) : undefined} />; })}
@@ -11171,6 +11241,7 @@ class App {
   badgeOpen(o: { id: string; kind: string; text?: string; at?: number; dark?: boolean; n?: number; btns: { t: string; f: () => unknown }[] }): void {
     const b = badgeOf(o.id), open = (globalThis as any).__badge;
     if (!b || typeof open !== "function") return;
+    useEvent("badgeone");
     open({
       id: o.id, name: b.name, kind: o.kind, text: o.text || "", dark: !!o.dark, lit: o.n || 0, date: o.at ? new Date(o.at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/") : "",
       pic: o.dark ? badgeDark(badgeSq(o.id), b.need, o.n || 0) : badgePic(o.id), btns: o.btns.map((x) => ({ t: x.t, f: () => { x.f(); this.redrawSoon().catch(() => undefined); } })),
@@ -11250,6 +11321,7 @@ class App {
     if (!x.box && !this.badgeUp && !x.nu.length && all.length && named) this.badgeUp = all[0].id;
     const set = (show: string) => async () => {
       if (x.show === show) return;
+      useEvent("badgeset");
       try { await social("badge-set", { show }); x.show = show; this.meMem = null; this.feedMem = this.postsMem = null; } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
@@ -11286,7 +11358,7 @@ class App {
       const text = g ? `${g.f.map((x) => `《${x.title}》`).join("")}讓你拿到這一枚，還多了一張雙片票。` : id === "moon" ? "多了兩樣東西可以用：分享時的深藍圖卡、紀念票的海報票。" : id === "night" ? "你記下了一場午夜場。" : "你寫下了第一則貼文。";
       const ok = w.__badge({
         un: true, id, name: b.name, kind: mon ? `拿到 ${mon.m} 月限定` : "拿到徽章", text, pic: badgePic(id), date: at ? new Date(at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/") : "",
-        ok: () => { const y = clear() && this.badgeUp === id; if (!y) this.badgeBusy = false; return y; },
+        ok: () => { const y = clear() && this.badgeUp === id; if (y) useEvent("badgeun"); else this.badgeBusy = false; return y; },
         btns: [
           { t: inBox() ? "收進收藏盒" : "看我的收藏盒", cell, f: () => { if (!inBox()) { this.go(() => this.badgesView(), "讀取徽章…"); this.redrawSoon().catch(() => undefined); } } },
           ...(g && g.f.length === 2 ? [{ t: "看雙片票", f: () => { this.go(() => this.duoView(id), "產生雙片票…"); this.redrawSoon().catch(() => undefined); } }] : []),
@@ -11338,7 +11410,7 @@ class App {
     const mem = signedIn() && this.isMember();
     if (!d && !mem) return "";
     const moon = !!d && d.got.indexOf("moon") >= 0, now = this.settings.cardTone, on = moon && now === "moon", mine = mem && MEMBER_TONES.some((x) => x[0] === now);
-    const set = (t?: Settings["cardTone"]) => { if (t) this.settings.cardTone = t; else delete this.settings.cardTone; saveSettings(this.settings); };
+    const set = (t?: Settings["cardTone"]) => { if (t !== now) useEvent("tone"); if (t) this.settings.cardTone = t; else delete this.settings.cardTone; saveSettings(this.settings); };
     return (
       <div class="tone-r"><Chips>
         <Chip label="黑色" muted={on || mine} onTap={() => set()} />

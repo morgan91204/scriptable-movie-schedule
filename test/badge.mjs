@@ -7,8 +7,9 @@ const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.string
 const db = new DatabaseSync(":memory:");
 const sql = { exec(q, ...a) { const st = db.prepare(q); const rows = st.columns().length ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows }; } };
 socialInit(sql); socialInit(sql);
+const bumped = {};
 const kv = new Map(), pushed = [];
-const hub = { env: {}, bump() {}, usageAccount() {}, isAdmin: async () => false, adminPush: async () => 0, socialPush: async (to, kind, note) => { pushed.push({ to, kind, ...note }); return 1; }, state: { waitUntil() {}, storage: { sql, get: async (k) => kv.get(k) } } };
+const hub = { env: {}, bump(k, n = 1) { bumped[k] = (bumped[k] || 0) + n; }, usageAccount() {}, isAdmin: async () => false, adminPush: async () => 0, socialPush: async (to, kind, note) => { pushed.push({ to, kind, ...note }); return 1; }, state: { waitUntil() {}, storage: { sql, get: async (k) => kv.get(k) } } };
 const call = async (token, op, body = {}) => { const r = await social(hub, "/social/" + op, { ...(token ? { token } : {}), ...body }); return { st: r.status, ...(await r.json()) }; };
 const login = async (name) => { const token = await sha("token|" + name), uid = await sha("片刻|" + name); kv.set("t:" + (await sha(token)), { uid }); return token; };
 const dev = (n) => ({ d: ("device-" + n).padEnd(20, "x") });
@@ -32,6 +33,7 @@ eq("再看一次別的時間：較早那次還是算", (await put("a", { seen: "
 eq("還在", await got(), ["night"]);
 eq("只有自己看得到就不算", (await put("a", { priv: 1 }), await got()), []);
 eq("改回公開", (await put("a", { priv: 0 }), await got()), ["night"]);
+eq("用量：多記一次才算、改時間改公開不算", bumped["act-seen"], 3);
 eq("改別的欄位，時間還在", (await put("a", { seen: "2026-12-23", vi: 0 })).entry.vs.map((v) => v.tm), ["14:00", "04:59"]);
 eq("地點改成在家：那一次的時間拿掉、收回", ((await put("a", { loc: "s|Netflix", vi: 1 })).entry.vs.map((v) => v.tm || ""), await got()), []);
 await put("a", { seen: "2026-12-21", loc: c, tm: "00:10", vi: "new" });

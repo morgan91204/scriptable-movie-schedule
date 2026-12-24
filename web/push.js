@@ -1,6 +1,6 @@
 import { meetSweep } from "./meet.js";
 import { monthPushLine } from "./month.js";
-import { social, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
+import { social, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -400,10 +400,11 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "apptest", "apptestgo", "apptestin", "favc", "favm", "favp", "favi", "os-app", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-s", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（s iPhone App、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
+const USE_EVENTS = ["mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcopy", "ivqr", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "badgeone", "badgeun", "badgeset", "tone", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "apptest", "apptestgo", "apptestin", "favc", "favm", "favp", "favi", "os-app", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-s", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（s iPhone App、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
 const USE_VER = /^v:[sg]:\d[\d.]{0,11}(\(\d{1,8}\))?$/; // App 版本：v:s:0.1.0(123) iPhone App、v:g:1.0.9 Android App（一天一次，只數幾台）
 const APP_NEW = /^(new|was)-[sg]$/; // 手機 App（s iPhone、g Android）裝好後第一次打開：new 新裝的、was 這項統計上線前就裝了的。一台只送一次，存在 app_new（不帶代號，不會過期）
 const twDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const USE_TIMES = "(cat LIKE 'ev-%' OR cat LIKE 'act-%') AND cat NOT LIKE 'ev-%-d' AND cat NOT LIKE 'ev-%-u' AND cat NOT LIKE 'ev-o%-app' AND cat NOT LIKE 'ev-o%-web'"; // 能累計的：功能、互動的次數（台數、帳號數每天重算，不能相加）
 const USE_VER_DAY = 30; // 一天最多記幾種版本（防有人亂送）
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 const oidcKeys = {}; // 對方公開的驗章金鑰（Google、Apple 各一份，一小時重拿一次）
@@ -484,6 +485,7 @@ export class PushHub {
     socialInit(state.storage.sql); // 片單、個人頁、追蹤用的資料表（見 social.js）
     // 用量統計：每天各類請求幾次（usage）、當天出現過的匿名代號（usage_ids，過了當天只留人數、代號刪掉）
     state.storage.sql.exec("CREATE TABLE IF NOT EXISTS usage (day TEXT NOT NULL, cat TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, cat))");
+    state.storage.sql.exec("CREATE TABLE IF NOT EXISTS usage_old (cat TEXT PRIMARY KEY, n INTEGER NOT NULL)"); // 功能、互動的次數：滿 60 天要刪的那幾天先加進來，累計才不會變少
     state.storage.sql.exec("CREATE TABLE IF NOT EXISTS app_new (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k))"); // 手機 App 每天新裝幾台（台灣日期；只有數字）
     state.storage.sql.exec("CREATE TABLE IF NOT EXISTS usage_ids (day TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (day, id))");
   }
@@ -1150,7 +1152,9 @@ export class PushHub {
       sql.exec("INSERT INTO usage (day, cat, n) VALUES (?, 'accounts', ?) ON CONFLICT(day, cat) DO UPDATE SET n = excluded.n", r.day, r.a);
       sql.exec("DELETE FROM usage_ids WHERE day = ?", r.day);
     }
-    sql.exec("DELETE FROM usage WHERE day < ?", new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10));
+    const cut = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    sql.exec(`INSERT INTO usage_old (cat, n) SELECT cat, SUM(n) FROM usage WHERE day < ? AND ${USE_TIMES} GROUP BY cat ON CONFLICT(cat) DO UPDATE SET n = n + excluded.n`, cut);
+    sql.exec("DELETE FROM usage WHERE day < ?", cut);
     return { ok: true };
   }
   /** 管理員專區的「用量」：最近 14 天，每天幾台裝置、各類請求幾次 */
@@ -1211,7 +1215,7 @@ export class PushHub {
     await scan("t:", (_k, v) => { sessions++; if (v && v.uid) ids.add(v.uid); });   // 目前登入中的（一個帳號可以登入好幾台）
     // 收藏的統計：只算有登入、同步過設定的帳號（沒登入的收藏只存在手機裡，伺服器沒有）。
     // 每一種：幾個帳號有收藏、總共幾筆、最多人收藏的前 30 個（只有名稱和人數，不帶是誰）
-    const fav = { synced: 0, cinemas: { users: 0, total: 0, by: new Map() }, movies: { users: 0, total: 0, by: new Map() }, people: { users: 0, total: 0, by: new Map() }, issuers: { users: 0, total: 0, by: new Map() } };
+    const fav = { synced: 0, watch: { users: 0, total: 0, by: new Map() }, cinemas: { users: 0, total: 0, by: new Map() }, movies: { users: 0, total: 0, by: new Map() }, people: { users: 0, total: 0, by: new Map() }, issuers: { users: 0, total: 0, by: new Map() } };
     const tally = (g, list, keyOf, labelOf) => {
       const seen = new Set();
       for (const x of Array.isArray(list) ? list.slice(0, 500) : []) { const k = String(keyOf(x) || "").slice(0, 120); if (!k || seen.has(k)) continue; seen.add(k); const o = g.by.get(k) || { label: String(labelOf(x) || k).slice(0, 80), n: 0 }; o.n++; g.by.set(k, o); }
@@ -1224,9 +1228,10 @@ export class PushHub {
       tally(fav.cinemas, d.favorites, (x) => (typeof x === "string" ? x : ""), (x) => x);
       tally(fav.movies, d.favMovies, (x) => x && x.key, (x) => x && x.title);
       tally(fav.people, d.favPeople, (x) => x && x.id, (x) => x && x.name);
+      tally(fav.watch, d.watch, (x) => x && x.key, (x) => x && x.title);
       tally(fav.issuers, d.favIssuers, (x) => (typeof x === "string" ? x : ""), (x) => x);
     });
-    const favOut = { synced: fav.synced };
+    const favOut = { synced: fav.synced, watch: { users: fav.watch.users, total: fav.watch.total } };
     for (const g of ["cinemas", "movies", "people", "issuers"]) favOut[g] = { users: fav[g].users, total: fav[g].total, top: [...fav[g].by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 30).map(([id, o]) => ({ id, label: o.label, n: o.n })) };
     for (const r of sql.exec("SELECT uid FROM users UNION SELECT DISTINCT uid FROM entries").toArray()) ids.add(r.uid);
     const subsBy = { ios: 0, android: 0, apple: 0, google: 0, other: 0 }; // 開通知的裝置各幾台
@@ -1261,6 +1266,12 @@ export class PushHub {
       subs: subs.sort((a, b) => b.at - a.at).slice(0, 500).map((x) => ({ who: who(x.uid), plat: x.plat, favs: x.favs, kinds: x.kinds, at: x.at })),
     };
   }
+  /** 功能、互動從開始統計到現在各幾次 */
+  useAll() {
+    const out = {};
+    for (const q of ["SELECT cat, n FROM usage_old", `SELECT cat, SUM(n) AS n FROM usage WHERE ${USE_TIMES} GROUP BY cat`]) for (const r of this.state.storage.sql.exec(q).toArray()) out[r.cat] = (out[r.cat] || 0) + r.n;
+    return out;
+  }
   /** 手機 App 的測試人數：每天第一次打開的台數（app_new）、iPhone 測試群組的人數（tools/testers.mjs 每小時送來） */
   async appTest() {
     const days = {}, all = {}, from = new Date(Date.now() + 8 * 3600e3 - 13 * 864e5).toISOString().slice(0, 10);
@@ -1290,7 +1301,7 @@ export class PushHub {
     if (days[today] || live.c || live.a) { const d = days[today] || (days[today] = { day: today, devices: 0, accounts: 0, n: {} }); d.devices = live.c; d.accounts = live.a; }
     const evNow = this.useEventCounts("day = ?", today)[today];
     if (evNow && days[today]) Object.assign(days[today].n, evNow);
-    return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)), totals: await this.usageTotals(), app: await this.appTest(), cf: await cfStats(this.env), cfLimit: CF_LIMITS, cfAlert: [CF_WARN, CF_URGENT] };
+    return { today, days: Object.values(days).sort((a, b) => (a.day < b.day ? 1 : -1)), totals: await this.usageTotals(), app: await this.appTest(), grow: growth(sql), all: this.useAll(), cf: await cfStats(this.env), cfLimit: CF_LIMITS, cfAlert: [CF_WARN, CF_URGENT] };
   }
   /** 有人回覆、追蹤某個帳號：對那個帳號登入的每一台裝置推一則（那台有開這種通知才推）。
    *  在對方的勿擾時段就先記著（pq:…），等每小時的排程在勿擾時段過後一起送 */
