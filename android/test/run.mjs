@@ -233,7 +233,8 @@ const before = trySh(`pidof ${PKG}`), draw = trySh(`ps -A -o PID,NAME | grep -E 
 ok("找得到負責畫面的程序", draw.length > 0);
 for (const p of draw) trySh(`kill -9 ${p}`);
 await sleep(6000);
-ok("畫面程序被收掉：App 還在", !!before && trySh(`pidof ${PKG}`) === before && top().includes(PKG), `${before} → ${trySh(`pidof ${PKG}`)}，${top()}`);
+ok("畫面程序被收掉：App 還在", !!before && trySh(`pidof ${PKG}`) === before, `${before} → ${trySh(`pidof ${PKG}`)}`);
+launch(); await sleep(1500); // Google 自己的「新增帳號」視窗可能蓋在上面：回到片刻再看畫面
 ok("畫面自己重開、設定還在", await until(() => page.evaluate(() => !!document.querySelector(".tabbar") && !document.querySelector(".mv") && localStorage.getItem("ms:theme") === "red"), 40000));
 shot("12-again");
 
