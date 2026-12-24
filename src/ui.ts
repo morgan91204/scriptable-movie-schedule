@@ -300,6 +300,7 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 /* 窄螢幕（320）：一列能放的字少，說明多留一行才不會被截 */
 @media (max-width:359px){.item .sub{-webkit-line-clamp:3}}
 .item .right{font-size:var(--t-sub2);color:var(--fg2);flex:0 1 auto;max-width:62%;text-align:right}
+.it-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#ff3b30;vertical-align:calc(.35em - 4px)}
 /* 左邊只有一行標題、右邊是值的列（在哪裡看｜影城名稱）：標題照自己的寬度、不被右邊擠到換行，剩下的寬度都給右邊的值 */
 .item .body:has(>.title:only-child):has(~.right){flex:0 0 auto;max-width:55%}
 .item .body:has(>.title:only-child)~.right{flex:1 1 auto;min-width:0;max-width:none}

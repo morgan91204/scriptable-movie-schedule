@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxIsRerun, boxHasLaterRun, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, movieCinemaVersions, showDay, lateIsTonight, shareText,
-  socialCall, sameMovieKey, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  socialCall, sameMovieKey, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
@@ -507,10 +507,10 @@ class App {
     this.settings = await loadSettings();
     themeApply(this.settings.theme);
     await this.syncStart().catch(() => undefined);
-    // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過，不亮紅點
+    // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過
     if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
     if (IS_WEB) setPageTop(() => this.storeBar());
-    setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && this.logUnread()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
+    setTabBar(() => ({ active: this.tab, items: this.TABS.map((t) => (t.id === "me" ? { ...t, html: this.tabAvatar() } : t)).map((t) => (((t.id === "settings" || t.id === "me") && !!this.setTodo()) || (t.id === "home" && this.unread + this.devUnread > 0) ? { ...t, dot: true } : t)), onTap: (id) => this.tapTab(id) }));
     setBackGuard(() => this.stack.length > 1);
     onEntryWrite((k, title) => this.watchDone(k, title));
     this.go(() => this.homeView(), "讀取影城清單…");
@@ -544,7 +544,7 @@ class App {
       try { const ls = (globalThis as any).localStorage; if (ls.getItem("ms:lsfull")) { ls.removeItem("ms:lsfull"); useFullPing(plat); } } catch (_) {}
     }
     if (this.settings.noticeSeen === undefined) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); } // 第一次有鈴鐺：之前收過的都當看過
-    const peek = () => { if (signedIn()) social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); }, () => undefined); else this.setUnread(0); this.peekLog().catch(() => undefined); };
+    const peek = () => { if (signedIn()) social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); this.peekTodo().catch(() => undefined); }, () => undefined); else { this.setUnread(0); this.peekTodo().catch(() => undefined); } this.peekLog().catch(() => undefined); };
     peek();
     if (IS_WEB) this.homeExtras().catch(() => undefined);
     // 從背景切回來：再看一次有沒有新通知（頁籤紅點、主畫面圖示上的數字），最多半分鐘一次
@@ -1654,6 +1654,44 @@ class App {
     this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g, uploads: up, same, stubs };
     return this.adminTodo;
   }
+  /** 管理員還有幾件沒處理（手上讀到的那一份；不是管理員、還沒讀到都是 0） */
+  adminTodoN(): number {
+    const me = this.meNow(), t = this.adminTodo;
+    return me && me.admin && t ? t.notes + t.fb + t.users + t.genres + t.uploads + (t.same || 0) + (t.stubs || 0) : 0;
+  }
+  /** 設定裡有沒有要告知的事（齒輪和「個人頁」頁籤的小紅點，回傳給讀螢幕的人聽的字；沒有就空字串）：
+   *  站長回覆了意見回饋、這台的通知失效了、管理員有待處理的。更新內容不算（使用者定的，2026-12）。
+   *  新增要提醒的事加在這裡，設定頁那一列的右邊也要寫「● …」，點進設定才找得到是哪一件 */
+  setTodo(): string {
+    if (feedbackNewNow()) return "站長回覆了你的意見回饋";
+    const p = this.push();
+    if (p && p.lost && p.lost()) return "通知失效了";
+    const n = this.adminTodoN();
+    return n ? `${n} 件待處理` : "";
+  }
+  todoAsk = 0; // 上次在背景問「設定裡有沒有要告知的事」的時間
+  /** 開機、從背景切回來時在背景問一次（半小時內不重問）：只問送過回饋的人和管理員，其他人不多打伺服器 */
+  async peekTodo(): Promise<void> {
+    if (!IS_WEB || Date.now() - this.todoAsk < 1800e3) return;
+    const me = this.meNow(), admin = signedIn() && !!(me && me.admin);
+    if (!admin && !feedbackHere()) return;
+    this.todoAsk = Date.now();
+    await sleep(2500); // 先讓首頁讀完
+    await Promise.all([feedbackHere() ? loadMyFeedback().catch(() => null) : null, admin ? this.loadAdminTodo().catch(() => null) : null]);
+    this.paintTodo();
+  }
+  /** 紅點變了：直接補在畫面上（不重畫整頁，免得打斷正在做的事） */
+  paintTodo(): void {
+    try {
+      const D = (globalThis as any).document, on = this.setTodo();
+      D.querySelectorAll(".bell.gear").forEach((b: any) => { b.classList.toggle("dot", !!on); b.setAttribute("aria-label", on ? `設定，${on}` : "設定"); });
+      D.querySelectorAll('.tabbar [data-tab="me"]').forEach((b: any) => {
+        const d = b.querySelector(".tab-dot");
+        if (on && !d) { const i = D.createElement("i"); i.className = "tab-dot"; i.setAttribute("aria-label", "有新內容"); b.insertBefore(i, b.lastElementChild); }
+        else if (!on && d) d.remove();
+      });
+    } catch (_) {}
+  }
   /** 有使用者資料的片裡，同一個片名對到兩個以上電影編號、而且還沒分開的有幾部（兩部片共用同一個討論區） */
   async sameNameTodo(): Promise<number> {
     const r = await this.sync().adm("users", { op: "film-audit" });
@@ -1729,7 +1767,7 @@ class App {
     const me = this.meNow();
     // 管理員：設定頁外面就看得到還有幾件沒處理（背景讀，讀好補畫上去；三分鐘內不重讀）
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
-    const todoN = me && me.admin && this.adminTodo ? this.adminTodo.notes + this.adminTodo.fb + this.adminTodo.users + this.adminTodo.genres + this.adminTodo.uploads + (this.adminTodo.same || 0) + (this.adminTodo.stubs || 0) : 0;
+    const todoN = this.adminTodoN();
     // 個人檔案的那一列拿掉了：設定是從個人頁右上角進來的，不用再點回個人頁（使用者定的）。這裡只留帳號的開關和同步
     // 上面「帳號」只放登入的 Google 帳號（同步與登出）；下面「隱私」放公開個人頁、推薦片友兩個開關
     const rows = this.privacyRows();
@@ -2591,7 +2629,7 @@ class App {
   /** root：底部「我的個人頁」頁籤的根畫面：左上角「＋」發文、右上角齒輪進設定 */
   async diaryView(embed = false, root = false): Promise<string> {
     const sy = this.sync();
-    const gear = root ? <button class={"bell" + (this.logUnread() ? " dot" : "")} aria-label="設定" onTap={() => this.go(() => this.settingsView())}>{lucide("settings", 22)}</button> : undefined;
+    const gear = root ? <button class={"bell gear" + (this.setTodo() ? " dot" : "")} aria-label={this.setTodo() ? `設定，${this.setTodo()}` : "設定"} onTap={() => this.go(() => this.settingsView())}>{lucide("settings", 22)}</button> : undefined;
     const plus = root ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined;
     const wrap = (inner: string, name = "") => (embed ? inner : <Page title={name || "我的個人頁"} subtitle={name ? "我的個人頁" : undefined} onBack={root ? undefined : () => this.back()} left={plus} right={gear}>{inner}</Page>);
     if (!sy || !sy.on())
@@ -3216,6 +3254,7 @@ class App {
     const [st, n] = await Promise.all([p ? p.refresh().catch(() => "") : Promise.resolve(""), loadNotice()]);
     const changed = st !== this.pushSt || (n ? n.id : 0) !== (this.notice ? this.notice.id : 0);
     this.pushSt = st; this.notice = n;
+    this.paintTodo(); // 通知失效了沒有，這時才知道
     if (changed && this.tab === "home" && this.stack.length === 1) this.ui.refresh().catch(() => false);
   }
   installAfterLogin(): void {
@@ -8329,7 +8368,7 @@ class App {
       </>
     );
   }
-  /** 有沒有還沒看過的更新內容（設定分頁和那一列的小紅點） */
+  /** 有沒有還沒看過的更新內容（首頁最上面那一條、設定裡「更新內容」那一列的字；不亮小紅點，使用者定的，2026-12） */
   logUnread(): boolean { return !!CHANGELOG_LATEST && this.settings.seenLog !== CHANGELOG_LATEST && this.logFreshText() !== null; }
   /** 記成「更新內容都看過了」：除了最新一段的 id 和項數，也記下那一段每一項的指紋，之後用內容（不是位置）判斷哪幾項是新的 */
   logMarkSeen() {
@@ -8347,18 +8386,20 @@ class App {
   logFresh: Record<string, number[]> = {}; // 這次點進更新內容時，哪一段的哪幾項是上次看過之後才多的（段的 id → 第幾項）
   logOpen: string[] = []; // 更新內容裡，哪幾段已經展開成全部列出
   /** 上次看過之後多了哪些：回傳 段的 id → 哪幾項是新的。
-   *  比看過的那一段新的段：全部都是新的。看過的那一段：有記指紋的照內容比（同一天後來補的項目不管放在哪裡都認得出來）；
+   *  用日期比，不用整個 id：同一天每補一次內容 id 就換一個字母（…24j → …24k），照 id 比會把那一天看過的也全部當成新的（2026-12 修）。
+   *  比看過的那一天新的段：全部都是新的。同一天的段：有記指紋的照內容比（補的項目不管放在哪裡都認得出來）；
    *  舊的記法只有項數，照「新的放最上面」當成前面幾項是新的。舊的記法（只有日期）分不出來，就不標 */
   logNewItems(): Record<string, number[]> {
     const [seenId, seenN] = String(this.settings.seenLog || "").split("#");
     const out: Record<string, number[]> = {};
     if (!seenId) return out;
-    const seenH = this.settings.seenLogItems;
+    const day = (id: string) => id.slice(0, 10), seenH = this.settings.seenLogItems;
     for (const e of CHANGELOG) {
       const all = e.items.map((_, i) => i);
-      if (e.id > seenId) out[e.id] = all;
-      else if (e.id === seenId && seenH && seenH.length) out[e.id] = all.filter((i) => seenH.indexOf(logHash(e.items[i].text)) < 0);
-      else if (e.id === seenId && seenN) out[e.id] = all.slice(0, Math.max(0, e.items.length - Number(seenN)));
+      if (day(e.id) > day(seenId)) out[e.id] = all;
+      else if (day(e.id) !== day(seenId)) continue;
+      else if (seenH && seenH.length) out[e.id] = all.filter((i) => seenH.indexOf(logHash(e.items[i].text)) < 0);
+      else if (seenN) out[e.id] = all.slice(0, Math.max(0, e.items.length - Number(seenN)));
     }
     return out;
   }
@@ -8651,7 +8692,7 @@ class App {
         ) : null}
         <Section title="支援與關於">
           <Item icon="💬" title="意見回饋" subtitle={fbNew ? "站長回覆你了，點進來看" : ""} right={fbNew ? "● 新回覆" : ""} onTap={() => { this.fbCat = ""; this.fbDraft = ""; this.fbForce = true; this.go(() => this.feedbackView(), "讀取中…"); }} />
-          <Item icon="📝" title="更新內容" right={this.logUnread() ? "● 新" : ""} onTap={() => this.openLog()} />
+          <Item icon="📝" title="更新內容" right={this.logUnread() ? "有新的" : ""} onTap={() => this.openLog()} />
           <Item icon="🔄" title="資料更新狀況" onTap={() => this.go(() => this.dataStatusView(false), "讀取中…")} />
           <Item icon="ℹ️" title="關於片刻" onTap={() => this.go(() => this.aboutView())} />
           {IS_WEB && !this.isStandalone() ? <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} /> : null}
