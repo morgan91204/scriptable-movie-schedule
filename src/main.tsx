@@ -8665,7 +8665,7 @@ class App {
         </div>
         <Section>
           <Item title="發給誰" right={newsAudFull(d.aud)} onTap={open("news.aud")} />
-          <Item title="點了打開" subtitle={d.url === "/test/" ? "已經在用 iPhone App 的不會收到" : undefined} right={this.newsName(NEWS_URLS, d.url)} onTap={open("news.url")} />
+          <Item title="點了打開" subtitle={d.url === "/test/" ? "已經在用手機 App 的不會收到" : undefined} right={this.newsName(NEWS_URLS, d.url)} onTap={open("news.url")} />
           <Item title="也放在首頁 7 天" subtitle="給收不到推播的人看" sw={d.inapp} chevron={false} onTap={(v: any) => { read(v); d.inapp = !d.inapp; }} />
         </Section>
         <button class="btn bc-test" onTap={test}>先傳給我自己</button>

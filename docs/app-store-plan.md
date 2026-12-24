@@ -67,6 +67,8 @@
 - 當機與效能只看 Apple 自己的報告，不接第三方追蹤。
 - 舊的 `ios/` SwiftUI 版不再延續，留著參考。
 
+> 2026-12-24 起 Android 改成跟 iOS 一樣的獨立 App（Capacitor），下面 TWA 的做法已經不用；現在的做法見 CLAUDE.md「手機 App 是網頁版的外殼」和 `docs/play-store/push.md`。
+
 ## Android 版（2026-12-11 開始）
 
 - 做法：`android/` 是一個很小的 Android 專案，用 Google 的 androidbrowserhelper（Trusted Web Activity）開 `https://movietimetw.com/`。畫面、登入、推播、分享都是網頁版那一份，網站更新 App 就跟著更新，不用重新上架。

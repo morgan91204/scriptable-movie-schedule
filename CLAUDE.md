@@ -124,7 +124,10 @@
 - 產圖要有進度視窗（使用者定的，2026-12）：任何要畫圖的地方（年度回顧、前十、16 格、貼文圖卡、紀念票…）都跳出有進度條的視窗、擋住後面的按鈕，免得使用者以為當機、一直重按。一律用 `web/shim.ts` 的 `prog`（畫圖的函式用 `withProg` 包、`loadImg` 會自己報進度）；畫圖前還要查資料的（查海報），App 這邊用 `makeBegin`／`makeAll`／`makeEnd`（`src/main.tsx`）把那一段接在同一條進度條上。0.3 秒內做完的不跳。新增產圖的功能沿用這一套。
 - 不主動開 PR；排程檢查不可以自行改程式或部署。
 - Scriptable 版、Scripting 版（`scripting/`）不再另外修改或驗證：新功能只做網頁版。共用的程式（`src/`）建置時會順帶產生它們的檔案，照常提交即可，不用另外改或測。
-- 手機 App 是網頁版的外殼，不另外寫功能：Android（`android/`）直接開正式網站；iOS（`ios-app/`，Capacitor）把 `web/public/` 打包進去，網站更新後要重新上傳一版 App 才會跟上（`docs/ios-testflight.md`）。`ios/` 是暫停開發的原生版。只跟外殼有關的判斷放 `web/shim.ts`。
+- 手機 App 是網頁版的外殼，不另外寫功能：iOS（`ios-app/`）和 Android（`android/`，2026-12-24 從 TWA 改過來，使用者要的）都是 Capacitor，把 `web/public/` 打包進去（同一支 `ios-app/prepare.mjs`），網站更新後兩邊都要重新上傳一版 App 才會跟上（iOS `docs/ios-testflight.md`；Android 手動執行 `android.yml` 並勾「送到 Google Play」，會先過模擬器測試 `android/test/run.mjs`）。`ios/` 是暫停開發的原生版。只跟外殼有關的判斷放 `web/shim.ts`：`__shell` = 兩種 App、`__droid` = Android App；`__twa` 是還沒更新的舊版 Android App，新程式一律問 `inDroid()`（`src/main.tsx`）。
+  - Android 自己寫的外掛在 `android/app/src/main/java/`，名稱、方法跟 iOS 的一樣，網頁那一端共用同一段。通知由 App 自己顯示（`Notes.java`：電影通知、社群通知、片刻公告三類；伺服器 `fcmSend`／`fcmChannel`，新增通知的 `tag` 時看一下會分到哪一類），走 Google 推播，設定步驟 `docs/play-store/push.md`。分享、存圖用 `ShareOut`（WebView 沒有 `navigator.share`、不能下載檔案）；返回鍵由 `web/shim.ts` 的 `backButton` 處理，新增蓋在畫面上的東西時要讓它收得起來。整頁照舊捲（不加 `html.boxed`）。
+  - 登入：Google、Apple 都在瀏覽器分頁裡登入（`state=droid`），伺服器用指名給片刻的 `intent:` 網址交回（`web/worker.js` 的 `DROID_JS`），不可以改成一般的自訂網址（別的 App 接得到）。
+  - 舊版的資料（收藏、設定、草稿、登入）留在手機的瀏覽器裡：第一次打開新版時問一次要不要帶過來（`web/shim.ts` 的 `movePage`、`MovePlugin.java`），要帶哪些列在 `MOVE_KEYS`。桌面圖示的入口名稱 `com.google.androidbrowserhelper.trusted.LauncherActivity` 不可以改，改了已經放在桌面的圖示會失效。
 
 ## 不可以做的事
 
@@ -196,9 +199,9 @@
   - 個人頁的預覽（使用者定的）：公開帳號寫暱稱、自我介紹和數字，有大頭貼的用大頭貼當圖；不公開帳號只寫暱稱，不帶數字和內容。貼文的連結只寫「片友的心得」，不放心得內容。
 - 連結直接打開 App（使用者要的，2026-12）：手機裝了 App 時，點片刻的連結開 App 裡的同一頁；網站和 App 兩頭都要登記，改一邊要改另一邊。
   - Android：`AndroidManifest.xml` 的 autoVerify＋`/.well-known/assetlinks.json`（`ANDROID_CERTS`，要有 Play 發給手機的簽章）。iOS：`App.entitlements` 的 applinks＋`/.well-known/apple-app-site-association`（`web/worker.js`，團隊代號用 `APNS_TEAM_ID`），App 收到網址由 `web/shim.ts` 的 `appUrlOpen` 轉給 `openAppLink`。新增可以分享的網址路徑時，這兩處都要加；登入回來的網址（`/api/auth/…`、首頁後面帶 #）不可以列進去。
-  - App 裡打開的說明頁（關於、隱私權政策、服務條款、刪除帳號），頁面上連回片刻的連結要回到 App（使用者定的，2026-12；`web/pages/app-links.js`、`web/shim.ts` 的 `openUrl`）：iOS 開 `www.` 的那一份（同一個網域裡點連結 iOS 不會跳 App），連結換成 `movietimetw.com/?open=…`（App 端 `openPart`）；Android 在 App 裡換頁，不另開分頁。新增這類頁面要放 `app-links.js`、加進 `OWN_PAGE`。
+  - App 裡打開的說明頁（關於、隱私權政策、服務條款、刪除帳號），頁面上連回片刻的連結要回到 App（使用者定的，2026-12；`web/pages/app-links.js`、`web/shim.ts` 的 `openUrl`）：iOS 開 `www.` 的那一份（同一個網域裡點連結 iOS 不會跳 App），連結換成 `movietimetw.com/?open=…`（App 端 `openPart`）；Android 也開 `www.` 的那一份，連結換成 `movietimetw.com/s?open=…`（Android App 不收首頁的網址：在瀏覽器登入完會回到首頁，收了登入會斷掉）。新增這類頁面要放 `app-links.js`、加進 `OWN_PAGE`。
   - 上架前的測試邀請（使用者定的，2026-12）：網頁版、主畫面版停在首頁時跳一次「片刻 App 開放測試了」（`testTip`／`testSheet`；手機是底部面板、電腦是帶 QR Code 的視窗），按「看怎麼安裝」到 `/test/`。第一次用的那一天、從連結或通知進來的、有別的視窗或示範時不跳；收起來 14 天後再問一次，最多兩次。設定「支援與關於」有「測試片刻 App」。開關是 `src/stores.ts` 的 `TESTING`，那個系統正式上架就自動停止。
-    - Android 加入測試後要等 Google 生效，沒有通知也查不到：`/test/` 按「加入測試」時記在這台裝置（`ms:apptest`），3 小時後首頁出現「應該可以安裝了」（`testBar`），直到按 ✕、「裝好了」，或從 Android App 打開過。不另外推播。
+    - Android 加入測試後要等 Google 生效，沒有通知也查不到：`/test/` 按「加入測試」時記在這台裝置（`ms:apptest`），3 小時後首頁出現「應該可以安裝了」（`testBar`），直到按 ✕、「裝好了」（Android App 改成獨立的 App 後，網頁認不出裝好了沒）。不另外推播。
   - 沒裝的人在網頁最上面看到「下載 App」：上架了沒只看 `src/stores.ts`，沒上架就不出現。iPhone 的 Safari 用系統自己的橫幅（`apple-itunes-app`，`build.sh` 放），其他瀏覽器用 `storeBar`（首頁和從連結進來的第一頁，按掉 30 天內不再出現）；出現時不放「加到主畫面」那一條。App 裡、主畫面版、電腦不顯示。
 - 搜尋頁（使用者定的，2026-12）：給搜尋引擎讀的網頁，每部上映中、即將上映的片（認得出 IMDb 編號的）和每間影城各一頁（`/movie/tt…`、`/cinema/代號`），加上 `/movies`、`/movies/soon`、`/cinemas`。由資料流程先做好（`tools/pages.mjs`，在 `meta.yml`，發佈到 `pages` 分支；`tools/publish-pages.sh`），網頁伺服器只轉送（`web/pages.js`），不查資料庫；App 的畫面不經過這裡。
   - 不列幾點幾分；不放片友的貼文、暱稱、照片；不標星等的結構化資料；影城和特殊廳只用各影城官網讀到的場次（`showtimes.json`、`official.json`），不用場次通整理的（使用者說先擱置），簡介也不用場次通的。

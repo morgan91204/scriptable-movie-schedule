@@ -1305,7 +1305,7 @@ export class PushHub {
   }
   bcWants(sub, aud, url = "") {
     if (!sub || (sub.prefs && sub.prefs.news === false)) return false;
-    if ((url === "/test/" || url === BC_TEST) && isApns(sub.endpoint)) return false; // 請大家安裝 App 的公告：已經在用 iPhone App 的不送
+    if ((url === "/test/" || url === BC_TEST) && isApp(sub.endpoint)) return false; // 請大家安裝 App 的公告：已經在用手機 App 的不送
     if (aud === "all" || BC_AUDS.indexOf(aud) < 0) return true;
     if (aud === "fav") return Array.isArray(sub.favs) && sub.favs.length > 0; // 這台裝置有收藏電影
     if (aud === "in") return !!sub.u;

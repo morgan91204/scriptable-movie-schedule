@@ -40,8 +40,8 @@ footer a{margin-right:14px}
 <main>
 <nav><a href="/">片刻</a> › 隱私權政策</nav>
 <h1>隱私權政策</h1>
-<p class="meta">最後更新：2026 年 12 月 23 日</p>
-<p>「片刻」用來查詢台灣電影場次、把場次加入行事曆，也可以評分、發文、記錄看過的片和特典。它有網頁版、Android App（在 Google Play 上架，內容就是網頁版）、iPhone App，本政策適用於全部版本。早期在 Scriptable、Scripting 裡執行的腳本版已經停止服務。</p>
+<p class="meta">最後更新：2026 年 12 月 24 日</p>
+<p>「片刻」用來查詢台灣電影場次、把場次加入行事曆，也可以評分、發文、記錄看過的片和特典。它有網頁版、iPhone App、Android App，本政策適用於全部版本。早期在 Scriptable、Scripting 裡執行的腳本版已經停止服務。</p>
 <p>簡單說：查場次不用註冊；沒有廣告、不賣資料、不追蹤個人。你主動做的事（評分、貼文、登入後看過的片與特典、開通知、意見回饋）才會把對應的資料存到伺服器，下面逐項說明存了什麼、誰看得到、怎麼刪。</p>
 
 <h2>不登入也能用</h2>
@@ -100,6 +100,7 @@ footer a{margin-right:14px}
 <p>收到的通知會在你的裝置上留一份紀錄（列在「通知」頁，最多 50 則、30 天），只存在裝置上。</p>
 <p>你可以隨時在設定裡關閉通知，關閉時伺服器上的這些資料會立刻刪除。如果你直接在系統設定關掉通知、或移除主畫面上的「片刻」，推送位址會失效，我們下次要發通知時發現失效就會刪除。失效的位址只留下一個辨識用的雜湊記號（不是位址本身），七天後刪除，用來在你下次打開時自動換一個新的位址。通知是透過你所用瀏覽器的推送服務（Apple、Google、Mozilla 或 Microsoft）送達，內容在送出前已經加密，推送服務看不到內容。</p>
 <p><strong>iPhone App 的通知</strong>：App 版的通知走 Apple 的推播服務。開啟後，「推送位址」是 Apple 給這台裝置上「片刻」的一組裝置代號，存的資料和刪除的方式跟上面相同。通知內容以加密連線交給 Apple 轉送，但不像網頁版那樣另外加密，Apple 在轉送時技術上看得到內容（標題和一兩行說明，例如哪部片上映了、誰回覆了你）。</p>
+<p><strong>Android App 的通知</strong>：走 Google 的推播服務（Firebase Cloud Messaging）。開啟後，「推送位址」是 Google 給這台裝置上「片刻」的一組裝置代號，存的資料和刪除的方式跟上面相同；沒開啟通知就不會產生這組代號。通知內容同樣以加密連線交給 Google 轉送、沒有另外加密，Google 技術上看得到內容。我們只用 Firebase 送通知，沒有使用它的使用分析。</p>
 
 <h2>匿名代號與防濫用</h2>
 <ul>
@@ -151,7 +152,7 @@ footer a{margin-right:14px}
 <li><strong>The Movie Database（TMDB）</strong>：類別、簡介、演職員、影人、評分等資料由我們的伺服器查詢；海報、背景圖和影人照片放在 TMDB 的圖片伺服器，由你的裝置直接下載</li>
 <li><strong>ImgBB</strong>：代管使用者上傳的特典照片、貼文照片、大頭貼，和回報票根樣式時附的照片；照片由你的裝置直接向它的圖片伺服器下載</li>
 <li><strong>其他圖片</strong>：IMDb、開眼電影網、YouTube，以及各影展官網上的海報與劇照，由你的裝置直接下載</li>
-<li><strong>Google</strong>：用 Google 帳號登入時</li>
+<li><strong>Google</strong>：用 Google 帳號登入時，或在 Android App 開啟通知時</li>
 <li><strong>Apple</strong>：用 Apple 登入，或刪除用 Apple 登入的帳號時</li>
 <li><strong>YouTube</strong>：尋找與開啟預告片</li>
 <li><strong>Cloudflare Web Analytics</strong>（static.cloudflareinsights.com）：只有網頁版，送出不辨認個人的造訪統計</li>

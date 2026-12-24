@@ -1931,7 +1931,7 @@ if (nativePushPlugin()) {
 
 // ── Android App 換成獨立的 App（2026-12）：把舊版留在瀏覽器裡的東西搬過來 ──
 // 舊版 Android App 借用瀏覽器顯示網站，收藏、設定、登入都存在瀏覽器裡，新的 App 讀不到。
-// App 第一次打開時問一次 → 開瀏覽器分頁到 /?toapp=一次性代號 → 使用者按「帶回片刻 App」→ 網址指名只給片刻這個 App（package=）→ 這裡寫進 App 重新載入。
+// App 第一次打開時問一次 → 開瀏覽器分頁到 /?toapp=一次性代號 → 使用者按「帶到片刻 App」→ 網址指名只給片刻這個 App（package=）→ 這裡寫進 App 重新載入。
 const MOVE_KEYS = /^(movie-schedule:(settings|cache:(device-id\.txt|feedback-.*|profile-.*|my-votes.*|post-drafts?\.json|now-scope\.json))|ms:(theme|sync-(token|email|name|at)))$/;
 const MOVE_MAX = 200000; // 整包（壓縮後）最多幾個字：交給 App 的網址太長會送不出去，超過就從大的開始略過
 const zip = async (t: string, way: "zip" | "unzip"): Promise<string> => {
@@ -1956,7 +1956,7 @@ function movePage(title: string, text: string, go: string, no: string, onGo: () 
   const n = SHELL ? "" : (/[?&]toapp=([0-9a-f]{32})(?:&|$)/.exec(location.search) || [])[1] || "";
   if (n) {
     history.replaceState(null, "", "/");
-    const box = movePage("帶回片刻 App", "收藏、設定、草稿和登入會帶到新的 App。這裡的資料會留著，通知改由 App 送。", "帶回片刻 App", "先不用", async () => {
+    const box = movePage("帶到片刻 App", "收藏、設定、草稿和登入會帶到新的 App。這裡的資料會留著，通知改由 App 送。", "帶到片刻 App", "先不用", async () => {
       const got = Object.keys(localStorage).filter((k) => MOVE_KEYS.test(k)).map((k) => [k, localStorage.getItem(k) || ""] as [string, string]);
       const first = (k: string) => (/^ms:|settings$|device-id/.test(k) ? 0 : 1); // 設定、登入、裝置代號一定要帶到
       got.sort((a, b) => first(a[0]) - first(b[0]) || a[1].length - b[1].length);

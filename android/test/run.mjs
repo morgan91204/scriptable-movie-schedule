@@ -14,6 +14,7 @@ const trySh = (c) => { try { return sh(c); } catch (e) { return String(e.stdout 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => fs.writeFileSync(path.join(OUT, n + ".png"), execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64e6 }));
 let bad = 0;
+setTimeout(() => { console.log("✗ 超過 8 分鐘還沒跑完，停在上面那一項之後"); try { shot("99-stuck"); fs.writeFileSync(path.join(OUT, "logcat.txt"), trySh("logcat -d -t 3000")); } catch (_) {} process.exit(1); }, 8 * 60e3);
 const ok = (name, v, more = "") => { if (!v) bad++; console.log((v ? "✓ " : "✗ ") + name + (v || more === "" ? "" : "\n    " + (typeof more === "string" ? more : JSON.stringify(more)))); };
 const until = async (f, ms = 20000) => { const t = Date.now(); let v; do { v = await Promise.resolve().then(f).catch(() => null); if (v) return v; await sleep(400); } while (Date.now() - t < ms); return v; };
 const top = () => trySh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1");
