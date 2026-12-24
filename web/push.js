@@ -256,6 +256,21 @@ export function macAlertPlan(idx, sent, now, night) {
   const tw = new Date(Math.min(...fresh.map((x) => x[1])) + 8 * H), p2 = (n) => String(n).padStart(2, "0");
   return { sent: keep, note: { title: "Mac Mini 抓不到場次", body: `${fresh.map((x) => x[0]).join("、")}，最後一次讀到是 ${tw.getUTCMonth() + 1}/${tw.getUTCDate()} ${p2(tw.getUTCHours())}:${p2(tw.getUTCMinutes())}`, url: "/?tab=admin", tag: "admin-mac" } };
 }
+/** Facebook 場次圖跟開眼對不上，要通知哪一則（只算、不發；測試 test/fbsched.mjs）。items＝資料流程每小時回報的現況（tools/fbsched.mjs）、seen＝{ 通知過的差異: 時間 }。
+ *  同一種差異（不看日期：同一張圖常常連著好幾天一樣）7 天內只通知一次；夜間不發也不記，早上那一輪還對不上就會發 */
+export function fbDiffPlan(items, seen, now, night) {
+  const keep = {};
+  for (const [k, t] of Object.entries(seen || {})) if (now - t < 7 * 864e5) keep[k] = t;
+  if (night) return { note: null, seen: keep };
+  const fresh = [];
+  for (const it of items) {
+    const sig = [it.code, ...it.onlyFb.map((x) => "f" + x), ...it.onlyAt.map((x) => "a" + x)].join("|").slice(0, 1500);
+    if (!keep[sig]) { keep[sig] = now; fresh.push(it); }
+  }
+  if (!fresh.length) return { note: null, seen: keep };
+  const f = fresh[0], md = `${Number(f.day.slice(5, 7))}/${Number(f.day.slice(8, 10))}`;
+  return { seen: keep, note: { title: `${f.name}的場次圖跟開眼對不上`, body: `${md}：場次圖 ${f.fb} 場、開眼 ${f.at} 場，相同 ${f.same} 場${fresh.length > 1 ? `，另外還有 ${fresh.length - 1} 天` : ""}。趁舊圖還沒刪，看一下粉絲專頁置頂的場次圖`, url: "/?tab=admin", tag: "admin-fbsched" } };
+}
 /** 用量提醒要發哪幾則（只算、不發，方便單獨測）。sent＝{ 日期: 已經發到第幾級 }（1 提醒、2 緊急），只留昨天和今天。
  *  同一天（世界標準時間）每一級最多一則；夜間不發——台灣早上 8 點剛好換日，夜裡超過的隔天早上用「昨天那一天」補發，標題寫日期 */
 export function usageAlertPlan(cf, sent, now, night) {
@@ -718,6 +733,16 @@ export class PushHub {
       let b = null; try { b = await req.json(); } catch (_) {}
       if (!b || !Array.isArray(b.items) || b.items.length > 2000) return json({ error: "bad" }, 400);
       return this.todo(Array.from(new Set(b.items.filter((x) => typeof x === "string" && x.length > 5 && x.length <= 300 && /^(combo|merge|split|none)\|/.test(x)))));
+    }
+    if (path === "/mac/fbdiff") {
+      let b = null; try { b = await req.json(); } catch (_) {}
+      const n = (x) => Number.isInteger(x) && x >= 0 && x < 200, strs = (l) => Array.isArray(l) && l.length <= 120 && l.every((x) => typeof x === "string" && x.length <= 80);
+      if (!b || !Array.isArray(b.items) || b.items.length > 20 || !b.items.every((x) => x && /^[a-z]{2,6}$/.test(x.code) && typeof x.name === "string" && x.name.length <= 20 && /^\d{4}-\d\d-\d\d$/.test(x.day) && n(x.fb) && n(x.at) && n(x.same) && strs(x.onlyFb) && strs(x.onlyAt))) return json({ error: "bad" }, 400);
+      const old = (await this.state.storage.get("fbdiff")) || {};
+      const plan = fbDiffPlan(b.items, old, Date.now(), !this.env.PUSH_ANY_HOUR && isNight(hourTPE()));
+      if (JSON.stringify(plan.seen) !== JSON.stringify(old)) await this.state.storage.put("fbdiff", plan.seen); // 先記再發，有變才寫
+      if (plan.note) await this.adminPush(plan.note);
+      return json({ ok: true, sent: plan.note ? 1 : 0 });
     }
     if (path === "/mac/status") {
       const at = Object.values(idx).reduce((a, x) => Math.max(a, Number(x && x.at) || 0), 0);
@@ -1917,6 +1942,11 @@ export async function handleMac(req, env, path) {
     if (req.method !== "POST") return json({ error: "method" }, 405);
     if (Number(req.headers.get("content-length") || 0) > 2000) return json({ error: "too large" }, 413);
     return hub.fetch(new Request("https://hub/mac/testers", { method: "POST", body: await req.text() }));
+  }
+  if (sub === "/mac/fbdiff") { // Facebook 場次圖跟開眼對不上（tools/fbsched.mjs）
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    if (Number(req.headers.get("content-length") || 0) > 300000) return json({ error: "too large" }, 413);
+    return hub.fetch(new Request("https://hub/mac/fbdiff", { method: "POST", body: await req.text() }));
   }
   if (sub === "/mac/todo") {
     if (req.method !== "POST") return json({ error: "method" }, 405);

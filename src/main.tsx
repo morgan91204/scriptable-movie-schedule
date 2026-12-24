@@ -8930,6 +8930,7 @@ class App {
         {fbs.map(([, f]) => (
           <Section title={`${f.name}・Facebook 讀圖`} hint="Mac 不登入開粉絲專頁，記下貼文的大圖，資料流程交給 Claude 讀；試用期間只跟開眼比，不放進 App。">
             <Item kv title="這一輪存到的圖" right={`${f.imgs} 張`} subtitle={f.got ? `上次有圖：${clockLabel(f.got)}（${ago(f.got)}）` : "還沒有存到過"} chevron={false} />
+            {typeof f.streak === "number" ? <Item kv title="連續全部對上" right={`${f.streak}／14 天`} subtitle="時間和片名都跟開眼一樣才算，滿 14 天才考慮放進 App" chevron={false} /> : null}
             {f.cmp.map((c) => <Item kv title={md(c.day)} right={c.at ? `相同 ${c.same}／${c.at}` : "開眼沒有這天"} subtitle={`Facebook ${c.fb} 場${c.at ? `、開眼 ${c.at} 場` : ""}${c.onlyFb && c.onlyFb.length ? `\n只在 Facebook：${c.onlyFb.join("、")}` : ""}${c.onlyAt && c.onlyAt.length ? `\n只在開眼：${c.onlyAt.join("、")}` : ""}`} chevron={false} />)}
             {f.hist.slice().reverse().map((x) => <Item kv title={x.r} right={ago(x.at)} chevron={false} />)}
           </Section>

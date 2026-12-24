@@ -343,7 +343,7 @@ if (cmd === "parse") {
   }
   const up = Math.max(0, ...Object.values(idx).map((v) => Number(v.at) || 0));
   const fbOut = {};
-  for (const [code, d] of Object.entries(fb)) fbOut[code] = { name: d.name || code, imgs: d.imgs || 0, got: d.got || 0, hist: (d.hist || []).slice(-8), cmp: d.cmp || [], days: Object.keys(d.days || {}).length };
+  for (const [code, d] of Object.entries(fb)) fbOut[code] = { name: d.name || code, imgs: d.imgs || 0, got: d.got || 0, hist: (d.hist || []).slice(-8), cmp: d.cmp || [], streak: d.streak ?? null, days: Object.keys(d.days || {}).length };
   fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), up, rows, fb: fbOut, log: logLines.slice(-30), daily }));
   console.log(`Mac Mini 抓取狀況：${rows.length} 列，${rows.filter((r) => r.state === "use").length} 間使用中`);
 } else if (cmd === "stale") {

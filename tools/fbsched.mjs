@@ -1,11 +1,13 @@
 // 只在 Facebook 粉絲專頁貼場次圖的戲院（2026-12 先試員林影城）：Mac Mini 不登入開專頁、記下貼文大圖（tools/mac/vs.applescript 的 fbPage），
 // 這裡把沒看過的圖交給 Claude 讀（ANTHROPIC_API_KEY；一張圖只讀一次），讀出來檢查過才收，跟開眼同一天比對，結果印在紀錄裡。
 // 另一條路：站長在手機上看到新貼文時，用 iPhone 捷徑把場次圖分享上傳（<代號>-s1…s4，Mac 的同一個入口；tools/mac.mjs 下載成 .jpg），一樣交給 Claude 讀。
-// 試用期間只發佈成 data/fbsched.json、不放進 App；比對一兩週都對得上再接進場次。
+// 試用期間只發佈成 data/fbsched.json、不放進 App；連續 14 天時間和片名都跟開眼一樣才考慮接進場次（使用者定的，2026-12-25）。
+// 影城會把舊的場次圖刪掉、只留新的，事後查不到：認出是場次表的圖存到 FB_KEEP（流程當成附件留 30 天）；對不上就請網頁伺服器通知管理員（MAC_KEY）。
 // 用法：node tools/fbsched.mjs <Mac 的資料夾> <上一份 fbsched.json> <開眼 at.json> <輸出>
 import fs from "node:fs";
 import crypto from "node:crypto";
 import sharp from "sharp";
+import { PASS_DAYS, compareDay, mayReplace, streakOf } from "./fbcmp.mjs";
 
 const PAGES = { yl: { name: "員林影城", at: "t04703" } };
 const [macDir, prevPath, atPath, outPath] = process.argv.slice(2);
@@ -13,6 +15,18 @@ const read = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } cat
 const data = read(prevPath) || {};
 const at = read(atPath)?.days || {};
 const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const diffs = []; // 對不上的（交給網頁伺服器通知）
+/** 認出是場次表的圖和讀出來的內容留一份；存不成不影響讀圖 */
+function keepImage(code, key, buf, r) {
+  const dir = process.env.FB_KEEP;
+  if (!dir) return;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const base = `${dir}/${code}-${today}-${key.replace(/\.\w+$/, "").replace(/[^\w-]/g, "").slice(0, 60)}`;
+    fs.writeFileSync(`${base}.jpg`, buf);
+    fs.writeFileSync(`${base}.json`, JSON.stringify(r, null, 1));
+  } catch (e) { console.log(`場次圖沒存成（${e.message}）`); }
+}
 
 const SCHEMA = {
   type: "object",
@@ -87,26 +101,44 @@ for (const [code, pg] of Object.entries(PAGES)) {
     try {
       let buf;
       try { buf = await im.get(); } catch (e) { console.log(`${pg.name}：${e.message}`); note(e.message); continue; }
-      const got = check(await readImage(buf, pg.name, im.alt));
+      const r = await readImage(buf, pg.name, im.alt);
+      if (r && r.is_schedule) keepImage(code, key, buf, r);
+      const got = check(r);
       if (!got) { console.log(`${pg.name}：${key} 不是場次表或讀出來不合理，不用`); note("不是場次表，或讀出來不合理，不用"); continue; }
-      for (const [day, l] of Object.entries(got)) d.days[day] = l.sort((a, b) => a[0].localeCompare(b[0]));
+      for (const [day, l] of Object.entries(got)) {
+        if (d.days[day] && !mayReplace(list, (d.src ||= {})[day], key)) continue; // 比較舊的圖不蓋掉新的
+        d.days[day] = l.sort((a, b) => a[0].localeCompare(b[0])); (d.src ||= {})[day] = key;
+      }
       console.log(`${pg.name}：${key} 讀到 ${Object.keys(got).join("、")}`);
       note(`${im.from === "捷徑" ? "（捷徑）" : ""}讀到 ${Object.keys(got).sort().map((x) => x.slice(5).replace("-", "/")).join("、")}，${Object.values(got).reduce((a, l) => a + l.length, 0)} 場`);
     } catch (e) { console.log(`${pg.name}：讀圖失敗（${e.message}）`); note("讀圖失敗"); }
   }
-  for (const day of Object.keys(d.days)) if (day < today) delete d.days[day];
+  for (const day of Object.keys(d.days)) if (day < today) { delete d.days[day]; if (d.src) delete d.src[day]; }
   for (const k of Object.keys(d.seen)) if (Date.now() - d.seen[k] > 60 * 864e5) delete d.seen[k];
-  // 跟開眼同一天比對（試用期看準不準）
-  const atDays = at[pg.at] || {};
+  // 跟開眼同一天比對：時間和片名都要一樣（試用期看準不準）
+  const atDays = at[pg.at] || {}, atOf = (day) => (atDays[day]?.movies || []).flatMap((m) => m.versions.flatMap((v) => v.times.map((t) => [t, m.title])));
   d.cmp = [];
   for (const day of Object.keys(d.days).sort().slice(0, 3)) {
-    const mine = new Set(d.days[day].map((x) => x[0]));
-    const theirs = new Set((atDays[day]?.movies || []).flatMap((m) => m.versions.flatMap((v) => v.times)));
-    if (!theirs.size) { console.log(`${pg.name} ${day}：Facebook ${mine.size} 個時間，開眼沒有這一天`); d.cmp.push({ day, fb: mine.size, at: 0, same: 0 }); continue; }
-    const same = [...mine].filter((t) => theirs.has(t)).length;
-    d.cmp.push({ day, fb: mine.size, at: theirs.size, same, onlyFb: [...mine].filter((t) => !theirs.has(t)), onlyAt: [...theirs].filter((t) => !mine.has(t)) });
-    console.log(`${pg.name} ${day}：Facebook ${mine.size} 個時間、開眼 ${theirs.size} 個，相同 ${same} 個；只在 Facebook：${[...mine].filter((t) => !theirs.has(t)).join(" ") || "無"}；只在開眼：${[...theirs].filter((t) => !mine.has(t)).join(" ") || "無"}`);
+    const theirs = atOf(day);
+    if (!theirs.length) { const n = compareDay(d.days[day], []).fb; console.log(`${pg.name} ${day}：Facebook ${n} 場，開眼沒有這一天`); d.cmp.push({ day, fb: n, at: 0, same: 0 }); continue; }
+    const c = compareDay(d.days[day], theirs);
+    d.cmp.push({ day, ...c });
+    if (c.onlyFb.length || c.onlyAt.length) diffs.push({ code, name: pg.name, day, ...c });
+    console.log(`${pg.name} ${day}：Facebook ${c.fb} 場、開眼 ${c.at} 場，時間和片名都相同 ${c.same} 場；只在 Facebook：${c.onlyFb.join("、") || "無"}；只在開眼：${c.onlyAt.join("、") || "無"}`);
   }
+  // 每天記一筆當天的結果：當天有一次對不上就算沒過；開眼有、Facebook 沒讀到也算沒過；開眼沒有資料就不記
+  const daily = (d.daily ||= {}), now = d.cmp.find((c) => c.day === today && c.at);
+  if (now) daily[today] = { ok: (daily[today]?.ok ?? true) && !now.onlyFb.length && !now.onlyAt.length, fb: now.fb, at: now.at, same: now.same };
+  else if (!d.days[today] && atOf(today).length) daily[today] = { ok: false, fb: 0, at: compareDay([], atOf(today)).at, same: 0 };
+  for (const k of Object.keys(daily).sort().slice(0, -40)) delete daily[k];
+  d.streak = streakOf(daily, today);
+  console.log(`${pg.name}：連續 ${d.streak} 天全部對上（滿 ${PASS_DAYS} 天才考慮放進 App）`);
   if (!list.length) console.log(`${pg.name}：這次沒有粉絲專頁的圖（feed、捷徑都沒有）`);
 }
 fs.writeFileSync(outPath, JSON.stringify(data));
+if (diffs.length && process.env.MAC_KEY) {
+  try {
+    const r = await fetch(`${process.env.MAC_API || "https://app.twmovietime.workers.dev/api/mac"}/fbdiff`, { method: "POST", headers: { authorization: `Bearer ${process.env.MAC_KEY}`, "content-type": "application/json", "user-agent": "data-fetch" }, body: JSON.stringify({ items: diffs.slice(0, 20) }), signal: AbortSignal.timeout(20000) });
+    console.log(`場次圖對不上的通知：伺服器回應 ${r.status} ${(await r.text()).slice(0, 120)}`);
+  } catch (e) { console.log(`場次圖對不上的通知：這次略過（${e.message}）`); }
+}
