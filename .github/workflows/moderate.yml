@@ -1,4 +1,4 @@
-# 短評管理（只能手動執行）：列出被檢舉的短評、隱藏／還原／刪除，或從備份匯回。
+# 短評管理（只能手動執行）：列出被檢舉的短評、隱藏／還原／刪除，或從備份匯回；另外可以套用電影編號（tools/ident-set.mjs，跟 App 的「資料有誤」由管理員套用一樣）。
 # 平常不用管：被 2 人檢舉劇透的會自動摺疊、被 3 人檢舉的會自動隱藏。這裡是讓站長複查（誤檢舉的還原、真的不當的刪除）。
 # 管理金鑰：每次執行臨時產生一把、設到評分伺服器上，做完再換成另一把沒人知道的——金鑰不存在任何地方，
 # 能管理的只有能執行這個排程的人（程式庫的擁有者）。
@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       op:
-        description: 動作：flagged 列出被檢舉的／hide 隱藏／restore 還原／delete 刪除／import 從備份匯回
+        description: 動作：flagged 列出被檢舉的／hide 隱藏／restore 還原／delete 刪除／import 從備份匯回／ident-check 預覽電影編號／ident-apply 套用電影編號
         type: choice
         default: flagged
-        options: [flagged, hide, restore, delete, import]
+        options: [flagged, hide, restore, delete, import, ident-check, ident-apply]
       movie:
         description: 片名鍵（flagged 列出來的第一欄；import 時留空 = 全部的片）
         required: false
@@ -20,6 +20,9 @@ on:
         required: false
       backup:
         description: import 用哪一份備份：留空 = data 分支目前的 notes.json；或填標籤，例如 backup/monthly-2026-11-data
+        required: false
+      idents:
+        description: ident-check／ident-apply 用，用分號隔開：片名|上映日=IMDb 編號（片名、日期照票房資料，例如 光|2025-10-03=tt31116299）
         required: false
 permissions:
   contents: read
@@ -38,7 +41,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: 預覽電影編號（不用金鑰，有一筆不對就停）
+        if: startsWith(inputs.op, 'ident-')
+        env:
+          IDENTS: ${{ inputs.idents }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          npm ci --silent
+          node tools/ident-set.mjs check "$IDENTS"
       - name: 產生這一次用的管理金鑰
+        if: inputs.op != 'ident-check'
         working-directory: worker
         run: |
           KEY=$(openssl rand -hex 32)
@@ -54,13 +66,20 @@ jobs:
           case "$REF" in *[!A-Za-z0-9/_.-]*) echo "備份名稱不對"; exit 1;; esac
           if [ "$REF" = data ]; then git fetch -q origin data; else git fetch -q origin "refs/tags/$REF"; fi
           git show FETCH_HEAD:notes.json > "$RUNNER_TEMP/notes.json"
+      - name: 套用電影編號
+        if: inputs.op == 'ident-apply'
+        env:
+          IDENTS: ${{ inputs.idents }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: node tools/ident-set.mjs apply "$IDENTS"
       - name: 執行
+        if: ${{ !startsWith(inputs.op, 'ident-') }}
         env:
           OP: ${{ inputs.op }}
           MOVIE: ${{ inputs.movie }}
           NOTE_ID: ${{ inputs.id }}
         run: node tools/moderate.mjs "$OP" "$MOVIE" "$NOTE_ID" "$RUNNER_TEMP/notes.json"
       - name: 把金鑰換掉（不管上面成功或失敗都做）
-        if: always()
+        if: always() && inputs.op != 'ident-check'
         working-directory: worker
         run: openssl rand -hex 32 | tr -d '\n' | npx wrangler@4 secret put ADMIN_KEY > /dev/null
