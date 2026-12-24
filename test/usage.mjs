@@ -50,6 +50,21 @@ const evs = JSON.parse(readFileSync("web/push.js", "utf8").match(/const USE_EVEN
 const main = readFileSync("src/main.tsx", "utf8"), shown = main.slice(main.indexOf("const USE_GROUPS"), main.indexOf("const USE_ACTS"));
 eq("每個功能事件用量頁都列得出來", evs.filter((e) => !shown.includes(`["${e}", `)), []);
 
+// 手機 App 第一次打開：新裝的、統計前就裝了的分開；同一台重送不重複算
+for (const [e, d] of [["new-s", 1], ["new-s", 1], ["new-s", 2], ["new-g", 3], ["was-s", 4], ["new-x", 5]]) await hub.useEvent({ e }, D(d));
+await hub.useEvent({ e: "new-s" }, "");
+const tw = (n) => new Date(Date.now() + 8 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+sql.exec("INSERT INTO app_new (day, k, n) VALUES (?, 'new-s', 7)", tw(40));
+let at = (await hub.usageRead()).app;
+eq("App 新加入：今天、累計（40 天前的也算在累計）", [at.days, at.all, at.group], [{ [tw(0)]: { "new-s": 2, "new-g": 1, "was-s": 1 } }, { "new-s": 9, "new-g": 1, "was-s": 1 }, null]);
+const before = (await hub.usageRead()).days[0].devices;
+eq("第一次打開的紀錄不算進裝置數", before, 1);
+eq("測試群組人數：格式不對的不收", (await hub.testersPut({ n: "x" })).status, 400);
+await hub.testersPut({ n: 5, by: { INSTALLED: 3, "<b>": 1 } });
+kv.get("testers").days = { [tw(1)]: 3, [tw(0)]: 5 };
+at = (await hub.usageRead()).app.group;
+eq("測試群組人數：跟前一天比", [at.n, at.was, at.wasDay, at.by], [5, 3, tw(1), { INSTALLED: 3 }]);
+
 const now = Date.parse("2026-12-23T06:00:00Z"), plan = (cf, sent = {}, night = false) => usageAlertPlan(cf, sent, now, night);
 const day = (o) => ({ app: 0, ratings: 0, other: 0, dobj: 0, rr: 0, rw: 0, ...o });
 const text = (p) => p.notes.map((n) => [n.title, n.body]);

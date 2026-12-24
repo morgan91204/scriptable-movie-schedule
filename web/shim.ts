@@ -214,6 +214,16 @@ const SHELL = !!API_BASE && location.hostname === "localhost"; // iOS capacitor:
 // 同一種殼的 Android App（android/）：版本號、通知、分享、返回鍵的做法跟 iOS 不同的地方問這個旗標
 const DROID = SHELL && /Android/.test(navigator.userAgent);
 g.__droid = DROID;
+// 這台的手機 App 是新裝的，還是這項統計上線前就裝了（管理員看「每天多幾個人裝」）：第一次打開時認一次、記在 ms:appin，送到伺服器後改成 "ok"（main.tsx）。
+// 手機上什麼都還沒存過＝新裝的；Android 從舊版更新上來的也什麼都沒有，另外問系統（MovePlugin 的 old）
+if (SHELL) try {
+  if (!localStorage.getItem("ms:appin")) {
+    const had = Object.keys(localStorage).some((k) => /^movie-schedule:/.test(k)), mark = (was: boolean) => { try { localStorage.setItem("ms:appin", was ? "was" : "new"); } catch (_) {} };
+    const mv = DROID ? capPlugin("Move") : null;
+    if (mv && !had) g.__appInJob = mv.state().then((s: any) => mark(!!(s && s.old)), () => undefined);
+    else mark(had);
+  }
+} catch (_) {}
 if (SHELL) document.documentElement.classList.add("shell");
 // iPhone 的 App 和主畫面版：整頁不捲、只捲 #root（src/ui.ts 的 html.boxed）。WebKit 的毛病：整頁捲動時，固定在底部的頁籤列會跟著內容被捲走；
 // 整頁沒有東西可以捲，就不會跑掉。用 Safari 分頁開的照舊整頁捲（網址列才會收起來）

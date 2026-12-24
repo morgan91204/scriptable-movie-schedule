@@ -1,10 +1,10 @@
 # 只讀：查 TestFlight 外部測試的審核狀態和公開連結（使用者同意用上傳 App 的那把金鑰來查，2026-12-23）。
-# 只送 GET，不改任何設定；不讀、不列出測試人員
+# 只送 GET，不改任何設定；不列出測試人員。最後一步確認「測試群組有幾個人」查得到（tools/testers.mjs --check），紀錄是公開的，不印人數
 name: TestFlight 審核狀態
 on:
   push:
     branches: ["wip/**", "claude/**"]
-    paths: [".github/workflows/testflight-status.yml"]
+    paths: [".github/workflows/testflight-status.yml", "tools/testers.mjs"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -40,3 +41,9 @@ jobs:
                   d = get(f"builds/{b['id']}/buildBetaDetail", **{"fields[buildBetaDetails]": "externalBuildState"})["data"]["attributes"]
                   print("  BUILD", b["attributes"]["version"], "| expired", b["attributes"].get("expired"), "| external", d.get("externalBuildState"))
           PY
+      - name: 測試人數查得到嗎（只印查不查得到）
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/testers.mjs --check

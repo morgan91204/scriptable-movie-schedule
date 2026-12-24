@@ -502,6 +502,7 @@
     twMovieUrl: () => twMovieUrl,
     twMoviesRaw: () => twMoviesRaw,
     twReleaseDate: () => twReleaseDate,
+    useAppFirst: () => useAppFirst,
     useEvent: () => useEvent,
     useFavPing: () => useFavPing,
     useFullPing: () => useFullPing,
@@ -6425,6 +6426,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     } catch (_) {
     }
   }
+  async function useAppFirst(plat, kind) {
+    try {
+      const r = await platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ e: `${kind}-${plat}` }) });
+      return r.status === 200 && !!JSON.parse(r.body).ok;
+    } catch (_) {
+      return false;
+    }
+  }
   function useFullPing(plat) {
     try {
       const e = `lsfull-${plat}`, mark = usageDay() + "|" + e;
@@ -8062,7 +8071,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.24-1831",
+    version: "2026.12.24-1834",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

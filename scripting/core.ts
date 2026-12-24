@@ -5883,6 +5883,13 @@ export function useVerPing(plat: "s" | "g", ver: string): void {
     queueUse([e]);
   } catch (_) {}
 }
+/** 用量統計：這台的手機 App 裝好後第一次打開（new＝新裝的、was＝這項統計上線前就裝了的）。一台只送一次：送到了才回傳 true，沒送到的下次打開再送 */
+export async function useAppFirst(plat: "s" | "g", kind: "new" | "was"): Promise<boolean> {
+  try {
+    const r = await platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ e: `${kind}-${plat}` }) });
+    return r.status === 200 && !!JSON.parse(r.body).ok;
+  } catch (_) { return false; }
+}
 /** 用量統計：這台的瀏覽器暫存曾經存不下（空間滿了、整批清掉重存）。一天最多回報一次，只帶事件名稱 */
 export function useFullPing(plat: UsePlat): void {
   try {

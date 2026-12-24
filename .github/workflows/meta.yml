@@ -247,3 +247,11 @@ jobs:
         run: |
           git checkout -q -f "$GITHUB_SHA"
           node tools/todo.mjs "$RUNNER_TEMP/meta.json" || echo "待處理通知這次略過"
+      - name: iPhone 測試群組有幾個人（管理員專區「用量」用；只送數字給網頁伺服器，紀錄不印，見 tools/testers.mjs）
+        if: always()
+        env:
+          MAC_KEY: ${{ secrets.MAC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/testers.mjs || echo "測試人數這次略過"
