@@ -40,7 +40,25 @@ const okDev = (d) => typeof d === "string" && /^[A-Za-z0-9-]{16,64}$/.test(d);
 const cleanTitle = (t) => String(t || "").replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
 const udev = (uid) => "u_" + uid.slice(0, 40);
 
+/** 資料表的版本：直接從建表的程式算出來，所以改了下面任何一段（加欄位、加索引）版本就會變，不用另外記得改號碼 */
+let schemaMem = "";
+function schemaVer() {
+  if (schemaMem) return schemaMem;
+  const src = [schemaAll, monthInit, meetInit].map(String).join("\n");
+  let a = 0x811c9dc5, b = 5381;
+  for (let i = 0; i < src.length; i++) { const c = src.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = (Math.imul(b, 33) + c) | 0; }
+  return (schemaMem = `${src.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`);
+}
+/** 每次資料庫醒來都會跑（閒置十幾秒就會睡著，人少時幾乎每個請求都要醒一次）。以前每次都把全部欄位檢查一遍，一次讀 600 多列；
+ *  免費方案一天只能讀 500 萬列，所以檢查完記下版本，版本沒變就只讀這一列。全部做完才記，中途出錯或還有索引沒建好，下次照樣再檢查 */
 export function socialInit(sql) {
+  sql.exec("CREATE TABLE IF NOT EXISTS schema_ver (id INTEGER PRIMARY KEY, v TEXT NOT NULL)");
+  const now = schemaVer(), old = sql.exec("SELECT v FROM schema_ver WHERE id = 1").toArray()[0];
+  if (old && old.v === now) return;
+  if (schemaAll(sql)) sql.exec("INSERT OR REPLACE INTO schema_ver (id, v) VALUES (1, ?)", now);
+}
+/** 建表、補欄位、建索引（要能重複跑）。回 true = 全部都好了。新增建表的函式時，也要放進上面的 schemaVer */
+function schemaAll(sql) {
   // users.pub：1 = 個人頁公開；hidden：站長把這個帳號的個人頁藏起來。entries.priv：1 = 這一筆只有自己看得到
   sql.exec("CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, color TEXT NOT NULL DEFAULT 'blue', pub INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, named INTEGER NOT NULL DEFAULT 0)");
   sql.exec("CREATE TABLE IF NOT EXISTS entries (uid TEXT NOT NULL, k TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', s INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', sp INTEGER NOT NULL DEFAULT 0, seen TEXT NOT NULL DEFAULT '', priv INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (uid, k))");
@@ -181,8 +199,9 @@ export function socialInit(sql) {
   // 今天輪到的那個已經建好、還有別的沒建：一定是「一天建一個」那條路，今天不用再數一次列數（數一次就是整張表讀一遍）
   if (todo.length && !(todo.length < 3 && have.has(Object.keys(IDX)[day]))) {
     const cost = sql.exec("SELECT (SELECT COUNT(*) FROM entries) + 2 * (SELECT COUNT(*) FROM activity) AS c").toArray()[0].c;
-    Object.keys(IDX).forEach((n, i) => { if (!have.has(n) && (cost < 30000 || i === day)) sql.exec(`CREATE INDEX IF NOT EXISTS ${n} ON ${IDX[n]}`); });
+    Object.keys(IDX).forEach((n, i) => { if (!have.has(n) && (cost < 30000 || i === day)) { sql.exec(`CREATE INDEX IF NOT EXISTS ${n} ON ${IDX[n]}`); have.add(n); } });
   }
+  return Object.keys(IDX).every((n) => have.has(n));
 }
 
 /** 主動推一則（只有回覆、追蹤會推；推噓只記在通知頁）。對方沒開通知、沒登入裝置就什麼都不會發；推不出去不影響原本的操作。
