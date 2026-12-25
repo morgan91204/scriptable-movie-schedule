@@ -2165,18 +2165,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function foldFormatTitles(list) {
     const plain = {};
     list.forEach((m, i) => {
-      if (stripFormatWords(m.title) === m.title && plain[normTitle(m.title)] === void 0) plain[normTitle(m.title)] = i;
+      if (normTitle(hallTitle(m.title)) === normTitle(m.title) && plain[normTitle(m.title)] === void 0) plain[normTitle(m.title)] = i;
     });
     const into = list.map((m) => {
-      const t = stripFormatWords(m.title);
-      return t === m.title ? -1 : plain[normTitle(t)] ?? -1;
+      const t = normTitle(hallTitle(m.title));
+      return t === normTitle(m.title) ? -1 : plain[t] ?? -1;
     });
     if (!into.some((i) => i >= 0)) return list;
     const out = list.map((m, i) => into.indexOf(i) >= 0 ? { ...m, versions: m.versions.slice() } : m);
     list.forEach((m, i) => {
       if (into[i] < 0) return;
       const tgt = out[into[i]];
-      for (const v of m.versions || []) {
+      for (const v of formatLabels(m.title, m.versions || [])) {
         const same = tgt.versions.findIndex((x) => x.label === v.label);
         if (same < 0) tgt.versions.push(v);
         else tgt.versions[same] = { ...tgt.versions[same], times: Array.from(/* @__PURE__ */ new Set([...tgt.versions[same].times, ...v.times])).sort() };
@@ -2323,6 +2323,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return out;
   }
   function mergeChain(movies, extra2) {
+    const has = (t) => extra2.some((x) => normTitle(x.title) === normTitle(t));
+    if (movies.some((m) => !has(m.title) && has(hallTitle(m.title)))) {
+      const list = [];
+      for (const m of movies) {
+        const go = !has(m.title) && has(hallTitle(m.title)), x = go ? { ...m, title: hallTitle(m.title), versions: formatLabels(m.title, m.versions) } : m;
+        const at = list.findIndex((y) => normTitle(y.title) === normTitle(x.title));
+        if (at < 0) list.push(x);
+        else list[at] = { ...list[at], versions: [...list[at].versions, ...x.versions] };
+      }
+      movies = list;
+    }
     const out = movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
     for (const em of extra2) {
       let m = out.find((x) => normTitle(x.title) === normTitle(em.title));
@@ -4113,20 +4124,32 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const w = eventWordOf(title);
     return w ? versions.map((v) => ({ ...v, label: !v.label || v.label === "一般場" ? w : v.label.indexOf(w) >= 0 ? v.label : `${w} ${v.label}` })) : versions;
   };
-  var FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
-  var FORMAT_PAREN = new RegExp("\\s*[(（\\[【]\\s*" + FORMAT_WORD + "(?:[\\s\\-－&＆+＋、,，/／]*" + FORMAT_WORD + ")*\\s*[)）\\]】]\\s*$", "i");
-  var FORMAT_BARE = /[\s_＿\-－]*(?:2D|3D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+  var FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
+  var EGG = "彩蛋版?";
+  var FORMAT_IN = "[(（\\[【『]\\s*(?:" + FORMAT_WORD + "|" + EGG + ")(?:[\\s\\-－&＆+＋、,，/／]*(?:" + FORMAT_WORD + "|" + EGG + "))*\\s*[)）\\]】』]";
+  var FORMAT_PAREN = new RegExp("\\s*" + FORMAT_IN + "\\s*$", "i");
+  var FORMAT_HEAD = new RegExp("^\\s*" + FORMAT_IN + "\\s*", "i");
+  var FORMAT_BARE = /[\s_＿\-－]*(?:(?:REAL\s*D\s*)?3D|2D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+  var EGG_BARE = /[\s_＿\-－]*彩蛋版\s*$/;
   var stripFormatWords = memoStr(stripFormatRaw);
   function stripFormatRaw(title) {
     let t = String(title || "");
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const b = t;
-      t = t.replace(FORMAT_PAREN, "").replace(FORMAT_BARE, "");
+      t = t.replace(FORMAT_HEAD, "").replace(FORMAT_PAREN, "").replace(EGG_BARE, "").replace(FORMAT_BARE, "");
       if (t === b) break;
     }
     t = t.trim();
     return Array.from(t).length >= 2 ? t : String(title || "");
   }
+  var hallTitle = (title) => {
+    const t = stripFormatWords(title);
+    return t !== title && /彩蛋/.test(title) && !/彩蛋/.test(t) ? `${t} 彩蛋版` : t;
+  };
+  var formatLabels = (title, versions) => {
+    if (stripFormatWords(title) === title || !/INFINITY\s*VISION|[(（\[【]\s*IV(?![A-Z])/i.test(title)) return versions;
+    return versions.map((v) => /INFINITY\s*VISION|(?:^|[^A-Z])IV(?![A-Z])/i.test(v.label) ? v : { ...v, label: !v.label || v.label === "一般場" ? "INFINITY VISION" : `INFINITY VISION ${v.label}` });
+  };
   var sameMovieKey = (title) => normTitle(stripFormatWords(baseTitle(stripFormatWords(stripEventWords(title)))) || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
   function mergeSameMovies(list, idOf) {
     const groups = [];
@@ -4156,7 +4179,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (g.length === 1) return g[0];
       const plain = (m) => normTitle(m.title) === normTitle(baseTitle(m.title)) ? 0 : 1;
       const event = (m) => stripEventWords(m.title) === m.title ? 0 : 1;
-      const main = g.slice().sort((a, b) => (fwTo(a) ? 1 : 0) - (fwTo(b) ? 1 : 0) || event(a) - event(b) || plain(a) - plain(b) || b.cinemaCount - a.cinemaCount)[0];
+      const format = (m) => stripFormatWords(m.title) === m.title ? 0 : 1;
+      const main = g.slice().sort((a, b) => (fwTo(a) ? 1 : 0) - (fwTo(b) ? 1 : 0) || event(a) - event(b) || format(a) - format(b) || plain(a) - plain(b) || b.cinemaCount - a.cinemaCount)[0];
       const others = g.filter((m) => m !== main);
       const pick = (key) => main[key] || (others.find((o) => o[key]) || main)[key];
       const now = g.filter((m) => !m.comingSoon);
@@ -5737,7 +5761,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         if (d !== yest && dayTimes(ms)) reg[d] = true;
         if (lateTimes(ms).length) nights[d] = true;
       }
-      const vs = hitOf(sch[want]).flatMap((m) => normTitle(m.title) === normTitle(base.title) ? m.versions : eventLabels(m.title, m.versions));
+      const vs = hitOf(sch[want]).flatMap((m) => normTitle(m.title) === normTitle(base.title) ? m.versions : formatLabels(m.title, eventLabels(m.title, m.versions)));
       if (vs.length) add.push({ id, versions: vs });
     }
     const listed = (base.dates.length ? base.dates : pure ? [] : [base.date]).filter((d) => d >= today || more[d]), gone = {};
@@ -8710,7 +8734,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-1158",
+    version: "2026.12.25-1208",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

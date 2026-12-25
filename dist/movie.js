@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1158
+// @movie-schedule-app 電影行程 v2026.12.25-1208
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -72,15 +72,19 @@ var EVENT_WORD = "(?:海報特別場|粉絲特典場|海報場|特典場|特別�
 var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
 var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
 var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
-var FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
-var FORMAT_PAREN = new RegExp("\\s*[(（\\[【]\\s*" + FORMAT_WORD + "(?:[\\s\\-－&＆+＋、,，/／]*" + FORMAT_WORD + ")*\\s*[)）\\]】]\\s*$", "i");
-var FORMAT_BARE = /[\s_＿\-－]*(?:2D|3D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+var FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
+var EGG = "彩蛋版?";
+var FORMAT_IN = "[(（\\[【『]\\s*(?:" + FORMAT_WORD + "|" + EGG + ")(?:[\\s\\-－&＆+＋、,，/／]*(?:" + FORMAT_WORD + "|" + EGG + "))*\\s*[)）\\]】』]";
+var FORMAT_PAREN = new RegExp("\\s*" + FORMAT_IN + "\\s*$", "i");
+var FORMAT_HEAD = new RegExp("^\\s*" + FORMAT_IN + "\\s*", "i");
+var FORMAT_BARE = /[\s_＿\-－]*(?:(?:REAL\s*D\s*)?3D|2D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+var EGG_BARE = /[\s_＿\-－]*彩蛋版\s*$/;
 var stripFormatWords = memoStr(stripFormatRaw);
 function stripFormatRaw(title) {
   let t = String(title || "");
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const b = t;
-    t = t.replace(FORMAT_PAREN, "").replace(FORMAT_BARE, "");
+    t = t.replace(FORMAT_HEAD, "").replace(FORMAT_PAREN, "").replace(EGG_BARE, "").replace(FORMAT_BARE, "");
     if (t === b) break;
   }
   t = t.trim();
@@ -3661,7 +3665,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25q",
+    id: "2026-12-25r",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "手機 App 會自己換新版：有修正或小調整時，App 在背景下載，下次打開就換好，不用到商店更新。下載時頁籤列上方看得到進度，等不及可以按「現在換」。要先更新到這一版以後的 App 才會有" },
@@ -3689,6 +3693,7 @@ var CHANGELOG = [
       { kind: "better", text: "電影頁的「特別場」篩選也找得到海報場、特典場了，場次後面會標出來。跨年場、耶誕場也算" },
       { kind: "better", text: "修正：過了午夜才開演的場次（例如跨年夜 1/1 00:30）有的列在前一晚、有的列在隔天，有時兩天都有。現在一律列在前一晚，寫明「1/1（五）凌晨」，加入行程、分享、揪人看也寫實際的日期" },
       { kind: "better", text: "過了午夜打開，昨晚還沒開演的凌晨場也看得到，不會因為換日就不見" },
+      { kind: "better", text: "修正：《復仇者聯盟:末日崛起》的彩蛋版、INFINITY VISION、RealD 3D 在電影清單各列一筆，現在併成一部，各種場次都在同一個電影頁" },
       { kind: "better", text: "修正：「聖誕搶先場」被拆成「聖誕」和「搶先場」兩段，現在是一個完整的標籤" }
     ]
   },

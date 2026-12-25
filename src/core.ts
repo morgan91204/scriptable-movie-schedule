@@ -1127,14 +1127,14 @@ export async function chainAll(): Promise<Record<string, MultiDay> | null> {
  *  沒有另一筆的不改片名（片單、場次通那邊用的是原本的片名，改了反而對不上）；那種由 loadMovies 照 chainAlts 併進同一個電影頁 */
 export function foldFormatTitles(list: Movie[]): Movie[] {
   const plain: Record<string, number> = {};
-  list.forEach((m, i) => { if (stripFormatWords(m.title) === m.title && plain[normTitle(m.title)] === undefined) plain[normTitle(m.title)] = i; });
-  const into = list.map((m) => { const t = stripFormatWords(m.title); return t === m.title ? -1 : plain[normTitle(t)] ?? -1; });
+  list.forEach((m, i) => { if (normTitle(hallTitle(m.title)) === normTitle(m.title) && plain[normTitle(m.title)] === undefined) plain[normTitle(m.title)] = i; });
+  const into = list.map((m) => { const t = normTitle(hallTitle(m.title)); return t === normTitle(m.title) ? -1 : plain[t] ?? -1; });
   if (!into.some((i) => i >= 0)) return list;
   const out = list.map((m, i) => (into.indexOf(i) >= 0 ? { ...m, versions: m.versions.slice() } : m));
   list.forEach((m, i) => {
     if (into[i] < 0) return;
     const tgt = out[into[i]];
-    for (const v of m.versions || []) {
+    for (const v of formatLabels(m.title, m.versions || [])) {
       const same = tgt.versions.findIndex((x) => x.label === v.label);
       if (same < 0) tgt.versions.push(v);
       else tgt.versions[same] = { ...tgt.versions[same], times: Array.from(new Set([...tgt.versions[same].times, ...v.times])).sort() };
@@ -1276,6 +1276,17 @@ export function mergeOfficial(tw: Version[], off: Version[]): Version[] {
   return out;
 }
 function mergeChain(movies: Movie[], extra: Movie[]): Movie[] {
+  // 官網那份已經把只多了放映格式的片名併掉（foldFormatTitles）：場次通還分開列的跟著併，不然同一場會列兩次
+  const has = (t: string) => extra.some((x) => normTitle(x.title) === normTitle(t));
+  if (movies.some((m) => !has(m.title) && has(hallTitle(m.title)))) {
+    const list: Movie[] = [];
+    for (const m of movies) {
+      const go = !has(m.title) && has(hallTitle(m.title)), x = go ? { ...m, title: hallTitle(m.title), versions: formatLabels(m.title, m.versions) } : m;
+      const at = list.findIndex((y) => normTitle(y.title) === normTitle(x.title));
+      if (at < 0) list.push(x); else list[at] = { ...list[at], versions: [...list[at].versions, ...x.versions] };
+    }
+    movies = list;
+  }
   const out = movies.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
   for (const em of extra) {
     let m = out.find((x) => normTitle(x.title) === normTitle(em.title));
@@ -3222,16 +3233,27 @@ const eventLabels = (title: string, versions: Version[]): Version[] => {
 };
 /** 片名結尾標的放映格式（影廳認證、音效、座椅：「復仇者聯盟:末日崛起(INFINITY VISION)」「…2D」「…【IMAX 3D】」）：不是片名的一部分。
  *  括號裡要全部都是格式字才去掉；沒有括號的只認不會跟片名混淆的幾個。只用在清單併列和找片，不改片名鍵 */
-const FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
-const FORMAT_PAREN = new RegExp("\\s*[(（\\[【]\\s*" + FORMAT_WORD + "(?:[\\s\\-－&＆+＋、,，/／]*" + FORMAT_WORD + ")*\\s*[)）\\]】]\\s*$", "i");
-const FORMAT_BARE = /[\s_＿\-－]*(?:2D|3D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+const FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
+const EGG = "彩蛋版?"; // 《復仇者聯盟:末日崛起》2026-12-25 起一般場次也放片尾彩蛋的版本：跟原本是同一部片，但不是放映格式（數位、3D、INFINITY VISION 都有）
+const FORMAT_IN = "[(（\\[【『]\\s*(?:" + FORMAT_WORD + "|" + EGG + ")(?:[\\s\\-－&＆+＋、,，/／]*(?:" + FORMAT_WORD + "|" + EGG + "))*\\s*[)）\\]】』]";
+const FORMAT_PAREN = new RegExp("\\s*" + FORMAT_IN + "\\s*$", "i");
+const FORMAT_HEAD = new RegExp("^\\s*" + FORMAT_IN + "\\s*", "i"); // 寫在最前面的：「(INFINITY VISION)復仇者聯盟:末日崛起」
+const FORMAT_BARE = /[\s_＿\-－]*(?:(?:REAL\s*D\s*)?3D|2D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+const EGG_BARE = /[\s_＿\-－]*彩蛋版\s*$/;
 export const stripFormatWords = memoStr(stripFormatRaw);
 function stripFormatRaw(title: string): string {
   let t = String(title || "");
-  for (let i = 0; i < 3; i++) { const b = t; t = t.replace(FORMAT_PAREN, "").replace(FORMAT_BARE, ""); if (t === b) break; }
+  for (let i = 0; i < 4; i++) { const b = t; t = t.replace(FORMAT_HEAD, "").replace(FORMAT_PAREN, "").replace(EGG_BARE, "").replace(FORMAT_BARE, ""); if (t === b) break; }
   t = t.trim();
   return Array.from(t).length >= 2 ? t : String(title || "");
 }
+/** 一間影城的片單裡只去掉放映格式、留著「彩蛋版」：影城自己把兩種分開列時，看得出是哪一種（「…(INFINITY VISION彩蛋版)」→「… 彩蛋版」） */
+const hallTitle = (title: string): string => { const t = stripFormatWords(title); return t !== title && /彩蛋/.test(title) && !/彩蛋/.test(t) ? `${t} 彩蛋版` : t; };
+/** 片名標了 INFINITY VISION、版本標籤沒寫的：併進別的片名之前補到標籤上，才看得出是哪一種場次 */
+const formatLabels = (title: string, versions: Version[]): Version[] => {
+  if (stripFormatWords(title) === title || !/INFINITY\s*VISION|[(（\[【]\s*IV(?![A-Z])/i.test(title)) return versions;
+  return versions.map((v) => (/INFINITY\s*VISION|(?:^|[^A-Z])IV(?![A-Z])/i.test(v.label) ? v : { ...v, label: !v.label || v.label === "一般場" ? "INFINITY VISION" : `INFINITY VISION ${v.label}` }));
+};
 export const sameMovieKey = (title: string) => normTitle(stripFormatWords(baseTitle(stripFormatWords(stripEventWords(title)))) || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
 /** 場次通把各家戲院取的不同片名當成不同的片（沙丘／沙丘(重映版)／沙丘_經典重映、來自深淵的「神祕／神秘」）：
  *  去掉裝飾字後片名相同、片長也差不多（差 5 分鐘以內，或有一邊不知道）的併成一筆。
@@ -3264,7 +3286,8 @@ function mergeSameMovies(list: TwMovie[], idOf?: (m: TwMovie) => string): TwMovi
     // 代表：片名最單純的（跟去掉裝飾字後一樣的優先），再來是影城最多的
     const plain = (m: TwMovie) => (normTitle(m.title) === normTitle(baseTitle(m.title)) ? 0 : 1);
     const event = (m: TwMovie) => (stripEventWords(m.title) === m.title ? 0 : 1); // 「特別場-跑趴男孩」不當代表，用「跑趴男孩」
-    const main = g.slice().sort((a, b) => (fwTo(a) ? 1 : 0) - (fwTo(b) ? 1 : 0) || event(a) - event(b) || plain(a) - plain(b) || b.cinemaCount - a.cinemaCount)[0]; // 被合併掉的片名不當代表
+    const format = (m: TwMovie) => (stripFormatWords(m.title) === m.title ? 0 : 1); // 「…2D」「… 彩蛋版」也不當代表（影城數常比較多）：片名、評分、貼文都跟著原本那個片名
+    const main = g.slice().sort((a, b) => (fwTo(a) ? 1 : 0) - (fwTo(b) ? 1 : 0) || event(a) - event(b) || format(a) - format(b) || plain(a) - plain(b) || b.cinemaCount - a.cinemaCount)[0]; // 被合併掉的片名不當代表
     const others = g.filter((m) => m !== main);
     const pick = <K extends keyof TwMovie>(key: K): TwMovie[K] => (main[key] || (others.find((o) => o[key]) || main)[key]) as TwMovie[K];
     const now = g.filter((m) => !m.comingSoon);
@@ -4874,7 +4897,7 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
       if (d !== yest && dayTimes(ms)) reg[d] = true;
       if (lateTimes(ms).length) nights[d] = true;
     }
-    const vs = hitOf(sch[want]).flatMap((m) => (normTitle(m.title) === normTitle(base!.title) ? m.versions : eventLabels(m.title, m.versions))); // 官網也把特別場另列一個片名：標出來
+    const vs = hitOf(sch[want]).flatMap((m) => (normTitle(m.title) === normTitle(base!.title) ? m.versions : formatLabels(m.title, eventLabels(m.title, m.versions)))); // 官網也把特別場另列一個片名：標出來
     if (vs.length) add.push({ id, versions: vs });
   }
   // 場次通列的日期，官網卻沒有一般場次的：可能只是把前一晚的凌晨場記在這一天。伺服器抓好的那幾天逐間看過，真的沒有才拿掉；看不到的照留

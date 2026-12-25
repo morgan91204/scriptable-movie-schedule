@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-25q",
+    id: "2026-12-25r",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "手機 App 會自己換新版：有修正或小調整時，App 在背景下載，下次打開就換好，不用到商店更新。下載時頁籤列上方看得到進度，等不及可以按「現在換」。要先更新到這一版以後的 App 才會有" },
@@ -32,6 +32,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "電影頁的「特別場」篩選也找得到海報場、特典場了，場次後面會標出來。跨年場、耶誕場也算" },
       { kind: "better", text: "修正：過了午夜才開演的場次（例如跨年夜 1/1 00:30）有的列在前一晚、有的列在隔天，有時兩天都有。現在一律列在前一晚，寫明「1/1（五）凌晨」，加入行程、分享、揪人看也寫實際的日期" },
       { kind: "better", text: "過了午夜打開，昨晚還沒開演的凌晨場也看得到，不會因為換日就不見" },
+      { kind: "better", text: "修正：《復仇者聯盟:末日崛起》的彩蛋版、INFINITY VISION、RealD 3D 在電影清單各列一筆，現在併成一部，各種場次都在同一個電影頁" },
       { kind: "better", text: "修正：「聖誕搶先場」被拆成「聖誕」和「搶先場」兩段，現在是一個完整的標籤" },
     ],
   },
