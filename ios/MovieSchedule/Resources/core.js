@@ -32,6 +32,7 @@
     EXTRA: () => EXTRA,
     FEEDBACK_CATS: () => FEEDBACK_CATS,
     FEEDBACK_MAX: () => FEEDBACK_MAX,
+    FEEDBACK_MORE: () => FEEDBACK_MORE,
     FEEDBACK_STATUS: () => FEEDBACK_STATUS,
     FESTIVAL_INDEX_URL: () => FESTIVAL_INDEX_URL,
     FESTIVAL_URL: () => FESTIVAL_URL,
@@ -217,6 +218,7 @@
     feedbackHere: () => feedbackHere,
     feedbackLog: () => feedbackLog,
     feedbackMarkSeen: () => feedbackMarkSeen,
+    feedbackMore: () => feedbackMore,
     feedbackNewNow: () => feedbackNewNow,
     feedbackSent: () => feedbackSent,
     feedbackTime: () => feedbackTime,
@@ -453,6 +455,7 @@
     ratingsOfIdent: () => ratingsOfIdent,
     releaseLabel: () => releaseLabel,
     releaseOf: () => releaseOf,
+    replyFeedback: () => replyFeedback,
     reportGenres: () => reportGenres,
     reportNote: () => reportNote,
     reportShows: () => reportShows,
@@ -8375,6 +8378,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var voteNote = (title, id, v) => notePost("note-vote", title, { id, v }, "沒有送出，請稍後再試");
   var reportNote = (title, id, why) => notePost("report", title, { id, why }, "檢舉沒有送出，請稍後再試");
   var feedbackLog = (f) => Array.isArray(f.log) ? f.log : f.reply || f.status && f.status !== "new" ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
+  var FEEDBACK_MORE = 3;
+  function feedbackMore(f) {
+    const log = feedbackLog(f);
+    if (!log.some((e) => !e.by && e.text)) return "";
+    let n = 0;
+    for (let i = log.length - 1; i >= 0 && log[i].by; i--) n++;
+    return n < FEEDBACK_MORE && log.length < 30 ? "ok" : "wait";
+  }
   function feedbackTime(at) {
     const p = (n) => String(n).padStart(2, "0"), d = new Date(at + 8 * 36e5);
     return `${String(d.getUTCFullYear()) === todayTPE().slice(0, 4) ? "" : d.getUTCFullYear() + "/"}${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
@@ -8392,6 +8403,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   async function feedbackPost(path, body) {
     const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...signedIn() ? { token: accountToken() } : {}, ...body }) });
     if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
+    if (r.status !== 200 && path === "reply") {
+      let m = "";
+      try {
+        m = r.status === 404 || r.status === 409 ? JSON.parse(r.body).error : "";
+      } catch (_) {
+      }
+      throw new Error(m || "補充沒有送出，請稍後再試");
+    }
     if (r.status !== 200) throw new Error(path === "send" ? "回饋沒有送出，請稍後再試" : "回饋暫時讀不到");
     const list = JSON.parse(r.body).list || [];
     feedbackMem = { at: Date.now(), list };
@@ -8399,6 +8418,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return list;
   }
   var sendFeedback = (cat, text, plat, ver, os = "") => feedbackPost("send", { cat, text, plat, ver, ...os ? { os } : {} });
+  var replyFeedback = (id, text) => feedbackPost("reply", { id, text });
   function osDetect(h) {
     const ua = h.ua, two = (v) => (/^\d+(\.\d+)?/.exec(v) || [""])[0], pad = /iPad/.test(ua) || /Macintosh/.test(ua) && !!h.touch;
     if (pad || /iPhone|iPod/.test(ua)) {
@@ -8440,7 +8460,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var feedbackSent = () => cacheGet("feedback-mine.txt") === "1" || signedIn();
   function feedbackUnread(list) {
     const seen = Number(cacheGet("feedback-seen.txt")) || 0;
-    return list.filter((f) => feedbackLog(f).some((e) => e.at > seen)).length;
+    return list.filter((f) => feedbackLog(f).some((e) => !e.by && e.at > seen)).length;
   }
   var feedbackNewNow = () => feedbackMem ? feedbackUnread(feedbackMem.list) : 0;
   var feedbackHere = () => cacheGet("feedback-mine.txt") === "1";
@@ -8774,7 +8794,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-1421",
+    version: "2026.12.25-1455",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

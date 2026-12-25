@@ -32,7 +32,7 @@ const url = process.argv[2] || "http://localhost:8123/", shots = process.argv[3]
 for (const [w, h, dark] of [[390, 844, 0], [320, 640, 1], [1024, 800, 0]]) {
   const c = await b.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, colorScheme: dark ? "dark" : "light", userAgent: IP("18_7", "Mobile/15E148") }), sent = [];
   await c.addInitScript(() => {
-    const seen = Object.fromEntries(["badge", "box", "card", "fav", "fest", "invite", "less", "log", "month", "people", "record", "text", "time", "os"].map((k) => [k + "TourSeen", 1]));
+    const seen = Object.fromEntries(["badge", "box", "card", "fav", "fest", "invite", "less", "log", "month", "people", "record", "text", "time", "os", "fbr"].map((k) => [k + "TourSeen", 1]));
     if (!localStorage.getItem("movie-schedule:settings")) localStorage.setItem("movie-schedule:settings", JSON.stringify({ ...seen, installSeen: true, installOff: true, firstRunAsked: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true } }));
     window.__API_BASE = "https://movietimetw.com"; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "ios", Plugins: { Live: { os: async () => ({ v: "26.1" }), ready: async () => ({}), addListener() {} } } };
   });

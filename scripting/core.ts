@@ -61,6 +61,7 @@ export interface Settings {
   favorites: string[];
   plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記一筆用）；跟著帳號同步
   fbOsOff?: boolean; // 意見回饋不自動帶入系統版本
+  fbrTourSeen?: number; // 看過意見回饋「回覆」的示範了（每台裝置一次）
   osTourSeen?: number; // 看過意見回饋「系統版本」的示範了（每台裝置一次）
   afterOff?: boolean; // 關掉「看完後提醒記一筆」
   calPlain?: boolean; // 行事曆的行程名稱不加《》（預設加：《片名》）
@@ -7742,10 +7743,20 @@ export const reportNote = (title: string, id: number, why: string): Promise<Revi
 
 // ── 意見回饋：設定裡寫給站長（分類＋內容），站長在管理員專區回覆、標處理狀態；回覆顯示在同一頁。
 //    用裝置的匿名代號認人（跟評分同一組），不用登入、不用留聯絡方式。存在網頁版的伺服器，只有管理員看得到內容。
-export interface FeedbackStep { at: number; status: string; text: string }
+export interface FeedbackStep { at: number; status: string; text: string; by?: string /* "u" = 使用者自己的補充，沒有 = 站長 */ }
 export interface Feedback { id: string; cat: string; text: string; at: number; status: string; reply: string; rat: number; ver?: string; plat?: string; os?: string; log?: FeedbackStep[]; who?: string /* 管理員那一頁才有：送的人的暱稱 */; in?: number /* 管理員那一頁才有：1 = 有登入 */ }
 /** 處理紀錄（舊的在前）：站長每處理一次多一筆（時間、狀態、回覆） */
 export const feedbackLog = (f: Feedback): FeedbackStep[] => Array.isArray(f.log) ? f.log : (f.reply || (f.status && f.status !== "new")) ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
+/** 使用者可以接在站長的回覆後面補充：站長寫過回覆才行，每次站長處理後最多連續補充幾次（伺服器 web/push.js 的 fbMore 同一套）。
+ *  ok = 可以補充；wait = 補充滿了，等站長回覆；空的 = 站長還沒回覆過 */
+export const FEEDBACK_MORE = 3;
+export function feedbackMore(f: Feedback): "ok" | "wait" | "" {
+  const log = feedbackLog(f);
+  if (!log.some((e) => !e.by && e.text)) return "";
+  let n = 0;
+  for (let i = log.length - 1; i >= 0 && log[i].by; i--) n++;
+  return n < FEEDBACK_MORE && log.length < 30 ? "ok" : "wait";
+}
 /** 處理紀錄的時間：月／日 時:分（台灣時間；不是今年的加年份） */
 export function feedbackTime(at: number): string {
   const p = (n: number) => String(n).padStart(2, "0"), d = new Date(at + 8 * 3600e3);
@@ -7764,6 +7775,7 @@ let feedbackMem: { at: number; list: Feedback[] } | null = null;
 async function feedbackPost(path: string, body: Record<string, unknown>): Promise<Feedback[]> {
   const r = await platform().fetchText(`${siteApi()}/api/feedback/${path}`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), ...(signedIn() ? { token: accountToken!() } : {}), ...body }) });
   if (r.status === 429) throw new Error("今天送出的回饋已經到上限，明天再試");
+  if (r.status !== 200 && path === "reply") { let m = ""; try { m = r.status === 404 || r.status === 409 ? JSON.parse(r.body).error : ""; } catch (_) {} throw new Error(m || "補充沒有送出，請稍後再試"); }
   if (r.status !== 200) throw new Error(path === "send" ? "回饋沒有送出，請稍後再試" : "回饋暫時讀不到");
   const list = (JSON.parse(r.body).list || []) as Feedback[];
   feedbackMem = { at: Date.now(), list };
@@ -7772,6 +7784,8 @@ async function feedbackPost(path: string, body: Record<string, unknown>): Promis
 }
 /** 送出一則回饋；回傳這台裝置送過的全部（新的在前） */
 export const sendFeedback = (cat: string, text: string, plat: string, ver: string, os = ""): Promise<Feedback[]> => feedbackPost("send", { cat, text, plat, ver, ...(os ? { os } : {}) });
+/** 接在站長的回覆後面補充一筆；同樣的內容重送，伺服器只算一次 */
+export const replyFeedback = (id: string, text: string): Promise<Feedback[]> => feedbackPost("reply", { id, text });
 // ── 意見回饋附上的系統版本 ──
 // 存的寫法只用英數字：「iOS 26.1」「Android 16」「Windows 11」；結尾的 + 是「這一版以上，確切是哪一版問不到」
 /** 判斷用的線索：ua；touch = 有觸控（iPad 會自稱 Mac）；native = iPhone App 向系統問到的版本；chP／chV = Chrome 類瀏覽器給的系統名稱和版本；new26 = 有 iOS 26 才有的功能 */
@@ -7821,7 +7835,7 @@ export const feedbackSent = (): boolean => cacheGet("feedback-mine.txt") === "1"
 /** 有幾則有還沒看過的處理紀錄（狀態變了或有新回覆，時間比上次打開回饋頁晚） */
 export function feedbackUnread(list: Feedback[]): number {
   const seen = Number(cacheGet("feedback-seen.txt")) || 0;
-  return list.filter((f) => feedbackLog(f).some((e) => e.at > seen)).length;
+  return list.filter((f) => feedbackLog(f).some((e) => !e.by && e.at > seen)).length;
 }
 /** 手上已經讀到的回饋裡有幾則新回覆（不打伺服器；設定的小紅點用） */
 export const feedbackNewNow = (): number => (feedbackMem ? feedbackUnread(feedbackMem.list) : 0);

@@ -502,7 +502,10 @@ const okEmail = (e) => typeof e === "string" && e.length <= 120 && /^[^\s@,]+@[^
 const normEmail = (e) => String(e || "").trim().toLowerCase();
 const FB_CATS = ["bug", "data", "idea", "other"];
 const FB_STATUS = ["new", "doing", "done", "wont"];
-const FB_LOG_MAX = 20;
+const FB_LOG_MAX = 40; // 一則回饋最多幾筆紀錄（站長的處理＋使用者的補充）；最後 10 筆的位置留給站長
+const FB_MORE = 3, FB_MORE_DAY = 10; // 站長回覆後可以接著補充幾次；一台裝置一天最多補充幾次（src/core.ts 的 FEEDBACK_MORE 要一樣）
+/** 使用者現在可以補充嗎：站長寫過回覆，而且上一次站長處理之後補充還沒滿（log 裡 by = "u" 的是使用者寫的） */
+const fbMore = (log) => { let n = 0; for (let i = log.length - 1; i >= 0 && log[i].by; i--) n++; return n < FB_MORE && log.length < FB_LOG_MAX - 10 && log.some((e) => !e.by && e.text); };
 /** 一則回饋的處理紀錄（管理員每按一次多一筆：時間、狀態、回覆）。改版前的只有一個狀態和一則回覆：當成一筆 */
 const fbLog = (f) => Array.isArray(f.log) ? f.log : (f.reply || (f.status && f.status !== "new")) ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
 const FB_TEXT_MAX = 500, FB_PER_DAY = 5, FB_ALL_PER_DAY = 300, FB_KEEP = 2000;
@@ -1749,6 +1752,26 @@ export class PushHub {
         await this.state.storage.put("fn", n - cut);
       }
       await this.adminPush({ title: "新的意見回饋：" + ({ bug: "問題回報", data: "資料有誤", idea: "功能建議" }[b.cat] || "其他"), body: Array.from(text).slice(0, 100).join(""), tag: "admin:fb", url: "/?tab=adminfb&fb=" + id }).catch(() => 0);
+    } else if (path === "/feedback/reply") {
+      // 接在站長的回覆後面補充：只能回自己送的；沒收到回應再按一次（內容一樣）不會多一筆
+      const text = cleanText(b.text), id = String(b.id || "").slice(0, 40), n = Array.from(text).length;
+      if (!n || n > FB_TEXT_MAX) return json({ error: "bad request" }, 400);
+      const own = ids.indexOf(id) >= 0 || (uid && ((await this.state.storage.get("fu:" + uid)) || []).indexOf(id) >= 0);
+      const f = own ? await this.state.storage.get("f:" + id) : null;
+      if (!f) return json({ error: "這則回饋已經不在了" }, 404);
+      const log = fbLog(f).slice(), last = log[log.length - 1];
+      if (!(last && last.by && last.text === text)) {
+        if (!fbMore(log)) return json({ error: "等站長回覆後才能再補充" }, 409);
+        const day = new Date().toISOString().slice(0, 10), quota = (await this.state.storage.get("fq")) || {};
+        const q = quota.day === day ? quota : { day, all: 0, by: {} }, k = "r:" + d;
+        if ((q.by[k] || 0) >= FB_MORE_DAY || q.all >= FB_ALL_PER_DAY) return json({ error: "too many" }, 429);
+        q.by[k] = (q.by[k] || 0) + 1; q.all++;
+        if (f.status === "done") f.status = "new"; // 處理完的又有補充：回到待處理；「暫不處理」維持，只通知
+        log.push({ at: Math.max(Date.now(), last.at + 1), status: f.status, text, by: "u" });
+        f.log = log;
+        await this.state.storage.put({ ["f:" + id]: f, fq: q });
+        await this.adminPush({ title: "使用者補充了意見回饋", body: Array.from(text).slice(0, 100).join(""), tag: "admin:fb", url: "/?tab=adminfb&fb=" + id }).catch(() => 0);
+      }
     } else if (path !== "/feedback/mine") return json({ error: "not found" }, 404);
     let now = (await this.state.storage.get("fd:" + d)) || [];
     const mine = uid ? (await this.state.storage.get("fu:" + uid)) || [] : null;
@@ -1777,17 +1800,19 @@ export class PushHub {
         // 每按一次多一筆紀錄；unlog = 收回其中一筆。status、reply、rat 留著最新的那一筆（還沒更新的 App 照舊看得懂）
         let added = null;
         let log = fbLog(f).slice();
-        if (b.unlog !== undefined) log = log.filter((e) => e.at !== Number(b.unlog));
+        if (b.unlog !== undefined) log = log.filter((e) => e.by || e.at !== Number(b.unlog)); // 使用者寫的不能收回
         else {
           const reply = cleanText(typeof b.reply === "string" ? b.reply : "");
           if (Array.from(reply).length > FB_TEXT_MAX) return json({ error: "回覆最多 500 字" }, 400);
           const status = FB_STATUS.indexOf(b.status) >= 0 ? b.status : f.status;
+          // 正在寫回覆的時候對方又補充了：先看過再送，免得漏看就標成處理好了
+          if (b.last !== undefined && log.some((e) => e.by && e.at > Number(b.last))) return json({ error: "對方剛剛又補充了，返回再點進來看" }, 409);
           if (!reply && status === f.status) return json({ error: "狀態沒有變，也沒有寫回覆" }, 400);
           if (log.length >= FB_LOG_MAX) return json({ error: `一則回饋最多 ${FB_LOG_MAX} 筆紀錄，先收回幾筆` }, 400);
           log.push({ at: Math.max(Date.now(), (log.length ? log[log.length - 1].at : 0) + 1), status, text: reply });
           added = { status, text: reply };
         }
-        const last = log[log.length - 1], said = log.filter((e) => e.text).pop();
+        const last = log[log.length - 1], said = log.filter((e) => e.text && !e.by).pop();
         f.log = log; f.status = last ? last.status : "new"; f.reply = said ? said.text : ""; f.rat = last ? last.at : 0;
         await this.state.storage.put(key, f);
         if (added) push = await this.feedbackPush(f, added).catch(() => ({ sent: 0, held: 0 }));

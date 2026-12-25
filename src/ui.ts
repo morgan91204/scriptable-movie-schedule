@@ -1283,6 +1283,11 @@ button.fr:active{opacity:.6}
 .fb-step.doing .fb-sh b{color:var(--orange-t)}.fb-step.done .fb-sh b{color:var(--green-t)}
 @media(prefers-color-scheme:dark){.fb-step.doing .fb-sh b{color:#ffb340}.fb-step.done .fb-sh b{color:#30d158}}
 .fb-say{margin-top:4px;padding:9px 12px;border-radius:10px;background:var(--chip);font-size:var(--t-sub);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.fb-step.me .fb-say{background:rgba(var(--accent-rgb),.13)}
+.fb-re{display:flex;align-items:center;justify-content:center;min-height:calc(36px*var(--fb));margin-top:12px;padding:0 18px;border-radius:999px;background:rgba(var(--accent-rgb),.13);color:var(--accent);font-size:var(--t-sub2);font-weight:600}
+.fb-wait{margin-top:10px;font-size:var(--t-foot);color:var(--fg2)}
+.fs1 .fb-sh{flex-wrap:wrap;gap:0 8px}.fb-sh>*{white-space:nowrap}
+.nt-form.fbr>.fb-area{margin-top:0}.nt-form.fbr{padding-top:var(--inset);padding-bottom:var(--inset)}.fbr-why{margin:8px 0 0;padding:0}
 .fb-undo{margin-left:auto;display:flex;align-items:center;justify-content:center;font-size:var(--t-foot);padding:2px 10px;border-radius:999px;background:var(--chip);color:var(--danger,#ff453a)}
 /* 頭像放在哪裡都要一樣高：有大頭貼的頭像用自己專屬的 class（hasph），不可以跟別的元件共用名稱——原本叫 ph，撞到貼文照片格的 .ph（上面多 10px 外距），有照片的頭像就比別人低一截。
    另外頭像不靠文字基準線對齊（裡面沒有字時基準線在最下面）：自己貼齊上緣，包著它的按鈕用 flex 置中 */
