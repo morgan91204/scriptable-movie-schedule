@@ -120,21 +120,32 @@ class GlassTabsPlugin: CAPPlugin, CAPBridgedPlugin {
         let key = [text, photo, ring ? "1" : "0", back, ink].joined(separator: "|")
         guard key != faceKey else { return }
         faceKey = key
-        let draw = { [weak tab] (picture: UIImage?) in
-            let image = Self.drawFace(text: text, back: Self.color(back) ?? .systemGray, ink: Self.color(ink) ?? .white, photo: picture, ring: ring)
+        let draw = { [weak tab] (picture: UIImage?, word: String) in
+            let image = Self.drawFace(text: word, back: Self.color(back) ?? .systemGray, ink: Self.color(ink) ?? .white, photo: picture, ring: ring)
             tab?.image = image
             tab?.selectedImage = image
         }
-        draw(photos[photo])
-        guard photos[photo] == nil, let url = URL(string: photo), url.scheme == "https", url.host == "i.ibb.co" else { return }
+        if let picture = photos[photo] { draw(picture, ""); return }
+        guard let url = Self.photoURL(photo) else { draw(nil, text); return }
+        // 跟網頁的頭像一樣：照片下載時先放素色的圓，拿不到才顯示表情符號
+        draw(nil, "")
         URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
-            guard let data = data, let picture = UIImage(data: data) else { return }
+            let picture = data.flatMap { UIImage(data: $0) }
             DispatchQueue.main.async {
                 guard let self = self else { return }
-                self.photos[photo] = picture
-                if self.faceKey == key { draw(picture) }
+                if let picture = picture { self.photos[photo] = picture }
+                guard self.faceKey == key else { return }
+                draw(picture, text)
+                if picture == nil { self.faceKey = "" } // 沒下載成功：下次網頁再傳來時重試
             }
         }.resume()
+    }
+
+    /// 只下載大頭貼：網頁給的是自己網站轉送的 /img/…（src/ui.ts 的 viaSite、web/worker.js 的 userImg），直接給 ImgBB 的網址也收
+    private static func photoURL(_ text: String) -> URL? {
+        guard let url = URL(string: text), url.scheme == "https" else { return nil }
+        if url.host == "i.ibb.co" { return url }
+        return url.host == "movietimetw.com" && url.path.hasPrefix("/img/") ? url : nil
     }
 
     private static func drawFace(text: String, back: UIColor, ink: UIColor, photo: UIImage?, ring: Bool) -> UIImage {

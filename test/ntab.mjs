@@ -1,6 +1,7 @@
 // 系統頁籤列（iPhone App）的網頁這一端：假裝有 GlassTabs 外掛，看它在各種畫面收到的指令對不對。
 // 用法：先開一個伺服器放 web/public（預設 http://localhost:8123），再 node test/ntab.mjs [網址]
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const url = process.argv[2] || "http://localhost:8123/";
 const b = await chromium.launch();
@@ -55,4 +56,15 @@ await p.emulateMedia({ colorScheme: "light" }); const t0 = s && s.tint; s = awai
 const n1 = await p.evaluate(() => window.__log.length); await p.evaluate(async () => { for (let i = 0; i < 20; i++) { window.scrollTo(0, i * 40); await new Promise((r) => setTimeout(r, 30)); } }); await p.waitForTimeout(300);
 ok("捲動時不重複傳", (await p.evaluate(() => window.__log.length)) - n1 <= 1);
 ok("沒有程式錯誤", !errs.length, errs.join(" | "));
+// 有大頭貼的人：傳給系統頁籤列的照片網址，Swift 那一端要肯下載（以前只收 ImgBB 的，網頁給的是 /img/ 轉送的，結果一直是表情符號）
+{
+  await c.addInitScript(() => { const t = "t".repeat(40); localStorage.setItem("ms:sync-token", t); localStorage.setItem("ms:me-last", JSON.stringify({ acct: t.slice(-16), user: { name: "小美", color: "blue", emoji: "🎬", ph: "https://i.ibb.co/abcd123/me.jpg", pub: true } })); });
+  const px = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await c.route((u) => u.pathname.startsWith("/img/"), (r) => r.fulfill({ headers: cors, contentType: "image/png", body: px }));
+  await p.goto(url); s = await until((x) => x.show && x.face && x.face.photo, 15000);
+  const photo = s && s.face.photo, swift = readFileSync(new URL("../ios-app/ios/App/App/GlassTabsPlugin.swift", import.meta.url), "utf8");
+  ok("大頭貼有傳給系統頁籤列", photo === "https://movietimetw.com/img/abcd123/me.jpg", JSON.stringify(await last()));
+  const rule = /private static func photoURL[\s\S]*?\n    }/.exec(swift), u = new URL(photo || "https://x.invalid/");
+  ok("Swift 那一端收這個網址", !!rule && rule[0].includes(`url.host == "${u.host}"`) && rule[0].includes(`hasPrefix("/${u.pathname.split("/")[1]}/")`), photo);
+}
 await b.close(); console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);
