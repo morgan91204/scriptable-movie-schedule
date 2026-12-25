@@ -8233,8 +8233,8 @@ class App {
     const has = (id: string) => langs.some((x) => x.id === id), now = wall.find((x) => x.p === g.img);
     if (st.lang !== "all" && !has(st.lang)) st.lang = now ? now.g : has("zh-TW") ? "zh-TW" : has("zh") ? "zh" : "all";
     const show = wall.filter((x) => st.lang === "all" || x.g === st.lang);
-    const set = async (img: string) => {
-      try { await social("gift-admin-img", { id: g.id, img, imdb }); g.img = img; this.giftMem = null; await this.ui.toast(img ? "已換圖" : "已改成不配圖"); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    const set = async (img: string, cmp = false) => { // cmp = 從並排比較那一頁按的：連那一頁一起關
+      try { await social("gift-admin-img", { id: g.id, img, imdb }); g.img = img; this.giftMem = null; await this.ui.toast(img ? "已換圖" : "已改成不配圖"); if (cmp) this.stack.pop(); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     const cur = giftImg(g.img, "w342"), big = giftImg(g.img, "w780");
     return (
@@ -8262,13 +8262,24 @@ class App {
           ) : null}
         </div>
         {wall.length ? (
-          <Section hint="點一張就會換上去。上傳的照片會算在這筆特典主人的名下，不分享給別人。">
+          <Section hint={(cur ? "點一張先跟現在的圖並排比較，確定了才換。" : "點一張就會換上去。") + "上傳的照片會直接換上去，算在這筆特典主人的名下，不分享給別人。"}>
             <div class="gw">
-              {show.map((x) => <button class={"gw-i" + (x.b ? " bg" : "") + (x.p === g.img ? " on" : "")} onTap={() => set(x.p)} aria-label={x.b ? "換成這張背景圖" : "換成這張海報"}><img src={giftImg(x.p, x.b ? "w500" : "w342")} alt="" loading="lazy" /></button>).join("")}
+              {show.map((x) => <button class={"gw-i" + (x.b ? " bg" : "") + (x.p === g.img ? " on" : "")} onTap={() => { if (x.p === g.img) return; return cur ? this.go(() => this.adminGiftCmpView(big, x, () => set(x.p, true))) : set(x.p); }} aria-label={x.b ? "選這張背景圖" : "選這張海報"}><img src={giftImg(x.p, x.b ? "w500" : "w342")} alt="" loading="lazy" /></button>).join("")}
             </div>
           </Section>
         ) : <Note text={err || (!imdb ? "認不出這部片是資料庫裡的哪一部，沒辦法列出 TMDB 的圖；可以上傳照片。" : "這部片在 TMDB 上還沒有圖；可以上傳照片。")} />}
         {g.img ? <Section><Item danger icon="🚫" title="改成不配圖" chevron={false} onTap={() => set("")} /></Section> : null}
+      </Page>
+    );
+  }
+  /** 換圖前先並排比較：左邊現在的圖、右邊要換上去的；點任一張看大圖（可以上一張／下一張切換著看） */
+  adminGiftCmpView(old: string, x: WallPoster, ok: () => Promise<void>): string {
+    const urls = [old, giftImg(x.p, "w780")];
+    return (
+      <Page title="比較" noTabs onBack={() => this.back()} right={<button class="bar-save" onTap={ok}>換成這張</button>}>
+        <div class="ag-cmp">
+          {urls.map((u, i) => <button aria-label={i ? "放大要換上去的圖" : "放大現在的圖"} onTap={() => this.go(() => this.photoView(urls, i, true))}><b>{i ? "換成" : "現在的圖"}</b><img src={u} alt="" /></button>).join("")}
+        </div>
       </Page>
     );
   }
