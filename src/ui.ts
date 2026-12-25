@@ -790,7 +790,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .up-rep{margin-left:8px;font-style:normal;font-size:var(--t-cap);font-weight:600;color:var(--red,#ff3b30)}
 .rl{padding:0 var(--inset) 12px}
 .rl-sub{margin-top:10px;font-size:var(--t-cap);font-weight:600;color:var(--fg2)}
-.rl-strip{display:flex;gap:10px;margin:8px calc(-1 * var(--inset)) 0;padding:0 var(--inset);overflow-x:auto;scrollbar-width:none}
+.rl-strip{display:flex;align-items:flex-start;gap:10px;margin:8px calc(-1 * var(--inset)) 0;padding:0 var(--inset);overflow-x:auto;scrollbar-width:none}
 .rl-strip::-webkit-scrollbar{display:none}
 .rl-f{flex:none;width:92px;text-align:left;color:var(--fg)}
 .rl-p{display:block;position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--chip)}
