@@ -181,7 +181,7 @@ async function tixi(host) {
         const lang = TIXI_LANG[(/-(中|英|日|韓|台)[文語]?\s*$/.exec(sp) || [])[1]] || "";
         const hall = (/^\s*([^<]{1,10}廳)/.exec(text(room.split("<span")[0])) || [])[1] || "";
         const lab = withHall(hall, [fmt === "2D" ? "數位" : fmt || (pre ? "數位" : ""), lang || (pre ? TIXI_LANG[pre[2]] : "")].filter(Boolean).join(" ") || "一般場");
-        // 凌晨場（隔天 00:50）跟開眼一樣放在前一個營業日（這一頁的日期），App 對開眼的戲院照這個規則顯示（lateOnOwnDate）
+        // 凌晨場（隔天 00:50）跟開眼一樣放在前一個營業日（這一頁的日期），App 一律這樣顯示（src/core.ts 的 lateHome）
         for (const t of room.matchAll(/SetCorp\('\d{4}\/\d\d\/\d\d (\d\d:\d\d)/g)) add(schedules, d, title, runtime, rating, lab, t[1]);
       }
     }
@@ -193,7 +193,7 @@ const PAGE_RATING = [[/普遍/, "普遍級"], [/保護/, "保護級"], [/12/, "�
 const ratingOf = (t) => (PAGE_RATING.find(([re]) => re.test(t || "")) || [])[1] || "";
 const nextDay = (d) => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
 /** 美麗華：一部片一塊，每天每個廳一組（「中文(CHI)」「IMAX」「Dolby Cinema」，跟場次通的寫法一樣）。
- *  凌晨場排在前一天那一組的最後：場次通的影城凌晨場放在實際日期（lateOnOwnDate），這裡跟著移到隔天 */
+ *  凌晨場排在前一天那一組的最後：場次通的影城在這份檔裡凌晨場一律記實際日期，這裡移到隔天；App 讀的時候再統一放回前一晚（src/core.ts 的 lateHome） */
 async function miramar(url) {
   const html = await get(url);
   const schedules = {};

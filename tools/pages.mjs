@@ -118,12 +118,15 @@ const idOf = async (title) => {
 };
 const firstDay = {}; // IMDb 編號 → 最早有場次的那一天
 const at = new Map(); // IMDb 編號 → Map(影城代號 → Set(特殊廳))
+const nightOnly = new Set(); // 「編號|影城|日期」：那天只有凌晨場，寫實際日期「1/1 凌晨」
 const later = new Map(); // 這幾天沒有、之後才有場次的：IMDb 編號 → Map(影城代號 → 第一天)
 for (const [cid, v] of Object.entries(sched)) {
   const c = C.get(core.cinemaNowId(cid));
   if (!c) continue;
   const seen = new Set();
-  for (const [day, list0] of Object.entries(v.schedules || {})) {
+  // 凌晨場跟 App 一樣算前一晚的（官網那份 at- 以外的影城記在實際日期）
+  const days = (off && off.cinemas && off.cinemas[cid]) || cid.startsWith("at-") ? v.schedules || {} : core.lateHome(v.schedules || {});
+  for (const [day, list0] of Object.entries(days)) {
     const list = core.splitMono(list0);
     if (day < today) continue;
     for (const x of list || []) {
@@ -133,7 +136,7 @@ for (const [cid, v] of Object.entries(sched)) {
         if (!id) continue;
         if (!later.has(id)) later.set(id, new Map());
         const l = later.get(id);
-        if (!l.has(c.id) || l.get(c.id) > day) l.set(c.id, day);
+        if (!l.has(c.id) || l.get(c.id) > day) { l.set(c.id, day); if ((x.versions || []).every((ver) => ver.times.every(core.isLate))) nightOnly.add(`${id}|${c.id}|${day}`); else nightOnly.delete(`${id}|${c.id}|${day}`); }
         continue;
       }
       seen.add(id || x.title);
@@ -226,17 +229,17 @@ for (const f of Object.values(F)) {
   const fm = has ? FMT.filter((k) => all.has(k)) : [];
   const [w1, w2] = when(f);
   // 這幾天沒有、之後才有的（專題放映、預售）：寫每一間從哪一天開始
-  const next = has || /^(off|gone)$/.test(f.st) ? [] : [...(later.get(f.id) || new Map())].map(([cid, day]) => ({ c: C.get(cid), day })).sort((a, b) => a.day.localeCompare(b.day) || cityNo(a.c.city) - cityNo(b.c.city));
+  const next = has || /^(off|gone)$/.test(f.st) ? [] : [...(later.get(f.id) || new Map())].map(([cid, day]) => ({ c: C.get(cid), day, on: nightOnly.has(`${f.id}|${cid}|${day}`) ? core.nightShort(day) : core.mdY(day) })).sort((a, b) => a.day.localeCompare(b.day) || cityNo(a.c.city) - cityNo(b.c.city));
   const li = (x, sub) => `<li><a href="/cinema/${esc(x.c.id)}">${esc(x.c.name)}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</a></li>`;
   const byCity = new Map();
   if (has) for (const x of where) { if (!byCity.has(x.c.city)) byCity.set(x.c.city, []); byCity.get(x.c.city).push(x); }
   const title = has ? `《${f.title}》哪些影城有演${fm.length ? `、哪裡有 ${fm.slice(0, 2).join("、")}` : ""}` : f.st === "soon" ? `《${f.title}》${w1 === "即將上映" ? "上映日、介紹" : `${w1}・介紹`}` : `《${f.title}》介紹、評分`;
-  const desc = [w1, w2, meta(f), has ? `${where.length} 間影城有場次${fm.length ? `，特殊廳有 ${fm.join("、")}` : ""}` : next.length ? `${next[0].c.name} ${core.mdY(next[0].day)} 起有場次` : "", ...f.ra.map((x) => x.join(" "))].filter(Boolean).join("・") + "。" + (has ? "看哪幾間有演，再挑時間加入行事曆。" : f.st === "soon" ? "上映日、類別、演員，開放場次時可以通知你。" : "評分、片友的貼文都在片刻。");
+  const desc = [w1, w2, meta(f), has ? `${where.length} 間影城有場次${fm.length ? `，特殊廳有 ${fm.join("、")}` : ""}` : next.length ? `${next[0].c.name} ${next[0].on} 起有場次` : "", ...f.ra.map((x) => x.join(" "))].filter(Boolean).join("・") + "。" + (has ? "看哪幾間有演，再挑時間加入行事曆。" : f.st === "soon" ? "上映日、類別、演員，開放場次時可以通知你。" : "評分、片友的貼文都在片刻。");
   const body = `<div class="card top">${poster(f)}<div><h1>${esc(f.title)}</h1>${f.en && f.en !== f.title ? `<p class="sub">${esc(f.en)}</p>` : ""}${f.g.length ? `<p class="sub">${esc(f.g.join("、"))}</p>` : ""}${f.rt || f.rs ? `<p class="sub">${esc([f.rt, f.rs].filter(Boolean).join("｜"))}</p>` : ""}<p class="sub">${esc([w1, w2].filter(Boolean).join("｜"))}</p></div></div>
 <a class="btn" href="${appFilm(f)}">${has || next.length ? "看幾點有場" : "在片刻看這部片"}</a>
 ${f.ra.length ? sec("評分", f.ra.map((x) => `<div class="row"><span>${x[0]}</span><span>${x[1]}</span></div>`).join("")) : ""}
 ${fm.length ? sec("特殊廳", fm.map((k) => { const l = where.filter((x) => x.fm.has(k)); return `<details><summary><b>${esc(k)}</b><span class="sub">${l.length} 間</span></summary><ul>${l.map((x) => li(x, x.c.city)).join("")}</ul></details>`; }).join("")) : ""}
-${has ? sec(`有場次的影城（${where.length} 間）`, [...byCity].map(([city, l]) => `<details${byCity.size === 1 ? " open" : ""}><summary><b>${esc(city || "其他")}</b><span class="sub">${l.length} 間</span></summary><ul>${l.map((x) => li(x, fmtSort(x.fm).join("、"))).join("")}</ul></details>`).join(""), `${md} 起 ${DAYS} 天內有場次的影城。`) : next.length ? sec("接下來有場次的影城", next.map((x) => `<a class="row" href="/cinema/${esc(x.c.id)}">${esc(x.c.name)}<span class="sub">${core.mdY(x.day)} 起</span></a>`).join("")) : f.st === "soon" ? `<p class="hint">還沒開放場次。</p>` : ""}
+${has ? sec(`有場次的影城（${where.length} 間）`, [...byCity].map(([city, l]) => `<details${byCity.size === 1 ? " open" : ""}><summary><b>${esc(city || "其他")}</b><span class="sub">${l.length} 間</span></summary><ul>${l.map((x) => li(x, fmtSort(x.fm).join("、"))).join("")}</ul></details>`).join(""), `${md} 起 ${DAYS} 天內有場次的影城。`) : next.length ? sec("接下來有場次的影城", next.map((x) => `<a class="row" href="/cinema/${esc(x.c.id)}">${esc(x.c.name)}<span class="sub">${x.on} 起</span></a>`).join("")) : f.st === "soon" ? `<p class="hint">還沒開放場次。</p>` : ""}
 ${f.t ? sec("劇情簡介", `<p class="tx">${esc(f.t)}</p>`) : ""}
 ${f.d || f.c ? sec("演職員", [["導演", f.d], ["演員", f.c]].filter((x) => x[1]).map((x) => `<div class="tx" style="padding-bottom:${x[0] === "導演" && f.c ? 0 : 14}px"><p class="sub">${x[0]}</p><p>${esc(x[1])}</p></div>`).join("")) : ""}`;
   out.set(`m/${f.id}.html`, page({ url: `/movie/${f.id}`, title, desc: cut(desc, 150), img: ogOf("m", f.id), body, noindex: f.st === "gone" }));

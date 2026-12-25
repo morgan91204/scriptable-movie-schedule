@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-25m",
+    id: "2026-12-25n",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
@@ -25,6 +25,8 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "修正：通知頁有好幾則新通知時，底色之間會露出白色缺角，現在連成一整片" },
       { kind: "new", text: "知道哪一場是海報場、特典場這類特別場，可以回報了：在場次右邊按「回報」，點那幾場、選「這是特別場」和種類，也可以自己填名稱。確認後，大家都會在那一場看到標籤" },
       { kind: "better", text: "電影頁的「特別場」篩選也找得到海報場、特典場了，場次後面會標出來。跨年場、耶誕場也算" },
+      { kind: "better", text: "修正：過了午夜才開演的場次（例如跨年夜 1/1 00:30）有的列在前一晚、有的列在隔天，有時兩天都有。現在一律列在前一晚，寫明「1/1（五）凌晨」，加入行程、分享、揪人看也寫實際的日期" },
+      { kind: "better", text: "過了午夜打開，昨晚還沒開演的凌晨場也看得到，不會因為換日就不見" },
       { kind: "better", text: "修正：「聖誕搶先場」被拆成「聖誕」和「搶先場」兩段，現在是一個完整的標籤" },
     ],
   },
