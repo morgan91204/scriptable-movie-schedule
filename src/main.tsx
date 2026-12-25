@@ -714,20 +714,25 @@ class App {
 
     let lastView: View | null = null;
     let lastDepth = 0;
+    const PEEL = IS_WEB && !!(globalThis as any).__shell && !(globalThis as any).__droid; // iPhone App 的返回手勢：留著上一頁的畫面
+    let prior: { top: View; under: View } | null = null; // 留著的是哪一頁（under）、從哪一頁（top）滑回去
     const savedY = new Map<View, number>(); // 每一頁離開時的捲動位置，返回時還原
     while (!this.ui.closed) {
       const view = this.stack[this.stack.length - 1];
       const depth = this.stack.length;
       const same = view === lastView; // 同一頁重繪（例如切換廣告時間）：不顯示讀取中、不捲回頂端
       const back = !same && depth < lastDepth;
+      // 用手勢滑回來的：畫面上已經放著那一頁，不畫「讀取中」（1.5 秒還沒好才畫）
+      const peeled = PEEL && back && !!prior && prior.under === view && (await this.ui.peeled().catch(() => false));
+      if (PEEL && !same) prior = lastView && depth === lastDepth + 1 && this.stack[depth - 2] === lastView && (await this.ui.keep().catch(() => false)) ? { top: view, under: lastView } : null;
       this.ui.begin();
       this.pageRoute = ""; // 這一頁畫的時候自己填（能開回來的頁：跟分享連結一樣的參數）
       const job = foregroundTask(Promise.resolve().then(() => view())); // 使用者在等：背景預抓暫停
       job.catch(() => {});
       // 超過 0.2 秒還沒好才顯示「讀取中」，避免快速操作時畫面閃一下
-      const quick = await Promise.race([job.then(() => true, () => true), sleep(200).then(() => false)]);
+      const quick = await Promise.race([job.then(() => true, () => true), sleep(peeled ? 1500 : 200).then(() => false)]);
       // 同一頁重新讀（換日期、換篩選、換分頁）：頁面留著，只把會變的那一塊換成骨架；換到別頁才顯示整頁的場記板
-      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>); }
+      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; this.ui.peek = false; await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>); }
       this.loadingText = "讀取中…";
       let html: string;
     try {
@@ -781,6 +786,7 @@ class App {
       for (const p of late) p.then(repaint, repaint);
       this.ui.route = `${this.tab}|${depth > 1 ? this.pageRoute || "?" + depth : ""}`; // "?n" = 開不回來的頁（換新版後退回這個頁籤的第一頁）
       this.ui.hold = this.holds.some((h) => this.stack.indexOf(h.page) >= 0 && h.on());
+      this.ui.peek = !!prior && prior.top === view && this.stack[this.stack.length - 2] === prior.under;
       this.badgeDue();
       const hit = await this.ui.show(html, scrollTo);
       clicked = true;
@@ -7448,7 +7454,7 @@ class App {
     ].sort((x, y) => y.at - x.at);
     const week = Date.now() - 7 * 86400e3;
     const fresh = rows.filter((r) => r.fresh), recent = rows.filter((r) => !r.fresh && r.at >= week), older = rows.filter((r) => !r.fresh && r.at < week);
-    const part = (title: string, list: typeof rows) => (list.length ? <Section title={title}><div class="ac-list">{list.map((r) => r.html)}</div></Section> : null);
+    const part = (title: string, list: typeof rows) => (list.length ? <Section title={title}>{list.map((r) => r.html)}</Section> : null);
     const st = this.pushSt;
     return (
       <Page title="通知" onBack={() => this.back()}>

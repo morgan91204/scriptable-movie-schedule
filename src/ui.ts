@@ -33,6 +33,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
 html.boxed,html.boxed body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.boxed #root{position:relative;height:100%;overflow-x:hidden;overflow-y:auto}
 html.boxed .page{min-height:100%}
+/* 返回手勢（iPhone App）：上一頁墊在 #root 下面；移動的是標題列和內容，頁籤列留在原地 */
+.under{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--bg);will-change:transform}
+.under-dim{position:fixed;inset:0;background:#000;opacity:.12}
+html.peel #root{z-index:1;overflow-y:hidden}
+html.peel #root .content{background:var(--bg);box-shadow:-6px 0 18px rgba(0,0,0,.14)}
+html.peel #root .bar{background:linear-gradient(var(--bar),var(--bar)),var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.boxed:has(.mb-full) #root{overscroll-behavior-y:none}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
  background:var(--bar);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
@@ -1997,9 +2003,9 @@ button.fr:active{opacity:.6}
 .fd-note span{flex:1;min-width:0}
 .fd-note i{flex:none;font-style:normal;font-size:var(--t-foot)}
 .fd-note:active{opacity:.6}
-.ac-list{padding:4px var(--inset) 8px}
-.ac{display:flex;align-items:center;gap:10px;padding:10px 0}
-.ac.fresh{margin:0 -8px;padding:10px 8px;border-radius:12px;background:rgba(var(--accent-rgb),.1)}
+/* 通知頁：每一則左右都到卡片邊緣，還沒看過的淡底才會連成一整片（圓角只由卡片 .group 裁），不要各自加圓角、外距 */
+.ac{display:flex;align-items:center;gap:10px;padding:12px var(--inset)}
+.ac.fresh{background:rgba(var(--accent-rgb),.1)}
 .ac-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0;text-align:left;color:var(--fg)}
 .ac-av{position:relative;flex:none;width:44px;height:44px}
 .ac-av>.av{width:44px;height:44px;font-size:20px}
@@ -2928,17 +2934,18 @@ document.addEventListener('scroll',function(){movedAt=Date.now();},{passive:true
 ['touchstart','touchend','touchcancel'].forEach(function(n){document.addEventListener(n,function(e){fingers=e.touches?e.touches.length:0;
   // 手指一碰到橫排，就把還沒載入的圖先載好，滑過去才不會一張一張冒出來
   if(n==='touchstart'&&e.target.closest){var w=e.target.closest('.hwk-row');if(w)w.querySelectorAll('img[loading=lazy]').forEach(function(i){i.loading='eager';});}},{passive:true,capture:true});});
-function softWait(){return (fingers>0||Date.now()-movedAt<160)&&Date.now()-softAt<1500;}
+function softWait(){return !!peel||(fingers>0||Date.now()-movedAt<160)&&Date.now()-softAt<1500;}
 function softGo(){softT=0;if(softHeld===null)return;if(!window.__pending){softHeld=null;return;}if(softWait()){softT=setTimeout(softGo,80);return;}var h=softHeld;softHeld=null;window.__render(h,-1,2);}
 window.__render=function(html,to,soft){
   if(soft===1){if(softHeld===null)softAt=Date.now();if(softWait()){softHeld=html;if(!softT)softT=setTimeout(softGo,80);return;}}
-  softHeld=null;
+  softHeld=null;if(peel)peelEnd(); // 滑到一半畫面被換掉：手勢作廢
+  var peeled=peeledY;peeledY=-1; // 剛用手勢回到這一頁：畫面上已經是留著的那一份，原地補成最新的，不整頁換掉（圖才不會閃）
   var y=window.scrollY,root=document.getElementById('root'),cur=document.activeElement,typing=isLive(cur)&&root.contains(cur);
   var was=!!root.querySelector('.loading,.skel');
   if(typing&&composing){held=[html,to];return;} // 還在選字：選完再畫
   var kept=typing&&renderAround(root,cur,html),still=false;
   gwHold();
-  if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);still=!!soft;}else root.innerHTML=html;}
+  if(!kept){if((to<0||peeled>=0)&&!was&&root.firstChild&&html.indexOf('class="loading')<0){var box=document.createElement('div');box.innerHTML=html;morph(root,box);still=!!soft||peeled>=0&&Math.abs(peeled-to)<=2;}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
   gwBack();stripSync();leadSync();autoMore();feedLook();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();if(!still)scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
@@ -3064,19 +3071,54 @@ document.addEventListener('focusout',function(){var p=document.querySelector('.p
   document.addEventListener('visibilitychange',function(){if(!document.hidden)soon();});
   window.addEventListener('pageshow',soon);
 })();
-// 從螢幕左緣往右滑：回上一頁（等於點左上角的「返回」）。內容會跟著手指稍微移動，放開時滑得夠遠才算
+// 從螢幕左緣往右滑：回上一頁（等於點左上角的「返回」）。
+// iPhone App 的電影頁、影城頁、影人頁：這一頁跟著手指走、下面露出上一頁（peel，照 iOS 內建的樣子）；其他頁內容稍微移動，放開時滑得夠遠才算。
+// 上一頁用的是離開時留下的畫面（kept，只留最近一頁、只在手機記憶體），滑動途中不執行程式、不發請求；平常不放在文件裡，免得被當成現在這一頁。
+var kept=null,peel=null,peeledY=-1,PEEL=!!window.__shell&&!window.__droid&&!!window.__box;
+var COVER='.sh,.dlg-wrap,.bx-un,.tour,.mv'; // 蓋在上面的面板、視窗：開著時不返回（不然按到的是底下那一頁）
+// App 要換到下一頁之前呼叫：把現在這一頁留下來。有表單、讀到一半、太大的頁不留，回傳 false
+window.__keep=function(){kept=null;if(!PEEL)return false;var root=document.getElementById('root'),pg=root.children.length===1&&root.firstElementChild;
+  if(!pg||!pg.classList.contains('page')||window.__hold||pg.querySelector('textarea,[data-file],canvas,video,iframe,.loading,.skel,.content.busy,'+COVER)||pg.getElementsByTagName('*').length>8000)return false;
+  kept={pg:pg,y:window.scrollY};return true;};
+// 剛用手勢回來、畫面上放的是留著的那一份：App 就不用畫「讀取中」
+window.__peeled=function(){return peeledY>=0;};
+function stripBack(el){el.querySelectorAll('.hwk-row').forEach(function(x){x.__k=undefined;});stripSync();} // 離開過文件的橫排會回到最左邊：放回原本的位置
+function peelable(){return PEEL&&window.__peek&&window.__pending&&kept&&!document.contains(kept.pg)&&!!document.querySelector('#root .page[data-ptr] .bar .back');}
+function peelOn(){var u=document.createElement('div'),d=document.createElement('div'),tb=kept.pg.querySelector('.tabbar'),mark=null;u.className='under';u.setAttribute('aria-hidden','true');d.className='under-dim';
+  if(tb){mark=document.createComment('');tb.parentNode.replaceChild(mark,tb);} // 頁籤列只留畫面上那一條
+  u.appendChild(kept.pg);u.appendChild(d);document.body.appendChild(u);document.documentElement.classList.add('peel');stripBack(u);u.scrollTop=kept.y;
+  peel={u:u,d:d,tb:tb,mark:mark,k:kept,m:[].slice.call(document.querySelectorAll('#root .page>.bar,#root .page>.content')),w:window.innerWidth,x:0,v:0,px:0,pt:Date.now(),done:false,t:0};}
+function peelTo(x,ms){var q=Math.max(0,Math.min(1,x/peel.w)),tr=ms?'transform '+ms+'ms cubic-bezier(.2,.8,.3,1)':'none';peel.x=x;
+  peel.m.forEach(function(e){e.style.transition=tr;e.style.transform='translate3d('+x+'px,0,0)';});
+  peel.u.style.transition=tr;peel.u.style.transform='translate3d('+(-30*(1-q))+'%,0,0)';peel.d.style.transition=ms?'opacity '+ms+'ms':'none';peel.d.style.opacity=String(.12*(1-q));}
+// 收掉手勢：上一頁拿下來（頁籤列放回去）、這一頁歸位
+function peelEnd(){var p=peel;if(!p)return;peel=null;clearTimeout(p.t);p.k.pg.remove();if(p.mark&&p.mark.parentNode)p.mark.parentNode.replaceChild(p.tb,p.mark);p.u.remove();
+  p.m.forEach(function(e){e.style.transition='none';e.style.transform='';});document.documentElement.classList.remove('peel');}
+function peelFree(go){var p=peel,w=p.w,ms=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.round(140+140*(go?1-p.x/w:p.x/w));p.done=true;peelTo(go?w:0,ms);
+  p.t=setTimeout(function(){if(peel!==p)return;var b=document.querySelector('#root .bar .back'),root=document.getElementById('root');peelEnd();
+    if(!go||!b||!window.__pending)return; // 還不能按（正在換頁）：留在這一頁
+    b.click();if(window.__pending)return;
+    // 按下去了：先把留著的上一頁放回來（這時按什麼都沒作用），App 畫好最新的再原地補上
+    kept=null;root.replaceChildren(p.k.pg);stripBack(root);window.scrollTo(0,p.k.y);peeledY=p.k.y;},ms+20);}
 var sw=null;
 function swReset(now){sw=null;var c=document.querySelector('.content');if(c){c.style.transition=now?'none':'transform .15s';c.style.transform='';}}
 document.addEventListener('touchstart',function(e){var t=e.touches[0];
-  var strip=e.target.closest&&e.target.closest('.chips.scroll'); // 在可左右滑的選項列上、而且還能往回捲：那是捲選項，不是返回
-  sw=(e.touches.length===1&&t.clientX<32&&document.querySelector('.back')&&!(strip&&strip.scrollLeft>0))?{x:t.clientX,y:t.clientY,t:Date.now()}:null;},{passive:true});
-document.addEventListener('touchmove',function(e){if(!sw)return;var t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(peel){if(!peel.done){sw=null;peelFree(false);}return;} // 滑到一半多放一根手指：彈回去
+  var strip=e.target.closest&&e.target.closest('.hwk-row,.chips.scroll,.tsel-row,.gw-langs,.gw-cs,.rl-strip,.gf-strip,.fsug-row,.nq-days,.cmp-fmt'); // 在可左右滑的那一排上、而且還能往回捲：那是捲那一排，不是返回
+  sw=(e.touches.length===1&&t.clientX<32&&document.querySelector('.back')&&!document.querySelector(COVER)&&!(strip&&strip.scrollLeft>0))?{x:t.clientX,y:t.clientY,t:Date.now(),p:peelable()}:null;},{passive:true});
+function swMove(e){if(!sw)return;var t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(sw.p){if(!peel){if(Math.abs(dy)>10&&Math.abs(dy)>=dx){sw=null;return;}if(dx<6||dx<=Math.abs(dy))return;if(!peelable()){sw.p=false;return;}peelOn();peel.px=t.clientX;sw.x=t.clientX;dx=0;}
+    if(e.cancelable)e.preventDefault();var n=Date.now(),dt=n-peel.pt;if(dt>0){peel.v=peel.v*.3+(t.clientX-peel.px)/dt*.7;peel.px=t.clientX;peel.pt=n;}
+    peelTo(Math.max(0,dx),0);return;}
   if(Math.abs(dy)>60&&Math.abs(dy)>dx){swReset();return;}
-  var c=document.querySelector('.content');if(c&&dx>8){c.style.transition='none';c.style.transform='translateX('+Math.min(dx*0.4,70)+'px)';}},{passive:true});
-document.addEventListener('touchend',function(e){if(!sw)return;var t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,quick=Date.now()-sw.t<900;
+  var c=document.querySelector('.content');if(c&&dx>8){c.style.transition='none';c.style.transform='translateX('+Math.min(dx*0.4,70)+'px)';}}
+document.addEventListener('touchmove',swMove,{passive:!PEEL}); // 跟著手指走的時候要擋住直的捲動
+document.addEventListener('touchend',function(e){if(!sw)return;
+  if(sw.p){sw=null;if(peel&&!peel.done){var v=Date.now()-peel.pt>90?0:peel.v;peelFree(v>.35||v>-.2&&peel.x>peel.w/2);}return;} // 甩得夠快、或過半而且沒有往回甩
+  var t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,quick=Date.now()-sw.t<900;
   var go=dx>70&&Math.abs(dy)<70&&quick;swReset(go); // 要返回就立刻歸位（不留動畫），跟直接按「返回」完全一樣
   if(go){var b=document.querySelector('.back');if(b)b.click();}});
-document.addEventListener('touchcancel',function(){swReset();});
+document.addEventListener('touchcancel',function(){if(peel){sw=null;if(!peel.done)peelFree(false);return;}if(sw&&sw.p){sw=null;return;}swReset();});
 // 網頁版：讓瀏覽器自己的「上一頁」（Safari 的邊緣右滑、Android 的返回鍵）也是回到 App 裡的上一頁，而不是離開網站。
 // 做法：畫面上有「返回」時，在瀏覽紀錄裡墊一筆；瀏覽器往回走到這一筆之前，就替使用者按一次「返回」
 var histOn=/^https?:/.test(location.protocol)&&!window.__shell,histGuard=false,histSkip=false;
@@ -3113,12 +3155,22 @@ export class UI {
   /** scrollTo：畫完後捲到哪裡。-1 = 停在原位（同一頁重繪，例如切換廣告時間）；0 = 頂端；其他 = 返回時還原的位置 */
   // soft = 背景補畫：使用者正在滑就等停下來再畫，也不動捲動位置
   hold = false; // 有還沒存的內容（記一筆、觀影表單，連同從它們打開的子頁）：先不換新版
+  peek = false; // 上一頁的畫面還留著：可以用返回手勢看到它
+  /** 要換到下一頁了：把現在這一頁的畫面留下來（返回手勢墊在下面的那一份）。回傳 false = 這一頁不留 */
+  async keep(): Promise<boolean> {
+    if (!this.presented) return false;
+    return (await this.wv.evaluateJavaScript(`!!(window.__keep&&window.__keep())`, false)) === true;
+  }
+  /** 剛用返回手勢回到上一頁、畫面上已經是留著的那一份 */
+  async peeled(): Promise<boolean> {
+    return (await this.wv.evaluateJavaScript(`!!(window.__peeled&&window.__peeled())`, false)) === true;
+  }
   route = "~"; // 現在畫的是哪一頁（App 在畫之前設好；"~" = 讀取中這類暫時的畫面）
   async render(html: string, scrollTo = 0, soft = false): Promise<void> {
     await this.ready;
     // 結尾回傳 true：Scriptable 只接受字串／數字／布林等回傳值，不能回傳 undefined 或函式
     // __route = 這是哪一頁（頁籤｜跟分享連結一樣的參數）；__afterRender：網頁版換新版後還原捲動位置和打到一半的字、找時機換新版（web/shim.ts）
-    await this.wv.evaluateJavaScript(`window.__route=${JSON.stringify(this.route)};window.__hold=${this.hold};window.__render(${JSON.stringify(viaSite(drawArrows(html)))},${Math.round(scrollTo)},${soft ? 1 : 0});window.__afterRender&&window.__afterRender();true`, false);
+    await this.wv.evaluateJavaScript(`window.__route=${JSON.stringify(this.route)};window.__hold=${this.hold};window.__peek=${this.peek};window.__render(${JSON.stringify(viaSite(drawArrows(html)))},${Math.round(scrollTo)},${soft ? 1 : 0});window.__afterRender&&window.__afterRender();true`, false);
     if (!this.presented) {
       this.presented = this.wv.present(true).then(() => {
         this.closed = true;
