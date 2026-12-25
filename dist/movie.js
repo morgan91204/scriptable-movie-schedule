@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0848
+// @movie-schedule-app 電影行程 v2026.12.25-0852
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -302,7 +302,7 @@ var CSS = `
     <html> 另外有 .fs1（1.1 以上）、.fs2（1.3 以上）給要換排法的地方用。新的框要裝文字：高度寫 calc(Npx*var(--fb)) 或 min-height，不要寫死 */
  --fs:1;--fh:calc(1 + (var(--fs) - 1)*.6);--fb:calc(1 + (var(--fs) - 1)*.6);
  /* 字級：文字一律用這幾級，不另外寫數字（頭像、表情符號、圖示的大小跟著框，不算在內） */
- --t-mini:calc(10px*var(--fs));--t-cap2:calc(11px*var(--fs));--t-cap:calc(12px*var(--fs));--t-foot:calc(13px*var(--fs));--t-sub2:calc(14px*var(--fs));--t-sub:calc(15px*var(--fs));--t-call:calc(16px*var(--fs));--t-body:calc(17px*var(--fs));--t-h3:calc(20px*var(--fh));--t-h2:calc(24px*var(--fh));--t-h1:calc(28px*var(--fh));--t-big:calc(34px*var(--fh));
+ --t-mini:calc(11px*var(--fs));--t-cap2:calc(12px*var(--fs));--t-cap:calc(13px*var(--fs));--t-foot:calc(14px*var(--fs));--t-sub2:calc(14px*var(--fs));--t-sub:calc(15px*var(--fs));--t-call:calc(16px*var(--fs));--t-body:calc(17px*var(--fs));--t-h3:calc(20px*var(--fh));--t-h2:calc(24px*var(--fh));--t-h1:calc(28px*var(--fh));--t-big:calc(34px*var(--fh));
  /* 字型：App 和分享圖卡同一份（web/shim.ts 的 FONT 跟這裡一樣） */
  --font:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
  /* --accent-bg：白字的實心按鈕底色（深色模式也用深藍，白字在亮藍上對比不到 4.5）；--accent-c、--red-c：灰底（--chip）上的藍字、紅字；--accent-dim：還不能按的右上角按鈕（對比至少 3：1，看得到、按了會說缺什麼） */
@@ -492,7 +492,7 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .item>.ck{margin:0 2px}
 .item .rank{flex:none;width:calc(34px*var(--fb));text-align:center;font-size:var(--t-body);font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg2);white-space:nowrap;overflow:hidden}
 .item .rank.d3{font-size:calc(15px*var(--fb))}
-.item .rank.d4{font-size:calc(12px*var(--fb));letter-spacing:-.2px}
+.item .rank.d4{font-size:calc(13px*var(--fb));letter-spacing:-.2px}
 .item .rank.top{color:var(--orange-t)}
 .item .thumb{flex:none;width:44px;height:66px;border-radius:6px;object-fit:cover;background:var(--chip)}
 .item .thumb.none{display:block}
