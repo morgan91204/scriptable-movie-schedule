@@ -39,6 +39,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "修正：《復仇者聯盟:末日崛起》的彩蛋版、INFINITY VISION、RealD 3D 在電影清單各列一筆，現在併成一部，各種場次都在同一個電影頁" },
       { kind: "better", text: "場次標籤上的「IV」改寫成全名「INFINITY VISION」，例如「INFINITY VISION TITAN」，各影城的寫法一致" },
       { kind: "better", text: "修正：「聖誕搶先場」被拆成「聖誕」和「搶先場」兩段，現在是一個完整的標籤" },
+      { kind: "better", text: "修復版重新上映的片（例如《東京教父》），貼文和片單上的小海報有時是空白的，現在跟電影頁顯示同一張" },
     ],
   },
   {

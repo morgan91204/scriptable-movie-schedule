@@ -3025,9 +3025,28 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     metaMem = { at: Date.now(), job, arm: clock.arm };
     return job;
   }
+  var baseIdx = /* @__PURE__ */ new WeakMap();
+  function metaByBase(movies, title, release) {
+    let idx = baseIdx.get(movies);
+    if (!idx) {
+      idx = /* @__PURE__ */ new Map();
+      for (const k2 of Object.keys(movies)) {
+        const id = movies[k2].im?.id, ck = communityKey(k2);
+        if (!id || ck === k2) continue;
+        const old = idx.get(ck);
+        if (old === void 0) idx.set(ck, k2);
+        else if (old && movies[old].im?.id !== id) idx.set(ck, "");
+      }
+      baseIdx.set(movies, idx);
+    }
+    const k = idx.get(communityKey(title));
+    if (!k) return null;
+    const y = Number(posterYear(release)), near = (n) => !!n && Math.abs(n - y) <= 1;
+    return !y || near(Number(posterYear(releaseOf(k)))) || near(Number(movies[k].im?.year) || 0) ? movies[k] : null;
+  }
   async function metaOf(title, release) {
     const m = await loadMeta();
-    const e = m && (m.movies[normTitle(title)] || m.movies[normTitle(baseTitle(title))]) || null;
+    const e = m && (m.movies[normTitle(title)] || m.movies[normTitle(baseTitle(title))] || metaByBase(m.movies, title, release)) || null;
     if (e && release && /\d{4}/.test(release) && yearRatingsLatest) {
       const rec = yearRatingsLatest.ratings[yearRatingKey(title, release)];
       const metaId = (String(e.r && e.r.imdb && e.r.imdb.url || "").match(/tt\d+/) || [])[0] || "";
@@ -3552,7 +3571,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
     const io = identOverNow[overKeyOf(title, yy)];
     if (io && io.nt === 1) return "";
-    return (await yearPosters())[normTitle(title) + "|" + yy] || "";
+    const yp = await yearPosters();
+    return yp[normTitle(title) + "|" + yy] || posterIdxOf(yp).base.get(communityKey(title) + "|" + yy) || "";
   }
   function yearPosters() {
     return yearPostersMem ||= (async () => {
@@ -3617,21 +3637,33 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (r) return r;
     return latestPosterYear(await yearPosters().catch(() => ({})), normTitle(title));
   }
-  var posterYearIdx = /* @__PURE__ */ new WeakMap();
-  function latestPosterYear(yp, nt) {
-    let idx = posterYearIdx.get(yp);
+  var posterIdxMem = /* @__PURE__ */ new WeakMap();
+  function posterIdxOf(yp) {
+    let idx = posterIdxMem.get(yp);
     if (!idx) {
-      idx = /* @__PURE__ */ new Map();
+      idx = { year: /* @__PURE__ */ new Map(), base: /* @__PURE__ */ new Map() };
+      const later = (n, y) => {
+        const old = idx.year.get(n);
+        if (!old || y > old) idx.year.set(n, y);
+      };
+      const alias = [];
       for (const x of Object.keys(yp)) {
         const i = x.lastIndexOf("|"), y = x.slice(i + 1);
         if (i < 0 || !/^\d{4}$/.test(y)) continue;
-        const n = x.slice(0, i), old = idx.get(n);
-        if (!old || y > old) idx.set(n, y);
+        const n = x.slice(0, i), ck = communityKey(n);
+        later(n, y);
+        if (ck === n) continue;
+        const bk = ck + "|" + y, old = idx.base.get(bk);
+        idx.base.set(bk, old === void 0 || old === yp[x] ? yp[x] : "");
+        alias.push([ck, y]);
       }
-      posterYearIdx.set(yp, idx);
+      const own = new Set(idx.year.keys());
+      for (const [ck, y] of alias) if (!own.has(ck)) later(ck, y);
+      posterIdxMem.set(yp, idx);
     }
-    return idx.get(nt) || "";
+    return idx;
   }
+  var latestPosterYear = (yp, nt) => posterIdxOf(yp).year.get(nt) || "";
   var comboPoster = (title) => {
     const c = comboOf(title);
     return c && c[0].p ? "https://image.tmdb.org/t/p/w500" + c[0].p : "";
@@ -8774,7 +8806,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-1423",
+    version: "2026.12.25-1448",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
