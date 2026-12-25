@@ -22,12 +22,17 @@ on:
         type: choice
         options: [xcode-27, macos-26, macos-26-intel]
         default: xcode-27
+      skip_tests:
+        description: 跳過模擬器測試（同一個提交在這支流程測過、全部通過才可以；沒測過會停下來，約省 15 分鐘）
+        type: boolean
+        default: false
       quick:
         description: 只編譯和截圖（不做上架檢查）
         type: boolean
         default: false
 permissions:
   contents: write
+  actions: read # 跳過測試前要查同一個提交測過了沒
 concurrency:
   group: ios-app-${{ github.ref }}
   cancel-in-progress: false
@@ -40,6 +45,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: 要跳過測試：確認同一個提交測過、而且真的通過
+        if: ${{ inputs.skip_tests }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions"
+          for id in $(gh api "$API/workflows/ios-app.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" --jq '.workflow_runs[].id'); do
+            n=$(gh api "$API/runs/$id/jobs" --jq '[.jobs[].steps[] | select(.name == "模擬器測試全部通過" and .conclusion == "success")] | length')
+            if [ "$n" -gt 0 ]; then echo "測過了：https://github.com/$GITHUB_REPOSITORY/actions/runs/$id"; exit 0; fi
+          done
+          echo "::error::這個提交（$GITHUB_SHA）還沒有通過模擬器測試，不能跳過。請不要勾「跳過模擬器測試」再跑一次"; exit 1
       - name: 選用最新的正式版 Xcode
         run: |
           # Xcode_27.3.app 這種名字可能是連到候選版、測試版的捷徑：照真正的資料夾名稱排除
@@ -54,6 +70,7 @@ jobs:
           npx cap sync ios
           ls -la ios/App/App/public | head -20
       - name: 編譯（模擬器，不簽署）
+        if: ${{ !inputs.skip_tests }}
         run: |
           cd ios-app/ios/App
           set -o pipefail
@@ -62,6 +79,8 @@ jobs:
             2>&1 | tee build.log | grep -E "error:|warning: .*(icon|privacy|Privacy)|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
       - name: 在模擬器打開並截圖
+        id: open
+        if: ${{ !inputs.skip_tests }}
         continue-on-error: true
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
@@ -92,21 +111,31 @@ jobs:
           [ "$OK" = 1 ] || { echo "::error::模擬器開了 App，等很久還是空白畫面"; exit 1; }
       - name: 在模擬器點點看系統頁籤列（ios-app/uitest）
         id: tabs
+        if: ${{ !inputs.skip_tests }}
         continue-on-error: true
         timeout-minutes: 15
         run: |
           UDID=$(xcrun simctl list devices booted | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}" | head -1)
           xcrun simctl ui "$UDID" appearance light
-          which xcodegen >/dev/null || brew install xcodegen >/dev/null
+          # 下載測試工具偶爾會斷線：多試兩次
+          for i in 1 2 3; do which xcodegen >/dev/null && break; brew install xcodegen >/dev/null || sleep 20; done
           cd ios-app/uitest && xcodegen -q
           set -o pipefail
           TEST_RUNNER_SHOTS="$RUNNER_TEMP/shots" xcodebuild test -project UITest.xcodeproj -scheme UITest -destination "id=$UDID" \
             -derivedDataPath "$RUNNER_TEMP/ddui" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/uitest.log" | grep -E "✓|✗|頁籤：|error:|Test Case|\*\* TEST" 
       - name: App 自己換新版：規則（LiveCore）和模擬器實際換一次
+        if: ${{ !inputs.skip_tests }}
         timeout-minutes: 10
         run: |
           node test/live.mjs swift
           node ios-app/uitest/live.mjs $(xcrun simctl list devices booted | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}" | head -1)
+      # 上面兩步失敗時流程照樣往下走、顯示成功（continue-on-error），真的都通過才會有這一步；「跳過模擬器測試」看的就是它
+      - name: 模擬器測試全部通過
+        if: ${{ steps.open.outcome == 'success' && steps.tabs.outcome == 'success' }}
+        run: echo "打開 App、頁籤列、換新版都通過"
+      - name: 模擬器測試沒有全部通過
+        if: ${{ !inputs.skip_tests && (steps.open.outcome != 'success' || steps.tabs.outcome != 'success') }}
+        run: echo "::warning::模擬器測試沒有全部通過（打開 App：${{ steps.open.outcome }}、頁籤列：${{ steps.tabs.outcome }}），請看上面那兩步的紀錄"
       - name: 檢查上架用的建置（封存，不簽署）
         if: ${{ !inputs.upload && !inputs.quick }}
         run: |

@@ -66,7 +66,7 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 伺服器只送 Apple 的正式推播環境：TestFlight 和 App Store 裝的 App 收得到；從 Xcode 直接裝到手機的開發版用的是另一個環境，收不到。
 
 ### 6. 上傳、安裝
-1. Actions → iOS App → Run workflow → 勾「上傳到 TestFlight」→ Run。
+1. Actions → iOS App → Run workflow → 勾「上傳到 TestFlight」→ Run。同一個提交剛在這支流程測過、全部通過的，可以再勾「跳過模擬器測試」，約省 15 分鐘；沒測過的會自己停下來，不會上傳。
    - 如果簽署那一步失敗、訊息提到 team has no devices：到 [Devices](https://developer.apple.com/account/resources/devices/list) 登記一台自己的 iPhone（UDID 在 Finder／iTunes 接上手機時點序號那一行可以看到），再跑一次。
 2. 跑完後等 Apple 處理（約 10～30 分鐘），App Store Connect → 你的 App → TestFlight 會出現這個建置。
 3. TestFlight → 內部測試 → ＋ 建立群組，把自己（和最多 100 位有 App Store Connect 帳號的人）加進去；內部測試不用審核。
