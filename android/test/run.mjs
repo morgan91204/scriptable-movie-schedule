@@ -257,11 +257,14 @@ shot("12-again");
     const name = crypto.createHash("sha256").update(js).digest("hex") + ".js", tmp = path.join(OUT, "live.tmp");
     sh(`am force-stop ${PKG}`); sh(`mkdir -p ${dir}`);
     fs.writeFileSync(tmp, js); adb("push", tmp, `${dir}/${name}`);
-    fs.writeFileSync(tmp, JSON.stringify({ base: v, ok: true, ...keep, next: { v: ver, files: { "/app.js": name } } })); adb("push", tmp, `${dir}/state.json`); fs.rmSync(tmp);
+    fs.writeFileSync(tmp, JSON.stringify({ base: v, ok: true, at: Date.now(), ...keep, next: { v: ver, files: { "/app.js": name } } })); adb("push", tmp, `${dir}/state.json`); fs.rmSync(tmp);
     sh(`chown -R $(stat -c %u:%g /data/data/${PKG}/files) ${dir}; restorecon -R ${dir}`);
     launch();
   };
-  ok("換新版：平常用內建的", state().base === v && state().seen === v, state());
+  // 從乾淨的狀態開始，並記成「剛剛才檢查過」：前面開過好幾次，站長放出過比較新的版本時，App 會真的從正式網站下載、換上那一版
+  const calm = { base: v, ok: true, told: true, tries: 0, at: Date.now(), bad: [], seen: "" };
+  { const tmp = path.join(OUT, "live.tmp"); sh(`am force-stop ${PKG}`); sh(`mkdir -p ${dir}`); fs.writeFileSync(tmp, JSON.stringify(calm)); adb("push", tmp, `${dir}/state.json`); fs.rmSync(tmp); sh(`chown -R $(stat -c %u:%g /data/data/${PKG}/files) ${dir}; restorecon -R ${dir}`); launch(); }
+  ok("換新版：平常用內建的", await until(() => state().base === v && state().seen === v, 30000), state());
   give("2099.01.01-0000", fs.readFileSync(path.join(www, "app.js"), "utf8").replaceAll(v, "2099.01.01-0000"));
   ok("換新版：下載好的，下次打開換上、回報能用", await until(() => state().seen === "2099.01.01-0000" && state().ok === true, 30000), state());
   ok("換新版：畫面正常", await until(() => page.evaluate(() => !!document.querySelector(".tabbar")))); shot("13-live");
