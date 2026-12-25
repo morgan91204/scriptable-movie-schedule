@@ -2669,7 +2669,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     s = s.replace(LANG_RE, (m, l, name, suf) => name.length === 1 && !suf && /[A-Za-z0-9]$/.test(l) ? m : l + (/[A-Za-z0-9]$/.test(l) ? " " : "") + langOf(name, suf));
     return s.replace(/(^|[\s/／‧・·｜|\-])(?:2D ?數位|2D|數位版)(?=$|[\s/／‧・·｜|\-]|[^\x00-\x7f])/gi, "$1數位 ");
   }
-  function tidyLabel(label) {
+  var fullFormat = (label) => label.replace(/(^|\s)IV(?=$|\s)/g, "$1INFINITY VISION");
+  var tidyLabel = (label) => fullFormat(zhLabel(label));
+  function zhLabel(label) {
     const s = labelWords(label).replace(/[‧・·/／]/g, " ").replace(/-(?=\s*(?:\dD|數位|[\u3400-\u9fff]+語(?:$|\s)))/g, " ");
     const toks = s.split(/\s+/).filter(Boolean);
     const out = [];
@@ -2681,7 +2683,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return out.join(" ");
   }
-  var zhLabel = tidyLabel;
   var zhMovies = (movies) => splitMono(movies).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
   async function moviesOf(c, date) {
     const [r] = await Promise.all([moviesOfRaw(c, date), Promise.race([loadOverAll().catch(() => null), delay(1200)])]);
@@ -4048,7 +4049,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     showWords = Array.from(new Set(list.filter((x) => x.e.startsWith("t:")).map((x) => showKindName(x.e)).filter(Boolean)));
   }
   var showLabel = (label, raw = false) => {
-    const l = (raw ? labelEventRaw : labelEvent)(tidyLabel(label))[1].replace(/\s+/g, "").toUpperCase();
+    const l = (raw ? labelEventRaw : labelEvent)(zhLabel(label))[1].replace(/\s+/g, "").toUpperCase();
     return l === "一般場" ? "" : l;
   };
   var showTt = (title) => {
@@ -8734,7 +8735,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-1208",
+    version: "2026.12.25-1219",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

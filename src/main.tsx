@@ -11435,7 +11435,7 @@ class App {
       webIOS() ? DND_NOTE : "",
       `影城：${cinemaLabel(p.cinema.name)}`,
       p.address ? `地址：${p.address}` : "",
-      `版本：${p.version.label}`,
+      `版本：${tidyLabel(p.version.label)}`,
       `影廳／座位：${this.seat || "未填"}`,
       `正片：${this.runtime ? this.runtime + " 分鐘" : "未填（以 120 分鐘計）"}；廣告預告：${this.settings.ads} 分鐘`,
       `預計散場：${fmt(end)}`,
@@ -13812,7 +13812,7 @@ class App {
       const lines = [`【場次有誤】${r.title}｜${dates.map(day).join("、")}${r.scope ? `｜${r.scope}` : ""}`];
       for (const x of r.rows) {
         const whole = has(`${x.id}|${x.date}|*`);
-        const parts = x.versions.map((v, vi) => { const ts = v.times.filter((t) => has(`${x.id}|${x.date}|${vi}|${t}`)); return ts.length ? `${v.label} ${ts.map((t) => (isLate(t) ? `${nightShort(x.date)} ${t}` : t)).join("、")}` : ""; }).filter(Boolean);
+        const parts = x.versions.map((v, vi) => { const ts = v.times.filter((t) => has(`${x.id}|${x.date}|${vi}|${t}`)); return ts.length ? `${tidyLabel(v.label)} ${ts.map((t) => (isLate(t) ? `${nightShort(x.date)} ${t}` : t)).join("、")}` : ""; }).filter(Boolean);
         if (whole || parts.length) lines.push(`${film ? `《${x.name}》` : x.name}${dates.length > 1 ? `（${day(x.date)}）` : ""}｜${whole ? wholeWord : ""}${whole && parts.length ? "；" : ""}${parts.join("；")}`);
       }
       lines.push(`問題：${why ? why.label : ""}`);
@@ -14499,7 +14499,7 @@ class App {
       for (const i of idx) {
         const s = shows[i];
         const at = r.hits.filter((h) => tpeDate(showDay(h.cinema.source, h.date, h.time), h.time).getTime() === s.s && (lbxNorm(h.movie.title) === lbxNorm(s.f) || sameMovieKey(h.movie.title) === sameMovieKey(s.f) || (!!s.i && fidKnown(h.movie.title) === s.i)));
-        out[i] = at.find((h) => tidyLabel(h.version.label) === s.v) || at[0] || "gone";
+        out[i] = at.find((h) => tidyLabel(h.version.label) === tidyLabel(s.v || "")) || at[0] || "gone";
       }
     }));
     return out;
@@ -15178,7 +15178,7 @@ class App {
                 check={picking ? pickSet.has(hitKey(hit)) : undefined}
                 chevron={picking ? false : undefined}
                 title={`${isLate(hit.time) || (many && (hit.day || hit.date)) ? showWhen(hit.day || hit.date, hit.time) : hit.time}　${hit.cinema.name}`}
-                subtitle={[hit.version.label, kmLabel(hit.km)].filter(Boolean).join("｜")}
+                subtitle={[tidyLabel(hit.version.label), kmLabel(hit.km)].filter(Boolean).join("｜")}
                 onTap={() => (picking ? flip(hit) : open(hit))}
               />
             ))}</div>
@@ -15220,7 +15220,7 @@ class App {
       if (budget <= 0) break;
       films++;
       // 版本拆成「IMAX 特別場」「日語」這幾段，每一場都有的那幾段寫在片名旁，其他的寫在那一場後面
-      const parts = (h: Hit) => (h.version.label ? ver(h.version.label).split("・") : []);
+      const parts = (h: Hit) => (h.version.label ? ver(tidyLabel(h.version.label)).split("・") : []);
       const common = parts(b.hits[0]).filter((x) => b.hits.every((h) => parts(h).includes(x)));
       const list = b.hits.slice(0, budget);
       budget -= list.length;

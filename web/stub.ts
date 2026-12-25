@@ -423,7 +423,10 @@ const card: Draw = (c, sp) => {
   if (sp.en) { y += 21; tx(c, sp.en.toUpperCase(), X, y, 11.5, { col: "#666", ls: 1, max: IW }); }
   y += 32;
   if (sp.no) { cell(c, X, y, "座位", [[seatText(sp, " "), 22, { w: 700 }]]); }
-  if (verRate(sp)) cell(c, sp.no ? X + IW / 2 + 6 : X, y, "版本・分級", [[verRate(sp), 16, { w: 700 }]]);
+  // 版本太長（「SCREENX 3D INFINITY VISION 英語・護」）：座位旁邊放不下就自己一行
+  const verOwn = !!sp.no && widthOf(c, verRate(sp), 16, { w: 700 }) > IW / 2 - 6;
+  if (verOwn) y += 52;
+  if (verRate(sp)) cell(c, sp.no && !verOwn ? X + IW / 2 + 6 : X, y, "版本・分級", [[verRate(sp), 16, { w: 700, max: IW }]]);
   if (sp.no || verRate(sp)) y += 52;
   cell(c, X, y, "觀影地點", [[sp.place, 16, { max: IW }]]);
   y += 40;

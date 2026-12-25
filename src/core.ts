@@ -1659,8 +1659,12 @@ export function labelWords(label: string): string {
   s = s.replace(LANG_RE, (m, l: string, name: string, suf: string) => (name.length === 1 && !suf && /[A-Za-z0-9]$/.test(l) ? m : l + (/[A-Za-z0-9]$/.test(l) ? " " : "") + langOf(name, suf)));
   return s.replace(/(^|[\s/／‧・·｜|\-])(?:2D ?數位|2D|數位版)(?=$|[\s/／‧・·｜|\-]|[^\x00-\x7f])/gi, "$1數位 ");
 }
-/** 顯示用：語言、數位的寫法統一，間隔一律空白（「數位‧中文版」「2D/國語」「LUXE國語版」→「數位 華語」「數位 華語」「LUXE 華語」） */
-export function tidyLabel(label: string): string {
+/** 顯示用：威秀、秀泰把 INFINITY VISION 縮寫成「IV」（「IV TITAN」「SCREENX IV」），看起來像字被截掉，一律寫全名（使用者定的）。
+ *  場次資料、特別場的比對鍵（showLabel）維持來源的寫法，只在顯示時換 */
+const fullFormat = (label: string): string => label.replace(/(^|\s)IV(?=$|\s)/g, "$1INFINITY VISION");
+export const tidyLabel = (label: string): string => fullFormat(zhLabel(label));
+/** 語言、數位的寫法統一，間隔一律空白（「數位‧中文版」「2D/國語」「LUXE國語版」→「數位 華語」「數位 華語」「LUXE 華語」） */
+export function zhLabel(label: string): string {
   const s = labelWords(label).replace(/[‧・·/／]/g, " ").replace(/-(?=\s*(?:\dD|數位|[\u3400-\u9fff]+語(?:$|\s)))/g, " ");
   const toks = s.split(/\s+/).filter(Boolean);
   const out: string[] = [];
@@ -1672,8 +1676,6 @@ export function tidyLabel(label: string): string {
   }
   return out.join(" ");
 }
-/** 舊名字：之前只換華語 */
-export const zhLabel = tidyLabel;
 const zhMovies = (movies: Movie[]): Movie[] => splitMono(movies).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
 export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie[]; booking: string; sourceUrl: string; address: string }> {
   const [r] = await Promise.all([moviesOfRaw(c, date), Promise.race([loadOverAll().catch(() => null), delay(1200)])]);
@@ -3167,7 +3169,7 @@ let showNow: Record<string, ShowEv[]> = {}; // 「影城|日期」→ 那天的�
 const okShowEv = (a: unknown): ShowEv[] => (Array.isArray(a) ? a.filter((x) => x && ["c", "d", "t", "k", "l", "e"].every((f) => typeof x[f] === "string")) : []);
 function showSeed(list: ShowEv[]): void { showNow = {}; for (const x of list) (showNow[`${x.c}|${x.d}`] ||= []).push(x); showWords = Array.from(new Set(list.filter((x) => x.e.startsWith("t:")).map((x) => showKindName(x.e)).filter(Boolean))); }
 /** 廳別版本的比對鍵：去掉場次種類的字、空白、大小寫；「一般場」當成沒寫 */
-const showLabel = (label: string, raw = false): string => { const l = (raw ? labelEventRaw : labelEvent)(tidyLabel(label))[1].replace(/\s+/g, "").toUpperCase(); return l === "一般場" ? "" : l; };
+const showLabel = (label: string, raw = false): string => { const l = (raw ? labelEventRaw : labelEvent)(zhLabel(label))[1].replace(/\s+/g, "").toUpperCase(); return l === "一般場" ? "" : l; };
 /** 這個片名的 IMDb 編號（不等網路；黑白版不用編號認） */
 const showTt = (title: string): string => { if (isMono(title)) return ""; const e = metaLast && (metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))]) as (MetaEntry & { im?: { id?: string } }) | null | undefined; return fidKnown(title) || (e && e.im && e.im.id) || ""; };
 export function showId(c: string, d: string, title: string, label: string, t: string, cn: string): ShowId {

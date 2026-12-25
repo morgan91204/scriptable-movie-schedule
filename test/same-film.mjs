@@ -14,4 +14,6 @@ const mv = (title, ...v) => ({ title, runtime: 150, rating: "", versions: v.map(
 const show = (l) => l.map((m) => [m.title, m.versions.map((v) => `${v.label} ${v.times}`)]);
 eq("影城頁：格式併回去、標籤補上，彩蛋版照樣分開", show(c.foldFormatTitles([mv(A, ["INFINITY VISION 數位", "13:00"]), mv(`(INFINITY VISION)${A}`, ["特別場 數位", "10:00"]), mv(`${A}(彩蛋版)`, ["數位", "11:20"])])), [[A, ["INFINITY VISION 數位 13:00", "INFINITY VISION 特別場 數位 10:00"]], [`${A}(彩蛋版)`, ["數位 11:20"]]]);
 eq("影城頁：INFINITY VISION彩蛋版併進彩蛋版", show(c.foldFormatTitles([mv(`${A} 彩蛋版`, ["2D數位 英語", "10:00"]), mv(`${A}(INFINITY VISION彩蛋版)`, ["LUXE-INFINITY VISION 英語", "14:10"])])), [[`${A} 彩蛋版`, ["2D數位 英語 10:00", "LUXE-INFINITY VISION 英語 14:10"]]]);
+eq("IV 顯示成全名", ["IV TITAN 英語", "IV 4DX 3D 特別場 英語", "SCREENX 3D IV 英語", "數位‧IV", "INFINITY VISION 3D", "LIVE 日語", "VIP廳 VIP 英語"].map(c.tidyLabel), ["INFINITY VISION TITAN 英語", "INFINITY VISION 4DX 3D 特別場 英語", "SCREENX 3D INFINITY VISION 英語", "數位 INFINITY VISION", "INFINITY VISION 3D", "LIVE 日語", "VIP廳 VIP 英語"]);
+eq("特別場的比對鍵不變（已經回報的才對得上）", c.showId("a", "2026-12-26", A, "IV 4DX 3D 特別場 英語", "08:45", "x").l, "IV4DX3D英語");
 console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);
