@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0906
+// @movie-schedule-app 電影行程 v2026.12.25-0910
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -325,6 +325,7 @@ html.peel #root .bar{background:linear-gradient(var(--bar),var(--bar)),var(--bg)
 html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.boxed:has(.mb-full) #root{overscroll-behavior-y:none}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
  background:var(--bar);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
+@media(hover:none){.bar{cursor:pointer}} /* iPhone 的 Safari：不是按鈕的地方要有這個才收得到點擊（點標題列捲回最上面） */
 .back{display:flex;align-items:center;gap:4px;color:var(--accent);font-size:var(--t-body);padding:6px 8px 6px 0;min-width:64px;white-space:nowrap}
 .cv.bk{display:flex;align-items:center;justify-content:center;width:12px;height:18px;flex:none}.cv.bk::before{width:10px;height:10px;border-width:2.2px;transform:translateX(2px) rotate(45deg)}
 .back-spacer{min-width:64px}
@@ -3053,6 +3054,10 @@ document.addEventListener('click',function(e){
   document.querySelectorAll('input[name],select[name],textarea[name]').forEach(function(i){vals[i.name]=i.value;});
   if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:id,vals:vals,y:window.scrollY}));}
 });
+// 點標題列（按鈕以外的地方）：捲回最上面。iPhone 內建的「點狀態列」只捲得動整頁，主畫面版捲的是 #root、收不到，所以自己做
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#root .bar');if(!b||e.target.closest('button,a,input,select,textarea,label,[data-act]')||document.querySelector('.under'))return;
+  var how=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',n=b.parentNode.querySelector('.nw-body'); // 記一筆那種頁捲的是裡面那一塊
+  if(n)n.scrollTo({top:0,behavior:how});if(window.scrollY>0)window.scrollTo({top:0,behavior:how});});
 // 捲到指定位置：畫完馬上捲一次，下一個畫面更新時再確認一次（手勢剛結束、或瀏覽器自己想還原位置時，第一次可能被蓋掉）
 function scrollKeep(to){window.scrollTo(0,to);if(to>0){var again=function(){if(Math.abs(window.scrollY-to)>2)window.scrollTo(0,to);};
   (window.requestAnimationFrame||setTimeout)(again);setTimeout(again,120);}}
@@ -3604,7 +3609,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25l",
+    id: "2026-12-25m",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
@@ -3619,6 +3624,7 @@ var CHANGELOG = [
       { kind: "better", text: "電影和影人的簡介只有外文時，按「翻譯成繁體中文」直接在 App 裡翻譯，不用跳到網頁。iPhone 要 iOS 17.4 以上，Android 要裝 Google 翻譯，App 也要更新到新版；其他情況照舊開 Google 翻譯的網頁" },
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
       { kind: "better", text: "iPhone App 的電影頁、影城頁、影人頁，從螢幕左邊往右滑返回時，畫面會跟著手指移動，看得到上一頁，滑到一半也可以反悔。App 要更新到新版" },
+      { kind: "better", text: "清單滑到很下面時，點最上面的標題就會回到頂端" },
       { kind: "better", text: "首頁的收藏電影、影人和本週新片左右滑更順：滑到一半不會再頓住。我的收藏往下捲時，也不會被拉回去" },
       { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" },
       { kind: "better", text: "修正：通知頁有好幾則新通知時，底色之間會露出白色缺角，現在連成一整片" },
