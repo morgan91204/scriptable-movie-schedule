@@ -268,8 +268,8 @@ shot("12-again");
   give("2099.01.01-0000", fs.readFileSync(path.join(www, "app.js"), "utf8").replaceAll(v, "2099.01.01-0000"));
   ok("換新版：下載好的，下次打開換上、回報能用", await until(() => state().seen === "2099.01.01-0000" && state().ok === true, 30000), state());
   ok("換新版：畫面正常", await until(() => page.evaluate(() => !!document.querySelector(".tabbar")))); shot("13-live");
-  const said = await page.evaluate(() => window.__liveCheck && window.__liveCheck()); // busy = App 剛好自己在檢查
-  ok("換新版：「檢查更新」有回應", ["latest", "back", "next", "busy"].includes(said), said);
+  const said = await page.evaluate(() => window.__liveCheck && window.__liveCheck()); // 正式網站在最前面擋掉了：要照實說沒成功（busy = App 剛好自己在檢查）
+  ok("換新版：連不到網站時，「檢查更新」說沒成功", ["fail", "busy"].includes(said), said);
   const was = state().cur;
   give("2099.01.02-0000", "throw new Error('壞的')", { cur: was });
   ok("換新版：打不開的 20 秒後自己退回上一版", await until(() => { const s = state(); return (s.bad || []).includes("2099.01.02-0000") && s.cur && s.cur.v === was.v && s.ok === true; }, 60000), state());
