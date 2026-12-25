@@ -452,6 +452,8 @@ export interface TwMovieDay {
   cast?: string; // 演員（多位用頓號接）
   date: string;
   dates: string[];
+  late?: string[]; // 只有凌晨場的日期（畫面寫「12/31 深夜」）
+  nights?: string[]; // 有凌晨場的日期（隔天那一頁提醒用）
   cinemas: TwMovieCinema[];
 }
 
