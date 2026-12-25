@@ -8960,7 +8960,7 @@ class App {
     const run = d && d.run, busy = !!run && run.state === "running", same = !!d && d.app >= d.site;
     const go = (kind: "go" | "back") => async () => {
       this.liveAsk = "";
-      try { await this.sync().adm("users", { op: "app-live", go: kind }); await this.ui.toast(kind === "go" ? "開始了，大約 10 分鐘後 App 就拿得到" : "開始收回了，大約 5 分鐘後生效"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+      try { await this.sync().adm("users", { op: "app-live", go: kind }); await this.ui.toast(kind === "go" ? "開始了，大約 2 分鐘後上線，手機最慢一小時內檢查到" : "開始收回了，大約 2 分鐘後上線，手機最慢一小時內檢查到"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     const no = () => { this.liveAsk = ""; };
     return (

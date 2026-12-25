@@ -30,7 +30,7 @@ class LiveCore {
     /** 這個外殼有哪些原生功能：加了網頁一定要用到的原生功能時加一，ios-app/live-need.json 也跟著改，舊的 App 就不會拿到它跑不動的程式 */
     static final int LEVEL = 1;
     static final int TRIES = 3; // 連續打開幾次都沒撐到畫面出來就算壞掉（每次都在時限前就被關掉）
-    static final long EVERY = 3600_000L; // 多久才再問一次有沒有新版
+    static final long EVERY = 600_000L; // 多久才再問一次有沒有新版
     private static final long MAX = 12L << 20;
     private static final Pattern VER = Pattern.compile("20\\d\\d\\.\\d\\d\\.\\d\\d-\\d{4}");
     private static final Pattern PATH = Pattern.compile("/[\\w-]+(\\.[\\w-]+)*\\.[a-z0-9]+");
@@ -131,7 +131,7 @@ class LiveCore {
             long at = st.optLong("at");
             if (!force && at <= now && now - at < EVERY) return;
             busy = true;
-            put("at", now); // 失敗也等下一個小時，不連續重試
+            put("at", now); // 失敗也等下一次（EVERY），不連續重試
             save();
         }
         String v = "";

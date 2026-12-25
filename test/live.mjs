@@ -50,7 +50,7 @@ is("下載：從 0 開始、最後完成", [got[0], got.at(-1)], ["load0", "done
 is("下載：進度一直往前", got.length > 5 && got.slice(0, -1).every((x, i) => !i || +x.slice(4) > +got[i - 1].slice(4)), true);
 is("只抓有變的檔", hits.length, 2);
 is("這次打開不換", [await app(), await ask("next")], ["內建", v1]);
-hits = []; is("一小時內不重問", [await ask("check"), hits.length], ["", 0]);
+hits = []; is("間隔（10 分鐘）內不重問", [await ask("check"), hits.length], ["", 0]);
 is("再問一次也不重抓", [await ask("check force"), hits.length], ["", 1]);
 await open();
 is("下次打開換上，還沒確認", [await app(), await app("/icon.png"), await ask("trying")], ["app1" + (await app()).slice(4), "內建", "true"]);

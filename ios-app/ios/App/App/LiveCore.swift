@@ -8,7 +8,7 @@ final class LiveCore {
     /// 這個外殼有哪些原生功能：加了網頁一定要用到的原生功能時加一，ios-app/live-need.json 也跟著改，舊的 App 就不會拿到它跑不動的程式
     static let level = 1
     static let tries = 3 // 連續打開幾次都沒撐到畫面出來就算壞掉（每次都在時限前就被關掉）
-    static let every: Double = 3600 // 多久才再問一次有沒有新版（秒）
+    static let every: Double = 600 // 多久才再問一次有沒有新版（秒）
     private static let most = 12 << 20
 
     struct Release: Codable { var v: String; var files: [String: String] } // files：路徑 → 檔名（指紋＋副檔名），只列跟內建不同的
@@ -107,7 +107,7 @@ final class LiveCore {
         lock.lock()
         if busy || base.isEmpty || (!force && st.at <= now && now - st.at < Self.every) { lock.unlock(); return }
         busy = true
-        st.at = now // 失敗也等下一個小時，不連續重試
+        st.at = now // 失敗也等下一次（every），不連續重試
         save()
         lock.unlock()
         defer { lock.lock(); busy = false; lock.unlock() }
