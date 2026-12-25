@@ -11278,11 +11278,17 @@ class App {
   }
 
   /** 版本狀態：已是最新版／有新版（捷徑每次執行都會下載最新版，重新執行就會更新） */
+  /** 手機 App 的「檢查更新」：有新版時由 web/shim.ts 的下載進度接手（下載好有「現在換」），這裡只說其他結果 */
+  async liveCheck(): Promise<void> {
+    await this.ui.toast("檢查中…");
+    const r = await (globalThis as any).__liveCheck(), say: Record<string, string> = { latest: "已經是最新版", back: "下次打開會換回上一版", app: "有新版，要先更新 App", busy: "正在下載新版", fail: "沒有成功，等一下再試" };
+    if (say[r]) await this.ui.toast(say[r]);
+  }
   /** 設定頁最下面：版本號（點一下複製）；已是最新版就接在同一行，有新版才另外列出更新方法 */
   async versionLine(): Promise<string> {
     if (IS_WEB && Date.now() - this.latestAt > 60e3) { this.latest = this.checkVersion(); this.latestAt = Date.now(); }
     const r = await Promise.race([this.latest, sleep(1500).then(() => undefined)]);
-    const ok = !!(r && r.isLatest);
+    const ok = !!(r && r.isLatest), can = !!(globalThis as any).__liveCheck;
     // App 自己的版本號（跟網頁的版本分開算）：Android 版、iOS App 才有，各寫各的；用瀏覽器開的只有網頁的版本
     const G = globalThis as any, app = G.__twaVer ? `・Android ${G.__twaVer}` : G.__iosVer ? `・iOS ${G.__iosVer}` : "";
     // 網頁版複製時多附一行權限狀態（只有 twa／通知／位置這幾個狀態字），回報問題時一起貼上比較好查。
@@ -11294,9 +11300,9 @@ class App {
         Pasteboard.copy(`版本 ${APP_VERSION}${app}${diag ? `\n${diag}` : ""}`);
         await this.ui.toast("已複製版本號");
       }}>
-        {`版本 ${APP_VERSION}`}{app}{ok ? "・已是最新版" : ""}（點一下複製）
+        {`版本 ${APP_VERSION}`}{app}{ok && !inShell() ? "・已是最新版" : ""}（點一下複製）
       </p>
-    ) + (ok ? "" : await this.versionNote());
+    ) + (can ? <Button label="檢查更新" kind="secondary" onTap={() => { void this.liveCheck(); }} /> : "") + (ok ? "" : await this.versionNote());
   }
   async versionNote(): Promise<string> {
     // 網頁版開著不關很常見：每次畫到這裡，超過一分鐘就重新問一次，顯示的才是現在的狀況

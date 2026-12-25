@@ -8,7 +8,8 @@ class LivePlugin: CAPPlugin, CAPBridgedPlugin {
     let jsName = "Live"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "apply", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "apply", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "check", returnType: CAPPluginReturnPromise)
     ]
     private static let wait = 20 // 開在前景幾秒還沒畫出來就算打不開
 
@@ -30,10 +31,15 @@ class LivePlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { // 先讓首頁讀完
             guard UIApplication.shared.applicationState == .active else { return }
             DispatchQueue.global(qos: .utility).async {
-                Self.core.check(now: Date().timeIntervalSince1970, force: false) { state, v, percent in
-                    DispatchQueue.main.async { self.notifyListeners("progress", data: ["state": state, "v": v, "percent": percent]) }
-                }
+                self.ask(force: false)
             }
+        }
+    }
+
+    @discardableResult
+    private func ask(force: Bool) -> String {
+        Self.core.check(now: Date().timeIntervalSince1970, force: force) { state, v, percent in
+            DispatchQueue.main.async { self.notifyListeners("progress", data: ["state": state, "v": v, "percent": percent]) }
         }
     }
 
@@ -53,6 +59,11 @@ class LivePlugin: CAPPlugin, CAPBridgedPlugin {
     private func reload() { (bridge?.viewController as? CAPBridgeViewController)?.loadWebView() }
 
     @objc func ready(_ call: CAPPluginCall) { call.resolve(["first": Self.core.ready(call.getString("v") ?? "")]) }
+
+    /// 使用者在設定頁按「檢查更新」：馬上問一次，不管間隔
+    @objc func check(_ call: CAPPluginCall) {
+        DispatchQueue.global(qos: .userInitiated).async { call.resolve(["state": self.ask(force: true)]) }
+    }
 
     /// 使用者按「現在換」
     @objc func apply(_ call: CAPPluginCall) {

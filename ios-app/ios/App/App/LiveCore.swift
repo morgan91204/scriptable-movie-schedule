@@ -102,10 +102,12 @@ final class LiveCore {
         st.told = true
     }
 
-    /// 問一次有沒有新版，有就下載好等下次打開。會連線，不可以在畫面的執行緒呼叫
-    func check(now: Double, force: Bool, tell: @escaping Progress) {
+    /// 問一次有沒有新版，有就下載好等下次打開。會連線，不可以在畫面的執行緒呼叫。force = 使用者自己按的，不管間隔。
+    /// 回傳：next 新版下載好了、latest 沒有新的、back 下次打開換回內建的、app 要先更新 App、busy 正在下載、wait 還沒到間隔、fail 沒成功
+    @discardableResult
+    func check(now: Double, force: Bool, tell: @escaping Progress) -> String {
         lock.lock()
-        if busy || base.isEmpty || (!force && st.at <= now && now - st.at < Self.every) { lock.unlock(); return }
+        if busy || base.isEmpty || (!force && st.at <= now && now - st.at < Self.every) { defer { lock.unlock() }; return busy ? "busy" : base.isEmpty ? "app" : "wait" }
         busy = true
         st.at = now // 失敗也等下一次（every），不連續重試
         save()
@@ -115,7 +117,8 @@ final class LiveCore {
         do {
             let m = try JSONDecoder().decode(Manifest.self, from: try get("latest.json", max: 200_000, got: nil))
             v = m.v
-            guard Self.like(v, "20\\d\\d\\.\\d\\d\\.\\d\\d-\\d{4}"), m.need.ios <= Self.level else { return }
+            guard Self.like(v, "20\\d\\d\\.\\d\\d\\.\\d\\d-\\d{4}") else { return "fail" }
+            guard m.need.ios <= Self.level else { return "app" }
             var diff: [String: String] = [:], todo: [String: Int] = [:]
             let recall = v <= base // 放出的比內建的舊（收回，或 App 本身比較新）：用內建的
             if !recall {
@@ -129,14 +132,17 @@ final class LiveCore {
             }
             lock.lock()
             let cur = st.cur?.v ?? "", want = recall ? "" : v
-            var stop = true
-            if want == (st.next?.v ?? cur) { } // 已經是（或已經下載好）這一版
+            var stop = "latest"
+            if want == (st.next?.v ?? cur) { if let n = st.next { stop = n.v.isEmpty ? "back" : "next" } } // 已經是（或已經下載好）這一版
             else if want == cur { st.next = nil; save() } // 下載好還沒換上就收回了
-            else if recall { st.next = Release(v: "", files: [:]); save() }
+            else if recall { st.next = Release(v: "", files: [:]); save(); stop = "back" }
             else if st.bad.contains(v) { } // 這台裝過、打不開
-            else { stop = false }
+            else { stop = "" }
             lock.unlock()
-            if stop { return }
+            if !stop.isEmpty {
+                if force, stop == "next" { tell("done", v, 100) } // 早就下載好了：讓畫面再放一次「現在換」
+                return stop
+            }
             let total = todo.values.reduce(0, +)
             if total > Self.most * 2 { throw URLError(.dataLengthExceedsMaximum) }
             var done = 0, last = 0
@@ -157,8 +163,10 @@ final class LiveCore {
             save()
             lock.unlock()
             tell("done", v, 100)
+            return "next"
         } catch {
             if told { tell("fail", v, 0) }
+            return "fail"
         }
     }
 

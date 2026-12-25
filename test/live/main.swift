@@ -13,7 +13,9 @@ while let l = readLine() {
     case "trying": out = String(core.trying)
     case "next": out = core.nextVersion
     case "file": out = core.file(arg) ?? "null"
-    case "check": core.check(now: Date().timeIntervalSince1970, force: arg == "force") { s, _, p in out += "\(s)\(p) " }
+    case "check", "ask":
+        let r = core.check(now: Date().timeIntervalSince1970, force: arg == "force") { s, _, p in out += "\(s)\(p) " }
+        if w[0] == "ask" { out = r }
     default: break
     }
     print("=" + out.trimmingCharacters(in: .whitespaces))

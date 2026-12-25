@@ -22,6 +22,7 @@ public class Main {
                 case "next": out.append(c.nextVersion()); break;
                 case "file": out.append(c.file(arg)); break;
                 case "check": c.check(System.currentTimeMillis(), arg.equals("force"), (s, v, p) -> out.append(s).append(p).append(' ')); break;
+                case "ask": out.append(c.check(System.currentTimeMillis(), arg.equals("force"), (s, v, p) -> { })); break;
                 default: break;
             }
             System.out.println("=" + out.toString().trim());

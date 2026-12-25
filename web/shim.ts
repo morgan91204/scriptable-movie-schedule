@@ -1398,6 +1398,9 @@ let liveReady: (page: boolean) => void = () => undefined;
     };
     // 真的頁面出來了就算好；還在「讀取中」（網路慢、沒有網路）的，8 秒內沒有出錯也算
     liveReady = (page) => { if (told) return; if (page) tell(); else if (!wait) wait = window.setTimeout(() => { if (!broke) tell(); }, 8000); };
+    // 設定頁的「檢查更新」：馬上問一次。舊的 App 沒有這個功能，就不放那顆按鈕
+    const has = ((window as any).Capacitor?.PluginHeaders || []).some((h: any) => h.name === "Live" && (h.methods || []).some((m: any) => m.name === "check"));
+    if (has) (window as any).__liveCheck = () => live.check().then((r: any) => String((r && r.state) || "fail"), () => "fail");
     let box: HTMLElement | null = null, from = 0, hide = 0;
     const off = () => { clearTimeout(hide); box?.remove(); box = null; };
     const draw = () => { if (!box) { box = document.createElement("div"); box.className = "lv"; document.body.appendChild(box); } return box; };

@@ -69,7 +69,7 @@ public class LivePlugin extends Plugin {
     @Override
     protected void handleOnResume() {
         front = true;
-        main.postDelayed(() -> check(false), 5000); // 先讓首頁讀完
+        main.postDelayed(() -> { if (core != null) new Thread(() -> ask(false)).start(); }, 5000); // 先讓首頁讀完
     }
 
     @Override
@@ -78,15 +78,24 @@ public class LivePlugin extends Plugin {
     @Override
     protected void handleOnDestroy() { main.removeCallbacksAndMessages(null); }
 
-    private void check(boolean force) {
-        if (core == null) return;
-        new Thread(() -> core.check(System.currentTimeMillis(), force, (state, v, percent) -> {
+    private String ask(boolean force) {
+        return core.check(System.currentTimeMillis(), force, (state, v, percent) -> {
             JSObject o = new JSObject();
             o.put("state", state);
             o.put("v", v);
             o.put("percent", percent);
             main.post(() -> notifyListeners("progress", o));
-        })).start();
+        });
+    }
+
+    /** 使用者在設定頁按「檢查更新」：馬上問一次，不管間隔 */
+    @PluginMethod
+    public void check(PluginCall call) {
+        new Thread(() -> {
+            JSObject o = new JSObject();
+            o.put("state", core == null ? "app" : ask(true));
+            call.resolve(o);
+        }).start();
     }
 
     @PluginMethod

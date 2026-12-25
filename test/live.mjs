@@ -41,8 +41,8 @@ const is = (name, got, want) => { const y = JSON.stringify(got) === JSON.stringi
 await open();
 is("一開始用內建的", [await app(), await ask("trying"), await ask("ready " + v0)], ["內建", "false", "false"]);
 is("網站還沒有放過新版（404）：什麼都不做", [await ask("check force"), await ask("next")], ["", ""]);
-release(v0, f0); is("放出的就是內建那一版：不下載", [await ask("check force"), await ask("next")], ["", ""]);
-release(v1, f1, 2); is("需要更新的 App：不下載", [await ask("check force"), await ask("next")], ["", ""]);
+release(v0, f0); is("放出的就是內建那一版：不下載", [await ask("check force"), await ask("next"), await ask("ask force")], ["", "", "latest"]);
+release(v1, f1, 2); is("需要更新的 App：不下載", [await ask("check force"), await ask("next"), await ask("ask force")], ["", "", "app"]);
 release(v1, f1); hits = []; slow = 1;
 let got = (await ask("check force")).split(" ");
 slow = 0;
@@ -51,7 +51,8 @@ is("下載：進度一直往前", got.length > 5 && got.slice(0, -1).every((x, i
 is("只抓有變的檔", hits.length, 2);
 is("這次打開不換", [await app(), await ask("next")], ["內建", v1]);
 hits = []; is("間隔（10 分鐘）內不重問", [await ask("check"), hits.length], ["", 0]);
-is("再問一次也不重抓", [await ask("check force"), hits.length], ["", 1]);
+is("再問一次也不重抓，讓畫面再放一次「現在換」", [await ask("check force"), hits.length], ["done100", 1]);
+is("按「檢查更新」：下載好了", [await ask("ask"), await ask("ask force")], ["wait", "next"]);
 await open();
 is("下次打開換上，還沒確認", [await app(), await app("/icon.png"), await ask("trying")], ["app1" + (await app()).slice(4), "內建", "true"]);
 is("換版前的頁面回報不算", [await ask("ready " + v0), await ask("trying")], ["false", "true"]);
@@ -79,13 +80,13 @@ fs.appendFileSync(path.join(dir, sha(f2["/app.js"]) + ".js"), "x"); await open()
 is("手機上的檔壞了：退回內建的", [await app(), await ask("trying")], ["內建", "false"]);
 await ask("check force"); await open(); is("壞掉的檔會重新下載", [await app(), await ask("ready " + v2)], ["app2", "true"]);
 
-site["latest.json"] = B(JSON.stringify({ v: "2000.01.01-0000", need: { ios: 1, android: 1 }, files: {} })); await ask("check force"); await open();
+site["latest.json"] = B(JSON.stringify({ v: "2000.01.01-0000", need: { ios: 1, android: 1 }, files: {} })); is("按「檢查更新」：下次打開換回內建的", [await ask("ask force"), await ask("ask force")], ["back", "back"]); await open();
 is("全部收回：下次打開回到內建的", [await app(), await ask("trying")], ["內建", "false"]);
 release(v2, f2); await ask("check force"); await open(); await ask("ready " + v2);
 fs.writeFileSync(own, list(v3, f4)); await open(); is("從商店更新了 App：以前下載的作廢", [await app(), st().base, fs.readdirSync(dir).length], ["內建", v3, 1]);
 is("內建的比放出的新：不換", [await ask("check force"), await ask("next")], ["", ""]);
 site["latest.json"] = B(JSON.stringify({ v: v4, need: { ios: 1, android: 1 }, files: { "/../../x.js": [sha(B("x")), 1] } })); is("路徑不對的清單：不收", [await ask("check force"), await ask("next")], ["", ""]);
-site["latest.json"] = B("<html>"); is("清單不是 JSON：不收", [await ask("check force"), await ask("next")], ["", ""]);
+site["latest.json"] = B("<html>"); is("清單不是 JSON：不收", [await ask("check force"), await ask("next"), await ask("ask force")], ["", "", "fail"]);
 fs.writeFileSync(path.join(dir, "state.json"), "{壞"); await open(); is("紀錄檔壞了：用內建的", await app(), "內建");
 proc.kill(); srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
 console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

@@ -124,12 +124,16 @@ class LiveCore {
 
     synchronized String nextVersion() { JSONObject n = st.optJSONObject("next"); return n == null ? "" : n.optString("v"); }
 
-    /** 問一次有沒有新版，有就下載好等下次打開。會連線，不可以在畫面的執行緒呼叫 */
-    void check(long now, boolean force, Progress tell) {
+    /**
+     * 問一次有沒有新版，有就下載好等下次打開。會連線，不可以在畫面的執行緒呼叫。force = 使用者自己按的，不管間隔。
+     * 回傳：next 新版下載好了、latest 沒有新的、back 下次打開換回內建的、app 要先更新 App、busy 正在下載、wait 還沒到間隔、fail 沒成功
+     */
+    String check(long now, boolean force, Progress tell) {
         synchronized (this) {
-            if (busy || base.isEmpty()) return;
+            if (busy) return "busy";
+            if (base.isEmpty()) return "app";
             long at = st.optLong("at");
-            if (!force && at <= now && now - at < EVERY) return;
+            if (!force && at <= now && now - at < EVERY) return "wait";
             busy = true;
             put("at", now); // 失敗也等下一次（EVERY），不連續重試
             save();
@@ -139,7 +143,8 @@ class LiveCore {
         try {
             JSONObject m = new JSONObject(new String(get(url + "latest.json", 200_000, null), StandardCharsets.UTF_8));
             v = m.getString("v");
-            if (!VER.matcher(v).matches() || m.getJSONObject("need").getInt("android") > LEVEL) return;
+            if (!VER.matcher(v).matches()) return "fail";
+            if (m.getJSONObject("need").getInt("android") > LEVEL) return "app";
             JSONObject files = m.getJSONObject("files"), rel = new JSONObject(), diff = new JSONObject();
             Map<String, Integer> todo = new HashMap<>();
             long total = 0;
@@ -156,11 +161,16 @@ class LiveCore {
             synchronized (this) {
                 JSONObject cur = st.optJSONObject("cur"), next = st.optJSONObject("next");
                 String now1 = cur == null ? "" : cur.optString("v"), want = recall ? "" : v;
-                if (want.equals(next == null ? now1 : next.optString("v"))) return; // 已經是（或已經下載好）這一版
-                if (want.equals(now1)) { put("next", null); save(); return; } // 下載好還沒換上就收回了
-                if (recall) { put("next", new JSONObject().put("v", "").put("files", new JSONObject())); save(); return; }
+                if (want.equals(next == null ? now1 : next.optString("v"))) { // 已經是（或已經下載好）這一版
+                    if (next == null) return "latest";
+                    if (want.isEmpty()) return "back";
+                    if (force) tell.at("done", v, 100); // 早就下載好了：讓畫面再放一次「現在換」
+                    return "next";
+                }
+                if (want.equals(now1)) { put("next", null); save(); return "latest"; } // 下載好還沒換上就收回了
+                if (recall) { put("next", new JSONObject().put("v", "").put("files", new JSONObject())); save(); return "back"; }
                 JSONArray bad = st.optJSONArray("bad");
-                for (int i = 0; bad != null && i < bad.length(); i++) if (v.equals(bad.optString(i))) return; // 這台裝過、打不開
+                for (int i = 0; bad != null && i < bad.length(); i++) if (v.equals(bad.optString(i))) return "latest"; // 這台裝過、打不開
             }
             if (total > MAX * 2) throw new IOException("太大");
             final String ver = v;
@@ -182,8 +192,10 @@ class LiveCore {
             rel.put("v", v).put("files", diff);
             synchronized (this) { put("next", rel); save(); }
             tell.at("done", v, 100);
+            return "next";
         } catch (Exception e) {
             if (told) tell.at("fail", v, 0);
+            return "fail";
         } finally {
             synchronized (this) { busy = false; }
         }
