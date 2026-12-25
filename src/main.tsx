@@ -7442,7 +7442,7 @@ class App {
     ].sort((x, y) => y.at - x.at);
     const week = Date.now() - 7 * 86400e3;
     const fresh = rows.filter((r) => r.fresh), recent = rows.filter((r) => !r.fresh && r.at >= week), older = rows.filter((r) => !r.fresh && r.at < week);
-    const part = (title: string, list: typeof rows) => (list.length ? <Section title={title}><div class="ac-list">{list.map((r) => r.html)}</div></Section> : null);
+    const part = (title: string, list: typeof rows) => (list.length ? <Section title={title}>{list.map((r) => r.html)}</Section> : null);
     const st = this.pushSt;
     return (
       <Page title="通知" onBack={() => this.back()}>

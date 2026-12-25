@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0839
+// @movie-schedule-app 電影行程 v2026.12.25-0849
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2286,9 +2286,9 @@ button.fr:active{opacity:.6}
 .fd-note span{flex:1;min-width:0}
 .fd-note i{flex:none;font-style:normal;font-size:var(--t-foot)}
 .fd-note:active{opacity:.6}
-.ac-list{padding:4px var(--inset) 8px}
-.ac{display:flex;align-items:center;gap:10px;padding:10px 0}
-.ac.fresh{margin:0 -8px;padding:10px 8px;border-radius:12px;background:rgba(var(--accent-rgb),.1)}
+/* 通知頁：每一則左右都到卡片邊緣，還沒看過的淡底才會連成一整片（圓角只由卡片 .group 裁），不要各自加圓角、外距 */
+.ac{display:flex;align-items:center;gap:10px;padding:12px var(--inset)}
+.ac.fresh{background:rgba(var(--accent-rgb),.1)}
 .ac-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0;text-align:left;color:var(--fg)}
 .ac-av{position:relative;flex:none;width:44px;height:44px}
 .ac-av>.av{width:44px;height:44px;font-size:20px}
@@ -3602,7 +3602,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25j",
+    id: "2026-12-25k",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
@@ -3618,7 +3618,8 @@ var CHANGELOG = [
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
       { kind: "better", text: "iPhone App 的電影頁、影城頁、影人頁，從螢幕左邊往右滑返回時，畫面會跟著手指移動，看得到上一頁，滑到一半也可以反悔。App 要更新到新版" },
       { kind: "better", text: "首頁的收藏電影、影人和本週新片左右滑更順：滑到一半不會再頓住。我的收藏往下捲時，也不會被拉回去" },
-      { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" }
+      { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" },
+      { kind: "better", text: "修正：通知頁有好幾則新通知時，底色之間會露出白色缺角，現在連成一整片" }
     ]
   },
   {

@@ -2000,9 +2000,9 @@ button.fr:active{opacity:.6}
 .fd-note span{flex:1;min-width:0}
 .fd-note i{flex:none;font-style:normal;font-size:var(--t-foot)}
 .fd-note:active{opacity:.6}
-.ac-list{padding:4px var(--inset) 8px}
-.ac{display:flex;align-items:center;gap:10px;padding:10px 0}
-.ac.fresh{margin:0 -8px;padding:10px 8px;border-radius:12px;background:rgba(var(--accent-rgb),.1)}
+/* 通知頁：每一則左右都到卡片邊緣，還沒看過的淡底才會連成一整片（圓角只由卡片 .group 裁），不要各自加圓角、外距 */
+.ac{display:flex;align-items:center;gap:10px;padding:12px var(--inset)}
+.ac.fresh{background:rgba(var(--accent-rgb),.1)}
 .ac-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0;text-align:left;color:var(--fg)}
 .ac-av{position:relative;flex:none;width:44px;height:44px}
 .ac-av>.av{width:44px;height:44px;font-size:20px}
