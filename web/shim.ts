@@ -1528,7 +1528,7 @@ const FIELDS = "#root input[type=text],#root input[type=search],#root input:not(
 const fieldsOf = () => Array.from(document.querySelectorAll(FIELDS)) as (HTMLInputElement | HTMLTextAreaElement)[];
 const routeNow = () => String((window as unknown as { __route?: string }).__route || "");
 function pageBusy(): boolean {
-  if (document.querySelector(".dlg-wrap,.card-busy,[data-hold]") || (window as unknown as { __hold?: boolean }).__hold) return true; // __hold：表單有還沒存的內容（記一筆、觀影表單，連同從它們打開的子頁；App 每次畫面都會給）
+  if (document.querySelector(".dlg-wrap,.card-busy,[data-hold],.under") || (window as unknown as { __hold?: boolean }).__hold) return true; // __hold：表單有還沒存的內容（記一筆、觀影表單，連同從它們打開的子頁；App 每次畫面都會給）
   const a = document.activeElement as HTMLElement | null;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
   return fieldsOf().some((f) => f.value.trim() !== "");
