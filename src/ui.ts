@@ -2683,7 +2683,7 @@ document.addEventListener('touchmove',function(e){if(!lp)return;var t=e.touches[
 document.addEventListener('touchend',function(){if(lp){clearTimeout(lp);lp=null;}});
 document.addEventListener('contextmenu',function(e){if(e.target.closest('[data-long]'))e.preventDefault();});
 // 功能示範：依序把畫面上的幾個地方打亮（周圍變暗、外框閃動），旁邊一張說明卡，按「下一步」往下走。
-// steps = [{sel, title, text, tap, fixed}]；sel 在目前最上面那一頁裡找（fixed 的在整個畫面找）。第一步的目標不在畫面上就不開始（回傳 false）
+// steps = [{sel, title, text, tap, fixed, x}]；x = 在可以左右滑的那一排裡，先捲到看得到；sel 在目前最上面那一頁裡找（fixed 的在整個畫面找）。第一步的目標不在畫面上就不開始（回傳 false）
 window.__tour=function(steps){if(document.querySelector('.tour,.bx-un'))return false;
   var find=function(s){var pg=document.querySelectorAll('.page'),root=s.fixed?document:(pg[pg.length-1]||document),all=root.querySelectorAll(s.sel);
     for(var k=0;k<all.length;k++){var r=all[k].getBoundingClientRect();if(r.width>0&&r.height>0)return all[k];}return null;};
@@ -2699,7 +2699,7 @@ window.__tour=function(steps){if(document.querySelector('.tour,.bx-un'))return f
   var show=function(){var s=steps[i],t=find(s);if(!t){done();return;}tb.textContent=s.title;tp.textContent=s.text;next.textContent=i===steps.length-1?'知道了':'下一步';skip.style.display=i===steps.length-1?'none':'';
     for(var k=0;k<dots.children.length;k++)dots.children[k].className=k===i?'on':'';
     if(s.tap)hole.appendChild(tap);else tap.remove();
-    if(!s.fixed){var r=t.getBoundingClientRect();if(r.top<80||r.bottom>window.innerHeight-260)t.scrollIntoView({block:'center',behavior:'smooth'});}
+    if(!s.fixed){var r=t.getBoundingClientRect();if(s.x||r.top<80||r.bottom>window.innerHeight-260)t.scrollIntoView({block:'center',inline:s.x?'center':'nearest',behavior:'smooth'});}
     place();};
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};

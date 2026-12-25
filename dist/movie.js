@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1717
+// @movie-schedule-app 電影行程 v2026.12.25-1844
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2982,7 +2982,7 @@ document.addEventListener('touchmove',function(e){if(!lp)return;var t=e.touches[
 document.addEventListener('touchend',function(){if(lp){clearTimeout(lp);lp=null;}});
 document.addEventListener('contextmenu',function(e){if(e.target.closest('[data-long]'))e.preventDefault();});
 // 功能示範：依序把畫面上的幾個地方打亮（周圍變暗、外框閃動），旁邊一張說明卡，按「下一步」往下走。
-// steps = [{sel, title, text, tap, fixed}]；sel 在目前最上面那一頁裡找（fixed 的在整個畫面找）。第一步的目標不在畫面上就不開始（回傳 false）
+// steps = [{sel, title, text, tap, fixed, x}]；x = 在可以左右滑的那一排裡，先捲到看得到；sel 在目前最上面那一頁裡找（fixed 的在整個畫面找）。第一步的目標不在畫面上就不開始（回傳 false）
 window.__tour=function(steps){if(document.querySelector('.tour,.bx-un'))return false;
   var find=function(s){var pg=document.querySelectorAll('.page'),root=s.fixed?document:(pg[pg.length-1]||document),all=root.querySelectorAll(s.sel);
     for(var k=0;k<all.length;k++){var r=all[k].getBoundingClientRect();if(r.width>0&&r.height>0)return all[k];}return null;};
@@ -2998,7 +2998,7 @@ window.__tour=function(steps){if(document.querySelector('.tour,.bx-un'))return f
   var show=function(){var s=steps[i],t=find(s);if(!t){done();return;}tb.textContent=s.title;tp.textContent=s.text;next.textContent=i===steps.length-1?'知道了':'下一步';skip.style.display=i===steps.length-1?'none':'';
     for(var k=0;k<dots.children.length;k++)dots.children[k].className=k===i?'on':'';
     if(s.tap)hole.appendChild(tap);else tap.remove();
-    if(!s.fixed){var r=t.getBoundingClientRect();if(r.top<80||r.bottom>window.innerHeight-260)t.scrollIntoView({block:'center',behavior:'smooth'});}
+    if(!s.fixed){var r=t.getBoundingClientRect();if(s.x||r.top<80||r.bottom>window.innerHeight-260)t.scrollIntoView({block:'center',inline:s.x?'center':'nearest',behavior:'smooth'});}
     place();};
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
@@ -3724,6 +3724,7 @@ var CHANGELOG = [
       { kind: "better", text: "從「寫貼文」進去不會馬上跳出鍵盤，點了輸入框才打開，可以先評分" },
       { kind: "better", text: "上映日、片長、說明這類小字都加大一點，比較好讀" },
       { kind: "better", text: "修正：iPhone App 底部頁籤列的大頭貼變成表情符號。App 要更新到新版" },
+      { kind: "better", text: "記特典選配圖時，第一次會示範怎麼找圖：照海報上的字選語言，橫式海報在「背景圖（橫的）」，真的找不到再自己拍照上傳" },
       { kind: "better", text: "按搜尋框的叉叉只清掉文字，不會再跳出鍵盤；正在打字時按，可以接著打" },
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
       { kind: "new", text: "電影頁也看得到這部片在哪些國外影展放映過：坎城、威尼斯、柏林、多倫多、釜山、東京等 26 個影展。點「國外影展」那一行，台灣和國外的影展紀錄列在同一頁，附上日期" },

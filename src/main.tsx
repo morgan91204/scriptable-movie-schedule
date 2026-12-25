@@ -352,6 +352,12 @@ const ABROAD_TOUR = [
 const LESS_TOUR = [
   { sel: ".po[data-seen] .po-dots", tap: 1, title: "可以少看某位片友", text: "在這裡選「少看」，「為你推薦」就會少出現他的貼文。對方不會知道。" },
 ];
+/** 特典選配圖的示範（沒有橫的圖的片跳過第二步） */
+const GIFT_TOUR = [
+  { sel: ".gw-langs", title: "看海報上的字選語言", text: "海報上是繁體中文，就選「中文（臺灣）」；英文、日文各有一區，沒有字的在「無文字」。" },
+  { sel: ".gw-l[data-g=bg]", tap: 1, x: 1, title: "橫的在這一區", text: "橫式海報、橫幅都在「背景圖（橫的）」。" },
+  { sel: ".gw-up", title: "真的找不到再上傳", text: "先從下面的海報挑，點一張就選好。沒有你拿到的那一款，再自己拍一張。" },
+];
 /** 記一筆的示範 */
 const RECORD_TOUR = [
   { sel: ".lg-score", title: "四樣都選填", text: "分數、這次看過、貼文、特典，可以只記一樣。" },
@@ -4853,6 +4859,7 @@ class App {
       if (d.open && d.load !== "ok" && d.load !== "ing") { d.keep.wall = "1"; loadWall().then(() => { d.keep = formVals() || d.keep; return this.redrawSoon(); }).catch(() => undefined); }
     };
     const pick = `__gwTap(this,${g ? 1 : 0})`;
+    if (d.open && d.load === "ok" && !d.err && d.wall.length) this.giftTip();
     const tile = (p: string, cls: string, lang: string, on: boolean, show: boolean, inner: string, aria: string) => <button type="button" class={"gw-i" + cls + (on ? " on" : "")} data-p={p} data-g={lang} aria-pressed={on ? "true" : "false"} style={show ? undefined : "display:none"} onclick={pick} aria-label={aria}>{inner}</button>;
     return (
       <Page title={g ? "編輯特典" : "記特典"} subtitle={`《${title}》`} noTabs onBack={leave} right={<button class={"bar-save" + (can ? "" : " off")} onTap={save}>{verb}</button>}>
@@ -14221,6 +14228,22 @@ class App {
       w.setTimeout(look, 400);
     };
     w.setTimeout(look, 400);
+  }
+  /** 第一次打開特典的海報牆（讀好、有海報才算）：示範照語言、橫式找圖（每台裝置一次；寫法照 peopleTip） */
+  giftTipDue = false;
+  giftTip(): void {
+    const s = this.settings;
+    if (!IS_WEB || s.giftTourSeen || this.giftTipDue || this.tourRan) return;
+    this.giftTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.giftTipDue = false;
+      const D = (globalThis as any).document, start = (globalThis as any).__tour;
+      if (s.giftTourSeen || this.tourRan || this.stack.length !== depth || !D || !D.querySelector("#root .gw-pics.open .gw-langs") || D.querySelector(".dlg-wrap,.sh,.bx-un")) return; // 離開了、海報牆收起來了：下次再說
+      const ae = D.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.type !== "file") return; // 正在打字
+      if (typeof start !== "function" || !start(GIFT_TOUR.filter((x) => D.querySelector("#root " + x.sel)))) return;
+      this.tourRan = true; s.giftTourSeen = Date.now(); saveSettings(s);
+    }, 900);
   }
   /** 第一次看到「場次時間」：示範（每台裝置一次；「記一筆」的示範看過了才輪到這一段） */
   timeTipDue = false;
