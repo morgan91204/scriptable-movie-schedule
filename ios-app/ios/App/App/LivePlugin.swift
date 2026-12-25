@@ -9,7 +9,8 @@ class LivePlugin: CAPPlugin, CAPBridgedPlugin {
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "apply", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "check", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "check", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "os", returnType: CAPPluginReturnPromise)
     ]
     private static let wait = 20 // 開在前景幾秒還沒畫出來就算打不開
 
@@ -63,6 +64,11 @@ class LivePlugin: CAPPlugin, CAPBridgedPlugin {
     /// 使用者在設定頁按「檢查更新」：馬上問一次，不管間隔
     @objc func check(_ call: CAPPluginCall) {
         DispatchQueue.global(qos: .userInitiated).async { call.resolve(["state": self.ask(force: true)]) }
+    }
+
+    /// 系統版本（意見回饋用）：iOS 26 起網頁自己讀到的停在 18，要問系統
+    @objc func os(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(["v": UIDevice.current.systemVersion]) }
     }
 
     /// 使用者按「現在換」

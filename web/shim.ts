@@ -1428,6 +1428,13 @@ let liveReady: (page: boolean) => void = () => undefined;
     };
   }
 }
+/** 判斷系統版本的線索（src/core.ts 的 osDetect；意見回饋用）。iPhone App 向系統問（LivePlugin 的 os，建置 199 以前的沒有）；Chrome 類的瀏覽器問它自己 */
+g.__osHint = async () => {
+  const n = navigator as any, h: any = { ua: n.userAgent, touch: n.maxTouchPoints > 1, new26: CSS.supports("animation-timeline", "scroll()") }, late = new Promise((ok) => setTimeout(ok, 800, null));
+  try { const p = !DROID && capPlugin("Live"); const r: any = p && p.os && (await Promise.race([p.os(), late])); if (r && r.v) h.native = String(r.v); } catch (_) {}
+  try { const r: any = n.userAgentData && (await Promise.race([n.userAgentData.getHighEntropyValues(["platformVersion"]), late])); if (r) { h.chP = r.platform; h.chV = r.platformVersion; } } catch (_) {}
+  return h;
+};
 /** iOS App：點片刻的連結（/s?…、/s/短代號、/?…、/movie/編號、/cinema/代號）直接打開 App，照連結開那一頁（src/main.tsx 的 openAppLink）。只認自己的網域 */
 {
   const app = capPlugin("App");

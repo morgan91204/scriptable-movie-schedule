@@ -1254,6 +1254,12 @@ button.fr:active{opacity:.6}
 /* 表單最上面的一排分類膠囊：到卡片上緣、到下面輸入框的距離一樣（12px） */
 .nt-form>.fb-cats:first-child{padding-top:8px}
 .nt-form>.fb-cats+.fb-area{margin-top:12px}
+.fb-os{display:flex;align-items:center;gap:var(--gap-s);width:100%;min-height:calc(44px*var(--fb));font-size:var(--t-sub2)}
+.fb-os span{flex:1;color:var(--fg2)}.fb-os b{font-weight:600}
+.fb-os+.btn{margin-top:4px}
+.fs-grid.fb-os2{grid-template-columns:repeat(2,1fr)}
+.fs2 .fs-grid.fb-osg{grid-template-columns:repeat(2,1fr)}
+.fb-osw{margin:var(--gap-m) 0;background:var(--bg)}
 .fb-cats .cm-tag{display:flex;align-items:center;justify-content:center;height:calc(32px*var(--fb));padding:0 12px;line-height:1}
 /* 一排平行選項自己佔一張卡片：上下留一樣多、每顆一樣寬 */
 .fb-st{display:flex;gap:6px;padding:12px var(--inset)}

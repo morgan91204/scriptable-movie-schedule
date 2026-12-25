@@ -1738,7 +1738,7 @@ export class PushHub {
       const at = Date.now();
       const id = String(at) + "-" + Math.random().toString(36).slice(2, 8);
       const clip = (x, n) => String(x || "").replace(/[^\w .:+-]/g, "").slice(0, n);
-      await this.state.storage.put({ ["f:" + id]: { id, d, cat: b.cat, text, ver: clip(b.ver, 24), plat: clip(b.plat, 16), at, status: "new", reply: "", rat: 0, ...(uid ? { u: uid } : {}) }, ["fd:" + d]: [id, ...ids].slice(0, 30), fq: q });
+      await this.state.storage.put({ ["f:" + id]: { id, d, cat: b.cat, text, ver: clip(b.ver, 24), plat: clip(b.plat, 16), ...(b.os ? { os: clip(b.os, 20) } : {}), at, status: "new", reply: "", rat: 0, ...(uid ? { u: uid } : {}) }, ["fd:" + d]: [id, ...ids].slice(0, 30), fq: q });
       // 太多了就清掉最舊、已經處理完的
       const n = ((await this.state.storage.get("fn")) || 0) + 1;
       await this.state.storage.put("fn", n);
@@ -1799,7 +1799,7 @@ export class PushHub {
     // 是誰送的：有登入的帶暱稱（沒取暱稱的 who 是空的、in = 1）；沒登入的認不出是誰（in = 0）。只給管理員看
     const names = {};
     const whoOf = (u) => { if (!u) return ""; if (names[u] === undefined) { const r = this.state.storage.sql.exec("SELECT name FROM users WHERE substr(uid, 1, 40) = ? LIMIT 1", String(u)).toArray()[0]; names[u] = (r && r.name) || ""; } return names[u]; };
-    for (const [, f] of all) { list.push({ id: f.id, cat: f.cat, text: f.text, ver: f.ver, plat: f.plat, at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0, log: fbLog(f), who: whoOf(f.u), in: f.u ? 1 : 0 }); if (f.status === "new" || f.status === "doing") open++; }
+    for (const [, f] of all) { list.push({ id: f.id, cat: f.cat, text: f.text, ver: f.ver, plat: f.plat, os: f.os || "", at: f.at, status: f.status, reply: f.reply || "", rat: f.rat || 0, log: fbLog(f), who: whoOf(f.u), in: f.u ? 1 : 0 }); if (f.status === "new" || f.status === "doing") open++; }
     return json({ ok: true, list, open, ...(push ? { push } : {}) });
   }
   /** 站長新增了一筆處理紀錄：通知送出這則回饋的人。送出的那台裝置（pd:…）加上當時登入的帳號的其他裝置（pu:…）；

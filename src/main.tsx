@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
-  oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, favSame, isMono, origTitle, monoTwin, twInfo, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, favSame, isMono, origTitle, monoTwin, twInfo, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
@@ -239,6 +239,8 @@ const fontApply = (n?: number): void => {
   if (typeof G.__fs === "function") G.__fs();
 };
 /** 第一次打開設定：文字大小可以自己調 */
+/** 意見回饋：系統版本會自動帶入 */
+const OS_TOUR = [{ sel: "[data-tour=os]", tap: 1, title: "系統版本會自動帶入", text: "站長比較好找出問題。要回報別台裝置的狀況，可以在這裡改。" }];
 const TEXT_TOUR = [{ sel: "[data-tour=text]", tap: 1, title: "文字可以放大了", text: "平常會跟著手機的字級設定，想在片刻裡另外調整也可以。" }];
 /** 疊在圖片上的字用的思源黑體（跟分享圖卡同一套字型檔）：打開這些頁面才下載，而且只下載用到的那幾塊 */
 const imgFont = (): void => {
@@ -7491,9 +7493,15 @@ class App {
   // ── 意見回饋（使用者）──
   fbCat = ""; // 回饋頁選的分類
   fbDraft = ""; // 回饋頁打到一半的內容
+  fbOs: string | null = null; // 回饋要附上的系統版本；null = 照自動判斷的
+  fbOsAsk = ""; // 選了跟這台裝置不一樣的版本，正在問
+  osMine = ""; // 這台裝置的系統版本（osDetect）
   fbForce = false; // 剛進回饋頁：跟伺服器要最新的（之後在這一頁裡點來點去不用每次重讀）
   /** 意見回饋頁：上面選分類、寫內容送出；下面是自己送過的，每一則有處理狀態和站長的回覆 */
   async feedbackView(): Promise<string> {
+    if (this.fbForce) { this.fbOs = null; this.fbOsAsk = ""; }
+    if (IS_WEB) try { this.osMine = osDetect(await (globalThis as any).__osHint()); } catch (_) {}
+    const auto = !this.settings.fbOsOff, os = this.fbOs === null ? (auto ? this.osMine : "") : this.fbOs;
     let list: Feedback[] = [], failed = "";
     try { list = feedbackSent() ? await loadMyFeedback(this.fbForce) : []; this.fbForce = false; } catch (e) { failed = String((e as Error)?.message || e); }
     if (list.some((f) => feedbackLog(f).length)) feedbackMarkSeen(); // 看過了：設定頁的「新回覆」記號拿掉
@@ -7505,8 +7513,8 @@ class App {
       if (!cat) { await this.ui.toast("先選一個分類"); return false; }
       if (Array.from(text).length < 5) { await this.ui.toast("內容再多寫一點（至少 5 個字）"); return false; }
       try {
-        await sendFeedback(cat.id, text, IS_WEB ? this.feedbackPlat() : "scriptable", APP_VERSION);
-        this.fbDraft = ""; this.fbCat = "";
+        await sendFeedback(cat.id, text, IS_WEB ? this.feedbackPlat() : "scriptable", APP_VERSION, os);
+        this.fbDraft = ""; this.fbCat = ""; this.fbOs = null;
         await this.ui.toast("已送出，謝謝你的回饋");
         return true;
       } catch (e) {
@@ -7516,6 +7524,18 @@ class App {
     };
     // 按返回：寫了字還沒送，先問要不要送出
     const leave = (v?: Record<string, string>) => { keep(v); if (this.fbDraft.trim()) { this.leaveAsk = "fb"; return; } this.back(); };
+    // 系統版本：選了跟這台裝置對不起來的，先問一次
+    const pickOs = (o: string) => { this.filt = ""; if (!osMatch(o, this.osMine)) { this.fbOsAsk = o; return; } this.fbOs = o; };
+    const osCell = (o: string, label = o) => <button class={"fs-c" + (o === os ? " on" : "")} aria-pressed={o === os ? "true" : "false"} onTap={() => pickOs(o)}>{esc(label)}</button>;
+    const known = /\d/.test(this.osMine) && !/\+$/.test(this.osMine); // 這台裝置的大版本已經列在最上面，下面不重複列
+    const osSheet = this.filtSheet("fbos", "系統版本", (
+      <>
+        <div class="fl-g"><span class="fl-t">這台裝置</span><div class="fs-grid fb-os2">{this.osMine ? osCell(this.osMine, osLabel(this.osMine)) : null}{osCell("", "不附上")}</div></div>
+        <div class="group fb-osw"><Item sw={auto} title="自動帶入系統版本" subtitle="關掉的話，要附上時再自己選" chevron={false} onTap={() => { this.settings.fbOsOff = auto || undefined; saveSettings(this.settings); this.fbOs = null; }} /></div>
+        {OS_CHOICES.map(([g, l]) => <div class="fl-g"><span class="fl-t">{g}</span><div class="fs-grid fb-osg">{l.filter((o) => o !== this.osMine && !(known && osMatch(o, this.osMine))).map((o) => osCell(o))}</div></div>)}
+      </>
+    ), false);
+    if (os) this.osTip();
     return (
       <Page title="意見回饋" ask={!!this.fbDraft.trim()} onBack={leave}>
         {this.leaveDlg("fb", { title: "要送出這則回饋嗎？", text: "現在離開的話，寫好的內容不會留著。", ok: "送出", onOk: async (v) => { if (await submit(v)) this.back(); }, no: "不送了", onNo: () => { this.fbDraft = ""; this.fbCat = ""; this.back(); }, stay: "繼續寫" })}
@@ -7525,15 +7545,33 @@ class App {
               {FEEDBACK_CATS.map((c) => <button class={"cm-tag" + (c.id === this.fbCat ? " on" : "")} aria-pressed={c.id === this.fbCat ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); this.fbCat = c.id; }}>{esc(c.label)}</button>)}
             </div>
             <textarea class="fb-area" name="t" maxlength={String(FEEDBACK_MAX)} placeholder={cat ? cat.hint : "先選上面的分類，再寫內容"}>{esc(this.fbDraft)}</textarea>
+            {IS_WEB ? <button class="fb-os" data-tour="os" aria-haspopup="dialog" onTap={(v: Record<string, string>) => { keep(v); this.filt = "fbos"; this.filtAnim = true; }}><span>系統版本</span><b>{esc(osLabel(os))}</b><i class="cv r ar" aria-hidden="true" /></button> : null}
             <Button label="送出" onTap={async (v?: Record<string, string>) => { await submit(v); }} />
           </div>
         </Section>
+        {osSheet}
+        {this.fbOsAsk ? this.dialog({ title: "這不是這台裝置的版本", lines: [`這台裝置是 ${osLabel(this.osMine)}，你選的是 ${osLabel(this.fbOsAsk)}。要回報別台裝置的狀況才需要改。`], ok: "確定要改", cancel: "先不要", onOk: () => { this.fbOs = this.fbOsAsk; this.fbOsAsk = ""; }, onCancel: () => { this.fbOsAsk = ""; } }) : null}
         <Section title={`我的回饋（${list.length}）`}>
           {failed ? <Note kind="warn" text={failed} /> : null}
           {list.length ? <div class="nt-list">{list.map((f) => this.feedbackRow(f))}</div> : failed ? null : <Note text="還沒有送過回饋。" />}
         </Section>
       </Page>
     );
+  }
+  osTipDue = false;
+  /** 第一次打開意見回饋：示範「系統版本」（每台裝置一次；寫法照 peopleTip） */
+  osTip(): void {
+    if (!IS_WEB || this.settings.osTourSeen || this.osTipDue || this.tourRan) return;
+    this.osTipDue = true;
+    const depth = this.stack.length, G = globalThis as any;
+    G.setTimeout(() => {
+      this.osTipDue = false;
+      const D = G.document, a = D && D.activeElement;
+      if (this.settings.osTourSeen || this.tourRan || this.stack.length !== depth || !D || D.querySelector(".dlg-wrap,.sh") || (a && /^(TEXTAREA|INPUT)$/.test(a.tagName))) return;
+      if (typeof G.__tour !== "function" || !G.__tour(OS_TOUR)) return;
+      this.tourRan = true;
+      this.settings.osTourSeen = Date.now(); saveSettings(this.settings);
+    }, 900);
   }
   /** 一則回饋：分類、現在的狀態、內容，下面是處理紀錄（像貨運進度：送出 → 站長每處理一次多一筆，最新的在最下面）。使用者那一頁和管理員那一頁共用 */
   feedbackRow(f: Feedback, onTap?: () => void, undo?: (at: number) => void, undoAsk = 0): string {
@@ -7543,7 +7581,7 @@ class App {
         <div class="nt-head">
           <span class="fb-tag">{esc(feedbackCat(f.cat))}</span>
           <span class={"fb-tag " + f.status}>{esc(FEEDBACK_STATUS[f.status] || f.status)}</span>
-          <span class="nt-date">{esc(noteDate(f.at))}{f.plat ? `｜${f.plat} ${f.ver || ""}` : ""}</span>
+          <span class="nt-date">{esc(noteDate(f.at))}{f.plat ? `｜${f.plat} ${f.ver || ""}` : ""}{f.os ? `｜${osLabel(f.os)}` : ""}</span>
           {onTap ? <span class="nt-rep">處理 ›</span> : null}
         </div>
         {/* 管理員那一頁：是誰送的（有登入的帶暱稱；沒登入的認不出是誰） */}

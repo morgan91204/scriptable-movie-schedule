@@ -4,12 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-25v",
+    id: "2026-12-25w",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "手機 App 可以自己檢查有沒有新版：設定最下面按「檢查更新」，有的話下載好就能馬上換。App 要更新到新版" },
       { kind: "new", text: "手機 App 會自己換新版：有修正或小調整時，App 在背景下載，下次打開就換好，不用到商店更新。下載時頁籤列上方看得到進度，等不及可以按「現在換」。要先更新到這一版以後的 App 才會有" },
       { kind: "new", text: "文字可以放大了：會跟著 iPhone 的字級設定，也可以在設定的「文字大小」自己選標準、大、特大，按鈕和版面會跟著調整。Android 用瀏覽器開的請在設定裡選；兩種手機 App 要更新到新版" },
+      { kind: "new", text: "意見回饋會自動帶入系統版本，站長比較好找出問題。可以改選別的版本或不附上，也可以關掉自動帶入" },
       { kind: "better", text: "修正：iPhone App 和主畫面版寫貼文、編輯貼文時，鍵盤會蓋住正在打的字和格式工具列" },
       { kind: "better", text: "從「寫貼文」進去不會馬上跳出鍵盤，點了輸入框才打開，可以先評分" },
       { kind: "better", text: "上映日、片長、說明這類小字都加大一點，比較好讀" },
