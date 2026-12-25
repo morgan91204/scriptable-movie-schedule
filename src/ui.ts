@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
    #root 要有 position:relative，裡面用 absolute 擺的東西才會跟著捲、不會露到外面 */
 html.boxed,html.boxed body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.boxed #root{position:relative;height:100%;overflow-x:hidden;overflow-y:auto}
-html.boxed .page{min-height:100%}
+html.boxed .page:not(.nw){min-height:100%} /* .nw（記一筆、編輯貼文）自己照看得到的範圍定高度：鍵盤打開時要縮得下去，不可以被這條撐回整個螢幕 */
 /* 返回手勢（iPhone App）：上一頁墊在 #root 下面；移動的是標題列和內容，頁籤列留在原地 */
 .under{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--bg);will-change:transform}
 .under-dim{position:fixed;inset:0;background:#000;opacity:.12}

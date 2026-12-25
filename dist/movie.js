@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1337
+// @movie-schedule-app 電影行程 v2026.12.25-1415
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -324,7 +324,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;te
    #root 要有 position:relative，裡面用 absolute 擺的東西才會跟著捲、不會露到外面 */
 html.boxed,html.boxed body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.boxed #root{position:relative;height:100%;overflow-x:hidden;overflow-y:auto}
-html.boxed .page{min-height:100%}
+html.boxed .page:not(.nw){min-height:100%} /* .nw（記一筆、編輯貼文）自己照看得到的範圍定高度：鍵盤打開時要縮得下去，不可以被這條撐回整個螢幕 */
 /* 返回手勢（iPhone App）：上一頁墊在 #root 下面；移動的是標題列和內容，頁籤列留在原地 */
 .under{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--bg);will-change:transform}
 .under-dim{position:fixed;inset:0;background:#000;opacity:.12}
@@ -3671,12 +3671,14 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25u",
+    id: "2026-12-25v",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "手機 App 可以自己檢查有沒有新版：設定最下面按「檢查更新」，有的話下載好就能馬上換。App 要更新到新版" },
       { kind: "new", text: "手機 App 會自己換新版：有修正或小調整時，App 在背景下載，下次打開就換好，不用到商店更新。下載時頁籤列上方看得到進度，等不及可以按「現在換」。要先更新到這一版以後的 App 才會有" },
       { kind: "new", text: "文字可以放大了：會跟著 iPhone 的字級設定，也可以在設定的「文字大小」自己選標準、大、特大，按鈕和版面會跟著調整。Android 用瀏覽器開的請在設定裡選；兩種手機 App 要更新到新版" },
+      { kind: "better", text: "修正：iPhone App 和主畫面版寫貼文、編輯貼文時，鍵盤會蓋住正在打的字和格式工具列" },
+      { kind: "better", text: "從「寫貼文」進去不會馬上跳出鍵盤，點了輸入框才打開，可以先評分" },
       { kind: "better", text: "上映日、片長、說明這類小字都加大一點，比較好讀" },
       { kind: "better", text: "修正：iPhone App 底部頁籤列的大頭貼變成表情符號。App 要更新到新版" },
       { kind: "better", text: "按搜尋框的叉叉只清掉文字，不會再跳出鍵盤；正在打字時按，可以接著打" },

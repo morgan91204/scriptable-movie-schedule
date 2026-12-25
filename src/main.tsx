@@ -446,7 +446,7 @@ interface PostDraft {
   tried?: boolean; // 失敗過：再送之前一定重讀，不用手上那份舊的
   tryX?: { x: string; ids: number[] };
   // 以下不存進草稿
-  base?: string; foc?: boolean; pops?: number; plan?: WatchPlan;
+  base?: string; pops?: number; plan?: WatchPlan;
   from?: "plus" | "card" | "watch" | "again" | "post" | "draft";
   op?: { v?: boolean; p?: boolean; g?: boolean };
   fail?: { at: "v" | "s" | "priv" | "g" | "p"; msg: string; pre?: boolean /* 送出前就檢查到的 */ };
@@ -6221,7 +6221,7 @@ class App {
     } catch (_) {}
     return list;
   }
-  postDraftsSet(list: PostDraft[]): void { try { platform().cacheSet("post-drafts.json", JSON.stringify(list.map(({ base, foc, from, pops, plan, op, fail, ...d }) => d))); } catch (_) {} } // sent／sentId、try… 留著：已經發出去的那段字，接著寫時不會再發一次
+  postDraftsSet(list: PostDraft[]): void { try { platform().cacheSet("post-drafts.json", JSON.stringify(list.map(({ base, from, pops, plan, op, fail, ...d }) => d))); } catch (_) {} } // sent／sentId、try… 留著：已經發出去的那段字，接著寫時不會再發一次
   /** 把這一筆存成草稿（從草稿接著寫的更新那一篇，其餘存成新的、放最前面）；已經存好的那幾塊不放進去。回傳是不是滿了、拿掉了最舊的 */
   postDraftStash(d: PostDraft): boolean {
     const all = this.postDrafts().filter((x) => x.did !== d.did);
@@ -6732,7 +6732,7 @@ class App {
         {this.postUp ? <span class="pw-th busy">上傳中…</span> : null}
       </div>
     ) : null);
-    const focus = postWay && !d.foc; d.foc = true; const focNow = this.recFoc; this.recFoc = false; // 從「寫貼文」進來、剛點開貼文那一塊：游標直接放進框裡（只有剛打開那一次）
+    const focNow = this.recFoc; this.recFoc = false; // 剛點開「＋ 寫貼文」那一塊：游標直接放進框裡（只有剛打開那一次）。從外面的「寫貼文」進來不放：要先評分，鍵盤跳出來只會擋住（使用者定的，2026-12-25）
     const pTitle = postWay ? "貼文" : two(noS && !full ? "貼文（選填，要先評分）" : "貼文（選填）", "貼文");
     const postSec = full ? (
       <section class="sec"><h2 class="sec-title">貼文</h2><div class="group"><button class="item tap" onTap={mine}><div class="body"><div class="sub full lg-full">這部片已經發滿 {NOTES_PER_FILM} 則貼文，可以編輯或刪掉舊的。{d.x.trim() ? "寫好的字可以先存成草稿。" : ""}</div></div>{go("我的紀錄")}</button></div></section>
@@ -6744,7 +6744,7 @@ class App {
     ) : op.p || d.x.trim() || d.ph.length || this.postUp ? (
       <section class="sec"><h2 class="sec-title">{pTitle}</h2>
         <div class={"nw-box" + redIf(!!(fail && fail.at === "p"), needX ? " neednx" : "")}>
-          <textarea class="fb-area cmp-ta nw-ta lg-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="寫下你的心得…" aria-label="貼文" autofocus={focus ? true : undefined} data-foc={focNow ? "1" : undefined}>{esc(d.x)}</textarea>
+          <textarea class="fb-area cmp-ta nw-ta lg-ta" name="px" oninput="window.__at&&__at(this)" maxlength={String(max)} placeholder="寫下你的心得…" aria-label="貼文" data-foc={focNow ? "1" : undefined}>{esc(d.x)}</textarea>
           {photoStrip(false)}
           <div class="lg-tf">
             <button class={"nw-chip nw-fix nw-spo" + (d.sp ? " on" : "")} aria-pressed={d.sp ? "true" : "false"} aria-label="有雷：別人要點一下才看得到內容" onTap={(v: Record<string, string>) => { keep(v); d.sp = !d.sp; }}>有雷</button>
@@ -10387,7 +10387,6 @@ class App {
     } catch (_) { await this.ui.toast("暫時讀不到你的貼文，請再試一次"); return false; }
   }
   unrateAsk = ""; // 評分卡、我的紀錄：正在問「取消評分？」的那部片
-  noteAutofocus = false; // 貼文頁打開時游標直接放進輸入框（從「寫一句感想…」進來、點了開頭範例）
   /** 評分卡的討論區：則數、「看全部」，和最新一則可以公開看的（沒標有雷、沒被摺疊）預覽。寫貼文是上面那顆按鈕 */
   noteBlock(title: string, c: Community): string {
     const k = communityKey(title), n = c.notes || 0, list = notesCached(title);
