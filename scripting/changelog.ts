@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-25l",
+    id: "2026-12-25n",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "文字可以放大了：會跟著 iPhone 的字級設定，也可以在設定的「文字大小」自己選標準、大、特大，按鈕和版面會跟著調整。Android 用瀏覽器開的請在設定裡選；兩種手機 App 要更新到新版" },
@@ -21,9 +21,13 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "電影和影人的簡介只有外文時，按「翻譯成繁體中文」直接在 App 裡翻譯，不用跳到網頁。iPhone 要 iOS 17.4 以上，Android 要裝 Google 翻譯，App 也要更新到新版；其他情況照舊開 Google 翻譯的網頁" },
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
       { kind: "better", text: "iPhone App 的電影頁、影城頁、影人頁，從螢幕左邊往右滑返回時，畫面會跟著手指移動，看得到上一頁，滑到一半也可以反悔。App 要更新到新版" },
+      { kind: "better", text: "清單滑到很下面時，點最上面的標題就會回到頂端" },
       { kind: "better", text: "首頁的收藏電影、影人和本週新片左右滑更順：滑到一半不會再頓住。我的收藏往下捲時，也不會被拉回去" },
       { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" },
       { kind: "better", text: "修正：通知頁有好幾則新通知時，底色之間會露出白色缺角，現在連成一整片" },
+      { kind: "new", text: "知道哪一場是海報場、特典場這類特別場，可以回報了：在場次右邊按「回報」，點那幾場、選「這是特別場」和種類，也可以自己填名稱。確認後，大家都會在那一場看到標籤" },
+      { kind: "better", text: "電影頁的「特別場」篩選也找得到海報場、特典場了，場次後面會標出來。跨年場、耶誕場也算" },
+      { kind: "better", text: "修正：「聖誕搶先場」被拆成「聖誕」和「搶先場」兩段，現在是一個完整的標籤" },
     ],
   },
   {

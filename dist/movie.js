@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0914
+// @movie-schedule-app 電影行程 v2026.12.25-0926
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -68,8 +68,8 @@ function baseTitleRaw(t) {
 }
 var META_PATCH_KEEP = 3 * 36e5;
 var TWP_KEEP = 7 * 864e5;
-var EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD.replace("(?:", "(?:海報場|") + ")";
+var EVENT_WORD = "(?:海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
 var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
 var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
 var FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
@@ -329,6 +329,7 @@ html.peel #root .bar{background:linear-gradient(var(--bar),var(--bar)),var(--bg)
 html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.boxed:has(.mb-full) #root{overscroll-behavior-y:none}
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
  background:var(--bar);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
+@media(hover:none){.bar{cursor:pointer}} /* iPhone 的 Safari：不是按鈕的地方要有這個才收得到點擊（點標題列捲回最上面） */
 .back{display:flex;align-items:center;gap:4px;color:var(--accent);font-size:var(--t-body);padding:6px 8px 6px 0;min-width:64px;white-space:nowrap}
 .cv.bk{display:flex;align-items:center;justify-content:center;width:12px;height:18px;flex:none}.cv.bk::before{width:10px;height:10px;border-width:2.2px;transform:translateX(2px) rotate(45deg)}
 .back-spacer{min-width:64px}
@@ -459,6 +460,8 @@ html.ntab:not(.ntab-web) .tabbar{opacity:0;-webkit-backdrop-filter:none;backdrop
 .fb-area.sr-area{min-height:72px}
 /* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
 .sr-why{padding:12px var(--inset)}
+.sr-own{padding:0 var(--inset) 12px}.fb-in{display:block;width:100%;box-sizing:border-box;height:calc(44px*var(--fb));margin:0;padding:0 14px;border:0;border-radius:12px;background:var(--chip);color:var(--fg);font:inherit;font-size:var(--t-call);outline:none}
+.sv-t{margin:8px 0}.sv-k{margin-top:10px}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
@@ -3071,6 +3074,10 @@ document.addEventListener('click',function(e){
   document.querySelectorAll('input[name],select[name],textarea[name]').forEach(function(i){vals[i.name]=i.value;});
   if(window.__pending){var f=window.__pending;window.__pending=null;f(JSON.stringify({id:id,vals:vals,y:window.scrollY}));}
 });
+// 點標題列（按鈕以外的地方）：捲回最上面。iPhone 內建的「點狀態列」只捲得動整頁，主畫面版捲的是 #root、收不到，所以自己做
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#root .bar');if(!b||e.target.closest('button,a,input,select,textarea,label,[data-act]')||document.querySelector('.under'))return;
+  var how=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',n=b.parentNode.querySelector('.nw-body'); // 記一筆那種頁捲的是裡面那一塊
+  if(n)n.scrollTo({top:0,behavior:how});if(window.scrollY>0)window.scrollTo({top:0,behavior:how});});
 // 捲到指定位置：畫完馬上捲一次，下一個畫面更新時再確認一次（手勢剛結束、或瀏覽器自己想還原位置時，第一次可能被蓋掉）
 function scrollKeep(to){window.scrollTo(0,to);if(to>0){var again=function(){if(Math.abs(window.scrollY-to)>2)window.scrollTo(0,to);};
   (window.requestAnimationFrame||setTimeout)(again);setTimeout(again,120);}}
@@ -3624,7 +3631,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25l",
+    id: "2026-12-25n",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "文字可以放大了：會跟著 iPhone 的字級設定，也可以在設定的「文字大小」自己選標準、大、特大，按鈕和版面會跟著調整。Android 用瀏覽器開的請在設定裡選；兩種手機 App 要更新到新版" },
@@ -3641,9 +3648,13 @@ var CHANGELOG = [
       { kind: "better", text: "電影和影人的簡介只有外文時，按「翻譯成繁體中文」直接在 App 裡翻譯，不用跳到網頁。iPhone 要 iOS 17.4 以上，Android 要裝 Google 翻譯，App 也要更新到新版；其他情況照舊開 Google 翻譯的網頁" },
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
       { kind: "better", text: "iPhone App 的電影頁、影城頁、影人頁，從螢幕左邊往右滑返回時，畫面會跟著手指移動，看得到上一頁，滑到一半也可以反悔。App 要更新到新版" },
+      { kind: "better", text: "清單滑到很下面時，點最上面的標題就會回到頂端" },
       { kind: "better", text: "首頁的收藏電影、影人和本週新片左右滑更順：滑到一半不會再頓住。我的收藏往下捲時，也不會被拉回去" },
       { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" },
-      { kind: "better", text: "修正：通知頁有好幾則新通知時，底色之間會露出白色缺角，現在連成一整片" }
+      { kind: "better", text: "修正：通知頁有好幾則新通知時，底色之間會露出白色缺角，現在連成一整片" },
+      { kind: "new", text: "知道哪一場是海報場、特典場這類特別場，可以回報了：在場次右邊按「回報」，點那幾場、選「這是特別場」和種類，也可以自己填名稱。確認後，大家都會在那一場看到標籤" },
+      { kind: "better", text: "電影頁的「特別場」篩選也找得到海報場、特典場了，場次後面會標出來。跨年場、耶誕場也算" },
+      { kind: "better", text: "修正：「聖誕搶先場」被拆成「聖誕」和「搶先場」兩段，現在是一個完整的標籤" }
     ]
   },
   {

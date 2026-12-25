@@ -645,6 +645,12 @@ export class PushHub {
   async todo(items) {
     const now = Date.now(), DAY = 86400e3;
     const st = (await this.state.storage.get("todo")) || null;
+    // 特別場回報（評分伺服器的待審清單）也併進這一則。問不到時沿用還在等通知的，不當成處理掉了
+    try {
+      const r = await this.env.RATINGS.admin({ op: "shows" });
+      if (!r || !Array.isArray(r.pend)) throw new Error("bad");
+      items = [...items, ...r.pend.map((s) => `show|${s.c}|${s.d}|${s.t}|${s.k}|${s.l}`)];
+    } catch (_) { items = [...items, ...((st && st.wait) || []).filter((x) => x.startsWith("show|"))]; }
     const seen = st ? st.seen || {} : {}, wait = st ? st.wait || [] : [];
     const fresh = [];
     for (const it of items) { if (!seen[it]) fresh.push(it); seen[it] = now; }
@@ -654,8 +660,9 @@ export class PushHub {
     let sent = 0;
     if (queue.length && !isNight(tw.getUTCHours()) && (!st || st.day !== day)) {
       const n = (re) => queue.filter((x) => re.test(x)).length;
-      const parts = [[n(/^combo\|/), "個連映場待指定"], [n(/^merge\|/), "部可以合併"], [n(/^split\|/), "部可以分開"], [n(/^none\|/), "部還沒有編號"]].filter((x) => x[0]).map((x) => x[0] + " " + x[1]);
-      await this.adminPush({ title: "電影編號盤點有新的待處理項目", body: parts.join("、"), url: "/?tab=adminaudit", tag: "admin-todo" });
+      const parts = [[n(/^combo\|/), "個連映場待指定"], [n(/^merge\|/), "部可以合併"], [n(/^split\|/), "部可以分開"], [n(/^none\|/), "部還沒有編號"], [n(/^show\|/), "場特別場回報待審"]].filter((x) => x[0]).map((x) => x[0] + " " + x[1]);
+      const sh = n(/^show\|/), only = sh === queue.length; // 只有特別場回報 → 直接開那一頁；兩種都有 → 管理員專區
+      await this.adminPush({ title: only ? "有新的特別場回報" : sh ? "管理員專區有新的待處理項目" : "電影編號盤點有新的待處理項目", body: parts.join("、"), url: only ? "/?tab=adminshows" : sh ? "/?tab=admin" : "/?tab=adminaudit", tag: "admin-todo" });
       sent = queue.length; queue = [];
       await this.state.storage.put("todo", { seen, wait: queue, day });
     } else await this.state.storage.put("todo", { seen, wait: queue, day: st ? st.day || "" : "" });

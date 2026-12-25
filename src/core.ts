@@ -53,6 +53,7 @@ export interface Settings {
   memberSeen?: number; // 看過「你是片刻會員了」那一頁了
   monthTourSeen?: number; // 看過「每月主題」的示範了（每台裝置一次）
   pplTourSeen?: number; // 看過「收藏的影人有新片會通知」的示範了（每台裝置一次）
+  showTourSeen?: number; // 看過「回報特別場」的示範了（每台裝置一次）
   peopleTourSeen?: number; // 看過「影人功能」的示範了（每台裝置一次）
   recordTourSeen?: number; // 看過「記一筆」的示範了（每台裝置一次）
   logTourSeen?: number; // 看過評分卡四顆按鈕的示範了（每台裝置一次）
@@ -1600,8 +1601,8 @@ export function tidyLabel(label: string): string {
 export const zhLabel = tidyLabel;
 const zhMovies = (movies: Movie[]): Movie[] => splitMono(movies).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
 export async function moviesOf(c: Cinema, date: string): Promise<{ movies: Movie[]; booking: string; sourceUrl: string; address: string }> {
-  const r = await moviesOfRaw(c, date);
-  return { ...r, movies: zhMovies(r.movies) };
+  const [r] = await Promise.all([moviesOfRaw(c, date), Promise.race([loadOverAll().catch(() => null), delay(1200)])]);
+  return { ...r, movies: zhMovies(r.movies).map((m) => { const versions = showMark(c.id, date, m.title, m.versions); return versions === m.versions ? m : { ...m, versions }; }) };
 }
 async function moviesOfRaw(c: Cinema, date: string): Promise<{ movies: Movie[]; booking: string; sourceUrl: string; address: string }> {
   if (c.source === "at") {
@@ -3034,8 +3035,9 @@ const chainAlts: Record<string, string[]> = {};
 /** 比對「是不是同一部片」用的鍵：去掉重映、修復、特別場之類的裝飾字，異體字當成同一個字 */
 // 結尾的 2D／3D／IMAX／4DX（場次通把同一部片的不同放映格式分成好幾頁：「復仇者聯盟:末日崛起2D」）也去掉；只用在清單併列，不改片名鍵
 /** 片名前後「特別場」這類場次種類的字（「特別場-燕尾蝶」「神隱少女25週年-第三週特別場」）：不是片名的一部分。只用在清單併列和找片，不改片名鍵 */
-const EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-const EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD.replace("(?:", "(?:海報場|") + ")"; // 片名上的寫法比場次標籤多幾種：「(海報場)」「聖誕搶先場」
+const EVENT_WORD = "(?:海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+const EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")"; // 片名上的寫法比場次標籤多幾種：「聖誕搶先場」
+const EVENT_DAY = "(?:聖誕|耶誕|跨年|元旦|新年)[\\u4e00-\\u9fff]{0,4}?場"; // 場次標籤上的節日場次：「跨年場」「聖誕跑趴場」「跨年倒數場」（只看標籤，片名不套，免得切到真的片名）
 const EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
 const EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
 export const stripEventWords = (title: string): string => {
@@ -3048,14 +3050,97 @@ export const eventWordOf = (title: string): string => {
   if (stripEventWords(t) === t) return "";
   return (t.match(new RegExp(EVENT_NAME)) || [""])[0];
 };
+let showWords: string[] = []; // 目前有在用的自訂特別場名稱（showSeed 更新）
 /** 版本標籤拆成「場次種類」和其餘（「特別場 9廳 數位」→ ["特別場", "9廳 數位"]）；電影頁把種類畫成有底色的小標籤 */
 export const labelEvent = (label: string): [string, string] => {
-  const m = String(label || "").match(new RegExp("[【\\[(（]?(" + EVENT_WORD + ")[】\\])）]?"));
+  for (const w of showWords) if (label === w || label.startsWith(w + " ")) return [w, label.slice(w.length).trim()]; // 管理員套用的自訂名稱（「親子場」）
+  return labelEventRaw(label);
+};
+const labelEventRaw = (label: string): [string, string] => {
+  const m = String(label || "").match(new RegExp("[【\\[(（]?(" + EVENT_NAME + "|" + EVENT_DAY + ")[】\\])）]?"));
   if (!m) return ["", label];
   return [m[1], (label.slice(0, m.index) + " " + label.slice(m.index! + m[0].length)).replace(/\s+/g, " ").trim()];
 };
 /** 這一天有沒有特別場這類場次（電影頁的「特別場」篩選、日期上的橘點） */
-export const dayHasEvent = (day: TwMovieDay): boolean => day.cinemas.some((c) => c.versions.some((v) => !!labelEvent(v.label)[0]));
+export const dayHasEvent = (day: TwMovieDay): boolean => day.cinemas.some((c) => showMark(c.id, day.date, day.title, c.versions, !!c.full).some((v) => !!labelEvent(v.label)[0]));
+// ── 管理員認定的場次標示：某一場是（不是）特別場 ──
+// 一場 = 影城＋日期＋片＋時間＋廳別版本，跟管理員的其他認定一起發佈（/v2/genre-over 的 ev），放映日過了由伺服器刪掉。
+// 場次資料本身不動，要顯示時才由 showMark 套上標籤：套用、拿掉都馬上看得到，影城頁和電影頁一樣
+export const SHOW_KINDS: { id: string; label: string }[] = [ // 代號跟 worker/index.js 的 SHOW_KINDS 一樣（那邊另外有 no = 不是特別場）
+  { id: "poster", label: "海報場" }, { id: "gift", label: "特典場" }, { id: "special", label: "特別場" }, { id: "fan", label: "粉絲場" }, { id: "cheer", label: "應援場" }, { id: "pre", label: "搶先場" }, { id: "word", label: "口碑場" },
+];
+/** 自己填的名稱：2～10 個字，只收中英文和數字（worker/index.js 的 okShowKind 也有一份）。跟現成的種類同名就用現成的；不合格是空字串 */
+export function showKindOf(text: string): string {
+  const t = String(text || "").normalize("NFKC").replace(/\s+/g, ""), has = SHOW_KINDS.find((x) => x.label === t);
+  return has ? has.id : /^[\u4e00-\u9fffA-Za-z0-9]{2,10}$/.test(t) ? "t:" + t : "";
+}
+/** 種類的代號 → 顯示的字（自己填的是「t:親子場」） */
+export const showKindName = (e: string): string => (e.startsWith("t:") ? showKindOf(e.slice(2)).slice(2) : (SHOW_KINDS.find((x) => x.id === e) || { label: "" }).label);
+export interface ShowId { c: string; d: string; t: string; k: string; l: string; i?: string; title?: string; cn?: string }
+export type ShowEv = ShowId & { e: string };
+let showNow: Record<string, ShowEv[]> = {}; // 「影城|日期」→ 那天的標示
+const okShowEv = (a: unknown): ShowEv[] => (Array.isArray(a) ? a.filter((x) => x && ["c", "d", "t", "k", "l", "e"].every((f) => typeof x[f] === "string")) : []);
+function showSeed(list: ShowEv[]): void { showNow = {}; for (const x of list) (showNow[`${x.c}|${x.d}`] ||= []).push(x); showWords = Array.from(new Set(list.filter((x) => x.e.startsWith("t:")).map((x) => showKindName(x.e)).filter(Boolean))); }
+/** 廳別版本的比對鍵：去掉場次種類的字、空白、大小寫；「一般場」當成沒寫 */
+const showLabel = (label: string, raw = false): string => { const l = (raw ? labelEventRaw : labelEvent)(tidyLabel(label))[1].replace(/\s+/g, "").toUpperCase(); return l === "一般場" ? "" : l; };
+/** 這個片名的 IMDb 編號（不等網路；黑白版不用編號認） */
+const showTt = (title: string): string => { if (isMono(title)) return ""; const e = metaLast && (metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))]) as (MetaEntry & { im?: { id?: string } }) | null | undefined; return fidKnown(title) || (e && e.im && e.im.id) || ""; };
+export function showId(c: string, d: string, title: string, label: string, t: string, cn: string): ShowId {
+  const i = showTt(title);
+  return { c, d, t, k: sameMovieKey(title), l: showLabel(label), ...(i ? { i } : {}), title, cn };
+}
+/** 套上管理員認定的場次標示：同一個版本裡只有幾場是的，拆成兩排。沒有要改的原樣傳回。
+ *  廳別版本對不上時（兩個來源寫法不同、影城換了廳），那個時間只有一場才算；whole = versions 是這間影城這部片的全部版本，不是就不猜 */
+export function showMark(c: string, d: string, title: string, versions: Version[], whole = true): Version[] {
+  const day = showNow[`${c}|${d}`];
+  if (!day) return versions;
+  const k = sameMovieKey(title), tt = showTt(title);
+  const list = day.filter((x) => x.k === k || (!!x.i && x.i === tt));
+  if (!list.length) return versions;
+  const to: Record<string, string> = {}; // 「第幾個版本|時間」→ 種類
+  for (const x of list) {
+    const at = versions.map((v, i) => (v.times.indexOf(x.t) >= 0 ? i : -1)).filter((i) => i >= 0);
+    const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l); // 來源本來就寫著自訂名稱的，套用前後拆出來的廳別不同，兩種都比
+    const hit = same.length === 1 ? same : same.length === 0 && at.length === 1 && whole ? at : [];
+    if (hit.length) to[`${hit[0]}|${x.t}`] = x.e;
+  }
+  const out: Version[] = [];
+  versions.forEach((v, i) => {
+    if (!v.times.some((t) => to[`${i}|${t}`])) { out.push(v); return; }
+    const [was, rest0] = labelEvent(v.label), rest = rest0 === "一般場" ? "" : rest0;
+    const mine: Record<string, Version> = {};
+    for (const t of v.times) {
+      const e = to[`${i}|${t}`], word = !e ? was : e === "no" ? "" : showKindName(e) || was;
+      const label = word === was ? v.label : word ? (rest ? `${word} ${rest}` : word) : rest || "一般場";
+      if (!mine[label]) { mine[label] = { ...v, label, times: [] }; out.push(mine[label]); }
+      mine[label].times.push(t);
+    }
+  });
+  // 拆出來的跟本來就有的同名版本併成一排
+  const one: Version[] = [];
+  for (const v of out) { const o = one.findIndex((x) => x.label === v.label); if (o < 0) one.push(v); else one[o] = { ...one[o], times: Array.from(new Set([...one[o].times, ...v.times])).sort() }; }
+  return one;
+}
+/** 使用者回報這幾場是（不是）特別場：等管理員審核 */
+export async function reportShows(s: ShowId[], e: string, x: string): Promise<void> {
+  const r = await platform().fetchText(`${COMMUNITY_API}/v2/show-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), s, e, x }) });
+  if (r.status === 429) throw new Error("今天回報得有點多，請稍後再試");
+  if (r.status === 422) throw new Error("補充說明不能放網址或聯絡方式");
+  if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
+}
+/** 管理員剛套用（e = 種類）或拿掉（空字串）：這台先記下來，不等一小時後重讀 */
+export function noteShows(list: ShowId[], e: string): Promise<unknown> {
+  const prev = genreOverMem ? genreOverMem.job : loadOverAll();
+  const id = (x: ShowId) => [x.c, x.d, x.t, x.k, x.l].join("|"), gone = new Set(list.map(id));
+  const job = prev.then((o) => {
+    const n: OverAll = { ...o, ev: [...o.ev.filter((x) => !gone.has(id(x))), ...(e ? list.map((x) => ({ ...x, e })) : [])] };
+    try { cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n })); } catch (_) {}
+    showSeed(n.ev);
+    return n;
+  });
+  genreOverMem = { at: Date.now(), job };
+  return job;
+}
 /** 版本標籤前面加上場次種類（「9廳 數位」→「特別場 9廳 數位」）；本來就寫了、或沒有種類的不動 */
 const eventLabels = (title: string, versions: Version[]): Version[] => {
   const w = eventWordOf(title);
@@ -4805,7 +4890,7 @@ async function movieDayOne(slug: string, date?: string): Promise<TwMovieDay> {
 
 /** 這間影城這一天、這部片的完整版本與場次（讀影城頁）；找不到這部片回傳 null */
 export async function movieCinemaVersions(c: Cinema, date: string, title: string): Promise<Version[] | null> {
-  const r = await moviesOf(c, date);
+  const r0 = await moviesOfRaw(c, date), r = { movies: zhMovies(r0.movies) }; // 不套場次標示：結果會存進電影頁的資料，標示要顯示時才套（showMark）
   const k = normTitle(title), bk = normTitle(baseTitle(title));
   const hit = r.movies.find((m) => normTitle(m.title) === k) || r.movies.find((m) => normTitle(baseTitle(m.title)) === bk);
   return hit && hit.versions.some((v) => v.times.length) ? hit.versions : null;
@@ -4891,7 +4976,7 @@ export function movieRows(days: TwMovieDay[], opt: { cities: string[]; formats: 
     for (const c of day.cinemas) {
       if (opt.cities.length && opt.cities.indexOf(c.city) < 0) continue;
       if (opt.favIds && opt.favIds.indexOf(c.id) < 0) continue;
-      const versions = filterVersionsAny(c.versions, opt.formats).filter((v) => !opt.event || labelEvent(v.label)[0]);
+      const versions = filterVersionsAny(showMark(c.id, day.date, day.title, c.versions, !!c.full), opt.formats).filter((v) => !opt.event || labelEvent(v.label)[0]);
       if (!versions.length) continue;
       if (order.indexOf(c.id) < 0) order.push(c.id);
       rows.push({ day, date: day.date, cinema: { ...c, versions } });
@@ -7150,7 +7235,7 @@ export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFil
 export interface IdentOver { id: string; name: string; year: number; rt?: number /* 管理員填的片長（分鐘）：填了就以這個為準 */; rt2?: number /* 片長是一個範圍時的上限 */; rn?: string /* 片長旁邊的一行補充（互動式電影有幾種結局之類） */; rd?: string /* 管理員更正的台灣上映日（來源給錯時） */; rd0?: string /* 更正的是場次來源給的哪個日期：只有上映中的資料流程（tools/meta.mjs）拿它比對，App 不比（同名舊片真正的上映日可能就是這一天） */; nt?: number /* 1 = 只用 IMDb（TMDB 沒有這部片，或選了「只用 IMDb」）：管理員直接填 IMDb 編號，海報照這個編號向 IMDb 拿 */; tr?: number /* 1 = 從 IMDb 認定、選了「照 TMDB」：片長用 TMDB 那一部的 */; ry?: number /* 認定的是哪一年在台灣上映的那一部（同名不同年的片靠它分開；0 = 沒記） */ } // 管理員確認的 IMDb 對應
 /** 連映場的其中一部：IMDb 編號、原文片名、年份、中文片名（t）、TMDB 海報路徑（p）、TMDB 編號（tm）；片長（rt）和 IMDb 分數（s）由資料流程補 */
 export interface ComboPart { id: string; name: string; year: number; t: string; p?: string; tm?: number; rt?: number; s?: number }
-type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string>; fw: Record<string, string>; cb: Record<string, ComboPart[]> };
+type OverAll = { over: Record<string, number[]>; posters: Record<string, string>; idents: Record<string, IdentOver>; alias: Record<string, string>; fw: Record<string, string>; cb: Record<string, ComboPart[]>; ev: ShowEv[] };
 let comboNow: Record<string, ComboPart[]> = {};
 const okCombos = (d: unknown): Record<string, ComboPart[]> => {
   const out: Record<string, ComboPart[]> = {};
@@ -7204,14 +7289,14 @@ function loadOverAll(): Promise<OverAll> {
   const job = (async (): Promise<OverAll> => {
     let disk: ({ at: number } & Partial<OverAll>) | null = null;
     try { disk = JSON.parse(cacheGet("genre-over.json") || "null"); } catch (_) {}
-    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb) });
+    const shape = (d: Partial<OverAll> | null): OverAll => ({ over: (d && d.over) || {}, posters: (d && d.posters) || {}, idents: (d && d.idents) || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb), ev: okShowEv(d && d.ev) });
     if (disk && Date.now() - disk.at < 3600e3) return shape(disk);
     try {
       const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
       if (r.status === 200) { const all = shape(JSON.parse(r.body)); cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...all })); return all; }
     } catch (_) {}
     return shape(disk);
-  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; overNow = all.over; aliasNow = all.alias; fwNow = all.fw; comboNow = all.cb; overLoaded = true; fixListRuntime(); return all; });
+  })().then((all) => { posterOverNow = all.posters; identOverNow = all.idents; overNow = all.over; aliasNow = all.alias; fwNow = all.fw; comboNow = all.cb; showSeed(all.ev); overLoaded = true; fixListRuntime(); return all; });
   genreOverMem = { at: Date.now(), job };
   return job;
 }
@@ -7323,7 +7408,7 @@ export function noteGenreOver(title: string, codes: number[] | null, poster?: st
   const k = overWriteKey(title, release);
   const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} } as OverAll);
   const job = prev.then((o) => {
-    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb };
+    const n: OverAll = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb, ev: o.ev };
     if (ident !== undefined) { if (ident) n.idents[k] = ident; else delete n.idents[k]; }
     if (codes) { if (codes.length) n.over[k] = codes; else delete n.over[k]; }
     if (poster !== undefined) { if (poster) n.posters[k] = poster; else delete n.posters[k]; }

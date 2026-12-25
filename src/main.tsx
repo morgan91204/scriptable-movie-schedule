@@ -20,6 +20,7 @@ import {
   oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, favSame, isMono, origTitle, monoTwin, twInfo, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
+import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
 import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
@@ -302,6 +303,11 @@ const PEOPLE_TOUR = [
   { sel: ".cr-n", tap: 1, title: "點名字看作品", text: "點任何一位的名字，看他參與過的其他電影；在他的頁面按 ♥ 就能收藏。" },
   { sel: ".tabbar button", fixed: 1, title: "在首頁找影人", text: "首頁的搜尋框可以直接搜尋影人；收藏的影人在首頁的「我的收藏」，有新片上映也看得到。" },
 ];
+/** 回報場次頁：可以回報特別場 */
+const SHOW_TOUR = [
+  { sel: ".srp .tm", tap: 1, title: "知道哪一場是特別場嗎？", text: "點那幾場的時間，可以選好幾場。" },
+  { sel: ".sr-why .cm-tag", tap: 1, title: "選「這是特別場」", text: "再選海報場、特典場這些種類。確認後，大家都會在那一場看到標籤。" },
+];
 /** 徽章收藏盒的示範 */
 const BADGE_TOUR = [
   { sel: ".bx.mini", title: "拿到的徽章都收在這裡", text: "寫貼文、看午夜場、每個月的主題，各有不同的徽章。" },
@@ -370,6 +376,8 @@ const GIFT_SORTS: { id: string; label: string }[] = [
 ];
 /** 回報場次有誤：是什麼問題。need = 這一種一定要寫補充說明（沒寫時的提示）；hint = 補充說明那一格的提示字 */
 const SHOW_REP_WHY: { id: string; label: string; hint: string; need?: string }[] = [
+  { id: "event", label: "這是特別場", hint: "例如：影城粉絲專頁寫這一場送海報" },
+  { id: "noevent", label: "不是特別場", hint: "例如：影城公告這一場沒有送海報" },
   { id: "gone", label: "場次不存在／已取消", hint: "例如：官網今天沒有這一場" },
   { id: "time", label: "時間不對", hint: "正確的時間是？", need: "請在補充說明寫正確的時間" },
   { id: "ver", label: "廳別或版本不對", hint: "正確的廳別或版本是？（例如 IMAX、日文版）" },
@@ -605,7 +613,7 @@ class App {
     // 換新版自動重新整理之前記下的「在哪一頁」（web/shim.ts 的 __reloadKeep）：開回那個頁籤、那一頁，網址上的參數不再處理
     const back = IS_WEB ? ((globalThis as any).__restoreJob as { route: string } | null) || null : null;
     // 從通知點進來（?tab=soon／?tab=fest）：直接開電影分頁的那一類
-    const startTab = IS_WEB && !back ? (/[?&]tab=(soon|fest|activity|social|adminfb|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
+    const startTab = IS_WEB && !back ? (/[?&]tab=(soon|fest|activity|social|adminfb|adminshows|adminaudit|adminusage|admin|year|log|now|past|diary|notify|feedback)\b/.exec(String((globalThis as any).location?.search || "")) || [])[1] : "";
     // 點推播打開的（背景程式在網址後面加了 &nt=通知的種類）：跟在通知頁點那一則一樣，下面的 startTab／分享連結就不再處理
     const pushTag = IS_WEB && !back ? (() => { const m = /[?&]nt=([^&]*)/.exec(String((globalThis as any).location?.search || "")); try { return m ? decodeURIComponent(m[1]) : ""; } catch (_) { return ""; } })() : "";
     if (startTab && !pushTag) this.openLink(startTab);
@@ -1765,12 +1773,12 @@ class App {
   /** 設定頁的一列：點進去才是登入、同步、登出這些選項 */
   /** 管理員專區（設定頁「同步與登出」下面那一列點進來）：只有管理員名單裡的 Google 帳號登入後才看得到那一列；
    *  就算有人硬開這一頁，裡面每個動作伺服器都會再驗一次身分 */
-  adminTodo: { at: number; notes: number; fb: number; users: number; genres: number; uploads: number; same?: number; stubs?: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
+  adminTodo: { at: number; notes: number; fb: number; users: number; genres: number; uploads: number; same?: number; stubs?: number; shows?: number } | null = null; // 管理員待處理的數量（幾分鐘內不重讀）
   /** 管理員待處理的數量：被檢舉或被隱藏的貼文、還沒處理的意見回饋、被檢舉的帳號。讀不到的那一項當 0 */
-  async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number; uploads: number; same?: number; stubs?: number }> {
+  async loadAdminTodo(force = false): Promise<{ notes: number; fb: number; users: number; genres: number; uploads: number; same?: number; stubs?: number; shows?: number }> {
     if (!force && this.adminTodo && Date.now() - this.adminTodo.at < 180e3) return this.adminTodo;
     const sy = this.sync();
-    const [n, f, u, g, up, same, stubs] = await Promise.all([
+    const [n, f, u, g, up, same, stubs, shows] = await Promise.all([
       sy.admin({ op: "flagged" }).then((r: any) => Object.keys(r.flagged || {}).reduce((a, k) => a + (r.flagged[k] || []).filter((x: any) => !x.keep).length, 0), () => 0), // 按過「沒問題」的不算
       sy.adm("fb", { op: "list" }).then((r: any) => Number(r.open) || 0, () => 0),
       sy.adm("users", { op: "list" }).then((r: any) => (r.list || []).length, () => 0),
@@ -1778,14 +1786,15 @@ class App {
       social<{ reported: number }>("upload-list", { count: 1 }).then((r) => Number(r.reported) || 0, () => 0), // 被檢舉的特典照片
       this.sameNameTodo().catch(() => 0), // 有使用者資料、同名對到兩部片、還沒分開的
       social<{ open: number }>("stub-list", { count: 1 }).then((r) => Number(r.open) || 0, () => 0), // 還沒處理的票根樣式回報
+      sy.admin({ op: "shows" }).then((r: any) => (r.pend || []).length, () => 0), // 等審核的特別場回報（幾場）
     ]);
-    this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g, uploads: up, same, stubs };
+    this.adminTodo = { at: Date.now(), notes: n, fb: f, users: u, genres: g, uploads: up, same, stubs, shows };
     return this.adminTodo;
   }
   /** 管理員還有幾件沒處理（手上讀到的那一份；不是管理員、還沒讀到都是 0） */
   adminTodoN(): number {
     const me = this.meNow(), t = this.adminTodo;
-    return me && me.admin && t ? t.notes + t.fb + t.users + t.genres + t.uploads + (t.same || 0) + (t.stubs || 0) : 0;
+    return me && me.admin && t ? t.notes + t.fb + t.users + t.genres + t.uploads + (t.same || 0) + (t.stubs || 0) + (t.shows || 0) : 0;
   }
   /** 設定裡有沒有要告知的事（齒輪和「個人頁」頁籤的小紅點，回傳給讀螢幕的人聽的字；沒有就空字串）：
    *  站長回覆了意見回饋、這台的通知失效了、管理員有待處理的。更新內容不算（使用者定的，2026-12）。
@@ -1829,7 +1838,7 @@ class App {
     return titles.filter((t) => { const m = (ids[t] || {}).multi; return !!m && !m.some((f) => moves.alias[f] !== undefined); }).length;
   }
   async adminHomeView(): Promise<string> {
-    const t = await this.loadAdminTodo(true).catch(() => ({ notes: 0, fb: 0, users: 0, genres: 0, uploads: 0, same: 0, stubs: 0 }));
+    const t = await this.loadAdminTodo(true).catch(() => ({ notes: 0, fb: 0, users: 0, genres: 0, uploads: 0, same: 0, stubs: 0, shows: 0 }));
     const due = (n: number, unit: string) => (n ? `● ${n} ${unit}` : "");
     return (
       <Page title="管理員專區" onBack={() => this.back()}>
@@ -1837,6 +1846,7 @@ class App {
           <Item icon="💬" title="意見回饋" right={due(t.fb, "則待處理")} onTap={() => { this.adminFbTab = "open"; this.go(() => this.adminFeedbackView(), "讀取回饋…"); }} />
           <Item icon="🛡" title="貼文管理" right={due(t.notes, "則待複查")} onTap={() => { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); }} />
           <Item icon="🏷" title="類別回報" right={due(t.genres || 0, "部待審")} onTap={() => this.go(() => this.adminGenreView(), "讀取中…")} />
+          <Item icon="🎬" title="特別場回報" right={due(t.shows || 0, "場待審")} onTap={() => { this.showKindPick = {}; this.showSkip = []; this.go(() => this.adminShowsView(), "讀取中…"); }} />
           <Item icon="🪪" title="帳號管理" right={due(t.users, "個被檢舉")} onTap={() => { this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取帳號…"); }} />
         </Section>
         <Section title="內容">
@@ -3350,6 +3360,7 @@ class App {
     }
     else if (tab === "social") { if (this.sync()) this.switchTab("activity"); }
     else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
+    else if (tab === "adminshows") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminShowsView(), "讀取中…"); } } // 從「有新的特別場回報」的通知點進來
     else if (tab === "adminaudit") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminAuditView(), "盤點中…"); } } // 從「有新的待處理項目」的通知點進來：直接開電影編號盤點
     else if (tab === "adminusage") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openUsage(); } } // 從「用量提醒」的通知點進來：直接開用量頁
     else if (tab === "adminfb") {
@@ -9273,7 +9284,7 @@ class App {
           {!dates.length ? <Section><Empty icon="🗓" text="目前沒有公布的場次" /></Section> : failed ? <Section><Note kind="warn" text={failed} /></Section> : !r || !r.movies.length ? <Section><Empty icon="🎞" text="這天沒有可讀取的場次" /></Section> : (
             <section class="sec">
               {this.repHead(`${dateLabel(date)}・${r.movies.length} 部電影${oneLabel ? `・${tidyLabel(oneLabel)}` : ""}`, `回報${c.name}的場次有誤`, () => {
-                this.showRep = { by: "film", title: c.name, scope: "", rows: r!.movies.map((m) => ({ id: m.title, name: m.title, date, url: r!.sourceUrl || c.url, versions: m.versions.map((v) => ({ label: v.label, times: [...v.times].sort(byShowtime) })) })), pick: [], why: "", text: "" };
+                this.showRep = { by: "film", cid: c.id, title: c.name, scope: "", rows: r!.movies.map((m) => ({ id: m.title, name: m.title, date, url: r!.sourceUrl || c.url, versions: m.versions.map((v) => ({ label: v.label, times: [...v.times].sort(byShowtime) })) })), pick: [], why: "", text: "" };
                 this.go(() => this.showReportView());
               })}
               <div class="group">
@@ -10798,7 +10809,7 @@ class App {
         {m.versions.map((v, vi) => (
           <section class="sec">
             {vi === 0 ? this.repHead(tidyLabel(v.label), `回報《${m.title}》在${c.name}的場次有誤`, () => {
-              this.showRep = { by: "film", title: c.name, scope: "", rows: [{ id: m.title, name: m.title, date, url: r.sourceUrl || c.url, versions: m.versions.map((x) => ({ label: x.label, times: [...x.times].sort(byShowtime) })) }], pick: [], why: "", text: "" };
+              this.showRep = { by: "film", cid: c.id, title: c.name, scope: "", rows: [{ id: m.title, name: m.title, date, url: r.sourceUrl || c.url, versions: m.versions.map((x) => ({ label: x.label, times: [...x.times].sort(byShowtime) })) }], pick: [], why: "", text: "" };
               this.go(() => this.showReportView());
             }, verLabel(v.label)) : <h2 class="sec-title">{verLabel(v.label)}</h2>}
             <div class="group">
@@ -13606,7 +13617,7 @@ class App {
                 // 還沒補齊的話，進選場次前先補這一間，確保看到所有版本
                 await fillMovieDay(day, [c.id]).catch(() => day);
                 const fresh = day.cinemas.find((y) => y.id === c.id);
-                const mv: Movie = { ...movie, versions: fresh ? filterVersionsAny(fresh.versions, selFormats) : movie.versions };
+                const mv: Movie = { ...movie, versions: fresh ? filterVersionsAny(showMark(c.id, dt, day.title, fresh.versions), selFormats) : movie.versions };
                 this.go(() => this.timesView(cin, dt, mv, { booking: "", sourceUrl: cin.source === "tw" ? `${TW}/cinemas/${c.id}/${dt}/` : cin.url, address: c.address }));
               };
               return (
@@ -13660,7 +13671,7 @@ class App {
     );
   }
   /** by = "film"：從影城那邊回報（title 是影城、每一列是一部片）；沒給 = 從電影頁回報（title 是片名、每一列是一間影城） */
-  showRep: { by?: "film"; title: string; scope: string; rows: { id: string; name: string; date: string; url: string; versions: { label: string; times: string[] }[] }[]; pick: string[]; why: string; text: string } | null = null;
+  showRep: { by?: "film"; cid?: string /* by = film 時是哪間影城 */; kind?: string /* 特別場的種類；t = 自己填 */; own?: string /* 自己填的名稱 */; title: string; scope: string; rows: { id: string; name: string; date: string; url: string; versions: { label: string; times: string[] }[] }[]; pick: string[]; why: string; text: string } | null = null;
   /** 回報場次有誤：選影城或場次（可以好幾個）、選是什麼問題、補充說明，送進意見回饋的「資料有誤」。場次是直接讀來源的，回報不會自動改資料 */
   showReportView(): string {
     const r = this.showRep;
@@ -13668,7 +13679,7 @@ class App {
     const MAX = 20;
     const dates = Array.from(new Set(r.rows.map((x) => x.date)));
     const day = (dt: string) => dateLabel(dt).replace(/ .*$/, "");
-    const keep = (v?: Record<string, string>) => { if (v && typeof v.t === "string") r.text = v.t; };
+    const keep = (v?: Record<string, string>) => { if (v && typeof v.t === "string") r.text = v.t; if (v && typeof v.own === "string") r.own = v.own; };
     const has = (k: string) => r.pick.indexOf(k) >= 0;
     const flip = async (k: string) => {
       if (has(k)) { r.pick = r.pick.filter((x) => x !== k); return; }
@@ -13678,6 +13689,23 @@ class App {
     const why = SHOW_REP_WHY.find((w) => w.id === r.why) || null;
     const film = r.by === "film", wholeWord = film ? "整部片" : "整間", one = r.rows.length === 1;
     // 送出的文字：片名、日期、每間影城選了哪些場次、問題、補充；一則最多 500 字（意見回饋的上限）
+    // 特別場：不進意見回饋。一般人送出後等審核，管理員直接套用
+    const isEv = r.why === "event" || r.why === "noevent", adm = isEv && !!(this.sync() && this.meNow()?.admin);
+    const picked = (): ShowId[] => r.rows.flatMap((x) => x.versions.flatMap((v, vi) => (r.why === "noevent" && !labelEvent(v.label)[0] ? [] : v.times.filter((t) => has(`${x.id}|${x.date}|*`) || has(`${x.id}|${x.date}|${vi}|${t}`))
+      .map((t) => (film ? showId(r.cid || "", x.date, x.id, v.label, t, r.title) : showId(x.id, x.date, r.title, v.label, t, x.name))))));
+    const sendEv = async () => {
+      const list = picked(), e = r.why === "noevent" ? "no" : r.kind === "t" ? showKindOf(r.own || "") : r.kind || "";
+      if (!e) { await this.ui.toast(r.kind === "t" ? "名稱要 2 到 10 個字，只能用中英文和數字" : "選一下是哪一種特別場"); return; }
+      if (!list.length) { await this.ui.toast("選的場次本來就沒有標成特別場"); return; }
+      if (list.length > 60) { await this.ui.toast("一次最多 60 場，其餘的請分次回報"); return; }
+      try {
+        if (adm) { await this.sync().admin({ op: "show-set", s: list, e }); await noteShows(list, e); this.evDates = {}; this.adminTodo = null; }
+        else await reportShows(list, e, r.text.trim());
+        this.showRep = null;
+        await this.ui.toast(adm ? `已套用 ${list.length} 場` : "已送出，謝謝你的回報。確認後就會標出來");
+        this.back();
+      } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+    };
     const build = () => {
       const lines = [`【場次有誤】${r.title}｜${dates.map(day).join("、")}${r.scope ? `｜${r.scope}` : ""}`];
       for (const x of r.rows) {
@@ -13691,11 +13719,13 @@ class App {
       const body = lines.join("\n");
       return first && Array.from(body).length + first.url.length + 4 <= FEEDBACK_MAX ? `${body}\n來源：${first.url}` : body;
     };
-    const ready = r.pick.length > 0 && !!why;
+    const ready = r.pick.length > 0 && !!why && (r.why !== "event" || !!r.kind);
+    this.showTip();
     const submit = async (v?: Record<string, string>) => {
       keep(v);
       if (!r.pick.length) { await this.ui.toast(film ? "先點有問題的電影或場次" : "先點有問題的影城或場次"); return; }
       if (!why) { await this.ui.toast("選一下是什麼問題"); return; }
+      if (isEv) return sendEv();
       if (why.need && Array.from(r.text.trim()).length < 2) { await this.ui.toast(why.need); return; }
       const text = build();
       if (Array.from(text).length > FEEDBACK_MAX) { await this.ui.toast("內容太長了：少選幾個，或把補充說明寫短一點，其餘的分次回報"); return; }
@@ -13709,9 +13739,9 @@ class App {
     // 按返回：選了場次、問題或寫了補充還沒送，先問要不要送出
     const leave = (v?: Record<string, string>) => { keep(v); if (r.pick.length || r.why || r.text.trim()) { this.leaveAsk = "srep"; return; } this.showRep = null; this.back(); };
     return (
-      <Page title="回報場次有誤" onBack={leave} subtitle={[film ? r.title : `《${r.title}》`, dates.length === 1 ? day(dates[0]) : "", r.scope].filter(Boolean).join("・")} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label="送出回報" onTap={submit}>送出</button>}>
-        {this.leaveDlg("srep", { title: "要送出這則回報嗎？", text: "現在離開的話，選好的場次和說明不會留著。", ok: "送出", onOk: submit, no: "不送了", onNo: () => { this.showRep = null; this.back(); }, stay: "繼續修改" })}
-        <Section title={`1. 哪裡有誤${r.pick.length ? `（已選 ${r.pick.length}）` : ""}`} hint={`點時間＝那一場有問題；點${film ? "片名" : "影城名稱"}＝${film ? "這部片的場次" : "整間"}都有問題。可以選好幾個。`}>
+      <Page title="回報場次" onBack={leave} subtitle={[film ? r.title : `《${r.title}》`, dates.length === 1 ? day(dates[0]) : "", r.scope].filter(Boolean).join("・")} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label={adm ? "套用" : "送出回報"} onTap={submit}>{adm ? "套用" : "送出"}</button>}>
+        {this.leaveDlg("srep", { title: adm ? "要套用嗎？" : "要送出這則回報嗎？", text: "現在離開的話，選好的場次和說明不會留著。", ok: adm ? "套用" : "送出", onOk: submit, no: "不送了", onNo: () => { this.showRep = null; this.back(); }, stay: "繼續修改" })}
+        <Section title={`1. 哪幾場${r.pick.length ? `（已選 ${r.pick.length}）` : ""}`} hint={`點時間＝那一場；點${film ? "片名" : "影城名稱"}＝${film ? "這部片的場次" : "整間"}全部。可以選好幾個。`}>
           {r.rows.map((x) => {
             const wk = `${x.id}|${x.date}|*`, whole = has(wk);
             return (
@@ -13734,17 +13764,99 @@ class App {
             );
           })}
         </Section>
-        <Section title="2. 是什麼問題">
+        <Section title="2. 要回報什麼">
           <div class="fb-cats sr-why">
-              {SHOW_REP_WHY.map((w) => <button class={"cm-tag" + (w.id === r.why ? " on" : "")} aria-pressed={w.id === r.why ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); r.why = w.id; }}>{esc(w.label)}</button>)}
+              {SHOW_REP_WHY.filter((w) => w.id !== "noevent" || r.rows.some((x) => x.versions.some((v) => labelEvent(v.label)[0]))).map((w) => <button class={"cm-tag" + (w.id === r.why ? " on" : "")} aria-pressed={w.id === r.why ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); r.why = w.id; }}>{esc(w.label)}</button>)}
           </div>
         </Section>
-        <Section title={`3. 補充說明${why && why.need ? "" : "（可以不寫）"}`} hint="場次來自各影城官網與場次通。我們會確認是來源有誤，還是片刻讀錯；處理進度會顯示在設定的「意見回饋」。請不要寫個人資料。">
+        {r.why === "event" ? (
+          <Section title="3. 哪一種特別場" hint={r.kind === "t" ? "2 到 10 個字，只能用中英文和數字。" : undefined}>
+            <div class="fb-cats sr-why">
+              {[...SHOW_KINDS, { id: "t", label: "自己填" }].map((w) => <button class={"cm-tag" + (w.id === r.kind ? " on" : "")} aria-pressed={w.id === r.kind ? "true" : "false"} onTap={(v: Record<string, string>) => { keep(v); r.kind = w.id; }}>{esc(w.label)}</button>)}
+            </div>
+            {r.kind === "t" ? <div class="sr-own"><input class="fb-in" name="own" type="text" maxlength="10" autocomplete="off" aria-label="特別場的名稱" placeholder="寫下名稱，例如：親子場" value={esc(r.own || "")} /></div> : null}
+          </Section>
+        ) : null}
+        {adm ? <Button label="套用" onTap={submit} /> : <Section title={`${r.why === "event" ? 4 : 3}. 補充說明${why && why.need ? "" : "（可以不寫）"}`} hint={isEv ? "確認後，這幾場的標示會更新，大家都看得到。請不要寫個人資料。" : "場次來自各影城官網與場次通。我們會確認是來源有誤，還是片刻讀錯；處理進度會顯示在設定的「意見回饋」。請不要寫個人資料。"}>
           <div class="nt-form">
             <textarea class="fb-area sr-area" name="t" maxlength="200" placeholder={why ? why.hint : "例如：官網今天沒有這一場"}>{esc(r.text)}</textarea>
             <Button label="送出回報" onTap={submit} />
           </div>
-        </Section>
+        </Section>}
+      </Page>
+    );
+  }
+  showTipDue = false;
+  /** 第一次打開回報場次頁：示範可以回報特別場（每台裝置一次；寫法照 peopleTip） */
+  showTip(): void {
+    if (!IS_WEB || this.settings.showTourSeen || this.showTipDue || this.tourRan) return;
+    this.showTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.showTipDue = false;
+      if (this.settings.showTourSeen || this.stack.length !== depth || !this.showRep || this.leaveAsk) return;
+      const start = (globalThis as any).__tour;
+      if (this.tourRan || typeof start !== "function" || !start(SHOW_TOUR)) return;
+      this.tourRan = true;
+      this.settings.showTourSeen = Date.now(); saveSettings(this.settings);
+    }, 900);
+  }
+  // ── 特別場回報（管理員專區）──
+  showKindPick: Record<string, string> = {}; // 待審的每一組：改選的種類
+  showSkip: string[] = []; // 待審的時間裡點掉、這次不處理的
+  async adminShowsView(): Promise<string> {
+    const sy = this.sync();
+    type Row = ShowId & { title: string; cn: string };
+    type Pend = Row & { n: number; e: Record<string, number>; x: string[] };
+    let d: { pend: Pend[]; on: (Row & { e: string })[] } = { pend: [], on: [] }, failed = "";
+    try { d = await sy.admin({ op: "shows" }); } catch (e) { failed = String((e as Error)?.message || e); }
+    if (!failed) this.adminTodo = this.adminTodo ? { ...this.adminTodo, shows: d.pend.length } : null;
+    const top = (e: Record<string, number>) => Object.keys(e).sort((a, b) => e[b] - e[a])[0] || "special";
+    const kinds = [...SHOW_KINDS, { id: "no", label: "不是特別場" }], name = (id: string) => (id === "no" ? "不是特別場" : showKindName(id) || id);
+    const group = <T extends Row>(list: T[], e: (x: T) => string): { id: string; e: string; list: T[] }[] => {
+      const out: { id: string; e: string; list: T[] }[] = [];
+      for (const x of list.slice().sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t))) { const id = [x.c, x.d, x.k, e(x)].join("|"), g = out.find((y) => y.id === id); if (g) g.list.push(x); else out.push({ id, e: e(x), list: [x] }); }
+      return out;
+    };
+    const idOf = (x: ShowId): ShowId => ({ c: x.c, d: x.d, t: x.t, k: x.k, l: x.l, ...(x.i ? { i: x.i } : {}), title: x.title, cn: x.cn });
+    const key = (x: ShowId) => [x.c, x.d, x.t, x.k, x.l].join("|");
+    const act = (op: string, list: ShowId[], e: string, done: string) => async () => {
+      if (!list.length) { await this.ui.toast("至少留一場"); return; }
+      try { for (let i = 0; i < list.length; i += 60) await sy.admin({ op, s: list.slice(i, i + 60).map(idOf), ...(op === "show-set" ? { e } : {}) }); if (op === "show-set") { await noteShows(list.map(idOf), e); this.evDates = {}; } this.adminTodo = null; await this.ui.toast(done); } catch (err) { await this.ui.toast(String((err as Error)?.message || err)); }
+    };
+    const pend = group(d.pend, (x) => top(x.e)), on = group(d.on, (x) => x.e);
+    const line = (x: Row) => `${x.cn || x.c}・${dateLabel(x.d)}`;
+    return (
+      <Page title="特別場回報" subtitle="管理員專區" onBack={() => this.back()}>
+        {failed ? <Note kind="warn" text={failed} /> : (
+          <>
+            <Section title={`待審核${pend.length ? `（${pend.length} 組）` : ""}`} hint="點時間可以先略過那一場，種類不對可以改選再套用。套用後大家的手機大約一小時內會更新。">
+              {pend.length ? <div class="nt-list">{pend.map((g) => {
+                const e = this.showKindPick[g.id] || g.e, use = g.list.filter((x) => this.showSkip.indexOf(key(x)) < 0), notes = Array.from(new Set(g.list.flatMap((x) => x.x)));
+                return (
+                  <div class="nt">
+                    <div class="nt-head"><span class="en-title">{esc(g.list[0].title || g.list[0].k)}</span><span class="nt-score">{Math.max(...g.list.map((x) => x.n))} 人回報</span></div>
+                    <div class="nt-meta">{esc(line(g.list[0]))}</div>
+                    <div class="cn-times sv-t">{g.list.map((x) => { const off = this.showSkip.indexOf(key(x)) >= 0; return <button class={"tm" + (off ? " past" : "")} aria-pressed={off ? "false" : "true"} onTap={() => { this.showSkip = off ? this.showSkip.filter((y) => y !== key(x)) : [...this.showSkip, key(x)]; }}>{esc([x.t, x.l].filter(Boolean).join(" "))}</button>; })}</div>
+                    {notes.map((t) => <div class="nt-meta">{esc(`「${t}」`)}</div>)}
+                    <div class="fb-cats sv-k">{[...Array.from(new Set(g.list.flatMap((x) => Object.keys(x.e)))).filter((x) => x.startsWith("t:")).map((x) => ({ id: x, label: name(x) })), ...kinds].map((w) => <button class={"cm-tag" + (w.id === e ? " on" : "")} aria-pressed={w.id === e ? "true" : "false"} onTap={() => { this.showKindPick[g.id] = w.id; }}>{esc(w.label)}</button>)}</div>
+                    <div class="nt-acts"><button onTap={act("show-set", use, e, `已套用：${name(e)}`)}>套用</button><button class="danger" onTap={act("show-drop", use, "", "已清掉這筆回報")}>不採用</button></div>
+                  </div>
+                );
+              })}</div> : <Note text="目前沒有待審的回報。" />}
+            </Section>
+            <Section title="已經套用的" hint="放映日過了會自動刪除。">
+              {on.length ? on.map((g) => (
+                <div class="item up-row"><div class="up-tx">
+                  <b>{esc(g.list[0].title || g.list[0].k)}</b>
+                  <span>{esc(`${line(g.list[0])}・${g.list.map((x) => x.t).join("、")}`)}</span>
+                  <span>{esc(name(g.e))}</span>
+                  <span class="up-act"><button type="button" onTap={act("show-set", g.list, "", "已拿掉標示")}>拿掉標示</button></span>
+                </div></div>
+              )).join("") : <Note text="還沒有套用過。" />}
+            </Section>
+          </>
+        )}
       </Page>
     );
   }
