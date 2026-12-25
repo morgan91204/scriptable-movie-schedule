@@ -4,11 +4,12 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-25o",
+    id: "2026-12-25p",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "文字可以放大了：會跟著 iPhone 的字級設定，也可以在設定的「文字大小」自己選標準、大、特大，按鈕和版面會跟著調整。Android 用瀏覽器開的請在設定裡選；兩種手機 App 要更新到新版" },
       { kind: "better", text: "上映日、片長、說明這類小字都加大一點，比較好讀" },
+      { kind: "better", text: "按搜尋框的叉叉只清掉文字，不會再跳出鍵盤；正在打字時按，可以接著打" },
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
       { kind: "new", text: "電影頁也看得到這部片在哪些國外影展放映過：坎城、威尼斯、柏林、多倫多、釜山、東京等 26 個影展。點「國外影展」那一行，台灣和國外的影展紀錄列在同一頁，附上日期" },
       { kind: "better", text: "黑白版改成獨立的作品：《哥吉拉-0.0 黑白版》有自己的電影頁、場次、評分和貼文，不再跟原版混在一起，兩邊的頁面可以互相切換。以前的評分和貼文都留在原版" },
