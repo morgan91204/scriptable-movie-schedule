@@ -81,6 +81,12 @@ final class TabBarTests: XCTestCase {
         XCUIDevice.shared.appearance = .light
         // 切出去再回來
         XCUIDevice.shared.press(.home); sleep(2); app.activate()
-        wait(10, "切回 App 頁籤列還在") { bar.exists && tab("首頁").isHittable }
+        // 切回來的動畫還沒跑完時，按鈕的位置是空的，直接問 isHittable 會讓整個測試中斷：先等 App 回到前面、按鈕在畫面裡
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        wait(10, "切回 App 頁籤列還在") {
+            guard bar.exists, tab("首頁").exists else { return false }
+            let f = tab("首頁").frame
+            return !f.isEmpty && app.frame.contains(f) && tab("首頁").isHittable
+        }
     }
 }

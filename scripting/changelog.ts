@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-25t",
+    id: "2026-12-25u",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "手機 App 可以自己檢查有沒有新版：設定最下面按「檢查更新」，有的話下載好就能馬上換。App 要更新到新版" },
@@ -24,7 +24,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "收藏、待看清單裡參加過影展的片，影展結束後改開院線的電影頁，看得到上映日和票房；影展片的頁面也多了連到院線頁的一列" },
       { kind: "better", text: "電影和影人的簡介只有外文時，按「翻譯成繁體中文」直接在 App 裡翻譯，不用跳到網頁。iPhone 要 iOS 17.4 以上，Android 要裝 Google 翻譯，App 也要更新到新版；其他情況照舊開 Google 翻譯的網頁" },
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
-      { kind: "better", text: "iPhone App 的電影頁、影城頁、影人頁，從螢幕左邊往右滑返回時，畫面會跟著手指移動，看得到上一頁，滑到一半也可以反悔。App 要更新到新版" },
+      { kind: "better", text: "iPhone App 從螢幕左邊往右滑返回時，畫面會跟著手指移動，看得到上一頁，滑到一半也可以反悔。設定裡的頁面和其他頁現在也都有，可以連續滑回好幾頁" },
       { kind: "better", text: "清單滑到很下面時，點最上面的標題就會回到頂端" },
       { kind: "better", text: "首頁的收藏電影、影人和本週新片左右滑更順：滑到一半不會再頓住。我的收藏往下捲時，也不會被拉回去" },
       { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" },

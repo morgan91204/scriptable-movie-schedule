@@ -724,7 +724,7 @@ class App {
     let lastView: View | null = null;
     let lastDepth = 0;
     const PEEL = IS_WEB && !!(globalThis as any).__shell && !(globalThis as any).__droid; // iPhone App 的返回手勢：留著上一頁的畫面
-    let prior: { top: View; under: View } | null = null; // 留著的是哪一頁（under）、從哪一頁（top）滑回去
+    let held: { view: View; n: number }[] = []; // 留著畫面的是哪幾頁、各在第幾層
     const savedY = new Map<View, number>(); // 每一頁離開時的捲動位置，返回時還原
     while (!this.ui.closed) {
       const view = this.stack[this.stack.length - 1];
@@ -732,8 +732,11 @@ class App {
       const same = view === lastView; // 同一頁重繪（例如切換廣告時間）：不顯示讀取中、不捲回頂端
       const back = !same && depth < lastDepth;
       // 用手勢滑回來的：畫面上已經放著那一頁，不畫「讀取中」（1.5 秒還沒好才畫）
-      const peeled = PEEL && back && !!prior && prior.under === view && (await this.ui.peeled().catch(() => false));
-      if (PEEL && !same) prior = lastView && depth === lastDepth + 1 && this.stack[depth - 2] === lastView && (await this.ui.keep().catch(() => false)) ? { top: view, under: lastView } : null;
+      const peeled = PEEL && back && held.some((h) => h.view === view && h.n === depth) && (await this.ui.peeled().catch(() => false));
+      if (PEEL && !same) {
+        held = held.filter((h) => h.n < Math.min(depth, lastDepth) && this.stack[h.n - 1] === h.view);
+        if (lastView && depth === lastDepth + 1 && this.stack[depth - 2] === lastView && (await this.ui.keep(lastDepth).catch(() => false))) held.push({ view: lastView, n: lastDepth });
+      }
       this.ui.begin();
       this.pageRoute = ""; // 這一頁畫的時候自己填（能開回來的頁：跟分享連結一樣的參數）
       const job = foregroundTask(Promise.resolve().then(() => view())); // 使用者在等：背景預抓暫停
@@ -741,7 +744,7 @@ class App {
       // 超過 0.2 秒還沒好才顯示「讀取中」，避免快速操作時畫面閃一下
       const quick = await Promise.race([job.then(() => true, () => true), sleep(peeled ? 1500 : 200).then(() => false)]);
       // 同一頁重新讀（換日期、換篩選、換分頁）：頁面留著，只把會變的那一塊換成骨架；換到別頁才顯示整頁的場記板
-      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; this.ui.peek = false; await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>); }
+      if (!quick && !(same && (await this.ui.busy().catch(() => false)))) { this.ui.route = "~"; this.ui.peek = 0; await this.ui.render(<Page title="片刻"><Loading text={this.loadingText} /></Page>); }
       this.loadingText = "讀取中…";
       let html: string;
     try {
@@ -795,7 +798,7 @@ class App {
       for (const p of late) p.then(repaint, repaint);
       this.ui.route = `${this.tab}|${depth > 1 ? this.pageRoute || "?" + depth : ""}`; // "?n" = 開不回來的頁（換新版後退回這個頁籤的第一頁）
       this.ui.hold = this.holds.some((h) => this.stack.indexOf(h.page) >= 0 && h.on());
-      this.ui.peek = !!prior && prior.top === view && this.stack[this.stack.length - 2] === prior.under;
+      this.ui.peek = held.some((h) => h.n === depth - 1 && h.view === this.stack[depth - 2]) && this.stack[this.stack.length - 1] === view ? depth - 1 : 0;
       this.badgeDue();
       const hit = await this.ui.show(html, scrollTo);
       clicked = true;
@@ -1014,7 +1017,7 @@ class App {
     const leave = () => { if (dirty) { this.leaveAsk = "watchfav"; return; } done(); };
     const label = add.length && !drop.length ? `加入${add.length > 1 ? ` ${add.length} 部` : ""}` : "完成";
     return (
-      <Page title="從收藏挑" subtitle={`收藏電影 ${favs.length} 部${dirty ? `・加入 ${add.length}・拿掉 ${drop.length}` : ""}`} onBack={leave} right={<button class={"bar-save" + (dirty ? "" : " off")} onTap={save}>{label}</button>}>
+      <Page ask={!!dirty} title="從收藏挑" subtitle={`收藏電影 ${favs.length} 部${dirty ? `・加入 ${add.length}・拿掉 ${drop.length}` : ""}`} onBack={leave} right={<button class={"bar-save" + (dirty ? "" : " off")} onTap={save}>{label}</button>}>
         {this.leaveDlg("watchfav", { title: "要更新待看清單嗎？", text: "現在離開的話，這次勾的片不會加進待看清單。", ok: "更新", onOk: save, no: "不用了", onNo: done, stay: "繼續挑" })}
         <Section hint="勾好按右上角的按鈕，勾起來的片會加進待看清單；收藏不會動。">
           {favs.map((f) => <Item check={pick.has(f.title)} chevron={false} thumb={thumb("ff|" + f.key)} title={f.title} subtitle={isWatch(this.settings, f.title) ? "已經在待看清單" : undefined} onTap={() => { if (pick.has(f.title)) pick.delete(f.title); else pick.add(f.title); }} />)}
@@ -1393,7 +1396,7 @@ class App {
     const leave = () => { if (dirty) { this.leaveAsk = "homerail"; return; } done(); };
     const kinds = ["week", "hot", "off"] as const;
     return (
-      <Page title="首頁的電影海報" onBack={leave} right={<button class={"bar-save" + (dirty || d.rec ? "" : " off")} onTap={save}>儲存</button>}>
+      <Page ask={!!(dirty || d.rec)} title="首頁的電影海報" onBack={leave} right={<button class={"bar-save" + (dirty || d.rec ? "" : " off")} onTap={save}>儲存</button>}>
         {this.leaveDlg("homerail", { title: "要儲存嗎？", text: `現在離開的話，首頁還是「${RAIL_LABEL[cur]}」。`, ok: "儲存", onOk: save, no: "不儲存", onNo: done, stay: "繼續選" })}
         <div class="sec-title hrc-title">首頁搜尋框下面放什麼</div>
         <div class="hrc-list" role="radiogroup" aria-label="首頁的電影海報">
@@ -2416,7 +2419,7 @@ class App {
     const seats = Array.from({ length: at + 1 }, (_, i) => (i === at && meU ? meU : null));
     const leave = () => { this.inviteFollowed = ""; this.switchTab("home"); if (this.meetDraft) this.go(() => this.meetFormView()); }; // 揪人到一半去取暱稱的：接著揪
     return (
-      <Page title="入座了" still onBack={leave}>
+      <Page title="入座了" still ask onBack={leave}>
         {this.inviteHall(seats, <><b>入座了</b><span>{esc(by.name)}旁邊的位子是你的</span></>, `入座了，${by.name}旁邊的位子是你的`)}
         <h2 class="iv-h">{meU ? `${esc(meU.name)}，歡迎來到片刻` : "歡迎來到片刻"}</h2>
         <Section hint={`追蹤 ${by.name}，就看得到對方最近看了什麼。`}>
@@ -3623,7 +3626,7 @@ class App {
       </div>
     ) : null;
     return (
-      <Page title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={leave} right={<button class={"bar-save" + (user && sig(d) === base ? " off" : "")} data-live={user ? "1" : undefined} onTap={save}>儲存</button>}>
+      <Page ask={!!user && sig(d) !== base} title={user ? "編輯個人檔案" : first ? "先取一個暱稱" : "設定暱稱"} onBack={leave} right={<button class={"bar-save" + (user && sig(d) === base ? " off" : "")} data-live={user ? "1" : undefined} onTap={save}>儲存</button>}>
         {inviter ? <div class="iv-from"><Section hint={`取好暱稱就入座。${inviter.name} 會看到你的暱稱和頭像。`}><div class="item iv-row">{this.avatar(inviter)}<span class="iv-n">{esc(inviter.name)}邀請你加入</span><button class="iv-no" onTap={(v: Record<string, string>) => { keep(v); inviteHold(""); this.inviteWhoMem = { code: "", r: null }; }}>不是</button></div></Section></div> : null}
         {first && !inviter ? <Note text={(pushed ? "剛才的動作已經完成了。接下來，" : "歡迎使用「我的個人頁」。") + "取一個暱稱、公開個人頁，別人才找得到你、能追蹤你，你寫的貼文旁邊也會顯示暱稱。只會問這一次，之後在「設定 → 我的個人頁」可以改。\n不想公開也沒關係：取消下面的「公開我的個人頁」，或按最下面的「稍後再說」，看過的片就只有你自己看得到（還是可以追蹤別人）。"} /> : null}
         <div class="pe-top">
@@ -4317,7 +4320,7 @@ class App {
     const discard = () => { this.topDraft = null; this.back(); };
     const leave = () => { if (d.base !== undefined && d.keys.join("\n") !== d.base) { this.leaveAsk = "top"; return; } discard(); };
     return (
-      <Page title="調整名單" subtitle={`${year} 年度前十`} onBack={leave}>
+      <Page ask={d.base !== undefined && d.keys.join("\n") !== d.base} title="調整名單" subtitle={`${year} 年度前十`} onBack={leave}>
         {this.leaveDlg("top", { title: "要儲存排名嗎？", text: "現在離開的話，這次調整的名單和順序不會存。", ok: "儲存", onOk: save, no: "捨棄修改", onNo: discard, stay: "繼續調整" })}
         <Section hint="第 1 名在最上面。名次由你決定，不必照分數；看過但沒評分的片也可以選（圖上不寫分數）。">
           {d.keys.length ? d.keys.map((k, i) => {
@@ -4472,7 +4475,7 @@ class App {
     const leave = () => { if (JSON.stringify(d.cells) !== d.base) { this.leaveAsk = "grid"; return; } discard(); };
     const n = d.cells.filter((x) => x.k).length;
     return (
-      <Page title="填格子" subtitle={`${year} 電影 16 格・已填 ${n} 格`} onBack={leave} right={<button class="bar-save" onTap={save}>儲存</button>}>
+      <Page ask={JSON.stringify(d.cells) !== d.base} title="填格子" subtitle={`${year} 電影 16 格・已填 ${n} 格`} onBack={leave} right={<button class="bar-save" onTap={save}>儲存</button>}>
         {this.leaveDlg("grid", { title: "要儲存 16 格嗎？", text: "現在離開的話，這次填的片和改的題目不會存。", ok: "儲存", onOk: save, no: "捨棄修改", onNo: discard, stay: "繼續填" })}
         <Section hint="點片名換一部、點題目換題目。同一部片可以填好幾格，沒填的格子圖上會空著。">
           {d.cells.map((x, i) => {
@@ -7514,7 +7517,7 @@ class App {
     // 按返回：寫了字還沒送，先問要不要送出
     const leave = (v?: Record<string, string>) => { keep(v); if (this.fbDraft.trim()) { this.leaveAsk = "fb"; return; } this.back(); };
     return (
-      <Page title="意見回饋" onBack={leave}>
+      <Page title="意見回饋" ask={!!this.fbDraft.trim()} onBack={leave}>
         {this.leaveDlg("fb", { title: "要送出這則回饋嗎？", text: "現在離開的話，寫好的內容不會留著。", ok: "送出", onOk: async (v) => { if (await submit(v)) this.back(); }, no: "不送了", onNo: () => { this.fbDraft = ""; this.fbCat = ""; this.back(); }, stay: "繼續寫" })}
         <Section title="寫給站長" hint={`不用留聯絡方式：處理進度和站長的回覆會一筆一筆顯示在這一頁下面（${signedIn() ? "登入同一個帳號的裝置都看得到" : "這台裝置才看得到；登入後換裝置也看得到"}）。${signedIn() ? "站長會看到你的暱稱。" : ""}請不要寫個人資料。`}>
           <div class="nt-form">
@@ -10767,7 +10770,7 @@ class App {
     const move = (i: number, to: number) => () => { if (to < 0 || to >= d.parts.length) return; const x = d.parts.splice(i, 1)[0]; d.parts.splice(to, 0, x); };
     const th = (pp?: string) => (pp ? <img class="thumb" src={"https://image.tmdb.org/t/p/w92" + pp} alt="" loading="lazy" /> : <span class="thumb none" />);
     return (
-      <Page title="連映內容" subtitle={esc(d.title)} onBack={leave} noTabs right={<button class={"bar-save" + (need ? " off" : "")} onTap={save}>儲存</button>}>
+      <Page ask={!!dirty} title="連映內容" subtitle={esc(d.title)} onBack={leave} noTabs right={<button class={"bar-save" + (need ? " off" : "")} onTap={save}>儲存</button>}>
         {this.leaveDlg("combo", { title: "要儲存連映內容嗎？", text: "現在離開的話，這次選的片不會存。", ok: "儲存", onOk: save, no: "不存了", onNo: done, stay: "繼續修改" })}
         <Section title={`這一場排的片（${d.parts.length} 部，照放映順序）`} hint="全部拿掉再儲存，就是不把這個片名當連映場。">
           {d.parts.length ? d.parts.map((x, i) => (
@@ -12011,7 +12014,7 @@ class App {
       </div>
     );
     return (
-      <Page title="回報票根樣式" subtitle={r.cinema} onBack={leave} right={<button class={"bar-save" + (lack ? " off" : "")} aria-label="送出回報" onTap={submit}>送出</button>}>
+      <Page title="回報票根樣式" subtitle={r.cinema} ask={!!dirty} onBack={leave} right={<button class={"bar-save" + (lack ? " off" : "")} aria-label="送出回報" onTap={submit}>送出</button>}>
         {this.leaveDlg("stubrep", { title: "要送出這則回報嗎？", text: "現在離開的話，選好的內容和照片不會留著。", ok: "送出", onOk: submit, no: "不送了", onNo: () => { this.stubRep = null; this.back(); }, stay: "繼續修改" })}
         <Section title="1. 紙張">{pick(STUB_PAPER, r.paper, (id) => { r.paper = id; })}</Section>
         <Section title="2. 方向">{pick(STUB_DIR, r.dir, (id) => { r.dir = id; })}</Section>
@@ -13415,7 +13418,7 @@ class App {
       </div>
     ) : null;
     return (
-      <Page title="修正資料" subtitle={esc(title)} onBack={back} noTabs>
+      <Page title="修正資料" subtitle={esc(title)} ask onBack={back} noTabs>
         {stepBar}
         {!what ? (
           <div>
@@ -13847,7 +13850,7 @@ class App {
     // 按返回：選了場次、問題或寫了補充還沒送，先問要不要送出
     const leave = (v?: Record<string, string>) => { keep(v); if (r.pick.length || r.why || r.text.trim()) { this.leaveAsk = "srep"; return; } this.showRep = null; this.back(); };
     return (
-      <Page title="回報場次" onBack={leave} subtitle={[film ? r.title : `《${r.title}》`, dates.length === 1 ? day(dates[0]) : "", r.scope].filter(Boolean).join("・")} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label={adm ? "套用" : "送出回報"} onTap={submit}>{adm ? "套用" : "送出"}</button>}>
+      <Page title="回報場次" ask={!!(r.pick.length || r.why || r.text.trim())} onBack={leave} subtitle={[film ? r.title : `《${r.title}》`, dates.length === 1 ? day(dates[0]) : "", r.scope].filter(Boolean).join("・")} right={<button class={"bar-save" + (ready ? "" : " off")} aria-label={adm ? "套用" : "送出回報"} onTap={submit}>{adm ? "套用" : "送出"}</button>}>
         {this.leaveDlg("srep", { title: adm ? "要套用嗎？" : "要送出這則回報嗎？", text: "現在離開的話，選好的場次和說明不會留著。", ok: adm ? "套用" : "送出", onOk: submit, no: "不送了", onNo: () => { this.showRep = null; this.back(); }, stay: "繼續修改" })}
         <Section title={`1. 哪幾場${r.pick.length ? `（已選 ${r.pick.length}）` : ""}`} hint={`點時間＝那一場；點${film ? "片名" : "影城名稱"}＝${film ? "這部片的場次" : "整間"}全部。可以選好幾個。`}>
           {r.rows.map((x) => {
@@ -14467,7 +14470,7 @@ class App {
     const name = (v: Record<string, string>) => { keep(v); this.profileDraft = null; this.pfHist = null; this.go(() => this.profileEditView(null, true, true)); };
     const can = inn && this.hasProfile;
     return (
-      <Page title="揪人看" subtitle={`${live.length} 場`} noTabs onBack={leave}>
+      <Page title="揪人看" subtitle={`${live.length} 場`} ask noTabs onBack={leave}>
         {this.leaveDlg("meet", { title: can ? "要傳給朋友嗎？" : "要離開嗎？", text: "現在離開的話，這次挑的場次不會傳出去。", ok: can ? "傳給朋友" : "登入後再傳", onOk: can ? send : inn ? name : login, no: "不揪了", onNo: drop, stay: "繼續修改" })}
         <Section title="挑好的場次" hint="朋友打開連結就能勾能去的，不用登入。最後由你選一場決定。">
           {live.map((s) => <Item full title={this.meetWhen(s)} subtitle={`${s.f}\n${this.meetPlace(s)}`} chevron={false} action={{ label: "×", hint: `拿掉 ${this.meetWhen(s)} ${s.f}`, onTap: () => { d.shows = live.filter((x) => x !== s); this.meetKeep(d); } }} />)}
@@ -14608,7 +14611,7 @@ class App {
       const out = () => { form.base = ""; form.edit = false; form.sel = []; form.why = ""; this.back(); };
       const leave = (v?: Record<string, string>) => { mem12(v); if (n && sig() !== form.base) { this.leaveAsk = "meetans"; return; } if (mine) { form.edit = false; form.base = ""; form.why = ""; } else out(); };
       return (
-        <Page title={mine ? "改回覆" : "揪人看"} noTabs onBack={leave}>
+        <Page title={mine ? "改回覆" : "揪人看"} ask noTabs onBack={leave}>
           {this.leaveDlg("meetans", { title: "要送出嗎？", text: `現在離開的話，${byName}不會知道你能去哪幾場。`, ok: "送出", onOk: (v) => reply(v, form.sel), no: "不送了", onNo: () => { if (mine) { form.edit = false; form.base = ""; } else out(); }, stay: "繼續勾" })}
           <div class="mt-by">{this.meetFace({ name: x.by.name, user: x.by } as any)}<div><b>{esc(x.by.name)}揪你看電影</b><span>{x.note && !solo ? esc(x.note) : "勾你能去的場次，可以勾好幾場"}</span></div></div>
           {films.map((f) => <Section>{filmHead(f)}{x.shows.map((s, i) => (s.f === f ? row(s, i) : null))}</Section>)}

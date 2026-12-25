@@ -173,11 +173,12 @@ export function Page(props: {
   noTabs?: boolean; // 輸入頁等不顯示分頁列
   ptr?: true | "root"; // 可以往下拉重新整理的頁（沒標的一律不能拉，使用者定的，2026-12-24）：只給呈現資料的頁。true＝有「返回」也能拉，只重讀這一頁（電影頁、影城頁、影人頁）；"root"＝當頁籤的第一頁時才能拉，整個重新整理
   still?: boolean; // 完全不能下拉（邀請、會員的各頁）：沒有下拉重新整理，也沒有瀏覽器自己的下拉回彈
+  ask?: boolean; // 現在按返回會先問（有還沒存的修改），或返回不是回到上一頁：iPhone App 的返回手勢不露出上一頁
   children?: Children;
 }): string {
   const back = props.onBack && canGoBack() ? props.onBack : undefined;
   return (
-    <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "")} data-ptr={props.ptr === true || (props.ptr === "root" && !back) ? "1" : undefined} data-still={props.still ? "1" : undefined}>
+    <div class={"page" + (tabBarProvider && !props.noTabs ? " with-tabs" : "")} data-ptr={props.ptr === true || (props.ptr === "root" && !back) ? "1" : undefined} data-still={props.still ? "1" : undefined} data-ask={props.ask ? "1" : undefined}>
       <header class="bar">
         {back ? (
           props.backLabel ? (
