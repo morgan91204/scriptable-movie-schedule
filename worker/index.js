@@ -167,6 +167,13 @@ async function adminOp(env, b) {
     if (cb === undefined) return { error: "bad request" };
     return index.setCombo(b.m, cb);
   }
+  if (op === "shows") return index.showList();
+  if (op === "show-set" || op === "show-drop") {
+    // 套用（e = 種類；空字串 = 拿掉標示）／不採用：只清掉回報
+    const s = okShows(b.s);
+    if (!s || (op === "show-set" && !(b.e === "" || okShowKind(b.e)))) return { error: "bad request" };
+    return index.setShows(s, op === "show-set" ? b.e : null);
+  }
   if (op === "fw-set") {
     if (!okMovie(b.k) || !(b.to === "" || okMovie(b.to)) || b.k === b.to) return { error: "bad request" };
     return index.setFw(b.k, b.to);
@@ -280,7 +287,7 @@ export class AccountRpc extends WorkerEntrypoint {
 export class AdminRpc extends WorkerEntrypoint {
   async admin(body) {
     const op = String((body && body.op) || "");
-    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "combo-set", "film-move", "film-retag", "posts-reindex"].indexOf(op) < 0) return { error: "bad op" };
+    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "combo-set", "shows", "show-set", "show-drop", "film-move", "film-retag", "posts-reindex"].indexOf(op) < 0) return { error: "bad op" };
     return adminOp(this.env, body);
   }
 }
@@ -314,6 +321,21 @@ const okCombo = (list) => {
   }
   return out;
 };
+// 場次標示（某一場是不是特別場）：一場 = 影城 c、哪一天 d、幾點 t、片名鍵 k、廳別版本 l（已去掉場次種類的字）；i = IMDb 編號（有才帶），title／cn = 審核頁顯示用
+const SHOW_KINDS = ["poster", "gift", "special", "fan", "cheer", "pre", "word", "no"]; // no = 不是特別場；跟 src/core.ts 的 SHOW_KINDS 一樣
+const okShowKind = (e) => typeof e === "string" && (SHOW_KINDS.indexOf(e) >= 0 || (/^t:[\u4e00-\u9fffA-Za-z0-9]{2,10}$/.test(e) && !noteHasContact(e.slice(2)))); // t: = 自己填的名稱（「t:親子場」），審核過才公開
+const SHOW_MAX = 60, SHOW_DAY = 100, SHOW_PEND = 2000; // 一次最多幾場、一台裝置一天最多報幾場、等審核的總數上限
+const twDay = (off = 0) => new Date(Date.now() + 8 * 3600e3 + off * 86400e3).toISOString().slice(0, 10);
+const okShows = (list) => {
+  if (!Array.isArray(list) || !list.length || list.length > SHOW_MAX) return null;
+  const out = [], lo = twDay(-1), hi = twDay(120);
+  for (const s of list) {
+    if (!s || typeof s !== "object" || !/^[\w-]{1,40}$/.test(String(s.c || "")) || !okDay(s.d) || s.d < lo || s.d > hi || !/^[0-2]\d:[0-5]\d$/.test(String(s.t || "")) || !okMovie(s.k) || typeof s.l !== "string") return null;
+    out.push({ c: String(s.c), d: s.d, t: s.t, k: s.k, l: cleanSrc(s.l).slice(0, 60), ...(/^tt\d{6,10}$/.test(String(s.i || "")) ? { i: String(s.i) } : {}), title: cleanSrc(s.title).slice(0, 80), cn: cleanSrc(s.cn).slice(0, 40) });
+  }
+  return out;
+};
+const showKey = (s) => [s.c, s.d, s.t, s.k, s.l].join("|");
 const okMin = (n) => Number.isInteger(n) && n > 0 && n < 1000;
 const okRt = (o) => ({ ...(okMin(o.rt) ? { rt: o.rt } : {}), ...(okMin(o.rt) && okMin(o.rt2) && o.rt2 > o.rt ? { rt2: o.rt2 } : {}), ...(cleanSrc(o.rn) ? { rn: cleanSrc(o.rn).slice(0, 60) } : {}) }); // 管理員填的片長（可以是範圍）和一行補充
 const okIdent = (o) => (o && typeof o === "object" && /^tt\d{6,10}$/.test(String(o.id || "")) ? { id: String(o.id), name: cleanSrc(o.name).slice(0, 120), year: Number.isInteger(o.year) && o.year > 1880 && o.year < 2100 ? o.year : 0, ...(Number.isInteger(o.ry) && o.ry > 1880 && o.ry < 2100 ? { ry: o.ry } : {}), ...(okDay(o.rd) ? { rd: o.rd } : {}), ...(okDay(o.rd) && okDay(o.rd0) && o.rd0 !== o.rd ? { rd0: o.rd0 } : {}), ...(o.nt === 1 ? { nt: 1 } : o.tr === 1 ? { tr: 1 } : {}), ...okRt(o) } : undefined); // ry = 認定的是哪一年在台灣上映的那一部
@@ -388,6 +410,20 @@ export default {
         // 管理員核可過的類別（全站一份，很小）：邊緣快取 5 分鐘
         const all = await env.INDEX.get(env.INDEX.idFromName("all")).genreOverAll();
         return new Response(JSON.stringify(all), { headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public, max-age=300" } });
+      }
+      if (v === "2" && path === "/show-report" && req.method === "POST") {
+        // 使用者回報：這幾場是（不是）特別場。只進待審清單，管理員套用才生效
+        let b;
+        try { b = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
+        const s = okShows(b && b.s);
+        if (!s || !okDevice(b.d) || !okShowKind(b.e) || (b.x != null && typeof b.x !== "string")) return json({ error: "bad request" }, 400);
+        const x = plainNote(cleanNote(b.x || ""));
+        if (Array.from(x).length > 200) return json({ error: "too long" }, 422);
+        if (noteHasContact(x)) return json({ error: "no links" }, 422);
+        const ip = req.headers.get("cf-connecting-ip") || "unknown";
+        if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many requests, try later" }, 429);
+        const out = await env.INDEX.get(env.INDEX.idFromName("all")).reportShows(b.d, s, b.e, x);
+        return out.error ? json(out, 429) : json(out);
       }
       if (v === "2" && path === "/genre-report" && req.method === "POST") {
         let b;
@@ -1006,6 +1042,9 @@ export class Index extends DurableObject {
     // 例外表：這個電影編號的評分、短評、片單存在哪個片名鍵底下（管理員核可的合併／分開才會有；平常是空的，各片照自己的片名存）
     this.sql.exec("CREATE TABLE IF NOT EXISTS film_alias (fid TEXT PRIMARY KEY, k TEXT NOT NULL, at INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS combos (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 連映場：片名鍵 → 哪幾部片（JSON）
+    // 場次標示：管理員套用的（show_ev）和使用者回報、等審核的（show_rep，一台裝置一場一筆）；放映日過了就刪
+    this.sql.exec("CREATE TABLE IF NOT EXISTS show_ev (k TEXT PRIMARY KEY, d TEXT NOT NULL, e TEXT NOT NULL, v TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS show_rep (k TEXT NOT NULL, dev TEXT NOT NULL, d TEXT NOT NULL, e TEXT NOT NULL, v TEXT NOT NULL, x TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (k, dev))");
     // 合併後的轉址：這個片名鍵的資料已經搬到另一個鍵底下（App 讀寫時直接換過去，不用先認出編號）
     this.sql.exec("CREATE TABLE IF NOT EXISTS key_fw (k TEXT PRIMARY KEY, t TEXT NOT NULL, at INTEGER NOT NULL)");
     // 改制時把總表清空一次（舊評分全部不算）；之後有人投票，那部片會再同步進來
@@ -1136,7 +1175,44 @@ export class Index extends DurableObject {
     for (const r of this.sql.exec("SELECT k, t FROM key_fw LIMIT 5000")) fw[r.k] = r.t;
     const cb = {};
     for (const r of this.sql.exec("SELECT k, v FROM combos LIMIT 2000")) { try { cb[r.k] = JSON.parse(r.v); } catch (_) {} }
-    return { over, posters, idents, alias, fw, cb };
+    const ev = [];
+    for (const r of this.sql.exec("SELECT e, v FROM show_ev WHERE d >= ? LIMIT 3000", twDay(-1))) { try { const s = JSON.parse(r.v); ev.push({ c: s.c, d: s.d, t: s.t, k: s.k, l: s.l, ...(s.i ? { i: s.i } : {}), e: r.e }); } catch (_) {} }
+    return { over, posters, idents, alias, fw, cb, ev };
+  }
+  /** 放映日過了的標示和回報刪掉（資料流程每小時會問一次待審清單，順便清） */
+  showSweep() { for (const t of ["show_ev", "show_rep"]) this.sql.exec(`DELETE FROM ${t} WHERE d < ?`, twDay(-1)); }
+  async reportShows(dev, list, e, x) {
+    this.showSweep();
+    const n = (q, ...a) => Number(this.sql.exec(q, ...a).toArray()[0].n);
+    if (n("SELECT COUNT(*) AS n FROM show_rep WHERE dev = ? AND at > ?", dev, Date.now() - 86400e3) + list.length > SHOW_DAY || n("SELECT COUNT(*) AS n FROM show_rep") + list.length > SHOW_PEND) return { error: "too many requests, try later" };
+    for (const s of list) {
+      const k = showKey(s), on = this.sql.exec("SELECT e FROM show_ev WHERE k = ?", k).toArray()[0];
+      if (on && on.e === e) continue; // 已經是這樣標了
+      this.sql.exec("INSERT INTO show_rep (k, dev, d, e, v, x, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(k, dev) DO UPDATE SET e = excluded.e, v = excluded.v, x = excluded.x, at = excluded.at", k, dev, s.d, e, JSON.stringify(s), x, Date.now());
+    }
+    return { ok: true };
+  }
+  /** 管理員：待審的（每一場各種類幾個人報、補充說明）和已經套用的。不帶裝置代號 */
+  async showList() {
+    this.showSweep();
+    const by = {};
+    for (const r of this.sql.exec("SELECT k, e, v, x FROM show_rep ORDER BY at")) {
+      const o = (by[r.k] ||= { ...JSON.parse(r.v), n: 0, e: {}, x: [] });
+      o.n++; o.e[r.e] = (o.e[r.e] || 0) + 1;
+      if (r.x && o.x.length < 5 && o.x.indexOf(r.x) < 0) o.x.push(r.x);
+    }
+    return { pend: Object.values(by), on: this.sql.exec("SELECT e, v FROM show_ev ORDER BY d LIMIT 3000").toArray().map((r) => ({ ...JSON.parse(r.v), e: r.e })) };
+  }
+  /** 管理員：e = 種類（套用）、空字串（拿掉標示）、null（不採用）。這幾場的回報一併清掉 */
+  async setShows(list, e) {
+    this.showSweep();
+    for (const s of list) {
+      const k = showKey(s);
+      if (e) this.sql.exec("INSERT INTO show_ev (k, d, e, v) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET e = excluded.e, v = excluded.v", k, s.d, e, JSON.stringify(s));
+      else if (e === "") this.sql.exec("DELETE FROM show_ev WHERE k = ?", k);
+      this.sql.exec("DELETE FROM show_rep WHERE k = ?", k);
+    }
+    return { ok: true, n: list.length };
   }
   /** 管理員：片名鍵 k 的資料已經搬到 to 底下；to 是空的 = 拿掉這條轉址。不留一路轉下去的（to 自己又被轉走的話直接指到終點） */
   async setFw(k, to) {

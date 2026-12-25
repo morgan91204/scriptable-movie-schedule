@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0849
+// @movie-schedule-app 電影行程 v2026.12.25-0906
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -68,8 +68,8 @@ function baseTitleRaw(t) {
 }
 var META_PATCH_KEEP = 3 * 36e5;
 var TWP_KEEP = 7 * 864e5;
-var EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD.replace("(?:", "(?:海報場|") + ")";
+var EVENT_WORD = "(?:海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
 var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
 var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
 var FORMAT_WORD = "(?:INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
@@ -455,6 +455,8 @@ html.ntab:not(.ntab-web) .tabbar{opacity:0;-webkit-backdrop-filter:none;backdrop
 .fb-area.sr-area{min-height:72px}
 /* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
 .sr-why{padding:12px var(--inset)}
+.sr-own{padding:0 var(--inset) 12px}.fb-in{display:block;width:100%;box-sizing:border-box;height:44px;margin:0;padding:0 14px;border:0;border-radius:12px;background:var(--chip);color:var(--fg);font:inherit;font-size:var(--t-call);outline:none}
+.sv-t{margin:8px 0}.sv-k{margin-top:10px}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);letter-spacing:.3px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
@@ -3602,7 +3604,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25k",
+    id: "2026-12-25l",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
@@ -3619,7 +3621,10 @@ var CHANGELOG = [
       { kind: "better", text: "iPhone App 的電影頁、影城頁、影人頁，從螢幕左邊往右滑返回時，畫面會跟著手指移動，看得到上一頁，滑到一半也可以反悔。App 要更新到新版" },
       { kind: "better", text: "首頁的收藏電影、影人和本週新片左右滑更順：滑到一半不會再頓住。我的收藏往下捲時，也不會被拉回去" },
       { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" },
-      { kind: "better", text: "修正：通知頁有好幾則新通知時，底色之間會露出白色缺角，現在連成一整片" }
+      { kind: "better", text: "修正：通知頁有好幾則新通知時，底色之間會露出白色缺角，現在連成一整片" },
+      { kind: "new", text: "知道哪一場是海報場、特典場這類特別場，可以回報了：在場次右邊按「回報」，點那幾場、選「這是特別場」和種類，也可以自己填名稱。確認後，大家都會在那一場看到標籤" },
+      { kind: "better", text: "電影頁的「特別場」篩選也找得到海報場、特典場了，場次後面會標出來。跨年場、耶誕場也算" },
+      { kind: "better", text: "修正：「聖誕搶先場」被拆成「聖誕」和「搶先場」兩段，現在是一個完整的標籤" }
     ]
   },
   {

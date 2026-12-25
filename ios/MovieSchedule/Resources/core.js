@@ -77,6 +77,7 @@
     SCRIPTING_IMPORT_URL: () => SCRIPTING_IMPORT_URL,
     SEATS_URL: () => SEATS_URL,
     SHOWTIMES_URL: () => SHOWTIMES_URL,
+    SHOW_KINDS: () => SHOW_KINDS,
     SITE_URL: () => SITE_URL,
     SK_AT: () => SK_AT,
     STATUS_LABEL: () => STATUS_LABEL,
@@ -386,6 +387,7 @@
     noteMax: () => noteMax,
     noteMove: () => noteMove,
     notePlain: () => notePlain,
+    noteShows: () => noteShows,
     noteTidy: () => noteTidy,
     notesCached: () => notesCached,
     notifyEndPick: () => notifyEndPick,
@@ -443,6 +445,7 @@
     releaseOf: () => releaseOf,
     reportGenres: () => reportGenres,
     reportNote: () => reportNote,
+    reportShows: () => reportShows,
     rerunByName: () => rerunByName,
     rerunDataReady: () => rerunDataReady,
     reviewTagLabel: () => reviewTagLabel,
@@ -482,6 +485,10 @@
     settingsStored: () => settingsStored,
     shareText: () => shareText,
     showDay: () => showDay,
+    showId: () => showId,
+    showKindName: () => showKindName,
+    showKindOf: () => showKindOf,
+    showMark: () => showMark,
     showMinute: () => showMinute,
     showtimesStaleNote: () => showtimesStaleNote,
     showtimesUpdated: () => showtimesUpdated,
@@ -2588,8 +2595,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var zhLabel = tidyLabel;
   var zhMovies = (movies) => splitMono(movies).map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, label: zhLabel(v.label) })) }));
   async function moviesOf(c, date) {
-    const r = await moviesOfRaw(c, date);
-    return { ...r, movies: zhMovies(r.movies) };
+    const [r] = await Promise.all([moviesOfRaw(c, date), Promise.race([loadOverAll().catch(() => null), delay(1200)])]);
+    return { ...r, movies: zhMovies(r.movies).map((m) => {
+      const versions = showMark(c.id, date, m.title, m.versions);
+      return versions === m.versions ? m : { ...m, versions };
+    }) };
   }
   async function moviesOfRaw(c, date) {
     if (c.source === "at") {
@@ -3889,8 +3899,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var moviesCache = null;
   var altSlugs = {};
   var chainAlts = {};
-  var EVENT_WORD = "(?:特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-  var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD.replace("(?:", "(?:海報場|") + ")";
+  var EVENT_WORD = "(?:海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+  var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
+  var EVENT_DAY = "(?:聖誕|耶誕|跨年|元旦|新年)[\\u4e00-\\u9fff]{0,4}?場";
   var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
   var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
   var stripEventWords = (title) => {
@@ -3902,12 +3913,112 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (stripEventWords(t) === t) return "";
     return (t.match(new RegExp(EVENT_NAME)) || [""])[0];
   };
+  var showWords = [];
   var labelEvent = (label) => {
-    const m = String(label || "").match(new RegExp("[【\\[(（]?(" + EVENT_WORD + ")[】\\])）]?"));
+    for (const w of showWords) if (label === w || label.startsWith(w + " ")) return [w, label.slice(w.length).trim()];
+    return labelEventRaw(label);
+  };
+  var labelEventRaw = (label) => {
+    const m = String(label || "").match(new RegExp("[【\\[(（]?(" + EVENT_NAME + "|" + EVENT_DAY + ")[】\\])）]?"));
     if (!m) return ["", label];
     return [m[1], (label.slice(0, m.index) + " " + label.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim()];
   };
-  var dayHasEvent = (day) => day.cinemas.some((c) => c.versions.some((v) => !!labelEvent(v.label)[0]));
+  var dayHasEvent = (day) => day.cinemas.some((c) => showMark(c.id, day.date, day.title, c.versions, !!c.full).some((v) => !!labelEvent(v.label)[0]));
+  var SHOW_KINDS = [
+    // 代號跟 worker/index.js 的 SHOW_KINDS 一樣（那邊另外有 no = 不是特別場）
+    { id: "poster", label: "海報場" },
+    { id: "gift", label: "特典場" },
+    { id: "special", label: "特別場" },
+    { id: "fan", label: "粉絲場" },
+    { id: "cheer", label: "應援場" },
+    { id: "pre", label: "搶先場" },
+    { id: "word", label: "口碑場" }
+  ];
+  function showKindOf(text) {
+    const t = String(text || "").normalize("NFKC").replace(/\s+/g, ""), has = SHOW_KINDS.find((x) => x.label === t);
+    return has ? has.id : /^[\u4e00-\u9fffA-Za-z0-9]{2,10}$/.test(t) ? "t:" + t : "";
+  }
+  var showKindName = (e) => e.startsWith("t:") ? showKindOf(e.slice(2)).slice(2) : (SHOW_KINDS.find((x) => x.id === e) || { label: "" }).label;
+  var showNow = {};
+  var okShowEv = (a) => Array.isArray(a) ? a.filter((x) => x && ["c", "d", "t", "k", "l", "e"].every((f) => typeof x[f] === "string")) : [];
+  function showSeed(list) {
+    showNow = {};
+    for (const x of list) (showNow[`${x.c}|${x.d}`] ||= []).push(x);
+    showWords = Array.from(new Set(list.filter((x) => x.e.startsWith("t:")).map((x) => showKindName(x.e)).filter(Boolean)));
+  }
+  var showLabel = (label, raw = false) => {
+    const l = (raw ? labelEventRaw : labelEvent)(tidyLabel(label))[1].replace(/\s+/g, "").toUpperCase();
+    return l === "一般場" ? "" : l;
+  };
+  var showTt = (title) => {
+    if (isMono(title)) return "";
+    const e = metaLast && (metaLast.movies[normTitle(title)] || metaLast.movies[normTitle(baseTitle(title))]);
+    return fidKnown(title) || e && e.im && e.im.id || "";
+  };
+  function showId(c, d, title, label, t, cn) {
+    const i = showTt(title);
+    return { c, d, t, k: sameMovieKey(title), l: showLabel(label), ...i ? { i } : {}, title, cn };
+  }
+  function showMark(c, d, title, versions, whole = true) {
+    const day = showNow[`${c}|${d}`];
+    if (!day) return versions;
+    const k = sameMovieKey(title), tt = showTt(title);
+    const list = day.filter((x) => x.k === k || !!x.i && x.i === tt);
+    if (!list.length) return versions;
+    const to = {};
+    for (const x of list) {
+      const at = versions.map((v, i) => v.times.indexOf(x.t) >= 0 ? i : -1).filter((i) => i >= 0);
+      const same = at.filter((i) => showLabel(versions[i].label) === x.l || showLabel(versions[i].label, true) === x.l);
+      const hit = same.length === 1 ? same : same.length === 0 && at.length === 1 && whole ? at : [];
+      if (hit.length) to[`${hit[0]}|${x.t}`] = x.e;
+    }
+    const out = [];
+    versions.forEach((v, i) => {
+      if (!v.times.some((t) => to[`${i}|${t}`])) {
+        out.push(v);
+        return;
+      }
+      const [was, rest0] = labelEvent(v.label), rest = rest0 === "一般場" ? "" : rest0;
+      const mine = {};
+      for (const t of v.times) {
+        const e = to[`${i}|${t}`], word = !e ? was : e === "no" ? "" : showKindName(e) || was;
+        const label = word === was ? v.label : word ? rest ? `${word} ${rest}` : word : rest || "一般場";
+        if (!mine[label]) {
+          mine[label] = { ...v, label, times: [] };
+          out.push(mine[label]);
+        }
+        mine[label].times.push(t);
+      }
+    });
+    const one = [];
+    for (const v of out) {
+      const o = one.findIndex((x) => x.label === v.label);
+      if (o < 0) one.push(v);
+      else one[o] = { ...one[o], times: Array.from(/* @__PURE__ */ new Set([...one[o].times, ...v.times])).sort() };
+    }
+    return one;
+  }
+  async function reportShows(s, e, x) {
+    const r = await platform().fetchText(`${COMMUNITY_API}/v2/show-report`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ d: deviceId(), s, e, x }) });
+    if (r.status === 429) throw new Error("今天回報得有點多，請稍後再試");
+    if (r.status === 422) throw new Error("補充說明不能放網址或聯絡方式");
+    if (r.status !== 200) throw new Error("回報沒有送出，請稍後再試");
+  }
+  function noteShows(list, e) {
+    const prev = genreOverMem ? genreOverMem.job : loadOverAll();
+    const id = (x) => [x.c, x.d, x.t, x.k, x.l].join("|"), gone = new Set(list.map(id));
+    const job = prev.then((o) => {
+      const n = { ...o, ev: [...o.ev.filter((x) => !gone.has(id(x))), ...e ? list.map((x) => ({ ...x, e })) : []] };
+      try {
+        cacheSet("genre-over.json", JSON.stringify({ at: Date.now(), ...n }));
+      } catch (_) {
+      }
+      showSeed(n.ev);
+      return n;
+    });
+    genreOverMem = { at: Date.now(), job };
+    return job;
+  }
   var eventLabels = (title, versions) => {
     const w = eventWordOf(title);
     return w ? versions.map((v) => ({ ...v, label: !v.label || v.label === "一般場" ? w : v.label.indexOf(w) >= 0 ? v.label : `${w} ${v.label}` })) : versions;
@@ -5629,7 +5740,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return movieDayCache[url];
   }
   async function movieCinemaVersions(c, date, title) {
-    const r = await moviesOf(c, date);
+    const r0 = await moviesOfRaw(c, date), r = { movies: zhMovies(r0.movies) };
     const k = normTitle(title), bk = normTitle(baseTitle(title));
     const hit = r.movies.find((m) => normTitle(m.title) === k) || r.movies.find((m) => normTitle(baseTitle(m.title)) === bk);
     return hit && hit.versions.some((v) => v.times.length) ? hit.versions : null;
@@ -5696,7 +5807,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       for (const c of day.cinemas) {
         if (opt.cities.length && opt.cities.indexOf(c.city) < 0) continue;
         if (opt.favIds && opt.favIds.indexOf(c.id) < 0) continue;
-        const versions = filterVersionsAny(c.versions, opt.formats).filter((v) => !opt.event || labelEvent(v.label)[0]);
+        const versions = filterVersionsAny(showMark(c.id, day.date, day.title, c.versions, !!c.full), opt.formats).filter((v) => !opt.event || labelEvent(v.label)[0]);
         if (!versions.length) continue;
         if (order.indexOf(c.id) < 0) order.push(c.id);
         rows.push({ day, date: day.date, cinema: { ...c, versions } });
@@ -7787,7 +7898,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         disk = JSON.parse(cacheGet("genre-over.json") || "null");
       } catch (_) {
       }
-      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb) });
+      const shape = (d) => ({ over: d && d.over || {}, posters: d && d.posters || {}, idents: d && d.idents || {}, alias: okAlias(d && d.alias), fw: okFw(d && d.fw), cb: okCombos(d && d.cb), ev: okShowEv(d && d.ev) });
       if (disk && Date.now() - disk.at < 36e5) return shape(disk);
       try {
         const r = await platform().fetchText(`${COMMUNITY_API}/v2/genre-over`, { accept: "application/json" });
@@ -7806,6 +7917,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       aliasNow = all.alias;
       fwNow = all.fw;
       comboNow = all.cb;
+      showSeed(all.ev);
       overLoaded = true;
       fixListRuntime();
       return all;
@@ -7910,7 +8022,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const k = overWriteKey(title, release);
     const prev = genreOverMem ? genreOverMem.job : Promise.resolve({ over: {}, posters: {}, idents: {}, alias: {}, fw: {} });
     const job = prev.then((o) => {
-      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb };
+      const n = { over: { ...o.over }, posters: { ...o.posters }, idents: { ...o.idents }, alias: o.alias, fw: o.fw, cb: o.cb, ev: o.ev };
       if (ident !== void 0) {
         if (ident) n.idents[k] = ident;
         else delete n.idents[k];
@@ -8444,7 +8556,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0849",
+    version: "2026.12.25-0906",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
