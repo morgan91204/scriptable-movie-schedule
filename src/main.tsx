@@ -8210,7 +8210,7 @@ class App {
           {r.list.length ? <div class="gl-list">{r.list.map((g) => {
             const src = giftImg(g.img, "w185");
             return (
-              <button class="gl" onTap={() => this.go(() => this.adminGiftImgView(g), "讀取圖片…")} aria-label={`${g.title}，${giftLabel(g)}，${kindOf(g)}`}>
+              <button class="gl" onTap={() => { const st = { imdb: "", wall: [], lang: "" }; this.go(() => this.adminGiftImgView(g, st), "讀取圖片…"); }} aria-label={`${g.title}，${giftLabel(g)}，${kindOf(g)}`}>
                 {src ? <img src={src} alt="" loading="lazy" /> : <span class="gl-none" aria-hidden="true">{lucide(giftIcon(g.kind), 24)}</span>}
                 <span class="gl-txt"><b>{esc(g.title)}</b><span>{esc(giftLabel(g))}</span><em>{esc([g.uname || "（沒有暱稱）", kindOf(g)].join("・"))}</em></span>
                 <i aria-hidden="true">›</i>
@@ -8221,37 +8221,53 @@ class App {
       </Page>
     );
   }
-  /** 管理員幫一筆特典換圖：那部片在 TMDB 上的海報與背景圖、上傳照片、或不配圖。點了就換 */
-  async adminGiftImgView(g: Gift & { uname: string }): Promise<string> {
-    const imdb = await filmImdbId(g.title).catch(() => "");
-    let wall: WallPoster[] = [], err = "";
-    if (imdb) { try { wall = (await giftWallInfo(imdb)).list; } catch (e) { err = String((e as Error)?.message || e); } }
+  /** 管理員幫一筆特典換圖：那部片在 TMDB 上的海報與背景圖、上傳照片、或不配圖。點了就換。
+   *  現在的圖固定在標題列下面（往下找圖時一直看得到，點了看大圖）；語言篩選跟記特典同一套分組。st 由開這一頁的人建立，篩選、看大圖回來時沿用（查圖有每天的次數上限，不重查） */
+  async adminGiftImgView(g: Gift & { uname: string }, st: { imdb: string; wall: WallPoster[]; lang: string }): Promise<string> {
+    let err = "";
+    if (!st.imdb) st.imdb = await filmImdbId(g.title).catch(() => "");
+    if (st.imdb && !st.wall.length) { try { st.wall = (await giftWallInfo(st.imdb)).list; } catch (e) { err = String((e as Error)?.message || e); } }
+    const imdb = st.imdb, wall = st.wall.map((x) => ({ ...x, g: wallLang(x) }));
+    const langs = WALL_LANGS.map((x) => ({ ...x, n: wall.filter((w) => w.g === x.id).length })).filter((x) => x.n)
+      .sort((a, b) => (b.id === "bg" ? 1 : 0) - (a.id === "bg" ? 1 : 0)); // 背景圖排在「全部」後面，跟記特典一樣
+    const has = (id: string) => langs.some((x) => x.id === id), now = wall.find((x) => x.p === g.img);
+    if (st.lang !== "all" && !has(st.lang)) st.lang = now ? now.g : has("zh-TW") ? "zh-TW" : has("zh") ? "zh" : "all";
+    const show = wall.filter((x) => st.lang === "all" || x.g === st.lang);
     const set = async (img: string) => {
       try { await social("gift-admin-img", { id: g.id, img, imdb }); g.img = img; this.giftMem = null; await this.ui.toast(img ? "已換圖" : "已改成不配圖"); this.back(); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
-    const cur = giftImg(g.img, "w342");
+    const cur = giftImg(g.img, "w342"), big = giftImg(g.img, "w780");
     return (
-      <Page title="換圖" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section title="現在的圖">
-          <div class="gl-list"><div class="gl">
-            {cur ? <img src={cur} alt="" /> : <span class="gl-none" aria-hidden="true">{lucide(giftIcon(g.kind), 24)}</span>}
-            <span class="gl-txt"><b>{esc(g.title)}</b><span>{esc(giftLabel(g))}</span><em>{esc([g.uname || "（沒有暱稱）", g.img ? "" : "沒配圖"].filter(Boolean).join("・"))}</em></span>
-          </div></div>
-        </Section>
-        <Section title="換成" hint={err || (!imdb ? "認不出這部片是資料庫裡的哪一部，沒辦法列出 TMDB 的圖；可以上傳照片。" : !wall.length ? "這部片在 TMDB 上還沒有圖；可以上傳照片。" : "點一張就會換上去。上傳的照片會算在這筆特典主人的名下，不分享給別人。")}>
-          <div class="gw">
-            <label class="gw-up">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
-              上傳照片<small>拍照或從相簿選</small>
-              <input type="file" accept="image/*" aria-label="上傳照片" onFile={async () => {
-                const G = globalThis as any, f: { data: ArrayBuffer } | undefined = (G.__files || [])[0]; G.__files = null;
-                if (!f) return;
-                try { await this.ui.toast("上傳中…"); const up = await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false }); await set(up.url); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-              }} />
-            </label>
-            {wall.map((x) => <button class={"gw-i" + (x.b ? " bg" : "") + (x.p === g.img ? " on" : "")} onTap={() => set(x.p)} aria-label={x.b ? "換成這張背景圖" : "換成這張海報"}><img src={giftImg(x.p, x.b ? "w500" : "w342")} alt="" loading="lazy" /></button>).join("")}
+      <Page title="換圖" subtitle="管理員專區" noTabs onBack={() => this.back()}>
+        <div class="ag-top">
+          <div class="ag-now">
+            {cur ? <button class="ag-pic" aria-label="放大現在的圖" onTap={() => this.go(() => this.photoView([big], 0, true))}><img src={cur} alt="" /><span aria-hidden="true">{lucide("zoom-in", 15)}</span></button> : <span class="gl-none" aria-hidden="true">{lucide(giftIcon(g.kind), 28)}</span>}
+            <div class="ag-tx">
+              <span class="gl-txt"><b>{esc(g.title)}</b><span>{esc(giftLabel(g))}</span><em>{esc([g.uname || "（沒有暱稱）", g.img ? "" : "沒配圖"].filter(Boolean).join("・"))}</em></span>
+              <label class="gw-bt gw-up">{lucide("camera", 17)}上傳照片
+                <input type="file" accept="image/*" aria-label="上傳照片" onFile={async () => {
+                  const G = globalThis as any, f: { data: ArrayBuffer } | undefined = (G.__files || [])[0]; G.__files = null;
+                  if (!f) return;
+                  try { await this.ui.toast("上傳中…"); const up = await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false }); await set(up.url); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+                }} />
+              </label>
+            </div>
           </div>
-        </Section>
+          {langs.length > 1 ? (
+            <div class="gw-langs" role="radiogroup" aria-label="海報語言">
+              {[{ id: "all", label: "全部", n: wall.length }, ...langs].map((x) => (
+                <button type="button" role="radio" class={"gw-l" + (x.id === st.lang ? " on" : "")} aria-checked={x.id === st.lang ? "true" : "false"} onTap={() => { st.lang = x.id; this.toTop = true; }}>{esc(x.label)}<i>{x.n}</i></button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {wall.length ? (
+          <Section hint="點一張就會換上去。上傳的照片會算在這筆特典主人的名下，不分享給別人。">
+            <div class="gw">
+              {show.map((x) => <button class={"gw-i" + (x.b ? " bg" : "") + (x.p === g.img ? " on" : "")} onTap={() => set(x.p)} aria-label={x.b ? "換成這張背景圖" : "換成這張海報"}><img src={giftImg(x.p, x.b ? "w500" : "w342")} alt="" loading="lazy" /></button>).join("")}
+            </div>
+          </Section>
+        ) : <Note text={err || (!imdb ? "認不出這部片是資料庫裡的哪一部，沒辦法列出 TMDB 的圖；可以上傳照片。" : "這部片在 TMDB 上還沒有圖；可以上傳照片。")} />}
         {g.img ? <Section><Item danger icon="🚫" title="改成不配圖" chevron={false} onTap={() => set("")} /></Section> : null}
       </Page>
     );

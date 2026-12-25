@@ -774,6 +774,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 #gw-wrap .gw-cardtip{display:none}
 #gw-wrap[data-k=card] .gw-cardtip{display:block}
 #gw-wrap[data-k=card] .gw-tmdb,#gw-wrap[data-k=card] .gw-tip:not(.gw-cardtip),#gw-wrap[data-k=card] .gw-i:not(.mine){display:none!important}
+/* 管理員換圖：現在的圖、語言篩選固定在標題列下面，往下找圖時一直看得到 */
+.ag-top{position:sticky;top:calc(env(safe-area-inset-top) + 17px + var(--t-body)*1.25 + var(--t-cap)*1.3);z-index:4;margin:0 calc(-1*var(--gut)) var(--gap-s);padding:var(--gap-note) var(--gut);background:var(--bg);border-bottom:1px solid var(--line)}
+.ag-now{display:flex;gap:12px;align-items:stretch}
+.ag-pic{position:relative;flex:none;height:132px;max-width:46%;border-radius:8px;overflow:hidden;background:var(--chip)}
+.ag-pic img{display:block;height:100%;min-width:88px;max-width:100%;object-fit:cover}
+.ag-pic span{position:absolute;right:5px;bottom:5px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff}
+.ag-now .gl-none{width:88px;height:132px;border-radius:8px}
+.ag-tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:var(--gap-s)}
+.ag-tx .gl-txt{flex:none}.ag-tx .gw-bt{flex:none;background:var(--card)}
+.ag-top .gw-langs{margin:var(--gap-note) calc(-1*var(--gut)) 0;padding:0 var(--gut)}.ag-top .gw-l:not(.on){background:var(--card)}
 .up-row{display:flex;gap:12px;align-items:flex-start;padding:10px var(--inset)}
 .up-th{width:64px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:var(--chip);flex:none}
 .up-tx{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:var(--t-foot);color:var(--fg2)}

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1555
+// @movie-schedule-app 電影行程 v2026.12.25-1710
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -194,6 +194,7 @@ var LUCIDE = {
   "gift": '<rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13" /><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />',
   "clapperboard": '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z" /><path d="m6.2 5.3 3.1 3.9" /><path d="m12.4 3.4 3.1 4" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />',
   "search": '<circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />',
+  "zoom-in": '<circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /><path d="M11 8v6" /><path d="M8 11h6" />',
   "star": '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />',
   "refresh-cw": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" />',
   "map-pin": '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" />',
@@ -1072,6 +1073,16 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 #gw-wrap .gw-cardtip{display:none}
 #gw-wrap[data-k=card] .gw-cardtip{display:block}
 #gw-wrap[data-k=card] .gw-tmdb,#gw-wrap[data-k=card] .gw-tip:not(.gw-cardtip),#gw-wrap[data-k=card] .gw-i:not(.mine){display:none!important}
+/* 管理員換圖：現在的圖、語言篩選固定在標題列下面，往下找圖時一直看得到 */
+.ag-top{position:sticky;top:calc(env(safe-area-inset-top) + 17px + var(--t-body)*1.25 + var(--t-cap)*1.3);z-index:4;margin:0 calc(-1*var(--gut)) var(--gap-s);padding:var(--gap-note) var(--gut);background:var(--bg);border-bottom:1px solid var(--line)}
+.ag-now{display:flex;gap:12px;align-items:stretch}
+.ag-pic{position:relative;flex:none;height:132px;max-width:46%;border-radius:8px;overflow:hidden;background:var(--chip)}
+.ag-pic img{display:block;height:100%;min-width:88px;max-width:100%;object-fit:cover}
+.ag-pic span{position:absolute;right:5px;bottom:5px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff}
+.ag-now .gl-none{width:88px;height:132px;border-radius:8px}
+.ag-tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:var(--gap-s)}
+.ag-tx .gl-txt{flex:none}.ag-tx .gw-bt{flex:none;background:var(--card)}
+.ag-top .gw-langs{margin:var(--gap-note) calc(-1*var(--gut)) 0;padding:0 var(--gut)}.ag-top .gw-l:not(.on){background:var(--card)}
 .up-row{display:flex;gap:12px;align-items:flex-start;padding:10px var(--inset)}
 .up-th{width:64px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:var(--chip);flex:none}
 .up-tx{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:var(--t-foot);color:var(--fg2)}
