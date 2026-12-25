@@ -443,6 +443,7 @@ const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").repla
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
 const USE_EVENTS = ["textsize", "festlog", "festabr", "mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcopy", "ivqr", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "badgeone", "badgeun", "badgeset", "tone", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "apptest", "apptestgo", "apptestin", "favc", "favm", "favp", "favi", "os-app", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-s", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（s iPhone App、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
 const USE_VER = /^v:[sg]:\d[\d.]{0,11}(\(\d{1,8}\))?$/; // App 版本：v:s:0.1.0(123) iPhone App、v:g:1.0.9 Android App（一天一次，只數幾台）
+const USE_WEB = /^w:[sg]:20\d\d\.\d\d\.\d\d-\d{4}$/; // 手機 App 裡跑的是哪一版網頁程式（App 會自己換新版）：w:s:2026.12.25-1131，算法跟 App 版本一樣
 const APP_NEW = /^(new|was)-[sg]$/; // 手機 App（s iPhone、g Android）裝好後第一次打開：new 新裝的、was 這項統計上線前就裝了的。一台只送一次，存在 app_new（不帶代號，不會過期）
 const twDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const USE_TIMES = "(cat LIKE 'ev-%' OR cat LIKE 'act-%') AND cat NOT LIKE 'ev-%-d' AND cat NOT LIKE 'ev-%-u' AND cat NOT LIKE 'ev-o%-app' AND cat NOT LIKE 'ev-o%-web'"; // 能累計的：功能、互動的次數（台數、帳號數每天重算，不能相加）
@@ -1223,9 +1224,9 @@ export class PushHub {
   async useEvent(b, dayId) {
     // 一次可以回報好幾個（es）：一台裝置有收藏哪幾種，一個請求送完
     const got = (Array.isArray(b.es) ? b.es : [b.e]).slice(0, 20).map(String);
-    const list = got.filter((e, i, l) => USE_EVENTS.indexOf(e) >= 0 && l.indexOf(e) === i).slice(0, 8), ver = got.find((e) => USE_VER.test(e));
+    const list = got.filter((e, i, l) => USE_EVENTS.indexOf(e) >= 0 && l.indexOf(e) === i).slice(0, 8), vers = [got.find((e) => USE_VER.test(e)), got.find((e) => USE_WEB.test(e))].filter(Boolean);
     const first = got.find((e) => APP_NEW.test(e));
-    if (!list.length && !ver && !first) return { ok: false };
+    if (!list.length && !vers.length && !first) return { ok: false };
     const sql = this.state.storage.sql, day = new Date().toISOString().slice(0, 10);
     if (first && /^[A-Za-z0-9]{10,20}$/.test(dayId)) { // 手機沒收到回應會再送一次：同一台同一天只算一次
       const id = `n:${first}:${dayId}`;
@@ -1234,8 +1235,8 @@ export class PushHub {
         sql.exec("INSERT INTO app_new (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1", twDay(), first);
       }
     }
-    if (ver && /^[A-Za-z0-9]{10,20}$/.test(dayId)) {
-      const kinds = new Set(sql.exec("SELECT id FROM usage_ids WHERE day = ? AND id LIKE 'v:%'", day).toArray().map((r) => String(r.id).split(":").slice(0, 3).join(":")));
+    if (/^[A-Za-z0-9]{10,20}$/.test(dayId)) for (const ver of vers) {
+      const kinds = new Set(sql.exec("SELECT id FROM usage_ids WHERE day = ? AND id LIKE ?", day, ver.slice(0, 2) + "%").toArray().map((r) => String(r.id).split(":").slice(0, 3).join(":")));
       if (kinds.has(ver) || kinds.size < USE_VER_DAY) sql.exec("INSERT OR IGNORE INTO usage_ids (day, id) VALUES (?, ?)", day, `${ver}:${dayId}`);
     }
     let uid = "";
@@ -1247,13 +1248,13 @@ export class PushHub {
     }
     return { ok: true };
   }
-  /** 某一天各功能的裝置數、帳號數，和 App 各版本的裝置數：{ "ev-year-d": 3, "ev-year-u": 2, "ver-s-0.1.0(123)": 5, … } */
+  /** 某一天各功能的裝置數、帳號數，和 App 各版本、網頁程式各版本的裝置數：{ "ev-year-d": 3, "ev-year-u": 2, "ver-s-0.1.0(123)": 5, "web-s-2026.12.25-1131": 4, … } */
   useEventCounts(where, arg) {
     const out = {};
-    for (const r of this.state.storage.sql.exec(`SELECT day, id FROM usage_ids WHERE (id LIKE 'e:%' OR id LIKE 'v:%') AND ${where}`, arg).toArray()) {
+    for (const r of this.state.storage.sql.exec(`SELECT day, id FROM usage_ids WHERE (id LIKE 'e:%' OR id LIKE 'v:%' OR id LIKE 'w:%') AND ${where}`, arg).toArray()) {
       const p = String(r.id).split(":");
       if (p[0] === "e" && (USE_EVENTS.indexOf(p[1]) < 0 || (p[2] !== "d" && p[2] !== "u"))) continue;
-      const d = out[r.day] || (out[r.day] = {}), k = p[0] === "v" ? `ver-${p[1]}-${p[2]}` : `ev-${p[1]}-${p[2]}`;
+      const d = out[r.day] || (out[r.day] = {}), k = p[0] === "v" || p[0] === "w" ? `${p[0] === "v" ? "ver" : "web"}-${p[1]}-${p[2]}` : `ev-${p[1]}-${p[2]}`;
       d[k] = (d[k] || 0) + 1;
     }
     return out;

@@ -24,6 +24,10 @@ const pick = (n) => Object.fromEntries(Object.entries(n).filter(([k]) => /^ver-|
 const want = { "ev-og-app-d": 1, "ev-oi-web-d": 1, "ev-os-app-d": 2, "ver-g-1.0.9": 1, "ver-s-0.1.0(124)": 1, "ver-s-0.1.0(131)": 1 };
 let r = await hub.usageRead();
 eq("今天：iPhone App、Android App、瀏覽器分開，版本一台只算一次", pick(r.days[0].n), want);
+await hub.useEvent({ es: ["v:s:0.1.0(190)", "w:s:2026.12.25-1131"] }, D(6)); await hub.useEvent({ es: ["w:s:2026.12.25-1131"] }, D(7)); await hub.useEvent({ es: ["w:s:2026.12.25-1131", "w:p:2026.12.25-1131", "w:s:1.0"] }, D(7));
+r = await hub.usageRead();
+eq("網頁程式的版本：跟 App 版本一起送、一台算一次、亂寫的不收", Object.entries(r.days[0].n).filter(([k]) => /^web-|190/.test(k)).sort(), [["ver-s-0.1.0(190)", 1], ["web-s-2026.12.25-1131", 2]]);
+sql.exec("DELETE FROM usage_ids WHERE id LIKE 'w:%' OR id LIKE '%(190)%'"); r = await hub.usageRead();
 eq("只送版本也收得到、沒有代號就不記", [await hub.useEvent({ es: ["v:g:1.0.9"] }, D(3)), await hub.useEvent({ e: "v:g:9.9" }, "")], [{ ok: true }, { ok: true }]);
 eq("版本的紀錄不算進裝置數、帳號數", [r.days[0].devices, r.days[0].accounts], [0, 0]);
 sql.exec("UPDATE usage_ids SET day = ?", yest); sql.exec("UPDATE usage SET day = ?", yest);

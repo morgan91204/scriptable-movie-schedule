@@ -156,6 +156,7 @@
     byShowtime: () => byShowtime,
     cachePoster: () => cachePoster,
     calEventTitle: () => calEventTitle,
+    canLive: () => canLive,
     cardImgOk: () => cardImgOk,
     catalogFind: () => catalogFind,
     catalogHit: () => catalogHit,
@@ -546,6 +547,7 @@
     useFullPing: () => useFullPing,
     useOpenPing: () => useOpenPing,
     useVerPing: () => useVerPing,
+    useWebPing: () => useWebPing,
     versionKey: () => versionKey,
     viewingsOf: () => viewingsOf,
     voteNote: () => voteNote,
@@ -7025,6 +7027,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     } catch (_) {
     }
   }
+  function useWebPing(plat, ver) {
+    try {
+      if (!/^20\d\d\.\d\d\.\d\d-\d{4}$/.test(ver)) return;
+      const e = `w:${plat}:${ver}`, mark = usageDay() + "|" + e;
+      if (cacheGet("web-ping.txt") === mark) return;
+      cacheSet("web-ping.txt", mark);
+      queueUse([e]);
+    } catch (_) {
+    }
+  }
+  function canLive(plat, ver) {
+    if (plat === "s") return Number((/\((\d+)\)$/.exec(ver) || [])[1] || 0) >= 190;
+    const a = ver.split(".").map(Number), b = [1, 1, 64];
+    for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i];
+    return true;
+  }
   async function useAppFirst(plat, kind) {
     try {
       const r = await platform().fetchText(`${siteApi()}/api/push/use`, { accept: "application/json", "content-type": "application/json" }, { method: "POST", body: JSON.stringify({ e: `${kind}-${plat}` }) });
@@ -8692,7 +8710,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-1058",
+    version: "2026.12.25-1158",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

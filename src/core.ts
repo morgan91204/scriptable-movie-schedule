@@ -6408,6 +6408,23 @@ export function useVerPing(plat: "s" | "g", ver: string): void {
     queueUse([e]);
   } catch (_) {}
 }
+/** 用量統計：手機 App 裡現在跑的是哪一版網頁程式（App 會自己換新版，跟 App 本身的版本不一定同一天）。一天一次，換了再報一次；寫成 w:s:2026.12.25-1131 */
+export function useWebPing(plat: "s" | "g", ver: string): void {
+  try {
+    if (!/^20\d\d\.\d\d\.\d\d-\d{4}$/.test(ver)) return;
+    const e = `w:${plat}:${ver}`, mark = usageDay() + "|" + e;
+    if (cacheGet("web-ping.txt") === mark) return;
+    cacheSet("web-ping.txt", mark);
+    queueUse([e]);
+  } catch (_) {}
+}
+/** 這個版本的手機 App 會不會自己換新版（LiveCore）：iPhone 從建置 190、Android 從 1.1.64 開始。ver 的寫法跟 useVerPing 一樣 */
+export function canLive(plat: "s" | "g", ver: string): boolean {
+  if (plat === "s") return Number((/\((\d+)\)$/.exec(ver) || [])[1] || 0) >= 190;
+  const a = ver.split(".").map(Number), b = [1, 1, 64];
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i];
+  return true;
+}
 /** 用量統計：這台的手機 App 裝好後第一次打開（new＝新裝的、was＝這項統計上線前就裝了的）。一台只送一次：送到了才回傳 true，沒送到的下次打開再送 */
 export async function useAppFirst(plat: "s" | "g", kind: "new" | "was"): Promise<boolean> {
   try {
