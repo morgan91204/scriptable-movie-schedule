@@ -2873,8 +2873,20 @@ document.addEventListener('compositionend',function(e){composing=false;if(held){
 // 多行輸入框（貼文、回覆、意見回饋…）：打字時自動長高到裝得下內容，最高到半個畫面，超過才內部捲動
 function growArea(el){if(!el||el.tagName!=='TEXTAREA'||!el.classList.contains('fb-area'))return;el.style.height='auto';var max=Math.round((window.visualViewport?window.visualViewport.height:window.innerHeight)*0.5);var h=el.scrollHeight;if(h>max){el.style.height=max+'px';el.style.overflowY='auto';}else{el.style.height=h+'px';el.style.overflowY='hidden';}}
 function growAreas(){var a=document.querySelectorAll('textarea.fb-area');for(var i=0;i<a.length;i++)growArea(a[i]);}
-// 輸入框右邊的清除叉叉：有內容、點在最右邊 40px 內就清空，並照打字一樣通知 App
-document.addEventListener('click',function(e){var el=e.target;if(!el||el.tagName!=='INPUT'||!el.classList.contains('field')||!el.hasAttribute('placeholder')||el.hasAttribute('inputmode')||!el.value||el.disabled||el.readOnly)return;var r=el.getBoundingClientRect();if(e.clientX<r.right-40)return;el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));el.focus();});
+// 輸入框右邊的清除叉叉：有內容、點在最右邊 40px 內就清空，並照打字一樣通知 App。
+// 沒在打字時點叉叉不可以跳進輸入框、叫出鍵盤（使用者要的，2026-12-25）；正在打字的照舊留在裡面，可以接著打。
+// 手機在手指離開時就處理掉（不讓瀏覽器接著產生點擊、把游標放進去），滑鼠在按下時擋
+(function(){
+  var t0=null;
+  function hit(el,x){return el&&el.tagName==='INPUT'&&el.classList.contains('field')&&el.hasAttribute('placeholder')&&!el.hasAttribute('inputmode')&&el.value&&!el.disabled&&!el.readOnly&&x>=el.getBoundingClientRect().right-40;}
+  function wipe(el){el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));}
+  document.addEventListener('touchstart',function(e){var p=e.touches[0];t0=e.touches.length===1&&hit(e.target,p.clientX)?{el:e.target,x:p.clientX,y:p.clientY}:null;},{passive:true});
+  document.addEventListener('touchmove',function(e){var p=e.touches[0];if(t0&&Math.abs(p.clientX-t0.x)+Math.abs(p.clientY-t0.y)>10)t0=null;},{passive:true});
+  document.addEventListener('touchcancel',function(){t0=null;});
+  document.addEventListener('touchend',function(e){var t=t0;t0=null;if(!t||!e.cancelable||!t.el.isConnected)return;e.preventDefault();wipe(t.el);},{passive:false});
+  document.addEventListener('mousedown',function(e){if(e.button===0&&hit(e.target,e.clientX))e.preventDefault();});
+  document.addEventListener('click',function(e){if(hit(e.target,e.clientX))wipe(e.target);});
+})();
 // 會自動儲存的日期欄（data-live 的 type=date）：iPhone 一打開日曆就先把欄位填成今天、也發出 input，照一般方式處理會馬上把「今天」存起來、日曆也被重畫關掉。
 // 所以 iPhone 上日曆開著的時候先不送，等日曆收起來（欄位失去焦點）才看選了哪天；只有打開時自動填的那一次「今天」、使用者沒動過的，當作沒選（旁邊另有「今天」按鈕）
 var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
