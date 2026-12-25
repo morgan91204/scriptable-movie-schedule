@@ -28,7 +28,9 @@ g.__fs = (): number => {
   let own = 0; try { own = Number(localStorage.getItem("ms:fs")) || 0; } catch (_) {}
   const v = Math.round(Math.min(FS_MAX, Math.max(1, own || fsSys())) * 100) / 100, r = document.documentElement;
   if (r.style.getPropertyValue("--fs") !== String(v)) {
-    r.style.setProperty("--fs", String(v)); r.classList.toggle("fs1", v >= 1.1); r.classList.toggle("fs2", v >= 1.3);
+    const live = !!r.style.getPropertyValue("--fs");
+    r.style.setProperty("--fs", String(v)); if (live) setTimeout(() => window.dispatchEvent(new Event("resize")), 0); // 靠程式量大小的地方重量一次
+    r.classList.toggle("fs1", v >= 1.1); r.classList.toggle("fs2", v >= 1.3);
   }
   return v;
 };
