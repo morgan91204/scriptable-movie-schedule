@@ -60,6 +60,7 @@
     NOTIFY_PRE_STEPS: () => NOTIFY_PRE_STEPS,
     OFFICIAL_FIRST: () => OFFICIAL_FIRST,
     OFFICIAL_URL: () => OFFICIAL_URL,
+    OS_CHOICES: () => OS_CHOICES,
     POSTERS_URL: () => POSTERS_URL,
     POSTER_TINTS: () => POSTER_TINTS,
     POST_IMGS: () => POST_IMGS,
@@ -414,6 +415,9 @@
     onEntryWrite: () => onEntryWrite,
     openPlans: () => openPlans,
     origTitle: () => origTitle,
+    osDetect: () => osDetect,
+    osLabel: () => osLabel,
+    osMatch: () => osMatch,
     overApplies: () => overApplies,
     overKeyOf: () => overKeyOf,
     overWriteKey: () => overWriteKey,
@@ -8394,7 +8398,41 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (list.length) cacheSet("feedback-mine.txt", "1");
     return list;
   }
-  var sendFeedback = (cat, text, plat, ver) => feedbackPost("send", { cat, text, plat, ver });
+  var sendFeedback = (cat, text, plat, ver, os = "") => feedbackPost("send", { cat, text, plat, ver, ...os ? { os } : {} });
+  function osDetect(h) {
+    const ua = h.ua, two = (v) => (/^\d+(\.\d+)?/.exec(v) || [""])[0], pad = /iPad/.test(ua) || /Macintosh/.test(ua) && !!h.touch;
+    if (pad || /iPhone|iPod/.test(ua)) {
+      const name = pad ? "iPadOS" : "iOS", os = /OS (\d+)[_.](\d+)/.exec(/Macintosh/.test(ua) ? "" : ua), saf = /Version\/(\d+\.\d+)/.exec(ua);
+      if (h.native) return `${name} ${two(h.native)}`;
+      if (os && Number(os[1]) >= 26) return `${name} ${os[1]}.${os[2]}`;
+      if (saf && (Number(saf[1].split(".")[0]) >= 26 || pad && !os)) return `${name} ${saf[1]}`;
+      if (h.new26) return `${name} 26+`;
+      return os ? `${name} ${os[1]}.${os[2]}` : name;
+    }
+    if (/Android/.test(ua)) {
+      const v = two(h.chP === "Android" ? h.chV || "" : "") || (/Android 10; K\)/.test(ua) ? "" : (/Android (\d+(?:\.\d+)?)/.exec(ua) || [])[1] || "");
+      return `Android ${v.replace(/\.0$/, "")}`.trim();
+    }
+    if (/Windows/.test(ua)) {
+      const n = Number((h.chV || "").split(".")[0]);
+      return h.chP === "Windows" && n ? n >= 13 ? "Windows 11" : "Windows 10" : "Windows";
+    }
+    if (/Macintosh/.test(ua)) return h.chP === "macOS" && two(h.chV || "") ? `macOS ${two(h.chV)}` : "macOS";
+    return /Linux|CrOS/.test(ua) ? "Linux" : "";
+  }
+  var osLabel = (v) => v ? v.replace(/\+$/, " 以上") : "沒有附上";
+  var OS_CHOICES = [
+    ["iPhone", [27, 26, 18, 17, 16].map((n) => `iOS ${n}`)],
+    ["iPad", [27, 26, 18, 17, 16].map((n) => `iPadOS ${n}`)],
+    ["Android", [17, 16, 15, 14, 13, 12, 11, 10].map((n) => `Android ${n}`)],
+    ["電腦", ["Windows 11", "Windows 10", "macOS", "Linux"]]
+  ];
+  function osMatch(pick, mine) {
+    if (!pick || !mine) return true;
+    const p = pick.split(" "), m = mine.split(" "), n = parseInt(p[1] || "", 10), k = parseInt(m[1] || "", 10);
+    if (p[0] !== m[0]) return false;
+    return !n || !k || (/\+$/.test(mine) ? n >= k : n === k);
+  }
   async function loadMyFeedback(force = false) {
     if (!force && feedbackMem && Date.now() - feedbackMem.at < 6e5) return feedbackMem.list;
     return feedbackPost("mine", {});
@@ -8736,7 +8774,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-1421",
+    version: "2026.12.25-1423",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1421
+// @movie-schedule-app 電影行程 v2026.12.25-1423
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -176,6 +176,12 @@ var DATA_FLOWS = [
   { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
   { id: "app-live", label: "手機 App 換新版", what: "把網站跑滿 6 小時的程式放給手機 App；沒有新的就不放", every: "每天清晨 5 點", lateH: 24 * 8, admin: true },
   { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每小時", lateH: 3, admin: true }
+];
+var OS_CHOICES = [
+  ["iPhone", [27, 26, 18, 17, 16].map((n) => `iOS ${n}`)],
+  ["iPad", [27, 26, 18, 17, 16].map((n) => `iPadOS ${n}`)],
+  ["Android", [17, 16, 15, 14, 13, 12, 11, 10].map((n) => `Android ${n}`)],
+  ["電腦", ["Windows 11", "Windows 10", "macOS", "Linux"]]
 ];
 
 // src/icons.ts
@@ -1546,6 +1552,12 @@ button.fr:active{opacity:.6}
 /* 表單最上面的一排分類膠囊：到卡片上緣、到下面輸入框的距離一樣（12px） */
 .nt-form>.fb-cats:first-child{padding-top:8px}
 .nt-form>.fb-cats+.fb-area{margin-top:12px}
+.fb-os{display:flex;align-items:center;gap:var(--gap-s);width:100%;min-height:calc(44px*var(--fb));font-size:var(--t-sub2)}
+.fb-os span{flex:1;color:var(--fg2)}.fb-os b{font-weight:600}
+.fb-os+.btn{margin-top:4px}
+.fs-grid.fb-os2{grid-template-columns:repeat(2,1fr)}
+.fs2 .fs-grid.fb-osg{grid-template-columns:repeat(2,1fr)}
+.fb-osw{margin:var(--gap-m) 0;background:var(--bg)}
 .fb-cats .cm-tag{display:flex;align-items:center;justify-content:center;height:calc(32px*var(--fb));padding:0 12px;line-height:1}
 /* 一排平行選項自己佔一張卡片：上下留一樣多、每顆一樣寬 */
 .fb-st{display:flex;gap:6px;padding:12px var(--inset)}
@@ -3671,12 +3683,13 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25v",
+    id: "2026-12-25w",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "手機 App 可以自己檢查有沒有新版：設定最下面按「檢查更新」，有的話下載好就能馬上換。App 要更新到新版" },
       { kind: "new", text: "手機 App 會自己換新版：有修正或小調整時，App 在背景下載，下次打開就換好，不用到商店更新。下載時頁籤列上方看得到進度，等不及可以按「現在換」。要先更新到這一版以後的 App 才會有" },
       { kind: "new", text: "文字可以放大了：會跟著 iPhone 的字級設定，也可以在設定的「文字大小」自己選標準、大、特大，按鈕和版面會跟著調整。Android 用瀏覽器開的請在設定裡選；兩種手機 App 要更新到新版" },
+      { kind: "new", text: "意見回饋會自動帶入系統版本，站長比較好找出問題。可以改選別的版本或不附上，也可以關掉自動帶入" },
       { kind: "better", text: "修正：iPhone App 和主畫面版寫貼文、編輯貼文時，鍵盤會蓋住正在打的字和格式工具列" },
       { kind: "better", text: "從「寫貼文」進去不會馬上跳出鍵盤，點了輸入框才打開，可以先評分" },
       { kind: "better", text: "上映日、片長、說明這類小字都加大一點，比較好讀" },

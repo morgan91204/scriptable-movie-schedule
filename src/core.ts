@@ -60,6 +60,8 @@ export interface Settings {
   giftKind?: string; // 記特典：上次選的類型（第一次沒有預設）
   favorites: string[];
   plans?: WatchPlan[]; // 加入行事曆的場次（看完後提醒記一筆用）；跟著帳號同步
+  fbOsOff?: boolean; // 意見回饋不自動帶入系統版本
+  osTourSeen?: number; // 看過意見回饋「系統版本」的示範了（每台裝置一次）
   afterOff?: boolean; // 關掉「看完後提醒記一筆」
   calPlain?: boolean; // 行事曆的行程名稱不加《》（預設加：《片名》）
   safariOpen?: boolean; // 網頁版（加到主畫面的）：外部連結直接用 Safari 開，不用內建瀏覽器（只存在這台裝置；預設關）
@@ -7741,7 +7743,7 @@ export const reportNote = (title: string, id: number, why: string): Promise<Revi
 // ── 意見回饋：設定裡寫給站長（分類＋內容），站長在管理員專區回覆、標處理狀態；回覆顯示在同一頁。
 //    用裝置的匿名代號認人（跟評分同一組），不用登入、不用留聯絡方式。存在網頁版的伺服器，只有管理員看得到內容。
 export interface FeedbackStep { at: number; status: string; text: string }
-export interface Feedback { id: string; cat: string; text: string; at: number; status: string; reply: string; rat: number; ver?: string; plat?: string; log?: FeedbackStep[]; who?: string /* 管理員那一頁才有：送的人的暱稱 */; in?: number /* 管理員那一頁才有：1 = 有登入 */ }
+export interface Feedback { id: string; cat: string; text: string; at: number; status: string; reply: string; rat: number; ver?: string; plat?: string; os?: string; log?: FeedbackStep[]; who?: string /* 管理員那一頁才有：送的人的暱稱 */; in?: number /* 管理員那一頁才有：1 = 有登入 */ }
 /** 處理紀錄（舊的在前）：站長每處理一次多一筆（時間、狀態、回覆） */
 export const feedbackLog = (f: Feedback): FeedbackStep[] => Array.isArray(f.log) ? f.log : (f.reply || (f.status && f.status !== "new")) ? [{ at: f.rat || f.at, status: f.status, text: f.reply || "" }] : [];
 /** 處理紀錄的時間：月／日 時:分（台灣時間；不是今年的加年份） */
@@ -7769,7 +7771,46 @@ async function feedbackPost(path: string, body: Record<string, unknown>): Promis
   return list;
 }
 /** 送出一則回饋；回傳這台裝置送過的全部（新的在前） */
-export const sendFeedback = (cat: string, text: string, plat: string, ver: string): Promise<Feedback[]> => feedbackPost("send", { cat, text, plat, ver });
+export const sendFeedback = (cat: string, text: string, plat: string, ver: string, os = ""): Promise<Feedback[]> => feedbackPost("send", { cat, text, plat, ver, ...(os ? { os } : {}) });
+// ── 意見回饋附上的系統版本 ──
+// 存的寫法只用英數字：「iOS 26.1」「Android 16」「Windows 11」；結尾的 + 是「這一版以上，確切是哪一版問不到」
+/** 判斷用的線索：ua；touch = 有觸控（iPad 會自稱 Mac）；native = iPhone App 向系統問到的版本；chP／chV = Chrome 類瀏覽器給的系統名稱和版本；new26 = 有 iOS 26 才有的功能 */
+export interface OsHint { ua: string; touch?: boolean; native?: string; chP?: string; chV?: string; new26?: boolean }
+/** 這台裝置的系統版本；認不出來回空的。
+ *  iOS 26 起瀏覽器資訊裡的系統版本停在 18，不能照抄：Safari 看 Version/26.x，App 舊版和主畫面版沒有這一段，只能寫「iOS 26 以上」 */
+export function osDetect(h: OsHint): string {
+  const ua = h.ua, two = (v: string) => (/^\d+(\.\d+)?/.exec(v) || [""])[0], pad = /iPad/.test(ua) || (/Macintosh/.test(ua) && !!h.touch);
+  if (pad || /iPhone|iPod/.test(ua)) {
+    const name = pad ? "iPadOS" : "iOS", os = /OS (\d+)[_.](\d+)/.exec(/Macintosh/.test(ua) ? "" : ua), saf = /Version\/(\d+\.\d+)/.exec(ua);
+    if (h.native) return `${name} ${two(h.native)}`;
+    if (os && Number(os[1]) >= 26) return `${name} ${os[1]}.${os[2]}`;
+    if (saf && (Number(saf[1].split(".")[0]) >= 26 || pad && !os)) return `${name} ${saf[1]}`;
+    if (h.new26) return `${name} 26+`;
+    return os ? `${name} ${os[1]}.${os[2]}` : name;
+  }
+  if (/Android/.test(ua)) {
+    const v = two(h.chP === "Android" ? h.chV || "" : "") || (/Android 10; K\)/.test(ua) ? "" : (/Android (\d+(?:\.\d+)?)/.exec(ua) || [])[1] || ""); // Chrome 的瀏覽器資訊一律寫「Android 10; K」，不是真的
+    return `Android ${v.replace(/\.0$/, "")}`.trim();
+  }
+  if (/Windows/.test(ua)) { const n = Number((h.chV || "").split(".")[0]); return h.chP === "Windows" && n ? (n >= 13 ? "Windows 11" : "Windows 10") : "Windows"; }
+  if (/Macintosh/.test(ua)) return h.chP === "macOS" && two(h.chV || "") ? `macOS ${two(h.chV!)}` : "macOS"; // 其他瀏覽器寫的版本停在 10.15，不是真的
+  return /Linux|CrOS/.test(ua) ? "Linux" : "";
+}
+export const osLabel = (v: string): string => (v ? v.replace(/\+$/, " 以上") : "沒有附上");
+/** 可以改選的版本（列大版本就好） */
+export const OS_CHOICES: [string, string[]][] = [
+  ["iPhone", [27, 26, 18, 17, 16].map((n) => `iOS ${n}`)],
+  ["iPad", [27, 26, 18, 17, 16].map((n) => `iPadOS ${n}`)],
+  ["Android", [17, 16, 15, 14, 13, 12, 11, 10].map((n) => `Android ${n}`)],
+  ["電腦", ["Windows 11", "Windows 10", "macOS", "Linux"]],
+];
+/** 選的版本跟這台裝置對得起來嗎（同一種系統、同一個大版本；這台裝置只知道一部分的，不矛盾就算） */
+export function osMatch(pick: string, mine: string): boolean {
+  if (!pick || !mine) return true;
+  const p = pick.split(" "), m = mine.split(" "), n = parseInt(p[1] || "", 10), k = parseInt(m[1] || "", 10);
+  if (p[0] !== m[0]) return false;
+  return !n || !k || (/\+$/.test(mine) ? n >= k : n === k);
+}
 /** 這台裝置送過的回饋和回覆（十分鐘內讀過就直接用；force = 一定重讀） */
 export async function loadMyFeedback(force = false): Promise<Feedback[]> {
   if (!force && feedbackMem && Date.now() - feedbackMem.at < 600e3) return feedbackMem.list;

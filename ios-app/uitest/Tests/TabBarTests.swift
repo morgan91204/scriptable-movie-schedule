@@ -129,7 +129,7 @@ final class TabBarTests: XCTestCase {
         if let set = any("設定") { set.tap(); sleep(3) }
         for _ in 0..<6 where any("意見回饋") == nil { app.swipeUp(); sleep(1) }
         guard let fb = any("意見回饋") else { shot("fail-feedback"); return XCTFail("找不到「意見回饋」") }
-        fb.tap(); sleep(3)
+        fb.tap(); sleep(4); clearIntro()
         let area = web.textViews.firstMatch
         wait(10, "意見回饋有輸入框") { area.exists }
         guard area.exists else { return }
