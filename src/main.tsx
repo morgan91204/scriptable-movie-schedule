@@ -201,6 +201,7 @@ const USE_GROUPS: [string, [string, string][]][] = [
   ["邀請與會員", [["ivopen", "打開邀請朋友"], ["ivshare", "分享邀請連結"], ["ivcopy", "複製邀請連結"], ["ivqr", "分享邀請圖卡"], ["ivcard", "打開邀請圖卡"], ["ivlink", "打開邀請連結"], ["mbopen", "打開會員頁"], ["mbcard", "分享會員卡"], ["mtheme", "換主題色"], ["mover", "觀影總覽"], ["mticket", "存典藏紀念票"]]],
   ["回顧、徽章與紀念票", [["year", "打開年度回顧"], ["yshare", "分享年度回顧"], ["badge", "打開徽章頁"], ["badgeone", "點開一枚徽章"], ["badgeun", "拿到徽章（解鎖動畫）"], ["badgeset", "換暱稱旁邊的徽章"], ["tone", "換圖卡配色"], ["month", "打開每月主題"], ["stub", "下載觀影紀念票"], ["duo", "下載雙片票"], ["five", "存前五部連票"], ["pticket", "存海報票"], ["stubrep", "回報票根樣式"]]],
   ["App 測試", [["apptest", "跳出測試邀請"], ["apptestgo", "按「看怎麼安裝」"], ["apptestin", "首頁提醒：按「去安裝」"]]],
+  ["設定", [["textsize", "換文字大小"]]],
   ["片友", [["block", "封鎖片友"], ["bell", "開片友發文通知"]]],
 ];
 /** 評分、貼文這些動作由伺服器數（只有次數，沒有台數） */
@@ -229,6 +230,16 @@ const themeApply = (t?: string): void => {
   if (t && t !== "blue") el.dataset.theme = t; else delete el.dataset.theme;
   try { if (t && t !== "blue") G.localStorage.setItem("ms:theme", t); else G.localStorage.removeItem("ms:theme"); } catch (_) {}
 };
+/** 設定的「文字大小」：0 = 跟著系統字級 */
+const TEXT_SIZES: [number, string][] = [[0, "跟著系統"], [1, "標準"], [1.2, "大"], [1.5, "特大"]];
+/** 套用文字大小：另外存一份在 localStorage，開機時馬上套（web/shim.ts 的 __fs） */
+const fontApply = (n?: number): void => {
+  const G = globalThis as any; if (!IS_WEB) return;
+  try { if (n) G.localStorage.setItem("ms:fs", String(n)); else G.localStorage.removeItem("ms:fs"); } catch (_) {}
+  if (typeof G.__fs === "function") G.__fs();
+};
+/** 第一次打開設定：文字大小可以自己調 */
+const TEXT_TOUR = [{ sel: "[data-tour=text]", tap: 1, title: "文字可以放大了", text: "平常會跟著手機的字級設定，想在片刻裡另外調整也可以。" }];
 /** 疊在圖片上的字用的思源黑體（跟分享圖卡同一套字型檔）：打開這些頁面才下載，而且只下載用到的那幾塊 */
 const imgFont = (): void => {
   const D = (globalThis as any).document; if (!IS_WEB || !D) return;
@@ -587,6 +598,7 @@ class App {
   async run() {
     this.settings = await loadSettings();
     themeApply(this.settings.theme);
+    fontApply(this.settings.textSize);
     await this.syncStart().catch(() => undefined);
     // 更新內容：第一次使用的人沒有「舊版」可以比，直接當成看過
     if (!settingsStored && this.settings.seenLog === undefined) { this.settings.seenLog = CHANGELOG_LATEST; this.settings.seenLogItems = CHANGELOG.length ? CHANGELOG[0].items.map((it) => logHash(it.text)) : []; }
@@ -9013,6 +9025,36 @@ class App {
       </Page>
     );
   }
+  /** 文字大小：點了馬上換，整個 App（這一頁也是）跟著變 */
+  textSizeView(): string {
+    const cur = this.settings.textSize || 0;
+    return (
+      <Page title="文字大小" onBack={() => this.back()}>
+        <Section hint="選「跟著系統」會照手機的字級設定；有些瀏覽器讀不到手機的設定，就在這裡選。只換這台裝置。">
+          {TEXT_SIZES.map(([n, t]) => (
+            <Item check={n === cur} title={t} chevron={false} onTap={() => { if (n) this.settings.textSize = n; else delete this.settings.textSize; saveSettings(this.settings); fontApply(n); if (n !== cur) useEvent("textsize"); }} />
+          ))}
+        </Section>
+        <Section title="看起來像這樣">
+          <div class="tz" aria-hidden="true"><b>今晚看什麼</b><span>12/25 上映・118 分鐘・普</span><p>查場次、記看過的片、寫貼文、收特典，都在這裡。</p></div>
+        </Section>
+      </Page>
+    );
+  }
+  textTipDue = false;
+  /** 第一次打開設定：示範「文字大小」（每台裝置一次；寫法照 peopleTip） */
+  textTip(): void {
+    if (!IS_WEB || this.settings.textTourSeen || this.textTipDue || this.tourRan) return;
+    this.textTipDue = true;
+    const depth = this.stack.length, G = globalThis as any;
+    G.setTimeout(() => {
+      this.textTipDue = false;
+      if (this.settings.textTourSeen || this.tourRan || this.stack.length !== depth || !G.document || G.document.querySelector(".dlg-wrap,.sh")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(TEXT_TOUR)) return;
+      this.tourRan = true;
+      this.settings.textTourSeen = Date.now(); saveSettings(this.settings);
+    }, 900);
+  }
   /** 導航地圖：Apple 還是 Google（跟片前預留時間同一種單選頁） */
   mapsView(): string {
     const cur = this.settings.maps || "apple";
@@ -9031,12 +9073,14 @@ class App {
     const fbList = feedbackSent() ? await Promise.race([loadMyFeedback().catch(() => null), sleep(600).then(() => null)]) : null;
     const fbNew = fbList ? feedbackUnread(fbList) : 0;
     this.calendarName = (await currentCalendar(this.settings)).title;
+    this.textTip();
     return (
       <Page title="設定" onBack={() => this.back()}>
         {await this.accountSection()}
         <Section title="首頁與通知">
           <Item icon="♥" title="我的收藏" right={((n) => (n ? `${n} 個` : "還沒有"))(Object.values(this.favCount()).reduce((x, y) => x + y, 0))} onTap={() => this.openFavs()} />
           <Item icon="🎞" title="首頁的電影海報" right={RAIL_LABEL[this.homeRail()]} onTap={() => { this.railDraft = null; this.go(() => this.homeRailView(), "讀取中…"); }} />
+          {IS_WEB ? <div class="tz-row" data-tour="text"><Item icon="🔠" title="文字大小" right={(TEXT_SIZES.find((x) => x[0] === (this.settings.textSize || 0)) || TEXT_SIZES[0])[1]} onTap={() => this.go(() => this.textSizeView())} /></div> : null}
           {await this.notifyLink()}
         </Section>
         <Section title="行程與導航" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
@@ -12635,7 +12679,7 @@ class App {
         <div class="cr-row">
           <span class="cr-l">{l.label}</span>
           <span class="cr-v">
-            {l.people.slice(0, cut).map((p, i) => <>{i ? "、" : ""}{p.id || !p.ask || p.ask.length ? <button class="cr-n" onTap={() => this.openPerson(p)}>{esc(p.name)}</button> : esc(p.name)}</>)}
+            {l.people.slice(0, cut).map((p, i) => { const sep = i < cut - 1 ? "、" : ""; return p.id || !p.ask || p.ask.length ? <button class="cr-n" onTap={() => this.openPerson(p)}>{esc(p.name)}{sep ? <i class="cr-s" aria-hidden="true">{sep}</i> : null}</button> : esc(p.name) + sep; })}
             {cut < l.people.length ? <>…<button class="cr-more" onTap={() => { this.castOpenFor = key; }}>顯示全部 {l.people.length} 位</button></> : null}
           </span>
         </div>
