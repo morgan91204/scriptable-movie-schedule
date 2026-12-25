@@ -34,6 +34,8 @@ jobs:
       # 測試（npm test）會連真實的網站、半夜又跟日期有關，偶爾會無故失敗，所以不放在部署裡；型別檢查在建置時就會擋
       - name: 建置（型別檢查、產生 web/public/app.js 與 web/site/）
         run: ./build.sh
+      - name: 放給手機 App 的那一版（/live/）
+        run: tools/live-site.sh
       - name: 部署到 Cloudflare
         working-directory: web
         run: npx wrangler@4 deploy

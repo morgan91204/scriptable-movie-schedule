@@ -2,6 +2,7 @@
 // 不碰正式伺服器：模擬器先擋掉網站的位址，免得測試的用量、登入寫進去；場次資料從公開的 data 分支讀，照常拿得到。
 import { execFileSync } from "node:child_process";
 import dns from "node:dns/promises";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -22,7 +23,7 @@ process.on("uncaughtException", (e) => {
   console.log(l.split("\n").filter((x) => /movietimetw|lowmemorykiller|am_kill|am_proc_died|webview.*(sandbox|died|gone)|RenderProcess|AndroidRuntime|FATAL/i.test(x)).slice(-60).map((x) => "  │ " + x.slice(0, 260)).join("\n"));
   process.exit(1);
 });
-setTimeout(() => { console.log("✗ 超過 8 分鐘還沒跑完，停在上面那一項之後"); try { shot("99-stuck"); fs.writeFileSync(path.join(OUT, "logcat.txt"), trySh("logcat -d -t 3000")); } catch (_) {} process.exit(1); }, 8 * 60e3);
+setTimeout(() => { console.log("✗ 超過 10 分鐘還沒跑完，停在上面那一項之後"); try { shot("99-stuck"); fs.writeFileSync(path.join(OUT, "logcat.txt"), trySh("logcat -d -t 3000")); } catch (_) {} process.exit(1); }, 10 * 60e3);
 const ok = (name, v, more = "") => { if (!v) bad++; console.log((v ? "✓ " : "✗ ") + name + (v || more === "" ? "" : "\n    " + (typeof more === "string" ? more : JSON.stringify(more)))); };
 const until = async (f, ms = 20000) => { const t = Date.now(); let v; do { v = await Promise.resolve().then(f).catch(() => null); if (v) return v; await sleep(400); } while (Date.now() - t < ms); return v; };
 const top = () => trySh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1");
@@ -78,7 +79,7 @@ await sleep(1500); shot("01-move");
 const base = await page.evaluate(() => ({ shell: window.__shell, droid: window.__droid, ver: window.__twaVer, boxed: document.documentElement.classList.contains("boxed"), plugins: Object.keys(window.Capacitor.Plugins), top: getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-top"), env: (() => { const d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top)"; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; })(), w: innerWidth, h: innerHeight, sh: screen.height }));
 console.log("  " + JSON.stringify(base));
 ok("認得是 Android App、版本讀得到", base.shell && base.droid && /^1\.1\.\d+$/.test(base.ver) && !base.boxed, base);
-ok("外掛都在", ["App", "Geolocation", "SignIn", "PushNotifications", "ShareOut", "CalendarLink", "Haptic", "Move", "Translate"].every((n) => base.plugins.includes(n)), base.plugins);
+ok("外掛都在", ["App", "Geolocation", "SignIn", "PushNotifications", "ShareOut", "CalendarLink", "Haptic", "Move", "Translate", "Live"].every((n) => base.plugins.includes(n)), base.plugins);
 // 按「帶過來」：開瀏覽器分頁、記下一次性的代號
 await page.evaluate(() => document.querySelector(".mv .mv-go").click());
 await sleep(4000);
@@ -247,6 +248,28 @@ ok("畫面程序被收掉：App 還在", !!before && trySh(`pidof ${PKG}`) === b
 launch(); await sleep(1500); // Google 自己的「新增帳號」視窗可能蓋在上面：回到片刻再看畫面
 ok("畫面自己重開、設定還在", await until(() => page.evaluate(() => !!document.querySelector(".tabbar") && !document.querySelector(".mv") && localStorage.getItem("ms:theme") === "red"), 40000));
 shot("12-again");
+
+// App 自己換新版（LivePlugin）：放一份「下載好的新版」進去，下次打開要換上；再放一份壞的，要自己退回來
+{
+  const www = path.join(import.meta.dirname, "../app/src/main/assets/public"), dir = `/data/data/${PKG}/files/live`, v = JSON.parse(fs.readFileSync(path.join(www, "live.json"), "utf8")).v;
+  const state = () => JSON.parse(trySh(`cat ${dir}/state.json`));
+  const give = (ver, js, keep = {}) => {
+    const name = crypto.createHash("sha256").update(js).digest("hex") + ".js", tmp = path.join(OUT, "live.tmp");
+    sh(`am force-stop ${PKG}`); sh(`mkdir -p ${dir}`);
+    fs.writeFileSync(tmp, js); adb("push", tmp, `${dir}/${name}`);
+    fs.writeFileSync(tmp, JSON.stringify({ base: v, ok: true, ...keep, next: { v: ver, files: { "/app.js": name } } })); adb("push", tmp, `${dir}/state.json`); fs.rmSync(tmp);
+    sh(`chown -R $(stat -c %u:%g /data/data/${PKG}/files) ${dir}; restorecon -R ${dir}`);
+    launch();
+  };
+  ok("換新版：平常用內建的", state().base === v && state().seen === v, state());
+  give("2099.01.01-0000", fs.readFileSync(path.join(www, "app.js"), "utf8").replaceAll(v, "2099.01.01-0000"));
+  ok("換新版：下載好的，下次打開換上、回報能用", await until(() => state().seen === "2099.01.01-0000" && state().ok === true, 30000), state());
+  ok("換新版：畫面正常", await until(() => page.evaluate(() => !!document.querySelector(".tabbar")))); shot("13-live");
+  const was = state().cur;
+  give("2099.01.02-0000", "throw new Error('壞的')", { cur: was });
+  ok("換新版：打不開的 20 秒後自己退回上一版", await until(() => { const s = state(); return (s.bad || []).includes("2099.01.02-0000") && s.cur && s.cur.v === was.v && s.ok === true; }, 60000), state());
+  ok("換新版：退回後畫面正常", await until(() => page.evaluate(() => !!document.querySelector(".tabbar")), 30000)); shot("14-live-back");
+}
 
 const crash = trySh("logcat -d -b crash");
 ok("沒有當掉", !crash.includes(PKG), crash.slice(0, 2500));

@@ -1,4 +1,5 @@
 import { meetSweep } from "./meet.js";
+import { DEPLOYED } from "./version.js";
 import { monthPushLine } from "./month.js";
 import { social, holdFlush, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
@@ -953,6 +954,7 @@ export class PushHub {
     if (path === "/sync/admins" || path === "/sync/fb" || path === "/sync/users" || path === "/sync/usage") {
       if (!admin) return json({ error: "forbidden" }, 403);
       if (path === "/sync/usage") return json(b.body && b.body.detail ? { ok: true, detail: await this.usageDetail() } : { ok: true, ...(await this.usageRead()) });
+      if (path === "/sync/users" && b.body && b.body.op === "app-live") return this.appLive(String(b.body.go || ""));
       if (path === "/sync/users" && b.body && b.body.op === "broadcast") return this.broadcast(b.body, sess);
       if (path === "/sync/users" && b.body && b.body.op === "backup") {
         // 備份用的匯出（只有管理員；由「備份使用者資料」排程用管理金鑰登入後呼叫，存到不公開的程式庫）。只讀不寫。
@@ -1384,12 +1386,34 @@ export class PushHub {
     for (const t of [next, rt]) if (t) await this.wakeAt(Math.max(t, Date.now() + 1000)).catch(() => {});
   }
   /** 請 GitHub 跑一次某個資料流程 */
-  startFlow(file) {
+  startFlow(file, inputs) {
     return fetch(`https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/${file}/dispatches`, {
       method: "POST",
       headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler", "content-type": "application/json" },
-      body: JSON.stringify({ ref: "main" }),
+      body: JSON.stringify({ ref: "main", ...(inputs ? { inputs } : {}) }),
     }).catch(() => null);
+  }
+  /** 管理員：把現在的網站程式放給手機 App（go）、收回上一次放出的（back），或只看現在的狀況。真正做事的是 app-live.yml */
+  async appLive(go) {
+    if (!this.env.GH_DISPATCH_TOKEN) return json({ error: "伺服器還沒有設定啟動流程的權杖" }, 503);
+    const last = async () => {
+      try {
+        const r = await fetch("https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/app-live.yml/runs?per_page=1", { headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler" } });
+        const x = ((await r.json()).workflow_runs || [])[0];
+        return x ? { at: Date.parse(x.created_at) || 0, state: x.status === "completed" ? String(x.conclusion || "") : "running" } : null;
+      } catch (_) { return null; }
+    };
+    if (go) {
+      const at = (await this.state.storage.get("live:at")) || 0, run = await last();
+      if (Date.now() - at < 60e3 || (run && run.state === "running")) return json({ error: "上一次還在跑，跑完再按" }, 409);
+      const r = await this.startFlow("app-live.yml", { op: go === "back" ? "收回" : "放出" });
+      if (!r || !r.ok) return json({ error: "啟動不了，等一下再試" }, 502); // 204 或 200 都是成功
+      await this.state.storage.put("live:at", Date.now());
+      return json({ ok: true });
+    }
+    let app = "";
+    try { const r = await this.env.ASSETS.fetch(new Request("https://app/live/latest.json")); if (r.ok) app = String((await r.json()).v || ""); } catch (_) {}
+    return json({ ok: true, site: DEPLOYED, app: app.startsWith("2000") ? "" : app, run: await last() });
   }
   /** 管理員認定了歷年電影：RATINGS_WAIT 後啟動「歷年評分」一次，這段時間內再認定的一起查（不往後延，也不會多跑） */
   async ratingsSoon(now = Date.now()) {

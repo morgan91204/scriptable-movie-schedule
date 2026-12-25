@@ -89,6 +89,18 @@ jobs:
           retention-days: 30
 
   # 模擬器測試：裝的是一樣有縮減程式碼的正式版，只差打開了除錯連線、用臨時金鑰簽名
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: App 自己換新版的規則（LiveCore）
+        run: node test/live.mjs java
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -155,7 +167,7 @@ jobs:
           retention-days: 7
 
   play:
-    needs: [build, test]
+    needs: [build, live, test]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.upload)
     runs-on: ubuntu-latest
     timeout-minutes: 10

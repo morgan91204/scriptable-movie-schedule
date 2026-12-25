@@ -84,7 +84,7 @@ SITE=https://movietimetw.com
 printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' > web/site/sitemap.xml
 for u in / /about/ /privacy/ /terms/ /delete-account/ /test/; do printf '  <url><loc>%s%s</loc></url>\n' "$SITE" "$u" >> web/site/sitemap.xml; done
 printf '</urlset>\n' >> web/site/sitemap.xml
-printf 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: %s/sitemap.xml\nSitemap: %s/sitemap-pages.xml\n' "$SITE" "$SITE" > web/site/robots.txt
+printf 'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /live/\n\nSitemap: %s/sitemap.xml\nSitemap: %s/sitemap-pages.xml\n' "$SITE" "$SITE" > web/site/robots.txt
 # App 上架後（src/stores.ts）：iPhone 的 Safari 用系統自己的下載橫幅、Android 的 Chrome 改裝 Google Play 的 App。只改網站這一份，App 打包用的 web/public/ 不動
 node - <<'STORES'
 const fs=require("fs"),s=fs.readFileSync("src/stores.ts","utf8"),ios=(s.match(/ios: "(\d*)"/)||[])[1]||"",play=/STORES = \{[^}]*play: true/.test(s);
