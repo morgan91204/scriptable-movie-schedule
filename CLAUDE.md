@@ -158,7 +158,7 @@
 - 不主動開 PR；排程檢查不可以自行改程式或部署。
 - Scriptable 版、Scripting 版（`scripting/`）不再另外修改或驗證：新功能只做網頁版。共用的程式（`src/`）建置時會順帶產生它們的檔案，照常提交即可，不用另外改或測。
 - 手機 App 是網頁版的外殼，不另外寫功能：iOS（`ios-app/`）和 Android（`android/`，2026-12-24 從 TWA 改過來，使用者要的）都是 Capacitor，把 `web/public/` 打包進去（同一支 `ios-app/prepare.mjs`），改到原生的才要重新上傳一版 App（只改網頁程式的見下一點；iOS `docs/ios-testflight.md`；Android 手動執行 `android.yml` 並勾「送到 Google Play」，會先過模擬器測試 `android/test/run.mjs`）。`ios/` 是暫停開發的原生版。只跟外殼有關的判斷放 `web/shim.ts`：`__shell` = 兩種 App、`__droid` = Android App；`__twa` 是還沒更新的舊版 Android App，新程式一律問 `inDroid()`（`src/main.tsx`）。
-  - App 自己換新版網頁程式（使用者定的，2026-12-25）：站長在管理員專區「手機 App 換新版」（或 GitHub 的「放給手機 App」）按一下才放，不跟著網站自動放；先在網站上用過再放。App 打開時在背景下載有變的檔、核對指紋，下次打開才換上，或使用者按「現在換」；換上後 20 秒沒畫出來（`web/shim.ts` 的 `liveReady` 沒有回報）就退回上一版、不再裝那一版。說明 `docs/app-live.md`。
+  - App 自己換新版網頁程式（使用者定的，2026-12-25）：每天清晨 5 點自動放一次（使用者定的，2026-12-25）：App 用到的程式有變、而且在網站上跑滿 6 小時才放（`tools/live-auto.mjs`，測試 `test/live-auto.mjs`），沒成功早上 8 點通知管理員；管理員專區「手機 App 換新版」可以暫停、手動放、收回，收回時自動放出一起暫停。App 打開時在背景下載有變的檔、核對指紋，下次打開才換上，或使用者按「現在換」；換上後 20 秒沒畫出來（`web/shim.ts` 的 `liveReady` 沒有回報）就退回上一版、不再裝那一版。說明 `docs/app-live.md`。
     - 規則在 `LiveCore.java`（Android）、`LiveCore.swift`（iOS），改一邊要改另一邊，兩邊跑同一份 `test/live.mjs`；`test/live-boot.mjs` 是放出前一定跑的檢查。
     - 網頁程式用到新的原生功能時，沒有那個外掛也要能用（`capPlugin` 拿不到就走原本的做法）；真的非有不可才把 `LEVEL`／`level` 和 `ios-app/live-need.json` 一起加一，這樣舊的 App 就不會換到。
     - Apple 規定（審核規範 2.5.2、開發者合約的 Executable Code 一節）：下載的網頁程式不可以改變 App 的主要用途。修正、調整用這個放；大的新功能送商店審核。

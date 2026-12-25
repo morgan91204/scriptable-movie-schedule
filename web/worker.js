@@ -216,6 +216,9 @@ export default {
       const d = new Date(event.scheduledTime || Date.now()), h = d.getUTCHours();
       if (h === 20) ctx.waitUntil(dispatchWorkflow(env, "backup-user.yml").catch(() => null)); // 每天凌晨 4 點（台灣時間）：使用者資料備份
       if (h === 19 && d.getUTCDay() === 0) ctx.waitUntil(dispatchWorkflow(env, "backup.yml").catch(() => null)); // 每週一凌晨 3 點：評分伺服器備份
+      const live = (op) => ctx.waitUntil(env.PUSH.get(env.PUSH.idFromName("hub")).fetch(new Request("https://hub/__live", { method: "POST", body: JSON.stringify({ op }), headers: { "content-type": "application/json" } })).catch(() => null));
+      if (h === 21) live("auto"); // 每天清晨 5 點：把網站跑滿 6 小時的程式放給手機 App（app-live.yml）
+      if (h === 0) live("check"); // 早上 8 點：清晨那一次沒成功就通知管理員
       if (h % 6 === 3) ctx.waitUntil(dispatchWorkflow(env, "ratings.yml").catch(() => null)); // 歷年電影的評分：一天補四輪
     }
     else ctx.waitUntil(runPush(env).catch(() => null));
@@ -281,7 +284,7 @@ async function dispatchWorkflow(env, file) {
 
 // 資料更新狀況：各個排程（GitHub Actions）上一次跑是什麼時候、有沒有成功。公開資訊（排程紀錄本來就看得到），不含任何使用者資料。
 // 結果在邊緣快取 5 分鐘：不管多少人看，一小時最多問 GitHub 十幾輪
-const STATUS_FLOWS = ["meta", "boxoffice", "community", "ratings", "backup-user", "backup"];
+const STATUS_FLOWS = ["meta", "boxoffice", "community", "ratings", "backup-user", "backup", "app-live"];
 async function dataStatus(req, env, ctx) {
   const key = new Request(new URL("/api/data-status", req.url).toString());
   const hit = await caches.default.match(key);

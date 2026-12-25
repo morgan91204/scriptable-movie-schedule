@@ -545,6 +545,7 @@ export class PushHub {
     if (path.startsWith("/mac/")) return this.mac(path, req);
     let b;
     try { b = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
+    if (path === "/__live") { await (b && b.op === "check" ? this.liveCheck() : this.liveAuto()); return json({ ok: true }); } // 一樣只有 worker.js 的排程會打
     if (path === "/__usage") return json(this.usageAdd(b || {})); // 只有 worker.js 自己會打（外面帶 __ 的路徑一律擋掉）
     if (path === "/notice") { if (b && Array.isArray(b.es) && b.es.length) await this.useEvent(b, req.headers.get("x-day") || ""); return this.notice(b || {}); } // 開機時的用量回報跟著問公告一起來（見 core.ts 的 queueUse）
     if (path === "/use") return json(await this.useEvent(b || {}, req.headers.get("x-day") || ""));
@@ -1397,6 +1398,8 @@ export class PushHub {
   /** 管理員：把現在的網站程式放給手機 App（go）、收回上一次放出的（back），或只看現在的狀況。真正做事的是 app-live.yml */
   async appLive(go) {
     if (!this.env.GH_DISPATCH_TOKEN) return json({ error: "伺服器還沒有設定啟動流程的權杖" }, 503);
+    if (go === "auto-on" || go === "auto-off") { await this.state.storage.put("live:off", go === "auto-off"); return json({ ok: true, auto: go === "auto-on" }); }
+    if (go && go !== "go" && go !== "back") return json({ error: "bad op" }, 400);
     const last = async () => {
       try {
         const r = await fetch("https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/app-live.yml/runs?per_page=1", { headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler" } });
@@ -1410,11 +1413,36 @@ export class PushHub {
       const r = await this.startFlow("app-live.yml", { op: go === "back" ? "收回" : "放出" });
       if (!r || !r.ok) return json({ error: "啟動不了，等一下再試" }, 502); // 204 或 200 都是成功
       await this.state.storage.put("live:at", Date.now());
+      if (go === "back") await this.state.storage.put("live:off", true); // 收回了：自動放出先停，修好再由管理員打開
       return json({ ok: true });
     }
     let app = "";
     try { const r = await this.env.ASSETS.fetch(new Request("https://app/live/latest.json")); if (r.ok) app = String((await r.json()).v || ""); } catch (_) {}
-    return json({ ok: true, site: DEPLOYED, app: app.startsWith("2000") ? "" : app, run: await last() });
+    return json({ ok: true, site: DEPLOYED, app: app.startsWith("2000") ? "" : app, run: await last(), auto: !(await this.state.storage.get("live:off")) });
+  }
+  /** 每天清晨 5 點：啟動一次「自動」放出（真的要不要放由 tools/live-auto.mjs 判斷）。管理員關掉、或剛收回過就不啟動 */
+  async liveAuto(now = Date.now()) {
+    if (!this.env.GH_DISPATCH_TOKEN || (await this.state.storage.get("live:off"))) return false;
+    const r = await this.startFlow("app-live.yml", { op: "自動" });
+    await this.state.storage.put("live:auto", { at: now, ok: !!(r && r.ok) });
+    return true;
+  }
+  /** 早上 8 點看清晨那一次有沒有成功，沒有就通知管理員一次（不放在 5 點通知：夜間不發） */
+  async liveCheck(now = Date.now()) {
+    const a = await this.state.storage.get("live:auto");
+    if (!a || a.told || now - a.at > 12 * 3600e3) return false;
+    let bad = !a.ok;
+    if (a.ok) {
+      try {
+        const r = await fetch("https://api.github.com/repos/morgan91204/scriptable-movie-schedule/actions/workflows/app-live.yml/runs?per_page=10", { headers: { authorization: `Bearer ${this.env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler" } });
+        if (!r.ok) return false; // 問不到就不亂通知
+        const x = ((await r.json()).workflow_runs || []).filter((y) => Date.parse(y.created_at) >= a.at - 60e3).pop(); // 清晨之後最早的那一次
+        bad = !x || x.status !== "completed" || x.conclusion !== "success";
+      } catch (_) { return false; }
+    }
+    await this.state.storage.put("live:auto", { ...a, told: true });
+    if (bad) await this.adminPush({ title: "手機 App 今天沒有自動換新版", body: "清晨的自動放出沒有成功，App 還在用原本的版本。可以到管理員專區「手機 App 換新版」再放一次", tag: "admin:live", url: "/?tab=admin" });
+    return bad;
   }
   /** 管理員認定了歷年電影：RATINGS_WAIT 後啟動「歷年評分」一次，這段時間內再認定的一起查（不往後延，也不會多跑） */
   async ratingsSoon(now = Date.now()) {

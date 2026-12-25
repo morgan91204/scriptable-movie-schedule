@@ -1,14 +1,14 @@
 # 放給手機 App：把 main 現在的網頁程式放給 iPhone、Android App，不用經過商店。App 打開時自己下載，下次打開換上（LiveCore）。
-# 手動執行，或在管理員專區「手機 App 換新版」按。「收回」= 換回上一次放出的版本。
+# 每天清晨 5 點由網頁伺服器用「自動」啟動（web/worker.js；要不要放看 tools/live-auto.mjs），也可以手動執行，或在管理員專區「手機 App 換新版」按。「收回」= 換回上一次放出的版本。
 # 只換網頁程式；動到原生（ios-app/ios/、android/）的還是要上傳新的 App。大的新功能照樣送商店審核（App Review Guidelines 2.5.2）
 name: 放給手機 App
 on:
   workflow_dispatch:
     inputs:
       op:
-        description: 放出現在的網站版本，或收回上一次放出的
+        description: 放出現在的網站版本，或收回上一次放出的（自動＝有新的、而且在網站上跑滿 6 小時才放）
         type: choice
-        options: [放出, 收回]
+        options: [放出, 收回, 自動]
         default: 放出
 permissions:
   contents: write
@@ -23,25 +23,38 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with: # 「自動」要比對以前的提交：拿完整的紀錄（只拿目錄，不下載每個舊檔）
+          fetch-depth: ${{ inputs.op == '自動' && '0' || '1' }}
+          filter: ${{ inputs.op == '自動' && 'blob:none' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: 自動：這一次要不要放
+        id: auto
+        if: inputs.op == '自動'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LAST=""
+          if git fetch -q --depth 1 origin app-live; then LAST=$(git log -1 --format=%B FETCH_HEAD); fi
+          LAST="$LAST" node tools/live-auto.mjs
       - name: 建置
-        if: inputs.op != '收回'
+        if: inputs.op != '收回' && steps.auto.outputs.go != 'no'
         run: |
           npm ci --no-audit --no-fund
           (cd ios-app && npm ci --ignore-scripts --no-audit --no-fund)
           ./build.sh
           node ios-app/prepare.mjs
       - name: 用真的瀏覽器打開一次，畫面出不來就不放
-        if: inputs.op != '收回'
+        if: inputs.op != '收回' && steps.auto.outputs.go != 'no'
         run: |
           npm i --no-save --no-audit --no-fund playwright-core@1
           CHROME=$(which google-chrome) node test/live-boot.mjs ios-app/www
       - name: 更新 app-live 分支
+        if: steps.auto.outputs.go != 'no'
         env:
-          OP: ${{ inputs.op }}
+          OP: ${{ inputs.op == '收回' && '收回' || '放出' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -51,11 +64,15 @@ jobs:
           else echo "讀不到 app-live 分支"; exit 1; fi
           if [ "$OP" = "收回" ]; then node tools/live-release.mjs back "$RUNNER_TEMP/live"; else node tools/live-release.mjs go "$RUNNER_TEMP/live" ios-app/www; fi
           cd "$RUNNER_TEMP/live"
+          # 記下放出的是哪個提交；收回的記「被收回的那個」，自動放出才不會又放同一份
+          SRC="原始碼 $GITHUB_SHA"
+          if [ "$OP" = "收回" ]; then SRC=$(git log -1 --format=%B | grep "^原始碼 " || true); fi
           git add -A
-          git commit -q -m "$OP $(sed -n 's/^{"v":"\([^"]*\)".*/\1/p' latest.json)"
+          git commit -q -m "$OP $(sed -n 's/^{"v":"\([^"]*\)".*/\1/p' latest.json)" -m "$SRC"
           git push -q origin HEAD:refs/heads/app-live
           echo "V=$(sed -n 's/^{"v":"\([^"]*\)".*/\1/p' latest.json)" >> "$GITHUB_ENV"
       - name: 部署網站（檔案放在網站的 /live/）並確認上線了
+        if: steps.auto.outputs.go != 'no'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
