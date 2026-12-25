@@ -162,6 +162,7 @@
     catalogKnow: () => catalogKnow,
     catalogOpen: () => catalogOpen,
     catalogPeek: () => catalogPeek,
+    chainAll: () => chainAll,
     chainOf: () => chainOf,
     chainWait: () => chainWait,
     checkLatest: () => checkLatest,
@@ -268,6 +269,7 @@
     findShowtimes: () => findShowtimes,
     findShowtimesMulti: () => findShowtimesMulti,
     fmt: () => fmt,
+    fmtShow: () => fmtShow,
     foldFormatTitles: () => foldFormatTitles,
     forceServed: () => forceServed,
     foregroundTask: () => foregroundTask,
@@ -313,8 +315,9 @@
     labelEvent: () => labelEvent,
     labelWords: () => labelWords,
     langOf: () => langOf,
+    lastNight: () => lastNight,
+    lateHome: () => lateHome,
     lateIsTonight: () => lateIsTonight,
-    lateOnOwnDate: () => lateOnOwnDate,
     linkMovies: () => linkMovies,
     loadAbroad: () => loadAbroad,
     loadBoxFor: () => loadBoxFor,
@@ -375,6 +378,8 @@
     multiDetail: () => multiDetail,
     multiLabel: () => multiLabel,
     nearest: () => nearest,
+    nightLong: () => nightLong,
+    nightShort: () => nightShort,
     normImageUrl: () => normImageUrl,
     normTitle: () => normTitle,
     noteCinemaCount: () => noteCinemaCount,
@@ -490,6 +495,8 @@
     showKindOf: () => showKindOf,
     showMark: () => showMark,
     showMinute: () => showMinute,
+    showOver: () => showOver,
+    showWhen: () => showWhen,
     showtimesStaleNote: () => showtimesStaleNote,
     showtimesUpdated: () => showtimesUpdated,
     signedIn: () => signedIn,
@@ -1429,9 +1436,57 @@ function parseTwMovieDay(doc) {
   var addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   var weekday = (d) => WEEK[(/* @__PURE__ */ new Date(d + "T00:00:00Z")).getUTCDay()];
   var isLate = (t) => t < "05:00";
-  var lateOnOwnDate = (source) => source === "tw";
-  var showDay = (source, date, time) => isLate(time) && !lateOnOwnDate(source) ? addDays(date, 1) : date;
-  var lateIsTonight = (source, time) => isLate(time) && !lateOnOwnDate(source);
+  var showDay = (_source, date, time) => isLate(time) ? addDays(date, 1) : date;
+  var lateIsTonight = (_source, time) => isLate(time);
+  var showOver = (date, time) => tpeDate(showDay("", date, time), time).getTime() <= Date.now();
+  var lastNight = () => isLate(nowHM()) ? addDays(todayTPE(), -1) : "";
+  var nightShort = (date) => {
+    const d = addDays(date, 1);
+    return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} 凌晨`;
+  };
+  var nightLong = (date) => {
+    const d = addDays(date, 1);
+    return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}（${weekday(d)}）凌晨`;
+  };
+  var showWhen = (date, time) => isLate(time) ? `${nightLong(date)} ${time}` : `${dateLabel(date).replace(/ .*$/, "")} ${time}`;
+  var lateTimes = (list) => (list || []).flatMap((m) => (m.versions || []).flatMap((v) => v.times)).filter(isLate);
+  var dayTimes = (list) => (list || []).some((m) => (m.versions || []).some((v) => v.times.some((t) => !isLate(t))));
+  function pickLate(list, late) {
+    if (list.every((m) => m.versions.every((v) => v.times.every((t) => isLate(t) === late)))) return list;
+    return list.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.filter((t) => isLate(t) === late) })).filter((v) => v.times.length) })).filter((m) => m.versions.length);
+  }
+  function joinDays(a, b) {
+    if (!b.length) return a;
+    const out = a.map((m) => ({ ...m, versions: m.versions.slice() }));
+    for (const m of b) {
+      const same = out.find((x) => x.title === m.title);
+      if (!same) {
+        out.push({ ...m, versions: m.versions.slice() });
+        continue;
+      }
+      for (const v of m.versions) {
+        const k = same.versions.findIndex((x) => x.label === v.label);
+        if (k < 0) same.versions.push(v);
+        else same.versions[k] = { ...same.versions[k], times: Array.from(/* @__PURE__ */ new Set([...same.versions[k].times, ...v.times])).sort() };
+      }
+    }
+    return out;
+  }
+  function lateHome(schedules) {
+    const days = Object.keys(schedules).filter((d) => lateTimes(schedules[d]).length);
+    if (!days.length) return schedules;
+    const out = { ...schedules };
+    for (const d of days) out[d] = pickLate(schedules[d], false);
+    for (const d of days) {
+      const p = addDays(d, -1);
+      out[p] = joinDays(out[p] || [], pickLate(schedules[d], true));
+    }
+    for (const d of days) if (!out[d].length) delete out[d];
+    return out;
+  }
+  var TW_NIGHT = /^vscinemas-/;
+  var twOwnDay = (id) => !TW_NIGHT.test(id);
+  var aliveDay = (d, list) => d >= todayTPE() || d === lastNight() && lateTimes(list).some((t) => !showOver(d, t));
   function dateLabel(d) {
     const [, m, dd] = d.split("-").map(Number);
     const t = todayTPE();
@@ -1441,6 +1496,7 @@ function parseTwMovieDay(doc) {
   function tpeDate(date, time) {
     return /* @__PURE__ */ new Date(`${date}T${time}:00+08:00`);
   }
+  var fmtShow = (dt) => fmt(dt).replace(/(?=0[0-4]:\d\d$)/, "凌晨 ");
   function fmt(dt) {
     const s = new Date(dt.getTime() + 8 * 36e5).toISOString();
     const d = s.slice(0, 10);
@@ -1510,7 +1566,7 @@ function parseTwMovieDay(doc) {
   function planWhen(p) {
     const d = new Date(p.s + 8 * 36e5);
     const day = d.toISOString().slice(0, 10);
-    return { day, tm: d.toISOString().slice(11, 16), label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
+    return { day, tm: d.toISOString().slice(11, 16), label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.getUTCHours() < 5 ? "凌晨 " : ""}${d.toISOString().slice(11, 16)}` };
   }
   function calEventTitle(title, s) {
     const t = String(title || "").trim();
@@ -1993,6 +2049,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return twDayCache[key];
   }
+  async function twNight(c, d) {
+    if (!d.date || !twOwnDay(c.id)) return d;
+    const nd = addDays(d.date, 1), next = nd === todayTPE() || nd !== addDays(todayTPE(), 7) && d.dates.indexOf(nd) >= 0 ? (
+      /* 第 7 天要另外上網讀，很多間一起查會太慢：官網那份本來就有 */
+      await twDay(c, nd).catch(() => null)
+    ) : null;
+    return { ...d, movies: joinDays(pickLate(d.movies, false), next && next.date === nd ? pickLate(next.movies, true) : []) };
+  }
   async function twDay(c, date) {
     const today = todayTPE();
     const day = date || today;
@@ -2042,8 +2106,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const id of Object.keys(chain)) {
       const sch = chain[id].schedules || {};
       for (const d of Object.keys(sch)) {
-        if (d < today) continue;
+        if (!aliveDay(d, sch[d])) continue;
         for (const m of sch[d]) {
+          if (d < today && !aliveDay(d, [m])) continue;
           if (known[normTitle(m.title)] || known[looseTitle(m.title)] || known[plainTitle(m.title)] || NOT_A_FILM.test(m.title.trim())) continue;
           const k = plainTitle(m.title) || normTitle(m.title);
           const f = found[k] ||= { m, first: d, cinemas: {} };
@@ -2066,7 +2131,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!data?.cinemas) return Object.keys(extra2).length ? extra2 : null;
     const at = Object.keys(SK_AT).some((id) => !data.cinemas[id] && !extra2[id]) ? await loadAtData().catch(() => null) : null;
     if (chainMem && chainMem.data === data && chainMem.extra === extra2 && chainMem.at === at) return chainMem.out;
-    const all = { ...data.cinemas, ...extra2 };
+    const offs = {};
+    for (const id of Object.keys(data.cinemas)) offs[id] = id.indexOf("at-") === 0 ? data.cinemas[id] : { ...data.cinemas[id], schedules: lateHome(data.cinemas[id].schedules || {}) };
+    const all = { ...offs, ...extra2 };
     for (const id of Object.keys(data.cinemas)) {
       if (id.indexOf("at-") !== 0 || !extra2[id]) continue;
       const off = data.cinemas[id].schedules || {}, at2 = extra2[id].schedules || {};
@@ -2492,15 +2559,23 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var AT_OWN_SITE = {};
   async function datesOf(c) {
-    const today = todayTPE();
+    const today = todayTPE(), yest = lastNight();
+    const mark = (dates2, of) => ({
+      late: dates2.filter((d) => {
+        const l = of(d) || [];
+        return d === yest || !!lateTimes(l).length && !dayTimes(l);
+      }),
+      nights: dates2.filter((d) => lateTimes(of(d) || []).length > 0)
+    });
     if (c.source === "at") {
-      const [days, chain] = await Promise.all([Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null)]), atChainDays(c).catch(() => null)]);
-      const dates2 = days.filter((d) => !!d && !!d.date && d.movies.length > 0 && d.date >= today).map((d) => d.date);
-      for (const d of Object.keys(chain || {})) if (d >= today && chain[d].length) dates2.push(d);
+      const [days, chain] = await Promise.all([Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null), yest ? atDay(c, yest).catch(() => null) : null]), atChainDays(c).catch(() => null)]);
+      const dates2 = days.filter((d) => !!d && !!d.date && d.movies.length > 0 && aliveDay(d.date, d.movies)).map((d) => d.date);
+      for (const d of Object.keys(chain || {})) if (chain[d].length && aliveDay(d, chain[d])) dates2.push(d);
       const addr = days[0]?.address || c.address || "";
-      const own = AT_OWN_SITE[c.id];
+      const own = AT_OWN_SITE[c.id], list = Array.from(new Set(dates2)).sort();
       return {
-        dates: Array.from(new Set(dates2)).sort(),
+        ...mark(list, (d) => ((chain || {})[d] || []).concat((days.find((x) => x && x.date === d) || { movies: [] }).movies)),
+        dates: list,
         address: addr,
         site: days[0]?.site || (own ? own.site : ""),
         notice: chain ? "" : own && !dates2.length ? own.notice : "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。"
@@ -2511,12 +2586,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (sup) atDay(atCinema(sup[1], sup[2], c.name, "")).catch(() => null);
       const [d, chain] = await Promise.all([twDay(c), chainDays(c)]);
       const future = d.dates.filter((x) => x >= today);
-      const more = Object.keys(chain || {}).filter((x) => x >= today && future.indexOf(x) < 0);
-      return { dates: future.length || more.length ? future.concat(more).sort() : d.dates, address: d.address, notice: "", site: d.booking || "" };
+      const more = Object.keys(chain || {}).filter((x) => future.indexOf(x) < 0 && aliveDay(x, (chain || {})[x]));
+      const dates2 = future.length || more.length ? future.concat(more).sort() : d.dates, only = mark(dates2, (x) => (chain || {})[x]);
+      return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates: dates2, address: d.address, notice: "", site: d.booking || "" };
     }
     const m = await multiDay(c);
-    const dates = Object.keys(m.schedules).filter((x) => x >= today).sort();
-    return { dates, address: c.address || "", notice: m.notice, site: c.url };
+    const dates = Object.keys(m.schedules).filter((x) => aliveDay(x, m.schedules[x])).sort();
+    return { ...mark(dates, (d) => m.schedules[d]), dates, address: c.address || "", notice: m.notice, site: c.url };
   }
   var AT_SUPPLEMENT = [
     [/MUVIE CINEMAS\s*台北松仁/, "t02a11", "a02"],
@@ -2550,7 +2626,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const am of d.movies)
       for (const v of am.versions) {
         const hall = hallKey(v.label);
-        const times = v.times.filter((t) => !isLate(t));
+        const times = v.times.slice();
         if (!hall || !times.length) continue;
         const target = out.find((m) => tkey(m.title) === tkey(am.title));
         if (target && target.versions.some((x) => hallKey(x.label) === hall)) continue;
@@ -2613,10 +2689,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     if (c.source === "tw") {
       let d = await twDay(c);
-      const extra2 = (await chainDays(c) || {})[date];
+      const off = await chainDays(c);
+      const extra2 = (off || {})[date] || (off && date === lastNight() ? [] : void 0);
       if (extra2 && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
-      if (d.date !== date) d = await twDay(c, date);
+      if (extra2 && date === lastNight()) return { movies: await fillRuntimes(extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
+      const past = date === lastNight() && twOwnDay(c.id) && d.date === todayTPE() ? d : null;
+      if (past) d = { ...past, date, movies: [] };
+      else if (d.date !== date) {
+        const got = await twDay(c, date).catch((e) => {
+          if (extra2 && extra2.length) return null;
+          throw e;
+        });
+        if (!got) return { movies: await fillRuntimes(extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
+        d = got;
+      }
       if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
+      if (!(extra2 && OFFICIAL_FIRST.test(c.id))) d = await twNight(c, d);
       const movies = extra2 ? OFFICIAL_FIRST.test(c.id) ? extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) })) : mergeChain(d.movies, extra2) : d.movies;
       return { movies: await fillRuntimes(extra2 ? movies : await supplementHalls(c, date, movies)), booking: d.booking, sourceUrl: `${TW}/cinemas/${c.id}/${date}/`, address: d.address };
     }
@@ -4088,6 +4176,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
   }
   var countsHadNear = false;
+  function twListOf(data, id, day, nextIn) {
+    const list = ((data.days[id] || {})[day] || { movies: [] }).movies || [];
+    if (!twOwnDay(id)) return list;
+    const nd = addDays(day, 1), next = (data.days[id] || {})[nd] || nextIn && (nextIn.days[id] || {})[nd];
+    return joinDays(pickLate(list, false), pickLate(next && next.movies || [], true));
+  }
   async function todayCinemaCounts(list, chain) {
     const today = todayTPE();
     const [near, off, at] = await Promise.race([
@@ -4123,7 +4217,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (nearD) for (const id of Object.keys(nearD.days)) {
       const sk = skFilmsIn(atD, id, today);
       const off2 = OFFICIAL_FIRST.test(id) && chain && ((chain[id]?.schedules || {})[today] || []).length ? chain[id].schedules[today].map((m) => plainTitle(m.title)) : null;
-      for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off2 || off2.indexOf(plainTitle(m.title)) >= 0)) add(m.title, id);
+      for (const m of twListOf(nearD, id, today)) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off2 || off2.indexOf(plainTitle(m.title)) >= 0)) add(m.title, id);
     }
     if (chain) for (const id of Object.keys(chain)) for (const m of (chain[id].schedules || {})[today] || []) {
       const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
@@ -4178,7 +4272,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const day0 = todayTPE();
         for (let i = raw.length - 1; i >= 0; i--) {
           const h = served.heads[raw[i].slug];
-          if (h && Array.isArray(h.dates) && h.dates.length && h.dates.every((x) => x < day0)) raw.splice(i, 1);
+          if (h && Array.isArray(h.dates) && h.dates.length && h.dates.every((x) => x < day0 && x !== lastNight())) raw.splice(i, 1);
         }
       }
       const list = await fillRuntimes(raw);
@@ -5575,6 +5669,24 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return day;
   }
+  async function twFilmOn(names, d) {
+    const off = Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(todayTPE() + "T00:00:00Z")) / 864e5);
+    if (!metaOn || off < 0 || off > 6) return null;
+    const data = await loadTwData(off >= 2), next = off === 1 ? await loadTwData(true).catch(() => null) : null;
+    if (!data || Object.keys(data.days).length < 60) return null;
+    const mine = (l) => l.filter((m) => names.indexOf(normTitle(m.title)) >= 0), out = { day: false, late: false, early: false };
+    let have = 0;
+    for (const id of Object.keys(data.days)) {
+      const hit = data.days[id][d];
+      if (!hit || hit.date !== d) continue;
+      have++;
+      const ms = mine(twListOf(data, id, d, next));
+      if (dayTimes(ms)) out.day = true;
+      if (lateTimes(ms).length) out.late = true;
+      if (twOwnDay(id) && lateTimes(mine(hit.movies || [])).length) out.early = true;
+    }
+    return have >= 30 ? out : null;
+  }
   async function movieDayChain(slug, date) {
     const today = todayTPE();
     const chainJob = Promise.race([chainAll(), delay(1500).then(() => null)]);
@@ -5588,9 +5700,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       let info = null;
       const days = {};
       for (const id of Object.keys(chain)) for (const d of Object.keys(chain[id].schedules || {})) {
-        if (d < today) continue;
         const m = chain[id].schedules[d].find((x) => normTitle(x.title) === key);
-        if (m) {
+        if (m && aliveDay(d, [m])) {
           days[d] = true;
           info = info || m;
         }
@@ -5612,21 +5723,44 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const names = [base.title, slug, ...altSlugs[slug] || [], ...chainAlts[slug] || []].map((t) => normTitle(t)).filter(Boolean);
     const hitOf = (list) => (list || []).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
     const want = base.date;
-    const more = {};
+    const more = {}, reg = {}, nights = {};
+    const yest = lastNight();
     const add = [];
     for (const id of Object.keys(chain)) {
       const sch = chain[id].schedules || {};
-      for (const d of Object.keys(sch)) if (d >= today && hitOf(sch[d]).length) more[d] = true;
+      for (const d of Object.keys(sch)) {
+        const ms = d >= today || d === yest ? hitOf(sch[d]) : [];
+        if (!ms.length || !aliveDay(d, ms)) continue;
+        more[d] = true;
+        if (d !== yest && dayTimes(ms)) reg[d] = true;
+        if (lateTimes(ms).length) nights[d] = true;
+      }
       const vs = hitOf(sch[want]).flatMap((m) => normTitle(m.title) === normTitle(base.title) ? m.versions : eventLabels(m.title, m.versions));
       if (vs.length) add.push({ id, versions: vs });
     }
-    const dates = Array.from(/* @__PURE__ */ new Set([...base.dates.length ? base.dates : pure ? [] : [base.date], ...Object.keys(more)])).sort();
+    const listed = (base.dates.length ? base.dates : pure ? [] : [base.date]).filter((d) => d >= today || more[d]), gone = {};
+    await Promise.all(listed.filter((d) => !reg[d] && d !== yest).map(async (d) => {
+      const got = await twFilmOn(names, d).catch(() => null);
+      if (!got) return;
+      if (got.day) reg[d] = true;
+      if (got.late) nights[d] = true;
+      if (!got.day && !got.late && !more[d]) {
+        gone[d] = true;
+        if (got.early && addDays(d, -1) >= today) {
+          more[addDays(d, -1)] = true;
+          nights[addDays(d, -1)] = true;
+        }
+      }
+    }));
+    const dates = Array.from(/* @__PURE__ */ new Set([...listed.filter((d) => !gone[d]), ...Object.keys(more)])).sort();
+    const tags = { late: dates.filter((d) => !!nights[d] && !reg[d]), nights: Object.keys(nights).sort() };
+    if (!date && dates.length && dates.indexOf(want) < 0) return movieDayChain(slug, dates.find((d) => d >= today) || dates[0]);
     const plains = [base.title, slug, ...altSlugs[slug] || [], ...chainAlts[slug] || []].map((t) => plainTitle(t)).filter(Boolean);
     const offDrop = (id) => {
       const day = (chain[id]?.schedules || {})[want];
       return OFFICIAL_FIRST.test(id) && !!day?.length && !day.some((m) => plains.indexOf(plainTitle(m.title)) >= 0);
     };
-    if (!add.length && dates.length === base.dates.length && !base.cinemas.some((c) => offDrop(c.id))) return { day: base, chained: true };
+    if (!add.length && dates.length === base.dates.length && !base.cinemas.some((c) => offDrop(c.id))) return { day: { ...base, ...tags }, chained: true };
     const all = add.length ? await loadCinemas().catch(() => []) : [];
     const cinemas = base.cinemas.filter((c) => !offDrop(c.id)).map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
     for (const a of add) {
@@ -5638,7 +5772,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       c.versions = OFFICIAL_FIRST.test(a.id) ? dropEventDup(a.versions) : mergeOfficial(c.versions, a.versions);
     }
-    return { day: { ...base, dates, cinemas }, chained: true };
+    return { day: { ...base, ...tags, dates, cinemas }, chained: true };
   }
   async function movieDayTw(slug, date) {
     if (!moviesCache) await loadMovies().catch(() => null);
@@ -5699,6 +5833,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (date && date !== head.date && head.dates.length && head.dates.indexOf(date) < 0) return null;
     const data = await loadTwData(off >= 2);
     if (!data) return null;
+    const far = off === 1 ? await loadTwData(true).catch(() => null) : null;
     const tw = (await loadCinemas()).filter((c) => c.source === "tw");
     let have = 0;
     const names = [head.title, slug].map((t) => normTitle(t)).filter(Boolean);
@@ -5707,7 +5842,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const hit = data.days[c.id]?.[day];
       if (!hit || hit.date !== day) continue;
       if (!OFFICIAL_FIRST.test(c.id)) have++;
-      const ms = (hit.movies || []).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
+      const ms = twListOf(data, c.id, day, far).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
       const versions = ms.flatMap((m) => m.versions).filter((v) => v.times.length).map((v) => ({ ...v, times: v.times.slice() }));
       if (versions.length) cinemas.push({ id: c.id, name: c.name, city: c.city, district: c.district, address: hit.address || c.address || "", versions });
     }
@@ -5717,16 +5852,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (day === head.date && head.cids) for (const id of head.cids) {
       if (OFFICIAL_FIRST.test(id) || cinemas.some((c) => c.id === id)) continue;
       const hit = data.days[id]?.[day];
-      if (hit && hit.date === day) return null;
+      if (hit && hit.date === day && !(hit.movies || []).some((m) => names.indexOf(normTitle(m.title)) >= 0)) return null;
     }
     const { cids: _ids, ...rest } = head;
     return { ...rest, date: day, dates: head.dates.slice(), cinemas };
+  }
+  async function twMoviePage(url) {
+    const d = await parse("parseTwMovieDay", await getText(url));
+    const cinemas = d.cinemas.map((c) => twOwnDay(c.id) ? { ...c, versions: c.versions.map((v) => ({ ...v, times: v.times.filter((t) => !isLate(t)) })).filter((v) => v.times.length) } : c).filter((c) => c.versions.length);
+    return { ...d, cinemas };
   }
   async function movieDayOne(slug, date) {
     const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
     const url = `${TW}/movies/${path}/${date ? date + "/" : ""}`;
     if (!movieDayCache[url]) {
-      const d = await movieDayServed(slug, date).catch(() => null) || await parse("parseTwMovieDay", await getText(url));
+      const d = await movieDayServed(slug, date).catch(() => null) || await twMoviePage(url);
       await fillRuntimes([d]);
       if (d.cinemas.some((c) => SK_AT[c.id])) {
         const at = await loadAtData().catch(() => null);
@@ -6147,17 +6287,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const queue = scope.slice();
     async function worker() {
       for (let item = queue.shift(); item; item = queue.shift()) {
-        const own = lateOnOwnDate(item.cinema.source);
         for (const plan of plans) {
-          const pages = own ? [{ page: plan.date, late: false }, ...plan.to > 24 * 60 ? [{ page: addDays(plan.date, 1), late: true }] : []] : [{ page: plan.date, late: null }];
-          for (const pg of pages) {
-            if (own && !pg.late && plan.from >= 24 * 60) continue;
+          for (const pg of [{ page: plan.date }]) {
             try {
               const r = await moviesOf(item.cinema, pg.page);
               for (const m of r.movies)
                 for (const v of filterVersions(m.versions, format))
                   for (const t of v.times) {
-                    if (pg.late !== null && isLate(t) !== pg.late) continue;
                     const min = showMinute(t);
                     if (min >= plan.from && min < plan.to)
                       hits.push({ cinema: item.cinema, movie: m, version: v, time: t, date: pg.page, km: item.km, ctx: { booking: r.booking, sourceUrl: r.sourceUrl, address: r.address } });
@@ -8404,7 +8540,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const maps = mapsUrl(p.cinema.name, p.address, app, true);
     return [
       `🎬 ${p.movie.title}`,
-      `🕒 ${fmt(start)}${end ? ` – ${fmt(end).slice(-5)}` : ""}`,
+      `🕒 ${fmtShow(start)}${end ? ` – ${fmt(end).slice(-5)}` : ""}`,
       `📍 ${p.cinema.name}（${p.version.label}）`,
       seat ? `💺 ${seat}` : "",
       p.address ? `🏠 ${p.address}` : "",
@@ -8556,7 +8692,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.25-0926",
+    version: "2026.12.25-0932",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

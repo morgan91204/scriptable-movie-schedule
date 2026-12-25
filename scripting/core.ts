@@ -329,13 +329,56 @@ export const nowHM = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice
 export const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 export const weekday = (d: string) => WEEK[new Date(d + "T00:00:00Z").getUTCDay()];
 export const isLate = (t: string) => t < "05:00"; // 凌晨場（00:00–04:59）
-/** 凌晨場放在哪一天的片單：場次通放在「實際日期」那天（跟開眼比對過：同一場開眼列在前一天片單的最後、場次通列在當天片單的最前面）；
- *  其他來源（開眼、各影城官網）放在前一個營業日，實際日期要加一天 */
-export const lateOnOwnDate = (source: string) => source === "tw";
+/** 凌晨場一律放在「前一晚」那天的片單（使用者定的，2026-12）：1/1 00:30 那場列在 12/31，畫面另外寫明「1/1 凌晨」。
+ *  各來源放的日期不同，讀進來時就先統一（lateHome），之後整個 App 只有這一種放法。所以片單日期＋凌晨時刻，實際開演是隔天 */
 /** 這一場實際開演的日期（YYYY-MM-DD） */
-export const showDay = (source: string, date: string, time: string) => (isLate(time) && !lateOnOwnDate(source) ? addDays(date, 1) : date);
-/** 片單上的凌晨場算不算「這個營業日晚上的場次」（還沒演）：場次通當天片單上的凌晨場是今天清晨的，已經過了 */
-export const lateIsTonight = (source: string, time: string) => isLate(time) && !lateOnOwnDate(source);
+export const showDay = (_source: string, date: string, time: string) => (isLate(time) ? addDays(date, 1) : date);
+/** 今天片單上的凌晨場是今天晚上（過了午夜）的，還沒演 */
+export const lateIsTonight = (_source: string, time: string) => isLate(time);
+/** 這一場開演了沒（照實際開演的時間點） */
+export const showOver = (date: string, time: string) => tpeDate(showDay("", date, time), time).getTime() <= Date.now();
+/** 半夜（00:00–04:59）打開時，昨晚還沒演的凌晨場還要看得到：那時候「昨天」也算可以選的日期；其他時間回傳空字串 */
+export const lastNight = (): string => (isLate(nowHM()) ? addDays(todayTPE(), -1) : "");
+/** 凌晨場的寫法：片單日期 → 「1/1 凌晨」「1/1（五）凌晨」 */
+export const nightShort = (date: string): string => { const d = addDays(date, 1); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} 凌晨`; };
+export const nightLong = (date: string): string => { const d = addDays(date, 1); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}（${weekday(d)}）凌晨`; };
+/** 一場的日期時間：「12/31（四）21:00」「1/1（五）凌晨 00:30」 */
+export const showWhen = (date: string, time: string): string => (isLate(time) ? `${nightLong(date)} ${time}` : `${dateLabel(date).replace(/ .*$/, "")} ${time}`);
+type LateMovie = { title: string; versions: { label: string; times: string[] }[] };
+const lateTimes = (list: LateMovie[] | undefined): string[] => (list || []).flatMap((m) => (m.versions || []).flatMap((v) => v.times)).filter(isLate);
+const dayTimes = (list: LateMovie[] | undefined): boolean => (list || []).some((m) => (m.versions || []).some((v) => v.times.some((t) => !isLate(t))));
+/** 片單只留凌晨場（late = true）或只留其他場次；沒有場次的版本、片拿掉。原本就都符合的原樣傳回 */
+function pickLate<T extends LateMovie>(list: T[], late: boolean): T[] {
+  if (list.every((m) => m.versions.every((v) => v.times.every((t) => isLate(t) === late)))) return list;
+  return list.map((m) => ({ ...m, versions: m.versions.map((v) => ({ ...v, times: v.times.filter((t) => isLate(t) === late) })).filter((v) => v.times.length) })).filter((m) => m.versions.length);
+}
+/** 兩份片單合在一起（同名的片、同名的版本接起來） */
+function joinDays<T extends LateMovie>(a: T[], b: T[]): T[] {
+  if (!b.length) return a;
+  const out = a.map((m) => ({ ...m, versions: m.versions.slice() }));
+  for (const m of b) {
+    const same = out.find((x) => x.title === m.title);
+    if (!same) { out.push({ ...m, versions: m.versions.slice() }); continue; }
+    for (const v of m.versions) { const k = same.versions.findIndex((x) => x.label === v.label); if (k < 0) same.versions.push(v); else same.versions[k] = { ...same.versions[k], times: Array.from(new Set([...same.versions[k].times, ...v.times])).sort() }; }
+  }
+  return out;
+}
+/** 凌晨場放在「實際日期」的來源：整份場次把凌晨場移到前一天。沒有凌晨場的原樣傳回 */
+export function lateHome<T extends LateMovie>(schedules: Record<string, T[]>): Record<string, T[]> {
+  const days = Object.keys(schedules).filter((d) => lateTimes(schedules[d]).length);
+  if (!days.length) return schedules;
+  const out: Record<string, T[]> = { ...schedules };
+  for (const d of days) out[d] = pickLate(schedules[d], false);
+  for (const d of days) { const p = addDays(d, -1); out[p] = joinDays(out[p] || [], pickLate(schedules[d], true)); }
+  for (const d of days) if (!out[d].length) delete out[d];
+  return out;
+}
+/** 場次通的凌晨場放在哪天，各家不同（2026-12-25 逐場跟官網、開眼比過）：威秀放在前一晚（201 場全對），秀泰、新光放在實際日期。
+ *  美麗華、國賓、in89、喜樂、中影、百老匯那時候沒有足夠的凌晨場可以判斷，先當成實際日期 */
+const TW_NIGHT = /^vscinemas-/;
+const twOwnDay = (id: string) => !TW_NIGHT.test(id);
+/** 這部片（或這間影城）可以選的日期：今天以後的；半夜另外留昨晚還沒演的 */
+const aliveDay = (d: string, list: LateMovie[] | undefined): boolean => d >= todayTPE() || (d === lastNight() && lateTimes(list).some((t) => !showOver(d, t)));
 
 export function dateLabel(d: string): string {
   const [, m, dd] = d.split("-").map(Number);
@@ -348,6 +391,8 @@ export function tpeDate(date: string, time: string): Date {
   return new Date(`${date}T${time}:00+08:00`);
 }
 
+/** 開演時間：凌晨場寫「2027/01/01（五）凌晨 00:30」 */
+export const fmtShow = (dt: Date): string => fmt(dt).replace(/(?=0[0-4]:\d\d$)/, "凌晨 ");
 export function fmt(dt: Date): string {
   const s = new Date(dt.getTime() + 8 * 3600e3).toISOString();
   const d = s.slice(0, 10);
@@ -421,7 +466,7 @@ export function duePlans(s: Settings, now = Date.now()): WatchPlan[] {
 export function planWhen(p: WatchPlan): { day: string; label: string; tm: string } {
   const d = new Date(p.s + 8 * 3600e3);
   const day = d.toISOString().slice(0, 10);
-  return { day, tm: d.toISOString().slice(11, 16), label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.toISOString().slice(11, 16)}` };
+  return { day, tm: d.toISOString().slice(11, 16), label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日一二三四五六"[d.getUTCDay()]}）${d.getUTCHours() < 5 ? "凌晨 " : ""}${d.toISOString().slice(11, 16)}` };
 }
 /** 行事曆的行程名稱：預設《片名》；設定裡關掉就只寫片名。片名本身已經有《》的不再加 */
 export function calEventTitle(title: string, s: { calPlain?: boolean }): string {
@@ -949,6 +994,13 @@ export async function twDayLive(c: Cinema, date?: string): Promise<TwDay> {
   }
   return twDayCache[key];
 }
+/** 場次通這間影城這一天的片單，凌晨場已經統一放在前一晚。場次通放在實際日期的影城：拿掉這一天清晨的，補上隔天片單上的 */
+async function twNight(c: Cinema, d: TwDay): Promise<TwDay> {
+  if (!d.date || !twOwnDay(c.id)) return d;
+  const nd = addDays(d.date, 1), next = nd === todayTPE() || (nd !== addDays(todayTPE(), 7) && d.dates.indexOf(nd) >= 0) ? /* 第 7 天要另外上網讀，很多間一起查會太慢：官網那份本來就有 */ await twDay(c, nd).catch(() => null) : null;
+  return { ...d, movies: joinDays(pickLate(d.movies, false), next && next.date === nd ? pickLate(next.movies, true) : []) };
+}
+/** 場次通原本的樣子（凌晨場還沒統一）：要拿片單用 twNight */
 async function twDay(c: Cinema, date?: string): Promise<TwDay> {
   const today = todayTPE();
   const day = date || today;
@@ -1011,8 +1063,9 @@ function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, 
   for (const id of Object.keys(chain)) {
     const sch = chain[id].schedules || {};
     for (const d of Object.keys(sch)) {
-      if (d < today) continue;
+      if (!aliveDay(d, sch[d])) continue;
       for (const m of sch[d]) {
+        if (d < today && !aliveDay(d, [m])) continue; // 半夜：昨晚還沒演的凌晨場才算
         if (known[normTitle(m.title)] || known[looseTitle(m.title)] || known[plainTitle(m.title)] || NOT_A_FILM.test(m.title.trim())) continue;
         const k = plainTitle(m.title) || normTitle(m.title);
         const f = (found[k] ||= { m, first: d, cinemas: {} });
@@ -1028,7 +1081,7 @@ function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, 
 }
 /** 全部秀泰影城的官網場次：影城代碼 → 日期 → 片單（電影頁要看「哪些影城有演」時用） */
 let chainMem: { data: unknown; extra: unknown; at: unknown; out: Record<string, MultiDay> } | null = null;
-async function chainAll(): Promise<Record<string, MultiDay> | null> {
+export async function chainAll(): Promise<Record<string, MultiDay> | null> {
   const [data, extra] = await Promise.all([
     servedShowtimes().catch(() => null),
     extraSchedules().catch(() => ({} as Record<string, MultiDay>)),
@@ -1038,7 +1091,10 @@ async function chainAll(): Promise<Record<string, MultiDay> | null> {
   // 每開一個電影頁、影城頁都會問這裡，全台影城的場次整份重併一次在手機上要零點幾秒
   const at = Object.keys(SK_AT).some((id) => !data.cinemas[id] && !extra[id]) ? await loadAtData().catch(() => null) : null;
   if (chainMem && chainMem.data === data && chainMem.extra === extra && chainMem.at === at) return chainMem.out;
-  const all: Record<string, MultiDay> = { ...data.cinemas, ...extra };
+  // 官網那一份裡場次通的影城，凌晨場記在實際日期：先統一放到前一晚（開眼的戲院 at- 本來就是）
+  const offs: Record<string, MultiDay> = {};
+  for (const id of Object.keys(data.cinemas)) offs[id] = id.indexOf("at-") === 0 ? data.cinemas[id] : { ...data.cinemas[id], schedules: lateHome(data.cinemas[id].schedules || {}) };
+  const all: Record<string, MultiDay> = { ...offs, ...extra };
   // 開眼的戲院也有官網場次的（票捷售票系統的微風、總督、麻吉，台鋁：tools/chains.mjs）：官網為主、開眼補官網沒有的場次，日期取兩邊的聯集。
   // 兩邊都把凌晨場放在前一個營業日
   for (const id of Object.keys(data.cinemas)) {
@@ -1482,18 +1538,24 @@ async function spotTaipei(): Promise<MultiDay> {
 /** 開眼上沒有場次、官網又不開放其他網站讀取的戲院：影城頁說明一下，給官網連結 */
 const AT_OWN_SITE: Record<string, { site: string; notice: string }> = {
 };
-export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: string; notice: string; site?: string }> {
-  const today = todayTPE();
+/** late = 只有凌晨場的日期（畫面寫「12/31 深夜」）；nights = 有凌晨場的日期（隔天那一頁提醒用） */
+export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: string; notice: string; site?: string; late: string[]; nights: string[] }> {
+  const today = todayTPE(), yest = lastNight();
+  const mark = (dates: string[], of: (d: string) => Movie[] | undefined | null) => ({
+    late: dates.filter((d) => { const l = of(d) || []; return d === yest || (!!lateTimes(l).length && !dayTimes(l)); }),
+    nights: dates.filter((d) => lateTimes(of(d) || []).length > 0),
+  });
   if (c.source === "at") {
     // 開眼通常只有今天的場次，晚一點才會有明天；兩天都試
-    const [days, chain] = await Promise.all([Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null)]), atChainDays(c).catch(() => null)]);
-    const dates = days.filter((d): d is AtDay => !!d && !!d.date && d.movies.length > 0 && d.date >= today).map((d) => d.date);
+    const [days, chain] = await Promise.all([Promise.all([atDay(c), atDay(c, addDays(today, 1)).catch(() => null), yest ? atDay(c, yest).catch(() => null) : null]), atChainDays(c).catch(() => null)]);
+    const dates = days.filter((d): d is AtDay => !!d && !!d.date && d.movies.length > 0 && aliveDay(d.date, d.movies)).map((d) => d.date);
     // 有官網場次的：官網已經開賣的日期也列出來
-    for (const d of Object.keys(chain || {})) if (d >= today && (chain as Record<string, Movie[]>)[d].length) dates.push(d);
+    for (const d of Object.keys(chain || {})) if ((chain as Record<string, Movie[]>)[d].length && aliveDay(d, (chain as Record<string, Movie[]>)[d])) dates.push(d);
     const addr = days[0]?.address || c.address || "";
-    const own = AT_OWN_SITE[c.id];
+    const own = AT_OWN_SITE[c.id], list = Array.from(new Set(dates)).sort();
     return {
-      dates: Array.from(new Set(dates)).sort(),
+      ...mark(list, (d) => ((chain || {})[d] || []).concat((days.find((x) => x && x.date === d) || { movies: [] as Movie[] }).movies)),
+      dates: list,
       address: addr,
       site: days[0]?.site || (own ? own.site : ""),
       notice: chain ? "" : own && !dates.length ? own.notice : "這間的場次來自開眼電影網，通常只公布今天（晚上才會有明天）。其他日期請點下方「影城官網」查詢。",
@@ -1505,12 +1567,14 @@ export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: st
     const [d, chain] = await Promise.all([twDay(c), chainDays(c)]);
     const future = d.dates.filter((x) => x >= today);
     // 秀泰：官網已經開賣、場次通還沒列出的日期（預售、特別場）也放進來
-    const more = Object.keys(chain || {}).filter((x) => x >= today && future.indexOf(x) < 0);
-    return { dates: future.length || more.length ? future.concat(more).sort() : d.dates, address: d.address, notice: "", site: d.booking || "" };
+    const more = Object.keys(chain || {}).filter((x) => future.indexOf(x) < 0 && aliveDay(x, (chain || {})[x]));
+    const dates = future.length || more.length ? future.concat(more).sort() : d.dates, only = mark(dates, (x) => (chain || {})[x]);
+    // 場次通也有列的日期：官網那天只有凌晨場不代表整天都是（場次通可能多了別的），只有官網才有的日期、或半夜的昨晚才算
+    return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates, address: d.address, notice: "", site: d.booking || "" };
   }
   const m = await multiDay(c);
-  const dates = Object.keys(m.schedules).filter((x) => x >= today).sort();
-  return { dates, address: c.address || "", notice: m.notice, site: c.url };
+  const dates = Object.keys(m.schedules).filter((x) => aliveDay(x, m.schedules[x])).sort();
+  return { ...mark(dates, (d) => m.schedules[d]), dates, address: c.address || "", notice: m.notice, site: c.url };
 }
 
 // 場次通沒有收錄部分威秀的頂級影廳（Gold Class、MUCROWN、TITAN），開眼有：這幾間額外讀開眼，把缺的廳別補進來。
@@ -1524,7 +1588,7 @@ export const AT_SUPPLEMENT: [RegExp, string, string][] = [
 ];
 const SPECIAL_HALL = /gold\s*class|mucrown|titan/i;
 const hallKey = (label: string) => ((label.match(SPECIAL_HALL) || [""])[0] || "").toLowerCase().replace(/\s/g, "");
-/** 把開眼有、場次通沒有的頂級影廳場次補進片單（最多等 3 秒；只補白天到午夜的場次，凌晨場兩個來源放的日期不同） */
+/** 把開眼有、場次通沒有的頂級影廳場次補進片單（最多等 3 秒；兩邊的凌晨場都放在前一晚） */
 async function supplementHalls(c: Cinema, date: string, movies: Movie[]): Promise<Movie[]> {
   const s = AT_SUPPLEMENT.find((x) => x[0].test(c.name));
   if (!s) return movies;
@@ -1550,7 +1614,7 @@ async function supplementHalls(c: Cinema, date: string, movies: Movie[]): Promis
   for (const am of d.movies)
     for (const v of am.versions) {
       const hall = hallKey(v.label);
-      const times = v.times.filter((t) => !isLate(t));
+      const times = v.times.slice();
       if (!hall || !times.length) continue;
       const target = out.find((m) => tkey(m.title) === tkey(am.title));
       if (target && target.versions.some((x) => hallKey(x.label) === hall)) continue; // 場次通已經有這個廳
@@ -1617,11 +1681,21 @@ async function moviesOfRaw(c: Cinema, date: string): Promise<{ movies: Movie[]; 
   }
   if (c.source === "tw") {
     let d = await twDay(c);
-    const extra = ((await chainDays(c)) || {})[date];
+    const off = await chainDays(c);
+    const extra = (off || {})[date] || (off && date === lastNight() ? [] : undefined);
     // 秀泰官網有、場次通還沒列出的日期：整天用官網的
     if (extra && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra.map((m) => ({ ...m, versions: dropEventDup(m.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
-    if (d.date !== date) d = await twDay(c, date);
+    if (extra && date === lastNight()) return { movies: await fillRuntimes(extra.map((m) => ({ ...m, versions: dropEventDup(m.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address }; // 半夜看昨晚：官網有就夠了，不去讀場次通已經過了的那一天
+    // 場次通把凌晨場放在實際日期的影城，半夜看昨晚：還沒演的那幾場都在今天的片單上，不用讀昨天那一頁
+    const past = date === lastNight() && twOwnDay(c.id) && d.date === todayTPE() ? d : null;
+    if (past) d = { ...past, date, movies: [] };
+    else if (d.date !== date) {
+      const got = await twDay(c, date).catch((e) => { if (extra && extra.length) return null; throw e; });
+      if (!got) return { movies: await fillRuntimes(extra!.map((m) => ({ ...m, versions: dropEventDup(m.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address }; // 場次通那一天讀不到、官網有：先看官網的
+      d = got;
+    }
     if (d.date && d.date !== date) throw new Error("網站回傳的日期和選擇的不同，請稍後再試");
+    if (!(extra && OFFICIAL_FIRST.test(c.id))) d = await twNight(c, d);
     const movies = extra ? (OFFICIAL_FIRST.test(c.id) ? extra.map((m) => ({ ...m, versions: dropEventDup(m.versions) })) : mergeChain(d.movies, extra)) : d.movies;
     // 威秀官網那一天有資料就不用再向開眼補頂級影廳（官網本來就有，補了會重複）
     return { movies: await fillRuntimes(extra ? movies : await supplementHalls(c, date, movies)), booking: d.booking, sourceUrl: `${TW}/cinemas/${c.id}/${date}/`, address: d.address };
@@ -3207,6 +3281,13 @@ function mergeSameMovies(list: TwMovie[], idOf?: (m: TwMovie) => string): TwMovi
  *  而且半夜場次通還停在前一天時，數的是前一天剩下的場次（黑球：清單 11 間、電影頁 27 間）。
  *  全部用伺服器抓好的資料（手機上通常已經有了），最多等 2.5 秒；讀不到就回傳 null、清單照舊用場次通的數字 */
 let countsHadNear = false;
+/** 伺服器抓好的場次通資料：這間影城這一天的片單，凌晨場已經統一放在前一晚 */
+function twListOf(data: TwData, id: string, day: string, nextIn?: TwData | null): Movie[] {
+  const list = ((data.days[id] || {})[day] || { movies: [] as Movie[] }).movies || [];
+  if (!twOwnDay(id)) return list;
+  const nd = addDays(day, 1), next = (data.days[id] || {})[nd] || (nextIn && (nextIn.days[id] || {})[nd]);
+  return joinDays(pickLate(list, false), pickLate((next && next.movies) || [], true));
+}
 async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay> | null): Promise<Record<string, { all: number; extra: number; off: number }> | null> {
   const today = todayTPE();
   const [near, off, at] = await Promise.race([
@@ -3232,7 +3313,7 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
     const sk = skFilmsIn(atD, id, today);
     // 以官網為準的影城（in89）：官網今天有資料就不數場次通多列的片（官網有的片下面那一段會數到）
     const off = OFFICIAL_FIRST.test(id) && chain && ((chain[id]?.schedules || {})[today] || []).length ? chain[id].schedules[today].map((m) => plainTitle(m.title)) : null;
-    for (const m of (nearD.days[id][today] || { movies: [] }).movies || []) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off || off.indexOf(plainTitle(m.title)) >= 0)) add(m.title, id);
+    for (const m of twListOf(nearD, id, today)) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off || off.indexOf(plainTitle(m.title)) >= 0)) add(m.title, id);
   }
   // 秀泰、國賓官網：場次通那一頁沒列到這間（伺服器資料裡有這間影城、但它今天的片單沒有這部片）才算「場次通以外」的
   if (chain) for (const id of Object.keys(chain)) for (const m of ((chain[id].schedules || {})[today] || [])) {
@@ -3287,7 +3368,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
     // 場次通的片單有時還留著只演到昨天的片（特別場、親子場這種只排一天的）：可選日期全部過了的不列，免得點進去沒有場次
     if (served && served.heads) {
       const day0 = todayTPE();
-      for (let i = raw.length - 1; i >= 0; i--) { const h = served.heads[raw[i].slug]; if (h && Array.isArray(h.dates) && h.dates.length && h.dates.every((x) => x < day0)) raw.splice(i, 1); }
+      for (let i = raw.length - 1; i >= 0; i--) { const h = served.heads[raw[i].slug]; if (h && Array.isArray(h.dates) && h.dates.length && h.dates.every((x) => x < day0 && x !== lastNight())) raw.splice(i, 1); }
     }
     const list = await fillRuntimes(raw);
     // 場次通的「即將上映」其實是「今天沒有場次、之後幾天才有」：已經上映過的片（只是今天剛好沒排）也在裡面。
@@ -4729,6 +4810,25 @@ export async function movieDay(slug: string, date?: string): Promise<TwMovieDay>
   if (out.chained) chainDayCache[ck] = day; else { bareDays.set(src, day); bareSet.add(day); }
   return day;
 }
+/** 這部片在場次通某一天有沒有場次（只看伺服器抓好的 7 天；沒有資料回傳 null）：day = 一般場次、late = 當晚過午夜的、early = 記在這一天、其實是前一晚的 */
+async function twFilmOn(names: string[], d: string): Promise<{ day: boolean; late: boolean; early: boolean } | null> {
+  const off = Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(todayTPE() + "T00:00:00Z")) / 86400e3);
+  if (!metaOn || off < 0 || off > 6) return null;
+  const data = await loadTwData(off >= 2), next = off === 1 ? await loadTwData(true).catch(() => null) : null;
+  if (!data || Object.keys(data.days).length < 60) return null;
+  const mine = (l: Movie[]) => l.filter((m) => names.indexOf(normTitle(m.title)) >= 0), out = { day: false, late: false, early: false };
+  let have = 0;
+  for (const id of Object.keys(data.days)) {
+    const hit = data.days[id][d];
+    if (!hit || hit.date !== d) continue;
+    have++;
+    const ms = mine(twListOf(data, id, d, next));
+    if (dayTimes(ms)) out.day = true;
+    if (lateTimes(ms).length) out.late = true;
+    if (twOwnDay(id) && lateTimes(mine(hit.movies || [])).length) out.early = true;
+  }
+  return have >= 30 ? out : null;
+}
 async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovieDay; chained: boolean }> {
   const today = todayTPE();
   // 官網那份最多等 1.5 秒（讀過會記住）；等不到就先只用場次通的，不拖慢電影頁
@@ -4744,9 +4844,8 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
     let info: Movie | null = null;
     const days: Record<string, boolean> = {};
     for (const id of Object.keys(chain)) for (const d of Object.keys(chain[id].schedules || {})) {
-      if (d < today) continue;
       const m = chain[id].schedules[d].find((x) => normTitle(x.title) === key);
-      if (m) { days[d] = true; info = info || m; }
+      if (m && aliveDay(d, [m])) { days[d] = true; info = info || m; }
     }
     const all = Object.keys(days).sort();
     if (!all.length || !info) throw new Error("這部片目前沒有場次");
@@ -4763,20 +4862,39 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
   const names = [base.title, slug, ...(altSlugs[slug] || []), ...(chainAlts[slug] || [])].map((t) => normTitle(t)).filter(Boolean);
   const hitOf = (list: Movie[] | undefined) => (list || []).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
   const want = base.date;
-  const more: Record<string, boolean> = {};
+  const more: Record<string, boolean> = {}, reg: Record<string, boolean> = {}, nights: Record<string, boolean> = {}; // reg = 有一般場次的日期、nights = 有凌晨場的日期
+  const yest = lastNight();
   const add: { id: string; versions: Version[] }[] = [];
   for (const id of Object.keys(chain)) {
     const sch = chain[id].schedules || {};
-    for (const d of Object.keys(sch)) if (d >= today && hitOf(sch[d]).length) more[d] = true;
+    for (const d of Object.keys(sch)) {
+      const ms = d >= today || d === yest ? hitOf(sch[d]) : [];
+      if (!ms.length || !aliveDay(d, ms)) continue;
+      more[d] = true;
+      if (d !== yest && dayTimes(ms)) reg[d] = true;
+      if (lateTimes(ms).length) nights[d] = true;
+    }
     const vs = hitOf(sch[want]).flatMap((m) => (normTitle(m.title) === normTitle(base!.title) ? m.versions : eventLabels(m.title, m.versions))); // 官網也把特別場另列一個片名：標出來
     if (vs.length) add.push({ id, versions: vs });
   }
-  const dates = Array.from(new Set([...(base.dates.length ? base.dates : pure ? [] : [base.date]), ...Object.keys(more)])).sort();
+  // 場次通列的日期，官網卻沒有一般場次的：可能只是把前一晚的凌晨場記在這一天。伺服器抓好的那幾天逐間看過，真的沒有才拿掉；看不到的照留
+  const listed = (base.dates.length ? base.dates : pure ? [] : [base.date]).filter((d) => d >= today || more[d]), gone: Record<string, boolean> = {};
+  await Promise.all(listed.filter((d) => !reg[d] && d !== yest).map(async (d) => {
+    const got = await twFilmOn(names, d).catch(() => null);
+    if (!got) return;
+    if (got.day) reg[d] = true;
+    if (got.late) nights[d] = true;
+    if (!got.day && !got.late && !more[d]) { gone[d] = true; if (got.early && addDays(d, -1) >= today) { more[addDays(d, -1)] = true; nights[addDays(d, -1)] = true; } }
+  }));
+  const dates = Array.from(new Set([...listed.filter((d) => !gone[d]), ...Object.keys(more)])).sort();
+  const tags = { late: dates.filter((d) => !!nights[d] && !reg[d]), nights: Object.keys(nights).sort() };
+  // 沒指定日期、預設那一天只有前一晚的凌晨場：改看最近有場次的那天
+  if (!date && dates.length && dates.indexOf(want) < 0) return movieDayChain(slug, dates.find((d) => d >= today) || dates[0]);
   // 以官網為準的影城：官網這一天有資料、卻沒有這部片的，從這部片的影城裡拿掉
   // （寧可多留：片名只留文字和數字也對不上才拿掉）
   const plains = [base.title, slug, ...(altSlugs[slug] || []), ...(chainAlts[slug] || [])].map((t) => plainTitle(t)).filter(Boolean);
   const offDrop = (id: string) => { const day = (chain[id]?.schedules || {})[want]; return OFFICIAL_FIRST.test(id) && !!day?.length && !day.some((m) => plains.indexOf(plainTitle(m.title)) >= 0); };
-  if (!add.length && dates.length === base.dates.length && !base.cinemas.some((c) => offDrop(c.id))) return { day: base, chained: true };
+  if (!add.length && dates.length === base.dates.length && !base.cinemas.some((c) => offDrop(c.id))) return { day: { ...base, ...tags }, chained: true };
   const all = add.length ? await loadCinemas().catch(() => [] as Cinema[]) : [];
   const cinemas = base.cinemas.filter((c) => !offDrop(c.id)).map((c) => ({ ...c, versions: c.versions.map((v) => ({ ...v, times: v.times.slice() })) }));
   for (const a of add) {
@@ -4788,7 +4906,7 @@ async function movieDayChain(slug: string, date?: string): Promise<{ day: TwMovi
     }
     c.versions = OFFICIAL_FIRST.test(a.id) ? dropEventDup(a.versions) : mergeOfficial(c.versions, a.versions);
   }
-  return { day: { ...base, dates, cinemas }, chained: true };
+  return { day: { ...base, ...tags, dates, cinemas }, chained: true };
 }
 async function movieDayTw(slug: string, date?: string): Promise<TwMovieDay> {
   if (!moviesCache) await loadMovies().catch(() => null); // 要先知道這部片有沒有其他頁
@@ -4851,6 +4969,8 @@ async function movieDayServed(slug: string, date?: string): Promise<TwMovieDay |
   if (date && date !== head.date && head.dates.length && head.dates.indexOf(date) < 0) return null; // 場次通沒列的日期：照舊問場次通（它怎麼回就怎麼用）
   const data = await loadTwData(off >= 2);
   if (!data) return null;
+  // 明天的凌晨場在後天的片單上（放在實際日期的那幾家），後天起在另一個檔
+  const far = off === 1 ? await loadTwData(true).catch(() => null) : null;
   const tw = (await loadCinemas()).filter((c) => c.source === "tw");
   let have = 0;
   const names = [head.title, slug].map((t) => normTitle(t)).filter(Boolean);
@@ -4859,7 +4979,7 @@ async function movieDayServed(slug: string, date?: string): Promise<TwMovieDay |
     const hit = data.days[c.id]?.[day];
     if (!hit || hit.date !== day) continue;
     if (!OFFICIAL_FIRST.test(c.id)) have++;
-    const ms = (hit.movies || []).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
+    const ms = twListOf(data, c.id, day, far).filter((m) => names.indexOf(normTitle(m.title)) >= 0);
     const versions = ms.flatMap((m) => m.versions).filter((v) => v.times.length).map((v) => ({ ...v, times: v.times.slice() }));
     if (versions.length) cinemas.push({ id: c.id, name: c.name, city: c.city, district: c.district, address: hit.address || c.address || "", versions });
   }
@@ -4870,16 +4990,22 @@ async function movieDayServed(slug: string, date?: string): Promise<TwMovieDay |
   if (day === head.date && head.cids) for (const id of head.cids) {
     if (OFFICIAL_FIRST.test(id) || cinemas.some((c) => c.id === id)) continue;
     const hit = data.days[id]?.[day];
-    if (hit && hit.date === day) return null;
+    if (hit && hit.date === day && !(hit.movies || []).some((m) => names.indexOf(normTitle(m.title)) >= 0)) return null; // 列得到、只是凌晨場移到前一晚的不算漏
   }
   const { cids: _ids, ...rest } = head;
   return { ...rest, date: day, dates: head.dates.slice(), cinemas };
+}
+/** 即時讀場次通的電影頁：放在實際日期的那幾家，這一天清晨的場次屬於前一晚，不列在這一天（官網那份會補在前一晚） */
+async function twMoviePage(url: string): Promise<TwMovieDay> {
+  const d = await parse<TwMovieDay>("parseTwMovieDay", await getText(url));
+  const cinemas = d.cinemas.map((c) => (twOwnDay(c.id) ? { ...c, versions: c.versions.map((v) => ({ ...v, times: v.times.filter((t) => !isLate(t)) })).filter((v) => v.times.length) } : c)).filter((c) => c.versions.length);
+  return { ...d, cinemas };
 }
 async function movieDayOne(slug: string, date?: string): Promise<TwMovieDay> {
   const path = encodeURIComponent(slug).replace(/%3A/gi, ":");
   const url = `${TW}/movies/${path}/${date ? date + "/" : ""}`;
   if (!movieDayCache[url]) {
-    const d = (await movieDayServed(slug, date).catch(() => null)) || (await parse<TwMovieDay>("parseTwMovieDay", await getText(url)));
+    const d = (await movieDayServed(slug, date).catch(() => null)) || (await twMoviePage(url));
     await fillRuntimes([d]);
     // 新光影城：開眼這一間這一天沒有這部片的，從電影頁拿掉（見 SK_AT）
     if (d.cinemas.some((c) => SK_AT[c.id])) { const at = await loadAtData().catch(() => null); d.cinemas = d.cinemas.filter((c) => { const keys = skFilmsIn(at, c.id, d.date); return !keys || skKeeps(keys, d.title); }); }
@@ -5445,20 +5571,14 @@ export async function findShowtimes(
   const queue = scope.slice();
   async function worker() {
     for (let item = queue.shift(); item; item = queue.shift()) {
-      const own = lateOnOwnDate(item.cinema.source);
       for (const plan of plans) {
-        // 要讀哪幾天的片單：一般就是營業日那天；場次通的凌晨場在隔天的片單上，時段跨過午夜時要多讀一天
-        const pages: { page: string; late: boolean | null }[] = own
-          ? [{ page: plan.date, late: false }, ...(plan.to > 24 * 60 ? [{ page: addDays(plan.date, 1), late: true }] : [])]
-          : [{ page: plan.date, late: null }];
-        for (const pg of pages) {
-          if (own && !pg.late && plan.from >= 24 * 60) continue; // 只要凌晨的部分，不用讀當天
+        // 凌晨場都放在前一晚（lateHome）：一天只要讀那一天的片單
+        for (const pg of [{ page: plan.date }]) {
           try {
             const r = await moviesOf(item.cinema, pg.page);
             for (const m of r.movies)
               for (const v of filterVersions(m.versions, format))
                 for (const t of v.times) {
-                  if (pg.late !== null && isLate(t) !== pg.late) continue;
                   const min = showMinute(t);
                   if (min >= plan.from && min < plan.to)
                     hits.push({ cinema: item.cinema, movie: m, version: v, time: t, date: pg.page, km: item.km, ctx: { booking: r.booking, sourceUrl: r.sourceUrl, address: r.address } });
@@ -7851,7 +7971,7 @@ export function shareText(p: { movie: { title: string }; version: { label: strin
   const maps = mapsUrl(p.cinema.name, p.address, app, true);
   return [
     `🎬 ${p.movie.title}`,
-    `🕒 ${fmt(start)}${end ? ` – ${fmt(end).slice(-5)}` : ""}`,
+    `🕒 ${fmtShow(start)}${end ? ` – ${fmt(end).slice(-5)}` : ""}`,
     `📍 ${p.cinema.name}（${p.version.label}）`,
     seat ? `💺 ${seat}` : "",
     p.address ? `🏠 ${p.address}` : "",
