@@ -48,6 +48,8 @@ export interface Settings {
   badgeTourSeen?: number; // 舊版「徽章」的示範（已換成收藏盒的）
   cardTone?: "moon" | "film" | "polaroid" | "light"; // 圖卡的配色、款式（沒有 = 黑色；後三種是會員的；只存在這台裝置）
   theme?: string; // 主題色（main.tsx 的 APP_COLORS；沒有 = 片刻藍；只存在這台裝置）
+  textSize?: number; // 文字大小：放大幾倍（main.tsx 的 TEXT_SIZES；沒有 = 跟著系統；只存在這台裝置）
+  textTourSeen?: number; // 看過「文字大小」的示範了（每台裝置一次）
   memberSeen?: number; // 看過「你是片刻會員了」那一頁了
   monthTourSeen?: number; // 看過「每月主題」的示範了（每台裝置一次）
   pplTourSeen?: number; // 看過「收藏的影人有新片會通知」的示範了（每台裝置一次）
@@ -6134,7 +6136,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
+export function useEvent(e: "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

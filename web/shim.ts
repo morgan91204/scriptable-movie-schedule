@@ -11,6 +11,29 @@ const g = globalThis as any;
 // iPhone 的 Safari 沒有這個事件，只能教使用者從分享選單加（見 main.tsx 的 installView）
 // 主題色（會員功能）：讀設定之前就先套，開機不會閃一下藍色（src/main.tsx 的 themeApply）
 try { const t = localStorage.getItem("ms:theme"); if (t && /^[a-z]+$/.test(t)) document.documentElement.dataset.theme = t; } catch (_) {}
+// 文字大小：跟著系統字級，或設定裡選的倍率（ms:fs；src/main.tsx 的 fontApply）。放在 <html> 的 --fs，字級變數都乘上它（src/ui.ts 最上面）。
+// 系統字級怎麼讀：Android App 問外殼（TextSizePlugin.java，WebView 自己的放大已經關掉，不會放大兩次）；
+// iPhone、iPad 看系統內文字（-apple-system-body，預設 17px）現在多大；其他瀏覽器讀不到，就是 1。系統調小的不跟著縮，最多 1.5 倍
+const FS_MAX = 1.5;
+const fsSys = (): number => {
+  try {
+    const n = g.PkText && Number(g.PkText.scale()); if (n) return n;
+    if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) || !CSS.supports("font", "-apple-system-body")) return 1;
+    const e = document.createElement("span"); e.style.cssText = "font:-apple-system-body;position:absolute;visibility:hidden"; document.documentElement.appendChild(e);
+    const px = parseFloat(getComputedStyle(e).fontSize); e.remove();
+    return px ? px / 17 : 1;
+  } catch (_) { return 1; }
+};
+g.__fs = (): number => {
+  let own = 0; try { own = Number(localStorage.getItem("ms:fs")) || 0; } catch (_) {}
+  const v = Math.round(Math.min(FS_MAX, Math.max(1, own || fsSys())) * 100) / 100, r = document.documentElement;
+  if (r.style.getPropertyValue("--fs") !== String(v)) {
+    r.style.setProperty("--fs", String(v)); r.classList.toggle("fs1", v >= 1.1); r.classList.toggle("fs2", v >= 1.3);
+  }
+  return v;
+};
+g.__fs();
+for (const ev of ["visibilitychange", "pageshow", "focus", "resize"]) (ev === "visibilitychange" ? document : window).addEventListener(ev, () => { if (!document.hidden) g.__fs(); }); // 去系統設定改了字級再回來
 g.__installPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -2016,7 +2039,7 @@ if (nativePushPlugin()) {
 // ── Android App 換成獨立的 App（2026-12）：把舊版留在瀏覽器裡的東西搬過來 ──
 // 舊版 Android App 借用瀏覽器顯示網站，收藏、設定、登入都存在瀏覽器裡，新的 App 讀不到。
 // App 第一次打開時問一次 → 開瀏覽器分頁到 /?toapp=一次性代號 → 使用者按「帶到片刻 App」→ 網址指名只給片刻這個 App（package=）→ 這裡寫進 App 重新載入。
-const MOVE_KEYS = /^(movie-schedule:(settings|cache:(device-id\.txt|feedback-.*|profile-.*|my-votes.*|post-drafts?\.json|now-scope\.json))|ms:(theme|sync-(token|email|name|at)))$/;
+const MOVE_KEYS = /^(movie-schedule:(settings|cache:(device-id\.txt|feedback-.*|profile-.*|my-votes.*|post-drafts?\.json|now-scope\.json))|ms:(theme|fs|sync-(token|email|name|at)))$/;
 const MOVE_MAX = 200000; // 整包（壓縮後）最多幾個字：交給 App 的網址太長會送不出去，超過就從大的開始略過
 const zip = async (t: string, way: "zip" | "unzip"): Promise<string> => {
   const G = window as any, st = way === "zip" ? new G.CompressionStream("gzip") : new G.DecompressionStream("gzip");
