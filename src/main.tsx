@@ -3346,8 +3346,18 @@ class App {
   }
   installJust = false; // 這次開啟已經顯示過「接著加到主畫面」了（不要再疊一頁「要先加到主畫面才能開通知」）
   /** 剛在瀏覽器裡登入：接著教一次怎麼加到主畫面（只出現一次，可以跳過）。先放在取暱稱那一頁的下面，取完暱稱就會看到 */
+  /** 管理員的通知（網址都是 ?tab=admin）照通知的種類直接開那一頁，以前收到的也可以；認不出來的停在管理員專區。
+   *  新增管理員通知時（web/push.js、web/social.js 的 adminPush）把它的 tag 加進來 */
+  openAdminNote(tag: string): void {
+    if (/^admin:upload(-rm|-report)?$/.test(tag)) { this.adminUpKind = ""; this.go(() => this.adminUploadsView(), "讀取中…"); }
+    else if (tag === "admin:stub") this.go(() => this.adminStubView(), "讀取中…");
+    else if (tag.startsWith("admin:note:")) { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); }
+    else if (tag === "admin:user") { this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取帳號…"); }
+    else if (tag === "admin:live") { this.liveAsk = ""; this.go(() => this.adminLiveView(), "讀取中…"); }
+    else if (tag === "admin-mac") this.go(() => this.dataStatusView(true), "讀取中…");
+  }
   /** 開某一頁（通知、站長公告帶的 ?tab=…；公告卡片也用這個） */
-  openLink(tab: string, from?: string): void {
+  openLink(tab: string, from?: string, tag = ""): void {
     if (tab === "apptest") { this.openTestSheet().catch(() => undefined); return; }
     if (tab === "activity") {
       // 社群通知的推播（舊的連結也是這個）：開通知頁；帶了是哪一則（&nid=…）就再開那一則（追蹤要求留在通知頁按接受）
@@ -3367,7 +3377,7 @@ class App {
       }
     }
     else if (tab === "social") { if (this.sync()) this.switchTab("activity"); }
-    else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) this.go(() => this.adminHomeView(), "讀取中…"); } // 從「有新的檢舉／回饋」的通知點進來
+    else if (tab === "admin") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openAdminNote(tag); } } // 管理員的通知點進來：管理員專區在下、通知說的那一頁在上
     else if (tab === "adminshows") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminShowsView(), "讀取中…"); } } // 從「有新的特別場回報」的通知點進來
     else if (tab === "adminaudit") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.go(() => this.adminAuditView(), "盤點中…"); } } // 從「有新的待處理項目」的通知點進來：直接開電影編號盤點
     else if (tab === "adminusage") { this.switchTab("settings"); if (this.sync()) { this.go(() => this.adminHomeView(), "讀取中…"); this.openUsage(); } } // 從「用量提醒」的通知點進來：直接開用量頁
@@ -7346,7 +7356,7 @@ class App {
     if (kind === "ppls") { this.settings.favTab = "p"; return this.openFavs(); } // 好幾位影人有新片：開收藏的影人，每一位下面寫著哪幾部
     const tab = (/[?&]tab=(\w+)/.exec(e.url || "") || [])[1];
     if (tab === "activity" && !signedIn()) return void (await this.ui.toast("登入後才看得到這則通知的內容"));
-    if (tab) return this.openLink(tab, e.url);
+    if (tab) return this.openLink(tab, e.url, e.tag);
     const q = String(e.url || "").replace(/^[^?]*/, "");
     if (/[?&](m|i|u|p|c|f|pe)=/.test(q)) return this.openShared(q); // 公告帶的連結（某部片、某個人…）
     if (kind === "test") return void (await this.ui.toast("這是測試通知"));
@@ -7373,7 +7383,7 @@ class App {
     const q = String(url || "").replace(/^[^?]*/, "").replace(/#.*$/, "");
     if (tag && !SOCIAL_TAG.test(tag) && !/[?&]tab=/.test(q)) return this.openDevNote({ tag, url: q });
     const tab = (/[?&]tab=(\w+)/.exec(q) || [])[1];
-    if (tab) return this.openLink(tab, q);
+    if (tab) return this.openLink(tab, q, tag);
     if (/[?&](m|i|u|p|c|f|pe)=/.test(q)) return this.openShared(q);
     if (/[?&]fav=p/.test(q)) { this.settings.favTab = "p"; return this.openFavs(); }
     if (/[?&]fav=1/.test(q)) { this.settings.favTab = "m"; this.switchTab("home"); }

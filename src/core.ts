@@ -2068,10 +2068,31 @@ function loadMeta(early = false): Promise<MetaFile | null> {
   metaMem = { at: Date.now(), job, arm: clock.arm };
   return job;
 }
+/** 片名鍵（communityKey）→ 伺服器資料裡用的那個鍵。伺服器照場次的片名記（「東京教父4k數位修復版」），貼文、片單、收藏記的可能是沒有版本字樣的
+ *  「東京教父」：照原樣找不到時，用這個找回同一部。對到兩部不同的片就放棄（空字串） */
+const baseIdx = new WeakMap<object, Map<string, string>>();
+function metaByBase(movies: Record<string, MetaEntry>, title: string, release?: string): MetaEntry | null {
+  let idx = baseIdx.get(movies);
+  if (!idx) {
+    idx = new Map();
+    for (const k of Object.keys(movies)) {
+      const id = movies[k].im?.id, ck = communityKey(k);
+      if (!id || ck === k) continue;
+      const old = idx.get(ck);
+      if (old === undefined) idx.set(ck, k); else if (old && movies[old].im?.id !== id) idx.set(ck, "");
+    }
+    baseIdx.set(movies, idx);
+  }
+  const k = idx.get(communityKey(title));
+  if (!k) return null;
+  // 帶了上映年的：要是現在這一部（同一個上映年），或跟認定那部片的年份差一年內；不是的可能是同名的別部片
+  const y = Number(posterYear(release)), near = (n: number) => !!n && Math.abs(n - y) <= 1;
+  return !y || near(Number(posterYear(releaseOf(k)))) || near(Number(movies[k].im?.year) || 0) ? movies[k] : null;
+}
 /** 這部片在伺服器資料裡的紀錄（沒有回傳 null） */
 async function metaOf(title: string, release?: string): Promise<MetaEntry | null> {
   const m = await loadMeta();
-  const e = (m && (m.movies[normTitle(title)] || m.movies[normTitle(baseTitle(title))])) || null;
+  const e = (m && (m.movies[normTitle(title)] || m.movies[normTitle(baseTitle(title))] || metaByBase(m.movies, title, release))) || null;
   // meta 只用片名、沒有年份：同名的別部片會共用這一筆（例如 2024 動畫《驀然回首》和 2026 真人版）。
   // 帶了上映年、而且年度評分總表那一年的 IMDb 編號跟 meta 這筆不一樣，代表 meta 是另一部，不要用，改走年份對應的資料
   if (e && release && /\d{4}/.test(release) && yearRatingsLatest) {
@@ -2630,7 +2651,8 @@ async function yearPosterOf(title: string, yy: string): Promise<string> {
   await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
   const io = identOverNow[overKeyOf(title, yy)];
   if (io && io.nt === 1) return "";
-  return (await yearPosters())[normTitle(title) + "|" + yy] || "";
+  const yp = await yearPosters();
+  return yp[normTitle(title) + "|" + yy] || posterIdxOf(yp).base.get(communityKey(title) + "|" + yy) || "";
 }
 function yearPosters(): Promise<Record<string, string>> {
   return (yearPostersMem ||= (async () => {
@@ -2693,21 +2715,32 @@ async function releaseGuess(title: string): Promise<string> {
   return latestPosterYear(await yearPosters().catch(() => ({} as Record<string, string>)), normTitle(title));
 }
 // 海報對照表（鍵是「片名鍵|年」）裡每個片名最新的那一年：整份片單每一部都要查一次，先整理成索引，不用每部片都把幾萬個鍵掃一遍
-const posterYearIdx = new WeakMap<object, Map<string, string>>();
-function latestPosterYear(yp: Record<string, string>, nt: string): string {
-  let idx = posterYearIdx.get(yp);
+// base：沒有版本字樣的片名（貼文記「東京教父」、對照表是「東京教父4k數位修復版|2020」）→ 那一年的海報；同一年對到兩張不同的就放棄（空字串）
+interface PosterIdx { year: Map<string, string>; base: Map<string, string> }
+const posterIdxMem = new WeakMap<object, PosterIdx>();
+function posterIdxOf(yp: Record<string, string>): PosterIdx {
+  let idx = posterIdxMem.get(yp);
   if (!idx) {
-    idx = new Map();
+    idx = { year: new Map(), base: new Map() };
+    const later = (n: string, y: string) => { const old = idx!.year.get(n); if (!old || y > old) idx!.year.set(n, y); };
+    const alias: [string, string][] = [];
     for (const x of Object.keys(yp)) {
       const i = x.lastIndexOf("|"), y = x.slice(i + 1);
       if (i < 0 || !/^\d{4}$/.test(y)) continue;
-      const n = x.slice(0, i), old = idx.get(n);
-      if (!old || y > old) idx.set(n, y);
+      const n = x.slice(0, i), ck = communityKey(n);
+      later(n, y);
+      if (ck === n) continue;
+      const bk = ck + "|" + y, old = idx.base.get(bk);
+      idx.base.set(bk, old === undefined || old === yp[x] ? yp[x] : "");
+      alias.push([ck, y]);
     }
-    posterYearIdx.set(yp, idx);
+    const own = new Set(idx.year.keys()); // 自己就有一筆的片名照自己的年份，不看有版本字樣的那幾筆
+    for (const [ck, y] of alias) if (!own.has(ck)) later(ck, y);
+    posterIdxMem.set(yp, idx);
   }
-  return idx.get(nt) || "";
+  return idx;
 }
+const latestPosterYear = (yp: Record<string, string>, nt: string): string => posterIdxOf(yp).year.get(nt) || "";
 /** 連映場只能放一張海報的地方：用第一部的（TMDB 的圖）；還沒認定是哪幾部就不放，不用整串片名去猜 */
 const comboPoster = (title: string): string => { const c = comboOf(title); return c && c[0].p ? "https://image.tmdb.org/t/p/w500" + c[0].p : ""; };
 export function posterLight(title: string, release?: string): Promise<string> {
