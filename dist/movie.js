@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1240
+// @movie-schedule-app 電影行程 v2026.12.25-1241
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3665,9 +3665,10 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25s",
+    id: "2026-12-25t",
     date: "2026/12/25",
     items: [
+      { kind: "new", text: "手機 App 可以自己檢查有沒有新版：設定最下面按「檢查更新」，有的話下載好就能馬上換。App 要更新到新版" },
       { kind: "new", text: "手機 App 會自己換新版：有修正或小調整時，App 在背景下載，下次打開就換好，不用到商店更新。下載時頁籤列上方看得到進度，等不及可以按「現在換」。要先更新到這一版以後的 App 才會有" },
       { kind: "new", text: "文字可以放大了：會跟著 iPhone 的字級設定，也可以在設定的「文字大小」自己選標準、大、特大，按鈕和版面會跟著調整。Android 用瀏覽器開的請在設定裡選；兩種手機 App 要更新到新版" },
       { kind: "better", text: "上映日、片長、說明這類小字都加大一點，比較好讀" },
