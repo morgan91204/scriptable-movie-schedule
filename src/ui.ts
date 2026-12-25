@@ -2312,6 +2312,8 @@ button.item{width:100%;text-align:left}
 .fc-more i{width:24px;height:1px;background:var(--fg2);opacity:.5}
 .fc-empty{padding:18px 0;font-size:var(--t-sub2);color:var(--fg2)}
 .fc-bar{flex:none;padding:8px var(--gut) calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid var(--line);background:var(--card)}
+.sh.kb .fc-bar,.sh.kb .fl-act{padding-bottom:8px}
+.sh.kb .sh-grab{height:16px}.sh.kb .sh-hd.fc-hd{height:calc(40px*var(--fb))}
 .fc-to{display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px;font-size:var(--t-foot);color:var(--fg2)}
 .fc-to button{display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px 0;padding:0;color:var(--fg2)}
 .xi{position:relative;display:block;width:12px;height:12px}
@@ -3005,11 +3007,17 @@ window.__render=function(html,to,soft){
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}
-function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh');if(!vv||!s)return;
-  var kb=window.innerHeight-vv.height>120||vv.offsetTop>1;
+// 上緣一律讓開手機的狀態列（時間、電量），輸入框下面不再留 Home 橫條的空白（.kb）。Android App 是整個視窗縮小（不是 visualViewport），用「同一個寬度看過的最大高度」認出來
+var shMax=0,shW=0;
+function sheetFit(){var vv=window.visualViewport,s=document.querySelector('.sh');if(!vv)return;
+  if(shW!==window.innerWidth){shW=window.innerWidth;shMax=0;}shMax=Math.max(shMax,window.innerHeight);if(!s)return;
+  var a=document.activeElement,inp=!!(a&&s.contains(a)&&/^(TEXTAREA|INPUT)$/.test(a.tagName));
+  var kb=window.innerHeight-vv.height>120||vv.offsetTop>1||(inp&&shMax-window.innerHeight>120),was=s.classList.contains('kb');s.classList.toggle('kb',kb);
   if(!kb){if(s.style.top){s.style.top='';s.style.bottom='';s.style.height='';}return;}
-  var h=Math.max(180,Math.round(vv.height)-8);
-  s.style.height=h+'px';s.style.bottom='auto';s.style.top=Math.round(vv.offsetTop+vv.height-h)+'px';}
+  var gap='env(safe-area-inset-top,0px) - 8px';
+  s.style.height='max(180px,calc('+Math.round(vv.height)+'px - '+gap+'))';s.style.bottom='auto';s.style.top='calc('+Math.round(vv.offsetTop)+'px + env(safe-area-inset-top,0px) + 8px)';
+  // 剛叫出鍵盤：正在回覆的那一則留言捲到看得到的地方
+  var t=!was&&s.querySelector('.fc.to'),o=t&&s.querySelector('.sh-body');if(o){var r=t.getBoundingClientRect(),q=o.getBoundingClientRect();if(r.bottom>q.bottom-8)o.scrollTop+=Math.min(r.bottom-q.bottom+8,r.top-q.top-8);else if(r.top<q.top)o.scrollTop+=r.top-q.top-8;}}
 (function(){var vv=window.visualViewport;if(!vv)return;vv.addEventListener('resize',sheetFit);vv.addEventListener('scroll',sheetFit);
   document.addEventListener('focusin',function(){setTimeout(sheetFit,60);setTimeout(sheetFit,350);});document.addEventListener('focusout',function(){setTimeout(sheetFit,120);setTimeout(sheetFit,450);});})();
 // 底部面板（.sh）可以拉：往下拉收起來；標了 data-full 的（留言）往上拉變滿版，滿版再往下拉回原本的高度，拉得夠低才收。
