@@ -18,7 +18,10 @@ const give = (ver, js, keep) => {
   fs.writeFileSync(file, JSON.stringify({ ...state(), ...keep, ok: true, next: { v: ver, files: { "/app.js": name } } }));
   sim("launch", id, PKG);
 };
-stop(); sim("launch", id, PKG);
+// 從乾淨的狀態開始，並記成「剛剛才檢查過」：測試期間不去問正式網站，不然站長放出過新版時，App 會真的下載、換上那一版
+stop(); fs.mkdirSync(dir, { recursive: true });
+fs.writeFileSync(file, JSON.stringify({ base: v, ok: true, told: true, tries: 0, at: Date.now() / 1000, bad: [], seen: "" }));
+sim("launch", id, PKG);
 ok("平常用內建的", await until(() => state().base === v && state().seen === v, 90000));
 give("2099.01.01-0000", fs.readFileSync(path.join(www, "app.js"), "utf8").replaceAll(v, "2099.01.01-0000"));
 ok("下載好的，下次打開換上、回報能用", await until(() => state().seen === "2099.01.01-0000" && state().ok, 60000));
