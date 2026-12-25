@@ -1860,6 +1860,7 @@ class App {
         </Section>
         <Section title="系統" hint="只有管理員名單裡的 Google 帳號登入後才看得到這一區。">
           <Item icon="🔄" title="排程狀況" onTap={() => this.go(() => this.dataStatusView(true), "讀取中…")} />
+          <Item icon="📱" title="手機 App 換新版" onTap={() => { this.liveAsk = ""; this.go(() => this.adminLiveView(), "讀取中…"); }} />
           <Item icon="📈" title="用量" onTap={() => this.openUsage()} />
           <Item icon="👥" title="管理員名單" onTap={() => this.go(() => this.adminListView(), "讀取名單…")} />
         </Section>
@@ -8914,6 +8915,34 @@ class App {
             <div class="bc-act"><button class="btn" onTap={() => { this.filt = ""; }}>先不要</button>{p.today >= p.max || (!p.total && !d.inapp) ? null : <button class="btn primary" onTap={send}>發送</button>}</div>
           </>
         ), false) : null}
+      </Page>
+    );
+  }
+  liveAsk: "" | "go" | "back" = ""; // 正在問要不要放出／收回
+  /** 管理員：把網站現在的程式放給手機 App（App 自己下載，下次打開換上），或收回上一次放出的 */
+  async adminLiveView(): Promise<string> {
+    let d: { site: string; app: string; run: { at: number; state: string } | null } | null = null, failed = "";
+    try { d = await this.sync().adm("users", { op: "app-live" }) as any; } catch (e) { failed = String((e as Error)?.message || e); }
+    const run = d && d.run, busy = !!run && run.state === "running", same = !!d && d.app >= d.site;
+    const go = (kind: "go" | "back") => async () => {
+      this.liveAsk = "";
+      try { await this.sync().adm("users", { op: "app-live", go: kind }); await this.ui.toast(kind === "go" ? "開始了，大約 10 分鐘後 App 就拿得到" : "開始收回了，大約 5 分鐘後生效"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+    };
+    const no = () => { this.liveAsk = ""; };
+    return (
+      <Page title="手機 App 換新版" subtitle="管理員專區" onBack={() => this.back()}>
+        {failed ? <Note kind="warn" text={failed} /> : null}
+        {run && !busy && run.state !== "success" ? <Note kind="warn" text={`上一次（${clockLabel(run.at)}）沒有成功，App 還在用原本的版本。`} /> : null}
+        {d ? (
+          <Section hint="App 打開時自己下載，下次打開換上；打不開的會自動退回。改到手機原生功能、或大的新功能，還是要上傳新的 App。">
+            <Item kv title="網站現在的版本" right={d.site} chevron={false} />
+            <Item kv title="放給 App 的版本" right={busy ? "處理中…" : d.app || "還沒放過"} chevron={false} />
+          </Section>
+        ) : null}
+        {d && !busy ? <button class="btn primary" onTap={() => { this.liveAsk = "go"; }}>把網站的版本放給 App</button> : null}
+        {d && !busy && d.app ? <button class="btn" onTap={() => { this.liveAsk = "back"; }}>收回，換回上一版</button> : null}
+        {this.liveAsk === "go" ? this.dialog({ title: "放給手機 App？", lines: [same ? "網站的程式跟上次放出的差不多，還是可以再放一次。" : "請先在網站上用過、確認沒問題。", "iPhone 和 Android 都會換。"], ok: "放出", cancel: "先不要", onOk: go("go"), onCancel: no }) : null}
+        {this.liveAsk === "back" ? this.askDlg({ title: "收回這一版？", text: "已經換上的 App 下次檢查到之後，會換回上一次放出的版本。", ok: "收回", onOk: go("back"), onCancel: no }) : null}
       </Page>
     );
   }

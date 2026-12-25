@@ -1381,6 +1381,50 @@ if ((window as any).__ntab && !DROID) {
 }
 /** 輕輕震一下（轉會員外框時的一格）。iPhone App 用系統的觸覺回饋（HapticPlugin.swift）、Android 用震動；iPhone 的瀏覽器不給網頁震動，就不震 */
 (window as unknown as { __tick: () => void }).__tick = () => { try { const h = capPlugin("Haptic"); if (h) h.tick(); else navigator.vibrate?.(8); } catch (_) {} };
+/** 手機 App 換新版：站長放出新版後，App 自己在背景下載網頁程式（ios-app 的 LivePlugin.swift、android 的 LivePlugin.java），下次打開換上。
+ *  這裡做兩件事：回報「畫面出來了」（沒回報的新版會被 App 退回去），和在頁籤列上方顯示下載進度（.lv，src/ui.ts）；下載好可以按「現在換」。
+ *  0.3 秒內下載完的不顯示進度；下載失敗不出聲，下次再試 */
+let liveReady: (page: boolean) => void = () => undefined;
+{
+  const live = capPlugin("Live");
+  if (live) {
+    let told = false, wait = 0, broke = false;
+    window.addEventListener("error", (e) => { if (e.message) broke = true; }); // 圖片讀不到也會來這裡，那種沒有 message
+    window.addEventListener("unhandledrejection", () => { broke = true; });
+    const tell = () => {
+      if (told) return;
+      told = true; clearTimeout(wait);
+      live.ready({ v: APP_VERSION }).then((r: any) => { if (r && r.first) (window as any).__toast?.("已換成新版"); }).catch(() => undefined);
+    };
+    // 真的頁面出來了就算好；還在「讀取中」（網路慢、沒有網路）的，8 秒內沒有出錯也算
+    liveReady = (page) => { if (told) return; if (page) tell(); else if (!wait) wait = window.setTimeout(() => { if (!broke) tell(); }, 8000); };
+    let box: HTMLElement | null = null, from = 0, hide = 0;
+    const off = () => { clearTimeout(hide); box?.remove(); box = null; };
+    const draw = () => { if (!box) { box = document.createElement("div"); box.className = "lv"; document.body.appendChild(box); } return box; };
+    live.addListener("progress", (e: { state?: string; percent?: number }) => {
+      const now = Date.now(), pc = Math.max(0, Math.min(100, Math.round(Number(e && e.percent) || 0)));
+      if (e.state === "load") {
+        if (!from || pc === 0) { from = now; hide = window.setTimeout(() => show(), 300); at = 0; }
+        at = pc; if (box) show();
+      } else if (e.state === "done") {
+        clearTimeout(hide); from = 0;
+        const b = draw();
+        b.className = "lv done";
+        b.innerHTML = '<span role="status">新版準備好了，下次打開會換上</span><button type="button">現在換</button>';
+        (b.querySelector("button") as HTMLButtonElement).onclick = () => { keepPlace(); b.className = "lv"; b.innerHTML = '<span role="status">正在換成新版…</span><i class="lv-go"></i>'; clearTimeout(hide); live.apply().catch(off); hide = window.setTimeout(off, 6000); };
+        hide = window.setTimeout(off, 10e3);
+      } else { from = 0; off(); }
+    });
+    let at = 0;
+    const show = () => {
+      const b = draw();
+      if (!b.querySelector(".lv-bar")) b.innerHTML = '<span role="status">正在下載新版</span><b aria-hidden="true"></b><i class="lv-bar" role="progressbar" aria-label="下載新版" aria-valuemin="0" aria-valuemax="100"><i></i></i>';
+      (b.querySelector("b") as HTMLElement).textContent = at + "%";
+      const bar = b.querySelector(".lv-bar") as HTMLElement;
+      bar.setAttribute("aria-valuenow", String(at)); (bar.firstElementChild as HTMLElement).style.transform = `scaleX(${at / 100})`;
+    };
+  }
+}
 /** iOS App：點片刻的連結（/s?…、/s/短代號、/?…、/movie/編號、/cinema/代號）直接打開 App，照連結開那一頁（src/main.tsx 的 openAppLink）。只認自己的網域 */
 {
   const app = capPlugin("App");
@@ -1530,7 +1574,7 @@ g.__calSheet = async (ev: CalendarEvent): Promise<"saved" | "cancel" | "fail"> =
 // 只在「剛開啟」和「從背景切回來」時檢查，不會在操作到一半時突然重載；同一個新版只重載一次，避免出錯時一直重來
 let lastVersionCheck = 0;
 async function autoUpdate() {
-  if (SHELL) return; // App 版的程式打包在 App 裡，重新載入拿到的還是同一份
+  if (SHELL) return; // App 版由外殼自己下載、下次打開換上（上面的「手機 App 換新版」）
   if (Date.now() - lastVersionCheck < 60e3) return;
   lastVersionCheck = Date.now();
   try {
@@ -1584,6 +1628,7 @@ try {
 (window as unknown as { __afterRender: () => void }).__afterRender = () => {
   const job = restoreJob;
   const r = routeNow();
+  liveReady(!!r && r !== "~");
   if (job && r && r !== "~") {
     // 回不去的頁（「?層數」）就停在那個分頁的第一頁，捲動和字不還原
     const same = r === job.route;

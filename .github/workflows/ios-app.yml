@@ -102,6 +102,11 @@ jobs:
           set -o pipefail
           TEST_RUNNER_SHOTS="$RUNNER_TEMP/shots" xcodebuild test -project UITest.xcodeproj -scheme UITest -destination "id=$UDID" \
             -derivedDataPath "$RUNNER_TEMP/ddui" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/uitest.log" | grep -E "✓|✗|頁籤：|error:|Test Case|\*\* TEST" 
+      - name: App 自己換新版：規則（LiveCore）和模擬器實際換一次
+        timeout-minutes: 10
+        run: |
+          node test/live.mjs swift
+          node ios-app/uitest/live.mjs $(xcrun simctl list devices booted | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}" | head -1)
       - name: 檢查上架用的建置（封存，不簽署）
         if: ${{ !inputs.upload && !inputs.quick }}
         run: |

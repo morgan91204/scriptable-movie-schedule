@@ -157,7 +157,12 @@
 - 產圖要有進度視窗（使用者定的，2026-12）：任何要畫圖的地方（年度回顧、前十、16 格、貼文圖卡、紀念票…）都跳出有進度條的視窗、擋住後面的按鈕，免得使用者以為當機、一直重按。一律用 `web/shim.ts` 的 `prog`（畫圖的函式用 `withProg` 包、`loadImg` 會自己報進度）；畫圖前還要查資料的（查海報），App 這邊用 `makeBegin`／`makeAll`／`makeEnd`（`src/main.tsx`）把那一段接在同一條進度條上。0.3 秒內做完的不跳。新增產圖的功能沿用這一套。
 - 不主動開 PR；排程檢查不可以自行改程式或部署。
 - Scriptable 版、Scripting 版（`scripting/`）不再另外修改或驗證：新功能只做網頁版。共用的程式（`src/`）建置時會順帶產生它們的檔案，照常提交即可，不用另外改或測。
-- 手機 App 是網頁版的外殼，不另外寫功能：iOS（`ios-app/`）和 Android（`android/`，2026-12-24 從 TWA 改過來，使用者要的）都是 Capacitor，把 `web/public/` 打包進去（同一支 `ios-app/prepare.mjs`），網站更新後兩邊都要重新上傳一版 App 才會跟上（iOS `docs/ios-testflight.md`；Android 手動執行 `android.yml` 並勾「送到 Google Play」，會先過模擬器測試 `android/test/run.mjs`）。`ios/` 是暫停開發的原生版。只跟外殼有關的判斷放 `web/shim.ts`：`__shell` = 兩種 App、`__droid` = Android App；`__twa` 是還沒更新的舊版 Android App，新程式一律問 `inDroid()`（`src/main.tsx`）。
+- 手機 App 是網頁版的外殼，不另外寫功能：iOS（`ios-app/`）和 Android（`android/`，2026-12-24 從 TWA 改過來，使用者要的）都是 Capacitor，把 `web/public/` 打包進去（同一支 `ios-app/prepare.mjs`），改到原生的才要重新上傳一版 App（只改網頁程式的見下一點；iOS `docs/ios-testflight.md`；Android 手動執行 `android.yml` 並勾「送到 Google Play」，會先過模擬器測試 `android/test/run.mjs`）。`ios/` 是暫停開發的原生版。只跟外殼有關的判斷放 `web/shim.ts`：`__shell` = 兩種 App、`__droid` = Android App；`__twa` 是還沒更新的舊版 Android App，新程式一律問 `inDroid()`（`src/main.tsx`）。
+  - App 自己換新版網頁程式（使用者定的，2026-12-25）：站長在管理員專區「手機 App 換新版」（或 GitHub 的「放給手機 App」）按一下才放，不跟著網站自動放；先在網站上用過再放。App 打開時在背景下載有變的檔、核對指紋，下次打開才換上，或使用者按「現在換」；換上後 20 秒沒畫出來（`web/shim.ts` 的 `liveReady` 沒有回報）就退回上一版、不再裝那一版。說明 `docs/app-live.md`。
+    - 規則在 `LiveCore.java`（Android）、`LiveCore.swift`（iOS），改一邊要改另一邊，兩邊跑同一份 `test/live.mjs`；`test/live-boot.mjs` 是放出前一定跑的檢查。
+    - 網頁程式用到新的原生功能時，沒有那個外掛也要能用（`capPlugin` 拿不到就走原本的做法）；真的非有不可才把 `LEVEL`／`level` 和 `ios-app/live-need.json` 一起加一，這樣舊的 App 就不會換到。
+    - Apple 規定（審核規範 2.5.2、開發者合約的 Executable Code 一節）：下載的網頁程式不可以改變 App 的主要用途。修正、調整用這個放；大的新功能送商店審核。
+    - 進度（`.lv`，浮在頁籤列上方）：0.3 秒內下載完不顯示、下載失敗不出聲、沒有頁籤列的頁和示範時不出現。
   - iPhone App 底部的頁籤列是系統的 `UITabBar`（iOS 26 以上；`GlassTabsPlugin.swift`，使用者選的，2026-12）：網頁那一條照舊畫、只是變透明（`html.ntab`），系統那一條照它的狀態顯示、被別的東西蓋住就收起來（`web/shim.ts` 的 `__ntab` 那一段）。網頁的 `.tabbar` 不可以拿掉或改成不佔位置。測試 `test/ntab.mjs`、模擬器實際點的 `ios-app/uitest`。
   - Android 自己寫的外掛在 `android/app/src/main/java/`，名稱、方法跟 iOS 的一樣，網頁那一端共用同一段。通知由 App 自己顯示（`Notes.java`：電影通知、社群通知、片刻公告三類；伺服器 `fcmSend`／`fcmChannel`，新增通知的 `tag` 時看一下會分到哪一類），走 Google 推播，設定步驟 `docs/play-store/push.md`。分享、存圖用 `ShareOut`（WebView 沒有 `navigator.share`、不能下載檔案）；返回鍵由 `web/shim.ts` 的 `backButton` 處理，新增蓋在畫面上的東西時要讓它收得起來。整頁照舊捲（不加 `html.boxed`）。
   - 登入：Google、Apple 都在瀏覽器分頁裡登入（`state=droid`），伺服器用指名給片刻的 `intent:` 網址交回（`web/worker.js` 的 `DROID_JS`），不可以改成一般的自訂網址（別的 App 接得到）。

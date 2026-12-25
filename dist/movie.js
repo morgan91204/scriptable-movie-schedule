@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1050
+// @movie-schedule-app 電影行程 v2026.12.25-1058
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2721,6 +2721,22 @@ button.item{width:100%;text-align:left}
 /* 網頁版底部有分頁列：提示浮在分頁列上方，不要疊在上面 */
 body:has(.tabbar) .toast{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 76px)}
 body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 132px)}
+/* 手機 App 換新版的進度（web/shim.ts 的「手機 App 換新版」）：浮在頁籤列上方；沒有頁籤列的頁（表單、滿版）和示範時不出現 */
+.lv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 70px*var(--fb));z-index:9;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;column-gap:12px;
+ width:max-content;min-width:200px;max-width:calc(100vw - 2*var(--gut));min-height:44px;padding:6px 18px;border-radius:22px;overflow:hidden;line-height:1.35;background:rgba(40,40,44,.94);color:#fff;font-size:var(--t-sub);animation:lvin .25s ease-out}
+.lv span{flex:0 1 auto;min-width:0}
+.lv b{font-weight:600;font-variant-numeric:tabular-nums}
+.lv.done{padding-right:6px}
+.lv button{display:flex;align-items:center;justify-content:center;min-height:calc(32px*var(--fb));padding:0 12px;border-radius:999px;color:#64a8ff;font-size:var(--t-sub);font-weight:700;flex:none;white-space:nowrap}
+.lv-bar,.lv-go{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.18)}
+.lv-bar i{display:block;height:100%;background:#64a8ff;transform:scaleX(0);transform-origin:left;transition:transform .25s ease-out}
+.lv-go{background:linear-gradient(90deg,transparent,#64a8ff,transparent) 0/50% 100% no-repeat,rgba(255,255,255,.18);animation:lvgo 1.1s linear infinite}
+@keyframes lvin{from{opacity:0;transform:translate(-50%,8px)}}
+@keyframes lvgo{from{background-position:-100% 0,0 0}to{background-position:200% 0,0 0}}
+body:not(:has(.tabbar)) .lv,body:has(.tour) .lv{display:none}
+body:has(.tabbar):has(.lv) .toast{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 132px)}
+body:has(.tabbar):has(.lv) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 188px)}
+@media(prefers-reduced-motion:reduce){.lv,.lv-go{animation:none}.lv-bar i{transition:none}}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .loading,.empty{text-align:center;color:var(--fg2);padding:72px 20px;white-space:pre-line}
 /* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */
@@ -3645,11 +3661,13 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25p",
+    id: "2026-12-25q",
     date: "2026/12/25",
     items: [
+      { kind: "new", text: "手機 App 會自己換新版：有修正或小調整時，App 在背景下載，下次打開就換好，不用到商店更新。下載時頁籤列上方看得到進度，等不及可以按「現在換」。要先更新到這一版以後的 App 才會有" },
       { kind: "new", text: "文字可以放大了：會跟著 iPhone 的字級設定，也可以在設定的「文字大小」自己選標準、大、特大，按鈕和版面會跟著調整。Android 用瀏覽器開的請在設定裡選；兩種手機 App 要更新到新版" },
       { kind: "better", text: "上映日、片長、說明這類小字都加大一點，比較好讀" },
+      { kind: "better", text: "修正：iPhone App 底部頁籤列的大頭貼變成表情符號。App 要更新到新版" },
       { kind: "better", text: "按搜尋框的叉叉只清掉文字，不會再跳出鍵盤；正在打字時按，可以接著打" },
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
       { kind: "new", text: "電影頁也看得到這部片在哪些國外影展放映過：坎城、威尼斯、柏林、多倫多、釜山、東京等 26 個影展。點「國外影展」那一行，台灣和國外的影展紀錄列在同一頁，附上日期" },

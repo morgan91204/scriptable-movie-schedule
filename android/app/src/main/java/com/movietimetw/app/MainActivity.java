@@ -31,6 +31,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MovePlugin.class);
         registerPlugin(TranslatePlugin.class);
         registerPlugin(TextSizePlugin.class);
+        registerPlugin(LivePlugin.class);
+        LivePlugin.begin(getApplicationContext()); // 決定這次用哪一版網頁程式，要在網頁開始讀之前
+        bridgeBuilder.setRouteProcessor(LivePlugin.ROUTES);
         super.onCreate(saved);
         if (bridge == null) { drawn = true; return; } // 手機的 WebView 壞了：Capacitor 會顯示說明
         bridge.addWebViewListener(new WebViewListener() {

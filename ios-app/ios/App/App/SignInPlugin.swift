@@ -8,7 +8,14 @@ import UIKit
 class MainViewController: CAPBridgeViewController {
     private var keyboardUp = false
 
+    /// 決定這次用哪一版網頁程式（LivePlugin）；系統在網頁開始讀之前會來要這個
+    override func router() -> Router {
+        LivePlugin.core.begin()
+        return LiveRouter()
+    }
+
     override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(LivePlugin())
         bridge?.registerPluginInstance(SignInPlugin())
         bridge?.registerPluginInstance(CalendarPlugin())
         bridge?.registerPluginInstance(HapticPlugin())

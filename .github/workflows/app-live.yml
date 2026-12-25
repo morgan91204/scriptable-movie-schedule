@@ -1,0 +1,68 @@
+# 放給手機 App：把 main 現在的網頁程式放給 iPhone、Android App，不用經過商店。App 打開時自己下載，下次打開換上（LiveCore）。
+# 手動執行，或在管理員專區「手機 App 換新版」按。「收回」= 換回上一次放出的版本。
+# 只換網頁程式；動到原生（ios-app/ios/、android/）的還是要上傳新的 App。大的新功能照樣送商店審核（App Review Guidelines 2.5.2）
+name: 放給手機 App
+on:
+  workflow_dispatch:
+    inputs:
+      op:
+        description: 放出現在的網站版本，或收回上一次放出的
+        type: choice
+        options: [放出, 收回]
+        default: 放出
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: app-live
+  cancel-in-progress: false
+jobs:
+  live:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 建置
+        if: inputs.op != '收回'
+        run: |
+          npm ci --no-audit --no-fund
+          (cd ios-app && npm ci --ignore-scripts --no-audit --no-fund)
+          ./build.sh
+          node ios-app/prepare.mjs
+      - name: 用真的瀏覽器打開一次，畫面出不來就不放
+        if: inputs.op != '收回'
+        run: |
+          npm i --no-save --no-audit --no-fund playwright-core@1
+          CHROME=$(which google-chrome) node test/live-boot.mjs ios-app/www
+      - name: 更新 app-live 分支
+        env:
+          OP: ${{ inputs.op }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rc=0; git ls-remote --exit-code origin refs/heads/app-live >/dev/null || rc=$?
+          if [ "$rc" = 0 ]; then git fetch -q --depth 1 origin app-live; git worktree add -q "$RUNNER_TEMP/live" FETCH_HEAD
+          elif [ "$rc" = 2 ]; then git worktree add -q --orphan -b app-live-new "$RUNNER_TEMP/live"
+          else echo "讀不到 app-live 分支"; exit 1; fi
+          if [ "$OP" = "收回" ]; then node tools/live-release.mjs back "$RUNNER_TEMP/live"; else node tools/live-release.mjs go "$RUNNER_TEMP/live" ios-app/www; fi
+          cd "$RUNNER_TEMP/live"
+          git add -A
+          git commit -q -m "$OP $(sed -n 's/^{"v":"\([^"]*\)".*/\1/p' latest.json)"
+          git push -q origin HEAD:refs/heads/app-live
+          echo "V=$(sed -n 's/^{"v":"\([^"]*\)".*/\1/p' latest.json)" >> "$GITHUB_ENV"
+      - name: 部署網站（檔案放在網站的 /live/）並確認上線了
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy-web.yml --ref main
+          for i in $(seq 50); do
+            sleep 15
+            live=$(curl -fsS "https://movietimetw.com/live/latest.json?t=$(date +%s)" | sed -n 's/^{"v":"\([^"]*\)".*/\1/p') || live=""
+            [ "$live" = "$V" ] && { echo "上線了：$V"; exit 0; }
+          done
+          echo "::error::12 分鐘了 /live/latest.json 還是 '$live'，應該是 '$V'（看「部署網頁版」有沒有失敗）"; exit 1

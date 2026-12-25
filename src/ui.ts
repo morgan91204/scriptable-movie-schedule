@@ -2434,6 +2434,22 @@ button.item{width:100%;text-align:left}
 /* 網頁版底部有分頁列：提示浮在分頁列上方，不要疊在上面 */
 body:has(.tabbar) .toast{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 76px)}
 body:has(.tabbar) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 132px)}
+/* 手機 App 換新版的進度（web/shim.ts 的「手機 App 換新版」）：浮在頁籤列上方；沒有頁籤列的頁（表單、滿版）和示範時不出現 */
+.lv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 70px*var(--fb));z-index:9;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;column-gap:12px;
+ width:max-content;min-width:200px;max-width:calc(100vw - 2*var(--gut));min-height:44px;padding:6px 18px;border-radius:22px;overflow:hidden;line-height:1.35;background:rgba(40,40,44,.94);color:#fff;font-size:var(--t-sub);animation:lvin .25s ease-out}
+.lv span{flex:0 1 auto;min-width:0}
+.lv b{font-weight:600;font-variant-numeric:tabular-nums}
+.lv.done{padding-right:6px}
+.lv button{display:flex;align-items:center;justify-content:center;min-height:calc(32px*var(--fb));padding:0 12px;border-radius:999px;color:#64a8ff;font-size:var(--t-sub);font-weight:700;flex:none;white-space:nowrap}
+.lv-bar,.lv-go{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.18)}
+.lv-bar i{display:block;height:100%;background:#64a8ff;transform:scaleX(0);transform-origin:left;transition:transform .25s ease-out}
+.lv-go{background:linear-gradient(90deg,transparent,#64a8ff,transparent) 0/50% 100% no-repeat,rgba(255,255,255,.18);animation:lvgo 1.1s linear infinite}
+@keyframes lvin{from{opacity:0;transform:translate(-50%,8px)}}
+@keyframes lvgo{from{background-position:-100% 0,0 0}to{background-position:200% 0,0 0}}
+body:not(:has(.tabbar)) .lv,body:has(.tour) .lv{display:none}
+body:has(.tabbar):has(.lv) .toast{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 132px)}
+body:has(.tabbar):has(.lv) .toast.act{bottom:calc(max(calc(env(safe-area-inset-bottom) - 12px),12px) + 188px)}
+@media(prefers-reduced-motion:reduce){.lv,.lv-go{animation:none}.lv-bar i{transition:none}}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .loading,.empty{text-align:center;color:var(--fg2);padding:72px 20px;white-space:pre-line}
 /* 上面已經有一列「在全部裡找」：空狀態往上靠，落在那一列和底部分頁列中間 */

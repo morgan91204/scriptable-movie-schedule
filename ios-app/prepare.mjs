@@ -3,6 +3,7 @@
 // 首頁多設 window.__API_BASE（伺服器網址，見 web/shim.ts），拿掉只給網站用的流量統計、manifest。
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -51,6 +52,14 @@ for (const [name, weights] of [["nst.css", [400, 600, 700]], ["nst9.css", [900]]
 fs.copyFileSync(path.join(nst, "LICENSE"), path.join(out, "fonts", "OFL.txt"));
 
 if (process.argv[2]) fs.copyFileSync(path.join(here, "..", "android", "webview.html"), path.join(out, "webview.html")); // Android：WebView 太舊時的說明
+
+// App 自己換新版用的清單（LiveCore.java／LiveCore.swift）：這一份的版本和每個檔的指紋。字型不列（幾百個檔、幾乎不變，一律用 App 裡的）
+{
+  const { version: v } = JSON.parse(fs.readFileSync(path.join(here, "..", "dist", "version.json"), "utf8"));
+  must(fs.readFileSync(path.join(out, "app.js"), "utf8").includes(v), `app.js 裡的版本 ${v}（dist/version.json 跟 app.js 不是同一次建置的）`);
+  const list = [...files, "index.html"].sort().map((f) => { const b = fs.readFileSync(path.join(out, f)); return ["/" + f, [crypto.createHash("sha256").update(b).digest("hex"), b.length]]; });
+  fs.writeFileSync(path.join(out, "live.json"), JSON.stringify({ v, need: JSON.parse(fs.readFileSync(path.join(here, "live-need.json"), "utf8")), files: Object.fromEntries(list) }));
+}
 
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 console.log(`${path.relative(process.cwd(), out)} 準備好了：${(size(out) / 1048576).toFixed(1)} MB`);
