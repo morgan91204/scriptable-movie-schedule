@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-0450
+// @movie-schedule-app 電影行程 v2026.12.25-0828
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -744,16 +744,16 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 首頁「我的收藏」：切換列下面直接是內容；影人是一排圓形照片 */
 .fav-seg .seg{margin:var(--gap-s) 0 0}.fav-home .fav-seg .seg{margin:0 0 var(--gap-s)}
 .fav-home .hwk-row{margin-top:0;padding-top:0}
-.fv-p{flex:none;width:80px;display:flex;flex-direction:column;align-items:center;scroll-snap-align:start;color:var(--fg)}
+.fv-p{flex:none;width:80px;display:flex;flex-direction:column;align-items:center;color:var(--fg)}
 .fv-p .pp-av{width:72px;height:72px;font-size:24px}
 .fv-p b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.35;text-align:center}
 .fv-p small{font-size:var(--t-cap2);line-height:1.35;color:var(--fg2);white-space:nowrap}.fv-p small.on{color:var(--accent);font-weight:600}
 .hwk-h{display:flex;align-items:center;justify-content:space-between;margin:0 var(--inset) var(--gap-s)}
 .hwk-t{margin:0;font-size:var(--t-body);font-weight:700;line-height:1.3}
 .hwk-more{display:flex;align-items:center;min-height:32px;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
-.hwk-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:-4px calc(-1 * var(--gut)) -4px;padding:4px calc(var(--gut) + var(--inset));scroll-padding:0 calc(var(--gut) + var(--inset));scroll-snap-type:x proximity}
+.hwk-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:-4px calc(-1 * var(--gut)) -4px;padding:4px calc(var(--gut) + var(--inset))}
 .hwk-row::-webkit-scrollbar{display:none}
-.hwk-c{position:relative;display:flex;flex-direction:column;flex:none;width:112px;min-width:0;scroll-snap-align:start}
+.hwk-c{position:relative;display:flex;flex-direction:column;flex:none;width:112px;min-width:0}
 .hwk-p{display:block;flex:none;width:112px;height:168px;border-radius:12px;background:var(--chip);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .hwk-p.gen .gt{font-size:var(--t-sub2);padding:0 9%}.hwk-p.gen .gt.m{font-size:var(--t-cap)}.hwk-p.gen .gt.l{font-size:var(--t-mini)}
 .hwk-d{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;height:20px;padding:0 8px;border-radius:10px;background:rgba(0,0,0,.62);color:#fff;font-size:var(--t-cap2);font-weight:700;line-height:1;white-space:nowrap}
@@ -3055,7 +3055,7 @@ var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}v
 // 只有選中的全都不在畫面上（例如按了「回到最新」）才捲過去
 var stripPos={},stripSel={};function stripKey(el){if(el.dataset.k)return el.dataset.k;return (el.textContent||'').replace(/s+/g,'').slice(0,300)}
 document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft;else if(t&&t.classList&&t.classList.contains('hwk-row'))stripPos['hwk|'+stripKey(t)]=t.scrollLeft},true);
-function stripSync(){var hs=document.querySelectorAll('.hwk-row');for(var h=0;h<hs.length;h++){var hw=hs[h],hk=stripKey(hw),hp=stripPos['hwk|'+hk]||0,chg=hw.dataset.k&&hw.__k&&hw.__k!==hk;hw.__k=hk;if((hp||chg)&&Math.abs(hw.scrollLeft-hp)>1)hw.scrollLeft=hp;} /* 收藏從電影切到影人：同一個元素換了內容，回到那一種自己的位置 */var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
+function stripSync(){var hs=document.querySelectorAll('.hwk-row');for(var h=0;h<hs.length;h++){var hw=hs[h],hk=stripKey(hw),hp=stripPos['hwk|'+hk]||0,chg=hw.__k!==hk;hw.__k=hk;if(chg&&Math.abs(hw.scrollLeft-hp)>1)hw.scrollLeft=hp;} /* 新畫的、或同一個元素換了內容（收藏從電影切到影人）才設位置；元素留著就不要動它：iPhone 上寫 scrollLeft 會把還在滑的慣性停掉 */var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
   var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
   var sk=[].map.call(ons,function(x){return x.textContent}).join('|'),same=stripSel[k]===sk;stripSel[k]=sk;
   if(stripPos[k]!==undefined&&same){el.scrollLeft=stripPos[k];} // 選的沒換：留在使用者滑到的地方（之前選中的不在畫面上就會被拉回去，補畫海報時一直跳）
@@ -3192,14 +3192,26 @@ function jumpTo(){var t=document.querySelector('[data-jump]');if(!t){jumped=null
 window.__busy=function(){var c=document.querySelector('.content');if(!c||document.querySelector('.loading'))return false;
   var a=document.querySelectorAll('[data-busy]');if(!a.length){c.classList.add('busy');return true;}
   for(var i=0;i<a.length;i++){a[i].style.minHeight=a[i].offsetHeight+'px';a[i].innerHTML='<div class="skel"><i></i><i></i><i></i></div><div class="skel"><i></i><i></i><i></i></div><div class="skel"><i></i><i></i></div>';}return true;}; // 先記住原本的高度：內容變短時頁面不會跳
-window.__render=function(html,to){var y=window.scrollY,root=document.getElementById('root'),cur=document.activeElement,typing=isLive(cur)&&root.contains(cur);
+// 背景補畫（soft：海報、狀態讀好了）碰到使用者正在滑：等停下來再畫，最多等 1.5 秒；一邊滑一邊重排整頁會卡。
+// 等的時候使用者點了東西（__pending 沒了）或畫了別的，這一份就不要了（按鈕的代號已經作廢）
+var softHeld=null,softT=0,softAt=0,fingers=0,movedAt=0;
+document.addEventListener('scroll',function(){movedAt=Date.now();},{passive:true,capture:true});
+['touchstart','touchend','touchcancel'].forEach(function(n){document.addEventListener(n,function(e){fingers=e.touches?e.touches.length:0;
+  // 手指一碰到橫排，就把還沒載入的圖先載好，滑過去才不會一張一張冒出來
+  if(n==='touchstart'&&e.target.closest){var w=e.target.closest('.hwk-row');if(w)w.querySelectorAll('img[loading=lazy]').forEach(function(i){i.loading='eager';});}},{passive:true,capture:true});});
+function softWait(){return (fingers>0||Date.now()-movedAt<160)&&Date.now()-softAt<1500;}
+function softGo(){softT=0;if(softHeld===null)return;if(!window.__pending){softHeld=null;return;}if(softWait()){softT=setTimeout(softGo,80);return;}var h=softHeld;softHeld=null;window.__render(h,-1,2);}
+window.__render=function(html,to,soft){
+  if(soft===1){if(softHeld===null)softAt=Date.now();if(softWait()){softHeld=html;if(!softT)softT=setTimeout(softGo,80);return;}}
+  softHeld=null;
+  var y=window.scrollY,root=document.getElementById('root'),cur=document.activeElement,typing=isLive(cur)&&root.contains(cur);
   var was=!!root.querySelector('.loading,.skel');
   if(typing&&composing){held=[html,to];return;} // 還在選字：選完再畫
-  var kept=typing&&renderAround(root,cur,html);
+  var kept=typing&&renderAround(root,cur,html),still=false;
   gwHold();
-  if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);}else root.innerHTML=html;}
+  if(!kept){if(to<0&&!was&&root.firstChild){var box=document.createElement('div');box.innerHTML=html;morph(root,box);still=!!soft;}else root.innerHTML=html;}
   if(was&&!root.querySelector('.loading')){var fc=root.querySelector('.content');if(fc)fc.classList.add('fade-in');} // 讀取中 → 結果：淡入
-  gwBack();stripSync();leadSync();autoMore();feedLook();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
+  gwBack();stripSync();leadSync();autoMore();feedLook();fitText();growAreas();landSync();shSync();sheetFit();menuFit();nwFit();recX();if(!still)scrollKeep(to<0?y:to);jumpTo();var f=document.querySelector(kept?'textarea[data-foc]':'input[autofocus],textarea[autofocus],textarea[data-foc]');if(f)setTimeout(function(){f.focus()},50);syncHist();if(window.__ptrHold)window.__ptrHold();if(window.__ptrDone&&!root.querySelector('.loading'))window.__ptrDone();};
 // 留言面板（.sh）開著時叫出鍵盤：iPhone 不會把固定在底部的面板縮小，而是把整個畫面往上推，面板上半（那則貼文）就跑到螢幕外。
 // 鍵盤開著時改成把面板擺進「實際看得到的範圍」（visualViewport）：高度縮成看得到的高度、上緣貼齊看得到的範圍；鍵盤收起來就還原
 function menuFit(){var m=document.querySelector('.fp-m');if(!m)return;m.style.left='0px';var r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-16);if(over>0)m.style.left=(-Math.min(over,r.left-16))+'px';}
@@ -3548,7 +3560,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-25h",
+    id: "2026-12-25i",
     date: "2026/12/25",
     items: [
       { kind: "new", text: "電影頁看得到這部片參加過哪些台灣的影展：片名旁邊會有桂冠和影展名稱，點了看完整的清單和日期，再點就到影展那一頁。目前有 2026 年的 12 個影展和 2025 年的酷兒影展" },
@@ -3562,6 +3574,7 @@ var CHANGELOG = [
       { kind: "better", text: "收藏、待看清單裡參加過影展的片，影展結束後改開院線的電影頁，看得到上映日和票房；影展片的頁面也多了連到院線頁的一列" },
       { kind: "better", text: "電影和影人的簡介只有外文時，按「翻譯成繁體中文」直接在 App 裡翻譯，不用跳到網頁。iPhone 要 iOS 17.4 以上，Android 要裝 Google 翻譯，App 也要更新到新版；其他情況照舊開 Google 翻譯的網頁" },
       { kind: "better", text: "修正：打開有些電影頁會卡住好幾秒、按什麼都沒反應，剛上映、還查不到片長的片特別容易發生" },
+      { kind: "better", text: "首頁的收藏電影、影人和本週新片左右滑更順：滑到一半不會再頓住。我的收藏往下捲時，也不會被拉回去" },
       { kind: "better", text: "歷年電影剛更正過資料的，簡介、演職員、評分大約 10 分鐘就會補上，不用等到隔天" }
     ]
   },

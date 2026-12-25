@@ -762,7 +762,7 @@ class App {
             const wait = idle ? Math.min(3000, 200 * 2 ** idle) : 0;
             const next = () => (wait ? sleep(wait).then(repaint) : repaint());
             if (more.length && rounds++ < 30) for (const p of more) p.then(next, next);
-            if (again && !gone()) await this.ui.render(again, -1).catch(() => {});
+            if (again && !gone()) await this.ui.render(again, -1, true).catch(() => {});
           } while (dirty && !gone());
         } finally { painting = false; }
       };
@@ -1393,7 +1393,7 @@ class App {
       <button class="hwk-c" aria-label={st ? `${title}，${st}` : title} onTap={open}>
         {thumb && thumb.pending && !thumb.src ? <span class="hwk-p none" /> : (
           <GenPoster cls="hwk-p" title={title}>
-            {thumb && thumb.src ? <img src={thumb.src} data-url={thumb.url && thumb.url !== thumb.src ? thumb.url : undefined} alt="" loading="lazy" onerror="if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}" /> : null}
+            {thumb && thumb.src ? <img src={thumb.src} data-url={thumb.url && thumb.url !== thumb.src ? thumb.url : undefined} alt="" loading="lazy" decoding="async" onerror="if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}" /> : null}
           </GenPoster>
         )}
         <span class="hwk-n">{esc(title)}</span>
@@ -1406,7 +1406,7 @@ class App {
     const img = personImg(f.img || ""), say = !st ? "" : st.now.length ? "新片上映中" : st.soon.length ? "即將有新片" : "目前沒有新片";
     return (
       <button class="fv-p" aria-label={say ? `${f.name}，${say}` : f.name} onTap={() => this.go(() => this.personView(f.id, { name: f.name, orig: f.orig, img: f.img }), `讀取 ${f.name}…`)}>
-        <span class="pp-av" aria-hidden="true">{esc(Array.from(f.name)[0] || "")}{img ? <img src={img} alt="" loading="lazy" onerror="this.style.display='none'" /> : null}</span>
+        <span class="pp-av" aria-hidden="true">{esc(Array.from(f.name)[0] || "")}{img ? <img src={img} alt="" loading="lazy" decoding="async" onerror="this.style.display='none'" /> : null}</span>
         <b>{esc(f.name)}</b>
         <small class={st && st.now.length ? "on" : ""}>{say || "&nbsp;"}</small>
       </button>
@@ -1422,7 +1422,7 @@ class App {
       <button class="hwk-c" aria-label={when ? `${w.title}，${when}` : w.title} onTap={m ? () => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`) : u ? () => this.go(() => this.soonMovieView(u), `讀取《${u.title}》…`) : undefined}>
         {thumb && thumb.pending && !thumb.src ? <span class="hwk-p none" /> : (
           <GenPoster cls="hwk-p" title={w.title}>
-            {thumb && thumb.src ? <img src={thumb.src} data-url={thumb.url && thumb.url !== thumb.src ? thumb.url : undefined} alt="" loading="lazy" onerror="if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}" /> : null}
+            {thumb && thumb.src ? <img src={thumb.src} data-url={thumb.url && thumb.url !== thumb.src ? thumb.url : undefined} alt="" loading="lazy" decoding="async" onerror="if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}" /> : null}
           </GenPoster>
         )}
         {when ? <span class={"hwk-d" + (today ? " on" : "")}>{when}</span> : null}
@@ -1642,7 +1642,7 @@ class App {
                 ? <button class="hwk-more" onTap={() => { this.movieMode = "box"; this.switchTab("movies"); }}>現正上映<i class="cv ar r" aria-hidden="true" /></button>
                 : <button class="hwk-more" onTap={() => this.openLink("soon")}>即將上映<i class="cv ar r" aria-hidden="true" /></button>}
             </div>
-            <div class="hwk-row">
+            <div class="hwk-row" data-k={"wk-" + rail}>
               {week.length ? week.map((w) => this.weekCard(w, weekThumb("wk|" + w.key), rail !== "hot")) : [0, 1, 2, 3].map(() => <span class="hwk-c hold" aria-hidden="true"><span class="hwk-p none" /><span class="hwk-n">&nbsp;</span><span class="hwk-s">&nbsp;</span></span>)}
             </div>
           </div>
