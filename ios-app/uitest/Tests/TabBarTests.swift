@@ -98,6 +98,16 @@ final class TabBarTests: XCTestCase {
         return min(kb.frame.minY, bars.min() ?? .greatestFiniteMagnitude)
     }
 
+    /// 捲到標題列和底部頁籤列之間再點：標題列是半透明的，藏在後面時系統也說「點得到」，實際會點到標題列
+    func reveal(_ e: XCUIElement) {
+        for _ in 0..<8 {
+            let f = e.frame
+            if !f.isEmpty && f.minY > 130 && f.maxY < app.frame.height - 130 { return }
+            let up = f.minY > 130, a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.65 : 0.4)), b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.4 : 0.65))
+            a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 0.2); sleep(1)
+        }
+    }
+
     /// 打字的地方不可以被真的鍵盤（連同上面那條「︿﹀✓」）蓋住：寫貼文、意見回饋。電腦版的模擬在 test/kb.mjs
     func testTyping() {
         app.launch()
@@ -108,9 +118,9 @@ final class TabBarTests: XCTestCase {
         if let film = film { film.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.59)).tap() }
         sleep(8); clearIntro(); shot("19-film")
         let write = web.buttons["寫貼文"].firstMatch
-        wait(20, "電影頁有「寫貼文」") { clearIntro(); return write.exists && write.isHittable }
+        wait(20, "電影頁有「寫貼文」") { clearIntro(); return write.exists }
         guard write.exists else { return }
-        write.tap(); sleep(3); shot("20-write")
+        reveal(write); print("頁籤：寫貼文按鈕", write.frame); write.tap(); sleep(3); clearIntro(); shot("20-write")
         XCTAssertFalse(kb.exists, "進到寫貼文，還沒點輸入框就跳出鍵盤")
         let box = web.textViews["貼文"].firstMatch
         wait(10, "有貼文的輸入框") { box.exists }
@@ -132,10 +142,10 @@ final class TabBarTests: XCTestCase {
         wait(120, "意見回饋：打開 App") { clearIntro(); return bar.exists && tab("個人頁").isHittable }
         tab("個人頁").tap(); sleep(4); clearIntro()
         let any = { (t: String) in self.web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", t)).allElementsBoundByIndex.first { $0.isHittable } }
-        if let set = any("設定") { set.tap(); sleep(3) }
+        if let set = any("設定") { set.tap(); sleep(3); clearIntro() }
         for _ in 0..<6 where any("意見回饋") == nil { app.swipeUp(); sleep(1) }
         guard let fb = any("意見回饋") else { shot("fail-feedback"); return XCTFail("找不到「意見回饋」") }
-        fb.tap(); sleep(4); clearIntro()
+        reveal(fb); fb.tap(); sleep(4); clearIntro(); shot("23-feedback-open")
         let area = web.textViews.firstMatch
         wait(10, "意見回饋有輸入框") { area.exists }
         guard area.exists else { return }
