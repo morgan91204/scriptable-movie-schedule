@@ -2,7 +2,7 @@
 // 每一枚的門檻伺服器也有一份（web/social.js 的 BADGES、isNight），改一邊要改另一邊。畫面用藍、青、紫，不用橘色。
 // 大的都是 3D 模型（web/badge3d/）：收藏盒的小圖是同一個模型先拍好的照片（tools/badge-pics.mjs），點開才下載 3D。
 
-/** need = 外框下緣幾顆珠子（要寫幾部；午夜場一場）；get = 換到什麼 */
+/** need = 圈內下緣幾顆珠子（要寫幾部；午夜場一場）；get = 換到什麼 */
 export interface Badge { id: string; name: string; need: number; how: string; get: string }
 /** 「第五場」的代號是 moon：以前寫滿 5 部叫「午夜藍」，代號不改，已經拿到的人、舊版 App 才不會亂掉。現在的「午夜藍」是 night */
 export const BADGES: Badge[] = [
@@ -56,12 +56,13 @@ export const badgePic = (id: string): string => {
 /** 「歷史不忘」的百合（使用者選的「甲」，2026-12）：只有一朵花，花瓣連在一起，中間的縫是底色。形狀不要改 */
 const LILY = ["M12 1.200C14.700 4 14.900 8.500 12 14C9.100 8.500 9.300 4 12 1.200z", "M12 14.500C12.400 8 15.600 3.600 21.300 2.600C21.600 8.300 18 13 12 14.500z", "M12 14.500C11.600 8 8.400 3.600 2.700 2.600C2.400 8.300 6 13 12 14.500z", "M12.500 14C15.200 9.400 21.800 8.200 23.900 14.600C20.300 12.700 17 13.700 13.700 17z", "M11.500 14C8.800 9.400 2.200 8.200 .100 14.600C3.700 12.700 7 13.700 10.300 17z", "M8.700 11.800C10.400 12 11.500 12.900 12 14.300C12.500 12.900 13.600 12 15.300 11.800C15.300 15.400 14.300 18.300 13.100 21L10.900 21C9.700 18.300 8.700 15.400 8.700 11.800z"].map((d) => `<path class="pt" d="${d}"/>`).join("");
 /** 花放在圓的正中央；k = 放多大 */
-const lily = (k: number, more = ""): string => `<g class="ly" transform="rotate(-8 50 50) translate(${50 - 12 * k} ${50 - 11.2 * k}) scale(${k})">${LILY}${more}</g>`;
-/** 還沒拿到的：只有外形和珠子（要寫幾部有幾顆，寫一部亮一顆）。th = 每月限定的主題（圓形、光滑的細邊；使用者定的，2026-12：不要方的、不要刻紋），空的 = 常設；need = 0 不畫珠子（還沒到的月份） */
+const lily = (k: number): string => `<g class="ly" transform="rotate(-8 50 50) translate(${50 - 12 * k} ${50 - 11.2 * k}) scale(${k})">${LILY}</g>`;
+/** 還沒拿到的：只有外形和珠子（要寫幾部有幾顆，寫一部亮一顆），不露圖案（使用者定的，2026-12-26：沒拿到之前不爆雷）。th = 每月限定的主題，空的 = 常設；need = 0 不畫珠子（還沒到的月份）。
+ *  「歷史不忘」的珠子是三顆花蕊，所以在中間偏上；看不到花 */
 export const badgeDark = (th: string, need: number, n = 0): string => {
-  const at = (i: number): [number, number] => { const a = -Math.PI / 2 + (i - (need - 1) / 2) * (th ? 0.2 : 0.17), r = th ? 36.6 : 42.1; return [50 + r * Math.cos(a), 50 - r * Math.sin(a)]; };
-  const t = themeOf(th), beads = th === "hist" ? lily(2.75, [[7, 7.2], [12, 6], [17, 7.2]].map(([x, y], i) => `<circle class="${i < n ? "l" : "d"}" cx="${x}" cy="${y}" r="1.25"/>`).join("") /* 三顆花蕊＝三部片 */) : Array.from({ length: need }, (_, i) => { const [x, y] = at(i); return `<circle class="${i < n ? "l" : "d"}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9"/>`; }).join("") + (t ? `<path class="em" transform="translate(21.2 20) scale(2.4)" d="${t.p}"/>` : "") /* 每月限定：淡淡的圖案，看得出是哪一個主題 */;
-  return `<svg viewBox="-5 -5 110 110" class="bdg-s bdg-dk" aria-hidden="true"><circle class="o" cx="50" cy="50" r="45.5"/><circle class="i" cx="50" cy="50" r="${th ? 40.5 : 38}"/>${beads}</svg>`;
+  const at = (i: number): [number, number] => { if (th === "hist") return [[36, 34.5], [48.5, 30], [62, 31.5]][i] as [number, number]; const a = -Math.PI / 2 + (i - (need - 1) / 2) * 0.2; return [50 + 36.6 * Math.cos(a), 50 - 36.6 * Math.sin(a)]; };
+  const beads = Array.from({ length: need }, (_, i) => { const [x, y] = at(i); return `<circle class="${i < n ? "l" : "d"}${th === "hist" ? " st" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${th === "hist" ? 2.9 : 1.9}"/>`; }).join("");
+  return `<svg viewBox="-5 -5 110 110" class="bdg-s bdg-dk" aria-hidden="true"><circle class="o" cx="50" cy="50" r="45.5"/><circle class="i" cx="50" cy="50" r="40.5"/>${beads}</svg>`;
 };
 const INK = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
 const ICON: Record<string, string> = {

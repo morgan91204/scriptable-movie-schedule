@@ -8,7 +8,7 @@ const ROUND={
 };
 /** 底紋跟圖案有關：放射、同心、波紋、格線 */
 const CUT={start:'rays',joy:'rings',top:'rays',anim:'waves',home:'rings',love:'rings',act:'waves',ghost:'waves',old:'rings',real:'rays',tw:'waves',year:'grid'},SOLID={top:1,love:1};
-const theme=t=>({month:1,...(t.id==='hist'?{lily:1}:{}),c:t.c,p:t.p,cut:CUT[t.id]||'rings',solid:SOLID[t.id],metal:'#'+new T.Color('#e2e6f0').lerp(new T.Color(t.c),.14).getHexString(),need:t.need||2});
+const theme=t=>({key:t.id,...(t.id==='hist'?{lily:1}:{}),c:t.c,p:t.p,cut:CUT[t.id]||'rings',solid:SOLID[t.id],metal:'#'+new T.Color('#e2e6f0').lerp(new T.Color(t.c),.14).getHexString(),need:t.need||2});
 /** id = 徽章代號；date = 拿到的日期（刻在背面；沒有就不刻） */
 export function look(id,date=''){
   const b=badgeOf(id),m=monthBadge(id);

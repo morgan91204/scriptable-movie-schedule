@@ -1698,12 +1698,12 @@ button.fr:active{opacity:.6}
 .ic-em svg{display:block;width:100%;height:100%}
 /* 徽章。.bdg-s 是暱稱旁邊那種小的（深淺色各一套顏色，深色底上要亮一點才看得到）；大的是照片（.bdg-ph：3D 模型先拍好的 16 枚排成一張，src/badge.ts 的 badgePic） */
 .bdg-s{display:block;flex:none}
-.bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=2) 0 0/400% 400% no-repeat}
+.bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=3) 0 0/400% 400% no-repeat}
 .bdg-dk .o{fill:#1d2750;stroke:#4b5788;stroke-width:.8}.bdg-dk .i{fill:#131b3d;stroke:#38447a;stroke-width:.8}.bdg-dk .d{fill:#070c22;stroke:#5c69a0;stroke-width:.7}.bdg-dk .l{fill:#fff;stroke:#8fb4ff;stroke-width:1.2}
 .bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#5b43d6}.bdg-night .bg{fill:#14295f}
 @media(prefers-color-scheme:dark){.bdg-first .bg{fill:#3568ee}.bdg-moon .bg{fill:#7560e8}.bdg-night .bg{fill:#2a4796}}
 .bdg-mon .bg{fill:var(--c)}.bdg-mon .pt{fill:#fff;stroke:var(--c);stroke-width:.85;stroke-linejoin:round}
-.bdg-dk .em{fill:none;stroke:#4b5a94;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.bdg-dk .pt{fill:#2f3b70;stroke:#131b3d;stroke-width:.85;stroke-linejoin:round}.bdg-dk .ly .d{stroke-width:.3}.bdg-dk .ly .l{fill:#fff6cf;stroke:#ffe9a0;stroke-width:.4}
+.bdg-dk .l.st{fill:#fff1b8}
 @media(prefers-color-scheme:dark){.bdg-mon .bg{fill:var(--d)}.bdg-mon .pt{stroke:var(--d)}}
 .lg-film .sub.mon-h{color:var(--accent)}
 .bdg-m{--s:1.15;margin-left:.3em}
