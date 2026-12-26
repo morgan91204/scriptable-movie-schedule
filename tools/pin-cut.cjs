@@ -8,24 +8,24 @@ const m=d=>d.replace(/([MCLH])([^MCLHzZ]*)/g,(_,a,n)=>a+n.trim().split(/[\s,]+/)
 // t = 只有花轉的角度（繞著花梗接點）；flat = 印在顏色上、沒有金屬邊的細紋；c:null = 只有金屬
 const W='#ffffff',G='#1f8f66';
 const DEF={
- radio:{metal:'#efd9a4',rot:-6,w:1.5,edge:'#f3e2b8',bars:[{d:'M77 34L36 11',r:1.4},{d:'M36 11L35.9 10.95',r:3.6}],cells:[
+ radio:{metal:'#efd9a4',rot:-6,w:1.5,edge:'#f3e2b8',bars:[{d:'M77 34L36 11',r:1.15},{d:'M36 11L35.9 10.95',r:3.2}],cells:[
   {d:'M18 34H82Q90 34 90 42V53H10V42Q10 34 18 34z',c:'#f7e6bb',s:'#eba92a'},
   {d:'M10 53H90V81Q90 89 82 89H18Q10 89 10 81z',c:'#6b3a2a',s:'#7a4029'},
-  ...[20,30,40,50,75].map((x,i)=>({flat:1,d:`M${x-.9} 53V${i%2?47:44}H${x+.9}V53z`,c:'#6b3a2a'})),
+  ...[20,30,40,50,75].map((x,i)=>({flat:1,d:`M${x-.9} 53V${[45,48,45,48,45][i]}H${x+.9}V53z`,c:'#6b3a2a'})),
   {d:'M60.5 34H65.500V53H60.5z',c:'#d8322a',s:'#7a4029'},
   {d:o(35,71,13.6),c:'#2c1814',s:0},{d:o(35,71,6),c:'#f7e6bb',s:'#eba92a'},
   {d:o(73,62.500,5.4),c:'#ffc62e',s:0,on:1},{d:o(73,79.500,5.4),c:'#ffc62e',s:0,on:1}]},
  lily:{metal:'#dbe2f7',rot:0,w:1.35,edge:'#3a55c4',bars:[],cells:[
-  {d:'M47.300 80H52.700C53.500 88 53 95 52 102H47C48 95 48 88 47.300 80z',c:G,s:G},
-  {d:'M49.500 100C36 97 24 88 17 72C32 77 45 86 49.500 100z',c:G,s:G},
-  {d:'M50.500 97C61 93 71 84 76 70C63 75 53 84 50.500 97z',c:G,s:G},
+  {d:'M47.300 80H52.700C53.500 88 53 95 52 102H47C48 95 48 88 47.300 80z',c:G,s:'#2fae7f'},
+  {d:'M49.500 101C36 95 23 83 12 65C28 74 42 84 49.500 101z',c:G,s:'#2fae7f'},
+  {d:'M50.500 97C62 93 75 85 87 71C71 76 57 83 50.500 97z',c:G,s:'#2fae7f'},
   {t:1,d:'M50 54C41 42 41 24 50 8C59 24 59 42 50 54z',c:W,s:W},
   {t:1,d:'M50 56C35 50 27 34 27 15C41 21 50 36 50 56z',c:W,s:W},{t:1,d:m('M50 56C35 50 27 34 27 15C41 21 50 36 50 56z'),c:W,s:W},
   {t:1,d:'M48 62C40 50 26 45 6 53C10 38 27 33 38 41C45 46 49 53 50 60z',c:'#edf1fb',s:W},{t:1,d:m('M48 62C40 50 26 45 6 53C10 38 27 33 38 41C45 46 49 53 50 60z'),c:'#edf1fb',s:W},
   ...[[50,56,41,31],[50,56,50,25],[50,56,59,31]].flatMap(([a,b,x,y])=>{const L=Math.hypot(x-a,y-b),n=[-(y-b)/L*.75,(x-a)/L*.75];return[{t:1,c:null,s:'-',d:`M${a+n[0]} ${b+n[1]}L${x+n[0]} ${y+n[1]}L${x-n[0]} ${y-n[1]}L${a-n[0]} ${b-n[1]}z`}];}),
   ...[[41,29.500,-32],[50,23.500,0],[59,29.500,32]].map(([x,y,r])=>({t:1,on:1,c:'#ffc62e',s:'-',d:(()=>{const a=r*Math.PI/180,p=(u,v)=>`${(x+u*Math.cos(a)-v*Math.sin(a)).toFixed(2)} ${(y+u*Math.sin(a)+v*Math.cos(a)).toFixed(2)}`;return`M${p(0,-5)}C${p(3.6,-4)} ${p(3.6,4)} ${p(0,5)}C${p(-3.6,4)} ${p(-3.6,-4)} ${p(0,-5)}z`;})()})),
   {t:1,d:'M33 47C41 48 47 52 50 59C53 52 59 48 67 47C65 60 57 70 54 84H46C43 70 35 60 33 47z',c:W,s:W},
-  {t:1,flat:1,d:'M41 56C44 65 46.500 74 47.700 83H49C48 73 45.500 64 41 56z',c:'#8a4a6b'},{t:1,flat:1,d:m('M41 56C44 65 46.500 74 47.700 83L49 83C48 73 45.500 64 41 56z'),c:'#8a4a6b'}]}};
+  {t:1,flat:1,d:'M41 56C44 65 46.500 74 47.700 83H49C48 73 45.500 64 41 56z',c:'#6a3a55'},{t:1,flat:1,d:m('M41 56C44 65 46.500 74 47.700 83L49 83C48 73 45.500 64 41 56z'),c:'#6a3a55'}]}};
 const TILT={lily:20};
 const pts=(d,r,raw)=>{const p=new SP(d),n=Math.max(60,Math.ceil(p.getTotalLength()/.7)),L=p.getTotalLength(),out=[],a=r*Math.PI/180,q=(x,y)=>({X:Math.round((50+(x-50)*Math.cos(a)-(y-50)*Math.sin(a))*K),Y:Math.round((50+(x-50)*Math.sin(a)+(y-50)*Math.cos(a))*K)});let acc=[];for(const s of p.getParts()){const m=Math.max(1,Math.ceil(s.length/.8));for(let i=0;i<=m;i++)acc.push(s.getPointAtLength(s.length*i/m));}for(const v of acc)out.push(q(v.x,v.y));return raw?out:C.Clipper.CleanPolygon(out,20);};
 const off=(P,d,j=C.JoinType.jtRound,e=C.EndType.etClosedPolygon)=>{const c=new C.ClipperOffset(2,20);c.AddPaths(P,j,e);const r=[];c.Execute(r,d*K);return r;};
