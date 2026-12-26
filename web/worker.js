@@ -18,6 +18,7 @@ import { searchPage } from "./pages.js";
 export { PushHub };
 // 目前上線的版本號（build.sh 寫進 version.js）：舊版 App 查不到 /version.json 時會問 /api/version
 import { DEPLOYED } from "./version.js";
+import { flowState } from "./flows.js";
 
 // ── 加入行事曆：把這一場轉成行事曆檔（.ics）回傳。App 的按鈕是真正的連結，iPhone 點了直接跳出加入畫面、其他裝置下載檔案。什麼都不存 ──
 const icsCut = (v, n) => String(v || "").slice(0, n);
@@ -214,8 +215,8 @@ export default {
       // 票房（每小時檢查官方有沒有新的一週）和備份也由這裡叫：它們原本靠 GitHub 自己的排程，一樣常常整天沒跑
       ctx.waitUntil(dispatchWorkflow(env, "boxoffice.yml").catch(() => null));
       const d = new Date(event.scheduledTime || Date.now()), h = d.getUTCHours();
-      if (h === 20) ctx.waitUntil(dispatchWorkflow(env, "backup-user.yml").catch(() => null)); // 每天凌晨 4 點（台灣時間）：使用者資料備份
-      if (h === 19 && d.getUTCDay() === 0) ctx.waitUntil(dispatchWorkflow(env, "backup.yml").catch(() => null)); // 每週一凌晨 3 點：評分伺服器備份
+      if (h === 20) ctx.waitUntil(dispatchWorkflow(env, "backup-user.yml").catch(() => null)); // 每天凌晨 4 點（台灣時間）：使用者資料備份（評分、貼文也在這裡）
+      if (h === 19 && d.getUTCDay() === 0) ctx.waitUntil(dispatchWorkflow(env, "backup.yml").catch(() => null)); // 每週一凌晨 3 點：電影資料備份（場次、評分總表、影展劇照）
       const live = (op) => ctx.waitUntil(env.PUSH.get(env.PUSH.idFromName("hub")).fetch(new Request("https://hub/__live", { method: "POST", body: JSON.stringify({ op }), headers: { "content-type": "application/json" } })).catch(() => null));
       if (h === 21) live("auto"); // 每天清晨 5 點：把網站跑滿 6 小時的程式放給手機 App（app-live.yml）
       if (h === 0) live("check"); // 早上 8 點：清晨那一次沒成功就通知管理員
@@ -289,17 +290,6 @@ async function dataStatus(req, env, ctx) {
   const key = new Request(new URL("/api/data-status", req.url).toString());
   const hit = await caches.default.match(key);
   if (hit) return hit;
-  const headers = { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "scheduler", ...(env.GH_DISPATCH_TOKEN ? { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}` } : {}) };
-  const one = async (id) => {
-    try {
-      const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${id}.yml/runs?per_page=12`, { headers });
-      if (r.status !== 200) return { id, error: r.status };
-      const runs = ((await r.json()).workflow_runs || []).map((x) => ({ at: Date.parse(x.created_at) || 0, end: Date.parse(x.updated_at) || 0, state: x.status === "completed" ? String(x.conclusion || "") : "running" }));
-      const ok = runs.find((x) => x.state === "success");
-      // last = 最近一次（可能還在跑）；ok = 最近一次成功是幾點跑完的；fails = 最近一次成功之後失敗了幾次
-      return { id, last: runs[0] || null, ok: ok ? ok.end : 0, fails: runs.slice(0, ok ? runs.indexOf(ok) : runs.length).filter((x) => x.state === "failure" || x.state === "timed_out" || x.state === "startup_failure").length };
-    } catch (_) { return { id, error: 0 }; }
-  };
   // Mac Mini 讀的官網場次（tools/mac.mjs）：不是 GitHub 的排程，時間是 Mac 最後一次傳上來的時候
   const mac = async () => {
     try {
@@ -308,7 +298,7 @@ async function dataStatus(req, env, ctx) {
       return at ? { id: "mac", last: { at, end: at, state: "success" }, ok: at, fails: 0 } : { id: "mac", error: 0 };
     } catch (_) { return { id: "mac", error: 0 }; }
   };
-  const flows = await Promise.all([...STATUS_FLOWS.map(one), mac()]);
+  const flows = await Promise.all([...STATUS_FLOWS.map((id) => flowState(id, env).then((x) => x.state)), mac()]);
   const good = flows.some((f) => !f.error);
   const res = new Response(JSON.stringify({ at: Date.now(), flows }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": good ? "public, max-age=300" : "no-store" } });
   if (good) ctx.waitUntil(caches.default.put(key, res.clone()));

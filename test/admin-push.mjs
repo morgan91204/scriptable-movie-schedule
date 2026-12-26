@@ -16,7 +16,7 @@ await c.route((x) => x.hostname !== "localhost" || x.pathname.startsWith("/api/"
 const title = (p) => p.evaluate(() => (document.querySelector("#root .bar .bar-title, #root .bar h1, #root .bar")?.textContent || "").trim());
 const has = async (p, t) => { for (let i = 0; i < 40; i++) { if ((await title(p)).includes(t)) return true; await p.waitForTimeout(150); } return false; };
 const U = "/?tab=admin";
-for (const [tag, want] of [["admin:upload", "使用者上傳的照片"], ["admin:upload-report", "使用者上傳的照片"], ["admin:upload-rm", "使用者上傳的照片"], ["admin:stub", "票根樣式回報"], ["admin:note:片", "貼文管理"], ["admin:user", "帳號管理"], ["admin:live", "手機 App 換新版"], ["admin-mac", "排程狀況"], ["admin-fbsched", "管理員專區"]]) {
+for (const [tag, want] of [["admin:upload", "使用者上傳的照片"], ["admin:upload-report", "使用者上傳的照片"], ["admin:upload-rm", "使用者上傳的照片"], ["admin:stub", "票根樣式回報"], ["admin:note:片", "貼文管理"], ["admin:user", "帳號管理"], ["admin:live", "手機 App 換新版"], ["admin-mac", "排程狀況"], ["admin-flow", "排程狀況"], ["admin-fbsched", "管理員專區"]]) {
   for (const cold of [false, true]) {
     const p = await c.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));
     await p.goto(cold ? url + "?tab=admin&nt=" + encodeURIComponent(tag) : url);

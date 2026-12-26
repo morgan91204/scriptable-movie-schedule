@@ -3360,7 +3360,7 @@ class App {
     else if (tag.startsWith("admin:note:")) { this.adminTab = "flagged"; this.go(() => this.adminNotesView(), "讀取貼文…"); }
     else if (tag === "admin:user") { this.adminUserQ = ""; this.go(() => this.adminUsersView(), "讀取帳號…"); }
     else if (tag === "admin:live") { this.liveAsk = ""; this.go(() => this.adminLiveView(), "讀取中…"); }
-    else if (tag === "admin-mac") this.go(() => this.dataStatusView(true), "讀取中…");
+    else if (tag === "admin-mac" || tag === "admin-flow") this.go(() => this.dataStatusView(true), "讀取中…");
   }
   /** 開某一頁（通知、站長公告帶的 ?tab=…；公告卡片也用這個） */
   openLink(tab: string, from?: string, tag = ""): void {

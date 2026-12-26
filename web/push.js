@@ -1,5 +1,7 @@
 import { meetSweep } from "./meet.js";
 import { DEPLOYED } from "./version.js";
+import { flowState } from "./flows.js";
+import { DATA_FLOWS, flowLate } from "../src/flows.ts";
 import { monthPushLine } from "./month.js";
 import { social, holdFlush, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
@@ -260,6 +262,23 @@ export function macAlertPlan(idx, sent, now, night) {
   if (!fresh.length) return { note: null, sent: keep };
   const tw = new Date(Math.min(...fresh.map((x) => x[1])) + 8 * H), p2 = (n) => String(n).padStart(2, "0");
   return { sent: keep, note: { title: "Mac Mini 抓不到場次", body: `${fresh.map((x) => x[0]).join("、")}，最後一次讀到是 ${tw.getUTCMonth() + 1}/${tw.getUTCDate()} ${p2(tw.getUTCHours())}:${p2(tw.getUTCMinutes())}`, url: "/?tab=admin", tag: "admin-mac" } };
+}
+/** 資料排程太久沒成功要通知哪幾個（只算、不發；測試 test/flow-alert.mjs）。states＝flowState 查到的現況，sent＝已經通知過、還沒恢復的 { 排程: 通知時間 }。
+ *  清單和落後的標準在 src/flows.ts，跟「排程狀況」頁同一份。好幾個同時落後合成一則；同一個恢復之前只通知一次。
+ *  問不到、沒有成功紀錄的不判斷，記著的也不動。通知之後成功過、又落後（中間恢復的那段沒看到，例如夜間）算新的一次 */
+export function flowAlertPlan(states, sent, now, night) {
+  const keep = { ...(sent || {}) }, fresh = [];
+  if (night) return { note: null, sent: keep };
+  for (const f of DATA_FLOWS) {
+    const st = f.own ? null : (states || []).find((x) => x.id === f.id);
+    if (!st || st.error !== undefined || !st.ok) continue;
+    const late = flowLate(f, st.ok, now);
+    if (!late || st.ok > keep[f.id]) delete keep[f.id];
+    if (late && !keep[f.id]) { keep[f.id] = now; fresh.push([f.label, st.ok]); }
+  }
+  if (!fresh.length) return { note: null, sent: keep };
+  const when = (at) => { const d = new Date(at + 8 * 3600e3), p2 = (n) => String(n).padStart(2, "0"); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
+  return { sent: keep, note: { title: fresh.length > 1 ? `有 ${fresh.length} 個資料排程落後` : `資料排程落後：${fresh[0][0]}`, body: `最後一次成功：${fresh.map(([name, at]) => (fresh.length > 1 ? name + " " : "") + when(at)).join("、")}`, url: "/?tab=admin", tag: "admin-flow" } };
 }
 /** Facebook 場次圖跟開眼對不上，要通知哪一則（只算、不發；測試 test/fbsched.mjs）。items＝資料流程每小時回報的現況（tools/fbsched.mjs）、seen＝{ 通知過的差異: 時間 }。
  *  同一種差異（不看日期：同一張圖常常連著好幾天一樣）7 天內只通知一次；夜間不發也不記，早上那一輪還對不上就會發 */
@@ -1702,6 +1721,16 @@ export class PushHub {
     if (JSON.stringify(plan.sent) !== JSON.stringify(old)) await this.state.storage.put("macalert", plan.sent); // 先記再發，有變才寫
     return plan.note ? (await this.adminPush(plan.note)) || 0 : 0;
   }
+  /** 資料排程太久沒成功就通知管理員（規則在 flowAlertPlan）：一樣跟著每小時的 run() 跑，夜間不查、早上補。回傳對外連了幾次 */
+  async flowAlert() {
+    if (!this.env.PUSH_ANY_HOUR && isNight(hourTPE())) return 0;
+    const got = await Promise.all(DATA_FLOWS.filter((f) => !f.own).map((f) => flowState(f.id, this.env)));
+    const used = got.reduce((a, x) => a + x.asked, 0);
+    const old = (await this.state.storage.get("flowalert")) || {};
+    const plan = flowAlertPlan(got.map((x) => x.state), old, Date.now(), false);
+    if (JSON.stringify(plan.sent) !== JSON.stringify(old)) await this.state.storage.put("flowalert", plan.sent); // 先記再發，有變才寫
+    return used + (plan.note ? (await this.adminPush(plan.note)) || 0 : 0);
+  }
   async isAdmin(email) {
     if (this.rootAdmins().indexOf(email) >= 0) return true;
     return ((await this.state.storage.get("admins")) || []).indexOf(email) >= 0;
@@ -1856,7 +1885,7 @@ export class PushHub {
     const held0 = chained ? 0 : await holdFlush(this, this.state.storage.sql).then((x) => x.sent, () => 0); // 合併的推播：平常由計時器送，這裡是備援
     const flushed = held0 + await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
     const h = hourTPE(), today = todayTPE();
-    const alertUsed = chained ? 0 : (await this.usageAlert().catch(() => 2)) + (await this.macAlert().catch(() => 2)); // Mac Mini 讀不到的提醒、 用量提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
+    const alertUsed = chained ? 0 : (await this.usageAlert().catch(() => 2)) + (await this.macAlert().catch(() => 2)) + (await this.flowAlert().catch(() => 6)); // Mac Mini 讀不到、資料排程落後、用量的提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
     // 夜間不發（使用者定的規範）：晚上 11 點到早上 8 點（台灣時間），收藏、影展、每週新片這些先不判斷，條件留著，8 點以後那一輪照常送；
     // 有人回覆、追蹤（上面的 flushSocial、social.js 的即時通知）不受影響。PUSH_ANY_HOUR 只有測試時設
     if (!this.env.PUSH_ANY_HOUR && isNight(h)) return { skipped: "night", flushed };

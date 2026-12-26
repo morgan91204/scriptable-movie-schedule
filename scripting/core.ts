@@ -2,6 +2,7 @@
 import { PARSERS_JS } from "./parsers.gen";
 import { platform } from "./platform";
 import { GEO } from "./geo";
+import { DATA_FLOWS, flowLate, type DataFlow } from "./flows";
 import { AT_BUILTIN, AT_COVERED, AT_SKIP, AT_REGIONS } from "./at-list";
 import type { Movie, Version, TwCinema, TwDay, MultiDay, SpotMovie, LuxFilm, NwacEvent, Fz15Row, AtTheater, AtDay, TwMovie, TwMovieDay, TwMovieCinema } from "./parsers";
 export type { TwMovie, TwMovieDay, TwMovieCinema } from "./parsers";
@@ -6386,17 +6387,8 @@ export function yearCardYear(): number {
 }
 // ── 資料更新狀況 ──
 // 各份資料由伺服器的排程定時更新；這裡列出每一份的頻率，上次更新時間問網頁伺服器（它去看排程紀錄，5 分鐘內的人共用同一份答案）
-export interface DataFlow { id: string; label: string; what: string; every: string; lateH: number /* 超過幾小時沒成功算落後 */; admin?: boolean }
-export const DATA_FLOWS: DataFlow[] = [
-  { id: "meta", label: "場次與電影資料", what: "各影城場次、四大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
-  { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
-  { id: "community", label: "片刻評分", what: "清單上的片刻評分和貼文數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
-  { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的四大評分，分批補齊", every: "每 6 小時", lateH: 14 },
-  { id: "backup-user", label: "使用者資料備份", what: "看過的片、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
-  { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
-  { id: "app-live", label: "手機 App 換新版", what: "把網站跑滿 6 小時的程式放給手機 App；沒有新的就不放", every: "每天清晨 5 點", lateH: 24 * 8, admin: true },
-  { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每小時", lateH: 3, admin: true },
-];
+// 清單和落後的標準在 src/flows.ts（伺服器的通知也讀那一份）
+export { DATA_FLOWS, type DataFlow };
 export interface DataFlowState { id: string; error?: number; last?: { at: number; end: number; state: string } | null; ok?: number; fails?: number }
 /** App 裡的站長公告（沒開通知的人打開 App 時看的卡片）：問伺服器現在有沒有要給這個人看的；半小時內不重問，問不到當作沒有 */
 export interface SiteNotice { id: number; title: string; body: string; url: string; fav?: number }
@@ -6543,7 +6535,7 @@ export function clockLabel(at: number): string {
 /** 這個排程現在的狀態：ok 正常、late 落後（太久沒成功）、fail 最近一次失敗、unknown 讀不到 */
 export function dataFlowHealth(f: DataFlow, st: DataFlowState | undefined): "ok" | "late" | "fail" | "unknown" {
   if (!st || st.error !== undefined || !st.ok) return "unknown";
-  if (Date.now() - st.ok > f.lateH * 3600e3) return "late";
+  if (flowLate(f, st.ok, Date.now())) return "late";
   return st.last && /^(failure|timed_out|startup_failure)$/.test(st.last.state) ? "fail" : "ok";
 }
 export function agoLabel(at: number): string {

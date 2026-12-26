@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1844
+// @movie-schedule-app 電影行程 v2026.12.26-1134
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -13,6 +13,18 @@ function platform() {
   if (!current) throw new Error("platform 尚未設定");
   return current;
 }
+
+// src/flows.ts
+var DATA_FLOWS = [
+  { id: "meta", label: "場次與電影資料", what: "各影城場次、四大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
+  { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
+  { id: "community", label: "片刻評分", what: "清單上的片刻評分和貼文數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
+  { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的四大評分，分批補齊", every: "每 6 小時", lateH: 14 },
+  { id: "backup-user", label: "使用者資料備份", what: "評分、貼文、看過的片、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
+  { id: "backup", label: "電影資料備份", what: "場次、評分總表、影展劇照", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
+  { id: "app-live", label: "手機 App 換新版", what: "把網站跑滿 6 小時的程式放給手機 App；沒有新的就不放", every: "每天清晨 5 點", lateH: 24 * 8, admin: true, own: true },
+  { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每小時", lateH: 3, admin: true, own: true }
+];
 
 // src/at-list.ts
 var AT_COVERED = new Set("t02c01 t03510 t02a01 t02a08 t02a09 t02a11 t02a12 t02a13 t02b01 t02b03 t02b05 t02b06 t02b07 t02b08 t02b14 t02b16 t02d02 t02d03 t02d04 t02d05 t02d20 t02e07 t02e10 t02e11 t02e12 t02e13 t02e15 t02e17 t02e18 t02e20 t02e21 t02g04 t03304 t03307 t03308 t03315 t03317 t03505 t03508 t03701 t03801 t03803 t04401 t04402 t04407 t04409 t04410 t04411 t04412 t04413 t04504 t05504 t05505 t06607 t06609 t06610 t06611 t06628 t06902 t07702 t07703 t07705 t07707 t07708 t07728 t07729 t07730 t08701 t08703 t08902".split(" "));
@@ -167,16 +179,6 @@ var STREAM_ICON = {
   "friDay 影音": APP_ICON + "Purple221/v4/7e/29/24/7e292447-bcbe-0b21-7d6e-7fbd3eba39cb/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/100x100bb.jpg",
   "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg"
 };
-var DATA_FLOWS = [
-  { id: "meta", label: "場次與電影資料", what: "各影城場次、四大評分、海報、即將上映、影展", every: "每小時整點", lateH: 3 },
-  { id: "boxoffice", label: "票房", what: "官方約每週二公布上一週的數字", every: "每小時檢查", lateH: 3 },
-  { id: "community", label: "片刻評分", what: "清單上的片刻評分和貼文數；電影頁裡的是即時的", every: "每 30 分鐘", lateH: 2 },
-  { id: "ratings", label: "歷年電影評分", what: "年度排行裡舊片的四大評分，分批補齊", every: "每 6 小時", lateH: 14 },
-  { id: "backup-user", label: "使用者資料備份", what: "看過的片、特典、收藏、帳號", every: "每天凌晨 4 點", lateH: 30, admin: true },
-  { id: "backup", label: "評分伺服器備份", what: "評分、貼文", every: "每週一凌晨 3 點", lateH: 24 * 8.5, admin: true },
-  { id: "app-live", label: "手機 App 換新版", what: "把網站跑滿 6 小時的程式放給手機 App；沒有新的就不放", every: "每天清晨 5 點", lateH: 24 * 8, admin: true },
-  { id: "mac", label: "Mac Mini 官網場次", what: "秀泰、新光、威秀和十幾間擋雲端機房的影城官網（從站長的 Mac Mini 讀；點進去看每一間）", every: "每小時", lateH: 3, admin: true }
-];
 var OS_CHOICES = [
   ["iPhone", [27, 26, 18, 17, 16].map((n) => `iOS ${n}`)],
   ["iPad", [27, 26, 18, 17, 16].map((n) => `iPadOS ${n}`)],

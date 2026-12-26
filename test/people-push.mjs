@@ -14,6 +14,7 @@ const movies = () => Object.fromEntries(Object.values(ppl).filter((f) => f.s !==
 let up = true, status = 201; const sentTo = [];
 globalThis.fetch = async (url) => {
   if (String(url).startsWith("https://data.test/")) return new Response(JSON.stringify({ updated: now, cs: [], cc: [], cn: [], movies: movies(), up: {}, fests: {}, ...(up ? { ppl } : {}) }));
+  if (String(url).startsWith("https://api.github.com/")) return new Response("", { status: 503 }); // 排程落後的檢查（flowAlert）也跟著 run() 跑：不是推送，不算
   sentTo.push(String(url)); return new Response(null, { status });
 };
 const db = new DatabaseSync(":memory:");

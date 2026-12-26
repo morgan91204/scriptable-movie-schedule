@@ -187,7 +187,7 @@ jobs:
           tools/publish-data.sh "$RUNNER_TEMP/at.json" at.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/zs73.json" zs73.json "更新資料"
           tools/publish-data.sh "$RUNNER_TEMP/fbsched.json" fbsched.json "更新資料"
-          [ -s "$RUNNER_TEMP/mac-status.json" ] && tools/publish-data.sh "$RUNNER_TEMP/mac-status.json" mac-status.json "更新資料"
+          if [ -s "$RUNNER_TEMP/mac-status.json" ]; then tools/publish-data.sh "$RUNNER_TEMP/mac-status.json" mac-status.json "更新資料"; fi
       - name: 發佈場次通場次到 data 分支
         run: |
           tools/publish-data.sh "$RUNNER_TEMP/tw-near.json" tw-near.json "更新資料"
