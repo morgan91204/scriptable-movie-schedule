@@ -88,11 +88,11 @@ function top(){
 function ama(){
   const k=.815,spiral=(cx,cy,r0,r1,turn,a0,dir,stem)=>{const P=[];for(let i=0;i<24;i++)P.push(V(stem*k,lerp(-1.05,cy,i/24)*k,.11));
     
-    const n=90;for(let i=0;i<=n;i++){const t=i/n,a=a0+dir*t*turn*Math.PI*2,r=lerp(r0,r1,t<.3?0:Math.pow((t-.3)/.7,.9));P.push(V((cx+r*Math.cos(a))*k,(cy+r*Math.sin(a))*k,.11));}return P;};
+    const n=90;for(let i=0;i<=n;i++){const t=i/n,a=a0+dir*t*turn*Math.PI*2,r=lerp(r0,r1,Math.pow(t,1.7));P.push(V((cx+r*Math.cos(a))*k,(cy+r*Math.sin(a))*k,.11));}return P;};
   const big=spiral(-.26,.16,.42,.18,1.15,Math.PI,-1,-.68),small=spiral(.46,-.16,.30,.14,1.1,0,1,.76);
   // 扁鐵條：粗細一致、末端平切（圓頭會像蕨類的嫩芽）；直桿往下緩緩後退，收進外框裡
   const iron=(P,w,cx,cy)=>{w*=k;const Q=new T.CatmullRomCurve3(P,false,'centripetal').getSpacedPoints(260),L=[],R2=[];Q.forEach((p,i)=>{const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],d=Math.hypot(b.x-a.x,b.y-a.y),nx=-(b.y-a.y)/d*w,ny=(b.x-a.x)/d*w;L.push([p.x+nx,p.y+ny]);R2.unshift([p.x-nx,p.y-ny]);});
-    const g=slab(poly([...L,...R2]),.075,.07,.014),p=g.attributes.position,sx=P[0].x;for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-sx)<w*1.2)p.setZ(i,p.getZ(i)-lerp(.045,0,ss(-.6,cy*k-.05,p.getY(i))));g.computeVertexNormals();const m=g.attributes.normal;for(let i=0;i<m.count;i++)if(m.getZ(i)>.975)m.setXYZ(i,0,0,1);return g;};
+    const g=slab(poly([...L,...R2]),.075,.07,.014),p=g.attributes.position,sx=P[0].x;for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-sx)<w*1.2)p.setZ(i,p.getZ(i)-lerp(.045,0,Math.min(1,Math.max(0,(p.getY(i)+.86)/(cy*k+.86)))));g.computeVertexNormals();const m=g.attributes.normal;for(let i=0;i<m.count;i++)if(m.getZ(i)>.975)m.setXYZ(i,0,0,1);return g;};
   const bar=y=>slab(poly([[-1,(y-.035)*k],[1,(y-.035)*k],[1,(y+.035)*k],[-1,(y+.035)*k]]),.03,.05,.012);
   const lamp=[[-.185,.085,.42],[.345,-.165,.34]],g=new T.Group();
   g.add(mesh(mergeGeometries([bar(.74),bar(-.56)]),mat('#8ccbb8',{roughness:.42,metalness:.1})),mesh(mergeGeometries([iron(big,.05,-.26,.16),iron(small,.042,.46,-.16)]),mat('#ddf1e6',{roughness:.32,metalness:.1,envMapIntensity:.5})));
