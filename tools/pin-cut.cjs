@@ -35,7 +35,7 @@ DEF.trans=flag(['#5bcefa','#f5a9b8','#ffffff','#f5a9b8','#5bcefa'],'#8a97b8');
 {const B='#b52f2f',D='#4a5470',C='#f6ecd2',Y='#ffc62e';
 DEF.scooter={metal:'#e3e8f5',rot:-2,w:1.4,mg:2.2,edge:'#f4e6e2',bar:'#7d2422',bars:[{d:'M55 23L70 26',r:1.6},{d:'M61 24L58 15',r:1}],cells:[
  {d:o(23,77,11.5),c:D,s:D},{d:o(23,77,4.6),c:C,s:C},{d:o(82,77,11.5),c:D,s:D},{d:o(82,77,4.6),c:C,s:C},
- {d:'M51 12C52 8.500 61 8 63 10.500C63 14 60 16.500 57 16.500C53.500 16.500 51 15 51 12z',c:C,s:'-'},
+ {d:'M52.500 13C53.300 10.300 60 10 61.500 12C61.500 14.800 59.300 16.500 57 16.500C54.500 16.500 52.500 15.300 52.500 13z',c:C,s:'-'},
  {d:'M3 50C8 44 16 43 24 43H43C41 51 40.500 59 42 66H67C68 54 65 41 61 28C63 23.500 70 23 73 26C77 40 82 49 90 57C87 62 79 59 74 64C71 67 70 71 70 76H37C36 68 31 64 23 64C16 64 12 67 10 71C4 68 2 58 3 50z',c:B,s:B},
  {d:'M38 69H70.500C70 72 70 74 70 77H38C38 74 38 72 38 69z',c:C,s:C},
  {d:'M68.500 71C70 63 76 60 82 60C89 60 95 64.500 96 72C92 67.500 88 66 82 66C76 66 72 67.500 68.500 71z',c:B,s:B},
@@ -54,4 +54,7 @@ for(const[id,b]of Object.entries(DEF)){let ps=b.cells.map(c=>{let p=[pts(c.d,b.r
   const cut=(g,keep)=>ps.map((p,i)=>{if(!keep(i))return[];if(b.cells[i].flat)return p;let q=p;for(let j=i+1;j<ps.length;j++)if(!b.cells[j].flat&&(keep(j)||b.cells[j].s===0))q=D(q,b.cells[j].c===null?off(ps[j],-.01):ps[j]);return D(off(q,-g/2),bars.length&&0?bars:[]);});
   const full=cut(b.w,()=>1),mini=cut(b.mg||2.6,i=>b.cells[i].s&&b.cells[i].s!=='-'&&!b.cells[i].flat);
   out[id]={metal:b.metal,...(b.coat?{coat:b.coat}:{}),edge:S(edge),line:S(full.reduce((a,p,i)=>b.cells[i].c===null||b.cells[i].flat?a:D(a,p),edge)),cells:b.cells.map((c,i)=>({c:c.c,...(c.on?{on:1}:{}),...(c.flat?{flat:1}:{}),p:c.c===null?[]:S(D(full[i],c.flat?ps.filter((_,j)=>j>i&&!b.cells[j].flat).reduce((a,p)=>U(a,off(p,b.w/2)),[]):[]))})).filter(c=>c.p.length),mini:[{c:b.edge,p:S(U(off(edge,id==='lily'?1.2:1.6),b.bk?b.bars.map(x=>off([pts(x.d,b.rot,1)],x.r*b.bk+2.2,C.JoinType.jtRound,C.EndType.etOpenRound)).reduce(U,[]):[]))},...(b.bars.length?[{c:b.bar||'#7a4029',p:S(b.bars.map(x=>off([pts(x.d,b.rot,1)],x.r*(b.bk||1)+.6,C.JoinType.jtRound,C.EndType.etOpenRound)).reduce(U,[]))}]:[]),...b.cells.map((c,i)=>({c:c.s,p:S(mini[i])})).filter(c=>c.p.length)]};}
-fs.writeFileSync(require('path').join(__dirname,'../web/badge3d/pin-data.js'),'// 琺瑯徽章的形狀（由形狀切割產生，不要手改）：edge 金屬外框、cells 色塊、mini 暱稱旁的平面小圖\nexport const PINS='+JSON.stringify(out)+`;\nconst D=p=>p.map(r=>'M'+r.map(v=>v.join(' ')).join('L')+'z').join('');\nexport const pinSvg=(id,s)=>\`<svg viewBox="1 1 98 98" width="\${s}" height="\${s}" style="display:block">\${PINS[id].mini.map(c=>\`<path fill="\${c.c}" fill-rule="evenodd" d="\${D(c.p)}"/>\`).join('')}</svg>\`;\n`);
+// 小圖超出畫布的（外框會被切平）改用剛好放得下的正方形範圍
+for(const b of Object.values(out)){const v=b.mini.flatMap(c=>c.p.flat()),x=v.map(q=>q[0]),y=v.map(q=>q[1]),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);
+  if(x0<1||y0<1||x1>99||y1>99){const n=Math.max(x1-x0,y1-y0)+1;b.vb=[(x0+x1-n)/2,(y0+y1-n)/2,n,n].map(q=>+q.toFixed(1)).join(' ');}}
+fs.writeFileSync(require('path').join(__dirname,'../web/badge3d/pin-data.js'),'// 琺瑯徽章的形狀（由形狀切割產生，不要手改）：edge 金屬外框、cells 色塊、mini 暱稱旁的平面小圖\nexport const PINS='+JSON.stringify(out)+`;\nconst D=p=>p.map(r=>'M'+r.map(v=>v.join(' ')).join('L')+'z').join('');\nexport const pinSvg=(id,s)=>\`<svg viewBox="\${PINS[id].vb||'1 1 98 98'}" width="\${s}" height="\${s}" style="display:block">\${PINS[id].mini.map(c=>\`<path fill="\${c.c}" fill-rule="evenodd" d="\${D(c.p)}"/>\`).join('')}</svg>\`;\n`);
