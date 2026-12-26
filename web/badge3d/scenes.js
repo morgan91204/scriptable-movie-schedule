@@ -105,4 +105,27 @@ function ama(){
     c.lineWidth=.07*k*S/2;for(const y of[.74,-.56]){c.beginPath();c.moveTo(0,Y(y*k-.03));c.lineTo(S,Y(y*k-.03));c.stroke();}c.restore();}),
     talk:1,beads:[[-.185,.085,.06,.06,1,1],[.345,-.165,.06,.05,1,1]]};}
 
-export const SCENES={ghost,love,top,ama};
+// —— 1 月徽章的三個候選（只放一樣東西；選定後只留一個）——
+/** 玉蘭花：兩朵串在一起，別在衣襟上的那種。花苞細長、收攏，只露三片花瓣 */
+function magnolia(){
+  const g=new T.Group(),white=C('#fffdf2'),shadow=C('#a9c4bd'),root=C('#cfe6a6');
+  const bud=(bx,by,rot,L)=>{const c=Math.cos(rot),s=Math.sin(rot),put=(x,y,z)=>[bx+x*c-y*s,by+x*s+y*c,z];
+    const wd=(v,w)=>w*Math.pow(Math.sin(Math.PI*Math.pow(Math.min(1,v*.99+.008),.78)),.8);
+    // 每一瓣：[往左右偏, 長度, 寬, 高度, 尾端往外翹]
+    for(const[dx,l,w,z,cv]of[[-.085,.80,.125,.045,-.13],[.085,.80,.125,.05,.13],[0,1,.135,.10,0]])
+      g.add(mesh(surf((u,v)=>{const a=u*2-1,b=Math.sin(Math.PI*Math.min(1,v*1.05));return put(dx*b+a*wd(v,w)+cv*Math.pow(v,3),-v*L*l,z+.075*Math.sqrt(Math.max(0,1-a*a))*b+.005);},30,70,(u,v)=>{const a=u*2-1;return root.clone().lerp(white,ss(.0,.24,v)).lerp(shadow,Math.max(0,.75*Math.pow(Math.abs(a),3)+(z<.09?.22:0)));}),tint({roughness:.38,clearcoat:.5,metalness:0,envMapIntensity:.6})));};
+  bud(-.1,.3,-.3,.98);bud(.1,.3,.3,.98);
+  const w=[[-.1,.3,.12],[-.055,.4,.12],[.03,.47,.12],[.085,.55,.12],[.06,.63,.12],[0,.655,.12],[-.06,.63,.12],[-.085,.55,.135],[-.03,.47,.15],[.055,.4,.13],[.1,.3,.12]];
+  g.add(mesh(tube(w,.02,200),mat('#e6ecfa',{metalness:.95,roughness:.2,envMapIntensity:1})));
+  return{g,on:'#ffd873',floor:ground(['#1a8b84','#043036'],c=>{c.save();c.filter='blur(20px)';c.strokeStyle='rgba(0,18,24,.55)';c.lineCap='round';c.lineWidth=92;for(const d of[-1,1]){c.beginPath();c.moveTo(X(d*.14+.05),Y(.15));c.lineTo(X(d*.34+.05),Y(-.5));c.stroke();}c.restore();}),beads:[[-.1,.31,.15,.058,1,1],[.1,.31,.15,.058,1,1]]};}
+/** 轉盤電話：整枚就是撥號盤 */
+function dial(){
+  const g=new T.Group(),R0=.69,sh=new T.Shape();sh.absarc(0,0,R0,0,Math.PI*2);const N=10,A=i=>Math.PI*.36+i*Math.PI/6,H=[];for(let i=0;i<N;i++){const h=new T.Path(),x=.505*Math.cos(A(i)),y=.505*Math.sin(A(i));h.absarc(x,y,.107,0,Math.PI*2,true);sh.holes.push(h);H.push([x,y]);}
+  const cap=surf((u,v)=>{const a=v*Math.PI*2,r=u*.245;return[r*Math.cos(a),r*Math.sin(a),.125+.03*Math.sqrt(1-u*u)];},24,96);
+  const rim=new T.TorusGeometry(.255,.02,16,120);rim.translate(0,0,.128);
+  const B=-.62,p=(r,a)=>[r*Math.cos(a),r*Math.sin(a)],tip=.655,w=.05,ux=Math.cos(B),uy=Math.sin(B),o=[[.92*ux-w*1.25*uy,.92*uy+w*1.25*ux]];for(let i=0;i<=14;i++){const a=B+Math.PI/2+i/14*Math.PI;o.push([tip*ux+w*Math.cos(a),tip*uy+w*Math.sin(a)]);}o.push([.92*ux+w*1.25*uy,.92*uy-w*1.25*ux]);
+  const hook=slab(poly(o),.12,.07,.022);
+  g.add(mesh(slab(sh,.05,.08,.018),mat('#eef0fb',{roughness:.3,clearcoat:1,metalness:0,envMapIntensity:.75})),mesh(cap,mat('#0e7a80',{roughness:.3,clearcoat:.8})),mesh(rim,mat('#e6ecfa',{metalness:.95,roughness:.2,envMapIntensity:1})),mesh(hook,mat('#f2f5ff',{metalness:.55,roughness:.22,clearcoat:1,envMapIntensity:1.1})));
+  return{g,on:'#ffcf52',floor:ground(['#0a565e','#04343b']),beads:[[...H[2],.05,.105,1,1],[...H[3],.05,.105,1,1]]};}
+
+export const SCENES={ghost,love,top,ama,magnolia,dial};
