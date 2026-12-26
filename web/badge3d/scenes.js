@@ -120,9 +120,9 @@ function magnolia(){
     };
   // [底部往外的角度, 往外彎多少, 長, 半寬, 高度, 鼓多少, 暗多少]，後面的先畫
   const heart=[[-.07,.10,.985,.10,.03,.05,.22],[.045,-.05,1,.112,.06,.065,0,0,1]];
-    flower(.12,-.22,Math.PI+.42,.98,.03,1,[[.27,.42,.84,.045,0,.025,.24],...heart,[-.42,-.98,.93,.047,.10,.035,0,.5],[.50,.66,.88,.066,.10,.04,0,-.25]]);
+    flower(.12,-.22,Math.PI+.42,.98,.03,1,[[.27,.42,.84,.045,0,.025,.24],...heart,[-.42,-.98,.93,.037,.10,.035,0,.5],[.50,.66,.88,.066,.10,.04,0,-.25]]);
     stem.push(tube([[.105,-.19,.09],[.16,-.31,.09],[.22,-.45,.09],[.33,-.62,.08],[.47,-.77,.07]],.042,80),tube([[.2,-.42,.09],[.14,-.455,.1],[.09,-.44,.11],[.065,-.40,.11]],.024,30),tube([[.3,-.57,.09],[.37,-.565,.1],[.42,-.525,.11],[.44,-.48,.11]],.024,30));
   const beads=[[.022,-.315,.12,.105,.42,1.05,.42],[.472,-.38,.12,.105,.42,1.05,-.2]];
   g.add(mesh(mergeGeometries(stem),mat('#5f9a57',{roughness:.45,clearcoat:.4})),mesh(mergeGeometries(node),mat('#8fbd72',{roughness:.5})));
-  return{g,bud:1,on:'#ffd873',floor:ground(['#1a8b84','#043036'],c=>{c.save();c.filter='blur(24px)';c.strokeStyle='rgba(0,18,24,.45)';c.lineCap='round';c.lineWidth=90;for(const[x,y,p,q]of[[.14,-.25,-.2,.5]]){c.beginPath();c.moveTo(X(x+.05),Y(y));c.lineTo(X(p+.05),Y(q));c.stroke();}c.restore();}),beads};}
+  return{g,bud:1,on:'#ffe9a8',floor:ground(['#1a8b84','#043036'],c=>{c.save();c.filter='blur(24px)';c.strokeStyle='rgba(0,18,24,.45)';c.lineCap='round';c.lineWidth=90;for(const[x,y,p,q]of[[.14,-.25,-.2,.5]]){c.beginPath();c.moveTo(X(x+.05),Y(y));c.lineTo(X(p+.05),Y(q));c.stroke();}c.restore();}),beads};}
 export const SCENES={ghost,love,top,ama,magnolia};
