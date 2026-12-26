@@ -129,19 +129,24 @@ function magnolia(){
 function radio(){
   const g=new T.Group(),box=new T.Group();
   const rr=(w,h,r,x=0,y=0)=>{const s=new T.Shape(),a=x-w/2,b=x+w/2,c=y-h/2,d=y+h/2;s.moveTo(a+r,c);s.lineTo(b-r,c);s.absarc(b-r,c+r,r,-Math.PI/2,0);s.lineTo(b,d-r);s.absarc(b-r,d-r,r,0,Math.PI/2);s.lineTo(a+r,d);s.absarc(a+r,d-r,r,Math.PI/2,Math.PI);s.lineTo(a,c+r);s.absarc(a+r,c+r,r,Math.PI,Math.PI*1.5);return s;};
-  const steel=mat('#e6ecfa',{metalness:.95,roughness:.2,envMapIntensity:1}),cream=mat('#f4ead2',{roughness:.34,clearcoat:.9,metalness:0,envMapIntensity:.6}),dark=mat('#0c5a60',{roughness:.45,clearcoat:.5});
-  const cx=-.2,cy=-.215,R=.25,face=rr(1.12,.84,.2,0,-.11),hole=new T.Path();hole.absarc(cx,cy,R,0,Math.PI*2,true);face.holes.push(hole);const win=new T.Path();{const p=rr(.86,.13,.064,0,.155).getPoints(12).reverse();win.setFromPoints(p);}face.holes.push(win);
-  box.add(mesh(slab(face,.05,.17,.03),cream),mesh(slab(rr(1.06,.78,.18,0,-.11),.03,.06,.01),dark));
-  const rings=[];for(const r of[.05,.12,.19]){const t=new T.TorusGeometry(r,.018,12,90);t.translate(cx,cy,.135);rings.push(t);}
-  for(const r of[.256]){const t=new T.TorusGeometry(r,.017,14,110);t.translate(cx,cy,.235);rings.push(t);}
-  const K=[[.325,-.095],[.325,-.335]];for(const[x,y]of K){const t=new T.TorusGeometry(.088,.014,12,60);t.translate(x,y,.238);rings.push(t);}
-  rings.push(tube([[.16,.10,.14],[.16,.21,.14]],.014));
-  box.add(mesh(mergeGeometries(rings),steel));
+  const steel=mat('#e6ecfa',{metalness:.95,roughness:.2,envMapIntensity:1}),wood=(()=>{const n=512,c=document.createElement('canvas');c.width=c.height=n;const k=c.getContext('2d');k.fillStyle='#7a4526';k.fillRect(0,0,n,n);for(let i=0;i<70;i++){const y=i*7.6,a=.10+.16*Math.abs(Math.sin(i*2.7));k.strokeStyle=i%3?`rgba(48,20,8,${a})`:`rgba(214,140,84,${a*.8})`;k.lineWidth=1.2+2*Math.abs(Math.sin(i*1.3));k.beginPath();for(let x=0;x<=n;x+=16)k.lineTo(x,y+5*Math.sin(x*.012+i*.35)+3*Math.sin(x*.03+i));k.stroke();}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(.8,.8);t.offset.set(.5,.5);return mat('#ffffff',{map:t,roughness:.38,clearcoat:.9,metalness:0,envMapIntensity:.6});})();
+  const cream=mat('#f3e7cc',{roughness:.36,clearcoat:.8,metalness:0,envMapIntensity:.6}),glow=mat('#f0cf86',{roughness:.5,clearcoat:.6}),cloth=mat('#2a1a14',{roughness:.8}),ink=mat('#4a2a18',{roughness:.6}),red=mat('#b8322c',{roughness:.4});
+  const cx=-.2,cy=-.275,R=.195,hole=(s,p)=>{const h=new T.Path();h.setFromPoints(p.getPoints(16).reverse());s.holes.push(h);return s;},disc=(x,y,r)=>{const q=new T.Shape();q.absarc(x,y,r,0,Math.PI*2);return q;};
+  // 木殼（喇叭挖洞）→ 上半奶油色面板（調頻窗挖洞）→ 窗和喇叭都墊實底
+  box.add(mesh(slab(hole(rr(1.14,.84,.11,0,-.11),disc(cx,cy,R)),.05,.16,.03),wood),mesh(slab(hole(rr(1.02,.255,.06,0,.135),rr(.84,.12,.03,0,.135)),.235,.02,.01),cream),mesh(slab(rr(.9,.17,.03,0,.135),.20,.03,.004),glow),mesh(slab(disc(cx,cy,R+.02),.05,.10,.004),cloth));
+  const rings=[],tick=[],K=[[.32,-.155],[.32,-.385]];
+  for(const r of[.07,.135]){const t=new T.TorusGeometry(r,.0085,10,90);t.translate(cx,cy,.17);rings.push(t);}
+  {const t=new T.TorusGeometry(R+.004,.015,14,110);t.translate(cx,cy,.243);rings.push(t);}
+  rings.push(tube([[-.5,-.022,.243],[.5,-.022,.243]],.008));
+  for(let i=0;i<7;i++){const x=-.33+i*.11;tick.push(tube([[x,.115,.236],[x,i%3?.145:.165,.236]],.0055));}
+  // 旋鈕：一圈直紋的邊，面上一道刻線
+  for(const[x,y]of K){const p=[];for(let i=0;i<=240;i++){const a=i/240*Math.PI*2,q=.082+.0022*Math.sin(a*40);p.push([x+q*Math.cos(a),y+q*Math.sin(a)]);}rings.push(slab(poly(p),.24,.035,.004));tick.push(tube([[x+.012,y+.018,.334],[x+.03,y+.045,.318]],.0075));}
+  box.add(mesh(mergeGeometries(rings.map(q=>q.index?q.toNonIndexed():q)),steel),mesh(mergeGeometries(tick),ink),mesh(tube([[.1,.088,.245],[.1,.182,.245]],.009),red));
   // 天線
   const a=[.40,.30,.13],b=[-.17,.655,.13],m=q=>a.map((v,i)=>lerp(v,b[i],q)),tip=new T.SphereGeometry(.034,20,16);tip.translate(...b);const base=new T.SphereGeometry(.05,20,16);base.translate(...a);
   box.add(mesh(mergeGeometries([tube([a,m(.5)],.021),tube([m(.45),b],.014),tip,base]),steel));
   box.rotation.z=.07;box.updateMatrixWorld(true);g.add(box);
   const c=Math.cos(.07),s=Math.sin(.07);
-  return{g,on:'#ffd873',floor:ground(['#1a8b84','#043036'],k=>{k.save();k.filter='blur(26px)';k.fillStyle='rgba(0,18,24,.55)';k.fillRect(X(-.48),Y(.2),X(.62)-X(-.48),Y(-.58)-Y(.2));k.restore();}),beads:K.map(([x,y])=>[x*c-y*s,x*s+y*c,.245,.078,1,1])};}
+  return{g,on:'#ffd873',floor:ground(['#1a8b84','#043036'],k=>{k.save();k.filter='blur(26px)';k.fillStyle='rgba(0,18,24,.55)';k.fillRect(X(-.48),Y(.2),X(.62)-X(-.48),Y(-.58)-Y(.2));k.restore();}),beads:K.map(([x,y])=>[x*c-y*s,x*s+y*c,.285,.062,1,1])};}
 
 export const SCENES={ghost,love,top,ama,magnolia,radio};
