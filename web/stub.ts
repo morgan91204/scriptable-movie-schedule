@@ -16,7 +16,7 @@ type TO = { w?: number; col?: Fill; al?: "left" | "center" | "right"; ls?: numbe
 type Seg = [string, number, TO?];
 
 // ── 基本工具 ──
-const setFont = (c: C, size: number, o: TO) => { c.font = `${o.w || 400} ${size}px ${o.serif ? 'Georgia,"Times New Roman",serif' : FONT}`; };
+const setFont = (c: C, size: number, o: TO) => { c.font = `${o.w || 400} ${size}px ${o.serif ? '"Times New Roman",Times,serif' : FONT}`; };
 function widthOf(c: C, s: string, size: number, o: TO = {}): number {
   if (!s) return 0;
   setFont(c, size, o);
