@@ -125,4 +125,23 @@ function magnolia(){
   const beads=[[.022,-.315,.12,.105,.42,1.05,.42],[.472,-.38,.12,.105,.42,1.05,-.2]];
   g.add(mesh(mergeGeometries(stem),mat('#5f9a57',{roughness:.45,clearcoat:.4})),mesh(mergeGeometries(node),mat('#8fbd72',{roughness:.5})));
   return{g,bud:1,on:'#ffe9a8',floor:ground(['#1a8b84','#043036'],c=>{c.save();c.filter='blur(24px)';c.strokeStyle='rgba(0,18,24,.45)';c.lineCap='round';c.lineWidth=90;for(const[x,y,p,q]of[[.14,-.25,-.2,.5]]){c.beginPath();c.moveTo(X(x+.05),Y(y));c.lineTo(X(p+.05),Y(q));c.stroke();}c.restore();}),beads};}
-export const SCENES={ghost,love,top,ama,magnolia};
+/** 老收音機：喇叭、調頻窗、兩個旋鈕（就是珠子）、一支天線。整台微微斜放 */
+function radio(){
+  const g=new T.Group(),box=new T.Group();
+  const rr=(w,h,r,x=0,y=0)=>{const s=new T.Shape(),a=x-w/2,b=x+w/2,c=y-h/2,d=y+h/2;s.moveTo(a+r,c);s.lineTo(b-r,c);s.absarc(b-r,c+r,r,-Math.PI/2,0);s.lineTo(b,d-r);s.absarc(b-r,d-r,r,0,Math.PI/2);s.lineTo(a+r,d);s.absarc(a+r,d-r,r,Math.PI/2,Math.PI);s.lineTo(a,c+r);s.absarc(a+r,c+r,r,Math.PI,Math.PI*1.5);return s;};
+  const steel=mat('#e6ecfa',{metalness:.95,roughness:.2,envMapIntensity:1}),cream=mat('#f4ead2',{roughness:.34,clearcoat:.9,metalness:0,envMapIntensity:.6}),dark=mat('#0c5a60',{roughness:.45,clearcoat:.5});
+  const cx=-.2,cy=-.215,R=.25,face=rr(1.12,.84,.2,0,-.11),hole=new T.Path();hole.absarc(cx,cy,R,0,Math.PI*2,true);face.holes.push(hole);const win=new T.Path();{const p=rr(.86,.13,.064,0,.155).getPoints(12).reverse();win.setFromPoints(p);}face.holes.push(win);
+  box.add(mesh(slab(face,.05,.17,.03),cream),mesh(slab(rr(1.06,.78,.18,0,-.11),.03,.06,.01),dark));
+  const rings=[];for(const r of[.05,.12,.19]){const t=new T.TorusGeometry(r,.018,12,90);t.translate(cx,cy,.135);rings.push(t);}
+  for(const r of[.256]){const t=new T.TorusGeometry(r,.017,14,110);t.translate(cx,cy,.235);rings.push(t);}
+  const K=[[.325,-.095],[.325,-.335]];for(const[x,y]of K){const t=new T.TorusGeometry(.088,.014,12,60);t.translate(x,y,.238);rings.push(t);}
+  rings.push(tube([[.16,.10,.14],[.16,.21,.14]],.014));
+  box.add(mesh(mergeGeometries(rings),steel));
+  // 天線
+  const a=[.40,.30,.13],b=[-.17,.655,.13],m=q=>a.map((v,i)=>lerp(v,b[i],q)),tip=new T.SphereGeometry(.034,20,16);tip.translate(...b);const base=new T.SphereGeometry(.05,20,16);base.translate(...a);
+  box.add(mesh(mergeGeometries([tube([a,m(.5)],.021),tube([m(.45),b],.014),tip,base]),steel));
+  box.rotation.z=.07;box.updateMatrixWorld(true);g.add(box);
+  const c=Math.cos(.07),s=Math.sin(.07);
+  return{g,on:'#ffd873',floor:ground(['#1a8b84','#043036'],k=>{k.save();k.filter='blur(26px)';k.fillStyle='rgba(0,18,24,.55)';k.fillRect(X(-.48),Y(.2),X(.62)-X(-.48),Y(-.58)-Y(.2));k.restore();}),beads:K.map(([x,y])=>[x*c-y*s,x*s+y*c,.245,.078,1,1])};}
+
+export const SCENES={ghost,love,top,ama,magnolia,radio};
