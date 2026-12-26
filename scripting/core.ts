@@ -910,7 +910,7 @@ export const OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scrip
 export const SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
 /** 伺服器認出官網來源的片是哪一部（tools/tw.mjs）：t = App 裡用的片名、rel = 上映日、id = IMDb 編號、n = 英文片名、y = 推出年份、p = TMDB 海報 */
 interface OfficialIdent { t?: string; rel?: string; id?: string; n?: string; y?: number; p?: string; g?: number[]; o?: string; dr?: string; ca?: string; tm?: number /* TMDB 的電影編號 */; m?: number /* TMDB 評分 */; mn?: number /* 幾人評 */; d?: string /* 片名後面的活動字樣：QA、大師講堂、搶先場… */ }
-interface OfficialData { updated: number; cinemas: Record<string, MultiDay>; ident?: Record<string, OfficialIdent> }
+interface OfficialData { updated: number; cinemas: Record<string, MultiDay & { read?: number /* 真的讀到的時間（沿用上一份的不更新） */ }>; ident?: Record<string, OfficialIdent> }
 // 官網來源的片、伺服器已經認出 IMDb 編號的：片名鍵 → 認定。這部片在上映中、歷年資料裡都查不到時（還沒上映、只有這間戲院在演），評分和海報照這個編號來，不用片名猜
 const officialIdents: Record<string, OfficialIdent> = {};
 // GitHub 的免費排程常常隔好幾個小時才跑一次（寫每小時也一樣），所以過期時間抓寬：
@@ -1306,7 +1306,7 @@ function mergeChain(movies: Movie[], extra: Movie[]): Movie[] {
 const multiCache: Record<string, MultiDay> = {};
 /** 直接讀影城官網（不經過伺服器資料；伺服器產生資料時也用這個） */
 export async function multiDayLive(c: Cinema): Promise<MultiDay> {
-  if (c.source === "eslite") return parse<MultiDay>("parseEslite", await getText(c.url));
+  if (c.source === "eslite") return esliteCinema(c).catch(() => multiFromAt(ESLITE_AT, "誠品電影院", 5, "誠品官網暫時讀不到")); // 2026-12-16 起官網要先過 Cloudflare 的真人驗證（403），不繞過：改用開眼上誠品的場次（今天起 5 天）
   if (c.source === "spot-hs") return parse<MultiDay>("parseSpotHs", await getText(c.url));
   if (c.source === "lux") return luxCinema().catch(() => luxFromAt()); // 官網只接受台灣的連線（伺服器在國外、讀不到）：改用開眼電影網上樂聲的場次
   if (c.source === "nwac") return nwacCinema();
@@ -1465,15 +1465,25 @@ async function broadwayCinema(theater: string): Promise<MultiDay> {
 const LUX_HALL: Record<string, string> = { XL: "XL 巨幕廳（800 席）", L: "L 大廳（218 席）" };
 /** 樂聲影城在開眼電影網的代號（官網擋海外連線時的備用來源；伺服器也用它） */
 export const LUX_AT: [string, string] = ["t02b03", "a02"];
-/** 樂聲的場次改從開眼讀：今天起三天（開眼每天一頁）。廳別沒有官網細，但片名、時間是一樣的 */
-async function luxFromAt(): Promise<MultiDay> {
-  const c = atCinema(LUX_AT[0], LUX_AT[1], "樂聲影城", "");
+/** 誠品電影院在開眼電影網的代號（官網讀不到時的備用來源） */
+export const ESLITE_AT: [string, string] = ["t02a08", "a02"];
+/** 官網讀不到時改從開眼讀：今天起 n 天（開眼每天一頁）。廳別、版本沒有官網細，但片名、時間是一樣的 */
+async function multiFromAt(at: [string, string], name: string, n: number, why: string): Promise<MultiDay> {
+  const c = atCinema(at[0], at[1], name, "");
   const today = todayTPE();
   const schedules: Record<string, Movie[]> = {};
-  const days = await Promise.all([undefined, addDays(today, 1), addDays(today, 2)].map((d) => atDay(c, d).catch(() => null)));
+  const days = await Promise.all(Array.from({ length: n }, (_, i) => atDay(c, i ? addDays(today, i) : undefined).catch(() => null)));
   for (const d of days) if (d && d.date && d.date >= today && d.movies.length) schedules[d.date] = d.movies;
-  if (!Object.keys(schedules).length) throw new Error("樂聲的場次暫時讀不到（官網只接受台灣的連線，開眼也沒有資料）");
-  return { schedules, notice: "場次來自開眼電影網（樂聲官網只接受台灣的連線）" };
+  if (!Object.keys(schedules).length) throw new Error(`${name}的場次暫時讀不到（${why}，開眼也沒有資料）`);
+  return { schedules, notice: `場次來自開眼電影網（${why}）` };
+}
+const luxFromAt = () => multiFromAt(LUX_AT, "樂聲影城", 3, "樂聲官網只接受台灣的連線");
+/** 誠品官網：讀到的頁面沒有今天以後的場次（擋機房時回的頁、版面改了）也當成讀不到 */
+async function esliteCinema(c: Cinema): Promise<MultiDay> {
+  const r = await parse<MultiDay>("parseEslite", await getText(c.url));
+  const today = todayTPE();
+  if (!Object.keys(r.schedules).some((d) => d >= today)) throw new Error("誠品官網沒有今天以後的場次");
+  return r;
 }
 async function luxCinema(): Promise<MultiDay> {
   const base = "https://www.luxcinema.com.tw/web/";

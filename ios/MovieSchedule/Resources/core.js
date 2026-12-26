@@ -29,6 +29,7 @@
     COMMUNITY_MIN: () => COMMUNITY_MIN,
     COMMUNITY_SUMMARY_URL: () => COMMUNITY_SUMMARY_URL,
     DATA_FLOWS: () => DATA_FLOWS,
+    ESLITE_AT: () => ESLITE_AT,
     EXTRA: () => EXTRA,
     FEEDBACK_CATS: () => FEEDBACK_CATS,
     FEEDBACK_MAX: () => FEEDBACK_MAX,
@@ -2369,7 +2370,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var multiCache = {};
   async function multiDayLive(c) {
-    if (c.source === "eslite") return parse("parseEslite", await getText(c.url));
+    if (c.source === "eslite") return esliteCinema(c).catch(() => multiFromAt(ESLITE_AT, "誠品電影院", 5, "誠品官網暫時讀不到"));
     if (c.source === "spot-hs") return parse("parseSpotHs", await getText(c.url));
     if (c.source === "lux") return luxCinema().catch(() => luxFromAt());
     if (c.source === "nwac") return nwacCinema();
@@ -2515,14 +2516,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var LUX_HALL = { XL: "XL 巨幕廳（800 席）", L: "L 大廳（218 席）" };
   var LUX_AT = ["t02b03", "a02"];
-  async function luxFromAt() {
-    const c = atCinema(LUX_AT[0], LUX_AT[1], "樂聲影城", "");
+  var ESLITE_AT = ["t02a08", "a02"];
+  async function multiFromAt(at, name, n, why) {
+    const c = atCinema(at[0], at[1], name, "");
     const today = todayTPE();
     const schedules = {};
-    const days = await Promise.all([void 0, addDays(today, 1), addDays(today, 2)].map((d) => atDay(c, d).catch(() => null)));
+    const days = await Promise.all(Array.from({ length: n }, (_, i) => atDay(c, i ? addDays(today, i) : void 0).catch(() => null)));
     for (const d of days) if (d && d.date && d.date >= today && d.movies.length) schedules[d.date] = d.movies;
-    if (!Object.keys(schedules).length) throw new Error("樂聲的場次暫時讀不到（官網只接受台灣的連線，開眼也沒有資料）");
-    return { schedules, notice: "場次來自開眼電影網（樂聲官網只接受台灣的連線）" };
+    if (!Object.keys(schedules).length) throw new Error(`${name}的場次暫時讀不到（${why}，開眼也沒有資料）`);
+    return { schedules, notice: `場次來自開眼電影網（${why}）` };
+  }
+  var luxFromAt = () => multiFromAt(LUX_AT, "樂聲影城", 3, "樂聲官網只接受台灣的連線");
+  async function esliteCinema(c) {
+    const r = await parse("parseEslite", await getText(c.url));
+    const today = todayTPE();
+    if (!Object.keys(r.schedules).some((d) => d >= today)) throw new Error("誠品官網沒有今天以後的場次");
+    return r;
   }
   async function luxCinema() {
     const base = "https://www.luxcinema.com.tw/web/";
@@ -8829,7 +8838,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.26-1330",
+    version: "2026.12.26-1836",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

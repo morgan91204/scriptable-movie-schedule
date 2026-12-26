@@ -4,9 +4,10 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-26",
+    id: "2026-12-26b",
     date: "2026/12/26",
     items: [
+      { kind: "better", text: "修正：誠品電影院的場次從 12/16 起沒有更新。誠品官網目前讀不到，先改用開眼電影網的場次，看得到今天起 5 天" },
       { kind: "better", text: "觀影紀念票全部重新排版：每一款的重點更大更清楚，間距也整理過。美麗華、in89、新光、台鋁、樂聲和通用款改得最多" },
       { kind: "better", text: "修正：片名、影廳名稱很長時，紀念票上的字會疊在一起或被切掉。現在片名會完整印出來，沒填的影廳、座位、時間也不會留下空格" },
     ],

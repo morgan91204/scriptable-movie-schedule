@@ -34,7 +34,7 @@ core.setPlatform({
     const lux = /luxcinema\.com\.tw\/web\/2020(?:\.php\?type=ShowTimes|-movie_item\.php\?film_id=(\d+))/.exec(url);
     if (lux && process.env.MAC_DIR) { try { return { status: 200, body: fs.readFileSync(`${process.env.MAC_DIR}/lux-${lux[1] || 0}.html`, "utf8") }; } catch (_) {} }
     if (!/eslite\.com|luxcinema\.com\.tw/.test(url)) return viaFetch(url, headers);
-    try { const r = await viaFetch(url, headers); if (r.status === 200) return r; } catch (_) {}
+    try { const r = await viaFetch(url, headers); if (r.status === 200 || /Just a moment|challenges\.cloudflare\.com/.test(r.body)) return r; } catch (_) {} // 跳出真人驗證就停，不換方式再試
     return viaCurl(url, { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", "Accept-Language": "zh-TW,zh;q=0.9", ...(headers || {}) });
   },
   runInWebView: async (body) => new Function("DOMParser", body)(DOMParser),
@@ -116,10 +116,13 @@ let got = 0;
 for (const c of core.EXTRA) {
   try {
     const d = c.source === "tfai" ? tfaiMac() : await core.multiDayLive(c);
-    if (d && d.schedules && Object.keys(d.schedules).some((x) => x >= today)) { official[c.id] = d; got++; continue; }
+    if (d && d.schedules && Object.keys(d.schedules).some((x) => x >= today)) { official[c.id] = { ...d, read: Date.now() }; got++; if (/^場次來自開眼/.test(d.notice || "")) console.log(`官網來源改用開眼：${c.name}`); continue; }
   } catch (e) { console.log(`官網來源讀不到：${c.name}（${(e && e.message) || e}）`); }
   const old = prevOfficial?.cinemas?.[c.id];
-  if (old && Object.keys(old.schedules || {}).some((x) => x >= today)) official[c.id] = old;
+  // 沿用最多 26 小時（跟 mac.mjs 的 ST_STALE 一樣）：2026-12 誠品讀不到，十天前的場次因為還有一場在未來就一直被當成有效。
+  // 國家影視聽中心手機不能自己讀、節目一次公布一兩個月，照舊沿用
+  const read = old?.read || prevOfficial?.updated || 0;
+  if (old && (c.source === "tfai" || Date.now() - read < 26 * 3600e3) && Object.keys(old.schedules || {}).some((x) => x >= today)) official[c.id] = { ...old, read };
 }
 // ── 官網來源的片是哪一部 ──
 // 誠品這類官網會同時給中文片名、英文片名和片長，比只有片名的來源更好認：

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.26-1330
+// @movie-schedule-app 電影行程 v2026.12.26-1836
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3713,9 +3713,10 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-26",
+    id: "2026-12-26b",
     date: "2026/12/26",
     items: [
+      { kind: "better", text: "修正：誠品電影院的場次從 12/16 起沒有更新。誠品官網目前讀不到，先改用開眼電影網的場次，看得到今天起 5 天" },
       { kind: "better", text: "觀影紀念票全部重新排版：每一款的重點更大更清楚，間距也整理過。美麗華、in89、新光、台鋁、樂聲和通用款改得最多" },
       { kind: "better", text: "修正：片名、影廳名稱很長時，紀念票上的字會疊在一起或被切掉。現在片名會完整印出來，沒填的影廳、座位、時間也不會留下空格" }
     ]
