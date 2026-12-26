@@ -1,10 +1,13 @@
-// 每月主題和當月限定徽章（使用者定的，2026-12）：一個月一個主題，當月為 2 部符合的片各寫一則貼文就有，過了月底拿不到。
+// 每月主題和當月限定徽章（使用者定的，2026-12）：一個月一個主題，當月為 2 部（歷史不忘是 3 部，見 NEED）符合的片各寫一則貼文就有，過了月底拿不到。
 // 主題的名稱、圖案在 src/badge.ts 的 THEMES（代號、順序要一樣，改一邊要改另一邊）；哪些片算由資料流程排（tools/month.mjs → data 分支的 theme-<代號>.json）。
 //   month_got：誰拿到哪個月的。當月內刪了貼文就收回；過了月底就固定留著（補不回來，所以不收）。f = 讓他拿到的兩部片（雙片票用）
 //   month_set：管理員換過主題的月份（只能換還沒開始的）
 const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
-export const MONTH_FROM = "2027-01", MONTH_NEED = 2;
-const THEMES = [["start", "新年頭兩部"], ["joy", "賀歲團圓"], ["top", "高分補課"], ["anim", "畫出來的世界"], ["home", "跟家人看"], ["love", "談戀愛"], ["act", "夏天的大銀幕"], ["ghost", "農曆七月"], ["old", "老片重看"], ["real", "真人真事"], ["tw", "台灣與影展"], ["year", "年度補課"]];
+export const MONTH_FROM = "2027-01";
+/** 要寫幾部（src/badge.ts 的 THEMES 也寫了 need，改一邊要改另一邊） */
+const NEED = { hist: 3 };
+export const monthNeed = (th) => NEED[th] || 2;
+const THEMES = [["start", "新年頭兩部"], ["hist", "歷史不忘"], ["top", "高分補課"], ["anim", "畫出來的世界"], ["home", "跟家人看"], ["love", "談戀愛"], ["act", "夏天的大銀幕"], ["ghost", "農曆七月"], ["old", "老片重看"], ["real", "真人真事"], ["tw", "台灣與影展"], ["year", "年度補課"], ["joy", "賀歲團圓"]]; // 前 12 個照順序是 1～12 月；後面的沒有固定月份，管理員可以換上去
 /** 片庫的片（場次、票房資料裡沒有的）不在名單上：看得出類別、年份的主題照建檔的資料判斷 */
 const FILM_RULE = { joy: [35, 10751], anim: [16], home: [10751], love: [10749], act: [28, 12], ghost: [27, 53], real: [99, 36] };
 const TPE = 8 * 3600e3;
@@ -40,13 +43,16 @@ async function themeList(hub, th) {
   try {
     const r = await fetch(`${hub.env.THEME_URL_TEST || RAW}theme-${th}.json`, { signal: AbortSignal.timeout(8000) }); // THEME_URL_TEST：只有本機測試時設
     const d = r.ok ? await r.json() : null;
-    if (d && Array.isArray(d.k)) return (mem[th] = { at: Date.now(), k: new Set(d.k), y: Object.fromEntries(Object.entries(d.y || {}).map(([y, l]) => [y, new Set(l)])) });
+    if (d && Array.isArray(d.k)) return (mem[th] = { at: Date.now(), k: new Set(d.k), t: Array.isArray(d.t) ? new Set(d.t) : null, y: Object.fromEntries(Object.entries(d.y || {}).map(([y, l]) => [y, new Set(l)])) });
   } catch (_) {}
   if (h) h.at = Date.now() - 3000e3; // 10 分鐘後再試
   return h || null;
 }
 /** 這部片符合這個月的主題嗎（start 不看片種，另外看觀影日期） */
 function fits(sql, list, th, m, k, title) {
+  // 有電影編號的名單（歷史不忘）：片庫建檔的片直接看編號，同名的別部片不算
+  const at = list.t && title ? rows(sql, "SELECT tmdb FROM films WHERE title = ?", title)[0] : null;
+  if (at) return list.t.has(Number(at.tmdb));
   const ks = [k, k.replace(/〔[^〕]*〕$/, ""), ...rows(sql, "SELECT k FROM key_fw WHERE t = ? LIMIT 5", k).map((r) => r.k)], y = m.slice(0, 4);
   if (ks.some((x) => list.k.has(x) || (list.y[y] && list.y[y].has(x)))) return true;
   const g = FILM_RULE[th];
@@ -87,9 +93,10 @@ export async function monthCount(hub, sql, uid, posts, viewsOf, now = Date.now()
     const hits = await monthHits(hub, sql, uid, posts, m, th, viewsOf);
     if (m === cur) mine = hits;
     if (!hits) continue;
-    if (hits.length >= MONTH_NEED) {
-      const f = hits.slice(0, MONTH_NEED);
-      sql.exec("INSERT INTO month_got (uid, m, th, f, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(uid, m) DO UPDATE SET f = excluded.f, at = excluded.at", uid, m, th, JSON.stringify(f), f[MONTH_NEED - 1].at);
+    const need = monthNeed(th);
+    if (hits.length >= need) {
+      const f = hits.slice(0, need);
+      sql.exec("INSERT INTO month_got (uid, m, th, f, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(uid, m) DO UPDATE SET f = excluded.f, at = excluded.at", uid, m, th, JSON.stringify(f), f[need - 1].at);
     } else if (m === cur && had) sql.exec("DELETE FROM month_got WHERE uid = ? AND m = ?", uid, m);
   }
   return mine;
@@ -98,7 +105,7 @@ export async function monthCount(hub, sql, uid, posts, viewsOf, now = Date.now()
 export function monthNow(sql, hits, now = Date.now()) {
   const cur = monthOf(now), m = cur < MONTH_FROM ? MONTH_FROM : cur, th = monthTheme(sql, m);
   if (cur < MONTH_FROM && monthAdd(cur, 1) !== MONTH_FROM) return null;
-  return { m, th, need: MONTH_NEED, ...(cur < MONTH_FROM ? { soon: 1 } : { left: Math.ceil((monthStart(monthAdd(m, 1)) - now) / 864e5) }), n: (hits || []).length, f: (hits || []).slice(0, 20).map((x) => ({ k: x.k, title: x.title })) };
+  return { m, th, need: monthNeed(th), ...(cur < MONTH_FROM ? { soon: 1 } : { left: Math.ceil((monthStart(monthAdd(m, 1)) - now) / 864e5) }), n: (hits || []).length, f: (hits || []).slice(0, 20).map((x) => ({ k: x.k, title: x.title })) };
 }
 /** 拿到過的每月限定（雙片票要的那兩部也帶上） */
 export const monthGot = (sql, uid) => rows(sql, "SELECT * FROM month_got WHERE uid = ? ORDER BY m", uid).map((r) => { let f = []; try { f = JSON.parse(r.f); } catch (_) {} return { id: monthId(r), at: r.at, f }; });
@@ -110,7 +117,7 @@ export async function monthTodo(hub, sql, uid, posts, viewsOf, now = Date.now())
   if (th !== "start" && !list) return [];
   const wrote = new Set((posts || []).filter((p) => p.at >= monthStart(m)).map((p) => p.k)), out = [];
   for (const e of rows(sql, "SELECT * FROM entries WHERE uid = ? AND priv = 0 ORDER BY CASE WHEN seen = '?' THEN '' ELSE seen END DESC, at DESC LIMIT 2000", uid)) {
-    if (out.length >= 20) break;
+    if (out.length >= 40) break;
     if (wrote.has(e.k)) continue;
     const v = seenIn(e, m, viewsOf);
     if (th === "start" ? !v : e.x || !fits(sql, list, th, m, e.k, e.title)) continue;
@@ -133,5 +140,5 @@ export function monthAdmin(sql, b, now = Date.now()) {
 export function monthPushLine(sql, now = Date.now()) {
   const d = new Date(now + TPE), thu = d.getUTCDate() - ((d.getUTCDay() + 3) % 7);
   const m = monthOf(now), th = monthTheme(sql, m);
-  return th && thu >= 1 && thu <= 7 ? `${Number(m.slice(5))} 月主題「${themeName(th)}」：寫 ${MONTH_NEED} 部拿限定徽章` : "";
+  return th && thu >= 1 && thu <= 7 ? `${Number(m.slice(5))} 月主題「${themeName(th)}」：寫 ${monthNeed(th)} 部拿限定徽章` : "";
 }

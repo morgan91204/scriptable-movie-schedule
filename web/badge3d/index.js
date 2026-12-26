@@ -20,7 +20,8 @@ async function drain(r){const gl=r.getContext(),f=gl.fenceSync&&gl.fenceSync(gl.
 /** 正面、剪影、光帶、珠子亮和不亮都畫過一次：該編譯的一次編譯完 */
 function prime(v,u,PL){u.clip(PL);u.real.visible=u.dark.visible=u.flash.visible=true;for(const q of PL)q.constant=9;for(const k of[0,9]){u.lit(k);v.r.render(v.s,v.cam);}}
 /** 收掉一枚；每一種材質組合的第一枚留著材質，編譯好的程式才不會跟著丟 */
-function drop(v,b,g){v.s.remove(g);const k=b.clap?'clap':'line',keep=!v.kept[k];v.kept[k]=1;g.userData.dispose(keep);}
+const kind=b=>b.clap?'clap':b.lily?'lily':'line';
+function drop(v,b,g){v.s.remove(g);const k=kind(b),keep=!v.kept[k];v.kept[k]=1;g.userData.dispose(keep);}
 const n=new T.Vector3(-.32,1,0).normalize(),neg=n.clone().negate();
 /** 背面刻字用思源黑體；最多等 1.5 秒，讀不到就用系統字 */
 async function font(b){try{
@@ -32,7 +33,7 @@ export async function warm(list){
   const bs=list.map(x=>look(x[0],x[1])).filter(Boolean);
   for(const b of bs)await font(b);
   await wait(50);const v=stage();if(!bs.length)bs.push(look('first'));
-  for(const b of bs){const k=b.clap?'clap':'line';if(v.kept[k])continue;await drain(v.r);await wait(50);if(v.host||V!==v)return;
+  for(const b of bs){const k=kind(b);if(v.kept[k])continue;await drain(v.r);await wait(50);if(v.host||V!==v)return;
     const g=badge(b);v.s.add(g);prime(v,g.userData,[n,neg,n,neg].map(x=>new T.Plane(x.clone(),0)));drop(v,b,g);}
 }
 /** host = 放畫布的框；o：id、date、lit 亮幾顆珠子、dark 還沒拿到的樣子、gone 3D 中斷時。回傳控制用的函式；這台裝置不支援 3D 就丟錯（呼叫的人改用照片） */
@@ -51,7 +52,13 @@ export async function open(host,o){
   const paint=()=>{const w=calm()||un||drag?0:Math.sin(env*.9)*.09;s.environmentRotation.set(0,calm()?0:Math.sin(env*.55)*.7,calm()?0:Math.sin(env*.4)*.25);g.rotation.set(tilt,a+w,0);g.scale.setScalar(sc);r.render(s,cam);
     const k=Math.floor((a+BACK/2)/BACK);if(k!==side){side=k;if(drag||(!un&&Math.abs(sp)>1))window.__tick&&window.__tick();}};
   function step(t){if(shut)return;raf=requestAnimationFrame(step);const dt=Math.max(0,Math.min((t-last)/1e3,.05));last=t;if(document.hidden)return;
-    if(un){un.t+=dt;const k=un.t,rise=ease(k/.8),y=1.35-2.7*ease((k-1)/.75),q=ease((k-1.55)/1.3);
+    if(un&&b.lily){un.t+=dt;const k=un.t,q=ease((k-1)/2.2),y=-1.35+2.7*q;
+      // 「歷史不忘」：不閃光、不旋轉。最後一顆花蕊亮起來，再從土地往上慢慢顯現（使用者定的）
+      g.position.y=0;sc=.96+.04*q;a=REST*q;tilt=.1*q;u.flash.visible=false;u.lit(k<.6?b.need-1:b.need);
+      PL[0].constant=-y;PL[1].constant=y;
+      if(k>2.6&&!un.c){un.c=1;un.text();}
+      if(k>3.4)end();}
+    else if(un){un.t+=dt;const k=un.t,rise=ease(k/.8),y=1.35-2.7*ease((k-1)/.75),q=ease((k-1.55)/1.3);
       g.position.y=(1-rise)*-.9;sc=.4+.6*rise+.1*Math.sin(Math.PI*Math.min(1,Math.max(0,(k-1.4)/1.2)));a=-BACK*2*(1-q)+REST*q;tilt=.1*q;
       // 最後一顆珠子先亮，才開始解鎖；光帶掃過的地方是徽章，下面還是剪影
       u.lit(k<.55?b.need-1:b.need,k<.55?1:1+.9*Math.sin(Math.PI*Math.min(1,(k-.55)/.4)));
@@ -85,7 +92,7 @@ export async function open(host,o){
     /** 開始畫（看徽章：轉一圈停在正面） */
     show(){paint();go();},
     /** 解鎖：剪影升起 → 最後一顆珠子亮 → 光帶由上往下掃 → 轉正。text = 該出現文字了、done = 播完 */
-    unlock(text,done){un={t:0,text,done};a=0;g.position.y=-.9;sc=.4;tilt=0;u.dark.visible=u.flash.visible=u.real.visible=true;u.lit(b.need-1);PL[0].constant=-1.4;PL[1].constant=1.4;PL[2].constant=-1.3;PL[3].constant=1.4;paint();go();},
+    unlock(text,done){un={t:0,text,done};a=0;g.position.y=-.9;sc=.4;tilt=0;u.dark.visible=u.flash.visible=u.real.visible=true;u.lit(b.need-1);PL[0].constant=-1.4;PL[1].constant=1.4;PL[2].constant=-1.3;PL[3].constant=1.4;if(b.lily){u.clip([PL[1],PL[0],PL[2],PL[3]]);g.position.y=0;sc=.96;PL[0].constant=1.35;PL[1].constant=-1.35;}paint();go();},
     skip:end,
     /** 飛回收藏盒之前：轉回正面 */
     face(){goal=near(a);if(Math.abs(Math.round((goal-REST)/BACK))%2)goal+=BACK;},

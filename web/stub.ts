@@ -1,6 +1,5 @@
 // 片刻・觀影紀念票：在這台裝置上用 canvas 畫，不經過伺服器。款式對照在 src/stub.ts、紀錄在 docs/stub-styles.md。
 // 每一款的座標單位是「設計稿的 px」，畫的時候整體放大 S 倍。
-import { STAMP } from "../src/badge";
 import { STUB_NOTE, STUB_NOTE_2, type StubSpec } from "../src/stub";
 type Img = HTMLImageElement | null;
 
@@ -825,8 +824,8 @@ const duo: Draw = (c, sp, im) => {
   // 徽章：跟畫面上同一個圖案（badge.ts 的外形和 path）
   const k = 1.62, bx = X + 2 * (w + 18), room = W - X - bx, sx = bx + (room - 84 * k) / 2 - 8 * k, sy = y + (h - 84 * k) / 2 - 8 * k;
   c.save(); c.translate(sx, sy); c.scale(k, k);
-  c.fillStyle = m.c; c.fill(new Path2D(STAMP));
-  c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 1.4; rrect(c, 17, 17, 66, 66, 2); c.stroke();
+  c.fillStyle = m.c; c.beginPath(); c.arc(50, 50, 43, 0, 7); c.fill();
+  c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 3; c.beginPath(); c.arc(50, 50, 41.5, 0, 7); c.stroke();
   c.save(); c.translate(29, 19); c.scale(1.75, 1.75); c.strokeStyle = "#fff"; c.lineWidth = 1.7; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(m.p)); c.restore();
   c.restore();
   tx(c, `${m.y}・${m.m}月`, sx + 50 * k, sy + 76 * k, 18, { w: 700, al: "center", ...T });

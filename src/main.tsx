@@ -35,7 +35,7 @@ const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault(
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
 import { firstLine, stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
-import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeDark, badgeOf, badgePic, badgeSq, isNight, badgeSvg, monthBadge, themeOf } from "./badge";
+import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeDark, badgeOf, badgePic, isNight, badgeSvg, monthBadge, themeNeed, themeOf } from "./badge";
 interface Pick {
   cinema: Cinema;
   address: string;
@@ -11671,10 +11671,10 @@ class App {
     const m = this.badgeMark(u);
     return m ? <span class="nm-b"><span>{esc(name)}</span><i>{m}</i></span> : esc(name);
   }
-  /** 收藏盒的一格：拿到的是徽章，沒拿到的只有外形和珠子。sq = 方形的（每月限定）；need = 0 不畫珠子；now = 這個月正在進行 */
-  badgeCell(o: { id?: string; key?: string; sq?: boolean; need?: number; n?: number; now?: boolean; name: string; sub?: string; bare?: boolean; tap?: () => unknown }): string {
-    const sq = o.id ? badgeSq(o.id) : !!o.sq, cls = "bx-s" + (o.id ? " got" : "");
-    const hole = <span class={"bx-h" + (sq ? " sq" : "") + (o.id ? " got" : "") + (o.now ? " now" : "")} data-bx={o.id || o.key || undefined}>{o.id ? badgePic(o.id) : badgeDark(sq, o.need || 0, o.n || 0)}</span>;
+  /** 收藏盒的一格：拿到的是徽章，沒拿到的只有外形和珠子。th = 每月限定的主題（m = 還沒揭曉的月份）；need = 0 不畫珠子；now = 這個月正在進行 */
+  badgeCell(o: { id?: string; key?: string; th?: string; need?: number; n?: number; now?: boolean; name: string; sub?: string; bare?: boolean; tap?: () => unknown }): string {
+    const cls = "bx-s" + (o.id ? " got" : "");
+    const hole = <span class={"bx-h" + (o.id ? " got" : "") + (o.now ? " now" : "")} data-bx={o.id || o.key || undefined}>{o.id ? badgePic(o.id) : badgeDark(o.th || "", o.need || 0, o.n || 0)}</span>;
     if (o.bare) return hole;
     const words = <><b>{esc(o.name)}</b>{o.sub ? <small>{esc(o.sub)}</small> : null}</>;
     return o.tap ? <button class={cls + " tap"} aria-label={`${o.name}${o.sub ? `，${o.sub}` : ""}${o.id ? "" : "，還沒拿到"}`} onTap={o.tap}>{hole}{words}</button> : <div class={cls}>{hole}{words}</div>;
@@ -11686,7 +11686,7 @@ class App {
     useEvent("badgeone");
     open({
       id: o.id, name: b.name, kind: o.kind, text: o.text || "", dark: !!o.dark, lit: o.n || 0, date: o.at ? new Date(o.at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/") : "",
-      pic: o.dark ? badgeDark(badgeSq(o.id), b.need, o.n || 0) : badgePic(o.id), btns: o.btns.map((x) => ({ t: x.t, f: () => { x.f(); this.redrawSoon().catch(() => undefined); } })),
+      pic: o.dark ? badgeDark((monthBadge(o.id) || { t: { id: "" } }).t.id, b.need, o.n || 0) : badgePic(o.id), btns: o.btns.map((x) => ({ t: x.t, f: () => { x.f(); this.redrawSoon().catch(() => undefined); } })),
     });
   }
   /** 常設的那一枚：拿到的看日期、換到什麼；沒拿到的看怎麼拿、還差幾部 */
@@ -11715,8 +11715,8 @@ class App {
         const m = `${y}-${String(i).padStart(2, "0")}`, g = got.find((x) => x.id.slice(1, 8) === m && badgeOf(x.id)), mon = d.mon && d.mon.m === m ? d.mon : null, t = mon && themeOf(mon.th);
         if (m < from) continue;
         if (g) { n++; cells.push(this.badgeCell({ id: g.id, name: badgeOf(g.id)!.name, sub: `${i} 月`, tap: () => this.monthShow(g) })); }
-        else if (mon && t) cells.push(this.badgeCell({ sq: true, need: mon.need, n: mon.n, now: !mon.soon, name: t.name, sub: mon.soon ? `${i}/1 開始` : `寫了 ${mon.n}／${mon.need} 部`, tap: () => this.monthOpen(mon) }));
-        else cells.push(this.badgeCell({ sq: true, name: `${i} 月`, sub: m < cur ? "已結束" : `${i}/1 揭曉主題` }));
+        else if (mon && t) cells.push(this.badgeCell({ th: mon.th, need: mon.need, n: mon.n, now: !mon.soon, name: t.name, sub: mon.soon ? `${i}/1 開始` : `寫了 ${mon.n}／${mon.need} 部`, tap: () => this.monthOpen(mon) }));
+        else cells.push(this.badgeCell({ th: "m", name: `${i} 月`, sub: m < cur ? "已結束" : `${i}/1 揭曉主題` }));
       }
       if (cells.length) out.push(<div class="bx"><div class="bx-f"><div class="bx-hd">{y} 年每月限定<span>{n ? `拿到 ${n} 枚` : ""}</span></div><div class="bx-g">{cells}</div></div></div>);
     }
@@ -11735,7 +11735,7 @@ class App {
     const last = mon ? months.find((g) => g.id.slice(1, 8) === mon.m) : months.slice().sort((a, b) => (a.id < b.id ? 1 : -1))[0];
     const cells = [
       ...BADGES.map((b) => (x.got.indexOf(b.id) >= 0 ? this.badgeCell({ bare: true, id: b.id, name: "" }) : this.badgeCell({ bare: true, need: b.need, n: b.id === "night" ? 0 : x.n, name: "" }))),
-      ...(last ? [this.badgeCell({ bare: true, id: last.id, name: "" })] : mon ? [this.badgeCell({ bare: true, sq: true, need: mon.need, n: mon.soon ? 0 : mon.n, name: "" })] : []),
+      ...(last ? [this.badgeCell({ bare: true, id: last.id, name: "" })] : mon ? [this.badgeCell({ bare: true, th: mon.th, need: mon.need, n: mon.soon ? 0 : mon.n, name: "" })] : []),
     ];
     return (
       <button class="bx mini tap" aria-label={`徽章收藏盒，${all.length ? `拿到 ${all.length} 枚` : "還沒拿到"}`} onTap={() => { useEvent("badge"); this.go(() => this.badgesView(), "讀取徽章…"); }}>
@@ -11904,7 +11904,7 @@ class App {
       <Page title={`${no} 月主題`} subtitle={t.name} onBack={() => this.back()}>
         <Section>
           <div class="bdg-c">
-            {on ? badgePic(`m${m.m}:${m.th}`) : badgeDark(true, m.need, m.n)}
+            {on ? badgePic(`m${m.m}:${m.th}`) : badgeDark(m.th, m.need, m.n)}
             <div>
               <b>{t.name}</b>
               <span>{t.how}，{no} 月寫 {m.need} 部</span>

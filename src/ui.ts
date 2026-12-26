@@ -1696,14 +1696,15 @@ button.fr:active{opacity:.6}
    中文字的筆畫在字框正中間，筆畫的中心量出來在基線上方約 0.35em；所以 --s 倍字高的圖示，底邊放在基線上方 (0.35 − s/2)em，圖示中心就對到字的中心 */
 .ic-em{--s:1;display:inline-block;width:calc(var(--s)*1em);height:calc(var(--s)*1em);vertical-align:calc((.35 - var(--s)/2)*1em);font-style:normal;flex:none}
 .ic-em svg{display:block;width:100%;height:100%}
-/* 徽章。.bdg-s 是暱稱旁邊那種小的（深淺色各一套顏色，深色底上要亮一點才看得到）；大的是照片（.bdg-ph：3D 模型先拍好的 15 枚排成一張，src/badge.ts 的 badgePic） */
+/* 徽章。.bdg-s 是暱稱旁邊那種小的（深淺色各一套顏色，深色底上要亮一點才看得到）；大的是照片（.bdg-ph：3D 模型先拍好的 16 枚排成一張，src/badge.ts 的 badgePic） */
 .bdg-s{display:block;flex:none}
-.bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=1) 0 0/500% 300% no-repeat}
+.bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=2) 0 0/400% 400% no-repeat}
 .bdg-dk .o{fill:#1d2750;stroke:#4b5788;stroke-width:.8}.bdg-dk .i{fill:#131b3d;stroke:#38447a;stroke-width:.8}.bdg-dk .d{fill:#070c22;stroke:#5c69a0;stroke-width:.7}.bdg-dk .l{fill:#fff;stroke:#8fb4ff;stroke-width:1.2}
 .bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#5b43d6}.bdg-night .bg{fill:#14295f}
 @media(prefers-color-scheme:dark){.bdg-first .bg{fill:#3568ee}.bdg-moon .bg{fill:#7560e8}.bdg-night .bg{fill:#2a4796}}
-.bdg-mon .bg{fill:var(--c)}
-@media(prefers-color-scheme:dark){.bdg-mon .bg{fill:var(--d)}}
+.bdg-mon .bg{fill:var(--c)}.bdg-mon .pt{fill:#fff;stroke:var(--c);stroke-width:.85;stroke-linejoin:round}
+.bdg-dk .em{fill:none;stroke:#4b5a94;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.bdg-dk .pt{fill:#2f3b70;stroke:#131b3d;stroke-width:.85;stroke-linejoin:round}.bdg-dk .ly .d{stroke-width:.3}.bdg-dk .ly .l{fill:#fff6cf;stroke:#ffe9a0;stroke-width:.4}
+@media(prefers-color-scheme:dark){.bdg-mon .bg{fill:var(--d)}.bdg-mon .pt{stroke:var(--d)}}
 .lg-film .sub.mon-h{color:var(--accent)}
 .bdg-m{--s:1.15;margin-left:.3em}
 .us-name .bdg-m,.pf-name .bdg-m{--s:1}
@@ -1816,7 +1817,6 @@ button.fr:active{opacity:.6}
 @media(min-width:700px){.bx-g{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .bx-s{display:block;align-self:start;min-width:0;padding:0;text-align:center;font-size:var(--t-foot);line-height:1.35;color:#eef1ff}
 .bx-h{display:block;position:relative;aspect-ratio:1;max-width:132px;margin:0 auto 7px;border-radius:50%;background:#070c22;box-shadow:inset 0 5px 12px #000,inset 0 -1px 0 rgba(255,255,255,.14),0 1px 0 rgba(255,255,255,.08)}
-.bx-h.sq{border-radius:26%}
 .bx-h>.bdg-s,.bx-h>.bdg-ph{position:absolute;inset:2%;width:96%;height:96%} /* 疊在格子上、不撐格子：放在裡面排的話，iPhone（WebKit）會把格子撐成不是正方形 */
 .bx-h.now{box-shadow:inset 0 5px 12px #000,0 0 0 2px #6f95ff,0 0 18px rgba(77,123,255,.45)}
 .bx-s b{display:block;font-weight:600;overflow-wrap:anywhere}
