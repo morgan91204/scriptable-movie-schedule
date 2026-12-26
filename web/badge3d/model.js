@@ -62,7 +62,7 @@ export function badge(b){const g=new T.Group(),S=shell(),metal=b.metal,M=new T.M
   // 外框下緣的珠子：任務要寫幾部就有幾顆，寫一部亮一顆，全亮就解鎖
   const on=new T.MeshPhysicalMaterial({color:'#ffffff',emissive:'#8fb4ff',emissiveIntensity:.75,roughness:.12,clearcoat:1}),off=new T.MeshPhysicalMaterial({color:'#0b1130',roughness:.5,metalness:.3,clearcoat:1,clearcoatRoughness:.4}),beads=new T.Group(),bg=new T.SphereGeometry(.036,24,16);
   if(fl3){on.color.set('#fff6cf');on.emissive.set('#ffe08a');fl3.beads(bg).forEach(x=>{x.material=on;beads.add(x);});}
-  else if(sc){on.color.set('#fff3d2');on.emissive.set('#ffdf9a');on.emissiveIntensity=.6;if(sc.on){on.color.set(sc.on);on.emissive.set(sc.on);on.emissiveIntensity=.45;}for(const[x,y,z,r,sx,sy]of sc.beads){const q=new T.Mesh(bg,on);q.position.set(x,y,z);q.scale.set(r/.036*sx,r/.036*sy,r/.036*.8);beads.add(q);}}
+  else if(sc){on.color.set('#fff3d2');on.emissive.set('#ffdf9a');on.emissiveIntensity=.6;if(sc.on){on.color.set(sc.on);on.emissive.set(sc.on);on.emissiveIntensity=.45;}if(sc.bud){/* 珠子做成花苞：下面三分之一最寬，往上收尖 */const p=bg.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/.036,k=y<-.3?1:1-.62*Math.pow((y+.3)/1.3,1.4);p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k);}bg.computeVertexNormals();}for(const[x,y,z,r,sx,sy,rz]of sc.beads){const q=new T.Mesh(bg,on);q.position.set(x,y,z);q.scale.set(r/.036*sx,r/.036*sy,r/.036*.8);q.rotation.z=rz||0;beads.add(q);}}
   else for(let i=0;i<b.need;i++){const x=new T.Mesh(bg,on),r=36.6,a=-Math.PI/2+(i-(b.need-1)/2)*.2;x.position.set(r*U*Math.cos(a),r*U*Math.sin(a),.055);beads.add(x);}
   beads.children.forEach(x=>{x.userData.s=x.scale.clone();});
   dark.visible=flash.visible=false;for(const x of[real,dark,flash,beads])x.position.z=-.04;g.add(real,dark,flash,beads);

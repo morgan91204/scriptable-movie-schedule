@@ -106,18 +106,23 @@ function ama(){
     talk:1,beads:[[-.185,.085,.06,.06,1,1],[.345,-.165,.06,.05,1,1]]};}
 
 // —— 1 月徽章的三個候選（只放一樣東西；選定後只留一個）——
-/** 玉蘭花：路口賣的那種，三朵細長的花苞用鐵絲串成一排。花苞像毛筆頭：長寬約 4.5 比 1，最寬在上面三分之一，收成細尖 */
+/** 玉蘭花：半開的一朵，斜斜長在枝上。照實物的樣子：花瓣細長、奶油白，中間收成一支尖尖的，外面幾瓣翹開，下面一段粗的綠花梗有一圈節；兩個小花苞是珠子 */
 function magnolia(){
-  const g=new T.Group(),white=C('#fffaf0'),shadow=C('#b6c2b4'),root=C('#dfe8b4'),cups=[],stems=[];
-  const bud=(bx,by,rot,L,z0)=>{const c=Math.cos(rot),s=Math.sin(rot),put=(x,y,z)=>[bx+x*c-y*s,by+x*s+y*c,z0+z];
-    const W=L/4.5/2,pf=v=>{v=Math.min(1,Math.max(0,v));return v<.34?.5+.5*Math.sin(v/.34*Math.PI/2):Math.pow(Math.cos((v-.34)/.66*Math.PI/2),.95);};
-    // 整朵先是一個圓的紡錘形，花瓣是沿著它包上去的長片：[從哪個角度, 到哪個角度, 斜多少, 浮起多少, 多長]
-    for(const[a0,a1,tw,up,l]of[[-1.55,.2,.35,0,.985],[-.1,1.55,-.2,.004,.97],[-.62,.62,.28,.016,1]])
-      g.add(mesh(surf((u,v)=>{const a=lerp(a0,a1,u)*(1-.12*v)+tw*(v-.3),r=W*pf(v/l)+up*Math.sin(Math.PI*Math.min(1,v*1.02));return put(Math.sin(a)*r,-v*l*L,Math.cos(a)*r*.9);},26,70,(u,v)=>{const q=Math.abs(u*2-1);return root.clone().lerp(white,ss(0,.3,v)).lerp(shadow,.6*Math.pow(q,7)*(up>.01?.35:1)+(up>.01?0:.12));}),tint({roughness:.5,clearcoat:.25,metalness:0,envMapIntensity:.5})));
-    const cup=new T.SphereGeometry(W*.62,24,18);cup.scale(1,.8,.9);cup.translate(...put(0,.004,0));cups.push(cup);};
-  bud(-.2,.27,-.2,.88,.06);bud(.2,.27,.2,.88,.06);bud(0,.3,0,1,.13);
-  g.add(mesh(mergeGeometries(cups),mat('#9db46a',{roughness:.6})));
-  g.add(mesh(tube([[-.3,.27,.12],[-.2,.285,.17],[0,.32,.25],[.2,.285,.17],[.3,.27,.12],[.27,.37,.1],[.1,.47,.1],[.02,.55,.1],[-.03,.63,.1],[.03,.69,.1],[.075,.63,.11],[0,.55,.13],[-.1,.47,.1],[-.27,.37,.1],[-.3,.27,.12]],.014,260),mat('#e6ecfa',{metalness:.95,roughness:.2,envMapIntensity:1})));
-  return{g,on:'#ffd873',floor:ground(['#1a8b84','#043036'],c=>{c.save();c.filter='blur(18px)';c.strokeStyle='rgba(0,18,24,.55)';c.lineCap='round';c.lineWidth=60;for(const[d,l]of[[-1,-.5],[0,-.62],[1,-.5]]){c.beginPath();c.moveTo(X(d*.22+.05),Y(.15));c.lineTo(X(d*.38+.05),Y(l));c.stroke();}c.restore();}),beads:[[-.2,.285,.18,.05,1,1],[.2,.285,.18,.05,1,1]]};}
-
+  const g=new T.Group(),white=C('#fff8e2'),shade=C('#bfae86'),root=C('#d6dd9c'),stem=[],node=[];
+  const flower=(bx,by,rot,L,z0,m,set)=>{const c=Math.cos(rot),s=Math.sin(rot),put=(x,y,z)=>{x*=m;return[bx+x*c-y*s,by+x*s+y*c,z0+z];};
+    // 一瓣：[底部往外的角度, 往外彎多少, 長, 半寬, 高度, 鼓多少, 暗多少]，後面的先畫
+    for(const[a0,bend,l,w,z,cup,dk,tw=0,gv=0]of set){
+      const P=[[0,0]],N=70;let x=0,y=0;for(let i=1;i<=N;i++){const v=i/N,a=a0+bend*Math.pow(v,1.7);x+=Math.sin(a)*l*L/N;y-=Math.cos(a)*l*L/N;P.push([x,y]);}
+      const at=v=>{const k=Math.min(N,v*N),i=Math.min(N-1,Math.floor(k)),f=k-i;return[lerp(P[i][0],P[i+1][0],f),lerp(P[i][1],P[i+1][1],f)];};
+      const wd=v=>w*(v<.4?.42+.58*Math.sin(v/.4*Math.PI/2):Math.pow(Math.cos(Math.min(1,(v-.4)/.6)*Math.PI/2),.8));
+      g.add(mesh(surf((u,v)=>{const q=u*2-1,p=at(v),a=a0+bend*Math.pow(v,1.7),k=q*wd(v);return put(p[0]+Math.cos(a)*k,p[1]+Math.sin(a)*k,z+cup*Math.sqrt(1-q*q*.98)*(wd(v)/w)+.03*Math.abs(bend)*v*v+tw*q*wd(v)*Math.sin(Math.PI*v)-gv*.028*Math.exp(-q*q*30)*ss(.04,.2,v)*(1-ss(.55,.75,v)));},20,70,(u,v)=>{const q=Math.abs(u*2-1);return root.clone().lerp(white,ss(0,.26,v)).lerp(shade,Math.min(.8,.5*Math.pow(q,5)+dk+gv*.4*Math.exp(-q*q*60)*ss(.04,.2,v)*(1-ss(.5,.75,v))+(tw&&(u*2-1)*tw<0?.28*Math.pow(q,1.5)*Math.sin(Math.PI*v):0)));}),tint({roughness:.5,clearcoat:.3,metalness:0,envMapIntensity:.45})));}
+    const r=new T.TorusGeometry(.037,.011,12,40);r.rotateX(Math.PI/2);r.rotateZ(rot);r.translate(...put(0,.06,.06));node.push(r);
+    };
+  // [底部往外的角度, 往外彎多少, 長, 半寬, 高度, 鼓多少, 暗多少]，後面的先畫
+  const heart=[[-.07,.10,.985,.10,.03,.05,.22],[.045,-.05,1,.112,.06,.065,0,0,1]];
+    flower(.12,-.22,Math.PI+.42,.98,.03,1,[[.27,.42,.84,.045,0,.025,.24],...heart,[-.42,-.98,.93,.047,.10,.035,0,.5],[.50,.66,.88,.066,.10,.04,0,-.25]]);
+    stem.push(tube([[.105,-.19,.09],[.16,-.31,.09],[.22,-.45,.09],[.33,-.62,.08],[.47,-.77,.07]],.042,80),tube([[.2,-.42,.09],[.14,-.455,.1],[.09,-.44,.11],[.065,-.40,.11]],.024,30),tube([[.3,-.57,.09],[.37,-.565,.1],[.42,-.525,.11],[.44,-.48,.11]],.024,30));
+  const beads=[[.022,-.315,.12,.105,.42,1.05,.42],[.472,-.38,.12,.105,.42,1.05,-.2]];
+  g.add(mesh(mergeGeometries(stem),mat('#5f9a57',{roughness:.45,clearcoat:.4})),mesh(mergeGeometries(node),mat('#8fbd72',{roughness:.5})));
+  return{g,bud:1,on:'#ffd873',floor:ground(['#1a8b84','#043036'],c=>{c.save();c.filter='blur(24px)';c.strokeStyle='rgba(0,18,24,.45)';c.lineCap='round';c.lineWidth=90;for(const[x,y,p,q]of[[.14,-.25,-.2,.5]]){c.beginPath();c.moveTo(X(x+.05),Y(y));c.lineTo(X(p+.05),Y(q));c.stroke();}c.restore();}),beads};}
 export const SCENES={ghost,love,top,ama,magnolia};
