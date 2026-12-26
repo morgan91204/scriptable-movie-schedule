@@ -4,32 +4,39 @@ const C=require('clipper-lib'),{svgPathProperties:SP}=require('svg-path-properti
 const o=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`;
 const at=(k,x,y)=>d=>d.replace(/([MCL])([^MCLzZ]*)/g,(_,a,n)=>a+n.trim().split(/[\s,]+/).map((v,i)=>+(v*k+(i%2?y:x)).toFixed(3)).join(' '));
 const L=at(3.25,11,6);
+const m=d=>d.replace(/([MCLH])([^MCLHzZ]*)/g,(_,a,n)=>a+n.trim().split(/[\s,]+/).map((v,i)=>i%2?v:+(100-v).toFixed(2)).join(' ')); // 左右對稱
+// t = 只有花轉的角度（繞著花梗接點）；flat = 印在顏色上、沒有金屬邊的細紋；c:null = 只有金屬
+const W='#ffffff',G='#1f8f66';
 const DEF={
- radio:{metal:'#efd9a4',rot:-6,w:1.5,bars:[{d:'M77 34L36 11',r:1.4},{d:'M36 11L35.9 10.95',r:3.7}],cells:[
-  {d:'M18 34H82Q90 34 90 42V52H10V42Q10 34 18 34z',c:'#f7e6bb',s:'#eba92a'},
-  {d:'M10 52H90V81Q90 89 82 89H18Q10 89 10 81z',c:'#a8431c',s:'#b4501f'},
-  {d:'M58 37.500H62.500V52H58z',c:'#d8322a',s:'#b4501f'},
-  {d:o(35,70.5,14),c:'#3a2019',s:0},{d:o(35,70.5,6),c:'#f7e6bb',s:'#eba92a'},
-  {d:o(73,61.5,5.6),c:'#ffc62e',s:0,on:1},{d:o(73,79.5,5.6),c:'#ffc62e',s:0,on:1}]},
- lily:{metal:'#dbe2f7',rot:0,w:1.35,bars:[],cells:[
-  {d:'M47.600 72H52.400C53.600 83 51.600 91 48.300 98L43.900 96C47.200 89 48.600 82 47.600 72z',c:'#22a06f',s:'#22a06f'},
-  {d:'M49 92C54 78 67 73 81 75C76 88 63 95 49 92z',c:'#22a06f',s:'#22a06f'},
-  {d:L('M12.500 14C15.200 9.400 21.800 8.200 23.900 14.600C20.300 12.700 17 13.700 13.700 17z'),c:'#9fb1f5',s:'#7d92ee'},
-  {d:L('M11.500 14C8.800 9.400 2.200 8.200 .100 14.600C3.700 12.700 7 13.700 10.300 17z'),c:'#9fb1f5',s:'#7d92ee'},
-  {d:L('M12 1.200C14.700 4 14.900 8.500 12 14C9.100 8.500 9.300 4 12 1.200z'),c:'#ffffff',s:'#5a72e4'},
-  {d:L('M12 14.500C12.400 8 15.600 3.600 21.300 2.600C21.600 8.300 18 13 12 14.500z'),c:'#ffffff',s:'#5a72e4'},
-  {d:L('M12 14.500C11.600 8 8.400 3.600 2.700 2.600C2.400 8.300 6 13 12 14.500z'),c:'#ffffff',s:'#5a72e4'},
-  {d:L('M8.700 11.800C10.400 12 11.500 12.900 12 14.300C12.500 12.900 13.600 12 15.300 11.800C15.300 15.400 14.300 18.300 13.100 21L10.900 21C9.700 18.300 8.700 15.400 8.700 11.800z'),c:'#dfe6ff',s:'#5a72e4'},
-  {d:o(33,26,3.7),c:'#ffc62e',s:'-',on:1},{d:o(50,21.5,3.7),c:'#ffc62e',s:'-',on:1},{d:o(67,26,3.7),c:'#ffc62e',s:'-',on:1}]}};
+ radio:{metal:'#efd9a4',rot:-6,w:1.5,edge:'#f3e2b8',bars:[{d:'M77 34L36 11',r:1.4},{d:'M36 11L35.9 10.95',r:3.6}],cells:[
+  {d:'M18 34H82Q90 34 90 42V53H10V42Q10 34 18 34z',c:'#f7e6bb',s:'#eba92a'},
+  {d:'M10 53H90V81Q90 89 82 89H18Q10 89 10 81z',c:'#6b3a2a',s:'#7a4029'},
+  ...[20,30,40,50,75].map((x,i)=>({flat:1,d:`M${x-.9} 53V${i%2?47:44}H${x+.9}V53z`,c:'#6b3a2a'})),
+  {d:'M60.5 34H65.500V53H60.5z',c:'#d8322a',s:'#7a4029'},
+  {d:o(35,71,13.6),c:'#2c1814',s:0},{d:o(35,71,6),c:'#f7e6bb',s:'#eba92a'},
+  {d:o(73,62.500,5.4),c:'#ffc62e',s:0,on:1},{d:o(73,79.500,5.4),c:'#ffc62e',s:0,on:1}]},
+ lily:{metal:'#dbe2f7',rot:0,w:1.35,edge:'#3a55c4',bars:[],cells:[
+  {d:'M47.300 80H52.700C53.500 88 53 95 52 102H47C48 95 48 88 47.300 80z',c:G,s:G},
+  {d:'M49.500 100C36 97 24 88 17 72C32 77 45 86 49.500 100z',c:G,s:G},
+  {d:'M50.500 97C61 93 71 84 76 70C63 75 53 84 50.500 97z',c:G,s:G},
+  {t:1,d:'M50 54C41 42 41 24 50 8C59 24 59 42 50 54z',c:W,s:W},
+  {t:1,d:'M50 56C35 50 27 34 27 15C41 21 50 36 50 56z',c:W,s:W},{t:1,d:m('M50 56C35 50 27 34 27 15C41 21 50 36 50 56z'),c:W,s:W},
+  {t:1,d:'M48 62C40 50 26 45 6 53C10 38 27 33 38 41C45 46 49 53 50 60z',c:'#edf1fb',s:W},{t:1,d:m('M48 62C40 50 26 45 6 53C10 38 27 33 38 41C45 46 49 53 50 60z'),c:'#edf1fb',s:W},
+  ...[[50,56,41,31],[50,56,50,25],[50,56,59,31]].flatMap(([a,b,x,y])=>{const L=Math.hypot(x-a,y-b),n=[-(y-b)/L*.75,(x-a)/L*.75];return[{t:1,c:null,s:'-',d:`M${a+n[0]} ${b+n[1]}L${x+n[0]} ${y+n[1]}L${x-n[0]} ${y-n[1]}L${a-n[0]} ${b-n[1]}z`}];}),
+  ...[[41,29.500,-32],[50,23.500,0],[59,29.500,32]].map(([x,y,r])=>({t:1,on:1,c:'#ffc62e',s:'-',d:(()=>{const a=r*Math.PI/180,p=(u,v)=>`${(x+u*Math.cos(a)-v*Math.sin(a)).toFixed(2)} ${(y+u*Math.sin(a)+v*Math.cos(a)).toFixed(2)}`;return`M${p(0,-5)}C${p(3.6,-4)} ${p(3.6,4)} ${p(0,5)}C${p(-3.6,4)} ${p(-3.6,-4)} ${p(0,-5)}z`;})()})),
+  {t:1,d:'M33 47C41 48 47 52 50 59C53 52 59 48 67 47C65 60 57 70 54 84H46C43 70 35 60 33 47z',c:W,s:W},
+  {t:1,flat:1,d:'M41 56C44 65 46.500 74 47.700 83H49C48 73 45.500 64 41 56z',c:'#8a4a6b'},{t:1,flat:1,d:m('M41 56C44 65 46.500 74 47.700 83L49 83C48 73 45.500 64 41 56z'),c:'#8a4a6b'}]}};
+const TILT={lily:20};
 const pts=(d,r,raw)=>{const p=new SP(d),n=Math.max(60,Math.ceil(p.getTotalLength()/.7)),L=p.getTotalLength(),out=[],a=r*Math.PI/180,q=(x,y)=>({X:Math.round((50+(x-50)*Math.cos(a)-(y-50)*Math.sin(a))*K),Y:Math.round((50+(x-50)*Math.sin(a)+(y-50)*Math.cos(a))*K)});let acc=[];for(const s of p.getParts()){const m=Math.max(1,Math.ceil(s.length/.8));for(let i=0;i<=m;i++)acc.push(s.getPointAtLength(s.length*i/m));}for(const v of acc)out.push(q(v.x,v.y));return raw?out:C.Clipper.CleanPolygon(out,20);};
 const off=(P,d,j=C.JoinType.jtRound,e=C.EndType.etClosedPolygon)=>{const c=new C.ClipperOffset(2,20);c.AddPaths(P,j,e);const r=[];c.Execute(r,d*K);return r;};
 const op=(A,B,t)=>{const c=new C.Clipper();c.AddPaths(A,C.PolyType.ptSubject,true);if(B.length)c.AddPaths(B,C.PolyType.ptClip,true);const r=[];c.Execute(t,r,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);return r;};
 const U=(A,B)=>op(A,B,C.ClipType.ctUnion),D=(A,B)=>op(A,B,C.ClipType.ctDifference),S=P=>P.filter(p=>Math.abs(C.Clipper.Area(p))>2*K*K).map(p=>C.Clipper.CleanPolygon(p,30).map(v=>[+(v.X/K).toFixed(2),+(v.Y/K).toFixed(2)]));
 const out={};
-for(const[id,b]of Object.entries(DEF)){const ps=b.cells.map(c=>{let p=[pts(c.d,b.rot)];return U(p,[]);});
+for(const[id,b]of Object.entries(DEF)){let ps=b.cells.map(c=>{let p=[pts(c.d,b.rot)];if(c.t){const a=TILT[id]*Math.PI/180;p=p.map(q=>q.map(v=>{const x=v.X-50*K,y=v.Y-82*K;return{X:Math.round(50*K+x*Math.cos(a)-y*Math.sin(a)),Y:Math.round(82*K+x*Math.sin(a)+y*Math.cos(a))};}));}return U(p,[]);});
+  if(!b.bars.length){const q=ps.flat(2),mm=k=>[Math.min(...q.map(v=>v[k])),Math.max(...q.map(v=>v[k]))],[x0,x1]=mm('X'),[y0,y1]=mm('Y'),z=90*K/Math.max(x1-x0,y1-y0);ps=ps.map(P=>P.map(r=>r.map(v=>({X:Math.round(50*K+(v.X-(x0+x1)/2)*z),Y:Math.round(50*K+(v.Y-(y0+y1)/2)*z)}))));}
   const bars=b.bars.map(x=>off([pts(x.d,b.rot,1)],x.r+b.w*.6,C.JoinType.jtRound,C.EndType.etOpenRound)).reduce(U,[]);
   let all=[];for(const p of ps)all=U(all,p);const edge=U(off(all,b.w*1.25),bars);
-  const cut=(g,keep)=>ps.map((p,i)=>{if(!keep(i))return[];let q=p;for(let j=i+1;j<ps.length;j++)if(keep(j)||b.cells[j].s===0)q=D(q,ps[j]);return D(off(q,-g/2),bars.length&&0?bars:[]);});
-  const full=cut(b.w,()=>1),mini=cut(3.4,i=>b.cells[i].s&&b.cells[i].s!=='-');
-  out[id]={metal:b.metal,edge:S(edge),line:S(full.reduce((a,p)=>D(a,p),edge)),cells:b.cells.map((c,i)=>({c:c.c,...(c.on?{on:1}:{}),p:S(full[i])})),mini:[...(b.bars.length?[{c:'#b4501f',p:S(b.bars.map(x=>off([pts(x.d,b.rot,1)],x.r+1.3,C.JoinType.jtRound,C.EndType.etOpenRound)).reduce(U,[]))}]:[]),...b.cells.map((c,i)=>({c:c.s,p:S(mini[i])})).filter(c=>c.p.length)]};}
-fs.writeFileSync(require('path').join(__dirname,'../web/badge3d/pin-data.js'),'// 琺瑯徽章的形狀（由形狀切割產生，不要手改）：edge 金屬外框、cells 色塊、mini 暱稱旁的平面小圖\nexport const PINS='+JSON.stringify(out)+`;\nconst D=p=>p.map(r=>'M'+r.map(v=>v.join(' ')).join('L')+'z').join('');\nexport const pinSvg=(id,s)=>\`<svg viewBox="4 3 92 97" width="\${s}" height="\${s}" style="display:block">\${PINS[id].mini.map(c=>\`<path fill="\${c.c}" fill-rule="evenodd" d="\${D(c.p)}"/>\`).join('')}</svg>\`;\n`);
+  const cut=(g,keep)=>ps.map((p,i)=>{if(!keep(i))return[];if(b.cells[i].flat)return p;let q=p;for(let j=i+1;j<ps.length;j++)if(!b.cells[j].flat&&(keep(j)||b.cells[j].s===0))q=D(q,b.cells[j].c===null?off(ps[j],-.01):ps[j]);return D(off(q,-g/2),bars.length&&0?bars:[]);});
+  const full=cut(b.w,()=>1),mini=cut(2.6,i=>b.cells[i].s&&b.cells[i].s!=='-'&&!b.cells[i].flat);
+  out[id]={metal:b.metal,edge:S(edge),line:S(full.reduce((a,p,i)=>b.cells[i].c===null||b.cells[i].flat?a:D(a,p),edge)),cells:b.cells.map((c,i)=>({c:c.c,...(c.on?{on:1}:{}),...(c.flat?{flat:1}:{}),p:c.c===null?[]:S(D(full[i],c.flat?ps.filter((_,j)=>j>i&&!b.cells[j].flat).reduce((a,p)=>U(a,off(p,b.w/2)),[]):[]))})).filter(c=>c.p.length),mini:[{c:b.edge,p:S(off(edge,id==='lily'?1.2:1.6))},...(b.bars.length?[{c:'#7a4029',p:S(b.bars.map(x=>off([pts(x.d,b.rot,1)],x.r+.6,C.JoinType.jtRound,C.EndType.etOpenRound)).reduce(U,[]))}]:[]),...b.cells.map((c,i)=>({c:c.s,p:S(mini[i])})).filter(c=>c.p.length)]};}
+fs.writeFileSync(require('path').join(__dirname,'../web/badge3d/pin-data.js'),'// 琺瑯徽章的形狀（由形狀切割產生，不要手改）：edge 金屬外框、cells 色塊、mini 暱稱旁的平面小圖\nexport const PINS='+JSON.stringify(out)+`;\nconst D=p=>p.map(r=>'M'+r.map(v=>v.join(' ')).join('L')+'z').join('');\nexport const pinSvg=(id,s)=>\`<svg viewBox="1 1 98 98" width="\${s}" height="\${s}" style="display:block">\${PINS[id].mini.map(c=>\`<path fill="\${c.c}" fill-rule="evenodd" d="\${D(c.p)}"/>\`).join('')}</svg>\`;\n`);

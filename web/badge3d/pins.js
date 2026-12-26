@@ -13,5 +13,5 @@ export function pin(id){
   const back=new T.ExtrudeGeometry(shapes(b.edge),{depth:.05,bevelEnabled:true,bevelThickness:.03,bevelSize:.018,bevelOffset:-.018,bevelSegments:6});back.translate(0,0,-.06);
   const top=new T.ExtrudeGeometry(shapes(b.line),{depth:.045,bevelEnabled:true,bevelThickness:.014,bevelSize:.010,bevelOffset:-.010,bevelSegments:5});top.translate(0,0,0);
   g.add(new T.Mesh(back,metal),new T.Mesh(dome(top,.62),metal));
-  for(const c of b.cells)for(const s of shapes(c.p)){const e=new T.ExtrudeGeometry(s,{depth:.034,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelOffset:0,bevelSegments:4});e.translate(0,0,0);g.add(new T.Mesh(dome(e,.35),new T.MeshPhysicalMaterial({color:c.c,roughness:.28,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.5,...(c.on?{emissive:c.c,emissiveIntensity:.3}:{})})));}
+  for(const c of b.cells)for(const s of shapes(c.p)){const e=new T.ExtrudeGeometry(s,{depth:.034,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelOffset:0,bevelSegments:4});if(c.flat)e.translate(0,0,.0025);g.add(new T.Mesh(dome(e,.35),new T.MeshPhysicalMaterial({color:c.c,roughness:.28,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.5,...(c.on?{emissive:c.c,emissiveIntensity:.3}:{})})));}
   return g;}
