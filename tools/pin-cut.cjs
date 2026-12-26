@@ -26,9 +26,11 @@ const DEF={
   ...[[41,29.500,-32],[50,23.500,0],[59,29.500,32]].map(([x,y,r])=>({t:1,on:1,c:'#ffc62e',s:'-',d:(()=>{const a=r*Math.PI/180,p=(u,v)=>`${(x+u*Math.cos(a)-v*Math.sin(a)).toFixed(2)} ${(y+u*Math.sin(a)+v*Math.cos(a)).toFixed(2)}`;return`M${p(0,-5)}C${p(3.6,-4)} ${p(3.6,4)} ${p(0,5)}C${p(-3.6,4)} ${p(-3.6,-4)} ${p(0,-5)}z`;})()})),
   {t:1,d:'M33 47C41 48 47 52 50 59C53 52 59 48 67 47C65 60 57 70 54 84H46C43 70 35 60 33 47z',c:W,s:W},
   {t:1,flat:1,d:'M41 56C44 65 46.500 74 47.700 83H49C48 73 45.500 64 41 56z',c:'#6a3a55'},{t:1,flat:1,d:m('M41 56C44 65 46.500 74 47.700 83L49 83C48 73 45.500 64 41 56z'),c:'#6a3a55'}]}};
-// 六色彩虹旗：飄起來的六條，一根旗桿
-{const y=(k,d)=>13+k*9.4+d,line=(k,rev)=>rev?`L95 ${y(k,-1.5)}C78 ${y(k,-10)} 58 ${y(k,11)} 17 ${y(k,0)}`:`M17 ${y(k,0)}C58 ${y(k,11)} 78 ${y(k,-10)} 95 ${y(k,-1.5)}`;
-DEF.pride={metal:'#e3e8f5',rot:-5,w:1.35,mg:1.1,edge:'#eef1fa',bar:'#5f6a8c',bk:1.35,bars:[{d:'M13 12V91',r:1.9},{d:'M13 8V8.05',r:3.6}],cells:['#e5352f','#f58a1f','#ffd42e','#1f9d57','#2a5fd6','#7c3aa8'].map((c,k)=>({d:line(k)+line(k+1,1)+'z',c,s:c,on:0}))};}
+// 飄起來的旗子：由上到下幾條顏色，整面一樣高，一根旗桿（旗桿顏色 bar 只用在小圖）
+const flag=(cs,edge)=>{const h=56.4/cs.length,y=(k,d)=>13+k*h+d,line=(k,rev)=>rev?`L95 ${y(k,-1.5)}C78 ${y(k,-10)} 58 ${y(k,11)} 17 ${y(k,0)}`:`M17 ${y(k,0)}C58 ${y(k,11)} 78 ${y(k,-10)} 95 ${y(k,-1.5)}`;
+ return{metal:'#e3e8f5',rot:-5,w:1.35,mg:1.1,edge,bar:'#5f6a8c',bk:1.35,bars:[{d:'M13 12V91',r:1.9},{d:'M13 8V8.05',r:3.6}],cells:cs.map((c,k)=>({d:line(k)+line(k+1,1)+'z',c,s:c,on:0}))};};
+DEF.pride=flag(['#e5352f','#f58a1f','#ffd42e','#1f9d57','#2a5fd6','#7c3aa8'],'#eef1fa');
+DEF.trans=flag(['#5bcefa','#f5a9b8','#ffffff','#f5a9b8','#5bcefa'],'#c9d2e6');
 const TILT={lily:20};
 const pts=(d,r,raw)=>{const p=new SP(d),n=Math.max(60,Math.ceil(p.getTotalLength()/.7)),L=p.getTotalLength(),out=[],a=r*Math.PI/180,q=(x,y)=>({X:Math.round((50+(x-50)*Math.cos(a)-(y-50)*Math.sin(a))*K),Y:Math.round((50+(x-50)*Math.sin(a)+(y-50)*Math.cos(a))*K)});let acc=[];for(const s of p.getParts()){const m=Math.max(1,Math.ceil(s.length/.8));for(let i=0;i<=m;i++)acc.push(s.getPointAtLength(s.length*i/m));}for(const v of acc)out.push(q(v.x,v.y));return raw?out:C.Clipper.CleanPolygon(out,20);};
 const off=(P,d,j=C.JoinType.jtRound,e=C.EndType.etClosedPolygon)=>{const c=new C.ClipperOffset(2,20);c.AddPaths(P,j,e);const r=[];c.Execute(r,d*K);return r;};
