@@ -11797,7 +11797,7 @@ class App {
       if (!clear() || this.badgeUp !== id) { this.badgeBusy = false; return; }
       const mon = monthBadge(id), g = mon ? (d.mgot || []).find((x) => x.id === id) : null, at = g ? g.at : d.gat[id];
       const inBox = () => !!D.querySelector(".bx-all"), cell = `.bx-all [data-bx="${id}"]`;
-      const text = g ? `${g.f.map((x) => `《${x.title}》`).join("")}讓你拿到這一枚，還多了一張雙片票。` : id === "moon" ? "多了兩樣東西可以用：分享時的深藍圖卡、紀念票的海報票。" : id === "night" ? "你記下了一場午夜場。" : "你寫下了第一則貼文。";
+      const text = g ? `${g.f.map((x) => `《${x.title}》`).join("")}讓你拿到這一枚${g.f.length === 2 ? "，還多了一張雙片票" : ""}。` : id === "moon" ? "多了兩樣東西可以用：分享時的深藍圖卡、紀念票的海報票。" : id === "night" ? "你記下了一場午夜場。" : "你寫下了第一則貼文。";
       const ok = w.__badge({
         un: true, id, name: b.name, kind: mon ? `拿到 ${mon.m} 月限定` : "拿到徽章", text, pic: badgePic(id), date: at ? new Date(at + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "/") : "",
         ok: () => { const y = clear() && this.badgeUp === id; if (y) useEvent("badgeun"); else this.badgeBusy = false; return y; },

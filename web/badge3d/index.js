@@ -52,10 +52,10 @@ export async function open(host,o){
   const paint=()=>{const w=calm()||un||drag?0:Math.sin(env*.9)*.09;s.environmentRotation.set(0,calm()?0:Math.sin(env*.55)*.7,calm()?0:Math.sin(env*.4)*.25);g.rotation.set(tilt,a+w,0);g.scale.setScalar(sc);r.render(s,cam);
     const k=Math.floor((a+BACK/2)/BACK);if(k!==side){side=k;if(drag||(!un&&Math.abs(sp)>1))window.__tick&&window.__tick();}};
   function step(t){if(shut)return;raf=requestAnimationFrame(step);const dt=Math.max(0,Math.min((t-last)/1e3,.05));last=t;if(document.hidden)return;
-    if(un&&b.lily){un.t+=dt;const k=un.t,q=ease((k-1)/2.2),y=-1.35+2.7*q;
-      // 「歷史不忘」：不閃光、不旋轉。最後一顆花蕊亮起來，再從土地往上慢慢顯現（使用者定的）
+    if(un&&b.lily){un.t+=dt;const k=un.t,q=ease((k-.9)/2.3);
+      // 「歷史不忘」：不閃光、不旋轉。最後一顆花蕊亮起來，再從花根沿著八圈線一圈一圈往外亮（使用者定的）
       g.position.y=0;sc=.96+.04*q;a=REST*q;tilt=.1*q;u.flash.visible=false;u.lit(k<.6?b.need-1:b.need);
-      PL[0].constant=-y;PL[1].constant=y;
+      u.grow(k<.9?0:.1+2.15*q);
       if(k>2.6&&!un.c){un.c=1;un.text();}
       if(k>3.4)end();}
     else if(un){un.t+=dt;const k=un.t,rise=ease(k/.8),y=1.35-2.7*ease((k-1)/.75),q=ease((k-1.55)/1.3);
@@ -69,7 +69,7 @@ export async function open(host,o){
       if(k>3)end();}
     else{if(!drag){for(let q=dt;q>0;q-=1/120){const h=Math.min(q,1/120);sp+=((goal-a)*34-sp*7.5)*h;a+=sp*h;}tilt+=(tg-tilt)*(1-Math.exp(-dt*8));if(!calm())env+=dt;}}
     paint();}
-  const end=()=>{if(!un)return;const w=un;un=null;goal=a=REST;sp=0;sc=1;tilt=.1;g.position.y=0;lay(false);if(!w.c)w.text();w.done();};
+  const end=()=>{if(!un)return;const w=un;un=null;goal=a=REST;sp=0;sc=1;tilt=.1;g.position.y=0;u.grow(9);lay(false);if(!w.c)w.text();w.done();};
   const near=x=>REST+Math.round((x-REST)/BACK)*BACK;
   const down=e=>{if(un||drag||e.button>0)return;cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,t:performance.now(),m:0,id:e.pointerId};sp=0;};
   const move=e=>{if(!drag||e.pointerId!==drag.id)return;const d=e.clientX-drag.x,t=performance.now();a+=d*.011;sp=sp*.5+d*.011/Math.max((t-drag.t)/1e3,.004)*.5;drag.m+=Math.abs(d);drag.x=e.clientX;drag.t=t;tilt=.1+Math.max(-.4,Math.min(.4,(e.clientY-drag.y)*.004));};
@@ -92,7 +92,7 @@ export async function open(host,o){
     /** 開始畫（看徽章：轉一圈停在正面） */
     show(){paint();go();},
     /** 解鎖：剪影升起 → 最後一顆珠子亮 → 光帶由上往下掃 → 轉正。text = 該出現文字了、done = 播完 */
-    unlock(text,done){un={t:0,text,done};a=0;g.position.y=-.9;sc=.4;tilt=0;u.dark.visible=u.flash.visible=u.real.visible=true;u.lit(b.need-1);PL[0].constant=-1.4;PL[1].constant=1.4;PL[2].constant=-1.3;PL[3].constant=1.4;if(b.lily){u.clip([PL[1],PL[0],PL[2],PL[3]]);g.position.y=0;sc=.96;PL[0].constant=1.35;PL[1].constant=-1.35;}paint();go();},
+    unlock(text,done){un={t:0,text,done};a=0;g.position.y=-.9;sc=.4;tilt=0;u.dark.visible=u.flash.visible=u.real.visible=true;u.lit(b.need-1);PL[0].constant=-1.4;PL[1].constant=1.4;PL[2].constant=-1.3;PL[3].constant=1.4;if(b.lily){for(const q of PL)q.constant=9;u.dark.visible=u.flash.visible=false;u.grow(0);g.position.y=0;sc=.96;}paint();go();},
     skip:end,
     /** 飛回收藏盒之前：轉回正面 */
     face(){goal=near(a);if(Math.abs(Math.round((goal-REST)/BACK))%2)goal+=BACK;},

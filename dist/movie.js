@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.25-1844
+// @movie-schedule-app 電影行程 v2026.12.26-1128
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1995,14 +1995,15 @@ button.fr:active{opacity:.6}
    中文字的筆畫在字框正中間，筆畫的中心量出來在基線上方約 0.35em；所以 --s 倍字高的圖示，底邊放在基線上方 (0.35 − s/2)em，圖示中心就對到字的中心 */
 .ic-em{--s:1;display:inline-block;width:calc(var(--s)*1em);height:calc(var(--s)*1em);vertical-align:calc((.35 - var(--s)/2)*1em);font-style:normal;flex:none}
 .ic-em svg{display:block;width:100%;height:100%}
-/* 徽章。.bdg-s 是暱稱旁邊那種小的（深淺色各一套顏色，深色底上要亮一點才看得到）；大的是照片（.bdg-ph：3D 模型先拍好的 15 枚排成一張，src/badge.ts 的 badgePic） */
+/* 徽章。.bdg-s 是暱稱旁邊那種小的（深淺色各一套顏色，深色底上要亮一點才看得到）；大的是照片（.bdg-ph：3D 模型先拍好的 16 枚排成一張，src/badge.ts 的 badgePic） */
 .bdg-s{display:block;flex:none}
-.bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=1) 0 0/500% 300% no-repeat}
+.bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=2) 0 0/400% 400% no-repeat}
 .bdg-dk .o{fill:#1d2750;stroke:#4b5788;stroke-width:.8}.bdg-dk .i{fill:#131b3d;stroke:#38447a;stroke-width:.8}.bdg-dk .d{fill:#070c22;stroke:#5c69a0;stroke-width:.7}.bdg-dk .l{fill:#fff;stroke:#8fb4ff;stroke-width:1.2}
 .bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#5b43d6}.bdg-night .bg{fill:#14295f}
 @media(prefers-color-scheme:dark){.bdg-first .bg{fill:#3568ee}.bdg-moon .bg{fill:#7560e8}.bdg-night .bg{fill:#2a4796}}
-.bdg-mon .bg{fill:var(--c)}
-@media(prefers-color-scheme:dark){.bdg-mon .bg{fill:var(--d)}}
+.bdg-mon .bg{fill:var(--c)}.bdg-mon .pt{fill:#fff;stroke:var(--c);stroke-width:.85;stroke-linejoin:round}
+.bdg-dk .em{fill:none;stroke:#4b5a94;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.bdg-dk .pt{fill:#2f3b70;stroke:#131b3d;stroke-width:.85;stroke-linejoin:round}.bdg-dk .ly .d{stroke-width:.3}.bdg-dk .ly .l{fill:#fff6cf;stroke:#ffe9a0;stroke-width:.4}
+@media(prefers-color-scheme:dark){.bdg-mon .bg{fill:var(--d)}.bdg-mon .pt{stroke:var(--d)}}
 .lg-film .sub.mon-h{color:var(--accent)}
 .bdg-m{--s:1.15;margin-left:.3em}
 .us-name .bdg-m,.pf-name .bdg-m{--s:1}
@@ -2115,7 +2116,6 @@ button.fr:active{opacity:.6}
 @media(min-width:700px){.bx-g{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .bx-s{display:block;align-self:start;min-width:0;padding:0;text-align:center;font-size:var(--t-foot);line-height:1.35;color:#eef1ff}
 .bx-h{display:block;position:relative;aspect-ratio:1;max-width:132px;margin:0 auto 7px;border-radius:50%;background:#070c22;box-shadow:inset 0 5px 12px #000,inset 0 -1px 0 rgba(255,255,255,.14),0 1px 0 rgba(255,255,255,.08)}
-.bx-h.sq{border-radius:26%}
 .bx-h>.bdg-s,.bx-h>.bdg-ph{position:absolute;inset:2%;width:96%;height:96%} /* 疊在格子上、不撐格子：放在裡面排的話，iPhone（WebKit）會把格子撐成不是正方形 */
 .bx-h.now{box-shadow:inset 0 5px 12px #000,0 0 0 2px #6f95ff,0 0 18px rgba(77,123,255,.45)}
 .bx-s b{display:block;font-weight:600;overflow-wrap:anywhere}
@@ -4376,7 +4376,7 @@ var BADGES = [
 var O = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 var THEMES = [
   { id: "start", name: "新年頭兩部", how: "這個月看的片", c: "#1f4fd8", d: "#3568ee", p: "M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5 9l2 2M19 9l-2 2M8 20h8" },
-  { id: "joy", name: "賀歲團圓", how: "喜劇、家庭片", c: "#6a3f9c", d: "#8455bd", p: "M12 4v2M7 9c0-2 2-3 5-3s5 1 5 3v5c0 2-2 3-5 3s-5-1-5-3zM10 6.5v10M14 6.5v10M12 17v4" },
+  { id: "hist", name: "歷史不忘", how: "片單上的片", need: 3, c: "#3546ad", d: "#6072dc", p: "M12 12.500C10 9 10 5.500 12 3c2 2.500 2 6 0 9.500zM12 13C12 8.500 14.500 5 20 4.500c-3 2-3 6-8 8.500zM12 13C12 8.500 9.500 5 4 4.500c3 2 3 6 8 8.500zM12 13v8M12 20c.500-3 3-4.500 6-4" },
   { id: "top", name: "高分補課", how: "IMDb 7.5 分以上的片（至少 1,000 人評分）", c: "#0a4f8f", d: "#1f6fb8", p: "M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z" },
   { id: "anim", name: "畫出來的世界", how: "動畫片", c: "#0b6f86", d: "#148aa5", p: "M4 18l3-1L18 6l-2-2L5 15zM14 6l2 2M12 19c3-2 5 1 8-1" },
   { id: "home", name: "跟家人看", how: "家庭片", c: "#4b46b8", d: "#6a64d8", p: "M4 12l8-7 8 7M6 11v8h12v-8M12 17.6s-2.6-1.6-2.6-3.200c0-1.500 1.900-1.800 2.600-.5.700-1.300 2.600-1 2.600.5 0 1.600-2.600 3.200-2.600 3.200z" },
@@ -4386,9 +4386,12 @@ var THEMES = [
   { id: "old", name: "老片重看", how: "推出超過 20 年的片", c: "#14295f", d: "#2a4796", p: "M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" },
   { id: "real", name: "真人真事", how: "紀錄片、歷史片", c: "#0b5d6b", d: "#127d8f", p: "M4 8h11v9H4zM15 11l5-2.500v8L15 14M7 8V5M11 8V5" },
   { id: "tw", name: "台灣與影展", how: "台灣出品的片，或今年影展放過的片", c: "#3a5bb0", d: "#4f73cf", p: `M4 20L10 9l3.500 5 2-3L20 20z${O(16.5, 6, 1.5)}` },
-  { id: "year", name: "年度補課", how: "今年在台灣上映的片", c: "#1b3a78", d: "#335aa8", p: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M9 14.500l2 2 4-4" }
+  { id: "year", name: "年度補課", how: "今年在台灣上映的片", c: "#1b3a78", d: "#335aa8", p: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M9 14.500l2 2 4-4" },
+  // 沒有固定月份的，管理員可以換上去
+  { id: "joy", name: "賀歲團圓", how: "喜劇、家庭片", c: "#6a3f9c", d: "#8455bd", p: "M12 4v2M7 9c0-2 2-3 5-3s5 1 5 3v5c0 2-2 3-5 3s-5-1-5-3zM10 6.5v10M14 6.5v10M12 17v4" }
 ];
 var PICS = [...BADGES.map((b) => b.id), ...THEMES.map((t) => t.id)];
+var LILY = ["M12 1.200C14.700 4 14.900 8.500 12 14C9.100 8.500 9.300 4 12 1.200z", "M12 14.500C12.400 8 15.600 3.600 21.300 2.600C21.600 8.300 18 13 12 14.500z", "M12 14.500C11.600 8 8.400 3.600 2.700 2.600C2.400 8.300 6 13 12 14.500z", "M12.500 14C15.200 9.400 21.800 8.200 23.900 14.600C20.300 12.700 17 13.700 13.700 17z", "M11.500 14C8.800 9.400 2.200 8.200 .100 14.600C3.700 12.700 7 13.700 10.300 17z", "M8.700 11.800C10.400 12 11.500 12.900 12 14.300C12.500 12.900 13.600 12 15.300 11.800C15.300 15.400 14.300 18.300 13.100 21L10.900 21C9.700 18.300 8.700 15.400 8.700 11.800z"].map((d) => `<path class="pt" d="${d}"/>`).join("");
 
 // src/main.tsx
 var SEEN_MAX = 400;
