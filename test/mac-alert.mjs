@@ -15,6 +15,7 @@ eq("同一件事不重複通知", run(idx(1, 49), s.sent).note, null);
 eq("恢復了就忘掉，再壞會再通知", [run(idx(1, 1), s.sent).sent, !!run(idx(1, 5), run(idx(1, 1), s.sent).sent).note], [{}, true]);
 eq("整台沒回報：只說這一件", run(idx(5, 50)).note.body, "整台 Mac 沒有回報，最後一次讀到是 12/24 09:00");
 eq("單獨一間 12 小時才通知", [run(idx(1, 1, { "um-0": 11 })).note, run(idx(1, 1, { "um-0": 13 })).note.body], [null, "高雄環球，最後一次讀到是 12/24 01:00"]);
+eq("誠品從來沒讀到過：不通知；讀到過又停 12 小時：通知", [run(idx(1, 1, { "es-diag": 1 })).note, run(idx(1, 1, { "es-0": 13 })).note.body.slice(0, 2)], [null, "誠品"]);
 eq("只有診斷頁是新的，不算讀到", run(idx(1, 1, { "um-0": 13, "um-diag": 1 })).note.body.slice(0, 4), "高雄環球");
 eq("夜間不發、不記", run(idx(1, 48), {}, true), { note: null, sent: {} });
 eq("沒有 Mac 資料：不通知", run({}).note, null);

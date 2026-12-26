@@ -104,7 +104,8 @@ on run argv
 		{"國家影視聽中心", "tfai", "tfai", "https://www.tfai.org.tw/program/calendar"}, ¬
 		{"全球", "linked", "ucc", "https://www.ucc-cinema.com.tw/product.html"}, ¬
 		{"王牌", "linked", "ace", "https://www.acecinema.com.tw/"}, ¬
-		{"三重天台", "linked", "tt", "https://www.t-movies.com.tw/"}}
+		{"三重天台", "linked", "tt", "https://www.t-movies.com.tw/"}, ¬
+		{"誠品電影院", "wait", "es", "https://meet.eslite.com/tw/tc/gallery/movieschedule/201803020001"}}
 		-- 員林影城（只在 Facebook 貼場次圖）：不開 Facebook 了，改由 run.sh 讀 FetchRSS 的 feed（fbPage 留著備用）
 		set {nm, how, code, u} to contents of x
 		-- 視窗中途不見了（2026-12-19：高雄環球讀到一半之後，後面幾間全部 0 頁）：開一個新的再讀這一間
@@ -123,6 +124,8 @@ on run argv
 			set r to my paged(wid, outDir, code, u)
 		else if how is "tfai" then
 			set r to my tfaiCal(wid, outDir, code, u)
+		else if how is "wait" then
+			set r to my waitPage(wid, outDir, code, u)
 		else if how is "fb" then
 			set r to my fbPage(wid, outDir, code, u)
 		else
@@ -203,6 +206,22 @@ on onePage(wid, outDir, code, u)
 	if my savePage(wid, outDir, code & "-0") then return "1 頁"
 	return "0 頁"
 end onePage
+
+-- 誠品電影院：官網會先跳一頁 Cloudflare 的檢查，一般 Safari 等幾秒就自己換成場次頁（2026-12-26 站長同意試）。
+-- 只等（最多 30 秒）：不點、不勾、不重新整理。等不到場次表就當作被擋，這一輪停，資料流程改用開眼
+on waitPage(wid, outDir, code, u)
+	delay 3
+	my openUrl(wid, u)
+	repeat 15 times
+		if my js(wid, "document.querySelector('.box .intro') && document.querySelector('.time-swiper') ? 'y' : ''") is "y" then
+			if my savePage(wid, outDir, code & "-0") then return "1 頁"
+			return "0 頁"
+		end if
+		delay 2
+	end repeat
+	my diag(wid, outDir, code)
+	return "被擋了"
+end waitPage
 
 -- Facebook 粉絲專頁（員林影城只在這裡貼場次圖；2026-12 使用者同意試）：不登入、只開一次、往下捲兩次，
 -- 記下貼文裡的大圖網址和說明文字，存成 <代號>-0.html（裡面是 JSON）。Safari 登入了 Facebook、或跳到登入頁就不讀。

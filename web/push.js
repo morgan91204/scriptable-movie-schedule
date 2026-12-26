@@ -246,7 +246,7 @@ const pushPlat = (ep) => { if (isFcm(ep)) return "android"; try { const h = new 
  *  約 65 分鐘一輪：整台沒回報、用 Safari 讀的全部停了＝超過 4 小時（漏了三輪）；單獨一間＝超過 12 小時（偶爾幾輪讀不到很常見，不吵）。
  *  整批停了就不再一間一間列；同一件事恢復之前只通知一次，恢復後再壞會重新通知。從來沒讀到過的不管 */
 const MAC_CURL = [["st", "秀泰"], ["sk", "新光"], ["lux", "樂聲"], ["ximen", "喜樂今日"]];
-const MAC_SAFARI = [["vs", "威秀"], ["mn", "美麗新"], ["um", "高雄環球"], ["ucc", "全球"], ["ace", "王牌"], ["tt", "三重天台"], ["tfai", "國家影視聽中心"]];
+const MAC_SAFARI = [["vs", "威秀"], ["mn", "美麗新"], ["um", "高雄環球"], ["ucc", "全球"], ["ace", "王牌"], ["tt", "三重天台"], ["tfai", "國家影視聽中心"], ["es", "誠品"]];
 export function macAlertPlan(idx, sent, now, night) {
   const keep = { ...(sent || {}) }, H = 3600e3;
   const last = (code) => Object.entries(idx || {}).reduce((a, [k, v]) => ((k === code || k.startsWith(code + "-")) && !k.endsWith("-diag") ? Math.max(a, Number(v && v.at) || 0) : a), 0);

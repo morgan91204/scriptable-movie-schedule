@@ -220,7 +220,7 @@ n=0; m=0; bad=0
 for f in "$D"/vs-*.html(N); do
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then n=$((n+1)); else bad=$((bad+1)); fi
 done
-for f in "$D"/(uch|jn|luna|mn|um|vn|tfai|ucc|ace|tt|yl|vsi|vsx)-*.html(N); do # 喜樂今日、中壢光影上面已經傳了
+for f in "$D"/(uch|jn|luna|mn|um|vn|tfai|ucc|ace|tt|es|yl|vsi|vsx)-*.html(N); do # 喜樂今日、中壢光影上面已經傳了
   r=$(up "${f:t:r}" "$f"); if [ "$r" = "200" ]; then m=$((m+1)); else bad=$((bad+1)); fi
 done
 out+=("威秀:${n}間" "其他影城:${m}頁")

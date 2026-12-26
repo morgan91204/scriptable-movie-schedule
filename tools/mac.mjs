@@ -30,7 +30,7 @@ export const MAC_CINEMA = {
 const MAC_OTHERS = [
   ["uch", "環球中華", "t04501"], ["jn", "嘉年華", "t05502"], ["luna", "新月豪華", "t03905"], ["mn-1004", "美麗新台茂", "t03301", "美麗新"], ["mn-1005", "美麗新大直皇家", "t02d06", "美麗新"], ["ximen", "喜樂今日", ""] /* 照官網放進 App（century-ximen，見 tools/mac-sites.mjs 的 MAC_SITES） */,
   ["um", "高雄環球", "t07704"], ["vn", "威尼斯", "t03303"], ["tfai", "國家影視聽中心", ""], ["ucc", "全球", "t04424"], ["zl", "中壢光影", "t03312"],
-  ["ace", "王牌", "t04428"], ["tt", "三重天台", "t02e04"], ["yl", "員林影城", "t04703"],
+  ["ace", "王牌", "t04428"], ["tt", "三重天台", "t02e04"], ["es", "誠品電影院", "t02a08"], ["yl", "員林影城", "t04703"],
 ];
 // 頁面標題要對得上才採用（MUVIE 台中的 detail2.aspx?id=12 會回台北松仁的頁面，2026-12-10 發現；台中的代號還要找）
 const PAGE_NAME = { "vs-m12": /台中|TIGER/i, "vs-m23": /松仁/ };
@@ -195,7 +195,7 @@ if (cmd === "parse") {
   fs.writeFileSync(`${a1}/idx.json`, JSON.stringify(idx || {})); // 每份最後傳上來的時間（狀況頁看哪一間多久沒存到：report）
   const got = [], old = [], want = [];
   for (const [src, v] of Object.entries(idx || {})) {
-    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|lux|yl|vsi|vsx)-(?:\d+|diag|acc|s\d)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
+    if (!/^(st|sk-\d+|vs-m?\d+|(?:uch|jn|luna|mn|ximen|um|vn|tfai|ucc|zl|ace|tt|es|lux|yl|vsi|vsx)-(?:\d+|diag|acc|s\d)|log)$/.test(src)) continue; // 雲端讀不到的十幾間（tools/mac/vs.applescript；解析在 tools/mac-sites.mjs）
     // 站長用捷徑從 Facebook 分享上傳的場次圖（<代號>-s1…s4，一週一次）：三天內的都拿，資料流程停過幾小時也不會漏
     if (Date.now() - (Number(v.at) || 0) > (/-s\d$/.test(src) ? 3 * 864e5 : FRESH)) { old.push(src); continue; }
     want.push(src);
@@ -304,9 +304,11 @@ if (cmd === "parse") {
   for (const [code, name, atId, logName] of MAC_OTHERS) {
     if (logName && said[logName] && !said[name]) said[name] = said[logName]; // Mac 的紀錄只寫一個名字（美麗新）
     const site = MAC_SITES[code];
-    push("其他", code, name, site ? site[0] : code === "tfai" ? "tfai" : "", (r) => {
+    push("其他", code, name, site ? site[0] : code === "tfai" ? "tfai" : code === "es" ? "eslite" : "", (r) => {
       // 國家影視聽中心：開眼沒有，放在官網來源那一份（official.json，tools/tw.mjs 的 tfaiMac）
       if (code === "tfai") return used(() => off.cinemas?.tfai?.schedules, () => (off.cinemas?.tfai ? Number(off.updated) || Date.now() : 0))(r);
+      // 誠品：同樣在 official.json；Mac 沒讀到時裡面是開眼的場次
+      if (code === "es") { used(() => off.cinemas?.eslite?.schedules, () => (off.cinemas?.eslite ? Number(off.updated) || Date.now() : 0))(r); if (/開眼/.test(off.cinemas?.eslite?.notice || "")) r.note = "現在用開眼的場次"; return; }
       if (site) return used(() => st.cinemas?.[site[0]]?.schedules, () => Number(st.cinemas?.[site[0]]?.at) || 0)(r);
       if (r.state) return;
       r.state = "trial";
