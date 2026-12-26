@@ -4,7 +4,7 @@
 // 座標：盤面中心 (0,0)、半徑 0.81，y 向上，z 朝自己（底 0.03、次要 0.05、主體 0.10～0.13、珠子 0.18）。變形都先算進頂點，出血的部分才裁得準
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-const R=.815,V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+const R=.8,V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 /** 超出盤面的裁掉（像琺瑯填到外框為止） */
 const trim=m=>{m.onBeforeCompile=s=>{s.vertexShader='varying vec2 vIn;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvIn=position.xy;');s.fragmentShader='varying vec2 vIn;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(length(vIn)>'+R+')discard;');};return m;};
 const mat=(c,o={})=>trim(new T.MeshPhysicalMaterial({color:c,metalness:.12,roughness:.34,clearcoat:.7,clearcoatRoughness:.18,envMapIntensity:.7,side:T.DoubleSide,...o}));
@@ -83,4 +83,26 @@ function top(){
   const out=[];for(let i=0;i<=40;i++){const p=up(1,i/40*Math.PI);out.push([p[0],p[1]]);}out.push([-.75,-.4],[-.3,-.95],[.4,-.95],[.85,-.4]);
   return{g,floor:ground(['#1590b4','#04283f'],c=>shade(c,out,.55,.07,34)),beads:[[-.13,-.165,.17,.105,1,1],[.15,-.135,.17,.105,1,1]]};}
 
-export const SCENES={ghost,love,top};
+// talk = 解鎖時從兩顆珠子各自往外亮（model.js 的 front）
+/** 阿嬤講的話：老房子的鐵窗花。一大一小兩個捲花面對面，像兩個人在講話；窗裡兩盞燈還亮著（不用收音機、嘴巴：手語也是家裡的話） */
+function ama(){
+  const k=.815,spiral=(cx,cy,r0,r1,turn,a0,dir,stem)=>{const P=[];for(let i=0;i<24;i++)P.push(V(stem*k,lerp(-1.05,cy,i/24)*k,.11));
+    
+    const n=90;for(let i=0;i<=n;i++){const t=i/n,a=a0+dir*t*turn*Math.PI*2,r=lerp(r0,r1,t<.3?0:Math.pow((t-.3)/.7,.9));P.push(V((cx+r*Math.cos(a))*k,(cy+r*Math.sin(a))*k,.11));}return P;};
+  const big=spiral(-.26,.16,.42,.18,1.15,Math.PI,-1,-.68),small=spiral(.46,-.16,.30,.14,1.1,0,1,.76);
+  // 扁鐵條：粗細一致、末端平切（圓頭會像蕨類的嫩芽）；直桿往下緩緩後退，收進外框裡
+  const iron=(P,w,cx,cy)=>{w*=k;const Q=new T.CatmullRomCurve3(P,false,'centripetal').getSpacedPoints(260),L=[],R2=[];Q.forEach((p,i)=>{const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],d=Math.hypot(b.x-a.x,b.y-a.y),nx=-(b.y-a.y)/d*w,ny=(b.x-a.x)/d*w;L.push([p.x+nx,p.y+ny]);R2.unshift([p.x-nx,p.y-ny]);});
+    const g=slab(poly([...L,...R2]),.075,.07,.014),p=g.attributes.position,sx=P[0].x;for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-sx)<w*1.2)p.setZ(i,p.getZ(i)-lerp(.045,0,ss(-.6,cy*k-.05,p.getY(i))));g.computeVertexNormals();const m=g.attributes.normal;for(let i=0;i<m.count;i++)if(m.getZ(i)>.975)m.setXYZ(i,0,0,1);return g;};
+  const bar=y=>slab(poly([[-1,(y-.035)*k],[1,(y-.035)*k],[1,(y+.035)*k],[-1,(y+.035)*k]]),.03,.05,.012);
+  const lamp=[[-.185,.085,.42],[.345,-.165,.34]],g=new T.Group();
+  g.add(mesh(mergeGeometries([bar(.74),bar(-.56)]),mat('#8ccbb8',{roughness:.42,metalness:.1})),mesh(mergeGeometries([iron(big,.05,-.26,.16),iron(small,.042,.46,-.16)]),mat('#ddf1e6',{roughness:.32,metalness:.1,envMapIntensity:.5})));
+  return{g,floor:ground(['#1f9c8c','#063f42'],c=>{
+    // 壓花玻璃：四瓣海棠花，很淡
+    c.strokeStyle='rgba(255,255,255,.17)';c.lineWidth=.02*S/2;const q=.36*S/2,h=q*.24;
+    for(let i=-1;i<S/q+1;i++)for(let j=-1;j<S/q+1;j++){const x=(i+(j%2?.5:0))*q,y=j*q*.86;c.beginPath();for(const[a,b]of[[0,-1],[1,0],[0,1],[-1,0]]){const m=Math.atan2(b,a);c.moveTo(x+a*h*.62+h*.72*Math.cos(m-1.62),y+b*h*.62+h*.72*Math.sin(m-1.62));c.arc(x+a*h*.62,y+b*h*.62,h*.72,m-1.62,m+1.62);}c.stroke();}
+    for(const[x,y,r]of lamp){const R1=r*S/2,w=c.createRadialGradient(X(x),Y(y),0,X(x),Y(y),R1);w.addColorStop(0,'rgba(255,246,205,.8)');w.addColorStop(.5,'rgba(248,246,205,.3)');w.addColorStop(1,'rgba(244,246,208,0)');c.fillStyle=w;c.fillRect(0,0,S,S);}
+    c.save();c.filter='blur(16px)';c.strokeStyle='rgba(1,20,26,.45)';c.lineCap='round';for(const[P,r]of[[big,.05],[small,.04]]){c.lineWidth=r*2*k*S/2;c.beginPath();P.forEach((p,i)=>c[i?'lineTo':'moveTo'](X(p.x+.045),Y(p.y-.045)));c.stroke();}
+    c.lineWidth=.07*k*S/2;for(const y of[.74,-.56]){c.beginPath();c.moveTo(0,Y(y*k-.03));c.lineTo(S,Y(y*k-.03));c.stroke();}c.restore();}),
+    talk:1,beads:[[-.185,.085,.06,.06,1,1],[.345,-.165,.06,.05,1,1]]};}
+
+export const SCENES={ghost,love,top,ama};

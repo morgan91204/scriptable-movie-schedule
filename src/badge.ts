@@ -17,7 +17,7 @@ export const BADGES: Badge[] = [
 export interface Theme { id: string; name: string; how: string; c: string; d: string; p: string; need?: number }
 const O = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 export const THEMES: Theme[] = [
-  { id: "start", name: "新年頭兩部", how: "這個月看的片", c: "#1f4fd8", d: "#3568ee", p: "M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5 9l2 2M19 9l-2 2M8 20h8" },
+  { id: "ama", name: "阿嬤講的話", how: "片單上的片", c: "#0f6f69", d: "#1c8c84", p: "M3.400 0H20.600M-.800 19.500H24.800M2 22.800V10a5.300 5.300 0 0 1 10.600 0a3.100 3.100 0 0 1-6.200 0M22.200 22.600V15a3.100 3.100 0 0 0-6.200 0" },
   { id: "hist", name: "歷史不忘", how: "片單上的片", need: 3, c: "#3546ad", d: "#6072dc", p: "M12 12.500C10 9 10 5.500 12 3c2 2.500 2 6 0 9.500zM12 13C12 8.500 14.500 5 20 4.500c-3 2-3 6-8 8.500zM12 13C12 8.500 9.500 5 4 4.500c3 2 3 6 8 8.500zM12 13v8M12 20c.500-3 3-4.500 6-4" },
   { id: "top", name: "高分補課", how: "IMDb 7.5 分以上的片（至少 1,000 人評分）", c: "#0a4f8f", d: "#1f6fb8", p: "M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z" },
   { id: "anim", name: "畫出來的世界", how: "動畫片", c: "#0b6f86", d: "#148aa5", p: "M4 18l3-1L18 6l-2-2L5 15zM14 6l2 2M12 19c3-2 5 1 8-1" },
@@ -30,6 +30,7 @@ export const THEMES: Theme[] = [
   { id: "tw", name: "台灣與影展", how: "台灣出品的片，或今年影展放過的片", c: "#3a5bb0", d: "#4f73cf", p: `M4 20L10 9l3.500 5 2-3L20 20z${O(16.5, 6, 1.5)}` },
   { id: "year", name: "年度補課", how: "今年在台灣上映的片", c: "#1b3a78", d: "#335aa8", p: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M9 14.500l2 2 4-4" },
   // 沒有固定月份的，管理員可以換上去
+  { id: "start", name: "新年頭兩部", how: "這個月看的片", c: "#1f4fd8", d: "#3568ee", p: "M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5 9l2 2M19 9l-2 2M8 20h8" },
   { id: "joy", name: "賀歲團圓", how: "喜劇、家庭片", c: "#6a3f9c", d: "#8455bd", p: "M12 4v2M7 9c0-2 2-3 5-3s5 1 5 3v5c0 2-2 3-5 3s-5-1-5-3zM10 6.5v10M14 6.5v10M12 17v4" },
 ];
 export const themeNeed = (id: string): number => themeOf(id)?.need || 2;
