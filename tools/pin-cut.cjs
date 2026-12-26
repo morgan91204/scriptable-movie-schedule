@@ -31,16 +31,16 @@ const flag=(cs,edge)=>{const h=56.4/cs.length,y=(k,d)=>13+k*h+d,line=(k,rev)=>re
  return{metal:'#e3e8f5',rot:-5,w:1.35,mg:1.1,edge,bar:'#5f6a8c',bk:1.35,coat:.45,bars:[{d:'M13 12V91',r:1.9},{d:'M13 8V8.05',r:3.6}],cells:cs.map((c,k)=>({d:line(k)+line(k+1,1)+'z',c,s:c,on:0}))};};
 DEF.pride=flag(['#e5352f','#f58a1f','#ffd42e','#1f9d57','#2a5fd6','#7c3aa8'],'#eef1fa');
 DEF.trans=flag(['#5bcefa','#f5a9b8','#ffffff','#f5a9b8','#5bcefa'],'#8a97b8');
-// 速克達（側面，朝右）：頭燈、尾燈是兩個亮點
-{const B='#2fb3a3',D='#28303f',C='#f6ecd2';
-DEF.scooter={metal:'#e3e8f5',rot:-3,w:1.4,mg:2.2,edge:'#dcefe9',bar:'#1f8c80',bars:[{d:'M57 21L71 24',r:1.7},{d:'M57 21L56.950 21',r:2.6},{d:'M64 22L60 11',r:1.1}],cells:[
- {d:o(25,78,12.5),c:D,s:D},{d:o(25,78,5),c:C,s:C},{d:o(81,78,12.5),c:D,s:D},{d:o(81,78,5),c:C,s:C},
- {d:'M55.500 10C55.500 7.500 64 7 65 9.300C65 13 62.500 15 60.200 15C57.500 15 55.500 13 55.500 10z',c:C,s:'-'},
- {d:'M6 60C7 47 18 43 32 43H51C53 53 53 61 56 66H61C64 52 62 38 60 27C62 23 70 22 72 26C74 40 78 50 87 58C84 62 78 60 74 64C71 67 71 73 69 79H41C40 68 34 62 25 62C17 62 13 66 11 71C6 70 5.500 65 6 60z',c:B,s:B},
- {d:'M66 70C67 61 74 57 82 57C90 57 96 62 97 70C92 66 87 64.500 81 64.500C75 64.500 70 66.500 66 70z',c:B,s:B},
- {d:'M41 72H70.500C69.500 75 69.500 77 69 80H42C42 77 42 75 41 72z',c:C,s:C},
- {d:'M16 44C15 36 24 33 34 35C42 36.500 48 35 53 38C56 41 54 46 50 46H20C18 46 16.500 45.500 16 44z',c:'#7a4029',s:'#7a4029'},
- {d:o(72,31,5.4),c:'#ffc62e',s:'#ffc62e',on:1},{d:o(10.500,55,5.4),c:'#ffc62e',s:'#ffc62e',on:1}]};}
+// 台灣路上的通勤機車（側面，朝右）：腳踏板寬平、雙人長坐墊；頭燈、尾燈是兩個亮點
+{const B='#b52f2f',D='#4a5470',C='#f6ecd2',Y='#ffc62e';
+DEF.scooter={metal:'#e3e8f5',rot:-2,w:1.4,mg:2.2,edge:'#f4e6e2',bar:'#7d2422',bars:[{d:'M55 23L70 26',r:1.6},{d:'M61 24L58 15',r:1}],cells:[
+ {d:o(23,77,11.5),c:D,s:D},{d:o(23,77,4.6),c:C,s:C},{d:o(82,77,11.5),c:D,s:D},{d:o(82,77,4.6),c:C,s:C},
+ {d:'M51 12C52 8.500 61 8 63 10.500C63 14 60 16.500 57 16.500C53.500 16.500 51 15 51 12z',c:C,s:'-'},
+ {d:'M3 50C8 44 16 43 24 43H43C41 51 40.500 59 42 66H67C68 54 65 41 61 28C63 23.500 70 23 73 26C77 40 82 49 90 57C87 62 79 59 74 64C71 67 70 71 70 76H37C36 68 31 64 23 64C16 64 12 67 10 71C4 68 2 58 3 50z',c:B,s:B},
+ {d:'M38 69H70.500C70 72 70 74 70 77H38C38 74 38 72 38 69z',c:C,s:C},
+ {d:'M68.500 71C70 63 76 60 82 60C89 60 95 64.500 96 72C92 67.500 88 66 82 66C76 66 72 67.500 68.500 71z',c:B,s:B},
+ {d:'M8 42C6 36 11 33 18 33C24 33 27 35.500 32 36C38 36.500 45 36 49 39C52 42 50 46 46 46H13C10 46 8.500 44.500 8 42z',c:'#2c2a3a',s:'#2c2a3a'},
+ {d:'M68 28C75 27 81 33 82.500 41C76 42 69 37 68 28z',c:Y,s:Y,on:1},{d:'M1.500 53C5 48.500 11 48.500 15 50C14 56 8 60 2 59.500C1 57 1 55 1.500 53z',c:Y,s:Y,on:1}]};}
 const TILT={lily:20};
 const pts=(d,r,raw)=>{const p=new SP(d),n=Math.max(60,Math.ceil(p.getTotalLength()/.7)),L=p.getTotalLength(),out=[],a=r*Math.PI/180,q=(x,y)=>({X:Math.round((50+(x-50)*Math.cos(a)-(y-50)*Math.sin(a))*K),Y:Math.round((50+(x-50)*Math.sin(a)+(y-50)*Math.cos(a))*K)});let acc=[];for(const s of p.getParts()){const m=Math.max(1,Math.ceil(s.length/.8));for(let i=0;i<=m;i++)acc.push(s.getPointAtLength(s.length*i/m));}for(const v of acc)out.push(q(v.x,v.y));return raw?out:C.Clipper.CleanPolygon(out,20);};
 const off=(P,d,j=C.JoinType.jtRound,e=C.EndType.etClosedPolygon)=>{const c=new C.ClipperOffset(2,20);c.AddPaths(P,j,e);const r=[];c.Execute(r,d*K);return r;};
