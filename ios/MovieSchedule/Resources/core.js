@@ -176,6 +176,7 @@
     cinemaNowId: () => cinemaNowId,
     cinemaPos: () => cinemaPos,
     cinemaSourceWarn: () => cinemaSourceWarn,
+    cinemasLeft: () => cinemasLeft,
     clockLabel: () => clockLabel,
     comboIs: () => comboIs,
     comboLike: () => comboLike,
@@ -349,6 +350,7 @@
     loadSeats: () => loadSeats,
     loadSettings: () => loadSettings,
     loadSoonBoard: () => loadSoonBoard,
+    loadStreamsTw: () => loadStreamsTw,
     loadTheme: () => loadTheme,
     loadUpcoming: () => loadUpcoming,
     loadWeekFilms: () => loadWeekFilms,
@@ -373,6 +375,7 @@
     movieDayFilled: () => movieDayFilled,
     movieDays: () => movieDays,
     movieExtras: () => movieExtras,
+    movieGenreCodes: () => movieGenreCodes,
     movieGenres: () => movieGenres,
     movieLines: () => movieLines,
     moviePeople: () => moviePeople,
@@ -510,6 +513,7 @@
     showtimesStaleNote: () => showtimesStaleNote,
     showtimesUpdated: () => showtimesUpdated,
     signedIn: () => signedIn,
+    siteApi: () => siteApi,
     social: () => social,
     socialCall: () => socialCall,
     soonBoard: () => soonBoard,
@@ -4278,8 +4282,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const nd = addDays(day, 1), next = (data.days[id] || {})[nd] || nextIn && (nextIn.days[id] || {})[nd];
     return joinDays(pickLate(list, false), pickLate(next && next.movies || [], true));
   }
-  async function todayCinemaCounts(list, chain) {
-    const today = todayTPE();
+  async function todayCinemaCounts(list, chain, today = todayTPE(), left = false) {
+    const has = (m) => !left || (m.versions || []).some((v) => v.times.some((t) => !showOver(today, t)));
     const [near, off, at] = await Promise.race([
       Promise.all([
         loadTwData(false).catch(() => null),
@@ -4292,7 +4296,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (!nearD && !offD && !atD) return null;
     splitDays(nearD);
     splitDays(atD);
-    countsHadNear = !!nearD && Object.keys(nearD.days || {}).length >= 60;
+    if (!left) countsHadNear = !!nearD && Object.keys(nearD.days || {}).length >= 60;
     const bySlug = {};
     for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...m.alts || []]) {
       bySlug[normTitle(t)] = m.slug;
@@ -4313,13 +4317,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (nearD) for (const id of Object.keys(nearD.days)) {
       const sk = skFilmsIn(atD, id, today);
       const off2 = OFFICIAL_FIRST.test(id) && chain && ((chain[id]?.schedules || {})[today] || []).length ? chain[id].schedules[today].map((m) => plainTitle(m.title)) : null;
-      for (const m of twListOf(nearD, id, today)) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off2 || off2.indexOf(plainTitle(m.title)) >= 0)) add(m.title, id);
+      for (const m of twListOf(nearD, id, today)) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off2 || off2.indexOf(plainTitle(m.title)) >= 0)) {
+        if (has(m)) add(m.title, id);
+      }
     }
     if (chain) for (const id of Object.keys(chain)) for (const m of (chain[id].schedules || {})[today] || []) {
+      if (!has(m)) continue;
       const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
       add(m.title, id, !!slug && !!nearD && !!nearD.days[id] && !(sets[slug] && sets[slug][id]));
     }
     if (offD) for (const id of Object.keys(offD.cinemas)) for (const m of (offD.cinemas[id].schedules || {})[today] || []) {
+      if (!has(m)) continue;
       const rec = offD.ident && offD.ident[`${m.title}|${m.runtime || 0}`];
       const tw = rec && rec.t ? void 0 : findListedMovie(list, m.title, m.runtime || 0);
       for (const x of splitMono([{ ...m, title: rec && rec.t ? rec.t : tw ? tw.title : m.title }])) add(x.title, id, true, true);
@@ -4327,10 +4335,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (atD && atD.days) {
       const atOnly = {};
       for (const c of await loadCinemas().catch(() => [])) if (c.source === "at") atOnly[c.id] = 1;
-      for (const id of Object.keys(atD.days)) if (atOnly["at-" + id]) for (const m of (atD.days[id][today] || { movies: [] }).movies || []) add(m.title, "at-" + id, true, true);
+      for (const id of Object.keys(atD.days)) if (atOnly["at-" + id]) for (const m of (atD.days[id][today] || { movies: [] }).movies || []) {
+        if (has(m)) add(m.title, "at-" + id, true, true);
+      }
     }
     const out = {};
     for (const slug of Object.keys(sets)) out[slug] = { all: Object.keys(sets[slug]).length, extra: Object.keys(extras[slug] || {}).length, off: Object.keys(offs[slug] || {}).length };
+    return out;
+  }
+  async function cinemasLeft() {
+    const list = await loadMovies().catch(() => []);
+    if (!list.length) return null;
+    const chain = await chainAll().catch(() => null), night = lastNight();
+    const got = await Promise.all([todayTPE(), ...night ? [night] : []].map((d) => todayCinemaCounts(list, chain, d, true).catch(() => null)));
+    if (!got[0]) return null;
+    const out = {};
+    for (const g of got) for (const k of Object.keys(g || {})) out[k] = Math.max(out[k] || 0, g[k].all);
     return out;
   }
   var showtimesAt = Date.now();
@@ -5419,19 +5439,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var genreFirst = (g) => g.indexOf(GENRE_INTERACTIVE) > 0 ? [GENRE_INTERACTIVE, ...g.filter((n) => n !== GENRE_INTERACTIVE)] : g;
   var genreNames = (g) => Array.isArray(g) ? genreFirst(g).map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : [];
   async function movieGenres(title, release) {
+    return genreNames(await movieGenreCodes(title, release));
+  }
+  async function movieGenreCodes(title, release) {
     const ov = (await loadGenreOver().catch(() => ({})))[overKeyOf(title, release)];
-    if (ov && ov.length) return genreNames(ov);
+    if (ov && ov.length) return ov;
     const yr = yearRatingsLatest || await loadYearRatings().catch(() => null);
     if (yr && release && /\d{4}/.test(release)) {
       const rec = yr.ratings[yearRatingKey(title, release)];
-      if (rec && rec.g) return genreNames(rec.g);
+      if (rec && rec.g) return rec.g;
     }
     const me = await metaOf(title, release);
-    if (me && me.g && me.g.length) return genreNames(me.g);
+    if (me && me.g && me.g.length) return me.g;
     const oi = officialIdents[communityKey(title)];
-    if (oi && oi.g) return genreNames(oi.g);
+    if (oi && oi.g) return oi.g;
     const cf = catalogHit(title, release);
-    return cf && cf.g.length ? genreNames(cf.g) : [];
+    return cf ? cf.g : [];
   }
   var yearRatingKey = (name, release) => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
   var yearRatingsMem = null;
@@ -7355,6 +7378,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var STREAM_NAME = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
   var STREAM_HOW = { s: "sub", f: "free", r: "rent", b: "buy" };
   var STREAM_TW = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`]];
+  var loadStreamsTw = () => loadServed("streams-tw", FESTIVAL_URL.replace(/festival\.json$/, "streams-tw.json"), 24 * 400, (x) => !!x.hami && !!x.fri).catch(() => null);
   function streamsLocal(d, tm) {
     return STREAM_TW.flatMap(([k, name, url]) => {
       const x = d[k] && Object.prototype.hasOwnProperty.call(d[k], String(tm)) ? d[k][String(tm)] : null;
@@ -7366,7 +7390,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const cf = catalogHit(title, release), tt = cf ? cf.id : /^tt\d{6,10}$/.test(fid) ? fid : await filmImdbId(title, release);
     const ask = cf && cf.tmdb ? { tm: cf.tmdb } : /^tt\d{6,10}$/.test(tt) ? { imdb: tt } : null;
     if (!ask) return null;
-    const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadServed("streams-tw", FESTIVAL_URL.replace(/festival\.json$/, "streams-tw.json"), 24 * 400, (x) => !!x.hami && !!x.fri).catch(() => null)]);
+    const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadStreamsTw()]);
     if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("streams " + r.status);
     const tm = Number(r.data.tm) || 0;
     if (!tm) return null;
@@ -8850,7 +8874,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1209",
+    version: "2026.12.27-1232",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

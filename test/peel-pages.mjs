@@ -12,7 +12,7 @@ const start = async () => {
     window.__API_BASE = "https://movietimetw.com"; window.__ntab = 1;
     const t = "t".repeat(40), u = { name: "站長", color: "blue", pub: true };
     localStorage.setItem("ms:sync-token", t); localStorage.setItem("ms:me-last", JSON.stringify({ acct: t.slice(-16), user: u, admin: true }));
-    const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
+    const seen = Object.fromEntries(["badge", "watch", "pick", "box", "card", "fav", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
     localStorage.setItem("movie-schedule:settings", JSON.stringify({ installSeen: true, installOff: true, firstRunAsked: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true }, ...seen }));
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "ios", Plugins: { GlassTabs: { set: async () => {}, addListener: () => {} } } };
   });

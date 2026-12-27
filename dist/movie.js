@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1209
+// @movie-schedule-app 電影行程 v2026.12.27-1232
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1420,6 +1420,34 @@ button.fr:active{opacity:.6}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
 .watch-lucky{display:flex;margin-top:var(--gap-s)}
 .watch-lucky .pf-btn{display:flex;align-items:center;justify-content:center}
+.content:has(>.pk-foot){display:flex;flex-direction:column;padding-bottom:0}
+.pk-c{padding:var(--inset);margin-top:var(--gap-s)}
+.pk-foot{margin-top:auto}
+.content:has(>.pk-foot)>:not(.pk-foot):nth-last-child(2){margin-bottom:var(--gap-m)}
+.pk-foot .fl-row{margin-bottom:var(--gap-s)}
+.pk-foot .fl-c{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl-c{flex:none} /* 字放大時排成一排，不把上面的條件擠到看不見 */
+.pk-say{margin:0 0 var(--gap-s);font-size:var(--t-foot);color:var(--fg2)}
+.pk-2{display:flex;gap:var(--gap-s)}
+.pk-2 .btn{flex:1 1 0;min-width:0}
+.pk-err{display:flex;align-items:center;gap:var(--gap-s);margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
+.pk-err span{flex:1;min-width:0}
+.pk-err .pf-btn{flex:none;padding:0 14px}
+.pk-w{display:block;width:100%;padding:var(--gap-s) var(--inset);text-align:left;font-size:var(--t-foot);color:var(--accent)}
+.pk-card{display:block;width:100%;padding:var(--inset);text-align:left}
+.pk-card:active{opacity:.7}
+.pk-top{display:flex;gap:var(--inset)}
+.pk-p{flex:none;width:104px;height:156px;border-radius:var(--r-md);background:var(--chip);overflow:hidden}
+.pk-p img{display:block;width:100%;height:100%;object-fit:cover}
+.pk-i{flex:1;min-width:0}
+.pk-t{display:flex;align-items:center;gap:var(--gap-s);margin-bottom:var(--gap-xs)}
+.pk-t b{flex:1;min-width:0;font-size:var(--t-h3);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.pk-t .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);flex:none}
+.pk-t .cv.chev::before{width:8px;height:8px;border-width:2px}
+.pk-l,.pk-at{display:block;margin-top:var(--gap-xs);font-size:var(--t-sub2);line-height:1.45;color:var(--fg2)}
+.pk-l span{display:inline-block}
+.pk-at{color:var(--fg);font-weight:600}
+.pk-s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:var(--gap-note);font-size:var(--t-sub);line-height:1.6}
 .bm-on{color:var(--accent)}
 .fav.watch.on{color:var(--accent);background:rgba(var(--accent-rgb),.14)} /* --accent-bg 是實心的主題色，配 --accent 的圖示會看不見 */
 .fav:active{opacity:.6}
@@ -3723,12 +3751,12 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-27f",
+    id: "2026-12-27g",
     date: "2026/12/27",
     items: [
+      { kind: "new", text: "待看清單多了「幫我挑一部」：選在哪裡看（影城或 Netflix、Disney+ 等平台）、有多少時間、想看什麼樣的，就從待看清單挑一部今天看得到的，不喜歡可以換一部" },
       { kind: "new", text: "「哪裡可以線上看」直接列出台灣的平台：訂閱就能看、免費看、租借或購買分開列，包含 Netflix、Disney+、CATCHPLAY+、Hami Video、friDay 影音等。friDay 影音的片單會在兩天內陸續補齊" },
       { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，還沒上映的片兩邊都會通知" },
-      { kind: "better", text: "修正：待看清單裡影城在演的只有一部時，「隨便挑一部」的按鈕會不見" },
       { kind: "better", text: "修正：美麗華大直影城沒有場次。官網和原本的來源都讀不到時，改用開眼電影網的場次" },
       { kind: "better", text: "修正：刪除帳號後，登入同一個帳號的其他裝置還連著那個帳號的推播。現在全部一起取消，收藏電影的通知照舊" },
       { kind: "better", text: "修正：iPhone App 的通知頁會漏掉沒點開的通知，時間也會變成打開 App 的時間。現在每一則都會列出來，時間是送出的時間" },

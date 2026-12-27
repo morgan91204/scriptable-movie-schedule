@@ -130,6 +130,7 @@ function schemaAll(sql) {
     sql.exec("UPDATE gifts SET hall = kind, kind = 'poster' WHERE kind IN ('imax', '4dx', 'dolby', 'screenx')");
     sql.exec("UPDATE gifts SET size = 'a3', kind = 'poster' WHERE kind = 'a3'");
   }
+  sql.exec("CREATE TABLE IF NOT EXISTS film_pick (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 待看清單「幫我挑一部」要的片長、分級、類別、平台（見 filmPicks）
   sql.exec("CREATE TABLE IF NOT EXISTS genre_find (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)"); // 回報類別時的 TMDB 搜尋結果（7 天內不重查）
   // 片庫：使用者從 TMDB 搜尋結果點開的片，用到才建檔，建了就固定（片名 → TMDB／IMDb 的哪一部）。片名一律是 TMDB 那一部的台灣片名，不收使用者自己打的
   sql.exec("CREATE TABLE IF NOT EXISTS films (tmdb INTEGER PRIMARY KEY, title TEXT NOT NULL UNIQUE, imdb TEXT NOT NULL DEFAULT '', o TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, p TEXT NOT NULL DEFAULT '', g TEXT NOT NULL DEFAULT '[]', intro TEXT NOT NULL DEFAULT '', dir TEXT NOT NULL DEFAULT '', cast TEXT NOT NULL DEFAULT '', rt INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
@@ -336,6 +337,57 @@ async function tmAsk(env, sql, path) {
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("tmdb " + r.status);
   return r.json();
+}
+/** 待看清單「幫我挑一部」：一批電影編號（tt… 或 tm…）→ 片長、類別、台灣分級、訂閱或免費就能看的平台、簡介。一部片只問 TMDB 一次，全部一起拿。
+ *  用到才查、查了才存（所有人共用；PICK_KEEP 內不重查，最久留 PICK_DROP——TMDB 的條款規定不可以存超過 6 個月）。
+ *  每天的上限 PICK_DAY 自己算，不佔找電影、認片的 GENRE_FIND_DAY。查不到、額度滿了：有舊的用舊的，沒有就不回這一部（App 會說讀不到，不當成「沒有平台」） */
+export const PICK_ASK = 40; // 一次最多幾部（免費方案一個請求最多對外連 50 次）
+const PICK_DAY = 3000, PICK_KEEP = 3 * 864e5, PICK_DROP = 120 * 864e5;
+const PICK_AT = { 8: "nf", 1796: "nf", 337: "dp", 159: "cp", 119: "pv", 9: "pv", 2100: "pv", 1899: "hb", 350: "ap", 2800: "pt" }; // TMDB 的平台編號 → 代號（跟 src/pick.ts 的 PICK_PLACES 一樣；含廣告的方案算同一家）
+export async function filmPicks(env, sql, ids) {
+  const now = Date.now(), out = {}, old = {}, need = [];
+  for (const id of ids) {
+    const r = sql.exec("SELECT v, at FROM film_pick WHERE k = ?", id).toArray()[0];
+    if (r) old[id] = JSON.parse(r.v);
+    if (r && now - r.at < PICK_KEEP) out[id] = old[id]; else need.push(id);
+  }
+  if (!need.length) return out;
+  const token = String(env.TMDB_TOKEN || "").trim(), base = env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
+  const day = "#pick" + new Date().toISOString().slice(0, 10), n = Number((sql.exec("SELECT v FROM film_pick WHERE k = ?", day).toArray()[0] || {}).v) || 0;
+  const go = token ? need.slice(0, Math.max(0, PICK_DAY - n)) : [];
+  const put = (k, v) => sql.exec("INSERT INTO film_pick (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, v, Date.now());
+  if (go.length) { if (!n) sql.exec("DELETE FROM film_pick WHERE at < ?", now - PICK_DROP); put(day, String(n + go.length)); }
+  await Promise.all(go.map(async (id) => {
+    try {
+      const r = await fetch(base + "/movie/" + (id.startsWith("tm") ? id.slice(2) : id) + "?language=zh-TW&append_to_response=watch/providers,release_dates" + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) }, signal: AbortSignal.timeout(10000) });
+      if (!r.ok && r.status !== 404) return;
+      const d = r.ok ? await r.json() : null;
+      const v = d && Number.isInteger(d.id) && !d.adult && (id.startsWith("tm") || d.imdb_id === id) ? pickOf(d) : {}; // {} = TMDB 沒有這部片
+      out[id] = v; put(id, JSON.stringify(v));
+    } catch (_) { /* 這一部沒讀到：下面用舊的 */ }
+  }));
+  for (const id of need) if (!out[id] && old[id]) out[id] = old[id];
+  return out;
+}
+/** TMDB 的一部片 → { tm, y 年份, rt 片長, g 類別代號, c 台灣分級的最低年齡, s 訂閱就能看的平台代號, f 免費看的, o 1＝沒列在選項裡的平台有, i 簡介 }，沒有的不帶 */
+function pickOf(d) {
+  const tw = (d["watch/providers"] && d["watch/providers"].results && d["watch/providers"].results.TW) || {}, s = [], f = [];
+  let o = 0;
+  for (const k of ["flatrate", "free", "ads"]) for (const x of Array.isArray(tw[k]) ? tw[k] : []) {
+    const c = PICK_AT[x && x.provider_id];
+    if (!c) o = 1; else if (!s.includes(c) && !f.includes(c)) (k === "flatrate" ? s : f).push(c);
+  }
+  const rel = (((d.release_dates && d.release_dates.results) || []).find((x) => x && x.iso_3166_1 === "TW") || {}).release_dates || [];
+  const ages = rel.map((x) => certAge(x && x.certification)).filter((x) => x >= 0), y = Number(String(d.release_date || "").slice(0, 4)) || 0;
+  const g = (d.genres || []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 10), i = cleanIntro(d.overview).slice(0, 160);
+  return { tm: d.id, ...(y ? { y } : {}), ...(Number.isInteger(d.runtime) && d.runtime >= 20 && d.runtime <= 900 ? { rt: d.runtime } : {}), ...(g.length ? { g } : {}), ...(ages.length ? { c: Math.max(...ages) } : {}), ...(s.length ? { s } : {}), ...(f.length ? { f } : {}), ...(o ? { o } : {}), ...(i ? { i } : {}) };
+}
+/** TMDB 上台灣分級的寫法（「0+」「12+」「輔12級」「普遍級」…）→ 最低年齡；看不懂回 -1。同一部片有好幾個時取最嚴的 */
+function certAge(t) {
+  const s = String(t || "").trim();
+  if (!s) return -1;
+  const n = (s.match(/\d+/) || [])[0];
+  return n !== undefined ? [18, 15, 12, 6, 0].find((a) => Number(n) >= a) : /限|^R$/.test(s) ? 18 : /輔/.test(s) ? 12 : /護|^P$/.test(s) ? 6 : /普|^G$/.test(s) ? 0 : -1;
 }
 const findPut = (sql, k, v) => sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, v, Date.now());
 const tmErr = (e) => { const m = String((e && e.message) || e); return m === "no tmdb" ? json({ error: m }, 503) : m === "busy" ? json({ error: "too many" }, 429) : json({ error: "tmdb failed" }, 502); };
@@ -1414,6 +1466,12 @@ export async function social(hub, path, b) {
     if (!(Number.isInteger(tm) && tm > 0 && tm < 1e9) && !/^tt\d{6,10}$/.test(imdb)) return json({ error: "bad request" }, 400);
     try { return json({ ok: true, ...(await filmStreams(hub.env, sql, tm > 0 ? tm : await tmidOf(hub.env, sql, imdb))) }); }
     catch (e) { return tmErr(e); }
+  }
+  if (op === "film-picks") {
+    // 待看清單「幫我挑一部」：這幾部的片長、分級、類別、平台。不用登入；只送電影編號，選了哪些條件留在手機上
+    const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).filter((x) => typeof x === "string" && /^(tt\d{6,10}|tm[1-9]\d{0,8})$/.test(x)))].slice(0, PICK_ASK);
+    if (!ids.length) return json({ error: "bad request" }, 400);
+    return json({ ok: true, films: await filmPicks(hub.env, sql, ids) });
   }
   if (op === "genre-tt") {
     // 修正資料：從 IMDb 找到的那一部，TMDB 上是不是也有（同一個 IMDb 編號）。有的話讓人選「照 TMDB」或「只用 IMDb」。

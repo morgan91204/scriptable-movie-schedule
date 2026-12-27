@@ -16,7 +16,7 @@ const tip = (p) => p.locator(".tour-tip").innerText();
 const runs = [[320, "light"], [390, "light"], [390, "dark"], [1280, "light"]].map(async ([w, scheme]) => {
   const p = await page({ watch: [], cardTourSeen: 0 }, w, scheme); // 圖卡的示範也還沒看過：這一段先出現
   await p.waitForSelector(".tour", { timeout: 15000 }); await settle(p, 2500);
-  for (const [i, sel, word] of [[1, ".hero-acts .fav:not(.watch):not(.share)", "收藏"], [2, ".hero-acts .fav.watch", "待看"], [3, ".hero-acts .fav.watch", "待看裡挑"]]) {
+  for (const [i, sel, word] of [[1, ".hero-acts .fav:not(.watch):not(.share)", "收藏"], [2, ".hero-acts .fav.watch", "待看"], [3, ".hero-acts .fav.watch", "幫我挑一部"]]) {
     await p.waitForTimeout(700);
     const g = await p.evaluate((sel) => { const c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, t = document.querySelector(".tour-tip").getBoundingClientRect(), a = c(document.querySelector(sel)), h = c(document.querySelector(".tour-hole")); return { off: Math.hypot(a[0] - h[0], a[1] - h[1]), fit: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight }; }, sel);
     if (!(await tip(p)).includes(word)) g.tip = await tip(p);
@@ -48,12 +48,12 @@ runs.push((async () => {
   await p.waitForSelector(".tour", { timeout: 25000 }); ok("慢的手機：還是這一段先出現", (await tip(p)).includes("按收藏"), await tip(p));
   await p.context().close();
 })());
-// 待看清單頁：影城在演的只有一部、其他沒有場次時，「隨便挑一部」照樣在
+// 待看清單頁：影城在演的只有一部、其他沒有場次時，「幫我挑一部」照樣在
 runs.push((async () => {
   const old = ["鐵達尼號", "阿凡達", "星際效應"].map((t, i) => ({ key: t, title: t, at: 1000 - i }));
   const p = await open(bb, d, { site, url: "/", inn: true, set: { textTourSeen: 1, watch: [d.watch[0], ...old] }, scale: 1, w: 390, h: 790, scheme: "light" });
   await settle(p, 1500); await p.getByText("待看清單", { exact: true }).first().click(); await p.waitForSelector(".watch-lucky .pf-btn", { timeout: 15000 }).catch(() => 0);
-  ok("在演的只有一部：從全部裡挑", (await p.locator(".watch-lucky").allInnerTexts()).join() === "隨便挑一部", await p.locator(".watch-lucky").allInnerTexts());
+  ok("在演的只有一部：挑片的按鈕照樣在", (await p.locator(".watch-lucky").allInnerTexts()).join() === "幫我挑一部", await p.locator(".watch-lucky").allInnerTexts());
   await p.context().close();
 })());
 await Promise.all(runs);

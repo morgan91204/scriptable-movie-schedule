@@ -66,7 +66,7 @@ export async function demo(film = "") {
 }
 export const settings = (d, more = {}) => ({
   favorites: ["vscinemas-xinyi", "vscinemas-jingzhan", "eslite", "showtimes-xinxin", "spot-hs"], ads: 10, homeRail: "hot", railIntro: now, watch: d.watch, favMovies: d.watch.slice(0, 6), favTab: "m", installSeen: true, installOff: true, notifyAsked: 1, notifyNudgeOff: true, logSeen: "9999", noticeSeen: now,
-  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time"].map((k) => [k + "TourSeen", 1])), ...more,
+  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time"].map((k) => [k + "TourSeen", 1])), ...more,
 });
 /** 開一頁：inn = 用示範帳號登入 */
 export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {
@@ -75,6 +75,8 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     const op = new URL(r.request().url()).pathname.replace(/^\/api\/(social\/)?/, "");
     let out = d.social[op] || {};
     const m = (() => { try { return JSON.parse(r.request().postData() || "{}").m; } catch (_) { return ""; } })();
+    // 「幫我挑一部」：示範帳號待看的片，片長、類別、平台輪流給
+    if (op === "film-picks") { const kinds = [{ rt: 118, g: [28, 12], s: ["nf"], c: 12 }, { rt: 95, g: [35], s: ["dp"], c: 0 }, { rt: 88, g: [16, 10751, 35], f: ["pt"], c: 6 }, { rt: 142, g: [18, 80] }]; let ids = []; try { ids = JSON.parse(r.request().postData()).ids; } catch (_) {} out = { films: Object.fromEntries(ids.map((x, i) => [x, { tm: 900 + i, y: 2026, i: "示範用的劇情簡介。", ...kinds[i % 4] }])) }; }
     if (m && op === "mine") out = { list: out.list.filter((e) => e.k === m), one: 1 };
     if (m && op === "entry") out = { entry: d.social.mine.list.find((e) => e.k === m) || null };
     return r.fulfill({ json: { ok: true, ...out } });
@@ -144,6 +146,9 @@ export const SHOTS = {
   social: { inn: true, go: async (p) => { await tab(p, "社群"); await settle(p, 2500); } },
   badges: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1000); await p.locator("[aria-label^=徽章收藏盒]").first().click(); await settle(p, 2500); await p.evaluate(() => { for (const c of document.querySelectorAll(".bx-all .bx-s")) { const s = c.querySelector("small"), b = c.querySelector("b"); if (s && /^1\/1 /.test(s.textContent)) { b.textContent = "1 月"; s.textContent = "1/1 揭曉主題"; } } }); } }, // 1 月的主題也不先講
   year: { url: () => "/?tab=year", inn: true, go: async (p) => { await settle(p, 7000); await p.evaluate(() => window.scrollTo(0, 100)); } },
+  pick: { inn: true, go: async (p) => { await SHOTS.watch.go(p); await p.locator(".watch-lucky .pf-btn").click(); await p.locator(".pk-foot:not(.off)").waitFor(); await settle(p, 500); } },
+  pickNone: { inn: true, go: async (p) => { await SHOTS.pick.go(p); for (const t of ["Disney+", "90 分鐘內", "想被嚇"]) { await p.locator(".fl-c").getByText(t, { exact: true }).click(); await p.waitForTimeout(250); } await p.locator(".pk-say").waitFor(); } },
+  pickOne: { inn: true, go: async (p) => { await SHOTS.pick.go(p); await p.locator(".pk-foot .btn").click(); await p.locator(".pk-card").waitFor(); await settle(p, 1500); } },
   watch: { inn: true, go: async (p) => { await settle(p, 500); await p.getByText("待看清單", { exact: true }).first().click(); await settle(p, 2500); } },
 };
 export async function shoot(browser, d, site, name) {

@@ -1119,6 +1119,34 @@ button.fr:active{opacity:.6}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
 .watch-lucky{display:flex;margin-top:var(--gap-s)}
 .watch-lucky .pf-btn{display:flex;align-items:center;justify-content:center}
+.content:has(>.pk-foot){display:flex;flex-direction:column;padding-bottom:0}
+.pk-c{padding:var(--inset);margin-top:var(--gap-s)}
+.pk-foot{margin-top:auto}
+.content:has(>.pk-foot)>:not(.pk-foot):nth-last-child(2){margin-bottom:var(--gap-m)}
+.pk-foot .fl-row{margin-bottom:var(--gap-s)}
+.pk-foot .fl-c{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl-c{flex:none} /* 字放大時排成一排，不把上面的條件擠到看不見 */
+.pk-say{margin:0 0 var(--gap-s);font-size:var(--t-foot);color:var(--fg2)}
+.pk-2{display:flex;gap:var(--gap-s)}
+.pk-2 .btn{flex:1 1 0;min-width:0}
+.pk-err{display:flex;align-items:center;gap:var(--gap-s);margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
+.pk-err span{flex:1;min-width:0}
+.pk-err .pf-btn{flex:none;padding:0 14px}
+.pk-w{display:block;width:100%;padding:var(--gap-s) var(--inset);text-align:left;font-size:var(--t-foot);color:var(--accent)}
+.pk-card{display:block;width:100%;padding:var(--inset);text-align:left}
+.pk-card:active{opacity:.7}
+.pk-top{display:flex;gap:var(--inset)}
+.pk-p{flex:none;width:104px;height:156px;border-radius:var(--r-md);background:var(--chip);overflow:hidden}
+.pk-p img{display:block;width:100%;height:100%;object-fit:cover}
+.pk-i{flex:1;min-width:0}
+.pk-t{display:flex;align-items:center;gap:var(--gap-s);margin-bottom:var(--gap-xs)}
+.pk-t b{flex:1;min-width:0;font-size:var(--t-h3);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.pk-t .cv.chev{display:flex;align-items:center;justify-content:center;width:12px;height:14px;color:var(--fg2);flex:none}
+.pk-t .cv.chev::before{width:8px;height:8px;border-width:2px}
+.pk-l,.pk-at{display:block;margin-top:var(--gap-xs);font-size:var(--t-sub2);line-height:1.45;color:var(--fg2)}
+.pk-l span{display:inline-block}
+.pk-at{color:var(--fg);font-weight:600}
+.pk-s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:var(--gap-note);font-size:var(--t-sub);line-height:1.6}
 .bm-on{color:var(--accent)}
 .fav.watch.on{color:var(--accent);background:rgba(var(--accent-rgb),.14)} /* --accent-bg 是實心的主題色，配 --accent 的圖示會看不見 */
 .fav:active{opacity:.6}

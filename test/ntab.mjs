@@ -8,7 +8,7 @@ const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
 await c.addInitScript(() => {
   window.__API_BASE = "https://movietimetw.com"; window.__ntab = 1; window.__log = [];
-  const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1]));
+  const seen = Object.fromEntries(["badge", "watch", "pick", "box", "card", "fav", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1]));
   localStorage.setItem("movie-schedule:settings", JSON.stringify({ installSeen: true, installOff: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true }, ...seen }));
   window.Capacitor = { Plugins: { GlassTabs: { set: async (s) => { window.__log.push(s); }, addListener: (n, f) => { window.__tapNative = (id) => f({ id }); } } } };
 });

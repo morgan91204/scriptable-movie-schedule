@@ -2,10 +2,11 @@
 export const measure=()=>{const o=[];const nm=e=>{const c=typeof e.className==="string"?e.className.trim():"";return c?"."+c.split(/\s+/).slice(0,2).join("."):e.tagName.toLowerCase()+"<"+(e.parentElement&&e.parentElement.className||"");};const seen=new Set();const add=(k,e)=>{const id=k+" "+nm(e);if(!seen.has(id)){seen.add(id);o.push(id+"「"+e.textContent.trim().slice(0,14)+"」");}};
  const w=document.createTreeWalker(document.getElementById("root"),4);let n;const TB=document.querySelector(".tabbar");
  while(n=w.nextNode()){if(!n.data.trim())continue;const e=n.parentElement,cs=getComputedStyle(e);if(cs.visibility==="hidden"||cs.display==="none"||e.closest("svg,.sr,.hwk-c,.pf-stat,.gen,.av,style,script,[aria-hidden=true] .gt"))continue;
-  const g=document.createRange();g.selectNodeContents(n);const q=g.getBoundingClientRect();if(!q.width)continue;let scroll=false;
+  const g=document.createRange();g.selectNodeContents(n);const q=g.getBoundingClientRect();if(!q.width)continue;let scroll=false,clamp=false;
   for(let a=e;a&&a.id!=="root";a=a.parentElement){const c=getComputedStyle(a),k=a.getBoundingClientRect();if(/auto|scroll/.test(c.overflowX)){scroll=true;break;}
-   if(c.overflowX==="hidden"||c.overflowX==="clip"){if(c.textOverflow==="ellipsis"||c.webkitLineClamp!=="none"){if(a.closest("button,.tab,.seg")&&!a.closest(".item,.hwk-c,.po-film,.fav-c")&&a.scrollWidth>a.clientWidth+1)add("ell",a);break;}if(q.right>k.right+2||q.bottom>k.bottom+4||q.top<k.top-4||q.left<k.left-2){add("cut",e);break;}}}
+   if(c.overflowX==="hidden"||c.overflowX==="clip"){if(c.textOverflow==="ellipsis"||c.webkitLineClamp!=="none"){if(a.closest("button,.tab,.seg")&&!a.closest(".item,.hwk-c,.po-film,.fav-c")&&a.scrollWidth>a.clientWidth+1)add("ell",a);clamp=c.webkitLineClamp!=="none";break;}if(q.right>k.right+2||q.bottom>k.bottom+4||q.top<k.top-4||q.left<k.left-2){add("cut",e);break;}}}
   if(!scroll&&(q.right>innerWidth+1||q.left<-1))add("off",e);
+  if(clamp)continue; // 限定行數、多的收成「…」的字（簡介）：超出的部分本來就看不到
   const x=e.closest("button,.chip,.rate,.fp,.nt-score");if(x&&!e.closest(".hwk-n,.hwk-s")){const k=x.getBoundingClientRect();if(q.right>k.right+1||q.left<k.left-1||q.bottom>k.bottom+2||q.top<k.top-2)add("out",x);}
  }
  // 疊在一起的按鈕

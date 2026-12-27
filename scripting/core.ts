@@ -44,6 +44,8 @@ export interface Settings {
   streamTourSeen?: number; // 看過「哪裡可以線上看」的示範了（每台裝置一次）
   abroadTourSeen?: number; // 看過「國外影展」那一行的示範了（每台裝置一次）
   watchTourSeen?: number; // 看過「收藏和待看的差別」的示範了，或自己按過待看（每台裝置一次）
+  pickTourSeen?: number; // 看過待看清單「幫我挑一部」的示範了（每台裝置一次）
+  pickAt?: string[]; // 「幫我挑一部」上次選的在哪裡看（src/pick.ts 的代號；只存在這台裝置）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
   boxTourSeen?: number; // 看過「徽章收藏盒」的示範了（每台裝置一次）
@@ -3367,8 +3369,8 @@ export function twListOf(data: TwData, id: string, day: string, nextIn?: TwData 
   const nd = addDays(day, 1), next = (data.days[id] || {})[nd] || (nextIn && (nextIn.days[id] || {})[nd]);
   return joinDays(pickLate(list, false), pickLate((next && next.movies) || [], true));
 }
-async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay> | null): Promise<Record<string, { all: number; extra: number; off: number }> | null> {
-  const today = todayTPE();
+async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay> | null, today = todayTPE(), left = false /* 只算還有場次沒開演的 */): Promise<Record<string, { all: number; extra: number; off: number }> | null> {
+  const has = (m: { versions?: { times: string[] }[] }) => !left || (m.versions || []).some((v) => v.times.some((t) => !showOver(today, t)));
   const [near, off, at] = await Promise.race([
     Promise.all([
       loadTwData(false).catch(() => null),
@@ -3381,7 +3383,7 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
   const nearD = near || servedStale<TwData>("tw-near"), offD = off || servedStale<OfficialData>("official"), atD = at || servedStale<AtData>("at-data");
   if (!nearD && !offD && !atD) return null;
   splitDays(nearD); splitDays(atD); // 直接從手機讀出來的那一份還沒把黑白版分開
-  countsHadNear = !!nearD && Object.keys(nearD.days || {}).length >= 60; // 伺服器抓好的場次通資料夠完整（全部影城都在）：用它數出來的就跟電影頁一樣
+  if (!left) countsHadNear = !!nearD && Object.keys(nearD.days || {}).length >= 60; // 伺服器抓好的場次通資料夠完整（全部影城都在）：用它數出來的就跟電影頁一樣
   const bySlug: Record<string, string> = {};
   for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...(m.alts || [])]) { bySlug[normTitle(t)] = m.slug; bySlug[communityKey(t)] = m.slug; bySlug[plainTitle(t)] = m.slug; }
   const sets: Record<string, Record<string, 1>> = {};
@@ -3392,14 +3394,16 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
     const sk = skFilmsIn(atD, id, today);
     // 以官網為準的影城（in89）：官網今天有資料就不數場次通多列的片（官網有的片下面那一段會數到）
     const off = OFFICIAL_FIRST.test(id) && chain && ((chain[id]?.schedules || {})[today] || []).length ? chain[id].schedules[today].map((m) => plainTitle(m.title)) : null;
-    for (const m of twListOf(nearD, id, today)) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off || off.indexOf(plainTitle(m.title)) >= 0)) add(m.title, id);
+    for (const m of twListOf(nearD, id, today)) if (m.versions && m.versions.length && (!sk || skKeeps(sk, m.title)) && (!off || off.indexOf(plainTitle(m.title)) >= 0)) { if (has(m)) add(m.title, id); }
   }
   // 秀泰、國賓官網：場次通那一頁沒列到這間（伺服器資料裡有這間影城、但它今天的片單沒有這部片）才算「場次通以外」的
   if (chain) for (const id of Object.keys(chain)) for (const m of ((chain[id].schedules || {})[today] || [])) {
+    if (!has(m)) continue;
     const slug = bySlug[normTitle(m.title)] || bySlug[communityKey(m.title)] || bySlug[plainTitle(m.title)];
     add(m.title, id, !!slug && !!nearD && !!nearD.days[id] && !(sets[slug] && sets[slug][id]));
   }
   if (offD) for (const id of Object.keys(offD.cinemas)) for (const m of ((offD.cinemas[id].schedules || {})[today] || [])) {
+    if (!has(m)) continue;
     const rec = offD.ident && offD.ident[`${m.title}|${m.runtime || 0}`]; // 官網的片名換成 App 裡用的那一個（誠品把英文接在中文後面）
     const tw = rec && rec.t ? undefined : findListedMovie(list, m.title, m.runtime || 0);
     for (const x of splitMono([{ ...m, title: rec && rec.t ? rec.t : tw ? tw.title : m.title }])) add(x.title, id, true, true);
@@ -3408,10 +3412,21 @@ async function todayCinemaCounts(list: TwMovie[], chain: Record<string, MultiDay
   if (atD && atD.days) {
     const atOnly: Record<string, 1> = {};
     for (const c of await loadCinemas().catch(() => [] as Cinema[])) if (c.source === "at") atOnly[c.id] = 1;
-    for (const id of Object.keys(atD.days)) if (atOnly["at-" + id]) for (const m of ((atD.days[id][today] || { movies: [] }).movies || [])) add(m.title, "at-" + id, true, true);
+    for (const id of Object.keys(atD.days)) if (atOnly["at-" + id]) for (const m of ((atD.days[id][today] || { movies: [] }).movies || [])) { if (has(m)) add(m.title, "at-" + id, true, true); }
   }
   const out: Record<string, { all: number; extra: number; off: number }> = {};
   for (const slug of Object.keys(sets)) out[slug] = { all: Object.keys(sets[slug]).length, extra: Object.keys(extras[slug] || {}).length, off: Object.keys(offs[slug] || {}).length };
+  return out;
+}
+/** 今天還有場次沒開演的影城，每部片（slug）幾間；半夜把昨晚的凌晨場也算進來。場次讀不到回 null（不可以當成「都沒有場次」） */
+export async function cinemasLeft(): Promise<Record<string, number> | null> {
+  const list = await loadMovies().catch(() => [] as TwMovie[]);
+  if (!list.length) return null;
+  const chain = await chainAll().catch(() => null), night = lastNight();
+  const got = await Promise.all([todayTPE(), ...(night ? [night] : [])].map((d) => todayCinemaCounts(list, chain, d, true).catch(() => null)));
+  if (!got[0]) return null;
+  const out: Record<string, number> = {};
+  for (const g of got) for (const k of Object.keys(g || {})) out[k] = Math.max(out[k] || 0, g![k].all);
   return out;
 }
 // 場次資料（上映中片單、各影城與各部片的場次）只記在這次使用的記憶體裡。網頁 App 放在背景好幾個小時、隔天再切回來時還是同一次使用，
@@ -4559,21 +4574,25 @@ export const genreFirst = (g: number[]): number[] => (g.indexOf(GENRE_INTERACTIV
 export const genreNames = (g?: number[]): string[] => (Array.isArray(g) ? genreFirst(g).map((n) => GENRES[n]).filter(Boolean).slice(0, 3) : []);
 /** 一部片的類別：上映中用 meta、下檔用年度總表（都靠 title＋year 分辨同名片）。回傳中文名稱（最多 3 個） */
 export async function movieGenres(title: string, release?: string): Promise<string[]> {
+  return genreNames(await movieGenreCodes(title, release));
+}
+/** 同一件事，回傳完整的類別代號（movieGenres 只留前 3 個中文名）：要照類別判斷時用這個 */
+export async function movieGenreCodes(title: string, release?: string): Promise<number[]> {
   // 順序跟清單的類別篩選（movieBoard 的 gOf）一樣：管理員核可的 → 年度總表（片名＋上映年）→ 上映中那份資料。
   // 兩邊順序不同的話，同一部片在清單和電影頁可能顯示不同的類別
   const ov = (await loadGenreOver().catch(() => ({} as Record<string, number[]>)))[overKeyOf(title, release)];
-  if (ov && ov.length) return genreNames(ov);
+  if (ov && ov.length) return ov;
   const yr = yearRatingsLatest || (await loadYearRatings().catch(() => null));
   if (yr && release && /\d{4}/.test(release)) {
     const rec = yr.ratings[yearRatingKey(title, release)];
-    if (rec && rec.g) return genreNames(rec.g);
+    if (rec && rec.g) return rec.g;
   }
   const me = await metaOf(title, release);
-  if (me && me.g && me.g.length) return genreNames(me.g);
+  if (me && me.g && me.g.length) return me.g;
   const oi = officialIdents[communityKey(title)]; // 官網來源的片、別處都沒有資料：用伺服器認出那一部的類別
-  if (oi && oi.g) return genreNames(oi.g);
+  if (oi && oi.g) return oi.g;
   const cf = catalogHit(title, release); // 片庫建檔的那一部
-  return cf && cf.g.length ? genreNames(cf.g) : [];
+  return cf ? cf.g : [];
 }
 /** 總表的鍵：去掉標點空白的片名｜上映年（跟 tools/ratings-years.mjs 同一把） */
 export const yearRatingKey = (name: string, release: string): string => `${normTitle(name)}|${String(release || "").slice(0, 4)}`;
@@ -6294,7 +6313,7 @@ export const communityKey = (title: string) => normTitle(baseTitle(title)).slice
 let siteBase = ""; // 網頁版：目前這個網站自己（同網域，不用繞一圈）；其他版本用正式站的網址
 /** 網頁版開機時設定：帳號、意見回饋這些功能打目前這個網站 */
 export function setSiteBase(origin: string): void { siteBase = /^https?:\/\//.test(origin) ? origin : ""; }
-const siteApi = (): string => siteBase || SITE_URL;
+export const siteApi = (): string => siteBase || SITE_URL;
 let accountToken: (() => string) | null = null;
 /** 網頁版開機時設定：怎麼拿登入憑證（沒登入回傳空字串） */
 export function setAccount(fn: (() => string) | null): void { accountToken = fn; }
@@ -6407,7 +6426,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "stream" | "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
+export function useEvent(e: "stream" | "pick" | "pickgo" | "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
@@ -6754,9 +6773,10 @@ export interface StreamHit { tm: number; list: StreamAt[]; local: boolean }
 /** 平台名稱照我們的寫法（跟「在哪裡看」那份清單一致） */
 const STREAM_NAME: Record<string, string> = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
 /** 本土平台（streams-tw.json，tools/streams.mjs 整理）：TMDB 編號 → [平台的片號, 方式代號] */
-type StreamsTw = { updated: number; hami: Record<string, [number, string]>; fri: Record<string, [number, string]> };
+export type StreamsTw = { updated: number; hami: Record<string, [number, string]>; fri: Record<string, [number, string]> };
 const STREAM_HOW: Record<string, string> = { s: "sub", f: "free", r: "rent", b: "buy" };
 const STREAM_TW: ["hami" | "fri", string, (id: number) => string][] = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`]];
+export const loadStreamsTw = (): Promise<StreamsTw | null> => loadServed<StreamsTw>("streams-tw", FESTIVAL_URL.replace(/festival\.json$/, "streams-tw.json"), 24 * 400, (x) => !!x.hami && !!x.fri).catch(() => null);
 export function streamsLocal(d: StreamsTw, tm: number): StreamAt[] {
   return STREAM_TW.flatMap(([k, name, url]) => {
     const x = d[k] && Object.prototype.hasOwnProperty.call(d[k], String(tm)) ? d[k][String(tm)] : null;
@@ -6770,7 +6790,7 @@ export async function filmStreams(title: string, release?: string, fid = "" /* �
   const cf = catalogHit(title, release), tt = cf ? cf.id : /^tt\d{6,10}$/.test(fid) ? fid : await filmImdbId(title, release);
   const ask = cf && cf.tmdb ? { tm: cf.tmdb } : /^tt\d{6,10}$/.test(tt) ? { imdb: tt } : null;
   if (!ask) return null;
-  const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadServed<StreamsTw>("streams-tw", FESTIVAL_URL.replace(/festival\.json$/, "streams-tw.json"), 24 * 400, (x) => !!x.hami && !!x.fri).catch(() => null)]);
+  const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadStreamsTw()]);
   if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("streams " + r.status);
   const tm = Number(r.data.tm) || 0;
   if (!tm) return null;
