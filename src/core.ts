@@ -6747,20 +6747,35 @@ export async function filmImdbId(title: string, release?: string): Promise<strin
   const r = await Promise.race([movieRatings(title, undefined, undefined, release).catch(() => null), delay(8000).then(() => null)]);
   return ((r && r.imdb && r.imdb.url.match(/tt\d{6,10}/)) || [])[0] || "";
 }
-/** 一個串流平台：名稱、圖示（TMDB 路徑）、怎麼看（sub 訂閱、free 免費、rent 租借、buy 購買） */
-export interface StreamAt { name: string; logo: string; how: string[] }
+/** 一個串流平台：名稱、圖示（TMDB 路徑，本土平台沒有）、怎麼看（sub 訂閱、free 免費、rent 租借、buy 購買）；url = 這部片在平台上的那一頁 */
+export interface StreamAt { name: string; logo: string; how: string[]; url?: string }
+/** local = 本土平台（Hami、friDay）的資料讀到了沒 */
+export interface StreamHit { tm: number; list: StreamAt[]; local: boolean }
 /** 平台名稱照我們的寫法（跟「在哪裡看」那份清單一致） */
 const STREAM_NAME: Record<string, string> = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
-/** 這部片在台灣哪些串流看得到（伺服器向 TMDB 查，來源是 JustWatch）。先認定是哪一部（片庫 → 年度總表 → IMDb 編號），不用片名猜；
+/** 本土平台（streams-tw.json，tools/streams.mjs 整理）：TMDB 編號 → [平台的片號, 方式代號] */
+type StreamsTw = { updated: number; hami: Record<string, [number, string]>; fri: Record<string, [number, string]> };
+const STREAM_HOW: Record<string, string> = { s: "sub", f: "free", r: "rent", b: "buy" };
+const STREAM_TW: ["hami" | "fri", string, (id: number) => string][] = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`]];
+export function streamsLocal(d: StreamsTw, tm: number): StreamAt[] {
+  return STREAM_TW.flatMap(([k, name, url]) => {
+    const x = d[k] && Object.prototype.hasOwnProperty.call(d[k], String(tm)) ? d[k][String(tm)] : null;
+    const how = x ? Array.from(String(x[1])).map((c) => STREAM_HOW[c]).filter(Boolean) : [];
+    return x && how.length ? [{ name, logo: "", how, url: url(Number(x[0])) }] : [];
+  });
+}
+/** 這部片在台灣哪些串流看得到：TMDB（伺服器查，來源是 JustWatch）加上本土平台。先認定是哪一部（片庫 → 年度總表 → IMDb 編號），不用片名猜；
  *  認不出來、TMDB 沒有這部片回 null，連不上就丟錯。tm = TMDB 的電影編號 */
-export async function filmStreams(title: string, release?: string, fid = "" /* 紀錄上已經有的電影編號（待看清單） */): Promise<{ tm: number; list: StreamAt[] } | null> {
+export async function filmStreams(title: string, release?: string, fid = "" /* 紀錄上已經有的電影編號（待看清單） */): Promise<StreamHit | null> {
   const cf = catalogHit(title, release), tt = cf ? cf.id : /^tt\d{6,10}$/.test(fid) ? fid : await filmImdbId(title, release);
   const ask = cf && cf.tmdb ? { tm: cf.tmdb } : /^tt\d{6,10}$/.test(tt) ? { imdb: tt } : null;
   if (!ask) return null;
-  const r = await socialCall("film-streams", ask);
+  const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadServed<StreamsTw>("streams-tw", FESTIVAL_URL.replace(/festival\.json$/, "streams-tw.json"), 24 * 400, (x) => !!x.hami && !!x.fri).catch(() => null)]);
   if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("streams " + r.status);
   const tm = Number(r.data.tm) || 0;
-  return tm ? { tm, list: (r.data.list as string[][]).map(([name, logo, ...how]) => ({ name: STREAM_NAME[name] || name, logo, how })) } : null;
+  if (!tm) return null;
+  const list = (r.data.list as string[][]).map(([name, logo, ...how]): StreamAt => ({ name: STREAM_NAME[name] || name, logo, how }));
+  return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
 }
 /** 這部片在 TMDB 上的海報（由伺服器代查）：記錄特典時挑圖用 */
 /** 海報牆上的一張：p = TMDB 路徑，l = 海報上的文字是什麼語言（空的 = 沒有字），r = 哪個地區的版本 */

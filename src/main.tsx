@@ -11019,23 +11019,26 @@ class App {
     } };
   }
   /** 哪些串流可以看這部片：打開底部面板再查（認不出是哪一部就說查不到，不用片名猜） */
-  streamAsk: { title: string; st: "ing" | "ok" | "none" | "err"; tm: number; list: StreamAt[] } | null = null;
+  streamAsk: { title: string; st: "ing" | "ok" | "none" | "err"; tm: number; list: StreamAt[]; local: boolean } | null = null;
   openStream(title: string, release?: string, fid?: string): void {
-    const a: NonNullable<App["streamAsk"]> = { title, st: "ing", tm: 0, list: [] };
+    const a: NonNullable<App["streamAsk"]> = { title, st: "ing", tm: 0, list: [], local: false };
     this.streamAsk = a; this.filt = "film.stream"; this.filtAnim = true; useEvent("stream");
     Promise.race([filmStreams(title, release, fid), sleep(12000).then(() => { throw new Error("timeout"); })])
-      .then((r) => { if (r) { a.st = "ok"; a.tm = r.tm; a.list = r.list; } else a.st = "none"; }, () => { a.st = "err"; })
+      .then((r) => { if (r) { a.st = "ok"; a.tm = r.tm; a.list = r.list; a.local = r.local; } else a.st = "none"; }, () => { a.st = "err"; })
       .then(() => (this.streamAsk === a && this.filt === "film.stream" ? this.redrawSoon() : undefined));
   }
-  /** 「哪裡可以線上看」的面板：要訂閱的、免費的、租借或購買的分開列。資料是 JustWatch 的（透過 TMDB），規定要標明來源 */
+  /** 「哪裡可以線上看」的面板：要訂閱的、免費的、租借或購買的分開列。資料是 JustWatch 的（透過 TMDB，規定要標明來源）和 Hami、friDay 官網的片單，排在同一份清單 */
   streamSheet(): string {
     const a = this.streamAsk;
     if (!a || this.filt !== "film.stream") return "";
-    const mark = (x: StreamAt) => <span class="sm-w"><i class="sm st-none" aria-hidden="true">{esc(x.name.slice(0, 1))}</i>{x.logo ? <img src={"https://image.tmdb.org/t/p/w92" + x.logo} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}</span>;
+    const mark = (x: StreamAt) => {
+      const k = x.logo ? null : STREAM_MARK[x.name], src = x.logo ? "https://image.tmdb.org/t/p/w92" + x.logo : STREAM_ICON[x.name] || "";
+      return <span class="sm-w">{k ? <i class={"sm" + (k.t.length > 3 ? " s" : "")} style={`background:${k.bg};color:${k.fg}`} aria-hidden="true">{k.t}</i> : <i class="sm st-none" aria-hidden="true">{esc(x.name.slice(0, 1))}</i>}{src ? <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}</span>;
+    };
     const has = (...h: string[]) => a.list.filter((x) => h.some((y) => x.how.indexOf(y) >= 0));
     const paid = (x: StreamAt) => [x.how.indexOf("rent") >= 0 ? "租借" : "", x.how.indexOf("buy") >= 0 ? "購買" : ""].filter(Boolean).join("、");
-    const group = (title: string, list: StreamAt[], right?: (x: StreamAt) => string) => (list.length ? <Section title={title}>{list.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} />)}</Section> : null);
-    const src = "上架資料由 JustWatch 提供（透過 TMDB），沒有收 MyVideo、friDay 影音、Hami Video。";
+    const group = (title: string, list: StreamAt[], right?: (x: StreamAt) => string) => (list.length ? <Section title={title}>{list.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} onTap={x.url ? () => Safari.open(x.url!) : undefined} />)}</Section> : null);
+    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音來自官網公開的片單。可能有延遲，沒有收 MyVideo。" : "這次讀不到 Hami Video、friDay 影音。沒有收 MyVideo。"}`, jw = a.list.some((x) => !x.url);
     const say = a.st === "ing" ? "讀取中…" : a.st === "err" ? "暫時讀不到，請稍後再試。" : a.st === "none" ? "認不出這部片在串流資料庫裡是哪一部，查不到上架的平台。" : a.list.length ? "" : `目前查不到台灣有上架的平台。${src}`;
     return this.filtSheet("film.stream", "哪裡可以線上看", (
       <>
@@ -11046,7 +11049,7 @@ class App {
         {group("租借或購買", has("rent", "buy"), paid)}
         {a.tm ? (
           <Section hint={a.list.length ? src : undefined}>
-            {a.list.length ? <Item title="打開平台的播放頁" subtitle="到 TMDB 選平台" chevron onTap={() => Safari.open(`https://www.themoviedb.org/movie/${a.tm}/watch?locale=TW`)} /> : null}
+            {jw ? <Item title="打開平台的播放頁" subtitle="到 TMDB 選平台" chevron onTap={() => Safari.open(`https://www.themoviedb.org/movie/${a.tm}/watch?locale=TW`)} /> : null}
             <Item title="查其他國家的平台" subtitle="到 Streamap" chevron onTap={() => Safari.open(`https://streamap.cc/movie/${a.tm}`)} />
           </Section>
         ) : null}
