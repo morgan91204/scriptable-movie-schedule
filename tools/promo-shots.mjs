@@ -80,7 +80,7 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     return r.fulfill({ json: { ok: true, ...out } });
   });
   // 本土串流平台的示範資料（跟上面的 film-streams 同一個電影編號）
-  await ctx.route((u) => decodeURIComponent(u.href).includes("/streams-tw.json"), (r) => r.fulfill({ json: { updated: Date.now(), hami: { 27205: [1, "sr"] }, fri: { 27205: [2, "srb"] } } }));
+  await ctx.route((u) => decodeURIComponent(u.href).includes("/streams-tw.json"), (r) => r.fulfill({ json: { updated: Date.now(), hami: { 27205: [1, "sr"] }, fri: { 27205: [2, "srb"] }, litv: { 27205: ["VOD1", "s"] } } }));
   await ctx.route((u) => /cloudflareinsights/.test(u.host), (r) => r.abort());
   await ctx.route((u) => /movie-ratings/.test(u.host), (r) => (r.request().method() === "GET" ? r.continue() : r.fulfill({ json: { ok: true } })));
   await ctx.addInitScript(([s, inn]) => {

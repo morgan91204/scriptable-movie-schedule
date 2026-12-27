@@ -7014,12 +7014,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     "MyVideo": { t: "My", bg: "#e4002b", fg: "#fff" },
     "friDay 影音": { t: "fri", bg: "#ff7a00", fg: "#fff" },
     "Hami Video": { t: "Hami", bg: "#6f2da8", fg: "#fff" },
-    "公視+": { t: "公視", bg: "#d7000f", fg: "#fff" }
+    "公視+": { t: "公視", bg: "#d7000f", fg: "#fff" },
+    "LiTV": { t: "LiTV", bg: "#e60012", fg: "#fff" }
   };
   var APP_ICON = "https://is1-ssl.mzstatic.com/image/thumb/";
   var STREAM_ICON = {
     "MyVideo": APP_ICON + "Purple211/v4/1c/42/a8/1c42a853-9031-6420-6242-840400320c7d/AppIcon-0-0-1x_U007emarketing-0-11-0-0-85-220.png/100x100bb.jpg",
     "friDay 影音": APP_ICON + "Purple221/v4/7e/29/24/7e292447-bcbe-0b21-7d6e-7fbd3eba39cb/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/100x100bb.jpg",
+    "LiTV": APP_ICON + "Purple211/v4/0b/03/ad/0b03add8-cc9d-10df-78d1-6547cd8148b7/LiTV_App_Icon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/100x100bb.jpg",
     "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg"
   };
   var locOf = (e) => !e ? "" : e.loc ? e.loc : (e.how || []).length ? "h|" + (WATCH_HOW.find((w) => e.how.indexOf(w.id) >= 0) || WATCH_HOW[0]).id : "";
@@ -7354,12 +7356,12 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var STREAM_NAME = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
   var STREAM_HOW = { s: "sub", f: "free", r: "rent", b: "buy" };
-  var STREAM_TW = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`]];
+  var STREAM_TW = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`], ["litv", "LiTV", (id) => `https://www.litv.tv/movie/watch/${id}`]];
   function streamsLocal(d, tm) {
     return STREAM_TW.flatMap(([k, name, url]) => {
-      const x = d[k] && Object.prototype.hasOwnProperty.call(d[k], String(tm)) ? d[k][String(tm)] : null;
+      const o = d[k], x = o && Object.prototype.hasOwnProperty.call(o, String(tm)) ? o[String(tm)] : null;
       const how = x ? Array.from(String(x[1])).map((c) => STREAM_HOW[c]).filter(Boolean) : [];
-      return x && how.length ? [{ name, logo: "", how, url: url(Number(x[0])) }] : [];
+      return x && how.length && /^\w+$/.test(String(x[0])) ? [{ name, logo: "", how, url: url(String(x[0])) }] : [];
     });
   }
   async function filmStreams(title, release, fid = "") {
@@ -8850,7 +8852,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1209",
+    version: "2026.12.27-1220",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

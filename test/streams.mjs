@@ -1,7 +1,7 @@
 // 「哪裡可以線上看」：伺服器整理 TMDB 的平台資料（一天內不重查、連不上用舊的），資料流程讀 Hami、friDay 和認片，App 併成一份。不上網，用記憶體裡的 SQLite。執行：node test/streams.mjs
 import { DatabaseSync } from "node:sqlite";
 import * as S from "../web/social.js";
-import { hamiItems, friList, friFilm, same, pair, filmsBy, friSlices } from "../tools/streams.mjs";
+import { hamiItems, friList, friFilm, litvItems, litvFilm, same, pair, filmsBy, friSlices } from "../tools/streams.mjs";
 import { buildSync } from "esbuild";
 let bad = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
@@ -44,6 +44,10 @@ const fp = (li) => `"duration":"PT119M", "copyrightYear": "2025" <p class="item-
 eq("friDay 單片頁：年份、片長、方案", friFilm(fp(["影劇", "單次付費", "數位珍藏"])), { y: 2025, m: 119, how: "srb", odd: [] });
 eq("沒看過的方案名稱另外記", friFilm(fp(["用券"])), { y: 2025, m: 119, how: "", odd: ["用券"] });
 eq("不是電影頁", friFilm("<html>檢查中</html>"), null);
+const lu = (id, t, sec, kind = "movie") => `<url> <loc>https://www.litv.tv/${kind}/watch/${id}</loc> <video:video><video:title>${t}</video:title> <video:duration>${sec}</video:duration> <video:expiration_date>2026-12-31</video:expiration_date> </video:video></url>`;
+eq("LiTV 網站地圖：只收電影，片名只留中文", litvItems(lu("VD1", "十七歲的單車 Beijing Bicycle集", 6780) + lu("VOD2", "鬼手鬼手 請開口 Talk to Me集", 5700) + lu("VOD3", "王牌保安官 The 第heriff in Town集", 6900) + lu("VOD4", "今晚打喪屍(粵) Zombiology: Enjoy集", 60) + lu("VOD5", "TENET 天能集", 60) + lu("VOD6", "七世夫妻 第1集", 60, "drama")).map((x) => [x.id, x.t, x.m]), [["VD1", "十七歲的單車", 113], ["VOD2", "鬼手鬼手 請開口", 95], ["VOD3", "王牌保安官", 115], ["VOD4", "今晚打喪屍(粵)", 1], ["VOD5", "TENET 天能", 1]]);
+const lp = (o) => litvFilm(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { programInformation: o } } })}</script>`);
+eq("LiTV 單片頁：免費的以免費為準、訂閱、單片、沒看過的", [lp({ charge_mode: "F", purchase_type: "SVOD", release_year: "2016" }), lp({ charge_mode: "P", purchase_type: "SVOD", release_year: "2024" }).how, lp({ charge_mode: "P", purchase_type: "TVOD" }).how, lp({ charge_mode: "P", purchase_type: "X" }).odd, lp({}), litvFilm("<html>")], [{ y: 2016, how: "f", odd: [] }, "s", "r", ["P/X"], null, null]);
 const f = { y: 2023, tw: 2025, rt: 100 };
 eq("Hami 沒有年份：片長差 5 分鐘內才算", [same(f, { m: 104 }), same(f, { m: 106 }), same(f, { m: 0 }), same({ ...f, rt: 0 }, { m: 100 })], [true, false, false, false]);
 eq("friDay：年份差一年內；寫台灣上映年的要片長對得上；片長差太多不算", [same(f, { y: 2024, m: 0 }), same(f, { y: 2025, m: 101 }), same(f, { y: 2025, m: 0 }), same(f, { y: 2023, m: 130 }), same(f, { y: 2018, m: 100 })], [true, true, false, false, false]);
@@ -51,9 +55,11 @@ const by = filmsBy({ "甲片|2024": { tm: 11, y: 2023 }, "乙片|2020": { tm: 12
 for (const l of Object.values(by)) for (const x of l) x.rt = 100;
 eq("同一部兩筆併起來；片長不合、同名兩部分不開、黑白版都不收", pair(H, by, (t) => t.replace(/\s/g, "")), { 11: [1, "sr"] });
 eq("今年、去年一天讀一次，更早的一週一次", [friSlices(2027)[0], friSlices(2027).find((x) => x[0] === "2025"), new Set(friSlices(2027).map((x) => x[0] + x[1])).size === friSlices(2027).length], [["2027", "korea", 1], ["2025", "korea", 7], true]);
+eq("片號有英文的照原樣存", pair([{ id: "VOD01", t: "甲片", y: 2023, m: 100, how: "f" }], by, (t) => t), { 11: ["VOD01", "f"] });
 // ── App：本土平台 ──
 const js = buildSync({ stdin: { contents: 'export { streamsLocal } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "error", define: { APP_VERSION: '"t"', IS_WEB: "false", RETIRED: "false" } }).outputFiles[0].text;
 const { streamsLocal } = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
 eq("App：兩家都有的排進同一份、連到那部片", streamsLocal({ updated: 1, hami: { 11: [1, "sr"] }, fri: { 11: [7, "b"], 12: [8, ""] } }, 11).map((x) => [x.name, x.how, x.url]), [["Hami Video", ["sub", "rent"], "https://hamivideo.hinet.net/product/1.do?cs=2"], ["friDay 影音", ["buy"], "https://video.friday.tw/movie/detail/7"]]);
+eq("App：LiTV", streamsLocal({ updated: 1, hami: {}, fri: {}, litv: { 11: ["VOD01", "f"], 12: ["\" onclick=x", "s"] } }, 11).concat(streamsLocal({ updated: 1, hami: {}, fri: {}, litv: { 12: ["a/b", "s"] } }, 12)).map((x) => [x.name, x.how, x.url]), [["LiTV", ["free"], "https://www.litv.tv/movie/watch/VOD01"]]);
 eq("沒有的就沒有", streamsLocal({ updated: 1, hami: {}, fri: { 12: [8, ""] } }, 12), []);
 console.log(bad ? `\n${bad} 項不對` : "\n全部通過"); process.exit(bad ? 1 : 0);
