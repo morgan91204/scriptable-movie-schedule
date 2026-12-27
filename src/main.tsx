@@ -36,7 +36,7 @@ import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
 import { firstLine, stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
 import { AGES, PICK_FIRST, PICK_MOODS, PICK_PLACES, PICK_TIMES, pickFilter, pickLoad, pickRelax, pickSay, pickWhere, placesOf, shuffled, type PickFilm, type PickSet, type PickWant } from "./pick";
-import { nowFilms, nowHits, nowMoods, nowOf, type NowFilm, type NowGroup } from "./pick-now";
+import { nowFilms, nowHits, nowMoods, nowOf, nowSkip, type NowFilm, type NowGroup } from "./pick-now";
 import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeDark, badgeOf, badgePic, badgeSq, isNight, badgeSvg, monthBadge, themeOf } from "./badge";
 interface Pick {
   cinema: Cinema;
@@ -353,7 +353,7 @@ const PICK_TOUR = [
 const LUCK_ROWS = 20; // 「幫我挑一部」下面最多列幾場
 /** 「現在可以看」結果頁的「幫我挑一部」 */
 const LUCK_TOUR = [
-  { sel: ".lk-2 .btn", tap: 1, title: "找到太多，不知道看哪部？", text: "按「幫我挑一部」，選想看什麼樣的，就從找到的電影裡挑一部。" },
+  { sel: ".lk-2 .btn", tap: 1, title: "不知道看哪部，讓片刻幫你挑", text: "按「幫我挑一部」，選想看什麼樣的，就從找到的電影裡挑一部。" },
 ];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
@@ -581,6 +581,7 @@ class App {
     if (G.__reloadKeep) G.__reloadKeep(); else G.location.reload();
   }
   switchTab(id: string) {
+    if (this.filt === "luck") this.filt = "";
     // 網頁版沒有「設定」頁籤：設定在「我的個人頁」右上角，要開設定就疊在個人頁上面（按返回回到個人頁）
     if (id === "settings" && this.sync()) { this.tab = "me"; this.leaveAsk = ""; this.diaryTab = "mine"; this.diaryOld(); this.diaryUndated = false; this.loadingText = "讀取中…"; this.stack = [() => this.diaryView(false, true), () => this.settingsView()]; return; }
     if (id === "me") { this.diaryTab = "mine"; this.diaryOld(); this.diaryUndated = false; }
@@ -600,6 +601,7 @@ class App {
   }
   back() {
     this.leaveAsk = ""; this.noteDelAsk = null; this.draftDelAsk = ""; this.cardMenu = ""; // 確認框開著就離開：不留到下次進這一頁
+    if (this.filt === "luck") this.filt = ""; // 面板開著按瀏覽器的上一頁：下一次查詢不可以自己跳出舊的名單
     if (this.stack.length > 1) this.stack.pop();
   }
   home() {
@@ -15462,21 +15464,37 @@ class App {
   }
 
   // ── 結果頁的「幫我挑一部」（src/pick-now.ts）：選想看什麼樣的 → 從找到的場次挑一部 → 換一部 ──
-  luck: { films: NowFilm[]; seen: number; gone: number; mood: string; order: NowFilm[]; no: number; label: string } | null = null;
+  luck: { films: NowFilm[]; less: string /* 少了哪些片 */; mood: string; order: NowFilm[]; no: number; label: string; all?: boolean /* 場次全部展開 */ } | null = null;
+  luckJob = 0; // 正在準備的那一次（0 = 沒有）：面板先開、寫「讀取中…」
   /** 登入的人看過的不挑；看過的讀不到（或等超過 3 秒）就不排除 */
-  async luckOpen(groups: NowGroup[], label: string): Promise<void> {
+  luckOpen(groups: NowGroup[], label: string): void {
     useEvent("pknow");
+    const job = (this.luckJob = Date.now() + Math.random()), on = () => this.luckJob === job && this.filt === "luck"; // 等的時候面板收起來了就不管
+    this.filt = "luck"; this.filtAnim = true;
+    this.luckLoad(groups, label).catch(() => "類別暫時讀不到，請稍後再試").then((why) => {
+      if (!on()) { if (this.luckJob === job) this.luckJob = 0; return; }
+      this.luckJob = 0;
+      if (why) { this.filt = ""; this.ui.toast(why); }
+      return this.redrawSoon();
+    });
+  }
+  /** 準備好可以挑的片；回傳不能挑的原因（空字串 = 可以挑） */
+  async luckLoad(groups: NowGroup[], label: string): Promise<string> {
     const mine = signedIn() ? await Promise.race([this.myDiary().catch(() => [] as DiaryEntry[]), sleep(3000).then(() => [] as DiaryEntry[])]) : [];
     await dataReady().catch(() => undefined);
     const keys = new Set(mine.map((e) => e.k));
     let seen = 0;
     const films = await nowFilms(groups, (t, rel) => keys.has(dataKey(t, rel)) && !!++seen);
-    if (!films.length) { this.ui.toast(seen ? "找到的片你都看過了" : "找到的場次都開演了"); return; }
-    this.luck = { films, seen, gone: groups.filter((g) => g.hits.length && !nowHits(g.hits).length).length, mood: "", order: [], no: 0, label };
-    this.filt = "luck"; this.filtAnim = true;
+    // 找到的比挑得出來的多：寫清楚少了哪些
+    const gone = groups.some((g) => g.hits.length && !g.hits.some((h) => !showOver(h.date, h.time))), skip = groups.some((g) => nowSkip(g.title) || (g.movie && nowSkip(g.movie.title)));
+    const less = [seen ? "看過的" : "", gone ? "已經開演的" : "", skip ? "直播和連映場" : ""].filter(Boolean);
+    if (!films.length) return less.length > 1 ? "沒有可以挑的電影了" : seen ? "找到的片你都看過了" : skip ? "找到的都是直播或連映場" : "找到的場次都開演了";
+    this.luck = { films, less: less.length ? `${less.join("、")}不列。` : "", mood: "", order: [], no: 0, label };
+    return "";
   }
   /** 想看什麼樣的：點一種就挑。inPage = 已經在挑出來的那一頁，換一種就在原地重挑 */
   luckSheet(inPage = false): string {
+    if (this.luckJob && !inPage) return this.filtSheet("luck", "想看什麼樣的", <p class="hint">讀取中…</p>, false);
     const L = this.luck;
     if (!L) return "";
     const go = (id: string) => () => {
@@ -15484,10 +15502,10 @@ class App {
       const list = nowOf(L.films, id);
       this.filt = "";
       if (!list.length) { this.ui.toast("這幾部的場次都開演了"); return; }
-      L.mood = id; L.order = shuffled(list); L.no = 0; useEvent("pknowgo");
+      L.mood = id; L.order = shuffled(list); L.no = 0; L.all = false; this.toTop = inPage; useEvent("pknowgo");
       if (!inPage) this.go(() => this.luckView());
     };
-    return this.filtSheet("luck", "想看什麼樣的", <div class="fs-grid bc-grid lk-g">{nowMoods(L.films).map((m) => <button class={"fs-c" + (inPage && m.id === L.mood ? " on" : "")} onTap={go(m.id)}><b>{m.label}</b><small>{`${m.n} 部`}</small></button>)}</div>, false);
+    return this.filtSheet("luck", "想看什麼樣的", <>{L.less ? <p class="hint">{L.less}</p> : null}<div class="fs-grid bc-grid lk-g">{nowMoods(L.films).map((m) => <button class={"fs-c" + (inPage && m.id === L.mood ? " on" : "")} onTap={go(m.id)}><b>{m.label}</b><small>{`${m.n} 部`}</small></button>)}</div></>, false);
   }
   async luckView(): Promise<string> {
     const L = this.luck!, f = L.order[L.no] || L.order[0], m = f.m, k = "now|" + (m ? m.slug : f.title), n = L.order.length;
@@ -15498,20 +15516,19 @@ class App {
       if (this.pickIntro[k] === undefined) this.late = [...(this.late || []), job];
     }
     const mono = isMono(f.title), score = mono || !m || !m.score || m.scoreFew ? "" : `IMDb ${m.score.toFixed(1)}`, tomato = mono || !m || !m.tomato ? "" : `番茄 ${m.tomato}%`;
-    const hits = nowHits(f.hits), top = hits.slice(0, LUCK_ROWS), many = new Set(hits.map((h) => h.day || h.date)).size > 1 || hits.some((h) => (h.day || h.date) !== todayTPE());
+    const hits = nowHits(f.hits), top = L.all ? hits : hits.slice(0, LUCK_ROWS), many = new Set(hits.map((h) => h.day || h.date)).size > 1 || hits.some((h) => (h.day || h.date) !== todayTPE());
     const film = m ? () => this.go(() => this.movieView(m, ""), `讀取《${f.title}》…`) : undefined;
     return (
       <Page title="幫我挑一部" subtitle={L.label} noTabs onBack={() => this.back()}>
         <button class="pk-w" aria-haspopup="dialog" onTap={() => { this.filt = "luck"; this.filtAnim = true; }}>{`${(nowMoods(L.films).find((x) => x.id === L.mood) || { label: "都可以" }).label} ▾`}</button>
         {this.pickCard(f.title, th ? th.src || th.url || "" : "", [[genreNames(f.g).join("・")], [f.rt ? runtimeLabel(f.title, (m && m.release) || undefined, f.rt) || `${f.rt} 分鐘` : "", f.rating || "分級未知", m && m.pre ? PRE_LABEL : ""], [score, tomato]], [], this.pickIntro[k], film)}
-        <p class="hint">{`第 ${L.no + 1} 部，共 ${n} 部。`}{L.no || !(L.seen || L.gone) ? "" : `${[L.seen ? "看過" : "", L.gone ? "開演" : ""].filter(Boolean).join("、")}的不列。`}{n > 1 && L.no === n - 1 ? "再換就從頭開始。" : ""}</p>
+        <p class="hint">{`第 ${L.no + 1} 部，共 ${n} 部。`}{n > 1 && L.no === n - 1 ? "再換就從頭開始。" : ""}</p>
         {hits.length ? (
           <Section title={`找到的 ${hits.length} 場`}>
-            <div class="now-hit">{top.map((h) => this.nowRow(h, many))}</div>
-            {hits.length > top.length ? <Item title={`還有 ${hits.length - top.length} 場`} onTap={film || (() => this.back())} /> : null}
+            <div class="now-hit">{top.map((h) => this.nowRow(h, many))}{hits.length > top.length ? <Item title={`看其他 ${hits.length - top.length} 場`} onTap={() => { L.all = true; }} /> : null}</div>
           </Section>
         ) : <Note text="找到的場次都開演了，換一部看看。" />}
-        {n > 1 ? <div class="rp-foot pk-foot"><Button label="換一部" onTap={() => { L.no = (L.no + 1) % n; }} /></div> : null}
+        {n > 1 ? <div class="rp-foot pk-foot"><Button label="換一部" onTap={() => { L.no = (L.no + 1) % n; L.all = false; this.toTop = true; }} /></div> : null}
         {this.luckSheet(true)}
       </Page>
     );

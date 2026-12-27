@@ -30,8 +30,11 @@ runs.push((async () => {
   for (let i = 0; i < n; i++) {
     seen.push(await name()); ys.add(Math.round((await p.locator(".pk-foot .btn").boundingBox()).y));
     if (!(await p.locator(".now-hit .item").count())) ok("每一部都有場次", false, seen[i]);
+    if (await p.getByText(/^看其他 \d+ 場$/).count()) { const c = await p.locator(".now-hit .item").count(); await p.getByText(/^看其他 \d+ 場$/).click(); await p.waitForTimeout(300); ok("看其他場次：在原地展開", (await p.locator(".now-hit .item").count()) > c - 1); }
+    await p.evaluate(() => scrollTo(0, 9999));
     await p.getByText("換一部", { exact: true }).click(); await p.getByText(`第 ${((i + 1) % n) + 1} 部`).first().waitFor();
   }
+  await p.waitForTimeout(300); ok("換一部：回到最上面", (await p.evaluate(() => scrollY)) === 0);
   ok("換一部：輪完才重複，按鈕不會跑掉", new Set(seen).size === n && (await name()) === seen[0] && ys.size === 1 && ys.has(Math.round(y0)), [seen, [...ys]]);
   await p.locator(".now-hit .item").first().click(); await p.locator(".pk-card").waitFor({ state: "detached" }); ok("點場次到確認行程", (await p.locator("#root").innerText()).includes("行事曆"), (await p.locator("#root").innerText()).slice(0, 200));
   await p.locator(".back").last().click(); await p.locator(".pk-card").waitFor(); ok("返回還是同一部", (await name()) === seen[0]);
@@ -43,6 +46,9 @@ runs.push((async () => {
 })());
 runs.push((async () => {
   const p = await start({}, false); await p.getByText("先不用", { exact: true }).click(); await SHOTS.now.go(p); await pick(p); ok("沒登入也能挑", (await p.locator(".lk-g .fs-c").count()) > 1);
+  await p.goBack(); await p.locator(".nq-days").waitFor(); await p.locator(".nq-day").nth(1).click(); await p.locator(".nq-day").first().click(); await p.locator(".nq-gobtn").click(); await p.locator(".lk-2").waitFor(); await settle(p, 1000);
+  ok("面板開著按上一頁、改查明天：面板不會自己打開", !(await p.locator(".lk-g").count())); await pick(p); await p.locator(".lk-g .fs-c").first().click(); await p.locator(".pk-card").waitFor();
+  const day = new Date(Date.now() + 32 * 3600e3), md = `${day.getUTCMonth() + 1}/${day.getUTCDate()}`; ok("挑的是這一次查的日期", (await p.locator(".bar").innerText()).includes(md), [md, await p.locator(".bar").innerText()]);
   await p.context().close();
 })());
 await Promise.all(runs.map((r) => r.catch((e) => ok("中途停了：" + e.message.split("\n")[0], false)))); await b.close();
