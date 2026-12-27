@@ -1984,15 +1984,6 @@ class App {
       </>
     );
   }
-  syncLink(): string {
-    const sy = this.sync();
-    if (!sy) return "";
-    return (
-      <Section title="同步">
-        <Item icon="🔄" title={"帳號同步"} subtitle={sy.on() ? "收藏和設定有變動會自動同步" : "讓主畫面的 App 和瀏覽器用同一份收藏"} right={sy.on() ? "已登入" : "未登入"} onTap={() => this.go(() => this.syncView())} />
-      </Section>
-    );
-  }
   syncWho: { admin: boolean; ways?: LoginWays | null } | null = null; // 這次登入是不是管理員（這次開啟問過一次就記著）
 
 
@@ -9612,12 +9603,6 @@ class App {
       </div>
     );
   }
-  /** 直接開某間影城的某一天（分享連結用）：現在日期和場次在同一頁，等於開影城頁並選好那一天 */
-  moviesView(c: Cinema, date: string): Promise<string> {
-    this.cinemaDay[c.id] = date;
-    return this.cinemaView(c);
-  }
-
   /** 地址列：點一下導航、長按複製 */
   addressItem(name: string, address: string, title?: string): string {
     return (

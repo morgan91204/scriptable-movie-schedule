@@ -12,11 +12,14 @@ await c.addInitScript(() => {
   localStorage.setItem("movie-schedule:settings", JSON.stringify({ installSeen: true, installOff: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true }, ...seen }));
   window.Capacitor = { Plugins: { GlassTabs: { set: async (s) => { window.__log.push(s); }, addListener: (n, f) => { window.__tapNative = (id) => f({ id }); } } } };
 });
+const ME = { name: "小美", color: "blue", emoji: "🎬", ph: "https://i.ibb.co/abcd123/me.jpg", pub: true };
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
 await c.route((u) => u.pathname.startsWith("/api/"), async (r) => {
   const u = new URL(r.request().url()); let t = u.searchParams.get("u"); // 場次、電影資料照樣讀真的，其他（登入、社群）回空的
   if (!t && u.pathname === "/api/fetch") try { t = JSON.parse(r.request().postData()).url; } catch (_) {}
   if (t) try { const x = await fetch(t, { signal: AbortSignal.timeout(15000) }); return r.fulfill({ headers: cors, json: { status: x.status, body: await x.text() } }); } catch (_) {}
+  // 登入後開機會重讀自己的資料：要跟真的伺服器一樣帶大頭貼，不然會把存著的那一份換成沒有照片的（只有最後一段有登入，前面不會問）
+  if (u.pathname === "/api/social/me") return r.fulfill({ headers: cors, json: { ok: true, user: ME, counts: {}, unread: 0 } });
   return r.fulfill({ headers: cors, json: { ok: true, notes: [], list: [], reported: [], map: {}, tops: {} } });
 });
 const p = await c.newPage(), errs = [];
@@ -58,7 +61,7 @@ ok("捲動時不重複傳", (await p.evaluate(() => window.__log.length)) - n1 <
 ok("沒有程式錯誤", !errs.length, errs.join(" | "));
 // 有大頭貼的人：傳給系統頁籤列的照片網址，Swift 那一端要肯下載（以前只收 ImgBB 的，網頁給的是 /img/ 轉送的，結果一直是表情符號）
 {
-  await c.addInitScript(() => { const t = "t".repeat(40); localStorage.setItem("ms:sync-token", t); localStorage.setItem("ms:me-last", JSON.stringify({ acct: t.slice(-16), user: { name: "小美", color: "blue", emoji: "🎬", ph: "https://i.ibb.co/abcd123/me.jpg", pub: true } })); });
+  await c.addInitScript((user) => { const t = "t".repeat(40); localStorage.setItem("ms:sync-token", t); localStorage.setItem("ms:me-last", JSON.stringify({ acct: t.slice(-16), user })); }, ME);
   const px = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   await c.route((u) => u.pathname.startsWith("/img/"), (r) => r.fulfill({ headers: cors, contentType: "image/png", body: px }));
   await p.goto(url); s = await until((x) => x.show && x.face && x.face.photo, 15000);

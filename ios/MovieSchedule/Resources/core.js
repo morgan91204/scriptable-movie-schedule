@@ -90,6 +90,7 @@
     TERMS_URL: () => TERMS_URL,
     TMDB_LINKS: () => TMDB_LINKS,
     TW: () => TW,
+    TW_AT: () => TW_AT,
     TW_FAR_URL: () => TW_FAR_URL,
     TW_MOVIES_URL: () => TW_MOVIES_URL,
     TW_NEAR_URL: () => TW_NEAR_URL,
@@ -440,7 +441,6 @@
     popcornLabel: () => popcornLabel,
     popcornTier: () => popcornTier,
     posterGiven: () => posterGiven,
-    posterKnown: () => posterKnown,
     posterLight: () => posterLight,
     posterOver: () => posterOver,
     posterReady: () => posterReady,
@@ -516,7 +516,6 @@
     soonGroups: () => soonGroups,
     sourceRelease: () => sourceRelease,
     splitMono: () => splitMono,
-    splitZhEnTitle: () => splitZhEnTitle,
     spoilNote: () => spoilNote,
     streamsLocal: () => streamsLocal,
     stripEventWords: () => stripEventWords,
@@ -546,6 +545,7 @@
     twDayLive: () => twDayLive,
     twFilmOfImdb: () => twFilmOfImdb,
     twInfo: () => twInfo,
+    twListOf: () => twListOf,
     twMovieHeadRaw: () => twMovieHeadRaw,
     twMovieUrl: () => twMovieUrl,
     twMoviesRaw: () => twMoviesRaw,
@@ -2095,6 +2095,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const live = await twDayLive(c, date);
     return SK_AT[c.id] ? twDayCache[key] = await skFix(c.id, live) : live;
   }
+  async function twDayOr(c) {
+    try {
+      return await twDay(c);
+    } catch (e) {
+      const chain = await chainDays(c).catch(() => null);
+      if (!chain || !Object.keys(chain).some((d) => chain[d].length && aliveDay(d, chain[d]))) throw e;
+      return { cinema: c.name, address: c.address || "", date: "", dates: [], booking: "", movies: [] };
+    }
+  }
   var SK_AT = {
     "skcinemas-lionforest": ["t02b05", "a02"],
     "skcinemas-tianmu": ["t02d04", "a02"],
@@ -2170,6 +2179,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const schedules = {};
       for (const [d, day] of Object.entries(at.days[code] || {})) if (day && day.movies && day.movies.length) schedules[d] = day.movies;
       if (Object.keys(schedules).length) all[id] = { schedules, notice: "" };
+    }
+    for (const [id, sp] of Object.entries(data.spare || {})) {
+      const schedules = { ...(all[id] || {}).schedules || {} };
+      let used = false;
+      for (const d of Object.keys(sp.schedules || {})) if (!dayTimes(schedules[d])) {
+        schedules[d] = mergeChain(schedules[d] || [], sp.schedules[d]);
+        used = true;
+      }
+      if (used) all[id] = { ...all[id] || {}, schedules, notice: sp.notice || "" };
     }
     for (const id of Object.keys(all)) {
       const sch = all[id].schedules || {};
@@ -2518,6 +2536,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var LUX_HALL = { XL: "XL 巨幕廳（800 席）", L: "L 大廳（218 席）" };
   var LUX_AT = ["t02b03", "a02"];
   var ESLITE_AT = ["t02a08", "a02"];
+  var TW_AT = { "miramar-dazhi": ["t02d05", "a02"] };
   async function multiFromAt(at, name, n, why) {
     const c = atCinema(at[0], at[1], name, "");
     const today = todayTPE();
@@ -2627,11 +2646,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (c.source === "tw") {
       const sup = AT_SUPPLEMENT.find((x) => x[0].test(c.name));
       if (sup) atDay(atCinema(sup[1], sup[2], c.name, "")).catch(() => null);
-      const [d, chain] = await Promise.all([twDay(c), chainDays(c)]);
+      const [d, chain, spare] = await Promise.all([twDayOr(c), chainDays(c), chainAll().then((a) => a && a[c.id] && a[c.id].notice || "", () => "")]);
       const future = d.dates.filter((x) => x >= today);
       const more = Object.keys(chain || {}).filter((x) => future.indexOf(x) < 0 && aliveDay(x, (chain || {})[x]));
       const dates2 = future.length || more.length ? future.concat(more).sort() : d.dates, only = mark(dates2, (x) => (chain || {})[x]);
-      return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates: dates2, address: d.address, notice: "", site: d.booking || "" };
+      return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates: dates2, address: d.address, notice: spare, site: d.booking || "" };
     }
     const m = await multiDay(c);
     const dates = Object.keys(m.schedules).filter((x) => aliveDay(x, m.schedules[x])).sort();
@@ -2732,7 +2751,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return { movies: await fillRuntimes(d.movies), booking: d.site, sourceUrl: `${c.url}${date.replace(/-/g, "")}/`, address: d.address || c.address || "" };
     }
     if (c.source === "tw") {
-      let d = await twDay(c);
+      let d = await twDayOr(c);
       const off = await chainDays(c);
       const extra2 = (off || {})[date] || (off && date === lastNight() ? [] : void 0);
       if (extra2 && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
@@ -3448,18 +3467,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (ov) return ov === "-" ? "" : ov;
     const u = normImageUrl(url || "");
     return u ? posterFinalSet(title, release || releaseOf(title) || void 0, u) : "";
-  }
-  async function posterKnown(title, slug) {
-    const k = (slug || "") + "|" + title;
-    if (posterDone[k] !== void 0) return posterDone[k];
-    const nk = normTitle(title);
-    const all = readExtras();
-    const hit = all["t|" + nk] || all["n|" + nk] || all["p|" + nk];
-    if (hit?.poster) return posterDone[k] = normImageUrl(hit.poster);
-    const me = await metaOf(title);
-    const u = me && me.p ? normImageUrl(me.p) : "";
-    if (posterDone[k] === void 0) posterDone[k] = u;
-    return u;
   }
   var posterLightMem = {};
   var SEATS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/seats.json";
@@ -6460,10 +6467,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return Object.values(map).sort((a, b) => b.hits.length - a.hits.length || showMinute(a.hits[0].time) - showMinute(b.hits[0].time));
   }
-  function splitZhEnTitle(title) {
-    const cut = String(title || "").match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
-    return cut && cut[1].trim() ? { zh: cut[1].trim(), en: cut[2].trim() } : null;
-  }
   function findListedMovie(list, title, runtime = 0) {
     const k = normTitle(title), b = normTitle(baseTitle(title));
     const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
@@ -8847,7 +8850,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1151",
+    version: "2026.12.27-1156",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

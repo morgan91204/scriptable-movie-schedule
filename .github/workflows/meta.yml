@@ -93,6 +93,8 @@ jobs:
           node tools/mac.mjs merge "$RUNNER_TEMP/mac" "$RUNNER_TEMP/showtimes.json" "$RUNNER_TEMP/prev-showtimes.json" || echo "威秀、新光官網場次這次略過"
           # 官網超過一天沒讀到（GitHub 被擋、Mac Mini 也沒傳）：拿掉那幾間的舊場次，App 照舊只用場次通
           node tools/mac.mjs stale "$RUNNER_TEMP/showtimes.json" || true
+          # 官網、場次通都沒有場次的那幾天：沿用上一份或改用開眼（showtimes.json 的 spare）；平常有場次的影城今天 0 場時請網頁伺服器通知管理員
+          node tools/spare.mjs "$RUNNER_TEMP" "$RUNNER_TEMP/showtimes.json" || echo "備援場次這次略過"
       - name: 只在 Facebook 貼場次圖的戲院（先試員林影城；Mac Mini 記下的貼文圖交給 Claude 讀，跟開眼比對，還不放進 App；見 tools/fbsched.mjs）
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
