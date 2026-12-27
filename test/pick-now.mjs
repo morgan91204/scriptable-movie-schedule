@@ -1,0 +1,25 @@
+// 「現在可以看」結果頁「幫我挑一部」的規則：沒開演的才算、不抽的片、心情和部數、看過的不挑；清單間數要認得官網、開眼的別名。用法：node test/pick-now.mjs
+import { buildSync } from "esbuild";
+let bad = 0;
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
+const js = buildSync({ stdin: { contents: 'export * from "./pick-now"; export { moodFits, PICK_MOODS } from "./pick";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "error", define: { APP_VERSION: '"t"' } }).outputFiles[0].text;
+globalThis.fetch = async () => { throw new Error("off"); };
+const P = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
+const real = Date.now, at = (s) => { const t = Date.parse(s + ":00+08:00"); Date.now = () => t; };
+const hit = (date, time, label = "") => ({ cinema: { id: "a", source: "tw" }, movie: {}, version: { label }, time, date, km: null });
+const D = "2027-01-01", T = (l) => P.nowHits(l).map((h) => h.time);
+at(D + "T13:00");
+eq("只留還沒開演的；凌晨場算那天晚上", T([hit(D, "10:00"), hit(D, "20:00"), hit(D, "00:30")]), ["20:00", "00:30"]);
+eq("標籤整段是 LIVE 的不算，LIVE 廳不誤認", T([hit(D, "20:00", "LIVE"), hit(D, "21:00", "LIVE 音浪廳")]), ["21:00"]);
+eq("明天的早場照算", T([hit("2027-01-02", "10:00")]), ["10:00"]);
+const F = (title, g, age = -1) => ({ title, hits: [], g, rt: 0, rating: "", age });
+const films = [F("沙丘", [878, 12]), F("復仇者聯盟", [12, 28, 878]), F("哥吉拉", [878, 28, 27]), F("沒有類別", [])];
+eq("都可以＝全部；一部都沒有的類型不列", P.nowMoods(films).map((m) => m.label + m.n), ["都可以4", "想看大場面3", "想緊張刺激1", "想被嚇1"]);
+eq("動作喜劇、文藝冒險、動畫不算大場面", [[28, 35], [12, 18], [16, 12]].map((g) => P.moodFits("big", g, -1, P.NOW_MOODS)), [false, false, false]);
+eq("待看清單的 9 個不變", [P.PICK_MOODS.length, P.moodFits("big", [878, 12])], [9, false]);
+eq("不抽連映場、現場直播、轉播；演唱會電影和片名有「直播」的電影照抽", ["A-音樂劇《刀劍亂舞》 現場直播", "BTS WORLD TOUR: LIVE VIEWING", "魔戒三部曲馬拉松場", "世界盃決賽轉播", "2026 &TEAM CONCERT TOUR", "犯罪直播", "納米比亞沙漠直播中"].map(P.nowSkip), [true, true, true, true, false, false, false]);
+const g = (title, hits) => ({ title, runtime: 100, rating: "普遍級", hits });
+const got = await P.nowFilms([g("甲", [hit(D, "20:00")]), g("乙", [hit(D, "10:00")]), g("丙", [hit(D, "21:00")]), g("魔戒三部曲馬拉松場", [hit(D, "21:00")])], (t) => t === "丙");
+eq("開演的、看過的、連映場不挑", got.map((f) => f.title), ["甲"]); eq("分級換成簡稱", got[0].rating, "普");
+Date.now = real;
+console.log(bad ? bad + " 項不對" : "全部通過"); process.exit(bad ? 1 : 0);

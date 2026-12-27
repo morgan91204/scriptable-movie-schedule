@@ -4298,7 +4298,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     splitDays(atD);
     if (!left) countsHadNear = !!nearD && Object.keys(nearD.days || {}).length >= 60;
     const bySlug = {};
-    for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...m.alts || []]) {
+    for (const m of list) for (const t of [m.title, m.slug.replace(CHAIN_SLUG, ""), ...m.alts || [], ...chainAlts[m.slug] || []]) {
       bySlug[normTitle(t)] = m.slug;
       bySlug[communityKey(t)] = m.slug;
       bySlug[plainTitle(t)] = m.slug;
@@ -8876,7 +8876,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1234",
+    version: "2026.12.27-1304",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

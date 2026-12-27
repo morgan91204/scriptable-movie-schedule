@@ -58,7 +58,7 @@ export async function demo(film = "") {
     badges: { n: 0, got: [], nu: [], show: "", nth: {}, gat: {}, box: 1, since: "2026-11", mgot: [], mon: { m: "2027-01", th: "start", need: 2, n: 0, soon: 1, f: [] } },
     "year-top": { list: [A, E, B].map(key), at: now, tops: {} }, activity: { list: [] }, gifts: { list: [] }, streams: { map: {} },
     "film-streams": { tm: 27205, list: [["Netflix", "/rK1KljqmbvO9HQa1PBFLILWah72.png", "sub"], ["Catchplay", "/bonc3GQiIbZVG9WyNYEYAI9mqFy.png", "sub", "rent"], ["Apple TV Store", "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png", "rent", "buy"]] }, "invite-who": { n: 4 }, invite: { code: "abc1234", n: 4, goal: 10, theme: 3, mem: 0, list: [] },
-    "meet-mine": { list: [] }, notes: { notes: [], reported: [] }, entry: { entry: null },
+    "meet-mine": { list: [] }, friends: { list: [] }, notes: { notes: [], reported: [] }, entry: { entry: null },
     "meet-get": { id: "Demo123456", by: { ...U.me }, shows, note: "看完去吃火鍋", pick: -1, own: 1, me: U.me.name, max: 20, ans: [{ id: 1, name: "阿哲", picks: [0, 1], user: U.a }, { id: 2, name: "小美", picks: [1], user: U.b }, { id: 3, name: "大頭", picks: [1, 2] }] },
   };
   const watch = films.slice(1, 9).map((t, i) => ({ key: key(t), title: t, fid: id(t), at: now - i * H }));
@@ -66,7 +66,7 @@ export async function demo(film = "") {
 }
 export const settings = (d, more = {}) => ({
   favorites: ["vscinemas-xinyi", "vscinemas-jingzhan", "eslite", "showtimes-xinxin", "spot-hs"], ads: 10, homeRail: "hot", railIntro: now, watch: d.watch, favMovies: d.watch.slice(0, 6), favTab: "m", installSeen: true, installOff: true, notifyAsked: 1, notifyNudgeOff: true, logSeen: "9999", noticeSeen: now,
-  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time"].map((k) => [k + "TourSeen", 1])), ...more,
+  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "pickNow", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time"].map((k) => [k + "TourSeen", 1])), ...more,
 });
 /** 開一頁：inn = 用示範帳號登入 */
 export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {
@@ -149,6 +149,9 @@ export const SHOTS = {
   pick: { inn: true, go: async (p) => { await SHOTS.watch.go(p); await p.locator(".watch-lucky .pf-btn").click(); await p.locator(".pk-foot:not(.off)").waitFor(); await settle(p, 500); } },
   pickNone: { inn: true, go: async (p) => { await SHOTS.pick.go(p); for (const t of ["Disney+", "90 分鐘內", "想被嚇"]) { await p.locator(".fl-c").getByText(t, { exact: true }).click(); await p.waitForTimeout(250); } await p.locator(".pk-say").waitFor(); } },
   pickOne: { inn: true, go: async (p) => { await SHOTS.pick.go(p); await p.locator(".pk-foot .btn").click(); await p.locator(".pk-card").waitFor(); await settle(p, 1500); } },
+  now: { inn: true, go: async (p) => { await settle(p, 500); await p.getByText("現在可以看", { exact: true }).first().click(); await p.locator(".nq-card").first().click(); await p.getByText("收藏影城", { exact: true }).click(); await p.locator(".back").last().click(); await p.locator(".nq-pills .nq-pill").getByText("整天", { exact: true }).click(); await p.locator(".nq-gobtn").click(); await p.locator(".lk-2").waitFor(); await settle(p, 1500); } },
+  nowLuck: { inn: true, go: async (p) => { await SHOTS.now.go(p); await p.getByText("幫我挑一部", { exact: true }).click(); await p.locator(".lk-g").waitFor(); await p.waitForTimeout(500); } },
+  nowLuckOne: { inn: true, go: async (p) => { await SHOTS.nowLuck.go(p); await p.locator(".lk-g .fs-c").first().click(); await p.locator(".pk-card").waitFor(); await settle(p, 1500); } },
   watch: { inn: true, go: async (p) => { await settle(p, 500); await p.getByText("待看清單", { exact: true }).first().click(); await settle(p, 2500); } },
 };
 export async function shoot(browser, d, site, name) {

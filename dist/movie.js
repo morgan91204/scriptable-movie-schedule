@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1234
+// @movie-schedule-app 電影行程 v2026.12.27-1304
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1447,6 +1447,8 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .pk-t .cv.chev::before{width:8px;height:8px;border-width:2px}
 .pk-l,.pk-at{display:block;margin-top:var(--gap-xs);font-size:var(--t-sub2);line-height:1.45;color:var(--fg2)}
 .pk-l span{display:inline-block}
+.pk-l .rt-tag{display:inline-flex}
+.fs-grid.lk-g .fs-c{height:auto;min-height:calc(56px*var(--fb));padding:var(--gap-xs)}.lk-g .fs-c b{font-size:var(--t-sub)}
 .pk-at{color:var(--fg);font-weight:600}
 .pk-s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:var(--gap-note);font-size:var(--t-sub);line-height:1.6}
 .bm-on{color:var(--accent)}
@@ -3752,9 +3754,10 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-27g",
+    id: "2026-12-27h",
     date: "2026/12/27",
     items: [
+      { kind: "new", text: "「現在可以看」找到的電影太多，不知道看哪部？按「幫我挑一部」，選想看什麼樣的，就從找到的場次裡挑一部，不喜歡可以換一部" },
       { kind: "new", text: "待看清單多了「幫我挑一部」：選在哪裡看（影城或 Netflix、Disney+ 等平台）、有多少時間、想看什麼樣的，就從待看清單挑一部今天看得到的，不喜歡可以換一部" },
       { kind: "new", text: "「哪裡可以線上看」直接列出台灣的平台：訂閱就能看、免費看、租借或購買分開列，包含 Netflix、Disney+、CATCHPLAY+、Hami Video、friDay 影音、LiTV 等。friDay 影音和 LiTV 的片單會在兩天內陸續補齊" },
       { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，還沒上映的片兩邊都會通知" },
@@ -4434,6 +4437,22 @@ var CHANGELOG = [
   }
 ];
 var CHANGELOG_LATEST = CHANGELOG.length ? CHANGELOG[0].id + "#" + CHANGELOG[0].items.length : "";
+
+// src/pick.ts
+var PICK_MOODS = [
+  { id: "laugh", label: "想大笑", has: [35], no: [27, 53, 80, 10752, 99, 18, 9648] },
+  { id: "thrill", label: "想緊張刺激", has: [28, 53], no: [27, 35, 10751, 99, 16] },
+  { id: "scare", label: "想被嚇", has: [27], no: [35, 10751, 99] },
+  { id: "solve", label: "想動腦推理", has: [9648], no: [27, 35, 10751, 99, 10749] },
+  { id: "story", label: "想好好看個故事", has: [18], no: [27, 53, 28, 9648, 99] },
+  { id: "love", label: "想看愛情片", has: [10749], no: [27, 53, 80, 10752, 99] },
+  { id: "anime", label: "想看動畫", has: [16], no: [] },
+  { id: "doc", label: "想看紀錄片", has: [99], no: [] },
+  { id: "family", label: "適合全家看", has: [10751], also: [16, 35, 14, 12], no: [27, 53, 80, 10752, 99] }
+];
+
+// src/pick-now.ts
+var NOW_MOODS = [{ id: "big", label: "想看大場面", has: [28, 878, 12], no: [18, 35, 16, 99, 10749, 10751] }, ...PICK_MOODS];
 
 // src/badge.ts
 var BADGES = [

@@ -17,7 +17,7 @@ const PAGES = {
   film: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2500); } }, cinema: SHOTS.cinema,
   streams: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2000); await p.locator(".hero-stream").first().click(); await p.locator(".sh .sm-w").first().waitFor(); await settle(p, 800); } }, // 電影頁「哪裡可以線上看」的面板
   cities: { go: async (p) => { await tab(p, "影城"); await settle(p, 800); } }, social: SHOTS.social, me: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
-  settings: { inn: true, go: setting }, meet: SHOTS.meet, watch: SHOTS.watch, pick: SHOTS.pick, pickNone: SHOTS.pickNone, pickOne: SHOTS.pickOne,
+  settings: { inn: true, go: setting }, meet: SHOTS.meet, watch: SHOTS.watch, pick: SHOTS.pick, pickNone: SHOTS.pickNone, pickOne: SHOTS.pickOne, now: SHOTS.now, nowLuck: SHOTS.nowLuck, nowLuckOne: SHOTS.nowLuckOne,
 };
 const names = pp === "all" ? Object.keys(PAGES) : pp.split(","), miss = names.filter((n) => !PAGES[n]);
 if (miss.length) { console.error("沒有這一頁：" + miss.join("、") + "；可以用：" + Object.keys(PAGES).join("、")); process.exit(2); }

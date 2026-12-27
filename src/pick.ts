@@ -11,7 +11,8 @@ export const PICK_PLACES: [string, string][] = [["tw", "影城"], ["nf", "Netfli
 export const PICK_FIRST = 3; // 第一次先列幾個，其餘按「其他平台」展開
 export const PICK_TIMES: [number, string][] = [[90, "90 分鐘內"], [120, "2 小時內"], [150, "2 小時半內"]];
 /** 想看什麼樣的（使用者定的 9 個）。類別是 TMDB 的代號：has 有其中一個、also 還要有其中一個、no 不能有 */
-export const PICK_MOODS: { id: string; label: string; has: number[]; also?: number[]; no: number[] }[] = [
+export type Mood = { id: string; label: string; has: number[]; also?: number[]; no: number[] };
+export const PICK_MOODS: Mood[] = [
   { id: "laugh", label: "想大笑", has: [35], no: [27, 53, 80, 10752, 99, 18, 9648] },
   { id: "thrill", label: "想緊張刺激", has: [28, 53], no: [27, 35, 10751, 99, 16] },
   { id: "scare", label: "想被嚇", has: [27], no: [35, 10751, 99] },
@@ -23,11 +24,11 @@ export const PICK_MOODS: { id: string; label: string; has: number[]; also?: numb
   { id: "family", label: "適合全家看", has: [10751], also: [16, 35, 14, 12], no: [27, 53, 80, 10752, 99] },
 ];
 /** 這部片符不符合：g 完整的類別代號、age 分級的最低年齡（-1 = 不知道）。輔12 以上不算「適合全家看」 */
-export function moodFits(id: string, g: number[], age = -1): boolean {
-  const m = PICK_MOODS.find((x) => x.id === id), any = (l: number[]) => l.some((x) => g.indexOf(x) >= 0);
+export function moodFits(id: string, g: number[], age = -1, list: Mood[] = PICK_MOODS): boolean {
+  const m = list.find((x) => x.id === id), any = (l: number[]) => l.some((x) => g.indexOf(x) >= 0);
   return !!m && any(m.has) && (!m.also || any(m.also)) && !any(m.no) && !(id === "family" && age >= 12);
 }
-const AGES: Record<string, number> = { 普: 0, 護: 6, 輔12: 12, 輔15: 15, 限: 18 };
+export const AGES: Record<string, number> = { 普: 0, 護: 6, 輔12: 12, 輔15: 15, 限: 18 };
 
 /** 待看的一部片，加上挑片要用的資料 */
 export interface PickFilm {
