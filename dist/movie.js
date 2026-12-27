@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1334
+// @movie-schedule-app 電影行程 v2026.12.27-1336
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1426,7 +1426,7 @@ button.fr:active{opacity:.6}
 .content:has(>.pk-foot){display:flex;flex-direction:column;padding-bottom:0}
 .pk-c{padding:var(--inset);margin-top:var(--gap-s)}
 .pk-foot{margin-top:auto}
-.fbar+.pk-card{margin-top:var(--gap-m)}
+.fbar~.pk-card{margin-top:var(--gap-m)}
 .fs2 .fs-grid.lk-3{grid-template-columns:repeat(2,1fr)}
 .content:has(>.pk-foot)>:not(.pk-foot):nth-last-child(2){margin-bottom:var(--gap-m)}
 .pk-foot .fl-row{margin-bottom:var(--gap-s)}

@@ -1124,7 +1124,7 @@ button.fr:active{opacity:.6}
 .content:has(>.pk-foot){display:flex;flex-direction:column;padding-bottom:0}
 .pk-c{padding:var(--inset);margin-top:var(--gap-s)}
 .pk-foot{margin-top:auto}
-.fbar+.pk-card{margin-top:var(--gap-m)}
+.fbar~.pk-card{margin-top:var(--gap-m)}
 .fs2 .fs-grid.lk-3{grid-template-columns:repeat(2,1fr)}
 .content:has(>.pk-foot)>:not(.pk-foot):nth-last-child(2){margin-bottom:var(--gap-m)}
 .pk-foot .fl-row{margin-bottom:var(--gap-s)}
