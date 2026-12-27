@@ -88,7 +88,9 @@ jobs:
           # in89 豪華影城官網的完整場次也併進同一個檔（場次通少列新片；App 端 in89 以官網為準）
           node tools/in89.mjs "$NEAR" "$RUNNER_TEMP/showtimes.json" "$RUNNER_TEMP/prev-showtimes.json" || echo "in89 官網場次這次略過"
           # 喜樂時代（南港、永和）、百老匯竹北、中影（真善美、屏東）、美麗華、票捷（微風、總督、麻吉）、台鋁官網（6 小時讀一次，中間沿用上一份；票捷的片名對開眼那一份）
-          node tools/chains.mjs "$NEAR" "$RUNNER_TEMP/showtimes.json" "$RUNNER_TEMP/prev-showtimes.json" "$RUNNER_TEMP/at.json" || echo "喜樂、百老匯、中影官網場次這次略過"
+          # 美麗華官網要排隊時用瀏覽器照規矩等（tools/queue.mjs，最多 3 分鐘；內建的 Google Chrome）
+          npm i --no-save --no-audit --no-fund playwright-core@1.63.0 >/dev/null || echo "瀏覽器套件沒裝成功：美麗華要排隊時這次讀不到"
+          CHROME=/usr/bin/google-chrome node tools/chains.mjs "$NEAR" "$RUNNER_TEMP/showtimes.json" "$RUNNER_TEMP/prev-showtimes.json" "$RUNNER_TEMP/at.json" || echo "喜樂、百老匯、中影官網場次這次略過"
           # 威秀、新光（只有 Mac Mini 讀得到）：整理成同一個格式併進來；這次沒傳的影城沿用上一份
           node tools/mac.mjs merge "$RUNNER_TEMP/mac" "$RUNNER_TEMP/showtimes.json" "$RUNNER_TEMP/prev-showtimes.json" || echo "威秀、新光官網場次這次略過"
           # 官網超過一天沒讀到（GitHub 被擋、Mac Mini 也沒傳）：拿掉那幾間的舊場次，App 照舊只用場次通

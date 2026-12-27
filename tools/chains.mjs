@@ -1,10 +1,12 @@
 // 喜樂時代（南港、永和）、百老匯竹北、中影（真善美、屏東）、只有開眼有的幾間（微風、總督、麻吉、威尼斯：票捷 Tixi 售票網）官網的場次：讀公開的片單、場次資料（不碰訂票、會員），
 // 整理成跟秀泰官網那份一樣的格式併進 showtimes.json；App 端官網為主、場次通補官網沒有的場次（src/core.ts 的 chainDays）。
 //   6 小時才重讀一次（中間沿用上一份）、每個請求間隔 0.5 秒、一次最多 400 個請求；讀不到的影城沿用上一份。
+//   美麗華官網人多時要排隊：照規矩等最多 3 分鐘（tools/queue.mjs），沒讀到每小時試一次。
 //   喜樂時代高雄、今日店官網查不到場次（「查無資料」），照舊用場次通。
 //   開眼的戲院用開眼的代碼（at-t02a03），App 端那一天官網有資料就整天照官網（開眼通常只有今天）。
 // 用法：node tools/chains.mjs <這次的 tw-near.json> <這次的 showtimes.json（會直接改寫）> [上一次發佈的 showtimes.json] [這次的 at.json]
 import fs from "node:fs";
+import { readQueued } from "./queue.mjs";
 
 const [nearPath, outPath, prevPath = "", atPath = ""] = process.argv.slice(2);
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -46,7 +48,9 @@ const save = () => fs.writeFileSync(outPath, JSON.stringify(out) + "\n");
 
 // 上一份還新（6 小時內）就沿用；只有新加進來、上一份還沒有的影城先讀（讀不到的 6 小時內不再試）
 const fresh = process.env.FORCE !== "1" && prev?.chainsAt && Date.now() - prev.chainsAt < EVERY;
-const miss = fresh ? ids.filter((id) => !prev.cinemas?.[id] && !(Date.now() - (prev.chainsMiss?.[id] || 0) < EVERY)) : ids;
+// 官網要排隊的（美麗華）：沒讀到、或手上那份超過 6 小時的，每一輪（每小時）都試一次，不等 6 小時
+const HOURLY = ["miramar-dazhi"];
+const miss = fresh ? ids.filter((id) => (HOURLY.includes(id) ? !(Date.now() - (prev.cinemas?.[id]?.at || 0) < EVERY) : !prev.cinemas?.[id] && !(Date.now() - (prev.chainsMiss?.[id] || 0) < EVERY))) : ids;
 out.chainsMiss = { ...(prev?.chainsMiss || {}) };
 if (fresh && !miss.length) {
   keepPrev(); out.chainsAt = prev.chainsAt; save();
@@ -195,7 +199,18 @@ const nextDay = (d) => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOStrin
 /** 美麗華：一部片一塊，每天每個廳一組（「中文(CHI)」「IMAX」「Dolby Cinema」，跟場次通的寫法一樣）。
  *  凌晨場排在前一天那一組的最後：場次通的影城在這份檔裡凌晨場一律記實際日期，這裡移到隔天；App 讀的時候再統一放回前一晚（src/core.ts 的 lateHome） */
 async function miramar(url) {
-  const html = await get(url);
+  // 先看會不會被轉去排隊（不跟過去：跟過去等於先佔一個名額又丟掉）；要排隊才開瀏覽器照規矩等，最多 3 分鐘
+  let html = "";
+  try {
+    reqs++;
+    const r = await fetch(url, { redirect: "manual", headers: { "User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9" }, signal: AbortSignal.timeout(40000) });
+    if (r.status === 200) html = await r.text();
+    else if (r.status >= 300 && r.status < 400) {
+      const q = await readQueued(url, { mark: "timetable_list" });
+      console.log(`美麗華排隊：等了 ${q.waited} 秒${q.people ? `、當時 ${q.people} 人在等` : ""}，${q.why}`);
+      html = q.html;
+    }
+  } catch (_) {}
   const schedules = {};
   const year = Number(today.slice(0, 4)), month = Number(today.slice(5, 7));
   for (const blk of html.split('<div class="timetable_list row">').slice(1)) {
