@@ -1,6 +1,5 @@
 node_modules
 build/
-dist/app.mjs
 test/shots/
 *.log
 .DS_Store

@@ -16,9 +16,6 @@ npx esbuild src/main.tsx --bundle --format=esm --target=es2022 --jsx-factory=h -
 node -e '
 const fs=require("fs");const js=fs.readFileSync("dist/movie.js","utf8");
 fs.writeFileSync("dist/電影行程.scriptable",JSON.stringify({always_run_in_app:false,icon:{color:"deep-purple",glyph:"film"},name:"電影行程",script:js,share_sheet_inputs:["url","plain-text"]},null,1));'
-# 測試用（test/*.mjs 會 import）：同一份程式但照常執行 App（正式的 Scriptable 版已停止服務，只顯示說明）
-npx esbuild src/main.tsx --bundle --format=esm --target=es2022 --jsx-factory=h --jsx-fragment=Fragment --charset=utf8 --legal-comments=none --log-level=warning \
-  --define:APP_VERSION="\"$VERSION\"" --define:IS_WEB=false --define:RETIRED=false --outfile=dist/app.mjs
 printf '{"version":"%s"}\n' "$VERSION" > dist/version.json  # 兩版 App 用來判斷是否為最新版
 echo "built v$VERSION"
 
