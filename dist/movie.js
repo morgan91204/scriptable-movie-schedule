@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1209
+// @movie-schedule-app 電影行程 v2026.12.27-1220
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -177,6 +177,7 @@ var APP_ICON = "https://is1-ssl.mzstatic.com/image/thumb/";
 var STREAM_ICON = {
   "MyVideo": APP_ICON + "Purple211/v4/1c/42/a8/1c42a853-9031-6420-6242-840400320c7d/AppIcon-0-0-1x_U007emarketing-0-11-0-0-85-220.png/100x100bb.jpg",
   "friDay 影音": APP_ICON + "Purple221/v4/7e/29/24/7e292447-bcbe-0b21-7d6e-7fbd3eba39cb/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/100x100bb.jpg",
+  "LiTV": APP_ICON + "Purple211/v4/0b/03/ad/0b03add8-cc9d-10df-78d1-6547cd8148b7/LiTV_App_Icon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/100x100bb.jpg",
   "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg"
 };
 var OS_CHOICES = [
@@ -3726,7 +3727,7 @@ var CHANGELOG = [
     id: "2026-12-27f",
     date: "2026/12/27",
     items: [
-      { kind: "new", text: "「哪裡可以線上看」直接列出台灣的平台：訂閱就能看、免費看、租借或購買分開列，包含 Netflix、Disney+、CATCHPLAY+、Hami Video、friDay 影音等。friDay 影音的片單會在兩天內陸續補齊" },
+      { kind: "new", text: "「哪裡可以線上看」直接列出台灣的平台：訂閱就能看、免費看、租借或購買分開列，包含 Netflix、Disney+、CATCHPLAY+、Hami Video、friDay 影音、LiTV 等。friDay 影音和 LiTV 的片單會在兩天內陸續補齊" },
       { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，還沒上映的片兩邊都會通知" },
       { kind: "better", text: "修正：待看清單裡影城在演的只有一部時，「隨便挑一部」的按鈕會不見" },
       { kind: "better", text: "修正：美麗華大直影城沒有場次。官網和原本的來源都讀不到時，改用開眼電影網的場次" },

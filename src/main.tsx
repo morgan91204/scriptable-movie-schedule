@@ -11032,7 +11032,7 @@ class App {
     const has = (...h: string[]) => a.list.filter((x) => h.some((y) => x.how.indexOf(y) >= 0));
     const paid = (x: StreamAt) => [x.how.indexOf("rent") >= 0 ? "租借" : "", x.how.indexOf("buy") >= 0 ? "購買" : ""].filter(Boolean).join("、");
     const group = (title: string, list: StreamAt[], right?: (x: StreamAt) => string) => (list.length ? <Section title={title}>{list.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} onTap={x.url ? () => Safari.open(x.url!) : undefined} />)}</Section> : null);
-    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音來自官網公開的片單。可能有延遲，沒有收 MyVideo、動畫瘋、愛奇藝。" : "這次讀不到 Hami Video、friDay 影音。沒有收 MyVideo、動畫瘋、愛奇藝。"}`, jw = a.list.some((x) => !x.url);
+    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音、LiTV 來自官網公開的片單。可能有延遲，沒有收 MyVideo、動畫瘋、愛奇藝。" : "這次讀不到 Hami Video、friDay 影音、LiTV。沒有收 MyVideo、動畫瘋、愛奇藝。"}`, jw = a.list.some((x) => !x.url);
     const say = a.st === "ing" ? "讀取中…" : a.st === "err" ? "暫時讀不到，請稍後再試。" : a.st === "none" ? "認不出這部片在串流資料庫裡是哪一部，查不到上架的平台。" : a.list.length ? "" : `目前查不到台灣有上架的平台。${src}`;
     return this.filtSheet("film.stream", "哪裡可以線上看", (
       <>

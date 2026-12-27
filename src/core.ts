@@ -6362,12 +6362,14 @@ export const STREAM_MARK: Record<string, { t: string; bg: string; fg: string }> 
   "friDay 影音": { t: "fri", bg: "#ff7a00", fg: "#fff" },
   "Hami Video": { t: "Hami", bg: "#6f2da8", fg: "#fff" },
   "公視+": { t: "公視", bg: "#d7000f", fg: "#fff" },
+  "LiTV": { t: "LiTV", bg: "#e60012", fg: "#fff" },
 };
-/** TMDB 的台灣平台清單沒有的三家：用各家官方 App 在 App Store 的圖示（網址是 iTunes Search API 回的；載不到就退回色塊） */
+/** TMDB 的台灣平台清單沒有的四家：用各家官方 App 在 App Store 的圖示（網址是 iTunes Search API 回的；載不到就退回色塊） */
 const APP_ICON = "https://is1-ssl.mzstatic.com/image/thumb/";
 export const STREAM_ICON: Record<string, string> = {
   "MyVideo": APP_ICON + "Purple211/v4/1c/42/a8/1c42a853-9031-6420-6242-840400320c7d/AppIcon-0-0-1x_U007emarketing-0-11-0-0-85-220.png/100x100bb.jpg",
   "friDay 影音": APP_ICON + "Purple221/v4/7e/29/24/7e292447-bcbe-0b21-7d6e-7fbd3eba39cb/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/100x100bb.jpg",
+  "LiTV": APP_ICON + "Purple211/v4/0b/03/ad/0b03add8-cc9d-10df-78d1-6547cd8148b7/LiTV_App_Icon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/100x100bb.jpg",
   "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg",
 };
 /** 在哪裡看的：有填地點用地點，沒有就用觀影方式（電影院／二輪／串流） */
@@ -6749,19 +6751,20 @@ export async function filmImdbId(title: string, release?: string): Promise<strin
 }
 /** 一個串流平台：名稱、圖示（TMDB 路徑，本土平台沒有）、怎麼看（sub 訂閱、free 免費、rent 租借、buy 購買）；url = 這部片在平台上的那一頁 */
 export interface StreamAt { name: string; logo: string; how: string[]; url?: string }
-/** local = 本土平台（Hami、friDay）的資料讀到了沒 */
+/** local = 本土平台（Hami、friDay、LiTV）的資料讀到了沒 */
 export interface StreamHit { tm: number; list: StreamAt[]; local: boolean }
 /** 平台名稱照我們的寫法（跟「在哪裡看」那份清單一致） */
 const STREAM_NAME: Record<string, string> = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
 /** 本土平台（streams-tw.json，tools/streams.mjs 整理）：TMDB 編號 → [平台的片號, 方式代號] */
-type StreamsTw = { updated: number; hami: Record<string, [number, string]>; fri: Record<string, [number, string]> };
+type StreamsOne = Record<string, [number | string, string]>;
+type StreamsTw = { updated: number; hami: StreamsOne; fri: StreamsOne; litv?: StreamsOne };
 const STREAM_HOW: Record<string, string> = { s: "sub", f: "free", r: "rent", b: "buy" };
-const STREAM_TW: ["hami" | "fri", string, (id: number) => string][] = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`]];
+const STREAM_TW: ["hami" | "fri" | "litv", string, (id: string) => string][] = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`], ["litv", "LiTV", (id) => `https://www.litv.tv/movie/watch/${id}`]];
 export function streamsLocal(d: StreamsTw, tm: number): StreamAt[] {
   return STREAM_TW.flatMap(([k, name, url]) => {
-    const x = d[k] && Object.prototype.hasOwnProperty.call(d[k], String(tm)) ? d[k][String(tm)] : null;
+    const o = d[k], x = o && Object.prototype.hasOwnProperty.call(o, String(tm)) ? o[String(tm)] : null;
     const how = x ? Array.from(String(x[1])).map((c) => STREAM_HOW[c]).filter(Boolean) : [];
-    return x && how.length ? [{ name, logo: "", how, url: url(Number(x[0])) }] : [];
+    return x && how.length && /^\w+$/.test(String(x[0])) ? [{ name, logo: "", how, url: url(String(x[0])) }] : [];
   });
 }
 /** 這部片在台灣哪些串流看得到：TMDB（伺服器查，來源是 JustWatch）加上本土平台。先認定是哪一部（片庫 → 年度總表 → IMDb 編號），不用片名猜；
