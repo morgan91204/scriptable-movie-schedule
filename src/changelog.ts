@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-27h",
+    id: "2026-12-27i",
     date: "2026/12/27",
     items: [
       { kind: "new", text: "「現在可以看」找到的電影太多，不知道看哪部？按「幫我挑一部」，選想看什麼樣的，就從找到的場次裡挑一部，不喜歡可以換一部" },
