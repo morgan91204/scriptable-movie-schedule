@@ -4,9 +4,11 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-27h",
+    id: "2026-12-27i",
     date: "2026/12/27",
     items: [
+      { kind: "new", text: "待看清單可以照串流平台篩選：按「幫我挑一部」右邊的篩選，選 Netflix、Disney+ 等平台，只列訂閱或免費就看得到的片" },
+      { kind: "better", text: "待看清單的每一組都可以收合；片多的先列 5 部，按「顯示全部」再展開" },
       { kind: "new", text: "待看清單多了「幫我挑一部」：選在哪裡看（影城或 Netflix、Disney+ 等平台）、有多少時間、想看什麼樣的，就從待看清單挑一部今天看得到的，不喜歡可以換一部" },
       { kind: "new", text: "「哪裡可以線上看」直接列出台灣的平台，點了就能過去，手機裝了那家的 App 多半會直接開 App：訂閱就能看、免費看、租借或購買分開列，包含 Netflix、Disney+、CATCHPLAY+、Hami Video、friDay 影音、LiTV 等。friDay 影音和 LiTV 的片單會在兩天內陸續補齊" },
       { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，還沒上映的片兩邊都會通知" },

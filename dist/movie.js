@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1259
+// @movie-schedule-app 電影行程 v2026.12.27-1327
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2685,6 +2685,8 @@ button.item{width:100%;text-align:left}
 @media(prefers-color-scheme:dark){.feed-f{background:var(--card)}}
 .feed-f.on{background:var(--accent-bg);color:#fff}
 .feed-f:active{opacity:.6}
+.watch-lucky{gap:var(--gap-s)}.watch-lucky .feed-f{border-radius:var(--r-ctl);background:var(--chip)}.watch-lucky .feed-f.on{background:var(--accent-bg)}
+.fs-min{min-height:calc(224px*var(--fb))}.fs-min .pk-err{margin:0 0 var(--gap-s)}.fs-min .hint{margin-left:0;margin-right:0}.fs-min .note{margin:0;padding:var(--gap-s) 0}.fs-row .fs-r .fs-ck{margin-right:var(--gap-note)}
 .feed-top .fp-m{left:auto!important;right:0}
 .po-why{margin:-2px 0 10px;font-size:var(--t-foot);line-height:1.3;color:var(--fg2)}
 /* 只評分的一筆：縮成一列 */
@@ -3752,9 +3754,11 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-27h",
+    id: "2026-12-27i",
     date: "2026/12/27",
     items: [
+      { kind: "new", text: "待看清單可以照串流平台篩選：按「幫我挑一部」右邊的篩選，選 Netflix、Disney+ 等平台，只列訂閱或免費就看得到的片" },
+      { kind: "better", text: "待看清單的每一組都可以收合；片多的先列 5 部，按「顯示全部」再展開" },
       { kind: "new", text: "待看清單多了「幫我挑一部」：選在哪裡看（影城或 Netflix、Disney+ 等平台）、有多少時間、想看什麼樣的，就從待看清單挑一部今天看得到的，不喜歡可以換一部" },
       { kind: "new", text: "「哪裡可以線上看」直接列出台灣的平台，點了就能過去，手機裝了那家的 App 多半會直接開 App：訂閱就能看、免費看、租借或購買分開列，包含 Netflix、Disney+、CATCHPLAY+、Hami Video、friDay 影音、LiTV 等。friDay 影音和 LiTV 的片單會在兩天內陸續補齊" },
       { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，還沒上映的片兩邊都會通知" },

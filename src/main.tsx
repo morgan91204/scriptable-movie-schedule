@@ -35,7 +35,7 @@ const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault(
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
 import { firstLine, stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
-import { PICK_FIRST, PICK_MOODS, PICK_PLACES, PICK_TIMES, pickFilter, pickLoad, pickRelax, pickSay, pickWhere, placesOf, shuffled, type PickFilm, type PickSet, type PickWant } from "./pick";
+import { PICK_FIRST, PICK_MOODS, PICK_PLACES, PICK_TIMES, pickFilter, pickLoad, pickRelax, pickSay, pickWhere, placesOf, shuffled, streamCount, streamFail, streamWhy, type PickFilm, type PickSet, type PickWant } from "./pick";
 import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeDark, badgeOf, badgePic, badgeSq, isNight, badgeSvg, monthBadge, themeOf } from "./badge";
 interface Pick {
   cinema: Cinema;
@@ -196,7 +196,7 @@ function rateLine(r: Ratings | null | undefined): string {
 const USE_GROUPS: [string, [string, string][]][] = [
   ["找場次", [["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowfilm", "挑電影找場次"], ["nowshare", "分享找場次結果"], ["nowpickshare", "挑場次分享"], ["nowlink", "打開找場次結果的連結"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]]],
   ["影展", [["festlog", "看電影參加過哪些影展"], ["festabr", "看國外影展的紀錄"]]],
-  ["線上看", [["stream", "查哪裡可以線上看"], ["streamgo", "從那裡點開平台"], ["pick", "打開「幫我挑一部」"], ["pickgo", "用「幫我挑一部」挑出一部"]]],
+  ["線上看", [["stream", "查哪裡可以線上看"], ["streamgo", "從那裡點開平台"], ["pick", "打開「幫我挑一部」"], ["pickgo", "用「幫我挑一部」挑出一部"], ["wfilt", "用平台篩選待看清單"]]],
   ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"]]],
   ["從連結進來", [["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"], ["spage", "從搜尋頁打開片刻"]]],
   ["揪人看", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"]]],
@@ -348,6 +348,10 @@ const WATCH_TOUR = [
 /** 待看清單的「幫我挑一部」 */
 const PICK_TOUR = [
   { sel: ".watch-lucky .pf-btn", tap: 1, title: "不知道看哪部，讓片刻幫你挑", text: "選在哪裡看、有多少時間、想看什麼樣的，就從待看清單挑一部今天看得到的。" },
+];
+/** 待看清單的「串流平台」篩選 */
+const WFILT_TOUR = [
+  { sel: ".watch-lucky .feed-f", tap: 1, title: "只看你有訂閱的平台", text: "選了 Netflix、Disney+，就只列那裡看得到的片。" },
 ];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
@@ -978,11 +982,15 @@ class App {
   /** 待看的片分成四組：影城有在演、即將上映、影展片、其他（每組新加的在上面） */
   watchGroups(rows: FavRow[]): { id: "now" | "soon" | "fest" | "other"; title: string; rows: FavRow[] }[] {
     const gid = (r: FavRow): "now" | "soon" | "fest" | "other" => (r.target.kind === "movie" ? (r.target.m.comingSoon ? "soon" : "now") : r.kind === "soon" ? "soon" : r.kind === "fest" ? "fest" : "other");
-    const T = { now: "現在影城有在演", soon: "即將上映", fest: "影展片", other: "其他" };
+    const T = { now: "現在影城有在演", soon: "即將上映", fest: "影展片", other: "目前沒有場次" };
     return (["now", "soon", "fest", "other"] as const).map((id) => ({ id, title: T[id], rows: rows.filter((r) => gid(r) === id).sort((a, b) => b.fav.at - a.fav.at) })).filter((g) => g.rows.length);
   }
-  /** 待看清單頁（沒搜尋時）的內容 */
-  async watchBody(): Promise<string> {
+  // 待看清單的「串流平台」篩選：只在這一頁有效，重新進來就清掉；點了篩選才查平台資料（跟「幫我挑一部」同一份）
+  watchAt: string[] = [];
+  watchSet: PickSet | null = null; // 上一次讀好的：拿掉一部、重試、過 10 分鐘重算時先沿用，不閃回整張清單
+  watchSay = ""; // 篩選中，標題下面那一行
+  /** 每一組可以收合；超過 6 部的先列 5 部（每次進來都是這樣，使用者定的） */
+  async watchBody(tools: ReturnType<App["showAllOf"]>): Promise<string> {
     const list = this.settings.watch || [];
     const favN = (this.settings.favMovies || []).filter((f) => !isWatch(this.settings, f.title)).length;
     // 原本的收藏不搬過來：有收藏的人第一次來，提醒可以從收藏挑（關掉或挑過就不再出現）
@@ -994,6 +1002,7 @@ class App {
         <button class="nb-x" aria-label="不用了" onTap={() => { this.settings.watchFromFav = true; saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
       </div>
     ) : "";
+    if (!list.length) this.watchSay = "";
     if (!list.length) return (
       <>
         {fromFav}
@@ -1006,20 +1015,68 @@ class App {
     const got = await Promise.race([job, sleep(this.rerendering ? 0 : 150).then(() => null)]);
     if (!got) { this.late = [...(this.late || []), job]; return <>{fromFav}<Note text="讀取中…" /></>; }
     const groups = this.watchGroups(got);
-    const thumb = await this.listThumbs(got.map((r) => ({ key: "watch|" + r.fav.key, job: this.posterJobOf.fav(r) })), 200);
+    const at = this.watchAt, on = at.length > 0, ask = on || this.filt === "watch.at";
+    let bad = false, wait = false;
+    if (ask) {
+      const pj = this.pickJob().catch(() => { bad = true; return null; });
+      const d = await Promise.race([pj, sleep(this.rerendering ? 0 : 150).then(() => null)]);
+      if (d) this.watchSet = d; else if (!bad) { wait = true; this.late = [...(this.late || []), pj]; }
+    }
+    const set = ask ? this.watchSet : null, by = new Map((set ? set.films : []).map((f) => [f.row.fav.key, f] as [string, PickFilm]));
+    const mine = got.map((r) => by.get(r.fav.key)).filter(Boolean) as PickFilm[];
+    const why = (r: FavRow) => { const f = by.get(r.fav.key); return on && f ? streamWhy(f, at) : ""; };
+    const list0 = groups.map((g) => ({ ...g, rows: on ? g.rows.filter(why) : g.rows })).filter((g) => g.rows.length);
+    const hits = list0.reduce((n, g) => n + g.rows.length, 0);
+    this.watchSay = on ? `${at.length > 1 ? `${at.length} 個平台` : (PICK_PLACES.find((p) => p[0] === at[0]) || ["", ""])[1]}・${hits} 部` : "";
+    const fail = set ? streamFail({ ...set, films: mine }) : { all: bad, text: bad ? "資料暫時讀不到，請稍後再試。" : "" };
+    const err = fail.text && !wait ? <div class="pk-err"><span>{fail.text}</span><button class="pf-btn" onTap={() => { this.pickMemo = null; }}>重試</button></div> : "";
+    // 查不到的只算「目前沒有場次」那一組；有一份片單讀不到時不寫，免得把那裡有的也算進來
+    const none = groups.filter((g) => g.id === "other").reduce((n, g) => n + g.rows.filter((r) => { const f = by.get(r.fav.key); return f && !f.ask && !f.sub.length && !f.free.length; }).length, 0);
+    const pickAt = (l: string[]) => () => { this.watchAt = l; if (l.length) useEvent("wfilt"); };
+    const cells = streamCount(mine, at), src = "只算訂閱或免費就能看的。上架資料由 JustWatch 提供（透過 TMDB），Hami Video、friDay 影音、LiTV 來自官網公開的片單，可能有延遲。";
+    const cell = (label: string, n: number, sel: boolean, tap: () => void) => <button class={"fs-row" + (sel ? " on" : "")} aria-pressed={sel ? "true" : "false"} onTap={tap}><span class="fs-b"><b>{esc(label)}</b></span><span class="fs-r">{sel ? <i class="fs-ck" aria-hidden="true" /> : null}{`${n} 部`}</span></button>;
+    const sheet = this.filtSheet("watch.at", "串流平台", (
+      <div class="fs-min">
+        {err}
+        {!set ? (bad ? null : <Note text="讀取中…" />) : fail.all && !on ? null : cells.length ? (
+          <>
+            <div class="fs-list">
+              {cell("不限平台", got.length, !on, pickAt([]))}
+              {cells.map((c) => cell(c.label, c.n, at.indexOf(c.id) >= 0, pickAt(at.indexOf(c.id) >= 0 ? at.filter((x) => x !== c.id) : at.concat(c.id))))}
+            </div>
+            <p class="hint">{src}</p>
+          </>
+        ) : fail.text ? null : <Note text="待看清單裡的片，目前查不到訂閱或免費就能看的平台。" />}
+      </div>
+    ));
+    // 篩選的按鈕：片夠多、而且有沒場次的片才放；正在篩選時一直留著，才能取消
+    const filt = on || (got.length >= 6 && groups.some((g) => g.id === "other"));
+    const cut = (n: number) => !on && n > 6; // 篩選後的片全部列出來；只多一部的不收
+    const shown = (g: { id: string; rows: FavRow[] }) => g.rows.slice(0, tools.shut(g.id) ? 0 : cut(g.rows.length) ? tools.lim(g.id) : undefined);
+    const thumb = await this.listThumbs(list0.reduce((l, g) => l.concat(shown(g)), [] as FavRow[]).map((r) => ({ key: "watch|" + r.fav.key, job: this.posterJobOf.fav(r) })), 200);
     const drop = (r: FavRow) => ({ label: "🔖", hint: "從待看拿掉", onTap: () => { const old = (this.settings.watch || []).slice(); toggleWatch(this.settings, r.fav); saveSettings(this.settings); this.pushSync();
       this.ui.toastAct(`「${r.fav.title}」已從待看拿掉`, "復原", () => { this.watchBack(old); }); } });
     if (got.length > 1) this.pickTip();
     return (
       <>
         {fromFav}
-        {got.length > 1 ? <div class="watch-lucky"><button class="pf-btn" onTap={() => this.openPick()}>幫我挑一部</button></div> : null}
-        {groups.map((g) => (
-          <Section title={`${g.title}（${g.rows.length}）`} hint={g.id === "other" ? "目前沒有場次的片：點右邊的電視查哪裡可以線上看；不想看了到電影頁按書籤拿掉。" : ""}>
-            {g.rows.map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title, undefined, r.fav.fid) } : drop(r)} />)}
+        {got.length > 1 || on ? (
+          <div class="watch-lucky">
+            <button class="pf-btn" onTap={() => this.openPick()}>幫我挑一部</button>
+            {filt ? <button class={"feed-f" + (on ? " on" : "")} aria-label={"篩選串流平台" + (on ? `：${this.watchSay}` : "")} aria-haspopup="true" aria-expanded={this.filt === "watch.at" ? "true" : "false"} onTap={() => { this.settings.wfiltTourSeen = this.settings.wfiltTourSeen || Date.now(); saveSettings(this.settings); this.filtToggle("watch.at"); }}>{FUNNEL}</button> : null}
+          </div>
+        ) : null}
+        {on ? err : null}
+        {list0.map((g) => (
+          <Section hint={g.id === "other" && !on && !tools.shut(g.id) ? "點右邊的電視查哪裡可以線上看；不想看了到電影頁按書籤拿掉。" : ""}>
+            {tools.head(g.id, `${g.title}（${g.rows.length}）`)}
+            {shown(g).map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={!on ? r.line : g.id === "other" ? why(r) : undefined} segs={on && g.id !== "other" ? [why(r), ...r.line.split("｜")].filter(Boolean) : undefined} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title, undefined, r.fav.fid) } : drop(r)} />)}
+            {cut(g.rows.length) ? tools.more(g.id, g.rows.length, "部") : null}
           </Section>
         ))}
-        <p class="hint">點書籤可以拿掉；評分、記觀影或發貼文之後也會自動拿掉。待看清單只有你自己看得到。</p>
+        {on && !hits ? <Section><Note text="沒有符合的片。" /></Section> : null}
+        {on ? <>{none && set && !set.twFail ? <p class="hint">{`另外 ${none} 部查不到訂閱或免費就能看的平台。`}</p> : null}<p class="hint">{src}</p></> : <p class="hint">點書籤可以拿掉；評分、記觀影或發貼文之後也會自動拿掉。待看清單只有你自己看得到。</p>}
+        {sheet}
         {this.streamSheet()}
       </>
     );
@@ -1034,7 +1091,8 @@ class App {
   pickIntro: Record<string, string> = {};
   openPick(): void {
     const known = PICK_PLACES.map((p) => p[0]);
-    this.pickWant = { at: (this.settings.pickAt || []).filter((c) => known.indexOf(c) >= 0), max: 0, mood: [] };
+    // 清單上選了平台就帶過去，不蓋掉平常記住的（在那一頁自己改了才記）
+    this.pickWant = { at: this.watchAt.length ? this.watchAt.slice() : (this.settings.pickAt || []).filter((c) => known.indexOf(c) >= 0), max: 0, mood: [] };
     this.pickMore = false; useEvent("pick");
     this.settings.pickTourSeen = this.settings.pickTourSeen || Date.now(); saveSettings(this.settings);
     this.go(() => this.pickView());
@@ -1168,18 +1226,19 @@ class App {
       </Page>
     );
   }
-  /** 第一次打開有片的待看清單：示範「幫我挑一部」（每台裝置一次；寫法照 watchTip） */
+  /** 第一次打開有片的待看清單：示範「幫我挑一部」；看過的人下一次示範「串流平台」篩選（一次只出現一段，每台裝置一次；寫法照 watchTip） */
   pickTipDue = false;
   pickTip(): void {
-    if (!IS_WEB || this.settings.pickTourSeen || this.pickTipDue || this.tourRan) return;
+    const k = this.settings.pickTourSeen ? "wfiltTourSeen" as const : "pickTourSeen" as const, l = k === "pickTourSeen" ? PICK_TOUR : WFILT_TOUR;
+    if (!IS_WEB || this.settings[k] || this.pickTipDue || this.tourRan) return;
     this.pickTipDue = true;
     const depth = this.stack.length;
     (globalThis as any).setTimeout(() => {
       this.pickTipDue = false;
       const G = globalThis as any, D = G.document, ae = D && D.activeElement;
-      if (this.settings.pickTourSeen || this.tourRan || this.badgeUp || this.stack.length !== depth || !D || !D.querySelector("#root .watch-lucky .pf-btn") || (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) || D.querySelector(".dlg-wrap,.sh,.bx-un")) return;
-      if (typeof G.__tour !== "function" || !G.__tour(PICK_TOUR)) return;
-      this.tourRan = true; this.settings.pickTourSeen = Date.now(); saveSettings(this.settings);
+      if (this.settings[k] || this.tourRan || this.badgeUp || this.stack.length !== depth || !D || !D.querySelector("#root " + l[0].sel) || (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) || D.querySelector(".dlg-wrap,.sh,.bx-un")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(l)) return;
+      this.tourRan = true; this.settings[k] = Date.now(); saveSettings(this.settings);
     }, 900);
   }
   /** 從收藏電影挑進待看：勾了就加、再點一下拿掉 */
@@ -1211,7 +1270,7 @@ class App {
     );
   }
   watchPick: Set<string> | null = null; // 「從收藏挑」正在勾的（按「加入」才寫入）
-  openWatch(): void { this.favQuery = ""; this.go(() => this.favManageView("watch"), "讀取待看清單…"); }
+  openWatch(): void { this.favQuery = this.showAllFor = this.filt = ""; this.watchAt = []; this.watchSet = null; this.watchSay = ""; this.go(() => this.favManageView("watch"), "讀取待看清單…"); }
   favQuery = ""; // 收藏電影頁的搜尋字
   favJob: { q: string; job: Promise<GlobalHits> } | null = null;
   /** 收藏電影頁：管理收藏電影的地方。上面是已經收藏的（含現在的狀態）；
@@ -1251,7 +1310,8 @@ class App {
       return { label: on ? "♥" : "♡", hint: on ? "取消收藏" : "收藏這部電影", onTap: () => { toggleFavMovie(this.settings, { title, ...(extra || {}) }); saveSettings(this.settings); this.pushSync(); } };
     };
     const MAX = 20; // 每一組先列 20 部，其餘點「顯示全部」展開
-    const tools = this.showAllOf(mode + "|" + q, MAX);
+    const list = mode === "watch" && !q; // 待看清單本身：每組先列 5 部；換了篩選就恢復原狀
+    const tools = this.showAllOf(mode + "|" + q + (list ? "|" + this.watchAt.join() : ""), list ? 5 : MAX);
     const { lim, more, head } = tools;
     let body: string;
     if (q) {
@@ -1303,7 +1363,7 @@ class App {
         </>
       );
     } else if (mode === "watch") {
-      body = await this.watchBody();
+      body = await this.watchBody(tools);
     } else {
       // 沒搜尋：已經收藏的（含現在的狀態），加上現正上映的片可以直接點愛心
       const rows = favs.length ? await this.favRowsJob() : []; // 這次執行查過（5 分鐘內）就直接用
@@ -1325,7 +1385,7 @@ class App {
     }
     const wn = favUniq(this.settings.watch).length;
     if (mode === "watch") return (
-      <Page title="待看清單" subtitle={wn ? `${wn} 部・只有你看得到` : "只有你看得到"} onBack={() => this.back()}>
+      <Page title="待看清單" subtitle={!q && this.watchSay ? this.watchSay : wn ? `${wn} 部・只有你看得到` : "只有你看得到"} onBack={() => this.back()}>
         <Search mag value={this.favQuery} placeholder="找想看的電影加進來" onInput={(t) => { this.favQuery = t; }} />
         {body}
       </Page>
