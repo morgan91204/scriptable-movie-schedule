@@ -5572,7 +5572,7 @@ class App {
     return (
       <section class="fsug" aria-label="你可能想追蹤">
         <div class="fsug-hd"><b>你可能想追蹤</b><button class="nb-x" aria-label="不要再顯示" onTap={async () => { this.settings.feedSugOff = true; saveSettings(this.settings); await this.ui.toast("不再顯示，可以在設定頁的帳號打開"); }}><i class="xi" aria-hidden="true" /></button></div>
-        <div class="fsug-row">{list.map((u) => {
+        <div class="fsug-row" data-k={"sug-" + r.sug![0].name /* 換了一批人才從頭開始；按追蹤後字會變，不能用內容當記號 */}>{list.map((u) => {
           const st = this.sugDone[u.name];
           return (
             <div class="fsug-card">

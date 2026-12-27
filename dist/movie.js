@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-0956
+// @movie-schedule-app 電影行程 v2026.12.27-1006
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2690,7 +2690,7 @@ button.item{width:100%;text-align:left}
 .fsug-hd{display:flex;align-items:center;justify-content:space-between;padding:0 var(--inset);min-height:28px}
 .fsug-hd b{font-size:var(--t-sub)}
 .fsug-hd .nb-x{margin:0;padding:0;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:var(--fg2)}
-.fsug-row{display:flex;gap:var(--gap-s);overflow-x:auto;padding:var(--gap-s) var(--inset) 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.fsug-row{display:flex;gap:var(--gap-s);overflow-x:auto;padding:var(--gap-s) var(--inset) 0;scroll-snap-type:x proximity;scroll-padding-left:var(--inset);-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .fsug-row::-webkit-scrollbar{display:none}
 .fsug-card{flex:none;width:128px;display:flex;flex-direction:column;align-items:center;padding:12px 10px;border-radius:var(--r-box);background:var(--bg);scroll-snap-align:start}
 .fsug-who{display:flex;flex-direction:column;align-items:center;gap:var(--gap-xs);width:100%;padding:0;color:var(--fg)}
@@ -3151,9 +3151,10 @@ var leadIO=null;function leadSync(){if(leadIO){leadIO.disconnect();leadIO=null}v
 // 可左右滑的選項列：第一次出現時把選中的那一顆捲到中間；之後記住使用者滑到哪裡（用這一列的內容當記號），
 // 重畫時留在原本的位置——不然滑到右邊點了一個日期，中間經過「讀取中」再畫回來，整列又跳回最左邊。
 // 只有選中的全都不在畫面上（例如按了「回到最新」）才捲過去
+var HSTRIP='.hwk-row,.fsug-row,.gf-strip,.rl-strip'; // 橫滑的卡片：首頁收藏、你可能想追蹤、個人頁的收藏和特典、相關電影。點進去再返回留在原本的位置；新增這種橫排加在這裡
 var stripPos={},stripSel={};function stripKey(el){if(el.dataset.k)return el.dataset.k;return (el.textContent||'').replace(/s+/g,'').slice(0,300)}
-document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft;else if(t&&t.classList&&t.classList.contains('hwk-row'))stripPos['hwk|'+stripKey(t)]=t.scrollLeft},true);
-function stripSync(){var hs=document.querySelectorAll('.hwk-row');for(var h=0;h<hs.length;h++){var hw=hs[h],hk=stripKey(hw),hp=stripPos['hwk|'+hk]||0,chg=hw.__k!==hk;hw.__k=hk;if(chg&&Math.abs(hw.scrollLeft-hp)>1)hw.scrollLeft=hp;} /* 新畫的、或同一個元素換了內容（收藏從電影切到影人）才設位置；元素留著就不要動它：iPhone 上寫 scrollLeft 會把還在滑的慣性停掉 */var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
+document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips')&&t.classList.contains('scroll'))stripPos[stripKey(t)]=t.scrollLeft;else if(t&&t.matches&&t.matches(HSTRIP))stripPos['hwk|'+stripKey(t)]=t.scrollLeft},true);
+function stripSync(){var hs=document.querySelectorAll(HSTRIP);for(var h=0;h<hs.length;h++){var hw=hs[h],hk=stripKey(hw),hp=stripPos['hwk|'+hk]||0,chg=hw.__k!==hk;hw.__k=hk;if(chg&&Math.abs(hw.scrollLeft-hp)>1)hw.scrollLeft=hp;} /* 新畫的、或同一個元素換了內容（收藏從電影切到影人）才設位置；元素留著就不要動它：iPhone 上寫 scrollLeft 會把還在滑的慣性停掉 */var a=document.querySelectorAll('.chips.scroll');for(var i=0;i<a.length;i++){var el=a[i],ons=el.querySelectorAll('.chip:not(.muted)'),k=stripKey(el);
   var center=function(){if(ons[0])el.scrollLeft=Math.max(0,ons[0].offsetLeft-el.offsetLeft-(el.clientWidth-ons[0].offsetWidth)/2)};
   var sk=[].map.call(ons,function(x){return x.textContent}).join('|'),same=stripSel[k]===sk;stripSel[k]=sk;
   if(stripPos[k]!==undefined&&same){el.scrollLeft=stripPos[k];} // 選的沒換：留在使用者滑到的地方（之前選中的不在畫面上就會被拉回去，補畫海報時一直跳）
@@ -3469,7 +3470,7 @@ function pin(f,on){f.forEach(function(x){if(on)x.e.style.cssText+=';position:abs
 function edited(){return [].some.call(document.querySelectorAll('#root .page input,#root .page textarea'),function(e){return e.type==='search'||e.type==='file'?false:e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.value!==e.defaultValue;});}
 // 剛用手勢回來、畫面上放的是留著的那一份：App 就不用畫「讀取中」
 window.__peeled=function(){return peeledY>=0;};
-function stripBack(el){el.querySelectorAll('.hwk-row').forEach(function(x){x.__k=undefined;});stripSync();} // 離開過文件的橫排會回到最左邊：放回原本的位置
+function stripBack(el){el.querySelectorAll(HSTRIP).forEach(function(x){x.__k=undefined;});stripSync();} // 離開過文件的橫排會回到最左邊：放回原本的位置
 function peelable(){var k=PEEL&&window.__peek&&kepts[window.__peek];return !!k&&!!window.__pending&&!window.__hold&&!document.contains(k.pg)&&!!document.querySelector('#root .page:not([data-ask])>.bar .back .bk')&&!edited();}
 function peelOn(){var kept=kepts[window.__peek],c=document.querySelector('#root .page>.content'),f=c?fixedIn(c,c.getBoundingClientRect().top):[],u=document.createElement('div'),d=document.createElement('div'),tb=kept.pg.querySelector('.tabbar'),mark=null;u.className='under';u.setAttribute('aria-hidden','true');d.className='under-dim';
   if(tb){mark=document.createComment('');tb.parentNode.replaceChild(mark,tb);} // 頁籤列只留畫面上那一條
@@ -3719,11 +3720,12 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-27",
+    id: "2026-12-27b",
     date: "2026/12/27",
     items: [
       { kind: "better", text: "修正：iPhone App 的通知頁會漏掉沒點開的通知，時間也會變成打開 App 的時間。現在每一則都會列出來，時間是送出的時間" },
-      { kind: "better", text: "修正：Android App 的通知頁有時會少列內容相同的通知；點了通知進來，時間也會變成點的時間" }
+      { kind: "better", text: "修正：Android App 的通知頁有時會少列內容相同的通知；點了通知進來，時間也會變成點的時間" },
+      { kind: "better", text: "修正：左右滑的卡片（你可能想追蹤、個人頁的收藏和特典、相關電影）點進去再返回，會留在原本滑到的位置，不再跳回最左邊" }
     ]
   },
   {
