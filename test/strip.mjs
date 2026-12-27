@@ -39,7 +39,8 @@ let r = await p.evaluate(async (S) => {
   // 頁面直的在捲：補畫後不會被拉回去
   window.scrollTo(0, 20); await nap(300);
   window.__render(root.innerHTML.replace("補畫乙<", "補畫丙<"), -1, 1); out.now = text().includes("補畫丙");
-  window.scrollTo(0, 90); await nap(300); out.y = window.scrollY;
+  // 捲到這一頁實際到得了的地方（首頁有多長會變）：跟剛剛的 20 差得夠遠，才看得出有沒有被拉回去
+  out.to = Math.min(90, document.documentElement.scrollHeight - window.innerHeight); window.scrollTo(0, out.to); await nap(300); out.y = window.scrollY;
   // 等的時候點了東西：舊的那一份不可以再畫上去
   const hold = window.__pending; el.scrollBy(5, 0); await nap(50);
   window.__render(root.innerHTML.replace("補畫丙<", "補畫丁<"), -1, 1); window.__pending = null; await nap(500);
@@ -48,7 +49,7 @@ let r = await p.evaluate(async (S) => {
 }, S);
 ok("那一排真的可以滑", r.room > 100, r); ok("正在滑時先不補畫", r.waited, r); ok("停下來就補上", r.drawn && r.kept, r);
 ok("補畫沒有去寫捲動位置", r.writes === 0 && r.x > 20, r); ok("一直滑最多等 1.5 秒", r.cap, r);
-ok("沒在滑時馬上補畫", r.now, r); ok("補畫後頁面不會被拉回去", r.y === 90, r); ok("點了東西，等著的那一份就不畫", r.dropped, r);
+ok("沒在滑時馬上補畫", r.now, r); ok("補畫後頁面不會被拉回去", r.to > 40 && Math.abs(r.y - r.to) < 1, r); ok("點了東西，等著的那一份就不畫", r.dropped, r);
 // 切換種類再切回來：各自留在原本的位置
 const x0 = await p.evaluate((S) => document.querySelector(S).scrollLeft, S);
 await p.locator(".fav-seg button", { hasText: "影人" }).click(); await p.waitForSelector('[data-k="fav-p"]'); await p.waitForTimeout(700);

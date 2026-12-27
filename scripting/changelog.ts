@@ -4,9 +4,11 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-27c",
+    id: "2026-12-27d",
     date: "2026/12/27",
     items: [
+      { kind: "better", text: "修正：美麗華大直影城沒有場次。官網和原本的來源都讀不到時，改用開眼電影網的場次" },
+      { kind: "better", text: "修正：刪除帳號後，登入同一個帳號的其他裝置還連著那個帳號的推播。現在全部一起取消，收藏電影的通知照舊" },
       { kind: "better", text: "修正：iPhone App 的通知頁會漏掉沒點開的通知，時間也會變成打開 App 的時間。現在每一則都會列出來，時間是送出的時間" },
       { kind: "better", text: "修正：Android App 的通知頁有時會少列內容相同的通知；點了通知進來，時間也會變成點的時間" },
       { kind: "better", text: "修正：左右滑的卡片（你可能想追蹤、個人頁的收藏和特典、相關電影）點進去再返回，會留在原本滑到的位置，不再跳回最左邊" },

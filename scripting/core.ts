@@ -910,7 +910,7 @@ export const OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scrip
 export const SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
 /** 伺服器認出官網來源的片是哪一部（tools/tw.mjs）：t = App 裡用的片名、rel = 上映日、id = IMDb 編號、n = 英文片名、y = 推出年份、p = TMDB 海報 */
 interface OfficialIdent { t?: string; rel?: string; id?: string; n?: string; y?: number; p?: string; g?: number[]; o?: string; dr?: string; ca?: string; tm?: number /* TMDB 的電影編號 */; m?: number /* TMDB 評分 */; mn?: number /* 幾人評 */; d?: string /* 片名後面的活動字樣：QA、大師講堂、搶先場… */ }
-interface OfficialData { updated: number; cinemas: Record<string, MultiDay & { read?: number /* 真的讀到的時間（沿用上一份的不更新） */ }>; ident?: Record<string, OfficialIdent> }
+interface OfficialData { updated: number; cinemas: Record<string, MultiDay & { read?: number /* 真的讀到的時間（沿用上一份的不更新） */ }>; ident?: Record<string, OfficialIdent>; spare?: Record<string, MultiDay> /* 備援場次（tools/spare.mjs，只有 showtimes.json 有）：見 chainAll */ }
 // 官網來源的片、伺服器已經認出 IMDb 編號的：片名鍵 → 認定。這部片在上映中、歷年資料裡都查不到時（還沒上映、只有這間戲院在演），評分和海報照這個編號來，不用片名猜
 const officialIdents: Record<string, OfficialIdent> = {};
 // GitHub 的免費排程常常隔好幾個小時才跑一次（寫每小時也一樣），所以過期時間抓寬：
@@ -1021,6 +1021,14 @@ async function twDay(c: Cinema, date?: string): Promise<TwDay> {
   const live = await twDayLive(c, date);
   return SK_AT[c.id] ? (twDayCache[key] = await skFix(c.id, live)) : live;
 }
+/** 場次通今天那一頁讀不到、但官網或備援那份有場次的影城：當成場次通沒有資料，照另一份顯示；兩邊都沒有才算讀不到 */
+async function twDayOr(c: Cinema): Promise<TwDay> {
+  try { return await twDay(c); } catch (e) {
+    const chain = await chainDays(c).catch(() => null);
+    if (!chain || !Object.keys(chain).some((d) => chain[d].length && aliveDay(d, chain[d]))) throw e;
+    return { cinema: c.name, address: c.address || "", date: "", dates: [], booking: "", movies: [] };
+  }
+}
 // ── 新光影城：場次通把各分店的片混在一起時的暫時修正 ──
 // 2026-12-04 起，場次通在新光每一間都列出五間加起來的 22 部片（不在那一間上映的片，時刻是別間的；例：天母列出只有青埔才演的《袒裎相見》）。
 // 對照開眼電影網：開眼有列的片，場次通的時刻幾乎都跟開眼一樣，錯的是「多出來的片」。所以只把開眼這一間沒有的片拿掉，時刻不改。
@@ -1116,6 +1124,14 @@ export async function chainAll(): Promise<Record<string, MultiDay> | null> {
     const schedules: Record<string, Movie[]> = {};
     for (const [d, day] of Object.entries(at.days[code] || {})) if (day && day.movies && day.movies.length) schedules[d] = day.movies;
     if (Object.keys(schedules).length) all[id] = { schedules, notice: "" };
+  }
+  // 備援場次（tools/spare.mjs；平常是空的）：官網沒有那一天，而且場次通那一天是沿用上一份的、今天的頁面沒列出來的、或整天空白改用開眼的。
+  // 影城頁的日期列、電影頁都從這裡看得到那幾天。凌晨場已經放在前一晚
+  for (const [id, sp] of Object.entries(data.spare || {})) {
+    const schedules: Record<string, Movie[]> = { ...((all[id] || {}).schedules || {}) };
+    let used = false;
+    for (const d of Object.keys(sp.schedules || {})) if (!dayTimes(schedules[d])) { schedules[d] = mergeChain(schedules[d] || [], sp.schedules[d]); used = true; }
+    if (used) all[id] = { ...(all[id] || {}), schedules, notice: sp.notice || "" };
   }
   // 戲院把放映格式寫進片名、另列一筆的（in89 嘉義的「復仇者聯盟:末日崛起(INFINITY VISION)」）：是同一部片，併回去；版本標籤照舊
   for (const id of Object.keys(all)) {
@@ -1467,6 +1483,8 @@ const LUX_HALL: Record<string, string> = { XL: "XL 巨幕廳（800 席）", L: "
 export const LUX_AT: [string, string] = ["t02b03", "a02"];
 /** 誠品電影院在開眼電影網的代號（官網讀不到時的備用來源） */
 export const ESLITE_AT: [string, string] = ["t02a08", "a02"];
+/** 場次通的影城在開眼電影網的代號：官網和場次通那一天都沒有場次時才用（tools/at.mjs 抓、tools/spare.mjs 決定哪幾天要用） */
+export const TW_AT: Record<string, [string, string]> = { "miramar-dazhi": ["t02d05", "a02"] };
 /** 官網讀不到時改從開眼讀：今天起 n 天（開眼每天一頁）。廳別、版本沒有官網細，但片名、時間是一樣的 */
 async function multiFromAt(at: [string, string], name: string, n: number, why: string): Promise<MultiDay> {
   const c = atCinema(at[0], at[1], name, "");
@@ -1590,13 +1608,13 @@ export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: st
   if (c.source === "tw") {
     const sup = AT_SUPPLEMENT.find((x) => x[0].test(c.name));
     if (sup) atDay(atCinema(sup[1], sup[2], c.name, "")).catch(() => null); // 先在背景讀開眼（補頂級影廳用）
-    const [d, chain] = await Promise.all([twDay(c), chainDays(c)]);
+    const [d, chain, spare] = await Promise.all([twDayOr(c), chainDays(c), chainAll().then((a) => (a && a[c.id] && a[c.id].notice) || "", () => "")]);
     const future = d.dates.filter((x) => x >= today);
     // 秀泰：官網已經開賣、場次通還沒列出的日期（預售、特別場）也放進來
     const more = Object.keys(chain || {}).filter((x) => future.indexOf(x) < 0 && aliveDay(x, (chain || {})[x]));
     const dates = future.length || more.length ? future.concat(more).sort() : d.dates, only = mark(dates, (x) => (chain || {})[x]);
     // 場次通也有列的日期：官網那天只有凌晨場不代表整天都是（場次通可能多了別的），只有官網才有的日期、或半夜的昨晚才算
-    return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates, address: d.address, notice: "", site: d.booking || "" };
+    return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates, address: d.address, notice: spare, site: d.booking || "" };
   }
   const m = await multiDay(c);
   const dates = Object.keys(m.schedules).filter((x) => aliveDay(x, m.schedules[x])).sort();
@@ -1708,7 +1726,7 @@ async function moviesOfRaw(c: Cinema, date: string): Promise<{ movies: Movie[]; 
     return { movies: await fillRuntimes(d.movies), booking: d.site, sourceUrl: `${c.url}${date.replace(/-/g, "")}/`, address: d.address || c.address || "" };
   }
   if (c.source === "tw") {
-    let d = await twDay(c);
+    let d = await twDayOr(c);
     const off = await chainDays(c);
     const extra = (off || {})[date] || (off && date === lastNight() ? [] : undefined);
     // 秀泰官網有、場次通還沒列出的日期：整天用官網的
@@ -2524,20 +2542,6 @@ export async function posterGiven(title: string, url: string, release?: string):
   if (ov) return ov === "-" ? "" : ov;
   const u = normImageUrl(url || "");
   return u ? posterFinalSet(title, release || releaseOf(title) || undefined, u) : "";
-}
-/** 只看已經有的海報（手機記過的、伺服器查好的），沒有就回傳空字串，不上網找。
- *  年度排行有好幾千部已下檔的舊片，一部一部上網找會打出上千個請求，所以那裡只用這個 */
-export async function posterKnown(title: string, slug?: string): Promise<string> {
-  const k = (slug || "") + "|" + title;
-  if (posterDone[k] !== undefined) return posterDone[k];
-  const nk = normTitle(title);
-  const all = readExtras();
-  const hit = all["t|" + nk] || all["n|" + nk] || all["p|" + nk];
-  if (hit?.poster) return (posterDone[k] = normImageUrl(hit.poster));
-  const me = await metaOf(title);
-  const u = me && me.p ? normImageUrl(me.p) : "";
-  if (posterDone[k] === undefined) posterDone[k] = u; // 讓 posterReady 知道「查過了」（之後真的上網找到，會再蓋掉）
-  return u;
 }
 const posterLightMem: Record<string, Promise<string>> = {};
 /** 已下檔舊片用的輕量查法：先看已經有的；沒有就只問 IMDb 的搜尋建議一次（一個很小的請求，回應裡就有海報圖），
@@ -3355,7 +3359,7 @@ function mergeSameMovies(list: TwMovie[], idOf?: (m: TwMovie) => string): TwMovi
  *  全部用伺服器抓好的資料（手機上通常已經有了），最多等 2.5 秒；讀不到就回傳 null、清單照舊用場次通的數字 */
 let countsHadNear = false;
 /** 伺服器抓好的場次通資料：這間影城這一天的片單，凌晨場已經統一放在前一晚 */
-function twListOf(data: TwData, id: string, day: string, nextIn?: TwData | null): Movie[] {
+export function twListOf(data: TwData, id: string, day: string, nextIn?: TwData | null): Movie[] {
   const list = ((data.days[id] || {})[day] || { movies: [] as Movie[] }).movies || [];
   if (!twOwnDay(id)) return list;
   const nd = addDays(day, 1), next = (data.days[id] || {})[nd] || (nextIn && (nextIn.days[id] || {})[nd]);
@@ -5743,11 +5747,6 @@ export function groupByMovie(hits: Hit[]): { title: string; runtime: number; rat
   return Object.values(map).sort((a, b) => b.hits.length - a.hits.length || showMinute(a.hits[0].time) - showMinute(b.hits[0].time));
 }
 
-/** 戲院官網的片名常把英文片名接在中文後面（誠品：「黑球 The Black Ball」）：拆成中文、英文兩段；不是這種寫法回傳 null */
-export function splitZhEnTitle(title: string): { zh: string; en: string } | null {
-  const cut = String(title || "").match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
-  return cut && cut[1].trim() ? { zh: cut[1].trim(), en: cut[2].trim() } : null;
-}
 /** 在電影清單（場次通的片單）上找這個片名是哪一部：片名相同 → 去掉裝飾字相同 → 「中文＋英文」拆開後中文相同。
  *  最後一種怕把「XX Part Two」這種續集併進第一集，要再對得上一項才算同一部：英文片名相同，或片長只差 3 分鐘以內 */
 export function findListedMovie(list: TwMovie[], title: string, runtime = 0): TwMovie | undefined {
