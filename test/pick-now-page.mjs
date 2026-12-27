@@ -51,5 +51,5 @@ runs.push((async () => {
   const day = new Date(Date.now() + 32 * 3600e3), md = `${day.getUTCMonth() + 1}/${day.getUTCDate()}`; ok("挑的是這一次查的日期", (await p.locator(".bar").innerText()).includes(md), [md, await p.locator(".bar").innerText()]);
   await p.context().close();
 })());
-await Promise.all(runs.map((r) => r.catch((e) => ok("中途停了：" + e.message.split("\n")[0], false)))); await b.close();
+await Promise.all(runs.map((r) => r.catch((e) => ok("中途停了：" + e.message.split("\n").slice(0, 4).join(" "), false)))); await b.close();
 console.log(bad ? bad + " 項不對" : "全部通過"); process.exit(bad ? 1 : 0);

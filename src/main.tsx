@@ -197,7 +197,7 @@ function rateLine(r: Ratings | null | undefined): string {
 const USE_GROUPS: [string, [string, string][]][] = [
   ["找場次", [["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowfilm", "挑電影找場次"], ["pknow", "在找到的場次按「幫我挑一部」"], ["pknowgo", "從找到的場次挑出一部"], ["nowshare", "分享找場次結果"], ["nowpickshare", "挑場次分享"], ["nowlink", "打開找場次結果的連結"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]]],
   ["影展", [["festlog", "看電影參加過哪些影展"], ["festabr", "看國外影展的紀錄"]]],
-  ["線上看", [["stream", "查哪裡可以線上看"], ["pick", "待看清單打開「幫我挑一部」"], ["pickgo", "從待看清單挑出一部"]]],
+  ["線上看", [["stream", "查哪裡可以線上看"], ["streamgo", "從那裡點開平台"], ["pick", "待看清單打開「幫我挑一部」"], ["pickgo", "從待看清單挑出一部"]]],
   ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"]]],
   ["從連結進來", [["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"], ["spage", "從搜尋頁打開片刻"]]],
   ["揪人看", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"]]],
@@ -11206,8 +11206,8 @@ class App {
     };
     const has = (...h: string[]) => a.list.filter((x) => h.some((y) => x.how.indexOf(y) >= 0));
     const paid = (x: StreamAt) => [x.how.indexOf("rent") >= 0 ? "租借" : "", x.how.indexOf("buy") >= 0 ? "購買" : ""].filter(Boolean).join("、");
-    const group = (title: string, list: StreamAt[], right?: (x: StreamAt) => string) => (list.length ? <Section title={title}>{list.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} onTap={x.url ? () => Safari.open(x.url!) : undefined} />)}</Section> : null);
-    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音、LiTV 來自官網公開的片單。可能有延遲，沒有收 MyVideo、動畫瘋、愛奇藝。" : "這次讀不到 Hami Video、friDay 影音、LiTV。沒有收 MyVideo、動畫瘋、愛奇藝。"}`, jw = a.list.some((x) => !x.url);
+    const group = (title: string, list: StreamAt[], right?: (x: StreamAt) => string) => (list.length ? <Section title={title}>{list.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} onTap={() => { useEvent("streamgo"); Safari.open(x.url); }} />)}</Section> : null);
+    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音、LiTV 來自官網公開的片單。可能有延遲，沒有收 MyVideo、動畫瘋、愛奇藝。" : "這次讀不到 Hami Video、friDay 影音、LiTV。沒有收 MyVideo、動畫瘋、愛奇藝。"}`, viaT = a.list.some((x) => x.url.indexOf("themoviedb.org") >= 0) ? "拿不到連結的平台會先開 TMDB 的播放頁，從那裡點進去。" : "";
     const say = a.st === "ing" ? "讀取中…" : a.st === "err" ? "暫時讀不到，請稍後再試。" : a.st === "none" ? "認不出這部片在串流資料庫裡是哪一部，查不到上架的平台。" : a.list.length ? "" : `目前查不到台灣有上架的平台。${src}`;
     return this.filtSheet("film.stream", "哪裡可以線上看", (
       <>
@@ -11217,8 +11217,7 @@ class App {
         {group("免費看", has("free"))}
         {group("租借或購買", has("rent", "buy"), paid)}
         {a.tm ? (
-          <Section hint={a.list.length ? src : undefined}>
-            {jw ? <Item title="打開平台的播放頁" subtitle="到 TMDB 選平台" chevron onTap={() => Safari.open(`https://www.themoviedb.org/movie/${a.tm}/watch?locale=TW`)} /> : null}
+          <Section hint={a.list.length ? viaT + src : undefined}>
             <Item title="查其他國家的平台" subtitle="到 Streamap" chevron onTap={() => Safari.open(`https://streamap.cc/movie/${a.tm}`)} />
           </Section>
         ) : null}
