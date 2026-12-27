@@ -9,7 +9,7 @@ const KB = 340; // 鍵盤（含上面那一排）的高度
 for (const [name, boxed, w, h] of [["iPhone App", 1, 390, 844], ["iPhone App 窄", 1, 320, 640], ["Safari 分頁", 0, 390, 750]]) {
   const c = await b.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
   await c.addInitScript((o) => {
-    const seen = Object.fromEntries(["badge", "box", "card", "fav", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
+    const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
     localStorage.setItem("movie-schedule:settings", JSON.stringify({ ...seen, installSeen: true, installOff: true, firstRunAsked: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true } }));
     if (o.boxed) window.__API_BASE = "https://movietimetw.com", window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {} };
     const vv = new EventTarget(); let kb = 0; Object.defineProperties(vv, { height: { get: () => window.innerHeight - kb }, width: { get: () => window.innerWidth }, offsetTop: { get: () => 0 }, offsetLeft: { get: () => 0 }, pageTop: { get: () => 0 }, scale: { get: () => 1 } });

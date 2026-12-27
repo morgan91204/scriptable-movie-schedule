@@ -337,6 +337,12 @@ const MEET_TOUR = [
 const MEET_FILM_TOUR = [
   { sel: ".fav.share", tap: 1, title: "約朋友看這部", text: "點分享、選「揪人看」：挑 1 到 5 場傳出去，朋友勾能去的，你選一場決定。" },
 ];
+/** 電影頁：收藏和待看差在哪裡（還沒用過待看清單的人） */
+const WATCH_TOUR = [
+  { sel: ".hero-acts .fav:not(.watch):not(.share)", tap: 1, title: "喜歡的電影按收藏", text: "愛心放你喜歡的片，看過、沒看過都可以。" },
+  { sel: ".hero-acts .fav.watch", tap: 1, title: "還沒看的放待看", text: "書籤放想看、還沒看的片，記看過後會自動拿掉。開了通知，收藏和待看的片有場次或上映時都會通知你。" },
+  { sel: ".hero-acts .fav.watch", title: "不知道看哪部就隨便挑", text: "首頁的「待看清單」可以從裡面隨便挑一部，影城有在演的先挑。" },
+];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
   { sel: ".fav.share", title: "對話框可以自己寫", text: "圖上的對話框可以帶你這部片的貼文，也可以留白，到限時動態再寫字上去。" },
@@ -10650,6 +10656,7 @@ class App {
   watchOf(m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): { on: boolean; onTap: () => void } {
     return { on: isWatch(this.settings, m.title), onTap: () => {
       const on = toggleWatch(this.settings, m);
+      this.settings.watchTourSeen = this.settings.watchTourSeen || Date.now(); // 自己按過了，不用再示範
       saveSettings(this.settings);
       this.pushSync();
       this.ui.toast(on ? "已加入待看" : "已從待看拿掉");
@@ -10739,6 +10746,7 @@ class App {
     if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
     // 資料不對（類別、海報、評分）：進選片頁。分享鍵右邊的「回報資料」和沒有海報時點預設圖都是它
     if (posterUrl) this.heroPoster = { title, url: posterUrl }; // 分享圖卡用同一張
+    if (!fav?.fest) this.watchTip();
     if (!opt?.noCard) this.cardTip();
     // 參加過哪些台灣的影展（影展頁自己不放）。片長照資訊欄那一行的，用來分同名的別部片
     if (!festLogReady() && !this.rerendering) this.late.push(loadFestLog());
@@ -10819,7 +10827,7 @@ class App {
     (globalThis as any).setTimeout(() => {
       this.festTipDue = false;
       const G = globalThis as any, D = G.document;
-      if (this.settings[seen] || this.tourRan || this.badgeUp || this.stack.length !== depth) return;
+      if (this.settings[seen] || this.tourRan || this.watchTipDue || this.badgeUp || this.stack.length !== depth) return;
       if (!D || !D.querySelector(abroad ? "#root .hero-abr" : "#root .hero-fest") || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh,.tour")) return;
       if (typeof G.__tour !== "function" || !G.__tour(abroad ? ABROAD_TOUR : FEST_TOUR)) return;
       this.tourRan = true;
@@ -12896,7 +12904,7 @@ class App {
       this.peopleTipDue = false;
       if (this.settings.peopleTourSeen || this.stack.length !== depth) return; // 已經離開那一頁就下次再說
       const start = (globalThis as any).__tour;
-      if (this.tourRan || typeof start !== "function" || !start(PEOPLE_TOUR)) return;
+      if (this.tourRan || this.watchTipDue || typeof start !== "function" || !start(PEOPLE_TOUR)) return;
       this.tourRan = true;
       this.settings.peopleTourSeen = Date.now(); saveSettings(this.settings);
     }, 900);
@@ -14317,6 +14325,24 @@ class App {
       this.settings.lessTourSeen = Date.now(); saveSettings(this.settings);
     }, 1200);
   }
+  /** 沒用過待看清單的人第一次打開電影頁：示範收藏和待看的差別（每台裝置一次；比其他電影頁的示範先出現，同一次打開只出現一段） */
+  watchTipDue = false;
+  watchTip(): void {
+    const used = () => !!this.settings.watchTourSeen || (this.settings.watch || []).length > 0 || this.tourRan;
+    if (!IS_WEB || this.watchTipDue || used()) return;
+    this.watchTipDue = true;
+    const depth = this.stack.length, G = globalThis as any;
+    let tries = 0;
+    const look = () => { // 慢的手機過一陣子才畫好：等按鈕出現，最多約 6 秒；這段時間其他示範先不開始
+      const D = G.document;
+      if (used() || this.badgeUp || this.stack.length !== depth || this.movieShareAsk || !D || ++tries > 20) { this.watchTipDue = false; return; }
+      const busy = !D.querySelector("#root .hero-acts .fav.watch") || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh,.bx-un");
+      if (busy || typeof G.__tour !== "function" || !G.__tour(WATCH_TOUR)) { G.setTimeout(look, 300); return; }
+      this.watchTipDue = false; this.tourRan = true;
+      this.settings.watchTourSeen = Date.now(); saveSettings(this.settings);
+    };
+    G.setTimeout(look, 700);
+  }
   cardTipDue = false;
   cardTip(): void {
     if (!IS_WEB || this.settings.cardTourSeen || this.cardTipDue || this.tourRan || !(ShareSheet as any).movieImage) return;
@@ -14324,7 +14350,7 @@ class App {
     const depth = this.stack.length;
     (globalThis as any).setTimeout(() => {
       this.cardTipDue = false;
-      if (this.settings.cardTourSeen || this.tourRan || this.stack.length !== depth || this.movieShareAsk) return;
+      if (this.settings.cardTourSeen || this.tourRan || this.watchTipDue || this.stack.length !== depth || this.movieShareAsk) return;
       const ae = (globalThis as any).document?.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; // 正在打字就下次再說
       if ((globalThis as any).document?.querySelector(".dlg-wrap")) return; // 有確認框
       const start = (globalThis as any).__tour;
@@ -14343,7 +14369,7 @@ class App {
     (globalThis as any).setTimeout(() => {
       this.meetFilmTipDue = false;
       const G = globalThis as any, D = G.document;
-      if (this.settings.meetFilmTourSeen || this.tourRan || this.stack.length !== depth || this.movieShareAsk) return;
+      if (this.settings.meetFilmTourSeen || this.tourRan || this.watchTipDue || this.stack.length !== depth || this.movieShareAsk) return;
       if (!D || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh")) return;
       if (typeof G.__tour !== "function" || !G.__tour(MEET_FILM_TOUR)) return;
       this.tourRan = true;

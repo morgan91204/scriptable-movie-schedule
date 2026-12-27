@@ -42,7 +42,7 @@ await Promise.all([[390, 844, 0, 0], [320, 640, 1, 0], [1024, 800, 0, 0], [320, 
   const S = make(), c = await b.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, colorScheme: dark ? "dark" : "light" }), tag = `${w}${size ? "大字" : ""}`;
   let mode = "";
   await c.addInitScript((z) => {
-    const seen = Object.fromEntries(["badge", "box", "card", "fav", "fest", "invite", "less", "log", "month", "people", "record", "text", "time", "os"].map((k) => [k + "TourSeen", 1]));
+    const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "fest", "invite", "less", "log", "month", "people", "record", "text", "time", "os"].map((k) => [k + "TourSeen", 1]));
     if (!localStorage.getItem("movie-schedule:settings")) localStorage.setItem("movie-schedule:settings", JSON.stringify({ ...seen, ...(z ? { textSize: z } : {}), installSeen: true, installOff: true, firstRunAsked: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true } }));
   }, size);
   await c.route((x) => x.hostname !== "localhost" || x.pathname.startsWith("/api/"), async (r) => {

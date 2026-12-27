@@ -6,7 +6,7 @@ const url = process.argv[2] || "http://localhost:8123/";
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 await c.addInitScript(() => {
-  const seen = Object.fromEntries(["badge", "box", "card", "fav", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time", "abroad", "gift"].map((k) => [k + "TourSeen", 1]));
+  const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time", "abroad", "gift"].map((k) => [k + "TourSeen", 1]));
   if (!localStorage.getItem("movie-schedule:settings")) localStorage.setItem("movie-schedule:settings", JSON.stringify({ installSeen: true, installOff: true, railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true }, seenLog: "9999", ...seen }));
   localStorage.setItem("ms:sync-token", "0".repeat(64)); localStorage.setItem("ms:sync-name", "測試的人");
 });
