@@ -17,12 +17,12 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
-  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, favSame, isMono, origTitle, monoTwin, twInfo, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, favSame, isMono, origTitle, monoTwin, twInfo, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
-import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
+import type { StreamAt, FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
 import { storeUrl, testOpen, APP_ID } from "./stores";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
@@ -195,6 +195,7 @@ function rateLine(r: Ratings | null | undefined): string {
 const USE_GROUPS: [string, [string, string][]][] = [
   ["找場次", [["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowfilm", "挑電影找場次"], ["nowshare", "分享找場次結果"], ["nowpickshare", "挑場次分享"], ["nowlink", "打開找場次結果的連結"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]]],
   ["影展", [["festlog", "看電影參加過哪些影展"], ["festabr", "看國外影展的紀錄"]]],
+  ["線上看", [["stream", "查哪裡可以線上看"]]],
   ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"]]],
   ["從連結進來", [["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"], ["spage", "從搜尋頁打開片刻"]]],
   ["揪人看", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"]]],
@@ -337,6 +338,12 @@ const MEET_TOUR = [
 const MEET_FILM_TOUR = [
   { sel: ".fav.share", tap: 1, title: "約朋友看這部", text: "點分享、選「揪人看」：挑 1 到 5 場傳出去，朋友勾能去的，你選一場決定。" },
 ];
+/** 電影頁：收藏和待看差在哪裡（還沒用過待看清單的人） */
+const WATCH_TOUR = [
+  { sel: ".hero-acts .fav:not(.watch):not(.share)", tap: 1, title: "喜歡的電影按收藏", text: "愛心放你喜歡的片，看過、沒看過都可以。" },
+  { sel: ".hero-acts .fav.watch", tap: 1, title: "還沒看的放待看", text: "書籤放想看、還沒看的片，記看過後會自動拿掉。開了通知，還沒上映的片有場次或上映時，收藏和待看都會通知你。" },
+  { sel: ".hero-acts .fav.watch", title: "不知道看哪部，就從待看裡挑", text: "首頁的「待看清單」可以幫你挑一部。" },
+];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
   { sel: ".fav.share", title: "對話框可以自己寫", text: "圖上的對話框可以帶你這部片的貼文，也可以留白，到限時動態再寫字上去。" },
@@ -344,6 +351,9 @@ const CARD_TOUR = [
 /** 電影頁的影展桂冠 */
 const FEST_TOUR = [
   { sel: ".hero-fest", tap: 1, title: "在哪些影展放映過", text: "有桂冠的片參加過台灣的影展。點一下看是哪幾個，再點就到影展的那一頁。" },
+];
+const STREAM_TOUR = [
+  { sel: ".hero-stream", tap: 1, title: "看哪個平台有上架", text: "點一下列出台灣可以看的平台，也分得出要訂閱、租借還是購買。" },
 ];
 const ABROAD_TOUR = [
   { sel: ".hero-abr", tap: 1, title: "在國外影展放映過", text: "點開看是哪些影展、哪一天放映。" },
@@ -994,8 +1004,8 @@ class App {
     const thumb = await this.listThumbs(got.map((r) => ({ key: "watch|" + r.fav.key, job: this.posterJobOf.fav(r) })), 200);
     const drop = (r: FavRow) => ({ label: "🔖", hint: "從待看拿掉", onTap: () => { const old = (this.settings.watch || []).slice(); toggleWatch(this.settings, r.fav); saveSettings(this.settings); this.pushSync();
       this.ui.toastAct(`「${r.fav.title}」已從待看拿掉`, "復原", () => { this.watchBack(old); }); } });
-    // 隨便挑一部：影城有在演的優先（今天就能去看），沒有才從全部裡挑
-    const pool = (groups.find((g) => g.id === "now") || { rows: got }).rows;
+    // 隨便挑一部：影城有在演的優先（今天就能去看）；在演的不到兩部就從全部裡挑
+    const now = (groups.find((g) => g.id === "now") || { rows: [] as FavRow[] }).rows, pool = now.length > 1 ? now : got;
     const lucky = () => { const r = pool[Math.floor(Math.random() * pool.length)]; if (!r) return; this.ui.toast(`挑到《${r.fav.title}》`); this.openFavRow(r); };
     return (
       <>
@@ -1003,10 +1013,11 @@ class App {
         {pool.length > 1 ? <div class="watch-lucky"><button class="pf-btn" onTap={lucky}>{pool === got ? "隨便挑一部" : "隨便挑一部在演的"}</button></div> : null}
         {groups.map((g) => (
           <Section title={`${g.title}（${g.rows.length}）`} hint={g.id === "other" ? "目前沒有場次的片：點右邊的電視查哪裡可以線上看；不想看了到電影頁按書籤拿掉。" : ""}>
-            {g.rows.map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title) } : drop(r)} />)}
+            {g.rows.map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title, undefined, r.fav.fid) } : drop(r)} />)}
           </Section>
         ))}
         <p class="hint">點書籤可以拿掉；評分、記觀影或發貼文之後也會自動拿掉。待看清單只有你自己看得到。</p>
+        {this.streamSheet()}
       </>
     );
   }
@@ -10647,6 +10658,7 @@ class App {
   watchOf(m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): { on: boolean; onTap: () => void } {
     return { on: isWatch(this.settings, m.title), onTap: () => {
       const on = toggleWatch(this.settings, m);
+      this.settings.watchTourSeen = this.settings.watchTourSeen || Date.now(); // 自己按過了，不用再示範
       saveSettings(this.settings);
       this.pushSync();
       this.ui.toast(on ? "已加入待看" : "已從待看拿掉");
@@ -10658,6 +10670,7 @@ class App {
     const same = title ? favSame({ title }) : () => false, gone = list.filter((f) => f.key === k || same(f));
     if (!gone.length) return;
     this.settings.watch = list.filter((f) => !gone.includes(f));
+    this.settings.watchTourSeen = this.settings.watchTourSeen || Date.now(); // 用過待看清單了，清空後不再示範
     saveSettings(this.settings);
     this.pushSync();
     this.ui.toastAct(`「${title || gone[0].title}」已從待看拿掉`, "復原", () => {
@@ -10736,7 +10749,8 @@ class App {
     if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
     // 資料不對（類別、海報、評分）：進選片頁。分享鍵右邊的「回報資料」和沒有海報時點預設圖都是它
     if (posterUrl) this.heroPoster = { title, url: posterUrl }; // 分享圖卡用同一張
-    if (!opt?.noCard) this.cardTip();
+    if (!fav?.fest) this.watchTip(); // 影展片不示範：通知的時機不一樣，示範的說明對不上
+    if (!opt?.noCard) { this.cardTip(); this.streamTip(); }
     // 參加過哪些台灣的影展（影展頁自己不放）。片長照資訊欄那一行的，用來分同名的別部片
     if (!festLogReady() && !this.rerendering) this.late.push(loadFestLog());
     const rtSeg = Array.isArray(lines[2]) ? lines[2][0] : "", mins = Number((String(typeof rtSeg === "string" ? rtSeg : rtSeg?.t || "").match(/(\d+)\s*分鐘/) || [])[1]) || 0;
@@ -10771,7 +10785,7 @@ class App {
         trailerLabel={!x || x.trailerName ? "觀看預告" : "搜尋預告"}
         onTrailer={async () => Safari.open((x || (await e.px))?.trailer || search)}
       />
-    ) + (fav?.fest ? "" : this.monoRow(title, rep?.release)) + (fests.length || abroad.length ? this.festLogSheet(title, fests, abroad) : "") + this.shareMovieDlg(title) + (opt?.noCommunity ? "" : this.community(title, e.c, rep?.release) + (fav?.fest ? "" : this.related(title, rep?.release)));
+    ) + (fav?.fest ? "" : this.monoRow(title, rep?.release)) + (fests.length || abroad.length ? this.festLogSheet(title, fests, abroad) : "") + this.shareMovieDlg(title) + this.streamSheet() + (opt?.noCommunity ? "" : this.community(title, e.c, rep?.release) + (fav?.fest ? "" : this.related(title, rep?.release)));
   }
   /** 黑白版和原版是兩部作品：電影頁各放一列連到另一邊（沒有另一版就沒有這一列） */
   monoMem: Record<string, TwFilm | null> = {};
@@ -10816,7 +10830,7 @@ class App {
     (globalThis as any).setTimeout(() => {
       this.festTipDue = false;
       const G = globalThis as any, D = G.document;
-      if (this.settings[seen] || this.tourRan || this.badgeUp || this.stack.length !== depth) return;
+      if (this.settings[seen] || this.tourRan || this.watchTipDue || this.badgeUp || this.stack.length !== depth) return;
       if (!D || !D.querySelector(abroad ? "#root .hero-abr" : "#root .hero-fest") || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh,.tour")) return;
       if (typeof G.__tour !== "function" || !G.__tour(abroad ? ABROAD_TOUR : FEST_TOUR)) return;
       this.tourRan = true;
@@ -10998,10 +11012,59 @@ class App {
       this.go(() => this.notesView(title), "讀取貼文…");
     } };
   }
-  /** 哪些串流可以看這部片：開 streamap.cc 上這部片的那一頁（認不出是哪一部就說查不到，不用片名猜） */
-  async openStream(title: string, release?: string): Promise<void> {
-    const url = await Promise.race([streamUrl(title, release).catch(() => ""), sleep(9000).then(() => "")]);
-    if (url) Safari.open(url); else await this.ui.toast("認不出這部片在串流資料庫裡是哪一部，沒辦法帶你過去");
+  /** 哪些串流可以看這部片：打開底部面板再查（認不出是哪一部就說查不到，不用片名猜） */
+  streamAsk: { title: string; st: "ing" | "ok" | "none" | "err"; tm: number; list: StreamAt[]; local: boolean } | null = null;
+  openStream(title: string, release?: string, fid?: string): void {
+    const a: NonNullable<App["streamAsk"]> = { title, st: "ing", tm: 0, list: [], local: false };
+    this.streamAsk = a; this.filt = "film.stream"; this.filtAnim = true; useEvent("stream");
+    Promise.race([filmStreams(title, release, fid), sleep(12000).then(() => { throw new Error("timeout"); })])
+      .then((r) => { if (r) { a.st = "ok"; a.tm = r.tm; a.list = r.list; a.local = r.local; } else a.st = "none"; }, () => { a.st = "err"; })
+      .then(() => (this.streamAsk === a && this.filt === "film.stream" ? this.redrawSoon() : undefined));
+  }
+  /** 「哪裡可以線上看」的面板：要訂閱的、免費的、租借或購買的分開列。資料是 JustWatch 的（透過 TMDB，規定要標明來源）和 Hami、friDay 官網的片單，排在同一份清單 */
+  streamSheet(): string {
+    const a = this.streamAsk;
+    if (!a || this.filt !== "film.stream") return "";
+    const mark = (x: StreamAt) => {
+      const k = x.logo ? null : STREAM_MARK[x.name], src = x.logo ? "https://image.tmdb.org/t/p/w92" + x.logo : STREAM_ICON[x.name] || "";
+      return <span class="sm-w">{k ? <i class={"sm" + (k.t.length > 3 ? " s" : "")} style={`background:${k.bg};color:${k.fg}`} aria-hidden="true">{k.t}</i> : <i class="sm st-none" aria-hidden="true">{esc(x.name.slice(0, 1))}</i>}{src ? <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}</span>;
+    };
+    const has = (...h: string[]) => a.list.filter((x) => h.some((y) => x.how.indexOf(y) >= 0));
+    const paid = (x: StreamAt) => [x.how.indexOf("rent") >= 0 ? "租借" : "", x.how.indexOf("buy") >= 0 ? "購買" : ""].filter(Boolean).join("、");
+    const group = (title: string, list: StreamAt[], right?: (x: StreamAt) => string) => (list.length ? <Section title={title}>{list.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} onTap={x.url ? () => Safari.open(x.url!) : undefined} />)}</Section> : null);
+    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音來自官網公開的片單。可能有延遲，沒有收 MyVideo、動畫瘋、愛奇藝。" : "這次讀不到 Hami Video、friDay 影音。沒有收 MyVideo、動畫瘋、愛奇藝。"}`, jw = a.list.some((x) => !x.url);
+    const say = a.st === "ing" ? "讀取中…" : a.st === "err" ? "暫時讀不到，請稍後再試。" : a.st === "none" ? "認不出這部片在串流資料庫裡是哪一部，查不到上架的平台。" : a.list.length ? "" : `目前查不到台灣有上架的平台。${src}`;
+    return this.filtSheet("film.stream", "哪裡可以線上看", (
+      <>
+        {isMono(a.title) && a.list.length ? <p class="hint">以下是原版的上架資料，黑白版不一定有。</p> : null}
+        {say ? <p class="hint">{say}</p> : null}
+        {group("訂閱就能看", has("sub"))}
+        {group("免費看", has("free"))}
+        {group("租借或購買", has("rent", "buy"), paid)}
+        {a.tm ? (
+          <Section hint={a.list.length ? src : undefined}>
+            {jw ? <Item title="打開平台的播放頁" subtitle="到 TMDB 選平台" chevron onTap={() => Safari.open(`https://www.themoviedb.org/movie/${a.tm}/watch?locale=TW`)} /> : null}
+            <Item title="查其他國家的平台" subtitle="到 Streamap" chevron onTap={() => Safari.open(`https://streamap.cc/movie/${a.tm}`)} />
+          </Section>
+        ) : null}
+      </>
+    ), false);
+  }
+  /** 第一次看到「哪裡可以線上看」：示範（每台裝置一次；寫法照 festTip）。排在圖卡的示範後面 */
+  streamTipDue = false;
+  streamTip(): void {
+    if (!IS_WEB || !this.settings.cardTourSeen || this.settings.streamTourSeen || this.streamTipDue || this.tourRan) return;
+    this.streamTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.streamTipDue = false;
+      const G = globalThis as any, D = G.document;
+      if (this.settings.streamTourSeen || this.tourRan || this.watchTipDue || this.badgeUp || this.stack.length !== depth) return;
+      if (!D || !D.querySelector("#root .hero-stream") || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh,.tour")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(STREAM_TOUR)) return;
+      this.tourRan = true;
+      this.settings.streamTourSeen = Date.now(); saveSettings(this.settings);
+    }, 1600);
   }
   /** 進選片頁（回報資料）：確認這部片是 TMDB 的哪一部，類別、海報、評分照那一部。每一種電影頁都要有這個入口 */
   openReport(title: string, rep: { genres: string[]; en?: string; release?: string }, hasPoster: boolean, hasRatings: boolean, cur?: { poster: string; rate: string }) {
@@ -12467,6 +12530,7 @@ class App {
         </Section>
         {sessions.length ? null : <Empty icon="🎞" text="找不到這部片的場次" />}
         <Button label="🌐 官網的影片介紹" kind="secondary" onTap={() => Safari.open(film.url)} />
+        {this.streamSheet()}
       </Page>
     );
   }
@@ -12893,7 +12957,7 @@ class App {
       this.peopleTipDue = false;
       if (this.settings.peopleTourSeen || this.stack.length !== depth) return; // 已經離開那一頁就下次再說
       const start = (globalThis as any).__tour;
-      if (this.tourRan || typeof start !== "function" || !start(PEOPLE_TOUR)) return;
+      if (this.tourRan || this.watchTipDue || typeof start !== "function" || !start(PEOPLE_TOUR)) return;
       this.tourRan = true;
       this.settings.peopleTourSeen = Date.now(); saveSettings(this.settings);
     }, 900);
@@ -14314,6 +14378,26 @@ class App {
       this.settings.lessTourSeen = Date.now(); saveSettings(this.settings);
     }, 1200);
   }
+  /** 沒用過待看清單的人第一次打開電影頁：示範收藏和待看的差別（每台裝置一次；比其他電影頁的示範先出現，同一次打開只出現一段） */
+  watchTipDue = false;
+  watchTip(): void {
+    // 清單有片＝已經在用：記下來，之後看完清空了也不再示範
+    if (!this.settings.watchTourSeen && (this.settings.watch || []).length) { this.settings.watchTourSeen = Date.now(); saveSettings(this.settings); }
+    const used = () => !!this.settings.watchTourSeen || (this.settings.watch || []).length > 0 || this.tourRan;
+    if (!IS_WEB || this.watchTipDue || used()) return;
+    this.watchTipDue = true;
+    const depth = this.stack.length, G = globalThis as any;
+    let tries = 0;
+    const look = () => { // 慢的手機過一陣子才畫好：等按鈕出現，最多約 6 秒；這段時間其他示範先不開始
+      const D = G.document;
+      if (used() || this.badgeUp || this.stack.length !== depth || this.movieShareAsk || !D || ++tries > 20) { this.watchTipDue = false; return; }
+      const busy = !D.querySelector("#root .hero-acts .fav.watch") || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh,.bx-un");
+      if (busy || typeof G.__tour !== "function" || !G.__tour(WATCH_TOUR)) { G.setTimeout(look, 300); return; }
+      this.watchTipDue = false; this.tourRan = true;
+      this.settings.watchTourSeen = Date.now(); saveSettings(this.settings);
+    };
+    G.setTimeout(look, 700);
+  }
   cardTipDue = false;
   cardTip(): void {
     if (!IS_WEB || this.settings.cardTourSeen || this.cardTipDue || this.tourRan || !(ShareSheet as any).movieImage) return;
@@ -14321,7 +14405,7 @@ class App {
     const depth = this.stack.length;
     (globalThis as any).setTimeout(() => {
       this.cardTipDue = false;
-      if (this.settings.cardTourSeen || this.tourRan || this.stack.length !== depth || this.movieShareAsk) return;
+      if (this.settings.cardTourSeen || this.tourRan || this.watchTipDue || this.stack.length !== depth || this.movieShareAsk) return;
       const ae = (globalThis as any).document?.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; // 正在打字就下次再說
       if ((globalThis as any).document?.querySelector(".dlg-wrap")) return; // 有確認框
       const start = (globalThis as any).__tour;
@@ -14340,7 +14424,7 @@ class App {
     (globalThis as any).setTimeout(() => {
       this.meetFilmTipDue = false;
       const G = globalThis as any, D = G.document;
-      if (this.settings.meetFilmTourSeen || this.tourRan || this.stack.length !== depth || this.movieShareAsk) return;
+      if (this.settings.meetFilmTourSeen || this.tourRan || this.watchTipDue || this.stack.length !== depth || this.movieShareAsk) return;
       if (!D || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh")) return;
       if (typeof G.__tour !== "function" || !G.__tour(MEET_FILM_TOUR)) return;
       this.tourRan = true;

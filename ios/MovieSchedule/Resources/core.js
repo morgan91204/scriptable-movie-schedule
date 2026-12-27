@@ -267,6 +267,7 @@
     filmImdbId: () => filmImdbId,
     filmRelated: () => filmRelated,
     filmRuntime: () => filmRuntime,
+    filmStreams: () => filmStreams,
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
     findGenreCandidates: () => findGenreCandidates,
@@ -516,7 +517,7 @@
     sourceRelease: () => sourceRelease,
     splitMono: () => splitMono,
     spoilNote: () => spoilNote,
-    streamUrl: () => streamUrl,
+    streamsLocal: () => streamsLocal,
     stripEventWords: () => stripEventWords,
     stripFormatWords: () => stripFormatWords,
     syncApply: () => syncApply,
@@ -7351,18 +7352,26 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const r = await Promise.race([movieRatings(title, void 0, void 0, release).catch(() => null), delay(8e3).then(() => null)]);
     return (r && r.imdb && r.imdb.url.match(/tt\d{6,10}/) || [])[0] || "";
   }
-  async function streamUrl(title, release) {
-    let id = 0;
-    const cf = catalogHit(title, release);
-    if (cf && cf.tmdb) id = cf.tmdb;
-    if (!id) {
-      const tt = cf ? cf.id : await filmImdbId(title, release);
-      if (/^tt\d{6,10}$/.test(tt)) {
-        const r = await socialCall("film-tmid", { imdb: tt }).catch(() => null);
-        id = r && r.status === 200 ? Number(r.data.tmdb) || 0 : 0;
-      }
-    }
-    return id > 0 ? "https://streamap.cc/movie/" + id : "";
+  var STREAM_NAME = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
+  var STREAM_HOW = { s: "sub", f: "free", r: "rent", b: "buy" };
+  var STREAM_TW = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`]];
+  function streamsLocal(d, tm) {
+    return STREAM_TW.flatMap(([k, name, url]) => {
+      const x = d[k] && Object.prototype.hasOwnProperty.call(d[k], String(tm)) ? d[k][String(tm)] : null;
+      const how = x ? Array.from(String(x[1])).map((c) => STREAM_HOW[c]).filter(Boolean) : [];
+      return x && how.length ? [{ name, logo: "", how, url: url(Number(x[0])) }] : [];
+    });
+  }
+  async function filmStreams(title, release, fid = "") {
+    const cf = catalogHit(title, release), tt = cf ? cf.id : /^tt\d{6,10}$/.test(fid) ? fid : await filmImdbId(title, release);
+    const ask = cf && cf.tmdb ? { tm: cf.tmdb } : /^tt\d{6,10}$/.test(tt) ? { imdb: tt } : null;
+    if (!ask) return null;
+    const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadServed("streams-tw", FESTIVAL_URL.replace(/festival\.json$/, "streams-tw.json"), 24 * 400, (x) => !!x.hami && !!x.fri).catch(() => null)]);
+    if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("streams " + r.status);
+    const tm = Number(r.data.tm) || 0;
+    if (!tm) return null;
+    const list = r.data.list.map(([name, logo, ...how]) => ({ name: STREAM_NAME[name] || name, logo, how }));
+    return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
   }
   var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "背景圖（橫的）" }];
   var wallLang = (x) => x.b ? "bg" : x.l === "zh" ? x.r === "TW" ? "zh-TW" : "zh" : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other";
@@ -8841,7 +8850,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1148",
+    version: "2026.12.27-1209",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

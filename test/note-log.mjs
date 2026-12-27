@@ -55,7 +55,7 @@ const app = async (droid, got) => {
   const c = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: droid ? "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" : "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15" });
   await c.addInitScript(([droid, got, tok]) => {
     window.__API_BASE = "https://movietimetw.com";
-    const seen = Object.fromEntries(["badge", "box", "card", "fav", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
+    const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
     localStorage.setItem("movie-schedule:settings", JSON.stringify({ ...seen, installSeen: true, installOff: true, firstRunAsked: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true } }));
     localStorage.setItem("ms:push-on", "1"); localStorage.setItem("ms:apns-token", tok);
     let left = got; const on = {}; window.__on = on;
