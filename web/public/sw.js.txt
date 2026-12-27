@@ -11,12 +11,14 @@ function logDB() {
     q.onerror = () => no(q.error);
   });
 }
+let lastAt = 0; // 紀錄用時間當編號：同一瞬間收到兩則時錯開，免得蓋掉前一則
 async function logAdd(d) {
+  const at = (lastAt = Math.max(Date.now(), lastAt + 1));
   try {
     const db = await logDB();
     await new Promise((ok) => {
       const tx = db.transaction("log", "readwrite"), st = tx.objectStore("log");
-      st.put({ at: Date.now(), title: String(d.title || ""), body: String(d.body || ""), tag: String(d.tag || ""), url: String(d.url || "/") });
+      st.put({ at, title: String(d.title || ""), body: String(d.body || ""), tag: String(d.tag || ""), url: String(d.url || "/") });
       // 舊的清掉：超過 30 天的，或超過 50 則的
       const all = st.getAllKeys();
       all.onsuccess = () => { const keys = all.result || [], old = Date.now() - 30 * 864e5; keys.forEach((k, i) => { if (k < old || i < keys.length - 50) st.delete(k); }); };

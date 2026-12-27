@@ -96,7 +96,7 @@ export function apnsBody(note) {
   const aps = { alert: { title: String(note.title || "片刻"), body: String(note.body || "") }, sound: "default" };
   if (typeof note.badge === "number" && note.badge >= 0) aps.badge = Math.floor(note.badge);
   if (tag) aps["thread-id"] = tag.split(":")[0].slice(0, 40);
-  return { aps, url: String(note.url || "/"), tag };
+  return { aps, url: String(note.url || "/"), tag, ...(note.at ? { at: note.at } : {}) }; // at = 送出的時間：App 的通知紀錄用它當收到的時間、也用它認同一則
 }
 async function apnsSend(sub, note, env) {
   const jwt = await apnsToken(env);
@@ -138,7 +138,7 @@ async function fcmToken(env, sa) {
   return fcmAuth.t;
 }
 /** 這一則放在 Android 的哪個通知類別（手機的設定裡可以各自開關）：社群、片刻公告，其餘都是電影 */
-export const fcmChannel = (tag) => (/^(reply|mention|post|follow|request|accepted|invite|meet|social):/.test(tag) ? "social" : /^(news|fb:|admin)/.test(tag) ? "news" : "films");
+export const fcmChannel = (tag) => (/^(reply|mention|post|follow|request|accepted|invite|meet|social):|^digest$/.test(tag) ? "social" : /^(news|fb:|admin)/.test(tag) ? "news" : "films");
 /** 通知內容轉成 Google 的格式：data 的值一律要是字串；整包上限 4 KB */
 export function fcmBody(token, note) {
   const tag = String(note.tag || "").slice(0, 200);
@@ -182,6 +182,8 @@ const okEndpoint = (u, env) => { try { if (env && env.PUSH_TEST_ORIGIN && String
 const idOf = async (endpoint) => b64u(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))).slice(0, 32);
 const GONE_KEEP = 7 * 864e5; // 失效位址的記號留幾天
 const BC_DAY = 6; // 站長一天最多發幾則（對象不同的可以分開發）
+const NOTE_KEEP = 30 * 864e5; // 送到 iPhone App 的通知紀錄最多留多久（隱私權政策寫的天數）
+const SOCIAL_TAG = /^(reply|mention|post|follow|request|accepted|invite|meet|social):/; // 社群通知：另外存在 activity（跟 src/main.tsx 的 SOCIAL_TAG 同一套）
 const BC_EACH = 2; // 同一台裝置一天最多收到幾則站長公告（跟使用者說好的上限）
 const BC_NOTICE_DAYS = 7; // App 裡的公告卡片顯示幾天
 const BC_TEST = "/?tab=apptest";
@@ -577,7 +579,8 @@ export class PushHub {
     const endpoint = String((b.subscription && b.subscription.endpoint) || b.endpoint || "");
     if (!okEndpoint(endpoint, this.env) || endpoint.length > 1000) return json({ error: "bad endpoint" }, 400);
     const id = "s:" + (await idOf(endpoint));
-    if (path === "/unsubscribe") { await this.state.storage.delete(id); await this.state.storage.delete("x:" + id.slice(2)); return json({ ok: true }); }
+    if (path === "/log") return json({ ok: true, list: await this.noteTake(id, Number(b.got) || 0) });
+    if (path === "/unsubscribe") { await this.state.storage.delete(id); await this.state.storage.delete("nl:" + id.slice(2)); await this.state.storage.delete("x:" + id.slice(2)); return json({ ok: true }); }
     // 這個推送位址之前送的時候已經被推送服務回報失效：不再收下（收了也送不到）。手機端看到 gone 會換一個新的位址再來
     // 手機 App 例外：裝置代號是 Apple、Google 給的，App 換不了；App 剛向系統拿到的代號就是有效的，把失效記號拿掉、照常收下
     if (path === "/subscribe" && isApp(endpoint)) await this.state.storage.delete("x:" + id.slice(2));
@@ -585,7 +588,7 @@ export class PushHub {
     if (path === "/test") {
       const sub = await this.state.storage.get(id);
       if (!sub) return json({ error: "not subscribed" }, 404);
-      const status = await send(sub, { title: "「片刻」的通知設定好了", body: "收藏電影有新動態時，會像這樣通知你。", tag: "test", url: "/" }, this.env).catch(() => 0);
+      const status = await this.deliver(id, sub, { title: "「片刻」的通知設定好了", body: "收藏電影有新動態時，會像這樣通知你。", tag: "test", url: "/" });
       if (status === 404 || status === 410) await this.dropSub(id);
       return json({ ok: status >= 200 && status < 300, status, ...(status === 404 || status === 410 ? { gone: true } : {}) });
     }
@@ -1385,10 +1388,46 @@ export class PushHub {
   }
   /** 有人回覆、追蹤某個帳號：對那個帳號登入的每一台裝置推一則（那台有開這種通知才推）。
    *  在對方的勿擾時段就先記著（pq:…），等每小時的排程在勿擾時段過後一起送 */
+  /** 送一則到一台裝置，回傳推送服務的狀態碼（出錯是 0）。送到 iPhone App 的另外記下來（nl:…）：
+   *  App 沒開著時系統不會叫它起來記，通知中心又只留同一種的最後一則、滑掉就沒了，App 打開時才來這裡補齊（noteTake）。
+   *  網頁版（sw.js）、Android App（Notes.java）收到當下自己會記，不用。登入後的社群通知在 activity 那一份已經有了，也不記 */
+  async deliver(id, sub, note) {
+    const at = (this.noteAt = Math.max(Date.now(), (this.noteAt || 0) + 1)); // App 的紀錄用時間當編號：不重複
+    const apple = isApns(sub.endpoint);
+    const st = await send(sub, apple ? { ...note, at } : note, this.env).catch(() => 0);
+    const tag = String(note.tag || "");
+    if (apple && st >= 200 && st < 300 && !SOCIAL_TAG.test(tag)) {
+      const k = "nl:" + id.slice(2), had = (await this.state.storage.get(k)) || [];
+      await this.state.storage.put(k, [...had.filter((n) => n.at > at - NOTE_KEEP), { at, title: String(note.title || ""), body: String(note.body || ""), tag, url: String(note.url || "/") }].slice(-50)).catch(() => 0);
+    }
+    return st;
+  }
+  /** iPhone App 來拿還沒記到的通知；got = 手機已經拿到哪個時間，那之前的就刪掉 */
+  async noteTake(id, got) {
+    const k = "nl:" + id.slice(2), had = await this.state.storage.get(k);
+    if (!had) return [];
+    const left = had.filter((n) => n.at > got && n.at > Date.now() - NOTE_KEEP);
+    if (!left.length) await this.state.storage.delete(k); else if (left.length < had.length) await this.state.storage.put(k, left);
+    return left;
+  }
+  /** 很久沒打開 App 的：滿 30 天的也刪掉（一天看一次） */
+  async noteSweep() {
+    let after = "";
+    for (;;) {
+      const got = await this.state.storage.list({ prefix: "nl:", limit: 100, ...(after ? { startAfter: after } : {}) });
+      for (const [k, had] of got) {
+        after = k;
+        const left = had.filter((n) => n.at > Date.now() - NOTE_KEEP);
+        if (!left.length) await this.state.storage.delete(k); else if (left.length < had.length) await this.state.storage.put(k, left);
+      }
+      if (got.size < 100) return;
+    }
+  }
   /** 推送服務說這個位址失效了（404、410）：刪掉訂閱，另外留一個記號（x:…），同一個位址再來訂閱時告訴手機「這個已經失效，換一個」 */
   async dropSub(id) {
     await this.state.storage.delete(id);
     await this.state.storage.delete("bn:" + id.slice(2));
+    await this.state.storage.delete("nl:" + id.slice(2));
     await this.state.storage.put("x:" + id.slice(2), Date.now());
     this.bump("push-gone");
   }
@@ -1533,7 +1572,7 @@ export class PushHub {
     if (x.test) {
       // 先發給自己看看：只送到這個管理員自己的裝置，不管開關和勿擾時段
       let n = 0;
-      for (const id of (await this.state.storage.get("pu:" + String(sess.uid).slice(0, 40))) || []) { const sub = await this.state.storage.get(id); if (!sub) continue; const st = await send(sub, { ...note, tag: "news-test" }, this.env).catch(() => 0); if (st >= 200 && st < 300) n++; }
+      for (const id of (await this.state.storage.get("pu:" + String(sess.uid).slice(0, 40))) || []) { const sub = await this.state.storage.get(id); if (!sub) continue; const st = await this.deliver(id, sub, { ...note, tag: "news-test" }); if (st >= 200 && st < 300) n++; }
       return json({ ok: true, test: true, sent: n });
     }
     const total = await this.broadcastCount(aud, url);
@@ -1620,7 +1659,7 @@ export class PushHub {
           continue;
         }
         quota--;
-        const st = await send(sub, job.note, this.env).catch(() => 0);
+        const st = await this.deliver(id, sub, job.note);
         if (st >= 200 && st < 300) { job.sent++; this.bump("push-news"); }
         if (st === 404 || st === 410) await this.dropSub(id);
       }
@@ -1654,7 +1693,7 @@ export class PushHub {
         await this.state.storage.put("pq:" + id, [...q, note].slice(-20));
         continue;
       }
-      const status = await send(sub, note, this.env).catch(() => 0);
+      const status = await this.deliver(id, sub, note);
       tried++;
       if (status >= 200 && status < 300) this.bump(kind === "admin" ? "push-admin" : "push-social");
       if (status === 404 || status === 410) await this.dropSub(id);
@@ -1672,8 +1711,8 @@ export class PushHub {
       const sub = await this.state.storage.get(id);
       if (!sub) { await this.state.storage.delete(k); continue; }
       if (!this.env.PUSH_ANY_HOUR && inQuiet(optConfig(sub.opt).quiet, h)) continue;
-      const note = list.length === 1 ? list[0] : { title: `你有 ${list.length} 則新通知`, body: list.slice(-3).map((n) => n.title).join("\n"), tag: "social:digest", url: "/?tab=activity", badge: Math.max(...list.map((n) => Number(n.badge) || 0), list.length) };
-      const status = await send(sub, note, this.env).catch(() => 0);
+      const note = list.length === 1 ? list[0] : { title: `你有 ${list.length} 則新通知`, body: list.slice(-3).map((n) => n.title).join("\n"), tag: list.every((n) => SOCIAL_TAG.test(String(n.tag || ""))) ? "social:digest" : "digest" /* 混了公告、回饋、管理員通知的：通知頁要列出來（social: 開頭的登入後不列） */, url: "/?tab=activity", badge: Math.max(...list.map((n) => Number(n.badge) || 0), list.length) };
+      const status = await this.deliver(id, sub, note);
       if (status === 404 || status === 410) await this.dropSub(id);
       await this.state.storage.delete(k);
       sent++;
@@ -1872,7 +1911,7 @@ export class PushHub {
         await this.state.storage.put("pq:" + id, [...q, note].slice(-20));
         held++; continue;
       }
-      const status = await send(sub, note, this.env).catch(() => 0);
+      const status = await this.deliver(id, sub, note);
       if (status >= 200 && status < 300) { sent++; this.bump("push-social"); }
       if (status === 404 || status === 410) await this.dropSub(id);
     }
@@ -1885,6 +1924,7 @@ export class PushHub {
     const held0 = chained ? 0 : await holdFlush(this, this.state.storage.sql).then((x) => x.sent, () => 0); // 合併的推播：平常由計時器送，這裡是備援
     const flushed = held0 + await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
     const h = hourTPE(), today = todayTPE();
+    if (!chained && h === 4) await this.noteSweep().catch(() => 0);
     const alertUsed = chained ? 0 : (await this.usageAlert().catch(() => 2)) + (await this.macAlert().catch(() => 2)) + (await this.flowAlert().catch(() => 6)); // Mac Mini 讀不到、資料排程落後、用量的提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
     // 夜間不發（使用者定的規範）：晚上 11 點到早上 8 點（台灣時間），收藏、影展、每週新片這些先不判斷，條件留著，8 點以後那一輪照常送；
     // 有人回覆、追蹤（上面的 flushSocial、social.js 的即時通知）不受影響。PUSH_ANY_HOUR 只有測試時設
@@ -1899,7 +1939,7 @@ export class PushHub {
     // 到上限就先停，沒送的不記成送過；最後面會設計時器，一秒後接著跑下一輪（每一輪都是新的一次執行，各有自己的 50 次）。
     // 付費方案可以在環境變數 PUSH_MAX 把一輪的量調高
     let quota = Math.max(1, (Number(this.env.PUSH_MAX) || 44) - flushed - alertUsed);
-    const push = async (sub, payload) => { if (isApp(sub.endpoint) && !appReady(sub.endpoint, this.env)) return 0; /* Apple、Google 推播的金鑰還沒設定：送不出去，不佔這一輪的額度 */ if (quota <= 0) { held++; return -1; } quota--; const st = await send(sub, payload, this.env).catch(() => 0); if (st >= 200 && st < 300) this.bump("push-fav"); return st; };
+    const push = async (id, sub, payload) => { if (isApp(sub.endpoint) && !appReady(sub.endpoint, this.env)) return 0; /* Apple、Google 推播的金鑰還沒設定：送不出去，不佔這一輪的額度 */ if (quota <= 0) { held++; return -1; } quota--; const st = await this.deliver(id, sub, payload); if (st >= 200 && st < 300) this.bump("push-fav"); return st; };
     // 每一輪從不同的人開始（照小時輪流），到上限時才不會永遠是排前面的人先收到
     const all = Array.from(subs);
     const start = all.length ? Math.floor(Date.now() / 3600e3) % all.length : 0;
@@ -1933,7 +1973,7 @@ export class PushHub {
           if (!sub.prefs[kind]) { done(true); continue; } // 沒開這一種：記成處理過，之後才開也不會補發舊的
           if (budget <= 0) continue;
           const msg = message(kind, fav, c, cfg);
-          const status = await push(sub, { ...msg, tag: `${kind}:${fav.key}`, url: "/?fav=1" });
+          const status = await push(id, sub, { ...msg, tag: `${kind}:${fav.key}`, url: "/?fav=1" });
           if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; break; }
           if (status >= 200 && status < 300) { done(true); budget--; sentCount++; }
         }
@@ -1949,7 +1989,7 @@ export class PushHub {
           const done = () => { for (const x of l) sub.pm[x.tm] = x.f.s === 1 ? 2 : 1; changed = true; };
           if (!sub.prefs.ppl) { done(); continue; }
           if (budget === 0) continue;
-          const status = await push(sub, peopleNote(kind, l, data));
+          const status = await push(id, sub, peopleNote(kind, l, data));
           if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; }
           else if (status >= 200 && status < 300) { done(); budget--; sentCount++; }
         }
@@ -1963,7 +2003,7 @@ export class PushHub {
         for (const [fid, f] of Object.entries(data.fests || {})) {
           if (!(f.n > 0) || bc.fl[fid] || f.end < today) continue;
           if (!sub.prefs.flist || budget <= 0) { if (!sub.prefs.flist) { bc.fl[fid] = 1; changed = true; } continue; }
-          const status = await push(sub, { title: `${f.name}的片單公布了`, body: `共 ${f.n} 部，${md(f.start)}–${md(f.end)}。點這裡看片單。`, tag: `flist:${fid}`, url: "/?tab=fest" });
+          const status = await push(id, sub, { title: `${f.name}的片單公布了`, body: `共 ${f.n} 部，${md(f.start)}–${md(f.end)}。點這裡看片單。`, tag: `flist:${fid}`, url: "/?tab=fest" });
           if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; break; }
           if (status >= 200 && status < 300) { bc.fl[fid] = 1; changed = true; budget--; sentCount++; }
         }
@@ -1977,7 +2017,7 @@ export class PushHub {
           if (!sub.prefs.cweek || !mine.titles.length) { bc.cweek = wk; changed = true; }
           else if (budget > 0) {
             const where = mine.names.length > 1 ? `${mine.names[0]}等 ${mine.names.length} 間影城` : mine.names[0] || "你收藏的影城";
-            const status = await push(sub, { title: `收藏影城本週新上 ${mine.titles.length} 部`, body: `${where}：${mine.titles.slice(0, 5).join("、")}${mine.titles.length > 5 ? "…" : ""}`, tag: `cweek:${wk}`, url: "/" });
+            const status = await push(id, sub, { title: `收藏影城本週新上 ${mine.titles.length} 部`, body: `${where}：${mine.titles.slice(0, 5).join("、")}${mine.titles.length > 5 ? "…" : ""}`, tag: `cweek:${wk}`, url: "/" });
             if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; }
             else if (status >= 200 && status < 300) { bc.cweek = wk; changed = true; budget--; sentCount++; }
           }
@@ -1986,7 +2026,7 @@ export class PushHub {
           const list = weekFilms(data, today), mline = [monthPushLine(this.state.storage.sql), meetLine].filter(Boolean).join("\n"); // 每個月第一次多一句當月主題
           if (!sub.prefs.week || !list.length) { bc.week = wk; changed = true; }
           else if (budget > 0) {
-            const status = await push(sub, { title: `本週上映 ${list.length} 部新片`, body: list.slice(0, 5).join("、") + (list.length > 5 ? "…" : "") + (mline ? `\n${mline}` : ""), tag: `week:${wk}`, url: "/?tab=soon" });
+            const status = await push(id, sub, { title: `本週上映 ${list.length} 部新片`, body: list.slice(0, 5).join("、") + (list.length > 5 ? "…" : "") + (mline ? `\n${mline}` : ""), tag: `week:${wk}`, url: "/?tab=soon" });
             if (status === 404 || status === 410) { await this.dropSub(id); gone++; budget = -1; changed = false; }
             else if (status >= 200 && status < 300) { bc.week = wk; changed = true; sentCount++; if (!meetWk) await this.state.storage.put("meet-said", wk); }
           }
