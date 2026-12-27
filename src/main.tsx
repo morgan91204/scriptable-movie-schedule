@@ -341,7 +341,7 @@ const MEET_FILM_TOUR = [
 const WATCH_TOUR = [
   { sel: ".hero-acts .fav:not(.watch):not(.share)", tap: 1, title: "喜歡的電影按收藏", text: "愛心放你喜歡的片，看過、沒看過都可以。" },
   { sel: ".hero-acts .fav.watch", tap: 1, title: "還沒看的放待看", text: "書籤放想看、還沒看的片，記看過後會自動拿掉。開了通知，還沒上映的片有場次或上映時，收藏和待看都會通知你。" },
-  { sel: ".hero-acts .fav.watch", title: "不知道看哪部，就從待看裡挑", text: "首頁的「待看清單」可以幫你隨便挑一部。" },
+  { sel: ".hero-acts .fav.watch", title: "不知道看哪部，就從待看裡挑", text: "首頁的「待看清單」可以幫你挑一部。" },
 ];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
