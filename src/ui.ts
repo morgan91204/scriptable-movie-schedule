@@ -1153,7 +1153,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .fs-body>.hint:first-child{margin:0 0 var(--gap-note);padding:0}
 .fs-grid.lk-g .fs-c{height:auto;min-height:calc(56px*var(--fb));padding:var(--gap-xs)}.lk-g .fs-c b{font-size:var(--t-sub)}
 .pk-at{color:var(--fg);font-weight:600}
-.pk-s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:var(--gap-note);font-size:var(--t-sub);line-height:1.6}
+.pk-s{display:block;margin-top:var(--gap-note);font-size:var(--t-sub);line-height:1.6}
 .bm-on{color:var(--accent)}
 .fav.watch.on{color:var(--accent);background:rgba(var(--accent-rgb),.14)} /* --accent-bg 是實心的主題色，配 --accent 的圖示會看不見 */
 .fav:active{opacity:.6}
