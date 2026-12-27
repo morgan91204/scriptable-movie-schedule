@@ -3330,7 +3330,6 @@ class App {
   peopleTipDue = false;
   tourRan = false; // 這次打開已經出現過一段示範了（同一次打開最多一段）
   castOpenFor = ""; // 哪一部片的演員名單展開了（超過 15 位時先列 10 位）
-  upForgetAsk = 0;
   askLogin(): void {
     const sy = this.sync();
     if (!sy || sy.on()) return;
@@ -8218,7 +8217,7 @@ class App {
       return c.toDataURL("image/jpeg", 0.85);
     } finally { G.URL.revokeObjectURL(src); }
   }
-  upAsk = 0; // 正在問「拿掉／刪除紀錄？」的那一張照片
+  upAsk: { id: number; f?: ArrayBuffer } | "all" | null = null; // 正在問「拿掉／刪除紀錄？」的那一張照片（f = 要換上去的新照片，問的是「換掉？」；all = 清掉全部已拿掉的紀錄）
   upKept: UpList | null = null; // 打開、關掉確認框時沿用畫面上這一份，不重新向伺服器拿
   adminUpKind = ""; // 使用者上傳的照片：看哪一類（全部／gift 特典照片／post 貼文圖片／reply 留言圖片／avatar 大頭貼）
   /** 管理員專區：特典配圖。列出大家最近記的特典（可以用片名找），點一筆幫它換圖 */
@@ -8309,23 +8308,18 @@ class App {
   }
   /** 管理員換圖：選一張照片 → 跟使用者上傳一樣先縮成長邊 1280 的 JPEG（拍攝資訊不會帶上去）→ 上傳 → 把舊的那張換成它。
    *  用到舊圖的特典都改用新圖，照片還是算原本上傳的人的 */
-  async adminSwap(id: number): Promise<void> {
-    const G = globalThis as any;
-    const f: { name: string; data: ArrayBuffer } | undefined = (G.__files || [])[0];
-    G.__files = null;
-    if (!f) return;
+  async adminSwap(id: number, f: ArrayBuffer): Promise<string> {
     await this.ui.toast("上傳中…");
-    const up = await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f.data), m: "", share: false });
+    const up = await social<{ url: string }>("gift-upload", { img: await this.shrinkPhoto(f), m: "", share: false });
     const d = await social<{ removed?: boolean }>("upload-swap", { id, url: up.url });
-    this.adminTodo = null;
-    await this.ui.toast(d.removed ? "已換圖，舊的那張也刪了" : "已換圖；舊的那張在 ImgBB 上沒刪成功，請點刪除頁");
+    return d.removed ? "已換圖，舊的那張也刪了" : "已換圖；舊的那張在 ImgBB 上沒刪成功，請點刪除頁";
   }
   /** 管理員專區：使用者上傳的特典照片（存在 ImgBB）。看到不適當的就「拿掉」：用到這張的特典改成不配圖，ImgBB 上的檔案一併刪掉；自動刪除沒成功的（rm = 2）到「刪除頁」手動刪 */
   async adminUploadsView(): Promise<string> {
     const r = this.upKept || await social<UpList>("upload-list", { kind: this.adminUpKind });
     this.upKept = null;
-    const ask = (id: number) => { this.upAsk = id; this.upKept = r; };
-    const asked = this.upAsk ? r.list.find((x) => x.id === this.upAsk) : undefined;
+    const ask = (a: App["upAsk"]) => { this.upAsk = a; this.upKept = r; };
+    const q = this.upAsk, asked = q && q !== "all" ? r.list.find((x) => x.id === q.id) : undefined;
     const ago = (t: number) => ((a) => /^\d+ (分鐘|小時|天)$/.test(a) ? `${a}前` : a)(agoLabel(t));
     const goneN = r.list.filter((x) => x.gone && x.rm !== 2).length;
     return (
@@ -8343,8 +8337,8 @@ class App {
                   {x.del && x.rm !== 1 ? <button type="button" onTap={() => Safari.open(x.del)}>刪除頁 ›</button> : null}
                   {x.rm === 2 ? <button type="button" onTap={async () => { try { await social("upload-rm-done", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成刪好了"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>刪好了</button> : null}
                   {x.rep && !x.gone ? <button type="button" onTap={async () => { try { await social("upload-keep", { id: x.id }); this.adminTodo = null; await this.ui.toast("已標成沒問題"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>沒問題</button> : null}
-                  {x.gone ? null : <label>換圖<input type="file" accept="image/*" aria-label="換成另一張照片" onFile={async () => { try { await this.adminSwap(x.id); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }} /></label>}
-                  <button type="button" class="up-drop" onTap={() => ask(x.id)}>{x.gone ? "刪除紀錄" : "拿掉"}</button>
+                  {x.gone ? null : <label>換圖<input type="file" accept="image/*" aria-label="換成另一張照片" onFile={() => { const G = globalThis as any, f = (G.__files || [])[0]; G.__files = null; if (f) ask({ id: x.id, f: f.data }); }} /></label>}
+                  <button type="button" class="up-drop" onTap={() => ask({ id: x.id })}>{x.gone ? "刪除紀錄" : "拿掉"}</button>
                 </span>
               </div>
             </div>
@@ -8352,11 +8346,7 @@ class App {
         </Section>
         {goneN ? (
           <Section hint="只刪紀錄，不影響還在用的照片；標「要手動刪」的會留著，處理完再刪。">
-            <Item danger full icon="🧹" title={Date.now() - this.upForgetAsk < 8000 ? `確定清掉 ${goneN} 筆` : `清掉已拿掉的紀錄（${goneN} 筆）`} chevron={false} onTap={async () => {
-              if (Date.now() - this.upForgetAsk >= 8000) { this.upForgetAsk = Date.now(); return; }
-              this.upForgetAsk = 0;
-              try { for (let i = 0; i < 40; i++) { const d = await social<{ n: number; left: number }>("upload-forget", { all: 1 }); if (!d.left || !d.n) break; } this.adminTodo = null; await this.ui.toast("已清掉"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
-            }} />
+            <Item danger full icon="🧹" title={`清掉已拿掉的紀錄（${goneN} 筆）`} chevron={false} onTap={() => ask("all")} />
           </Section>
         ) : null}
         {r.fails && r.fails.length ? (
@@ -8364,16 +8354,28 @@ class App {
             {r.fails.map((f) => <div class="item up-row"><div class="up-tx"><b>{esc(`${ago(f.at)}・${f.st || "連線失敗"}・${f.kb}KB`)}</b><span>{esc(f.msg)}</span></div></div>).join("")}
           </Section>
         ) : null}
-        {asked ? this.upAskDlg(asked, () => ask(0)) : null}
+        {asked || (q === "all" && goneN) ? this.upAskDlg(asked || goneN, () => ask(null)) : null}
       </Page>
     );
   }
-  /** 「拿掉這張照片？」「刪除這筆紀錄？」的確認框：照這張照片現在用在哪裡，寫清楚會一起不見的東西 */
-  upAskDlg(x: UpRow, onCancel: () => void): string {
+  /** 「拿掉這張照片？」「換掉這張照片？」「刪除這筆紀錄？」的確認框：照這張照片現在用在哪裡，寫清楚會一起不見的東西。給數字 = 清掉全部已拿掉的紀錄（幾筆） */
+  upAskDlg(x: UpRow | number, onCancel: () => void): string {
+    const f = this.upAsk && this.upAsk !== "all" ? this.upAsk.f : undefined;
     const run = (f: () => Promise<string>) => async () => {
-      this.upAsk = 0;
+      this.upAsk = null;
       try { const t = await f(); this.adminTodo = null; await this.ui.toast(t); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
+    if (typeof x === "number") return this.askDlg({
+      title: `清掉 ${x} 筆紀錄？`, text: "只刪已拿掉的紀錄，還在用的照片不受影響。不能復原。",
+      ok: "清掉", onCancel, onOk: run(async () => { for (let i = 0; i < 40; i++) { const d = await social<{ n: number; left: number }>("upload-forget", { all: 1 }); if (!d.left || !d.n) break; } return "已清掉"; }),
+    });
+    if (f) {
+      const on = [x.face ? "這個人的大頭貼" : "", x.posted ? (x.kind === "reply" ? "留言" : "貼文") : "", x.used ? `${x.used} 筆特典` : ""].filter(Boolean).join("、");
+      return this.askDlg({
+        title: "換掉這張照片？", text: `${on ? on + "會改用你剛選的照片，" : ""}原本的照片會從 ImgBB 刪掉，不能復原。`,
+        ok: "換掉", onCancel, onOk: run(() => this.adminSwap(x.id, f)),
+      });
+    }
     if (x.gone) return this.askDlg({
       title: "刪除這筆紀錄？",
       text: x.rm === 2 ? "ImgBB 上的照片還沒刪掉，刪了紀錄就找不到「刪除頁」了，不能復原。" : "只刪這裡的紀錄，不能復原。",
