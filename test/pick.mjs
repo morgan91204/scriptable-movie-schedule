@@ -8,7 +8,7 @@ const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.string
 const realFetch = globalThis.fetch;
 
 // ── App 端 ──
-const js = buildSync({ stdin: { contents: 'export * from "./pick"; export { setPlatform } from "./platform";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "error", define: { APP_VERSION: '"t"' } }).outputFiles[0].text;
+const js = buildSync({ stdin: { contents: 'export * from "./pick"; export { streamsLocal } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "error", define: { APP_VERSION: '"t"' } }).outputFiles[0].text;
 const P = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
 const moods = (g, age) => P.PICK_MOODS.filter((m) => P.moodFits(m.id, g, age)).map((m) => m.id).join();
 for (const [n, g, age, want] of [
@@ -29,6 +29,7 @@ eq("放寬：只列放寬後有片的", P.pickRelax(L, { at: ["pt"], max: 90, mo
 eq("條件寫成一行", [P.pickSay({ at: ["nf", "tw"], max: 120, mood: ["laugh"] }), P.pickSay({ at: [], max: 0, mood: [] })], ["影城、Netflix・2 小時內・想大笑", "不限條件"]);
 eq("在哪裡看", P.pickWhere(film({ cinemas: 5, sub: ["dp", "nf"], free: ["pt"] })), ["今天 5 間影城有場次", "Netflix、Disney+ 訂閱就能看", "公視+ 免費看"]);
 eq("換一部的順序：每一部剛好一次", P.shuffled([1, 2, 3, 4, 5]).sort().join(), "1,2,3,4,5");
+eq("本土平台的名稱都對得到代號", P.streamsLocal({ updated: 1, hami: { 1: [1, "s"] }, fri: { 1: [2, "s"] }, litv: { 1: ["V3", "f"] } }, 1).map((x) => (P.PICK_PLACES.find((p) => p[1] === x.name) || [])[0]), ["hm", "fr", "lt"]);
 const real = Date.now, at = (t) => { Date.now = () => new Date(t).getTime(); };
 at("2026-12-27T20:00:00+08:00");
 const ss = [{ film: "a", date: "2026-12-27", time: "19:30" }, { film: "b", date: "2026-12-27", time: "20:30" }, { film: "c", date: "2026-12-28", time: "00:30" }, { film: "d", date: "2026-12-28", time: "10:00" }];

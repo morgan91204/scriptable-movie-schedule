@@ -7,7 +7,7 @@ import {
 import { platform } from "./platform";
 
 /** 在哪裡看：代號（伺服器的 PICK_AT 用同一套）、名稱。順序就是畫面上的順序；"tw" = 影城 */
-export const PICK_PLACES: [string, string][] = [["tw", "影城"], ["nf", "Netflix"], ["dp", "Disney+"], ["hm", "Hami Video"], ["fr", "friDay 影音"], ["cp", "CATCHPLAY+"], ["hb", "HBO Max"], ["pv", "Prime Video"], ["ap", "Apple TV+"], ["pt", "公視+"]];
+export const PICK_PLACES: [string, string][] = [["tw", "影城"], ["nf", "Netflix"], ["dp", "Disney+"], ["hm", "Hami Video"], ["fr", "friDay 影音"], ["lt", "LiTV"], ["cp", "CATCHPLAY+"], ["hb", "HBO Max"], ["pv", "Prime Video"], ["ap", "Apple TV+"], ["pt", "公視+"]];
 export const PICK_FIRST = 3; // 第一次先列幾個，其餘按「其他平台」展開
 export const PICK_TIMES: [number, string][] = [[90, "90 分鐘內"], [120, "2 小時內"], [150, "2 小時半內"]];
 /** 想看什麼樣的（使用者定的 9 個）。類別是 TMDB 的代號：has 有其中一個、also 還要有其中一個、no 不能有 */
@@ -44,7 +44,7 @@ export interface PickFilm {
   soon: boolean; // 還沒上映
   ask: "" | "fail" /* 這次讀不到平台 */;
 }
-export interface PickSet { films: PickFilm[]; showsFail: boolean /* 影城場次讀不到 */; twFail: boolean /* Hami、friDay 的片單讀不到 */ }
+export interface PickSet { films: PickFilm[]; showsFail: boolean /* 影城場次讀不到 */; twFail: boolean /* Hami、friDay、LiTV 的片單讀不到 */ }
 export interface PickWant { at: string[]; max: number; mood: string[] }
 
 const inCinema = (f: PickFilm) => f.cinemas > 0 || !!f.fest;
@@ -137,7 +137,7 @@ export async function pickLoad(rows: FavRow[]): Promise<PickSet> {
     const g = await movieGenreCodes(title, rel).catch(() => [] as number[]), over = runtimeOver(title, rel), cf = t.kind === "none" ? catalogHit(title, rel) : null;
     const mins = (t.kind === "movie" ? t.m.runtime : t.kind === "soon" ? t.u.runtime : t.kind === "fest" ? t.film.mins : cf ? cf.rt : 0) || 0;
     const rate = ratingShort(t.kind === "movie" ? t.m.rating : t.kind === "soon" ? t.u.rating : t.kind === "fest" ? t.film.rating : ""), local = tw && v.tm ? streamsLocal(tw, v.tm) : [];
-    const has = (how: string) => local.filter((x) => x.how.indexOf(how) >= 0).map((x) => (x.name === "Hami Video" ? "hm" : "fr"));
+    const has = (how: string) => local.filter((x) => x.how.indexOf(how) >= 0).map((x) => (PICK_PLACES.find((p) => p[1] === x.name) || [""])[0]).filter(Boolean);
     const sub = (v.s || []).concat(has("sub")), age = rate in AGES ? AGES[rate] : v.c === undefined ? -1 : v.c;
     return {
       row: r, title, id, sub, free: (v.f || []).concat(has("free")).filter((c) => sub.indexOf(c) < 0),

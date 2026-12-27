@@ -1051,7 +1051,7 @@ class App {
   /** 讀不到的部分照實說，並給「重試」 */
   pickFail(d: PickSet | null, bad: boolean): string {
     const n = d ? d.films.filter((f) => f.ask).length : 0;
-    const say = bad ? "資料暫時讀不到，請稍後再試。" : !d ? "" : [d.showsFail ? "影城場次" : "", n ? `${n === d.films.length ? "" : `${n} 部片的`}平台上架資料` : "", d.twFail && !n ? "Hami Video、friDay 影音的片單" : ""].filter(Boolean).join("、");
+    const say = bad ? "資料暫時讀不到，請稍後再試。" : !d ? "" : [d.showsFail ? "影城場次" : "", n ? `${n === d.films.length ? "" : `${n} 部片的`}平台上架資料` : "", d.twFail && !n ? "Hami Video、friDay 影音、LiTV 的片單" : ""].filter(Boolean).join("、");
     if (!say) return "";
     return <div class="pk-err"><span>{bad ? say : `讀不到${say}，先用讀到的挑。`}</span><button class="pf-btn" onTap={this.pickAgain}>重試</button></div>;
   }
@@ -1145,7 +1145,7 @@ class App {
         </button>
         <p class="hint">{`第 ${this.pickNo + 1} 部，共 ${list.length} 部符合。${list.length > 1 && this.pickNo === list.length - 1 ? "再換就從頭開始。" : ""}`}{skip ? `另外 ${skip}，沒有算進來。` : ""}</p>
         {r && r.miss.length ? <Section><Item title={`另外 ${r.miss.length} 部查不到在哪裡看`} chevron onTap={() => this.go(() => this.pickMissView())} /></Section> : null}
-        {w.at.length === 1 && w.at[0] === "tw" ? null : <p class="hint">只算訂閱或免費就能看的。上架資料由 JustWatch 提供（透過 TMDB），Hami Video、friDay 影音來自官網公開的片單，可能有延遲。</p>}
+        {w.at.length === 1 && w.at[0] === "tw" ? null : <p class="hint">只算訂閱或免費就能看的。上架資料由 JustWatch 提供（透過 TMDB），Hami Video、friDay 影音、LiTV 來自官網公開的片單，可能有延遲。</p>}
         {this.pickFail(d, false)}
         <div class="rp-foot pk-foot pk-2">
           {list.length > 1 ? <Button kind="secondary" label="換一部" onTap={() => { this.pickNo = (this.pickNo + 1) % list.length; }} /> : null}
@@ -11193,7 +11193,7 @@ class App {
     const has = (...h: string[]) => a.list.filter((x) => h.some((y) => x.how.indexOf(y) >= 0));
     const paid = (x: StreamAt) => [x.how.indexOf("rent") >= 0 ? "租借" : "", x.how.indexOf("buy") >= 0 ? "購買" : ""].filter(Boolean).join("、");
     const group = (title: string, list: StreamAt[], right?: (x: StreamAt) => string) => (list.length ? <Section title={title}>{list.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} onTap={x.url ? () => Safari.open(x.url!) : undefined} />)}</Section> : null);
-    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音來自官網公開的片單。可能有延遲，沒有收 MyVideo、動畫瘋、愛奇藝。" : "這次讀不到 Hami Video、friDay 影音。沒有收 MyVideo、動畫瘋、愛奇藝。"}`, jw = a.list.some((x) => !x.url);
+    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音、LiTV 來自官網公開的片單。可能有延遲，沒有收 MyVideo、動畫瘋、愛奇藝。" : "這次讀不到 Hami Video、friDay 影音、LiTV。沒有收 MyVideo、動畫瘋、愛奇藝。"}`, jw = a.list.some((x) => !x.url);
     const say = a.st === "ing" ? "讀取中…" : a.st === "err" ? "暫時讀不到，請稍後再試。" : a.st === "none" ? "認不出這部片在串流資料庫裡是哪一部，查不到上架的平台。" : a.list.length ? "" : `目前查不到台灣有上架的平台。${src}`;
     return this.filtSheet("film.stream", "哪裡可以線上看", (
       <>

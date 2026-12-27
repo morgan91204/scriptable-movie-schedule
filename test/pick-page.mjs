@@ -37,7 +37,7 @@ runs.push((async () => {
   await chip(p, "Netflix"); ok("Netflix 沒有：列出放寬的選項、按鈕不寫數字", (await p.locator(".pk-foot").innerText()).includes("不限在哪裡看・2 部") && (await btn(p)) === "挑一部", await p.locator(".pk-foot").innerText());
   await p.locator(".pk-foot .btn").click(); await p.waitForTimeout(300); ok("0 部時按了沒反應", !(await p.locator(".pk-card").count()));
   await p.locator(".pk-foot .fl-c").click(); await p.waitForTimeout(200); ok("按放寬：回到 2 部、記住的平台也清掉", (await btn(p)) === "挑一部（2 部符合）" && !(await saved(p)).pickAt.length);
-  await p.locator(".pk-c .fl-c").getByText("其他平台", { exact: false }).click(); await p.waitForTimeout(200); ok("展開其他平台：10 個都在", (await p.locator(".pk-c .fl-g").first().locator(".fl-c").count()) === 10);
+  await p.locator(".pk-c .fl-c").getByText("其他平台", { exact: false }).click(); await p.waitForTimeout(200); ok("展開其他平台：11 個都在", (await p.locator(".pk-c .fl-g").first().locator(".fl-c").count()) === 11);
   await chip(p, "Disney+"); await chip(p, "想看愛情片"); ok("條件一起算", (await btn(p)) === "挑一部（1 部符合）", await btn(p));
   await p.locator(".pk-foot .btn").click(); await p.locator(".pk-card").waitFor(); await p.waitForTimeout(500);
   const t = await p.locator(".content").innerText();
