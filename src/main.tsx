@@ -340,8 +340,8 @@ const MEET_FILM_TOUR = [
 /** 電影頁：收藏和待看差在哪裡（還沒用過待看清單的人） */
 const WATCH_TOUR = [
   { sel: ".hero-acts .fav:not(.watch):not(.share)", tap: 1, title: "喜歡的電影按收藏", text: "愛心放你喜歡的片，看過、沒看過都可以。" },
-  { sel: ".hero-acts .fav.watch", tap: 1, title: "還沒看的放待看", text: "書籤放想看、還沒看的片，記看過後會自動拿掉。開了通知，收藏和待看的片有場次或上映時都會通知你。" },
-  { sel: ".hero-acts .fav.watch", title: "不知道看哪部就隨便挑", text: "首頁的「待看清單」可以從裡面隨便挑一部，影城有在演的先挑。" },
+  { sel: ".hero-acts .fav.watch", tap: 1, title: "還沒看的放待看", text: "書籤放想看、還沒看的片，記看過後會自動拿掉。開了通知，還沒上映的片有場次或上映時，收藏和待看都會通知你。" },
+  { sel: ".hero-acts .fav.watch", title: "不知道看哪部，就從待看裡挑", text: "首頁的「待看清單」可以幫你隨便挑一部。" },
 ];
 const CARD_TOUR = [
   { sel: ".fav.share", tap: 1, title: "分享可以做成圖卡", text: "點分享、選「分享圖卡」：整張海報配上片刻的連結，可以直接發限時動態。" },
@@ -1000,8 +1000,8 @@ class App {
     const thumb = await this.listThumbs(got.map((r) => ({ key: "watch|" + r.fav.key, job: this.posterJobOf.fav(r) })), 200);
     const drop = (r: FavRow) => ({ label: "🔖", hint: "從待看拿掉", onTap: () => { const old = (this.settings.watch || []).slice(); toggleWatch(this.settings, r.fav); saveSettings(this.settings); this.pushSync();
       this.ui.toastAct(`「${r.fav.title}」已從待看拿掉`, "復原", () => { this.watchBack(old); }); } });
-    // 隨便挑一部：影城有在演的優先（今天就能去看），沒有才從全部裡挑
-    const pool = (groups.find((g) => g.id === "now") || { rows: got }).rows;
+    // 隨便挑一部：影城有在演的優先（今天就能去看）；在演的不到兩部就從全部裡挑
+    const now = (groups.find((g) => g.id === "now") || { rows: [] as FavRow[] }).rows, pool = now.length > 1 ? now : got;
     const lucky = () => { const r = pool[Math.floor(Math.random() * pool.length)]; if (!r) return; this.ui.toast(`挑到《${r.fav.title}》`); this.openFavRow(r); };
     return (
       <>
@@ -10668,6 +10668,7 @@ class App {
     const same = title ? favSame({ title }) : () => false, gone = list.filter((f) => f.key === k || same(f));
     if (!gone.length) return;
     this.settings.watch = list.filter((f) => !gone.includes(f));
+    this.settings.watchTourSeen = this.settings.watchTourSeen || Date.now(); // 用過待看清單了，清空後不再示範
     saveSettings(this.settings);
     this.pushSync();
     this.ui.toastAct(`「${title || gone[0].title}」已從待看拿掉`, "復原", () => {
@@ -10746,7 +10747,7 @@ class App {
     if (x?.err) notes = [...notes, "預告會開 YouTube 搜尋結果"];
     // 資料不對（類別、海報、評分）：進選片頁。分享鍵右邊的「回報資料」和沒有海報時點預設圖都是它
     if (posterUrl) this.heroPoster = { title, url: posterUrl }; // 分享圖卡用同一張
-    if (!fav?.fest) this.watchTip();
+    if (!fav?.fest) this.watchTip(); // 影展片不示範：通知的時機不一樣，示範的說明對不上
     if (!opt?.noCard) this.cardTip();
     // 參加過哪些台灣的影展（影展頁自己不放）。片長照資訊欄那一行的，用來分同名的別部片
     if (!festLogReady() && !this.rerendering) this.late.push(loadFestLog());
@@ -14328,6 +14329,8 @@ class App {
   /** 沒用過待看清單的人第一次打開電影頁：示範收藏和待看的差別（每台裝置一次；比其他電影頁的示範先出現，同一次打開只出現一段） */
   watchTipDue = false;
   watchTip(): void {
+    // 清單有片＝已經在用：記下來，之後看完清空了也不再示範
+    if (!this.settings.watchTourSeen && (this.settings.watch || []).length) { this.settings.watchTourSeen = Date.now(); saveSettings(this.settings); }
     const used = () => !!this.settings.watchTourSeen || (this.settings.watch || []).length > 0 || this.tourRan;
     if (!IS_WEB || this.watchTipDue || used()) return;
     this.watchTipDue = true;

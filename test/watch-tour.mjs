@@ -16,7 +16,7 @@ const tip = (p) => p.locator(".tour-tip").innerText();
 const runs = [[320, "light"], [390, "light"], [390, "dark"], [1280, "light"]].map(async ([w, scheme]) => {
   const p = await page({ watch: [], cardTourSeen: 0 }, w, scheme); // 圖卡的示範也還沒看過：這一段先出現
   await p.waitForSelector(".tour", { timeout: 15000 }); await settle(p, 2500);
-  for (const [i, sel, word] of [[1, ".hero-acts .fav:not(.watch):not(.share)", "收藏"], [2, ".hero-acts .fav.watch", "待看"], [3, ".hero-acts .fav.watch", "隨便挑"]]) {
+  for (const [i, sel, word] of [[1, ".hero-acts .fav:not(.watch):not(.share)", "收藏"], [2, ".hero-acts .fav.watch", "待看"], [3, ".hero-acts .fav.watch", "待看裡挑"]]) {
     await p.waitForTimeout(700);
     const g = await p.evaluate((sel) => { const c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, t = document.querySelector(".tour-tip").getBoundingClientRect(), a = c(document.querySelector(sel)), h = c(document.querySelector(".tour-hole")); return { off: Math.hypot(a[0] - h[0], a[1] - h[1]), fit: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight }; }, sel);
     if (!(await tip(p)).includes(word)) g.tip = await tip(p);
@@ -26,10 +26,12 @@ const runs = [[320, "light"], [390, "light"], [390, "dark"], [1280, "light"]].ma
   }
   await p.waitForTimeout(2500);
   ok(`${w} ${scheme} 看完關掉、記下看過、同一次打開不接別的示範`, !(await p.locator(".tour").count()) && (await saved(p)).watchTourSeen > 0);
-  if (w === 390 && scheme === "light") { await p.reload(); await p.waitForSelector(".hero-acts .fav.watch"); await settle(p, 3000); ok("重新打開不再出現這一段（換圖卡的）", !(await p.locator(".tour").count()) || !(await tip(p)).includes("收藏"), await p.locator(".tour").count()); }
+  if (w === 390 && scheme === "light") { await p.reload(); await p.waitForSelector(".hero-acts .fav.watch"); await settle(p, 3000); ok("重新打開不再出現這一段（換圖卡的）", (await p.locator(".tour").count()) === 1 && (await tip(p)).includes("圖卡"), await p.locator(".tour").count()); }
   await p.context().close();
 });
-runs.push((async () => { const p = await page({}); await settle(p, 3000); ok("待看清單有片的人不出現", !(await p.locator(".tour").count()) && !(await saved(p)).watchTourSeen); await p.context().close(); })());
+runs.push((async () => { const p = await page({}); await settle(p, 3000); ok("待看清單有片的人不出現", !(await p.locator(".tour").count()) && (await saved(p)).watchTourSeen > 0);
+  await p.evaluate(() => { const k = "movie-schedule:settings", s = JSON.parse(localStorage.getItem(k)); s.watch = []; localStorage.setItem(k, JSON.stringify(s)); }); await p.reload(); await p.waitForSelector(".hero-acts .fav.watch"); await settle(p, 3000);
+  ok("用過待看、清單後來空了：不出現", !(await p.locator(".tour").count()) && !(await saved(p)).watch.length); await p.context().close(); })());
 // 示範出現之前自己按了待看：按到書籤亮起來為止
 runs.push((async () => {
   // 先放一個看不見的確認框擋著（有確認框時示範會等），按到了才拿掉：結果不受電腦快慢影響
@@ -44,6 +46,14 @@ runs.push((async () => {
 runs.push((async () => {
   const p = await open({ newContext: async (o) => { const c = await bb.newContext(o), np = c.newPage.bind(c); c.newPage = async () => { const g = await np(); await (await c.newCDPSession(g)).send("Emulation.setCPUThrottlingRate", { rate: 6 }); return g; }; return c; } }, d, { site, url: film, set: { textTourSeen: 1, watchTourSeen: 0, watch: [], cardTourSeen: 0, festTourSeen: 0, peopleTourSeen: 0 }, scale: 1, w: 390, h: 790, scheme: "light" });
   await p.waitForSelector(".tour", { timeout: 25000 }); ok("慢的手機：還是這一段先出現", (await tip(p)).includes("按收藏"), await tip(p));
+  await p.context().close();
+})());
+// 待看清單頁：影城在演的只有一部、其他沒有場次時，「隨便挑一部」照樣在
+runs.push((async () => {
+  const old = ["鐵達尼號", "阿凡達", "星際效應"].map((t, i) => ({ key: t, title: t, at: 1000 - i }));
+  const p = await open(bb, d, { site, url: "/", inn: true, set: { textTourSeen: 1, watch: [d.watch[0], ...old] }, scale: 1, w: 390, h: 790, scheme: "light" });
+  await settle(p, 1500); await p.getByText("待看清單", { exact: true }).first().click(); await p.waitForSelector(".watch-lucky .pf-btn", { timeout: 15000 }).catch(() => 0);
+  ok("在演的只有一部：從全部裡挑", (await p.locator(".watch-lucky").allInnerTexts()).join() === "隨便挑一部", await p.locator(".watch-lucky").allInnerTexts());
   await p.context().close();
 })());
 await Promise.all(runs);

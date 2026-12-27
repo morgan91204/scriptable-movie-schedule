@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1050
+// @movie-schedule-app 電影行程 v2026.12.27-1112
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3723,7 +3723,8 @@ var CHANGELOG = [
     id: "2026-12-27c",
     date: "2026/12/27",
     items: [
-      { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，兩邊有場次或上映時都會通知" },
+      { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，還沒上映的片兩邊都會通知" },
+      { kind: "better", text: "修正：待看清單裡影城在演的只有一部時，「隨便挑一部」的按鈕會不見" },
       { kind: "better", text: "修正：iPhone App 的通知頁會漏掉沒點開的通知，時間也會變成打開 App 的時間。現在每一則都會列出來，時間是送出的時間" },
       { kind: "better", text: "修正：Android App 的通知頁有時會少列內容相同的通知；點了通知進來，時間也會變成點的時間" },
       { kind: "better", text: "修正：左右滑的卡片（你可能想追蹤、個人頁的收藏和特典、相關電影）點進去再返回，會留在原本滑到的位置，不再跳回最左邊" }
