@@ -1247,22 +1247,22 @@ function parseTwMovieDay(doc) {
     };
   }
   var NOTIFY_KINDS = [
-    { id: "open", label: "開放場次時", note: "還沒排片的片，戲院開始排場次、可以訂票了", group: "fav" },
-    { id: "pre", label: "上映前提醒", note: "上映前幾天提醒一次", group: "fav" },
-    { id: "rel", label: "上映時", note: "收藏的片正式上映的那一天", group: "fav" },
-    { id: "favc", label: "收藏影城開始放映時", note: "你收藏的影城排了這部片（今天或明天有場次）", group: "fav" },
-    { id: "fmt", label: "特殊廳有場次時", note: "IMAX、杜比、4DX 等你選的廳別開始有場次", group: "fav" },
-    { id: "rate", label: "評分出爐時", note: "有了 IMDb 或番茄指數", group: "fav" },
-    { id: "end", label: "快下檔時", note: "放映的影城變少到你設定的間數以下", group: "fav" },
-    { id: "fest", label: "影展開始時", note: "收藏的影展片所屬的影展開始了", group: "fav" },
-    { id: "ppl", label: "收藏的影人有新片", note: "有新片要在台灣上映時一次、上映時一次", group: "fav" },
-    { id: "cweek", label: "收藏影城每週新片", note: "你收藏的影城這一週新上哪些片（要先有收藏影城）", group: "all" },
-    { id: "week", label: "全台每週新片", note: "這一週全台上映哪些片", group: "all" },
-    { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
-    { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
-    { id: "reply", label: "有人回覆、提到我時", note: "回覆你的貼文、在貼文裡 @你，或開了鈴鐺的片友發新貼文（夜間 11 點到早上 8 點先不送）；推、噓、讚不跳通知", group: "social" },
-    { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：貼文被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
-    { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求、朋友從你的邀請加入", group: "social" }
+    { id: "open", label: "開放場次時", group: "fav" },
+    { id: "pre", label: "上映前提醒", group: "fav" },
+    { id: "rel", label: "上映時", group: "fav" },
+    { id: "favc", label: "收藏影城開始放映時", group: "fav" },
+    { id: "fmt", label: "特殊廳有場次時", group: "fav" },
+    { id: "rate", label: "評分出爐時", group: "fav" },
+    { id: "end", label: "快下檔時", group: "fav" },
+    { id: "fest", label: "影展開始時", group: "fav" },
+    { id: "ppl", label: "收藏的影人有新片", group: "fav" },
+    { id: "cweek", label: "收藏影城每週新片", group: "all" },
+    { id: "week", label: "全台每週新片", group: "all" },
+    { id: "flist", label: "影展片單公布時", group: "all" },
+    { id: "news", label: "站長公告", group: "all" },
+    { id: "reply", label: "有人回覆、提到我時", group: "social" },
+    { id: "admin", label: "有新的檢舉或意見回饋時", group: "admin" },
+    { id: "follow", label: "有人追蹤我時", group: "social" }
   ];
   var NOTIFY_PRE_STEPS = [1, 3, 7];
   var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...s.notify || {} });
@@ -8838,7 +8838,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1037",
+    version: "2026.12.27-1051",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
