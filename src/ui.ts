@@ -1119,9 +1119,13 @@ button.fr:active{opacity:.6}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
 .watch-lucky{display:flex;margin-top:var(--gap-s)}
 .watch-lucky .pf-btn{display:flex;align-items:center;justify-content:center}
+.now-lucky{display:flex;margin-top:var(--gap-s)}
+.now-lucky .pf-btn{display:flex;align-items:center;justify-content:center;height:var(--h-tap);border-radius:var(--r-box);background:var(--card);color:var(--accent);font-size:var(--t-body)}
 .content:has(>.pk-foot){display:flex;flex-direction:column;padding-bottom:0}
 .pk-c{padding:var(--inset);margin-top:var(--gap-s)}
 .pk-foot{margin-top:auto}
+.fbar+.pk-card{margin-top:var(--gap-m)}
+.fs2 .fs-grid.lk-3{grid-template-columns:repeat(2,1fr)}
 .content:has(>.pk-foot)>:not(.pk-foot):nth-last-child(2){margin-bottom:var(--gap-m)}
 .pk-foot .fl-row{margin-bottom:var(--gap-s)}
 .pk-foot .fl-c{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}

@@ -153,6 +153,9 @@ export const SHOTS = {
   now: { inn: true, go: async (p) => { await settle(p, 500); await p.getByText("現在可以看", { exact: true }).first().click(); await p.locator(".nq-card").first().click(); await p.getByText("收藏影城", { exact: true }).click(); await p.locator(".back").last().click(); await p.locator(".nq-pills .nq-pill").getByText("整天", { exact: true }).click(); await p.locator(".nq-gobtn").click(); await p.locator(".lk-2").waitFor(); await settle(p, 1500); } },
   nowLuck: { inn: true, go: async (p) => { await SHOTS.now.go(p); await p.getByText("幫我挑一部", { exact: true }).click(); await p.locator(".lk-g").waitFor(); await p.waitForTimeout(500); } },
   nowLuckOne: { inn: true, go: async (p) => { await SHOTS.nowLuck.go(p); await p.locator(".lk-g .fs-c").first().click(); await p.locator(".pk-card").waitFor(); await settle(p, 1500); } },
+  filmLuck: { inn: true, go: async (p) => { await settle(p, 500); await tab(p, "電影"); await p.locator(".now-lucky .pf-btn").click(); await p.locator(".pk-card").waitFor(); await settle(p, 1500); } },
+  filmLuckAt: { inn: true, go: async (p) => { await SHOTS.filmLuck.go(p); await p.locator(".fp").nth(1).click(); await p.locator(".lk-3").waitFor(); await p.waitForTimeout(500); } },
+  filmLuckDay: { inn: true, go: async (p) => { await SHOTS.filmLuck.go(p); await p.locator(".fp").first().click(); await p.locator(".lk-3").waitFor(); await p.waitForTimeout(500); } },
   watch: { inn: true, go: async (p) => { await settle(p, 500); await p.getByText("待看清單", { exact: true }).first().click(); await settle(p, 2500); } },
 };
 export async function shoot(browser, d, site, name) {

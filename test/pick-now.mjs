@@ -10,7 +10,7 @@ const hit = (date, time, label = "") => ({ cinema: { id: "a", source: "tw" }, mo
 const D = "2027-01-01", T = (l) => P.nowHits(l).map((h) => h.time);
 at(D + "T13:00");
 eq("只留還沒開演的；凌晨場算那天晚上", T([hit(D, "10:00"), hit(D, "20:00"), hit(D, "00:30")]), ["20:00", "00:30"]);
-eq("標籤整段是 LIVE 的不算，LIVE 廳不誤認", T([hit(D, "20:00", "LIVE"), hit(D, "21:00", "LIVE 音浪廳")]), ["21:00"]);
+eq("標籤整段是 LIVE 的不算，LIVE 廳不誤認", T([hit(D, "20:00", "LIVE"), hit(D, "20:30", "LIVE 日語"), hit(D, "21:00", "LIVE 音浪廳")]), ["21:00"]);
 eq("明天的早場照算", T([hit("2027-01-02", "10:00")]), ["10:00"]);
 const F = (title, g, age = -1) => ({ title, hits: [], g, rt: 0, rating: "", age });
 const films = [F("沙丘", [878, 12]), F("復仇者聯盟", [12, 28, 878]), F("哥吉拉", [878, 28, 27]), F("沒有類別", [])];

@@ -44,7 +44,8 @@ export interface Settings {
   streamTourSeen?: number; // 看過「哪裡可以線上看」的示範了（每台裝置一次）
   abroadTourSeen?: number; // 看過「國外影展」那一行的示範了（每台裝置一次）
   watchTourSeen?: number; // 看過「收藏和待看的差別」的示範了，或自己按過待看（每台裝置一次）
-  pickNowTourSeen?: number; // 「現在可以看」結果頁的「幫我挑一部」示範
+  pickNowTourSeen?: number; // 現正上映、「現在可以看」結果頁的「幫我挑一部」示範（兩邊只示範一次）
+  luckAt?: string; // 現正上映的「幫我挑一部」在哪裡看：fav 收藏影城、near 附近 10 間、或縣市名稱（只存在這台裝置）
   pickTourSeen?: number; // 看過待看清單「幫我挑一部」的示範了（每台裝置一次）
   pickAt?: string[]; // 「幫我挑一部」上次選的在哪裡看（src/pick.ts 的代號；只存在這台裝置）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
@@ -6429,7 +6430,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "stream" | "streamgo" | "pick" | "pickgo" | "pknow" | "pknowgo" | "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
+export function useEvent(e: "stream" | "streamgo" | "pick" | "pickgo" | "pkfilm" | "pknow" | "pknowgo" | "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {

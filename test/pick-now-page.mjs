@@ -1,4 +1,4 @@
-// 「現在可以看」結果頁的「幫我挑一部」實際點一遍：示範、選想看什麼樣的、換一部、換類型、開場次再回來、放到全部開演。
+// 現正上映清單、「現在可以看」結果頁的「幫我挑一部」實際點一遍：示範、選想看什麼樣的、換一部、換類型、開場次再回來、放到全部開演。
 // 用法：./build.sh 之後 node test/pick-now-page.mjs。資料讀正式網站的，帳號是示範帳號，不會寫進正式網站
 import { launch, demo, open, settle, SHOTS } from "../tools/promo-shots.mjs";
 const site = "https://movietimetw.com", root = new URL("../web/site", import.meta.url).pathname;
@@ -49,6 +49,44 @@ runs.push((async () => {
   await p.goBack(); await p.locator(".nq-days").waitFor(); await p.locator(".nq-day").nth(1).click(); await p.locator(".nq-day").first().click(); await p.locator(".nq-gobtn").click(); await p.locator(".lk-2").waitFor(); await settle(p, 1000);
   ok("面板開著按上一頁、改查明天：面板不會自己打開", !(await p.locator(".lk-g").count())); await pick(p); await p.locator(".lk-g .fs-c").first().click(); await p.locator(".pk-card").waitFor();
   const day = new Date(Date.now() + 32 * 3600e3), md = `${day.getUTCMonth() + 1}/${day.getUTCDate()}`; ok("挑的是這一次查的日期", (await p.locator(".bar").innerText()).includes(md), [md, await p.locator(".bar").innerText()]);
+  await p.context().close();
+})());
+// 現正上映清單的入口：直接挑一部，日期、影城、想看什麼樣的在挑出來那一頁換
+const films = async (p) => { await settle(p, 500); await p.locator(".tabbar button", { hasText: "電影" }).first().click(); await p.locator(".now-lucky .pf-btn").waitFor(); };
+const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("movie-schedule:settings")));
+runs.push((async () => {
+  const p = await start({ pickNowTourSeen: 0 }); await films(p);
+  await p.locator(".tour-tip").waitFor({ timeout: 12000 }).catch(() => 0); ok("現正上映：第一次示範打亮按鈕", (await p.locator(".tour-tip").innerText().catch(() => "")).includes("收藏影城"));
+  await p.locator(".tour-next").click(); await p.waitForTimeout(400); ok("現正上映：看過就記下來", (await saved(p)).pickNowTourSeen > 0);
+  await p.locator(".search input, input[type=search], .content input").first().fill("沙丘"); await p.waitForTimeout(1200); ok("搜尋中不放按鈕", !(await p.locator(".now-lucky").count()));
+  await p.context().close();
+})());
+runs.push((async () => {
+  const p = await start(); await films(p); await p.locator(".now-lucky .pf-btn").click(); await p.locator(".pk-card").waitFor(); await settle(p, 800);
+  const pills = () => p.locator(".fp .fp-t").allInnerTexts(), name = () => p.locator(".pk-t b").innerText();
+  ok("按一下就有一部，預設收藏影城", /^(今天|明天),收藏影城,想看什麼樣的$/.test((await pills()).join()), await pills());
+  ok("有場次可以點", (await p.locator(".now-hit .item").count()) > 0);
+  const was = await name(); await p.getByText("換一部", { exact: true }).click(); await p.getByText("第 2 部").waitFor(); ok("換一部", (await name()) !== was);
+  await p.locator(".fp").nth(0).click(); await p.locator(".lk-3 .fs-c").nth(1).click(); await p.locator(".lk-3").waitFor({ state: "detached" }); await p.locator(".pk-card, .note").first().waitFor(); await settle(p, 800);
+  const tm = new Date(Date.now() + 32 * 3600e3), md = `${tm.getUTCMonth() + 1}/${tm.getUTCDate()}`; ok("換明天：場次是明天的", (await pills())[0] === "明天" && (await p.locator(".now-hit .item").first().innerText()).includes(md), await p.locator(".content").innerText());
+  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "高雄市" }).click(); await p.locator(".lk-3").waitFor({ state: "detached" }); await settle(p, 1500);
+  ok("換高雄市：記在這台裝置", (await pills()).slice(0, 2).join() === "明天,高雄市" && (await saved(p)).luckAt === "高雄市", await pills());
+  await p.locator(".fp").nth(2).click(); await p.locator(".lk-g .fs-c").nth(1).click(); await p.waitForTimeout(600); const mood = (await pills())[2]; ok("換想看什麼樣的：變藍、寫選了什麼", mood !== "想看什麼樣的" && (await p.locator(".fp.on").count()) === 1, mood);
+  await p.locator(".now-hit .item").first().click(); await p.locator(".pk-card").waitFor({ state: "detached" }); await p.locator(".back").last().click(); await p.locator(".pk-card").waitFor(); ok("看場次再返回：條件還在", (await pills()).join() === `明天,高雄市,${mood}`, await pills());
+  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3").waitFor(); await p.goBack(); await p.locator(".now-lucky").waitFor(); await p.waitForTimeout(600); ok("面板開著按上一頁：清單上不會跳出面板", !(await p.locator(".sh").count()));
+  await p.context().close();
+})());
+runs.push((async () => { // 快半夜了：今天的都開演了，直接挑明天的
+  const p = await start({ favorites: ["eslite", "spot-hs", "spot-taipei"] }); await films(p);
+  const day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); await p.clock.setFixedTime(new Date(day + "T23:58:00+08:00"));
+  await p.locator(".now-lucky .pf-btn").click(); await p.locator(".pk-card, .note").first().waitFor(); await settle(p, 800);
+  ok("今天的都開演了：改挑明天並說一聲", (await p.locator(".fp-t").first().innerText()) === "明天" && (await p.locator(".content").innerText()).includes("今天的場次都開演了，改挑明天的"), await p.locator(".content").innerText());
+  await p.context().close();
+})());
+runs.push((async () => { // 沒有收藏影城、拿不到位置
+  const p = await start({ favorites: [] }); await films(p); await p.locator(".now-lucky .pf-btn").click(); await p.locator(".lk-3").waitFor(); ok("沒有收藏影城：先問在哪裡看", !(await p.locator(".lk-3").innerText()).includes("收藏影城"));
+  await p.locator(".lk-3 .fs-c", { hasText: "附近" }).click(); await p.locator(".fbar .fp").nth(1).waitFor(); await p.getByText(/位置/).first().waitFor(); ok("拿不到位置：寫原因、照樣可以換影城", (await p.locator(".fp").nth(1).innerText()).includes("附近"));
+  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "台北市" }).click(); await p.locator(".pk-card").waitFor(); ok("改選台北市就挑得到", true);
   await p.context().close();
 })());
 await Promise.all(runs.map((r) => r.catch((e) => ok("中途停了：" + e.message.split("\n").slice(0, 4).join(" "), false)))); await b.close();

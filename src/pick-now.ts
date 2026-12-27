@@ -9,10 +9,10 @@ export interface NowGroup { title: string; runtime: number; rating?: string; hit
 export interface NowFilm { title: string; m?: TwMovie; hits: Hit[]; g: number[]; rt: number; rating: string; age: number }
 
 /** 不抽的：連映場是好幾部片的組合；現場直播、轉播、LIVE VIEWING 是一次性的活動，票價和看法都不一樣。
- *  演唱會電影照抽；片名剛好有「直播」的一般電影（《犯罪直播》）不可以誤認。場次標籤整段就是「LIVE」的也是那種活動 */
+ *  演唱會電影照抽；片名剛好有「直播」的一般電影（《犯罪直播》）不可以誤認。場次標籤整段就是「LIVE」「LIVE 日語」的也是那種活動 */
 export const nowSkip = (title: string): boolean => comboIs(title) || /(現場|賽事|特別|同步)直播|轉播|LIVE\s*VIEWING/i.test(title);
 /** 還沒開演、挑得出來的場次 */
-export const nowHits = (hits: Hit[], now = Date.now()): Hit[] => hits.filter((h) => !/^\s*LIVE\s*$/i.test(h.version.label) && tpeDate(showDay(h.cinema.source, h.date, h.time), h.time).getTime() > now);
+export const nowHits = (hits: Hit[], now = Date.now()): Hit[] => hits.filter((h) => !/^\s*LIVE(\s+\S{1,2}語)?\s*$/i.test(h.version.label) && tpeDate(showDay(h.cinema.source, h.date, h.time), h.time).getTime() > now);
 export async function nowFilms(groups: NowGroup[], seen: (title: string, release?: string) => boolean = () => false): Promise<NowFilm[]> {
   const list = groups.map((x) => ({ x, hits: nowHits(x.hits) })).filter(({ x, hits }) => hits.length && !nowSkip(x.title) && !(x.movie && nowSkip(x.movie.title)) && !seen(x.movie ? x.movie.title : x.title, (x.movie && x.movie.release) || undefined));
   return Promise.all(list.map(async ({ x, hits }): Promise<NowFilm> => {

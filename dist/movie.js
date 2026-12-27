@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1310
+// @movie-schedule-app 電影行程 v2026.12.27-1334
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1421,9 +1421,13 @@ button.fr:active{opacity:.6}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
 .watch-lucky{display:flex;margin-top:var(--gap-s)}
 .watch-lucky .pf-btn{display:flex;align-items:center;justify-content:center}
+.now-lucky{display:flex;margin-top:var(--gap-s)}
+.now-lucky .pf-btn{display:flex;align-items:center;justify-content:center;height:var(--h-tap);border-radius:var(--r-box);background:var(--card);color:var(--accent);font-size:var(--t-body)}
 .content:has(>.pk-foot){display:flex;flex-direction:column;padding-bottom:0}
 .pk-c{padding:var(--inset);margin-top:var(--gap-s)}
 .pk-foot{margin-top:auto}
+.fbar+.pk-card{margin-top:var(--gap-m)}
+.fs2 .fs-grid.lk-3{grid-template-columns:repeat(2,1fr)}
 .content:has(>.pk-foot)>:not(.pk-foot):nth-last-child(2){margin-bottom:var(--gap-m)}
 .pk-foot .fl-row{margin-bottom:var(--gap-s)}
 .pk-foot .fl-c{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
@@ -3758,7 +3762,7 @@ var CHANGELOG = [
     id: "2026-12-27i",
     date: "2026/12/27",
     items: [
-      { kind: "new", text: "「現在可以看」找到的電影太多，不知道看哪部？按「幫我挑一部」，選想看什麼樣的，就從找到的場次裡挑一部，不喜歡可以換一部" },
+      { kind: "new", text: "不知道看哪部？到「電影」的「現正上映」按「幫我挑一部」，就從收藏影城今天還沒開演的場次挑一部，不喜歡可以換一部，也可以換日期、影城和想看什麼樣的。「現在可以看」找到場次之後也可以按" },
       { kind: "new", text: "待看清單多了「幫我挑一部」：選在哪裡看（影城或 Netflix、Disney+ 等平台）、有多少時間、想看什麼樣的，就從待看清單挑一部今天看得到的，不喜歡可以換一部" },
       { kind: "new", text: "「哪裡可以線上看」直接列出台灣的平台，點了就能過去，手機裝了那家的 App 多半會直接開 App：訂閱就能看、免費看、租借或購買分開列，包含 Netflix、Disney+、CATCHPLAY+、Hami Video、friDay 影音、LiTV 等。friDay 影音和 LiTV 的片單會在兩天內陸續補齊" },
       { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，還沒上映的片兩邊都會通知" },
