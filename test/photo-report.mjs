@@ -14,7 +14,7 @@ const API = {
 };
 const c = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 790 }, deviceScaleFactor: 2 }), sent = [];
 await c.addInitScript(() => {
-  const seen = Object.fromEntries(["badge", "box", "card", "fav", "abroad", "stream", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
+  const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "abroad", "stream", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
   localStorage.setItem("movie-schedule:settings", JSON.stringify({ ...seen, installSeen: true, installOff: true, firstRunAsked: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true } }));
   localStorage.setItem("ms:sync-token", "0".repeat(64)); localStorage.setItem("ms:sync-name", "測試");
 });

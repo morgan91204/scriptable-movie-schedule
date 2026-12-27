@@ -4,10 +4,12 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-27e",
+    id: "2026-12-27f",
     date: "2026/12/27",
     items: [
       { kind: "new", text: "「哪裡可以線上看」直接列出台灣的平台：訂閱就能看、免費看、租借或購買分開列，包含 Netflix、Disney+、CATCHPLAY+、Hami Video、friDay 影音等。friDay 影音的片單會在兩天內陸續補齊" },
+      { kind: "new", text: "還沒用過待看清單的人，打開電影頁會有一段示範：收藏放喜歡的片，待看放還沒看的片，還沒上映的片兩邊都會通知" },
+      { kind: "better", text: "修正：待看清單裡影城在演的只有一部時，「隨便挑一部」的按鈕會不見" },
       { kind: "better", text: "修正：美麗華大直影城沒有場次。官網和原本的來源都讀不到時，改用開眼電影網的場次" },
       { kind: "better", text: "修正：刪除帳號後，登入同一個帳號的其他裝置還連著那個帳號的推播。現在全部一起取消，收藏電影的通知照舊" },
       { kind: "better", text: "修正：iPhone App 的通知頁會漏掉沒點開的通知，時間也會變成打開 App 的時間。現在每一則都會列出來，時間是送出的時間" },

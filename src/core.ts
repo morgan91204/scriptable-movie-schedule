@@ -43,6 +43,7 @@ export interface Settings {
   festTourSeen?: number; // 看過「影展桂冠」的示範了（每台裝置一次）
   streamTourSeen?: number; // 看過「哪裡可以線上看」的示範了（每台裝置一次）
   abroadTourSeen?: number; // 看過「國外影展」那一行的示範了（每台裝置一次）
+  watchTourSeen?: number; // 看過「收藏和待看的差別」的示範了，或自己按過待看（每台裝置一次）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
   inviteTourSeen?: number; // 看過「邀請朋友」的示範了（每台裝置一次）
   boxTourSeen?: number; // 看過「徽章收藏盒」的示範了（每台裝置一次）

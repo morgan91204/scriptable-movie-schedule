@@ -7,7 +7,7 @@ const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 await c.addInitScript(() => {
   const film = (i) => ({ key: "片" + i, title: "測試片" + i, added: 1 });
-  const seen = Object.fromEntries(["badge", "box", "card", "fav", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1]));
+  const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1]));
   localStorage.setItem("movie-schedule:settings", JSON.stringify({ installSeen: true, installOff: true, railIntro: 1, notifyAsked: 1, testAsk: { n: 2, at: Date.now(), done: true }, favTab: "m", favMovies: Array.from({ length: 12 }, (_, i) => film(i)), favPeople: Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: "影人" + i })), ...seen }));
 });
 await c.route((u) => u.pathname.startsWith("/api/"), (r) => r.fulfill({ json: { ok: true } }));
