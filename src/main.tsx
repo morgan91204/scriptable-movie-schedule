@@ -166,7 +166,7 @@ type GridCell = { t: string; k: string };
 const GRID_N = 16, GRID_TOPIC_MAX = 8, GRID_LAST = "年度最後一部";
 const GRID_TOPICS = ["年度最佳", "最失望", "哭最慘", "笑最多", "看到睡著", "最被高估", "最被低估", "最想推坑", "戲院體驗最好", "最想重看", "配樂最好", "畫面最美", "看完最想討論", "最意外的驚喜", "最可怕", GRID_LAST];
 const GRID_MORE = ["年度第一部", "最感動", "最燒腦", "最療癒", "演技最好", "最佳反派", "最佳動畫", "最佳國片", "最佳紀錄片", "最佳續集", "最好的影展片", "最想帶爸媽看", "適合一個人看", "最想進去住", "結局最好", "最想看續集"];
-const SOCIAL_TAG = /^(reply|mention|follow|request|accepted|invite|meet|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
+const SOCIAL_TAG = /^(reply|mention|post|follow|request|accepted|invite|meet|social):/; // 社群那幾種推播（登入後由伺服器的通知清單負責，不重複列）
 const ARROW_UP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4.5 12.5H9V20h6v-7.5h4.5z"/></svg>';
 const ARROW_DOWN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 11.5H9V4h6v7.5h4.5z"/></svg>';
 const PLANE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3 3 10.2l7.4 3.1L21.5 3z"/><path d="m21.5 3-6.4 18-4.7-7.7"/></svg>';
@@ -7460,7 +7460,7 @@ class App {
     const actKey = (a: Activity) => `${a.kind}:${a.at}`;
     for (const a of acts) if (a.fresh && this.noticeFresh.indexOf(actKey(a)) < 0) this.noticeFresh.push(actKey(a));
     type Log = { at: number; title: string; body: string; tag: string; url: string };
-    let log: Log[] = p && p.log ? await p.log().catch(() => []) : [];
+    let log: Log[] = p && p.log ? await p.log(true).catch(() => []) : [];
     // 意見回饋的通知：那筆回覆後來被收回、或整則回饋被刪了，這則通知講的事就不存在了，從紀錄拿掉（讀不到自己的回饋時先不動）
     if (log.some((e) => e.tag.startsWith("fb:"))) {
       const mine = await loadMyFeedback(true).catch(() => null);
@@ -7510,7 +7510,7 @@ class App {
         {sy && !inn ? <Section><Item icon="👤" title={LOGIN()} subtitle="有人推、回覆你的貼文或追蹤你時，會列在這裡" accent onTap={() => sy.login()} /></Section> : null}
         {failed ? <Section><Note kind="warn" text={failed} /></Section> : null}
         {rows.length ? <>{part("新的", fresh)}{part("過去 7 天", recent)}{part("更早", older)}</> : failed ? null : <Section><Note text="還沒有通知。有人推、回覆你的貼文或追蹤你，或是收藏的電影、影人有新消息，都會出現在這裡。" /></Section>}
-        <Section hint="噓只顯示人數，不顯示是誰。電影、影展、公告這類推播只留這台裝置最近 30 天收到的（最多 50 則），存在裝置上。">
+        <Section hint="噓只顯示人數，不顯示是誰。電影、影展、公告這類推播只留這台裝置最近 30 天收到的（最多 50 則）。">
           {p ? <Item icon={st === "on" ? "🔔" : "🔕"} title="通知設定" right={st === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} /> : null}
           {kept ? <Item icon="🗑" title="清除這台的推播紀錄" chevron={false} onTap={async () => { await p.clearLog(); await this.ui.toast("已清除"); }} /> : null}
         </Section>

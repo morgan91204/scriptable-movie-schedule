@@ -1984,13 +1984,17 @@ if (nativePushPlugin()) {
       const title = String((n && n.title) || (d.aps && d.aps.alert && d.aps.alert.title) || ""), body = String((n && n.body) || (d.aps && d.aps.alert && d.aps.alert.body) || "");
       if (!title && !body) return;
       // 同一則會來兩次（收到時記一次、點了或補記時又一次）：一分鐘內內容一樣的只記一次。不能只看編號——同一種通知的編號相同，新的一則會蓋掉舊的
-      const k = id + "|" + title + "|" + body;
-      if (seen[k] && Date.now() - seen[k] < 60e3) return;
-      seen[k] = Date.now();
+      // 通知自己帶著時間的（iPhone 由伺服器放 at、Android 由 Notes.java 記）用時間認：同一則記幾次都是同一筆，內容一樣的好幾則也不會少記
+      const at = Number(d.at) || Number(n.at) || 0;
+      if (!at) {
+        const k = id + "|" + title + "|" + body;
+        if (seen[k] && Date.now() - seen[k] < 60e3) return;
+        seen[k] = Date.now();
+      }
       const db = await logDB();
       await new Promise<void>((ok) => {
         const tx = db.transaction("log", "readwrite"), st = tx.objectStore("log");
-        st.put({ at: Number(n.at) || Date.now(), title, body, tag: String(d.tag || ""), url: String(d.url || "/") });
+        st.put({ at: at || Date.now(), title, body, tag: String(d.tag || ""), url: String(d.url || "/") });
         const all = st.getAllKeys();
         all.onsuccess = () => { const keys = (all.result || []) as number[], old = Date.now() - 30 * 864e5; keys.forEach((k, i) => { if (k < old || i < keys.length - 50) st.delete(k); }); };
         tx.oncomplete = tx.onerror = tx.onabort = () => ok();
@@ -2007,6 +2011,25 @@ if (nativePushPlugin()) {
       if (list.length) await cap.removeAllDeliveredNotifications();
     } catch (_) {}
   };
+  // iPhone：App 沒開著時記不到，通知中心也只留同一種的最後一則。伺服器記著送過哪幾則、幾點送的，打開 App 時來補齊（web/push.js 的 noteTake）
+  const LOG_AT = "ms:push-log-at"; // 已經補到哪一則（伺服器的時間）
+  let pullAt = 0, pulling: Promise<void> | null = null;
+  const pull = (): Promise<void> => pulling || (pulling = (async () => {
+    const t = lsGet(APNS_TOKEN);
+    if (!okToken(t) || !lsGet(PUSH_FLAG)) return;
+    const r = await post("/api/push/log", { endpoint: APNS_AT + t, got: Number(lsGet(LOG_AT)) || 0 }).catch(() => null);
+    if (!r || !r.ok || !Array.isArray(r.list)) return;
+    pullAt = Date.now();
+    // 第一次補齊：舊版 App 已經用「打開的時間」記過的同一則拿掉，免得變成兩則
+    if (!lsGet(LOG_AT) && r.list.length) {
+      const ats = r.list.map((n: any) => n.at), old = await webPush.log();
+      await webPush.dropLog(old.filter((e) => ats.indexOf(e.at) < 0 && r.list.some((n: any) => n.at < e.at && n.tag === e.tag && n.title === e.title && n.body === e.body)).map((e) => e.at));
+    }
+    let top = 0;
+    for (const n of r.list) { await logPut({ title: n.title, body: n.body, at: n.at, data: { tag: n.tag, url: n.url } }); top = Math.max(top, Number(n.at) || 0); }
+    if (top) lsSet(LOG_AT, String(top));
+  })().catch(() => undefined).finally(() => { pulling = null; }));
+  const PULL_GAP = 10 * 60e3; // 開機、切回來時最多隔這麼久問一次（省請求）；打開通知頁一定問
   try {
     cap.addListener("registration", (t: any) => { const raw = String((t && t.value) || ""), v = DROID ? raw : raw.toLowerCase(); /* Google 的代號分大小寫 */ if (!okToken(v)) return; lsSet(APNS_TOKEN, v); const w = waiters; waiters = []; w.forEach((f) => f(v)); if (pushState === "on") sweep(); });
     cap.addListener("registrationError", () => { const w = waiters; waiters = []; w.forEach((f) => f("")); });
@@ -2014,7 +2037,7 @@ if (nativePushPlugin()) {
     // 點通知：照通知帶的網址開那一頁（跟網頁版點通知一樣，見 src/main.tsx 的 __openPush）
     cap.addListener("pushNotificationActionPerformed", (a: any) => {
       const n = (a && a.notification) || {}, d = n.data || {};
-      logPut(n);
+      if (DROID) sweep(); else logPut(n); // Android：原生那一端收到時就記了（帶著收到的時間），這裡再記會變成點的時間
       // App 剛被通知叫起來、還沒開好：先記著，開好後由 src/main.tsx 接手（__pushPending）
       const f = (window as any).__openPush;
       if (typeof f === "function") f(String(d.url || "/"), String(d.tag || "")); else (window as any).__pushPending = { url: String(d.url || "/"), tag: String(d.tag || "") };
@@ -2075,7 +2098,12 @@ if (nativePushPlugin()) {
       lsSet(PUSH_FLAG, ""); lsSet(PUSH_SENT, ""); lsSet(APNS_TOKEN, ""); pushLost = false;
       return (pushState = "off");
     },
-    log: async () => { if (DROID) await sweep(); return webPush.log(); }, // Android：App 開著時收到的也先記在原生那一端，看紀錄時一起補
+    // 看紀錄前先補齊：Android 收到的都記在原生那一端，iPhone 問伺服器。now = 通知頁（一定問，最多等 3 秒）
+    log: async (now?: boolean) => {
+      if (DROID) await sweep();
+      else if (now || Date.now() - pullAt > PULL_GAP) await Promise.race([pull(), new Promise((ok) => setTimeout(ok, 3000))]);
+      return webPush.log();
+    },
     dropLog: webPush.dropLog, clearLog: webPush.clearLog,
     async test(): Promise<boolean> {
       const t = lsGet(APNS_TOKEN);

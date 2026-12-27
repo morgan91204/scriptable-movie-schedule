@@ -4,6 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-27",
+    date: "2026/12/27",
+    items: [
+      { kind: "better", text: "修正：iPhone App 的通知頁會漏掉沒點開的通知，時間也會變成打開 App 的時間。現在每一則都會列出來，時間是送出的時間" },
+      { kind: "better", text: "修正：Android App 的通知頁有時會少列內容相同的通知；點了通知進來，時間也會變成點的時間" },
+    ],
+  },
+  {
     id: "2026-12-26c",
     date: "2026/12/26",
     items: [

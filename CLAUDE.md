@@ -254,6 +254,7 @@
   - 海報、類別、片長、評分問 App 同一套資料層。網址不變：即將上映 → 上映中 → 已下檔都是同一頁；即將上映的片不見了（改期）標 `noindex`。新增這種頁面要進 `/sitemap-pages.xml`。
   - 分享連結（`/s?…`）的正式網址（canonical）指到那部片、那間影城的頁面。從這裡按進 App 的網址帶 `sp=1`，計次 `spage`。
 - 收藏的影人有新片通知（使用者定的，2026-12-24）：一位影人的一部片最多兩次——有新片消息（第一次排進即將上映或有場次）、上映時；已經收藏或待看的片上映時只發電影的通知。只算導演、監製、編劇、演員表前 10 位，用 TMDB 人物編號認人；老片重映不算；剛收藏時已經有的片不補發。名單由 `tools/notify.mjs` 的 `ppl` 產生，規則在 `web/push.js` 的 `peoplePlan`／`peopleNote`（測試 `test/people-push.mjs`）。
+- 通知頁的紀錄存在各台裝置（2026-12-27）：網頁版由 `sw.js`、Android App 由 `Notes.java` 在收到當下記；iPhone App 沒打開時記不到、通知中心同一種又只留最後一則，所以由伺服器記（`web/push.js` 的 `deliver`，`nl:…`，最多 50 則、30 天，App 拿到就刪），App 打開時補齊（`web/shim.ts` 的 `pull`）。送推播一律經過 `deliver`，不要直接呼叫 `send`；每一則用送出的時間（`at`）認，不可以用打開 App 的時間。社群通知的種類 `SOCIAL_TAG` 在 `src/main.tsx`、`web/push.js` 各一份。測試 `test/note-log.mjs`。
 - 推播夜間不發（使用者定的規範）：台灣時間 23:00–08:00 不送收藏、每週、影展、站長公告這類通知，留到早上 8 點以後再送；有人回覆、追蹤這類直接找他的社群通知照常即時送；開了鈴鐺的片友發新貼文不算，夜間先記著、早上再送（`socialPush` 的 `post`）。時段寫在 `web/push.js` 的 `NIGHT_FROM`／`NIGHT_TO`（`run()`、`broadcastStep()` 都要問 `isNight`），每週新片星期四 `DIGEST_HOUR`（9 點）以後才發；新增通知種類也照這個規則。只寄給自己的測試通知不受限。
 - 套用電影編號也可以從 GitHub 的「短評管理」跑（`ident-check` 先預覽、`ident-apply` 套用；`tools/ident-set.mjs`；使用者同意的，2026-12-25）：寫入的內容跟管理員在「資料有誤」套用一樣，片名、日期要跟票房資料一字不差，有一筆不對就整批不套用。
 - 排程：資料流程（場次與電影資料、票房、歷年評分、備份）由網頁伺服器在整點啟動（`web/worker.js` 的 `scheduled`）；GitHub 自己的排程實際上常整天不跑，只當備援。各排程的狀況看 `/api/data-status`（設定頁「資料更新狀況」、管理員專區「排程狀況」），新增排程時把它加進 `STATUS_FLOWS`（`web/worker.js`）和 `DATA_FLOWS`（`src/flows.ts`）。
