@@ -93,6 +93,20 @@ export function pickWhere(f: PickFilm): string[] {
     f.free.length ? `${names(f.free)} 免費看` : "",
   ].filter(Boolean);
 }
+/** 待看清單的「串流平台」篩選：選的平台裡，為什麼符合（「Netflix 訂閱就能看」）。空的 = 不符合 */
+export function streamWhy(f: PickFilm, at: string[]): string {
+  const on = f.sub.filter((c) => at.indexOf(c) >= 0), free = f.free.filter((c) => at.indexOf(c) >= 0);
+  return pickWhere({ ...f, cinemas: 0, fest: "", sub: on, free }).join("、");
+}
+/** 清單裡有片的平台各幾部（影城不算）；已經選的就算變成 0 部也列著，才取消得掉 */
+export const streamCount = (films: PickFilm[], at: string[]): { id: string; label: string; n: number }[] =>
+  PICK_PLACES.filter(([c]) => c !== "tw").map(([id, label]) => ({ id, label, n: films.filter((f) => streamWhy(f, [id])).length })).filter((x) => x.n || at.indexOf(x.id) >= 0);
+/** 平台資料讀不到的說明；all = 一部都沒讀到。影城場次讀不到跟這個篩選無關，不寫 */
+export function streamFail(d: PickSet): { all: boolean; text: string } {
+  const n = d.films.filter((f) => f.ask).length, all = n > 0 && !d.films.some((f) => f.id && !f.ask);
+  const say = [n ? `${n} 部片的平台上架資料` : "", d.twFail ? "Hami Video、friDay 影音、LiTV 的片單" : ""].filter(Boolean).join("、");
+  return { all, text: all ? "資料暫時讀不到，請稍後再試。" : say ? `讀不到 ${say}，先列讀到的。` : "" };
+}
 /** 影展片今天還有沒有沒開演的場次（影展記的是實際日期；半夜也算今天的） */
 export const festToday = (sessions: { film: string; date: string; time: string }[], film: string, day = todayTPE()): boolean =>
   sessions.some((s) => s.film === film && (s.date === day || (s.date === addDays(day, 1) && s.time < "05:00")) && tpeDate(s.date, s.time).getTime() > Date.now());

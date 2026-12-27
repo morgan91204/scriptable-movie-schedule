@@ -64,9 +64,11 @@ export async function demo(film = "") {
   const watch = films.slice(1, 9).map((t, i) => ({ key: key(t), title: t, fid: id(t), at: now - i * H }));
   return { films, social, watch, shows, id };
 }
+/** 片很多的待看清單：在演的 3 部，加上 15 部沒有場次的老片 */
+export const manyWatch = (d) => [...d.watch.slice(0, 3), ...[["奇愛博士：我如何學會停止恐懼並愛上炸彈", "tt0057012"], ["星際效應", "tt0816692"], ["寄生上流", "tt6751668"], ["花樣年華", "tt0118694"], ["牯嶺街少年殺人事件", "tt0101985"], ["媽的多重宇宙", "tt6710474"], ["從前，有個好萊塢", "tt7131622"], ["燃燒女子的畫像", "tt8613070"], ["鐵達尼號", "tt0120338"], ["世界上最爛的人", "tt10370710"], ["陽光普照", "tt9900782"], ["重慶森林", "tt0109424"], ["瘋狂麥斯：憤怒道", "tt1392190"], ["幸福綠皮書", "tt6966692"], ["你的名字", "tt5311514"]].map(([t, fid], i) => ({ key: key(t), title: t, fid, at: now - (20 + i) * H }))];
 export const settings = (d, more = {}) => ({
   favorites: ["vscinemas-xinyi", "vscinemas-jingzhan", "eslite", "showtimes-xinxin", "spot-hs"], ads: 10, homeRail: "hot", railIntro: now, watch: d.watch, favMovies: d.watch.slice(0, 6), favTab: "m", installSeen: true, installOff: true, notifyAsked: 1, notifyNudgeOff: true, logSeen: "9999", noticeSeen: now,
-  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "pickNow", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time"].map((k) => [k + "TourSeen", 1])), ...more,
+  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "pick", "pickNow", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time", "wfilt"].map((k) => [k + "TourSeen", 1])), ...more,
 });
 /** 開一頁：inn = 用示範帳號登入 */
 export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {

@@ -28,6 +28,9 @@ eq("選心情：連映場不列、類別對不上的另外算", F({ mood: ["thri
 eq("放寬：只列放寬後有片的", P.pickRelax(L, { at: ["pt"], max: 90, mood: ["laugh"] }).map((x) => [x.key, x.n]), [["max", 1]]);
 eq("條件寫成一行", [P.pickSay({ at: ["nf", "tw"], max: 120, mood: ["laugh"] }), P.pickSay({ at: [], max: 0, mood: [] })], ["影城、Netflix・2 小時內・想大笑", "不限條件"]);
 eq("在哪裡看", P.pickWhere(film({ cinemas: 5, sub: ["dp", "nf"], free: ["pt"] })), ["今天 5 間影城有場次", "Netflix、Disney+ 訂閱就能看", "公視+ 免費看"]);
+const wf = [film({ id: "tt1", sub: ["nf"] }), film({ id: "tt2", sub: ["dp"], free: ["pt"], cinemas: 3 }), film({ id: "tt3" })];
+eq("待看清單的平台篩選：為什麼符合、各平台幾部（影城不算、選了的 0 部也列）", [wf.map((f) => P.streamWhy(f, ["nf", "pt"])), P.streamCount(wf, ["hb"]).map((x) => x.id + x.n)], [["Netflix 訂閱就能看", "公視+ 免費看", ""], ["nf1", "dp1", "hb0", "pt1"]]);
+eq("平台讀不到：全部、少數、沒有", [[1, 1], [1, 0], [0, 0]].map((l) => P.streamFail({ films: l.map((x, i) => film({ id: "tt" + i, ask: x ? "fail" : "" })), twFail: false, showsFail: true })).map((x) => [x.all, x.text]), [[true, "資料暫時讀不到，請稍後再試。"], [false, "讀不到 1 部片的平台上架資料，先列讀到的。"], [false, ""]]);
 eq("換一部的順序：每一部剛好一次", P.shuffled([1, 2, 3, 4, 5]).sort().join(), "1,2,3,4,5");
 eq("本土平台的名稱都對得到代號", P.streamsLocal({ updated: 1, hami: { 1: [1, "s"] }, fri: { 1: [2, "s"] }, litv: { 1: ["V3", "f"] } }, 1).map((x) => (P.PICK_PLACES.find((p) => p[1] === x.name) || [])[0]), ["hm", "fr", "lt"]);
 const real = Date.now, at = (t) => { Date.now = () => new Date(t).getTime(); };
