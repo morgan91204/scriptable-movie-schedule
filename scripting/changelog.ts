@@ -11,6 +11,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "修正：Android App 的通知頁有時會少列內容相同的通知；點了通知進來，時間也會變成點的時間" },
       { kind: "better", text: "修正：左右滑的卡片（你可能想追蹤、個人頁的收藏和特典、相關電影）點進去再返回，會留在原本滑到的位置，不再跳回最左邊" },
       { kind: "better", text: "首頁、設定、通知設定拿掉多餘的說明文字，一頁看得到更多項目" },
+      { kind: "better", text: "檢舉照片會先問一次才送出，不怕誤按" },
     ],
   },
   {

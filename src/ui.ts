@@ -182,6 +182,7 @@ html.ntab:not(.ntab-web) .tabbar{opacity:0;-webkit-backdrop-filter:none;backdrop
 .sv-t{margin:8px 0}.sv-k{margin-top:10px}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);letter-spacing:.3px}
 .group{background:var(--card);border-radius:var(--r-card);overflow:hidden}
+.content>.hint:first-child{margin-top:var(--gap-s)} /* 整頁的說明放在第一張卡片之前 */
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .hint a{color:var(--accent);text-decoration:none}
 .hlink{color:var(--accent);text-decoration:underline;text-underline-offset:2px}

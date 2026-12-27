@@ -1910,7 +1910,7 @@ class App {
     if (!sy) return "";
     if (!sy.on())
       return (
-        <Section title="帳號" hint="不登入也能照常使用。登入即表示同意服務條款（在下面的「關於片刻」）。">
+        <Section title="帳號" hint="登入後可以同步收藏、記錄看過的片、追蹤片友；不登入也能查場次。登入即表示同意服務條款（在下面的「關於片刻」）。">
           <Item icon="👤" title={LOGIN()} accent onTap={() => sy.login()} />
         </Section>
       );
@@ -1925,7 +1925,7 @@ class App {
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
     const todoN = this.adminTodoN();
     // 個人檔案的那一列拿掉了：設定是從個人頁右上角進來的，不用再點回個人頁（使用者定的）。這裡只留帳號的開關和同步
-    // 上面「帳號」只放登入的 Google 帳號（同步與登出）；下面「隱私」放公開個人頁、推薦片友兩個開關
+    // 上面「帳號」只放登入的 Google 帳號（同步與登出）；下面「隱私」放公開個人頁、你可能想追蹤兩個開關
     const rows = this.privacyRows();
     const email = String((sy.email && sy.email()) || "");
     return (
@@ -1961,7 +1961,7 @@ class App {
     return (
       <>
         {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
-        {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="推薦片友給我" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
+        {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="顯示「你可能想追蹤」" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
         {u ? <Item icon="👤" title="少看的片友" onTap={() => { this.lessMem = null; this.go(() => this.lessView(), "讀取中…"); }} /> : null}
         {u ? <Item icon="🚫" title="封鎖名單" onTap={() => { this.blocksMem = null; this.go(() => this.blocksView(), "讀取中…"); }} /> : null}
         {u && !u.hidden && Date.now() - this.pubAsk < 60e3 ? this.dialog({
@@ -3143,6 +3143,7 @@ class App {
     if (!st) {
       return (
         <Page title="從 Letterboxd 匯入" onBack={back}>
+          <p class="hint">會匯入：評分（半顆星換成 1 分，五顆星 = 10 分，會算進片刻的平均）、觀影日期、影評（變成貼文，最多留 {LBX_NOTE_MAX} 字，可以逐筆決定要不要匯、有沒有雷）、待看清單（Watchlist）。片刻裡已經評過分的片不會被蓋掉。</p>
           <Section title="先到 Letterboxd 下載你的資料">
             <ol class="lb-steps">
               <li>用瀏覽器打開 letterboxd.com 並登入（App 裡沒有這個功能）。</li>
@@ -3156,7 +3157,6 @@ class App {
               <label class="btn primary lb-pick">選擇 Letterboxd 匯出的 zip 檔<input type="file" accept=".zip,.csv,application/zip,text/csv" multiple onFile={() => this.lbxStart()} /></label>
             </div>
           </Section>
-          <p class="hint">會匯入：評分（半顆星換成 1 分，五顆星 = 10 分，會算進片刻的平均）、觀影日期、影評（變成貼文，最多留 {LBX_NOTE_MAX} 字，可以逐筆決定要不要匯、有沒有雷）、待看清單（Watchlist）。片刻裡已經評過分的片不會被蓋掉。</p>
         </Page>
       );
     }
@@ -3933,7 +3933,7 @@ class App {
     const canInstall = !this.isStandalone() && !(globalThis as any).__installed;
     return (
       <Section title="你也可以用片刻" hint="片刻是查台灣電影場次、記錄看過電影的網站，不用下載，不登入也能查場次。">
-        <Item icon="🎞" title="建立自己的個人頁" onTap={() => sy.login()} />
+        <Item icon="🎞" title="登入，建立自己的個人頁" onTap={() => sy.login()} />
         <Item icon="🎬" title="查電影場次" onTap={() => this.switchTab("movies")} />
         {canInstall ? <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} /> : null}
       </Section>
@@ -4030,8 +4030,9 @@ class App {
     const list = this.lessMem || [];
     return (
       <Page title="少看的片友" subtitle={list.length ? `${list.length} 位片友` : undefined} onBack={() => this.back()}>
+        <p class="hint">「為你推薦」會少出現他們的貼文，「追蹤中」照舊。對方不會知道。</p>
         {failed ? <Note kind="warn" text={failed} /> : list.length ? (
-          <Section hint="「為你推薦」會少出現他們的貼文，「追蹤中」照舊。對方不會知道。">
+          <Section>
             {list.map((x) => (
               <div class="item">
                 <span class="us-main">{this.avatar(x)}<span class="us-two"><span class="us-name">{esc(x.name)}</span><span class="us-sub">{esc(noteDate(x.at))} 選的</span></span></span>
@@ -4051,8 +4052,9 @@ class App {
     const list = this.blocksMem || [];
     return (
       <Page title="封鎖名單" subtitle={list.length ? `${list.length} 位片友` : undefined} onBack={() => this.back()}>
+        <p class="hint">封鎖的片友看不到你的個人頁、不能追蹤或標記你；他們的貼文你也看不到。解除封鎖後不會自動恢復追蹤。</p>
         {failed ? <Note kind="warn" text={failed} /> : list.length ? (
-          <Section hint="封鎖的片友看不到你的個人頁、不能追蹤或標記你；他們的貼文你也看不到。解除封鎖後不會自動恢復追蹤。">
+          <Section>
             {list.map((x) => (
               <div class="item">
                 <span class="us-main">{this.avatar(x)}<span class="us-two"><span class="us-name">{esc(x.name)}</span><span class="us-sub">{esc(noteDate(x.at))} 封鎖</span></span></span>
@@ -4176,10 +4178,10 @@ class App {
       </span>
     );
     return (
-      <Page title="特典" subtitle={name || undefined} onBack={() => { close(); this.giftDelAsk = 0; this.back(); }} right={menu}>
+      <Page title="特典" subtitle={name || undefined} onBack={() => { close(); this.giftDelAsk = 0; this.photoRepAsk = ""; this.back(); }} right={menu}>
         <Section>
           <div class="gd">
-            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? <>{name ? "片友上傳的照片" : "自己上傳的照片"}{name && signedIn() ? <button type="button" class="gd-rep" onTap={async () => { try { await social("upload-report", { url: g.img }); await this.ui.toast("已檢舉，管理員會來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>{lucide("flag", 13, "lead")}檢舉</button> : null}</> : "電影配圖・圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
+            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? <>{name ? "片友上傳的照片" : "自己上傳的照片"}{name && signedIn() ? <button type="button" class="gd-rep" onTap={() => { this.photoRepAsk = g.img || ""; }}>{lucide("flag", 13, "lead")}檢舉</button> : null}</> : "電影配圖・圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
               : <figure><span class="gd-none" aria-hidden="true">{lucide(giftIcon(g.kind), 56)}</span><figcaption>沒有配圖</figcaption></figure>}
           </div>
         </Section>
@@ -4192,6 +4194,10 @@ class App {
           {g.cinema ? <Item kv title="領取影城" right={g.cinema} /> : null}
           {g.d ? <Item kv title="領取日期" right={this.dayWeek(g.d)} /> : null}
         </Section>
+        {name && g.img && this.photoRepAsk === g.img ? this.photoRepDlg(async () => {
+          this.photoRepAsk = "";
+          try { await social("upload-report", { url: g.img }); await this.ui.toast("已送出檢舉，會有人來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+        }) : null}
         {!name && this.giftDelAsk === g.id ? this.askDlg({ title: "刪除這件特典？", text: "刪掉後不能復原。觀影紀錄、評分和貼文不受影響。", ok: "刪除", onOk: del, onCancel: () => { this.giftDelAsk = 0; } }) : null}
       </Page>
     );
@@ -5574,7 +5580,7 @@ class App {
     };
     return (
       <section class="fsug" aria-label="你可能想追蹤">
-        <div class="fsug-hd"><b>你可能想追蹤</b><button class="nb-x" aria-label="不要再顯示" onTap={async () => { this.settings.feedSugOff = true; saveSettings(this.settings); await this.ui.toast("不再顯示，可以在設定頁的帳號打開"); }}><i class="xi" aria-hidden="true" /></button></div>
+        <div class="fsug-hd"><b>你可能想追蹤</b><button class="nb-x" aria-label="不要再顯示" onTap={async () => { this.settings.feedSugOff = true; saveSettings(this.settings); await this.ui.toast("不再顯示，可以在設定的「你可能想追蹤」打開"); }}><i class="xi" aria-hidden="true" /></button></div>
         <div class="fsug-row" data-k={"sug-" + r.sug![0].name /* 換了一批人才從頭開始；按追蹤後字會變，不能用內容當記號 */}>{list.map((u) => {
           const st = this.sugDone[u.name];
           return (
@@ -5670,13 +5676,19 @@ class App {
       </div>
     );
   }
+  photoRepAsk = ""; // 正在問「檢舉這張照片？」的那一張（網址）
+  /** 檢舉照片前先問一次：看大圖、特典詳情共用 */
+  photoRepDlg(onOk: () => Promise<void>): string {
+    return this.askDlg({ title: "檢舉這張照片？", text: "不適當或拍到正片畫面的照片可以檢舉，管理員會來看。", ok: "檢舉", onOk, onCancel: () => { this.photoRepAsk = ""; } });
+  }
   photoView(urls: string[], at: number, mine: boolean): string {
     const u = urls[at];
     const report = async () => {
+      this.photoRepAsk = "";
       try { await social("upload-report", { url: u }); await this.ui.toast("已送出檢舉，會有人來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
-      <Page title="照片" subtitle={urls.length > 1 ? `${at + 1} / ${urls.length}` : undefined} noTabs onBack={() => this.back()}>
+      <Page title="照片" subtitle={urls.length > 1 ? `${at + 1} / ${urls.length}` : undefined} noTabs onBack={() => { this.photoRepAsk = ""; this.back(); }}>
         <div class="ph-big"><img src={u} alt="" /></div>
         {urls.length > 1 ? (
           <div class="ph-nav">
@@ -5684,7 +5696,8 @@ class App {
             <button class={at < urls.length - 1 ? "" : "off"} onTap={() => { if (at < urls.length - 1) this.stack[this.stack.length - 1] = () => this.photoView(urls, at + 1, mine); }}>下一張</button>
           </div>
         ) : null}
-        {mine ? null : <Section><Item title="檢舉這張照片" chevron={false} onTap={report} /></Section>}
+        {mine ? null : <Section><Item title="檢舉這張照片" chevron={false} onTap={() => { this.photoRepAsk = u; }} /></Section>}
+        {!mine && this.photoRepAsk === u ? this.photoRepDlg(report) : null}
       </Page>
     );
   }
@@ -8604,7 +8617,7 @@ class App {
     if (!sy.on())
       return (
         <Section hint={this.syncNote || "登入後，收藏影城、收藏電影、收藏發行商和各項設定會存到你的帳號，在別的裝置或瀏覽器登入同一個帳號就會帶過來。伺服器只存帳號的識別碼（經過雜湊）和設定；你的 email 只留在這台裝置上顯示用，伺服器不存。不登入也能照常使用。"}>
-          <Item icon="🔄" title={LOGIN() + "來同步"} subtitle="例如讓主畫面的 App 和 Safari 用同一份收藏" accent onTap={() => sy.login()} />
+          <Item icon="🔄" title={LOGIN() + "來同步"} accent onTap={() => sy.login()} />
         </Section>
       );
     const email = String((sy.email && sy.email()) || "");
@@ -8734,7 +8747,7 @@ class App {
     if (state === "denied")
       return (
         <Section hint="到手機或瀏覽器的設定，把「片刻」的「通知」改成允許，再回來這裡開啟。">
-          <Item icon="🔕" title="通知被關掉了" subtitle="系統設定裡沒有允許「片刻」發通知" chevron={false} />
+          <Item icon="🔕" title="通知被關掉了" chevron={false} />
         </Section>
       );
     if (state !== "on")
@@ -8757,20 +8770,20 @@ class App {
     };
     const fmts = prefs.fmts || [], preDays = prefs.preDays || 3;
     // 名稱已經說清楚的不再加說明，只留使用者會需要知道的狀態
-    const noteOf = (id: NotifyKind) => ((id === "favc" || id === "cweek") && !this.settings.favorites.length ? "還沒有收藏影城" : "");
+    const endPick = notifyEndPick(prefs), noFav = !this.settings.favorites.length;
+    const noteOf = (id: NotifyKind) => (noFav && (id === "favc" || id === "cweek" || (id === "end" && prefs.end && endPick.fav && !endPick.cities.length)) ? "還沒有收藏影城" : "");
     const row = (k: (typeof NOTIFY_KINDS)[number]) => <Item sw={!!prefs[k.id]} title={k.label} subtitle={noteOf(k.id)} chevron={false} onTap={() => toggle(k.id)} />;
     const kind = (id: NotifyKind) => row(NOTIFY_KINDS.find((k) => k.id === id)!);
     // 快下檔的細項：剩下幾間以下、算哪些影城（全台／指定縣市，可複選／收藏影城）
     const max = prefs.endMax || 3;
-    const pick = notifyEndPick(prefs);
-    const picked = pick.cities;
+    const pick = endPick, picked = pick.cities;
     const pickSet = (fav: boolean, cs: string[]) => set({ endFav: fav, endCities: cs, endScope: undefined });
     if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
     const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99));
     return (
       <>
         {/* 一種通知一個開關；細項（幾天前、哪些廳、快下檔的條件）直接接在那個開關下面，開著才出現 */}
-        <Section title="社群" hint={`${signedIn() ? "" : "要先登入，這兩種才會發。"}開了鈴鐺的片友發新貼文也算在第一種；推、噓不通知。`}>
+        <Section title="社群" hint={`${signedIn() ? "" : "要先登入，這兩種才會發。"}「有人回覆」包含開了鈴鐺的片友發新貼文，「有人追蹤」包含追蹤要求和朋友從你的邀請加入。推、噓不通知。`}>
           {kind("reply")}
           {kind("follow")}
         </Section>
@@ -12107,7 +12120,7 @@ class App {
         {url ? <Button label={canShare ? (many ? "儲存或分享這一張" : "儲存或分享") : (many ? "下載這一張" : "下載圖片")} onTap={() => send(false)} /> : null}
         {url && many ? <Button label={`全部 ${specs.length} 張一起${canShare ? "儲存或分享" : "下載"}`} kind="secondary" onTap={() => send(true)} /> : null}
         <Section>
-          <Item icon="🚩" title="這間影城的票不是長這樣？" subtitle="回報票根樣式，之後補上這間的款式" onTap={() => { this.stubRep = { cinema: cinemaLabel(x.cinema), paper: "", dir: "", color: "", year: "", note: "", img: "", picked: "", busy: false, done: false }; this.go(() => this.stubReportView()); }} />
+          <Item icon="🚩" title="回報這間影城的票根樣式" onTap={() => { this.stubRep = { cinema: cinemaLabel(x.cinema), paper: "", dir: "", color: "", year: "", note: "", img: "", picked: "", busy: false, done: false }; this.go(() => this.stubReportView()); }} />
         </Section>
       </Page>
     );
@@ -13589,9 +13602,9 @@ class App {
               <Item thumb={cur?.poster ? { src: cur.poster, url: cur.poster } : undefined} icon={cur?.poster ? undefined : "🎬"} title={esc(title)} subtitle={esc(curLine || "目前沒有其他資料")} chevron={false} />
             </Section>
             <Section title="哪裡不對？" hint={admin ? "你是管理員，選好之後按「套用」會直接更新全站。" : "送出後由管理員確認，核可後全站都會更新。謝謝你幫忙。"}>
-              <Item icon="🖼" title={hasPoster ? "海報不是這部片" : "幫這部片補海報"} subtitle={hasPoster ? "例如貼成同名的另一部、或是舊版" : "找到這部片，用它的海報"} onTap={() => { goStep("film"); this.genreFocus = "poster"; }} />
-              <Item icon="⭐" title="評分、簡介、片長對到別部片" subtitle="IMDb、番茄、爆米花、劇情簡介或片長不對" onTap={() => { goStep("film"); this.genreFocus = "rate"; }} />
-              <Item icon="🏷" title={current.length ? "類別不對" : "幫這部片補類別"} subtitle={current.length ? "例如標成恐怖、其實是喜劇" : "勾選正確的類別"} onTap={() => goStep("genre")} />
+              <Item icon="🖼" title={hasPoster ? "海報不是這部片" : "幫這部片補海報"} onTap={() => { goStep("film"); this.genreFocus = "poster"; }} />
+              <Item icon="⭐" title="評分、簡介、片長對到別部片" onTap={() => { goStep("film"); this.genreFocus = "rate"; }} />
+              <Item icon="🏷" title={current.length ? "類別不對" : "幫這部片補類別"} onTap={() => goStep("genre")} />
               {admin && hasPoster ? <Item icon="🚫" title="拿掉目前的海報" subtitle="找不到正確的那一部、但目前的海報確定是別部片：先改顯示預設圖" chevron={false} onTap={async () => {
                 try { await this.sync().admin({ op: "poster-set", m: overWriteKey(title, release), p: "-" }); noteGenreOver(title, null, "-", undefined, release); await this.ui.toast("海報拿掉了"); finish(); }
                 catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
@@ -14857,7 +14870,7 @@ class App {
     };
     return (
       <Section title="你也可以">
-        <Item title="我也要揪人" subtitle="挑幾場，傳給你的朋友" onTap={() => { if (x.code) inviteHold(x.code); if (inAppName() && !signedIn()) join(); else { this.meetUndo(); this.meetStart(); } }} />
+        <Item title="我也要揪人" onTap={() => { if (x.code) inviteHold(x.code); if (inAppName() && !signedIn()) join(); else { this.meetUndo(); this.meetStart(); } }} />
         {x.me ? null : <Item title="記下看過的片" subtitle="登入後，哪天看、在哪看、跟誰看都留著" onTap={join} />}
       </Section>
     );
@@ -15106,7 +15119,7 @@ class App {
         <Search mag value={this.nowFilmQuery} placeholder="搜尋片名" onInput={(t) => { this.nowFilmQuery = t; }} />
         {q ? null : (
           <Section>
-            <Item check={!sel.length} title="不限" subtitle="影城有放的電影都找" chevron={false} onTap={() => { this.nowFilms = []; }} />
+            <Item check={!sel.length} title="不限" chevron={false} onTap={() => { this.nowFilms = []; }} />
           </Section>
         )}
         {shownSel.length ? <Section title={`已選 ${sel.length} 部`} hint={lastSec === "sel" ? HINT : undefined}>{shownSel.map(rowF)}</Section> : null}
@@ -15132,7 +15145,7 @@ class App {
         </Section>
         <Section title="我的影城" hint="收藏和指定的影城一定會找，不受下面的條件限制。">
           <Item check={sc.fav} title="收藏影城" right={n(this.settings.favorites.length)} chevron={false} onTap={() => this.setNowSc({ fav: !sc.fav })} />
-          <Item checkPad title="指定影城" subtitle="一間一間挑" right={picks.length ? `已挑 ${picks.length} 間` : "還沒挑"} onTap={() => this.go(() => this.nowPickView())} />
+          <Item checkPad title="指定影城" right={picks.length ? `已挑 ${picks.length} 間` : "還沒挑"} onTap={() => this.go(() => this.nowPickView())} />
         </Section>
         <Section title="連鎖" hint="都不勾就是不限連鎖；勾了會跟地區一起篩，例如「台中市＋威秀」只找台中的威秀。">
           {CHAINS.map((c) => <Item check={sc.chains.indexOf(c.name) >= 0} title={c.name} subtitle={c.note} right={n(chainN(c.name))} chevron={false} onTap={() => this.setNowSc({ chains: flip(sc.chains, c.name) })} />)}
@@ -15140,7 +15153,7 @@ class App {
         </Section>
         <Section title="地區" hint="全台、附近、縣市選一種；縣市可以選好幾個。影城越多、天數越多，會花比較久時間。開眼來源的影城通常只有今天的場次。">
           <Item check={sc.area === "all"} title="全台" right={n(this.cinemas.length)} chevron={false} onTap={() => this.setNowSc({ area: sc.area === "all" ? "" : "all", cities: [] })} />
-          <Item check={sc.area === "near"} title="附近 10 間" subtitle="依目前位置" chevron={false} onTap={() => this.setNowSc({ area: sc.area === "near" ? "" : "near", cities: [] })} />
+          <Item check={sc.area === "near"} title="附近 10 間" chevron={false} onTap={() => this.setNowSc({ area: sc.area === "near" ? "" : "near", cities: [] })} />
           {cities.map((c) => <Item check={!sc.area && sc.cities.indexOf(c) >= 0} title={c} right={n(this.cinemas.filter((x) => x.city === c).length)} chevron={false} onTap={() => this.setNowSc({ area: "", cities: flip(sc.area ? [] : sc.cities, c) })} />)}
         </Section>
       </Page>

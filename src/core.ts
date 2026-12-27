@@ -154,7 +154,7 @@ export const NOTIFY_KINDS: { id: NotifyKind; label: string; group: "fav" | "all"
   { id: "fmt", label: "特殊廳有場次時", group: "fav" },
   { id: "rate", label: "評分出爐時", group: "fav" },
   { id: "end", label: "快下檔時", group: "fav" },
-  { id: "fest", label: "影展開始時", group: "fav" },
+  { id: "fest", label: "收藏的影展開始時", group: "fav" },
   { id: "ppl", label: "收藏的影人有新片", group: "fav" },
   { id: "cweek", label: "收藏影城每週新片", group: "all" },
   { id: "week", label: "全台每週新片", group: "all" },
