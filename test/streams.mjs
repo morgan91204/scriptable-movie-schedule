@@ -1,0 +1,35 @@
+// 「哪裡可以線上看」伺服器那一端：整理 TMDB 的平台資料、一天內不重查、連不上用舊的（不上網，用記憶體裡的 SQLite）。執行：node test/streams.mjs
+import { DatabaseSync } from "node:sqlite";
+import * as S from "../web/social.js";
+let bad = 0;
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
+const db = new DatabaseSync(":memory:");
+const sql = { exec(q, ...a) { const st = db.prepare(q), rows = st.columns().length ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows, [Symbol.iterator]: () => rows[Symbol.iterator]() }; } };
+S.socialInit(sql);
+const calls = []; let down = false;
+const pv = (provider_name, display_priority, logo_path = "/a.png") => ({ provider_name, display_priority, logo_path });
+globalThis.fetch = async (u) => {
+  calls.push(String(u)); if (down) return new Response("x", { status: 500 });
+  const p = new URL(u).pathname;
+  if (p.endsWith("/find/tt1375666")) return Response.json({ movie_results: [{ id: 27205 }] });
+  if (p.includes("/find/")) return Response.json({ movie_results: [] });
+  if (p.endsWith("/movie/27205/watch/providers")) return Response.json({ results: { TW: { flatrate: [pv("Catchplay", 16), pv("Netflix", 0)], ads: [pv("LINE TV", 20, "javascript:x")], rent: [pv("Apple TV Store", 9), pv("Catchplay", 16)], buy: [pv("Apple TV Store", 9)] }, US: { flatrate: [pv("Hulu", 1)] } } });
+  if (p.endsWith("/movie/5/watch/providers")) return Response.json({ results: { US: {} } });
+  return new Response("{}", { status: 404 });
+};
+const env = { TMDB_TOKEN: "x" };
+const want = [["Netflix", "/a.png", "sub"], ["Apple TV Store", "/a.png", "rent", "buy"], ["Catchplay", "/a.png", "sub", "rent"], ["LINE TV", "", "free"]];
+eq("IMDb 編號 → TMDB 編號", await S.tmidOf(env, sql, "tt1375666"), 27205);
+eq("只留台灣的、照順序、同一家併成一筆、怪的圖示路徑不收", await S.filmStreams(env, sql, 27205), { tm: 27205, list: want });
+let n = calls.length; await S.tmidOf(env, sql, "tt1375666"); await S.filmStreams(env, sql, 27205);
+eq("一天內不重查", calls.length, n);
+eq("台灣沒有上架：空的", await S.filmStreams(env, sql, 5), { tm: 5, list: [] });
+eq("TMDB 沒有這部片：空的", await S.filmStreams(env, sql, 99), { tm: 99, list: [] });
+eq("TMDB 沒有這個編號", await S.tmidOf(env, sql, "tt0000001"), 0);
+n = calls.length; await S.tmidOf(env, sql, "tt0000001"); eq("沒有的編號 7 天內不重問", calls.length, n);
+db.exec("UPDATE genre_find SET at = at - 2 * 86400000 WHERE k = 'wp:27205'"); down = true;
+eq("TMDB 連不上：用舊的那一份", (await S.filmStreams(env, sql, 27205)).list, want);
+eq("連不上又沒有舊的：丟錯", await S.filmStreams(env, sql, 7).then(() => "", (e) => e.message), "tmdb 500");
+db.exec("UPDATE genre_find SET v = '3000' WHERE k LIKE '#20%'"); down = false;
+eq("超過每天的上限：不再問", await S.filmStreams(env, sql, 8).then(() => "", (e) => e.message), "busy");
+console.log(bad ? `\n${bad} 項不對` : "\n全部通過"); process.exit(bad ? 1 : 0);

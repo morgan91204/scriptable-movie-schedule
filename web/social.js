@@ -324,6 +324,55 @@ const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
 /** 這部片（IMDb 編號）在 TMDB 上的全部海報：中文、無字、英文排前面，最多 150 張。查過的記 7 天；每天全站最多查 GIFT_WALL_DAY 部新的 */
 /** 電影頁「相關電影」：這部片在 TMDB 屬於哪個系列、系列裡有哪幾部（片名、年份、海報、IMDb 編號）。用到才查、查了存起來：
  *  一部片屬於哪個系列存 30 天，系列的內容存 7 天（新的一集公布後一週內會跟上）。沒有系列回傳 null。一天最多向 TMDB 查 REL_DAY 部片 */
+/** 問 TMDB 一次（算進每天的上限）。出錯丟 no tmdb／busy／tmdb … */
+async function tmAsk(env, sql, path) {
+  const token = String(env.TMDB_TOKEN || "").trim();
+  if (!token) throw new Error("no tmdb");
+  const day = "#" + new Date().toISOString().slice(0, 10), n = Number((sql.exec("SELECT v FROM genre_find WHERE k = ?", day).toArray()[0] || {}).v) || 0;
+  if (n >= GENRE_FIND_DAY) throw new Error("busy");
+  findPut(sql, day, String(n + 1));
+  const base = env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
+  const r = await fetch(base + path + (v3 ? (path.includes("?") ? "&" : "?") + "api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("tmdb " + r.status);
+  return r.json();
+}
+const findPut = (sql, k, v) => sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, v, Date.now());
+const tmErr = (e) => { const m = String((e && e.message) || e); return m === "no tmdb" ? json({ error: m }, 503) : m === "busy" ? json({ error: "too many" }, 429) : json({ error: "tmdb failed" }, 502); };
+/** IMDb 編號 → TMDB 電影編號（0 = TMDB 沒有，7 天後再問）。用到才查、查了才存，跟片長共用同一份對照（tmid:…） */
+export async function tmidOf(env, sql, imdb) {
+  const get = (k) => sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
+  const had = Number((get("tmid:" + imdb) || {}).v) || 0;
+  if (had) return had;
+  const miss = get("tmno:" + imdb);
+  if (miss && Date.now() - miss.at < 7 * 864e5) return 0;
+  const mv = (((await tmAsk(env, sql, "/find/" + imdb + "?external_source=imdb_id")) || {}).movie_results || [])[0];
+  const id = mv && Number.isInteger(mv.id) ? mv.id : 0;
+  findPut(sql, (id ? "tmid:" : "tmno:") + imdb, String(id));
+  return id;
+}
+/** 台灣的串流平台：{ tm, list: [[平台, 圖示路徑, 方式…]] }，方式是 sub 訂閱、free 免費、rent 租借、buy 購買。TMDB 一時連不上就用舊的那一份 */
+export async function filmStreams(env, sql, tm) {
+  if (!tm) return { tm: 0, list: [] };
+  const k = "wp:" + tm, old = sql.exec("SELECT v, at FROM genre_find WHERE k = ?", k).toArray()[0];
+  if (old && Date.now() - old.at < 864e5) return { tm, list: JSON.parse(old.v) };
+  let tw;
+  try { const d = await tmAsk(env, sql, "/movie/" + tm + "/watch/providers"); tw = (d && d.results && d.results.TW) || {}; }
+  catch (e) { if (old) return { tm, list: JSON.parse(old.v) }; throw e; }
+  const by = new Map();
+  for (const [src, how] of [["flatrate", "sub"], ["free", "free"], ["ads", "free"], ["rent", "rent"], ["buy", "buy"]]) {
+    for (const x of Array.isArray(tw[src]) ? tw[src] : []) {
+      const name = String((x && x.provider_name) || "").trim().slice(0, 40);
+      if (!name) continue;
+      const o = by.get(name) || { p: /^\/[\w.-]+$/.test(x.logo_path || "") ? x.logo_path : "", n: Number(x.display_priority) || 0, h: [] };
+      if (!o.h.includes(how)) o.h.push(how);
+      by.set(name, o);
+    }
+  }
+  const list = [...by].sort((a, b) => a[1].n - b[1].n).slice(0, 30).map(([name, o]) => [name, o.p, ...o.h]);
+  findPut(sql, k, JSON.stringify(list));
+  return { tm, list };
+}
 const REL_DAY = 3000;
 async function filmRelated(env, sql, token, imdb) {
   const put = (k, v) => sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", k, v, Date.now());
@@ -1353,27 +1402,18 @@ export async function social(hub, path, b) {
     return json({ ok: true, list });
   }
   if (op === "film-tmid") {
-    // 這個 IMDb 編號在 TMDB 是哪一部（給「哪些串流可以看」的連結用）：用到才查、查了才存，跟片長共用同一份對照（tmid:…）
+    // 這個 IMDb 編號在 TMDB 是哪一部（舊版 App 的「哪些串流可以看」連結用）
     const imdb = String(b.imdb || "");
     if (!/^tt\d{6,10}$/.test(imdb)) return json({ error: "bad request" }, 400);
-    let id = Number((one(sql, "SELECT v FROM genre_find WHERE k = ?", "tmid:" + imdb) || {}).v) || 0;
-    if (id) return json({ ok: true, tmdb: id });
-    const miss = one(sql, "SELECT at FROM genre_find WHERE k = ?", "tmno:" + imdb);
-    if (miss && Date.now() - miss.at < 7 * 864e5) return json({ ok: true, tmdb: 0 }); // 查過、TMDB 沒有這個編號：7 天後再問
-    const token = String(hub.env.TMDB_TOKEN || "").trim();
-    if (!token) return json({ error: "no tmdb" }, 503);
-    try {
-      const day = new Date().toISOString().slice(0, 10), used = one(sql, "SELECT v FROM genre_find WHERE k = ?", "#" + day), n = used ? Number(used.v) || 0 : 0;
-      if (n >= GENRE_FIND_DAY) return json({ error: "too many" }, 429);
-      sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", "#" + day, String(n + 1), Date.now());
-      const base = hub.env.TMDB_BASE || "https://api.themoviedb.org/3", v3 = /^[0-9a-f]{32}$/i.test(token);
-      const r = await fetch(base + "/find/" + imdb + "?external_source=imdb_id" + (v3 ? "&api_key=" + token : ""), { headers: { accept: "application/json", ...(v3 ? {} : { authorization: "Bearer " + token }) } });
-      if (!r.ok) throw new Error("tmdb " + r.status);
-      const mv = ((await r.json()).movie_results || [])[0];
-      id = mv && Number.isInteger(mv.id) ? mv.id : 0;
-      sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at", (id ? "tmid:" : "tmno:") + imdb, String(id), Date.now());
-      return json({ ok: true, tmdb: id });
-    } catch (_) { return json({ error: "tmdb failed" }, 502); }
+    try { return json({ ok: true, tmdb: await tmidOf(hub.env, sql, imdb) }); }
+    catch (e) { return tmErr(e); }
+  }
+  if (op === "film-streams") {
+    // 這部片在台灣哪些串流看得到（TMDB 的 watch/providers，來源是 JustWatch）：不用登入，只照電影編號查，一天內不重查
+    const imdb = String(b.imdb || ""), tm = Number(b.tm) || 0;
+    if (!(Number.isInteger(tm) && tm > 0 && tm < 1e9) && !/^tt\d{6,10}$/.test(imdb)) return json({ error: "bad request" }, 400);
+    try { return json({ ok: true, ...(await filmStreams(hub.env, sql, tm > 0 ? tm : await tmidOf(hub.env, sql, imdb))) }); }
+    catch (e) { return tmErr(e); }
   }
   if (op === "genre-tt") {
     // 修正資料：從 IMDb 找到的那一部，TMDB 上是不是也有（同一個 IMDb 編號）。有的話讓人選「照 TMDB」或「只用 IMDb」。
