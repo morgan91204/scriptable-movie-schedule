@@ -85,7 +85,7 @@ footer a{margin-right:14px}
 <li><strong>預告</strong>：開眼電影網頁面上的預告，或 YouTube 上標題對得上台灣片名的影片；沒有把握時只提供搜尋連結。</li>
 <li><strong>每週海報特典</strong>：只放 Threads 上特典整理文章的連結，點了前往原文；不複製作者的內容或圖片。</li>
 <li><strong>影廳座位建議</strong>（試用）：Wei Lee〈電影院座位個人喜好〉，依 CC BY-SA 4.0 使用。</li>
-<li><strong>哪些串流看得到</strong>：台灣各平台的上架資料由 <a href="https://www.justwatch.com/">JustWatch</a> 提供（透過 TMDB），Hami Video、friDay 影音、LiTV 來自官網公開的片單（只整理有沒有上架和付費方式）；可能有延遲，也沒有收所有平台；其他國家的平台只提供前往 Streamap 的連結。</li>
+<li><strong>哪些串流看得到</strong>：台灣各平台的上架資料由 <a href="https://www.justwatch.com/">JustWatch</a> 提供（透過 TMDB），Hami Video、friDay 影音、LiTV 來自官網公開的片單（只整理有沒有上架和付費方式）；可能有延遲，也沒有收所有平台；其他國家的平台只提供前往 Streamap 的連結。Netflix、Disney+、Apple TV、MUBI 的連結來自維基數據（Wikidata）的對照表。</li>
 <li><strong>特典的配圖</strong>：TMDB 上那部片的海報與背景圖，或使用者自己拍的照片（只當那筆特典的圖，不會變成電影海報）。</li>
 </ul>
 <div class="tmdb"><a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="/tmdb.svg" alt="TMDB（The Movie Database）" width="113" height="15"></a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.<br>本產品使用 TMDB 的 API，但並未經 TMDB 認可或認證。</p></div>

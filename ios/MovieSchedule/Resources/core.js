@@ -521,6 +521,7 @@
     sourceRelease: () => sourceRelease,
     splitMono: () => splitMono,
     spoilNote: () => spoilNote,
+    streamUrl: () => streamUrl,
     streamsLocal: () => streamsLocal,
     stripEventWords: () => stripEventWords,
     stripFormatWords: () => stripFormatWords,
@@ -7388,15 +7389,32 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return x && how.length && /^\w+$/.test(String(x[0])) ? [{ name, logo: "", how, url: url(String(x[0])) }] : [];
     });
   }
+  function streamUrl(name, tm, title, ids) {
+    const id = (k) => {
+      const o = ids && ids[k], v = o && Object.prototype.hasOwnProperty.call(o, String(tm)) ? String(o[String(tm)]) : "";
+      return /^[\w.-]+$/.test(v) ? v : "";
+    };
+    const q = encodeURIComponent(baseTitle(stripEventWords(origTitle(title))));
+    if (name === "Netflix") return id("n") ? `https://www.netflix.com/title/${id("n")}` : `https://www.netflix.com/search?q=${q}`;
+    if (name === "Disney+" && id("d")) return id("d").startsWith("entity-") ? `https://www.disneyplus.com/browse/${id("d")}` : `https://www.disneyplus.com/movies/wd/${id("d")}`;
+    if ((name === "Apple TV" || name === "Apple TV+") && id("a")) return `https://tv.apple.com/tw/movie/${id("a")}`;
+    if (name === "MUBI" && id("m")) return `https://mubi.com/films/${id("m")}`;
+    if (name === "Prime Video") return `https://www.primevideo.com/search?phrase=${q}`;
+    return `https://www.themoviedb.org/movie/${tm}/watch?locale=TW`;
+  }
   async function filmStreams(title, release, fid = "") {
     const cf = catalogHit(title, release), tt = cf ? cf.id : /^tt\d{6,10}$/.test(fid) ? fid : await filmImdbId(title, release);
     const ask = cf && cf.tmdb ? { tm: cf.tmdb } : /^tt\d{6,10}$/.test(tt) ? { imdb: tt } : null;
     if (!ask) return null;
-    const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadStreamsTw()]);
+    const [r, tw, ids] = await Promise.all([
+      socialCall("film-streams", ask),
+      loadStreamsTw(),
+      Promise.race([loadServed("stream-ids", FESTIVAL_URL.replace(/festival\.json$/, "stream-ids.json"), 24 * 400, (x) => !!x.n && !!x.a).catch(() => null), delay(4e3).then(() => null)])
+    ]);
     if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("streams " + r.status);
     const tm = Number(r.data.tm) || 0;
     if (!tm) return null;
-    const list = r.data.list.map(([name, logo, ...how]) => ({ name: STREAM_NAME[name] || name, logo, how }));
+    const list = r.data.list.map(([name, logo, ...how]) => ({ name: STREAM_NAME[name] || name, logo, how, url: streamUrl(STREAM_NAME[name] || name, tm, title, ids) }));
     return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
   }
   var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "背景圖（橫的）" }];
@@ -8876,7 +8894,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1234",
+    version: "2026.12.27-1259",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

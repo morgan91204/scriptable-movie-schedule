@@ -69,7 +69,8 @@
   - 國際和部分台灣平台：TMDB（來源是 JustWatch，畫面和關於頁一定要標明），伺服器用到才查、存一天（`web/social.js` 的 `filmStreams`）。JustWatch 本身不直接讀。
   - Hami Video、friDay 影音、LiTV：資料流程讀公開的頁面（`tools/streams.mjs`，在 `meta.yml`；`streams-tw.json`，App 開面板才讀；進度在 `streams-at.json`，App 不讀）。使用者同意不等對方回覆先做：只存有沒有上架、付費方式、片號，不存簡介、圖片、價格；一次一頁、間隔 1 秒；被擋（403、429）那一輪就停、不繞過；對方要求停就停。超過三天讀不到的平台整個不顯示。
   - 認片寧缺勿錯：片名鍵完全相同，再比片長（Hami，差 5 分鐘內）或年份＋片長（friDay、LiTV），對到兩部以上就放棄，黑白版不收。目前只涵蓋歷年評分裡的片。Hami 的價格 0 = 影劇館⁺（訂閱）、有價格 = 單次付費；friDay 看單片頁的「適用方案」；LiTV 看單片頁，標免費的以免費為準（訂閱欄位照樣寫 SVOD），過了下架日的不列。三家的條款都寫未經同意不得使用、不得商用：要加廣告之前先重新評估、取得同意。
-  - 條款明文禁止擷取或自動讀取的（MyVideo、Giloo、愛奇藝）、擋連線的（動畫瘋、KKTV、Google Play）沒有對方同意不做；試讀結果在 `docs/streams-plan.md`。
+  - 每一列都可以點（使用者要的，2026-12-27），開哪裡一律問 `streamUrl`（`src/core.ts`）：有片號的直接開那部片（手機裝了那家的 App 由系統開 App）→ Netflix、Prime Video 帶片名搜尋 → 其他開 TMDB 的播放頁。Netflix、Disney+、Apple TV、MUBI 的片號是 `stream-ids.json`（`tools/stream-ids.mjs`，在 `meta.yml`，一天一次），只從維基數據照 IMDb 編號查，不猜片名、不讀那些平台的網站；同一家查到兩個不同片號就不用。
+  - 條款明文禁止擷取或自動讀取的（MyVideo、Giloo、愛奇藝、CATCHPLAY+）、擋連線的（動畫瘋、KKTV、Google Play）沒有對方同意不做；試讀結果在 `docs/streams-plan.md`。
   - 測試 `test/streams.mjs`。
 - **番茄、爆米花也跟著編號走。** 資料流程先用維基數據的對照表（IMDb 編號 → 爛番茄頁）找頁面，那一頁有分數就用它；沒有對照或那一頁沒分數才退回用英文片名＋年份找。
 - **比對寧缺勿錯：同名但上映年差超過一年的是另一部片。** 管理員的認定帶上映年（`ry`），App 端 `overApplies`、資料流程 `identOf`、片名寬鬆比對（`looseSameFilm`）、手機補找都要比；比台灣上映年還晚一年以上才推出的片一律不採用；兩筆一樣有把握就放棄。寧可顯示「-」也不要配到別部片。

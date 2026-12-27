@@ -47,3 +47,9 @@
 ## 上線
 2026-12-27 上線（TMDB、Hami、friDay）。上線後看「更新電影資料」的紀錄裡 Hami、friDay 那一行有沒有讀到（GitHub 的機房可能被擋）。
 第一輪結果：Hami 2,921 部；friDay 對到 37 部，之後每小時補。GitHub 沒有被擋。這一步花 4 分鐘（其中 Hami 一天只有一次）。
+
+## 點平台直接開那部片（2026-12-27）
+- 片號來自維基數據（6,096 部查到 Netflix 1,531、Disney+ 227、Apple TV 3,291、MUBI 1,850）。台灣有上架的片裡涵蓋：Netflix 64%、Apple TV 65%、Disney+ 54%、MUBI 83%；HBO Max、Prime Video 太少，不用。
+- 「連結直接開 App」的登記（`apple-app-site-association`、`assetlinks.json`）：Netflix `/title/*`、`/search`，Prime Video `/search`，Disney+ `/browse/*`、`/movies/*`，MUBI `/films/*`，LiTV `/movie/*` 兩種系統都有；Apple TV 是系統 App；Hami、friDay 沒有登記，開網頁。
+- 搜尋頁帶不了片名的：Apple TV、LINE TV、公視+（實際打開看過）；HBO Max、Disney+ 沒登入打不開。這些沒有片號時開 TMDB 的播放頁。
+- CATCHPLAY+：使用條款 1(f) 明文禁止 robot、spider、scraper 和其他自動方式，不讀它的片單。

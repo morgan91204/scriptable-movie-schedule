@@ -6428,7 +6428,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "stream" | "pick" | "pickgo" | "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
+export function useEvent(e: "stream" | "streamgo" | "pick" | "pickgo" | "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
@@ -6768,8 +6768,8 @@ export async function filmImdbId(title: string, release?: string): Promise<strin
   const r = await Promise.race([movieRatings(title, undefined, undefined, release).catch(() => null), delay(8000).then(() => null)]);
   return ((r && r.imdb && r.imdb.url.match(/tt\d{6,10}/)) || [])[0] || "";
 }
-/** 一個串流平台：名稱、圖示（TMDB 路徑，本土平台沒有）、怎麼看（sub 訂閱、free 免費、rent 租借、buy 購買）；url = 這部片在平台上的那一頁 */
-export interface StreamAt { name: string; logo: string; how: string[]; url?: string }
+/** 一個串流平台：名稱、圖示（TMDB 路徑，本土平台沒有）、怎麼看（sub 訂閱、free 免費、rent 租借、buy 購買）；url = 點了開哪裡（見 streamUrl） */
+export interface StreamAt { name: string; logo: string; how: string[]; url: string }
 /** local = 本土平台（Hami、friDay、LiTV）的資料讀到了沒 */
 export interface StreamHit { tm: number; list: StreamAt[]; local: boolean }
 /** 平台名稱照我們的寫法（跟「在哪裡看」那份清單一致） */
@@ -6787,17 +6787,31 @@ export function streamsLocal(d: StreamsTw, tm: number): StreamAt[] {
     return x && how.length && /^\w+$/.test(String(x[0])) ? [{ name, logo: "", how, url: url(String(x[0])) }] : [];
   });
 }
+/** 國際平台的片號（stream-ids.json，tools/stream-ids.mjs 從維基數據整理）：TMDB 編號 → 片號 */
+export type StreamIds = { updated: number } & Record<"n" | "d" | "a" | "m", Record<string, string>>;
+/** 點平台要開哪裡：有片號的直接開那部片（手機有裝那家的 App 會由系統開 App）→ 搜尋頁帶得了片名的開搜尋 → TMDB 的播放頁（那裡有各平台那部片的連結） */
+export function streamUrl(name: string, tm: number, title: string, ids?: StreamIds | null): string {
+  const id = (k: "n" | "d" | "a" | "m") => { const o = ids && ids[k], v = o && Object.prototype.hasOwnProperty.call(o, String(tm)) ? String(o[String(tm)]) : ""; return /^[\w.-]+$/.test(v) ? v : ""; };
+  const q = encodeURIComponent(baseTitle(stripEventWords(origTitle(title))));
+  if (name === "Netflix") return id("n") ? `https://www.netflix.com/title/${id("n")}` : `https://www.netflix.com/search?q=${q}`;
+  if (name === "Disney+" && id("d")) return id("d").startsWith("entity-") ? `https://www.disneyplus.com/browse/${id("d")}` : `https://www.disneyplus.com/movies/wd/${id("d")}`;
+  if ((name === "Apple TV" || name === "Apple TV+") && id("a")) return `https://tv.apple.com/tw/movie/${id("a")}`;
+  if (name === "MUBI" && id("m")) return `https://mubi.com/films/${id("m")}`;
+  if (name === "Prime Video") return `https://www.primevideo.com/search?phrase=${q}`;
+  return `https://www.themoviedb.org/movie/${tm}/watch?locale=TW`;
+}
 /** 這部片在台灣哪些串流看得到：TMDB（伺服器查，來源是 JustWatch）加上本土平台。先認定是哪一部（片庫 → 年度總表 → IMDb 編號），不用片名猜；
  *  認不出來、TMDB 沒有這部片回 null，連不上就丟錯。tm = TMDB 的電影編號 */
 export async function filmStreams(title: string, release?: string, fid = "" /* 紀錄上已經有的電影編號（待看清單） */): Promise<StreamHit | null> {
   const cf = catalogHit(title, release), tt = cf ? cf.id : /^tt\d{6,10}$/.test(fid) ? fid : await filmImdbId(title, release);
   const ask = cf && cf.tmdb ? { tm: cf.tmdb } : /^tt\d{6,10}$/.test(tt) ? { imdb: tt } : null;
   if (!ask) return null;
-  const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadStreamsTw()]);
+  const [r, tw, ids] = await Promise.all([socialCall("film-streams", ask), loadStreamsTw(),
+    Promise.race([loadServed<StreamIds>("stream-ids", FESTIVAL_URL.replace(/festival\.json$/, "stream-ids.json"), 24 * 400, (x) => !!x.n && !!x.a).catch(() => null), delay(4000).then(() => null)])]);
   if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("streams " + r.status);
   const tm = Number(r.data.tm) || 0;
   if (!tm) return null;
-  const list = (r.data.list as string[][]).map(([name, logo, ...how]): StreamAt => ({ name: STREAM_NAME[name] || name, logo, how }));
+  const list = (r.data.list as string[][]).map(([name, logo, ...how]): StreamAt => ({ name: STREAM_NAME[name] || name, logo, how, url: streamUrl(STREAM_NAME[name] || name, tm, title, ids) }));
   return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
 }
 /** 這部片在 TMDB 上的海報（由伺服器代查）：記錄特典時挑圖用 */

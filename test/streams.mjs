@@ -1,4 +1,5 @@
 // 「哪裡可以線上看」：伺服器整理 TMDB 的平台資料（一天內不重查、連不上用舊的），資料流程讀 Hami、friDay 和認片，App 併成一份。不上網，用記憶體裡的 SQLite。執行：node test/streams.mjs
+import { platIds } from "../tools/wikidata.mjs";
 import { DatabaseSync } from "node:sqlite";
 import * as S from "../web/social.js";
 import { hamiItems, friList, friFilm, litvItems, litvFilm, same, pair, filmsBy, friSlices } from "../tools/streams.mjs";
@@ -57,9 +58,16 @@ eq("同一部兩筆併起來；片長不合、同名兩部分不開、黑白版�
 eq("今年、去年一天讀一次，更早的一週一次", [friSlices(2027)[0], friSlices(2027).find((x) => x[0] === "2025"), new Set(friSlices(2027).map((x) => x[0] + x[1])).size === friSlices(2027).length], [["2027", "korea", 1], ["2025", "korea", 7], true]);
 eq("片號有英文的照原樣存", pair([{ id: "VOD01", t: "甲片", y: 2023, m: 100, how: "f" }], by, (t) => t), { 11: ["VOD01", "f"] });
 // ── App：本土平台 ──
-const js = buildSync({ stdin: { contents: 'export { streamsLocal } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "error", define: { APP_VERSION: '"t"', IS_WEB: "false", RETIRED: "false" } }).outputFiles[0].text;
-const { streamsLocal } = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
+const js = buildSync({ stdin: { contents: 'export { streamsLocal, streamUrl } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "error", define: { APP_VERSION: '"t"', IS_WEB: "false", RETIRED: "false" } }).outputFiles[0].text;
+const { streamsLocal, streamUrl } = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
 eq("App：兩家都有的排進同一份、連到那部片", streamsLocal({ updated: 1, hami: { 11: [1, "sr"] }, fri: { 11: [7, "b"], 12: [8, ""] } }, 11).map((x) => [x.name, x.how, x.url]), [["Hami Video", ["sub", "rent"], "https://hamivideo.hinet.net/product/1.do?cs=2"], ["friDay 影音", ["buy"], "https://video.friday.tw/movie/detail/7"]]);
 eq("App：LiTV", streamsLocal({ updated: 1, hami: {}, fri: {}, litv: { 11: ["VOD01", "f"], 12: ["\" onclick=x", "s"] } }, 11).concat(streamsLocal({ updated: 1, hami: {}, fri: {}, litv: { 12: ["a/b", "s"] } }, 12)).map((x) => [x.name, x.how, x.url]), [["LiTV", ["free"], "https://www.litv.tv/movie/watch/VOD01"]]);
+const ids = { updated: 1, n: { 11: "70019062", 12: "1/x" }, d: { 11: "entity-ed94de01", 13: "1vXLGiOUqEP9" }, a: { 11: "umc.cmc.34p6" }, m: { 11: "894" } };
+const go = (n, tm = 11, i = ids, t = "沙丘 & 2 (特別場)") => streamUrl(n, tm, t, i);
+eq("點平台：有片號的直接開那部片", ["Netflix", "Disney+", "Apple TV", "Apple TV+", "MUBI"].map((n) => go(n)).concat(go("Disney+", 13)), ["https://www.netflix.com/title/70019062", "https://www.disneyplus.com/browse/entity-ed94de01", "https://tv.apple.com/tw/movie/umc.cmc.34p6", "https://tv.apple.com/tw/movie/umc.cmc.34p6", "https://mubi.com/films/894", "https://www.disneyplus.com/movies/wd/1vXLGiOUqEP9"]);
+eq("點平台：沒有片號（或格式怪的）開搜尋，片名要編碼", [go("Netflix", 99), go("Netflix", 12), go("Prime Video", 11, null)].map((u) => u.replace(encodeURIComponent("沙丘 & 2"), "Q")), ["https://www.netflix.com/search?q=Q", "https://www.netflix.com/search?q=Q", "https://www.primevideo.com/search?phrase=Q"]);
+eq("點平台：其他的開 TMDB 的播放頁", [go("CATCHPLAY+"), go("HBO Max"), go("Disney+", 99), go("Apple TV", 11, null)], Array(4).fill(0).map((_, i) => `https://www.themoviedb.org/movie/${i === 2 ? 99 : 11}/watch?locale=TW`));
+const W = (i, p, v) => ({ i: { value: i }, p: { value: "http://www.wikidata.org/prop/direct/" + p }, v: { value: v } }), ent = "entity-ed94de01-f394-4d37-9888-1186bd143ec8";
+eq("維基數據：兩個不同片號的不用、Disney+ 新網址優先、格式不對的不收", platIds([W("tt1", "P1874", "70019062"), W("tt1", "P1874", "70019062"), W("tt2", "P1874", "70019062"), W("tt2", "P1874", "80019062"), W("tt1", "P7595", "1vXLGiOUqEP9"), W("tt1", "P13902", ent), W("tt3", "P9586", "x\" y")]), { tt1: { n: "70019062", d: ent } });
 eq("沒有的就沒有", streamsLocal({ updated: 1, hami: {}, fri: { 12: [8, ""] } }, 12), []);
 console.log(bad ? `\n${bad} 項不對` : "\n全部通過"); process.exit(bad ? 1 : 0);

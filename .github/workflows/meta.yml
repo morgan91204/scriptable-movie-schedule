@@ -168,6 +168,10 @@ jobs:
           DATA_BASE="https://raw.githubusercontent.com/${{ github.repository }}/data" node tools/streams.mjs "$RUNNER_TEMP/prev-streams-tw.json" "$RUNNER_TEMP/prev-streams-at.json" "$RUNNER_TEMP/streams-tw.json" "$RUNNER_TEMP/streams-at.json" || { rm -f "$RUNNER_TEMP/streams-tw.json" "$RUNNER_TEMP/streams-at.json"; echo "串流平台這次略過"; }
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # 只用來查片長（分同名的別部片），查過就記著
+      - name: 國際串流平台的片號（維基數據，一天一次；見 tools/stream-ids.mjs）
+        run: |
+          tools/prev-data.sh "stream-ids.json" "$RUNNER_TEMP/prev-stream-ids.json"
+          DATA_BASE="https://raw.githubusercontent.com/${{ github.repository }}/data" node tools/stream-ids.mjs "$RUNNER_TEMP/prev-stream-ids.json" "$RUNNER_TEMP/stream-ids.json" || { rm -f "$RUNNER_TEMP/stream-ids.json"; echo "平台片號這次略過"; }
       - name: 正式上映日（長期記著，並跟官方票房的每一筆配好；見 tools/release-log.mjs）
         run: |
           tools/prev-data.sh "release-log.json" "$RUNNER_TEMP/prev-release-log.json"
@@ -216,6 +220,9 @@ jobs:
             tools/publish-data.sh "$RUNNER_TEMP/fest-abroad-at.json" fest-abroad-at.json "更新資料"
           fi
           # 本土串流平台和讀到哪裡的進度（兩份一起發佈）
+          if [ -s "$RUNNER_TEMP/stream-ids.json" ]; then
+            tools/publish-data.sh "$RUNNER_TEMP/stream-ids.json" stream-ids.json "更新資料"
+          fi
           if [ -s "$RUNNER_TEMP/streams-tw.json" ] && [ -s "$RUNNER_TEMP/streams-at.json" ]; then
             tools/publish-data.sh "$RUNNER_TEMP/streams-tw.json" streams-tw.json "更新資料"
             tools/publish-data.sh "$RUNNER_TEMP/streams-at.json" streams-at.json "更新資料"
