@@ -17,7 +17,7 @@ const start = async ({ first = false, offline = false, width = 390, scheme = "li
   const c = await b.newContext({ viewport: { width, height: 760 }, hasTouch: true, isMobile: true, colorScheme: scheme, deviceScaleFactor: 2 }), errs = [];
   await c.addInitScript(([first, size]) => {
     window.__live = { ready: [], apply: 0 };
-    const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1]));
+    const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1]));
     if (!localStorage.getItem("movie-schedule:settings")) localStorage.setItem("movie-schedule:settings", JSON.stringify({ installSeen: true, installOff: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, ...(size ? { textSize: size } : {}), ...seen }));
     window.Capacitor = { Plugins: { Live: { ready: async (o) => { window.__live.ready.push(o.v); return { first }; }, apply: async () => { window.__live.apply++; }, addListener: (n, f) => { window.__say = (state, percent) => f({ state, percent }); } } } };
   }, [first, size]);

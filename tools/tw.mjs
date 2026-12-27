@@ -11,6 +11,7 @@ import { DOMParser } from "linkedom";
 import { loadKnown } from "./film-id.mjs";
 import { cleanIntro, creditsOf } from "./intro-text.mjs";
 import { tfai as parseTfai } from "./mac-sites.mjs";
+import { KEEP_MS, keepDay } from "./spare.mjs";
 
 const [prevNearPath, prevFarPath, nearOut = "tw-near.json", farOut = "tw-far.json", prevOfficialPath = "", officialOut = "official.json", moviesOut = ""] = process.argv.slice(2);
 const viaCurl = (url, headers) =>
@@ -56,9 +57,10 @@ const cinemas = (await core.loadCinemas()).filter((c) => c.source === "tw");
 if (cinemas.length < 30) throw new Error("場次通影城清單太短（" + cinemas.length + "），這次不更新");
 
 /** 抓一批：offsets 是「今天起第幾天」。回傳 影城代碼 → 日期 → 片單 */
-async function grab(offsets, prev) {
+async function grab(offsets) {
   const days = {};
   let ok = 0, fail = 0, pages = 0;
+  const kept = [];
   const queue = cinemas.slice();
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let c = queue.shift(); c; c = queue.shift()) {
@@ -74,11 +76,17 @@ async function grab(offsets, prev) {
         } catch (_) {} // 這一天還沒有片單（或已撤掉）很常見
       }
       if (good) ok++; else fail++;
-      // 整間都讀不到：沿用上一次還沒過期的
-      if (!good) for (const [date, d] of Object.entries(prev?.days?.[c.id] || {})) if (date >= today) mine[date] = d;
+      // 原本有片、這次變空的那一天（整間都讀不到也算）：沿用上一份，從真的讀到那時起最多 26 小時（kept 記著那個時間）
+      for (const i of offsets) {
+        const date = core.addDays(today, i);
+        if (mine[date]?.movies?.length) continue;
+        const old = keepDay([prevNear, prevFar], c.id, date, Date.now());
+        if (old) { mine[date] = old; kept.push(`${c.name} ${date.slice(5)}`); }
+      }
       if (Object.keys(mine).length) days[c.id] = mine;
     }
   }));
+  if (kept.length) console.log(`場次通沒有場次、沿用上一份的 ${kept.length} 天：${kept.slice(0, 20).join("、")}`);
   return { days, ok, fail, pages };
 }
 const write = (path, r, label) => {
@@ -88,12 +96,13 @@ const write = (path, r, label) => {
   console.log(`${label}：影城 ${cinemas.length} 間，讀到 ${r.ok}、失敗 ${r.fail}，共 ${r.pages} 頁；寫出 ${n} 天的片單，檔案 ${Math.round(fs.statSync(path).size / 1024)}KB`);
 };
 
-write(nearOut, await grab([0, 1], prevNear), "近期（今天、明天）");
+write(nearOut, await grab([0, 1]), "近期（今天、明天）");
 // 遠期的場次變動少：6 小時抓一次；換日後（上一份的第一天已經變成「明天」）也重抓
-const farFresh = prevFar && Date.now() - prevFar.updated < 6 * 3600e3 && prevFar.from === core.addDays(today, 2);
+const keptOver = Object.values(prevFar?.days || {}).some((ds) => Object.values(ds).some((d) => d?.kept && Date.now() - d.kept >= KEEP_MS)); // 沿用的到期了：重抓一次，不多留
+const farFresh = prevFar && Date.now() - prevFar.updated < 6 * 3600e3 && prevFar.from === core.addDays(today, 2) && !keptOver;
 if (farFresh && process.env.FORCE !== "1") console.log("遠期（後天起 5 天）：上一份還新，這次不重抓");
 else {
-  const r = await grab([2, 3, 4, 5, 6], prevFar);
+  const r = await grab([2, 3, 4, 5, 6]);
   if (r.ok >= cinemas.length * 0.6) {
     fs.writeFileSync(farOut, JSON.stringify({ updated: Date.now(), from: core.addDays(today, 2), days: r.days }) + "\n");
     const n = Object.values(r.days).reduce((a, d) => a + Object.keys(d).length, 0);

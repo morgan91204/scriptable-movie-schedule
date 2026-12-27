@@ -41,6 +41,7 @@ export interface Settings {
   meetFilmTourSeen?: number; // 電影頁分享選單「揪人看」的示範看過了
   lessTourSeen?: number; // 看過「少看這位片友」的示範了（每台裝置一次）
   festTourSeen?: number; // 看過「影展桂冠」的示範了（每台裝置一次）
+  streamTourSeen?: number; // 看過「哪裡可以線上看」的示範了（每台裝置一次）
   abroadTourSeen?: number; // 看過「國外影展」那一行的示範了（每台裝置一次）
   watchTourSeen?: number; // 看過「收藏和待看的差別」的示範了，或自己按過待看（每台裝置一次）
   cardTourSeen?: number; // 看過「分享圖卡」的示範了（每台裝置一次）
@@ -147,23 +148,23 @@ export function notifyPayload(s: Settings): { prefs: Record<string, boolean>; op
 }
 export type NotifyKind = "open" | "rel" | "end" | "fest" | "favc" | "fmt" | "pre" | "rate" | "week" | "flist" | "cweek" | "reply" | "follow" | "admin" | "news" | "ppl";
 /** 通知種類。group：fav = 跟著收藏的電影走；all = 不用收藏也會發（預設關） */
-export const NOTIFY_KINDS: { id: NotifyKind; label: string; note: string; group: "fav" | "all" | "social" | "admin" }[] = [
-  { id: "open", label: "開放場次時", note: "還沒排片的片，戲院開始排場次、可以訂票了", group: "fav" },
-  { id: "pre", label: "上映前提醒", note: "上映前幾天提醒一次", group: "fav" },
-  { id: "rel", label: "上映時", note: "收藏的片正式上映的那一天", group: "fav" },
-  { id: "favc", label: "收藏影城開始放映時", note: "你收藏的影城排了這部片（今天或明天有場次）", group: "fav" },
-  { id: "fmt", label: "特殊廳有場次時", note: "IMAX、杜比、4DX 等你選的廳別開始有場次", group: "fav" },
-  { id: "rate", label: "評分出爐時", note: "有了 IMDb 或番茄指數", group: "fav" },
-  { id: "end", label: "快下檔時", note: "放映的影城變少到你設定的間數以下", group: "fav" },
-  { id: "fest", label: "影展開始時", note: "收藏的影展片所屬的影展開始了", group: "fav" },
-  { id: "ppl", label: "收藏的影人有新片", note: "有新片要在台灣上映時一次、上映時一次", group: "fav" },
-  { id: "cweek", label: "收藏影城每週新片", note: "你收藏的影城這一週新上哪些片（要先有收藏影城）", group: "all" },
-  { id: "week", label: "全台每週新片", note: "這一週全台上映哪些片", group: "all" },
-  { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
-  { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
-  { id: "reply", label: "有人回覆、提到我時", note: "回覆你的貼文、在貼文裡 @你，或開了鈴鐺的片友發新貼文（夜間 11 點到早上 8 點先不送）；推、噓、讚不跳通知", group: "social" },
-  { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：貼文被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
-  { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求、朋友從你的邀請加入", group: "social" },
+export const NOTIFY_KINDS: { id: NotifyKind; label: string; group: "fav" | "all" | "social" | "admin" }[] = [
+  { id: "open", label: "開放場次時", group: "fav" },
+  { id: "pre", label: "上映前提醒", group: "fav" },
+  { id: "rel", label: "上映時", group: "fav" },
+  { id: "favc", label: "收藏影城開始放映時", group: "fav" },
+  { id: "fmt", label: "特殊廳有場次時", group: "fav" },
+  { id: "rate", label: "評分出爐時", group: "fav" },
+  { id: "end", label: "快下檔時", group: "fav" },
+  { id: "fest", label: "收藏的影展開始時", group: "fav" },
+  { id: "ppl", label: "收藏的影人有新片", group: "fav" },
+  { id: "cweek", label: "收藏影城每週新片", group: "all" },
+  { id: "week", label: "全台每週新片", group: "all" },
+  { id: "flist", label: "影展片單公布時", group: "all" },
+  { id: "news", label: "站長公告", group: "all" },
+  { id: "reply", label: "有人回覆、提到我時", group: "social" },
+  { id: "admin", label: "有新的檢舉或意見回饋時", group: "admin" },
+  { id: "follow", label: "有人追蹤我時", group: "social" },
 ];
 /** 「上映前提醒」可以選幾天前 */
 export const NOTIFY_PRE_STEPS = [1, 3, 7];
@@ -911,7 +912,7 @@ export const OFFICIAL_URL = "https://raw.githubusercontent.com/morgan91204/scrip
 export const SHOWTIMES_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/showtimes.json";
 /** 伺服器認出官網來源的片是哪一部（tools/tw.mjs）：t = App 裡用的片名、rel = 上映日、id = IMDb 編號、n = 英文片名、y = 推出年份、p = TMDB 海報 */
 interface OfficialIdent { t?: string; rel?: string; id?: string; n?: string; y?: number; p?: string; g?: number[]; o?: string; dr?: string; ca?: string; tm?: number /* TMDB 的電影編號 */; m?: number /* TMDB 評分 */; mn?: number /* 幾人評 */; d?: string /* 片名後面的活動字樣：QA、大師講堂、搶先場… */ }
-interface OfficialData { updated: number; cinemas: Record<string, MultiDay & { read?: number /* 真的讀到的時間（沿用上一份的不更新） */ }>; ident?: Record<string, OfficialIdent> }
+interface OfficialData { updated: number; cinemas: Record<string, MultiDay & { read?: number /* 真的讀到的時間（沿用上一份的不更新） */ }>; ident?: Record<string, OfficialIdent>; spare?: Record<string, MultiDay> /* 備援場次（tools/spare.mjs，只有 showtimes.json 有）：見 chainAll */ }
 // 官網來源的片、伺服器已經認出 IMDb 編號的：片名鍵 → 認定。這部片在上映中、歷年資料裡都查不到時（還沒上映、只有這間戲院在演），評分和海報照這個編號來，不用片名猜
 const officialIdents: Record<string, OfficialIdent> = {};
 // GitHub 的免費排程常常隔好幾個小時才跑一次（寫每小時也一樣），所以過期時間抓寬：
@@ -1022,6 +1023,14 @@ async function twDay(c: Cinema, date?: string): Promise<TwDay> {
   const live = await twDayLive(c, date);
   return SK_AT[c.id] ? (twDayCache[key] = await skFix(c.id, live)) : live;
 }
+/** 場次通今天那一頁讀不到、但官網或備援那份有場次的影城：當成場次通沒有資料，照另一份顯示；兩邊都沒有才算讀不到 */
+async function twDayOr(c: Cinema): Promise<TwDay> {
+  try { return await twDay(c); } catch (e) {
+    const chain = await chainDays(c).catch(() => null);
+    if (!chain || !Object.keys(chain).some((d) => chain[d].length && aliveDay(d, chain[d]))) throw e;
+    return { cinema: c.name, address: c.address || "", date: "", dates: [], booking: "", movies: [] };
+  }
+}
 // ── 新光影城：場次通把各分店的片混在一起時的暫時修正 ──
 // 2026-12-04 起，場次通在新光每一間都列出五間加起來的 22 部片（不在那一間上映的片，時刻是別間的；例：天母列出只有青埔才演的《袒裎相見》）。
 // 對照開眼電影網：開眼有列的片，場次通的時刻幾乎都跟開眼一樣，錯的是「多出來的片」。所以只把開眼這一間沒有的片拿掉，時刻不改。
@@ -1117,6 +1126,14 @@ export async function chainAll(): Promise<Record<string, MultiDay> | null> {
     const schedules: Record<string, Movie[]> = {};
     for (const [d, day] of Object.entries(at.days[code] || {})) if (day && day.movies && day.movies.length) schedules[d] = day.movies;
     if (Object.keys(schedules).length) all[id] = { schedules, notice: "" };
+  }
+  // 備援場次（tools/spare.mjs；平常是空的）：官網沒有那一天，而且場次通那一天是沿用上一份的、今天的頁面沒列出來的、或整天空白改用開眼的。
+  // 影城頁的日期列、電影頁都從這裡看得到那幾天。凌晨場已經放在前一晚
+  for (const [id, sp] of Object.entries(data.spare || {})) {
+    const schedules: Record<string, Movie[]> = { ...((all[id] || {}).schedules || {}) };
+    let used = false;
+    for (const d of Object.keys(sp.schedules || {})) if (!dayTimes(schedules[d])) { schedules[d] = mergeChain(schedules[d] || [], sp.schedules[d]); used = true; }
+    if (used) all[id] = { ...(all[id] || {}), schedules, notice: sp.notice || "" };
   }
   // 戲院把放映格式寫進片名、另列一筆的（in89 嘉義的「復仇者聯盟:末日崛起(INFINITY VISION)」）：是同一部片，併回去；版本標籤照舊
   for (const id of Object.keys(all)) {
@@ -1468,6 +1485,8 @@ const LUX_HALL: Record<string, string> = { XL: "XL 巨幕廳（800 席）", L: "
 export const LUX_AT: [string, string] = ["t02b03", "a02"];
 /** 誠品電影院在開眼電影網的代號（官網讀不到時的備用來源） */
 export const ESLITE_AT: [string, string] = ["t02a08", "a02"];
+/** 場次通的影城在開眼電影網的代號：官網和場次通那一天都沒有場次時才用（tools/at.mjs 抓、tools/spare.mjs 決定哪幾天要用） */
+export const TW_AT: Record<string, [string, string]> = { "miramar-dazhi": ["t02d05", "a02"] };
 /** 官網讀不到時改從開眼讀：今天起 n 天（開眼每天一頁）。廳別、版本沒有官網細，但片名、時間是一樣的 */
 async function multiFromAt(at: [string, string], name: string, n: number, why: string): Promise<MultiDay> {
   const c = atCinema(at[0], at[1], name, "");
@@ -1591,13 +1610,13 @@ export async function datesOf(c: Cinema): Promise<{ dates: string[]; address: st
   if (c.source === "tw") {
     const sup = AT_SUPPLEMENT.find((x) => x[0].test(c.name));
     if (sup) atDay(atCinema(sup[1], sup[2], c.name, "")).catch(() => null); // 先在背景讀開眼（補頂級影廳用）
-    const [d, chain] = await Promise.all([twDay(c), chainDays(c)]);
+    const [d, chain, spare] = await Promise.all([twDayOr(c), chainDays(c), chainAll().then((a) => (a && a[c.id] && a[c.id].notice) || "", () => "")]);
     const future = d.dates.filter((x) => x >= today);
     // 秀泰：官網已經開賣、場次通還沒列出的日期（預售、特別場）也放進來
     const more = Object.keys(chain || {}).filter((x) => future.indexOf(x) < 0 && aliveDay(x, (chain || {})[x]));
     const dates = future.length || more.length ? future.concat(more).sort() : d.dates, only = mark(dates, (x) => (chain || {})[x]);
     // 場次通也有列的日期：官網那天只有凌晨場不代表整天都是（場次通可能多了別的），只有官網才有的日期、或半夜的昨晚才算
-    return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates, address: d.address, notice: "", site: d.booking || "" };
+    return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates, address: d.address, notice: spare, site: d.booking || "" };
   }
   const m = await multiDay(c);
   const dates = Object.keys(m.schedules).filter((x) => aliveDay(x, m.schedules[x])).sort();
@@ -1709,7 +1728,7 @@ async function moviesOfRaw(c: Cinema, date: string): Promise<{ movies: Movie[]; 
     return { movies: await fillRuntimes(d.movies), booking: d.site, sourceUrl: `${c.url}${date.replace(/-/g, "")}/`, address: d.address || c.address || "" };
   }
   if (c.source === "tw") {
-    let d = await twDay(c);
+    let d = await twDayOr(c);
     const off = await chainDays(c);
     const extra = (off || {})[date] || (off && date === lastNight() ? [] : undefined);
     // 秀泰官網有、場次通還沒列出的日期：整天用官網的
@@ -2525,20 +2544,6 @@ export async function posterGiven(title: string, url: string, release?: string):
   if (ov) return ov === "-" ? "" : ov;
   const u = normImageUrl(url || "");
   return u ? posterFinalSet(title, release || releaseOf(title) || undefined, u) : "";
-}
-/** 只看已經有的海報（手機記過的、伺服器查好的），沒有就回傳空字串，不上網找。
- *  年度排行有好幾千部已下檔的舊片，一部一部上網找會打出上千個請求，所以那裡只用這個 */
-export async function posterKnown(title: string, slug?: string): Promise<string> {
-  const k = (slug || "") + "|" + title;
-  if (posterDone[k] !== undefined) return posterDone[k];
-  const nk = normTitle(title);
-  const all = readExtras();
-  const hit = all["t|" + nk] || all["n|" + nk] || all["p|" + nk];
-  if (hit?.poster) return (posterDone[k] = normImageUrl(hit.poster));
-  const me = await metaOf(title);
-  const u = me && me.p ? normImageUrl(me.p) : "";
-  if (posterDone[k] === undefined) posterDone[k] = u; // 讓 posterReady 知道「查過了」（之後真的上網找到，會再蓋掉）
-  return u;
 }
 const posterLightMem: Record<string, Promise<string>> = {};
 /** 已下檔舊片用的輕量查法：先看已經有的；沒有就只問 IMDb 的搜尋建議一次（一個很小的請求，回應裡就有海報圖），
@@ -3356,7 +3361,7 @@ function mergeSameMovies(list: TwMovie[], idOf?: (m: TwMovie) => string): TwMovi
  *  全部用伺服器抓好的資料（手機上通常已經有了），最多等 2.5 秒；讀不到就回傳 null、清單照舊用場次通的數字 */
 let countsHadNear = false;
 /** 伺服器抓好的場次通資料：這間影城這一天的片單，凌晨場已經統一放在前一晚 */
-function twListOf(data: TwData, id: string, day: string, nextIn?: TwData | null): Movie[] {
+export function twListOf(data: TwData, id: string, day: string, nextIn?: TwData | null): Movie[] {
   const list = ((data.days[id] || {})[day] || { movies: [] as Movie[] }).movies || [];
   if (!twOwnDay(id)) return list;
   const nd = addDays(day, 1), next = (data.days[id] || {})[nd] || (nextIn && (nextIn.days[id] || {})[nd]);
@@ -5744,11 +5749,6 @@ export function groupByMovie(hits: Hit[]): { title: string; runtime: number; rat
   return Object.values(map).sort((a, b) => b.hits.length - a.hits.length || showMinute(a.hits[0].time) - showMinute(b.hits[0].time));
 }
 
-/** 戲院官網的片名常把英文片名接在中文後面（誠品：「黑球 The Black Ball」）：拆成中文、英文兩段；不是這種寫法回傳 null */
-export function splitZhEnTitle(title: string): { zh: string; en: string } | null {
-  const cut = String(title || "").match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
-  return cut && cut[1].trim() ? { zh: cut[1].trim(), en: cut[2].trim() } : null;
-}
 /** 在電影清單（場次通的片單）上找這個片名是哪一部：片名相同 → 去掉裝飾字相同 → 「中文＋英文」拆開後中文相同。
  *  最後一種怕把「XX Part Two」這種續集併進第一集，要再對得上一項才算同一部：英文片名相同，或片長只差 3 分鐘以內 */
 export function findListedMovie(list: TwMovie[], title: string, runtime = 0): TwMovie | undefined {
@@ -6407,7 +6407,7 @@ let noticeMem: { at: number; job: Promise<SiteNotice | null> } | null = null;
 /** 用量統計：告訴伺服器「這個功能被用了一次」（只記次數，以及當天幾台裝置、幾個帳號；失敗就算了）。
  *  同一個功能 30 秒內只送一次，免得畫面重畫時重複算 */
 const useSent: Record<string, number> = {};
-export function useEvent(e: "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
+export function useEvent(e: "stream" | "textsize" | "mcard" | "mshare" | "year" | "yshare" | "pshare" | "oshare" | "ashare" | "ivopen" | "ivshare" | "ivcopy" | "ivqr" | "ivcard" | "ivlink" | "mbopen" | "mbcard" | "mtheme" | "mover" | "mticket" | "plink" | "ylink" | "nshare" | "nlink" | "nowchain" | "nowpick" | "nowshare" | "nowlink" | "nowfilm" | "nowpickshare" | "meetnew" | "meetopen" | "meetans" | "meetlogin" | "spage" | "block" | "bell" | "stub" | "badge" | "badgeone" | "badgeun" | "badgeset" | "tone" | "month" | "duo" | "five" | "pticket" | "stubrep" | "railweek" | "railhot" | "railoff" | "railx" | "festlog" | "festabr" | "apptest" | "apptestgo" | "apptestin"): void {
   if (Date.now() - (useSent[e] || 0) < 30e3) return;
   useSent[e] = Date.now();
   try {
@@ -6747,16 +6747,35 @@ export async function filmImdbId(title: string, release?: string): Promise<strin
   const r = await Promise.race([movieRatings(title, undefined, undefined, release).catch(() => null), delay(8000).then(() => null)]);
   return ((r && r.imdb && r.imdb.url.match(/tt\d{6,10}/)) || [])[0] || "";
 }
-/** 「哪些串流可以看這部片」的連結（streamap.cc，網址用 TMDB 的電影編號）。先認定是哪一部（片庫 → 年度總表 → IMDb 編號問伺服器），認不出來回傳 ""，不用片名猜 */
-export async function streamUrl(title: string, release?: string): Promise<string> {
-  let id = 0;
-  const cf = catalogHit(title, release);
-  if (cf && cf.tmdb) id = cf.tmdb;
-  if (!id) {
-    const tt = cf ? cf.id : await filmImdbId(title, release);
-    if (/^tt\d{6,10}$/.test(tt)) { const r = await socialCall("film-tmid", { imdb: tt }).catch(() => null); id = r && r.status === 200 ? Number(r.data.tmdb) || 0 : 0; }
-  }
-  return id > 0 ? "https://streamap.cc/movie/" + id : "";
+/** 一個串流平台：名稱、圖示（TMDB 路徑，本土平台沒有）、怎麼看（sub 訂閱、free 免費、rent 租借、buy 購買）；url = 這部片在平台上的那一頁 */
+export interface StreamAt { name: string; logo: string; how: string[]; url?: string }
+/** local = 本土平台（Hami、friDay）的資料讀到了沒 */
+export interface StreamHit { tm: number; list: StreamAt[]; local: boolean }
+/** 平台名稱照我們的寫法（跟「在哪裡看」那份清單一致） */
+const STREAM_NAME: Record<string, string> = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
+/** 本土平台（streams-tw.json，tools/streams.mjs 整理）：TMDB 編號 → [平台的片號, 方式代號] */
+type StreamsTw = { updated: number; hami: Record<string, [number, string]>; fri: Record<string, [number, string]> };
+const STREAM_HOW: Record<string, string> = { s: "sub", f: "free", r: "rent", b: "buy" };
+const STREAM_TW: ["hami" | "fri", string, (id: number) => string][] = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`]];
+export function streamsLocal(d: StreamsTw, tm: number): StreamAt[] {
+  return STREAM_TW.flatMap(([k, name, url]) => {
+    const x = d[k] && Object.prototype.hasOwnProperty.call(d[k], String(tm)) ? d[k][String(tm)] : null;
+    const how = x ? Array.from(String(x[1])).map((c) => STREAM_HOW[c]).filter(Boolean) : [];
+    return x && how.length ? [{ name, logo: "", how, url: url(Number(x[0])) }] : [];
+  });
+}
+/** 這部片在台灣哪些串流看得到：TMDB（伺服器查，來源是 JustWatch）加上本土平台。先認定是哪一部（片庫 → 年度總表 → IMDb 編號），不用片名猜；
+ *  認不出來、TMDB 沒有這部片回 null，連不上就丟錯。tm = TMDB 的電影編號 */
+export async function filmStreams(title: string, release?: string, fid = "" /* 紀錄上已經有的電影編號（待看清單） */): Promise<StreamHit | null> {
+  const cf = catalogHit(title, release), tt = cf ? cf.id : /^tt\d{6,10}$/.test(fid) ? fid : await filmImdbId(title, release);
+  const ask = cf && cf.tmdb ? { tm: cf.tmdb } : /^tt\d{6,10}$/.test(tt) ? { imdb: tt } : null;
+  if (!ask) return null;
+  const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadServed<StreamsTw>("streams-tw", FESTIVAL_URL.replace(/festival\.json$/, "streams-tw.json"), 24 * 400, (x) => !!x.hami && !!x.fri).catch(() => null)]);
+  if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("streams " + r.status);
+  const tm = Number(r.data.tm) || 0;
+  if (!tm) return null;
+  const list = (r.data.list as string[][]).map(([name, logo, ...how]): StreamAt => ({ name: STREAM_NAME[name] || name, logo, how }));
+  return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
 }
 /** 這部片在 TMDB 上的海報（由伺服器代查）：記錄特典時挑圖用 */
 /** 海報牆上的一張：p = TMDB 路徑，l = 海報上的文字是什麼語言（空的 = 沒有字），r = 哪個地區的版本 */

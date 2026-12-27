@@ -90,6 +90,7 @@
     TERMS_URL: () => TERMS_URL,
     TMDB_LINKS: () => TMDB_LINKS,
     TW: () => TW,
+    TW_AT: () => TW_AT,
     TW_FAR_URL: () => TW_FAR_URL,
     TW_MOVIES_URL: () => TW_MOVIES_URL,
     TW_NEAR_URL: () => TW_NEAR_URL,
@@ -266,6 +267,7 @@
     filmImdbId: () => filmImdbId,
     filmRelated: () => filmRelated,
     filmRuntime: () => filmRuntime,
+    filmStreams: () => filmStreams,
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
     findGenreCandidates: () => findGenreCandidates,
@@ -439,7 +441,6 @@
     popcornLabel: () => popcornLabel,
     popcornTier: () => popcornTier,
     posterGiven: () => posterGiven,
-    posterKnown: () => posterKnown,
     posterLight: () => posterLight,
     posterOver: () => posterOver,
     posterReady: () => posterReady,
@@ -515,9 +516,8 @@
     soonGroups: () => soonGroups,
     sourceRelease: () => sourceRelease,
     splitMono: () => splitMono,
-    splitZhEnTitle: () => splitZhEnTitle,
     spoilNote: () => spoilNote,
-    streamUrl: () => streamUrl,
+    streamsLocal: () => streamsLocal,
     stripEventWords: () => stripEventWords,
     stripFormatWords: () => stripFormatWords,
     syncApply: () => syncApply,
@@ -545,6 +545,7 @@
     twDayLive: () => twDayLive,
     twFilmOfImdb: () => twFilmOfImdb,
     twInfo: () => twInfo,
+    twListOf: () => twListOf,
     twMovieHeadRaw: () => twMovieHeadRaw,
     twMovieUrl: () => twMovieUrl,
     twMoviesRaw: () => twMoviesRaw,
@@ -1247,22 +1248,22 @@ function parseTwMovieDay(doc) {
     };
   }
   var NOTIFY_KINDS = [
-    { id: "open", label: "開放場次時", note: "還沒排片的片，戲院開始排場次、可以訂票了", group: "fav" },
-    { id: "pre", label: "上映前提醒", note: "上映前幾天提醒一次", group: "fav" },
-    { id: "rel", label: "上映時", note: "收藏的片正式上映的那一天", group: "fav" },
-    { id: "favc", label: "收藏影城開始放映時", note: "你收藏的影城排了這部片（今天或明天有場次）", group: "fav" },
-    { id: "fmt", label: "特殊廳有場次時", note: "IMAX、杜比、4DX 等你選的廳別開始有場次", group: "fav" },
-    { id: "rate", label: "評分出爐時", note: "有了 IMDb 或番茄指數", group: "fav" },
-    { id: "end", label: "快下檔時", note: "放映的影城變少到你設定的間數以下", group: "fav" },
-    { id: "fest", label: "影展開始時", note: "收藏的影展片所屬的影展開始了", group: "fav" },
-    { id: "ppl", label: "收藏的影人有新片", note: "有新片要在台灣上映時一次、上映時一次", group: "fav" },
-    { id: "cweek", label: "收藏影城每週新片", note: "你收藏的影城這一週新上哪些片（要先有收藏影城）", group: "all" },
-    { id: "week", label: "全台每週新片", note: "這一週全台上映哪些片", group: "all" },
-    { id: "flist", label: "影展片單公布時", note: "有影展公布了片單", group: "all" },
-    { id: "news", label: "站長公告", note: "有新功能或重要消息時，站長偶爾發一則（你一天最多收到兩則）", group: "all" },
-    { id: "reply", label: "有人回覆、提到我時", note: "回覆你的貼文、在貼文裡 @你，或開了鈴鐺的片友發新貼文（夜間 11 點到早上 8 點先不送）；推、噓、讚不跳通知", group: "social" },
-    { id: "admin", label: "有新的檢舉或意見回饋時", note: "只有管理員會收到：貼文被檢舉、帳號被檢舉、有人送出意見回饋", group: "admin" },
-    { id: "follow", label: "有人追蹤我時", note: "包含對方回追你、有人送出追蹤要求、對方接受了你的追蹤要求、朋友從你的邀請加入", group: "social" }
+    { id: "open", label: "開放場次時", group: "fav" },
+    { id: "pre", label: "上映前提醒", group: "fav" },
+    { id: "rel", label: "上映時", group: "fav" },
+    { id: "favc", label: "收藏影城開始放映時", group: "fav" },
+    { id: "fmt", label: "特殊廳有場次時", group: "fav" },
+    { id: "rate", label: "評分出爐時", group: "fav" },
+    { id: "end", label: "快下檔時", group: "fav" },
+    { id: "fest", label: "收藏的影展開始時", group: "fav" },
+    { id: "ppl", label: "收藏的影人有新片", group: "fav" },
+    { id: "cweek", label: "收藏影城每週新片", group: "all" },
+    { id: "week", label: "全台每週新片", group: "all" },
+    { id: "flist", label: "影展片單公布時", group: "all" },
+    { id: "news", label: "站長公告", group: "all" },
+    { id: "reply", label: "有人回覆、提到我時", group: "social" },
+    { id: "admin", label: "有新的檢舉或意見回饋時", group: "admin" },
+    { id: "follow", label: "有人追蹤我時", group: "social" }
   ];
   var NOTIFY_PRE_STEPS = [1, 3, 7];
   var notifyPrefs = (s) => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...s.notify || {} });
@@ -2094,6 +2095,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const live = await twDayLive(c, date);
     return SK_AT[c.id] ? twDayCache[key] = await skFix(c.id, live) : live;
   }
+  async function twDayOr(c) {
+    try {
+      return await twDay(c);
+    } catch (e) {
+      const chain = await chainDays(c).catch(() => null);
+      if (!chain || !Object.keys(chain).some((d) => chain[d].length && aliveDay(d, chain[d]))) throw e;
+      return { cinema: c.name, address: c.address || "", date: "", dates: [], booking: "", movies: [] };
+    }
+  }
   var SK_AT = {
     "skcinemas-lionforest": ["t02b05", "a02"],
     "skcinemas-tianmu": ["t02d04", "a02"],
@@ -2169,6 +2179,15 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const schedules = {};
       for (const [d, day] of Object.entries(at.days[code] || {})) if (day && day.movies && day.movies.length) schedules[d] = day.movies;
       if (Object.keys(schedules).length) all[id] = { schedules, notice: "" };
+    }
+    for (const [id, sp] of Object.entries(data.spare || {})) {
+      const schedules = { ...(all[id] || {}).schedules || {} };
+      let used = false;
+      for (const d of Object.keys(sp.schedules || {})) if (!dayTimes(schedules[d])) {
+        schedules[d] = mergeChain(schedules[d] || [], sp.schedules[d]);
+        used = true;
+      }
+      if (used) all[id] = { ...all[id] || {}, schedules, notice: sp.notice || "" };
     }
     for (const id of Object.keys(all)) {
       const sch = all[id].schedules || {};
@@ -2517,6 +2536,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var LUX_HALL = { XL: "XL 巨幕廳（800 席）", L: "L 大廳（218 席）" };
   var LUX_AT = ["t02b03", "a02"];
   var ESLITE_AT = ["t02a08", "a02"];
+  var TW_AT = { "miramar-dazhi": ["t02d05", "a02"] };
   async function multiFromAt(at, name, n, why) {
     const c = atCinema(at[0], at[1], name, "");
     const today = todayTPE();
@@ -2626,11 +2646,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (c.source === "tw") {
       const sup = AT_SUPPLEMENT.find((x) => x[0].test(c.name));
       if (sup) atDay(atCinema(sup[1], sup[2], c.name, "")).catch(() => null);
-      const [d, chain] = await Promise.all([twDay(c), chainDays(c)]);
+      const [d, chain, spare] = await Promise.all([twDayOr(c), chainDays(c), chainAll().then((a) => a && a[c.id] && a[c.id].notice || "", () => "")]);
       const future = d.dates.filter((x) => x >= today);
       const more = Object.keys(chain || {}).filter((x) => future.indexOf(x) < 0 && aliveDay(x, (chain || {})[x]));
       const dates2 = future.length || more.length ? future.concat(more).sort() : d.dates, only = mark(dates2, (x) => (chain || {})[x]);
-      return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates: dates2, address: d.address, notice: "", site: d.booking || "" };
+      return { late: only.late.filter((x) => x === yest || more.indexOf(x) >= 0), nights: only.nights, dates: dates2, address: d.address, notice: spare, site: d.booking || "" };
     }
     const m = await multiDay(c);
     const dates = Object.keys(m.schedules).filter((x) => aliveDay(x, m.schedules[x])).sort();
@@ -2731,7 +2751,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return { movies: await fillRuntimes(d.movies), booking: d.site, sourceUrl: `${c.url}${date.replace(/-/g, "")}/`, address: d.address || c.address || "" };
     }
     if (c.source === "tw") {
-      let d = await twDay(c);
+      let d = await twDayOr(c);
       const off = await chainDays(c);
       const extra2 = (off || {})[date] || (off && date === lastNight() ? [] : void 0);
       if (extra2 && d.date !== date && d.dates.indexOf(date) < 0) return { movies: await fillRuntimes(extra2.map((m2) => ({ ...m2, versions: dropEventDup(m2.versions) }))), booking: d.booking, sourceUrl: d.booking || c.url, address: d.address };
@@ -3447,18 +3467,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (ov) return ov === "-" ? "" : ov;
     const u = normImageUrl(url || "");
     return u ? posterFinalSet(title, release || releaseOf(title) || void 0, u) : "";
-  }
-  async function posterKnown(title, slug) {
-    const k = (slug || "") + "|" + title;
-    if (posterDone[k] !== void 0) return posterDone[k];
-    const nk = normTitle(title);
-    const all = readExtras();
-    const hit = all["t|" + nk] || all["n|" + nk] || all["p|" + nk];
-    if (hit?.poster) return posterDone[k] = normImageUrl(hit.poster);
-    const me = await metaOf(title);
-    const u = me && me.p ? normImageUrl(me.p) : "";
-    if (posterDone[k] === void 0) posterDone[k] = u;
-    return u;
   }
   var posterLightMem = {};
   var SEATS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/seats.json";
@@ -6459,10 +6467,6 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return Object.values(map).sort((a, b) => b.hits.length - a.hits.length || showMinute(a.hits[0].time) - showMinute(b.hits[0].time));
   }
-  function splitZhEnTitle(title) {
-    const cut = String(title || "").match(/^(.*[\u4e00-\u9fff][^A-Za-z]*?)\s+([A-Za-z][\x20-\x7e’‘“”：，！？·]*)$/);
-    return cut && cut[1].trim() ? { zh: cut[1].trim(), en: cut[2].trim() } : null;
-  }
   function findListedMovie(list, title, runtime = 0) {
     const k = normTitle(title), b = normTitle(baseTitle(title));
     const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b);
@@ -7348,18 +7352,26 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const r = await Promise.race([movieRatings(title, void 0, void 0, release).catch(() => null), delay(8e3).then(() => null)]);
     return (r && r.imdb && r.imdb.url.match(/tt\d{6,10}/) || [])[0] || "";
   }
-  async function streamUrl(title, release) {
-    let id = 0;
-    const cf = catalogHit(title, release);
-    if (cf && cf.tmdb) id = cf.tmdb;
-    if (!id) {
-      const tt = cf ? cf.id : await filmImdbId(title, release);
-      if (/^tt\d{6,10}$/.test(tt)) {
-        const r = await socialCall("film-tmid", { imdb: tt }).catch(() => null);
-        id = r && r.status === 200 ? Number(r.data.tmdb) || 0 : 0;
-      }
-    }
-    return id > 0 ? "https://streamap.cc/movie/" + id : "";
+  var STREAM_NAME = { "Disney Plus": "Disney+", "Amazon Prime Video": "Prime Video", Catchplay: "CATCHPLAY+", "PTS +": "公視+", "Apple TV": "Apple TV+", "Apple TV Store": "Apple TV" };
+  var STREAM_HOW = { s: "sub", f: "free", r: "rent", b: "buy" };
+  var STREAM_TW = [["hami", "Hami Video", (id) => `https://hamivideo.hinet.net/product/${id}.do?cs=2`], ["fri", "friDay 影音", (id) => `https://video.friday.tw/movie/detail/${id}`]];
+  function streamsLocal(d, tm) {
+    return STREAM_TW.flatMap(([k, name, url]) => {
+      const x = d[k] && Object.prototype.hasOwnProperty.call(d[k], String(tm)) ? d[k][String(tm)] : null;
+      const how = x ? Array.from(String(x[1])).map((c) => STREAM_HOW[c]).filter(Boolean) : [];
+      return x && how.length ? [{ name, logo: "", how, url: url(Number(x[0])) }] : [];
+    });
+  }
+  async function filmStreams(title, release, fid = "") {
+    const cf = catalogHit(title, release), tt = cf ? cf.id : /^tt\d{6,10}$/.test(fid) ? fid : await filmImdbId(title, release);
+    const ask = cf && cf.tmdb ? { tm: cf.tmdb } : /^tt\d{6,10}$/.test(tt) ? { imdb: tt } : null;
+    if (!ask) return null;
+    const [r, tw] = await Promise.all([socialCall("film-streams", ask), loadServed("streams-tw", FESTIVAL_URL.replace(/festival\.json$/, "streams-tw.json"), 24 * 400, (x) => !!x.hami && !!x.fri).catch(() => null)]);
+    if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("streams " + r.status);
+    const tm = Number(r.data.tm) || 0;
+    if (!tm) return null;
+    const list = r.data.list.map(([name, logo, ...how]) => ({ name: STREAM_NAME[name] || name, logo, how }));
+    return { tm, list: tw ? [...list, ...streamsLocal(tw, tm)] : list, local: !!tw };
   }
   var WALL_LANGS = [{ id: "zh-TW", label: "中文（臺灣）" }, { id: "zh", label: "中文（其他地區）" }, { id: "none", label: "無文字" }, { id: "en", label: "英文" }, { id: "ja", label: "日文" }, { id: "ko", label: "韓文" }, { id: "other", label: "其他語言" }, { id: "bg", label: "背景圖（橫的）" }];
   var wallLang = (x) => x.b ? "bg" : x.l === "zh" ? x.r === "TW" ? "zh-TW" : "zh" : !x.l ? "none" : x.l === "en" || x.l === "ja" || x.l === "ko" ? x.l : "other";
@@ -8838,7 +8850,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1112",
+    version: "2026.12.27-1209",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

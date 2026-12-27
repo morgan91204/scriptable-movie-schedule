@@ -46,6 +46,8 @@ for (const [, id, region] of core.AT_SUPPLEMENT) targets.push({ id, url: `https:
 // 樂聲影城：官網只接受台灣的連線，伺服器和海外的使用者讀不到，改用開眼上的場次（今天起 3 天）
 // 新光影城：場次通把各分店的片混在一起時，App 用開眼這一間的片單把多出來的片拿掉（見 core.SK_AT）；開眼有一週的場次
 for (const [id, region] of Object.values(core.SK_AT)) targets.push({ id, url: `https://www.atmovies.com.tw/showtime/${id}/${region}/`, name: "新光對照 " + id, days: 7 });
+// 美麗華：官網和場次通都沒有場次時才用（見 tools/spare.mjs）；開眼公布幾天就讀幾天，最多一週
+for (const [id, region] of Object.values(core.TW_AT)) targets.push({ id, url: `https://www.atmovies.com.tw/showtime/${id}/${region}/`, name: "場次通備援 " + id, days: 7 });
 targets.push({ id: core.LUX_AT[0], url: `https://www.atmovies.com.tw/showtime/${core.LUX_AT[0]}/${core.LUX_AT[1]}/`, name: "樂聲影城", days: 3 });
 let theaters = [];
 try {

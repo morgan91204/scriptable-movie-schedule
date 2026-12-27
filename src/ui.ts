@@ -98,8 +98,10 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .sm{margin-right:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:var(--r-md);font-style:normal;font-size:var(--t-cap);font-weight:700;letter-spacing:-.3px;line-height:1}
 .sm.s{font-size:9.5px}
 .sm-w{position:relative;display:block;width:32px;height:32px;margin-right:6px}
-.sm-w .sm{margin-right:0}
-.sm-w img{position:absolute;inset:0;background:#fff;width:32px;height:32px;border-radius:var(--r-md);object-fit:cover}
+.sm-w .sm{margin-right:0}.sm.st-none{background:var(--chip);color:var(--fg2)}
+/* 有圖就不墊色塊（會從圓角邊透出來），加一圈細框：白底的圖示在白底上才看得出邊；圖載不到時 img 會被拿掉，色塊再出來 */
+.sm-w:has(img) .sm{visibility:hidden}.sm-w:has(img)::after{content:"";position:absolute;inset:0;border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--line);pointer-events:none}
+.sm-w img{position:absolute;inset:0;width:32px;height:32px;border-radius:var(--r-md);object-fit:cover}
 @media(prefers-color-scheme:dark){.sm{box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}}
 .pw-date input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--t-call);cursor:pointer;-webkit-appearance:none;appearance:none}
 .po.focus{box-shadow:0 0 0 2px var(--accent) inset}
@@ -182,6 +184,7 @@ html.ntab:not(.ntab-web) .tabbar{opacity:0;-webkit-backdrop-filter:none;backdrop
 .sv-t{margin:8px 0}.sv-k{margin-top:10px}
 .sec-title{margin:0 var(--inset) var(--gap-s);font-size:var(--t-foot);font-weight:600;color:var(--fg2);letter-spacing:.3px}
 .group{background:var(--card);border-radius:var(--r-card);overflow:hidden}
+.content>.hint:first-child{margin-top:var(--gap-s)} /* 整頁的說明放在第一張卡片之前 */
 .hint{margin:var(--gap-note) var(--inset) 0;font-size:var(--t-foot);color:var(--fg2)}
 .hint a{color:var(--accent);text-decoration:none}
 .hlink{color:var(--accent);text-decoration:underline;text-underline-offset:2px}

@@ -282,6 +282,25 @@ export function flowAlertPlan(states, sent, now, night) {
   const when = (at) => { const d = new Date(at + 8 * 3600e3), p2 = (n) => String(n).padStart(2, "0"); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
   return { sent: keep, note: { title: fresh.length > 1 ? `有 ${fresh.length} 個資料排程落後` : `資料排程落後：${fresh[0][0]}`, body: `最後一次成功：${fresh.map(([name, at]) => (fresh.length > 1 ? name + " " : "") + when(at)).join("、")}`, url: "/?tab=admin", tag: "admin-flow" } };
 }
+/** 平常有場次的影城今天整天 0 場，要通知哪幾間（只算、不發；測試 test/spare.mjs）。資料流程每小時回報每間影城今天有幾場（tools/spare.mjs）。
+ *  st＝{ days: 影城代碼 → 最近有場次的日期, sent: { 影城代碼: 通知時間 } }。
+ *  平常有場次＝前 7 天裡至少 5 天有、而且上星期同一天也有（固定公休的不算）。今天只要有一輪看到場次就不算 0 場（晚場演完、來源把過了的拿掉）。
+ *  早上 ZERO_FROM 點以後才判斷（開眼清晨常常還沒有今天的場次）；恢復有場次之前只通知一次，好幾間合成一則 */
+export const ZERO_FROM = 10;
+export function zeroPlan(cinemas, st, day, hour, now, night) {
+  const days = { ...((st && st.days) || {}) }, sent = { ...((st && st.sent) || {}) }, fresh = [];
+  const back = (n) => new Date(Date.parse(day + "T00:00:00Z") - n * 864e5).toISOString().slice(0, 10);
+  for (const [id, c] of Object.entries(cinemas)) {
+    const had = days[id] || [];
+    if (c.n > 0) { if (had.indexOf(day) < 0) days[id] = [...had, day].slice(-8); delete sent[id]; continue; }
+    if (night || hour < ZERO_FROM || sent[id] || had.indexOf(day) >= 0) continue;
+    if (had.indexOf(back(7)) < 0 || had.filter((d) => d >= back(7) && d < day).length < 5) continue;
+    sent[id] = now; fresh.push(c.name);
+  }
+  for (const id of Object.keys(days)) if (!cinemas[id] && !days[id].some((d) => d > back(30))) { delete days[id]; delete sent[id]; } // 從清單上消失很久的
+  const note = fresh.length ? { title: fresh.length > 1 ? `有 ${fresh.length} 間影城今天沒有場次` : `${fresh[0]}今天沒有場次`, body: `${fresh.length > 1 ? fresh.slice(0, 5).join("、") + (fresh.length > 5 ? "等" : "") + "，" : ""}平常這天都有。可能是來源讀不到，也可能是公休或停業`, url: "/?tab=admin", tag: "admin-zero" } : null;
+  return { note, st: { days, sent } };
+}
 /** Facebook 場次圖跟開眼對不上，要通知哪一則（只算、不發；測試 test/fbsched.mjs）。items＝資料流程每小時回報的現況（tools/fbsched.mjs）、seen＝{ 通知過的差異: 時間 }。
  *  同一種差異（不看日期：同一張圖常常連著好幾天一樣）7 天內只通知一次；夜間不發也不記，早上那一輪還對不上就會發 */
 export function fbDiffPlan(items, seen, now, night) {
@@ -462,7 +481,7 @@ function weekFilms(data, today) {
 export const GOOGLE_CLIENT_ID = "591652673833-vluv8bc246871jpv40ijqalpus3tm2ge.apps.googleusercontent.com";
 const b64uBytes = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 // 用量統計收的功能事件：打開年度回顧、分享年度回顧、分享自己的個人頁、分享別人的個人頁
-const USE_EVENTS = ["textsize", "festlog", "festabr", "mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcopy", "ivqr", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "badgeone", "badgeun", "badgeset", "tone", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "apptest", "apptestgo", "apptestin", "favc", "favm", "favp", "favi", "os-app", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-s", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（s iPhone App、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
+const USE_EVENTS = ["textsize", "stream", "festlog", "festabr", "mcard", "mshare", "year", "yshare", "pshare", "oshare", "ashare", "ivopen", "ivshare", "ivcopy", "ivqr", "ivcard", "ivlink", "mbopen", "mbcard", "mtheme", "mover", "mticket", "plink", "ylink", "nshare", "nlink", "nowchain", "nowpick", "nowshare", "nowlink", "nowfilm", "nowpickshare", "meetnew", "meetopen", "meetans", "meetlogin", "spage", "block", "bell", "stub", "stubrep", "badge", "badgeone", "badgeun", "badgeset", "tone", "month", "duo", "five", "pticket", "railweek", "railhot", "railoff", "railx", "apptest", "apptestgo", "apptestin", "favc", "favm", "favp", "favi", "os-app", "og-app", "oi-app", "oa-app", "op-app", "oi-web", "oa-web", "op-web", "lsfull-s", "lsfull-g", "lsfull-i", "lsfull-a", "lsfull-p"]; // o…-app／o…-web = 這台今天從主畫面還是瀏覽器打開（s iPhone App、g Google Play 的 Android App、i iPhone／iPad、a Android、p 電腦；一天一次，只有這兩件事）。fav… = 這台裝置有收藏影城／電影／影人／發行商（一天回報一次，只有「有沒有」，沒有內容）。lsfull-… = 這台的瀏覽器暫存曾經存不下（一天一次，分裝置種類）
 const USE_VER = /^v:[sg]:\d[\d.]{0,11}(\(\d{1,8}\))?$/; // App 版本：v:s:0.1.0(123) iPhone App、v:g:1.0.9 Android App（一天一次，只數幾台）
 const USE_WEB = /^w:[sg]:20\d\d\.\d\d\.\d\d-\d{4}$/; // 手機 App 裡跑的是哪一版網頁程式（App 會自己換新版）：w:s:2026.12.25-1131，算法跟 App 版本一樣
 const APP_NEW = /^(new|was)-[sg]$/; // 手機 App（s iPhone、g Android）裝好後第一次打開：new 新裝的、was 這項統計上線前就裝了的。一台只送一次，存在 app_new（不帶代號，不會過期）
@@ -780,6 +799,17 @@ export class PushHub {
       const old = (await this.state.storage.get("fbdiff")) || {};
       const plan = fbDiffPlan(b.items, old, Date.now(), !this.env.PUSH_ANY_HOUR && isNight(hourTPE()));
       if (JSON.stringify(plan.seen) !== JSON.stringify(old)) await this.state.storage.put("fbdiff", plan.seen); // 先記再發，有變才寫
+      if (plan.note) await this.adminPush(plan.note);
+      return json({ ok: true, sent: plan.note ? 1 : 0 });
+    }
+    if (path === "/mac/zero") {
+      let b = null; try { b = await req.json(); } catch (_) {}
+      const list = b && b.cinemas && typeof b.cinemas === "object" ? Object.entries(b.cinemas) : [];
+      if (!list.length || list.length > 300 || !list.every(([id, c]) => /^[a-z0-9-]{2,60}$/.test(id) && c && Number.isInteger(c.n) && c.n >= 0 && typeof c.name === "string" && c.name.length <= 40)) return json({ error: "bad" }, 400);
+      if (b.day !== todayTPE()) return json({ ok: true, sent: 0, skipped: "day" }); // 剛好跨過半夜：算的是昨天
+      const old = (await this.state.storage.get("zero")) || {}, h = hourTPE();
+      const plan = zeroPlan(b.cinemas, old, b.day, this.env.PUSH_ANY_HOUR ? 12 : h, Date.now(), !this.env.PUSH_ANY_HOUR && isNight(h));
+      if (JSON.stringify(plan.st) !== JSON.stringify(old)) await this.state.storage.put("zero", plan.st); // 先記再發，有變才寫
       if (plan.note) await this.adminPush(plan.note);
       return json({ ok: true, sent: plan.note ? 1 : 0 });
     }
@@ -1213,6 +1243,7 @@ export class PushHub {
       await this.state.storage.delete(["lm:" + sess.uid, "lq:" + sess.uid]);
       await this.state.storage.delete(ukey);
       await this.state.storage.delete("fu:" + String(sess.uid).slice(0, 40)); // 回饋不再跟這個帳號連在一起
+      await this.pushUnlink(String(sess.uid).slice(0, 40));
       const all = await this.state.storage.list({ prefix: "t:" });
       for (const [k, v] of all) if (v && v.uid === sess.uid) await this.state.storage.delete(k);
       return json({ ok: true });
@@ -1673,6 +1704,33 @@ export class PushHub {
     if (more) { await this.state.storage.put("bc:job", job); await this.state.storage.setAlarm(Date.now() + 1000); }
     else await this.state.storage.delete("bc:job");
   }
+  /** 刪除帳號：登入這個帳號的每一台裝置，推播訂閱都不再連著它。訂閱本身和收藏電影的通知照舊（那是裝置的，不是帳號的） */
+  async pushUnlink(u) {
+    const st = this.state.storage, ids = new Set((await st.get("pu:" + u)) || []);
+    // 索引最多記 10 台：滿了就可能還有更早登入、已經擠出索引的，整批找一次
+    if (ids.size >= 10) for (let after = ""; ; ) {
+      const got = await st.list({ prefix: "s:", limit: 200, ...(after ? { startAfter: after } : {}) });
+      for (const [id, sub] of got) { after = id; if (sub && sub.u === u) ids.add(id); }
+      if (got.size < 200) break;
+    }
+    for (const id of ids) {
+      const sub = await st.get(id);
+      if (!sub || sub.u !== u) continue; // 這台已經換別的帳號登入了
+      const { u: _u, ...rest } = sub;
+      await st.put(id, rest);
+      await st.delete("pn:" + id); // 夜間先記著的「追蹤的片友發新貼文」
+      // 勿擾時段先記著的：社群、管理員的拿掉；公告留著；意見回饋的只留這台自己送出的
+      const q = (await st.get("pq:" + id)) || [], keep = [];
+      for (const n of q) {
+        const tag = String(n.tag || "");
+        if (SOCIAL_TAG.test(tag) || /^admin/.test(tag)) continue;
+        if (tag.startsWith("fb:")) { const f = await st.get("f:" + tag.slice(3)); if (!f || !sub.d || f.d !== sub.d) continue; }
+        keep.push(n);
+      }
+      if (keep.length) { if (keep.length < q.length) await st.put("pq:" + id, keep); } else if (q.length) await st.delete("pq:" + id);
+    }
+    await st.delete("pu:" + u);
+  }
   async socialPush(to, kind, note) {
     const ids = (await this.state.storage.get("pu:" + to)) || [];
     const h = hourTPE();
@@ -2126,6 +2184,11 @@ export async function handleMac(req, env, path) {
     if (req.method !== "POST") return json({ error: "method" }, 405);
     if (Number(req.headers.get("content-length") || 0) > 300000) return json({ error: "too large" }, 413);
     return hub.fetch(new Request("https://hub/mac/fbdiff", { method: "POST", body: await req.text() }));
+  }
+  if (sub === "/mac/zero") { // 每間影城今天有幾場（tools/spare.mjs）
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    if (Number(req.headers.get("content-length") || 0) > 50000) return json({ error: "too large" }, 413);
+    return hub.fetch(new Request("https://hub/mac/zero", { method: "POST", body: await req.text() }));
   }
   if (sub === "/mac/todo") {
     if (req.method !== "POST") return json({ error: "method" }, 405);

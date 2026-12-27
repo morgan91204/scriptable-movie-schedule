@@ -56,7 +56,8 @@ export async function demo(film = "") {
     me: { user, counts, unread: 0 }, mine: { list: mine }, feed: { list: feed, following: 24, more: false, sug: [] }, profile: { user, counts, list: mine },
     // 徽章不暴雷（使用者定的，2026-12-24）：宣傳圖上都是還沒拿到的樣子，暱稱旁邊也不放
     badges: { n: 0, got: [], nu: [], show: "", nth: {}, gat: {}, box: 1, since: "2026-11", mgot: [], mon: { m: "2027-01", th: "start", need: 2, n: 0, soon: 1, f: [] } },
-    "year-top": { list: [A, E, B].map(key), at: now, tops: {} }, activity: { list: [] }, gifts: { list: [] }, streams: { map: {} }, "invite-who": { n: 4 }, invite: { code: "abc1234", n: 4, goal: 10, theme: 3, mem: 0, list: [] },
+    "year-top": { list: [A, E, B].map(key), at: now, tops: {} }, activity: { list: [] }, gifts: { list: [] }, streams: { map: {} },
+    "film-streams": { tm: 27205, list: [["Netflix", "/rK1KljqmbvO9HQa1PBFLILWah72.png", "sub"], ["Catchplay", "/bonc3GQiIbZVG9WyNYEYAI9mqFy.png", "sub", "rent"], ["Apple TV Store", "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png", "rent", "buy"]] }, "invite-who": { n: 4 }, invite: { code: "abc1234", n: 4, goal: 10, theme: 3, mem: 0, list: [] },
     "meet-mine": { list: [] }, notes: { notes: [], reported: [] }, entry: { entry: null },
     "meet-get": { id: "Demo123456", by: { ...U.me }, shows, note: "看完去吃火鍋", pick: -1, own: 1, me: U.me.name, max: 20, ans: [{ id: 1, name: "阿哲", picks: [0, 1], user: U.a }, { id: 2, name: "小美", picks: [1], user: U.b }, { id: 3, name: "大頭", picks: [1, 2] }] },
   };
@@ -65,7 +66,7 @@ export async function demo(film = "") {
 }
 export const settings = (d, more = {}) => ({
   favorites: ["vscinemas-xinyi", "vscinemas-jingzhan", "eslite", "showtimes-xinxin", "spot-hs"], ads: 10, homeRail: "hot", railIntro: now, watch: d.watch, favMovies: d.watch.slice(0, 6), favTab: "m", installSeen: true, installOff: true, notifyAsked: 1, notifyNudgeOff: true, logSeen: "9999", noticeSeen: now,
-  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "time"].map((k) => [k + "TourSeen", 1])), ...more,
+  seenLog: "9999", testAsk: { n: 2, at: now, done: true }, notifyCardOff: now, ...Object.fromEntries(["badge", "watch", "box", "card", "fav", "abroad", "fest", "gift", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "stream", "time"].map((k) => [k + "TourSeen", 1])), ...more,
 });
 /** 開一頁：inn = 用示範帳號登入 */
 export async function open(browser, d, { site, url = "/", inn = false, set = {}, scheme = "dark", scale = 3, w = W, h = HGT }) {
@@ -78,6 +79,8 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     if (m && op === "entry") out = { entry: d.social.mine.list.find((e) => e.k === m) || null };
     return r.fulfill({ json: { ok: true, ...out } });
   });
+  // 本土串流平台的示範資料（跟上面的 film-streams 同一個電影編號）
+  await ctx.route((u) => decodeURIComponent(u.href).includes("/streams-tw.json"), (r) => r.fulfill({ json: { updated: Date.now(), hami: { 27205: [1, "sr"] }, fri: { 27205: [2, "srb"] } } }));
   await ctx.route((u) => /cloudflareinsights/.test(u.host), (r) => r.abort());
   await ctx.route((u) => /movie-ratings/.test(u.host), (r) => (r.request().method() === "GET" ? r.continue() : r.fulfill({ json: { ok: true } })));
   await ctx.addInitScript(([s, inn]) => {

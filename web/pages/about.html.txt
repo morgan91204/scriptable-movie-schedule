@@ -44,7 +44,7 @@ footer a{margin-right:14px}
 <nav><a href="/">片刻</a> › 關於</nav>
 <h1>關於「片刻」</h1>
 <p>「片刻」是一個免費的台灣電影工具，標語是「影迷的每一個片刻」。它從查場次開始：選一間影城或一部電影，挑好場次後一鍵加入行事曆，會依片長與片前預留時間算出散場時間，並附上影城地址與訂票連結。</p>
-<p>現在它也能陪你記錄看過的電影：評分、發文、記錄看過的片、收藏特典、追蹤片友，年底還有一張年度回顧。查場次、看票房和評分都不用登入；看過的片、特典、追蹤這些要用 Google 帳號登入。</p>
+<p>現在它也能陪你記錄看過的電影：評分、發文、記錄看過的片、收藏特典、追蹤片友，年底還有一張年度回顧。查場次、看票房和評分都不用登入；看過的片、特典、追蹤這些要用 Google 或 Apple 帳號登入。</p>
 <p>片刻現在是網頁版（可以加到手機主畫面當 App 用），也有 iPhone App 和 Android App，內容跟網頁版一樣。早期在 Scriptable、Scripting 裡執行的腳本版已經停止服務，不能再使用。</p>
 
 <h2>為什麼做這個</h2>
@@ -85,7 +85,7 @@ footer a{margin-right:14px}
 <li><strong>預告</strong>：開眼電影網頁面上的預告，或 YouTube 上標題對得上台灣片名的影片；沒有把握時只提供搜尋連結。</li>
 <li><strong>每週海報特典</strong>：只放 Threads 上特典整理文章的連結，點了前往原文；不複製作者的內容或圖片。</li>
 <li><strong>影廳座位建議</strong>（試用）：Wei Lee〈電影院座位個人喜好〉，依 CC BY-SA 4.0 使用。</li>
-<li><strong>哪些串流看得到</strong>：只提供前往 Streamap 上那部片頁面的連結。</li>
+<li><strong>哪些串流看得到</strong>：台灣各平台的上架資料由 <a href="https://www.justwatch.com/">JustWatch</a> 提供（透過 TMDB），Hami Video、friDay 影音來自官網公開的片單（只整理有沒有上架和付費方式）；可能有延遲，也沒有收所有平台；其他國家的平台只提供前往 Streamap 的連結。</li>
 <li><strong>特典的配圖</strong>：TMDB 上那部片的海報與背景圖，或使用者自己拍的照片（只當那筆特典的圖，不會變成電影海報）。</li>
 </ul>
 <div class="tmdb"><a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="/tmdb.svg" alt="TMDB（The Movie Database）" width="113" height="15"></a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.<br>本產品使用 TMDB 的 API，但並未經 TMDB 認可或認證。</p></div>

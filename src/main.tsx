@@ -17,12 +17,12 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
-  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, favSame, isMono, origTitle, monoTwin, twInfo, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, streamUrl, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, favSame, isMono, origTitle, monoTwin, twInfo, deviceId, nowTag, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { inviteHeld, inviteHold, INVITE_CODE, mdY } from "./core";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
 import type { InviteInfo, InviteWho } from "./core";
-import type { FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
+import type { StreamAt, FeedRef, FeedSug, WallPoster, Gift, Activity, Profile, DiaryEntry, SocialCounts, Feedback, ReviewNote, MovieExtras, Ratings, Community, BoxOfficeItem, BoxSort, MovieEntry, SoonEntry, UpcomingFilm, FavMovie, FavRow, NotifyPrefs, NotifyKind, SyncData, GlobalHits, Festival, FestivalFilm, FestivalSession } from "./core";
 import { setTabBar, setPageTop, setBackGuard, esc, GUIDE_ICONS, SHARE_ICON, onPullRefresh } from "./jsx";
 import { storeUrl, testOpen, APP_ID } from "./stores";
 import { cinemaNowId, CHAINS, INDIE, chainOf } from "./core";
@@ -195,6 +195,7 @@ function rateLine(r: Ratings | null | undefined): string {
 const USE_GROUPS: [string, [string, string][]][] = [
   ["找場次", [["nowchain", "依連鎖找場次"], ["nowpick", "指定影城找場次"], ["nowfilm", "挑電影找場次"], ["nowshare", "分享找場次結果"], ["nowpickshare", "挑場次分享"], ["nowlink", "打開找場次結果的連結"], ["railweek", "首頁說明卡：想看本週新片"], ["railhot", "首頁說明卡：想看熱映中"], ["railoff", "首頁說明卡：直接找場次"], ["railx", "首頁說明卡：按掉"]]],
   ["影展", [["festlog", "看電影參加過哪些影展"], ["festabr", "看國外影展的紀錄"]]],
+  ["線上看", [["stream", "查哪裡可以線上看"]]],
   ["分享", [["mcard", "打開電影圖卡"], ["mshare", "分享電影圖卡"], ["nshare", "分享貼文圖卡"], ["pshare", "分享自己的個人頁"], ["oshare", "分享別人的個人頁"], ["ashare", "分享片刻給朋友"]]],
   ["從連結進來", [["plink", "個人頁連結"], ["ylink", "年度回顧 QR Code"], ["nlink", "貼文圖卡 QR Code"], ["spage", "從搜尋頁打開片刻"]]],
   ["揪人看", [["meetnew", "揪人看"], ["meetopen", "打開揪人連結"], ["meetans", "回覆揪人"], ["meetlogin", "從揪人第一次登入"]]],
@@ -350,6 +351,9 @@ const CARD_TOUR = [
 /** 電影頁的影展桂冠 */
 const FEST_TOUR = [
   { sel: ".hero-fest", tap: 1, title: "在哪些影展放映過", text: "有桂冠的片參加過台灣的影展。點一下看是哪幾個，再點就到影展的那一頁。" },
+];
+const STREAM_TOUR = [
+  { sel: ".hero-stream", tap: 1, title: "看哪個平台有上架", text: "點一下列出台灣可以看的平台，也分得出要訂閱、租借還是購買。" },
 ];
 const ABROAD_TOUR = [
   { sel: ".hero-abr", tap: 1, title: "在國外影展放映過", text: "點開看是哪些影展、哪一天放映。" },
@@ -1009,10 +1013,11 @@ class App {
         {pool.length > 1 ? <div class="watch-lucky"><button class="pf-btn" onTap={lucky}>{pool === got ? "隨便挑一部" : "隨便挑一部在演的"}</button></div> : null}
         {groups.map((g) => (
           <Section title={`${g.title}（${g.rows.length}）`} hint={g.id === "other" ? "目前沒有場次的片：點右邊的電視查哪裡可以線上看；不想看了到電影頁按書籤拿掉。" : ""}>
-            {g.rows.map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title) } : drop(r)} />)}
+            {g.rows.map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title, undefined, r.fav.fid) } : drop(r)} />)}
           </Section>
         ))}
         <p class="hint">點書籤可以拿掉；評分、記觀影或發貼文之後也會自動拿掉。待看清單只有你自己看得到。</p>
+        {this.streamSheet()}
       </>
     );
   }
@@ -1272,7 +1277,7 @@ class App {
   searchAllLink(q: string): string {
     return (
       <Section>
-        <Item icon="🔎" title={`在全部電影和影城裡找「${q}」`} subtitle="現正上映、即將上映、歷年電影、影展、影城一起找" accent onTap={() => { this.homeQuery = q; this.switchTab("home"); }} />
+        <Item icon="🔎" title={`在全部電影和影城裡找「${q}」`} accent onTap={() => { this.homeQuery = q; this.switchTab("home"); }} />
       </Section>
     );
   }
@@ -1726,17 +1731,17 @@ class App {
           ) : (
             <div class="group">
               {favTab === "c" ? (favs.length ? favs.slice(0, FAV_HOME).map((c) => <Item title={cinemaLabel(c.name)} right={favs.some((x) => x.city !== c.city) ? `${c.city.replace(/[市縣]$/, "")} ${c.district}`.trim() : c.district} onTap={() => this.go(() => this.cinemaView(c), `讀取 ${c.name} 的場次…`)} />)
-                  : <Item title="去找影城來收藏" subtitle={srcDown && this.settings.favorites.length ? "影城清單暫時讀不到，等一下再試" : "收藏後可以從這裡直接看那間影城的場次"} accent full onTap={() => this.openFavs()} />)
-                : favTab === "m" ? <Item title="去找電影來收藏" subtitle="上映中、即將上映、已下檔、影展的片都可以，在這裡看得到什麼時候上映" accent full onTap={() => this.openFavs()} />
-                : favTab === "p" ? <Item title="去找影人來收藏" subtitle="收藏導演、演員，他們有新片上映時在這裡看得到" accent full onTap={() => this.openFavs()} />
+                  : <Item title="去找影城來收藏" subtitle={srcDown && this.settings.favorites.length ? "影城清單暫時讀不到，等一下再試" : ""} accent full onTap={() => this.openFavs()} />)
+                : favTab === "m" ? <Item title="去找電影來收藏" accent full onTap={() => this.openFavs()} />
+                : favTab === "p" ? <Item title="去找影人來收藏" accent full onTap={() => this.openFavs()} />
                 : favIssuers.length ? favIssuers.slice(0, FAV_HOME).map((id) => <Item title={id} subtitle={(issRecent[id] || []).length ? `近 30 天上映：${issRecent[id].slice(0, 2).map((x) => x.name).join("、")}${issRecent[id].length > 2 ? `等 ${issRecent[id].length} 部` : ""}` : ""} right={(issRecent[id] || []).length ? `新片 ${issRecent[id].length}` : ""} onTap={() => this.openIssuer(id)} />)
-                : <Item title="去選發行商來收藏" subtitle="收藏後可以看它最近的新片和歷年發行的片" accent full onTap={() => this.openFavs()} />}
+                : <Item title="去選發行商來收藏" accent full onTap={() => this.openFavs()} />}
             </div>
           )}
         </section>
         {/* 待看清單：跟收藏分開（有興趣、還沒看的片） */}
         <Section>
-          <Item icon="🔖" title="待看清單" subtitle={(this.settings.watch || []).length ? "" : "有興趣、還沒看的片先記下來"} right={(this.settings.watch || []).length ? `${favUniq(this.settings.watch).length} 部` : ""} onTap={() => this.openWatch()} />
+          <Item icon="🔖" title="待看清單" right={(this.settings.watch || []).length ? `${favUniq(this.settings.watch).length} 部` : ""} onTap={() => this.openWatch()} />
         </Section>
         {/* 最上面那一條「加到主畫面」還在的時候，下面不再放一次 */}
         {installCard ? null : this.installEntry()}
@@ -1874,7 +1879,7 @@ class App {
         </Section>
         <Section title="內容">
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
-          <Item icon="🖼" title="特典配圖" subtitle="幫大家記的特典換圖、補圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
+          <Item icon="🖼" title="特典配圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
           <Item icon="📷" title="使用者上傳的照片" right={due(t.uploads, "張待處理")} onTap={() => this.go(() => this.adminUploadsView(), "讀取中…")} />
           <Item icon="🎟" title="票根樣式回報" right={due(t.stubs || 0, "則待處理")} onTap={() => this.go(() => this.adminStubView(), "讀取中…")} />
           <Item icon="🧾" title="電影編號盤點" right={due(t.same || 0, "部同名待分開")} onTap={() => this.go(() => this.adminAuditView(), "盤點中…")} />
@@ -1916,8 +1921,8 @@ class App {
     if (!sy) return "";
     if (!sy.on())
       return (
-        <Section title="帳號" hint="不登入也能照常使用。登入即表示同意服務條款（在下面的「關於片刻」）。">
-          <Item icon="👤" title={LOGIN()} subtitle="同步收藏、記錄看過的片、追蹤片友" accent onTap={() => sy.login()} />
+        <Section title="帳號" hint="登入後可以同步收藏、記錄看過的片、追蹤片友；不登入也能查場次。登入即表示同意服務條款（在下面的「關於片刻」）。">
+          <Item icon="👤" title={LOGIN()} accent onTap={() => sy.login()} />
         </Section>
       );
     if (!this.meMem || Date.now() - this.meMem.at > 60e3) {
@@ -1931,13 +1936,13 @@ class App {
     if (me && me.admin && (!this.adminTodo || Date.now() - this.adminTodo.at > 180e3)) this.late.push(this.loadAdminTodo().then(() => undefined, () => undefined));
     const todoN = this.adminTodoN();
     // 個人檔案的那一列拿掉了：設定是從個人頁右上角進來的，不用再點回個人頁（使用者定的）。這裡只留帳號的開關和同步
-    // 上面「帳號」只放登入的 Google 帳號（同步與登出）；下面「隱私」放公開個人頁、推薦片友兩個開關
+    // 上面「帳號」只放登入的 Google 帳號（同步與登出）；下面「隱私」放公開個人頁、你可能想追蹤兩個開關
     const rows = this.privacyRows();
     const email = String((sy.email && sy.email()) || "");
     return (
       <>
         <Section title="帳號與隱私"><Item icon="🔄" title="同步與登出" subtitle={email || "收藏和設定自動同步中"} onTap={() => this.go(() => this.syncView())} />{rows}</Section>
-        {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" subtitle="處理回饋、貼文與帳號" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
+        {me && me.admin ? <Section><Item icon="🛡" title="管理員專區" right={todoN ? `● ${todoN} 件待處理` : ""} onTap={() => this.go(() => this.adminHomeView(), "讀取中…")} /></Section> : null}
       </>
     );
   }
@@ -1966,10 +1971,10 @@ class App {
     const me = this.meNow(), u = me && me.user;
     return (
       <>
-        {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" subtitle={u.pub ? "任何人都能看你的個人頁、追蹤你" : "只有你同意追蹤的人看得到"} chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
-        {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="推薦片友" subtitle="在「為你推薦」看到可能想追蹤的片友" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
-        {u ? <Item icon="👤" title="少看的片友" subtitle="在「為你推薦」少出現的片友" onTap={() => { this.lessMem = null; this.go(() => this.lessView(), "讀取中…"); }} /> : null}
-        {u ? <Item icon="🚫" title="封鎖名單" subtitle="封鎖的片友看不到你的個人頁、不能追蹤你" onTap={() => { this.blocksMem = null; this.go(() => this.blocksView(), "讀取中…"); }} /> : null}
+        {u && !u.hidden ? <Item sw={!!u.pub} icon="🌐" title="公開個人頁" chevron={false} onTap={() => { this.pubAsk = Date.now(); }} /> : null}
+        {u && !u.hidden ? <Item sw={!this.settings.feedSugOff} icon="👥" title="顯示「你可能想追蹤」" chevron={false} onTap={() => { this.settings.feedSugOff = !this.settings.feedSugOff; saveSettings(this.settings); if (this.feedMem) this.feedMem = null; }} /> : null}
+        {u ? <Item icon="👤" title="少看的片友" onTap={() => { this.lessMem = null; this.go(() => this.lessView(), "讀取中…"); }} /> : null}
+        {u ? <Item icon="🚫" title="封鎖名單" onTap={() => { this.blocksMem = null; this.go(() => this.blocksView(), "讀取中…"); }} /> : null}
         {u && !u.hidden && Date.now() - this.pubAsk < 60e3 ? this.dialog({
           title: u.pub ? "改成不公開？" : "公開個人頁？",
           lines: u.pub
@@ -1983,15 +1988,6 @@ class App {
           },
         }) : null}
       </>
-    );
-  }
-  syncLink(): string {
-    const sy = this.sync();
-    if (!sy) return "";
-    return (
-      <Section title="同步">
-        <Item icon="🔄" title={"帳號同步"} subtitle={sy.on() ? "收藏和設定有變動會自動同步" : "讓主畫面的 App 和瀏覽器用同一份收藏"} right={sy.on() ? "已登入" : "未登入"} onTap={() => this.go(() => this.syncView())} />
-      </Section>
     );
   }
   syncWho: { admin: boolean; ways?: LoginWays | null } | null = null; // 這次登入是不是管理員（這次開啟問過一次就記著）
@@ -3149,6 +3145,7 @@ class App {
     if (!st) {
       return (
         <Page title="從 Letterboxd 匯入" onBack={back}>
+          <p class="hint">會匯入：評分（半顆星換成 1 分，五顆星 = 10 分，會算進片刻的平均）、觀影日期、影評（變成貼文，最多留 {LBX_NOTE_MAX} 字，可以逐筆決定要不要匯、有沒有雷）、待看清單（Watchlist）。片刻裡已經評過分的片不會被蓋掉。</p>
           <Section title="先到 Letterboxd 下載你的資料">
             <ol class="lb-steps">
               <li>用瀏覽器打開 letterboxd.com 並登入（App 裡沒有這個功能）。</li>
@@ -3162,7 +3159,6 @@ class App {
               <label class="btn primary lb-pick">選擇 Letterboxd 匯出的 zip 檔<input type="file" accept=".zip,.csv,application/zip,text/csv" multiple onFile={() => this.lbxStart()} /></label>
             </div>
           </Section>
-          <p class="hint">會匯入：評分（半顆星換成 1 分，五顆星 = 10 分，會算進片刻的平均）、觀影日期、影評（變成貼文，最多留 {LBX_NOTE_MAX} 字，可以逐筆決定要不要匯、有沒有雷）、待看清單（Watchlist）。片刻裡已經評過分的片不會被蓋掉。</p>
         </Page>
       );
     }
@@ -3939,9 +3935,9 @@ class App {
     const canInstall = !this.isStandalone() && !(globalThis as any).__installed;
     return (
       <Section title="你也可以用片刻" hint="片刻是查台灣電影場次、記錄看過電影的網站，不用下載，不登入也能查場次。">
-        <Item icon="🎞" title="建立自己的個人頁" subtitle="登入後，記下看過的電影、評分和特典" onTap={() => sy.login()} />
-        <Item icon="🎬" title="查電影場次" subtitle="上映中、即將上映，各影城今天的時刻" onTap={() => this.switchTab("movies")} />
-        {canInstall ? <Item icon="📲" title="加到主畫面" subtitle="像 App 一樣開啟，還能收通知" onTap={() => this.go(() => this.installView())} /> : null}
+        <Item icon="🎞" title="登入，建立自己的個人頁" onTap={() => sy.login()} />
+        <Item icon="🎬" title="查電影場次" onTap={() => this.switchTab("movies")} />
+        {canInstall ? <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} /> : null}
       </Section>
     );
   }
@@ -4036,8 +4032,9 @@ class App {
     const list = this.lessMem || [];
     return (
       <Page title="少看的片友" subtitle={list.length ? `${list.length} 位片友` : undefined} onBack={() => this.back()}>
+        <p class="hint">「為你推薦」會少出現他們的貼文，「追蹤中」照舊。對方不會知道。</p>
         {failed ? <Note kind="warn" text={failed} /> : list.length ? (
-          <Section hint="「為你推薦」會少出現他們的貼文，「追蹤中」照舊。對方不會知道。">
+          <Section>
             {list.map((x) => (
               <div class="item">
                 <span class="us-main">{this.avatar(x)}<span class="us-two"><span class="us-name">{esc(x.name)}</span><span class="us-sub">{esc(noteDate(x.at))} 選的</span></span></span>
@@ -4057,8 +4054,9 @@ class App {
     const list = this.blocksMem || [];
     return (
       <Page title="封鎖名單" subtitle={list.length ? `${list.length} 位片友` : undefined} onBack={() => this.back()}>
+        <p class="hint">封鎖的片友看不到你的個人頁、不能追蹤或標記你；他們的貼文你也看不到。解除封鎖後不會自動恢復追蹤。</p>
         {failed ? <Note kind="warn" text={failed} /> : list.length ? (
-          <Section hint="封鎖的片友看不到你的個人頁、不能追蹤或標記你；他們的貼文你也看不到。解除封鎖後不會自動恢復追蹤。">
+          <Section>
             {list.map((x) => (
               <div class="item">
                 <span class="us-main">{this.avatar(x)}<span class="us-two"><span class="us-name">{esc(x.name)}</span><span class="us-sub">{esc(noteDate(x.at))} 封鎖</span></span></span>
@@ -4182,15 +4180,15 @@ class App {
       </span>
     );
     return (
-      <Page title="特典" subtitle={name || undefined} onBack={() => { close(); this.giftDelAsk = 0; this.back(); }} right={menu}>
+      <Page title="特典" subtitle={name || undefined} onBack={() => { close(); this.giftDelAsk = 0; this.photoRepAsk = ""; this.back(); }} right={menu}>
         <Section>
           <div class="gd">
-            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? <>{name ? "片友上傳的照片" : "自己上傳的照片"}{name && signedIn() ? <button type="button" class="gd-rep" onTap={async () => { try { await social("upload-report", { url: g.img }); await this.ui.toast("已檢舉，管理員會來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } }}>{lucide("flag", 13, "lead")}檢舉</button> : null}</> : "電影配圖・圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
+            {src ? <figure><img src={src} alt="" /><figcaption>{giftMine(g.img) ? <>{name ? "片友上傳的照片" : "自己上傳的照片"}{name && signedIn() ? <button type="button" class="gd-rep" onTap={() => { this.photoRepAsk = g.img || ""; }}>{lucide("flag", 13, "lead")}檢舉</button> : null}</> : "電影配圖・圖片來自 TMDB（不一定是實際拿到的那一款）"}</figcaption></figure>
               : <figure><span class="gd-none" aria-hidden="true">{lucide(giftIcon(g.kind), 56)}</span><figcaption>沒有配圖</figcaption></figure>}
           </div>
         </Section>
         <Section>
-          <Item icon="🎬" title={g.title} subtitle="看這部片" onTap={() => this.openTitle(g.title, g.fid)} />
+          <Item icon="🎬" title={g.title} onTap={() => this.openTitle(g.title, g.fid)} />
           <Item kv title="類型" right={kind.label} />
           {size ? <Item kv title="尺寸" right={esc(size)} /> : null}
           {hall ? <Item kv title="影廳版本" right={hall.label} /> : null}
@@ -4198,6 +4196,10 @@ class App {
           {g.cinema ? <Item kv title="領取影城" right={g.cinema} /> : null}
           {g.d ? <Item kv title="領取日期" right={this.dayWeek(g.d)} /> : null}
         </Section>
+        {name && g.img && this.photoRepAsk === g.img ? this.photoRepDlg(async () => {
+          this.photoRepAsk = "";
+          try { await social("upload-report", { url: g.img }); await this.ui.toast("已送出檢舉，會有人來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
+        }) : null}
         {!name && this.giftDelAsk === g.id ? this.askDlg({ title: "刪除這件特典？", text: "刪掉後不能復原。觀影紀錄、評分和貼文不受影響。", ok: "刪除", onOk: del, onCancel: () => { this.giftDelAsk = 0; } }) : null}
       </Page>
     );
@@ -5580,7 +5582,7 @@ class App {
     };
     return (
       <section class="fsug" aria-label="你可能想追蹤">
-        <div class="fsug-hd"><b>你可能想追蹤</b><button class="nb-x" aria-label="不要再顯示" onTap={async () => { this.settings.feedSugOff = true; saveSettings(this.settings); await this.ui.toast("不再顯示，可以在設定頁的帳號打開"); }}><i class="xi" aria-hidden="true" /></button></div>
+        <div class="fsug-hd"><b>你可能想追蹤</b><button class="nb-x" aria-label="不要再顯示" onTap={async () => { this.settings.feedSugOff = true; saveSettings(this.settings); await this.ui.toast("不再顯示，可以在設定的「你可能想追蹤」打開"); }}><i class="xi" aria-hidden="true" /></button></div>
         <div class="fsug-row" data-k={"sug-" + r.sug![0].name /* 換了一批人才從頭開始；按追蹤後字會變，不能用內容當記號 */}>{list.map((u) => {
           const st = this.sugDone[u.name];
           return (
@@ -5676,13 +5678,19 @@ class App {
       </div>
     );
   }
+  photoRepAsk = ""; // 正在問「檢舉這張照片？」的那一張（網址）
+  /** 檢舉照片前先問一次：看大圖、特典詳情共用 */
+  photoRepDlg(onOk: () => Promise<void>): string {
+    return this.askDlg({ title: "檢舉這張照片？", text: "不適當或拍到正片畫面的照片可以檢舉，管理員會來看。", ok: "檢舉", onOk, onCancel: () => { this.photoRepAsk = ""; } });
+  }
   photoView(urls: string[], at: number, mine: boolean): string {
     const u = urls[at];
     const report = async () => {
+      this.photoRepAsk = "";
       try { await social("upload-report", { url: u }); await this.ui.toast("已送出檢舉，會有人來看"); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
     };
     return (
-      <Page title="照片" subtitle={urls.length > 1 ? `${at + 1} / ${urls.length}` : undefined} noTabs onBack={() => this.back()}>
+      <Page title="照片" subtitle={urls.length > 1 ? `${at + 1} / ${urls.length}` : undefined} noTabs onBack={() => { this.photoRepAsk = ""; this.back(); }}>
         <div class="ph-big"><img src={u} alt="" /></div>
         {urls.length > 1 ? (
           <div class="ph-nav">
@@ -5690,7 +5698,8 @@ class App {
             <button class={at < urls.length - 1 ? "" : "off"} onTap={() => { if (at < urls.length - 1) this.stack[this.stack.length - 1] = () => this.photoView(urls, at + 1, mine); }}>下一張</button>
           </div>
         ) : null}
-        {mine ? null : <Section><Item title="檢舉這張照片" subtitle="不適當或拍到正片畫面" chevron={false} onTap={report} /></Section>}
+        {mine ? null : <Section><Item title="檢舉這張照片" chevron={false} onTap={() => { this.photoRepAsk = u; }} /></Section>}
+        {!mine && this.photoRepAsk === u ? this.photoRepDlg(report) : null}
       </Page>
     );
   }
@@ -6111,7 +6120,7 @@ class App {
       return (
         <Page title="社群">
           <Section hint="登入後可以追蹤別人、看他們最近看了什麼。">
-            <Item icon="👤" title={LOGIN()} subtitle="登入後才有動態" accent onTap={() => sy && sy.login()} />
+            <Item icon="👤" title={LOGIN()} accent onTap={() => sy && sy.login()} />
           </Section>
         </Page>
       );
@@ -6181,7 +6190,7 @@ class App {
             <>
               <Section>
                 <Note text={r.tab === "rec" ? (r.following ? "最近還沒有新的紀錄和貼文。" : "最近還沒有公開的貼文。追蹤片友之後，他們的紀錄也會出現在這裡。") : r.following ? "你追蹤的人最近還沒有新的紀錄。" : "還沒有追蹤任何人。追蹤之後，他們評分、發貼文、記看過的片會出現在這裡。"} />
-                <Item icon="🔍" title="搜尋片友" subtitle="看看誰公開了個人頁" onTap={() => this.openPeople()} />
+                <Item icon="🔍" title="搜尋片友" onTap={() => this.openPeople()} />
               </Section>
               {r.tab === "rec" ? this.feedSug(r) : null}
             </>
@@ -7604,7 +7613,7 @@ class App {
     const osSheet = this.filtSheet("fbos", "系統版本", (
       <>
         <div class="fl-g"><span class="fl-t">這台裝置</span><div class="fs-grid fb-os2">{this.osMine ? osCell(this.osMine, osLabel(this.osMine)) : null}{osCell("", "不附上")}</div></div>
-        <div class="group fb-osw"><Item sw={auto} title="自動帶入系統版本" subtitle="關掉的話，要附上時再自己選" chevron={false} onTap={() => { this.settings.fbOsOff = auto || undefined; saveSettings(this.settings); this.fbOs = null; }} /></div>
+        <div class="group fb-osw"><Item sw={auto} title="自動帶入系統版本" chevron={false} onTap={() => { this.settings.fbOsOff = auto || undefined; saveSettings(this.settings); this.fbOs = null; }} /></div>
         {OS_CHOICES.map(([g, l]) => <div class="fl-g"><span class="fl-t">{g}</span><div class="fs-grid fb-osg">{l.filter((o) => o !== this.osMine && !(known && osMatch(o, this.osMine))).map((o) => osCell(o))}</div></div>)}
       </>
     ), false);
@@ -8610,7 +8619,7 @@ class App {
     if (!sy.on())
       return (
         <Section hint={this.syncNote || "登入後，收藏影城、收藏電影、收藏發行商和各項設定會存到你的帳號，在別的裝置或瀏覽器登入同一個帳號就會帶過來。伺服器只存帳號的識別碼（經過雜湊）和設定；你的 email 只留在這台裝置上顯示用，伺服器不存。不登入也能照常使用。"}>
-          <Item icon="🔄" title={LOGIN() + "來同步"} subtitle="例如讓主畫面的 App 和 Safari 用同一份收藏" accent onTap={() => sy.login()} />
+          <Item icon="🔄" title={LOGIN() + "來同步"} accent onTap={() => sy.login()} />
         </Section>
       );
     const email = String((sy.email && sy.email()) || "");
@@ -8692,8 +8701,8 @@ class App {
     if (this.pushJob) await Promise.race([this.pushJob, sleep(1500)]);
     const state: string = await p.refresh().catch(() => "unsupported");
     const prefs = notifyPrefs(this.settings);
-    const on = NOTIFY_KINDS.filter((k) => prefs[k.id] && (k.group !== "admin" || !!(this.meMem && this.meMem.data.admin))).map((k) => k.label.replace(/時$/, ""));
-    const note = state === "on" ? (on.length ? (on.length > 3 ? `${on.slice(0, 3).join("、")}等 ${on.length} 種` : on.join("、")) : "每一種通知都關著") : state === "needs-install" ? "要先把「片刻」加到主畫面" : state === "unsupported" ? "這個瀏覽器不支援" : state === "denied" ? "系統設定裡沒有允許通知" : p.lost && p.lost() ? "這台的通知失效了，點進來重新開啟" : "開放場次、上映、快下檔、影展開始時通知你";
+    const on = NOTIFY_KINDS.some((k) => prefs[k.id] && (k.group !== "admin" || !!(this.meMem && this.meMem.data.admin)));
+    const note = state === "on" ? (on ? "" : "每一種通知都關著") : state === "needs-install" ? "要先把「片刻」加到主畫面" : state === "unsupported" ? "這個瀏覽器不支援" : state === "denied" ? "系統設定裡沒有允許通知" : p.lost && p.lost() ? "這台的通知失效了，點進來重新開啟" : "";
     return (
       <>
       <Item icon={state === "on" ? "🔔" : "🔕"} title="通知設定" subtitle={note} right={state === "on" ? "已開啟" : p.lost && p.lost() ? "● 失效" : "未開啟"} onTap={() => this.go(() => this.notifyView())} />
@@ -8740,7 +8749,7 @@ class App {
     if (state === "denied")
       return (
         <Section hint="到手機或瀏覽器的設定，把「片刻」的「通知」改成允許，再回來這裡開啟。">
-          <Item icon="🔕" title="通知被關掉了" subtitle="系統設定裡沒有允許「片刻」發通知" chevron={false} />
+          <Item icon="🔕" title="通知被關掉了" chevron={false} />
         </Section>
       );
     if (state !== "on")
@@ -8762,27 +8771,26 @@ class App {
       set({ [id]: !prefs[id] });
     };
     const fmts = prefs.fmts || [], preDays = prefs.preDays || 3;
-    const noteOf = (k: { id: NotifyKind; note: string }) =>
-      k.id === "end" ? endNote : k.id === "pre" ? `上映前 ${preDays} 天提醒一次` : k.id === "fmt" ? (fmts.length ? `${fmts.join("、")} 開始有場次` : k.note) : k.id === "favc" ? `${k.note}；目前收藏 ${this.settings.favorites.length} 間` : k.note;
-    const row = (k: (typeof NOTIFY_KINDS)[number]) => <Item sw={!!prefs[k.id]} title={k.label} subtitle={noteOf(k)} chevron={false} onTap={() => toggle(k.id)} />;
+    // 名稱已經說清楚的不再加說明，只留使用者會需要知道的狀態
+    const endPick = notifyEndPick(prefs), noFav = !this.settings.favorites.length;
+    const noteOf = (id: NotifyKind) => (noFav && (id === "favc" || id === "cweek" || (id === "end" && prefs.end && endPick.fav && !endPick.cities.length)) ? "還沒有收藏影城" : "");
+    const row = (k: (typeof NOTIFY_KINDS)[number]) => <Item sw={!!prefs[k.id]} title={k.label} subtitle={noteOf(k.id)} chevron={false} onTap={() => toggle(k.id)} />;
     const kind = (id: NotifyKind) => row(NOTIFY_KINDS.find((k) => k.id === id)!);
     // 快下檔的細項：剩下幾間以下、算哪些影城（全台／指定縣市，可複選／收藏影城）
     const max = prefs.endMax || 3;
-    const pick = notifyEndPick(prefs);
-    const picked = pick.cities;
+    const pick = endPick, picked = pick.cities;
     const pickSet = (fav: boolean, cs: string[]) => set({ endFav: fav, endCities: cs, endScope: undefined });
     if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
     const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99));
-    const endNote = `${pick.fav && !picked.length ? "你收藏的影城裡" : notifyEndScope(prefs) + "合計"}，還在放映的影城從比較多變成剩下 ${max} 間以下`;
     return (
       <>
         {/* 一種通知一個開關；細項（幾天前、哪些廳、快下檔的條件）直接接在那個開關下面，開著才出現 */}
-        <Section title="社群" hint={signedIn() ? "" : "要先登入，這兩種才會發。"}>
+        <Section title="社群" hint={`${signedIn() ? "" : "要先登入，這兩種才會發。"}「有人回覆」包含開了鈴鐺的片友發新貼文，「有人追蹤」包含追蹤要求和朋友從你的邀請加入。推、噓不通知。`}>
           {kind("reply")}
           {kind("follow")}
         </Section>
         <Section title="待看清單">
-          <Item sw={prefs.watch !== false} title="待看的片也通知" subtitle="下面這些收藏電影的通知，待看清單裡的片也照樣發；兩邊都有的片只通知一次" chevron={false} onTap={() => set({ watch: prefs.watch === false })} />
+          <Item sw={prefs.watch !== false} title="待看的片也通知" chevron={false} onTap={() => set({ watch: prefs.watch === false })} />
         </Section>
         <Section title="收藏的電影：上映">
           {kind("open")}
@@ -8852,14 +8860,14 @@ class App {
           {this.meMem && this.meMem.data.admin ? kind("admin") : null}
         </Section>
         <Section hint={`已開啟${n ? `，目前收藏了 ${n} 部` : "；還沒有收藏的電影，到電影頁點愛心收藏"}。晚上 11 點到早上 8 點不發通知，留到早上 8 點以後再送（有人回覆、追蹤你除外）。你收藏的片名和影人存在我們的伺服器上，只用來判斷什麼時候通知；關閉通知時會一起刪掉。`}>
-          <Item icon="📨" title="傳一則測試通知" subtitle="確認這台裝置收得到" chevron={false} onTap={async () => { await this.ui.toast((await p.test()) ? "已送出，幾秒內應該會收到" : "送不出去，請關閉通知後重新開啟"); }} />
+          <Item icon="📨" title="傳一則測試通知" chevron={false} onTap={async () => { await this.ui.toast((await p.test()) ? "已送出，幾秒內應該會收到" : "送不出去，請關閉通知後重新開啟"); }} />
           {Date.now() - this.notifyOffAsk < 60e3 ? (
             <div class="nt-form">
               <Note kind="warn" text="確定要關閉通知嗎？關閉後不會再收到任何通知（包含有人回覆、追蹤你），伺服器上跟通知有關的資料也會刪掉。之後想要可以再開，各種通知的開關要重新確認一次。" />
               <Button label="確定關閉" kind="danger" onTap={async () => { this.notifyOffAsk = 0; await p.disable(); this.pushSt = "off"; await this.ui.toast("通知已關閉"); }} />
               <Button label="不要關，保留通知" kind="secondary" onTap={() => { this.notifyOffAsk = 0; }} />
             </div>
-          ) : <Item icon="🔕" title="關閉通知" subtitle="停止通知，並刪除伺服器上的資料" chevron={false} onTap={() => { this.notifyOffAsk = Date.now(); }} />}
+          ) : <Item icon="🔕" title="關閉通知" chevron={false} onTap={() => { this.notifyOffAsk = Date.now(); }} />}
         </Section>
       </>
     );
@@ -9099,7 +9107,7 @@ class App {
         <Section>
           <Item title="發給誰" right={newsAudFull(d.aud)} onTap={open("news.aud")} />
           <Item title="點了打開" subtitle={d.url === "/test/" ? "已經在用手機 App 的不會收到" : undefined} right={this.newsName(NEWS_URLS, d.url)} onTap={open("news.url")} />
-          <Item title="也放在首頁 7 天" subtitle="給收不到推播的人看" sw={d.inapp} chevron={false} onTap={(v: any) => { read(v); d.inapp = !d.inapp; }} />
+          <Item title="也放在首頁 7 天" sw={d.inapp} chevron={false} onTap={(v: any) => { read(v); d.inapp = !d.inapp; }} />
         </Section>
         <button class="btn bc-test" onTap={test}>先傳給我自己</button>
         {d.id ? <button class="bc-del" onTap={(v: Record<string, string>) => { read(v); this.newsAsk = "del"; }}>刪除這份草稿</button> : null}
@@ -9239,7 +9247,7 @@ class App {
           <Item icon="ℹ️" title="關於與資料來源" onTap={() => Safari.open(ABOUT_URL)} />
           <Item icon="🔒" title="隱私權政策" onTap={() => Safari.open(PRIVACY_URL)} />
           <Item icon="📃" title="服務條款" onTap={() => Safari.open(TERMS_URL)} />
-          <Item icon="🙏" title="前往場次通" subtitle="比較各影城場次、看上映場數排行" onTap={() => Safari.open("https://twshowtimes.com/")} />
+          <Item icon="🙏" title="前往場次通" onTap={() => Safari.open("https://twshowtimes.com/")} />
         </Section>
         {/* TMDB 的使用規定：用到它的資料就要放它的標誌和這句聲明（標誌不可以比片刻自己的顯眼） */}
         <div class="tmdb-cr">
@@ -9323,19 +9331,19 @@ class App {
         <Section title="行程與導航" hint={IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? "外部連結用 Safari 開：試用中，需要 iOS 17 以上。" : ""}>
           {/* 網頁版只有「產生 .ics 檔」一種寫法，沒有東西可選：不放這一列（加入行事曆的按鈕旁會說明） */}
           {IS_WEB ? null : <Item icon="📅" title="寫入的行事曆" right={this.calendarName} onTap={() => this.go(() => this.calendarView())} />}
-          <Item sw={!this.settings.calPlain} icon="🏷" title="行程名稱加《》" subtitle={this.settings.calPlain ? "例：片名" : "例：《片名》"} chevron={false} onTap={() => { this.settings.calPlain = !this.settings.calPlain; saveSettings(this.settings); }} />
+          <Item sw={!this.settings.calPlain} icon="🏷" title="行程名稱加《》" chevron={false} onTap={() => { this.settings.calPlain = !this.settings.calPlain; saveSettings(this.settings); }} />
           <Item icon="⏱" title="片前預留時間" right={`${this.settings.ads} 分鐘`} onTap={() => this.go(() => this.adsView())} />
-          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒記一筆" subtitle="加入行程的場次演完後，在首頁提醒你記下這一場" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
+          <Item sw={!this.settings.afterOff} icon="🎬" title="看完後提醒記一筆" chevron={false} onTap={() => { this.settings.afterOff = !this.settings.afterOff; this.planPick = null; saveSettings(this.settings); }} />
           <Item icon="🗺" title="導航地圖" right={MAPS_LABEL[this.settings.maps || "apple"]} onTap={() => this.go(() => this.mapsView())} />
           {/* 只有加到主畫面的網頁版（iPhone／iPad）才有這個問題：開別的網站會蓋一層內建瀏覽器，回來要按 ✕。先做成開關讓人試，預設關 */}
           {IS_WEB && (globalThis as any).navigator && (globalThis as any).navigator.standalone === true ? (
-            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" subtitle="訂票、文章開 Safari；預告開 YouTube App，沒裝的話也用 Safari" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
+            <Item sw={!!this.settings.safariOpen} icon="🧭" title="外部連結直接用 Safari 開" chevron={false} onTap={() => { this.settings.safariOpen = !this.settings.safariOpen; saveSettings(this.settings); }} />
           ) : null}
         </Section>
         {IS_WEB ? (
           <Section title="資料">
-            <Item icon="📥" title="從 Letterboxd 匯入" subtitle="把 Letterboxd 上的分數、觀影紀錄、影評和待看清單搬過來" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.lbx = null; this.go(() => this.lbxView()); }} />
-            <Item icon="📤" title="匯出我的資料" subtitle="做成 Letterboxd 的匯入檔，或一份完整備份" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.exp = null; this.go(() => this.exportView()); }} />
+            <Item icon="📥" title="從 Letterboxd 匯入" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.lbx = null; this.go(() => this.lbxView()); }} />
+            <Item icon="📤" title="匯出我的資料" onTap={() => { if (!signedIn()) { this.go(() => this.diaryView(), "讀取中…"); return; } this.exp = null; this.go(() => this.exportView()); }} />
           </Section>
         ) : null}
         <Section title="支援與關於">
@@ -9601,12 +9609,6 @@ class App {
       </div>
     );
   }
-  /** 直接開某間影城的某一天（分享連結用）：現在日期和場次在同一頁，等於開影城頁並選好那一天 */
-  moviesView(c: Cinema, date: string): Promise<string> {
-    this.cinemaDay[c.id] = date;
-    return this.cinemaView(c);
-  }
-
   /** 地址列：點一下導航、長按複製 */
   addressItem(name: string, address: string, title?: string): string {
     return (
@@ -10748,7 +10750,7 @@ class App {
     // 資料不對（類別、海報、評分）：進選片頁。分享鍵右邊的「回報資料」和沒有海報時點預設圖都是它
     if (posterUrl) this.heroPoster = { title, url: posterUrl }; // 分享圖卡用同一張
     if (!fav?.fest) this.watchTip(); // 影展片不示範：通知的時機不一樣，示範的說明對不上
-    if (!opt?.noCard) this.cardTip();
+    if (!opt?.noCard) { this.cardTip(); this.streamTip(); }
     // 參加過哪些台灣的影展（影展頁自己不放）。片長照資訊欄那一行的，用來分同名的別部片
     if (!festLogReady() && !this.rerendering) this.late.push(loadFestLog());
     const rtSeg = Array.isArray(lines[2]) ? lines[2][0] : "", mins = Number((String(typeof rtSeg === "string" ? rtSeg : rtSeg?.t || "").match(/(\d+)\s*分鐘/) || [])[1]) || 0;
@@ -10783,7 +10785,7 @@ class App {
         trailerLabel={!x || x.trailerName ? "觀看預告" : "搜尋預告"}
         onTrailer={async () => Safari.open((x || (await e.px))?.trailer || search)}
       />
-    ) + (fav?.fest ? "" : this.monoRow(title, rep?.release)) + (fests.length || abroad.length ? this.festLogSheet(title, fests, abroad) : "") + this.shareMovieDlg(title) + (opt?.noCommunity ? "" : this.community(title, e.c, rep?.release) + (fav?.fest ? "" : this.related(title, rep?.release)));
+    ) + (fav?.fest ? "" : this.monoRow(title, rep?.release)) + (fests.length || abroad.length ? this.festLogSheet(title, fests, abroad) : "") + this.shareMovieDlg(title) + this.streamSheet() + (opt?.noCommunity ? "" : this.community(title, e.c, rep?.release) + (fav?.fest ? "" : this.related(title, rep?.release)));
   }
   /** 黑白版和原版是兩部作品：電影頁各放一列連到另一邊（沒有另一版就沒有這一列） */
   monoMem: Record<string, TwFilm | null> = {};
@@ -11010,10 +11012,59 @@ class App {
       this.go(() => this.notesView(title), "讀取貼文…");
     } };
   }
-  /** 哪些串流可以看這部片：開 streamap.cc 上這部片的那一頁（認不出是哪一部就說查不到，不用片名猜） */
-  async openStream(title: string, release?: string): Promise<void> {
-    const url = await Promise.race([streamUrl(title, release).catch(() => ""), sleep(9000).then(() => "")]);
-    if (url) Safari.open(url); else await this.ui.toast("認不出這部片在串流資料庫裡是哪一部，沒辦法帶你過去");
+  /** 哪些串流可以看這部片：打開底部面板再查（認不出是哪一部就說查不到，不用片名猜） */
+  streamAsk: { title: string; st: "ing" | "ok" | "none" | "err"; tm: number; list: StreamAt[]; local: boolean } | null = null;
+  openStream(title: string, release?: string, fid?: string): void {
+    const a: NonNullable<App["streamAsk"]> = { title, st: "ing", tm: 0, list: [], local: false };
+    this.streamAsk = a; this.filt = "film.stream"; this.filtAnim = true; useEvent("stream");
+    Promise.race([filmStreams(title, release, fid), sleep(12000).then(() => { throw new Error("timeout"); })])
+      .then((r) => { if (r) { a.st = "ok"; a.tm = r.tm; a.list = r.list; a.local = r.local; } else a.st = "none"; }, () => { a.st = "err"; })
+      .then(() => (this.streamAsk === a && this.filt === "film.stream" ? this.redrawSoon() : undefined));
+  }
+  /** 「哪裡可以線上看」的面板：要訂閱的、免費的、租借或購買的分開列。資料是 JustWatch 的（透過 TMDB，規定要標明來源）和 Hami、friDay 官網的片單，排在同一份清單 */
+  streamSheet(): string {
+    const a = this.streamAsk;
+    if (!a || this.filt !== "film.stream") return "";
+    const mark = (x: StreamAt) => {
+      const k = x.logo ? null : STREAM_MARK[x.name], src = x.logo ? "https://image.tmdb.org/t/p/w92" + x.logo : STREAM_ICON[x.name] || "";
+      return <span class="sm-w">{k ? <i class={"sm" + (k.t.length > 3 ? " s" : "")} style={`background:${k.bg};color:${k.fg}`} aria-hidden="true">{k.t}</i> : <i class="sm st-none" aria-hidden="true">{esc(x.name.slice(0, 1))}</i>}{src ? <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}</span>;
+    };
+    const has = (...h: string[]) => a.list.filter((x) => h.some((y) => x.how.indexOf(y) >= 0));
+    const paid = (x: StreamAt) => [x.how.indexOf("rent") >= 0 ? "租借" : "", x.how.indexOf("buy") >= 0 ? "購買" : ""].filter(Boolean).join("、");
+    const group = (title: string, list: StreamAt[], right?: (x: StreamAt) => string) => (list.length ? <Section title={title}>{list.map((x) => <Item icon={mark(x)} title={x.name} right={right ? right(x) : undefined} onTap={x.url ? () => Safari.open(x.url!) : undefined} />)}</Section> : null);
+    const src = `只列台灣看得到的。上架資料由 JustWatch 提供（透過 TMDB），${a.local ? "Hami Video、friDay 影音來自官網公開的片單。可能有延遲，沒有收 MyVideo、動畫瘋、愛奇藝。" : "這次讀不到 Hami Video、friDay 影音。沒有收 MyVideo、動畫瘋、愛奇藝。"}`, jw = a.list.some((x) => !x.url);
+    const say = a.st === "ing" ? "讀取中…" : a.st === "err" ? "暫時讀不到，請稍後再試。" : a.st === "none" ? "認不出這部片在串流資料庫裡是哪一部，查不到上架的平台。" : a.list.length ? "" : `目前查不到台灣有上架的平台。${src}`;
+    return this.filtSheet("film.stream", "哪裡可以線上看", (
+      <>
+        {isMono(a.title) && a.list.length ? <p class="hint">以下是原版的上架資料，黑白版不一定有。</p> : null}
+        {say ? <p class="hint">{say}</p> : null}
+        {group("訂閱就能看", has("sub"))}
+        {group("免費看", has("free"))}
+        {group("租借或購買", has("rent", "buy"), paid)}
+        {a.tm ? (
+          <Section hint={a.list.length ? src : undefined}>
+            {jw ? <Item title="打開平台的播放頁" subtitle="到 TMDB 選平台" chevron onTap={() => Safari.open(`https://www.themoviedb.org/movie/${a.tm}/watch?locale=TW`)} /> : null}
+            <Item title="查其他國家的平台" subtitle="到 Streamap" chevron onTap={() => Safari.open(`https://streamap.cc/movie/${a.tm}`)} />
+          </Section>
+        ) : null}
+      </>
+    ), false);
+  }
+  /** 第一次看到「哪裡可以線上看」：示範（每台裝置一次；寫法照 festTip）。排在圖卡的示範後面 */
+  streamTipDue = false;
+  streamTip(): void {
+    if (!IS_WEB || !this.settings.cardTourSeen || this.settings.streamTourSeen || this.streamTipDue || this.tourRan) return;
+    this.streamTipDue = true;
+    const depth = this.stack.length;
+    (globalThis as any).setTimeout(() => {
+      this.streamTipDue = false;
+      const G = globalThis as any, D = G.document;
+      if (this.settings.streamTourSeen || this.tourRan || this.watchTipDue || this.badgeUp || this.stack.length !== depth) return;
+      if (!D || !D.querySelector("#root .hero-stream") || (D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)) || D.querySelector(".dlg-wrap,.sh,.tour")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(STREAM_TOUR)) return;
+      this.tourRan = true;
+      this.settings.streamTourSeen = Date.now(); saveSettings(this.settings);
+    }, 1600);
   }
   /** 進選片頁（回報資料）：確認這部片是 TMDB 的哪一部，類別、海報、評分照那一部。每一種電影頁都要有這個入口 */
   openReport(title: string, rep: { genres: string[]; en?: string; release?: string }, hasPoster: boolean, hasRatings: boolean, cur?: { poster: string; rate: string }) {
@@ -11360,7 +11411,7 @@ class App {
     if (!IS_WEB || this.isStandalone()) return "";
     return (
       <Section>
-        <Item icon="📲" title="加到主畫面" subtitle="像 App 一樣從主畫面開啟，看圖示教學" onTap={() => this.go(() => this.installView())} />
+        <Item icon="📲" title="加到主畫面" onTap={() => this.go(() => this.installView())} />
       </Section>
     );
   }
@@ -12117,7 +12168,7 @@ class App {
         {url ? <Button label={canShare ? (many ? "儲存或分享這一張" : "儲存或分享") : (many ? "下載這一張" : "下載圖片")} onTap={() => send(false)} /> : null}
         {url && many ? <Button label={`全部 ${specs.length} 張一起${canShare ? "儲存或分享" : "下載"}`} kind="secondary" onTap={() => send(true)} /> : null}
         <Section>
-          <Item icon="🚩" title="這間影城的票不是長這樣？" subtitle="回報票根樣式，之後補上這間的款式" onTap={() => { this.stubRep = { cinema: cinemaLabel(x.cinema), paper: "", dir: "", color: "", year: "", note: "", img: "", picked: "", busy: false, done: false }; this.go(() => this.stubReportView()); }} />
+          <Item icon="🚩" title="回報這間影城的票根樣式" onTap={() => { this.stubRep = { cinema: cinemaLabel(x.cinema), paper: "", dir: "", color: "", year: "", note: "", img: "", picked: "", busy: false, done: false }; this.go(() => this.stubReportView()); }} />
         </Section>
       </Page>
     );
@@ -12479,6 +12530,7 @@ class App {
         </Section>
         {sessions.length ? null : <Empty icon="🎞" text="找不到這部片的場次" />}
         <Button label="🌐 官網的影片介紹" kind="secondary" onTap={() => Safari.open(film.url)} />
+        {this.streamSheet()}
       </Page>
     );
   }
@@ -13599,9 +13651,9 @@ class App {
               <Item thumb={cur?.poster ? { src: cur.poster, url: cur.poster } : undefined} icon={cur?.poster ? undefined : "🎬"} title={esc(title)} subtitle={esc(curLine || "目前沒有其他資料")} chevron={false} />
             </Section>
             <Section title="哪裡不對？" hint={admin ? "你是管理員，選好之後按「套用」會直接更新全站。" : "送出後由管理員確認，核可後全站都會更新。謝謝你幫忙。"}>
-              <Item icon="🖼" title={hasPoster ? "海報不是這部片" : "幫這部片補海報"} subtitle={hasPoster ? "例如貼成同名的另一部、或是舊版" : "找到這部片，用它的海報"} onTap={() => { goStep("film"); this.genreFocus = "poster"; }} />
-              <Item icon="⭐" title="評分、簡介、片長對到別部片" subtitle="IMDb、番茄、爆米花、劇情簡介或片長不對" onTap={() => { goStep("film"); this.genreFocus = "rate"; }} />
-              <Item icon="🏷" title={current.length ? "類別不對" : "幫這部片補類別"} subtitle={current.length ? "例如標成恐怖、其實是喜劇" : "勾選正確的類別"} onTap={() => goStep("genre")} />
+              <Item icon="🖼" title={hasPoster ? "海報不是這部片" : "幫這部片補海報"} onTap={() => { goStep("film"); this.genreFocus = "poster"; }} />
+              <Item icon="⭐" title="評分、簡介、片長對到別部片" onTap={() => { goStep("film"); this.genreFocus = "rate"; }} />
+              <Item icon="🏷" title={current.length ? "類別不對" : "幫這部片補類別"} onTap={() => goStep("genre")} />
               {admin && hasPoster ? <Item icon="🚫" title="拿掉目前的海報" subtitle="找不到正確的那一部、但目前的海報確定是別部片：先改顯示預設圖" chevron={false} onTap={async () => {
                 try { await this.sync().admin({ op: "poster-set", m: overWriteKey(title, release), p: "-" }); noteGenreOver(title, null, "-", undefined, release); await this.ui.toast("海報拿掉了"); finish(); }
                 catch (e) { await this.ui.toast(String((e as Error)?.message || e)); }
@@ -14887,7 +14939,7 @@ class App {
     };
     return (
       <Section title="你也可以">
-        <Item title="我也要揪人" subtitle="挑幾場，傳給你的朋友" onTap={() => { if (x.code) inviteHold(x.code); if (inAppName() && !signedIn()) join(); else { this.meetUndo(); this.meetStart(); } }} />
+        <Item title="我也要揪人" onTap={() => { if (x.code) inviteHold(x.code); if (inAppName() && !signedIn()) join(); else { this.meetUndo(); this.meetStart(); } }} />
         {x.me ? null : <Item title="記下看過的片" subtitle="登入後，哪天看、在哪看、跟誰看都留著" onTap={join} />}
       </Section>
     );
@@ -15136,7 +15188,7 @@ class App {
         <Search mag value={this.nowFilmQuery} placeholder="搜尋片名" onInput={(t) => { this.nowFilmQuery = t; }} />
         {q ? null : (
           <Section>
-            <Item check={!sel.length} title="不限" subtitle="影城有放的電影都找" chevron={false} onTap={() => { this.nowFilms = []; }} />
+            <Item check={!sel.length} title="不限" chevron={false} onTap={() => { this.nowFilms = []; }} />
           </Section>
         )}
         {shownSel.length ? <Section title={`已選 ${sel.length} 部`} hint={lastSec === "sel" ? HINT : undefined}>{shownSel.map(rowF)}</Section> : null}
@@ -15162,7 +15214,7 @@ class App {
         </Section>
         <Section title="我的影城" hint="收藏和指定的影城一定會找，不受下面的條件限制。">
           <Item check={sc.fav} title="收藏影城" right={n(this.settings.favorites.length)} chevron={false} onTap={() => this.setNowSc({ fav: !sc.fav })} />
-          <Item checkPad title="指定影城" subtitle="一間一間挑" right={picks.length ? `已挑 ${picks.length} 間` : "還沒挑"} onTap={() => this.go(() => this.nowPickView())} />
+          <Item checkPad title="指定影城" right={picks.length ? `已挑 ${picks.length} 間` : "還沒挑"} onTap={() => this.go(() => this.nowPickView())} />
         </Section>
         <Section title="連鎖" hint="都不勾就是不限連鎖；勾了會跟地區一起篩，例如「台中市＋威秀」只找台中的威秀。">
           {CHAINS.map((c) => <Item check={sc.chains.indexOf(c.name) >= 0} title={c.name} subtitle={c.note} right={n(chainN(c.name))} chevron={false} onTap={() => this.setNowSc({ chains: flip(sc.chains, c.name) })} />)}
@@ -15170,7 +15222,7 @@ class App {
         </Section>
         <Section title="地區" hint="全台、附近、縣市選一種；縣市可以選好幾個。影城越多、天數越多，會花比較久時間。開眼來源的影城通常只有今天的場次。">
           <Item check={sc.area === "all"} title="全台" right={n(this.cinemas.length)} chevron={false} onTap={() => this.setNowSc({ area: sc.area === "all" ? "" : "all", cities: [] })} />
-          <Item check={sc.area === "near"} title="附近 10 間" subtitle="依目前位置" chevron={false} onTap={() => this.setNowSc({ area: sc.area === "near" ? "" : "near", cities: [] })} />
+          <Item check={sc.area === "near"} title="附近 10 間" chevron={false} onTap={() => this.setNowSc({ area: sc.area === "near" ? "" : "near", cities: [] })} />
           {cities.map((c) => <Item check={!sc.area && sc.cities.indexOf(c) >= 0} title={c} right={n(this.cinemas.filter((x) => x.city === c).length)} chevron={false} onTap={() => this.setNowSc({ area: "", cities: flip(sc.area ? [] : sc.cities, c) })} />)}
         </Section>
       </Page>

@@ -14,7 +14,7 @@ const feed = [{ k: T, title: T, s: 8, x: text, sp: 0, seen: "", at: now - 36e5, 
 for (const [name, w, h, top, bot, how, big] of [["iPhone", 393, 852, 59, 34, "vv", 0], ["iPhone 滿版", 393, 852, 59, 34, "vv", 1], ["窄版", 320, 690, 20, 0, "vv", 1], ["Android App", 390, 844, 32, 24, "win", 1], ["桌面", 1024, 800, 0, 0, "", 0]]) {
   const c = await b.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, hasTouch: true, isMobile: w < 800, deviceScaleFactor: 2 });
   await c.addInitScript((o) => {
-    const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "abroad", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
+    const seen = Object.fromEntries(["badge", "watch", "box", "card", "fav", "abroad", "stream", "fest", "invite", "less", "log", "meetFilm", "meet", "month", "people", "record", "text", "time"].map((k) => [k + "TourSeen", 1]));
     localStorage.setItem("movie-schedule:settings", JSON.stringify({ ...seen, installSeen: true, installOff: true, firstRunAsked: true, seenLog: "9999", railIntro: 1, notifyAsked: 1, notifyNudgeOff: true, testAsk: { n: 2, at: Date.now(), done: true } }));
     localStorage.setItem("ms:sync-token", "0".repeat(64)); localStorage.setItem("ms:sync-name", "小企鵝");
     if (o.how !== "vv") return;
