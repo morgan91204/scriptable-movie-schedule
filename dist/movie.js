@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1339
+// @movie-schedule-app 電影行程 v2026.12.27-1349
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -80,7 +80,7 @@ function baseTitleRaw(t) {
 }
 var META_PATCH_KEEP = 3 * 36e5;
 var TWP_KEEP = 7 * 864e5;
-var EVENT_WORD = "(?:海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+var EVENT_WORD = "(?:台詞應援場|口述影像(?:場|版)?|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
 var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
 var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
 var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
@@ -90,13 +90,14 @@ var FORMAT_IN = "[(（\\[【『]\\s*(?:" + FORMAT_WORD + "|" + EGG + ")(?:[\\s\\
 var FORMAT_PAREN = new RegExp("\\s*" + FORMAT_IN + "\\s*$", "i");
 var FORMAT_HEAD = new RegExp("^\\s*" + FORMAT_IN + "\\s*", "i");
 var FORMAT_BARE = /[\s_＿\-－]*(?:(?:REAL\s*D\s*)?3D|2D|IMAX|4DX|MX4D|SCREEN\s*X|INFINITY\s*VISION)(?:版)?\s*$/i;
+var FORMAT_LIST = new RegExp("\\s+" + FORMAT_WORD + "(?:\\s*[/／]\\s*" + FORMAT_WORD + ")+\\s*$", "i");
 var EGG_BARE = /[\s_＿\-－]*彩蛋版\s*$/;
 var stripFormatWords = memoStr(stripFormatRaw);
 function stripFormatRaw(title) {
   let t = String(title || "");
   for (let i = 0; i < 4; i++) {
     const b = t;
-    t = t.replace(FORMAT_HEAD, "").replace(FORMAT_PAREN, "").replace(EGG_BARE, "").replace(FORMAT_BARE, "");
+    t = t.replace(FORMAT_HEAD, "").replace(FORMAT_PAREN, "").replace(EGG_BARE, "").replace(FORMAT_LIST, "").replace(FORMAT_BARE, "");
     if (t === b) break;
   }
   t = t.trim();
@@ -3761,7 +3762,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-27k",
+    id: "2026-12-27l",
     date: "2026/12/27",
     items: [
       { kind: "new", text: "不知道看哪部？到「電影」的「現正上映」按「幫我挑一部」，就從收藏影城今天還沒開演的場次挑一部，不喜歡可以換一部，也可以換日期、影城和想看什麼樣的。「現在可以看」找到場次之後也可以按" },
@@ -3776,7 +3777,8 @@ var CHANGELOG = [
       { kind: "better", text: "修正：Android App 的通知頁有時會少列內容相同的通知；點了通知進來，時間也會變成點的時間" },
       { kind: "better", text: "修正：左右滑的卡片（你可能想追蹤、個人頁的收藏和特典、相關電影）點進去再返回，會留在原本滑到的位置，不再跳回最左邊" },
       { kind: "better", text: "首頁、設定、通知設定拿掉多餘的說明文字，一頁看得到更多項目" },
-      { kind: "better", text: "檢舉照片會先問一次才送出，不怕誤按" }
+      { kind: "better", text: "檢舉照片會先問一次才送出，不怕誤按" },
+      { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場、《有用的人》的口述影像場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" }
     ]
   },
   {

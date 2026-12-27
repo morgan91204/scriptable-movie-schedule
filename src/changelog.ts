@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-27k",
+    id: "2026-12-27l",
     date: "2026/12/27",
     items: [
       { kind: "new", text: "不知道看哪部？到「電影」的「現正上映」按「幫我挑一部」，就從收藏影城今天還沒開演的場次挑一部，不喜歡可以換一部，也可以換日期、影城和想看什麼樣的。「現在可以看」找到場次之後也可以按" },
@@ -20,6 +20,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "修正：左右滑的卡片（你可能想追蹤、個人頁的收藏和特典、相關電影）點進去再返回，會留在原本滑到的位置，不再跳回最左邊" },
       { kind: "better", text: "首頁、設定、通知設定拿掉多餘的說明文字，一頁看得到更多項目" },
       { kind: "better", text: "檢舉照片會先問一次才送出，不怕誤按" },
+      { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場、《有用的人》的口述影像場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" },
     ],
   },
   {
