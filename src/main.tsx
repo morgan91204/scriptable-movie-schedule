@@ -5199,6 +5199,8 @@ class App {
   }
   /** 管理員：帳號管理。被檢舉的、被停用的帳號；可以停用個人頁、清掉檢舉、強制改暱稱 */
   adminUserQ = "";
+  userAsk: { op: "hide" | "clear"; name: string } | null = null; // 正在問「停用／清掉檢舉？」的那個帳號
+  userMem: { list: any[]; users: number } | null = null; // 開、關確認框時沿用畫面上這一份，不重讀（用一次就清掉）
   adminUserAll = false; // 帳號管理：列全部帳號（不是只列被檢舉、被停用的）
   /** 管理員：盤點有使用者資料的片（片單、收藏、特典）各自有沒有電影編號。只看片名和筆數，不看是誰的 */
   movePlan: { kind: "merge" | "split" | "unsplit" | "retag" | "unmerge"; fid: string; nf?: string; from: string; to: string; label: string; entries: number; gifts: number; both: number; favs: number; votes: number; notes: number } | null = null; // 合併／分開：伺服器算好「會搬幾筆」、等管理員按確定
@@ -5366,11 +5368,20 @@ class App {
     type U = { name: string; color: string; pub: boolean; hidden: boolean; films: number; reports: Record<string, number> };
     const WHY: Record<string, string> = { name: "暱稱不當", fake: "冒名", abuse: "不當行為", avatar: "頭像不當" };
     let list: U[] = [], users = 0, failed = "";
-    const q = this.adminUserQ.trim();
-    try { const r = await sy.adm("users", q ? { op: "find", q } : { op: this.adminUserAll ? "all" : "list" }); list = r.list || []; users = r.users || 0; } catch (e) { failed = String((e as Error)?.message || e); }
+    const q = this.adminUserQ.trim(), mem = this.userMem;
+    this.userMem = null;
+    if (mem) { list = mem.list; users = mem.users; }
+    else try { const r = await sy.adm("users", q ? { op: "find", q } : { op: this.adminUserAll ? "all" : "list" }); list = r.list || []; users = r.users || 0; } catch (e) { failed = String((e as Error)?.message || e); }
     const act = (body: Record<string, unknown>, done: string) => async () => { try { await sy.adm("users", body); await this.ui.toast(done); } catch (e) { await this.ui.toast(String((e as Error)?.message || e)); } };
+    // 停用、清掉檢舉的按鈕排得很近，容易按錯：先問一次、寫出是誰。恢復不問
+    const setAsk = (a: typeof this.userAsk) => () => { this.userAsk = a; this.userMem = { list, users }; };
+    const a = this.userAsk && list.some((u) => u.name === this.userAsk!.name) ? this.userAsk : null;
+    const sure = (body: Record<string, unknown>, done: string) => async () => { this.userAsk = null; await act(body, done)(); };
     return (
-      <Page title="帳號管理" subtitle="管理員專區" onBack={() => this.back()}>
+      <Page title="帳號管理" subtitle="管理員專區" onBack={() => { this.userAsk = null; this.back(); }}>
+        {a ? (a.op === "hide"
+          ? this.askDlg({ title: `停用「${a.name}」？`, text: "別人會看不到這個人的個人頁，貼文變成匿名。片單不會刪，之後可以恢復。", ok: "停用", onOk: sure({ op: "hide", name: a.name, on: true }, "已停用"), onCancel: setAsk(null) })
+          : this.askDlg({ title: `清掉「${a.name}」的檢舉？`, text: "確定這個帳號沒問題才清。檢舉紀錄會刪掉，不能復原。", ok: "清掉", onOk: sure({ op: "clear", name: a.name }, "已清掉檢舉"), onCancel: setAsk(null) })) : null}
         <Search mag value={this.adminUserQ} placeholder="用暱稱找帳號" onInput={(t) => { this.adminUserQ = t; }} />
         {q ? null : <Chips tabs><Chip label="有狀況的" muted={this.adminUserAll} onTap={() => { this.adminUserAll = false; }} /><Chip label="全部帳號" muted={!this.adminUserAll} onTap={() => { this.adminUserAll = true; }} /></Chips>}
         {failed ? <Note kind="warn" text={failed} /> : (
@@ -5383,8 +5394,8 @@ class App {
                   <div class="nt-meta">{u.films} 部片{why ? `｜檢舉：${why}` : ""}</div>
                   <div class="nt-acts">
                     <button onTap={() => this.go(() => this.profileView(u.name), "讀取個人頁…")}>看個人頁</button>
-                    <button onTap={act({ op: "hide", name: u.name, on: !u.hidden }, u.hidden ? "已恢復" : "已停用")}>{u.hidden ? "恢復" : "停用"}</button>
-                    {why ? <button onTap={act({ op: "clear", name: u.name }, "已清掉檢舉")}>沒問題</button> : null}
+                    <button onTap={u.hidden ? act({ op: "hide", name: u.name, on: false }, "已恢復") : setAsk({ op: "hide", name: u.name })}>{u.hidden ? "恢復" : "停用"}</button>
+                    {why ? <button onTap={setAsk({ op: "clear", name: u.name })}>沒問題</button> : null}
                     <button class="danger" onTap={() => this.go(() => this.adminRenameView(u.name))}>改暱稱</button>
                   </div>
                 </div>
