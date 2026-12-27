@@ -19,7 +19,7 @@ const STALE = 14; // 還沒上映、來源又超過兩週沒再列出來的：�
 export function observed(up, meta, core, today) {
   const out = [], have = new Set(), old = new Date(Date.parse(today) - 400 * DAY).toISOString().slice(0, 10);
   const put = (o) => {
-    if (!o.t || !ISO.test(o.d || "") || o.d < old || core.comboLike(o.t)) return;
+    if (!o.t || /口述影像/.test(o.t) || !ISO.test(o.d || "") || o.d < old || core.comboLike(o.t)) return;
     const ks = ["k:" + o.k, ...(o.i ? [`${o.i}|${core.isMono(o.t) ? 1 : 0}`] : [])];
     if (ks.some((k) => have.has(k))) return;
     ks.forEach((k) => have.add(k));

@@ -306,7 +306,7 @@ async function refresh(m) {
   if (!(io && io.nt) && e.ipp) { if (e.p === e.ipp) { delete e.p; delete e.xa; } delete e.ipp; delete e.ipq; delete e.ipa2; }
   if (!io && e.imo) { delete e.imo; delete e.ima; delete e.ab; } // 認定被拿掉了：回到自動確認
   // 片名只多了放映格式的（「復仇者聯盟:末日崛起(INFINITY VISION)」）：跟去掉格式後那一筆是同一部，照它的認定，不另外用片名搜尋（那一筆換了認定也跟著換）
-  const fmtT = core.stripFormatWords(m.title);
+  const fmtT = core.stripFormatWords(core.filmTitle(m.title)); // 口述影像場也照原片的認定
   if (!io && fmtT !== m.title && (e.imk === "fmt" || !(e.im && e.im.id))) {
     const sib = movies[core.normTitle(fmtT)];
     if (sib && sib !== e && sib.im && sib.im.id && !(e.imk === "fmt" && e.im && e.im.id === sib.im.id)) { if (e.im && e.im.id) { delete e.g; delete e.gq; delete e.gk; delete e.imp; } e.im = { ...sib.im }; e.imk = "fmt"; e.ima = now; delete e.ra; stat.byFormat = (stat.byFormat || 0) + 1; }

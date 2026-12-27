@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.27-1349
+// @movie-schedule-app 電影行程 v2026.12.27-1439
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -62,8 +62,17 @@ var DECOR_LEAD = /^\s*(?:[（(\[【][^）)\]】]{1,12}[）)\]】]|[A-Z]\d?-|(?:�
 var DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
 var isMono = (t) => /黑白版/.test(String(t || ""));
 var monoCut = (t) => String(t || "").replace(/\s*[（(\[【]\s*黑白版\s*[）)\]】]\s*|黑白版/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ");
+var isAudio = (t) => /口述影像/.test(String(t || ""));
+var filmTitle = (t) => {
+  const s = String(t || "");
+  return isAudio(s) ? s.replace(/\s*[（(\[【]\s*口述影像(?:版|場)?\s*[）)\]】]\s*|口述影像(?:版|場)?/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ") || s : s;
+};
 var baseTitle = memoStr(baseTitleRaw);
 function baseTitleRaw(t) {
+  if (isAudio(t)) {
+    const o = filmTitle(t);
+    return o !== t ? `${baseTitleRaw(o)} 口述影像` : o.trim();
+  }
   if (isMono(t)) {
     const o = monoCut(t);
     return o ? `${baseTitleRaw(o)} 黑白版` : String(t || "").trim();
@@ -80,7 +89,7 @@ function baseTitleRaw(t) {
 }
 var META_PATCH_KEEP = 3 * 36e5;
 var TWP_KEEP = 7 * 864e5;
-var EVENT_WORD = "(?:台詞應援場|口述影像(?:場|版)?|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+var EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
 var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
 var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
 var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
@@ -3778,7 +3787,8 @@ var CHANGELOG = [
       { kind: "better", text: "修正：左右滑的卡片（你可能想追蹤、個人頁的收藏和特典、相關電影）點進去再返回，會留在原本滑到的位置，不再跳回最左邊" },
       { kind: "better", text: "首頁、設定、通知設定拿掉多餘的說明文字，一頁看得到更多項目" },
       { kind: "better", text: "檢舉照片會先問一次才送出，不怕誤按" },
-      { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場、《有用的人》的口述影像場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" }
+      { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" },
+      { kind: "better", text: "口述影像場在電影清單自己一筆，搜尋「口述影像」就找得到；海報、簡介、評分跟原片一樣，兩邊的電影頁可以互相切換" }
     ]
   },
   {

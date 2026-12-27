@@ -80,7 +80,7 @@ for (const x of [...((up && up.films) || []), ...Object.values((up && up.extra) 
 async function addFilm({ title, en, release, runtime, rating, approx, status, tt, text, director, cast, poster }) {
   const me = await core.serverMeta(title, release).catch(() => null);
   const id = okTt(tt) ? tt : me && me.im && okTt(me.im.id) ? me.im.id : "";
-  if (!id || F[id] || core.comboIs(title) || core.isMono(title)) return; // 黑白版跟原版同一個編號，這一頁是原版的
+  if (!id || F[id] || core.comboIs(title) || core.isMono(title) || core.isAudio(title)) return; // 黑白版跟原版同一個編號，這一頁是原版的
   const ck = upDay[id] ? id : core.communityKey(title);
   if (status === "soon" && !isDay(release)) { release = me && me.rd >= today && isDay(me.rd) ? me.rd : upDay[ck] || ""; if (release && release === upDay[ck] && upNear[ck]) approx = true; }
   const over = core.runtimeOver(title, release), mins = (over && over.rt) || runtime || (me && (me.irt || me.rt)) || 0;

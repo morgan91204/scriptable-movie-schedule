@@ -112,6 +112,7 @@
     agoLabel: () => agoLabel,
     atDayLive: () => atDayLive,
     atYearHint: () => atYearHint,
+    audioTwin: () => audioTwin,
     auditIdents: () => auditIdents,
     auditMoves: () => auditMoves,
     auditRatedKeys: () => auditRatedKeys,
@@ -269,6 +270,7 @@
     filmRelated: () => filmRelated,
     filmRuntime: () => filmRuntime,
     filmStreams: () => filmStreams,
+    filmTitle: () => filmTitle,
     filterVersions: () => filterVersions,
     filterVersionsAny: () => filterVersionsAny,
     findGenreCandidates: () => findGenreCandidates,
@@ -307,6 +309,7 @@
     introNow: () => introNow,
     inviteHeld: () => inviteHeld,
     inviteHold: () => inviteHold,
+    isAudio: () => isAudio,
     isChainSlug: () => isChainSlug,
     isFavMovie: () => isFavMovie,
     isFestStill: () => isFestStill,
@@ -2895,10 +2898,19 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var DECOR_LEAD = /^\s*(?:[（(\[【][^）)\]】]{1,12}[）)\]】]|[A-Z]\d?-|(?:法文|中文|英文|日文|韓文|台語|國語|粵語)版[-－:：]?)\s*/;
   var DECOR_TAIL = /\s*(?:[（(\[【]\s*(?:真人版|\d{4}|[^）)\]】]{0,8}版)\s*[）)\]】]|[-－:：]?\s*(?:海報)?特別場|[-－:：]?\s*(?:粉絲)?特典場|[-－:：]?\s*LIVE VIEWING|應援場|現場直播|安可重播|特別版|口白場|中文配音版?|(?:日|英|韓|法|國|台)語版)\s*$/;
   var isMono = (t) => /黑白版/.test(String(t || ""));
-  var origTitle = (t) => isMono(t) ? monoCut(t).replace(/\s*[\/／]\s*C$/, "") || String(t || "") : String(t || "");
+  var origTitle = (t) => isAudio(t) ? filmTitle(t) : isMono(t) ? monoCut(t).replace(/\s*[\/／]\s*C$/, "") || String(t || "") : String(t || "");
   var monoCut = (t) => String(t || "").replace(/\s*[（(\[【]\s*黑白版\s*[）)\]】]\s*|黑白版/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ");
+  var isAudio = (t) => /口述影像/.test(String(t || ""));
+  var filmTitle = (t) => {
+    const s = String(t || "");
+    return isAudio(s) ? s.replace(/\s*[（(\[【]\s*口述影像(?:版|場)?\s*[）)\]】]\s*|口述影像(?:版|場)?/g, " ").replace(/^[\s\-－–—:：]+|[\s\-－–—:：]+$/g, "").replace(/\s+/g, " ") || s : s;
+  };
   var baseTitle = memoStr(baseTitleRaw);
   function baseTitleRaw(t) {
+    if (isAudio(t)) {
+      const o = filmTitle(t);
+      return o !== t ? `${baseTitleRaw(o)} 口述影像` : o.trim();
+    }
     if (isMono(t)) {
       const o = monoCut(t);
       return o ? `${baseTitleRaw(o)} 黑白版` : String(t || "").trim();
@@ -3077,8 +3089,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const clock = earlyClock(early);
     const fresh = (m) => {
       const out = applyMetaPatch(m && m.movies && Date.now() - m.updated < 3 * 864e5 ? m : null);
-      if (out) {
-        for (const k of Object.keys(out.movies)) if (isMono(k)) out.movies[k].r = {};
+      if (out) for (const k of Object.keys(out.movies)) {
+        if (isMono(k)) out.movies[k].r = {};
+        const o = isAudio(k) ? out.movies[filmTitle(k)] : null;
+        if (o) out.movies[k] = o;
       }
       fixListRelease(out);
       return out;
@@ -3132,6 +3146,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return !y || near(Number(posterYear(releaseOf(k)))) || near(Number(movies[k].im?.year) || 0) ? movies[k] : null;
   }
   async function metaOf(title, release) {
+    title = filmTitle(title);
     const m = await loadMeta();
     const e = m && (m.movies[normTitle(title)] || m.movies[normTitle(baseTitle(title))] || metaByBase(m.movies, title, release)) || null;
     if (e && release && /\d{4}/.test(release) && yearRatingsLatest) {
@@ -3642,6 +3657,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   };
   var yearPostersMem = null;
   async function yearPosterOf(title, yy) {
+    title = filmTitle(title);
     if (!yy) return "";
     await Promise.race([loadOverAll().catch(() => null), delay(1200)]);
     const io = identOverNow[overKeyOf(title, yy)];
@@ -3744,6 +3760,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return c && c[0].p ? "https://image.tmdb.org/t/p/w500" + c[0].p : "";
   };
   function posterLight(title, release) {
+    title = filmTitle(title);
     if (comboIs(title)) return Promise.resolve(comboPoster(title));
     if (!release) release = releaseOf(title) || void 0;
     const k = "|" + title;
@@ -3796,6 +3813,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
   }
   function moviePoster(title, slug, en, release, quick = false) {
+    if (isAudio(title)) {
+      title = filmTitle(title);
+      slug = void 0;
+    }
     if (comboIs(title)) return Promise.resolve(comboPoster(title));
     if (!release) release = releaseOf(title) || void 0;
     const fin = posterFinalGet(title, release);
@@ -3856,6 +3877,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     });
   }
   async function serverPoster(title, release) {
+    title = filmTitle(title);
     const ov = await posterOver(title, release);
     if (ov) return ov === "-" ? "" : ov;
     const yy = (release || "").slice(0, 4);
@@ -4113,7 +4135,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var altSlugs = {};
   var chainAlts = {};
   var plainTitles = {};
-  var EVENT_WORD = "(?:台詞應援場|口述影像(?:場|版)?|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+  var EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
   var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
   var EVENT_DAY = "(?:聖誕|耶誕|跨年|元旦|新年)[\\u4e00-\\u9fff]{0,4}?場";
   var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
@@ -4459,7 +4481,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       const merged = mergeSameMovies(list, (m) => {
         const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
-        return !comboIs(m.title) && !isMono(m.title) && e && e.im && e.im.id || "";
+        return !comboIs(m.title) && !isMono(m.title) && !isAudio(m.title) && e && e.im && e.im.id || "";
       });
       const chain = await Promise.race([chainAll(), delay(1500).then(() => null)]).catch(() => null);
       if (chain) {
@@ -4476,7 +4498,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const metaOf2 = (t) => meta && (meta.movies[normTitle(t)] || meta.movies[normTitle(baseTitle(t))]);
         const byId = {}, byCk = {};
         const bySame = {};
-        const idOf = (t) => isMono(t) ? "" : metaOf2(t)?.im?.id || "";
+        const idOf = (t) => isMono(t) || isAudio(t) ? "" : metaOf2(t)?.im?.id || "";
         const note = (x) => {
           const id = idOf(x.title);
           if (id && !byId[id]) byId[id] = x;
@@ -4494,7 +4516,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         const decor = (t) => (stripEventWords(t) !== t ? 4 : 0) + (stripFormatWords(t) !== t ? 2 : 0) + (normTitle(baseTitle(t)) !== normTitle(t) ? 1 : 0);
         for (const m of chainOnlyMovies(chain, known, today).sort((a, b) => decor(a.title) - decor(b.title))) {
           const e = metaOf2(m.title);
-          const same = !isMono(m.title) && e?.im?.id && byId[e.im.id] || byCk[fwNow[communityKey(m.title)] || ""] || nameSame(m);
+          const same = !isMono(m.title) && !isAudio(m.title) && e?.im?.id && byId[e.im.id] || byCk[fwNow[communityKey(m.title)] || ""] || nameSame(m);
           if (same) {
             const alts = chainAlts[same.slug] ||= [];
             if (alts.indexOf(m.title) < 0) alts.push(m.title);
@@ -4519,6 +4541,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
             if (!presale) {
               m.noShowToday = !!m.comingSoon;
               m.comingSoon = false;
+            }
+          }
+          if (isAudio(m.title)) {
+            const o = merged.find((x) => communityKey(x.title) === communityKey(filmTitle(m.title)));
+            if (o) {
+              m.en ||= o.en;
+              m.rating ||= o.rating;
+              m.release ||= o.release;
             }
           }
           merged.push(m);
@@ -4571,6 +4601,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return m && m.en || "";
   }
   function releaseOf(title) {
+    title = filmTitle(title);
     const k = normTitle(title), b = normTitle(baseTitle(title));
     const m = (moviesCache || []).find((x) => normTitle(x.title) === k) || (moviesCache || []).find((x) => normTitle(baseTitle(x.title)) === b);
     if (m?.release) return m.release;
@@ -5379,7 +5410,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   async function loadWeekFilms() {
     const [movies, upcoming, recent] = await Promise.all([loadMovies(), loadUpcoming().catch(() => []), loadRecentReleases()]);
-    return weekFilms(movies, upcoming, todayTPE(), recent);
+    return weekFilms(movies.filter((m) => !isAudio(m.title)), upcoming, todayTPE(), recent);
   }
   function hotFilms(movies, max = 20) {
     return movies.filter((m) => !m.comingSoon && !m.pre && !m.noShowToday && (m.cinemaCount || 0) > 0 && !comboIs(m.title)).sort((a, b) => (b.cinemaCount || 0) - (a.cinemaCount || 0)).slice(0, max).map((m) => ({ key: "m|" + m.slug, title: m.title, release: m.release || "", approx: false, m, u: null, rating: m.rating || "", runtime: m.runtime || 0 }));
@@ -5503,6 +5534,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return genreNames(await movieGenreCodes(title, release));
   }
   async function movieGenreCodes(title, release) {
+    title = filmTitle(title);
     const ov = (await loadGenreOver().catch(() => ({})))[overKeyOf(title, release)];
     if (ov && ov.length) return ov;
     const yr = yearRatingsLatest || await loadYearRatings().catch(() => null);
@@ -5717,7 +5749,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const favs = s.favMovies || [];
     if (!favs.length) return [];
     const festIds = Array.from(new Set(favs.map((f) => f.fest ? f.fest.id : "").filter(Boolean)));
-    const [movies, upcoming, box, ...fests] = await Promise.all([
+    const [moviesAll, upcoming, box, ...fests] = await Promise.all([
       loadMovies().catch(() => []),
       loadUpcoming().catch(() => []),
       loadBoxOffice().catch(() => null),
@@ -5753,6 +5785,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const full = favs.some((fav) => isPast(fav, festOf(fav))) ? (await Promise.all([loadBoxOfficeFull().catch(() => null), loadFestLog()]))[0] : null;
     const oldBox = full && full.years ? Object.keys(full.years).sort().reverse().flatMap((y) => full.years[y]) : [];
     const plainOf = (fav) => !fav.fest && favPart(fav.title).event ? favPart(fav.title).plain : "";
+    const movies = moviesAll.slice().sort((a, b) => Number(isAudio(a.title)) - Number(isAudio(b.title)));
     const rows = favs.map((fav) => {
       const m = byFid(movies, fav, (x2) => x2.title, (x2) => x2.release || void 0) || movies.find((x2) => communityKey(x2.title) === fav.key) || (plainOf(fav) ? movies.find((x2) => favPart(x2.title).plain === plainOf(fav) && isMono(x2.title) === isMono(fav.title)) : void 0);
       if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
@@ -5891,6 +5924,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const all2 = Object.keys(days).sort();
       if (!all2.length || !info) throw new Error("這部片目前沒有場次");
       base = { title, en: "", rating: info.rating || "", runtime: info.runtime || 0, date: date && days[date] ? date : all2[0], dates: [], cinemas: [] };
+      if (isAudio(title)) {
+        const o = (moviesCache || []).find((x) => normTitle(x.title) === normTitle(filmTitle(title)) && !isChainSlug(x.slug));
+        const h = o ? await movieDayTw(o.slug, void 0).catch(() => null) : null;
+        if (h) base = { ...h, title, rating: base.rating || h.rating, runtime: base.runtime || h.runtime, date: base.date, dates: [], cinemas: [] };
+      }
       pure = true;
     } else if (date && (!base || base.date !== date)) {
       const head = await movieDayTw(slug, void 0).catch(() => null);
@@ -6184,6 +6222,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var INTRO_NOW_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/intro-now.json";
   async function introNow(title, release) {
+    title = filmTitle(title);
     const me = await metaOf(title, release).catch(() => null);
     const id = me && me.im && me.im.id;
     if (!id) return null;
@@ -6259,6 +6298,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var festLogReady = () => !!festLogNow || Date.now() - festLogAt < 3e5;
   function festHits(title, release, mins = 0) {
+    title = filmTitle(title);
     const d = festLogNow, k = communityKey(title), y = Number(String(release || "").slice(0, 4)) || 0;
     const list = d && Object.prototype.hasOwnProperty.call(d.films, k) ? d.films[k] : null;
     if (!d || !list) return [];
@@ -6278,6 +6318,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var abroadReady = () => !!abroadNow && !!filmIxNow || Date.now() - abroadAt < 3e5;
   function abroadHits(title, release) {
+    title = filmTitle(title);
     if (!abroadNow || !filmIxNow || isMono(title) || comboIs(title)) return [];
     const k = communityKey(title), id = fidPick(filmIxNow, k, Number(String(release || "").slice(0, 4)) || filmHints[k] || 0);
     const list = /^tt\d+$/.test(id) && Object.prototype.hasOwnProperty.call(abroadNow.films, id) ? abroadNow.films[id] : [];
@@ -6875,6 +6916,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return oi && oi.m && oi.tm && mine && oi.id === mine ? { ...r, tmdb: { score: oi.m, votes: oi.mn || 0, url: `https://www.themoviedb.org/movie/${oi.tm}` } } : r;
   }
   function movieRatings(title, en, slug, release) {
+    title = filmTitle(title);
     if (isMono(title)) return Promise.resolve({});
     if (comboIs(title)) return Promise.resolve({});
     if (!release) release = releaseOf(title) || void 0;
@@ -7595,7 +7637,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return { admin: src.admin, by };
   }
   function filmIdIn(ix, title, release) {
-    return filmIdKeyIn(ix, communityKey(title), typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
+    return filmIdKeyIn(ix, communityKey(filmTitle(title)), typeof release === "number" ? release : release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0);
   }
   function filmIdKeyIn(ix, k, y) {
     if (isMono(k)) return { fid: "k:" + k + (y ? "|" + y : ""), src: "" };
@@ -7723,7 +7765,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     s.favMovies = next.filter((f) => seen[f.key] ? false : seen[f.key] = true);
   }
   function dataKey(title, release) {
-    const k = communityKey(title);
+    const k = communityKey(filmTitle(title));
     aliasSeed();
     const y = Number(String(release || "").slice(0, 4)) || filmHints[k] || 0;
     const to = dataKeyIn(filmIxNow, aliasNow, k, y, fwNow);
@@ -7743,7 +7785,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return r.multi && !y ? "" : r.fid;
   }
   var fidKnown = (title) => {
-    const f = fidNow(communityKey(title));
+    const f = fidNow(communityKey(filmTitle(title)));
     return /^tt\d+$/.test(f) ? f : "";
   };
   var fidNow = (k) => filmIxNow ? fidPick(filmIxNow, k, filmHints[k] || 0) : "";
@@ -7824,7 +7866,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, pub: 1 });
     const ids = list.length ? await auditIdents(list.map((r) => r.title)) : {};
     const have = new Set(list.map((r) => communityKey(r.title)).concat(list.map((r) => r.k)));
-    const idle = (await loadMovies().catch(() => [])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title)).map((m) => ({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 }));
+    const idle = (await loadMovies().catch(() => [])).filter((m) => !m.comingSoon && !have.has(communityKey(m.title)) && !comboIs(m.title) && !isAudio(m.title)).map((m) => ({ k: communityKey(m.title), title: m.title, cc: m.cinemaCount || 0 }));
     if (idle.length) Object.assign(ids, await auditIdents(idle.map((r) => r.title), false).catch(() => ({})));
     const got = (r) => ids[r.title] || { id: "", src: "" };
     const moves = await auditMoves();
@@ -7857,6 +7899,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const { ix, movies, soon, years } = await loadFilmIndex();
     const tw = { admin: ix.admin, by: Object.fromEntries(Object.entries(ix.by).map(([k, v]) => [k, v.filter((r) => r.src !== "片庫")])) };
     const is = (title, release) => {
+      if (isAudio(title)) return false;
       const r = filmIdIn(tw, title, release);
       return !!r.src && r.fid === id;
     };
@@ -7866,13 +7909,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     for (const x of years) if (is(x.name, x.release) && (!best || String(x.release || "") > String(best.release || ""))) best = x;
     return best ? { kind: "year", x: best } : null;
   }
+  async function audioTwin(title) {
+    if (comboIs(title)) return null;
+    const a = isAudio(title), k = communityKey(filmTitle(title));
+    return (await loadMovies().catch(() => [])).find((m) => isAudio(m.title) !== a && communityKey(filmTitle(m.title)) === k) || null;
+  }
   async function monoTwin(title, release) {
     if (comboIs(title)) return null;
     const mono = isMono(title), k = communityKey(origTitle(title)), y = Number(String(release || "").slice(0, 4)) || 0;
     const { movies, soon, years } = await loadFilmIndex();
     const is = (t, r) => {
       const n = Number(String(r || "").slice(0, 4)) || 0;
-      return isMono(t) !== mono && communityKey(origTitle(t)) === k && (!y || !n || Math.abs(n - y) <= 2);
+      return !isAudio(t) && isMono(t) !== mono && communityKey(origTitle(t)) === k && (!y || !n || Math.abs(n - y) <= 2);
     };
     const m = movies.find((x2) => is(x2.title, x2.release));
     if (m) return { kind: "now", m };
@@ -8032,6 +8080,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
     }
     for (const m of movies) {
+      if (isAudio(m.title)) continue;
       const tw = { kind: "now", m }, k = normTitle(m.title), k2 = normTitle(baseTitle(m.title));
       byCode.set("n|" + k, tw);
       if (k2 !== k && !byCode.has("n|" + k2)) byCode.set("n|" + k2, tw);
@@ -8333,20 +8382,23 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
   }
   function overKeyOf(title, release) {
+    title = filmTitle(title);
     const k = communityKey(title), o = identOverNow[k];
     let y = overYear(release);
     if (!y && (o && o.ry || overSubs(k).length)) y = Number((releaseOf(title) || "").slice(0, 4)) || 0;
     return overSubNear(k, y) || (o && o.ry && y && Math.abs(y - o.ry) > 1 ? "" : k);
   }
   function overWriteKey(title, release) {
+    title = filmTitle(title);
     const k = communityKey(title), o = identOverNow[k], y = overYear(release);
     if (!y) return k;
     return overSubNear(k, y) || (o && o.ry && Math.abs(y - o.ry) > 1 ? `${k}|${y}` : k);
   }
   function overApplies(title, release) {
-    return overKeyOf(title, release) === communityKey(title);
+    return overKeyOf(title, release) === communityKey(filmTitle(title));
   }
   async function posterOver(title, release) {
+    title = filmTitle(title);
     const k = communityKey(title);
     const all = await Promise.race([loadOverAll().catch(() => null), delay(1200).then(() => null)]);
     const ok = overKeyOf(title, release);
@@ -8957,7 +9009,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.27-1349",
+    version: "2026.12.27-1439",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

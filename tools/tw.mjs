@@ -254,6 +254,7 @@ try {
           else if (k.upcoming && k.upcoming.title) { rec.t = k.upcoming.title; if (k.upcoming.release) rec.rel = k.upcoming.release; }
           else if (yr) { rec.t = yr.name; rec.rel = yr.release; }
           else rec.t = who.zh;
+          if (core.isAudio(base)) { rec.t = base; delete rec.rel; } // 口述影像場自己一筆；海報、評分由 App 照原片拿
           if (core.isMono(base)) { rec.t = base; delete rec.rel; delete rec.m; delete rec.mn; } // 黑白版是另一部：片名留著，不放原版的評分
           identOut[key] = rec; byTmdb++;
         } catch (_) { if (old) identOut[key] = old; }

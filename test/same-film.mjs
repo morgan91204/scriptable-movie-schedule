@@ -17,8 +17,13 @@ eq("影城頁：INFINITY VISION彩蛋版併進彩蛋版", show(c.foldFormatTitle
 eq("IV 顯示成全名", ["IV TITAN 英語", "IV 4DX 3D 特別場 英語", "SCREENX 3D IV 英語", "數位‧IV", "INFINITY VISION 3D", "LIVE 日語", "VIP廳 VIP 英語"].map(c.tidyLabel), ["INFINITY VISION TITAN 英語", "INFINITY VISION 4DX 3D 特別場 英語", "SCREENX 3D INFINITY VISION 英語", "數位 INFINITY VISION", "INFINITY VISION 3D", "LIVE 日語", "VIP廳 VIP 英語"]);
 eq("特別場的比對鍵不變（已經回報的才對得上）", c.showId("a", "2026-12-26", A, "IV 4DX 3D 特別場 英語", "08:45", "x").l, "IV4DX3D英語");
 // 影城把場次種類、格式寫進片名的，跟原本那部同一個鍵
-eq("場次種類、斜線連著的格式、全形字：同一部", [`${A} LUXE /INFINITY VISION 特別場`, "有用的人 (口述影像)", "(台詞應援場)讓子彈飛 全新4K修復版", "讓子彈飛 全新４Ｋ修復版"].map(c.sameMovieKey), [A, "有用的人", "讓子彈飛", "讓子彈飛"].map(c.sameMovieKey));
+eq("場次種類、斜線連著的格式、全形字：同一部", [`${A} LUXE /INFINITY VISION 特別場`, "(台詞應援場)讓子彈飛 全新4K修復版", "讓子彈飛 全新４Ｋ修復版"].map(c.sameMovieKey), [A, "讓子彈飛", "讓子彈飛"].map(c.sameMovieKey));
 eq("片名裡有斜線的不動", ["Fate/stay night", "二十四 / 七", "口述影像"].map((t) => [c.stripFormatWords(t), c.stripEventWords(t)]), ["Fate/stay night", "二十四 / 七", "口述影像"].map((t) => [t, t]));
+// 口述影像場：清單自己一筆，資料跟原片共用
+const au = ["有用的人 (口述影像)", "(口述影像)有用的人", "有用的人 口述影像版", "有用的人（口述影像場）"];
+eq("口述影像：片名鍵跟原片分開、各種寫法相同", [new Set(au.map(c.communityKey)).size, new Set(au.map(c.sameMovieKey)).size, c.communityKey(au[0]) === c.communityKey("有用的人"), c.sameMovieKey(au[0]) === c.sameMovieKey("有用的人")], [1, 1, false, false]);
+eq("口述影像：找資料用原片的片名", au.concat("有用的人", "口述影像", "哥吉拉-0.0 黑白版").map(c.filmTitle), [...Array(5).fill("有用的人"), "口述影像", "哥吉拉-0.0 黑白版"]);
+eq("口述影像：評分、貼文、收藏跟原片同一份", au.map((t) => c.dataKey(t)), Array(4).fill("有用的人"));
 // 同一間影城兩個來源的片名寫得不一樣
 const f = (title, runtime, ...times) => ({ title, runtime, rating: "", versions: [{ label: "一般場", times }] });
 const names = ([a, b]) => [a, b].map((x) => Object.values(x).map((l) => l.map((m) => m.title)));
