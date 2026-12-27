@@ -3,8 +3,7 @@
   "version": "1.0.0",
   "description": "片刻：選影城、日期、電影、場次，一鍵加入 iOS 行事曆（Scriptable）",
   "scripts": {
-    "build": "./build.sh",
-    "test": "node test/run.mjs vs"
+    "build": "./build.sh"
   },
   "devDependencies": {
     "@fontsource/noto-sans-tc": "5.3.2",

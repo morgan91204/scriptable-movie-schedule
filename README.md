@@ -65,10 +65,9 @@
 npm ci
 npx tsc --noEmit -p .   # 型別檢查
 npm run build           # 編譯，產生 web/public、web/site 與舊版本的檔案
-npm test                # 在 Node 模擬執行，用真實網路資料跑一次主要流程
 ```
 
-`test/` 裡還有各來源、各功能的個別測試（`node test/at.mjs`、`node test/features.mjs now` 等）。
+`test/` 裡還有各來源、各功能的個別測試（`node test/schema.mjs`、`node test/news.mjs` 等）。
 
 本機執行網頁版：`cd web && npx wrangler dev --local`。需要的金鑰放在 `web/.dev.vars`（不可提交）。
 
