@@ -2242,7 +2242,7 @@ export async function movieExtras(title: string, slug?: string, release?: string
   });
 }
 /** extras.json 紀錄的版本：預告查法改了就加 1，讓舊的「沒預告」紀錄重查 */
-const EXTRAS_V = 11;
+const EXTRAS_V = 12;
 
 /** 這張海報能不能畫進分享圖卡（年度 16 格、前十、回顧）：TMDB 和自己的影展劇照對方允許跨站讀取，可以直接畫；
  *  開眼、IMDb 的海報由網頁伺服器轉一手（web/worker.js 的 posterImg、web/shim.ts 的 cardSrc，規則要同一套）。其他來源畫不進去 */
@@ -3129,7 +3129,7 @@ const YT_RELEASE = /上映|大銀幕|戲院|獻映|登場/;
 const YT_NOT_TRAILER = /影評|解析|解說|劇透|不知道的事|冷知識|認識|盤點|看點|必看|reaction|反應|新聞|心得|懶人包|彩蛋|訪談|專訪|幕後|花絮|主題曲|片尾曲|\bOST\b|\bMV\b|\bAMV\b|直播|重溫|回顧|非官方|貓咪版|惡搞|同人|二創|自製|翻拍|parody|fan.?made|unofficial/i;
 const YT_NOT_TW = /香港|澳門|港版|粵語|廣東話|\bHK\b|马来西亚|馬來西亞|新加坡/i;
 /** 影集、電玩、桌遊、連載節目的影片：標題裡剛好有這部片的片名 */
-const YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇/i;
+const YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇|預告配樂|歌詞/i;
 /** 標題裡用來註明「這是什麼影片」的括號，不是片名 */
 const YT_GENERIC = /預告|電影|上映|正式|官方|影展|金馬|首映|台灣|台版|中文|國語|日語|字幕|重映|修復|紀錄片|HD|4K/i;
 /** 影片標題有這部片的片名，但看得出是別部片、影集或電玩的（使用者回報，2026-12：《阿拉斯加之死》放成同一位導演的《戰地情》）：
@@ -3158,6 +3158,8 @@ export function trailerOther(name: string, title: string): boolean {
     if (!box && others.some((q) => raw[q.a] === "《")) return true;
     if (!box && others.length && after[0] === "的") return true; // 「【Good Casting】…大快人心的動作喜劇」：只是形容詞
     // 兩三個字的片名：書名號裡片名後面還緊接著別的中文字，是另一個更長的片名（《城堡搶翻天》不是《城堡》）
+    const tail = short && !box ? (raw.slice(h.b).match(/^[一-鿿]+/) || [""])[0] : "";
+    if (tail && tail.search(YT_GENERIC) !== 0 && !/^(?:精彩|首波|首支|前導|最新|終極|版)/.test(tail)) return true; // 「叛亂之路」不是《叛亂》
     if (short && box && /^[一-鿿]/.test(raw.slice(h.b, box.b)) && !YT_GENERIC.test(raw.slice(h.b, box.b))) return true;
     // 兩三個字的片名：前面緊接著別的中文字，多半是別的詞（《胡鬧搬家 2》不是《搬家》）
     if (short && /^[者們]/.test(raw.slice(h.b))) return true; // 「分歧者2：叛亂者」不是《叛亂》
@@ -4421,8 +4423,30 @@ export async function loadMovieBoard(opt: { scope?: string; sort?: string; years
 // ───────────────────────── 即將上映：場次通（已經排了場次）＋開眼的近期上映（還沒有場次） ─────────────────────────
 export const UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
 /** 還沒有場次的即將上映片（伺服器每六小時從開眼電影網的「近期上映」整理，海報用 TMDB 查好；見 tools/upcoming.mjs） */
-export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; tt?: string /* 伺服器向 TMDB 驗證過的 IMDb 編號 */; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介 → 開眼的中文文案 → TMDB 外文，沒有就沒有這一欄） */; is?: string /* "at" = 簡介來自開眼 */; il?: string /* 簡介不是中文：語言代號 */; director?: string; cast?: string; producer?: string; writer?: string; pi?: number[][] /* 演職員的 TMDB 人物編號 */; tm?: number /* TMDB 電影編號 */ /* 導演、演員（TMDB，用頓號接） */ }
+export interface UpcomingFilm { title: string; release: string; rating: string; runtime: number; en: string; poster: string; url: string; tt?: string /* 伺服器向 TMDB 驗證過的 IMDb 編號 */; approx?: boolean /* 只知道是哪一週上映，日期是大約的 */; intro?: string /* 劇情簡介（TMDB 的中文簡介 → 開眼的中文文案 → TMDB 外文，沒有就沒有這一欄） */; is?: string /* "at" = 簡介來自開眼 */; il?: string /* 簡介不是中文：語言代號 */; director?: string; cast?: string; producer?: string; writer?: string; pi?: number[][] /* 演職員的 TMDB 人物編號 */; tm?: number /* TMDB 電影編號 */ /* 導演、演員（TMDB，用頓號接） */; src?: string /* "tmdb" = 開眼還沒列、照 TMDB 登記的台灣院線上映日補進來的（tools/upcoming-more.mjs）：url 是 TMDB 那一頁 */; gi?: number[] /* src = tmdb：類別代號 */; y?: number /* src = tmdb：首映年 */ }
 let upcomingMem: { at: number; job: Promise<UpcomingFilm[]> } | null = null;
+/** TMDB 電影編號 → TMDB 登記的台灣院線上映日（tools/upcoming-more.mjs 的 tw；跟片單同一個檔）。片庫的電影頁照編號問，沒列進清單的片（還沒有台灣片名）也有 */
+let upcomingTw: Record<string, string> = {};
+const twOk = (o: unknown): Record<string, string> => { const out: Record<string, string> = {}; if (o && typeof o === "object") for (const [k, v] of Object.entries(o as Record<string, unknown>)) if (/^\d+$/.test(k) && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) out[k] = v; return out; };
+/** 片庫的這部片 TMDB 登記的台灣院線上映日；沒有、或已經過了一星期是空字串（過了上映日還沒有場次的多留幾天，手機存很久的也不會一直顯示舊日期） */
+export async function twDayOfTmdb(tm: number): Promise<string> {
+  await loadUpcoming().catch(() => null);
+  const d = tm > 0 ? upcomingTw[String(tm)] || "" : "";
+  return d && d > addDays(todayTPE(), -7) ? d : "";
+}
+/** 開眼那一份＋照 TMDB 補的（more）：跟開眼那一份同片名鍵、同編號的不併（資料流程已經擋過，這裡再擋一次，清單才不會同一部兩筆） */
+export function upcomingJoin(films: UpcomingFilm[], more: unknown): UpcomingFilm[] {
+  const keys = new Set(films.map((f) => communityKey(f.title))), tms = new Set(films.map((f) => f.tm).filter(Boolean)), tts = new Set(films.map((f) => f.tt).filter(Boolean));
+  const out = films.slice();
+  for (const m of (Array.isArray(more) ? more : []) as UpcomingFilm[]) {
+    if (!m || typeof m.title !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(m.release || "") || !(Number(m.tm) > 0)) continue;
+    const k = communityKey(m.title);
+    if (keys.has(k) || tms.has(m.tm) || (m.tt && tts.has(m.tt))) continue;
+    keys.add(k); tms.add(m.tm);
+    out.push({ ...m, src: "tmdb", rating: m.rating || "", runtime: Number(m.runtime) || 0, en: m.en || "", poster: m.poster || "", url: m.url || "", ...(/^tt\d+$/.test(m.tt || "") ? {} : { tt: undefined }) });
+  }
+  return out.sort((a, b) => a.release.localeCompare(b.release));
+}
 /** 剛上映的片（上映 7 天內）的上映日：片子一上映，場次來源就不再給上映日，伺服器另外留一份（tools/upcoming.mjs 的 recent）。
  *  跟即將上映片單同一個檔、同一次讀取；只給首頁的「本週新片」認出這星期上映的片用 */
 let upcomingRecent: { title: string; release: string }[] = [];
@@ -4432,12 +4456,13 @@ const recentOk = (a: unknown): { title: string; release: string }[] => (Array.is
 export function loadUpcoming(): Promise<UpcomingFilm[]> {
   if (upcomingMem && Date.now() - upcomingMem.at < 1800e3) return upcomingMem.job;
   const job = (async (): Promise<UpcomingFilm[]> => {
-    let disk: { at: number; films: UpcomingFilm[]; recent?: unknown } | null = null;
+    let disk: { at: number; films: UpcomingFilm[]; recent?: unknown; tw?: unknown } | null = null;
     try {
       disk = JSON.parse(cacheGet("upcoming.json") || "null");
     } catch (_) {}
     let films = disk && Array.isArray(disk.films) ? disk.films : [];
     upcomingRecent = recentOk(disk && disk.recent);
+    upcomingTw = twOk(disk && disk.tw);
     const held = disk && Array.isArray(disk.films) ? disk : null; // 手機上那一份可以用：版本沒變就沿用它
     if (!disk || Date.now() - keptAt("upcoming.json", disk.at) > 6 * 3600e3) {
       try {
@@ -4451,9 +4476,11 @@ export function loadUpcoming(): Promise<UpcomingFilm[]> {
           // 開眼代號 → 伺服器驗證過的 IMDb 編號：直接記在每一筆上（認片用）
           const tm = (d.tmdb && typeof d.tmdb === "object" ? d.tmdb : {}) as Record<string, { tt?: string }>;
           for (const f of films) { const code = (String(f.url || "").match(/\/(f[a-z]{3}\d{7,8})\//) || [])[1] || ""; const tt = code && tm[code] ? String(tm[code].tt || "") : ""; if (/^tt\d+$/.test(tt)) f.tt = tt; }
+          films = upcomingJoin(films, d.more);
           upcomingRecent = recentOk(d.recent);
+          upcomingTw = twOk(d.tw);
           const now = Date.now();
-          cacheSet("upcoming.json", JSON.stringify({ at: now, films, recent: upcomingRecent }));
+          cacheSet("upcoming.json", JSON.stringify({ at: now, films, recent: upcomingRecent, tw: upcomingTw }));
           dataNote("upcoming.json", now, r.v);
         }
       } catch (_) {}
@@ -4516,7 +4543,7 @@ export function soonBoard(movies: TwMovie[], upcoming: UpcomingFilm[], query?: s
   return {
     whens, when, whenLabel: whenName(when), states, state, stateLabel: stateName(state),
     total: rows.length, open, groups: soonGroups(rows).map((g) => ({ title: g.title, items: g.items.map(({ release: _r, ...e }) => e) })),
-    footer: `標「可查場次」的已經可以找場次（資料來自場次通）；標「尚未開放場次」的是之後要上映、戲院還沒排場次的片${upcoming.length ? "（片單與上映日期來自開眼電影網，日期可能再調整）" : ""}。`,
+    footer: `標「可查場次」的已經可以找場次（資料來自場次通）；標「尚未開放場次」的是之後要上映、影城還沒排場次的片${upcoming.length ? "（片單與上映日期來自開眼電影網和 TMDB，日期可能再調整）" : ""}。`,
   };
 }
 // ── 首頁的「本週新片」：這個星期（一到日，台灣時間）上映的片，已經上映的和這幾天才要上映的都算 ──
@@ -4542,7 +4569,7 @@ export function weekFilms(movies: TwMovie[], upcoming: UpcomingFilm[], today = t
   }
   for (const u of upcoming) {
     const k = communityKey(u.title);
-    if (seen[k] || !inWeek(u.release) || u.release <= today || comboIs(u.title)) continue;
+    if (seen[k] || !inWeek(u.release) || u.release <= today || comboIs(u.title) || u.src === "tmdb") continue; // 照 TMDB 補的片（開眼沒列）：快上映了還沒有場次，日期不夠確定，不放進本週新片
     seen[k] = true;
     out.push({ key: "u|" + u.title + "|" + u.release, title: u.title, release: u.release, approx: !!u.approx, m: null, u, rating: u.rating || "", runtime: u.runtime || 0 });
   }
@@ -4926,12 +4953,23 @@ export async function favMovieRows(s: Settings, keepFest = false /* 指定了影
   // 收的是「特別場-某片」、現在併進「某片」了：照去掉場次種類的片名找
   const plainOf = (fav: FavMovie): string => (!fav.fest && favPart(fav.title).event ? favPart(fav.title).plain : "");
   const movies = moviesAll.slice().sort((a, b) => Number(isAudio(a.title)) - Number(isAudio(b.title))); // 口述影像場跟原片同一個收藏：先開原片那一頁
+  // 同名的舊片不可以被即將上映的新片接走（例：收了 1999 年的《天羅地網》，2027 年同名的新片排進即將上映）：
+  // 收藏時記的編號跟那一筆不同、或片庫建過檔而且年份差一年以上，就不照片名接
+  const soonNames = new Set(upcoming.filter((x) => x.release > today).map((x) => communityKey(x.title)));
+  await catalogKnow(favs.filter((f) => !f.fest && soonNames.has(f.key)).map((f) => f.title)).catch(() => undefined);
+  const soonSame = (fav: FavMovie, x: UpcomingFilm): boolean => {
+    if (/^tt\d+$/.test(fav.fid || "") && x.tt && x.tt !== fav.fid) return false;
+    const cf = catalogHit(fav.title);
+    if (!cf || (x.tm && cf.tmdb === x.tm)) return true;
+    if (cf.id && x.tt) return cf.id === x.tt;
+    return !(x.y && cf.y && Math.abs(x.y - cf.y) > 1); // 開眼那一筆不知道首映年：照舊當同一部
+  };
   const rows = favs.map((fav): FavRow => {
     const m = byFid(movies, fav, (x) => x.title, (x) => x.release || undefined) || movies.find((x) => communityKey(x.title) === fav.key) || (plainOf(fav) ? movies.find((x) => favPart(x.title).plain === plainOf(fav) && isMono(x.title) === isMono(fav.title)) : undefined);
     if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : nextShow(m) || (m.noShowToday ? "上映中｜今天無場次" : "上映中"), m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
     const fk = festOf(fav);
     if (fk && !isPast(fav, fk)) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
-    const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today) || (plainOf(fav) ? upcoming.find((x) => communityKey(x.title) === plainOf(fav) && x.release > today) : undefined);
+    const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today && soonSame(fav, x)) || (plainOf(fav) ? upcoming.find((x) => communityKey(x.title) === plainOf(fav) && x.release > today) : undefined);
     if (u) return { fav, kind: "soon", target: { kind: "soon", u }, line: `${mdY(u.release)} ${u.approx ? "當週" : ""}上映｜尚未開放場次` };
     const x = (box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || undefined) || box.list.find((b) => communityKey(b.name) === fav.key && (!fk || festHits(b.name, b.release || undefined).length > 0)) || null : null)
       || (fk ? byFid(oldBox, fav, (b) => b.name, (b) => b.release || undefined) || oldBox.find((b) => communityKey(b.name) === fav.key && festHits(b.name, b.release || undefined).length > 0) || null : null);

@@ -112,7 +112,7 @@ function storeSet(key: string, value: string) {
 // 平常的更新不清（重新整理後馬上有畫面）；改了快取裡資料的格式（多欄位、換欄位意思）時，要把 CACHE_FORMAT 改成當天日期。
 // 使用者自己的東西（設定、評分用的裝置代號、投過的票）不動。
 declare const APP_VERSION: string;
-const CACHE_FORMAT = "2026-12-11";
+const CACHE_FORMAT = "2026-12-28";
 try {
   const verKey = LS + "cache-version";
   if (localStorage.getItem(verKey) !== CACHE_FORMAT) {

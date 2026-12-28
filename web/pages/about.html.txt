@@ -76,7 +76,7 @@ footer a{margin-right:14px}
 <li><strong>連鎖影城的場次</strong>：以各影城官網公開的場次為主（含預售與特別場），官網沒有的由<a href="https://twshowtimes.com/">場次通</a>補上；片長、分級也參考場次通。</li>
 <li><strong>其他戲院的場次</strong>：多數讀各戲院的官網，沒有官網場次或讀不到時用<a href="https://www.atmovies.com.tw/">開眼電影網</a>。開眼也提供部分海報、預告和片長。</li>
 <li><strong>票房排行</strong>（每週、累計、2016 年至今的年度排行，以及出品國別、發行公司等資訊）：國家電影及視聽文化中心「<a href="https://boxofficetw.tfai.org.tw/">全國電影票房統計</a>」開放資料，依政府資料開放授權條款第 1 版使用。</li>
-<li><strong>即將上映</strong>：已經排了場次的片來自場次通與影城官網；還沒有場次的片單與上映日期來自<a href="https://www.atmovies.com.tw/">開眼電影網</a>的「近期上映」。</li>
+<li><strong>即將上映</strong>：已經排了場次的片來自場次通與影城官網；還沒有場次的片單與上映日期來自<a href="https://www.atmovies.com.tw/">開眼電影網</a>的「近期上映」，開眼還沒列的由 <a href="https://www.themoviedb.org/">TMDB</a> 登記的台灣上映日補上；兩邊日期不同時用 TMDB 的。</li>
 <li><strong>影展</strong>（金馬、台北電影節、高雄電影節、女性影展、桃園電影節、南方影展、兒童影展、臺中動畫影展、人權電影節、酷兒影展、紀錄片影展巡迴等）：各影展官網公開的場次表；人權電影節來自主辦單位的 KKTIX 活動頁。影展的片名、簡介與劇照屬於各影展與片商，劇照另存了一份縮圖，避免官網換屆後看不到。</li>
 <li><strong>評分</strong>：IMDb、爛番茄（番茄指數與爆米花指數）的公開頁面，以及 TMDB 的評分。爛番茄的頁面是用維基數據（Wikidata）的對照表從 IMDb 編號找到的。「片刻評分」是使用者在這裡自己打的分數（1～10 分）。</li>
 <li><strong>類別、簡介、導演與演員、影人的作品與照片、同系列的相關電影、沒在台灣上映的片</strong>：<a href="https://www.themoviedb.org/">TMDB（The Movie Database）</a>。資料用到才查、查了才存，不整庫複製。</li>
