@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.28-2026
+// @movie-schedule-app 電影行程 v2026.12.28-2033
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -90,9 +90,14 @@ function baseTitleRaw(t) {
 var META_PATCH_KEEP = 3 * 36e5;
 var TWP_KEEP = 7 * 864e5;
 var EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
+var EVENT_FEAST = "(?:聖誕|耶誕|跨年|元旦|新年)";
+var EVENT_NAME = "(?:" + EVENT_FEAST + "*" + EVENT_WORD + ")";
+var EVENT_EVE = "(?:" + EVENT_FEAST + "+(?:倒數|跑趴|派對)?場)";
+var EVENT_DAY = EVENT_FEAST + "[\\u4e00-\\u9fff]{0,4}?場";
 var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
 var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
+var EVE_HEAD = new RegExp("^\\s*(?:[【\\[(（]" + EVENT_EVE + "[】\\])）]\\s*[-－–—:：_＿｜|]?|" + EVENT_EVE + "(?:\\s*[-－–—:：_＿｜|]|\\s))\\s*");
+var EVE_TAIL = new RegExp("(?:[\\s\\-－–—:：_＿｜|]*[【\\[(（]" + EVENT_EVE + "[】\\])）]|[\\s\\-－–—:：_＿｜|]+" + EVENT_EVE + ")\\s*$");
 var FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
 var EGG = "彩蛋版?";
 var FORMAT_IN = "[(（\\[【『]\\s*(?:" + FORMAT_WORD + "|" + EGG + ")(?:[\\s\\-－&＆+＋、,，/／]*(?:" + FORMAT_WORD + "|" + EGG + "))*\\s*[)）\\]】』]";
@@ -3799,13 +3804,13 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-28f",
+    id: "2026-12-28g",
     date: "2026/12/28",
     items: [
       { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
       { kind: "new", text: "手機登入過，電腦不用再打密碼：在電腦打開登入頁，用手機相機掃 QR Code，在手機上按同意就登入同一個帳號。掃不了的話，到手機的「設定 → 同步與登出 → 登入電腦」輸入代碼" },
       { kind: "new", text: "「同步與登出」多了「登出其他裝置」：忘了在別人的電腦登出時，用手機就能讓它登出" },
-      { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" },
+      { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場、《復仇者聯盟:末日崛起》的元旦場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" },
       { kind: "better", text: "口述影像場在電影清單自己一筆，搜尋「口述影像」就找得到；海報、簡介、評分跟原片一樣，兩邊的電影頁可以互相切換" },
       { kind: "better", text: "修正：還沒上映的電影（例如《南榕》），TMDB 後來有了海報，片刻卻一直沒有。現在打開電影頁就會補上，最慢隔一天" },
       { kind: "new", text: "即將上映找得到更多片：開眼電影網還沒列、TMDB 已經登記台灣上映日的也會列出來（例如《南榕》），可以先收藏；還沒有台灣片名的片，電影頁也會寫上映日" },

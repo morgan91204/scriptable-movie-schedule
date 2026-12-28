@@ -4175,18 +4175,22 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var chainAlts = {};
   var plainTitles = {};
   var EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
-  var EVENT_NAME = "(?:(?:聖誕|耶誕|跨年|元旦|新年)?" + EVENT_WORD + ")";
-  var EVENT_DAY = "(?:聖誕|耶誕|跨年|元旦|新年)[\\u4e00-\\u9fff]{0,4}?場";
+  var EVENT_FEAST = "(?:聖誕|耶誕|跨年|元旦|新年)";
+  var EVENT_NAME = "(?:" + EVENT_FEAST + "*" + EVENT_WORD + ")";
+  var EVENT_EVE = "(?:" + EVENT_FEAST + "+(?:倒數|跑趴|派對)?場)";
+  var EVENT_DAY = EVENT_FEAST + "[\\u4e00-\\u9fff]{0,4}?場";
   var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\s*[-－–—:：_＿｜|]?\\s*");
   var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
+  var EVE_HEAD = new RegExp("^\\s*(?:[【\\[(（]" + EVENT_EVE + "[】\\])）]\\s*[-－–—:：_＿｜|]?|" + EVENT_EVE + "(?:\\s*[-－–—:：_＿｜|]|\\s))\\s*");
+  var EVE_TAIL = new RegExp("(?:[\\s\\-－–—:：_＿｜|]*[【\\[(（]" + EVENT_EVE + "[】\\])）]|[\\s\\-－–—:：_＿｜|]+" + EVENT_EVE + ")\\s*$");
   var stripEventWords = (title) => {
-    const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").trim();
+    const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").replace(EVE_HEAD, "").replace(EVE_TAIL, "").trim();
     return Array.from(t).length >= 2 ? t : String(title || "");
   };
   var eventWordOf = (title) => {
     const t = String(title || "");
     if (stripEventWords(t) === t) return "";
-    return (t.match(new RegExp(EVENT_NAME)) || [""])[0];
+    return (t.match(new RegExp(EVENT_NAME)) || t.match(new RegExp(EVENT_EVE)) || [""])[0];
   };
   var showWords = [];
   var labelEvent = (label) => {
@@ -9108,7 +9112,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-2026",
+    version: "2026.12.28-2033",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
