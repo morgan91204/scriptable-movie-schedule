@@ -10,7 +10,7 @@ import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { cleanIntro, cleanForeignIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { rtSlugs } from "./wikidata.mjs";
-import { aliasFind } from "./find-film.mjs";
+import { aliasFind, hintOf } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { freshRating, freshRun, report, stripRating, tidy, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
@@ -80,6 +80,9 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
       if (Date.parse(x.release || "") > now - 180 * DAY && today - (old.a || 0) >= 14) todo.push({ k, name: x.name, year: relYear, redo: true, ident: io });
       continue;
     }
+    // 人工查證過的（tools/film-hint.json）：還沒有紀錄、或跟名單上的不是同一部，照名單的編號查一次
+    const hint = hintOf(core, x.name, 0, relYear);
+    if (hint && hint.tm && !(old && old.tm === hint.tm)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old }); continue; }
     // 還沒有這部片的編號（沒查過、對不到、TMDB 沒連到 IMDb），但別的階段已經認定過（上映中、即將上映時就知道是哪一部）：直接沿用，不用再搜尋
     const kn = !(old && old.id) ? known.identOf(x.name, relYear, ["meta", "upcoming", "official"]) : null;
     if (kn && !(old && old.kn === kn.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: kn }); continue; }
@@ -133,6 +136,8 @@ async function identify(title, releaseYear) {
     // 有些片 TMDB 有建檔、但沒有連到 IMDb（台灣獨立製片、演唱會電影常見）：照樣回傳（id 是空的），類別照記，只是沒有評分可查
     return { id, tm: Number(hit.id) || 0, name: String(d.title || d.original_title || ""), year: yearOf(d) || yearOf(hit), g, ...tmScore(d) };
   };
+  const hint = hintOf(core, title, 0, releaseYear);
+  if (hint && hint.tm) return { ...(await detail({ id: hint.tm })), year: hint.y };
   for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
     // 比台灣上映年還晚一年以上才推出的片不可能是這一部（多半是後來的同名片、翻拍），先拿掉：
     // 《陽光姐妹淘》2018 在台灣上映的是韓國原版，不是 2021 的中國翻拍

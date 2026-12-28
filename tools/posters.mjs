@@ -6,7 +6,7 @@
 // 用法：TMDB_TOKEN=… node tools/posters.mjs <上一份 posters.json> <上一份 posters-miss.json> <輸出 posters.json> <輸出 posters-miss.json>
 import fs from "node:fs";
 import { buildSync } from "esbuild";
-import { aliasFind } from "./find-film.mjs";
+import { aliasFind, hintFilm, hintOf } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { askFilm, BASE_DAY, checkPoster, freshRun, posterFilm, report, tidy, today, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
@@ -53,7 +53,7 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     if (adm && adm.nt) { delete posters[k]; delete miss[k]; continue; }
     if (adm && identDone[k] !== adm.id) { todo.unshift({ k, name: x.name, year: py, io: adm.id }); continue; } // 管理員認定的片：照認定的編號重拿一次海報
     if (tmSt.x[k]) continue; // 滿 6 個月前拿掉的：照編號定期再試（下面的重查），不用片名重猜
-    if (posters[k] || (miss[k] && miss[k] >= RULES_AT && now - miss[k] < (now - Date.parse(x.release) < 120 * DAY ? 3 : 30) * DAY)) continue; // 剛上映的（120 天內）3 天問一次：TMDB 的海報、台灣片名常在上映後才有人補
+    if (posters[k] || (!hintOf(core, x.name, 0, py) && miss[k] && miss[k] >= RULES_AT && now - miss[k] < (now - Date.parse(x.release) < 120 * DAY ? 3 : 30) * DAY)) continue; // 剛上映的（120 天內）3 天問一次：TMDB 的海報、台灣片名常在上映後才有人補
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0 });
   }
 }
@@ -80,6 +80,8 @@ async function find(name, year) {
   // 管理員認定是 IMDb 的哪一部：直接拿那一部的海報
   // 已經認定過是 IMDb 的哪一部（管理員、上映中、即將上映、歷年評分）：直接拿那一部的海報，不用片名搜尋
   const io = known.identOf(name, year);
+  const hint = io && io.src === "admin" ? null : hintOf(core, name, 0, year); // 人工查證過的（tools/film-hint.json）
+  if (hint) { asked++; const d = await hintFilm(tmdbAny, hint); return d && /^\/[\w.-]+$/.test(d.poster_path || "") ? d.poster_path : ""; }
   if (io) {
     asked++;
     const r = await fetch(`https://api.themoviedb.org/3/find/${io.id}?external_source=imdb_id&language=zh-TW`, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(25000) });

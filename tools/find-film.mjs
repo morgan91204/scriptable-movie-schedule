@@ -50,12 +50,12 @@ export async function aliasFind(core, get, title, pool, { year = 0, runtime = 0,
   return hit ? hit.x : null;
 }
 
-// ── 人工查證過的片（tools/film-hint.json）：TMDB 連中文別名都沒有，規則認不出來。t 片名（標點不算）、rt 片長（片名太短時用，要一樣）、
+// ── 人工查證過的片（tools/film-hint.json）：TMDB 連中文別名都沒有，規則認不出來。t 片名（標點不算）、rt 片長（片名太短時用，要一樣）、ry 台灣上映年（歷年電影用，要一樣）、
 //    id IMDb 編號、tm／tv TMDB 的電影／影集編號（影集只拿海報）、y 推出的年份（TMDB 記的可能是別國後來上映的那年）、why 怎麼查證的。管理員的認定優先
 const HINTS = JSON.parse(fs.readFileSync(new URL("./film-hint.json", import.meta.url), "utf8"));
-export function hintOf(core, title, runtime = 0) {
+export function hintOf(core, title, runtime = 0, year = 0) {
   const plain = (s) => core.normTitle(s).replace(/[^\p{L}\p{N}]/gu, ""), k = plain(title);
-  return HINTS.find((h) => plain(h.t) === k && (!h.rt || h.rt.includes(Number(runtime) || 0))) || null;
+  return HINTS.find((h) => plain(h.t) === k && (!h.rt || h.rt.includes(Number(runtime) || 0)) && (!h.ry || h.ry === Number(year))) || null;
 }
 /** 問 TMDB 這一筆（電影或影集），語言繁中 */
 export const hintFilm = (get, h) => get(h.tm ? `/movie/${h.tm}?language=zh-TW` : `/tv/${h.tv}?language=zh-TW`);

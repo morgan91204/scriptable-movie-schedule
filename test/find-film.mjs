@@ -30,8 +30,9 @@ asked.length = 0;
 eq("搜不到時把標點換成空白再搜一次", [await find("愛・慕", [], { runtime: 127 }), decodeURIComponent(asked[0])], [3, "/search/movie?language=zh-TW&query=愛 慕"]);
 
 eq("人工名單：短片名要片長一樣，標點不算", [hintOf(c, "城堡", 130)?.id, hintOf(c, "城堡", 100), hintOf(c, "旅鼠1：阿卡迪亞", 120)?.tv, hintOf(c, "旅鼠", 120)], ["tt0120075", null, 230810, null]);
+eq("人工名單：歷年電影要台灣上映年也一樣", [hintOf(c, "師父", 0, 2016)?.tm, hintOf(c, "師父", 109), hintOf(c, "Cats 貓", 0, 2019)?.tm, hintOf(c, "遊戲人生", 0, 2026)], [377823, null, 536869, null]);
 const list = JSON.parse(fs.readFileSync(new URL("../tools/film-hint.json", import.meta.url), "utf8"));
-eq("人工名單每一筆都有編號、年份和怎麼查證的", list.filter((h) => !h.t || !(h.tm || h.tv) || !h.y || !h.why || (h.id && !/^tt\d{7,9}$/.test(h.id)) || (c.normTitle(h.t).length <= 2 && !h.rt)), []);
+eq("人工名單每一筆都有編號、年份和怎麼查證的，短片名有片長或上映年", list.filter((h) => !h.t || !(h.tm || h.tv) || !h.y || !h.why || (h.id && !/^tt\d{7,9}$/.test(h.id)) || (c.normTitle(h.t).length <= 2 && !h.rt && !h.ry) || (h.ry && h.y > h.ry + 1)).map((h) => h.t), []);
 
 const u = ucc([{ html: "<p>現正熱映 5秒生成完美犯罪 How to Generate a Perfect Crime 12/25 ~ 12/31 1時58分 10：30 12：40 國寶 Kokuho 12/25 ~ 12/31 2時54分 13：00</p>" }], "2026-12-31");
 eq("全球影城：數字開頭的片名不會少一個字", (u["2026-12-31"] || []).map((m) => m.title), ["5秒生成完美犯罪", "國寶"]);
