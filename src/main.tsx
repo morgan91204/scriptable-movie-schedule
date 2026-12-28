@@ -97,6 +97,21 @@ const favShort = (line: string): string => {
   return at[0] === "上映中" && n ? `${n}上映中` : at[0].replace("（可能已下檔）", "");
 };
 const sleep = (ms: number) => new Promise<void>((r) => Timer.schedule(ms, false, () => r()));
+/** 影人頁的頭貼先載好、解碼好（留最近 20 張，再打開同一位直接就有）。不是網頁版的不等，照網址顯示 */
+interface Face { url: string; st: "wait" | "ok" | "bad"; job: Promise<void>; im?: unknown }
+const faces = new Map<string, Face>();
+function warmFace(url: string): Face {
+  const had = faces.get(url);
+  if (had && (had.st !== "bad" || Date.now() - faceBad < 10e3)) return had;
+  const I = (globalThis as any).Image, f: Face = { url, st: "ok", job: Promise.resolve() };
+  if (!IS_WEB || !url || typeof I !== "function") return f;
+  const im = new I(); f.st = "wait"; f.im = im; im.src = url;
+  f.job = im.decode().then(() => { f.st = "ok"; }, () => { f.st = "bad"; faceBad = Date.now(); });
+  faces.set(url, f);
+  if (faces.size > 20) faces.delete(faces.keys().next().value as string);
+  return f;
+}
+let faceBad = 0; // 上一次載不到照片的時間：10 秒內不重試（同一頁補畫時不反覆載），之後再打開才重試
 /** 影城名稱顯示用：來源名字裡的底線換成空格（澎湖昇恆昌_in89豪華影城）；資料比對照舊用原本的名字 */
 const cinemaLabel = (n: string): string => String(n || "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
 /** 更新內容一項的指紋（記哪些看過用；短字串就好，不用很嚴謹） */
@@ -13620,8 +13635,12 @@ class App {
   async personView(id: number, hint?: { name?: string; orig?: string; img?: string }): Promise<string> {
     this.pageRoute = `pe=${id}`;
     if (this.personFor !== id) { this.personFor = id; this.personRole = 0; this.personSt = ""; }
+    const early = warmFace(personImg((hint && hint.img) || "")); // 點下去就先載照片，不等影人資料
     const pg = await personPage(id, hint).catch(() => null);
     if (!pg) return <Page title={(hint && hint.name) || "影人"} ptr onBack={() => this.back()}><Empty icon="🎬" text="暫時讀不到這位影人的資料，請稍後再試。" /></Page>;
+    // 頭貼跟頁面一起出現：最多等 0.3 秒，還沒好就先放灰底圓圈、載好再淡入；載不到才顯示名字的第一個字
+    const face = pg.img && early.url === pg.img ? early : warmFace(pg.img);
+    if (face.st === "wait" && !this.rerendering) await Promise.race([face.job, sleep(300)]);
     const favP = this.settings.favPeople || [];
     const isFav = favP.some((x) => x.id === id);
     const toggleFav = () => this.toggleFavPerson({ id, name: pg.name, orig: pg.orig, img: pg.imgPath });
@@ -13651,7 +13670,7 @@ class App {
     return (
       <Page title="影人" ptr onBack={() => this.back()}>
         <div class="pp-head">
-          <span class="pp-av big" aria-hidden="true">{esc(Array.from(pg.name)[0] || "")}{pg.img ? <img src={pg.img} alt="" onerror="this.style.display='none'" /> : null}</span>
+          <span class="pp-av big" aria-hidden="true">{pg.img && face.st !== "bad" ? <img class={face.st === "wait" ? "wait" : ""} src={pg.img} alt="" decoding="sync" onload="this.style.opacity=1" onerror="this.style.display='none'" /> : null}<i>{esc(Array.from(pg.name)[0] || "")}</i></span>
           <span class="pp-t"><b>{esc(pg.name)}</b>{pg.orig ? <small>{esc(pg.orig)}</small> : null}</span>
           <span class="pp-acts">
             <button class={"fav" + (isFav ? " on" : "")} aria-label={isFav ? "取消收藏這位影人" : "收藏這位影人"} aria-pressed={isFav ? "true" : "false"} onTap={toggleFav}>{lucide(isFav ? "heart!" : "heart", 18)}</button>

@@ -1029,6 +1029,8 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pp-av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:var(--chip);color:var(--fg2);display:flex;align-items:center;justify-content:center;font-size:var(--t-body);font-weight:600}
 .pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%} /* TMDB 的人物照是直的 2:3、臉通常在上半部：圓形縮圖靠上裁（跟分享預覽圖一樣），頭頂不會被切掉 */
 .pp-av.big{width:64px;height:64px;font-size:24px}
+.pp-av i{font-style:normal}.pp-av img:not([style*="none"])+i{visibility:hidden} /* 影人頁：有照片就不先閃出名字的第一個字，載不到才顯示 */
+.pp-av img.wait{opacity:0;transition:opacity .18s ease-out}
 .pp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pp-t b{font-size:var(--t-call);font-weight:600}.pp-t small{font-size:var(--t-foot);color:var(--fg2);line-height:1.4;white-space:pre-line}
 .pp-go{flex:1;min-width:0;display:flex;align-items:center;gap:var(--gap-note);text-align:left}
 .pp-c{flex:none;color:var(--fg3,var(--fg2));font-size:18px}
