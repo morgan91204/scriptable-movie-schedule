@@ -18,7 +18,7 @@ const MAX = Number(process.env.POSTERS_MAX) || 3000; // 一次最多查幾部（
 const DAY = 86400e3, now = Date.now();
 
 // 片名比對、簡化用跟 App 同一套（src/core.ts）
-const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, origTitle, searchTitles, looseSameFilm, communityKey } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
+const built = buildSync({ stdin: { contents: 'export { normTitle, baseTitle, origTitle, searchTitles, looseSameFilm, communityKey, isMono, comboLike } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
 const core = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
 
 const read = (p, d) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return d; } };

@@ -128,5 +128,6 @@ export async function loadKnown(core, skip = []) {
     }
     return "";
   }
-  return { identOf, byImdb, sources, releaseFix, ratings, soonOf: soonFinder(core, up), hasUpcoming: !!(up && up.films && up.films.length) };
+  let soon; // 用到才建
+  return { identOf, byImdb, sources, releaseFix, ratings, soonOf: (title, im) => (soon ||= soonFinder(core, up))(title, im), hasUpcoming: !!(up && up.films && up.films.length) };
 }
