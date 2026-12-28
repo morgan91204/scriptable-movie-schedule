@@ -36,4 +36,8 @@ eq("人工名單每一筆都有編號、年份和怎麼查證的，短片名有�
 
 const u = ucc([{ html: "<p>現正熱映 5秒生成完美犯罪 How to Generate a Perfect Crime 12/25 ~ 12/31 1時58分 10：30 12：40 國寶 Kokuho 12/25 ~ 12/31 2時54分 13：00</p>" }], "2026-12-31");
 eq("全球影城：數字開頭的片名不會少一個字", (u["2026-12-31"] || []).map((m) => m.title), ["5秒生成完美犯罪", "國寶"]);
+// 海報流程只從 core 載入幾個函式：共用的程式（認片、別名比對）用到的都要在裡面，少一個整步會出錯、海報不更新
+const src = (f) => fs.readFileSync(new URL(`../tools/${f}.mjs`, import.meta.url), "utf8");
+const has = new Set(src("posters").match(/export \{ ([^}]+) \} from "\.\/core"/)[1].split(/,\s*/));
+eq("海報流程載入的函式夠用", [...new Set(["film-id", "find-film", "posters"].flatMap((f) => [...src(f).matchAll(/\bcore\.([A-Za-z]\w*)\(/g)].map((m) => m[1])))].filter((x) => !has.has(x)), []);
 console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);
