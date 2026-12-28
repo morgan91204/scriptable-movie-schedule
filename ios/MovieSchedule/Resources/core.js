@@ -282,6 +282,7 @@
     fmtShow: () => fmtShow,
     foldFormatTitles: () => foldFormatTitles,
     forceServed: () => forceServed,
+    forceUpcoming: () => forceUpcoming,
     foregroundTask: () => foregroundTask,
     forgetMyVotes: () => forgetMyVotes,
     forgetNotes: () => forgetNotes,
@@ -5361,6 +5362,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return upcomingRecent;
   }
   var recentOk = (a) => (Array.isArray(a) ? a : []).filter((f) => f && typeof f.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.release || "")).map((f) => ({ title: f.title, release: f.release }));
+  var upcomingStale = false;
+  function forceUpcoming() {
+    upcomingStale = true;
+    upcomingMem = null;
+  }
   function loadUpcoming() {
     if (upcomingMem && Date.now() - upcomingMem.at < 18e5) return upcomingMem.job;
     const job = (async () => {
@@ -5373,7 +5379,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       upcomingRecent = recentOk(disk && disk.recent);
       upcomingTw = twOk(disk && disk.tw);
       const held = disk && Array.isArray(disk.films) ? disk : null;
-      if (!disk || Date.now() - keptAt("upcoming.json", disk.at) > 6 * 36e5) {
+      const stale = upcomingStale;
+      upcomingStale = false;
+      if (!disk || stale || Date.now() - keptAt("upcoming.json", disk.at) > 6 * 36e5) {
         try {
           const same = !!held && await dataSame("upcoming.json", "upcoming.json", held.at, 6 * 36e5);
           const r = same ? null : await dataGet(UPCOMING_URL + "?t=" + Math.floor(Date.now() / 36e5));
@@ -8202,6 +8210,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   function pullRefresh() {
     expireShowtimes(0);
     forceServed();
+    forceUpcoming();
     for (const k of Object.keys(personMem)) delete personMem[Number(k)];
   }
   function personPage(id, hint) {
@@ -9099,7 +9108,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-1914",
+    version: "2026.12.28-2026",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

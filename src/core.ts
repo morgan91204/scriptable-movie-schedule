@@ -4452,6 +4452,9 @@ export function upcomingJoin(films: UpcomingFilm[], more: unknown): UpcomingFilm
 let upcomingRecent: { title: string; release: string }[] = [];
 export async function loadRecentReleases(): Promise<{ title: string; release: string }[]> { await loadUpcoming().catch(() => null); return upcomingRecent; }
 const recentOk = (a: unknown): { title: string; release: string }[] => (Array.isArray(a) ? a : []).filter((f) => f && typeof f.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.release || "")).map((f) => ({ title: f.title, release: f.release }));
+let upcomingStale = false;
+/** 往下拉重新整理：手機上那一份不等 6 小時，下次讀就問版本清單，有新的才重抓 */
+export function forceUpcoming(): void { upcomingStale = true; upcomingMem = null; }
 /** 讀即將上映的片單（記憶體 30 分鐘、手機 6 小時）；讀不到回傳空的（清單就只剩場次通有場次的片） */
 export function loadUpcoming(): Promise<UpcomingFilm[]> {
   if (upcomingMem && Date.now() - upcomingMem.at < 1800e3) return upcomingMem.job;
@@ -4464,7 +4467,8 @@ export function loadUpcoming(): Promise<UpcomingFilm[]> {
     upcomingRecent = recentOk(disk && disk.recent);
     upcomingTw = twOk(disk && disk.tw);
     const held = disk && Array.isArray(disk.films) ? disk : null; // 手機上那一份可以用：版本沒變就沿用它
-    if (!disk || Date.now() - keptAt("upcoming.json", disk.at) > 6 * 3600e3) {
+    const stale = upcomingStale; upcomingStale = false;
+    if (!disk || stale || Date.now() - keptAt("upcoming.json", disk.at) > 6 * 3600e3) {
       try {
         const same = !!held && (await dataSame("upcoming.json", "upcoming.json", held.at, 6 * 3600e3)); // 版本清單上還是同一版：不重抓
         const r = same ? null : await dataGet(UPCOMING_URL + "?t=" + Math.floor(Date.now() / 3600e3));
@@ -7560,7 +7564,7 @@ async function personFilmMaps(): Promise<{ byCode: Map<string, TwFilm>; byTm: Ma
  *  hint = 從搜尋結果或電影頁帶過來的名字（索引和 TMDB 都還沒回來時先顯示）。兩邊都沒有這個人回傳 null */
 /** 往下拉重新整理（電影頁、影城頁、影人頁）：清掉手機上記著的場次和影人資料，重畫時重讀 */
 export function pullRefresh(): void {
-  expireShowtimes(0); forceServed();
+  expireShowtimes(0); forceServed(); forceUpcoming();
   for (const k of Object.keys(personMem)) delete personMem[Number(k)];
 }
 export function personPage(id: number, hint?: { name?: string; orig?: string; img?: string }): Promise<PersonPage | null> {
