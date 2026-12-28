@@ -263,6 +263,10 @@
 ## 其他固定做法
 
 - 網址（使用者定的，2026-12-11）：主要網址是 `https://movietimetw.com`（Cloudflare 買的，接在 `app` 這支 Worker 上，`www.` 也接著），舊的 `app.twmovietime.workers.dev` 一直能用、不強制轉過去（瀏覽器資料分網址存，沒登入的人轉過去會不見收藏和設定）。`SITE_URL`、預覽圖、sitemap 用新網址；資料流程、Mac、備份這類伺服器對伺服器的呼叫兩個網址都行，不用改。Google 登入的重新導向網址兩個網域都要登記（`/api/auth/google`）。Apple 登入也是（Services ID `com.movietimetw.web`，`/api/auth/apple`；登記步驟在 `docs/ios-testflight.md`）。
+- 用手機登入電腦（使用者同意的，2026-12-28）：電腦的登入頁顯示 QR Code（`/s?ql=8 個數字`），已經登入的手機用相機掃、選電腦上顯示的兩位數字、按「登入」，電腦就登入同一個帳號；掃不了的在手機「同步與登出 → 登入電腦」輸入代碼（iPhone 主畫面版掃了會開 Safari，登入狀態不通）。規則在 `web/pair.js`、`web/push.js` 的 `/sync/qr-…`，畫面在 `src/main.tsx` 的 `qrBox`（電腦）、`qrOkView`／`qrTypeView`（手機）；測試 `test/qr-login.mjs`、`test/qr-login-page.mjs`。
+  - 防騙：代碼 2 分鐘失效、只能用一次、只放記憶體；QR Code 裡不放憑證；一定要在手機上同意、數字選錯就作廢。這幾項不可以拿掉。
+  - 這樣登入的電腦（登入憑證記 `qr: 1`）沒有管理員權限、不能改登入方式、不能再同意別台。App 裡和手機、平板的登入頁不放 QR Code；過期不自動換新的（省請求）。
+  - 「登出其他裝置」（`out-others`）：這個帳號其他的登入憑證全部作廢、推播解開，這一台留著。
 - 分享連結一律用 `${SITE_URL}/s?…`（參數跟 `/?…` 一樣，App 照舊讀網址參數）：只有 `/s` 經過網頁伺服器，由 `web/og.js` 把那部片、影人、影城、影展片、個人頁的標題、說明、預覽圖寫進首頁開頭；平常開 App 還是直接拿靜態檔，不增加請求量。舊的 `/?…` 連結照常能用，預覽維持共用的 `og.jpg`。
   - 預覽圖由資料流程畫（`tools/og.mjs`，在 `meta.yml` 發佈資料之後，用 Actions 內建的 Chrome＋`playwright-core`，字型用思源黑體），發佈到 `og` 分支（`tools/publish-og.sh`，只留一個提交），網頁伺服器的 `/og/…` 轉送。海報、類別、片長、評分問 App 同一套資料層（`serverPoster`、`movieGenres`、`runtimeLabel`、`serverMeta`），資料沒變不重畫；下檔的片再留 30 天。影人只畫上映中、即將上映電影的導演和演員表前 3 位，照片照人物編號向 TMDB 問一次、記在 `og.json`；其他影人由 `web/og.js` 照影人頁同一份資料（`person`）寫名字和作品，圖用 TMDB 人物照的小圖。
   - 沒有畫圖的片（歷年電影、過去的影展片、片庫從 TMDB 建檔的片）也要有那部片的預覽，圖直接用海報：`web/og.js` 的 `filmPreview` 依序問畫好圖的 → `old/<編號>.json`（`tools/og.mjs` 整理的歷年電影和影展片，海報問 `serverPoster`）→ 片庫（`film-get`）→ 照 IMDb 編號問 TMDB（`genre-tt`）。連結帶了編號就只認那個編號，不用同名的別部片代替。

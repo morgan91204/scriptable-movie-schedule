@@ -20,6 +20,10 @@ const PAGES = {
   cities: { go: async (p) => { await tab(p, "影城"); await settle(p, 800); } }, social: SHOTS.social, me: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   settings: { inn: true, go: setting }, about: { inn: true, go: async (p) => { await setting(p); await p.getByText("關於片刻", { exact: true }).first().click(); await p.locator(".tmdb-cr").waitFor(); await settle(p, 900); } }, meet: SHOTS.meet, watch: SHOTS.watch,
   watchMany: { inn: true, set: many, go: SHOTS.watch.go }, watchAt: { inn: true, set: many, go: watchAt }, watchOn: { inn: true, set: many, go: async (p) => { await watchAt(p); await p.locator(".fs-row", { hasText: "Netflix" }).click(); await p.waitForTimeout(300); await p.locator(".sh-r").click(); await settle(p, 1500); } }, // 待看清單片很多：平常、選平台的面板、篩選後
+  // 用手機登入電腦：電腦的登入頁（手機掃之前、之後）、手機的確認頁、輸入代碼、同步與登出（示範資料在 promo-shots 的 sync/qr-…）
+  login: { go: async (p) => { await tab(p, "個人頁"); await p.locator("#root .me-login .btn").click(); await p.locator(".lq-q.on,.lq-q b").first().waitFor(); await settle(p, 500); } }, loginSeen: { go: async (p) => { await p.route("**/api/sync/qr-poll", (r) => r.fulfill({ json: { ok: true, st: "seen", num: 47 } })); await tab(p, "個人頁"); await p.locator("#root .me-login .btn").click(); await p.locator(".lq-q b").waitFor(); await settle(p, 500); } },
+  qrOk: { inn: true, url: () => "/?ql=12345678", go: async (p) => { await p.locator(".qk-n button").nth(1).click(); await settle(p, 500); } }, qrOut: { url: () => "/?ql=12345678", go: async (p) => { await p.locator(".qk").waitFor(); await settle(p, 500); } },
+  sync: { inn: true, go: async (p) => { await setting(p); await p.getByText("同步與登出", { exact: true }).first().click(); await p.getByText("登出其他裝置", { exact: true }).waitFor(); await settle(p, 500); } },
   pick: SHOTS.pick, pickNone: SHOTS.pickNone, pickOne: SHOTS.pickOne, now: SHOTS.now, nowLuck: SHOTS.nowLuck, nowLuckOne: SHOTS.nowLuckOne, filmLuck: SHOTS.filmLuck, filmLuckAt: SHOTS.filmLuckAt, filmLuckDay: SHOTS.filmLuckDay,
 };
 const names = pp === "all" ? Object.keys(PAGES) : pp.split(","), miss = names.filter((n) => !PAGES[n]);
@@ -34,7 +38,7 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
   try {
     // 首頁和程式本體換成本機這一份，其他（字型、圖、資料）用正式網站的
     const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js"), (r) => { const u = new URL(r.request().url()).pathname, f = ROOT + (u === "/" ? "/index.html" : u); return r.fulfill({ body: fs.readFileSync(f), contentType: TYPE[path.extname(f)] }); }); return c; } };
-    pg = await open(bb, d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: { ...(typeof s.set === "function" ? s.set(d) : s.set || {}), textTourSeen: 1 }, scheme: schemes[0], scale: 1, w, h: w >= 768 ? 900 : 790 });
+    pg = await open(bb, d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: { ...(typeof s.set === "function" ? s.set(d) : s.set || {}), textTourSeen: 1, qrTourSeen: 1, qrPcTourSeen: 1 }, scheme: schemes[0], scale: 1, w, h: w >= 768 ? 900 : 790 });
     await s.go(pg, d); await settle(pg, 700); await ready(pg);
     const got = [];
     for (const s of schemes) {

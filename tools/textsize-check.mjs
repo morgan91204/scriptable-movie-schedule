@@ -8,15 +8,15 @@ const [,, pp="all", mm="320:1,320:1.5,390:1,390:1.2,390:1.5,1024:1.5", out="", f
 const site="https://movietimetw.com"; const b=await launch(), d=await demo();
 const click=(p,t)=>p.locator("#root .item, #root button").filter({hasText:t}).first().click();
 const setting=async(p)=>{await tab(p,"個人頁");await p.locator("[aria-label=設定],.bar button").last().click();await settle(p,900);};
-const X={...SHOTS,settings:{inn:true,go:setting},textsize:{inn:true,go:async p=>{await setting(p);await click(p,"文字大小");await settle(p,600);}},cities:{go:async p=>{await tab(p,"影城");await settle(p,800);}},diarytop:{inn:true,go:async p=>{await tab(p,"個人頁");await settle(p,1500);}},old:{go:async p=>{await tab(p,"電影");await p.getByText("歷年電影",{exact:true}).first().click();await settle(p,2000);}},fest:{go:async p=>{await tab(p,"電影");await p.getByText("影展",{exact:true}).first().click();await settle(p,2000);}}};
-const names=pp==="all"?["home","movies","film","cinema","cities","social","diarytop","diary","soon","old","fest","settings","textsize"]:pp.split(",");
+const X={...SHOTS,login:{go:async p=>{await tab(p,"個人頁");await p.locator("#root .me-login .btn").click();await p.locator(".lq-q.on").waitFor();await settle(p,500);}},qrOk:{inn:true,url:()=>"/?ql=12345678",go:async p=>{await p.locator(".qk-n button").nth(1).click();await settle(p,500);}},settings:{inn:true,go:setting},textsize:{inn:true,go:async p=>{await setting(p);await click(p,"文字大小");await settle(p,600);}},cities:{go:async p=>{await tab(p,"影城");await settle(p,800);}},diarytop:{inn:true,go:async p=>{await tab(p,"個人頁");await settle(p,1500);}},old:{go:async p=>{await tab(p,"電影");await p.getByText("歷年電影",{exact:true}).first().click();await settle(p,2000);}},fest:{go:async p=>{await tab(p,"電影");await p.getByText("影展",{exact:true}).first().click();await settle(p,2000);}}};
+const names=pp==="all"?["home","movies","film","cinema","cities","social","diarytop","diary","soon","old","fest","settings","textsize","login","qrOk"]:pp.split(",");
 const modes=mm.split(",").map(x=>x.split(":").map(Number));
 const ver=JSON.parse(fs.readFileSync(ROOT+"/version.json","utf8")).version;
 const jobs=names.flatMap(p=>modes.map(m=>[p,m]));const res=[];
 const TYPE={".html":"text/html",".js":"text/javascript"};
 async function one([name,[w,f]]){const s=X[name];let pg;try{
   const orig=b.newContext.bind(b);const bb={newContext:async o=>{const c=await orig(o);await c.route(u=>u.origin===site&&(u.pathname==="/"||u.pathname==="/app.js"),r=>{const u=new URL(r.request().url()).pathname,F=ROOT+(u==="/"?"/index.html":u);return r.fulfill({body:fs.readFileSync(F),contentType:TYPE[path.extname(F)]});});return c;}};
-  pg=await open(bb,d,{site,url:s.url?s.url(d):"/",inn:s.inn,set:{...(s.set||{}),textSize:f,textTourSeen:1},scheme:process.env.DARK?"dark":"light",scale:1,w});
+  pg=await open(bb,d,{site,url:s.url?s.url(d):"/",inn:s.inn,set:{...(s.set||{}),textSize:f,textTourSeen:1,qrTourSeen:1,qrPcTourSeen:1},scheme:process.env.DARK?"dark":"light",scale:1,w});
   await s.go(pg,d);await settle(pg,700);const r=await pg.evaluate(measure);const fsv=await pg.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--fs"));
   if (out) await pg.screenshot({path:`${out}/${name}-${w}-${f}.png`,fullPage:!!full});res.push([name,w,f,fsv,r]);
  }catch(e){res.push([name,w,f,"ERR",{o:[e.message.slice(0,160)],sw:0}]);}await pg?.context().close().catch(()=>0);}
