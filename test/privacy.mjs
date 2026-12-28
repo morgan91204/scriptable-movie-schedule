@@ -92,9 +92,15 @@ eq("邀請名單：沒追蹤的看不到", (await call("me", "invite")).list.map
 sql.exec("INSERT INTO follows (a, b, at) VALUES (?, ?, 1)", uid("me"), uid("密友"));
 eq("追蹤了就看得到", (await call("me", "invite")).list[0].bg, "moon");
 
+sql.exec("UPDATE users SET bn = 6 WHERE uid = ?", uid("阿哲")); await call("阿哲", "follow", { name: "me", on: true }); await call("密友", "follow", { name: "me", on: true });
+const bgOf = async () => Object.fromEntries((await acts()).filter((a) => a.kind === "follow").flatMap((a) => a.who.map((w) => [w.name, w.bg || ""])));
+eq("通知頁有徽章；不公開的只有追蹤了才看得到", [await bgOf(), (sql.exec("DELETE FROM follows WHERE a = ? AND b = ?", uid("me"), uid("密友")), await bgOf())], [{ 密友: "moon", 阿哲: "moon" }, { 密友: "", 阿哲: "moon" }]);
+await call("阿哲", "follow", { name: "me", on: false });
 // ── 揪人看 ──
 reset(); const s = now + 864e5, meet = await call("me", "meet-put", { shows: [{ c: "vs-1", d: "2027-01-05", t: "20:00", f: "甲片", v: "", s, e: s + 2 * H }], note: "" });
 await call("小美", "meet-ans", { id: meet.id, picks: [0] }); now += MIN; await call("", "meet-ans", { id: meet.id, picks: [0], name: "王小明", d: "devZZZZZZZZZZZZZZZZ" }); await call("me", "meet-pick", { id: meet.id, n: 0 });
+sent.length = 0; for (let i = 0; i < 12; i++) { await call("", "meet-unans", { id: meet.id, d: "devZZZZZZZZZZZZZZZZ" }); await call("", "meet-ans", { id: meet.id, picks: [0], name: "王小明", d: "devZZZZZZZZZZZZZZZZ" }); }
+eq("同一個人反覆收回再回覆：不再推播，通知清單照樣有他", [sent.length, (await acts()).filter((a) => a.kind === "meet").map((a) => [a.x, a.n])], [0, [["王小明、小美", 2]]]);
 const bk = async (table) => (await sync("站長", "/sync/users", { body: { op: "backup", part: "sql", table } })).rows;
 await call("阿哲", "follow", { name: "me", on: true });
 eq("備份：揪人看的通知不匯出，其他的照舊", [(await bk("activity")).map((r) => r.kind), sql.exec("SELECT COUNT(*) AS c FROM activity WHERE kind LIKE 'meet%'").toArray()[0].c], [["follow"], 2]);

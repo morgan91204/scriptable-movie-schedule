@@ -254,7 +254,7 @@ async function idTrailer(e, title) {
       stat.idTrailer = (stat.idTrailer || 0) + 1;
     } catch (_) { stat.fail++; } // 沒查成：留著上一次的，下一輪再問
   }
-  if (e.tv && e.tv.k && (!e.tn || (e.tv.z && !sureTrailer(e.tn)))) {
+  if (e.tv && e.tv.k && (!e.tn || core.trailerOther(e.tn, title) || (e.tv.z && !sureTrailer(e.tn)))) {
     if (/ytimg\.com\/vi\//.test(e.p || "") && !e.p.includes(e.tv.k)) e.p = `https://i.ytimg.com/vi/${e.tv.k}/hqdefault.jpg`; // 暫代海報的預告縮圖跟著換
     e.t = `https://www.youtube.com/watch?v=${e.tv.k}`; e.tn = e.tv.n;
   }

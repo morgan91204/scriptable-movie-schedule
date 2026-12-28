@@ -3,6 +3,7 @@
 // - 揪的人要登入、有暱稱；朋友不用登入（填名字），登入的直接帶暱稱和頭像。
 // - 代號 10 碼、猜不到；最後一場過後 MEET_KEEP 天整筆刪掉（meetSweep，每小時跟著 run() 跑）。
 // - 拿到連結的人看得到每一位的名字和勾了哪幾場；帳號識別碼、裝置代號一律不輸出。
+const PUSH_DAY = 20; // 同一次揪人一天最多推播幾次「有人回覆」（跟人數上限一樣）
 export const MEET_SHOWS = 5, MEET_PEOPLE = 20, MEET_DAY = 10, MEET_NOTE = 40, MEET_NAME = 12, MEET_KEEP = 7 * 864e5;
 const ANS_DAY = 40, MEET_ANS_DAY = 200; // 回覆次數：一個人一天、一次揪人一天
 const ID = /^[A-Za-z0-9]{10}$/;
@@ -60,6 +61,7 @@ export function meetWipe(sql, uid) {
   sql.exec("DELETE FROM meet_ans WHERE uid = ?", uid);
   for (const r of mids) renote(sql, r.mid);
   sql.exec("DELETE FROM meet_quota WHERE k IN (?, ?)", "p:" + uid, "w:" + uid);
+  sql.exec("DELETE FROM meet_quota WHERE k LIKE 'n:%' AND substr(k, -?) = ?", uid.length + 1, ":" + uid);
 }
 /** 進行中的揪人幾次（我揪的、我回覆過的）：「我」頁有的時候才放入口 */
 export const meetCount = (sql, uid, now = Date.now()) => one(sql, "SELECT COUNT(*) AS c FROM (SELECT id FROM meets WHERE uid = ? AND exp > ? UNION SELECT m.id FROM meets m JOIN meet_ans a ON a.mid = m.id WHERE a.uid = ? AND m.exp > ?)", uid, now, uid, now).c;
@@ -170,7 +172,8 @@ export async function meet(hub, sql, op, b, x) {
         const { n, names } = namesOf(sql, r.id), film = filmOf(shows);
         sql.exec("DELETE FROM activity WHERE \"to\" = ? AND kind = 'meet' AND k = ?", r.uid.slice(0, 40), r.id);
         const nid = x.notify(sql, r.uid.slice(0, 40), "meet", isUid || "d:meet", { k: r.id, title: film || "電影", note: n, x: names });
-        if (nid) await x.pushTo(hub, sql, r.uid.slice(0, 40), "meet", isUid, () => ({ title: `${n} 位回覆了你的揪人`, body: `${names}${n > 3 ? " 等人" : ""}回覆了${film ? `《${film}》` : "一起看電影"}`, tag: "meet:" + r.id }), true, nid);
+        // 同一個人（這台裝置）反覆收回再回覆，只推播第一次；通知清單照樣更新
+        if (nid && quota(sql, "n:" + r.id + ":" + who, 1) && quota(sql, "n:" + r.id, PUSH_DAY)) await x.pushTo(hub, sql, r.uid.slice(0, 40), "meet", isUid, () => ({ title: `${n} 位回覆了你的揪人`, body: `${names}${n > 3 ? " 等人" : ""}回覆了${film ? `《${film}》` : "一起看電影"}`, tag: "meet:" + r.id }), true, nid);
       }
     }
     return json(show());

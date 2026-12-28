@@ -1080,8 +1080,11 @@ export const isChainSlug = (slug: string): boolean => String(slug || "").indexOf
 const plainTitle = (t: string) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** 不是電影的列（戲院在時刻表上寫的公告） */
 const NOT_A_FILM = /^(休館|公休|暫停營業|停業|包場|場地租借|設備維修|維修中?)$/;
+/** 片名最前面的場次編號（「D1-…」「DAY 2 …」）：演唱會每一天是不同的內容，不可以併成同一部 */
+const dayNo = (t: string): string => (String(t || "").normalize("NFKC").match(/^\s*D(?:AY)?\s*(\d{1,2})\s*[-－–—:：_ ]/i) || ["", ""])[1];
+/** alts = 同一部片在別的影城的寫法（「紅色情深」和「紅色情深 經典數位修復」）：電影頁要靠它找齊場次 */
 function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, boolean>, today: string): TwMovie[] {
-  const found: Record<string, { m: Movie; first: string; cinemas: Record<string, boolean> }> = {};
+  const found: Record<string, { m: Movie; first: string; cinemas: Record<string, boolean>; titles: Set<string> }> = {};
   for (const id of Object.keys(chain)) {
     const sch = chain[id].schedules || {};
     for (const d of Object.keys(sch)) {
@@ -1089,8 +1092,9 @@ function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, 
       for (const m of sch[d]) {
         if (d < today && !aliveDay(d, [m])) continue; // 半夜：昨晚還沒演的凌晨場才算
         if (known[normTitle(m.title)] || known[looseTitle(m.title)] || known[plainTitle(m.title)] || NOT_A_FILM.test(m.title.trim())) continue;
-        const k = plainTitle(m.title) || normTitle(m.title);
-        const f = (found[k] ||= { m, first: d, cinemas: {} });
+        const k = dayNo(m.title) + "|" + (plainTitle(m.title) || normTitle(m.title));
+        const f = (found[k] ||= { m, first: d, cinemas: {}, titles: new Set() });
+        f.titles.add(m.title);
         if (d < f.first) f.first = d;
         f.cinemas[id] = true;
       }
@@ -1098,7 +1102,7 @@ function chainOnlyMovies(chain: Record<string, MultiDay>, known: Record<string, 
   }
   return Object.keys(found).map((k) => {
     const f = found[k];
-    return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today, onlyAt: Object.keys(f.cinemas), next: f.first, ...(f.m.release ? { release: f.m.release } : {}) };
+    return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today, onlyAt: Object.keys(f.cinemas), next: f.first, ...(f.titles.size > 1 ? { alts: [...f.titles].filter((t) => t !== f.m.title) } : {}), ...(f.m.release ? { release: f.m.release } : {}) };
   });
 }
 /** 全部秀泰影城的官網場次：影城代碼 → 日期 → 片單（電影頁要看「哪些影城有演」時用） */
@@ -3133,6 +3137,8 @@ const YT_NOT_TW = /香港|澳門|港版|粵語|廣東話|\bHK\b|马来西亚|馬
 const YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇|預告配樂|歌詞/i;
 /** 標題裡用來註明「這是什麼影片」的括號，不是片名 */
 const YT_GENERIC = /預告|電影|上映|正式|官方|影展|金馬|首映|台灣|台版|中文|國語|日語|字幕|重映|修復|紀錄片|HD|4K/i;
+/** 片名後面緊接著第幾集：是續集。日期（「5/1 上映」「2 月」）、秒數、2D、4K、年份不算 */
+const SEQUEL = /^\s*(?:(?:[2-9]|1\d)(?![\d.:/\-~～%])(?!\s*(?:月|日|號|年|秒|分|週|周|天|支|部|位|間|億|萬|大|度|D\b|K\b))|(?:II|III|TWO|THREE)(?![A-Za-z])|第\s*[二三四五六七八九]\s*[集部])/i;
 /** 影片標題有這部片的片名，但看得出是別部片、影集或電玩的（使用者回報，2026-12：《阿拉斯加之死》放成同一位導演的《戰地情》）：
  *  片名只是用來介紹導演、團隊；片名在外面、書名號裡是別的片；兩三個字的片名只是別的詞的一部分。片名整個沒出現的不判斷（回傳 false） */
 export function trailerOther(name: string, title: string): boolean {
@@ -3151,6 +3157,7 @@ export function trailerOther(name: string, title: string): boolean {
   const others = quoted.filter((q) => !flat(q.t).includes(want) && !want.includes(flat(q.t)) && !YT_GENERIC.test(q.t));
   const short = /^[一-鿿]{1,3}$/.test(want);
   return hits.every((h) => {
+    if (SEQUEL.test(raw.slice(h.b))) return true; // 「快樂腳2」不是《快樂腳》
     const box = quoted.find((q) => (raw[q.a] === "《" || raw[q.a] === "【") && h.a > q.a && h.b < q.b); // 片名所在的書名號
     const after = raw.slice(h.b).replace(/^[\s》】』」]+/, ""), before = raw.slice(0, h.a).replace(/[\s《【『「#]+$/, "");
     const credit = /^(?:的)?(?:金獎|名)?(?:導演(?!版|剪輯|加長)|編劇|監製|製作團隊|團隊|原班|主創)/.test(after) || /(?:繼|媲美|超越|宛如|不輸)$/.test(before);
@@ -3415,7 +3422,7 @@ const formatLabels = (title: string, versions: Version[]): Version[] => {
   if (stripFormatWords(title) === title || !/INFINITY\s*VISION|[(（\[【]\s*IV(?![A-Z])/i.test(title)) return versions;
   return versions.map((v) => (/INFINITY\s*VISION|(?:^|[^A-Z])IV(?![A-Z])/i.test(v.label) ? v : { ...v, label: !v.label || v.label === "一般場" ? "INFINITY VISION" : `INFINITY VISION ${v.label}` }));
 };
-export const sameMovieKey = (title: string) => sameKeyOf(String(title || "").replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => c.normalize("NFKC"))); // 全形的「４Ｋ」跟半形一樣
+export const sameMovieKey = memoStr((title: string) => sameKeyOf(String(title || "").replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => c.normalize("NFKC")))); // 全形的「４Ｋ」跟半形一樣
 const sameKeyOf = (title: string) => normTitle(stripFormatWords(baseTitle(stripFormatWords(stripEventWords(title)))) || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
 /** 場次通把各家戲院取的不同片名當成不同的片（沙丘／沙丘(重映版)／沙丘_經典重映、來自深淵的「神祕／神秘」）：
  *  去掉裝飾字後片名相同、片長也差不多（差 5 分鐘以內，或有一邊不知道）的併成一筆。
@@ -3611,7 +3618,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
       merged.forEach(note);
       const nameSame = (m: TwMovie): TwMovie | null => {
         const x = bySame[sameMovieKey(m.title)];
-        if (!x || comboLike(m.title) || comboLike(x.title) || (x.runtime && m.runtime && Math.abs(x.runtime - m.runtime) > 5)) return null;
+        if (!x || comboLike(m.title) || comboLike(x.title) || dayNo(m.title) !== dayNo(x.title) || (x.runtime && m.runtime && Math.abs(x.runtime - m.runtime) > 5)) return null;
         const a = idOf(x.title), b = idOf(m.title);
         return a && b && a !== b ? null : x;
       };
@@ -3622,7 +3629,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
         const same = (!isMono(m.title) && !isAudio(m.title) && e?.im?.id && byId[e.im.id]) || byCk[fwNow[communityKey(m.title)] || ""] || nameSame(m);
         if (same) {
           const alts = (chainAlts[same.slug] ||= []);
-          if (alts.indexOf(m.title) < 0) alts.push(m.title);
+          for (const t of [m.title, ...(m.alts || [])]) if (alts.indexOf(t) < 0) alts.push(t);
           if (stripEventWords(same.title) !== same.title && stripEventWords(m.title) === m.title && sameMovieKey(m.title) === sameMovieKey(same.title)) same.title = plainTitles[same.slug] = stripEventWords(same.title);
           if (same.onlyAt) { same.onlyAt = Array.from(new Set([...same.onlyAt, ...(m.onlyAt || [])])); if (same.only) same.only = onlyOf(same.onlyAt); if (m.next && (!same.next || m.next < same.next)) same.next = m.next; }
           if (same.comingSoon) same.cinemaCount = Math.max(same.cinemaCount || 0, m.cinemaCount || 0);
@@ -3643,6 +3650,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
           if (!presale) { m.noShowToday = !!m.comingSoon; m.comingSoon = false; }
         }
         if (isAudio(m.title)) { const o = merged.find((x) => communityKey(x.title) === communityKey(filmTitle(m.title))); if (o) { m.en ||= o.en; m.rating ||= o.rating; m.release ||= o.release; } } // 口述影像場：原文片名、分級、上映日照原片
+        if (m.alts) { const alts = (chainAlts[m.slug] ||= []); for (const t of m.alts) if (alts.indexOf(t) < 0) alts.push(t); }
         merged.push(m); note(m);
       }
     }
@@ -3886,19 +3894,21 @@ export function boxDayLabel(x: BoxOfficeItem, m?: TwMovie | null): string {
   const r = boxDay(x, m);
   return r.un ? "上映日期未定" : r.ap ? `${r.d.replace(/-/g, "/")} 當週上映` : releaseLabel(r.d);
 }
-export type BoxStatus = "now" | "pre" | "soon" | "none" | "off";
+export type BoxStatus = "now" | "pre" | "next" | "soon" | "none" | "off";
 /** 一部片現在的狀態，以「查不查得到場次」為主（m 是它在場次通的那一筆；沒有傳就是查不到場次）：
- *  now 上映中／pre 搶先場（還沒到上映日）= 查得到場次；soon 即將上映 = 正式上映日還沒到；
+ *  now 上映中／pre 搶先場（還沒到上映日）／next 只在特定戲院排幾天、今天沒有（「2/7 有場次」，nextShow）= 查得到場次；soon 即將上映 = 正式上映日還沒到；
  *  none 目前沒有場次 = 不能確定是下檔：剛到上映日（7 天內）、日期未定、或正式上映日讀不到的新片；其餘查不到場次的是 off 已下檔。
  *  （官方上一個統計週還有賣票不算上映中，使用者定的：官方票房慢一到兩週，那些片多半已經下檔） */
 export function boxStatus(x: BoxOfficeItem, m?: TwMovie | null): BoxStatus {
-  if (m && !m.comingSoon) return m.pre ? "pre" : "now";
+  if (m && !m.comingSoon) return m.pre ? "pre" : nextShow(m) ? "next" : "now";
   const today = todayTPE(), r = boxDay(x, m);
   if (r.un) return "none";
   if (r.d > today) return "soon";
   if (r.d && dayGap(today, r.d) <= 7) return "none";
   return !boxRelNow && r.d && dayGap(today, r.d) <= 90 ? "none" : "off";
 }
+/** 狀態的字：只排幾天的寫下一次放映的日期，跟清單、電影頁同一句 */
+export const statusText = (s: string, m?: TwMovie | null): string => (s === "next" && m ? nextShow(m) : STATUS_LABEL[s]);
 export const STATUS_LABEL: Record<string, string> = { now: "上映中", pre: "搶先場", off: "已下檔", soon: "即將上映", none: "目前沒有場次" };
 /** 查不到場次的片，電影頁上那一行說明 */
 export function boxStatusNote(x: BoxOfficeItem): string {
@@ -4274,9 +4284,9 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
       return { tier: 1, v: x.total, hi: { kind: "money", text: money(x.total), tier: "none" } }; // 歷年只有一種票房（上映以來的累計），不用另外標
     };
     const keyedAll = pool.map((x) => { const m = match(x.name) || null; return { x, m, k: keyOf(x, m), rank: sort === "total" ? x.rank : (null as number | null) }; }).filter((e) => hit(e.x.name, e.m?.en));
-    // 狀態篩選：各選項的部數是照其他條件篩過之後的數字。搶先場也有場次，算在上映中；即將上映、目前沒有場次有片才列
+    // 狀態篩選：各選項的部數是照其他條件篩過之後的數字。搶先場、只排幾天的也有場次，算在上映中；即將上映、目前沒有場次有片才列
     const st = opt.status && /^(now|soon|none|off)$/.test(opt.status) ? opt.status : "";
-    const stOf = (s: string) => keyedAll.filter((e) => { const v = boxStatus(e.x, e.m); return v === s || (s === "now" && v === "pre"); });
+    const stOf = (s: string) => keyedAll.filter((e) => { const v = boxStatus(e.x, e.m); return v === s || (s === "now" && (v === "pre" || v === "next")); });
     const statusPicks = [{ id: "", label: "全部", count: keyedAll.length }, ...["now", "soon", "none", "off"].map((id) => ({ id, label: STATUS_LABEL[id], count: stOf(id).length })).filter((o) => o.count || o.id === "now" || o.id === "off" || o.id === st)];
     const keyed = st ? stOf(st) : keyedAll;
     if (sort === "rating" || sort === "cinemas" || sort === "tickets" || sort === "price") keyed.slice().sort((a, c) => c.k.tier - a.k.tier || c.k.v - a.k.v).forEach((e, i) => { if (e.k.tier > 0) e.rank = i + 1; });
@@ -5950,9 +5960,15 @@ export function groupByMovie(hits: Hit[]): { title: string; runtime: number; rat
 
 /** 在電影清單（場次通的片單）上找這個片名是哪一部：片名相同 → 去掉裝飾字相同 → 「中文＋英文」拆開後中文相同。
  *  最後一種怕把「XX Part Two」這種續集併進第一集，要再對得上一項才算同一部：英文片名相同，或片長只差 3 分鐘以內 */
+/** 去掉放映格式、場次種類（「復仇者聯盟:末日崛起 彩蛋版」）之後跟清單上某一部同名、片長也差不多：就是那一部（跟清單併列同一個標準） */
+function sameListed(list: TwMovie[], title: string, runtime: number): TwMovie | undefined {
+  if (comboLike(title)) return undefined;
+  const k = sameMovieKey(title);
+  return list.find((m) => sameMovieKey(m.title) === k && !comboLike(m.title) && dayNo(m.title) === dayNo(title) && !(runtime && m.runtime && Math.abs(m.runtime - runtime) > 5));
+}
 export function findListedMovie(list: TwMovie[], title: string, runtime = 0): TwMovie | undefined {
   const k = normTitle(title), b = normTitle(baseTitle(title));
-  const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b) || list.find((m) => (chainAlts[m.slug] || []).some((x) => normTitle(x) === k)); // 最後一種：清單已經併進某一部的寫法（「有用的人 (口述影像)」）
+  const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b) || list.find((m) => (chainAlts[m.slug] || []).some((x) => normTitle(x) === k)) || sameListed(list, title, runtime); // 最後一種：清單已經併進某一部的寫法（「有用的人 (口述影像)」）
   if (hit) return hit;
   // 「中文＋英文」：每一個空白都試著當分界（左邊要有中文、右邊要有英文字母而且沒有中文），
   // 這樣中文片名裡有數字或英文（「28年毀滅倒數 28 Years Later」）、英文有重音字母（Amélie）的也拆得開
@@ -6592,7 +6608,7 @@ export interface FeedRef { n: string; k: string; r?: string; o?: number }
 export interface FeedSug { name: string; color: string; emoji?: string; ph?: string; mb?: number; n: number; same?: number }
 export interface FeedLikes { id?: number; n: number; my?: number; who?: string[]; c?: number; c1?: { name: string; x: string } }
 /** 通知頁的一列：up 有人推我的貼文／down 有人噓／reply 有人回覆我／follow 有人追蹤我。who = 是誰（最多列兩個有公開個人頁的人），n = 總共幾個人 */
-export interface Activity { id?: number; note?: number /* 是哪一則貼文（編號） */; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "post" | "follow" | "request" | "accepted" | "invite" | "meet" | "meetset"; seat?: number /* 邀請：是第幾位 */; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
+export interface Activity { id?: number; note?: number /* 是哪一則貼文（編號） */; kind: "up" | "down" | "like" | "tag" | "reply" | "mention" | "post" | "follow" | "request" | "accepted" | "invite" | "meet" | "meetset"; seat?: number /* 邀請：是第幾位 */; at: number; n: number; who: { name: string; color: string; emoji?: string; ph?: string; bg?: string; mb?: number }[]; k?: string; title?: string; x?: string; px?: string; back?: number; returned?: number; fresh?: number }
 /** 通知上的時間：剛剛、幾分鐘、幾小時、幾天，再久就寫日期 */
 /** 首頁的年度回顧卡片（期間限定）：12 月顯示今年的、1 月顯示去年的；其他月份不顯示（回傳 0） */
 export function yearCardYear(): number {
@@ -7413,8 +7429,12 @@ export async function monoTwin(title: string, release?: string): Promise<TwFilm 
 }
 /** 電影頁的「相關電影」。series = 同系列（TMDB 的系列資料，跟著這部片的 IMDb 編號查；照上映年排），near = 片刻資料裡片名開頭相同的片。
  *  系列裡的每一部先用 IMDb 編號接回台灣資料（tw）：有就用片刻的片名、海報、狀態，沒有才用 TMDB 的（點了走片庫建檔）。都沒有回傳 null */
-export interface RelFilm { title: string; y: number; poster: string; tag: "" | "now" | "soon"; cur: boolean; tw: TwFilm | null; c: { id: number; t: string; o: string; y: number; p: string } | null; c0?: string /* 片刻沒有海報時用的 TMDB 那一張 */ }
+export interface RelFilm { title: string; y: number; poster: string; tag: "" | "now" | "soon" | "next"; say: string /* 標籤的字：上映中／即將上映／2/7 有場次 */; cur: boolean; tw: TwFilm | null; c: { id: number; t: string; o: string; y: number; p: string } | null; c0?: string /* 片刻沒有海報時用的 TMDB 那一張 */ }
 export interface Related { name: string; series: RelFilm[]; near: RelFilm[] }
+const relTag = (tw: TwFilm | null): { tag: RelFilm["tag"]; say: string } => {
+  const nx = tw && tw.kind === "now" ? nextShow(tw.m) : "";
+  return nx ? { tag: "next", say: nx } : tw && tw.kind === "now" ? { tag: "now", say: "上映中" } : tw && tw.kind === "soon" ? { tag: "soon", say: "即將上映" } : { tag: "", say: "" };
+};
 const relatedMem: Record<string, Promise<Related | null>> = {};
 export const twInfo = (tw: TwFilm): { title: string; release: string } => (tw.kind === "now" ? { title: tw.m.title, release: tw.m.release || "" } : tw.kind === "soon" ? { title: tw.u.title, release: tw.u.release || "" } : { title: tw.x.name, release: String(tw.x.release || "") });
 const relPoster = (title: string, release: string, fallback: string): Promise<string> => Promise.race([posterLight(title, release || undefined).catch(() => ""), delay(2500).then(() => "")]).then((p) => p || fallback);
@@ -7449,7 +7469,7 @@ function filmRelatedList(title: string, release?: string): Promise<Related | nul
           const tw = p.imdb ? await twFilmOfImdb(p.imdb).catch(() => null) : null;
           const info = tw ? twInfo(tw) : null, tm = giftImg(p.p, "w185");
           const cur = (!!p.imdb && p.imdb === imdb) || (!!info && communityKey(info.title) === me);
-          return { title: info ? info.title : p.t || p.o, y: p.y || (info ? Number(info.release.slice(0, 4)) || 0 : 0), poster: info ? "" : tm, c0: tm, tag: tw && tw.kind === "now" ? "now" : tw && tw.kind === "soon" ? "soon" : "", cur, tw, c: tw ? null : { id: p.id, t: p.t, o: p.o, y: p.y, p: p.p } } as RelFilm;
+          return { title: info ? info.title : p.t || p.o, y: p.y || (info ? Number(info.release.slice(0, 4)) || 0 : 0), poster: info ? "" : tm, c0: tm, ...relTag(tw), cur, tw, c: tw ? null : { id: p.id, t: p.t, o: p.o, y: p.y, p: p.p } } as RelFilm;
         }));
       }
     }
@@ -7459,7 +7479,7 @@ function filmRelatedList(title: string, release?: string): Promise<Related | nul
       const { movies, soon, years } = await loadFilmIndex();
       const seen: Record<string, boolean> = { [me]: true };
       for (const f of series) seen[communityKey(f.title)] = true;
-      const add = (tw: TwFilm) => { const i = twInfo(tw), k = communityKey(i.title); if (seen[k] || !k.startsWith(stem)) return; seen[k] = true; near.push({ title: i.title, y: Number(i.release.slice(0, 4)) || 0, poster: "", tag: tw.kind === "now" ? "now" : tw.kind === "soon" ? "soon" : "", cur: false, tw, c: null }); };
+      const add = (tw: TwFilm) => { const i = twInfo(tw), k = communityKey(i.title); if (seen[k] || !k.startsWith(stem)) return; seen[k] = true; near.push({ title: i.title, y: Number(i.release.slice(0, 4)) || 0, poster: "", ...relTag(tw), cur: false, tw, c: null }); };
       for (const m of movies) add({ kind: "now", m });
       for (const u of soon) add({ kind: "soon", u });
       for (const x of years.slice().sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))) add({ kind: "year", x });
@@ -7615,21 +7635,22 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
   job.then((v) => { if (!v || v.partial) delete personMem[id]; }, () => { delete personMem[id]; });
   return job;
 }
+export interface PersonNow { now: string[]; next: string[] /* 只排幾天、今天沒有的：「夜王（2/7）」 */; soon: string[] }
 /** 收藏的影人現在有哪些片在上映、即將上映（只看片刻的人名索引：資料流程照同一個認定查到的演職員）。索引讀不到就是空的 */
-export async function peopleNowSoon(ids: number[]): Promise<Record<number, { now: string[]; soon: string[] }>> {
-  const out: Record<number, { now: string[]; soon: string[] }> = {};
+export async function peopleNowSoon(ids: number[]): Promise<Record<number, PersonNow>> {
+  const out: Record<number, PersonNow> = {};
   const [a, , maps] = await Promise.all([peopleFirst(), peopleRest().catch(() => null), personFilmMaps().catch(() => null)]);
   const b = peopleMoreDone && peopleMore ? await peopleMore : null;
   if (!a || !maps) return out;
   for (const id of ids) {
-    const row = a.byId.get(id) || (b && b.byId.get(id)) || null, now: string[] = [], soon: string[] = [];
+    const row = a.byId.get(id) || (b && b.byId.get(id)) || null, now: string[] = [], next: string[] = [], soon: string[] = [];
     if (row) for (let i = 4; i < row.length; i++) {
       const code = a.f[Math.floor((row[i] as number) / 16)], tw = maps.byCode.get(code);
       if (!tw || tw.kind === "year") continue;
-      const t = twInfo(tw).title, list = tw.kind === "now" ? now : soon;
+      const nx = tw.kind === "now" ? nextShow(tw.m).split(" ")[0] : "", t = twInfo(tw).title + (nx ? `（${nx}）` : ""), list = nx ? next : tw.kind === "now" ? now : soon;
       if (list.indexOf(t) < 0) list.push(t);
     }
-    out[id] = { now, soon: soon.filter((t) => now.indexOf(t) < 0) };
+    out[id] = { now, next, soon: soon.filter((t) => now.indexOf(t) < 0) };
   }
   return out;
 }

@@ -4,9 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-28n",
+    id: "2026-12-28o",
     date: "2026/12/28",
     items: [
+      { kind: "better", text: "修正：編輯個人檔案、意見回饋、回報場次打到一半，點到下面的頁籤就全部不見。現在離開前會先問；留言寫到一半關掉再打開，字也還在" },
+      { kind: "better", text: "修正：有些片在電影頁少了場次（例如《紅色情深》、TAEYEON 演唱會只列出一部分影城），現在全部列出來" },
+      { kind: "better", text: "只在特定戲院排幾天的片（例如《夜王》），歷年電影、影人頁也改寫下一次放映的日期，不再寫「上映中」" },
+      { kind: "better", text: "修正：《快樂腳》放成第二集的預告" },
+      { kind: "better", text: "通知頁看得到片友的徽章和會員框" },
       { kind: "better", text: "修正：貼文或留言刪掉、改成只有自己看得到之後，晚一點的通知還是會寫出內容。現在不會再送，通知頁也會一起拿掉" },
       { kind: "better", text: "修正：標了有雷的貼文和留言，內容會直接出現在通知頁。現在只寫「有雷」，點進去才看得到" },
       { kind: "better", text: "修正：不公開帳號的徽章，沒追蹤的人在邀請頁看得到" },

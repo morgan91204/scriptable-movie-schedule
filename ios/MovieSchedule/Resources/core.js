@@ -529,6 +529,7 @@
     sourceRelease: () => sourceRelease,
     splitMono: () => splitMono,
     spoilNote: () => spoilNote,
+    statusText: () => statusText,
     streamUrl: () => streamUrl,
     streamsLocal: () => streamsLocal,
     stripEventWords: () => stripEventWords,
@@ -2151,6 +2152,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var isChainSlug = (slug) => String(slug || "").indexOf(CHAIN_SLUG) === 0;
   var plainTitle = (t) => baseTitle(String(t || "")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   var NOT_A_FILM = /^(休館|公休|暫停營業|停業|包場|場地租借|設備維修|維修中?)$/;
+  var dayNo = (t) => (String(t || "").normalize("NFKC").match(/^\s*D(?:AY)?\s*(\d{1,2})\s*[-－–—:：_ ]/i) || ["", ""])[1];
   function chainOnlyMovies(chain, known, today) {
     const found = {};
     for (const id of Object.keys(chain)) {
@@ -2160,8 +2162,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         for (const m of sch[d]) {
           if (d < today && !aliveDay(d, [m])) continue;
           if (known[normTitle(m.title)] || known[looseTitle(m.title)] || known[plainTitle(m.title)] || NOT_A_FILM.test(m.title.trim())) continue;
-          const k = plainTitle(m.title) || normTitle(m.title);
-          const f = found[k] ||= { m, first: d, cinemas: {} };
+          const k = dayNo(m.title) + "|" + (plainTitle(m.title) || normTitle(m.title));
+          const f = found[k] ||= { m, first: d, cinemas: {}, titles: /* @__PURE__ */ new Set() };
+          f.titles.add(m.title);
           if (d < f.first) f.first = d;
           f.cinemas[id] = true;
         }
@@ -2169,7 +2172,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return Object.keys(found).map((k) => {
       const f = found[k];
-      return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today, onlyAt: Object.keys(f.cinemas), next: f.first, ...f.m.release ? { release: f.m.release } : {} };
+      return { slug: CHAIN_SLUG + f.m.title, title: f.m.title, en: "", rating: f.m.rating || "", runtime: f.m.runtime || 0, cinemaCount: Object.keys(f.cinemas).length, comingSoon: f.first > today, onlyAt: Object.keys(f.cinemas), next: f.first, ...f.titles.size > 1 ? { alts: [...f.titles].filter((t) => t !== f.m.title) } : {}, ...f.m.release ? { release: f.m.release } : {} };
     });
   }
   var chainMem = null;
@@ -4057,6 +4060,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var YT_NOT_TW = /香港|澳門|港版|粵語|廣東話|\bHK\b|马来西亚|馬來西亞|新加坡/i;
   var YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇|預告配樂|歌詞/i;
   var YT_GENERIC = /預告|電影|上映|正式|官方|影展|金馬|首映|台灣|台版|中文|國語|日語|字幕|重映|修復|紀錄片|HD|4K/i;
+  var SEQUEL = /^\s*(?:(?:[2-9]|1\d)(?![\d.:/\-~～%])(?!\s*(?:月|日|號|年|秒|分|週|周|天|支|部|位|間|億|萬|大|度|D\b|K\b))|(?:II|III|TWO|THREE)(?![A-Za-z])|第\s*[二三四五六七八九]\s*[集部])/i;
   function trailerOther(name, title) {
     const flat = (t) => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
     const want = flat(baseTitle(title));
@@ -4075,6 +4079,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const others = quoted.filter((q) => !flat(q.t).includes(want) && !want.includes(flat(q.t)) && !YT_GENERIC.test(q.t));
     const short = /^[一-鿿]{1,3}$/.test(want);
     return hits.every((h) => {
+      if (SEQUEL.test(raw.slice(h.b))) return true;
       const box = quoted.find((q) => (raw[q.a] === "《" || raw[q.a] === "【") && h.a > q.a && h.b < q.b);
       const after = raw.slice(h.b).replace(/^[\s》】』」]+/, ""), before = raw.slice(0, h.a).replace(/[\s《【『「#]+$/, "");
       const credit = /^(?:的)?(?:金獎|名)?(?:導演(?!版|剪輯|加長)|編劇|監製|製作團隊|團隊|原班|主創)/.test(after) || /(?:繼|媲美|超越|宛如|不輸)$/.test(before);
@@ -4331,7 +4336,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (stripFormatWords(title) === title || !/INFINITY\s*VISION|[(（\[【]\s*IV(?![A-Z])/i.test(title)) return versions;
     return versions.map((v) => /INFINITY\s*VISION|(?:^|[^A-Z])IV(?![A-Z])/i.test(v.label) ? v : { ...v, label: !v.label || v.label === "一般場" ? "INFINITY VISION" : `INFINITY VISION ${v.label}` });
   };
-  var sameMovieKey = (title) => sameKeyOf(String(title || "").replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => c.normalize("NFKC")));
+  var sameMovieKey = memoStr((title) => sameKeyOf(String(title || "").replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => c.normalize("NFKC"))));
   var sameKeyOf = (title) => normTitle(stripFormatWords(baseTitle(stripFormatWords(stripEventWords(title)))) || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
   function mergeSameMovies(list, idOf) {
     const groups = [];
@@ -4555,7 +4560,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         merged.forEach(note);
         const nameSame = (m) => {
           const x = bySame[sameMovieKey(m.title)];
-          if (!x || comboLike(m.title) || comboLike(x.title) || x.runtime && m.runtime && Math.abs(x.runtime - m.runtime) > 5) return null;
+          if (!x || comboLike(m.title) || comboLike(x.title) || dayNo(m.title) !== dayNo(x.title) || x.runtime && m.runtime && Math.abs(x.runtime - m.runtime) > 5) return null;
           const a = idOf(x.title), b = idOf(m.title);
           return a && b && a !== b ? null : x;
         };
@@ -4566,7 +4571,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           const same = !isMono(m.title) && !isAudio(m.title) && e?.im?.id && byId[e.im.id] || byCk[fwNow[communityKey(m.title)] || ""] || nameSame(m);
           if (same) {
             const alts = chainAlts[same.slug] ||= [];
-            if (alts.indexOf(m.title) < 0) alts.push(m.title);
+            for (const t of [m.title, ...m.alts || []]) if (alts.indexOf(t) < 0) alts.push(t);
             if (stripEventWords(same.title) !== same.title && stripEventWords(m.title) === m.title && sameMovieKey(m.title) === sameMovieKey(same.title)) same.title = plainTitles[same.slug] = stripEventWords(same.title);
             if (same.onlyAt) {
               same.onlyAt = Array.from(/* @__PURE__ */ new Set([...same.onlyAt, ...m.onlyAt || []]));
@@ -4598,6 +4603,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
               m.rating ||= o.rating;
               m.release ||= o.release;
             }
+          }
+          if (m.alts) {
+            const alts = chainAlts[m.slug] ||= [];
+            for (const t of m.alts) if (alts.indexOf(t) < 0) alts.push(t);
           }
           merged.push(m);
           note(m);
@@ -4813,13 +4822,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return r.un ? "上映日期未定" : r.ap ? `${r.d.replace(/-/g, "/")} 當週上映` : releaseLabel(r.d);
   }
   function boxStatus(x, m) {
-    if (m && !m.comingSoon) return m.pre ? "pre" : "now";
+    if (m && !m.comingSoon) return m.pre ? "pre" : nextShow(m) ? "next" : "now";
     const today = todayTPE(), r = boxDay(x, m);
     if (r.un) return "none";
     if (r.d > today) return "soon";
     if (r.d && dayGap(today, r.d) <= 7) return "none";
     return !boxRelNow && r.d && dayGap(today, r.d) <= 90 ? "none" : "off";
   }
+  var statusText = (s, m) => s === "next" && m ? nextShow(m) : STATUS_LABEL[s];
   var STATUS_LABEL = { now: "上映中", pre: "搶先場", off: "已下檔", soon: "即將上映", none: "目前沒有場次" };
   function boxStatusNote(x) {
     const s = boxStatus(x), r = boxDay(x);
@@ -5153,7 +5163,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const st = opt.status && /^(now|soon|none|off)$/.test(opt.status) ? opt.status : "";
       const stOf = (s) => keyedAll.filter((e) => {
         const v = boxStatus(e.x, e.m);
-        return v === s || s === "now" && v === "pre";
+        return v === s || s === "now" && (v === "pre" || v === "next");
       });
       const statusPicks = [{ id: "", label: "全部", count: keyedAll.length }, ...["now", "soon", "none", "off"].map((id) => ({ id, label: STATUS_LABEL[id], count: stOf(id).length })).filter((o) => o.count || o.id === "now" || o.id === "off" || o.id === st)];
       const keyed2 = st ? stOf(st) : keyedAll;
@@ -6687,9 +6697,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     return Object.values(map).sort((a, b) => b.hits.length - a.hits.length || showMinute(a.hits[0].time) - showMinute(b.hits[0].time));
   }
+  function sameListed(list, title, runtime) {
+    if (comboLike(title)) return void 0;
+    const k = sameMovieKey(title);
+    return list.find((m) => sameMovieKey(m.title) === k && !comboLike(m.title) && dayNo(m.title) === dayNo(title) && !(runtime && m.runtime && Math.abs(m.runtime - runtime) > 5));
+  }
   function findListedMovie(list, title, runtime = 0) {
     const k = normTitle(title), b = normTitle(baseTitle(title));
-    const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b) || list.find((m) => (chainAlts[m.slug] || []).some((x) => normTitle(x) === k));
+    const hit = list.find((m) => normTitle(m.title) === k) || list.find((m) => normTitle(baseTitle(m.title)) === b) || list.find((m) => (chainAlts[m.slug] || []).some((x) => normTitle(x) === k)) || sameListed(list, title, runtime);
     if (hit) return hit;
     const t = String(title || "").trim();
     for (let i = t.indexOf(" "); i > 0; i = t.indexOf(" ", i + 1)) {
@@ -8036,6 +8051,10 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const x = years.filter((v) => is(v.name, v.release)).sort((a, b) => String(b.release || "").localeCompare(String(a.release || "")))[0];
     return x ? { kind: "year", x } : null;
   }
+  var relTag = (tw) => {
+    const nx = tw && tw.kind === "now" ? nextShow(tw.m) : "";
+    return nx ? { tag: "next", say: nx } : tw && tw.kind === "now" ? { tag: "now", say: "上映中" } : tw && tw.kind === "soon" ? { tag: "soon", say: "即將上映" } : { tag: "", say: "" };
+  };
   var relatedMem = {};
   var twInfo = (tw) => tw.kind === "now" ? { title: tw.m.title, release: tw.m.release || "" } : tw.kind === "soon" ? { title: tw.u.title, release: tw.u.release || "" } : { title: tw.x.name, release: String(tw.x.release || "") };
   var relPoster = (title, release, fallback) => Promise.race([posterLight(title, release || void 0).catch(() => ""), delay(2500).then(() => "")]).then((p) => p || fallback);
@@ -8072,7 +8091,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
             const tw = p.imdb ? await twFilmOfImdb(p.imdb).catch(() => null) : null;
             const info = tw ? twInfo(tw) : null, tm = giftImg(p.p, "w185");
             const cur = !!p.imdb && p.imdb === imdb || !!info && communityKey(info.title) === me;
-            return { title: info ? info.title : p.t || p.o, y: p.y || (info ? Number(info.release.slice(0, 4)) || 0 : 0), poster: info ? "" : tm, c0: tm, tag: tw && tw.kind === "now" ? "now" : tw && tw.kind === "soon" ? "soon" : "", cur, tw, c: tw ? null : { id: p.id, t: p.t, o: p.o, y: p.y, p: p.p } };
+            return { title: info ? info.title : p.t || p.o, y: p.y || (info ? Number(info.release.slice(0, 4)) || 0 : 0), poster: info ? "" : tm, c0: tm, ...relTag(tw), cur, tw, c: tw ? null : { id: p.id, t: p.t, o: p.o, y: p.y, p: p.p } };
           }));
         }
       }
@@ -8085,7 +8104,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
           const i = twInfo(tw), k = communityKey(i.title);
           if (seen[k] || !k.startsWith(stem)) return;
           seen[k] = true;
-          near.push({ title: i.title, y: Number(i.release.slice(0, 4)) || 0, poster: "", tag: tw.kind === "now" ? "now" : tw.kind === "soon" ? "soon" : "", cur: false, tw, c: null });
+          near.push({ title: i.title, y: Number(i.release.slice(0, 4)) || 0, poster: "", ...relTag(tw), cur: false, tw, c: null });
         };
         for (const m of movies) add({ kind: "now", m });
         for (const u of soon) add({ kind: "soon", u });
@@ -8282,14 +8301,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const b = peopleMoreDone && peopleMore ? await peopleMore : null;
     if (!a || !maps) return out;
     for (const id of ids) {
-      const row = a.byId.get(id) || b && b.byId.get(id) || null, now = [], soon = [];
+      const row = a.byId.get(id) || b && b.byId.get(id) || null, now = [], next = [], soon = [];
       if (row) for (let i = 4; i < row.length; i++) {
         const code = a.f[Math.floor(row[i] / 16)], tw = maps.byCode.get(code);
         if (!tw || tw.kind === "year") continue;
-        const t = twInfo(tw).title, list = tw.kind === "now" ? now : soon;
+        const nx = tw.kind === "now" ? nextShow(tw.m).split(" ")[0] : "", t = twInfo(tw).title + (nx ? `（${nx}）` : ""), list = nx ? next : tw.kind === "now" ? now : soon;
         if (list.indexOf(t) < 0) list.push(t);
       }
-      out[id] = { now, soon: soon.filter((t) => now.indexOf(t) < 0) };
+      out[id] = { now, next, soon: soon.filter((t) => now.indexOf(t) < 0) };
     }
     return out;
   }
@@ -9119,7 +9138,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-2236",
+    version: "2026.12.28-2255",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

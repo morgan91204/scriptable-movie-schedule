@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.28-2236
+// @movie-schedule-app 電影行程 v2026.12.28-2255
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -98,6 +98,10 @@ var EVENT_HEAD = new RegExp("^\\s*[【\\[(（]?" + EVENT_NAME + "[】\\])）]?\\
 var EVENT_TAIL = new RegExp("[\\s\\-－–—:：_＿｜|]*[【\\[(（]?(?:第\\s*[一二三四五六七八九十\\d]+\\s*[週周])?" + EVENT_NAME + "[】\\])）]?\\s*$");
 var EVE_HEAD = new RegExp("^\\s*(?:[【\\[(（]" + EVENT_EVE + "[】\\])）]\\s*[-－–—:：_＿｜|]?|" + EVENT_EVE + "(?:\\s*[-－–—:：_＿｜|]|\\s))\\s*");
 var EVE_TAIL = new RegExp("(?:[\\s\\-－–—:：_＿｜|]*[【\\[(（]" + EVENT_EVE + "[】\\])）]|[\\s\\-－–—:：_＿｜|]+" + EVENT_EVE + ")\\s*$");
+var stripEventWords = (title) => {
+  const t = String(title || "").replace(EVENT_HEAD, "").replace(EVENT_TAIL, "").replace(EVE_HEAD, "").replace(EVE_TAIL, "").trim();
+  return Array.from(t).length >= 2 ? t : String(title || "");
+};
 var FORMAT_WORD = "(?:REAL\\s*D(?:\\s*3D)?|INFINITY\\s*VISION|IV|LUXE|MX4D|4DX|SCREEN\\s*X|IMAX|DOLBY(?:\\s*(?:CINEMA|ATMOS|VISION))*|ATMOS|TITAN|D-?BOX|ULTRA|LASER|[23]D|數位|巨幕)(?:版|廳)?";
 var EGG = "彩蛋版?";
 var FORMAT_IN = "[(（\\[【『]\\s*(?:" + FORMAT_WORD + "|" + EGG + ")(?:[\\s\\-－&＆+＋、,，/／]*(?:" + FORMAT_WORD + "|" + EGG + "))*\\s*[)）\\]】』]";
@@ -117,6 +121,8 @@ function stripFormatRaw(title) {
   t = t.trim();
   return Array.from(t).length >= 2 ? t : String(title || "");
 }
+var sameMovieKey = memoStr((title) => sameKeyOf(String(title || "").replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => c.normalize("NFKC"))));
+var sameKeyOf = (title) => normTitle(stripFormatWords(baseTitle(stripFormatWords(stripEventWords(title)))) || baseTitle(title)).replace(/祕/g, "秘").replace(/臺/g, "台");
 var showtimesAt = Date.now();
 var RATE_HIDDEN = (() => {
   try {
@@ -495,7 +501,7 @@ html.ntab:not(.ntab-web) .tabbar{opacity:0;-webkit-backdrop-filter:none;backdrop
 .srp .sr-head span:last-child{font-size:var(--t-foot)}
 .ck.sr-box.on{background:#ff453a;border-color:#ff453a}
 .srp.all .sr-head span:last-child{color:var(--red-t);font-weight:600}
-.tm.bad{background:#ff453a;color:#fff}
+.tm.bad{background:#d70015;color:#fff}
 .fb-area.sr-area{min-height:72px}
 /* 只有一排膠囊的卡片：上下留一樣的距離（.nt-form 是上 4 下 14，給下面還有輸入框的表單用的） */
 .sr-why{padding:12px var(--inset)}
@@ -662,7 +668,7 @@ html.shell body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 .pill.few{background:rgba(255,204,0,.28);color:#8a6d00}
 @media(prefers-color-scheme:dark){.pill.few{color:#ffd60a}}
 .pill.soon,.pill.pre{background:rgba(255,159,10,.2);color:var(--orange-t)}
-.pill.gone,.pill.none{background:var(--chip);color:var(--fg2)}
+.pill.gone,.pill.none,.pill.next{background:var(--chip);color:var(--fg2)}
 @media(prefers-color-scheme:dark){.pill.now{color:#30d158}.pill.off{color:#ff6961}.pill.soon,.pill.pre{color:#ffb340}}
 .item .title .pill{position:relative;top:-2px}
 .item.kv .right .pill{margin-left:0;font-size:var(--t-cap);padding:2px 9px}
@@ -988,7 +994,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sortbar .more-hint{display:none;flex:none;margin-left:-4px;font-size:var(--t-body);font-weight:700;line-height:1;color:var(--fg2)}
 .sortbar.more .more-hint{display:block}
 .chips.tabs{flex-wrap:nowrap;gap:6px}.content>.chips.tabs{padding:var(--gap-note) 0 var(--gap-s)} /* 左右跟下面的搜尋框對齊；下面加上搜尋框自己的 8 = 不同組的 16 */
-.chips.tabs .chip{flex:1 1 0;min-width:0;padding:9px 2px}
+.chips.tabs .chip{flex:1 1 0;min-width:0;padding:9px 2px;justify-content:center}
 .chips.tabs .chip .l{font-size:clamp(15px,var(--t-sub),4.6vw);white-space:nowrap}
 .btn{display:block;width:100%;padding:14px;border-radius:var(--r-card);text-align:center;font-size:var(--t-body);font-weight:600;margin-top:16px}
 /* 固定在畫面下方的按鈕列（底部分頁列的上面）：頁面很長、按鈕又要隨時按得到的頁面用；頁面內容最後放 .fixbar-sp 留出同樣的高度 */
@@ -1147,7 +1153,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .rl-f b{display:block;margin-top:6px;font-size:var(--t-foot);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .rl-f small,.rl-t small{display:block;margin-top:2px;font-size:var(--t-cap2);color:var(--fg2)}
 .rl-tag{position:absolute;left:5px;top:5px;padding:2px 6px;border-radius:var(--r-sm);font-size:var(--t-mini);font-weight:700;color:#fff;background:var(--accent)}
-.rl-tag.soon{background:#ff9f0a}
+.rl-tag.soon{background:#ff9f0a}.rl-tag.next{background:#6e6e73}
 .rl-me{position:absolute;right:5px;bottom:5px;padding:2px 6px;border-radius:var(--r-sm);font-size:var(--t-mini);font-weight:700;background:#fff;color:var(--green-t)}
 .rl-li{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0;border-top:1px solid var(--line);text-align:left;color:var(--fg)}
 .rl-sub+.rl-li{border-top:0}
@@ -2797,7 +2803,7 @@ button.item{width:100%;text-align:left}
 .ac-mark.reply{background:var(--accent)}
 .ac-mark.follow{background:#30b158}
 .ac-text{flex:1;min-width:0;font-size:var(--t-sub);line-height:1.4;overflow-wrap:anywhere}
-.ac-text b{font-weight:700}
+.ac-text b{font-weight:700}.ac-text .nm-b{display:inline-flex;max-width:100%;vertical-align:bottom}
 .ac-text em{font-style:normal;color:var(--fg2);white-space:nowrap}
 .ac-quote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:var(--t-sub2);line-height:1.4;color:var(--fg2)}
 .ac-state{flex:none;font-size:var(--t-foot);color:var(--fg2);white-space:nowrap}
@@ -3812,9 +3818,14 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-28n",
+    id: "2026-12-28o",
     date: "2026/12/28",
     items: [
+      { kind: "better", text: "修正：編輯個人檔案、意見回饋、回報場次打到一半，點到下面的頁籤就全部不見。現在離開前會先問；留言寫到一半關掉再打開，字也還在" },
+      { kind: "better", text: "修正：有些片在電影頁少了場次（例如《紅色情深》、TAEYEON 演唱會只列出一部分影城），現在全部列出來" },
+      { kind: "better", text: "只在特定戲院排幾天的片（例如《夜王》），歷年電影、影人頁也改寫下一次放映的日期，不再寫「上映中」" },
+      { kind: "better", text: "修正：《快樂腳》放成第二集的預告" },
+      { kind: "better", text: "通知頁看得到片友的徽章和會員框" },
       { kind: "better", text: "修正：貼文或留言刪掉、改成只有自己看得到之後，晚一點的通知還是會寫出內容。現在不會再送，通知頁也會一起拿掉" },
       { kind: "better", text: "修正：標了有雷的貼文和留言，內容會直接出現在通知頁。現在只寫「有雷」，點進去才看得到" },
       { kind: "better", text: "修正：不公開帳號的徽章，沒追蹤的人在邀請頁看得到" },

@@ -59,3 +59,11 @@ export function hintOf(core, title, runtime = 0, year = 0) {
 }
 /** 問 TMDB 這一筆（電影或影集），語言繁中 */
 export const hintFilm = (get, h) => get(h.tm ? `/movie/${h.tm}?language=zh-TW` : `/tv/${h.tv}?language=zh-TW`);
+
+export const KANA = /[\u3040-\u30ff]/;
+/** TMDB 的中文片名。沒有中文片名時它回原文：日文片名也有漢字，不可以當成中文（《死靈陷阱》變成「死霊の罠」）。沒有就回空字串 */
+export function twTitle(x) {
+  const t = String((x && x.title) || "");
+  if (!/[\u3400-\u9fff]/.test(t) || KANA.test(t)) return "";
+  return t === x.original_title && x.original_language && !/^(zh|cn|nan)/.test(x.original_language) ? "" : t;
+}

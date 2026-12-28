@@ -1912,11 +1912,11 @@ export async function social(hub, path, b) {
     const anon = (r) => (r.kind !== "post" && isPriv(sql, r.actor, r.k) ? null : actorOf(r.actor)); // 對方那一筆只有自己看得到：留言別人看是匿名的，這裡也不說是誰
     const actorOf = (a) => {
       if (a.indexOf("d:") === 0) return null; // 沒登入的人
-      if (!(a in who)) { const u = one(sql, "SELECT name, color, emoji, photo, bn, bd, bl, mem, mh, pub, hidden FROM users WHERE uid = ?", a); who[a] = u && !u.hidden ? { ...userOut(u), pub: u.pub } : null; }
-      return who[a] && who[a].pub ? userOut(who[a]) : null;
+      if (!(a in who)) { const u = one(sql, "SELECT uid, name, color, emoji, photo, bn, bd, bl, mem, mh, pub, hidden FROM users WHERE uid = ?", a); who[a] = u && !u.hidden ? { pub: u.pub, out: cardOut(sql, uid, u) } : null; }
+      return who[a] && who[a].pub ? who[a].out : null;
     };
     // 追蹤、追蹤要求：不公開的帳號也顯示名字（個人頁本來就看得到）
-    const personOf = (a) => { actorOf(a); return who[a] ? userOut(who[a]) : null; };
+    const personOf = (a) => { actorOf(a); return who[a] ? who[a].out : null; };
     const iFollow = new Set(all(sql, "SELECT b FROM follows WHERE a = ?", uid).map((r) => r.b));
     const items = [], votes = {};
     for (const r of rows) {

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
-import { aliasFind, hintFilm, hintOf } from "./find-film.mjs";
+import { aliasFind, hintFilm, hintOf, KANA, twTitle } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { cleanIntro, creditsOf } from "./intro-text.mjs";
 import { tfai as parseTfai } from "./mac-sites.mjs";
@@ -159,6 +159,7 @@ try {
   };
   const plain = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const CJK = /[\u3400-\u9fff]/;
+  const zhName = (x, own) => twTitle(x) || own; // 沒有中文片名的照影城寫的
   /** 片名拆成可能的（中文, 英文）：每個空白都試；整個片名當中文也算一種 */
   const splits = (title) => {
     const t = String(title || "").trim(), out = [];
@@ -201,7 +202,7 @@ try {
     const g = (Array.isArray(d.genres) ? d.genres.map((v) => Number(v && v.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
     let cr = { director: "", cast: "" };
     try { cr = creditsOf(await tmdb(`/movie/${x.id}/credits?language=zh-TW`)); } catch (_) {}
-    return { id: tt, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: CJK.test(x.title || "") ? x.title : zh, year: Number(String(x.release_date || "").slice(0, 4)) || 0, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "", g, o: cleanIntro(x.overview || ""), dr: cr.director, ca: cr.cast, ...scoreOf(d) };
+    return { id: tt, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: zhName(x, zh), year: Number(String(x.release_date || "").slice(0, 4)) || 0, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "", g, o: cleanIntro(x.overview || ""), dr: cr.director, ca: cr.cast, ...scoreOf(d) };
   }
   async function identify(title, runtime, slack = 3) {
     const pool = [];
@@ -228,7 +229,7 @@ try {
         const g = (Array.isArray(d.genres) ? d.genres.map((v) => Number(v && v.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
         let cr = { director: "", cast: "" };
         try { cr = creditsOf(await tmdb(`/movie/${x.id}/credits?language=zh-TW`)); } catch (_) {}
-        return { id, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: CJK.test(x.title || "") ? x.title : sp.zh, year: y, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "", g, o: cleanIntro(x.overview || ""), dr: cr.director, ca: cr.cast, ...scoreOf(d) };
+        return { id, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: zhName(x, sp.zh), year: y, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "", g, o: cleanIntro(x.overview || ""), dr: cr.director, ca: cr.cast, ...scoreOf(d) };
       }
     }
     // 顯示的片名都對不上：比對別名、各國譯名，片長也要對得上
@@ -249,7 +250,7 @@ try {
         // 管理員認定過這個片名（今年上映的那一部）：照那個編號，舊的認定不是同一部就重查
         const adm = known.identOf(base, thisYear, ["admin"]);
         const hint = adm ? null : hintOf(core, base, m.runtime || 0), admId = adm && !adm.nt ? adm.id : ""; // 人工查證過的（tools/film-hint.json）排在管理員之後
-        if (old && old.v === 5 && (!admId || old.id === admId) && (!hint || old.h === (hint.tm || hint.tv)) && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 3：認不出來的也給一個整理過的片名那一版之後查的
+        if (old && old.v === 5 && (!admId || old.id === admId) && (!hint || old.h === (hint.tm || hint.tv)) && !(KANA.test(old.t || "") && !KANA.test(base)) && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 3：認不出來的也給一個整理過的片名那一版之後查的
         if (!TMDB_TOKEN) continue;
         try {
           asked++;
