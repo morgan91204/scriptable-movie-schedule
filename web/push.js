@@ -4,7 +4,7 @@ import { DEPLOYED } from "./version.js";
 import { flowState } from "./flows.js";
 import { DATA_FLOWS, flowLate } from "../src/flows.ts";
 import { monthPushLine } from "./month.js";
-import { social, filmFresh, filmLate, tmdbSweep, holdFlush, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
+import { social, noteOf, filmFresh, filmLate, tmdbSweep, holdFlush, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -1048,12 +1048,13 @@ export class PushHub {
         // 匯出：社群資料表（暱稱、片單、特典、追蹤、片庫…）和每個帳號同步的設定、意見回饋。
         // 不匯出：登入憑證、推播訂閱（裡面有推送金鑰）、管理員名單、各種快取和用量統計
         const sql = this.state.storage.sql, q = b.body;
+        const HIDE = { activity: " AND kind NOT IN ('meet', 'meetset')" }; // 通知紀錄裡揪人看的那幾筆（片名、時間、參加的人）一樣不進備份
         const SKIP = { meets: 1, meet_ans: 1, meet_quota: 1 /* 揪人：7 天後要刪乾淨，不進備份 */, genre_find: 1, film_pick: 1 /* TMDB 查到的暫存 */, write_quota: 1, usage: 1, usage_ids: 1, schema_ver: 1, push_hold: 1 /* 等著合併的推播，半小時就清掉 */ };
         const tables = sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").toArray().map((r) => r.name).filter((n) => !SKIP[n] && /^[a-z_]+$/.test(n) && !n.startsWith("_cf_"));
         if (q.part === "tables") return json({ ok: true, tables, prefixes: ["u:", "f:", "fd:", "fu:", "lk:", "lm:"] });
         if (q.part === "sql") {
           if (tables.indexOf(q.table) < 0) return json({ error: "bad table" }, 400);
-          const rows = sql.exec('SELECT rowid AS _rowid, * FROM "' + q.table + '" WHERE rowid > ? ORDER BY rowid LIMIT 500', Number(q.after) || 0).toArray();
+          const rows = sql.exec('SELECT rowid AS _rowid, * FROM "' + q.table + '" WHERE rowid > ?' + (HIDE[q.table] || "") + ' ORDER BY rowid LIMIT 500', Number(q.after) || 0).toArray();
           return json({ ok: true, rows, next: rows.length === 500 ? rows[rows.length - 1]._rowid : 0 });
         }
         if (q.part === "kv") {
@@ -1750,19 +1751,22 @@ export class PushHub {
       const { u: _u, ...rest } = sub;
       await st.put(id, rest);
       await st.delete("pn:" + id); // 夜間先記著的「追蹤的片友發新貼文」
-      // 勿擾時段先記著的：社群、管理員的拿掉；公告留著；意見回饋的只留這台自己送出的
-      const q = (await st.get("pq:" + id)) || [], keep = [];
-      for (const n of q) {
-        const tag = String(n.tag || "");
-        if (SOCIAL_TAG.test(tag) || /^admin/.test(tag)) continue;
-        if (tag.startsWith("fb:")) { const f = await st.get("f:" + tag.slice(3)); if (!f || !sub.d || f.d !== sub.d) continue; }
-        keep.push(n);
+      // 勿擾時段先記著的（pq）、等 iPhone App 來拿的（nl）：社群、管理員的拿掉，合成一則的（digest，裡面混了什麼看不出來）也拿掉；公告留著；意見回饋的只留這台自己送出的
+      for (const at of ["pq:" + id, "nl:" + id.slice(2)]) {
+        const q = (await st.get(at)) || [], keep = [];
+        for (const n of q) {
+          const tag = String(n.tag || "");
+          if (SOCIAL_TAG.test(tag) || /^(admin|digest$)/.test(tag)) continue;
+          if (tag.startsWith("fb:")) { const f = await st.get("f:" + tag.slice(3)); if (!f || !sub.d || f.d !== sub.d) continue; }
+          keep.push(n);
+        }
+        if (keep.length) { if (keep.length < q.length) await st.put(at, keep); } else if (q.length) await st.delete(at);
       }
-      if (keep.length) { if (keep.length < q.length) await st.put("pq:" + id, keep); } else if (q.length) await st.delete("pq:" + id);
     }
     await st.delete("pu:" + u);
   }
-  async socialPush(to, kind, note) {
+  async socialPush(to, kind, note, from = null) {
+    const kept = from ? { ...note, ids: from } : note; // from = 通知紀錄的編號。要晚點送的只當記號：送出前用編號 照通知紀錄重寫（noteOf），這段時間刪掉的不送
     const ids = (await this.state.storage.get("pu:" + to)) || [];
     const h = hourTPE();
     let tried = 0;
@@ -1774,12 +1778,12 @@ export class PushHub {
       if (kind === "post" && !this.env.PUSH_ANY_HOUR && isNight(h)) {
         // 不是有人直接找你：跟收藏、每週這類通知一樣，夜間（NIGHT_FROM～NIGHT_TO）先記著，早上再送
         const q = (await this.state.storage.get("pn:" + id)) || [];
-        await this.state.storage.put("pn:" + id, [...q, note].slice(-20));
+        await this.state.storage.put("pn:" + id, [...q, kept].slice(-20));
         continue;
       }
       if (!this.env.PUSH_ANY_HOUR && inQuiet(opt.quiet, h)) {
         const q = (await this.state.storage.get("pq:" + id)) || [];
-        await this.state.storage.put("pq:" + id, [...q, note].slice(-20));
+        await this.state.storage.put("pq:" + id, [...q, kept].slice(-20));
         continue;
       }
       const status = await this.deliver(id, sub, note);
@@ -1795,11 +1799,13 @@ export class PushHub {
     const waiting = [...(await this.state.storage.list({ prefix: "pq:", limit: FLUSH_MAX }))];
     if (this.env.PUSH_ANY_HOUR || !isNight(h)) waiting.push(...(await this.state.storage.list({ prefix: "pn:", limit: FLUSH_MAX }))); // 夜間先記著的鈴鐺通知：早上才送
     let sent = 0;
-    for (const [k, list] of waiting) {
+    for (const [k, all] of waiting) {
       const id = k.slice(3);
       const sub = await this.state.storage.get(id);
       if (!sub) { await this.state.storage.delete(k); continue; }
       if (!this.env.PUSH_ANY_HOUR && inQuiet(optConfig(sub.opt).quiet, h)) continue;
+      const list = all.map(({ ids, ...n }) => { if (!ids) return n; const m = sub.u ? noteOf(this.state.storage.sql, sub.u, ids) : null; return m && { ...n, ...m }; }).filter(Boolean);
+      if (!list.length) { await this.state.storage.delete(k); continue; }
       const note = list.length === 1 ? list[0] : { title: `你有 ${list.length} 則新通知`, body: list.slice(-3).map((n) => n.title).join("\n"), tag: list.every((n) => SOCIAL_TAG.test(String(n.tag || ""))) ? "social:digest" : "digest" /* 混了公告、回饋、管理員通知的：通知頁要列出來（social: 開頭的登入後不列） */, url: "/?tab=activity", badge: Math.max(...list.map((n) => Number(n.badge) || 0), list.length) };
       const status = await this.deliver(id, sub, note);
       if (status === 404 || status === 410) await this.dropSub(id);

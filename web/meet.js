@@ -35,6 +35,17 @@ function drop(sql, id) {
   sql.exec("DELETE FROM activity WHERE kind IN ('meet', 'meetset') AND k = ?", id);
   sql.exec("DELETE FROM meets WHERE id = ?", id);
 }
+/** 最近幾位回覆的人（通知上寫的名字）、一共幾位 */
+function namesOf(sql, mid) {
+  const rows = all(sql, "SELECT a.name, u.name AS un FROM meet_ans a LEFT JOIN users u ON u.uid = a.uid WHERE a.mid = ? ORDER BY a.at DESC", mid);
+  return { n: rows.length, names: rows.slice(0, 3).map((t) => t.un || t.name).join("、") };
+}
+/** 有人的回覆不見了（收回、被拿掉、刪除帳號）：揪的人通知頁上那一筆的名字和人數跟著改，不留他的名字 */
+function renote(sql, mid) {
+  const { n, names } = namesOf(sql, mid);
+  if (n) sql.exec("UPDATE activity SET note = ?, x = ? WHERE kind = 'meet' AND k = ?", n, names, mid);
+  else sql.exec("DELETE FROM activity WHERE kind = 'meet' AND k = ?", mid);
+}
 /** 過期的整筆刪掉（網頁伺服器每小時跑） */
 export function meetSweep(sql, now = Date.now()) {
   const old = all(sql, "SELECT id FROM meets WHERE exp < ? LIMIT 200", now);
@@ -45,7 +56,9 @@ export function meetSweep(sql, now = Date.now()) {
 /** 刪除帳號：我揪的整筆刪、我的回覆刪 */
 export function meetWipe(sql, uid) {
   for (const r of all(sql, "SELECT id FROM meets WHERE uid = ?", uid)) drop(sql, r.id);
+  const mids = all(sql, "SELECT DISTINCT mid FROM meet_ans WHERE uid = ?", uid);
   sql.exec("DELETE FROM meet_ans WHERE uid = ?", uid);
+  for (const r of mids) renote(sql, r.mid);
   sql.exec("DELETE FROM meet_quota WHERE k IN (?, ?)", "p:" + uid, "w:" + uid);
 }
 /** 進行中的揪人幾次（我揪的、我回覆過的）：「我」頁有的時候才放入口 */
@@ -130,6 +143,7 @@ export async function meet(hub, sql, op, b, x) {
     if (op === "meet-unans") {
       if (had) sql.exec("DELETE FROM meet_ans WHERE id = ?", had.id);
       if (uid && dev) sql.exec("DELETE FROM meet_ans WHERE mid = ? AND who = ?", r.id, dev);
+      renote(sql, r.id);
       return json(show());
     }
     const old = had ? JSON.parse(had.picks) : [];
@@ -153,11 +167,10 @@ export async function meet(hub, sql, op, b, x) {
       else sql.exec("INSERT INTO meet_ans (mid, who, uid, name, picks, at) VALUES (?, ?, ?, ?, ?, ?)", r.id, who, isUid, name, JSON.stringify(picks), now);
       if (!had) {
         // 通知揪的人：一次揪人在通知清單只留一列（更新人數和名字），推播同一個標籤，後來的蓋掉前面的
-        const rows = all(sql, "SELECT a.name, u.name AS un FROM meet_ans a LEFT JOIN users u ON u.uid = a.uid WHERE a.mid = ? ORDER BY a.at DESC", r.id);
-        const names = rows.slice(0, 3).map((t) => t.un || t.name).join("、"), film = filmOf(shows);
+        const { n, names } = namesOf(sql, r.id), film = filmOf(shows);
         sql.exec("DELETE FROM activity WHERE \"to\" = ? AND kind = 'meet' AND k = ?", r.uid.slice(0, 40), r.id);
-        const nid = x.notify(sql, r.uid.slice(0, 40), "meet", isUid || "d:meet", { k: r.id, title: film || "電影", note: rows.length, x: names });
-        if (nid) await x.pushTo(hub, sql, r.uid.slice(0, 40), "meet", isUid, () => ({ title: `${rows.length} 位回覆了你的揪人`, body: `${names}${rows.length > 3 ? " 等人" : ""}回覆了${film ? `《${film}》` : "一起看電影"}`, tag: "meet:" + r.id }), true, nid);
+        const nid = x.notify(sql, r.uid.slice(0, 40), "meet", isUid || "d:meet", { k: r.id, title: film || "電影", note: n, x: names });
+        if (nid) await x.pushTo(hub, sql, r.uid.slice(0, 40), "meet", isUid, () => ({ title: `${n} 位回覆了你的揪人`, body: `${names}${n > 3 ? " 等人" : ""}回覆了${film ? `《${film}》` : "一起看電影"}`, tag: "meet:" + r.id }), true, nid);
       }
     }
     return json(show());
@@ -165,7 +178,7 @@ export async function meet(hub, sql, op, b, x) {
   // ── 只有揪的人能做 ──
   if (!own) return x.need() || json({ error: "not found" }, 404);
   if (op === "meet-del") { drop(sql, r.id); return json({ ok: true }); }
-  if (op === "meet-kick") { sql.exec("DELETE FROM meet_ans WHERE mid = ? AND id = ?", r.id, Number(b.aid) || 0); return json(show()); }
+  if (op === "meet-kick") { sql.exec("DELETE FROM meet_ans WHERE mid = ? AND id = ?", r.id, Number(b.aid) || 0); renote(sql, r.id); return json(show()); }
   if (op === "meet-pick") {
     const n = Number(b.n);
     if (n === -1) { sql.exec("UPDATE meets SET pick = -1 WHERE id = ?", r.id); sql.exec("DELETE FROM activity WHERE kind = 'meetset' AND k = ?", r.id); return json(show()); }

@@ -177,6 +177,14 @@ function schemaAll(sql) {
   // actor = 做這件事的人（帳號識別碼，或 d:裝置代號；畫面上不會顯示代號）；k、title = 哪部片；note = 哪一則；x = 回覆的內容；px = 被推噓或被回覆的那一則的開頭
   sql.exec("CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, \"to\" TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT NOT NULL, k TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', note INTEGER NOT NULL DEFAULT 0, x TEXT NOT NULL DEFAULT '', px TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)");
   sql.exec("CREATE INDEX IF NOT EXISTS activity_to ON activity (\"to\", at)");
+  // sp = 那則貼文、留言整則標了有雷（通知頁不露出內容）；rn = 內容是哪一則來的（回覆、提到我：對方寫的那一則的編號；新貼文看 note），那一則刪掉、改掉時跟著處理
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('activity') WHERE name = 'sp'").toArray().length) {
+    sql.exec("ALTER TABLE activity ADD COLUMN sp INTEGER NOT NULL DEFAULT 0");
+    sql.exec("ALTER TABLE activity ADD COLUMN rn INTEGER NOT NULL DEFAULT 0");
+    // 以前沒記有沒有雷：新貼文的照片單上那一筆補；設成只有自己看得到的拿掉（回覆、提到我的舊紀錄看不出來，不動）
+    sql.exec("UPDATE activity SET sp = 1 WHERE kind = 'post' AND EXISTS (SELECT 1 FROM entries e WHERE e.uid = activity.actor AND e.k = activity.k AND e.sp = 1)");
+    sql.exec("DELETE FROM activity WHERE kind IN ('post', 'tag') AND EXISTS (SELECT 1 FROM entries e WHERE e.uid = activity.actor AND e.k = activity.k AND e.priv = 1)");
+  }
   sql.exec("CREATE TABLE IF NOT EXISTS activity_seen (\"to\" TEXT PRIMARY KEY, at INTEGER NOT NULL)");
   sql.exec("CREATE TABLE IF NOT EXISTS feed_seen (uid TEXT PRIMARY KEY, at INTEGER NOT NULL, prev INTEGER NOT NULL DEFAULT 0)"); // 社群「為你推薦」：這次、上次打開的時間（分出新內容和看過的）
   // 動態上對「只有分數、沒發文」的紀錄按的讚（有貼文的讚就是那則貼文的推，存在評分伺服器）。uid = 那筆紀錄是誰的、by = 誰按的
@@ -212,7 +220,7 @@ function schemaAll(sql) {
 
 /** 主動推一則（只有回覆、追蹤會推；推噓只記在通知頁）。對方沒開通知、沒登入裝置就什麼都不會發；推不出去不影響原本的操作。
  *  名字只有公開個人頁的人才帶，其他一律「有人」 */
-async function pushTo(hub, sql, to, kind, actor, make, named = false, nid = 0, group = null) {
+async function pushTo(hub, sql, to, kind, actor, make, named = false, nid = 0, group = null, ids = null) {
   try {
     if (actor && blockedEither(sql, to, actor)) return; // 封鎖的兩個人之間不推播
     const a = actor ? sql.exec("SELECT name, pub, hidden FROM users WHERE uid = ?", actor).toArray()[0] : null;
@@ -222,13 +230,15 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false, nid = 0, g
     const seen = (sql.exec('SELECT at FROM activity_seen WHERE "to" = ?', to).toArray()[0] || { at: 0 }).at;
     const badge = sql.exec('SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', to, seen).toArray()[0].c;
     // nid = 通知清單裡的那一則：點推播直接開它（追蹤的開對方個人頁、回覆的開那則貼文），跟在通知頁點那一則一樣
-    const note = { url: "/?tab=activity" + (nid ? "&nid=" + nid : ""), badge, ...make(who) };
+    const made = ids ? noteOf(sql, to, ids) : make(who);
+    if (!made) return;
+    const note = { url: "/?tab=activity" + (nid ? "&nid=" + nid : ""), badge, ...made };
     if (group && nid) {
       // 同一串（同一則貼文的回覆、同一位片友的新貼文）：第一則馬上送；HOLD_MS 內再來的先記著，時間到了合成一則（holdFlush）
       const key = [to, kind, group.k || "", group.note || 0, group.actor || ""].join("\n"), now = Date.now();
       const h = one(sql, "SELECT due FROM push_hold WHERE key = ?", key);
       if (h && h.due > now) {
-        sql.exec("UPDATE push_hold SET one = ? WHERE key = ?", JSON.stringify({ ...note, nid }), key);
+        sql.exec("UPDATE push_hold SET one = ? WHERE key = ?", JSON.stringify({ nid }), key); // 內容不記，送的時候再照通知紀錄寫
         await hub.wakeAt(h.due);
         return;
       }
@@ -236,8 +246,49 @@ async function pushTo(hub, sql, to, kind, actor, make, named = false, nid = 0, g
         sql.exec('INSERT INTO push_hold (key, "to", kind, k, note, actor, last, due) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET last = excluded.last, due = excluded.due, one = \'\'', key, to, kind, group.k || "", group.note || 0, group.actor || "", nid, now + HOLD_MS);
       } else return;
     }
-    await hub.socialPush(to, kind, note);
+    await hub.socialPush(to, kind, note, ids);
   } catch (_) {}
+}
+const SPOIL = "（有雷，點進去看）";
+/** 只有自己看得到的那一筆：在那部片寫的貼文、留言別人看是匿名的，通知也不可以說是誰 */
+const isPriv = (sql, uid, k) => !!one(sql, "SELECT 1 AS x FROM entries WHERE uid = ? AND k = ? AND priv = 1", uid, k);
+/** 「新貼文、回覆、提到我」這三種推播的文字：一律照通知紀錄現在的內容寫，不可以先把內容存起來晚點送。
+ *  要等的（合併、夜間、勿擾時段）送出前用編號再問一次：這段時間刪掉、改成只有自己看得到、被封鎖的就不送（回 null），改過的照新的寫 */
+export function noteOf(sql, to, ids) {
+  const l = ids.slice(-60);
+  const rows = l.length ? all(sql, `SELECT id, kind, actor, k, title, x, sp FROM activity WHERE "to" = ? AND kind IN ('post', 'reply', 'mention') AND id IN (${l.map(() => "?").join(",")}) ORDER BY at, id`, to, ...l).filter((r) => !blockedEither(sql, to, r.actor)) : [];
+  if (!rows.length) return null;
+  const last = rows[rows.length - 1], kind = last.kind, film = cleanTitle(last.title) || last.k;
+  // 開了鈴鐺的新貼文：要先追蹤才開得了，不公開的帳號也帶名字；其他的只有公開的人才帶
+  const name = (r) => { const u = one(sql, "SELECT name, pub, hidden FROM users WHERE uid = ?", r.actor); return u && !u.hidden && u.name && (kind === "post" || (u.pub && !isPriv(sql, r.actor, r.k))) ? u.name : ""; };
+  const nid = "/?tab=activity&nid=" + last.id;
+  if (rows.length === 1) {
+    const who = name(last), by = who ? who + " " : "有人";
+    const title = kind === "post" ? `${by}發了《${film}》的貼文` : kind === "reply" ? `${by}回覆了你在《${film}》的貼文` : `${by}在《${film}》的貼文提到你`;
+    return { title, body: last.sp ? SPOIL : last.x.slice(0, 100), tag: kind + ":" + last.k, url: nid };
+  }
+  if (kind === "post") {
+    const films = [...new Set(rows.map((r) => cleanTitle(r.title) || r.k))];
+    return { title: `${name(last) || "有人"} 又發了 ${rows.length} 則貼文`, body: films.slice(-3).map((f) => `《${f}》`).join("、") + (films.length > 3 ? ` 等 ${films.length} 部` : ""), tag: "social:post", url: "/?tab=activity" };
+  }
+  const who = [...new Set(rows.map((r) => r.actor))], first = rows.map(name).find(Boolean) || "";
+  const by = who.length === 1 ? (first ? first + " " : "有人") : first ? `${first} 和另外 ${who.length - 1} 人` : `${who.length} 個人`;
+  return { title: `${by}回覆了你在《${film}》的貼文`, body: `有 ${rows.length} 則新回覆`, tag: "reply:" + last.k, url: nid };
+}
+/** 我在這部片寫的某一則刪掉了：別人通知頁上的那一筆也拿掉。id 不給 = 取消評分，我在這部片的貼文整個沒了（留言還在）。
+ *  提到我的 note 有值 = 在貼文裡提到的（留言裡提到的是 0） */
+function actDrop(sql, uid, k, id = 0) {
+  if (id) sql.exec("DELETE FROM activity WHERE actor = ? AND k = ? AND ((kind = 'post' AND note = ?) OR (kind IN ('reply', 'mention') AND rn = ?))", uid, k, id, id);
+  else sql.exec("DELETE FROM activity WHERE actor = ? AND k = ? AND (kind = 'post' OR (kind = 'mention' AND note > 0))", uid, k);
+}
+/** 改了內容、補標或取消有雷：通知上的跟著改 */
+function actEdit(sql, uid, k, id, sp, x) {
+  const w = " WHERE actor = ? AND k = ? AND ((kind = 'post' AND note = ?) OR (kind IN ('reply', 'mention') AND rn = ?))";
+  sql.exec("UPDATE activity SET sp = ?" + w, sp ? 1 : 0, uid, k, id, id);
+  if (x === undefined) return;
+  const t = cleanTitle(plainNote(x));
+  sql.exec("UPDATE activity SET x = ?" + w, t.slice(0, 140), uid, k, id, id);
+  sql.exec("UPDATE activity SET px = ?" + w + " AND kind != 'reply'", Array.from(t).slice(0, 40).join(""), uid, k, id, id); // 回覆的 px 是被回的那一則，不是這一則
 }
 // ── 推播合併（使用者同意的，2026-12；參考 Meta 公開的做法：跟剛送過的太像就少響）──
 // 只合併「同一則貼文的回覆」和「同一位片友（開了鈴鐺）的新貼文」；提到我、追蹤照舊每一則馬上送。
@@ -247,31 +298,16 @@ const HOLD_MS = 30 * 60e3, HOLD_MAX = 10; // 合併多久、一次最多處理�
 async function holdSend(hub, sql, key, extra = 0) {
   const h = one(sql, "SELECT * FROM push_hold WHERE key = ?", key);
   if (!h) return 0;
-  let one1 = null;
-  try { one1 = h.one ? JSON.parse(h.one) : null; } catch (_) {}
   const seen = (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', h.to) || { at: 0 }).at;
-  const rows = one1 ? all(sql, 'SELECT id, actor, k, note, title FROM activity WHERE "to" = ? AND at > ? AND id > ? AND kind = ? ORDER BY at, id', h.to, seen, h.last, h.kind)
+  const rows = h.one ? all(sql, 'SELECT id, actor, k, note, title FROM activity WHERE "to" = ? AND at > ? AND id > ? AND kind = ? ORDER BY at, id', h.to, seen, h.last, h.kind)
     .filter((r) => (h.kind === "post" ? r.actor === h.actor : r.k === h.k && r.note === h.note) && !blockedEither(sql, h.to, r.actor)) : [];
   if (!rows.length) { sql.exec("DELETE FROM push_hold WHERE key = ?", key); return 0; }
   if (extra && rows.length === 1 && rows[0].id === extra) { sql.exec("DELETE FROM push_hold WHERE key = ?", key); return 0; } // 只剩剛來的這一則：照平常那樣送
   const last = rows[rows.length - 1], badge = one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', h.to, seen).c;
-  let note;
-  if (rows.length === 1 && one1.nid === last.id) { const { nid, ...rest } = one1; note = { ...rest, badge }; }
-  else {
-    const name = (id) => { const u = one(sql, "SELECT name, pub, hidden FROM users WHERE uid = ?", id); return u && !u.hidden && u.name && (u.pub || h.kind === "post") ? u.name : ""; };
-    const film = cleanTitle(last.title) || last.k;
-    if (h.kind === "post") {
-      const films = [...new Set(rows.map((r) => cleanTitle(r.title) || r.k))];
-      note = { title: `${name(h.actor) || "有人"} 又發了 ${rows.length} 則貼文`, body: films.slice(-3).map((f) => `《${f}》`).join("、") + (films.length > 3 ? ` 等 ${films.length} 部` : ""), tag: "social:post" };
-    } else {
-      const who = [...new Set(rows.map((r) => r.actor))], first = who.map(name).find(Boolean) || "";
-      const by = who.length === 1 ? (first ? first + " " : "有人") : first ? `${first} 和另外 ${who.length - 1} 人` : `${who.length} 個人`;
-      note = { title: `${by}回覆了你${film ? `在《${film}》` : ""}的貼文`, body: `有 ${rows.length} 則新回覆`, tag: "reply:" + h.k };
-    }
-    note = { url: "/?tab=activity" + (h.kind === "post" ? "" : "&nid=" + last.id), badge, ...note };
-  }
+  const ids = rows.map((r) => r.id), made = noteOf(sql, h.to, ids);
+  if (!made) { sql.exec("DELETE FROM push_hold WHERE key = ?", key); return 0; }
   sql.exec("UPDATE push_hold SET last = ?, due = ?, one = '' WHERE key = ?", last.id, Date.now() + HOLD_MS, key);
-  return (await hub.socialPush(h.to, h.kind, note)) || 1;
+  return (await hub.socialPush(h.to, h.kind, { badge, ...made }, ids)) || 1;
 }
 /** 時間到了的都送出去。next = 下一串什麼時候到期（沒有就是 0；只看有記著東西的） */
 export async function holdFlush(hub, sql) {
@@ -903,8 +939,8 @@ async function bellRing(hub, sql, uid, m, title, id, x, sp) {
     const to = r.a.slice(0, 40);
     if (blockedEither(sql, to, uid)) continue;
     if (one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND actor = ? AND kind = \'post\' AND at > ?', to, uid, day).c >= BELL_DAY) continue;
-    const nid = notify(sql, to, "post", uid, { k: m, title, note: id, x: px.slice(0, 140), px: Array.from(px).slice(0, 40).join("") });
-    if (nid) await pushTo(hub, sql, to, "post", uid, (who) => ({ title: `${who}發了《${cleanTitle(title) || m}》的貼文`, body: sp ? "（有雷，點進去看）" : px.slice(0, 100), tag: "post:" + m }), true, nid, { actor: uid });
+    const nid = notify(sql, to, "post", uid, { k: m, title, note: id, sp, x: px.slice(0, 140), px: Array.from(px).slice(0, 40).join("") });
+    if (nid) await pushTo(hub, sql, to, "post", uid, null, true, nid, { actor: uid }, [nid]);
   }
 }
 function notify(sql, to, kind, actor, more = {}) {
@@ -916,7 +952,7 @@ function notify(sql, to, kind, actor, more = {}) {
   if (kind === "like" || kind === "unlike") sql.exec('DELETE FROM activity WHERE "to" = ? AND actor = ? AND k = ? AND kind = \'like\'', to, actor, more.k || "");
   if (kind === "unvote" || kind === "unfollow" || kind === "unlike") return 0;
   if (blockedEither(sql, to, actor)) return 0; // 封鎖的兩個人之間不通知
-  sql.exec('INSERT INTO activity ("to", kind, actor, k, title, note, x, px, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', to, kind, actor, more.k || "", cleanTitle(more.title) || more.k || "", more.note || 0, String(more.x || "").slice(0, 200), String(more.px || "").slice(0, 80), Date.now());
+  sql.exec('INSERT INTO activity ("to", kind, actor, k, title, note, x, px, sp, rn, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', to, kind, actor, more.k || "", cleanTitle(more.title) || more.k || "", more.note || 0, String(more.x || "").slice(0, 200), String(more.px || "").slice(0, 80), more.sp ? 1 : 0, Number(more.rn) || 0, Date.now());
   const id = sql.exec("SELECT last_insert_rowid() AS id").toArray()[0].id;
   // 太多了就把最舊的清掉
   const n = sql.exec('SELECT COUNT(*) AS c FROM activity WHERE "to" = ?', to).toArray()[0].c;
@@ -1013,6 +1049,8 @@ const badgeShown = (u) => { const got = badgesGot(u.bn); return u.bd === "off" ?
 const bgsOut = (sql, u) => { const l = gotAll(u).concat(monthIds(sql, u.uid)); return l.length ? { bgs: l } : {}; };
 /** 不公開帳號給沒追蹤的人看：不帶徽章 */
 const noBadge = (u) => ({ ...u, bn: 0, ng: 0, bd: "off", bl: "" });
+/** 給別人看的名片：不公開帳號的徽章只有追蹤者（和自己）看得到。viewer 空的 = 沒登入 */
+const cardOut = (sql, viewer, u) => userOut(canSee(sql, viewer, u) ? u : noBadge(u));
 const badgeOut = (u) => { const b = badgeShown(u); return b ? { bg: b } : {}; };
 /** 重算這個帳號的片數（只在本人發文、刪文、打開個人頁這類時候算；不掃整張表）。回傳算數的片（照順序）、這個月主題算數的片（hits）、最近的貼文（posts）；評分伺服器連不上回 null */
 async function badgeCount(hub, sql, rate, uid) {
@@ -1130,12 +1168,14 @@ function mentioned(sql, text, uid, skip = []) {
 }
 /** 貼文、留言的文字拿掉格式記號（**粗體**、*斜體*、~~刪除線~~、行首的 > 和 -），併成一行；>!防雷!< 的那一段不露出來。通知、摘要用 */
 const plainNote = (x) => String(x == null ? "" : x).replace(/>!.+?!</g, "（防雷）").replace(/\*\*(.+?)\*\*/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*(.+?)\*/g, "$1").replace(/^[ \t]*(?:>|-)[ \t]?/gm, "").replace(/\s*\n\s*/g, " ").trim();
+/** 我在這部片最新的一則是第幾則（reply = 要留言，不要貼文） */
+const newest = (notes, reply) => ((notes || []).filter((n) => n.mine && !n.del && !!n.r === reply).sort((x, y) => y.at - x.at || y.id - x.id)[0] || { id: 0 }).id;
 async function notifyMentions(hub, sql, text, uid, more, skip) {
   if (!uid) return; // 沒登入的人不能 @（免得被拿來洗別人的通知）
   const x = cleanTitle(plainNote(text));
   for (const to of mentioned(sql, x, uid, skip)) {
     const nid = notify(sql, to, "mention", uid, { ...more, x: x.slice(0, 140), px: Array.from(x).slice(0, 40).join("") });
-    await pushTo(hub, sql, to, "reply", uid, (who) => ({ title: `${who}在《${cleanTitle(more.title) || more.k}》的貼文提到你`, body: more.sp ? "（有雷，點進去看）" : x.slice(0, 100), tag: "mention:" + more.k }), false, nid);
+    if (nid) await pushTo(hub, sql, to, "reply", uid, null, false, nid, null, [nid]);
   }
 }
 const okEmoji = (e) => e === "" || (typeof e === "string" && e.length <= 32 && EMOJI_RE.test(e));
@@ -1703,12 +1743,12 @@ export async function social(hub, path, b) {
     const bad = fail(r);
     if (bad) return bad;
     if (r.t) {
+      const rn = newest(r.notes, true); // 剛寫的這一則留言的編號
       if (r.t.a && r.t.a !== (uid || "").slice(0, 40)) {
-        const nid = notify(sql, r.t.a, "reply", uid || "d:" + by, { k: m, title: b.title, note: r.t.id, x: cleanTitle(plainNote(b.x)).slice(0, 140), px: r.t.x });
-        const film = cleanTitle(b.title);
-        await pushTo(hub, sql, r.t.a, "reply", uid, (who) => ({ title: `${who}回覆了你${film ? `在《${film}》` : ""}的貼文`, body: b.sp ? "（有雷，點進去看）" : cleanTitle(plainNote(b.x)).slice(0, 100), tag: "reply:" + m }), false, nid, { k: m, note: r.t.id });
+        const nid = notify(sql, r.t.a, "reply", uid || "d:" + by, { k: m, title: b.title, note: r.t.id, sp: b.sp, rn, x: cleanTitle(plainNote(b.x)).slice(0, 140), px: r.t.x });
+        if (nid) await pushTo(hub, sql, r.t.a, "reply", uid, null, false, nid, { k: m, note: r.t.id }, [nid]);
       }
-      await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, r.t.a ? [r.t.a] : []);
+      await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp, rn }, r.t.a ? [r.t.a] : []);
       delete r.t;
     }
     return json(withAuthors(sql, r, uid, m));
@@ -1828,7 +1868,7 @@ export async function social(hub, path, b) {
     // 邀請連結打開的那一頁：只給邀請人的暱稱、頭像和坐了幾位；其他被邀請的人是誰不說
     const u = okCode(b.code) ? one(sql, "SELECT * FROM users WHERE code = ?", String(b.code)) : null;
     if (!u || u.hidden || blockedBy(sql, u.uid, uid)) return json({ error: "not found" }, 404);
-    return json({ ok: true, user: userOut(u), n: Math.min(inviteN(sql, u.uid), INVITE_GOAL), goal: INVITE_GOAL, ...(u.uid === uid ? { self: 1 } : {}), ...(me ? { had: 1 } : {}) });
+    return json({ ok: true, user: cardOut(sql, uid, u), n: Math.min(inviteN(sql, u.uid), INVITE_GOAL), goal: INVITE_GOAL, ...(u.uid === uid ? { self: 1 } : {}), ...(me ? { had: 1 } : {}) });
   }
 
   // ── 以下都要登入 ──（單獨一則貼文 post 例外：分享出去的貼文連結，沒登入的人也看得到公開帳號公開的那一筆，跟公開的個人頁一樣）
@@ -1860,7 +1900,7 @@ export async function social(hub, path, b) {
     if (!me) return json({ error: "need name" }, 409); // 還沒取暱稱：朋友不知道是誰邀請的，先去取
     const list = all(sql, "SELECT u.*, i.at AS iat FROM invites i JOIN users u ON u.uid = i.uid WHERE i.by = ? AND i.uid != '' ORDER BY i.at", uid);
     // hidden（被停用）的只算人數；刪掉帳號的也還算（不倒扣），所以 n 可能比 list 多
-    return json({ ok: true, code: codeOf(sql, me), n: inviteN(sql, uid), goal: INVITE_GOAL, theme: INVITE_THEME, mem: me.mem || 0, list: list.filter((u) => !u.hidden).map((u) => ({ ...userOut(u), at: u.iat })) });
+    return json({ ok: true, code: codeOf(sql, me), n: inviteN(sql, uid), goal: INVITE_GOAL, theme: INVITE_THEME, mem: me.mem || 0, list: list.filter((u) => !u.hidden).map((u) => ({ ...cardOut(sql, uid, u), at: u.iat })) });
   }
   if (op === "activity") {
     // 通知頁：最近的 150 筆，整理成一列一列（同一則的推合成一列、噓只算人數）。打開就算看過
@@ -1868,6 +1908,8 @@ export async function social(hub, path, b) {
     const seen = (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', to) || { at: 0 }).at;
     const rows = all(sql, 'SELECT * FROM activity WHERE "to" = ? ORDER BY at DESC LIMIT 150', to);
     const who = {};
+    const spx = (r) => (r.sp ? { x: SPOIL, px: r.kind === "reply" ? r.px : "", sp: 1 } : { x: r.x, px: r.px }); // 有雷的不露出內容（回覆的 px 是我自己那一則，照放）
+    const anon = (r) => (r.kind !== "post" && isPriv(sql, r.actor, r.k) ? null : actorOf(r.actor)); // 對方那一筆只有自己看得到：留言別人看是匿名的，這裡也不說是誰
     const actorOf = (a) => {
       if (a.indexOf("d:") === 0) return null; // 沒登入的人
       if (!(a in who)) { const u = one(sql, "SELECT name, color, emoji, photo, bn, bd, bl, mem, mh, pub, hidden FROM users WHERE uid = ?", a); who[a] = u && !u.hidden ? { ...userOut(u), pub: u.pub } : null; }
@@ -1893,9 +1935,9 @@ export async function social(hub, path, b) {
         it.n++;
         const a = actorOf(r.actor); if (a && it.who.length < 2 && !it.who.some((x) => x.name === a.name)) it.who.push(a);
       } else if (r.kind === "reply") {
-        items.push({ id: r.id, kind: "reply", k: r.k, title: r.title, x: r.x, px: r.px, ...(r.note ? { note: r.note } : {}), at: r.at, who: [actorOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: "reply", k: r.k, title: r.title, ...spx(r), ...(r.note ? { note: r.note } : {}), at: r.at, who: [anon(r)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "mention" || r.kind === "post") {
-        items.push({ id: r.id, kind: r.kind, k: r.k, title: r.title, x: r.x, px: r.px, ...(r.note ? { note: r.note } : {}), at: r.at, who: [(r.kind === "post" ? personOf : actorOf)(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
+        items.push({ id: r.id, kind: r.kind, k: r.k, title: r.title, ...spx(r), ...(r.note || r.rn ? { note: r.note || r.rn } : {}), at: r.at, who: [r.kind === "post" ? personOf(r.actor) : anon(r)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "tag") {
         items.push({ id: r.id, kind: "tag", k: r.k, title: r.title, at: r.at, who: [personOf(r.actor)].filter(Boolean), n: 1, ...(r.at > seen ? { fresh: 1 } : {}) });
       } else if (r.kind === "request" || r.kind === "accepted" || r.kind === "invite") {
@@ -2204,7 +2246,7 @@ export async function social(hub, path, b) {
         hub.bump("act-invite");
       }
     }
-    return json({ ok: true, ...(inv ? { inv: { by: userOut(inv.by), n: inv.n } } : {}), user: { ...(me ? { ...badgeOut(me), ...memberOut(me) } : {}), name, color, pub: !!pub, ...(emoji ? { emoji } : {}), ...(photo ? { ph: photo } : {}) } });
+    return json({ ok: true, ...(inv ? { inv: { by: cardOut(sql, uid, inv.by), n: inv.n } } : {}), user: { ...(me ? { ...badgeOut(me), ...memberOut(me) } : {}), name, color, pub: !!pub, ...(emoji ? { emoji } : {}), ...(photo ? { ph: photo } : {}) } });
   }
   if (op === "follow") {
     const u = one(sql, "SELECT uid, pub, hidden FROM users WHERE name = ?", String(b.name || ""));
@@ -2303,11 +2345,17 @@ export async function social(hub, path, b) {
     // 一次處理 20 部：評分伺服器那邊的票和貼文拿掉，這邊的片單刪掉；全部清完才刪個人檔案和追蹤關係
     const rows = all(sql, "SELECT k, s FROM entries WHERE uid = ? LIMIT 20", uid);
     for (const r of rows) {
-      if (r.s && rate) { const out = await rate.vote(r.k, udev(uid), 0); if (out && out.error) continue; }
+      if (rate) await rate.wipeFilm(r.k, udev(uid)); // 分數、貼文、留言一起拿掉（沒評分的片也可能寫過）；連不到會丟出錯誤，這一筆留著下次再來
       sql.exec("DELETE FROM entries WHERE uid = ? AND k = ?", uid, r.k);
       sql.exec("DELETE FROM entry_likes WHERE uid = ? AND k = ?", uid, r.k);
     }
     const left = one(sql, "SELECT COUNT(*) AS c FROM entries WHERE uid = ?", uid).c;
+    if (!left && rate) {
+      // 只留過言、片單上沒有的片：請評分伺服器一批一批找（wn: 記找到哪裡，這次沒找完下次接著）
+      const at = "wn:" + uid, r = await rate.wipeRest(udev(uid), (await hub.state.storage.get(at)) || "");
+      if (r.next) { await hub.state.storage.put(at, r.next); return json({ ok: true, left: 1 }); }
+      await hub.state.storage.delete(at);
+    }
     if (!left) {
       // 這個帳號上傳過的特典照片：別人選用的改成不配圖，ImgBB 上的檔案一併刪掉（一次 4 張；沒刪成功的標起來給管理員手動刪）。
       // 處理過的那一筆不再記是誰傳的
@@ -2666,6 +2714,7 @@ export async function social(hub, path, b) {
     if (e && viewsOf(e).length > views0) hub.bump("act-seen");
     if (b.priv !== undefined || b.seen !== undefined || b.loc !== undefined || b.tm !== undefined || b.vdel !== undefined) badgeDirty(sql, uid); // 設成只有自己看得到的不算進徽章
     if (e && e.priv) tagged.length = 0; // 只有自己看得到的紀錄不通知
+    if (e && e.priv && b.priv !== undefined) sql.exec("DELETE FROM activity WHERE actor = ? AND k = ? AND kind IN ('post', 'mention', 'tag')", uid, m); // 改成只有自己看得到：已經通知過的也從別人的通知頁拿掉（還在等的推播跟著不送）
     for (const to of tagged) notify(sql, to.slice(0, 40), "tag", uid, { k: m, title: b.title });
     return json({ ok: true, entry: e ? entryFull(sql, uid, { ...e, uid, k: m }) : null });
   }
@@ -2696,7 +2745,7 @@ export async function social(hub, path, b) {
     if (bad) return bad;
     // 取消評分：貼文跟著沒了；有標「看過」的那一筆留著
     upsertEntry(sql, uid, m, b.title, s ? { s, touch: true, fid } : { s: 0, x: "", sp: 0, fid });
-    if (!s) badgeDirty(sql, uid);
+    if (!s) { badgeDirty(sql, uid); actDrop(sql, uid, m); }
     if (!s) await dropPostImgs(hub, sql, all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ?", uid, m)); // 貼文跟著沒了：貼文的照片也拿掉
     return json(r);
   }
@@ -2712,7 +2761,9 @@ export async function social(hub, path, b) {
     if (op !== "note-spoil" && !(Number(b.r) || 0)) badgeDirty(sql, uid);
     // 片單上記的是自己最新的一則「貼文」（回覆別人的不算）
     if (r.t) delete r.t; // 發通知用的資料不傳給 App
-    if (op === "note-add") await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, []);
+    if (op === "note-del") actDrop(sql, uid, m, Number(b.id) || 0);
+    if (op === "note-spoil") actEdit(sql, uid, m, Number(b.id) || 0, b.sp);
+    if (op === "note-add") { const rn = newest(r.notes, !!Number(b.r)); await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp, rn, note: Number(b.r) ? 0 : rn }, []); }
     const fresh = op === "note-add" && !(Number(b.r) || 0) ? (r.notes || []).filter((n) => n.mine && !n.r && !n.del).sort((x, y) => y.at - x.at || y.id - x.id)[0] : null;
     if (op === "note-del") await dropPostImgs(hub, sql, all(sql, "SELECT url FROM post_imgs WHERE uid = ? AND k = ? AND note = ?", uid, m, Number(b.id) || 0));
     const mine = (r.notes || []).filter((n) => n.mine && !n.r).sort((x, y) => y.at - x.at)[0];
@@ -2729,7 +2780,9 @@ export async function social(hub, path, b) {
     const was = r.o || "";
     delete r.o;
     badgeDirty(sql, uid); // 改短了可能就不算、改長了可能就算
-    await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp }, mentioned(sql, cleanTitle(was), uid));
+    const id0 = Number(b.id) || 0, self0 = (r.notes || []).find((n) => n.id === id0);
+    actEdit(sql, uid, m, id0, b.sp, b.x);
+    await notifyMentions(hub, sql, b.x, uid, { k: m, title: b.title, sp: b.sp, rn: id0, note: self0 && self0.r ? 0 : id0 }, mentioned(sql, cleanTitle(was), uid));
     const mine = (r.notes || []).filter((n) => n.mine && !n.r).sort((x, y) => y.at - x.at)[0];
     upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), ed: mine && mine.ed ? 1 : 0, fid });
     return json(withAuthors(sql, r, uid, m));
@@ -2739,6 +2792,7 @@ export async function social(hub, path, b) {
     const bad = fail(r);
     if (bad) return bad;
     const mine = (r.notes || []).find((n) => n.mine);
+    actDrop(sql, uid, m); // 舊版 App：整則換掉，看不出換的是哪一則，通知上的舊內容一律拿掉
     upsertEntry(sql, uid, m, b.title, { x: mine ? mine.x : "", sp: mine ? mine.sp : 0, ...(mine ? { s: mine.s } : {}), touch: !!mine, fid });
     return json(withAuthors(sql, r, uid, m));
   }

@@ -255,6 +255,15 @@ export class AccountRpc extends WorkerEntrypoint {
     return this.movie(m).editNote(dev, id, x, sp ? 1 : 0, m, true);
   }
   async noteDel(m, dev, id) { return this.ok(m, dev) && Number.isInteger(id) ? this.movie(m).delNote(dev, id, m, true) : { error: "bad request" }; }
+  /** 刪除帳號：這個人在這部片的分數、標籤、貼文、留言全部拿掉 */
+  async wipeFilm(m, dev) { return this.ok(m, dev) ? this.movie(m).wipeDev(dev, m) : { error: "bad request" }; }
+  /** 刪除帳號：片單上沒有、只寫過貼文或留過言的片。一次看 40 部，after = 上次看到哪裡；next 空的 = 看完了 */
+  async wipeRest(dev, after) {
+    if (!okAccountDev(dev)) return { error: "bad request" };
+    const ks = await this.env.INDEX.get(this.env.INDEX.idFromName("all")).talkKeys(dev, String(after || ""), 40);
+    await Promise.all(ks.map((k) => this.movie(k).wipeDev(dev, k)));
+    return { next: ks.length === 40 ? ks[39] : "" };
+  }
   async noteVote(m, by, id, v) {
     if (!okMovie(m) || !(okAccountDev(by) || okDevice(by)) || !Number.isInteger(id) || [1, 0, -1].indexOf(v) < 0) return { error: "bad request" };
     return this.movie(m).voteNote(by, id, v, m, true);
@@ -746,6 +755,19 @@ export class Movie extends DurableObject {
   }
   /** 取消評分時：這個人在這部片發的短評刪掉（回覆別人的那些留著：回覆不用先評分） */
   dropNote(dev) { this.dropNotes(this.sql.exec("SELECT id FROM notes WHERE dev = ? AND parent = 0 AND del = 0", dev).toArray().map((r) => r.id)); }
+  /** 刪除帳號：分數、貼文、留言都拿掉；底下還有別人回覆、要留空殼的，空殼上也不留代號。沒有東西就不動、不重新同步 */
+  async wipeDev(dev, key) {
+    const ids = this.sql.exec("SELECT id FROM notes WHERE dev = ? AND del = 0", dev).toArray().map((r) => r.id);
+    const voted = this.hasVoted(dev);
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM votes WHERE dev = ?", dev);
+      this.dropNotes(ids);
+      this.sql.exec("UPDATE notes SET dev = '' WHERE dev = ? AND del = 1", dev);
+    });
+    if (voted) { const out = this.count(""); await this.sync(key, out.dist, out.tags); }
+    if (ids.length || voted) await this.syncNotes(key, true);
+    return { ok: true, n: ids.length };
+  }
   /** 貼文、留言旁邊的小標籤（只給網頁版伺服器）：f1 首位片友（這部片在片刻的第一則貼文；匯入的不算）、
    *  oa 這則留言是發文的人自己寫的、ou 發文的人推了這則留言、r1 這則貼文底下最早的一則留言（發文的人自己留的不算） */
   noteMarks() {
@@ -1081,6 +1103,10 @@ export class Index extends DurableObject {
       this.sql.exec("DELETE FROM posts WHERE k = ?", key);
       for (const p of posts) this.sql.exec("INSERT INTO posts (k, id, dev, at, sp, s, hidden, q) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", key, p.id, p.dev, p.at, p.sp ? 1 : 0, p.s || 0, p.hidden ? 1 : 0, p.q ? 1 : 0);
     });
+  }
+  /** 刪除帳號時要去看的片：有留言的（總表沒記留言是誰寫的，那幾部片自己會認）、有被檢舉或隱藏的、這個人發過貼文的。照片名鍵的順序，從 after 之後拿 */
+  talkKeys(dev, after, limit) {
+    return this.sql.exec(`SELECT k FROM notes WHERE k > ? AND (v LIKE '%"r":%' OR f != '[]' OR k IN (SELECT k FROM posts WHERE dev = ?)) ORDER BY k LIMIT ?`, after, dev, limit).toArray().map((r) => r.k);
   }
   /** 某個帳號的貼文（一則一筆，只有編號和排序、篩選要用的欄位，內容還是向那部片拿）。
    *  o：sort（add-／add+／score-／score+）、sc（hi／mid／lo）、yr（台灣時間的年份）、sp（1 只要有雷、0 只要沒雷）、hid（含被隱藏的：本人才給）、

@@ -4,9 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-28m",
+    id: "2026-12-28n",
     date: "2026/12/28",
     items: [
+      { kind: "better", text: "修正：貼文或留言刪掉、改成只有自己看得到之後，晚一點的通知還是會寫出內容。現在不會再送，通知頁也會一起拿掉" },
+      { kind: "better", text: "修正：標了有雷的貼文和留言，內容會直接出現在通知頁。現在只寫「有雷」，點進去才看得到" },
+      { kind: "better", text: "修正：不公開帳號的徽章，沒追蹤的人在邀請頁看得到" },
+      { kind: "better", text: "修正：刪除帳號時，在別人貼文底下寫的留言沒有一起刪掉。現在會全部刪除" },
       { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
       { kind: "new", text: "手機登入過，電腦不用再打密碼：在電腦打開登入頁，用手機相機掃 QR Code，在手機上按同意就登入同一個帳號。掃不了的話，到手機的「設定 → 同步與登出 → 登入電腦」輸入代碼" },
       { kind: "new", text: "「同步與登出」多了「登出其他裝置」：忘了在別人的電腦登出時，用手機就能讓它登出" },
