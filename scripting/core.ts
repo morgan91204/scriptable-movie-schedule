@@ -7609,7 +7609,7 @@ export function personPage(id: number, hint?: { name?: string; orig?: string; im
     const have: Record<string, number[]> = {};
     for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
     const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: giftImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", "w185"), imgPath: (srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", tw: twOnce, more: rest, bio: (srv && srv.b) || "", bioLang: (srv && srv.bl) || "", born: (srv && srv.bd) || "", died: (srv && srv.dd) || "", place: (srv && srv.pl) || "", partial: !srv };
+    return { id, name: (row && row[1]) || (srv && srv.name) || (hint && hint.name) || "", orig: (row && row[2]) || (hint && hint.orig) || "", img: personImg((srv && srv.p) || (row && row[3]) || (hint && hint.img) || ""), imgPath: (srv && srv.p) || (row && row[3]) || (hint && hint.img) || "", tw: twOnce, more: rest, bio: (srv && srv.b) || "", bioLang: (srv && srv.bl) || "", born: (srv && srv.bd) || "", died: (srv && srv.dd) || "", place: (srv && srv.pl) || "", partial: !srv };
   })();
   personMem[id] = { at: Date.now(), job };
   job.then((v) => { if (!v || v.partial) delete personMem[id]; }, () => { delete personMem[id]; });
@@ -7642,8 +7642,11 @@ export async function personFind(q: string): Promise<PersonHit[]> {
   if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時查不到，請稍後再試");
   return (r.data.list as { id: number; name: string; o?: string; p: string; k: string }[]).map((x) => ({ id: x.id, name: x.name, orig: x.o || "", img: x.p || "", n: 0, roles: x.k === "Acting" ? 1 : x.k === "Directing" ? 2 : x.k === "Production" ? 4 : x.k === "Writing" ? 8 : 0 }));
 }
-/** 影人的照片網址（TMDB 的圖；沒有回傳空字串） */
-export const personImg = (path: string): string => (path ? giftImg(path, "w185") : "");
+/** 影人的大頭貼網址（沒有回傳空字串）：用 TMDB「照臉裁好的正方形」（_face）。每張照片臉的高低不同，自己固定裁同一個位置，臉常常偏低、下巴被切掉 */
+const FACE = "w235_and_h235_face";
+export const personImg = (path: string): string => (path ? giftImg(path, FACE) : "");
+/** 大頭貼載不出來：先換回整張的照片（由樣式靠上裁），再不行就藏起來，露出底下的名字第一個字 */
+export const FACE_ERR = `this.src.indexOf('${FACE}')>0?this.src=this.src.replace('${FACE}','w185'):this.style.display='none'`;
 /** 一部片的演職員（電影頁用）：names 和 ids 一一對應；沒有編號的名字 id = 0（不能點） */
 export interface Credits { d: string; c: string; pr: string; w: string; i?: number[][] }
 export interface CreditPerson { name: string; id: number; ask?: string[] /* 沒有編號時用哪幾個字去找（影展官網的名字：中文、原文各試一次） */ }

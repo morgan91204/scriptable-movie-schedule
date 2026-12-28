@@ -232,7 +232,7 @@ function html(d) {
   }
   if (d.type === "person") {
     const bg = d.photo ? `<img class="bg" src="${esc(d.photo)}"><div class="sh"></div>` : `<div class="cbg"></div>`;
-    const ph = d.photo ? `<img class="ph" src="${esc(d.photo)}" data-alt="${esc(Array.from(d.name)[0] || "")}">` : `<div class="ph none">${esc(Array.from(d.name)[0] || "")}</div>`;
+    const ph = d.photo ? `<img class="ph" src="${esc(d.photo.replace("/w500/", "/w600_and_h600_face/"))}" data-alt="${esc(Array.from(d.name)[0] || "")}">` : `<div class="ph none">${esc(Array.from(d.name)[0] || "")}</div>`;
     const sub = [d.orig, ...d.roles].filter(Boolean).join("・");
     return `${bg}${ph}<div class="r">${brand}<h1 data-fit>${esc(d.name)}</h1>${sub ? `<div class="o">${esc(sub)}</div>` : ""}
       ${d.pill ? `<div class="st"><span>${esc(d.pill.st)}</span><span class="g">${esc(d.pill.t)}</span></div>` : ""}

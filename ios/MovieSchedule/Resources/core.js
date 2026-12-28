@@ -31,6 +31,7 @@
     DATA_FLOWS: () => DATA_FLOWS,
     ESLITE_AT: () => ESLITE_AT,
     EXTRA: () => EXTRA,
+    FACE_ERR: () => FACE_ERR,
     FEEDBACK_CATS: () => FEEDBACK_CATS,
     FEEDBACK_MAX: () => FEEDBACK_MAX,
     FEEDBACK_MORE: () => FEEDBACK_MORE,
@@ -8264,7 +8265,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const have = {};
       for (const f of twOnce) (have[communityKey(f.title)] ||= []).push(f.y);
       const rest = more.filter((f) => f.title && !(have[communityKey(f.title)] || []).some((y) => !y || !f.y || Math.abs(y - f.y) <= 1));
-      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: giftImg(srv && srv.p || row && row[3] || hint && hint.img || "", "w185"), imgPath: srv && srv.p || row && row[3] || hint && hint.img || "", tw: twOnce, more: rest, bio: srv && srv.b || "", bioLang: srv && srv.bl || "", born: srv && srv.bd || "", died: srv && srv.dd || "", place: srv && srv.pl || "", partial: !srv };
+      return { id, name: row && row[1] || srv && srv.name || hint && hint.name || "", orig: row && row[2] || hint && hint.orig || "", img: personImg(srv && srv.p || row && row[3] || hint && hint.img || ""), imgPath: srv && srv.p || row && row[3] || hint && hint.img || "", tw: twOnce, more: rest, bio: srv && srv.b || "", bioLang: srv && srv.bl || "", born: srv && srv.bd || "", died: srv && srv.dd || "", place: srv && srv.pl || "", partial: !srv };
     })();
     personMem[id] = { at: Date.now(), job };
     job.then((v) => {
@@ -8302,7 +8303,9 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時查不到，請稍後再試");
     return r.data.list.map((x) => ({ id: x.id, name: x.name, orig: x.o || "", img: x.p || "", n: 0, roles: x.k === "Acting" ? 1 : x.k === "Directing" ? 2 : x.k === "Production" ? 4 : x.k === "Writing" ? 8 : 0 }));
   }
-  var personImg = (path) => path ? giftImg(path, "w185") : "";
+  var FACE = "w235_and_h235_face";
+  var personImg = (path) => path ? giftImg(path, FACE) : "";
+  var FACE_ERR = `this.src.indexOf('${FACE}')>0?this.src=this.src.replace('${FACE}','w185'):this.style.display='none'`;
   function festCreditLines(text) {
     const out = [];
     const CJK = "\\u3400-\\u9fff", SEP = "・．·‧•";
@@ -9114,7 +9117,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-2056",
+    version: "2026.12.28-2124",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
