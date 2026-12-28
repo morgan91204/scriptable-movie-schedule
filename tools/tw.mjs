@@ -221,6 +221,8 @@ try {
     }
     return null;
   }
+  // 戲院只給很短的中文片名、TMDB 又沒有台灣片名的片，人工查證後記在這裡：「戲院|片名|片長 → IMDb 編號、年份（TMDB 記的可能是別國後來上映的那年）」，三樣都一樣才用；管理員的認定優先
+  const hints = JSON.parse(fs.readFileSync(new URL("./film-hint.json", import.meta.url), "utf8"));
   let asked = 0, byList = 0, byTmdb = 0, none = 0;
   for (const cid of Object.keys(official)) {
     for (const day of Object.keys(official[cid].schedules || {})) {
@@ -233,12 +235,13 @@ try {
         const old = prevIdent[key];
         // 管理員認定過這個片名（今年上映的那一部）：照那個編號，舊的認定不是同一部就重查
         const adm = known.identOf(base, thisYear, ["admin"]);
-        const admId = adm && !adm.nt ? adm.id : "";
+        const hint = adm ? null : hints[`${cid}|${key}`], admId = adm ? (adm.nt ? "" : adm.id) : (hint && hint.id) || "";
         if (old && old.v === 5 && (!admId || old.id === admId) && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 3：認不出來的也給一個整理過的片名那一版之後查的
         if (!TMDB_TOKEN) continue;
         try {
           asked++;
           const who = (admId ? await byAdmin(admId, base).catch(() => null) : null) || (await identify(base, m.runtime || 0));
+          if (who && hint && hint.y && who.id === hint.id) who.year = hint.y;
           if (!who) {
             // 認不出是哪一部：至少把片名整理乾淨（拿掉活動、節目名稱；後面接的英文片名也拿掉，除非是 Part Two 這種續集字樣）
             const sp = splits(base).find((x) => x.en && !/^(part|chapter|vol|episode|season)\b|^\d/i.test(x.en));
