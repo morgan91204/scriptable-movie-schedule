@@ -9481,7 +9481,7 @@ class App {
   async aboutView(): Promise<string> {
     return (
       <Page title="關於片刻" onBack={() => this.back()}>
-        <Section hint="場次來自場次通（twshowtimes.com）、開眼電影網和各影城官網，感謝場次通的整理。電影資料與評分來自 TMDB、IMDb、爛番茄，票房來自國家影視聽中心的開放資料。實際場次以影城公告為準。">
+        <Section hint="場次來自各影城官網、場次通（twshowtimes.com）和開眼電影網，感謝場次通的整理。電影資料與評分來自 TMDB、IMDb、爛番茄，票房來自國家影視聽中心的開放資料。實際場次以影城公告為準。">
           <Item icon="ℹ️" title="關於與資料來源" onTap={() => Safari.open(ABOUT_URL)} />
           <Item icon="🔒" title="隱私權政策" onTap={() => Safari.open(PRIVACY_URL)} />
           <Item icon="📃" title="服務條款" onTap={() => Safari.open(TERMS_URL)} />
@@ -9490,8 +9490,8 @@ class App {
         {/* TMDB 的使用規定：用到它的資料就要放它的標誌和這句聲明（標誌不可以比片刻自己的顯眼） */}
         <div class="tmdb-cr">
           <a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src={`${SITE_URL}/tmdb.svg`} alt="TMDB（The Movie Database）" width="98" height="13" /></a>
-          <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-          <p>本產品使用 TMDB 的 API，但並未經 TMDB 認可或認證。</p>
+          <p>This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+          <p>本產品使用 TMDB 和 TMDB 的 API，但並未經 TMDB 認可、認證或以其他方式核准。</p>
         </div>
       </Page>
     );
