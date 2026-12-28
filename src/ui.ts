@@ -1027,7 +1027,7 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pp{display:flex;align-items:center;gap:var(--gap-note);width:100%;padding:10px var(--inset);text-align:left;border-bottom:1px solid var(--line)}
 .pp:last-child{border-bottom:0}
 .pp-av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:var(--chip);color:var(--fg2);display:flex;align-items:center;justify-content:center;font-size:var(--t-body);font-weight:600}
-.pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%} /* TMDB 的人物照是直的 2:3、臉通常在上半部：圓形縮圖靠上裁（跟分享預覽圖一樣），頭頂不會被切掉 */
+.pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%} /* 平常用的是 TMDB 照臉裁好的正方形（personImg）；那張載不出來才換成直的整張照片，靠上裁 */
 .pp-av.big{width:64px;height:64px;font-size:24px}
 .pp-av i{font-style:normal}.pp-av img:not([style*="none"])+i{visibility:hidden} /* 影人頁：有照片就不先閃出名字的第一個字，載不到才顯示 */
 .pp-av img.wait{opacity:0;transition:opacity .18s ease-out}

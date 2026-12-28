@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-28k",
+    id: "2026-12-28l",
     date: "2026/12/28",
     items: [
       { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
@@ -19,6 +19,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "修正：有幾部片的「觀看預告」放到別部電影、影集或電玩的影片（例如《阿拉斯加之死》《單身動物園》《遮蔽的天空》），現在優先放台灣版的預告" },
       { kind: "better", text: "補上三百多部電影的海報，大多是歷年電影（例如《不可能的任務：致命清算 第一章》《旅鼠1:阿卡迪亞》《馬屁王》），其中很多部也補上了評分；之後沒有海報的片會更快補上" },
       { kind: "better", text: "已經可以查場次、還沒上映的片，有些電影頁只寫「即將上映」，現在會寫出上映日期，跟首頁一樣" },
+      { kind: "better", text: "影人的頭貼改成對準臉：以前很多人的臉偏低、下巴被切掉（例如春風、甄子丹）" },
       { kind: "better", text: "打開影人頁時，頭貼跟頁面一起出現，不會先閃出一個字才換成照片" },
     ],
   },

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.28-2056
+// @movie-schedule-app 電影行程 v2026.12.28-2128
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -195,6 +195,8 @@ var STREAM_ICON = {
   "LiTV": APP_ICON + "Purple211/v4/0b/03/ad/0b03add8-cc9d-10df-78d1-6547cd8148b7/LiTV_App_Icon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/100x100bb.jpg",
   "Hami Video": APP_ICON + "Purple211/v4/7c/bb/f0/7cbbf0e3-6ede-0a50-ca26-1c619fad8f72/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/100x100bb.jpg"
 };
+var FACE = "w235_and_h235_face";
+var FACE_ERR = `this.src.indexOf('${FACE}')>0?this.src=this.src.replace('${FACE}','w185'):this.style.display='none'`;
 var OS_CHOICES = [
   ["iPhone", [27, 26, 18, 17, 16].map((n) => `iOS ${n}`)],
   ["iPad", [27, 26, 18, 17, 16].map((n) => `iPadOS ${n}`)],
@@ -1344,8 +1346,10 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .pp{display:flex;align-items:center;gap:var(--gap-note);width:100%;padding:10px var(--inset);text-align:left;border-bottom:1px solid var(--line)}
 .pp:last-child{border-bottom:0}
 .pp-av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:var(--chip);color:var(--fg2);display:flex;align-items:center;justify-content:center;font-size:var(--t-body);font-weight:600}
-.pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%} /* TMDB 的人物照是直的 2:3、臉通常在上半部：圓形縮圖靠上裁（跟分享預覽圖一樣），頭頂不會被切掉 */
+.pp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%} /* 平常用的是 TMDB 照臉裁好的正方形（personImg）；那張載不出來才換成直的整張照片，靠上裁 */
 .pp-av.big{width:64px;height:64px;font-size:24px}
+.pp-av i{font-style:normal}.pp-av img:not([style*="none"])+i{visibility:hidden} /* 影人頁：有照片就不先閃出名字的第一個字，載不到才顯示 */
+.pp-av img.wait{opacity:0;transition:opacity .18s ease-out}
 .pp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pp-t b{font-size:var(--t-call);font-weight:600}.pp-t small{font-size:var(--t-foot);color:var(--fg2);line-height:1.4;white-space:pre-line}
 .pp-go{flex:1;min-width:0;display:flex;align-items:center;gap:var(--gap-note);text-align:left}
 .pp-c{flex:none;color:var(--fg3,var(--fg2));font-size:18px}
@@ -3804,7 +3808,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-28j",
+    id: "2026-12-28l",
     date: "2026/12/28",
     items: [
       { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
@@ -3818,7 +3822,9 @@ var CHANGELOG = [
       { kind: "better", text: "修正：老片只在某間戲院排了幾天（例如《阿拉斯加之死》），卻寫成「即將上映」。現在寫出下一次放映的日期（「1/22 有場次」）和是哪一年的片" },
       { kind: "better", text: "修正：有幾部片的「觀看預告」放到別部電影、影集或電玩的影片（例如《阿拉斯加之死》《單身動物園》《遮蔽的天空》），現在優先放台灣版的預告" },
       { kind: "better", text: "補上三百多部電影的海報，大多是歷年電影（例如《不可能的任務：致命清算 第一章》《旅鼠1:阿卡迪亞》《馬屁王》），其中很多部也補上了評分；之後沒有海報的片會更快補上" },
-      { kind: "better", text: "已經可以查場次、還沒上映的片，有些電影頁只寫「即將上映」，現在會寫出上映日期，跟首頁一樣" }
+      { kind: "better", text: "已經可以查場次、還沒上映的片，有些電影頁只寫「即將上映」，現在會寫出上映日期，跟首頁一樣" },
+      { kind: "better", text: "影人的頭貼改成對準臉：以前很多人的臉偏低、下巴被切掉（例如春風、甄子丹）" },
+      { kind: "better", text: "打開影人頁時，頭貼跟頁面一起出現，不會先閃出一個字才換成照片" }
     ]
   },
   {
