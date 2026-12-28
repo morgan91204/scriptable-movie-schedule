@@ -3554,6 +3554,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
       for (const c of await loadCinemas().catch(() => [] as Cinema[])) names[c.id] = c.name;
       const extraIds: Record<string, boolean> = {};
       for (const id of Object.keys(await extraSchedules().catch(() => ({} as Record<string, MultiDay>)))) extraIds[id] = true;
+      for (const id of Object.keys(chain)) if (id.indexOf("at-") === 0) extraIds[id] = true; // 開眼沒有場次、只有官網那份有的戲院（中壢光影）：一樣是場次通沒有的，不然那裡排的老片會被當成即將上映
       // 片名不同、但認定是同一部的（資料流程認出同一個 IMDb 編號，或管理員合併過）：不另外列一筆，場次併進那一部的電影頁
       const metaOf = (t: string) => meta && (meta.movies[normTitle(t)] || meta.movies[normTitle(baseTitle(t))]);
       const byId: Record<string, TwMovie> = {}, byCk: Record<string, TwMovie> = {};

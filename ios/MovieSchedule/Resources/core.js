@@ -4495,6 +4495,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         for (const c of await loadCinemas().catch(() => [])) names[c.id] = c.name;
         const extraIds = {};
         for (const id of Object.keys(await extraSchedules().catch(() => ({})))) extraIds[id] = true;
+        for (const id of Object.keys(chain)) if (id.indexOf("at-") === 0) extraIds[id] = true;
         const metaOf2 = (t) => meta && (meta.movies[normTitle(t)] || meta.movies[normTitle(baseTitle(t))]);
         const byId = {}, byCk = {};
         const bySame = {};
@@ -9022,7 +9023,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-1703",
+    version: "2026.12.28-1834",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
