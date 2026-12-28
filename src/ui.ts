@@ -98,7 +98,7 @@ html.boxed:has([data-still]):not(:has(input:focus,textarea:focus)) #root,html.bo
 .sm{margin-right:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:var(--r-md);font-style:normal;font-size:var(--t-cap);font-weight:700;letter-spacing:-.3px;line-height:1}
 .sm.s{font-size:9.5px}
 .sm-w{position:relative;display:block;width:32px;height:32px;margin-right:6px}
-.sm-w .sm{margin-right:0}.item .ico:has(>.sm,>.sm-w){width:32px;margin-right:2px}.item .ico>.sm,.item .ico>.sm-w{margin-right:0}.sm.st-none{background:var(--chip);color:var(--fg2)}
+.sm-w .sm{margin-right:0}.group:has(.ico>.sm,.ico>.sm-w) .item .ico{width:32px;margin-right:2px}.item .ico>.sm,.item .ico>.sm-w{margin-right:0}.sm.st-none{background:var(--chip);color:var(--fg2)}
 /* 有圖就不墊色塊（會從圓角邊透出來），加一圈細框：白底的圖示在白底上才看得出邊；圖載不到時 img 會被拿掉，色塊再出來 */
 .sm-w:has(img) .sm{visibility:hidden}.sm-w:has(img)::after{content:"";position:absolute;inset:0;border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--line);pointer-events:none}
 .sm-w img{position:absolute;inset:0;width:32px;height:32px;border-radius:var(--r-md);object-fit:cover}
