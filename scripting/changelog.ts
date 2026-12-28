@@ -4,6 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-29a",
+    date: "2026/12/29",
+    items: [
+      { kind: "better", text: "修正：收藏、待看的舊片，遇到同名的新片上映時會變成新片。現在分得出來" },
+      { kind: "better", text: "很窄的手機上，影城頁的片名自己一行，不再擠成好幾行" },
+    ],
+  },
+  {
     id: "2026-12-28o",
     date: "2026/12/28",
     items: [

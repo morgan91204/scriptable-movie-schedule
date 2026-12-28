@@ -4930,6 +4930,20 @@ export type FavTarget =
   | { kind: "box"; x: BoxOfficeItem }
   | { kind: "none" };
 export interface FavRow { fav: FavMovie; target: FavTarget; line: string; kind: FavTarget["kind"] }
+/** 收藏時記的編號，跟同名的這一筆（片名、上映日）現在認定的編號不同 */
+const idApart = (ix: FilmIndex, fav: FavMovie, title: string, release?: string | null): boolean => {
+  if (fav.fest || !/^tt\d+$/.test(fav.fid || "")) return false;
+  const r = filmIdIn(ix, title, release || undefined);
+  return !!r.src && /^tt\d+$/.test(r.fid) && r.fid !== fav.fid;
+};
+/** 收藏的其實是同名的另一部片：編號不同，而且查得到收藏的那個編號是差一年以上的那一部（歷年資料、片庫）。
+ *  只有編號不同、哪裡都查不到那個編號的，多半是當初認錯、後來更正過：照舊當同一部，收藏才不會突然變成「沒有場次」 */
+function favOther(ix: FilmIndex, fav: FavMovie, title: string, release?: string | null): boolean {
+  if (!idApart(ix, fav, title, release)) return false;
+  const y = Number(String(release || "").slice(0, 4)) || 0, cf = catalogHit(fav.title);
+  const far = (v: number) => !!v && !!y && Math.abs(v - y) > 1;
+  return (ix.by[communityKey(filmTitle(title))] || []).some((r) => r.fid === fav.fid && far(r.year)) || (!!cf && cf.id === fav.fid && far(cf.y));
+}
 /** 收藏清單：每部片現在的狀態（上映中幾間影城、幾號上映、哪個影展、已下檔）和該連到哪一頁。
  *  順序：有場次的在前，再來是即將上映、影展、已下檔；同一類裡後收藏的在前。
  *  影展片：影展還沒結束開影展頁；結束後有院線資料（即將上映、歷年票房）就開院線的頁面，不管當初是從哪一邊收藏的（使用者定的，2026-12） */
@@ -4947,7 +4961,8 @@ export async function favMovieRows(s: Settings, keepFest = false /* 指定了影
   ]);
   const today = todayTPE();
   // 收藏時記了電影編號的：先找「現在認定成同一個編號」的那一部（改了片名、或有同名的別部片時才不會開錯）；找不到才照舊用片名
-  const ix = favs.some((f) => !f.fest && /^tt\d+$/.test(f.fid || "")) ? await Promise.race([loadFilmIndex().then((r) => r.ix), delay(1500).then(() => null)]).catch(() => null) : null;
+  const known = favs.some((f) => !f.fest && /^tt\d+$/.test(f.fid || "")) ? await Promise.race([loadFilmIndex(), delay(1500).then(() => null)]).catch(() => null) : null;
+  const ix = known ? known.ix : null, allYears = known ? known.years : [];
   const byFid = <T,>(list: T[], fav: FavMovie, title: (x: T) => string, release: (x: T) => string | undefined): T | undefined => {
     if (!ix || fav.fest || !/^tt\d+$/.test(fav.fid || "")) return undefined;
     return list.find((x) => { const r = filmIdIn(ix, title(x), release(x)); return !!r.src && r.fid === fav.fid; });
@@ -4985,14 +5000,20 @@ export async function favMovieRows(s: Settings, keepFest = false /* 指定了影
     if (cf.id && x.tt) return cf.id === x.tt;
     return !(x.y && cf.y && Math.abs(x.y - cf.y) > 1); // 開眼那一筆不知道首映年：照舊當同一部
   };
+  // 有場次的、票房排行上的也一樣：同名而編號不同，先問片庫收藏的是哪一部，再照 favOther 分
+  const named = (fav: FavMovie) => movies.find((x) => communityKey(x.title) === fav.key);
+  if (ix) await catalogKnow(favs.filter((f) => { const x = named(f); return !!x && idApart(ix, f, x.title, x.release); }).map((f) => f.title)).catch(() => undefined);
+  const other = (fav: FavMovie, title: string, release?: string | null) => !!ix && favOther(ix, fav, title, release);
   const rows = favs.map((fav): FavRow => {
-    const m = byFid(movies, fav, (x) => x.title, (x) => x.release || undefined) || movies.find((x) => communityKey(x.title) === fav.key) || (plainOf(fav) ? movies.find((x) => favPart(x.title).plain === plainOf(fav) && isMono(x.title) === isMono(fav.title)) : undefined);
+    const hit = named(fav), taken = !!hit && other(fav, hit.title, hit.release); // taken＝同名的新片正在上映，收藏的是以前那一部
+    const m = byFid(movies, fav, (x) => x.title, (x) => x.release || undefined) || (taken ? undefined : hit) || (plainOf(fav) ? movies.find((x) => favPart(x.title).plain === plainOf(fav) && isMono(x.title) === isMono(fav.title)) : undefined);
     if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : nextShow(m) || (m.noShowToday ? "上映中｜今天無場次" : "上映中"), m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
     const fk = festOf(fav);
     if (fk && !isPast(fav, fk)) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
     const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today && soonSame(fav, x)) || (plainOf(fav) ? upcoming.find((x) => communityKey(x.title) === plainOf(fav) && x.release > today) : undefined);
     if (u) return { fav, kind: "soon", target: { kind: "soon", u }, line: `${mdY(u.release)} ${u.approx ? "當週" : ""}上映｜尚未開放場次` };
-    const x = (box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || undefined) || box.list.find((b) => communityKey(b.name) === fav.key && (!fk || festHits(b.name, b.release || undefined).length > 0)) || null : null)
+    const x = (box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || undefined) || box.list.find((b) => communityKey(b.name) === fav.key && !other(fav, b.name, b.release) && (!fk || festHits(b.name, b.release || undefined).length > 0)) || null : null)
+      || (taken ? byFid(allYears, fav, (b) => b.name, (b) => b.release || undefined) || null : null)
       || (fk ? byFid(oldBox, fav, (b) => b.name, (b) => b.release || undefined) || oldBox.find((b) => communityKey(b.name) === fav.key && festHits(b.name, b.release || undefined).length > 0) || null : null);
     if (x) return { fav, kind: "box", target: { kind: "box", x }, line: `目前沒有場次｜累計票房 ${money(x.total)}` };
     if (fk) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
@@ -5026,8 +5047,9 @@ export function favSnapSet(sig: string, rows: FavSnap[]): void {
 export async function favMovieBox(fav: FavMovie): Promise<BoxOfficeItem | null> {
   const b = await loadBoxOfficeFull().catch(() => null);
   if (!b || !b.years) return null;
+  const ix = !fav.fest && /^tt\d+$/.test(fav.fid || "") ? await loadFilmIndex().then((r) => r.ix).catch(() => null) : null;
   for (const y of Object.keys(b.years).sort().reverse()) {
-    const x = b.years[y].find((i) => communityKey(i.name) === fav.key);
+    const x = b.years[y].find((i) => communityKey(i.name) === fav.key && !(ix && favOther(ix, fav, i.name, i.release)));
     if (x) return x;
   }
   return null;
