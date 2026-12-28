@@ -17,7 +17,7 @@ import {
   todayTPE, nowHM, addDays, isLate, dateLabel, tpeDate, fmt, fmtShow, byShowtime, loadWeekFilms, loadUpcoming, hotFilms, type WeekFilm,
   runtimeOver, runtimeLabel, identOverOf, comboOf, comboIs, comboRow, comboTitle, comboTodo, combosAdmin, noteCombo, type ComboPart, tmdbOfImdb, tmdbRuntimeOf, type ReportMore, ratingShort, twMovieUrl, tmdbMovieUrl, loadSettings, saveSettings, settingsStored, setSettingsSavedHook, syncPick, syncApply, syncMerge, loadCinemas, datesOf, moviesOf, loadMovies, movieDay, communityKey, globalSearch, issuerRecent, favSnapGet, favSnapSet, boxRunRows, boxRunsName, loadIntro, rerunDataReady, SITE_URL, fidKnown, dataKey, dataReady, expireShowtimes, pullRefresh, noteCinemaCount, TW,
   FORMATS, formatsOf, filterVersions, filterVersionsAny, movieRows, movieDays, nearest, kmLabel, WINDOWS, findShowtimes, findShowtimesMulti, multiLabel, multiDetail, groupByMovie, fillMovieDay, movieDayFilled, chainWait, movieCinemaVersions, showDay, lateIsTonight, showOver, lastNight, nightShort, nightLong, showWhen, shareText,
-  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
+  feedbackMore, FEEDBACK_MORE, replyFeedback, osDetect, osLabel, osMatch, OS_CHOICES, oldFilm, boxDay, boxDayLabel, boxRunTag, boxStatusNote, statusText, PersonNow, festivalFind, loadFestLog, festLogReady, festHits, festYearFilm, FestHit, loadAbroad, abroadReady, abroadHits, abroadLine, AbroadHit, TwFilm, socialCall, sameMovieKey, favUniq, type FavLike, favApart, favDrop, favFill, favJoin, favNamed, favRelease, favSure, favTwin, filmIndexReady, favSame, isMono, origTitle, monoTwin, audioTwin, isAudio, twInfo, deviceId, nowTag, nextShow, hallOf, seatTidy, seatList, seatParse, seatWithHall, tidyLabel, labelEvent, dayHasEvent, searchCinemas, placeLabel, locOf, locBody, locText, viewingsOf, notePlain, noteHasContact, noteTidy, NOTE_LINES, Viewing, editNote, withLabel, imdbSearch, ImdbHit, metaPatchIdent, sourceRelease, STREAMS, STREAM_MARK, STREAM_ICON, POST_IMGS, dropNotesCache, forgetNotes, GIFT_KINDS, GIFT_SIZES, GIFT_SIZE_CUSTOM, giftSizeLabel, GIFT_HALLS, giftKind, giftLabel, giftImg, giftMine, fidsFor, filmRelated, type Related, type RelFilm, rateShown, searchPeople, useFavPing, useOpenPing, useAppFirst, useWebPing, canLive, useVerPing, useFullPing, feedbackLog, feedbackTime, boxMainCountry, boxMainIssuer, boxIssuers, loadFilmIndex, peopleRest, peopleAllLoaded, peopleNowSoon, type FavPerson, peopleSearched, personNameKey, festCreditLines, type CreditPerson, personPage, personPoster, personFind, personImg, FACE_ERR, faceWhole, roleText, ROLE_NAMES, moviePeople, aboutWith, introNow, introLangName, type AboutIn, type PersonHit, type PersonFilm, type AboutOut, giftWall, giftWallInfo, cardImgOk, tmdbPosterPage, WALL_LANGS, wallLang, filmImdbId, bonusFor, bonusPosts, isoWeek, REGIONS, tmdbTest, movieExtras, moviePoster, movieRuntime, posterSrc, cachePoster, prefetchPosters, movieLines, releaseLabel, releaseOf, boxOfficeLines, boxOfficeNote, boxOfficeBy, boxOfficeTitle, boxOfficeFooter, boxCountries, boxByCountry, boxInfo, boxInfoRows, boxCountryText, BOX_COUNTRY_NOTE, boxCountryTag, boxCountriesPicked, loadMovieBoard, loadSoonBoard, notifyPrefs, notifyPayload, notifyEndScope, notifyEndPick, notifyQuiet, NOTIFY_PRE_STEPS, NOTIFY_KINDS, boxStatus, STATUS_LABEL, boxInfoBy, isFavMovie, toggleFavMovie, isWatch, toggleWatch, onEntryWrite, WATCH_MAX, favMovieRows, favMovieBox, soonGroups, boxSorts, boxYears, boxYearsPicked, boxMatcher, posterLight, BOX_PAGE, foregroundTask, communityStats, communityCached, communityVote, communityTags, agoLabel, social, signedIn, profileInk, PROFILE_EMOJI, WATCH_HOW, howLabel, profileSkipped, setProfileSkipped, setAccount, setSiteBase, setNotesViaSite, adoptRatings, forgetMyVotes, noteMax, profileColor, seenLabel, PROFILE_COLORS, sendFeedback, feedbackNewNow, feedbackHere, loadMyFeedback, feedbackSent, feedbackUnread, feedbackMarkSeen, feedbackCat, FEEDBACK_CATS, FEEDBACK_STATUS, FEEDBACK_MAX, loadNotes, notesCached, addNote, deleteNote, spoilNote, voteNote, noteHot, NOTE_FOLD_AT, reportNote, noteLooksSpoiler, noteDate, NOTE_MAX, NOTE_PLACEHOLDER, NOTE_RULES, REPORT_REASONS, reviewTagsToggle, REVIEW_TAGS, reviewTagsFull, REVIEW_TAGS_NOTE, reviewTagLabel, topReviewTags, loadBoxOffice, loadBoxOfficeFull, loadBoxOfficeWeeks, boxWeekOptions, boxWeekPicked, money, matchBoxOffice, boxOfficeLabel, mapsUrl, MAPS_LABEL, TMDB_LINKS, extractTmdbKey, cinemaApp, bookingUrl, checkLatest, ABOUT_URL, PRIVACY_URL, TERMS_URL, ADS_NOTE, loadFestivals, festivalsPeek, loadTheme, themeHas, festivalsReady, festivalNote, festivalDates, festivalDay, festivalLines, festivalFilmSessions, festivalPlace, festivalCinema, festivalDefaultDate, festivalStateLabel, festivalState, festivalFooter, linkMovies, nowGroupLine, nowFilter, festivalPick, movieAbout, festivalSearch, festivalSearchLines, festivalTrailer, festivalYears, festivalsAny, festivalFilmOf, festPoster, isFestStill, overApplies, overWriteKey, useEvent, tmdbTier, tmdbFew, filmStreams, cinemaSourceWarn, loadNotice, type SiteNotice, festivalGroups, festivalChipNote, festivalStatusLine, festivalPeriod, movieRatings, movieGenres, genreNames, GENRES, GENRE_INTERACTIVE, genreFirst, GENRE_LIST, auditIdents, auditRatedKeys, auditMoves, noteMove, showtimesStaleNote, filmRuntime, yearCardYear, DATA_FLOWS, loadDataStatus, clockLabel, dataFlowHealth, showtimesUpdated, agoLabel as agoOf, filmHint, catalogFind, catalogOpen, catalogPeek, twFilmOfImdb, catalogKnow, catalogHit, type CatalogFilm, type CatalogCandidate, reportGenres, GENRE_NONE, posterOver, posterGiven, movieAboutOver, officialAbout, officialAboutFor, officialCinemasFor, looseSameFilm, type IdentOver, findGenreCandidates, findGenreCandidatesFor, noteGenreOver, baseTitle, type GenreCandidate, ratingTier, tomatoTier, popcornTier, popcornCount, addWatchPlan, duePlans, openPlans, planWhen, type WatchPlan, calEventTitle, enOf, loadSeats, seatTips, seatRowLabel, type SeatData, loadMacStatus, MAC_STATE, type MacStatus, type MacRow,
 } from "./core";
 import { PRE_LABEL, inviteHeld, inviteHold, INVITE_CODE, mdY, twDayOfTmdb, forceUpcoming } from "./core";
 import { SHOW_KINDS, showKindOf, showKindName, showId, showMark, reportShows, noteShows, type ShowId } from "./core";
@@ -70,7 +70,7 @@ const NOTES_PER_FILM = 5; // 一部片一個人最多發幾則貼文（評分伺
 type FavPubKind = "m" | "c" | "i" | "p";
 type FavPubOn = Partial<Record<FavPubKind, boolean>>;
 /** 伺服器回的別人（或自己）開放的收藏 */
-type FavPubData = { m?: { k: string; t: string; p?: string }[]; c?: { id: string; n: string }[]; i?: string[]; p?: { id: number; n: string; img?: string }[] };
+type FavPubData = { m?: { k: string; t: string; p?: string; y?: number; i?: string /* 同名的兩部都收了才有：哪一年、電影編號 */ }[]; c?: { id: string; n: string }[]; i?: string[]; p?: { id: number; n: string; img?: string }[] };
 /** 沒登入的個人頁：登入後能做的事（圖示、標題、一句說明） */
 const ME_PERKS: [string, string, string][] = [
   ["notebook-pen", "記錄看過的片", "分數、貼文、哪天在哪看、跟誰一起看"],
@@ -913,11 +913,11 @@ class App {
     };
   }
   /** 「最符合」那一塊：名稱跟搜尋字完全一樣的，不分類別放在最上面；每一列標出它是哪一類。heart = 收藏電影頁用的愛心 */
-  bestRows(hits: GlobalHits, heart?: (title: string, extra?: { en?: string; poster?: string; fest?: FavMovie["fest"] }) => { label: string; hint?: string; onTap: () => void }): string[] {
+  bestRows(hits: GlobalHits, heart?: (title: string, extra?: Partial<FavMovie> & { release?: string }) => { label: string; hint?: string; onTap: () => void }): string[] {
     return hits.best.map((b) => {
       if (b.kind === "cinema") return heart ? "" : <Item icon="🎦" title={b.c.name} subtitle={`影城｜${b.c.city} ${b.c.district}`} onTap={() => this.go(() => this.cinemaView(b.c), `讀取 ${b.c.name} 的場次…`)} />;
-      if (b.kind === "now") return <Item title={b.m.title} subtitle={["現正上映", movieLines(b.m)[0]].filter(Boolean).join("｜")} tag={nowTag(b.m)} onTap={() => this.go(() => this.movieView(b.m, ""), `讀取《${b.m.title}》的放映影城…`)} action={heart ? heart(b.m.title, { en: b.m.en }) : undefined} />;
-      if (b.kind === "soon") { const e = b.e; return <Item title={e.title} subtitle={["即將上映", e.lines[0]].filter(Boolean).join("｜")} onTap={e.m ? () => this.go(() => this.movieView(e.m!, ""), `讀取《${e.title}》的放映影城…`) : e.u ? () => this.go(() => this.soonMovieView(e.u!), `讀取《${e.title}》…`) : undefined} action={heart ? heart(e.title, { en: e.m ? e.m.en : e.u ? e.u.en : "", poster: e.u ? e.u.poster : undefined }) : undefined} />; }
+      if (b.kind === "now") return <Item title={b.m.title} subtitle={["現正上映", movieLines(b.m)[0]].filter(Boolean).join("｜")} tag={nowTag(b.m)} onTap={() => this.go(() => this.movieView(b.m, ""), `讀取《${b.m.title}》的放映影城…`)} action={heart ? heart(b.m.title, { en: b.m.en, release: b.m.release || "" }) : undefined} />;
+      if (b.kind === "soon") { const e = b.e; return <Item title={e.title} subtitle={["即將上映", e.lines[0]].filter(Boolean).join("｜")} onTap={e.m ? () => this.go(() => this.movieView(e.m!, ""), `讀取《${e.title}》的放映影城…`) : e.u ? () => this.go(() => this.soonMovieView(e.u!), `讀取《${e.title}》…`) : undefined} action={heart ? heart(e.title, { en: e.m ? e.m.en : e.u ? e.u.en : "", poster: e.u ? e.u.poster : undefined, release: (e.m ? e.m.release : e.u ? e.u.release : "") || "" }) : undefined} />; }
       if (b.kind === "year") { const x = b.x; return <Item title={x.name} subtitle={[boxRunTag(x), boxDayLabel(x), `票房 ${money(x.total)}`].filter(Boolean).join("｜")} tag={{ text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }} onTap={() => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`)} action={heart ? heart(x.name) : undefined} />; }
       return <Item title={b.film.title} subtitle={`影展｜${b.f.start.slice(0, 4)} ${b.f.name}`} onTap={() => this.go(() => this.festivalFilmView(b.f, b.film))} action={heart ? heart(b.film.title, { poster: b.film.poster, fest: { id: b.f.id, film: b.film.id, name: b.f.name } }) : undefined} />;
     }).filter(Boolean);
@@ -986,31 +986,33 @@ class App {
       if (t.kind === "soon") return t.u.poster ? posterGiven(t.u.title, t.u.poster) : moviePoster(t.u.title);
       if (t.kind === "fest") return festPoster(r.fav.title, t.film.poster || r.fav.poster || "");
       if (t.kind === "box") return posterLight(t.x.name, t.x.release).then((u) => u || r.fav.poster || "");
-      return moviePoster(r.fav.title).then((u) => u || r.fav.poster || ""); // 查得到現在的海報就用現在的（跟電影頁同一張）；查不到才用收藏時記下的
+      return moviePoster(r.fav.title, undefined, undefined, favRelease(r.fav)).then((u) => u || r.fav.poster || ""); // 查得到現在的海報就用現在的（跟電影頁同一張）；查不到才用收藏時記下的
     },
   };
   /** 只有收藏那一筆、沒有整理成 FavRow 的地方（通知、從收藏挑）：一樣先用電影頁現在那一張，查不到才用收藏時記下的 */
-  favPosterJob = (f: FavMovie) => () => (f.fest ? festPoster(f.title, f.poster || "") : moviePoster(f.title).then((u) => u || f.poster || ""));
+  favPosterJob = (f: FavMovie) => () => (f.fest ? festPoster(f.title, f.poster || "") : moviePoster(f.title, undefined, undefined, favRelease(f)).then((u) => u || f.poster || ""));
   favRowsMemo: { sig: string; at: number; job: Promise<FavRow[]> } | null = null;
-  /** 收藏了哪些片（片名鍵＋影展）：清單有增減，這串字就不一樣 */
-  favSig(): string { return (this.settings.favMovies || []).map((f) => f.key + (f.fest ? "@" + f.fest.id : "")).join(","); }
+  /** 收藏了哪些片（片名鍵＋影展＋編號）：清單有增減，這串字就不一樣 */
+  favSig(): string { return (this.settings.favMovies || []).map((f) => f.key + (f.fest ? "@" + f.fest.id : f.fid ? "#" + f.fid : "")).join(","); }
   /** 收藏的每部片現在的狀態：同一份收藏清單 5 分鐘內只查一次（首頁展開、返回、收藏電影頁都共用） */
   favRowsJob(): Promise<FavRow[]> {
     const sig = this.favSig();
     const m = this.favRowsMemo;
     if (m && m.sig === sig && Date.now() - m.at < 5 * 60e3) return m.job;
-    const job = favMovieRows(this.settings).catch(() => [] as FavRow[]);
+    const job = favMovieRows(this.settings).catch(() => [] as FavRow[]).then((r) => { this.favYears(); return r; });
     this.favRowsMemo = { sig, at: Date.now(), job };
     return job;
   }
+  /** 索引讀好了：舊的收藏補上出品年，有補到就讓通知伺服器也知道 */
+  favYears(): void { if (favFill(this.settings)) this.pushSync(); }
   watchRowsMemo: { sig: string; at: number; job: Promise<FavRow[]> } | null = null;
   /** 待看的每部片現在的狀態（跟收藏電影同一套判斷），同一份清單 5 分鐘內只查一次 */
   watchRowsJob(): Promise<FavRow[]> {
     const list = this.settings.watch || [];
-    const sig = list.map((f) => f.key + (f.fest ? "@" + f.fest.id : "")).join(",");
+    const sig = list.map((f) => f.key + (f.fest ? "@" + f.fest.id : f.fid ? "#" + f.fid : "")).join(",");
     const m = this.watchRowsMemo;
     if (m && m.sig === sig && Date.now() - m.at < 5 * 60e3) return m.job;
-    const job = list.length ? favMovieRows({ ...this.settings, favMovies: list.slice() }).catch(() => [] as FavRow[]) : Promise.resolve([] as FavRow[]);
+    const job = list.length ? favMovieRows({ ...this.settings, favMovies: list.slice() }).catch(() => [] as FavRow[]).then((r) => { this.favYears(); return r; }) : Promise.resolve([] as FavRow[]);
     this.watchRowsMemo = { sig, at: Date.now(), job };
     return job;
   }
@@ -1027,7 +1029,7 @@ class App {
   /** 每一組可以收合；超過 6 部的先列 5 部（每次進來都是這樣，使用者定的） */
   async watchBody(tools: ReturnType<App["showAllOf"]>): Promise<string> {
     const list = this.settings.watch || [];
-    const favN = (this.settings.favMovies || []).filter((f) => !isWatch(this.settings, f.title)).length;
+    const favN = (this.settings.favMovies || []).filter((f) => !isWatch(this.settings, f)).length;
     // 原本的收藏不搬過來：有收藏的人第一次來，提醒可以從收藏挑（關掉或挑過就不再出現）
     const fromFav = favN && !this.settings.watchFromFav ? (
       <div class="nb">
@@ -1090,7 +1092,8 @@ class App {
     const shown = (g: { id: string; rows: FavRow[] }) => g.rows.slice(0, tools.shut(g.id) ? 0 : cut(g.rows.length) ? tools.lim(g.id) : undefined);
     const thumb = await this.listThumbs(list0.reduce((l, g) => l.concat(shown(g)), [] as FavRow[]).map((r) => ({ key: "watch|" + r.fav.key, job: this.posterJobOf.fav(r) })), 200);
     const drop = (r: FavRow) => ({ label: "🔖", hint: "從待看拿掉", onTap: () => { const old = (this.settings.watch || []).slice(); toggleWatch(this.settings, r.fav); saveSettings(this.settings); this.pushSync();
-      this.ui.toastAct(`「${r.fav.title}」已從待看拿掉`, "復原", () => { this.watchBack(old); }); } });
+      const tw = favTwin(old, r.fav); this.ui.toastAct(`「${r.fav.title}」${tw ? `（${tw}）` : ""}已從待看拿掉`, "復原", () => { this.watchBack(old); }); } });
+    const twin = (r: FavRow) => favTwin(this.settings.watch, r.fav); // 同名的兩部都在：前面多寫哪一年的片
     if (got.length > 1) this.pickTip();
     return (
       <>
@@ -1105,7 +1108,7 @@ class App {
         {list0.map((g) => (
           <Section hint={g.id === "other" && !on && !tools.shut(g.id) ? "點右邊的電視查哪裡可以線上看；不想看了到電影頁按書籤拿掉。" : ""}>
             {tools.head(g.id, `${g.title}（${g.rows.length}）`)}
-            {shown(g).map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={!on ? r.line : g.id === "other" ? why(r) : undefined} segs={on && g.id !== "other" ? [why(r), ...r.line.split("｜")].filter(Boolean) : undefined} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title, undefined, r.fav.fid) } : drop(r)} />)}
+            {shown(g).map((r) => <Item thumb={thumb("watch|" + r.fav.key)} title={r.fav.title} subtitle={!on ? [twin(r), r.line].filter(Boolean).join("｜") : g.id === "other" ? [twin(r), why(r)].filter(Boolean).join("｜") : undefined} segs={on && g.id !== "other" ? [twin(r), why(r), ...r.line.split("｜")].filter(Boolean) : undefined} onTap={() => this.openFavRow(r)} action={g.id === "other" ? { label: "📺", hint: "查哪裡可以線上看", onTap: () => this.openStream(r.fav.title, undefined, r.fav.fid) } : drop(r)} />)}
             {cut(g.rows.length) ? tools.more(g.id, g.rows.length, "部") : null}
           </Section>
         ))}
@@ -1288,25 +1291,25 @@ class App {
     const favs = this.settings.favMovies || [];
     const thumb = await this.listThumbs(favs.map((f) => ({ key: "ff|" + f.key, job: this.favPosterJob(f) })), 200);
     // 先勾、按右上角「加入」才寫進待看清單（勾的是草稿，返回時有改過先問）
-    if (!this.watchPick) this.watchPick = new Set(favs.filter((f) => isWatch(this.settings, f.title)).map((f) => f.title));
+    if (!this.watchPick) this.watchPick = new Set(favs.filter((f) => isWatch(this.settings, f)).map((f) => f.key));
     const pick = this.watchPick;
-    const add = favs.filter((f) => pick.has(f.title) && !isWatch(this.settings, f.title)), drop = favs.filter((f) => !pick.has(f.title) && isWatch(this.settings, f.title));
+    const add = favs.filter((f) => pick.has(f.key) && !isWatch(this.settings, f)), drop = favs.filter((f) => !pick.has(f.key) && isWatch(this.settings, f));
     const dirty = add.length + drop.length > 0;
     const done = () => { this.watchPick = null; this.back(); };
     const save = async () => {
       if (!dirty) { done(); return; }
-      for (const f of [...add, ...drop]) toggleWatch(this.settings, f);
+      for (const f of [...add, ...drop]) if (isWatch(this.settings, f) !== pick.has(f.key)) toggleWatch(this.settings, f); // 同一部收了兩種片名的，第二筆不可以又切回去
       saveSettings(this.settings); this.pushSync(); done();
       await this.ui.toast("待看清單：" + [add.length ? `加入 ${add.length} 部` : "", drop.length ? `拿掉 ${drop.length} 部` : ""].filter(Boolean).join("・"));
     };
-    this.holdFor(() => this.watchPick === pick && favs.some((f) => pick.has(f.title) !== isWatch(this.settings, f.title)));
+    this.holdFor(() => this.watchPick === pick && favs.some((f) => pick.has(f.key) !== isWatch(this.settings, f)));
     const leave = () => { if (dirty) { this.leaveAsk = "watchfav"; return; } done(); };
     const label = add.length && !drop.length ? `加入${add.length > 1 ? ` ${add.length} 部` : ""}` : "完成";
     return (
       <Page noTabs ask={!!dirty} title="從收藏挑" subtitle={`收藏電影 ${favs.length} 部${dirty ? `・加入 ${add.length}・拿掉 ${drop.length}` : ""}`} onBack={leave} right={<button class={"bar-save" + (dirty ? "" : " off")} onTap={save}>{label}</button>}>
         {this.leaveDlg("watchfav", { title: "要更新待看清單嗎？", text: "現在離開的話，這次勾的片不會加進待看清單。", ok: "更新", onOk: save, no: "不用了", onNo: done, stay: "繼續挑" })}
         <Section hint="勾好按右上角的按鈕，勾起來的片會加進待看清單；收藏不會動。">
-          {favs.map((f) => <Item check={pick.has(f.title)} chevron={false} thumb={thumb("ff|" + f.key)} title={f.title} subtitle={isWatch(this.settings, f.title) ? "已經在待看清單" : undefined} onTap={() => { if (pick.has(f.title)) pick.delete(f.title); else pick.add(f.title); }} />)}
+          {favs.map((f) => <Item check={pick.has(f.key)} chevron={false} thumb={thumb("ff|" + f.key)} title={f.title} subtitle={[favTwin(favs, f), isWatch(this.settings, f) ? "已經在待看清單" : ""].filter(Boolean).join("｜") || undefined} onTap={() => { if (pick.has(f.key)) pick.delete(f.key); else pick.add(f.key); }} />)}
         </Section>
       </Page>
     );
@@ -1344,12 +1347,12 @@ class App {
     const favs = this.settings.favMovies || [];
     const q = this.favQuery.trim();
     // 待看清單頁共用這一頁的搜尋：右邊那顆換成「＋ 待看／✓ 待看」
-    const heart = mode === "watch" ? (title: string, extra?: { en?: string; poster?: string; fest?: FavMovie["fest"] }) => {
-      const on = isWatch(this.settings, title);
-      return { label: on ? "🔖" : "📑", hint: on ? "從待看拿掉" : "加入待看", onTap: () => { toggleWatch(this.settings, { title, ...(extra || {}) }); saveSettings(this.settings); this.pushSync(); } };
-    } : (title: string, extra?: { en?: string; poster?: string; fest?: FavMovie["fest"] }) => {
-      const on = isFavMovie(this.settings, title);
-      return { label: on ? "♥" : "♡", hint: on ? "取消收藏" : "收藏這部電影", onTap: () => { toggleFavMovie(this.settings, { title, ...(extra || {}) }); saveSettings(this.settings); this.pushSync(); } };
+    const heart = mode === "watch" ? (title: string, extra?: Partial<FavMovie> & { release?: string }) => {
+      const m = { title, ...(extra || {}) }, on = isWatch(this.settings, m);
+      return { label: on ? "🔖" : "📑", hint: on ? "從待看拿掉" : "加入待看", onTap: () => { toggleWatch(this.settings, m); saveSettings(this.settings); this.pushSync(); } };
+    } : (title: string, extra?: Partial<FavMovie> & { release?: string }) => {
+      const m = { title, ...(extra || {}) }, on = isFavMovie(this.settings, m);
+      return { label: on ? "♥" : "♡", hint: on ? "取消收藏" : "收藏這部電影", onTap: () => { toggleFavMovie(this.settings, m); saveSettings(this.settings); this.pushSync(); } };
     };
     const MAX = 20; // 每一組先列 20 部，其餘點「顯示全部」展開
     const list = mode === "watch" && !q; // 待看清單本身：每組先列 5 部；換了篩選就恢復原狀
@@ -1376,21 +1379,21 @@ class App {
           {hits.now.length ? (
             <Section>
               {head("now", `現正上映（${hits.now.length}）`)}
-              {hits.now.slice(0, lim("now")).map((m) => <Item thumb={thumb("now|" + m.slug)} title={m.title} subtitle={movieLines(m).filter(Boolean).join("\n")} tag={nowTag(m)} onTap={() => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`)} action={heart(m.title, { en: m.en })} />)}
+              {hits.now.slice(0, lim("now")).map((m) => <Item thumb={thumb("now|" + m.slug)} title={m.title} subtitle={movieLines(m).filter(Boolean).join("\n")} tag={nowTag(m)} onTap={() => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`)} action={heart(m.title, { en: m.en, release: m.release || "" })} />)}
               {more("now", hits.now.length, "部")}
             </Section>
           ) : null}
           {hits.soon.length ? (
             <Section>
               {head("soon", `即將上映（${hits.soon.length}）`)}
-              {hits.soon.slice(0, lim("soon")).map((e) => <Item thumb={thumb("soon|" + e.key)} title={e.title} subtitle={e.lines.filter(Boolean).join("\n")} onTap={e.m ? () => this.go(() => this.movieView(e.m!, ""), `讀取《${e.title}》的放映影城…`) : e.u ? () => this.go(() => this.soonMovieView(e.u!), `讀取《${e.title}》…`) : undefined} action={heart(e.title, { en: e.m ? e.m.en : e.u ? e.u.en : "", poster: e.u ? e.u.poster : undefined })} />)}
+              {hits.soon.slice(0, lim("soon")).map((e) => <Item thumb={thumb("soon|" + e.key)} title={e.title} subtitle={e.lines.filter(Boolean).join("\n")} onTap={e.m ? () => this.go(() => this.movieView(e.m!, ""), `讀取《${e.title}》的放映影城…`) : e.u ? () => this.go(() => this.soonMovieView(e.u!), `讀取《${e.title}》…`) : undefined} action={heart(e.title, { en: e.m ? e.m.en : e.u ? e.u.en : "", poster: e.u ? e.u.poster : undefined, release: (e.m ? e.m.release : e.u ? e.u.release : "") || "" })} />)}
               {more("soon", hits.soon.length, "部")}
             </Section>
           ) : null}
           {hits.year.length ? (
             <Section>
               {head("year", `已下檔（${hits.year.length}）`)}
-              {hits.year.slice(0, lim("year")).map((x) => <Item thumb={thumb("year|" + x.name + "|" + x.release)} title={x.name} subtitle={[boxRunTag(x), boxDayLabel(x), `票房 ${money(x.total)}`].filter(Boolean).join("｜")} tag={{ text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }} onTap={() => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`)} action={heart(x.name)} />)}
+              {hits.year.slice(0, lim("year")).map((x) => <Item thumb={thumb("year|" + x.name + "|" + x.release)} title={x.name} subtitle={[boxRunTag(x), boxDayLabel(x), `票房 ${money(x.total)}`].filter(Boolean).join("｜")} tag={{ text: STATUS_LABEL[boxStatus(x)], tone: boxStatus(x) }} onTap={() => this.go(() => this.boxMovieView(x), `讀取《${x.name}》…`)} action={heart(x.name, { release: x.release || "" })} />)}
               {more("year", hits.year.length, "部")}
             </Section>
           ) : null}
@@ -1417,10 +1420,10 @@ class App {
       body = (
         <>
           <Section title={`已收藏（${favs.length}）`} hint={favs.length ? "點片名進那部片的頁面；點 ♥ 取消收藏。下檔的片也會留在這裡。" : "還沒有收藏。用上面的搜尋找電影，或在下面的清單點 ♡。"}>
-            {rows.map((r) => <Item thumb={thumb("fav|" + r.fav.key)} title={r.fav.title} subtitle={r.line} onTap={() => this.openFavRow(r)} action={heart(r.fav.title)} />)}
+            {rows.map((r) => <Item thumb={thumb("fav|" + r.fav.key)} title={r.fav.title} subtitle={[favTwin(favs, r.fav), r.line].filter(Boolean).join("｜")} onTap={() => this.openFavRow(r)} action={heart(r.fav.title, r.fav)} />)}
           </Section>
           <Section title={`現正上映（${movies.length}）`} hint="已下檔的片、即將上映的片、影展片，用上面的搜尋找。">
-            {movies.slice(0, 40).map((m) => <Item thumb={thumb("now|" + m.slug)} title={m.title} subtitle={movieLines(m)[0]} onTap={() => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`)} action={heart(m.title, { en: m.en })} />)}
+            {movies.slice(0, 40).map((m) => <Item thumb={thumb("now|" + m.slug)} title={m.title} subtitle={movieLines(m)[0]} onTap={() => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`)} action={heart(m.title, { en: m.en, release: m.release || "" })} />)}
           </Section>
         </>
       );
@@ -1705,16 +1708,17 @@ class App {
     );
   }
   /** 首頁「我的收藏」的一部電影：海報、片名、現在的狀態（樣子跟上面那一排海報一樣） */
-  favCard(title: string, line: string, thumb: { src: string; url?: string; pending?: boolean } | undefined, open: () => unknown): string {
+  favCard(title: string, line: string, thumb: { src: string; url?: string; pending?: boolean } | undefined, open: () => unknown, twin = "" /* 同名的兩部都收了：哪一年的片 */): string {
     const st = favShort(line);
     return (
-      <button class="hwk-c" aria-label={st ? `${title}，${st}` : title} onTap={open}>
+      <button class="hwk-c" aria-label={[title, twin, st].filter(Boolean).join("，")} onTap={open}>
         {thumb && thumb.pending && !thumb.src ? <span class="hwk-p none" /> : (
           <GenPoster cls="hwk-p" title={title}>
             {thumb && thumb.src ? <img src={thumb.src} data-url={thumb.url && thumb.url !== thumb.src ? thumb.url : undefined} alt="" loading="lazy" decoding="async" onerror="if(this.dataset.url&&this.src!==this.dataset.url){this.src=this.dataset.url}else{this.remove()}" /> : null}
           </GenPoster>
         )}
         <span class="hwk-n">{esc(title)}</span>
+        {twin ? <span class="hwk-s">{twin}</span> : null}
         <span class="hwk-s">{st ? esc(st) : "&nbsp;"}</span>
       </button>
     );
@@ -1985,8 +1989,8 @@ class App {
           {this.favSeg()}
           {favTab === "m" && favMovies.length ? (
             <div class="hwk-row" data-k="fav-m">
-              {favGot ? favRows.slice(0, FAV_STRIP).map((r) => this.favCard(r.fav.title, r.line, favThumb(r.fav.key), () => this.openFavRow(r)))
-                : (favSnap ? favSnap.map((x) => ({ f: favMovies.find((y) => y.key === x.key), line: x.line, poster: x.poster })) : favMovies.map((f) => ({ f, line: "", poster: "" }))).filter((x) => x.f).slice(0, FAV_STRIP).map(({ f, line, poster }) => { const u = poster || f!.poster || ""; return this.favCard(f!.title, line, { src: u ? posterSrc(u) : "", url: u || undefined, pending: !u }, () => openSnap(f!.key)); })}
+              {favGot ? favRows.slice(0, FAV_STRIP).map((r) => this.favCard(r.fav.title, r.line, favThumb(r.fav.key), () => this.openFavRow(r), favTwin(favMovies, r.fav)))
+                : (favSnap ? favSnap.map((x) => ({ f: favMovies.find((y) => y.key === x.key), line: x.line, poster: x.poster })) : favMovies.map((f) => ({ f, line: "", poster: "" }))).filter((x) => x.f).slice(0, FAV_STRIP).map(({ f, line, poster }) => { const u = poster || f!.poster || ""; return this.favCard(f!.title, line, { src: u ? posterSrc(u) : "", url: u || undefined, pending: !u }, () => openSnap(f!.key), favTwin(favMovies, f!)); })}
             </div>
           ) : favTab === "p" && favPeople.length ? (
             <div class="hwk-row" data-k="fav-p">
@@ -3316,8 +3320,7 @@ class App {
         const byImdb: Record<string, string> = {};
         for (const key of Object.keys((years && years.ratings) || {})) { const id = years!.ratings[key].id, name = key.split("|")[0]; if (id && (!byImdb[id] || name.length < byImdb[id].length)) byImdb[id] = name; }
         const max = LBX_NOTE_MAX;
-        const inWatch = new Set((this.settings.watch || []).map((f) => f.key));
-        for (let i = 0; i < queue.length; i += BATCH) {
+                for (let i = 0; i < queue.length; i += BATCH) {
           if (this.lbx !== st) return; // 使用者重來或離開了
           const part = queue.slice(i, i + BATCH);
           const r = await social<{ list: ({ zh: string; imdb: string; y: number } | null)[] }>("lbx-match", { items: part.map((p) => (p.it ? { n: p.it.name, y: p.it.year } : { n: p.w!.name, y: p.w!.year })) });
@@ -3328,9 +3331,10 @@ class App {
               if (!m || !m.zh) { st.wmiss.push(p.w); return; }
               const kn = m.imdb ? byImdb[m.imdb] : "";
               const wt = kn && kn !== lbxNorm(m.zh) ? kn : m.zh, wk = dataKey(wt);
-              if (st.want.some((x) => x.k === wk)) return;
-              if (inWatch.has(wk) || mine.some((e) => e.k === wk) || st.rows.some((x) => x.k === wk)) { st.had++; return; }
-              st.want.push({ it: p.w, title: wt, k: wk, imdb: /^tt\d{6,10}$/.test(m.imdb || "") ? m.imdb : "", on: true });
+              const wid = /^tt\d{6,10}$/.test(m.imdb || "") ? m.imdb : "";
+              if (st.want.some((x) => x.k === wk && (!wid || !x.imdb || x.imdb === wid))) return;
+              if (isWatch(this.settings, { title: wt, fid: wid, y: Number(p.w.year) || 0, release: "" }) || mine.some((e) => e.k === wk) || st.rows.some((x) => x.k === wk)) { st.had++; return; }
+              st.want.push({ it: p.w, title: wt, k: wk, imdb: wid, on: true });
               return;
             }
             const it = p.it!;
@@ -3362,13 +3366,13 @@ class App {
     // 待看清單：存在這台裝置的設定裡（跟自己按「加入待看」一樣），同步到帳號。接在原本的後面，照 Letterboxd 加進去的日期新的在前；超過上限的不加
     const wants = st.want.filter((w) => w.on);
     if (wants.length) {
-      const now = this.settings.watch || [], have = new Set(now.map((f) => f.key));
-      const add: FavMovie[] = wants.filter((w) => !have.has(w.k)).map((w) => {
+      const now = this.settings.watch || [];
+      const add: FavMovie[] = wants.filter((w) => !isWatch(this.settings, { title: w.title, fid: w.imdb, y: Number(w.it.year) || 0, release: "" })).map((w) => {
         const t = w.it.at ? Date.parse(w.it.at + "T12:00:00+08:00") : NaN;
-        return { key: w.k, title: w.title, ...(w.imdb ? { fid: w.imdb } : {}), at: Number.isFinite(t) ? Math.min(Date.now(), t) : Date.now() };
+        return { key: w.k, title: w.title, ...(w.imdb ? { fid: w.imdb, ...(Number(w.it.year) ? { y: Number(w.it.year) } : {}) } : {}), at: Number.isFinite(t) ? Math.min(Date.now(), t) : Date.now() };
       });
       const room = Math.max(0, WATCH_MAX - now.length);
-      this.settings.watch = [...now, ...add.slice(0, room)];
+      this.settings.watch = favJoin(now, add.slice(0, room));
       st.result.want = Math.min(add.length, room); st.result.full = add.length - st.result.want;
       saveSettings(this.settings); this.pushSync();
     }
@@ -4010,7 +4014,7 @@ class App {
   /** 個人頁顯示的收藏：這一種現在要送給伺服器的清單（只有顯示要用的欄位） */
   favPubList(kind: FavPubKind): unknown[] {
     const s = this.settings;
-    if (kind === "m") return (s.favMovies || []).map((f) => ({ k: f.key, t: f.title, ...(f.poster && /^https:\/\/image\.tmdb\.org\//.test(f.poster) ? { p: f.poster } : {}) }));
+    if (kind === "m") return (s.favMovies || []).map((f) => ({ k: f.key, t: f.title, ...(f.poster && /^https:\/\/image\.tmdb\.org\//.test(f.poster) ? { p: f.poster } : {}), ...(favTwin(s.favMovies, f) ? { y: Number.parseInt(favTwin(s.favMovies, f)), ...(f.fid ? { i: f.fid } : {}) } : {}) }));
     if (kind === "c") return s.favorites.map((id) => { const c = this.cinemas.find((x) => x.id === id); return c ? { id, n: c.name } : null; }).filter(Boolean);
     if (kind === "i") return (s.favIssuers || []).slice();
     return (s.favPeople || []).map((f) => ({ id: f.id, n: f.name, ...(f.img ? { img: f.img } : {}) }));
@@ -4047,7 +4051,7 @@ class App {
     const m = f.m || [], c = f.c || [], i = f.i || [], pp = f.p || [];
     if (!m.length && !c.length && !i.length && !pp.length) return "";
     const STRIP = 12;
-    const thumb = m.length ? await this.listThumbs(m.slice(0, STRIP).map((x) => ({ key: "pf|" + x.k, job: () => (x.p ? posterGiven(x.t, x.p) : posterLight(x.t)) })), 300) : () => undefined;
+    const thumb = m.length ? await this.listThumbs(m.slice(0, STRIP).map((x) => ({ key: "pf|" + x.k, job: () => (x.p ? posterGiven(x.t, x.p) : this.pubPoster(x)) })), 300) : () => undefined;
     const names = (l: string[]) => l.slice(0, 3).join("、") + (l.length > 3 ? "…" : "");
     const open = (kind: FavPubKind) => this.go(() => this.profileFavView(name, kind, f), "讀取中…");
     return (
@@ -4055,7 +4059,7 @@ class App {
         {m.length ? <>
           <Item head icon="🎞" title="電影" right={`${m.length} 部`} onTap={() => open("m")} />
           <div class="gf-strip pf-fav">
-            {m.slice(0, STRIP).map((x) => { const t = thumb("pf|" + x.k); return <button class="gf" onTap={() => this.openTitle(x.t)} aria-label={x.t}>{t && t.src ? <img src={t.src} alt="" loading="lazy" /> : <span class="gf-none" aria-hidden="true">{emojiIcon("🎞", 24) || "🎞"}</span>}<b>{esc(x.t)}</b></button>; })}
+            {m.slice(0, STRIP).map((x) => { const t = thumb("pf|" + x.k); return <button class="gf" onTap={() => this.openTitle(x.t, x.i)} aria-label={x.y ? `${x.t}，${x.y} 年的片` : x.t}>{t && t.src ? <img src={t.src} alt="" loading="lazy" /> : <span class="gf-none" aria-hidden="true">{emojiIcon("🎞", 24) || "🎞"}</span>}<b>{esc(x.t)}</b>{x.y ? <span>{x.y} 年的片</span> : null}</button>; })}
             {m.length > STRIP ? <button class="gf-more" aria-label={`看全部 ${m.length} 部電影`} onTap={() => open("m")}><b>{m.length}</b><span>看全部</span></button> : null}
           </div>
         </> : null}
@@ -4065,14 +4069,20 @@ class App {
       </Section>
     );
   }
+  /** 個人頁收藏的海報：同名的兩部要照編號找到各自的上映年，不能拿出品年去找 */
+  async pubPoster(x: { k: string; t: string; y?: number; i?: string }): Promise<string> {
+    if (!x.i) return posterLight(x.t);
+    await loadFilmIndex().catch(() => null);
+    return posterLight(x.t, favRelease({ key: x.k, title: x.t, fid: x.i, y: x.y, at: 0 }));
+  }
   /** 個人頁收藏的全部清單（一種） */
   async profileFavView(name: string, kind: FavPubKind, f: FavPubData): Promise<string> {
     const k = FAV_PUB_KINDS.find((x) => x.id === kind)!;
     let body = "";
     if (kind === "m") {
       const m = f.m || [];
-      const thumb = await this.listThumbs(m.map((x) => ({ key: "pf|" + x.k, job: () => (x.p ? posterGiven(x.t, x.p) : posterLight(x.t)) })), 300);
-      body = m.map((x) => <Item thumb={thumb("pf|" + x.k)} title={x.t} onTap={() => this.openTitle(x.t)} />).join("");
+      const thumb = await this.listThumbs(m.map((x) => ({ key: "pf|" + x.k, job: () => (x.p ? posterGiven(x.t, x.p) : this.pubPoster(x)) })), 300);
+      body = m.map((x) => <Item thumb={thumb("pf|" + x.k)} title={x.t} subtitle={x.y ? `${x.y} 年的片` : undefined} onTap={() => this.openTitle(x.t, x.i)} />).join("");
     } else if (kind === "c") {
       if (!this.cinemas.length) this.cinemas = await loadCinemas().catch(() => [] as Cinema[]);
       body = (f.c || []).map((x) => { const cm = this.cinemas.find((y) => y.id === x.id); return <Item icon="🎦" title={cinemaLabel(cm ? cm.name : x.n)} subtitle={cm ? `${cm.city} ${cm.district}` : "影城清單上已經沒有這一間"} muted={!cm} onTap={cm ? () => this.go(() => this.cinemaView(cm), `讀取 ${cm.name} 的場次…`) : undefined} />; }).join("");
@@ -7691,7 +7701,7 @@ class App {
   }
   /** 電影通知說的是哪一部：收藏或待看清單裡的那一筆 */
   noteFilm(key: string): FavMovie | undefined {
-    return [...(this.settings.favMovies || []), ...(this.settings.watch || [])].find((f) => f.key === key);
+    return [...(this.settings.favMovies || []), ...(this.settings.watch || [])].find((f) => f.key === key) || [...(this.settings.favMovies || []), ...(this.settings.watch || [])].find((f) => !f.fest && f.key.replace(/〔\d{4}〕$/, "") === key); // 發通知之後才跟同名的另一部分開：代號多了年份
   }
   /** 點推播通知（App 開著時由背景程式轉過來；沒開時從網址進來）：跟在通知頁點那一則一樣 */
   async openPush(url: string, tag: string): Promise<void> {
@@ -11086,35 +11096,56 @@ class App {
   }
 
   /** 海報旁邊那顆收藏的愛心：電影頁、影展片、即將上映、已下檔的片都用同一顆 */
-  favOf(m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): { on: boolean; onTap: () => void } {
-    return { on: isFavMovie(this.settings, m.title), onTap: () => {
+  favOf(m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"]; release?: string }): { on: boolean; onTap: () => void } {
+    this.favWait(m);
+    return { on: isFavMovie(this.settings, m), onTap: () => this.favTap(m, () => {
+      const old = this.settings.favMovies || [];
       const on = toggleFavMovie(this.settings, m);
       saveSettings(this.settings);
       this.pushSync(); // 有開通知的話，把最新的收藏清單同步過去
+      if (!on && this.favVague(m, old, this.settings.favMovies || [])) return this.ui.toastAct("已取消收藏", "復原", () => { this.settings.favMovies = old; saveSettings(this.settings); this.pushSync(); });
       const p = this.push();
       this.ui.toast(!on ? "已取消收藏" : p && p.state() === "on" ? "已收藏，有動態會通知你" : p && (p.state() === "off" || p.state() === "needs-install") ? "已收藏。到「設定」可以開啟通知" : "已收藏，在首頁可以快速打開");
-    } };
+    }) };
   }
+  /** 收藏或待看裡有同名的片：等認片的索引讀好再畫一次，才知道是不是這一部 */
+  favWait(m: FavLike): void { if (!m.fest && !filmIndexReady() && !this.rerendering && favNamed(this.settings, m.title)) this.late.push(loadFilmIndex().catch(() => null)); }
+  favBusy = false;
+  /** 按愛心、書籤：同名的還分不出來時先等索引（最多 4 秒），等的時候不收第二下 */
+  async favTap(m: FavLike, act: () => unknown): Promise<void> {
+    if (this.favBusy) return;
+    if (!m.fest && !filmIndexReady() && favNamed(this.settings, m.title)) {
+      this.favBusy = true;
+      try { await Promise.race([loadFilmIndex().catch(() => null), sleep(4000)]); } finally { this.favBusy = false; }
+    }
+    act();
+  }
+  /** 剛拿掉的那一筆是不是「只有片名一樣、沒有編號可以確認」 */
+  favVague(m: FavLike, old: FavMovie[], now: FavMovie[]): boolean { return old.some((f) => !now.some((x) => x.key === f.key) && !favSure(m, f)); }
   /** 海報旁邊的「待看」：跟收藏分開，有興趣、還沒看的片 */
-  watchOf(m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): { on: boolean; onTap: () => void } {
-    return { on: isWatch(this.settings, m.title), onTap: () => {
+  watchOf(m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"]; release?: string }): { on: boolean; onTap: () => void } {
+    this.favWait(m);
+    return { on: isWatch(this.settings, m), onTap: () => this.favTap(m, () => {
+      const old = this.settings.watch || [];
       const on = toggleWatch(this.settings, m);
       this.settings.watchTourSeen = this.settings.watchTourSeen || Date.now(); // 自己按過了，不用再示範
       saveSettings(this.settings);
       this.pushSync();
+      if (!on && this.favVague(m, old, this.settings.watch || [])) return this.ui.toastAct("已從待看拿掉", "復原", () => this.watchBack(old));
       this.ui.toast(on ? "已加入待看" : "已從待看拿掉");
-    } };
+    }) };
   }
   /** 評分、記觀影、發文之後：這部片在待看裡就拿掉（可以復原） */
   watchDone(k: string, title: string): void {
     const list = this.settings.watch || [];
-    const same = title ? favSame({ title }) : () => false, gone = list.filter((f) => f.key === k || same(f));
+    const left = title ? favDrop(list, { title }) : list, gone = list.filter((f) => !left.includes(f) || (f.key === k && !(title && favApart({ title }, f)))); // 同名的別部片留著
     if (!gone.length) return;
     this.settings.watch = list.filter((f) => !gone.includes(f));
     this.settings.watchTourSeen = this.settings.watchTourSeen || Date.now(); // 用過待看清單了，清空後不再示範
     saveSettings(this.settings);
     this.pushSync();
-    this.ui.toastAct(`「${title || gone[0].title}」已從待看拿掉`, "復原", () => {
+    const tw = favTwin(list, gone[0]);
+    this.ui.toastAct(`「${title || gone[0].title}」${tw ? `（${tw}）` : ""}已從待看拿掉`, "復原", () => {
       this.watchBack(list);
       this.ui.toast("已放回待看");
     });
@@ -11122,7 +11153,7 @@ class App {
   /** 剛拿掉的放回原本的位置（old = 拿掉之前的整份）；同一部片收了好幾種片名的一起放回來，之後才加的留著 */
   watchBack(old: FavMovie[]): void {
     const now = this.settings.watch || [];
-    this.settings.watch = [...now.filter((x) => !old.some((f) => f.key === x.key)), ...old];
+    this.settings.watch = favJoin(now.filter((x) => !old.some((f) => f.key === x.key || (!!x.fid && f.fid === x.fid && !f.fest && !x.fest && f.title === x.title))), old);
     saveSettings(this.settings); this.pushSync();
   }
   /** 收藏的片目前哪裡都沒有場次：票房排行（2016 年至今）找得到就開那一頁；找不到就只顯示海報、評分、預告 */
@@ -11227,8 +11258,8 @@ class App {
         badges={badges}
         notes={notes}
         primary={opt?.primary}
-        fav={this.favOf({ title, en: fav?.en, poster: fav?.poster || posterUrl, fest: fav?.fest })}
-        watch={this.watchOf({ title, en: fav?.en, poster: fav?.poster || posterUrl, fest: fav?.fest })}
+        fav={this.favOf({ title, en: fav?.en, poster: fav?.poster || posterUrl, fest: fav?.fest, release: rep?.release })}
+        watch={this.watchOf({ title, en: fav?.en, poster: fav?.poster || posterUrl, fest: fav?.fest, release: rep?.release })}
         onShare={opt?.share || (() => this.shareMovie(title, fav?.fest))}
         onStream={() => this.openStream(title, rep?.release)}
         // 還在讀的時候先顯示「觀看預告」，點下去會等讀好再開，不會誤開成搜尋頁

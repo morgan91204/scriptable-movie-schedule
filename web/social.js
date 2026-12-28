@@ -333,7 +333,7 @@ function favPubClean(kind, list) {
   const out = [], seen = {};
   for (const x of Array.isArray(list) ? list : []) {
     let o = null;
-    if (kind === "m") { const k = favTxt(x && x.k, 200), t = favTxt(x && x.t, 120); const p = String((x && x.p) || ""); if (k && t) o = { k, t, ...(/^https:\/\/image\.tmdb\.org\/t\/p\/\w+\/[\w-]+\.(jpg|png)$/.test(p) ? { p } : {}) }; }
+    if (kind === "m") { const k = favTxt(x && x.k, 200), t = favTxt(x && x.t, 120); const p = String((x && x.p) || ""); if (k && t) o = { k, t, ...(/^https:\/\/image\.tmdb\.org\/t\/p\/\w+\/[\w-]+\.(jpg|png)$/.test(p) ? { p } : {}), ...(Number.isInteger(x.y) && x.y > 1880 && x.y < 2100 ? { y: x.y } : {}), ...(/^tt\d{6,10}$/.test(String(x.i || "")) ? { i: x.i } : {}) }; }
     else if (kind === "c") { const id = favTxt(x && x.id, 60), n = favTxt(x && x.n, 60); if (id && n) o = { id, n }; }
     else if (kind === "i") { const n = favTxt(x, 60); if (n) o = n; }
     else if (kind === "p") { const id = Number(x && x.id) | 0, n = favTxt(x && x.n, 60), img = String((x && x.img) || ""); if (id > 0 && n) o = { id, n, ...(/^\/[\w-]+\.(jpg|png)$/.test(img) ? { img } : {}) }; }

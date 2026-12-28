@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.29-0013
+// @movie-schedule-app 電影行程 v2026.12.29-0124
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3819,10 +3819,11 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-29a",
+    id: "2026-12-29b",
     date: "2026/12/29",
     items: [
       { kind: "better", text: "修正：收藏、待看的舊片，遇到同名的新片上映時會變成新片。現在分得出來" },
+      { kind: "better", text: "修正：收藏過同名的舊片，新片的愛心不會再跟著亮。兩部可以各自收藏、放待看，通知也分開（少數較早的收藏可能還分不出來）" },
       { kind: "better", text: "很窄的手機上，影城頁的片名自己一行，不再擠成好幾行" }
     ]
   },

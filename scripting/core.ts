@@ -178,18 +178,17 @@ export const NOTIFY_PRE_STEPS = [1, 3, 7];
 export const notifyPrefs = (s: Settings): NotifyPrefs => ({ open: true, rel: true, end: true, fest: true, favc: true, fmt: false, pre: true, rate: false, week: false, flist: false, cweek: false, reply: true, follow: true, admin: true, news: true, ppl: true, ...(s.notify || {}) });
 /** 勿擾時段：這個功能拿掉了（站長決定），一律送「關」；以前開著的人也不再有勿擾時段 */
 export const notifyQuiet = (p: NotifyPrefs): { on: boolean; from: number; to: number } => ({ on: false, from: p.quietFrom ?? 22, to: p.quietTo ?? 9 });
-/** 交給通知伺服器的收藏清單：只有片名鍵、片名、影展代碼（海報、收藏時間這些不傳） */
-export const notifyFavs = (s: Settings): { key: string; title: string; fest?: { id: string; name: string } }[] => {
+/** 交給通知伺服器的收藏清單：只有片名鍵、片名、電影編號、出品年、影展代碼（海報、收藏時間這些不傳） */
+export const notifyFavs = (s: Settings): { key: string; title: string; fid?: string; y?: number; fest?: { id: string; name: string } }[] => {
   // 待看清單的片接在收藏後面一起傳（同一部只傳一次，所以兩邊都有的片只會通知一次）；通知設定關了「待看的片」就只傳收藏
   const list = [...(s.favMovies || []), ...(notifyPrefs(s).watch !== false ? s.watch || [] : [])];
-  const seen: Record<string, boolean> = {};
-  return list.filter((f) => (seen[f.key] ? false : (seen[f.key] = true))).slice(0, 400).map((f) => ({ key: f.key, title: f.title, ...(f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {}) }));
+  return favJoin(list).slice(0, 400).map((f) => ({ key: f.key, title: f.title, ...(/^tt\d+$/.test(f.fid || "") && !f.fest ? { fid: f.fid, ...(favYear(f, f.fid!) ? { y: favYear(f, f.fid!) } : {}) } : {}), ...(f.fest ? { fest: { id: f.fest.id, name: f.fest.name } } : {}) }));
 };
 /** 收藏的一部電影：key = 去掉裝飾字的片名（跟片刻評分同一把鍵，所以片名帶「重映」「特別場」也算同一部）。
  *  記下片名、英文片名、海報，下檔後清單上還是看得到；fest = 從哪個影展收藏的（影展結束後也連得回去） */
 /** 收藏的影人：id = TMDB 人物編號（認人只看它），name／orig／img 是收藏當下的名字、原文名、TMDB 照片路徑 */
 export interface FavPerson { id: number; name: string; orig?: string; img?: string; at: number }
-export interface FavMovie { key: string; title: string; en?: string; poster?: string; fest?: { id: string; film: string; name: string }; fid?: string /* 電影編號（收藏當下認得出來才有） */; at: number }
+export interface FavMovie { key: string; title: string; en?: string; poster?: string; fest?: { id: string; film: string; name: string }; fid?: string; y?: number /* 這個編號的出品年 */; at: number }
 
 export type MapsApp = "apple" | "google";
 export const MAPS_LABEL: Record<MapsApp, string> = { apple: "Apple 地圖", google: "Google 地圖" };
@@ -526,8 +525,8 @@ export function syncMerge(local: Settings, r: Partial<SyncData>): Settings {
   return {
     ...remote,
     favorites: Array.isArray(r.favorites) ? uniq([...remote.favorites, ...(untouched ? [] : local.favorites)], (x) => x) : local.favorites,
-    favMovies: uniq([...(remote.favMovies || []), ...(local.favMovies || [])], (x) => x.key),
-    watch: uniq([...(remote.watch || []), ...(local.watch || [])], (x) => x.key).slice(0, WATCH_MAX),
+    favMovies: favJoin(remote.favMovies, local.favMovies),
+    watch: favJoin(remote.watch, local.watch).slice(0, WATCH_MAX),
     favIssuers: issuersNow([...(remote.favIssuers || []), ...(local.favIssuers || [])]),
     favPeople: uniq([...(remote.favPeople || []), ...(local.favPeople || [])], (x) => String(x.id)),
   };
@@ -2585,7 +2584,8 @@ function posterFinalGet(title: string, release?: string): string {
   const m = posterFinal[normTitle(title)];
   if (!m) return "";
   const ks = Object.keys(m);
-  return m[posterYear(release)] || (ks.length === 1 ? m[ks[0]] : ""); // 只知道一個年份的那一張：沒帶年份（或年份寫法不同）來問的也用它
+  const y = posterYear(release);
+  return m[y] || (ks.length === 1 && (!y || !ks[0] || Math.abs(Number(y) - Number(ks[0])) <= 1) ? m[ks[0]] : ""); // 只知道一個年份的那一張：沒帶年份（或年份寫法不同）來問的也用它
 }
 function posterFinalSet(title: string, release: string | undefined, u: string): string {
   if (u) (posterFinal[normTitle(title)] ||= {})[posterYear(release)] = u;
@@ -2825,7 +2825,7 @@ export function posterLight(title: string, release?: string): Promise<string> {
   title = filmTitle(title);
   if (comboIs(title)) return Promise.resolve(comboPoster(title));
   if (!release) release = releaseOf(title) || undefined; // 沒帶上映日期來問的（片單、收藏…）：跟電影頁用同一個年份找
-  const k = "|" + title;
+  const k = "|" + title + "|" + (release || "").slice(0, 4);
   const fin = posterFinalGet(title, release); // 電影頁（或別的清單）已經決定用哪一張：用同一張
   if (fin) return Promise.resolve(fin);
   return (posterLightMem[k] ||= (async () => {
@@ -4873,53 +4873,127 @@ export async function withYr(body: Record<string, unknown>): Promise<Record<stri
 // ───────────────────────── 收藏電影 ─────────────────────────
 /** 收藏、待看裡的這一筆是不是這部片：鍵一樣，或同一個電影編號，或片名只差「特別場」這類場次種類
  *  （「特別場-跑趴男孩」「跑趴男孩 (特別場)」還沒認出編號時各收一筆，認出來後清單併成一部，這裡也要跟著算同一部）。影展片、黑白版各算各的 */
-type FavLike = { title: string; fid?: string; fest?: FavMovie["fest"] };
-const favFid = (f: FavLike): string => (/^tt\d+$/.test(f.fid || "") ? f.fid! : fidKnown(f.title));
+export type FavLike = { title: string; key?: string; fid?: string; y?: number; release?: string | null; fest?: FavMovie["fest"] };
+const SLOT = /〔((?:19|20)\d\d)〕$/;
+const favBase = (f: FavLike): string => communityKey(filmTitle(f.title));
+/** 這一筆是哪一年的那一頁：存著的只看自己（k:片名|年），電影頁看上映日；沒說才用正在看的那一頁 */
+const favAt = (f: FavLike): number => f.key !== undefined ? Number((/^k:.*\|(\d{4})$/.exec(f.fid || "") || [])[1]) || 0 : f.release === undefined ? filmHints[favBase(f)] || 0 : Number(String(f.release || "").slice(0, 4)) || 0;
+const favFid = (f: FavLike): string => {
+  if (f.fest) return "";
+  if (/^tt\d+$/.test(f.fid || "")) return f.fid!;
+  if (!filmIxNow || isMono(f.title)) return "";
+  const y = favAt(f), keys = [favBase(f), favPart(f.title).plain];
+  for (const k of keys) {
+    const r = filmIdKeyIn(filmIxNow, k, y);
+    if (!/^tt\d+$/.test(r.fid) || (r.multi && !y)) continue;
+    // 片庫、歷年那一部的年份跟這一頁對不上：不當成這部片的編號
+    if (y && r.src === "片庫" && !(filmIxNow.by[k] || []).some((x) => x.fid === r.fid && Math.abs(x.year - y) <= 1)) continue;
+    return r.fid;
+  }
+  return "";
+};
+/** 這個編號的出品年：存的 → 索引（年度總表、上映中、片庫）→ 台灣最早一次上映的年份 */
+const favYear = (f: FavLike, id: string): number => {
+  if (f.y) return f.y;
+  const l = [favBase(f), favPart(f.title).plain].flatMap((k) => (filmIxNow && filmIxNow.by[k]) || []).filter((x) => x.fid === id), p = l.find((x) => x.p), cf = catalogHit(f.title);
+  return (p && p.p) || (cf && cf.id === id && cf.y) || Math.min(...l.map((x) => x.year).filter(Boolean), 9999) % 9999;
+};
+/** 同名的兩部片：兩邊都有編號、編號不同、出品年差超過一年。少一樣就照舊當同一部 */
+export const favApart = (a: FavLike, b: FavLike): boolean => {
+  const p = favFid(a), q = favFid(b);
+  if (!p || !q || p === q) return false;
+  const m = favYear(a, p), n = favYear(b, q);
+  return !!m && !!n && Math.abs(m - n) > 1;
+};
 const favParts: Record<string, { mono: boolean; event: boolean; plain: string }> = {}; // 片名 → 拆好的樣子（清單每一列都要比，記著不重算）
 const favPart = (title: string) => (favParts[title] ||= { mono: isMono(title), event: stripEventWords(title) !== title, plain: communityKey(stripEventWords(title)) });
+const favKeyOf = (m: FavLike, id = favFid(m)): string => { aliasSeed(); const b = favBase(m); return m.key || (id && aliasNow[id]) || fwNow[b] || b; };
 export const favSame = (m: FavLike): ((f: FavMovie) => boolean) => {
-  const key = dataKey(m.title), id = m.fest ? "" : favFid(m), a = favPart(m.title);
+  const id = favFid(m), a = favPart(m.title), key = favKeyOf(m, id);
   return (f) => {
-    if (f.key === key) return true;
-    if (f.fest || m.fest) return false;
+    if (f.fest || m.fest) return f.key === key;
     const b = favPart(f.title);
     if (a.mono !== b.mono) return false;
     const fid = favFid(f);
-    return id && fid ? id === fid : (a.event || b.event) && a.plain === b.plain;
+    if (id && fid && id === fid) return true;
+    if (f.key === key) return !favApart(m, f);
+    if (id && fid) return false;
+    return ((a.event || b.event) && a.plain === b.plain) || (SLOT.test(f.key) && f.key.replace(SLOT, "") === key); // 只留下〔年份〕那一筆、這一頁還沒有編號：照片名
   };
 };
+/** 清單裡同名的別部片（要在畫面上寫年份的） */
+export const favTwin = (list: FavMovie[] | undefined, f: FavMovie): string => { if (f.fest || !(list || []).some((o) => o !== f && !o.fest && favBase(o) === favBase(f) && favApart(o, f))) return ""; const y = favYear(f, favFid(f)); return y ? `${y} 年的片` : ""; };
+/** 同名兩部都在：兩筆的鍵都加〔出品年〕，鍵才不會撞在一起（舊版程式也分得開） */
+const favSplit = (list: FavMovie[]): FavMovie[] => list.map((f) => {
+  if (f.fest || SLOT.test(f.key) || !list.some((o) => o !== f && !o.fest && o.key.replace(SLOT, "") === f.key && favApart(o, f))) return f;
+  const y = favYear(f, favFid(f)); return y ? { ...f, key: `${f.key}〔${y}〕` } : f;
+});
+/** 拿掉一部：同名的別部片不可以一起拿掉 */
+export const favDrop = (list: FavMovie[], m: FavLike): FavMovie[] => {
+  const same = favSame(m), hit = list.filter(same), id = favFid(m);
+  const keep = hit.find((f) => id && favFid(f) === id) || hit[0];
+  return list.filter((f) => !hit.includes(f) || favApart(keep, f));
+};
+/** 兩份清單合起來：同一部只留前面那一筆，同名的兩部都留 */
+export const favJoin = (...lists: (FavMovie[] | undefined)[]): FavMovie[] => {
+  const out: FavMovie[] = [], bare = (f: FavMovie) => f.key.replace(SLOT, "");
+  for (const f of lists.flatMap((l) => l || [])) {
+    const id = favFid(f);
+    // 只併代號一樣的（或只差〔年份〕、編號相同的）；片名不同的「特別場」各留各的，存好的收藏不可以因為合併變少
+    if (!out.some((o) => (o.key === f.key ? !favApart(o, f) : !o.fest && !f.fest && bare(o) === bare(f) && !!id && favFid(o) === id))) out.push(f);
+  }
+  const seen: Record<string, boolean> = {};
+  return favSplit(out).filter((f) => (seen[f.key] ? false : (seen[f.key] = true)));
+};
+/** 認片用的索引讀好了沒（沒讀好之前，同名的兩部可能還分不出來） */
+export const filmIndexReady = (): boolean => !!filmIxNow;
+/** 收藏、待看裡有沒有同名（不含影展片）的一筆：有的話要等索引讀好才判斷得準 */
+export const favNamed = (s: Settings, title: string): boolean => { const b = favBase({ title }); return [...(s.favMovies || []), ...(s.watch || [])].some((f) => !f.fest && favBase(f) === b); };
+/** 確定是同一部：編號一樣（或都是影展片） */
+export const favSure = (m: FavLike, f: FavMovie): boolean => !!f.fest || !!m.fest || (!!favFid(f) && favFid(f) === favFid(m));
+/** 同名還有別部片的，海報照這一部的上映年找（沒有同名的回傳空的，照平常的找法） */
+export const favRelease = (f: FavMovie): string | undefined => {
+  const id = favFid(f), l = (filmIxNow && filmIxNow.by[favBase(f)]) || [];
+  const y = id && l.some((x) => x.fid !== id) ? Math.max(0, ...l.filter((x) => x.fid === id && x.src !== "片庫").map((x) => x.year)) || favYear(f, id) : 0;
+  return y ? `${y}-01-01` : undefined;
+};
+/** 舊的收藏補出品年（只多一格）：有編號、查得到才補，補過就不再動。只存在這台，不觸發同步（免得久沒開的裝置蓋掉新的） */
+export function favFill(s: Settings): boolean {
+  if (!filmIxNow) return false;
+  let hit = false;
+  for (const f of [...(s.favMovies || []), ...(s.watch || [])]) { if (f.fest || f.y || !/^tt\d+$/.test(f.fid || "")) continue; const y = favYear(f, f.fid!); if (y) { f.y = y; hit = true; } }
+  if (hit) platform().saveSettingsJSON(JSON.stringify(s, null, 1));
+  return hit;
+}
 /** 收藏、待看有幾部（同一部片收了好幾種片名只算一部，跟清單上的列數一樣） */
 export const favUniq = (list?: FavMovie[]): FavMovie[] => {
   const out: FavMovie[] = [];
   for (const f of list || []) { const same = favSame(f); if (!out.some(same)) out.push(f); }
   return out;
 };
-export const isFavMovie = (s: Settings, title: string): boolean => { favFix(s); return (s.favMovies || []).some(favSame({ title })); };
+export const isFavMovie = (s: Settings, m: string | FavLike): boolean => { favFix(s); return (s.favMovies || []).some(favSame(typeof m === "string" ? { title: m } : m)); };
 /** 收藏／取消收藏（直接改 s，呼叫的人負責存檔）；回傳現在是不是收藏中 */
-export function toggleFavMovie(s: Settings, m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): boolean {
+export function toggleFavMovie(s: Settings, m: FavLike & { en?: string; poster?: string }): boolean {
   favFix(s);
-  const key = dataKey(m.title);
   const list = s.favMovies || [];
-  if (list.some(favSame(m))) {
-    const same = favSame(m);
-    s.favMovies = list.filter((f) => !same(f));
-    return false;
-  }
-  const fid = m.fest ? "" : dataFid[key] || fidNow(communityKey(m.title));
-  s.favMovies = [{ key, title: m.title, ...(m.en ? { en: m.en } : {}), ...(m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}), ...(m.fest ? { fest: m.fest } : {}), ...(fid ? { fid } : {}), at: Date.now() }, ...list].slice(0, 200);
+  if (list.some(favSame(m))) { s.favMovies = favDrop(list, m); return false; }
+  s.favMovies = favSplit([favNew(m), ...list]).slice(0, 200);
   return true;
 }
+const favNew = (m: FavLike & { en?: string; poster?: string }): FavMovie => {
+  const id = favFid(m), at = favAt(m), y = id ? favYear(m, id) : 0, fid = m.fest ? "" : id || (at ? `k:${favBase(m)}|${at}` : "");
+  return { key: favKeyOf({ ...m, key: undefined }, id), title: m.title, ...(m.en ? { en: m.en } : {}), ...(m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}), ...(m.fest ? { fest: m.fest } : {}), ...(fid ? { fid } : {}), ...(y ? { y } : {}), at: Date.now() };
+};
 // ───────────────────────── 待看清單 ─────────────────────────
 export const WATCH_MAX = 300;
 /** 同步到帳號的那一份：只留片名鍵、片名、影展、電影編號、加入時間（設定整包有大小上限，海報另外找得回來） */
-export const watchSlim = (f: FavMovie): FavMovie => ({ key: f.key, title: f.title, ...(f.fest ? { fest: f.fest } : {}), ...(f.fid ? { fid: f.fid } : {}), at: f.at });
-export const isWatch = (s: Settings, title: string): boolean => (s.watch || []).some(favSame({ title }));
+export const watchSlim = (f: FavMovie): FavMovie => ({ key: f.key, title: f.title, ...(f.fest ? { fest: f.fest } : {}), ...(f.fid ? { fid: f.fid } : {}), ...(f.y ? { y: f.y } : {}), at: f.at });
+export const isWatch = (s: Settings, m: string | FavLike): boolean => (s.watch || []).some(favSame(typeof m === "string" ? { title: m } : m));
 /** 加進待看／拿掉（直接改 s，呼叫的人負責存檔）；回傳現在是不是在待看裡 */
-export function toggleWatch(s: Settings, m: { title: string; en?: string; poster?: string; fest?: FavMovie["fest"] }): boolean {
-  const key = dataKey(m.title), list = s.watch || [];
-  if (list.some(favSame(m))) { const same = favSame(m); s.watch = list.filter((f) => !same(f)); return false; }
-  const fid = m.fest ? "" : dataFid[key] || fidNow(communityKey(m.title));
-  s.watch = [{ key, title: m.title, ...(m.en ? { en: m.en } : {}), ...(m.poster && /^https:/.test(m.poster) ? { poster: m.poster } : {}), ...(m.fest ? { fest: m.fest } : {}), ...(fid ? { fid } : {}), at: Date.now() }, ...list].slice(0, WATCH_MAX);
+export function toggleWatch(s: Settings, m: FavLike & { en?: string; poster?: string }): boolean {
+  const list = s.watch || [];
+  if (list.some(favSame(m))) { s.watch = favDrop(list, m); return false; }
+  s.watch = favSplit([favNew(m), ...list]).slice(0, WATCH_MAX);
   return true;
 }
 /** 收藏的片現在該連到哪裡：有場次的電影頁（movie）、還沒有場次的即將上映（soon）、影展片（fest）、已下檔但票房排行上有（box）、都沒有（none） */
@@ -4936,14 +5010,8 @@ const idApart = (ix: FilmIndex, fav: FavMovie, title: string, release?: string |
   const r = filmIdIn(ix, title, release || undefined);
   return !!r.src && /^tt\d+$/.test(r.fid) && r.fid !== fav.fid;
 };
-/** 收藏的其實是同名的另一部片：編號不同，而且查得到收藏的那個編號是差一年以上的那一部（歷年資料、片庫）。
- *  只有編號不同、哪裡都查不到那個編號的，多半是當初認錯、後來更正過：照舊當同一部，收藏才不會突然變成「沒有場次」 */
-function favOther(ix: FilmIndex, fav: FavMovie, title: string, release?: string | null): boolean {
-  if (!idApart(ix, fav, title, release)) return false;
-  const y = Number(String(release || "").slice(0, 4)) || 0, cf = catalogHit(fav.title);
-  const far = (v: number) => !!v && !!y && Math.abs(v - y) > 1;
-  return (ix.by[communityKey(filmTitle(title))] || []).some((r) => r.fid === fav.fid && far(r.year)) || (!!cf && cf.id === fav.fid && far(cf.y));
-}
+/** 收藏的其實是同名的另一部片（跟愛心同一個判斷） */
+function favOther(_ix: FilmIndex, fav: FavMovie, title: string, release?: string | null): boolean { return !fav.fest && favApart(fav, { title, release: release || "" }); }
 /** 收藏清單：每部片現在的狀態（上映中幾間影城、幾號上映、哪個影展、已下檔）和該連到哪一頁。
  *  順序：有場次的在前，再來是即將上映、影展、已下檔；同一類裡後收藏的在前。
  *  影展片：影展還沒結束開影展頁；結束後有院線資料（即將上映、歷年票房）就開院線的頁面，不管當初是從哪一邊收藏的（使用者定的，2026-12） */
@@ -5010,10 +5078,10 @@ export async function favMovieRows(s: Settings, keepFest = false /* 指定了影
     if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : nextShow(m) || (m.noShowToday ? "上映中｜今天無場次" : "上映中"), m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
     const fk = festOf(fav);
     if (fk && !isPast(fav, fk)) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
-    const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today && soonSame(fav, x)) || (plainOf(fav) ? upcoming.find((x) => communityKey(x.title) === plainOf(fav) && x.release > today) : undefined);
+    const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today && soonSame(fav, x) && !other(fav, x.title, x.release)) || (plainOf(fav) ? upcoming.find((x) => communityKey(x.title) === plainOf(fav) && x.release > today) : undefined);
     if (u) return { fav, kind: "soon", target: { kind: "soon", u }, line: `${mdY(u.release)} ${u.approx ? "當週" : ""}上映｜尚未開放場次` };
     const x = (box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || undefined) || box.list.find((b) => communityKey(b.name) === fav.key && !other(fav, b.name, b.release) && (!fk || festHits(b.name, b.release || undefined).length > 0)) || null : null)
-      || (taken ? byFid(allYears, fav, (b) => b.name, (b) => b.release || undefined) || null : null)
+      || (taken || SLOT.test(fav.key) || favTwin(favs, fav) ? byFid(allYears, fav, (b) => b.name, (b) => b.release || undefined) || null : null)
       || (fk ? byFid(oldBox, fav, (b) => b.name, (b) => b.release || undefined) || oldBox.find((b) => communityKey(b.name) === fav.key && festHits(b.name, b.release || undefined).length > 0) || null : null);
     if (x) return { fav, kind: "box", target: { kind: "box", x }, line: `目前沒有場次｜累計票房 ${money(x.total)}` };
     if (fk) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
@@ -5049,7 +5117,7 @@ export async function favMovieBox(fav: FavMovie): Promise<BoxOfficeItem | null> 
   if (!b || !b.years) return null;
   const ix = !fav.fest && /^tt\d+$/.test(fav.fid || "") ? await loadFilmIndex().then((r) => r.ix).catch(() => null) : null;
   for (const y of Object.keys(b.years).sort().reverse()) {
-    const x = b.years[y].find((i) => communityKey(i.name) === fav.key && !(ix && favOther(ix, fav, i.name, i.release)));
+    const x = b.years[y].find((i) => communityKey(i.name) === fav.key.replace(SLOT, "") && !(ix && favOther(ix, fav, i.name, i.release)));
     if (x) return x;
   }
   return null;
@@ -7154,23 +7222,23 @@ export async function catalogPeek(tmdb: number): Promise<{ id: string; y: number
 export interface FilmIdent { fid: string; src: string; multi?: string[] /* 沒帶上映年、同一個片名在歷年資料裡對到不只一個編號 */ }
 export interface IdSources {
   admin: Record<string, IdentOver>; // 片名鍵 → 管理員認定
-  now: { title: string; year: number; id: string }[]; // 上映中（meta 認定）
-  soon: { title: string; year: number; id: string }[]; // 即將上映
-  years: { title: string; year: number; id: string }[]; // 歷年（每一次上映一筆）
-  official: { title: string; year: number; id: string }[]; // 官網來源的戲院認出的
+  now: { title: string; year: number; id: string; p?: number }[]; // 上映中（meta 認定）
+  soon: { title: string; year: number; id: string; p?: number }[]; // 即將上映
+  years: { title: string; year: number; id: string; p?: number }[]; // 歷年（每一次上映一筆）
+  official: { title: string; year: number; id: string; p?: number }[]; // 官網來源的戲院認出的
   catalog: { title: string; year: number; id: string; tmdb: number }[]; // 片庫
 }
-export interface FilmIndex { admin: Record<string, IdentOver>; by: Record<string, { src: string; year: number; fid: string }[]> }
+export interface FilmIndex { admin: Record<string, IdentOver>; by: Record<string, { src: string; year: number; fid: string; p?: number }[]> }
 const SRC_ORDER = ["上映中", "即將上映", "歷年", "官網戲院", "片庫"];
 export function buildFilmIndex(src: IdSources): FilmIndex {
   const by: FilmIndex["by"] = {};
-  const add = (label: string, title: string, year: number, fid: string) => { if (fid) (by[communityKey(title)] ||= []).push({ src: label, year: year || 0, fid }); };
+  const add = (label: string, title: string, year: number, fid: string, p?: number) => { if (fid) (by[communityKey(title)] ||= []).push({ src: label, year: year || 0, fid, ...(p ? { p } : {}) }); };
   const tt = (id: string) => (/^tt\d+$/.test(id || "") ? id : "");
-  for (const r of src.now) add("上映中", r.title, r.year, tt(r.id));
-  for (const r of src.soon) add("即將上映", r.title, r.year, tt(r.id));
-  for (const r of src.years) add("歷年", r.title, r.year, tt(r.id));
+  for (const r of src.now) add("上映中", r.title, r.year, tt(r.id), r.p);
+  for (const r of src.soon) add("即將上映", r.title, r.year, tt(r.id), r.p);
+  for (const r of src.years) add("歷年", r.title, r.year, tt(r.id), r.p);
   for (const r of src.official) add("官網戲院", r.title, r.year, tt(r.id));
-  for (const r of src.catalog) add("片庫", r.title, r.year, tt(r.id) || (r.tmdb ? "tm" + r.tmdb : ""));
+  for (const r of src.catalog) add("片庫", r.title, r.year, tt(r.id) || (r.tmdb ? "tm" + r.tmdb : ""), r.year);
   return { admin: src.admin, by };
 }
 /** 這個片名（和上映年）是哪一部片。純計算，不上網 */
@@ -7223,18 +7291,18 @@ export function loadFilmIndex(): Promise<{ ix: FilmIndex; movies: TwMovie[]; soo
       const id = (e && e.im && e.im.id) || (String((e && e.r && e.r.imdb && e.r.imdb.url) || "").match(/tt\d+/) || [])[0] || "";
       // 管理員更正過上映日的片（來源給錯年份）：照更正後的那一年，不然會被當成同名舊片、寫入時帶到舊片的編號
       const rel = e && e.rd && e.rd0 && m.release === e.rd0 ? e.rd : m.release || (e && e.rd);
-      if (id) now.push({ title: m.title, year: yearOf(rel), id });
+      if (id) now.push({ title: m.title, year: yearOf(rel), id, p: e && e.im && e.im.id === id ? Number((e.im as { year?: number }).year) || 0 : 0 });
     }
     const ys = (box && box.years) || {};
     for (const y of Object.keys(ys)) for (const x of ys[y]) {
       yearItems.push(x);
       const rec = yr ? yr.ratings[yearRatingKey(x.name, x.release)] : undefined;
-      if (rec && rec.id) years.push({ title: x.name, year: yearOf(x.release), id: rec.id });
+      if (rec && rec.id) years.push({ title: x.name, year: yearOf(x.release), id: rec.id, p: Number((rec as { y?: number }).y) || 0 });
     }
     const st = catalogStore();
     const ix = buildFilmIndex({
       admin: identOverNow, now, years,
-      soon: up.filter((f) => f.tt).map((f) => ({ title: f.title, year: yearOf(f.release), id: f.tt! })),
+      soon: up.filter((f) => f.tt).map((f) => ({ title: f.title, year: yearOf(f.release), id: f.tt!, p: Number(f.y) || 0 })),
       official: Object.values(officialIdents).filter((r) => r.t && r.id).map((r) => ({ title: r.t!, year: yearOf(r.rel), id: r.id! })),
       catalog: Object.values(st.films).map((f) => ({ title: f.title, year: f.y, id: f.id, tmdb: f.tmdb })),
     });
@@ -7291,8 +7359,7 @@ export function favFix(s: Settings): void {
   let hit = false;
   const next = list.map((f) => { const k = f.fest ? f.key : (f.fid && aliasNow[f.fid]) || fwNow[f.key] || f.key; if (k === f.key) return f; hit = true; return { ...f, key: k }; });
   if (!hit) return;
-  const seen: Record<string, boolean> = {};
-  s.favMovies = next.filter((f) => (seen[f.key] ? false : (seen[f.key] = true)));
+  s.favMovies = favJoin(next);
 }
 /** 這部片的評分、貼文、片單、特典、收藏存在哪個鍵底下（不等網路）。release = 上映日或年份；沒給就用電影頁記下的那一年 */
 export function dataKey(title: string, release?: string | number | null): string {

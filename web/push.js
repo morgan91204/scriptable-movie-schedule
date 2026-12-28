@@ -384,13 +384,34 @@ function countIn(m, cfg, data) {
 }
 /** 現在這部片的各種條件成不成立（data = notify.json；mark = 這部片的紀錄，hi 是看過最多的影城數）。
  *  快下檔：在選的範圍裡，放映的影城曾經比門檻多、現在降到門檻以下（一開始就很少的片不會通知） */
+const SLOT = /〔((?:19|20)\d\d)〕$/;
+/** 收藏的這一部在通知資料裡是哪一筆：先照編號，沒對到才用片名鍵。跟 App 的 favApart 同一條規則：兩邊都有編號、不同、出品年差超過一年 = 別部片。
+ *  wait = 那一筆還沒有編號、年份又差很多，先不判斷 */
+export function entryOf(fav, data) {
+  if (!data.ids) { data.ids = {}; for (const t of ["movies", "up"]) for (const [k, e] of Object.entries(data[t] || {})) if (e.id) (data.ids[e.id] ||= {})[t] = k; }
+  const own = (t) => { const l = data[t] || {}; return fav.fid && l[fav.key] && l[fav.key].id === fav.fid ? l[fav.key] : null; }; // 同一部有兩種片名時，先用收藏的那個片名
+  const hit = fav.fid && data.ids[fav.fid];
+  if (hit) return { m: own("movies") || (hit.movies ? data.movies[hit.movies] : null), up: own("up") || (hit.up ? data.up[hit.up] : null) };
+  let wait = false;
+  const slot = (SLOT.exec(fav.key) || [])[1], y = fav.y || Number(slot) || 0;
+  const ok = (e) => {
+    if (!e) return null;
+    const ey = e.y || Number(String(e.r || "").slice(0, 4)) || 0, far = !!y && !!ey && Math.abs(y - ey) > 1;
+    if (!fav.fid) return slot && far ? null : e;
+    if (!far) return e;
+    if (!e.id) wait = true;
+    return null;
+  };
+  const at = (t) => { const l = data[t] || {}; return ok(l[fav.key] || l[fav.key.replace(SLOT, "")]); };
+  const m = at("movies"), up = at("up");
+  return { m, up, wait };
+}
 function conditions(fav, data, cfg, mark, opt) {
-  const m = data.movies ? data.movies[fav.key] : null;
+  const { m, up, wait } = entryOf(fav, data);
   const f = fav.fest && data.fests ? data.fests[fav.fest.id] : null;
   const n = countIn(m, cfg, data);
   opt = opt || optConfig(null);
   const today = todayTPE();
-  const up = data.up ? data.up[fav.key] : null;
   const r = (m && m.r) || (up && up.r) || "";
   // 收藏影城裡，這幾天有這部片場次的
   const favAt = m && Array.isArray(m.j) && Array.isArray(data.cs) ? m.j.map((x) => data.cs[x]).filter((id) => opt.cinemas.indexOf(id) >= 0) : [];
@@ -406,7 +427,7 @@ function conditions(fav, data, cfg, mark, opt) {
     rel: !!m && m.s === 1,
     end: n !== null && !!mark && (mark.hi || 0) > cfg.max && n <= cfg.max,
     fest: !!f && f.start <= todayTPE(),
-    m, f, n,
+    m, f, n, wait,
   };
 }
 function message(kind, fav, c, cfg) {
@@ -431,11 +452,11 @@ export function peoplePlan(sub, data) {
   const out = { news: [], rel: [], changed: false }, all = data && data.ppl;
   if (!Array.isArray(sub.ppl) || !sub.ppl.length || !all || !Object.keys(all).length) return out; // 沒有資料的那一輪什麼都不記
   const pm = (sub.pm ||= {}), of = new Map(sub.ppl.map((x) => [x.id, x]));
-  const own = new Set((sub.favs || []).map((f) => f.key)); // 收藏、待看的片：上映時電影的通知會發，這裡不重複
+  const own = (f) => (sub.favs || []).some((x) => (f.i && x.fid ? x.fid === f.i : x.key === f.k)); // 收藏、待看的片：上映時電影的通知會發，這裡不重複
   for (const [tm, f] of Object.entries(all)) {
     const who = f.p.map((id) => of.get(id)).filter(Boolean);
     if (!who.length) continue;
-    const old = who.filter((x) => x.b), dup = own.has(f.k) && !!(sub.prefs && sub.prefs.rel), names = who.map((x) => x.n);
+    const old = who.filter((x) => x.b), dup = own(f) && !!(sub.prefs && sub.prefs.rel), names = who.map((x) => x.n);
     if (!pm[tm]) {
       if (!old.length || (f.s === 1 && dup)) { pm[tm] = f.s === 1 ? 2 : 1; out.changed = true; }
       else out.news.push({ tm, f, names: old.map((x) => x.n) });
@@ -622,6 +643,8 @@ export class PushHub {
     const favs = (Array.isArray(b.favs) ? b.favs : []).slice(0, 400).map((f) => ({ // 收藏＋待看清單（App 已經去掉重複的）
       key: String((f && f.key) || "").slice(0, 120),
       title: String((f && f.title) || "").slice(0, 120),
+      ...(/^tt\d{6,10}$/.test(String((f && f.fid) || "")) ? { fid: String(f.fid) } : {}),
+      ...(Number.isInteger(f && f.y) && f.y > 1880 && f.y < 2100 ? { y: f.y } : {}),
       ...(f && f.fest && f.fest.id ? { fest: { id: String(f.fest.id).slice(0, 40), name: String(f.fest.name || "").slice(0, 60) } } : {}),
     })).filter((f) => f.key && f.title);
     // 已經成立的條件先記成「發過了」：只有之後才發生的變化才通知（剛收藏一部已經上映的片，不會馬上跳「上映了」）
@@ -634,7 +657,9 @@ export class PushHub {
     for (const f of favs) {
       const c = conditions(f, data, endCfg, null, opt);
       const base = { open: c.open, rel: c.rel, end: false, fest: c.fest, hi: c.n || 0, favc: c.favc, fmt: c.fmtNow, pre: c.pre, rate: c.rate };
-      const prevMark = old.sent && old.sent[f.key];
+      if (c.wait) base.wait = 1;
+      const was = (old.favs || []).find((o) => (o.fid && o.fid === f.fid) || o.key === f.key), a = was && entryOf(was, data), b = entryOf(f, data);
+      const prevMark = was && a.m === b.m && a.up === b.up && !(was.fid && f.fid && was.fid !== f.fid) ? old.sent && old.sent[was.key] : null; // 對到的那一筆換了：以現在為準，不補發
       if (!prevMark) { sent[f.key] = base; continue; }
       const mk = { ...prevMark };
       if (cfgChanged) { mk.end = false; mk.hi = c.n || 0; }
@@ -1007,8 +1032,8 @@ export class PushHub {
       // 同一個片名鍵、裝置那筆沒有正式編號（沒有或暫時的 k:）的，沿用伺服器上已經有的正式編號
       const old = await this.state.storage.get(ukey);
       const had = {};
-      for (const f of (old && old.data && Array.isArray(old.data.favMovies) ? old.data.favMovies : [])) if (f && !f.fest && typeof f.key === "string" && /^(tt\d{6,10}|tm\d{1,9})$/.test(String(f.fid || ""))) had[f.key] = f.fid;
-      if (Array.isArray(data.favMovies)) for (const f of data.favMovies) if (f && !f.fest && typeof f.key === "string" && had[f.key] && (!f.fid || String(f.fid).startsWith("k:"))) f.fid = had[f.key];
+      for (const f of (old && old.data && Array.isArray(old.data.favMovies) ? old.data.favMovies : [])) if (f && !f.fest && typeof f.key === "string" && /^(tt\d{6,10}|tm\d{1,9})$/.test(String(f.fid || ""))) had[f.key] = f;
+      if (Array.isArray(data.favMovies)) for (const f of data.favMovies) if (f && !f.fest && typeof f.key === "string" && had[f.key] && (!f.fid || String(f.fid).startsWith("k:")) && (Number(f.at) || 0) === (Number(had[f.key].at) || 0) /* 加入時間不同＝拿掉之後另外收的，可能是同名的另一部，不蓋 */) { f.fid = had[f.key].fid; if (had[f.key].y) f.y = had[f.key].y; }
       await this.state.storage.put(ukey, { data, at });
       return json({ ok: true, at });
     }
@@ -1126,10 +1151,10 @@ export class PushHub {
             for (const [key, v] of got) {
               start = key;
               const list = v && v.data && Array.isArray(v.data.favMovies) ? v.data.favMovies : [];
-              const hit = (f) => f && f.key === k && !f.fest && f.fid === from;
+              const hit = (f) => f && String(f.key || "").replace(SLOT, "") === k.replace(SLOT, "") && !f.fest && f.fid === from;
               if (!list.some(hit)) continue;
               n += list.filter(hit).length;
-              if (write) { v.data.favMovies = list.map((f) => (hit(f) ? { ...f, fid: to } : f)); await this.state.storage.put(key, v); }
+              if (write) { const both = list.some((f) => f && !hit(f) && !f.fest && f.fid === to && String(f.key || "").replace(SLOT, "") === k.replace(SLOT, "")); v.data.favMovies = list.filter((f) => !(both && hit(f))).map((f) => { if (!hit(f)) return f; const { y, ...rest } = f; return { ...rest, fid: to }; }); /* 換了編號：出品年跟著不算數，App 會重補 */ await this.state.storage.put(key, v); }
             }
             if (got.size < 500) break;
           }
@@ -1181,6 +1206,7 @@ export class PushHub {
         try {
           const plan = filmMove(sql, x.from, x.to, only, true);
           const favOf = (f) => f && f.key === x.from && !f.fest && (!only || f.fid === only);
+          const apart = (a, b) => !!a.fid && !!b.fid && a.fid !== b.fid && a.y > 0 && b.y > 0 && Math.abs(a.y - b.y) > 1; // 跟 App 的 favApart 同一條
           const favKeys = []; // 這次搬了誰的收藏（復原合併用）
           const favs = async (write) => {
             let n = 0, start = undefined;
@@ -1193,7 +1219,9 @@ export class PushHub {
                 if (!list.some(favOf)) continue;
                 n += list.filter(favOf).length;
                 if (!write) continue;
-                const has = list.some((f) => f && f.key === x.to); // 兩邊都收藏了：留原本在新位置的那一筆
+                const at = list.find((f) => f && f.key === x.to); // 兩邊都收藏了：留原本在新位置的那一筆
+                if (kind === "unsplit" && at && list.some((f) => favOf(f) && apart(f, at))) continue; // 真的是同名的兩部，兩筆都留著，代號不動
+                const has = !!at;
                 if (!has) favKeys.push(k);
                 v.data.favMovies = list.filter((f) => !(favOf(f) && has)).map((f) => (favOf(f) ? { ...f, key: x.to } : f));
                 await this.state.storage.put(k, v); // 同步時間（at）不動，各台裝置照常合併
@@ -2054,6 +2082,8 @@ export class PushHub {
       for (const fav of pass === 1 ? sub.favs || [] : []) {
         const mark = (sub.sent[fav.key] ||= { open: false, rel: false, end: false, fest: false, hi: 0 });
         const c = conditions(fav, data, cfg, mark, opt);
+        if (c.wait) { if (!mark.wait) { mark.wait = 1; changed = true; } continue; }
+        if (mark.wait) { delete mark.wait; for (const k of ["open", "rel", "pre", "rate", "favc"]) if (c[k]) mark[k] = true; mark.fmt = c.fmtNow; mark.hi = Math.max(mark.hi || 0, c.n || 0); changed = true; } // 剛分得出來：以現在為準，不補發
         // 舊的紀錄沒有新種類的欄位：以現在的狀況為準，不補發
         if (mark.favc === undefined) { mark.favc = c.favc; changed = true; }
         if (!Array.isArray(mark.fmt)) { mark.fmt = c.fmtNow; c.fmt = false; changed = true; }
