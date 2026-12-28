@@ -389,11 +389,11 @@ g.__translate = async (text: string): Promise<void> => {
   openUrl("https://translate.google.com/?sl=auto&tl=zh-TW&op=translate&text=" + encodeURIComponent(text.slice(0, 1800)));
 };
 /** 網頁上直接顯示的 QR Code（SVG；白底，深色模式也掃得到） */
-g.__qrSvg = (text: string): string => {
+g.__qrSvg = (text: string, label = "安裝說明的 QR Code"): string => {
   const m = qrMatrix(text); if (!m) return "";
   const n = m.length; let d = "";
   for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (m[r][q]) d += `M${q + 3} ${r + 3}h1v1h-1z`;
-  return `<svg viewBox="0 0 ${n + 6} ${n + 6}" role="img" aria-label="安裝說明的 QR Code" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n + 6}v${n + 6}H0z"/><path fill="#0b0b0d" d="${d}"/></svg>`;
+  return `<svg viewBox="0 0 ${n + 6} ${n + 6}" role="img" aria-label="${label}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n + 6}v${n + 6}H0z"/><path fill="#0b0b0d" d="${d}"/></svg>`;
 };
 g.Safari = { open: async (url: string) => openUrl(url), openInApp: async (url: string) => openUrl(url) };
 
@@ -1763,7 +1763,8 @@ g.__sync = {
   linkBack: null as null | { p: "apple" | "google"; ways?: any; data?: unknown; err?: string },
   /** 剛從 Google／Apple 回來的話，把登入完成：回傳 "ok"／"fail"／"cancel"；連結另一種登入回來的回傳 "link"（結果在 linkBack）；不是剛回來回傳 "" */
   async finish(): Promise<string> {
-    if (SHELL) { let b = ""; try { b = sessionStorage.getItem(SY.back) || ""; sessionStorage.removeItem(SY.back); } catch (_) {} return b && lsGet(SY.token) ? "ok" : ""; }
+    // App 版登入、電腦用 QR Code 登入：憑證已經存好、重新載入過了
+    { let b = ""; try { b = sessionStorage.getItem(SY.back) || ""; sessionStorage.removeItem(SY.back); } catch (_) {} if (b && lsGet(SY.token)) return "ok"; if (SHELL) return ""; }
     const h = new URLSearchParams(location.hash.replace(/^#/, ""));
     const idToken = h.get("id_token"), err = h.get("error");
     if (!idToken && !err) return "";
@@ -1801,10 +1802,28 @@ g.__sync = {
     return !!(r && r.ok);
   },
   /** 這張登入憑證是不是管理員的 */
-  async who(): Promise<{ admin: boolean; ways: { main: string; google: boolean; apple: boolean } | null } | null> {
+  async who(): Promise<{ admin: boolean; qr?: boolean; ways: { main: string; google: boolean; apple: boolean } | null } | null> {
     if (!lsGet(SY.token)) return null;
     const r = await syncPost("who", { token: lsGet(SY.token) }).catch(() => null);
-    return r && r.ok ? { admin: !!r.admin, ways: r.ways || null } : null;
+    return r && r.ok ? { admin: !!r.admin, ways: r.ways || null, qr: !!r.qr } : null;
+  },
+  // 用手機登入電腦（web/pair.js）。電腦：qrNew 拿代碼、qrPoll 問手機同意了沒、qrIn 存好憑證重新載入（接著走 finish）；手機：qrPeek、qrOk、qrNo
+  async qrNew(): Promise<any> { return syncPost("qr-new", {}).catch(() => null); },
+  async qrPoll(code: string, secret: string): Promise<any> { return syncPost("qr-poll", { code, secret }).catch(() => null); },
+  qrIn(token: string): void {
+    lsSet(SY.token, token); lsSet(SY.email, ""); lsSet(SY.name, ""); lsSet(SY.at, "");
+    try { sessionStorage.setItem(SY.back, "1"); } catch (_) {}
+    location.reload();
+  },
+  async qrPeek(code: string): Promise<any> { return syncPost("qr-peek", { token: lsGet(SY.token), code }).catch(() => null); },
+  async qrOk(code: string, pick: number): Promise<any> { return syncPost("qr-ok", { token: lsGet(SY.token), code, pick }).catch(() => null); },
+  async qrNo(code: string): Promise<void> { await syncPost("qr-no", { token: lsGet(SY.token), code }).catch(() => null); },
+  /** 登出其他裝置。伺服器會把這個帳號的推播全部解開，所以忘掉上次送過的內容，接著的 pushSync 才會把這台連回來。沒成功回 false */
+  async outOthers(): Promise<boolean> {
+    const r = await syncPost("out-others", { token: lsGet(SY.token) }).catch(() => null);
+    if (!r || !r.ok) return false;
+    lsSet(PUSH_SENT, "");
+    return true;
   },
   /** 管理員專區的其他動作：path = "fb"（意見回饋）／"admins"（管理員名單） */
   async adm(path: string, body: Record<string, unknown>): Promise<any> {

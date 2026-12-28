@@ -57,6 +57,8 @@ export interface Settings {
   cardTone?: "moon" | "film" | "polaroid" | "light"; // 圖卡的配色、款式（沒有 = 黑色；後三種是會員的；只存在這台裝置）
   theme?: string; // 主題色（main.tsx 的 APP_COLORS；沒有 = 片刻藍；只存在這台裝置）
   textSize?: number; // 文字大小：放大幾倍（main.tsx 的 TEXT_SIZES；沒有 = 跟著系統；只存在這台裝置）
+  qrTourSeen?: number; // 看過「用手機登入電腦」的示範了：電腦的登入頁（每台裝置一次）
+  qrPcTourSeen?: number; // 同上：手機的「同步與登出」
   textTourSeen?: number; // 看過「文字大小」的示範了（每台裝置一次）
   memberSeen?: number; // 看過「你是片刻會員了」那一頁了
   monthTourSeen?: number; // 看過「每月主題」的示範了（每台裝置一次）

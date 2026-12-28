@@ -78,6 +78,10 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
     let out = d.social[op] || {};
     const m = (() => { try { return JSON.parse(r.request().postData() || "{}").m; } catch (_) { return ""; } })();
     // 「幫我挑一部」：示範帳號待看的片，片長、類別、平台輪流給
+    // 用手機登入電腦：電腦拿到的代碼、手機確認頁的數字
+    if (op === "sync/qr-new") out = { code: "12345678", secret: "0".repeat(64), keep: 120e3 };
+    if (op === "sync/qr-poll") out = { st: "wait" };
+    if (op === "sync/qr-peek") out = { dev: "Windows・Chrome", opts: [82, 47, 15] };
     if (op === "film-picks") { const kinds = [{ rt: 118, g: [28, 12], s: ["nf"], c: 12 }, { rt: 95, g: [35], s: ["dp"], c: 0 }, { rt: 88, g: [16, 10751, 35], f: ["pt"], c: 6 }, { rt: 142, g: [18, 80] }]; let ids = []; try { ids = JSON.parse(r.request().postData()).ids; } catch (_) {} out = { films: Object.fromEntries(ids.map((x, i) => [x, { tm: 900 + i, y: 2026, i: "示範用的劇情簡介。", ...kinds[i % 4] }])) }; }
     if (m && op === "mine") out = { list: out.list.filter((e) => e.k === m), one: 1 };
     if (m && op === "entry") out = { entry: d.social.mine.list.find((e) => e.k === m) || null };

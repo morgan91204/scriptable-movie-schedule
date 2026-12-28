@@ -304,6 +304,14 @@ const FAV_TOUR = [
 const PPL_TOUR = [
   { sel: ".fav.on:not(.share)", title: "有新片會通知你", text: "這位影人有新片要在台灣上映時，會發通知給你。要先在設定開啟通知。" },
 ];
+/** 電腦的登入頁：用手機掃 QR Code 登入 */
+const QR_TOUR = [
+  { sel: ".lq", title: "手機登入過，用掃的就好", text: "用手機相機掃這個 QR Code，在手機上按同意，這台電腦就登入同一個帳號。" },
+];
+/** 手機的「同步與登出」：登入電腦 */
+const QR_PC_TOUR = [
+  { sel: ".qr-pc", tap: 1, title: "用這支手機登入電腦", text: "電腦的登入頁有 QR Code，用相機掃就好。掃不了，就從這裡輸入代碼。" },
+];
 const PEOPLE_TOUR = [
   { sel: ".cr", title: "簡介多了演職員", text: "導演、監製、編劇和演員現在都列在簡介下面。" },
   { sel: ".cr-n", tap: 1, title: "點名字看作品", text: "點任何一位的名字，看他參與過的其他電影；在他的頁面按 ♥ 就能收藏。" },
@@ -2228,7 +2236,7 @@ class App {
       </>
     );
   }
-  syncWho: { admin: boolean; ways?: LoginWays | null } | null = null; // 這次登入是不是管理員（這次開啟問過一次就記著）
+  syncWho: { admin: boolean; qr?: boolean; ways?: LoginWays | null } | null = null; // 這次登入是不是管理員（這次開啟問過一次就記著）
 
 
   // ── 我的片單、個人頁、追蹤（只有網頁版；要用 Google 登入）──
@@ -8059,7 +8067,7 @@ class App {
       return vs.length ? `${label} ${vs.map(([v, c]) => `${v.replace("(", " (")}：${num(c)} 台`).join("、")}` : "";
     }).filter(Boolean);
     const ways = (t: Totals) => (typeof t.apple === "number" ? `（Google ${num(t.accounts - t.apple - (t.both || 0))}・Apple ${num(t.apple)}・兩種都有 ${num(t.both || 0)}）` : "");
-    const accts = (d: Day) => pick(d, [["login", "登入"], ["logout", "登出"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"], ["link", "連結另一種登入"], ["apple-code-bad", "Apple 登入授權沒換成"], ["apple-drop-bad", "Apple 授權沒撤銷成"], ["admin-key", "用管理金鑰登入"], ["admin-key-bad", "管理金鑰打錯"]]);
+    const accts = (d: Day) => pick(d, [["login", "登入"], ["qr-login", "用 QR Code 登入電腦"], ["logout", "登出"], ["out-others", "登出其他裝置"], ["wipe", "刪除帳號"], ["sess-gone", "登入失效"], ["link", "連結另一種登入"], ["apple-code-bad", "Apple 登入授權沒換成"], ["apple-drop-bad", "Apple 授權沒撤銷成"], ["admin-key", "用管理金鑰登入"], ["admin-key-bad", "管理金鑰打錯"]]);
     const acts = (d: Day) => pick(d, USE_ACTS);
     // 伺服器那邊的狀況
     const pushes = (d: Day) => pick(d, [["push-fav", "收藏"], ["push-social", "社群"], ["push-admin", "管理員"], ["push-news", "站長公告"], ["push-gone", "位址失效"]]);
@@ -8713,7 +8721,7 @@ class App {
   async syncView(): Promise<string> {
     const sy = this.sync();
     if (sy && !sy.on()) this.syncWho = null;
-    if (sy && sy.on() && sy.ways().length && !(this.syncWho && this.syncWho.ways)) this.syncWho = (await Promise.race([sy.who(), sleep(2500).then(() => null)])) || this.syncWho; // App 版：連結了哪幾種登入方式
+    if (sy && sy.on() && sy.ways().length && !(this.syncWho && (this.syncWho.ways || this.syncWho.qr))) this.syncWho = (await Promise.race([sy.who(), sleep(2500).then(() => null)])) || this.syncWho; // App 版：連結了哪幾種登入方式
     return (
       <Page title="同步與登出" onBack={() => this.back()}>
         {this.syncSection()}
@@ -8826,7 +8834,166 @@ class App {
           </div>
         </Section>
         <p class="hint">以前用 Google 登入過的，請選 Google，才會是同一個帳號。登入後可以在「同步與登出」連結另一種。</p>
+        {this.qrBox()}
       </Page>
+    );
+  }
+  // ── 用手機登入電腦（QR Code；伺服器那一端是 web/pair.js）──
+  /** 電腦這一頭：load 讀取中、show 等手機掃、seen 手機掃了（num = 要在手機上選的數字）、gone 過期、no 手機按了取消或選錯、fail 讀不到（err）、in 登入中 */
+  qrL: { st: "load" | "show" | "seen" | "gone" | "no" | "fail" | "in"; code: string; num: number; err: string } | null = null;
+  qrRun = 0;
+  qrCode(code: string): string { return `${code.slice(0, 4)} ${code.slice(4)}`; }
+  /** 要一組代碼，之後每 2 秒問一次手機同意了沒；離開登入頁、過期、取消就停（不自動換新的，免得放著的電腦一直問） */
+  async qrStart(): Promise<void> {
+    const sy = this.sync(), run = ++this.qrRun, D = (globalThis as any).document;
+    const here = () => run === this.qrRun && !!(D && D.querySelector("#root .lq"));
+    const set = async (x: Partial<NonNullable<App["qrL"]>>) => { this.qrL = { ...(this.qrL || { st: "load", code: "", num: 0, err: "" }), ...x }; if (here()) await this.redrawSoon(); };
+    this.qrL = { st: "load", code: "", num: 0, err: "" };
+    const r = await sy.qrNew();
+    if (run !== this.qrRun) return;
+    if (!r || !r.code) return set({ st: "fail", err: (r && r.error) || "讀不到 QR Code，請再試一次" });
+    const until = Date.now() + (Number(r.keep) || 120e3);
+    await set({ st: "show", code: r.code });
+    this.tourOnce("qrTourSeen", QR_TOUR);
+    for (let away = 0; ; ) {
+      await sleep(2000);
+      if (run !== this.qrRun) return;
+      if (here()) away = 0; else if (++away > 2) { this.qrL = null; return; }
+      const p = await sy.qrPoll(r.code, r.secret);
+      if (run !== this.qrRun) return;
+      if (p && p.token) { await set({ st: "in" }); sy.qrIn(p.token); return; }
+      if (p && (p.st === "gone" || p.st === "no")) return set({ st: p.st });
+      if (!p && Date.now() > until + 30e3) return set({ st: "gone" }); // 斷線：過了期限就不再問
+      if (p && p.st === "seen" && this.qrL && this.qrL.st === "show") await set({ st: "seen", num: Number(p.num) || 0 });
+    }
+  }
+  /** 登入頁的 QR Code（只在電腦上；手機、平板用不到） */
+  qrBox(): string {
+    if (!IS_WEB || inShell() || this.isPhone()) return "";
+    if (!this.qrL) this.qrStart().catch(() => undefined);
+    const q = this.qrL!, end = q.st === "gone" || q.st === "no" || q.st === "fail";
+    const text = q.st === "seen" ? "在手機上選這個數字，再按「登入」。"
+      : q.st === "in" ? "手機已經同意，正在登入。"
+      : q.st === "gone" ? "QR Code 過期了。"
+      : q.st === "no" ? "這次登入已經取消。"
+      : q.st === "fail" ? `${q.err.replace(/。$/, "")}。`
+      : "已經登入片刻的手機，用相機掃這個 QR Code。";
+    return (
+      <Section title="用手機登入">
+        <div class="lq">
+          <div class={"lq-q" + (q.st === "show" ? " on" : "")}>
+            {q.st === "show" ? (globalThis as any).__qrSvg?.(`${SITE_URL}/s?ql=${q.code}&openExternalBrowser=1`, "登入用的 QR Code") || "" : q.st === "seen" ? <b>{String(q.num)}</b> : <span>{q.st === "gone" ? "已過期" : q.st === "no" ? "已取消" : q.st === "fail" ? "讀不到" : q.st === "in" ? "登入中…" : "讀取中…"}</span>}
+          </div>
+          <div class="lq-b" aria-live="polite">
+            <p>{esc(text)}</p>
+            {q.st === "show" ? <p class="lq-s">掃不了的話，在手機打開「設定 → 同步與登出 → 登入電腦」，輸入 <b>{this.qrCode(q.code)}</b></p> : null}
+            {end ? <button type="button" class="pf-btn" onTap={() => { this.qrL = null; }}>重新產生</button> : null}
+          </div>
+        </div>
+      </Section>
+    );
+  }
+  /** 手機這一頭：掃到（或輸入）的那一台電腦。ask 問要不要登入、bad 不能用（err）、done 登入好了 */
+  qrP: { code: string; st: "ask" | "bad" | "done"; dev: string; opts: number[]; pick: number; err: string } | null = null;
+  qrOpen(code: string): void { this.qrP = null; this.go(() => this.qrOkView(code), "讀取中…"); }
+  async qrOkView(code: string): Promise<string> {
+    const sy = this.sync(), leave = () => { this.qrP = null; this.back(); };
+    const page = (body: string, onBack: () => void = leave) => <Page title="登入電腦" noTabs onBack={onBack}>{body}</Page>;
+    if (!sy || !sy.on()) return page(
+      <>
+        <Section><div class="qk"><b>這裡還沒登入片刻</b><p>要先登入，才能用這支手機登入電腦。登入後請再掃一次電腦上的 QR Code。</p><p>片刻的 App 或主畫面版已經登入的話，在那裡打開「設定 → 同步與登出 → 登入電腦」，輸入 <b>{this.qrCode(code)}</b></p></div></Section>
+        <button class="btn primary" onTap={() => sy && sy.login()}>{LOGIN()}</button>
+      </>
+    );
+    if (!this.qrP || this.qrP.code !== code) {
+      const r = await sy.qrPeek(code);
+      const ok = r && r.ok && Array.isArray(r.opts);
+      this.qrP = { code, st: ok ? "ask" : "bad", dev: ok ? String(r.dev || "電腦") : "", opts: ok ? r.opts.map(Number) : [], pick: 0, err: ok ? "" : r && r.error && r.error !== "not signed in" ? r.error : r ? "登入已經失效，請重新登入再掃一次" : "連不上網路，請再試一次" };
+      if (ok && !(this.meMem && this.meMem.data.user)) await Promise.race([social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; }, () => undefined), sleep(1500)]);
+    }
+    const p = this.qrP;
+    if (p.st === "bad") return page(
+      <>
+        <Section><div class="qk"><b>沒有登入</b><p>{esc(p.err.replace(/。$/, ""))}。</p></div></Section>
+        {/網路/.test(p.err) ? <button class="btn primary" onTap={() => { this.qrP = null; }}>重試</button> : <button class="btn secondary" onTap={leave}>返回</button>}
+      </>
+    );
+    if (p.st === "done") return page(
+      <>
+        <Section><div class="qk"><b>電腦登入好了</b><p>用完別人的電腦要記得登出。忘了的話，到「設定 → 同步與登出」按「登出其他裝置」。</p></div></Section>
+        <button class="btn primary" onTap={leave}>完成</button>
+      </>
+    );
+    const me = this.meMem && this.meMem.data.user, who = (me && me.name) || String((sy.email && sy.email()) || "") || "這支手機登入的帳號";
+    const stop = async () => { this.qrP = null; this.back(); await sy.qrNo(code); };
+    const ok = async () => {
+      if (!p.pick) { p.err = "先選電腦上顯示的數字"; return; }
+      const r = await sy.qrOk(code, p.pick);
+      if (r && r.ok) { p.st = "done"; p.err = ""; return; }
+      if (!r) { p.err = "連不上網路，請再按一次"; return; }
+      p.st = "bad"; p.err = r.error === "not signed in" ? "登入已經失效，請重新登入再掃一次" : r.error || "沒有登入成功，請在電腦上重新產生 QR Code";
+    };
+    return page(
+      <>
+        <Section title="要在這台電腦登入嗎？" hint="不是你自己要登入的，請按「取消」。別人傳來的 QR Code、代碼或數字都不要用，對方會登入你的帳號。">
+          <Item kv title="電腦" right={p.dev} chevron={false} />
+          <Item kv title="帳號" right={who} chevron={false} />
+        </Section>
+        <Section title="選電腦上顯示的數字">
+          <div class="qk-n" role="group" aria-label="電腦上顯示的數字">{p.opts.map((n) => <button type="button" class={n === p.pick ? "on" : ""} aria-pressed={n === p.pick ? "true" : "false"} onTap={() => { p.pick = n; p.err = ""; }}>{String(n)}</button>)}</div>
+        </Section>
+        {p.err ? <p class="hint why">{esc(p.err)}。</p> : null}
+        <div class="qk-2"><button class="btn secondary" onTap={stop}>取消</button><button class="btn primary" onTap={ok}>登入</button></div>
+      </>, stop
+    );
+  }
+  qrTyped = { v: "", err: "" };
+  /** 相機掃不了（主畫面版：掃了會開 Safari）：輸入電腦上 QR Code 旁邊的 8 個數字 */
+  qrTypeView(): string {
+    const t = this.qrTyped;
+    const next = (v: Record<string, string>) => {
+      t.v = String(v.qc || "").slice(0, 20);
+      const code = t.v.normalize("NFKC").replace(/\D/g, "");
+      if (code.length !== 8) { t.err = "要填 8 個數字"; return; }
+      this.qrTyped = { v: "", err: "" };
+      this.back(); this.qrOpen(code);
+    };
+    return (
+      <Page title="登入電腦" noTabs onBack={() => { this.qrTyped = { v: "", err: "" }; this.back(); }} right={<button class="bar-save" onTap={next}>下一步</button>}>
+        <p class="hint">在電腦打開 movietimetw.com，按「登入」。用手機相機掃畫面上的 QR Code，或在這裡輸入旁邊的 8 個數字。</p>
+        <input class="field" name="qc" inputmode="numeric" maxlength="11" autocomplete="off" value={t.v} placeholder="8 個數字" aria-label="電腦上的 8 個數字" />
+        {t.err ? <p class="hint why">{esc(t.err)}。</p> : null}
+      </Page>
+    );
+  }
+  /** 示範一次（每台裝置一次；寫法照 peopleTip）：k = 記在設定裡的哪一欄 */
+  tourOnce(k: "qrTourSeen" | "qrPcTourSeen", steps: object[]): void {
+    if (!IS_WEB || this.settings[k] || this.tourRan) return;
+    const depth = this.stack.length, G = globalThis as any;
+    G.setTimeout(() => {
+      if (this.settings[k] || this.tourRan || this.stack.length !== depth || !G.document || G.document.querySelector(".dlg-wrap,.sh")) return;
+      if (typeof G.__tour !== "function" || !G.__tour(steps)) return;
+      this.tourRan = true;
+      this.settings[k] = Date.now(); saveSettings(this.settings);
+    }, 900);
+  }
+  outAsk = false;
+  /** 同步頁的「其他裝置」 */
+  devicesSection(): string {
+    const sy = this.sync(), pc = this.isPhone() && !(this.syncWho && this.syncWho.qr);
+    if (pc) this.tourOnce("qrPcTourSeen", QR_PC_TOUR);
+    return (
+      <>
+        <Section title="其他裝置">
+          {pc ? <div class="qr-pc"><Item title="登入電腦" onTap={() => this.go(() => this.qrTypeView())} /></div> : null}
+          <Item title="登出其他裝置" onTap={() => { this.outAsk = true; }} />
+        </Section>
+        {this.outAsk ? this.askDlg({
+          title: "登出其他裝置？", text: "除了這一台，登入這個帳號的手機、電腦都會登出，那些裝置也不再收到社群通知。紀錄都還在，重新登入就看得到。", ok: "登出",
+          onCancel: () => { this.outAsk = false; },
+          onOk: async () => { this.outAsk = false; const ok = await sy.outOthers(); if (ok) this.pushSync(); await this.ui.toast(ok ? "其他裝置都登出了" : "沒有登出成功，請再試一次"); },
+        }) : null}
+      </>
     );
   }
   /** 帳號同步頁的「登入方式」：連結另一種登入，之後用哪一種都進同一個帳號 */
@@ -8892,7 +9059,7 @@ class App {
       <Section hint={this.syncNote || "收藏和設定有變動會自動同步。登出後這台的收藏會留著，只是不再同步；通知要在每台裝置各自開啟。"}>
         <div class="sy-top">
           <span class="sy-ok">{CHECK}</span>
-          <div class="sy-b"><b>已登入，自動同步中</b>{email ? <span>{esc(email)}</span> : null}</div>
+          <div class="sy-b"><b>已登入，自動同步中</b>{email ? <span>{esc(email)}</span> : this.syncWho && this.syncWho.qr ? <span>用手機登入的。要連結其他登入方式，請在手機上操作</span> : null}</div>
         </div>
         <div class="sy-acts">
           <button class="pf-btn" onTap={syncNow}>立即同步</button>
@@ -8900,6 +9067,7 @@ class App {
         </div>
       </Section>
       {this.waysSection()}
+      {this.devicesSection()}
       <Section title="刪除資料" hint="刪掉後不能復原。">
         {this.hasProfile !== false ? (
           <div class="item tap sy-del" role="button" onTap={() => { this.syncAsk = { what: "mine", at: Date.now() }; }}>
@@ -14767,6 +14935,9 @@ class App {
     if (!IS_WEB) return;
     const search = from !== undefined ? from : String((globalThis as any).location?.search || "");
     const param = (name: string) => { const m = new RegExp(`[?&]${name}=([^&]*)`).exec(search); try { return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : ""; } catch (_) { return ""; } };
+    // 電腦登入頁的 QR Code（?ql=8 個數字）：問要不要讓那台電腦登入
+    const ql = param("ql");
+    if (/^\d{8}$/.test(ql)) { this.switchTab("home"); this.qrOpen(ql); return; }
     const who = param("u").trim().slice(0, 16);
     // 從分享出去的個人頁連結點進來：記一筆（y=1 是年度回顧圖上的 QR Code）
     if ((who || param("p")) && !this.restoring) useEvent(param("y") === "1" ? "ylink" : "plink");

@@ -1,4 +1,5 @@
 import { meetSweep } from "./meet.js";
+import { Pairs } from "./pair.js";
 import { DEPLOYED } from "./version.js";
 import { flowState } from "./flows.js";
 import { DATA_FLOWS, flowLate } from "../src/flows.ts";
@@ -565,7 +566,7 @@ function cinemaWeekFilms(data, cinemas) {
 /** 所有訂閱都存在這一個 Durable Object 裡（人數不多；每筆一個鍵） */
 export class PushHub {
   constructor(state, env) {
-    this.state = state; this.env = env; this.data = null; this.dataAt = 0;
+    this.state = state; this.env = env; this.data = null; this.dataAt = 0; this.pairs = new Pairs();
     apnsStore = state.storage;
     socialInit(state.storage.sql); // 片單、個人頁、追蹤用的資料表（見 social.js）
     // 用量統計：每天各類請求幾次（usage）、當天出現過的匿名代號（usage_ids，過了當天只留人數、代號刪掉）
@@ -988,6 +989,9 @@ export class PushHub {
       await this.state.storage.put("t:" + (await sha256hex(token)), adm ? { uid, at: Date.now(), adm } : { uid, at: Date.now() });
       return json({ ok: true, token, admin: !!adm });
     }
+    // 用手機登入電腦（web/pair.js）：電腦這一頭還沒登入，只拿代碼、問手機同意了沒
+    if (path === "/sync/qr-new") { const r = this.pairs.make(String(b.ip || ""), b.ua); return r ? json({ ok: true, ...r }) : json({ error: "太多次了，請過 2 分鐘再試" }, 429); }
+    if (path === "/sync/qr-poll") return json({ ok: true, ...this.pairs.poll(b.code, b.secret) });
     const token = String(b.token || "");
     if (!/^[0-9a-f]{64}$/.test(token)) return json({ error: "not signed in" }, 401);
     const tkey = "t:" + (await sha256hex(token));
@@ -1010,8 +1014,30 @@ export class PushHub {
     }
     // 是不是管理員：這張登入憑證登入時的 email 在管理員名單裡，而且現在還在名單裡（被移除就立刻失效）
     const admin = !!sess.adm && (await this.isAdmin(sess.adm));
-    if (path === "/sync/who") return json({ ok: true, admin, ways: sess.byKey ? null : await this.waysOf(sess.uid) });
-    if (path === "/sync/link" || path === "/sync/unlink") return sess.byKey ? json({ error: "forbidden" }, 403) : path === "/sync/link" ? this.link(sess.uid, b) : this.unlink(sess.uid);
+    if (path === "/sync/who") return json({ ok: true, admin, ways: sess.byKey || sess.qr ? null : await this.waysOf(sess.uid), ...(sess.qr ? { qr: 1 } : {}) });
+    // 手機這一頭：看是哪一台電腦、同意、取消。電腦拿到的憑證記 qr：沒有管理員權限、不能改登入方式、不能再同意別台
+    if (path === "/sync/qr-peek" || path === "/sync/qr-ok" || path === "/sync/qr-no") {
+      if (sess.byKey || sess.qr) return json({ error: "這台不能用來登入別台裝置，請用手機操作" }, 403);
+      if (path === "/sync/qr-no") { this.pairs.cancel(b.code, sess.uid); return json({ ok: true }); }
+      const r = path === "/sync/qr-peek" ? this.pairs.peek(b.code, sess.uid) : this.pairs.approve(b.code, sess.uid, b.pick);
+      if (r.error) return json({ error: r.error }, r.status);
+      if (path === "/sync/qr-peek") return json(r);
+      await this.state.storage.put("t:" + (await sha256hex(r.token)), { uid: sess.uid, at: Date.now(), qr: 1 });
+      r.done();
+      this.bump("qr-login");
+      return json({ ok: true });
+    }
+    // 登出其他裝置：這個帳號其他的登入憑證全部作廢，那些裝置的推播也不再連著帳號（這一台由 App 馬上重新連回來）
+    if (path === "/sync/out-others") {
+      if (sess.byKey) return json({ error: "forbidden" }, 403);
+      this.pairs.drop(sess.uid);
+      let n = 0;
+      for (const [k, v] of await this.state.storage.list({ prefix: "t:" })) if (k !== tkey && v && v.uid === sess.uid) { await this.state.storage.delete(k); n++; }
+      await this.pushUnlink(String(sess.uid).slice(0, 40));
+      this.bump("out-others");
+      return json({ ok: true, n });
+    }
+    if (path === "/sync/link" || path === "/sync/unlink") return sess.byKey || sess.qr ? json({ error: "forbidden" }, 403) : path === "/sync/link" ? this.link(sess.uid, b) : this.unlink(sess.uid);
     if (path === "/sync/admins" || path === "/sync/fb" || path === "/sync/users" || path === "/sync/usage") {
       if (!admin) return json({ error: "forbidden" }, 403);
       if (path === "/sync/usage") return json(b.body && b.body.detail ? { ok: true, detail: await this.usageDetail() } : { ok: true, ...(await this.usageRead()) });
@@ -1241,6 +1267,7 @@ export class PushHub {
     if (path === "/sync/logout") { if (!sess.byKey) this.bump("logout"); await this.state.storage.delete(tkey); return json({ ok: true }); }
     if (path === "/sync/wipe") {
       this.bump("wipe");
+      this.pairs.drop(sess.uid);
       // 連結的登入方式一起拿掉；用過 Apple 登入的，向 Apple 撤銷授權
       const lm = await this.state.storage.get("lm:" + sess.uid);
       for (const idh of [sess.uid, lm && lm.alt].filter(Boolean)) { await this.appleDrop(idh); await this.state.storage.delete("lk:" + idh); }
@@ -2225,7 +2252,9 @@ export async function handleSync(req, env, path) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (Number(req.headers.get("content-length") || 0) > 150000) return json({ error: "too large" }, 413);
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
-  return hub.fetch(new Request("https://hub" + path.replace("/api/sync", "/sync"), { method: "POST", body: await req.text(), headers: { "content-type": "application/json" } }));
+  // 電腦要 QR Code：來源只用來限制同時幾組（放在記憶體 2 分鐘），瀏覽器名稱只用來告訴手機是哪一種電腦；都由這裡填，不收對方自己寫的
+  const body = path === "/api/sync/qr-new" ? JSON.stringify({ ip: req.headers.get("cf-connecting-ip") || "", ua: String(req.headers.get("user-agent") || "").slice(0, 400) }) : await req.text();
+  return hub.fetch(new Request("https://hub" + path.replace("/api/sync", "/sync"), { method: "POST", body, headers: { "content-type": "application/json" } }));
 }
 export async function runPush(env) {
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
