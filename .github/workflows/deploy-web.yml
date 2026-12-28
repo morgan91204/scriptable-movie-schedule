@@ -31,7 +31,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      # 測試不放在部署裡（改到哪一塊就在本機跑 test/ 裡對應的）；型別檢查在建置時就會擋
+      # 只跑不連網、不開瀏覽器、跟日期無關的（清單在 tools/gate.mjs），沒過就不部署；其他的改到哪一塊就在本機跑 test/ 裡對應的
+      - name: 測試
+        run: node tools/gate.mjs
       - name: 建置（型別檢查、產生 web/public/app.js 與 web/site/）
         run: ./build.sh
       - name: 放給手機 App 的那一版（/live/）

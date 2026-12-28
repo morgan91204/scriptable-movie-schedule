@@ -67,7 +67,7 @@
 - 當機與效能只看 Apple 自己的報告，不接第三方追蹤。
 - 舊的 `ios/` SwiftUI 版不再延續，留著參考。
 
-> 2026-12-24 起 Android 改成跟 iOS 一樣的獨立 App（Capacitor），下面 TWA 的做法已經不用；現在的做法見 CLAUDE.md「手機 App 是網頁版的外殼」和 `docs/play-store/push.md`。
+> 2026-12-24 起 Android 改成跟 iOS 一樣的獨立 App（Capacitor），下面 TWA 的做法已經不用；現在的做法見 docs/rules/app-shell.md「手機 App 是網頁版的外殼」和 `docs/play-store/push.md`。
 
 ## Android 版（2026-12-11 開始）
 

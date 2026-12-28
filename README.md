@@ -57,7 +57,7 @@
 | `.github/workflows/` | 部署與各資料流程的排程 |
 | `scripting-src/`、`scripting/`、`loader/`、`dist/`、`ios/` | 已停止服務的舊版本與建置產物（建置時仍會順帶產生，不另外維護） |
 
-給協作者的固定原則（同一部電影只有一份資料、版面對齊、不可以做的事）寫在 [`CLAUDE.md`](CLAUDE.md)。
+給協作者的固定原則（同一部電影只有一份資料、版面對齊、不可以做的事）寫在 [`CLAUDE.md`](CLAUDE.md)，各功能的細節在 [`docs/rules/`](docs/rules/)。
 
 ## 開發
 
