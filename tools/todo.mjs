@@ -2,7 +2,7 @@
 // 有新的才通知管理員（一天最多一則、夜間不發，都由伺服器決定）。這裡只算、不改任何資料。
 //   項目：連映場待指定（meta.json 的 cbTodo）、可以合併、可以分開、還沒有編號（規則在 src/core.ts 的 auditTodo，跟盤點頁同一套）
 // 用法：node tools/todo.mjs <這次的 meta.json>      需要金鑰 MAC_KEY（跟 Mac Mini 那條路同一把）；沒有就略過
-//         TMDB 的資料快滿 6 個月還沒重查成功的（tmdb-at.json、posters-miss.json 的 late）
+//         TMDB 的資料快滿 6 個月還沒重查成功的（tmdb-at.json、posters-miss.json、festival.json 的 late）
 //   TODO_DRY=1：只列出項目，不回報（本機測試用）
 import fs from "node:fs";
 import { buildSync } from "esbuild";
@@ -41,7 +41,7 @@ try {
   try { cb = (JSON.parse(fs.readFileSync(metaPath, "utf8")).cbTodo || []).map((t) => `combo|${core.communityKey(t)}`); } catch (_) {}
   // TMDB 的資料滿 150 天還沒重查成功的（tools/tmdb-fresh.mjs）：滿 175 天會拿掉，先列給管理員看
   const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/", late = async (f, what, of) => (await fetch(RAW + f, { signal: AbortSignal.timeout(30000) }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && of(d)) || []).catch(() => [])).map((k) => `tmdb|${what}|${k}`);
-  const old = (await Promise.all([late("tmdb-at.json", "評分與簡介", (d) => d.late), late("posters-miss.json", "海報", (d) => d.tm && d.tm.late)])).flat();
+  const old = (await Promise.all([late("tmdb-at.json", "評分與簡介", (d) => d.late), late("posters-miss.json", "海報", (d) => d.tm && d.tm.late), late("festival.json", "影展海報", (d) => d.tmdbFresh && d.tmdbFresh.late)])).flat();
   const all = [...cb, ...items, ...old];
   const n = (p) => all.filter((x) => x.startsWith(p + "|")).length;
   console.log(`待處理：連映待指定 ${n("combo")}、可以合併 ${n("merge")}、可以分開 ${n("split")}、還沒有編號 ${n("none")}、TMDB 資料快到期 ${n("tmdb")}（有使用者資料的片 ${list.length} 部）`);

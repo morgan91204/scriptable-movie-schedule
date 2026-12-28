@@ -10,6 +10,8 @@
 //       也可以 import { parseGoldenHorseDay, goldenHorseDates } 單獨測解析
 import fs from "node:fs";
 import path from "node:path";
+import { festFresh, swapPosters } from "./fest-poster.mjs";
+import { report, tmdbGet } from "./tmdb-fresh.mjs";
 
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const unescape = (s) => String(s || "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
@@ -702,12 +704,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [outPath = "festival.json", prevPath = ""] = process.argv.slice(2);
   let prev = [];
   let prevYears = [];
-  let prevTmdb = {}; // 用 TMDB 補劇照查過的片（片名鍵 → { p: 海報路徑, at: 查詢時間 }）
+  let prevTmdb = {}; // 用 TMDB 補劇照查過的片（片名鍵 → { p: 海報路徑, at: 查詢時間, id: TMDB 編號 }）
+  let tmdbFresh = {}; // 那些海報定期重查的進度（tools/fest-poster.mjs）
   try {
     const old = JSON.parse(fs.readFileSync(prevPath, "utf8"));
     prev = old.festivals || [];
     prevYears = Array.isArray(old.years) ? old.years.filter((y) => Number.isInteger(y)) : [];
     if (old.tmdbPosters && typeof old.tmdbPosters === "object") prevTmdb = old.tmdbPosters;
+    if (old.tmdbFresh && typeof old.tmdbFresh === "object") tmdbFresh = old.tmdbFresh;
   } catch (_) {}
   for (const f of prev) { const m = (KNOWN_STILLS[f.id] = {}); for (const x of f.films || []) m[x.id] = { poster: x.poster, trailer: x.trailer, intro: x.intro, credits: x.credits }; }
   // 上一次各來源的讀取狀態（要先知道哪些影展已經結束、上次什麼時候讀的）；讀不到就當作沒有，這次全部照舊讀
@@ -759,13 +763,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (TOKEN) {
     const key = (t) => String(t || "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "").replace(/臺/g, "台");
     const NOT_FILM = /典禮|講座|座談|論壇|工作坊|合輯|短片輯|精選|競賽|得獎|放映\s*\d|＋|\+|｜|單元|首獎|開幕|閉幕|Program|[ⅠⅡⅢIVX]{1,3}$/;
+    // 以前補過的照編號重查（不可以存超過 6 個月）：換了、拿掉的記在 tmdbFresh.swap，下面每一年的影展檔都要換
+    try {
+      const names = {};
+      for (const f of [...got, ...prev]) for (const x of f.films || []) names[key(x.title)] ||= x.title;
+      const r = await festFresh(tmdbPosters, tmdbFresh, tmdbGet(TOKEN), { titleOf: (k) => names[k] || k });
+      report("影展海報", tmdbFresh, r);
+      if (r.named || r.noId.length) console.log(`影展海報補記 TMDB 編號：這次 ${r.named} 筆；還認不出來的 ${r.noId.length} 筆${r.noId.length ? "：" + r.noId.join("、") : ""}`);
+    } catch (e) { console.log(`影展海報這次沒有重查（${e.message}）`); }
     let asked = 0, found = 0;
     for (const f of got) for (const film of f.films) {
       if (film.poster || NOT_FILM.test(film.title)) continue;
       const k = key(film.title);
       if (!k) continue;
       const old = tmdbPosters[k];
-      if (!old || (!old.p && Date.now() - old.at > 30 * 86400e3)) {
+      if (!old || (!old.p && !(tmdbFresh.x || {})[k] && Date.now() - old.at > 30 * 86400e3)) {
         if (asked >= 150) continue; // 一次最多查 150 部，剩下的下一輪
         asked++;
         try {
@@ -776,7 +788,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           const fy = Number(String(f.end).slice(0, 4));
           const dist = (x) => { const y = Number(String(x.release_date || "").slice(0, 4)); return y ? Math.abs(fy - y) : 99; };
           const hit = hits.sort((a, b) => Math.min(dist(a), 3) - Math.min(dist(b), 3) || (b.vote_count || 0) - (a.vote_count || 0))[0];
-          tmdbPosters[k] = { p: hit ? hit.poster_path : "", at: Date.now() };
+          tmdbPosters[k] = { p: hit ? hit.poster_path : "", at: Date.now(), ...(hit ? { id: hit.id } : {}) };
         } catch (_) { continue; }
         await new Promise((r) => setTimeout(r, 60));
       }
@@ -843,12 +855,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (old && f.sessions.length < old.sessions.length * 0.6) { console.log(`${f.name}：這次只讀到 ${f.sessions.length} 場，比上次的 ${old.sessions.length} 場少很多，沿用上次的`); continue; }
     byId.set(f.id, f);
   }
+  const swap = tmdbFresh.swap || {};
+  swapPosters([...byId.values()], swap);
   const festivals = Array.from(byId.values()).filter((f) => String(f.end || "").slice(0, 4) === year).sort((a, b) => b.start.localeCompare(a.start));
   // 每年另外存一份 festival-<年份>.json：今年的每次都重寫；跨年後主檔清掉舊的，這份留著給使用者回顧。
   // 官網還放著往年那一屆的（還沒換屆），補進那一年的存檔：先讀線上現有的存檔，只加新的或變完整的，其他不動
   const archYears = [];
   const base = process.env.FESTIVAL_BASE || "";
-  for (const y of Array.from(new Set(got.map((f) => String(f.end).slice(0, 4)))).filter((y) => /^20\d\d$/.test(y) && y < year)) {
+  let swapLeft = false; // 有哪一年的檔這次沒換到：swap 留到下一輪
+  for (const y of Array.from(new Set([...got.map((f) => String(f.end).slice(0, 4)), ...(Object.keys(swap).length ? prevYears.map(String) : [])])).filter((y) => /^20\d\d$/.test(y) && y < year)) {
     let old = null;
     try {
       if (!base) throw new Error("沒有設定存檔位置");
@@ -856,9 +871,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (r.status === 404) old = { festivals: [] };
       else if (r.ok) old = await r.json();
       else throw new Error(String(r.status));
-    } catch (e) { console.log(`${y} 年的存檔讀不到（${String(e.message || e)}），這次不動它`); continue; }
+    } catch (e) { console.log(`${y} 年的存檔讀不到（${String(e.message || e)}），這次不動它`); swapLeft = true; continue; }
     const list = Array.isArray(old.festivals) ? old.festivals : [];
-    let changed = false;
+    const sw = swapPosters(list, swap);
+    if (sw) console.log(`${y} 年的存檔：TMDB 海報換了 ${sw} 部`);
+    let changed = sw > 0;
     for (const f of got.filter((x) => String(x.end).slice(0, 4) === y)) {
       const i = list.findIndex((x) => x.id === f.id);
       const pics = (x) => (x.films || []).reduce((n, m) => n + (m.poster ? 1 : 0) + (m.intro ? 1 : 0) + (m.posterFrom ? 1 : 0), 0); // 有圖、有介紹、劇照已備份的越多越完整
@@ -870,9 +887,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (list.length) archYears.push(Number(y));
     if (changed) fs.writeFileSync(outPath.replace(/\.json$/, `-${y}.json`), JSON.stringify({ updated: Date.now(), festivals: list.sort((a, b) => b.start.localeCompare(a.start)) }) + "\n");
   }
+  if (!swapLeft) delete tmdbFresh.swap;
   // years = 有存檔的年份（新的在前），App 用它列出可以選的年份
   const years = Array.from(new Set([...prevYears, ...archYears, ...(festivals.length ? [Number(year)] : [])])).sort((a, b) => b - a);
-  fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), years, festivals, tmdbPosters }) + "\n");
+  fs.writeFileSync(outPath, JSON.stringify({ updated: Date.now(), years, festivals, tmdbPosters, tmdbFresh }) + "\n");
   if (festivals.length) fs.writeFileSync(outPath.replace(/\.json$/, `-${year}.json`), JSON.stringify({ updated: Date.now(), festivals }) + "\n");
   // 摘要 festival-index.json（幾 KB）：App 打開時只讀這一份——有沒有影展（n）、有哪幾年、今年影展片的片名；完整的主檔用到才讀
   const live = festivals.filter((f) => Array.isArray(f.sessions) && f.sessions.length > 0);
