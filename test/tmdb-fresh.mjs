@@ -1,6 +1,6 @@
 // TMDB 資料的定期重查（條款：不可以存超過 6 個月）：順序、每天的量、查不到留舊的、快滿 6 個月、管理員認定、海報、片庫。不上網。執行：node test/tmdb-fresh.mjs
 import { DatabaseSync } from "node:sqlite";
-import { quotaOf, pickFresh, freshRun, freshRating, stripRating, checkPoster, posterFilm, askFilm, overdue, tidy, LATE, DROP, CYCLE } from "../tools/tmdb-fresh.mjs";
+import { quotaOf, pickFresh, freshRun, freshRating, stripRating, checkPoster, posterFilm, askFilm, overdue, tidy, LATE, DROP, WEEK } from "../tools/tmdb-fresh.mjs";
 import { socialInit, filmFresh, filmLate, tmdbSweep } from "../web/social.js";
 let bad = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + name + (ok ? "" : `\n    得到 ${JSON.stringify(got)}\n    應該 ${JSON.stringify(want)}`)); };
@@ -12,15 +12,27 @@ eq("舊的先、同一天照鍵排、兩週內查過的不查、一天只挑那�
 eq("平常＝全部除以 140 天", quotaOf(Array.from({ length: 1400 }, (_, i) => 1000 + (i % 140)), 1140 - 1), 10);
 const real = [...Array(5139).fill(20780), ...Array(524).fill(20781), ...Array(718).fill(20800)];
 eq("11/23 那一批：每天 50 部上下", [quotaOf(real, 20816) >= 45, quotaOf(real, 20816) <= 50], [true, true]);
-{ // 模擬一整年（每天 24 輪）：沒有一筆存超過 150 天，每天的量不超過算出來的
+{ // 模擬一整年：沒有一筆存超過 150 天，每天的量不超過算出來的
   const s = { at: {} }; real.forEach((a, i) => { s.at["f" + i] = a; });
   const keys = Object.keys(s.at), of = (k) => s.at[k]; let worst = 0, most = 0, least = 1e9;
   for (let d = 20816; d < 20816 + 365; d += 1) {
-    for (let h = 0; h < 13; h++) for (const k of pickFresh(s, keys, of, d)) { s.at[k] = d; s.run.n++; }
+    for (let h = 0; h < 3; h++) for (const k of pickFresh(s, keys, of, d)) { s.at[k] = d; s.run.n++; }
     most = Math.max(most, s.run.n); least = Math.min(least, s.run.n);
     if (d % 5 === 0) worst = Math.max(worst, d - Math.min(...Object.values(s.at)));
   }
   eq("模擬一年：最舊的不超過 150 天、每天 45～50 部", [worst <= LATE, least >= 45 && most <= 50], [true, true]);
+}
+{ // 一週一批：平常只有一天會換檔案；中間 TMDB 斷三天也趕得上
+  const s = { at: {} }; real.forEach((a, i) => { s.at["f" + i] = a; });
+  const keys = Object.keys(s.at), of = (k) => s.at[k], days = new Set(); let worst = 0, most = 0;
+  for (let d = 20816; d < 20816 + 365; d++) {
+    if (d >= 20830 && d < 20833) { pickFresh(s, keys, of, d, 1, WEEK); continue; }
+    for (let h = 0; h < 2; h++) for (const k of pickFresh(s, keys, of, d, 1, WEEK)) { s.at[k] = d; s.run.n++; days.add(d); }
+    most = Math.max(most, s.run.n); if (d % 5 === 0) worst = Math.max(worst, d - Math.min(...Object.values(s.at)));
+  }
+  eq("一週一批、模擬一年（第三週斷線三天）：最舊的不超過 150 天、只有 53 天會換檔案、一批不超過 400 部", [worst <= LATE, days.size, most <= 400], [true, 53, true]);
+  const w = { at: { a: 1, b: 2, c: 3 }, run: { d: 100, q: 2, n: 2 } }, f = (k) => w.at[k];
+  eq("這一批查完了：滿 7 天才有下一批；沒查完的隔天接著查", [pickFresh(w, ["a", "b", "c"], f, 106, 1, WEEK), pickFresh({ ...w, run: { d: 100, q: 2, n: 1 } }, ["a", "b", "c"], f, 101, 1, WEEK), pickFresh(w, ["a", "b", "c"], f, 107, 1, WEEK)], [[], ["a"], ["a"]]);
 }
 // 失敗的隔 3 天、連不上不記、一天的量
 {

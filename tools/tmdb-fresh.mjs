@@ -1,8 +1,8 @@
-// TMDB 的資料不可以存超過 6 個月（使用條款 1.C）：每天照原本的編號重查一點，舊的先，使用者看不出差別。
+// TMDB 的資料不可以存超過 6 個月（使用條款 1.C）：定期照原本的編號重查一批，舊的先，使用者看不出差別。
 // 這裡只放規則（不上網、不讀寫檔，要問 TMDB 的由呼叫的地方傳 get 進來），四個地方共用：
 //   tools/ratings-years.mjs（評分總表＋簡介）、tools/posters.mjs（海報）、tools/streams.mjs（片長）、web/social.js 的 filmFresh（片庫）
 // 每一份各有一個狀態 st，跟更新 IMDb、爛番茄分數的日期分開（天數都是從 1970 起算）：
-//   { at: { 鍵: 哪一天向 TMDB 查到的 }, t: { 鍵: 上次試了沒成功的日子 }, x: { 鍵: 哪一天把 TMDB 內容拿掉的 }, run: { d: 哪一天, q: 這天要查幾筆, n: 已經查了幾筆 } }
+//   { at: { 鍵: 哪一天向 TMDB 查到的 }, t: { 鍵: 上次試了沒成功的日子 }, x: { 鍵: 哪一天把 TMDB 內容拿掉的 }, run: { d: 這一批從哪一天開始, q: 要查幾筆, n: 已經查了幾筆 } }
 // 測試 test/tmdb-fresh.mjs；試跑（不寫檔）tools/tmdb-try.mjs
 import { cleanIntro, creditsOf, creditFields, introAny } from "./intro-text.mjs";
 
@@ -12,22 +12,23 @@ export const LATE = 150; // 滿幾天還沒重查成功：列給管理員看
 export const DROP = 175; // 滿幾天：拿掉 TMDB 內容（6 個月最短 181 天，留幾天緩衝）
 export const RETRY = 3; // 沒成功的隔幾天再試
 export const GONE_RETRY = 30; // 已經拿掉的，隔幾天再試一次（TMDB 可能又有了）
-export const DAY_MAX = 300; // 一天最多查幾筆
+export const DAY_MAX = 300; // 平均一天最多查幾筆
+export const WEEK = 7; // App 會下載的檔（評分總表、簡介、海報、片長）一週集中查一次：內容一變手機就要重抓，不要天天變。片庫在伺服器上，照舊每天查
 const FRESH = 14; // 這幾天內才查過的不用查
 export const today = (now = Date.now()) => Math.floor(now / 864e5);
 
-/** 這一天要查幾筆：平常＝全部除以 CYCLE；舊的集中在同幾天查的（2026-11-23 那一批），照「每一筆都在滿 LATE 天之前輪到」算，要多查就多查 */
-export function quotaOf(ats, day) {
+/** 這一批要查幾筆（every = 幾天查一批）：平常＝全部除以 CYCLE；舊的集中在同幾天查的（2026-11-23 那一批），照「每一筆都在滿 LATE 天之前輪到」算，要多查就多查 */
+export function quotaOf(ats, day, every = 1) {
   const s = ats.slice().sort((a, b) => a - b);
-  let q = Math.ceil(s.length / CYCLE);
-  s.forEach((a, i) => { q = Math.max(q, Math.ceil((i + 1) / Math.max(1, a + LATE - day))); });
-  return Math.min(DAY_MAX, q);
+  let q = Math.ceil((s.length * every) / CYCLE);
+  s.forEach((a, i) => { q = Math.max(q, Math.ceil((i + 1) / Math.max(1, Math.floor((a + LATE - 1 - day) / every) + 1))); });
+  return Math.min(DAY_MAX * every, q);
 }
-/** 這一輪要查哪幾筆：舊的先（同一天的照鍵排，順序固定）；沒成功的隔 RETRY 天；一天的量分給 parts 輪（資料流程一次查完：檔案一天只換一次，手機不用每小時重抓） */
-export function pickFresh(st, keys, atOf, day, parts = 1) {
+/** 這一輪要查哪幾筆：舊的先（同一天的照鍵排，順序固定）；沒成功的隔 RETRY 天；一批的量分給 parts 輪。滿 every 天才開始下一批；上一批沒查完的（TMDB 連不上）下一輪接著查 */
+export function pickFresh(st, keys, atOf, day, parts = 1, every = 1) {
   st.at ||= {}; st.t ||= {}; st.x ||= {};
   const live = keys.filter((k) => !st.x[k]);
-  if (!st.run || st.run.d !== day) st.run = { d: day, q: quotaOf(live.map(atOf), day), n: 0 };
+  if (!st.run || day - st.run.d >= every || day < st.run.d) st.run = { d: day, q: quotaOf(live.map(atOf), day, every), n: 0 };
   const left = Math.min(Math.ceil(st.run.q / parts), st.run.q - st.run.n);
   const wait = (k) => st.t[k] && day - st.t[k] < (st.x[k] ? GONE_RETRY : RETRY);
   const back = keys.filter((k) => st.x[k] && !wait(k)).slice(0, 2); // 已經拿掉的：偶爾再試，不佔一般的量
@@ -149,9 +150,9 @@ export async function freshRating(get, { k, rec, intro, admin, origOf, force = f
 }
 /** 一輪：挑出來的一筆一筆查。one(k, force) 回傳 "ok"／"blank"／"gone"；drop(k) 拿掉 TMDB 內容。連續 5 筆連不上就停。
  *  滿 DROP 天的不管這一輪有沒有查到都要處理：查得到就收下，查不到就拿掉。回傳 { ok, blank, gone, err, dropped, late } */
-export async function freshRun(st, keys, atOf, day, { one, drop, gap = 60, parts = 1 }) {
+export async function freshRun(st, keys, atOf, day, { one, drop, gap = 60, parts = 1, every = 1 }) {
   const out = { ok: 0, blank: 0, gone: 0, err: 0, dropped: [], late: [] };
-  const list = pickFresh(st, keys, atOf, day, parts), must = overdue(st, keys, atOf, day).drop.filter((k) => !list.includes(k));
+  const list = pickFresh(st, keys, atOf, day, parts, every), must = overdue(st, keys, atOf, day).drop.filter((k) => !list.includes(k));
   let streak = 0;
   for (const k of [...list, ...must.slice(0, 60)]) {
     if (streak >= 5) break;
@@ -168,7 +169,7 @@ export async function freshRun(st, keys, atOf, day, { one, drop, gap = 60, parts
 }
 /** 印在流程紀錄上的一行；有快到期的另外印警告 */
 export function report(what, st, out) {
-  console.log(`TMDB 定期重查（${what}）：今天要查 ${st.run.q}、已經查 ${st.run.n}；這一輪成功 ${out.ok}、有空白先留舊的 ${out.blank}、查不到 ${out.gone}、連不上 ${out.err}`);
+  console.log(`TMDB 定期重查（${what}）：這一批要查 ${st.run.q}、已經查 ${st.run.n}；這一輪成功 ${out.ok}、有空白先留舊的 ${out.blank}、查不到 ${out.gone}、連不上 ${out.err}`);
   if (out.late.length) console.log(`::warning::${what}：滿 ${LATE} 天還沒重查成功的 ${out.late.length} 筆：${out.late.slice(0, 60).join("、")}`);
   if (out.dropped.length) console.log(`::warning::${what}：滿 ${DROP} 天，拿掉 TMDB 內容的 ${out.dropped.length} 筆：${out.dropped.slice(0, 60).join("、")}`);
 }

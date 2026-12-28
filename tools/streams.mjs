@@ -9,7 +9,7 @@
 //  認片寧缺勿錯：片名鍵要完全相同，再比片長（Hami 沒有年份）或年份＋片長（friDay、LiTV）；對到兩部以上就放棄。黑白版不收（編號是原版的）。
 //  超過三天讀不到的平台整個拿掉，不拿舊資料說「看得到」。進度另外放一個檔（App 不讀）。
 import fs from "node:fs";
-import { freshRun, report, tidy, today as dayNum, tmdbGet } from "./tmdb-fresh.mjs";
+import { freshRun, report, tidy, today as dayNum, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
 const D = 864e5, un = (s) => String(s || "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, "&");
 const MONO = /黑白版/;
@@ -173,7 +173,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let n = 0, bad = 0;
   // 片長也是 TMDB 的資料，不可以存超過 6 個月：記下哪一天查的，舊的先、照編號重查（見 tools/tmdb-fresh.mjs）。沒有日期的是 2026-12-27 查的
   const day = dayNum(now), rtSt = (st.rtAt ||= {}), rtKeys = Object.keys(rt); rtSt.at ||= {};
-  if (token) report("片長", rtSt, await freshRun(rtSt, rtKeys, (tm) => rtSt.at[tm] || 20814, day, {
+  if (token) report("片長", rtSt, await freshRun(rtSt, rtKeys, (tm) => rtSt.at[tm] || 20814, day, { every: WEEK,
     one: async (tm) => { const d = await tmdbGet(token)(`/movie/${tm}`), m = Number((d || {}).runtime) || 0; if (!d) return "gone"; if (m) rt[tm] = m; return m ? "ok" : "blank"; },
     drop: (tm) => { delete rt[tm]; },
   }));

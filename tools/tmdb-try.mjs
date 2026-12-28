@@ -3,7 +3,7 @@
 // 用法：TMDB_TOKEN=… node tools/tmdb-try.mjs <放資料的資料夾（data 分支的檔）> [幾部，預設 100] [另外一定要查的鍵,…] > 結果.json
 import fs from "node:fs";
 import { buildSync } from "esbuild";
-import { askFilm, checkPoster, freshRating, posterFilm, quotaOf, today, tmdbGet, BASE_DAY } from "./tmdb-fresh.mjs";
+import { askFilm, checkPoster, freshRating, posterFilm, quotaOf, today, tmdbGet, BASE_DAY, WEEK } from "./tmdb-fresh.mjs";
 import { loadKnown } from "./film-id.mjs";
 const [dir, n = "100", also = ""] = process.argv.slice(2), read = (f) => JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8"));
 const built = buildSync({ stdin: { contents: 'export { normTitle, communityKey } from "./core";', resolveDir: new URL("../src", import.meta.url).pathname, loader: "ts" }, bundle: true, format: "esm", write: false, platform: "neutral", define: { APP_VERSION: '"server"' } });
@@ -39,4 +39,4 @@ await Promise.all(Array.from({ length: 5 }, async () => {
   }
 }));
 const at = (k) => ratings[k].a || BASE_DAY;
-console.log(JSON.stringify({ day, perDay: { 評分與簡介: quotaOf(have.map(at), day), 海報: quotaOf(Object.keys(posters).map(() => BASE_DAY), day) }, list: out.sort((a, b) => list.indexOf(a.k) - list.indexOf(b.k)) }, null, 1));
+console.log(JSON.stringify({ day, perWeek: { 評分與簡介: quotaOf(have.map(at), day, WEEK), 海報: quotaOf(Object.keys(posters).map(() => BASE_DAY), day, WEEK) }, list: out.sort((a, b) => list.indexOf(a.k) - list.indexOf(b.k)) }, null, 1));

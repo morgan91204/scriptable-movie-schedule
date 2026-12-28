@@ -11,7 +11,7 @@ import { DOMParser } from "linkedom";
 import { cleanIntro, cleanForeignIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { rtSlugs } from "./wikidata.mjs";
 import { loadKnown } from "./film-id.mjs";
-import { freshRating, freshRun, report, stripRating, tidy, tmdbGet } from "./tmdb-fresh.mjs";
+import { freshRating, freshRun, report, stripRating, tidy, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
 const [prevPath, outPath = "ratings-years.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
@@ -320,7 +320,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
       return seen.has(k) && (r.tm || r.m || r.g || r.y || introOf(yearOf(k))[k] || (tmSt.x || {})[k]) && !(io && (io.nt || io.id !== r.id));
     });
     const atOf = (k) => tmSt.at[k] || ratings[k].a || 20780;
-    const out = await freshRun(tmSt, keys, atOf, today, {
+    const out = await freshRun(tmSt, keys, atOf, today, { every: WEEK,
       one: async (k, force) => {
         const y = yearOf(k), key = k.split("|")[0];
         const r = await freshRating(get, { k, rec: ratings[k], intro: introOf(y)[k], admin: !!admin(k), force, origOf: (o, zh) => (o && o !== zh && core.normTitle(o) !== key ? o : "") });

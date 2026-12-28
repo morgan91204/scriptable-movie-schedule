@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { loadKnown } from "./film-id.mjs";
-import { askFilm, BASE_DAY, checkPoster, freshRun, posterFilm, report, tidy, today, tmdbGet } from "./tmdb-fresh.mjs";
+import { askFilm, BASE_DAY, checkPoster, freshRun, posterFilm, report, tidy, today, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
 const [prevPath, prevMissPath, outPath = "posters.json", outMissPath = "posters-miss.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
@@ -129,7 +129,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
 let late = [];
 if (Object.keys(known.ratings).length > 1000) {
   const get = tmdbGet(TOKEN), keys = [...new Set([...Object.keys(posters), ...Object.keys(tmSt.x)])].filter((k) => tmSt.x[k] || posters[k]);
-  const out = await freshRun(tmSt, keys, (k) => tmSt.at[k] || BASE_DAY, day, {
+  const out = await freshRun(tmSt, keys, (k) => tmSt.at[k] || BASE_DAY, day, { every: WEEK,
     one: async (k) => {
       const who = posterFilm(k, posters, known.ratings, (n, y) => known.identOf(n, y));
       if (!who) return "gone";
