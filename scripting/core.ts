@@ -6970,7 +6970,8 @@ function catalogSave(): void {
 }
 function catalogNote(f: CatalogFilm): CatalogFilm {
   const st = catalogStore(), k = communityKey(f.title);
-  delete st.films[k]; st.films[k] = f; delete st.miss[k];
+  delete st.films[k]; st.films[k] = f;
+  if (f.p) delete st.miss[k]; else st.miss[k] = Date.now(); // 還沒有海報的：記下問的時間，隔一天再問（見 catalogBare）
   return f;
 }
 /** 這個片名是不是片庫裡的片（只看這台已經知道的，不上網）。帶了上映年、跟建檔那一部差超過一年：是同名的別部片，不適用 */
@@ -6980,17 +6981,29 @@ export function catalogHit(title: string, release?: string): CatalogFilm | null 
   const y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
   return y && f.y && Math.abs(y - f.y) > 1 ? null : f;
 }
+/** 存著的那一份還沒有海報的新片（還沒上映、去年以後的、或還不知道哪一年）：海報多半之後才有，一天再問一次伺服器（伺服器那邊見 filmCatch） */
+const catalogBare = (f: CatalogFilm): boolean => !f.p && (!f.y || f.y >= new Date().getFullYear() - 1);
+/** 片庫的這部片換了內容：清掉這次執行記著的海報和評分，照新的重算 */
+function catalogForget(title: string): void {
+  const nk = normTitle(title);
+  for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) if (key.indexOf(title) >= 0 || key === nk) delete (m as Record<string, unknown>)[key];
+  for (const key of Object.keys(ratingsMem)) if (key.indexOf(nk) === 0) delete ratingsMem[key];
+}
 /** 問伺服器這幾個片名有沒有建過檔（這台不知道、今天也還沒問過的才問）。片單、個人頁、電影頁開之前先呼叫，海報和評分才會照建檔的那一部 */
 let catalogKnowFail = 0;
 export async function catalogKnow(titles: string[], wait = false): Promise<void> {
   const st = catalogStore();
   // wait = 盤點用：一定要問到（不看一天內問過沒有、不設 2.5 秒上限、前一批失敗也照問），不然片庫裡有的片會被當成「沒有編號」
-  const ask = Array.from(new Set(titles.filter((t) => { const k = communityKey(t); return t && !st.films[k] && (wait || !(Date.now() - (st.miss[k] || 0) < 86400e3)); }))).slice(0, 60);
+  const ask = Array.from(new Set(titles.filter((t) => { const k = communityKey(t), had = st.films[k]; return t && (!had || (!wait && catalogBare(had))) && (wait || !(Date.now() - (st.miss[k] || 0) < 86400e3)); }))).slice(0, 60);
   if (!ask.length || (!wait && Date.now() - catalogKnowFail < 60e3)) return; // 剛問失敗（連不上、逾時）：一分鐘內不再問，畫面每補畫一次就重問只會拖慢海報
   const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(wait ? 30000 : 2500).then(() => null)]);
   if (!r || r.status !== 200 || !r.data) { if (wait) throw new Error("片庫暫時查不到"); catalogKnowFail = Date.now(); return; }
   for (const t of ask) st.miss[communityKey(t)] = Date.now();
-  for (const f of (r.data.list || []) as CatalogFilm[]) if (f && f.title && f.tmdb) catalogNote(f);
+  for (const f of (r.data.list || []) as CatalogFilm[]) if (f && f.title && f.tmdb) {
+    const old = st.films[communityKey(f.title)];
+    catalogNote(f);
+    if (old && (old.p !== f.p || old.id !== f.id)) { catalogForget(f.title); if (old.id !== f.id) filmIxMem = null; } // 補到海報、編號了：畫面馬上照新的
+  }
   catalogSave();
 }
 /** 在所有電影裡找（TMDB；由網頁版伺服器代查） */
@@ -7587,8 +7600,7 @@ export async function catalogOpen(tmdb: number, dis = false): Promise<CatalogFil
   if (r.status !== 200 || !r.data || !r.data.film) throw new Error("暫時讀不到這部片，請稍後再試");
   const f = catalogNote(r.data.film as CatalogFilm);
   catalogSave();
-  for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) if (key.indexOf(f.title) >= 0) delete (m as Record<string, unknown>)[key];
-  for (const key of Object.keys(ratingsMem)) if (key.indexOf(normTitle(f.title)) === 0) delete ratingsMem[key];
+  catalogForget(f.title);
   return f;
 }
 /** 管理員核可過的類別和海報（全站一份：片的鍵 → 類別代號／TMDB 海報路徑）。記憶體 5 分鐘、手機 1 小時；讀不到就當作沒有 */

@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.28-1631
+// @movie-schedule-app 電影行程 v2026.12.28-1703
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3806,7 +3806,8 @@ var CHANGELOG = [
       { kind: "new", text: "手機登入過，電腦不用再打密碼：在電腦打開登入頁，用手機相機掃 QR Code，在手機上按同意就登入同一個帳號。掃不了的話，到手機的「設定 → 同步與登出 → 登入電腦」輸入代碼" },
       { kind: "new", text: "「同步與登出」多了「登出其他裝置」：忘了在別人的電腦登出時，用手機就能讓它登出" },
       { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" },
-      { kind: "better", text: "口述影像場在電影清單自己一筆，搜尋「口述影像」就找得到；海報、簡介、評分跟原片一樣，兩邊的電影頁可以互相切換" }
+      { kind: "better", text: "口述影像場在電影清單自己一筆，搜尋「口述影像」就找得到；海報、簡介、評分跟原片一樣，兩邊的電影頁可以互相切換" },
+      { kind: "better", text: "修正：還沒上映的電影（例如《南榕》），TMDB 後來有了海報，片刻卻一直沒有。現在打開電影頁就會補上，最慢隔一天" }
     ]
   },
   {

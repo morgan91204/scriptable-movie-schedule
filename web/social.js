@@ -325,6 +325,22 @@ const AVATAR_KEEP = 6; // 大頭貼：用過的照片留最近幾張（含現在
 const POST_IMGS = 4; // 一則貼文最多幾張照片
 const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "a4", "a5", "b2", "b3", "b4", "b5", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
+/** 片庫的一部片照原本的 TMDB 編號重查一次、寫回去；新的是空白就留舊的。out = ok／blank（有幾項留舊的，不記成今天查過）／gone（TMDB 沒有這一部）。
+ *  片名和 IMDb 編號不動（imdb = TMDB 現在記的編號，給 filmCatch 用）。force = 太舊了，空白也照新的 */
+async function filmAgain(sql, id, day, ask, force = false) {
+  const { d } = await askFilm(ask, id, "", "credits,translations");
+  if (!d || d.adult) return { out: "gone", imdb: "" };
+  const r = one(sql, "SELECT * FROM films WHERE tmdb = ?", id), g = (Array.isArray(d.genres) ? d.genres : []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8);
+  const { e, blank } = await putIntro(force ? null : { ...(r.intro ? { t: r.intro } : {}), ...(r.il ? { l: r.il } : {}), ...(r.dir ? { d: r.dir } : {}), ...(r.cast ? { c: r.cast } : {}) }, d);
+  const cast = creditsOf(d.credits).cast || e.c || ""; // 演員整份都收（簡介檔那邊有長度上限，這裡沒有）
+  let p = await checkPoster(ask, d, r.p);
+  if (r.p && !p && !force) { p = r.p; blank.push("海報"); }
+  const rt = Number.isInteger(d.runtime) && d.runtime > 0 && d.runtime < 1000 ? d.runtime : force ? 0 : r.rt, il = e.l || "";
+  if (r.g !== "[]" && !g.length && !force) blank.push("類別");
+  sql.exec("UPDATE films SET o = ?, y = ?, p = ?, g = ?, intro = ?, il = ?, iq = 1, dir = ?, cast = ?, rt = ?, cv = 2" + (blank.length ? "" : ", qa = " + day) + " WHERE tmdb = ?",
+    String(d.original_title || r.o).slice(0, 100), Number(String(d.release_date || "").slice(0, 4)) || r.y, p, g.length || force ? JSON.stringify(g) : r.g, e.t || "", il, e.d || "", cast, rt, id);
+  return { out: blank.length ? "blank" : "ok", imdb: /^tt\d{6,10}$/.test(String(d.imdb_id || "")) ? d.imdb_id : "" };
+}
 /** 片庫的定期重查（每天夜間分幾次，由 push.js 的 run 呼叫）：照原本的 TMDB 編號，舊的先；規則跟資料流程同一套（tools/tmdb-fresh.mjs）。
  *  片名和 IMDb 編號不動（片友的評分、貼文、片單用它們認片）；新的是空白就留舊的再試，滿 175 天還查不到就清掉海報、簡介這些內容，只留片名和編號。
  *  狀態放在 genre_find 的「#ff」（試過的日子、今天查了幾筆）。ask 給測試用 */
@@ -337,24 +353,36 @@ export async function filmFresh(env, sql, now = Date.now(), ask = (p) => tmAsk(e
   const out = await freshRun(st, [...rows.keys()], atOf, day, {
     gap, parts: 8,
     one: async (k, force) => {
-      const { d } = await askFilm(ask, Number(k), "", "credits,translations");
-      if (!d || d.adult) return "gone";
-      const r = one(sql, "SELECT * FROM films WHERE tmdb = ?", Number(k)), g = (Array.isArray(d.genres) ? d.genres : []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8);
-      const { e, blank } = await putIntro(force ? null : { ...(r.intro ? { t: r.intro } : {}), ...(r.il ? { l: r.il } : {}), ...(r.dir ? { d: r.dir } : {}), ...(r.cast ? { c: r.cast } : {}) }, d);
-      const cast = creditsOf(d.credits).cast || e.c || ""; // 演員整份都收（簡介檔那邊有長度上限，這裡沒有）
-      let p = await checkPoster(ask, d, r.p);
-      if (r.p && !p && !force) { p = r.p; blank.push("海報"); }
-      const rt = Number.isInteger(d.runtime) && d.runtime > 0 && d.runtime < 1000 ? d.runtime : force ? 0 : r.rt, il = e.l || "";
-      if (r.g !== "[]" && !g.length && !force) blank.push("類別");
-      sql.exec("UPDATE films SET o = ?, y = ?, p = ?, g = ?, intro = ?, il = ?, iq = 1, dir = ?, cast = ?, rt = ?, cv = 2" + (blank.length ? "" : ", qa = " + day) + " WHERE tmdb = ?",
-        String(d.original_title || r.o).slice(0, 100), Number(String(d.release_date || "").slice(0, 4)) || r.y, p, g.length || force ? JSON.stringify(g) : r.g, e.t || "", il, e.d || "", cast, rt, Number(k));
-      if (!blank.length) rows.get(k).qa = day;
-      return blank.length ? "blank" : "ok";
+      const { out } = await filmAgain(sql, Number(k), day, ask, force);
+      if (out === "ok") rows.get(k).qa = day;
+      return out;
     },
     drop: (k) => sql.exec("UPDATE films SET o = '', y = 0, p = '', g = '[]', intro = '', il = '', dir = '', cast = '', rt = 0, iq = 1, cv = 2, qa = " + day + " WHERE tmdb = ?", Number(k)),
   });
   findPut(sql, "#ff", JSON.stringify({ t: st.t, x: st.x, run: st.run }));
   return out;
+}
+/** 建檔時 TMDB 還沒有海報的新片（還沒上映、去年以後的、或還不知道哪一年）：有人打開時就重查，不等定期重查；一部片一天一次，連不上的隔 1 小時再試。
+ *  原本沒有 IMDb 編號、現在有了的一起補，片友紀錄上記的 tm… 也改成正式編號（管理員合併／分開時用 tm… 記了例外的不補，免得對不回去）。
+ *  回傳最新的那一筆；不用查、查不到就是原本的 */
+export async function filmCatch(env, sql, row, now = Date.now(), ask = (p) => tmAsk(env, sql, p)) {
+  if (!catchDue(sql, row, now)) return row;
+  const ck = "fp:" + row.tmdb, mark = (at) => sql.exec("INSERT INTO genre_find (k, v, at) VALUES (?, '', ?) ON CONFLICT(k) DO UPDATE SET at = excluded.at", ck, at);
+  mark(now); // 先記再查：同時好幾個人打開也只查一次
+  try {
+    const { imdb } = await filmAgain(sql, row.tmdb, dayNum(now), ask), tm = "tm" + row.tmdb;
+    if (imdb && !row.imdb && !one(sql, "SELECT 1 AS x FROM film_alias WHERE fid = ?", tm)) {
+      sql.exec("UPDATE films SET imdb = ? WHERE tmdb = ?", imdb, row.tmdb);
+      for (const tb of ["entries", "gifts"]) sql.exec("UPDATE " + tb + " SET fid = ? WHERE fid = ?", imdb, tm); // 一部片只會做一次
+    }
+  } catch (_) { mark(now - 23 * 36e5); return row; }
+  return one(sql, "SELECT * FROM films WHERE tmdb = ?", row.tmdb) || row;
+}
+/** 這部片現在該不該重查（缺海報的新片、一天內沒查過） */
+function catchDue(sql, r, now = Date.now()) {
+  if (r.p || (r.y && r.y < new Date(now).getUTCFullYear() - 1)) return false;
+  const t = one(sql, "SELECT at FROM genre_find WHERE k = ?", "fp:" + r.tmdb);
+  return !t || now - t.at >= 864e5;
 }
 /** 片庫裡滿 150 天還沒重查成功的（片名），給管理員看 */
 export function filmLate(sql, now = Date.now()) {
@@ -710,14 +738,14 @@ async function filmCastFull(env, sql, token, row) {
 /** 先看一眼這一部是 IMDb 的哪一部（還不建檔）：App 要先比對場次、票房資料裡有沒有同一部，有就開那一頁、不另外建檔 */
 async function filmPeek(env, sql, token, id) {
   const hit = sql.exec("SELECT * FROM films WHERE tmdb = ?", id).toArray()[0];
-  if (hit) return { id: hit.imdb, y: hit.y, film: filmOut(hit) };
+  if (hit) { const f = await filmCatch(env, sql, hit); return { id: f.imdb, y: f.y, film: filmOut(f) }; }
   const d = await filmDetail(env, sql, token, id);
   if (!d) return null;
   return { id: /^tt\d+$/.test(String(d.imdb_id || "")) ? d.imdb_id : "", y: Number(String(d.release_date || "").slice(0, 4)) || 0, film: null };
 }
 async function filmOpen(env, sql, token, id, dis) {
   const hit = sql.exec("SELECT * FROM films WHERE tmdb = ?", id).toArray()[0];
-  if (hit) return filmOut(await filmCastFull(env, sql, token, hit));
+  if (hit) return filmOut(await filmCastFull(env, sql, token, await filmCatch(env, sql, hit)));
   const d = await filmDetail(env, sql, token, id);
   if (!d) return null;
   const y = Number(String(d.release_date || "").slice(0, 4)) || 0;
@@ -1492,6 +1520,7 @@ export async function social(hub, path, b) {
     // 還是舊的 10 位演員的：順手換成完整名單（一次最多 2 部，其餘下次）
     const token = String(hub.env.TMDB_TOKEN || "").trim();
     let fixed = 0;
+    for (let i = 0; i < rows.length && token && fixed < 2; i++) if (catchDue(sql, rows[i])) { fixed++; rows[i] = await filmCatch(hub.env, sql, rows[i]); } // 缺海報的新片：順手重查（連不上也算一部，不一直試）
     for (const r of rows) { if (token && (r.cv !== 2 || (!r.intro && !r.iq)) && fixed < 2) { fixed++; await filmCastFull(hub.env, sql, token, r).catch(() => r); } }
     const list = [];
     for (const r of rows) { try { list.push(filmOut(r)); } catch (_) {} } // 一筆有問題不拖累整批

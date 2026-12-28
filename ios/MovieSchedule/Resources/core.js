@@ -7582,7 +7582,8 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const st = catalogStore(), k = communityKey(f.title);
     delete st.films[k];
     st.films[k] = f;
-    delete st.miss[k];
+    if (f.p) delete st.miss[k];
+    else st.miss[k] = Date.now();
     return f;
   }
   function catalogHit(title, release) {
@@ -7591,12 +7592,18 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const y = release && /\d{4}/.test(release) ? Number(release.slice(0, 4)) : 0;
     return y && f.y && Math.abs(y - f.y) > 1 ? null : f;
   }
+  var catalogBare = (f) => !f.p && (!f.y || f.y >= (/* @__PURE__ */ new Date()).getFullYear() - 1);
+  function catalogForget(title) {
+    const nk = normTitle(title);
+    for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) if (key.indexOf(title) >= 0 || key === nk) delete m[key];
+    for (const key of Object.keys(ratingsMem)) if (key.indexOf(nk) === 0) delete ratingsMem[key];
+  }
   var catalogKnowFail = 0;
   async function catalogKnow(titles, wait = false) {
     const st = catalogStore();
     const ask = Array.from(new Set(titles.filter((t) => {
-      const k = communityKey(t);
-      return t && !st.films[k] && (wait || !(Date.now() - (st.miss[k] || 0) < 864e5));
+      const k = communityKey(t), had = st.films[k];
+      return t && (!had || !wait && catalogBare(had)) && (wait || !(Date.now() - (st.miss[k] || 0) < 864e5));
     }))).slice(0, 60);
     if (!ask.length || !wait && Date.now() - catalogKnowFail < 6e4) return;
     const r = await Promise.race([socialCall("film-get", { ts: ask }).catch(() => null), delay(wait ? 3e4 : 2500).then(() => null)]);
@@ -7606,7 +7613,14 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return;
     }
     for (const t of ask) st.miss[communityKey(t)] = Date.now();
-    for (const f of r.data.list || []) if (f && f.title && f.tmdb) catalogNote(f);
+    for (const f of r.data.list || []) if (f && f.title && f.tmdb) {
+      const old = st.films[communityKey(f.title)];
+      catalogNote(f);
+      if (old && (old.p !== f.p || old.id !== f.id)) {
+        catalogForget(f.title);
+        if (old.id !== f.id) filmIxMem = null;
+      }
+    }
     catalogSave();
   }
   async function catalogFind(q) {
@@ -8237,8 +8251,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     if (r.status !== 200 || !r.data || !r.data.film) throw new Error("暫時讀不到這部片，請稍後再試");
     const f = catalogNote(r.data.film);
     catalogSave();
-    for (const m of [posterOnly, posterLightMem, posterFinal, posterDone]) for (const key of Object.keys(m)) if (key.indexOf(f.title) >= 0) delete m[key];
-    for (const key of Object.keys(ratingsMem)) if (key.indexOf(normTitle(f.title)) === 0) delete ratingsMem[key];
+    catalogForget(f.title);
     return f;
   }
   var comboNow = {};
@@ -9009,7 +9022,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-1631",
+    version: "2026.12.28-1703",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
