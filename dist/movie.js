@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.28-2033
+// @movie-schedule-app 電影行程 v2026.12.28-2045
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3804,7 +3804,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-28g",
+    id: "2026-12-28h",
     date: "2026/12/28",
     items: [
       { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
@@ -3816,7 +3816,8 @@ var CHANGELOG = [
       { kind: "new", text: "即將上映找得到更多片：開眼電影網還沒列、TMDB 已經登記台灣上映日的也會列出來（例如《南榕》），可以先收藏；還沒有台灣片名的片，電影頁也會寫上映日" },
       { kind: "better", text: "往下拉重新整理也會重抓即將上映的片單，不用等幾個小時" },
       { kind: "better", text: "修正：老片只在某間戲院排了幾天（例如《阿拉斯加之死》），卻寫成「即將上映」。現在寫出下一次放映的日期（「1/22 有場次」）和是哪一年的片" },
-      { kind: "better", text: "修正：有幾部片的「觀看預告」放到別部電影、影集或電玩的影片（例如《阿拉斯加之死》《單身動物園》《遮蔽的天空》），現在優先放台灣版的預告" }
+      { kind: "better", text: "修正：有幾部片的「觀看預告」放到別部電影、影集或電玩的影片（例如《阿拉斯加之死》《單身動物園》《遮蔽的天空》），現在優先放台灣版的預告" },
+      { kind: "better", text: "補上一百多部電影的海報（例如《旅鼠1:阿卡迪亞》《往湖畔的三條小徑》《馬屁王》），之後沒有海報的片也會更快補上" }
     ]
   },
   {

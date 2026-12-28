@@ -10,6 +10,7 @@ import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { cleanIntro, cleanForeignIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { rtSlugs } from "./wikidata.mjs";
+import { aliasFind } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { freshRating, freshRun, report, stripRating, tidy, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
@@ -19,7 +20,7 @@ if (!TOKEN) { console.log("沒有 TMDB 金鑰，略過年度排行的評分"); p
 const MAX = Number(process.env.RATINGS_MAX) || 60;
 /** 爛番茄的人數寫法「5,000+ Verified Ratings」「Fewer than 50 Ratings」只留數字那一段（5,000+、<50），省空間 */
 const bandOf = (s) => { const t = String(s || ""); const m = t.match(/[\d,]+\+?/); return m ? (/fewer/i.test(t) ? "<" : "") + m[0] : ""; };
-const MISS_RULES_DAY = 20788; // 2026-12-01：加了片名寬鬆比對
+const MISS_RULES_DAY = 20816; // 2026-12-29：加了別名比對（以前記的「對不到」各重查一次）
 const DAY = 86400e3, now = Date.now(), today = Math.floor(now / DAY);
 
 const mem = {};
@@ -153,7 +154,8 @@ async function identify(title, releaseYear) {
       .filter((c) => c.sc > 0).sort((a, b) => b.sc - a.sc);
     if (cands.length && !(cands[1] && cands[1].sc === cands[0].sc)) return detail(cands[0].x);
   }
-  return null;
+  const al = await aliasFind(core, tmdb, title, pool, { year: releaseYear }); // 顯示的片名都對不上：比對別名、各國譯名
+  return al ? detail(al) : null;
 }
 
 /** 管理員認定的片：用 IMDb 編號問 TMDB 拿類別（TMDB 沒有這個編號也沒關係，評分照樣用編號查） */

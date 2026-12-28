@@ -6,6 +6,7 @@
 // 用法：TMDB_TOKEN=… node tools/upcoming.mjs <上一份 upcoming.json> <輸出 upcoming.json> [這一輪的 meta.json]
 import fs from "node:fs";
 import { cleanIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
+import { aliasFind, hintFilm, hintOf } from "./find-film.mjs";
 import { atCodeCandidates, atCodeOf, loadKnown } from "./film-id.mjs";
 import { buildSync } from "esbuild";
 import { findMore, moreKeep, applyTw, KEEP_DAYS } from "./upcoming-more.mjs";
@@ -189,16 +190,16 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
   for (const k of Object.keys(dates)) if (!byId.has(k) && !extra[k] && now - dates[k].at > 30 * DAY) delete dates[k];
   const list = all.filter((f) => f.release > today);
 
-  // 海報：開眼代碼「f＋一個字母＋兩碼國別＋IMDb 編號」→ 到 TMDB 用 IMDb 編號查。查過的記在 tmdb（找不到的 7 天後再試）
+  // 海報：開眼代碼「f＋一個字母＋兩碼國別＋IMDb 編號」→ 到 TMDB 用 IMDb 編號查。查過的記在 tmdb（找不到的隔天再試）
   const tmdb = prev.tmdb || {};
   let asked = 0, verified = 0, unverified = 0;
   const matchLog = []; // 這次不是靠開眼代號對到的（沿用認定、片名搜尋）：印出來逐筆看
   // 開眼代號對不到的片：先問其他階段、管理員的認定（tools/film-id.mjs），再用中文片名搜尋 TMDB。
   // 認定只要片名鍵（communityKey、normTitle），從 src/core.ts 編一份來用
-  let known = null;
+  let known = null, cx = null;
   if (TOKEN) {
     try {
-      const core = await coreOnce();
+      const core = (cx = await coreOnce());
       if (core) known = await loadKnown(core, ["upcoming"]);
     } catch (e) { console.log("讀不到已有的認定，這次只用片名搜尋：" + String((e && e.message) || e).slice(0, 120)); }
   }
@@ -207,20 +208,21 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
     for (const f of list) {
       const cands = atCodeCandidates(f.id); // 開眼代號可能對應的 IMDb 編號（八位數、或去掉第一碼的七位數）；也可能是開眼自己編的，所以下面要驗證
       const num = cands.length;
-      const old = tmdb[f.id];
+      const old = tmdb[f.id], hint = cx ? hintOf(cx, f.title, f.runtime) : null;
       // 簡介（o）是後來才加的：舊的紀錄沒有這一欄，重查一次
       // 導演、演員（d、c）也是後來才加的：沒有 d 這一欄的重查一次
       // v = 2：加了驗證之後查的；舊的紀錄（沒驗證過編號是不是這部片）重查一次
       // v = 3：加了監製、編劇、人物編號（i）和 TMDB 電影編號（tm）之後查的
       // v = 4：演員整份都收（不再只收 10 位）之後查的
       // v = 5：開眼代號對不到時，加了「沿用認定、用片名搜尋」之後查的；v4 沒對到的（沒有 tm）重查一次
-      if (!process.env.RECHECK && old && (old.v === 5 || (old.v === 4 && old.tm)) && old.o !== undefined && old.d !== undefined && (old.p || now - old.at < 7 * DAY)) continue;
+      if (!process.env.RECHECK && old && (old.v === 5 || (old.v === 4 && old.tm)) && old.o !== undefined && old.d !== undefined && (old.p || now - old.at < DAY) && !(hint && hint.tm && old.tm !== hint.tm)) continue; // 沒有海報的一天問一次（TMDB 常在上映前才有人補；以前 7 天）
       try {
         asked++;
         // 兩個可能的編號都問，要「片名一樣」或「上映年差一年以內」才算是這部片；都對不上就當作沒有（寧可沒有，不要拿到別部片的海報和簡介）
         let hit = null, tt = "", how = "";
         const want = plain(f.title), relYear = Number(String(f.release || "").slice(0, 4)) || 0;
-        for (const c of cands) {
+        if (hint && hint.tm) { hit = await hintFilm(tmdbGet, hint); tt = hint.id || ""; how = "人工查證"; }
+        else for (const c of cands) {
           const r = await fetch(`https://api.themoviedb.org/3/find/${c}?external_source=imdb_id&language=zh-TW`, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(20000) });
           if (!r.ok) throw new Error("TMDB " + r.status);
           const h = ((await r.json()).movie_results || [])[0];
@@ -241,6 +243,10 @@ if (process.argv[1] && process.argv[1].endsWith("upcoming.mjs")) {
           const ok = res.filter((h) => { const y = Number(String(h.release_date || "").slice(0, 4)) || 0; return plain(h.title) === want && y && Math.abs(y - relYear) <= 1; });
           if (ok.length === 1) {
             hit = ok[0]; how = "片名搜尋";
+            const ex = await tmdbGet(`/movie/${hit.id}/external_ids`).catch(() => null);
+            if (ex && /^tt\d{6,10}$/.test(ex.imdb_id || "")) tt = ex.imdb_id;
+          } else if (cx && !ok.length && (hit = await aliasFind(cx, tmdbGet, f.title, res.slice(0, 5), { year: relYear, runtime: f.runtime || 0 }))) {
+            how = "別名";
             const ex = await tmdbGet(`/movie/${hit.id}/external_ids`).catch(() => null);
             if (ex && /^tt\d{6,10}$/.test(ex.imdb_id || "")) tt = ex.imdb_id;
           } else matchLog.push(`  沒對到：${f.title}（${f.release}）片名搜尋 ${res.length} 筆、片名年份都對得上 ${ok.length} 筆`);

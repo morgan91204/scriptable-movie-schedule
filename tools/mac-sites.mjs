@@ -119,7 +119,7 @@ export function ucc(pages, today) {
   for (const { html } of pages) {
     const t0 = text(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ""));
     // 片名 英文片名 (上映至…) 12/4 ~ 12/10 2時15分 10：30 12：30 …
-    const re = /([^\s\d][^]*?)\s+(\d{1,2})\/(\d{1,2})\s*~\s*(\d{1,2})\/(\d{1,2})\s+(\d+時\d+分)\s+((?:\d{1,2}：\d\d\s*)+)/g;
+    const re = /((?:\d+(?=[^\s\d：:\/~時分]))?[^\s\d][^]*?)\s+(\d{1,2})\/(\d{1,2})\s*~\s*(\d{1,2})\/(\d{1,2})\s+(\d+時\d+分)\s+((?:\d{1,2}：\d\d\s*)+)/g;
     for (const m of t0.matchAll(re)) {
       const head = m[1].replace(/\(上映至[^)]*\)/g, "").trim().split(" ");
       // 中文片名在英文片名前面：從後面往前跳過英文，再收中文那幾個字

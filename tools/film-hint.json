@@ -1,4 +1,19 @@
-{
-  "tfai|城堡|130": { "id": "tt0120075", "y": 1997 },
-  "tfai|叛亂|113": { "id": "tt0107929", "y": 1993 }
-}
+[
+  { "t": "城堡", "rt": [130], "id": "tt0120075", "tm": 26891, "y": 1997, "why": "國家影視聽中心麥可漢內克專題，Das Schloß" },
+  { "t": "叛亂", "rt": [113], "id": "tt0107929", "tm": 124309, "y": 1993, "why": "同上，Die Rebellion" },
+  { "t": "旅鼠1:阿卡迪亞", "tv": 230810, "y": 1979, "why": "同上，Lemminge 第一部；TMDB 當影集收，只拿海報" },
+  { "t": "旅鼠2:傷慟", "tv": 230810, "y": 1979, "why": "同上，Lemminge 第二部" },
+  { "t": "往湖畔的三條小徑", "id": "tt0074432", "tm": 150898, "y": 1976, "why": "同上，Drei Wege zum See" },
+  { "t": "漢內克的導演秘密", "id": "tt2673724", "tm": 174353, "y": 2013, "why": "同上，Michael H. – Profession: Director" },
+  { "t": "光影下,我記得", "id": "tt15439196", "tm": 882844, "y": 2021, "why": "國家影視聽中心、兩廳院售票頁：Inés Toharia Terán，Film, the Living Record of Our Memory" },
+  { "t": "沉默的靈車司機", "id": "tt35890709", "tm": 1374685, "y": 2024, "why": "蒙古導演 Sengedorj Janchivdorj，137 分，Silent City Driver" },
+  { "t": "歡迎光臨森林餐廳", "tm": 1179489, "y": 2022, "why": "泉原航一，92 分，The Restaurant in the Forest" },
+  { "t": "河粉之香", "id": "tt38934731", "tm": 1573869, "y": 2026, "why": "預告標題寫 The Scent of Pho，111 分" },
+  { "t": "美味午餐大作戰：進修熱血之旅", "tm": 1533130, "y": 2025, "why": "府中15：綾部真彌，日本 2025，114 分" },
+  { "t": "OMG！阿媽有喜", "id": "tt35616783", "tm": 1415184, "y": 2025, "why": "府中15：張順源，馬來西亞 2025，OMG! Mom's Big News" },
+  { "t": "老婆，我愛你", "rt": [108], "tm": 1605137, "y": 2026, "why": "府中15：鄺子君，新加坡 2026，3 Good Guys" },
+  { "t": "世界不只一種樣子-我樹隨", "tm": 1746387, "y": 2026, "why": "TMDB《我樹隨》，6 分" },
+  { "t": "MGA MAGICAL 10 YEARS ON SCREEN", "id": "tt37281037", "tm": 1576359, "y": 2025, "why": "開眼簡介：FJORD 演唱會" },
+  { "t": "MGA MAGICAL 10 YEARS THE ORIGIN", "id": "tt39093430", "tm": 1576350, "y": 2025, "why": "同團紀錄片 THE ORIGIN" },
+  { "t": "NCT WISH 2nd CONCERT TOUR", "tm": 1887612, "y": 2027, "why": "TMDB 上映日同為 2027-01-16" }
+]

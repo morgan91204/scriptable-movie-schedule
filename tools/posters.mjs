@@ -6,13 +6,14 @@
 // 用法：TMDB_TOKEN=… node tools/posters.mjs <上一份 posters.json> <上一份 posters-miss.json> <輸出 posters.json> <輸出 posters-miss.json>
 import fs from "node:fs";
 import { buildSync } from "esbuild";
+import { aliasFind } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { askFilm, BASE_DAY, checkPoster, freshRun, posterFilm, report, tidy, today, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
 const [prevPath, prevMissPath, outPath = "posters.json", outMissPath = "posters-miss.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
 if (!TOKEN) { console.log("沒有 TMDB 金鑰，略過年度排行海報"); process.exit(0); }
-const RULES_AT = Date.parse("2026-12-01T19:00:00Z"); // 加了片名寬鬆比對
+const RULES_AT = Date.parse("2026-12-28T13:00:00Z"); // 加了別名比對
 const MAX = Number(process.env.POSTERS_MAX) || 3000; // 一次最多查幾部（第一次要分幾輪跑完）
 const DAY = 86400e3, now = Date.now();
 
@@ -52,7 +53,7 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     if (adm && adm.nt) { delete posters[k]; delete miss[k]; continue; }
     if (adm && identDone[k] !== adm.id) { todo.unshift({ k, name: x.name, year: py, io: adm.id }); continue; } // 管理員認定的片：照認定的編號重拿一次海報
     if (tmSt.x[k]) continue; // 滿 6 個月前拿掉的：照編號定期再試（下面的重查），不用片名重猜
-    if (posters[k] || (miss[k] && miss[k] >= RULES_AT && now - miss[k] < 30 * DAY)) continue;
+    if (posters[k] || (miss[k] && miss[k] >= RULES_AT && now - miss[k] < (now - Date.parse(x.release) < 120 * DAY ? 3 : 30) * DAY)) continue; // 剛上映的（120 天內）3 天問一次：TMDB 的海報、台灣片名常在上映後才有人補
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0 });
   }
 }
@@ -73,6 +74,7 @@ async function search(q) {
   }
   throw new Error("TMDB 429");
 }
+const tmdbAny = tmdbGet(TOKEN);
 /** 找這部片的海報路徑；找不到回傳空字串；連線出錯丟例外（不算「查過沒有」） */
 async function find(name, year) {
   // 管理員認定是 IMDb 的哪一部：直接拿那一部的海報
@@ -109,7 +111,9 @@ async function find(name, year) {
       .filter((c) => c.sc > 0).sort((a, b) => b.sc - a.sc);
     if (cands.length && !(cands[1] && cands[1].sc === cands[0].sc) && /^\/[\w.-]+$/.test(cands[0].x.poster_path)) return cands[0].x.poster_path;
   }
-  return "";
+  // 顯示的片名都對不上：比對別名、各國譯名（tools/find-film.mjs）
+  const al = await aliasFind(core, (p) => { asked++; return tmdbAny(p); }, name, pool, { year, poster: true });
+  return al && /^\/[\w.-]+$/.test(al.poster_path || "") ? al.poster_path : "";
 }
 
 const queue = todo.slice(0, MAX);

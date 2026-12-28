@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
+import { aliasFind, hintFilm, hintOf } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { cleanIntro, creditsOf } from "./intro-text.mjs";
 import { tfai as parseTfai } from "./mac-sites.mjs";
@@ -186,18 +187,29 @@ try {
   async function byAdmin(tt, zh) {
     const x = ((await tmdb(`/find/${tt}?external_source=imdb_id&language=zh-TW`)).movie_results || [])[0];
     if (!x || !x.id) return null;
+    return filmOf(x, tt, zh);
+  }
+  /** 人工查證過的片；影集只拿海報 */
+  async function byHint(h, zh) {
+    const x = await hintFilm(tmdb, h);
+    if (!h.tm) return { zh, year: h.y, p: x.poster_path || "" };
+    return { ...(await filmOf(x, h.id || "", zh)), zh, year: h.y };
+  }
+  /** TMDB 的一筆（繁中）→ 官網來源要記的那些欄位 */
+  async function filmOf(x, tt, zh) {
     const d = await tmdb(`/movie/${x.id}?language=en-US`);
     const g = (Array.isArray(d.genres) ? d.genres.map((v) => Number(v && v.id)) : []).filter((n) => Number.isInteger(n) && n > 0).slice(0, 6);
     let cr = { director: "", cast: "" };
     try { cr = creditsOf(await tmdb(`/movie/${x.id}/credits?language=zh-TW`)); } catch (_) {}
     return { id: tt, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: CJK.test(x.title || "") ? x.title : zh, year: Number(String(x.release_date || "").slice(0, 4)) || 0, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "", g, o: cleanIntro(x.overview || ""), dr: cr.director, ca: cr.cast, ...scoreOf(d) };
   }
-  async function identify(title, runtime) {
+  async function identify(title, runtime, slack = 3) {
+    const pool = [];
     for (const sp of splits(title)) {
       const seen = new Set(), cands = [];
       for (const q of [sp.en, core.baseTitle(core.origTitle(sp.zh))].filter(Boolean)) {
         const res = ((await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || []).slice(0, 5);
-        for (const x of res) if (x && x.id && !seen.has(x.id)) { seen.add(x.id); cands.push(x); }
+        for (const x of res) if (x && x.id && !seen.has(x.id)) { seen.add(x.id); cands.push(x); pool.push(x); }
       }
       for (const x of cands) {
         const y = Number(String(x.release_date || "").slice(0, 4)) || 0;
@@ -219,10 +231,11 @@ try {
         return { id, tm: x.id, n: String(d.title || d.original_title || "").slice(0, 120), zh: CJK.test(x.title || "") ? x.title : sp.zh, year: y, p: /^\/[\w.-]+$/.test(x.poster_path || "") ? x.poster_path : "", g, o: cleanIntro(x.overview || ""), dr: cr.director, ca: cr.cast, ...scoreOf(d) };
       }
     }
+    // 顯示的片名都對不上：比對別名、各國譯名，片長也要對得上
+    const al = runtime > 0 ? await aliasFind(core, tmdb, title, pool, { runtime, slack }) : null;
+    if (al) { const ex = await tmdb(`/movie/${al.id}/external_ids`); return filmOf(al, /^tt\d+$/.test(ex.imdb_id || "") ? ex.imdb_id : "", title); }
     return null;
   }
-  // 戲院只給很短的中文片名、TMDB 又沒有台灣片名的片，人工查證後記在這裡：「戲院|片名|片長 → IMDb 編號、年份（TMDB 記的可能是別國後來上映的那年）」，三樣都一樣才用；管理員的認定優先
-  const hints = JSON.parse(fs.readFileSync(new URL("./film-hint.json", import.meta.url), "utf8"));
   let asked = 0, byList = 0, byTmdb = 0, none = 0;
   for (const cid of Object.keys(official)) {
     for (const day of Object.keys(official[cid].schedules || {})) {
@@ -235,13 +248,12 @@ try {
         const old = prevIdent[key];
         // 管理員認定過這個片名（今年上映的那一部）：照那個編號，舊的認定不是同一部就重查
         const adm = known.identOf(base, thisYear, ["admin"]);
-        const hint = adm ? null : hints[`${cid}|${key}`], admId = adm ? (adm.nt ? "" : adm.id) : (hint && hint.id) || "";
-        if (old && old.v === 5 && (!admId || old.id === admId) && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 3：認不出來的也給一個整理過的片名那一版之後查的
+        const hint = adm ? null : hintOf(core, base, m.runtime || 0), admId = adm && !adm.nt ? adm.id : ""; // 人工查證過的（tools/film-hint.json）排在管理員之後
+        if (old && old.v === 5 && (!admId || old.id === admId) && (!hint || old.h === (hint.tm || hint.tv)) && Date.now() - old.at < (old.id || old.tm ? 7 : 1) * DAY) { identOut[key] = old; continue; } // v = 3：認不出來的也給一個整理過的片名那一版之後查的
         if (!TMDB_TOKEN) continue;
         try {
           asked++;
-          const who = (admId ? await byAdmin(admId, base).catch(() => null) : null) || (await identify(base, m.runtime || 0));
-          if (who && hint && hint.y && who.id === hint.id) who.year = hint.y;
+          const who = hint ? await byHint(hint, base) : (admId ? await byAdmin(admId, base).catch(() => null) : null) || (await identify(base, m.runtime || 0, cid === "tfai" ? 15 : 3));
           if (!who) {
             // 認不出是哪一部：至少把片名整理乾淨（拿掉活動、節目名稱；後面接的英文片名也拿掉，除非是 Part Two 這種續集字樣）
             const sp = splits(base).find((x) => x.en && !/^(part|chapter|vol|episode|season)\b|^\d/i.test(x.en));
@@ -252,7 +264,7 @@ try {
           const k = who.id ? known.byImdb(who.id) : { meta: null, upcoming: null, years: [] };
           const listed = k.meta ? list.find((x) => core.normTitle(x.title) === k.meta.key || core.communityKey(x.title) === k.meta.key) : null;
           const yr = k.years.map((yk) => boxNames[yk]).filter(Boolean).sort((a, b) => b.release.localeCompare(a.release))[0];
-          const rec = { at: Date.now(), v: 5, ...(deco ? { d: deco } : {}), ...(who.g && who.g.length ? { g: who.g } : {}), ...(who.o ? { o: who.o } : {}), ...(who.dr ? { dr: who.dr } : {}), ...(who.ca ? { ca: who.ca } : {}), ...(who.id ? { id: who.id } : {}), tm: who.tm, ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}), ...(who.m ? { m: who.m, mn: who.mn } : {}) };
+          const rec = { at: Date.now(), v: 5, ...(hint ? { h: hint.tm || hint.tv } : {}), ...(deco ? { d: deco } : {}), ...(who.g && who.g.length ? { g: who.g } : {}), ...(who.o ? { o: who.o } : {}), ...(who.dr ? { dr: who.dr } : {}), ...(who.ca ? { ca: who.ca } : {}), ...(who.id ? { id: who.id } : {}), ...(who.tm ? { tm: who.tm } : {}), ...(who.n ? { n: who.n } : {}), ...(who.p ? { p: who.p } : {}), ...(who.year ? { y: who.year } : {}), ...(who.m ? { m: who.m, mn: who.mn } : {}) };
           if (listed) rec.t = listed.title;
           else if (k.upcoming && k.upcoming.title) { rec.t = k.upcoming.title; if (k.upcoming.release) rec.rel = k.upcoming.release; }
           else if (yr) { rec.t = yr.name; rec.rel = yr.release; }
