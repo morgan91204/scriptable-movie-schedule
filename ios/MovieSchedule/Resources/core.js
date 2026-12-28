@@ -552,6 +552,7 @@
     topReviewTags: () => topReviewTags,
     tpeDate: () => tpeDate,
     twDayLive: () => twDayLive,
+    twDayOfTmdb: () => twDayOfTmdb,
     twFilmOfImdb: () => twFilmOfImdb,
     twInfo: () => twInfo,
     twListOf: () => twListOf,
@@ -560,6 +561,7 @@
     twMoviesRaw: () => twMoviesRaw,
     twReleaseDate: () => twReleaseDate,
     twinTitles: () => twinTitles,
+    upcomingJoin: () => upcomingJoin,
     useAppFirst: () => useAppFirst,
     useEvent: () => useEvent,
     useFavPing: () => useFavPing,
@@ -5290,6 +5292,32 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var UPCOMING_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/upcoming.json";
   var upcomingMem = null;
+  var upcomingTw = {};
+  var twOk = (o) => {
+    const out = {};
+    if (o && typeof o === "object") {
+      for (const [k, v] of Object.entries(o)) if (/^\d+$/.test(k) && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) out[k] = v;
+    }
+    return out;
+  };
+  async function twDayOfTmdb(tm) {
+    await loadUpcoming().catch(() => null);
+    const d = tm > 0 ? upcomingTw[String(tm)] || "" : "";
+    return d && d > addDays(todayTPE(), -7) ? d : "";
+  }
+  function upcomingJoin(films, more) {
+    const keys = new Set(films.map((f) => communityKey(f.title))), tms = new Set(films.map((f) => f.tm).filter(Boolean)), tts = new Set(films.map((f) => f.tt).filter(Boolean));
+    const out = films.slice();
+    for (const m of Array.isArray(more) ? more : []) {
+      if (!m || typeof m.title !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(m.release || "") || !(Number(m.tm) > 0)) continue;
+      const k = communityKey(m.title);
+      if (keys.has(k) || tms.has(m.tm) || m.tt && tts.has(m.tt)) continue;
+      keys.add(k);
+      tms.add(m.tm);
+      out.push({ ...m, src: "tmdb", rating: m.rating || "", runtime: Number(m.runtime) || 0, en: m.en || "", poster: m.poster || "", url: m.url || "", .../^tt\d+$/.test(m.tt || "") ? {} : { tt: void 0 } });
+    }
+    return out.sort((a, b) => a.release.localeCompare(b.release));
+  }
   var upcomingRecent = [];
   async function loadRecentReleases() {
     await loadUpcoming().catch(() => null);
@@ -5306,6 +5334,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       }
       let films = disk && Array.isArray(disk.films) ? disk.films : [];
       upcomingRecent = recentOk(disk && disk.recent);
+      upcomingTw = twOk(disk && disk.tw);
       const held = disk && Array.isArray(disk.films) ? disk : null;
       if (!disk || Date.now() - keptAt("upcoming.json", disk.at) > 6 * 36e5) {
         try {
@@ -5322,9 +5351,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
               const tt = code && tm[code] ? String(tm[code].tt || "") : "";
               if (/^tt\d+$/.test(tt)) f.tt = tt;
             }
+            films = upcomingJoin(films, d.more);
             upcomingRecent = recentOk(d.recent);
+            upcomingTw = twOk(d.tw);
             const now = Date.now();
-            cacheSet("upcoming.json", JSON.stringify({ at: now, films, recent: upcomingRecent }));
+            cacheSet("upcoming.json", JSON.stringify({ at: now, films, recent: upcomingRecent, tw: upcomingTw }));
             dataNote("upcoming.json", now, r.v);
           }
         } catch (_) {
@@ -5381,7 +5412,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       total: rows.length,
       open,
       groups: soonGroups(rows).map((g) => ({ title: g.title, items: g.items.map(({ release: _r, ...e }) => e) })),
-      footer: `標「可查場次」的已經可以找場次（資料來自場次通）；標「尚未開放場次」的是之後要上映、戲院還沒排場次的片${upcoming.length ? "（片單與上映日期來自開眼電影網，日期可能再調整）" : ""}。`
+      footer: `標「可查場次」的已經可以找場次（資料來自場次通）；標「尚未開放場次」的是之後要上映、影城還沒排場次的片${upcoming.length ? "（片單與上映日期來自開眼電影網和 TMDB，日期可能再調整）" : ""}。`
     };
   }
   var weekStart = (today = todayTPE()) => addDays(today, -(((/* @__PURE__ */ new Date(today + "T00:00:00Z")).getUTCDay() + 6) % 7));
@@ -5402,7 +5433,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     }
     for (const u of upcoming) {
       const k = communityKey(u.title);
-      if (seen[k] || !inWeek(u.release) || u.release <= today || comboIs(u.title)) continue;
+      if (seen[k] || !inWeek(u.release) || u.release <= today || comboIs(u.title) || u.src === "tmdb") continue;
       seen[k] = true;
       out.push({ key: "u|" + u.title + "|" + u.release, title: u.title, release: u.release, approx: !!u.approx, m: null, u, rating: u.rating || "", runtime: u.runtime || 0 });
     }
@@ -5786,12 +5817,21 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const oldBox = full && full.years ? Object.keys(full.years).sort().reverse().flatMap((y) => full.years[y]) : [];
     const plainOf = (fav) => !fav.fest && favPart(fav.title).event ? favPart(fav.title).plain : "";
     const movies = moviesAll.slice().sort((a, b) => Number(isAudio(a.title)) - Number(isAudio(b.title)));
+    const soonNames = new Set(upcoming.filter((x) => x.release > today).map((x) => communityKey(x.title)));
+    await catalogKnow(favs.filter((f) => !f.fest && soonNames.has(f.key)).map((f) => f.title)).catch(() => void 0);
+    const soonSame = (fav, x) => {
+      if (/^tt\d+$/.test(fav.fid || "") && x.tt && x.tt !== fav.fid) return false;
+      const cf = catalogHit(fav.title);
+      if (!cf || x.tm && cf.tmdb === x.tm) return true;
+      if (cf.id && x.tt) return cf.id === x.tt;
+      return !(x.y && cf.y && Math.abs(x.y - cf.y) > 1);
+    };
     const rows = favs.map((fav) => {
       const m = byFid(movies, fav, (x2) => x2.title, (x2) => x2.release || void 0) || movies.find((x2) => communityKey(x2.title) === fav.key) || (plainOf(fav) ? movies.find((x2) => favPart(x2.title).plain === plainOf(fav) && isMono(x2.title) === isMono(fav.title)) : void 0);
       if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
       const fk = festOf(fav);
       if (fk && !isPast(fav, fk)) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
-      const u = byFid(upcoming.filter((x2) => x2.release > today), fav, (x2) => x2.title, (x2) => x2.release) || upcoming.find((x2) => communityKey(x2.title) === fav.key && x2.release > today) || (plainOf(fav) ? upcoming.find((x2) => communityKey(x2.title) === plainOf(fav) && x2.release > today) : void 0);
+      const u = byFid(upcoming.filter((x2) => x2.release > today), fav, (x2) => x2.title, (x2) => x2.release) || upcoming.find((x2) => communityKey(x2.title) === fav.key && x2.release > today && soonSame(fav, x2)) || (plainOf(fav) ? upcoming.find((x2) => communityKey(x2.title) === plainOf(fav) && x2.release > today) : void 0);
       if (u) return { fav, kind: "soon", target: { kind: "soon", u }, line: `${mdY(u.release)} ${u.approx ? "當週" : ""}上映｜尚未開放場次` };
       const x = (box ? byFid(box.list, fav, (b) => b.name, (b) => b.release || void 0) || box.list.find((b) => communityKey(b.name) === fav.key && (!fk || festHits(b.name, b.release || void 0).length > 0)) || null : null) || (fk ? byFid(oldBox, fav, (b) => b.name, (b) => b.release || void 0) || oldBox.find((b) => communityKey(b.name) === fav.key && festHits(b.name, b.release || void 0).length > 0) || null : null);
       if (x) return { fav, kind: "box", target: { kind: "box", x }, line: `目前沒有場次｜累計票房 ${money(x.total)}` };
@@ -9022,7 +9062,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-1703",
+    version: "2026.12.28-1906",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

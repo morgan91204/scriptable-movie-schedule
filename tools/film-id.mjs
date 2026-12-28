@@ -2,7 +2,7 @@
 // 不另外存一份表（幾條流程同時發佈會互相蓋掉），而是直接讀彼此已經發佈的結果，照可信度由高到低找：
 //   1. 管理員認定（App 選片頁套用，存在評分伺服器）
 //   2. 上映中資料（meta.json 的 im：TMDB 確認過的 IMDb 編號）
-//   3. 即將上映（upcoming.json：開眼代號向 TMDB 驗證過的編號）
+//   3. 即將上映（upcoming.json：開眼代號向 TMDB 驗證過的編號；more 是照 TMDB 的台灣上映日補的，本來就有編號）
 //   4. 官網來源的戲院（official.json 的 ident：用英文片名＋片長向 TMDB 確認過的）
 //   5. 歷年電影（ratings-years.json）
 // 找得到就直接沿用，不再用片名去搜尋；找不到才由各流程自己搜尋。見 CLAUDE.md「同一部電影，只有一份資料」。
@@ -53,6 +53,9 @@ export async function loadKnown(core, skip = []) {
     const t = upTmdb[atCodeOf(f.url)];
     if (t && TT.test(t.tt || "")) (upBy[core.communityKey(f.title)] ||= []).push({ year: yearOf(f.release), id: t.tt, name: t.en || "" });
   }
+  // 開眼還沒列、照 TMDB 的台灣上映日補進來的片（tools/upcoming-more.mjs）：編號直接記在那一筆上
+  const upMore = ((up && up.more) || []).filter((f) => f && f.title && TT.test(f.tt || ""));
+  for (const f of upMore) (upBy[core.communityKey(f.title)] ||= []).push({ year: yearOf(f.release), id: f.tt, name: f.en || "" });
   const sources = { admin: Object.keys(idents).length, meta: Object.values(movies).filter((e) => e.im && e.im.id).length, upcoming: Object.keys(upBy).length, years: Object.keys(ratings).length };
   /** 這部片（片名＋台灣上映年）已經認定是 IMDb 的哪一部了嗎。only：只看哪幾個來源 */
   function identOf(title, year, only) {
@@ -88,6 +91,7 @@ export async function loadKnown(core, skip = []) {
   const metaById = {}, upById = {}, yearsById = {};
   for (const [k, e] of Object.entries(movies)) if (!mono(k) && e.im && TT.test(e.im.id || "")) metaById[num(e.im.id)] = { key: k, rd: e.rd || "" };
   for (const [ck, arr] of Object.entries(upBy)) if (!mono(ck)) for (const u of arr) upById[num(u.id)] = { key: ck, year: u.year };
+  for (const f of upMore) if (!mono(f.title)) upById[num(f.tt)] = { title: f.title, release: f.release || "" };
   for (const f of upFilms) { const t = upTmdb[atCodeOf(f.url)]; if (!mono(f.title) && t && TT.test(t.tt || "")) upById[num(t.tt)] = { title: f.title, release: f.release || "" }; }
   for (const [k, r] of Object.entries(ratings)) if (!mono(k) && TT.test(r.id || "")) (yearsById[num(r.id)] ||= []).push(k);
   /** { meta: {key, rd}?, upcoming: {title, release}?, years: ["片名鍵|年", …]? } */

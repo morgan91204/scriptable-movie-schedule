@@ -52,7 +52,7 @@ for (const name of fs.readdirSync(dir).filter((n) => /^intro-20\d{2}\.json$/.tes
 const meta = read("meta.json", null);
 for (const [k, e] of Object.entries((meta && meta.movies) || {})) { const before = films.length; add("n|" + k, e && e.pe); if (films.length > before) now++; }
 const up = read("upcoming.json", null);
-for (const f of (up && up.films) || []) { const before = films.length; add(`s|${f.title}|${f.release}`, { d: f.director, c: f.cast, pr: f.producer, w: f.writer, i: f.pi }); if (films.length > before) soon++; }
+for (const f of [...((up && up.films) || []), ...((up && up.more) || [])]) { const before = films.length; add(`s|${f.title}|${f.release}`, { d: f.director, c: f.cast, pr: f.producer, w: f.writer, i: f.pi }); if (films.length > before) soon++; }
 
 // 人的名字：上一份索引 → 這一輪資料流程新查到的（比較新，蓋過去）
 const dict = new Map();

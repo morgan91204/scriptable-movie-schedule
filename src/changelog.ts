@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-28c",
+    id: "2026-12-28d",
     date: "2026/12/28",
     items: [
       { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
@@ -13,6 +13,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" },
       { kind: "better", text: "口述影像場在電影清單自己一筆，搜尋「口述影像」就找得到；海報、簡介、評分跟原片一樣，兩邊的電影頁可以互相切換" },
       { kind: "better", text: "修正：還沒上映的電影（例如《南榕》），TMDB 後來有了海報，片刻卻一直沒有。現在打開電影頁就會補上，最慢隔一天" },
+      { kind: "new", text: "即將上映找得到更多片：開眼電影網還沒列、TMDB 已經登記台灣上映日的也會列出來（例如《南榕》），可以先收藏；還沒有台灣片名的片，電影頁也會寫上映日" },
     ],
   },
   {

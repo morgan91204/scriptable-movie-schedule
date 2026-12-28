@@ -62,6 +62,7 @@ export function abroadList(meta, up, years) {
   for (const e of Object.values((meta && meta.movies) || {})) { add(e.im && e.im.id, 0, true); for (const c of e.cb || []) add(c.id, 0, true); }
   const tm = (up && up.tmdb) || {};
   for (const f of (up && up.films) || []) { const t = tm[(String(f.url || "").match(/\/(f[a-z]{3}\d{7,8})\//) || [])[1] || ""]; if (t) add(t.tt, f.tm, true); }
+  for (const f of (up && up.more) || []) if (f && f.tt) add(f.tt, f.tm, true); // 照 TMDB 的台灣上映日補的片
   return out;
 }
 const H = 3600e3;
