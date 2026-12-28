@@ -338,16 +338,16 @@ export function Chip(props: { label: string; sub?: string; onTap?: Handler; mute
 }
 
 /** 分段控制（社群頁的 動態｜通知｜搜尋片友）：一條底、選中的底色滑到點的那一格（點下去馬上滑，不等資料）。dot = 旁邊一顆小藍點（有未讀） */
-export function Seg(props: { active: string; items: { id: string; label: string; dot?: boolean; aria?: string }[]; onPick: (id: string) => void }): string {
+export function Seg(props: { active: string; items: { id: string; label: string; n?: number /* 後面的數量：放不下時整組不寫（segFit） */; dot?: boolean; aria?: string }[]; onPick: (id: string) => void }): string {
   const i = Math.max(0, props.items.findIndex((x) => x.id === props.active));
   return (
     <div class="seg" role="tablist" style={`--n:${props.items.length};--i:${i}`}>
       <i class="seg-thumb" aria-hidden="true" />
       {props.items.map((it, k) => (
-        <button role="tab" class={k === i ? "on" : ""} aria-selected={k === i ? "true" : "false"} aria-label={it.aria || undefined}
+        <button role="tab" class={k === i ? "on" : ""} aria-selected={k === i ? "true" : "false"} aria-label={it.aria || (it.n !== undefined ? `${it.label} ${it.n}` : undefined)}
           onclick={`var p=this.parentNode;p.style.setProperty('--i',${k});var b=p.querySelectorAll('button');for(var j=0;j<b.length;j++)b[j].classList.toggle('on',b[j]===this)`}
           onTap={() => props.onPick(it.id)}>
-          {esc(it.label)}{it.dot ? <i class="seg-dot" aria-hidden="true" /> : null}
+          {esc(it.label)}{it.n !== undefined ? <span class="seg-n"> {it.n}</span> : null}{it.dot ? <i class="seg-dot" aria-hidden="true" /> : null}
         </button>
       ))}
     </div>

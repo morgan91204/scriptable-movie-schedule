@@ -5,6 +5,8 @@ export const measure=()=>{const o=[];const nm=e=>{const c=typeof e.className==="
   const g=document.createRange();g.selectNodeContents(n);const q=g.getBoundingClientRect();if(!q.width)continue;let scroll=false,clamp=false;
   for(let a=e;a&&a.id!=="root";a=a.parentElement){const c=getComputedStyle(a),k=a.getBoundingClientRect();if(/auto|scroll/.test(c.overflowX)){scroll=true;break;}
    if(c.overflowX==="hidden"||c.overflowX==="clip"){if(c.textOverflow==="ellipsis"||c.webkitLineClamp!=="none"){if(a.closest("button,.tab,.seg")&&!a.closest(".item,.hwk-c,.po-film,.fav-c")&&a.scrollWidth>a.clientWidth+1)add("ell",a);clamp=c.webkitLineClamp!=="none";break;}if(q.right>k.right+2||q.bottom>k.bottom+4||q.top<k.top-4||q.left<k.left-2){add("cut",e);break;}}}
+  // 限制行數的字（overflow:hidden）放在可以左右滑的那一排裡：露出一半是正常的，不算跑出畫面
+  for(let a=e;!scroll&&a&&a.id!=="root";a=a.parentElement)scroll=/auto|scroll/.test(getComputedStyle(a).overflowX);
   if(!scroll&&(q.right>innerWidth+1||q.left<-1))add("off",e);
   if(clamp)continue; // 限定行數、多的收成「…」的字（簡介）：超出的部分本來就看不到
   const x=e.closest("button,.chip,.rate,.fp,.nt-score");if(x&&!e.closest(".hwk-n,.hwk-s")){const k=x.getBoundingClientRect();if(q.right>k.right+1||q.left<k.left-1||q.bottom>k.bottom+2||q.top<k.top-2)add("out",x);}

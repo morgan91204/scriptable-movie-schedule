@@ -13692,8 +13692,8 @@ class App {
             ) : null}
           </Section>
         ) : null}
-        {roles.length > 1 ? <Seg active={String(role)} items={[{ id: "0", label: `全部 ${all.length}` }, ...roles.map(([b, n]) => ({ id: String(b), label: `${n} ${count(b)}` }))]} onPick={(v) => { this.personRole = Number(v) || 0; }} /> : null}
-        {sts.length && byRole.some((f) => !st(f) || sts.length > 1) ? <Seg active={stPick} items={[{ id: "", label: "全部" }, ...sts.map(([k, n]) => ({ id: k, label: `${n} ${byRole.filter((f) => st(f) === k).length}` }))]} onPick={(v) => { this.personSt = v; }} /> : null}
+        {roles.length > 1 ? <Seg active={String(role)} items={[{ id: "0", label: "全部", n: all.length }, ...roles.map(([b, n]) => ({ id: String(b), label: n, n: count(b) }))]} onPick={(v) => { this.personRole = Number(v) || 0; }} /> : null}
+        {sts.length && byRole.some((f) => !st(f) || sts.length > 1) ? <Seg active={stPick} items={[{ id: "", label: "全部" }, ...sts.map(([k, n]) => ({ id: k, label: n, n: byRole.filter((f) => st(f) === k).length }))]} onPick={(v) => { this.personSt = v; }} /> : null}
         {list.length ? (
           <Section title={`作品（${list.length}）`} hint={pg.partial ? undefined : "沒有標示的是 2016 年以前或沒在台灣上映的片，沒有台灣的場次和票房資料。作品資料來自 TMDB。"}>
             {shown.map((f, i) => <Item thumb={thumb("f|" + i)} title={f.title} subtitle={sub(f)} tag={tag(f)} onTap={async () => { if (f.tw) await this.openTw(f.tw); else if (f.c) await this.openCatalog({ ...f.c, g: [] }); }} />)}

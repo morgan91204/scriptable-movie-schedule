@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-28l",
+    id: "2026-12-28m",
     date: "2026/12/28",
     items: [
       { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
@@ -21,6 +21,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "已經可以查場次、還沒上映的片，有些電影頁只寫「即將上映」，現在會寫出上映日期，跟首頁一樣" },
       { kind: "better", text: "影人的頭貼改成對準臉：以前很多人的臉偏低、下巴被切掉（例如春風、甄子丹）" },
       { kind: "better", text: "打開影人頁時，頭貼跟頁面一起出現，不會先閃出一個字才換成照片" },
+      { kind: "better", text: "修正：螢幕窄的手機上，影人頁「上映中／即將上映／已下檔」的字擠在一起" },
     ],
   },
   {

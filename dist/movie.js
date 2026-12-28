@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.28-2128
+// @movie-schedule-app 電影行程 v2026.12.28-2138
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2950,6 +2950,7 @@ html:has([data-still]),html:has([data-still]) body,html:has(.mb-full),html:has(.
 @media(prefers-color-scheme:dark){.seg{background:var(--card)}.seg-thumb{background:#48484a}}
 .seg button{position:relative;z-index:1;flex:1 1 0;min-width:0;padding:8px 2px;text-align:center;font-size:clamp(15px,var(--t-sub),5vw);font-weight:600;color:var(--fg2);white-space:nowrap;transition:color .18s}
 .seg button.on{color:var(--fg)}
+.seg.tight .seg-n{display:none}
 .pre-row .seg{flex:none;width:172px;margin:0;background:var(--chip)}
 .seg-dot{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:var(--accent);vertical-align:2px}
 .field.mag{padding-left:40px;background-repeat:no-repeat;background-position:13px 50%;background-size:18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5'/%3E%3Cpath d='M13 13l4.5 4.5'/%3E%3C/svg%3E")}
@@ -3294,7 +3295,10 @@ function fitTitles(){var F=fsNow(),a=document.querySelectorAll('.item:not(.kv) .
 function barHints(){var a=document.querySelectorAll('.sortbar .chips');for(var i=0;i<a.length;i++){var el=a[i],p=el.parentNode;
   var more=el.scrollWidth-el.clientWidth-el.scrollLeft>6;if(p&&p.classList)p.classList.toggle('more',more);}}
 document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chips'))barHints();},true);
-function fitText(){fitTitles();barHints();var F=fsNow(),a=document.querySelectorAll('.item.kv .right');for(var i=0;i<a.length;i++){var el=a[i],size=14*F;el.style.fontSize='';el.style.whiteSpace='';
+// 切換列的數量：有一格放不下（窄的手機、字放大），整組都只寫名稱，不讓字擠到隔壁那一格
+function segFit(){var a=document.querySelectorAll('.seg');for(var i=0;i<a.length;i++){var s=a[i];if(!s.querySelector('.seg-n'))continue;s.classList.remove('tight');
+  var b=s.querySelectorAll('button'),g=document.createRange(),t=false;for(var j=0;j<b.length;j++){g.selectNodeContents(b[j]);if(g.getBoundingClientRect().width>b[j].clientWidth-4)t=true;}s.classList.toggle('tight',t);}}
+function fitText(){fitTitles();segFit();barHints();var F=fsNow(),a=document.querySelectorAll('.item.kv .right');for(var i=0;i<a.length;i++){var el=a[i],size=14*F;el.style.fontSize='';el.style.whiteSpace='';
   while(el.scrollWidth>el.clientWidth+1&&size>10*F){size-=0.5;el.style.fontSize=size+'px';}
   if(el.scrollWidth>el.clientWidth+1){el.style.whiteSpace='normal';el.style.overflow='visible';}}}
 setTimeout(autoMore,300);setTimeout(fitText,50);window.addEventListener('resize',fitText);
@@ -3808,7 +3812,7 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-28l",
+    id: "2026-12-28m",
     date: "2026/12/28",
     items: [
       { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
@@ -3824,7 +3828,8 @@ var CHANGELOG = [
       { kind: "better", text: "補上三百多部電影的海報，大多是歷年電影（例如《不可能的任務：致命清算 第一章》《旅鼠1:阿卡迪亞》《馬屁王》），其中很多部也補上了評分；之後沒有海報的片會更快補上" },
       { kind: "better", text: "已經可以查場次、還沒上映的片，有些電影頁只寫「即將上映」，現在會寫出上映日期，跟首頁一樣" },
       { kind: "better", text: "影人的頭貼改成對準臉：以前很多人的臉偏低、下巴被切掉（例如春風、甄子丹）" },
-      { kind: "better", text: "打開影人頁時，頭貼跟頁面一起出現，不會先閃出一個字才換成照片" }
+      { kind: "better", text: "打開影人頁時，頭貼跟頁面一起出現，不會先閃出一個字才換成照片" },
+      { kind: "better", text: "修正：螢幕窄的手機上，影人頁「上映中／即將上映／已下檔」的字擠在一起" }
     ]
   },
   {
