@@ -531,6 +531,7 @@ try {
 
 // 這一輪片單上已經沒有、但還留著的片（場次剛結束，14 天內）：也問開眼的上映日。
 // 上映前只排了幾天特別場的片，場次結束後才輪到查，不補就永遠沒有上映日、進不了即將上映
+for (const [k, e] of Object.entries(movies)) if (e.seen !== now && e.tn && core.trailerOther(e.tn, k)) { delete e.t; delete e.tn; delete e.xa; } // 片單上已經沒有的片：挑到別部片的預告也拿掉
 for (const [k, e] of Object.entries(movies)) if (e.seen && e.seen !== now) await atRel(e, "", k, "atRelOld"); // 另外算 20 部，不跟片單上的片搶；隔多久再問照 atRel 的規則
 // 下檔超過 14 天的清掉
 for (const [k, e] of Object.entries(movies)) if (!e.seen || now - e.seen > 14 * DAY) delete movies[k];

@@ -2242,7 +2242,7 @@ export async function movieExtras(title: string, slug?: string, release?: string
   });
 }
 /** extras.json 紀錄的版本：預告查法改了就加 1，讓舊的「沒預告」紀錄重查 */
-const EXTRAS_V = 10;
+const EXTRAS_V = 11;
 
 /** 這張海報能不能畫進分享圖卡（年度 16 格、前十、回顧）：TMDB 和自己的影展劇照對方允許跨站讀取，可以直接畫；
  *  開眼、IMDb 的海報由網頁伺服器轉一手（web/worker.js 的 posterImg、web/shim.ts 的 cardSrc，規則要同一套）。其他來源畫不進去 */
@@ -3129,7 +3129,7 @@ const YT_RELEASE = /上映|大銀幕|戲院|獻映|登場/;
 const YT_NOT_TRAILER = /影評|解析|解說|劇透|不知道的事|冷知識|認識|盤點|看點|必看|reaction|反應|新聞|心得|懶人包|彩蛋|訪談|專訪|幕後|花絮|主題曲|片尾曲|\bOST\b|\bMV\b|\bAMV\b|直播|重溫|回顧|非官方|貓咪版|惡搞|同人|二創|自製|翻拍|parody|fan.?made|unofficial/i;
 const YT_NOT_TW = /香港|澳門|港版|粵語|廣東話|\bHK\b|马来西亚|馬來西亞|新加坡/i;
 /** 影集、電玩、桌遊、連載節目的影片：標題裡剛好有這部片的片名 */
-const YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b/i;
+const YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇/i;
 /** 標題裡用來註明「這是什麼影片」的括號，不是片名 */
 const YT_GENERIC = /預告|電影|上映|正式|官方|影展|金馬|首映|台灣|台版|中文|國語|日語|字幕|重映|修復|紀錄片|HD|4K/i;
 /** 影片標題有這部片的片名，但看得出是別部片、影集或電玩的（使用者回報，2026-12：《阿拉斯加之死》放成同一位導演的《戰地情》）：
@@ -3150,11 +3150,15 @@ export function trailerOther(name: string, title: string): boolean {
   const others = quoted.filter((q) => !flat(q.t).includes(want) && !want.includes(flat(q.t)) && !YT_GENERIC.test(q.t));
   const short = /^[一-鿿]{1,3}$/.test(want);
   return hits.every((h) => {
+    const box = quoted.find((q) => (raw[q.a] === "《" || raw[q.a] === "【") && h.a > q.a && h.b < q.b); // 片名所在的書名號
     const after = raw.slice(h.b).replace(/^[\s》】』」]+/, ""), before = raw.slice(0, h.a).replace(/[\s《【『「#]+$/, "");
     const credit = /^(?:的)?(?:金獎|名)?(?:導演(?!版|剪輯|加長)|編劇|監製|製作團隊|團隊|原班|主創)/.test(after) || /(?:繼|媲美|超越|宛如|不輸)$/.test(before);
     if (credit && (others.length || /新作|力作|最新作品/.test(after))) return true;
     // 片名在括號外面、別的片名在書名號裡。【】和「」常放宣傳語，不算
-    if (!quoted.some((q) => h.a > q.a && h.b < q.b) && others.some((q) => raw[q.a] === "《")) return true;
+    if (!box && others.some((q) => raw[q.a] === "《")) return true;
+    if (!box && others.length && after[0] === "的") return true; // 「【Good Casting】…大快人心的動作喜劇」：只是形容詞
+    // 兩三個字的片名：書名號裡片名後面還緊接著別的中文字，是另一個更長的片名（《城堡搶翻天》不是《城堡》）
+    if (short && box && /^[一-鿿]/.test(raw.slice(h.b, box.b)) && !YT_GENERIC.test(raw.slice(h.b, box.b))) return true;
     // 兩三個字的片名：前面緊接著別的中文字，多半是別的詞（《胡鬧搬家 2》不是《搬家》）
     if (short && /^[者們]/.test(raw.slice(h.b))) return true; // 「分歧者2：叛亂者」不是《叛亂》
     return short && /[一-鿿]$/.test(raw.slice(0, h.a)) && !/(?:電影|動畫|紀錄片|劇場版|作品|鉅作|預告|版)$/.test(raw.slice(0, h.a));

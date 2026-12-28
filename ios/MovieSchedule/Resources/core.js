@@ -3192,7 +3192,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" } : r;
     });
   }
-  var EXTRAS_V = 10;
+  var EXTRAS_V = 11;
   var cardImgOk = (u) => /^https:\/\/image\.tmdb\.org\//.test(u) || /^https:\/\/raw\.githubusercontent\.com\/morgan91204\/scriptable-movie-schedule\/img\//.test(u) || /^https:\/\/www\.atmovies\.com\.tw\/photo\d*\/[\w-]{1,40}\/[\w.-]{1,80}\.(?:jpe?g|png|webp)$/i.test(u) || /^https:\/\/m\.media-amazon\.com\/images\/[A-Z]\/[\w@.,-]{1,200}\.(?:jpe?g|png|webp)$/i.test(u);
   function normImageUrl(u) {
     let s = String(u || "").trim().replace(/&amp;/g, "&").replace(/\\\//g, "/");
@@ -4050,7 +4050,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var YT_RELEASE = /上映|大銀幕|戲院|獻映|登場/;
   var YT_NOT_TRAILER = /影評|解析|解說|劇透|不知道的事|冷知識|認識|盤點|看點|必看|reaction|反應|新聞|心得|懶人包|彩蛋|訪談|專訪|幕後|花絮|主題曲|片尾曲|\bOST\b|\bMV\b|\bAMV\b|直播|重溫|回顧|非官方|貓咪版|惡搞|同人|二創|自製|翻拍|parody|fan.?made|unofficial/i;
   var YT_NOT_TW = /香港|澳門|港版|粵語|廣東話|\bHK\b|马来西亚|馬來西亞|新加坡/i;
-  var YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b/i;
+  var YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇/i;
   var YT_GENERIC = /預告|電影|上映|正式|官方|影展|金馬|首映|台灣|台版|中文|國語|日語|字幕|重映|修復|紀錄片|HD|4K/i;
   function trailerOther(name, title) {
     const flat = (t) => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -4070,10 +4070,13 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const others = quoted.filter((q) => !flat(q.t).includes(want) && !want.includes(flat(q.t)) && !YT_GENERIC.test(q.t));
     const short = /^[一-鿿]{1,3}$/.test(want);
     return hits.every((h) => {
+      const box = quoted.find((q) => (raw[q.a] === "《" || raw[q.a] === "【") && h.a > q.a && h.b < q.b);
       const after = raw.slice(h.b).replace(/^[\s》】』」]+/, ""), before = raw.slice(0, h.a).replace(/[\s《【『「#]+$/, "");
       const credit = /^(?:的)?(?:金獎|名)?(?:導演(?!版|剪輯|加長)|編劇|監製|製作團隊|團隊|原班|主創)/.test(after) || /(?:繼|媲美|超越|宛如|不輸)$/.test(before);
       if (credit && (others.length || /新作|力作|最新作品/.test(after))) return true;
-      if (!quoted.some((q) => h.a > q.a && h.b < q.b) && others.some((q) => raw[q.a] === "《")) return true;
+      if (!box && others.some((q) => raw[q.a] === "《")) return true;
+      if (!box && others.length && after[0] === "的") return true;
+      if (short && box && /^[一-鿿]/.test(raw.slice(h.b, box.b)) && !YT_GENERIC.test(raw.slice(h.b, box.b))) return true;
       if (short && /^[者們]/.test(raw.slice(h.b))) return true;
       return short && /[一-鿿]$/.test(raw.slice(0, h.a)) && !/(?:電影|動畫|紀錄片|劇場版|作品|鉅作|預告|版)$/.test(raw.slice(0, h.a));
     });
@@ -9054,7 +9057,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-1848",
+    version: "2026.12.28-1907",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
