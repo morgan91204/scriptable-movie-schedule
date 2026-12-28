@@ -382,6 +382,8 @@ async function refresh(m) {
       if (/^\/[\w.-]+$/.test(img)) { e.imp = "https://image.tmdb.org/t/p/w500" + img; stat.idPoster = (stat.idPoster || 0) + 1; }
     } catch (_) { stat.fail++; }
   }
+  // 以前挑到別部片的預告（標題看得出來）：馬上拿掉重找，不等 3 天
+  if (e.tn && core.trailerOther(e.tn, m.title)) { console.log(`預告不是這部片，重找：${m.title} ← ${e.tn}`); delete e.t; delete e.tn; delete e.xa; }
   // 海報／預告：都有的 3 天查一次，缺的 6 小時再試
   // RECHECK=1：缺海報或預告的立刻重查（改了比對規則、加了新來源時手動跑一次）
   // RECHECK=1：全部重查（預告的挑選、檢查規則改過時手動跑一次）
@@ -529,6 +531,7 @@ try {
 
 // 這一輪片單上已經沒有、但還留著的片（場次剛結束，14 天內）：也問開眼的上映日。
 // 上映前只排了幾天特別場的片，場次結束後才輪到查，不補就永遠沒有上映日、進不了即將上映
+for (const [k, e] of Object.entries(movies)) if (e.seen !== now && e.tn && core.trailerOther(e.tn, k)) { delete e.t; delete e.tn; delete e.xa; } // 片單上已經沒有的片：挑到別部片的預告也拿掉
 for (const [k, e] of Object.entries(movies)) if (e.seen && e.seen !== now) await atRel(e, "", k, "atRelOld"); // 另外算 20 部，不跟片單上的片搶；隔多久再問照 atRel 的規則
 // 下檔超過 14 天的清掉
 for (const [k, e] of Object.entries(movies)) if (!e.seen || now - e.seen > 14 * DAY) delete movies[k];

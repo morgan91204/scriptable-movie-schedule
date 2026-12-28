@@ -2242,7 +2242,7 @@ export async function movieExtras(title: string, slug?: string, release?: string
   });
 }
 /** extras.json 紀錄的版本：預告查法改了就加 1，讓舊的「沒預告」紀錄重查 */
-const EXTRAS_V = 9;
+const EXTRAS_V = 11;
 
 /** 這張海報能不能畫進分享圖卡（年度 16 格、前十、回顧）：TMDB 和自己的影展劇照對方允許跨站讀取，可以直接畫；
  *  開眼、IMDb 的海報由網頁伺服器轉一手（web/worker.js 的 posterImg、web/shim.ts 的 cardSrc，規則要同一套）。其他來源畫不進去 */
@@ -3128,6 +3128,42 @@ const YT_TRAILER = /預告|trailer|teaser|予告|\bPV\b/i;
 const YT_RELEASE = /上映|大銀幕|戲院|獻映|登場/;
 const YT_NOT_TRAILER = /影評|解析|解說|劇透|不知道的事|冷知識|認識|盤點|看點|必看|reaction|反應|新聞|心得|懶人包|彩蛋|訪談|專訪|幕後|花絮|主題曲|片尾曲|\bOST\b|\bMV\b|\bAMV\b|直播|重溫|回顧|非官方|貓咪版|惡搞|同人|二創|自製|翻拍|parody|fan.?made|unofficial/i;
 const YT_NOT_TW = /香港|澳門|港版|粵語|廣東話|\bHK\b|马来西亚|馬來西亞|新加坡/i;
+/** 影集、電玩、桌遊、連載節目的影片：標題裡剛好有這部片的片名 */
+const YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇/i;
+/** 標題裡用來註明「這是什麼影片」的括號，不是片名 */
+const YT_GENERIC = /預告|電影|上映|正式|官方|影展|金馬|首映|台灣|台版|中文|國語|日語|字幕|重映|修復|紀錄片|HD|4K/i;
+/** 影片標題有這部片的片名，但看得出是別部片、影集或電玩的（使用者回報，2026-12：《阿拉斯加之死》放成同一位導演的《戰地情》）：
+ *  片名只是用來介紹導演、團隊；片名在外面、書名號裡是別的片；兩三個字的片名只是別的詞的一部分。片名整個沒出現的不判斷（回傳 false） */
+export function trailerOther(name: string, title: string): boolean {
+  const flat = (t: string): string => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const want = flat(baseTitle(title));
+  if (!want) return false;
+  if (YT_NOT_FILM.test(name) && !YT_NOT_FILM.test(title)) return true;
+  // 只留文字比對，記住每個字在原本標題的位置
+  const raw = name.normalize("NFKC"), pos: number[] = [];
+  let text = "";
+  for (let i = 0; i < raw.length; i++) for (const c of flat(raw[i])) { text += c; pos.push(i); }
+  const hits: { a: number; b: number }[] = [];
+  for (let i = text.indexOf(want); i >= 0; i = text.indexOf(want, i + 1)) hits.push({ a: pos[i], b: pos[i + want.length - 1] + 1 });
+  if (!hits.length) return false;
+  const quoted = Array.from(raw.matchAll(/[《【『「]([^》】』」]{2,40})[》】』」]/g)).map((m) => ({ a: m.index!, b: m.index! + m[0].length, t: m[1] }));
+  const others = quoted.filter((q) => !flat(q.t).includes(want) && !want.includes(flat(q.t)) && !YT_GENERIC.test(q.t));
+  const short = /^[一-鿿]{1,3}$/.test(want);
+  return hits.every((h) => {
+    const box = quoted.find((q) => (raw[q.a] === "《" || raw[q.a] === "【") && h.a > q.a && h.b < q.b); // 片名所在的書名號
+    const after = raw.slice(h.b).replace(/^[\s》】』」]+/, ""), before = raw.slice(0, h.a).replace(/[\s《【『「#]+$/, "");
+    const credit = /^(?:的)?(?:金獎|名)?(?:導演(?!版|剪輯|加長)|編劇|監製|製作團隊|團隊|原班|主創)/.test(after) || /(?:繼|媲美|超越|宛如|不輸)$/.test(before);
+    if (credit && (others.length || /新作|力作|最新作品/.test(after))) return true;
+    // 片名在括號外面、別的片名在書名號裡。【】和「」常放宣傳語，不算
+    if (!box && others.some((q) => raw[q.a] === "《")) return true;
+    if (!box && others.length && after[0] === "的") return true; // 「【Good Casting】…大快人心的動作喜劇」：只是形容詞
+    // 兩三個字的片名：書名號裡片名後面還緊接著別的中文字，是另一個更長的片名（《城堡搶翻天》不是《城堡》）
+    if (short && box && /^[一-鿿]/.test(raw.slice(h.b, box.b)) && !YT_GENERIC.test(raw.slice(h.b, box.b))) return true;
+    // 兩三個字的片名：前面緊接著別的中文字，多半是別的詞（《胡鬧搬家 2》不是《搬家》）
+    if (short && /^[者們]/.test(raw.slice(h.b))) return true; // 「分歧者2：叛亂者」不是《叛亂》
+    return short && /[一-鿿]$/.test(raw.slice(0, h.a)) && !/(?:電影|動畫|紀錄片|劇場版|作品|鉅作|預告|版)$/.test(raw.slice(0, h.a));
+  });
+}
 /** 影片標題對不對得上這部片、像不像預告：分數越高越好，0 = 不是這部片（或不是預告），不採用。
  *  台灣片名整個出現在標題裡的排最前面——香港、中國的版本片名通常不同（哥斯拉／哥吉拉），自然排到後面 */
 export function ytScore(name: string, title: string, en?: string): number {
@@ -3139,6 +3175,7 @@ export function ytScore(name: string, title: string, en?: string): number {
   const e = en ? normEn(en) : "";
   const enHit = e.length >= 4 && normEn(name).includes(e);
   if (!zh && !enHit) return 0;
+  if (trailerOther(name, title)) return 0;
   // 標題寫了年份、卻不是今年前後：是同名的舊片（真人版對到多年前的動畫版）。重映片本來就是舊片，不檢查
   const years = (name.match(/(?:19|20)\d{2}(?!\d)/g) || []).map(Number);
   const thisYear = Number(todayTPE().slice(0, 4));
@@ -3554,6 +3591,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
       for (const c of await loadCinemas().catch(() => [] as Cinema[])) names[c.id] = c.name;
       const extraIds: Record<string, boolean> = {};
       for (const id of Object.keys(await extraSchedules().catch(() => ({} as Record<string, MultiDay>)))) extraIds[id] = true;
+      for (const id of Object.keys(chain)) if (id.indexOf("at-") === 0) extraIds[id] = true; // 開眼沒有場次、只有官網那份有的戲院（中壢光影）：一樣是場次通沒有的，不然那裡排的老片會被當成即將上映
       // 片名不同、但認定是同一部的（資料流程認出同一個 IMDb 編號，或管理員合併過）：不另外列一筆，場次併進那一部的電影頁
       const metaOf = (t: string) => meta && (meta.movies[normTitle(t)] || meta.movies[normTitle(baseTitle(t))]);
       const byId: Record<string, TwMovie> = {}, byCk: Record<string, TwMovie> = {};
@@ -4347,7 +4385,7 @@ export function movieBoard(b: BoxOffice | null, movies: TwMovie[], opt: { scope?
   const entries = keyed.map(({ p, k, rank }): MovieEntry => {
     const { m, x } = p, d = shownD(p), old = oldOf.get(m);
     // 說明行：重點欄已經顯示的那一項（評分、日期、影城數）不再重複
-    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的一律寫出年份 */, old ? old.tag : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+    const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? (nextShow(m) || "今天無場次") : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "" /* 不是今年上映的一律寫出年份 */, old ? old.tag : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
     return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k.hi };
   });
   const rateName = rates.find((r) => r.id === rate)!.label;
@@ -4926,7 +4964,7 @@ export async function favMovieRows(s: Settings, keepFest = false /* 指定了影
   };
   const rows = favs.map((fav): FavRow => {
     const m = byFid(movies, fav, (x) => x.title, (x) => x.release || undefined) || movies.find((x) => communityKey(x.title) === fav.key) || (plainOf(fav) ? movies.find((x) => favPart(x.title).plain === plainOf(fav) && isMono(x.title) === isMono(fav.title)) : undefined);
-    if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
+    if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : nextShow(m) || (m.noShowToday ? "上映中｜今天無場次" : "上映中"), m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
     const fk = festOf(fav);
     if (fk && !isPast(fav, fk)) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
     const u = byFid(upcoming.filter((x) => x.release > today), fav, (x) => x.title, (x) => x.release) || upcoming.find((x) => communityKey(x.title) === fav.key && x.release > today && soonSame(fav, x)) || (plainOf(fav) ? upcoming.find((x) => communityKey(x.title) === plainOf(fav) && x.release > today) : undefined);
@@ -4986,13 +5024,14 @@ export function soonGroups<T extends { release?: string }>(list: T[]): { title: 
 }
 /** 還沒到上映日就有場次的片（TwMovie.pre）在清單、搜尋結果上的標示 */
 export const PRE_LABEL = "搶先場";
-export const nowTag = (m: TwMovie): { text: string; tone: string } => (m.pre ? { text: PRE_LABEL, tone: "soon" } : { text: "上映中", tone: "now" });
+export const nowTag = (m: TwMovie): { text: string; tone: string } | undefined => (m.pre ? { text: PRE_LABEL, tone: "soon" } : nextShow(m) ? undefined : { text: "上映中", tone: "now" });
+/** 只在特定戲院排幾天、今天沒有場次的片：寫「1/22 有場次」，不寫「上映中」（使用者定的，2026-12-28；清單、搜尋、收藏、電影頁同一句）。不是這種片回傳空字串 */
+export const nextShow = (m: TwMovie): string => (m.noShowToday && m.only && m.next ? `${Number(m.next.slice(5, 7))}/${Number(m.next.slice(8, 10))} 有場次` : "");
 /** 電影清單（上映中、即將上映）每一列的兩行說明，各自一行不換行：
  *  第一行：「今天無場次」或上映日期｜分級｜片長｜放映影城數；第二行：英文片名 */
 export function movieLines(m: TwMovie): [string, string] {
-  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   const rel = (d: string) => `${mdY(d)} 上映`;
-  const head = [m.pre && m.release ? `${rel(m.release)}｜${PRE_LABEL}` : "", m.noShowToday ? (m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次") : m.comingSoon ? (m.release ? rel(m.release) : "") : ""].filter(Boolean).join("｜");
+  const head = [m.pre && m.release ? `${rel(m.release)}｜${PRE_LABEL}` : "", m.noShowToday ? (nextShow(m) || "今天無場次") : m.comingSoon ? (m.release ? rel(m.release) : "") : ""].filter(Boolean).join("｜");
   const old = m.pre || m.comingSoon ? null : oldFilm(m.title, m.release);
   return [[head, old ? old.tag : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
 }

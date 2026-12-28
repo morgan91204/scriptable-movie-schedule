@@ -392,6 +392,7 @@
     multiDetail: () => multiDetail,
     multiLabel: () => multiLabel,
     nearest: () => nearest,
+    nextShow: () => nextShow,
     nightLong: () => nightLong,
     nightShort: () => nightShort,
     normImageUrl: () => normImageUrl,
@@ -551,6 +552,7 @@
     tomatoTier: () => tomatoTier,
     topReviewTags: () => topReviewTags,
     tpeDate: () => tpeDate,
+    trailerOther: () => trailerOther,
     twDayLive: () => twDayLive,
     twDayOfTmdb: () => twDayOfTmdb,
     twFilmOfImdb: () => twFilmOfImdb,
@@ -3192,7 +3194,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" } : r;
     });
   }
-  var EXTRAS_V = 9;
+  var EXTRAS_V = 11;
   var cardImgOk = (u) => /^https:\/\/image\.tmdb\.org\//.test(u) || /^https:\/\/raw\.githubusercontent\.com\/morgan91204\/scriptable-movie-schedule\/img\//.test(u) || /^https:\/\/www\.atmovies\.com\.tw\/photo\d*\/[\w-]{1,40}\/[\w.-]{1,80}\.(?:jpe?g|png|webp)$/i.test(u) || /^https:\/\/m\.media-amazon\.com\/images\/[A-Z]\/[\w@.,-]{1,200}\.(?:jpe?g|png|webp)$/i.test(u);
   function normImageUrl(u) {
     let s = String(u || "").trim().replace(/&amp;/g, "&").replace(/\\\//g, "/");
@@ -4050,6 +4052,37 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var YT_RELEASE = /上映|大銀幕|戲院|獻映|登場/;
   var YT_NOT_TRAILER = /影評|解析|解說|劇透|不知道的事|冷知識|認識|盤點|看點|必看|reaction|反應|新聞|心得|懶人包|彩蛋|訪談|專訪|幕後|花絮|主題曲|片尾曲|\bOST\b|\bMV\b|\bAMV\b|直播|重溫|回顧|非官方|貓咪版|惡搞|同人|二創|自製|翻拍|parody|fan.?made|unofficial/i;
   var YT_NOT_TW = /香港|澳門|港版|粵語|廣東話|\bHK\b|马来西亚|馬來西亞|新加坡/i;
+  var YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇/i;
+  var YT_GENERIC = /預告|電影|上映|正式|官方|影展|金馬|首映|台灣|台版|中文|國語|日語|字幕|重映|修復|紀錄片|HD|4K/i;
+  function trailerOther(name, title) {
+    const flat = (t) => t.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    const want = flat(baseTitle(title));
+    if (!want) return false;
+    if (YT_NOT_FILM.test(name) && !YT_NOT_FILM.test(title)) return true;
+    const raw = name.normalize("NFKC"), pos = [];
+    let text = "";
+    for (let i = 0; i < raw.length; i++) for (const c of flat(raw[i])) {
+      text += c;
+      pos.push(i);
+    }
+    const hits = [];
+    for (let i = text.indexOf(want); i >= 0; i = text.indexOf(want, i + 1)) hits.push({ a: pos[i], b: pos[i + want.length - 1] + 1 });
+    if (!hits.length) return false;
+    const quoted = Array.from(raw.matchAll(/[《【『「]([^》】』」]{2,40})[》】』」]/g)).map((m) => ({ a: m.index, b: m.index + m[0].length, t: m[1] }));
+    const others = quoted.filter((q) => !flat(q.t).includes(want) && !want.includes(flat(q.t)) && !YT_GENERIC.test(q.t));
+    const short = /^[一-鿿]{1,3}$/.test(want);
+    return hits.every((h) => {
+      const box = quoted.find((q) => (raw[q.a] === "《" || raw[q.a] === "【") && h.a > q.a && h.b < q.b);
+      const after = raw.slice(h.b).replace(/^[\s》】』」]+/, ""), before = raw.slice(0, h.a).replace(/[\s《【『「#]+$/, "");
+      const credit = /^(?:的)?(?:金獎|名)?(?:導演(?!版|剪輯|加長)|編劇|監製|製作團隊|團隊|原班|主創)/.test(after) || /(?:繼|媲美|超越|宛如|不輸)$/.test(before);
+      if (credit && (others.length || /新作|力作|最新作品/.test(after))) return true;
+      if (!box && others.some((q) => raw[q.a] === "《")) return true;
+      if (!box && others.length && after[0] === "的") return true;
+      if (short && box && /^[一-鿿]/.test(raw.slice(h.b, box.b)) && !YT_GENERIC.test(raw.slice(h.b, box.b))) return true;
+      if (short && /^[者們]/.test(raw.slice(h.b))) return true;
+      return short && /[一-鿿]$/.test(raw.slice(0, h.a)) && !/(?:電影|動畫|紀錄片|劇場版|作品|鉅作|預告|版)$/.test(raw.slice(0, h.a));
+    });
+  }
   function ytScore(name, title, en) {
     const base = baseTitle(title);
     const n = normTitle(name);
@@ -4058,6 +4091,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const e = en ? normEn(en) : "";
     const enHit = e.length >= 4 && normEn(name).includes(e);
     if (!zh && !enHit) return 0;
+    if (trailerOther(name, title)) return 0;
     const years = (name.match(/(?:19|20)\d{2}(?!\d)/g) || []).map(Number);
     const thisYear = Number(todayTPE().slice(0, 4));
     if (!isReissue(title) && years.length && !years.some((y) => Math.abs(y - thisYear) <= 1)) return 0;
@@ -4497,6 +4531,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
         for (const c of await loadCinemas().catch(() => [])) names[c.id] = c.name;
         const extraIds = {};
         for (const id of Object.keys(await extraSchedules().catch(() => ({})))) extraIds[id] = true;
+        for (const id of Object.keys(chain)) if (id.indexOf("at-") === 0) extraIds[id] = true;
         const metaOf2 = (t) => meta && (meta.movies[normTitle(t)] || meta.movies[normTitle(baseTitle(t))]);
         const byId = {}, byCk = {};
         const bySame = {};
@@ -5248,7 +5283,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     keyed.sort((a, c) => c.k.tier - a.k.tier || (asc ? a.k.v - c.k.v : c.k.v - a.k.v));
     const entries = keyed.map(({ p, k: k2, rank }) => {
       const { m, x } = p, d = shownD(p), old = oldOf.get(m);
-      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? m.only && m.next ? `${mdOf(m.next)} 有場次` : "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", old ? old.tag : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
+      const first = [m.noShowToday && (sort !== "cinemas" || !!m.cinemaCount) ? nextShow(m) || "今天無場次" : "", d && sort !== "date" ? `${d.slice(0, 4) !== thisYear ? d.slice(0, 4) + "/" : ""}${mdOf(d)} 上映` : "", old ? old.tag : "", m.pre ? PRE_LABEL : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && sort !== "cinemas" && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜");
       return { key: m.slug, rank, name: m.title, x, m, lines: [first, x ? boxOfficeLines(x, "week")[0] : m.en || ""], light: false, hi: k2.hi };
     });
     const rateName = rates.find((r) => r.id === rate).label;
@@ -5828,7 +5863,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     };
     const rows = favs.map((fav) => {
       const m = byFid(movies, fav, (x2) => x2.title, (x2) => x2.release || void 0) || movies.find((x2) => communityKey(x2.title) === fav.key) || (plainOf(fav) ? movies.find((x2) => favPart(x2.title).plain === plainOf(fav) && isMono(x2.title) === isMono(fav.title)) : void 0);
-      if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : m.noShowToday ? "上映中｜今天無場次" : "上映中", m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
+      if (m) return { fav, kind: "movie", target: { kind: "movie", m }, line: m.comingSoon ? [m.release ? `${mdY(m.release)} 上映` : "即將上映", "可查場次"].join("｜") : [m.pre && m.release ? `${mdY(m.release)} 上映｜${PRE_LABEL}${m.noShowToday ? "｜今天無場次" : ""}` : nextShow(m) || (m.noShowToday ? "上映中｜今天無場次" : "上映中"), m.cinemaCount ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜") };
       const fk = festOf(fav);
       if (fk && !isPast(fav, fk)) return { fav, kind: "fest", target: { kind: "fest", f: fk.f, film: fk.film }, line: `${fk.f.name}（${festivalStateLabel(fk.f)}）` };
       const u = byFid(upcoming.filter((x2) => x2.release > today), fav, (x2) => x2.title, (x2) => x2.release) || upcoming.find((x2) => communityKey(x2.title) === fav.key && x2.release > today && soonSame(fav, x2)) || (plainOf(fav) ? upcoming.find((x2) => communityKey(x2.title) === plainOf(fav) && x2.release > today) : void 0);
@@ -5888,11 +5923,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     return out.map((g) => ({ title: `${g.key ? `${g.key.slice(0, 4) === thisYear ? "" : g.key.slice(0, 4) + " 年 "}${Number(g.key.slice(5, 7))} 月` : "日期未定"}（${g.items.length}）`, items: g.items }));
   }
   var PRE_LABEL = "搶先場";
-  var nowTag = (m) => m.pre ? { text: PRE_LABEL, tone: "soon" } : { text: "上映中", tone: "now" };
+  var nowTag = (m) => m.pre ? { text: PRE_LABEL, tone: "soon" } : nextShow(m) ? void 0 : { text: "上映中", tone: "now" };
+  var nextShow = (m) => m.noShowToday && m.only && m.next ? `${Number(m.next.slice(5, 7))}/${Number(m.next.slice(8, 10))} 有場次` : "";
   function movieLines(m) {
-    const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
     const rel = (d) => `${mdY(d)} 上映`;
-    const head = [m.pre && m.release ? `${rel(m.release)}｜${PRE_LABEL}` : "", m.noShowToday ? m.only && m.next ? `${md(m.next)} 有場次` : "今天無場次" : m.comingSoon ? m.release ? rel(m.release) : "" : ""].filter(Boolean).join("｜");
+    const head = [m.pre && m.release ? `${rel(m.release)}｜${PRE_LABEL}` : "", m.noShowToday ? nextShow(m) || "今天無場次" : m.comingSoon ? m.release ? rel(m.release) : "" : ""].filter(Boolean).join("｜");
     const old = m.pre || m.comingSoon ? null : oldFilm(m.title, m.release);
     return [[head, old ? old.tag : "", m.only || "", m.runtime ? `${m.runtime} 分鐘` : "", ratingShort(m.rating), m.cinemaCount && !m.only ? `${m.cinemaCount} 間影城` : ""].filter(Boolean).join("｜"), m.en || ""];
   }
@@ -9062,7 +9097,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.28-1906",
+    version: "2026.12.28-1911",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
