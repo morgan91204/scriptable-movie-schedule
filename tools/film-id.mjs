@@ -31,6 +31,27 @@ export function atCodeCandidates(code) {
 }
 export const atCodeOf = (url) => (String(url || "").match(/\/(f[a-z]{3}\d{7,8})\//) || [])[1] || "";
 
+/** 即將上映片單（upcoming.json 的 films）裡的同一部片：{ release, en }，沒有回傳 null。
+ *  有編號的照編號找；兩邊有一邊沒有編號時，片名鍵要完全相同，而且認定的那一部不是更早的同名舊片。
+ *  只知道「哪一週」的（approx）不給日期；黑白版、連映場不找。照 TMDB 補的片（more）日期只供參考，不拿來用 */
+export function soonFinder(core, up) {
+  const tmdb = (up && up.tmdb) || {}, byId = {}, byKey = {};
+  for (const f of (up && up.films) || []) {
+    if (!f || !f.title || core.isMono(f.title) || core.comboLike(f.title)) continue;
+    const t = tmdb[atCodeOf(f.url)], id = t && TT.test(t.tt || "") ? t.tt : "";
+    const x = { id, release: !f.approx && /^\d{4}-\d\d-\d\d$/.test(f.release || "") ? f.release : "", year: yearOf(f.release), en: String(f.en || "").trim() };
+    if (id) byId[id] ||= x;
+    (byKey[core.communityKey(f.title)] ||= []).push(x);
+  }
+  return (title, im) => {
+    if (core.isMono(title) || core.comboLike(title)) return null;
+    const id = (im && im.id) || "";
+    if (id && byId[id]) return byId[id];
+    const same = (byKey[core.communityKey(title)] || []).filter((x) => !(id && x.id) && !(im && im.year && x.year && x.year - im.year > 1));
+    return same.length === 1 ? same[0] : null;
+  };
+}
+
 /** 讀進目前已經知道的認定。skip：這條流程自己的那一份不用讀（它手上有更新的） */
 export async function loadKnown(core, skip = []) {
   const [over, meta, up, ry, off] = await Promise.all([
@@ -107,5 +128,5 @@ export async function loadKnown(core, skip = []) {
     }
     return "";
   }
-  return { identOf, byImdb, sources, releaseFix, ratings };
+  return { identOf, byImdb, sources, releaseFix, ratings, soonOf: soonFinder(core, up), hasUpcoming: !!(up && up.films && up.films.length) };
 }

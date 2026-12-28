@@ -158,6 +158,20 @@ export function atReleaseOf(html) {
   const d = String(html || "").match(/上映日期[：:]\s*(?:<[^>]*>\s*)*(\d{4})\/(\d{1,2})\/(\d{1,2})/);
   return d ? `${d[1]}-${d[2].padStart(2, "0")}-${d[3].padStart(2, "0")}` : "";
 }
+const todayTW = new Date(now + 8 * 3600e3).toISOString().slice(0, 10);
+/** 即將上映片單上同一部的上映日（e.rd）、原文片名（e.en，場次通沒寫的才存） */
+function soonFill(e, m, known) {
+  if (!known.hasUpcoming) return; // 這一輪讀不到片單：照舊
+  const s = known.soonOf(m.title, e.im);
+  if (!e.rd || e.rds === "up") {
+    const d = (s && s.release) || "", fix = d ? known.releaseFix(m.title, d) : "";
+    if (d) { e.rd = fix || d; if (fix) e.rd0 = d; else delete e.rd0; e.rds = "up"; }
+    else if (e.rd && (e.rd0 || e.rd) > todayTW) { delete e.rd; delete e.rd0; delete e.rds; }
+  }
+  if (m.en) { delete e.en; delete e.eni; }
+  else if (s && s.en && s.en !== m.title) { e.en = s.en; e.eni = (e.im && e.im.id) || ""; }
+  else if (e.en && e.eni !== ((e.im && e.im.id) || "")) { delete e.en; delete e.eni; } // 換了認定：上一部的原文片名不留
+}
 const stat = { extras: 0, ratings: 0, runtime: 0, release: 0, fail: 0 };
 /** 場次通沒有上映日的片：到開眼那部片自己的頁面查（規則見下面呼叫的地方）。title 沒給＝這一輪片單上已經沒有這部片（場次結束了）：
  *  片名照認定的編號向 TMDB 問繁中片名，問不到用片名鍵 */
@@ -517,7 +531,7 @@ async function refresh(m) {
     }
   }
   // 上映日期：電影頁要顯示；場次通的「即將上映」混著已經上映、只是今天沒場次的片，App 也靠這個分開
-  if (m.slug && !core.isChainSlug(m.slug) && (!e.rda || now - e.rda > (e.rd ? 7 * DAY : DAY))) { // 只在官網場次的片（chain:…）場次通沒有這一頁：不去問
+  if (m.slug && !core.isChainSlug(m.slug) && (!e.rda || now - e.rda > (e.rd && e.rds !== "up" ? 7 * DAY : DAY))) { // 只在官網場次的片（chain:…）場次通沒有這一頁：不去問
     try {
       const d = await core.twReleaseDate(m.slug);
       if (d) { const fix = known.releaseFix(m.title, d); if (fix) { e.rd0 = d; e.rd = fix; } else { e.rd = d; delete e.rd0; } delete e.rds; delete e.rdn; }
@@ -525,6 +539,9 @@ async function refresh(m) {
       stat.release++;
     } catch (_) { stat.fail++; }
   }
+  // 場次通沒有上映日的片：先用即將上映片單上同一部的（首頁、即將上映寫的就是那一天，兩邊才會一樣），沒有才到開眼查。
+  // rds: "up" = 日期從即將上映片單來的，每一輪跟著它改；還沒到上映日就從片單拿掉的（改期）一起拿掉，已經上映的留著
+  soonFill(e, m, known);
   // 場次通沒有上映日的片（只在官網來源戲院演的、場次通那一頁沒寫的）：到開眼那部片自己的頁面查。
   // 上映前的特別場、口碑場、海報場有場次但還沒上映，App 靠這個日期不標「上映中」、寫出上映日。
   // 開眼代號只當線索：代號裡的編號要跟認定的 IMDb 編號相同才查；只收還沒到或最近 30 天內的日期（重映老片的舊上映日不收）。

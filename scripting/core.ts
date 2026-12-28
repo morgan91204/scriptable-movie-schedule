@@ -2048,6 +2048,7 @@ export interface MetaEntry {
   pe?: { id?: string; tm?: number; d?: string; c?: string; pr?: string; w?: string; i?: number[][] }; // 演職員和各自的 TMDB 人物編號（i = [導演, 演員, 監製, 編劇]，跟名字一一對應）
   rta?: number;
   rd?: string; // 上映日期 YYYY-MM-DD（場次通電影頁；管理員更正過的話是更正後的）
+  en?: string; // 原文片名：場次通沒寫的，用即將上映片單上同一部的
   rd0?: string; // 管理員更正過上映日的片：來源原本給的日期
   rda?: number;
   rr?: { id: string; r?: 1; d?: string }; // 上映中的舊片（tools/meta.mjs）：r = 有證據以前在台灣上映過（重映）、d = 這一次的上映日；id = 照哪個編號查的
@@ -3575,6 +3576,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
     for (const m of list) {
       const e = meta && (meta.movies[normTitle(m.title)] || meta.movies[normTitle(baseTitle(m.title))]);
       if (e?.rd) m.release = e.rd;
+      if (e?.en && !m.en) m.en = e.en;
       if (e?.r?.imdb?.score) {
         m.score = e.r.imdb.score;
         m.scoreFew = (e.r.imdb.votes || 0) < 500;
@@ -3628,6 +3630,7 @@ export async function loadMovies(): Promise<TwMovie[]> {
           continue;
         }
         if (e?.rd && !m.release) m.release = e.rd;
+        if (e?.en && !m.en) m.en = e.en;
         const at = m.onlyAt || [];
         // 只標「全部都在官網來源／開眼戲院」的片。秀泰、國賓官網先開賣的（預售的大片、演唱會）照原本的方式當即將上映，不標
         if (at.length && at.every((id) => extraIds[id])) {
