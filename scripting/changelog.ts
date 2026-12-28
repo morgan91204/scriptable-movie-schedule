@@ -4,9 +4,10 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-28",
+    id: "2026-12-28b",
     date: "2026/12/28",
     items: [
+      { kind: "better", text: "畫面整理：同一種按鈕、日期和面板在每一頁長得一樣，選到的日期看得更清楚；電影頁只有「查場次」是藍色大按鈕，貼文和標籤也更簡潔" },
       { kind: "better", text: "修正：同一部電影在電影清單列成兩筆（例如《讓子彈飛》的台詞應援場），同一場在影城頁出現兩次。現在合成一筆，場次種類標在場次上" },
       { kind: "better", text: "口述影像場在電影清單自己一筆，搜尋「口述影像」就找得到；海報、簡介、評分跟原片一樣，兩邊的電影頁可以互相切換" },
     ],

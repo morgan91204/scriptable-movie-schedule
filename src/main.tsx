@@ -1149,7 +1149,7 @@ class App {
             {shown.length < PICK_PLACES.length ? <button class="fl-c" aria-expanded="false" onTap={() => { this.pickMore = true; }}>其他平台 ＋</button> : null}
           </div></div>
           <div class="fl-g"><span class="fl-t">片長</span><div class="fl-row">{PICK_TIMES.map(([m, label]) => chip(label, w.max === m, () => { w.max = w.max === m ? 0 : m; }))}</div></div>
-          <div class="fl-g"><span class="fl-t">想看什麼樣的（可複選）</span><div class="fl-row">{PICK_MOODS.map((m) => chip(m.label, w.mood.indexOf(m.id) >= 0, () => { w.mood = flip(w.mood, m.id); }))}</div></div>
+          <div class="fl-g"><span class="fl-t">想看什麼樣的（可複選）</span><div class="fl-row two">{PICK_MOODS.map((m) => chip(m.label, w.mood.indexOf(m.id) >= 0, () => { w.mood = flip(w.mood, m.id); }))}</div></div>
         </div>
         {this.pickFail(d, bad)}
         <div class={"rp-foot pk-foot" + (n ? "" : " off")}>
@@ -10563,7 +10563,7 @@ class App {
     );
     return (
       <div class="act4" >
-        {one(o.s ? "star!" : "star", o.s ? `${o.s} 分` : "評分", () => { if (open) this.rateClose(); else { this.rateClose(); this.rateOpenFor = k; this.rateDepth = this.stack.length; } }, o.s ? " on" : " go", o.s ? `你評了 ${o.s} 分，改分數` : undefined, open)}
+        {one(o.s ? "star!" : "star", o.s ? `${o.s} 分` : "評分", () => { if (open) this.rateClose(); else { this.rateClose(); this.rateOpenFor = k; this.rateDepth = this.stack.length; } }, o.s ? " on" : "", o.s ? `你評了 ${o.s} 分，改分數` : undefined, open)}
         {web ? one(o.again ? "calendar-plus" : "calendar-check", o.again ? "再記一次" : "記看過", need("watch", () => this.openPost(title, { from: o.again ? "again" : "watch", release: o.release }))) : null}
         {one("square-pen", "寫貼文", () => this.openPost(title, { from: "post", release: o.release }))}
         {web ? one("gift", "記特典", need("gift", () => this.openGiftForm(title, { release: o.release }))) : null}
@@ -11871,7 +11871,7 @@ class App {
             <h2 class="sec-title">座位建議</h2>
             <div class="group">
               {halls.map((x) => (
-                <Item title={x.h + (/^2D/.test(x.f) ? "" : `・${x.f}`)} subtitle={[x.hn, x.sn].filter(Boolean).join("；")} badge={tip.hit.indexOf(x) >= 0 ? "這場" : undefined} right={seatRowLabel(x.r)} chevron={false} onTap={(v) => { this.seat = seatWithHall(String((v && v.v) ?? this.seat), x.h); }} />
+                <Item title={x.h + (/^2D/.test(x.f) ? "" : `・${x.f}`)} subtitle={[x.hn, x.sn].filter(Boolean).join("；")} tag={tip.hit.indexOf(x) >= 0 ? { text: "這場", tone: "gone" } : undefined} right={seatRowLabel(x.r)} chevron={false} onTap={(v) => { this.seat = seatWithHall(String((v && v.v) ?? this.seat), x.h); }} />
               ))}
               {rest.length && !this.seatAll ? <Item title={tip.hit.length ? `顯示其他 ${rest.length} 個廳` : `顯示這間 ${rest.length} 個廳的建議`} accent chevron={false} onTap={() => { this.seatAll = true; }} /> : null}
             </div>
@@ -15855,9 +15855,9 @@ class App {
         {this.nowQuery.trim() ? <Note text={shown.length ? `「${this.nowQuery.trim()}」：${shown.reduce((n, g) => n + g.hits.length, 0)} 場｜${shown.length} 部電影。清空搜尋欄就回到全部結果。` : `結果裡找不到「${this.nowQuery.trim()}」。清空搜尋欄就回到全部結果。`} /> : null}
         {!picks && !picking && shown.length > 1 ? (
           <div class="pk-2 lk-2">
-            <Button label="幫我挑一部" onTap={() => this.luckOpen(shown, multiLabel(dates, winIds))} />
+            <Button label="幫我挑一部" kind="secondary" onTap={() => this.luckOpen(shown, multiLabel(dates, winIds))} />
             <Button
-              label={allFolded ? "▸ 全部展開" : "▾ 全部收合"}
+              label={allFolded ? "全部展開 ▸" : "全部收合 ▾"}
               kind="secondary"
               onTap={() => { this.nowFolded = allFolded ? [] : shown.map((g) => g.title); }}
             />
