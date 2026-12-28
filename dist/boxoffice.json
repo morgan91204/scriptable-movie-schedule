@@ -1,72 +1,72 @@
 {
- "updated": "2026-12-21T14:00:29.160Z",
+ "updated": "2026-12-28T14:00:29.660Z",
  "mode": "week",
- "start": "2026-12-14",
- "end": "2026-12-20",
+ "start": "2026-12-21",
+ "end": "2026-12-27",
  "source": "國家電影及視聽文化中心「全國電影票房統計」（政府資料開放授權條款第 1 版）",
  "sourceUrl": "https://boxofficetw.tfai.org.tw/",
  "list": [
   {
    "rank": 1,
+   "name": "復仇者聯盟：末日崛起",
+   "country": "美國",
+   "release": "2026-12-15",
+   "theaters": 88,
+   "week": 298004982,
+   "since": true,
+   "weekTickets": 937000,
+   "total": 298004982,
+   "tickets": 937000,
+   "issue": "台灣華特迪士尼股份有限公司"
+  },
+  {
+   "rank": 2,
+   "name": "沙丘：第三部",
+   "country": "美國",
+   "release": "2026-12-15",
+   "theaters": 90,
+   "week": 108230876,
+   "since": true,
+   "weekTickets": 302836,
+   "total": 108230876,
+   "tickets": 302836,
+   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
+  },
+  {
+   "rank": 3,
    "name": "高寮大劫",
    "country": "中華民國",
    "release": "2026-12-04",
    "theaters": 90,
-   "week": 10010123,
-   "weekTickets": 36457,
-   "total": 53166132,
-   "tickets": 192802,
+   "week": 6763345,
+   "weekTickets": 25092,
+   "total": 59929477,
+   "tickets": 217894,
    "issue": "華映國際文創股份有限公司"
   },
   {
-   "rank": 2,
-   "name": "門當父不對之親家駕到",
-   "country": "美國",
-   "release": "2026-11-27",
-   "theaters": 85,
-   "week": 6770077,
-   "since": true,
-   "weekTickets": 25178,
-   "total": 6770077,
-   "tickets": 25178,
-   "issue": "美商美國派拉蒙影片股份有限公司台灣分公司"
-  },
-  {
-   "rank": 3,
+   "rank": 4,
    "name": "飢餓遊戲：黎明收割",
    "country": "美國",
    "release": "2026-11-20",
    "theaters": 82,
-   "week": 5504525,
-   "weekTickets": 17102,
-   "total": 86600246,
-   "tickets": 270782,
+   "week": 4920220,
+   "weekTickets": 15904,
+   "total": 91520466,
+   "tickets": 286686,
    "issue": "車庫娛樂股份有限公司"
   },
   {
-   "rank": 4,
+   "rank": 5,
    "name": "哥吉拉-0.0",
    "country": "日本",
    "release": "2026-11-02",
    "theaters": 82,
-   "week": 2596815,
-   "weekTickets": 9320,
-   "total": 124496414,
-   "tickets": 386810,
+   "week": 2013807,
+   "weekTickets": 7602,
+   "total": 126510221,
+   "tickets": 394412,
    "issue": "威秀影城股份有限公司"
-  },
-  {
-   "rank": 5,
-   "name": "暴雪",
-   "country": "韓國",
-   "release": "2026-12-11",
-   "theaters": 51,
-   "week": 2065208,
-   "since": true,
-   "weekTickets": 8027,
-   "total": 2065208,
-   "tickets": 8027,
-   "issue": "采昌國際多媒體股份有限公司"
   },
   {
    "rank": 6,
@@ -74,10 +74,10 @@
    "country": "美國",
    "release": "2026-11-26",
    "theaters": 88,
-   "week": 1899237,
-   "weekTickets": 7185,
-   "total": 19077874,
-   "tickets": 70332,
+   "week": 1904527,
+   "weekTickets": 7257,
+   "total": 20982401,
+   "tickets": 77589,
    "issue": "台灣華特迪士尼股份有限公司"
   },
   {
@@ -86,37 +86,35 @@
    "country": "美國",
    "release": "2026-11-26",
    "theaters": 27,
-   "week": 1735537,
-   "weekTickets": 5625,
-   "total": 10681516,
-   "tickets": 33953,
+   "week": 1562367,
+   "weekTickets": 5040,
+   "total": 12243883,
+   "tickets": 38993,
    "issue": "美商台灣索尼影業發行股份有限公司台灣分公司"
   },
   {
    "rank": 8,
-   "name": "南國再見，南國",
-   "country": "中華民國",
-   "release": "2026-12-11",
-   "theaters": 21,
-   "week": 1642960,
-   "since": true,
-   "weekTickets": 5901,
-   "total": 1642960,
-   "tickets": 5901,
-   "issue": "三三電影製作有限公司"
+   "name": "名偵探柯南 第30號殺人事件",
+   "country": "日本",
+   "release": "2026-11-06",
+   "theaters": 88,
+   "week": 1171647,
+   "weekTickets": 4124,
+   "total": 49771369,
+   "tickets": 181041,
+   "issue": "曼迪傳播股份有限公司"
   },
   {
    "rank": 9,
-   "name": "M.I.S.S.I.O.N. 歌劇般的潛入搜查官",
-   "country": "日本",
-   "release": "2026-12-11",
-   "theaters": 57,
-   "week": 1093245,
-   "since": true,
-   "weekTickets": 4728,
-   "total": 1093245,
-   "tickets": 4728,
-   "issue": "車庫娛樂股份有限公司"
+   "name": "晚窒息",
+   "country": "中華民國",
+   "release": "2026-11-08",
+   "theaters": 59,
+   "week": 1050573,
+   "weekTickets": 3610,
+   "total": 9622656,
+   "tickets": 34798,
+   "issue": "天馬傳播事業有限公司"
   },
   {
    "rank": 10,
@@ -124,1242 +122,1016 @@
    "country": "西班牙",
    "release": "2026-11-20",
    "theaters": 34,
-   "week": 1009971,
-   "weekTickets": 3457,
-   "total": 8540670,
-   "tickets": 27505,
+   "week": 980769,
+   "weekTickets": 3448,
+   "total": 9521439,
+   "tickets": 30953,
    "issue": "傳影互動股份有限公司"
   },
   {
    "rank": 11,
-   "name": "哥吉拉-0.0 黑白版",
-   "country": "日本",
-   "release": "2026-12-11",
-   "theaters": 56,
-   "week": 954479,
-   "since": true,
-   "weekTickets": 3696,
-   "total": 954479,
-   "tickets": 3696,
-   "issue": "威秀影城股份有限公司"
-  },
-  {
-   "rank": 12,
-   "name": "晚窒息",
-   "country": "中華民國",
-   "release": "2026-11-08",
-   "theaters": 59,
-   "week": 940689,
-   "weekTickets": 3269,
-   "total": 8572083,
-   "tickets": 31188,
-   "issue": "天馬傳播事業有限公司"
-  },
-  {
-   "rank": 13,
-   "name": "名偵探柯南 第30號殺人事件",
-   "country": "日本",
-   "release": "2026-11-06",
-   "theaters": 88,
-   "week": 936311,
-   "weekTickets": 3366,
-   "total": 48599722,
-   "tickets": 176917,
-   "issue": "曼迪傳播股份有限公司"
-  },
-  {
-   "rank": 14,
    "name": "庫洛魔法使 劇場版：被封印的卡片",
    "country": "日本",
    "release": "2026-11-27",
    "theaters": 62,
-   "week": 895545,
-   "weekTickets": 3513,
-   "total": 9290634,
-   "tickets": 33884,
+   "week": 746968,
+   "weekTickets": 2575,
+   "total": 10037602,
+   "tickets": 36459,
    "issue": "木棉花國際股份有限公司"
   },
   {
-   "rank": 15,
-   "name": "戴帽子的貓",
-   "country": "美國",
-   "release": "2026-12-04",
-   "theaters": 81,
-   "week": 671923,
-   "weekTickets": 2557,
-   "total": 3989776,
-   "tickets": 15028,
-   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
-  },
-  {
-   "rank": 16,
-   "name": "我就是洛基",
-   "country": "美國",
-   "release": "2026-12-04",
-   "theaters": 57,
-   "week": 496236,
-   "weekTickets": 1950,
-   "total": 2898305,
-   "tickets": 11173,
-   "issue": "英屬蓋曼群島商威望國際娛樂股份有限公司台灣分公司"
-  },
-  {
-   "rank": 17,
-   "name": "與達賴喇嘛談心：尋找幸福的智慧",
-   "country": "瑞士",
-   "release": "2025-07-20",
-   "theaters": 32,
-   "week": 475079,
-   "weekTickets": 1984,
-   "total": 8082647,
-   "tickets": 32535,
-   "issue": "海鵬影業有限公司"
-  },
-  {
-   "rank": 18,
-   "name": "你與花火與約定",
-   "country": "日本",
-   "release": "2026-12-04",
-   "theaters": 61,
-   "week": 372672,
-   "weekTickets": 1437,
-   "total": 3091006,
-   "tickets": 11426,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 19,
-   "name": "劇場版 來自深淵: 覺醒的神祕",
-   "country": "日本",
-   "release": "2026-11-20",
-   "theaters": 54,
-   "week": 330477,
-   "weekTickets": 1215,
-   "total": 10002808,
-   "tickets": 34412,
-   "issue": "木棉花國際股份有限公司"
-  },
-  {
-   "rank": 20,
-   "name": "盧丹的惡魔",
-   "country": "美國",
-   "release": "2026-11-27",
-   "theaters": 7,
-   "week": 324516,
-   "weekTickets": 1236,
-   "total": 3289580,
-   "tickets": 12626,
-   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
-  },
-  {
-   "rank": 21,
+   "rank": 12,
    "name": "催眠麥克風",
    "country": "日本",
    "release": "2026-04-25",
    "theaters": 13,
-   "week": 318720,
-   "weekTickets": 664,
-   "total": 49706391,
-   "tickets": 101224,
+   "week": 672000,
+   "weekTickets": 1400,
+   "total": 50378391,
+   "tickets": 102624,
    "issue": "香港商甲上娛樂有限公司台灣分公司"
   },
   {
-   "rank": 22,
-   "name": "重返巔峰北壁",
-   "country": "中華民國",
-   "release": "2026-10-15",
-   "theaters": 44,
-   "week": 290236,
-   "weekTickets": 1113,
-   "total": 2929416,
-   "tickets": 11633,
-   "issue": "牽猴子股份有限公司"
-  },
-  {
-   "rank": 23,
-   "name": "燕尾蝶　4K全新修復版",
-   "country": "日本",
-   "release": "2026-11-23",
-   "theaters": 19,
-   "week": 275042,
-   "weekTickets": 1128,
-   "total": 826774,
-   "tickets": 2852,
-   "issue": "天馬行空數位有限公司"
-  },
-  {
-   "rank": 24,
-   "name": "微笑之後：曾雅妮",
-   "country": "中華民國",
-   "release": "2026-12-04",
-   "theaters": 26,
-   "week": 222911,
-   "weekTickets": 902,
-   "total": 1708627,
-   "tickets": 6680,
-   "issue": "牽猴子股份有限公司"
-  },
-  {
-   "rank": 25,
-   "name": "沙丘：第二部(重映版)",
+   "rank": 13,
+   "name": "戴帽子的貓",
    "country": "美國",
-   "release": "2026-11-13",
-   "theaters": 39,
-   "week": 206089,
-   "weekTickets": 478,
-   "total": 3142722,
-   "tickets": 7438,
+   "release": "2026-12-04",
+   "theaters": 81,
+   "week": 604302,
+   "weekTickets": 2295,
+   "total": 4594078,
+   "tickets": 17323,
    "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
   },
   {
-   "rank": 26,
-   "name": "暴戾夜2",
-   "country": "美國",
-   "release": "2026-12-04",
-   "theaters": 82,
-   "week": 202234,
-   "weekTickets": 780,
-   "total": 3041563,
-   "tickets": 11543,
-   "issue": "美商美國環球影片股份有限公司台灣分公司"
-  },
-  {
-   "rank": 27,
-   "name": "屍變終夜",
-   "country": "法國",
-   "release": "2026-07-08",
-   "theaters": 48,
-   "week": 195911,
-   "weekTickets": 742,
-   "total": 675293,
-   "tickets": 2517,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 28,
-   "name": "沙丘(重映版)",
-   "country": "美國",
-   "release": "2026-11-13",
-   "theaters": 39,
-   "week": 171065,
-   "weekTickets": 396,
-   "total": 2620534,
-   "tickets": 6671,
-   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
-  },
-  {
-   "rank": 29,
-   "name": "樂園追放 心之共鳴",
-   "country": "日本",
-   "release": "2026-11-19",
-   "theaters": 55,
-   "week": 166391,
-   "weekTickets": 407,
-   "total": 5629138,
-   "tickets": 18146,
-   "issue": "薩摩亞商羚邦(亞洲)有限公司台灣分公司"
-  },
-  {
-   "rank": 30,
-   "name": "當風吹來奈義町",
-   "country": "日本",
-   "release": "2026-12-04",
+   "rank": 14,
+   "name": "南國再見，南國",
+   "country": "中華民國",
+   "release": "2026-12-11",
    "theaters": 21,
-   "week": 157379,
-   "weekTickets": 691,
-   "total": 763916,
-   "tickets": 3249,
-   "issue": "海鵬影業有限公司"
+   "week": 485846,
+   "weekTickets": 1902,
+   "total": 2128806,
+   "tickets": 7803,
+   "issue": "三三電影製作有限公司"
   },
   {
-   "rank": 31,
-   "name": "日光",
-   "country": "中華民國",
-   "release": "2026-12-04",
-   "theaters": 27,
-   "week": 150215,
-   "weekTickets": 634,
-   "total": 1727654,
-   "tickets": 6731,
-   "issue": "青山電影有限公司"
+   "rank": 15,
+   "name": "毒境突圍",
+   "country": "加拿大",
+   "release": "2026-12-18",
+   "theaters": 50,
+   "week": 433322,
+   "since": true,
+   "weekTickets": 1838,
+   "total": 433322,
+   "tickets": 1838,
+   "issue": "六號平台有限公司"
   },
   {
-   "rank": 32,
-   "name": "奧德賽",
+   "rank": 16,
+   "name": "暴雪",
+   "country": "韓國",
+   "release": "2026-12-11",
+   "theaters": 51,
+   "week": 422166,
+   "weekTickets": 1626,
+   "total": 2487374,
+   "tickets": 9653,
+   "issue": "采昌國際多媒體股份有限公司"
+  },
+  {
+   "rank": 17,
+   "name": "泡泡糖女孩",
+   "country": "新加坡",
+   "release": "2026-12-14",
+   "theaters": 22,
+   "week": 375025,
+   "since": true,
+   "weekTickets": 1614,
+   "total": 375025,
+   "tickets": 1614,
+   "issue": "光年映畫有限公司"
+  },
+  {
+   "rank": 18,
+   "name": "我就是洛基",
    "country": "美國",
-   "release": "2026-07-16",
-   "theaters": 94,
-   "week": 139523,
-   "weekTickets": 545,
-   "total": 458836396,
-   "tickets": 1301606,
-   "issue": "美商美國環球影片股份有限公司台灣分公司"
+   "release": "2026-12-04",
+   "theaters": 57,
+   "week": 296674,
+   "weekTickets": 1142,
+   "total": 3194979,
+   "tickets": 12315,
+   "issue": "英屬蓋曼群島商威望國際娛樂股份有限公司台灣分公司"
   },
   {
-   "rank": 33,
+   "rank": 19,
+   "name": "海上花",
+   "country": "中華民國",
+   "release": "2026-12-20",
+   "theaters": 3,
+   "week": 266535,
+   "since": true,
+   "weekTickets": 801,
+   "total": 266535,
+   "tickets": 801,
+   "issue": "三三電影製作有限公司"
+  },
+  {
+   "rank": 20,
    "name": "就是柳柳的他",
    "country": "英國",
    "release": "2026-12-01",
    "theaters": 6,
-   "week": 134105,
-   "weekTickets": 578,
-   "total": 205365,
-   "tickets": 847,
+   "week": 250028,
+   "weekTickets": 1075,
+   "total": 455393,
+   "tickets": 1922,
    "issue": "壹壹喜喜電影股份有限公司"
   },
   {
-   "rank": 34,
-   "name": "我的棋王爺爺",
-   "country": "中華民國",
-   "release": "2026-12-13",
-   "theaters": 3,
-   "week": 131380,
-   "since": true,
-   "weekTickets": 580,
-   "total": 131380,
-   "tickets": 580,
-   "issue": "南瓜電影有限公司"
+   "rank": 21,
+   "name": "與達賴喇嘛談心：尋找幸福的智慧",
+   "country": "瑞士",
+   "release": "2025-07-20",
+   "theaters": 33,
+   "week": 248196,
+   "weekTickets": 1015,
+   "total": 8330843,
+   "tickets": 33550,
+   "issue": "海鵬影業有限公司"
   },
   {
-   "rank": 35,
-   "name": "無處安放我的雙眼",
-   "country": "韓國",
-   "release": "2026-12-11",
-   "theaters": 9,
-   "week": 124298,
-   "since": true,
-   "weekTickets": 539,
-   "total": 124298,
-   "tickets": 539,
-   "issue": "可樂藝術文創股份有限公司"
-  },
-  {
-   "rank": 36,
-   "name": "善男信女",
-   "country": "香港",
-   "release": "2026-11-20",
-   "theaters": 29,
-   "week": 117956,
-   "weekTickets": 538,
-   "total": 1713079,
-   "tickets": 6988,
-   "issue": "光年映畫有限公司"
-  },
-  {
-   "rank": 37,
-   "name": "超人再起",
-   "country": "中華民國",
-   "release": "2026-05-08",
-   "theaters": 81,
-   "week": 92680,
-   "weekTickets": 416,
-   "total": 21470395,
-   "tickets": 90893,
-   "issue": "牽猴子股份有限公司"
-  },
-  {
-   "rank": 38,
-   "name": "青春豬頭少年不會夢到親愛好朋友",
+   "rank": 22,
+   "name": "你與花火與約定",
    "country": "日本",
-   "release": "2026-11-06",
-   "theaters": 16,
-   "week": 87663,
-   "weekTickets": 304,
-   "total": 13931697,
-   "tickets": 41074,
+   "release": "2026-12-04",
+   "theaters": 61,
+   "week": 225123,
+   "weekTickets": 863,
+   "total": 3316129,
+   "tickets": 12289,
+   "issue": "車庫娛樂股份有限公司"
+  },
+  {
+   "rank": 23,
+   "name": "盧丹的惡魔",
+   "country": "美國",
+   "release": "2026-11-27",
+   "theaters": 7,
+   "week": 174242,
+   "weekTickets": 658,
+   "total": 3463822,
+   "tickets": 13284,
+   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
+  },
+  {
+   "rank": 24,
+   "name": "哥吉拉-0.0 黑白版",
+   "country": "日本",
+   "release": "2026-12-11",
+   "theaters": 57,
+   "week": 167025,
+   "weekTickets": 700,
+   "total": 1121504,
+   "tickets": 4396,
+   "issue": "威秀影城股份有限公司"
+  },
+  {
+   "rank": 25,
+   "name": "劇場版 來自深淵: 覺醒的神祕",
+   "country": "日本",
+   "release": "2026-11-20",
+   "theaters": 54,
+   "week": 142700,
+   "weekTickets": 499,
+   "total": 10145508,
+   "tickets": 34911,
    "issue": "木棉花國際股份有限公司"
   },
   {
-   "rank": 39,
-   "name": "世紀初戀 楊麗花",
+   "rank": 26,
+   "name": "燕尾蝶　4K全新修復版",
+   "country": "日本",
+   "release": "2026-11-23",
+   "theaters": 19,
+   "week": 129945,
+   "weekTickets": 538,
+   "total": 956719,
+   "tickets": 3390,
+   "issue": "天馬行空數位有限公司"
+  },
+  {
+   "rank": 27,
+   "name": "微笑之後：曾雅妮",
    "country": "中華民國",
-   "release": "2026-10-28",
-   "theaters": 65,
-   "week": 87076,
-   "weekTickets": 379,
-   "total": 8805805,
-   "tickets": 37270,
+   "release": "2026-12-04",
+   "theaters": 26,
+   "week": 123910,
+   "weekTickets": 492,
+   "total": 1832537,
+   "tickets": 7172,
    "issue": "牽猴子股份有限公司"
   },
   {
-   "rank": 40,
-   "name": "沙央",
-   "country": "馬來西亞",
-   "release": "2026-10-14",
-   "theaters": 54,
-   "week": 84040,
-   "weekTickets": 432,
-   "total": 1979261,
-   "tickets": 8044,
-   "issue": "大元娛樂有限公司"
-  },
-  {
-   "rank": 41,
-   "name": "紐約古書店尋寶記",
+   "rank": 28,
+   "name": "門當父不對之親家駕到",
    "country": "美國",
-   "release": "2026-12-11",
-   "theaters": 3,
-   "week": 79075,
-   "since": true,
-   "weekTickets": 304,
-   "total": 79075,
-   "tickets": 304,
-   "issue": "輝洪開發股份有限公司"
+   "release": "2026-11-27",
+   "theaters": 85,
+   "week": 97470,
+   "weekTickets": 400,
+   "total": 6867547,
+   "tickets": 25578,
+   "issue": "美商美國派拉蒙影片股份有限公司台灣分公司"
   },
   {
-   "rank": 42,
-   "name": "Jim Queen：肌情四射",
-   "country": "法國",
-   "release": "2026-10-23",
-   "theaters": 35,
-   "week": 67792,
-   "weekTickets": 269,
-   "total": 4613433,
-   "tickets": 16823,
-   "issue": "原創娛樂股份有限公司"
+   "rank": 29,
+   "name": "重返巔峰北壁",
+   "country": "中華民國",
+   "release": "2026-10-15",
+   "theaters": 44,
+   "week": 85966,
+   "weekTickets": 341,
+   "total": 3015382,
+   "tickets": 11974,
+   "issue": "牽猴子股份有限公司"
   },
   {
-   "rank": 43,
+   "rank": 30,
    "name": "聽鯨魚在唱歌",
    "country": "法國",
    "release": "2026-12-11",
    "theaters": 7,
-   "week": 67008,
-   "since": true,
-   "weekTickets": 272,
-   "total": 67008,
-   "tickets": 272,
+   "week": 68810,
+   "weekTickets": 285,
+   "total": 135818,
+   "tickets": 557,
    "issue": "佳映娛樂國際股份有限公司"
   },
   {
-   "rank": 44,
-   "name": "皎潔深宵之月",
-   "country": "日本",
-   "release": "2026-11-20",
-   "theaters": 42,
-   "week": 66453,
-   "weekTickets": 218,
-   "total": 2399534,
-   "tickets": 8657,
-   "issue": "采昌國際多媒體股份有限公司"
-  },
-  {
-   "rank": 45,
-   "name": "鬼的花嫁",
-   "country": "日本",
-   "release": "2026-12-04",
-   "theaters": 25,
-   "week": 65107,
-   "weekTickets": 254,
-   "total": 615994,
-   "tickets": 2361,
-   "issue": "原創娛樂股份有限公司"
-  },
-  {
-   "rank": 46,
-   "name": "有用的人",
-   "country": "中華民國",
-   "release": "2026-11-07",
-   "theaters": 47,
-   "week": 60915,
-   "weekTickets": 261,
-   "total": 2402522,
-   "tickets": 9431,
-   "issue": "威視股份有限公司"
-  },
-  {
-   "rank": 47,
-   "name": "比爾艾文斯三重奏變",
-   "country": "愛爾蘭",
-   "release": "2026-11-27",
-   "theaters": 12,
-   "week": 59875,
-   "weekTickets": 249,
-   "total": 661661,
-   "tickets": 2617,
-   "issue": "造次文化有限公司"
-  },
-  {
-   "rank": 48,
-   "name": "悲傷熱帶",
-   "country": "韓國",
-   "release": "2026-12-04",
-   "theaters": 48,
-   "week": 54595,
-   "weekTickets": 221,
-   "total": 897270,
-   "tickets": 3677,
-   "issue": "采昌國際多媒體股份有限公司"
-  },
-  {
-   "rank": 49,
-   "name": "聖誕驚奇夜",
-   "country": "美國",
-   "release": "2026-11-13",
-   "theaters": 85,
-   "week": 42863,
-   "weekTickets": 177,
-   "total": 7518536,
-   "tickets": 27174,
-   "issue": "美商美國派拉蒙影片股份有限公司台灣分公司"
-  },
-  {
-   "rank": 50,
-   "name": "劇場版《魔法科高中的劣等生 四葉繼承篇》",
-   "country": "日本",
-   "release": "2026-11-13",
-   "theaters": 15,
-   "week": 40071,
-   "weekTickets": 147,
-   "total": 4328363,
-   "tickets": 15385,
-   "issue": "曼迪傳播股份有限公司"
-  },
-  {
-   "rank": 51,
-   "name": "怎麼可能我家的祖先是你家的鬼",
-   "country": "中華民國",
-   "release": "2026-09-10",
-   "theaters": 91,
-   "week": 38195,
-   "weekTickets": 191,
-   "total": 16802686,
-   "tickets": 63426,
-   "issue": "華映國際文創股份有限公司"
-  },
-  {
-   "rank": 52,
-   "name": "開放性邀請",
-   "country": "美國",
-   "release": "2026-08-23",
-   "theaters": 34,
-   "week": 38040,
-   "weekTickets": 165,
-   "total": 2475883,
-   "tickets": 9421,
-   "issue": "傳影互動股份有限公司"
-  },
-  {
-   "rank": 53,
-   "name": "網紅老爸",
-   "country": "中華民國",
-   "release": "2026-08-27",
-   "theaters": 94,
-   "week": 36545,
-   "weekTickets": 318,
-   "total": 91354737,
-   "tickets": 336730,
-   "issue": "威視股份有限公司"
-  },
-  {
-   "rank": 54,
-   "name": "新劇場版 銀魂 -吉原大炎上-",
-   "country": "日本",
-   "release": "2026-05-15",
-   "theaters": 83,
-   "week": 30780,
-   "weekTickets": 162,
-   "total": 17833368,
-   "tickets": 65322,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 55,
-   "name": "終戰那一天",
-   "country": "中華民國",
-   "release": "2026-08-14",
-   "theaters": 24,
-   "week": 26100,
-   "weekTickets": 125,
-   "total": 2525554,
-   "tickets": 10773,
-   "issue": "牽猴子股份有限公司"
-  },
-  {
-   "rank": 56,
-   "name": "致遙不可及彼方的你",
-   "country": "日本",
-   "release": "2026-10-23",
-   "theaters": 50,
-   "week": 25385,
-   "weekTickets": 90,
-   "total": 13138680,
-   "tickets": 47357,
-   "issue": "薩摩亞商羚邦(亞洲)有限公司台灣分公司"
-  },
-  {
-   "rank": 57,
-   "name": "ONE OK ROCK DETOX JAPAN TOUR 2025 AT NISSAN STADIUM IN CINEMAS",
-   "country": "韓國",
-   "release": "2026-04-17",
-   "theaters": 33,
-   "week": 24900,
-   "weekTickets": 32,
-   "total": 24851404,
-   "tickets": 37392,
-   "issue": "秀泰全球影城股份有限公司"
-  },
-  {
-   "rank": 58,
-   "name": "出賣影子的女人",
-   "country": "日本",
-   "release": "2026-10-30",
-   "theaters": 22,
-   "week": 22090,
-   "weekTickets": 97,
-   "total": 3917325,
-   "tickets": 17498,
-   "issue": "台灣幸福科學出版有限公司"
-  },
-  {
-   "rank": 59,
-   "name": "深淵之上",
-   "country": "英國",
-   "release": "2026-12-04",
-   "theaters": 63,
-   "week": 21724,
-   "weekTickets": 91,
-   "total": 770523,
-   "tickets": 3181,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 60,
-   "name": "窗外有藍天 4K全新修復版",
-   "country": "英國",
-   "release": "2026-11-27",
-   "theaters": 17,
-   "week": 21245,
-   "weekTickets": 103,
-   "total": 303277,
-   "tickets": 1310,
-   "issue": "天馬行空數位有限公司"
-  },
-  {
-   "rank": 61,
-   "name": "挖掘者",
-   "country": "美國",
-   "release": "2026-10-01",
-   "theaters": 92,
-   "week": 18280,
-   "weekTickets": 208,
-   "total": 21262521,
-   "tickets": 72700,
-   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
-  },
-  {
-   "rank": 62,
-   "name": "劇場版 吉伊卡哇 人魚島的秘密",
-   "country": "日本",
-   "release": "2026-07-25",
-   "theaters": 88,
-   "week": 17408,
-   "weekTickets": 64,
-   "total": 175663268,
-   "tickets": 627424,
-   "issue": "薩摩亞商羚邦(亞洲)有限公司台灣分公司"
-  },
-  {
-   "rank": 63,
-   "name": "汪汪隊立大功：恐龍大電影",
-   "country": "美國",
-   "release": "2026-08-14",
-   "theaters": 89,
-   "week": 17160,
-   "weekTickets": 66,
-   "total": 41499669,
-   "tickets": 157460,
-   "issue": "美商美國派拉蒙影片股份有限公司台灣分公司"
-  },
-  {
-   "rank": 64,
-   "name": "讓子彈飛",
-   "country": "中國大陸",
-   "release": "2026-10-30",
-   "theaters": 39,
-   "week": 16285,
-   "weekTickets": 57,
-   "total": 9152835,
-   "tickets": 33287,
-   "issue": "可樂藝術文創股份有限公司"
-  },
-  {
-   "rank": 65,
-   "name": "再次成爲神",
-   "country": "加拿大",
-   "release": "2026-08-16",
-   "theaters": 4,
-   "week": 16000,
-   "weekTickets": 100,
-   "total": 146205,
-   "tickets": 667,
-   "issue": "雄獅影視文化有限公司"
-  },
-  {
-   "rank": 66,
-   "name": "大搜查線 N.E.W.",
-   "country": "日本",
-   "release": "2026-11-27",
-   "theaters": 59,
-   "week": 15485,
-   "weekTickets": 62,
-   "total": 1071578,
-   "tickets": 4227,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 67,
-   "name": "親愛的星上人",
-   "country": "加拿大",
-   "release": "2026-09-19",
-   "theaters": 24,
-   "week": 14700,
-   "weekTickets": 70,
-   "total": 353137,
-   "tickets": 1460,
-   "issue": "希望影視行銷股份有限公司"
-  },
-  {
-   "rank": 68,
-   "name": "黑潮",
-   "country": "馬來西亞",
-   "release": "2026-11-11",
-   "theaters": 46,
-   "week": 13870,
-   "weekTickets": 60,
-   "total": 1290391,
-   "tickets": 4995,
-   "issue": "香港商甲上娛樂有限公司台灣分公司"
-  },
-  {
-   "rank": 69,
-   "name": "進行曲",
-   "country": "中華民國",
-   "release": "2025-08-29",
-   "theaters": 82,
-   "week": 13570,
-   "weekTickets": 59,
-   "total": 12606667,
-   "tickets": 50512,
-   "issue": "華映國際文創股份有限公司"
-  },
-  {
-   "rank": 70,
-   "name": "角落小夥伴電影版：從天而降的雲之冒險",
-   "country": "日本",
-   "release": "2026-10-08",
-   "theaters": 79,
-   "week": 13278,
-   "weekTickets": 46,
-   "total": 3982396,
-   "tickets": 15889,
-   "issue": "威視股份有限公司"
-  },
-  {
-   "rank": 71,
-   "name": "希望：末日血戰",
-   "country": "韓國",
-   "release": "2026-09-04",
-   "theaters": 95,
-   "week": 11400,
-   "weekTickets": 126,
-   "total": 27208621,
-   "tickets": 86291,
-   "issue": "采昌國際多媒體股份有限公司"
-  },
-  {
-   "rank": 72,
-   "name": "讓建築歌唱～徐亞英的交響人生",
-   "country": "中華民國",
-   "release": "2026-03-09",
-   "theaters": 14,
-   "week": 10910,
-   "weekTickets": 46,
-   "total": 1875019,
-   "tickets": 7846,
-   "issue": "活水文化事業有限公司"
-  },
-  {
-   "rank": 73,
-   "name": "電影蠟筆小新：奇奇怪怪！我的妖怪假期",
-   "country": "日本",
-   "release": "2026-08-07",
-   "theaters": 83,
-   "week": 10824,
-   "weekTickets": 38,
-   "total": 57266916,
-   "tickets": 213531,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 74,
-   "name": "紙老虎",
-   "country": "美國",
-   "release": "2026-11-20",
-   "theaters": 34,
-   "week": 10370,
-   "weekTickets": 42,
-   "total": 1019246,
-   "tickets": 3922,
-   "issue": "英屬蓋曼群島商威望國際娛樂股份有限公司台灣分公司"
-  },
-  {
-   "rank": 75,
-   "name": "蕭邦！蕭邦！",
-   "country": "波蘭",
-   "release": "2026-10-23",
-   "theaters": 16,
-   "week": 9625,
-   "weekTickets": 39,
-   "total": 2728951,
-   "tickets": 11191,
-   "issue": "東昊影業有限公司"
-  },
-  {
-   "rank": 76,
-   "name": "巴霍巴利王：王者再臨",
-   "country": "印度",
-   "release": "2026-11-14",
-   "theaters": 13,
-   "week": 9243,
-   "weekTickets": 32,
-   "total": 266136,
-   "tickets": 927,
-   "issue": "原創娛樂股份有限公司"
-  },
-  {
-   "rank": 77,
-   "name": "泥面人",
-   "country": "美國",
-   "release": "2026-10-21",
-   "theaters": 89,
-   "week": 9160,
-   "weekTickets": 31,
-   "total": 50939653,
-   "tickets": 171612,
-   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
-  },
-  {
-   "rank": 78,
-   "name": "哥吉拉-1.0",
-   "country": "日本",
-   "release": "2025-01-29",
-   "theaters": 18,
-   "week": 9120,
-   "weekTickets": 21,
-   "total": 10682918,
-   "tickets": 30991,
-   "issue": "秀泰全球影城股份有限公司"
-  },
-  {
-   "rank": 79,
+   "rank": 31,
    "name": "蜂蜜幸運草",
    "country": "日本",
    "release": "2026-11-14",
-   "theaters": 2,
-   "week": 8785,
-   "weekTickets": 27,
-   "total": 29145,
-   "tickets": 109,
+   "theaters": 4,
+   "week": 66025,
+   "weekTickets": 276,
+   "total": 95170,
+   "tickets": 385,
    "issue": "天馬行空數位有限公司"
   },
   {
-   "rank": 80,
-   "name": "屍蹤拼圖",
-   "country": "美國",
-   "release": "2026-11-27",
-   "theaters": 30,
-   "week": 8075,
-   "weekTickets": 31,
-   "total": 936218,
-   "tickets": 3432,
-   "issue": "采昌國際多媒體股份有限公司"
-  },
-  {
-   "rank": 81,
-   "name": "雙雄起義",
-   "country": "印度",
-   "release": "2026-10-30",
-   "theaters": 14,
-   "week": 8045,
-   "weekTickets": 28,
-   "total": 580462,
-   "tickets": 1973,
-   "issue": "原創娛樂股份有限公司"
-  },
-  {
-   "rank": 82,
-   "name": "陰錯陽差愛上你",
-   "country": "法國",
-   "release": "2026-08-07",
-   "theaters": 14,
-   "week": 7720,
-   "weekTickets": 56,
-   "total": 117978,
-   "tickets": 563,
-   "issue": "佳映娛樂國際股份有限公司"
-  },
-  {
-   "rank": 83,
-   "name": "麥可傑克森:流行樂之王",
-   "country": "美國",
-   "release": "2026-11-26",
-   "theaters": 20,
-   "week": 7540,
-   "weekTickets": 31,
-   "total": 728299,
-   "tickets": 3009,
-   "issue": "聯影企業股份有限公司"
-  },
-  {
-   "rank": 84,
-   "name": "高年級實習生",
-   "country": "韓國",
-   "release": "2026-10-14",
-   "theaters": 77,
-   "week": 7500,
-   "weekTickets": 100,
-   "total": 4630893,
-   "tickets": 17479,
-   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
-  },
-  {
-   "rank": 85,
-   "name": "失樂園",
+   "rank": 32,
+   "name": "日光",
    "country": "中華民國",
-   "release": "2026-04-19",
-   "theaters": 46,
-   "week": 7360,
-   "weekTickets": 32,
-   "total": 6691732,
-   "tickets": 26914,
-   "issue": "希望影視行銷股份有限公司"
-  },
-  {
-   "rank": 86,
-   "name": "攻殼機動隊 2026 PART 2",
-   "country": "日本",
-   "release": "2026-12-12",
-   "theaters": 1,
-   "week": 6820,
-   "since": true,
-   "weekTickets": 31,
-   "total": 6820,
-   "tickets": 31,
-   "issue": "麗嬰國際股份有限公司"
-  },
-  {
-   "rank": 87,
-   "name": "異世界歸來的我錯過了愛情(互動式)",
-   "country": "日本",
    "release": "2026-12-04",
-   "theaters": 3,
-   "week": 6735,
-   "weekTickets": 22,
-   "total": 76680,
-   "tickets": 226,
-   "issue": "秀泰全球影城股份有限公司"
+   "theaters": 27,
+   "week": 64350,
+   "weekTickets": 243,
+   "total": 1792004,
+   "tickets": 6974,
+   "issue": "青山電影有限公司"
   },
   {
-   "rank": 88,
-   "name": "超越無限電影院",
-   "country": "日本",
-   "release": "2026-08-02",
-   "theaters": 17,
-   "week": 6350,
-   "weekTickets": 46,
-   "total": 258810,
-   "tickets": 1054,
-   "issue": "天馬行空數位有限公司"
-  },
-  {
-   "rank": 89,
-   "name": "5秒生成完美犯罪",
-   "country": "日本",
-   "release": "2026-09-19",
-   "theaters": 24,
-   "week": 6225,
-   "weekTickets": 83,
-   "total": 270517,
-   "tickets": 1226,
-   "issue": "原創娛樂股份有限公司"
-  },
-  {
-   "rank": 90,
-   "name": "誤闖遺忘島",
-   "country": "美國",
-   "release": "2026-09-19",
-   "theaters": 85,
-   "week": 5925,
-   "weekTickets": 79,
-   "total": 5548564,
-   "tickets": 21009,
-   "issue": "美商美國環球影片股份有限公司台灣分公司"
-  },
-  {
-   "rank": 91,
-   "name": "第四幕",
-   "country": "香港",
-   "release": "2026-11-20",
-   "theaters": 24,
-   "week": 5285,
-   "weekTickets": 22,
-   "total": 495299,
-   "tickets": 1899,
-   "issue": "壹壹喜喜電影股份有限公司"
-  },
-  {
-   "rank": 92,
-   "name": "全家就弒你家",
+   "rank": 33,
+   "name": "青春豬頭少年不會夢到親愛好朋友",
    "country": "日本",
    "release": "2026-11-06",
    "theaters": 16,
-   "week": 5160,
-   "weekTickets": 24,
-   "total": 255805,
-   "tickets": 1040,
-   "issue": "中影股份有限公司"
+   "week": 63956,
+   "weekTickets": 227,
+   "total": 13995653,
+   "tickets": 41301,
+   "issue": "木棉花國際股份有限公司"
   },
   {
-   "rank": 93,
-   "name": "幸福的麵包",
+   "rank": 34,
+   "name": "當風吹來奈義町",
    "country": "日本",
-   "release": "2026-11-06",
-   "theaters": 4,
-   "week": 4510,
-   "weekTickets": 14,
-   "total": 70045,
-   "tickets": 342,
-   "issue": "天馬行空數位有限公司"
-  },
-  {
-   "rank": 94,
-   "name": "麵包超人電影版：潘坦與約定之星",
-   "country": "日本",
-   "release": "2026-10-16",
-   "theaters": 32,
-   "week": 4500,
-   "weekTickets": 18,
-   "total": 2188784,
-   "tickets": 8432,
-   "issue": "曼迪傳播股份有限公司"
-  },
-  {
-   "rank": 95,
-   "name": "陰兒房：穿越陰深處",
-   "country": "美國",
-   "release": "2026-08-19",
-   "theaters": 88,
-   "week": 4050,
-   "weekTickets": 54,
-   "total": 14089130,
-   "tickets": 51006,
-   "issue": "美商台灣索尼影業發行股份有限公司台灣分公司"
-  },
-  {
-   "rank": 96,
-   "name": "惡靈古堡：爆發夜",
-   "country": "美國",
-   "release": "2026-09-17",
-   "theaters": 91,
-   "week": 3390,
-   "weekTickets": 12,
-   "total": 157900100,
-   "tickets": 517337,
-   "issue": "美商台灣索尼影業發行股份有限公司台灣分公司"
-  },
-  {
-   "rank": 97,
-   "name": "宛如星辰的你",
-   "country": "日本",
-   "release": "2026-10-16",
-   "theaters": 71,
-   "week": 3253,
-   "weekTickets": 12,
-   "total": 12422376,
-   "tickets": 43388,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 98,
-   "name": "同級生：十週年重映",
-   "country": "日本",
-   "release": "2026-11-06",
-   "theaters": 29,
-   "week": 2510,
-   "weekTickets": 10,
-   "total": 2114249,
-   "tickets": 6739,
-   "issue": "采昌國際多媒體股份有限公司"
-  },
-  {
-   "rank": 99,
-   "name": "我們，巴黎管弦樂團",
-   "country": "法國",
-   "release": "2026-11-13",
-   "theaters": 11,
-   "week": 2445,
-   "weekTickets": 10,
-   "total": 290170,
-   "tickets": 1070,
-   "issue": "佳映娛樂國際股份有限公司"
-  },
-  {
-   "rank": 100,
-   "name": "被消失的家園",
-   "country": "約旦",
-   "release": "2026-11-27",
-   "theaters": 14,
-   "week": 2010,
-   "weekTickets": 9,
-   "total": 209291,
-   "tickets": 913,
-   "issue": "捷傑有限公司"
-  },
-  {
-   "rank": 101,
-   "name": "綻放的巴黎之星",
-   "country": "日本",
-   "release": "2026-11-27",
-   "theaters": 35,
-   "week": 1690,
-   "weekTickets": 6,
-   "total": 394486,
-   "tickets": 1475,
-   "issue": "華映國際文創股份有限公司"
-  },
-  {
-   "rank": 102,
-   "name": "逃",
-   "country": "美國",
-   "release": "2026-11-27",
-   "theaters": 3,
-   "week": 1600,
-   "weekTickets": 8,
-   "total": 219059,
-   "tickets": 862,
-   "issue": "秀泰全球影城股份有限公司"
-  },
-  {
-   "rank": 103,
-   "name": "純愛上等！",
-   "country": "日本",
-   "release": "2026-11-20",
-   "theaters": 53,
-   "week": 1490,
-   "weekTickets": 5,
-   "total": 601273,
-   "tickets": 2188,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 104,
-   "name": "鬼聲泣0",
-   "country": "泰國",
-   "release": "2026-11-13",
-   "theaters": 72,
-   "week": 1390,
-   "weekTickets": 6,
-   "total": 3155974,
-   "tickets": 11527,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 105,
-   "name": "被消失的第58人：馬京達瑙大屠殺",
-   "country": "菲律賓",
    "release": "2026-12-04",
-   "theaters": 11,
-   "week": 1350,
-   "weekTickets": 6,
-   "total": 114256,
-   "tickets": 463,
-   "issue": "希望影視行銷股份有限公司"
+   "theaters": 21,
+   "week": 63335,
+   "weekTickets": 275,
+   "total": 827251,
+   "tickets": 3524,
+   "issue": "海鵬影業有限公司"
   },
   {
-   "rank": 106,
-   "name": "電影版正直不動產",
-   "country": "日本",
-   "release": "2026-11-27",
-   "theaters": 11,
-   "week": 1120,
-   "weekTickets": 4,
-   "total": 487253,
-   "tickets": 1822,
-   "issue": "采昌國際多媒體股份有限公司"
-  },
-  {
-   "rank": 107,
-   "name": "搶銀行先修班",
-   "country": "美國",
-   "release": "2026-11-13",
-   "theaters": 86,
-   "week": 910,
-   "weekTickets": 4,
-   "total": 3064742,
-   "tickets": 11837,
-   "issue": "美商台灣索尼影業發行股份有限公司台灣分公司"
-  },
-  {
-   "rank": 108,
-   "name": "我們不是陌生人",
-   "country": "新加坡",
-   "release": "2026-11-27",
-   "theaters": 43,
-   "week": 700,
-   "weekTickets": 3,
-   "total": 257591,
-   "tickets": 1014,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 109,
-   "name": "另一個媽咪",
-   "country": "美國",
-   "release": "2026-10-08",
-   "theaters": 83,
-   "week": 680,
-   "weekTickets": 3,
-   "total": 31283086,
-   "tickets": 107805,
-   "issue": "美商美國環球影片股份有限公司台灣分公司"
-  },
-  {
-   "rank": 110,
-   "name": "西元0年",
-   "country": "美國",
-   "release": "2026-12-11",
-   "theaters": 1,
-   "week": 660,
-   "since": true,
-   "weekTickets": 3,
-   "total": 660,
-   "tickets": 3,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 111,
-   "name": "六個說謊的大學生",
-   "country": "韓國",
-   "release": "2026-11-13",
-   "theaters": 50,
-   "week": 500,
-   "weekTickets": 3,
-   "total": 1678224,
-   "tickets": 6717,
-   "issue": "車庫娛樂股份有限公司"
-  },
-  {
-   "rank": 112,
+   "rank": 35,
    "name": "野獸之心",
    "country": "美國",
    "release": "2026-09-17",
    "theaters": 91,
-   "week": 435,
-   "weekTickets": 2,
-   "total": 45425059,
-   "tickets": 165342,
+   "week": 63000,
+   "weekTickets": 270,
+   "total": 45488059,
+   "tickets": 165612,
    "issue": "美商美國派拉蒙影片股份有限公司台灣分公司"
+  },
+  {
+   "rank": 36,
+   "name": "世紀初戀 楊麗花",
+   "country": "中華民國",
+   "release": "2026-10-28",
+   "theaters": 65,
+   "week": 52910,
+   "weekTickets": 231,
+   "total": 8858715,
+   "tickets": 37501,
+   "issue": "牽猴子股份有限公司"
+  },
+  {
+   "rank": 37,
+   "name": "情慾下的自尊：慟哭",
+   "country": "日本",
+   "release": "2026-12-18",
+   "theaters": 18,
+   "week": 50929,
+   "since": true,
+   "weekTickets": 214,
+   "total": 50929,
+   "tickets": 214,
+   "issue": "暗光鳥娛樂有限公司"
+  },
+  {
+   "rank": 38,
+   "name": "鬼的花嫁",
+   "country": "日本",
+   "release": "2026-12-04",
+   "theaters": 25,
+   "week": 48160,
+   "weekTickets": 192,
+   "total": 664154,
+   "tickets": 2553,
+   "issue": "原創娛樂股份有限公司"
+  },
+  {
+   "rank": 39,
+   "name": "後座力",
+   "country": "英國",
+   "release": "2026-04-30",
+   "theaters": 24,
+   "week": 44975,
+   "weekTickets": 132,
+   "total": 2345507,
+   "tickets": 8502,
+   "issue": "海鵬影業有限公司"
+  },
+  {
+   "rank": 40,
+   "name": "暴戾夜2",
+   "country": "美國",
+   "release": "2026-12-04",
+   "theaters": 82,
+   "week": 44394,
+   "weekTickets": 172,
+   "total": 3085957,
+   "tickets": 11715,
+   "issue": "美商美國環球影片股份有限公司台灣分公司"
+  },
+  {
+   "rank": 41,
+   "name": "奧德賽",
+   "country": "美國",
+   "release": "2026-07-16",
+   "theaters": 94,
+   "week": 43275,
+   "weekTickets": 400,
+   "total": 458879671,
+   "tickets": 1302006,
+   "issue": "美商美國環球影片股份有限公司台灣分公司"
+  },
+  {
+   "rank": 42,
+   "name": "有用的人",
+   "country": "中華民國",
+   "release": "2026-11-07",
+   "theaters": 47,
+   "week": 41960,
+   "weekTickets": 159,
+   "total": 2444482,
+   "tickets": 9590,
+   "issue": "威視股份有限公司"
+  },
+  {
+   "rank": 43,
+   "name": "悲傷熱帶",
+   "country": "韓國",
+   "release": "2026-12-04",
+   "theaters": 48,
+   "week": 37985,
+   "weekTickets": 150,
+   "total": 935255,
+   "tickets": 3827,
+   "issue": "采昌國際多媒體股份有限公司"
+  },
+  {
+   "rank": 44,
+   "name": "角落小夥伴電影版：從天而降的雲之冒險",
+   "country": "日本",
+   "release": "2026-10-08",
+   "theaters": 79,
+   "week": 33164,
+   "weekTickets": 122,
+   "total": 4015560,
+   "tickets": 16011,
+   "issue": "威視股份有限公司"
+  },
+  {
+   "rank": 45,
+   "name": "善男信女",
+   "country": "香港",
+   "release": "2026-11-20",
+   "theaters": 29,
+   "week": 32740,
+   "weekTickets": 128,
+   "total": 1745819,
+   "tickets": 7116,
+   "issue": "光年映畫有限公司"
+  },
+  {
+   "rank": 46,
+   "name": "情書",
+   "country": "日本",
+   "release": "2026-03-13",
+   "theaters": 18,
+   "week": 32345,
+   "weekTickets": 107,
+   "total": 609457,
+   "tickets": 2491,
+   "issue": "可樂藝術文創股份有限公司"
+  },
+  {
+   "rank": 47,
+   "name": "皎潔深宵之月",
+   "country": "日本",
+   "release": "2026-11-20",
+   "theaters": 42,
+   "week": 31987,
+   "weekTickets": 113,
+   "total": 2431521,
+   "tickets": 8770,
+   "issue": "采昌國際多媒體股份有限公司"
+  },
+  {
+   "rank": 48,
+   "name": "電影蠟筆小新：奇奇怪怪！我的妖怪假期",
+   "country": "日本",
+   "release": "2026-08-07",
+   "theaters": 83,
+   "week": 31651,
+   "weekTickets": 107,
+   "total": 57298567,
+   "tickets": 213638,
+   "issue": "車庫娛樂股份有限公司"
+  },
+  {
+   "rank": 49,
+   "name": "再次成爲神",
+   "country": "加拿大",
+   "release": "2026-08-16",
+   "theaters": 5,
+   "week": 31370,
+   "weekTickets": 149,
+   "total": 177575,
+   "tickets": 816,
+   "issue": "雄獅影視文化有限公司"
+  },
+  {
+   "rank": 50,
+   "name": "橫道世之介",
+   "country": "日本",
+   "release": "2026-02-14",
+   "theaters": 3,
+   "week": 28085,
+   "weekTickets": 103,
+   "total": 254643,
+   "tickets": 1015,
+   "issue": "天馬行空數位有限公司"
+  },
+  {
+   "rank": 51,
+   "name": "M.I.S.S.I.O.N. 歌劇般的潛入搜查官",
+   "country": "日本",
+   "release": "2026-12-11",
+   "theaters": 57,
+   "week": 26485,
+   "weekTickets": 111,
+   "total": 1119730,
+   "tickets": 4839,
+   "issue": "車庫娛樂股份有限公司"
+  },
+  {
+   "rank": 52,
+   "name": "終戰那一天",
+   "country": "中華民國",
+   "release": "2026-08-14",
+   "theaters": 24,
+   "week": 25990,
+   "weekTickets": 113,
+   "total": 2551544,
+   "tickets": 10886,
+   "issue": "牽猴子股份有限公司"
+  },
+  {
+   "rank": 53,
+   "name": "野生狂廚",
+   "country": "美國",
+   "release": "2026-08-21",
+   "theaters": 24,
+   "week": 25490,
+   "weekTickets": 171,
+   "total": 1553174,
+   "tickets": 5699,
+   "issue": "英屬蓋曼群島商威望國際娛樂股份有限公司台灣分公司"
+  },
+  {
+   "rank": 54,
+   "name": "被消失的家園",
+   "country": "約旦",
+   "release": "2026-11-27",
+   "theaters": 14,
+   "week": 24225,
+   "weekTickets": 103,
+   "total": 233516,
+   "tickets": 1016,
+   "issue": "捷傑有限公司"
+  },
+  {
+   "rank": 55,
+   "name": "屍變終夜",
+   "country": "法國",
+   "release": "2026-07-08",
+   "theaters": 48,
+   "week": 23314,
+   "weekTickets": 97,
+   "total": 698607,
+   "tickets": 2614,
+   "issue": "車庫娛樂股份有限公司"
+  },
+  {
+   "rank": 56,
+   "name": "比爾艾文斯三重奏變",
+   "country": "愛爾蘭",
+   "release": "2026-11-27",
+   "theaters": 12,
+   "week": 23290,
+   "weekTickets": 97,
+   "total": 684951,
+   "tickets": 2714,
+   "issue": "造次文化有限公司"
+  },
+  {
+   "rank": 57,
+   "name": "網紅老爸",
+   "country": "中華民國",
+   "release": "2026-08-27",
+   "theaters": 94,
+   "week": 20935,
+   "weekTickets": 254,
+   "total": 91375672,
+   "tickets": 336984,
+   "issue": "威視股份有限公司"
+  },
+  {
+   "rank": 58,
+   "name": "無處安放我的雙眼",
+   "country": "韓國",
+   "release": "2026-12-11",
+   "theaters": 9,
+   "week": 20895,
+   "weekTickets": 93,
+   "total": 145193,
+   "tickets": 632,
+   "issue": "可樂藝術文創股份有限公司"
+  },
+  {
+   "rank": 59,
+   "name": "陰錯陽差愛上你",
+   "country": "法國",
+   "release": "2026-08-07",
+   "theaters": 14,
+   "week": 20110,
+   "weekTickets": 146,
+   "total": 138088,
+   "tickets": 709,
+   "issue": "佳映娛樂國際股份有限公司"
+  },
+  {
+   "rank": 60,
+   "name": "劇場版《魔法科高中的劣等生 四葉繼承篇》",
+   "country": "日本",
+   "release": "2026-11-13",
+   "theaters": 15,
+   "week": 18740,
+   "weekTickets": 68,
+   "total": 4347103,
+   "tickets": 15453,
+   "issue": "曼迪傳播股份有限公司"
+  },
+  {
+   "rank": 61,
+   "name": "蕭邦！蕭邦！",
+   "country": "波蘭",
+   "release": "2026-10-23",
+   "theaters": 16,
+   "week": 17480,
+   "weekTickets": 64,
+   "total": 2746431,
+   "tickets": 11255,
+   "issue": "東昊影業有限公司"
+  },
+  {
+   "rank": 62,
+   "name": "雙雄起義",
+   "country": "印度",
+   "release": "2026-10-30",
+   "theaters": 15,
+   "week": 16240,
+   "weekTickets": 132,
+   "total": 596702,
+   "tickets": 2105,
+   "issue": "原創娛樂股份有限公司"
+  },
+  {
+   "rank": 63,
+   "name": "正義女聲",
+   "country": "日本",
+   "release": "2026-12-19",
+   "theaters": 2,
+   "week": 15500,
+   "since": true,
+   "weekTickets": 61,
+   "total": 15500,
+   "tickets": 61,
+   "issue": "天馬行空數位有限公司"
+  },
+  {
+   "rank": 64,
+   "name": "劇場版 吉伊卡哇 人魚島的秘密",
+   "country": "日本",
+   "release": "2026-07-25",
+   "theaters": 88,
+   "week": 14287,
+   "weekTickets": 56,
+   "total": 175677555,
+   "tickets": 627480,
+   "issue": "薩摩亞商羚邦(亞洲)有限公司台灣分公司"
+  },
+  {
+   "rank": 65,
+   "name": "愛你致死不渝",
+   "country": "美國",
+   "release": "2026-08-07",
+   "theaters": 82,
+   "week": 12525,
+   "weekTickets": 167,
+   "total": 145369536,
+   "tickets": 502905,
+   "issue": "美商美國環球影片股份有限公司台灣分公司"
+  },
+  {
+   "rank": 66,
+   "name": "遲到的藍調",
+   "country": "英國",
+   "release": "2026-12-20",
+   "theaters": 1,
+   "week": 12010,
+   "since": true,
+   "weekTickets": 60,
+   "total": 12010,
+   "tickets": 60,
+   "issue": "社團法人台灣電影文化協會"
+  },
+  {
+   "rank": 67,
+   "name": "Jim Queen：肌情四射",
+   "country": "法國",
+   "release": "2026-10-23",
+   "theaters": 36,
+   "week": 11780,
+   "weekTickets": 38,
+   "total": 4625213,
+   "tickets": 16861,
+   "issue": "原創娛樂股份有限公司"
+  },
+  {
+   "rank": 68,
+   "name": "沙央",
+   "country": "馬來西亞",
+   "release": "2026-10-14",
+   "theaters": 54,
+   "week": 11040,
+   "weekTickets": 48,
+   "total": 1990301,
+   "tickets": 8092,
+   "issue": "大元娛樂有限公司"
+  },
+  {
+   "rank": 69,
+   "name": "挖掘者",
+   "country": "美國",
+   "release": "2026-10-01",
+   "theaters": 92,
+   "week": 10575,
+   "weekTickets": 141,
+   "total": 21273096,
+   "tickets": 72841,
+   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
+  },
+  {
+   "rank": 70,
+   "name": "失樂園",
+   "country": "中華民國",
+   "release": "2026-04-19",
+   "theaters": 46,
+   "week": 9600,
+   "weekTickets": 48,
+   "total": 6701332,
+   "tickets": 26962,
+   "issue": "希望影視行銷股份有限公司"
+  },
+  {
+   "rank": 71,
+   "name": "夢幻舞神",
+   "country": "英國",
+   "release": "2026-12-20",
+   "theaters": 2,
+   "week": 9250,
+   "since": true,
+   "weekTickets": 46,
+   "total": 9250,
+   "tickets": 46,
+   "issue": "社團法人台灣電影文化協會"
+  },
+  {
+   "rank": 72,
+   "name": "誤闖遺忘島",
+   "country": "美國",
+   "release": "2026-09-19",
+   "theaters": 85,
+   "week": 9000,
+   "weekTickets": 120,
+   "total": 5557564,
+   "tickets": 21129,
+   "issue": "美商美國環球影片股份有限公司台灣分公司"
+  },
+  {
+   "rank": 73,
+   "name": "被消失的第58人：馬京達瑙大屠殺",
+   "country": "菲律賓",
+   "release": "2026-12-04",
+   "theaters": 12,
+   "week": 7315,
+   "weekTickets": 28,
+   "total": 121571,
+   "tickets": 491,
+   "issue": "希望影視行銷股份有限公司"
+  },
+  {
+   "rank": 74,
+   "name": "讓建築歌唱～徐亞英的交響人生",
+   "country": "中華民國",
+   "release": "2026-03-09",
+   "theaters": 14,
+   "week": 7305,
+   "weekTickets": 33,
+   "total": 1882324,
+   "tickets": 7879,
+   "issue": "活水文化事業有限公司"
+  },
+  {
+   "rank": 75,
+   "name": "104歲哲代奶奶：一個人生活",
+   "country": "日本",
+   "release": "2026-04-29",
+   "theaters": 11,
+   "week": 7250,
+   "weekTickets": 37,
+   "total": 367420,
+   "tickets": 1716,
+   "issue": "佳映娛樂國際股份有限公司"
+  },
+  {
+   "rank": 76,
+   "name": "出賣影子的女人",
+   "country": "日本",
+   "release": "2026-10-30",
+   "theaters": 22,
+   "week": 6660,
+   "weekTickets": 33,
+   "total": 3923985,
+   "tickets": 17531,
+   "issue": "台灣幸福科學出版有限公司"
+  },
+  {
+   "rank": 77,
+   "name": "攻殼機動隊 2026 PART 2",
+   "country": "日本",
+   "release": "2026-12-12",
+   "theaters": 1,
+   "week": 6625,
+   "weekTickets": 53,
+   "total": 13445,
+   "tickets": 84,
+   "issue": "麗嬰國際股份有限公司"
+  },
+  {
+   "rank": 78,
+   "name": "攻殼機動隊 2026 PART 1",
+   "country": "日本",
+   "release": "2026-12-05",
+   "theaters": 1,
+   "week": 6625,
+   "weekTickets": 53,
+   "total": 17625,
+   "tickets": 103,
+   "issue": "麗嬰國際股份有限公司"
+  },
+  {
+   "rank": 79,
+   "name": "全家就弒你家",
+   "country": "日本",
+   "release": "2026-11-06",
+   "theaters": 16,
+   "week": 5800,
+   "weekTickets": 27,
+   "total": 261605,
+   "tickets": 1067,
+   "issue": "中影股份有限公司"
+  },
+  {
+   "rank": 80,
+   "name": "我們的救贖",
+   "country": "法國",
+   "release": "2026-12-20",
+   "theaters": 1,
+   "week": 5230,
+   "since": true,
+   "weekTickets": 21,
+   "total": 5230,
+   "tickets": 21,
+   "issue": "可樂藝術文創股份有限公司"
+  },
+  {
+   "rank": 81,
+   "name": "希望：末日血戰",
+   "country": "韓國",
+   "release": "2026-09-04",
+   "theaters": 95,
+   "week": 5175,
+   "weekTickets": 69,
+   "total": 27213796,
+   "tickets": 86360,
+   "issue": "采昌國際多媒體股份有限公司"
+  },
+  {
+   "rank": 82,
+   "name": "碧娜．之後",
+   "country": "德國",
+   "release": "2026-12-18",
+   "theaters": 1,
+   "week": 4880,
+   "since": true,
+   "weekTickets": 24,
+   "total": 4880,
+   "tickets": 24,
+   "issue": "社團法人台灣電影文化協會"
+  },
+  {
+   "rank": 83,
+   "name": "5秒生成完美犯罪",
+   "country": "日本",
+   "release": "2026-09-19",
+   "theaters": 24,
+   "week": 4725,
+   "weekTickets": 63,
+   "total": 275242,
+   "tickets": 1289,
+   "issue": "原創娛樂股份有限公司"
+  },
+  {
+   "rank": 84,
+   "name": "巴霍巴利王：王者再臨",
+   "country": "印度",
+   "release": "2026-11-14",
+   "theaters": 13,
+   "week": 4518,
+   "weekTickets": 17,
+   "total": 270654,
+   "tickets": 944,
+   "issue": "原創娛樂股份有限公司"
+  },
+  {
+   "rank": 85,
+   "name": "紐約古書店尋寶記",
+   "country": "美國",
+   "release": "2026-12-11",
+   "theaters": 3,
+   "week": 3620,
+   "weekTickets": 17,
+   "total": 82695,
+   "tickets": 321,
+   "issue": "輝洪開發股份有限公司"
+  },
+  {
+   "rank": 86,
+   "name": "紙老虎",
+   "country": "美國",
+   "release": "2026-11-20",
+   "theaters": 34,
+   "week": 3565,
+   "weekTickets": 13,
+   "total": 1022811,
+   "tickets": 3935,
+   "issue": "英屬蓋曼群島商威望國際娛樂股份有限公司台灣分公司"
+  },
+  {
+   "rank": 87,
+   "name": "致遙不可及彼方的你",
+   "country": "日本",
+   "release": "2026-10-23",
+   "theaters": 50,
+   "week": 3510,
+   "weekTickets": 12,
+   "total": 13142190,
+   "tickets": 47369,
+   "issue": "薩摩亞商羚邦(亞洲)有限公司台灣分公司"
+  },
+  {
+   "rank": 88,
+   "name": "高年級實習生",
+   "country": "韓國",
+   "release": "2026-10-14",
+   "theaters": 77,
+   "week": 3225,
+   "weekTickets": 43,
+   "total": 4634118,
+   "tickets": 17522,
+   "issue": "美商華納兄弟（遠東）股份有限公司台灣分公司"
+  },
+  {
+   "rank": 89,
+   "name": "麥可傑克森:流行樂之王",
+   "country": "美國",
+   "release": "2026-11-26",
+   "theaters": 20,
+   "week": 2980,
+   "weekTickets": 13,
+   "total": 731279,
+   "tickets": 3022,
+   "issue": "聯影企業股份有限公司"
+  },
+  {
+   "rank": 90,
+   "name": "讓子彈飛",
+   "country": "中國大陸",
+   "release": "2026-10-30",
+   "theaters": 39,
+   "week": 2610,
+   "weekTickets": 9,
+   "total": 9155445,
+   "tickets": 33296,
+   "issue": "可樂藝術文創股份有限公司"
+  },
+  {
+   "rank": 91,
+   "name": "深淵之上",
+   "country": "英國",
+   "release": "2026-12-04",
+   "theaters": 63,
+   "week": 2405,
+   "weekTickets": 10,
+   "total": 772928,
+   "tickets": 3191,
+   "issue": "車庫娛樂股份有限公司"
+  },
+  {
+   "rank": 92,
+   "name": "麵包超人電影版：潘坦與約定之星",
+   "country": "日本",
+   "release": "2026-10-16",
+   "theaters": 32,
+   "week": 1680,
+   "weekTickets": 7,
+   "total": 2190464,
+   "tickets": 8439,
+   "issue": "曼迪傳播股份有限公司"
+  },
+  {
+   "rank": 93,
+   "name": "陰兒房：穿越陰深處",
+   "country": "美國",
+   "release": "2026-08-19",
+   "theaters": 88,
+   "week": 1425,
+   "weekTickets": 19,
+   "total": 14090555,
+   "tickets": 51025,
+   "issue": "美商台灣索尼影業發行股份有限公司台灣分公司"
   }
  ],
  "year": [
@@ -1378,14 +1150,25 @@
    "name": "奧德賽",
    "release": "2026-07-16",
    "theaters": 94,
-   "total": 458836396,
+   "total": 458879671,
    "c": 131,
    "d": 287,
-   "k": 1301606,
+   "k": 1302006,
    "showing": true
   },
   {
    "rank": 3,
+   "name": "復仇者聯盟：末日崛起",
+   "release": "2026-12-15",
+   "theaters": 88,
+   "total": 298004982,
+   "c": 131,
+   "d": 87,
+   "k": 937000,
+   "showing": true
+  },
+  {
+   "rank": 4,
    "name": "超級瑪利歐銀河電影版",
    "release": "2026-04-01",
    "theaters": 96,
@@ -1395,7 +1178,7 @@
    "k": 1001915
   },
   {
-   "rank": 4,
+   "rank": 5,
    "name": "狸想世界",
    "release": "2026-03-18",
    "theaters": 92,
@@ -1405,7 +1188,7 @@
    "k": 1023532
   },
   {
-   "rank": 5,
+   "rank": 6,
    "name": "玩具總動員5",
    "release": "2026-06-17",
    "theaters": 92,
@@ -1415,7 +1198,7 @@
    "k": 1007456
   },
   {
-   "rank": 6,
+   "rank": 7,
    "name": "穿著Prada的惡魔2",
    "release": "2026-04-29",
    "theaters": 93,
@@ -1425,7 +1208,7 @@
    "k": 839721
   },
   {
-   "rank": 7,
+   "rank": 8,
    "name": "屍速禁區",
    "release": "2026-05-22",
    "theaters": 84,
@@ -1435,7 +1218,7 @@
    "k": 813623
   },
   {
-   "rank": 8,
+   "rank": 9,
    "name": "名偵探柯南 高速公路的墮天使",
    "release": "2026-06-24",
    "theaters": 88,
@@ -1445,18 +1228,18 @@
    "k": 720150
   },
   {
-   "rank": 9,
+   "rank": 10,
    "name": "劇場版 吉伊卡哇 人魚島的秘密",
    "release": "2026-07-25",
    "theaters": 88,
-   "total": 175663268,
+   "total": 175677555,
    "c": 87,
    "d": 333,
-   "k": 627424,
+   "k": 627480,
    "showing": true
   },
   {
-   "rank": 10,
+   "rank": 11,
    "name": "極限返航",
    "release": "2026-03-18",
    "theaters": 94,
@@ -1466,39 +1249,50 @@
    "k": 520199
   },
   {
-   "rank": 11,
+   "rank": 12,
    "name": "惡靈古堡：爆發夜",
    "release": "2026-09-17",
    "theaters": 91,
    "total": 157900100,
    "c": 131,
    "d": 283,
-   "k": 517337,
-   "showing": true
-  },
-  {
-   "rank": 12,
-   "name": "愛你致死不渝",
-   "release": "2026-08-07",
-   "theaters": 81,
-   "total": 145357011,
-   "c": 131,
-   "d": 287,
-   "k": 502738
+   "k": 517337
   },
   {
    "rank": 13,
-   "name": "哥吉拉-0.0",
-   "release": "2026-11-02",
+   "name": "愛你致死不渝",
+   "release": "2026-08-07",
    "theaters": 82,
-   "total": 124496414,
-   "c": 87,
-   "d": 124,
-   "k": 386810,
+   "total": 145369536,
+   "c": 131,
+   "d": 287,
+   "k": 502905,
    "showing": true
   },
   {
    "rank": 14,
+   "name": "哥吉拉-0.0",
+   "release": "2026-11-02",
+   "theaters": 82,
+   "total": 126510221,
+   "c": 87,
+   "d": 124,
+   "k": 394412,
+   "showing": true
+  },
+  {
+   "rank": 15,
+   "name": "沙丘：第三部",
+   "release": "2026-12-15",
+   "theaters": 90,
+   "total": 108230876,
+   "c": 131,
+   "d": 291,
+   "k": 302836,
+   "showing": true
+  },
+  {
+   "rank": 16,
    "name": "麥可傑克森",
    "release": "2026-04-22",
    "theaters": 88,
@@ -1508,7 +1302,7 @@
    "k": 352686
   },
   {
-   "rank": 15,
+   "rank": 17,
    "name": "小小兵&大怪獸",
    "release": "2026-06-30",
    "theaters": 92,
@@ -1518,7 +1312,7 @@
    "k": 385582
   },
   {
-   "rank": 16,
+   "rank": 18,
    "name": "冠軍之路",
    "release": "2026-01-01",
    "theaters": 96,
@@ -1528,29 +1322,29 @@
    "k": 361797
   },
   {
-   "rank": 17,
-   "name": "網紅老爸",
-   "release": "2026-08-27",
-   "theaters": 94,
-   "total": 91354737,
-   "c": 8,
-   "d": 125,
-   "k": 336730,
-   "showing": true
-  },
-  {
-   "rank": 18,
+   "rank": 19,
    "name": "飢餓遊戲：黎明收割",
    "release": "2026-11-20",
    "theaters": 82,
-   "total": 86600246,
+   "total": 91520466,
    "c": 131,
    "d": 360,
-   "k": 270782,
+   "k": 286686,
    "showing": true
   },
   {
-   "rank": 19,
+   "rank": 20,
+   "name": "網紅老爸",
+   "release": "2026-08-27",
+   "theaters": 94,
+   "total": 91375672,
+   "c": 8,
+   "d": 125,
+   "k": 336984,
+   "showing": true
+  },
+  {
+   "rank": 21,
    "name": "雙囍",
    "release": "2026-02-17",
    "theaters": 97,
@@ -1560,7 +1354,7 @@
    "k": 315984
   },
   {
-   "rank": 20,
+   "rank": 22,
    "name": "後室",
    "release": "2026-05-25",
    "theaters": 89,
@@ -1570,7 +1364,7 @@
    "k": 293537
   },
   {
-   "rank": 21,
+   "rank": 23,
    "name": "粽邪 4：坤蒂拉娜",
    "release": "2026-08-27",
    "theaters": 90,
@@ -1580,18 +1374,29 @@
    "k": 302252
   },
   {
-   "rank": 22,
-   "name": "電影蠟筆小新：奇奇怪怪！我的妖怪假期",
-   "release": "2026-08-07",
-   "theaters": 83,
-   "total": 57266916,
-   "c": 87,
-   "d": 360,
-   "k": 213531,
+   "rank": 24,
+   "name": "高寮大劫",
+   "release": "2026-12-04",
+   "theaters": 90,
+   "total": 59929477,
+   "c": 8,
+   "d": 322,
+   "k": 217894,
    "showing": true
   },
   {
-   "rank": 23,
+   "rank": 25,
+   "name": "電影蠟筆小新：奇奇怪怪！我的妖怪假期",
+   "release": "2026-08-07",
+   "theaters": 83,
+   "total": 57298567,
+   "c": 87,
+   "d": 360,
+   "k": 213638,
+   "showing": true
+  },
+  {
+   "rank": 26,
    "name": "揭密日",
    "release": "2026-06-09",
    "theaters": 91,
@@ -1601,29 +1406,28 @@
    "k": 194735
   },
   {
-   "rank": 24,
-   "name": "高寮大劫",
-   "release": "2026-12-04",
-   "theaters": 90,
-   "total": 53166132,
-   "c": 8,
-   "d": 322,
-   "k": 192802,
-   "showing": true
-  },
-  {
-   "rank": 25,
+   "rank": 27,
    "name": "泥面人",
    "release": "2026-10-21",
    "theaters": 89,
    "total": 50939653,
    "c": 131,
    "d": 291,
-   "k": 171612,
+   "k": 171612
+  },
+  {
+   "rank": 28,
+   "name": "催眠麥克風",
+   "release": "2026-04-25",
+   "theaters": 13,
+   "total": 50378391,
+   "c": 87,
+   "d": 393,
+   "k": 102624,
    "showing": true
   },
   {
-   "rank": 26,
+   "rank": 29,
    "name": "橡樹街末日",
    "release": "2026-08-12",
    "theaters": 92,
@@ -1633,29 +1437,18 @@
    "k": 169211
   },
   {
-   "rank": 27,
-   "name": "催眠麥克風",
-   "release": "2026-04-25",
-   "theaters": 13,
-   "total": 49706391,
-   "c": 87,
-   "d": 393,
-   "k": 101224,
-   "showing": true
-  },
-  {
-   "rank": 28,
+   "rank": 30,
    "name": "名偵探柯南 第30號殺人事件",
    "release": "2026-11-06",
    "theaters": 88,
-   "total": 48599722,
+   "total": 49771369,
    "c": 87,
    "d": 195,
-   "k": 176917,
+   "k": 181041,
    "showing": true
   },
   {
-   "rank": 29,
+   "rank": 31,
    "name": "功夫",
    "release": "2026-02-13",
    "theaters": 98,
@@ -1665,29 +1458,28 @@
    "k": 161629
   },
   {
-   "rank": 30,
+   "rank": 32,
    "name": "野獸之心",
    "release": "2026-09-17",
    "theaters": 91,
-   "total": 45425059,
+   "total": 45488059,
    "c": 131,
    "d": 285,
-   "k": 165342,
+   "k": 165612,
    "showing": true
   },
   {
-   "rank": 31,
+   "rank": 33,
    "name": "汪汪隊立大功：恐龍大電影",
    "release": "2026-08-14",
    "theaters": 89,
    "total": 41499669,
    "c": 131,
    "d": 285,
-   "k": 157460,
-   "showing": true
+   "k": 157460
   },
   {
-   "rank": 32,
+   "rank": 34,
    "name": "電影哆啦A夢：新．大雄的海底鬼岩城",
    "release": "2026-07-08",
    "theaters": 83,
@@ -1697,7 +1489,7 @@
    "k": 155529
   },
   {
-   "rank": 33,
+   "rank": 35,
    "name": "海洋奇緣 (真人版)",
    "release": "2026-07-08",
    "theaters": 91,
@@ -1707,7 +1499,7 @@
    "k": 139730
   },
   {
-   "rank": 34,
+   "rank": 36,
    "name": "抓馬戀人",
    "release": "2026-04-02",
    "theaters": 75,
@@ -1717,7 +1509,7 @@
    "k": 130333
   },
   {
-   "rank": 35,
+   "rank": 37,
    "name": "寒戰1994",
    "release": "2026-05-01",
    "theaters": 89,
@@ -1727,7 +1519,7 @@
    "k": 127495
   },
   {
-   "rank": 36,
+   "rank": 38,
    "name": "李克寧 墓乃伊",
    "release": "2026-04-15",
    "theaters": 86,
@@ -1737,7 +1529,7 @@
    "k": 111455
   },
   {
-   "rank": 37,
+   "rank": 39,
    "name": "劇場版「暗殺教室」：我們的時光",
    "release": "2026-03-27",
    "theaters": 72,
@@ -1747,7 +1539,7 @@
    "k": 110829
   },
   {
-   "rank": 38,
+   "rank": 40,
    "name": "復仇者聯盟：終局之戰 加碼重映",
    "release": "2026-09-24",
    "theaters": 83,
@@ -1757,7 +1549,7 @@
    "k": 84962
   },
   {
-   "rank": 39,
+   "rank": 41,
    "name": "曼達洛人與古古",
    "release": "2026-05-20",
    "theaters": 90,
@@ -1767,18 +1559,17 @@
    "k": 100086
   },
   {
-   "rank": 40,
+   "rank": 42,
    "name": "另一個媽咪",
    "release": "2026-10-08",
    "theaters": 83,
    "total": 31283086,
    "c": 131,
    "d": 287,
-   "k": 107805,
-   "showing": true
+   "k": 107805
   },
   {
-   "rank": 41,
+   "rank": 43,
    "name": "劇場版 魔法少女小圓〈瓦爾普吉斯的迴天〉",
    "release": "2026-09-04",
    "theaters": 51,
@@ -1788,7 +1579,7 @@
    "k": 94881
   },
   {
-   "rank": 42,
+   "rank": 44,
    "name": "玩命航線",
    "release": "2026-08-19",
    "theaters": 81,
@@ -1798,7 +1589,7 @@
    "k": 115910
   },
   {
-   "rank": 43,
+   "rank": 45,
    "name": "山羊巔峰",
    "release": "2026-02-13",
    "theaters": 87,
@@ -1808,7 +1599,7 @@
    "k": 111895
   },
   {
-   "rank": 44,
+   "rank": 46,
    "name": "天眼浩劫",
    "release": "2026-02-06",
    "theaters": 86,
@@ -1818,29 +1609,28 @@
    "k": 108487
   },
   {
-   "rank": 45,
+   "rank": 47,
    "name": "希望：末日血戰",
    "release": "2026-09-04",
    "theaters": 95,
-   "total": 27208621,
+   "total": 27213796,
    "c": 168,
    "d": 369,
-   "k": 86291,
+   "k": 86360,
    "showing": true
   },
   {
-   "rank": 46,
+   "rank": 48,
    "name": "ONE OK ROCK DETOX JAPAN TOUR 2025 AT NISSAN STADIUM IN CINEMAS",
    "release": "2026-04-17",
    "theaters": 33,
    "total": 24851404,
    "c": 168,
    "d": 265,
-   "k": 37392,
-   "showing": true
+   "k": 37392
   },
   {
-   "rank": 47,
+   "rank": 49,
    "name": "神木之島",
    "release": "2026-05-08",
    "theaters": 50,
@@ -1850,29 +1640,39 @@
    "k": 90286
   },
   {
-   "rank": 48,
+   "rank": 50,
    "name": "超人再起",
    "release": "2026-05-08",
    "theaters": 81,
-   "total": 21470395,
+   "total": 21468195,
    "c": 8,
    "d": 239,
-   "k": 90893,
-   "showing": true
+   "k": 90863
   },
   {
-   "rank": 49,
+   "rank": 51,
    "name": "挖掘者",
    "release": "2026-10-01",
    "theaters": 92,
-   "total": 21262521,
+   "total": 21273096,
    "c": 131,
    "d": 291,
-   "k": 72700,
+   "k": 72841,
    "showing": true
   },
   {
-   "rank": 50,
+   "rank": 52,
+   "name": "歡迎光臨魔法秘境",
+   "release": "2026-11-26",
+   "theaters": 88,
+   "total": 20982401,
+   "c": 131,
+   "d": 87,
+   "k": 77589,
+   "showing": true
+  },
+  {
+   "rank": 53,
    "name": "超少女",
    "release": "2026-06-23",
    "theaters": 92,
@@ -1882,29 +1682,17 @@
    "k": 67089
   },
   {
-   "rank": 51,
-   "name": "歡迎光臨魔法秘境",
-   "release": "2026-11-26",
-   "theaters": 88,
-   "total": 19077874,
-   "c": 131,
-   "d": 87,
-   "k": 70332,
-   "showing": true
-  },
-  {
-   "rank": 52,
+   "rank": 54,
    "name": "新劇場版 銀魂 -吉原大炎上-",
    "release": "2026-05-15",
    "theaters": 83,
    "total": 17833368,
    "c": 87,
    "d": 360,
-   "k": 65322,
-   "showing": true
+   "k": 65322
   },
   {
-   "rank": 53,
+   "rank": 55,
    "name": "天劫倒數 2：大遷徙",
    "release": "2026-01-09",
    "theaters": 86,
@@ -1914,7 +1702,7 @@
    "k": 68442
   },
   {
-   "rank": 54,
+   "rank": 56,
    "name": "STRAY KIDS: THE DOMINATE EXPERIENCE",
    "release": "2026-03-13",
    "theaters": 44,
@@ -1924,7 +1712,7 @@
    "k": 27172
   },
   {
-   "rank": 55,
+   "rank": 57,
    "name": "尋秦記",
    "release": "2026-01-03",
    "theaters": 81,
@@ -1934,7 +1722,7 @@
    "k": 64855
   },
   {
-   "rank": 56,
+   "rank": 58,
    "name": "關鍵公敵",
    "release": "2026-01-30",
    "theaters": 92,
@@ -1944,18 +1732,17 @@
    "k": 63123
   },
   {
-   "rank": 57,
+   "rank": 59,
    "name": "怎麼可能我家的祖先是你家的鬼",
    "release": "2026-09-10",
    "theaters": 91,
    "total": 16802686,
    "c": 8,
    "d": 322,
-   "k": 63426,
-   "showing": true
+   "k": 63426
   },
   {
-   "rank": 58,
+   "rank": 60,
    "name": "驚聲尖笑",
    "release": "2026-06-05",
    "theaters": 86,
@@ -1965,7 +1752,7 @@
    "k": 59630
   },
   {
-   "rank": 59,
+   "rank": 61,
    "name": "藍色監獄",
    "release": "2026-08-12",
    "theaters": 70,
@@ -1975,7 +1762,7 @@
    "k": 49180
   },
   {
-   "rank": 60,
+   "rank": 62,
    "name": "機動戰士鋼彈 閃光的哈薩威 喀耳刻的魔女",
    "release": "2026-03-19",
    "theaters": 56,
@@ -1985,7 +1772,7 @@
    "k": 42682
   },
   {
-   "rank": 61,
+   "rank": 63,
    "name": "快打旋風",
    "release": "2026-10-13",
    "theaters": 90,
@@ -1995,7 +1782,7 @@
    "k": 51468
   },
   {
-   "rank": 62,
+   "rank": 64,
    "name": "關於我轉生變成史萊姆這檔事 劇場版 蒼海之淚篇",
    "release": "2026-04-28",
    "theaters": 90,
@@ -2005,7 +1792,7 @@
    "k": 56131
   },
   {
-   "rank": 63,
+   "rank": 65,
    "name": "死亡賭局",
    "release": "2026-04-24",
    "theaters": 88,
@@ -2015,7 +1802,7 @@
    "k": 54436
   },
   {
-   "rank": 64,
+   "rank": 66,
    "name": "死亡之握：鬼牽手",
    "release": "2026-04-17",
    "theaters": 83,
@@ -2025,18 +1812,18 @@
    "k": 54178
   },
   {
-   "rank": 65,
+   "rank": 67,
    "name": "陰兒房：穿越陰深處",
    "release": "2026-08-19",
    "theaters": 88,
-   "total": 14089130,
+   "total": 14090555,
    "c": 131,
    "d": 283,
-   "k": 51006,
+   "k": 51025,
    "showing": true
   },
   {
-   "rank": 66,
+   "rank": 68,
    "name": "神奇數字馬戲團 最終章",
    "release": "2026-06-05",
    "theaters": 48,
@@ -2046,18 +1833,18 @@
    "k": 41750
   },
   {
-   "rank": 67,
+   "rank": 69,
    "name": "青春豬頭少年不會夢到親愛好朋友",
    "release": "2026-11-06",
    "theaters": 16,
-   "total": 13931697,
+   "total": 13995653,
    "c": 87,
    "d": 200,
-   "k": 41074,
+   "k": 41301,
    "showing": true
   },
   {
-   "rank": 68,
+   "rank": 70,
    "name": "逃出鯨吞",
    "release": "2026-10-15",
    "theaters": 88,
@@ -2067,7 +1854,7 @@
    "k": 46045
   },
   {
-   "rank": 69,
+   "rank": 71,
    "name": "太空超人",
    "release": "2026-05-27",
    "theaters": 92,
@@ -2077,18 +1864,18 @@
    "k": 48606
   },
   {
-   "rank": 70,
+   "rank": 72,
    "name": "致遙不可及彼方的你",
    "release": "2026-10-23",
    "theaters": 50,
-   "total": 13138680,
+   "total": 13142190,
    "c": 87,
    "d": 333,
-   "k": 47357,
+   "k": 47369,
    "showing": true
   },
   {
-   "rank": 71,
+   "rank": 73,
    "name": "真人快打 II",
    "release": "2026-05-06",
    "theaters": 91,
@@ -2098,18 +1885,28 @@
    "k": 44291
   },
   {
-   "rank": 72,
+   "rank": 74,
    "name": "宛如星辰的你",
    "release": "2026-10-16",
    "theaters": 71,
    "total": 12422376,
    "c": 87,
    "d": 360,
-   "k": 43388,
+   "k": 43388
+  },
+  {
+   "rank": 75,
+   "name": "袒裎相見",
+   "release": "2026-11-26",
+   "theaters": 27,
+   "total": 12243883,
+   "c": 131,
+   "d": 283,
+   "k": 38993,
    "showing": true
   },
   {
-   "rank": 73,
+   "rank": 76,
    "name": "火遮眼",
    "release": "2026-06-12",
    "theaters": 75,
@@ -2119,7 +1916,7 @@
    "k": 46441
   },
   {
-   "rank": 74,
+   "rank": 77,
    "name": "劇場版 「BanG Dream! Ave Mujica prima aurora」",
    "release": "2026-10-16",
    "theaters": 14,
@@ -2129,7 +1926,7 @@
    "k": 39326
   },
   {
-   "rank": 75,
+   "rank": 78,
    "name": "祭弒",
    "release": "2026-04-19",
    "theaters": 83,
@@ -2139,7 +1936,7 @@
    "k": 44043
   },
   {
-   "rank": 76,
+   "rank": 79,
    "name": "劇場版 我內心的糟糕念頭",
    "release": "2026-02-13",
    "theaters": 14,
@@ -2149,7 +1946,7 @@
    "k": 36929
   },
   {
-   "rank": 77,
+   "rank": 80,
    "name": "哈利波特：神秘的魔法石",
    "release": "2026-08-28",
    "theaters": 16,
@@ -2159,18 +1956,7 @@
    "k": 22609
   },
   {
-   "rank": 78,
-   "name": "袒裎相見",
-   "release": "2026-11-26",
-   "theaters": 27,
-   "total": 10681516,
-   "c": 131,
-   "d": 283,
-   "k": 33953,
-   "showing": true
-  },
-  {
-   "rank": 79,
+   "rank": 81,
    "name": "重返沉默之丘",
    "release": "2026-01-23",
    "theaters": 79,
@@ -2180,7 +1966,7 @@
    "k": 39646
   },
   {
-   "rank": 80,
+   "rank": 82,
    "name": "咆哮山莊",
    "release": "2026-02-13",
    "theaters": 83,
@@ -2190,7 +1976,7 @@
    "k": 36722
   },
   {
-   "rank": 81,
+   "rank": 83,
    "name": "腎上腺 母侵",
    "release": "2026-06-12",
    "theaters": 49,
@@ -2200,7 +1986,18 @@
    "k": 44581
   },
   {
-   "rank": 82,
+   "rank": 84,
+   "name": "劇場版 來自深淵: 覺醒的神祕",
+   "release": "2026-11-20",
+   "theaters": 54,
+   "total": 10145508,
+   "c": 87,
+   "d": 200,
+   "k": 34911,
+   "showing": true
+  },
+  {
+   "rank": 85,
    "name": "犯罪101",
    "release": "2026-02-26",
    "theaters": 91,
@@ -2210,7 +2007,7 @@
    "k": 37485
   },
   {
-   "rank": 83,
+   "rank": 86,
    "name": "驀然回首",
    "release": "2026-09-11",
    "theaters": 76,
@@ -2220,18 +2017,40 @@
    "k": 36787
   },
   {
-   "rank": 84,
-   "name": "劇場版 來自深淵: 覺醒的神祕",
-   "release": "2026-11-20",
-   "theaters": 54,
-   "total": 10002808,
+   "rank": 87,
+   "name": "庫洛魔法使 劇場版：被封印的卡片",
+   "release": "2026-11-27",
+   "theaters": 62,
+   "total": 10037602,
    "c": 87,
    "d": 200,
-   "k": 34412,
+   "k": 36459,
    "showing": true
   },
   {
-   "rank": 85,
+   "rank": 88,
+   "name": "晚窒息",
+   "release": "2026-11-08",
+   "theaters": 59,
+   "total": 9622656,
+   "c": 8,
+   "d": 114,
+   "k": 34798,
+   "showing": true
+  },
+  {
+   "rank": 89,
+   "name": "黑球",
+   "release": "2026-11-20",
+   "theaters": 34,
+   "total": 9521439,
+   "c": 158,
+   "d": 32,
+   "k": 30953,
+   "showing": true
+  },
+  {
+   "rank": 90,
    "name": "YORUSHIKA LIVE「盜作」",
    "release": "2026-10-09",
    "theaters": 11,
@@ -2241,18 +2060,7 @@
    "k": 19205
   },
   {
-   "rank": 86,
-   "name": "庫洛魔法使 劇場版：被封印的卡片",
-   "release": "2026-11-27",
-   "theaters": 62,
-   "total": 9290634,
-   "c": 87,
-   "d": 200,
-   "k": 33884,
-   "showing": true
-  },
-  {
-   "rank": 87,
+   "rank": 91,
    "name": "不存在的罪人",
    "release": "2026-10-08",
    "theaters": 90,
@@ -2262,7 +2070,7 @@
    "k": 33068
   },
   {
-   "rank": 88,
+   "rank": 92,
    "name": "殺木池：鬼水禁地",
    "release": "2026-04-24",
    "theaters": 65,
@@ -2272,18 +2080,18 @@
    "k": 33125
   },
   {
-   "rank": 89,
+   "rank": 93,
    "name": "讓子彈飛",
    "release": "2026-10-30",
    "theaters": 39,
-   "total": 9152835,
+   "total": 9155445,
    "c": 5,
    "d": 77,
-   "k": 33287,
+   "k": 33296,
    "showing": true
   },
   {
-   "rank": 90,
+   "rank": 94,
    "name": "飛吧！熊鷹",
    "release": "2026-04-09",
    "theaters": 50,
@@ -2293,7 +2101,7 @@
    "k": 36073
   },
   {
-   "rank": 91,
+   "rank": 95,
    "name": "墜2",
    "release": "2026-09-04",
    "theaters": 73,
@@ -2303,18 +2111,18 @@
    "k": 34281
   },
   {
-   "rank": 92,
+   "rank": 96,
    "name": "世紀初戀 楊麗花",
    "release": "2026-10-28",
    "theaters": 65,
-   "total": 8805805,
+   "total": 8858715,
    "c": 8,
    "d": 239,
-   "k": 37270,
+   "k": 37501,
    "showing": true
   },
   {
-   "rank": 93,
+   "rank": 97,
    "name": "屍變焚場",
    "release": "2026-07-08",
    "theaters": 81,
@@ -2324,18 +2132,7 @@
    "k": 32637
   },
   {
-   "rank": 94,
-   "name": "晚窒息",
-   "release": "2026-11-08",
-   "theaters": 59,
-   "total": 8572083,
-   "c": 8,
-   "d": 114,
-   "k": 31188,
-   "showing": true
-  },
-  {
-   "rank": 95,
+   "rank": 98,
    "name": "IU CONCERT : THE WINNING",
    "release": "2026-10-30",
    "theaters": 15,
@@ -2345,18 +2142,7 @@
    "k": 13009
   },
   {
-   "rank": 96,
-   "name": "黑球",
-   "release": "2026-11-20",
-   "theaters": 34,
-   "total": 8540670,
-   "c": 158,
-   "d": 32,
-   "k": 27505,
-   "showing": true
-  },
-  {
-   "rank": 97,
+   "rank": 99,
    "name": "日租家庭",
    "release": "2026-01-26",
    "theaters": 49,
@@ -2366,7 +2152,7 @@
    "k": 32588
   },
   {
-   "rank": 98,
+   "rank": 100,
    "name": "即刻狂飆",
    "release": "2026-10-30",
    "theaters": 75,
@@ -2376,7 +2162,7 @@
    "k": 33706
   },
   {
-   "rank": 99,
+   "rank": 101,
    "name": "綿羊偵探團",
    "release": "2026-05-08",
    "theaters": 75,
@@ -2386,7 +2172,7 @@
    "k": 31491
   },
   {
-   "rank": 100,
+   "rank": 102,
    "name": "捕風追影",
    "release": "2026-03-27",
    "theaters": 70,
@@ -2396,7 +2182,7 @@
    "k": 31245
   },
   {
-   "rank": 101,
+   "rank": 103,
    "name": "邪降：覺醒",
    "release": "2026-03-20",
    "theaters": 65,
@@ -2406,7 +2192,7 @@
    "k": 29469
   },
   {
-   "rank": 102,
+   "rank": 104,
    "name": "魯冰花（數位修復版）",
    "release": "2026-07-08",
    "theaters": 67,
@@ -2416,18 +2202,17 @@
    "k": 29827
   },
   {
-   "rank": 103,
+   "rank": 105,
    "name": "聖誕驚奇夜",
    "release": "2026-11-13",
    "theaters": 85,
    "total": 7518536,
    "c": 131,
    "d": 285,
-   "k": 27174,
-   "showing": true
+   "k": 27174
   },
   {
-   "rank": 104,
+   "rank": 106,
    "name": "名偵探柯南 引爆摩天樓 4K數位修復版",
    "release": "2026-05-03",
    "theaters": 50,
@@ -2437,7 +2222,7 @@
    "k": 28059
   },
   {
-   "rank": 105,
+   "rank": 107,
    "name": "PLAVE Asia Tour [Dash: Quantum Leap] Encore in Cinemas",
    "release": "2026-06-05",
    "theaters": 44,
@@ -2447,7 +2232,7 @@
    "k": 11526
   },
   {
-   "rank": 106,
+   "rank": 108,
    "name": "妳最後留下的歌",
    "release": "2026-06-05",
    "theaters": 50,
@@ -2457,7 +2242,7 @@
    "k": 25634
   },
   {
-   "rank": 107,
+   "rank": 109,
    "name": "弒婚遊戲：2度開局",
    "release": "2026-04-02",
    "theaters": 87,
@@ -2467,7 +2252,7 @@
    "k": 27560
   },
   {
-   "rank": 108,
+   "rank": 110,
    "name": "荒島囚救",
    "release": "2026-01-29",
    "theaters": 84,
@@ -2477,7 +2262,18 @@
    "k": 27485
   },
   {
-   "rank": 109,
+   "rank": 111,
+   "name": "門當父不對之親家駕到",
+   "release": "2026-11-27",
+   "theaters": 85,
+   "total": 6867547,
+   "c": 131,
+   "d": 285,
+   "k": 25578,
+   "showing": true
+  },
+  {
+   "rank": 112,
    "name": "秒速5公分 真人版",
    "release": "2026-02-06",
    "theaters": 82,
@@ -2487,29 +2283,18 @@
    "k": 24561
   },
   {
-   "rank": 110,
-   "name": "門當父不對之親家駕到",
-   "release": "2026-11-27",
-   "theaters": 85,
-   "total": 6770077,
-   "c": 131,
-   "d": 285,
-   "k": 25178,
-   "showing": true
-  },
-  {
-   "rank": 111,
+   "rank": 113,
    "name": "失樂園",
    "release": "2026-04-19",
    "theaters": 46,
-   "total": 6691732,
+   "total": 6701332,
    "c": 8,
    "d": 143,
-   "k": 26914,
+   "k": 26962,
    "showing": true
   },
   {
-   "rank": 112,
+   "rank": 114,
    "name": "夏日大作戰 全新4K修復版",
    "release": "2026-04-02",
    "theaters": 61,
@@ -2519,7 +2304,7 @@
    "k": 26697
   },
   {
-   "rank": 113,
+   "rank": 115,
    "name": "NO GOOD！歐吉桑",
    "release": "2026-04-10",
    "theaters": 61,
@@ -2529,7 +2314,7 @@
    "k": 26355
   },
   {
-   "rank": 114,
+   "rank": 116,
    "name": "驚聲尖叫 7",
    "release": "2026-02-26",
    "theaters": 84,
@@ -2539,7 +2324,7 @@
    "k": 23894
   },
   {
-   "rank": 115,
+   "rank": 117,
    "name": "巧虎電影　勇氣之歌 (國語版)",
    "release": "2026-02-06",
    "theaters": 19,
@@ -2549,7 +2334,7 @@
    "k": 25305
   },
   {
-   "rank": 116,
+   "rank": 118,
    "name": "IU CONCERT: THE GOLDEN HOUR",
    "release": "2026-10-23",
    "theaters": 15,
@@ -2559,7 +2344,7 @@
    "k": 11958
   },
   {
-   "rank": 117,
+   "rank": 119,
    "name": "實境誘捕",
    "release": "2026-09-24",
    "theaters": 62,
@@ -2569,7 +2354,7 @@
    "k": 24043
   },
   {
-   "rank": 118,
+   "rank": 120,
    "name": "消失的金鳳娜",
    "release": "2026-10-14",
    "theaters": 60,
@@ -2579,7 +2364,7 @@
    "k": 22454
   },
   {
-   "rank": 119,
+   "rank": 121,
    "name": "你能吃到媽媽煮的飯的次數，還剩365次",
    "release": "2026-05-08",
    "theaters": 57,
@@ -2589,7 +2374,7 @@
    "k": 21619
   },
   {
-   "rank": 120,
+   "rank": 122,
    "name": "28年毀滅倒數：人骨聖殿",
    "release": "2026-01-16",
    "theaters": 91,
@@ -2599,7 +2384,7 @@
    "k": 22516
   },
   {
-   "rank": 121,
+   "rank": 123,
    "name": "進擊的鼓手 4K重映",
    "release": "2026-10-16",
    "theaters": 29,
@@ -2609,7 +2394,7 @@
    "k": 17043
   },
   {
-   "rank": 122,
+   "rank": 124,
    "name": "深度安靜",
    "release": "2026-03-20",
    "theaters": 61,
@@ -2619,7 +2404,7 @@
    "k": 22318
   },
   {
-   "rank": 123,
+   "rank": 125,
    "name": "怪奇比莉－溫柔重擊巡迴演唱會 3D 電影",
    "release": "2026-05-08",
    "theaters": 32,
@@ -2629,18 +2414,17 @@
    "k": 9318
   },
   {
-   "rank": 124,
+   "rank": 126,
    "name": "樂園追放 心之共鳴",
    "release": "2026-11-19",
    "theaters": 55,
    "total": 5629138,
    "c": 87,
    "d": 333,
-   "k": 18146,
-   "showing": true
+   "k": 18146
   },
   {
-   "rank": 125,
+   "rank": 127,
    "name": "鬼上車",
    "release": "2026-06-18",
    "theaters": 74,
@@ -2650,18 +2434,18 @@
    "k": 20608
   },
   {
-   "rank": 126,
+   "rank": 128,
    "name": "誤闖遺忘島",
    "release": "2026-09-19",
    "theaters": 85,
-   "total": 5548564,
+   "total": 5557564,
    "c": 131,
    "d": 287,
-   "k": 21009,
+   "k": 21129,
    "showing": true
   },
   {
-   "rank": 127,
+   "rank": 129,
    "name": "情感的價值",
    "release": "2026-01-23",
    "theaters": 36,
@@ -2671,7 +2455,7 @@
    "k": 21002
   },
   {
-   "rank": 128,
+   "rank": 130,
    "name": "別離無恙",
    "release": "2026-05-15",
    "theaters": 64,
@@ -2681,7 +2465,7 @@
    "k": 20855
   },
   {
-   "rank": 129,
+   "rank": 131,
    "name": "劇場版 少女樂團吶喊吧【後篇】-嗨, 未來-",
    "release": "2026-01-24",
    "theaters": 16,
@@ -2691,7 +2475,7 @@
    "k": 19812
   },
   {
-   "rank": 130,
+   "rank": 132,
    "name": "寂地",
    "release": "2026-08-27",
    "theaters": 76,
@@ -2701,7 +2485,7 @@
    "k": 20370
   },
   {
-   "rank": 131,
+   "rank": 133,
    "name": "劇場版 少女樂團吶喊吧【前篇】-青春狂走曲-",
    "release": "2026-01-09",
    "theaters": 17,
@@ -2711,7 +2495,7 @@
    "k": 18511
   },
   {
-   "rank": 132,
+   "rank": 134,
    "name": "特種快遞",
    "release": "2026-09-24",
    "theaters": 71,
@@ -2721,7 +2505,7 @@
    "k": 20864
   },
   {
-   "rank": 133,
+   "rank": 135,
    "name": "超拖樂團之我要幹大事啦！",
    "release": "2026-08-14",
    "theaters": 22,
@@ -2731,7 +2515,7 @@
    "k": 19166
   },
   {
-   "rank": 134,
+   "rank": 136,
    "name": "72小時即刻救援",
    "release": "2026-03-13",
    "theaters": 75,
@@ -2741,7 +2525,7 @@
    "k": 21247
   },
   {
-   "rank": 135,
+   "rank": 137,
    "name": "ENHYPEN [WALK THE LINE SUMMER EDITION] IN CINEMAS",
    "release": "2026-03-05",
    "theaters": 24,
@@ -2751,7 +2535,7 @@
    "k": 8917
   },
   {
-   "rank": 136,
+   "rank": 138,
    "name": "金劫任務",
    "release": "2026-10-08",
    "theaters": 72,
@@ -2761,7 +2545,7 @@
    "k": 20326
   },
   {
-   "rank": 137,
+   "rank": 139,
    "name": "世外",
    "release": "2026-03-13",
    "theaters": 60,
@@ -2771,7 +2555,7 @@
    "k": 18256
   },
   {
-   "rank": 138,
+   "rank": 140,
    "name": "電影屁屁偵探：星星與月亮",
    "release": "2026-01-23",
    "theaters": 71,
@@ -2781,40 +2565,51 @@
    "k": 19197
   },
   {
-   "rank": 139,
+   "rank": 141,
    "name": "高年級實習生",
    "release": "2026-10-14",
    "theaters": 77,
-   "total": 4630893,
+   "total": 4634118,
    "c": 168,
    "d": 291,
-   "k": 17479,
-   "showing": true
-  },
-  {
-   "rank": 140,
-   "name": "Jim Queen：肌情四射",
-   "release": "2026-10-23",
-   "theaters": 35,
-   "total": 4613433,
-   "c": 96,
-   "d": 69,
-   "k": 16823,
-   "showing": true
-  },
-  {
-   "rank": 141,
-   "name": "劇場版《魔法科高中的劣等生 四葉繼承篇》",
-   "release": "2026-11-13",
-   "theaters": 15,
-   "total": 4328363,
-   "c": 87,
-   "d": 195,
-   "k": 15385,
+   "k": 17522,
    "showing": true
   },
   {
    "rank": 142,
+   "name": "Jim Queen：肌情四射",
+   "release": "2026-10-23",
+   "theaters": 36,
+   "total": 4625213,
+   "c": 96,
+   "d": 69,
+   "k": 16861,
+   "showing": true
+  },
+  {
+   "rank": 143,
+   "name": "戴帽子的貓",
+   "release": "2026-12-04",
+   "theaters": 81,
+   "total": 4594078,
+   "c": 131,
+   "d": 291,
+   "k": 17323,
+   "showing": true
+  },
+  {
+   "rank": 144,
+   "name": "劇場版《魔法科高中的劣等生 四葉繼承篇》",
+   "release": "2026-11-13",
+   "theaters": 15,
+   "total": 4347103,
+   "c": 87,
+   "d": 195,
+   "k": 15453,
+   "showing": true
+  },
+  {
+   "rank": 145,
    "name": "恨女的逆襲",
    "release": "2026-01-16",
    "theaters": 58,
@@ -2824,7 +2619,7 @@
    "k": 17165
   },
   {
-   "rank": 143,
+   "rank": 146,
    "name": "盜音天才",
    "release": "2026-05-06",
    "theaters": 57,
@@ -2834,7 +2629,7 @@
    "k": 16861
   },
   {
-   "rank": 144,
+   "rank": 147,
    "name": "機動戰士鋼彈 閃光的哈薩威",
    "release": "2026-03-06",
    "theaters": 28,
@@ -2844,7 +2639,7 @@
    "k": 11520
   },
   {
-   "rank": 145,
+   "rank": 148,
    "name": "偶像學園!X星光樂園 THE MOVIE -相遇的奇蹟-",
    "release": "2026-08-07",
    "theaters": 10,
@@ -2854,7 +2649,7 @@
    "k": 14410
   },
   {
-   "rank": 146,
+   "rank": 149,
    "name": "夜王",
    "release": "2026-03-13",
    "theaters": 70,
@@ -2864,7 +2659,7 @@
    "k": 15312
   },
   {
-   "rank": 147,
+   "rank": 150,
    "name": "超異能快感：魔法之書",
    "release": "2026-09-10",
    "theaters": 78,
@@ -2874,7 +2669,18 @@
    "k": 16133
   },
   {
-   "rank": 148,
+   "rank": 151,
+   "name": "角落小夥伴電影版：從天而降的雲之冒險",
+   "release": "2026-10-08",
+   "theaters": 79,
+   "total": 4015560,
+   "c": 87,
+   "d": 125,
+   "k": 16011,
+   "showing": true
+  },
+  {
+   "rank": 152,
    "name": "祈念之樹",
    "release": "2026-02-26",
    "theaters": 72,
@@ -2884,40 +2690,18 @@
    "k": 14964
   },
   {
-   "rank": 149,
-   "name": "戴帽子的貓",
-   "release": "2026-12-04",
-   "theaters": 81,
-   "total": 3989776,
-   "c": 131,
-   "d": 291,
-   "k": 15028,
-   "showing": true
-  },
-  {
-   "rank": 150,
-   "name": "角落小夥伴電影版：從天而降的雲之冒險",
-   "release": "2026-10-08",
-   "theaters": 79,
-   "total": 3982396,
-   "c": 87,
-   "d": 125,
-   "k": 15889,
-   "showing": true
-  },
-  {
-   "rank": 151,
+   "rank": 153,
    "name": "出賣影子的女人",
    "release": "2026-10-30",
    "theaters": 22,
-   "total": 3917325,
+   "total": 3923985,
    "c": 87,
    "d": 83,
-   "k": 17498,
+   "k": 17531,
    "showing": true
   },
   {
-   "rank": 152,
+   "rank": 154,
    "name": "遊戲人生ZERO",
    "release": "2026-10-30",
    "theaters": 7,
@@ -2927,7 +2711,7 @@
    "k": 5499
   },
   {
-   "rank": 153,
+   "rank": 155,
    "name": "為一切人，成為一切",
    "release": "2026-06-12",
    "theaters": 28,
@@ -2937,7 +2721,7 @@
    "k": 16065
   },
   {
-   "rank": 154,
+   "rank": 156,
    "name": "空之境界劇場版：第五章 矛盾螺旋",
    "release": "2026-02-13",
    "theaters": 35,
@@ -2947,7 +2731,7 @@
    "k": 15224
   },
   {
-   "rank": 155,
+   "rank": 157,
    "name": "LINKIN PARK：UNSHATTER",
    "release": "2026-09-30",
    "theaters": 28,
@@ -2957,7 +2741,7 @@
    "k": 5645
   },
   {
-   "rank": 156,
+   "rank": 158,
    "name": "哈姆奈特",
    "release": "2026-02-26",
    "theaters": 47,
@@ -2967,7 +2751,7 @@
    "k": 14653
   },
   {
-   "rank": 157,
+   "rank": 159,
    "name": "農曆三月二十三",
    "release": "2026-05-08",
    "theaters": 46,
@@ -2977,7 +2761,7 @@
    "k": 13782
   },
   {
-   "rank": 158,
+   "rank": 160,
    "name": "A KITE風箏",
    "release": "2026-04-10",
    "theaters": 18,
@@ -2987,7 +2771,18 @@
    "k": 12670
   },
   {
-   "rank": 159,
+   "rank": 161,
+   "name": "盧丹的惡魔",
+   "release": "2026-11-27",
+   "theaters": 7,
+   "total": 3463822,
+   "c": 131,
+   "d": 291,
+   "k": 13284,
+   "showing": true
+  },
+  {
+   "rank": 162,
    "name": "蠱降",
    "release": "2026-04-02",
    "theaters": 59,
@@ -2997,7 +2792,7 @@
    "k": 13401
   },
   {
-   "rank": 160,
+   "rank": 163,
    "name": "傳奇女伶 高菊花",
    "release": "2026-05-15",
    "theaters": 34,
@@ -3007,7 +2802,7 @@
    "k": 14559
   },
   {
-   "rank": 161,
+   "rank": 164,
    "name": "啵me之我的青春住了鬼",
    "release": "2026-01-23",
    "theaters": 81,
@@ -3017,7 +2812,18 @@
    "k": 13078
   },
   {
-   "rank": 162,
+   "rank": 165,
+   "name": "你與花火與約定",
+   "release": "2026-12-04",
+   "theaters": 61,
+   "total": 3316129,
+   "c": 87,
+   "d": 360,
+   "k": 12289,
+   "showing": true
+  },
+  {
+   "rank": 166,
    "name": "血鬼村",
    "release": "2026-08-07",
    "theaters": 48,
@@ -3027,18 +2833,7 @@
    "k": 11859
   },
   {
-   "rank": 163,
-   "name": "盧丹的惡魔",
-   "release": "2026-11-27",
-   "theaters": 7,
-   "total": 3289580,
-   "c": 131,
-   "d": 291,
-   "k": 12626,
-   "showing": true
-  },
-  {
-   "rank": 164,
+   "rank": 167,
    "name": "王命之徒",
    "release": "2026-02-26",
    "theaters": 63,
@@ -3048,7 +2843,7 @@
    "k": 12360
   },
   {
-   "rank": 165,
+   "rank": 168,
    "name": "你是不會當樹嗎",
    "release": "2026-04-15",
    "theaters": 23,
@@ -3058,7 +2853,7 @@
    "k": 11656
   },
   {
-   "rank": 166,
+   "rank": 169,
    "name": "劇場版 銀河特急 Milky☆Subway",
    "release": "2026-04-17",
    "theaters": 65,
@@ -3068,7 +2863,7 @@
    "k": 12984
   },
   {
-   "rank": 167,
+   "rank": 170,
    "name": "他們要殺你",
    "release": "2026-03-26",
    "theaters": 82,
@@ -3078,29 +2873,38 @@
    "k": 12340
   },
   {
-   "rank": 168,
+   "rank": 171,
+   "name": "我就是洛基",
+   "release": "2026-12-04",
+   "theaters": 57,
+   "total": 3194979,
+   "c": 131,
+   "d": 318,
+   "k": 12315,
+   "showing": true
+  },
+  {
+   "rank": 172,
    "name": "鬼聲泣0",
    "release": "2026-11-13",
    "theaters": 72,
    "total": 3155974,
    "c": 110,
    "d": 360,
-   "k": 11527,
-   "showing": true
+   "k": 11527
   },
   {
-   "rank": 169,
+   "rank": 173,
    "name": "沙丘：第二部(重映版)",
    "release": "2026-11-13",
    "theaters": 39,
    "total": 3142722,
    "c": 131,
    "d": 291,
-   "k": 7438,
-   "showing": true
+   "k": 7438
   },
   {
-   "rank": 170,
+   "rank": 174,
    "name": "我未許願先吹蠟燭",
    "release": "2026-08-14",
    "theaters": 67,
@@ -3110,40 +2914,28 @@
    "k": 11030
   },
   {
-   "rank": 171,
-   "name": "你與花火與約定",
+   "rank": 175,
+   "name": "暴戾夜2",
    "release": "2026-12-04",
-   "theaters": 61,
-   "total": 3091006,
-   "c": 87,
-   "d": 360,
-   "k": 11426,
+   "theaters": 82,
+   "total": 3085957,
+   "c": 131,
+   "d": 287,
+   "k": 11715,
    "showing": true
   },
   {
-   "rank": 172,
+   "rank": 176,
    "name": "搶銀行先修班",
    "release": "2026-11-13",
    "theaters": 86,
    "total": 3064742,
    "c": 131,
    "d": 283,
-   "k": 11837,
-   "showing": true
+   "k": 11837
   },
   {
-   "rank": 173,
-   "name": "暴戾夜2",
-   "release": "2026-12-04",
-   "theaters": 82,
-   "total": 3041563,
-   "c": 131,
-   "d": 287,
-   "k": 11543,
-   "showing": true
-  },
-  {
-   "rank": 174,
+   "rank": 177,
    "name": "0時盜數",
    "release": "2026-04-14",
    "theaters": 74,
@@ -3153,7 +2945,18 @@
    "k": 12188
   },
   {
-   "rank": 175,
+   "rank": 178,
+   "name": "重返巔峰北壁",
+   "release": "2026-10-15",
+   "theaters": 44,
+   "total": 3015382,
+   "c": 8,
+   "d": 239,
+   "k": 11974,
+   "showing": true
+  },
+  {
+   "rank": 179,
    "name": "科學新娘！",
    "release": "2026-03-04",
    "theaters": 68,
@@ -3163,18 +2966,7 @@
    "k": 10334
   },
   {
-   "rank": 176,
-   "name": "重返巔峰北壁",
-   "release": "2026-10-15",
-   "theaters": 44,
-   "total": 2929416,
-   "c": 8,
-   "d": 239,
-   "k": 11633,
-   "showing": true
-  },
-  {
-   "rank": 177,
+   "rank": 180,
    "name": "復活男",
    "release": "2026-10-01",
    "theaters": 48,
@@ -3184,18 +2976,7 @@
    "k": 11306
   },
   {
-   "rank": 178,
-   "name": "我就是洛基",
-   "release": "2026-12-04",
-   "theaters": 57,
-   "total": 2898305,
-   "c": 131,
-   "d": 318,
-   "k": 11173,
-   "showing": true
-  },
-  {
-   "rank": 179,
+   "rank": 181,
    "name": "航海王劇場版：紅髮歌姬",
    "release": "2026-07-17",
    "theaters": 25,
@@ -3205,7 +2986,7 @@
    "k": 8951
   },
   {
-   "rank": 180,
+   "rank": 182,
    "name": "全境屍控",
    "release": "2026-03-06",
    "theaters": 50,
@@ -3215,7 +2996,7 @@
    "k": 11391
   },
   {
-   "rank": 181,
+   "rank": 183,
    "name": "空之境界劇場版：第七章 殺人考察(後)",
    "release": "2026-04-24",
    "theaters": 36,
@@ -3225,7 +3006,7 @@
    "k": 11835
   },
   {
-   "rank": 182,
+   "rank": 184,
    "name": "開棺2：家族詛咒",
    "release": "2026-05-08",
    "theaters": 49,
@@ -3235,7 +3016,7 @@
    "k": 10298
   },
   {
-   "rank": 183,
+   "rank": 185,
    "name": "攻殼機動隊(1995) 4K 數位修復版",
    "release": "2026-08-28",
    "theaters": 21,
@@ -3245,18 +3026,18 @@
    "k": 10140
   },
   {
-   "rank": 184,
+   "rank": 186,
    "name": "蕭邦！蕭邦！",
    "release": "2026-10-23",
    "theaters": 16,
-   "total": 2728951,
+   "total": 2746431,
    "c": 109,
    "d": 205,
-   "k": 11191,
+   "k": 11255,
    "showing": true
   },
   {
-   "rank": 185,
+   "rank": 187,
    "name": "空之境界劇場版：第四章 伽藍之洞",
    "release": "2026-01-30",
    "theaters": 35,
@@ -3266,7 +3047,7 @@
    "k": 10212
   },
   {
-   "rank": 186,
+   "rank": 188,
    "name": "鬼入獄",
    "release": "2026-06-10",
    "theaters": 53,
@@ -3276,7 +3057,7 @@
    "k": 9764
   },
   {
-   "rank": 187,
+   "rank": 189,
    "name": "秒速5公分 導演特別映像版",
    "release": "2026-03-27",
    "theaters": 62,
@@ -3286,7 +3067,7 @@
    "k": 10967
   },
   {
-   "rank": 188,
+   "rank": 190,
    "name": "愛在每一天",
    "release": "2026-04-19",
    "theaters": 22,
@@ -3296,7 +3077,7 @@
    "k": 9418
   },
   {
-   "rank": 189,
+   "rank": 191,
    "name": "鬼靈居",
    "release": "2026-01-30",
    "theaters": 50,
@@ -3306,18 +3087,17 @@
    "k": 9717
   },
   {
-   "rank": 190,
+   "rank": 192,
    "name": "沙丘(重映版)",
    "release": "2026-11-13",
    "theaters": 39,
    "total": 2620534,
    "c": 131,
    "d": 291,
-   "k": 6671,
-   "showing": true
+   "k": 6671
   },
   {
-   "rank": 191,
+   "rank": 193,
    "name": "鏈鋸人 總集篇 前篇+鏈鋸人 總集篇 後篇",
    "release": "2026-03-20",
    "theaters": 13,
@@ -3327,18 +3107,18 @@
    "k": 6343
   },
   {
-   "rank": 192,
+   "rank": 194,
    "name": "終戰那一天",
    "release": "2026-08-14",
    "theaters": 24,
-   "total": 2525554,
+   "total": 2551544,
    "c": 8,
    "d": 239,
-   "k": 10773,
+   "k": 10886,
    "showing": true
   },
   {
-   "rank": 193,
+   "rank": 195,
    "name": "ATEEZ : LIGHT THE WAY IN CINEMAS",
    "release": "2026-08-06",
    "theaters": 17,
@@ -3348,7 +3128,7 @@
    "k": 4794
   },
   {
-   "rank": 194,
+   "rank": 196,
    "name": "大仙尪仔",
    "release": "2026-09-11",
    "theaters": 57,
@@ -3358,7 +3138,18 @@
    "k": 10292
   },
   {
-   "rank": 195,
+   "rank": 197,
+   "name": "暴雪",
+   "release": "2026-12-11",
+   "theaters": 51,
+   "total": 2487374,
+   "c": 168,
+   "d": 369,
+   "k": 9653,
+   "showing": true
+  },
+  {
+   "rank": 198,
    "name": "魔法少女小圓劇場版 [新篇] 叛逆的物語+五分鐘開頭影像",
    "release": "2026-08-21",
    "theaters": 11,
@@ -3368,18 +3159,17 @@
    "k": 8858
   },
   {
-   "rank": 196,
+   "rank": 199,
    "name": "開放性邀請",
    "release": "2026-08-23",
    "theaters": 34,
    "total": 2475883,
    "c": 131,
    "d": 32,
-   "k": 9421,
-   "showing": true
+   "k": 9421
   },
   {
-   "rank": 197,
+   "rank": 200,
    "name": "跳躍吧！時空少女 全新4K修復版",
    "release": "2026-02-26",
    "theaters": 50,
@@ -3387,36 +3177,6 @@
    "c": 87,
    "d": 360,
    "k": 9214
-  },
-  {
-   "rank": 198,
-   "name": "豪門殺人指南",
-   "release": "2026-02-26",
-   "theaters": 65,
-   "total": 2457302,
-   "c": 131,
-   "d": 318,
-   "k": 9862
-  },
-  {
-   "rank": 199,
-   "name": "攻殼機動隊 2026",
-   "release": "2026-06-27",
-   "theaters": 61,
-   "total": 2428595,
-   "c": 87,
-   "d": 403,
-   "k": 9662
-  },
-  {
-   "rank": 200,
-   "name": "Moto極速傳奇",
-   "release": "2026-05-08",
-   "theaters": 34,
-   "total": 2416559,
-   "c": 158,
-   "d": 69,
-   "k": 9373
   }
  ],
  "years": {
@@ -3436,14 +3196,25 @@
     "name": "奧德賽",
     "release": "2026-07-16",
     "theaters": 94,
-    "total": 458836396,
+    "total": 458879671,
     "c": 131,
     "d": 287,
-    "k": 1301606,
+    "k": 1302006,
     "showing": true
    },
    {
     "rank": 3,
+    "name": "復仇者聯盟：末日崛起",
+    "release": "2026-12-15",
+    "theaters": 88,
+    "total": 298004982,
+    "c": 131,
+    "d": 87,
+    "k": 937000,
+    "showing": true
+   },
+   {
+    "rank": 4,
     "name": "超級瑪利歐銀河電影版",
     "release": "2026-04-01",
     "theaters": 96,
@@ -3453,7 +3224,7 @@
     "k": 1001915
    },
    {
-    "rank": 4,
+    "rank": 5,
     "name": "狸想世界",
     "release": "2026-03-18",
     "theaters": 92,
@@ -3463,7 +3234,7 @@
     "k": 1023532
    },
    {
-    "rank": 5,
+    "rank": 6,
     "name": "玩具總動員5",
     "release": "2026-06-17",
     "theaters": 92,
@@ -3473,7 +3244,7 @@
     "k": 1007456
    },
    {
-    "rank": 6,
+    "rank": 7,
     "name": "穿著Prada的惡魔2",
     "release": "2026-04-29",
     "theaters": 93,
@@ -3483,7 +3254,7 @@
     "k": 839721
    },
    {
-    "rank": 7,
+    "rank": 8,
     "name": "屍速禁區",
     "release": "2026-05-22",
     "theaters": 84,
@@ -3493,7 +3264,7 @@
     "k": 813623
    },
    {
-    "rank": 8,
+    "rank": 9,
     "name": "名偵探柯南 高速公路的墮天使",
     "release": "2026-06-24",
     "theaters": 88,
@@ -3503,18 +3274,18 @@
     "k": 720150
    },
    {
-    "rank": 9,
+    "rank": 10,
     "name": "劇場版 吉伊卡哇 人魚島的秘密",
     "release": "2026-07-25",
     "theaters": 88,
-    "total": 175663268,
+    "total": 175677555,
     "c": 87,
     "d": 333,
-    "k": 627424,
+    "k": 627480,
     "showing": true
    },
    {
-    "rank": 10,
+    "rank": 11,
     "name": "極限返航",
     "release": "2026-03-18",
     "theaters": 94,
@@ -3524,39 +3295,50 @@
     "k": 520199
    },
    {
-    "rank": 11,
+    "rank": 12,
     "name": "惡靈古堡：爆發夜",
     "release": "2026-09-17",
     "theaters": 91,
     "total": 157900100,
     "c": 131,
     "d": 283,
-    "k": 517337,
-    "showing": true
-   },
-   {
-    "rank": 12,
-    "name": "愛你致死不渝",
-    "release": "2026-08-07",
-    "theaters": 81,
-    "total": 145357011,
-    "c": 131,
-    "d": 287,
-    "k": 502738
+    "k": 517337
    },
    {
     "rank": 13,
-    "name": "哥吉拉-0.0",
-    "release": "2026-11-02",
+    "name": "愛你致死不渝",
+    "release": "2026-08-07",
     "theaters": 82,
-    "total": 124496414,
-    "c": 87,
-    "d": 124,
-    "k": 386810,
+    "total": 145369536,
+    "c": 131,
+    "d": 287,
+    "k": 502905,
     "showing": true
    },
    {
     "rank": 14,
+    "name": "哥吉拉-0.0",
+    "release": "2026-11-02",
+    "theaters": 82,
+    "total": 126510221,
+    "c": 87,
+    "d": 124,
+    "k": 394412,
+    "showing": true
+   },
+   {
+    "rank": 15,
+    "name": "沙丘：第三部",
+    "release": "2026-12-15",
+    "theaters": 90,
+    "total": 108230876,
+    "c": 131,
+    "d": 291,
+    "k": 302836,
+    "showing": true
+   },
+   {
+    "rank": 16,
     "name": "麥可傑克森",
     "release": "2026-04-22",
     "theaters": 88,
@@ -3566,7 +3348,7 @@
     "k": 352686
    },
    {
-    "rank": 15,
+    "rank": 17,
     "name": "小小兵&大怪獸",
     "release": "2026-06-30",
     "theaters": 92,
@@ -3576,7 +3358,7 @@
     "k": 385582
    },
    {
-    "rank": 16,
+    "rank": 18,
     "name": "冠軍之路",
     "release": "2026-01-01",
     "theaters": 96,
@@ -3586,29 +3368,29 @@
     "k": 361797
    },
    {
-    "rank": 17,
-    "name": "網紅老爸",
-    "release": "2026-08-27",
-    "theaters": 94,
-    "total": 91354737,
-    "c": 8,
-    "d": 125,
-    "k": 336730,
-    "showing": true
-   },
-   {
-    "rank": 18,
+    "rank": 19,
     "name": "飢餓遊戲：黎明收割",
     "release": "2026-11-20",
     "theaters": 82,
-    "total": 86600246,
+    "total": 91520466,
     "c": 131,
     "d": 360,
-    "k": 270782,
+    "k": 286686,
     "showing": true
    },
    {
-    "rank": 19,
+    "rank": 20,
+    "name": "網紅老爸",
+    "release": "2026-08-27",
+    "theaters": 94,
+    "total": 91375672,
+    "c": 8,
+    "d": 125,
+    "k": 336984,
+    "showing": true
+   },
+   {
+    "rank": 21,
     "name": "雙囍",
     "release": "2026-02-17",
     "theaters": 97,
@@ -3618,7 +3400,7 @@
     "k": 315984
    },
    {
-    "rank": 20,
+    "rank": 22,
     "name": "後室",
     "release": "2026-05-25",
     "theaters": 89,
@@ -3628,7 +3410,7 @@
     "k": 293537
    },
    {
-    "rank": 21,
+    "rank": 23,
     "name": "粽邪 4：坤蒂拉娜",
     "release": "2026-08-27",
     "theaters": 90,
@@ -3638,18 +3420,29 @@
     "k": 302252
    },
    {
-    "rank": 22,
-    "name": "電影蠟筆小新：奇奇怪怪！我的妖怪假期",
-    "release": "2026-08-07",
-    "theaters": 83,
-    "total": 57266916,
-    "c": 87,
-    "d": 360,
-    "k": 213531,
+    "rank": 24,
+    "name": "高寮大劫",
+    "release": "2026-12-04",
+    "theaters": 90,
+    "total": 59929477,
+    "c": 8,
+    "d": 322,
+    "k": 217894,
     "showing": true
    },
    {
-    "rank": 23,
+    "rank": 25,
+    "name": "電影蠟筆小新：奇奇怪怪！我的妖怪假期",
+    "release": "2026-08-07",
+    "theaters": 83,
+    "total": 57298567,
+    "c": 87,
+    "d": 360,
+    "k": 213638,
+    "showing": true
+   },
+   {
+    "rank": 26,
     "name": "揭密日",
     "release": "2026-06-09",
     "theaters": 91,
@@ -3659,29 +3452,28 @@
     "k": 194735
    },
    {
-    "rank": 24,
-    "name": "高寮大劫",
-    "release": "2026-12-04",
-    "theaters": 90,
-    "total": 53166132,
-    "c": 8,
-    "d": 322,
-    "k": 192802,
-    "showing": true
-   },
-   {
-    "rank": 25,
+    "rank": 27,
     "name": "泥面人",
     "release": "2026-10-21",
     "theaters": 89,
     "total": 50939653,
     "c": 131,
     "d": 291,
-    "k": 171612,
+    "k": 171612
+   },
+   {
+    "rank": 28,
+    "name": "催眠麥克風",
+    "release": "2026-04-25",
+    "theaters": 13,
+    "total": 50378391,
+    "c": 87,
+    "d": 393,
+    "k": 102624,
     "showing": true
    },
    {
-    "rank": 26,
+    "rank": 29,
     "name": "橡樹街末日",
     "release": "2026-08-12",
     "theaters": 92,
@@ -3691,29 +3483,18 @@
     "k": 169211
    },
    {
-    "rank": 27,
-    "name": "催眠麥克風",
-    "release": "2026-04-25",
-    "theaters": 13,
-    "total": 49706391,
-    "c": 87,
-    "d": 393,
-    "k": 101224,
-    "showing": true
-   },
-   {
-    "rank": 28,
+    "rank": 30,
     "name": "名偵探柯南 第30號殺人事件",
     "release": "2026-11-06",
     "theaters": 88,
-    "total": 48599722,
+    "total": 49771369,
     "c": 87,
     "d": 195,
-    "k": 176917,
+    "k": 181041,
     "showing": true
    },
    {
-    "rank": 29,
+    "rank": 31,
     "name": "功夫",
     "release": "2026-02-13",
     "theaters": 98,
@@ -3723,29 +3504,28 @@
     "k": 161629
    },
    {
-    "rank": 30,
+    "rank": 32,
     "name": "野獸之心",
     "release": "2026-09-17",
     "theaters": 91,
-    "total": 45425059,
+    "total": 45488059,
     "c": 131,
     "d": 285,
-    "k": 165342,
+    "k": 165612,
     "showing": true
    },
    {
-    "rank": 31,
+    "rank": 33,
     "name": "汪汪隊立大功：恐龍大電影",
     "release": "2026-08-14",
     "theaters": 89,
     "total": 41499669,
     "c": 131,
     "d": 285,
-    "k": 157460,
-    "showing": true
+    "k": 157460
    },
    {
-    "rank": 32,
+    "rank": 34,
     "name": "電影哆啦A夢：新．大雄的海底鬼岩城",
     "release": "2026-07-08",
     "theaters": 83,
@@ -3755,7 +3535,7 @@
     "k": 155529
    },
    {
-    "rank": 33,
+    "rank": 35,
     "name": "海洋奇緣 (真人版)",
     "release": "2026-07-08",
     "theaters": 91,
@@ -3765,7 +3545,7 @@
     "k": 139730
    },
    {
-    "rank": 34,
+    "rank": 36,
     "name": "抓馬戀人",
     "release": "2026-04-02",
     "theaters": 75,
@@ -3775,7 +3555,7 @@
     "k": 130333
    },
    {
-    "rank": 35,
+    "rank": 37,
     "name": "寒戰1994",
     "release": "2026-05-01",
     "theaters": 89,
@@ -3785,7 +3565,7 @@
     "k": 127495
    },
    {
-    "rank": 36,
+    "rank": 38,
     "name": "李克寧 墓乃伊",
     "release": "2026-04-15",
     "theaters": 86,
@@ -3795,7 +3575,7 @@
     "k": 111455
    },
    {
-    "rank": 37,
+    "rank": 39,
     "name": "劇場版「暗殺教室」：我們的時光",
     "release": "2026-03-27",
     "theaters": 72,
@@ -3805,7 +3585,7 @@
     "k": 110829
    },
    {
-    "rank": 38,
+    "rank": 40,
     "name": "復仇者聯盟：終局之戰 加碼重映",
     "release": "2026-09-24",
     "theaters": 83,
@@ -3815,7 +3595,7 @@
     "k": 84962
    },
    {
-    "rank": 39,
+    "rank": 41,
     "name": "曼達洛人與古古",
     "release": "2026-05-20",
     "theaters": 90,
@@ -3825,18 +3605,17 @@
     "k": 100086
    },
    {
-    "rank": 40,
+    "rank": 42,
     "name": "另一個媽咪",
     "release": "2026-10-08",
     "theaters": 83,
     "total": 31283086,
     "c": 131,
     "d": 287,
-    "k": 107805,
-    "showing": true
+    "k": 107805
    },
    {
-    "rank": 41,
+    "rank": 43,
     "name": "劇場版 魔法少女小圓〈瓦爾普吉斯的迴天〉",
     "release": "2026-09-04",
     "theaters": 51,
@@ -3846,7 +3625,7 @@
     "k": 94881
    },
    {
-    "rank": 42,
+    "rank": 44,
     "name": "玩命航線",
     "release": "2026-08-19",
     "theaters": 81,
@@ -3856,7 +3635,7 @@
     "k": 115910
    },
    {
-    "rank": 43,
+    "rank": 45,
     "name": "山羊巔峰",
     "release": "2026-02-13",
     "theaters": 87,
@@ -3866,7 +3645,7 @@
     "k": 111895
    },
    {
-    "rank": 44,
+    "rank": 46,
     "name": "天眼浩劫",
     "release": "2026-02-06",
     "theaters": 86,
@@ -3876,29 +3655,28 @@
     "k": 108487
    },
    {
-    "rank": 45,
+    "rank": 47,
     "name": "希望：末日血戰",
     "release": "2026-09-04",
     "theaters": 95,
-    "total": 27208621,
+    "total": 27213796,
     "c": 168,
     "d": 369,
-    "k": 86291,
+    "k": 86360,
     "showing": true
    },
    {
-    "rank": 46,
+    "rank": 48,
     "name": "ONE OK ROCK DETOX JAPAN TOUR 2025 AT NISSAN STADIUM IN CINEMAS",
     "release": "2026-04-17",
     "theaters": 33,
     "total": 24851404,
     "c": 168,
     "d": 265,
-    "k": 37392,
-    "showing": true
+    "k": 37392
    },
    {
-    "rank": 47,
+    "rank": 49,
     "name": "神木之島",
     "release": "2026-05-08",
     "theaters": 50,
@@ -3908,29 +3686,39 @@
     "k": 90286
    },
    {
-    "rank": 48,
+    "rank": 50,
     "name": "超人再起",
     "release": "2026-05-08",
     "theaters": 81,
-    "total": 21470395,
+    "total": 21468195,
     "c": 8,
     "d": 239,
-    "k": 90893,
-    "showing": true
+    "k": 90863
    },
    {
-    "rank": 49,
+    "rank": 51,
     "name": "挖掘者",
     "release": "2026-10-01",
     "theaters": 92,
-    "total": 21262521,
+    "total": 21273096,
     "c": 131,
     "d": 291,
-    "k": 72700,
+    "k": 72841,
     "showing": true
    },
    {
-    "rank": 50,
+    "rank": 52,
+    "name": "歡迎光臨魔法秘境",
+    "release": "2026-11-26",
+    "theaters": 88,
+    "total": 20982401,
+    "c": 131,
+    "d": 87,
+    "k": 77589,
+    "showing": true
+   },
+   {
+    "rank": 53,
     "name": "超少女",
     "release": "2026-06-23",
     "theaters": 92,
@@ -3940,29 +3728,17 @@
     "k": 67089
    },
    {
-    "rank": 51,
-    "name": "歡迎光臨魔法秘境",
-    "release": "2026-11-26",
-    "theaters": 88,
-    "total": 19077874,
-    "c": 131,
-    "d": 87,
-    "k": 70332,
-    "showing": true
-   },
-   {
-    "rank": 52,
+    "rank": 54,
     "name": "新劇場版 銀魂 -吉原大炎上-",
     "release": "2026-05-15",
     "theaters": 83,
     "total": 17833368,
     "c": 87,
     "d": 360,
-    "k": 65322,
-    "showing": true
+    "k": 65322
    },
    {
-    "rank": 53,
+    "rank": 55,
     "name": "天劫倒數 2：大遷徙",
     "release": "2026-01-09",
     "theaters": 86,
@@ -3972,7 +3748,7 @@
     "k": 68442
    },
    {
-    "rank": 54,
+    "rank": 56,
     "name": "STRAY KIDS: THE DOMINATE EXPERIENCE",
     "release": "2026-03-13",
     "theaters": 44,
@@ -3982,7 +3758,7 @@
     "k": 27172
    },
    {
-    "rank": 55,
+    "rank": 57,
     "name": "尋秦記",
     "release": "2026-01-03",
     "theaters": 81,
@@ -3992,7 +3768,7 @@
     "k": 64855
    },
    {
-    "rank": 56,
+    "rank": 58,
     "name": "關鍵公敵",
     "release": "2026-01-30",
     "theaters": 92,
@@ -4002,18 +3778,17 @@
     "k": 63123
    },
    {
-    "rank": 57,
+    "rank": 59,
     "name": "怎麼可能我家的祖先是你家的鬼",
     "release": "2026-09-10",
     "theaters": 91,
     "total": 16802686,
     "c": 8,
     "d": 322,
-    "k": 63426,
-    "showing": true
+    "k": 63426
    },
    {
-    "rank": 58,
+    "rank": 60,
     "name": "驚聲尖笑",
     "release": "2026-06-05",
     "theaters": 86,
@@ -4023,7 +3798,7 @@
     "k": 59630
    },
    {
-    "rank": 59,
+    "rank": 61,
     "name": "藍色監獄",
     "release": "2026-08-12",
     "theaters": 70,
@@ -4033,7 +3808,7 @@
     "k": 49180
    },
    {
-    "rank": 60,
+    "rank": 62,
     "name": "機動戰士鋼彈 閃光的哈薩威 喀耳刻的魔女",
     "release": "2026-03-19",
     "theaters": 56,
@@ -4043,7 +3818,7 @@
     "k": 42682
    },
    {
-    "rank": 61,
+    "rank": 63,
     "name": "快打旋風",
     "release": "2026-10-13",
     "theaters": 90,
@@ -4053,7 +3828,7 @@
     "k": 51468
    },
    {
-    "rank": 62,
+    "rank": 64,
     "name": "關於我轉生變成史萊姆這檔事 劇場版 蒼海之淚篇",
     "release": "2026-04-28",
     "theaters": 90,
@@ -4063,7 +3838,7 @@
     "k": 56131
    },
    {
-    "rank": 63,
+    "rank": 65,
     "name": "死亡賭局",
     "release": "2026-04-24",
     "theaters": 88,
@@ -4073,7 +3848,7 @@
     "k": 54436
    },
    {
-    "rank": 64,
+    "rank": 66,
     "name": "死亡之握：鬼牽手",
     "release": "2026-04-17",
     "theaters": 83,
@@ -4083,18 +3858,18 @@
     "k": 54178
    },
    {
-    "rank": 65,
+    "rank": 67,
     "name": "陰兒房：穿越陰深處",
     "release": "2026-08-19",
     "theaters": 88,
-    "total": 14089130,
+    "total": 14090555,
     "c": 131,
     "d": 283,
-    "k": 51006,
+    "k": 51025,
     "showing": true
    },
    {
-    "rank": 66,
+    "rank": 68,
     "name": "神奇數字馬戲團 最終章",
     "release": "2026-06-05",
     "theaters": 48,
@@ -4104,18 +3879,18 @@
     "k": 41750
    },
    {
-    "rank": 67,
+    "rank": 69,
     "name": "青春豬頭少年不會夢到親愛好朋友",
     "release": "2026-11-06",
     "theaters": 16,
-    "total": 13931697,
+    "total": 13995653,
     "c": 87,
     "d": 200,
-    "k": 41074,
+    "k": 41301,
     "showing": true
    },
    {
-    "rank": 68,
+    "rank": 70,
     "name": "逃出鯨吞",
     "release": "2026-10-15",
     "theaters": 88,
@@ -4125,7 +3900,7 @@
     "k": 46045
    },
    {
-    "rank": 69,
+    "rank": 71,
     "name": "太空超人",
     "release": "2026-05-27",
     "theaters": 92,
@@ -4135,18 +3910,18 @@
     "k": 48606
    },
    {
-    "rank": 70,
+    "rank": 72,
     "name": "致遙不可及彼方的你",
     "release": "2026-10-23",
     "theaters": 50,
-    "total": 13138680,
+    "total": 13142190,
     "c": 87,
     "d": 333,
-    "k": 47357,
+    "k": 47369,
     "showing": true
    },
    {
-    "rank": 71,
+    "rank": 73,
     "name": "真人快打 II",
     "release": "2026-05-06",
     "theaters": 91,
@@ -4156,18 +3931,28 @@
     "k": 44291
    },
    {
-    "rank": 72,
+    "rank": 74,
     "name": "宛如星辰的你",
     "release": "2026-10-16",
     "theaters": 71,
     "total": 12422376,
     "c": 87,
     "d": 360,
-    "k": 43388,
+    "k": 43388
+   },
+   {
+    "rank": 75,
+    "name": "袒裎相見",
+    "release": "2026-11-26",
+    "theaters": 27,
+    "total": 12243883,
+    "c": 131,
+    "d": 283,
+    "k": 38993,
     "showing": true
    },
    {
-    "rank": 73,
+    "rank": 76,
     "name": "火遮眼",
     "release": "2026-06-12",
     "theaters": 75,
@@ -4177,7 +3962,7 @@
     "k": 46441
    },
    {
-    "rank": 74,
+    "rank": 77,
     "name": "劇場版 「BanG Dream! Ave Mujica prima aurora」",
     "release": "2026-10-16",
     "theaters": 14,
@@ -4187,7 +3972,7 @@
     "k": 39326
    },
    {
-    "rank": 75,
+    "rank": 78,
     "name": "祭弒",
     "release": "2026-04-19",
     "theaters": 83,
@@ -4197,7 +3982,7 @@
     "k": 44043
    },
    {
-    "rank": 76,
+    "rank": 79,
     "name": "劇場版 我內心的糟糕念頭",
     "release": "2026-02-13",
     "theaters": 14,
@@ -4207,7 +3992,7 @@
     "k": 36929
    },
    {
-    "rank": 77,
+    "rank": 80,
     "name": "哈利波特：神秘的魔法石",
     "release": "2026-08-28",
     "theaters": 16,
@@ -4217,18 +4002,7 @@
     "k": 22609
    },
    {
-    "rank": 78,
-    "name": "袒裎相見",
-    "release": "2026-11-26",
-    "theaters": 27,
-    "total": 10681516,
-    "c": 131,
-    "d": 283,
-    "k": 33953,
-    "showing": true
-   },
-   {
-    "rank": 79,
+    "rank": 81,
     "name": "重返沉默之丘",
     "release": "2026-01-23",
     "theaters": 79,
@@ -4238,7 +4012,7 @@
     "k": 39646
    },
    {
-    "rank": 80,
+    "rank": 82,
     "name": "咆哮山莊",
     "release": "2026-02-13",
     "theaters": 83,
@@ -4248,7 +4022,7 @@
     "k": 36722
    },
    {
-    "rank": 81,
+    "rank": 83,
     "name": "腎上腺 母侵",
     "release": "2026-06-12",
     "theaters": 49,
@@ -4258,7 +4032,18 @@
     "k": 44581
    },
    {
-    "rank": 82,
+    "rank": 84,
+    "name": "劇場版 來自深淵: 覺醒的神祕",
+    "release": "2026-11-20",
+    "theaters": 54,
+    "total": 10145508,
+    "c": 87,
+    "d": 200,
+    "k": 34911,
+    "showing": true
+   },
+   {
+    "rank": 85,
     "name": "犯罪101",
     "release": "2026-02-26",
     "theaters": 91,
@@ -4268,7 +4053,7 @@
     "k": 37485
    },
    {
-    "rank": 83,
+    "rank": 86,
     "name": "驀然回首",
     "release": "2026-09-11",
     "theaters": 76,
@@ -4278,18 +4063,40 @@
     "k": 36787
    },
    {
-    "rank": 84,
-    "name": "劇場版 來自深淵: 覺醒的神祕",
-    "release": "2026-11-20",
-    "theaters": 54,
-    "total": 10002808,
+    "rank": 87,
+    "name": "庫洛魔法使 劇場版：被封印的卡片",
+    "release": "2026-11-27",
+    "theaters": 62,
+    "total": 10037602,
     "c": 87,
     "d": 200,
-    "k": 34412,
+    "k": 36459,
     "showing": true
    },
    {
-    "rank": 85,
+    "rank": 88,
+    "name": "晚窒息",
+    "release": "2026-11-08",
+    "theaters": 59,
+    "total": 9622656,
+    "c": 8,
+    "d": 114,
+    "k": 34798,
+    "showing": true
+   },
+   {
+    "rank": 89,
+    "name": "黑球",
+    "release": "2026-11-20",
+    "theaters": 34,
+    "total": 9521439,
+    "c": 158,
+    "d": 32,
+    "k": 30953,
+    "showing": true
+   },
+   {
+    "rank": 90,
     "name": "YORUSHIKA LIVE「盜作」",
     "release": "2026-10-09",
     "theaters": 11,
@@ -4299,18 +4106,7 @@
     "k": 19205
    },
    {
-    "rank": 86,
-    "name": "庫洛魔法使 劇場版：被封印的卡片",
-    "release": "2026-11-27",
-    "theaters": 62,
-    "total": 9290634,
-    "c": 87,
-    "d": 200,
-    "k": 33884,
-    "showing": true
-   },
-   {
-    "rank": 87,
+    "rank": 91,
     "name": "不存在的罪人",
     "release": "2026-10-08",
     "theaters": 90,
@@ -4320,7 +4116,7 @@
     "k": 33068
    },
    {
-    "rank": 88,
+    "rank": 92,
     "name": "殺木池：鬼水禁地",
     "release": "2026-04-24",
     "theaters": 65,
@@ -4330,18 +4126,18 @@
     "k": 33125
    },
    {
-    "rank": 89,
+    "rank": 93,
     "name": "讓子彈飛",
     "release": "2026-10-30",
     "theaters": 39,
-    "total": 9152835,
+    "total": 9155445,
     "c": 5,
     "d": 77,
-    "k": 33287,
+    "k": 33296,
     "showing": true
    },
    {
-    "rank": 90,
+    "rank": 94,
     "name": "飛吧！熊鷹",
     "release": "2026-04-09",
     "theaters": 50,
@@ -4351,7 +4147,7 @@
     "k": 36073
    },
    {
-    "rank": 91,
+    "rank": 95,
     "name": "墜2",
     "release": "2026-09-04",
     "theaters": 73,
@@ -4361,18 +4157,18 @@
     "k": 34281
    },
    {
-    "rank": 92,
+    "rank": 96,
     "name": "世紀初戀 楊麗花",
     "release": "2026-10-28",
     "theaters": 65,
-    "total": 8805805,
+    "total": 8858715,
     "c": 8,
     "d": 239,
-    "k": 37270,
+    "k": 37501,
     "showing": true
    },
    {
-    "rank": 93,
+    "rank": 97,
     "name": "屍變焚場",
     "release": "2026-07-08",
     "theaters": 81,
@@ -4382,18 +4178,7 @@
     "k": 32637
    },
    {
-    "rank": 94,
-    "name": "晚窒息",
-    "release": "2026-11-08",
-    "theaters": 59,
-    "total": 8572083,
-    "c": 8,
-    "d": 114,
-    "k": 31188,
-    "showing": true
-   },
-   {
-    "rank": 95,
+    "rank": 98,
     "name": "IU CONCERT : THE WINNING",
     "release": "2026-10-30",
     "theaters": 15,
@@ -4403,18 +4188,7 @@
     "k": 13009
    },
    {
-    "rank": 96,
-    "name": "黑球",
-    "release": "2026-11-20",
-    "theaters": 34,
-    "total": 8540670,
-    "c": 158,
-    "d": 32,
-    "k": 27505,
-    "showing": true
-   },
-   {
-    "rank": 97,
+    "rank": 99,
     "name": "日租家庭",
     "release": "2026-01-26",
     "theaters": 49,
@@ -4424,7 +4198,7 @@
     "k": 32588
    },
    {
-    "rank": 98,
+    "rank": 100,
     "name": "即刻狂飆",
     "release": "2026-10-30",
     "theaters": 75,
@@ -4434,7 +4208,7 @@
     "k": 33706
    },
    {
-    "rank": 99,
+    "rank": 101,
     "name": "綿羊偵探團",
     "release": "2026-05-08",
     "theaters": 75,
@@ -4444,7 +4218,7 @@
     "k": 31491
    },
    {
-    "rank": 100,
+    "rank": 102,
     "name": "捕風追影",
     "release": "2026-03-27",
     "theaters": 70,
@@ -4454,7 +4228,7 @@
     "k": 31245
    },
    {
-    "rank": 101,
+    "rank": 103,
     "name": "邪降：覺醒",
     "release": "2026-03-20",
     "theaters": 65,
@@ -4464,7 +4238,7 @@
     "k": 29469
    },
    {
-    "rank": 102,
+    "rank": 104,
     "name": "魯冰花（數位修復版）",
     "release": "2026-07-08",
     "theaters": 67,
@@ -4474,18 +4248,17 @@
     "k": 29827
    },
    {
-    "rank": 103,
+    "rank": 105,
     "name": "聖誕驚奇夜",
     "release": "2026-11-13",
     "theaters": 85,
     "total": 7518536,
     "c": 131,
     "d": 285,
-    "k": 27174,
-    "showing": true
+    "k": 27174
    },
    {
-    "rank": 104,
+    "rank": 106,
     "name": "名偵探柯南 引爆摩天樓 4K數位修復版",
     "release": "2026-05-03",
     "theaters": 50,
@@ -4495,7 +4268,7 @@
     "k": 28059
    },
    {
-    "rank": 105,
+    "rank": 107,
     "name": "PLAVE Asia Tour [Dash: Quantum Leap] Encore in Cinemas",
     "release": "2026-06-05",
     "theaters": 44,
@@ -4505,7 +4278,7 @@
     "k": 11526
    },
    {
-    "rank": 106,
+    "rank": 108,
     "name": "妳最後留下的歌",
     "release": "2026-06-05",
     "theaters": 50,
@@ -4515,7 +4288,7 @@
     "k": 25634
    },
    {
-    "rank": 107,
+    "rank": 109,
     "name": "弒婚遊戲：2度開局",
     "release": "2026-04-02",
     "theaters": 87,
@@ -4525,7 +4298,7 @@
     "k": 27560
    },
    {
-    "rank": 108,
+    "rank": 110,
     "name": "荒島囚救",
     "release": "2026-01-29",
     "theaters": 84,
@@ -4535,7 +4308,18 @@
     "k": 27485
    },
    {
-    "rank": 109,
+    "rank": 111,
+    "name": "門當父不對之親家駕到",
+    "release": "2026-11-27",
+    "theaters": 85,
+    "total": 6867547,
+    "c": 131,
+    "d": 285,
+    "k": 25578,
+    "showing": true
+   },
+   {
+    "rank": 112,
     "name": "秒速5公分 真人版",
     "release": "2026-02-06",
     "theaters": 82,
@@ -4545,29 +4329,18 @@
     "k": 24561
    },
    {
-    "rank": 110,
-    "name": "門當父不對之親家駕到",
-    "release": "2026-11-27",
-    "theaters": 85,
-    "total": 6770077,
-    "c": 131,
-    "d": 285,
-    "k": 25178,
-    "showing": true
-   },
-   {
-    "rank": 111,
+    "rank": 113,
     "name": "失樂園",
     "release": "2026-04-19",
     "theaters": 46,
-    "total": 6691732,
+    "total": 6701332,
     "c": 8,
     "d": 143,
-    "k": 26914,
+    "k": 26962,
     "showing": true
    },
    {
-    "rank": 112,
+    "rank": 114,
     "name": "夏日大作戰 全新4K修復版",
     "release": "2026-04-02",
     "theaters": 61,
@@ -4577,7 +4350,7 @@
     "k": 26697
    },
    {
-    "rank": 113,
+    "rank": 115,
     "name": "NO GOOD！歐吉桑",
     "release": "2026-04-10",
     "theaters": 61,
@@ -4587,7 +4360,7 @@
     "k": 26355
    },
    {
-    "rank": 114,
+    "rank": 116,
     "name": "驚聲尖叫 7",
     "release": "2026-02-26",
     "theaters": 84,
@@ -4597,7 +4370,7 @@
     "k": 23894
    },
    {
-    "rank": 115,
+    "rank": 117,
     "name": "巧虎電影　勇氣之歌 (國語版)",
     "release": "2026-02-06",
     "theaters": 19,
@@ -4607,7 +4380,7 @@
     "k": 25305
    },
    {
-    "rank": 116,
+    "rank": 118,
     "name": "IU CONCERT: THE GOLDEN HOUR",
     "release": "2026-10-23",
     "theaters": 15,
@@ -4617,7 +4390,7 @@
     "k": 11958
    },
    {
-    "rank": 117,
+    "rank": 119,
     "name": "實境誘捕",
     "release": "2026-09-24",
     "theaters": 62,
@@ -4627,7 +4400,7 @@
     "k": 24043
    },
    {
-    "rank": 118,
+    "rank": 120,
     "name": "消失的金鳳娜",
     "release": "2026-10-14",
     "theaters": 60,
@@ -4637,7 +4410,7 @@
     "k": 22454
    },
    {
-    "rank": 119,
+    "rank": 121,
     "name": "你能吃到媽媽煮的飯的次數，還剩365次",
     "release": "2026-05-08",
     "theaters": 57,
@@ -4647,7 +4420,7 @@
     "k": 21619
    },
    {
-    "rank": 120,
+    "rank": 122,
     "name": "28年毀滅倒數：人骨聖殿",
     "release": "2026-01-16",
     "theaters": 91,
@@ -4657,7 +4430,7 @@
     "k": 22516
    },
    {
-    "rank": 121,
+    "rank": 123,
     "name": "進擊的鼓手 4K重映",
     "release": "2026-10-16",
     "theaters": 29,
@@ -4667,7 +4440,7 @@
     "k": 17043
    },
    {
-    "rank": 122,
+    "rank": 124,
     "name": "深度安靜",
     "release": "2026-03-20",
     "theaters": 61,
@@ -4677,7 +4450,7 @@
     "k": 22318
    },
    {
-    "rank": 123,
+    "rank": 125,
     "name": "怪奇比莉－溫柔重擊巡迴演唱會 3D 電影",
     "release": "2026-05-08",
     "theaters": 32,
@@ -4687,18 +4460,17 @@
     "k": 9318
    },
    {
-    "rank": 124,
+    "rank": 126,
     "name": "樂園追放 心之共鳴",
     "release": "2026-11-19",
     "theaters": 55,
     "total": 5629138,
     "c": 87,
     "d": 333,
-    "k": 18146,
-    "showing": true
+    "k": 18146
    },
    {
-    "rank": 125,
+    "rank": 127,
     "name": "鬼上車",
     "release": "2026-06-18",
     "theaters": 74,
@@ -4708,18 +4480,18 @@
     "k": 20608
    },
    {
-    "rank": 126,
+    "rank": 128,
     "name": "誤闖遺忘島",
     "release": "2026-09-19",
     "theaters": 85,
-    "total": 5548564,
+    "total": 5557564,
     "c": 131,
     "d": 287,
-    "k": 21009,
+    "k": 21129,
     "showing": true
    },
    {
-    "rank": 127,
+    "rank": 129,
     "name": "情感的價值",
     "release": "2026-01-23",
     "theaters": 36,
@@ -4729,7 +4501,7 @@
     "k": 21002
    },
    {
-    "rank": 128,
+    "rank": 130,
     "name": "別離無恙",
     "release": "2026-05-15",
     "theaters": 64,
@@ -4739,7 +4511,7 @@
     "k": 20855
    },
    {
-    "rank": 129,
+    "rank": 131,
     "name": "劇場版 少女樂團吶喊吧【後篇】-嗨, 未來-",
     "release": "2026-01-24",
     "theaters": 16,
@@ -4749,7 +4521,7 @@
     "k": 19812
    },
    {
-    "rank": 130,
+    "rank": 132,
     "name": "寂地",
     "release": "2026-08-27",
     "theaters": 76,
@@ -4759,7 +4531,7 @@
     "k": 20370
    },
    {
-    "rank": 131,
+    "rank": 133,
     "name": "劇場版 少女樂團吶喊吧【前篇】-青春狂走曲-",
     "release": "2026-01-09",
     "theaters": 17,
@@ -4769,7 +4541,7 @@
     "k": 18511
    },
    {
-    "rank": 132,
+    "rank": 134,
     "name": "特種快遞",
     "release": "2026-09-24",
     "theaters": 71,
@@ -4779,7 +4551,7 @@
     "k": 20864
    },
    {
-    "rank": 133,
+    "rank": 135,
     "name": "超拖樂團之我要幹大事啦！",
     "release": "2026-08-14",
     "theaters": 22,
@@ -4789,7 +4561,7 @@
     "k": 19166
    },
    {
-    "rank": 134,
+    "rank": 136,
     "name": "72小時即刻救援",
     "release": "2026-03-13",
     "theaters": 75,
@@ -4799,7 +4571,7 @@
     "k": 21247
    },
    {
-    "rank": 135,
+    "rank": 137,
     "name": "ENHYPEN [WALK THE LINE SUMMER EDITION] IN CINEMAS",
     "release": "2026-03-05",
     "theaters": 24,
@@ -4809,7 +4581,7 @@
     "k": 8917
    },
    {
-    "rank": 136,
+    "rank": 138,
     "name": "金劫任務",
     "release": "2026-10-08",
     "theaters": 72,
@@ -4819,7 +4591,7 @@
     "k": 20326
    },
    {
-    "rank": 137,
+    "rank": 139,
     "name": "世外",
     "release": "2026-03-13",
     "theaters": 60,
@@ -4829,7 +4601,7 @@
     "k": 18256
    },
    {
-    "rank": 138,
+    "rank": 140,
     "name": "電影屁屁偵探：星星與月亮",
     "release": "2026-01-23",
     "theaters": 71,
@@ -4839,40 +4611,51 @@
     "k": 19197
    },
    {
-    "rank": 139,
+    "rank": 141,
     "name": "高年級實習生",
     "release": "2026-10-14",
     "theaters": 77,
-    "total": 4630893,
+    "total": 4634118,
     "c": 168,
     "d": 291,
-    "k": 17479,
-    "showing": true
-   },
-   {
-    "rank": 140,
-    "name": "Jim Queen：肌情四射",
-    "release": "2026-10-23",
-    "theaters": 35,
-    "total": 4613433,
-    "c": 96,
-    "d": 69,
-    "k": 16823,
-    "showing": true
-   },
-   {
-    "rank": 141,
-    "name": "劇場版《魔法科高中的劣等生 四葉繼承篇》",
-    "release": "2026-11-13",
-    "theaters": 15,
-    "total": 4328363,
-    "c": 87,
-    "d": 195,
-    "k": 15385,
+    "k": 17522,
     "showing": true
    },
    {
     "rank": 142,
+    "name": "Jim Queen：肌情四射",
+    "release": "2026-10-23",
+    "theaters": 36,
+    "total": 4625213,
+    "c": 96,
+    "d": 69,
+    "k": 16861,
+    "showing": true
+   },
+   {
+    "rank": 143,
+    "name": "戴帽子的貓",
+    "release": "2026-12-04",
+    "theaters": 81,
+    "total": 4594078,
+    "c": 131,
+    "d": 291,
+    "k": 17323,
+    "showing": true
+   },
+   {
+    "rank": 144,
+    "name": "劇場版《魔法科高中的劣等生 四葉繼承篇》",
+    "release": "2026-11-13",
+    "theaters": 15,
+    "total": 4347103,
+    "c": 87,
+    "d": 195,
+    "k": 15453,
+    "showing": true
+   },
+   {
+    "rank": 145,
     "name": "恨女的逆襲",
     "release": "2026-01-16",
     "theaters": 58,
@@ -4882,7 +4665,7 @@
     "k": 17165
    },
    {
-    "rank": 143,
+    "rank": 146,
     "name": "盜音天才",
     "release": "2026-05-06",
     "theaters": 57,
@@ -4892,7 +4675,7 @@
     "k": 16861
    },
    {
-    "rank": 144,
+    "rank": 147,
     "name": "機動戰士鋼彈 閃光的哈薩威",
     "release": "2026-03-06",
     "theaters": 28,
@@ -4902,7 +4685,7 @@
     "k": 11520
    },
    {
-    "rank": 145,
+    "rank": 148,
     "name": "偶像學園!X星光樂園 THE MOVIE -相遇的奇蹟-",
     "release": "2026-08-07",
     "theaters": 10,
@@ -4912,7 +4695,7 @@
     "k": 14410
    },
    {
-    "rank": 146,
+    "rank": 149,
     "name": "夜王",
     "release": "2026-03-13",
     "theaters": 70,
@@ -4922,7 +4705,7 @@
     "k": 15312
    },
    {
-    "rank": 147,
+    "rank": 150,
     "name": "超異能快感：魔法之書",
     "release": "2026-09-10",
     "theaters": 78,
@@ -4932,7 +4715,18 @@
     "k": 16133
    },
    {
-    "rank": 148,
+    "rank": 151,
+    "name": "角落小夥伴電影版：從天而降的雲之冒險",
+    "release": "2026-10-08",
+    "theaters": 79,
+    "total": 4015560,
+    "c": 87,
+    "d": 125,
+    "k": 16011,
+    "showing": true
+   },
+   {
+    "rank": 152,
     "name": "祈念之樹",
     "release": "2026-02-26",
     "theaters": 72,
@@ -4942,40 +4736,18 @@
     "k": 14964
    },
    {
-    "rank": 149,
-    "name": "戴帽子的貓",
-    "release": "2026-12-04",
-    "theaters": 81,
-    "total": 3989776,
-    "c": 131,
-    "d": 291,
-    "k": 15028,
-    "showing": true
-   },
-   {
-    "rank": 150,
-    "name": "角落小夥伴電影版：從天而降的雲之冒險",
-    "release": "2026-10-08",
-    "theaters": 79,
-    "total": 3982396,
-    "c": 87,
-    "d": 125,
-    "k": 15889,
-    "showing": true
-   },
-   {
-    "rank": 151,
+    "rank": 153,
     "name": "出賣影子的女人",
     "release": "2026-10-30",
     "theaters": 22,
-    "total": 3917325,
+    "total": 3923985,
     "c": 87,
     "d": 83,
-    "k": 17498,
+    "k": 17531,
     "showing": true
    },
    {
-    "rank": 152,
+    "rank": 154,
     "name": "遊戲人生ZERO",
     "release": "2026-10-30",
     "theaters": 7,
@@ -4985,7 +4757,7 @@
     "k": 5499
    },
    {
-    "rank": 153,
+    "rank": 155,
     "name": "為一切人，成為一切",
     "release": "2026-06-12",
     "theaters": 28,
@@ -4995,7 +4767,7 @@
     "k": 16065
    },
    {
-    "rank": 154,
+    "rank": 156,
     "name": "空之境界劇場版：第五章 矛盾螺旋",
     "release": "2026-02-13",
     "theaters": 35,
@@ -5005,7 +4777,7 @@
     "k": 15224
    },
    {
-    "rank": 155,
+    "rank": 157,
     "name": "LINKIN PARK：UNSHATTER",
     "release": "2026-09-30",
     "theaters": 28,
@@ -5015,7 +4787,7 @@
     "k": 5645
    },
    {
-    "rank": 156,
+    "rank": 158,
     "name": "哈姆奈特",
     "release": "2026-02-26",
     "theaters": 47,
@@ -5025,7 +4797,7 @@
     "k": 14653
    },
    {
-    "rank": 157,
+    "rank": 159,
     "name": "農曆三月二十三",
     "release": "2026-05-08",
     "theaters": 46,
@@ -5035,7 +4807,7 @@
     "k": 13782
    },
    {
-    "rank": 158,
+    "rank": 160,
     "name": "A KITE風箏",
     "release": "2026-04-10",
     "theaters": 18,
@@ -5045,7 +4817,18 @@
     "k": 12670
    },
    {
-    "rank": 159,
+    "rank": 161,
+    "name": "盧丹的惡魔",
+    "release": "2026-11-27",
+    "theaters": 7,
+    "total": 3463822,
+    "c": 131,
+    "d": 291,
+    "k": 13284,
+    "showing": true
+   },
+   {
+    "rank": 162,
     "name": "蠱降",
     "release": "2026-04-02",
     "theaters": 59,
@@ -5055,7 +4838,7 @@
     "k": 13401
    },
    {
-    "rank": 160,
+    "rank": 163,
     "name": "傳奇女伶 高菊花",
     "release": "2026-05-15",
     "theaters": 34,
@@ -5065,7 +4848,7 @@
     "k": 14559
    },
    {
-    "rank": 161,
+    "rank": 164,
     "name": "啵me之我的青春住了鬼",
     "release": "2026-01-23",
     "theaters": 81,
@@ -5075,7 +4858,18 @@
     "k": 13078
    },
    {
-    "rank": 162,
+    "rank": 165,
+    "name": "你與花火與約定",
+    "release": "2026-12-04",
+    "theaters": 61,
+    "total": 3316129,
+    "c": 87,
+    "d": 360,
+    "k": 12289,
+    "showing": true
+   },
+   {
+    "rank": 166,
     "name": "血鬼村",
     "release": "2026-08-07",
     "theaters": 48,
@@ -5085,18 +4879,7 @@
     "k": 11859
    },
    {
-    "rank": 163,
-    "name": "盧丹的惡魔",
-    "release": "2026-11-27",
-    "theaters": 7,
-    "total": 3289580,
-    "c": 131,
-    "d": 291,
-    "k": 12626,
-    "showing": true
-   },
-   {
-    "rank": 164,
+    "rank": 167,
     "name": "王命之徒",
     "release": "2026-02-26",
     "theaters": 63,
@@ -5106,7 +4889,7 @@
     "k": 12360
    },
    {
-    "rank": 165,
+    "rank": 168,
     "name": "你是不會當樹嗎",
     "release": "2026-04-15",
     "theaters": 23,
@@ -5116,7 +4899,7 @@
     "k": 11656
    },
    {
-    "rank": 166,
+    "rank": 169,
     "name": "劇場版 銀河特急 Milky☆Subway",
     "release": "2026-04-17",
     "theaters": 65,
@@ -5126,7 +4909,7 @@
     "k": 12984
    },
    {
-    "rank": 167,
+    "rank": 170,
     "name": "他們要殺你",
     "release": "2026-03-26",
     "theaters": 82,
@@ -5136,29 +4919,38 @@
     "k": 12340
    },
    {
-    "rank": 168,
+    "rank": 171,
+    "name": "我就是洛基",
+    "release": "2026-12-04",
+    "theaters": 57,
+    "total": 3194979,
+    "c": 131,
+    "d": 318,
+    "k": 12315,
+    "showing": true
+   },
+   {
+    "rank": 172,
     "name": "鬼聲泣0",
     "release": "2026-11-13",
     "theaters": 72,
     "total": 3155974,
     "c": 110,
     "d": 360,
-    "k": 11527,
-    "showing": true
+    "k": 11527
    },
    {
-    "rank": 169,
+    "rank": 173,
     "name": "沙丘：第二部(重映版)",
     "release": "2026-11-13",
     "theaters": 39,
     "total": 3142722,
     "c": 131,
     "d": 291,
-    "k": 7438,
-    "showing": true
+    "k": 7438
    },
    {
-    "rank": 170,
+    "rank": 174,
     "name": "我未許願先吹蠟燭",
     "release": "2026-08-14",
     "theaters": 67,
@@ -5168,40 +4960,28 @@
     "k": 11030
    },
    {
-    "rank": 171,
-    "name": "你與花火與約定",
+    "rank": 175,
+    "name": "暴戾夜2",
     "release": "2026-12-04",
-    "theaters": 61,
-    "total": 3091006,
-    "c": 87,
-    "d": 360,
-    "k": 11426,
+    "theaters": 82,
+    "total": 3085957,
+    "c": 131,
+    "d": 287,
+    "k": 11715,
     "showing": true
    },
    {
-    "rank": 172,
+    "rank": 176,
     "name": "搶銀行先修班",
     "release": "2026-11-13",
     "theaters": 86,
     "total": 3064742,
     "c": 131,
     "d": 283,
-    "k": 11837,
-    "showing": true
+    "k": 11837
    },
    {
-    "rank": 173,
-    "name": "暴戾夜2",
-    "release": "2026-12-04",
-    "theaters": 82,
-    "total": 3041563,
-    "c": 131,
-    "d": 287,
-    "k": 11543,
-    "showing": true
-   },
-   {
-    "rank": 174,
+    "rank": 177,
     "name": "0時盜數",
     "release": "2026-04-14",
     "theaters": 74,
@@ -5211,7 +4991,18 @@
     "k": 12188
    },
    {
-    "rank": 175,
+    "rank": 178,
+    "name": "重返巔峰北壁",
+    "release": "2026-10-15",
+    "theaters": 44,
+    "total": 3015382,
+    "c": 8,
+    "d": 239,
+    "k": 11974,
+    "showing": true
+   },
+   {
+    "rank": 179,
     "name": "科學新娘！",
     "release": "2026-03-04",
     "theaters": 68,
@@ -5221,18 +5012,7 @@
     "k": 10334
    },
    {
-    "rank": 176,
-    "name": "重返巔峰北壁",
-    "release": "2026-10-15",
-    "theaters": 44,
-    "total": 2929416,
-    "c": 8,
-    "d": 239,
-    "k": 11633,
-    "showing": true
-   },
-   {
-    "rank": 177,
+    "rank": 180,
     "name": "復活男",
     "release": "2026-10-01",
     "theaters": 48,
@@ -5242,18 +5022,7 @@
     "k": 11306
    },
    {
-    "rank": 178,
-    "name": "我就是洛基",
-    "release": "2026-12-04",
-    "theaters": 57,
-    "total": 2898305,
-    "c": 131,
-    "d": 318,
-    "k": 11173,
-    "showing": true
-   },
-   {
-    "rank": 179,
+    "rank": 181,
     "name": "航海王劇場版：紅髮歌姬",
     "release": "2026-07-17",
     "theaters": 25,
@@ -5263,7 +5032,7 @@
     "k": 8951
    },
    {
-    "rank": 180,
+    "rank": 182,
     "name": "全境屍控",
     "release": "2026-03-06",
     "theaters": 50,
@@ -5273,7 +5042,7 @@
     "k": 11391
    },
    {
-    "rank": 181,
+    "rank": 183,
     "name": "空之境界劇場版：第七章 殺人考察(後)",
     "release": "2026-04-24",
     "theaters": 36,
@@ -5283,7 +5052,7 @@
     "k": 11835
    },
    {
-    "rank": 182,
+    "rank": 184,
     "name": "開棺2：家族詛咒",
     "release": "2026-05-08",
     "theaters": 49,
@@ -5293,7 +5062,7 @@
     "k": 10298
    },
    {
-    "rank": 183,
+    "rank": 185,
     "name": "攻殼機動隊(1995) 4K 數位修復版",
     "release": "2026-08-28",
     "theaters": 21,
@@ -5303,18 +5072,18 @@
     "k": 10140
    },
    {
-    "rank": 184,
+    "rank": 186,
     "name": "蕭邦！蕭邦！",
     "release": "2026-10-23",
     "theaters": 16,
-    "total": 2728951,
+    "total": 2746431,
     "c": 109,
     "d": 205,
-    "k": 11191,
+    "k": 11255,
     "showing": true
    },
    {
-    "rank": 185,
+    "rank": 187,
     "name": "空之境界劇場版：第四章 伽藍之洞",
     "release": "2026-01-30",
     "theaters": 35,
@@ -5324,7 +5093,7 @@
     "k": 10212
    },
    {
-    "rank": 186,
+    "rank": 188,
     "name": "鬼入獄",
     "release": "2026-06-10",
     "theaters": 53,
@@ -5334,7 +5103,7 @@
     "k": 9764
    },
    {
-    "rank": 187,
+    "rank": 189,
     "name": "秒速5公分 導演特別映像版",
     "release": "2026-03-27",
     "theaters": 62,
@@ -5344,7 +5113,7 @@
     "k": 10967
    },
    {
-    "rank": 188,
+    "rank": 190,
     "name": "愛在每一天",
     "release": "2026-04-19",
     "theaters": 22,
@@ -5354,7 +5123,7 @@
     "k": 9418
    },
    {
-    "rank": 189,
+    "rank": 191,
     "name": "鬼靈居",
     "release": "2026-01-30",
     "theaters": 50,
@@ -5364,18 +5133,17 @@
     "k": 9717
    },
    {
-    "rank": 190,
+    "rank": 192,
     "name": "沙丘(重映版)",
     "release": "2026-11-13",
     "theaters": 39,
     "total": 2620534,
     "c": 131,
     "d": 291,
-    "k": 6671,
-    "showing": true
+    "k": 6671
    },
    {
-    "rank": 191,
+    "rank": 193,
     "name": "鏈鋸人 總集篇 前篇+鏈鋸人 總集篇 後篇",
     "release": "2026-03-20",
     "theaters": 13,
@@ -5385,18 +5153,18 @@
     "k": 6343
    },
    {
-    "rank": 192,
+    "rank": 194,
     "name": "終戰那一天",
     "release": "2026-08-14",
     "theaters": 24,
-    "total": 2525554,
+    "total": 2551544,
     "c": 8,
     "d": 239,
-    "k": 10773,
+    "k": 10886,
     "showing": true
    },
    {
-    "rank": 193,
+    "rank": 195,
     "name": "ATEEZ : LIGHT THE WAY IN CINEMAS",
     "release": "2026-08-06",
     "theaters": 17,
@@ -5406,7 +5174,7 @@
     "k": 4794
    },
    {
-    "rank": 194,
+    "rank": 196,
     "name": "大仙尪仔",
     "release": "2026-09-11",
     "theaters": 57,
@@ -5416,7 +5184,18 @@
     "k": 10292
    },
    {
-    "rank": 195,
+    "rank": 197,
+    "name": "暴雪",
+    "release": "2026-12-11",
+    "theaters": 51,
+    "total": 2487374,
+    "c": 168,
+    "d": 369,
+    "k": 9653,
+    "showing": true
+   },
+   {
+    "rank": 198,
     "name": "魔法少女小圓劇場版 [新篇] 叛逆的物語+五分鐘開頭影像",
     "release": "2026-08-21",
     "theaters": 11,
@@ -5426,18 +5205,17 @@
     "k": 8858
    },
    {
-    "rank": 196,
+    "rank": 199,
     "name": "開放性邀請",
     "release": "2026-08-23",
     "theaters": 34,
     "total": 2475883,
     "c": 131,
     "d": 32,
-    "k": 9421,
-    "showing": true
+    "k": 9421
    },
    {
-    "rank": 197,
+    "rank": 200,
     "name": "跳躍吧！時空少女 全新4K修復版",
     "release": "2026-02-26",
     "theaters": 50,
@@ -5445,40 +5223,14 @@
     "c": 87,
     "d": 360,
     "k": 9214
-   },
-   {
-    "rank": 198,
-    "name": "豪門殺人指南",
-    "release": "2026-02-26",
-    "theaters": 65,
-    "total": 2457302,
-    "c": 131,
-    "d": 318,
-    "k": 9862
-   },
-   {
-    "rank": 199,
-    "name": "攻殼機動隊 2026",
-    "release": "2026-06-27",
-    "theaters": 61,
-    "total": 2428595,
-    "c": 87,
-    "d": 403,
-    "k": 9662
-   },
-   {
-    "rank": 200,
-    "name": "Moto極速傳奇",
-    "release": "2026-05-08",
-    "theaters": 34,
-    "total": 2416559,
-    "c": 158,
-    "d": 69,
-    "k": 9373
    }
   ]
  },
  "weeks": [
+  {
+   "start": "2026-12-21",
+   "end": "2026-12-27"
+  },
   {
    "start": "2026-12-14",
    "end": "2026-12-20"
