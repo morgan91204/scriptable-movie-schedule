@@ -382,6 +382,8 @@ async function refresh(m) {
       if (/^\/[\w.-]+$/.test(img)) { e.imp = "https://image.tmdb.org/t/p/w500" + img; stat.idPoster = (stat.idPoster || 0) + 1; }
     } catch (_) { stat.fail++; }
   }
+  // 以前挑到別部片的預告（標題看得出來）：馬上拿掉重找，不等 3 天
+  if (e.tn && core.trailerOther(e.tn, m.title)) { console.log(`預告不是這部片，重找：${m.title} ← ${e.tn}`); delete e.t; delete e.tn; delete e.xa; }
   // 海報／預告：都有的 3 天查一次，缺的 6 小時再試
   // RECHECK=1：缺海報或預告的立刻重查（改了比對規則、加了新來源時手動跑一次）
   // RECHECK=1：全部重查（預告的挑選、檢查規則改過時手動跑一次）
