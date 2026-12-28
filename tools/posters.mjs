@@ -2,11 +2,12 @@
 // 手機自己一部一部上網猜又慢又容易配錯（同名的別部片），所以由伺服器用 TMDB 先查好：
 // 中文片名要「完全相同」才算，同名多部時用年份和評分人數挑。查到的海報存成一份對照表（data 分支的 posters.json），
 // App 開年度排行時讀這一份，清單直接有海報。
-// 查過的不再查：找到的永久記著；找不到的記在 posters-miss.json，30 天後才再試一次。
+// 找到的記著，半年內照原本的編號重查一次（TMDB 的資料不可以存超過 6 個月，見 tools/tmdb-fresh.mjs；狀態放在 posters-miss.json 的 tm）；找不到的記在 posters-miss.json，30 天後才再試一次。
 // 用法：TMDB_TOKEN=… node tools/posters.mjs <上一份 posters.json> <上一份 posters-miss.json> <輸出 posters.json> <輸出 posters-miss.json>
 import fs from "node:fs";
 import { buildSync } from "esbuild";
 import { loadKnown } from "./film-id.mjs";
+import { askFilm, BASE_DAY, checkPoster, freshRun, posterFilm, report, tidy, today, tmdbGet } from "./tmdb-fresh.mjs";
 
 const [prevPath, prevMissPath, outPath = "posters.json", outMissPath = "posters-miss.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
@@ -25,6 +26,8 @@ const miss = (read(prevMissPath, {}).miss) || {};
 const identDone = (read(prevMissPath, {}).ident) || {}; // 片名鍵|上映年 → 已經照哪個管理員認定的編號拿過海報 // 片名鍵|上映年 → 上次查不到的時間
 // 2026-12 清一次：這幾部以前配到後來才推出的同名片（翻拍、另一部），海報是錯的，拿掉用新規則重查
 for (const k of ["鬼門|2016", "恐懼的代價|2018", "陽光姐妹淘|2018", "一家之主|2020", "晚班|2020", "逆者|2020", "擅長捉弄人的高木同學劇場版|2022"]) if (Date.now() < Date.parse("2026-12-04")) { delete posters[k]; delete miss[k]; } // 只在這兩天清（之後找到的就是新規則的結果，不用再清）
+const tmSt = read(prevMissPath, {}).tm || {}, day = today(now); // 哪一天向 TMDB 查的（沒有日期的當成 2026-11-23）
+for (const f of ["at", "t", "x"]) tmSt[f] ||= {};
 const years = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years;
 
 /** 對照表的鍵：去掉標點空白的片名｜上映年（同名不同年的片分開記） */
@@ -48,6 +51,7 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     // 以前用片名猜到的那張是同名的別部片（《逃》2026 配到 2020 的 Run），拿掉，也不再用片名去猜
     if (adm && adm.nt) { delete posters[k]; delete miss[k]; continue; }
     if (adm && identDone[k] !== adm.id) { todo.unshift({ k, name: x.name, year: py, io: adm.id }); continue; } // 管理員認定的片：照認定的編號重拿一次海報
+    if (tmSt.x[k]) continue; // 滿 6 個月前拿掉的：照編號定期再試（下面的重查），不用片名重猜
     if (posters[k] || (miss[k] && miss[k] >= RULES_AT && now - miss[k] < 30 * DAY)) continue;
     todo.push({ k, name: x.name, year: Number(String(x.release || "").slice(0, 4)) || 0 });
   }
@@ -115,15 +119,33 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     try {
       const p = await find(m.name, m.year);
       if (m.io) identDone[m.k] = m.io; // 照認定的編號問過了（拿不到海報不記成「查過沒有」）
-      if (p) { posters[m.k] = p; delete miss[m.k]; found++; }
+      if (p) { posters[m.k] = p; delete miss[m.k]; tmSt.at[m.k] = day; delete tmSt.t[m.k]; delete tmSt.x[m.k]; found++; }
       else if (m.io) delete posters[m.k]; // 照認定的編號拿不到：原本那張是用片名猜的，不算數
       else if (!m.io) { miss[m.k] = now; none++; }
     } catch (_) { failed++; }
   }
 }));
+// 定期重查：照編號看原本那張還在不在 TMDB，在就不換。編號從評分總表來；讀不到總表的那一輪不查（海報照常顯示）
+let late = [];
+if (Object.keys(known.ratings).length > 1000) {
+  const get = tmdbGet(TOKEN), keys = [...new Set([...Object.keys(posters), ...Object.keys(tmSt.x)])].filter((k) => tmSt.x[k] || posters[k]);
+  const out = await freshRun(tmSt, keys, (k) => tmSt.at[k] || BASE_DAY, day, {
+    one: async (k) => {
+      const who = posterFilm(k, posters, known.ratings, (n, y) => known.identOf(n, y));
+      if (!who) return "gone";
+      const { d } = await askFilm(get, who.tm, who.id, "external_ids");
+      if (!d) return "gone";
+      const p = await checkPoster(get, d, posters[k]);
+      if (p) { posters[k] = p; return "ok"; }
+      return "blank";
+    },
+    drop: (k) => { delete posters[k]; },
+  });
+  report("海報", tmSt, out); late = out.late;
+} else console.log("讀不到評分總表：海報這一輪不重查");
 for (const k of Object.keys(miss)) if (!seen.has(k)) delete miss[k]; // 已經不在排行上的清掉
 const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
 // 不放時間戳：內容沒變就不會產生新的提交
 fs.writeFileSync(outPath, JSON.stringify({ posters: sorted(posters) }) + "\n");
-fs.writeFileSync(outMissPath, JSON.stringify({ miss: sorted(miss), ident: sorted(identDone) }) + "\n");
+fs.writeFileSync(outMissPath, JSON.stringify({ miss: sorted(miss), ident: sorted(identDone), tm: { ...tidy(tmSt, [...Object.keys(posters), ...Object.keys(tmSt.x)]), late } }) + "\n");
 console.log(`這次問了 TMDB ${asked} 次（被要求放慢 ${limited} 次）：找到 ${found}、沒有 ${none}、連線失敗 ${failed}；對照表共 ${Object.keys(posters).length} 部，檔案 ${Math.round(fs.statSync(outPath).size / 1024)}KB`);

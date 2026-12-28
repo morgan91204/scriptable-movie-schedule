@@ -11,6 +11,7 @@ import { DOMParser } from "linkedom";
 import { cleanIntro, cleanForeignIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { rtSlugs } from "./wikidata.mjs";
 import { loadKnown } from "./film-id.mjs";
+import { freshRating, freshRun, report, stripRating, tidy, tmdbGet } from "./tmdb-fresh.mjs";
 
 const [prevPath, outPath = "ratings-years.json"] = process.argv.slice(2);
 const TOKEN = (process.env.TMDB_TOKEN || "").trim();
@@ -46,6 +47,11 @@ const prev = read(prevPath, {});
 const ratings = prev.ratings || {};
 /** TMDB 上找不到是哪一部片的：片名鍵|上映年 → 查詢日（60 天後再試） */
 const miss = prev.miss || {};
+/** 每一筆是哪一天向 TMDB 查的（TMDB 的資料不可以存超過 6 個月，見 tools/tmdb-fresh.mjs），跟分數的更新日 a 分開。還沒有這份檔的時候，用當時的查詢日 */
+const TMDB_AT = process.env.TMDB_AT || "", tmSt = (TMDB_AT && read(TMDB_AT, {})) || {};
+tmSt.at ||= {};
+for (const k of Object.keys(ratings)) if (!tmSt.at[k] && !(tmSt.x || {})[k]) tmSt.at[k] = ratings[k].a || 20780;
+const askedNow = (k) => { tmSt.at[k] = today; for (const f of ["t", "x"]) if (tmSt[f]) delete tmSt[f][k]; };
 const years = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years;
 export const ratingKey = (name, release) => `${core.normTitle(name)}|${String(release || "").slice(0, 4)}`;
 
@@ -108,7 +114,7 @@ const tmdb = async (path) => {
 /** TMDB 自己的評分（m：滿分 10，一位小數；mn：幾人評）：就在查這部片的同一份回應裡，不用多問。沒有人評過就不記 */
 const tmScore = (x) => (x && Number(x.vote_count) > 0 && Number(x.vote_average) > 0 ? { m: Math.round(Number(x.vote_average) * 10) / 10, mn: Number(x.vote_count) } : {});
 /** 把 TMDB 編號和評分寫進紀錄（mq = 問過了） */
-const putTm = (rec, who) => { if (who.tm) rec.tm = who.tm; if (who.m) { rec.m = who.m; rec.mn = who.mn; } else { delete rec.m; delete rec.mn; } rec.mq = 1; };
+const putTm = (rec, who) => { if (who.tm) rec.tm = who.tm; if (who.m) { rec.m = who.m; rec.mn = who.mn; } else { delete rec.m; delete rec.mn; } if (!who.old) rec.mq = 1; }; // who.old = 這次沒問到、沿用舊的：下面補問一次
 /** 用 TMDB 確認是哪一部片（跟 tools/meta.mjs 的 tmdbIdentify 同一套挑法）；找不到回傳 null */
 async function identify(title, releaseYear) {
   title = core.origTitle(title); // 黑白版照原版找
@@ -175,13 +181,13 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
       if (!who) { miss[m.k] = today; delete ratings[m.k]; unknown++; done++; continue; }
       // 照原本的編號更新、但這次 TMDB 沒回應：TMDB 編號、類別、TMDB 評分沿用原本的，不要因為一次讀不到就清掉
       const was = ratings[m.k];
-      if (m.ident && !who.tm && was && was.id === who.id) { who.tm = was.tm || 0; if (!(who.g && who.g.length) && was.g) who.g = was.g; if (was.m) { who.m = was.m; who.mn = was.mn; } }
+      if (m.ident && !who.tm && was && was.id === who.id) { who.tm = was.tm || 0; if (!(who.g && who.g.length) && was.g) who.g = was.g; if (was.m) { who.m = was.m; who.mn = was.mn; } who.old = 1; }
       if (!who.id) {
         // TMDB 認得這部片、但沒有 IMDb 編號：記下 TMDB 編號（tm）和類別，沒有評分。App 看到這一筆就知道「查過、沒有評分」，不會再自己用片名去猜
         const rec = { a: today, x: 1, tm: who.tm, ...(who.year ? { y: who.year } : {}) };
         if (who.g && who.g.length) rec.g = who.g; else rec.gq = 1;
         putTm(rec, who);
-        ratings[m.k] = rec; delete miss[m.k]; none++; noImdb++; done++; streak = 0;
+        ratings[m.k] = rec; delete miss[m.k]; askedNow(m.k); none++; noImdb++; done++; streak = 0;
         continue;
       }
       const r = await core.ratingsOfIdent(who);
@@ -256,6 +262,7 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
         if (orig) origs++;
         if (Object.keys(entry).length) { introOf(year)[k] = entry; if (text) texts++; if (cr.director || cr.cast) people++; } else delete introOf(year)[k];
         rec.o = 3;
+        if (hit) askedNow(k);
       }
     } catch (_) { /* 連線出錯：下一輪再補 */ }
     await new Promise((r) => setTimeout(r, 40));
@@ -302,6 +309,31 @@ const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intr
     if (want.length) console.log(`補其他語言的簡介：還缺 ${want.length} 部，這一輪問了 ${tried} 部，補上港繁 ${zh}、外文 ${fx}`);
   }
   if (need.length) console.log(`補首映年與簡介：還缺 ${need.length} 部，這一輪問了 ${asked} 部；補上年份 ${years}、簡介 ${texts}、導演演員 ${people}、類別 ${kinds}、原文片名 ${origs}、TMDB 評分 ${tms}`);
+  // 定期重查 TMDB 的內容（評分、類別、年份、簡介、演職員）：照原本的編號，舊的先，一天幾十部。上面的都不會動到已經查完的片，只有這裡會
+  if (INTRO_DIR && TMDB_AT) {
+    const nameOf = {}, get = tmdbGet(TOKEN);
+    for (const y of Object.keys(years)) for (const x of years[y]) nameOf[ratingKey(x.name, x.release)] ||= x.name;
+    const yearOf = (k) => Number(k.split("|").pop()) || 0, admin = (k) => (nameOf[k] ? adminOf(nameOf[k], yearOf(k)) : null);
+    // 只管有 TMDB 內容的；管理員認定成 TMDB 沒有的（nt）、認定剛換掉還沒重查的，由上面處理
+    const keys = Object.keys(ratings).filter((k) => {
+      const r = ratings[k], io = admin(k);
+      return seen.has(k) && (r.tm || r.m || r.g || r.y || introOf(yearOf(k))[k] || (tmSt.x || {})[k]) && !(io && (io.nt || io.id !== r.id));
+    });
+    const atOf = (k) => tmSt.at[k] || ratings[k].a || 20780;
+    const out = await freshRun(tmSt, keys, atOf, today, {
+      one: async (k, force) => {
+        const y = yearOf(k), key = k.split("|")[0];
+        const r = await freshRating(get, { k, rec: ratings[k], intro: introOf(y)[k], admin: !!admin(k), force, origOf: (o, zh) => (o && o !== zh && core.normTitle(o) !== key ? o : "") });
+        if (r.how === "gone") return "gone";
+        ratings[k] = r.rec; notePeople(fs, r.cr);
+        if (Object.keys(r.intro).length) introOf(y)[k] = r.intro; else delete introOf(y)[k];
+        return r.how;
+      },
+      drop: (k) => { stripRating(ratings[k], !!admin(k)); delete introOf(yearOf(k))[k]; },
+    });
+    report("評分與簡介", tmSt, out);
+    fs.writeFileSync(TMDB_AT, JSON.stringify({ ...tidy(tmSt, Object.keys(ratings).filter((k) => seen.has(k))), late: out.late }) + "\n");
+  }
   if (INTRO_DIR) {
     fs.mkdirSync(INTRO_DIR, { recursive: true });
     for (const [k, y] of dropped) if (!ratings[k]) delete introOf(y)[k]; // 配錯的片留下的簡介（重查後還是對不到的才拿掉；對到的上面已經換成新的）

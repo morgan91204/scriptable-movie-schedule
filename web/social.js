@@ -23,6 +23,7 @@
 import { monthInit, monthIds, monthCount, monthNow, monthGot, monthTodo, monthAdmin, monthWipe, monthOf, monthAdd, monthStart } from "./month.js";
 import { meet, meetCount, meetInit, meetWipe } from "./meet.js";
 import { cleanIntro, creditsOf, introAny } from "../tools/intro-text.mjs";
+import { askFilm, checkPoster, freshRun, overdue, putIntro, today as dayNum } from "../tools/tmdb-fresh.mjs";
 const sha256hex = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -138,6 +139,8 @@ function schemaAll(sql) {
   if (!sql.exec("SELECT 1 FROM pragma_table_info('films') WHERE name = 'cv'").toArray().length) sql.exec("ALTER TABLE films ADD COLUMN cv INTEGER NOT NULL DEFAULT 0");
   // il = 簡介的語言（TMDB 沒有中文簡介時用港繁、英文、原文；中文不寫）；iq = 1：其他語言問過了
   if (!sql.exec("SELECT 1 FROM pragma_table_info('films') WHERE name = 'il'").toArray().length) { sql.exec("ALTER TABLE films ADD COLUMN il TEXT NOT NULL DEFAULT ''"); sql.exec("ALTER TABLE films ADD COLUMN iq INTEGER NOT NULL DEFAULT 0"); }
+  // qa = 哪一天向 TMDB 重查過（1970 起的天數；0 = 建檔之後還沒重查過，看 at）。TMDB 的資料不可以存超過 6 個月，見 filmFresh
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('films') WHERE name = 'qa'").toArray().length) sql.exec("ALTER TABLE films ADD COLUMN qa INTEGER NOT NULL DEFAULT 0");
   sql.exec("UPDATE films SET title = substr(title, 1, length(title) - 6) || '〔' || substr(title, -5, 4) || '〕' WHERE title LIKE '%（____）'"); // 剛上線那一版用（年份）分開同名片，片名鍵其實分不開：改成〔年份〕
   sql.exec("CREATE TABLE IF NOT EXISTS lbx_map (k TEXT PRIMARY KEY, zh TEXT NOT NULL DEFAULT '', imdb TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)");
   // users.th、users.ig = 個人頁上的 Threads、Instagram 帳號（只存帳號名稱，不存網址）
@@ -322,6 +325,47 @@ const AVATAR_KEEP = 6; // 大頭貼：用過的照片留最近幾張（含現在
 const POST_IMGS = 4; // 一則貼文最多幾張照片
 const GIFT_KINDS = ["poster", "card", "other"], GIFT_SIZES = ["", "a3", "a4", "a5", "b2", "b3", "b4", "b5", "other", "unknown"], GIFT_HALLS = ["", "std", "imax", "4dx", "dolby", "screenx", "other"];
 const GIFT_MAX = 500, GIFT_WALL_DAY = 1500;
+/** 片庫的定期重查（每天夜間分幾次，由 push.js 的 run 呼叫）：照原本的 TMDB 編號，舊的先；規則跟資料流程同一套（tools/tmdb-fresh.mjs）。
+ *  片名和 IMDb 編號不動（片友的評分、貼文、片單用它們認片）；新的是空白就留舊的再試，滿 175 天還查不到就清掉海報、簡介這些內容，只留片名和編號。
+ *  狀態放在 genre_find 的「#ff」（試過的日子、今天查了幾筆）。ask 給測試用 */
+export async function filmFresh(env, sql, now = Date.now(), ask = (p) => tmAsk(env, sql, p), gap = 100) {
+  const day = dayNum(now), rows = new Map(sql.exec("SELECT tmdb, imdb, y, at, qa FROM films").toArray().map((r) => [String(r.tmdb), r]));
+  if (!rows.size) return null;
+  let st = {}; try { st = JSON.parse(one(sql, "SELECT v FROM genre_find WHERE k = '#ff'").v); } catch (_) {}
+  st.at = {}; st.t ||= {}; st.x ||= {};
+  const atOf = (k) => { const r = rows.get(k); return r.qa || dayNum(r.at); };
+  const out = await freshRun(st, [...rows.keys()], atOf, day, {
+    gap, parts: 8,
+    one: async (k, force) => {
+      const { d } = await askFilm(ask, Number(k), "", "credits,translations");
+      if (!d || d.adult) return "gone";
+      const r = one(sql, "SELECT * FROM films WHERE tmdb = ?", Number(k)), g = (Array.isArray(d.genres) ? d.genres : []).map((x) => x && x.id).filter((x) => Number.isInteger(x)).slice(0, 8);
+      const { e, blank } = await putIntro(force ? null : { ...(r.intro ? { t: r.intro } : {}), ...(r.il ? { l: r.il } : {}), ...(r.dir ? { d: r.dir } : {}), ...(r.cast ? { c: r.cast } : {}) }, d);
+      const cast = creditsOf(d.credits).cast || e.c || ""; // 演員整份都收（簡介檔那邊有長度上限，這裡沒有）
+      let p = await checkPoster(ask, d, r.p);
+      if (r.p && !p && !force) { p = r.p; blank.push("海報"); }
+      const rt = Number.isInteger(d.runtime) && d.runtime > 0 && d.runtime < 1000 ? d.runtime : force ? 0 : r.rt, il = e.l || "";
+      if (r.g !== "[]" && !g.length && !force) blank.push("類別");
+      sql.exec("UPDATE films SET o = ?, y = ?, p = ?, g = ?, intro = ?, il = ?, iq = 1, dir = ?, cast = ?, rt = ?, cv = 2" + (blank.length ? "" : ", qa = " + day) + " WHERE tmdb = ?",
+        String(d.original_title || r.o).slice(0, 100), Number(String(d.release_date || "").slice(0, 4)) || r.y, p, g.length || force ? JSON.stringify(g) : r.g, e.t || "", il, e.d || "", cast, rt, Number(k));
+      if (!blank.length) rows.get(k).qa = day;
+      return blank.length ? "blank" : "ok";
+    },
+    drop: (k) => sql.exec("UPDATE films SET o = '', y = 0, p = '', g = '[]', intro = '', il = '', dir = '', cast = '', rt = 0, iq = 1, cv = 2, qa = " + day + " WHERE tmdb = ?", Number(k)),
+  });
+  findPut(sql, "#ff", JSON.stringify({ t: st.t, x: st.x, run: st.run }));
+  return out;
+}
+/** 片庫裡滿 150 天還沒重查成功的（片名），給管理員看 */
+export function filmLate(sql, now = Date.now()) {
+  const rows = new Map(sql.exec("SELECT tmdb, title, at, qa FROM films").toArray().map((r) => [String(r.tmdb), r]));
+  return overdue({}, [...rows.keys()], (k) => rows.get(k).qa || dayNum(rows.get(k).at), dayNum(now)).late.map((k) => rows.get(k).title);
+}
+/** 只是暫存的 TMDB 查詢結果：滿 150 天的清掉，用到時會再查（以前編號對照表 lbx_map、genre_find 的 id: 一直留著） */
+export function tmdbSweep(sql, now = Date.now()) {
+  const old = now - 150 * 864e5;
+  sql.exec("DELETE FROM genre_find WHERE at < ?", old); sql.exec("DELETE FROM lbx_map WHERE at < ?", old); sql.exec("DELETE FROM film_pick WHERE at < ?", now - PICK_DROP);
+}
 /** 這部片（IMDb 編號）在 TMDB 上的全部海報：中文、無字、英文排前面，最多 150 張。查過的記 7 天；每天全站最多查 GIFT_WALL_DAY 部新的 */
 /** 電影頁「相關電影」：這部片在 TMDB 屬於哪個系列、系列裡有哪幾部（片名、年份、海報、IMDb 編號）。用到才查、查了存起來：
  *  一部片屬於哪個系列存 30 天，系列的內容存 7 天（新的一集公布後一週內會跟上）。沒有系列回傳 null。一天最多向 TMDB 查 REL_DAY 部片 */

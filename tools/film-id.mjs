@@ -103,5 +103,5 @@ export async function loadKnown(core, skip = []) {
     }
     return "";
   }
-  return { identOf, byImdb, sources, releaseFix };
+  return { identOf, byImdb, sources, releaseFix, ratings };
 }

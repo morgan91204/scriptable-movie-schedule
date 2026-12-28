@@ -5457,8 +5457,9 @@ class App {
     const sy = this.sync();
     type Row = { cc?: number /* 今天幾間影城在演（只有還沒有資料的上映中片名會帶） */; k: string; title: string; diary: number; rated: number; notes: number; gifts: number; favs: number; fest: number; idn?: number; tmp?: number; tmpAt?: number; pub?: number /* 只在公開評分總表裡有 */; fids?: Record<string, number> /* 紀錄上記的正式編號 → 筆數 */ };
     let list: Row[] = [], users = 0, failed = "";
+    let late: string[] = []; // TMDB 資料滿 150 天還沒重查成功的（「tmdb|哪一份|片名鍵」，tools/tmdb-fresh.mjs）
     let merged: { from: string; to: string; fid: string; at: number; both: number }[] = []; // 留有紀錄、可以復原的合併
-    try { const r = await sy.adm("users", { op: "film-audit" }); list = r.list || []; users = r.users || 0; merged = Array.isArray(r.merges) ? r.merges : []; } catch (e) { failed = String((e as Error)?.message || e); }
+    try { const r = await sy.adm("users", { op: "film-audit" }); list = r.list || []; users = r.users || 0; merged = Array.isArray(r.merges) ? r.merges : []; late = Array.isArray(r.late) ? r.late : []; } catch (e) { failed = String((e as Error)?.message || e); }
     // 沒登入的人評過分的片（評分伺服器的公開總表；只有片名鍵）：片單裡沒有的也要算進來
     const rated = await auditRatedKeys().catch(() => [] as string[]);
     for (const k of rated) if (!list.some((r) => r.k === k || communityKey(r.title) === k)) list.push({ k, title: k, diary: 0, rated: 0, notes: 0, gifts: 0, favs: 0, fest: 0, pub: 1 });
@@ -5567,6 +5568,11 @@ class App {
         </Section>
         <Section><div class="nt-form"><Button label="複製盤點結果" kind="secondary" onTap={async () => { Pasteboard.copy(text); await this.ui.toast("已複製"); }} /></div></Section>
         {/* 連映場：片名看起來是連映、但還認不出排的是哪幾部的（等管理員指定），和已經指定過的 */}
+        {late.length ? (
+          <Section title={`TMDB 資料快到期（${late.length} 筆）`} hint="滿 150 天還沒重查成功的。滿 175 天會先拿掉 TMDB 的海報、簡介和評分，票房、片刻評分、貼文都留著。">
+            {late.slice(0, 100).map((x) => <Item title={x.split("|").slice(2).join("・")} right={x.split("|")[1]} chevron={false} />)}
+          </Section>
+        ) : null}
         {cbTodo.length || cbSet.length ? (
           <Section title={`連映場${cbTodo.length ? `（${cbTodo.length} 個待指定）` : ""}`} hint="片名把每一部都寫出來、TMDB 也找得到的會自動認定；其餘在這裡指定排的是哪幾部（照放映順序）。">
             {cbTodo.map((t) => <Item title={t} right="待指定" onTap={() => this.openComboSet(t)} />)}

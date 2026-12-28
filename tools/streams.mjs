@@ -9,6 +9,7 @@
 //  認片寧缺勿錯：片名鍵要完全相同，再比片長（Hami 沒有年份）或年份＋片長（friDay、LiTV）；對到兩部以上就放棄。黑白版不收（編號是原版的）。
 //  超過三天讀不到的平台整個拿掉，不拿舊資料說「看得到」。進度另外放一個檔（App 不讀）。
 import fs from "node:fs";
+import { freshRun, report, tidy, today as dayNum, tmdbGet } from "./tmdb-fresh.mjs";
 
 const D = 864e5, un = (s) => String(s || "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, "&");
 const MONO = /黑白版/;
@@ -170,10 +171,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // ── 片長：只查片名對得上的，查過就記著 ──
   const token = process.env.TMDB_TOKEN || "", need = [...new Set([...(hami || []), ...friItems, ...litItems].flatMap((x) => (byKey[communityKey(x.t)] || []).map((f) => f.tm)))].filter((tm) => !(tm in rt));
   let n = 0, bad = 0;
+  // 片長也是 TMDB 的資料，不可以存超過 6 個月：記下哪一天查的，舊的先、照編號重查（見 tools/tmdb-fresh.mjs）。沒有日期的是 2026-12-27 查的
+  const day = dayNum(now), rtSt = (st.rtAt ||= {}), rtKeys = Object.keys(rt); rtSt.at ||= {};
+  if (token) report("片長", rtSt, await freshRun(rtSt, rtKeys, (tm) => rtSt.at[tm] || 20814, day, {
+    one: async (tm) => { const d = await tmdbGet(token)(`/movie/${tm}`), m = Number((d || {}).runtime) || 0; if (!d) return "gone"; if (m) rt[tm] = m; return m ? "ok" : "blank"; },
+    drop: (tm) => { delete rt[tm]; },
+  }));
   await Promise.all(Array.from({ length: 12 }, async () => {
     while (n < need.length && bad < 30) {
       const tm = need[n++], r = await fetch(`https://api.themoviedb.org/3/movie/${tm}`, { headers: { accept: "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, signal: AbortSignal.timeout(20000) }).catch(() => null);
-      if (r && r.ok) { const m = Number((await r.json().catch(() => ({}))).runtime) || 0; if (m) rt[tm] = m; } else if (!r || r.status !== 404) bad++;
+      if (r && r.ok) { const m = Number((await r.json().catch(() => ({}))).runtime) || 0; if (m) { rt[tm] = m; rtSt.at[tm] = day; } } else if (!r || r.status !== 404) bad++;
     }
   }));
   if (hami && bad >= 30) { hami = null; console.log("TMDB 片長查不到，Hami 這次不換"); }
@@ -190,6 +197,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (now - lit.at > 3 * D) out.litv = {};
   const body = { hami: out.hami, fri: out.fri, litv: out.litv }, keep = prev && JSON.stringify({ hami: prev.hami, fri: prev.fri, litv: prev.litv }) === JSON.stringify(body);
   fs.writeFileSync(outPath, JSON.stringify({ updated: keep ? prev.updated : now, ...body }) + "\n");
+  st.rtAt = tidy(rtSt, Object.keys(rt));
   fs.writeFileSync(atPath, JSON.stringify(st) + "\n");
   const c = (o, h) => Object.values(o).filter((x) => x[1].includes(h)).length;
   console.log(`Hami ${hami ? hami.length + " 筆，" : "沿用，"}對到 ${size(out.hami)} 部（訂閱 ${c(out.hami, "s")}、單片 ${c(out.hami, "r")}）；friDay 片單 ${onsale.size} 部、開過 ${friItems.length}、對到 ${size(out.fri)} 部（訂閱 ${c(out.fri, "s")}、單片 ${c(out.fri, "r")}、購買 ${c(out.fri, "b")}、免費 ${c(out.fri, "f")}）；還有 ${due.filter(([y, a]) => ((fri.cell[y + "/" + a] || {}).at || 0) !== now).length} 格、${looks().length} 部單片頁留到下一輪；LiTV ${lit.n || 0} 部、片名對得上 ${size(lit.items)}、對到 ${size(out.litv)} 部（訂閱 ${c(out.litv, "s")}、單片 ${c(out.litv, "r")}、免費 ${c(out.litv, "f")}），${litLeft} 頁留到下一輪${odd.size ? "；沒看過的方案：" + [...odd].join("、") : ""}；${Math.round(fs.statSync(outPath).size / 1024)}KB${keep ? "，內容沒變" : ""}`);

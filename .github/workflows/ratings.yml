@@ -47,6 +47,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/intro"
           for y in $(seq 2016 $(date +%Y)); do tools/prev-data.sh "intro-$y.json" "$RUNNER_TEMP/intro/intro-$y.json"; done
+      - name: 取上一次向 TMDB 查詢的日期（定期重查用，App 不讀；見 tools/tmdb-fresh.mjs）
+        run: tools/prev-data.sh "tmdb-at.json" "$RUNNER_TEMP/tmdb-at.json"
       - name: 查評分（慢慢查，連續讀不到就提早結束）
         run: node tools/ratings-years.mjs "$RUNNER_TEMP/prev-ratings.json" "$RUNNER_TEMP/ratings-years.json"
         env:
@@ -59,6 +61,7 @@ jobs:
           RATINGS_MINUTES: "42"
           RETRY_MISS: ${{ inputs.retry_miss }}
           INTRO_DIR: ${{ runner.temp }}/intro
+          TMDB_AT: ${{ runner.temp }}/tmdb-at.json
           PEOPLE_FRESH: ${{ runner.temp }}/people-fresh.jsonl # 這一輪查到的演職員（人名索引用）
       # 這裡跟其他排程不同組、會同時發佈：tools/publish-data.sh 推的時候發現分支被別人更新過就重新讀、再套上自己的檔，
       # 兩邊的檔都留得住（以前要等 20 秒再確認一次有沒有被蓋掉，現在不用）
@@ -67,6 +70,7 @@ jobs:
       - name: 發佈簡介（評分和有變的年份一次推上去）
         run: |
           for f in "$RUNNER_TEMP"/intro/intro-*.json; do [ -f "$f" ] && tools/publish-data.sh "$f" "$(basename "$f")" "更新資料"; done || true
+          tools/publish-data.sh "$RUNNER_TEMP/tmdb-at.json" tmdb-at.json "更新資料"
           tools/publish-data.sh --flush
       - name: 人名索引（搜尋演員、導演、監製、編劇用；由各流程已經查過的演職員整份重組）
         run: |

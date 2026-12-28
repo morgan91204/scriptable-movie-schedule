@@ -3,7 +3,7 @@ import { DEPLOYED } from "./version.js";
 import { flowState } from "./flows.js";
 import { DATA_FLOWS, flowLate } from "../src/flows.ts";
 import { monthPushLine } from "./month.js";
-import { social, holdFlush, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
+import { social, filmFresh, filmLate, tmdbSweep, holdFlush, growth, socialAdmin, socialInit, filmAudit, fidApply, filmMove, moveNote, fidRetag, aliasDrop, mergePlan, mergeLogAdd, mergeLogOf, mergeLogList, mergeUndo, mergeForget } from "./social.js";
 // 收藏電影通知（Web Push）：使用者在設定開啟後，瀏覽器會給一組「推送位址」，連同他開啟通知的那幾部片存在這裡；
 // 每小時檢查一次（見 worker.js 的 scheduled），條件成立就推一則通知：
 //   open  開放場次了：片單上出現這部片（之前沒有）
@@ -698,6 +698,10 @@ export class PushHub {
       if (!r || !Array.isArray(r.pend)) throw new Error("bad");
       items = [...items, ...r.pend.map((s) => `show|${s.c}|${s.d}|${s.t}|${s.k}|${s.l}`)];
     } catch (_) { items = [...items, ...((st && st.wait) || []).filter((x) => x.startsWith("show|"))]; }
+    // TMDB 的資料快滿 6 個月、還沒重查成功的：資料流程那幾份由 tools/todo.mjs 帶來，片庫的在這裡加；清單留著給盤點頁列（auditRows）
+    try { items = [...items, ...filmLate(this.state.storage.sql).map((t) => `tmdb|片庫|${t}`)]; } catch (_) {}
+    const tl = items.filter((x) => x.startsWith("tmdb|")).slice(0, 500), tl0 = (await this.state.storage.get("tmdb-late")) || [];
+    if (JSON.stringify(tl) !== JSON.stringify(tl0)) await this.state.storage.put("tmdb-late", tl);
     const seen = st ? st.seen || {} : {}, wait = st ? st.wait || [] : [];
     const fresh = [];
     for (const it of items) { if (!seen[it]) fresh.push(it); seen[it] = now; }
@@ -707,7 +711,7 @@ export class PushHub {
     let sent = 0;
     if (queue.length && !isNight(tw.getUTCHours()) && (!st || st.day !== day)) {
       const n = (re) => queue.filter((x) => re.test(x)).length;
-      const parts = [[n(/^combo\|/), "個連映場待指定"], [n(/^merge\|/), "部可以合併"], [n(/^split\|/), "部可以分開"], [n(/^none\|/), "部還沒有編號"], [n(/^show\|/), "場特別場回報待審"]].filter((x) => x[0]).map((x) => x[0] + " " + x[1]);
+      const parts = [[n(/^combo\|/), "個連映場待指定"], [n(/^merge\|/), "部可以合併"], [n(/^split\|/), "部可以分開"], [n(/^none\|/), "部還沒有編號"], [n(/^tmdb\|/), "筆 TMDB 資料快到期"], [n(/^show\|/), "場特別場回報待審"]].filter((x) => x[0]).map((x) => x[0] + " " + x[1]);
       const sh = n(/^show\|/), only = sh === queue.length; // 只有特別場回報 → 直接開那一頁；兩種都有 → 管理員專區
       await this.adminPush({ title: only ? "有新的特別場回報" : sh ? "管理員專區有新的待處理項目" : "電影編號盤點有新的待處理項目", body: parts.join("、"), url: only ? "/?tab=adminshows" : sh ? "/?tab=admin" : "/?tab=adminaudit", tag: "admin-todo" });
       sent = queue.length; queue = [];
@@ -790,7 +794,7 @@ export class PushHub {
     if (path === "/mac/todo") {
       let b = null; try { b = await req.json(); } catch (_) {}
       if (!b || !Array.isArray(b.items) || b.items.length > 2000) return json({ error: "bad" }, 400);
-      return this.todo(Array.from(new Set(b.items.filter((x) => typeof x === "string" && x.length > 5 && x.length <= 300 && /^(combo|merge|split|none)\|/.test(x)))));
+      return this.todo(Array.from(new Set(b.items.filter((x) => typeof x === "string" && x.length > 5 && x.length <= 300 && /^(combo|merge|split|none|tmdb)\|/.test(x)))));
     }
     if (path === "/mac/fbdiff") {
       let b = null; try { b = await req.json(); } catch (_) {}
@@ -1204,7 +1208,7 @@ export class PushHub {
       if (path === "/sync/users" && b.body && b.body.op === "film-audit") {
         // 盤點有使用者資料的片：片單、特典（社群資料表）加上每個帳號同步資料裡的收藏電影。只回片名和筆數
         const { out, users } = await this.auditRows();
-        return json({ ok: true, users, list: Object.values(out), merges: mergeLogList(this.state.storage.sql) });
+        return json({ ok: true, users, list: Object.values(out), merges: mergeLogList(this.state.storage.sql), late: (await this.state.storage.get("tmdb-late")) || [] });
       }
       if (path === "/sync/users") return socialAdmin(this, b.body || {});
       return path === "/sync/admins" ? this.adminList(b.body || {}, sess.adm) : this.adminFeedback(b.body || {});
@@ -1983,6 +1987,9 @@ export class PushHub {
     const flushed = held0 + await this.flushSocial().catch(() => 0); // 勿擾時段裡先記著的「有人回覆／追蹤」
     const h = hourTPE(), today = todayTPE();
     if (!chained && h === 4) await this.noteSweep().catch(() => 0);
+    if (!chained && isNight(h)) { // 片庫的 TMDB 資料定期重查：放在夜間（這時候不送通知，不會佔掉一次執行只能對外連 50 次的額度）
+      try { if (h === 4) tmdbSweep(this.state.storage.sql); await filmFresh(this.env, this.state.storage.sql); } catch (_) {}
+    }
     const alertUsed = chained ? 0 : (await this.usageAlert().catch(() => 2)) + (await this.macAlert().catch(() => 2)) + (await this.flowAlert().catch(() => 6)); // Mac Mini 讀不到、資料排程落後、用量的提醒（管理員）：只在整點那一輪查；出錯不影響下面的通知
     // 夜間不發（使用者定的規範）：晚上 11 點到早上 8 點（台灣時間），收藏、影展、每週新片這些先不判斷，條件留著，8 點以後那一輪照常送；
     // 有人回覆、追蹤（上面的 flushSocial、social.js 的即時通知）不受影響。PUSH_ANY_HOUR 只有測試時設
