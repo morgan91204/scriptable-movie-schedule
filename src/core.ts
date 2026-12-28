@@ -3129,7 +3129,7 @@ const YT_RELEASE = /上映|大銀幕|戲院|獻映|登場/;
 const YT_NOT_TRAILER = /影評|解析|解說|劇透|不知道的事|冷知識|認識|盤點|看點|必看|reaction|反應|新聞|心得|懶人包|彩蛋|訪談|專訪|幕後|花絮|主題曲|片尾曲|\bOST\b|\bMV\b|\bAMV\b|直播|重溫|回顧|非官方|貓咪版|惡搞|同人|二創|自製|翻拍|parody|fan.?made|unofficial/i;
 const YT_NOT_TW = /香港|澳門|港版|粵語|廣東話|\bHK\b|马来西亚|馬來西亞|新加坡/i;
 /** 影集、電玩、桌遊、連載節目的影片：標題裡剛好有這部片的片名 */
-const YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇/i;
+const YT_NOT_FILM = /第\s*\d+\s*[集話]|\bEP\s*\.?\s*\d+|追劇|桌遊|手遊|Nintendo|PlayStation|\bPS[45]\b|\bXbox\b|\bSteam\b|Ubisoft|上市預告|LINE TV|\bDrama\b|古裝劇|預告配樂|歌詞/i;
 /** 標題裡用來註明「這是什麼影片」的括號，不是片名 */
 const YT_GENERIC = /預告|電影|上映|正式|官方|影展|金馬|首映|台灣|台版|中文|國語|日語|字幕|重映|修復|紀錄片|HD|4K/i;
 /** 影片標題有這部片的片名，但看得出是別部片、影集或電玩的（使用者回報，2026-12：《阿拉斯加之死》放成同一位導演的《戰地情》）：
@@ -3158,6 +3158,8 @@ export function trailerOther(name: string, title: string): boolean {
     if (!box && others.some((q) => raw[q.a] === "《")) return true;
     if (!box && others.length && after[0] === "的") return true; // 「【Good Casting】…大快人心的動作喜劇」：只是形容詞
     // 兩三個字的片名：書名號裡片名後面還緊接著別的中文字，是另一個更長的片名（《城堡搶翻天》不是《城堡》）
+    const tail = short && !box ? (raw.slice(h.b).match(/^[一-鿿]+/) || [""])[0] : "";
+    if (tail && !YT_GENERIC.test(tail) && !/^(?:精彩|首波|首支|前導|最新|終極|版)/.test(tail)) return true; // 「叛亂之路」不是《叛亂》
     if (short && box && /^[一-鿿]/.test(raw.slice(h.b, box.b)) && !YT_GENERIC.test(raw.slice(h.b, box.b))) return true;
     // 兩三個字的片名：前面緊接著別的中文字，多半是別的詞（《胡鬧搬家 2》不是《搬家》）
     if (short && /^[者們]/.test(raw.slice(h.b))) return true; // 「分歧者2：叛亂者」不是《叛亂》

@@ -209,6 +209,39 @@ async function oldRun(e, m) {
     e.rr = { id: e.im.id, a: now, ...twRuns(tw && tw.release_dates, box, dayAgo(0)) };
   } catch (_) { stat.fail++; } // 沒查成：留著上一次的，下一輪再問
 }
+/** TMDB 的影片清單挑一支預告：z = 台灣版（正式預告 → 前導，官方的優先），沒有才挑其他語言；沒有預告回傳 null */
+export function pickTmdbTrailer(tw, all) {
+  const minor = (v) => (/前導|短版|首支|英語|法語|國際版|英文/.test(v.name || "") ? 1 : 0);
+  const best = (l) => (l || []).filter((v) => v.site === "YouTube" && /^[\w-]{11}$/.test(v.key || "") && (v.type === "Trailer" || v.type === "Teaser") && !/\bAXN\b|\bHBO\b|電影台/.test(v.name || "")).sort((a, b) => minor(a) - minor(b) || (a.type === "Teaser") - (b.type === "Teaser") || !!b.official - !!a.official || String(b.published_at || "").localeCompare(String(a.published_at || "")));
+  const z = best((tw || []).filter((v) => v.iso_3166_1 === "TW")), o = best(all);
+  return [...z.map((v) => ({ k: v.key, n: v.name || "預告片", z: 1 })), ...o.map((v) => ({ k: v.key, n: v.name || "預告片" }))];
+}
+/** 用片名找到、而且標題寫明是台灣正式預告的：留著不換（TMDB 那支可能只是前導或外語版）。只有片名的不算——會是同名的別部作品（《遮蔽的天空》） */
+export const sureTrailer = (name) => /正式|官方|台灣|台版|全台|中文|國語|上映/.test(name || "") && !/片段|線上看|串流/.test(name || "");
+/** 預告跟著同一個認定走：照 IMDb 編號向 TMDB 拿（e.tv）。台灣版的優先於用片名找的；其他語言的只在用片名找不到時用。一週問一次 */
+async function idTrailer(e, title) {
+  const id = e.im && e.im.id, own = (k) => k && String(e.t || "").includes(k);
+  if (e.tv && (e.tv.id !== id || core.isMono(title))) { if (own(e.tv.k)) { delete e.t; delete e.tn; } delete e.tv; }
+  if (!id || !TMDB_TOKEN || core.isMono(title)) return; // 黑白版是另一部作品
+  if (!e.tv || now - e.tv.a > 7 * DAY) {
+    try {
+      const hit = ((await tmdbGet(`/find/${id}?external_source=imdb_id`)).movie_results || [])[0];
+      const list = async (l) => (hit ? (await tmdbGet(`/movie/${hit.id}/videos?language=${l}`)).results : []);
+      let got = null;
+      for (const v of pickTmdbTrailer(await list("zh-TW"), await list("en-US")).slice(0, 4)) { // 影片已經刪掉、設成不公開的不用（不准嵌入的回 401，照樣看得到）
+        const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v=" + v.k)}`, { signal: AbortSignal.timeout(15000) });
+        if (r.ok || r.status === 401) { got = v; break; }
+      }
+      if (e.tv && e.tv.k && own(e.tv.k) && (!got || got.k !== e.tv.k)) { delete e.t; delete e.tn; }
+      e.tv = { id, a: now, ...(got || {}) };
+      stat.idTrailer = (stat.idTrailer || 0) + 1;
+    } catch (_) { stat.fail++; } // 沒查成：留著上一次的，下一輪再問
+  }
+  if (e.tv && e.tv.k && (!e.tn || (e.tv.z && !sureTrailer(e.tn)))) {
+    if (/ytimg\.com\/vi\//.test(e.p || "") && !e.p.includes(e.tv.k)) e.p = `https://i.ytimg.com/vi/${e.tv.k}/hqdefault.jpg`; // 暫代海報的預告縮圖跟著換
+    e.t = `https://www.youtube.com/watch?v=${e.tv.k}`; e.tn = e.tv.n;
+  }
+}
 const has = (r) => !!(r && (r.imdb || r.tomato || r.popcorn));
 // 連映場（兩部以上排在同一場）：不是一部片，不用整串片名去猜評分、海報（會配到別部片）。只記「排的是哪幾部」（cb）：
 // 管理員指定的照指定的；沒有指定、片名把每一部都用《》寫出來的自動拆——每一部都要在 TMDB 找到片名一字不差的才算，有一部找不到就整筆不拆，等管理員指定。
@@ -383,7 +416,7 @@ async function refresh(m) {
     } catch (_) { stat.fail++; }
   }
   // 以前挑到別部片的預告（標題看得出來）：馬上拿掉重找，不等 3 天
-  if (e.tn && core.trailerOther(e.tn, m.title)) { console.log(`預告不是這部片，重找：${m.title} ← ${e.tn}`); delete e.t; delete e.tn; delete e.xa; }
+  if (e.tn && !(e.tv && e.tv.k && String(e.t).includes(e.tv.k)) && core.trailerOther(e.tn, m.title)) { console.log(`預告不是這部片，重找：${m.title} ← ${e.tn}`); delete e.t; delete e.tn; delete e.xa; }
   // 海報／預告：都有的 3 天查一次，缺的 6 小時再試
   // RECHECK=1：缺海報或預告的立刻重查（改了比對規則、加了新來源時手動跑一次）
   // RECHECK=1：全部重查（預告的挑選、檢查規則改過時手動跑一次）
@@ -483,6 +516,7 @@ async function refresh(m) {
   // 一輪最多 20 部、每部隔 1.2 秒；查到的 7 天、沒查到的 3 天後再問。rds: "at" = 開眼來的日期、rdn = 片名（tools/upcoming.mjs 拿去放進即將上映）
   await atRel(e, m.title);
   await oldRun(e, m);
+  await idTrailer(e, m.title);
   // 片長：只查來源沒給的
   if (!m.runtime && (!e.rta || now - e.rta > (e.rt ? 7 * DAY : DAY))) {
     try {
@@ -531,7 +565,11 @@ try {
 
 // 這一輪片單上已經沒有、但還留著的片（場次剛結束，14 天內）：也問開眼的上映日。
 // 上映前只排了幾天特別場的片，場次結束後才輪到查，不補就永遠沒有上映日、進不了即將上映
-for (const [k, e] of Object.entries(movies)) if (e.seen !== now && e.tn && core.trailerOther(e.tn, k)) { delete e.t; delete e.tn; delete e.xa; } // 片單上已經沒有的片：挑到別部片的預告也拿掉
+for (const [k, e] of Object.entries(movies)) { // 片單上已經沒有的片：挑到別部片的預告也拿掉，照編號重拿
+  if (!e.seen || e.seen === now || e.cb) continue;
+  if (e.tn && !(e.tv && e.tv.k && String(e.t).includes(e.tv.k)) && core.trailerOther(e.tn, k)) { delete e.t; delete e.tn; delete e.xa; }
+  await idTrailer(e, k);
+}
 for (const [k, e] of Object.entries(movies)) if (e.seen && e.seen !== now) await atRel(e, "", k, "atRelOld"); // 另外算 20 部，不跟片單上的片搶；隔多久再問照 atRel 的規則
 // 下檔超過 14 天的清掉
 for (const [k, e] of Object.entries(movies)) if (!e.seen || now - e.seen > 14 * DAY) delete movies[k];
