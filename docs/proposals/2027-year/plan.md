@@ -467,7 +467,7 @@
 - 劇情：警員 223 每日購買一罐有效期限為 5/1 的鳳梨罐頭。他把自己的生日當作等待前女友回來的最後期限。
 - 形式：**已決定**，一週（5/1～5/7），寫一則。
 - 文案：鳳梨罐頭有保存期限，那些放在心裡很久的人呢？
-- 徽章：印有 0501 的原創鳳梨罐頭。
+- 徽章：印有 EXP MAY 01 的原創鳳梨罐頭（使用者定的：用英文字）。
 - 來源：[Criterion 專文](https://www.criterion.com/current/posts/766-chungking-express-electric-youth)、[韓國電影資料館](https://eng.koreafilm.or.kr/movie/PM_006968)
 
 ### 06/01｜海灘開放日

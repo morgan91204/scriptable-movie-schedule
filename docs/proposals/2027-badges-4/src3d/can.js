@@ -1,7 +1,7 @@
 // 鳳梨到期日：鳳梨罐頭。金屬罐身、捲邊的蓋子、包在外面的紙標，標上有一顆鳳梨和一片鳳梨
 import {T,cell,raised,curve,each,enamel,frame,back,wire,even,round,patch,mix,clamp,grow,outward} from './kit.js';
 import {G as GL} from './glyphs.js';
-export const label='徽章：一個鳳梨罐頭。金色罐身和拉環蓋，珊瑚紅的紙標上有一顆鳳梨和一片鳳梨，下面寫著 5月1日到期';
+export const label='徽章：一個鳳梨罐頭。金色罐身和拉環蓋，珊瑚紅的紙標上有一顆鳳梨和一片鳳梨，下面寫著 EXP MAY 01';
 export function make(t,m){const g=new T.Group(),add=(a,b)=>{const x=new T.Mesh(a,b);g.add(x);return x;},PI=Math.PI;
   const R=.625,ry=.175,D=.185,yT=.655,yB=-.655,FL=.034,Rf=R+FL; // 罐身半徑、蓋子壓扁多少、鼓多高
   const zc=(x)=>D*Math.sqrt(Math.max(0,1-(x/(R+.001))**2)),nz=x=>.34*Math.sqrt(Math.max(.02,1-(x/(R+.09))**2));
@@ -44,7 +44,7 @@ export function make(t,m){const g=new T.Group(),add=(a,b)=>{const x=new T.Mesh(a
   art([ring(.058,0)],cor,.040,{h:0,line:0,s:.02,r:.01});
   for(let i=0;i<11;i++){const a=(i+.5)*2*PI/11+.2-PI/11*0,p=each(6,j=>{const q=mix(.090,.150,j/5);return at(sx+q*Math.cos(a),sy+q*Math.sin(a));});add(wire(p,up(.0915),.0055,{tip:1}),m.gold);}
   // 到期日
-  {const S=.205,tx='5月1日到期',gap=.012,w=[...tx].reduce((a,c)=>a+GL[c].w*S+gap,-gap);let x=-w/2;const ink=enamel('#8c1f16',SH,{envMapIntensity:.22,clearcoat:.35}),mid=(M+LB)/2;for(const c of tx){const q=GL[c];add(raised(q.r.map(r=>r.map(v=>at(x+v[0]*S,mid-.38*S+v[1]*S))),up(.026),.012,nz,.0035),ink);x+=q.w*S+gap;}}
+  {const S=.198,tx='EXP MAY 01',gap=.010,wd=c=>(c===' '?.26:GL[c].w)*S+gap,W=[...tx].reduce((a,c)=>a+wd(c),-gap);let x=-W/2;const ink=enamel('#8c1f16',SH,{envMapIntensity:.22,clearcoat:.35}),mid=(M+LB)/2;for(const c of tx){if(c!==' ')add(raised(GL[c].r.map(r=>r.map(v=>at(x+v[0]*S,mid-.367*S+v[1]*S))),up(.026),.012,nz,.0035),ink);x+=wd(c);}}
   // 蓋子：捲邊、凹下去的面、兩圈壓紋、拉環
   const zl=y=>mix(D+.006,-.01,clamp((y-(yT-kf))/(2*kf))),pol=(r,a,h=0)=>{const x=Rf*r*Math.cos(a),y=yT+kf*r*Math.sin(a);return[x,y+h,zl(y)+h*.28];};
   const pr=r=>{const g=(c,w,h)=>{const d=Math.abs(r-c)/w;return d<1?h*.5*(1+Math.cos(PI*d)):0;};return -.040+.040*clamp((r-.875)/.05)**2+g(.955,.05,.020)+g(.76,.060,.013)+g(.62,.050,.009);};
