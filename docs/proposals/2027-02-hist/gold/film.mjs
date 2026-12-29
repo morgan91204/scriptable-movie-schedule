@@ -1,0 +1,9 @@
+// node film.mjs <第幾份> <共幾份> <輸出資料夾> [秒,秒…]：把影片的畫面一格一格存成圖
+import http from 'http';import fs from 'fs';import path from 'path';import {createRequire} from 'module';const {chromium}=createRequire('/opt/node-tools/')('playwright');
+const [,,I,N,out,only]=process.argv,root=path.resolve('..');fs.mkdirSync(out,{recursive:true});
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];if(u==='/b.html'){r.writeHead(200,{'content-type':'text/html'});return r.end('<!doctype html><meta charset=utf-8><link rel=stylesheet href=/fonts/badge.css><script src=/badge3d.js></script>');}const f=root+u;if(!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':{'.css':'text/css','.js':'text/javascript','.woff2':'font/woff2'}[path.extname(f)]||'x/x'});r.end(fs.readFileSync(f));});await new Promise(k=>srv.listen(0,k));
+const b=await chromium.launch({args:['--use-gl=swiftshader','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']}),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(`http://127.0.0.1:${srv.address().port}/b.html`);
+await p.evaluate(async()=>{const T=window.T={name:'歷史不忘',who:'小美',how:'2027 年 2 月限定款',date:'2027/2/21'};const s=Object.values(T).join('')+'片刻movietimetw.com…';await Promise.all([600,700].map(w=>document.fonts.load(w+' 40px "BadgeTC"',s)));window.S=Badge3D.stage(T,{keep:true});window.C=document.createElement('canvas');C.width=1080;C.height=1920;window.X=C.getContext('2d');});
+const L=only?only.split(',').map(t=>Math.round(t*30)):Array.from({length:300},(_,i)=>i).filter(i=>i%N==I);const t0=Date.now();
+for(const i of L){const d=await p.evaluate(i=>{Badge3D.film(S,X,i/30,T);return C.toDataURL('image/jpeg',.95);},i);fs.writeFileSync(`${out}/${String(i).padStart(4,'0')}.jpg`,Buffer.from(d.split(',')[1],'base64'));}
+console.log(I,L.length,Date.now()-t0);await b.close();srv.close();

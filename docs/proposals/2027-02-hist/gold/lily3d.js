@@ -16,8 +16,8 @@ const at=(x,y)=>new T.Vector2((x-50)*K,(50-y)*K);
 const V2=p=>p.map(V);
 const FONT='"BadgeTC","Noto Sans TC","PingFang TC",sans-serif';
 /** 背面的字：直接刻在金屬上、填深藍；只有片刻、主題、怎麼拿、日期。cx = 外形裡放得下字的那一塊的中心 */
-const ROWS={c:[['片刻',42,28.5,4.4,700],['name',42.5,40.6,6.6,700],['how',43,45.9,3.4,600],['date',44,49.5,3.3,600]],a:[['片刻',59,28,5,700],['name',58,38,8.6,700],['how',42.2,76.3,4.6,600],['date',42.6,82.7,4.6,600]],b:[['片刻',52,33,4.6,700],['name',52,42,8,700],['how',46,74,3.6,600],['date',46,80,3.6,600]]};
-function backText(t,v,x0,y0){const N=2048,q=N/100,rows=ROWS[v],paint=(ink,bg)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,N,N);}g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';for(const[s,cx,y,z,b]of rows){g.font=`${b} ${z*q}px ${FONT}`;g.fillText(t[s]||s,(100-cx)*q,y*q);}return c;};
+const ROWS={c:[['name',42,28.6,5.6,700,25],['who',42.5,40.7,6.4,700,37,4],['how',43,46,3.4,600,40],['date',44.7,49.4,3.1,600,30]],a:[['片刻',59,28,5,700],['name',58,38,8.6,700],['how',42.2,76.3,4.6,600],['date',42.6,82.7,4.6,600]],b:[['片刻',52,33,4.6,700],['name',52,42,8,700],['how',46,74,3.6,600],['date',46,80,3.6,600]]};
+function backText(t,v,x0,y0){const N=2048,q=N/100,rows=ROWS[v],paint=(ink,bg)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,N,N);}g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';for(const[s,cx,y,z,b,w=60,mv=0]of rows){let x=t[s]||'',k=z;const f=()=>{g.font=`${b} ${k*q}px ${FONT}`;return g.measureText(x).width<=w*q;};while(!f()&&k>2.35)k-=.05;if(!f()){const a=Array.from(x);do{a.pop();x=a.join('')+'…';}while(!f()&&a.length>1);}const m=mv*Math.max(0,g.measureText(x).width/q/w-.6)/.4;g.fillText(x,(100-cx-m)*q,y*q);}return c;};
   const tx=(c,s)=>{const m=new T.CanvasTexture(c);if(s)m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;return m;};
   const m=new T.MeshPhysicalMaterial({map:tx(paint('#1d2f78','#1d2f78'),1),alphaMap:tx(paint('#fff','#000')),transparent:true,metalness:.1,roughness:.4,clearcoat:.6,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-2});
   const x=new T.Mesh(new T.PlaneGeometry(2,2),m);x.rotation.y=Math.PI;x.position.z=-.0915;return x;}
@@ -41,7 +41,7 @@ export function lily(t,v='c'){
       m.customProgramCacheKey=()=>'lily-'+(/^[pg]/.test(c.k)?c.k[0]:'x');m.onBeforeCompile=q=>{q.uniforms.uC=U.c;q.uniforms.uR=U.r;q.vertexShader='varying vec2 vQ;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=position.xy;');q.fragmentShader='varying vec2 vQ;uniform vec2 uC;uniform float uR;\n'+(/^p/.test(c.k)?q.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat dT=distance(vQ,uC);diffuseColor.rgb*=mix(mix(vec3(.30,.46,.03),vec3(1.),smoothstep(.02,.44,dT)),vec3(.80,.80,.93),smoothstep(.42,.8,dT)*.6);'):/^g/.test(c.k)?q.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(1.,.72,smoothstep(.1,.9,distance(vQ,uC)));'):q.fragmentShader).replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(distance(vQ,uC)>uR)discard;');};}
     for(const s of shapes(c.p)){const e=new T.ExtrudeGeometry(s,{depth:c.on?.046:.034,bevelEnabled:true,bevelThickness:.012,bevelSize:.010,bevelOffset:0,bevelSegments:4});if(c.flat)e.translate(0,0,.0045);dome(e,c.on?1.2:.35);e.translate(-best.x,-best.y,0);P.add(new T.Mesh(e,m));}
     P.position.set(best.x,best.y,0);P.userData.at=best;body.add(P);part[c.k]=P;}
-  const txt=backText(t,v);body.add(txt);
+  let txt=backText(t,v);body.add(txt);const setText=n=>{body.remove(txt);txt.geometry.dispose();txt.material.map.dispose();txt.material.alphaMap.dispose();txt.material.dispose();txt=backText(n,v);body.add(txt);};
   // 共用的圓凹槽：每個月都一樣，只看得到要寫幾部
   const sm=new T.MeshPhysicalMaterial({color:'#222c5c',metalness:.5,roughness:.55,transparent:true}),sf=new T.MeshPhysicalMaterial({color:'#121a3c',metalness:.3,roughness:.75,transparent:true});
   const pr=[];for(let i=0;i<=24;i++){const a=i/24*Math.PI;pr.push(new T.Vector2((43+2.6*Math.cos(a))*K,4*K*Math.sin(a)));}const fr=new T.LatheGeometry(pr,120);fr.rotateX(Math.PI/2);slot.add(new T.Mesh(fr,sm),new T.Mesh(new T.CircleGeometry(41*K,96),sf));
@@ -64,7 +64,7 @@ export function lily(t,v='c'){
       const q=clamp((k-LAND[i])/.3);sc('s'+i,k<LAND[i]?0:1+.22*Math.sin(Math.PI*q));});
     return{a:-.32*ease((k-3.35)/.75),tilt:.1*ease((k-3.35)/.75)};};
   full();
-  return{g,pose,full,sync(){},END:4.2,TEXT:3.8};
+  return{g,pose,full,setText,sync(){},END:4.2,TEXT:3.8};
 }
 const FRONT=-.32;
 /** 一個畫布，放到哪個框就畫在哪裡 */
@@ -93,6 +93,11 @@ export function stage(t,o={}){
     face(k){const n=near(a),p=Math.abs(Math.round((n-FRONT)/Math.PI))%2;go(n+(p===k?0:Math.PI));},side,
     unlock(text,done){R.full();if(calm()){a=goal=FRONT;tilt=.1;paint();text&&text();done&&done();return;}un={t:0,text,done};const p=R.pose(0);a=p.a;goal=FRONT;tilt=p.tilt;paint();},
     skip:end,
+    text(n){R.setText(n);paint();},
+    /** 做影片：畫第 k 秒（k=null 是平常的樣子，a 是角度），畫布邊長 n */
+    shot(k,A,n,e){cancelAnimationFrame(raf);raf=0;un=null;if(k===null){R.full();a=A;tilt=.1;}else{const p=R.pose(k);a=p.a;tilt=p.tilt;}un={};env=e;if(wide!==-n){v.r.setPixelRatio(1);v.r.setSize(n,n,false);wide=-n;}paint();un=null;return cv;},
+    /** 影片做完，回到平常的樣子 */
+    resume(){R.full();a=goal=FRONT;sp=0;tilt=.1;wide=0;v.r.setPixelRatio(Math.min(devicePixelRatio||1,2));fit();if(!raf){last=performance.now();raf=requestAnimationFrame(step);}},
     /** 拍逐格、拍小圖用 */
     still(k,o2={}){cancelAnimationFrame(raf);raf=0;un=null;if(k===null){R.full();a=o2.a??FRONT;tilt=o2.tilt??.1;}else{const p=k>=R.END?(R.full(),{a:FRONT,tilt:.1}):R.pose(k);a=p.a;tilt=p.tilt;}un={};if(o2.env!==undefined)env=o2.env;paint();un=null;return cv.toDataURL('image/png');}};
 }
