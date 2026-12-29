@@ -4,6 +4,16 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-30",
+    date: "2026/12/30",
+    items: [
+      { kind: "better", text: "首頁的海報排，片名改成最多兩行，看得到是系列的哪一集" },
+      { kind: "better", text: "「我的收藏 → 電影」下面的「現正上映」不再重複列已經收藏的片，往下滑會全部列出來（以前只列前 40 部）" },
+      { kind: "better", text: "修正：在「我的收藏」點 ♡，清單會往下跳一列、容易點到別部片。現在停在原位" },
+      { kind: "better", text: "首頁收藏的影人，名字不再斷在奇怪的地方" },
+    ],
+  },
+  {
     id: "2026-12-29f",
     date: "2026/12/29",
     items: [

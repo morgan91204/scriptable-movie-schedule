@@ -43,6 +43,8 @@ const PAGES = {
   ...ADMIN,
   // 影人頁、首頁收藏的影人：頭貼有沒有切到臉（挑臉在照片上高低不同的幾位）
   person: { url: () => "/?pe=3675217", go: async (p) => { await p.locator(".pp-av.big img").waitFor(); await settle(p, 1500); } }, person2: { url: () => "/?pe=581798", go: async (p) => { await p.locator(".pp-av.big img").waitFor(); await settle(p, 1500); } },
+  // 我的收藏 → 電影：上面已收藏的、下面現正上映的
+  favs: { inn: true, go: async (p) => { await p.locator(".fav-home .hwk-more").click(); await p.locator("#root .fav-seg").waitFor(); await settle(p, 2000); } },
   favPeople: { inn: true, set: { favTab: "p", favPeople: FACES }, go: async (p) => { await p.locator(".fv-p img").first().waitFor(); await p.locator(".fv-p").first().scrollIntoViewIfNeeded(); await settle(p, 1500); } },
   amaBox: { inn: true, data: amaData(1), go: (p) => amaBox(p) }, amaBoxOn: { inn: true, data: amaData(2, { old: 1 }), go: (p) => amaBox(p) }, ama: { inn: true, data: amaData(1), go: amaPage(true) }, amaNone: { inn: true, data: amaData(0), go: amaPage(false) }, amaOne: { inn: true, data: amaData(2), go: async (p) => { await amaBox(p); await p.locator(".bx-all .bx-s", { hasText: "阿嬤講的話" }).click(); await p.locator(".bx-un").waitFor(); await settle(p, 700); } },
   amaUn: { inn: true, data: amaData(2, { un: 1, show: "moon" }), go: async (p) => { await tab(p, "個人頁"); await p.locator(".bx-un:not(.wait)").waitFor(); await settle(p, 900); } }, amaName: { inn: true, data: amaData(2), go: SHOTS.social.go }, amaTour: { inn: true, data: amaData(0), set: { monthTourSeen: 0 }, go: async (p) => { await amaBox(p); await p.locator(".tour").waitFor(); await settle(p, 500); } },
