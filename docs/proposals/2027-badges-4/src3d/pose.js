@@ -1,7 +1,7 @@
 // 拿到時的動畫：四枚都從同一個圓凹槽開始，亮起的光點＝寫的那部片，最後變成徽章的一部分
 import {T,clamp,mix} from './kit.js';
 const K=1/50,PI=Math.PI,ease=x=>{x=clamp(x);return x*x*(3-2*x);},io=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;},outc=x=>1-Math.pow(1-clamp(x),3),pop=x=>{x=clamp(x);return x<=0?0:1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);};
-export const NEED={ball:2,can:1,sign:1,ribbon:1,rose:1};
+export const NEED={ball:2,can:1,sign:1,ribbon:1,rose:1,lily:3};
 /** g 是整枚轉動的那一層，q 是徽章自己的一層（動畫只動 q），h 是縮放、置中的一層 */
 const AX=new T.Vector3(1,.35,.45).normalize();
 export function poser(id,b,g,q,h,look){
@@ -39,6 +39,12 @@ export function poser(id,b,g,q,h,look){
         to(.10,-.70,.03,w);fly(0,w,io((k-1.12)/.55),.35,.058);dots[0].visible=k<2.34;b.shell.scale.setScalar(k<2.34?1e-4:1);
         const c=clamp((k-2.95)/.62),z=c<1?1-io(c):0,j=Math.max(0,k-3.53);b.board.visible=k>2.95;b.board.rotation.set(1.30*z+.10*Math.sin(j*17)*Math.exp(-j*7),0,0);b.board.scale.setScalar(mix(.12,1,ease(c*1.7)));b.uS.value=ease((c-.6)/.4);// 牌子從沙灘上立起來
         const e=ease((k-3.45)/.8);return{a:-.32*e,tilt:.1*e};}},
+    lily:{end:6.4,text:5.6,full(){b.uY.value=9;b.life(()=>1);b.stamen(1,0);},
+      pose(k,ms){// 三顆光點一顆接一顆順著莖往上走，走過的地方長出莖、葉和花苞；進到花苞裡，花慢慢開到最滿，光留在花藥上再淡掉。停在盛開，不凋、不彈、不閃
+        q.visible=k>1.35;const go=i=>ease((k-1.5-i*.30)/1.35),in_=i=>ease((k-2.75-i*.28)/.75),P0=b.along(go(0)),v0=in_(0),hy=mix(P0.y,1.05,v0);b.uY.value=k<1.5?-1.3:hy+.12+.45*v0;if(k>3.6)b.uY.value=9;
+        for(let i=0;i<3;i++){const u=go(i),v=in_(i),P=b.along(u),A=b.at(0,0,.62*v);to(v>0?A[0]:P.x,v>0?A[1]:P.y,(v>0?A[2]:P.z)+.05*(1-v),w);fly(i,w,io((k-.95-i*.30)/.6),.2,.044);dots[i].scale.multiplyScalar(1-ease((v-.45)/.5));dots[i].visible=v<.96;}
+        b.life(i=>ease((k-3.35-(i%2?0:.22)-.05*i)/2.0),ms);b.stamen(clamp((k-4.55)/1.35),ease((k-4.7)/.5)*(1-ease((k-5.2)/1.1)));
+        const e=ease((k-2.8)/2.2);return{a:-.32*e,tilt:.1*e};}},
     rose:{end:7.0,text:6.3,full(){b.uY.value=9;b.uW.value=1;b.life(()=>2);},
       pose(k,ms){// 光點順著莖往上走，走過的地方長出莖和花苞；走進花心熄掉，花開到最滿，停一下，再從外圈開始慢慢凋萎。不彈、不閃
         q.visible=k>1.35;const u=ease((k-1.5)/1.0),v=ease((k-2.4)/.8),P=b.along(u),y=mix(P.y,1.0,v);b.uY.value=k<1.5?-1.3:y+.10+.55*v;if(k>3.35)b.uY.value=9;

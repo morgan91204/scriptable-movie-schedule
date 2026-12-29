@@ -2,8 +2,8 @@
 import {maker} from '../lab/web/badge3d/model.js';
 import {T,mats,engrave,clamp} from './kit.js';
 import {poser} from './pose.js';
-import * as ball from './ball.js';import * as can from './can.js';import * as sign from './sign.js';import * as ribbon from './ribbon.js';import * as rose from './rose.js';
-const ALL={ball,can,sign,ribbon,rose},FRONT=-.32,FITS={ball:1.72,can:1.86,sign:1.78,ribbon:1.98,rose:2.16};
+import * as ball from './ball.js';import * as can from './can.js';import * as sign from './sign.js';import * as ribbon from './ribbon.js';import * as rose from './rose.js';import * as lily from './lily.js';
+const ALL={ball,can,sign,ribbon,rose,lily},FRONT=-.32,FITS={ball:1.72,can:1.86,sign:1.78,ribbon:1.98,rose:2.16,lily:2.0};
 function studio(r){const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(20,48,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y*.5+.5;vec3 c=mix(vec3(.035,.045,.1),vec3(.6,.64,.78),smoothstep(.2,1.,h));gl_FragColor=vec4(c,1.);}'})));
   const box=(x,y,z,w,h,k,c='#ffffff',roll=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);m.rotateZ(roll);s.add(m);};
   box(-6,7,8,3.2,11,9,'#ffffff',.5);box(-1.5,8,9,.9,11,8,'#ffffff',.5);box(9,2,6,2.4,9,5,'#e6ecff');box(-10,0,2,2,10,4,'#9fb6ff');box(0,-9,6,9,1.6,1.5,'#cfe3e0');box(6,7,-8,6,5,6);box(-7,3,-8,4,8,5,'#e6ecff');box(0,14,0,8,8,5);
@@ -14,7 +14,7 @@ export function badge(id,t){const m=mats(),b=ALL[id].make(t,m),g=new T.Group(),q
 const TILT={can:.40}; // 罐頭是真的圓柱，從上面多看一點，蓋子才看得到
 export function stage(id,t,o={}){let tb=TILT[id]||.1;
   const cv=document.createElement('canvas');cv.className='bx-cv';const v=maker(cv,{keep:o.keep,z:4.55});v.s.environment=studio(v.r);
-  const made={};let R=null,host=null,a=FRONT,sp=0,goal=FRONT,tilt=tb,tg=tb,drag=null,un=null,env=0,last=0,raf=0,wide=0,vis=true;
+  const C0={a:v.cam.aspect,f:v.cam.fov,p:v.cam.position.clone(),r:v.r.getPixelRatio()};const made={};let R=null,host=null,a=FRONT,sp=0,goal=FRONT,tilt=tb,tg=tb,drag=null,un=null,env=0,last=0,raf=0,wide=0,vis=true;
   const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
   const show=(k,x)=>{if(R)v.s.remove(R.g);if(!made[k])made[k]=badge(k,x||t);else if(x)made[k].setText(x);R=made[k];v.s.add(R.g);tb=tg=TILT[k]||.1;if(!host)tilt=tb;cv.setAttribute('aria-label',R.label);};
   const paint=()=>{const w=calm()||drag||un?0:Math.sin(env*.9)*(Math.cos(a)<0?.05:.1);v.s.environmentRotation.set(0,calm()?0:Math.sin(env*.55)*(.12+.58*Math.max(0,Math.cos(a))),0);R.g.rotation.set(tilt,a+w,0);R.roll&&R.roll(a+w-FRONT*clamp(-a/.32));v.r.render(v.s,v.cam);};
@@ -45,6 +45,8 @@ export function stage(id,t,o={}){let tb=TILT[id]||.1;
       if(wide!==-W*H){v.r.setPixelRatio(1);v.r.setSize(W,H,false);wide=-W*H;}
       const m=v.cam,z0=4.55;m.aspect=W/H;m.fov=2*Math.atan(C.w*H/W/2/z0)*180/Math.PI;m.position.set(C.x,C.y,z0);m.updateProjectionMatrix();m.projectionMatrix.elements[8]-=2*C.px-1;m.projectionMatrix.elements[9]-=1-2*C.py;m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
       v.s.environmentRotation.set(0,Math.sin(e*.55)*(.12+.58*Math.max(0,Math.cos(a))),0);R.g.rotation.set(tilt,a,0);R.roll&&R.roll(a-FRONT*clamp(-a/.32));v.r.render(v.s,m);return cv;},
+    /** 做完影片，回到頁面上原本的樣子 */
+    resume(){const m=v.cam;m.aspect=C0.a;m.fov=C0.f;m.position.copy(C0.p);m.updateProjectionMatrix();v.r.setPixelRatio(C0.r);R.full();a=goal=FRONT;sp=0;tilt=tb;env=0;wide=0;fit();if(host&&!raf){last=performance.now();raf=requestAnimationFrame(step);}},
     /** 拍逐格用：動畫第 k 秒 */
     at(k,n){cancelAnimationFrame(raf);raf=0;const p=k>=R.END?(R.full(),{a:FRONT,tilt:tb}):R.pose(k);a=p.a;tilt=p.tilt;un={};env=0;v.r.setPixelRatio(1);v.r.setSize(n,n,false);paint();un=null;return cv.toDataURL('image/png');},
     still(n,A=FRONT,ti=tb){cancelAnimationFrame(raf);raf=0;a=A;tilt=ti;env=0;v.r.setPixelRatio(1);v.r.setSize(n,n,false);paint();return cv.toDataURL('image/png');}};}
