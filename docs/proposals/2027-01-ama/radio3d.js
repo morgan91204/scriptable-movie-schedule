@@ -64,17 +64,23 @@ export function radio(t){
   const sync=()=>{if(wiped>200)return;const s=(wiped-50)*K;A.normal.copy(u).negate();A.constant=s;B.normal.copy(u);B.constant=-s;body.updateWorldMatrix(true,false);A.applyMatrix4(body.matrixWorld);B.applyMatrix4(body.matrixWorld);};
   const full=()=>{slot.visible=false;dots.forEach(d=>d.visible=false);holder.visible=true;holder.scale.setScalar(1);holder.position.z=0;knobs.forEach(k=>{k.x.visible=true;k.x.scale.setScalar(1);});needle.visible=true;put(REST);clip(1e9);};
   /** 解鎖在第 k 秒的樣子。凹槽 → 第二顆亮 → 兩顆光點變成旋鈕 → 指針滑到哪裡，顏色就到哪裡 */
-  const pose=k=>{
+  const pose=(k,lit)=>{
     const out=ease((k-.85)/.6),grow=io((k-.8)/.75),fly=io((k-.8)/.75);
     slot.visible=out<1;slot.scale.setScalar(1+.12*out);slot.position.z=-.3*out;sm.opacity=sf.opacity=off.opacity=1-out;
     holder.visible=k>.8;holder.scale.setScalar(.6+.4*grow);holder.position.z=-.12*(1-grow);
-    const pop=k<.4?1:1+.4*Math.sin(Math.PI*clamp((k-.4)/.4));dots[1].material=k<.4?off:on;
-    dots.forEach((d,i)=>{const r=mix(.054,.1,fly)*(i?pop:1);d.visible=k<1.55;d.position.lerpVectors(d.userData.p,kp[i],fly);d.position.y+=.16*Math.sin(Math.PI*fly)*(i?-1:1)*.4;d.scale.set(r,r,mix(r,.03,fly));});
+    const pop=k<.4?1:1+.4*Math.sin(Math.PI*clamp((k-.4)/.4));dots[1].material=(lit?lit[1]<=0:k<.4)?off:on;
+    dots.forEach((d,i)=>{const r=mix(.054,.1,fly)*(lit?1+.06*Math.sin(Math.PI*clamp(lit[i])):i?pop:1);d.visible=k<1.55;d.position.lerpVectors(d.userData.p,kp[i],fly);d.position.y+=.16*Math.sin(Math.PI*fly)*(i?-1:1)*.4;d.scale.set(r,r,mix(r,.03,fly));});
     knobs.forEach(q=>{q.x.visible=k>=1.5;});
     const w=mix(2,99,.5-.5*Math.cos(Math.PI*clamp((k-1.55)/1.3)));needle.visible=k>=1.5;put(k<2.85?clamp(w,15.5,84.5):mix(84.5,REST,io((k-2.85)/.5)));clip(k>=2.85?1e9:w);
     return{a:-.32*ease((k-2.75)/.75),tilt:.1*ease((k-2.75)/.75)};};
   full();
-  return{g,pose,full,sync,END:3.6,TEXT:3.35};
+  // 影片：珠子特寫 → 兩顆飛過去變成旋鈕 → 跟著指針從左掃到右（掃到哪裡上色到哪裡）→ 整台 → 背面 → 主題名
+  const F=(x,y)=>{const p=at(x,y);return{x:p.x-c0.x,y:p.y-c0.y};},L0=F(24,48),L1=F(76,48),kn=F(66,68),bc=F(50,61.5),D={x:0,y:-42.1*K};
+  const focus={n:2,end:3.6,bloom:{...F(15.5,43.5),t:4.35},
+    time:t=>t<2.95?0:t<3.8?mix(.7,1.55,(t-2.95)/.85):t<4.25?1.55:t<5.75?mix(1.55,2.85,(t-4.25)/1.5):2.85+(t-5.75)*1.05,
+    L:[[0,{...D,w:.66,px:.5,py:.36}],[2.85,{...D,w:.6,px:.5,py:.36},ease],[3.75,{...kn,w:1.3,px:.5,py:.45}],[4.4,{...L0,w:1.12,px:.5,py:.45},ease],[5.7,{...L1,w:1.12,px:.5,py:.45},ease],
+      [6.45,{x:0,y:0,w:2.3,px:.5,py:.45}],[6.65,{x:0,y:0,w:2.26,px:.5,py:.45},ease],[7.75,{x:-bc.x,y:bc.y,w:1.98,px:.5,py:.45}],[8.9,{x:-bc.x,y:bc.y,w:1.9,px:.5,py:.45},x=>x],[10,{x:0,y:0,w:2.4,px:.5,py:.345}],[12,{x:0,y:0,w:2.36,px:.5,py:.345},ease]]};
+  return{g,pose,full,sync,focus,END:3.6,TEXT:3.35};
 }
 const FRONT=-.32;
 /** 一個畫布，放到哪個框就畫在哪裡 */
@@ -103,6 +109,13 @@ export function stage(t,o={}){
     face(k){const n=near(a),p=Math.abs(Math.round((n-FRONT)/Math.PI))%2;go(n+(p===k?0:Math.PI));},side,
     unlock(text,done){R.full();if(calm()){a=goal=FRONT;tilt=.1;paint();text&&text();done&&done();return;}un={t:0,text,done};const p=R.pose(0);a=p.a;goal=FRONT;tilt=p.tilt;paint();},
     skip:end,
+    focus:R.focus,
+    /** 做影片：滿版直式的一格，跟百合的 frame 同一套 */
+    frame(k,A,lit,C,W,H,e){cancelAnimationFrame(raf);raf=0;if(k===null){R.full();a=A;tilt=.1;}else{const p=R.pose(k,lit);a=p.a;tilt=p.tilt;}
+      if(wide!==-W*H){v.r.setPixelRatio(1);v.r.setSize(W,H,false);wide=-W*H;}
+      const m=v.cam,z0=4.55;m.aspect=W/H;m.fov=2*Math.atan(C.w*H/W/2/z0)*180/Math.PI;m.position.set(C.x,C.y,z0);m.updateProjectionMatrix();m.projectionMatrix.elements[8]-=2*C.px-1;m.projectionMatrix.elements[9]-=1-2*C.py;m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
+      v.s.environmentRotation.set(0,Math.sin(e*.55)*(.12+.58*Math.max(0,Math.cos(a))),0);R.g.rotation.set(tilt,a,0);R.g.updateMatrixWorld(true);R.sync();v.r.render(v.s,m);return cv;},
+    resume(){R.full();v.cam.aspect=1;v.cam.fov=28;v.cam.position.set(0,0,4.55);v.cam.updateProjectionMatrix();a=goal=FRONT;sp=0;tilt=.1;wide=0;v.r.setPixelRatio(Math.min(devicePixelRatio||1,2));fit();if(!raf){last=performance.now();raf=requestAnimationFrame(step);}},
     /** 拍逐格、拍小圖用 */
     still(k,o2={}){cancelAnimationFrame(raf);raf=0;un=null;if(k===null){R.full();a=o2.a??FRONT;tilt=o2.tilt??.1;}else{const p=k>=R.END?(R.full(),{a:FRONT,tilt:.1}):R.pose(k);a=p.a;tilt=p.tilt;}un={};if(o2.env!==undefined)env=o2.env;paint();un=null;return cv.toDataURL('image/png');}};
 }

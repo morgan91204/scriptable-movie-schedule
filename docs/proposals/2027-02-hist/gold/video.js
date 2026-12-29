@@ -4,7 +4,8 @@ const W=1080,H=1920,FPS=30,FRONT=-.32,P=Math.PI*2,M=72;
 export const SECONDS=12;
 const c01=x=>x<0?0:x>1?1:x,io=x=>{x=c01(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;},out=x=>1-Math.pow(1-c01(x),4),soft=x=>{x=c01(x);return x*x*(3-2*x);};
 const FONT='"BadgeTC","Noto Sans TC","PingFang TC",sans-serif';
-const LIT=[-.5,.5,1],k0=2.95;
+/** 珠子亮起的時間：第一顆本來就亮，其他的平均排在 1 秒前 */
+const LITS=n=>n===3?[-.5,.5,1]:Array.from({length:n},(_,i)=>i?.3+.7*i/(n-1)-(n===2?.3:0):-.5),k0=2.95;
 const SUB=.82;
 /** 鏡頭：每段從哪裡到哪裡。對準的點由徽章自己給（S.focus），其他每個月都一樣 */
 function shots(F){const h={x:F.heart.x*SUB,y:F.heart.y*SUB+.15};return[
@@ -24,14 +25,14 @@ function rise(c,s,x,y,z,b,col,f){if(f<=0)return;c.save();c.beginPath();c.rect(0,
 const fit=(c,s,b,z,w)=>{c.font=`${b} 100px ${FONT}`;return Math.min(z,w/c.measureText(s).width*100);};
 /** 第 t 秒：珠子特寫（這幾部片）→ 線條、上色的特寫，底色跟著漫開 → 拉遠 → 翻到背面、靠近看刻字 → 轉回來，主題名 */
 export function film(S,c,t,T){
-  const C=camera(S.focus.L||(S.focus.L=shots(S.focus)),t),c0=T.tone||{night:'#0a1130',field:['#4a1d47']};
+  const C=camera(S.focus.L||(S.focus.L=shots(S.focus)),t),LIT=S.focus.lit||(S.focus.lit=LITS(S.focus.n||3)),bloom=S.focus.bloom||{x:S.focus.heart.x*SUB,y:S.focus.heart.y*SUB+.15,t:4.1},c0=T.tone||{night:'#0a1130',field:['#4a1d47']};
   c.fillStyle=c0.night;c.fillRect(0,0,W,H);
   // 底色：從上色的那一點往外漫，跟花瓣填色是同一個動作
-  const x0=C.px*W+(S.focus.heart.x*SUB-C.x)/C.w*W,y0=C.py*H-(S.focus.heart.y*SUB+.15-C.y)/C.w*W;
-  c0.field.forEach((q,i)=>{const f=io((t-4.1-i*.28)/1.5);if(f<=0)return;c.fillStyle=q;if(f>=1)return c.fillRect(0,0,W,H);c.beginPath();c.arc(x0,y0,f*2100,0,P);c.fill();});
-  const lit=LIT.map(a=>c01((t-a)/.4)),k=t<k0?0:.7+(t-k0)*1.05;
+  const x0=C.px*W+(bloom.x-C.x)/C.w*W,y0=C.py*H-(bloom.y-C.y)/C.w*W;
+  c0.field.forEach((q,i)=>{const f=io((t-bloom.t-i*.28)/1.5);if(f<=0)return;c.fillStyle=q;if(f>=1)return c.fillRect(0,0,W,H);c.beginPath();c.arc(x0,y0,f*2100,0,P);c.fill();});
+  const lit=LIT.map(a=>c01((t-a)/.4)),k=S.focus.time?S.focus.time(t):t<k0?0:.7+(t-k0)*1.05;
   const f1=io((t-6.65)/1.1),f2=io((t-8.9)/1.1),a=FRONT+(Math.PI+.32)*f1+(Math.PI-.32)*f2;
-  c.drawImage(S.frame(k<4.2?k:null,a,lit,C,W,H,t<6.3?0:(t-6.3)*.8),0,0);
+  c.drawImage(S.frame(k<(S.focus.end||4.2)?k:null,a,lit,C,W,H,t<6.3?0:(t-6.3)*.8),0,0);
   c.textBaseline='alphabetic';c.textAlign='left';
   const go=io((t-2.7)/.4);
   if(go<1){c.save();c.globalAlpha=1-go;    if(T.films){c.font=`600 ${fit(c,`${T.who}看了`,600,60,W-2*M)}px ${FONT}`;c.fillStyle='#c9d2f2';c.fillText(`${T.who}看了`,M,1010);
