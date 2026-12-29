@@ -15,11 +15,11 @@ const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ease=x=>{x=clamp(x);return x*x*(3-2*x);},
 const at=(x,y)=>new T.Vector2((x-50)*K,(50-y)*K);
 const V2=p=>p.map(V);
 const FONT='"BadgeTC","Noto Sans TC","PingFang TC",sans-serif';
-/** 背面的字：直接刻在金屬上、填深藍；只有片刻、主題、怎麼拿、日期。cx = 外形裡放得下字的那一塊的中心 */
-const ROWS={c:[['name',42,28,5.6,700,25],['who',42.5,39.3,6,700,36,4],['how',43,44.4,3.4,600,40],['date',43.4,47.8,3,600,30]],a:[['片刻',59,28,5,700],['name',58,38,8.6,700],['how',42.2,76.3,4.6,600],['date',42.6,82.7,4.6,600]],b:[['片刻',52,33,4.6,700],['name',52,42,8,700],['how',46,74,3.6,600],['date',46,80,3.6,600]]};
-function backText(t,v,x0,y0){const N=2048,q=N/100,rows=ROWS[v],paint=(ink,bg)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,N,N);}g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';for(const[s,cx,y,z,b,w=60,mv=0]of rows){let x=t[s]||'',k=z;const f=()=>{g.font=`${b} ${k*q}px ${FONT}`;return g.measureText(x).width<=w*q;};while(!f()&&k>2.2)k-=.05;if(!f()){const a=Array.from(x);do{a.pop();x=a.join('')+'…';}while(!f()&&a.length>1);}const m=mv*Math.max(0,g.measureText(x).width/q/w-.6)/.4;g.fillText(x,(100-cx-m)*q,y*q);}return c;};
+/** 背面的字：刻在金屬上：字的顏色 ink，右下一道亮邊 hi 做出刻進去的感覺；主題、暱稱、限定款、日期。cx = 外形裡放得下字的那一塊的中心 */
+const ROWS={c:[['name',42,28,5.6,700,25],['who',42.5,39.3,6,700,36,4],['how',43,44.4,3.4,700,40],['date',43.4,47.8,3,700,30]],a:[['片刻',59,28,5,700],['name',58,38,8.6,700],['how',42.2,76.3,4.6,600],['date',42.6,82.7,4.6,600]],b:[['片刻',52,33,4.6,700],['name',52,42,8,700],['how',46,74,3.6,600],['date',46,80,3.6,600]]};
+function backText(t,v,x0,y0){const N=2048,q=N/100,rows=ROWS[v],ink=t.ink||'#6a4a12',hi=t.hi===undefined?'#ffe6a6':t.hi,paint=(top,under,bg)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,N,N);}g.textAlign='center';g.textBaseline='middle';for(const[s,cx,y,z,b,w=60,mv=0]of rows){let x=t[s]||'',k=z;const f=()=>{g.font=`${b} ${k*q}px ${FONT}`;return g.measureText(x).width<=w*q;};while(!f()&&k>2.2)k-=.05;if(!f()){const a=Array.from(x);do{a.pop();x=a.join('')+'…';}while(!f()&&a.length>1);}const m=mv*Math.max(0,g.measureText(x).width/q/w-.6)/.4;if(under){g.fillStyle=under;g.fillText(x,(100-cx-m+.1)*q,(y+.16)*q);}g.fillStyle=top;g.fillText(x,(100-cx-m)*q,y*q);}return c;};
   const tx=(c,s)=>{const m=new T.CanvasTexture(c);if(s)m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;return m;};
-  const m=new T.MeshPhysicalMaterial({map:tx(paint('#1d2f78','#1d2f78'),1),alphaMap:tx(paint('#fff','#000')),transparent:true,metalness:.1,roughness:.4,clearcoat:.6,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-2});
+  const m=new T.MeshPhysicalMaterial({map:tx(paint(ink,hi,hi||ink),1),alphaMap:tx(paint('#fff',hi&&'#fff','#000')),transparent:true,metalness:.1,roughness:.4,clearcoat:.6,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-2});
   const x=new T.Mesh(new T.PlaneGeometry(2,2),m);x.rotation.y=Math.PI;x.position.z=-.0915;return x;}
 export function lily(t,v='c'){
   const b=LILY[v],g=new T.Group(),body=new T.Group(),slot=new T.Group(),SILVER='#e3b04b';
