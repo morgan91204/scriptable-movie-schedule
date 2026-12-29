@@ -1,7 +1,7 @@
 // 2 月徽章「台灣百合」：3D 模型、解鎖動畫、背面刻字。舞台（燈光、鏡頭）沿用 draft 的 web/badge3d/model.js
-import {maker,T} from '../../draft/web/badge3d/model.js';
+import {maker,T} from '../../../draft/web/badge3d/model.js';
 import {LILY} from './lily-data.js';
-import {toCreasedNormals} from '../../draft/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js';
+import {toCreasedNormals} from '../../../draft/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js';
 /** 反光環境：跟共用的同一套，只把下面那盞紫色的燈換成很淡的青白（紫色反光跟藍綠機身不搭） */
 function studio(r){const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(20,48,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y*.5+.5;vec3 c=mix(vec3(.035,.045,.1),vec3(.6,.64,.78),smoothstep(.2,1.,h));gl_FragColor=vec4(c,1.);}'})));
   const box=(x,y,z,w,h,k,c='#ffffff',roll=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);m.rotateZ(roll);s.add(m);};
@@ -16,8 +16,8 @@ const at=(x,y)=>new T.Vector2((x-50)*K,(50-y)*K);
 const V2=p=>p.map(V);
 const FONT='"BadgeTC","Noto Sans TC","PingFang TC",sans-serif';
 /** 背面的字：直接刻在金屬上、填深藍；只有片刻、主題、怎麼拿、日期。cx = 外形裡放得下字的那一塊的中心 */
-const ROWS={c:[['name',42,28.6,5.6,700,25],['who',42.5,40.7,6.4,700,37,4],['how',43,46,3.4,600,40],['date',44.7,49.4,3.1,600,30]],a:[['片刻',59,28,5,700],['name',58,38,8.6,700],['how',42.2,76.3,4.6,600],['date',42.6,82.7,4.6,600]],b:[['片刻',52,33,4.6,700],['name',52,42,8,700],['how',46,74,3.6,600],['date',46,80,3.6,600]]};
-function backText(t,v,x0,y0){const N=2048,q=N/100,rows=ROWS[v],paint=(ink,bg)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,N,N);}g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';for(const[s,cx,y,z,b,w=60,mv=0]of rows){let x=t[s]||'',k=z;const f=()=>{g.font=`${b} ${k*q}px ${FONT}`;return g.measureText(x).width<=w*q;};while(!f()&&k>2.35)k-=.05;if(!f()){const a=Array.from(x);do{a.pop();x=a.join('')+'…';}while(!f()&&a.length>1);}const m=mv*Math.max(0,g.measureText(x).width/q/w-.6)/.4;g.fillText(x,(100-cx-m)*q,y*q);}return c;};
+const ROWS={c:[['name',42,28,5.6,700,25],['who',42.5,39.3,6,700,36,4],['how',43,44.4,3.4,600,40],['date',43.4,47.8,3,600,30]],a:[['片刻',59,28,5,700],['name',58,38,8.6,700],['how',42.2,76.3,4.6,600],['date',42.6,82.7,4.6,600]],b:[['片刻',52,33,4.6,700],['name',52,42,8,700],['how',46,74,3.6,600],['date',46,80,3.6,600]]};
+function backText(t,v,x0,y0){const N=2048,q=N/100,rows=ROWS[v],paint=(ink,bg)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,N,N);}g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';for(const[s,cx,y,z,b,w=60,mv=0]of rows){let x=t[s]||'',k=z;const f=()=>{g.font=`${b} ${k*q}px ${FONT}`;return g.measureText(x).width<=w*q;};while(!f()&&k>2.2)k-=.05;if(!f()){const a=Array.from(x);do{a.pop();x=a.join('')+'…';}while(!f()&&a.length>1);}const m=mv*Math.max(0,g.measureText(x).width/q/w-.6)/.4;g.fillText(x,(100-cx-m)*q,y*q);}return c;};
   const tx=(c,s)=>{const m=new T.CanvasTexture(c);if(s)m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;return m;};
   const m=new T.MeshPhysicalMaterial({map:tx(paint('#1d2f78','#1d2f78'),1),alphaMap:tx(paint('#fff','#000')),transparent:true,metalness:.1,roughness:.4,clearcoat:.6,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-2});
   const x=new T.Mesh(new T.PlaneGeometry(2,2),m);x.rotation.y=Math.PI;x.position.z=-.0915;return x;}
@@ -30,7 +30,7 @@ export function lily(t,v='c'){
   const vm=new T.Mesh(new T.ExtrudeGeometry(shapes(b.veins),{depth:.012,bevelEnabled:false}),new T.MeshPhysicalMaterial({color:'#d2a03c',metalness:.75,roughness:.35,envMapIntensity:.9}));vm.position.z=.0385;body.add(vm);
   const enamel=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.28,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.5,...o});
   // 深藍底：整片墊在花的下面；還沒填色的花瓣露出來的也是它
-  const fg=new T.ExtrudeGeometry(shapes(b.edge),{depth:.004,bevelEnabled:false});fg.translate(0,0,.021);body.add(new T.Mesh(dome(fg,.3),enamel('#22357f',{envMapIntensity:.06,clearcoat:0,roughness:.75})));
+  const fg=new T.ExtrudeGeometry(shapes(b.edge),{depth:.004,bevelEnabled:false});fg.translate(0,0,.021);/* 側面不畫：跟金邊貼在同一個面，靠近看會露出藍色碎線 */body.add(new T.Mesh(dome(fg,.3),[enamel('#22357f',{envMapIntensity:.06,clearcoat:0,roughness:.75}),new T.MeshBasicMaterial({visible:false})]));
   const part={},pv=at(...b.throat),ft=at(...b.foot);
   for(const c of b.cells){const P=new T.Group();let best=null,bd=1e9;const goal=/^g/.test(c.k)?ft:/^rib/.test(c.k)?at(b.throat[0]*.35+b.foot[0]*.65,b.throat[1]*.35+b.foot[1]*.65):pv;
     for(const r of V2(c.p))for(const p of r){const d=p.distanceTo(goal);if(d<bd){bd=d;best=p;}}
@@ -54,17 +54,20 @@ export function lily(t,v='c'){
   const FILL={green:[1.35,.6],g1:[1.35,.35],g2:[1.45,.55],g3:[1.45,.55],g4:[1.35,.5],t:[1.75,.45],rib2:[2.1,.45],rib:[1.95,.45],p0:[2.05,.5],p1:[2.05,.5],p2:[2.05,.5],p3:[2.3,.55],p4:[2.3,.55],p5:[2.3,.55]},LAND=[2.95,3.2,3.45];
   const full=()=>{holder.position.y=0;slot.visible=false;dots.forEach(d=>d.visible=false);holder.visible=true;holder.scale.setScalar(1);holder.position.z=0;for(const k in part)sc(k,1);};
   /** 解鎖在第 k 秒的樣子 */
-  const pose=k=>{
+  const pose=(k,lit)=>{
     const out=ease((k-.75)/.6),grow=io((k-.7)/.75);
     slot.visible=out<1;slot.scale.setScalar(1+.12*out);slot.position.z=-.3*out;sm.opacity=sf.opacity=1-out;
     holder.visible=k>.7;const fin=io((k-3.25)/.6),hs=(.55+.27*grow)+.18*fin,hy=.15*grow*(1-fin);holder.scale.setScalar(hs);holder.position.y=hy;holder.position.z=-.12*(1-grow);
     for(const n in FILL)sc(n,ease((k-FILL[n][0])/FILL[n][1]));
     const pop=k<.3?1:1+.4*Math.sin(Math.PI*clamp((k-.3)/.4));
-    dots.forEach((d,i)=>{const f=io((k-(LAND[i]-.55))/.55),{p,e}=d.userData;d.material=i===2&&k<.3?off:on;d.visible=k<LAND[i];d.position.lerpVectors(p,new T.Vector3(e.x*hs,e.y*hs+hy,e.z),f);d.position.x+=(i-1||.35)*.22*Math.sin(Math.PI*f);d.position.z=.07+.12*Math.sin(Math.PI*f);const r=mix(.054,.062,f)*(i===2?pop:1);d.scale.set(r,r*mix(1,1.35,f),r);
+    dots.forEach((d,i)=>{const f=io((k-(LAND[i]-.55))/.55),{p,e}=d.userData;d.material=lit?(lit[i]>0?on:off):i===2&&k<.3?off:on;d.visible=k<LAND[i];d.position.lerpVectors(p,new T.Vector3(e.x*hs,e.y*hs+hy,e.z),f);d.position.x+=(i-1||.35)*.22*Math.sin(Math.PI*f);d.position.z=.07+.12*Math.sin(Math.PI*f);const r=mix(.054,.062,f)*(lit?1+.06*Math.sin(Math.PI*clamp(lit[i])):i===2?pop:1);d.scale.set(r,r*mix(1,1.35,f),r);
       const q=clamp((k-LAND[i])/.3);sc('s'+i,k<LAND[i]?0:1+.22*Math.sin(Math.PI*q));});
     return{a:-.32*ease((k-3.35)/.75),tilt:.1*ease((k-3.35)/.75)};};
   full();
-  return{g,pose,full,setText,sync(){},END:4.2,TEXT:3.8};
+  const F=p=>({x:p.x-c0.x,y:p.y-c0.y}),bt=at(ROWS[v][1][1],ROWS[v][1][2]-1);
+  // 影片鏡頭要對準的三個地方：珠子、開始上色的那一點、背面的字（翻過去所以左右相反）
+  const focus={dots:{x:0,y:-42.1*K+.0},heart:F(pv),back:{x:-F(bt).x,y:F(bt).y}};
+  return{g,pose,full,setText,focus,sync(){},END:4.2,TEXT:3.8};
 }
 const FRONT=-.32;
 /** 一個畫布，放到哪個框就畫在哪裡 */
@@ -96,8 +99,14 @@ export function stage(t,o={}){
     text(n){R.setText(n);paint();},
     /** 做影片：畫第 k 秒（k=null 是平常的樣子，a 是角度），畫布邊長 n */
     shot(k,A,n,e){cancelAnimationFrame(raf);raf=0;un=null;if(k===null){R.full();a=A;tilt=.1;}else{const p=R.pose(k);a=p.a;tilt=p.tilt;}un={};env=e;if(wide!==-n){v.r.setPixelRatio(1);v.r.setSize(n,n,false);wide=-n;}paint();un=null;return cv;},
+    focus:R.focus,
+    /** 做影片：滿版直式的一格。k＝拿到的動畫第幾秒（null＝完成的樣子，a 是角度）；lit＝每顆珠子亮起的進度；鏡頭對準 (x,y)、橫向看到 w 寬、對準的點放在畫面的 (px,py) */
+    frame(k,A,lit,C,W,H,e){cancelAnimationFrame(raf);raf=0;if(k===null){R.full();a=A;tilt=.1;}else{const p=R.pose(k,lit);a=p.a;tilt=p.tilt;}
+      if(wide!==-W*H){v.r.setPixelRatio(1);v.r.setSize(W,H,false);wide=-W*H;}
+      const m=v.cam,z=m.position.z,z0=4.55;m.aspect=W/H;m.fov=2*Math.atan(C.w*H/W/2/z0)*180/Math.PI;m.position.set(C.x,C.y,z0);m.updateProjectionMatrix();m.projectionMatrix.elements[8]-=2*C.px-1;m.projectionMatrix.elements[9]-=1-2*C.py;m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
+      v.s.environmentRotation.set(0,Math.sin(e*.55)*(.12+.58*Math.max(0,Math.cos(a))),0);R.g.rotation.set(tilt,a,0);R.g.updateMatrixWorld(true);v.r.render(v.s,m);return cv;},
     /** 影片做完，回到平常的樣子 */
-    resume(){R.full();a=goal=FRONT;sp=0;tilt=.1;wide=0;v.r.setPixelRatio(Math.min(devicePixelRatio||1,2));fit();if(!raf){last=performance.now();raf=requestAnimationFrame(step);}},
+    resume(){R.full();v.cam.aspect=1;v.cam.fov=28;v.cam.position.set(0,0,4.55);v.cam.updateProjectionMatrix();a=goal=FRONT;sp=0;tilt=.1;wide=0;v.r.setPixelRatio(Math.min(devicePixelRatio||1,2));fit();if(!raf){last=performance.now();raf=requestAnimationFrame(step);}},
     /** 拍逐格、拍小圖用 */
     still(k,o2={}){cancelAnimationFrame(raf);raf=0;un=null;if(k===null){R.full();a=o2.a??FRONT;tilt=o2.tilt??.1;}else{const p=k>=R.END?(R.full(),{a:FRONT,tilt:.1}):R.pose(k);a=p.a;tilt=p.tilt;}un={};if(o2.env!==undefined)env=o2.env;paint();un=null;return cv.toDataURL('image/png');}};
 }
