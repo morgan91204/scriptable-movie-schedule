@@ -1,0 +1,1567 @@
+{
+ "note": "2 月「歷史不忘」片單 v3。decision：keep 留、drop 建議拿掉、wait 看得到再加。warnState「沒查到」不代表沒有。checked「二手」＝搜尋摘要寫到，原頁在這裡打不開；網址是同一次搜尋列出的頁面，沒有逐一確認哪一句出自哪一頁。onlineOrder＝「線上看得到」那一段的人工順序，0＝沒查到平台。min、sub、rent 是 2026-12-29 的 TMDB（JustWatch）資料，只給提案看，不要抄進正式名單（正式的另外每天更新，不存超過 6 個月）",
+ "films": [
+  {
+   "tmdb": 1236428,
+   "imdb": "tt31502586",
+   "name": "尋找湯德章",
+   "year": 2024,
+   "min": 93,
+   "dir": "連楨惠、黃銘正",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 1,
+   "decision": "keep",
+   "why": "直接談二二八，也談「怎麼把一個人找回來」",
+   "line": "律師湯德章在二二八時被公開槍決。台南人一路打聽、找到家屬，拼出他是什麼樣的人。",
+   "warn": "講到刑求和槍決",
+   "lineOld": "台南人一路找資料，拼出律師湯德章是什麼樣的人。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://www.mirrormedia.mg/story/20240314insight002"
+    },
+    {
+     "how": "search",
+     "url": "https://news.pts.org.tw/article/679313"
+    },
+    {
+     "how": "search",
+     "url": "https://news.tvbs.com.tw/focus/2432855",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 259065,
+   "imdb": "tt0215254",
+   "name": "天馬茶房",
+   "year": 1999,
+   "min": 94,
+   "dir": "林正盛",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 2,
+   "decision": "keep",
+   "why": "故事走到二二八事件前後，而且現在看得到",
+   "line": "大稻埕的一對戀人打算遠走他鄉，卻被捲進查緝私菸的衝突，那是二二八前夕。",
+   "warn": "有警民衝突、有人受傷的情節",
+   "lineOld": "大稻埕的劇團女伶和樂師，在茶房裡相遇、相戀。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://en.wikipedia.org/wiki/March_of_Happiness"
+    },
+    {
+     "how": "search",
+     "url": "https://www.thenewslens.com/feature/228-70years/57217"
+    },
+    {
+     "how": "search",
+     "url": "https://www.tfai.org.tw/en/program/movieDetail/2c96808299c32929019b34fac3a602d3"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "有沒有人中槍、死亡沒查到。台灣 1999 年上映；TMDB 寫 2000-02-26，顯示用 1999",
+   "sub": [
+    "CATCHPLAY+"
+   ],
+   "rent": [
+    "Apple TV",
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 7,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 49982,
+   "imdb": "tt0096908",
+   "name": "悲情城市",
+   "year": 1989,
+   "min": 157,
+   "dir": "侯孝賢",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 3,
+   "decision": "keep",
+   "why": "解嚴後第一部談二二八的劇情片，不能少",
+   "line": "從日本戰敗到二二八之後，林家四兄弟有人沒回來，有人被抓走。",
+   "warn": "有槍擊、死亡、抓人的情節",
+   "lineOld": "九份林家四兄弟，在戰後換了政權的那幾年各自的去處。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://www.cna.com.tw/culture/article/20200104w003"
+    },
+    {
+     "how": "search",
+     "url": "https://www.chinatimes.com/newspapers/20230223000678-260115"
+    },
+    {
+     "how": "search",
+     "url": "https://blog.udn.com/screenwriter/187714935",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "老二沒回來、老四被捕，來源是部落格的介紹",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 877449,
+   "imdb": "tt15495024",
+   "name": "野番茄",
+   "year": 2021,
+   "min": 124,
+   "dir": "廖克發",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 4,
+   "decision": "keep",
+   "why": "高雄的二二八，角度跟其他三部不一樣",
+   "line": "在高雄，聽二二八受難者的家屬、當年的學生和台籍日本兵說記憶。",
+   "warn": "講到親人遇害",
+   "lineOld": "在高雄，聽經歷過的人和他們的家人說記憶。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://www.tfai.org.tw/en/program/movieDetail/2c95808284ccb2a90185142763e90090"
+    },
+    {
+     "how": "search",
+     "url": "https://www.mirrormedia.mg/story/20220216insight002"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 1174334,
+   "imdb": "tt32080855",
+   "name": "大濛",
+   "year": 2025,
+   "min": 134,
+   "dir": "陳玉勳",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 5,
+   "decision": "keep",
+   "why": "最近上映、看得到，也最多人看過",
+   "line": "1954 年，15 歲的阿月從嘉義到台北，要把被槍決的哥哥領回家。",
+   "warn": "有槍決和遺體的情節",
+   "lineOld": "1954 年，15 歲的阿月從嘉義到台北，要帶哥哥回家。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/1174334"
+    },
+    {
+     "how": "search",
+     "url": "https://www.cna.com.tw/news/amov/202511280288.aspx"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [
+    "Netflix"
+   ],
+   "rent": [],
+   "onlineOrder": 4,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 341234,
+   "imdb": "tt0112659",
+   "name": "超級大國民",
+   "year": 1995,
+   "min": 121,
+   "dir": "萬仁",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 6,
+   "decision": "keep",
+   "why": "白色恐怖題材最重要的一部，數位修復版看得到",
+   "line": "出獄多年的老人去找當年的難友，想知道被槍決的朋友埋在哪裡，跟他賠罪。",
+   "warn": "有槍決的情節",
+   "lineOld": "出獄多年的老人走遍台北，找一位朋友被埋在哪裡。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://www.twreporter.org/a/film-center"
+    },
+    {
+     "how": "search",
+     "url": "https://www.mirrormedia.mg/story/20170403ent021"
+    },
+    {
+     "how": "search",
+     "url": "https://en.wikipedia.com/wiki/Super_Citizen_Ko",
+     "by": "審查員找到的"
+    },
+    {
+     "how": "search",
+     "url": "https://soas.ac.uk/about/event/cancelled-film-screening-super-citizen-ko",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "原句沒有錯，v1 說沒查到是漏查，已合回",
+   "sub": [
+    "Netflix",
+    "CATCHPLAY+"
+   ],
+   "rent": [
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 8,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 614017,
+   "imdb": "tt10805432",
+   "name": "返校",
+   "year": 2019,
+   "min": 103,
+   "dir": "徐漢強",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 7,
+   "decision": "keep",
+   "why": "很多年輕人從這部認識白色恐怖",
+   "line": "1962 年的翠華中學，老師和學生偷偷組了讀書會，讀禁書。",
+   "warn": "恐怖片，有上吊的畫面",
+   "lineOld": "1962 年的翠華中學，一個讀書會和一次告密。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/614017"
+    },
+    {
+     "how": "search",
+     "url": "https://www.nippon.com/articles/-/29036"
+    },
+    {
+     "how": "search",
+     "url": "https://www.thenewslens.com/article/125411"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "原句寫「一次告密」會破梗，拿掉。查到的分級：12 歲以上輔導級",
+   "sub": [
+    "CATCHPLAY+",
+    "LINE TV"
+   ],
+   "rent": [
+    "Apple TV",
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 9,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 1045429,
+   "imdb": "",
+   "name": "白色王子",
+   "year": 2014,
+   "min": 53,
+   "dir": "江國梁",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 8,
+   "decision": "keep",
+   "why": "紀錄片，不到一小時，可以免費看",
+   "line": "蔡焜霖 19 歲因為參加讀書會入獄，出獄後創辦《王子》雜誌。",
+   "warn": "講到刑求",
+   "lineOld": "蔡焜霖因為參加讀書會入獄，出獄後創辦《王子》雜誌。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/1045429"
+    },
+    {
+     "how": "search",
+     "url": "https://www.cna.com.tw/news/aipl/202309040053.aspx"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "沒有海報，用灰底片名格",
+   "sub": [
+    "公視+"
+   ],
+   "rent": [],
+   "onlineOrder": 10,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 262831,
+   "imdb": "tt0490518",
+   "name": "香蕉天堂",
+   "year": 1989,
+   "min": 148,
+   "dir": "王童",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 9,
+   "decision": "keep",
+   "why": "外省基層軍人的白色恐怖，片單不能只有一種人的故事",
+   "line": "1949 年跟著軍隊來台的門栓，頂著別人的名字和學歷活下去。",
+   "warn": "有被當成匪諜、精神失常的情節",
+   "lineOld": "兩個跟著軍隊來台的年輕人，頂著別人的名字活下去。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/262831"
+    },
+    {
+     "how": "search",
+     "url": "https://www.thenewslens.com/article/172471"
+    },
+    {
+     "how": "search",
+     "url": "https://www.mydramalist.com/51901-banana-paradise"
+    },
+    {
+     "how": "search",
+     "url": "https://eiga.com/movie/92725/"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "有沒有刑求畫面沒查到。門栓由鈕承澤飾演",
+   "sub": [
+    "Netflix",
+    "CATCHPLAY+",
+    "LINE TV"
+   ],
+   "rent": [
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 11,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 15804,
+   "imdb": "tt0101985",
+   "name": "牯嶺街少年殺人事件",
+   "year": 1991,
+   "min": 236,
+   "dir": "楊德昌",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 10,
+   "decision": "keep",
+   "why": "六〇年代初的台北",
+   "line": "小四考上夜間部，捲進幫派；在家裡，爸爸被警備總部帶去問話。",
+   "warn": "改編自真實命案，有殺人的情節",
+   "lineOld": "六〇年代初的台北，夜間部學生小四和他身邊的人。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/15804"
+    },
+    {
+     "how": "search",
+     "url": "https://www.thenewslens.com/article/53525"
+    },
+    {
+     "how": "search",
+     "url": "https://www.thenewslens.com/article/39811",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "片中父親被約談的段落沒查證，一句話不提",
+   "sub": [],
+   "rent": [
+    "Apple TV"
+   ],
+   "onlineOrder": 21,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 1005555,
+   "imdb": "tt22498834",
+   "name": "流麻溝十五號",
+   "year": 2022,
+   "min": 111,
+   "dir": "周美玲",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 11,
+   "decision": "keep",
+   "why": "第一部以女性政治受難者為主角的劇情片",
+   "line": "1953 年的綠島，三個女性政治犯被關在同一個地方，連戶籍都寫著流麻溝十五號。",
+   "warn": "有政治犯被處決、被要求寫血書和在身上刺字的情節",
+   "lineOld": "1953 年的綠島，三個女生在同一個戶籍地址下過日子。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/1005555"
+    },
+    {
+     "how": "search",
+     "url": "https://www.storm.mg/lifestyle/4625109"
+    },
+    {
+     "how": "search",
+     "url": "https://www.storm.mg/lifestyle/4596765"
+    },
+    {
+     "how": "search",
+     "url": "https://today.line.me/tw/v2/article/MLQWzwV"
+    },
+    {
+     "how": "search",
+     "url": "https://www.twreporter.org/a/opinion-untold-herstory"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "查到的分級是保護級。血書、刺字：風傳媒標題就寫到；處決：影評摘要寫到。有沒有刑求、性暴力的畫面沒查到。v2 附的 NOWnews、LINE TODAY 兩個網址配錯了，已換掉",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 331152,
+   "imdb": "tt0341587",
+   "name": "春天－許金玉的故事",
+   "year": 2002,
+   "min": 80,
+   "dir": "曾文珍",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 12,
+   "decision": "keep",
+   "why": "當事人自己說的紀錄片",
+   "line": "許金玉在台北郵局上班，因為參加工運坐了十五年牢。",
+   "warn": "",
+   "lineOld": "郵局職員許金玉入獄十五年，出獄後重新過日子。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://docs.tfai.org.tw/en/film/4928"
+    },
+    {
+     "how": "search",
+     "url": "https://yidff.jp/2009/cat035/09c040-e.html"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "沒查到",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 99600,
+   "imdb": "tt0113256",
+   "name": "好男好女",
+   "year": 1995,
+   "min": 108,
+   "dir": "侯孝賢",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 13,
+   "decision": "keep",
+   "why": "真實人物改編，跟《悲情城市》接得起來",
+   "line": "女演員準備演蔣碧玉：跟丈夫鍾浩東去中國抗日，回台灣後遇上白色恐怖。",
+   "warn": "有槍決、吸毒的情節",
+   "lineOld": "女演員排演蔣碧玉和鍾浩東的故事，也想起自己的往事。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/99600"
+    },
+    {
+     "how": "search",
+     "url": "https://www.tfai.org.tw/zh/program/movieDetail/2c95808284ccb2a90185a97fcd96018a"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 92474,
+   "imdb": "tt1329469",
+   "name": "一八九五",
+   "year": 2008,
+   "min": 110,
+   "dir": "洪智育",
+   "country": "台灣",
+   "group": "jp",
+   "groupName": "日本時代",
+   "order": 14,
+   "decision": "drop",
+   "why": "使用者 2026-12-29：範圍鎖定國民政府、白色恐怖、轉型正義",
+   "line": "1895 年日軍登陸台灣，苗栗的客家子弟組成義軍，守自己的庄頭。",
+   "warn": "有戰爭場面",
+   "lineOld": "1895 年日軍登陸，吳湯興和客家鄉親起身抵抗。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://vocus.cc/article/69a001a2fd897800012998ba"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "跟 1 月片單同一句",
+   "sub": [
+    "Netflix",
+    "CATCHPLAY+"
+   ],
+   "rent": [
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 14,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 176668,
+   "imdb": "tt0108602",
+   "name": "無言的山丘",
+   "year": 1992,
+   "min": 175,
+   "dir": "王童",
+   "country": "台灣",
+   "group": "jp",
+   "groupName": "日本時代",
+   "order": 15,
+   "decision": "drop",
+   "why": "使用者 2026-12-29：範圍鎖定國民政府、白色恐怖、轉型正義",
+   "line": "1920 年代，一對佃農兄弟離開地主，到金瓜石挖金礦。",
+   "warn": "有性剝削、礦災和上吊的情節",
+   "lineOld": "一對佃農兄弟到金瓜石挖金礦，想換一塊自己的地。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/176668"
+    }
+   ],
+   "checked": "只有 TMDB 簡介",
+   "note": "",
+   "sub": [
+    "Netflix",
+    "CATCHPLAY+",
+    "LINE TV"
+   ],
+   "rent": [
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 16,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 98344,
+   "imdb": "tt2007993",
+   "name": "賽德克・巴萊（上）太陽旗",
+   "year": 2011,
+   "min": 144,
+   "dir": "魏德聖",
+   "country": "台灣",
+   "group": "jp",
+   "groupName": "日本時代",
+   "order": 16,
+   "decision": "drop",
+   "why": "使用者 2026-12-29：範圍鎖定國民政府、白色恐怖、轉型正義",
+   "line": "1930 年，莫那・魯道和霧社六個部落的族人起身反抗日本統治。",
+   "warn": "有大量殺戮和死亡畫面",
+   "lineOld": "莫那魯道和族人，走到 1930 年霧社事件的那一天。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/98344"
+    },
+    {
+     "how": "search",
+     "url": "https://www.wikipedia.com/wiki/Seediq_Bale",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "比 1 月那句多「霧社」；1 月的句子等月底後再一起改",
+   "sub": [
+    "Disney+",
+    "LINE TV"
+   ],
+   "rent": [
+    "Apple TV"
+   ],
+   "onlineOrder": 15,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 176664,
+   "imdb": "tt0092829",
+   "name": "稻草人",
+   "year": 1987,
+   "min": 96,
+   "dir": "王童",
+   "country": "台灣",
+   "group": "jp",
+   "groupName": "日本時代",
+   "order": 17,
+   "decision": "drop",
+   "why": "使用者 2026-12-29：範圍鎖定國民政府、白色恐怖、轉型正義",
+   "line": "日治末期，田裡挖出一顆沒爆的炸彈，一對佃農兄弟決定送去給警察。喜劇。",
+   "warn": "",
+   "lineOld": "太平洋戰爭末期，兩個農夫撿到一顆沒爆的炸彈。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://en.wikipedia.org/wiki/Strawman_(film)"
+    },
+    {
+     "how": "search",
+     "url": "https://vocus.cc/article/6542e936fd897800010849aa"
+    },
+    {
+     "how": "search",
+     "url": "https://www.thenewslens.com/article/172471"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "只認 176664（tt0092829）。1624934 是法國短片，不是它的台語版（主持人用 TMDB 查過）",
+   "sub": [
+    "CATCHPLAY+",
+    "LINE TV"
+   ],
+   "rent": [
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 2,
+   "warnState": "沒查到",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 96712,
+   "imdb": "tt0107157",
+   "name": "戲夢人生",
+   "year": 1993,
+   "min": 143,
+   "dir": "侯孝賢",
+   "country": "台灣",
+   "group": "jp",
+   "groupName": "日本時代",
+   "order": 18,
+   "decision": "drop",
+   "why": "使用者 2026-12-29：範圍鎖定國民政府、白色恐怖、轉型正義",
+   "line": "布袋戲大師李天祿說自己的前半生，從日本時代說起。",
+   "warn": "",
+   "lineOld": "布袋戲大師李天祿說自己的前半生。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://www.mirrormedia.mg/story/20170804pol010"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "沒查到",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 490725,
+   "imdb": "tt7543904",
+   "name": "幸福路上",
+   "year": 2018,
+   "min": 111,
+   "dir": "宋欣穎",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 19,
+   "decision": "keep",
+   "why": "動畫片，從一個人的長大看這幾十年，好入門",
+   "line": "小琪回到幸福路，想起從八〇年代長大到現在的台灣。動畫片。",
+   "warn": "有表哥因為讀禁書被調查的情節",
+   "lineOld": "小琪回到新莊幸福路，想起從小到大的台灣。動畫片。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/490725"
+    },
+    {
+     "how": "search",
+     "url": "https://www.mirrormedia.mg/story/20171206insight002"
+    },
+    {
+     "how": "search",
+     "url": "https://www.twreporter.org/a/on-happiness-road-cross-generation-talk",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "原句的「新莊」沒查到來源，拿掉",
+   "sub": [
+    "CATCHPLAY+"
+   ],
+   "rent": [
+    "Apple TV",
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 1,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 874781,
+   "imdb": "tt23751786",
+   "name": "給阿媽的一封信",
+   "year": 2021,
+   "min": 105,
+   "dir": "陳慧齡",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 20,
+   "decision": "keep",
+   "why": "不同族群的家族記憶，語氣溫和，適合第一部",
+   "line": "美術老師請學生回家問阿公阿媽，把沒說過的往事畫下來。",
+   "warn": "",
+   "lineOld": "美術老師請學生回家問阿公阿媽，畫下沒說過的往事。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://news.tvbs.com.tw/focus/1797686"
+    },
+    {
+     "how": "search",
+     "url": "https://www.taipeitimes.com/News/feat/archives/2022/05/20/2003778500"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "拍各族群的家族故事，白色恐怖是其中一段，所以從「白色恐怖」移到這一組",
+   "sub": [
+    "CATCHPLAY+"
+   ],
+   "rent": [
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 3,
+   "warnState": "沒查到",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 137402,
+   "imdb": "tt2543728",
+   "name": "牽阮的手",
+   "year": 2011,
+   "min": 140,
+   "dir": "莊益增、顏蘭權",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 21,
+   "decision": "keep",
+   "why": "從愛情說戰後的民主運動，免費看得到",
+   "line": "田孟淑和醫師田朝明，牽手走過大半輩子的民主運動。大家叫她田媽媽。",
+   "warn": "講到林宅血案和鄭南榕自焚",
+   "lineOld": "田朝明和田媽媽牽手一輩子，一起走過街頭的紀錄片。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://www.taipeitimes.com/News/feat/archives/2011/11/18/2003518577"
+    },
+    {
+     "how": "search",
+     "url": "https://newtalk.tw/news/view/2011-11-15/19518"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [
+    "公視+",
+    "LINE TV"
+   ],
+   "rent": [],
+   "onlineOrder": 12,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 1006024,
+   "imdb": "tt27928749",
+   "name": "青春並不溫柔",
+   "year": 2023,
+   "min": 114,
+   "dir": "蘇奕瑄",
+   "country": "台灣",
+   "group": "tw",
+   "groupName": "戒嚴到解嚴以後",
+   "order": 22,
+   "decision": "drop",
+   "why": "使用者 2026-12-29：範圍鎖定國民政府、白色恐怖、轉型正義",
+   "line": "1994 年，美術系學生為了創作自由罷課，新生季微也加入了。",
+   "warn": "",
+   "lineOld": "1994 年，美術系學生為創作自由罷課，占住了系館。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/1006024"
+    },
+    {
+     "how": "search",
+     "url": "https://crossing.cw.com.tw/article/18262"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "取材自真實事件，片中學校是虛構還是實名沒查，不寫校名",
+   "sub": [
+    "CATCHPLAY+",
+    "LINE TV"
+   ],
+   "rent": [
+    "CATCHPLAY+"
+   ],
+   "onlineOrder": 13,
+   "warnState": "沒查到",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 406256,
+   "imdb": "tt9675980",
+   "name": "末代叛亂犯",
+   "year": 2015,
+   "min": 62,
+   "dir": "廖建華",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 23,
+   "decision": "keep",
+   "why": "解嚴後四年還有人因叛亂罪被捕，這一段少有人知道",
+   "line": "1991 年，四個年輕人被依《懲治叛亂條例》逮捕，當事人回頭說那一年。",
+   "warn": "",
+   "lineOld": "1991 年的獨台會案，被捕的人回頭說那一年。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/406256"
+    },
+    {
+     "how": "search",
+     "url": "https://www.taipeitimes.com/News/feat/archives/2015/06/29/2003621828"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "沒查到",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 163202,
+   "imdb": "tt0109691",
+   "name": "多桑",
+   "year": 1994,
+   "min": 0,
+   "dir": "吳念真",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 24,
+   "decision": "keep",
+   "why": "受日本教育的一代在戰後怎麼活",
+   "line": "礦工父親一輩子想去看富士山和皇居，由兒子來說他的故事。",
+   "warn": "有重病和輕生的情節",
+   "lineOld": "礦工父親一輩子想去日本看富士山，兒子說他的故事。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://en.wikipedia.com/wiki/A_Borrowed_Life"
+    },
+    {
+     "how": "search",
+     "url": "https://movie.jorudan.co.jp/film/16851/"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "台灣 1994-08-06 上映（遠見雜誌），TMDB 寫 1995，顯示用 1994；片長有 167、144 兩種",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 45999,
+   "imdb": "tt0090185",
+   "name": "童年往事",
+   "year": 1985,
+   "min": 118,
+   "dir": "侯孝賢",
+   "country": "台灣",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 25,
+   "decision": "keep",
+   "why": "戰後移民家庭；跟《香蕉天堂》一起，讓片單不只有一種人的記憶",
+   "line": "一家人從廣東梅縣搬來台灣，祖母一直說要回老家，阿孝在這裡長大。",
+   "warn": "有家人接連過世的情節",
+   "lineOld": "從廣東搬到鳳山的一家人，和在這裡長大的阿孝。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/45999"
+    },
+    {
+     "how": "search",
+     "url": "https://www.thenewslens.com/article/35910",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 1000837,
+   "imdb": "tt14961016",
+   "name": "我依然在此",
+   "year": 2024,
+   "min": 136,
+   "dir": "巴西",
+   "country": "巴西",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 26,
+   "decision": "keep",
+   "why": "巴西；看得到。國影中心 2026 年二二八連假也放過",
+   "line": "七〇年代初的里約，丈夫被軍方帶走，尤妮絲撐起一家，也追問他的下落。",
+   "warn": "有母親和女兒被關押、審問的情節",
+   "lineOld": "1970 年代的里約，丈夫被軍方帶走後，尤妮絲撐起一家。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/1000837"
+    },
+    {
+     "how": "search",
+     "url": "https://www.csmonitor.com/Arts-Culture/Movies/2025/0116/film-brazil-im-still-here-fernanda-torres"
+    },
+    {
+     "how": "search",
+     "url": "https://wikiwand.com/en/articles/I'm_Still_Here_(2024_film)",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "有沒有刑求畫面沒查到",
+   "sub": [
+    "Netflix",
+    "LINE TV"
+   ],
+   "rent": [
+    "Apple TV"
+   ],
+   "onlineOrder": 6,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 714888,
+   "imdb": "tt15301048",
+   "name": "1985年阿根廷",
+   "year": 2022,
+   "min": 141,
+   "dir": "阿根廷",
+   "country": "阿根廷",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 27,
+   "decision": "keep",
+   "why": "阿根廷；看得到，節奏像法庭片，好入口",
+   "line": "1985 年，檢察官史崔瑟拉帶著一群年輕人，起訴下台的軍政府。",
+   "warn": "有受害者說酷刑經過的證詞",
+   "lineOld": "檢察官史崔瑟拉和一群年輕人，起訴剛下台的軍政府。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/714888"
+    },
+    {
+     "how": "search",
+     "url": "https://wikiwand.com/en/articles/Argentina,_1985"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [
+    "Prime Video"
+   ],
+   "rent": [],
+   "onlineOrder": 5,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 437068,
+   "imdb": "tt6878038",
+   "name": "我只是個計程車司機",
+   "year": 2017,
+   "min": 137,
+   "dir": "韓國",
+   "country": "韓國",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 28,
+   "decision": "keep",
+   "why": "韓國光州",
+   "line": "1980 年 5 月，光州快被軍隊封死了。首爾的計程車司機為了車錢，載德國記者進去。",
+   "warn": "有軍隊毆打、開槍打民眾的畫面",
+   "lineOld": "1980 年，首爾的司機載德國記者進光州。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/437068"
+    },
+    {
+     "how": "search",
+     "url": "https://easc.osu.edu/resources/k-16/film-guides/taxi-driver/introduction"
+    },
+    {
+     "how": "search",
+     "url": "https://lrb.co.uk/blog/2017/september/what-happened-in-gwangju"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [
+    "Apple TV"
+   ],
+   "onlineOrder": 17,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 437103,
+   "imdb": "tt6493286",
+   "name": "1987：黎明到來的那一天",
+   "year": 2017,
+   "min": 129,
+   "dir": "韓國",
+   "country": "韓國",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 29,
+   "decision": "keep",
+   "why": "韓國民主化",
+   "line": "1987 年，大學生在偵訊中死亡，有人要蓋掉，有人不肯。",
+   "warn": "有刑求致死的情節",
+   "lineOld": "一個大學生在偵訊中死亡，好幾個人不肯讓它被蓋掉。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/437103"
+    },
+    {
+     "how": "search",
+     "url": "https://www.scmp.com/culture/film-tv/article/2134849/1987-when-day-comes-film-review-powerful-drama-about-student"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [
+    "Apple TV"
+   ],
+   "onlineOrder": 18,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 242452,
+   "imdb": "tt3404140",
+   "name": "正義辯護人",
+   "year": 2013,
+   "min": 127,
+   "dir": "韓國",
+   "country": "韓國",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 30,
+   "decision": "keep",
+   "why": "韓國；釜林事件改編",
+   "line": "只想賺錢的稅務律師，為熟識的餐館老闆娘辯護：她兒子因為參加讀書會被抓。",
+   "warn": "有刑求的情節",
+   "lineOld": "稅務律師宋佑碩，接下熟人兒子的國安法案件。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/242452"
+    },
+    {
+     "how": "search",
+     "url": "https://www.screendaily.com/the-attorney/5065258.article"
+    },
+    {
+     "how": "search",
+     "url": "https://wikiwand.com/en/The_Attorney_(Film)"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "原句「國安法案件」改成不寫法條",
+   "sub": [],
+   "rent": [
+    "Apple TV"
+   ],
+   "onlineOrder": 19,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 1422041,
+   "imdb": "tt35511966",
+   "name": "黑球",
+   "year": 2026,
+   "min": 159,
+   "decision": "keep",
+   "why": "西班牙；內戰和一個沒能寫完的劇本。已經在台灣上映，照原本「上映就加」的規則放回來",
+   "line": "1932、1937、2017 年，三個男同志的故事，其中一段在西班牙內戰裡。源自羅卡沒寫完的劇本。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://crossing.cw.com.tw/article/21172"
+    },
+    {
+     "how": "search",
+     "url": "https://www.thenewslens.com/article/271631"
+    },
+    {
+     "how": "search",
+     "url": "https://www.commonsensemedia.org/movie-reviews/la-bola-negra"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "sub": [],
+   "rent": [],
+   "warn": "有戰爭暴力、裸露和性的畫面",
+   "note": "2026-11-20 台灣上映（專案票房資料）。2 月還有沒有場次，1/25 再查",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "country": "西班牙",
+   "dir": "西班牙",
+   "lineOld": "西班牙內戰前後到今天，三個年代的三個人。",
+   "order": 31,
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 766798,
+   "imdb": "tt12618926",
+   "name": "平行母親",
+   "year": 2021,
+   "min": 123,
+   "dir": "西班牙",
+   "country": "西班牙",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 32,
+   "decision": "keep",
+   "why": "西班牙；家屬怎麼把人找回來",
+   "line": "住同一間病房的兩個母親，和一座等著開挖的內戰亂葬坑。",
+   "warn": "講到性侵",
+   "lineOld": "兩個同一天生產的母親，和一座等著開挖的墓。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/766798"
+    },
+    {
+     "how": "search",
+     "url": "https://en.wikipedia.org/wiki/Parallel_Mothers"
+    },
+    {
+     "how": "search",
+     "url": "https://www.nme.com/reviews/parallel-mothers-review-pedro-almodovar-3149305"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "原句「同一天生產」沒查到，改寫",
+   "sub": [],
+   "rent": [
+    "Apple TV"
+   ],
+   "onlineOrder": 20,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 582,
+   "imdb": "tt0405094",
+   "name": "竊聽風暴",
+   "year": 2006,
+   "min": 137,
+   "dir": "德國",
+   "country": "德國",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 33,
+   "decision": "keep",
+   "why": "東德",
+   "line": "1984 年的東柏林，祕密警察監聽一位劇作家，自己開始動搖。",
+   "warn": "講到自殺，有人物死亡",
+   "lineOld": "1984 年的東柏林，一個祕密警察監聽一位劇作家。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/582"
+    },
+    {
+     "how": "search",
+     "url": "https://www.rogerebert.com/reviews/the-lives-of-others-2007-1"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 287495,
+   "imdb": "tt3825638",
+   "name": "謊言迷宮",
+   "year": 2014,
+   "min": 124,
+   "dir": "德國",
+   "country": "德國",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 34,
+   "decision": "keep",
+   "why": "西德怎麼開始追究",
+   "line": "1958 年的法蘭克福，年輕檢察官發現在奧斯威辛當過守衛的人，照常在學校教書。",
+   "warn": "講到集中營的暴行",
+   "lineOld": "年輕檢察官追查在奧斯威辛工作過、如今照常生活的人。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/287495"
+    },
+    {
+     "how": "search",
+     "url": "https://en.wikipedia.org/wiki/Labyrinth_of_Lies"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 355065,
+   "imdb": "tt4193400",
+   "name": "大審判家",
+   "year": 2015,
+   "min": 105,
+   "dir": "德國",
+   "country": "德國",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 35,
+   "decision": "keep",
+   "why": "跟《謊言迷宮》是同一位檢察長",
+   "line": "1957 年的西德，檢察長鮑爾收到消息，追查躲在阿根廷的艾希曼。",
+   "warn": "",
+   "lineOld": "檢察長弗里茲．鮑爾追查艾希曼的下落。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/355065"
+    }
+   ],
+   "checked": "只有 TMDB 簡介",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "沒查到",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 1063595,
+   "imdb": "tt11396282",
+   "name": "阿根廷正義審判",
+   "year": 2023,
+   "min": 177,
+   "dir": "阿根廷",
+   "country": "阿根廷",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 36,
+   "decision": "keep",
+   "why": "跟《1985年阿根廷》同一場審判的真實影像。國影中心 2026 年放過",
+   "line": "1985 年審判軍政府的庭審錄影，剪成十八章。",
+   "warn": "有受害者說酷刑經過的證詞",
+   "lineOld": "1985 年審判軍政府的法庭影像，剪成十八個章節。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/1063595"
+    },
+    {
+     "how": "search",
+     "url": "https://www.arsenal-berlin.de/en/forum-forum-expanded/archive/program-archive/2023/program-forum/main-program/el-juicio/directors-statement-a-starting-point"
+    },
+    {
+     "how": "search",
+     "url": "https://www.npr.org/2023/02/17/1154815272/el-juicio-the-trial-argentina-dictatorship"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 267480,
+   "imdb": "tt3521134",
+   "name": "沉默一瞬",
+   "year": 2014,
+   "min": 100,
+   "dir": "丹麥、印尼",
+   "country": "丹麥、印尼",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 37,
+   "decision": "keep",
+   "why": "印尼；從家屬這一邊看，排在《殺人一舉》前面",
+   "line": "印尼 1965 年的屠殺中，哥哥被殺。當驗光師的弟弟去見當年動手的人。",
+   "warn": "有加害者描述殺人經過",
+   "lineOld": "受害者的弟弟是驗光師，去見當年動手的人。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://www.pbs.org/pov/films/thelookofsilence"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 123678,
+   "imdb": "tt2375605",
+   "name": "殺人一舉",
+   "year": 2012,
+   "min": 0,
+   "dir": "丹麥、印尼",
+   "country": "丹麥、印尼",
+   "group": "pick",
+   "groupName": "推薦片單",
+   "order": 38,
+   "decision": "keep",
+   "why": "印尼；最重的一部，放最後",
+   "line": "1965 年起，印尼有大批人被當成共產黨殺害。當年動手的人，把自己做過的事演成電影。",
+   "warn": "有重演殺人的段落",
+   "lineOld": "當年動手的人，自己演出在印尼做過的事。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/123678"
+    },
+    {
+     "how": "search",
+     "url": "https://lareviewofbooks.org/article/an-obstinate-memory-the-documentaries-of-joshua-oppenheimer/"
+    },
+    {
+     "how": "search",
+     "url": "https://www.hrw.org/zh-hant/news/2025/09/30/indonesias-mass-killings-60-years-on-still-demand-justice",
+     "by": "審查員找到的"
+    }
+   ],
+   "checked": "二手（搜尋摘要）",
+   "note": "片長有不同版本，不寫片長",
+   "sub": [],
+   "rent": [],
+   "onlineOrder": 0,
+   "warnState": "有提醒",
+   "lineChanged": true
+  },
+  {
+   "tmdb": 901024,
+   "imdb": "tt28853268",
+   "name": "看不見的國家",
+   "year": 2023,
+   "min": 85,
+   "decision": "drop",
+   "why": "講的是 2016 年以後的總統任期。片單的尺是：台灣的片，主要講 1996 年第一次總統直選以前",
+   "line": "蔡英文的總統任期，和台灣在國際上的處境。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/901024"
+    }
+   ],
+   "checked": "不列，一句話沒有逐字查",
+   "sub": [],
+   "rent": []
+  },
+  {
+   "tmdb": 533574,
+   "imdb": "tt8711506",
+   "name": "我們的青春，在台灣",
+   "year": 2018,
+   "min": 118,
+   "decision": "drop",
+   "why": "講 2014 年前後的社會運動，跟上一部用同一把尺",
+   "line": "導演跟著陳為廷和蔡博藝，拍下幾年的社會運動。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/533574"
+    }
+   ],
+   "checked": "不列，一句話沒有逐字查",
+   "sub": [
+    "CATCHPLAY+",
+    "LINE TV"
+   ],
+   "rent": [
+    "Apple TV",
+    "CATCHPLAY+"
+   ]
+  },
+  {
+   "tmdb": 287888,
+   "imdb": "tt4012914",
+   "name": "軍中樂園",
+   "year": 2014,
+   "min": 133,
+   "decision": "drop",
+   "why": "導演鈕承澤因強制性交罪判刑定讞、入獄，2025 年 1 月假釋，而這部是他執導的作品。題材（軍方設的特約茶室）跟主題有關，不是因為題材拿掉。目前也沒查到平台",
+   "line": "1969 年的金門，新兵小寶被派到特約茶室。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://www.ettoday.net/news/20250121/2896826.htm"
+    }
+   ],
+   "checked": "不列，一句話沒有逐字查",
+   "sub": [],
+   "rent": []
+  },
+  {
+   "tmdb": 256930,
+   "imdb": "tt2247566",
+   "name": "KANO",
+   "year": 2014,
+   "min": 185,
+   "decision": "drop",
+   "why": "主線是棒球；10 月「兩好三壞」會收",
+   "line": "1931 年，三個族群組成的嘉義農林棒球隊打進甲子園。",
+   "source": [
+    {
+     "how": "tmdb",
+     "url": "https://www.themoviedb.org/movie/256930"
+    }
+   ],
+   "checked": "不列，一句話沒有逐字查",
+   "sub": [
+    "CATCHPLAY+"
+   ],
+   "rent": [
+    "CATCHPLAY+"
+   ]
+  },
+  {
+   "tmdb": 1763567,
+   "imdb": "",
+   "name": "義光ê所在",
+   "year": 2026,
+   "min": 90,
+   "decision": "wait",
+   "why": "2026 年 9 月在台灣國際人權電影節首映，只查到影展場次。上映或上平台就加",
+   "line": "從義光教會這個地方，看林宅血案留下的事。",
+   "source": [
+    {
+     "how": "search",
+     "url": "https://newtalk.tw/news/view/2026-09-12/1059407"
+    }
+   ],
+   "checked": "不列，一句話沒有逐字查",
+   "sub": [],
+   "rent": []
+  }
+ ],
+ "later": [
+  {
+   "name": "高菊花的紀錄片（鄒族高一生的女兒）",
+   "why": "補上戰後原住民的白色恐怖。片名查到《傳奇女伶 高菊花》《禁錮的餘生》兩種，是不是同一部、有沒有上映、電影編號都沒查證",
+   "source": [
+    "https://www.twreporter.org/topics/tidf-2026",
+    "https://udn.com/news/story/6656/9538136"
+   ]
+  }
+ ]
+}
