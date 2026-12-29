@@ -9954,6 +9954,7 @@ class App {
           <Item icon="ℹ️" title="關於與資料來源" onTap={() => Safari.open(ABOUT_URL)} />
           <Item icon="🔒" title="隱私權政策" onTap={() => Safari.open(PRIVACY_URL)} />
           <Item icon="📃" title="服務條款" onTap={() => Safari.open(TERMS_URL)} />
+          <Item icon="📣" title="片刻的 Threads" onTap={() => Safari.open("https://www.threads.com/@movietimetw")} />
           <Item icon="🙏" title="前往場次通" onTap={() => Safari.open("https://twshowtimes.com/")} />
         </Section>
         {/* TMDB 的使用規定：用到它的資料就要放它的標誌和這句聲明（標誌不可以比片刻自己的顯眼） */}
