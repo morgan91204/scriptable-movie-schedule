@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>一起測試「片刻」App</title>
-<meta name="description" content="全台 100 多間影城的場次一次查，還有各大評分、票房、影展。徵求 iPhone、Android 測試，照步驟加入就能安裝。">
+<meta name="description" content="查場次、看影展、寫影評、記錄特典的 App。徵求 iPhone、Android 測試，照步驟加入就能安裝。">
 <link rel="canonical" href="https://movietimetw.com/test/">
 <meta property="og:title" content="一起測試「片刻」App">
-<meta property="og:description" content="全台 100 多間影城的場次一次查，還有各大評分、票房、影展。徵求 iPhone、Android 測試，照步驟加入就能安裝。">
-<meta property="og:image" content="https://movietimetw.com/og.jpg">
+<meta property="og:description" content="查場次、看影展、寫影評、記錄特典的 App。徵求 iPhone、Android 測試，照步驟加入就能安裝。">
+<meta property="og:image" content="https://movietimetw.com/og.jpg?v=12">
 <meta property="og:url" content="https://movietimetw.com/test/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -47,7 +47,7 @@ strong{font-weight:600}
 <body>
 <main>
 <h1>一起測試「片刻」App</h1>
-<p>片刻是查全台電影場次的 App，也能看各大評分、票房、影展，記錄看過的片。免費、沒有廣告。</p>
+<p>用片刻查場次、看影展、寫影評、記錄特典。免費、沒有廣告。</p>
 
 <div class="card warn" id="inapp" hidden>
 <p><strong>請先用瀏覽器打開這一頁</strong></p>
