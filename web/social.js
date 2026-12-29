@@ -1181,7 +1181,7 @@ async function postsExact(hub, sql, rate, b, uid, target, self) {
   await Promise.all([...new Set(idx.map((r) => r.k))].map(async (k) => {
     try { const r = await rate.notes(k, viewer); if (r && !r.error) byFilm[k] = r.notes || []; } catch (_) {}
   }));
-  const posts = [], own = one(sql, "SELECT pub, hidden FROM users WHERE uid = ?", target), open = !!(own && own.pub && !own.hidden); // open：大家看得到是誰寫的，才標「首位片友」
+  const posts = [], own = one(sql, "SELECT pub, hidden FROM users WHERE uid = ?", target), open = !!(own && own.pub && !own.hidden); // open：大家看得到是誰寫的，才標「本片第一則」
   for (const r of idx) {
     const notes = byFilm[r.k], n = notes && notes.find((x) => x.id === r.id && x.a === a && !x.r && !x.del);
     if (!n || (!self && n.hidden)) continue; // 索引比實際慢一步（剛刪掉、剛被隱藏）：跳過
@@ -2036,7 +2036,7 @@ export async function social(hub, path, b) {
         // post 帶了貼文編號（分享連結的 ni）：要是這個人發的、還看得到才開那一則；對不上就照舊開最新一則
         const pick = op === "post" && Number.isInteger(b.note) && b.note > 0 ? his.find((x) => x.id === b.note) : null;
         const n = pick || his[0] || null;
-        if (n && n.f1 && r.pub) out.f1 = 1; // 首位片友
+        if (n && n.f1 && r.pub) out.f1 = 1; // 「本片第一則」
         if (!n) { delete out.ph; return out; } // 讀不到那則貼文（被隱藏、刪掉）：這一筆先不能按讚、留言，照片也不顯示
         if (pick && pick !== his[0]) {
           out.x = pick.x; out.sp = pick.sp ? 1 : 0; out.at = pick.at;
@@ -2865,7 +2865,7 @@ function withAuthors(sql, r, uid, m) {
     }
   }
   const bk = blockSet(sql, uid); // 我封鎖的人：貼文、留言標 bk（App 收成一行）
-  return { ...r, notes: (r.notes || []).map((n) => { const { a, ...rest } = n; if (rest.f1 && !(a && by[a])) delete rest.f1; /* 看不出是誰的不標「首位片友」 */ if (a && bk.has(a)) rest.bk = 1; const ph = a && !n.del && !n.hidden ? im[a + ":" + n.id] : null; return { ...rest, ...(a && by[a] ? { by: by[a] } : {}), ...(ph ? { im: ph } : {}), ...(a && en[a + ":" + n.id] ? { en: en[a + ":" + n.id] } : {}) }; }) };
+  return { ...r, notes: (r.notes || []).map((n) => { const { a, ...rest } = n; if (rest.f1 && !(a && by[a])) delete rest.f1; /* 看不出是誰的不標「本片第一則」 */ if (a && bk.has(a)) rest.bk = 1; const ph = a && !n.del && !n.hidden ? im[a + ":" + n.id] : null; return { ...rest, ...(a && by[a] ? { by: by[a] } : {}), ...(ph ? { im: ph } : {}), ...(a && en[a + ":" + n.id] ? { en: en[a + ":" + n.id] } : {}) }; }) };
 }
 
 /** 管理員：帳號管理。list 被檢舉的和被藏起來的／all 全部帳號／find 用暱稱找（暱稱裡有出現就算）／hide 把個人頁藏起來或恢復／rename 強制改暱稱（暱稱不雅、冒名時用） */

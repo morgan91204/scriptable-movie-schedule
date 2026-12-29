@@ -6243,7 +6243,7 @@ class App {
     mark: string; // 這一張的記號（「⋯」開合用）
     cls?: string; jump?: string; why?: string;
     seen?: string; // 動態：滑到就記成看過（feedMarks）
-    f1?: boolean; // 首位片友：這部片的第一則貼文
+    f1?: boolean; // 「本片第一則」：這部片的第一則貼文
     by?: { name: string; color: string; emoji?: string; ph?: string; mb?: number; bg?: string } | null; // 看得到是誰（沒有 = 匿名）
     mine?: boolean; // 自己的
     anon?: boolean; // 自己的，但別人看到的是匿名（不公開帳號、只有自己看得到、沒登入發的）
@@ -6277,7 +6277,7 @@ class App {
         {o.why ? <div class="po-why">推薦・{esc(o.why)}</div> : null}
         <div class="po-hd">
           {by ? (toProfile ? <button class="po-av" aria-label={`${by.name} 的個人頁`} onTap={toProfile}>{this.avatar(by)}</button> : <span class="po-av">{this.avatar(by)}</span>) : <span class="po-av"><span class="av anon" aria-hidden="true">{o.mine ? "我" : "匿"}</span></span>}
-          <div class="po-who">{toProfile ? <button class="po-name" onTap={toProfile}>{this.nameMark(name, by)}</button> : <span class={"po-name" + (by || o.mine ? "" : " dim")}>{this.nameMark(name, by)}</span>}<em>{o.f1 ? <b class="po-f1">首位片友</b> : null}{o.lock ? <i class="ic-em" aria-hidden="true">{lucide("lock", 12)}</i> : null}{esc(sub)}</em></div>
+          <div class="po-who">{toProfile ? <button class="po-name" onTap={toProfile}>{this.nameMark(name, by)}</button> : <span class={"po-name" + (by || o.mine ? "" : " dim")}>{this.nameMark(name, by)}</span>}<em>{o.f1 ? <b class="po-f1">本片第一則</b> : null}{o.lock ? <i class="ic-em" aria-hidden="true">{lucide("lock", 12)}</i> : null}{esc(sub)}</em></div>
           {o.sp ? <span class="nt-sp">有雷</span> : null}
           {o.s ? <span class={"nt-score " + ratingTier("imdb", o.s)}>{o.s} 分</span> : null}
           {o.menu ? <button class={"po-ib po-dots" + (open ? " on" : "")} aria-label="更多" aria-expanded={open ? "true" : "false"} onTap={(v: Record<string, string>) => { if (o.pre) o.pre(v); this.cardMenu = open ? "" : o.mark; }}><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button> : null}
@@ -6468,7 +6468,7 @@ class App {
         <div class="fc-post">
           <div class="po-hd">
             <span class="po-av">{meU ? this.avatar(meU) : anonE ? <span class="av anon" aria-hidden="true">{by.name === "我" ? "我" : "匿"}</span> : this.avatar(by)}</span>
-            <div class="po-who"><span class="po-name">{this.nameMark(meU ? meU.name : by.name, meU || by)}</span><em>{root && root.f1 ? <b class="po-f1">首位片友</b> : null}{esc(ago(e.at))}{e.ed && e.x ? "・已編輯" : ""}{e.s ? `・${e.s} 分` : ""}{anonE && by.name === "我" ? "・別人看到：匿名" : ""}</em></div>
+            <div class="po-who"><span class="po-name">{this.nameMark(meU ? meU.name : by.name, meU || by)}</span><em>{root && root.f1 ? <b class="po-f1">本片第一則</b> : null}{esc(ago(e.at))}{e.ed && e.x ? "・已編輯" : ""}{e.s ? `・${e.s} 分` : ""}{anonE && by.name === "我" ? "・別人看到：匿名" : ""}</em></div>
           </div>
           {shownX ? <><div class="po-tx">{this.noteBody(e.x)}</div>{rootIm ? this.photoGrid(rootIm, !!e.mine || by.name === "我", true) : null}</> : <button class="nt-cover" onTap={(v: Record<string, string>) => { keep(v); this.noteShown = [...this.noteShown, -e.at]; }}>有雷，點一下顯示</button>}
         </div>

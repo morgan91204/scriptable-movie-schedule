@@ -4,7 +4,7 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-29e",
+    id: "2026-12-29f",
     date: "2026/12/29",
     items: [
       { kind: "new", text: "片刻有 Threads 帳號了（@movietimetw），新功能和每週票房會發在那裡。從「設定 → 關於片刻」點進去" },
@@ -13,6 +13,7 @@ export const CHANGELOG: ChangeEntry[] = [
       { kind: "better", text: "修正：收藏、待看的舊片，遇到同名的新片上映時會變成新片。現在分得出來" },
       { kind: "better", text: "修正：收藏過同名的舊片，新片的愛心不會再跟著亮。兩部可以各自收藏、放待看，通知也分開（少數較早的收藏可能還分不出來）" },
       { kind: "better", text: "很窄的手機上，影城頁的片名自己一行，不再擠成好幾行" },
+      { kind: "better", text: "貼文上的「首位片友」改成「本片第一則」：意思是這部片在片刻的第一則貼文，不是第一位使用片刻的人" },
     ],
   },
   {
