@@ -1483,8 +1483,8 @@ class App {
           <Section title={`已收藏（${favs.length}）`} hint={favs.length ? "點片名進那部片的頁面；點 ♥ 取消收藏。下檔的片也會留在這裡。" : "還沒有收藏。用上面的搜尋找電影，或在下面的清單點 ♡。"}>
             {rows.map((r) => <Item thumb={thumb("fav|" + r.fav.key)} title={r.fav.title} subtitle={[favTwin(favs, r.fav), r.line].filter(Boolean).join("｜")} onTap={() => this.openFavRow(r)} action={heart(r.fav.title, r.fav)} />)}
           </Section>
-          {/* data-hold：點這裡的 ♡，上面的「已收藏」會多一列，畫面要停在手指按的地方 */}
-          <div data-hold="now"><Section title={`現正上映（${movies.length}）`} hint="已下檔的片、即將上映的片、影展片，用上面的搜尋找。">
+          {/* data-stay：點這裡的 ♡，上面的「已收藏」會多一列，畫面要停在手指按的地方 */}
+          <div data-stay="now"><Section title={`現正上映（${movies.length}）`} hint="已下檔的片、即將上映的片、影展片，用上面的搜尋找。">
             {now.map((m) => <Item thumb={thumb("now|" + m.slug)} title={m.title} subtitle={movieLines(m)[0]} onTap={() => this.go(() => this.movieView(m, ""), `讀取《${m.title}》的放映影城…`)} action={heart(m.title, { en: m.en, release: m.release || "" })} />)}
           </Section></div>
           {movies.length > now.length ? <button class="auto-more" onTap={() => { this.favNowMax += NOW_PAGE * 2; }}>{`讀取中…已顯示 ${now.length}／${movies.length} 部`}</button> : null}

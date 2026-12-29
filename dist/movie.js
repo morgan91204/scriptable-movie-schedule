@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-0224
+// @movie-schedule-app 電影行程 v2026.12.30-0239
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3450,9 +3450,9 @@ document.addEventListener('scroll',function(){movedAt=Date.now();},{passive:true
   if(n==='touchstart'&&e.target.closest){var w=e.target.closest('.hwk-row');if(w)w.querySelectorAll('img[loading=lazy]').forEach(function(i){i.loading='eager';});}},{passive:true,capture:true});});
 function softWait(){return !!peel||(fingers>0||Date.now()-movedAt<160)&&Date.now()-softAt<1500;}
 function softGo(){softT=0;if(softHeld===null)return;if(!window.__pending){softHeld=null;return;}if(softWait()){softT=setTimeout(softGo,80);return;}var h=softHeld;softHeld=null;window.__render(h,-1,2);}
-// 標了 data-hold 的那一塊：點裡面的東西之後，上面多一列或少一列，畫面都停在手指按的地方（我的收藏的「現正上映」）。換到沒有這一塊的頁就作廢
-var holdAt=null;function holdEl(){return holdAt&&document.querySelector('[data-hold="'+holdAt.k+'"]')}
-document.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('[data-hold]');holdAt=h?{k:h.getAttribute('data-hold'),top:h.getBoundingClientRect().top}:null},true);
+// 標了 data-stay 的那一塊：點裡面的東西之後，上面多一列或少一列，畫面都停在手指按的地方（我的收藏的「現正上映」）。換到沒有這一塊的頁就作廢
+var holdAt=null;function holdEl(){return holdAt&&document.querySelector('[data-stay="'+holdAt.k+'"]')}
+document.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('[data-stay]');holdAt=h?{k:h.getAttribute('data-stay'),top:h.getBoundingClientRect().top}:null},true);
 function holdFix(root){var h=holdEl();if(!h){if(holdAt&&!root.querySelector('.loading'))holdAt=null;return false;}var d=h.getBoundingClientRect().top-holdAt.top;if(Math.abs(d)>1)scrollKeep(Math.max(0,window.scrollY+d));return true;}
 window.__render=function(html,to,soft){
   if(soft===1){if(softHeld===null)softAt=Date.now();if(softWait()){softHeld=html;if(!softT)softT=setTimeout(softGo,80);return;}}

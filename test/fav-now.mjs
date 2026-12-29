@@ -17,21 +17,23 @@ const num = (t) => Number(/（(\d+)）/.exec(t)[1]);
 const favs = async (w, scheme) => {
   const T = `${w}-${scheme}`, p = await start(w, {}, scheme);
   await p.locator(".fav-home .hwk-more").waitFor({ timeout: 20000 }); await settle(p, 800);
-  await p.locator(".fav-home .hwk-more").click(); await p.locator("[data-hold],.sec").nth(1).waitFor(); await settle(p, 2500);
+  await p.locator(".fav-home .hwk-more").click(); await p.locator("#root .sec").nth(1).waitFor(); await settle(p, 2500);
   let [a, n] = await secs(p); await shot(p, "favs-" + T);
   await p.evaluate(() => window.scrollTo(0, [...document.querySelectorAll("#root .sec")][1].getBoundingClientRect().top + scrollY - 150)); await p.waitForTimeout(400); await shot(p, "now-" + T);
+  ok(`${T} 沒有被當成「有沒存的內容」（有新版時照樣會換）`, !(await p.locator("[data-hold]").count()));
   ok(`${T} 已收藏的不在下面再列一次`, !n.rows.some((t) => a.rows.includes(t)), n.rows.filter((t) => a.rows.includes(t)));
   // 點 ♡：手指下面的那一列不動，變成 ♥，上面多一列
-  const row = p.locator("#root .sec").nth(1).locator(".item").nth(3), name = await row.locator(".title").innerText();
+  const row = p.locator("#root .sec").nth(1).locator(".item", { has: p.locator('.act[aria-label^="收藏"]') }).nth(3), name = await row.locator(".title").innerText();
   await row.scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, 200)); await p.waitForTimeout(400);
   const same = () => p.evaluate((t) => { const s = document.querySelectorAll("#root .sec")[1], r = [...s.querySelectorAll(".item")].find((x) => x.querySelector(".title")?.textContent.trim() === t); return r && { y: Math.round(r.getBoundingClientRect().top), h: r.querySelector(".act")?.getAttribute("aria-label") }; }, name.trim());
   const y0 = await same(); await shot(p, "tap0-" + T);
   await p.evaluate((t) => { window.__ys = []; const f = () => { const s = document.querySelectorAll("#root .sec")[1], r = s && [...s.querySelectorAll(".item")].find((x) => x.querySelector(".title")?.textContent.trim() === t); window.__ys.push(r ? Math.round(r.getBoundingClientRect().top) : null); window.__raf = requestAnimationFrame(f); }; f(); }, name.trim());
-  await row.locator(".act").click(); await p.waitForTimeout(1500); const y1 = await same(), ys = await p.evaluate(() => { cancelAnimationFrame(window.__raf); return [...new Set(window.__ys)]; });
+  const act = p.locator("#root .sec").nth(1).locator(".item", { hasText: name.trim() }).first().locator(".act");
+  await act.click(); await p.waitForTimeout(1500); const y1 = await same(), ys = await p.evaluate(() => { cancelAnimationFrame(window.__raf); return [...new Set(window.__ys)]; });
   await shot(p, "tap1-" + T); [a, n] = await secs(p);
   ok(`${T} 點 ♡：那一列留在原位、變成 ♥`, y1 && Math.abs(y1.y - y0.y) <= 1 && y1.h !== y0.h, { y0, y1 }); ok(`${T} 中間沒有跳過`, ys.every((y) => y !== null && Math.abs(y - y0.y) <= 1), ys);
   ok(`${T} 上面多了這一部`, a.rows.includes(name.trim()) && num(a.t) === a.rows.length, a);
-  await row.locator(".act").click(); await p.waitForTimeout(1200); const y2 = await same(); [a] = await secs(p);
+  await act.click(); await p.waitForTimeout(1200); const y2 = await same(); [a] = await secs(p);
   ok(`${T} 再點一次：取消、還是在原位`, y2 && Math.abs(y2.y - y0.y) <= 1 && y2.h === y0.h && !a.rows.includes(name.trim()), { y0, y2 });
   // 滑到底：全部列得出來，片數跟標題一樣
   for (let i = 0; i < 12 && (i < 2 || (await p.locator(".auto-more").count())); i++) { await p.evaluate(() => window.scrollTo(0, 1e6)); await p.waitForTimeout(700); }
