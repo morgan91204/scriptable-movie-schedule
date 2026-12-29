@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.29-1235
+// @movie-schedule-app 電影行程 v2026.12.29-1236
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2098,7 +2098,9 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 /* 徽章。.bdg-s 是暱稱旁邊那種小的（深淺色各一套顏色，深色底上要亮一點才看得到）；大的是照片（.bdg-ph：3D 模型先拍好的 15 枚排成一張，src/badge.ts 的 badgePic） */
 .bdg-s{display:block;flex:none}
 .bdg-ph{display:block;flex:none;aspect-ratio:1;background:url(/badges.webp?v=1) 0 0/500% 300% no-repeat}
+.bdg-ph.bdg-ama{background:url(/badge-ama.webp?v=1) center/contain no-repeat}
 .bdg-dk .o{fill:#1d2750;stroke:#4b5788;stroke-width:.8}.bdg-dk .i{fill:#131b3d;stroke:#38447a;stroke-width:.8}.bdg-dk .d{fill:#070c22;stroke:#5c69a0;stroke-width:.7}.bdg-dk .l{fill:#fff;stroke:#8fb4ff;stroke-width:1.2}
+.bdg-dk.mon .d{stroke:#7f8cc4;stroke-width:.9}.bdg-dk.mon .l{fill:#ffc62e;stroke:#ffe08a;stroke-width:.9}
 .bdg-first .bg{fill:#1f4fd8}.bdg-moon .bg{fill:#5b43d6}.bdg-night .bg{fill:#14295f}
 @media(prefers-color-scheme:dark){.bdg-first .bg{fill:#3568ee}.bdg-moon .bg{fill:#7560e8}.bdg-night .bg{fill:#2a4796}}
 .bdg-mon .bg{fill:var(--c)}
@@ -2199,6 +2201,21 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .mon-r li::before{content:"";position:absolute;left:2px;top:.8em;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--fg2)}
 .mon-m{border-top:1px solid var(--line)}
 .mon-all{border-top:0}
+/* 人工挑片單的主題頁：說明、每部一列（片名和「寫貼文」同一行） */
+.mp-say{margin:0;padding:0 var(--inset);font-size:var(--t-sub);line-height:1.6}
+.mp-how{margin:0;padding:var(--gap-s) var(--inset) var(--gap-note);font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
+.mp-l{list-style:none;margin:0;padding:0}
+.mp-l>li{position:relative;padding:12px var(--inset)}
+.mp-l>li+li::before{content:"";position:absolute;top:0;right:0;left:var(--inset);height:1px;background:var(--line)}
+.mp-l p{margin:0}
+.mp-t{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--gap-s)}
+.mp-n{flex:1;min-width:0;min-height:var(--h-m);font-size:var(--t-call);font-weight:600;line-height:1.35;text-align:left;color:var(--fg);word-break:keep-all;overflow-wrap:anywhere}
+.mp-w{flex:none;display:flex;align-items:center;justify-content:center;min-height:var(--h-m);padding:0 12px;border-radius:var(--r-ctl);background:var(--chip);font-size:var(--t-foot);font-weight:600;color:var(--fg)}
+.mp-ok{flex:none;display:flex;align-items:center;min-height:var(--h-m);font-size:var(--t-foot);font-weight:600;color:var(--green-t)}
+.mp-m{font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
+.mp-m>span{display:inline-block;margin-right:6px;padding:0 6px;border-radius:var(--r-xs);background:var(--chip);font-size:var(--t-cap);font-weight:600;color:var(--fg)}
+.mp-l .mp-s{margin-top:4px;font-size:var(--t-sub);line-height:1.5}
+.mp-l .mp-a{margin-top:4px;font-size:var(--t-foot);line-height:1.5;color:var(--orange-t)}
 .mon-q{display:flex;align-items:center;height:calc(48px*var(--fb));margin-top:var(--gap-m);padding-top:0;padding-bottom:0;line-height:normal;text-align:left;color:var(--fg2);font-family:inherit}
 .bdg-c b,.bdg-c span{display:block;line-height:1.4}
 .bdg-c b{font-size:var(--t-call);font-weight:700}
@@ -2220,7 +2237,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .bx-h.now{box-shadow:inset 0 5px 12px #000,0 0 0 2px #6f95ff,0 0 18px rgba(77,123,255,.45)}
 .bx-s b{display:block;font-weight:600;overflow-wrap:anywhere}
 .bx-s:not(.got) b{color:#c3cbea}
-.bx-s small{display:block;font-size:var(--t-foot);color:#aab4dc}
+.bx-s small{display:block;overflow-wrap:anywhere;font-size:var(--t-foot);color:#aab4dc}
 /* 個人頁那一條：標題在盒子裡、只有一層底，圓角和左右邊跟上下的卡片一樣（使用者選的，2026-12） */
 .bx.mini{display:block;width:100%;margin:var(--gap-m) 0 0;padding:var(--inset);border-radius:var(--r-card);background:radial-gradient(120% 90% at 50% 0,#22336f,#0f1940 62%,#0a1130);box-shadow:none;text-align:left}
 .bx.mini .bx-g{grid-template-columns:repeat(4,minmax(0,96px));gap:10px}
@@ -2237,7 +2254,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .bx-un.fly{background:none;pointer-events:none}
 .bx-st{position:relative;flex:none;width:min(100vw,48vh,400px);aspect-ratio:1;margin:0 -24px}
 .bx-st>.bdg-ph,.bx-st>.bdg-s{position:absolute;inset:3.5%;width:93%;height:93%}
-.bx-st>.bdg-ph{animation:bxph .2s .5s both} /* 小圖放大會糊：3D 半秒內準備好就不放它，慢了才先頂著 */
+.bx-st.flat>.bdg-ph{animation:bxph .4s both}.bx-st:not(.flat)>.bdg-ph{animation:bxph .2s .5s both} /* 小圖放大會糊：3D 半秒內準備好就不放它，慢了才先頂著 */
 .bx-st.on>.bdg-ph,.bx-st.on>.bdg-s{visibility:hidden;animation-play-state:paused;transition:visibility 0s .2s}
 @keyframes bxph{from{opacity:0}}
 .bx-cv{position:absolute;inset:0;transition:opacity .2s;width:100%!important;height:100%!important;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -3124,11 +3141,11 @@ window.__tour=function(steps){if(document.querySelector('.tour,.bx-un'))return f
   skip.onclick=done;next.onclick=function(){if(i>=steps.length-1){done();return;}i++;show();};
   document.body.appendChild(w);show();timer=setInterval(place,120);return true;};
 // 看一枚徽章／解鎖動畫（main.tsx 的 badgeOpen、badgeDue 叫的）：蓋在整頁上面，不在 #root 裡，頁面重畫不會打斷它。3D 用到才下載（window.__b3，web/shim.ts）；還沒下載好先放照片，不支援 3D 就一直是照片。
-// o：id、date、un 播解鎖動畫、dark 還沒拿到、lit 亮幾顆珠子、pic 照片或剪影、kind／name／text 文字、btns [{t, f, cell}]（cell = 按了飛回收藏盒的那一格）、end 關掉時
+// o：id、date、un 播解鎖動畫、dark 還沒拿到、lit 亮幾顆珠子、pic 照片或剪影、flat 只有照片（沒有 3D）、kind／name／text 文字、btns [{t, f, cell}]（cell = 按了飛回收藏盒的那一格）、end 關掉時
 window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
   var calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),shut=false,c3=null,play=!!o.un,T0=0;
   var w=document.createElement('div');w.className='bx-un'+(o.un?' wait':'');w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label',(o.un?'拿到徽章：':'')+o.name);w.setAttribute('data-hold','1');
-  w.innerHTML='<button type="button" class="bx-sk">'+(o.un?'略過':'關閉')+'</button><div class="bx-st">'+o.pic+'</div><div class="bx-tx" aria-live="polite"><span></span><b></b><p></p></div><div class="bx-bt"></div>';
+  w.innerHTML='<button type="button" class="bx-sk">'+(o.un?'略過':'關閉')+'</button><div class="bx-st'+(o.flat?' flat':'')+'">'+o.pic+'</div><div class="bx-tx" aria-live="polite"><span></span><b></b><p></p></div><div class="bx-bt"></div>';
   var q=function(s){return w.querySelector(s);},st=q('.bx-st'),tx=q('.bx-tx'),bt=q('.bx-bt'),sk=q('.bx-sk'),was=document.activeElement;
   tx.children[0].textContent=o.kind;tx.children[1].textContent=o.name;if(o.text)tx.children[2].textContent=o.text;else tx.children[2].remove();
   if(o.btns.length)o.btns.forEach(function(b){var x=document.createElement('button');x.type='button';x.textContent=b.t;x.onclick=function(){if(shut)return;if(b.cell){shut=true;b.f();home(b.cell);}else{close();b.f();}};bt.appendChild(x);});else bt.remove();
@@ -3149,7 +3166,7 @@ window.__badge=function(o){if(document.querySelector('.bx-un'))return false;
   var start=function(m){return m.open(st,{id:o.id,date:o.date,dark:o.dark,lit:o.lit,gone:function(){st.classList.remove('on');c3=null;if(play)done();}}).then(function(c){if(shut||!w.isConnected){c.close();return;}c3=c;st.classList.add('on');if(o.un&&!calm&&play)c.unlock(text,done);else{c.show();if(play)done();}});};
   sk.onclick=skip;
   var put=function(){if(w.isConnected)return;document.addEventListener('keydown',key,true);document.body.appendChild(w);sk.focus({preventScroll:true});};
-  var load=window.__b3?window.__b3():Promise.reject();
+  var load=window.__b3&&!o.flat?window.__b3():Promise.reject();
   if(!o.un){put();load.then(start).catch(function(){});return true;}
   // 解鎖：先把 3D 準備好才蓋上來（最多等 6 秒，等不到就放照片）
   st.classList.add('on');Promise.race([load,new Promise(function(r,j){setTimeout(j,6000);})]).then(function(m){if(o.ok&&!o.ok()){shut=true;return;}put();return start(m);}).catch(function(){if(shut||(o.ok&&!w.isConnected&&!o.ok()))return;st.classList.remove('on');put();done();});
@@ -4578,14 +4595,9 @@ var PICK_MOODS = [
 var NOW_MOODS = [{ id: "big", label: "想看大場面", has: [28, 878, 12], no: [18, 35, 16, 99, 10749, 10751] }, ...PICK_MOODS];
 
 // src/badge.ts
-var BADGES = [
-  { id: "first", name: "第一個片刻", need: 1, how: "寫下第一則貼文", get: "" },
-  { id: "moon", name: "第五場", need: 5, how: "寫滿 5 部片", get: "深藍圖卡、海報票" },
-  { id: "night", name: "午夜藍", need: 1, how: "看一場午夜場", get: "" }
-];
 var O = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 var THEMES = [
-  { id: "start", name: "新年頭兩部", how: "這個月看的片", c: "#1f4fd8", d: "#3568ee", p: "M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5 9l2 2M19 9l-2 2M8 20h8" },
+  { id: "ama", name: "阿嬤講的話", how: "片單上的片", c: "#0f766e", d: "#12837a", p: "", say: "台語、客語、原住民族的語言、台灣手語：有人是阿嬤教的，有人是跟同學學的，有人長大才開始學。也有很多家庭，因為過去的國語政策，慢慢就不說了。挑一部開始，看完寫下你想說的。" },
   { id: "joy", name: "賀歲團圓", how: "喜劇、家庭片", c: "#6a3f9c", d: "#8455bd", p: "M12 4v2M7 9c0-2 2-3 5-3s5 1 5 3v5c0 2-2 3-5 3s-5-1-5-3zM10 6.5v10M14 6.5v10M12 17v4" },
   { id: "top", name: "高分補課", how: "IMDb 7.5 分以上的片（至少 1,000 人評分）", c: "#0a4f8f", d: "#1f6fb8", p: "M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z" },
   { id: "anim", name: "畫出來的世界", how: "動畫片", c: "#0b6f86", d: "#148aa5", p: "M4 18l3-1L18 6l-2-2L5 15zM14 6l2 2M12 19c3-2 5 1 8-1" },
@@ -4596,9 +4608,9 @@ var THEMES = [
   { id: "old", name: "老片重看", how: "推出超過 20 年的片", c: "#14295f", d: "#2a4796", p: "M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" },
   { id: "real", name: "真人真事", how: "紀錄片、歷史片", c: "#0b5d6b", d: "#127d8f", p: "M4 8h11v9H4zM15 11l5-2.500v8L15 14M7 8V5M11 8V5" },
   { id: "tw", name: "台灣與影展", how: "台灣出品的片，或今年影展放過的片", c: "#3a5bb0", d: "#4f73cf", p: `M4 20L10 9l3.500 5 2-3L20 20z${O(16.5, 6, 1.5)}` },
-  { id: "year", name: "年度補課", how: "今年在台灣上映的片", c: "#1b3a78", d: "#335aa8", p: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M9 14.500l2 2 4-4" }
+  { id: "year", name: "年度補課", how: "今年在台灣上映的片", c: "#1b3a78", d: "#335aa8", p: "M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M9 14.500l2 2 4-4" },
+  { id: "start", name: "新年頭兩部", how: "這個月看的片", c: "#1f4fd8", d: "#3568ee", p: "M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5 9l2 2M19 9l-2 2M8 20h8" }
 ];
-var PICS = [...BADGES.map((b) => b.id), ...THEMES.map((t) => t.id)];
 
 // src/main.tsx
 var SEEN_MAX = 400;

@@ -1,19 +1,33 @@
 // 視覺審查：把本機建好的網頁版（先跑 ./build.sh）在手機、平板、桌面寬度實際畫出來，截圖並照 DESIGN.md 量版面。
 // node tools/design-check.mjs [頁面,…|all] [寬度,…] [light|dark|both] [截圖資料夾]
+// 文字放大：DESIGN_FS=1.5 node tools/design-check.mjs …
 // 資料是正式網站的、帳號是虛構的示範帳號（tools/promo-shots.mjs），不會寫進正式網站。有要修的地方就結束碼 1。
 import { launch, demo, open, settle, tab, ready, manyWatch, SHOTS } from "./promo-shots.mjs";
 import { measure } from "./textsize-measure.mjs";
 import { design } from "./design-measure.mjs";
 import { ADMIN } from "./admin-shots.mjs";
+import { picksOf } from "./month-picks.mjs";
 import fs from "fs"; import path from "path"; import os from "os";
 
 const [, , pp = "all", ww = "320,390,768,1280", mode = "both", out = "build/design-shots"] = process.argv;
 const ROOT = process.env.DESIGN_ROOT || new URL("../web/site", import.meta.url).pathname, site = "https://movietimetw.com";
-const TYPE = { ".html": "text/html", ".js": "text/javascript" };
+const TYPE = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/webp" };
 const setting = async (p) => { await tab(p, "個人頁"); await p.locator("[aria-label=設定],.bar button").last().click(); await settle(p, 900); };
 const sub = (t) => async (p) => { await tab(p, "電影"); await p.getByText(t, { exact: true }).first().click(); await settle(p, 2000); };
 const many = (d) => ({ watch: manyWatch(d) }), watchAt = async (p) => { await SHOTS.watch.go(p); await p.locator(".watch-lucky .feed-f").click(); await p.locator(".fs-row").first().waitFor(); await settle(p, 800); };
 const FACES = [[3675217, "春風", "/xUqD0ClO8k1WlpP5D9osLlozRua.jpg"], [581798, "陶傳正", "/qw4uPf19lKD96CK4jRC2k8erxwv.jpg"], [1341, "甄子丹", "/hTlhrrZMj8hZVvD17j4KyAFWBHc.jpg"], [93801, "神谷浩史", "/5aAAOlQ2hW5EqEQOzk4UeroxcTN.jpg"]].map(([id, name, img], i) => ({ id, name, img, at: i + 1 }));
+// 每月主題「阿嬤講的話」：n = 這個月寫了幾部（2 = 拿到了）；un = 剛拿到，要播解鎖；old = 後面的月份拿到舊樣式的那幾枚。片單讀 tools/ama.json（示範時不管核對過沒有）
+const AMA = picksOf(JSON.parse(fs.readFileSync(new URL("./ama.json", import.meta.url), "utf8")).films.map((x) => ({ ...x, ok: "1" })), (n) => n.replace(/\s/g, ""));
+const amaData = (n, o = {}) => (d) => {
+  const x = { ...d, social: structuredClone(d.social) }, at = Date.parse("2027-01-17T12:00:00+08:00"), f = [{ k: "聽說〔2009〕", title: "聽說〔2009〕", seen: "?", at }, { k: "孤味", title: "孤味 (長片版)", seen: "?", at }].slice(0, n), mon = { m: "2027-01", th: "ama", need: 2, n, left: 15, f };
+  const mgot = n > 1 ? [{ id: "m2027-01:ama", at, f }, ...(o.old ? ["02:joy", "03:top", "04:anim"].map((m) => ({ id: "m2027-" + m, at, f })) : [])] : [];
+  x.social.badges = { n: 6, got: ["first", "moon"], nu: o.un ? ["m2027-01:ama"] : [], show: o.show || "", nth: {}, gat: { first: at, moon: at }, box: 1, since: "2026-11", mgot, mon };
+  x.social.month = { mon, todo: [{ k: "大佛普拉斯", title: "大佛普拉斯", seen: "?" }] };
+  if (n > 1) for (const u of [x.social.me.user, ...x.social.feed.list.map((e) => e.by)]) if (u) u.bg = "m2027-01:ama";
+  return x;
+};
+const amaBox = async (p, list = true) => { await p.route((u) => decodeURIComponent(u.href).includes("/theme-ama.json"), (r) => (list ? r.fulfill({ json: { id: "ama", ...AMA } }) : r.fulfill({ status: 404, body: "" }))); await tab(p, "個人頁"); await p.locator(".bx.mini").click(); await p.locator(".bx-all").waitFor(); await settle(p, 900); };
+const amaPage = (list) => async (p) => { await amaBox(p, list); await p.locator(".bx-all .bx-s", { hasText: "阿嬤講的話" }).click(); await p.locator(".mp-say").waitFor(); await settle(p, 900); };
 // 新增頁面時加在這裡：u＝網址、inn＝要登入、go＝怎麼走到
 const PAGES = {
   home: SHOTS.home, movies: { go: async (p) => { await tab(p, "電影"); await settle(p, 1500); } }, soon: { go: sub("即將上映") }, old: { go: sub("歷年電影") }, fest: { go: sub("影展") },
@@ -30,6 +44,8 @@ const PAGES = {
   // 影人頁、首頁收藏的影人：頭貼有沒有切到臉（挑臉在照片上高低不同的幾位）
   person: { url: () => "/?pe=3675217", go: async (p) => { await p.locator(".pp-av.big img").waitFor(); await settle(p, 1500); } }, person2: { url: () => "/?pe=581798", go: async (p) => { await p.locator(".pp-av.big img").waitFor(); await settle(p, 1500); } },
   favPeople: { inn: true, set: { favTab: "p", favPeople: FACES }, go: async (p) => { await p.locator(".fv-p img").first().waitFor(); await p.locator(".fv-p").first().scrollIntoViewIfNeeded(); await settle(p, 1500); } },
+  amaBox: { inn: true, data: amaData(1), go: (p) => amaBox(p) }, amaBoxOn: { inn: true, data: amaData(2, { old: 1 }), go: (p) => amaBox(p) }, ama: { inn: true, data: amaData(1), go: amaPage(true) }, amaNone: { inn: true, data: amaData(0), go: amaPage(false) }, amaOne: { inn: true, data: amaData(2), go: async (p) => { await amaBox(p); await p.locator(".bx-all .bx-s", { hasText: "阿嬤講的話" }).click(); await p.locator(".bx-un").waitFor(); await settle(p, 700); } },
+  amaUn: { inn: true, data: amaData(2, { un: 1, show: "moon" }), go: async (p) => { await tab(p, "個人頁"); await p.locator(".bx-un:not(.wait)").waitFor(); await settle(p, 900); } }, amaName: { inn: true, data: amaData(2), go: SHOTS.social.go }, amaTour: { inn: true, data: amaData(0), set: { monthTourSeen: 0 }, go: async (p) => { await amaBox(p); await p.locator(".tour").waitFor(); await settle(p, 500); } },
   pick: SHOTS.pick, pickNone: SHOTS.pickNone, pickOne: SHOTS.pickOne, now: SHOTS.now, nowLuck: SHOTS.nowLuck, nowLuckOne: SHOTS.nowLuckOne, filmLuck: SHOTS.filmLuck, filmLuckAt: SHOTS.filmLuckAt, filmLuckDay: SHOTS.filmLuckDay,
 };
 const names = pp === "all" ? Object.keys(PAGES) : pp.split(","), miss = names.filter((n) => !PAGES[n]);
@@ -43,8 +59,8 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
   const s = PAGES[n]; let pg;
   try {
     // 首頁和程式本體換成本機這一份，其他（字型、圖、資料）用正式網站的
-    const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js"), (r) => { const u = new URL(r.request().url()).pathname, f = ROOT + (u === "/" ? "/index.html" : u); return r.fulfill({ body: fs.readFileSync(f), contentType: TYPE[path.extname(f)] }); }); return c; } };
-    pg = await open(bb, d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: { ...(typeof s.set === "function" ? s.set(d) : s.set || {}), textTourSeen: 1, qrTourSeen: 1, qrPcTourSeen: 1 }, scheme: schemes[0], scale: 1, w, h: w >= 768 ? 900 : 790 });
+    const bb = { newContext: async (o) => { const c = await b.newContext(o); await c.route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js" || u.pathname === "/badge-ama.webp"), (r) => { const u = new URL(r.request().url()).pathname, f = ROOT + (u === "/" ? "/index.html" : u); return r.fulfill({ body: fs.readFileSync(f), contentType: TYPE[path.extname(f)] }); }); return c; } };
+    pg = await open(bb, s.data ? s.data(d) : d, { site, url: s.url ? s.url(d) : "/", inn: s.inn, set: { ...(process.env.DESIGN_FS ? { textSize: Number(process.env.DESIGN_FS) } : {}), ...(typeof s.set === "function" ? s.set(d) : s.set || {}), textTourSeen: 1, qrTourSeen: 1, qrPcTourSeen: 1 }, scheme: schemes[0], scale: 1, w, h: w >= 768 ? 900 : 790 });
     await s.go(pg, d); await settle(pg, 700); await ready(pg);
     const got = [];
     for (const s of schemes) {

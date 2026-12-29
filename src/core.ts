@@ -666,13 +666,16 @@ export function dropStaleCaches(version: string): void {
 
 // ───────────────────────── 每月主題的名單 ─────────────────────────
 /** 某個主題有哪些片算（tools/month.mjs 排的，伺服器判斷也用同一份）：回片名鍵的集合；讀不到回 null。打開主題頁、記一筆時才讀 */
-const themeMem: Record<string, { at: number; job: Promise<Set<string> | null> }> = {};
-export function loadTheme(id: string, year: string): Promise<Set<string> | null> {
+/** 人工挑的片單（tools/ama.json）多了 t（TMDB 編號）和 f（要列出來的每一部）：l 語言、s 一句話、w 內容提醒、v 版本說明 */
+export interface ThemeFilm { t: number; k: string; n: string; y: number; l: string; s: string; w?: string; v?: string }
+export interface ThemeList { k: Set<string>; t?: Set<number>; f: ThemeFilm[] }
+const themeMem: Record<string, { at: number; job: Promise<ThemeList | null> }> = {};
+export function loadTheme(id: string, year: string): Promise<ThemeList | null> {
   const mk = id + year, hit = themeMem[mk];
   if (hit && Date.now() - hit.at < 1800e3) return hit.job;
   const file = `theme-${id}.json`, TTL = 6 * 3600e3;
-  type T = { k: string[]; y?: Record<string, string[]> };
-  const setOf = (d: T) => new Set(d.k.concat((d.y && d.y[year]) || []));
+  type T = { k: string[]; y?: Record<string, string[]>; t?: number[]; f?: ThemeFilm[] };
+  const setOf = (d: T): ThemeList => ({ k: new Set(d.k.concat((d.y && d.y[year]) || [])), ...(Array.isArray(d.t) ? { t: new Set(d.t) } : {}), f: Array.isArray(d.f) ? d.f : [] });
   const job = (async () => {
     let disk: { at: number; d: T } | null = null;
     try { disk = JSON.parse(cacheGet(file) || "null"); } catch (_) {}
@@ -691,7 +694,12 @@ export function loadTheme(id: string, year: string): Promise<Set<string> | null>
   return job;
 }
 /** 這部片在名單裡嗎（分開過的片，鍵後面帶〔年份〕） */
-export const themeHas = (set: Set<string>, title: string): boolean => { const k = dataKey(title); return set.has(k) || set.has(communityKey(title)) || set.has(k.replace(/〔[^〕]*〕$/, "")); };
+export const themeHas = (set: ThemeList, title: string): boolean => {
+  const k = dataKey(title);
+  // 人工挑的：片庫裡有就只看編號，沒有的片名鍵要完全一樣（同名的別部片不算）。跟伺服器 web/month.js 的 fits 一樣，改一邊要改另一邊
+  if (set.t) { const f = catalogHit(title); return f && f.tmdb ? set.t.has(f.tmdb) : set.k.has(k); }
+  return set.k.has(k) || set.k.has(communityKey(title)) || set.k.has(k.replace(/〔[^〕]*〕$/, ""));
+};
 
 // ───────────────────────── 網路與解析 ─────────────────────────
 
