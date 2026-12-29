@@ -97,7 +97,7 @@ function sheet({ sys, w, h, pg, feats, shot }) {
 const ogBase = () => `<style>${FONT}${BASE}body{width:1200px;height:630px}
   .l{position:absolute;left:72px;top:65px;color:#1f4fd8}.n{display:flex;align-items:center;gap:34px;font:900 88px/1 'Noto Sans TC'}.n img{width:104px;height:104px;border-radius:24px;box-shadow:0 8px 24px rgba(31,79,216,.14)}
   h1{margin-top:32px;font:900 78px/90px 'Noto Sans TC';letter-spacing:2px}p{margin-top:20px;font:500 29px/44px 'Noto Sans TC';color:#3a3a42;letter-spacing:2px}.k{display:flex;gap:12px;margin-top:22px}.k b{height:50px;padding:0 22px;border-radius:25px;background:#1f4fd8;color:#fff;font:700 24px/1 'Noto Sans TC';display:flex;align-items:center}
-</style><div class="l"><div class="n"><img src="${APPICON}" alt="">片刻</div><h1>影迷的<br>每一個片刻</h1><p>${SLOGAN}</p><div class="k"><b>免費</b><b>沒有廣告</b><b>不用下載</b></div></div>
+</style><div class="l"><div class="n"><img src="${APPICON}" alt="">片刻</div><h1>影迷的<br>每一個片刻</h1><p>${SLOGAN}</p><div class="k"><b>全台 100 多間影城</b><b>各大評分</b><b>每週票房</b></div></div>
 <div style="position:absolute;left:${717 - 15.5 * 396 / W}px;top:${102 - (BAR.ios + 15.5) * 396 / W}px">${phone("ios", 396, "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==", false)}</div>`;
 const feature = (shot) => `<style>${FONT}${BASE}body{width:1024px;height:500px;background:linear-gradient(120deg,#f5f7ff,#e6ecff)}
   .l{position:absolute;left:72px;top:112px}.n{display:flex;align-items:center;gap:28px;font:900 104px/1.1 'Noto Sans TC';color:#1f4fd8;letter-spacing:6px}.n img{width:104px;height:104px;border-radius:24px;box-shadow:0 8px 24px rgba(31,79,216,.18)}

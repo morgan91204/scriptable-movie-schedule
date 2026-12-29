@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://movietimetw.com/test/">
 <meta property="og:title" content="一起測試「片刻」App">
 <meta property="og:description" content="查場次、看影展、寫影評、記錄特典的 App。徵求 iPhone、Android 測試，照步驟加入就能安裝。">
-<meta property="og:image" content="https://movietimetw.com/og.jpg?v=12">
+<meta property="og:image" content="https://movietimetw.com/og.jpg?v=13">
 <meta property="og:url" content="https://movietimetw.com/test/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
