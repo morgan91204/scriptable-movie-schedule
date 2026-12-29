@@ -10,6 +10,7 @@ import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { cleanIntro, cleanForeignIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { rtSlugs } from "./wikidata.mjs";
+import { FIXES, moveKeys } from "./box-fix.mjs";
 import { findFilm, hintOf } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { freshRating, freshRun, report, stripRating, tidy, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
@@ -66,6 +67,9 @@ const dropped = []; // 這一輪發現配錯、丟掉重查的（鍵、上映年
 const swapped = []; // 換成另一部、或清成空白的（鍵、上映年）：舊的簡介、演職員要一起換掉
 const BLANK = { x: 1, no: 1, gq: 1, mq: 1, yq: 1, o: 3, pq: 2, oq: 1, wk: 1, ax: 1 }; // no = 查證過 TMDB 上沒有這一部（tools/film-hint.json 的 no）：每一樣都不用再問，App 也不用片名猜
 const seen = new Set();
+const onBox = new Set(Object.values(years).flat().map((x) => ratingKey(x.name, x.release)));
+moveKeys([ratings, tmSt.at], onBox, ratingKey); // 票房上映日更正過的（tools/box-fix.json）：評分搬到新的年份。票房還沒換日期時兩個鍵都留
+for (const f of FIXES) if (onBox.has(ratingKey(f.name, f.from))) seen.add(ratingKey(f.name, f.to));
 for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
   for (const x of years[y]) {
     const k = ratingKey(x.name, x.release);
@@ -203,6 +207,11 @@ if (stopped) console.log(`這一輪提早結束：${stopped}；剩下的下一�
 const INTRO_DIR = process.env.INTRO_DIR || "";
 const intros = {}; // 年 → { 片名鍵|年 : 簡介 }
 const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intro-${year}.json`, {}) : {}));
+if (INTRO_DIR) for (const f of FIXES) { // 簡介依年份分檔：從原本那一年搬到更正後的那一年
+  const a = ratingKey(f.name, f.from), b = ratingKey(f.name, f.to), from = introOf(f.from.slice(0, 4)), to = introOf(f.to.slice(0, 4));
+  if (from[a] && !to[b]) to[b] = from[a];
+  if (seen.has(b) && !seen.has(a)) delete from[a];
+}
 // 換成另一部的片：上一部的簡介、演職員先拿掉。有 IMDb 編號的下面會照新的編號補；沒有的（TMDB 沒連到 IMDb）這裡照 TMDB 編號補
 if (INTRO_DIR) for (const [k, y] of swapped) {
   delete introOf(y)[k];

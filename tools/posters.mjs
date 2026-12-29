@@ -6,6 +6,7 @@
 // 用法：TMDB_TOKEN=… node tools/posters.mjs <上一份 posters.json> <上一份 posters-miss.json> <輸出 posters.json> <輸出 posters-miss.json>
 import fs from "node:fs";
 import { buildSync } from "esbuild";
+import { moveKeys } from "./box-fix.mjs";
 import { findFilm, hintFilm, hintOf } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { askFilm, BASE_DAY, checkPoster, freshRun, posterFilm, report, tidy, today, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
@@ -40,6 +41,7 @@ const known = await loadKnown(core, []);
 const adminOf = (title, year) => known.identOf(title, year, ["admin"]);
 const todo = [];
 const seen = new Set();
+moveKeys([posters, tmSt.at], new Set(Object.values(years).flat().map((x) => posterKey(x.name, x.release))), posterKey); // 票房上映日更正過的（tools/box-fix.json）：海報搬到新的年份
 for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
   for (const x of years[y]) {
     const k = posterKey(x.name, x.release);

@@ -4,10 +4,11 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-29c",
+    id: "2026-12-29d",
     date: "2026/12/29",
     items: [
-      { kind: "better", text: "修正：三十多部歷年電影放成同名的另一部片（例如《BIG》《少女》《我想吃掉你的胰臟》），海報、評分、類別和簡介都換成正確的那一部；還找不到正確資料的先空著" },
+      { kind: "better", text: "修正：五十多部歷年電影放成同名的另一部片（例如《BIG》《少女》《我想吃掉你的胰臟》），海報、評分、類別和簡介都換成正確的那一部；還找不到正確資料的先空著" },
+      { kind: "better", text: "修正：《航海王：奪寶爭霸戰》列在 2018 年的票房排行、《G風暴》列在 2020 年（官方資料的年份寫錯），改回 2019 年和 2022 年" },
       { kind: "better", text: "修正：收藏、待看的舊片，遇到同名的新片上映時會變成新片。現在分得出來" },
       { kind: "better", text: "修正：收藏過同名的舊片，新片的愛心不會再跟著亮。兩部可以各自收藏、放待看，通知也分開（少數較早的收藏可能還分不出來）" },
       { kind: "better", text: "很窄的手機上，影城頁的片名自己一行，不再擠成好幾行" },

@@ -6,6 +6,7 @@
 // 只有連續七天以上都沒讀到（漏掉一整週）時，相減出來的才會是兩週合計；那時 start 會是上一份快照的隔天，畫面照實顯示那段期間
 import fs from "node:fs";
 import { prevFinder, fixWeeks } from "./boxweek.mjs";
+import { fixArchive, fixedDate, fixList } from "./box-fix.mjs";
 
 const SRC = "https://boxofficetw.tfai.org.tw/OpenData/statistic/since2016";
 const SNAP = "data/boxoffice-snapshot.json";
@@ -22,6 +23,9 @@ if (!res.ok) throw new Error("開放資料讀不到：" + res.status);
 const src = await res.json();
 const end = day(src.End);
 if (!end || !Array.isArray(src.List) || src.List.length < 100) throw new Error("開放資料格式不對");
+// 官方寫錯的上映日（tools/box-fix.json）：一讀進來就換掉，後面每一份檔案（年度、個別資訊、週票房、快照、存檔）都用正確的
+const official = new Set(src.List.flatMap((x) => [String(x.Name || "").trim(), String(x.Name || "").trim() + "|" + day(x.ReleaseDate)])); // 官方原本的片名、片名|日期
+for (const x of src.List) { const d = day(x.ReleaseDate), to = fixedDate(x.Name, d); if (to !== d) { x.ReleaseDate = to; console.log(`上映日照更正表：${x.Name} ${d} → ${to}`); } }
 // 官方的週次是星期一到星期日：截止日不是星期日的是週中先放出來的修正（例如 2026-12-16 放出只到星期二的資料），
 // 不能當成新的一週（不然會多出一筆只有兩天的「週票房」，下一週也會少算那兩天）。等截止日是星期日的那一份再更新
 if (new Date(end + "T00:00:00Z").getUTCDay() !== 0 && process.env.FORCE !== "1") {
@@ -32,6 +36,7 @@ if (new Date(end + "T00:00:00Z").getUTCDay() !== 0 && process.env.FORCE !== "1")
 let prev = null;
 try {
   prev = JSON.parse(fs.readFileSync(SNAP, "utf8"));
+  for (const s of [prev, prev.prev]) if (s) s.films = fixList(s.films);
 } catch (_) {}
 let out = null;
 try {
@@ -100,7 +105,7 @@ const fromSource = src.List.filter((x) => x.Name && day(x.ReleaseDate)).map((x) 
 // 只有「上映超過兩年」的才這樣留：近兩年的資料官方還會修正（改片名、改上映日），那種留著反而會變成重複的兩筆。
 const ARCHIVE = "data/boxoffice-archive.json";
 let archive = {};
-try { archive = JSON.parse(fs.readFileSync(ARCHIVE, "utf8")).films || {}; } catch (_) {}
+try { archive = fixArchive(JSON.parse(fs.readFileSync(ARCHIVE, "utf8")).films || {}, (k) => official.has(k)); } catch (_) {}
 // 存檔的鍵：片名|上映日；官方偶爾有片名和上映日都一樣的兩筆（不同版本），第二筆起加 #2、#3 分開存
 const dupCount = {};
 const archiveKeys = fromSource.map((f) => { const k = key(f); dupCount[k] = (dupCount[k] || 0) + 1; return dupCount[k] > 1 ? `${k}#${dupCount[k]}` : k; });
@@ -138,7 +143,7 @@ const yearList = years[year] || [];
 const weekItem = (f, i) => ({ rank: i + 1, name: f.name, release: f.release, theaters: f.theaters, week: f.week, ...(f.since ? { since: true } : {}), total: f.total });
 let weeksHistory = [];
 try {
-  weeksHistory = JSON.parse(fs.readFileSync(WEEKS_OUT, "utf8")).weeks || [];
+  weeksHistory = (JSON.parse(fs.readFileSync(WEEKS_OUT, "utf8")).weeks || []).map((w) => ({ ...w, list: fixList(w.list) }));
 } catch (_) {}
 if (mode === "week") {
   weeksHistory = weeksHistory.filter((w) => w.end !== end);
