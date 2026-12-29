@@ -1,12 +1,19 @@
 // 綁在莖上的手寫吊牌：真花的徽章共用，背面的字寫在這裡
 import {T} from './kit.js';
 import {HAND} from './ball.js';
-export function tag(g,add,[CX,CY,CZ],knot){
-  const card=new T.Group(),CW=.94,CH=.66;g.add(card);card.visible=false;const sh=new T.Shape(),w=CW/2,hh=CH/2,q=.05;
+/** p：莖上綁繩子的點，n：那裡莖的半徑，d：往下多遠掛牌子。牌子的重心正在綁的地方下面 */
+export function tag(g,add,p,n=.029,d=.12){const card=new T.Group(),loop=new T.Group(),CW=.94,CH=.66,w=CW/2,hh=CH/2,q=.05,HZ=p[2]-n-.018,CX=p[0],KY=p[1]-d,CY=KY-hh+.062,CZ=HZ-.006;g.add(card,loop);card.visible=loop.visible=false;const sh=new T.Shape();
   sh.moveTo(-w+q,-hh);sh.lineTo(w-q,-hh);sh.quadraticCurveTo(w,-hh,w,-hh+q);sh.lineTo(w,hh-q);sh.quadraticCurveTo(w,hh,w-q,hh);sh.lineTo(-w+q,hh);sh.quadraticCurveTo(-w,hh,-w,hh-q);sh.lineTo(-w,-hh+q);sh.quadraticCurveTo(-w,-hh,-w+q,-hh);const ho=new T.Path();ho.absarc(0,hh-.062,.022,0,Math.PI*2,true);sh.holes.push(ho);
   const paper=new T.MeshPhysicalMaterial({color:'#f3ead6',roughness:.92,envMapIntensity:.55}),cm=add(new T.ExtrudeGeometry(sh,{depth:.012,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:2,curveSegments:24}),paper,card);cm.position.set(CX,CY,CZ);
-  const line=new T.MeshPhysicalMaterial({color:'#b3a07a',roughness:.95,envMapIntensity:.4}),cord=p=>add(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(v=>new T.Vector3(...v))),40,.0075,8),line,card),ky=CY+hh-.062,sp=new T.Vector3(...knot);
-  cord([[CX,ky,CZ-.006],[CX+.02,ky+.07,CZ-.02],[sp.x+.03,sp.y-.02,sp.z-.045],[sp.x-.03,sp.y+.0,sp.z-.045],[CX-.03,ky+.06,CZ-.018],[CX,ky,CZ-.006]]);for(const d of[0,.016])add(new T.TorusGeometry(.040,.0075,8,28),line,card).position.set(sp.x,sp.y+d,sp.z),card.children[card.children.length-1].rotation.x=Math.PI/2;
+  const line=new T.MeshPhysicalMaterial({color:'#b3a07a',roughness:.95,envMapIntensity:.4}),cord=(v,c=false)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(v.map(v=>new T.Vector3(...v)),c),40,.0065,8,c),line,card);
+  // 繩子：在莖上繞兩圈、打一個結，兩股直直垂下來，穿過牌子的洞
+  for(const y of[-.006,.008]){const m=add(new T.TorusGeometry(n+.005,.0065,8,32),line,loop);m.position.set(p[0],p[1]+y,p[2]);m.rotation.x=Math.PI/2+.06*Math.sign(y);}const K=add(new T.SphereGeometry(.0135,16,12),line,loop);K.position.set(CX,p[1]-.004,p[2]-n-.009);
+  cord([[CX-.003,p[1]-.006,HZ+.004],[CX-.012,p[1]-d*.45,HZ+.004],[CX-.010,KY+.026,CZ+.022],[CX,KY-.006,CZ+.019],[CX,KY-.013,CZ+.006],[CX,KY-.006,CZ-.010],[CX+.010,KY+.026,CZ-.010],[CX+.012,p[1]-d*.45,HZ-.004],[CX+.003,p[1]-.006,HZ+.002]]);
+  // 物理：牌子永遠往地面垂；轉動的時候慢半拍、往外甩一點，再晃幾下停住。被莖擋住的方向不會穿過去
+  const P0=new T.Vector3(CX,p[1],p[2]-n-.008),dn=new T.Vector3(),iq=new T.Quaternion(),e=new T.Euler(),O=new T.Vector3();let x=0,z=0,vx=0,vz=0,la=null,lw=0;
+  const hang=(tilt,a,dt=0)=>{card.visible=loop.visible=Math.cos(a)<0;dn.set(0,-1,0).applyQuaternion(iq.setFromEuler(e.set(tilt,a,0)).invert());const gx=Math.atan2(-dn.z,-dn.y),gz=Math.atan2(dn.x,-dn.y);
+    if(dt>0&&la!==null){const w=(a-la)/dt,ac=T.MathUtils.clamp((w-lw)/dt,-70,70),n=Math.max(1,Math.ceil(dt*240)),h=dt/n;for(let i=0;i<n;i++){vx+=((gx-x)*62-vx*3.4+Math.min(w*w,80)*.22)*h;vz+=((gz-z)*62-vz*3.4+ac*.30)*h;x+=vx*h;z+=vz*h;if(x<0){x=0;vx=Math.abs(vx)*.25;}z=T.MathUtils.clamp(z,-.45,.45);}lw=w;}
+    else{x=Math.max(0,gx);z=gz;vx=vz=lw=0;}la=a;card.quaternion.setFromEuler(e.set(x,0,z));card.position.copy(P0).sub(O.copy(P0).applyQuaternion(card.quaternion));};
   const WS=.94;
   /** 手寫字：一個字一個字寫，大小、角度、高低各差一點點（同樣的字每次都一樣） */
   const write=t=>{const M=1536,q=M/WS,c=document.createElement('canvas');c.width=c.height=M;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.fillStyle=x.strokeStyle='#000';
@@ -17,4 +24,4 @@ export function tag(g,add,[CX,CY,CZ],knot){
     line(t.name,.150,.125,.78,.028);const wide=[...t.who].reduce((a,c)=>a+(c.charCodeAt(0)<256?.55:1),0);if(wide>8)two(t.who,.045,.082,.78,.028,.080);else line(t.who,.008,.150,.70,.030);
     line(t.how,-.130,.078,.84,.026);line(t.date.replaceAll('/',' . '),-.228,.070,.44,.026);
     const tx=new T.CanvasTexture(c);tx.anisotropy=8;const h=new T.Mesh(new T.PlaneGeometry(WS,WS),new T.MeshPhysicalMaterial({map:tx,color:'#fff',transparent:true,roughness:1,specularIntensity:0,envMapIntensity:.2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-40}));h.rotation.y=Math.PI;h.position.set(CX,CY,CZ-.0046);return h;};
-  return{card,write,rows:[['name',CX,CY+.15],['who',CX,CY],['how',CX,CY-.13],['date',CX,CY-.228]]};}
+  return{card,write,hang,rows:[['name',CX,CY+.15],['who',CX,CY],['how',CX,CY-.13],['date',CX,CY-.228]]};}
