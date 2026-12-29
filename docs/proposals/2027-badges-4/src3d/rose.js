@@ -10,14 +10,14 @@ export function make(t,m){const g=new T.Group(),add=(a,b,p=g)=>{const x=new T.Me
   skin.customProgramCacheKey=()=>'rose';skin.onBeforeCompile=s=>{s.vertexShader='attribute vec2 aO;attribute vec2 aT;varying vec2 vO;varying vec2 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=aO;vT=aT;');
     s.fragmentShader='varying vec2 vO;varying vec2 vT;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 float ao=gl_FrontFacing?vO.x:vO.y;float vein=.5+.5*sin(vT.x*46.+sin(vT.y*7.)*1.2);diffuseColor.rgb*=1.-.045*vein*smoothstep(.1,.6,vT.y);
-float k=pow(clamp(ao,0.,1.),.62);diffuseColor.rgb*=mix(vec3(.98,.80,.50),mix(vec3(.90,.86,.80),vec3(.93,.92,.90),smoothstep(.62,1.,k)),smoothstep(.12,.70,k));`).replace('#include <opaque_fragment>','float lit=dot(normal,normalize(vec3(-.42,.62,.55)));outgoingLight=outgoingLight*mix(.70,.80,k)*mix(vec3(.50,.52,.60),vec3(1.),smoothstep(-.30,.92,lit))+diffuseColor.rgb*vec3(.60,.46,.27)*(1.-k);/* 花瓣會透光，深處是暖的不是黑的 */\n#include <opaque_fragment>');};
+float k=pow(clamp(ao,0.,1.),.62);diffuseColor.rgb*=mix(vec3(.98,.80,.50),mix(vec3(.90,.86,.80),vec3(.93,.92,.90),smoothstep(.62,1.,k)),smoothstep(.12,.70,k));`).replace('#include <opaque_fragment>','float lit=dot(normal,normalize(vec3(-.42,.62,.55)));outgoingLight=outgoingLight*mix(.70,.80,k)*mix(vec3(.74,.72,.71),vec3(1.),smoothstep(-.45,.85,lit))+diffuseColor.rgb*vec3(.60,.46,.27)*(1.-k);/* 花瓣會透光，深處是暖的不是黑的 */\n#include <opaque_fragment>');};
   const rim=[],head=new T.Group();g.add(head);
   petals().forEach((p,i)=>{const u=i/(N-1),e=new T.BufferGeometry(),col=[],o=[],tt=[],c=new T.Color(),W=new T.Color('#fffdf7'),B=new T.Color(u<.75?'#f6e2a6':'#e3e6b4'),TN=new T.Color('#d9b787');
     for(let a=0;a<=NU;a++)for(let b=0;b<=NV;b++){const v=b/NV,s=a/NU*2-1,k=a*(NV+1)+b;c.copy(B).lerp(W,ease(v/mix(.95,.62,u)));const dry=clamp((v-.93)/.07)*clamp((rnd(i*3+Math.floor((s+1)*2.5))-.72)*4)*ease((u-.35)/.4);c.lerp(TN,dry*.55);col.push(c.r,c.g,c.b);o.push(ao[0][i*V+k]/255,ao[1][i*V+k]/255);tt.push(s,v);}
     e.setAttribute('position',new T.Float32BufferAttribute(p,3));e.setAttribute('color',new T.Float32BufferAttribute(col,3));e.setAttribute('aO',new T.Float32BufferAttribute(o,2));e.setAttribute('aT',new T.Float32BufferAttribute(tt,2));e.setIndex(index);e.computeVertexNormals();
     const P=new T.Group();add(e,skin,P);
     // 很細的金邊，沿著花瓣的上緣走，到兩側收掉
-    const at=(a,b)=>{const k=(a*(NV+1)+b)*3;return new T.Vector3(p[k],p[k+1],p[k+2]);},L=[];for(let b=Math.round(NV*.45);b<NV;b++)L.push(at(0,b));for(let a=0;a<=NU;a++)L.push(at(a,NV));for(let b=NV-1;b>=Math.round(NV*.45);b--)L.push(at(NU,b));
+    const at=(a,b)=>{const k=(a*(NV+1)+b)*3;return new T.Vector3(p[k],p[k+1],p[k+2]);},L=[];for(let b=Math.round(NV*.3);b<NV;b++)L.push(at(0,b));for(let a=0;a<=NU;a++)L.push(at(a,NV));for(let b=NV-1;b>=Math.round(NV*.3);b--)L.push(at(NU,b));
     const q=new T.TubeGeometry(new T.CatmullRomCurve3(L),L.length*3,.0068,6);add(q,m.gold,P);head.add(P);rim.push(P);});
   // 莖：微微彎、帶兩根刺
   const green=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.55,clearcoat:.30,clearcoatRoughness:.35,envMapIntensity:.5,side:T.DoubleSide,...o});
@@ -33,8 +33,8 @@ float k=pow(clamp(ao,0.,1.),.62);diffuseColor.rgb*=mix(vec3(.98,.80,.50),mix(vec
   twig([-.01,-.62,-.01],[-.17,-.52,.03]);twig([.0,-.56,-.01],[.16,-.42,.03]);
   leaf([-.16,-.525,.03],Math.PI-.10,.56,.165,-.45,.18,'#5f9a4a');leaf([-.10,-.565,.05],-2.05,.50,.175,.35,.12,'#548f45');leaf([.15,-.425,.03],.30,.56,.165,.5,.16,'#5f9a4a');
   // 花萼：從花的下面露出一點
-  for(const a of[-2.45,-1.95,-1.2,-.75])leaf([HEAD[0]+.0,.02,-.05],a,.34,.045,0,-.10,'#6aa04e');
+  for(const a of[-2.6,-2.0,-1.15,-.6])leaf([HEAD[0]+.0,.03,-.05],a,.27,.040,0,-.10,'#6aa04e');
   // 背面的圓牌
-  const PZ=-.20,PR=.50,pl=new T.Group();pl.position.set(HEAD[0],HEAD[1]-.02,PZ);g.add(pl);const pts=[];for(let i=0;i<=16;i++){const a=i/16*Math.PI;pts.push(new T.Vector2(PR-.018+.026*Math.sin(a),.026*Math.cos(a)));}const ring=new T.LatheGeometry(pts,140);ring.rotateX(Math.PI/2);add(ring,m.gold,pl);
+  const PZ=-.20,PR=.44,pl=new T.Group();pl.position.set(HEAD[0],HEAD[1]-.02,PZ);g.add(pl);const pts=[];for(let i=0;i<=16;i++){const a=i/16*Math.PI;pts.push(new T.Vector2(PR-.018+.026*Math.sin(a),.026*Math.cos(a)));}const ring=new T.LatheGeometry(pts,140);ring.rotateX(Math.PI/2);add(ring,m.gold,pl);
   const disc=new T.CircleGeometry(PR-.012,96),n=disc.attributes.normal,dp=disc.attributes.position;for(let i=0;i<n.count;i++){const v=new T.Vector3(dp.getX(i)*.3,dp.getY(i)*.3+.1,1).normalize();n.setXYZ(i,v.x,v.y,v.z);}const dm=add(disc,m.satin,pl);dm.rotation.y=Math.PI;dm.position.z=-.012;
-  const cy=HEAD[1]-.02;return{g,petals:rim,zb:PZ-.012,rows:[['name',HEAD[0],cy+.255,.135,700,.74],['who',HEAD[0],cy+.095,.125,700,.84,.07],['how',HEAD[0],cy-.105,.092,700,.84,.076],['date',HEAD[0],cy-.285,.086,700,.60]],size:1.9};}
+  const cy=HEAD[1]-.02;return{g,petals:rim,zb:PZ-.012,rows:[['name',HEAD[0],cy+.215,.118,700,.64],['who',HEAD[0],cy+.075,.112,700,.74,.063],['how',HEAD[0],cy-.095,.084,700,.76,.068],['date',HEAD[0],cy-.255,.078,700,.52]],size:1.9};}
