@@ -1,0 +1,51 @@
+// 管理員專區的示範資料（帳號、數字都是虛構的，不連正式伺服器）：tools/design-check.mjs 的管理員頁面、test/admin-pages.mjs 共用
+const H = 36e5, DAY = 864e5, now = Date.now(), day = (n) => new Date(now - n * DAY).toISOString().slice(0, 10);
+const EV = { nowchain: 21, nowpick: 15, nowfilm: 18, pkfilm: 5, pknowgo: 3, nowshare: 1, stream: 47, streamgo: 19, pick: 23, pickgo: 12, wfilt: 9, mcard: 14, mshare: 8, plink: 11, spage: 4, meetnew: 4, meetopen: 6, ivopen: 16, ivshare: 5, ivlink: 9, badge: 33, year: 28, month: 12, stub: 7, bell: 2, textsize: 3, festlog: 2 };
+const N = (i) => ({ fetch: 9200 - i * 210, "fetch-hit": 7100, social: 8200 - i * 150, sync: 2100, push: 640, version: 900, page: 1300, login: 14, logout: 3, "act-vote": 38 - i, "act-note": 17, "act-updown": 52, "act-follow": 9, "act-seen": 44, "act-gift": 6, "fetch-fail": 4, "ff-tw": 3, "ff-atm": 1, "push-fav": 120, "push-social": 64, "push-gone": 2, "ver-s-0.1.0(192)": 61, "ver-s-0.1.0(188)": 12, "ver-g-1.1.66": 34, "ver-g-1.1.60": 7, "web-s-2026.12.28-2140": 48, "ev-os-app-d": 73 - i, "ev-og-app-d": 41, "ev-oi-app-d": 58, "ev-oa-app-d": 16, "ev-op-app-d": 3, "ev-oi-web-d": 49, "ev-oa-web-d": 27, "ev-op-web-d": 38, ...Object.fromEntries(Object.entries(EV).flatMap(([k, v]) => [["ev-" + k, Math.max(0, v - i)], [`ev-${k}-d`, Math.ceil(v / 2)]])) });
+const NAMES = ["小企鵝", "阿哲", "小美", "電影兔", "大頭", "", "夜貓子看片", "", "蘇菲的電影票", "阿凱"], COLORS = ["orange", "blue", "purple", "teal", "red", "blue", "green", "blue", "pink", "blue"], PLATS = ["ios", "android", "apple", "google", "other"];
+export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末日", "魔法壞女巫：第二部", "名偵探柯南：高速公路的墮天使"], over = false) {
+  const days = Array.from({ length: 14 }, (_, i) => ({ day: day(i), devices: 305 - i * 6, accounts: 96 - i * 2, n: N(i) }));
+  const top = (l) => l.map((x, i) => ({ id: x, label: x, n: 41 - i }));
+  const accounts = Array.from({ length: 60 }, (_, i) => { const k = i % 10, name = NAMES[k] && NAMES[k] + (i >= 10 ? Math.floor(i / 10) : ""), ds = Array.from({ length: [3, 1, 2, 1, 0, 1, 2, 0, 1, 0][k] }, (_, j) => ({ at: now - i * 19 * H - j * 3 * DAY, ...(j === 1 ? { qr: 1 } : {}) })), dv = Array.from({ length: [2, 1, 0, 1, 0, 0, 1, 0, 1, 0][k] }, (_, j) => ({ plat: PLATS[(i + j * 2) % 5], favs: 3 + i, kinds: ["open", "pre", "reply", "news"].slice(j), at: now - i * 7 * H }));
+    return { id: (0xa10593 + i * 7919).toString(16).slice(0, 6), name, color: COLORS[k], pub: k % 3 !== 2, hidden: k === 9, devices: ds.length, last: ds[0] ? ds[0].at : 0, ds, dv, subs: dv.length, synced: k !== 7, at: k !== 7 ? now - i * 5 * H : 0, entries: [128, 42, 17, 86, 5, 0, 33, 2, 61, 1][k], notes: [31, 12, 3, 40, 0, 0, 8, 0, 22, 0][k], way: ["both", "google", "apple", "google", "google"][i % 5], ...(i === 4 ? { reports: { avatar: 1 } } : i === 9 ? { reports: { name: 2 } } : {}) }; });
+  const subs = accounts.flatMap((a) => a.dv.map((x) => ({ who: { id: a.id, name: a.name }, ...x }))).concat({ who: null, plat: "google", favs: 2, kinds: ["open"], at: now - 9 * H });
+  const watch = top([...films, "美女與野獸", "美女與野獸〔1991〕", "灰姑娘", "某部影展片"]).map((x, i) => ({ ...x, ...(x.label === "灰姑娘" ? { mix: 1 } : x.label === "某部影展片" ? {} : { fid: "tt100000" + i, y: x.label.includes("1991") ? 1991 : x.label === "美女與野獸" ? 2017 : 2026 }) }));
+  const film = (l) => l.map((t, i) => [t, 40 - i * 3, { k: t, f: i === 2 ? undefined : "tt100000" + i }]);
+  const more = {
+    seen: [{ id: "films", l: film(films) }, { id: "months", l: [["2026-12", 820], ["2026-11", 640]] }], time: [{ id: "hours", l: [["19", 210], ["14", 160]] }, { id: "cinemas", l: [["台北信義威秀影城", 52], ["光點華山電影館", 18]] }],
+    gift: [{ id: "kinds", l: [["poster", 80], ["card", 30], ["other", 12]] }, { id: "films", l: film(films) }, { id: "cinemas", l: [["台北信義威秀影城", 22]] }], photo: [{ id: "kinds", l: [["post", 40], ["", 28], ["avatar", 18]] }],
+    top: [{ id: "years", l: [["2026", 15]] }, { id: "films", l: film(films) }], grid: [{ id: "years", l: [["2026", 11]] }, { id: "films", l: film(films) }], bell: [{ id: "people", l: [["小企鵝", 9], ["", 2]] }],
+    follows: [{ id: "people", l: [["小企鵝", 52], ["電影兔", 31]] }, { id: "wait", l: [["小美", 12]] }], activity: [{ id: "kinds", l: [["up", 1800], ["reply", 900], ["follow", 600]] }],
+    entries: [{ id: "has", l: [["s", 5200], ["x", 1204], ["seen", 5010], ["loc", 3100], ["tm", 940], ["wth", 210], ["priv", 88], ["nofid", 40]] }, { id: "days", l: [[day(0), 44], [day(1), 61]] }], size: [{ id: "tables", l: [["entries", 6120], ["activity", 3300], ["follows", 940], ["new_table", 3]] }],
+    invite: [{ id: "joined", l: [["阿哲", 0, { at: now - DAY, by: "小企鵝", used: 1 }], ["", 0, { at: now - 3 * DAY, by: "小企鵝" }], ["", 0, { at: now - 9 * DAY, by: "", gone: 1 }]] }], badge: [{ id: "first", l: [["小企鵝", 0], ["阿哲", 0]] }, { id: "moon", l: [["小企鵝", 0]] }, { id: "night", l: [] }, { id: "off", l: [] }],
+  };
+  const usage = { ok: true, today: day(0), days, all: Object.fromEntries(Object.entries(N(0)).filter(([k]) => /^(ev|act)-/.test(k) && !/-d$/.test(k)).map(([k, v]) => [k, v * 20])),
+    totals: { accounts: 60, apple: 12, both: 12, sessions: accounts.reduce((x, a) => x + a.devices, 0), named: 48, pub: 36, diary: 54, subs: subs.length, linked: subs.length - 1, subsBy: { ios: 8, android: 8, apple: 8, google: 9, other: 4 },
+      fav: { synced: 54, watch: { users: 43, total: 1187, top: watch }, cinemas: { users: 50, total: 2210, top: top(["台北信義威秀影城", "誠品電影院", "光點華山電影館"]) }, movies: { users: 22, total: 688, top: watch.slice(0, 6) }, people: { users: 14, total: 203, top: top(["是枝裕和", "宮﨑駿"]) }, issuers: { users: 8, total: 31, top: top(["車庫娛樂"]) } },
+      size: { bytes: 48e6, entries: 6120, follows: 940, reqs: 12, activity: 3300, notes: 1204, feedback: 86 } },
+    app: { today: day(0), days: Object.fromEntries(days.map((x, i) => [x.day, { "new-s": 5 - (i % 4), "new-g": 3 - (i % 3) }])), all: { "new-s": 141, "new-g": 73, "was-s": 12, "was-g": 6 }, group: { at: now - H, n: 97, by: { INSTALLED: 81, INVITED: 16 }, was: 95, wasDay: day(1), days: { [day(0)]: 97, [day(1)]: 95 } } },
+    grow: { invite: { n: 36, days: { [day(0)]: 2, [day(1)]: 1 }, by: 14, theme: 4, mem: 1, use: 27, top: [{ name: "小企鵝", n: 11, at: 1, mem: 1 }, { name: "阿哲", n: 4, at: 1 }, { name: "", n: 1, at: 1 }] }, badge: { any: 96, off: 3, got: { first: 74, moon: 38, night: 12 }, months: [{ id: "m2026-12:year", n: 21 }] }, rec: { seen: [54, 6010], time: [28, 940], gift: [31, 122], photo: [24, 86], top: [15, 15], grid: [11, 11], bell: [19, 37] } },
+    cf: Object.fromEntries(days.map((x, i) => [x.day, { app: 21000 - i * 300, ratings: 4700, other: 0, dobj: 31000, rr: (over && !i ? 3.6e6 : 2.9e6) - i * 5e4, rw: 21000, rrA: 2.4e6 - i * 5e4, rwA: 18000 }])), cfLimit: { req: 1e5, dobj: 1e5, rr: 5e6, rw: 1e5 }, cfAlert: [60, 80] };
+  const pick = films.map((t, i) => ({ k: t, t, n: 60 - i * 7, avg: 8.1 - i / 3 }));
+  const stats = { dist: [12, 20, 41, 80, 160, 420, 910, 1300, 820, 357], votes: pick, notes: pick };
+  /** 伺服器會回的：路徑、送來的內容 → 回什麼 */
+  const reply = (path, body = {}) => {
+    const q = body.body || {};
+    if (path === "usage") return q.detail ? { ok: true, detail: { accounts, subs, sessions: [] } } : q.more ? { ok: true, more: more[q.more] } : q.days ? { ok: true, today: usage.today, days } : usage;
+    if (path === "admin") return { ok: true, result: q.op === "stats-more" ? { more: stats } : { ok: true, flagged: {}, recent: [], list: [], pend: q.op === "shows" ? [{ t: "甲" }, { t: "乙" }, { t: "丙" }] : [], on: [], stats: { movies: 812, votes: 4120, noteMovies: 301, notes: 1290 } } };
+    if (path === "users") {
+      const a = accounts.find((x) => x.name && x.name === q.name);
+      if (a && q.op === "hide") a.hidden = !!q.on; if (a && q.op === "clear") delete a.reports; if (a && q.op === "rename") a.name = q.to;
+      if (q.op === "app-live") return { ok: true, site: "2026.12.28-2140", app: "2026.12.28-0500", run: null, auto: true };
+      return { ok: true, list: q.op === "film-audit" ? [] : accounts.filter((x) => x.name && (x.reports || x.hidden)).map((x) => ({ name: x.name, color: x.color, pub: x.pub, hidden: x.hidden, films: x.entries, reports: x.reports || {} })), users: 48, merges: [] };
+    }
+    if (path === "fb") return { ok: true, list: [], open: 2 };
+    if (path === "admins") return { ok: true, root: ["owner@example.com"], extra: [] };
+    return null;
+  };
+  return { reply, accounts, usage, films };
+}
+/** 這一頁的 /api/sync/… 換成示範資料 */
+export async function adminRoute(p, a) {
+  await p.route(/\/api\/sync\/(usage|admin|users|fb|admins)$/, (r) => { const u = new URL(r.request().url()).pathname.split("/").pop(); let b = {}; try { b = r.request().postDataJSON() || {}; } catch (_) {} return r.fulfill({ headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, json: a.reply(u, b) }); });
+}

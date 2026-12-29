@@ -141,6 +141,7 @@ async function adminOp(env, b) {
     return { flagged };
   }
   if (op === "stats") return { stats: await index.stats() };
+  if (op === "stats-more") return { more: await index.statsMore() };
   if (op === "genres") {
     const pending = await index.genrePending();
     const list = [];
@@ -296,7 +297,7 @@ export class AccountRpc extends WorkerEntrypoint {
 export class AdminRpc extends WorkerEntrypoint {
   async admin(body) {
     const op = String((body && body.op) || "");
-    if (["flagged", "recent", "hide", "restore", "delete", "stats", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "combo-set", "shows", "show-set", "show-drop", "film-move", "film-retag", "posts-reindex"].indexOf(op) < 0) return { error: "bad op" };
+    if (["flagged", "recent", "hide", "restore", "delete", "stats", "stats-more", "genres", "genre-apply", "genre-clear", "poster-set", "ident-set", "alias-set", "fw-set", "combo-set", "shows", "show-set", "show-drop", "film-move", "film-retag", "posts-reindex"].indexOf(op) < 0) return { error: "bad op" };
     return adminOp(this.env, body);
   }
 }
@@ -1276,6 +1277,17 @@ export class Index extends DurableObject {
     let noteMovies = 0, notes = 0;
     for (const r of this.sql.exec("SELECT v FROM notes WHERE v != '[]'")) { try { const l = JSON.parse(r.v).length; if (l) { noteMovies++; notes += l; } } catch (_) {} }
     return { movies, votes, noteMovies, notes };
+  }
+  /** 上面那四個數字的明細：1～10 分各幾次、最多人評分的片、最多貼文的片（只有片名鍵和數量） */
+  statsMore() {
+    const dist = Array(10).fill(0), votes = [], notes = [];
+    for (const r of this.sql.exec("SELECT k, d FROM summary")) {
+      const d = dist10(String(r.d).split(",")), n = d.reduce((a, x) => a + x, 0);
+      if (n > 0) { d.forEach((x, i) => { dist[i] += x; }); votes.push({ k: r.k, n, avg: Math.round((d.reduce((a, x, i) => a + x * (i + 1), 0) / n) * 10) / 10 }); }
+    }
+    for (const r of this.sql.exec("SELECT k, v FROM notes WHERE v != '[]'")) { try { const n = JSON.parse(r.v).length; if (n) notes.push({ k: r.k, n }); } catch (_) {} }
+    const top = (l) => l.sort((a, b) => b.n - a.n).slice(0, 30);
+    return { dist, votes: top(votes), notes: top(notes) };
   }
 }
 

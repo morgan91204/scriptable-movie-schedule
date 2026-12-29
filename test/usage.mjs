@@ -77,7 +77,35 @@ eq("邀請：總數、每天、邀請人、主題色、會員、加入後有記�
 eq("誰邀請最多", g.invite.top.map((x) => [x.name, x.n, x.mem]), [["小美", 3, 1], ["阿哲", 1, undefined]]);
 eq("徽章：有的人、不放的、每一枚、每月", g.badge, { any: 4, off: 1, got: { first: 2, moon: 1, night: 1 }, months: [{ id: "m2027-01:start", n: 2 }] });
 eq("記了什麼", [g.rec.seen, g.rec.time, g.rec.gift], [[1, 2], [1, 1], [1, 2]]);
-for (const t of ["users", "invites", "month_got", "entries", "gifts"]) sql.exec("DELETE FROM " + t);
+// 每個數字點進去的明細：數得起來，「只有自己看得到」的不進排行，也不寫是誰
+const { usageMore } = await import("../web/social.js");
+const sec = (k, id) => (usageMore(sql, k).find((x) => x.id === id) || {}).l;
+sql.exec("INSERT INTO entries (uid, k, title, seen, priv, fid, at) VALUES ('p3', 'a', '甲片', '2026-12-05', 0, 'tt1000001', 1), ('p1', 'b', '乙片', '2026-12-06', 1, 'tt1000002', 1)");
+eq("看過：排行只算不是只有自己看得到的，編號一致才附上", sec("seen", "films").map(([t, n, x]) => [t, n, x.f || ""]), [["甲片", 2, "tt1000001"], ["b", 1, ""]]);
+eq("看過：月份", sec("seen", "months"), [["2026-12", 3]]);
+eq("場次時間、特典", [sec("time", "hours"), sec("gift", "kinds"), sec("gift", "films").map((x) => x.slice(0, 2))], [[["23", 1]], [["poster", 2]], [["甲片", 1], ["b", 1]].map(([t, n], i) => [i ? "b" : "a", n])]);
+sql.exec("INSERT INTO year_tops (uid, y, list, at) VALUES ('p1', 2026, '[\"a\",\"b\"]', 1), ('p2', 2026, '[\"a\"]', 1)"); sql.exec("INSERT INTO year_grids (uid, y, cells, at) VALUES ('p1', 2026, '[{\"t\":\"x\",\"k\":\"a\"},{\"t\":\"y\",\"k\":\"\"},{\"t\":\"z\",\"k\":\"a\"}]', 1)");
+eq("年度前十、16 格裡的片：一個帳號一部只算一次", [sec("top", "films").map((x) => [x[2].k, x[1]]), sec("grid", "films").map((x) => [x[2].k, x[1]])], [[["a", 2], ["b", 1]], [["a", 1]]]);
+eq("徽章的名單跟人數對得起來", ["first", "moon", "night", "off"].map((id) => sec("badge", id).length), [g.badge.got.first, g.badge.got.moon, g.badge.got.night, g.badge.off]);
+eq("邀請的名單跟人數對得起來", [sec("invite", "joined").length, sec("invite", "joined").filter((x) => x[2].used).length >= g.invite.use], [g.invite.n, true]);
+eq("每一種明細都跑得動、亂寫的不收", [["photo", "bell", "follows", "activity", "entries", "size"].every((k) => Array.isArray(usageMore(sql, k))), usageMore(sql, "constructor"), usageMore(sql, "x")], [true, null, null]);
+eq("資料量的筆數", Object.fromEntries(sec("size", "tables")).entries, 5);
+for (const t of ["users", "invites", "month_got", "entries", "gifts", "year_tops", "year_grids"]) sql.exec("DELETE FROM " + t);
+
+// 帳號頁：登入、同步、通知掛在同一個帳號底下；舊版 App 用的 sessions、subs、accounts 都還在
+usr("g1", "小明"); sql.exec("INSERT INTO user_reports (uid, by, why, at) VALUES ('g1', 'x', 'name', 1), ('g1', 'y', 'name', 1)");
+kv.set("t:1", { uid: "g1", at: 100 }); kv.set("t:2", { uid: "g1", at: 300, qr: 1 }); kv.set("u:g1", { at: 250, data: { watch: [
+  { key: "同名", title: "同名", fid: "tt0000001", y: 1950 }, { key: "清楚", title: "清楚", fid: "tt0000009", y: 2020 }, { key: "暫時", title: "暫時", fid: "k:暫時|2026" }] } });
+kv.set("u:g2", { at: 1, data: { watch: [{ key: "同名", title: "同名", fid: "tt0000002", y: 2015 }, { key: "清楚", title: "清楚" }], favMovies: [{ key: "清楚", title: "清楚", fid: "tt0000009" }] } });
+kv.set("s:1", { u: "g1", endpoint: "https://api.push.apple.com/3/device/aa", favs: [1, 2], prefs: { open: true }, at: 5 });
+const det = await hub.usageDetail(), me1 = det.accounts.find((a) => a.id === "g1"), tt = await hub.usageTotals();
+eq("單一帳號：每台登入（QR Code 有標）、同步時間、通知裝置、檢舉", [me1.ds, me1.at, me1.dv, me1.reports, me1.devices, me1.last, me1.synced, me1.subs], [[{ at: 300, qr: 1 }, { at: 100 }], 250, [{ plat: "ios", favs: 2, kinds: ["open"], at: 5 }], { name: 2 }, 2, 300, true, 1]);
+eq("舊版 App 要的都還在", [det.sessions.length, det.subs.length, det.sessions[0].who.name], [2, 3, "小明"]);
+eq("帳號頁和用量的數字對得起來", [det.accounts.length, det.accounts.filter((a) => a.way === "apple").length, det.accounts.filter((a) => a.way === "both").length, det.accounts.reduce((x, a) => x + a.devices, 0)], [tt.accounts, tt.apple, tt.both, tt.sessions]);
+eq("待看排行：同名混了兩部標出來、都是同一部才附編號、暫時的編號不算", tt.fav.watch.top.map((x) => [x.label, x.n, x.fid || "", x.y || 0, x.mix || 0]).sort(), [["同名", 2, "", 0, 1], ["暫時", 1, "", 0, 0], ["清楚", 2, "tt0000009", 2020, 0]]);
+eq("待看的合計照舊、收藏電影也附編號", [tt.fav.watch.users, tt.fav.watch.total, tt.fav.movies.top[0].fid], [2, 5, "tt0000009"]);
+const few = hub.usageDays(); eq("只要每日次數：沒有總數", [Array.isArray(few.days), "totals" in few], [true, false]);
+sql.exec("DELETE FROM users"); sql.exec("DELETE FROM user_reports");
 
 // 手機 App 第一次打開：新裝的、統計前就裝了的分開；同一台重送不重複算
 for (const [e, d] of [["new-s", 1], ["new-s", 1], ["new-s", 2], ["new-g", 3], ["was-s", 4], ["new-x", 5]]) await hub.useEvent({ e }, D(d));

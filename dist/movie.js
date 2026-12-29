@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.29-0124
+// @movie-schedule-app 電影行程 v2026.12.29-1235
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -2294,8 +2294,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .us-al span{font-size:var(--t-foot);color:var(--fg2)}
 .us-top span b{margin-right:8px;font-size:var(--t-sub);font-weight:600;color:var(--fg)}
 .us-from{padding:8px var(--inset)}
-.us-from>div{display:flex;align-items:center;gap:10px;height:34px;font-size:var(--t-sub)}
-.us-from span{flex:none;width:86px;white-space:nowrap}
+.us-from span{flex:none;width:calc(86px*var(--fs,1));white-space:nowrap}
 .us-from em{flex:1;min-width:0}.us-from i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--accent)}
 .us-from b{flex:none;min-width:28px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .us-tr{padding:12px var(--inset) 8px}
@@ -2313,6 +2312,24 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .us-new b{display:flex;align-items:center;gap:var(--gap-s);font-size:var(--t-sub);font-weight:400}
 .us-new b i{width:10px;height:10px;border-radius:3px;background:var(--accent)}.us-new b i.g{background:var(--green)}
 .us-new strong{font-size:var(--t-h3);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.us-day{display:block;width:100%;color:var(--fg);text-align:left}
+.us-from>button{display:flex;align-items:center;gap:10px;width:100%;min-height:calc(36px*var(--fs,1));color:var(--fg);font-size:var(--t-sub);text-align:left}
+.us-day:active,.us-from>button:active,.us-al.go:active,.ad-sum button:active{opacity:.6}
+.us-tr+.us-from,.us-from+.item{border-top:1px solid var(--line)}
+.us-al.go{position:relative;display:block;width:100%;padding-right:40px;color:var(--fg);text-align:left}.us-al.go .chev{position:absolute;right:16px;top:50%;margin-top:-5px;color:var(--fg2)}
+/* 管理員專區：帳號、排行（.item 的這幾條只套在這兩種頁，不動全 App 共用的列） */
+.item .right.warn{color:var(--orange-t)}
+.group>.note+.item{border-top:1px solid var(--line)}
+.ad-sum{padding:14px var(--inset) 8px}
+.ad-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ad-nums .pf-stat b{font-size:var(--t-h3)}
+.ad-line{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:12px;padding-top:6px;border-top:1px solid var(--line)}
+.ad-line button{min-height:32px;font-size:var(--t-cap);color:var(--fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ad-head .fbar{flex:none;margin:-6px -8px -6px 0}
+.ad-head .fp{height:var(--h-s);padding:0 8px;background:none;color:var(--accent);font-size:var(--t-sub2)}.ad-head .fp .cv.ar{color:var(--accent)}
+.ad-head .fp-m{left:auto!important;right:0;min-width:160px}
+.ad-rank{display:contents}
+.ad-rank .group .item:not(.kv) .body:has(>.title):has(~.right){flex:1 1 0;max-width:none}.ad-rank .group .item:not(.kv) .body:has(>.title)~.right{flex:none;font-variant-numeric:tabular-nums}
 .us-hax{display:flex;justify-content:space-between;margin:3px 0 4px;font-size:var(--t-mini);color:var(--fg2)}
 .lb-pick{display:block;position:relative;overflow:hidden;text-align:center;text-decoration:none;box-sizing:border-box}
 .lb-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0}

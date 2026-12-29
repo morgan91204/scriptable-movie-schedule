@@ -84,7 +84,7 @@ App 的通知由片刻的伺服器直接交給 Apple 推播，需要另一把金
 
 ## 更新 App 裡的網頁
 
-只改網頁程式的，不用重新上傳：在管理員專區按「手機 App 換新版」（見 `docs/app-live.md`）。改到原生（`ios-app/ios/`）的才要上傳新的一版。`ios-app/prepare.mjs` 每次建置都從 `web/public/` 拿最新的，當成 App 內建的那一份。
+只改網頁程式的，不用重新上傳：在管理員專區按「手機 App」（見 `docs/app-live.md`）。改到原生（`ios-app/ios/`）的才要上傳新的一版。`ios-app/prepare.mjs` 每次建置都從 `web/public/` 拿最新的，當成 App 內建的那一份。
 
 ## 專案怎麼改
 

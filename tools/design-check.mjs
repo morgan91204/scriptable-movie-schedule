@@ -4,6 +4,7 @@
 import { launch, demo, open, settle, tab, ready, manyWatch, SHOTS } from "./promo-shots.mjs";
 import { measure } from "./textsize-measure.mjs";
 import { design } from "./design-measure.mjs";
+import { ADMIN } from "./admin-shots.mjs";
 import fs from "fs"; import path from "path"; import os from "os";
 
 const [, , pp = "all", ww = "320,390,768,1280", mode = "both", out = "build/design-shots"] = process.argv;
@@ -25,6 +26,7 @@ const PAGES = {
   login: { go: async (p) => { await tab(p, "個人頁"); await p.locator("#root .me-login .btn").click(); await p.locator(".lq-q.on,.lq-q b").first().waitFor(); await settle(p, 500); } }, loginSeen: { go: async (p) => { await p.route("**/api/sync/qr-poll", (r) => r.fulfill({ json: { ok: true, st: "seen", num: 47 } })); await tab(p, "個人頁"); await p.locator("#root .me-login .btn").click(); await p.locator(".lq-q b").waitFor(); await settle(p, 500); } },
   qrOk: { inn: true, url: () => "/?ql=12345678", go: async (p) => { await p.locator(".qk-n button").nth(1).click(); await settle(p, 500); } }, qrOut: { url: () => "/?ql=12345678", go: async (p) => { await p.locator(".qk").waitFor(); await settle(p, 500); } },
   sync: { inn: true, go: async (p) => { await setting(p); await p.getByText("同步與登出", { exact: true }).first().click(); await p.getByText("登出其他裝置", { exact: true }).waitFor(); await settle(p, 500); } },
+  ...ADMIN,
   // 影人頁、首頁收藏的影人：頭貼有沒有切到臉（挑臉在照片上高低不同的幾位）
   person: { url: () => "/?pe=3675217", go: async (p) => { await p.locator(".pp-av.big img").waitFor(); await settle(p, 1500); } }, person2: { url: () => "/?pe=581798", go: async (p) => { await p.locator(".pp-av.big img").waitFor(); await settle(p, 1500); } },
   favPeople: { inn: true, set: { favTab: "p", favPeople: FACES }, go: async (p) => { await p.locator(".fv-p img").first().waitFor(); await p.locator(".fv-p").first().scrollIntoViewIfNeeded(); await settle(p, 1500); } },

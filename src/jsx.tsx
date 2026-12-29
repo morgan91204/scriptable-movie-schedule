@@ -241,6 +241,8 @@ export function Item(props: {
   /** 副標寫的那一間是收藏的（只有一間影城的縣市）：副標後面一樣標實心小愛心 */
   subFav?: boolean;
   right?: string;
+  warn?: boolean; // 右邊那幾個字要注意（讀不到…）：橘字
+  av?: string; // 左邊的大頭貼（畫好的 HTML）
   badge?: string;
   onTap?: Handler;
   /** 整列是一個真正的連結（網頁版）：點的當下瀏覽器自己開，不會被 iPhone 當成不是使用者點的而擋掉（例如行事曆檔、另開分頁）；onTap 照樣會執行 */
@@ -295,6 +297,7 @@ export function Item(props: {
         )
       ) : null}
       {props.icon ? ((svg) => (svg ? <span class="ico lu-i">{svg}</span> : <span class="ico">{props.icon}</span>))(emojiIcon(props.icon)) : null}
+      {props.av || null}
       <div class="body">
         <div class={(props.tag && !props.kv) || cbr ? "title tagged" : "title"}>{props.fav ? ((cs) => esc(cs.slice(0, -1).join("")) + `<span class="fav-g">${esc(cs.slice(-1).join(""))}${lucide("heart!", 14, "fav-mk")}</span>`)(Array.from(props.title)) : esc(props.title)}{cbr ? <span class="cb-tag">連映</span> : null}{props.tag && !props.kv ? <span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span> : null}</div>
         {/* 多行說明（用換行分開）：每行各自一行、太長就截斷，第二行起淡一階 */}
@@ -302,7 +305,7 @@ export function Item(props: {
         {props.subtitle ? (props.subtitle.includes("\n") ? props.subtitle.split("\n").map((l, i) => <div class={"sub one" + (i ? " dim" : "")}>{segs(l)}</div>) : <div class={props.full ? "sub full" : "sub"}>{esc(props.subtitle)}{props.subFav ? lucide("heart!", 12, "fav-mk") : null}</div>) : null}
       </div>
       {props.badge ? <span class="badge">{esc(props.badge)}</span> : null}
-      {props.right ? <span class="right">{props.tone ? <span class="rv">{iconLead(esc(props.right), 15)}</span> : /^● /.test(props.right) ? <><i class="it-dot" aria-hidden="true" />{esc(props.right.slice(2))}</> /* 「● 」開頭＝要告知的事：畫成紅點 */ : iconLead(esc(props.right), 15)}</span> : null}
+      {props.right ? <span class={"right" + (props.warn ? " warn" : "")}>{props.tone ? <span class="rv">{iconLead(esc(props.right), 15)}</span> : /^● /.test(props.right) ? <><i class="it-dot" aria-hidden="true" />{esc(props.right.slice(2))}</> /* 「● 」開頭＝要告知的事：畫成紅點 */ : iconLead(esc(props.right), 15)}</span> : null}
       {props.steps ? <span class="steps" aria-label={"目前 " + props.steps.now + "，點一下換下一個"}>{props.steps.list.map((v) => <i class={v === props.steps!.now ? "on" : ""}>{esc(v)}</i>)}</span> : null}
       {props.sw !== undefined ? <span class={"tg" + (props.sw ? " on" : "")} role="switch" aria-checked={props.sw ? "true" : "false"}><i /></span> : null}
       {props.tag && props.kv ? <span class="right"><span class={"pill " + props.tag.tone}>{esc(props.tag.text)}</span></span> : null}
