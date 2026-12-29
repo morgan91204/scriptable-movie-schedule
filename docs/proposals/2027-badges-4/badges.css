@@ -49,3 +49,4 @@
 .bp-dl{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.45)}.bp-dl>div{width:100%;max-width:300px;padding:20px 16px 8px;border-radius:16px;background:var(--card);color:var(--fg);text-align:center}
 .bp-dl b{font-size:17px}.bp-dl p{margin-top:6px!important;font-size:14px;color:var(--fg2);text-wrap:balance}.bp-dl p:last-child{display:grid;grid-template-columns:1fr 1fr;margin-top:12px!important}.bp .bp-dl button{min-height:44px;font-size:16px;color:var(--accent)}.bp .bp-dl [data-yes]{font-weight:600}
 @media(prefers-reduced-motion:reduce){.bp-utx,.bp-ubt{transition:none}}
+.bp-g img[src*="badge-rose"]{transform:scale(.86)}/* 又高又細，貼到圓框上下緣，縮小一點 */

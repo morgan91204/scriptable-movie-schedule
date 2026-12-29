@@ -39,11 +39,18 @@ export function poser(id,b,g,q,h,look){
         to(.10,-.70,.03,w);fly(0,w,io((k-1.12)/.55),.35,.058);dots[0].visible=k<2.34;b.shell.scale.setScalar(k<2.34?1e-4:1);
         const c=clamp((k-2.95)/.62),z=c<1?1-io(c):0,j=Math.max(0,k-3.53);b.board.visible=k>2.95;b.board.rotation.set(1.30*z+.10*Math.sin(j*17)*Math.exp(-j*7),0,0);b.board.scale.setScalar(mix(.12,1,ease(c*1.7)));b.uS.value=ease((c-.6)/.4);// 牌子從沙灘上立起來
         const e=ease((k-3.45)/.8);return{a:-.32*e,tilt:.1*e};}},
+    rose:{end:7.0,text:6.3,full(){b.uY.value=9;b.uW.value=1;b.life(()=>2);},
+      pose(k,ms){// 光點順著莖往上走，走過的地方長出莖和花苞；走進花心熄掉，花開到最滿，停一下，再從外圈開始慢慢凋萎。不彈、不閃
+        q.visible=k>1.35;const u=ease((k-1.5)/1.0),v=ease((k-2.4)/.8),P=b.along(u),y=mix(P.y,1.0,v);b.uY.value=k<1.5?-1.3:y+.10+.55*v;if(k>3.35)b.uY.value=9;
+        to(mix(P.x,.02,v),y,mix(P.z+.06,.10,v),w);fly(0,w,io((k-.95)/.6),.2,.050);dots[0].scale.multiplyScalar(1-ease((k-2.75)/.45));dots[0].visible=k<3.2;
+        b.life(i=>{const o=(25-i)/25;return ease((k-2.75-.35*(i<15?1-i/14:0))/1.45)+ease((k-4.75-.5*o-.12*(i%3))/1.55);},ms);
+        b.uW.value=ease((k-5.1)/1.5);
+        const e=ease((k-2.9)/1.6);return{a:-.32*e,tilt:.1*e};}},
     ribbon:{end:4.8,text:4.0,full(){b.uP.value=2;b.plate.visible=true;},
       pose(k){const f=ease((k-1.5)/2.1),t=clamp((k-1.5)/2.1),u=mix(f,t,.35),P=b.along(u);q.visible=k>1.5;b.uP.value=u>=1?2:u;b.plate.visible=u>=1;// 光點慢慢走一圈，走過的地方變成絲帶；停住就好，不彈、不閃
         to(P[0],P[1],.13,w);const F=io((k-.95)/.6);fly(0,w,F,.25,.058);dots[0].scale.multiplyScalar(1-ease((k-3.45)/.4));dots[0].visible=k<3.85;
         const e=ease((k-3.55)/1.1);return{a:-.32*e,tilt:.1*e};}}}[id]||{end:0,text:0,pose(){return{a:-.32,tilt:.1};}};
   full();
   const back=()=>{const y=(b.rows[0][2]+b.rows[3][2])/2;return to(0,y,0,v).y;};
-  return{full,END:R.end,TEXT:R.text,pose(k,lit){open(k,lit);return R.pose(k);},focus:{dots:{x:0,y:D[0].y},back:{x:0,y:id==='can'?0:back()}},D};
+  return{full,END:R.end,TEXT:R.text,pose(k,lit,ms){open(k,lit);return R.pose(k,ms);},focus:{dots:{x:0,y:D[0].y},back:{x:0,y:id==='can'?0:back()}},D};
 }

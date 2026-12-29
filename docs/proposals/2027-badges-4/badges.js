@@ -20,7 +20,7 @@
       films: ["八月三十一日，我在奧斯陸"],
       note: "一朵快要謝了的白玫瑰，開在夏天的最後一天。",
       intro: "《八月三十一日，我在奧斯陸》的故事只有一天。有個人回到熟悉的城市，見了幾個老朋友，走過幾條以前常走的路。夏天的最後一天，你在哪裡，又想起了誰？",
-      help: "觀影提示：片中談到成癮和自殺，請謹慎觀看。想找人說說話，可以打安心專線 1925，24 小時免付費。", todo: true },
+      help: "觀影提示：片中談到成癮和自殺，請謹慎觀看。想找人說說話，可以打安心專線 1925，24 小時免付費。" },
     ribbon: { name: "今天不逞強", when: "2027/10/10～10/16", need: 1, how: "2027 限定款", date: "2027/10/10",
       films: ["腦筋急轉彎"],
       note: "綠絲帶，心理健康的標誌。10 月 10 日是世界心理健康日。",
@@ -28,7 +28,7 @@
       help: "想找人說說話，可以打安心專線 1925，24 小時免付費。" },
   };
   const OLD = [["ama", "阿嬤講的話"], ["hist", "歷史不忘"], ["trans", "跨性別現身日"], ["rainbow", "國際不再恐同日"]];
-  const NEW = ["can", "sign", "rose", "ball", "ribbon"]; // 照日期排（todo：拿到時的畫面和影片還沒做）
+  const NEW = ["can", "sign", "rose", "ball", "ribbon"]; // 照日期排
   const img = (id) => `${BASE}img/badge-${id}.webp`, WHO = "小美";
   const LOCK = '<svg class="bp-lk" viewBox="0 0 16 18" aria-hidden="true"><path d="M4.5 8V5.5a3.5 3.5 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="8" width="12" height="9" rx="2.5" fill="currentColor"/></svg>';
   const worn = {}, calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches; // 有沒有放在暱稱旁邊：預設沒有，自己按才放
@@ -50,7 +50,7 @@
           ${b.pre ? `<h3>${b.pre[0]}</h3><div class="bp-pre"><div><b>${b.pre[1]}</b><p>${b.pre[2]}</p></div><span>${b.pre[3]}</span></div>` : ""}<h3>暱稱旁邊</h3><div class="bp-minis"><div class="bp-lt">${row(id)}</div><div class="bp-dk">${row(id)}</div></div></div>
       </div>
       <h3>收藏盒</h3><div class="bp-box"><div class="bp-g">${OLD.map(([i, n]) => tile(i, n)).join("")}${NEW.map((i) => tile(i, B[i].name, i === id)).join("")}</div></div>
-      ${b.todo ? "" : `<h3>分享影片</h3><video class="bp-v" controls playsinline preload="none" poster="${BASE}film/${id}.jpg" src="${BASE}film/${id}.mp4" width="1080" height="1920" aria-label="${b.name}的分享影片，12 秒，沒有聲音"></video>`}
+      ${b.todo ? "" : `<h3>分享影片</h3><video class="bp-v" controls playsinline preload="none" poster="${BASE}film/${id}.jpg" src="${BASE}film/${id}.mp4" width="1080" height="1920" aria-label="${b.name}的分享影片，${id === "rose" ? 14 : 12} 秒，沒有聲音"></video>`}
       <div class="bp-un wait" role="dialog" aria-modal="true" aria-label="拿到徽章" hidden><button type="button" class="bp-x">關閉</button><div class="bp-ust"></div>
         <div class="bp-utx"><span>${b.how}・${b.date} 拿到</span><b>${b.name}</b><p>你為${b.films.map((f) => `《${f}》`).join("")}寫了貼文。</p><p class="bp-who"></p></div>
         <div class="bp-ubt"><button type="button" class="bp-tobox">看我的收藏盒</button><button type="button" class="bp-wear"></button></div></div>

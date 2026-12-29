@@ -23,7 +23,7 @@ export function stage(id,t,o={}){let tb=TILT[id]||.1;
   const idx=x=>Math.round((x-FRONT)/Math.PI),rest=n=>FRONT+n*Math.PI+(Math.abs(n)%2?.24:0),near=x=>rest(idx(x)),side=()=>Math.abs(Math.round((goal-FRONT)/Math.PI))%2;
   const go=x=>{goal=x;if(calm()){a=x;sp=0;}o.side&&o.side(side());};
   const step=n=>{raf=requestAnimationFrame(step);const dt=clamp((n-last)/1e3,0,.05);last=n;if(document.hidden||!host||!vis)return;fit();
-    if(un){un.t+=dt;const p=R.pose(un.t);a=p.a;tilt=p.tilt;if(un.t>R.TEXT&&!un.s){un.s=1;un.text&&un.text();}if(un.t>R.END)end();}
+    if(un){un.t+=dt;const p=R.pose(un.t,undefined,7);a=p.a;tilt=p.tilt;if(un.t>R.TEXT&&!un.s){un.s=1;un.text&&un.text();}if(un.t>R.END)end();}
     else if(!drag){for(let q=dt;q>0;q-=1/120){const h=Math.min(q,1/120);sp+=((goal-a)*34-sp*7.5)*h;a+=sp*h;}tilt+=(tg-tilt)*(1-Math.exp(-dt*8));if(!calm())env+=dt;}paint();};
   const end=()=>{if(!un)return;const w=un;un=null;R.full();a=goal=FRONT;sp=0;tilt=tb;env=0;if(!w.s&&w.text)w.text();w.done&&w.done();};
   cv.onpointerdown=e=>{if(un||drag||e.button>0)return;cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,t:performance.now(),m:0,id:e.pointerId};sp=0;};
