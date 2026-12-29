@@ -1,6 +1,6 @@
 // 每一枚徽章的顏色、圖案、背面刻的字（徽章代號 → 3D 模型要的資料）。名稱、主題的圖案照 src/badge.ts，不另外寫一份
 import * as T from 'three';
-import {badgeOf,monthBadge,THEMES} from '../../src/badge.ts';
+import {badgeOf,monthBadge,ownBadge,themeOf,PICS} from '../../src/badge.ts';
 const ROUND={
   first:{c:'#2f62f0',metal:'#e4e8f2',cut:'rays',p:'M12 4v16M4 12h16M6.8 6.8l10.4 10.4M17.2 6.8 6.8 17.2'},
   moon:{c:'#5b43d6',metal:'#e2e8f3',cut:'rings',clap:1,zoom:.96},
@@ -12,8 +12,9 @@ const theme=t=>({sq:1,c:t.c,p:t.p,cut:CUT[t.id]||'rings',solid:SOLID[t.id],metal
 /** id = 徽章代號；date = 拿到的日期（刻在背面；沒有就不刻） */
 export function look(id,date=''){
   const b=badgeOf(id),m=monthBadge(id);
+  if(ownBadge(id))return null; // 有自己外形的先只有照片
   if(m)return{...theme(m.t),name:m.t.name,how:`${m.y} 年 ${m.m} 月寫 2 部`,date};
   return b&&ROUND[id]?{...ROUND[id],name:b.name,need:b.need,how:b.how,date}:null;
 }
 /** 收藏盒的小圖要拍哪幾枚（順序跟 src/badge.ts 的 PICS 一樣）；每月限定的不帶年月（管理員可以換月份） */
-export const all=()=>[...Object.keys(ROUND).map(id=>look(id)),...THEMES.map(theme)];
+export const all=()=>PICS.map(id=>ROUND[id]?look(id):theme(themeOf(id)));

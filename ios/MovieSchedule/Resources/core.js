@@ -1784,7 +1784,7 @@ function parseTwMovieDay(doc) {
     const mk = id + year, hit = themeMem[mk];
     if (hit && Date.now() - hit.at < 18e5) return hit.job;
     const file = `theme-${id}.json`, TTL = 6 * 36e5;
-    const setOf = (d) => new Set(d.k.concat(d.y && d.y[year] || []));
+    const setOf = (d) => ({ k: new Set(d.k.concat(d.y && d.y[year] || [])), ...Array.isArray(d.t) ? { t: new Set(d.t) } : {}, f: Array.isArray(d.f) ? d.f : [] });
     const job = (async () => {
       let disk = null;
       try {
@@ -1816,7 +1816,11 @@ function parseTwMovieDay(doc) {
   }
   var themeHas = (set, title) => {
     const k = dataKey(title);
-    return set.has(k) || set.has(communityKey(title)) || set.has(k.replace(/〔[^〕]*〕$/, ""));
+    if (set.t) {
+      const f = catalogHit(title);
+      return f && f.tmdb ? set.t.has(f.tmdb) : set.k.has(k);
+    }
+    return set.k.has(k) || set.k.has(communityKey(title)) || set.k.has(k.replace(/〔[^〕]*〕$/, ""));
   };
   async function get(url) {
     const r = await platform().fetchText(url, { "User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9" });
@@ -9244,7 +9248,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.29-0124",
+    version: "2026.12.29-1230",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
