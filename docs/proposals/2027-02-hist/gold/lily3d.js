@@ -16,7 +16,7 @@ const at=(x,y)=>new T.Vector2((x-50)*K,(50-y)*K);
 const V2=p=>p.map(V);
 const FONT='"BadgeTC","Noto Sans TC","PingFang TC",sans-serif';
 /** 背面的字：直接刻在金屬上、填深藍；只有片刻、主題、怎麼拿、日期。cx = 外形裡放得下字的那一塊的中心 */
-const ROWS={c:[['片刻',38,29,4.4,700],['name',45.5,41.8,6.6,700],['how',45.5,47.6,3.5,600],['date',45.5,51.5,3.5,600]],a:[['片刻',59,28,5,700],['name',58,38,8.6,700],['how',42.2,76.3,4.6,600],['date',42.6,82.7,4.6,600]],b:[['片刻',52,33,4.6,700],['name',52,42,8,700],['how',46,74,3.6,600],['date',46,80,3.6,600]]};
+const ROWS={c:[['片刻',42,28.5,4.4,700],['name',42.5,40.6,6.6,700],['how',43,45.9,3.4,600],['date',44,49.5,3.3,600]],a:[['片刻',59,28,5,700],['name',58,38,8.6,700],['how',42.2,76.3,4.6,600],['date',42.6,82.7,4.6,600]],b:[['片刻',52,33,4.6,700],['name',52,42,8,700],['how',46,74,3.6,600],['date',46,80,3.6,600]]};
 function backText(t,v,x0,y0){const N=2048,q=N/100,rows=ROWS[v],paint=(ink,bg)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,N,N);}g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';for(const[s,cx,y,z,b]of rows){g.font=`${b} ${z*q}px ${FONT}`;g.fillText(t[s]||s,(100-cx)*q,y*q);}return c;};
   const tx=(c,s)=>{const m=new T.CanvasTexture(c);if(s)m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;return m;};
   const m=new T.MeshPhysicalMaterial({map:tx(paint('#1d2f78','#1d2f78'),1),alphaMap:tx(paint('#fff','#000')),transparent:true,metalness:.1,roughness:.4,clearcoat:.6,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-2});
