@@ -1,0 +1,34 @@
+// 四枚新徽章的舞台：燈光、鏡頭、轉動跟前面四枚同一套（flag3d.js 的 stage），一個畫布可以換著放不同的徽章
+import {maker} from '../lab/web/badge3d/model.js';
+import {T,mats,engrave,clamp} from './kit.js';
+import * as ball from './ball.js';import * as can from './can.js';import * as sign from './sign.js';import * as ribbon from './ribbon.js';
+const ALL={ball,can,sign,ribbon},FRONT=-.32,FITS={ball:1.80,can:1.90,sign:1.78,ribbon:1.98};
+function studio(r){const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(20,48,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y*.5+.5;vec3 c=mix(vec3(.035,.045,.1),vec3(.6,.64,.78),smoothstep(.2,1.,h));gl_FragColor=vec4(c,1.);}'})));
+  const box=(x,y,z,w,h,k,c='#ffffff',roll=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);m.rotateZ(roll);s.add(m);};
+  box(-6,7,8,3.2,11,9,'#ffffff',.5);box(-1.5,8,9,.9,11,8,'#ffffff',.5);box(9,2,6,2.4,9,5,'#e6ecff');box(-10,0,2,2,10,4,'#9fb6ff');box(0,-9,6,9,1.6,1.5,'#cfe3e0');box(6,7,-8,6,5,6);box(-7,3,-8,4,8,5,'#e6ecff');box(0,14,0,8,8,5);
+  const g=new T.PMREMGenerator(r),t=g.fromScene(s,.012).texture;g.dispose();return t;}
+export function badge(id,t){const m=mats(),b=ALL[id].make(t,m),g=new T.Group(),h=new T.Group();h.add(b.g);g.add(h);
+  const bb=new T.Box3().setFromObject(b.g),c=bb.getCenter(new T.Vector3()),s=bb.getSize(new T.Vector3()),k=FITS[id]/Math.max(s.x,s.y);h.scale.setScalar(k);h.position.set(-c.x*k,-c.y*k,-.02);
+  let x=null;const setText=t=>{if(x){x.material.map.dispose();x.material.alphaMap.dispose();x.material.dispose();x.geometry.dispose();b.g.remove(x);}x=engrave(t,b.rows);b.g.add(x);};setText(t);return{g,setText,label:ALL[id].label};}
+export function stage(id,t,o={}){
+  const cv=document.createElement('canvas');cv.className='bx-cv';const v=maker(cv,{keep:o.keep,z:4.55});v.s.environment=studio(v.r);
+  const made={};let R=null,host=null,a=FRONT,sp=0,goal=FRONT,tilt=.1,tg=.1,drag=null,env=0,last=0,raf=0,wide=0,vis=true;
+  const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const show=(k,x)=>{if(R)v.s.remove(R.g);if(!made[k])made[k]=badge(k,x||t);else if(x)made[k].setText(x);R=made[k];v.s.add(R.g);cv.setAttribute('aria-label',R.label);};
+  const paint=()=>{const w=calm()||drag?0:Math.sin(env*.9)*(Math.cos(a)<0?.05:.1);v.s.environmentRotation.set(0,calm()?0:Math.sin(env*.55)*(.12+.58*Math.max(0,Math.cos(a))),0);R.g.rotation.set(tilt,a+w,0);v.r.render(v.s,v.cam);};
+  const fit=()=>{if(!host)return;const w=host.clientWidth;if(!w||w===wide)return;wide=w;v.r.setSize(w,w,false);paint();};
+  const ro=new ResizeObserver(fit),see=new IntersectionObserver(e=>{vis=e[e.length-1].isIntersecting;});
+  const idx=x=>Math.round((x-FRONT)/Math.PI),rest=n=>FRONT+n*Math.PI+(Math.abs(n)%2?.24:0),near=x=>rest(idx(x)),side=()=>Math.abs(Math.round((goal-FRONT)/Math.PI))%2;
+  const go=x=>{goal=x;if(calm()){a=x;sp=0;}o.side&&o.side(side());};
+  const step=n=>{raf=requestAnimationFrame(step);const dt=clamp((n-last)/1e3,0,.05);last=n;if(document.hidden||!host||!vis)return;fit();
+    if(!drag){for(let q=dt;q>0;q-=1/120){const h=Math.min(q,1/120);sp+=((goal-a)*34-sp*7.5)*h;a+=sp*h;}tilt+=(tg-tilt)*(1-Math.exp(-dt*8));if(!calm())env+=dt;}paint();};
+  cv.onpointerdown=e=>{if(drag||e.button>0)return;cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,t:performance.now(),m:0,id:e.pointerId};sp=0;};
+  cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const d=e.clientX-drag.x,n=performance.now();a+=d*.011;sp=sp*.5+d*.011/Math.max((n-drag.t)/1e3,.004)*.5;drag.m+=Math.abs(d);drag.x=e.clientX;drag.t=n;tilt=.1+clamp((e.clientY-drag.y)*.004,-.4,.4);};
+  cv.onpointerup=cv.onpointercancel=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.m<5&&e.type==='pointerup'){sp=0;go(rest(idx(a)+1));return;}if(performance.now()-d.t>90)sp=0;sp=clamp(sp,-22,22);go(near(a+sp*.35));};
+  cv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(rest(idx(a)+1));}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(rest(idx(a)+(e.key==='ArrowLeft'?-1:1)));}};
+  cv.tabIndex=0;cv.setAttribute('role','img');show(id);
+  return{cv,show(k,x,spin=true){show(k,x);if(spin&&!calm()){a=FRONT-Math.PI*2;sp=0;}go(FRONT);if(host)paint();},
+    mount(h){host=h;wide=0;ro.disconnect();see.disconnect();h.appendChild(cv);ro.observe(h);see.observe(h);vis=true;fit();if(!raf){last=performance.now();raf=requestAnimationFrame(step);}},
+    unmount(){cancelAnimationFrame(raf);raf=0;ro.disconnect();see.disconnect();cv.remove();host=null;},
+    face(k){const n=idx(goal),p=Math.abs(n)%2;go(rest(n+(p===k?0:1)));},side,
+    still(n,A=FRONT,ti=.1){cancelAnimationFrame(raf);raf=0;a=A;tilt=ti;env=0;v.r.setPixelRatio(1);v.r.setSize(n,n,false);paint();return cv.toDataURL('image/png');}};}
