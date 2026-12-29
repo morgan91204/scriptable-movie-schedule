@@ -10,7 +10,7 @@ function studio(r){const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(2
   const g=new T.PMREMGenerator(r),t=g.fromScene(s,.012).texture;g.dispose();return t;}
 export function badge(id,t){const m=mats(),b=ALL[id].make(t,m),g=new T.Group(),q=new T.Group(),h=new T.Group();h.add(b.g);q.add(h);g.add(q);
   const bb=b.box?new T.Box3(new T.Vector3(-b.box,-b.box,-b.box),new T.Vector3(b.box,b.box,b.box)):new T.Box3().setFromObject(b.g),c=bb.getCenter(new T.Vector3()),s=bb.getSize(new T.Vector3()),k=FITS[id]/Math.max(s.x,s.y);h.scale.setScalar(k);h.position.set(-c.x*k,-c.y*k,-.02);
-  let x=null;const setText=t=>{if(x){x.material.map.dispose();x.material.alphaMap&&x.material.alphaMap.dispose();x.material.dispose();x.geometry.dispose();(b.inner||b.g).remove(x);}x=b.write?b.write(t):engrave(t,b.rows,b.zb);b.wrap&&b.wrap(x);(b.inner||b.g).add(x);};setText(t);const P=poser(id,b,g,q,h);return{g,setText,label:ALL[id].label,...P,roll:b.roll,ba:id==='can'?-.22:0};}
+  let x=null;const setText=t=>{if(x){x.material.map.dispose();x.material.alphaMap&&x.material.alphaMap.dispose();x.material.dispose();x.geometry.dispose();(b.inner||b.g).remove(x);}x=b.write?b.write(t):engrave(t,b.rows,b.zb,b.ink,b.lo);b.wrap&&b.wrap(x);(b.inner||b.g).add(x);};setText(t);const P=poser(id,b,g,q,h);return{g,setText,label:ALL[id].label,...P,roll:b.roll,ba:id==='can'?-.22:0};}
 const TILT={can:.40}; // 罐頭是真的圓柱，從上面多看一點，蓋子才看得到
 export function stage(id,t,o={}){let tb=TILT[id]||.1;
   const cv=document.createElement('canvas');cv.className='bx-cv';const v=maker(cv,{keep:o.keep,z:4.55});v.s.environment=studio(v.r);

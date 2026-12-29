@@ -1,7 +1,7 @@
 // 兩好三壞：一顆真的棒球（圓球，不是浮雕）。縫線照真的棒球那條曲線繞一整圈，背面用簽字筆簽名
 import {T,enamel,clamp} from './kit.js';
 export const label='徽章：一顆棒球。白色的球，紅色縫線，背面用簽字筆簽上暱稱和日期';
-const R=.9,FONT='"BadgeSign","BadgeHand","BadgeTC","Noto Sans TC","PingFang TC",sans-serif',INK='#1b2550',HAND={f:FONT,z:1.24,nib:.0105,g:-.03,j:.9}; // 辰宇落雁體，沒有的字用芫荽補；nib 是筆尖，大字小字同一支筆
+const R=.9,FONT='"BadgeSign","BadgeHand","BadgeTC","Noto Sans TC","PingFang TC",sans-serif',INK='#1b2550';export const HAND={f:FONT,z:1.24,nib:.0105,g:-.03,j:.9}; // 辰宇落雁體，沒有的字用芫荽補；nib 是筆尖，大字小字同一支筆
 export function make(t,m){const g=new T.Group(),O=new T.Group();g.add(O);
   const A=.735,B=1-A,C=2*Math.sqrt(A*B),P=s=>new T.Vector3(A*Math.cos(s)+B*Math.cos(3*s),A*Math.sin(s)-B*Math.sin(3*s),C*Math.sin(2*s)).normalize();
   const skin=enamel('#fffdf8',`{float e=clamp(normalize(vNormal).z,0.,1.);diffuseColor.rgb*=mix(vec3(.66,.68,.77),vec3(1.),smoothstep(.0,.62,e));}`,{roughness:.42,clearcoat:.55,clearcoatRoughness:.22,envMapIntensity:.46});
