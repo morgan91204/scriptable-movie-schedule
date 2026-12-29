@@ -33,15 +33,19 @@ export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const
   art([bodyP],ye,.042,{h:.034,r:.11,s:.03,line:.0115});
   const inB=(x,y,k=.93)=>Math.pow(Math.abs((x-cx)/bx),2.35)+Math.pow(Math.abs((y-cy)/by),2.35)<k;
   for(const s of[1,-1])for(let n=-4;n<=4;n++){const p=[];for(let i=0;i<=40;i++){const f=i/20-1,y=cy+by*f,x=cx+s*(f*.172+n*.100-.03*(1-f*f)*0)+0;if(inB(x,y))p.push([x,y]);}if(p.length>5){const d=v=>{const u=clamp(1-Math.sqrt(Math.max(0,1-Math.hypot((v[0]-cx)/bx,(v[1]-cy)/by)**2)));return .034*(1-u*u*u)+.038;};const q=even(p,.02,false),w=q.map(v=>at(v[0],v[1])),z=(X,Y)=>{let b=0,bd=9;w.forEach((v,i)=>{const e=(v[0]-X)**2+(v[1]-Y)**2;if(e<bd){bd=e;b=i;}});return zc(X)+d(q[b])+.001;};add(wire(w,z,.0062),m.gold);}}
+  const s0=g.children.length;
   // 一片鳳梨：中間有洞、外緣一瓣一瓣
   const sx=.235,sy=-.195,sr=.186,ring=(r,k,n=11)=>each(110,(i,f)=>{const a=f*2*PI+.2,q=r*(1-k*Math.pow(Math.abs(Math.cos(a*n/2)),6));return[sx+q*Math.cos(a),sy+q*Math.sin(a)];});
   art([ring(sr,.075),ring(.058,0).reverse()],enamel('#ffd23d',SH+`{float d=distance(vP.xy,vec2(${at(sx,sy).map(v=>v.toFixed(4)).join()}));diffuseColor.rgb*=mix(vec3(1.,.80,.50),vec3(1.),smoothstep(.045,.10,d));}`),.066,{h:.020,r:.04,s:.025,line:.0115});
   art([ring(.058,0)],cor,.040,{h:0,line:0,s:.02,r:.01});
   for(let i=0;i<11;i++){const a=(i+.5)*2*PI/11+.2-PI/11*0,p=each(6,j=>{const q=mix(.090,.150,j/5);return at(sx+q*Math.cos(a),sy+q*Math.sin(a));});add(wire(p,up(.0785),.0055,{tip:1}),m.gold);}
+  const s1=g.children.length;
   // 到期日
   {const S=.172,tx='EXP MAY 01',gap=.010,wd=c=>(c===' '?.26:GL[c].w)*S+gap,W=[...tx].reduce((a,c)=>a+wd(c),-gap);let x=-W/2;const ink=enamel('#8c1f16',SH,{envMapIntensity:.22,clearcoat:.35}),mid=(M+LB)/2;for(const c of tx){if(c!==' ')add(raised(GL[c].r.map(r=>r.map(v=>at(x+v[0]*S,mid-.367*S+v[1]*S))),up(.014),.007,nz,.003),ink);x+=wd(c);}}
   // 捲到罐身上：攤平的 (u, v, 高度) → 圓柱
   for(const x of flat){const p=x.geometry.attributes.position,n=x.geometry.attributes.normal;for(let i=0;i<p.count;i++){const a=p.getX(i)/R,r=R+p.getZ(i),s=Math.sin(a),c=Math.cos(a),nx=n.getX(i),q=n.getZ(i);p.setXYZ(i,r*s,p.getY(i)+DY,r*c);n.setXYZ(i,nx*c+q*s,n.getY(i),q*c-nx*s);}}
+  // 那一片鳳梨可以單獨縮放（拿到時的動畫）：以它在罐身上的位置為中心
+  const slice=new T.Group(),sa=sx/R,sc=new T.Vector3((R+.03)*Math.sin(sa),sy+DY,(R+.03)*Math.cos(sa));{const L=g.children.slice(s0,s1),q=new T.Group();q.position.copy(sc).negate();L.forEach(x=>q.add(x));slice.add(q);slice.position.copy(sc);g.add(slice);}
   // 拉環：平放在蓋子上
   {const k=new T.Group(),ov=(x0,rx,ry,n=60)=>each(n,(i,f)=>[x0+rx*Math.cos(f*2*PI),ry*Math.sin(f*2*PI)]),o=even(round([[-.34,-.115,.11],[-.08,-.125,.06],[.13,-.085,.06],[.13,.085,.06],[-.08,.125,.06],[-.34,.115,.11]],.09,10),.018),hO=even(ov(-.205,.088,.072),.012).reverse(),tb=(a,b)=>{const x=new T.Mesh(a,b);k.add(x);return x;};
     tb(frame(o,()=>.016,.004,.030),metal);tb(cell([o,hO],()=>.010,{h:.016,r:.03,s:.022,lo:0}),metal);tb(wire(hO,()=>.014,.013,{closed:1}),metal);
@@ -52,4 +56,4 @@ export function make(t,m){const g=new T.Group(),PI=Math.PI;let add=(a,b)=>{const
   // 罐頭往前傾，正面照到的光比較少：釉面和背面自己補一點亮度
   g.traverse(x=>{const q=x.material;if(q&&q!==metal&&q!==m.gold&&q!==lidM&&!q.userData.lit){q.userData.lit=1;q.emissive=q.color.clone();q.emissiveIntensity=q===side?.20:.17;}});
   const G=new T.Group();g.rotation.y=.22;G.add(g); // 正面轉正一點，字才不會繞到側面
-  return{g:G,inner:g,wrap,rows:[['name',0,.235,.170,700,.94],['who',0,.030,.140,700,.98],['how',0,-.180,.088,700,.94],['date',0,-.310,.080,700,.94]],size:1.72};}
+  return{g:G,inner:g,slice,wrap,rows:[['name',0,.235,.170,700,.94],['who',0,.030,.140,700,.98],['how',0,-.180,.088,700,.94],['date',0,-.310,.080,700,.94]],size:1.72};}
