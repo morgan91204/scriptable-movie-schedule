@@ -16,7 +16,7 @@ export const BADGES: Badge[] = [
 export interface Theme { id: string; name: string; how: string; c: string; d: string; p: string; say?: string /* 人工挑的片單：主題頁的一段話。這種主題的徽章有自己的外形和照片，沒有圖案（p 是空的）、3D 和雙片票 */ }
 const O = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 export const THEMES: Theme[] = [
-  { id: "ama", name: "阿嬤講的話", how: "片單上的片", c: "#0f766e", d: "#12837a", p: "", say: "台語、客語、原住民族的語言、台灣手語：有人是阿嬤教的，有人是跟同學學的，有人長大才開始學。也有很多家庭，因為過去的國語政策，慢慢就不說了。挑一部開始，看完寫下你想說的。" },
+  { id: "ama", name: "阿嬤講的話", how: "片單上的片", c: "#0f766e", d: "#12837a", p: "", say: "台語、客語、原住民族的語言、台灣手語：有人是阿嬤教的，有人是跟同學學的，有人長大才開始學。也有很多家庭，因為過去的國語政策，慢慢就不說了。" },
   { id: "joy", name: "賀歲團圓", how: "喜劇、家庭片", c: "#6a3f9c", d: "#8455bd", p: "M12 4v2M7 9c0-2 2-3 5-3s5 1 5 3v5c0 2-2 3-5 3s-5-1-5-3zM10 6.5v10M14 6.5v10M12 17v4" },
   { id: "top", name: "高分補課", how: "IMDb 7.5 分以上的片（至少 1,000 人評分）", c: "#0a4f8f", d: "#1f6fb8", p: "M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z" },
   { id: "anim", name: "畫出來的世界", how: "動畫片", c: "#0b6f86", d: "#148aa5", p: "M4 18l3-1L18 6l-2-2L5 15zM14 6l2 2M12 19c3-2 5 1 8-1" },
