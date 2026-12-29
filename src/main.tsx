@@ -860,6 +860,7 @@ class App {
         if (lastView && depth === lastDepth + 1 && this.stack[depth - 2] === lastView && (await this.ui.keep(lastDepth).catch(() => false))) held.push({ view: lastView, n: lastDepth });
       }
       this.ui.begin();
+      this.samePage = same;
       this.pageRoute = ""; // 這一頁畫的時候自己填（能開回來的頁：跟分享連結一樣的參數）
       const job = foregroundTask(Promise.resolve().then(() => view())); // 使用者在等：背景預抓暫停
       job.catch(() => {});
@@ -889,6 +890,7 @@ class App {
       this.late = [];
       let clicked = false;
       // 同時讀好的好幾項只畫一次；畫出來跟上一次一樣、卻還有東西要等的，下一次隔久一點（0.4 秒起、最多 3 秒），不會連著一直畫把畫面卡住
+      let owed = false; // 有讀好了、還沒補上去的
       let painting = false, dirty = false, rounds = 0, idle = 0;
       const sig = (h: string) => h.replace(/data-act="[^"]*"/g, "");
       let shown = sig(html);
@@ -899,7 +901,7 @@ class App {
         painting = true;
         try {
           do {
-            dirty = false;
+            dirty = owed = false;
             this.rerendering = true;
             const again = await Promise.resolve(view()).catch(() => "");
             this.rerendering = false;
@@ -911,7 +913,8 @@ class App {
             idle = now === shown ? idle + 1 : 0;
             shown = now;
             const wait = idle ? Math.min(3000, 200 * 2 ** idle) : 0;
-            const next = () => (wait ? sleep(wait).then(repaint) : repaint());
+            // 隔一下才畫的：等的時候別人已經補過一次，那一次就包含這一項，不用再畫
+            const next = () => { owed = true; return wait ? sleep(wait).then(() => (owed ? repaint() : undefined)) : repaint(); };
             if (more.length && rounds++ < 30) for (const p of more) p.then(next, next);
             if (again && !gone()) await this.ui.render(again, -1, true).catch(() => {});
           } while (dirty && !gone());
@@ -922,8 +925,10 @@ class App {
       this.ui.hold = this.holds.some((h) => this.stack.indexOf(h.page) >= 0 && h.on());
       this.ui.peek = held.some((h) => h.n === depth - 1 && h.view === this.stack[depth - 2]) && this.stack[this.stack.length - 1] === view ? depth - 1 : 0;
       this.badgeDue();
+      this.patch = async () => { if (gone()) return false; await repaint(); return true; };
       const hit = await this.ui.show(html, scrollTo);
       clicked = true;
+      this.patch = null;
       if (!hit) break;
       savedY.set(view, hit.y);
     try {
@@ -10338,6 +10343,8 @@ class App {
   late: Promise<unknown>[] = [];
   /** 正在補畫：只用已經讀好的資料，不再等 */
   rerendering = false;
+  /** 同一頁重畫（點了篩選、展開）：第一次畫的時候已經等過了，附帶的資料不再等 */
+  samePage = false;
 
   /** 來源沒給片長時，自動查 TMDB／開眼補上（最多等 wait 毫秒，沒好就之後補畫）；回傳查到的片長 */
   /** 照電影編號查片長（已下檔、即將上映的片用）：等一下子，還沒好就先畫、讀到再補上 */
@@ -10365,6 +10372,7 @@ class App {
     return m.runtime;
   }
 
+  statMiss: Record<string, number> = {}; // 片刻評分上次讀不到的時間
   /** 海報、預告與評分：最多等 0.4 秒就先畫頁面（有快取的會直接出現），其餘讀好後各自補上。海報網址另外快查（不等預告） */
   async extras(title: string, slug?: string, en?: string, release?: string, given?: string): Promise<Extras> {
     if (given) await posterGiven(title, given, release).catch(() => ""); // 這一筆自己帶著伺服器給的海報（清單顯示的就是它）：電影頁用同一張
@@ -10372,10 +10380,12 @@ class App {
     const pr = foregroundTask(movieRatings(title, en, slug, release).catch(() => null));
     const pp = foregroundTask(moviePoster(title, slug, en, release).catch(() => ""));
     // 片刻評分：剛投過票或 5 秒內讀過就直接用；失敗回傳 false（顯示讀不到）
-    const pc = communityStats(title).catch(() => false as const);
+    // 讀不到的一分鐘內不再自動重讀（按「再試一次」照樣讀）：以前每次補畫都重讀、等不到結果，就一直停在「讀取中…」
+    const ck = communityKey(title), miss = !communityCached(title) && Date.now() - (this.statMiss[ck] || 0) < 60e3;
+    const pc = miss ? Promise.resolve(false as const) : communityStats(title).catch(() => { this.statMiss[ck] = Date.now(); return false as const; });
     const pgj = foregroundTask(movieGenres(title, release).catch(() => [] as string[]));
     const pf = this.friendsOf(title); // 我追蹤的人在這部片的紀錄（評分卡裡的一行）
-    const wait = this.rerendering ? 0 : 400;
+    const wait = this.rerendering || this.samePage ? 0 : 400; // 同一頁重畫（點篩選、展開）：讀過的馬上有，過期重讀、讀失敗的不等，讀好再補——等超過 0.2 秒場次會先變成骨架，看起來就是閃一下
     const quick = <T,>(p: Promise<T>) => Promise.race([p, sleep(wait).then(() => undefined)]);
     const [x, r, p, c, g, fr] = await Promise.all([quick(px), quick(pr), quick(pp), quick(pc), quick(pgj), quick(pf)]);
     const loading = x === undefined || r === undefined || p === undefined;
@@ -11152,6 +11162,16 @@ class App {
       await sleep(150);
     }
   }
+  /** 把現在這一頁原地補成最新的（停在電影頁這類頁面等使用者點的時候才有；null = 正在換頁、正在重讀） */
+  patch: (() => Promise<boolean>) | null = null;
+  /** 背景讀到新資料（我的紀錄、相關電影、貼文…）：只改有變的地方。
+   *  不用 redrawSoon：它等於替使用者點一下，超過 0.2 秒場次會變成骨架、再整頁換掉，看起來就是閃一下、還會跳回最上面 */
+  async patchSoon(): Promise<void> {
+    for (let i = 0; i < 20; i++) {
+      if (this.patch && (await this.patch().catch(() => false))) return;
+      await sleep(150);
+    }
+  }
   /** 送出評分：點了就先把格子亮起來、顯示「儲存中…」，送出在背景做；連點好幾下只以最後一下為準（一次只送一筆，送完再看要不要補送） */
   vote(title: string, s: number, before: number) {
     const k = communityKey(title);
@@ -11179,7 +11199,7 @@ class App {
         const e = sent && before ? ((this.diaryMem || { list: [] as DiaryEntry[] }).list.find((x) => x.k === dataKey(title)) || null) : null;
         if (e) e.s = sent; else await this.myDiary(true).catch(() => []);
       }
-      await this.redrawSoon();
+      await this.patchSoon();
       if (sent > 0 && sent !== before) { const n = this.stack.length; await this.askNickname().catch(() => undefined); if (this.stack.length !== n) await this.redrawSoon(); }
     })();
   }
@@ -11267,7 +11287,7 @@ class App {
   noteBlock(title: string, c: Community): string {
     const k = communityKey(title), n = c.notes || 0, list = notesCached(title);
     if (!n) return <div class="cm-row"><b>討論區</b><span>還沒有人發貼文</span></div>;
-    if (!list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => { if (notesCached(title)) this.noteLoading[k] = false; return this.redrawSoon(); }).catch(() => undefined); } // 跟海報旁邊「討論區」按鈕的頭像同一份，只讀一次
+    if (!list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => { if (notesCached(title)) this.noteLoading[k] = false; return this.patchSoon(); }).catch(() => undefined); } // 跟海報旁邊「討論區」按鈕的頭像同一份，只讀一次
     const pv = list ? list.notes.filter((x) => !x.r && !x.del && !x.hidden && !x.sp && !x.bk && (x.p || 0) > NOTE_FOLD_AT).sort((a, b) => b.at - a.at)[0] : undefined;
     const posts = this.postsIn(title);
     const open = (focus?: ReviewNote) => { this.noteReset(); if (focus) this.noteFocus = { x: focus.x, at: Date.now() }; this.go(() => this.notesView(title), "讀取貼文…"); };
@@ -11308,10 +11328,10 @@ class App {
     if (this.cardKey !== k) { this.cardKey = k; this.noteLoading = this.noteLoading[k] ? { [k]: true } : {}; } // 海報旁邊的「討論區」可能已經在讀這部片的貼文了
     const c = c0 || communityCached(title) || c0;
     const n = c ? c.n : 0, avg = c && n ? c.avg : 0, mine = c ? c.mine : 0, vs = this.voteSt[k];
-    if (me && !this.diaryMem && !this.diaryBad) this.myDiary().then(() => this.redrawSoon()).catch(() => { this.diaryBad = true; this.redrawSoon(); }); // 「我的紀錄」那一列要知道這部片記過什麼：沒讀過就在背景讀
+    if (me && !this.diaryMem && !this.diaryBad) this.myDiary().then(() => this.patchSoon()).catch(() => { this.diaryBad = true; this.patchSoon(); }); // 「我的紀錄」那一列要知道這部片記過什麼：沒讀過就在背景讀
     const e = me && this.diaryMem ? this.diaryMem.list.find((x) => x.k === dk) || null : null;
     // 看過的片超過 100 筆、這部片不在最近 100 筆裡：在背景補讀這一筆（問過沒有的一分鐘內不再問）
-    if (me && this.diaryMem && !e && this.diaryMore && !this.diaryMiss[dk] && !this.diaryAsk[dk]) { this.diaryAsk[dk] = 1; this.myEntry(dk).then(() => { delete this.diaryAsk[dk]; this.diaryMiss[dk] = this.diaryMiss[dk] || Date.now(); this.redrawSoon(); }).catch(() => { delete this.diaryAsk[dk]; }); }
+    if (me && this.diaryMem && !e && this.diaryMore && !this.diaryMiss[dk] && !this.diaryAsk[dk]) { this.diaryAsk[dk] = 1; this.myEntry(dk).then(() => { delete this.diaryAsk[dk]; this.diaryMiss[dk] = this.diaryMiss[dk] || Date.now(); this.patchSoon(); }).catch(() => { delete this.diaryAsk[dk]; }); }
     const top = topReviewTags(c), views = viewingsOf(e);
     const posts = Math.max(e ? e.pn || (e.x ? 1 : 0) : 0, (notesCached(title)?.notes || []).filter((x) => x.mine && !x.r && !x.del).length);
     // 加過行事曆、已經演完的場次：問一句「看過 12/5 這場了嗎？」（那一天還沒記過才問；跟選片頁「看完了嗎」同一份）
@@ -11751,7 +11771,7 @@ class App {
     if (!c) return undefined;
     const k = communityKey(title), n = c.notes || 0;
     const list = n ? notesCached(title) : null;
-    if (n && !list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => { if (notesCached(title)) this.noteLoading[k] = false; return this.redrawSoon(); }).catch(() => undefined); }
+    if (n && !list && !this.noteLoading[k]) { this.noteLoading[k] = true; loadNotes(title).then(() => { if (notesCached(title)) this.noteLoading[k] = false; return this.patchSoon(); }).catch(() => undefined); }
     const seen = new Set<string>(), faces: string[] = [];
     for (const x of (list ? list.notes : []).filter((x) => !x.r && !x.del && !x.hidden && x.by).sort((a, b) => b.at - a.at)) {
       if (faces.length >= 3 || seen.has(x.by!.name)) continue;
@@ -11769,7 +11789,7 @@ class App {
     this.streamAsk = a; this.filt = "film.stream"; this.filtAnim = true; useEvent("stream");
     Promise.race([filmStreams(title, release, fid), sleep(12000).then(() => { throw new Error("timeout"); })])
       .then((r) => { if (r) { a.st = "ok"; a.tm = r.tm; a.list = r.list; a.local = r.local; } else a.st = "none"; }, () => { a.st = "err"; })
-      .then(() => (this.streamAsk === a && this.filt === "film.stream" ? this.redrawSoon() : undefined));
+      .then(() => (this.streamAsk === a && this.filt === "film.stream" ? this.patchSoon() : undefined));
   }
   /** 「哪裡可以線上看」的面板：要訂閱的、免費的、租借或購買的分開列。資料是 JustWatch 的（透過 TMDB，規定要標明來源）和 Hami、friDay 官網的片單，排在同一份清單 */
   streamSheet(): string {
@@ -14069,14 +14089,14 @@ class App {
     if (!(key in this.relMem)) {
       this.relMem[key] = undefined;
       this.relAt[key] = Date.now();
-      filmRelated(title, release).then((r) => { this.relMem[key] = r; if (r) this.redrawSoon().catch(() => undefined); }, () => { this.relMem[key] = null; });
+      filmRelated(title, release).then((r) => { this.relMem[key] = r; if (r) this.patchSoon().catch(() => undefined); }, () => { this.relMem[key] = null; });
     }
     const r = this.relMem[key];
     if (!r) return "";
     if (Date.now() - (this.relAt[key] || 0) > 15e3) {
       this.relAt[key] = Date.now();
       const sig = (x: Related) => x.series.concat(x.near).map((f) => f.poster).join("|");
-      filmRelated(title, release).then((n) => { if (n && sig(n) !== sig(r)) { this.relMem[key] = n; this.redrawSoon().catch(() => undefined); } }, () => undefined);
+      filmRelated(title, release).then((n) => { if (n && sig(n) !== sig(r)) { this.relMem[key] = n; this.patchSoon().catch(() => undefined); } }, () => undefined);
     }
     const open = this.relOpen === key;
     const sum = [r.series.length ? `${r.name ? r.name + "系列" : "同系列"}・${r.series.length} 部` : "", !r.series.length && r.near.length ? `片名相近・${r.near.length} 部` : ""].filter(Boolean).join("");
@@ -14599,7 +14619,8 @@ class App {
       return movieDayFilled(day, fillIds) ? null : { day, fillIds, job: foregroundTask(fillMovieDay(day, fillIds).catch(() => day)) };
     }).filter(Boolean) as { day: (typeof days)[number]; fillIds: string[]; job: Promise<unknown> }[];
     if (fills.length) {
-      await Promise.race([Promise.all(fills.map((f) => f.job)), sleep(this.rerendering ? 0 : 500)]);
+      const retry = fills.every((f) => f.day.cinemas.every((c) => c.full || c.missAt || f.fillIds.indexOf(c.id) < 0)); // 剩下的都是上次讀不到、現在再試的：不等
+      await Promise.race([Promise.all(fills.map((f) => f.job)), sleep(this.rerendering || retry ? 0 : 500)]);
       for (const f of fills) if (!movieDayFilled(f.day, f.fillIds)) this.late.push(f.job);
     }
     let runtime = d.runtime || m.runtime;
@@ -14643,7 +14664,7 @@ class App {
       return min1 && list.length === 1 ? list : list.filter((x) => x !== id);
     };
     const x = await xJob;
-    if (!runtime && !rtOver) runtime = await this.fillRuntime(m, 1500); // 來源沒給片長：查 TMDB／開眼補上
+    if (!runtime && !rtOver) runtime = await this.fillRuntime(m, this.samePage ? 0 : 1500); // 來源沒給片長：查 TMDB／開眼補上
     const shownCities = cities.filter((ct) => rows.some((r) => r.cinema.city === ct));
     for (const ct of shownCities) { const list = rows.filter((r) => r.cinema.city === ct && !favSet.has(r.cinema.id)); if (list.length) groups.push({ title: ct, list }); }
     // 管理員認定過的片：簡介、導演、演員照認定的那一部（跟類別、海報、評分同一個來源）；沒有認定的用場次通的文案

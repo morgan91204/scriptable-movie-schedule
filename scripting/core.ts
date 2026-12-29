@@ -7006,13 +7006,14 @@ export function isoWeek(date: string): { y: number; w: number } {
 }
 let bonusMem: { at: number; list: BonusPost[] } | null = null;
 let bonusBusy: Promise<BonusPost[]> | null = null;
+let bonusMiss = 0; // 上次讀不到（或等超過 1.5 秒）的時間
 const bonusFetch = (): Promise<BonusPost[]> => bonusBusy || (bonusBusy = socialCall("bonus").then((r) => {
   if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時讀不到");
   bonusMem = { at: Date.now(), list: r.data.list as BonusPost[] };
   cacheSet("bonus.json", JSON.stringify(bonusMem));
   return bonusMem.list;
 }).finally(() => { bonusBusy = null; }));
-/** 全部的海報特典連結。有存過就先用存的（超過 20 分鐘在背景更新，下次進來就是新的），不拖慢畫面；第一次才等，最多等 1.5 秒 */
+/** 全部的海報特典連結。有存過就先用存的（超過 20 分鐘在背景更新，下次進來就是新的），不拖慢畫面；第一次才等，最多等 1.5 秒；讀不到就記住、一分鐘後在背景再試，不可以每次重畫都再等一次（電影頁會閃） */
 export async function bonusPosts(force = false): Promise<BonusPost[]> {
   if (force) return bonusFetch();
   if (!bonusMem) { try { const c = JSON.parse(cacheGet("bonus.json") || "null"); if (c && Array.isArray(c.list)) bonusMem = c; } catch (_) {} }
@@ -7020,7 +7021,13 @@ export async function bonusPosts(force = false): Promise<BonusPost[]> {
     if (Date.now() - bonusMem.at > 20 * 60e3) bonusFetch().catch(() => {});
     return bonusMem.list;
   }
-  return Promise.race([bonusFetch().catch(() => [] as BonusPost[]), delay(1500).then(() => [] as BonusPost[])]);
+  if (bonusMiss) {
+    if (Date.now() - bonusMiss > 60e3) { bonusMiss = Date.now(); bonusFetch().catch(() => {}); }
+    return [];
+  }
+  const got = await Promise.race([bonusFetch().catch(() => null), delay(1500).then(() => null)]);
+  if (!got) bonusMiss = Date.now();
+  return got || [];
 }
 /** 這一天所在那一週的特典文章，新的版本在前 */
 export async function bonusFor(date: string): Promise<{ w: number; posts: BonusPost[] }> {

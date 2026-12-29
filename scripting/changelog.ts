@@ -4,6 +4,14 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-30",
+    date: "2026/12/30",
+    items: [
+      { kind: "better", text: "修正：打開電影頁後畫面閃一下或連閃好幾下、往下滑時被拉回最上面。網路慢、有資料讀不到的時候也不會再閃" },
+      { kind: "better", text: "修正：片刻評分讀不到時一直停在「讀取中…」，現在會寫讀不到，可以按「再試一次」" },
+    ],
+  },
+  {
     id: "2026-12-29f",
     date: "2026/12/29",
     items: [
