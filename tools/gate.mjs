@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import os from "node:os";
 const TESTS = `admin-notes badge base-poster box-release catchup fav-id fav-same fcm feed fest-abroad fest-log fest-poster film-catch find-film
   flow-alert ids invite late listing fav-name live-auto mac-alert meet mono news official only-at people-push people pick-now pick privacy qr-login ratings
-  rerun same-film schema show-ev soon-day spare streams tmdb-fresh trailer usage wipe-push`.split(/\s+/);
+  rerun same-film schema show-ev soon-day spare streams tmdb-fresh trailer usage wipe-push wmw-year`.split(/\s+/);
 
 const run = (t) => new Promise((done) => {
   const p = spawn(process.execPath, [`test/${t}.mjs`], { cwd: new URL("..", import.meta.url).pathname, timeout: 60e3 });
