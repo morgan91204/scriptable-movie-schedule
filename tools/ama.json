@@ -10,7 +10,7 @@
   {"t": 183410, "n": "父後七日", "y": 2010, "l": "台語", "s": "父親過世，阿梅回到中部鄉下，照習俗辦完七天的喪事。", "src": "https://sino-cinema.com/?p=5244", "ok": ""},
   {"t": 936968, "n": "原鄉人", "y": 1980, "l": "客語", "s": "作家鍾理和與平妹的故事。兩人同姓，家裡不准他們在一起。", "v": "2024 年客語配音版", "src": "https://www.tfai.org.tw/zh/program/movieDetail/2c96808299c329290199e63d5a77001f", "ok": ""},
   {"t": 278276, "n": "大俠梅花鹿", "y": 1961, "l": "台語", "s": "演員扮成動物的森林故事：梅花鹿要替鹿伯伯報仇。", "src": "https://www.tfai.org.tw/en/cinema/detail/2c9580828f762edb0190bab66cfb0257", "ok": ""},
-  {"t": 717395, "n": "無聲", "y": 2020, "l": "台灣手語", "s": "剛轉進啟聰學校的張誠，看見校車最後一排發生的事。", "w": "有未成年學生遭性侵、霸凌的情節", "src": "https://www.taiwanfilmfestival.org.au/projects/the-silent-forest-", "ok": ""},
+  {"t": 717395, "n": "無聲", "y": 2020, "l": "台灣手語", "s": "剛轉進啟聰學校的張誠，看見校車最後一排發生的事。", "w": "劇情有未成年學生遭性侵、霸凌的情節", "src": "https://www.taiwanfilmfestival.org.au/projects/the-silent-forest-", "ok": ""},
   {"t": 937356, "n": "神人之家", "y": 2022, "l": "台語", "s": "離家二十年的導演回到鄉下老家，拍通靈的哥哥和不太說話的家人。", "src": "https://cinando.com/en/Film/a_holy_family_417210/Detail", "ok": ""},
   {"t": 464460, "n": "無米樂", "y": 2005, "l": "台語", "s": "台南後壁幾位老農，從插秧顧到收割的日子。", "src": "https://en.wikipedia.org/wiki/Let_It_Be_(2004_film)", "ok": ""},
   {"t": 316942, "n": "小城故事", "y": 1980, "l": "客語", "s": "文雄出獄後到苗栗三義學木雕，認識了師傅不能說話的女兒。", "v": "2025 年客語配音版", "src": "https://www.tfai.org.tw/zh/program/movieDetail/2c96808299c329290199e63d59a6001e", "ok": ""},
@@ -19,7 +19,7 @@
   {"t": 469674, "n": "地獄新娘", "y": 1965, "l": "台語", "s": "家庭教師住進豪門，女主人到底怎麼死的，沒有人說得清楚。", "src": "https://taiyupian.uk/wp-content/uploads/2017/08/The-Bride-Who-Has-Returned-from-Hell.pdf", "ok": ""},
   {"t": 480296, "n": "天字第一號", "y": 1964, "l": "台語", "s": "抗戰時期，特務潛進漢奸家裡，女主人是他以前的戀人。", "src": "https://www.tfai.org.tw/program/movieDetail/2c9580827e9b1976017ee8089fc30113", "ok": ""},
   {"t": 1007517, "n": "薛平貴與王寶釧", "y": 1956, "l": "客語", "s": "薛平貴從軍去了，王寶釧在寒窯等他。", "v": "原為台語片，現存客語配音版", "src": "https://udn.com/news/story/7326/9170439", "ok": ""},
-  {"t": 98344, "n": "賽德克・巴萊（上）太陽旗", "y": 2011, "l": "賽德克語", "s": "1930 年，莫那・魯道和六個部落的族人起身反抗日本統治。", "w": "有大量殺戮和死亡畫面", "src": "https://www.wikipedia.com/wiki/Seediq_Bale", "ok": ""},
-  {"t": 313230, "n": "賽德克・巴萊（下）彩虹橋", "y": 2011, "l": "賽德克語", "s": "霧社事件之後，族人退進山裡，面對日軍圍攻。", "w": "有大量殺戮和集體自殺畫面", "src": "https://www.wikipedia.com/wiki/Seediq_Bale", "ok": ""}
+  {"t": 98344, "n": "賽德克・巴萊（上）太陽旗", "y": 2011, "l": "賽德克語", "s": "1930 年，莫那・魯道和六個部落的族人起身反抗日本統治。", "w": "劇情有大量殺戮、死亡的畫面", "src": "https://www.wikipedia.com/wiki/Seediq_Bale", "ok": ""},
+  {"t": 313230, "n": "賽德克・巴萊（下）彩虹橋", "y": 2011, "l": "賽德克語", "s": "霧社事件之後，族人退進山裡，面對日軍圍攻。", "w": "劇情有大量殺戮、集體自殺的畫面", "src": "https://www.wikipedia.com/wiki/Seediq_Bale", "ok": ""}
  ]
 }

@@ -4,6 +4,13 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: "2026-12-30",
+    date: "2026/12/30",
+    items: [
+      { kind: "new", text: "1 月的每月主題換成「阿嬤講的話」（2027/1/1 開始）：為片單上的 2 部台語、客語、原住民族語言或台灣手語片寫貼文，就拿到收音機徽章，什麼時候看的都算" },
+    ],
+  },
+  {
     id: "2026-12-29b",
     date: "2026/12/29",
     items: [

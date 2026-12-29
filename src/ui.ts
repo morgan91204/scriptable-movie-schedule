@@ -1877,8 +1877,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .mon-m{border-top:1px solid var(--line)}
 .mon-all{border-top:0}
 /* 人工挑片單的主題頁：說明、每部一列（片名和「寫貼文」同一行） */
-.mp-say{margin:0;padding:0 var(--inset);font-size:var(--t-sub);line-height:1.6}
-.mp-how{margin:0;padding:var(--gap-s) var(--inset) var(--gap-note);font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}
+.mp-say{margin:0;padding:0 var(--inset) var(--gap-note);font-size:var(--t-sub);line-height:1.6}
 .mp-l{list-style:none;margin:0;padding:0}
 .mp-l>li{position:relative;padding:12px var(--inset)}
 .mp-l>li+li::before{content:"";position:absolute;top:0;right:0;left:var(--inset);height:1px;background:var(--line)}
@@ -1891,6 +1890,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .mp-m>span{display:inline-block;margin-right:6px;padding:0 6px;border-radius:var(--r-xs);background:var(--chip);font-size:var(--t-cap);font-weight:600;color:var(--fg)}
 .mp-l .mp-s{margin-top:4px;font-size:var(--t-sub);line-height:1.5}
 .mp-l .mp-a{margin-top:4px;font-size:var(--t-foot);line-height:1.5;color:var(--orange-t)}
+.mp-a span{display:inline-block}
 .mon-q{display:flex;align-items:center;height:calc(48px*var(--fb));margin-top:var(--gap-m);padding-top:0;padding-bottom:0;line-height:normal;text-align:left;color:var(--fg2);font-family:inherit}
 .bdg-c b,.bdg-c span{display:block;line-height:1.4}
 .bdg-c b{font-size:var(--t-call);font-weight:700}

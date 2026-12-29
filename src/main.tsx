@@ -12554,10 +12554,9 @@ class App {
             </div>
           </div>
           <p class="mp-say">{say}</p>
-          <p class="mp-how">什麼時候看的都算，貼文至少 10 個字。</p>
           <button class="item tap disc-row mon-m" aria-expanded={this.monthRules ? "true" : "false"} onTap={() => { this.monthRules = !this.monthRules; }}><div class="body"><div class="title">完整規則</div></div><i class={"cv " + (this.monthRules ? "u" : "d")} aria-hidden="true" /></button>
         </Section>
-        {this.monthRules ? <p class="hint">{MONTH_RULE}</p> : null}
+        {this.monthRules ? <p class="hint">{"什麼時候看的都可以，在家看的也算。" + MONTH_RULE}</p> : null}
         {m.soon ? null : <Section title={list.length ? `片單（${list.length} 部）` : "片單"}>
           {list.length ? <ul class="mp-l">{list.map((f) => (
             <li>
@@ -12567,7 +12566,7 @@ class App {
               </div>
               <p class="mp-m"><span>{esc(f.l)}</span>{[String(f.y), f.v ? esc(f.v) : "", seen.has(f.k) && !wrote.has(f.k) ? "看過" : ""].filter(Boolean).join("・")}</p>
               <p class="mp-s">{esc(f.s)}</p>
-              {f.w ? <p class="mp-a">先提醒：{esc(f.w)}</p> : null}
+              {f.w ? <p class="mp-a">觀影提示：{esc(f.w)}，<span>請謹慎觀看</span></p> : null}
             </li>
           ))}</ul> : <Note text="名單暫時讀不到，等一下再打開看看。寫了貼文照樣會算。" />}
         </Section>}
