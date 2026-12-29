@@ -2,15 +2,15 @@
 import {maker} from '../lab/web/badge3d/model.js';
 import {T,mats,engrave,clamp} from './kit.js';
 import {poser} from './pose.js';
-import * as ball from './ball.js';import * as can from './can.js';import * as sign from './sign.js';import * as ribbon from './ribbon.js';
-const ALL={ball,can,sign,ribbon},FRONT=-.32,FITS={ball:1.72,can:1.86,sign:1.78,ribbon:1.98};
+import * as ball from './ball.js';import * as can from './can.js';import * as sign from './sign.js';import * as ribbon from './ribbon.js';import * as rose from './rose.js';
+const ALL={ball,can,sign,ribbon,rose},FRONT=-.32,FITS={ball:1.72,can:1.86,sign:1.78,ribbon:1.98,rose:2.16};
 function studio(r){const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(20,48,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y*.5+.5;vec3 c=mix(vec3(.035,.045,.1),vec3(.6,.64,.78),smoothstep(.2,1.,h));gl_FragColor=vec4(c,1.);}'})));
   const box=(x,y,z,w,h,k,c='#ffffff',roll=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);m.rotateZ(roll);s.add(m);};
   box(-6,7,8,3.2,11,9,'#ffffff',.5);box(-1.5,8,9,.9,11,8,'#ffffff',.5);box(9,2,6,2.4,9,5,'#e6ecff');box(-10,0,2,2,10,4,'#9fb6ff');box(0,-9,6,9,1.6,1.5,'#cfe3e0');box(6,7,-8,6,5,6);box(-7,3,-8,4,8,5,'#e6ecff');box(0,14,0,8,8,5);
   const g=new T.PMREMGenerator(r),t=g.fromScene(s,.012).texture;g.dispose();return t;}
 export function badge(id,t){const m=mats(),b=ALL[id].make(t,m),g=new T.Group(),q=new T.Group(),h=new T.Group();h.add(b.g);q.add(h);g.add(q);
   const bb=b.box?new T.Box3(new T.Vector3(-b.box,-b.box,-b.box),new T.Vector3(b.box,b.box,b.box)):new T.Box3().setFromObject(b.g),c=bb.getCenter(new T.Vector3()),s=bb.getSize(new T.Vector3()),k=FITS[id]/Math.max(s.x,s.y);h.scale.setScalar(k);h.position.set(-c.x*k,-c.y*k,-.02);
-  let x=null;const setText=t=>{if(x){x.material.map.dispose();x.material.alphaMap&&x.material.alphaMap.dispose();x.material.dispose();x.geometry.dispose();(b.inner||b.g).remove(x);}x=b.write?b.write(t):engrave(t,b.rows);b.wrap&&b.wrap(x);(b.inner||b.g).add(x);};setText(t);const P=poser(id,b,g,q,h);return{g,setText,label:ALL[id].label,...P,roll:b.roll,ba:id==='can'?-.22:0};}
+  let x=null;const setText=t=>{if(x){x.material.map.dispose();x.material.alphaMap&&x.material.alphaMap.dispose();x.material.dispose();x.geometry.dispose();(b.inner||b.g).remove(x);}x=b.write?b.write(t):engrave(t,b.rows,b.zb);b.wrap&&b.wrap(x);(b.inner||b.g).add(x);};setText(t);const P=poser(id,b,g,q,h);return{g,setText,label:ALL[id].label,...P,roll:b.roll,ba:id==='can'?-.22:0};}
 const TILT={can:.40}; // 罐頭是真的圓柱，從上面多看一點，蓋子才看得到
 export function stage(id,t,o={}){let tb=TILT[id]||.1;
   const cv=document.createElement('canvas');cv.className='bx-cv';const v=maker(cv,{keep:o.keep,z:4.55});v.s.environment=studio(v.r);

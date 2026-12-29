@@ -46,3 +46,5 @@ polygon-clipping, MIT License
 棒球簽名的字型（只用字型檔，不放進這個資料夾）：
 - 辰宇落雁體（The Chenyuluoyan-Thin font is written by Liu, Wei-Chen, created by Wang, Li-Yu）：SIL Open Font License 1.1。「辰宇落雁」是保留名稱，改作的字型不能用這個名字；程式裡叫 BadgeSign。
 - 芫荽 Iansui（The Iansui Project Authors）：SIL Open Font License 1.1。
+
+白玫瑰小圖（mini.js 的 rose）：形狀改自 Noto Emoji 的 🌹，Copyright Google Inc.，Apache License 2.0；改成白色、加陰影和描邊。

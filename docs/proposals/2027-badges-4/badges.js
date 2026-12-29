@@ -8,14 +8,19 @@
       note: "一顆棒球。兩道紅縫線，是你寫的兩部片。",
       intro: "兩好三壞，下一球還沒投，什麼都說不準。場上的人屏住呼吸，看台上的人也是。為什麼一顆小小的球，可以讓這麼多人記一輩子？電影裡那些打球的人，又是為了什麼站上打擊區？" },
     can: { name: "鳳梨到期日", when: "2027/5/1～5/7", need: 1, how: "2027 限定款", date: "2027/5/1",
-      films: ["重慶森林"],
+      films: ["重慶森林"], back: "《重慶森林》",
       note: "一個 5 月 1 日到期的鳳梨罐頭。紙標上切好的那一片，是你寫的那一部片。",
       intro: "《重慶森林》裡，有人每天買一罐 5 月 1 日到期的鳳梨罐頭，等一個人回來。三十幾年過去，那些罐頭早就過期了。放在心裡很久的人呢，也有保存期限嗎？" },
     sign: { name: "海灘開放日", when: "2027/6/1～6/7", need: 1, how: "2027 限定款", date: "2027/6/1",
       pre: ["5/25～5/31 預告", "海灘還沒開", "告示牌上寫著：6 月 1 日開放。", "還有 7 天"],
-      films: ["再見機器人"],
+      films: ["再見機器人"], back: "《再見機器人》",
       note: "海邊的告示牌，寫著海灘開放的日子。沙上那一顆貝殼，是你寫的那一部片。",
       intro: "海灘關了，告示牌上寫著 6 月 1 日才會再開放。《再見機器人》裡的小狗進不去，只能等到那一天。你有沒有也為了見一個人，把某個日期記得特別清楚？" },
+    rose: { name: "八月的最後一天", when: "2027/8/31～9/6", need: 1, how: "2027 限定款", date: "2027/8/31", back: "《八月三十一日，我在奧斯陸》",
+      films: ["八月三十一日，我在奧斯陸"],
+      note: "一朵盛開的白玫瑰。花開到最滿的時候，夏天也剛好要結束了。",
+      intro: "《八月三十一日，我在奧斯陸》的故事只有一天。有個人回到熟悉的城市，見了幾個老朋友，走過幾條以前常走的路。夏天的最後一天，你在哪裡，又想起了誰？",
+      help: "觀影提示：片中談到成癮和自殺，請謹慎觀看。想找人說說話，可以打安心專線 1925，24 小時免付費。", todo: true },
     ribbon: { name: "今天不逞強", when: "2027/10/10～10/16", need: 1, how: "2027 限定款", date: "2027/10/10",
       films: ["腦筋急轉彎"],
       note: "綠絲帶，心理健康的標誌。10 月 10 日是世界心理健康日。",
@@ -23,13 +28,13 @@
       help: "想找人說說話，可以打安心專線 1925，24 小時免付費。" },
   };
   const OLD = [["ama", "阿嬤講的話"], ["hist", "歷史不忘"], ["trans", "跨性別現身日"], ["rainbow", "國際不再恐同日"]];
-  const NEW = ["can", "sign", "ball", "ribbon"]; // 照日期排
+  const NEW = ["can", "sign", "rose", "ball", "ribbon"]; // 照日期排（todo：拿到時的畫面和影片還沒做）
   const img = (id) => `${BASE}img/badge-${id}.webp`, WHO = "小美";
   const LOCK = '<svg class="bp-lk" viewBox="0 0 16 18" aria-hidden="true"><path d="M4.5 8V5.5a3.5 3.5 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="8" width="12" height="9" rx="2.5" fill="currentColor"/></svg>';
   const worn = {}, calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches; // 有沒有放在暱稱旁邊：預設沒有，自己按才放
   let lib = null, st = null, seq = 0, leave = null;
   const load = () => lib || (lib = new Promise((ok, no) => { if (window.Badge3D) return ok(); const s = document.createElement("script"); s.src = BASE + "badge3d.js"; s.onload = ok; s.onerror = no; document.head.append(s); }));
-  const text = (b) => ({ name: b.name, who: WHO, how: b.how, date: b.date });
+  const text = (b) => ({ name: b.name, who: WHO, how: b.back || b.how, date: b.date });
   const mini = (id) => window.BADGE_MINI[id];
   const row = (id) => `<div class="bp-row"><i class="bp-av">美</i><div><p><b>${WHO}</b><i class="bp-m">${mini(id)}</i></p><span>這部片我看了兩次，第二次才看懂結局。</span></div></div>`;
   const tile = (id, name, on) => { const t = `<i class="bp-hole"><img src="${img(id)}" alt="" loading="lazy"></i><b>${name}</b>`; return B[id] ? `<button type="button" class="bp-t${on ? " on" : ""}" data-bp="${id}"${on ? ' aria-current="true"' : ""}>${t}</button>` : `<div class="bp-t">${t}</div>`; };
@@ -40,12 +45,12 @@
     el.innerHTML = `<div class="bp">
       <div class="bp-top">
         <div class="bp-l"><div class="bp-stage"><img class="bp-ph" src="${img(id)}" alt="${b.name}的徽章"></div>
-          <div class="bp-seg" role="group" aria-label="看哪一面"><button type="button" data-face="0" aria-pressed="true">正面</button><button type="button" data-face="1" aria-pressed="false">背面</button></div><button type="button" class="bp-play">看拿到時的畫面</button></div>
+          <div class="bp-seg" role="group" aria-label="看哪一面"><button type="button" data-face="0" aria-pressed="true">正面</button><button type="button" data-face="1" aria-pressed="false">背面</button></div><button type="button" class="bp-play"${b.todo ? " hidden" : ""}>看拿到時的畫面</button></div>
         <div class="bp-r"><h2>${b.name}</h2><p class="bp-w">${b.when}・寫 ${b.need} 部</p><p class="bp-n">${b.note}</p><p class="bp-i">${b.intro}</p>${b.help ? `<p class="bp-i">${b.help}</p>` : ""}
           ${b.pre ? `<h3>${b.pre[0]}</h3><div class="bp-pre"><div><b>${b.pre[1]}</b><p>${b.pre[2]}</p></div><span>${b.pre[3]}</span></div>` : ""}<h3>暱稱旁邊</h3><div class="bp-minis"><div class="bp-lt">${row(id)}</div><div class="bp-dk">${row(id)}</div></div></div>
       </div>
       <h3>收藏盒</h3><div class="bp-box"><div class="bp-g">${OLD.map(([i, n]) => tile(i, n)).join("")}${NEW.map((i) => tile(i, B[i].name, i === id)).join("")}</div></div>
-      <h3>分享影片</h3><video class="bp-v" controls playsinline preload="none" poster="${BASE}film/${id}.jpg" src="${BASE}film/${id}.mp4" width="1080" height="1920" aria-label="${b.name}的分享影片，12 秒，沒有聲音"></video>
+      ${b.todo ? "" : `<h3>分享影片</h3><video class="bp-v" controls playsinline preload="none" poster="${BASE}film/${id}.jpg" src="${BASE}film/${id}.mp4" width="1080" height="1920" aria-label="${b.name}的分享影片，12 秒，沒有聲音"></video>`}
       <div class="bp-un wait" role="dialog" aria-modal="true" aria-label="拿到徽章" hidden><button type="button" class="bp-x">關閉</button><div class="bp-ust"></div>
         <div class="bp-utx"><span>${b.how}・${b.date} 拿到</span><b>${b.name}</b><p>你為${b.films.map((f) => `《${f}》`).join("")}寫了貼文。</p><p class="bp-who"></p></div>
         <div class="bp-ubt"><button type="button" class="bp-tobox">看我的收藏盒</button><button type="button" class="bp-wear"></button></div></div>

@@ -1,7 +1,7 @@
 // 拿到時的動畫：四枚都從同一個圓凹槽開始，亮起的光點＝寫的那部片，最後變成徽章的一部分
 import {T,clamp,mix} from './kit.js';
 const K=1/50,PI=Math.PI,ease=x=>{x=clamp(x);return x*x*(3-2*x);},io=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;},outc=x=>1-Math.pow(1-clamp(x),3),pop=x=>{x=clamp(x);return x<=0?0:1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);};
-export const NEED={ball:2,can:1,sign:1,ribbon:1};
+export const NEED={ball:2,can:1,sign:1,ribbon:1,rose:1};
 /** g 是整枚轉動的那一層，q 是徽章自己的一層（動畫只動 q），h 是縮放、置中的一層 */
 const AX=new T.Vector3(1,.35,.45).normalize();
 export function poser(id,b,g,q,h,look){
@@ -42,7 +42,7 @@ export function poser(id,b,g,q,h,look){
     ribbon:{end:4.8,text:4.0,full(){b.uP.value=2;b.plate.visible=true;},
       pose(k){const f=ease((k-1.5)/2.1),t=clamp((k-1.5)/2.1),u=mix(f,t,.35),P=b.along(u);q.visible=k>1.5;b.uP.value=u>=1?2:u;b.plate.visible=u>=1;// 光點慢慢走一圈，走過的地方變成絲帶；停住就好，不彈、不閃
         to(P[0],P[1],.13,w);const F=io((k-.95)/.6);fly(0,w,F,.25,.058);dots[0].scale.multiplyScalar(1-ease((k-3.45)/.4));dots[0].visible=k<3.85;
-        const e=ease((k-3.55)/1.1);return{a:-.32*e,tilt:.1*e};}}}[id];
+        const e=ease((k-3.55)/1.1);return{a:-.32*e,tilt:.1*e};}}}[id]||{end:0,text:0,pose(){return{a:-.32,tilt:.1};}};
   full();
   const back=()=>{const y=(b.rows[0][2]+b.rows[3][2])/2;return to(0,y,0,v).y;};
   return{full,END:R.end,TEXT:R.text,pose(k,lit){open(k,lit);return R.pose(k);},focus:{dots:{x:0,y:D[0].y},back:{x:0,y:id==='can'?0:back()}},D};
