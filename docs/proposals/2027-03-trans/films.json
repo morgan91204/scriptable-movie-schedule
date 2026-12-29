@@ -1,0 +1,710 @@
+{
+ "note": "2026-12-29 整理。導演中文譯名以 TMDB 台灣資料和常見譯名為準；「搜尋摘要」＝只看到搜尋結果的摘要，沒有讀到原頁。每一筆都沒有看過影片本身。",
+ "count": 20,
+ "rule": "作品或主創對跨性別者的說法本身被當事人批評的不放；只有選角被批評的可以放（丹麥女孩、午夜天鵝、迷失安狄）",
+ "films": [
+  {
+   "tmdb": 1570282,
+   "imdb": "tt39196792",
+   "title": "我是春菜愛",
+   "original": "This is I",
+   "year": 2026,
+   "director": "松本優作",
+   "country": "日本",
+   "runtime": 130,
+   "line": "從小想當偶像的春菜愛，在夜總會找到歸屬，也遇到願意幫忙的醫生。改編自本人的故事。",
+   "warn": "劇情有霸凌的情節",
+   "warn_basis": "TMDB 台灣中文簡介寫明「被人欺負」",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "Netflix"
+    ],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/1570282",
+    "https://www.netflix.com/title/81774276",
+    "https://www.cinematoday.jp/news/N0151470"
+   ]
+  },
+  {
+   "tmdb": 1214506,
+   "imdb": "tt30321133",
+   "title": "威爾與哈珀：老友公路遊",
+   "original": "Will & Harper",
+   "year": 2024,
+   "director": "Josh Greenbaum",
+   "country": "美國",
+   "runtime": 114,
+   "line": "喜劇演員威爾・法洛的多年好友哈珀，寫信說自己是跨性別女性。兩個人開車上路，一路聊。",
+   "warn": "片中有談到自殺念頭、陌生人惡言相向的情節",
+   "warn_basis": "自殺念頭：維基百科劇情段落的搜尋摘要（文化審查查到）；惡言：Common Sense Media 搜尋摘要：路上受到陌生人充滿敵意的對待",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "Netflix"
+    ],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/1214506",
+    "https://www.commonsensemedia.org/movie-reviews/will-harper",
+    "https://en.wikipedia.org/wiki/Will_%26_Harper"
+   ]
+  },
+  {
+   "tmdb": 731900,
+   "imdb": "tt13005662",
+   "title": "迷失安狄",
+   "original": "迷失安狄",
+   "year": 2020,
+   "director": "陳立謙",
+   "country": "馬來西亞・新加坡・台灣",
+   "runtime": 109,
+   "line": "安狄在太太過世後，決定照自己的樣子過日子，工作沒了，家人也不諒解。後來收留了一對母子。",
+   "warn": "劇情有歧視、親友過世、裸露的情節",
+   "warn_basis": "歧視、親友過世：TMDB 台灣中文簡介；裸露：宣傳報導的搜尋摘要（文化審查查到）；有沒有更重的沒查證",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [
+     "Apple TV"
+    ],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/731900",
+    "https://www.nownews.com/news/5137206",
+    "https://www.imdb.com/title/tt13005662/"
+   ],
+   "note": "年份、製作國家照 TMDB：最早的放映是 2020 年，台灣院線 2021/1/8。要確認跟電影頁顯示的年份一致"
+  },
+  {
+   "tmdb": 690242,
+   "imdb": "tt13352598",
+   "title": "游移之身",
+   "original": "游移之身",
+   "year": 2019,
+   "director": "蔡佳璇",
+   "country": "台灣",
+   "runtime": 32,
+   "line": "Erika 在台北和東京之間來回，慢慢變成自己想要的樣子，也想辦法跟家人和好。姊姊也說了自己的心情。",
+   "warn": null,
+   "warn_basis": "沒查到",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "讀到原頁（GagaOOLala 作品頁）"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "GagaOOLala"
+    ],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/690242",
+    "https://www.gagaoolala.com/tc/videos/2241/moving-in-between-2019",
+    "https://www.wmw.org.tw/tw/film/1574"
+   ],
+   "note": "平台是讀 GagaOOLala 作品頁看到有這部，TMDB 的平台資料沒有；要不要訂閱沒查"
+  },
+  {
+   "tmdb": 1053600,
+   "imdb": "tt21113962",
+   "title": "兩萬種蜜蜂",
+   "original": "20.000 especies de abejas",
+   "year": 2023,
+   "director": "Estibaliz Urresola Solaguren",
+   "country": "西班牙",
+   "runtime": 127,
+   "line": "八歲的她不喜歡家人叫的那個名字。暑假住在養蜂的外婆家，她開始想，自己要叫什麼。",
+   "warn": "劇情有提到自殺的情節",
+   "warn_basis": "一篇影評的觸發提醒（搜尋摘要）；英國分級寫情緒激動的場面",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "CATCHPLAY+"
+    ],
+    "rent": [
+     "Apple TV",
+     "CATCHPLAY+"
+    ],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/1053600",
+    "https://bbfc.co.uk/release/20-000-species-of-bees-q29sbgvjdglvbjpwwc0xmde0nzcy",
+    "https://www.sinegang.ph/filmreviews/20000-species-of-bees-t"
+   ]
+  },
+  {
+   "tmdb": 428733,
+   "imdb": "tt5633706",
+   "title": "當他們認真編織時",
+   "original": "彼らが本気で編むときは、",
+   "year": 2017,
+   "director": "荻上直子",
+   "country": "日本",
+   "runtime": 127,
+   "line": "媽媽離家，小友去投靠舅舅，認識了舅舅的女友凜子。凜子很會編織，也會做可愛的便當。",
+   "warn": "劇情有兒童被丟下、霸凌、提到自殺的情節",
+   "warn_basis": "搜尋摘要：學校霸凌；紐西蘭分級列出 suicide references",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/428733",
+    "https://berlinale.de/en/2017/programme/201712228.html",
+    "https://en.wikipedia.org/wiki/Close-Knit"
+   ]
+  },
+  {
+   "tmdb": 1545317,
+   "imdb": "tt38504650",
+   "title": "藍色男孩事件",
+   "original": "ブルーボーイ事件",
+   "year": 2025,
+   "director": "飯塚花笑",
+   "country": "日本",
+   "runtime": 106,
+   "line": "1960 年代的東京，幫跨性別女性動手術的醫生被抓。律師四處拜託，請動過手術的人出庭作證。",
+   "warn": "劇情有歧視言語的情節",
+   "warn_basis": "搜尋摘要：影評寫到辱罵和恐跨",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [
+     "Apple TV"
+    ],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/1545317",
+    "https://viff.org/whats-on/blue-boy-trial/",
+    "https://scrmbl.com/post/blue-boy-trial-review"
+   ]
+  },
+  {
+   "tmdb": 531639,
+   "imdb": "tt7762748",
+   "title": "翠絲",
+   "original": "翠絲",
+   "year": 2018,
+   "director": "李駿碩",
+   "country": "香港",
+   "runtime": 114,
+   "line": "翠絲結婚多年，兒女都大了。老朋友過世的消息傳來，她決定把藏了大半輩子的事告訴家人。",
+   "warn": "劇情有自傷、親友過世的情節",
+   "warn_basis": "自傷：In Review Online 影評的搜尋摘要（文化審查查到）；親友過世：TMDB 台灣中文簡介",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [
+     "Apple TV"
+    ],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/531639",
+    "https://inreviewonline.com/2019/04/25/tracey/"
+   ]
+  },
+  {
+   "tmdb": 977150,
+   "imdb": "tt28103086",
+   "title": "孔雀皇后",
+   "original": "공작새",
+   "year": 2022,
+   "director": "卞聖彬",
+   "country": "韓國",
+   "runtime": 115,
+   "line": "申明想靠跳舞比賽湊手術費，輸了。爸爸過世留下遺囑：在法事上表演傳統鼓舞，遺產就給她。",
+   "warn": "劇情有親人過世的情節",
+   "warn_basis": "TMDB 台灣中文簡介寫明",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "CATCHPLAY+"
+    ],
+    "rent": [
+     "CATCHPLAY+"
+    ],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/977150",
+    "https://screendaily.com/reviews/peafowl-busan-review/5175242.article"
+   ],
+   "note": "年份用影展首映年（2022/10/8）；TMDB 的主要日期是 2024/10/23 韓國院線。要確認跟電影頁顯示的年份一致"
+  },
+  {
+   "tmdb": 429191,
+   "imdb": "tt5639354",
+   "title": "不思議女人",
+   "original": "Una mujer fantástica",
+   "year": 2017,
+   "director": "Sebastián Lelio",
+   "country": "智利",
+   "runtime": 104,
+   "line": "瑪蓮娜的男友突然過世，他的家人不讓她參加葬禮。她只想好好跟他道別。",
+   "warn": "劇情有伴侶過世、歧視、暴力、裸露的情節",
+   "warn_basis": "Movie Mom、Common Sense Media 搜尋摘要",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [
+     "Apple TV",
+     "Pijama Films"
+    ],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/429191",
+    "https://moviemom.com/a-fantastic-woman/",
+    "https://www.commonsensemedia.org/movie-reviews/a-fantastic-woman"
+   ]
+  },
+  {
+   "tmdb": 656274,
+   "imdb": "tt11753696",
+   "title": "小王子公主心",
+   "original": "Petite fille",
+   "year": 2020,
+   "director": "Sébastien Lifshitz",
+   "country": "法國",
+   "runtime": 84,
+   "line": "莎夏從小就知道自己是女生。爸媽帶她看醫生、跟學校溝通，希望她能穿喜歡的裙子去上課。",
+   "warn": null,
+   "warn_basis": "沒查到",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "CATCHPLAY+"
+    ],
+    "rent": [
+     "Apple TV",
+     "CATCHPLAY+"
+    ],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/656274",
+    "https://www.commonsensemedia.org/movie-reviews/little-girl"
+   ]
+  },
+  {
+   "tmdb": 990873,
+   "imdb": "tt21100124",
+   "title": "里歐・貝克：逆風滑板手",
+   "original": "Stay on Board: The Leo Baker Story",
+   "year": 2022,
+   "director": "Nicola B. Marsh、Giovanni Reda",
+   "country": "美國",
+   "runtime": 72,
+   "line": "滑板第一次進奧運，里歐選上美國代表隊，項目是女子組。可是他不是女生。",
+   "warn": null,
+   "warn_basis": "沒查到",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "Netflix"
+    ],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/990873",
+    "https://www.rollingstone.com/culture/culture-features/leo-baker-netflix-documentary-stay-on-board-1392308/",
+    "https://en.wikipedia.org/wiki/Stay_on_Board:_The_Leo_Baker_Story"
+   ]
+  },
+  {
+   "tmdb": 964930,
+   "imdb": "tt16426596",
+   "title": "喬吉・史東：夢想人生",
+   "original": "The Dreamlife of Georgie Stone",
+   "year": 2022,
+   "director": "Maya Newell",
+   "country": "澳洲",
+   "runtime": 30,
+   "line": "鏡頭跟了喬吉十年，加上家裡以前的錄影帶，看她從小女孩長成替跨性別小孩講話的人。",
+   "warn": null,
+   "warn_basis": "沒查到",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "Netflix"
+    ],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/964930",
+    "https://www.netflix.com/tudum/articles/dreamlife-of-georgie-stone-release-date-trailer",
+    "https://www.screenaustralia.gov.au/the-screen-guide/t/The-Dreamlife-of-Georgie-Stone/37041"
+   ]
+  },
+  {
+   "tmdb": 787787,
+   "imdb": "tt11464446",
+   "title": "一切皆有可能",
+   "original": "Anything's Possible",
+   "year": 2022,
+   "director": "Billy Porter",
+   "country": "美國",
+   "runtime": 96,
+   "line": "Kelsa 高三，很有自信，也是跨性別女生。同學克爾喜歡她，鼓起勇氣約她出去。",
+   "warn": null,
+   "warn_basis": "只查到粗口和未成年喝酒（Parent Previews 搜尋摘要），不寫成提示",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "Prime Video"
+    ],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/787787",
+    "https://parentpreviews.com/movie-reviews/anythings-possible"
+   ]
+  },
+  {
+   "tmdb": 725691,
+   "imdb": "tt12774954",
+   "title": "午夜天鵝",
+   "original": "ミッドナイトスワン",
+   "year": 2020,
+   "director": "內田英治",
+   "country": "日本",
+   "runtime": 124,
+   "line": "在新宿夜店跳舞的凪沙，收留了親戚的女兒一果。一果迷上芭蕾，凪沙想讓她繼續跳。",
+   "warn": "劇情有兒童受虐、自傷、自殺的情節",
+   "warn_basis": "受虐、自傷：TMDB 台灣中文簡介寫明。自殺：憑記憶，提案員和兩位審查員都沒查到來源。1 月底前要有人看過片確認，沒人確認就整部拿下",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "CATCHPLAY+"
+    ],
+    "rent": [
+     "Apple TV",
+     "CATCHPLAY+"
+    ],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/725691",
+    "https://en.wikipedia.org/wiki/Midnight_Swan"
+   ],
+   "note": "「自殺」沒有來源，沒人確認就整部拿下"
+  },
+  {
+   "tmdb": 653610,
+   "imdb": "tt8637504",
+   "title": "揭開面紗：好萊塢的跨性別人生",
+   "original": "Disclosure",
+   "year": 2020,
+   "director": "Sam Feder",
+   "country": "美國",
+   "runtime": 108,
+   "line": "跨性別的演員和創作者一起回頭看好萊塢：這一百年來，電影和電視是怎麼演他們的。",
+   "warn": "片中有性侵、殺害、歧視的電影片段",
+   "warn_basis": "一個影評站觸發提醒的搜尋摘要（文化審查查到，只有一個來源）",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）"
+   },
+   "platform_tw": {
+    "subscribe": [
+     "Netflix"
+    ],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/653610",
+    "https://wherever-i-look.com/movies/disclosure-2020-review-summary-with-spoilers"
+   ]
+  },
+  {
+   "tmdb": 306819,
+   "imdb": "tt0810819",
+   "title": "丹麥女孩",
+   "original": "The Danish Girl",
+   "year": 2015,
+   "director": "Tom Hooper",
+   "country": "英國",
+   "runtime": 119,
+   "line": "1920 年代的丹麥，葛蕾塔和莉莉都是畫家。葛蕾塔最受歡迎的那些畫，模特兒就是莉莉。",
+   "warn": "劇情有暴力、裸露、手術的情節",
+   "warn_basis": "暴力：英國分級 BBFC 的搜尋摘要（文化審查查到）；IMDb 搜尋摘要：裸露；TMDB 關鍵字：手術。台灣輔 15（TMDB）",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [
+     "Apple TV"
+    ],
+    "buy": [
+     "Apple TV"
+    ]
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/306819",
+    "https://www.bbfc.co.uk/release/the-danish-girl-q29sbgvjdglvbjpwwc00mdawndc"
+   ]
+  },
+  {
+   "tmdb": 483733,
+   "imdb": "tt7491398",
+   "title": "阿莉芙",
+   "original": "阿莉芙",
+   "year": 2017,
+   "director": "王育麟",
+   "country": "台灣",
+   "runtime": 97,
+   "line": "排灣族的阿莉芙在台北當髮型師。當頭目的爸爸上台北找人，要把位子傳給她，她得想清楚回不回去。",
+   "warn": "劇情有性愛的情節",
+   "warn_basis": "好萊塢報導影評的搜尋摘要提到一場床戲（文化審查查到）；細節沒查證",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/483733",
+    "https://www.mirrormedia.mg/story/20170726insight001/",
+    "https://www.marieclaire.com.tw/entertainment/movie/33202",
+    "https://www.tfai.org.tw/en/cinema/detail/2c9680829817a71e01981c6ae1a30023"
+   ]
+  },
+  {
+   "tmdb": 1042216,
+   "imdb": "tt22777288",
+   "title": "跨越白晝的夜",
+   "original": "Mutt",
+   "year": 2023,
+   "director": "Vuk Lungulov-Klotz",
+   "country": "美國",
+   "runtime": 88,
+   "line": "費南在紐約忙亂的一天：爸爸從國外來，前男友出現，妹妹離家出走來投靠，銀行還不讓他領錢。",
+   "warn": "劇情有歧視言語的情節",
+   "warn_basis": "RogerEbert.com 搜尋摘要：被叫錯性別、被陌生人冒犯地追問",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）、搜尋摘要"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/1042216",
+    "https://www.rogerebert.com/reviews/mutt-movie-review-2023",
+    "https://www.berlinale.de/en/2023/programme/202309562.html"
+   ]
+  },
+  {
+   "tmdb": 1077683,
+   "imdb": "tt26448981",
+   "title": "千面歐蘭朵",
+   "original": "Orlando, ma biographie politique",
+   "year": 2023,
+   "director": "Paul B. Preciado",
+   "country": "法國",
+   "runtime": 99,
+   "line": "二十多個人輪流扮演吳爾芙小說裡的歐蘭朵，一邊念原著，一邊說自己的跨性別人生。",
+   "warn": null,
+   "warn_basis": "沒查到",
+   "verified": {
+    "編號、年份、片長、平台": "TMDB API（2026-12-29 讀到資料）",
+    "一句話": "TMDB 台灣中文簡介（讀到資料）"
+   },
+   "platform_tw": {
+    "subscribe": [],
+    "rent": [],
+    "buy": []
+   },
+   "sources": [
+    "https://www.themoviedb.org/movie/1077683",
+    "https://en.wikipedia.org/wiki/Orlando,_My_Political_Biography"
+   ]
+  }
+ ],
+ "pending": [
+  {
+   "title": "歌舞的我們",
+   "tmdb": 1740222,
+   "imdb": "tt42601658",
+   "year": 2026,
+   "director": "盧盈良",
+   "country": "台灣",
+   "runtime": 84,
+   "why": "台灣中文簡介只寫「陰柔氣質」，英文寫 gender-fluid，沒有說兩位主角是跨性別者。要先問片方或查到金馬影展的介紹，確認他們怎麼稱呼自己，才放。確認得到就在 3/24 前加上，介紹用他們自己的稱呼，不放「寫貼文」（5/14 才上映，只有 TMDB 一個來源）。25 分鐘短版 TMDB 1009173 是另一部"
+  }
+ ],
+ "skipped": [
+  {
+   "title": "豔光四射歌舞團",
+   "tmdb": 255954,
+   "why": "台灣片（2004，周美玲）。主角白天當道士、晚上扮裝表演，影評多當成扮裝和男同志的故事，沒查到官方簡介寫主角是跨性別者。比較適合 5 月彩虹旗那一週"
+  },
+  {
+   "title": "幸福不設限",
+   "tmdb": 300667,
+   "why": "第一版有放，換掉。導演受訪時把主角說成女生、用女性代稱，被跨性別社群大量批評（The Pink News、好萊塢報導，搜尋摘要）。這是作品的說法本身有問題，不只是選角"
+  },
+  {
+   "title": "當他變成她",
+   "tmdb": null,
+   "why": "台灣紀錄短片（2010，陳詩姍，16 分鐘）。一位數學老師的故事，符合；但 TMDB 查不到編號，沒辦法算進去。之後有編號就加"
+  },
+  {
+   "title": "瑞秋",
+   "tmdb": 1413294,
+   "why": "台灣紀錄短片（2024）。主題是變裝，不是跨性別"
+  },
+  {
+   "title": "盛夏光年",
+   "tmdb": 57005,
+   "why": "台灣片。不是跨性別主角"
+  },
+  {
+   "title": "璀璨女人夢",
+   "tmdb": 974950,
+   "why": "主角是跨性別者，台灣也看得到。但 GLAAD 和多位跨性別影評人公開說它是「退步」的呈現，也有跨性別作者替它說話；跟《幸福不設限》用同一把尺：作品對跨性別者的說法本身被當事人批評，就不放"
+  },
+  {
+   "title": "男孩別哭",
+   "tmdb": 226,
+   "why": "真實的仇恨犯罪命案，太沉重，跟這一週的介紹不合"
+  },
+  {
+   "title": "夜晚還年輕",
+   "tmdb": 308084,
+   "why": "台灣是限制級（TMDB 登記 18+）。符合，但片單不放限制級"
+  },
+  {
+   "title": "愛情美樂地",
+   "tmdb": 962571,
+   "why": "跨性別舞者是重要角色，但主角是愛上她的已婚男人"
+  },
+  {
+   "title": "沙漠妖姬",
+   "tmdb": 2759,
+   "why": "台灣中文簡介寫三個變裝皇后，沒寫其中一位是跨性別女性。更適合彩虹旗那一週"
+  },
+  {
+   "title": "女人就是女人",
+   "tmdb": 578776,
+   "why": "香港片（2018）。符合，但台灣沒查到哪裡看得到，也沒有中文簡介可以核對"
+  },
+  {
+   "title": "青春同人誌",
+   "tmdb": 1117698,
+   "why": "台灣中文簡介沒寫明主角是跨性別者，怕暴雷"
+  },
+  {
+   "title": "KOKOMO：未至之城",
+   "tmdb": 1058678,
+   "why": "符合（2023，美國），四位跨性別性工作者談工作，影展放過，沒查到平台；尺度沒查"
+  },
+  {
+   "title": "窈窕老爸",
+   "tmdb": 546,
+   "why": "符合（2005，美國），台灣片名直接把主角叫成「老爸」，也沒查到平台"
+  },
+  {
+   "title": "我親愛的小姐",
+   "tmdb": 1239198,
+   "why": "主角是雙性人，不是跨性別者，不可以混在一起"
+  },
+  {
+   "title": "改變命運的桃樂絲",
+   "tmdb": 1578079,
+   "why": "台灣中文簡介沒寫誰是跨性別者，怕暴雷"
+  },
+  {
+   "title": "我是女生",
+   "tmdb": 441146,
+   "why": "符合（2017，英國），台灣中文簡介只有一句，平台只有 Plex，沒有另外核對"
+  },
+  {
+   "title": "（身分是劇情轉折的片）",
+   "tmdb": null,
+   "why": "一律不放，也不在這裡列片名，免得暴雷"
+  }
+ ]
+}
