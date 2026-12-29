@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildSync } from "esbuild";
+import { picksOf, keepOld } from "./month-picks.mjs";
 
 const [metaPath = "", festDir = "", out = "."] = process.argv.slice(2);
 const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
@@ -20,7 +21,7 @@ core.setPlatform({ cacheGet: () => null, cacheSet() {}, loadSettingsJSON: async 
 
 const Y = new Date(Date.now() + 8 * 3600e3).getUTCFullYear();
 const has = (...ids) => (f) => f.g.some((x) => ids.includes(x));
-/** 主題 → 條件（代號跟 src/badge.ts 的 THEMES 一樣）。start 不限片種，不用名單 */
+/** 主題 → 條件（代號跟 src/badge.ts 的 THEMES 一樣）。start 不限片種，不用名單；ama 是人工挑的（tools/ama.json） */
 const RULES = {
   joy: has(35, 10751), top: (f) => f.i >= 7.5 && f.v >= 1000, anim: has(16), home: has(10751), love: has(10749),
   act: has(28, 12), ghost: has(27, 53), old: (f) => f.y > 0 && f.y < Y - 20, real: has(99, 36), tw: (f) => f.c === "台灣",
@@ -56,4 +57,8 @@ for (const [id, ok] of Object.entries(RULES)) {
   if (id === "tw") d.y = { [Y - 1]: uniq(await fests(Y - 1)), [Y]: uniq(await fests(Y)) };
   save(id, d);
 }
+// 人工挑的片單：2027 年 1 月「阿嬤講的話」
+const ama = picksOf(JSON.parse(fs.readFileSync(new URL("./ama.json", import.meta.url), "utf8")).films, core.communityKey), old = await get(RAW + "theme-ama.json").catch(() => null);
+if (keepOld(old, ama, Date.now() >= Date.parse("2027-01-01T00:00:00+08:00"))) console.log("  ama：有片不見了，沿用已經發佈的那一份");
+else save("ama", ama);
 save("year", { k: [], y: Object.fromEntries([Y - 1, Y].map((y) => [y, uniq(films.filter((f) => f.rel === y).map((f) => f.k))])) }); // 去年的也留著：1 月初補算 12 月用

@@ -4,7 +4,7 @@
 //   month_set：管理員換過主題的月份（只能換還沒開始的）
 const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
 export const MONTH_FROM = "2027-01", MONTH_NEED = 2;
-const THEMES = [["start", "新年頭兩部"], ["joy", "賀歲團圓"], ["top", "高分補課"], ["anim", "畫出來的世界"], ["home", "跟家人看"], ["love", "談戀愛"], ["act", "夏天的大銀幕"], ["ghost", "農曆七月"], ["old", "老片重看"], ["real", "真人真事"], ["tw", "台灣與影展"], ["year", "年度補課"]];
+const THEMES = [["ama", "阿嬤講的話"], ["joy", "賀歲團圓"], ["top", "高分補課"], ["anim", "畫出來的世界"], ["home", "跟家人看"], ["love", "談戀愛"], ["act", "夏天的大銀幕"], ["ghost", "農曆七月"], ["old", "老片重看"], ["real", "真人真事"], ["tw", "台灣與影展"], ["year", "年度補課"], ["start", "新年頭兩部"]]; // 前 12 個照月份；start 備用，只能放 1 月
 /** 片庫的片（場次、票房資料裡沒有的）不在名單上：看得出類別、年份的主題照建檔的資料判斷 */
 const FILM_RULE = { joy: [35, 10751], anim: [16], home: [10751], love: [10749], act: [28, 12], ghost: [27, 53], real: [99, 36] };
 const TPE = 8 * 3600e3;
@@ -28,7 +28,7 @@ export function monthTheme(sql, m) {
   return s && THEMES.some((t) => t[0] === s.th) ? s.th : THEMES[Number(m.slice(5)) - 1][0];
 }
 export const themeName = (th) => (THEMES.find((t) => t[0] === th) || ["", ""])[1];
-/** 徽章的代號：帶月份和主題，看代號就知道畫哪一枚（m2027-01:start） */
+/** 徽章的代號：帶月份和主題，看代號就知道畫哪一枚（m2027-01:ama） */
 export const monthId = (r) => `m${r.m}:${r.th}`;
 export const monthIds = (sql, uid) => rows(sql, "SELECT m, th FROM month_got WHERE uid = ? ORDER BY m", uid).map(monthId);
 export const monthWipe = (sql, uid) => sql.exec("DELETE FROM month_got WHERE uid = ?", uid);
@@ -40,13 +40,15 @@ async function themeList(hub, th) {
   try {
     const r = await fetch(`${hub.env.THEME_URL_TEST || RAW}theme-${th}.json`, { signal: AbortSignal.timeout(8000) }); // THEME_URL_TEST：只有本機測試時設
     const d = r.ok ? await r.json() : null;
-    if (d && Array.isArray(d.k)) return (mem[th] = { at: Date.now(), k: new Set(d.k), y: Object.fromEntries(Object.entries(d.y || {}).map(([y, l]) => [y, new Set(l)])) });
+    if (d && Array.isArray(d.k)) return (mem[th] = { at: Date.now(), k: new Set(d.k), t: Array.isArray(d.t) ? new Set(d.t.map(Number)) : null, y: Object.fromEntries(Object.entries(d.y || {}).map(([y, l]) => [y, new Set(l)])) });
   } catch (_) {}
   if (h) h.at = Date.now() - 3000e3; // 10 分鐘後再試
   return h || null;
 }
 /** 這部片符合這個月的主題嗎（start 不看片種，另外看觀影日期） */
 function fits(sql, list, th, m, k, title) {
+  // 人工挑的片單：片庫裡有就只看 TMDB 編號，沒有的片名鍵要完全一樣（同名的別部片不算）。App 的 themeHas 一樣，改一邊要改另一邊
+  if (list.t) { const f = title ? rows(sql, "SELECT tmdb FROM films WHERE title = ?", title)[0] : null; return f ? list.t.has(Number(f.tmdb)) : list.k.has(k); }
   const ks = [k, k.replace(/〔[^〕]*〕$/, ""), ...rows(sql, "SELECT k FROM key_fw WHERE t = ? LIMIT 5", k).map((r) => r.k)], y = m.slice(0, 4);
   if (ks.some((x) => list.k.has(x) || (list.y[y] && list.y[y].has(x)))) return true;
   const g = FILM_RULE[th];
@@ -89,7 +91,7 @@ export async function monthCount(hub, sql, uid, posts, viewsOf, now = Date.now()
     if (!hits) continue;
     if (hits.length >= MONTH_NEED) {
       const f = hits.slice(0, MONTH_NEED);
-      sql.exec("INSERT INTO month_got (uid, m, th, f, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(uid, m) DO UPDATE SET f = excluded.f, at = excluded.at", uid, m, th, JSON.stringify(f), f[MONTH_NEED - 1].at);
+      sql.exec("INSERT INTO month_got (uid, m, th, f, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(uid, m) DO UPDATE SET th = excluded.th, f = excluded.f, at = excluded.at", uid, m, th, JSON.stringify(f), f[MONTH_NEED - 1].at);
     } else if (m === cur && had) sql.exec("DELETE FROM month_got WHERE uid = ? AND m = ?", uid, m);
   }
   return mine;
@@ -133,5 +135,6 @@ export function monthAdmin(sql, b, now = Date.now()) {
 export function monthPushLine(sql, now = Date.now()) {
   const d = new Date(now + TPE), thu = d.getUTCDate() - ((d.getUTCDay() + 3) % 7);
   const m = monthOf(now), th = monthTheme(sql, m);
+  if (th === "ama") return thu >= 1 && thu <= 7 ? `${Number(m.slice(5))} 月主題「${themeName(th)}」：為片單上的 ${MONTH_NEED} 部片寫貼文，拿徽章` : "";
   return th && thu >= 1 && thu <= 7 ? `${Number(m.slice(5))} 月主題「${themeName(th)}」：寫 ${MONTH_NEED} 部拿限定徽章` : "";
 }
