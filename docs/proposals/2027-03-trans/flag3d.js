@@ -63,8 +63,6 @@ outgoingLight=mix(outgoingLight,vec3(1.),gl);outgoingLight+=vec3(.20)*smoothstep
     add(geo,m);});
   // 4 顏色之間的金線
   for(let k=1;k<N;k++)add(sheet(130,8,(i,j)=>{const a=j*Math.PI;return[mix(.002,.998,i),k/N-Math.cos(a)*.0105/H*1,.004+.027*Math.sin(a)];}),gold);
-  // 5 車縫線：左右各一道，一針接一針不斷開
-  for(const u0 of[.058,.944]){const g0=sheet(396,8,(i,j)=>{const a=j*Math.PI,k=.62+.38*Math.abs(Math.sin(i*Math.PI*44));return[u0-Math.cos(a)*.0076*k/L,mix(.008,.992,i),.016+.0165*k*Math.sin(a)];},1);add(g0,gold);}
   body.add(cl);
   // 6 旗桿、頂上那顆珠子、三個套環
   const pole=new T.Group(),PX=-.062,PT=H/2+.115,PB=-H/2-.21,pr=.034;const tube=new T.Mesh(new T.CylinderGeometry(pr,pr,1,40,1,false),gold);pole.add(tube);
