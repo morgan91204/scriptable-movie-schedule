@@ -258,7 +258,7 @@ const accWhy = (a: AccRow) => (a.hidden ? "" : Object.keys(a.reports || {}).map(
 const twWhen = (at: number, time = true) => { if (!(at > 1e12)) return "時間不明"; const d = new Date(at + 288e5).toISOString(), y = d.slice(0, 4) === new Date(Date.now() + 288e5).toISOString().slice(0, 4) ? "" : d.slice(0, 4) + "/"; return y + useMd(d) + (time ? " " + d.slice(11, 16) : ""); };
 /** 排行的五種：待看、收藏的四種（順序跟「我的收藏」一樣） */
 type RankKind = "watch" | "cinemas" | "movies" | "people" | "issuers";
-type RankOne = { id: string; label: string; n: number; fid?: string; y?: number; mix?: 1 };
+type RankOne = { id: string; label: string; n: number; fid?: string; y?: number; fest?: FavMovie["fest"]; mix?: 1 };
 type FavTotals = { synced: number } & Record<RankKind, { users: number; total: number; top?: RankOne[] }>;
 const RANKS: [RankKind, string, string, string, string][] = [["watch", "待看", "待看清單", "最多人待看的電影", "部"], ["cinemas", "影城", "收藏影城", "最多人收藏的影城", "間"], ["movies", "電影", "收藏電影", "最多人收藏的電影", "部"], ["people", "影人", "收藏影人", "最多人收藏的影人", "位"], ["issuers", "發行商", "收藏發行商", "最多人收藏的發行商", "家"]];
 /** 用量各數字點進去的明細（web/social.js 的 usageMore）：每一段的標題、單位；film = 電影排行、who = 帳號 */
@@ -8165,13 +8165,13 @@ class App {
   }
   /** 管理員名單：站長本人（根管理員）存在伺服器的加密設定裡，這裡改不到；其他管理員可以在這裡新增、移除 */
   rankKind: RankKind = "watch"; // 排行看哪一種
-  /** 排行的列：電影有同一個編號的才點得開；同名的寫年份，混了不同部的寫明、不能點 */
+  /** 排行的列：還沒有編號的（影展片、剛排進即將上映的）照片名開，跟自己的待看清單一樣；同名的寫年份，混了不同部的寫明、不能點，分不出是哪一部的也不能點 */
   rankRows(kind: RankKind, top: RankOne[]): string[] {
     const film = kind === "watch" || kind === "movies", base = (x: RankOne) => x.label.replace(/〔\d{4}〕$/, "");
     return top.map((x, i) => {
       const twin = film && (/〔\d{4}〕$/.test(x.label) || top.some((o) => o !== x && base(o) === base(x)));
       const name = kind === "cinemas" ? this.cinemas.find((c) => c.id === x.id)?.name || x.label : film ? base(x) : x.label;
-      return <Item rank={i + 1} title={name} subtitle={x.mix ? "同名的片合在一起算" : twin && x.y ? `${x.y} 年的片` : undefined} right={`${useNum(x.n)} 人`} onTap={film && x.fid ? () => this.openRankFilm({ key: x.id, title: x.label, at: 0, fid: x.fid, ...(x.y ? { y: x.y } : {}) }) : undefined} />;
+      return <Item rank={i + 1} title={name} subtitle={x.mix ? "同名的片合在一起算" : twin && x.y ? `${x.y} 年的片` : undefined} right={`${useNum(x.n)} 人`} onTap={film && !x.mix && (x.fid || x.fest || !twin) ? () => this.openRankFilm({ key: x.id, title: x.label, at: 0, ...(x.fid ? { fid: x.fid } : {}), ...(x.y ? { y: x.y } : {}), ...(x.fest ? { fest: x.fest } : {}) }) : undefined} />;
     });
   }
   async openRankFilm(fav: FavMovie): Promise<void> {

@@ -104,6 +104,14 @@ eq("舊版 App 要的都還在", [det.sessions.length, det.subs.length, det.sess
 eq("帳號頁和用量的數字對得起來", [det.accounts.length, det.accounts.filter((a) => a.way === "apple").length, det.accounts.filter((a) => a.way === "both").length, det.accounts.reduce((x, a) => x + a.devices, 0)], [tt.accounts, tt.apple, tt.both, tt.sessions]);
 eq("待看排行：同名混了兩部標出來、都是同一部才附編號、暫時的編號不算", tt.fav.watch.top.map((x) => [x.label, x.n, x.fid || "", x.y || 0, x.mix || 0]).sort(), [["同名", 2, "", 0, 1], ["暫時", 1, "", 0, 0], ["清楚", 2, "tt0000009", 2020, 0]]);
 eq("待看的合計照舊、收藏電影也附編號", [tt.fav.watch.users, tt.fav.watch.total, tt.fav.movies.top[0].fid], [2, 5, "tt0000009"]);
+kv.set("u:g3", { at: 1, data: { watch: [{ key: "影展甲", title: "影展甲", fest: { id: "tidf", film: "9", name: "影展" } }] } });
+eq("待看排行：影展片帶是哪個影展（點得開）", (await hub.usageTotals()).fav.watch.top.find((x) => x.label === "影展甲").fest, { id: "tidf", film: "9", name: "影展" }); kv.delete("u:g3");
+const { favMerge } = await import("../web/push.js");
+const mg = (...l) => [...favMerge(new Map(l.map(([k, label, who, ids, alone]) => [k, { label, who: new Set(who), ...(ids ? { ids } : {}), ...(alone ? { alone } : {}) }])))].map(([k, o]) => [k, o.label, o.who.size]);
+eq("排行：特別場併成一部，同一個人只算一次，沒有原片名也併", mg(["特別場跑趴男孩", "特別場-跑趴男孩", [1]], ["跑趴男孩特別場", "跑趴男孩 (特別場)", [1, 2]]), [["跑趴男孩", "跑趴男孩", 2]]);
+eq("排行：併進原片、元旦場也算", mg(["特別場甲片", "特別場-甲片", [1]], ["甲片", "甲片", [1, 2]], ["甲片元旦場", "甲片 元旦場", [3]]), [["甲片", "甲片", 3]]);
+eq("排行：編號相同、片名不同的併", mg(["甲片", "甲片", [1], { tt0000001: 2020 }], ["乙名", "乙名", [2], { tt0000001: 0 }]), [["甲片", "甲片", 2]]);
+eq("排行：編號不同的特別場、黑白版、影展片不併", mg(["燕尾蝶", "燕尾蝶", [1], { tt0000001: 1996 }], ["特別場燕尾蝶", "特別場-燕尾蝶", [2], { tt0000002: 2020 }], ["燕尾蝶黑白版", "燕尾蝶 黑白版", [3], { tt0000001: 1996 }, true]).map((x) => x[2]), [1, 1, 1]);
 const few = hub.usageDays(); eq("只要每日次數：沒有總數", [Array.isArray(few.days), "totals" in few], [true, false]);
 sql.exec("DELETE FROM users"); sql.exec("DELETE FROM user_reports");
 
