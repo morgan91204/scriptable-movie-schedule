@@ -2250,6 +2250,7 @@ export async function movieExtras(title: string, slug?: string, release?: string
     const serverSure = await yearPosterOf(title, yy);
     const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : (yy ? "" : yearPosterSeen[nk]);
     const fin = posterFinalGet(title, release); // 清單或電影頁已經決定用哪一張：預告這一路查到的海報也換成同一張
+    if (!fin && !sure && r.poster && (await yearBlank(title, release))) return { ...r, poster: "" };
     return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" as const } : r;
   });
 }
@@ -2728,6 +2729,12 @@ export const POSTERS_URL = "https://raw.githubusercontent.com/morgan91204/script
  *  手機上記 24 小時；讀不到就是空的（清單改用自己查的） */
 /** 這個片名、這一年管理員認定過是哪一部（有 IMDb 編號的認定） */
 const adminKnown = (title: string, release?: string): boolean => { const io = release ? identOverNow[overKeyOf(title, release)] : null; return !!(io && /^tt\d+$/.test(io.id)); };
+/** 伺服器查證過、TMDB 上沒有這一部的歷年電影（年度總表的 no）：海報先空著，不用片名上網猜——猜到的是同名的別部片 */
+const yearBlank = async (title: string, release?: string): Promise<boolean> => {
+  if (!release || !/\d{4}/.test(release)) return false;
+  const yr = yearRatingsLatest || (await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]));
+  return !!yr && !!(yr.ratings[yearRatingKey(title, release)] || {}).no;
+};
 let yearPostersMem: Promise<Record<string, string>> | null = null;
 /** 伺服器海報對照表裡這部片（片名|年）的那一張。管理員認定成 TMDB 沒有的片（從 IMDb 認定，nt）不查：
  *  對照表只有 TMDB 的圖，表裡那個片名、那一年的只會是用片名猜到的同名別部片（《逃》2026 配到 2020 的 Run） */
@@ -2853,7 +2860,7 @@ export function posterLight(title: string, release?: string): Promise<string> {
     const fsL = await festStill(title); // 影展片：用影展的劇照（跟影展片那一頁同一張），不用片名上網猜
     if (fsL) return fsL;
     // 管理員認定過是哪一部的片：伺服器還沒有它的海報就先空著，不用片名上網猜、也不用手機以前猜到的（猜到的多半是同名的別部片）
-    if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
+    if (adminKnown(title, release) || (await yearBlank(title, release))) return me && me.p ? normImageUrl(me.p) : "";
     const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", (me && me.xa) || 0);
     if (cached.url) return cached.url;
     const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb; // 只有預告縮圖：清單自己也找不到時就用它（跟電影頁顯示同一張）
@@ -2926,7 +2933,7 @@ export function moviePoster(title: string, slug?: string, en?: string, release?:
     if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
     const fsP = await festStill(title); // 影展片：用影展的劇照（順序跟 posterLight 一樣）
     if (fsP) return fsP;
-    if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : ""; // 管理員認定過的片不用片名猜（跟 posterLight 一樣）
+    if (adminKnown(title, release) || (await yearBlank(title, release))) return me && me.p ? normImageUrl(me.p) : ""; // 管理員認定過的片不用片名猜（跟 posterLight 一樣）
     // 手機上記過的：跟清單（posterLight）同一個順序看，兩邊才會是同一張
     const cached = posterCached(nk, yy, (me && me.xa) || 0);
     if (cached.url) return cached.url;
@@ -4728,7 +4735,7 @@ export async function loadSoonBoard(query?: string, opt: SoonOpt = {}): Promise<
 // ───────────────────────── 年度排行的三大評分（伺服器慢慢建立的總表） ─────────────────────────
 export const YEAR_RATINGS_URL = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/ratings-years.json";
 /** 一部片的紀錄：i = IMDb 分數、v = 評分人數、t = 番茄指數、c = 1 新鮮認證、p = 爆米花指數、id = IMDb 編號、u = 爛番茄網址的片名代稱 */
-export interface YearRating { a?: number /* 伺服器哪一天查的（1970 起算的天數） */; m?: number /* TMDB 評分（滿分 10） */; mn?: number /* TMDB 幾人評 */; tm?: number /* TMDB 的電影編號 */; ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
+export interface YearRating { no?: number /* 1 = 查證過 TMDB 上沒有這一部，不用片名猜 */; a?: number /* 伺服器哪一天查的（1970 起算的天數） */; m?: number /* TMDB 評分（滿分 10） */; mn?: number /* TMDB 幾人評 */; tm?: number /* TMDB 的電影編號 */; ta?: number /* 影評平均（滿分 10） */; tn?: number /* 幾則影評 */; pa?: number /* 觀眾平均（滿分 5） */; pn?: string /* 幾人評（例：5,000+） */; id?: string; i?: number; v?: number; t?: number; c?: number; p?: number; h?: number /* 1 = 爆米花認證熱門 */; u?: string; y?: number /* 這部片原本是哪一年的（TMDB 的首映年） */; g?: number[] /* TMDB 類別代號 */ }
 export interface YearRatings { total: number; missed: number; ratings: Record<string, YearRating>; miss?: Record<string, 1> /* 伺服器查過、TMDB 上對不到是哪一部的片（片名|年） */ }
 /** TMDB 的電影類別代號 → 中文（固定的 19 種，不會變）。查到的只存代號，顯示時才換成中文 */
 export const GENRE_NONE = "無類別"; // 類別篩選裡的特別選項：還查不到類別的片

@@ -10,9 +10,10 @@ const files = {
     "哥吉拉00": at("tt3", 2026, "https://image.tmdb.org/t/p/w500/g.jpg"),
   } },
   "posters.json": { posters: { "老片4k數位修復版|2020": "/old.jpg", "撞片4k修復版|2020": "/x.jpg", "撞片數位修復版|2020": "/y.jpg" } },
+  "ratings-years.json": { ratings: { "禮物|2018": { a: 1, no: 1 }, "禮物|2015": { a: 1 } } },
 };
-const mem = {};
-c.setPlatform({ fetchText: async (u) => { const f = Object.keys(files).find((k) => u.includes("/data/" + k)); return f ? { status: 200, body: JSON.stringify(files[f]) } : { status: 404, body: "" }; }, runInWebView: async () => null, loadSettingsJSON: async () => null, saveSettingsJSON() {}, cacheGet: (k) => mem[k] ?? null, cacheSet: (k, v) => { mem[k] = v; }, cachedImage: () => null, cacheImage: async () => null });
+const mem = {}, asked = [];
+c.setPlatform({ fetchText: async (u) => { asked.push(u); const f = Object.keys(files).find((k) => u.includes("/data/" + k)); return f ? { status: 200, body: JSON.stringify(files[f]) } : { status: 404, body: "" }; }, runInWebView: async () => null, loadSettingsJSON: async () => null, saveSettingsJSON() {}, cacheGet: (k) => mem[k] ?? null, cacheSet: (k, v) => { mem[k] = v; }, cachedImage: () => null, cacheImage: async () => null });
 let bad = 0; const eq = (n, a, b) => { const ok = a === b; if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${n}${ok ? "" : `：${a}，應該是 ${b}`}`); };
 const T = "https://image.tmdb.org/t/p/";
 eq("縮圖：東京教父", await c.posterLight("東京教父"), T + "w500/tokyo.jpg");
@@ -23,4 +24,11 @@ eq("黑白版不配原版", await c.serverMeta("哥吉拉-0.0 黑白版"), null)
 eq("海報對照表：沒有版本字樣的片名", await c.posterLight("老片", "2020-05-01"), T + "w342/old.jpg");
 eq("海報對照表：不同年不配", await c.serverPoster("老片", "2012-05-01"), "");
 eq("海報對照表：同一年兩張不同的放棄", await c.serverPoster("撞片", "2020-05-01"), "");
+// 查證過 TMDB 上沒有的歷年片（no）：海報空著，不用片名上網猜到同名的別部片
+asked.length = 0;
+eq("查證過沒有的片：清單空著", await c.posterLight("禮物", "2018-03-01"), "");
+eq("查證過沒有的片：電影頁也空著", (await c.moviePoster("禮物", undefined, undefined, "2018-03-01")) || "", "");
+eq("查證過沒有的片：沒有拿片名上網搜", asked.filter((u) => /%E7%A6%AE%E7%89%A9|禮物/.test(u)).length, 0);
+await c.posterLight("禮物", "2015-03-01");
+eq("同名、別的年份：照常上網找", asked.some((u) => /%E7%A6%AE%E7%89%A9|禮物/.test(u)), true);
 console.log(bad ? `${bad} 項不對` : "全部通過"); process.exit(bad ? 1 : 0);

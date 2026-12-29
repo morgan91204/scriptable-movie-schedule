@@ -3209,6 +3209,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       const serverSure = await yearPosterOf(title, yy);
       const sure = serverSure && /^\/[\w.-]+$/.test(serverSure) ? "https://image.tmdb.org/t/p/w342" + serverSure : yy ? "" : yearPosterSeen[nk];
       const fin = posterFinalGet(title, release);
+      if (!fin && !sure && r.poster && await yearBlank(title, release)) return { ...r, poster: "" };
       return fin ? { ...r, poster: fin } : sure ? { ...r, poster: sure, posterKind: "poster" } : r;
     });
   }
@@ -3678,6 +3679,11 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
     const io = release ? identOverNow[overKeyOf(title, release)] : null;
     return !!(io && /^tt\d+$/.test(io.id));
   };
+  var yearBlank = async (title, release) => {
+    if (!release || !/\d{4}/.test(release)) return false;
+    const yr = yearRatingsLatest || await Promise.race([loadYearRatings().catch(() => null), delay(1500).then(() => null)]);
+    return !!yr && !!(yr.ratings[yearRatingKey(title, release)] || {}).no;
+  };
   var yearPostersMem = null;
   async function yearPosterOf(title, yy) {
     title = filmTitle(title);
@@ -3803,7 +3809,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
       const fsL = await festStill(title);
       if (fsL) return fsL;
-      if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
+      if (adminKnown(title, release) || await yearBlank(title, release)) return me && me.p ? normImageUrl(me.p) : "";
       const cached = posterCached(nk, /^\d{4}$/.test(yyL) ? yyL : "", me && me.xa || 0);
       if (cached.url) return cached.url;
       const thumb = (me && me.p ? normImageUrl(me.p) : "") || cached.thumb;
@@ -3873,7 +3879,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       if (oiP && oiP.p && TMDB_PATH.test(oiP.p)) return "https://image.tmdb.org/t/p/w342" + oiP.p;
       const fsP = await festStill(title);
       if (fsP) return fsP;
-      if (adminKnown(title, release)) return me && me.p ? normImageUrl(me.p) : "";
+      if (adminKnown(title, release) || await yearBlank(title, release)) return me && me.p ? normImageUrl(me.p) : "";
       const cached = posterCached(nk, yy, me && me.xa || 0);
       if (cached.url) return cached.url;
       if (me && me.p) return normImageUrl(me.p);
@@ -9248,7 +9254,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.29-1236",
+    version: "2026.12.29-1726",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

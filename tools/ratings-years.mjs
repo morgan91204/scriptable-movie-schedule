@@ -10,7 +10,7 @@ import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 import { cleanIntro, cleanForeignIntro, creditsOf, creditFields, notePeople, introAny } from "./intro-text.mjs";
 import { rtSlugs } from "./wikidata.mjs";
-import { aliasFind, hintOf } from "./find-film.mjs";
+import { findFilm, hintOf } from "./find-film.mjs";
 import { loadKnown } from "./film-id.mjs";
 import { freshRating, freshRun, report, stripRating, tidy, tmdbGet, WEEK } from "./tmdb-fresh.mjs";
 
@@ -53,7 +53,7 @@ const TMDB_AT = process.env.TMDB_AT || "", tmSt = (TMDB_AT && read(TMDB_AT, {}))
 tmSt.at ||= {};
 for (const k of Object.keys(ratings)) if (!tmSt.at[k] && !(tmSt.x || {})[k]) tmSt.at[k] = ratings[k].a || 20780;
 const askedNow = (k) => { tmSt.at[k] = today; for (const f of ["t", "x"]) if (tmSt[f]) delete tmSt[f][k]; };
-const years = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8")).years;
+const { years, countries = [] } = JSON.parse(fs.readFileSync(new URL("../dist/boxoffice-years.json", import.meta.url), "utf8"));
 export const ratingKey = (name, release) => `${core.normTitle(name)}|${String(release || "").slice(0, 4)}`;
 
 // 這部片是不是已經認定過是哪一部（管理員認定、其他階段的資料流程認定）：見 tools/film-id.mjs。
@@ -63,6 +63,8 @@ const adminOf = (title, year) => known.identOf(title, year, ["admin"]);
 console.log(`已經認定過的片：管理員 ${known.sources.admin}、上映中 ${known.sources.meta}、即將上映 ${known.sources.upcoming}`);
 const todo = [];
 const dropped = []; // 這一輪發現配錯、丟掉重查的（鍵、上映年）
+const swapped = []; // 換成另一部、或清成空白的（鍵、上映年）：舊的簡介、演職員要一起換掉
+const BLANK = { x: 1, no: 1, gq: 1, mq: 1, yq: 1, o: 3, pq: 2, oq: 1, wk: 1, ax: 1 }; // no = 查證過 TMDB 上沒有這一部（tools/film-hint.json 的 no）：每一樣都不用再問，App 也不用片名猜
 const seen = new Set();
 for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
   for (const x of years[y]) {
@@ -81,10 +83,12 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
       continue;
     }
     // 人工查證過的（tools/film-hint.json）：還沒有紀錄、或跟名單上的不是同一部，照名單的編號查一次
-    const hint = hintOf(core, x.name, 0, relYear);
-    if (hint && hint.tm && !(old && old.tm === hint.tm)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old }); continue; }
+    const hint = hintOf(core, x.name, 0, relYear), base = { k, name: x.name, year: relYear, release: String(x.release || ""), country: countries[x.c] || "" };
+    if (hint && hint.no) { if (!(old && old.no)) { if (process.env.RATINGS_DRY) console.log([k, "blank", "", (old || {}).id || ""].join("\t")); ratings[k] = { a: today, ...BLANK }; delete miss[k]; swapped.push([k, y]); } continue; }
+    if (old && old.no) { delete ratings[k]; old = undefined; } // 從名單上拿掉了：重新找
+    if (hint && hint.tm && !(old && old.tm === hint.tm)) { todo.unshift({ ...base, redo: !!old }); continue; }
     // 還沒有這部片的編號（沒查過、對不到、TMDB 沒連到 IMDb），但別的階段已經認定過（上映中、即將上映時就知道是哪一部）：直接沿用，不用再搜尋
-    const kn = !(old && old.id) ? known.identOf(x.name, relYear, ["meta", "upcoming", "official"]) : null;
+    const kn = !(old && old.id) && !hint ? known.identOf(x.name, relYear, ["meta", "upcoming", "official"]) : null;
     if (kn && !(old && old.kn === kn.id)) { todo.unshift({ k, name: x.name, year: relYear, redo: !!old, ident: kn }); continue; }
     const fresh = Date.parse(x.release || "") > now - 180 * DAY; // 近半年上映的片分數還在變
     // 爆米花 90% 以上的才可能是「認證熱門」：這個標記是後來才開始記的（x = 1 表示查過），沒查過的補查一次
@@ -95,7 +99,7 @@ for (const y of Object.keys(years).sort().reverse()) { // 新的年份先查
     // 已經有編號的片（定期更新分數、補查認證熱門）：照原本的編號查，不用片名重猜——一部片只認定一次。
     // 以前每 14 天用片名重猜一次，同名的片會被猜成別部（《逃》2026 是管理員認定的 The Run，被猜回 2020 的 Run）
     const keep = old && /^tt\d+$/.test(old.id || "") ? { id: old.id, year: old.y || 0, ...(old.kn === old.id && old.ks ? { src: old.ks } : {}) } : null;
-    todo.push({ k, name: x.name, year: relYear, redo: !!old, ...(keep ? { ident: keep } : {}) });
+    todo.push({ ...base, redo: !!old, ...(keep ? { ident: keep } : {}) });
   }
 }
 // 沒查過的優先，重查的排後面
@@ -109,7 +113,6 @@ if (process.env.RATINGS_DRY) {
 }
 
 const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
-const same = (s) => core.normTitle(String(s || "")).replace(/臺/g, "台").replace(/祕/g, "秘").replace(/爲/g, "為");
 const tmdb = async (path) => {
   const r = await fetch("https://api.themoviedb.org/3" + path, { headers: { accept: "application/json", Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(25000) });
   if (!r.ok) throw new Error("TMDB " + r.status);
@@ -119,15 +122,11 @@ const tmdb = async (path) => {
 const tmScore = (x) => (x && Number(x.vote_count) > 0 && Number(x.vote_average) > 0 ? { m: Math.round(Number(x.vote_average) * 10) / 10, mn: Number(x.vote_count) } : {});
 /** 把 TMDB 編號和評分寫進紀錄（mq = 問過了） */
 const putTm = (rec, who) => { if (who.tm) rec.tm = who.tm; if (who.m) { rec.m = who.m; rec.mn = who.mn; } else { delete rec.m; delete rec.mn; } if (!who.old) rec.mq = 1; }; // who.old = 這次沒問到、沿用舊的：下面補問一次
-/** 用 TMDB 確認是哪一部片（跟 tools/meta.mjs 的 tmdbIdentify 同一套挑法）；找不到回傳 null */
-async function identify(title, releaseYear) {
+/** 用 TMDB 確認是哪一部片（tools/find-film.mjs 的 findFilm，跟上映中、海報同一套）；找不到、分不出來回傳 null */
+async function identify({ name, year: releaseYear, release, country }) {
+  let title = name;
   title = core.origTitle(title); // 黑白版照原版找
-  const tries = core.searchTitles(title);
-  const want = Array.from(new Set([same(title), ...tries.map(same)].filter(Boolean)));
   const yearOf = (x) => Number(String(x.release_date || "").slice(0, 4)) || 0;
-  const votes = (x) => Number(x.vote_count) || 0;
-  const byVotes = (list) => list.slice().sort((x, y) => votes(y) - votes(x))[0];
-  const pool = []; // 每種寫法搜尋結果的前 5 筆（片名沒有一字不差時，拿來做寬鬆比對）
   const detail = async (hit) => {
     const d = await tmdb(`/movie/${hit.id}?language=en-US&append_to_response=external_ids`);
     const id = /^tt\d+$/.test((d.external_ids || {}).imdb_id || "") ? d.external_ids.imdb_id : "";
@@ -138,29 +137,8 @@ async function identify(title, releaseYear) {
   };
   const hint = hintOf(core, title, 0, releaseYear);
   if (hint && hint.tm) return { ...(await detail({ id: hint.tm })), year: hint.y };
-  for (const q of Array.from(new Set([...tries, title].filter(Boolean)))) {
-    // 比台灣上映年還晚一年以上才推出的片不可能是這一部（多半是後來的同名片、翻拍），先拿掉：
-    // 《陽光姐妹淘》2018 在台灣上映的是韓國原版，不是 2021 的中國翻拍
-    const res = ((await tmdb(`/search/movie?language=zh-TW&query=${encodeURIComponent(q)}`)).results || []).filter((x) => !releaseYear || !yearOf(x) || yearOf(x) <= releaseYear + 1);
-    pool.push(...res.slice(0, 5));
-    const hits = res.filter((x) => want.indexOf(same(x.title)) >= 0 || want.indexOf(same(x.original_title)) >= 0);
-    if (!hits.length) continue;
-    const near = releaseYear ? hits.filter((x) => yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1) : [];
-    const famousOther = hits.some((x) => near.indexOf(x) < 0 && votes(x) >= 100);
-    const hit = near.length && (votes(byVotes(near)) >= 1 || !famousOther) ? byVotes(near) : byVotes(hits);
-    return detail(hit);
-  }
-  // 片名沒有一字不差的：改用寬鬆比對（全形半形、標點、TMDB 多標的集數、字序不同，見 core.looseSameFilm）。
-  // 一定要知道上映年、而且差一年以內；最有把握的那一筆才採用，兩筆一樣有把握就放棄（寧可對不到，不要對錯）
-  if (releaseYear) {
-    const seen = new Set();
-    const cands = pool.filter((x) => x && x.id && !seen.has(x.id) && seen.add(x.id) && yearOf(x) && Math.abs(yearOf(x) - releaseYear) <= 1)
-      .map((x) => ({ x, sc: Math.max(core.looseSameFilm(title, x.title), core.looseSameFilm(title, x.original_title)) }))
-      .filter((c) => c.sc > 0).sort((a, b) => b.sc - a.sc);
-    if (cands.length && !(cands[1] && cands[1].sc === cands[0].sc)) return detail(cands[0].x);
-  }
-  const al = await aliasFind(core, tmdb, title, pool, { year: releaseYear }); // 顯示的片名都對不上：比對別名、各國譯名
-  return al ? detail(al) : null;
+  const hit = await findFilm(core, tmdb, title, { release, year: releaseYear, country });
+  return hit ? detail(hit) : null;
 }
 
 /** 管理員認定的片：用 IMDb 編號問 TMDB 拿類別（TMDB 沒有這個編號也沒關係，評分照樣用編號查） */
@@ -184,10 +162,11 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
     if (Date.now() > STOP_AT) { stopped = "時間到"; return; }
     await new Promise((r) => setTimeout(r, GAP)); // 一部一部隔開，不要一下子打太多
     try {
-      const who = m.ident ? await byIdent(m.ident) : await identify(m.name, m.year);
-      if (!who) { miss[m.k] = today; delete ratings[m.k]; unknown++; done++; continue; }
+      const who = m.ident ? await byIdent(m.ident) : await identify(m);
+      if (!who) { miss[m.k] = today; if (ratings[m.k]) swapped.push([m.k, String(m.year)]); delete ratings[m.k]; unknown++; done++; continue; }
       // 照原本的編號更新、但這次 TMDB 沒回應：TMDB 編號、類別、TMDB 評分沿用原本的，不要因為一次讀不到就清掉
-      const was = ratings[m.k];
+      const was = ratings[m.k], other = was && (was.id ? was.id !== who.id : !!who.id || was.tm !== who.tm);
+      if (other || (!was && !who.id)) swapped.push([m.k, String(m.year)]); // 換成另一部（或第一次認出、但沒有 IMDb 編號，下面的補簡介不會處理）
       if (m.ident && !who.tm && was && was.id === who.id) { who.tm = was.tm || 0; if (!(who.g && who.g.length) && was.g) who.g = was.g; if (was.m) { who.m = was.m; who.mn = was.mn; } who.old = 1; }
       if (!who.id) {
         // TMDB 認得這部片、但沒有 IMDb 編號：記下 TMDB 編號（tm）和類別，沒有評分。App 看到這一筆就知道「查過、沒有評分」，不會再自己用片名去猜
@@ -224,6 +203,18 @@ if (stopped) console.log(`這一輪提早結束：${stopped}；剩下的下一�
 const INTRO_DIR = process.env.INTRO_DIR || "";
 const intros = {}; // 年 → { 片名鍵|年 : 簡介 }
 const introOf = (year) => (intros[year] ||= (INTRO_DIR ? read(`${INTRO_DIR}/intro-${year}.json`, {}) : {}));
+// 換成另一部的片：上一部的簡介、演職員先拿掉。有 IMDb 編號的下面會照新的編號補；沒有的（TMDB 沒連到 IMDb）這裡照 TMDB 編號補
+if (INTRO_DIR) for (const [k, y] of swapped) {
+  delete introOf(y)[k];
+  const rec = ratings[k];
+  if (!rec || rec.id || !rec.tm) continue;
+  try {
+    const key = k.split("|")[0], r = await freshRating(tmdbGet(TOKEN), { k, rec, intro: null, admin: false, force: true, origOf: (o, zh) => (o && o !== zh && core.normTitle(o) !== key ? o : "") });
+    if (r.how === "gone") continue;
+    ratings[k] = r.rec; notePeople(fs, r.cr);
+    if (Object.keys(r.intro).length) introOf(y)[k] = r.intro;
+  } catch (_) { /* 連線出錯：定期重查時會補 */ }
+}
 {
   // 類別（g）也是後來才加的：沒有 g、也沒問過（gq）的一起補，同一次 /find 的回應裡就有 genre_ids，不用多問
   const need = Object.keys(ratings).filter((k) => ratings[k].id && ((!ratings[k].y && !ratings[k].yq) || (INTRO_DIR && ratings[k].o !== 3) || (!ratings[k].g && !ratings[k].gq) || !ratings[k].mq));
