@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-1330
+// @movie-schedule-app 電影行程 v2026.12.30-1745
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -27,7 +27,7 @@ var DATA_FLOWS = [
 ];
 
 // src/event-name.ts
-var EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
+var EVENT_WORD = "(?:台詞應援場|海報特別場|粉絲特典場|海報場|特典場|特別場|特殊場|特映場|特別放映|粉絲場|應援場|加映場|限定場|優先場|搶先場|口碑場)";
 var EVENT_FEAST = "(?:聖誕|耶誕|跨年|元旦|新年)";
 var EVENT_NAME = "(?:" + EVENT_FEAST + "*" + EVENT_WORD + ")";
 var EVENT_EVE = "(?:" + EVENT_FEAST + "+(?:倒數|跑趴|派對)?場)";
@@ -3879,6 +3879,7 @@ var CHANGELOG = [
     id: "2026-12-30i",
     date: "2026/12/30",
     items: [
+      { kind: "better", text: "光點華山標「特殊場」的場次，現在歸在同一部電影裡，也算特別場" },
       { kind: "better", text: "「幫我挑一部」換了樣子：不再佔一整排，現正上映放在清單標題的右邊，待看清單和「現在可以看」放在清單上面" },
       { kind: "new", text: "新通知「有特別場時」：收藏和待看的電影排了海報場、特典場、應援場、跨年場這類特別場，會告訴你哪一種、哪一天、哪一間，點了直接看到那幾場。預設看你收藏的影城，也可以改成全台或幾個縣市" },
       { kind: "better", text: "通知設定選影城的地方重新設計：縣市照北、中、南、東部排成格子，不用再一直滑" },

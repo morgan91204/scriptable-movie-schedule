@@ -200,7 +200,10 @@ export function parseSpotHs(doc: Document): MultiDay {
       if (!titleCell) continue;
       const holder = titleCell.cloneNode(true) as Element;
       for (const br of Array.from(holder.querySelectorAll("br"))) br.replaceWith("\n");
-      const title = (holder.textContent || "").split("\n").map(clean).find(Boolean) || "";
+      const lines = (holder.textContent || "").split("\n").map(clean).filter(Boolean);
+      // 「(特殊場)」有時寫在片名的下一行（再下一行才是英文片名）
+      // 開頭的「金獅-」「金棕櫚-」是影展獎項，不是片名
+      const title = (lines[0] || "").replace(/^(?:金熊|金棕櫚|金獅)\s*[-－–]\s*/, "") + (/^[（(][^（()）]{1,8}場[)）]$/.test(lines[1] || "") ? ` ${lines[1]}` : "");
       const rtText = clean(cells[ti + 2]?.textContent);
       const subtitle = clean(cells[ti + 3]?.textContent);
       add(day, title, /^\d+$/.test(rtText) ? Number(rtText) : 0, hall + (subtitle ? `｜字幕 ${subtitle}` : ""), clean(cells[ti].textContent));
