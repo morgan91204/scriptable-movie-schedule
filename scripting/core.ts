@@ -404,7 +404,7 @@ export function lateHome<T extends LateMovie>(schedules: Record<string, T[]>): R
 /** 場次通的凌晨場放在哪天，各家不同（2026-12-25 逐場跟官網、開眼比過）：威秀放在前一晚（201 場全對），秀泰、新光放在實際日期。
  *  美麗華、國賓、in89、喜樂、中影、百老匯那時候沒有足夠的凌晨場可以判斷，先當成實際日期 */
 const TW_NIGHT = /^vscinemas-/;
-const twOwnDay = (id: string) => !TW_NIGHT.test(id);
+export const twOwnDay = (id: string) => !TW_NIGHT.test(id);
 /** 這部片（或這間影城）可以選的日期：今天以後的；半夜另外留昨晚還沒演的 */
 const aliveDay = (d: string, list: LateMovie[] | undefined): boolean => d >= todayTPE() || (d === lastNight() && lateTimes(list).some((t) => !showOver(d, t)));
 

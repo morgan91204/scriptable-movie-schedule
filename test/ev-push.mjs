@@ -18,6 +18,11 @@ const near = { days: { "vscinemas-a": { [T]: { movies: [mv("甲", ["海報場 �
 const far = { days: { "vscinemas-a": { [T]: { movies: [] }, [F]: { movies: [mv("甲", ["應援場", "10:00"])] } } } }, show = { cinemas: { "showtimes-a": { schedules: { [T]: [mv("甲", ["數位", "10:00"])] } } } }, off = { cinemas: { spot: { schedules: { "2026-12-29": [mv("甲", ["海報場", "9:00"])], [F]: [mv("海報場 甲乙", ["1 廳", "19:00"])] } } } };
 const seen = eventDays(core, { near, far, show, off }, T).flatMap(([id, d, l]) => l.flatMap((m) => eventKinds(core, id, d, m).map((k) => `${id} ${d} ${k}`))).sort();
 eq("官網為準、近期蓋過遠期、片名上寫的、過去的不算、新光沒有官網不算", seen, ["spot 2027-01-02 海報場", "vscinemas-a 2026-12-30 海報場", "vscinemas-a 2027-01-02 應援場"]);
+{
+  const n1 = mv("甲", ["跨年搶先場", "00:30"]);
+  const wrap = (d) => ({ [d]: { movies: [n1] } }), E31 = "2026-12-31", E1 = "2027-01-01";
+  eq("凌晨場只算前一晚：威秀場次通、官網、秀泰場次通、開眼", eventDays(core, { near: { days: { "vscinemas-a": wrap(E31), "showtimes-b": wrap(E1) } }, far: null, off: null, show: { cinemas: { "vscinemas-a": { schedules: { [E1]: [n1] } }, "at-a": { schedules: { [E31]: [n1] } } } } }, T).filter(([, , l]) => l.length).map(([id, d]) => `${id} ${d}`).sort(), ["at-a 2026-12-31", "showtimes-b 2026-12-31", "vscinemas-a 2026-12-31"]);
+}
 eq("今天已經開演的不算，凌晨場算", [eventKinds(core, "x", T, mv("甲", ["海報場", "10:00"]), "11:00"), eventKinds(core, "x", T, mv("甲", ["海報場", "10:00", "00:30"]), "11:00")], [[], ["海報場"]]);
 eq("少一份場次就不判斷", [evReady({ near, far, show }), evReady({ near, far: null, show }), evReady({ near, far, show: { cinemas: {} } })], [true, false, false]);
 
@@ -45,6 +50,7 @@ const P = (rows, had) => { const p = evPlan(rows, had, "2026-12-30"); return [p.
 eq("發過的加場不再發，只記到哪一天", P([R("海報場", "2027-01-05")], { 海報場: ["2027-01-01", 0] }), [[], { 海報場: ["2027-01-05", 0] }]);
 eq("第一次排進收藏影城：再發一次", P([R("海報場", "2027-01-05", true)], { 海報場: ["2027-01-01", 0] })[0], ["海報場"]);
 eq("都演完又排了新的：再發一次", P([R("海報場", "2027-01-05")], { 海報場: ["2026-12-29", 1] })[0], ["海報場"]);
+eq("日期往前改一天（凌晨場改列前一晚）：不重發", P([R("跨年場", "2026-12-31", true)], { 跨年場: ["2027-01-01", 1] })[0], []);
 eq("這一輪少讀到：留著，再出現不算新的", P([], { 海報場: ["2027-01-01", 0] }), [[], { 海報場: ["2027-01-01", 0] }]);
 
 // ── 推播伺服器 ──

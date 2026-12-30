@@ -7,7 +7,8 @@ export function eventDays(core, { near, far, show, off }, today) {
   for (const f of [far, near]) for (const [id, days] of Object.entries((f && f.days) || {})) for (const [d, day] of Object.entries(days || {})) (tw[id] ||= {})[d] = (day && day.movies) || []; // 近期檔比較新，蓋過遠期檔
   const chain = (show && show.cinemas) || {};
   for (const id of new Set([...Object.keys(tw), ...Object.keys(chain)])) {
-    const a = tw[id] || {}, b = (chain[id] && chain[id].schedules) || {};
+    // 凌晨場跟 App 一樣列在前一晚：官網那份（開眼的 at- 除外）和場次通大部分影城寫實際日期，先移過去，不然同一場會變成兩天、點通知還會開到沒有那一場的日子
+    const raw = (chain[id] && chain[id].schedules) || {}, a = core.twOwnDay(id) ? core.lateHome(tw[id] || {}) : tw[id] || {}, b = id.startsWith("at-") ? raw : core.lateHome(raw);
     for (const d of new Set([...Object.keys(a), ...Object.keys(b)])) {
       if (d < today) continue;
       const site = b[d] && b[d].length ? b[d] : null;
