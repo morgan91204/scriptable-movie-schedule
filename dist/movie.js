@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-1109
+// @movie-schedule-app 電影行程 v2026.12.30-1116
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -3863,9 +3863,10 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-30e",
+    id: "2026-12-30f",
     date: "2026/12/30",
     items: [
+      { kind: "better", text: "現正上映的「幫我挑一部」，在哪裡看可以複選，例如台北市和新北市一起找" },
       { kind: "new", text: "1 月的每月主題換成「阿嬤講的話」（2027/1/1 開始）：為片單上的 2 部台語、客語、原住民族語言或台灣手語片寫貼文，就拿到收音機徽章，什麼時候看的都算" },
       { kind: "better", text: "修正：打開電影頁後畫面閃一下或連閃好幾下、往下滑時被拉回最上面。網路慢、有資料讀不到的時候也不會再閃" },
       { kind: "better", text: "修正：片刻評分讀不到時一直停在「讀取中…」，現在會寫讀不到，可以按「再試一次」" },
