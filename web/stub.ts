@@ -849,10 +849,12 @@ function cover(c: C, im: HTMLImageElement, x: number, y: number, w: number, h: n
 }
 const MOON = "#10255f", MOON_T = "#eaf0ff";
 /** 海報票輸出成限時動態 9:16（1080×1920，單位 360×640）。上面留 52：IG 的頭像和名字蓋到 50（使用者實測的對齊線，2026-12-30）；
- *  下面留 36：留言列從 607 開始，也不會被留言泡泡蓋住 */
-const STORY = { w: 360, h: 640, top: 52, bot: 36, side: 20 };
-/** 海報票（徽章「第五場」）：整張海報不裁、不蓋漸層，撕線下面是這一場的資料；不印模擬那一句（使用者定的，2026-12-30）。
- *  資料越多海報越小、但永遠完整；票縮到 256 寬就不再縮（字會擠），改成票寬 268、海報四周留一圈票面。沒有海報就用放映機的光束 */
+ *  下面留 35：留言列從 607 開始，也不會被留言泡泡蓋住 */
+const STORY = { w: 360, h: 640, top: 52, bot: 35, side: 20, min: 276 };
+/** 海報票（徽章「第五場」）：整張海報不裁、盡量大，下面是抬頭、片名、場次、貼文（最多 SAY 行）或留白；底是同一張海報的模糊版
+ *  （使用者選的 B 版，2026-12-30：沒有撕線和缺口，不印模擬那一句）。字越多海報越小、但永遠完整；票縮到 min 寬就不再縮，
+ *  改成海報四周留一圈票面。沒有海報就用放映機的光束 */
+const SAY = 3, SAY_Z = 11.5, SAY_LH = 16.5;
 const poster: Draw = (c, sp, im) => {
   const max = STORY.h - STORY.top - STORY.bot;
   let r = posterAt(c, sp, im, STORY.w - STORY.side * 2);
@@ -860,7 +862,7 @@ const poster: Draw = (c, sp, im) => {
   return r;
 };
 const posterAt = (c: C, sp: StubSpec, im: Parameters<Draw>[2], P: number): ReturnType<Draw> => {
-  const W = P >= 256 ? P : 268, X = 16, IW = W - X * 2, dim = "#b9c8f5", T: TO = { col: MOON_T }, p = im && im[0];
+  const W = P >= STORY.min - 12 ? P : STORY.min, X = 16, IW = W - X * 2, dim = "#b9c8f5", T: TO = { col: MOON_T }, p = im && im[0];
   box(c, 0, 0, W, MAXH, MOON);
   const m = p ? (W - P) / 2 : 0, mt = Math.min(m, 16), IH = Math.round(mt + (p ? (P * p.height) / p.width : P * 1.4));
   if (p) cover(c, p, m, mt, P, IH - mt);
@@ -877,34 +879,42 @@ const posterAt = (c: C, sp: StubSpec, im: Parameters<Draw>[2], P: number): Retur
     const [ls, sz] = wrap(c, sp.title, Array.from(sp.title).length <= 4 ? 64 : 46, { w: 700 }, IW, 4), lh = sz * 1.24;
     ls.forEach((l, i) => tx(c, l, X, IH - 26 - (ls.length - 1 - i) * lh, sz, { w: 700, ...T }));
   }
-  // 撕線離海報一個缺口的半徑以上，兩端的半圓才不會咬到海報
-  const cy = IH + 12; line(c, 14, cy, W - 14, cy, "rgba(234,240,255,.5)", 1.5, DASH);
-  let y = cy + 14, b = top(c, HEAD, X, y, 11, { w: 700, ls: 1, col: dim });
-  if (sp.s) stars(c, W - X - (13 * 5 + 12), (y + b) / 2, 13, sp.s, MOON_T);
-  y = b;
-  if (p) y = para(c, sp.title, X, y + 13, 22, { w: 700, ...T }, IW, 2, 1.26);
-  if (sp.say) { const [ls, z] = wrap(c, `「${sp.say}」`, 13, {}, IW, 2), a = ink(c, "國", z).a; y += 11; ls.forEach((l, i) => tx(c, l, X - (i ? 0 : z * 0.52), y + a + i * z * 1.45, z, T)); y += a + (ls.length - 1) * z * 1.45; }
-  // 日期、時間、影廳、座位：先縮字擠成一列，真的放不下才分兩列
-  const vw = (k: string, v: string, z: number) => Math.max(widthOf(c, v, z, { w: 700 }), widthOf(c, k, 11, { ls: 1 }));
-  const one = ([["日期", `${sp.date} ${wk(sp)}`], ["時間", sp.time]] as [string, string][]).filter((x) => x[1]), two = ([["影廳", hallTxt(sp)], ["座位", seatTxt(sp, "")]] as [string, string][]).filter((x) => x[1]);
-  const all = [...one, ...two], sum = (z: number) => all.reduce((n, [k, v]) => n + vw(k, v, z), 0);
-  y += 15;
-  const z = [15, 14, 13, 12].find((q) => sum(q) + (all.length - 1) * 10 <= IW);
-  if (z) {
-    const gap = Math.min(20, (IW - sum(z)) / Math.max(1, all.length - 1)); let x = X;
-    y = cells(c, y, all.map(([k, v]) => { const q: Cell = { x, l: k, v: [[v, z, { w: 700, ...T }]] }; x += vw(k, v, z) + gap; return q; }), dim);
-  } else {
-    // 兩列的第二欄對齊同一條線
-    const x2 = X + Math.max(vw(...one[0], 14), two.length > 1 ? Math.min(IW * 0.6, vw(...two[0], 14)) : 0) + 20;
-    const row = (l: [string, string][], yy: number) => cells(c, yy, l.map(([k, v], i) => ({ x: i ? x2 : X, l: k, v: [[v, 14, { w: 700, ...T }]] as Seg[], max: i ? W - X - x2 : l.length > 1 ? x2 - X - 12 : IW })), dim);
-    y = row(one, y); if (two.length) y = row(two, y + 12);
-  }
-  // 影城和版本：放得下就同一行
-  const pw = widthOf(c, sp.place, 12.5, { w: 600 }) + 10;
-  if (sp.ver && pw + widthOf(c, sp.ver, 11.5) <= IW) { const q = y + 13 + ink(c, sp.place, 12.5, { w: 600 }).a; tx(c, sp.place, X, q, 12.5, { w: 600, ...T }); tx(c, sp.ver, X + pw, q, 11.5, { col: dim }); y = q + ink(c, sp.place, 12.5, { w: 600 }).d; }
-  else { y = para(c, sp.place, X, y + 13, 12.5, { w: 600, ...T }, IW, 2); if (sp.ver) y = para(c, sp.ver, X, y + 7, 11.5, { col: dim }, IW, 2); }
-  return [W, y + 16, { y: cy }];
+  let y = IH + 11, b = top(c, HEAD, X, y, 9.5, { w: 700, ls: 1, col: dim });
+  if (sp.s) stars(c, W - X - (12 * 5 + 12), (y + b) / 2, 12, sp.s, MOON_T);
+  y = p ? para(c, sp.title, X, b + 8, 16.5, { w: 700, ...T }, IW, 2, 1.26) : b;
+  // 場次：一行放得下就一行（版本有位子才印），放不下分兩行
+  const when = [sp.date, wk(sp), sp.time].filter(Boolean).join(" "), seat = [hallTxt(sp), seatTxt(sp, "")].filter(Boolean).join(" ");
+  const dot = (l: string[]) => l.filter(Boolean).join("・"), fits = (l: string, z: number) => widthOf(c, l, z) <= IW;
+  const one = [dot([when, sp.place, seat, sp.ver]), dot([when, sp.place, seat])], hit = one.flatMap((l) => [10.5, 10].map((z) => [l, z] as [string, number])).find(([l, z]) => fits(l, z));
+  if (hit) y = top(c, hit[0], X, y + 7, hit[1], { col: dim });
+  else { y = top(c, dot([when, seat]), X, y + 7, 10.5, { col: dim, max: IW }); y = top(c, fits(dot([sp.place, sp.ver]), 10.5) ? dot([sp.place, sp.ver]) : sp.place, X, y + 5, 10.5, { col: dim, max: IW }); }
+  if (sp.say) {
+    const ls = clip(c, sp.say, SAY_Z, IW, SAY), a = ink(c, "國", SAY_Z).a;
+    ls.forEach((l, i) => tx(c, l, X, y + 8 + a + i * SAY_LH, SAY_Z, T));
+    y += 8 + a + (ls.length - 1) * SAY_LH;
+  } else if (sp.room) y += 6 + SAY * SAY_LH;
+  return [W, y + 12, {}];
 };
+/** 照寬度換行、最多 n 行，放不下的收成「…」（不縮字） */
+function clip(c: C, s: string, z: number, maxW: number, n: number): string[] {
+  const t = Array.from(s.replace(/\s+/g, " ").trim());
+  for (let k = t.length; k > 0; k--) {
+    const r = breakLines(c, k === t.length ? t.join("") : t.slice(0, k).join("").replace(/[\s，、。；：,.;:]+$/u, "") + "…", z, {}, maxW, n);
+    if (r) return r.ls;
+  }
+  return [];
+}
+/** 海報票的底：同一張海報縮到很小再一倍一倍放大就是模糊的（Safari 的畫布沒有 filter），蓋一層深藍讓票浮出來 */
+function backdrop(o: C, W: number, H: number, p: Img) {
+  o.fillStyle = "#0a1537"; o.fillRect(0, 0, W, H);
+  if (!p) return;
+  let w = 18, h = 32, cur = document.createElement("canvas"); cur.width = w; cur.height = h;
+  const c0 = cur.getContext("2d"); if (!c0) return;
+  cover(c0, p, 0, 0, w, h);
+  while (w * 2 < W) { const nx = document.createElement("canvas"); nx.width = w *= 2; nx.height = h *= 2; const n = nx.getContext("2d"); if (!n) return; n.imageSmoothingEnabled = true; n.imageSmoothingQuality = "high"; n.drawImage(cur, 0, 0, w, h); cur = nx; }
+  o.imageSmoothingEnabled = true; o.imageSmoothingQuality = "high"; o.drawImage(cur, 0, 0, W, H);
+  const g = o.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(10,21,55,.6)"); g.addColorStop(1, "rgba(10,21,55,.82)"); o.fillStyle = g; o.fillRect(0, 0, W, H);
+}
 /** 典藏款（會員）：黑卡、燙金字，右上角一圈圈的金線。不屬於任何影城 */
 const gold: Draw = (c, sp) => {
   const W = 330, X = 28, IW = W - X * 2, D = "#cfae74", T: TO = { w: 700, col: "#fff3d6" }, X2 = X + IW * 0.56, none = !sp.time && !sp.hall && !sp.no;
@@ -966,7 +976,7 @@ const DRAW: Record<string, Draw> = { gold, poster, duo, halar, plain, eslite, am
 
 /** 畫一張紀念票：先畫在暫存畫布上量出大小，再放到有留白和陰影的底圖上 */
 export async function stubCard(sp: StubSpec, font: (text: string) => Promise<void>, load?: (url: string) => Promise<Img>, withImg = true): Promise<Blob | null> {
-  await font(JSON.stringify(sp) + STUB_NOTE + "片刻觀影紀念票放映時間日期地點座位版本分級廳排號樓場次別級數券種寫過的第部片前五連雙票模擬根僅供紀念不能用於入兌換或作為購證明星期大直副・：（）—…週座位影廳場排放映日期保普遍保護輔限制MOVIETIMEMEMORIALTICKET");
+  await font(JSON.stringify(sp) + STUB_NOTE + "片刻觀影紀念票放映時間日期地點座位版本分級廳排號樓場次別級數券種寫過的第部片前五連雙票模擬根僅供紀念不能用於入兌換或作為購證明星期大直副・：（）—…週座位影廳場排放映日期保普遍保護輔限制…MOVIETIMEMEMORIALTICKET");
   const tmp = document.createElement("canvas"); tmp.width = 660 * S; tmp.height = MAXH * S;
   const c = tmp.getContext("2d"); if (!c) return null;
   c.scale(S, S);
@@ -986,7 +996,7 @@ export async function stubCard(sp: StubSpec, font: (text: string) => Promise<voi
   const story = sp.kind === "poster", cv = document.createElement("canvas"); cv.width = story ? STORY.w * S : W + PAD * 2 * S; cv.height = story ? STORY.h * S : H + PAD * 2 * S;
   const ox = Math.round((cv.width - W) / 2), oy = story ? Math.round(STORY.top * S + Math.max(0, (STORY.h - STORY.top - STORY.bot) * S - H) / 2) : PAD * S;
   const o = cv.getContext("2d"); if (!o) return null;
-  o.fillStyle = "#e9e9ee"; o.fillRect(0, 0, cv.width, cv.height);
-  o.save(); o.shadowColor = "rgba(0,0,0,.22)"; o.shadowBlur = 12 * S; o.shadowOffsetY = 2 * S; o.drawImage(sh, ox, oy); o.restore();
+  if (story) backdrop(o, cv.width, cv.height, im[0] || null); else { o.fillStyle = "#e9e9ee"; o.fillRect(0, 0, cv.width, cv.height); }
+  o.save(); o.shadowColor = story ? "rgba(0,0,0,.45)" : "rgba(0,0,0,.22)"; o.shadowBlur = 12 * S; o.shadowOffsetY = 2 * S; o.drawImage(sh, ox, oy); o.restore();
   try { return await new Promise<Blob | null>((res) => cv.toBlob((b) => res(b), "image/png")); } catch (_) { return withImg && im.length ? stubCard(sp, font, load, false) : null; } // 海報讓畫布不能匯出：不放海報再畫一次
 }

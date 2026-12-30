@@ -34,7 +34,7 @@ const DATE_OPEN = "try{this.showPicker()}catch(e){}";
 const DATE_KEY = "if(event.key==='Enter'||event.key===' '){event.preventDefault();try{this.showPicker()}catch(e){}}";
 import type { TwMovie, TwMovieCinema, Format, LatLng, Hit } from "./core";
 
-import { firstLine, stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
+import { stubStyleOf, stubHasOwn, STUB_PLAIN, STUB_PAPER, STUB_DIR, STUB_COLORS, STUB_NOTE_MAX, type StubSpec } from "./stub";
 import { AGES, PICK_FIRST, PICK_MOODS, PICK_PLACES, PICK_TIMES, pickFilter, pickLoad, pickRelax, pickSay, pickWhere, placesOf, shuffled, streamCount, streamFail, streamWhy, type PickFilm, type PickSet, type PickWant } from "./pick";
 import { NOW_MOODS, nowFilms, nowHits, nowMoods, nowOf, nowSkip, type NowFilm, type NowGroup } from "./pick-now";
 import { BADGES, BADGE_RULE, MONTH_RULE, THEMES, badgeDark, badgeOf, badgePic, badgeSq, isNight, badgeSvg, monthBadge, ownBadge, themeOf } from "./badge";
@@ -12964,16 +12964,19 @@ class App {
       </Chips></div>
     );
   }
-  /** 海報票要多印的：海報、自己的分數和貼文第一句（有雷的不印） */
-  async posterTicket(title: string): Promise<Partial<StubSpec>> {
+  stubSay: "post" | "blank" | "none" = "post"; // 海報票下面：帶自己的貼文（沒有貼文就當留白）／留白到限時動態自己寫／不寫字
+  stubNote = { title: "", id: 0 }; // 帶哪一則貼文（沒選過就是最新的一則）
+  /** 海報票要多印的：海報、自己的分數、貼文；另外回傳可以換的貼文（有雷的、有防雷段落的不列） */
+  async posterTicket(title: string): Promise<{ sp: Partial<StubSpec>; posts: ReviewNote[]; at: number }> {
     await dataReady();
     const k = dataKey(title), e = (await this.myEntry(k).catch(() => null)) || null;
     const [poster, notes] = await Promise.all([
       Promise.race([this.topPoster(e || ({ k, title } as DiaryEntry)).catch(() => ""), sleep(15000).then(() => "")]),
       loadNotes(title).catch(() => null),
     ]);
-    const n = notes ? notes.notes.filter((x) => x.mine && !x.r && !x.del && !x.sp && x.x).sort((a, b) => b.at - a.at)[0] : null;
-    return { kind: "poster", poster, s: e ? e.s : 0, say: n ? firstLine(n.x, notePlain) : "" };
+    const posts = notes ? (notes.notes as ReviewNote[]).filter((x) => x.mine && !x.r && !x.del && !x.sp && x.x && !/>!.+?!</s.test(x.x)).sort((a, b) => b.at - a.at).slice(0, 8) : [];
+    const n = posts.find((x) => this.stubNote.title === title && x.id === this.stubNote.id) || posts[0], say = n && this.stubSay === "post" ? notePlain(n.x) : "";
+    return { sp: { kind: "poster", poster, s: e ? e.s : 0, say, room: !say && this.stubSay !== "none" }, posts, at: n ? n.id : 0 };
   }
   async myName(): Promise<string> {
     const me = this.meNow();
@@ -13201,7 +13204,8 @@ class App {
     const at = Math.min(this.stubAt, specs.length - 1);
     // 每一張都先畫好：按下去才畫的話，瀏覽器會覺得已經不是點擊當下，不讓跳分享選單
     this.makeBegin("產生紀念票");
-    if (this.stubPick === "poster") { const p = await this.posterTicket(x.title); specs = specs.map((sp) => ({ ...sp, ...p })); }
+    const pt = this.stubPick === "poster" ? await this.posterTicket(x.title) : null, posts = pt ? pt.posts : [], say = this.stubSay === "post" && !posts.length ? "blank" : this.stubSay;
+    if (pt) specs = specs.map((sp) => ({ ...sp, ...pt.sp }));
     const urls: string[] = sheet.stubImage ? await this.makeAll(specs.map((sp) => sheet.stubImage(sp).catch(() => "") as Promise<string>), "畫紀念票", 1) : [];
     this.makeEnd();
     const url = urls[at] || "", many = specs.length > 1;
@@ -13224,6 +13228,7 @@ class App {
           {mem ? <Chip label="典藏款" muted={this.stubPick !== "gold"} onTap={() => { this.stubPick = "gold"; }} /> : null}
         </Chips> : null}
         {many ? <Chips>{specs.map((sp, i) => <Chip label={seatName(sp)} muted={i !== at} onTap={() => { this.stubAt = i; }} />)}</Chips> : null}
+        {pt ? <Seg active={say} items={[...(posts.length ? [{ id: "post", label: "帶我的貼文" }] : []), { id: "blank", label: "留白" }, { id: "none", label: "不寫字" }]} onPick={(id) => { this.stubSay = id as App["stubSay"]; }} /> : null}
         {url ? <div class="stub-pv"><img src={url} alt={`《${x.title}》的觀影紀念票（模擬票根）${many ? "，" + seatName(specs[at]) : ""}`} /></div> : <Note kind="warn" text="這台裝置沒辦法產生圖片，請換個瀏覽器再試。" />}
         {x.edit ? (
           <Section title="票面上的場次" hint="選填，只用來畫這張票，不會存進觀影紀錄。">
@@ -13244,7 +13249,12 @@ class App {
             </div>
           </Section>
         ) : null}
-        <p class="hint">模擬票根，僅供收藏：不能代替正式票券，也不能用於入場、兌換或作為購票證明。圖片在這台裝置上產生，不會上傳。</p>
+        {pt && say === "post" && posts.length > 1 ? (
+          <Section title="換一則貼文">
+            {posts.map((n) => <Item title={notePlain(n.x)} subtitle={mdY(new Date(n.at + 8 * 3600e3).toISOString().slice(0, 10))} check={n.id === pt.at} accent={n.id === pt.at} chevron={false} onTap={() => { this.stubNote = { title: x.title, id: n.id }; }} />)}
+          </Section>
+        ) : null}
+        <p class="hint">{pt && say === "blank" ? "留白的地方，發限時動態時可以自己寫字上去。" : ""}模擬票根，僅供收藏：不能代替正式票券，也不能用於入場、兌換或作為購票證明。圖片在這台裝置上產生，不會上傳。</p>
         {url ? <Button label={canShare ? (many ? "儲存或分享這一張" : "儲存或分享") : (many ? "下載這一張" : "下載圖片")} onTap={() => send(false)} /> : null}
         {url && many ? <Button label={`全部 ${specs.length} 張一起${canShare ? "儲存或分享" : "下載"}`} kind="secondary" onTap={() => send(true)} /> : null}
         <Section>

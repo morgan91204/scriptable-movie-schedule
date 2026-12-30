@@ -12,21 +12,13 @@ export interface StubSpec extends StubStyle {
   title: string; en: string; ver: string; rating: string;
   /** 2026/12/12 */ date: string; /** 六 */ wd: string; /** 22:50 */ time: string;
   place: string; /** 7廳（沒填是空的） */ hall: string; row: string; no: string;
-  /** 海報票（kind: poster，徽章「第五場」）：海報、分數（滿分 10，0 = 不畫）、貼文的第一句 */
+  /** 海報票（kind: poster，徽章「第五場」）：海報、分數（滿分 10，0 = 不畫）、要印的貼文（沒有就不印）；room = 沒有貼文時留幾行空白，給人到限時動態自己寫 */
   /** 只要票本身：不留底色和陰影（會員導覽用） */ bare?: boolean;
-  poster?: string; s?: number; say?: string;
+  poster?: string; s?: number; say?: string; room?: boolean;
   /** 雙片票（kind: duo，每月限定）：主題名稱、幾年幾月、底色、圖案（src/badge.ts 的 THEMES）；兩部片的海報、日期放 five；who = 暱稱 */
   mon?: { name: string; y: string; m: number; c: string; p: string };
   five?: { title: string; poster: string; day: string }[]; who?: string;
 }
-/** 貼文的第一句（印在海報票上）：有防雷段落的整則不印；太長的由畫圖那邊收 */
-export const firstLine = (raw: string, plain: (x: string) => string): string => {
-  if (/>!.+?!</s.test(raw)) return "";
-  const one = plain(String(raw || "").split("\n").find((l) => l.trim()) || "");
-  const m = /^.{4,}?[。！？!?]/.exec(one);
-  return (m ? m[0] : one).replace(/。$/, "").trim();
-}
-
 /** 國賓各分店的票色（使用者從票根照片整理的近似值） */
 const AMB: [RegExp, string][] = [
   [/長春/, "#71BBE5"], [/新莊|晶冠/, "#D7B678"], [/林口/, "#998EB4"], [/淡水/, "#CE7C8F"], [/八德|廣豐/, "#AEC463"],
