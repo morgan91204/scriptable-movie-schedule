@@ -187,6 +187,8 @@ function schemaAll(sql) {
     sql.exec("DELETE FROM activity WHERE kind IN ('post', 'tag') AND EXISTS (SELECT 1 FROM entries e WHERE e.uid = activity.actor AND e.k = activity.k AND e.priv = 1)");
   }
   sql.exec("CREATE TABLE IF NOT EXISTS activity_seen (\"to\" TEXT PRIMARY KEY, at INTEGER NOT NULL)");
+  // dev = 上次在「有開通知的裝置」打開通知頁的時間：推播紀錄存在各台裝置上，別台看過的這台也算看過。沒開通知的裝置看不到那些推播，不算
+  if (!sql.exec("SELECT 1 FROM pragma_table_info('activity_seen') WHERE name = 'dev'").toArray().length) sql.exec("ALTER TABLE activity_seen ADD COLUMN dev INTEGER NOT NULL DEFAULT 0");
   sql.exec("CREATE TABLE IF NOT EXISTS feed_seen (uid TEXT PRIMARY KEY, at INTEGER NOT NULL, prev INTEGER NOT NULL DEFAULT 0)"); // 社群「為你推薦」：這次、上次打開的時間（分出新內容和看過的）
   // 動態上對「只有分數、沒發文」的紀錄按的讚（有貼文的讚就是那則貼文的推，存在評分伺服器）。uid = 那筆紀錄是誰的、by = 誰按的
   sql.exec("CREATE TABLE IF NOT EXISTS entry_likes (uid TEXT NOT NULL, k TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, k, by))");
@@ -1937,7 +1939,8 @@ export async function social(hub, path, b) {
     const r = monthAdmin(sql, b);
     return json(r.error ? r : { ...r, plan: MONTHS, weeks: WEEKS }, r.error ? 400 : 200);
   }
-  if (op === "me") return json({ ok: true, ...((n) => (n ? { meets: n } : {}))(meetCount(sql, uid)), unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0 }).at).c, ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...bgsOut(sql, me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem, ...(me.mh ? { mh: 1 } : {}) } : {}) } : null, counts: counts(sql, uid, false) });
+  const seenOf = () => one(sql, 'SELECT at, dev FROM activity_seen WHERE "to" = ?', uid.slice(0, 40)) || { at: 0, dev: 0 };
+  if (op === "me") return json({ ok: true, ...((n) => (n ? { meets: n } : {}))(meetCount(sql, uid)), ...((s) => ({ unread: one(sql, 'SELECT COUNT(*) AS c FROM activity WHERE "to" = ? AND at > ?', uid.slice(0, 40), s.at).c, ...(s.dev ? { dev: s.dev } : {}) }))(seenOf()), ...(isAdmin ? { admin: true } : {}), user: me ? { ...userOut(me), bio: me.bio || "", code: codeOf(sql, me), ...linksOut(me), ...bgsOut(sql, me), pub: !!me.pub, hidden: !!me.hidden, canRename: Date.now() - me.named > RENAME_EVERY, inv: inviteN(sql, uid), ...(me.mem ? { mem: me.mem, ...(me.mh ? { mh: 1 } : {}) } : {}) } : null, counts: counts(sql, uid, false) });
   if (op === "invite") {
     if (!me) return json({ error: "need name" }, 409); // 還沒取暱稱：朋友不知道是誰邀請的，先去取
     const list = all(sql, "SELECT u.*, i.at AS iat FROM invites i JOIN users u ON u.uid = i.uid WHERE i.by = ? AND i.uid != '' ORDER BY i.at", uid);
@@ -1947,7 +1950,7 @@ export async function social(hub, path, b) {
   if (op === "activity") {
     // 通知頁：最近的 150 筆，整理成一列一列（同一則的推合成一列、噓只算人數）。打開就算看過
     const to = uid.slice(0, 40);
-    const seen = (one(sql, 'SELECT at FROM activity_seen WHERE "to" = ?', to) || { at: 0 }).at;
+    const was = seenOf(), seen = was.at;
     const rows = all(sql, 'SELECT * FROM activity WHERE "to" = ? ORDER BY at DESC LIMIT 150', to);
     const who = {};
     const spx = (r) => (r.sp ? { x: SPOIL, px: r.kind === "reply" ? r.px : "", sp: 1 } : { x: r.x, px: r.px }); // 有雷的不露出內容（回覆的 px 是我自己那一則，照放）
@@ -1995,8 +1998,9 @@ export async function social(hub, path, b) {
         items.push({ id: r.id, kind: "follow", at: r.at, who: [a].filter(Boolean), n: 1, ...(iFollow.has(r.actor) ? { back: 1 } : {}), ...(mine && mine.at < r.at ? { returned: 1 } : {}), ...(r.at > seen ? { fresh: 1 } : {}) });
       }
     }
-    sql.exec('INSERT INTO activity_seen ("to", at) VALUES (?, ?) ON CONFLICT("to") DO UPDATE SET at = excluded.at', to, Date.now());
-    return json({ ok: true, list: items.slice(0, 80) });
+    const now = Date.now();
+    sql.exec('INSERT INTO activity_seen ("to", at, dev) VALUES (?, ?, ?) ON CONFLICT("to") DO UPDATE SET at = excluded.at, dev = MAX(dev, excluded.dev)', to, now, b.dev === true ? now : 0);
+    return json({ ok: true, list: items.slice(0, 80), ...(was.dev ? { dev: was.dev } : {}) });
   }
   if (op === "mine") {
     // one = 只要某一部片的那一筆（片單超過 100 筆時，App 照片名鍵補讀較早的片）：只讀自己的一列，回應帶 one 讓 App 分得出伺服器認得這個參數

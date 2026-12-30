@@ -780,7 +780,7 @@ class App {
       try { const ls = (globalThis as any).localStorage; if (ls.getItem("ms:lsfull")) { ls.removeItem("ms:lsfull"); useFullPing(plat); } } catch (_) {}
     }
     if (this.settings.noticeSeen === undefined) { this.settings.noticeSeen = Date.now(); saveSettings(this.settings); } // 第一次有鈴鐺：之前收過的都當看過
-    const peek = () => { if (signedIn()) social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); this.peekTodo().catch(() => undefined); }, () => undefined); else { this.setUnread(0); this.peekTodo().catch(() => undefined); } this.peekLog().catch(() => undefined); };
+    const peek = () => { if (signedIn()) social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number; dev?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); this.seenElsewhere(d.dev); this.peekTodo().catch(() => undefined); }, () => undefined); else { this.setUnread(0); this.peekTodo().catch(() => undefined); } this.peekLog().catch(() => undefined); };
     peek();
     if (IS_WEB) this.homeExtras().catch(() => undefined);
     // 從背景切回來：再看一次有沒有新通知（頁籤紅點、主畫面圖示上的數字），最多半分鐘一次
@@ -2423,7 +2423,7 @@ class App {
       );
     if (!this.meMem || Date.now() - this.meMem.at > 60e3) {
       // 最多等 0.9 秒，不拖慢設定頁；等不到先顯示「讀取中」，下次重畫就有了
-      const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); return d.admin ? this.loadAdminTodo().then(() => undefined, () => undefined) : undefined; }, () => undefined); // 管理員：順便讀還有幾件沒處理
+      const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number; dev?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); this.setUnread(d.unread || 0); this.seenElsewhere(d.dev); return d.admin ? this.loadAdminTodo().then(() => undefined, () => undefined) : undefined; }, () => undefined); // 管理員：順便讀還有幾件沒處理
       await Promise.race([job, sleep(this.meLastNow() ? 0 : 900)]); // 有上一次存的就先畫那份，不等
       this.late.push(job); // 還沒讀完的話，讀好之後補畫一次
     }
@@ -6005,6 +6005,12 @@ class App {
     this.devUnread = list.filter((e) => e.at > seen && !(inn && SOCIAL_TAG.test(e.tag))).length;
     this.paintBell();
   }
+  /** 同一個帳號在別台裝置看過通知頁了（at = 那時候的時間）：這台在那之前收到的推播也算看過 */
+  seenElsewhere(at?: number): void {
+    if (!at || at <= (this.settings.noticeSeen || 0)) return;
+    this.settings.noticeSeen = at; saveSettings(this.settings);
+    this.peekLog().catch(() => undefined);
+  }
   /** 未讀數變了：畫面上的鈴鐺、首頁頁籤的紅點、主畫面圖示上的數字一起更新（不重畫整頁） */
   paintBell(): void {
     if (!IS_WEB) return;
@@ -6022,10 +6028,12 @@ class App {
     return <button class="bell" aria-label={n ? `通知，${n} 則未讀` : "通知"} onTap={() => this.openNotice()}>{BELL}<b class={"bell-n" + (n ? "" : " off")}>{n > 99 ? "99+" : String(n)}</b></button>;
   }
   noticeFrom = 0; // 這次打開通知頁之前，上次看到哪裡（比它新的推播標成「新的」）
+  noticeSync = false; // 這次打開通知頁，問過別台看到哪裡了沒（頁面重畫時不再問：那時候伺服器記的已經是這一次）
   noticeFresh: string[] = []; // 這次打開通知頁時還沒看過的社群通知（頁面重畫時伺服器已經當成看過了，自己記著）
   openNotice(): void {
     this.noticeFrom = this.settings.noticeSeen || 0;
     this.noticeFresh = [];
+    this.noticeSync = false;
     this.go(() => this.noticeView(), "讀取通知…");
   }
   /** 搜尋片友：另外開一頁（社群頁右上角的放大鏡、個人頁的加好友鈕） */
@@ -6693,7 +6701,7 @@ class App {
     const seg = <div class="feed-seg"><Seg active={this.feedTab} items={[{ id: "rec", label: "為你推薦" }, { id: "fol", label: "追蹤中" }, ...(segMe ? [{ id: "me", label: "我" }] : [])]} onPick={(id: string) => { this.feedTab = id === "fol" ? "fol" : id === "me" ? "me" : "rec"; this.feedOpen = []; this.fcEntry = null; if (id === "me") { this.diaryMem = null; this.diaryUndated = false; } }} /></div>;
     // 右上角：搜尋片友＋自己的頭像（點了進我的片單）。還沒讀過自己的資料就讀一次（最多等 0.9 秒，讀好再補畫）
     if (!segMe && !this.meNow()) {
-      const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); }, () => undefined);
+      const job = social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number; dev?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; this.meKeep(d.user, d.admin); }, () => undefined);
       await Promise.race([job, sleep(900)]); this.late.push(job);
     }
     const head = { left: <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button>, right: <><button class="bell" aria-label="搜尋片友" onTap={() => this.openPeople()}>{MAG}</button></> };
@@ -8074,7 +8082,11 @@ class App {
     const sy = this.sync(), p = this.push(), inn = !!(sy && sy.on());
     if (p) { if (this.pushJob) await Promise.race([this.pushJob, sleep(1500)]); this.pushSt = await p.refresh().catch(() => ""); }
     let acts: Activity[] = [], failed = "";
-    if (inn) { try { acts = (await social<{ list: Activity[] }>("activity")).list || []; this.unread = 0; if (this.meMem) this.meMem.data = { ...this.meMem.data, unread: 0 } as any; } catch (e) { failed = String((e as Error)?.message || e); } }
+    if (inn) { try {
+      const r = await social<{ list: Activity[]; dev?: number }>("activity", { dev: this.pushSt === "on" });
+      acts = r.list || []; this.unread = 0;
+      if (!this.noticeSync) { this.noticeSync = true; this.noticeFrom = Math.max(this.noticeFrom, r.dev || 0); }
+      if (this.meMem) this.meMem.data = { ...this.meMem.data, unread: 0 } as any; } catch (e) { failed = String((e as Error)?.message || e); } }
     const actKey = (a: Activity) => `${a.kind}:${a.at}`;
     for (const a of acts) if (a.fresh && this.noticeFresh.indexOf(actKey(a)) < 0) this.noticeFresh.push(actKey(a));
     type Log = { at: number; title: string; body: string; tag: string; url: string };
@@ -9356,7 +9368,7 @@ class App {
       const r = await sy.qrPeek(code);
       const ok = r && r.ok && Array.isArray(r.opts);
       this.qrP = { code, st: ok ? "ask" : "bad", dev: ok ? String(r.dev || "電腦") : "", opts: ok ? r.opts.map(Number) : [], pick: 0, err: ok ? "" : r && r.error && r.error !== "not signed in" ? r.error : r ? "登入已經失效，請重新登入再掃一次" : "連不上網路，請再試一次" };
-      if (ok && !(this.meMem && this.meMem.data.user)) await Promise.race([social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; }, () => undefined), sleep(1500)]);
+      if (ok && !(this.meMem && this.meMem.data.user)) await Promise.race([social<{ user: Profile | null; counts: SocialCounts; admin?: boolean; unread?: number; dev?: number }>("me").then((d) => { this.meMem = { at: Date.now(), data: d }; }, () => undefined), sleep(1500)]);
     }
     const p = this.qrP;
     if (p.st === "bad") return page(
