@@ -15,6 +15,8 @@ const TYPE = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/w
 const setting = async (p) => { await tab(p, "個人頁"); await p.locator("[aria-label=設定],.bar button").last().click(); await settle(p, 900); };
 const sub = (t) => async (p) => { await tab(p, "電影"); await p.getByText(t, { exact: true }).first().click(); await settle(p, 2000); };
 const many = (d) => ({ watch: manyWatch(d) }), watchAt = async (p) => { await SHOTS.watch.go(p); await p.locator(".watch-lucky .feed-f").click(); await p.locator(".fs-row").first().waitFor(); await settle(p, 800); };
+const cardAt = async (p) => { await p.locator(".cm-card .cm-ask,.cm-card .cm-log").waitFor(); await settle(p, 2500); await p.evaluate(() => window.scrollTo(0, document.querySelector(".cm-card").getBoundingClientRect().top + scrollY - 80)); };
+const recAt = async (p) => { await cardAt(p); await p.locator(".cm-card .cm-log,.cm-ask .cm-num:nth-child(8)").first().click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); }, mineAt = async (p) => { await cardAt(p); await p.locator(".cm-mine").click(); await p.locator(".rec-top").waitFor(); await settle(p, 1500); };
 const favsGo = async (p) => { await p.locator(".fav-home .hwk-more").click(); await p.locator("#root .bar .back").last().waitFor(); await p.locator("#root .fav-seg").waitFor(); await settle(p, 2000); };
 const FACES = [[3675217, "春風", "/xUqD0ClO8k1WlpP5D9osLlozRua.jpg"], [581798, "陶傳正", "/qw4uPf19lKD96CK4jRC2k8erxwv.jpg"], [1341, "甄子丹", "/hTlhrrZMj8hZVvD17j4KyAFWBHc.jpg"], [93801, "神谷浩史", "/5aAAOlQ2hW5EqEQOzk4UeroxcTN.jpg"]].map(([id, name, img], i) => ({ id, name, img, at: i + 1 }));
 // 每月主題「阿嬤講的話」：n = 這個月寫了幾部（2 = 拿到了）；un = 剛拿到，要播解鎖；old = 後面的月份拿到舊樣式的那幾枚。片單讀 tools/ama.json（示範時不管核對過沒有）
@@ -33,6 +35,9 @@ const amaPage = (list) => async (p) => { await amaBox(p, list); await p.locator(
 const PAGES = {
   home: SHOTS.home, movies: { go: async (p) => { await tab(p, "電影"); await settle(p, 1500); } }, soon: { go: sub("即將上映") }, old: { go: sub("歷年電影") }, fest: { go: sub("影展") },
   film: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2500); } }, cinema: SHOTS.cinema,
+  // 評分卡（沒登入＝沒記過；登入的示範帳號記過）、記一筆、我的紀錄（收著、按了更改）
+  card: { url: SHOTS.film.url, go: cardAt }, cardMine: { url: SHOTS.film.url, inn: true, go: cardAt }, recOut: { url: SHOTS.film.url, go: async (p) => { await cardAt(p); await p.locator(".cm-ask .cm-num").nth(7).click(); await p.locator(".page.rec").waitFor(); await settle(p, 1500); } },
+  rec: { url: SHOTS.film.url, inn: true, go: recAt }, recNew: { url: (d) => "/?m=" + encodeURIComponent(d.films[2]), inn: true, go: recAt }, recMine: { url: SHOTS.film.url, inn: true, go: mineAt }, recScore: { url: SHOTS.film.url, inn: true, go: async (p) => { await mineAt(p); await p.locator(".sec-act").first().click(); await p.locator(".cm-num").first().waitFor(); await settle(p, 800); } },
   streams: { url: SHOTS.film.url, go: async (p) => { await p.waitForSelector(".cn-v"); await settle(p, 2000); await p.locator(".hero-stream").first().click(); await p.locator(".sh .sm-w").first().waitFor(); await settle(p, 800); } }, // 電影頁「哪裡可以線上看」的面板
   cities: { go: async (p) => { await tab(p, "影城"); await settle(p, 800); } }, social: SHOTS.social, me: { inn: true, go: async (p) => { await tab(p, "個人頁"); await settle(p, 1500); } },
   settings: { inn: true, go: setting }, textSize: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "文字大小" }).first().click(); await p.locator(".tz").waitFor(); await settle(p, 500); } }, shareApp: { inn: true, go: async (p) => { await setting(p); await p.getByText("把片刻分享給朋友", { exact: true }).first().click(); await p.locator(".fixbar").waitFor(); await settle(p, 500); } }, log: { inn: true, go: async (p) => { await setting(p); await p.locator("#root .item", { hasText: "更新內容" }).first().click(); await p.locator(".cl-h").first().waitFor(); await settle(p, 400); } }, about: { inn: true, go: async (p) => { await setting(p); await p.getByText("關於片刻", { exact: true }).first().click(); await p.locator(".tmdb-cr").waitFor(); await settle(p, 900); } }, meet: SHOTS.meet, watch: SHOTS.watch,
@@ -71,7 +76,7 @@ async function one(n, w) { // 載入一次，淺色、深色各量一次（顏�
     for (const s of schemes) {
       await pg.emulateMedia({ colorScheme: s }); await pg.waitForTimeout(400);
       const text = await pg.evaluate(measure), r = await pg.evaluate(design), y = await pg.evaluate(() => window.scrollY);
-      await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(250);
+      if (!/^card/.test(n)) await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(250);
       await pg.screenshot({ path: `${out}/${n}-${w}-${s}.png` }); await pg.evaluate((y) => window.scrollTo(0, y), y);
       got.push([s, { bad: [...(text.sw > 0 ? [`橫向超出 ${text.sw}px`] : []), ...text.o, ...r.bad], note: r.note, cw: r.w }]);
     }

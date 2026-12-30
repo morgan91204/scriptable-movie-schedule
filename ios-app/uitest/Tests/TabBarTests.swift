@@ -107,11 +107,11 @@ final class TabBarTests: XCTestCase {
         let film = web.staticTexts.matching(NSPredicate(format: "label CONTAINS '分鐘'")).allElementsBoundByIndex.prefix(8).first { $0.isHittable && $0.frame.minY > 300 && $0.frame.maxY < 760 }
         if let film = film { film.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.59)).tap() }
         sleep(8); clearIntro(); shot("19-film")
-        let write = web.buttons["寫貼文"].firstMatch
-        wait(20, "電影頁有「寫貼文」") { clearIntro(); return write.exists && write.isHittable }
+        let write = web.buttons["不評分，直接記"].firstMatch
+        wait(20, "電影頁有「不評分，直接記」") { clearIntro(); return write.exists && write.isHittable }
         guard write.exists else { return }
         write.tap(); sleep(3); shot("20-write")
-        XCTAssertFalse(kb.exists, "進到寫貼文，還沒點輸入框就跳出鍵盤")
+        XCTAssertFalse(kb.exists, "進到記一筆，還沒點輸入框就跳出鍵盤")
         let box = web.textViews["貼文"].firstMatch
         wait(10, "有貼文的輸入框") { box.exists }
         guard box.exists else { return }

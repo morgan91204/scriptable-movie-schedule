@@ -10,18 +10,20 @@ const site = "https://movietimetw.com", ROOT = new URL("../web/site", import.met
 const APP = fs.readFileSync(ROOT + "/app.js", "utf8").replace("async syncStart(){", "async syncStart(){globalThis.__app=this;");
 const EN = /failed|fetch|network|load/i, b = await launch(), d = await demo(), T = d.films[0], ME = "0".repeat(64), PAL = "1".repeat(64);
 const world = async () => {
-  const db = new DatabaseSync(":memory:"), kv = new Map(), votes = new Map(); let sent = 0;
+  const db = new DatabaseSync(":memory:"), kv = new Map(), votes = new Map(), tags = new Map(); let sent = 0;
   const sql = { exec(q, ...a) { const s = db.prepare(q); const rows = s.columns().length ? s.all(...a) : (s.run(...a), []); return { toArray: () => rows }; } };
   const storage = { sql, get: async (k) => (Array.isArray(k) ? new Map(k.filter((x) => kv.has(x)).map((x) => [x, structuredClone(kv.get(x))])) : structuredClone(kv.get(k))), put: async (k, v) => void (typeof k === "object" ? Object.entries(k).forEach(([x, y]) => kv.set(x, y)) : kv.set(k, structuredClone(v))), delete: async (k) => (Array.isArray(k) ? k : [k]).forEach((x) => kv.delete(x)), getAlarm: async () => null, setAlarm: async () => {}, deleteAlarm: async () => {}, list: async ({ prefix = "" }) => new Map([...kv].filter(([k]) => k.startsWith(prefix))) };
   const hub = new PushHub({ storage, waitUntil() {}, blockConcurrencyWhile: (f) => f() }, {}), env = { PUSH: { idFromName: () => "hub", get: () => hub } };
   kv.set("t:" + sha(ME), { uid: "me", at: 1 }); kv.set("t:" + sha(PAL), { uid: "pal", at: 1 });
   const post = async (op, body) => {
-    if (op === "vote") { const o = JSON.parse(body); if (o.s) votes.set(o.m, o.s); else votes.delete(o.m); sent++; return { status: 200, body: JSON.stringify({ ok: true, n: 1, avg: o.s, my: o.s, dist: [], tags: {} }) }; } // 評分存在另一台伺服器：這裡用一張表代替
+    if (op === "stats") { const m = JSON.parse(body).m, v = votes.get(m) || 0; return { status: 200, body: JSON.stringify({ ok: true, n: v ? 1 : 0, avg: v, mine: v, dist: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => (x === v ? 1 : 0)), tags: {}, myTags: tags.get(m) || [] }) }; }
+    if (op === "tags") { const o = JSON.parse(body); tags.set(o.m, o.t); return { status: 200, body: JSON.stringify({ ok: true, n: 1, avg: 9, mine: votes.get(o.m) || 0, dist: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], tags: {}, myTags: o.t }) }; }
+    if (op === "vote") { const o = JSON.parse(body); if (o.s) votes.set(o.m, o.s); else votes.delete(o.m); sent++; return { status: 200, body: JSON.stringify({ ok: true, n: 1, avg: o.s, my: o.s, mine: o.s, dist: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (v === o.s ? 1 : 0)), tags: {}, myTags: [] }) }; } // 評分存在另一台伺服器：這裡用一張表代替
     const r = await handleSocial(new Request(`${site}/api/social/${op}`, { method: "POST", body }), env, "/api/social/" + op); return { status: r.status, body: await r.text() };
   };
   const as = async (token, op, more) => JSON.parse((await post(op, JSON.stringify({ token, ...more }))).body);
   await as(ME, "profile-set", { name: "小企鵝", pub: true }); await as(PAL, "profile-set", { name: "小美", pub: true });
-  return { post, as, votes, sent: () => sent, all: (t) => sql.exec("SELECT * FROM " + t).toArray(), mine: async () => ((await as(ME, "mine", {})).list || []) };
+  return { post, as, votes, tags, sent: () => sent, all: (t) => sql.exec("SELECT * FROM " + t).toArray(), mine: async () => ((await as(ME, "mine", {})).list || []) };
 };
 /** 一台手機：off = 斷線時的訊息（"" = 正常），lost = 送得到、但收不到回應 */
 const phone = async (W, msg) => {
@@ -57,10 +59,23 @@ const cases = {
     await p.set({}); await save(p).click(); await p.locator(".toast", { hasText: "已存好" }).waitFor(); const e = await W.mine();
     eq(`${N}：再按一次成功，只有一次觀影`, [e.length, e[0].vn || 1, e[0].seen, [...W.votes.values()]], [1, 1, day(2), [8]]);
   },
-  評分: async (p, W, N) => {
-    await p.locator("#root").getByText(T, { exact: true }).first().click(); const open = p.locator("button", { hasText: /^評分/ }).first(); await open.waitFor(); await settle(p, 1200); if (!(await p.locator(".cm-num").count())) await open.click(); await p.locator(".cm-num").nth(8).waitFor();
-    await p.set({ off: 1 }); await p.locator(".cm-num").nth(8).click(); await p.locator(".bad + .cm-retry").waitFor(); eq(`${N}：斷線的訊息`, [await p.locator(".bad", { hasText: "沒存成功" }).first().innerText(), await p.locator(".toast").count()], ["沒存成功", 0]); await p.shot(N);
+  評分: async (p, W, N) => { // 電影頁點分數 → 記一筆（分數帶好）→ 選標籤、日期 → 存好回電影頁，卡片收好
+    await p.locator("#root").getByText(T, { exact: true }).first().click(); const ask = p.locator(".cm-ask"); await ask.waitFor(); await settle(p, 1200); await ask.locator(".cm-num").nth(8).click();
+    await p.locator(".page.rec").waitFor(); await settle(p, 800); eq(`${N}：分數帶好、還沒送出`, [await p.locator(".cm-num.on").innerText(), W.sent()], ["9", 0]);
+    await p.locator(".back").last().click(); await p.locator(".dlg").getByText("繼續修改").click(); // 直接返回要先問
+    await p.locator(".cm-feel").getByText("催淚", { exact: true }).click(); await p.waitForTimeout(300); await p.locator(".lg-seen").getByText("今天", { exact: true }).click(); await p.waitForTimeout(300);
+    await p.set({ off: 1 }); await save(p).click(); const s = await p.said(/連不上/); eq(`${N}：斷線的訊息`, [/連不上網路/.test(s), EN.test(s)], [true, false]); await p.shot(N);
+    await p.set({ lost: 1 }); await save(p).click(); await p.waitForTimeout(2500); await p.said(/連不上/);
+    await p.set({}); await save(p).click(); await p.locator(".toast", { hasText: "已存好" }).waitFor(); await p.locator(".cm-log").waitFor(); await settle(p, 800);
+    const e = await W.mine(); eq(`${N}：只有一次觀影、一個分數、標籤有存`, [e.length, e[0].vn || 1, e[0].seen, [...W.votes.values()], [...W.tags.values()]], [1, 1, day(0), [9], [["tears"]]]);
+    eq(`${N}：電影頁收好了`, [await p.locator(".cm-card .cm-num").count(), /9 分・\s*看過/.test(await p.locator(".cm-mine").innerText())], [0, true]); await p.shot(N + "-存好");
+  },
+  我的紀錄改分數: async (p, W, N) => {
+    await p.evaluate(async ([t, d]) => { await window.__app.saveWatch(t, { seen: d, vi: 0 }, "", () => {}); }, [T, day(5)]); await p.run("app.go(()=>app.entryView(a))", T);
+    const act = p.locator(".sec-act"); await act.getByText("評分").click(); await p.locator(".cm-num").nth(8).waitFor();
+    await p.set({ off: 1 }); await p.locator(".cm-num").nth(8).click(); await p.locator(".bad + .cm-retry").waitFor(); eq(`${N}：斷線的訊息`, [await p.locator(".bad").first().innerText(), await p.locator(".toast").count()], ["沒存成功", 0]); await p.shot(N);
     await p.set({}); await p.locator(".bad + .cm-retry").click(); await p.waitForFunction(() => !document.querySelector(".bad + .cm-retry")); await p.waitForTimeout(400); eq(`${N}：再試一次成功，只有一筆`, [[...W.votes.values()], W.sent()], [[9], 1]);
+    await act.getByText("完成").click(); await p.waitForTimeout(400); eq(`${N}：按完成就收起來`, await p.locator(".cm-num").count(), 0); await p.shot(N + "-收好");
   },
   改觀影紀錄: async (p, W, N) => {
     const r = await p.evaluate(async ([t, d]) => { const a = window.__app; return !!(await a.saveWatch(t, { seen: d, vi: 0 }, "", () => {})); }, [T, day(5)]); eq(`${N}：先有一筆`, r, true); const vs = async () => (await W.mine()).map((e) => [e.vn || 1, e.seen, e.loc || ""]);
@@ -70,12 +85,6 @@ const cases = {
     await p.set({ off: 1 }); await save(p).click(); eq(`${N}：斷線的訊息`, await p.said(/連不上/), "沒存成功（連不上網路），再按一次儲存。"); eq(`${N}：沒有英文`, await p.noEn(), true); await p.shot(N);
     await p.set({ lost: 1 }); await save(p).click(); await p.waitForTimeout(1500); await p.said(/連不上/);
     await p.set({}); await save(p).click(); await p.locator(".toast").first().waitFor(); const n = await vs(); eq(`${N}：再按一次成功，還是一次觀影`, n, [[1, day(1), ""]]);
-  },
-  今天看的: async (p, W, N) => {
-    await p.run("app.markToday(a)", T); await p.locator(".toast", { hasText: "已記下" }).waitFor(); await W.as(ME, "entry-del", {}); const one = (await W.mine()).length;
-    eq(`${N}：正常時記得進去`, one, 1);
-    await p.set({ off: 1 }); await p.run("app.markToday(a)", d.films[1]); eq(`${N}：斷線的訊息`, await p.said(/連不上/), "連不上網路，請再按一次。");
-    await p.set({}); await p.run("app.markToday(a)", d.films[1]); await p.waitForTimeout(1500); await p.run("app.markToday(a)", d.films[1]); await p.locator(".toast", { hasText: "已經記好了" }).waitFor(); eq(`${N}：再按不會變兩次`, (await W.mine()).map((e) => e.vn || 1), [1, 1]);
   },
 };
 const only = process.env.CASE, jobs = Object.keys(cases).filter((k) => !only || k.includes(only)).flatMap((k) => ["Failed to fetch", "Load failed"].map((m) => async () => {
