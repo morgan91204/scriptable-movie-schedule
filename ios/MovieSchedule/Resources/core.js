@@ -7660,6 +7660,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   }
   var bonusMem = null;
   var bonusBusy = null;
+  var bonusMiss = 0;
   var bonusFetch = () => bonusBusy || (bonusBusy = socialCall("bonus").then((r) => {
     if (r.status !== 200 || !r.data || !Array.isArray(r.data.list)) throw new Error("暫時讀不到");
     bonusMem = { at: Date.now(), list: r.data.list };
@@ -7682,7 +7683,17 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
       });
       return bonusMem.list;
     }
-    return Promise.race([bonusFetch().catch(() => []), delay(1500).then(() => [])]);
+    if (bonusMiss) {
+      if (Date.now() - bonusMiss > 6e4) {
+        bonusMiss = Date.now();
+        bonusFetch().catch(() => {
+        });
+      }
+      return [];
+    }
+    const got = await Promise.race([bonusFetch().catch(() => null), delay(1500).then(() => null)]);
+    if (!got) bonusMiss = Date.now();
+    return got || [];
   }
   async function bonusFor(date) {
     const { y, w } = isoWeek(date);
@@ -9256,7 +9267,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.30-0808",
+    version: "2026.12.30-0812",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};
