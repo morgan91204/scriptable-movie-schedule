@@ -68,9 +68,16 @@ runs.push((async () => {
   ok("有場次可以點", (await p.locator(".now-hit .item").count()) > 0);
   const was = await name(); await p.getByText("換一部", { exact: true }).click(); await p.getByText("第 2 部").waitFor(); ok("換一部", (await name()) !== was);
   await p.locator(".fp").nth(0).click(); await p.locator(".lk-3 .fs-c").nth(1).click(); await p.locator(".lk-3").waitFor({ state: "detached" }); await p.locator(".pk-card, .note").first().waitFor(); await settle(p, 800);
-  const tm = new Date(Date.now() + 32 * 3600e3), md = `${tm.getUTCMonth() + 1}/${tm.getUTCDate()}`; ok("換明天：場次是明天的", (await pills())[0] === "明天" && (await p.locator(".now-hit .item").first().innerText()).includes(md), await p.locator(".content").innerText());
-  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "高雄市" }).click(); await p.locator(".lk-3").waitFor({ state: "detached" }); await settle(p, 1500);
+  const tm = new Date(Date.now() + 32 * 3600e3), md = `${tm.getUTCMonth() + 1}/${tm.getUTCDate()}`, nx = new Date(+tm + 864e5); ok("換明天：場次是明天的", (await pills())[0] === "明天" && ((t) => t.includes(md) || (t.includes(`${nx.getUTCMonth() + 1}/${nx.getUTCDate()}（`) && t.includes("凌晨")))(await p.locator(".now-hit .item").first().innerText()), await p.locator(".content").innerText());
+  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "收藏影城" }).click(); await p.locator(".sh-r").click(); await p.waitForTimeout(300); ok("一個都沒選按完成：面板留著", await p.locator(".lk-3").count() === 1 && (await p.locator(".lk-3 .fs-c.on").count()) === 0);
+  await p.locator(".lk-3 .fs-c", { hasText: "高雄市" }).click(); await p.locator(".sh-r").click(); await p.locator(".lk-3").waitFor({ state: "detached" }); await settle(p, 1500);
   ok("換高雄市：記在這台裝置", (await pills()).slice(0, 2).join() === "明天,高雄市" && (await saved(p)).luckAt === "高雄市", await pills());
+  // 可複選：勾的時候不重找，收起面板（不按完成）也算數
+  const only = await p.locator(".content").innerText(); await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "台南市" }).click(); await p.waitForTimeout(300);
+  ok("複選：兩個都亮、還沒重找", (await p.locator(".lk-3 .fs-c.on b").allInnerTexts()).join() === "台南市,高雄市" && (await saved(p)).luckAt === "高雄市", only.slice(0, 100));
+  await p.locator(".sh-bg").click({ position: { x: 20, y: 20 } }); await p.locator(".lk-3").waitFor({ state: "detached" }); await p.locator(".pk-card").waitFor(); await settle(p, 1500);
+  ok("複選：收起面板就套用", (await pills())[1] === "台南市、高雄市" && (await saved(p)).luckAt === "台南市,高雄市", await pills());
+  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "台南市" }).click(); await p.locator(".sh-r").click(); await p.locator(".lk-3").waitFor({ state: "detached" }); await p.locator(".pk-card").waitFor(); await settle(p, 1500); ok("取消一個：剩高雄市", (await pills())[1] === "高雄市", await pills());
   await p.locator(".fp").nth(2).click(); await p.locator(".lk-g .fs-c").nth(1).click(); await p.waitForTimeout(600); const mood = (await pills())[2]; ok("換想看什麼樣的：變藍、寫選了什麼", mood !== "想看什麼樣的" && (await p.locator(".fp.on").count()) === 1, mood);
   await p.locator(".now-hit .item").first().click(); await p.locator(".pk-card").waitFor({ state: "detached" }); await p.locator(".back").last().click(); await p.locator(".pk-card").waitFor(); ok("看場次再返回：條件還在", (await pills()).join() === `明天,高雄市,${mood}`, await pills());
   await p.locator(".fp").nth(1).click(); await p.locator(".lk-3").waitFor(); await p.goBack(); await p.locator(".now-lucky").waitFor(); await p.waitForTimeout(600); ok("面板開著按上一頁：清單上不會跳出面板", !(await p.locator(".sh").count()));
@@ -85,8 +92,20 @@ runs.push((async () => { // 快半夜了：今天的都開演了，直接挑明�
 })());
 runs.push((async () => { // 沒有收藏影城、拿不到位置
   const p = await start({ favorites: [] }); await films(p); await p.locator(".now-lucky .pf-btn").click(); await p.locator(".lk-3").waitFor(); ok("沒有收藏影城：先問在哪裡看", !(await p.locator(".lk-3").innerText()).includes("收藏影城"));
-  await p.locator(".lk-3 .fs-c", { hasText: "附近" }).click(); await p.locator(".fbar .fp").nth(1).waitFor(); await p.getByText(/位置/).first().waitFor(); ok("拿不到位置：寫原因、照樣可以換影城", (await p.locator(".fp").nth(1).innerText()).includes("附近"));
-  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "台北市" }).click(); await p.locator(".pk-card").waitFor(); ok("改選台北市就挑得到", true);
+  await p.locator(".lk-3 .fs-c", { hasText: "附近" }).click(); await p.locator(".sh-r").click(); await p.locator(".fbar .fp").nth(1).waitFor(); await p.getByText(/位置/).first().waitFor(); ok("拿不到位置：寫原因、照樣可以換影城", (await p.locator(".fp").nth(1).innerText()).includes("附近"));
+  await p.locator(".fp").nth(1).click(); await p.locator(".lk-3 .fs-c", { hasText: "台北市" }).click(); await p.locator(".sh-r").click(); await p.locator(".pk-card").waitFor(); ok("附近加台北市：拿不到位置照樣挑得到，並說一聲", (await p.locator(".content").innerText()).includes("附近的影城沒有列入") && (await p.locator(".fp-t").nth(1).innerText()) === "附近 10 間、台北市", await p.locator(".content").innerText());
+  await p.context().close();
+})());
+runs.push((async () => { // 拿得到位置（人在高雄）：附近加台北市，兩邊都找得到
+  const p = await start({ luckAt: "near,台北市" }); await p.context().grantPermissions(["geolocation"]); await p.context().setGeolocation({ latitude: 22.6273, longitude: 120.3014 });
+  await films(p); await p.locator(".now-lucky .pf-btn").click(); await p.locator(".pk-card").waitFor(); await settle(p, 800);
+  let km = 0, far = 0;
+  for (let i = 0; i < 25 && !(km && far); i++) {
+    const more = p.getByText(/^看其他 \d+ 場$/); if (await more.count()) { await more.click(); await p.waitForTimeout(200); }
+    for (const t of await p.locator(".now-hit .item").allInnerTexts()) /公里|公尺|km/i.test(t) ? km++ : far++;
+    await p.getByText("換一部", { exact: true }).click(); await p.waitForTimeout(200);
+  }
+  ok("附近加台北市：附近的（有距離）和台北市的都有", km && far && !(await p.locator(".content").innerText()).includes("沒有列入"), [km, far]);
   await p.context().close();
 })());
 await Promise.all(runs.map((r) => r.catch((e) => ok("中途停了：" + e.message.split("\n").slice(0, 4).join(" "), false)))); await b.close();
