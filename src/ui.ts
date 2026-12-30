@@ -1133,11 +1133,18 @@ button.fr:active{opacity:.6}
 .hero-acts{display:flex;align-items:center;gap:var(--gap-s);margin-top:8px}
 .fav{flex:none;width:34px;height:34px;border-radius:var(--r-ctl);background:var(--chip);color:var(--fg2);font-size:var(--t-body);line-height:1;display:flex;align-items:center;justify-content:center}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
-.watch-lucky{display:flex;margin-top:var(--gap-s)}
-/* 「幫我挑一部」：待看清單、現正上映、「現在可以看」三頁同一個樣子（白底、主題色的字、高 --h-tap） */
-.now-lucky,.lk-2{display:flex;margin-top:var(--gap-s)}
-.watch-lucky .pf-btn,.now-lucky .pf-btn,.lk-2 .btn{display:flex;align-items:center;justify-content:center;height:var(--h-tap);margin-top:0;padding:0 var(--gap-note);border-radius:var(--r-box);background:var(--card);color:var(--accent);font-size:var(--t-body);white-space:nowrap}
-.lk-2 .btn+.btn{flex:none;width:auto;padding:0 var(--gap-m);color:var(--fg);font-size:var(--t-sub);font-weight:400}
+/* 「幫我挑一部」（使用者定的，2026-12-30）：三頁同一顆，沒有底色。現正上映放在清單標題右邊（.lk-hd），待看清單、「現在可以看」放在清單上面那一行的左邊 */
+.pf-btn.lucky,.lk-side{position:relative;flex:none;display:flex;align-items:center;height:auto;min-height:calc(28px*var(--fb));padding:0;background:none;overflow:visible;font-size:var(--t-sub);white-space:nowrap}
+.pf-btn.lucky{color:var(--accent)}
+.lucky .ic-em{--s:1.0667;position:relative;top:-1px;margin-right:6px}
+.lk-side{gap:var(--gap-xs);color:var(--fg2)}
+.lucky::after,.lk-side::after{content:"";position:absolute;inset:50% -8px auto;height:44px;transform:translateY(-50%)}
+.lk-side:active{opacity:.6}
+.lk-hd{min-height:calc(28px*var(--fb))}
+.lk-hd .cut{flex:1 1 0;display:flex;flex-wrap:wrap;height:1.5em;line-height:1.5;overflow:hidden}.lk-hd .cut span{white-space:nowrap}
+.watch-lucky,.lk-2{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-m);margin:var(--gap-m) var(--inset) var(--gap-s)}
+.watch-lucky+.sec,.lk-2+.sec{margin-top:0}
+@media(max-width:359px){.fs2 .lucky .ic-em{display:none}}
 .content:has(>.pk-foot){display:flex;flex-direction:column;padding-bottom:0}
 .pk-c{padding:var(--inset);margin-top:var(--gap-s)}
 .pk-c .fl-row{display:grid;grid-template-columns:repeat(3,1fr)}.pk-c .fl-row.two,.fs2 .pk-c .fl-row{grid-template-columns:repeat(2,1fr)}
@@ -2460,7 +2467,7 @@ button.item{width:100%;text-align:left}
 @media(prefers-color-scheme:dark){.feed-f{background:var(--card)}}
 .feed-f.on{background:var(--accent-bg);color:#fff}
 .feed-f:active{opacity:.6}
-.watch-lucky{gap:var(--gap-s)}.watch-lucky .feed-f{background:var(--card)}.watch-lucky .feed-f.on{background:var(--accent-bg)}
+.watch-lucky .feed-f{position:relative;width:calc(28px*var(--fb));height:calc(28px*var(--fb));margin-right:calc((20px - 28px*var(--fb))/2);border-radius:var(--r-md)}.watch-lucky .feed-f:not(.on){background:none;color:var(--fg2)}.watch-lucky .feed-f::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .fs-min{min-height:calc(224px*var(--fb))}.fs-min .pk-err{margin:0 0 var(--gap-s)}.fs-min .hint{margin-left:0;margin-right:0}.fs-min .note{margin:0;padding:var(--gap-s) 0}.fs-row .fs-r .fs-ck{margin-right:var(--gap-note)}
 .feed-top .fp-m{left:auto!important;right:0}
 .po-why{margin:-2px 0 10px;font-size:var(--t-foot);line-height:1.3;color:var(--fg2)}

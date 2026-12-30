@@ -204,6 +204,12 @@ function barSub(title: string): string {
   for (const x of parts) { if (out.length && w([...out, x].join("｜")) > 34) break; out.push(x); }
   return out.join("｜");
 }
+/** 清單標題旁邊有「幫我挑一部」時的短寫法：票房排行省掉「上映中｜」、日期放括號（窄的手機先收掉日期，才不會只剩「上映中」）；全文在頁面最上面 */
+function luckTitle(title: string): string {
+  return title.replace(/^上映中｜/, "").replace(/^(\S+–\S+) 週票房/, "週票房（$1）");
+}
+/** 「幫我挑一部」：待看清單、現正上映、「現在可以看」用同一顆（沒有底色的主題色字＋圖示） */
+const luckyBtn = (onTap: () => unknown): string => <button class="pf-btn lucky" onTap={onTap}><span><i class="ic-em" aria-hidden="true">{lucide("shuffle", 16)}</i>幫我挑一部</span></button>;
 /** 修正資料頁「片刻目前顯示的是」的評分摘要：IMDb 7.8・番茄 92%・爆米花 88% */
 function rateLine(r: Ratings | null | undefined): string {
   if (!r) return "";
@@ -440,7 +446,7 @@ const LUCK_FILM_TOUR = [
   { sel: ".now-lucky .pf-btn", tap: 1, title: "不知道看哪部，讓片刻幫你挑", text: "按「幫我挑一部」，就從收藏影城今天還沒開演的場次挑一部。日期、影城、想看什麼樣的都可以換。" },
 ];
 const LUCK_TOUR = [
-  { sel: ".lk-2 .btn", tap: 1, title: "不知道看哪部，讓片刻幫你挑", text: "按「幫我挑一部」，選想看什麼樣的，就從找到的電影裡挑一部。" },
+  { sel: ".lk-2 .pf-btn", tap: 1, title: "不知道看哪部，讓片刻幫你挑", text: "按「幫我挑一部」，選想看什麼樣的，就從找到的電影裡挑一部。" },
 ];
 /** 待看清單的「串流平台」篩選 */
 const WFILT_TOUR = [
@@ -1165,7 +1171,7 @@ class App {
         {fromFav}
         {got.length > 1 || on ? (
           <div class="watch-lucky">
-            <button class="pf-btn" onTap={() => this.openPick()}>幫我挑一部</button>
+            {luckyBtn(() => this.openPick())}
             {filt ? <button class={"feed-f" + (on ? " on" : "")} aria-label={"篩選串流平台" + (on ? `：${this.watchSay}` : "")} aria-haspopup="true" aria-expanded={this.filt === "watch.at" ? "true" : "false"} onTap={() => { this.settings.wfiltTourSeen = this.settings.wfiltTourSeen || Date.now(); saveSettings(this.settings); this.filtToggle("watch.at"); }}>{FUNNEL}</button> : null}
           </div>
         ) : null}
@@ -13827,10 +13833,10 @@ class App {
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
         {this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
         {every.length ? null : <div class={this.movieQuery.trim() ? "empty-near" : ""}><Empty icon="🎞" text={`${sc === "year" ? "歷年電影" : "現正上映"}找不到相符的電影`} /></div>}
-        {luckOn ? <div class="now-lucky"><button class="pf-btn" onTap={() => this.luckQuick()}>幫我挑一部</button>{this.luckAtSheet(() => this.luckStart(), true)}</div> : null}
+        {luckOn ? this.luckAtSheet(() => this.luckStart(), true) : null}
         {/* 票房排行只有官方那一週有紀錄的片：新上映的還不在裡面，上面先講一聲，點了換到「所有電影」 */}
         {board.restAll && rows.length && !this.movieQuery.trim() ? <Section><Item title={`另有 ${board.restAll} 部上映中的片還沒有票房資料`} subtitle={`${board.restNew ? `其中 ${board.restNew} 部是這一週之後才上映的新片。` : ""}排在最下面；點這裡看所有電影`} onTap={() => { this.sortBy[sc] = "cinemas"; this.ascBy[sc] = false; }} /></Section> : null}
-        {rows.length ? <Section title={board.title} hint={board.footer}>{rows.map(item)}</Section> : null}
+        {rows.length ? <Section title={board.title} hint={board.footer} side={IS_WEB && sc === "now" ? { btn: luckOn ? <div class="now-lucky">{luckyBtn(() => this.luckQuick())}</div> : "", short: luckTitle(board.title) } : undefined}>{rows.map(item)}</Section> : null}
         {restRows.length ? <Section title={board.restTitle} hint={board.restFooter}>{restRows.map((e, i) => item(e, rows.length + i))}</Section> : null}
         {total > every.length ? (
           // 不用按：快滑到底時自動接著載入下一批（一次全部畫出好幾千列會卡住，所以還是分批，只是自動）
@@ -16729,13 +16735,9 @@ class App {
         {!picks && groups.length > 1 ? <Search mag value={this.nowQuery} placeholder="在結果裡搜尋片名、影城或廳別" onInput={(t) => { this.nowQuery = t; }} /> : null}
         {this.nowQuery.trim() ? <Note text={shown.length ? `「${this.nowQuery.trim()}」：${shown.reduce((n, g) => n + g.hits.length, 0)} 場｜${shown.length} 部電影。清空搜尋欄就回到全部結果。` : `結果裡找不到「${this.nowQuery.trim()}」。清空搜尋欄就回到全部結果。`} /> : null}
         {!picks && !picking && shown.length > 1 ? (
-          <div class="pk-2 lk-2">
-            <Button label="幫我挑一部" kind="secondary" onTap={() => this.luckOpen(shown, multiLabel(dates, winIds))} />
-            <Button
-              label={allFolded ? "全部展開 ▸" : "全部收合 ▾"}
-              kind="secondary"
-              onTap={() => { this.nowFolded = allFolded ? [] : shown.map((g) => g.title); }}
-            />
+          <div class="lk-2">
+            {luckyBtn(() => this.luckOpen(shown, multiLabel(dates, winIds)))}
+            <button class="lk-side" onTap={() => { this.nowFolded = allFolded ? [] : shown.map((g) => g.title); }}>{allFolded ? "全部展開" : "全部收合"}<i class={"cv ar " + (allFolded ? "r" : "d")} aria-hidden="true" /></button>
           </div>
         ) : null}
         {shown.map((g) => (
