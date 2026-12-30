@@ -160,7 +160,7 @@ function toZh(text: string): void {
 function icsSafariLink(ev: CalendarEvent): Link | null {
   if (!webIOS() || !webApp()) return null;
   const loc = (globalThis as any).location;
-  return { href: "x-safari-" + String(loc?.origin || "https://app.twmovietime.workers.dev") + icsLink(ev, true).href };
+  return { href: "x-safari-" + String(loc?.origin || "https://movietimetw.com") + icsLink(ev, true).href };
 }
 /** iOS App（iOS 17 起）：按了直接跳出系統的「新增行程」畫面，不用連結 */
 const calSheetOn = (): boolean => !!(globalThis as any).__calSheetOn?.();
@@ -8449,7 +8449,7 @@ class App {
     let grow: Grow | null = null, all: Record<string, number> = {}; // 邀請、徽章的成果；各功能從開始統計到現在的次數
     let app: AppTest | null = null; // 手機 App 新裝了幾台、iPhone 測試群組幾個人
     let days: Day[] = [], today = "", failed = "", totals: Totals | null = null, cf: Record<string, CfDay> | null = null, cfLimit: CfLimit | null = null, cfAlert: number[] = [60, 80];
-    type RStats = { movies: number; votes: number; noteMovies: number; notes: number };
+    type RStats = { movies: number; votes: number; noteMovies: number; notes: number; hosts?: Record<string, [number, number]> /* 日期 → 評分伺服器的 [舊網址, 新網址] 請求數 */ };
     let rstats: RStats | null = null;
     // 切換分頁、從明細返回都會重畫：3 分鐘內用同一份，不重問伺服器（算總數要讀不少列）；重新打開這一頁會重讀
     if (!this.usageMem || Date.now() - this.usageMem.at > 3 * 60e3) this.usageMem = { at: Date.now(), job: Promise.allSettled([sy.adm("usage", {}), sy.admin({ op: "stats" })]) };
@@ -8527,6 +8527,7 @@ class App {
         ["裝置", d.devices ? `約 ${num(d.devices)} 台，平均每台 ${num(total / d.devices)} 個請求` : "還沒有資料"],
         ["登入帳號", d.accounts ? `${num(d.accounts)} 個打開過` : ""],
         ["請求", [parts, f ? `查場次有 ${Math.round((hit / f) * 100)}% 直接用暫存` : "", d.n.blocked ? `打太快被擋 ${num(d.n.blocked)}` : "", d.n.shell ? `手機 App ${num(d.n.shell)}，系統另外多送的詢問 ${num(d.n.preflight || 0)}（只有官方的請求數有算）` : ""]],
+        ["舊網址", ((h) => [d.n["old-host"] || d.n["old-mac"] ? `App 伺服器 ${num((d.n["old-host"] || 0) + (d.n["old-mac"] || 0))}${d.n["old-mac"] ? `（Mac 上傳 ${num(d.n["old-mac"])}）` : ""}` : "", h ? `評分伺服器 ${num(h[0])}（新網址 ${num(h[1])}）` : ""])((rstats && rstats.hosts && rstats.hosts[d.day]) || null)],
         ["帳號", accts(d)],
         ["互動", acts(d)],
         ["打開方式", opens(d)],

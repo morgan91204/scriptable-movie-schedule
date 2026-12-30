@@ -25,7 +25,7 @@
       1. **調整影像大小**：「重複項目」，寬度 `2048`，高度「自動」。
       2. **轉換影像**：轉成 **JPEG**，品質約 80%，**關掉「保留中繼資料」**（不帶拍攝地點）。
       3. **取得 URL 內容**：
-         - URL：`https://app.twmovietime.workers.dev/api/mac/put/`「戲院」`-s`「重複索引」
+         - URL：`https://movietimetw.com/api/mac/put/`「戲院」`-s`「重複索引」
            （中間的「戲院」「重複索引」用變數插入，組起來像 `.../put/yl-s1`）
          - 方法：**PUT**
          - 標頭：新增一個，鍵 `Authorization`，值 `Bearer ` 加上第一部分那串金鑰（Bearer 後面有一個空格）

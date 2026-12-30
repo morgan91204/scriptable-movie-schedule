@@ -9,7 +9,7 @@ import { buildSync } from "esbuild";
 import { DOMParser } from "linkedom";
 
 const [metaPath = ""] = process.argv.slice(2);
-const API = process.env.MAC_API || "https://app.twmovietime.workers.dev/api/mac";
+const API = process.env.MAC_API || "https://movietimetw.com/api/mac";
 const key = process.env.MAC_KEY || "", dry = !!process.env.TODO_DRY;
 if (!key && !dry) { console.log("待處理通知：沒有金鑰（MAC_KEY），略過"); process.exit(0); }
 const H = { authorization: `Bearer ${key}`, "user-agent": "data-fetch" };

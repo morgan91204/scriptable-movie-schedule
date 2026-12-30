@@ -11,7 +11,7 @@ import { picksOf, keepOld } from "./month-picks.mjs";
 
 const [metaPath = "", festDir = "", out = "."] = process.argv.slice(2);
 const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
-const OVER = "https://movie-ratings.twmovietime.workers.dev/v2/genre-over";
+const OVER = "https://ratings.movietimetw.com/v2/genre-over";
 const get = async (url) => { const r = await fetch(`${url}?t=${Math.floor(Date.now() / 600e3)}`, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); };
 const read = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (_) { return null; } };
 

@@ -3,7 +3,7 @@
 import fs from "node:fs";
 // 兩份都匯出：10 分制（/v2/all，新版 App 讀）和 5 星制（/v1/all，還沒更新的舊版 App 讀）
 const VER = process.argv[3] === "v2" ? "v2" : "v1";
-const API = `https://movie-ratings.twmovietime.workers.dev/${VER}/all`;
+const API = `https://ratings.movietimetw.com/${VER}/all`;
 const out = process.argv[2] || "community.json";
 const res = await fetch(API, { headers: { accept: "application/json" } });
 if (res.status === 404) {

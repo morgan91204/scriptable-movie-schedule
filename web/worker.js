@@ -240,6 +240,7 @@ function tally(req, url, env, ctx) {
     : p === "/api/ics" ? "ics" // 行事曆網址被開了幾次（管理員專區「用量」）
     : p === "/api/version" || p === "/version.json" ? "version" : p.startsWith("/api/") ? "api" : "page";
   useAdd(cat);
+  if (/\.workers\.dev$/.test(url.hostname)) useAdd(p.startsWith("/api/mac/") ? "old-mac" : "old-host"); // 還走舊網址的（決定什麼時候可以關掉）：Mac 上傳另外算
   useAdd("h" + String(new Date().getUTCHours()).padStart(2, "0")); // 每個小時幾個請求（UTC 的鐘點，畫面上換成台灣時間）
   USE.pending++;
   const day = new Date().toISOString().slice(0, 10);

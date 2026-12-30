@@ -209,7 +209,7 @@ g.__cacheReady = (async () => {
 })();
 
 /** 這些網址本身允許跨網域，直接抓；其他經過自己的 Worker 轉發 */
-const DIRECT = /^https:\/\/(raw\.githubusercontent\.com|movie-ratings\.[\w-]+\.workers\.dev)\//; // 評分伺服器（子網域換過，不寫死）
+const DIRECT = /^https:\/\/(raw\.githubusercontent\.com|ratings\.movietimetw\.com)\//; // 評分伺服器（src/core.ts 的 COMMUNITY_API）
 
 // 用量統計用的匿名代號：每天隨機產生一組、隔天就換，只跟著打給自己伺服器（/api/…）的請求送出，讓站長知道「今天大概幾台裝置在用」。
 // 跟帳號、評分用的裝置代號都沒有關係，伺服器過了當天只留人數。

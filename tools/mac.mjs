@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import zlib from "node:zlib";
 
-const API = process.env.MAC_API || "https://app.twmovietime.workers.dev/api/mac";
+const API = process.env.MAC_API || "https://movietimetw.com/api/mac";
 const FRESH = 6 * 3600e3, ST_STALE = 26 * 3600e3;
 const [cmd, a1, a2, a3] = process.argv.slice(2);
 import { MAC_SITES, MAC_TRIAL } from "./mac-sites.mjs";

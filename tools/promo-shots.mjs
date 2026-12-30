@@ -91,7 +91,7 @@ export async function open(browser, d, { site, url = "/", inn = false, set = {},
   await ctx.route((u) => decodeURIComponent(u.href).includes("/streams-tw.json"), (r) => r.fulfill({ json: { updated: Date.now(), hami: { 27205: [1, "sr"] }, fri: { 27205: [2, "srb"] }, litv: { 27205: ["VOD1", "s"] } } }));
   await ctx.route((u) => decodeURIComponent(u.href).includes("/stream-ids.json"), (r) => r.fulfill({ json: { updated: Date.now(), n: { 27205: "70131314" }, d: {}, a: {}, m: {} } }));
   await ctx.route((u) => /cloudflareinsights/.test(u.host), (r) => r.abort());
-  await ctx.route((u) => /movie-ratings/.test(u.host), (r) => (r.request().method() === "GET" ? r.continue() : r.fulfill({ json: { ok: true } })));
+  await ctx.route((u) => /^ratings\./.test(u.host), (r) => (r.request().method() === "GET" ? r.continue() : r.fulfill({ json: { ok: true } })));
   await ctx.addInitScript(([s, inn]) => {
     try {
       sessionStorage.setItem("ms:twa", "1");

@@ -30,7 +30,7 @@ export async function closeRound(st, { code, name, tries, bad }) {
   if (bad) { st.run = was + 1; st.why = bad.why; } else if (tries) { st.run = 0; delete st.why; }
   if (!process.env.MAC_KEY || (st.run < READ_MAX && was < READ_MAX) || (!st.run && !was)) return;
   try {
-    const r = await fetch(`${process.env.MAC_API || "https://app.twmovietime.workers.dev/api/mac"}/readfail`, { method: "POST", headers: { authorization: `Bearer ${process.env.MAC_KEY}`, "content-type": "application/json", "user-agent": "data-fetch" }, body: JSON.stringify({ code, name, run: st.run, why: st.why || "" }), signal: AbortSignal.timeout(20000) });
+    const r = await fetch(`${process.env.MAC_API || "https://movietimetw.com/api/mac"}/readfail`, { method: "POST", headers: { authorization: `Bearer ${process.env.MAC_KEY}`, "content-type": "application/json", "user-agent": "data-fetch" }, body: JSON.stringify({ code, name, run: st.run, why: st.why || "" }), signal: AbortSignal.timeout(20000) });
     console.log(`${name}讀圖連續失敗 ${st.run} 輪：伺服器回應 ${r.status}`);
     if (!r.ok && !st.run) st.run = was; // 「恢復了」沒送到：留著，下一輪再說一次
   } catch (e) { console.log(`${name}讀圖失敗的通知：這次略過（${e.message}）`); if (!st.run) st.run = was; }

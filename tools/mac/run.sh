@@ -7,7 +7,7 @@
 set -u
 DIR="$HOME/pianke-mac"; D="$DIR/out"; LOG="$DIR/log.txt"; LOCK="$DIR/lock"
 SRC="${PIANKE_SRC:-https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/main/tools/mac}"
-API="${PIANKE_API:-https://app.twmovietime.workers.dev/api/mac}"
+API="${PIANKE_API:-https://movietimetw.com/api/mac}"
 UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 log() { echo "$(date '+%m/%d %H:%M') $*" >> "$LOG"; }
 mkdir -p "$D"

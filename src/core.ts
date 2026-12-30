@@ -6629,7 +6629,7 @@ export const SITE_URL = "https://movietimetw.com";
 export const ABOUT_URL = SITE_URL + "/about/";
 export const PRIVACY_URL = SITE_URL + "/privacy/";
 export const TERMS_URL = SITE_URL + "/terms/";
-export const COMMUNITY_API = "https://movie-ratings.twmovietime.workers.dev";
+export const COMMUNITY_API = "https://ratings.movietimetw.com";
 export interface Community {
   n: number; // 評分人數
   avg: number; // 平均（1～10 分，一位小數；沒人評分是 0）

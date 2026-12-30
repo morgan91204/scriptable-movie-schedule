@@ -4,8 +4,8 @@
 //   RATE_ADMIN_KEY 評分伺服器這一次臨時產生的金鑰（排程做完會換掉）
 // 用法：node tools/backup.mjs <輸出資料夾>
 import fs from "node:fs";
-const SITE = process.env.BACKUP_SITE || "https://app.twmovietime.workers.dev";
-const RATE = process.env.BACKUP_RATE || "https://movie-ratings.twmovietime.workers.dev";
+const SITE = process.env.BACKUP_SITE || "https://movietimetw.com";
+const RATE = process.env.BACKUP_RATE || "https://ratings.movietimetw.com";
 const out = process.argv[2];
 if (!out) throw new Error("要給輸出資料夾");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
