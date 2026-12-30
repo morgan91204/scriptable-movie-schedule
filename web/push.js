@@ -678,7 +678,7 @@ export class PushHub {
     if (path === "/use") return json(await this.useEvent(b || {}, req.headers.get("x-day") || ""));
     if (path.startsWith("/sync/")) return this.sync(path, b || {});
     if (path.startsWith("/feedback/")) return this.feedback(path, b || {});
-    if (path.startsWith("/social/")) return social(this, path, b || {});
+    if (path.startsWith("/social/")) return social(this, path, b || {}, req.headers.get("x-ip") || "");
     const endpoint = String((b.subscription && b.subscription.endpoint) || b.endpoint || "");
     if (!okEndpoint(endpoint, this.env) || endpoint.length > 1000) return json({ error: "bad endpoint" }, 400);
     const id = "s:" + (await idOf(endpoint));
@@ -2383,7 +2383,7 @@ export async function handleSocial(req, env, path) {
   // 上傳特典照片（已在手機縮好，約 0.2～1MB 的 base64）放寬到 5MB；其他動作照舊 2 萬字元
   if (Number(req.headers.get("content-length") || 0) > (path === "/api/social/gift-upload" ? 5e6 : 20000)) return json({ error: "too large" }, 413);
   const hub = env.PUSH.get(env.PUSH.idFromName("hub"));
-  return hub.fetch(new Request("https://hub" + path.replace("/api/social", "/social"), { method: "POST", body: await req.text(), headers: { "content-type": "application/json" } }));
+  return hub.fetch(new Request("https://hub" + path.replace("/api/social", "/social"), { method: "POST", body: await req.text(), headers: { "content-type": "application/json", "x-ip": req.headers.get("cf-connecting-ip") || "" } }));
 }
 /** worker.js 把 /api/feedback/* 交給這裡（意見回饋；跟通知用同一個儲存空間） */
 export async function handleFeedback(req, env, path) {

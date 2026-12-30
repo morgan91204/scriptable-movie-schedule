@@ -3,7 +3,7 @@
 // 用法：node tools/ident-set.mjs <check|apply> "片名|2025-10-03=tt31116299; …"（check 只列出原本 → 改成，不用金鑰）
 import fs from "node:fs";
 import { buildSync } from "esbuild";
-const API = "https://movie-ratings.twmovietime.workers.dev";
+const API = "https://ratings.movietimetw.com";
 const [mode = "check", text = ""] = process.argv.slice(2);
 const key = process.env.ADMIN_KEY || "", token = (process.env.TMDB_TOKEN || "").trim();
 if (mode !== "check" && mode !== "apply") throw new Error("不認得的動作：" + mode);

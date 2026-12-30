@@ -6892,7 +6892,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var ABOUT_URL = SITE_URL + "/about/";
   var PRIVACY_URL = SITE_URL + "/privacy/";
   var TERMS_URL = SITE_URL + "/terms/";
-  var COMMUNITY_API = "https://movie-ratings.twmovietime.workers.dev";
+  var COMMUNITY_API = "https://ratings.movietimetw.com";
   var REVIEW_TAGS = [
     { group: "推薦程度", single: true, tags: [{ id: "stream", label: "等串流就好" }, { id: "cinema", label: "值得進戲院" }, { id: "again", label: "想二刷" }] },
     { group: "亮點", max: 3, tags: [{ id: "story", label: "劇情", say: "劇情精彩" }, { id: "cast", label: "演員", say: "演員出色" }, { id: "visual", label: "畫面", say: "畫面好看" }, { id: "music", label: "配樂", say: "配樂好聽" }, { id: "pace", label: "節奏", say: "節奏很棒" }, { id: "ending", label: "結局有力" }] },
@@ -8985,7 +8985,7 @@ var hs=${JSON.stringify(htmls)};try{return JSON.stringify({ok:true,v:hs.map(func
   var extra = { boxOffice, filmList, soonList, nowShowing, nowShowingMulti, movieBoard: movieBoard2, festivalBoard, festivalFilm, nearby, patchSettings, fillMovie, formatList };
   var BRIDGE_LEVEL = 2;
   globalThis.MS = {
-    version: "2026.12.31-0026",
+    version: "2026.12.31-0146",
     level: BRIDGE_LEVEL,
     init(saved) {
       cache = saved || {};

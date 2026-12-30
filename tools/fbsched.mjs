@@ -163,7 +163,7 @@ for (const [code, pg] of Object.entries(PAGES)) {
 fs.writeFileSync(outPath, JSON.stringify(data));
 if (diffs.length && process.env.MAC_KEY) {
   try {
-    const r = await fetch(`${process.env.MAC_API || "https://app.twmovietime.workers.dev/api/mac"}/fbdiff`, { method: "POST", headers: { authorization: `Bearer ${process.env.MAC_KEY}`, "content-type": "application/json", "user-agent": "data-fetch" }, body: JSON.stringify({ items: diffs.slice(0, 20) }), signal: AbortSignal.timeout(20000) });
+    const r = await fetch(`${process.env.MAC_API || "https://movietimetw.com/api/mac"}/fbdiff`, { method: "POST", headers: { authorization: `Bearer ${process.env.MAC_KEY}`, "content-type": "application/json", "user-agent": "data-fetch" }, body: JSON.stringify({ items: diffs.slice(0, 20) }), signal: AbortSignal.timeout(20000) });
     console.log(`場次圖對不上的通知：伺服器回應 ${r.status} ${(await r.text()).slice(0, 120)}`);
   } catch (e) { console.log(`場次圖對不上的通知：這次略過（${e.message}）`); }
 }

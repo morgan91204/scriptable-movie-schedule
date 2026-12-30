@@ -2,7 +2,7 @@
 // 只由 GitHub Actions 的「短評管理」執行：它每次臨時產生一把金鑰、設到評分伺服器上、做完就換掉，金鑰不存在任何地方。
 // 用法：ADMIN_KEY=… node tools/moderate.mjs <flagged|hide|restore|delete|import> [片名鍵] [短評編號] [備份的 notes.json]
 import fs from "node:fs";
-const API = "https://movie-ratings.twmovietime.workers.dev/admin";
+const API = "https://ratings.movietimetw.com/admin";
 const [op = "flagged", movie = "", id = "", file = ""] = process.argv.slice(2);
 const key = process.env.ADMIN_KEY || "";
 if (key.length < 32) throw new Error("沒有管理金鑰");

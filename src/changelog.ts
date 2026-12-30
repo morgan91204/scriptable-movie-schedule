@@ -4,9 +4,12 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-31",
+    id: "2026-12-31c",
     date: "2026/12/31",
     items: [
+      { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
+      { kind: "better", text: "改分數、選看完的感覺、取消評分，都移到「我的紀錄」" },
+      { kind: "better", text: "記特典的「選配圖」改叫「選海報圖」" },
       { kind: "better", text: "看完的電影也找得到紀念票了：「我的紀錄」的觀影紀錄下面可以直接下載。看過好幾次的可以選哪一次；還沒填日期或影城的，會告訴你補什麼" },
       { kind: "better", text: "分享圖卡的配色只列現在能用的，不再放還沒拿到的深藍" },
     ],

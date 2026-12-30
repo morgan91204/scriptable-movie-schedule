@@ -7,7 +7,7 @@
 //   5. 歷年電影（ratings-years.json）
 // 找得到就直接沿用，不再用片名去搜尋；找不到才由各流程自己搜尋。見 CLAUDE.md「同一部電影，只有一份資料」。
 const RAW = "https://raw.githubusercontent.com/morgan91204/scriptable-movie-schedule/data/";
-const OVER = "https://movie-ratings.twmovietime.workers.dev/v2/genre-over";
+const OVER = "https://ratings.movietimetw.com/v2/genre-over";
 const get = async (url) => {
   try {
     const r = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Math.floor(Date.now() / 600e3), { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20000) });

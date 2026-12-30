@@ -23,8 +23,8 @@ const page = async (inn, slow, broken) => open({ newContext: async (o) => {
   await c.addInitScript(probe);
   if (!live) await route((u) => u.origin === site && (u.pathname === "/" || u.pathname === "/app.js"), (r) => { const p = new URL(r.request().url()).pathname; return r.fulfill({ path: root + (p === "/" ? "/index.html" : p), contentType: p === "/" ? "text/html; charset=utf-8" : "text/javascript; charset=utf-8" }); });
   // 帳號、評分的伺服器回得慢（網路普通的手機）：每一種慢的程度不一樣，才會一項一項讀到
-  c.route = (m, h) => route(m, async (r) => { const u = new URL(r.request().url()); if (/^\/api\/(?!fetch)/.test(u.pathname) || /movie-ratings/.test(u.host)) await new Promise((k) => setTimeout(k, slow * (0.6 + (u.pathname.length % 5) / 5)));
-    if (broken && (/movie-ratings/.test(u.host) || /\/(bonus|friends|stats|related)$/.test(u.pathname))) return r.fulfill({ status: 500, json: { ok: false } }); // 讀取失敗
+  c.route = (m, h) => route(m, async (r) => { const u = new URL(r.request().url()); if (/^\/api\/(?!fetch)/.test(u.pathname) || /^ratings\./.test(u.host)) await new Promise((k) => setTimeout(k, slow * (0.6 + (u.pathname.length % 5) / 5)));
+    if (broken && (/^ratings\./.test(u.host) || /\/(bonus|friends|stats|related)$/.test(u.pathname))) return r.fulfill({ status: 500, json: { ok: false } }); // 讀取失敗
     return h(r); });
   return c;
 } }, { ...d, social: { ...d.social, bonus } }, { site, url: "/", inn, set: { textTourSeen: 1 }, scale: 1, w: 390, h: 790, scheme: "light" });

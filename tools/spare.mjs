@@ -102,7 +102,7 @@ async function main([dir, stPath]) {
   console.log(`今天 0 場的影城 ${zero.length}／${Object.keys(cinemas).length}：${zero.join("、") || "沒有"}`);
   const key = process.env.MAC_KEY || "";
   if (!key || !data.near || Object.keys(cinemas).length < 60) return console.log("0 場的影城：沒有金鑰或資料不齊，這次不回報");
-  const r = await fetch(`${process.env.MAC_API || "https://app.twmovietime.workers.dev/api/mac"}/zero`, { method: "POST", headers: { authorization: `Bearer ${key}`, "user-agent": "data-fetch", "content-type": "application/json" }, body: JSON.stringify({ day: core.todayTPE(), cinemas }), signal: AbortSignal.timeout(30000) });
+  const r = await fetch(`${process.env.MAC_API || "https://movietimetw.com/api/mac"}/zero`, { method: "POST", headers: { authorization: `Bearer ${key}`, "user-agent": "data-fetch", "content-type": "application/json" }, body: JSON.stringify({ day: core.todayTPE(), cinemas }), signal: AbortSignal.timeout(30000) });
   console.log(`0 場的影城：伺服器回應 ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).then(() => process.exit(0), (e) => { console.log(`備援場次：這次略過（${e.message}）`); process.exit(1); });

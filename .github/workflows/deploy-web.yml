@@ -49,27 +49,27 @@ jobs:
         run: |
           V=$(sed -n 's/.*"\(.*\)".*/\1/p' web/version.js)
           for i in 1 2 3 4 5 6; do
-            live=$(curl -fsS "https://app.twmovietime.workers.dev/version.json?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p') || live=""
+            live=$(curl -fsS "https://movietimetw.com/version.json?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p') || live=""
             [ "$live" = "$V" ] && break
             sleep 10
           done
           [ "$live" = "$V" ] || { echo "線上 version.json 是 '$live'，應該是 '$V'"; exit 1; }
           # 靜態檔換好了，程式在各地的節點可能還慢幾秒：一樣重試，最多等 1 分鐘
           for i in 1 2 3 4 5 6; do
-            api=$(curl -fsS "https://app.twmovietime.workers.dev/api/version?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p') || api=""
+            api=$(curl -fsS "https://movietimetw.com/api/version?t=$(date +%s)" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p') || api=""
             [ "$api" = "$V" ] && break
             sleep 10
           done
           [ "$api" = "$V" ] || { echo "/api/version 是 '$api'，應該是 '$V'"; exit 1; }
           for p in / /s /app.js /sw.js /manifest.webmanifest /fonts/nst.css /og.png /og.jpg /icon-180.png /icon-192.png /icon-512.png /about/ /privacy/ /terms/; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "https://app.twmovietime.workers.dev$p")
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://movietimetw.com$p")
             echo "$p $code"
             [ "$code" = "200" ] || exit 1
           done
           # app.js 在 Cloudflare 邊緣可能還留著舊的幾秒：帶不同的參數重試，最多等 1 分鐘
           ok=""
           for i in 1 2 3 4 5 6; do
-            curl -fsS "https://app.twmovietime.workers.dev/app.js?t=$(date +%s)" | grep -q "$V" && { ok=1; break; }
+            curl -fsS "https://movietimetw.com/app.js?t=$(date +%s)" | grep -q "$V" && { ok=1; break; }
             sleep 10
           done
           [ -n "$ok" ] || { echo "線上 app.js 不是這一版"; exit 1; }

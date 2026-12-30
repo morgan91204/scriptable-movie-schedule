@@ -32,7 +32,7 @@ export function adminDemo(films = ["沙丘：第三部", "復仇者聯盟：末�
   const reply = (path, body = {}) => {
     const q = body.body || {};
     if (path === "usage") return q.detail ? { ok: true, detail: { accounts, subs, sessions: [] } } : q.more ? { ok: true, more: more[q.more] } : q.days ? { ok: true, today: usage.today, days } : usage;
-    if (path === "admin") return { ok: true, result: q.op === "stats-more" ? { more: stats } : { ok: true, flagged: {}, recent: [], list: [], pend: q.op === "shows" ? [{ t: "甲" }, { t: "乙" }, { t: "丙" }] : [], on: [], stats: { movies: 812, votes: 4120, noteMovies: 301, notes: 1290 } } };
+    if (path === "admin") return { ok: true, result: q.op === "stats-more" ? { more: stats } : { ok: true, flagged: {}, recent: [], list: [], pend: q.op === "shows" ? [{ t: "甲" }, { t: "乙" }, { t: "丙" }] : [], on: [], stats: { movies: 812, votes: 4120, noteMovies: 301, notes: 1290, hosts: { [day(0)]: [1840, 2310] } } } };
     if (path === "users") {
       const a = accounts.find((x) => x.name && x.name === q.name);
       if (a && q.op === "hide") a.hidden = !!q.on; if (a && q.op === "clear") delete a.reports; if (a && q.op === "rename") a.name = q.to;

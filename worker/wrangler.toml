@@ -2,7 +2,10 @@
 name = "movie-ratings"
 main = "index.js"
 compatibility_date = "2025-09-01"
+# 舊的 movie-ratings.twmovietime.workers.dev 還有舊版 App 在用，不可以拿掉（設了 routes 又沒寫這行，會自動變成關閉）
 workers_dev = true
+# 正式網址（使用者同意的，2026-12-30）
+routes = [{ pattern = "ratings.movietimetw.com", custom_domain = true }]
 
 [[durable_objects.bindings]]
 name = "MOVIE"

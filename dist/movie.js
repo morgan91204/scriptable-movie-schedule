@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.31-0026
+// @movie-schedule-app 電影行程 v2026.12.31-0146
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -1238,7 +1238,6 @@ input.field::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 @media (max-width:399px){.gw-r{flex-direction:column;align-items:stretch;gap:6px}.gw-r>span:first-child{width:auto}.gw-sg{margin-left:0}}
 /* 我的紀錄 */
 .rec-top>.lg-film{border-bottom:1px solid var(--line)}
-.rec-top .act4{margin-top:0}
 .rec-none{margin:0;padding:12px var(--inset);font-size:var(--t-sub2);line-height:1.5;color:var(--fg2)}
 .rec-none b{display:block;color:var(--fg);font-size:var(--t-sub);font-weight:600}
 .rec-gift{width:100%;padding-left:calc(var(--inset) + 16px)!important;min-height:0}
@@ -1542,29 +1541,26 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 @media(max-width:359px){.cm-h .cm-hist .bars{gap:2px}}
 .cm-nb{font-style:normal;display:inline-block}
 .cm-say{margin:8px 0 0;font-size:var(--t-foot);line-height:1.5;color:var(--fg2)}.cm-say b{font-weight:600;color:var(--fg)}
-/* 四顆按鈕：評分（實心藍，評過的變成藍框＋實心星）、記看過、寫貼文、記特典 */
-.act4{display:flex;gap:var(--gap-s);margin-top:var(--gap-note)}
-.act4-b{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap-xs);height:calc(60px*var(--fb));border-radius:var(--r-card);background:var(--chip);color:var(--fg);font-size:clamp(14px,var(--t-foot),4.4vw);font-weight:600;line-height:1.2;white-space:nowrap}
-.act4-b svg{flex:none;color:var(--accent-c)}
-.act4-b.on{box-shadow:inset 0 0 0 1.5px var(--accent-c);color:var(--accent-c)}
-.act4-b:active{opacity:.7}
-.cm-ed .cm-pick{margin-top:var(--gap-s)}
-.cm-next{margin-top:var(--gap-note);padding:12px;border-radius:var(--r-box);background:var(--tint)}
-.cm-next p{margin:0;font-size:var(--t-sub2);line-height:1.45}
-.cm-next-b{display:flex;flex-wrap:wrap;gap:var(--gap-s);margin-top:var(--gap-s)}
-.cm-next-b button{display:flex;align-items:center;justify-content:center;height:calc(34px*var(--fb));padding:0 14px;border-radius:var(--r-full);background:var(--card);color:var(--accent-c);font-size:var(--t-sub2);font-weight:600;white-space:nowrap}
-.cm-ed .cm-warn{margin:var(--gap-s) 0 0;padding:0;font-size:var(--t-foot);line-height:1.5}
+/* 評分卡的入口：沒記過的是十格，記過的是一顆「記一筆」（我的紀錄那一顆是實心的 .go） */
+.cm-log{display:flex;align-items:center;justify-content:center;width:100%;height:var(--h-tap);margin-top:var(--gap-note);border-radius:var(--r-card);background:var(--chip);color:var(--accent-c);font-size:var(--t-call);font-weight:600}
+.cm-log.go{margin-top:0;background:var(--accent-bg);color:#fff}
+.cm-log:active{opacity:.7}
+.cm-ask{margin-top:var(--gap-note)}
+.cm-ask p{margin:0;font-size:var(--t-sub);font-weight:600}
+.cm-ask .cm-more{margin:var(--gap-s) 0 0;padding:0;font-weight:600}
+.pe-score .cm-warn{margin:var(--gap-s) 0 0}
+.rec-s{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--gap-note)}
+.rec-s b{font-size:var(--t-body);font-weight:700;font-variant-numeric:tabular-nums}
+.rec-s span{font-size:var(--t-sub2);color:var(--fg2)}
 .cm-feel{margin-top:var(--gap-note)}
 .cm-feel-b{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px var(--gap-m);margin-top:var(--gap-s)}
 .cm-more{display:flex;align-items:center;justify-content:center;gap:6px;min-height:var(--h-s);padding:0 4px;color:var(--accent);font-size:var(--t-sub2)}
 .cm-more .cv{color:inherit}
-.cm-ed .cm-rule{margin:var(--gap-s) 0 0}
-.cm-ed .cm-st{margin-top:0}
 .cm-row .nw{margin-right:10px}
 .cm-nt .cm-pv{margin:0 0 var(--gap-note)}
 /* 一列一件事：我的紀錄、草稿、看完的那一場、討論區、你追蹤的人 */
 .cm-row{display:flex;align-items:center;gap:var(--gap-s);width:100%;min-height:var(--h-tap);padding:8px 0;border-top:1px solid var(--line);font-size:var(--t-sub2);line-height:1.4;text-align:left;color:var(--fg)}
-.act4+.cm-row,.act4+.cm-nt,.cm-ed+.cm-row,.cm-ed+.cm-nt{margin-top:var(--gap-note)}
+.cm-log+.cm-row,.cm-log+.cm-nt{margin-top:var(--gap-note)}.cm-ask+.cm-row,.cm-ask+.cm-nt{margin-top:var(--gap-xs)}
 .cm-card{padding-bottom:4px}
 .cm-row b{flex:none;font-size:var(--t-sub);font-weight:600}.cm-row b .ic-em{margin-right:4px;color:var(--fg2)}
 .cm-row>span{flex:1;min-width:0;color:var(--fg2);overflow-wrap:anywhere}
@@ -1576,7 +1572,6 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .cm-rbtn{flex:none;font-size:var(--t-sub2);font-weight:600;padding:6px 14px;border-radius:var(--r-full);background:var(--chip);color:var(--accent-c);white-space:nowrap}
 .cm-rbtn.cta{background:var(--accent-bg);color:#fff}
 .cm-avg.cm-avg-sm{font-size:var(--t-body);padding:2px 8px;border-radius:var(--r-md)}
-.cm-ed{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
 .nt-rate{margin:0;padding:12px var(--inset) 14px;border-top:0}
 .nt-rate .cm-st{margin-top:0}
 .cm-rule{font-size:var(--t-cap);line-height:1.45;color:var(--fg2)}
@@ -1585,7 +1580,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .cm-st b{color:var(--accent);font-weight:700}
 .cm-st em{font-style:normal;font-weight:400;font-size:var(--t-foot);color:var(--fg2)}
 .cm-st em.bad{color:var(--red-t)}
-.cm-retry,.cm-more,.cm-next-b button,.gw-tm button,.gd-rep{position:relative}.cm-retry::after,.cm-more::after,.cm-next-b button::after,.gw-tm button::after,.gd-rep::after{content:"";position:absolute;left:0;right:0;top:50%;height:40px;transform:translateY(-50%)}
+.cm-retry,.cm-more,.gw-tm button,.gd-rep{position:relative}.cm-retry::after,.cm-more::after,.gw-tm button::after,.gd-rep::after{content:"";position:absolute;left:0;right:0;top:50%;height:40px;transform:translateY(-50%)}
 .cm-retry{padding:0;font-size:var(--t-foot);font-weight:600;color:var(--accent)}
 .cm-num.on{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
 .en-watch{margin:0;padding:12px var(--inset) 14px}
@@ -2662,7 +2657,7 @@ html.fs2 .pk-foot .fl-row{flex-wrap:nowrap;overflow-x:auto}html.fs2 .pk-foot .fl
 .bc-act{display:flex;gap:var(--gap-s)}.bc-act .btn{flex:1;margin:0}.bc-act .btn:not(.primary){background:var(--chip);color:var(--fg);font-weight:400}
 .hint.why.flash{animation:whyflash 1.2s ease-out}
 @keyframes whyflash{0%,60%{background:rgba(255,69,58,.18);box-shadow:0 0 0 6px rgba(255,69,58,.18);border-radius:var(--r-sm)}100%{background:none;box-shadow:none}}
-/* ── 記一筆（發文、記看過、記特典同一頁）、選片頁、觀影表單 ── */
+/* ── 記一筆（分數、觀影紀錄、貼文、特典同一頁）、選片頁、觀影表單 ── */
 .rec .bar{flex:none}
 .rec .content.nw-body{padding-top:0}
 .rec .nx{display:contents}.rec .wx{display:none}
@@ -3876,9 +3871,12 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-31",
+    id: "2026-12-31c",
     date: "2026/12/31",
     items: [
+      { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
+      { kind: "better", text: "改分數、選看完的感覺、取消評分，都移到「我的紀錄」" },
+      { kind: "better", text: "記特典的「選配圖」改叫「選海報圖」" },
       { kind: "better", text: "看完的電影也找得到紀念票了：「我的紀錄」的觀影紀錄下面可以直接下載。看過好幾次的可以選哪一次；還沒填日期或影城的，會告訴你補什麼" },
       { kind: "better", text: "分享圖卡的配色只列現在能用的，不再放還沒拿到的深藍" }
     ]

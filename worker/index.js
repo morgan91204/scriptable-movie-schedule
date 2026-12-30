@@ -48,8 +48,8 @@ const TAGS_MAX = 12; // 推薦程度 1＋亮點 3＋氛圍 3＋觀影提醒 5（
 // 短評
 const NOTE_MAX = 60; // 最多幾個字
 const REPORT_WHY = ["spoiler", "abuse", "spam"];
-const REPORT_SPOILER = 2; // 幾台裝置檢舉劇透就自動標成可能有雷
-const REPORT_HIDE = 3; // 幾台裝置檢舉就自動隱藏
+const REPORT_SPOILER = 2; // 幾個登入的帳號檢舉劇透就自動標成可能有雷
+const REPORT_HIDE = 3; // 幾個登入的帳號檢舉就自動隱藏（沒登入的只進管理員的待複查：裝置代號可以隨便編，一個人就湊得滿）
 /** 整理短評文字：去掉控制字元、看不見的字元，換行和連續空白併成一個空白 */
 /** 貼文、留言的文字拿掉格式記號（**粗體**、*斜體*、~~刪除線~~、行首的 > 和 -），併成一行；>!防雷!< 的那一段不露出來。通知、摘要用 */
 /** 這則貼文算不算進徽章的片數：扣掉空白、標點、表情符號至少 10 個字，而且不是同幾個字一直重複（使用者定的，2026-12） */
@@ -284,6 +284,8 @@ export class AccountRpc extends WorkerEntrypoint {
     }
     return { films: r.films, posts: r.posts, done: r.ready && !r.unknown.length };
   }
+  /** 沒登入的人留言、推噓、檢舉前先問：這個來源 10 分鐘內是不是太多次了（IP 只在計次的那 10 分鐘留著）。true = 可以 */
+  async anonOk(ip, kind) { return !ANON_IP[kind] || anonHit(this.env, ip, kind); }
   async report(m, by, id, why) {
     if (!okMovie(m) || !(okAccountDev(by) || okDevice(by)) || !Number.isInteger(id) || REPORT_WHY.indexOf(why) < 0) return { error: "bad request" };
     return this.movie(m).report(by, id, why, m, true);
@@ -371,10 +373,35 @@ function tooMany(req) {
 // 同一個 IP 10 分鐘內最多投 60 次（擋灌票，一般人不會碰到）
 const LIMIT_MAX = 60;
 const LIMIT_WINDOW = 600e3;
+// 沒登入的人另外算（使用者同意的，2026-12-30；登入的不受這幾項限制）：裝置代號可以隨便編，所以照來源 IP 算。
+// 同一個 IP 10 分鐘內最多：talk 貼文和留言、act 推噓、rep 檢舉。手機網路、學校常常很多人共用一個 IP，不要再往下調
+const ANON_IP = { talk: 10, act: 60, rep: 10 };
+// 換 IP 也擋得住的一層：同一則貼文一天（台灣時間）最多收到幾則沒登入的留言（整串一起算）、幾個沒登入的推噓
+const ANON_REPLY_DAY = 20, ANON_VOTE_DAY = 50;
+/** 計次用的來源：IPv6 一戶（一支手機）就有整段位址可以換，只看前 64 位元 */
+export const ipKey = (ip) => {
+  const s = String(ip || "").toLowerCase();
+  if (s.indexOf(":") < 0) return s || "unknown";
+  const [a, b] = s.split("::"), head = a ? a.split(":") : [], tail = b ? b.split(":") : [];
+  const full = b === undefined ? head : [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail];
+  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+};
+const anonHit = (env, ip, kind) => env.LIMIT.get(env.LIMIT.idFromName(kind + "|" + ipKey(ip))).hit(ANON_IP[kind], LIMIT_WINDOW);
+
+// 新舊網址每天各幾個請求（只有次數；決定什麼時候可以關掉舊網址）：先記在記憶體，滿 200 個或過 5 分鐘才寫一次，是約略值
+export const HOSTS = { o: 0, c: 0, at: Date.now() };
+function hostCount(url, env, ctx) {
+  HOSTS[/\.workers\.dev$/.test(url.hostname) ? "o" : "c"]++;
+  if (!ctx || (HOSTS.o + HOSTS.c < 200 && Date.now() - HOSTS.at < 5 * 60e3)) return;
+  const { o, c } = HOSTS;
+  HOSTS.o = HOSTS.c = 0; HOSTS.at = Date.now();
+  ctx.waitUntil(Promise.resolve().then(() => env.INDEX.get(env.INDEX.idFromName("all")).hostAdd(o, c)).catch(() => null));
+}
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    hostCount(url, env, ctx);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
     if (tooMany(req)) return json({ error: "too many requests, try later" }, 429);
     try {
@@ -411,7 +438,7 @@ export default {
         }
         const m = b && b.m, d = b && b.d, s = Number(b && b.s);
         if (!okMovie(m) || !okDevice(d) || !Number.isInteger(s) || s < 0 || s > (v === "1" ? 5 : 10)) return json({ error: "bad request" }, 400);
-        const ip = req.headers.get("cf-connecting-ip") || "unknown";
+        const ip = ipKey(req.headers.get("cf-connecting-ip"));
         if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many votes, try later" }, 429);
         return json(shape(await env.MOVIE.get(env.MOVIE.idFromName(m)).vote(d, v === "1" ? s * 2 : s, m, okFid(b.fid))));
       }
@@ -430,7 +457,7 @@ export default {
         const x = plainNote(cleanNote(b.x || ""));
         if (Array.from(x).length > 200) return json({ error: "too long" }, 422);
         if (noteHasContact(x)) return json({ error: "no links" }, 422);
-        const ip = req.headers.get("cf-connecting-ip") || "unknown";
+        const ip = ipKey(req.headers.get("cf-connecting-ip"));
         if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many requests, try later" }, 429);
         const out = await env.INDEX.get(env.INDEX.idFromName("all")).reportShows(b.d, s, b.e, x);
         return out.error ? json(out, 429) : json(out);
@@ -440,7 +467,7 @@ export default {
         try { b = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
         const m = b && b.m, d = b && b.d;
         if (!okMovie(m) || !okDevice(d) || !Array.isArray(b.g)) return json({ error: "bad request" }, 400);
-        const ip = req.headers.get("cf-connecting-ip") || "unknown";
+        const ip = ipKey(req.headers.get("cf-connecting-ip"));
         if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many requests, try later" }, 429);
         return json(await env.MOVIE.get(env.MOVIE.idFromName(m)).reportGenres(d, b.g, m, cleanSrc(b.src), {
           title: cleanSrc(b.title).slice(0, 80), // 片名原本的寫法（審核頁顯示用；鍵是去掉標點的）
@@ -460,7 +487,7 @@ export default {
         }
         const m = b && b.m, d = b && b.d, t = b && b.t;
         if (!okMovie(m) || !okDevice(d) || !okTags(t)) return json({ error: "bad request" }, 400);
-        const ip = req.headers.get("cf-connecting-ip") || "unknown";
+        const ip = ipKey(req.headers.get("cf-connecting-ip"));
         if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many votes, try later" }, 429);
         const out = await env.MOVIE.get(env.MOVIE.idFromName(m)).setTags(d, t, m);
         return out ? json(out) : json({ error: "vote first" }, 409);
@@ -484,8 +511,9 @@ export default {
         }
         const m = b && b.m, d = b && b.d;
         if (!okMovie(m) || !okDevice(d)) return json({ error: "bad request" }, 400);
-        const ip = req.headers.get("cf-connecting-ip") || "unknown";
+        const ip = ipKey(req.headers.get("cf-connecting-ip"));
         if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many requests, try later" }, 429);
+        if ((path === "/note-add" || path === "/note-vote") && !(await anonHit(env, ip, path === "/note-add" ? "talk" : "act"))) return json({ error: "too many requests, try later" }, 429);
         const movie = env.MOVIE.get(env.MOVIE.idFromName(m));
         if (path === "/note-add") {
           if (typeof b.x !== "string" || b.x.length > 600) return json({ error: "bad request" }, 400);
@@ -495,7 +523,7 @@ export default {
           if (noteHasContact(x)) return json({ error: "no links" }, 422);
           const parent = Number.isInteger(Number(b.r)) && Number(b.r) > 0 ? Number(b.r) : 0;
           const out = await movie.addNote(d, x, b.sp ? 1 : 0, m, false, parent);
-          return !out ? json({ error: "vote first" }, 409) : out.error ? json(out, 422) : json(out);
+          return !out ? json({ error: "vote first" }, 409) : out.error ? json(out, out.error === "too many" ? 429 : 422) : json(out);
         }
         const id = Number(b.id);
         if (!Number.isInteger(id) || id < 1) return json({ error: "bad request" }, 400);
@@ -503,7 +531,8 @@ export default {
         if (path === "/note-spoil") return json(await movie.spoilNote(d, id, b.sp ? 1 : 0, m));
         const vv = Number(b.v);
         if ([1, 0, -1].indexOf(vv) < 0) return json({ error: "bad request" }, 400);
-        return json(await movie.voteNote(d, id, vv, m));
+        const out = await movie.voteNote(d, id, vv, m);
+        return json(out, out.error ? 429 : 200);
       }
 
       if (v === "2" && (path === "/note" || path === "/report") && req.method === "POST") {
@@ -515,8 +544,9 @@ export default {
         }
         const m = b && b.m, d = b && b.d;
         if (!okMovie(m) || !okDevice(d)) return json({ error: "bad request" }, 400);
-        const ip = req.headers.get("cf-connecting-ip") || "unknown";
+        const ip = ipKey(req.headers.get("cf-connecting-ip"));
         if (!(await env.LIMIT.get(env.LIMIT.idFromName(ip)).hit(LIMIT_MAX, LIMIT_WINDOW))) return json({ error: "too many requests, try later" }, 429);
+        if (!(await anonHit(env, ip, path === "/report" ? "rep" : "talk"))) return json({ error: "too many requests, try later" }, 429);
         const movie = env.MOVIE.get(env.MOVIE.idFromName(m));
         if (path === "/report") {
           const id = Number(b.id), why = String(b.why || "");
@@ -602,6 +632,8 @@ export class Movie extends DurableObject {
     if (!this.sql.exec("SELECT 1 FROM pragma_table_info('notes') WHERE name = 'ed'").toArray().length) this.sql.exec("ALTER TABLE notes ADD COLUMN ed INTEGER NOT NULL DEFAULT 0");
     // im = 1：從 Letterboxd 匯入的（不算進徽章的片數，也不標「首位片友」）
     if (!this.sql.exec("SELECT 1 FROM pragma_table_info('notes') WHERE name = 'im'").toArray().length) this.sql.exec("ALTER TABLE notes ADD COLUMN im INTEGER NOT NULL DEFAULT 0");
+    // 每則貼文今天收到幾則沒登入的留言（k = talk）、幾個沒登入的推噓（act）：只有次數，隔天就清掉
+    this.sql.exec("CREATE TABLE IF NOT EXISTS anon_day (day TEXT NOT NULL, id INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, id, k))");
     // 推和噓：一個人對一則只有一筆，v = 1 推、-1 噓
     this.sql.exec("CREATE TABLE IF NOT EXISTS note_votes (id INTEGER NOT NULL, dev TEXT NOT NULL, v INTEGER NOT NULL, PRIMARY KEY (id, dev))");
     // 類別回報：一台裝置一部片一筆（g = 逗號隔開的 TMDB 類別代號，排序過）。管理員核可的覆蓋放在 meta 的 og
@@ -820,22 +852,32 @@ export class Movie extends DurableObject {
     await this.syncNotes(key);
     return this.listNotes(dev, withAuthor);
   }
+  /** 這則貼文今天還收不收沒登入的留言／推噓；收就記一次 */
+  anonRoom(id, k, max) {
+    const day = twDay(), had = this.sql.exec("SELECT n FROM anon_day WHERE day = ? AND id = ? AND k = ?", day, id, k).toArray()[0];
+    if (had && had.n >= max) return false;
+    if (!had) this.sql.exec("DELETE FROM anon_day WHERE day < ?", day);
+    this.sql.exec("INSERT INTO anon_day (day, id, k, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, id, k) DO UPDATE SET n = n + 1", day, id, k);
+    return true;
+  }
   /** 新增一則短評，或回覆某一則（parent）。短評要先評過分、同一部片一個人最多 NOTES_PER_FILM 則；
    *  回覆不用先評分、一個人最多 REPLIES_PER_FILM 則。內容跟自己之前的一樣不重複加。回傳 null = 還沒評分；{ error } = 不行的原因 */
   async addNote(dev, x, sp, key, withAuthor = false, parent = 0, imported = false) {
-    let target = null; // 被回覆的那一則（發通知用）
+    let target = null, root = 0; // target = 被回覆的那一則（發通知用）、root = 整串最上面那一則
     if (parent) {
       const p = this.sql.exec("SELECT id, parent, dev, x FROM notes WHERE id = ? AND hidden = 0 AND del = 0", parent).toArray()[0];
       if (!p) return { error: "parent gone" };
       if (p.dev !== dev) target = { a: isAccountDev(p.dev) ? p.dev.slice(2) : "", x: Array.from(plainNote(p.x)).slice(0, 40).join(""), id: p.id };
       // 討論串最多三層回覆（短評底下三層）：回第三層的，接在同一層後面。level = 被回的那一則在第幾層（短評本身是 0）
       let level = 0, up = p.parent;
-      while (up && level < 9) { level++; up = (this.sql.exec("SELECT parent FROM notes WHERE id = ?", up).toArray()[0] || {}).parent || 0; }
+      root = p.id;
+      while (up && level < 9) { root = up; level++; up = (this.sql.exec("SELECT parent FROM notes WHERE id = ?", up).toArray()[0] || {}).parent || 0; }
       if (level >= 3) parent = p.parent;
     } else if (!this.hasVoted(dev)) return null;
     const mine = this.sql.exec("SELECT x, parent FROM notes WHERE dev = ? AND del = 0", dev).toArray();
     if (mine.some((r) => r.x === x && (r.parent || 0) === parent)) return { error: "duplicate" };
     if (mine.filter((r) => (parent ? r.parent : !r.parent)).length >= (parent ? REPLIES_PER_FILM : NOTES_PER_FILM)) return { error: parent ? "too many replies" : "too many notes" };
+    if (parent && !isAccountDev(dev) && !this.anonRoom(root, "talk", ANON_REPLY_DAY)) return { error: "too many" };
     this.sql.exec("INSERT INTO notes (dev, x, sp, at, parent, im) VALUES (?, ?, ?, ?, ?, ?)", dev, x, sp, Date.now(), parent, imported ? 1 : 0);
     await this.syncNotes(key);
     return { ...this.listNotes(dev, withAuthor), ...(withAuthor && target ? { t: target } : {}) };
@@ -865,6 +907,7 @@ export class Movie extends DurableObject {
   async voteNote(dev, id, v, key, withAuthor = false) {
     const note = this.sql.exec("SELECT dev, x FROM notes WHERE id = ? AND hidden = 0 AND del = 0", id).toArray()[0];
     if (note && note.dev !== dev) {
+      if (v && !isAccountDev(dev) && !this.sql.exec("SELECT 1 FROM note_votes WHERE id = ? AND dev = ?", id, dev).toArray().length && !this.anonRoom(id, "act", ANON_VOTE_DAY)) return { error: "too many" };
       if (v) this.sql.exec("INSERT INTO note_votes (id, dev, v) VALUES (?, ?, ?) ON CONFLICT(id, dev) DO UPDATE SET v = excluded.v", id, dev, v);
       else this.sql.exec("DELETE FROM note_votes WHERE id = ? AND dev = ?", id, dev);
       await this.syncNotes(key);
@@ -898,14 +941,14 @@ export class Movie extends DurableObject {
     const n = this.sql.exec("SELECT x, sp FROM notes WHERE dev = ? AND parent = 0 AND del = 0 ORDER BY at DESC, id DESC LIMIT 1", to).toArray()[0];
     return { s: v ? v.score : 0, t: v && v.tags ? String(v.tags).split(",").filter(Boolean) : [], x: n ? n.x : "", sp: n && n.sp ? 1 : 0, at: v ? v.at : 0 };
   }
-  /** 檢舉：一台裝置對一則只算一次，不能檢舉自己的 */
+  /** 檢舉：一個人對一則只算一次，不能檢舉自己的。自動隱藏、自動標有雷只算登入的帳號；沒登入的照樣記下來給管理員複查 */
   async report(dev, id, why, key, withAuthor = false) {
     const note = this.sql.exec("SELECT dev, keep FROM notes WHERE id = ? AND del = 0", id).toArray()[0];
     if (note && note.dev !== dev) {
       this.sql.exec("INSERT OR IGNORE INTO note_reports (id, dev, why, at) VALUES (?, ?, ?, ?)", id, dev, why, Date.now());
       if (!note.keep) {
-        const all = this.sql.exec("SELECT COUNT(*) AS c FROM note_reports WHERE id = ?", id).toArray()[0].c;
-        const spoil = this.sql.exec("SELECT COUNT(*) AS c FROM note_reports WHERE id = ? AND why = 'spoiler'", id).toArray()[0].c;
+        const all = this.sql.exec("SELECT COUNT(*) AS c FROM note_reports WHERE id = ? AND substr(dev, 1, 2) = 'u_'", id).toArray()[0].c;
+        const spoil = this.sql.exec("SELECT COUNT(*) AS c FROM note_reports WHERE id = ? AND why = 'spoiler' AND substr(dev, 1, 2) = 'u_'", id).toArray()[0].c;
         if (spoil >= REPORT_SPOILER) this.sql.exec("UPDATE notes SET sp = 1 WHERE id = ?", id);
         if (all >= REPORT_HIDE) this.sql.exec("UPDATE notes SET hidden = 1 WHERE id = ?", id);
       }
@@ -1268,6 +1311,15 @@ export class Index extends DurableObject {
   /** 有待審類別回報的片：片名鍵 → 回報人數（最近的在前） */
   genrePending() { const out = {}; for (const r of this.sql.exec("SELECT k, n FROM genre_pending ORDER BY at DESC LIMIT 300")) out[r.k] = r.n; return out; }
   /** 給用量頁看的評分統計：有評分的片數、總票數（一台裝置一部片一票）、平均每部幾人、有短評的片數、短評總數 */
+  /** 新舊網址的請求數：meta 裡一天一筆，留 14 天（日期是 UTC，跟用量頁同一個算法） */
+  hostAdd(o, c) {
+    const k = "host:" + new Date().toISOString().slice(0, 10), had = this.sql.exec("SELECT v FROM meta WHERE k = ?", k).toArray()[0];
+    const [a, b] = had ? had.v.split(",").map(Number) : [0, 0];
+    this.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, `${a + o},${b + c}`);
+    if (!had) this.sql.exec("DELETE FROM meta WHERE k >= 'host:' AND k < ?", "host:" + new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10));
+  }
+  /** 日期 → [舊網址, 新網址] */
+  hosts() { return Object.fromEntries(this.sql.exec("SELECT k, v FROM meta WHERE k >= 'host:' AND k < 'host;'").toArray().map((r) => [r.k.slice(5), r.v.split(",").map(Number)])); }
   stats() {
     let movies = 0, votes = 0;
     for (const r of this.sql.exec("SELECT d FROM summary")) {
@@ -1276,7 +1328,7 @@ export class Index extends DurableObject {
     }
     let noteMovies = 0, notes = 0;
     for (const r of this.sql.exec("SELECT v FROM notes WHERE v != '[]'")) { try { const l = JSON.parse(r.v).length; if (l) { noteMovies++; notes += l; } } catch (_) {} }
-    return { movies, votes, noteMovies, notes };
+    return { movies, votes, noteMovies, notes, hosts: this.hosts() };
   }
   /** 上面那四個數字的明細：1～10 分各幾次、最多人評分的片、最多貼文的片（只有片名鍵和數量） */
   statsMore() {

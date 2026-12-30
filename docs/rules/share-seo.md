@@ -4,7 +4,7 @@
 
 ## 網址
 
-- 網址（使用者定的，2026-12-11）：主要網址是 `https://movietimetw.com`（Cloudflare 買的，接在 `app` 這支 Worker 上，`www.` 也接著），舊的 `app.twmovietime.workers.dev` 一直能用、不強制轉過去（瀏覽器資料分網址存，沒登入的人轉過去會不見收藏和設定）。`SITE_URL`、預覽圖、sitemap 用新網址；資料流程、Mac、備份這類伺服器對伺服器的呼叫兩個網址都行，不用改。Google 登入的重新導向網址兩個網域都要登記（`/api/auth/google`）。Apple 登入也是（Services ID `com.movietimetw.web`，`/api/auth/apple`；登記步驟在 `docs/ios-testflight.md`）。
+- 網址（使用者定的，2026-12-11）：主要網址是 `https://movietimetw.com`（Cloudflare 買的，接在 `app` 這支 Worker 上，`www.` 也接著），舊的 `app.twmovietime.workers.dev` 一直能用、不強制轉過去（瀏覽器資料分網址存，沒登入的人轉過去會不見收藏和設定）。`SITE_URL`、預覽圖、sitemap 用新網址；資料流程、Mac、備份、部署檢查也都用新網址；評分伺服器是 `https://ratings.movietimetw.com`（使用者同意的，2026-12-30；`worker/wrangler.toml`）。舊的兩個 `workers.dev` 還有舊版 App、沒登入的舊使用者在用，不可以直接關：管理員專區「用量 → 每天的明細」有「舊網址」每天幾個請求，降到很低、也提醒過使用者之後由使用者決定。Google 登入的重新導向網址兩個網域都要登記（`/api/auth/google`）。Apple 登入也是（Services ID `com.movietimetw.web`，`/api/auth/apple`；登記步驟在 `docs/ios-testflight.md`）。
 
 ## 分享連結和預覽圖
 
