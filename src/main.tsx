@@ -5566,7 +5566,7 @@ class App {
     );
   }
   // ── 管理員：帳號（帳號管理和用量裡的帳號清單併成這一頁；使用者同意的，2026-12-29）──
-  accF: { st: string; way: string; sy: string; so: "last" | "sy" | "en" } = { st: "", way: "", sy: "", so: "last" }; // 狀態、登入方式、同步、排序
+  accF: { st: string; way: string; sy: string; nt: string; so: "last" | "sy" | "en" } = { st: "", way: "", sy: "", nt: "", so: "last" }; // 狀態、登入方式、同步、通知、排序
   accQ = "";
   accLim = 30; // 先列幾個
   accPlat = ""; // 「開了通知的裝置」只看哪一種
@@ -5581,7 +5581,7 @@ class App {
     return this.accMem.job;
   }
   openAccounts(st = ""): void {
-    this.accF = { st, way: "", sy: "", so: "last" }; this.accQ = ""; this.accLim = 30; this.accMem = null; this.filt = "";
+    this.accF = { st, way: "", sy: "", nt: "", so: "last" }; this.accQ = ""; this.accLim = 30; this.accMem = null; this.filt = "";
     this.go(() => this.adminAccountsView(), "讀取中…");
   }
   accTag(a: AccRow): { text: string; tone: string } | undefined { return a.name ? { text: a.hidden ? "已停用" : a.pub ? "公開" : "不公開", tone: a.hidden ? "end" : a.pub ? "now" : "soon" } : undefined; }
@@ -5596,11 +5596,12 @@ class App {
     const ST: Record<string, [string, (a: AccRow) => boolean]> = { rep: ["被檢舉", (a) => !!accWhy(a)], off: ["已停用", (a) => a.hidden], in: ["登入中", (a) => a.devices > 0], pub: ["公開", (a) => !!a.name && a.pub && !a.hidden], priv: ["不公開", (a) => !!a.name && !a.pub && !a.hidden], seen: ["有看過的片", (a) => a.entries > 0], named: ["有暱稱", (a) => !!a.name], anon: ["沒取暱稱", (a) => !a.name] };
     const WAY: Record<string, [string, (a: AccRow) => boolean]> = { google: ["只用 Google", (a) => a.way === "google"], apple: ["只用 Apple", (a) => a.way === "apple"], both: ["兩種都有", (a) => a.way === "both"] };
     const SY: Record<string, [string, (a: AccRow) => boolean]> = { y: ["同步過", (a) => a.synced], n: ["還沒同步", (a) => !a.synced] };
+    const NT: Record<string, [string, (a: AccRow) => boolean]> = { y: ["有開通知", (a) => a.subs > 0], n: ["沒開通知", (a) => !a.subs] };
     const cnt = (g: Record<string, [string, (a: AccRow) => boolean]>, k: string) => all.filter(g[k][1]).length;
-    const set = (k: "st" | "way" | "sy", v: string) => () => { this.accF = { ...this.accF, [k]: v }; this.accLim = 30; };
-    const pill = (k: "st" | "way" | "sy", name: string, g: Record<string, [string, (a: AccRow) => boolean]>): FiltPill => ({ id: "acc." + k, text: f[k] ? g[f[k]][0] : name, on: !!f[k], menu: [{ label: "全部", sub: num(all.length), on: !f[k], onTap: set(k, "") }, ...Object.keys(g).map((v) => ({ label: g[v][0], sub: num(cnt(g, v)), on: f[k] === v, onTap: set(k, v) }))] });
-    const any = !!(f.st || f.way || f.sy);
-    const list = all.filter((a) => (!q || accLabel(a).toLowerCase().indexOf(q) >= 0) && (!f.st || ST[f.st][1](a)) && (!f.way || WAY[f.way][1](a)) && (!f.sy || SY[f.sy][1](a)))
+    const set = (k: "st" | "way" | "sy" | "nt", v: string) => () => { this.accF = { ...this.accF, [k]: v }; this.accLim = 30; };
+    const pill = (k: "st" | "way" | "sy" | "nt", name: string, g: Record<string, [string, (a: AccRow) => boolean]>): FiltPill => ({ id: "acc." + k, text: f[k] ? g[f[k]][0] : name, on: !!f[k], menu: [{ label: "全部", sub: num(all.length), on: !f[k], onTap: set(k, "") }, ...Object.keys(g).map((v) => ({ label: g[v][0], sub: num(cnt(g, v)), on: f[k] === v, onTap: set(k, v) }))] });
+    const any = !!(f.st || f.way || f.sy || f.nt);
+    const list = all.filter((a) => (!q || accLabel(a).toLowerCase().indexOf(q) >= 0) && (!f.st || ST[f.st][1](a)) && (!f.way || WAY[f.way][1](a)) && (!f.sy || SY[f.sy][1](a)) && (!f.nt || NT[f.nt][1](a)))
       .sort((a, b) => (f.so === "en" ? b.entries - a.entries : f.so === "sy" ? (b.at || 0) - (a.at || 0) || +b.synced - +a.synced : b.last - a.last));
     const SORT: ["last" | "sy" | "en", string][] = [["last", "最近登入"], ["sy", "最近同步"], ["en", "看過最多"]];
     const row = (a: AccRow) => {
@@ -5617,7 +5618,7 @@ class App {
     return (
       <Page title="帳號" subtitle="管理員專區" onBack={back}>
         <Search mag value={this.accQ} placeholder="用暱稱或代號找" onInput={(t) => { this.accQ = t; this.accLim = 30; }} />
-        {this.filtBar([pill("st", "狀態", ST), pill("way", "登入方式", WAY), pill("sy", "同步", SY)], any ? () => { this.accF = { ...this.accF, st: "", way: "", sy: "" }; this.accLim = 30; } : undefined)}
+        {this.filtBar([pill("st", "狀態", ST), pill("way", "登入方式", WAY), pill("sy", "同步", SY), pill("nt", "通知", NT)], any ? () => { this.accF = { ...this.accF, st: "", way: "", sy: "", nt: "" }; this.accLim = 30; } : undefined)}
         {q || any ? null : (
           <Section><div class="ad-sum">
             <div class="ad-nums">{stat(all.length, "帳號", set("st", ""))}{stat(cnt(ST, "named"), "有暱稱", set("st", "named"))}{stat(cnt(SY, "y"), "同步過", set("sy", "y"))}</div>
