@@ -388,9 +388,20 @@ export const ipKey = (ip) => {
 };
 const anonHit = (env, ip, kind) => env.LIMIT.get(env.LIMIT.idFromName(kind + "|" + ipKey(ip))).hit(ANON_IP[kind], LIMIT_WINDOW);
 
+// 新舊網址每天各幾個請求（只有次數；決定什麼時候可以關掉舊網址）：先記在記憶體，滿 200 個或過 5 分鐘才寫一次，是約略值
+export const HOSTS = { o: 0, c: 0, at: Date.now() };
+function hostCount(url, env, ctx) {
+  HOSTS[/\.workers\.dev$/.test(url.hostname) ? "o" : "c"]++;
+  if (!ctx || (HOSTS.o + HOSTS.c < 200 && Date.now() - HOSTS.at < 5 * 60e3)) return;
+  const { o, c } = HOSTS;
+  HOSTS.o = HOSTS.c = 0; HOSTS.at = Date.now();
+  ctx.waitUntil(Promise.resolve().then(() => env.INDEX.get(env.INDEX.idFromName("all")).hostAdd(o, c)).catch(() => null));
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    hostCount(url, env, ctx);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
     if (tooMany(req)) return json({ error: "too many requests, try later" }, 429);
     try {
@@ -1300,6 +1311,15 @@ export class Index extends DurableObject {
   /** 有待審類別回報的片：片名鍵 → 回報人數（最近的在前） */
   genrePending() { const out = {}; for (const r of this.sql.exec("SELECT k, n FROM genre_pending ORDER BY at DESC LIMIT 300")) out[r.k] = r.n; return out; }
   /** 給用量頁看的評分統計：有評分的片數、總票數（一台裝置一部片一票）、平均每部幾人、有短評的片數、短評總數 */
+  /** 新舊網址的請求數：meta 裡一天一筆，留 14 天（日期是 UTC，跟用量頁同一個算法） */
+  hostAdd(o, c) {
+    const k = "host:" + new Date().toISOString().slice(0, 10), had = this.sql.exec("SELECT v FROM meta WHERE k = ?", k).toArray()[0];
+    const [a, b] = had ? had.v.split(",").map(Number) : [0, 0];
+    this.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, `${a + o},${b + c}`);
+    if (!had) this.sql.exec("DELETE FROM meta WHERE k >= 'host:' AND k < ?", "host:" + new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10));
+  }
+  /** 日期 → [舊網址, 新網址] */
+  hosts() { return Object.fromEntries(this.sql.exec("SELECT k, v FROM meta WHERE k >= 'host:' AND k < 'host;'").toArray().map((r) => [r.k.slice(5), r.v.split(",").map(Number)])); }
   stats() {
     let movies = 0, votes = 0;
     for (const r of this.sql.exec("SELECT d FROM summary")) {
@@ -1308,7 +1328,7 @@ export class Index extends DurableObject {
     }
     let noteMovies = 0, notes = 0;
     for (const r of this.sql.exec("SELECT v FROM notes WHERE v != '[]'")) { try { const l = JSON.parse(r.v).length; if (l) { noteMovies++; notes += l; } } catch (_) {} }
-    return { movies, votes, noteMovies, notes };
+    return { movies, votes, noteMovies, notes, hosts: this.hosts() };
   }
   /** 上面那四個數字的明細：1～10 分各幾次、最多人評分的片、最多貼文的片（只有片名鍵和數量） */
   statsMore() {

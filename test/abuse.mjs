@@ -38,7 +38,7 @@ const sync = async (w, p, b = {}) => (await hub.fetch(new Request("https://x" + 
 for (const n in code) kv.set("t:" + sha(tok(n)), { uid: uid(n), at: now, ...(n === "站長" ? { adm: "a@b.co" } : {}) });
 await call("me", "me");
 for (const n in code) sql.exec("INSERT INTO users (uid, name, color, pub, at, bn, code) VALUES (?, ?, 'blue', ?, 1, ?, ?)", uid(n), n, n === "密友" ? 0 : 1, n === "密友" ? 6 : 0, code[n]);
-const { Limit, ipKey, default: site } = await import("../worker/index.js");
+const { Limit, HOSTS, ipKey, default: site } = await import("../worker/index.js");
 renv.LIMIT = space(Limit);
 const from = async (ip, w, op, b = {}) => { const r = await hub.fetch(new Request("https://hub/social/" + op, { method: "POST", headers: { "x-ip": ip }, body: JSON.stringify({ ...(w ? { token: tok(w) } : {}), ...b }) })); return { st: r.status, ...(await r.json()) }; };
 const dev = (i) => "fakedevice" + String(i).padStart(8, "0"), seen = async (m) => (await call("小美", "notes", { m })).notes;
@@ -73,6 +73,12 @@ const post = async (m) => { await call("me", "vote", { m, title: m, s: 9 }); awa
   for (let i = 0; i < 4; i++) await hit("report", { d: dev(600 + i), id, why: "abuse" });
   eq("直接打檢舉：貼文還在", (await seen("丁")).filter((x) => !x.r).length, 1); }
 eq("IPv6 同一段算同一個來源", [ipKey("2001:db8:1:2:a::1"), ipKey("2001:0db8:1:2:ffff:1:2:3"), ipKey("2001:db8::1"), ipKey("1.2.3.4"), ipKey("")], ["2001:db8:1:2::/64", "2001:db8:1:2::/64", "2001:db8:0:0::/64", "1.2.3.4", "unknown"]);
+{ const w = [], cx = { waitUntil: (p) => w.push(p) }, get = (h) => site.fetch(new Request(`https://${h}/v2/genre-over`), renv, cx);
+  HOSTS.o = HOSTS.c = 0; HOSTS.at = Date.now();
+  await get("movie-ratings.x.workers.dev"); await get("ratings.movietimetw.com"); await get("ratings.movietimetw.com");
+  eq("新舊網址計次：還沒滿不寫", w.length, 0);
+  now += 6 * 60e3; await get("ratings.movietimetw.com"); await Promise.all(w);
+  eq("過 5 分鐘寫一次：舊 1、新 3", (await renv.INDEX.get("all").stats()).hosts[new Date().toISOString().slice(0, 10)], [1, 3]); }
 delete RATE.anonOk; Object.getPrototypeOf(RATE).anonOk = () => { throw new Error("舊版沒有"); };
 eq("問不到次數時放行", (await from("7.7.7.7", "", "report", { m: "丁", id: 1, why: "abuse", d: dev(700) })).st, 200);
 console.log(bad ? `${bad} 項沒過` : "全部通過"); process.exit(bad ? 1 : 0);

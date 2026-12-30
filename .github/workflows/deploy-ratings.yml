@@ -30,3 +30,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 817e94b26f15cb4cedfde46021b6f0fe
+      # 新舊網址都要通（舊版 App 還在用舊的）；新網址第一次要等憑證，最多等 5 分鐘
+      - name: 確認兩個網址都通
+        run: |
+          for h in ratings.movietimetw.com movie-ratings.twmovietime.workers.dev; do
+            ok=""
+            for i in $(seq 1 30); do curl -fsS -m 10 "https://$h/v2/genre-over" -o /dev/null && { ok=1; break; }; sleep 10; done
+            [ -n "$ok" ] || { echo "$h 連不到"; exit 1; }
+            echo "$h 正常"
+          done
