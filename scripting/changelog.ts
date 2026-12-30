@@ -4,9 +4,12 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-31",
+    id: "2026-12-31c",
     date: "2026/12/31",
     items: [
+      { kind: "new", text: "評分和記錄改成一頁填完：電影頁直接點分數，哪一天看的、貼文、特典都在同一頁，全部選填，按一次「儲存」就好。存好後電影頁只留一行「我的紀錄」" },
+      { kind: "better", text: "改分數、選看完的感覺、取消評分，都移到「我的紀錄」" },
+      { kind: "better", text: "記特典的「選配圖」改叫「選海報圖」" },
       { kind: "better", text: "讀取中的場記板動畫重新畫過" },
     ],
   },
