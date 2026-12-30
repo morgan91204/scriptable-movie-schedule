@@ -4,9 +4,10 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-30h",
+    id: "2026-12-30i",
     date: "2026/12/30",
     items: [
+      { kind: "better", text: "「幫我挑一部」換了樣子：不再佔一整排，現正上映放在清單標題的右邊，待看清單和「現在可以看」放在清單上面" },
       { kind: "new", text: "新通知「有特別場時」：收藏和待看的電影排了海報場、特典場、應援場、跨年場這類特別場，會告訴你哪一種、哪一天、哪一間，點了直接看到那幾場。預設看你收藏的影城，也可以改成全台或幾個縣市" },
       { kind: "better", text: "通知設定選影城的地方重新設計：縣市照北、中、南、東部排成格子，不用再一直滑" },
       { kind: "better", text: "修正：同一個帳號在兩台裝置上用，收藏或待看有時會不見。現在兩台各自加的都會留著，取消的不會跑回來；沒網路時改的，連上網路後會自動補存到帳號" },

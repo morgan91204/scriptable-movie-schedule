@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-purple; icon-glyph: film; share-sheet-inputs: url, plain-text;
-// @movie-schedule-app 電影行程 v2026.12.30-1319
+// @movie-schedule-app 電影行程 v2026.12.30-1330
 // 由 src/main.tsx 編譯產生（esbuild），請改原始碼後重新編譯。
 
 // src/platform.ts
@@ -214,6 +214,7 @@ var OS_CHOICES = [
 
 // src/icons.ts
 var LUCIDE = {
+  "shuffle": '<path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" />',
   "copy": '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
   "palette": '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />',
   x: '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
@@ -1460,11 +1461,18 @@ button.fr:active{opacity:.6}
 .hero-acts{display:flex;align-items:center;gap:var(--gap-s);margin-top:8px}
 .fav{flex:none;width:34px;height:34px;border-radius:var(--r-ctl);background:var(--chip);color:var(--fg2);font-size:var(--t-body);line-height:1;display:flex;align-items:center;justify-content:center}
 .fav.on{color:#ff2d55;background:rgba(255,45,85,.14)}
-.watch-lucky{display:flex;margin-top:var(--gap-s)}
-/* 「幫我挑一部」：待看清單、現正上映、「現在可以看」三頁同一個樣子（白底、主題色的字、高 --h-tap） */
-.now-lucky,.lk-2{display:flex;margin-top:var(--gap-s)}
-.watch-lucky .pf-btn,.now-lucky .pf-btn,.lk-2 .btn{display:flex;align-items:center;justify-content:center;height:var(--h-tap);margin-top:0;padding:0 var(--gap-note);border-radius:var(--r-box);background:var(--card);color:var(--accent);font-size:var(--t-body);white-space:nowrap}
-.lk-2 .btn+.btn{flex:none;width:auto;padding:0 var(--gap-m);color:var(--fg);font-size:var(--t-sub);font-weight:400}
+/* 「幫我挑一部」（使用者定的，2026-12-30）：三頁同一顆，沒有底色。現正上映放在清單標題右邊（.lk-hd），待看清單、「現在可以看」放在清單上面那一行的左邊 */
+.pf-btn.lucky,.lk-side{position:relative;flex:none;display:flex;align-items:center;height:auto;min-height:calc(28px*var(--fb));padding:0;background:none;overflow:visible;font-size:var(--t-sub);white-space:nowrap}
+.pf-btn.lucky{color:var(--accent)}
+.lucky .ic-em{--s:1.0667;position:relative;top:-1px;margin-right:6px}
+.lk-side{gap:var(--gap-xs);color:var(--fg2)}
+.lucky::after,.lk-side::after{content:"";position:absolute;inset:50% -8px auto;height:44px;transform:translateY(-50%)}
+.lk-side:active{opacity:.6}
+.lk-hd{min-height:calc(28px*var(--fb))}
+.lk-hd .cut{flex:1 1 0;display:flex;flex-wrap:wrap;height:1.5em;line-height:1.5;overflow:hidden}.lk-hd .cut span{white-space:nowrap}
+.watch-lucky,.lk-2{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-m);margin:var(--gap-m) var(--inset) var(--gap-s)}
+.watch-lucky+.sec,.lk-2+.sec{margin-top:0}
+@media(max-width:359px){.fs2 .lucky .ic-em{display:none}}
 .content:has(>.pk-foot){display:flex;flex-direction:column;padding-bottom:0}
 .pk-c{padding:var(--inset);margin-top:var(--gap-s)}
 .pk-c .fl-row{display:grid;grid-template-columns:repeat(3,1fr)}.pk-c .fl-row.two,.fs2 .pk-c .fl-row{grid-template-columns:repeat(2,1fr)}
@@ -2787,7 +2795,7 @@ button.item{width:100%;text-align:left}
 @media(prefers-color-scheme:dark){.feed-f{background:var(--card)}}
 .feed-f.on{background:var(--accent-bg);color:#fff}
 .feed-f:active{opacity:.6}
-.watch-lucky{gap:var(--gap-s)}.watch-lucky .feed-f{background:var(--card)}.watch-lucky .feed-f.on{background:var(--accent-bg)}
+.watch-lucky .feed-f{position:relative;width:calc(28px*var(--fb));height:calc(28px*var(--fb));margin-right:calc((20px - 28px*var(--fb))/2);border-radius:var(--r-md)}.watch-lucky .feed-f:not(.on){background:none;color:var(--fg2)}.watch-lucky .feed-f::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .fs-min{min-height:calc(224px*var(--fb))}.fs-min .pk-err{margin:0 0 var(--gap-s)}.fs-min .hint{margin-left:0;margin-right:0}.fs-min .note{margin:0;padding:var(--gap-s) 0}.fs-row .fs-r .fs-ck{margin-right:var(--gap-note)}
 .feed-top .fp-m{left:auto!important;right:0}
 .po-why{margin:-2px 0 10px;font-size:var(--t-foot);line-height:1.3;color:var(--fg2)}
@@ -3868,9 +3876,10 @@ var FMT_OF = back(FMT);
 // src/changelog.ts
 var CHANGELOG = [
   {
-    id: "2026-12-30h",
+    id: "2026-12-30i",
     date: "2026/12/30",
     items: [
+      { kind: "better", text: "「幫我挑一部」換了樣子：不再佔一整排，現正上映放在清單標題的右邊，待看清單和「現在可以看」放在清單上面" },
       { kind: "new", text: "新通知「有特別場時」：收藏和待看的電影排了海報場、特典場、應援場、跨年場這類特別場，會告訴你哪一種、哪一天、哪一間，點了直接看到那幾場。預設看你收藏的影城，也可以改成全台或幾個縣市" },
       { kind: "better", text: "通知設定選影城的地方重新設計：縣市照北、中、南、東部排成格子，不用再一直滑" },
       { kind: "better", text: "修正：同一個帳號在兩台裝置上用，收藏或待看有時會不見。現在兩台各自加的都會留著，取消的不會跑回來；沒網路時改的，連上網路後會自動補存到帳號" },
