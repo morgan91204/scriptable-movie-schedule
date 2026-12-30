@@ -1504,7 +1504,7 @@ export async function expandThreads(url, fetcher) {
   return "";
 }
 const NOW_LINK_DAY = 3000; // 找場次短連結：全站一天最多新開幾個（防灌爆；正常用量遠低於這個數）
-export async function social(hub, path, b) {
+export async function social(hub, path, b, ip = "") {
   const sql = hub.state.storage.sql;
   const rate = hub.env.RATE;
   const op = path.replace("/social/", "");
@@ -1524,7 +1524,10 @@ export async function social(hub, path, b) {
   const me = uid ? one(sql, "SELECT * FROM users WHERE uid = ?", uid) : null;
   const need = () => (uid ? null : json({ error: "not signed in" }, 401));
   const m = typeof b.m === "string" && b.m ? keyNow(sql, b.m, b.fid) : b.m; // 管理員合併／分開過的片：換成現在存放的那個鍵
-  const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate", "gone"].indexOf(r.error) >= 0 ? 422 : 400) : null);
+  // 沒登入的人（裝置代號可以隨便編）照來源 IP 限次數：kind = talk 留言、act 推噓、rep 檢舉，上限在評分伺服器的 ANON_IP。登入的走 quotaOk。
+  // 問不到（評分伺服器還沒換新版、暫時連不上）就放行，不擋正常的人
+  const tooFast = async (kind) => (uid ? !quotaOk(sql, uid) : !!ip && !!rate && (await Promise.resolve().then(() => rate.anonOk(ip, kind)).catch(() => true)) === false);
+  const fail = (r) => (r && r.error ? json({ error: r.error }, r.error === "too many" ? 429 : r.error === "vote first" ? 409 : ["too long", "no links", "too many notes", "too many replies", "parent gone", "duplicate", "gone"].indexOf(r.error) >= 0 ? 422 : 400) : null);
 
   // ── 不用登入也能做的 ──
   if (op.startsWith("meet-")) return meet(hub, sql, op, b, { uid, me, need, userOut, noBadge, notify, pushTo, blockedEither, codeOf, okDev, hash: sha256hex }); // 揪人看電影：揪的人要登入、朋友不用（規則都在 web/meet.js）
@@ -1762,7 +1765,7 @@ export async function social(hub, path, b) {
   if (op === "report") {
     const by = uid ? udev(uid) : okDev(b.d) ? b.d : "";
     if (!okKey(m) || !by || !rate) return json({ error: "bad request" }, 400);
-    if (uid && !quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+    if (await tooFast("rep")) return json({ error: "too many" }, 429);
     const r = await rate.report(m, by, Number(b.id), String(b.why || ""));
     if (!(r && r.error)) await hub.adminPush({ title: `有貼文被檢舉：《${cleanTitle(b.title) || m}》`, body: "到 管理員專區 → 貼文管理 複查。", tag: "admin:note:" + m.slice(0, 40) }).catch(() => 0);
     return fail(r) || json(withAuthors(sql, r, uid, m));
@@ -1770,7 +1773,7 @@ export async function social(hub, path, b) {
   if (op === "note-vote") {
     const by = uid ? udev(uid) : okDev(b.d) ? b.d : "";
     if (!okKey(m) || !by || !rate) return json({ error: "bad request" }, 400);
-    if (uid && !quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+    if (await tooFast("act")) return json({ error: "too many" }, 429);
     const r = await rate.noteVote(m, by, Number(b.id), Number(b.v));
     if (r && r.t) {
       const v = Number(b.v);
@@ -1782,7 +1785,7 @@ export async function social(hub, path, b) {
   if (op === "note-reply") {
     const by = uid ? udev(uid) : okDev(b.d) ? b.d : "";
     if (!okKey(m) || !by || !rate) return json({ error: "bad request" }, 400);
-    if (uid && !quotaOk(sql, uid)) return json({ error: "too many" }, 429);
+    if (await tooFast("talk")) return json({ error: "too many" }, 429);
     const r = await rate.noteReply(m, by, b.x, b.sp, Number(b.r) || 0);
     const bad = fail(r);
     if (bad) return bad;
@@ -1901,6 +1904,7 @@ export async function social(hub, path, b) {
     const by = uid || (okDev(b.d) ? "d:" + b.d : "");
     const u = one(sql, "SELECT uid FROM users WHERE name = ?", String(b.name || ""));
     if (!by || !u || ["name", "fake", "abuse", "avatar"].indexOf(b.why) < 0) return json({ error: "bad request" }, 400);
+    if (!uid && (await tooFast("rep"))) return json({ error: "too many" }, 429);
     if (u.uid !== uid) {
       sql.exec("INSERT OR IGNORE INTO user_reports (uid, by, why, at) VALUES (?, ?, ?, ?)", u.uid, by, b.why, Date.now());
       await hub.adminPush({ title: `有帳號被檢舉：${String(b.name).slice(0, 16)}`, body: ({ name: "暱稱不當", fake: "冒名", abuse: "不當行為", avatar: "頭像不當" }[b.why] || "") + "。到 管理員專區 → 帳號 處理。", tag: "admin:user" }).catch(() => 0);
