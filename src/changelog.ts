@@ -4,9 +4,10 @@ export interface ChangeItem { kind: "new" | "better"; text: string }
 export interface ChangeEntry { id: string; date: string; items: ChangeItem[] }
 export const CHANGELOG: ChangeEntry[] = [
   {
-    id: "2026-12-30j",
+    id: "2026-12-30l",
     date: "2026/12/30",
     items: [
+      { kind: "better", text: "「我的收藏 → 發行商」每一家的片數縮成一行，比較好比；首頁和收藏頁的說明文字改短，小螢幕不再多折一行" },
       { kind: "better", text: "修正：凌晨的特別場，通知會把同一場寫成兩天，現在跟場次表一樣列在前一晚" },
       { kind: "better", text: "光點華山標「特殊場」的場次，現在歸在同一部電影裡，也算特別場" },
       { kind: "better", text: "「幫我挑一部」換了樣子：不再佔一整排，現正上映放在清單標題的右邊，待看清單和「現在可以看」放在清單上面" },

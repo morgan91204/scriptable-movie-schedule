@@ -15,6 +15,7 @@ const TYPE = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/w
 const setting = async (p) => { await tab(p, "個人頁"); await p.locator("[aria-label=設定],.bar button").last().click(); await settle(p, 900); };
 const sub = (t) => async (p) => { await tab(p, "電影"); await p.getByText(t, { exact: true }).first().click(); await settle(p, 2000); };
 const many = (d) => ({ watch: manyWatch(d) }), watchAt = async (p) => { await SHOTS.watch.go(p); await p.locator(".watch-lucky .feed-f").click(); await p.locator(".fs-row").first().waitFor(); await settle(p, 800); };
+const favsGo = async (p) => { await p.locator(".fav-home .hwk-more").click(); await p.locator("#root .bar .back").last().waitFor(); await p.locator("#root .fav-seg").waitFor(); await settle(p, 2000); };
 const FACES = [[3675217, "春風", "/xUqD0ClO8k1WlpP5D9osLlozRua.jpg"], [581798, "陶傳正", "/qw4uPf19lKD96CK4jRC2k8erxwv.jpg"], [1341, "甄子丹", "/hTlhrrZMj8hZVvD17j4KyAFWBHc.jpg"], [93801, "神谷浩史", "/5aAAOlQ2hW5EqEQOzk4UeroxcTN.jpg"]].map(([id, name, img], i) => ({ id, name, img, at: i + 1 }));
 // 每月主題「阿嬤講的話」：n = 這個月寫了幾部（2 = 拿到了）；un = 剛拿到，要播解鎖；old = 後面的月份拿到舊樣式的那幾枚。片單讀 tools/ama.json（示範時不管核對過沒有）
 const AMA = picksOf(JSON.parse(fs.readFileSync(new URL("./ama.json", import.meta.url), "utf8")).films.map((x) => ({ ...x, ok: "1" })), (n) => n.replace(/\s/g, ""));
@@ -44,7 +45,9 @@ const PAGES = {
   // 影人頁、首頁收藏的影人：頭貼有沒有切到臉（挑臉在照片上高低不同的幾位）
   person: { url: () => "/?pe=3675217", go: async (p) => { await p.locator(".pp-av.big img").waitFor(); await settle(p, 1500); } }, person2: { url: () => "/?pe=581798", go: async (p) => { await p.locator(".pp-av.big img").waitFor(); await settle(p, 1500); } },
   // 我的收藏 → 電影：上面已收藏的、下面現正上映的
-  favs: { inn: true, go: async (p) => { await p.locator(".fav-home .hwk-more").click(); await p.locator("#root .fav-seg").waitFor(); await settle(p, 2000); } },
+  favs: { inn: true, go: favsGo },
+  // 我的收藏的另外三種：影城、影人、發行商（有收藏時）
+  favsCinema: { inn: true, set: { favTab: "c" }, go: favsGo }, favsPeople: { inn: true, set: { favTab: "p", favPeople: FACES }, go: favsGo }, favsFirm: { inn: true, set: { favTab: "i", favIssuers: ["車庫娛樂", "天馬行空數位"] }, go: favsGo },
   favPeople: { inn: true, set: { favTab: "p", favPeople: FACES }, go: async (p) => { await p.locator(".fv-p img").first().waitFor(); await p.locator(".fv-p").first().scrollIntoViewIfNeeded(); await settle(p, 1500); } },
   amaBox: { inn: true, data: amaData(1), go: (p) => amaBox(p) }, amaBoxOn: { inn: true, data: amaData(2, { old: 1 }), go: (p) => amaBox(p) }, ama: { inn: true, data: amaData(1), go: amaPage(true) }, amaNone: { inn: true, data: amaData(0), go: amaPage(false) }, amaOne: { inn: true, data: amaData(2), go: async (p) => { await amaBox(p); await p.locator(".bx-all .bx-s", { hasText: "阿嬤講的話" }).click(); await p.locator(".bx-un").waitFor(); await settle(p, 700); } },
   amaUn: { inn: true, data: amaData(2, { un: 1, show: "moon" }), go: async (p) => { await tab(p, "個人頁"); await p.locator(".bx-un:not(.wait)").waitFor(); await settle(p, 900); } }, amaName: { inn: true, data: amaData(2), go: SHOTS.social.go }, amaTour: { inn: true, data: amaData(0), set: { monthTourSeen: 0 }, go: async (p) => { await amaBox(p); await p.locator(".tour").waitFor(); await settle(p, 500); } },

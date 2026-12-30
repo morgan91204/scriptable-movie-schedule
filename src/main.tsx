@@ -1184,7 +1184,7 @@ class App {
           </Section>
         ))}
         {on && !hits ? <Section><Note text="沒有符合的片。" /></Section> : null}
-        {on ? <>{none && set && !set.twFail ? <p class="hint">{`另外 ${none} 部查不到訂閱或免費就能看的平台。`}</p> : null}<p class="hint">{src}</p></> : <p class="hint">點書籤可以拿掉；評分、記觀影或發貼文之後也會自動拿掉。待看清單只有你自己看得到。</p>}
+        {on ? <>{none && set && !set.twFail ? <p class="hint">{`另外 ${none} 部查不到訂閱或免費就能看的平台。`}</p> : null}<p class="hint">{src}</p></> : <p class="hint">評分、記觀影或發貼文之後會自動拿掉。</p>}
         {sheet}
         {this.streamSheet()}
       </>
@@ -1513,7 +1513,7 @@ class App {
       ], this.favNowMax > NOW_PAGE ? 0 : 600);
       body = (
         <>
-          <Section title={`已收藏（${favs.length}）`} hint={rows.length ? "點片名進那部片的頁面；點 ♥ 取消收藏。下檔的片也會留在這裡。" : "還沒有收藏。用上面的搜尋找電影，或在下面的清單點 ♡。"}>
+          <Section title={`已收藏（${favs.length}）`} hint={rows.length ? "下檔的片也會留在這裡。" : "還沒有收藏。用上面的搜尋找電影，或在下面的清單點 ♡。"}>
             {rows.map((r) => <Item thumb={thumb("fav|" + r.fav.key)} title={r.fav.title} subtitle={[favTwin(favs, r.fav), r.line].filter(Boolean).join("｜")} onTap={() => this.openFavRow(r)} action={off(r.fav)} />)}
           </Section>
           {/* data-stay：點這裡的 ♡，上面的「已收藏」會多一列，畫面要停在手指按的地方 */}
@@ -1566,11 +1566,11 @@ class App {
           </Section>
         ) : (
           <>
-            <Section title={`已收藏（${ids.length}）`} hint={ids.length ? "點名稱進那間影城；點 ♥ 取消收藏。" : "還沒有收藏。用上面的搜尋找影城，或展開下面的縣市點 ♡。"}>
+            <Section title={`已收藏（${ids.length}）`} hint={ids.length ? "" : "還沒有收藏。用上面的搜尋找影城，或展開下面的縣市點 ♡。"}>
               {favs.map(row)}
               {gone.map((id) => <Item icon="⚠️" title={id} subtitle="這間影城已經不在清單上（可能歇業或改名）" chevron={false} action={{ label: "移除", hint: "從收藏拿掉", onTap: () => { this.settings.favorites = this.settings.favorites.filter((z) => z !== id); saveSettings(this.settings); this.pushSync(); } }} />)}
             </Section>
-            <Section title="全台影城" hint="點縣市展開，再點 ♡ 收藏。">
+            <Section title="全台影城">
               {cities.map((city) => {
                 const list = this.cinemas.filter((c) => c.city === city);
                 const n = list.filter(isFav).length;
@@ -1618,17 +1618,17 @@ class App {
     const MAX = 60; // 沒搜尋時先列片數最多的 60 家，其餘用搜尋找（全部有好幾百家）
     const shown = k ? list : list.slice(0, MAX);
     const recent = issuerRecent(await loadBoxOfficeFull().catch(() => null), board.issuers.map((c) => c.id));
-    const row = (id: string) => <Item icon="🏢" title={id} subtitle={[count[id] ? `2016 年至今發行 ${count[id]} 部` : "目前的資料裡沒有它發行的片", (recent[id] || []).length ? `近 30 天新片 ${recent[id].length} 部` : ""].filter(Boolean).join("｜")} onTap={() => this.openIssuer(id)} action={{ label: isFav(id) ? "♥" : "♡", hint: isFav(id) ? "取消收藏這家發行商" : "收藏這家發行商", onTap: () => toggle(id) }} />;
+    const row = (id: string) => <Item icon="🏢" title={id} subtitle={[count[id] ? `發行 ${useNum(count[id])} 部` : "目前的資料裡沒有它發行的片", (recent[id] || []).length ? `近 30 天 ${useNum(recent[id].length)} 部` : ""].filter(Boolean).join("｜")} onTap={() => this.openIssuer(id)} action={{ label: isFav(id) ? "♥" : "♡", hint: isFav(id) ? "取消收藏這家發行商" : "收藏這家發行商", onTap: () => toggle(id) }} />;
     return (
       <Page title="我的收藏" subtitle={favs.length ? `已收藏 ${favs.length} 家發行商` : `共 ${board.issuers.length} 家發行商`} onBack={() => this.back()}>
         {this.favSeg()}
         <Search mag value={this.issuerQuery} placeholder={`搜尋發行商（共 ${board.issuers.length} 家）`} onInput={(t) => { this.issuerQuery = t; }} />
         {k ? null : (
-          <Section title={`已收藏（${favs.length}）`} hint={favs.length ? "點名稱看它歷年發行的片；點 ♥ 取消收藏。" : "還沒有收藏。在下面的清單點 ♡ 就可以收藏，收藏的會出現在首頁。"}>
+          <Section title={`已收藏（${favs.length}）`} hint={favs.length ? "" : "還沒有收藏。在下面的清單點 ♡ 就可以收藏，收藏的會出現在首頁。"}>
             {favs.map(row)}
           </Section>
         )}
-        <Section title={k ? `符合「${this.issuerQuery.trim()}」的 ${list.length} 家` : `發行最多片的 ${shown.length} 家`} hint={k ? "" : list.length > MAX ? `其餘 ${list.length - MAX} 家可以用上面的搜尋找。發行商來自官方票房資料；聯合發行的片算第一家。` : "發行商來自官方票房資料；聯合發行的片算第一家。"}>
+        <Section title={k ? `符合「${this.issuerQuery.trim()}」的 ${list.length} 家` : `2016 年至今發行最多片的 ${shown.length} 家`} hint={k ? "" : list.length > MAX ? `其餘 ${list.length - MAX} 家可以用上面的搜尋找。發行商來自官方票房資料；聯合發行的片算第一家。` : "發行商來自官方票房資料；聯合發行的片算第一家。"}>
           {shown.map((c) => row(c.id))}
           {shown.length ? null : <Note text="找不到相符的發行商，換個關鍵字試試。" />}
         </Section>
@@ -1952,7 +1952,7 @@ class App {
       const { lim, more, head } = tools; // 每一組先列 5 筆，點「顯示全部」在原地展開
       return (
         <Page title="🎬 片刻" ptr="root" subtitle={pendingGs || (pendingCat && !total) ? `正在找「${q}」…` : `「${q}」找到 ${total} 筆`}>
-          <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
+          <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人" onInput={(t) => { this.homeQuery = t; }} />
           {pendingGs ? null : peopleSec}
           {pendingGs ? null : firmSec}
           {pendingGs ? null : this.searchTop(hits, q, tools)}
@@ -2013,7 +2013,7 @@ class App {
     const installCard = IS_WEB && !testBar && !this.isStandalone() && !this.settings.installOff && !(globalThis as any).__installed && !this.storeHere(); // App 上架後，手機上改成「下載 App」
     const homeAskNotify = IS_WEB && this.pushSt === "off" && !installCard && !(Date.now() - (this.settings.notifyCardOff || 0) < 30 * 864e5);
     return (
-      <Page title="🎬 片刻" ptr="root" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次一次查`} left={this.sync() ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
+      <Page title="🎬 片刻" ptr="root" subtitle={srcDown ? "全台電影場次一次查" : `全台 ${this.cinemas.length} 間影城場次`} left={this.sync() ? <button class="bell" aria-label="記一筆" onTap={() => this.openPicker()}><i class="plus" aria-hidden="true" /></button> : undefined} right={this.bell()}>
         {this.logBar()}
         {srcDown ? <div class="warnbar"><span>{lucide("triangle-alert", 16, "lead")}{IS_WEB ? "場次資料暫時讀不到，收藏、看過的片、社群照常可用。" : "場次資料暫時讀不到，稍後再試。收藏、看過的片和社群不受影響。"}</span><button class="warnbar-go" onTap={() => {}}>重試</button></div> : null}
         {testBar}
@@ -2052,7 +2052,7 @@ class App {
             <button class="nb-x" aria-label="不再提醒" onTap={() => { this.settings.yearCardOff = yearCardYear(); saveSettings(this.settings); }}><i class="xi" aria-hidden="true" /></button>
           </div>
         ) : null}
-        <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人（可空格分隔）" onInput={(t) => { this.homeQuery = t; }} />
+        <Search mag value={this.homeQuery} placeholder="搜尋電影、影城、影人" onInput={(t) => { this.homeQuery = t; }} />
         {railIntro}
         {week.length || weekHold ? (
           <div class="hwk">
@@ -2069,13 +2069,13 @@ class App {
         ) : null}
         <div class="qg">
           {this.quickTile("🕘", "現在可以看", "依時段找場次", () => { this.meetUndo(); this.go(() => this.nowView()); })}
-          {this.quickTile("🎞️", "依電影找", "先選片再選影城", () => {
+          {this.quickTile("🎞️", "依電影找", "選片再選影城", () => {
             // 一律開「現正上映」的全部電影：不停在上次看的分類（即將上映、歷年、影展），也不帶上次的搜尋字和篩選
             this.movieMode = "box"; this.movieQuery = ""; this.filt = ""; this.boxCountry = []; this.boxGenre = []; this.boxIssuer = [];
             this.sortBy.now = "cinemas"; this.ascBy.now = false; // 排序用「所有電影」（照票房排只有有票房資料的片，不是全部）
             this.go(() => this.movieListView(), "讀取電影清單…");
           })}
-          {this.quickTile("🧭", "附近的影城", "依目前位置排序", () => this.go(() => this.nearbyView(), "取得目前位置…"))}
+          {this.quickTile("🧭", "附近的影城", "依距離排序", () => this.go(() => this.nearbyView(), "取得目前位置…"))}
           {this.quickTile("🎦", "依縣市找", srcDown ? "也可以搜尋影城" : `全台 ${this.cinemas.length} 間`, () => this.go(() => this.citiesView()))}
         </div>
         {/* 我的收藏：上面切換四種，下面直接是內容；全部的清單、搜尋、取消收藏在「看全部」（favsView） */}
@@ -2111,7 +2111,7 @@ class App {
         </Section>
         {/* 最上面那一條「加到主畫面」還在的時候，下面不再放一次 */}
         {installCard ? null : this.installEntry()}
-        {await this.versionNote()}
+        {await this.versionNote(true)}
       </Page>
     );
   }
@@ -12516,7 +12516,8 @@ class App {
       </p>
     ) + (can ? <Button label="檢查更新" kind="secondary" onTap={() => { void this.liveCheck(); }} /> : "") + (ok ? "" : await this.versionNote());
   }
-  async versionNote(): Promise<string> {
+  /** home：首頁最下面。網頁版已是最新版時不寫（設定頁有），有新版、查不到才寫 */
+  async versionNote(home = false): Promise<string> {
     // 網頁版開著不關很常見：每次畫到這裡，超過一分鐘就重新問一次，顯示的才是現在的狀況
     if (IS_WEB && Date.now() - this.latestAt > 60e3) {
       this.latest = this.checkVersion();
@@ -12526,7 +12527,7 @@ class App {
     if (r === undefined) return "";
     if (IS_WEB) {
       if (!r) return <Note text="（無法確認是否為最新版：連不到網站）" />;
-      if (r.isLatest) return <Note text="✅ 已是最新版" />;
+      if (r.isLatest) return home ? "" : <Note text="✅ 已是最新版" />;
       return (
         <>
           <Note kind="warn" text={`🆕 有新版 ${r.latest}（你現在開的是 ${APP_VERSION}）`} />
@@ -14245,7 +14246,7 @@ class App {
         <Page title="我的收藏" subtitle={list.length ? `已收藏 ${list.length} 位影人` : "還沒有收藏的影人"} onBack={() => this.back()}>
         {this.favSeg()}
           <Search mag value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
-          <Section title={`已收藏（${list.length}）`} hint={list.length ? "點名字看他的作品；點 ♥ 取消收藏。" : "還沒有收藏。在上面搜尋名字，點 ♡ 就可以收藏；電影頁點導演、演員的名字也能進影人頁收藏。"}>
+          <Section title={`已收藏（${list.length}）`} hint={list.length ? "" : "還沒有收藏。在上面搜尋名字，點 ♡ 就可以收藏；電影頁點導演、演員的名字也能進影人頁收藏。"}>
             {list.map((f) => this.favPersonRow(f, (st || {})[f.id], true))}
           </Section>
         </Page>
@@ -14279,7 +14280,7 @@ class App {
         {this.favSeg()}
         <Search mag value={this.favPplQuery} placeholder="搜尋影人的名字來收藏" onInput={(t) => { this.favPplQuery = t; }} />
         {short ? <Note text="請輸入兩個字以上。" /> : null}
-        {local.length ? <Section title="片刻的片裡有的" hint="點名字看他的作品；點 ♡ 收藏、♥ 取消。">{local.map((p) => this.personRow(p, undefined, true))}</Section> : null}
+        {local.length ? <Section title="片刻的片裡有的">{local.map((p) => this.personRow(p, undefined, true))}</Section> : null}
         {far.length ? <Section title="TMDB 找到的" hint="名字相同不一定是同一個人，請點進去從作品確認。">{far.map((p) => this.personRow(p, undefined, true))}</Section> : null}
         {!short && waiting ? <Note text="正在找…" /> : null}
         {!short && !waiting && !local.length && !far.length ? <Note text={(f && f.err) || "找不到這個名字的影人（譯名可能不同），換個寫法試試。"} /> : null}
