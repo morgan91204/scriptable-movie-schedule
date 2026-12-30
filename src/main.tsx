@@ -399,6 +399,10 @@ const TIME_TOUR = [
 /** 伺服器回的自己的徽章（web/social.js 的 badges） */
 interface BadgeData { n: number; got: string[]; nu: string[]; show: string; nth: Record<string, number>; gat: Record<string, number>; mon?: MonthNow; mgot?: { id: string; at: number; f: MonthFilm[] }[]; since?: string /* 哪個月加入的（YYYY-MM） */; box?: number /* 收藏盒打開過了 */ }
 interface MonthFilm { k: string; title: string; seen: string; at: number }
+/** 徽章主題活動的企劃（web/month-plan.js，只有管理員讀得到） */
+interface ThemePlan { m?: string; id?: string; from?: string; to?: string; when?: string; name: string; st: string; need: number; say?: string; pick: string; badge: string; todo?: string; f?: string[] }
+interface MonthAdmin { list: { m: string; th: string; on?: number; got: number }[]; plan?: ThemePlan[]; weeks?: ThemePlan[] }
+const themeWhen = (p: ThemePlan): string => { const d = (x = "") => `${Number(x.slice(5, 7))}/${Number(x.slice(8))}`; return p.when || `${d(p.from)}～${d(p.to)}`; };
 /** 這個月的主題（web/month.js 的 monthNow）：soon = 還沒開始；left = 還有幾天；f = 這個月已經算進去的片 */
 interface MonthNow { m: string; th: string; need: number; n: number; soon?: number; left?: number; f: { k: string; title: string }[] }
 const MONTH_TOUR = [
@@ -2269,7 +2273,7 @@ class App {
         <Section title="內容">
           <Item icon="🎁" title="海報特典" onTap={() => this.go(() => this.adminBonusView(), "讀取中…")} />
           <Item icon="🖼" title="特典配圖" onTap={() => { this.adminGiftQ = ""; this.go(() => this.adminGiftsView(), "讀取中…"); }} />
-          <Item icon="🗓" title="每月主題" onTap={() => this.go(() => this.adminMonthView(), "讀取中…")} />
+          <Item icon="🗓" title="徽章主題活動" onTap={() => this.go(() => this.adminMonthView(), "讀取中…")} />
           <Item icon="📣" title="公告" onTap={() => { this.newsMem = null; this.go(() => this.adminNewsView(), "讀取中…"); }} />
         </Section>
         <Section title="系統">
@@ -5567,7 +5571,7 @@ class App {
     );
   }
   // ── 管理員：帳號（帳號管理和用量裡的帳號清單併成這一頁；使用者同意的，2026-12-29）──
-  accF: { st: string; way: string; sy: string; so: "last" | "sy" | "en" } = { st: "", way: "", sy: "", so: "last" }; // 狀態、登入方式、同步、排序
+  accF: { st: string; way: string; sy: string; nt: string; so: "last" | "sy" | "en" } = { st: "", way: "", sy: "", nt: "", so: "last" }; // 狀態、登入方式、同步、通知、排序
   accQ = "";
   accLim = 30; // 先列幾個
   accPlat = ""; // 「開了通知的裝置」只看哪一種
@@ -5582,7 +5586,7 @@ class App {
     return this.accMem.job;
   }
   openAccounts(st = ""): void {
-    this.accF = { st, way: "", sy: "", so: "last" }; this.accQ = ""; this.accLim = 30; this.accMem = null; this.filt = "";
+    this.accF = { st, way: "", sy: "", nt: "", so: "last" }; this.accQ = ""; this.accLim = 30; this.accMem = null; this.filt = "";
     this.go(() => this.adminAccountsView(), "讀取中…");
   }
   accTag(a: AccRow): { text: string; tone: string } | undefined { return a.name ? { text: a.hidden ? "已停用" : a.pub ? "公開" : "不公開", tone: a.hidden ? "end" : a.pub ? "now" : "soon" } : undefined; }
@@ -5597,11 +5601,12 @@ class App {
     const ST: Record<string, [string, (a: AccRow) => boolean]> = { rep: ["被檢舉", (a) => !!accWhy(a)], off: ["已停用", (a) => a.hidden], in: ["登入中", (a) => a.devices > 0], pub: ["公開", (a) => !!a.name && a.pub && !a.hidden], priv: ["不公開", (a) => !!a.name && !a.pub && !a.hidden], seen: ["有看過的片", (a) => a.entries > 0], named: ["有暱稱", (a) => !!a.name], anon: ["沒取暱稱", (a) => !a.name] };
     const WAY: Record<string, [string, (a: AccRow) => boolean]> = { google: ["只用 Google", (a) => a.way === "google"], apple: ["只用 Apple", (a) => a.way === "apple"], both: ["兩種都有", (a) => a.way === "both"] };
     const SY: Record<string, [string, (a: AccRow) => boolean]> = { y: ["同步過", (a) => a.synced], n: ["還沒同步", (a) => !a.synced] };
+    const NT: Record<string, [string, (a: AccRow) => boolean]> = { y: ["有開通知", (a) => a.subs > 0], n: ["沒開通知", (a) => !a.subs] };
     const cnt = (g: Record<string, [string, (a: AccRow) => boolean]>, k: string) => all.filter(g[k][1]).length;
-    const set = (k: "st" | "way" | "sy", v: string) => () => { this.accF = { ...this.accF, [k]: v }; this.accLim = 30; };
-    const pill = (k: "st" | "way" | "sy", name: string, g: Record<string, [string, (a: AccRow) => boolean]>): FiltPill => ({ id: "acc." + k, text: f[k] ? g[f[k]][0] : name, on: !!f[k], menu: [{ label: "全部", sub: num(all.length), on: !f[k], onTap: set(k, "") }, ...Object.keys(g).map((v) => ({ label: g[v][0], sub: num(cnt(g, v)), on: f[k] === v, onTap: set(k, v) }))] });
-    const any = !!(f.st || f.way || f.sy);
-    const list = all.filter((a) => (!q || accLabel(a).toLowerCase().indexOf(q) >= 0) && (!f.st || ST[f.st][1](a)) && (!f.way || WAY[f.way][1](a)) && (!f.sy || SY[f.sy][1](a)))
+    const set = (k: "st" | "way" | "sy" | "nt", v: string) => () => { this.accF = { ...this.accF, [k]: v }; this.accLim = 30; };
+    const pill = (k: "st" | "way" | "sy" | "nt", name: string, g: Record<string, [string, (a: AccRow) => boolean]>): FiltPill => ({ id: "acc." + k, text: f[k] ? g[f[k]][0] : name, on: !!f[k], menu: [{ label: "全部", sub: num(all.length), on: !f[k], onTap: set(k, "") }, ...Object.keys(g).map((v) => ({ label: g[v][0], sub: num(cnt(g, v)), on: f[k] === v, onTap: set(k, v) }))] });
+    const any = !!(f.st || f.way || f.sy || f.nt);
+    const list = all.filter((a) => (!q || accLabel(a).toLowerCase().indexOf(q) >= 0) && (!f.st || ST[f.st][1](a)) && (!f.way || WAY[f.way][1](a)) && (!f.sy || SY[f.sy][1](a)) && (!f.nt || NT[f.nt][1](a)))
       .sort((a, b) => (f.so === "en" ? b.entries - a.entries : f.so === "sy" ? (b.at || 0) - (a.at || 0) || +b.synced - +a.synced : b.last - a.last));
     const SORT: ["last" | "sy" | "en", string][] = [["last", "最近登入"], ["sy", "最近同步"], ["en", "看過最多"]];
     const row = (a: AccRow) => {
@@ -5618,7 +5623,7 @@ class App {
     return (
       <Page title="帳號" subtitle="管理員專區" onBack={back}>
         <Search mag value={this.accQ} placeholder="用暱稱或代號找" onInput={(t) => { this.accQ = t; this.accLim = 30; }} />
-        {this.filtBar([pill("st", "狀態", ST), pill("way", "登入方式", WAY), pill("sy", "同步", SY)], any ? () => { this.accF = { ...this.accF, st: "", way: "", sy: "" }; this.accLim = 30; } : undefined)}
+        {this.filtBar([pill("st", "狀態", ST), pill("way", "登入方式", WAY), pill("sy", "同步", SY), pill("nt", "通知", NT)], any ? () => { this.accF = { ...this.accF, st: "", way: "", sy: "", nt: "" }; this.accLim = 30; } : undefined)}
         {q || any ? null : (
           <Section><div class="ad-sum">
             <div class="ad-nums">{stat(all.length, "帳號", set("st", ""))}{stat(cnt(ST, "named"), "有暱稱", set("st", "named"))}{stat(cnt(SY, "y"), "同步過", set("sy", "y"))}</div>
@@ -12994,14 +12999,40 @@ class App {
       </Page>
     );
   }
-  /** 管理員：接下來 12 個月的主題，還沒開始的可以換 */
+  /** 管理員：全年的徽章主題活動（定案和草稿，web/month-plan.js）；做好之前系統先排舊的主題，點進去可以換 */
   async adminMonthView(): Promise<string> {
-    const r = await social<{ list: { m: string; th: string; on?: number; got: number }[] }>("admin-month", {});
+    const r = await social<MonthAdmin>("admin-month", {});
+    const row = (name: string, when: string, right: string, key: string) => <Item title={name} subtitle={when} right={right} onTap={() => this.go(() => this.adminThemeView(key), "讀取中…")} />;
     return (
-      <Page title="每月主題" subtitle="管理員專區" onBack={() => this.back()}>
-        <Section title="接下來 12 個月" hint="每月 1 日自動換。已經開始的月份不能換。">
-          {r.list.map((x) => <Item title={`${Number(x.m.slice(0, 4))} 年 ${Number(x.m.slice(5))} 月`} subtitle={(themeOf(x.th) || { name: x.th }).name} right={x.on ? `進行中・${x.got} 人拿到` : ""} chevron={!x.on} onTap={x.on ? undefined : () => this.go(() => this.adminMonthPick(x.m, x.th))} />)}
+      <Page title="徽章主題活動" subtitle="管理員專區" onBack={() => this.back()}>
+        <Section title="每月主題">
+          {r.list.map((x) => { const p = (r.plan || []).find((q) => q.m === x.m), live = (themeOf(x.th) || { name: x.th }).name; return row(p ? p.name : live, `${x.m.slice(0, 4)} 年 ${Number(x.m.slice(5))} 月`, x.on ? "進行中" : !p ? "還沒排" : p.name === live ? "已上線" : p.st, x.m); })}
         </Section>
+        <Section title="一週限定" hint="草稿的文案、片單、徽章都還會改。還沒做好的月份，系統先排舊的主題，點進去看得到是哪一個。">
+          {(r.weeks || []).map((w) => row(w.name, themeWhen(w), w.st, w.id || ""))}
+        </Section>
+      </Page>
+    );
+  }
+  /** 其中一個主題：key = 年月（每月主題）或代號（一週限定） */
+  async adminThemeView(key: string): Promise<string> {
+    const r = await social<MonthAdmin>("admin-month", {}), x = r.list.find((q) => q.m === key), p = [...(r.plan || []), ...(r.weeks || [])].find((q) => q.m === key || q.id === key);
+    const live = x ? (themeOf(x.th) || { name: x.th }).name : "", f = (p && p.f) || [], when = x ? `${key.slice(0, 4)} 年 ${Number(key.slice(5))} 月` : p ? themeWhen(p) : "";
+    return (
+      <Page title={p ? p.name : live} subtitle={p ? `${when}・${p.st}` : when} onBack={() => this.back()}>
+        {p ? <Section>
+          <Item title="介紹" subtitle={p.say || "還沒寫"} full />
+          <Item title="怎麼拿" subtitle={`為片單上的 ${p.need} 部片寫貼文`} full />
+          <Item title="片單方向" subtitle={p.pick} full />
+          <Item title="徽章" subtitle={p.badge} full />
+          {p.todo ? <Item title="還要做的" subtitle={p.todo} full /> : null}
+        </Section> : null}
+        {x ? <Section>
+          <Item title="系統現在排的" right={x.on ? `${live}・${x.got} 人拿到` : live} chevron={!x.on} onTap={x.on ? undefined : () => this.go(() => this.adminMonthPick(x.m, x.th))} />
+        </Section> : null}
+        {p ? <Section title={f.length ? `${p.st === "定案" || p.id === "trans" || f.length === 1 ? "片單" : "候選的片"}（${f.length} 部）` : "片單"}>
+          {f.length ? f.map((q) => { const [n, y] = q.split("|"); return <Item title={n} right={y} />; }) : <Note text="還沒排。" />}
+        </Section> : null}
       </Page>
     );
   }
@@ -13283,16 +13314,16 @@ class App {
     );
   }
   /** 從底部升起的篩選面板（id 跟膠囊的一樣）：沒打開就不畫 */
-  filtSheet(id: string, title: string, body: string, done = true /* 點了就選好、或面板裡自己有按鈕的，不放「完成」 */): string {
+  filtSheet(id: string, title: string, body: string, done = true /* 點了就選好、或面板裡自己有按鈕的，不放「完成」 */, onClose?: (done: boolean /* 按「完成」；false = 收起面板 */) => void): string {
     if (this.filt !== id) return "";
     const anim = this.filtAnim; this.filtAnim = false;
-    const close = () => { this.filt = ""; };
+    const close = () => { if (onClose) onClose(false); else this.filt = ""; }, ok = () => { if (onClose) onClose(true); else this.filt = ""; };
     return (
       <>
         <div class="sh-bg" role="button" aria-label="關閉" onTap={close} />
         <div class={"sh fl" + (anim ? " in" : "")} role="dialog" aria-label={title}>
           <button class="sh-grab" aria-label="關閉" onTap={close}><i aria-hidden="true" /></button>
-          <div class="sh-hd"><b>{esc(title)}</b>{done ? <button class="sh-r" onTap={close}>完成</button> : null}</div>
+          <div class="sh-hd"><b>{esc(title)}</b>{done ? <button class="sh-r" onTap={ok}>完成</button> : null}</div>
           <div class="sh-body fl-body fs-body">{body}</div>
         </div>
       </>
@@ -13689,7 +13720,7 @@ class App {
         {/* 「在全部電影和影城裡找」放在「找不到」的上面：放下面會被擠到畫面最底、被底部分頁列蓋住 */}
         {this.movieQuery.trim() ? this.searchAllLink(this.movieQuery.trim()) : null}
         {every.length ? null : <div class={this.movieQuery.trim() ? "empty-near" : ""}><Empty icon="🎞" text={`${sc === "year" ? "歷年電影" : "現正上映"}找不到相符的電影`} /></div>}
-        {luckOn ? <div class="now-lucky"><button class="pf-btn" onTap={() => this.luckQuick()}>幫我挑一部</button>{this.luckAtSheet(() => this.luckStart())}</div> : null}
+        {luckOn ? <div class="now-lucky"><button class="pf-btn" onTap={() => this.luckQuick()}>幫我挑一部</button>{this.luckAtSheet(() => this.luckStart(), true)}</div> : null}
         {/* 票房排行只有官方那一週有紀錄的片：新上映的還不在裡面，上面先講一聲，點了換到「所有電影」 */}
         {board.restAll && rows.length && !this.movieQuery.trim() ? <Section><Item title={`另有 ${board.restAll} 部上映中的片還沒有票房資料`} subtitle={`${board.restNew ? `其中 ${board.restNew} 部是這一週之後才上映的新片。` : ""}排在最下面；點這裡看所有電影`} onTap={() => { this.sortBy[sc] = "cinemas"; this.ascBy[sc] = false; }} /></Section> : null}
         {rows.length ? <Section title={board.title} hint={board.footer}>{rows.map(item)}</Section> : null}
@@ -16298,24 +16329,36 @@ class App {
     else this.luck = { films, less: text, mood: "", order: [], no: 0, label };
     return "";
   }
-  /** 從現正上映挑：在哪裡看。選過的優先，沒選過用收藏影城；都沒有就回空的（先問） */
-  luckAt(): string {
-    const at = this.settings.luckAt || "fav";
-    if (at === "near" || (at !== "fav" && this.cinemas.some((c) => c.city === at))) return at;
-    return this.settings.favorites.some((id) => this.cinemas.some((c) => c.id === id)) ? "fav" : "";
+  /** 從現正上映挑：在哪裡看（可複選）。選過的優先，沒選過用收藏影城；都沒有就回空的（先問） */
+  luckAts(): string[] {
+    const fav = this.settings.favorites.some((id) => this.cinemas.some((c) => c.id === id));
+    const at = (this.settings.luckAt || "").split(",").filter((x) => x === "near" || (x === "fav" ? fav : this.cinemas.some((c) => c.city === x)));
+    return at.length ? at : fav ? ["fav"] : [];
   }
-  luckAtSheet(go: () => void): string {
-    if (this.filt !== "luck.at") return "";
-    const now = this.luckAt(), n = (city: string) => this.cinemas.filter((c) => c.city === city).length, fav = this.settings.favorites.filter((id) => this.cinemas.some((c) => c.id === id)).length;
-    const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99));
-    const cell = (id: string, label: string, sub: string) => <button class={"fs-c" + (id === now ? " on" : "")} onTap={() => { this.filt = ""; this.settings.luckAt = id; saveSettings(this.settings); go(); }}><b>{esc(label)}</b><small>{sub}</small></button>;
-    return this.filtSheet("luck.at", "在哪裡看", <div class="fs-grid lk-g lk-3">{fav ? cell("fav", "收藏影城", `${fav} 間`) : null}{cell("near", "附近", "10 間")}{cities.map((c) => cell(c, c, `${n(c)} 間`))}</div>, false);
+  luckAtText(at: string[]): string {
+    const name = (x: string) => (x === "fav" ? "收藏影城" : x === "near" ? "附近 10 間" : x);
+    return at.length > 2 ? `${name(at[0])}等 ${at.length} 處` : at.map(name).join("、") || "選影城";
+  }
+  luckPick: string[] | null = null; // 面板開著時勾了哪些（收起來才一起重找，不會勾一個找一次）
+  /** ask = 還沒有可以找的影城、先問的那一次：按「完成」才開始挑，收起面板就只是不挑了 */
+  luckAtSheet(go: () => void, ask = false): string {
+    if (this.filt !== "luck.at") { this.luckPick = null; return ""; }
+    const now = this.luckAts(), on = (this.luckPick = this.luckPick || now), n = (city: string) => this.cinemas.filter((c) => c.city === city).length, fav = this.settings.favorites.filter((id) => this.cinemas.some((c) => c.id === id)).length;
+    const cities = Array.from(new Set(this.cinemas.map((c) => c.city))).sort((a, b) => (CITY_ORDER.indexOf(a) + 1 || 99) - (CITY_ORDER.indexOf(b) + 1 || 99)), ids = ["fav", "near", ...cities];
+    const cell = (id: string, label: string, sub: string) => <button class={"fs-c" + (on.includes(id) ? " on" : "")} aria-pressed={on.includes(id) ? "true" : "false"} onTap={() => { this.luckPick = ids.filter((x) => (x === id) !== on.includes(x)); }}><b>{esc(label)}</b><small>{sub}</small></button>;
+    const close = (done: boolean) => {
+      if (done && !on.length) { this.ui.toast("至少選一個地方"); return; }
+      this.filt = ""; this.luckPick = null;
+      if (!on.length || (ask ? !done : on.join() === now.join())) return;
+      this.settings.luckAt = on.join(); saveSettings(this.settings); go();
+    };
+    return this.filtSheet("luck.at", "在哪裡看（可複選）", <div class="fs-grid lk-g lk-3">{fav ? cell("fav", "收藏影城", `${fav} 間`) : null}{cell("near", "附近", "10 間")}{cities.map((c) => cell(c, c, `${n(c)} 間`))}</div>, true, close);
   }
   /** 現正上映清單的「幫我挑一部」：不先問條件，直接從今天、收藏影城還沒開演的場次挑一部 */
   async luckQuick(): Promise<void> {
     useEvent("pkfilm");
     if (!this.cinemas.length) this.cinemas = await loadCinemas();
-    if (!this.luckAt()) { this.filt = "luck.at"; this.filtAnim = true; return; }
+    if (!this.luckAts().length) { this.filt = "luck.at"; this.filtAnim = true; return; }
     this.luckStart();
   }
   luckStart(): void {
@@ -16331,18 +16374,24 @@ class App {
   }
   /** 查日期、影城的場次，照想看什麼樣的挑好順序。沒有可以挑的把原因放進 why，日期、影城照樣可以換 */
   async luckFetch(): Promise<void> {
-    const L = this.luck!, q = L.q!, at = this.luckAt(), city = at === "fav" || at === "near" ? "" : at;
+    const L = this.luck!, q = L.q!, at = this.luckAts(), near = at.includes("near"), fav = at.includes("fav"), cities = at.filter((x) => x !== "fav" && x !== "near");
     q.why = ""; q.note = ""; q.retry = false; L.films = []; L.order = []; L.no = 0;
     const end = (why: string, retry = false) => { q.why = why; q.retry = retry; q.got = true; };
     if (!this.cinemas.length) this.cinemas = await loadCinemas();
     let me: LatLng | null = null;
-    if (at === "near") try { me = await this.locate(); } catch (e) { return end(String((e as Error)?.message || e)); }
-    const scope = this.nowScopeOf(me, { fav: at === "fav", picks: [], area: at === "near" ? "near" : "", cities: city ? [city] : [], chains: [] }).list;
+    if (near) try { me = await this.locate(); } catch (e) {
+      if (at.length < 2) return end(String((e as Error)?.message || e));
+      q.note = "拿不到目前位置，附近的影城沒有列入。";
+    }
+    // 附近和縣市在 nowScopeOf 只能算其中一種：分開算再合併，同一間只留一次（留有距離的）
+    const none = { fav: false, picks: [], area: "" as const, cities: [], chains: [] };
+    const scope = me ? this.nowScopeOf(me, { ...none, area: "near" }).list : [];
+    if (fav || cities.length) for (const x of this.nowScopeOf(null, { ...none, fav, cities }).list) if (!scope.some((y) => y.cinema.id === x.cinema.id)) scope.push(x);
     if (!scope.length) return end("還沒有要找的影城，先選在哪裡看。");
     let r = await findShowtimesMulti(scope, [q.day], ["all"]);
     if (q.auto && r.hits.length && !nowHits(r.hits).length) { // 今天的都開演了：直接看明天
       const next = addDays(q.day, 1), r2 = await findShowtimesMulti(scope, [next], ["all"]);
-      if (nowHits(r2.hits).length) { r = r2; q.day = next; q.note = "今天的場次都開演了，改挑明天的。"; }
+      if (nowHits(r2.hits).length) { r = r2; q.day = next; q.note += "今天的場次都開演了，改挑明天的。"; }
     }
     if (!r.hits.length) return r.failed.length ? end("場次暫時讀不到，請稍後再試。", true) : end(r.noData.length ? "這一天的場次還沒公布，換一天或換影城看看。" : "這一天沒有場次，換一天或換影城看看。");
     const why = await this.luckLoad(await linkMovies(groupByMovie(r.hits)), "", L);
@@ -16372,8 +16421,8 @@ class App {
     if (q && !q.got) await this.luckFetch();
     const mood = (nowMoods(L.films).find((x) => x.id === L.mood) || NOW_MOODS.find((x) => x.id === L.mood) || { label: "都可以" }).label;
     // 從現正上映來的：日期、影城、想看什麼樣的各一顆；從「現在可以看」來的條件都選好了，只有想看什麼樣的可以換
-    const at = q ? this.luckAt() : "", dayName = (d: string) => (d === todayTPE() ? "今天" : d === addDays(todayTPE(), 1) ? "明天" : mdY(d));
-    const top3 = q ? this.filtBar([{ id: "luck.day", text: dayName(q.day) }, { id: "luck.at", text: at === "fav" ? "收藏影城" : at === "near" ? "附近 10 間" : at || "選影城" }, L.films.length ? { id: "luck", text: L.mood ? mood : "想看什麼樣的", on: !!L.mood } : null])
+    const dayName = (d: string) => (d === todayTPE() ? "今天" : d === addDays(todayTPE(), 1) ? "明天" : mdY(d));
+    const top3 = q ? this.filtBar([{ id: "luck.day", text: dayName(q.day) }, { id: "luck.at", text: this.luckAtText(this.luckAts()) }, L.films.length ? { id: "luck", text: L.mood ? mood : "想看什麼樣的", on: !!L.mood } : null])
       + this.filtSheet("luck.day", "哪一天看", <div class="fs-grid lk-g lk-3">{[0, 1, 2, 3, 4, 5, 6].map((i) => addDays(todayTPE(), i)).map((d, i) => <button class={"fs-c" + (d === q.day ? " on" : "")} onTap={() => { this.filt = ""; if (d !== q.day) this.luckAgain(d); }}><b>{i === 0 ? "今天" : i === 1 ? "明天" : mdY(d)}</b><small>{i < 2 ? mdY(d) : "週" + (dateLabel(d).match(/（(.)）/)?.[1] || "")}</small></button>)}</div>, false)
       + this.luckAtSheet(() => this.luckAgain()) : "";
     if (q && (q.why || !L.order.length)) return (

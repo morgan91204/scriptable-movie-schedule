@@ -53,6 +53,12 @@ const jobs = [pageJob("總覽"), pageJob("功能", 0), pageJob("紀錄", 0), pag
     ok("帳號：全部", (await count()) === list.length, await count());
     for (const [label, f] of [["有暱稱", (x) => x.name], ["同步過", (x) => x.synced]]) { await t.p.locator(".pf-stat", { hasText: label }).click(); await t.settle(); ok(`點「${label}」篩出來的跟數字一樣`, (await count()) === list.filter(f).length, await count()); await t.p.getByText("清除", { exact: true }).click(); await t.settle(); }
     for (const [label, f] of [["登入中", (x) => x.devices], ["只用 Google", (x) => x.way === "google"], ["兩種都有", (x) => x.way === "both"], ["公開", (x) => x.name && x.pub && !x.hidden], ["記過看過的片", (x) => x.entries]]) { await t.p.locator(".ad-line button", { hasText: label }).click(); await t.settle(); ok(`點「${label}」`, (await count()) === list.filter(f).length, await count()); await t.p.getByText("清除", { exact: true }).click(); await t.settle(); }
+    for (const [label, f] of [["有開通知", (x) => x.subs], ["沒開通知", (x) => !x.subs]]) {
+      await t.p.locator(".fbar .fp", { hasText: "通知" }).click(); await t.settle(); const o = t.p.locator(".fp-o", { hasText: label }), box = await o.boundingBox(), vw = await t.p.evaluate(() => innerWidth), n = list.filter(f).length;
+      ok(`通知選單「${label}」數字對、沒超出畫面`, Number((await o.locator("small").innerText()).replace(/,/g, "")) === n && box.x >= 0 && box.x + box.width <= vw, box); if (process.env.SHOT) await t.p.screenshot({ path: `${process.env.SHOT}/menu-${label}.png` });
+      await o.click(); await t.settle(); ok(`篩「${label}」`, (await count()) === n && n > 0 && n < list.length, await count()); if (process.env.SHOT) await t.p.screenshot({ path: `${process.env.SHOT}/sel-${label}.png` });
+      await t.p.getByText("清除", { exact: true }).click(); await t.settle(); ok("清除後回到全部", (await count()) === list.length, await count());
+    }
     await t.p.locator("#root input[type=search]").fill("阿哲"); await t.p.waitForTimeout(900); const n = await count(); ok("用暱稱找", n === list.filter((x) => x.name.includes("阿哲")).length, n);
     await t.tap("阿哲"); ok("開單一帳號", (await t.title()) === "阿哲" && /登入中的裝置（1）/.test(await t.text()), await t.title()); await t.back(); ok("返回後還是找到的那幾個", (await count()) === n, await count());
     await t.back(); ok("首頁有被檢舉的帳號", (await t.p.locator("#root .item", { hasText: "被檢舉的帳號" }).innerText()).includes("1 個"));
